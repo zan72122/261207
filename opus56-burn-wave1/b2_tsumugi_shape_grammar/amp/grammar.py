@@ -37,7 +37,7 @@ class Scope:
         """部品を置く変換。size=部品の元寸(w,h,d) を与えると箱に合わせて伸縮、unit=True は単位寸法の部品、どちらも無ければ倍率 k"""
         q = s.s / np.asarray(size, float) if size is not None else (s.s if unit else np.broadcast_to(np.asarray(k, float), (3,))); return np.c_[s.R * np.where(np.abs(q) < 1e-9, 1e-3, q), s.o]
 def along(curve, step, size=(1, 1, 1), off=0.0, a=None, up=(0, 1, 0), level=True, rep=None):
-    """曲線に沿って step ごとに箱を並べる（+z が進行方向、x が右手。off=右へのずらし）"""
+    """曲線に沿って step ごとに箱を並べる（+z が進行方向。右手系なので +x は進行方向に向かって左手。off=+x へのずらし）"""
     P = np.asarray(curve, float); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); n = max(1, int(round(L[-1] / step))) if rep is None else rep; c = (np.arange(n) + .5) * L[-1] / n; f = lambda q: np.stack([np.interp(q, L, P[:, k]) for k in range(3)], 1); e = L[-1] / n * .5; T = f(np.minimum(c + e, L[-1])) - f(np.maximum(c - e, 0)); Q = f(c); out = []
     for i in range(n):
         t = T[i].copy(); 

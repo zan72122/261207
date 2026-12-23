@@ -7,6 +7,7 @@ from world.s6_sea.rocks import carve
 from world.s6_sea.plants import mixc, balls, ribbons, plants
 from world.s6_sea.creatures import outward, sheet
 import numba as nb
+from world.s6_sea.forest import occ
 def bluish(C, w): """遠さの色：霧ではなく岩そのものを淡い藤青へ寄せる"""; L = lin2lab(C); L[:, 0] = np.maximum(.70 + .62 * (L[:, 0] - .70), .60); return mixc(np.maximum(lab2lin(L), 1e-4), lch(.86, .042, 268), np.full(len(C), w))
 def peak(sd, H=200., nu=248, nv=216):
     """海山：稜線の立った尖峰の束。半径方向の尾根（リッジ状の揺らぎ）を層理で刻む"""
@@ -99,7 +100,10 @@ def build():
         sub.append((p, k, i)); a0 = rg.uniform(0, 360)
         for j, r in enumerate((.62, .44, .33, .24)): a = np.radians(a0 + 137 * j + rg.uniform(-20, 20)); sub.append((p + np.array([np.sin(a), 0, np.cos(a)]) * k * 200 * (.24 + .10 * j) * rg.uniform(.9, 1.2), k * r * rg.uniform(.85, 1.15), int(rg.integers(2))))
     pk = [(p, k, i) for p, k, i in sub if abs(p[0]) < 975 and -1375 < p[2] < 475]; HM = []
-    for p, k, i in pk: M = TRS([p[0], float(ground(p[0], p[2])) - 14 * k - 2, p[2]], rg.uniform(0, 360), np.array([1., rg.uniform(.9, 1.2), 1.]) * k); M = settle(f's6_peak{i}', M, 1.5); b.put(f'峰{i}', M, np.exp(rg.normal(0, .03, 3))); HM.append((M, i, k))
+    for p, k, i in pk:
+        M = TRS([p[0], float(ground(p[0], p[2])) - 14 * k - 2, p[2]], rg.uniform(0, 360), np.array([1., rg.uniform(.9, 1.2), 1.]) * k); M = settle(f's6_peak{i}', M, 1.5); t3 = np.exp(rg.normal(0, .03, 3)); W_ = xf(rim(f's6_peak{i}'), M)
+        if occ(W_[:, 0], W_[:, 2]).any(): continue                                          # 裾が町へ掛かる峰は置かない
+        b.put(f'峰{i}', M, t3); HM.append((M, i, k))
     # ---- 中腹の灯の村：峰の緩い肩に家が身を寄せる
     for i, c_ in enumerate(((.80, .09, 15), (.80, .08, 200), (.84, .09, 70))): b.part(f'灯家{i}', hut(i, c_).save(f's6_hut{i}', deg=40))
     nh = 0
@@ -110,5 +114,5 @@ def build():
         a, d = rg.uniform(0, 360), rg.uniform(430, 860); x, z = np.sin(np.radians(a)) * d, -60 - np.cos(np.radians(a)) * d
         if abs(x) > 950 or not -1350 < z < 450 or min(np.hypot(x - 165, z + 330) / 190, np.hypot(x + 170, z + 400) / 165) < 1.8: continue
         put_rock(b, rg, f'{rg.choice(["岩柱0", "岩柱1", "岩柱2", "天然橋0", "段礁0", "段礁2"])}', x, z, rg.uniform(1.2, 3.4), rg.uniform(0, 360), .8, cover=.6)
-    print('  村の家', nh, '峰', len(pk)); s.save()
+    print('  村の家', nh, '峰', len(HM)); s.save()
 if __name__ == '__main__': build(); merge(['seabed', 'swim', 'forest', 'far']).write()

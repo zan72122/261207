@@ -133,9 +133,11 @@ def _(g, s): P(dormer(), s); P(pane(.95, 1.6, 'round', .7, lit(s, .6)), s.sub(y=
 def _(g, s):
     """長い棟：四面それぞれを 腰・主階・帯・軒 に割り、主階を間へ繰り返す"""
     w, H, d = s.s; bw = s.a.get('bw', 4.2); skip = s.a.get('skip', ())
+    for sx, sz, yw in ((1, 1, 0), (1, -1, 90), (-1, -1, 180), (-1, 1, 270)):      # 軒と腰の繰形は角で留めに組む
+        for kd, y_ in (('base', 0), ('cornice', H - 1.6)): P(corner(kd), s.sub(x=sx * w / 2, y=y_, z=sz * d / 2, yaw=yw), t=wt(s))
     for i, f in enumerate(s.faces()):
         if i in skip: continue
-        n = max(1, int(round(f.s[0] / bw))); W = f.s[0] / n; PVX('base', f, f.s[0]); top = f.sub(y=H - 1.6); PVX('cornice', top, f.s[0] + 1.6 * (i % 2 == 0)); hb = round(H - 1.6 - 1.0, 2); m = f.sub(y=0, h=hb); two = s.a.get('floors', 1); B.put(memo(f'band_{f1(1.0)}', lambda: Geo().add(box(1, 1.0, .1, 0), 'pearl', DEEP)), f.sub(y=H - 2.6, z=-.05).M(k=(f.s[0], 1, 1)), wt(s))
+        n = max(1, int(round(f.s[0] / bw))); W = f.s[0] / n; PVX('base', f, f.s[0]); top = f.sub(y=H - 1.6); PVX('cornice', top, f.s[0]); hb = round(H - 1.6 - 1.0, 2); m = f.sub(y=0, h=hb); two = s.a.get('floors', 1); B.put(memo(f'band_{f1(1.0)}', lambda: Geo().add(box(1, 1.0, .1, 0), 'pearl', DEEP)), f.sub(y=H - 2.6, z=-.05).M(k=(f.s[0], 1, 1)), wt(s))
         for r in f.sub(y=H - 2.55).repeat('x', .72): P(relief(0), r.sub(z=.02), t=wt(s))
         for qs in m.repeat('x', bw):
             for l in range(two):

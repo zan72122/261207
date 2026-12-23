@@ -30,9 +30,9 @@ def zones(x, z):
     """built=建物の敷地(1=ずれ3cm以内)、road=参道の下(1=平ら)"""
     d, _ = pathinfo(x, z); pxz = np.interp(z, PATH[::-1, 2], PATH[::-1, 0]); cd = np.abs(x - pxz + 10.5 + 3.5 * ss(-20, -110, z)); q = np.hypot(x - PALACE['o'][0], z - PALACE['o'][2]); gd = ss(1.2, 3.5, x - pxz) * ss(66, 62, x) * ss(-70, -64, z) * ss(26, 22, z)
     b = np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)] + [used(x, z)]); return b, ss(3.4, 2.7, d) * (z < 60.5), d
-HOT = [(-88., 28., 4.2, .085), (-103., 10., 8., .22), (-94., 38., 4., .13)]                                          # 近寄って見られる場所 (x,z,半径,辺の長さ)。物語の足元などで細かくする
+HOT = [(-77.6, 35.2, 2.4, .042), (-81.5, 31., 2.4, .055), (-88., 28., 4.2, .085), (-103., 10., 8., .22), (-94., 38., 4., .13)]                                          # 近寄って見られる場所 (x,z,半径,辺の長さ)。物語の足元などで細かくする
 def want(P):
-    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0037 + .0034 * ss(50, 260, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.038) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
+    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0037 + .0034 * ss(50, 260, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.040) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
     g = np.maximum.reduce([np.abs(x - 30) - 33, np.abs(z + 24) - 46, 0 * x]); e = np.minimum(e, .36 + .09 * g)                       # 庭と回廊のまわりは、どの向きから寄られても砂紋が残る細かさ
     g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .33 + .08 * g)
     for hx, hz, hr, he in HOT: e = np.minimum(e, he + .05 * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
@@ -64,7 +64,7 @@ def relief(x, z):
     mk = 0 * x
     for a, c, r in ROCK_PLAN: u, w = (x - a) * TIDE[0] + (z - c) * TIDE[2], -(x - a) * TIDE[2] + (z - c) * TIDE[0]; k = (np.abs(u) < 7 * r) & (np.abs(w) < 3 * r); mk[k] += .34 * np.exp(-(w[k] / (.75 * r)) ** 2) * ss(.2 * r, 1.0 * r, u[k]) * np.exp(-np.maximum(u[k] - r, 0) / (1.5 * r)) - .20 * np.exp(-((np.hypot(u[k], w[k]) - 1.12 * r) / (.25 * r)) ** 2) * ss(.3 * r, -.6 * r, u[k])
     from world.s6_sea.small import trail, NAUT; from scipy.spatial import cKDTree
-    for L, wd, st_, dep in ((trail(), .105, .17, .020), (CRAWL, .50, .62, .060)):
+    for L, wd, st_, dep in ((trail(), .15, .24, .034), (CRAWL, .50, .62, .095)):
         k = np.flatnonzero((np.abs(x - L[:, 0].mean()) < 14) & (np.abs(z - L[:, 2].mean()) < 14)); q, i = cKDTree(L[:, [0, 2]]).query(np.stack([x[k], z[k]], 1)); T = np.gradient(L[:, [0, 2]], axis=0); s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L[:, [0, 2]], axis=0), axis=1))])[i]; sd = np.sign((x[k] - L[i, 0]) * T[i, 1] - (z[k] - L[i, 2]) * T[i, 0]); mk[k] += -dep * .7 * np.exp(-(q / (.32 * wd)) ** 2) + dep * (.45 * np.exp(-((q - .55 * wd) / (.20 * wd)) ** 2) - np.exp(-((q - wd) / (.26 * wd)) ** 2) * np.clip(np.sin(2 * np.pi * (s_ / st_ + .25 * sd)), 0, 1) ** .7)
     u, w = (x - NAUT[0]) * TIDE[0] + (z - NAUT[1]) * TIDE[2], -(x - NAUT[0]) * TIDE[2] + (z - NAUT[1]) * TIDE[0]; mk += 1.05 * np.exp(-(w / 3.6) ** 2) * ss(-1.5, 2.5, u) * np.exp(-np.maximum(u - 2, 0) / 5.) - .35 * np.exp(-((np.hypot(u, w) - 5.6) / 1.2) ** 2) * ss(1., -4., u)
     # ---- 岩：層理（硬い層が張り出す）・割れ目・風化

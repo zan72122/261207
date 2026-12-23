@@ -79,6 +79,10 @@ def rail(kind, L=1.0, col=WARM):
     """まっすぐな繰形（x に沿う長さ1m。scale.x で伸ばす）"""
     def mk(): p = MOULD[kind]; g = Geo(); x = np.array([-.5, .5]); P = np.concatenate([np.c_[np.full(len(p), a), p[:, 1], p[:, 0]] for a in x]); g.add((P, tri_grid(2, len(p))[:, ::1]), 'pearl', tone(P, col, .012, .006, 5, .5, 3)); return g
     return memo(f'rail_{kind}', mk)
+def corner(kind, col=WARM):
+    """繰形の出隅：前の面から右の面へ留めで回り込む（原点が壁の角、+x+z が外）"""
+    def mk(): p = MOULD[kind]; o = np.zeros(len(p)); P = np.concatenate([np.c_[o, p[:, 1], p[:, 0]], np.c_[p[:, 0], p[:, 1], p[:, 0]], np.c_[p[:, 0], p[:, 1], o]]); return Geo().add((P, tri_grid(3, len(p))), 'pearl', tone(P, col, .012, .006, 5, .5, 3))
+    return memo(f'corner_{kind}', mk)
 # ---------------------------------------------------------------- 開口のある壁
 def outline(w, h, kind='ogee', spring=.55, n=30):
     """開口の輪郭（左の足元から右の足元へ）。葱花は膨らみから反りへ滑らかに移る三次曲線"""

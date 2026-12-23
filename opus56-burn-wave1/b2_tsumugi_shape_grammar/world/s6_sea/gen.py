@@ -3,6 +3,23 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
 STAGES = ['seabed', 'swim', 'forest', 'far', 'small']
+SWIM = ('鯨', 'anthias', 'silver', 'tang', 'butter', 'angel', 'veil', 'puff', '鱏', '亀', '海月')
+def clear(b):
+    """他区画の実形状（solid.npz）に触れた物：泳ぐ者は 0.7m ずつ上へ逃がし（8回まで）、だめなら・植物や岩なら置かない"""
+    from world.s6_sea.occupy import BOX, CV; n = ((BOX[1] - BOX[0]) / CV).astype(int); A = np.unpackbits(np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'))['A'])[:n.prod()].astype(bool); up = gone = 0
+    def hit(M, V): q = np.floor((np.einsum('nij,mj->nmi', M[:, :, :3], V) + M[:, None, :, 3] - BOX[0]) / CV).astype(int); k = ((q >= 0) & (q < n)).all(-1); q = np.clip(q, 0, n - 1); return (A[q[..., 0] * n[1] * n[2] + q[..., 1] * n[2] + q[..., 2]] & k).sum(1) >= 2
+    for k in list(b.buf):
+        if k in ('泡', '珠', '真珠') or k[0] in '峰稜帆巨冠灯' or k.startswith(('蝶魚', '海馬')): continue
+        d = load(b.parts[k][0]['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); m = sum(len(q[0]) for q in b.buf[k]); V = V[np.random.default_rng(2).choice(len(V), min(len(V), 500 if m < 900 else 60), replace=False)]; L = []
+        for M, t in b.buf[k]:
+            M = np.array(M, copy=True); h = hit(M.astype(float), V)
+            if k.startswith(SWIM):
+                for _ in range(8):
+                    if not h.any(): break
+                    up += int(h.sum()); M[h, 1, 3] += .7; h[h] = hit(M[h].astype(float), V)
+            gone += int(h.sum()); L.append((M[~h], t[~h] if t is not None and np.ndim(t) == 2 and len(t) == len(M) else t))
+        b.buf[k] = L
+    print(f'  他区画との接触：上へ逃がした延べ {up} 回、置かなかった物 {gone} 個')
 RIM = ('岩柱', '天然橋', '段礁', '峰', '稜線')                                          # 裾の全周が埋まっているべき物
 LOW = ('大昆布', '帯昆布', '海草', '転石', '帆立', '巻貝', '海星', '雲丹', '円貝', '蟹', 'ヤドカリ', '砂の宮殿', '大巻貝', '大シャコ', '壺', '錨')   # いちばん低い所が触れていればよい物
 def floating(b):
@@ -21,5 +38,5 @@ def main(only):
     t = time.time()
     for n in STAGES:
         if not only or n in only: __import__(f'world.s6_sea.{n}', fromlist=['build']).build()
-    b = merge(STAGES); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
+    b = merge(STAGES); clear(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
 if __name__ == '__main__': main(sys.argv[1:])
