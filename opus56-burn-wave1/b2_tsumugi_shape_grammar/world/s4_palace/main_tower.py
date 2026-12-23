@@ -55,7 +55,7 @@ def _(g, s):
     for q_ in s.sub(y=y + H6 * .10).polar(6, r=5.05, a0=0): P(dormer(), q_, k=.85); P(pane(.95, 1.6, 'round', .7, lit(s, .8)), q_.sub(y=.21, z=-.18), k=.85)
     for q_ in s.sub(y=y + H6 * .44).polar(6, r=2.98, a0=30): P(dormer(), q_, k=.48); P(pane(.95, 1.6, 'round', .7, 's4_lit' if rg.random() < .6 else 'nacre'), q_.sub(y=.12, z=.02), k=.48)
     # 漆：貝の冠と大真珠
-    t = s.sub(y=CROWN); P(ring('cornice', 1.6, gold=True), t.sub(y=-.6), t=wt(s)); r = 2.35
+    t = s.sub(y=CROWN); P(ring('cornice', 1.6, gold=True), t.sub(y=-.6), t=wt(s)); P(disc(1.6), t.sub(y=.94)); r = 2.35      # 受け座のまわりの口を塞ぐ
     # 正面へ開いた貝：後ろに大扇、脇・前へ行くほど低く寝る。真珠は正面から丸見え
     for az, k, lean, w in ((180, 8.7, 2, 0), (112, 6.6, 13, 0), (-112, 6.6, 13, 0), (62, 3.6, 40, 1), (-62, 3.6, 40, 1), (22, 2.6, 60, 1), (-22, 2.6, 60, 1), (148, 5.0, 36, 1), (-148, 5.0, 36, 1), (88, 4.0, 48, 1), (-88, 4.0, 48, 1)):
         q_ = t.sub(y=.45, yaw=az).sub(z=.95 if w == 0 else 1.25); B.put(crownshell(w), np.c_[q_.R @ rot([1, 0, 0], lean) * k, q_.o])

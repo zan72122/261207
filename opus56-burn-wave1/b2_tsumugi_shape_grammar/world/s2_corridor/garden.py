@@ -114,12 +114,38 @@ def settle(b, n='貝5', R=.24):
     for a, (M, T) in enumerate(b.buf[n]):
         M = np.array(M, float).reshape(-1, 3, 4); s = np.cbrt(np.abs(np.linalg.det(M[:, :, :3]))); M[:, 1, 3] += np.clip(.012 * s - np.quantile(rim(M), .15, axis=1), 0, .020 * s); k = (rim(M) > 0).mean(1) >= .6; n0 += len(k); n1 += k.sum(); b.buf[n][a] = (M[k], np.asarray(T).reshape(len(k), -1)[k])
     b.buf[n] = [q for q in b.buf[n] if len(q[0])]; print('蛤', n0, '→', n1)
+def _cells(P, size, seed):
+    """立体のボロノイ（急斜面でも石が伸びない）：近い核の乱数3つと、割れ目（二つの核から等距離の面）までの近さ"""
+    q = P / size; i0 = np.floor(q); hs = lambda c, k: np.modf(np.abs(np.sin(c @ np.array([127.1, 311.7, 191.3]) + k * 74.7 + seed * 19.19) * 43758.5453))[0]; D, H = [], []
+    for o in np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(-1, 3): c = i0 + o; D.append(np.linalg.norm(c + .12 + .76 * np.stack([hs(c, k) for k in (1, 2, 6)], -1) - q, axis=-1)); H.append(np.stack([hs(c, k) for k in (3, 4, 5)]))
+    D, H = np.stack(D), np.stack(H); o = D.argsort(0)[:2]; d = np.take_along_axis(D, o, 0); return np.take_along_axis(H, o[:1, None], 0)[0], (d[1] - d[0]) * size
+FN = (340, 58)
+def footing(n, spot):
+    """橋脚の根石の面（格子 FN）：海底の網に沿う裾を、割れた石と水平な棚に彫る。押し出しは斜面の法線の向き → 点・法線・石の乱数・割れ目への近さ・外へ Q"""
+    na, nr = FN; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); x, z, yaw = spot; hx, hz = 2.12, 3.62; e = (np.abs(np.sin(A) / hx) ** 6 + np.abs(np.cos(A) / hz) ** 6) ** (-1 / 6); wob = fbm(np.stack([np.sin(A) * 1.3, np.cos(A) * 1.3, 0 * A + n * 3.7], -1).reshape(-1, 3), 1.0, 3, 91).reshape(A.shape); r = e - .30 + (2.3 + 1.3 * wob) * Q
+    lx, lz = np.sin(A) * r, np.cos(A) * r; c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); X = x + c * lx + s * lz; Z = z - s * lx + c * lz; B = np.stack([X, bed(X, Z) + .30 * (1 - Q) ** 1.6 - .12 * ss(.84, 1., Q), Z], -1)
+    N = np.cross(np.roll(B, -3, 0) - np.roll(B, 3, 0), np.gradient(B, axis=1)); N = norm(N * np.sign(N[..., 1:2] + 1e-9)); N = norm(sum(np.roll(N, k, 0) for k in range(-4, 5))); F = B.reshape(-1, 3); W = F + .16 * np.stack([fbm(F + o, 1.3, 2, 96) for o in (0, 7, 13)], -1); H, d = _cells(W * [1, 1.35, 1], .86, n + 1); t = (F[:, 1] + .30 * H[0] + .12 * fbm(F, .8, 2, 97)) / .52; t = t - np.floor(t); flat = N.reshape(-1, 3)[:, 1]
+    h = .30 * (H[1] - .35) + (.30 * ss(0, .85, t) * ss(1., .90, t)) * ss(.93, .70, flat) - .20 * ss(.13, .0, d) + .030 * fbm(F, 4.2, 3, 93); h = (h * ss(1., .78, Q.ravel())).reshape(A.shape); return B + N * h[..., None], N, H, d, Q
 def aprons(spots):
-    """橋脚の裾の砂：斜面の高さに沿う一枚。壁ぎわで最も厚く、外へ向けて地面へ薄く消える。spots=[(x,z,yaw)]"""
-    k = Kit(); na, nr = 96, 18; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); hx, hz = 2.12, 3.62
-    for n, (x, z, yaw) in enumerate(spots):
-        e = (np.abs(np.sin(A) / hx) ** 6 + np.abs(np.cos(A) / hz) ** 6) ** (-1 / 6); wob = fbm(np.stack([np.sin(A[:, 0]) * 1.3, np.cos(A[:, 0]) * 1.3, 0 * A[:, 0] + n * 3.7], -1), 1.0, 3, 91)[:, None]; reach = 1.7 + 1.1 * wob; r = e - .30 + (reach + .30) * Q; lx, lz = np.sin(A) * r, np.cos(A) * r; c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); X = x + c * lx + s * lz; Z = z - s * lx + c * lz; h = (.34 + .30 * wob) * (1 - Q) ** 2.4; rip = .010 * np.sin(r * 26 + 4 * wob) * ss(.05, .3, Q) * ss(1, .6, Q); Y = ground(X, Z) + h + rip - .07 * Q ** 3 + .012 * ss(0, .5, Q) * ss(1, .85, Q); P = np.stack([X, Y, Z], -1).reshape(-1, 3); k.add((P, tri_grid(na, nr, True)[:, ::-1]), 'sand', seabed_col(P))
+    """橋脚の根石：割れ目と棚のある石の面。石ごとに砂岩の桃・乳・薔薇へ振り、所々に藻の衣。外の縁だけ海底の色へ溶ける。spots=[(x,z,yaw)]"""
+    k = Kit()
+    for n, sp in enumerate(spots):
+        P, N, H, d, Q = footing(n, sp); P = P.reshape(-1, 3); pal = np.array([[.87, .054, 38], [.89, .046, 72], [.85, .054, 345], [.86, .056, 18], [.87, .050, 55]])[(H[2] * 5).astype(int) % 5]; C = lch(pal[:, 0] + .06 * (H[1] - .5), pal[:, 1], pal[:, 2] + 14 * (H[0] - .5)); C = mixc(C, lch(.87, .055, 165) + 0 * P, ss(.10, .30, fbm(P, 1.9, 3, 95)) * .6 * ss(.03, .14, d) * ss(.3, .7, N.reshape(-1, 3)[:, 1])); C = mixc(C, lch(.66, .085, 355) + 0 * P, ss(.10, .0, d) * .85); C = mixc(C, seabed_col(P), ss(.86, 1., Q.ravel()))
+        k.add((P, tri_grid(*FN, True)[:, ::-1]), 'chalk', C.astype(np.float32))
     return k
+def rubble_foot(b, spots, tint):
+    """根石の上と際：大きな角岩 → 中の岩 → 崩れ石 → 小株・花・貝。面の広さに応じて散らし（急斜面ほど多い）、斜面の法線に沿わせる。乱数はこの規則だけの物（ほかの配置を動かさない）"""
+    from scipy.spatial import cKDTree; r = np.random.default_rng(3301); m = 0; RK = ['岩1', '岩1', '岩1', '岩1', '岩0']
+    for n, sp in enumerate(spots):
+        P, N, _, _, Q = footing(n, sp); w = np.linalg.norm(np.cross(np.roll(P, -1, 0) - P, np.gradient(P, axis=1)), axis=-1).ravel(); P, N, Q = P.reshape(-1, 3), N.reshape(-1, 3), Q.ravel(); done = np.zeros((0, 3))
+        for names, num, gap, q, k, up, pr in ((RK, 40, 1.15, (.03, .55), (.95, 1.5), .10, .022), (RK + ['片2'], 60, .72, (.10, .93), (.50, .85), .10, .022), (['岩0', '岩1', '岩2', '片2', '片0'], 70, .42, (.35, .99), (.25, .48), .10, .022), (['珊0', '珊1', '珊4', '珊7', '珊8', '珊6'], 16, .75, (.10, .95), (.9, 1.6), .9, .02), (['花0', '花1', '花2', '花3', '藻1'], 24, .45, (.2, .98), (1.0, 1.9), .5, .02), (['貝0', '貝1', '貝2', '貝6'], 10, .5, (.5, .97), (.9, 1.5), .0, .02)):
+            pw = w * (Q > q[0]) * (Q < q[1]); j = r.choice(len(P), num * 12, p=pw / pw.sum()); s = r.uniform(*k, len(j)); yw = r.uniform(0, 360, len(j)); nm = r.integers(len(names), size=len(j)); hu = r.choice([30., 70., 345., 300., 15.], len(j)); l = r.uniform(1.0, 1.10, len(j)); got = 0
+            for a, i in enumerate(j):
+                if got >= num: break
+                if len(done) and np.linalg.norm(done - P[i], axis=1).min() < gap: continue
+                done = np.vstack([done, P[i]]); got += 1; b.put(names[nm[a]], TRSn((P[i] - N[i] * .03 * s[a])[None], yw[a:a + 1], s[a:a + 1], norm(N[i] + [0, up, 0])[None]), tint(float(hu[a]), pr, l[a]))
+            m += got
+    print('橋脚の根石', len(spots), '脚に', m, '個')
 def dunes(X, S, rg):
     """散らした砂だまり：斜面の高さに沿い、潮の流れる側へ尾を引いて、縁は地面の中へ薄く消える"""
     k = Kit(); na, nr = 48, 22; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); t = norm(np.array([-.8, .6]))

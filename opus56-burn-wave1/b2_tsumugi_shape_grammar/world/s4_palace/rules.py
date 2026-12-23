@@ -16,6 +16,7 @@ def tiptop(name):
     from kit import load
     D = load(name); return max(float(D[k][:, 1].max()) for k in ('P', 'CP') if k in D)
 def disc(R): return memo(f'disc_{f1(R)}', lambda: Geo().add(lathe([(R, 0), (R, .02), (.01, .05)], seg(R, .3)), 'tile', (.88, .03, 60)))
+def lid(R, r): return memo(f'lid_{f1(R)}_{f1(r)}', lambda: Geo().add(lathe([(R + .015, -.04), (R + .015, 0), (R - .02, .02), (r, .035)], seg(R, .2)), 'pearl', WARM))      # 輪の蓋：台座の天端と胴の間を塞ぐ
 # ---------------------------------------------------------------- 塔の段
 @G.rule('静かな段')
 def _(g, s):
@@ -79,7 +80,8 @@ RK = dict(onion=2.55, bulb=3.0, spire=5.2, hat=3.6, bell=2.7, conch=4.6)
 @G.rule('塔')
 def _(g, s):
     """塔＝基壇 + 静かな胴 + 窓の段 + 露台 + 頭（窓か廊） + 屋根。総高 H と半径 R から割り付ける"""
-    R, H, kd = s.a['R'], s.a['H'], s.a['roof']; hd = s.a.get('head', 1.0); Rt = round(R * .86 * hd, 2); body = H - RK[kd] * Rt - 1.0 - 2.4 * Rt / 3; P(ring('base', R), s, t=wt(s)); N = max(8, int(2 * np.pi * R / 2.3) // 2 * 2); top = min(6.5, max(3.6, body * .17)); mid = min(8.5, max(3.8, body * .20)); low = body - top - mid - 1.6 - 1.7 - 1.6; R1, R2 = round(R * .95, 2), round(R * .90, 2)
+    R, H, kd = s.a['R'], s.a['H'], s.a['roof']; hd = s.a.get('head', 1.0); Rt = round(R * .86 * hd, 2); body = H - RK[kd] * Rt - 1.0 - 2.4 * Rt / 3; P(ring('base', R), s, t=wt(s)); N = max(8, int(2 * np.pi * R / 2.3) // 2 * 2); top = min(6.5, max(3.6, body * .17)); mid = min(8.5, max(3.8, body * .20)); low = body - top - mid - 1.6 - 1.7 - 1.6; R1, R2 = round(R * .95, 2), round(R * .90, 2); ri = R + (R1 - R) * 1.62 / low if low > 1.62 else R1 if low > .02 else R2      # ri=台座の天端(1.62m)での胴の半径。背の低い塔は窓の段まで細る
+    if R - ri > .02: P(lid(R, round(ri - .05, 2)), s.sub(y=1.60), t=wt(s))
     for q in s.polar(3, r=R + .02, a0=rg.uniform(-50, 50)): P(barn(int(rg.integers(0, 3))), q.sub(y=rg.uniform(1.9, 3.2)), k=rg.uniform(.7, 1.4))
     if s.a.get('ban') is not None: P(banner(s.a['ban'], 1.5, 5.5), s.sub(y=round(low, 2) - .4).polar(1, r=R1, a0=s.a.get('bana', 0))[0])
     y = 0.; g('静かな段', s.sub(h=round(low, 2)), R=R, R1=R1); y += round(low, 2); g('見切り', s.sub(y=y), mk='string', R=R1); g('帯', s.sub(y=y + .5), R=R1, k=.9); P(drum(R1, R1, 1.6, 0), s.sub(y=y), t=wt(s)); g('見切り', s.sub(y=y + 1.1), mk='string', R=R1); y += 1.6; P(disc(R1), s.sub(y=y - .06))

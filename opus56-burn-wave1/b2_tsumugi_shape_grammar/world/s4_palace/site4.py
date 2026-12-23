@@ -18,7 +18,7 @@ def curtain():
         for d in (a0, a1): w = d - 360 if d > 180 else d; P(memo('cpier', lambda: Geo().add(box(1.1, H + .5, 1.9, .06), 'pearl', WARM).add(box(1.4, .22, 2.2, .05), 'pearl', V, M=TRS([0, H + .5, 0])).add(ball(.55), 'pearl_s', V, M=TRS([0, H + 1.2, 0]))), at(d, rw(w) - 1.7, -.3))      # 城壁の切り口を門柱で留める
     for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.5, 5.5), at(a, rw(a) - 1.6, 0).sub(y=12.5).polar(1, r=R * .96, a0=(np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])
 @G.rule('塔の足')
-def _(g, s): R = s.a['R']; P(drum(round(R * 1.42, 2), round(R * 1.17, 2), 13.0, 1.0), s.sub(y=-13.0)); P(ring('string', round(R * 1.17, 2)), s.sub(y=-.5))
+def _(g, s): R = s.a['R']; P(drum(round(R * 1.42, 2), round(R * 1.17, 2), 13.0, 1.0), s.sub(y=-13.0)); P(disc(round(R * 1.17, 2)), s.sub(y=-.02)); P(ring('string', round(R * 1.17, 2)), s.sub(y=-.5))
 @G.rule('円堂')
 def _(g, s):
     """貝の円堂：大窓の輪 → 貝の胸壁 → 高窓の胴 → 肋のある大きな丸屋根"""

@@ -2,7 +2,7 @@
  段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 急斜面の岩棚(slope) → 左手前の小径(lane) → 参道の背後と右の庭の手前(back) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
-STAGES = ['seabed', 'swim', 'forest', 'slope', 'lane', 'back', 'far', 'small']
+STAGES = ['seabed', 'swim', 'forest', 'slope', 'cliff', 'lane', 'back', 'far', 'small']
 SWIM = ('鯨', 'anthias', 'silver', 'tang', 'butter', 'angel', 'veil', 'puff', '鱏', '亀', '海月')
 def clear(b):
     """他区画の実形状（solid.npz）に触れた物：泳ぐ者は 0.7m ずつ上へ逃がし（8回まで）、だめなら・植物や岩なら置かない"""
@@ -18,7 +18,7 @@ def clear(b):
             if g: L = np.einsum('ij,nmj->nmi', HI[i], np.einsum('nij,mj->nmi', M[g][:, :, :3], V) + M[g][:, None, :, 3] - HM[i, :, 3]); h[g] |= ((L > HL[i, :3]) & (L < HL[i, 3:])).all(-1).mean(1) > .08
         return h
     for k in list(b.buf):
-        if k in ('泡', '珠', '真珠') or k.startswith(('峰', '稜', '帆船', '巨柱', '冠木', '灯家')) or k.startswith(('蝶魚', '海馬')): continue
+        if k in ('泡', '珠', '真珠') or k.startswith(('峰', '稜', '帆船', '巨柱', '冠木', '灯家', '壁板')) or k.startswith(('蝶魚', '海馬')): continue
         d = load(b.parts[k][0]['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); m = sum(len(q[0]) for q in b.buf[k]); V = V[np.random.default_rng(2).choice(len(V), min(len(V), 500 if m < 900 else 60), replace=False)]; L = []
         for M, t in b.buf[k]:
             M = np.array(M, copy=True); A = TB['B' if k.startswith(ROCK + ('受',)) else 'A']; h = hit(M.astype(float), V, A, .2 * len(V) if k[0] == '受' else 2)      # 受け岩は他区画の岩に接するのが役目なので、建物へ2割以上入った物だけ外す
@@ -41,6 +41,9 @@ def floating(b):
         if not len(M): continue
         if k.startswith(RIM): g = np.array([gap(f, m)[1].max() for m in M])
         else: d = load(f); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); V = V[np.argsort(V[:, 1])]; lo = np.concatenate([V[:: max(1, len(V) // 400)], V[:20]]); W_ = np.einsum('nij,mj->nmi', M[:, :, :3], lo) + M[:, None, :, 3]; g = (W_[..., 1] - stick(W_[..., 0], W_[..., 2])).min(1)
+        if k.startswith('転石'):                                                            # 崖の岩板の段に載る小石は、壁の側へ .7m 寄せた所の海底と比べる
+            from world.s6_sea.cliff import zone; z_ = np.flatnonzero((g > .04) & (zone(M[:, 0, 3], M[:, 2, 3]) > .5))
+            if len(z_): nh = norm(gnormal(M[z_, 0, 3], M[z_, 2, 3], 1.6) * [1, 0, 1]); X_ = W_[z_] - nh[:, None] * .7; g[z_] = (W_[z_][..., 1] - stick(X_[..., 0], X_[..., 2])).min(1)
         q = g > .04; n += len(M); bad += int(q.sum())
         if q.any(): print('   浮き:', k, int(q.sum()), '/', len(M), '最大', round(float(g.max()), 2), 'm', M[g.argmax(), :, 3].round(1))
     print(f'  浮き検査：{n} 個中 {bad} 個'); return bad
@@ -62,5 +65,5 @@ def main(only):
     t = time.time()
     for n in STAGES:
         if not only or n in only: __import__(f'world.s6_sea.{n}', fromlist=['build']).build()
-    b = merge(STAGES); aside(b); clear(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
+    b = merge(STAGES); from world.s6_sea.cliff import lift; lift(b); aside(b); clear(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
 if __name__ == '__main__': main(sys.argv[1:])

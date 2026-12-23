@@ -25,7 +25,7 @@ def flood(H):
                 k, l = i + a, j + b
                 if 0 <= k < n and 0 <= l < m and not done[k, l]: done[k, l] = True; F[k, l] = max(H[k, l], f); heapq.heappush(q, (F[k, l], k, l))
     return F
-D = flood(H) - H; L, m = nd.label(D > DMIN); np.savez_compressed('/tmp/claude-0/s/007457255758/scratchpad/s4p/top.npz', H=H, D=D, W=W) if os.path.isdir('/tmp/claude-0/s/007457255758/scratchpad/s4p') else None
+D = flood(H) - H; L, m = nd.label(D > DMIN)
 rows = []
 for k, sl in enumerate(nd.find_objects(L), 1):
     c = L[sl] == k; ar = c.sum() * E * E

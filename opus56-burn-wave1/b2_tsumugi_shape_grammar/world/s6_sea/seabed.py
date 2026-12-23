@@ -119,7 +119,7 @@ def build():
         if len(P) - n < 60: break
         n = len(P)
     P0 = P; print('  網', len(P0), len(I), f'{time.time() - s.t:.1f}s', flush=True)
-    P, v = relief(P0[:, 0], P0[:, 2]); C = paint(P, v); N = normals(P, I); S = (v['rock'][I].mean(1) > .5).astype(np.uint8); A = np.zeros((len(P), 4), np.float32); mesh('s6_seabed', P, I, N=N, C=C, A=None, S=S); s.b.obj(dict(file='s6_seabed', mats=['sand', 'rock'])); d = P[:, 1] - ground(P[:, 0], P[:, 2])
+    P, v = relief(P0[:, 0], P0[:, 2]); C = paint(P, v); N = normals(P, I); S = (v['rock'][I].mean(1) > .5).astype(np.uint8); A = np.zeros((len(P), 4), np.float32); mesh('s6_seabed0', P, I, N=N, C=C, A=None, S=S); from world.s6_sea.detail import apply; apply(); s.b.obj(dict(file='s6_seabed', mats=['sand', 'rock'])); d = P[:, 1] - ground(P[:, 0], P[:, 2])
     # ずれは頂点でなく面の上で測る（頂点だけ見ると辺の途中の浮きを見逃す）
     import world.s6_sea.common as K; K._SB = None; rg = np.random.default_rng(3); x, z = np.concatenate([rg.uniform(-980, 980, 400000), rg.uniform(-80, 80, 200000)]), np.concatenate([rg.uniform(-1380, 480, 400000), rg.uniform(-120, 70, 200000)]); d = stick(x, z) - ground(x, z); U, (B, R, _) = used(x, z), zones(x, z)
     for k, m in (('参道の下', R > .95), ('他区画の足元', near(x, z) < .8), ('守る床', B > .95), ('野', B < .05)): print('  面のずれ', k, int(m.sum()), np.round(np.percentile(d[m], [0, 1, 50, 99, 100]), 3), '12cm超', round(float((np.abs(d[m]) > .12).mean()), 4))

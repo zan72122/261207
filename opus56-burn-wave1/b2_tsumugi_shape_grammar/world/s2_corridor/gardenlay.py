@@ -158,7 +158,8 @@ def lay(b, g, rg, G):
         go = t < T_; vel[:, 1] += (.55 - .42 * vel[:, 1]) * .05 * go; vel[:, 0] += (-.25 * vel[:, 0] + r.normal(0, .5, m)) * .05 * go; p = p + vel * .05 * go[:, None]; hit = np.abs(p[:, 0]) > 1.72; vel[hit, 0] *= -.4; p[:, 0] = np.clip(p[:, 0], -1.72, 1.72)
     for (x, z), q in zip(p, rad): j = i0 - int((z + 2.25) // BAY); j = max(j, 0); PP.append(loc(j, x, q * .95, (z + 2.25) % BAY - 2.25)[:, 3])
     spheres('s2_roll', PP, rad, lch(r.uniform(.90, .95, m), .03, r.uniform(0, 360, m))); b.obj(dict(file='s2_roll', mat='pearl_s'))
-    # 痕跡(2c)：橋脚の足元に崩れた切石と砂、付着の珊瑚。砂は斜面なりの一枚で、薄く消える
-    b.obj(aprons([(K[i][0], K[i][2], np.degrees(np.arctan2(-Tn[i, 2], Tn[i, 0]))) for i in G['PIER']]).save('apron', 60)[0])
+    # 痕跡(2c)：橋脚の足元に崩れた切石と砂、付着の珊瑚。根石は割れた石の段
+    FT = [(K[i][0], K[i][2], np.degrees(np.arctan2(-Tn[i, 2], Tn[i, 0]))) for i in G['PIER']]; b.obj(aprons(FT).save('apron', 60)[0])
     for i in range(16, 28, 2):
         for _ in range(9): a = r.uniform(0, 6.28); q = K[i][[0, 2]] + np.array([np.sin(a), np.cos(a)]) * r.uniform(2.9, 4.6); b.put(r.choice(['片2', '片2', '片0', '珊2', '珊7', '珊0', '貝1', '藻1']), on_ground(q[None], r.uniform(0, 360, 1), r.uniform(1.0, 2.3), .05, .6))
+    rubble_foot(b, FT, tint)

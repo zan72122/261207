@@ -60,5 +60,10 @@ def touch():
                 if hard: T['hard'][a[k], b[k]] = True
                 if s in T: T[s][a[k], b[k]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}, perch=np.concatenate(PE) if PE else np.zeros((0, 4))); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
+def seam():
+    """庭の礁の床（S3 の s3_reef）の端の高さの表：detail.py が床の端の線を砂で埋めるのに使う"""
+    import world.s6_sea.common as K; d = load('s3_reef'); P, I = d['P'].astype(np.float64), d['I'].astype(np.int64); x, z = np.meshgrid(np.arange(36, 84.1, .2), np.arange(-95.4, -86, .2), indexing='ij'); H = K._hit(P, I, *K._bins(P, I, 800, 760, 2.5), 800, 760, 2.5, x.ravel().copy(), z.ravel().copy(), np.full(x.size, -99.)).reshape(x.shape); np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seam.npz'), H=H, o=[36., -95.4], h=.2); print('床の端の表', H.shape)
 if __name__ == '__main__':
-    import time; t = time.time(); main(); print(f'{time.time() - t:.0f}s'); solid(); print(f'{time.time() - t:.0f}s'); touch(); print(f'{time.time() - t:.0f}s')
+    import time; t = time.time()
+    if len(sys.argv) > 1: [dict(solid=solid, seam=seam, touch=touch, main=main)[a]() for a in sys.argv[1:]]; sys.exit()      # 一部の表だけ作り直す（solid と seam は海底の高さを変えない。touch と main は変える）
+    seam(); main(); print(f'{time.time() - t:.0f}s'); solid(); print(f'{time.time() - t:.0f}s'); touch(); print(f'{time.time() - t:.0f}s')
