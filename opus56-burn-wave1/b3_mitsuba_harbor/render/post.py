@@ -32,9 +32,15 @@ def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010):
 def check(e):
     r=e.reshape(-1,3).astype(int);return dict(pure_white=int((r==255).all(1).sum()),pure_black=int((r==0).all(1).sum()),neutral=int(((r[:,0]==r[:,1])&(r[:,1]==r[:,2])).sum()),pixels=len(r))
 
-def gains():
-    """光源群の倍率 [空,主光,街灯,窓,遠景]。render/gains.json が無ければ全て1"""
-    import json;f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'gains.json');return json.load(open(f))['gain'] if os.path.exists(f) else [1.]*5
-def mix(r,w=None,dn=True):
-    """群ごとの寄与を倍率つきで合成(確認用: 合成後に1回だけ雑音除去)"""
-    w=w or gains();x=sum(k*r[n] for n,k in zip(('env','g1','g2','g3','g4'),w));return denoise(dict(r,rgb=x.astype(np.float32))) if dn else x
+def look():
+    """現像設定 render/gains.json: gain=[空,主光,街灯,窓,遠景] の倍率, wb=線形RGBの色温度補正, exp=露出"""
+    import json;f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'gains.json');d=dict(gain=[1.]*5,wb=[1.]*3,exp=1.)
+    if os.path.exists(f): d.update(json.load(open(f)))
+    return d
+G=('env','g1','g2','g3','g4')
+def mix(r,w=None,strength=1.,each=False):
+    """群ごとの寄与を倍率・色温度つきで合成し雑音を除く。each=True なら群ごとに除去(本番)、False なら合成後に1回(確認用)"""
+    d=look();w=w or d['gain'];wb=np.array(d['wb'],np.float32)*d['exp']
+    if each: x=sum(k*denoise(dict(r,rgb=r[n].astype(np.float32)),strength) for n,k in zip(G,w))
+    else: x=denoise(dict(r,rgb=sum(k*r[n] for n,k in zip(G,w)).astype(np.float32)),strength)
+    return np.maximum(x,0)*wb

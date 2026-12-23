@@ -3,7 +3,7 @@ import numpy as np
 from . import terrain as T
 Z0=float(T.street_z(0.))
 PRINCESS=(.62,.0)            # 姫の立ち位置(両足の中心)。-Y(カメラ=坂上)へ歩いてくる
-KEY_LAMP=(-3.55,-2.3,3.15)   # 主光源の街灯: x,y と路面からの火屋の高さ
+KEY_LAMP=(-3.50,1.80,3.20)   # 主光源の街灯: x,y と路面からの火屋の高さ(姫の斜め後ろ左)
 CAM=dict(
  full=dict(o=(.35,-5.3,Z0+1.95),t=(-6.6,80.,Z0-5.6),fov=66.),
  princess=dict(o=(.15,-3.1,Z0+1.55),t=(.62,0.,Z0+.66),fov=34.),

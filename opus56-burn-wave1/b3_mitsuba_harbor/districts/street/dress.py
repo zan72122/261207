@@ -28,25 +28,27 @@ for k,y in enumerate(piers[1:19]):
     if k==4: put('swan',UB,y,z=ZS(y)+1.18+.09,yaw=-62,s=1.15);continue
     put(f'ice{(k*5+1)%6}' if y<8 else 'icef',UB,y,z=ZS(y)+1.18+.095,yaw=k*40,s=1.05)
 r=np.random.default_rng(77)
-for i,y in enumerate(np.arange(1.6,42,1.9)): put(f'ice{(i*3+2)%6}' if y<6 else 'icef',-4.30+r.normal(0,.05),y+r.normal(0,.2),yaw=r.uniform(0,360),dz=-.015,s=r.uniform(.85,1.1))
+for i,y in enumerate(np.arange(1.6,42,1.9)):
+    if np.hypot(-4.30-KP[0],y-KP[1])<.75: continue   # 主光の街灯の台座
+    put(f'ice{(i*3+2)%6}' if y<6 else 'icef',-4.30+r.normal(0,.05),y+r.normal(0,.2),yaw=r.uniform(0,360),dz=-.015,s=r.uniform(.85,1.1))
 for i,y in enumerate(np.arange(4.4,24,2.9)): put('icef',4.35+r.normal(0,.04),y+r.normal(0,.25),yaw=r.uniform(0,360),dz=-.02,s=r.uniform(.85,1.05))
 for i,y in enumerate(np.arange(26,58,4.2)):
     for sd in((-1,1) if y>46 else (1,)): put('icef',sd*4.2+r.normal(0,.05),y+r.normal(0,.6)+sd,dz=-.02,s=1.05)
 # ---------------------------------------------------------------- 素材の見せ場: 石の露台(段つき)と氷細工
 bz=[ZS(-.75)+.44,ZS(.85)+.40];bm=MB(31)
-for (y0,y1),z in zip(((-1.62,.10),(.10,1.72)),bz):
+for (y0,y1),z in zip(((-1.62,.10),(.10,1.50)),bz):
     zc=(ZS(y0)+ZS(y1))/2;bm.box((ux(-4.42,0),(y0+y1)/2,z-.05),(.60,y1-y0-.01,.10),'granite',bevel=.022)
     for y in(y0+.18,(y0+y1)/2,y1-.18): bm.box((ux(-4.42,0),y,(z-.10+ZS(y)-.15)/2),(.46,.20,z-.10-ZS(y)+.15),'ashlar',bevel=.015)
 b_=bm.build();cap=S.cap(b_,depth=.045,res=.014,edge=.05,noise=.5,seed=5,cover=.86,min_nz=.8,min_z=bz[1]-.02);bm.add(cap);o.mesh('bench_stone',bm);bz=[q+.018 for q in bz];X0=-4.42
 def at(n,x,y,z,yaw=0,s=1.): o.place(n,trans(x,y,z)@rotz(yaw)@scale(s),seed=int((y+9)*100))
-at('ice2',X0-.02,-.98,bz[0],20,.92);at('ice4',X0-.10,-.52,bz[0],8,1.06);at('ice5',X0-.12,.42,bz[1],0,.98);at('ice1',X0+.02,.92,bz[1],22,1.05);at('ice0',X0-.02,1.40,bz[1],60,1.05);at('ice3',X0-.08,-1.38,bz[0],12,1.)
+at('ice2',X0-.02,-.98,bz[0],20,.92);at('ice4',X0-.10,-.52,bz[0],8,1.06);at('ice5',X0-.12,.40,bz[1],0,.98);at('ice1',X0+.0,.84,bz[1],22,1.02);at('ice0',X0-.04,1.26,bz[1],60,.95);at('ice3',X0-.08,-1.38,bz[0],12,1.)
 sp=MB(41);st_=MB(42)
 def stand(x,y,z,h): st_.lathe([(.055,0),(.058,.008),(.02,.02),(.009,.04),(.008,h)],16,'brass',M=trans(x,y,z))
 face=lambda x,y:np.degrees(np.arctan2(-3.4-y,-2.9-x))+90
 P.snowflake(.165,.022,g=(f1:=MB(1)));stand(X0+.10,-.16,bz[0],.055);sp.add(f1,trans(X0+.10,-.16,bz[0]+.055+.155)@rotz(face(X0,-.16)+14))
 P.snowflake(.095,.016,g=(f2:=MB(2)));stand(X0+.16,.62,bz[1],.03);sp.add(f2,trans(X0+.16,.62,bz[1]+.03+.09)@rotz(face(X0,.62)-22)@roty(18))
 sp.add(P.crystal_spires(3,9,.92),trans(X0+.17,-.62,bz[0]-.004)@rotz(40));o.special('crystals','lead_crystal',sp)
-g2=MB(43);g2.sphere((X0+.18,-1.06,bz[0]+.062),.062,'x',40,26);g2.add(P.crystal_spires(8,6,.55),trans(X0+.19,1.12,bz[1]-.004));o.special('gemice','ice',g2)
+g2=MB(43);g2.sphere((X0+.18,-1.06,bz[0]+.062),.062,'x',40,26);g2.add(P.crystal_spires(8,6,.55),trans(X0+.21,1.10,bz[1]-.004));o.special('gemice','ice',g2)
 # 欄干の手すりから下げた涙形の氷飾り(分散の虹)
 dr_=MB(44)
 for i,y in enumerate(np.arange(-1.55,2.3,.19)):
@@ -261,3 +263,13 @@ for y0,y1,sg in((43.82,45.4,1),(-10.2,-8.72,-1)):
 kp.add(S.cap(kp.build(),depth=.12,res=.04,edge=.09,seed=9));o.mesh('coping',kp)
 gz2=lambda u,y:gz(u,y)-.02
 for n,u,y,yaw in(('snowman',-8.0,40.6,150),('snowman2',-9.0,39.3,170),('sled',-6.9,39.4,65),('barrel',-5.75,43.2,0),('barrel2',-6.35,43.35,0),('crate',-7.1,43.3,8),('wood2',-8.3,43.45,0),('icef',-7.7,42.0,0),('icef',-6.2,41.8,0),('folk6',-7.6,39.9,200)): put(n,u,y,yaw=yaw,z=gz2(u,y),lit=1.)
+
+# ---------------------------------------------------------------- 手前右の雪堤の細部: 切り出した塊・刺したままのスコップ・炉の灰・松葉
+for k in range(4): part(f'clod{k}',eval(f'lambda:KL.clods({k+1},{(7,5,9,4)[k]},{(.13,.16,.09,.19)[k]})'),files=('keylamp.py',))
+r=np.random.default_rng(321)
+for y in np.arange(-3.2,16.5,.47):
+    for u,sp in((3.55,.13),(4.15,.20)):
+        q=y+r.uniform(-.2,.2)
+        if r.random()<(.62 if u<4 else .5) and min(abs(q-d) for s_,d in doors if s_>0)>.75: put(f'clod{r.integers(4)}',u+r.normal(0,sp),q,yaw=r.uniform(0,360),dz=-.02,s=r.uniform(.6,1.1))
+put('shovel',4.02,2.25,yaw=-70,dz=-.13,M2=rotx(-11));put('shovel',4.25,7.05,yaw=35,dz=-.12,M2=rotx(9))
+o.mesh('litter',cached('litter4'+KEY,lambda:KL.litter(zf,np.random.default_rng(77)),('keylamp.py','road.py')))

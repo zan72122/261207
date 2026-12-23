@@ -13,12 +13,13 @@ def ruts(y):
     y=np.asarray(y,float);k=ST(17,30,y);a=-3.05*(1-k)+(-1.35+.25*np.sin(y/9.))*k+.10*np.sin(y/5.3)*(1-k)*.5;b=1.9+.35*np.sin(y/13.+1.)
     return [(a-.62,1.,-30,210),(a+.62,1.,-30,210),(b-.62,.8,18.5,210),(b+.62,.8,18.5,210)]
 class Field:
-    def __init__(s,doors=(),lamps=(),steps=(),prints=()): s.doors=doors;s.lamps=lamps;s.steps=steps;s.prints=prints
+    def __init__(s,doors=(),lamps=(),steps=(),prints=(),key=None): s.key=key;s.res=0.;s.doors=doors;s.lamps=lamps;s.steps=steps;s.prints=prints
     def z(s,x,y):
         """戻り: 高さ, 露出度(0=新雪 1=石畳), 汚れ"""
         x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float));u=x-SX(y);z0=zs(y);b=SS.base(x,y);p=SS.PATCH
         dp=np.maximum.reduce([p[0]-x,x-p[1],p[2]-y,y-p[3]]);kp=ST(.02,.30,dp)     # パッチ境界では base に一致
-        n1=fb(x,y,1/1.3,3,71);n2=fb(x,y,1/.35,3,72);n3=fb(x,y,1/.09,2,73);Z=b.copy();ex=np.zeros_like(Z)
+        n1=fb(x,y,1/1.3,3,71);n2=fb(x,y,1/.35,3,72);n3=fb(x,y,1/.09,2,73)*ST(.09,.03,s.res);n2=n2*ST(.30,.08,s.res);Z=b.copy()   # 格子より細かい凹凸は消す
+        near=ST(-8.,-6.5,y)*ST(22.,17.,y)*(u>0);ex=np.zeros_like(Z)
         # --- 坂下(y>17)中央は踏み固め
         pack=ST(17,23,y)*ST(3.2,2.4,np.abs(u))+ST(-3.7,-6,y)*ST(3.,2.2,np.abs(u));Z-=pack*(.035+.02*n1)
         # --- 轍
@@ -31,15 +32,27 @@ class Field:
         e=np.maximum.reduce([e1,e2,ew]);floor=z0-.063+.008*n2+.005*n3;Z=Z*(1-e)+np.minimum(Z,floor)*e;ex=np.maximum(ex,e)
         # --- 雪堤(縁石際)。戸口の前は切れ目。欄干側は低い
         gap=np.ones_like(Z);
-        for sd,yd in s.doors: gap*=np.where(np.sign(u)==sd,1-np.exp(-((y-yd)/.85)**4),1.)
+        for sd,yd in s.doors:
+            g0=1-np.exp(-((y-yd)/.85)**4);jy=.10*(hsh(np.floor(u/.24),yd)-.5);g1=ST(.80,.93,np.abs(y-yd)+jy);gap*=np.where(np.sign(u)==sd,g0*(1-near)+g1*near,1.)   # 近景は雪かきで切り立った端
         ter=ST(W_TER[1]+.5,W_TER[1]-.5,y)*ST(W_TER[0]-.5,W_TER[0]+.5,y)
-        hE=(.17+.11*n1+.035*n2)*np.exp(-((u-4.10)/.42)**2)*(1+.35*fb(x,y,1/4.,2,75));hW=(.17+.11*n1+.035*n2)*np.exp(-((u+4.10)/.42)**2)*(1-ter)+ter*(.07+.08*n1)*np.exp(-((u+4.25)/.30)**2);fade=ST(196,186,y);Z+=(np.clip(hE,0,1)+np.clip(hW,0,1))*gap*fade
+        hE=(.17+.11*n1+.035*n2)*np.exp(-((u-4.10)/.42)**2)*(1+.35*fb(x,y,1/4.,2,75));hW=(.17+.11*n1+.035*n2)*np.exp(-((u+4.10)/.42)**2)*(1-ter)+ter*(.07+.08*n1)*np.exp(-((u+4.25)/.30)**2);fade=ST(196,186,y);hE=np.clip(hE,0,1)
+        if near.any():   # 手前右の雪堤: 店の人がスコップで積んだ塊の山を、道側から切り立てて掻いた跡
+            top=.21+.07*n1+.03*n2;bk=np.exp(-((u-4.22)/.40)**4);lump=lumps(u,y)*ST(.0,.5,bk);hE=hE*(1-near)+near*(top*bk+lump*(.55+.9*np.clip(n1+.5,0,1)))
+        Z+=(hE+np.clip(hW,0,1))*gap*fade
+        if near.any():
+            yy=y+.05*n1;k_=np.floor(yy/.265);fr=yy/.265-k_;r1,r2=hsh(k_,3.),hsh(k_,7.);uf=3.74+.17*(r1-.5)+.10*n1;d_=u-uf   # 1掻き=幅26.5cm。掻くごとに面の位置と傾きが変わる
+            fl=z0+.012+.030*r2+.010*np.abs(fr-.5)*2+.012*n2;cutz=fl+np.clip(d_,0,9)*(3.2+2.6*r2)+.012*np.sin(d_*42+r1*6)*(d_>0)*(d_<.16);w_=near*ST(3.15,3.32,u)*(u<4.6);Zc=np.minimum(Z,cutz);Z=Z*(1-w_)+Zc*w_;scr=w_*(d_<.01)*ST(-.55,-.10,d_);ex=np.maximum(ex,scr*(.46+.35*n1))
         cl=(1-gap)*ST(2.6,3.4,np.abs(u))*ST(6.,5.,np.abs(u));Z=Z*(1-cl)+(z0+.045+.01*n2)*cl;ex=np.maximum(ex,cl*(.55+.5*n1))
         # --- 歩道(家並み側): 縁石 +.12、踏み固めた雪
         for sd,on in((1,np.ones_like(Z)),(-1,1-ter)):
             a=ST(4.50,4.62,u*sd)*on*ST(203.5,202,y);side=z0+.135+.018*n1+.008*n2+.10*ST(5.55,5.95,u*sd)*(1+n1);w=ST(.0,.5,n1*.8+n2*.35+.22)*ST(5.5,5.2,u*sd)*ST(4.6,4.8,u*sd);Z=Z*(1-a)+(side-.028*w)*a;ex=np.where(a>.5,w*.9,ex)
         # --- 灯りの足元の融け
-        for lx,ly in s.lamps: d=np.hypot(x-lx,y-ly);q=np.exp(-(d/.34)**2);Z-=q*.09;ex=np.maximum(ex,q*1.1);
+        for lx,ly in s.lamps:
+            d=np.hypot(x-lx,y-ly)
+            if s.key is not None and abs(lx-s.key[0])+abs(ly-s.key[1])<1e-6:   # 主光の街灯: 柱を巻く吹きだまり(風下 +y,-x へ尾を引く)と、台座に沿う細い溶け溝
+                if d.min()>2.2: continue
+                a_=(x-lx)*-.45+(y-ly)*.893;b_=(x-lx)*.893+(y-ly)*.45;th=np.arctan2(b_,a_);m_=.150*np.exp(-((d-.37)/.15)**2)*(1+.50*np.cos(th)+.5*n1)+.115*np.exp(-(b_/(.20+.10*np.clip(a_,0,2)))**2)*np.exp(-((a_-.72)/.52)**2)*(1+.6*n2);k_=np.clip(m_/.05,0,1);ex=ex*(1-k_);Z=np.maximum(Z,z0+.02)*k_+Z*(1-k_)+np.clip(m_,0,1);q=np.exp(-(d/.235)**8);Z=Z*(1-q)+(z0+.035+.01*n2)*q;ex=np.maximum(ex,q*.62);continue
+            q=np.exp(-(d/.34)**2);Z-=q*.09;ex=np.maximum(ex,q*1.1);
         # --- 波止場側へは平らに
         Z=b*(1-kp)+Z*kp;ex=ex*kp
         # --- 足跡
@@ -48,9 +61,20 @@ class Field:
             if not k.any(): continue
             c_,s_=np.cos(yaw),np.sin(yaw);dx,dy=x[k]-px,y[k]-py;a=dx*c_+dy*s_;q=-dx*s_+dy*c_;f1=((a-.055*L/.27)/(.085*L/.27))**2+(q/(.050*L/.27))**2;f2=((a+.085*L/.27)/(.045*L/.27))**2+(q/(.036*L/.27))**2;f=np.minimum(f1,f2);h=-dep*ST(1.25,.75,f)+dep*.30*np.exp(-((np.sqrt(f)-1.32)/.20)**2);kk=kp[k]*(1-np.clip(ex[k],0,1)*.8);Z[k]+=h*kk
         return Z,ex
+def hsh(a,b): v=np.sin(np.asarray(a,float)*127.1+np.asarray(b,float)*311.7)*43758.5453;return v-np.floor(v)
+def lumps(u,y,c=.215):
+    """スコップ1杯ずつの雪塊: 向きの違う角ばった台形を格子ごとに1個置き、上端を取る"""
+    i0,j0=np.floor(u/c),np.floor(y/c);H=np.zeros(np.broadcast(u,y).shape)
+    for di in(-1,0,1):
+        for dj in(-1,0,1):
+            i,j=i0+di,j0+dj;r=[hsh(i+17.*k,j) for k in range(8)];cu,cy=(i+.15+.7*r[0])*c,(j+.15+.7*r[1])*c;a=r[2]*3.1416;p,q=(u-cu)*np.cos(a)+(y-cy)*np.sin(a),-(u-cu)*np.sin(a)+(y-cy)*np.cos(a);s1,s2=c*(.34+.42*r[3]),c*(.26+.34*r[4]);e=(np.abs(p/s1)**5+np.abs(q/s2)**5)**.2;h=(.028+.105*r[5]**1.6)*(1+.8*(r[6]-.5)*p/s1+.8*(r[7]-.5)*q/s2);H=np.maximum(H,h*np.clip((1.18-e)/.30,0,1)**.7)
+    return H
+def uaxis(u0,u1,rx):
+    if np.isscalar(rx): return np.linspace(u0,u1,max(2,int(round((u1-u0)/rx))+1))
+    rc,rf,a,b=rx;t=np.linspace(u0,u1,4001);w=np.where((np.abs(t)>a)&(np.abs(t)<b),1/rf,1/rc);w=gaussian_filter(w,60,mode='nearest');c=np.concatenate([[0],np.cumsum((w[1:]+w[:-1])/2*np.diff(t))]);n=int(round(c[-1]))+1;return np.interp(np.linspace(0,c[-1],n),c,t)
 def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     """u(=x-street_x) と y の格子を1枚。hole=(x0,x1,y0,y1) を抜く"""
-    nu=max(2,int(round((u1-u0)/rx))+1);ny=max(2,int(round((y1-y0)/ry))+1);U,Y=np.meshgrid(np.linspace(u0,u1,nu),np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));Z=Z+(gaussian_filter(Z,(.028/ry,.028/rx),mode='nearest')-Z)*kp
+    ua=uaxis(u0,u1,rx);nu=len(ua);ny=max(2,int(round((y1-y0)/ry))+1);rf=rx if np.isscalar(rx) else rx[1];F.res=max(rf,ry);U,Y=np.meshgrid(ua,np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));Z=Z+(gaussian_filter(Z,(.028/ry,.028/rf),mode='nearest')-Z)*kp
     if rim>0: d=np.minimum(np.where(np.isclose(u0,-6.35),U-u0,9),np.where(np.isclose(u1,6.35),u1-U,9));Z=Z-np.clip(1-d/rim,0,1)**1.5*.55
     I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);cx=X.ravel()[q].mean(1);cy=Y.ravel()[q].mean(1);ce=E.ravel()[q].mean(1);cu=U.ravel()[q].mean(1)
     k=np.ones(len(q),bool)

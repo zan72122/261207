@@ -22,6 +22,7 @@ MATS=dict(
  princess_leather=dict(a=(.42,.060,45),b=(.33,.055,40),rough=.40,f0=.045,su=120,sv=120,ncol=.4,nh=.00010,stain=.15), princess_sole=dict(a=(.26,.03,50),b=(.20,.025,45),rough=.7,su=80,sv=80,ncol=.4,nh=.0002,dust=.2), princess_ribbon=dict(a=(.42,.145,16),b=(.36,.13,12),rough=.30,f0=.055,su=700,sv=40,ncol=.2,nh=.00003,sheen=.3,stain=0),
  princess_brass=dict(a=(.78,.115,86),b=(.66,.105,78),metal=1,rough=.30,su=70,sv=70,ncol=.5,stain=.2), princess_wood=dict(a=(.46,.07,55),b=(.36,.06,50),rough=.4,su=20,sv=500,ncol=.6,nh=.00008,stain=.1), princess_wax=dict(a=(.90,.05,85),b=(.86,.06,80),rough=.45,sss=.5,ncol=.2),
  princess_fox=dict(a=(.970,.014,228),b=(.925,.017,236),rough=.75,f0=.035,su=30,sv=30,ncol=.35,stain=.05,sheen=.25,sss=.5), princess_fox_g=dict(a=(.80,.022,75),b=(.70,.026,70),rough=.8,su=60,sv=60,ncol=.4,stain=.08,sss=.3), princess_fox_dark=dict(a=(.20,.018,50),b=(.15,.015,45),rough=.28,f0=.05,su=300,sv=300,ncol=.4,nh=.0001,stain=0), princess_fox_pink=dict(a=(.80,.06,28),b=(.74,.07,25),rough=.7,sss=.4,ncol=.3), princess_fox_eye=dict(a=(.17,.03,55),b=(.14,.025,50),rough=.05,f0=.04,ncol=0,stain=0),
+ princess_grain=dict(a=(.97,.012,232),b=(.94,.014,238),rough=.16,f0=.045,sss=.45,ncol=.2,su=200,sv=200,stain=0),
  princess_snow_press=dict(a=(.93,.013,242),b=(.89,.017,248),snow=.94,rough=.62,su=34,sv=34,ncol=.35,nh=.0009,glint=.6,stain=.03),
 )
 for _n,_k in LV.items():
