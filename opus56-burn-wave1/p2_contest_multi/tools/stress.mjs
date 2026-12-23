@@ -1,0 +1,19 @@
+// 追加試験（約1分）：一定間隔の連打・無関係な場所の連打・音量の計測。使い方: ./stress <html> <出力フォルダ>
+import fs from 'fs'; import { launch, open, sleep } from './lib.mjs';
+const [html, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true }); const b = await launch(); const R = { file: html, mash: [], errors: [] };
+const run = async (name, fn, opt) => { const P = await open(b, html, opt); await P.ready(); await fn(P); R.errors.push(...P.log.errors.map(e => name + ': ' + e)); await P.ctx.close(); };
+// 1) おすすめ操作を一定間隔 gap 秒で出し続ける。進行が 60 秒（ゲーム内）止まったら「詰まり」とみなす
+const mash = gap => run('連打' + gap, async P => { await P.pause(true); await P.adv(1); let sim = 1, best = -1, bestAt = 1, maxStall = 0; const step = async s => { sim += s; await P.adv(s); }; const w = Date.now(); let st = await P.state(), n = 0;
+  while (!st.finished && Date.now() - w < 24000 && sim < 300) { const t = (await P.targets())[0]; if (t) await P.act(t, step); await step(gap); n++; st = await P.state(); if (st.progress > best + 1e-4) { best = st.progress; bestAt = sim; } maxStall = Math.max(maxStall, sim - bestAt); if (sim - bestAt > 60) break; }
+  R.mash.push({ 間隔: gap, 手数: n, simSec: Math.round(sim), progress: +st.progress.toFixed(3), finished: st.finished, 最長の停滞秒: Math.round(maxStall), 判定: st.finished || maxStall < 60 ? 'OK' : '詰まり' }); });
+// 2) 画面中央だけを叩き続ける子：壊れないか、その後おすすめ操作で進めるか
+const center = run('中央連打', async P => { await P.pause(true); await P.adv(1); for (let i = 0; i < 50; i++) await P.tap(P.w / 2, P.h * 0.5, P.adv), await P.adv(0.15); const a = await P.state(); for (let i = 0; i < 14; i++) { const t = (await P.targets())[0]; if (t) await P.act(t, P.adv); await P.adv(0.6); } const c = await P.state(); R.center = { 連打後: +a.progress.toFixed(3), その後の操作: +c.progress.toFixed(3), 判定: c.progress > a.progress || c.finished || c.loops > a.loops ? 'OK' : '進まない' }; });
+await Promise.all([mash(0.02), mash(0.45), center]); await Promise.all([mash(0.2), mash(1.5)]);
+// 3) 音：出力直前の波形を実時間で測る（優しさの証明にはならない。大きすぎ・鋭すぎの検出だけ）
+{ const c = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true }); await c.close(); }
+await run('音', async P => {
+  await P.ev(() => { const o = AudioNode.prototype.connect; window.__m = { peak: 0, sum: 0, n: 0, hi: 0, tot: 0, jump: 0 }; AudioNode.prototype.connect = function (d, ...a) { if (d instanceof AudioDestinationNode && !this.__tap) { const c = this.context, an = c.createAnalyser(); an.fftSize = 2048; an.__tap = 1; o.call(an, d); o.call(this, an); const f = new Float32Array(2048), q = new Float32Array(1024); let pr = 0; const tick = () => { an.getFloatTimeDomainData(f); let p = 0, s = 0; for (const v of f) { const x = Math.abs(v); if (x > p) p = x; s += v * v; } const r = Math.sqrt(s / 2048); const m = window.__m; m.peak = Math.max(m.peak, p); m.sum += r; m.n++; m.jump = Math.max(m.jump, r - pr); pr = r; an.getFloatFrequencyData(q); for (let i = 1; i < 1024; i++) { const e = 10 ** (q[i] / 10); m.tot += e; if (i * c.sampleRate / 2048 > 4000) m.hi += e; } }; setInterval(tick, 40); return d; } return o.call(this, d, ...a); }; });
+  const w = Date.now(); const real = s => sleep(s * 1000); while (Date.now() - w < 14000) { const t = (await P.targets())[0]; if (t) await P.act(t, real); await sleep(250); }
+  const m = await P.ev(() => window.__m); R.audio = m.n ? { 最大波形: +m.peak.toFixed(3), 平均RMS: +(m.sum / m.n).toFixed(4), 急な増加: +m.jump.toFixed(3), '4kHz以上の割合%': +(m.hi / (m.tot || 1) * 100).toFixed(2), 計測回数: m.n } : '出力なし（計測前に接続済み、または無音）'; });
+await b.close(); R.pass = R.mash.every(m => m.判定 === 'OK') && R.center.判定 === 'OK' && !R.errors.length; fs.writeFileSync(out + '/stress.json', JSON.stringify(R, null, 1));
+R.mash.sort((a, b) => a.間隔 - b.間隔).forEach(m => console.log(JSON.stringify(m))); console.log('中央連打', JSON.stringify(R.center)); console.log('音', JSON.stringify(R.audio)); console.log('エラー', R.errors.slice(0, 3)); console.log(R.pass ? '=== 追加試験OK' : '=== 追加試験NG');
