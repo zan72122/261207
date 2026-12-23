@@ -1,5 +1,6 @@
 # R2_west/A — the harbour: quay, piers, shell boats, warehouses, market square, scallop lighthouse
 rule PtsQ(o=0,ab=0) { for q=0..5 { y=sel(q,1.5,1.7,2.2,2.6,3.2,4.2) p(sel(q,-150,-128,-104,-80,-56,-37),ab<0?ab:y,sel(q,-99,-98,-97.5,-97.5,-98.5,-101)-o) } }
+rule PortCut() { path C1 { p(-121,1.9,-111.5) p(-100,2.3,-112) p(-80,2.7,-112) } terrain_road("C1",w=5.2,blend=1.6,paint=.3) [ at(-68,3.1,-112.5) terrain_rect(w=22,d=13,blend=1.6,paint=.3) ] }     # the harbour shelf is cut into the slope first, the ring street above keeps its wall
 rule PortTerraces() { path B { PtsQ(-7.4,-3.3) } terrain_road("B",w=6.6,blend=1.6,paint=.1)
   path Q2 { PtsQ(9.5) } terrain_road("Q2",w=5.5,blend=1.5,paint=.6) path Q1 { PtsQ(3.2) } terrain_road("Q1",w=3.0,blend=.6,paint=1)
   [ at(-69,3.1,-107.5) terrain_rect(w=23,d=12,blend=1.2,paint=1) ] }

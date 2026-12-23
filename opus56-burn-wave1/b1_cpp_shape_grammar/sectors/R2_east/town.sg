@@ -2,7 +2,7 @@
 const HX = 98
 const HZ = -183
 const HY = 38.4
-rule PlacesB(mode) { Palace(mode) SnailPlaza(mode) SkyNet(mode) if mode==1 { MovingHouse() at(98,0,-182) size(104,1,88) Infill(40,60) } }
+rule PlacesB(mode) { Palace(mode) SnailPlaza(mode) SkyNet(mode) if mode==1 { MovingHouse() at(98,0,-182) size(104,1,88) Infill(120,160) } }
 rule MovingHouse { at(66.4,0,-151) face(63.6,-156) ground(.05,.9) tag("story","巻貝の家の引っ越し(海馬が曳き、子亀が押す)")               # a snail-shell house on rollers
   for q=-2..2 { [ move(0,.16,q*.85) rotz(90) move(0,-1.45,0) cyl(r=.16,h=2.9,mat="wood") ] } [ move(0,.32,0) box(w=2.7,h=.18,d=4.4,b=.04,mat="wood") ]
   [ move(-.35,.5,-.2) roty(150) scale(.40) e2_shell(kind=4,R=4.4,h=6.6,T=3.6,W=2.6,ledge=0,mat="e2_aqua",mat_inner="pearl_pink") ] sweep(profile="cord",r=.03,mat="rope") { p(-1.3,.5,.5) p(-.9,2.2,.3) p(.2,3.1,.1) p(1.0,2.0,0) p(1.3,.5,-.1) }

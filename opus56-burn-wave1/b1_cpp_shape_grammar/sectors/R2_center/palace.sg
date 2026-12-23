@@ -17,7 +17,7 @@ rule Terrace(r0, r1, h=1.2, rail=1) {                               # shell-ribb
 rule TurretRoof(r, k) {
   if k==0 { spire(r=r*1.15,h=r*4.4,style="trumpet",mat="c2_roof_peach",n=12) move(0,r*4.35,0) finial(h=r*1.0,style="ball") }
   else if k==1 { dome(r=r*1.08,h=r*2.5,style="onion",mat="c2_roof_pearl",n=12) move(0,r*2.45,0) finial(h=r*1.2,style="star") }
-  else if k==2 { turritella(r=r*1.10,h=r*4.2,turns=7,mat="shell_pink") move(0,r*4.15,0) finial(h=r*.8,style="ball") }
+  else if k==2 { ShellSpire(r=r*1.10,h=r*4.2,turns=7,m="shell_pink") move(0,r*4.15,0) finial(h=r*.8,style="ball") }
   else if k==3 { spire(r=r*1.15,h=r*3.8,style="twist",mat="roof_gold",n=10) move(0,r*3.75,0) finial(h=r*1.1,style="trident") }
   else { dome(r=r*1.08,h=r*1.2,style="scallop",mat="c2_roof_plum",n=12) move(0,r*1.15,0) ring(n=6,r=r*.38) { c2_col(h=r*.9,r=r*.07) } move(0,r*.9,0) cyl(r=r*.5,h=r*.1,mat="gold") dome(r=r*.48,h=r*1.0,style="onion",mat="c2_roof_pearl") move(0,r*.98,0) finial(h=r*.9,style="shell") } }
 rule Turret(r=1.7, h=20, k=0) { bake("Turret"+r+"_"+h+"_"+k) {       # slender palace tower: fluted shaft, window tiers, shell corbel, belvedere, roof
@@ -34,7 +34,7 @@ rule Crown {                                                         # two rings
   ring(n=10,r=3.0) { rotx(15) c2_petal(w=3.3,h=5.2,bulge=.30,curl=.52,ribs=9,mat="c2_petal_out") }
   ring(n=10,r=2.7,a0=18,a1=342) { rotx(7) c2_petal(w=2.9,h=5.9,bulge=.30,curl=.16,ribs=7,mat="shell_cream") }
   [ lathe(n=60,rib=10,amp=.08,scallop=1,mat="gold",smooth=4) { p(1.2,0) p(.8,1.2) p(1.4,2.6) p(2.6,3.6) } ]
-  move(0,7.0,0) [ ball(r=4.1,n=96,mat="c2_moon") ]
+  move(0,6.6,0) [ ball(r=3.9,n=96,mat="c2_moon") ]
   [ rotz(16) rotx(10) torus(r=6.2,r2=.10,n=120) ring(n=12,r=6.2) { if i!=9 { ball(r=.32,mat="pearl_gold") } } ] [ rotz(-24) rotx(-14) torus(r=7.2,r2=.08,n=120) ring(n=8,r=7.2) { ball(r=.38,mat="pearl_pink") } ]
   ring(n=6,r=5.6) { move(0,-2.0,0) light(r=.24,power=46,c=.075,h=68,glow=9) } ring(n=6,r=4.0,a0=30,a1=330) { move(0,-3.8,0) light(r=.18,power=30,c=.07,h=30,glow=8) } }
 rule HelixStair(r, a0, a1, y) {                                      # processional stair winding round the drum
@@ -45,7 +45,7 @@ rule MainTower {
   move(0,4.2,0) Terrace(15.5,16.3,.7)  move(0,0,0)
   Drum(11.6,6.0,18,1) move(0,6.0,0) Terrace(11.6,12.5,.9)
   [ ring(n=9,r=8.9) { move(0,-1,0) rotz(0) [ roty(-90) move(-4.1,-.2,0) c2_buttress(span=4.0,h=10,d=.6) move(-.35,-1.2,0) box(w=1.1,h=5.4,d=1.1,b=.03,mat="c2_rib") move(0,5.4,0) spire(r=.72,h=3.6,style="twist",mat="c2_roof_peach") move(0,3.5,0) finial(h=.9,style="star") ] } ]
-  Drum(8.8,10.6,14,0,2) [ for q=0..13 { roty(360/14) [ move(0,10.9,8.7) c2_maiden(h=2.6,pose=mod(q,3)) ] } ] move(0,10.6,0) Terrace(8.8,10.0,1.3)
+  Drum(8.8,9.8,14,0,2) [ for q=0..13 { roty(360/14) [ move(0,10.1,8.7) c2_maiden(h=2.6,pose=mod(q,3)) ] } ] move(0,9.8,0) Terrace(8.8,10.0,1.3)
   [ HelixStair(7.75,-150,330,9.5) ]
   Drum(6.6,4.4,12,3) move(0,4.4,0) torus(r=6.75,r2=.22,mat="gold") Drum(6.4,5.0,12,0) move(0,5.0,0) Terrace(6.4,8.4,1.4)
   Drum(5.0,6.2,10,0,2) [ ring(n=10,r=6.1) { spire(r=.42,h=3.0,style="cone",mat="roof_gold") move(0,3,0) finial(h=.7) } ] move(0,6.2,0) Terrace(5.0,5.9,1.0)

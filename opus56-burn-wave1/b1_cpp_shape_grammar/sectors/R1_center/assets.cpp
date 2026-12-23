@@ -7,11 +7,16 @@ static Br brPath(AssetCtx&c){ // the same curve is written in bridge.sg (rule Br
   float A=c.f("a",5.6),z0=c.f("z0",-62),z1=c.f("z1",-97),y0=c.f("y0",0),y1=c.f("y1",8.4),hu=c.f("hump",.6);Br b;const int N=90;
   for(int i=0;i<=N;i++){float t=i/float(N);float x=A*std::sin(2*PI*t)*std::sqrt(std::max(0.f,std::sin(PI*t)));float e=mix(t,t*t*(3-2*t),.55f);b.P.P.push_back({x,y0+(y1-y0)*e+hu*std::sin(PI*t),mix(z0,z1,t)});b.P.w.push_back(1);}
   b.P.finish();b.n=c.i("n",6);float ab=c.f("abut",3.2);b.pier=c.f("pier",1.15);b.s0=ab;b.s1=b.P.len()-ab;b.span=(b.s1-b.s0)/b.n;return b; }
+static Mesh sweepPlumb(const Path&P,const std::function<Poly(float)>&prof,float step){ // sections stay vertical however steep the path is, so that piers are plumb
+  float L=P.len();int n=std::max(2,(int)std::ceil(L/step)+1),k=0;Mesh m;std::vector<Poly> S(n);for(int i=0;i<n;i++){float t=i/float(n-1);vec3 p,d;P.at(t*L,p,d);d.y=0;vec3 x=normalize(cross(vec3(0,1,0),d));S[i]=prof(t);k=S[i].size();float per=0;for(int j=0;j<=k;j++){vec2 u=S[i][j%k];if(j)per+=length(u-S[i][j-1]);m.P.push_back(p+x*u.x+vec3(0,u.y,0));m.UV.push_back({per,t*L});}}
+  for(int i=0;i+1<n;i++)for(int j=0;j<k;j++)m.quad(i*(k+1)+j,i*(k+1)+j+1,(i+1)*(k+1)+j+1,(i+1)*(k+1)+j);
+  for(int e=0;e<2;e++){int i=e?n-1:0;auto tr=earclip(S[i]);uint32_t o=m.P.size();for(int j=0;j<k;j++){m.P.push_back(m.P[i*(k+1)+j]);m.UV.push_back(S[i][j]);}for(auto&t:tr)if(e)m.F.push_back({o+t[0],o+t[1],o+t[2]});else m.F.push_back({o+t[0],o+t[2],o+t[1]});}
+  crease(m,38);return m; }
 ASSET(c1_bridge,"a z0 z1 y0 y1 hump n(arches) w abut pier foot(abs. y) depth rise  serpentine arched viaduct in world coordinates"){
   Br b=brPath(c);float w=c.f("w",4.6),foot=c.f("foot",-5.8),D=c.f("depth",3.5),R=c.f("rise",2.55);float L=b.P.len();
   auto yb=[&](float s,float ydeck){if(s<b.s0||s>b.s1)return foot-ydeck;float q=(s-b.s0)/b.span,u=q-std::floor(q);float e=b.pier*.5f/b.span;if(u<e||u>1-e)return foot-ydeck;float v=((u-e)/(1-2*e))*2-1;return -D+R*std::pow(std::max(0.f,1-std::pow(std::fabs(v),2.25f)),1/2.25f);};
   float h=w*.5f;auto sec=[&](float t){vec3 p,d;b.P.at(t*L,p,d);float y=std::min(-.8f,yb(t*L,p.y));return Poly{{-h,y},{h,y},{h,-.78f},{h+.10f,-.70f},{h+.10f,-.50f},{h+.30f,-.34f},{h+.30f,0},{-h-.30f,0},{-h-.30f,-.34f},{-h-.10f,-.50f},{-h-.10f,-.70f},{-h,-.78f}};};
-  c.add(sweepPoly(b.P,sec,.07f),"body","limestone_block");
+  c.add(sweepPlumb(b.P,sec,.06f),"body","limestone_block");
   Mesh arc,key;for(int i=0;i<b.n;i++)for(int sd=-1;sd<=1;sd+=2){float a=b.s0+i*b.span+b.pier*.5f,e=a+b.span-b.pier;Path Q;vec3 pm,dm;b.P.at((a+e)*.5f,pm,dm);vec3 up=normalize(cross(vec3(0,1,0),dm))*(float)sd;Q.up=up;
       for(int k=0;k<=30;k++){float v=-std::cos(PI*k/30.f);float s=mix(a,e,v*.5f+.5f);vec3 p,d;b.P.at(s,p,d);d.y=0;vec3 x=normalize(cross(vec3(0,1,0),d));float y=-D+R*std::pow(std::max(0.f,1-std::pow(std::fabs(v),2.25f)),1/2.25f);Q.P.push_back(p+x*(sd*(h-.03f))+vec3(0,y,0));Q.w.push_back(1);}
       Q.finish();Poly pr={{-.02f,0},{.02f,0},{.02f,.20f},{.0f,.24f}};float g=sd>0?1:-1;(void)g;Poly q={{-.05f,0},{.42f,0},{.42f,.13f},{.34f,.19f},{.26f,.15f},{.12f,.15f},{.04f,.21f},{-.05f,.21f}};if(sd<0){Poly r;for(auto it=q.rbegin();it!=q.rend();++it)r.push_back({-it->x,it->y});q=r;}

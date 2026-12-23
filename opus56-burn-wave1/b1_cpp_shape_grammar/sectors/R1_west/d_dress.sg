@@ -16,7 +16,7 @@ rule Knoll(k=0) { bake("knoll"+k) { m=mod(k,5)                          # reef k
       choose { sel(m,5,1,1,2,1): w1_tuft(h=.8,var=irnd(0,2),mat=sel(m,"coral_pink","coral_orange","coral_bone","coral_magenta","coral_pink")) sel(m,1,4,1,3,2): lettuce(r=.5,n=5,var=irnd(0,1),mat=sel(m,"coral_magenta","coral_pink")) 2: brain(r=.42,n=64,var=irnd(0,2),mat=sel(m,"coral_bone","coral_magenta","coral_bone")) sel(m,1,1,4,1,3): table(r=.6,h=.4,var=irnd(0,3),mat=sel(m,"coral_bone","coral_pink","coral_pink")) 1: tubes(h=.6,var=irnd(0,1),mat=sel(m,"sponge_orange","sponge_violet")) } ] } } }
 rule Ground_Small(s0=1) { choose { 5: Shellbit(s0*1.3) 3: { scale(s0*rnd(.5,1.5)) pebble(r=.09,var=irnd(0,5)) } 3: { scale(s0*rnd(.6,1.2)) tintrnd(.04,.01,8) w1_tuft(h=.35,var=irnd(0,2),mat=pick("coral_pink","coral_bone","coral_magenta","coral_orange")) } 2: Weed(s0*.8) 1: { rock(r=.45,var=irnd(0,7),s=s0*rnd(.3,.8),mat=pick("rock_rose","rock_violet")) } } }
 const PAV=.5
-rule Dress { [ zone("R1_west/C") WildReef() ] [ Encrustation() ] [ Plumes() ] [ Schools() ] [ Flanks() ] [ Carpets() ] [ FarmFloor() ] [ Drift() ] }
+rule Dress { [ zone("R1_west/C") WildReef() ] [ Encrustation() ] [ Plumes() ] [ Schools() ] [ Flanks() ] [ Banks() ] [ Carpets() ] [ FarmFloor() ] [ Drift() ] }
 rule Kelps(n=10, r=3, h=7) { scatter(n=n,r=r,min=.5) { rotx(rnd(-4,4)) tintrnd(.03,.01,8) kelp(h=7,var=irnd(0,2),s=h/7*rnd(.6,1.15),mat=pick("w1_redkelp","w1_redkelp","kelp_gold")) } }
 rule WildReef {
   # knolls: thick on the hill, a loose hedge elsewhere
@@ -60,6 +60,10 @@ rule Carpets {                                                         # the soi
   [ at(CX,0,CZ) scatter(n=3600,r=16.6,on="all",min=.16,top=8,align=.2,where=(py>.34)*(py<.43)) { Tiny() } ]
   [ at(-18,0,-27) size(12.2,1,38) scatter(n=1500,on="all",min=.16,top=8,align=.2,where=(py>-.09)*(py<.22)*(road(px,pz)>.05)*(dist(px,pz,CX,CZ)>24.6)) { Tiny() } ] }
 rule Tiny { scale(rnd(.5,1.1)) tintrnd(.05,.015,10) choose { 5: w1_tuft(h=.35,var=irnd(0,2),s=.62,mat=pick("coral_pink","coral_bone","coral_magenta","coral_orange")) 2: anemone(r=.3,h=.4,n=26,var=irnd(0,1),s=.38,mat="anemone_pink") 1: ball(r=.05,mat=pick("pearl_white","pearl_pink")) 1: { rotx(-80) w1_shell(w=.17,ribs=5,mat="shell_cream") } } }
+rule Banks {                                                           # the sloping lawns below the tea pavilion and along the inner side of the gallery
+  [ at(-46,0,-27.5) scatter(n=90,r=7.5,min=.5,align=.5,smax=70,where=(dist(px,pz,CX,CZ)>16.9)*(dist(px,pz,CX,CZ)<21.5+(px<-46.5)*4)*(abs((px+45)*.716-(pz+29.2)*.698)>1.25)) { RCoral(rnd(.35,.85)) }
+    scatter(n=900,r=7.8,min=.13,clump=.45,cf=.3,align=.5,smax=70,where=(dist(px,pz,CX,CZ)>16.9)*(dist(px,pz,CX,CZ)<21.5+(px<-46.5)*4)*(abs((px+45)*.716-(pz+29.2)*.698)>1.0)) { choose { 6: { scale(rnd(.5,1.0)) tintrnd(.04,.01,8) seagrass(h=.6,var=irnd(0,4),mat=pick("weed_red","weed_violet","w1_rosegrass","w1_rosegrass")) } 3: Tiny() 1: Shellbit(1.1) } } ]
+  [ at(CX,0,CZ) scatter(n=1400,r=18.6,rin=16.6,min=.13,clump=.4,cf=.3,align=.5,smax=70,on="all",top=9,where=(road(px,pz)<.99)*((py<.18)+(px<-42)*(py<2.0))*(px>-52)) { choose { 6: { scale(rnd(.4,.8)) tintrnd(.04,.01,8) seagrass(h=.6,var=irnd(0,4),mat=pick("weed_red","w1_rosegrass","w1_rosegrass")) } 2: Tiny() } } ] }
 rule Drift { zone("R1_west/A")                                        # silt, fallen coral petals, worn paving, footprints of small visitors
   [ at(CX,0,CZ) for q=0..26 { a=78+q*4.5 rr=sel(q,18.0,18.15,23.0,18.1,22.95) [ move(rr*sin(a),2.1*clamp((a-135)/64,0,1),rr*cos(a)) roty(a+90) scale(1,.30,1) rock(r=.5,flat=.6,rough=.4,n=48,var=mod(q,3),s=rnd(.5,1.0),mat="sand") tag("trace","吹きだまりの砂") ] } ]
   [ at(-35,0,-14) scatter(n=420,r=20.5,on="all",min=.15,clump=.6,cf=.3,align=1,top=3.0) { rotx(-88) scale(rnd(.5,1.1)) w1_shell(w=.17,ribs=5,mat=pick("shell_pink","shell_cream","coral_pink")) } ] tag("trace","散った珊瑚の花びら")

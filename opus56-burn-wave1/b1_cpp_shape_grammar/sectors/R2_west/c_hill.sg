@@ -11,7 +11,7 @@ rule RingPts(k=0, ins=0, a0=0, a1=352.5, raw=0) {                    # emits the
     p(CX+(RX-STEP*k-ins)*wb*sin(a)*fx, y, CZ+(RZ-STEP*k-ins)*wb*cos(a)) } }
 rule RingT(k, a0=0, a1=352.5, cl=1) { path Q(closed=cl) { RingPts(k,3.4,a0,a1,1) } path R(closed=cl) { RingPts(k,0,a0,a1,1) }
   terrain_road("Q",w=3.0,blend=1.4,paint=.45) terrain_road("R",w=1.7,blend=.8,paint=1) }
-rule Terraces { RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
+rule Terraces { PortCut() RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
   [ at(CX,TOP,CZ) terrain_rect(w=30,d=20,blend=4,paint=.7) terrain_flat(r=14,blend=3,paint=.7) ] path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=1.5,blend=.6,paint=.7)
   StreetsT() PortTerraces() ForestTerraces() }
 

@@ -44,7 +44,8 @@ rule Rotunda { [ at(-16.6,.02,-5.6) roty(20) Kiosk(0) tag("mid","西口の円堂
   [ at(-13.0,-.5,-4.1) box(w=2.6,h=.52,d=3.2,mat="marble_rose") for q=-1..1 step 2 { [ move(-.2,.5,q*1.6) Rail(2.0,.8) ] } ]
   for q=0..5 { [ at(-19.9+.2*q,0,-3.2+q*.75) ground(.0) Post2(q) ] } }
 rule Post2(q=0) { if mod(q,5)==0 { Post(2.8,60,7) tag("small","貝の灯柱") } }
-rule Pavilion { [ at(-48.4,2.12,-32.5) roty(35) Kiosk(1) tag("mid","庭の東屋")
+rule Pavilion { path PS { p(-43.7,.18,-27.9) p(-46.3,2.02,-30.5) } along PS(n=11) { [ move(0,-.24,0) box(w=1.7,h=.30,d=.42,b=.03,mat="limestone_pink") ] if mod(i,5)==0 { for q=-1..1 step 2 { [ move(q*1.05,-.25,0) cyl(r=.17,h=.55,mat="marble_white") move(0,.70,0) ball(r=.17,mat="pearl_pink") tag("small","真珠の球飾り") ] } } }
+  [ at(-48.4,2.12,-32.5) roty(35) Kiosk(1) tag("mid","庭の東屋")
     [ bake("teatable") { cyl(r=.10,h=.62,mat="marble_white") cyl(r=.34,h=.06,mat="limestone") move(0,.62,0) cyl(r=.62,h=.06,mat="marble_rose") move(0,.06,0) [ move(.15,0,.1) urn(h=.26,mat="shell_cream") ] for q=0..1 { [ roty(q*150) move(0,0,.36) cyl(r=.055,h=.07,r2=.075,mat="pearl_pink") cyl(r=.10,h=.012,mat="pearl_white") ] } [ move(-.25,.0,-.12) box(w=.22,h=.035,d=.30,b=.01,mat="cloth_aqua") ] [ move(-.05,.05,-.30) ball(r=.05,mat="pearl_gold") ] } ]
     for q=0..2 { [ roty(q*75) move(0,0,1.35) w1_cushion(w=.62,mat=sel(q,"cloth_rose","cloth_gold","cloth_lilac")) ] }
     [ move(1.0,.02,1.15) roty(40) turtle(l=.42) tag("story","お茶会の忘れ物：カップ二つと本、待ちくたびれて眠る子亀") ] ] }
