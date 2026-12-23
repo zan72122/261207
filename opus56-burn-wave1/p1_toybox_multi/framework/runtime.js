@@ -513,6 +513,8 @@ const TOYBOX = (() => {
     state: h => T[h].state(), sparks: h => T[h].sparks, sparkAt: h => T[h].sparkAt, steps: h => T[h].steps, layerCount: h => T[h].layerCount(), feed(h, k, x, y, c) { T[h].feed(k, x, y, c); }, velocity(h, x, y, dt) { T[h].velocity(x, y, dt || DT); }, dead: h => T[h].dead, layerPixels: h => T[h].layerPixels(),
     px, pdiff, diff: (a, b) => pdiff(px(a), px(b)),
     shot: (h, w = W, hh = H) => shotCanvas(h, w, hh).toDataURL('image/png'),
+    // 舞台の外（画面の縦横比しだいで見える所）まで描く。下地は目立つ桃色なので、塗り残しが分かる
+    wide(h, k = .5) { const c = document.createElement('canvas'); c.width = BLEED.w * k; c.height = BLEED.h * k; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#ff00ff'; q.fillRect(0, 0, c.width, c.height); q.scale(k, k); q.translate(-BLEED.x, -BLEED.y); T[h].draw(q, BLEED); const d = q.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 225 && d[i + 1] < 40 && d[i + 2] > 225) n++; return { url: c.toDataURL('image/jpeg', .85), miss: n / (d.length / 4) }; },
     thumb(id, t, k = 2) { const c = document.createElement('canvas'); c.width = THUMB.w * k; c.height = THUMB.h * k; const q = c.getContext('2d', { willReadFrequently: true }); q.scale(k, k); const d = defs.find(z => z.id === id); q.fillStyle = d.accent; q.fillRect(0, 0, THUMB.w, THUMB.h); d.thumb(q, t, K); return c; },
     gift(id, t, k = 2) { const c = document.createElement('canvas'); c.width = c.height = 140 * k; const q = c.getContext('2d', { willReadFrequently: true }); q.scale(k, k); q.translate(70, 125); defs.find(z => z.id === id).gift(q, t, K); return c; },
     // 音を実時間なしで鳴らして波形を測る（耳のかわりにはならない。音量の頭と高い音の割合だけ）

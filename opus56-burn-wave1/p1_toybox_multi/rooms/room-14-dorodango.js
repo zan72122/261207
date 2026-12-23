@@ -321,7 +321,7 @@
       }
       // 友だちが端をちょっとだけ磨いて見せる: 中に何かきれいなものがある、と気づくきっかけ
       function peek(s) { const v = normal(HX + s * R0 * .56, HY + 26); rub(v[0], v[1], v[2], .44, .40); over.add({ x: HX + s * R0 * .56, y: HY + 26, r: 26, kind: 'spark', color: '#fff3c0', life: .8, spin: 2 }); sfx.note('musicbox', 7, { vol: .06 }); }
-      function finish() { ph = 'wave'; pt = 0; const o = toObj(F0.nx, F0.ny, F0.nz); wo = held ? o : toObj(0, 0, 1); wa = 0; world(unit(envLand), api, LAND[B.pat]); paintDots(); L.cast2[1].kind = pals[n % 2].kind; for (let i = 0; i < 6; i++) sfx.note('marimba', i + 3, { vol: .1, delay: i * .09 }); }
+      function finish() { ph = 'wave'; pt = 0; const o = toObj(F0.nx, F0.ny, F0.nz); wo = held ? o : toObj(0, 0, 1); wa = 0; L.cast2[1].kind = pals[n % 2].kind; for (let i = 0; i < 6; i++) sfx.note('marimba', i + 3, { vol: .1, delay: i * .09 }); }
       function paintDots() { dotC.forEach((c, i) => { const q = c.getContext('2d'), col = [...B.clay.ph.slice(1), '#ffffff'][i]; q.setTransform(1, 0, 0, 1, 36, 36); q.clearRect(-36, -36, 72, 72); const s = q.createRadialGradient(0, 0, 2, 0, 0, 36); s.addColorStop(0, alpha(tone(col, .2), .85)); s.addColorStop(.5, alpha(col, .42)); s.addColorStop(1, alpha(col, 0)); q.fillStyle = s; q.beginPath(); q.arc(0, 0, 36, 0, TAU); q.fill(); q.fillStyle = tone(col, .55); if (B.pat === 'stars') { api.starPath(q, 0, 0, 23, 0); q.fill(); } else if (B.pat === 'marble') { for (let k = 0; k < 5; k++) { q.save(); q.rotate(k * TAU / 5); q.beginPath(); q.ellipse(0, -12, 7, 10, 0, 0, TAU); q.fill(); q.restore(); } } else if (B.pat === 'rings') leaf(q, -20, 8, 42, -.4, tone(col, .3), .42); else if (B.pat === 'planet') { q.beginPath(); q.arc(0, 0, 11, 0, TAU); q.fill(); q.strokeStyle = tone(col, .6); q.lineWidth = 3.5; q.beginPath(); q.ellipse(0, 0, 21, 7, -.4, 0, TAU); q.stroke(); } else { api.heartPath(q, 0, 0, 17); q.fill(); } }); }
       function party() { ph = 'party'; pt = 0; partyEnd = 4.5; lift.to = 1; lift.kick(2.5); B.wy = 10.5; B.wx = -1.2; stars4 = 1; swayK.kick(2); buddyJoy = 5; for (const p of pals) p.joy = 5; n++; api.spark(HX, HY - 90); sfx.fx('cheer'); sfx.fx('sparkle', { delay: .5 }); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rand(), v = range(260, 620); over.add({ x: HX + Math.cos(a) * 200, y: HY - 30 + Math.sin(a) * 200, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.6, g: 120, r: range(12, 24), kind: B.pat === 'stars' ? 'star' : B.pat === 'marble' ? 'petal' : B.pat === 'rings' ? 'leaf' : 'spark', color: pick(B.clay.ph.slice(1)), life: range(.9, 1.7), spin: range(-4, 4) }); } }
       function go() { ph = 'go'; pt = 0; held = false; L.full = 0; side = -side; const s = cells[(n - 1) % cells.length]; if (s.on) { const y = yard[(n - 1 - cells.length) % yard.length], q = y.c.getContext('2d'); q.clearRect(0, 0, 72, 72); q.drawImage(s.c, 0, 0, 72, 72); y.on = true; y.t = 0; y.fx = s.x; y.fy = s.y; s.on = false; } const p = pals[side < 0 ? 0 : 1]; p.mode = 'leave'; p.joy = 0; lift.to = 0; sfx.fx('whoosh', { vol: .7 }); }
@@ -335,7 +335,7 @@
       return {
         update(dt) {
           t += dt; pt += dt; if (!held) untouched += dt; motes.update(dt); over.update(dt); lift.step(dt); sq.step(dt); swayK.step(dt); bell.step(dt); buddyJoy = Math.max(0, buddyJoy - dt); buddyHop = Math.max(0, buddyHop - dt * 2.2); stars4 = Math.max(0, stars4 - dt * .8);
-          if (build < 6) paintFace(build++);
+          if (build < 8) { if (build < 6) paintFace(build); else if (build === 6) world(unit(envLand), api, LAND[B.pat]); else paintDots(); build++; } // 次の玉の支度は、玉が見えていない間に1コマ1つずつ
           for (let i = wet.length - 1; i >= 0; i--) { const w = wet[i]; if ((w.t -= dt) > 0) continue; wet.splice(i, 1); if (w.k === 'ring') { cells[w.i].glint = 1; sfx.note('bell', w.i, { vol: .06 }); } else if (w.k === 'wet' && ph === 'play') { const v = normal(w.x, w.y); rub(...v, .34, .26); sq.kick(1); sfx.fx('drop', { vol: .6 }); for (let k = 0; k < 4; k++) over.add({ x: w.x, y: w.y, vx: range(-130, 130), vy: -range(60, 200), g: 900, r: 5, kind: 'drop', color: '#bdeefa', life: .4 }); } }
           // 指 → 玉の回転。重い玉なので、指より少し遅れてついてくる
           const vx = F0.dx / dt, vy = F0.dy / dt; F0.dx = F0.dy = 0; F0.sp = lerp(F0.sp, held ? Math.hypot(vx, vy) : 0, .25);
@@ -344,7 +344,7 @@
           const fr = Math.exp(-dt * (ph === 'party' ? .55 : held ? 0 : 1.5)); B.wx *= fr; B.wy *= fr; B.wz *= fr;
           let ax = 0, ay = 0, az = 0;
           if (ph === 'play' || ph === 'enter') { // まだざらざらの所を、そっと手前へ向けてくれる
-            const k = held ? .78 * st(.66, .98, F0.g) * Math.min(1, F0.sp / 260) : .34 * st(.8, 2.4, untouched) * (B.mean > .02 ? 1 : 0); if (k > 0) { const [x, y, a] = rough(); ax = y * k * Math.min(1, a * 1.2); ay = -x * k * Math.min(1, a * 1.2); } ay += .10 * (1 - Math.min(1, F0.sp / 100)) * st(.6, 2, untouched); }
+            const k = held ? .88 * st(.60, .95, F0.g) * Math.min(1, F0.sp / 260) : .34 * st(.8, 2.4, untouched) * (B.mean > .02 ? 1 : 0); if (k > 0) { const [x, y, a] = rough(); ax = y * k * Math.min(1, a * 1.2); ay = -x * k * Math.min(1, a * 1.2); } ay += .10 * (1 - Math.min(1, F0.sp / 100)) * st(.6, 2, untouched); }
           if (ph === 'party') { const sp = Math.hypot(B.wx, B.wy, B.wz); if (sp < 1.1) B.wy += 1.4 * dt * (B.wy < 0 ? -1 : 1); }
           if (ph !== 'build') spin(B.wx + ax, B.wy + ay, B.wz + az, dt);
           // 勢いよく回すと、布ですれて下も少しなめらかになる
@@ -356,7 +356,7 @@
           if (ph === 'party') { L.full = smooth((pt - .95) / .8) * smooth((partyEnd - pt) / .5); L.az += (.12 + B.wy * .55) * dt; if (pt > partyEnd) go(); if (Math.floor(pt * 5) !== Math.floor((pt - dt) * 5) && pt > .4) { const a = rand() * TAU, q = range(260, 620); over.add({ x: HX + Math.cos(a) * q, y: HY - 60 + Math.sin(a) * q * .7, r: range(9, 18), kind: 'spark', color: pick(B.clay.ph.slice(1)), life: .8, spin: 2 }); } if (Math.floor(pt * 3) !== Math.floor((pt - dt) * 3) && pt > 1) sfx.note('musicbox', [0, 2, 4, 5, 7, 9, 7, 5, 4, 2][Math.floor(pt * 3) % 10], { vol: .05 }); }
           dim = lerp(dim, ph === 'party' ? 1 : ph === 'wave' ? .35 : 0, 1 - Math.exp(-dt * 4.5));
           if (ph === 'go') { const s = slotOf(), u = clamp(pt / 1.1, 0, 1), e = u * u * (3 - 2 * u), hop = Math.abs(Math.sin(u * Math.PI * 2)) * lerp(130, 60, u) * (u < 1 ? 1 : 0); B.r = lerp(R0, 38, easeOut(u) * .55 + e * .45); B.x = lerp(HX, s.x, e); B.y = lerp(HY - 44, s.y, e) - hop; B.wz = 7 * (1 - u); B.wy = 0; B.wx = 0; if (u >= 1) land(); }
-          if (ph === 'build' && build >= 6) { ph = 'enter'; pt = 0; B.r = R0; B.y = HY + 14; spin(range(0, 3), range(0, 3), range(0, 3), 1); lastNote = 0; const p = pals[side < 0 ? 0 : 1]; p.mode = 'push'; p.kind = kinds[ki++ % kinds.length]; if (p.kind === pals[side < 0 ? 1 : 0].kind) p.kind = kinds[ki++ % kinds.length]; p.prog = 0; p.col = clays[(n + 1 + ki) % 5]; }
+          if (ph === 'build' && build >= 8) { ph = 'enter'; pt = 0; B.r = R0; B.y = HY + 14; spin(range(0, 3), range(0, 3), range(0, 3), 1); lastNote = 0; const p = pals[side < 0 ? 0 : 1]; p.mode = 'push'; p.kind = kinds[ki++ % kinds.length]; if (p.kind === pals[side < 0 ? 1 : 0].kind) p.kind = kinds[ki++ % kinds.length]; p.prog = 0; p.col = clays[(n + 1 + ki) % 5]; }
           if (ph === 'enter') { const u = clamp(pt / 1.65, 0, 1), x = HX + side * 1190 * Math.pow(1 - u, 1.7), v = (x - B.x) / dt; B.x = x; if (!held) { B.wz = v / R0; } B.y = HY + 14 - 14 * st(.8, 1, u) - Math.sin(st(.8, 1, u) * Math.PI) * 26; if (Math.floor(pt * 5) !== Math.floor((pt - dt) * 5) && u < .8) { sfx.fx('thud', { vol: .22, deg: Math.floor(pt * 5) % 2 }); puff(B.x + range(-60, 60), HY + R0 + 4, 60, -side * 60, '#e6c398'); } if (u >= 1) { ph = 'play'; pt = 0; B.x = HX; B.y = HY; sq.kick(-2.2); sfx.fx('thud', { vol: .6 }); untouched = 0; } }
           if (dusty > 0 && (ph === 'build' || ph === 'enter')) { qD.globalCompositeOperation = 'destination-out'; qD.fillStyle = 'rgba(0,0,0,.06)'; qD.fillRect(0, 0, 420, 80); qD.globalCompositeOperation = 'source-over'; dusty = Math.max(0, dusty - 8); }
           // 友だち
@@ -417,7 +417,7 @@
         move(p) { if (ph === 'build' || ph === 'go') { held = false; return; } stroke(p.px, p.py, p.x, p.y, p.vx, p.vy); },
         up(p) {
           if (held && ph === 'play') { sq.kick(-1.2); const e = 1 - F0.path / 440; if (e > 0) { // 軽くたたくだけ・ちょっとなでるだけの子でも進む: ぽんとひと磨きして、ざらざらの面がこちらへ転がってくる
-            rub(F0.nx, F0.ny, F0.nz, .22 * e, .56); const [x, y, a] = rough(); B.wx += y * Math.min(1, a) * 1.8 * e; B.wy -= x * Math.min(1, a) * 1.8 * e; } }
+            rub(F0.nx, F0.ny, F0.nz, .27 * e, .58); const [x, y, a] = rough(); B.wx += y * Math.min(1, a) * 1.8 * e; B.wy -= x * Math.min(1, a) * 1.8 * e; } }
           held = false;
         },
         hint() {

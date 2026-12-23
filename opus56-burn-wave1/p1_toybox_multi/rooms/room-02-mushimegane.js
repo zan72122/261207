@@ -505,7 +505,7 @@
       }
       function kidDraw(g, b, k) {
         if (k.k.v < .02) return; const big = show >= 0 ? k.sz : 0, s = lerp(.76 * U, .42, big) * k.k.v, o = { joy: k.joy, step: k.step, lookX: clamp((F.x - k.x) / 24, -1, 1), lookY: -.6, blink: (T + k.i * .7) % 3.4 < .13, t: T + k.i, tilt: k.tilt || 0, flip: k.face < 0 };
-        if (k.brace > .3) { o.tilt += gustX * .16; o.arm = .95; o.blink = true; } const y = k.y - Math.abs(k.hop.v) * 6 * (1 + big) - Math.abs(k.step) * 1; if (b || big) K.shadow(g, k.x + 1, k.y, 34 * s, 9 * s, .4); fr(g, b || big > .3, k.kind, k.x, y, s, o);
+        if (k.brace > .3) { o.tilt += gustX * .16; o.arm = .95; o.blink = true; } const y = k.y - Math.abs(k.hop.v) * 6 * (1 + big) - Math.abs(k.step) * 1; if (!big && wet(k.x, k.y)) { const w = 9 * k.k.v; el(g, k.x + .6, k.y + 1.6, w, w * .42, 'rgba(20,80,110,.35)'); el(g, k.x, k.y + .4, w, w * .42, '#6fb648'); el(g, k.x - w * .2, k.y, w * .6, w * .22, '#93cf62'); } if (b || big) K.shadow(g, k.x + 1, k.y, 34 * s, 9 * s, .4); fr(g, b || big > .3, k.kind, k.x, y, s, o);
         const f = PET[(k.i + k.r) % 5], q = 17 * s; g.save(); g.translate(k.x, y); g.rotate(o.tilt); g.drawImage(f, 9 * s - q, -101 * s * (1 + o.joy * .03) - q - (k.brace || 0) * 3, q * 2, q * 2); g.restore();
       }
       function lensFlower(g, X, Y, R) { // ごほうび: 虫めがねの光が、画面いっぱいの花になる

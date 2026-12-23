@@ -36,11 +36,11 @@ export async function suite(page, id) {
         out.shots.after1 = T.shot(b); out.info.first = { diff: d };
       }
       // 4. ごほうび: hint を最大24回くり返すまでに spark
-      let k = 1, badHint = 0, shotPay = false, nulls = 0, maxNull = 0; const kinds = new Set(); if (h0) kinds.add(h0.path.length > 1 ? 'drag' : 'tap');
-      while (k < 24 && T.sparks(b) === 0 && !T.dead(b)) { const h = T.hint(b); if (h && bad(h)) badHint++; if (h) { nulls = 0; kinds.add(h.path.length > 1 ? 'drag' : 'tap'); T.gesture(b, h); k++; if (k === 4) out.shots.play = T.shot(b); T.step(b, 40); } else { T.step(b, 90); maxNull = Math.max(maxNull, ++nulls); k += .4; } if (T.sparks(b) && !shotPay) { shotPay = true; T.step(b, 40); out.shots.payoff = T.shot(b); } await breathe(); }
+      let k = 1, real = 1, badHint = 0, shotPay = false, nulls = 0, maxNull = 0; const kinds = new Set(); if (h0) kinds.add(h0.path.length > 1 ? 'drag' : 'tap');
+      while (k < 24 && T.sparks(b) === 0 && !T.dead(b)) { const h = T.hint(b); if (h && bad(h)) badHint++; if (h) { nulls = 0; kinds.add(h.path.length > 1 ? 'drag' : 'tap'); T.gesture(b, h); k++; real++; if (real === 4) out.shots.play = T.shot(b); T.step(b, 40); } else { T.step(b, 90); maxNull = Math.max(maxNull, ++nulls); k += .4; } if (T.sparks(b) && !shotPay) { shotPay = true; T.step(b, 40); out.shots.payoff = T.shot(b); } await breathe(); }
       for (let q = 0; q < 12 && !T.sparks(b); q++) T.step(b, 60);
       if (!shotPay) { T.step(b, 40); out.shots.payoff = T.shot(b); }
-      const sec = T.sparkAt(b)[0] / 60; ok('お手本のくり返しで spark（ごほうび）', T.sparks(b) > 0, `${Math.ceil(k)} 回・${sec.toFixed(0)}秒`); ok('途中の hint() も正しい', badHint === 0, badHint); out.info.toSpark = Math.ceil(k); out.info.sec = sec; out.info.kinds = [...kinds];
+      const sec = T.sparkAt(b)[0] / 60; ok('お手本のくり返しで spark（ごほうび）', T.sparks(b) > 0, `操作${real}回・${sec.toFixed(0)}秒`); ok('途中の hint() も正しい', badHint === 0, badHint); out.info.toSpark = real; out.info.sec = sec; out.info.kinds = [...kinds];
       // 5. ごほうびの後も続く
       for (let q = 0; q < 14; q++) { if (T.hint(b)) nulls = 0; else maxNull = Math.max(maxNull, ++nulls / 1.5); T.step(b, 60); }
       ok('hint が出ない時間は10秒以内', maxNull * 1.5 <= 10.5, `最長 約${(maxNull * 1.5).toFixed(0)}秒`);
