@@ -76,7 +76,7 @@ rule Gatearch(w,h) { bake("Gatearch"+w+"_"+h) { [ archwall(w=w+1.0,h=h+1.1,ow=w,
 rule GreatPalace {
   MainTower()
   # sub towers: height falls off with distance from the axis, so that the skyline is one triangle
-  [ ring(n=12,r=14.0) { if abs(wx)>2 { hh=37-1.35*abs(wx)+sel(i,3.0,-2.2,.8) q=round(hh/2)*2 Turret(sel(i,1.7,1.35,1.5),q,sel(i,0,2,1,3,4)) tag("mid","palace turret") } } ]
+  [ ring(n=12,r=14.0) { if abs(wx)>2 { hh=37-1.35*abs(wx)+sel(i,3.0,-2.2,.8) q=round(hh/4)*4 Turret(sel(i,1.7,1.35,1.5),q,sel(i,0,2,1,3,4)) tag("mid","palace turret") } } ]
   [ for s=-1..1 step 2 { for f=-1..1 step 2 { [ move(s*11.6,0,f*11.0) Turret(2.5,f>0?26:30,sel(s+f+4,1,0,4,0,1)) ] } } ]
   [ move(0,0,17.2) Portico() tag("mid","portico with a giant scallop") ]
   for s=-1..1 step 2 { [ move(s*18.4,0,4.6) roty(s*-16) Wing(4,2.7,7.4,3) tag("mid","palace wing") ] [ move(s*17.0,0,-10.6) roty(s*24) Wing(3,2.7,7.0,2) ] [ move(s*26.0,0,7.4) roty(s*-16) scale(.86) Pavilion(8,3) tag("mid","domed pavilion") ] [ move(s*22.8,0,-15.4) roty(s*24) scale(.78) Pavilion(8,2) ] [ move(s*22.5,0,0.2) Turret(2.0,s>0?22:24,s>0?2:0) ] [ move(s*29.4,0,2.0) Turret(1.5,16,1) ] }

@@ -5,9 +5,9 @@ const LX=42 const LZ=-64.5 const LY=12.2                        # nautilus light
 const MX=13.5 const MZ=-39 const MY=.1                          # clipped maze: NW corner and level (10 x 12 cells of 2 m)
 const CX=20.5 const CZ=-32                                      # court of the armillary
 
-rule Terraces { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() }
-rule Main     { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Schools() }
-rule Dress    { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Meadow() Cover() }
+rule Terraces { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Pavilion() }
+rule Main     { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Pavilion() Schools() }
+rule Dress    { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Pavilion() Meadow() Cover() }
 
 # ---------- walks ----------
 rule Slab(k=0) { bake("Slab"+k) { size(1.7,.1,.86) repeat x (n=2+mod(k,2)) { w=sx*.47 d=sz*.46  move(0,-.05,0) roty(rnd(-3,3)) tintrnd(.035,.008,8)
@@ -29,7 +29,7 @@ rule Walks {
   { path R { p(48.5,3.4,-26.6) p(51.5,2.9,-20) p(53,2.6,-13.5) p(53.4,2.6,-9.4) } Paved(.8) Lamps(8,1.5) }                                                       # round by the paddock
   { path R(drape=1) { p(53.4,0,-3.0) p(53.0,0,-.4) p(53.5,0,2.2) p(55.4,0,4.0) } Causeway(.7) }                       # pavilion -> the pearl counters and the paddy hut
   { path R { p(25.2,.33,.8) p(28.4,.62,2.5) p(32.6,.85,3.0) p(36.4,1.3,4.3) p(39.2,1.65,5.2) } Causeway(.8) Lamps(6,1.7) }   # stables -> gate of the paddock
-  Pavilion() Stream() }
+  Stream() }
 rule Causeway(w=.85) { # a walk on a low kerbed bank, clear of the weed on the slope below the palace; uses path R of the caller
   if phase==1 { terrain_road("R",w=w+.2,blend=1.3) }
   if phase==2 { zone("R1_east/A") sweep R(profile="deck",w=2*w+.34,h=.80,yoff=-.60,mat="limestone_lilac",step=.5) tag("mid","kerbed causeway") along R(step=.90,start=.3,end=.2) { move(rnd(-.04,.04),.19,0) if chance(.9) { Slab(irnd(0,7)) } else { rotx(rnd(-3,3)) rotz(rnd(-3,3)) Slab(irnd(0,7)) tag("trace","heaved flagstone") } }
@@ -41,12 +41,13 @@ rule Pavilion {
     [ move(-1.25,.45,.55) roty(66) GardenBench() tag("small","bench") ] [ move(1.25,.45,-.55) roty(-114) GardenBench() tag("small","bench") ] [ move(2.5,0,2.6) ground() AnemonePot(0) tag("small","anemone pot") ] [ move(-2.6,0,2.4) ground() AnemonePot(2) tag("small","anemone pot") ] [ move(2.5,0,-2.7) ground() AnemonePot(1) tag("small","anemone pot") ] }
   if phase==3 { zone("R1_east/A") at(PX,PY,PZ) for q=0..10 { [ a=20+q*9 move((2.0+.13*q)*sin(a),0,(2.0+.13*q)*cos(a)) drop(1.2,2) move(0,.03,0) ball(r=.032,n=12,mat=pick("pearl_white","pearl_pink")) ] } tag("trace","pearls rolled down the steps") } }
 rule PavilionHouse {                     # three octagonal steps, six slim stems, a roof of six scallops opened like a flower
-    for q=0..2 { [ roty(22.5) move(0,sel(q,-.25,.15,.30),0) cyl(r=2.85-.32*q,h=sel(q,.40,.15,.15),n=8,mat=sel(q,"limestone_lilac","limestone","marble_white")) ] }
+    for q=0..2 { [ roty(22.5) move(0,sel(q,-1.0,.15,.30),0) cyl(r=2.85-.32*q,h=sel(q,1.15,.15,.15),n=8,mat=sel(q,"limestone_lilac","limestone","marble_white")) ] }
     [ move(0,.45,0) torus(r=1.62,r2=.018,mat="pearl_gold") ring(n=12,r=1.78) { move(0,.004,0) rotx(90) scallop(w=.26,cup=.10,mat=sel(mod(i,3),"shell_violet","shell_aqua","shell_cream")) } ]
     ring(n=6,r=1.98,a0=30,a1=390) { [ move(0,.45,0) column(h=2.35,r=.10,style=1,cap=1,mat="pearl_lilac") ] [ move(0,2.62,.16) lantern(h=.36,style=0,hue=70,power=1.6) ] }
     move(0,2.80,0) torus(r=1.98,r2=.09,mat="limestone") move(0,.10,0) torus(r=1.98,r2=.045,mat="pearl_gold")
-    [ move(0,1.02,0) for q=0..5 { [ roty(q*60) rotx(-113) scale(1.12,1,1) scallop(w=2.55,cup=.20,ribs=11,mat=sel(mod(q,2),"shell_violet","shell_aqua")) ] [ roty(q*60+30) rotx(-108) move(0,-.02,-.10) scallop(w=1.95,cup=.16,ribs=9,mat="shell_cream") ] }
-      move(0,-.04,0) cyl(r=.26,h=.14,r2=.20,mat="pearl_gold") move(0,.12,0) turritella(r=.21,h=.95,turns=6,mat="shell_violet") move(0,.97,0) ball(r=.10,mat="pearl_white") ]
+    [ move(0,.62,0) for q=0..5 { [ roty(q*60) rotx(-113) scale(.62,1,1) scallop(w=4.6,cup=.20,ribs=11,mat=sel(mod(q,2),"shell_violet","shell_aqua")) ] [ roty(q*60+30) rotx(-114.5) move(0,0,-.09) scale(.62,1,1) scallop(w=4.35,cup=.20,ribs=9,mat="shell_cream") ] }
+      move(0,.40,0) cyl(r=.30,h=.14,r2=.20,mat="pearl_gold") move(0,.12,0) turritella(r=.21,h=.95,turns=6,mat="shell_violet") move(0,.97,0) ball(r=.10,mat="pearl_white") ]
+    ring(n=6,r=0,a0=30,a1=390) { sweep(r=.038,mat="pearl_gold") { p(0,0,1.98) p(0,.26,1.62) p(0,.47,1.1) p(0,.72,.45) p(0,.86,0) } }
     [ move(0,-2.45,0) column(h=.62,r=.12,style=1,cap=1,mat="pearl_white") move(0,.66,0) clam(w=.8,open=50,pearl=0,mat="shell_violet") move(.02,.14,.06) ball(r=.10,mat="pearl_white") ] }
 rule Lamps(step=6, off=1.8) { if phase==2 { along R(step=step,start=1.8,end=1) { move(off*(1-2*mod(i,2)),0,0) ground() if wx>43.5 || wz<-52 { zone("R1_east/C") } else if wz<-40 { zone("R1_east/B") } else { zone("R1_east/A") } roty(-90*(1-2*mod(i,2))) GardenLamp(mod(i,2)) tag("small","garden lamp") } } }
 rule GardenLamp(k=0) { bake("GardenLamp"+k) { if k==0 {                      # a crook of weed stem with a shell lantern

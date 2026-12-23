@@ -49,3 +49,11 @@ material w1_ruin like ruin { base=oklch(.77,.040,35) base2=oklch(.66,.050,15) al
 material w1_redkelp like kelp { base=oklch(.42,.095,12) base2=oklch(.62,.115,28) trans=oklch(.66,.13,24) }
 material w1_rosegrass like seagrass { base=oklch(.56,.090,5) base2=oklch(.80,.070,18) trans=oklch(.82,.08,14) }
 material w1_pool like pearl_aqua { base=oklch(.70,.085,196) base2=oklch(.82,.055,185) scale=.8 rough=.12 coat=1 film=.8 }
+# the pearl terraces: walls faced with pale nacre stone, mother-of-pearl screens behind the crops (they keep a faint light of their own, because the walls face away from the sun)
+material w1_nacrewall like limestone_pink { base=oklch(.91,.032,52) base2=oklch(.86,.050,18) pattern="fbm" scale=1.1 rough=.42 bump=.004 coat=.4 film=.6 silt=.2 algae=.05 }
+material w1_screen_a like pearl_white { base=oklch(.92,.035,65) base2=oklch(.89,.050,25) emit=oklch(.8,.045,55) glow=.10 }
+material w1_screen_b like pearl_pink { base=oklch(.88,.065,25) base2=oklch(.84,.075,5) emit=oklch(.8,.075,22) glow=.10 }
+material w1_frame like wood { base=oklch(.83,.050,62) base2=oklch(.74,.060,48) algae=.05 silt=.15 }
+material w1_edge_a like marble_rose { base=oklch(.86,.040,30) base2=oklch(.80,.050,8) rough=.4 }
+material w1_edge_b like marble_aqua { base=oklch(.80,.045,195) base2=oklch(.74,.050,210) rough=.4 }
+material w1_edge_c like marble_white { base=oklch(.90,.020,70) base2=oklch(.85,.028,40) rough=.45 silt=.3 }

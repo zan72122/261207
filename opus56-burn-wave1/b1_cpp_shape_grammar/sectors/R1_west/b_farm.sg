@@ -1,19 +1,30 @@
 # zone B — the field where pearls grow. Six terraces: seed grains on strings (k=0) -> shells on ropes (1,2) -> open clams (3,4) -> giant clams (5) -> the mother pearl.
 rule ZoneB { zone("R1_west/B") Terrace() FarmStair() Shrine() Hut() Landing() }
-rule Rack(k=0, m=0) { H1=1.55+.12*k                                    # one 2.5 m bay of rope rack; the strings carry shells whose pearls grow with k
-    bake("rack"+k) { for e=-1..1 step 2 { [ move(0,-.2,e*1.25) cyl(r=.055,h=H1+.45,mat="w1_wood",n=10) move(0,H1+.45,0) ball(r=.085,n=14,mat=sel(k,"shell_aqua","pearl_lilac","pearl_pink")) ] }
-    for e=-1..1 step 2 { sweep(r=.022,mat="rope") { p(e*.34,H1,-1.25) sag(e*.34,H1,1.25,.10,6) } } for e=-1..1 step 2 { [ move(0,H1-.02,e*1.25) rotz(90) move(0,-.42,0) cyl(r=.035,h=.84,mat="w1_wood",n=8) ] }
-    sweep(r=.016,mat="rope") { p(0,H1+.32,-1.25) sag(0,H1+.32,1.25,.22,6) } }
-    ns=sel(k,10,8,6) for e=-1..1 step 2 { for u=0..ns-1 { [ move(e*.34,H1-.08,-1.08+2.16*u/(ns-1)+rnd(-.04,.04)) roty(rnd(0,360)) rotx(rnd(-3,3)) StringOf(k,irnd(0,3)) ] } }
-    if m==0 { for u=0..3 { [ move(0,H1+.32-.22*4*(.125+.25*u)*(.875-.25*u)-.01,-1.25+2.5*(.125+.25*u)) rotz(rnd(-6,6)) banner(w=.26,h=.24,wave=.03,mat=sel(k,"cloth_lilac","w1_silk","cloth_rose")) ] } } }
-rule StringOf(k=0, v=0) { bake("string"+k+"_"+v) { H1=1.55+.12*k nk=sel(k,8,6,4) sweep(r=.008,mat="rope") { p(0,0,0) p(0,-(H1-.28),0) }
-    for q=0..nk-1 { [ move(0,-.12-(H1-.62)*q/(nk-1),0) roty(q*137+v*50) w1_oyster(w=sel(k,.13,.23,.38),pearl=sel(k,.024,.050,.092),mat=sel(q+v,"shell_pink","shell_cream","shell_violet","shell_pink"),mat_pearl=sel(q*3+v,"pearl_white","pearl_pink","pearl_white","pearl_lilac","pearl_white")) ] } } }
-rule ClamStand(k=3, v=0) { w=sel(k-3,.95,1.55,2.35) rock(r=.5,flat=.75,var=v,s=w,mat="rock_rose") move(0,w*.17,0) rotx(-6) clam(w=1,open=sel(v,44,52,38,48),pearl=0,s=w,mat=sel(v,"shell_cream","shell_pink"),mat_flesh=sel(v,"coral_magenta","coral_purple","coral_pink","coral_teal")) move(0,w*.31,w*.03) ball(r=.125,n=40,s=w*sel(k-3,1.0,1.25,1.5),mat=sel(v+k,"pearl_white","pearl_pink","pearl_white","pearl_gold")) }
+# One 2.5 m plot of the field; +x looks at the plaza. t: 0 strings before a mother-of-pearl screen, 1 a great fan with graded pearls, 2 a slanted drying tray, 3 a gap where somebody works.
+# c is the crop of that plot (white, rose, lilac, gold): its colour, its size and its screen change together, so neighbours never look alike.
+rule Rack(k=0, t=0, c=0) { if t==0 { RackS(k,c) } else if t==1 { RackF(k,c) } else if t==2 { RackT(k,c) } else { RackGap(k,c) } }
+rule RackS(k=0, c=0) { bake("rackS"+k+"_"+c) { H1=1.50+.12*k+.10*mod(c,2) pr=sel(k,.055,.085,.125)*sel(c,1,1.35,.85,1.15) ns=max(3,floor(2.0/(pr*sel(c,5.0,4.4,6.0,5.0))))
+    for e=-1..1 step 2 { [ move(-.10,-.2,e*1.14) cyl(r=.055,h=H1+.45,mat="w1_frame",n=10) move(0,H1+.45,0) ball(r=.10,n=16,mat=sel(c,"pearl_pink","pearl_white","pearl_gold","pearl_lilac")) ] }
+    [ move(-.30,.12,0) box(w=.05,h=H1-.22,d=2.16,b=.02,mat=sel(c,"w1_screen_b","w1_screen_a","w1_screen_a","w1_screen_b")) move(.02,H1-.24,0) for q=0..2 { [ move(0,0,-.72+.72*q) roty(90) w1_shell(w=.70,ribs=9,cup=.2,mat=sel(c,"shell_cream","shell_pink","pearl_pink","shell_cream")) ] } ]
+    [ move(.12,H1,0) rotx(90) move(0,-1.16,0) cyl(r=.035,h=2.32,mat="w1_frame",n=8) ]
+    for u=0..ns-1 { z=-.98+1.96*u/(ns-1) L=(H1-.30)*sel(u*3+c,1,.72,.9,.6,.97,.8,.66) nk=floor(L/(pr*2.5)) [ move(.12,H1-.03,z) sweep(r=.008,mat="rope") { p(0,0,0) p(0,-L,0) }
+      for q=0..nk-1 { [ move(0,-pr*1.3-pr*2.5*q,0) if mod(q*2+u,5)==4 { move(0,pr*.9,0) roty(q*137) w1_oyster(w=pr*3.4,pearl=0,mat=sel(c,"shell_pink","shell_cream","shell_cream","shell_pink")) } else { ball(r=pr*(.72+.10*mod(q*3+u,4)),n=9,mat=sel(c,"pearl_white","pearl_pink","pearl_lilac","pearl_gold")) } ] } ] } } }
+rule RackF(k=0, c=0) { bake("rackF"+k+"_"+c) { w=2.25+.16*k [ move(-.12,-.3,0) box(w=1.15,h=.50,d=2.2,b=.05,mat="w1_nacrewall") ] [ move(-.42,.20,0) roty(90) rotx(-13) w1_shell(w=w,ribs=13,cup=.24,mat=sel(c,"shell_pink","shell_cream","pearl_pink","shell_pink")) ]
+    R=sel(k,.24,.31,.39) move(.05,.20,0) [ move(0,R*.95,.10) ball(r=R,n=36,mat=sel(c,"pearl_white","pearl_pink","pearl_white","pearl_gold")) ] for q=0..4 { f=sel(q,.62,.48,.40,.55,.30) [ move(sel(q,.05,.22,.30,.02,.34),R*f*.95,.10+sel(q,1.75,-1.62,.95,-2.75,-.55)*R) ball(r=R*f,n=24,mat=sel(q+c,"pearl_pink","pearl_white","pearl_lilac","pearl_white")) ] } } }
+rule RackT(k=0, c=0) { bake("rackT"+k+"_"+c) { for a=-1..1 step 2 { for b=-1..1 step 2 { [ move(a*.55,-.2,b*.92) cyl(r=.05,h=sel((a+1)/2,1.12,.60),mat="w1_frame",n=10) ] } } move(0,.66,0) rotz(-26)
+    box(w=1.45,h=.06,d=2.2,b=.02,mat=sel(c,"w1_screen_a","w1_screen_b")) for e=-1..1 step 2 { [ move(e*.72,-.02,0) box(w=.07,h=.17,d=2.26,b=.02,mat="w1_frame") ] [ move(0,-.02,e*1.10) box(w=1.45,h=.17,d=.07,b=.02,mat="w1_frame") ] }
+    pr=sel(k,.085,.11,.14)*sel(c,1,1.15,.9,1.1) nx=floor(1.25/(pr*2.25)) nz=floor(1.95/(pr*2.25)) grid(nx,nz,pr*2.25,pr*2.25) { if hash(i*7+j*13+c)>.17 { move(0,.06+pr*.85,0) ball(r=pr*(.82+.18*hash(i+j*5)),n=11,mat=sel(floor(j*3/nz)+c,"pearl_white","pearl_pink","pearl_lilac","pearl_gold")) } } } }
+rule RackGap(k=0, c=0) { [ move(-1.28,-.05,.35) Ladder(1.75) ] [ move(.05,0,-.62) ground(0) scale(1.18) w1_basket(r=.42,h=.45,heap=.12) tag("small","収穫籠") ] [ move(.42,0,.05) ground(0) roty(40) w1_basket(r=.30,h=.32,heap=.09) tag("small","収穫籠") ]
+    [ move(.10,.0,.78) ground(.02) roty(sel(c,70,120,35,95)) turtle(l=.95) [ move(0,.27,-.06) scale(.62) w1_basket(r=.30,h=.32,heap=.09) ] tag("small","籠を運ぶ働き亀") ] }
+rule Ladder(h=1.7) { bake("ladder"+h) { rotz(20) for e=-1..1 step 2 { [ move(0,0,e*.24) cyl(r=.035,h=h,mat="w1_frame",n=8) ] } for q=0..4 { [ move(0,.20+q*.33,-.24) rotx(90) cyl(r=.024,h=.48,mat="w1_frame",n=8) ] } } }
+rule ClamStand(k=3, v=0) { w=sel(k-3,.95,1.55,2.35) rock(r=.5,flat=.75,var=v,s=w,mat="rock_rose") move(0,w*.17,0) rotx(-6) clam(w=1,open=sel(v,42,52),pearl=0,s=w,mat=sel(v,"shell_cream","shell_pink"),mat_flesh=sel(v,"coral_magenta","coral_purple","coral_pink","coral_teal")) move(0,w*(.165+.125*sel(k-3,1.0,1.25,1.5)),w*.03) ball(r=.125,n=40,s=w*sel(k-3,1.0,1.25,1.5),mat=sel(v+k,"pearl_white","pearl_pink","pearl_white","pearl_gold")) }
 rule Terrace { [ at(QX,0,QZ) for k=0..5 { r=26+4*k a0=sel(k,205,203,203,211,213,213) y=sel(k,.9,2.1,3.3,4.4,5.4,6.1)
     # retaining wall with a coping, broken in places
-    path TW { arcpt(r-1.92,a0-1,239.6,y-1.6,26) } sweep TW(profile="deck",w=.74,h=1.74,mat="w1_drystone",step=.45) along TW(step=1.02,y=1.73) { if chance(.90) { [ roty(rnd(-3,3)) box(w=.90,h=.13,d=.98,b=.03,mat="limestone_pink") ] } else { [ move(.9,-1.5,0) roty(rnd(0,180)) box(w=.5,h=.16,d=.8,b=.04,mat="limestone_pink") tag("trace","欠け落ちた笠石") ] } }
+    path TW { arcpt(r-1.92,a0-1,239.6,y-1.6,26) } sweep TW(profile="deck",w=.74,h=1.74,mat="w1_nacrewall",step=.45)
+    along TW(step=sel(k,1.62,1.30,1.95,1.45,1.75,1.5),mid=1) { h1=sel(k,.62,.62,.58,.72,.80,1.05) g=mod(i*3+k,5) if chance(.88) { [ move(.44,h1,0) if g<3 { move(.10,0,0) roty(90) rotx(-10) w1_shell(w=sel(g,1.35,1.05,1.5),ribs=11,cup=.17,mat=sel(g+k,"shell_cream","shell_pink","pearl_pink","shell_cream")) [ move(0,.13,.20) ball(r=sel(g,.13,.10,.17),n=18,mat=sel(g+i,"pearl_white","pearl_gold","pearl_pink")) ] }
+      else if g==3 { move(-.08,.38,0) roty(90) rosette(r=.33,n=9,mat="shell_cream") } else { move(.02,.72,0) roty(90) sweep(r=.012,mat="rope") { p(-.55,0,0) sag(-.55,0,.55,.22,8) } for u=0..4 { [ move(-.44+.22*u,-.88*(.1+.2*u)*(.9-.2*u)-.04,.02) ball(r=.055+.03*(u==2),n=12,mat=sel(u,"pearl_white","pearl_pink")) ] } } ] } } along TW(step=1.02,y=1.73) { if chance(.90) { [ roty(rnd(-3,3)) box(w=1.02,h=.14,d=.98,b=.03,mat="marble_white") ] } else { [ move(.9,-1.5,0) roty(rnd(0,180)) box(w=.5,h=.16,d=.8,b=.04,mat="limestone_pink") tag("trace","欠け落ちた笠石") ] } }
     path TC { arcpt(r,a0,238.6,y,26) } path TI { arcpt(r+.95,a0,238.6,y,26) }
-    if k<3 { along TC(step=2.62,mid=1) { if chance(.94) { Rack(k,mod(i,3)) tag("small",sel(k,"種珠の棚","若貝の棚","育ち貝の棚")) } else { roty(rnd(-20,20)) [ move(0,.0,.4) w1_basket(r=.42,h=.4,heap=.05) ] tag("small","収穫籠") } } }
+    if k<3 { along TC(step=2.62,mid=1) { t=sel(i+8*k, 1,0,2,3,0,1,2,0,  0,2,1,0,3,1,0,2,  1,3,0,1,2,0,1,3) Rack(k,t,mod(i*sel(k,1,3,1)+k*2,4)) if t<3 { tag("small",sel(k,"種珠の棚","若貝の棚","育ち貝の棚")) } } }
     else { along TC(step=sel(k-3,1.25,2.0,3.1),x=.15,mid=1) { [ roty(90+rnd(-14,14)) move(0,-.03,(1-2*mod(i,2))*sel(k-3,.30,.22,0)) scale(rnd(.88,1.1)) ClamStand(k,mod(i*3+k,4)) tag(sel(k-3,"small","small","mid"),sel(k-3,"開いた貝","真珠貝の台","大シャコ貝の床")) ] } }
     # marker post: a shell the size of this year's pearls
     [ move((r-.9)*sin(238),y,(r-.9)*cos(238)) StagePost(k) tag("small","段の標") ] } ] }
@@ -29,7 +40,7 @@ rule Shrine { [ at(SX,SY,SZ) face(0,5)
     # canopy: six ribs that carry one enormous scallop
     for q=0..5 { a=30+60*q path RB { for u=0..8 { p(2.95*cos(u*11)*sin(a),5.0+1.9*sin(u*11),2.95*cos(u*11)*cos(a)) } } sweep RB(r=.10,mat="gold") }
     for q=0..5 { [ roty(60*q) move(0,5.05,2.75) rotx(-40) scallop(w=2.5,cup=.20,mat=sel(q,"roof_rose","pearl_pink")) ] } [ move(0,6.85,0) ball(r=.52,mat="pearl_gold") move(0,.45,0) finial(h=1.3,style="star") ]
-    [ clam(w=4.6,open=64,pearl=0,mat="shell_pink",mat_flesh="coral_magenta") move(0,2.02,.40) ball(r=1.02,mat="pearl_white",n=72) ] tag("hero","母なる真珠の祠")
+    [ clam(w=1,open=64,pearl=0,s=4.6,mat="shell_pink",mat_flesh="coral_magenta") move(0,1.80,.22) ball(r=1.02,mat="pearl_white",n=72) ] tag("hero","母なる真珠の祠")
     [ move(0,3.6,.9) light(r=.09,power=16,h=60,c=.08) ] for q=-1..1 step 2 { [ move(q*2.2,0,2.6) Post(1.6,350,6) tag("small","祠の灯") ] [ move(q*1.35,.0,2.75) urn(h=.6,mat="pearl_pink") tag("small","供えの壺") ] } ] }
 rule HutBody { bake("hut") {                                           # stilt hut: plank floor, woven walls, one giant scallop for a roof, balcony and ladder
     for a=-1..1 { for b=-1..1 { [ move(a*1.7,-.9,b*1.4) cyl(r=.10,h=1.75,mat="w1_wood") ] } } move(0,.80,0) for q=0..11 { [ move(0,0,-1.95+q*.355) box(w=4.3,h=.07,d=.33,b=.01,mat="w1_wood") ] }

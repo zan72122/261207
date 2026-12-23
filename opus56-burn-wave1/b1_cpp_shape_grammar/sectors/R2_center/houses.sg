@@ -22,16 +22,17 @@ rule Roof(w, d, k, roof, m) {
   else if k==3 { box(w=w+.4,h=.2,d=d+.4,mat="c2_rib") r=min(w,d)*.40 move(0,.2,0) cyl(r=r,h=1.3,n=40,mat=m) ring(n=8,r=r*.99) { move(0,.3,0) c2_win(w=.45,h=.75,mat_glass="c2_warm") } [ for q=0..3 { [ roty(45+90*q) move(0,0,min(w,d)*.62) finial(h=1.3) ] } ] move(0,1.3,0) dome(r=r*1.08,h=r*1.25,style="scallop",n=13,mat=roof) move(0,r*1.22,0) finial(h=1.2,style="star") }
   else if k==4 { box(w=w+.4,h=.2,d=d+.4,mat="c2_rib") size(w+.2,0,d+.2) move(0,.2,0) walls { c2_rail(w=sx,h=.85) } RoofLife(w,d) }
   else { [ box(w=w+.4,h=.2,d=d+.4,mat="c2_rib") ] move(0,.2,0) c2_vault(w=w,d=d,h=w*.46,mat=roof) [ move(0,w*.46,0) finial(h=1.0,style="trident") ] } }
-rule HouseRow(w, d, nf, gk, st, rk, tk, roof, m, fh=2.7) {            # massing
+rule HouseRow(w, d, nf, gk, st, rk, tk, roof, m, fh=2.7, ol=1.35) {            # massing
   [ move(0,-2.6,0) box(w=w+.35,h=2.95,d=d+.35,b=0,mat="c2_ramp") ] move(0,.35,0) size(w,nf*fh,d) box(w=w,h=nf*fh,d=d,b=0,mat=m)
   walls { fr=(i==0) ww=sx split y { ~1: { repeat y (n=nf) { Storey(ww,sy,i,nf,fr,gk,st) } } } }
   for a=-1..1 step 2 { [ move(a*w/2,0,d/2) box(w=.34,h=nf*fh,d=.34,b=.02,mat="c2_rib") ] [ move(a*w/2,0,-d/2) box(w=.30,h=nf*fh,d=.30,b=0,mat="c2_rib") ] }
-  if gk==1 { [ move(0,fh*1.35,d/2) Oriel(2.2,m,roof) ] if nf>3 { [ move(0,fh*2.5,d/2) Balcony(1.8) ] } }
+  if gk==1 { [ move(0,fh*ol,d/2) Oriel(2.2,m,roof) ] if nf>3 { [ move(0,fh*(ol>2?1.12:2.5),d/2) Balcony(1.8) ] } }
   if tk>=0 { [ move(w/2-.1,0,d/2-.1) roty(25) CornerTurret(nf*fh+1.3,roof,tk) ] }
   move(0,nf*fh,0) [ box(w=w+.5,h=.22,d=d+.5,b=.03,mat="c2_rib") ] move(0,.2,0) Roof(w,d,rk,roof,m) }
-rule TownHouse(k=0) { m=mod(k,18) bake("TH"+m) {                      # 18 houses, 4.6-7 m wide, 2-4 storeys
+rule TownHouse(k=0) { m=mod(k,16) bake("TH"+m) {                      # 16 houses, 4.6-7 m wide, 2-4 storeys
   HouseRow(4.6+.6*mod(m*3,5),4.8+.3*mod(m,3),2+mod(m*2+floor(m/6),3),mod(m*5,4),mod(m,4),mod(m,6),sel(m,-1,0,-1,-1,1,-1,2),sel(m,"c2_roof_peach","c2_roof_pearl","roof_gold","c2_roof_pearl","c2_roof_shell","c2_roof_peach","roof_rose","c2_roof_shell","c2_roof_plum"),sel(m,"c2_wall","c2_peach","c2_wall","c2_cream","c2_wall","c2_rose","c2_wall")) } }
-rule TowerHouse(k=0) { m=mod(k,5) bake("TWH"+m) { w=3.4+.3*mod(m,3) HouseRow(w,w,5+mod(m,2),1,mod(m,4),sel(m,1,3,1,5,3),-1,sel(m,"c2_roof_peach","c2_roof_pearl","c2_roof_plum","roof_gold"),sel(m,"c2_wall","c2_cream","c2_peach"),2.75) } }
+rule TowerHouse(k=0) { m=mod(k,8) bake("TWH"+m) {                      # 8 narrow houses: neighbours differ in width, height, ground floor, windows, roof and colour
+  w=sel(m,3.4,4.2,3.2,3.8,3.6,4.4,3.3,3.9) HouseRow(w,sel(m,3.4,4.0,3.2,3.8,3.5,4.2,3.4,3.7),sel(m,5,3,6,4,5,3,6,4),sel(m,1,2,0,3,2,0,3,1),sel(m,2,1,0,3,1,2,3,0),sel(m,1,4,3,0,5,2,1,3),sel(m,-1,0,-1,1,-1,2,-1,-1),sel(m,"c2_roof_peach","c2_roof_shell","c2_roof_pearl","c2_roof_plum","roof_gold","c2_roof_pearl","c2_roof_plum","c2_roof_peach"),sel(m,"c2_wall","c2_rose","c2_peach","c2_wall","c2_cream","c2_wall","c2_rose","c2_peach"),sel(m,2.75,2.9,2.55,2.8,2.65,2.9,2.6,2.75),sel(m,2.35,1.35)) } }
 
 # ---------- street furniture ----------
 rule StreetTree(k=0) { bake("STree"+mod(k,6)) { m=mod(k,6) lathe(n=32,rib=8,amp=.05,scallop=1,mat="c2_rib") { p(.45,0) p(.62,.1) p(.72,.5) p(.62,.5) p(.01,.42) } move(0,.4,0) if m<3 { softtree(h=3.6,var=m,mat=sel(m,"coral_magenta","coral_orange","coral_pink")) } else if m<5 { staghorn(h=3.4,lv=4,var=m,mat=sel(m,"coral_pink","coral_yellow","coral_bone")) } else { fan(h=3.6,w=3.4,lv=6,mat="coral_red") } } }
@@ -39,5 +40,6 @@ rule Stall(k=0) { bake("Stall"+mod(k,3)) { m=mod(k,3) box(w=2.0,h=.8,d=.8,mat="w
 rule Bench { bake("Bench") { [ move(0,.42,0) box(w=1.6,h=.09,d=.5,mat="marble_rose") ] for q=-1..1 step 2 { [ move(q*.6,0,0) nautilus(r=.24,mat="shell_cream") ] } } }
 rule Flagpole(k=0) { bake("Flag"+mod(k,4)) { cyl(r=.22,h=.3,mat="limestone") cyl(r=.05,h=6.2,r2=.035,n=10,mat="gold") move(0,6.2,0) finial(h=.6,style="ball") move(.55,-.35,0) banner(w=1.0,h=2.6,wave=.16,mat=sel(k,"cloth_rose","cloth_gold","cloth_lilac","cloth_aqua")) } }
 rule Planter(k=0) { bake("Planter"+mod(k,4)) { box(w=1.3,h=.45,d=.6,mat="c2_rib") move(0,.42,0) for q=-1..1 { [ move(q*.4,0,0) if mod(q+k+4,3)==0 { c2_bloom(r=.36,var=1,mat="coral_magenta") } else if mod(q+k+4,3)==1 { tubes(h=.6,mat="sponge_yellow") } else { anemone(r=.2,h=.35,mat="anemone_pink") } ] } } }
-rule Furniture { choose { 3: Planter(irnd(0,3)) 2: Bench() 2: { urn(h=.9) } 2: Stall(irnd(0,2)) 1: Flagpole(irnd(0,3)) 2: { cyl(r=.4,h=.5,mat="wood") move(.7,0,.2) cyl(r=.32,h=.6,mat="gold_old") move(-.2,0,.6) box(w=.5,h=.45,d=.5,mat="wood") } } }
-rule ShellSpire(r=1, h=4, turns=6, m="shell_pink") { turritella(r=r,h=h,turns=turns,mat=m) cyl(r=r*.94,r2=.02,h=h*.97,n=28,mat=m) }   # spiral shell roof with a solid core, so no light leaks between the whorls
+rule Furniture { choose { 3: Planter(irnd(0,3)) 2: Bench() 2: { urn(h=.9) } 2: Stall(irnd(0,2)) 1: Flagpole(irnd(0,3)) 2: Cargo(irnd(0,2)) } }
+rule Cargo(k=0) { bake("Cargo"+k) { c2_barrel(r=.36,h=.92) [ move(.86,0,.10) c2_crate(w=.8,h=.6,d=.6) if k!=1 { [ move(.05,.6,0) roty(12) c2_crate(w=.55,h=.42,d=.45) ] } else { move(0,.62,0) for q=0..6 { [ move(.13*mod(q,4)-.2,.10,q>3?.12:-.1) ball(r=.12,n=20,mat=sel(q,"pearl_pink","pearl_gold","pearl_white")) ] } } ] [ move(.15,0,.78) if k==2 { rotz(90) move(.33,0,0) c2_barrel(r=.33,h=.8) } else { c2_barrel(r=.30,h=.72) } ] } }
+rule ShellSpire(r=1, h=4, turns=6, m="shell_pink") { turritella(r=r,h=h,turns=turns,mat=m) cyl(r=r*.94,r2=.02,h=h*.97,n=16,mat=m) }   # spiral shell roof with a solid core, so no light leaks between the whorls

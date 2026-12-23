@@ -27,7 +27,7 @@ material c2_moon  like pearl_white { base=oklch(.90,.030,60) base2=oklch(.87,.04
 material c2_tread  like marble_white { base=oklch(.94,.018,62) base2=oklch(.88,.030,30) silt=.05 }
 material c2_tread2 like marble_rose { base=oklch(.80,.070,18) base2=oklch(.72,.080,10) silt=.05 }
 material c2_riser  like limestone_block { base=oklch(.72,.060,24) base2=oklch(.66,.066,14) scale=2.2 silt=.05 algae=0 }
-material c2_carpet { base=oklch(.52,.170,14) base2=oklch(.45,.160,8) pattern="fbm" scale=5 rough=.75 silt=.02 glow=.05 emit=oklch(.6,.17,14) }
+material c2_carpet { base=oklch(.56,.145,10) base2=oklch(.50,.140,4) pattern="fbm" scale=5 rough=.75 silt=.02 glow=.05 emit=oklch(.6,.14,8) }
 material c2_pool   like pearl_aqua { base=oklch(.76,.095,205) base2=oklch(.68,.105,215) glow=.30 emit=oklch(.82,.09,200) coat=1 coatrough=.05 }
 material c2_fall   { base=oklch(.88,.055,205) base2=oklch(.74,.095,212) pattern="fbm" scale=4 rough=.2 coat=1 coatrough=.08 glow=.38 emit=oklch(.88,.07,203) }
 material c2_foam   like pearl_white { base=oklch(.95,.018,205) base2=oklch(.90,.030,205) glow=.30 emit=oklch(.95,.02,205) }
