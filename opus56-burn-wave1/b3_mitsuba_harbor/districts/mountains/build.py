@@ -12,6 +12,22 @@ def visible_blocks(X,Y,Z,k,margin=.35):
     """主カメラから見える k×k 区画(縁を1区画ふくらませる)。Z は区画の角の高さ"""
     from scipy.ndimage import binary_dilation
     d=np.hypot(X-CAMO[0],Y-CAMO[1]);e=np.degrees(np.arctan2(Z-35.95,d));m=np.maximum.accumulate(e,1);v=e>=m-margin;b=v[:-1,:-1]|v[1:,:-1]|v[:-1,1:]|v[1:,1:];return binary_dilation(b,np.ones((3,3),bool))
+def coast_line(name,F,V,n,n0,Z,az,r,lod):
+    """岩と雪の境: 頂点に「雪の余り」f を置き、符号の変わる辺の近い方の頂点を f=0 の位置へ滑らせて、境を面の升目でなく等値線に沿わせる(三角形は増えない)。
+    f には、斜面の最大傾斜の向きに引き伸ばした雑音を足し、雪が沢へ垂れ、岩が筋に残る縁にする。岩場の頂点は少し散らして格子の縦横を崩す"""
+    from scipy.ndimage import map_coordinates,minimum_filter
+    na,nr=Z.shape;ok=np.isfinite(Z);k=np.flatnonzero(ok.ravel());x,y,z=V[k].T;P3=V[k];P2=P3[:,:2];nz=n0[k,2];D=RL.data();gx,gy=[RL.samp(D[q],RL.FG,x,y) for q in('gx','gy')];gl=np.hypot(gx,gy)+1e-6;ux,uy=gx/gl,gy/gl;inn=RL.inF(x,y,20)
+    wx,wy=[9*nt.fbm(P3,1/40.,3,seed=q) for q in(111,112)];S=RL.aux('Sc',x+wx,y+wy);li=np.zeros(len(k))
+    for q in range(-4,5): li+=nt.fbm(np.stack([x+ux*q*6.5,y+uy*q*6.5],-1),1/11.,2,seed=113)   # 斜面の向きに流れる筋
+    li/=li.std()+1e-9;near=np.hypot(x,y)<2050;R_=np.hypot(x,y);f=S-(.58+.34*nt.fbm(P3,1/30.,4,seed=101))+.30*li
+    f=np.where(near&(nz>.80),np.maximum(f,.5),f);f=np.minimum(f,(nz-.60+.045*li)*5.);f=np.where(inn,f,(nz-.66-.05*nt.fbm(P3,1/14.,3,seed=101))*6.)
+    cz=np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]));f=np.where((cz>-23.5)&(cz<-13)&(R_<1800)&(nz>.42)&(z>8),np.maximum(f,.5),f);f=np.where(z<=.8,.5,f);f=np.where((z<2.2)&(z>-2)&(nz<.97),np.minimum(f,-.3),f);G=np.full(na*nr,np.nan);G[k]=f
+    ia,ir=[q.ravel().astype(float) for q in np.meshgrid(np.arange(na),np.arange(nr),indexing='ij')];free=(minimum_filter(ok.astype(np.uint8),3,mode='constant')>0).ravel()
+    if lod>1: free&=~((ia%lod==0)&(ir%lod==0))
+    rng=np.random.default_rng(114);mv=np.zeros(na*nr,bool);j=free&(np.nan_to_num(G,nan=9.)<.55);q=rng.uniform(-.27,.27,(j.sum(),2));ia[j]+=q[:,0];ir[j]+=q[:,1];mv|=j;Gf=np.where(np.isfinite(G),G,.5).reshape(na,nr);at=lambda A,a,b:map_coordinates(A,[a,b],order=1,mode='nearest');G2=G.copy();G2[j]=at(Gf,ia[j],ir[j])
+    E=np.unique(np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1),axis=0);g0,g1=G2[E[:,0]],G2[E[:,1]];s=np.flatnonzero(g0*g1<0);E=E[s];t=g0[s]/(g0[s]-g1[s]);a=np.where(t<.5,E[:,0],E[:,1]);b=np.where(t<.5,E[:,1],E[:,0]);t=np.minimum(t,1-t);w=free[a];a,b,t=a[w],b[w],t[w];o_=np.argsort(-t,kind='stable');a,b,t=a[o_],b[o_],t[o_];a,f_=np.unique(a,return_index=True);b,t=b[f_],t[f_];na_,nr_=ia[a]+t*(ia[b]-ia[a]),ir[a]+t*(ir[b]-ir[a]);ia[a]=na_;ir[a]=nr_;mv[a]=True
+    m=np.flatnonzero(mv);Zf=np.nan_to_num(Z);A=at(az[:,None]+0*Zf,ia[m],ir[m]);R=at(r[None]+0*Zf,ia[m],ir[m]);V=V.copy();n=n.copy();V[m]=np.stack([CAMO[0]+R*np.sin(A),CAMO[1]+R*np.cos(A),at(Zf,ia[m],ir[m])],-1);n[m]=np.stack([at(n[:,q].reshape(na,nr),ia[m],ir[m]) for q in range(3)],-1);n[m]/=np.linalg.norm(n[m],axis=1,keepdims=True)
+    fc=at(Gf,ia[F].mean(1),ir[F].mean(1));big=(np.ptp(ir[F],axis=1)>3)|(np.ptp(ia[F],axis=1)>3);fc=np.where(big,G2[F].mean(1),fc);ar=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])[:,2];keep=ar>1e-4;log(name,'境へ寄せた頂点',len(a),'つぶれた面',int((~keep).sum()));F=F[keep];fc=fc[keep];return F,V,n,fc<0,fc
 def terrain_mesh(name,az,r,lod=1):
     """極座標の格子(主カメラから見て画素密度が揃う)。盆地の内側は 0.5m 下げて重ねる。lod>1: 主カメラから見えない区画は lod 倍に間引く"""
     if lod>1: az=az[:(len(az)-1)//lod*lod+1];r=r[:(len(r)-1)//lod*lod+1]
@@ -35,13 +51,11 @@ def terrain_mesh(name,az,r,lod=1):
     V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);n0=n
     if name=='front':   # 主峰の山塊だけ、陰影用の法線を西(残照)側へ最大12°傾け、東向きの面は東へ寄せる: 残照側と陰側の差を広げる手合わせ(監査 E1-13。形と材質は変えない)
         w=T._sstep(3300,3900,np.hypot(V[:,0],V[:,1]))*T._sstep(200,320,np.nan_to_num(V[:,2]));n=n+(w*.24*np.clip((.25-n[:,0])/.5,0,1))[:,None]*np.array([-1.,-.15,0])+(w*.15*np.clip((n[:,0]-.15)/.4,0,1))[:,None]*np.array([1.,0,0]);n/=np.linalg.norm(n,axis=1,keepdims=True)
-    c=V[F].mean(1);nz=n0[F][:,:,2].mean(1);wx,wy=[24*nt.fbm(c,1/34.,5,seed=q) for q in(111,112)];S=RL.aux('S',c[:,0]+wx,c[:,1]+wy);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)   # 雪の厚さは8m升なので、引く位置を揺らして角ばった境を消す
-    near=np.hypot(c[:,0],c[:,1])<2050;S=np.where(near&(nz>.80),np.maximum(S,1.2),S)   # 近い緩斜面に四角い岩の斑を出さない
-    pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);cz=np.degrees(np.arctan2(c[:,0]-CAMO[0],c[:,1]-CAMO[1]));rock&=~((cz>-23.5)&(cz<-13)&(np.hypot(c[:,0],c[:,1])<1800)&(nz>.42)&(c[:,2]>8));sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
+    F,V,n,rock,fc=coast_line(name,F,V,n,n0,Z,az,r,lod);c=V[F].mean(1);dep=RL.aux('dep',c[:,0],c[:,1])
     deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
     uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1);Vq=np.nan_to_num(V);uvr=uvr+np.stack([11*nt.fbm(Vq,1/48.,3,seed=121),6*nt.fbm(Vq,1/36.,3,seed=122)],-1)   # 岩肌の模様の升(幅16m)が真っすぐな縦線に見えないよう、引く位置をうねらせる
-    k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));vs=np.zeros(len(V),bool);vs[F[~rock]]=True;edge=vs[F[rock]].any(1).astype(int)   # 雪と接する縁の岩: 雪をかぶりやすい材質にして境のギザギザを和らげる
-    Fr=F[rock];fn=np.cross(V[Fr[:,1]]-V[Fr[:,0]],V[Fr[:,2]]-V[Fr[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9;fn*=np.where(fn[:,2:]<0,-1,1);nn=.48*fn[:,None]+.52*n[Fr];nn/=np.linalg.norm(nn,axis=-1,keepdims=True)   # 岩は面ごとの法線で割れ口を鋭く
+    k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));vs=np.zeros(len(V),bool);vs[F[~rock]]=True;edge=(fc[rock]>-.10-.55*np.clip(nt.fbm(c[rock],1/13.,3,seed=104)+.35,0,1)).astype(int)   # 境に近い岩: 雪をかぶりやすい材質。帯の幅は雑音で揺らす
+    Fr=F[rock];fn=np.cross(V[Fr[:,1]]-V[Fr[:,0]],V[Fr[:,2]]-V[Fr[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9;fn*=np.where(fn[:,2:]<0,-1,1);nn=.40*fn[:,None]+.60*n[Fr];nn/=np.linalg.norm(nn,axis=-1,keepdims=True)   # 岩は面ごとの法線で割れ口を鋭く
     o.mesh(name+'_rock',comp(V[Fr].reshape(-1,3),nn.reshape(-1,3),uvr[Fr].reshape(-1,2),np.arange(len(Fr)*3).reshape(-1,3),['mountains_rock','mountains_rock2','mountains_rock_edge','mountains_rock2_edge'],(w[rock]>.12).astype(int)+2*edge,rnd[rock]))
     log(name,f'{len(F)/1e6:.2f}M三角 岩{rock.mean()*100:.0f}% 可視区画{cell.mean()*100:.0f}%')
 FAST='--fast' in sys.argv;dq=.12 if FAST else .046;rq=.0030 if FAST else .00105
@@ -52,15 +66,18 @@ def island(cx,cy,rad,h,seed,res):
     m=int(rad*2.6/res);x=cx+(np.arange(m)-m/2)*res;y=cy+(np.arange(m)-m/2)*res;X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);d=np.hypot((X-cx)/1.45,(Y-cy))/rad+.42*nt.fbm(P,1/(rad*.9),5,seed=seed);Z=h*np.clip(1-d*1.35,-.3,1)**1*(.75+.7*nt.fbm(P,1/(rad*.35),5,seed=seed+1,kind='ridged'))+np.minimum(0,(0.74-d)*30);gy,gx=np.gradient(Z,res);N=np.stack([-gx,-gy,np.ones_like(gx)],-1);N/=np.linalg.norm(N,axis=-1,keepdims=True);I=np.arange(m*m).reshape(m,m);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);q=q[np.maximum.reduce([Z[:-1,:-1],Z[1:,1:]])>-1];F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);V=np.stack([X.ravel(),Y.ravel(),Z.ravel()],-1);n=N.reshape(-1,3);nz=n[F][:,:,2].mean(1);c=V[F].mean(1);rk=(nz<.86)|(c[:,2]<2.5);return comp(V,n,np.stack([V[:,0],V[:,2]+.3*V[:,1]],-1),F,['mountains_snow','mountains_rock'],rk.astype(int),np.full(len(F),.5)),(X,Y,Z)
 for i,(cx,cy,rad,h,res) in enumerate(((-4480,6900,270,125,8.),(-3950,7350,120,52,6.),(-2330,3720,52,44,3.),(-2160,3560,30,27,2.5),(-2240,3480,17,15,2.),(-1560,2700,22,19,2.))): m,_=island(cx,cy,rad,h,300+i*7,res);o.mesh(f'isle{i}',m)
 # ---- 森
-def fir(rng,m,p,h,mat,seg=7,tiers=9):   # mat=(幹寄りの暗い葉, 枝先の雪まじり)
+def fir(rng,m,p,h,mat,seg=7,tiers=9,snow=.45):   # mat=(幹寄りの暗い葉, 枝先の雪まじり), snow=上面に雪を載せる枝の割合
     """遠景用の針葉樹: 垂れ枝の星形の傘を重ねる"""
-    r0=h*rng.uniform(.15,.21);ph=rng.uniform(0,6.28);lx,ly=rng.normal(0,.012,2)*h;V=[];F=[];b=0;tt=tiers+int(h/6)
+    r0=h*rng.uniform(.15,.21);ph=rng.uniform(0,6.28);lx,ly=rng.normal(0,.012,2)*h;V=[];F=[];Sn=[];b=0;tt=tiers+int(h/6)
     for i in range(tt):
         t=(i+.5+rng.uniform(-.18,.18))/tt;z=h*(.07+.90*t);r=r0*(1-t)**.86*rng.uniform(.86,1.16)+.10;dz=h/tt*1.55;s=seg if t<.75 else 5;a=ph+i*2.4+np.arange(2*s)*np.pi/s+rng.normal(0,.10,2*s);k=np.arange(2*s)%2;q=np.where(k==0,rng.uniform(.88,1.15,2*s),rng.uniform(.42,.62,2*s))*r
         c=np.array([lx*t*t,ly*t*t]);mid=np.stack([np.cos(a)*q*.55+c[0],np.sin(a)*q*.55+c[1],np.full(2*s,z)+dz*.02],-1);out=np.stack([np.cos(a)*q+c[0],np.sin(a)*q+c[1],z-dz*np.where(k==0,.52,.30)-r*.10],-1);V+= [np.array([[c[0],c[1],z+dz*.62]]),mid,out];n=2*s;j=np.arange(n);j2=(j+1)%n;A=b+1;B=b+1+n
-        F+=[np.stack([np.full(n,b),A+j,A+j2],-1),np.stack([A+j,B+j,B+j2],-1),np.stack([A+j,B+j2,A+j2],-1)];b+=1+2*n
+        F+=[np.stack([np.full(n,b),A+j,A+j2],-1),np.stack([A+j,B+j,B+j2],-1),np.stack([A+j,B+j2,A+j2],-1)];lob=rng.random(s)<snow*(.75+.6*t);Sn.append(np.concatenate([np.zeros(n,bool),np.tile(lob[((j+1)//2)%s],2)]));b+=1+2*n
     V=np.concatenate(V)+p;Fa=np.concatenate(F);N=smooth_normals(V,Fa);inner=np.concatenate([np.repeat([True,False,False],len(q)) for q in F[::3]])   # 各段: 傘の内側は暗い葉、外周は雪の載る枝先
-    for k,mt in((inner,mat[0]),(~inner,mat[1])): u,iv=np.unique(Fa[k],return_inverse=True);m.raw(V[u],iv.reshape(-1,3),mt,N=N[u])
+    sn=np.concatenate(Sn)
+    for k,mt in((inner,mat[0]),(~inner&~sn,mat[1]),(sn,'snow_far')):
+        if not k.any(): continue
+        u,iv=np.unique(Fa[k],return_inverse=True);m.raw(V[u],iv.reshape(-1,3),mt,N=N[u])
     m.cyl(p-[0,0,1.2],p+[lx*.2,ly*.2,h*.3],h*.014+.04,'bark',r1=h*.010,n=5,caps=False)
 def disc_pts(rng,R,d,jit=.42):
     q=[];n=int(R/d)+1

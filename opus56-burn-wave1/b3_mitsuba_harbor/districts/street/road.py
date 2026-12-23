@@ -33,16 +33,13 @@ class Field:
         # --- 雪堤(縁石際)。戸口の前は切れ目。欄干側は低い
         gap=np.ones_like(Z);
         for sd,yd in s.doors:
-            g0=1-np.exp(-((y-yd)/.85)**4);jy=.10*(hsh(np.floor(u/.24),yd)-.5);g1=ST(.80,.93,np.abs(y-yd)+jy);gap*=np.where(np.sign(u)==sd,g0*(1-near)+g1*near,1.)   # 近景は雪かきで切り立った端
+            gap*=np.where(np.sign(u)==sd,1-np.exp(-((y-yd)/.85)**4),1.)
         ter=ST(W_TER[1]+.5,W_TER[1]-.5,y)*ST(W_TER[0]-.5,W_TER[0]+.5,y)
         hE=(.17+.11*n1+.035*n2)*np.exp(-((u-4.10)/.42)**2)*(1+.35*fb(x,y,1/4.,2,75));hW=(.17+.11*n1+.035*n2)*np.exp(-((u+4.10)/.42)**2)*(1-ter)+ter*(.07+.08*n1)*np.exp(-((u+4.25)/.30)**2);fade=ST(196,186,y);hE=np.clip(hE,0,1)
-        if near.any():   # 手前右の雪堤: 店の人がスコップで積んだ塊の山を、道側から切り立てて掻いた跡
-            low=1-.62*np.exp(-((y-1.95)/.42)**4)-.55*np.exp(-((y-6.75)/.45)**4);top=(.165+.075*n1+.02*n2)*low;bk=np.exp(-((u-4.22)/.40)**4);lump=lumps(u,y)*ST(.0,.5,bk);hE=hE*(1-near)+near*(top*bk+lump*(.45+.8*np.clip(n1+.5,0,1))*low)
-        Z+=(hE+np.clip(hW,0,1))*gap*fade
-        if near.any():
-            # 1掻き=幅26.5cm の平らな面。掻くごとに位置・向き・傾きが少し違い、境目は角が立つ。一部は二段掻きで棚が残る
-            yy=y+.035*n1;k_=np.floor(yy/.265);fr=yy/.265-k_;r1,r2,r3,r4,r5=[hsh(k_,q) for q in(3.,7.,11.,19.,23.)];uf=3.76+.10*(r1-.5)+.10*n1+.085*(r3-.5)*(fr-.5)*2;d_=u-uf
-            sl=4.2+2.8*r2;hl=.10+.07*r5;ld=np.where(r4<.42,.055+.05*r5,0.);dd=d_-np.clip(d_-hl/sl,0,ld);fl=z0+.012+.022*r2+.014*np.clip(np.abs(fr-.5)*2-.8,0,1)*5+.012*n2;cutz=fl+np.clip(dd,0,9)*sl;w_=near*ST(3.15,3.32,u)*(u<4.6);Z=Z*(1-w_)+np.minimum(Z,cutz)*w_;scr=w_*(d_<.01)*ST(-.55,-.10,d_);ex=np.maximum(ex,scr*(.46+.35*n1))
+        if near.any():   # 手前右の雪堤: ここは滑らかな芯だけ。塊・崩れ・新雪は bank.py が立体の網目で重ねる
+            bm=np.clip(berm(u,y,s.doors)-.045,0,1);hE=hE*gap*(1-near)+near*bm;ex=ex*(1-near*ST(.0,.05,bm))
+        else: hE=hE*gap
+        Z+=(hE+np.clip(hW,0,1)*gap)*fade
         cl=(1-gap)*ST(2.6,3.4,np.abs(u))*ST(6.,5.,np.abs(u));Z=Z*(1-cl)+(z0+.045+.01*n2)*cl;ex=np.maximum(ex,cl*(.55+.5*n1))
         # --- 歩道(家並み側): 縁石 +.12、踏み固めた雪
         for sd,on in((1,np.ones_like(Z)),(-1,1-ter)):
@@ -63,19 +60,18 @@ class Field:
             c_,s_=np.cos(yaw),np.sin(yaw);dx,dy=x[k]-px,y[k]-py;a=dx*c_+dy*s_;q=-dx*s_+dy*c_;f1=((a-.055*L/.27)/(.085*L/.27))**2+(q/(.050*L/.27))**2;f2=((a+.085*L/.27)/(.045*L/.27))**2+(q/(.036*L/.27))**2;f=np.minimum(f1,f2);h=-dep*ST(1.25,.75,f)+dep*.30*np.exp(-((np.sqrt(f)-1.32)/.20)**2);kk=kp[k]*(1-np.clip(ex[k],0,1)*.8);Z[k]+=h*kk
         return Z,ex
 def hsh(a,b): v=np.sin(np.asarray(a,float)*127.1+np.asarray(b,float)*311.7)*43758.5453;return v-np.floor(v)
-def lumps(u,y,c=.215):
-    """スコップ1杯ずつの雪塊: 向きの違う角ばった台形を格子ごとに1個置き、上端を取る"""
-    i0,j0=np.floor(u/c),np.floor(y/c);H=np.zeros(np.broadcast(u,y).shape)
-    for di in(-1,0,1):
-        for dj in(-1,0,1):
-            i,j=i0+di,j0+dj;r=[hsh(i+17.*k,j) for k in range(8)];cu,cy=(i+.15+.7*r[0])*c,(j+.15+.7*r[1])*c;a=r[2]*3.1416;p,q=(u-cu)*np.cos(a)+(y-cy)*np.sin(a),-(u-cu)*np.sin(a)+(y-cy)*np.cos(a);s1,s2=c*(.34+.42*r[3]),c*(.26+.34*r[4]);e=(np.abs(p/s1)**5+np.abs(q/s2)**5)**.2;h=(.028+.105*r[5]**1.6)*(1+.8*(r[6]-.5)*p/s1+.8*(r[7]-.5)*q/s2);H=np.maximum(H,h*np.clip((1.12-e)/.17,0,1)**.7)
-    return H
+def berm(u,y,doors):
+    """手前右の雪堤の芯(街路面からの高さ)。背は u=4.16。戸口の前は途切れ、端は丸く下りる"""
+    y=np.asarray(y,float);u=np.asarray(u,float);q=np.stack(np.broadcast_arrays(0*u,y),-1);h=.225*(1+.60*nt.fbm(q,1/1.1,3,seed=81))*(1-.34*np.exp(-((y-1.95)/.42)**4)-.30*np.exp(-((y-6.75)/.45)**4));g=np.ones_like(y)
+    for sd,yd in doors:
+        if sd>0: g=g*ST(.60,1.12,np.abs(y-yd))
+    w=.50+.10*nt.fbm(q,1/.6,2,seed=82);c=4.16+.06*nt.fbm(q,1/.8,2,seed=83);d=np.abs(u-c)/w;return (h+.05)*g**.6*(1-d**2.)-.05-.02*(1-g)
 def uaxis(u0,u1,rx):
     if np.isscalar(rx): return np.linspace(u0,u1,max(2,int(round((u1-u0)/rx))+1))
     rc,rf,a,b=rx;t=np.linspace(u0,u1,4001);w=np.where((np.abs(t)>a)&(np.abs(t)<b),1/rf,1/rc);w=gaussian_filter(w,60,mode='nearest');c=np.concatenate([[0],np.cumsum((w[1:]+w[:-1])/2*np.diff(t))]);n=int(round(c[-1]))+1;return np.interp(np.linspace(0,c[-1],n),c,t)
 def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     """u(=x-street_x) と y の格子を1枚。hole=(x0,x1,y0,y1) を抜く"""
-    ua=uaxis(u0,u1,rx);nu=len(ua);ny=max(2,int(round((y1-y0)/ry))+1);rf=rx if np.isscalar(rx) else rx[1];F.res=max(rf,ry);U,Y=np.meshgrid(ua,np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));sm=1-.80*ST(3.2,3.4,U)*ST(5.0,4.8,U)*ST(-7,-6,Y)*ST(20,17,Y);Z=Z+(gaussian_filter(Z,(.028/ry,.028/rf),mode='nearest')-Z)*kp*sm
+    ua=uaxis(u0,u1,rx);nu=len(ua);ny=max(2,int(round((y1-y0)/ry))+1);rf=rx if np.isscalar(rx) else rx[1];F.res=max(rf,ry);U,Y=np.meshgrid(ua,np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));sm=1.;Z=Z+(gaussian_filter(Z,(.028/ry,.028/rf),mode='nearest')-Z)*kp*sm
     E=E*(1-ST(-.030,.015,Z-zs(Y))*ST(4.55,4.40,np.abs(U))*np.maximum(ST(20,24,Y),ST(-7,-8.5,Y)))   # 路面より盛り上がった所(雪堤の斜面)には石畳の材質を回さない
     if rim>0: d=np.minimum(np.where(np.isclose(u0,-6.35),U-u0,9),np.where(np.isclose(u1,6.35),u1-U,9));Z=Z-np.clip(1-d/rim,0,1)**1.5*.55
     I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);cx=X.ravel()[q].mean(1);cy=Y.ravel()[q].mean(1);ce=E.ravel()[q].mean(1);cu=U.ravel()[q].mean(1)

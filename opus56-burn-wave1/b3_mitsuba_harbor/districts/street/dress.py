@@ -305,11 +305,19 @@ gz2=lambda u,y:gz(u,y)-.02
 for n,u,y,yaw in(('snowman',-8.0,40.6,150),('snowman2',-9.0,39.3,170),('sled',-6.9,39.4,65),('barrel',-5.75,43.2,0),('barrel2',-6.35,43.35,0),('crate',-7.1,43.3,8),('wood2',-8.3,43.45,0),('icef',-7.7,42.0,0),('icef',-6.2,41.8,0),('folk6',-7.6,39.9,200)): put(n,u,y,yaw=yaw,z=gz2(u,y),lit=1.)
 
 # ---------------------------------------------------------------- 手前右の雪堤の細部: 切り出した塊・刺したままのスコップ・炉の灰・松葉
-for k in range(4): part(f'clod{k}',eval(f'lambda:KL.clods({k+1},{(7,6,9,5)[k]},{(.11,.13,.08,.14)[k]})'),files=('keylamp.py',))
-r=np.random.default_rng(321)
-for y in np.arange(-3.2,16.5,.47):
-    for u,sp in((3.55,.13),(4.15,.20)):
-        q=y+r.uniform(-.2,.2)
-        if r.random()<(.62 if u<4 else .5) and min(abs(q-d) for s_,d in doors if s_>0)>.75: put(f'clod{r.integers(4)}',u+r.normal(0,sp),q,yaw=r.uniform(0,360),dz=-.02 if u<4 else -.045,s=r.uniform(.6,1.1))
+import bank as BK
+SN=[(ux(3.80,4.62),4.62)];part('snowlamp',lambda:BK.snowlamp(LS),files=('bank.py',))
+for x_,y_ in SN: o.place('snowlamp',trans(x_,y_,zf(x_,y_)-.015),seed=4)
 put('shovel',4.02,2.25,yaw=-70,dz=-.13,M2=rotx(-11));put('shovel',4.25,7.05,yaw=35,dz=-.12,M2=rotx(9))
+KP_=[]
+for n_,I_ in o.d['inst'].items():   # 雪堤の上や脇に置いた物: 塊を寄せず、足元の高さを合わせる
+    for q_ in I_:
+        M_=np.asarray(q_['M'] if isinstance(q_,dict) else q_[0],float);y_=M_[1,3];u_=M_[0,3]-SX(y_)
+        if 3.3<u_<4.95 and -2<y_<18.5 and n_!='shovel': KP_.append((round(float(u_),3),round(float(y_),3),dict(icef=.15,snowlamp=.30,lampb=.20,lamp=.20,sledload=.42,easel=.28,glamp=.12).get(n_,.25),round(float(M_[2,3]-ZS(y_)),3) if n_ in('icef','snowlamp','glamp') else None))
+o.mesh('bank',cached('bank'+repr((doors,KP_)),lambda:BK.build(doors,KP_).build(),('bank.py','road.py')))
+for k in range(5): part(f'crumb{k}',eval(f'lambda:BK.crumbs({k+1})'),files=('bank.py',))
+r=np.random.default_rng(322)
+for y in np.arange(-.6,16.8,.34):
+    u=3.62-abs(r.normal(0,.13))
+    if min(abs(y-d) for s_,d in doors if s_>0)>.62: put(f'crumb{r.integers(5)}',u,y+r.uniform(-.1,.1),yaw=r.uniform(0,360),dz=-.006,s=r.uniform(.7,1.15))
 o.mesh('litter',cached('litter4'+KEY,lambda:KL.litter(zf,np.random.default_rng(77)),('keylamp.py','road.py')))

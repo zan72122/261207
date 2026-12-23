@@ -24,7 +24,7 @@ def surface():
 def prints(rng):
     """(x,y,向き,足長,幅,深さ)。姫は轍の間をゆるく蛇行、きつねは左、荷車の人は左の轍の中"""
     E=[];y=17.1;s=1
-    while y<Y1-1: E.append((float(T.street_x(y)+center(y)+.10+.16*np.sin(y*.55)*ST(17,20,y)+s*.055),y,s*4.,.205,.085,.020));y+=.42*rng.uniform(.92,1.08);s=-s
+    while y<Y1-1: E.append((float(T.street_x(y)+center(y)+.10+.16*np.sin(y*.55)*ST(17,20,y)+s*.055),y,s*4.,.205,.085,.024));y+=.42*rng.uniform(.92,1.08);s=-s
     y=17.;s=1
     while y<Y1-1: E.append((float(T.street_x(y)+center(y)-.30+.10*np.sin(y*1.3)+s*.03),y,0.,.045,.04,.012));y+=.115*2*rng.uniform(.9,1.1);s=-s
     return np.array(E)
@@ -36,7 +36,7 @@ def add(mb,log):
         P=np.stack([X,Y],-1);n1=nt.fbm(P,1/.5,3,seed=57);n2=nt.fbm(P,1/.12,2,seed=58);wd=TR.CW+.02*n1;hw=.062+.045*np.clip(nt.fbm(np.stack([np.sign(W)*7+0*Y,Y],-1),1/1.6,2,seed=59)*1.6+.2,0,1);r=np.abs(np.abs(W)-wd)
         trough=ST(hw+.03,hw-.02,r);rim=np.exp(-((r-hw-.055)/.045)**2)*(.75+.6*n1);Z=.009+.005*n1+.003*n2+.028*rim;Z=Z*(1-trough)+(.003+.003*n2)*trough;comp=(.55*trough+.10+.18*n1)*ST(1.02,.62,np.abs(W)-.10*n1)
         for px,py,yaw,L,wf,dep in E[(E[:,1]>y0-.3)&(E[:,1]<y1+.3)]:
-            j=slice(*np.searchsorted(y,(py-L,py+L)));a=np.radians(yaw);dxx=X[j]-px;dyy=Y[j]-py;u=dxx*np.cos(a)+dyy*np.sin(a);q=dxx*np.sin(a)-dyy*np.cos(a);e=np.sqrt((u/(wf*.5+dx*.3))**2+(q/(L*.5+dy*.3))**2);k=np.clip((1.25-e)/.5,0,1);Z[j]+=-dep*k+.008*np.exp(-((e-1.45)/.28)**2);comp[j]=np.maximum(comp[j],1.05*np.clip((1.75-e)/.5,0,1))
+            j=slice(*np.searchsorted(y,(py-L,py+L)));a=np.radians(yaw);dxx=X[j]-px;dyy=Y[j]-py;u=dxx*np.cos(a)+dyy*np.sin(a);q=dxx*np.sin(a)-dyy*np.cos(a);e=np.sqrt((u/(wf*.5+dx*.3))**2+(q/(L*.5+dy*.3))**2);k=np.clip((1.25-e)/.5,0,1);Z[j]+=-dep*k+(.017 if L>.1 else .006)*np.exp(-((e-1.50)/.30)**2)*(1+.5*np.tanh(-q/(.35*L)));comp[j]=np.maximum(comp[j],1.05*np.clip((1.75-e)/.5,0,1))
         ed=ST(1.06,.80,np.abs(W)+.12*n1)*ST(Y0,Y0+.16,Y)*ST(Y1,Y1-3.,Y);lo=-.022;Z=lo+(Z-lo)*ed;Z=S+np.where((ed>.98),np.maximum(Z,.0025),Z);comp=np.clip(comp,0,1)
         gy,gx=np.gradient(Z,y,v);N=nrm(np.stack([-gx,-gy+gx*np.gradient(T.street_x(y)+center(y),y)[:,None],np.ones_like(gx)],-1));m=mb;n0=sum(map(len,m.F));ny,nx=Z.shape;I=np.arange(ny*nx).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);m.raw(np.stack([X,Y,Z],-1),F,'snow_fine',uv=np.stack([X,Y],-1).reshape(-1,2),N=N.reshape(-1,3),r=.5)
         c=comp.reshape(-1)[F].mean(1);lv=np.floor(c*8+rng.random(len(c))*.8).astype(int).clip(0,8)

@@ -33,7 +33,7 @@ def wall(c,M,w,z0,z1,holes=(),mat=W,top=None):
     """外壁(穴あき)。原点=左下、X右、-Y外"""
     q=np.array([(0,z0),(w,z0),(w,z1)]+([tuple(t) for t in top] if top is not None else [])+[(0,z1)],float);hs=[np.asarray(h) for h in holes];uv=np.concatenate([q]+hs) if hs else q
     c.m.poly(xf(P3(q),M),mat,holes=[xf(P3(h[::-1]),M) for h in hs] or None,uv=np.concatenate([q]+[h[::-1] for h in hs]) if hs else q,r=.4)
-def lancet(c,M,w,hs,L=2.8,depth=.32,cols=('stained_blue','stained_gold','lantern_red','stained_blue'),mull=True,frame=.13):
+def lancet(c,M,w,hs,L=2.8,depth=.32,cols=('stained_blue','stained_gold','oil','stained_blue'),mull=True,frame=.13):
     """尖頭の色ガラス窓。M: 窓下端中央(壁外面)。壁側の穴は arch(w,hs)"""
     m=c.m;A=arch(w,hs);O=arch(w+2*frame,hs,x=0);n=len(A)
     V=np.stack([xf(P3(A,0),M),xf(P3(A,depth),M)],1);m.grid(V,K,smooth=False)
@@ -63,7 +63,7 @@ def rose(c,M,R=1.7,L=2.3,depth=.3):
         for i in range(k):
             a=np.linspace(i,i+1,5)*2*np.pi/k+ph;g=np.concatenate([np.stack([r1*np.cos(a),np.full(5,depth-.03),r1*np.sin(a)],-1),np.stack([r0*np.cos(a[::-1]),np.full(5,depth-.03),r0*np.sin(a[::-1])],-1)]);q.setdefault(kk[i%len(kk)],MB(1)).poly(xf(g,M),'x')
         for s_,b in q.items(): c.L.append(LO.light_mesh(b,spd=s_,L=L*(.8 if 'blue' in s_ else 1.),p=1.,group=0))
-    f=2*np.pi/n/2;sec(R*.64,R*.98,n,f,('stained_blue','stained_gold'));sec(R*.28,R*.60,n,f,('lantern_red','stained_blue','stained_gold'));sec(.02,R*.24,6,0,('stained_gold',))
+    f=2*np.pi/n/2;sec(R*.64,R*.98,n,f,('stained_blue','stained_gold'));sec(R*.28,R*.60,n,f,('oil','stained_blue','stained_gold'));sec(.02,R*.24,6,0,('stained_gold',))
 def buttress(c,M,h,w=.7,d=1.1,steps=3):
     """段々に痩せる控え壁。原点=壁面の足元"""
     for i in range(steps):
@@ -91,16 +91,20 @@ def roof(c,x0,x1,y0,y1,z,h,ov=.45,mat='slate'):
     m.sweep([(xm,y0,z+h+.05),(xm,y1,z+h+.05)],[(-.14,-.08),(.14,-.08),(.05,.16),(-.05,.16)],'town_verdigris',smooth=False)
     for y in np.arange(y0+.8,y1,.9): m.lathe([(.05,0),(.03,.22),(.09,.3),(0,.46)],5,'town_verdigris',M=trans(xm,y,z+h+.18),caps=False)
 def spire_snow(r0,z0,r1,z1,M,n=8,seed=3):
-    '''尖塔の雪: 風上(北西)の面ほど厚く、継ぎ目と裾に残り、ところどころ滑り落ちた跡が見える'''
+    '''尖塔の雪: 風下(西南西)の面にまとまって付き、境は高さ方向へゆるく波打つ一本の縁。ほかの面は裾の吹きだまりと稜線際の細い筋だけ'''
     from core import native as nt
-    m=MB(seed)
+    m=MB(seed);wn=nrm(np.array([-.9,-.42,0]));cw=[float((M[:3,:3]@np.array([np.cos(a),np.sin(a),0]))@wn) for a in np.radians(np.arange(n+1)*360/n)];hh=z1-z0
     for k in range(n):
-        a0,a1=np.radians([k*360/n,(k+1)*360/n]);A=np.array([np.cos(a0),np.sin(a0)]);B=np.array([np.cos(a1),np.sin(a1)]);u=np.linspace(0,1,15);v=np.linspace(0,1,110);U,W_=np.meshgrid(u,v,indexing='ij');R=r0+(r1-r0)*W_;Z=z0+(z1-z0)*W_
-        X=(A[0]*(1-U)+B[0]*U)*R;Y=(A[1]*(1-U)+B[1]*U)*R;c=nrm(A+B);sl=(r0-r1)/(z1-z0);nn=nrm(np.array([c[0],c[1],sl]));wd=M[:3,:3]@np.array([c[0],c[1],0]);bias=.56*(wd@nrm(np.array([-.9,-.42,0])))+.02
-        P=np.stack([U*R*.76+k*7.,Z],-1);t=.55*nt.fbm(P*[1.,.45],1.1,4,seed=seed+k)+bias+.30*np.exp(-W_*(z1-z0)/1.2)-.02;edge=np.minimum(U,1-U)*R*.76;t=t-.35*np.exp(-edge/.10);t=np.clip(t,0,.8)*.17
-        V=np.stack([X,Y,Z],-1)+nn*(t-.02)[...,None];m.grid(V,'snow_fine',M=M,smooth=True,r=.5)
+        a0,a1=np.radians([k*360/n,(k+1)*360/n]);A=np.array([np.cos(a0),np.sin(a0)]);B=np.array([np.cos(a1),np.sin(a1)]);u=np.linspace(0,1,27);v=np.linspace(0,1,120);U,W_=np.meshgrid(u,v,indexing='ij');R=r0+(r1-r0)*W_;Z=z0+hh*W_
+        X=(A[0]*(1-U)+B[0]*U)*R;Y=(A[1]*(1-U)+B[1]*U)*R;c=nrm(A+B);sl=(r0-r1)/hh;nn=nrm(np.array([c[0],c[1],sl]))
+        w=cw[k]*(1-U)+cw[k+1]*U;lo=nt.fbm(np.stack([np.full_like(Z,seed*3.),Z],-1).reshape(-1,2),1/3.4,2,seed=seed).reshape(Z.shape);t=ss(-.05,.05,w-.42-.10*W_+.16*lo)   # 境は面をまたいで連続
+        zb=(z1-z0)*W_;fo=.75+.35*nt.fbm(np.stack([(k+U)*2.3,np.zeros_like(U)],-1).reshape(-1,2),1.,2,seed=seed+5).reshape(U.shape);t=np.maximum(t,ss(fo+.16,fo-.16,zb))   # 裾
+        ed=np.minimum(U if cw[k]>.12 else 9.,(1-U) if cw[k+1]>.12 else 9.)*R*.76;t=np.maximum(t,.55*ss(.15,.05,ed))   # 稜線際の筋
+        if t.max()<.02: continue
+        V=np.stack([X,Y,Z],-1)+nn*(t*(.13+.05*np.clip(1-W_*2,0,1))-.03)[...,None];m.grid(V,'snow_fine',M=M,smooth=True,r=.5)
     return m
 def build_church():
+    import houses as HS
     c=Ch();m=c.m;tw=7.;hT=23.8
     # --- 塔
     m.box((0,tw/2,-4),(tw+.7,tw+.7,8.4),'rubble',skip='-z');m.box((0,tw/2,.5),(tw+.4,tw+.4,1.),W)
@@ -159,7 +163,7 @@ def build_church():
     for k in range(4):   # 屋根窓
         A=trans(0,tw/2,0)@rotz(k*90)@trans(0,-r*.74,z0+2.6);sp.box((0,.35,.5),(.9,1.1,1.3),'town_verdigris',M=A);[slab(sp,xf(np.array([(s*.62,-.32,1.0),(s*.62,1.,1.0),(0,1.,1.9),(0,-.32,1.9)][::s]),A),.07,'town_verdigris') for s in(-1,1)];c.L.append(tri_light(xf(np.array([(-.25,-.215,.1),(.25,-.215,.1),(.25,-.215,.7),(0,-.215,1.0),(-.25,-.215,.7)]),A),'window',20.));sp.poly(xf(np.array([(-.5,-.25,1.1),(.5,-.25,1.1),(0,-.25,1.8)]),A),'town_verdigris')
     tip=z0+16.2;sp.cyl((0,tw/2,tip-.3),(0,tw/2,tip+2.6),.05,'iron',n=6);sp.sphere((0,tw/2,tip+.35),.30,'gold',14,10);sp.box((0,tw/2,tip+1.7),(1.0,.07,.07),'gold');sp.box((0,tw/2,tip+1.75),(.07,.07,1.3),'gold')
-    ck=np.array([(-.5,.1),(-.3,-.05),(.1,-.08),(.35,.05),(.55,.45),(.3,.35),(.05,.3),(-.2,.5),(-.32,.42),(-.45,.3),(-.62,.28)]);sp.extrude(ck,.05,'gold',M=trans(0,tw/2-.025,tip+2.5)@rotx(90)@trans(0,0,-.05))   # 風見鶏
+    sp.extrude(HS.COCK*1.25,.05,'gold',M=trans(0,tw/2-.025,tip+2.45)@rotx(90)@trans(0,0,-.05));[sp.cyl((x,tw/2,tip+2.42),(x*.6-.02,tw/2,tip+2.78),.022,'gold',n=5) for x in(-.10,.10)]   # 風見鶏
     spm=sp.build();m.add(spm)
     # --- 身廊と側廊
     y0,y1=tw-.1,28.;nw=8.;hn=11.4;aw=3.1;ha=5.0;hr=6.6
@@ -168,7 +172,7 @@ def build_church():
     for s in(-1,1):
         A=trans(s*(nw/2+aw),y0 if s>0 else y1,0)@rotz(90*s);L_=y1-y0
         hs=[arch(1.15,1.9,x=(i+.5)*bl,z=1.7) for i in range(nb)];wall(c,A,L_,.6,ha,hs);[lancet(c,A@trans((i+.5)*bl,0,1.7),1.15,1.9,L=3.2) for i in range(nb)]
-        U=trans(s*nw/2,y0 if s>0 else y1,0)@rotz(90*s);hs=[arch(1.25,1.9,x=(i+.5)*bl,z=7.7) for i in range(nb)];wall(c,U,L_,ha,hn,hs);[lancet(c,U@trans((i+.5)*bl,0,7.7),1.25,1.9,L=3.2,cols=('stained_gold','stained_blue','stained_gold','lantern_red')) for i in range(nb)]
+        U=trans(s*nw/2,y0 if s>0 else y1,0)@rotz(90*s);hs=[arch(1.25,1.9,x=(i+.5)*bl,z=7.7) for i in range(nb)];wall(c,U,L_,ha,hn,hs);[lancet(c,U@trans((i+.5)*bl,0,7.7),1.25,1.9,L=3.2,cols=('oil','stained_gold','oil','stained_blue')) for i in range(nb)]
         m.box((L_/2,-.12,hn-.1),(L_,.36,.3),K,M=U);m.box((L_/2,-.10,ha-.1),(L_,.3,.24),K,M=A);[m.box((k*.55+.3,-.12,hn-.42),(.16,.26,.3),K,M=U) for k in range(int(L_/.55))]
         q=[(s*(nw/2+aw+.4),y0,ha-.12),(s*(nw/2+aw+.4),y1,ha-.12),(s*nw/2,y1,ha+2.1),(s*nw/2,y0,ha+2.1)];slab(m,np.array(q if s>0 else q[::-1],float),.18,'slate',K)
         for i in range(nb+1):

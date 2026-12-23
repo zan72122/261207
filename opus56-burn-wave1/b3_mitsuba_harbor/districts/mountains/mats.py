@@ -9,6 +9,7 @@ MATS=dict(
  mountains_ice=dict(a=(.90,.034,225),b=(.68,.075,233),su=.14,sv=.03,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.62,stain=.1),
  mountains_steam=dict(a=(.97,.008,245),b=(.93,.012,252),su=.8,sv=.8,ncol=.5,snow=1,rough=.95,sss=.5),
  mountains_path=dict(a=(.60,.034,262),b=(.44,.036,266),snow=.12,su=.9,sv=.9,ncol=.9,nh=.03,rough=.7,stain=.2),
+ mountains_ski=dict(a=(.78,.026,256),b=(.70,.028,260),snow=.5,su=.5,sv=.5,ncol=.6,nh=.02,rough=.7),
  mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),
 )
 for _n,_d in(('t1',.58),('t2',.67),('t3',.78),('near',.62)): MATS['mountains_fir_'+_n]=dict(MATS['mountains_fir'],dust=_d,su=2.,sv=2.)

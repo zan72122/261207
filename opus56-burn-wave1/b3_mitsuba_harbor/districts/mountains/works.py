@@ -75,11 +75,12 @@ def train(o,C,s,at,cars=6):
             for sy in(-1,1): P=np.array([[1.3,sy*1.32,2.5],[2.5,sy*1.32,2.5],[2.5,sy*1.32,3.4],[1.3,sy*1.32,3.4]]);P=xf(P if sy<0 else P[::-1],M);o.light(O.Out.light_quad(*P,spd='hearth',L=9.))
             o.light(lamp_box(xf(np.array([[ln-.45,0,3.35]]),M)[0],.24,'tungsten',420));stack=xf(np.array([[ln-1.9,0,4.9]]),M)[0];mv=x
         q+=ln+.45
-    # 煙: 煙突から後ろへ流れる湯気の塊(雑音で変位した球の連なり = 不透明の雪雲状の立体)
-    st=MB(12);k=0
-    for i in range(64):
-        t=i/63.;p=stack-mv*(.6+t*52)+np.array([rng.normal(0,.3+1.6*t),rng.normal(0,.3+1.5*t),.5+7.*t**.6+rng.normal(0,.3+t)]);r=(.65+2.7*t**.7)*rng.uniform(.6,1.2);n1,n2=22,13;u=np.linspace(0,2*np.pi,n1+1);v=np.linspace(-np.pi/2,np.pi/2,n2);U,Vv=np.meshgrid(u,v,indexing='ij');D=np.stack([np.cos(U)*np.cos(Vv),np.sin(U)*np.cos(Vv),np.sin(Vv)],-1);q1=nt.fbm((D*r+p).astype(np.float32),1/(r*.8),4,seed=5,kind='billow');st.grid(p+D*(r*(1+.42*q1))[...,None],'mountains_steam',smooth=True)
-    o.mesh('train',m);o.mesh('steam',st);return q
+    # 煙: 画素より小さい湯気の粒(四面体)を球状に散らした塊を複製する。粒の密度が縁と後ろほど薄いので、後ろの景色が透ける
+    for nm,N_,rr in(('steam0',2600,.030),('steam1',1100,.030),('steam2',420,.030)):
+        g=np.random.default_rng(N_);d=nrm(g.normal(size=(N_*3,3)));rad=np.abs(g.normal(0,.46,N_*3))**.85;c=d*rad[:,None];w=nt.fbm((c*2.2).astype(np.float32),1.,4,seed=N_%97,kind='billow');c=c[(rad<1.25)&(w>np.quantile(w,.45))][:N_];q=nrm(g.normal(size=(len(c),4,3)));sz=rr*g.uniform(.6,1.45,len(c));V=(c[:,None]+q*sz[:,None,None]).reshape(-1,3);I=np.arange(len(c))[:,None,None]*4;F=(I+np.array([[0,1,2],[0,2,3],[0,3,1],[1,3,2]])).reshape(-1,3);n_=nrm(c*.8+[0,0,.35]);b=MB(1);b.raw(V,F,'mountains_steam',N=np.repeat(n_,4,0));o.proto('mv_'+nm,b)
+    for i in range(46):
+        t=(i/45.)**1.15;p=stack-mv*(.4+t*74)+np.array([rng.normal(0,.15+1.9*t),rng.normal(0,.15+1.8*t),.7+8.5*t**.62+rng.normal(0,.2+1.3*t)]);R_=(.75+4.6*t**.8)*rng.uniform(.75,1.25);o.place('mv_steam%d'%(0 if t<.30 else 1 if t<.62 else 2),trans(*p)@rotz(rng.uniform(0,360))@rotx(rng.uniform(0,360))@scale(R_*1.25,R_,R_*.85),seed=i)
+    o.mesh('train',m);return q
 # ------------------------------------------------ 建物の小道具
 def gable(m,M,w,d,h,rh,wall,roof='slate',snowt=.35,eave=.5):
     """局所: 正面-Y、中心原点。壁+切妻+雪屋根"""
@@ -139,6 +140,11 @@ def monastery(o,log,keep):
     # 糸杉ならぬ唐檜の植え込み、中庭の灯
     for (lx,ly) in((-9,14.5),(9,14.8),(26,3),(-28,8),(14,-16),(-14,-16.5),(27,-12)): p=xf(np.array([[lx,ly,1.]]),M)[0];m.cyl(p,p+[0,0,2.8],.08,'iron',n=5);m.box(tuple(p+[0,0,3.5]),(.6,.6,.08),'iron');o.light(lamp_box(p+[0,0,3.14],.19,'oil',140))
     o.mesh('monastery',m);[keep.append((x+a,y+b_)) for a in range(-32,33,12) for b_ in range(-20,21,12)];log('修道院 z',round(z,1));return M
+def boulder(m,M,R_,rng):
+    """角のある転石: 雑音で凹ませた球。上向きの面は雪"""
+    u=np.linspace(0,2*np.pi,10);v=np.linspace(-1.1,np.pi/2,7);U,Vv=np.meshgrid(u,v,indexing='ij');D=np.stack([np.cos(U)*np.cos(Vv),np.sin(U)*np.cos(Vv),np.sin(Vv)],-1);q=1+.55*nt.fbm((D*1.3+rng.uniform(0,90,3)).astype(np.float32),1.,3,seed=12);P=D*(R_*q)[...,None]*[1.2,1.,.8];m.grid(xf(P,M),'mountains_rock_edge',smooth=False);k=slice(3,None);m.grid(xf(P[:,k]*[1.04,1.04,1.]+[0,0,.16*R_],M),'snow_far',smooth=True)
+def snow_skirt(m,x,y,R_):
+    t=np.linspace(0,2*np.pi,13);m.grid(np.stack([np.column_stack([x+R_*a*np.cos(t)*1.2,y+R_*a*np.sin(t),RL.height(x+R_*a*np.cos(t)*1.2,y+R_*a*np.sin(t),False)+h*R_-(.1 if h==0 else 0)]) for a,h in((2.3,0),(1.5,.16),(1.05,.34),(.7,.36))],1),'snow_far')
 def fbm_at(x,y): return float(nt.fbm(np.array([[x,y]],float),1/60.,3,seed=33)[0])
 def zigzag(o,log,keep):
     """港町の裏から修道院へのつづら折り: 斜面を切った道(沈んだ路面と雪の縁)。灯りは折り返しに寄せ、提灯の人が三つの群れで登る"""
@@ -149,22 +155,28 @@ def zigzag(o,log,keep):
         if b-a>50: S+=[a+int((b-a)*q) for q in ((.42,) if rng.random()<.5 else (.33,.64))]
     n=0
     for i in sorted(set(S)): p=np.array([*(C[i,:2]+u[i]*(hw+1.25)*(1 if rng.random()<.5 else -1)),0.]);p[2]=H(p[0],p[1]);VL.post(o,m,p,2.7,170,.17);n+=1
-    for c,kk in((90,5),(262,7),(418,5),(560,4)):   # 登る人の群れ
+    for c,kk in((70,5),(200,7),(330,5),(440,4)):   # 登る人の群れ
         for j in range(kk): i=int(np.clip(c+j*4+rng.integers(-1,2),3,len(C)-4));d=VL.t_dir(C,i);q=C[i,:2]+u[i]*rng.uniform(-.8,.8);o.place(f'mv_carry{int(rng.integers(4))}' if j%3!=2 else ('mv_walk%d'%(j%4) if j%2 else 'mv_child0'),trans(q[0],q[1],C[i,2]-.08)@rotz(np.degrees(np.arctan2(d[0],-d[1]))),seed=i)
     for i in range(0,len(C),4): keep.append(tuple(C[i,:2]))
-    # 折り返しの間の雪面: 雪をかぶった転石・若い樅・道祠・橇を引いた跡
+    # 折り返しの間の雪面: 雪をかぶった転石の群れ・若い樅・風紋
     from scipy.spatial import cKDTree
-    kd=cKDTree(C[:,:2]);nq=0
-    for _ in range(900):
+    kd=cKDTree(C[:,:2]);nq=0;clear=lambda a,b,d:kd.query((a,b))[0]>d and np.hypot((a-152)/38,(b-1352)/26)>1
+    for _ in range(400):
         x_,y_=rng.uniform(20,255),rng.uniform(1085,1322)
-        if kd.query((x_,y_))[0]<5.5 or np.hypot((x_-152)/38,(y_-1352)/26)<1 or fbm_at(x_,y_)<.02: continue
-        z_=H(x_,y_);nq+=1
-        if nq%4==0: o.place('grove_single',trans(x_,y_,z_-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.22,.58)),seed=nq)
-        else:
-            for _k in range(int(rng.integers(1,4))): dx,dy=rng.normal(0,1.6,2);R_=rng.uniform(.5,1.5);zz=H(x_+dx,y_+dy);M=trans(x_+dx,y_+dy,zz+.12*R_)@rotz(rng.uniform(0,360))@scale(R_*1.25,R_,R_*.75);m.sphere((0,0,0),1.,'rubble',8,5,M);m.sphere((.05,.04,.32),.92,'snow_far',8,5,M)
+        if not clear(x_,y_,9) or fbm_at(x_,y_)<.0: continue
+        nq+=1
+        if nq%2==0:
+            for _k in range(int(rng.integers(1,4))): a_,b_=x_+rng.normal(0,3.2),y_+rng.normal(0,3.2);o.place('grove_single',trans(a_,b_,H(a_,b_)-.25)@rotz(rng.uniform(0,360))@scale(rng.lognormal(np.log(.36),.35)),seed=nq*5+_k)
+        else:   # 大1・中2〜3・小4〜6 を寄せ、下半分は雪の中
+            for R_ in np.concatenate([[rng.uniform(1.5,2.6)],rng.uniform(.7,1.3,int(rng.integers(2,4))),rng.uniform(.25,.6,int(rng.integers(4,7)))]):
+                a_,b_=x_+rng.normal(0,1.2+2.2/R_**.5*.8),y_+rng.normal(0,1.6);zz=H(a_,b_);M=trans(a_,b_,zz-.18*R_)@rotz(rng.uniform(0,360))@roty(rng.normal(0,12));boulder(m,M,R_,rng);snow_skirt(m,a_,b_,R_)
         keep.append((x_,y_))
-        if nq>=44: break
-    for i in (tn[1]+16,tn[3]+14):   # 道祠: 柱に小さな切妻と灯り
+        if nq>=17: break
+    for _ in range(90):   # 風紋: 風(西北西)に沿う低い雪の畝
+        x_,y_=rng.uniform(10,262),rng.uniform(1075,1325);L_=rng.uniform(5,17);w_=rng.uniform(.8,1.9)
+        if not clear(x_,y_,6+L_*.4): continue
+        t_=np.linspace(-.5,.5,11);cx=x_+t_*L_*.95+.5*np.sin(t_*7+x_);cy=y_-t_*L_*.32;hh=rng.uniform(.22,.48)*(1-(2*t_)**2)**.8;m.grid(np.stack([np.column_stack([cx-.32*a_,cy-.95*a_,RL.height(cx-.32*a_,cy-.95*a_,False)+b_*hh-(.12 if b_==0 else 0)]) for a_,b_ in((w_,0),(.25*w_,1.),(0,.85),(-.45*w_,0))],1),'snow_far')
+    for i in (tn[1]+16,tn[-1]-12):   # 道祠: 柱に小さな切妻と灯り
         q=C[i,:2]-u[i]*(hw+2.4);z_=H(*q);M=trans(q[0],q[1],z_)@rotz(8);m.box((0,0,.7),(.35,.35,2.2),'wood_dark',M);m.box((0,0,2.1),(.95,.6,1.0),'wood_mid',M);gable(m,M@trans(0,0,2.6),.95,.8,.02,.6,'wood_mid','shingle',.22,.18);o.light(lamp_box(xf(np.array([[0,-.36,2.05]]),M)[0],.11,'candle',150))
     o.mesh('zigzag',m);log('つづら折り 灯',n,'折り返し',len(tn))
 # ------------------------------------------------ 索道
@@ -218,7 +230,8 @@ def stories(o,log,keep):
     C=torch_line(*h1);L=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(C[:,:2],axis=0).T))]);trail(m,None,1.9,'mountains_path',C=C)
     for i in range(30): q=90+i*(L[-1]-170)/29.+rng.normal(0,3.);a,b=np.interp(q,L,C[:,0]),np.interp(q,L,C[:,1]);a2,b2=np.interp(q+4,L,C[:,0]),np.interp(q+4,L,C[:,1]);o.place(f'mv_ski{i%3}',trans(a,b,H(a,b)+.05)@rotz(np.degrees(np.arctan2(a2-a,-(b2-b)))),seed=i)
     # スキー跡(溝の両側が盛り上がった帯)
-    for k,(cx,cy,ln,amp,fr) in enumerate(((-150,4990,380,34,17),(-95,4960,330,26,21),(40,5030,250,30,13),(2130,4480,330,36,15),(1480,2085,95,14,9),(1000,2075,100,13,10))): trail(m,[(cx+amp*np.sin(t*fr+k)*(.5+.5*t)+30*t,cy-ln*t) for t in np.linspace(0,1,46)],1.3 if cy>4000 else .6)
+    for k,(cx,cy,ln,amp,fr) in enumerate(((1480,2085,95,14,9),(1000,2075,100,13,10))): trail(   # 主峰側の滑り跡は落書きに見えたので外した(監査 E3-110)
+        m,[(cx+amp*np.sin(t*fr+k)*(.5+.5*t)+30*t,cy-ln*t) for t in np.linspace(0,1,46)],1.3 if cy>4000 else .6)
     # 岬の見張り塔(篝火)
     x,y=[float(v) for v in RL.turn(-600.,2950.)];z=H(x,y);M=trans(x,y,z-1);m.lathe([(5.6,-4),(4.9,3),(4.4,17),(5.3,18.2),(5.3,20.2),(4.5,20.2),(4.5,18.6),(0.01,18.6)],16,'rubble',M,smooth=False,caps=False)
     for k in range(8): a=k*np.pi/4;m.box((4.95*np.cos(a),4.95*np.sin(a),20.8),(1.3,1.3,1.4),'rubble',M@trans(0,0,0));m.box((4.95*np.cos(a),4.95*np.sin(a),21.6),(1.35,1.35,.3),'snow_far',M)

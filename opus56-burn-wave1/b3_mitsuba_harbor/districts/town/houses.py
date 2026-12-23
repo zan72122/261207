@@ -213,6 +213,7 @@ def lean_lights(L,seed):
         elif l['spd'] in('window','tungsten','oil','window_dim') and l['L']<40: l['spd']=A if l['L']>8.5 else 'window_dim';l['L']=float(np.exp(np.round(np.log(l['L'])/.7)*.7))
         o.append(l)
     return o
+COCK=np.array([(-.05,.20),(.15,.22),(.32,.34),(.38,.50),(.36,.66),(.42,.70),(.46,.66),(.49,.74),(.47,.83),(.64,.87),(.50,.94),(.47,.99),(.46,1.10),(.41,1.04),(.36,1.14),(.31,1.05),(.25,1.11),(.24,.99),(.19,.87),(.11,.74),(.01,.65),(-.13,.62),(-.23,.72),(-.29,.92),(-.41,1.09),(-.59,1.14),(-.49,1.00),(-.68,.98),(-.55,.86),(-.75,.77),(-.58,.69),(-.72,.54),(-.52,.52),(-.40,.40),(-.26,.27)])   # 風見鶏の輪郭: 鶏冠・嘴・肉垂・四本の尾羽
 def sculpt(h,seed,hip,n_bald=None):
     """屋根雪の表情: 滑落跡(下地が出る)・滑り割れの段・煙突まわりの融け・雪玉の転がり筋・風のうねり。両斜面に入れる。
     積雪メッシュの頂点を動かすだけなので三角は増えない。戻り: 斜面(±1)→滑落の有無"""
@@ -221,7 +222,10 @@ def sculpt(h,seed,hip,n_bald=None):
     sn=m['mats'].index('snow_fine');u=np.zeros(len(V),bool);u[m['F'][m['M']==sn].ravel()]=True
     A,Bv=(V[:,0],V[:,1]-d/2) if ax=='x' else (V[:,1]-d/2,-V[:,0]);run=sp/2-abs(Bv);run=np.minimum(run,ln/2-abs(A)) if hip>=.99 else run;zr=H+run*tn;th=V[:,2]-zr
     u&=(abs(A)<ln/2+.45)&(abs(Bv)<sp/2+.6)&(th>-.25)&(th<.85);P=np.stack([A,Bv],-1);dz=np.zeros(len(V));N1=nt.fbm(P,.42,2,seed=seed);N2=nt.fbm(P*[.45,1.],1.15,3,seed=seed+1);N3=nt.fbm(P*[1.,.2],.5,2,seed=seed+2)
-    dz+=.06*N2-.022*np.cos(2*np.pi*abs(Bv)/.95)*(run>.25);bald={};Z0=[];mb=MB(seed)
+    dz+=.05*N2-.009*np.cos(2*np.pi*abs(Bv)/.95)*(run>.25)
+    # 重みで軒へずり下がった雪: 棟は薄く軒は厚い。流れに沿う滑り筋、けらばの角は不ぞろいに痩せる
+    fl=1-np.clip(run/(sp/2),0,1);N4=nt.fbm(np.stack([A*1.7+.25*N1,abs(Bv)*.16+9*(Bv>0)],-1),1.,3,seed=seed+4);N5=nt.fbm(np.stack([A*.55+31*(Bv>0),abs(Bv)*.9],-1),1.,2,seed=seed+6);ek=np.clip(ln/2+.35-abs(A),0,9) if hip<.99 else np.full(len(V),9.)
+    dz+=-.075+.17*fl**1.5+.060*N4*ss(.10,.45,fl)-(.05+.16*np.clip(N5+.15,0,1))*np.exp(-ek/.30)+.07*N5*ss(.80,1.,fl);bald={};Z0=[];mb=MB(seed)
     PT=[]
     for M in h.get('pots',[]):
         q=np.asarray(M)[:3,3];pa,pb=(q[0],q[1]-d/2) if ax=='x' else (q[1]-d/2,-q[0])
@@ -231,7 +235,7 @@ def sculpt(h,seed,hip,n_bald=None):
     for sg in(-1,1):
         on=(Bv*sg>0);b=abs(Bv);n=0;k=2 if ln>9.5 else 1
         for _ in range(k):
-            if r.random()>(.40 if n_bald is None else n_bald): continue
+            if r.random()>(.20 if n_bald is None else n_bald): continue
             wd=r.uniform(1.1,min(3.0,ln*.36));c0=r.uniform(-ln/2+wd*.5-.3,ln/2-wd*.5+.3);tp=sp/2*r.uniform(.38,.72);tf=np.clip((b-tp)/(sp/2-tp),0,1);hw=wd/2*(.45+.55*tf**.7);z=on&(A>c0-hw+.55*N1+.18*N2)&(A<c0+hw+.55*N1-.18*N2)&(b>tp+.7*N1+.25*N2)
             Z0.append((sg,c0-wd/2,c0+wd/2,tp));dz[z]-=.46;lip=on&~z&(A>c0-wd/2-.7)&(A<c0+wd/2+.7)&(b>tp-.9);dz[lip]+=.05;n+=1
             if sg<0 and ax=='x':
@@ -258,7 +262,7 @@ def roof_bits(h,seed,hip,bald={}):
             for a in np.linspace(-X,X,max(3,int(ln/1.3))): m.box(P(a,b,.14),(.05,.05,.62),'iron',M=I4());m.cyl(P(a,b,.36),P(a,b+s_*.42,.02),.020,'iron',n=4)
             A=np.linspace(-X,X,25);jt=r.uniform(.75,1.15,25);m.sweep(np.array([P(a,b-s_*.24,.20) for a in A]),[(-.34,-.12),(.26,-.12),(.24,.10),(.05,.18),(-.16,.12)] if (s_<0)==(ax=='x') else [(-.26,-.12),(.34,-.12),(.16,.12),(-.05,.18),(-.24,.10)],'snow_fine',scl=jt)
     if not hip and r.random()<.75:   # 風見(魚・鶏・船・矢)
-        a=r.choice([-1,1])*(ln/2-.1);p=P(a,0,.0);m.cyl(p,p+[0,0,1.55],.022,'iron',n=5);m.sphere(p+[0,0,.75],.07,'gold_paint',7,5);k=int(r.integers(4));sh=[[(-.42,0),(-.2,.13),(.15,.12),(.32,.02),(.5,.16),(.5,-.14),(.32,-.02),(.15,-.10),(-.2,-.12)],[(-.4,.05),(-.1,-.12),(.2,-.08),(.45,.32),(.2,.2),(0,.16),(-.18,.36),(-.3,.3)],[(-.45,.1),(-.3,-.1),(.3,-.1),(.45,.1),(.05,.1),(.3,.2),(.02,.55),(.0,.1)],[(-.5,0),(-.3,.12),(-.3,.03),(.25,.03),(.45,.14),(.45,-.14),(.25,-.03),(-.3,-.03),(-.3,-.12)]][k];m.extrude(sh[::-1] if k!=1 else sh,.025,pick(r,['iron','gold_paint','iron']),M=trans(*(p+[0,0,1.35]))@rotz(r.uniform(-60,60))@rotx(90))
+        a=r.choice([-1,1])*(ln/2-.1);p=P(a,0,.0);m.cyl(p,p+[0,0,1.55],.022,'iron',n=5);m.sphere(p+[0,0,.75],.07,'gold_paint',7,5);k=int(r.integers(4));sh=[[(-.42,0),(-.2,.13),(.15,.12),(.32,.02),(.5,.16),(.5,-.14),(.32,-.02),(.15,-.10),(-.2,-.12)],[(x*.85,z*.85-.45) for x,z in COCK],[(-.45,.1),(-.3,-.1),(.3,-.1),(.45,.1),(.05,.1),(.3,.2),(.02,.55),(.0,.1)],[(-.5,0),(-.3,.12),(-.3,.03),(.25,.03),(.45,.14),(.45,-.14),(.25,-.03),(-.3,-.03),(-.3,-.12)]][k];m.extrude(sh[::-1] if k!=1 else sh,.025,pick(r,['iron','gold_paint','iron']),M=trans(*(p+[0,0,1.35]))@rotz(r.uniform(-60,60))@rotx(90))
     if (r.random()<.55 and not hip) or HP:   # 天窓: 桟入り。室内の弱い灯り
         a=r.uniform(-.3,.3)*ln if not HP else -1.25;b=(-sg if not HP else sg)*sp*.22 if ax=='x' else sg*sp*.24;t_=np.sign(b);U,W=(.36,.48);clash=[z for z in h.get('bare',[]) if z[0]==t_ and z[1]-.7<a<z[2]+.7];a=(clash[0][1]-1.1 if clash[0][1]-1.1>-ln/2+.8 else clash[0][2]+1.1) if clash else a;Q=lambda x,y,e:P(a+x,b+y*t_,e);q=[Q(x,y,.36) for x,y in((-U,W),(U,W),(U,-W),(-U,-W))]
         nn=np.cross(q[1]-q[0],q[2]-q[0]);q=q if nn[2]>0 else q[::-1];up=np.array([0,0,1.]);[m.cyl(q[k],q[(k+1)%4],.055,'trim_dark',n=5) for k in range(4)];[m.quad(q[k]-up*.42,q[(k+1)%4]-up*.42,q[(k+1)%4],q[k],'trim_dark') for k in range(4)];h['lights'].append(LO.light_quad(*[v-up*.02 for v in q],spd='skylight',L=9.,p=.42));m.poly([v-up*.035 for v in q],'pane_dark')
