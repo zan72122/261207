@@ -88,7 +88,7 @@ for l in loops(bd)[:1]:
     # レースの波縁（薄い立体）
     n=960; e2=smoothp(resample(p[np.array(l)],n,True),3,True); ps,nn=surf(e2,.001); t_,_,_=frame(e2,closed=True); up=np.array([0,1.,0]); R=4; rows=[]; nr=[]; s=np.arange(n)/n*2*np.pi*58; ff=np.ones(n)
     for s_ in 'lr': # 袖の中へ入る所では低くして、袖から角が突き出ないように
-        a0=J[f'upperarm_{s_}']; ax=J[f'lowerarm_{s_}']-a0; ax/=np.linalg.norm(ax); t__=(e2-a0)@ax; d__=np.linalg.norm(e2-a0-t__[:,None]*ax,axis=1); ff=np.minimum(ff,np.clip((d__-np.interp((t__+.052)/.18,[0,.08,.22,.42],[.030,.060,.0835,.0915])+.001)/.010,.05,1))
+        a0=J[f'upperarm_{s_}']; ax=J[f'lowerarm_{s_}']-a0; ax/=np.linalg.norm(ax); t__=(e2-a0)@ax; d__=np.linalg.norm(e2-a0-t__[:,None]*ax,axis=1); ff=np.minimum(ff,np.clip((d__-np.interp((t__+.052)/.18,[0,.08,.22,.42],[.030,.060,.0835,.0915])+.001)/.030,.05,1))
     for r in range(R): v=r/(R-1); rows.append(e2+up*(.0125*v*(ff*(.74+.26*np.abs(np.sin(s/2))**.55))[:,None])+nn*((.002+(.0021*v*v*np.cos(s)+.0036*v*v+.0012*v*np.sin(s*.31))*ff)[:,None])); 
     V=np.vstack(rows); i=np.arange(R*n).reshape(R,n); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); jl=wt(np.tile(e2,(R,1))); put(F,V,tnorm(V,tri(f)),f,*jl,np.column_stack([np.tile(s/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),n),np.full(R*n,3.),np.zeros(R*n)]))
 # 金糸の蔓（中央から左右へ、ボディスの面に沿う）＋小花
