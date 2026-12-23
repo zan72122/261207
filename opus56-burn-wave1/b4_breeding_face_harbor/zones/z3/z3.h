@@ -25,7 +25,13 @@ float smax(float a,float b,float k); // rounded union
 void carveShape(World&W,Bin&b,float th,float w,float lip,const std::function<float(vec3)>&sd); // opens the snow where sd(p)>0; w = rounding width, lip = rim height as a share of th
 void carveSnow(World&W,Bin&b,float eaveY,float th,bool ridgeZ,float hw,float hd,const std::vector<Melt>&hot,float slide,int seed,bool drop=true); // heat rings round chimneys, avalanched strips along the eaves + the heaps they left
 Bin winFlat(World&W,float w,float h,int style,bool lit,Lch trim,int lod,float power,int seed,bool snowSill=true); // surface-mounted window for walls without openings (same arguments as makeWindow)
-void laneRoad(World&W,Bin&out,const Path&p,const RoadOpt&o); // snowRoad with both open ends feathered into the ground
+void laneRoad(World&W,const Path&p,const RoadOpt&o,const char*src="lane",int f0=-1,int f1=-1); // snowRoad with both open ends feathered into the ground
+// paths.cpp: strips are collected, their ends are finished together. f0/f1: -1 decide, 0 thin out under the snow, 1 meets something, 2 leave as built
+void pathsReset();void finishPaths(World&W);void checkPanes(World&W,size_t firstObj);
+void addAnchor(vec3 a,vec3 b,float hw);                            // stair flight or door step: an end inside it counts as arrived
+void addStrip(const Mesh&m,int K,float w,std::function<float(float,float)> ground,const char*src,int f0=-1,int f1=-1,float lift=.05f,bool conform=false,bool target=true); // K vertices across, rows from start to end
+void trod(std::function<float(float,float)> ground,vec3 a,vec3 b,float w,int seed,float dirt,float lift,const char*src,int f0=-1,int f1=-1,bool target=true);
+float doorAt(World&W,const Bin&b,Lch col,float hd,float gf);       // local x of the front door of a makeHouse bin
 void thinWindowLamps(Bin&b); // one lamp for every two glowing windows, same total light
 void lampSmall(World&W,Bin&b,vec3 p,float power=2.5f);             // hand/wall lantern
 // ---------------------------------------------------------------- the town registry
