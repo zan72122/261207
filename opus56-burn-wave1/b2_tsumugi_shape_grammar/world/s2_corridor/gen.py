@@ -3,12 +3,12 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from small import *
 from multiprocessing import Pool
 b = Bag('s2', '回廊と左の庭'); g = Grammar(b, seed=20); rg = np.random.default_rng(77)
-b.mat('s2_silk', **dict(MATS['weed'], rough=.32, trans=.62, trans_col=lcl(.96, .03, 160), sheen=[.14, .13, .14]))
+b.mat('s2_silk', **dict(MATS['weed'], rough=.32, trans=.72, trans_col=lcl(.99, .012, 90), sheen=[.14, .13, .14]))
 import garden
 # ---- 部品の表：名前 → 彫る関数
 PARTS = {**{f'柱_{n}': (lambda n=n: shaft(n)) for n in KINDS}, '柱_折': broken, **{f'座{i}': (lambda i=i: pedestal(i)) for i in range(3)}, **{f'頭{i}': (lambda i=i: capital(i)) for i in range(3)},
          **{f'弧{i}': (lambda i=i: arch_part(i)) for i in range(6)}, '弧_素': lambda: arch_part(0, True), '弧_素2': lambda: arch_part(4, True), '軒': cornice, **{f'胸壁{i}': (lambda i=i: parapet(i)) for i in range(3)}, **{f'尖{i}': (lambda i=i: pinnacle(i)) for i in range(4)},
-         '天井0': lambda: vault(True, 0), '天井1': lambda: vault(True, 3), '天井2': lambda: vault(True, 1), '骨': skeleton, '肋': lambda: vault(False), **{f'屋根{i}': (lambda i=i: roof(i)) for i in range(3)}, **{f'楼{i}': (lambda i=i: lantern_dome(i)) for i in range(3)},
+         '天井0': lambda: vault(True, 0), '天井1': lambda: vault(True, 3), '天井2': lambda: vault(True, 1), '骨': skeleton, '楼窓': domewin, '肋': lambda: vault(False), **{f'屋根{i}': (lambda i=i: roof(i)) for i in range(3)}, **{f'楼{i}': (lambda i=i: lantern_dome(i)) for i in range(3)},
          **{f'床{i}': (lambda i=i: floor(i)) for i in range(4)}, '基壇': stylobate, '腰0': course, '腰1': lambda: course(1), '橋弧0': viaduct_arch, '橋弧1': lambda: viaduct_arch(1), **{f'脚{i}': (lambda i=i: pier(i)) for i in range(3)},
          **{f'貝{i}': (lambda i=i: shell_flat(i)) for i in range(7)}, **{f'珊{i}': (lambda i=i: coral(i)) for i in range(6)}, **{f'珊{6 + i}': (lambda i=i: coral([0, 1, 0, 4][i], [3, 4, 7, 5][i])) for i in range(4)}, **{f'花{i}': (lambda i=i: flower(i)) for i in range(4)}, **{f'鉢{i}': (lambda i=i: pot(i)) for i in range(3)}, **{f'藻{i}': (lambda i=i: weed(i)) for i in range(3)},
          '長椅子': bench, '水盤': fountain, '燈籠': lantern, '燈柱': lamppost, '連0': lambda: swag(.75, 58), '連1': lambda: swag(1.25, 68, True, 2), '連2': lambda: swag(.42, 52, False, 3), **{f'幕{i}': (lambda i=i: drape(i)) for i in range(3)}, '像0': seahorse, '像1': dolphin, '像2': shellstatue, '扉': door, **{f'片{i}': (lambda i=i: rubble(i)) for i in range(4)}, '竪琴': harp, '壺': jar, '珠0': lambda: pearls(14), '珠1': lambda: pearls(6, .07, .2, 3), '珠2': lambda: pearls(30, .035, .24, 5), **garden.PARTS}
@@ -62,7 +62,7 @@ def _(g, s):                                     # 地面まで石積みを重�
 @g.rule('足元', when=lambda s: GP[s.a['i']] >= 3.4)
 def _(g, s): b.put('基壇', frame(s.a['i'])); BIG.append(s.a['i'])
 @g.rule('天井', when=lambda s: s.a['role'] == '楼')
-def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put('肋', M); r = np.degrees(np.arctan2(-M[2, 0], M[0, 0])); b.put(f'楼{i % 3}', TRS(M[:, 3] - [0, .12, 0], r))
+def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put('肋', M); r = np.degrees(np.arctan2(-M[2, 0], M[0, 0])); Q = TRS(M[:, 3] - [0, .12, 0], r); b.put(f'楼{i % 3}', Q); b.put('楼窓', np.stack([mul(Q, w) for w in DOMEWIN]))
 @g.rule('天井', when=lambda s: s.a['role'] != '楼' and not SKEL(s.a['i']))
 def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put(f'天井{int(g.rg.integers(3))}', M); b.put(f'屋根{int(g.rg.integers(3))}', M, tint(g.rg.uniform(0, 60), .02))
 @g.rule('天井', when=lambda s: s.a['role'] != '楼' and SKEL(s.a['i']))
@@ -115,7 +115,7 @@ def _(g, s):
     b.put('脚2', TRS([p[0], lo + 1.15, p[2]], yaw, (1.0, 1, 1.0)))
 if BIG:
     a0, a1 = min(BIG), max(BIG) + 1; J = list(range(a0, a1, 2)) + [a1]; [g('橋', Scope(K[a]), a=a, c=c) for a, c in zip(J[:-1], J[1:])]; [g('橋脚', Scope(K[a]), i=a) for a in J]; print('谷の柱間', a0, a1, '深さ', round(max(GP.values()), 1))
-_t = np.linspace(0, L_[-1], 1500); b.obj(steps(np.array([pt(s) for s in np.r_[_t, np.arange(.26, L_[-1], 1.52) - 0 * _t[0]][np.argsort(np.r_[_t, np.arange(.26, L_[-1], 1.52)])]])).save('steps')[0])       # 基壇の段は一筆で
+_t = np.linspace(0, L_[-1], 420); _j = (np.arange(.26, L_[-1] - .1, 1.52)[:, None] + np.array([-.03, -.012, 0, .012, .03])).ravel(); b.obj(steps(np.array([pt(s) for s in np.r_[_t, _j][np.argsort(np.r_[_t, _j])]])).save('steps')[0])       # 基壇の段は一筆で
 garden.lay(b, g, rg, globals())
 g.done()
 used = {n for n in b.buf}

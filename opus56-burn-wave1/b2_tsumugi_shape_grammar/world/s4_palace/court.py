@@ -12,10 +12,11 @@ def rustic(H, batter=.05):
 def _(g, s):
     """石積みの台：腰 → 地下の丸窓 → 見切り → 欄干。skip=欄干や面を省く向き"""
     w, H, d = s.s; t = wt(s); B.put(memo('slab', None), s.sub(y=H - .30).M(k=(w, 1, d)))
+    bq = .05 * H + .55; [P(memo(f'quoin_{f1(H)}', lambda: Geo().add(box(bq, H - .02, bq, .05), 'pearl', WARM)), s.sub(x=sx * (w / 2 + .05 * H + .05 - bq / 2), z=sz * (d / 2 + .05 * H + .05 - bq / 2)), t=t) for sx in (-1, 1) for sz in (-1, 1)]
     for i, f in enumerate(s.faces()):
         if i in s.a.get('skip', ()): continue
         L = f.s[0]; B.put(rustic(H), f.M(k=(L + .3, 1, 1)), t); PVX('plinth', f.sub(z=.05 * H), L + .5); PVX('string', f.sub(y=H - .48), L + .3); n = max(1, int(L / 4.3))
-        for q_ in f.sub(y=H * .36).repeat('x', L / n): P(awin(1.3, 1.5, 'round', .55, fw=.24, sill=False), q_.sub(z=.06)); P(pane(1.3, 1.5, 'round', .55, lit(s, .4)), q_.sub(z=.13))
+        for q_ in f.sub(y=H * .36).repeat('x', L / n): zz = .05 * H * .55; P(awin(1.3, 1.5, 'round', .55, fw=.24, sill=False), q_.sub(z=zz)); P(pane(1.3, 1.5, 'round', .55, lit(s, .4)), q_.sub(z=zz + .09))
         if i in s.a.get('norail', ()): continue
         gap = s.a.get('gap', 0) if i == 0 else 0
         for q_ in f.sub(y=H, z=-.10).repeat('x', 1.6):

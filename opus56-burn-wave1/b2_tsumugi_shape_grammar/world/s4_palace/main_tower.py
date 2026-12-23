@@ -15,7 +15,7 @@ def _(g, s):
     c = s.a; s = s.sub(col=W0)
     # 壱：高い腰（棟の屋根から立ち上がる）
     P(ring('base', 14.0), s); g('静かな段', s.sub(h=14.), R=14.0, R1=13.0, a0=-60, col=W0)
-    y = 14.; g('見切り', s.sub(y=y), mk='string', R=13.0); g('帯', s.sub(y=y + .5), R=13.0, p=.85, k=1.35); P(drum(13.0, 13.0, 2.0, 0), s.sub(y=y)); g('見切り', s.sub(y=y + 1.5), mk='string', R=13.0); y += 2
+    y = 14.; g('見切り', s.sub(y=y), mk='string', R=13.0); g('帯', s.sub(y=y + .5), R=13.0, p=.85, k=1.35); P(drum(13.0, 13.0, 2.0, 0), s.sub(y=y)); g('見切り', s.sub(y=y + 1.5), mk='string', R=13.0); y += 2; P(disc(13.0), s.sub(y=y - .06))
     # 弐：大窓の段
     g('窓の段', s.sub(y=y, h=11.4), R=12.4, N=20, col=WP); y += 11.4; g('帯', s.sub(y=y - .9), R=12.4, p=.80, k=1.2); g('露台', s.sub(y=y), R=12.4, crest='bal'); P(disc(12.4), s.sub(y=y + 1.66)); y += 1.68
     for q_ in s.sub(y=y).polar(10, r=13.3, a0=18): P(statue(int(rg.integers(0, 2))), q_.sub(y=1.1), k=.9)

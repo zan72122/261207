@@ -15,7 +15,7 @@ def curtain():
                 B.put(rail('string'), q_.sub(y=H - .4).M(k=(L, 1, 1)), wt(q_)); P(lesene(H, .5, .28), q_.sub(x=-L / 2, z=.03)); [P(corbel(.5, .22), q_.sub(x=x * L, y=H - .75)) for x in (-.25, 0, .25)]
                 m = 4; [P(merlon(), q_.sub(x=(j + .5) / m * L - L / 2, y=H + .08, z=-.10), k=L / m * .97) for j in range(m)] if yw == 0 else None
             B.put(memo('slab', None), at(d, r, H - .22).M(k=(L, 1, 1.35)))
-    for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.5, 5.5), at(a, rw(a) - 1.6, 0).sub(y=12.5).polar(1, r=R * .96, a0=-a * .6)[0])
+    for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.5, 5.5), at(a, rw(a) - 1.6, 0).sub(y=12.5).polar(1, r=R * .96, a0=(np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])
 @G.rule('塔の足')
 def _(g, s): R = s.a['R']; P(drum(round(R * 1.42, 2), round(R * 1.17, 2), 13.0, 1.0), s.sub(y=-13.0)); P(ring('string', round(R * 1.17, 2)), s.sub(y=-.5))
 @G.rule('円堂')
@@ -106,9 +106,34 @@ def cascade():
     Y = poisson([9, 78], [40, 118], 1.25, 9000, 18); a, r = np.degrees(np.arctan2(*Y.T)), np.hypot(*Y.T); k = (Y[:, 0] > 11.6) & (a < 19) & (r > rw(a) + .6) & (r < 116); Y = Y[k]; dd, j = cKDTree(X).query(Y); g_ = gy(Y[:, 0], Y[:, 1]); far = dd > R[j] * .95
     i = far & (rg.random(len(Y)) < .72); scat([rock(q_) for q_ in range(5)], Y[i, 0], g_[i] - .35, Y[i, 1], 1.35, .45); i = far & (rg.random(len(Y)) < .42); scat([coral(q_) for q_ in range(7)], Y[i, 0] + .5, gy(Y[i, 0] + .5, Y[i, 1]) + .25, Y[i, 1], 1.15, .4); i = far & (rg.random(len(Y)) < .6); scat([grass(q_) for q_ in range(4)], Y[i, 0] - .4, gy(Y[i, 0] - .4, Y[i, 1]) + .1, Y[i, 1], 1.3, .4); i = far & (rg.random(len(Y)) < .25); scat([anem(q_) for q_ in range(3)], Y[i, 0], g_[i] + .30, Y[i, 1] + .4, 1.4, .3)
 def lathe_seat(): return memo('seat2', lambda: Geo().add(lathe(pj((.3, -2.6), q((.4, -2.4), (1.5, -.4), 'cyma', 12), q((1.55, -.35), (1.55, 0), 'tor', 6), (1.3, .02), (1.1, -.3), (0, -.35)), 96, mod=lambda T, K: 1 + .05 * np.abs(np.cos(5 * T))), 'nacre', (.90, .04, 40)))
+@G.rule('小区', w=2)
+def _(g, s):
+    """小花壇と燈・壺"""
+    g('花壇', s.sub(w=4.6, d=2.6)); P(lamp_post(), s.sub(x=2.7, z=1.7)); [P(urn(int(rg.integers(0, 3))), s.sub(x=x, z=-1.9), k=.9) for x in (-1.6, 0, 1.6)]; [P(grass(int(rg.integers(0, 4))), s.sub(x=x, y=.95, z=-1.9), k=.55) for x in (-1.6, 0, 1.6)]
+@G.rule('小区', w=1.4)
+def _(g, s):
+    """渦の生け垣：海草がオウムガイの線に沿って植わる"""
+    t = np.linspace(.15, 1, 46); a = t * 11.; r = 2.5 * np.exp(1.5 * (t - 1)); X = np.stack([np.sin(a) * r, np.cos(a) * r], 1); h = int(rg.integers(0, 4)); scat([grass(h)], X[:, 0], -.03, X[:, 1], .62, .15, sc=s); P(statue(int(rg.integers(0, 2))), s, k=1.0); [P(anem(int(rg.integers(0, 3))), q_, k=1.1) for q_ in s.polar(7, r=2.75)]
+@G.rule('小区', w=1.6)
+def _(g, s): lawn(s, 5.2, 5.2, .58); [P(ctree(int(rg.integers(0, 4))), q_.sub(y=-.05, yaw=rg.uniform(0, 360)), k=rg.uniform(.7, 1.15)) for q_ in s.polar(2, r=1.4, a0=rg.uniform(0, 180))]; P(coral(int(rg.integers(0, 7))), s.sub(x=1.8, z=1.6, y=-.04), k=1.0); P(rock(int(rg.integers(0, 5))), s.sub(x=-1.9, z=1.5, y=-.15), k=.7)
+def small_plots():
+    """二巡目：残った隙間へ 6m の小区を導出する"""
+    from scipy.spatial import cKDTree
+    used = [b_[:, :, 3] for n, L in B.buf.items() if any(k in n for k in ('pave', 'bed', 'pond', 'kbase', 'cbase', 'ctree', 'ring_base', 'rustic', 'bench', 'statue')) for b_, _ in L]; u = np.concatenate(used); T = cKDTree((u - O)[np.abs(u[:, 1] - O[1]) < 2][:, [0, 2]]); n = 0; R2 = RECT[:12]
+    for r in np.arange(27, 74, 5.9):
+        m = int(2 * np.pi * r / 6.1)
+        for i in range(m):
+            a = 360 * (i + .5) / m; s = at(a, r); x, z = s.o[0] - O[0], s.o[2] - O[2]; w = (a + 180) % 360 - 180
+            if (abs(w) < 17 and z > 50) or T.query([x, z])[0] < 3.05 or r > 73: continue
+            uu = np.linspace(-.5, .5, 4) * 5.4; X, Z = np.meshgrid(uu, uu); p = s.o[None, None] + X[..., None] * s.R[:, 0] + Z[..., None] * s.R[:, 2] - O; x_, z_ = p[..., 0], p[..., 2]; ok = np.ones(x_.shape, bool)
+            for cx, cz, w_, d_ in R2: ok &= ~((np.abs(x_ - cx) < w_ / 2) & (np.abs(z_ - cz) < d_ / 2))
+            for cx, cz, q_ in CIRC + [(t[0], t[1], t[2] * 1.25) for t in WG._TW]: ok &= np.hypot(x_ - cx, z_ - cz) > q_
+            qa = np.radians(QA); ok &= ~((np.abs(x_ * np.cos(qa) - z_ * np.sin(qa)) < 2.4) & (x_ * np.sin(qa) + z_ * np.cos(qa) > 40))
+            if ok.all(): G('小区', Scope(s.o, s=(5.6, 1, 5.6), R=s.R)); n += 1
+    print('小区', n)
 def flags_():
     """敷地全体の床：主塔を中心にした輪の敷石。海草の芝の島（場の高い所）と、建物・区・花壇は避ける"""
-    used = [b_[:, :, 3] for n, L in B.buf.items() if ('pave' in n or 'bed' in n or 'pond' in n or 'cbase' in n) for b_, _ in L]; from scipy.spatial import cKDTree
+    used = [b_[:, :, 3] for n, L in B.buf.items() if ('pave' in n or 'bed' in n or 'pond' in n) for b_, _ in L]; from scipy.spatial import cKDTree
     T = cKDTree(np.concatenate(used)[:, [0, 2]] - O[[0, 2]]); A = []
     for i, r in enumerate(np.arange(18, 75.4, 1.45)):
         m = int(2 * np.pi * r / (1.9 if i % 3 else 2.7)); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; k = (np.hypot(x, z - 43) > 22.5) & ~((np.abs(x) < 9.6) & (z > 53)); A.append(np.stack([x, z, a, np.full(m, 2 * np.pi * r / m), np.full(m, i)], 1)[k])
@@ -122,4 +147,4 @@ def windowside(s):
     e = s.polar(1, r=12.75, a0=38)[0]; P(urn(0), e.sub(y=.02)); P(coral(0), e.sub(y=1.0), k=.7); X = rg.uniform(-3, 3, 9); [P(shard(int(rg.integers(0, 5))), s.polar(1, r=12.9, a0=x * 28)[0].sub(y=.02), k=1.1) for x in X]
 G.hook = windowside
 def site():
-    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); cascade(); flags_()
+    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_()

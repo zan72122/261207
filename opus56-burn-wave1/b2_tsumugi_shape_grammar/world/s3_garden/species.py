@@ -26,6 +26,12 @@ def ico(n=5):
     for _ in range(n):
         E = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1); u, inv = np.unique(E, axis=0, return_inverse=True); m = inv.ravel().reshape(3, -1).T + len(P); P = np.concatenate([P, norm(P[u].mean(1))]); I = np.concatenate([np.stack([I[:, 0], m[:, 0], m[:, 2]], 1), np.stack([I[:, 1], m[:, 1], m[:, 0]], 1), np.stack([I[:, 2], m[:, 2], m[:, 1]], 1), m])
     return P, I
+def relax(P, I, it=4):
+    """網の角ばりを均す（膨らみを保つ二段の平滑化）"""
+    import scipy.sparse as sp
+    n = len(P); E = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); A = sp.coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); A.data[:] = 1; A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    for _ in range(it): P = P + .55 * (A @ P - P); P = P - .57 * (A @ P - P)
+    return P
 def maze(P, I, w, it=26, seed=0):
     """網の上の反応拡散（近くは助け合い・遠くは抑え合う）で迷路の縞 -1..1 を育てる。w=縞の周期(辺の数)"""
     import scipy.sparse as sp
@@ -48,7 +54,7 @@ def staghorn(name, H=1.0, h=.008, stems=6, depth=3, r=.030, col=((.68, .15, 12),
     def f(rg):
         br = [(np.array([[0, -.10, 0], [0, .04, 0]]), np.array([.10, .085]) * H, 0)]
         for i in range(stems): a = 2 * np.pi * (i + rg.uniform(-.3, .3)) / stems; e = np.radians(rg.uniform(30, 72)); br += branch(rg, (0, .01, 0), (np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e)), .30 * H * rg.uniform(.8, 1.15), r * H, depth, (2, 3), spread, (.66, .88), .84, 10, up)
-        P, I = skin(br, h, .9); d, _ = cKDTree(tips(br)).query(P); t = np.exp(-(d / (.075 * H)) ** 1.3); N = normals(P, I); c = cell(P, 1 / (.017 * H), 3); b = np.exp(-(c[:, 0] / .36) ** 2); P = P + N * (bump * H * b)[:, None]; y = P[:, 1] / H
+        P, I = skin(br, h, .9); P = relax(P, I, 3); d, _ = cKDTree(tips(br)).query(P); t = np.exp(-(d / (.075 * H)) ** 1.3); N = normals(P, I); c = cell(P, 1 / (.017 * H), 3); b = np.exp(-(c[:, 0] / .36) ** 2); P = P + N * (bump * H * b)[:, None]; y = P[:, 1] / H
         return out('s3_' + name, P, I, blend(col[0], col[1], t * .95 + .10 * b, -.13 * (1 - ss(0, .5, y)) + .02 * fbm(P, 6, 3, 2), 8 * fbm(P, 3, 2, 5)))
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 2 指状 / 3 こん棒
@@ -56,7 +62,7 @@ def fingers(name, R=.42, n=60, L=(.16, .34), r=(.030, .042), h=.009, club=1.0, c
     def f(rg):
         k = np.arange(n) + .5; ph = np.arccos(1 - k / n * .92); th = np.pi * (1 + 5 ** .5) * k; D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1); D = norm(D + rg.normal(0, .06, D.shape)); br = [(np.array([[0, -.12, 0], [0, .10 * R, 0]]), np.array([R * .55, R * .42]), 0)]
         for q in D: b = q * [R * .42, R * dome * .5, R * .42]; d = norm(q + [0, .55, 0]); l = rg.uniform(*L) * (1.05 - .25 * (1 - q[1])); m = norm(d + rg.normal(0, .16, 3) + [0, .3, 0]); X = np.stack([b, b + d * l * .5, b + d * l * .5 + m * l * .5]); rr = rg.uniform(*r); br.append((X, np.array([rr * .92, rr * (1 + (club - 1) * .4), rr * club]), 1))
-        P, I = skin(br, h, .55); T = np.array([b[0][-1] for b in br[1:]]); d, _ = cKDTree(T).query(P); t = np.exp(-(d / .085) ** 1.8); N = normals(P, I); c = cell(P, 45, 4)[:, 0]; P = P + N * (.0011 * np.cos(np.minimum(c * 3.4, 3.14)))[:, None]; q = np.linalg.norm(P * [1, 1.4, 1], axis=1) / (R + L[1])
+        P, I = skin(br, h, .55); P = relax(P, I, 3); T = np.array([b[0][-1] for b in br[1:]]); d, _ = cKDTree(T).query(P); t = np.exp(-(d / .085) ** 1.8); N = normals(P, I); c = cell(P, 45, 4)[:, 0]; P = P + N * (.0011 * np.cos(np.minimum(c * 3.4, 3.14)))[:, None]; q = np.linalg.norm(P * [1, 1.4, 1], axis=1) / (R + L[1])
         return out('s3_' + name, P, I, blend(col[0], col[1], t, -.16 * (1 - ss(.35, .75, q)) + .02 * fbm(P, 7, 3, 1), 10 * fbm(P, 2.5, 2, 9)))
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 4 卓状珊瑚
@@ -153,9 +159,9 @@ def grapes(name, n=11, H=.26, r=.0105, col=((.66, .13, 140), (.88, .11, 118))):
         Q, R, K = np.concatenate(Q), np.concatenate(R), np.concatenate(K); spheres('s3_' + name, Q, R, C=blend(col[0], col[1], K, .03 * fbm(Q, 9, 2, 1))); curves('s3_' + name + 'k', S, C=lch(np.full(sum(map(len, S)), .55), .10, 140)); return [dict(file='s3_' + name, mat='s3_dew'), dict(file='s3_' + name + 'k', mat='weed')]
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 14 苔の敷物・まりも
-def moss(name, R=.34, H=.10, n=2600, col=((.55, .10, 150), (.80, .13, 120)), l=.020, r=.0021):
+def moss(name, R=.34, H=.10, n=2600, col=((.64, .085, 152), (.86, .105, 118)), l=.020, r=.0021):
     def f(rg):
-        P, I = ico(4); k = P[:, 1] > -.25; e = 1 + .22 * fbm(P * [1, 0, 1], 1.6, 3, 2); Q = P * [R, H, R] * e[:, None]; Q[:, 1] += .10 * H * fbm(P, 4, 2, 3); m = k[I].all(1); id_ = np.full(len(P), -1); u = np.unique(I[m]); id_[u] = np.arange(len(u)); F = id_[I[m]]; Q = Q[u]; X, N, _ = on_mesh(Q, F, n, 3); q = X[:, 1] > -.01; X, N = X[q], N[q]; D = norm(N + rg.normal(0, .38, N.shape) + [0, .25, 0]); L = l * rg.uniform(.5, 1.25, len(X)); S = np.stack([X - N * .003, X + D * L[:, None] * .55, X + D * L[:, None] + [0, 0, 0]], 1); C = np.stack([blend(col[0], col[1], np.full(len(X), t), .10 * fbm(X, 6, 3, 5) - .02) for t in (.15, .55, 1.)], 1); CP = np.concatenate([S.reshape(-1, 3), np.tile([r, r * 1.05, r * .8], len(X))[:, None]], 1); curves('s3_' + name, CP=CP, off=np.arange(len(X) + 1) * 3, C=C.reshape(-1, 3)); return [dict(file='s3_' + name, mat='weed'), out('s3_' + name + 'k', Q, F, blend(col[0], col[1], .25 + .3 * ss(0, H, Q[:, 1]), .08 * fbm(Q, 6, 3, 5)))]
+        P, I = ico(4); k = P[:, 1] > -.25; e = 1 + .75 * fbm(P * [1, 0, 1], 1.5, 4, int(R * 1000)) + .22 * fbm(P * [1, 0, 1], 5, 2, 7); Q = P * [R, H, R] * e[:, None]; Q[:, 1] *= .75 + .9 * np.maximum(fbm(P, 2.6, 3, 3) + .25, 0); m = k[I].all(1); id_ = np.full(len(P), -1); u = np.unique(I[m]); id_[u] = np.arange(len(u)); F = id_[I[m]]; Q = Q[u]; X, N, _ = on_mesh(Q, F, n, 3); q = X[:, 1] > -.01; X, N = X[q], N[q]; D = norm(N + rg.normal(0, .38, N.shape) + [0, .25, 0]); L = l * rg.uniform(.5, 1.25, len(X)); S = np.stack([X - N * .003, X + D * L[:, None] * .55, X + D * L[:, None] + [0, 0, 0]], 1); C = np.stack([blend(col[0], col[1], np.full(len(X), t), .10 * fbm(X, 6, 3, 5) - .02) for t in (.15, .55, 1.)], 1); CP = np.concatenate([S.reshape(-1, 3), np.tile([r, r * 1.05, r * .8], len(X))[:, None]], 1); curves('s3_' + name, CP=CP, off=np.arange(len(X) + 1) * 3, C=C.reshape(-1, 3)); return [dict(file='s3_' + name, mat='weed'), out('s3_' + name + 'k', Q, F, blend(col[0], col[1], .25 + .3 * ss(0, H, Q[:, 1]), .08 * fbm(Q, 6, 3, 5)))]
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 15 星花（花の絨毯）
 def daisies(name, R=.30, sp=.052, pet=8, col=((.72, .13, 350), (.92, .07, 20)), eye=(.90, .11, 92)):
@@ -217,12 +223,12 @@ def grow(q=1.0):
     lily('lilyA', .75); lily('lilyB', .95, 14, .40, 22, ((.68, .15, 5), (.94, .06, 40)), 2); lily('lilyC', .55, 10, .30, 18, ((.66, .12, 300), (.93, .05, 320)), 3)
     rhodo('rhoA'); rhodo('rhoB', .055, 4, 90, ((.70, .11, 325), (.92, .05, 350))); rhodo('rhoC', .085, 4, 40, ((.74, .12, 30), (.93, .05, 55)))
     grapes('graA'); grapes('graB', 7, .20, .0125, ((.72, .10, 165), (.93, .07, 140)))
-    moss('mosA'); moss('mosB', .26, .15, 2200, ((.58, .10, 165), (.83, .11, 140))); moss('mosC', .16, .14, 1500, ((.60, .115, 128), (.86, .13, 112)))
+    moss('mosA'); moss('mosB', .26, .15, 2200, ((.66, .08, 168), (.87, .085, 145))); moss('mosC', .16, .14, 1500, ((.68, .095, 130), (.89, .11, 112)))
     daisies('daiA'); daisies('daiB', col=((.80, .10, 78), (.95, .05, 95)), eye=(.74, .13, 45)); daisies('daiC', col=((.68, .115, 295), (.92, .05, 310)), eye=(.92, .09, 95)); daisies('daiD', .26, .046, 7, ((.88, .045, 350), (.95, .02, 60)), (.80, .13, 60))
     bubbles('bubA'); bubbles('bubB', .18, .030, 100, ((.84, .06, 20), (.95, .03, 50)))
     topiary('topA'); topiary('topB', ((1.55, .26), (1.05, .34)), .040, 900, ((.72, .115, 60), (.95, .05, 90))); topiary('topC', ((1.6, .46),), .055, 1900, ((.66, .125, 310), (.94, .045, 340)))
     hedge('hedA'); hedge('hedB', .60, .28, .30, 900, ((.66, .13, 355), (.92, .055, 20)))
     ribbon('ribA'); ribbon('ribB', 12, .36, .036, ((.56, .10, 175), (.82, .10, 150)))
-    staghorn('stagN', 1.0, .0062, 6, 3, .033, ((.72, .15, 16), (.95, .045, 50)), bump=.0019); brain('brainN', .42, 7, 21., .024, .74, ((.62, .135, 355), (.91, .06, 35))); fingers('puff', .26, 34, (.12, .20), (.030, .040), .0125, 1.15, ((.80, .115, 5), (.95, .04, 30)), 1.0)
+    staghorn('stagN', 1.0, .0062, 6, 3, .033, ((.72, .15, 16), (.95, .045, 50)), bump=.0019); fingers('puff', .26, 34, (.12, .20), (.030, .040), .0125, 1.15, ((.80, .115, 5), (.95, .04, 30)), 1.0)
     rock('rocA', .60, .70, 6); rock('rocB', .75, .55, 6, ((.68, .05, 300), (.86, .04, 50))); rock('rocC', .45, .95, 6, ((.70, .05, 350), (.87, .045, 60))); rock('pebA', .12, .6, 4); rock('pebB', .09, .7, 4, ((.76, .04, 40), (.90, .03, 70)))
 if __name__ == '__main__': t = time.time(); grow(); print('種', len(REG), sum(prims(q['file'])[0] for s in REG.values() for q in s) / 1e6, 'M', time.time() - t)

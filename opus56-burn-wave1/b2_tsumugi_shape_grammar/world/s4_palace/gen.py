@@ -13,6 +13,11 @@ def towers():
     for x, z, R, H, kd, rc, wc, kw in TOWERS: G('塔', ORG.sub(x, 0, z, yaw=0), R=R, H=H, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw})
 def halls():
     G('棟', ORG.sub(0, Y1, 16, w=64, h=14.5, d=16), col=W0, butt=1, bw=4.27, skip=()); G('寄棟', ORG.sub(0, Y1 + 14.6, 16, w=62.4, h=7.2, d=14.4), rcol=ROSE_R)
+def check():
+    """一点物（変換なしで置かれる網）が丘の敷地にあるかを、保存した現物から確かめる。外れたら書き出さずに止める"""
+    from kit import load
+    for o in B.objs:
+        D = load(os.path.basename(o['file']).replace('.tsg', '')); X = D['P'] if 'P' in D else D['CP'][:, :3]; lo, hi = X.min(0), X.max(0); c = (lo + hi) / 2; r = np.hypot(c[0] - O[0], c[2] - O[2]); far = np.hypot(X[:, 0] - O[0], X[:, 2] - O[2]).max(); print('一点物', os.path.basename(o['file']), '中心', c.round(1), '寸法', (hi - lo).round(1), '最遠半径', round(float(far), 1)); assert r < 112 and far < 116, '一点物が宮殿の敷地の外にある'
 def main():
-    G('主塔', ORG, r1=ROSE_R, r2=TEAL_R); towers(); halls(); court(); WG.wings(); WG._TW[:] = TOWERS; WG.bridges(); cliff(); harbour(); gardens(); site(); G.done(); return B.write()
+    G('主塔', ORG, r1=ROSE_R, r2=TEAL_R); towers(); halls(); court(); WG.wings(); WG._TW[:] = TOWERS; WG.bridges(); cliff(); harbour(); gardens(); site(); G.done(); check(); return B.write()
 if __name__ == '__main__': main()

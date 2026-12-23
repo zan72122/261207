@@ -96,7 +96,7 @@ def go(b):
 def story(b, rg, D):
     """小さな物語 1a：左の縁石の上をゆくヤドカリの行列／1c：割れ壺から転がった真珠"""
     sh = [(g_turban(.8, CC['peach']), TRS([0, .10, -.05], 160, .72)), (g_turret(.8, CC['lilac'], 7, .17, False), np.c_[rot([1, 0, 0], -62) * .82, [0, .24, .14]]), (g_turban(.8, CC['aqua']), TRS([0, .10, -.05], 160, .72)), (g_nautilus(.8, CC['coral']), TRS([0, .10, -.05], 90, .70)), (g_urchin(.8, CC['rose']), TRS([0, .10, -.02], 0, .68))]
-    U = np.array([2.9, 2.52, 2.14, 1.76, 1.22]) + .15
+    U = np.array([3.55, 3.18, 2.80, 2.43, 1.98])
     for i, (g, m) in enumerate(sh): b.part(f'ヤドカリ{i}', g_crab(1., g, m, [(.76, .115, 34), (.72, .12, 18), (.80, .10, 60), (.74, .11, 350), (.77, .11, 40)][i]).save(f's1_crab{i}', smooth=True)); s = [.21, .17, .19, .17, .14][i]; M = Ms([U[i]], -(HW - .135) + rg.normal(0, .015), .098, 180 + rg.normal(0, 9), s); b.put(f'ヤドカリ{i}', M)
     b.part('運ぶ真珠', g_pearl(1., None).save('s1_cpearl', smooth=True)); b.put('運ぶ真珠', Ms([U[4] + .15], -(HW - .135), .098, 0, .075), lch(.97, .03, 340)); b.count('物語1a ヤドカリ', 5)
     b.part('割れ壺', amphora().save('s1_jar', smooth=True)); b.put('割れ壺', Ms([13.6], -1.45, .012, 128, .95)); n = 46; t = rg.beta(1.1, 2.2, n) * 4.2; d = np.radians(35 + rg.normal(0, 16, n)); u = 13.6 + .15 - t * np.cos(d) * .92; x = np.clip(-1.45 + .42 + t * np.sin(d) * .85, -1.7, 1.75); r = rg.uniform(.018, .040, n); q = np.stack([u, x], 1); k = _apart(q, r); b.put('運ぶ真珠', Ms(u[k], x[k], -.004, 0, 2 * r[k]), lch(np.full(k.sum(), .97), .03, rg.choice([20., 80, 205, 300, 340], k.sum()))); b.count('物語1c こぼれ真珠', int(k.sum()))

@@ -60,7 +60,7 @@ def go(b):
     for n, (u, x) in enumerate(cut):
         f = s_and(scale_sd, s_circ((-x, u), RM, True), s_half((np.sign(x) * FW - x, 0), (np.sign(x), 0)) if abs(x) > FW - .3 else (lambda X: 0 * X[:, 0] + 1)); t = np.linspace(-RS, RS, 60); XX = np.stack(np.meshgrid(t, t), -1).reshape(-1, 2); v = f(XX) - .004
         if (v > 0).sum() < 25 or v.max() < .012: continue
-        PI, C, A = stone(f, bx, relief=kinds[n % 6], res=.006, edge_=.003, b=.0065, seed=200 + n, sand=.6); g.add(PI, 'tile', C * tint(at([u], [x]), rg), M=Ms([u], [x], -.0006)[0], aux=A)
+        PI, C, A = stone(f, bx, relief=kinds[n % 6], res=.0075, edge_=.0040, b=.0065, seed=200 + n, sand=.6); g.add(PI, 'tile', C * tint(at([u], [x]), rg), M=Ms([u], [x], -.0006)[0], aux=A)
     b.obj(g.save('s1_cut', smooth=True))
     medal(b, rg); sills(b, rg); border(b, rg); curb(b, rg); gold(b, rg); bed(b, rg)
 def wedge(a0, a1): return s_and(s_half((0, 0), (np.cos(a1), -np.sin(a1))), s_half((0, 0), (-np.cos(a0), np.sin(a0))))        # 角は +z から +x へ

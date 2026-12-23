@@ -1,5 +1,6 @@
 """配置：門・大階段・庭の骨格と散歩道、珊瑚垣の迷路、養い床、撒き物、痕跡と物語。G は gen.py の名前空間。"""
 from garden import *
+from scipy.spatial import cKDTree
 OBST = []                                        # 撒き物が避ける円 (x, z, r)
 def free(X, m=0.0):
     k = np.ones(len(X), bool)
@@ -26,7 +27,7 @@ def lay(b, g, rg, G):
     prof = np.array(prof); u = np.linspace(-1, 1, 25); X, J = np.meshgrid(u, np.arange(len(prof)), indexing='ij'); q = prof[J]; wear = .014 * np.exp(-(X / .45) ** 2) * (np.arange(len(prof))[J] % 6 < 4); P = np.stack([X * wd(q[..., 0]), q[..., 1] - wear, q[..., 0]], -1).reshape(-1, 3); M = np.c_[R, o]; k.add((xf(P, M), tri_grid(25, len(prof))[:, ::-1]), 'tile', paint(P, (.905, .034, 45), (.80, .085, 15), np.maximum(np.abs(X.ravel()) ** 6, .85 * np.isin(np.arange(len(prof))[J].ravel() % 6, (3, 4, 5))), f=.6, seed=111))
     zs = np.linspace(0, Z, 220); top = np.interp(zs, prof[:, 0], prof[:, 1])
     for s in (-1, 1):                            # 側壁：地面まで石積み、上に笠木と欄干
-        w = s * (wd(zs) + .22); g0 = np.array([gy(*W3(a, 0, d)[[0, 2]]) for a, d in zip(w, zs)]) - o[1] - .5; V = np.linspace(0, 1, 90); Y = g0[:, None] + (top + .02 - g0)[:, None] * V[None]; Zz = zs[:, None] + 0 * Y; row = np.floor(-Y / .42); e = np.minimum(np.minimum((Zz / .9 + .5 * (row % 2)) % 1, 1 - (Zz / .9 + .5 * (row % 2)) % 1) * .9, np.minimum((-Y) % .42, .42 - (-Y) % .42)); jn = 1 - ss(0, .03, e); Gd = np.stack([w[:, None] - s * .03 * jn, Y, Zz], -1).reshape(-1, 3); I = tri_grid(220, 90); k.add((xf(Gd, M), I if s < 0 else I[:, ::-1]), 'pearl', paint(Gd, (.885, .032, 60), (.80, .05, 25), jn.ravel() * .5, dL=.03, seed=112))
+        w = s * (wd(zs) + .22); g0 = np.array([gy(*W3(a, 0, d)[[0, 2]]) for a, d in zip(w, zs)]) - o[1] - .5; V = np.linspace(0, 1, 90); Y = g0[:, None] + (top + .02 - g0)[:, None] * V[None]; Zz = zs[:, None] + 0 * Y; row = np.floor(-Y / .42); e = np.minimum(np.minimum((Zz / .9 + .5 * (row % 2)) % 1, 1 - (Zz / .9 + .5 * (row % 2)) % 1) * .9, np.minimum((-Y) % .42, .42 - (-Y) % .42)); jn = 1 - ss(0, .03, e); Gd = np.stack([w[:, None] - s * .03 * jn, Y, Zz], -1).reshape(-1, 3); I = tri_grid(220, 90); k.add((xf(Gd, M), I if s < 0 else I[:, ::-1]), 'pearl', paint(Gd, (.880, .036, 335), (.80, .06, 330), jn.ravel() * .7, dL=.03, seed=112))
         path = np.stack([s * (wd(zs) + .12), top + .02, zs], 1); p, j = sweep(path, mold((-.17, -.06), (.17, -.06), (.17, .06), arc((.15, .07), .03, -45, 90, 4), arc((-.15, .07), .03, 90, 225, 4))[::-1], up=(0, 1, 0)); k.add((xf(p, M), j), 'pearl', (.905, .028, 65)); p, j = sweep(path + [0, .80, 0], mold(arc((.06, 0), .07, -90, 90, 8), arc((-.06, 0), .07, 90, 270, 8))[::-1], up=(0, 1, 0)); k.add((xf(p, M), j), 'pearl', (.91, .030, 40))
         for d in np.arange(.45, Z - .2, .34): h = np.interp(d, zs, top); b.put('欄', TRS(W3(s * (wd(d) + .12), h + .11, d), 0, 1))
         for d in (0.05, *[np.interp(-.18 * m, -top[::-1] * -1, zs[::-1]) for m in ()], Z): b.put('親柱', np.c_[R, W3(s * (wd(d) + .14), np.interp(d, zs, top) + .02, d)])
@@ -66,15 +67,14 @@ def lay(b, g, rg, G):
     for j in range(3): q = Mz[v == j]; T = np.stack([mul(np.c_[np.stack([np.array([np.cos(np.radians(a)), (gy(x + .5 * np.cos(np.radians(a)), z - .5 * np.sin(np.radians(a))) - gy(x - .5 * np.cos(np.radians(a)), z + .5 * np.sin(np.radians(a)))), -np.sin(np.radians(a))]), [0, 1., 0], [np.sin(np.radians(a)), 0, np.cos(np.radians(a))]], 1), [x, gy(x, z) - .12, z]], TRS(s=(1, k, 1))) for (x, z, a), k in zip(q, h[v == j])]); b.put(f'垣{j}', T, tint(20, .015))
     OBST.extend([(cx + (a + .5 - nx / 2) * cs, cz + (d + .5 - nz / 2) * cs, .9) for a in range(nx) for d in range(nz)]); p = np.array([cx, gy(cx, cz), cz]); b.put('大貝', TRS(p + [0, .0, 0], 60, .9)); [b.put('燈柱', TRS([cx + s * 1.9, gy(cx + s * 1.9, cz) - .03, cz + .9])) for s in (-1, 1)]
     # ---- 養い床：斜面を下る貝皿の棚。等高線に沿う列 → 皿 → 蛤と真珠
-    C0 = poisson([-52, -121], [-27, -99], lambda x, z: 1.9 + 1.5 * (0.5 + .5 * np.sin(x * .9 + z * .7)), 60000, 11, keep=lambda x, z: ((ground(x, z) > -15) & (np.abs(x + 39 + (z + 110) * .12) < 9.5 + 1.5 * np.sin(z * .6))).astype(float)); C0 = C0[free(C0, .3)]; ns = 0
-    from scipy.spatial import cKDTree
-    dd = cKDTree(C0).query(C0, 2)[0][:, 1]
-    for j, ((x, z), d) in enumerate(zip(C0, dd)):
-        r = min(d * .70, 2.3) * g.rg.uniform(.94, 1.05); y = gy(x, z) + .40 * r; T = TRS([x, y, z], g.rg.uniform(0, 360), (r, max(r, 1.35), r)); b.put(f'皿{j % 3}', T, tint(g.rg.uniform(0, 360), .014)); OBST.append((x, z, r * .9)); m = int(g.rg.integers(1, 5)); yy = y - .19 * max(r, 1.35)
-        if j == int(np.argmin(np.hypot(C0[:, 0] + 38, C0[:, 1] + 110))): b.put('大貝', TRS([x, yy, z], 25, r * .82)); continue
-        for t in range(m): a = g.rg.uniform(0, 6.28); q = r * (.05 if m == 1 else .52); s = r * g.rg.uniform(.28, .42) * (1.7 if m == 1 else 1); b.put('大貝', TRS([x + np.sin(a + t * 6.28 / m) * q, yy, z + np.cos(a + t * 6.28 / m) * q], g.rg.uniform(-50, 70), s), tint(g.rg.uniform(0, 360), .025))
-        b.put(f'珠{j % 3}', TRS([x + .1, yy, z + .35 * r], 40 * j, r * 1.1)); ns += m
-    print('皿', len(C0), '貝', ns); big = C0[np.argmin(np.hypot(C0[:, 0] + 38, C0[:, 1] + 110))]
+    b.obj(cascade().save('casc', 60)[0]); C0 = poisson([CASC[0], CASC[2]], [CASC[1], CASC[3]], .95, 60000, 11); Y0, f0, mk, _, _ = terrace(C0[:, 0], C0[:, 1]); q = np.stack([terrace(C0[:, 0] + a, C0[:, 1] + c)[0] for a, c in ((.3, 0), (-.3, 0), (0, .3), (0, -.3))]); k = (mk > .99) & (np.abs(q - Y0).max(0) < .05) & free(C0, .2); C0, Y0 = C0[k], Y0[k]; j0 = int(np.argmin(np.hypot(C0[:, 0] + 39, C0[:, 1] + 106))); v = g.rg.random(len(C0))
+    for j, ((x, z), y) in enumerate(zip(C0, Y0)):
+        if j == j0: b.put('大貝', TRS([x, y - .06, z], 25, 1.75)); continue
+        if np.hypot(x - C0[j0, 0], z - C0[j0, 1]) < 2.2: continue
+        if v[j] < .45: b.put('大貝', TRS([x, y - .02, z], g.rg.uniform(-50, 70), g.rg.uniform(.30, .62)), tint(g.rg.uniform(0, 360), .025))
+        elif v[j] < .80: b.put(f'珠{j % 3}', TRS([x, y - .005, z], 40 * j, g.rg.uniform(1.2, 2.4)))
+        else: b.put(['花0', '珊4', '貝3', '花1'][j % 4], TRS([x, y - .01, z], 70 * j, g.rg.uniform(1.0, 1.7)))
+    a = np.linspace(0, 6.28, 40)[:-1]; [OBST.append((-37.75 + .15 * r * np.cos(t) + r * np.sin(t), -109.5 + r * np.cos(t), 2.2)) for r in (0, 3, 6, 9.6) for t in a]; print('養い床の貝と珠', len(C0), '大貝', C0[j0].round(1), round(Y0[j0], 2))
     # ---- 散歩道：骨格の折れ点を滑らかにつなぎ、三列の敷石・縁の貝・燈柱を along で
     f = foot; roads = [[(f[0], f[2]), (-31, -27.5), (-33.5, -36), (-36, -47), (-32, -60), (-41, -78), (-37, -95), (-25.5, -106), (-28, -121), (-34, -133), (-20, -138)], [(f[0], f[2]), (-32, -20), (-37.5, -16.8)], [(-33.5, -36), (-45, -34), (-57, -33.5)], [(-55.6, -13), (-60, -9), (-62, -6.4)]]; line = []; cr = None
     for jr, q in enumerate(roads):

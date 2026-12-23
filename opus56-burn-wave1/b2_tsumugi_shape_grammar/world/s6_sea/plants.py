@@ -1,7 +1,7 @@
 """6b 海藻の部品：大昆布（浮き袋つきの葉が連なる）・帯昆布・海草・羽藻・扇藻。潮(+z)へたなびく形で彫り、置くときに向きと剪断で曲げる。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
-LEAF = dict(MATS['weed'], trans=.55, trans_col=lcl(.975, .045, 105), rough=.36, sheen=[.05, .06, .04])
+LEAF = dict(MATS['weed'], trans=.55, trans_col=lcl(.98, .025, 100), rough=.36, sheen=[.05, .06, .04])
 def mixc(a, b, w): w = np.clip(np.asarray(w, float), 0, 1)[..., None]; return np.asarray(a) * (1 - w) + np.asarray(b) * w
 def ribbons(C, S, w, th, ruf=0., rf=9., ph=0., cup=.0, nv=5):
     """帯の束：中心線 C(n,k,3)、幅の向き S(n,k,3)、幅 w(n,k)。縁だけが波打つ薄い葉（両面・縁で厚み0）。戻り値 (P,I,長さの割合,幅の位置)"""
@@ -9,7 +9,7 @@ def ribbons(C, S, w, th, ruf=0., rf=9., ph=0., cup=.0, nv=5):
     P = np.concatenate([(X + h).reshape(-1, 3), (X - h).reshape(-1, 3)]); I0 = tri_grid(k, nv); I1 = (I0[None] + (np.arange(n) * k * nv)[:, None, None]).reshape(-1, 3); m = n * k * nv; u = np.tile(np.broadcast_to(t[None, :, None], (n, k, nv)).ravel(), 2); vv = np.tile(np.broadcast_to(v[None, None], (n, k, nv)).ravel(), 2); return P, np.concatenate([I1, I1[:, ::-1] + m]), u, vv
 def balls(P, r, nu=8, nv=6, sy=1.5):
     a = np.arange(nu) * 2 * np.pi / nu; b = np.linspace(0, np.pi, nv); A, B = np.meshgrid(a, b, indexing='ij'); Q = np.stack([np.sin(B) * np.cos(A), np.cos(B) * sy, np.sin(B) * np.sin(A)], -1).reshape(-1, 3); r = np.broadcast_to(np.asarray(r, float), (len(P),)); I = tri_grid(nu, nv, True)[:, ::-1]; return (P[:, None] + Q[None] * r[:, None, None]).reshape(-1, 3), (I[None] + (np.arange(len(P)) * len(Q))[:, None, None]).reshape(-1, 3)
-GOLD, JADE, TEAL, PINK, WINE = (.92, .085, 96), (.82, .080, 148), (.84, .065, 182), (.90, .060, 15), (.80, .090, 355)
+GOLD, JADE, TEAL, PINK, WINE = (.935, .062, 90), (.86, .052, 155), (.87, .048, 190), (.92, .050, 15), (.80, .090, 355)
 def kelp(name, seed, H=16., stipes=4, base=JADE, tip=GOLD, step=.34):
     """大昆布：根株から数本の茎、先へ行くほど潮になびき、水面近くで横へ流れる"""
     rg = np.random.default_rng(seed); g = Geo()
@@ -40,7 +40,7 @@ def lettuce(name, seed, n=9, R=.32, base=(.74, .12, 135), tip=(.90, .09, 115)):
     return g.save(name, smooth=True)
 def plants(b):
     b.mat('s6_leaf', **LEAF)
-    for i, (H, n, a, t) in enumerate(((17., 4, JADE, GOLD), (14., 3, (.80, .070, 165), (.93, .055, 60)), (21., 4, TEAL, (.93, .06, 110)))): b.part(f'大昆布{i}', kelp(f's6_kelp{i}', 10 + i, H, n, a, t, step=.40))
+    for i, (H, n, a, t) in enumerate(((17., 4, JADE, GOLD), (14., 3, (.86, .045, 200), (.94, .045, 45)), (21., 4, TEAL, (.94, .045, 105)))): b.part(f'大昆布{i}', kelp(f's6_kelp{i}', 10 + i, H, n, a, t, step=.40))
     for i, (n, L, a, t) in enumerate(((11, 6., JADE, GOLD), (9, 4.2, (.80, .070, 172), (.92, .06, 120)), (9, 5., (.86, .065, 12), (.94, .045, 50)))): b.part(f'帯昆布{i}', beltkelp(f's6_belt{i}', 20 + i, n, L, a, t))
     for i in range(4): b.part(f'海草{i}', grass(f's6_grass{i}', 30 + i, 14 + 2 * i, .7 + .15 * i, *(((.76, .085, 155), (.92, .07, 112)), ((.80, .07, 175), (.94, .05, 130)))[i % 2]))
     b.part('羽藻0', feather('s6_feat0', 40)); b.part('羽藻1', feather('s6_feat1', 41, 8, .8, (.78, .085, 312), (.92, .05, 330))); b.part('あおさ0', lettuce('s6_lett0', 50, 9, .32, (.80, .10, 140), (.93, .07, 115))); b.part('あおさ1', lettuce('s6_lett1', 51, 8, .30, (.78, .10, 10), (.92, .06, 40)))

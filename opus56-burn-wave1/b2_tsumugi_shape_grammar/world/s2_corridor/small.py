@@ -83,7 +83,7 @@ def swag(sag=1.0, n=62, drop=True, seed=0):
     return k
 def drape(i=0):
     """潮に揺れる海藻の薄絹：アーチの脇に吊られ、中ほどで金の輪に束ねられて裾が潮下(-x,+z)へ流れる。上端 y=0、長さ 5.6"""
-    k = Kit(); nu, nv = 90, 130; U, V = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv), indexing='ij'); w = np.interp(V, [0, .35, .55, .62, .8, 1], [.62, .50, .22, .16, .34, .50]); ph = U * 11 + 2.0 * V; f = .075 * np.sin(ph) * (.5 + .7 * V) * np.interp(V, [0, .5, .6, .7, 1], [1, .7, .35, .7, 1.2]); fl = ss(.62, 1.0, V); G = np.stack([U * w + .30 * V * (V < 2) - .75 * fl * (.6 + .4 * U), -5.3 * V + .5 * fl ** 2 * (.5 + .5 * np.sin(U * 3 + 1)), f + .25 * fl + .10 * np.sin(V * 9)], -1); P, I = thick(G, .006); c = [((.945, .020, 175), (.90, .040, 180)), ((.945, .022, 350), (.90, .045, 355)), ((.945, .022, 95), (.91, .045, 110))][i % 3]; k.add((P, I), 's2_silk', ribc(P, c, np.tile((.5 + .5 * np.sin(ph) * .8).ravel(), 2) * .8 + .2 * np.tile((V > .97).ravel(), 2))); y = 5.3 * .61; k.add(torus_ring(.17, .022, 0, 40, 10), 'gold', None, M=TRS([.185, -y, .10])); e = np.stack([G[::6, -1]], 0)[0]; k.balls(e - [0, .02, 0], .020); return k
+    k = Kit(); nu, nv = 90, 130; U, V = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv), indexing='ij'); w = np.interp(V, [0, .35, .55, .62, .8, 1], [.62, .50, .22, .16, .34, .50]); ph = U * 11 + 2.0 * V; f = .075 * np.sin(ph) * (.5 + .7 * V) * np.interp(V, [0, .5, .6, .7, 1], [1, .7, .35, .7, 1.2]); fl = ss(.62, 1.0, V); G = np.stack([U * w + .30 * V * (V < 2) - .75 * fl * (.6 + .4 * U), -5.3 * V + .5 * fl ** 2 * (.5 + .5 * np.sin(U * 3 + 1)), f + .25 * fl + .10 * np.sin(V * 9)], -1); P, I = thick(G, .006); c = [((.965, .014, 180), (.935, .030, 185)), ((.965, .014, 350), (.935, .030, 355)), ((.965, .014, 95), (.94, .030, 110))][i % 3]; k.add((P, I), 's2_silk', ribc(P, c, np.tile((.5 + .5 * np.sin(ph) * .8).ravel(), 2) * .8 + .2 * np.tile((V > .97).ravel(), 2))); y = 5.3 * .61; k.add(torus_ring(.17, .022, 0, 40, 10), 'gold', None, M=TRS([.185, -y, .10])); e = np.stack([G[::6, -1]], 0)[0]; k.balls(e - [0, .02, 0], .020); return k
 def seahorse():
     """像：真珠の竜の落とし子（高さ約2.1m、台の上に立つ）"""
     from sculpt import Clay, bake, polygonize
@@ -128,11 +128,11 @@ def broken():
     k = Kit(); s = Kit(); s.join(shaft('bundle')); P, I, C, A, S = s.g.arrays(); J = I[S == s.g.m.index('pearl')]
     for y, sg, sd in ((2.35, 1, 3), (3.75, -1, 4)): q, i = rough_cut(P, J, y, sg, sd); u, inv = np.unique(i, return_inverse=True); k.add((q[u], inv.reshape(-1, 3)), 'pearl', mixc(C[u], lch(.86, .05, 40) + 0 * q[u], .15))
     rg = np.random.default_rng(4); br = []
-    for a in range(7): t = np.linspace(0, 1, 26); A0 = a * .897; r = .27 + .17 * np.sin(np.pi * t) * (1 + .3 * np.sin(a * 2)); th = A0 + 1.1 * t * (1 if a % 2 else -1) + .2 * np.sin(5 * t + a); br.append((np.stack([np.sin(th) * r, 1.55 + 3.0 * t, np.cos(th) * r], 1), .046 - .014 * np.abs(2 * t - 1) + .004 * np.sin(t * 40), 0))
+    for a in range(7): t = np.linspace(0, 1, 26); A0 = a * .897; r = .27 + .17 * np.sin(np.pi * t) * (1 + .3 * np.sin(a * 2)); th = A0 + 1.1 * t * (1 if a % 2 else -1) + .2 * np.sin(5 * t + a); br.append((np.stack([np.sin(th) * r, 1.55 + 3.0 * t, np.cos(th) * r], 1), .040 - .012 * np.abs(2 * t - 1) + .004 * np.sin(t * 40), 0))
     tw = []
     for a in range(64): m = br[a % 7][0]; j = rg.integers(3, 23); o = norm(m[j] * [1, 0, 1]); tw += branch(rg, m[j], o + [0, .7, 0], .11, .017, 2, (2, 3), (22, 45), (.7, .9), .75, 9, .2)
-    P, I = skin([(p, r, 0) for p, r, _ in br], .0155, .9); k.add((P, I), 'coral', mixc(lch(.86, .070, 30) + 0 * P, lch(.93, .035, 60) + 0 * P, ss(-.3, .5, fbm(P, 3, 3, 5)))); P, I, K = tubes(tw, 8, 6); k.add((P, I), 'coral', mixc(lch(.84, .085, 25) + 0 * P, lch(.94, .035, 60) + 0 * P, ss(.30, .62, np.hypot(P[:, 0], P[:, 2])))); T = np.array([p[-1] for p, r, d in tw if d == 2]); k.balls(T, .021, (.94, .03, 20)); fl = flower(0)
-    for t in T[::11]: o = norm(t * [1, 0, 1]); k.join(fl, mul(TRS(t - [0, .10, 0], np.degrees(np.arctan2(o[0], o[2])), .62), TRS()))
+    P, I = skin([(p, r * (1 + .12 * np.sin(np.arange(len(r)) * 1.9)), 0) for p, r, _ in br], .0185, .9); k.add((P, I), 'coral', mixc(lch(.90, .045, 40) + 0 * P, lch(.945, .022, 75) + 0 * P, ss(-.3, .5, fbm(P, 3, 3, 5)))); P, I, K = tubes(tw, 8, 6); k.add((P, I), 'coral', mixc(lch(.84, .085, 25) + 0 * P, lch(.94, .035, 60) + 0 * P, ss(.30, .62, np.hypot(P[:, 0], P[:, 2])))); T = np.array([p[-1] for p, r, d in tw if d == 2]); k.balls(T, .021, (.94, .03, 20)); fl = flower(0)
+    for t in T[::24]: o = norm(t * [1, 0, 1]); k.join(fl, mul(TRS(t - [0, .10, 0], np.degrees(np.arctan2(o[0], o[2])), .62), TRS()))
     return k
 def rubble(i):
     """落ちた破片：0=柱胴の輪切り 1=透かしの折れ枝 2=切石 3=軒の貝"""

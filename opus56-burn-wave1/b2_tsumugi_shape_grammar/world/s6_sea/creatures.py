@@ -166,7 +166,7 @@ def giants(b):
 def mats(b): b.mat('s6_fin', **FIN); b.mat('s6_skin', **SKIN); b.mat('s6_bell', **BELL); b.mat('s6_lace', **dict(BELL, trans=.45, trans_col=lcl(.96, .02, 60))); b.mat('s6_shell', **dict(MATS['pearl_s'], rough=.38, nacre=.30))
 def greeters(b):
     """姫の指先へ寄る蝶魚：体長 5cm を 0.3mm 前後の辺で彫る（A帯）"""
-    for i, (be, ph) in enumerate(((.040, .9), (.050, 3.4))): b.part(f'蝶魚{i}', species('butter', (300, 132), ph).save(f's6_greet{i}', be, ph))
+    for i, (be, ph) in enumerate(((.040, .9), (.050, 3.4))): b.part(f'蝶魚{i}', species('butter', (224, 100), ph).save(f's6_greet{i}', be, ph))
 if __name__ == '__main__':
     s = Stage('testfish'); mats(s.b); fishes(s.b); giants(s.b)
     for k, n in enumerate(s.b.parts): s.b.put(n, TRS([k, 0, 0]))

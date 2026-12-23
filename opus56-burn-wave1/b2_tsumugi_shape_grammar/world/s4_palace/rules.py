@@ -78,7 +78,7 @@ def _(g, s):
     R, H, kd = s.a['R'], s.a['H'], s.a['roof']; hd = s.a.get('head', 1.0); Rt = round(R * .86 * hd, 2); body = H - RK[kd] * Rt - 1.0 - 2.4 * Rt / 3; P(ring('base', R), s, t=wt(s)); N = max(8, int(2 * np.pi * R / 2.3) // 2 * 2); top = min(6.5, max(3.6, body * .17)); mid = min(8.5, max(3.8, body * .20)); low = body - top - mid - 1.6 - 1.7 - 1.6; R1, R2 = round(R * .95, 2), round(R * .90, 2)
     for q in s.polar(3, r=R + .02, a0=rg.uniform(-50, 50)): P(barn(int(rg.integers(0, 3))), q.sub(y=rg.uniform(1.9, 3.2)), k=rg.uniform(.7, 1.4))
     if s.a.get('ban') is not None: P(banner(s.a['ban'], 1.5, 5.5), s.sub(y=round(low, 2) - .4).polar(1, r=R1, a0=s.a.get('bana', 0))[0])
-    y = 0.; g('静かな段', s.sub(h=round(low, 2)), R=R, R1=R1); y += round(low, 2); g('見切り', s.sub(y=y), mk='string', R=R1); g('帯', s.sub(y=y + .5), R=R1, k=.9); P(drum(R1, R1, 1.6, 0), s.sub(y=y), t=wt(s)); g('見切り', s.sub(y=y + 1.1), mk='string', R=R1); y += 1.6
+    y = 0.; g('静かな段', s.sub(h=round(low, 2)), R=R, R1=R1); y += round(low, 2); g('見切り', s.sub(y=y), mk='string', R=R1); g('帯', s.sub(y=y + .5), R=R1, k=.9); P(drum(R1, R1, 1.6, 0), s.sub(y=y), t=wt(s)); g('見切り', s.sub(y=y + 1.1), mk='string', R=R1); y += 1.6; P(disc(R1), s.sub(y=y - .06))
     g('窓の段', s.sub(y=y, h=round(mid, 2)), R=R2, N=N); y += round(mid, 2); g('露台', s.sub(y=y), R=R2, crest=s.a.get('crest', 'shell')); P(disc(R2), s.sub(y=y + 1.66)); y += 1.68
     if s.a.get('tur'):
         for qs in s.sub(y=y + 1.0).polar(s.a['tur'], r=R2 + .3, a0=45): g('小塔', qs, r=round(R * .24, 2), h=round(top * .8, 2), rcol=s.a['rcol'], a0=0)

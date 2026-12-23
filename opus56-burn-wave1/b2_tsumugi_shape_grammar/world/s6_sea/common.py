@@ -18,6 +18,40 @@ def basis(T, up=(0, 1, 0), roll=None):
     return np.stack([X, Y, T], -1)
 def place(P, R, s=1.0): s = np.broadcast_to(np.asarray(s, float).reshape(-1, 1, 1) if np.ndim(s) else np.asarray(s, float), (len(P), 1, 1)); return np.concatenate([R * s, np.asarray(P, float)[:, :, None]], -1)
 def lathe_like(path, R, prof, n): """線に沿う断面の網。prof(t,ang)->(横,縦) の倍率"""
+import numba as nb
+@nb.njit(cache=True)
+def _bins(P, I, nx, nz, c):
+    st = np.zeros(nx * nz + 1, np.int64)
+    for ps in range(2):
+        if ps == 1: st = np.cumsum(st); ad = np.empty(st[-1], np.int32); fl = st.copy()
+        for f in range(len(I)):
+            a, b, d = P[I[f, 0]], P[I[f, 1]], P[I[f, 2]]; x0 = int((min(a[0], b[0], d[0]) + 1000) / c); x1 = int((max(a[0], b[0], d[0]) + 1000) / c); z0 = int((min(a[2], b[2], d[2]) + 1400) / c); z1 = int((max(a[2], b[2], d[2]) + 1400) / c)
+            for i in range(max(x0, 0), min(x1, nx - 1) + 1):
+                for j in range(max(z0, 0), min(z1, nz - 1) + 1):
+                    k = i * nz + j
+                    if ps == 0: st[k + 1] += 1
+                    else: ad[fl[k]] = f; fl[k] += 1
+    return st, ad
+@nb.njit(cache=True)
+def _hit(P, I, st, ad, nx, nz, c, X, Z, H):
+    for q in range(len(X)):
+        i = int((X[q] + 1000) / c); j = int((Z[q] + 1400) / c); best = -1e9
+        if i < 0 or j < 0 or i >= nx or j >= nz: continue
+        for t in range(st[i * nz + j], st[i * nz + j + 1]):
+            a, b, d = P[I[ad[t], 0]], P[I[ad[t], 1]], P[I[ad[t], 2]]; e = (b[0] - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (b[2] - a[2])
+            if abs(e) < 1e-12: continue
+            u = ((X[q] - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (Z[q] - a[2])) / e; v = ((b[0] - a[0]) * (Z[q] - a[2]) - (X[q] - a[0]) * (b[2] - a[2])) / e
+            if u >= -1e-5 and v >= -1e-5 and u + v <= 1.00001: best = max(best, a[1] + u * (b[1] - a[1]) + v * (d[1] - a[1]))
+        if best > -1e8: H[q] = best
+    return H
+_SB = None
+def stick(x, z):
+    """実際に彫った海底の網の高さ（三角形を平面へ投じて引く）。小物・株を浮かせも埋もれさせもしないため"""
+    global _SB
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); h = ground(x, z)
+    if not os.path.exists(path('s6_seabed')): return h
+    if _SB is None: d = load('s6_seabed'); P, I = d['P'].astype(np.float64), d['I'].astype(np.int64); _SB = (P, I) + _bins(P, I, 800, 760, 2.5)
+    P, I, st, ad = _SB; return _hit(P, I, st, ad, 800, 760, 2.5, x.ravel().copy(), z.ravel().copy(), h.ravel().copy()).reshape(x.shape)
 class Stage:
     """段：一つの主題（海底・魚・海藻…）が作った袋を保存し、後で合わせる"""
     def __init__(s, name): s.name = name; s.b = Bag('s6', name); s.t = time.time()

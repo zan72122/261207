@@ -9,9 +9,9 @@ def occ(x, z):
     global _O
     if _O is None: f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'occ.npz'); _O = np.unpackbits(np.load(f)['H'])[:950000].reshape(1000, 950).astype(bool) if os.path.exists(f) else np.zeros((1000, 950), bool)
     return _O[np.clip(((np.asarray(x) + 1000) / 2).astype(int), 0, 999), np.clip(((np.asarray(z) + 1400) / 2).astype(int), 0, 949)]
-def pathd(x, z):
-    from scipy.spatial import cKDTree
-    return cKDTree(np.concatenate([PATH[:, [0, 2]], CORR[:, [0, 2]]])).query(np.stack([x, z], 1))[0]
+from scipy.spatial import cKDTree
+_PT = cKDTree(np.concatenate([PATH[:, [0, 2]], CORR[:, [0, 2]]]))
+def pathd(x, z): return _PT.query(np.stack([x, z], 1))[0]
 def free(x, z, m=0.):
     """1=自分の土地。姫の道・回廊・左右の庭・宮殿の上・他区画が使っている床を除く。m=余白(m)"""
     x, z = np.asarray(x, float), np.asarray(z, float); d = pathd(x, z); ok = (d > 9 + m) & ~((x > -78 - m) & (x < 0) & (z > -70 - m) & (z < 26)) & ~((x > 0) & (x < 66 + m) & (z > -72 - m) & (z < 27 + m)) & (np.hypot(x, z + 205) > 90 + m) & (np.hypot(x - EYE[0], z - EYE[2]) > 16 + m) & ~occ(x, z)
@@ -23,10 +23,10 @@ def behind_head(x, z, top=20.):
 def sway(x, z, a=.16, b=.14):
     """その場の潮：TIDE に渦(curl)を足した水平のずれ（高さ1mあたり）"""
     c = curl(np.stack([x, 0 * x + 5., z], 1) / 46., .55, 61); return TIDE * a * (.8 + 1.3 * fbm(np.stack([x, 0 * x, z], 1), 1 / 70., 2, 62).astype(float))[:, None] + c * [1, 0, 1] * b * .9
-def plant(b, names, X, s, rg, w=None, sink=.12, shear=.16, tint=.07, hue_=None, yawv=26.):
+def plant(b, names, X, s, rg, w=None, sink=.12, shear=.16, tint=.07, hue_=None, yawv=34.):
     """株を植える：向きは潮、幹は剪断で曲げる"""
     if not len(X): return 0
-    x, z = X[:, 0], X[:, 1]; s = np.broadcast_to(s, (len(X),)); M = TRSn(np.stack([x, ground(x, z) - sink * s, z], 1), YAW + rg.normal(0, yawv, len(X)), s); M[:, :, 1] += sway(x, z, shear, shear * .9) * s[:, None]; q = rg.choice(len(names), len(X), p=w); t = np.exp(rg.normal(0, tint, (len(X), 3)))
+    x, z = X[:, 0], X[:, 1]; s = np.broadcast_to(s, (len(X),)); M = TRSn(np.stack([x, stick(x, z) - sink * s, z], 1), YAW + rg.normal(0, yawv, len(X)), s); M[:, :, 1] += sway(x, z, shear, shear * .9) * s[:, None]; q = rg.choice(len(names), len(X), p=w); t = np.exp(rg.normal(0, tint, (len(X), 3)))
     if hue_ is not None: t = t * hue_(x, z)
     for i, n in enumerate(names):
         if (q == i).any(): b.put(n, M[q == i], t[q == i])
@@ -38,8 +38,16 @@ def region(kind):
         if kind == '森': return np.clip(west * ss(-.10, .12, n + .3 * m) * .95 + gor * .75 + foot * .5 + east * .55 * ss(.02, .16, n), 0, 1)
         if kind == '原': return np.clip(ss(.02, .16, m + .3 * n) * (ss(-300, -260, x) * ss(300, 260, x) * ss(-300, -260, z) * ss(80, 64, z)), 0, 1)
     return f
+def plan():
+    """岩群の骨格：谷の縁・丘の裾・林の縁・右の野に、間隔を保って中心と半径を決める（海底の吹きだまりと共有する）"""
+    C = poisson([-290, -300], [290, 70], 24, 6000, 11, lambda x, z: np.clip(.9 * np.exp(-((np.abs(z + 86 + .1 * x) - 24) / 9.) ** 2) * (np.abs(x) < 250) + .8 * (np.abs(np.hypot(x, z + 205) - 134) < 10) * (z > -150) + .22 * region('森')(x, z) + .10 * (x > 70), 0, 1)); rg = np.random.default_rng(6060); L = []
+    for x, z in C:
+        r = float(rg.uniform(4.5, 9.5)) * (1.25 if abs(x) > 90 else 1); k = r * 1.3
+        if np.hypot(x + 96, z - 17) > 24 and free(np.array([x]), np.array([z]), k)[0] and all(np.hypot(x - a, z - c) > k + q * 1.3 for a, c, q in L) and not behind_head(np.array([x]), np.array([z]), 14.)[0]: L.append((float(x), float(z), r))
+        if len(L) >= 46: break
+    return L
 def build():
-    nb.set_num_threads(2); s = Stage('forest'); b = s.b; plants(b); coral_parts(b); rock_parts(b); rg = np.random.default_rng(606); g = Grammar(b, 607); busy = []
+    nb.set_num_threads(1); s = Stage('forest'); b = s.b; plants(b); coral_parts(b); rock_parts(b); rg = np.random.default_rng(606); g = Grammar(b, 607); busy = []
     def ok(x, z, r): return bool(free(np.array([x]), np.array([z]), r)[0]) and all(np.hypot(x - a, z - c) > r + q for a, c, q in busy)
     def rock(nm, x, z, k, sink=.4, yaw=None, cover=1.): put_rock(b, rg, nm, x, z, k, rg.uniform(0, 360) if yaw is None else yaw, sink, cover=cover); b.count('岩')
     # ---- 岩群の文法：群 → 主岩（岩柱|天然橋|段礁）→ 裾の礁 → 転石 → 欠けた岩屑
@@ -55,17 +63,13 @@ def build():
     def _(g, q): rock(f'段礁{g.rg.integers(3)}', *q.o[[0, 2]], g.rg.uniform(.28, .62) * q.a['r'] / 8, .5)
     @g.rule('転石')
     def _(g, q): j = g.rg.normal(0, .15 * q.a['r'], 2); rock(f'転石{g.rg.integers(3)}', q.o[0] + j[0], q.o[2] + j[1], g.rg.lognormal(-.1, .5), .35, cover=.7)
-    # 群れの中心：谷の縁・丘の裾・林の縁・右の野
-    C = poisson([-290, -300], [290, 70], 24, 6000, 11, lambda x, z: np.clip(.9 * np.exp(-((np.abs(z + 86 + .1 * x) - 24) / 9.) ** 2) * (np.abs(x) < 250) + .8 * (np.abs(np.hypot(x, z + 205) - 134) < 10) * (z > -150) + .22 * region('森')(x, z) + .10 * (x > 70), 0, 1)); nrock = 0
-    for x, z in C:
-        r = float(rg.uniform(4.5, 9.5)) * (1.25 if abs(x) > 90 else 1); k = r * 1.3
-        if ok(x, z, k) and not behind_head(np.array([x]), np.array([z]), 14.)[0]: busy.append((x, z, k)); g('群', Scope((x, 0, z), a=dict(r=r))); nrock += 1
-        if nrock >= 46: break
+    for x, z, r in plan(): busy.append((x, z, r * 1.3)); g('群', Scope((x, 0, z), a=dict(r=r)))
+    nrock = len(busy)
     # ---- 6b の目玉：右の庭の下、都市との境に立つ「藻の門」…大きな天然橋と昆布の並木
-    X = poisson([-300, -300], [300, 60], lambda x, z: 5.2 + 4 * np.clip(fbm(np.stack([x, 0 * x, z], 1), 1 / 30., 2, 74), -.4, .6), 60000, 12, region('森')); clear = np.array([all(np.hypot(x - a, z - c) > q * .62 for a, c, q in busy) for x, z in X]); X = X[free(X[:, 0], X[:, 1], 2.) & clear]; k = np.clip(rg.lognormal(.0, .34, len(X)), .45, 1.75); e = behind_head(X[:, 0], X[:, 1], 18 * k.max()); X, k = X[~e], k[~e]; hz = lambda x, z: mixc(np.ones(3), lch(.90, .07, 200) / lch(.90, .07, 200).max(), ss(-.15, .25, fbm(np.stack([x, 0 * x, z], 1), 1 / 60., 2, 75))); n1 = plant(b, ['大昆布0', '大昆布1', '大昆布2'], X, k, rg, [.42, .36, .22], shear=.20, hue_=hz)
-    X = poisson([-300, -300], [300, 70], 3.0, 60000, 13, lambda x, z: .55 * region('森')(x, z) + .12 * region('原')(x, z)); X = X[free(X[:, 0], X[:, 1], 1.5)]; X = X[~behind_head(X[:, 0], X[:, 1], 5.)]; n2 = plant(b, ['帯昆布0', '帯昆布1', '帯昆布2'], X, np.clip(rg.lognormal(-.25, .35, len(X)), .3, 1.4), rg, [.45, .35, .20], shear=.18)
+    X = poisson([-300, -300], [300, 60], lambda x, z: 5.2 + 4 * np.clip(fbm(np.stack([x, 0 * x, z], 1), 1 / 30., 2, 74), -.4, .6), 60000, 12, region('森')); clear = np.array([all(np.hypot(x - a, z - c) > q * .62 for a, c, q in busy) for x, z in X]); X = X[free(X[:, 0], X[:, 1], 2.) & clear & (np.hypot(X[:, 0] + 96, X[:, 1] - 17) > 17)]; k = np.clip(rg.lognormal(.0, .34, len(X)), .45, 1.75); e = behind_head(X[:, 0], X[:, 1], 18 * k.max()); X, k = X[~e], k[~e]; hz = lambda x, z: (lambda n, m: mixc(mixc(np.ones(3), lch(.92, .06, 215) / lch(.92, .06, 215).max(), ss(.02, .22, n)), lch(.90, .09, 40) / lch(.90, .09, 40).max(), ss(.08, .22, m)))(fbm(np.stack([x, 0 * x, z], 1), 1 / 45., 2, 75), fbm(np.stack([x, 0 * x, z], 1), 1 / 30., 2, 76)); n1 = plant(b, ['大昆布0', '大昆布1', '大昆布2'], X, k, rg, [.30, .45, .25], shear=.09, hue_=hz)
+    X = poisson([-300, -300], [300, 70], 3.0, 60000, 13, lambda x, z: .55 * region('森')(x, z) + .12 * region('原')(x, z)); X = X[free(X[:, 0], X[:, 1], 1.5) & (np.hypot(X[:, 0] + 96, X[:, 1] - 17) > 13)]; X = X[~behind_head(X[:, 0], X[:, 1], 5.)]; n2 = plant(b, ['帯昆布0', '帯昆布1', '帯昆布2'], X, np.clip(rg.lognormal(-.25, .35, len(X)), .3, 1.4), rg, [.45, .35, .20], shear=.18)
     # ---- 海草の草原：斑を作って数万株
-    X = poisson([-300, -300], [300, 80], .62, 900000, 14, lambda x, z: region('原')(x, z) ** 1.5 * np.clip(1.4 - np.hypot(x, z) / 260, .12, 1)); X = X[free(X[:, 0], X[:, 1], .5) & (np.hypot(*(gnormal(X[:, 0], X[:, 1])[:, [0, 2]].T)) < .5)]; X = X[rg.permutation(len(X))[:60000]]; n3 = plant(b, [f'海草{i}' for i in range(4)], X, np.clip(rg.lognormal(.15, .3, len(X)), .5, 2.2), rg, shear=.22, sink=.03, tint=.09, yawv=30)
+    X = poisson([-300, -300], [300, 80], .62, 900000, 14, lambda x, z: region('原')(x, z) ** 1.5 * np.clip(1.4 - np.hypot(x, z) / 260, .12, 1)); X = X[free(X[:, 0], X[:, 1], .5) & (np.hypot(*(gnormal(X[:, 0], X[:, 1])[:, [0, 2]].T)) < .5) & ((np.hypot(X[:, 0] + 96, X[:, 1] - 17) > 14) | (rg.random(len(X)) < .06))]; X = X[rg.permutation(len(X))[:60000]]; n3 = plant(b, [f'海草{i}' for i in range(4)], X, np.clip(rg.lognormal(.15, .3, len(X)), .5, 2.2), rg, shear=.22, sink=.03, tint=.09, yawv=30)
     X = poisson([-300, -300], [300, 80], 1.6, 60000, 15, lambda x, z: .10 * region('原')(x, z) + .10 * region('森')(x, z)); X = X[free(X[:, 0], X[:, 1], .6)][:3500]; n4 = plant(b, ['羽藻0', '羽藻1', 'あおさ0', 'あおさ1', '枝0', '枝1', '枝2', '脳0', '脳1', '卓1', '管0', '管1'], X, np.clip(rg.lognormal(.0, .3, len(X)), .5, 1.8), rg, shear=.05, sink=.04)
     g.done(); print('  岩群', nrock, '昆布', n1, '帯', n2, '海草', n3, '彩り', n4); s.save()
 if __name__ == '__main__': build(); merge(['seabed', 'swim', 'forest']).write()
