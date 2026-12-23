@@ -1,0 +1,33 @@
+// main.cpp — assembles the world (terrain + zone modules + hero), lights, delivery cameras, command line
+#include "world.h"
+#include "amp.h"
+#include "sky.h"
+#include "hero.h"
+#include <dlfcn.h>
+#include <chrono>
+#include <fstream>
+#include <sstream>
+#include <tbb/global_control.h>
+#include <malloc.h>
+static std::vector<ViewDef> views(){return {
+#include "views.inc"
+};}
+int main(int argc,char**argv){
+  RenderOpts o;o.spp=16;o.scale=.4f;o.bloom=.05f;o.clamp=8;std::string shot="full",zones="auto",cam="";bool hero=true,terrain=true,list=false;int threads=0;float ex=-1,sunMul=1,skyMul=1;std::string post="";World W;gCache="cache";gData="data";bool aerial=false;std::vector<float> C;float ap=0,fd=0;std::string heroOnly="";
+  for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};auto nf=[&]{return (float)atof(argv[++i]);};
+    if(a=="--shot")shot=nx();else if(a=="--zones")zones=nx();else if(a=="--spp")o.spp=nf();else if(a=="--scale")o.scale=nf();else if(a=="--out")o.out=nx();else if(a=="--no-hero")hero=false;else if(a=="--no-terrain")terrain=false;else if(a=="--time")o.timeLimit=nf();else if(a=="--threads")threads=nf();else if(a=="--ex")ex=nf();else if(a=="--cam"){for(int k=0;k<9;k++)C.push_back(nf());}/*px py pz ax ay az fov w h*/
+    else if(a=="--crop"){o.cx0=nf();o.cy0=nf();o.cx1=nf();o.cy1=nf();}else if(a=="--adapt")o.adaptive=nf();else if(a=="--cache")gCache=nx();else if(a=="--detail")gDetail=nf();else if(a=="--sun")sunMul=nf();else if(a=="--sky")skyMul=nf();else if(a=="--aerial")aerial=true;else if(a=="--dof"){ap=nf();fd=nf();}else if(a=="--no-lamps")W.lampsOn=false;else if(a=="--no-denoise")o.denoise=false;else if(a=="--clamp")o.clamp=nf();else if(a=="--post"){post=nx();}else if(a=="--bloom")o.bloom=nf();else if(a=="--list")list=true;else if(a=="--hero")heroOnly=nx();else{printf("unknown option %s\n",a.c_str());return 1;}}
+  std::unique_ptr<tbb::global_control> gc;if(threads>0)gc=std::make_unique<tbb::global_control>(tbb::global_control::max_allowed_parallelism,threads);
+  mallopt(M_MMAP_THRESHOLD,1<<20);if(system(("mkdir -p "+gCache).c_str())){}
+  Camera cm;bool found=false;for(auto&v:views()){if(list)printf("%s\n",v.name);if(shot==v.name){cm.pos=v.pos;cm.at=v.at;cm.fov=v.fov;cm.w=v.w;cm.h=v.h;cm.exposure=v.exposure;if(!v.hero)hero=false;found=true;}}if(list)return 0;
+  if(C.size()==9){cm.pos={C[0],C[1],C[2]};cm.at={C[3],C[4],C[5]};cm.fov=C[6];cm.w=C[7];cm.h=C[8];cm.exposure=1.45f;found=true;}if(!found){printf("no such shot %s\n",shot.c_str());return 1;}if(ex>0)cm.exposure=ex;cm.aperture=ap;cm.focus=fd;
+  if(post.size()){postProcess(post,cm.exposure,o.bloom,o.out+".png");return 0;}
+  auto t0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();};
+  // key: a low winter sun behind the viewer's right shoulder, setting into the fjord mouth. fill: the periwinkle sky dome.
+  vec3 sd=normalize(vec3(.66f,.165f,.75f));W.S.sun.dir=sd;W.S.sun.sinA=.030f;W.S.sun.cosA=std::cos(std::asin(.030f));W.S.sun.E=lightcol(.085f,64,1.5f*sunMul);buildSky(W,sd);if(skyMul!=1){auto e=W.S.env,s=W.S.envSmooth;W.S.env=[=](vec3 d){return e(d)*skyMul;};W.S.envSmooth=[=](vec3 d){return s(d)*skyMul;};}
+  W.T.build();if(terrain)buildTerrainMeshes(W);printf("terrain+sky %.1fs\n",el());
+  std::vector<int> zl;if(zones=="auto"){for(int z=1;z<=6;z++)zl.push_back(z);}else{std::stringstream s(zones);std::string t;while(std::getline(s,t,','))if(t.size())zl.push_back(atoi(t.c_str()));}
+  for(int z:zl){if(z<=0)continue;std::string fn="./build/z"+std::to_string(z)+".so";void*h=dlopen(fn.c_str(),RTLD_NOW|RTLD_LOCAL);if(!h){if(zones!="auto"||access(fn.c_str(),F_OK)==0)printf("zone %d not loaded: %s\n",z,dlerror());continue;}auto f=(ZoneFn)dlsym(h,"zone_build");if(!f){printf("zone %d: no zone_build\n",z);continue;}W.curZone=z;double a=el();f(W);auto&s=W.stat[z];printf("zone %d built %.1fs  unique tris %.2fM  instances %zu  lamps %zu  prototypes %zu\n",z,el()-a,s[0]*1e-6,s[1],s[2],s[3]);W.curZone=0;}
+  if(hero||heroOnly.size())buildHero(W,heroOnly);
+  if(aerial){auto es=W.S.envSmooth;W.S.aerial.beta=1.f/5200;W.S.aerial.H=1100;W.S.aerial.start=90;W.S.aerial.skyDist=0;W.S.aerial.tint=vec3(.80f,1.f,1.28f);W.S.aerial.col=[es](vec3 d){vec3 q=normalize(vec3(d.x,std::max(.035f,d.y*.35f+.03f),d.z));return es(q)*.92f;};}
+  printf("scene %.1fs\n",el());renderScene(W.S,cm,o);printf("total %.1fs\n",el());fflush(stdout);_exit(0);}
