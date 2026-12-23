@@ -185,9 +185,10 @@ for _ in range(30): cen[1:-1]=(cen[:-2]+cen[1:-1]*2+cen[2:])/4
 t=np.gradient(cen,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); nn=sd(cen)[1]; nn-=t*(nn*t).sum(1,keepdims=True); nn/=np.linalg.norm(nn,axis=1,keepdims=True); bb=np.cross(t,nn); s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(cen,axis=0),axis=1))]); 
 pickle.dump(dict(cen=cen.copy(),nn=nn.copy(),t=t.copy(),A=A,bb=bb.copy()),open('build/braid.pkl','wb'))
 for k in range(3):
-    ph=s/.034*2*np.pi+k*2*np.pi/3; P=cen+bb*(.0088*np.sin(ph))[:,None]+nn*(.0040*np.sin(2*ph))[:,None]; tt=np.gradient(P,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); n2=nn-tt*(nn*tt).sum(1,keepdims=True); n2/=np.linalg.norm(n2,axis=1,keepdims=True); wv=np.full(len(P),.0066)*(1+.12*np.sin(ph*2))
+    ph=s/.034*2*np.pi+k*2*np.pi/3; P=cen+bb*(.0088*np.sin(ph))[:,None]+nn*(.0040*np.sin(2*ph))[:,None]; tt=np.gradient(P,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); n2=nn-tt*(nn*tt).sum(1,keepdims=True); n2/=np.linalg.norm(n2,axis=1,keepdims=True); wv=np.full(len(P),.0066)*(1+.12*np.sin(ph*2))*(1-.97*sm_(np.abs(A),104,117)) # 花飾りの下で細く終え、長い髪の間から編み目の端をのぞかせない
+   
     a=np.column_stack([(A+180)/360,np.zeros(len(P)),np.full(len(P),.3+.2*k),np.zeros(len(P))]); b=np.column_stack([np.full(len(P),.75),np.full(len(P),.3)]); tube(K_,P,n2,tt,wv,wv*.78,10,a,b,.10,k*.3)
-    for _ in range(14): th=rng.uniform(-.3,np.pi+.3); S=P+np.cross(tt,n2)*(np.cos(th)*wv*1.03)[:,None]+n2*(np.sin(th)*wv*.82)[:,None]; S+=np.cumsum(rng.normal(0,.00009,S.shape),0); e=np.arange(0,len(P)); rad=np.full(len(e),.00036); aa=a.copy();aa[:,2]=rng.random(); strand2(F_,S[e],n2[e],tt[e],rad,aa[e],b[e])
+    for _ in range(14): th=rng.uniform(-.3,np.pi+.3); S=P+np.cross(tt,n2)*(np.cos(th)*wv*1.03)[:,None]+n2*(np.sin(th)*wv*.82)[:,None]; S+=np.cumsum(rng.normal(0,.00009,S.shape),0); e=np.where(np.abs(A)<108)[0]; rad=.00036*(1-sm_(np.abs(A[e]),98,108)); aa=a.copy();aa[:,2]=rng.random(); strand2(F_,S[e],n2[e],tt[e],rad,aa[e],b[e])
 out['hlock']=fin(L_); out['hlock']['w']=np.concatenate(W_)[:,None]; assert len(out['hlock']['w'])==len(out['hlock']['p'])
 out['hcore']=fin(K_); out['hcore']['w']=np.concatenate(KW_)[:,None]; assert len(out['hcore']['w'])==len(out['hcore']['p'])
 # --- 生え際: 肌から髪へなめらかに移る短い毛

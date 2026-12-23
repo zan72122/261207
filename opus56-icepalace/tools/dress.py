@@ -34,7 +34,7 @@ for r,y in enumerate(ys):
         R[r,j]=best
 from scipy.ndimage import gaussian_filter1d as gf
 fr=np.clip(np.cos(ths),0,1)**1.5
-Rs=gf(gf(R,3.6,axis=0,mode='nearest'),2.2,axis=1,mode='wrap'); lin=Rs[14][None]+(Rs[-14]-Rs[14])[None]*np.linspace(0,1,NY_)[:,None]; bump=np.maximum(Rs-lin,0); Rs=Rs-bump*.38*fr[None]  # 胸元は控えめでなめらかな一枚の曲面に
+Rs=gf(gf(R,3.6,axis=0,mode='nearest'),2.2,axis=1,mode='wrap'); lin=Rs[14][None]+(Rs[-14]-Rs[14])[None]*np.linspace(0,1,NY_)[:,None]; bump=np.maximum(Rs-lin,0); Rs=Rs-bump*(.38*fr+.62*np.clip(-np.cos(ths)*1.25,0,1)**1.2)[None]  # 胸元は控えめでなめらかな一枚の曲面に
 R2=np.maximum(Rs,0)+.0065; P=np.stack([AX[0]+np.sin(ths)[None]*R2,np.repeat(ys[:,None],NT_,1),AX[1]+np.cos(ths)[None]*R2],-1).reshape(-1,3); i=np.arange(NT_*NY_).reshape(NY_,NT_); Q=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4)
 d_,i_=cKDTree(B).query(P,k=6); w_=1/(d_+.004)**2; w_/=w_.sum(1,keepdims=True); W=(WB[i_]*w_[...,None]).sum(1); W[:,armi]=0; W/=W.sum(1,keepdims=True); t=tri(Q)
 def neck(x,z):
@@ -91,6 +91,11 @@ for l in loops(bd)[:1]:
         a0=J[f'upperarm_{s_}']; ax=J[f'lowerarm_{s_}']-a0; ax/=np.linalg.norm(ax); t__=(e2-a0)@ax; d__=np.linalg.norm(e2-a0-t__[:,None]*ax,axis=1); ff=np.minimum(ff,np.clip((d__-np.interp((t__+.052)/.18,[0,.08,.22,.42],[.030,.060,.0835,.0915])+.001)/.030,.05,1))
     for r in range(R): v=r/(R-1); rows.append(e2+up*(.0125*v*(ff*(.74+.26*np.abs(np.sin(s/2))**.55))[:,None])+nn*((.002+(.0021*v*v*np.cos(s)+.0036*v*v+.0012*v*np.sin(s*.31))*ff)[:,None])); 
     V=np.vstack(rows); i=np.arange(R*n).reshape(R,n); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); jl=wt(np.tile(e2,(R,1))); put(F,V,tnorm(V,tri(f)),f,*jl,np.column_stack([np.tile(s/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),n),np.full(R*n,3.),np.zeros(R*n)]))
+    # 襟ぐりの内側: 縁から肌までを、共布の薄い見返しでふさぐ（横から見ても、すき間や服の裏が見えない慎みのある襟もとにする）
+    n=320; e3=smoothp(resample(p[np.array(l)],n,True),3,True); ps3,n3_=surf(e3,-.0010); ps3=ps3-np.array([0,.0010,0]); dk,ik=cKDTree(D['Y']).query(ps3,k=8); wk=1/(dk+2e-3)**2; wk/=wk.sum(1,keepdims=True); q3=(D['Y'][ik]*wk[...,None]).sum(1); nq3=(D['N'][ik]*wk[...,None]).sum(1); nq3/=np.linalg.norm(nq3,axis=1,keepdims=True); q3=smoothp(q3,6,True)-nq3*.0035; j0,w0_=wt(ps3); j1,w1_=D['ji'][ik[:,0]],D['jw'][ik[:,0]]; R=6; rows=[]; 
+    for r in range(R): v=r/(R-1); rows.append(ps3+(q3-ps3)*v-np.array([0,1.,0])*.0030*np.sin(np.pi*v))
+    V=np.vstack(rows); i=np.arange(R*n).reshape(R,n); f=np.stack([i[:-1],i[1:],np.roll(i,-1,1)[1:],np.roll(i,-1,1)[:-1]],-1).reshape(-1,4); nv=tnorm(V,tri(f)); nv=nv*np.sign(nv[:,1:2]+1e-9); jl=(np.vstack([j0 if r<4 else j1 for r in range(R)]),np.vstack([w0_ if r<4 else w1_ for r in range(R)])); put(F,V,nv,f,*jl,np.column_stack([np.tile(np.arange(n)/n*29,R),np.full(R*n,.5),np.full(R*n,3.),np.zeros(R*n)]))
+    print('襟の見返し 幅 mm',np.round(np.percentile(np.linalg.norm(q3-ps3,axis=1)*1000,[5,50,95,100]),1))
 # 金糸の蔓（中央から左右へ、ボディスの面に沿う）＋小花
 def onb(x,y): # 正面側の体表へ投影
     pts=np.column_stack([x,y,np.full(len(x),.30)]); fr=bn[:,2]>.0; T=cKDTree(bp[fr][:,:2]); d,i=T.query(pts[:,:2],k=4); w=1/(d+5e-4); w/=w.sum(1,keepdims=True); return (bp[fr][i]*w[...,None]).sum(1),(bn[fr][i]*w[...,None]).sum(1)
