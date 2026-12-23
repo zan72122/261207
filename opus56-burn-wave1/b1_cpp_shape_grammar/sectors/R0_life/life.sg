@@ -1,11 +1,11 @@
 # life.sg — the process of Ring 0: the mother clam breathes -> bubbles rise through the vault -> pearls are left behind along their way
 rule Nursery(q,t) { # one cradle of the pearl nursery; t 0..1 = age of the pearl
-  bake("nursery4"+q) { [ move(0,0,0) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white",smooth=3) { p(.01,0) p(.20,0) p(.22,.03) p(.13,.07) p(.10,.12) p(.17,.18) p(.01,.18) } ] move(0,.20,0) rotx(24) scale(.36+.24*t) clam(w=1,open=round(34+t*30),pearl=round((.42+t*1.05)*20)/20) } }
+  bake("nursery5"+q) { [ move(0,0,0) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white",smooth=3) { p(.01,0) p(.20,0) p(.22,.03) p(.13,.07) p(.10,.12) p(.17,.18) p(.01,.18) } ] move(0,.20,0) rotx(24) scale(.26+.42*pow(t,1.3)) clam(w=1,open=round(22+t*40),pearl=round((.42+t*1.05)*20)/20) } }
 rule Main { zone("R0/hall")
   # the plume of the mother clam leans with the current to the right arcade; two strings of new pearls hang where it passed
-  [ at(3.27,.93,-1.75) plume(n=260,h=7.5,r0=.012,r1=.070,spread=.20,swirl=.26,trails=2,gap=1.6,rise=.20,dx=2.9,dz=.95) tag("trace","pearl strings left by the plume") ]
+  [ at(3.27,.93,-1.75) plume(n=240,h=7.2,r0=.012,r1=.055,spread=.18,swirl=.45,trails=2,gap=2.3,rise=.24,dx=1.15,dz=-1.5) tag("trace","pearl strings left by the plume") ]
   # the nursery: along the ring inlay the pearls grow from a grain to the size of an apple, toward the mother clam
-  for q=0..8 { a=196-q*11.5 [ at(3.72*sin(a+30),.012,-3.2+3.72*cos(a+30)) roty(a+30+180+sel(q>4,10,-14)) Nursery(q,q/8) tag("small","pearl nursery") if q>3 { [ move(0,.42,0) plume(n=40,h=1.5+q*.18,r0=.006,r1=.026,spread=.12,swirl=2.2,trails=0) ] } ] }
+  for q=0..4 { a=sel(q,153,140,126,110,92) r=sel(q,3.70,3.78,3.66,3.80,3.70) [ at(r*sin(a),.012,-3.2+r*cos(a)) roty(sel(q,-28,8,-46,-62,-96)) Nursery(q,q/4) tag("small","pearl nursery") if q>1 { [ move(0,.42,0) plume(n=40,h=1.4+q*.3,r0=.006,r1=.026,spread=.12,swirl=2.2,trails=0) ] } ] }
   tag("story","pearls growing cradle by cradle toward the mother clam")
   # she walked here from the clam with the pearl in her hand: drops of nacre and little pearls mark her steps
   [ path W { p(1.75,.012,-1.45) p(1.15,.012,-1.0) p(.72,.012,-.38) p(.45,.012,.02) } along W(step=.16) { q=.45+.75*hash(i,4) move((hash(i)-.5)*.26,.013*q,(hash(i,2)-.5)*.16) if mod(i,4)==3 { ball(r=.030,s=.8,mat="bubble") } else { ball(r=.014,s=q,mat=sel(i,"pearl_white","pearl_pink","pearl_gold")) } } tag("trace","pearls dropped along her steps from the clam") ]

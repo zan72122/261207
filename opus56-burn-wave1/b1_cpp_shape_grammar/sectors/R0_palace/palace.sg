@@ -1,7 +1,7 @@
 # palace.sg — the body of the palace behind the hall: masses -> storeys -> bays -> roofs (seen from the air and from the gardens)
 material pal_wall like limestone_block { base=oklch(.90,.016,60) base2=oklch(.84,.026,20) film=.22 silt=.18 algae=.04 }
 material pal_wall2 like limestone_block { base=oklch(.87,.030,15) base2=oklch(.81,.036,350) film=.22 silt=.18 algae=.04 }
-rule Terraces { [ at(0,-2.7,29) terrain_rect(w=78,d=36,blend=7) ] for s=-1..1 step 2 { HangingGarden(s,0) } }
+rule Terraces { [ at(0,-2.7,29) terrain_rect(w=78,d=36,blend=7,paint=0) terrain_rect(w=78,d=36,blend=.6) ] for s=-1..1 step 2 { HangingGarden(s,0) } }
 rule Parapet { repeat x (step=1.0) { box(w=.52,h=.55,d=.34,mat="pal_wall") [ move(0,.55,0) scallop(w=.5,mat="shell_cream") ] } }
 rule Storey(st="round",k=0) { # scope: one storey of a facade, +z out
   repeat x (step=2.3) { [ move(0,sy*.16,0) window(w=min(1.25,sx*.58),h=sy*.64,style=st,n=2,mat_glass=pick("glass_warm","glass_warm","glass_aqua","glass_rose")) ] [ move(sx/2,0,0) pilaster(w=.42,h=sy*.94,d=.18,mat="pal_wall",mat_trim="pal_wall2") ] }

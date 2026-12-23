@@ -65,7 +65,9 @@ rule HouseFacade(floors=2, door=0) {                                 # scope: sx
     [ move(0,sy-.10,0) box(w=sx+.16,h=.14,d=.24,mat="marble_white") ] } }
 rule HouseRoof(kind=0, roof="roof_coral") {                          # scope: footprint sx,sz
   if kind==0 { dome(r=min(sx,sz)*.50,h=min(sx,sz)*.62,style="scallop",n=12,mat=roof) move(0,min(sx,sz)*.6,0) finial(h=.9,style="shell") }
-  else if kind==1 { box(w=sx+.5,h=.18,d=sz+.5,mat="limestone") move(0,.18,0) cyl(r=min(sx,sz)*.68,r2=.12,h=min(sx,sz)*.75,n=4,mat=roof) move(0,min(sx,sz)*.74,0) finial(h=.8,style="ball") }
+  else if kind==1 { box(w=sx+.5,h=.18,d=sz+.5,mat="limestone") move(0,.18,0) hiproof(w=sx+.7,d=sz+.7,h=min(sx,sz)*.80,mat=roof)
+    for a=0..1 { [ roty(a*180) move(0,min(sx,sz)*.10,sz*.34) box(w=1.0,h=1.05,d=1.2,mat="limestone") move(0,.16,.6) window(w=.58,h=.80,style="round",n=1,d=.12) move(0,.86,-.45) dome(r=.62,h=.55,style="scallop",mat=roof) move(0,.53,0) finial(h=.45,style="ball") ] } # dormers
+    move(0,min(sx,sz)*.80,0) finial(h=.8,style="ball") }
   else if kind==2 { box(w=sx+.4,h=.16,d=sz+.4,mat="limestone") [ size(sx,.7,sz) move(0,.16,0) walls { repeat x (step=.34) { balus(h=.5,r=.05) } move(0,.5,0) box(w=sx,h=.09,d=.16,mat="marble_white") } ] [ move(sx*.2,.16,-sz*.15) cyl(r=.7,h=1.3,mat="limestone_block") move(0,1.3,0) dome(r=.78,h=1.1,style="onion",mat=roof) move(0,1.1,0) finial(h=.6) ] [ move(-sx*.25,.16,sz*.1) urn(h=.6) ] }
   else if kind==3 { dome(r=min(sx,sz)*.50,h=min(sx,sz)*.95,style="onion",n=14,mat=roof) move(0,min(sx,sz)*.94,0) finial(h=.9,style="star") }
   else { turritella(r=min(sx,sz)*.54,h=min(sx,sz)*1.25,turns=5,mat=roof) } }

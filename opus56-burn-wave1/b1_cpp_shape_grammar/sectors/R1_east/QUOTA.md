@@ -17,25 +17,34 @@
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
 | R1_east/A | 1種/1 (armillary carried by seahorses×1) | 7種/18 (clipped spiral×10, kerbed causeway×2, maze gate×2, paddock×1, seahorse stables×1, shell-flower pavilion×1, weed pergola×1) | 17種/112 (anemone pot×11, bales×1, balustrade×5, bench×13, clipping barrow×4, garden lamp×7, gate pearl×19, grazing seahorse×8, hour lamp×4, jump×3, path lamp×11, pergola lantern×6, shell bath×5, small statue×3, trough×1, urn×6, yard things×5) | 8種/20 (fallen petals×1, heap of clippings×1, heaved flagstone×8, pearl trail×1, pearls rolled down the steps×1, raked sand×1, spilled grass×1, tail loops in the sand×6) | 2種/2 (baby turtle asleep at the end of its pearl trail×1, gardener left the hedge half clipped×1) |
-| R1_east/B | 1種/1 (shell theatre×1) | 9種/10 (anemone meadow×1, conch horns×1, gravel pool×1, instrument maker's workshop×1, jelly drum×1, shell bridge×2, shell harp×1, spring of white sand×1, turret-shell organ×1) | 13種/209 (early guest×23, footlight×9, garden lamp×5, jellyfish×7, lantern mast×6, meadow lamp×3, music stand×6, open instrument case×1, shell chair×90, shell seat×3, shell xylophone×1, shoal over the meadow×1, string lantern×54) | 4種/15 (barnacles on the stage wall×1, gravel washed over the kerb×11, programmes dropped between the seats×1, toppled chair×2) | 1種/1 (choir rehearsal and the late singer×1) |
+| R1_east/B | 1種/1 (shell theatre×1) | 9種/10 (anemone meadow×1, conch horns×1, gravel pool×1, instrument maker's workshop×1, jelly drum×1, shell bridge×2, shell harp×1, spring of white sand×1, turret-shell organ×1) | 13種/209 (early guest×23, footlight×9, garden lamp×5, jellyfish×7, lantern mast×6, meadow lamp×3, music stand×6, open instrument case×1, shell chair×90, shell seat×3, shell xylophone×1, shoal over the meadow×1, string lantern×54) | 4種/14 (barnacles on the stage wall×1, gravel washed over the kerb×10, programmes dropped between the seats×1, toppled chair×2) | 1種/1 (choir rehearsal and the late singer×1) |
 | R1_east/C | 1種/1 (nautilus lighthouse×1) | 12種/24 (current mill×1, east gate×1, hut under the ridge×1, kerbed causeway×1, paddy hut×1, paddy terrace×13, spiral road×1, stair of the east walk×1, stair through the paddies×1, star house with its telescope×1, urchin hut×1, whelk hut×1) | 12種/98 (anemone pot×2, barrow×1, basket of oysters×9, fog bell×1, garden lamp×15, keeper's bench×1, oil jars and rope×1, paddy marker×46, paddy scarecrow×10, signpost at the fork×1, spiral lamp×9, weed drying rack×2) | 4種/77 (barnacles on the tower foot×1, pearls left by the keeper×1, silt drifted against the wall×51, stones slipped from the paddy wall×24) | 1種/1 (the day's pearls being counted, one rolled away×1) |
 
-インスタンス 40,142、固有形状 570 万三角形（上限 600 万）、配置後 1.64 億三角形、灯り 164。
+インスタンス 40,011、固有形状 590 万三角形（上限 600 万）、配置後 1.74 億三角形、灯り 164。
 
 | heaviest unique shapes | triangles |
 |---|---|
 | bake:R1_east:Knoll0 | 254194 |
 | bake:R1_east:Knoll1 | 205148 |
+| bake:R1_east:NautilusTower | 188112 |
+| bake:R1_east:SandSpring | 182692 |
 | bake:R1_east:Organ | 155696 |
 | bake:R1_east:Barrow | 133680 |
-| bake:R1_east:NautilusTower | 131640 |
-| bake:R1_east:SandSpring | 131172 |
+| clam|open=34|w=0.56|mat=shell_violet | 121004 |
+| clam|open=66|pearl=0|w=0.8|mat_flesh=cloth_rose|mat_shell=sh | 118796 |
+| clam|open=50|pearl=0|w=0.8|mat=shell_violet | 118796 |
 | bake:R1_east:Hut2 | 115768 |
-| bake:R1_east:StarHouse | 101288 |
-| bake:R1_east:Workshop | 87358 |
-| e1_bandshell|r=6.9|mat=e1_shell_in|mat_outer=e1_shell_out | 82596 |
-| bake:R1_east:Armillary | 82328 |
-| bake:R1_east:Mill | 80420 |
+| bake:R1_east:StarHouse | 105040 |
+| bake:R1_east:Workshop | 87862 |
+
+## 第 3 回監査のあとの変更
+- E3-R3-05: 円い壁の扉・窓・花飾りは、すべて `curve=壁の半径` で曲げ、原点を壁の面（半径の .992〜.994 倍）に置いた。すぼまる壁では、壁と同じ角度だけ `rotx` で傾ける。
+  - 巻貝の小屋 `Hut(1)`（指摘の塔）と潮風車 `Mill`: 壁の畝をやめて滑らかな壁にした。小屋の扉には石段を 2 段付けた。
+  - 灯台 `NautilusTower`: 扉が壁に埋まっていたので、まっすぐな円筒の 1 階と貝の庇を足して扉と窓を付けた。軸の窓は庇の上にそろえ、石段は地面から始めた。
+  - 栗の小屋 `Hut(0)`: 扉は膨らみの外に立つ玄関に移し、窓は畝の山に合わせた。
+  - 二段の小屋 `Hut(3)`、星見の家 `StarHouse`、厩の屋根の小塔も同じ方法で直した。`Hut(3)` の窓は外階段と重ならない角度へ移した。
+- 砂利だまり `SandPool` を (38.1, −12.1) へ移し、少し小さくした。厩の角と馬場の柵から離れ、円の形が読める。
+- 共通の `clam` が 1 個 12 万三角形に増えたので、`InstrumentCase` と `FlowerCart` で同じ貝を共有させた。
 
 ## 第 2 回監査のあとの変更
 - E2-45: 迷路の東の白い流れ（`Stream`）は、砂紋の稜線を 17cm おきに並べたもので、洗濯板に見えていた。稜線をやめ、丸い砂利の川床・飛び石・両側の縁石に替え、両端を石柱で止めた。同じ見え方をしていた砂だまりの稜線と、勘定台の前の砂紋もやめた。造成は最後に回し、劇場の造成で縁石が埋まらないようにした。
@@ -57,4 +66,3 @@
 - z=−72 の植え込みの端は、水路の崖の手前で線に見えることがある（x=78 の z −72..−14 も同じ）。外側の散布と重なる所は目立たない。
 - 灯台の口は横顔では隔壁の縁が細い板に見える。
 - 厩の馬は囲いの奥の影にいるので、遠目には首から上しか読めない。
-- 砂利だまり `SandPool` (38, −9.5) の円は、厩の東の角と馬場の柵にかかっている。砂利の庭に見えるが、円い池の形は読めない。

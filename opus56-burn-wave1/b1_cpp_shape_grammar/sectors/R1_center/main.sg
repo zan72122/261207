@@ -50,7 +50,7 @@ rule Dress { DressA() DressB() DressC() }
 rule RingBand(r0,r1,y,m) { lathe(n=144,mat=m) { p(r1,0) p(r1-.01,y) p(r0+.01,y) p(r0,0) } }
 rule Pedestal(h=.9,r=.42) { bake("ped"+h+"_"+r) { box(w=r*2.4,h=.10,d=r*2.4,b=.02,mat="limestone") move(0,.10,0) lathe(n=48,rib=12,amp=.03,scallop=1,mat="c1_white") { p(r*1.05,0) p(r*1.0,h*.10) p(r*.80,h*.20) p(r*.76,h*.70) p(r*.92,h*.82) p(r*1.08,h*.88) p(.01,h*.88) } [ move(0,h*.76,0) torus(r=r*.84,r2=.022,mat="gold") ] [ ring(n=4,r=r*.80) { move(0,h*.36,.0) rosette(r=r*.26) } ] } }
 rule Statue(k=0) { bake("statue"+mod(k,6)) { m=mod(k,6) Pedestal(1.0,.44) move(0,.98,0)
-    if m==0 { c1_dolphin(h=1.35) } else if m==1 { move(0,.05,0) seahorse(h=1.35,mat="pearl_white") move(0,0,.05) ball(r=.16,mat="pearl_pink") }
+    if m==0 { c1_dolphin(h=1.3) } else if m==1 { move(0,.05,0) seahorse(h=1.35,mat="pearl_white") move(0,0,.05) ball(r=.16,mat="pearl_pink") }
     else if m==2 { roty(90) nautilus(r=.52,mat="pearl_pink") move(0,1.02,0) ball(r=.12,mat="gold") } else if m==3 { [ c1_fan(r=.95,ribs=9,open=74) ] move(0,.36,.24) ball(r=.25,mat="pearl_white") }
     else if m==4 { turritella(r=.34,h=1.35,turns=6,mat="shell_cream") for q=0..2 { [ roty(q*120) move(0,.05,.42) rotx(-25) scallop(w=.30,mat="shell_aqua") ] } }
     else { rotx(-38) move(0,.35,.10) turtle(l=.95,mat_shell="pearl_gold",mat_body="pearl_aqua") } } }

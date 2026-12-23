@@ -1,5 +1,5 @@
 # zone A — the curved gallery, its rotunda and pavilion, the scallop parterre inside, the ripple beds outside, the nursery to the south
-rule ZoneA { zone("R1_west/A") Gallery() HallWalk() Rotunda() Pavilion() Parterre() RippleBeds() Labyrinth() WestLawn() Nursery() }
+rule ZoneA { zone("R1_west/A") Gallery() HallWalk() GardenPath() Rotunda() Pavilion() Parterre() RippleBeds() Labyrinth() WestLawn() Nursery() }
 
 # ---------- the gallery ----------
 rule BayBody(k=0, roof="roof_rose") { bake("bay"+k+roof) {            # one 8 degree bay: two arcades, entablatures, swelling shell vault, hanging lamp
@@ -97,7 +97,13 @@ rule Topiary(k=0) { tintrnd(.02,.01,5) bake("topiary"+k) {              # clippe
     if k==0 { cyl(r=.07,h=1.6,mat="coral_bone") for q=0..2 { [ move(0,.95+q*.62,0) brain(r=.52-.13*q,var=q,mat="coral_magenta") move(0,-.05,0) ] } move(0,2.5,0) ball(r=.13,mat="pearl_gold") }
     else if k==1 { fan(h=2.9,w=2.2,lv=7,var=1,mat="coral_red") [ roty(70) fan(h=2.3,w=1.7,lv=7,var=2,mat="coral_red") ] }
     else if k==2 { staghorn(h=2.7,lv=5,var=3,mat="coral_pink") }
-    else { lathe(n=48,rib=12,amp=.08,scallop=1,twist=.5,mat="shell_pink",smooth=3) { p(.42,0) p(.55,.4) p(.42,1.2) p(.22,2.1) p(.03,2.8) } move(0,2.8,0) ball(r=.12,mat="pearl_white") } } }
+    else { FishHouse() } } }
+# E1-R3-16: a little house for fish on a turned post (like a dovecote): round room with lit windows, a perch, a twisted shell for a roof
+rule FishHouse { cyl(r=.30,h=.10,mat="limestone") column(h=.72,r=.115,style=1,cap=0) [ move(0,.70,0) lathe(n=48,rib=12,amp=.05,scallop=1,mat="shell_cream",smooth=3) { p(.11,0) p(.22,.10) p(.45,.20) p(.50,.26) p(.01,.27) } ] move(0,.96,0)
+  cyl(r=.37,h=.86,n=48,mat="marble_white") torus(r=.52,r2=.028,mat="gold") ring(n=8,r=.45) { move(0,-.10,0) cyl(r=.012,h=.10,n=8,mat="gold") }
+  ring(n=5,r=.372,a0=0,a1=288) { move(0,.10,0) window(w=.27,h=.52,style="round",sill=0,n=1,curve=.372) } ring(n=5,r=.375,a0=36,a1=324) { move(0,.44,0) rosette(r=.075,n=7,mat="shell_pink") }
+  [ move(0,.80,0) lathe(n=72,rib=12,amp=.05,scallop=1,mat="shell_cream") { p(.36,0) p(.62,-.05) p(.66,.0) p(.60,.07) p(.30,.12) } ] [ move(0,.86,0) lathe(n=60,rib=10,amp=.08,scallop=1,twist=.55,mat="shell_pink",smooth=4) { p(.58,0) p(.44,.22) p(.27,.62) p(.12,1.00) p(.03,1.22) } move(0,1.24,0) ball(r=.09,mat="pearl_white") ]
+  [ move(.66,.36,.34) roty(-115) fish(l=.26,style=2,mat="fish_gold") ] [ move(-.30,.52,.72) roty(150) fish(l=.24,style=0,mat="fish_coral") ] }
 rule RippleBeds { [ at(CX,-.30,CZ)
     for i=0..6 { [ move(0,.03*max(0,i-4)*4,0) RBed(81+12*i,93+12*i,25.1,27.8,mod(i,4)) tag("small","波紋の花壇") ] }
     for i=0..2 { RBed(116+11.6*i,127.6+11.6*i,29.2,32.4,mod(i+2,4)) tag("small","波紋の花壇") }
@@ -144,3 +150,17 @@ rule HallWalk {
   for j=0..5 { for i=0..11 { z=12.9-.92*j x=-21.4+1.04*i+.5*mod(j,2) if hash(i*17+j*31)>.10+.155*j { [ at(x+rnd(-.10,.10)*(1+j*.5),0,z+rnd(-.10,.10)*(1+j*.5)) ground(.03-.008*j,.9) roty(90*mod(i+j,4)+rnd(-5,5)*(1+j)) Shard(sel(i*3+j*2,0,4,2,1,3)) ] } } } tag("trace","欠けた舗装の縁")
   for q=0..2 { [ at(sel(q,-10.35,-13.0,-9.95),0,sel(q,1.2,4.35,7.3)) LowBed(q) tag("small","低い丸花壇") ] }
   for q=0..1 { [ at(sel(q,-10.4,-13.1),0,sel(q,4.3,9.3)) ground(0) Post(2.4,60,6) tag("small","貝の灯柱") ] } }
+# ---------- the garden path between the pearl field and the tea pavilion: shell edging, raked sand, a seat in the bank ----------
+rule GardenPath {
+  path GW { p(-15.5,0,-46.8) p(-19,0,-45.8) p(-23,0,-44.5) p(-27,0,-43.2) p(-30.5,0,-42.6) p(-34,0,-42) p(-37.3,0,-40.7) p(-40.5,0,-39.4) p(-43.0,0,-37.5) }
+  along GW(step=.44) { for q=-1..1 step 2 { [ move(q*1.12+rnd(-.05,.05),0,0) if abs((wx+5)*(-.463)+(wz+32)*.886)>1.5 { ground(-.05+.13*(q<0)) k=mod(i*3+(q>0)*2,8) if k==0 { roty(i*50) rock(r=.45,var=mod(i,8),s=.40,mat="rock_rose") } else if k==4 { move(0,.10,0) ball(r=.12,n=20,mat=sel(i,"pearl_white","pearl_pink")) } else { roty(90*q+rnd(-14,14)) rotx(14) w1_shell(w=.46,ribs=7,cup=.30,mat=sel(i+q,"shell_cream","shell_pink","shell_cream","pearl_pink")) } } ] } } tag("small","貝の縁取り")
+  # raked sand on the wide shoulder south of the path
+  for j=0..7 { sweep(r=.045,mat="seabed") { for u=0..34 { x=-34.0-.20*u z=-45.8+2.6+1.197+.40*clamp(-34-x,0,6.5)+1.45+.17*j+.07*sin(u*26+j*6) p(x,H(x,z)-.029,z) } } }
+  [ at(-37.6,0,-37.75) ground(-.10) rock(r=.5,var=3,s=.95,mat="rock_rose") move(.62,0,.15) rock(r=.5,var=5,s=.5,mat="rock_violet") ] tag("trace","熊手の跡")
+  # the seat: a paved nook cut into the bank, two stools, a table with a shell cup, the rake left against the lamp
+  [ at(-35.6,1.62,-44.1) roty(-14) [ move(0,-.60,0) cyl(r=1.55,h=.64,n=48,mat="limestone_pink") ] [ move(0,.035,0) cyl(r=1.40,h=.03,n=48,mat="w1_path") ] [ move(.1,-.42,1.75) box(w=1.3,h=.44,d=.60,b=.03,mat="limestone") ]
+    for q=0..6 { a=108+24*q [ move(1.78*sin(a),-.25,1.78*cos(a)) roty(q*70) rock(r=.5,var=q,s=sel(q,1.0,1.3,1.15,1.45,1.1,1.35,.95),mat=sel(q,"rock_rose","rock_rose","rock_violet")) ] }
+    move(0,.065,0) [ move(.05,0,-.15) lathe(n=40,rib=10,amp=.04,scallop=1,mat="marble_white",smooth=3) { p(.24,0) p(.13,.12) p(.12,.42) p(.36,.54) p(.42,.60) p(.01,.60) } move(0,.60,0) urn(h=.24,mat="shell_cream") ]
+    for e=-1..1 step 2 { [ move(e*.80,0,-.05) lathe(n=32,rib=8,amp=.05,scallop=1,mat="limestone_pink",smooth=3) { p(.25,0) p(.20,.18) p(.27,.38) p(.01,.38) } move(0,.38,0) w1_cushion(w=.50,mat=sel((e+1)/2,"cloth_rose","cloth_gold")) ] }
+    [ move(-1.12,0,-.62) Post(2.4,60,6) tag("small","貝の灯柱") ] [ move(-.98,0,-.30) rotz(9) rotx(-9) SandRake() ] ] tag("small","石の腰掛け") }
+rule SandRake { bake("sandrake") { cyl(r=.022,h=1.75,n=10,mat="w1_frame") move(0,.03,0) box(w=.62,h=.06,d=.05,b=.01,mat="w1_frame") for q=-4..4 { [ move(q*.072,-.09,0) cyl(r=.010,h=.10,n=6,mat="w1_wood") ] } } }

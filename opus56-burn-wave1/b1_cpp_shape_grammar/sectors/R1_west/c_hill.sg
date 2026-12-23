@@ -20,7 +20,7 @@ rule Theatre { [ at(TX,TY,TZ)
     # retaining ends
     for q=0..1 { a=sel(q,165.5,374.5) for i=0..5 { r=6.6+1.55*i [ move(r*sin(a),-.9,r*cos(a)) roty(a+90) box(w=1.6,h=.9+.92*i+rnd(0,.25),d=.8,b=.05,mat="w1_drystone") move(0,.95+.92*i,0) box(w=1.66,h=.16,d=.95,b=.03,mat="w1_ruin") ] } [ move(5.6*sin(a),0,5.6*cos(a)) box(w=1.0,h=.9,d=1.0,mat="w1_oldpink") move(0,.9,0) if q==0 { urn(h=1.0,mat="shell_cream") tag("small","劇場の壺") } else { roty(80) seahorse(h=1.5,mat="gold_old") tag("mid","海馬の古像") } ] }
     # tonight's little concert
-    [ move(1.2,.08,0) [ roty(-90) scale(1,1,1) clam(w=1,open=64,pearl=0,s=2.6) tag("mid","貝の舞台") ] [ move(-.62,1.62,.12) roty(-90) rotx(-12) fish(l=1.0,style=3,mat="fish_coral") ] [ move(-1.6,0,1.35) Post(1.7,60,7) ] [ move(-1.6,0,-1.35) Post(1.7,350,6) ] [ move(-1.75,0,-.72) roty(90) MusicStand() ] tag("story","一匹のさかなの独演会：灯りの前で歌う魚、客席に子亀とやどかり") ]
+    [ move(1.2,.08,0) [ roty(-90) scale(1,1,1) clam(w=1,open=52,pearl=0,s=2.6,mat="shell_pink",mat_flesh="pearl_lilac") tag("mid","貝の舞台") ] [ move(-.62,1.62,.12) roty(-90) rotx(-12) fish(l=1.0,style=3,mat="fish_coral") ] [ move(-1.6,0,1.35) Post(1.7,60,7) ] [ move(-1.6,0,-1.35) Post(1.7,350,6) ] [ move(-1.75,0,-.72) roty(90) MusicStand() ] tag("story","一匹のさかなの独演会：灯りの前で歌う魚、客席に子亀とやどかり") ]
     for i=0..12 { row=sel(i,0,0,1,1,2,0,3,2,1,4,3,5,2) aa=sel(i,258,276,249,284,266,300,257,292,238,279,303,261,236) r=5.9+.8*row [ move(r*sin(aa),.5*row+.48,r*cos(aa)) roty(aa+180+rnd(-12,12)) Listener(i) tag("small","聴衆") ] }
     for i=0..8 { row=sel(i,0,1,2,0,3,1,4,2,3) aa=sel(i,252,292,272,309,247,241,289,255,295) r=5.9+.8*row [ move(r*sin(aa),.5*row+.48,r*cos(aa)) roty(aa) w1_cushion(w=.52,mat=sel(i,"cloth_rose","cloth_gold","cloth_lilac")) tag("small","客席の座布団") ] }
     for i=0..3 { aa=sel(i,246,264,283,300) [ move(4.55*sin(aa),.08,4.55*cos(aa)) roty(aa+180) rotx(-28) w1_shell(w=.62,ribs=9,cup=.4,mat=sel(i,"shell_cream","shell_pink")) tag("small","拍手の貝") ] }
@@ -37,7 +37,7 @@ rule Tholos { [ at(MX,MY,MZ)
     # what is left of the dome: seven shells of twelve
     for q=0..6 { a=12+q*30 path RB { for u=0..8 { p(2.9*cos(u*10.5)*sin(a),5.1+3.0*sin(u*10.5),2.9*cos(u*10.5)*cos(a)) } } sweep RB(r=.085,mat="pearl_gold") }
     for q=0..5 { [ roty(27+q*30) move(0,5.1,2.55) rotx(-32) scallop(w=2.35,cup=.22,mat=sel(q,"roof_rose","pearl_pink")) ] }
-    [ move(0,0,0) cyl(r=.8,h=.5,mat="limestone") move(0,.5,0) clam(w=1,open=52,pearl=0,s=1.5) [ move(0,.175*1.5+.28,.04) ball(r=.30,n=48,mat="pearl_white") ] tag("mid","月の円堂") ] [ move(0,1.75,0) light(r=.10,power=9,h=350,c=.10) ] ]
+    [ move(0,0,0) cyl(r=.8,h=.5,mat="limestone") move(0,.5,0) clam(w=1,open=52,pearl=0,s=1.5,mat="shell_pink",mat_flesh="pearl_lilac") [ move(0,.175*1.5+.28,.04) ball(r=.30,n=48,mat="pearl_white") ] tag("mid","月の円堂") ] [ move(0,1.75,0) light(r=.10,power=9,h=350,c=.10) ] ]
   for q=0..5 { a=q*63+20 [ at(MX+(5.2+mod(q,3)*.7)*sin(a),0,MZ+(5.2+mod(q,3)*.7)*cos(a)) ground(-.12,.6) roty(rnd(0,360)) w1_drum(r=.27,h=.9+.3*mod(q,3),var=mod(q,3)) tag("trace","転がる柱の石") ] } }
 rule Giant(k=0, h=9) { bake("giant"+k) { w1_giantcoral(h=9,var=k,lv=5,stems=1+mod(k,3),spread=sel(k,.60,.72,.52,.66),flat=sel(k,.72,.5,1.0,.62),mat=sel(k,"coral_pink","w1_rosecoral","coral_bone","coral_orange")) } }
 rule Giants { for i=0..21 { x=sel(i,-58.5,-50,-62,-57,-66,-70,-49.5,-61,-67,-49,-74,-72,-58,-65,-76,-70,-63,-54,-75,-69,-60,-49)

@@ -45,7 +45,7 @@ rule Organ { bake("Organ") { box(w=2.5,h=.9,d=.8,b=.04,mat="wood") [ move(0,.62,
 rule Drum { bake("Drum") { cyl(r=.62,h=.78,r2=.70,b=.03,mat="cloth_aqua") for z=0..1 { [ move(0,.03+z*.72,0) torus(r=.64+.07*z,r2=.035) ] } for q=0..11 { a=q*30 sweep(r=.012,mat="rope") { p(.645*sin(a),.04,.645*cos(a)) p(.70*sin(a+15),.74,.70*cos(a+15)) p(.645*sin(a+30),.04,.645*cos(a+30)) } } move(0,.77,0) scale(1,.12,1) ball(r=.68,mat="pearl_pink") [ move(.1,1.2,0) rotz(80) scale(1,8,1) cyl(r=.022,h=.6,mat="wood") ] } }
 rule Horns { bake("Horns") { for q=-1..1 { [ move(q*.8,0,-.2*abs(q)) cyl(r=.18,h=.05,mat="gold") cyl(r=.022,h=.9,mat="gold") move(0,.86,0) rotx(-22) conch(h=.95,mat=sel(q+1,"shell_pink","shell_violet","shell_cream")) ] } } }
 rule Xylo { bake("Xylo") { for q=-1..1 step 2 { sweep(r=.03,mat="wood") { p(-.7,.55,q*.26) p(.7,.55,q*.16) } for e=-1..1 step 2 { [ move(e*.6,0,q*.2) cyl(r=.025,h=.56,mat="wood") ] } } for q=0..7 { [ move(-.62+q*.175,.58,0) box(w=.13,h=.035,d=.72-.05*q,b=.012,mat=sel(q,"shell_pink","pearl_gold","shell_aqua","pearl_lilac")) ] } } }
-rule InstrumentCase { bake("InstrumentCase") { clam(w=.85,open=62,pearl=0,mat_shell="shell_brown",mat_flesh="cloth_rose") } }
+rule InstrumentCase { scale(1.06) clam(w=.8,open=66,pearl=0,mat_shell="shell_violet",mat_flesh="cloth_rose") }   # the same shell as the seats of the meadow, not baked, so that both share one mesh
 rule Guests { # some came early
   for k=0..ROWS-1 { r=R0+k*RD ring(n=floor(r*1.1),r=r-.1,a0=-HALF+3,a1=HALF-3) { if abs(ang)>7 && chance(.42) { move(0,-RH*k+.86,0) roty(180+rnd(-25,25)) tintrnd(.05,.02,14) choose { 5: fish(l=.52,style=irnd(0,3),mat=pick("fish_gold","fish_blue","fish_violet","fish_coral","fish_silver")) 1: { move(0,-.36,0) seahorse(h=.85,mat=pick("pearl_gold","coral_pink","pearl_lilac")) } 1: { move(0,-.30,.1) turtle(l=.62) } } tag("small","early guest") } } } }
 
@@ -59,7 +59,7 @@ rule Meadow { zone("R1_east/B")                                    # colour drif
   [ at(16.5,0,-61) size(13,1,22) scatter(n=900,min=.4,clump=.5,cf=.2,top=9,where=(1-road(px,pz))*(dist(px,pz,TX,TZ)>13.2)) { k=floor(6*clamp(.5+1.9*noise(px*.21,7.3,pz*.21),0,.999)) scale(rnd(.6,1.3)) tintrnd(.04,.02,10) AnemE(k) } ]
   [ at(41,0,-50) size(24,1,42) scatter(n=700,min=.3,top=9,where=(1-road(px,pz))*(px>30)) { scale(rnd(.7,1.3)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua","seagrass")) } ]
   for q=0..5 { [ at(sel(q,35.5,40,46,48,33.2,44),0,sel(q,-54,-52,-55,-47,-49.5,-43)) ground() roty(q*77) if mod(q,2)==0 { FlowerCart() tag("small","shell seat") } else { DialLamp() tag("small","meadow lamp") } ] } }
-rule FlowerCart { bake("FlowerCart") { scale(1.2) clam(w=.8,open=70,pearl=0,mat_shell="shell_violet",mat_flesh="cloth_aqua") } }
+rule FlowerCart { scale(1.2) clam(w=.8,open=66,pearl=0,mat_shell="shell_violet",mat_flesh="cloth_rose") }
 rule Schools { zone("R1_east/B")                                   # shoals of small fish drinking light above the meadow
   path A { p(27,7,-40) p(33,5.5,-46) p(37.5,8.5,-53) p(35.5,12,-61) p(29.5,16.5,-66) p(21,17.5,-67) } swarm A(420,1.7,1.1,jitter=12,clump=.65,taper=.7) { tintrnd(.05,.02,10) fish(l=rnd(0,1)<.5?.30:.22,style=1,bend=pick(0,.2,-.2),mat=pick("fish_gold","fish_gold","fish_coral")) } tag("small","shoal over the meadow")
   path B { p(48,9.5,-40) p(43,8,-47) p(39,9.5,-55) p(43,12.5,-60) p(50,14,-57) } swarm B(300,1.6,1.0,jitter=14,clump=.6) { tintrnd(.05,.02,12) fish(l=.28,style=0,bend=pick(0,.2,-.2),mat=pick("fish_blue","fish_violet","fish_silver")) }

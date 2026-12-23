@@ -4,21 +4,21 @@
 
 | 区画 | 目玉 | 中物 | 小物 | 痕跡 | 物語 |
 |---|---|---|---|---|---|
-| A 都市の門と大通り | `CityGate` 双塔と葱花アーチ (0,9,−100) | `Stoa` 列柱館×4 (±8.6 / ±17.4, −111)、`PearlGuild` 貝の扇と大真珠を載せた真珠採りギルド (−13.6,−120)、`WeaverGuild` 階段破風と貝時計の機織りギルド (13.6,−120)、`Fountain` 海馬の噴水 (0,−119)、`RowS` の町家、`SeaFront` 門の下の海壁（窓・滝・壁龕、x ±7.4..17, y 2.2..9.0, z −95.5） | 街灯・水色灯・珊瑚の並木・花台・ベンチ・旗・屋台・東屋・ゴンドラ・灯持ち像・垂れ幕（10 種以上） | 大通りの轍、転がった真珠の列、隅に吹き寄せた貝 | 噴水の手前で真珠の荷車が片輪を失い、小魚が一列に並んで真珠をギルドへ運ぶ (1.9,−109) |
+| A 都市の門と大通り | `CityGate` 双塔と葱花アーチ (0,9,−100) | `Stoa` 列柱館×4 (±8.6 / ±17.4, −111)、`PearlGuild` 貝の扇と大真珠を載せた真珠採りギルド (−13.6,−120)、`WeaverGuild` 階段破風と貝時計の機織りギルド (13.6,−120)、`Fountain` 海馬の噴水 (0,−119)、`RowS` の町家、`BorderSquare` 東の街との境の井戸の小広場 (32.5,9.2,−103)、`SeaFront` 門の下の海壁（窓・滝・壁龕、x ±7.4..17, y 2.2..9.0, z −95.5） | 街灯・水色灯・珊瑚の並木・花台・ベンチ・旗・屋台・東屋・ゴンドラ・灯持ち像・垂れ幕（10 種以上） | 大通りの轍、転がった真珠の列、隅に吹き寄せた貝 | 噴水の手前で真珠の荷車が片輪を失い、小魚が一列に並んで真珠をギルドへ運ぶ (1.9,−109) |
 | B 斜面の市街 | `Library` 大図書館（輪1, a=14.5°）、`ClockTower` 潮時計の塔（輪2, a=−14.5°, 全高 27m） | `Baths` ドーム浴場（輪0 左）、`MarketHall` 貝屋根市場（輪0 右）、`RoofGarden` 空中庭園×2、`Odeon` 大貝の野外劇場、`PearlMill` 泡車の真珠磨き場、`RoundTemple` 円堂、`SkyBridge` 空中回廊 (0,25,−145)、`StairGate` 金の門 (0,28.8,−164.5)、町家・塔屋 | 凧・街灯・並木・旗・花台・ベンチ・屋台・樽・階段の像・階段路地・樽と木箱・階段脇の植え込みと貝の灯り・家並みとの間の生け垣（`StairSide`）・擁壁の切れ目をふさぐ袖壁（`StairCheek`）・滝口の金の海馬 | 輪道の轍、継ぎ直した古い擁壁、路地の付着、外壁の根元に崩れて珊瑚に覆われた石（`WallFoot`） | 凧が時計塔に絡まり、小さな海馬が糸を登って外しに行く。長い梯子が立て掛けてある (−19,40,−160) |
 | C アクロポリス | `GreatPalace` 真珠の冠の大宮殿 (0,50.2,−238)、全高 60m（冠の真珠の頂 y≈110） | 翼棟・ドーム館・大貝の正面玄関・副塔 10 基・円形稜堡・温室・円堂・冠を回る魚の輪・大階段の金の門 (0,39.5,−186) | 花壇・蓮の池・方尖柱・庭の灯・前庭の灯と木・くらげ・エイ | 泡が残した真珠の糸、城壁の足元の珊瑚、行列の花びら | 金の軌道から落ちた真珠を老いた亀が背負って返しに来る (−9.5,99,−228) |
 
-## --stats（13,290 インスタンス、固有 590 万・延べ 6,550 万三角形、灯り 159）
+## --stats（15,224 インスタンス、固有 590 万・延べ 8,260 万三角形、灯り 166）
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
-| R2_center/A | 1種/1 (city gate of the two shell towers×1) | 7種/37 (colonnaded hall×4, corner turret of the sea wall×2, pearl divers' guild with a clam roof×1, sea wall below the gate×6, sea-horse fountain×1, sea-silk weavers' guild×1, town house×22) | 15種/237 (aqua lamp×4, beached gondola×2, city banner×2, coral street tree×4, flag×2, lamp post×20, lamp-bearing statue×2, market stall×2, nautilus bench×2, planter×12, planter on the sea wall×8, quay kiosk×2, reef tuft×147, street furniture×22, weed hanging from the sea wall×6) | 3種/451 (cart ruts worn into the avenue paving×1, shells drifted into the corners×449, spilled pearls rolling down the avenue×1) | 1種/1 (a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild×1) |
-| R2_center/B | 2種/2 (great library×1, tide clock tower×1) | 13種/99 (bubble pearl mill×1, cheek wall beside the great stair×10, coral grove at the end of a ring×10, domed baths×1, golden gate on the great stair×1, hanging gardens×2, odeon under a giant scallop×1, round temple×1, shell observatory×1, shell-roof market hall×1, sky corridor over the avenue×1, tower house×14, town house×55) | 15種/1143 (bench, stall or barrels×55, carpeted landing×4, flag×25, garden coral×225, golden sea horse feeding a cascade×10, hedge between the houses and the great stair×32, kite×10, low reef belt outside the wall×551, planted step beside the cascade×40, planter×31, shell lantern on the stair parapet×24, stair lane×8, stair statue×10, street lamp×70, street tree×48) | 4種/763 (blocks fallen from the outer wall, grown over×1, growth in the lanes×692, older, darker courses in a mended wall×65, wheel ruts on the ring street×5) | 1種/1 (a kite is caught on the tide clock; a little sea horse climbs the string while the other kites still fly×1) |
-| R2_center/C | 1種/1 (great palace with the pearl crown×1) | 9種/36 (domed pavilion×2, golden gate on the great stair×1, orangery×6, palace turret×10, palace wing×2, portico with a giant scallop×1, ring shoals circling the crown×1, round bastion×6, round temple×7) | 16種/731 (carpeted landing×4, court lamp×2, court tree×2, drifting jellyfish×10, garden bed, pool or obelisk×85, garden lamp×29, golden sea horse feeding a cascade×6, lotus pool×15, maiden of the great stair×6, manta×1, pearl obelisk×2, planted step beside the cascade×30, procession flag×6, reef on the hill flanks×509, shell lantern on the stair parapet×18, stair lamp×6) | 4種/8 (pearls left behind by rising bubbles×4, petals left on the great stair by the last procession×1, reef growing over the rampart feet×1, strings of pearls grown along a bubble stream×2) | 1種/1 (an old turtle carries the fallen pearl back up to the golden orbit of the crown×1) |
+| R2_center/A | 1種/1 (city gate of the two shell towers×1) | 8種/39 (border square with a shell well×1, colonnaded hall×4, corner turret of the sea wall×2, pearl divers' guild with a clam roof×1, sea wall below the gate×6, sea-horse fountain×1, sea-silk weavers' guild×1, town house×23) | 17種/203 (aqua lamp×4, beached gondola×2, city banner×2, coral street tree×4, flag×2, garden on the border of the eastern quarter×1, lamp of the square×2, lamp post×23, lamp-bearing statue×2, market stall×2, nautilus bench×4, planter×14, planter on the sea wall×8, quay kiosk×2, reef tuft×103, street furniture×22, weed hanging from the sea wall×6) | 4種/440 (cart ruts worn into the avenue paving×1, shells drifted into the corners×437, spilled pearls rolling down the avenue×1, worn steps from the quay to the square×1) | 1種/1 (a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild×1) |
+| R2_center/B | 2種/2 (great library×1, tide clock tower×1) | 13種/99 (bubble pearl mill×1, cheek wall beside the great stair×10, coral grove at the end of a ring×10, domed baths×1, golden gate on the great stair×1, hanging gardens×2, odeon under a giant scallop×1, round temple×1, shell observatory×1, shell-roof market hall×1, sky corridor over the avenue×1, tower house×14, town house×55) | 16種/1368 (bench, stall or barrels×55, carpeted landing×4, flag×25, garden coral×203, golden sea horse feeding a cascade×10, growth along the house fronts×247, hedge between the houses and the great stair×32, kite×10, low reef belt outside the wall×551, planted step beside the cascade×40, planter×31, shell lantern on the stair parapet×24, stair lane×8, stair statue×10, street lamp×70, street tree×48) | 4種/503 (blocks fallen from the outer wall, grown over×1, older, darker courses in a mended wall×65, shells swept into the lanes×432, wheel ruts on the ring street×5) | 1種/1 (a kite is caught on the tide clock; a little sea horse climbs the string while the other kites still fly×1) |
+| R2_center/C | 1種/1 (great palace with the pearl crown×1) | 9種/36 (domed pavilion×2, golden gate on the great stair×1, orangery×6, palace turret×10, palace wing×2, portico with a giant scallop×1, ring shoals circling the crown×1, round bastion×6, round temple×7) | 16種/636 (carpeted landing×4, court lamp×2, court tree×2, drifting jellyfish×10, garden bed, pool or obelisk×85, garden lamp×29, golden sea horse feeding a cascade×6, lotus pool×15, maiden of the great stair×6, manta×1, pearl obelisk×2, planted step beside the cascade×30, procession flag×6, reef on the hill flanks×414, shell lantern on the stair parapet×18, stair lamp×6) | 4種/8 (pearls left behind by rising bubbles×4, petals left on the great stair by the last procession×1, reef growing over the rampart feet×1, strings of pearls grown along a bubble stream×2) | 1種/1 (an old turtle carries the fallen pearl back up to the golden orbit of the crown×1) |
 
 | module | instances |
 |---|---|
 | R0_world | 0 |
-| R2_center | 13290 |
+| R2_center | 15224 |
 
 | heaviest unique shapes | triangles |
 |---|---|
@@ -26,20 +26,20 @@
 | bake:R2_center:Baths | 111044 |
 | bake:R2_center:LibraryBody | 100982 |
 | bake:R2_center:TH4 | 98670 |
-| bake:R2_center:Observatory | 88188 |
-| bake:R2_center:STree2 | 83144 |
+| bake:R2_center:Observatory | 93806 |
+| bake:R2_center:STree2 | 83560 |
+| bake:R2_center:Turret2.5_30_4 | 81072 |
 | bake:R2_center:PearlGuild | 76136 |
+| bake:R2_center:ClockTower | 72592 |
 | bake:R2_center:TWH1 | 70670 |
-| bake:R2_center:ClockTower | 67620 |
-| bake:R2_center:Turret2.5_30_4 | 67356 |
-| bake:R2_center:TH1 | 66784 |
-| bake:R2_center:TH8 | 65224 |
+| bake:R2_center:Turret1.5_20_4 | 68660 |
+| bake:R2_center:Turret1.5_28_2 | 67468 |
 
 ## 大階段（中心軸、監査 1 回目で作り直し）
 断面は外から 欄干／植え込みの段／階段状の滝／貝の灯り（1 本に片側 3 つ）の欄干／階段（敷物つき）／…の左右対称（`Flight`、部品 `c2_stair` `c2_cascade`）。階段そのものの幅は 7→3.5 m（街）、10→5 m（宮殿）。敷物は z −128.7 から宮殿の正面玄関まで 8 本の階段と 8 枚の踊り場（`Landing`）を通る。踊り場ごとに滝を受ける水盤と金の海馬、門は `SkyBridge`・`StairGate`×2。
 
 ## 境界と座標
-- 門の敷居 (0,9.0,−98..−102)。大通り y=9.05→11.26（噴水、z −97.6..−111）→12.55（z −129.6）。横道は西 (−33,H,−106)・東 (33,H,−107) で自然地形の高さに着地（幅 3.2m）。
+- 門の敷居 (0,9.0,−98..−102)。大通り y=9.05→11.26（噴水、z −97.6..−111）→12.55（z −129.6）。横道は西 (−33,H,−106)・東 (33.2,9.3,−108.4) で R2_east の本通り `StA` の始点に高さを合わせてつながる（幅 3.2m）。境は `BorderSquare`（半径 3.5m、東の岸の道 y=6.5 との段差を円い擁壁で受ける）と、`StA` から北の通りへ上がる `LinkLane` (38.8, −111..−125)。
 - 輪の高さ 14.5 / 19 / 23.7 / 28.6 / 34、アクロポリス 39.3 / 44.7 / 50.2。輪の端は自然の斜面へ溶ける（輪 4 は背面 ±126° まで）。
 - 城壁の背面だけ z −290 まで出る（z −275 より奥は無主地）。
 

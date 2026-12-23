@@ -8,14 +8,14 @@ rule RampsT() { # the quay shelf cuts both streets where they leave the harbour:
   path WR { for q=1..5 { x=sel(q,-34.5,-41,-51,-60,-66,-71) z=sel(q,-105.8,-108.6,-113,-118,-122.5,-124.5) p(x,q<3?sel(q,4.1,4.1,3.6):H(x,z),z) } } terrain_road("WR",w=1.95,blend=.6,paint=1) [ at(SQX,H(SQX-2,SQZ),SQZ) terrain_flat(r=4.0,blend=.6,paint=1) ]
   path ER { p(-51,3.6,-113) p(-47.2,H(-47.2,-119),-119) p(-46,H(-46,-127),-127) } terrain_road("ER",w=1.65,blend=.6,paint=1) }
 rule Frontage(L, side, dmin=6.6, gap=.3, zmax=0) {                                    # lots along the caller's path S on one side; keeps clear of rings and of the sector border
-  X=0 Z=0 QX=0 QZ=0 VX=0 VZ=0 FX=0 FZ=0 TX=0 TZ=0 DX=0 DZ=0 PX=0 PZ=0 UX=0 UZ=0 PW=-1 s=1.2 for q=0..500 { if s<L-4 { ww=pick(4.5,5.1,5.4,6.0,6.4,7.0) ok=1 sw=ww+gap if s+sw>L { ok=0 }
+  NB=0 X=0 Z=0 QX=0 QZ=0 VX=0 VZ=0 FX=0 FZ=0 TX=0 TZ=0 DX=0 DZ=0 PX=0 PZ=0 UX=0 UZ=0 PW=-1 s=1.2 for q=0..500 { if s<L-4 { ww=pick(4.5,5.1,5.4,6.0,6.4,7.0) ok=1 sw=ww+gap if s+sw>L { ok=0 }
       along S(start=min(L-.1,s+sw/2),end=max(0,L-s-sw/2-.01),n=1) { DX=wx DZ=wz [ move(side*4.4,0,0) X=wx Z=wz ] move(side*1.75,0,0) roty(-90*side) FX=wx FZ=wz [ move(-ww/2,0,-5.9) QX=wx QZ=wz ] [ move(ww/2,0,-5.9) VX=wx VZ=wz ] [ move(1,0,0) TX=wx-FX TZ=wz-FZ ] }
       along S(start=min(L-.1,s+sw/2+.4),end=max(0,L-s-sw/2-.41),n=1) { DX=wx-DX DZ=wz-DZ } if TX*DX+TZ*DZ<0 { TX=-TX TZ=-TZ }
       if PW>0 && min((QX-PX)*UX+(QZ-PZ)*UZ,(VX-PX)*UX+(VZ-PZ)*UZ)<PW/2+.06 { ok=0 }
       an=atan2((X-CX)/(X<CX?.90:.95),(Z-CZ)*48/41)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) kk=(an>-54&&an<37)?-1:0
       if dist(X,Z,CX,CZ)<dist(CX,CZ,CX+(RX-STEP*kk)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*kk)*wb*cos(an))+dmin { ok=0 }
       if X>-(.25*abs(Z)+10.5) { ok=0 } if Z>-104 { ok=0 } if dist(X,Z,SQX,SQZ)<ww/2+5.5 { ok=0 } if road(X,Z)>.9 { ok=0 } if Z>zmax { ok=0 } if X<-54&&X>-83&&Z>-123 { ok=0 } if X>-44.5&&Z>-115 { ok=0 }
-      if ok { along S(start=s+sw/2,end=L-s-sw/2-.01,n=1) { move(side*1.75,0,0) roty(-90*side) Lot(ww,0,s) } s=s+sw PX=FX PZ=FZ UX=TX UZ=TZ PW=ww } else { s=s+.4 } } } }
+      if ok { along S(start=s+sw/2,end=L-s-sw/2-.01,n=1) { move(side*1.75,0,0) roty(-90*side) Lot(ww,0,s,1,NB) } NB=NB+1 s=s+sw PX=FX PZ=FZ UX=TX UZ=TZ PW=ww } else { s=s+.4 } } } }
 rule Streets() { Square() [ path S { PtsW() } sweep S(profile="deck",w=3.6,h=.22,yoff=-.10,step=1.2,mat="w2_pave") Frontage(pathlen("S"),-1,6.6,.5)
     along S(step=2.3) { if wx<-50.5&&wx>-67 { roty(90) move(0,0,1.95) tintrnd(.04,.008,8) RetPanel(pickw(3,0,2,1,3,2,3,3)) move(0,.12,-.13) Parapet() } } ]        # above the market the road stands on a wall, no house hangs over the stalls
   [ path S { PtsE() } sweep S(profile="deck",w=3.0,h=.22,yoff=-.10,step=.5,mat="w2_pave") Frontage(pathlen("S"),1,5.4,.5,-125) Frontage(pathlen("S"),-1,5.4,.5,-125) ] }

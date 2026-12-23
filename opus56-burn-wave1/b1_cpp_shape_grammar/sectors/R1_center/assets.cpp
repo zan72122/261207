@@ -51,14 +51,30 @@ ASSET(c1_boat,"l w h style(0 clinker wood,1 shell) hole(0/1)  open boat, bow +z,
   if(!st){Mesh r;for(int i=0;i<9;i++){float u=.14f+.72f*i/8.f;std::vector<vec3> e;for(int k=0;k<=12;k++)e.push_back(f(u,.06f+.88f*k/12.f,w*.040f));r.append(tubeAlong(e,[=](float){return w*.018f;},6,2));}c.add(r,"ribs","wood");}
 }
 // ---- statues ----
-ASSET(c1_dolphin,"h  leaping dolphin balanced on a curl of foam, nose up and toward +z"){
-  float h=c.f("h",1.4);std::vector<vec3> s={{0,.93f,.44f},{0,.93f,.36f},{0,.92f,.28f},{0,.88f,.16f},{0,.78f,.02f},{0,.62f,-.09f},{0,.44f,-.12f},{0,.28f,-.06f},{0,.20f,.05f}};for(auto&p:s)p=p*h;std::vector<float> R={.018f,.030f,.040f,.085f,.108f,.105f,.080f,.046f,.022f};
-  Mesh m=sweep(s,[&](float t,float a){float r=interp(R,t)*h;return vec2(r*.86f*std::cos(a),r*std::sin(a));},70,22);
-  auto fin=[&](vec3 p,vec3 d,vec3 n,float L,float W){vec3 z=normalize(d),x=normalize(cross(n,z)),y=cross(z,x);m.append(ellipsoid(vec3(0),vec3(1),16),xfBasis(x*(W*h),y*(h*.014f),z*(L*h),p*h));};
-  fin({0,.70f,-.20f},{0,-.35f,-1},{1,0,0},.100f,.055f);for(int q=-1;q<=1;q+=2){fin({q*.12f,.76f,.10f},{q*1.f,-.5f,-.35f},{0,.5f,1},.105f,.038f);fin({q*.075f,.19f,.11f},{q*1.f,.1f,.45f},{0,1,.2f},.10f,.042f);}
-  m.append(ellipsoid({0,.93f*h,.445f*h},{.021f*h,.015f*h,.03f*h},14));m.append(ellipsoid({0,.900f*h,.385f*h},{.026f*h,.013f*h,.075f*h},14));m.append(ellipsoid({0,.935f*h,.245f*h},{.066f*h,.058f*h,.085f*h},20)); /* beak, lower jaw, melon */
-  m.N.clear();m.UV.clear();c.add(m,"body","pearl_white");Mesh ey;for(int q=-1;q<=1;q+=2)ey.append(sphereMesh({q*.062f*h,.905f*h,.235f*h},.012f*h,14));c.add(ey,"eye","glass_dark");
-  Mesh f;for(int k=0;k<7;k++){float a=k*2*PI/7;vec3 o(std::cos(a),0,std::sin(a));std::vector<vec3> e;for(int i=0;i<=10;i++){float t=i/10.f,b=t*4.3f;e.push_back((o*(.05f+.15f*t+.045f*std::cos(b)*(1-t*.5f))+vec3(0,.02f+.17f*std::sin(t*2.4f)+.03f*std::sin(b),0))*h);}f.append(tubeAlong(e,[=](float t){return h*.030f*(1.1f-t*.7f);},9,2));}c.add(f,"foam","pearl_aqua");
+// one closed skin from the tail stock to the beak (section = width, back, belly along the spine); every fin is a lens-shaped blade rooted inside the body
+static std::vector<vec2> c1SmoothProf(const std::vector<vec2>&q,int k){std::vector<vec3> z;for(auto&e:q)z.push_back({e.x,e.y,0});std::vector<vec2> o;int N=(q.size()-1)*k;for(int i=0;i<=N;i++){vec3 e=catmull(z,i/float(N));o.push_back({std::max(1e-6f,e.x),e.y});}return o;}
+ASSET(c1_dolphin,"h  leaping dolphin on a carved breaking wave: body climbs toward +z, crescent flukes behind, wave plinth below"){
+  float h=c.f("h",1.3);Path S;for(vec2 q:std::vector<vec2>{{.405f,-.50f},{.398f,-.42f},{.425f,-.32f},{.495f,-.20f},{.595f,-.07f},{.700f,.06f},{.790f,.18f},{.855f,.29f},{.885f,.385f},{.893f,.47f}}){S.P.push_back(vec3(0,q.x,q.y)*h);S.w.push_back(1);}S.finish();float L=S.len();
+  struct K{float t,x,u,d;};static const K k[]={{0,.014f,.020f,.020f},{.06f,.021f,.028f,.028f},{.16f,.036f,.050f,.047f},{.30f,.068f,.080f,.078f},{.45f,.092f,.099f,.100f},{.58f,.101f,.104f,.111f},{.70f,.096f,.096f,.104f},{.79f,.083f,.085f,.084f},{.845f,.066f,.072f,.060f},{.878f,.046f,.052f,.043f},{.902f,.031f,.028f,.031f},{.935f,.026f,.021f,.025f},{.972f,.021f,.016f,.019f},{.992f,.012f,.009f,.011f},{1,.0008f,.0006f,.0007f}};const int nk=15;
+  auto val=[&](int i,int m){i=std::clamp(i,0,nk-1);return m==0?k[i].x:m==1?k[i].u:k[i].d;};auto tk=[&](int i){return k[std::clamp(i,0,nk-1)].t;};
+  auto rad=[&](float t,int m){int i=0;while(i<nk-2&&t>k[i+1].t)i++;float a=tk(i),b=tk(i+1),u=clampf((t-a)/(b-a),0.f,1.f),w=b-a;auto sl=[&](int q){return q<=0||q>=nk-1?0.f:(val(q+1,m)-val(q-1,m))/(tk(q+1)-tk(q-1));};float u2=u*u,u3=u2*u;return h*std::max(.0004f,(2*u3-3*u2+1)*val(i,m)+(u3-2*u2+u)*w*sl(i)+(3*u2-2*u3)*val(i+1,m)+(u3-u2)*w*sl(i+1));};
+  const vec3 X(1,0,0);auto skin=[&](float t,float ang,float out){vec3 p,f;S.at(t*L,p,f);vec3 y=normalize(cross(f,X));float s=std::sin(ang);return p+X*((rad(t,0)+out)*std::cos(ang))+y*((rad(t,s>0?1:2)+out)*s);};
+  Mesh m=gridMesh(44,150,[&](float u,float v){return skin(v,u*2*PI,0);});
+  auto blade=[&](vec3 root,vec3 span,vec3 chord,float len,float W,float back,float thick){span=normalize(span);chord=normalize(chord-span*dot(chord,span));vec3 n=cross(chord,span);m.append(gridMesh(24,26,[&](float u,float v){float t=-.22f+1.22f*v,q=std::max(t,0.f),a=u*2*PI;float w=W*std::pow(std::max(0.f,1-std::pow(q,1.9f)),.62f)*(1-.30f*q);vec3 o=root+span*(len*t)-chord*(back*len*std::pow(q,1.7f));float x=std::cos(a);return (o+chord*(w*.5f*x)+n*(w*thick*std::sin(a)*(.75f+.25f*x)))*h;}));};
+  vec3 e,ed;S.at(.012f*L,e,ed);e=e/h;for(int q=-1;q<=1;q+=2)blade(e+ed*.020f,{(float)q,.03f,0},ed,.205f,.150f,.62f,.075f);            // flukes: one crescent, both halves share the end of the stock
+  {vec3 p,f;S.at(.50f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+y*.085f,y-f*.25f,f,.125f,.150f,.75f,.070f);}                                   // dorsal
+  for(int q=-1;q<=1;q+=2){vec3 p,f;S.at(.685f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+X*(q*.070f)-y*.055f,X*(float)q-y*.75f-f*.25f,f,.185f,.088f,.55f,.085f);}
+  m.N.clear();m.UV.clear();crease(m,60);c.add(m,"body","pearl_white");
+  Mesh ey,sm;for(int q=0;q<2;q++){float s=q?PI:0,g=q?-1:1;ey.append(sphereMesh(skin(.812f,s+g*.10f,-.0045f*h),.0125f*h,16));std::vector<vec3> l;for(int i=0;i<=16;i++){float t=i/16.f;l.push_back(skin(mix(.982f,.836f,t),s+g*(-.16f-.12f*std::sin(t*PI)+.20f*t*t*t),.0006f*h));}sm.append(tubeAlong(l,[=](float){return .0032f*h;},6,2));}
+  c.add(ey,"eye","glass_dark");c.add(sm,"smile","shell_pink");
+  // the wave: a twisted, ribbed swell that opens into a scalloped crest under the belly; a running scroll of breakers is carved round its foot
+  std::vector<vec2> pr={{.300f,0},{.312f,.020f},{.300f,.042f},{.262f,.075f},{.212f,.125f},{.160f,.195f},{.122f,.275f},{.106f,.350f},{.118f,.415f},{.156f,.468f},{.198f,.500f},{.206f,.512f},{.190f,.516f},{.120f,.480f},{.0005f,.468f}};for(auto&q:pr)q=q*h;
+  c.add(latheRib(c1SmoothProf(pr,4),160,10,.075f,.30f,true),"wave","c1_aqua");
+  auto R=[&](float y){y*=h;for(size_t i=1;i+1<pr.size();i++)if(y<=pr[i].y&&i<11){float u=(y-pr[i-1].y)/std::max(1e-6f,pr[i].y-pr[i-1].y);return mix(pr[i-1].x,pr[i].x,clampf(u,0.f,1.f))/h;}return .2f;};
+  Mesh sc,be;const int N=8;static const vec2 V[]={{-.150f,.030f},{-.085f,.034f},{-.030f,.052f},{.014f,.086f},{.030f,.128f},{.012f,.166f},{-.028f,.176f},{-.058f,.152f},{-.056f,.118f},{-.030f,.104f},{-.012f,.120f},{-.020f,.138f}};
+  for(int w=0;w<N;w++){float a0=w*2*PI/N;std::vector<vec3> l;vec3 last;for(auto&q:V){float r=R(q.y)*1.055f+.004f,a=a0+q.x/.245f;l.push_back(vec3(std::cos(a)*r,q.y,-std::sin(a)*r)*h);last=l.back();}sc.append(tubeAlong(l,[=](float t){return h*(.007f+.0125f*std::sin(PI*std::min(1.f,t*.9f+.1f)));},10,5));be.append(sphereMesh(last,.0135f*h,14));}
+  for(int w=0;w<20;w++){float a=w*2*PI/20;be.append(sphereMesh(vec3(std::cos(a)*.207f,.516f,-std::sin(a)*.207f)*h,(w%2?.0125f:.018f)*h,14));}
+  c.add(sc,"scroll","c1_white");c.add(be,"foam","pearl_white");
 }
 // ---- hanging coral: strands of small cups that fall over the lip of a ledge ----
 ASSET(c1_drape,"l w n(strands) var  curtain of hanging coral strands; origin on the lip, falls to -y, front +z"){
