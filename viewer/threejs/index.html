@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>氷の宮殿と春のプリンセス — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.32 .05 255); font: 14px/1.5 system-ui, sans-serif; color: oklch(.97 .01 230); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, oklch(.30 .06 260 / .22) 100%); }
+  #bar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+  button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; color: oklch(.97 .01 230); background: oklch(.36 .055 250 / .72); backdrop-filter: blur(6px); }
+  button.on { background: oklch(.56 .09 225 / .92); }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px; pointer-events: none; }
+  #prog { width: min(280px, 70vw); height: 5px; border-radius: 3px; background: oklch(.45 .05 250); overflow: hidden; margin: auto; }
+  #prog i { display: block; height: 100%; width: 0; background: oklch(.85 .09 210); }
+  #help { position: fixed; left: 10px; top: 8px; font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.25 .05 255); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="help">ドラッグ:回転 ／ ホイール・ピンチ:拡大縮小 ／ 右ドラッグ・2本指:移動</div>
+<div id="msg"><div id="text">読み込み中…</div><div id="prog"><i></i></div></div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const GLB = 'scene.glb';
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+
+// 元の src/presets.js と同じ視点(垂直画角・度)
+const PRESETS = {
+  full: { label: '全体', pos: [.25, 1.50, 5.9], at: [.42, 1.19, 0], fov: 35 },
+  uni: { label: 'ユニコーン', pos: [-.3, 1.2, 5.6], at: [1.05, .95, 0], fov: 24 },
+  port: { label: '肖像', pos: [.34, 1.55, 1.50], at: [-.345, 1.445, .02], fov: 20.5 },
+  face: { label: '顔', pos: [.42, 1.56, 1.05], at: [-.31, 1.515, .075], fov: 11.5 },
+  touch: { label: '溶ける氷', pos: [.30, 1.36, 1.75], at: [.165, 1.255, .25], fov: 12.5 },
+  garden: { label: '花と水', pos: [.35, .52, 2.75], at: [.22, .10, .75], fov: 27 },
+  swan: { label: '白鳥', pos: [-1.2, 1.35, 1.6], at: [-2.1, 1.12, -1.25], fov: 24 },
+  chand: { label: '灯り', pos: [.55, 1.75, 2.4], at: [.75, 2.78, -1.55], fov: 20 },
+  body: { label: 'ドレス', pos: [-.2, 1.05, 4.2], at: [-.3, .95, 0], fov: 26 },
+};
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color().setRGB(.55, .72, .78);
+const camera = new THREE.PerspectiveCamera(35, 1, .02, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .12; controls.minDistance = .22; controls.maxDistance = 8.5;
+controls.maxPolarAngle = Math.PI * .60; controls.zoomToCursor = false;
+
+const backRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+const reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+const envRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+
+// ---------- 共通の GLSL ----------
+const shared = {
+  uBack: { value: backRT.texture }, uUseBack: { value: 0 }, uRes: { value: new THREE.Vector2() }, uEnv: { value: envRT.texture },
+  uRefl: { value: reflRT.texture }, uReflVP: { value: new THREE.Matrix4() },
+  uKey: { value: new THREE.Vector3(.72, .62, .42).normalize() }, // 下で元の窓光の向きに置き換える
+};
+const dummy = new THREE.DataTexture(new Uint8Array(4), 1, 1); dummy.needsUpdate = true;
+const NOISE = /* glsl */`
+float h3(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 wobble(vec3 p){return vec3(vn(p),vn(p+19.1),vn(p+37.7))-.5;}
+`;
+const VERT = /* glsl */`
+#ifdef ICE
+attribute float _thick; varying float vT;
+#endif
+#ifdef VCOL
+attribute vec3 color; varying vec3 vC;
+#endif
+varying vec3 vW, vN;
+void main(){
+  vec4 p = vec4(position, 1.); vec3 n = normal;
+  vec4 w = modelMatrix * p; vW = w.xyz; vN = normalize(transpose(inverse(mat3(modelMatrix))) * n);
+#ifdef ICE
+  vT = _thick * .5;
+#endif
+#ifdef VCOL
+  vC = color;
+#endif
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const mk = (frag, o = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: `uniform sampler2D uBack,uRefl;uniform float uUseBack;uniform vec2 uRes;uniform samplerCube uEnv;uniform vec3 uKey;uniform mat4 uReflVP;varying vec3 vW,vN;\n${NOISE}\n${frag}`, uniforms: { ...shared, ...(o.u || {}) }, defines: o.defines || {}, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true });
+
+// 氷: 焼き色(体積内の散乱・吸収込み) + 画面の奥を屈折して透かす + 表面の映り込み
+const ICE_KIND = { // sigA は元の world.js の吸収係数, body は焼き色の割合
+  arch: { sig: [3.4, .78, .62], body: .66, chisel: 1.0 }, col: { sig: [3.2, .80, .58], body: .78, chisel: .6 },
+  swan: { sig: [3.0, .68, .50], body: .50, chisel: .5 }, chand: { sig: [2.0, .5, .4], body: .42, chisel: .2 },
+  unicorn: { sig: [3.9, .86, .62], body: .55, chisel: 1.0 },
+};
+const iceMat = (kind) => { const k = ICE_KIND[kind] || ICE_KIND.arch; return mk(/* glsl */`
+uniform vec3 uSig; uniform float uBody, uChisel; varying vec3 vC; varying float vT;
+void main(){
+  vec3 V = normalize(cameraPosition - vW), Ng = normalize(vN);
+  float px = length(fwidth(vW));
+  vec3 N = normalize(Ng + wobble(vW * 24.) * .22 * uChisel * smoothstep(.02, .004, px) + wobble(vW * 95.) * .10 * smoothstep(.006, .001, px));
+  float nv = max(dot(N, V), .02); float F = .02 + .98 * pow(1. - nv, 5.);
+  vec3 col = vC;
+  if (uUseBack > .5) {
+    vec3 R = refract(-V, N, 1. / 1.31);
+    vec4 a = projectionMatrix_ * viewMatrix * vec4(vW + R * min(vT, .22), 1.);
+    vec2 uv = clamp(a.xy / a.w * .5 + .5, .001, .999);
+    vec3 behind = texture2D(uBack, uv).rgb * exp(-uSig * min(vT, .35) * .55);
+    float body = clamp(uBody + .25 * pow(1. - nv, 2.) + (vn(vW * 9.) - .5) * .25, 0., 1.);
+    col = mix(behind, vC, body);
+  }
+  vec3 Rf = reflect(-V, N);
+  col = mix(col, textureCube(uEnv, Rf).rgb, F * .75);
+  col += vec3(1., .93, .82) * (pow(max(dot(Rf, uKey), 0.), 140.) * .55 + pow(max(dot(Rf, normalize(vec3(-.3, .7, .65))), 0.), 500.) * .5);
+  gl_FragColor = vec4(col, 1.);
+  #include <colorspace_fragment>
+}`.replace('uniform vec3 uSig;', 'uniform mat4 projectionMatrix_; uniform vec3 uSig;'), { defines: { ICE: 1, VCOL: 1 }, u: { uSig: { value: new THREE.Vector3(...k.sig) }, uBody: { value: k.body }, uChisel: { value: k.chisel }, projectionMatrix_: { value: camera.projectionMatrix } } }); };
+
+// 水たまり: 平面反射 + 元と同じ波紋
+const waterMat = () => mk(/* glsl */`
+float wh(vec2 p){ vec3 D[4]; D[0]=vec3(.215,.305,.9); D[1]=vec3(.262,.285,.45); D[2]=vec3(.60,.50,.30); D[3]=vec3(1.15,.72,.22);
+  float h=0.; for(int i=0;i<4;i++){ float r=length(p-D[i].xy); h+=D[i].z*.0026*sin(r*165.-1.2)*exp(-r*9.)*smoothstep(.0,.02,r)/(1.+r*8.); }
+  return h + (vn(vec3(p*3.6,1.))-.5)*.00075 + (vn(vec3(p*13.,3.))-.5)*.00012; }
+void main(){
+  vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz; float e = .0015, h = wh(p);
+  vec3 N = normalize(vec3(h - wh(p + vec2(e, 0.)), e, h - wh(p + vec2(0., e))));
+  float F = .02 + .98 * pow(1. - max(dot(N, V), 0.), 5.);
+  vec4 c = uReflVP * vec4(vW, 1.); vec2 uv = c.xy / c.w * .5 + .5 + vec2(N.x, -N.z) * .35;
+  vec3 refl = texture2D(uRefl, clamp(uv, .001, .999)).rgb;
+  vec3 body = vec3(.020, .070, .095);
+  float a = clamp(F * 2.2 + .22, 0., .9);
+  vec3 col = mix(body, refl, clamp(F * 2.2 / a, 0., 1.));
+  col += vec3(1., .93, .82) * pow(max(dot(reflect(-V, N), uKey), 0.), 300.);
+  gl_FragColor = vec4(col, a);
+  #include <colorspace_fragment>
+}`, { transparent: true, depthWrite: false });
+
+// 水滴と結晶: 環境の映り込みと屈折
+const glassMat = ({ ior, tint, base, sparkle }) => mk(/* glsl */`
+uniform vec3 uTint; uniform float uIor, uBase, uSparkle;
+void main(){
+  vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
+  float nv = max(dot(N, V), 0.); float F = .03 + .97 * pow(1. - nv, 4.);
+  vec3 R = reflect(-V, N), T = refract(-V, N, 1. / uIor);
+  vec3 t = vec3(textureCube(uEnv, refract(-V, N, 1./(uIor-.02))).r, textureCube(uEnv, T).g, textureCube(uEnv, refract(-V, N, 1./(uIor+.02))).b);
+  vec3 col = mix(t * uTint, textureCube(uEnv, R).rgb, F);
+  float s = pow(max(dot(R, uKey), 0.), 60.) + pow(max(dot(R, normalize(vec3(-.4,.6,.7))), 0.), 90.) + pow(max(dot(R, normalize(vec3(.1,-.5,.86))), 0.), 160.);
+  col += vec3(1., .95, .86) * s * uSparkle;
+  col *= 1. + (h3(floor(N * 3.5)) - .5) * .35 * uSparkle;
+  gl_FragColor = vec4(col, clamp(uBase + F + s * uSparkle, 0., 1.));
+  #include <colorspace_fragment>
+}`, { u: { uTint: { value: new THREE.Vector3(...tint) }, uIor: { value: ior }, uBase: { value: base }, uSparkle: { value: sparkle } }, transparent: true, depthWrite: false });
+
+// 金細工: 焼き色 + 映り込み
+const metalMat = () => mk(/* glsl */`
+varying vec3 vC;
+void main(){
+  vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
+  vec3 R = reflect(-V, N);
+  vec3 col = mix(vC, textureCube(uEnv, R).rgb * vec3(1., .78, .66), .35) + vec3(1., .86, .7) * pow(max(dot(R, uKey), 0.), 50.) * .6;
+  gl_FragColor = vec4(col, 1.);
+  #include <colorspace_fragment>
+}`, { defines: { VCOL: 1 }, side: THREE.DoubleSide });
+
+// ---------- 読み込み ----------
+const ice = [], special = []; let water = null, ready = false, dirty = 4;
+function setup(obj) {
+  const cls = obj.userData.cls; const old = obj.material;
+  obj.matrixAutoUpdate = false; obj.updateMatrix();
+  if (cls === 'hall') { old.toneMapped = false; old.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); old.side = THREE.DoubleSide; }
+  else if (cls === 'ice') { obj.material = iceMat(obj.userData.kind); ice.push(obj); }
+  else if (cls === 'water') { obj.material = waterMat(); water = obj; obj.renderOrder = 3; }
+  else if (cls === 'drops') { obj.material = glassMat({ ior: 1.333, tint: [.95, .99, 1], base: .18, sparkle: .7 }); obj.renderOrder = 4; special.push(obj); }
+  else if (cls === 'crystal') { obj.material = glassMat({ ior: 1.31, tint: [.93, .98, 1], base: .42, sparkle: .9 }); obj.renderOrder = 2; }
+  else if (cls === 'metal') obj.material = metalMat();
+  else if (cls === 'flame') obj.material = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.15, .92, .62), toneMapped: false });
+  else {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: ['cloth', 'sheer', 'hair', 'flora', 'petal'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
+    if (cls === 'sheer') m.alphaToCoverage = true;
+    obj.material = m;
+  }
+}
+
+function makeEnv() {
+  const cc = new THREE.CubeCamera(.05, 60, envRT); cc.position.set(.2, 1.35, .2);
+  const hide = [water, ...special].filter(Boolean); hide.forEach(o => o.visible = false);
+  shared.uUseBack.value = 0;
+  // 映り込みの描画中に自分の映り込み先は読めないので、仮の環境を差しておく
+  const tmp = new THREE.WebGLCubeRenderTarget(4); shared.uEnv.value = tmp.texture; shared.uBack.value = dummy; shared.uRefl.value = dummy;
+  cc.update(renderer, scene);
+  shared.uEnv.value = envRT.texture;
+  hide.forEach(o => o.visible = true); tmp.dispose();
+}
+
+const mirror = new THREE.PerspectiveCamera();
+function renderPasses() {
+  // 1) 氷の奥に透ける像(半分の解像度)。ユニコーンは後ろのアーチまで透かせるように除く
+  const uni = ice.filter(o => o.userData.kind === 'unicorn'); const rest = [water, ...special].filter(Boolean);
+  uni.forEach(o => o.visible = false); rest.forEach(o => o.visible = false); shared.uUseBack.value = 0; shared.uBack.value = dummy; shared.uRefl.value = dummy;
+  renderer.setRenderTarget(backRT); renderer.render(scene, camera);
+  // 2) 水たまりの反射
+  if (water) {
+    const y0 = water.geometry.boundingBox || (water.geometry.computeBoundingBox(), water.geometry.boundingBox);
+    const wy = y0.getCenter(new THREE.Vector3()).applyMatrix4(water.matrixWorld).y;
+    mirror.fov = camera.fov; mirror.aspect = camera.aspect; mirror.near = camera.near; mirror.far = camera.far; mirror.updateProjectionMatrix();
+    mirror.position.copy(camera.position); mirror.position.y = 2 * wy - camera.position.y;
+    const t = controls.target.clone(); t.y = 2 * wy - t.y; mirror.lookAt(t); mirror.updateMatrixWorld();
+    shared.uReflVP.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
+    const hide = scene.getObjectByProperty('name', 'hall_floor'); if (hide) hide.visible = false;
+    uni.forEach(o => o.visible = true);
+    shared.uBack.value = backRT.texture; shared.uUseBack.value = 1;
+    renderer.setRenderTarget(reflRT); renderer.render(scene, mirror);
+    if (hide) hide.visible = true;
+  }
+  uni.forEach(o => o.visible = true); rest.forEach(o => o.visible = true); shared.uUseBack.value = 1; shared.uBack.value = backRT.texture; shared.uRefl.value = reflRT.texture;
+  renderer.setRenderTarget(null); renderer.render(scene, camera);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const s = renderer.getDrawingBufferSize(shared.uRes.value);
+  backRT.setSize(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1)); reflRT.setSize(Math.max(1, s.x >> 2), Math.max(1, s.y >> 2));
+  fitFov(); dirty = 2;
+}
+let baseFov = 35;
+function fitFov() { // 縦長の画面では画角を広げて左右が切れすぎないようにする
+  const a = camera.aspect, want = 1.45;
+  camera.fov = a >= want ? baseFov : 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * want / Math.max(a, .55)) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+function preset(k) {
+  const p = PRESETS[k] || PRESETS.full;
+  camera.position.set(...p.pos); controls.target.set(...p.at); baseFov = p.fov; fitFov();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true; dirty = 2;
+  document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.k = k; b.onclick = () => preset(k); $('#bar').append(b); }
+addEventListener('resize', resize);
+controls.addEventListener('change', () => { dirty = 2; });
+
+const fail = (t) => { $('#text').textContent = t; $('#prog').style.display = 'none'; };
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load(GLB, (g) => {
+  const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  scene.add(g.scene); scene.updateMatrixWorld(true);
+  for (const m of meshes) { if (m.userData.cls === 'hall' && !m.name) m.name = 'hall'; setup(m); }
+  resize(); preset(Q.get('p') || 'full'); makeEnv(); ready = true; $('#msg').style.display = 'none';
+}, (e) => {
+  const total = e.total || 31e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
+  $('#text').textContent = `読み込み中… ${(e.loaded / 1e6).toFixed(1)} MB`;
+}, (e) => { console.error(e); fail(location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー(GitHub Pages など)から開いてください。' : '読み込みに失敗しました: ' + (e.message || e)); });
+
+renderer.setAnimationLoop(() => {
+  const k = camera.position, p = controls.target;
+  controls.update();
+  // 部屋の外へ出ないようにする
+  const x = THREE.MathUtils.clamp(k.x, -3.7, 4.6), y = Math.max(.08, k.y), z = THREE.MathUtils.clamp(k.z, -4.6, 7.2);
+  if (x !== k.x || y !== k.y || z !== k.z) { k.set(x, y, z); camera.lookAt(p); dirty = 2; }
+  p.y = THREE.MathUtils.clamp(p.y, 0, 3.6); p.x = THREE.MathUtils.clamp(p.x, -3.5, 4.4); p.z = THREE.MathUtils.clamp(p.z, -5.5, 4);
+  if (ready && dirty > 0) { dirty--; renderPasses(); }
+});
+window.__view = { preset: (k) => preset(k), ready: () => ready, render: () => renderPasses(), camera, controls, scene };
+</script>
+</body>
+</html>
