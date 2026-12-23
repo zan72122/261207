@@ -15,7 +15,11 @@ scripts/audit.sh critique/E1/full --shot full --scale .6 --spp 14 --time 40     
 scripts/audit.sh critique/E1/p7 --probe 7,3 --scale .5 --spp 10 --time 16              # 抜き打ち 3 枚（p7_1.png …）
 scripts/audit.sh critique/E1/c --cam "x,y,z,ax,ay,az,fov" --cam "..." --res 1500,1000 --scale .5 --spp 10 --time 16   # 複数の --cam は 1 回で
 ```
-`scripts/audit.sh` は `--noprincess` を自動で付け、順番待ちをする。1 回の起動に 25 秒ほどの準備がかかるので、寄りは 2〜4 枚まとめて撮る。画像は必ず Read で目で見る。部分を拡大するには `--crop x0,y0,x1,y1`（0..1）と `--scale 1.2`。
+`scripts/audit.sh` は `--noprincess` を自動で付け、順番待ちをする。1 回の起動に 25 秒ほどの準備がかかるので、寄りは 2〜4 枚まとめて撮る。画像は必ず Read で目で見る（描画が終わってから、別の手順で開く。同時に開くと古い絵を見てしまう）。評価対象は `build/audit/now/` に凍結してあり、監査中は変わらない。指摘の規則を読みたいときは `build/audit/now/sectors/<区画>/*.sg` を見る（読むだけ）。部分を拡大するには `--crop x0,y0,x1,y1`（0..1）と `--scale 1.2`。
+
+world 座標は、x が右（東）、y が上、z が手前（南）。広間は z −11〜8、広場は z −35 付近、橋は z −45〜−91、街は z −91〜−200。`map` は真上から見た図。画面の中の物の座標は、`--measure` か、真上からの `--cam "x,60,z,x,0,z-1,40"` で確かめられる。
+
+描画の制限時間は 1 回 170 秒。`build/palace` を直接動かしたり、`scripts/audit.sh` を同時に 2 つ以上動かしたりしない（メモリが足りなくなる）。
 
 ## 等級
 | 等級 | 意味 |
