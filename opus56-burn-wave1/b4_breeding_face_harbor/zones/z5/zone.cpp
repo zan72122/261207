@@ -20,6 +20,6 @@ extern "C" void zone_build(World&W){gLit=0;Shared S;S.W=&W;S.M.init(W);S.L=readL
 #ifdef Z5_WILD
   if(only.find('w')!=std::string::npos){buildWild(S);tick("wild");}
 #endif
-  finishWays(S);tick("ways");
+  finishWays(S);tick("ways");coverSteep(S);tick("cover");
   if(getenv("Z5_TOP")){std::vector<std::pair<size_t,int>> v;for(size_t i=0;i<W.objTris.size();i++)v.push_back({W.objTris[i],(int)i});std::sort(v.rbegin(),v.rend());for(int i=0;i<40&&i<(int)v.size();i++){vec3 e=W.objHi[v[i].second]-W.objLo[v[i].second];printf("   obj %d %.0fk size %.1f %.1f %.1f\n",v[i].second,v[i].first*1e-3,e.x,e.y,e.z);}}
 }

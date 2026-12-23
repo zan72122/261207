@@ -16,7 +16,7 @@ struct Shared { World*W=nullptr; std::vector<Way> ways; std::vector<WayJob> jobs
   float rt(float x,float z)const{float i=std::floor(x),j=std::floor(z),u=x-i,v=z-j,a=W->T.h(i,j),e=W->T.h(i+1,j+1);if(v>=u){float f=W->T.h(i,j+1);return a+(f-a)*v+(e-f)*u;}float b=W->T.h(i+1,j);return a+(b-a)*u+(e-b)*v;}
   float g0v(float x,float z)const{float r=rt(x,z);vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t)&&t!=-1)return std::max(r,p.y);return r;}
   float gv(float x,float z)const{float g=g0v(x,z);vec3 p,n;int t;if(padReady&&padC.down(x,z,160,p,n,t)&&p.y>g&&p.y<g+6)g=p.y;return g;}
-  std::vector<vec3> piers; /* x, z, clear radius of every viaduct pier */
+  Caster vis; /* everything that hides the terrain, as drawn: rock 1, snow sheets 2, roads 5 (committed by coverSteep) */ std::vector<vec4> shoreR; /* x, size, z, height of the centre of every rock at the waterline */ std::vector<vec3> floeP; /* x, radius, z */ std::vector<int> oRock,oFloe; std::vector<vec3> piers; /* x, z, clear radius of every viaduct pier */
   // yard around the huts of the cape ("cabin x z a y", "yard x z a halfW halfD"): 0 within 4 m of the walls (6 m before the door), 1 outside; rock and boulders keep out
   float hutClear(float x,float z)const{float v=1;for(auto&q:L){bool c=q.k=="cabin"&&q.v.size()>3,y=q.k=="yard";if(!c&&!y)continue;float dx=x-q.v[0],dz=z-q.v[1];if(dx*dx+dz*dz>400)continue;float a=q.v[2],hw=c?2.9f:q.v[3],hd=c?3.6f:q.v[4],u=std::fabs(dx*std::cos(a)-dz*std::sin(a))-hw,w=dx*std::sin(a)+dz*std::cos(a);w=w>0?w-hd-2:-w-hd;v=std::min(v,smooth(4.2f,6.8f,length(vec2(std::max(u,0.f),std::max(w,0.f)))));}return v;}
   bool blocked(float x,float z,float pad=0)const{for(auto&k:keep)if(sqr(x-k[0])+sqr(z-k[1])<sqr(k[2]+pad))return true;return false;} };
@@ -49,6 +49,7 @@ Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow); Bin dory(World&W,Mat
 // foot trail / cart track draped on S.gy: width w0->w1, both edges sink under the snow; tapered ends narrow and fade out instead of being cut
 void footTrail(Shared&S,Bin&out,const std::vector<vec3>&pts,float w0,float w1,bool taperA,bool taperB,int seed,float dirt=.5f,float bank=.12f,const char*nm="path");
 void addRoad(Shared&S,const std::vector<vec3>&pts,const RoadOpt&o,const char*nm);   // snowRoad kept back until finishWays
+void coverSteep(Shared&S);  // last pass: snow over terrain steeper than 38 deg that neither rock nor snow hides, irregular toe along the straight shores, and the counts
 void finishWays(Shared&S);                                                     // drape, join, taper and count every road and path end
 void diveRim(Shared&S,Mesh&m,const std::function<float(float,float)>&ground);  // open border of a snow sheet goes under the ground
 extern int gLit;void litPane(Mats&M,Bin&b,const Xf&x,float x0,float y0,float w,float h,float z,int glass,int frame,bool bars=true); // lit sheet with frame, bars and sill (x = centre-plane of the wall face at z)
