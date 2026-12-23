@@ -4,7 +4,7 @@ namespace z3 {
 static const float CY=41.2f; // floor level of the terrace
 struct Mats { int st,tr,dk,sl,cu,sn,wd,gd,ir; };
 static Bin churchBin(World&W){
-  Kit&K=W.K;Bin b,R;Mats M{K.stone({.80f,.022f,78},.70f,.35f,.25f),K.stone({.88f,.016f,85},.62f,.34f,.25f),K.stone({.62f,.018f,80},.8f,.4f,.35f),K.slate({.40f,.03f,250},.25f),K.paint({.72f,.050f,178},.55f,.12f),K.snow(),K.planks({.36f,.07f,45},.16f,.05f),K.metal({.80f,.12f,85},.25f,.0f),K.metal({.32f,.02f,255},.5f,.1f)};
+  Kit&K=W.K;Bin b,R;Mats M{K.stone({.80f,.022f,78},.42f,.20f,.25f),K.stone({.88f,.016f,85},.50f,.27f,.25f),K.stone({.62f,.018f,80},.8f,.4f,.35f),K.slate({.40f,.03f,250},.25f),K.paint({.72f,.050f,178},.55f,.12f),K.snow(),K.planks({.36f,.07f,45},.16f,.05f),K.metal({.80f,.12f,85},.25f,.0f),K.metal({.32f,.02f,255},.5f,.1f)};
   auto rot=[&](float a){return xfR({0,1,0},a);};
   auto wall=[&](const Xf&x,float x0,float x1,float yb,std::function<float(float)> top,std::vector<float> brk,std::vector<AH> H,float rev,int seed,bool glass=true){b.add(M.st,archWall(x0,x1,yb,top,brk,H,rev,0),x);Bin q;int i=0;for(auto&h:H){if(glass&&h.w<2.2f&&h.y0>.9f)stained(W,q,h,-rev+.02f,seed*10+i++);q.add(M.tr,archTrim(h,0,.17f,.10f,h.y0>.9f));if(h.y0>.9f){q.add(M.tr,archTrim({h.cx,h.w+.42f,h.y0+.1f,h.ys,h.kind},0,.09f,.17f,false));q.add(M.sn,heap(h.w*.5f+.2f,.13f,.13f,seed+i,8),xfT({h.cx,h.y0-.02f,.05f}));}}b.merge(q,x);};
   auto flat=[](float y){return [y](float){return y;};};
@@ -62,7 +62,7 @@ static Bin churchBin(World&W){
   for(float q=nx0+.4f;q<33.6f;q+=.55f)if(std::fabs(q-24.2f)>1.1f)b.add(M.cu,pyr(4,.10f,rg+.22f,.02f,rg+.62f,0),xfT({q,0,0}));
   // sacristy on the north side
   {Xf x=xfT({31.f,0,-8.0f});b.add(M.st,box({0,1.2f,0},{2.6f,3.2f,3.4f}),x);for(int s:{-1,1})R.add(M.sl,roofQuad(s>0?vec3(3.f,4.2f,3.4f):vec3(-3.f,4.2f,-3.8f),s>0?vec3(3.f,4.2f,-3.8f):vec3(-3.f,4.2f,3.4f),s>0?vec3(0,7.6f,-3.8f):vec3(0,7.6f,3.4f),s>0?vec3(0,7.6f,3.4f):vec3(0,7.6f,-3.8f)),x);chimney(W,b,x.pt({1.f,6.2f,-2.f}),2.4f,3);b.merge(winFlat(W,.9f,1.4f,1,true,{.8f,.02f,80},2,1.2f,5),x*rot(PI)*xfT({0,2.2f,3.41f}));b.merge(winFlat(W,.9f,1.4f,1,true,{.8f,.02f,80},2,1.2f,6),x*rot(PI/2)*xfT({0,2.2f,2.61f}));}
-  Mesh cap=snowCap(R,{.cell=.17f,.thick=.34f,.edge=.4f,.overhang=.07f,.maxSlope=66,.step=.3f,.patch=.10f,.drift=.8f,.seed=21,.smooth=3});b.merge(R);b.add(M.sn,cap);
+  Mesh cap=snowCap(R,{.cell=.17f,.thick=.34f,.edge=.4f,.overhang=.07f,.maxSlope=66,.step=.3f,.patch=.10f,.drift=.8f,.seed=21,.smooth=3});b.merge(R);b.add(M.sn,cap);carveSnow(W,b,5.f,.33f,false,40,10,{{{7.f,12.6f,4.2f},1.3f},{{8.6f,12.f,4.8f},1.0f},{{15.5f,12.2f,4.6f},1.5f},{{18.6f,15.6f,2.0f},.8f},{{30.5f,12.4f,4.4f},1.4f},{{32.8f,13.5f,3.6f},1.0f},{{21.2f,13.2f,7.4f},1.2f},{{26.9f,14.2f,8.4f},1.3f},{{20.9f,12.2f,9.8f},1.0f},{{11.f,6.2f,7.6f},1.0f},{{17.5f,5.8f,8.2f},1.2f},{{9.f,13.f,-4.f},1.6f},{{16.f,12.6f,-4.4f},1.4f}},0,3,false);
   // sheltered snow heaps slid off the aisle roofs
   for(int s:{-1,1})for(int k=0;k<4;k++)b.add(M.sn,heap(1.5f,.75f,.9f,k*3+s+5,14),xfT({nx0+2.f+k*4,-.05f,s*10.f}));
   return b;}
@@ -73,7 +73,7 @@ void buildChurch(Town&T,Props&P,const std::vector<LRow>&L){World&W=T.W;Kit&K=W.K
   Bin b=churchBin(W);int ob=W.object(b);printf("  church %zu tris\n",b.tris());Xf X=xfT(o)*xfR({0,1,0},yaw);W.place(ob,X);
   // terrace: snow plateau over the levelled rock + bastion wall
   Bin g;{const float s=1.2f;int nx=90/s,nz=80/s;float x0=32,z0=-372;Mesh m;std::vector<int> id((nx+1)*(nz+1),-1);auto y=[&](float x,float z){float n=.10f*noise(vec3(x*.35f,2,z*.35f))+.05f*noise(vec3(x*1.1f,5,z*1.1f));return CY-.08f+n;};auto v=[&](int i,int j){int&q=id[j*(nx+1)+i];if(q<0){q=m.P.size();float x=x0+i*s,z=z0+j*s;float d=yardSD(x,z);if(d>-.02f){vec2 g2(yardSD(x+.1f,z)-yardSD(x-.1f,z),yardSD(x,z+.1f)-yardSD(x,z-.1f));float l=std::max(1e-3f,length(g2));x-=g2.x/l*(d+.02f);z-=g2.y/l*(d+.02f);}m.P.push_back({x,y(x,z),z});}return (uint32_t)q;};for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){int in=0;for(int k=0;k<4;k++)in+=yardSD(x0+(i+(k&1))*s,z0+(j+(k>>1))*s)<.8f*s;if(in==4)m.quad(v(i,j),v(i,j+1),v(i+1,j+1),v(i+1,j));}m.normals();g.add(K.snow(),m);}
-  int st=K.stone({.70f,.016f,85},1.05f,.5f,.35f),st2=K.stone({.80f,.014f,88},.8f,.4f,.35f);vec2 cc(84,-334);
+  int st=K.stone({.72f,.016f,85},.62f,.30f,.35f),st2=K.stone({.82f,.014f,88},.55f,.28f,.35f);vec2 cc(84,-334);
   auto ring=[&](float extra,float top,float par,float th,int mat,float minDrop){std::vector<vec3> run;auto flush=[&]{if(run.size()>3){Path p(run,4);stoneWall(W,g,p,par,th,mat,true,14.f);}run.clear();};const int N=190;for(int k=0;k<=N;k++){float a=2*PI*k/N;float r=yardR(cc,a)+extra;vec3 q(cc.x+std::sin(a)*r,top,cc.y+std::cos(a)*r);bool gate=extra==0&&q.z>-310&&q.x>61.2f&&q.x<64.8f;if(W.T.h(q.x,q.z)<top-minDrop&&!gate)run.push_back(q);else flush();}flush();};
   ring(0,CY,.95f,.7f,st,.3f);
   // bastion dressing: battered piers with caps, blind arches holding lanterns, string course, icicles
