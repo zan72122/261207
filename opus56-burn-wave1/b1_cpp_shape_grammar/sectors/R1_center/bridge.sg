@@ -29,7 +29,7 @@ rule Travellers { path BR { for k=0..90 { t=k/90 e=t+(t*t*(3-2*t)-t)*.55 p(BA*si
 # ---- gate towers: shell drum, arcaded lantern, turret of a spiral shell ----
 rule GateTower(h=5.6,k=0) { bake("gtower"+h+"_"+k) { r=.95
     lathe(n=64,mat="limestone") { p(r*1.35,-1.5) p(r*1.35,.25) p(r*1.18,.42) p(r*1.18,.55) p(r*1.04,.62) }
-    cyl(r=r*1.04,r2=r*.92,h=h*.52,n=48,mat=sel(k,"limestone_block","limestone_pink")) ring(n=6,r=r*1.0) { move(0,h*.20,-.03) window(w=.46,h=h*.20,style="ogee",n=1,mat_glass=sel(i,"glass_warm","glass_aqua")) }
+    cyl(r=r*1.04,r2=r*.92,h=h*.52,n=48,mat=sel(k,"limestone_block","limestone_pink")) [ move(0,h*.455,0) torus(r=r*.965,r2=.045,mat="c1_gold") ring(n=10,r=r*.95) { move(0,-.30,.02) rotx(-8) scallop(w=.40,cup=.32,mat=sel(i,"c1_shell","shell_pink")) } ] ring(n=6,r=r*1.045) { move(0,h*.18,0) window(w=.44,h=h*.18,style="ogee",n=1,mat_glass=sel(i,"glass_warm","glass_aqua")) }
     [ move(0,h*.13,0) torus(r=r*1.03,r2=.05,mat="c1_gold") ] move(0,h*.52,0) lathe(n=72,rib=12,amp=.06,scallop=1,smooth=4,mat="c1_white") { p(r*.90,-.1) p(r*1.0,.10) p(r*1.34,.38) p(r*1.38,.46) p(.01,.46) }
     move(0,.46,0) ring(n=12,r=r*1.34) { move(0,.02,0) ball(r=.085,mat="pearl_white") } ring(n=8,r=r*.80) { column(h=h*.17,r=.065,style=1,cap=1) } [ move(0,h*.08,0) light(r=.17,power=16,c=.09,h=70,glow=6) ]
     move(0,h*.17,0) lathe(n=48,mat="limestone") { p(r*1.06,0) p(r*1.12,.10) p(.01,.12) } move(0,.11,0)
@@ -37,7 +37,7 @@ rule GateTower(h=5.6,k=0) { bake("gtower"+h+"_"+k) { r=.95
 rule Chain(q,x0,x1,z,y) { path C { p(x0,y,z) sag(x1,y,z,.35,12) } sweep C(profile="round",r=.02,mat="gold") along C(step=.24) { ball(r=.055,mat=sel(i,"pearl_white","pearl_pink")) } }
 
 # ---- quays ----
-rule NearQuay { L=24.4 [ at(0,YQ-.30,-64.0) box(w=L,h=.36,d=5.0,b=.03,mat="limestone") move(0,.355,0) grid(20,4,1.2,1.2) { bake("qt"+mod(i+j,2)) { box(w=1.16,h=.04,d=1.16,b=.012,mat=sel(mod(i+j,2),"c1_white","c1_rose")) move(0,.038,0) for a=0..3 { [ roty(a*90) Lobe(.30,.012,sel(mod(i+j,2),"c1_aqua","c1_gold")) ] } cyl(r=.10,h=.02,n=20,b=.004,mat="pearl_white") } } ]
+rule NearQuay { L=24.4 [ at(0,YQ-.30,-64.0) box(w=L,h=.36,d=5.0,b=.03,mat="limestone") move(0,.355,0) grid(20,4,1.2,1.2) { bake("qt"+mod(i+j,2)) { box(w=1.16,h=.04,d=1.16,b=.012,mat=sel(mod(i+j,2),"c1_white","c1_rose")) move(0,.038,0) for a=0..7 { [ roty(a*45) Petal(.12,sel(a,.46,.34),.03,sel(a,.10,.07),.012,sel(a+mod(i+j,2),"c1_aqua","c1_gold")) ] } cyl(r=.09,h=.02,n=20,b=.004,mat="pearl_white") } } ]
   for k=0..2 { [ at(sel(k,-9.4,-3.6,9.6),YQ+.06,-66.35) Rail(sel(k,5.6,5.8,5.2),.8,1) ] }
   # retaining wall with blind arches down to the channel, one shell in every niche
   [ at(0,YQ-3.8,-66.55) size(24.2,3.8,.5) repeat x (n=8) { archwall(w=sx,h=3.8,ow=2.0,oh=2.75,d=.55,style="round") archband(ow=2.0,oh=2.75,t=.18,d=.72,style="round") [ move(0,.0,-.30) box(w=2.6,h=3.4,d=.2,mat="c1_tide") ] [ move(sx/2,.0,.24) pilaster(w=.40,h=3.8,d=.16) ] if mod(i,2)==0 { move(0,.55,.05) clam(w=1.0,open=40,mat_flesh="coral_pink") tag("small","niche clam") } else { move(0,1.0,-.05) c1_fan(r=.72,ribs=9,open=78) } } ]

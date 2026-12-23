@@ -89,7 +89,7 @@ rule SquareB { zone("R1_center/B") at(0,YB,ZB) Paving() [ move(0,PT,0) Theatre()
 rule DressB { zone("R1_center/B") at(0,YB,ZB)
   scatter(n=900,r=12,rin=4.6,on="all",top=5,smax=30,clump=.8,cf=.5) { ball(r=.020,s=rnd(.5,1.7),mat=pick("pearl_white","pearl_pink","pearl_aqua","pearl_white")) } tag("trace","pearls settled in the joints")
   scatter(n=170,r=12.2,rin=8.6,on="all",top=5,smax=30,min=.25) { Shellbit(.5) }
-  [ scatter(d=2.6,r=15.0,rin=12.5,min=.24,clump=.25,cf=.3,where=(abs(pz-ZB)>3.2)*(abs(px)>4.5)) { choose { 5: Coral(.62) 4: Weed(.9) 2: Shellbit(1.4) 1: rock(r=.4,var=irnd(0,5),mat=pick("rock_rose","rock")) } } ]
+  [ scatter(d=2.6,r=15.0,rin=12.5,min=.24,clump=.25,cf=.3,where=(abs(pz-ZB)>3.2)*(abs(px)>4.5)*(pz>-60.9)) { choose { 5: Coral(.62) 4: Weed(.9) 2: Shellbit(1.4) 1: rock(r=.4,var=irnd(0,5),mat=pick("rock_rose","rock")) } } ]
   for q=-1..1 step 2 { [ at(q*7.0,YB,-37.0) size(4.6,2,3.2) scatter(d=3.4,min=.24,where=(dist(px,pz,0,ZB)>12.5)*(abs(px)>4.4)) { choose { 6: Tuft(irnd(0,5),.5) 2: fan(h=.8,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow","coral_purple")) 3: Weed(.8) 1: Shellbit(1.5) } } tag("mid","shell corner garden") ] }
   # drifts of silt blown against the lowest tier and worn hollow in the aisle
   for q=-1..1 step 2 { [ move(q*6.6,PT+.02,-5.2) roty(q*52) scale(1.5,.12,.42) ball(r=1,mat="sand") tag("trace","silt drift under the theatre") ] } }

@@ -22,3 +22,4 @@ material e1_flag2       like marble_white { base=oklch(.80,.034,210) base2=oklch
 material e1_paper       like cloth_aqua   { base=oklch(.88,.035,85) base2=oklch(.80,.05,75) pattern="fbm" }
 material e1_anem_blue   like anemone_pink { base=oklch(.62,.095,258) base2=oklch(.89,.055,225) }
 material e1_table_pearl like coral_bone   { base=oklch(.70,.045,335) base2=oklch(.90,.030,20) }
+material e1_whitesand  like sand          { base=oklch(.93,.016,85) base2=oklch(.89,.020,300) }

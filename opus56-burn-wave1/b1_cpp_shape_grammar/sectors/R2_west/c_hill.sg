@@ -42,7 +42,7 @@ rule Ring(k, a0=0, a1=352.5, cl=1) { path R(closed=cl) { RingPts(k,0,a0,a1) } L=
   for q=0..600 { if s<L { ww=pick(4.9,5.6,6.0,6.5,7.3,8.8) ok=1  along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { X=wx Z=wz }
       for e=0..8 { an=e==0 ? GRAND : (e*40-10+(k%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(X,Z,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<ww/2+(e==0?3.4:1.7) { ok=0 } }
       if X>-(.25*abs(Z)+11.5) { ok=0 } if k<1 && dist(X,Z,SQX,SQZ)<ww/2+5 { ok=0 }
-      if ok { along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { roty(-90) move(0,0,-1.65) A=atan2(X-CX,Z-CZ) if BT==0 && ((k==0&&A>66)||(k==1&&A<-40)||(k==2&&A>40)||(k<0&&A>-30)) { BT=1 scale(1,sel(k+1,.9,1.12,1.0,.8),1) Campanile(0) tag("mid","bell tower") } else { Lot(ww*(1-3.4/(RX-STEP*k)),k,s) } } s=s+ww+.12 } else { s=s+.7 } } }
+      if ok { along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { roty(-90) move(0,0,-1.65) A=atan2(X-CX,Z-CZ) if BT==0 && ((k==0&&A>66)||(k==1&&A<-40)||(k==2&&A>40)||(k<0&&A>-30)) { BT=1 tint(sel(k+1,.10,0,.07,.12),sel(k+1,-.045,0,-.02,-.05),sel(k+1,34,0,26,-18)) scale(1,sel(k+1,.9,1.12,1.0,.8),1) Campanile(0) tag("mid","bell tower") } else { Lot(ww*(1-3.4/(RX-STEP*k)),k,s) } } s=s+ww+.12 } else { s=s+.7 } } }
   along R(step=2.3) { roty(-90) near=0 [ move(0,0,1.75) tintrnd(.04,.008,8) RetPanel(pickw(4,0,2,1,4,2,3,3)) ]
       if k>-1 { for e=0..8 { an=e==0 ? GRAND : (e*40-10+((k-1)%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(wx,wz,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<(e==0?3.4:2.0) { near=1 } } }
       if near==0 { move(0,.12,1.62) Parapet() } } }

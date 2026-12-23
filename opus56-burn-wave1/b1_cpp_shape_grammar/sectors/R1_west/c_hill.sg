@@ -20,7 +20,7 @@ rule Theatre { [ at(TX,TY,TZ)
     # retaining ends
     for q=0..1 { a=sel(q,165.5,374.5) for i=0..5 { r=6.6+1.55*i [ move(r*sin(a),-.9,r*cos(a)) roty(a+90) box(w=1.6,h=.9+.92*i+rnd(0,.25),d=.8,b=.05,mat="w1_drystone") move(0,.95+.92*i,0) box(w=1.66,h=.16,d=.95,b=.03,mat="w1_ruin") ] } [ move(5.6*sin(a),0,5.6*cos(a)) box(w=1.0,h=.9,d=1.0,mat="w1_oldpink") move(0,.9,0) if q==0 { urn(h=1.0,mat="shell_cream") tag("small","劇場の壺") } else { roty(80) seahorse(h=1.5,mat="gold_old") tag("mid","海馬の古像") } ] }
     # tonight's little concert
-    [ move(1.2,.08,0) [ roty(-90) scale(1,1,1) clam(w=2.6,open=62,pearl=0) tag("mid","貝の舞台") ] [ move(-.35,.95,0) roty(-90) fish(l=.75,style=3,mat="fish_coral") ] [ move(-1.6,0,1.35) Post(1.7,60,7) ] [ move(-1.6,0,-1.35) Post(1.7,350,6) ] [ move(-1.5,0,-.1) roty(90) MusicStand() ] tag("story","一匹のさかなの独演会：灯りの前で歌う魚、客席に子亀とやどかり") ]
+    [ move(1.2,.08,0) [ roty(-90) scale(1,1,1) clam(w=2.6,open=62,pearl=0) tag("mid","貝の舞台") ] [ move(-1.05,1.0,0) roty(-90) fish(l=1.0,style=3,mat="fish_coral") ] [ move(-1.6,0,1.35) Post(1.7,60,7) ] [ move(-1.6,0,-1.35) Post(1.7,350,6) ] [ move(-1.5,0,-.1) roty(90) MusicStand() ] tag("story","一匹のさかなの独演会：灯りの前で歌う魚、客席に子亀とやどかり") ]
     for i=0..12 { row=sel(i,0,0,1,1,2,0,3,2,1,4,3,5,2) aa=sel(i,258,276,249,284,266,300,257,292,238,279,303,261,236) r=5.9+.8*row [ move(r*sin(aa),.5*row+.48,r*cos(aa)) roty(aa+180+rnd(-12,12)) Listener(i) tag("small","聴衆") ] }
     ring(n=5,r=5.0,a0=25,a1=155) { if i!=2 { cyl(r=.13,h=.5,mat="limestone") move(0,.5,0) lantern(h=.4,style=1,hue=60,power=3) tag("small","足もと灯") } } ]
   # stair of the axis, from the parterre

@@ -11,7 +11,7 @@ material c2_rose  like limestone_block { base=oklch(.865,.042,12) base2=oklch(.8
 material c2_cream like limestone_block { base=oklch(.90,.036,86) base2=oklch(.845,.044,72) glow=.07 emit=oklch(.9,.04,75) scale=1.7 silt=.18 algae=.08 }
 material c2_ramp  like limestone_block { base=oklch(.835,.032,50) base2=oklch(.74,.042,28) scale=1.2 silt=.30 algae=.32 rough=.7 }
 material c2_royal like limestone_block { base=oklch(.95,.015,335) base2=oklch(.92,.022,350) scale=1.1 silt=.05 algae=0 film=.5 rough=.36 coat=.35 glow=.21 emit=oklch(.9,.030,40) }
-material c2_rib   like pearl_white { base=oklch(.90,.022,66) base2=oklch(.85,.036,10) film=.7 }
+material c2_rib   like pearl_white { base=oklch(.90,.022,66) base2=oklch(.85,.036,10) film=.45 }
 material c2_roof_pearl like roof_rose { base=oklch(.80,.060,18) base2=oklch(.70,.080,6) film=.8 }
 material c2_roof_shell like roof_rose { base=oklch(.87,.036,55) base2=oklch(.78,.055,30) film=.9 }
 material c2_roof_peach like roof_coral { base=oklch(.785,.080,42) base2=oklch(.69,.098,30) }

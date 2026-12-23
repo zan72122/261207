@@ -8,6 +8,8 @@ rule Rail(len=4,h=.8,post=1) { w2_rail(w=len,h=h) if post { for q=-1..1 step 2 {
 rule DoorB(w=1.05,h=2.0) { w2_door(w=w,h=h,mat_leaf=pick("w2_door","w2_shutter")) [ move(0,h+.02,.05) rotx(52) scallop(w=w*1.7,ribs=7,mat=pick("shell_pink","shell_cream","w2_roofc")) ] [ move(w*.82,h*.72,.20) lantern(h=.42,power=0) ] [ move(0,-.12,.35) box(w=w*1.5,h=.14,d=.7,mat="marble_rose") ] }
 rule Bays(st="round",step=1.6,dr=0,sh=.4,fl=.4) { repeat x (step=step) {   # one floor of one facade
     if dr && i==floor(n/2) { DoorB(min(1.05,sx*.72),min(2.05,sy*.82)) } else { move(0,sy*.30,0) WinB(min(.85,sx*.5),sy*.50,st,chance(sh),chance(fl)) } } }
+rule Arcade(w=9, h=4.2, bay=3, st="round", mat="w2_stone") { size(w,h,.4) nb=round(w/bay) repeat x (step=bay) { archwall(w=sx,h=h,ow=sx*.72,oh=h*.86,d=.34,style=st,mat=mat) archband(ow=sx*.72,oh=h*.86,t=.13,d=.46,style=st,prof="square",mat="w2_cream") }
+  for k=0..nb { [ move(-w/2+k*w/nb,0,.25) w2_col(h=h*.62,r=.12,tw=mod(k,2)) ] } move(0,h-.1,.05) box(w=w+.2,h=.22,d=.5,mat="w2_cream") }
 rule Course(o=.12,mat="w2_cream") { walls { box(w=sx+o*2,h=.15,d=o*2,mat=mat) } }
 rule Chim() { box(w=.55,h=1.5,d=.55,mat="w2_brickc") move(0,1.5,0) box(w=.75,h=.14,d=.75,mat="w2_cream") move(0,.14,0) w2_chimpot(h=.8,mat=pick("sponge_orange","sponge_yellow")) }
 rule RoofLife() { choose { 2: { w2_pot(h=.7) move(0,.62,0) w2_sprout(r=.4,mat="coral_orange") } 2: { w2_barrel(h=.8) } 1: { box(w=1.2,h=.12,d=.4,mat="w2_timber") move(0,.12,0) w2_sprout(r=.35) } 1: w2_crate(w=.6) } }

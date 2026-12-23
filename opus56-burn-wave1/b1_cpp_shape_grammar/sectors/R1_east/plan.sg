@@ -28,7 +28,7 @@ rule Walks {
   { path R { p(33.4,.1,-22) p(36,.35,-22) p(39.4,1.7,-22.6) p(44,2.9,-24) p(48.5,3.4,-26.6) p(53,4.1,-30) p(57,6.0,-35) p(58.4,7.7,-41) p(57,9.2,-46.5) p(58.6,10,-51) } Paved(.85) Lamps(7,1.6) }                 # maze -> stream -> paddies -> hill top
   { path R { p(48.5,3.4,-26.6) p(51.5,2.9,-20) p(53,2.5,-12) p(53.5,2.6,-3) p(52,2.9,5) p(46,2.8,9.6) p(39,2.2,8.2) p(34,.9,4) } Paved(.8) Lamps(8,1.5) }                                                       # round by the paddock
   Stream() }
-rule Lamps(step=6, off=1.8) { if phase==2 { along R(step=step,start=1.8,end=1) { move(off*(1-2*mod(i,2)),0,0) ground() roty(-90*(1-2*mod(i,2))) GardenLamp(mod(i,2)) tag("small","garden lamp") } } }
+rule Lamps(step=6, off=1.8) { if phase==2 { along R(step=step,start=1.8,end=1) { move(off*(1-2*mod(i,2)),0,0) ground() if wx>43.5 || wz<-52 { zone("R1_east/C") } else if wz<-40 { zone("R1_east/B") } else { zone("R1_east/A") } roty(-90*(1-2*mod(i,2))) GardenLamp(mod(i,2)) tag("small","garden lamp") } } }
 rule GardenLamp(k=0) { bake("GardenLamp"+k) { if k==0 {                      # a crook of weed stem with a shell lantern
       cyl(r=.17,h=.14,r2=.12,mat="limestone") sweep(r=.035,mat="gold_old") { p(0,.1,0) p(0,1.1,0) p(-.03,1.75,0) p(.12,2.15,0) p(.38,2.2,0) p(.48,2.02,0) } move(.48,1.52,0) lantern(h=.48,style=0,hue=70,power=3) }
     else { cyl(r=.20,h=.10,mat="limestone") move(0,.1,0) turritella(r=.13,h=1.15,turns=7,mat="shell_violet") move(0,1.05,0) lantern(h=.52,style=1,hue=72,power=3) } } }
@@ -39,7 +39,7 @@ rule Stream { yo=0 if phase==1 { yo=-.55 }
   if phase==1 { terrain_road("R",w=.75,blend=1.5) at(38,-.35,-9.5) terrain_flat(r=2.9,blend=1.8) }
   if phase==2 { zone("R1_east/B")
     along R(step=.6) { for q=-1..1 step 2 { [ move(q*rnd(.95,1.35),0,rnd(-.2,.2)) ground(-.06,.5) roty(rnd(0,360)) tintrnd(.05,.015,20) choose { 5: pebble(r=.2,var=irnd(0,5),s=rnd(.7,1.8),mat=pick("pebble","rock_violet","pebble")) 1: rock(r=.4,var=irnd(0,3),s=rnd(.6,1),mat="rock_violet") } ] } }      # banks
-    along R(step=.62) { ground(.0,1) move(rnd(-.1,.1),0,-3.45) e1_rake(r=3.2,n=4,gap=.15,a0=-10,a1=10) } tag("trace","ripples of the running sand")
+    along R(step=.165,start=.8) { ground(.004,1) move(.07*sin(s*150),0,-1.35) tintrnd(.012,.004,5) e1_rake(r=1.35,n=1,gap=.17,a0=-29,a1=29,mat="e1_whitesand") } tag("trace","ripples of the running sand")
     [ at(34.7,2.9,-44.6) roty(108) Bridge(3.4) tag("mid","shell bridge") ] [ at(36.7,.22,-22) roty(91) Bridge(3.8) tag("mid","shell bridge") ]
     [ at(41.9,0,-59.4) ground(.1) roty(-35) SandSpring() tag("mid","spring of white sand") ] [ at(38,0,-9.5) ground() SandPool() tag("mid","sand pool") ] }
   if phase==3 { zone("R1_east/B") for q=-1..1 step 2 { along R(step=.42) { move(q*rnd(1.35,3.4),0,rnd(-.3,.3)) if road(wx,wz)<.6 { ground(-.02,.5) choose { 5: { scale(rnd(1,1.8)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua")) } 3: CoralE(rnd(.6,1.1)) 2: { scale(rnd(.7,1.3)) AnemE(irnd(0,5)) } } } } } } }
@@ -47,5 +47,5 @@ rule Bridge(len=3.6) { bake("Bridge"+len) { L=len/2                       # smal
     path R { p(0,.02,-L-.5) p(0,.32,-L*.45) p(0,.44,0) p(0,.32,L*.45) p(0,.02,L+.5) } sweep R(profile="deck",w=1.9,h=.24,yoff=-.20,mat="limestone_lilac") along R(step=.36,y=.045) { box(w=1.72,h=.035,d=.31,b=.01,mat=pick("e1_flag","e1_flag2")) }
     for q=-1..1 step 2 { along R(step=.42,x=q*.86,y=.04,start=.4,end=.4) { balus(h=.52,r=.05) } sweep(profile="rail",w=.15,h=.11,mat="pearl_white") { p(q*.86,.50,-L-.2) p(q*.86,.86,-L*.45) p(q*.86,1.0,0) p(q*.86,.86,L*.45) p(q*.86,.50,L+.2) } for e=-1..1 step 2 { [ move(q*.86,-.1,e*(L+.25)) box(w=.24,h=.85,d=.24,b=.03,mat="limestone") move(0,1.0,0) ball(r=.15,mat="pearl_lilac") ] } 
       [ move(q*.97,.12,0) roty(90*q) scallop(w=.55,mat="shell_aqua") ] } } }
-rule SandSpring { bake("SandSpring") { clam(w=1.9,open=46,pearl=.0,mat_shell="shell_violet",mat_flesh="sand") [ move(0,-.1,1.1) scale(1,.35,1.3) ball(r=.8,mat="sand") ] for q=0..6 { [ roty(q*52+20) move(0,0,1.5+.2*mod(q,2)) rock(r=.5,var=q,mat="rock_violet",flat=.2) ] } } }
-rule SandPool { ring(n=26,r=3.05) { ground(-.06) roty(rnd(0,360)) tintrnd(.05,.01,15) pebble(r=.24,var=irnd(0,5),s=rnd(.8,1.5)) } e1_rake(r=.5,n=9,gap=.22) ground(-.05) nautilus(r=.55,mat="shell_violet") for q=0..5 { [ roty(q*60+rnd(-9,9)) move(0,.35,1.7) roty(rnd(70,110)) fish(l=.26,style=2,var=1,mat="fish_silver") ] } }
+rule SandSpring { bake("SandSpring") { clam(w=1.9,open=46,pearl=.0,mat_shell="shell_violet",mat_flesh="e1_whitesand") [ move(0,-.1,1.1) scale(1,.35,1.3) ball(r=.8,mat="e1_whitesand") ] for q=0..6 { [ roty(q*52+20) move(0,0,1.5+.2*mod(q,2)) rock(r=.5,var=q,mat="rock_violet",flat=.2) ] } } }
+rule SandPool { ring(n=26,r=3.05) { ground(-.06) roty(rnd(0,360)) tintrnd(.05,.01,15) pebble(r=.24,var=irnd(0,5),s=rnd(.8,1.5)) } e1_rake(r=.5,n=9,gap=.22,mat="e1_whitesand") ground(-.05) nautilus(r=.55,mat="shell_violet") for q=0..5 { [ roty(q*60+rnd(-9,9)) move(0,.35,1.7) roty(rnd(70,110)) fish(l=.26,style=2,var=1,mat="fish_silver") ] } }
