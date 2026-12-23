@@ -99,6 +99,7 @@
       const HUB = { x: 690, y: 404 }, BOX = { x: 962, y: 410 }, PORO = { x: 812, y: 410 }, PADR = 60;
 
       /* ---- 部屋と机 ---- */
+      const matPath = (g, o) => { g.beginPath(); const P = [[392 - o, 462 - o], [974 + o, 462 - o], [1066 + o, 976 + o * .6], [300 - o, 976 + o * .6]]; for (let i = 0; i < 4; i++) { const a = P[(i + 3) % 4], b = P[i], c = P[(i + 1) % 4], f = 46, la = hyp(a[0] - b[0], a[1] - b[1]), lc = hyp(c[0] - b[0], c[1] - b[1]); g.lineTo(b[0] + (a[0] - b[0]) / la * f, b[1] + (a[1] - b[1]) / la * f); g.quadraticCurveTo(b[0], b[1], b[0] + (c[0] - b[0]) / lc * f, b[1] + (c[1] - b[1]) / lc * f); } g.closePath(); };
       const FR = [{ x: 262, y: 176, r: -.03 }, { x: 925, y: 104, r: .02 }, { x: 1078, y: 98, r: -.02 }, { x: 1230, y: 106, r: .025 }], FRW = 118, FRH = 92;
       const book = (g, x, y, w, h, c) => { g.fillStyle = tone(c, -.3); rr(g, x + 1, y + 2, w, h, 4); g.fill(); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, tone(c, .3)); q.addColorStop(.35, c); q.addColorStop(1, tone(c, -.22)); g.fillStyle = q; rr(g, x, y, w, h, 4); g.fill(); g.fillStyle = 'rgba(255,240,200,.7)'; g.fillRect(x + 2, y + h * .16, w - 4, 3); g.fillRect(x + 2, y + h * .8, w - 4, 3); };
       const bg = api.layer(BLEED.w, BLEED.h, g => {
@@ -144,10 +145,9 @@
         // 手前のふち
         q = g.createLinearGradient(0, 992, 0, 1084); q.addColorStop(0, '#c98a50'); q.addColorStop(.3, '#b27444'); q.addColorStop(1, '#8e5638'); g.fillStyle = q; g.fillRect(X0, 995, BLEED.w, 92); api.texture(g, 'wood', X0, 996, BLEED.w, 88, .8); g.fillStyle = 'rgba(255,240,206,.85)'; g.fillRect(X0, 992, BLEED.w, 5); g.fillStyle = 'rgba(90,46,30,.25)'; g.fillRect(X0, 997, BLEED.w, 5);
         // あそびのマット（ふじ色のフェルト）
-        const mat = o => { g.beginPath(); const P = [[392 - o, 462 - o], [974 + o, 462 - o], [1066 + o, 976 + o * .6], [300 - o, 976 + o * .6]]; for (let i = 0; i < 4; i++) { const a = P[(i + 3) % 4], b = P[i], c = P[(i + 1) % 4], f = 46, la = hyp(a[0] - b[0], a[1] - b[1]), lc = hyp(c[0] - b[0], c[1] - b[1]); g.lineTo(b[0] + (a[0] - b[0]) / la * f, b[1] + (a[1] - b[1]) / la * f); g.quadraticCurveTo(b[0], b[1], b[0] + (c[0] - b[0]) / lc * f, b[1] + (c[1] - b[1]) / lc * f); } g.closePath(); };
-        g.save(); g.translate(5, 9); g.fillStyle = 'rgba(90,50,90,.22)'; mat(3); g.fill(); g.restore(); g.fillStyle = '#a78fe0'; g.save(); g.translate(0, 5); mat(0); g.fill(); g.restore(); q = g.createLinearGradient(380, 462, 760, 990); q.addColorStop(0, '#f3ecff'); q.addColorStop(.5, '#e2d6fb'); q.addColorStop(1, '#cdbdf3'); g.fillStyle = q; mat(0); g.fill();
-        g.save(); mat(0); g.clip(); api.texture(g, 'felt', 290, 450, 790, 540, .5); for (let j = 0; j < 8; j++) for (let i = 0; i < 13; i++) { const v = j / 7.4, y = 494 + v * 470, x = 683 + (i - 6 + (j % 2) * .5) * lerp(52, 68, v); if ((i + j * 2) % 3) { g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(x, y, 4.6, 3.3, 0, 0, TAU); g.fill(); } else { g.save(); g.translate(x, y); g.scale(1, KY); g.fillStyle = ['rgba(255,255,255,.75)', 'rgba(255,214,130,.6)', 'rgba(255,170,205,.5)'][(i + j) % 3]; api.starPath(g, 0, 0, 10, i); g.fill(); g.restore(); } } glow(g, 700, 540, 330, '#fff7d8', .5, false); g.restore();
-        g.setLineDash([13, 9]); g.lineCap = 'round'; g.lineWidth = 3.4; g.strokeStyle = 'rgba(255,255,255,.92)'; mat(-14); g.stroke(); g.setLineDash([]);
+        g.save(); g.translate(5, 9); g.fillStyle = 'rgba(90,50,90,.22)'; matPath(g, 3); g.fill(); g.restore(); g.fillStyle = '#a78fe0'; g.save(); g.translate(0, 5); matPath(g, 0); g.fill(); g.restore(); q = g.createLinearGradient(380, 462, 760, 990); q.addColorStop(0, '#f3ecff'); q.addColorStop(.5, '#e2d6fb'); q.addColorStop(1, '#cdbdf3'); g.fillStyle = q; matPath(g, 0); g.fill();
+        g.save(); matPath(g, 0); g.clip(); api.texture(g, 'felt', 290, 450, 790, 540, .5); for (let j = 0; j < 8; j++) for (let i = 0; i < 13; i++) { const v = j / 7.4, y = 494 + v * 470, x = 683 + (i - 6 + (j % 2) * .5) * lerp(52, 68, v); if ((i + j * 2) % 3) { g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(x, y, 4.6, 3.3, 0, 0, TAU); g.fill(); } else { g.save(); g.translate(x, y); g.scale(1, KY); g.fillStyle = ['rgba(255,255,255,.75)', 'rgba(255,214,130,.6)', 'rgba(255,170,205,.5)'][(i + j) % 3]; api.starPath(g, 0, 0, 10, i); g.fill(); g.restore(); } } glow(g, 700, 540, 330, '#fff7d8', .5, false); g.restore();
+        g.setLineDash([13, 9]); g.lineCap = 'round'; g.lineWidth = 3.4; g.strokeStyle = 'rgba(255,255,255,.92)'; matPath(g, -14); g.stroke(); g.setLineDash([]);
         // フェルトのまる
         for (const d of GAD) { const s = d.s; g.save(); g.translate(d.px, d.py); g.scale(s, s); shadow(g, 3, 6, 74, 52, .4); g.scale(1, KY); g.fillStyle = tone(d.c, -.24); g.beginPath(); g.arc(0, 5, PADR, 0, TAU); g.fill(); q = g.createRadialGradient(-20, -26, 5, 0, 0, PADR); q.addColorStop(0, tone(d.c, .42)); q.addColorStop(1, d.c); g.fillStyle = q; g.beginPath(); g.arc(0, 0, PADR, 0, TAU); g.fill(); g.save(); g.clip(); api.texture(g, 'felt', -62, -62, 124, 124, 1); g.restore(); g.setLineDash([9, 7]); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, PADR - 9, 0, TAU); g.stroke(); g.setLineDash([]); g.restore(); }
         // ドミノの箱
@@ -215,10 +215,10 @@
         for (let j = NR - 1; j >= 0; j--) for (let c = 0; c < NC; c++) {
           const q = cell(j, c, endT(j)), K = .42 + .58 * j / NR, dk = v => `rgba(66,34,84,${(v * K).toFixed(3)})`, wh = v => `rgba(255,248,232,${(v * K).toFixed(3)})`; g.save(); g.translate(1.5, 5); g.fillStyle = dk(.22); topPath(g, q, 1); g.fill(); g.restore();
           g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; topPath(g, q, .3); g.fill(); g.globalCompositeOperation = 'source-over';
-          const bx = q.ox - q.tx, by = q.oy - q.ty, l = g.createLinearGradient(bx, by, bx + q.hx, by + q.hy); l.addColorStop(.4, dk(.18)); l.addColorStop(.7, dk(0)); l.addColorStop(.84, wh(0)); l.addColorStop(1, wh(.26));
+          const bx = q.ox - q.tx, by = q.oy - q.ty, l = g.createLinearGradient(bx, by, bx + q.hx, by + q.hy); l.addColorStop(.4, dk(.16)); l.addColorStop(.7, dk(0)); l.addColorStop(.84, wh(0)); l.addColorStop(1, wh(.17));
           g.fillStyle = l; quad(g, bx, by, q.wx, q.wy, q.hx, q.hy); g.fill();
-          g.lineWidth = 1.1; g.strokeStyle = wh(.42); g.beginPath(); g.moveTo(bx + 1, by); g.lineTo(bx + q.hx + 1, by + q.hy); g.lineTo(bx + q.hx + q.wx, by + q.hy + q.wy); g.stroke(); g.strokeStyle = dk(.26); g.beginPath(); g.moveTo(bx + q.wx, by + q.wy); g.lineTo(bx + q.wx + q.hx, by + q.wy + q.hy); g.stroke();
-          if (j === NR - 1) { g.fillStyle = RIB[c]; quad(g, bx + q.hx, by + q.hy, q.wx, q.wy, q.tx, q.ty); g.fill(); } g.fillStyle = wh(.2); quad(g, bx + q.hx, by + q.hy, q.wx, q.wy, q.tx, q.ty); g.fill(); g.fillStyle = dk(.2); quad(g, bx + q.hx + q.tx * .55, by + q.hy + q.ty * .55, q.wx, q.wy, q.tx * .45, q.ty * .45); g.fill();
+          g.lineWidth = 1.1; g.strokeStyle = wh(.34); g.beginPath(); g.moveTo(bx + 1, by); g.lineTo(bx + q.hx + 1, by + q.hy); g.lineTo(bx + q.hx + q.wx, by + q.hy + q.wy); g.stroke(); g.strokeStyle = dk(.26); g.beginPath(); g.moveTo(bx + q.wx, by + q.wy); g.lineTo(bx + q.wx + q.hx, by + q.wy + q.hy); g.stroke();
+          if (j === NR - 1) { g.fillStyle = RIB[c]; quad(g, bx + q.hx, by + q.hy, q.wx, q.wy, q.tx, q.ty); g.fill(); } g.fillStyle = wh(.12); quad(g, bx + q.hx, by + q.hy, q.wx, q.wy, q.tx, q.ty); g.fill(); g.fillStyle = dk(.2); quad(g, bx + q.hx + q.tx * .55, by + q.hy + q.ty * .55, q.wx, q.wy, q.tx * .45, q.ty * .45); g.fill();
         }
       }, 1.2);
       // はばの矢印は左むきなので、右のふちは根もと側・左のふちは +w 側をたどる
@@ -236,7 +236,7 @@
       /* 絵: bg は背景、fig は動く主役（どちらも舞台座標） */
       const vgrad = (g, a, b, c) => { const q = g.createLinearGradient(0, 400, 0, 870); q.addColorStop(0, a); q.addColorStop(c ? .55 : 1, b); if (c) q.addColorStop(1, c); g.fillStyle = q; g.fillRect(FD.x, FD.y, FD.w, FD.h); };
       const rays = (g, x, y, c, n = 14) => { g.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * TAU; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 800, y + Math.sin(a) * 800); g.lineTo(x + Math.cos(a + Math.PI / n) * 800, y + Math.sin(a + Math.PI / n) * 800); g.fill(); } };
-      const ring = (g, list, fn) => { const r = api.mulberry(list.length * 7 + 3); for (let i = 0; i < 46; i++) { const a = (r() - .5) * HA * 1.9, d = 330 + r() * 540, x = AX + Math.sin(a) * d, y = AY + Math.cos(a) * d * KY; if (hyp((x - 683) / 205, (y - 660) / 200) < 1) continue; fn(x, y, 15 + r() * 21, list[i % list.length], r); } };
+      const ring = (g, list, fn) => { const r = api.mulberry(list.length * 7 + 3); for (let i = 0; i < 52; i++) { const a = ((i * .7549 + .17) % 1 - .5) * HA * 1.92, d = 320 + ((i * .5698 + .5) % 1) * 530, x = AX + Math.sin(a) * d, y = AY + Math.cos(a) * d * KY; if (hyp((x - 683) / 205, (y - 660) / 200) < 1) continue; fn(x, y, 15 + r() * 21, list[i % list.length], r); } };
       const blooms = (g, list) => ring(g, list, (x, y, r, c, q) => api.flower(g, x, y, r, c, { n: 5 + Math.floor(q() * 3), rot: q() * 2 }));
       const meadow = (g, a, b) => { g.fillStyle = a; g.beginPath(); g.ellipse(520, 930, 620, 210, 0, 0, TAU); g.fill(); g.fillStyle = b; g.beginPath(); g.ellipse(900, 960, 640, 200, 0, 0, TAU); g.fill(); };
       const smile = (g, x, y, s, joy, blink) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(244,110,96,.45)'; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 27, 10, 9, 6, 0, 0, TAU); g.fill(); } g.fillStyle = g.strokeStyle = '#5a3428'; g.lineCap = 'round'; g.lineWidth = 4; for (const d of [-1, 1]) { g.beginPath(); if (joy) { g.arc(d * 15, 2, 7, 1.12 * Math.PI, 1.88 * Math.PI); g.stroke(); } else if (blink) { g.moveTo(d * 15 - 6, 0); g.lineTo(d * 15 + 6, 0); g.stroke(); } else { g.ellipse(d * 15, 0, 5.4, 7, 0, 0, TAU); g.fill(); } } if (!joy && !blink) { g.fillStyle = '#fff'; for (const d of [-1, 1]) { g.beginPath(); g.arc(d * 15 - 1.6, -2.6, 2.1, 0, TAU); g.fill(); } } g.fillStyle = '#a8483f'; g.beginPath(); g.moveTo(-10, 12); g.quadraticCurveTo(0, 15, 10, 12); g.quadraticCurveTo(8, 25, 0, 25); g.quadraticCurveTo(-8, 25, -10, 12); g.fill(); g.restore(); };
@@ -251,7 +251,7 @@
         { bg(g) { vgrad(g, '#55b4ff', '#a5e2ff', '#6fcdf2'); ['#f4566c', '#ff8d3a', '#ffcf4a', '#7fd070', '#4fb4f0', '#9a7cf0'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 32; g.beginPath(); g.arc(683, 850, 430 - i * 31, Math.PI, TAU); g.stroke(); }); api.cloud(g, 330, 760, 1.3); api.cloud(g, 1010, 780, 1.3); g.fillStyle = '#5cc6ee'; g.beginPath(); g.ellipse(683, 910, 640, 110, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 6; for (const [x, y, w] of [[420, 838, 70], [930, 846, 80], [683, 868, 120]]) { g.beginPath(); g.ellipse(x, y, w, 12, 0, .2, 2.6); g.stroke(); } }, fig: (g, t, j) => pal(g, 'duck', t, j, { scarf: '#f4566c' }) },
         { bg(g) { vgrad(g, '#ff9dcd', '#c9b0ff', '#a4e6b0'); rays(g, 683, 620, 'rgba(255,255,255,.22)'); for (const [x, h] of [[330, 420], [395, 460], [960, 470], [1035, 420]]) { for (let k = 0; k < 9; k++) { const y = 880 - k * 52; if (880 - y > h) break; const q = g.createLinearGradient(x - 14, 0, x + 14, 0); q.addColorStop(0, '#b9e88a'); q.addColorStop(1, '#5fb65f'); g.fillStyle = q; rr(g, x - 13, y - 50, 26, 48, 8); g.fill(); api.leaf(g, x, y - 48, 62, k % 2 ? -.5 : -2.6, k % 2 ? '#6fcb6f' : '#58b965'); } } blooms(g, ['#ff7fae', '#ffffff', '#ffc93c']); }, fig: (g, t, j) => pal(g, 'panda', t, j, { scarf: '#ff8445' }) },
       ];
-      const picBg = api.layer(FD.w, FD.h, null, 1), comp = api.layer(FD.w, FD.h, null, 1), fallen = api.layer(FD.w, FD.h, null, 1), tiny = api.canvas(110, 50), mini = api.layer(FRW * 4, FRH, null, 2);
+      const picBg = api.layer(FD.w, FD.h, null, 1), comp = api.layer(FD.w, FD.h, null, 1), fallen = api.layer(FD.w, FD.h, null, 1), print = api.layer(FD.w, FD.h, null, .7), tiny = api.canvas(110, 50), mini = api.layer(FRW * 4, FRH, null, 2);
       const order = []; { const a = PICS.map((_, i) => i); while (a.length) order.push(a.splice(Math.floor(api.rand() * a.length), 1)[0]); }
       const show = { on: false, t: 0, pic: -1, n: 0, done: false, live: 0, ink: 0, inkTo: 0, base: 0, left: 0, rowS: -1, poke: 9, joy: 0 }, NT = NR * NC;
       const tStart = new Float32Array(NT), tState = new Uint8Array(NT), tHop = new Float32Array(NT), tCol = new Array(NT).fill('#fff'), tTip = new Array(NT).fill('#fff');
@@ -260,6 +260,7 @@
         g = comp.getContext('2d'); g.clearRect(0, 0, FD.w, FD.h); g.save(); g.translate(-FD.x, -FD.y); fanClip(g); g.clip(); g.drawImage(picBg, FD.x, FD.y, FD.w, FD.h); PICS[i].fig(g, 0, 0); g.restore();
         const q = tiny.getContext('2d', { willReadFrequently: true }); q.clearRect(0, 0, 110, 50); q.drawImage(comp, 0, 0, 110, 50); const px = q.getImageData(0, 0, 110, 50).data;
         for (let j = 0; j < NR; j++) for (let c = 0; c < NC; c++) { const r = rad(j) * (1 + (RQ - 1) * 1.5), a = ang(c), x = clamp(Math.round((AX + Math.sin(a) * r - FD.x) / FD.w * 110), 0, 109), y = clamp(Math.round((AY + Math.cos(a) * r * KY - FD.y) / FD.h * 50), 0, 49), o = (y * 110 + x) * 4, col = px[o + 3] < 40 ? '#ffe9c8' : `rgb(${px[o]},${px[o + 1]},${px[o + 2]})`; tCol[j * NC + c] = col; tTip[j * NC + c] = tone(col, .45); }
+        const pr = print.getContext('2d'); pr.clearRect(0, 0, FD.w, FD.h); pr.save(); pr.translate(-FD.x, -FD.y); matPath(pr, -17); pr.clip(); pr.drawImage(comp, FD.x, FD.y, FD.w, FD.h); pr.globalCompositeOperation = 'destination-out'; pr.fillStyle = '#000'; for (const d of GAD) { pr.beginPath(); pr.ellipse(d.px, d.py + 3 * d.s, (PADR + 2) * d.s, (PADR * KY + 6) * d.s, 0, 0, TAU); pr.fill(); } pr.restore();
         g.drawImage(relief, 0, 0, FD.w, FD.h); fallen.getContext('2d').clearRect(0, 0, FD.w, FD.h);
       }
       function layTile(j, c) { // 倒れきった1枚を焼く（先に倒れた列の先が上に乗る）
@@ -267,7 +268,7 @@
       }
       /* ================= 状態 ================= */
       let T = 0, uid = 0, landT = 0, press = null, pen = null, joy = 0, ready = 0, prog = 0, taps = 0, bestRun = 0, runNo = 0, hop = 0, theme = -1, boxK = 0;
-      const ds = [], runs = [], later = [], comets = [], m = api.motes(190), look = { x: 683, y: 700 }, curt = api.spring(0, 30, 2.4), hub = { spin: 0, glow: 0 }, poroHop = api.spring(0, 160, 7);
+      const ds = [], runs = [], later = [], comets = [], m = api.motes(190), dust = api.motes(50), look = { x: 683, y: 700 }, curt = api.spring(0, 30, 2.4), hub = { spin: 0, glow: 0 }, poroHop = api.spring(0, 160, 7);
       const fuse = Array.from({ length: 10 }, (_, i) => ({ x: 352 + i * 31, th: 0, om: 0, down: false, up: 0, fl: 0, sq: 0, sv: 0 }));
       const after = (t, fn) => later.push({ t, fn });
       const THEMES = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [10, 0, 1, 2, 1, 0], [5, 6, 7, 8, 7, 6], [2, 10, 6, 3, 8, 1], [3, 4, 5, 4], [8, 9, 10, 9]];
@@ -279,7 +280,6 @@
       const clampXY = (x, y) => { x = clamp(x, 34, W - 34); y = clamp(y, 446, 976); for (const q of GAD) { const dx = x - q.x, dy = (y - q.y) / .62, r = q.r * q.s, d = hyp(dx, dy); if (d < r) { const k = d < 1 ? 0 : r / d; x = q.x + (d < 1 ? r : dx * k); y = q.y + dy * k * .62; } } return [clamp(x, 34, W - 34), clamp(y, 446, 976)]; };
       const nearest = (x, y, lim, ok) => { let b = null, bd = lim; for (const d of ds) { if (!ok(d)) continue; const q = gd(d.x, d.y, x, y) / d.s; if (q < bd) { bd = q; b = d; } } return b; };
       const link = (a, b) => { if (a && b && a !== b && !a.lk.includes(b)) { a.lk.push(b); b.lk.push(a); } };
-      const near = (a, b) => (gd(a.x, a.y, b.x, b.y) / a.s) < 66;
       function dropOut(d, tx, ty, wait) { d.st = 6; d.f = -wait; d.fx = d.x; d.fy = d.y; d.tx = tx; d.ty = ty; d.run = null; for (const e of d.lk) { const i = e.lk.indexOf(d); if (i >= 0) e.lk.splice(i, 1); } d.lk.length = 0; }
       function add(x, y, a, gap) {
         if (ds.length > 124) { const o = ds.find(d => d.st === 2 && (!pen || d.pen !== pen.id)); if (o) dropOut(o, BOX.x, BOX.y - 40, 0); }
@@ -297,7 +297,8 @@
         const s = scaleAt(y), o = nearest(x, y, 21, alive);
         if (o) { if (o !== pen.last) { link(pen.last, o); pen.last = o; } return; }
         const d = add(x, y, a, pen.gap), l = pen.last; pen.n++; d.th_ = pen.theme; d.ci_ = pen.ci;
-        if (l && alive(l) || l && l.st === 0) { link(l, d); if (l.lk.length <= 2 && l.st < 3) l.a_ = Math.atan2(Math.sin(l.inA) + Math.sin(a), Math.cos(l.inA) + Math.cos(a)); if (l.lk.length === 1 && l.st < 3) { l.a_ = a; l.inA = a; } }
+        if (l && alive(l) || l && l.st === 0) { link(l, d); if (l.lk.length === 1 && l.st < 3) { l.a_ = a; l.inA = a; }
+          else if (l.lk.length === 2 && l.st < 3) { const p = l.lk[0], b = Math.atan2(gY(l.y - p.y), gX(l.x - p.x, l.y - p.y)); let q = Math.atan2(Math.sin(b) + Math.sin(a), Math.cos(b) + Math.cos(a)); if (Math.cos(q - l.a) < 0) q += Math.PI; l.a_ = l.a + Math.atan2(Math.sin(q - l.a), Math.cos(q - l.a)); } } // 前の札→自分→次の札 の、あいだの向き
         pen.last = d;
       }
       function walkPen(x, y) {
@@ -317,12 +318,13 @@
       const aim = [];
       // d が sg の向きへ倒れたときに当たる相手
       function targets(d, sg, split, from, out) {
-        out.length = 0; const ux = Math.cos(d.a) * sg, uy = Math.sin(d.a) * sg;
-        for (const e of ds) { if (e === d || e === from || !alive(e)) continue; const vx = gX(e.x - d.x, e.y - d.y) / d.s, vy = gY(e.y - d.y) / d.s, D = hyp(vx, vy); if (D > 125) continue; const f = vx * ux + vy * uy, lat = Math.abs(vx * uy - vy * ux), lk = d.lk.includes(e); if ((lk && (split || f > -.3 * D)) || (f > 5 && f < DH * .84 && lat < 35)) out.push({ e, f, D, hit: false, ang: Math.asin(clamp((Math.max(f, D * .6) - DD) / DH, .05, .86)) }); }
+        out.length = 0; const ux = Math.cos(d.a) * sg, uy = Math.sin(d.a) * sg, on = split || from; // よそから来た倒れは、急な角でも必ず道の次へわたる
+        for (const e of ds) { if (e === d || e === from || !alive(e)) continue; const vx = gX(e.x - d.x, e.y - d.y) / d.s, vy = gY(e.y - d.y) / d.s, D = hyp(vx, vy); if (D > 125) continue; const f = vx * ux + vy * uy, lat = Math.abs(vx * uy - vy * ux), lk = d.lk.includes(e); if ((lk && (on || f > -.3 * D)) || (f > 5 && f < DH * .84 && lat < 35)) out.push({ e, f, D, lk, hit: false, ang: Math.asin(clamp((Math.max(f, D * .6) - DD) / DH, .05, .86)) }); }
         return out;
       }
-      const seen = new Set(), stack = [];
-      function reach(d, sg) { targets(d, sg, false, null, aim); seen.clear(); seen.add(d); stack.length = 0; for (const h of aim) if (stands(h.e)) { seen.add(h.e); stack.push(h.e); } let n = 0; while (stack.length) { const e = stack.pop(); n++; for (const o of ds) if (stands(o) && !seen.has(o) && (e.lk.includes(o) || near(e, o))) { seen.add(o); stack.push(o); } } return n; }
+      const seen = new Set(), stack = [], way = new Map(), par = new Map(); let fresh = 0;
+      // d を sg の向きへ倒したら何枚とどくか（本番と同じ当たり方でたどる）。fresh はまだ一度も倒れていない枚数
+      function reach(d, sg) { seen.clear(); seen.add(d); stack.length = 0; way.clear(); par.clear(); way.set(d, sg); stack.push(d); let n = 0; fresh = 0; while (stack.length) { const o = stack.pop(), w = way.get(o); n++; if (!o.fell) fresh++; targets(o, w || 1, !w, par.get(o) || null, aim); for (const h of aim) { const e = h.e; if (!stands(e) || seen.has(e)) continue; const vx = gX(e.x - o.x, e.y - o.y), vy = gY(e.y - o.y), dot = (vx * Math.cos(e.a) + vy * Math.sin(e.a)) / Math.max(1, hyp(vx, vy)); seen.add(e); par.set(e, o); way.set(e, Math.abs(dot) < .4 ? 0 : dot > 0 ? 1 : -1); stack.push(e); } } return n; }
       const goodWay = d => { const p = reach(d, 1), q = reach(d, -1); return p === q ? (Math.cos(d.a) >= 0 ? 1 : -1) : p > q ? 1 : -1; };
       function newRun() { const r = { list: [], gads: new Set(), hold: 0, q: 0, no: ++runNo, met: 0, back: false }; runs.push(r); return r; }
       function startFall(d, sg, om, run, from) {
@@ -341,24 +343,25 @@
       function meet(a, b) { const D = gd(a.x, a.y, b.x, b.y) / a.s; a.lim = b.lim = Math.asin(clamp(D / 2 / DH, .1, .8)); if (a.run.met < 6) { a.run.met++; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - 74 * a.s; m.add({ x, y, r: 74, kind: 'ring', color: '#fff3b0', life: .6 }); for (let i = 0; i < 9; i++) { const q = i / 9 * TAU; m.add({ x, y, vx: Math.cos(q) * 170, vy: Math.sin(q) * 150 - 40, g: 160, r: 11, kind: i % 2 ? 'heart' : 'star', color: COL[(i * 3) % 11], life: .9, spin: 3 }); } [0, 2, 3, 5].forEach((n, i) => sfx.note('bell', n + 3, { vol: .09, delay: i * .03 })); joy = Math.max(joy, 1.2); bump(1, x, y); } }
       function fallStep(d, dt) {
         d.om += (4 + 30 * Math.sin(d.th)) * dt; let th = d.th + d.om * dt;
-        for (const h of d.hits) if (!h.hit && th >= h.ang) {
+        for (const h of d.hits) if (!h.hit && (th >= h.ang || (h.lk && d.on && th > .32))) {
           const e = h.e; if (stands(e)) { h.hit = true; const vx = gX(e.x - d.x, e.y - d.y), vy = gY(e.y - d.y), dot = (vx * Math.cos(e.a) + vy * Math.sin(e.a)) / Math.max(1, hyp(vx, vy)); e.split = Math.abs(dot) < .4; const sg = e.split ? goodWay(e) : dot > 0 ? 1 : -1; startFall(e, sg, clamp(d.om * .72 + 1, 2.3, 5.2), d.run, d); if (!d.on && h.f > 0) d.on = e; }
           else if (e.st === 3 || e.st === 4) { h.hit = true; if (e.on !== d && !d.on) { const c = Math.cos(e.a - d.a) * e.sg * d.sg; if (c > .3) d.on = e; else if (c < -.35 && !e.on && e.st === 3 && h.f > 0) meet(d, e); } }
           else h.hit = true;
         }
         let lim = HALF; if (d.lim) lim = d.lim; else if (d.on && d.on.st !== 6) { const e = d.on, D = gd(d.x, d.y, e.x, e.y) / d.s, c = Math.cos(e.a - d.a) * e.sg * d.sg; lim = c > .45 ? Math.min(HALF, e.th + Math.asin(clamp((D * Math.cos(e.th) - DD) / DH, -.95, .95))) : 1.22; }
-        if (th >= lim) { if (lim === HALF && d.om > 2.4) { sfx.note('wood', -4, { vol: .09 }); m.add({ x: d.x + Math.cos(d.a) * d.sg * 60, y: d.y + Math.sin(d.a) * d.sg * 40, r: 26, kind: 'puff', color: 'rgba(255,248,226,.5)', life: .35 }); d.om *= -.2; } else d.om = d.on && !d.lim ? Math.min(d.om, Math.max(.5, d.on.om)) : 0; th = lim; }
+        if (th >= lim) { if (lim === HALF && d.om > 2.4) { sfx.note('wood', -4, { vol: .09 }); for (const v of [-1, 0, 1]) dust.add({ x: d.x + Math.cos(d.a) * d.sg * 78 * d.s - Math.sin(d.a) * v * 24, y: d.y + Math.sin(d.a) * d.sg * 56 * d.s + Math.cos(d.a) * v * 18, vx: Math.cos(d.a) * d.sg * 70, vy: Math.sin(d.a) * d.sg * 50, r: 17 * d.s, kind: 'puff', color: 'rgba(255,253,244,.8)', life: .42, drag: 3 }); d.om *= -.2; } else d.om = d.on && !d.lim ? Math.min(d.om, Math.max(.5, d.on.om)) : 0; th = lim; }
         d.th = Math.max(d.th * .2, th);
         if (d.pad >= 0 && d.th > .3) fire(GAD[d.pad], d.run);
+        if (th >= lim - .001) for (const h of d.hits) if (!h.hit && h.lk && stands(h.e)) h.ang = 0;
         if (Math.abs(d.om) < 1.2 && th >= lim - .001 && (!d.on || d.on.st >= 4 || d.lim)) d.st = 4; else if (d.on && d.on.st === 4 && th >= lim - .002) d.st = 4;
       }
 
       /* ---- 進み具合: うしろの小さな札が1枚ずつ倒れて星になる ---- */
       function bump(v, x, y) { if (show.on || ready) return; const o = Math.floor(prog + 1e-6); prog = Math.min(10, prog + v); const n = Math.floor(prog + 1e-6); for (let k = o; k < n; k++) comets.push({ x0: x, y0: y, k, t: -(k - o) * .07 }); }
-      const HOLD = { bell: .5, rocket: .6, box: .6, books: 3.1, pot: .6, cat: .7 };
+      const HOLD = { bell: .5, rocket: .6, box: .6, books: 2.7, pot: .6, cat: .7 };
       function fire(q, run) {
         if (run && run.gads.has(q.i)) return; if (run) { run.gads.add(q.i); run.hold = Math.max(run.hold, T + HOLD[q.k]); q.run = run; bump(1.5, q.x, q.y - 60); if (run.gads.size === 3) bump(10, q.x, q.y - 90); after(.2, () => { for (const d of ds) if (d.pad === q.i && d.st === 2 && d.run !== run) { startFall(d, goodWay(d), 3, run, null); } }); }
-        q.t = 0; q.n++; q.pulse = 1; q.sq.kick(4); joy = Math.max(joy, 1); const v = run ? 1 : .6, x = q.x, y = q.y;
+        const busy = (q.k === 'rocket' && q.n && q.t < 3.5) || (q.k === 'cat' && cat.up) || (q.k === 'books' && mb.m > 0); if (!busy) { q.t = 0; q.n++; } else if (q.k === 'cat') cat.t = Math.min(cat.t, .5); q.pulse = 1; q.sq.kick(4); joy = Math.max(joy, 1); const v = run ? 1 : .6, x = q.x, y = q.y;
         switch (q.k) {
           case 'bell': q.sw.kick(10); for (let i = 0; i < 3; i++) sfx.note('bell', [5, 7, 8][q.n % 3] + (i % 2) * 2, { vol: .17 * v * (1 - i * .22), delay: i * .3 }); for (let i = 0; i < 3; i++) after(i * .3, () => m.add({ x, y: y - 74, r: 120, kind: 'ring', color: '#ffe79a', life: .8 })); break;
           case 'rocket': sfx.fx('whoosh', { vol: .9 * v, delay: .3 }); sfx.tone({ f: 180, to: 520, dur: .9, vol: .07 * v, delay: .3, attack: .2 }); for (let i = 0; i < 6; i++) sfx.note('flute', i + 2, { vol: .06 * v, delay: .4 + i * .13, dur: .3 }); break;
@@ -398,10 +401,10 @@
           if (i >= 4) { mb.m = 2; mb.t = 0; sfx.fx('thud', { vol: .35 }); return; }
           stepXY(i, pA); if (i < 3) stepXY(i + 1, pB); else { pB[0] = MP[0][0]; pB[1] = MP[0][1]; } mb.x = lerp(pA[0], pB[0], f); mb.y = lerp(pA[1], pB[1], f * f); mb.z = Math.sin(f * Math.PI) * (i ? 24 : 34); mb.rot -= dt * 9;
         } else if (mb.m === 2) { // 机をころがり、さわったドミノを倒す
-          const u = easeOut(mb.t / 1.7); spline(MP, u, pA); const v = hyp(pA[0] - mb.x, pA[1] - mb.y); mb.x = pA[0]; mb.y = pA[1]; mb.z = Math.max(0, Math.sin(Math.min(1, mb.t / .22) * Math.PI) * 12 * (mb.t < .22 ? 1 : 0)); mb.rot -= v / 20;
+          const u = easeOut(mb.t / 1.7); spline(MP, u, pA); const v = hyp(pA[0] - mb.x, pA[1] - mb.y); mb.x = pA[0]; mb.y = pA[1]; let over = 0; for (const d of ds) if ((d.st === 4 || d.st === 3) && d.th > .8 && gd(d.x, d.y, mb.x, mb.y) < 50 * d.s) { over = 24 + (d.id % 2) * 5; break; } mb.z += ((mb.t < .2 ? Math.sin(mb.t / .2 * Math.PI) * 14 : over) - mb.z) * Math.min(1, dt * 20); mb.rot -= v / 20;
           if (v > .6) for (const d of ds) if (d.st === 2 && gd(d.x, d.y, mb.x, mb.y) < 46 * d.s) { const run = q.run && runs.includes(q.run) && !q.run.back ? q.run : q.run = newRun(); const sg = -Math.cos(d.a) >= 0 ? 1 : -1; startFall(d, sg, 3.4, run, null); run.hold = Math.max(run.hold, T + .4); }
-          if (mb.t > 2.5) { mb.m = 3; mb.t = 0; mb.bx = mb.x; mb.by = mb.y; sfx.fx('drop', { vol: .7 }); }
-        } else { const u = smooth(mb.t / .7); stepXY(0, pA); mb.x = lerp(mb.bx, pA[0], u); mb.y = lerp(mb.by, pA[1], u); mb.z = Math.sin(u * Math.PI) * 190; mb.rot += dt * 12; if (mb.t >= .7) { mb.m = 0; mb.t = 0; q.sq.kick(3); sfx.note('marimba', 9, { vol: .1 }); } }
+          if (mb.t > 1.9) { mb.m = 3; mb.z0 = mb.z; mb.t = 0; mb.bx = mb.x; mb.by = mb.y; sfx.fx('drop', { vol: .7 }); }
+        } else { const u = smooth(mb.t / .7); stepXY(0, pA); mb.x = lerp(mb.bx, pA[0], u); mb.y = lerp(mb.by, pA[1], u); mb.z = Math.sin(u * Math.PI) * 190 + mb.z0 * (1 - u); mb.rot += dt * 12; if (mb.t >= .7) { mb.m = 0; mb.t = 0; q.sq.kick(3); sfx.note('marimba', 9, { vol: .1 }); } }
       }
 
       /* ---- ごほうびの流れ ---- */
@@ -417,7 +420,7 @@
         for (let k = 0; k < 34; k++) { const a = ang(Math.floor(api.rand() * NC)), r = api.range(480, 800), x = AX + Math.sin(a) * r, y = AY + Math.cos(a) * r * KY; m.add({ x, y, vx: api.range(-60, 60), vy: api.range(-420, -200), g: 420, r: api.range(9, 15), kind: ['star', 'petal', 'heart', 'spark'][k % 4], color: COL[k % 11], life: api.range(1.2, 2), spin: 4, rot: k, sway: 16 }); }
         GAD.forEach((q, i) => after(.15 + i * .16, () => { if (mb.m === 0 || q.k !== 'books') fire(q, null); })); fuse.forEach((f, i) => { f.up = .9 + (9 - i) * .07; }); prog = 0;
       }
-      function settle() { if (!show.on) return; show.on = false; show.ink = 1; show.inkTo = .3; }
+      function settle() { if (!show.on) return; show.on = false; show.ink = 1; show.inkTo = .42; }
       function showStep(dt) {
         show.t += dt; show.poke += dt; show.joy = Math.max(0, show.joy - dt);
         if (show.done) { show.live += dt; if (show.live > 8 && !press) settle(); if (Math.floor(show.live * 3) !== Math.floor((show.live - dt) * 3)) { const a = ang(Math.floor(api.rand() * NC)), r = api.range(380, 850); m.add({ x: AX + Math.sin(a) * r, y: AY + Math.cos(a) * r * KY, r: 9, vy: -20, kind: 'spark', color: '#fff6c8', life: .8 }); } return; }
@@ -443,9 +446,12 @@
         if (lb.on) { let n = null; for (const e of lb.on.lk) if (e.st === 2 && e !== lb.prev) n = e; if (!n) { lb.prev = null; for (const e of lb.on.lk) if (e.st === 2) n = e; lb.wait = 1.4; } if (n) go(n, false); else lb.wait = 1; }
         else { let n = null; for (const d of ds) if (d.st === 2 && d.lk.length) { n = d; break; } if (n && !show.on) go(n, true); else lb.wait = 1.5; }
       }
+      // はじめから少しだけ並んでいる（ひと目でドミノの部屋と分かり、すぐつつける。てんとう虫が上を歩く）
+      { let l = null; for (let i = 0; i < 7; i++) { const u = i / 6, q = (u - .5) * 2, d = add(683 + q * 98, 604 - q * q * 28, Math.atan2(-q * .9, 1.18), 32); d.st = 2; d.wait = 0; d.c = [0, 1, 2, 4, 6, 8, 10][i]; d.fell = 1; link(l, d); l = d; } landT = 0; lb.on = l; lb.x = l.x; lb.y = l.y; lb.z = topZ(l); lb.wait = 1.2; }
+
       /* ================= 毎コマ ================= */
       function update(dt) {
-        T += dt; joy = Math.max(0, joy - dt); m.update(dt); curt.step(dt); poroHop.step(dt); hub.spin = Math.max(0, hub.spin - dt * 9); hub.glow = Math.max(0, hub.glow - dt * .5); hop += hub.spin * dt;
+        T += dt; joy = Math.max(0, joy - dt); m.update(dt); dust.update(dt); curt.step(dt); poroHop.step(dt); hub.spin = Math.max(0, hub.spin - dt * 9); hub.glow = Math.max(0, hub.glow - dt * .5); hop += hub.spin * dt;
         for (let i = later.length - 1; i >= 0; i--) { const l = later[i]; l.t -= dt; if (l.t <= 0) { later.splice(i, 1); l.fn(); } }
         show.ink += (show.inkTo - show.ink) * Math.min(1, dt * 2.6);
         if (press && press.d) { press.t += dt; if (!press.moved && press.t > .42) { const d = press.d; press.moved = true; press.d = null; poke(d); } }
@@ -454,8 +460,8 @@
           const d = ds[i]; if (d.a_ !== undefined && d.st < 3) { let q = (d.a_ - d.a + HALF) % Math.PI; if (q < 0) q += Math.PI; q -= HALF; d.a += q * Math.min(1, dt * 16); }
           d.sv += (-d.sq * 460 - d.sv * 17) * dt; d.sq += d.sv * dt;
           switch (d.st) {
-            case 0: d.wait -= dt; if (d.wait <= 0) { d.st = 1; d.up = 0; } break;
-            case 1: { d.up += dt / .12; d.z = (1 - d.up * d.up) * 56 * d.s; if (d.up >= 1) { d.z = 0; d.st = 2; d.sv = 7; const k = d.no % 14; sfx.note('wood', (k < 8 ? k : 14 - k) - 1, { vol: .11 }); sfx.note('marimba', (k < 8 ? k : 14 - k) + 1, { vol: .035, dur: .2 }); if (d.no % 3 === 0) m.add({ x: d.x, y: d.y + 6, r: 24 * d.s, kind: 'puff', color: 'rgba(255,250,232,.5)', life: .3 }); if (d.pad >= 0 && GAD[d.pad].pulse < .3) { const q = GAD[d.pad]; q.pulse = 1; q.sq.kick(1.4); sfx.note('bell', 5 + q.i, { vol: .06 }); } } break; }
+            case 0: d.wait -= dt; if (d.wait <= 0) { d.st = 1; d.up = 0; d.z = 56 * d.s; } break;
+            case 1: { d.up += dt / .12; d.z = (1 - d.up * d.up) * 56 * d.s; if (d.up >= 1) { d.z = 0; d.st = 2; d.sv = 7; const k = d.no % 14; sfx.note('wood', (k < 8 ? k : 14 - k) - 1, { vol: .11 }); sfx.note('marimba', (k < 8 ? k : 14 - k) + 1, { vol: .035, dur: .2 }); if (d.no % 2 === 0) for (const v of [-1, 1]) dust.add({ x: d.x + v * 12, y: d.y + 4, vx: v * 70, r: 15 * d.s, kind: 'puff', color: 'rgba(255,253,244,.75)', life: .34, drag: 3 }); if (d.pad >= 0 && GAD[d.pad].pulse < .3) { const q = GAD[d.pad]; q.pulse = 1; q.sq.kick(1.4); sfx.note('bell', 5 + q.i, { vol: .06 }); } } break; }
             case 2: d.ln += (d.lt - d.ln) * Math.min(1, dt * 20); break;
             case 3: fallStep(d, dt); break;
             case 5: { d.f += dt / .36; const u = clamp(d.f, 0, 1); d.th = d.th0 * (1 - easeBack(u)); if (d.f >= 1) { d.st = 2; d.th = 0; d.sv = 3.4; d.run = null; d.on = null; } break; }
@@ -466,6 +472,7 @@
         for (let i = runs.length - 1; i >= 0; i--) {
           const r = runs[i]; if (r.back) { let up = false; for (const d of r.list) if (d.st === 5 && d.run === r) { up = true; break; } if (!up) runs.splice(i, 1); continue; }
           let f = false; for (const d of r.list) if (d.st === 3 && d.run === r) { f = true; break; } if (r.q < 5) r.q = f || T < r.hold ? 0 : r.q + dt;
+          if (!r.done && !f && r.q > .1) { r.done = true; const n = r.list.length; if (n >= 8) { joy = Math.max(joy, .7 + Math.min(1.6, n * .04)); const e = r.list[n - 1], c = n > 40 ? 5 : n > 22 ? 4 : 3; for (let k = 0; k < c; k++) sfx.note('bell', [0, 2, 3, 5, 7][k] + 2, { vol: .07, delay: k * .05 }); for (let k = 0; k < Math.min(16, n >> 1); k++) { const a = k * 2.4; m.add({ x: e.x, y: e.y - 20, vx: Math.cos(a) * (90 + k * 9), vy: -150 - (k % 5) * 40, g: 380, r: 8 + k % 4, kind: k % 3 ? 'star' : 'heart', color: COL[(k * 3) % 11], life: 1, spin: 4 }); } if (n > 22) sfx.fx('sparkle', { vol: .6, delay: .2 }); } }
           if (r.q > .8 && !f) { r.back = true; let n = 0; const st = Math.min(.034, 1 / r.list.length); for (let k = r.list.length - 1; k >= 0; k--) { const d = r.list[k]; if (d.st !== 4 || d.run !== r) continue; d.st = 5; d.th0 = d.th; d.f = -n * st / .36; if (n % 2 === 0) sfx.note('wood', 7 - Math.floor(n / 2) % 12, { vol: .055, delay: n * st + .12 }); n++; } }
         }
         for (let i = comets.length - 1; i >= 0; i--) { const c = comets[i]; c.t += dt / .55; if (c.t > 0 && Math.floor(c.t * 14) !== Math.floor((c.t - dt / .55) * 14)) { cometXY(c); m.add({ x: pA[0], y: pA[1], r: 6, kind: 'star', color: '#ffe27a', life: .45, spin: 3, vy: 20 }); } if (c.t >= 1) { comets.splice(i, 1); const f = fuse[c.k]; f.down = true; f.om = 5; sfx.note('bell', c.k % 10 + 1, { vol: .07 }); if (fuse.every(z => z.down)) { ready = .01; hub.spin = 16; hub.glow = 1; sfx.note('bell', 10, { vol: .13 }); joy = 2; } } }
@@ -526,7 +533,7 @@
         for (const d of [-1, 1]) { g.save(); g.translate(593 + d * 214, -58); g.transform(d, 0, d * (curt.v * .12 + Math.sin(T * .8 + d) * .012), 1, 0, 0); put(g, curtain, -58, 0, 110, 330); g.restore(); } g.fillStyle = '#d59a5e'; rr(g, 350, -56, 486, 12, 6); g.fill();
         FR.forEach((f, i) => { const n = show.n; if (n <= i) return; g.save(); g.translate(f.x, f.y); g.rotate(f.r); const k = mini.width / (FRW * 4); g.drawImage(mini, i * FRW * k, 0, FRW * k, FRH * k, -FRW / 2, -FRH / 2, FRW, FRH); g.restore(); });
         // 机にしみこんだ前の絵
-        if (!show.on && show.ink > .02 && show.pic >= 0) { g.globalAlpha = show.ink; put(g, comp, FD.x, FD.y, FD.w, FD.h); g.globalAlpha = 1; }
+        if (!show.on && show.ink > .02 && show.pic >= 0) { g.globalAlpha = show.ink; put(g, print, FD.x, FD.y, FD.w, FD.h); g.globalAlpha = 1; }
         for (const q of GAD) if (q.pulse > .02) { const e = 1 - q.pulse; glow(g, q.px, q.py, (90 + e * 50) * q.s, '#fff2b0', q.pulse * .8, false); g.strokeStyle = `rgba(255,255,255,${q.pulse * .9})`; g.lineWidth = 5; g.beginPath(); g.ellipse(q.px, q.py, PADR * q.s * (.9 + e * .4), PADR * q.s * KY * (.9 + e * .4), 0, 0, TAU); g.stroke(); }
         // うしろの列: 札・星の柱・箱・ぽろ
         const bk = boxK * .1; put(g, boxS, BOX.x - 75 - 75 * bk, BOX.y - 118 + 118 * bk, 150 * (1 + bk), 130 * (1 - bk));
@@ -538,10 +545,10 @@
         if (show.on) {
           shadow(g, 688, 672, 545, 262, .26 * clamp(show.t, 0, 1));
           if (!show.done) { put(g, fallen, FD.x, FD.y, FD.w, FD.h); drawTiles(g); }
-          else { const t = show.live; g.save(); fanClip(g); g.clip(); put(g, picBg, FD.x, FD.y, FD.w, FD.h); PICS[show.pic].fig(g, t, show.joy > 0); const sx = ((t * .55) % 1.6 - .3) * 1100 + 130; glow(g, sx, 640, 300, '#ffffff', .4, false); if (show.poke < .9) { const u = show.poke / .9; g.strokeStyle = `rgba(255,255,255,${.7 * (1 - u)})`; g.lineWidth = 26; g.beginPath(); g.ellipse(show.px, show.py, 40 + u * 420, (40 + u * 420) * KY, 0, 0, TAU); g.stroke(); } g.restore(); put(g, relief, FD.x, FD.y, FD.w, FD.h); if (t < .7) { g.globalAlpha = (1 - t / .7) * .6; g.save(); fanClip(g); g.fillStyle = '#fffbe2'; g.fill(); g.restore(); g.globalAlpha = 1; } }
+          else { const t = show.live; g.save(); fanClip(g); g.clip(); put(g, picBg, FD.x, FD.y, FD.w, FD.h); PICS[show.pic].fig(g, t, show.joy > 0); const sx = ((t * .55) % 1.6 - .3) * 1100 + 130; glow(g, sx, 640, 260, '#fffbe8', .34, false); if (show.poke < .9) { const u = show.poke / .9; g.strokeStyle = `rgba(255,255,255,${.7 * (1 - u)})`; g.lineWidth = 26; g.beginPath(); g.ellipse(show.px, show.py, 40 + u * 420, (40 + u * 420) * KY, 0, 0, TAU); g.stroke(); } g.restore(); put(g, relief, FD.x, FD.y, FD.w, FD.h); if (t < .4) { g.globalAlpha = (1 - t / .4) * .5; g.save(); fanClip(g); g.fillStyle = '#fffbe2'; g.fill(); g.restore(); g.globalAlpha = 1; } }
         }
         // ドミノと仕かけ
-        for (const d of ds) drawShadow(g, d);
+        dust.draw(g); for (const d of ds) drawShadow(g, d);
         flat.length = 0; upr.length = 0; for (const d of ds) { d.flat = false; d.key = d.y; }
         for (const r of runs) for (let i = r.list.length - 1; i >= 0; i--) { const d = r.list[i], e = d.on; if (d.run !== r || d.st < 3 || d.st > 5) continue; d.flat = d.th > .8 && (!e || e.flat || !backSeen(e)); if (!d.flat && e && !e.flat && backSeen(e)) d.key = Math.max(d.key, e.key + .01); }
         for (const d of ds) if (d.st > 0) (d.flat ? flat : upr).push(d); flat.sort(bySeq); for (const d of flat) drawDomino(g, d);
@@ -584,13 +591,14 @@
       /* ================= お手本 ================= */
       const CURVE = { bell: [[672, 780], [560, 792], [474, 730], [530, 640], [452, 584], [356, 554]], rocket: [[672, 780], [786, 792], [884, 724], [830, 640], [910, 584], [1004, 554]], cat: [[672, 780], [730, 868], [830, 914], [980, 930]], pot: [[672, 780], [600, 868], [500, 914], [342, 930]], box: [[474, 730], [430, 820], [360, 750], [280, 760]], books: [[884, 724], [910, 820], [980, 750], [1030, 764]] };
       const PLAN = ['bell', 'rocket', 'cat', 'pot', 'box', 'books'];
-      function comps() { const out = [], s2 = new Set(); for (const d of ds) { if (!stands(d) || s2.has(d)) continue; const L = [d]; s2.add(d); for (let i = 0; i < L.length; i++) for (const e of ds) if (stands(e) && !s2.has(e) && (L[i].lk.includes(e) || near(L[i], e))) { s2.add(e); L.push(e); } out.push(L); } return out; }
-      function tapEnd(L) { let b = null, bv = -1e9; for (const d of L) { if (d.y > 1000 || (d.x < 170 && d.y < 200)) continue; const n = reach(d, 1), k = reach(d, -1), v = Math.max(n, k) * 3 + (d.fell ? 6 : 0) - (d.lk.length > 1 ? 30 : 0) - (d.pad >= 0 && !d.fell ? 8 : 0); if (v > bv) { bv = v; b = d; } } return b ? { path: [[b.x, b.y - 36 * b.s]], ms: 90 } : null; }
+      // つつくと、まだ倒れていない札がいちばん多くとどくはし
+      let endFresh = 0;
+      function tapEnd() { let b = null, bv = -1, c = 0; for (const lim of [1, 9]) { if (b) break; for (const d of ds) { if (d.st !== 2 || d.lk.length > lim || c++ > 60) continue; let n = 0, f = 0; for (const w of [1, -1]) { const q = reach(d, w); if (q > n) { n = q; f = fresh; } } const v = f * 3 + n + (d.fell ? 6 : 0) - (d.pad >= 0 && !d.fell ? 8 : 0); if (v > bv) { bv = v; b = d; endFresh = f; } } } return b ? { path: [[b.x, b.y - 36 * b.s]], ms: 90 } : null; }
       function hint() {
         if ((show.on && (!show.done || show.live < 1.4)) || ready || runs.length || press) return null; for (const d of ds) if (d.st === 0 || d.st === 1 || d.st === 3) return null;
-        if (!show.on) { const cs = comps(); let best = null; for (const L of cs) if (L.length >= 5 && L.some(d => !d.fell) && (!best || L.length > best.length)) best = L; if (best) return tapEnd(best); }
+        if (!show.on) { const e = tapEnd(); if (e && endFresh > 3) return e; }
         const pad = i => ds.some(d => d.pad === i && d.st === 2); let q = null; for (const k of PLAN) { const z = GAD.find(v => v.k === k); if (show.on || !pad(z.i)) { q = z; break; } }
-        if (!q) { let best = null; for (const L of comps()) if (!best || L.length > best.length) best = L; if (best) return tapEnd(best); q = GAD[0]; }
+        if (!q) { const e = tapEnd(); if (e) return e; q = GAD[0]; }
         const C = CURVE[q.k], P = [], n = 16; for (let i = 0; i <= n; i++) { spline(C, i / n, pA); P.push([pA[0], pA[1]]); }
         if (!show.on) { const o = nearest(P[0][0], P[0][1], 120, d => d.st === 2); if (o) { P[0] = [o.x, o.y - 30 * o.s]; while (P.length > 6 && hyp(P[1][0] - o.x, P[1][1] - o.y) < 40) P.splice(1, 1); } }
         return { path: P, ms: 1500 };

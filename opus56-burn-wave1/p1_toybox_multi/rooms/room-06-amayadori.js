@@ -203,7 +203,7 @@
         hydrangea(g, k, r, 96, 330, 60, ['#8fd3ff', '#5788e4']); hydrangea(g, k, r, 204, 344, 56, ['#b3b8ff', '#7570e2']); hydrangea(g, k, r, 300, 384, 44, ['#f4b0e0', '#b765d2']); }, 1.2);
 
       const rainAir = sfx.ambience('rain', .9), birds = sfx.ambience('birds', .15), spr = api.spring;
-      let spin = 0, t = 0, sun = 0, phase = 'play', sunT = 0, round = 0, rewards = 0, order = 0, beat = 0, beatT = 0, singT = 0, dripT = 1.5, held = false, moved = 0, grabX = 0, grabY = 0, mergeT = 0, doorGlow = spr(0, 60, 7), poke = 0, called = 0, carry = 0, pours = 0, lastPay = 0, arriveT = 0, pulse = 0, tick = 0;
+      let spin = 0, t = 0, sun = 0, phase = 'play', sunT = 0, round = 0, rewards = 0, order = 0, beat = 0, beatT = 0, singT = 0, dripT = 1.5, held = false, moved = 0, grabX = 0, grabY = 0, mergeT = 0, doorGlow = spr(0, 60, 7), poke = 0, called = 0, carry = 0, pours = 0, lastPay = 0, pulse = 0, flingT = 0, tick = 0;
       const L = { x: 560, y: REST, vx: 0, vy: 0, tx: 560, ty: REST, th: spr(0, 80, 8.5), fl: spr(0, 210, 8), fr: spr(0, 210, 8), pit: spr(1, 150, 10), hop: spr(0, 110, 9), shine: 0 };
       const poro = { x: 495, y: GY + 8, vx: 0, up: false, sw: spr(0, 24, 2.4), joy: .5, ph: 0, sq: spr(0, 240, 12), land: 0 };
       const beads = [], falls = [], orbs = [], spl = [], ticks = [], puffs = [], motes = api.motes(130), sparks = api.motes(60);
@@ -236,7 +236,8 @@
       function shed(q, i) { // 縁からつるん
         beads.splice(i, 1); const s = q.b * D / R, x = L.x + q.a * cosT(), y = surfY(q.a, s) - q.r * .5 - q.h, side = q.a < 0 ? L.fl : L.fr, m = (q.r / 30) ** 2;
         side.kick(q.b * D / R > at(FRONT, q.a) * .9 && Math.abs(q.a) < R * .5 ? 60 * m : 240 * m);
-        fall(x, y, L.vx * .8 + q.va * cosT(), L.vy * .5 + Math.abs(q.va) * .12 + (q.b > 0 ? 60 : 20) - Math.max(0, q.vh), q.r, q.b > -40);
+        fall(x, y, L.vx * .8 + q.va * cosT(), L.vy * .5 + Math.abs(q.va) * .12 + (q.b > 0 ? 60 : 20) - Math.max(0, q.vh) - (Math.abs(q.va) > 520 ? range(60, 330) : 0), Math.abs(q.va) > 520 ? Math.max(6.5, q.r) : q.r, q.b > -40);
+        if (Math.abs(q.va) > 520 && flingT <= 0) { flingT = .45; sfx.fx('whoosh', { vol: .22, deg: 3 }); sfx.fx('splash', { vol: .2, deg: 4 }); spray(x, y, 7, 420, 7); }
         if (q.r > 15) { sfx.fx('drop', { deg: clamp(6 - q.r * .32, -7, 3), vol: clamp(q.r / 26, .3, 1) }); if (q.r > 24) pours++; }
       }
       function fall(x, y, vx, vy, r, frontSide, kind) {
@@ -252,7 +253,7 @@
           if (q.h > 0 || q.vh > 0) { q.vh -= 1500 * dt; q.h += q.vh * dt; q.va -= lax * dt * .8; if (q.h <= 0) { q.w = Math.min(.4, .1 + Math.abs(q.vh) / 1500); q.h = 0; q.vh = 0; if (q.r > 12 && rand() < .5) spray(L.x + q.a * cosT(), surfY(q.a, q.b * D / R) - q.r, 2, 170, 4); } }
           else {
             const f = q.a < 0 ? L.fl.v : L.fr.v, sl = st + 2 * f * q.a / (R * R) * 1.2;
-            const small = q.r < 7 ? 1 : 0; q.va += (1500 * sl * (small ? .8 : 1) - ine - 2.1 * q.a) * dt; q.vb += (-2.6 * (q.b - 26) + lay * .05 + Math.sin(t * 1.1 + q.p * .02) * 10) * dt; const d = Math.exp(-(small ? 1.7 : .85) * dt); q.va *= d; q.vb *= Math.exp(-1.6 * dt);
+            const small = q.r < 7 ? 1 : 0; q.va += (1500 * sl * (small ? .8 : 1) - ine - 2.1 * clamp(q.a, -84, 84)) * dt; q.vb += (-2.6 * (q.b - 26) + lay * .05 + Math.sin(t * 1.1 + q.p * .02) * 10) * dt; const d = Math.exp(-(small ? 1.7 : .85) * dt); q.va *= d; q.vb *= Math.exp(-1.6 * dt);
           }
           q.a += q.va * dt; q.b += q.vb * dt; const s = q.b * D / R, m = (q.r / 40) ** 3; load += m * q.a / R; mass += m; if (q.a < 0) lr += m * Math.abs(q.a) / R; else rr += m * q.a / R;
           if (Math.abs(q.a) > R * .97 || s > at(FRONT, q.a) + 1 || s < at(BACK, q.a) - 1) shed(q, i);
@@ -296,15 +297,14 @@
       function invite() { // 新しい、ぬれた友だち
         const set = round < SETS.length ? SETS[round] : k.FRIENDS.filter(q => q in INST); const kinds = [], src = set.slice(); while (kinds.length < 4) kinds.push(round === 0 ? src.shift() : src.splice(Math.floor(rand() * src.length), 1)[0]);
         friends.length = 0; order = 0; entering = 0; const z = ZONES; if (round && !held) { L.tx = 560; called = 0; }
-        kinds.forEach((kind, i) => { const zone = z[i], home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, hv: 0, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, hat: 1, k: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0 }); });
+        kinds.forEach((kind, i) => { const zone = z[i], home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0 }); });
       }
       invite();
       function rescue(a) { a.st = 'follow'; a.shake = .8; a.ord = order++; a.joy = 1.4; a.dryT = 0; sfx.fx('rub', { deg: 3, vol: .5 }); [0, 1, 2].forEach(i => inst(a.kind, MEL[(a.ord * 2 + i) % 8], .13, .12 + i * .13)); motes.add({ x: a.x, y: a.y - 176, vx: range(-60, 60), vy: -90, g: 90, r: 30, kind: 'leaf', color: '#6cc75a', life: 1.6, spin: 2, sway: 40 }); poro.joy = 1.2; }
       function stepFriends(dt) {
-        let near = 0;
         for (const a of friends) {
           if (a.st === 'home') continue; const dx = L.x - a.x, cov = covers(a.x) && L.y < 640; a.joy = Math.max(0, a.joy - dt); a.sing = Math.max(0, a.sing - dt * 2.4); if (a.shake > 0) { const s0 = a.shake; a.shake -= dt; if (Math.floor(s0 * 22) !== Math.floor(a.shake * 22)) { const s = rand() < .5 ? -1 : 1; motes.add({ x: a.x + s * 24, y: a.y - range(50, 130), vx: s * range(160, 330), vy: range(-240, -40), g: 1300, r: range(3, 6), kind: 'drop', color: '#e6fbff', life: .5 }); } }
-          a.hv += 1500 * dt; a.hop = Math.max(0, a.hop); a.k += (a.st === 'wait' || !cov ? 1 : 0 - a.k) * 0;
+          
           let want = 0;
           if (a.st === 'wait') {
             a.wor = Math.min(1, a.wor + dt * 3); a.wt -= dt; if (a.wt <= 0) { a.to = a.zone[0] + rand() * (a.zone[1] - a.zone[0]); a.wt = range(1.4, 3.2); }
@@ -319,7 +319,7 @@
             want = clamp((DOOR - a.x) * 7, -430, 430); a.wor = 0; a.joy = 1; if (Math.abs(DOOR - a.x) < 26) { a.ent += dt; a.x = lerp(a.x, DOOR, .2); want = 0; if (a.ent > .42) arrive(a); }
           }
           a.vx += (want - a.vx) * Math.min(1, 11 * dt); a.x += a.vx * dt; a.ph += Math.abs(a.vx) * dt / 21; const sp = Math.min(1, Math.abs(a.vx) / 130); a.fx = Math.abs(Math.sin(a.ph)) * 13 * sp;
-          if (a.hop > 0) { a.hop = Math.max(0, a.hop - dt * 2.6); } if (a.st === 'follow') near++;
+          if (a.hop > 0) { a.hop = Math.max(0, a.hop - dt * 2.6); }
         }
         entering -= dt;
         // 行列の歌: 助けた順に、自分の楽器で歌う
@@ -340,7 +340,7 @@
         if (lastPay !== rewards && sunT > .95) { lastPay = rewards; sfx.fx('cheer'); api.spark(L.x, L.y - 60); const lp = lamps[(rewards - 1) % 5]; lp.on = 1; lp.sw.kick(3); L.shine = 1; for (const q of beads.splice(0)) if (rand() < .6) launch(1, L.x + q.a * 1.6, L.x + q.a * 1.6, L.y - 20 + q.b * .3, range(420, 820)); for (const p of plants) { if (p.lv < 2) p.lv = 2; p.open.to = [.12, .42, .82, 1.12][p.lv]; p.open.kick(4); } }
         const n = Math.floor((sunT - .95) / .92); if (sunT > .95 && sunT < 7.4 && n >= pulse) { pulse = n + 1; bounceLeaf(.9); launch(24, L.x - 220, L.x + 220, L.y - 24, 620); [0, 2, 4].forEach((d, i) => sfx.note(i ? 'musicbox' : 'marimba', MEL[(n * 2 + i) % 8] + (i ? 5 : 0), { vol: .08, delay: i * .1 })); }
         if (sunT > .8 && sunT < 6.4) for (const d of dew) { const wave = .8 + (d.x + 240) / 1846 * 2.2; if (sunT > wave && !d.off) { d.off = 1; d.lit = 1; if (rand() < .8) launch(1, d.x, d.x, d.y, 300); } }
-        if (sunT > 8.6) { phase = 'play'; round++; arriveT = 0; for (const d of dew) d.off = 0; for (const w of wins) w.leave = 1; for (const p of plants) if (p.lv === 3) { p.lv = 1; p.open.to = .42; const h = head(p); for (let i = 0; i < 6; i++) sparks.add({ x: h.x, y: h.y, vx: range(-90, 90), vy: range(-140, -30), g: 90, drag: 1, r: 9, kind: 'petal', color: p.c, life: 2, spin: 2, sway: 40 }); } invite(); sfx.fx('drop', { vol: .4 }); }
+        if (sunT > 8.6) { phase = 'play'; round++; for (const d of dew) d.off = 0; for (const w of wins) w.leave = 1; for (const p of plants) if (p.lv === 3) { p.lv = 1; p.open.to = .42; const h = head(p); for (let i = 0; i < 6; i++) sparks.add({ x: h.x, y: h.y, vx: range(-90, 90), vy: range(-140, -30), g: 90, drag: 1, r: 9, kind: 'petal', color: p.c, life: 2, spin: 2, sway: 40 }); } invite(); sfx.fx('drop', { vol: .4 }); }
       }
       // 打ち上がった光は葉のまわりを大きなうずになって回る（葉を動かすと、うずもついてくる）。最後は空へのぼる
       function stepOrbs(dt) {
@@ -358,17 +358,17 @@
         const idle = !held, vx0 = L.vx, vy0 = L.vy; let kx, cx;
         carry = Math.max(0, carry - dt); if (held) { kx = 430; cx = 36; } else if (carry > 0) { kx = lerp(30, 190, Math.min(1, carry * 2)); cx = lerp(9, 23, Math.min(1, carry * 2)); } else { kx = 26; cx = 8.2; if (phase !== 'sun') L.ty = Math.min(REST, L.ty + 170 * dt); if (called > 0) { called -= dt; kx = 34; cx = 9; } }
         const bobY = idle ? Math.sin(t * 1.25) * 7 : 0, swayX = idle && L.y < REST - 60 ? Math.sin(t * 2.3) * 60 : 0;
-        L.vx += clamp((L.tx + swayX - L.x) * kx, -24000, 24000) * dt; L.vy += clamp((L.ty + bobY - L.y) * kx, -16000, 16000) * dt; const e = Math.exp(-cx * dt); L.vx *= e; L.vy *= e; L.x += L.vx * dt; L.y += L.vy * dt;
-        const lax = clamp((L.vx - vx0) / dt, -14000, 14000), lay = clamp((L.vy - vy0) / dt, -7000, 7000);
+        L.vx += clamp((L.tx + swayX - L.x) * kx, -150000, 150000) * dt; L.vy += clamp((L.ty + bobY - L.y) * kx, -90000, 90000) * dt; const e = Math.exp(-cx * dt); L.vx *= e; L.vy *= e; L.x += L.vx * dt; L.y += L.vy * dt;
+        const lax = clamp((L.vx - vx0) / dt, -26000, 26000), lay = clamp((L.vy - vy0) / dt, -7000, 7000);
         L.th.to = clamp(-L.vx * .00030, -.5, .5) + clamp((L.load || 0) * 1.05, -.42, .42) + (idle ? Math.sin(t * .83) * .032 + Math.sin(t * 1.9) * .012 : 0); L.th.step(dt);
-        L.fl.kick(-lay * dt * .22 + lax * dt * .05); L.fr.kick(-lay * dt * .22 - lax * dt * .05); for (const s of [L.fl, L.fr]) { s.step(dt); s.v = clamp(s.v, -70, 96); } L.pit.kick(-lay * dt * .0010); L.pit.step(dt); L.pit.v = clamp(L.pit.v, .62, 1.4); L.hop.step(dt); L.hop.v = clamp(L.hop.v, -230, 90);
+        const fx = clamp(lax, -9000, 9000) * dt * .05; L.fl.kick(-lay * dt * .22 + fx); L.fr.kick(-lay * dt * .22 - fx); for (const s of [L.fl, L.fr]) { s.step(dt); s.v = clamp(s.v, -70, 96); } L.pit.kick(-lay * dt * .0010); L.pit.step(dt); L.pit.v = clamp(L.pit.v, .62, 1.4); L.hop.step(dt); L.hop.v = clamp(L.hop.v, -230, 90);
         if (lay > 1500) for (const q of beads) if (!q.h && !q.vh) q.vh = (lay - 1500) * dt * 2.2;
         L.shine = Math.max(0, L.shine - dt * .12); stepBeads(dt, lax, lay);
         // ぽろは柄をにぎって走る。高く上げると、ぶらんとぶら下がる
         poro.joy = Math.max(phase === 'sun' ? .95 : .5, poro.joy - dt * .5); const j = Math.min(1, poro.joy), [hx, hy] = hand(j); poro.sw.kick(-clamp(lax, -7000, 7000) * dt / 300); poro.sw.step(dt); poro.sw.v = clamp(poro.sw.v, -.9, .9); poro.sq.step(dt);
         const px = L.x + Math.sin(poro.sw.v) * STEM - hx, py = L.y + L.hop.v + Math.cos(poro.sw.v) * STEM - hy, was = poro.up; poro.up = py < GY - 4; const v0 = poro.x;
         if (poro.up) { poro.x = lerp(poro.x, px, .35); poro.y = lerp(poro.y, py, .5); poro.air = Math.min(1, (poro.air || 0) + dt * 4); if (!was) { sfx.fx('whoosh', { vol: .22, deg: 2 }); poro.joy = Math.max(poro.joy, 1); } }
-        else { poro.x += clamp(L.x - hx - poro.x, -620 * dt, 620 * dt) * .9; poro.y = lerp(poro.y, GY + 6, .5); if (was && poro.air > .4) { poro.sq.kick(5); splash(poro.x, GY + 8, 1.4); spray(poro.x, GY, 6, 200, 5); sfx.fx('thud', { vol: .3 }); } poro.air = 0; }
+        else { const gap = L.x - hx - poro.x; poro.x += clamp(gap, -640 * dt, 640 * dt) * .9; poro.x = clamp(poro.x, L.x - hx - 150, L.x - hx + 150); poro.y = lerp(poro.y, GY + 6 - Math.max(0, Math.abs(gap) - 70) * .5, .4); if (was && poro.air > .4) { poro.sq.kick(5); splash(poro.x, GY + 8, 1.4); spray(poro.x, GY, 6, 200, 5); sfx.fx('thud', { vol: .3 }); } poro.air = 0; }
         poro.vx = (poro.x - v0) / dt; poro.ph += Math.abs(poro.vx) * dt / 24;
       }
       function stepRain(dt) {
@@ -475,7 +475,7 @@
       return {
         update(dt) {
           t += dt; tick++; sun += ((phase === 'sun' && sunT < 7.8 ? 1 : 0) - sun) * Math.min(1, (phase === 'sun' ? 2.4 : 1.5) * dt); if (sun < .002) sun = 0;
-          stepLeaf(dt); stepRain(dt); stepFalls(dt); stepFriends(dt); if (phase !== 'play') stepSun(dt); stepOrbs(dt); motes.update(dt); sparks.update(dt); doorGlow.step(dt); arriveT += dt;
+          stepLeaf(dt); stepRain(dt); stepFalls(dt); stepFriends(dt); if (phase !== 'play') stepSun(dt); stepOrbs(dt); motes.update(dt); sparks.update(dt); doorGlow.step(dt); flingT = Math.max(0, flingT - dt);
           for (let i = ticks.length - 1; i >= 0; i--) if ((ticks[i].t += dt) > .22) ticks.splice(i, 1); for (let i = spl.length - 1; i >= 0; i--) if ((spl[i].t += dt) > .34) spl.splice(i, 1); for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].t += dt) > 1.5) rings.splice(i, 1);
           for (const d of drums) { d.sq.step(dt); d.gl = Math.max(0, d.gl - dt * 2.4); } for (const p of plants) { p.open.step(dt); p.bend.step(dt); p.dip.step(dt); } for (const b of bushes) b.sh.step(dt); for (const l of lamps) { l.sw.step(dt); l.tap = Math.max(0, (l.tap || 0) - dt); }
           for (const w of wins) { w.pop.step(dt); w.wave = Math.max(0, w.wave - dt); w.glow = Math.max(0, w.glow - dt); if (w.leave) { w.leave += dt; if (w.leave > 1.6) w.pop.to = -.2; if (w.leave > 2.6) { w.kind = null; w.leave = 0; } } } for (const d of dew) d.lit = Math.max(0, d.lit - dt * .3);

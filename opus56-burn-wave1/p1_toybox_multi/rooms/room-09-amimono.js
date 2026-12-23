@@ -121,6 +121,7 @@
         ball(g, w + 12, 30, 24, knob); g.fillStyle = '#ffd98f'; rr(g, w - 16, 16, 9, 29, 4); g.fill();
       }, 1.5), needle = mkNeedle(300, '#38b8a0'), rodImg = mkNeedle(500, '#ffb938');
 
+      const flk = api.layer(12, 12, g => { const q = g.createRadialGradient(6, 6, 0, 6, 6, 6); q.addColorStop(0, '#ffffff'); q.addColorStop(.6, 'rgba(255,255,255,.95)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 12, 12); }, 1.5);
       const FLOOR = 716;
       const wall = api.layer(VW, BLEED.h, g => {
         g.translate(-BLEED.x, -BLEED.y); const r = api.mulberry(77);
@@ -268,10 +269,10 @@
       const SLOTS = [[86, 852], [176, 858], [266, 852], [131, 774], [221, 774], [176, 700], [41, 772], [311, 772]], slotSp = SLOTS.map(() => api.spring(0, 210, 10));
       let owned = 6; // かごの毛糸の数（ごほうびで にじ・ゆきあかり が増える）
       const ORDER = ['bunny', 'trio', 'giraffe', 'elephant']; let served = 0; const rest = ['fox', 'bear', 'sheep', 'mouse', 'frog', 'panda', 'pig', 'duck'];
-      const nextKind = () => served < ORDER.length ? ORDER[served++] : (served++, (served % 5 === 0) ? ORDER[Math.floor(api.rand() * 4)] : rest[(served * 3 + Math.floor(api.rand() * 2)) % 8]);
+      const nextKind = () => { if (served < ORDER.length) return ORDER[served++]; served++; let k = ''; for (let j = 0; j < 9; j++) { k = served % 4 === 0 && j < 4 ? ORDER[Math.floor(api.rand() * 4)] : rest[(served * 3 + j + Math.floor(api.rand() * 2)) % 8]; if (!out.some(q => q.kind === k) && !line.some(q => q.kind === k) && !(guest && guest.kind === k)) break; } return k; }; // 外にいない相手をえらぶ
       const mk = (kind, slotN) => ({ kind, x: slotN ? 1262 : 908, y: slotN ? 492 : 624, sc: slotN ? .5 : 1, mode: 'wait', slot: slotN, t: 0, cold: 1, worry: 1, joy: 0, hop: 0, step: 0, ph: api.rand() * 6, W: null, pat: null, sq: api.spring(0, 240, 9), look: [0, 0], blinkT: api.rand() * 4 });
-      const line = [mk(nextKind(), 0), mk(nextKind(), 1)]; // 外で待つ列。先頭が窓ぎわ
-      let guest = null, wrap = null; const out = [], garland = []; let gar = 0, lampK = 0;
+      const out = [], line = []; line.push(mk(nextKind(), 0), mk(nextKind(), 1)); // 外で待つ列。先頭が窓ぎわ
+      let guest = null, wrap = null; const garland = [], flagC = Array.from({ length: 8 }, () => api.canvas(120, 220)), outC = Array.from({ length: 9 }, () => api.canvas(420, 390)); let outTurn = 0; /* 外で遊ぶ動物は小さな絵に順番に描きなおし、位置だけ毎コマ動かす */ let gar = 0, lampK = 0;
       const snow = []; for (let i = 0; i < 70; i++) snow.push({ x: WIN.x + api.rand() * WIN.w, y: WIN.y + api.rand() * WIN.h, r: 1.4 + api.rand() * 2.8, v: 22 + api.rand() * 34, p: api.rand() * 6 });
       const chr = { a: 0, v: 0, purr: 0 }, por = { hop: 0, v: 0, joy: 0, look: [0, 0] }, fire = api.spring(0, 30, 5), lights = api.spring(0, 50, 5), GY = 912; let GX = 992; let emberT = 0, breathT = 1, ballT = 3, rays = 0, knock = 0;
       const colAt = (c, i) => c === RAINBOW ? 6 + ((i % 8) + 8) % 8 : c;
@@ -334,7 +335,7 @@
         const y = GY + GUEST[g0.kind].neck.cy * w.s; api.spark(GX, y); sfx.fx('cheer'); sfx.fx('pop', { deg: 3, vol: .8 }); rays = 1; partyS.kick(6); lights.kick(9); fire.kick(5); por.joy = 3; lampK = Math.min(8, done);
         for (let i = 0; i < 46; i++) { const c = YARN[w.pat[Math.floor(i / 46 * w.K)]], a = api.rand() * TAU, v = api.range(160, 560); fluff.add({ x: GX + Math.cos(a) * 170, y: y + Math.sin(a) * 120, vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v - 130 * Math.abs(Math.cos(a)), g: 130, drag: 1.7, r: api.range(9, 19), bk: 1, ci: YARN.indexOf(c), color: c, life: api.range(1.6, 3.2), sway: 46, rot: a, fade: .4 }); }
         for (let i = 0; i < 9; i++) stars.add({ x: GX + (i % 2 ? 1 : -1) * (api.range(130, 230) + (g0.kind === 'trio' || g0.kind === 'elephant' ? 90 : 0)), y: y - api.range(-40, 130), vx: api.range(-30, 30), vy: -api.range(60, 150), r: api.range(13, 22), kind: 'heart', color: api.pick(['#ff7d95', '#ffb0bd', '#ff9a6a']), life: api.range(1.3, 2.4), rot: api.rand() * 6, spin: 2, sway: 30, drag: .6 });
-        garland[gar % 8] = { pat: [0, 1, 2, 3, 4, 5, 6].map(i => w.pat[Math.floor((i + .5) / 7 * w.K)]), born: t }; gar++;
+        { const i = gar % 8, c = flagC[i], q = c.getContext('2d'); q.setTransform(2, 0, 0, 2, 0, 0); q.clearRect(0, 0, 60, 110); q.translate(30, 16); for (let j = 0; j < 7; j++) q.drawImage(strip[w.pat[Math.floor((j + .5) / 7 * w.K)]], -19, j * 11 - 2, 38, 15); fringe(q, 0, 78, 0, 33, 12, w.pat[w.K - 1], 0); block(q, -4, -8, 9, 18, 3, '#e6b06a', { lip: 1 }); garland[i] = { born: t }; gar++; }
         for (const q of out) { q.mode = 'cheer'; q.mt = 0; }
         chr.v += .5;
       }
@@ -357,13 +358,13 @@
           if (knitDelay > 0 || (full() && (wrap || !guest || guest.mode !== 'ready'))) { waitPose(); continue; }
           const c = clamp(Math.floor((x - L) / SW), 0, N - 1); if (c === blockCol) continue; blockCol = -1;
           if (!cur.f[c]) { trav = 0; makeStitch(c, q++ * .022); }
-          else { let ahead = false; for (let k = c + dir; dir && k >= 0 && k < N; k += dir) if (!cur.f[k]) ahead = true; if (ahead) { trav = 0; continue; } trav += Math.abs(d) / n; if (trav >= SW * .92) { trav = 0; let b = -1, bd = 99; for (let k = 0; k < N; k++) if (!cur.f[k]) { const e = Math.abs(k - c) + ((k - c) * dir < 0 ? .5 : 0); if (e < bd) { bd = e; b = k; } } if (b >= 0) makeStitch(b, q++ * .022); } }
+          else { let ahead = false; for (let k = c + dir; dir && k >= 0 && k < N; k += dir) if (!cur.f[k]) ahead = true; trav += Math.abs(d) / n; if (trav >= SW * (ahead ? 2.1 : .92)) { trav = 0; let b = -1, bd = 99; for (let k = 0; k < N; k++) if (!cur.f[k]) { const e = Math.abs(k - c) + ((k - c) * dir < 0 ? .5 : 0); if (e < bd) { bd = e; b = k; } } if (b >= 0) makeStitch(b, q++ * .022); } }
         }
       }
       function waitPose() { if (t > sndNext) { sndNext = t + .16; sfx.fx('tick', { vol: .3, deg: 2 }); } }
 
       function down(p) {
-        held = true; fingerX = p.x; fingerY = p.y; lastTouch = t; trav = 0; onKnit = false; const x = p.x, y = p.y;
+        held = true; fingerX = p.x; fingerY = p.y; lastTouch = t; onKnit = false; const x = p.x, y = p.y;
         stars.add({ x, y, r: 40, kind: 'ring', color: 'rgba(255,240,214,.8)', life: .45 }); puffWool(x, y, y < WIN.y + WIN.h && x > WIN.x && x < WIN.x + WIN.w ? '#ffffff' : colHex(color), 5);
         let b = -1, bd = 66; for (let i = 0; i < 8; i++) if ((i < owned) && BALLS[i] !== color && !FLY.some(f => f.i === i)) { const d = Math.hypot(x - SLOTS[i][0], y - SLOTS[i][1]); if (d < bd) { bd = d; b = i; } }
         if (b >= 0) return choose(b);
@@ -408,7 +409,7 @@
         if (!guest && line[0].mode === 'wait' && k > .5) { line[0].mode = 'leave'; line[0].t = 0; }
         for (const q of line) {
           q.t += dt; q.ph += dt; q.joyT = Math.max(0, (q.joyT || 0) - dt); q.hop = Math.max(0, q.hop + (q.hopV || 0) * dt); q.hopV = q.hop > 0 ? (q.hopV || 0) - 900 * dt : 0;
-          if (q.mode === 'leave') { const v = 520 + Math.min(500, q.t * 500); q.x += v * dt; q.step = Math.sin(q.t * 22); if (q.x > WIN.x + WIN.w + 190) q.gone = true; }
+          if (q.mode === 'leave') { const v = (520 + Math.min(500, q.t * 500)) * (full() ? 1.6 : 1); q.x += v * dt; q.step = Math.sin(q.t * 22); if (q.x > WIN.x + WIN.w + 190) q.gone = true; }
           else { const far = q.slot, tx = far ? 1262 : q.kind === 'trio' ? 958 : 908, ty = far ? 492 : 604 + GUEST[q.kind].s * 7, ts = far ? .5 : 1, e = 1 - Math.exp(-2.4 * dt), mv = Math.abs(tx - q.x) > 6; q.x += (tx - q.x) * e; q.y += (ty - q.y) * e; q.sc += (ts - q.sc) * e; q.step = mv ? Math.sin(q.ph * 14) : Math.sin(q.ph * 7) * .7; }
         }
         if (line[0].gone) { const q = line.shift(); guest = { ...mk(q.kind, 0), x: 1520, y: GY, mode: 'enter', t: 0, sq: api.spring(0, 240, 9) }; line[0].slot = 0; line.push({ ...mk(nextKind(), 1), x: 1390 }); GX = guest.kind === 'trio' ? 1066 : guest.kind === 'elephant' ? 1030 : 1000; sfx.note('bell', 2, { vol: .07 }); sfx.note('bell', 5, { vol: .07, delay: .16 }); }
@@ -435,10 +436,13 @@
       function gift() { if (owned < 8) { flyBall(owned, guest.x, GY - 150, SLOTS[owned][0], SLOTS[owned][1], .95, 'gift'); sfx.fx('pop', { deg: 5 }); } }
       function goOut(G) {
         if (out.length >= 6) { const o = out.find(q => q.mode !== 'bye'); if (o) { o.mode = 'bye'; o.mt = 0; } }
-        const d = GUEST[G.kind], P = wornPath(d.neck, 11), pat = P.map((_, i) => G.pat[Math.min(G.pat.length - 1, Math.floor((i + .5) / P.length * G.pat.length))]); const n = out.length;
-        out.push({ kind: G.kind, W: P, pat, x: WIN.x + WIN.w + 90, y: 512 + (n * 41 + 34) % 66, tx: 1000 + (n * 131 + 70) % 225, mode: 'go', mt: 0, hop: 0, tilt: 0, step: 0, face: -1, ph: api.rand() * 6, joy: 1, bend: 0, sq: 0, lookX: 0 });
+        if (out.length >= 9) out.shift(); let cv = 0; while (out.some(q => q.cv === cv)) cv++;
+        const d = GUEST[G.kind], P = wornPath(d.neck, G.kind === 'trio' ? 16 : 12.5), pat = P.map((_, i) => G.pat[Math.min(G.pat.length - 1, Math.floor((i + .5) / P.length * G.pat.length))]); const n = out.length;
+        out.push({ cv, s: d.out, kind: G.kind, W: P, pat, x: WIN.x + WIN.w + 90, y: 512 + (n * 41 + 34) % 66, tx: 1000 + (n * 131 + 70) % 225, mode: 'go', mt: 0, hop: 0, tilt: 0, step: 0, face: -1, ph: api.rand() * 6, joy: 1, bend: 0, sq: 0, lookX: 0 }); paintOut(out[out.length - 1]);
       }
+      function paintOut(q) { const g = outC[q.cv].getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 420, 390); g.setTransform(1.5, 0, 0, 1.5, 210, 348); const x = q.x, y = q.y, h = q.hop, a = q.tilt; q.x = q.y = q.hop = 0; q.tilt = 0; q.tw = a; drawAnimal(g, q, q.s, { joy: q.joy, worry: 0, cold: 0, step: q.step, lookX: q.lookX, lookY: 0, blink: (q.ph % 3.7) < .16, warm: 0 }); q.x = x; q.y = y; q.hop = h; q.tilt = a; }
       function stepOut(dt) {
+        for (let k = 0; k < Math.min(2, out.length); k++) paintOut(out[outTurn++ % out.length]);
         for (let i = out.length - 1; i >= 0; i--) {
           const q = out[i], s = GUEST[q.kind].out * (.86 + (q.y - 512) / 66 * .3); q.s = s; q.mt += dt; q.ph += dt; q.tilt *= Math.exp(-6 * dt); q.bend *= Math.exp(-4 * dt); q.lookX = lerp(q.lookX, 0, 3 * dt);
           if (q.mode === 'go' || q.mode === 'bye') { const tx = q.mode === 'bye' ? 1500 : q.tx, d = tx - q.x; q.face = d > 0 ? 1 : -1; const v = clamp(Math.abs(d) * 2.4, 40, 170); q.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); q.hop = Math.abs(Math.sin(q.ph * 7)) * 17 * s; q.step = Math.sin(q.ph * 14); q.joy = .8; q.lookX = q.face * .7; if (q.mode === 'bye' && q.x > 1440) { out.splice(i, 1); continue; } if (q.mode === 'go' && Math.abs(d) < 4) { q.mode = 'rest'; q.mt = 0; q.dur = api.range(.8, 2.4); } }
@@ -457,7 +461,7 @@
         if (held && t - lastTouch > .12) lean.to = 0; sagS.to = 1;
         slot.to = lerp(48, 32, tight); 
         stepCloth(dt); stepBall(dt); stepGuest(dt); stepOut(dt);
-        fluff.update(dt); stars.update(dt); embers.update(dt); rays = Math.max(0, rays - dt / 2.9); aur = lerp(aur, lastPat ? (rays > 0 ? 1 : .42) : 0, (rays > 0 ? 1.6 : .16) * dt); dim = lerp(dim, wrap && !wrap.tied ? 1 : 0, (wrap ? 3 : 7) * dt); fallT -= dt; if (rays > .12 && fallT < 0 && lastPat) { fallT = .045; const c = lastPat[Math.floor(api.rand() * lastPat.length)]; fluff.add({ x: api.range(20, W - 20), y: -20, vx: api.range(-20, 20), vy: api.range(120, 210), g: 26, drag: .25, r: api.range(8, 17), ci: c, color: YARN[c], life: api.range(3, 4.4), sway: 60, rot: api.rand() * 6, fade: .25 }); } knock = Math.max(0, knock - dt * 3);
+        fluff.update(dt); stars.update(dt); embers.update(dt); rays = Math.max(0, rays - dt * (guest && guest.mode === 'dance' ? .34 : 1.5)); aur = lerp(aur, lastPat ? (rays > 0 ? 1 : .42) : 0, (rays > 0 ? 1.6 : .16) * dt); dim = lerp(dim, wrap && !wrap.tied ? 1 : 0, (wrap ? 3 : 7) * dt); fallT -= dt; if (rays > .12 && fallT < 0 && lastPat) { fallT = .045; const c = lastPat[Math.floor(api.rand() * lastPat.length)]; fluff.add({ x: api.range(20, W - 20), y: -20, vx: api.range(-20, 20), vy: api.range(120, 210), g: 26, drag: .25, r: api.range(8, 17), ci: c, color: YARN[c], life: api.range(3, 4.4), sway: 60, rot: api.rand() * 6, fade: .25 }); } knock = Math.max(0, knock - dt * 3);
         emberT -= dt; if (emberT < 0) { emberT = api.range(.18, .6); ember(); }
         breathT -= dt; if (breathT < 0) { breathT = 1.7; const q = line[0]; if (q.mode === 'wait') stars.add({ x: q.x + 26, y: q.y - (q.kind === 'giraffe' ? 215 : q.kind === 'trio' ? 95 : 118), vx: 16, vy: -14, r: 26, kind: 'puff', color: 'rgba(235,244,255,.5)', life: 1.5, fade: .8, drag: 1 }); }
         for (const s of snow) { s.y += s.v * dt; s.x += Math.sin(t * .9 + s.p) * 14 * dt; if (s.y > WIN.y + WIN.h) { s.y = WIN.y - 6; s.x = WIN.x + api.rand() * WIN.w; } }
@@ -468,14 +472,14 @@
       }
 
       /* ================= 絵 ================= */
-      const seg2 = (g, img, x, y, tx, ty, len, bx, by, shade, lite) => { if (lite) { g.save(); g.transform(bx / 100, by / 100, -tx * len / 20, -ty * len / 20, x, y); g.drawImage(img, -54, -15, 108, 30); g.restore(); return; } g.save(); g.transform(bx / 100, by / 100, -tx * len / 20, -ty * len / 20, x, y); g.drawImage(img, -54, -15, 108, 30); g.drawImage(roll, -51, -10.5, 102, 21); if (shade > .03) { g.fillStyle = `rgba(64,22,70,${shade})`; g.fillRect(-51, -10.5, 102, 21); } g.restore(); };
+      const seg2 = (g, img, x, y, tx, ty, len, bx, by, shade, lite) => { if (lite) { g.save(); g.transform(bx / 100, by / 100, -tx * len / 20, -ty * len / 20, x, y); g.drawImage(img, -54, -15, 108, 30); g.restore(); return; } g.save(); g.transform(bx / 100, by / 100, -tx * len / 20, -ty * len / 20, x, y); g.drawImage(img, -54, -15, 108, 30); if (shade < .44) g.drawImage(roll, -51, -10.5, 102, 21); if (shade > .03) { g.fillStyle = `rgba(64,22,70,${shade})`; g.fillRect(-51, -10.5, 102, 21); } g.restore(); };
       function fringe(g, x, y, ang, w, len, id, sw) { // 端のふさ
         g.save(); g.translate(x, y); g.rotate(ang); g.lineCap = 'round'; const n = Math.max(4, Math.round(w / (len * .32))), lw = w / n * .92;
-        for (const p of [0, 1, 2]) { g.strokeStyle = p > 1 ? alpha(tone(YARN[id], .7), .5) : p ? YARN[id] : tone(YARN[id], -.34); g.lineWidth = p > 1 ? lw * .22 : p ? lw * .78 : lw; g.beginPath(); for (let i = 0; i < n; i++) { const u = (i + .5) / n - .5, a = u * w * .96, q = Math.sin(t * 2.6 + i * 1.3) * len * .06 + sw * len * .5 + u * len * .16; g.moveTo(a, -len * .12); g.quadraticCurveTo(a, len * .5, a + q, len * (.92 + .1 * Math.sin(i * 2.7))); } g.stroke(); } g.restore();
+        for (let p = 0; p < (len < 12 ? 2 : 3); p++) { g.strokeStyle = p > 1 ? alpha(tone(YARN[id], .7), .5) : p ? YARN[id] : tone(YARN[id], -.34); g.lineWidth = p > 1 ? lw * .22 : p ? lw * .78 : lw; g.beginPath(); for (let i = 0; i < n; i++) { const u = (i + .5) / n - .5, a = u * w * .96, q = Math.sin(t * 2.6 + i * 1.3) * len * .06 + sw * len * .5 + u * len * .16; g.moveTo(a, -len * .12); g.quadraticCurveTo(a, len * .5, a + q, len * (.92 + .1 * Math.sin(i * 2.7))); } g.stroke(); } g.restore();
       }
       // 巻いたマフラー。pass 0=うしろ 1=手前
       function drawWorn(g, P, pat, s, pass, sw, bend) {
-        const K = P.length, len = Math.abs(P[1].y - P[0].y) * s * 1.12;
+        const K = P.length, len = Math.abs(P[1].y - P[0].y) * s * 1.12; if (!pass && s < 1.3) return;
         if (pass) for (const m of [2, 3]) { // 垂れた端
           let first = true; for (let j = 0; j < K; j++) { const k = m === 2 ? j : K - 1 - j, p = P[k]; if (p.m !== m) { if (!first) break; continue; } const a = sw * (m === 2 ? 1 : 1.25), dx = Math.sin(a * p.d / 26) * p.d * .55, bx = bend ? bendX(p.y - p.d, bend) : 0; if (first) { fringe(g, (p.x + dx + bx) * s, (p.y + 1) * s, -a * .5, Math.abs(p.bx) * s * .94, 9 * s, pat[k], a); first = false; } seg2(g, strip[pat[k]], (p.x + dx + bx) * s, p.y * s, p.tx, p.ty, len, p.bx * s, a * p.bx * .3 * s, (m === 2 ? .12 : .04) + (p.d < 8 ? .18 : 0), s < 1.3); }
         }
@@ -484,7 +488,7 @@
       const kitOpt = { x: 0, y: 0 };
       function drawAnimal(g, q, s, o) { // 足もと原点。o: joy worry cold step lookX lookY t blink
         const wob = o.cold > .5 && !q.W ? Math.sin(t * 46 + q.ph) * 1.1 * s * .5 : 0; g.save(); g.translate(q.x + wob, q.y - (q.hop || 0) * 1); if (q.tilt) g.rotate(q.tilt); const sq = q.sq && q.sq.v !== undefined ? clamp(q.sq.v, -.25, .25) : 0; g.scale(1 + sq * .8, 1 - sq);
-        const sw = Math.sin(t * 2.3 + q.ph) * .16 + (q.tilt || 0) * -1.6 + (q.mode === 'exit' || q.mode === 'go' || q.mode === 'slide' ? (q.face || 1) * -.5 : 0);
+        const sw = Math.sin(t * 2.3 + q.ph) * .16 + (q.tw || q.tilt || 0) * -1.6 + (q.mode === 'exit' || q.mode === 'go' || q.mode === 'slide' ? (q.face || 1) * -.5 : 0);
         if (q.W) drawWorn(g, q.W, q.pat, s, 0, sw, q.bend);
         else if (q.mode === 'wrap' && wrap) { g.save(); g.translate(-q.x, -q.y); drawFlight(g, 0); g.restore(); }
         const f = (kind, x, y, ph) => api.friend(g, kind, { ...kitOpt, x, y, s, joy: o.joy, worry: o.worry, step: o.step * (ph % 2 ? -1 : 1), lookX: o.lookX, lookY: o.lookY, blink: o.blink, t: t + ph, arm: o.arm, color: mix(BASE[kind], '#a9c2ec', o.cold * .5) });
@@ -506,15 +510,15 @@
         // ごほうびのたびに灯る木のあかり
         const tr = [[846, 452, 176], [1322, 446, 190]]; for (let i = 0; i < lampK * 5; i++) { const [x, y, h] = tr[i % 2], k = Math.floor(i / 2), lv = (k * 7 % 20) / 20, yy = y - h * (.1 + lv * .72), xx = x + Math.sin(k * 2.4) * h * .25 * (1 - lv), c = YARN[6 + (i * 3) % 8], a = .6 + .4 * Math.sin(t * 2.2 + i * 1.7); glow(g, xx, yy, 15, c, a); g.fillStyle = tone(c, .4); g.beginPath(); g.arc(xx, yy, 3.4, 0, 7); g.fill(); }
         glow(g, 1048, 414, 60 + Math.sin(t * 3) * 3, '#ffb85a', .35);
-        for (let i = 0; i < 35; i++) { const s = snow[i]; g.fillStyle = 'rgba(240,247,255,.8)'; g.beginPath(); g.arc(s.x, s.y, s.r * .8, 0, 7); g.fill(); }
+        for (let i = 0; i < 35; i++) { const s = snow[i], z = s.r * .9; g.drawImage(flk, s.x - z, s.y - z, z * 2, z * 2); }
         const A = out.map(q => [q.y, q, 1]).concat(line.filter(q => q.slot).map(q => [q.y, q, 0])).sort((a, b) => a[0] - b[0]);
         for (const [, q, dressed] of A) dressed ? drawOut(g, q) : drawWait(g, q);
         for (const q of line) if (!q.slot) drawWait(g, q);
-        for (let i = 35; i < 70; i++) { const s = snow[i]; g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); }
+        for (let i = 35; i < 70; i++) { const s = snow[i], z = s.r * 1.2; g.drawImage(flk, s.x - z, s.y - z, z * 2, z * 2); }
         if (knock > 0) { g.fillStyle = `rgba(255,255,255,${knock * .12})`; g.fillRect(WIN.x, WIN.y, WIN.w, WIN.h); }
         g.restore();
       }
-      function drawOut(g, q) { const s = q.s || .7, wd = q.kind === 'trio' ? 90 : 30; shadow(g, q.x, q.y, wd * s, 8 * s, .35, '#26407f'); drawAnimal(g, q, s, { joy: q.joy, worry: 0, cold: 0, step: q.step, lookX: q.lookX, lookY: 0, blink: (q.ph % 3.7) < .12, warm: .12 }); }
+      function drawOut(g, q) { const s = q.s, wd = q.kind === 'trio' ? 90 : 30; shadow(g, q.x, q.y, wd * s, 8 * s, .35, '#26407f'); g.save(); g.translate(q.x, q.y - q.hop); if (q.tilt) g.rotate(q.tilt); g.drawImage(outC[q.cv], -140, -232, 280, 260); g.restore(); }
       function drawWait(g, q) { const d = GUEST[q.kind], s = d.s * .56 * q.sc * (q.kind === 'giraffe' ? .86 : q.kind === 'elephant' ? .82 : q.kind === 'trio' ? .92 : 1); shadow(g, q.x, q.y, (q.kind === 'trio' ? 90 : 30) * s, 8 * s, .35, '#26407f'); drawAnimal(g, q, s, { joy: q.joyT > 0 ? .7 : 0, worry: q.joyT > 0 ? 0 : 1, cold: 1, step: q.step, lookX: q.mode === 'leave' ? 1 : -.7, lookY: .1, blink: (q.ph % 3.3) < .13, arm: .25 + Math.sin(q.ph * 7) * .06 }); }
 
       function drawPoms(g, back) { for (const p of fluff.list) { if (!!p.bk !== !!back) continue; const u = p.t / p.life, z = p.r * 1.25; g.globalAlpha = Math.min(1, (1 - u) / p.fade) * Math.min(1, p.t * 14 + .3); if (p.ci >= 0) g.drawImage(pom[p.ci], p.x - z, p.y - z, z * 2, z * 2); else { g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.r * .7, 0, 7); g.fill(); } } g.globalAlpha = 1; }
@@ -573,7 +577,7 @@
         const l = clamp(lights.v, -.5, 2.4); // つるしたコード・ひかり・できたマフラーの旗
         g.strokeStyle = '#5a3334'; g.lineWidth = 3.4; g.beginPath(); for (let i = 0; i < 7; i++) { const x = VX0 - 20 + i * 270; if (!i) g.moveTo(x, 34); g.quadraticCurveTo(x + 135, 92 + Math.sin(t * .8 + i) * 2 + l * 4, x + 270, 34); } g.stroke();
         for (let i = 0; i < 35; i++) { const s = Math.floor(i / 5), u = ((i % 5) + .5) / 5, x = VX0 - 20 + (s + u) * 270, y = 34 + 4 * u * (1 - u) * (58 + l * 4) * .5 + 9; if (x < -230 || x > 1600) continue; const c = ['#ffd36a', '#ff9d7a', '#ffe9a8', '#8fd6ff', '#ffb0c8'][i % 5], a = .5 + .2 * Math.sin(t * 1.9 + i * 1.1) + Math.max(0, l) * .4 * (.6 + .4 * Math.sin(t * 9 + i * 2)); glow(g, x, y + 3, 26, c, a); g.fillStyle = tone(c, .45); g.beginPath(); g.ellipse(x, y + 3, 5.5, 7.5, 0, 0, 7); g.fill(); }
-        for (let i = 0; i < 8; i++) { const q = garland[i]; if (!q) continue; const x = 282 + i * 64, k = easeBack(clamp((t - q.born - .3) / .5, 0, 1)); if (k <= 0) continue; g.save(); g.translate(x, 26); g.rotate(Math.sin(t * 1.4 + i) * .05 + l * .06 * (i % 2 ? 1 : -1)); g.scale(k * 1.2, k * 1.2); for (let j = 0; j < 7; j++) g.drawImage(strip[q.pat[j]], -19, j * 11 - 2, 38, 15); fringe(g, 0, 78, 0, 33, 12, q.pat[6], 0); block(g, -4, -8, 9, 18, 3, '#e6b06a', { lip: 1 }); g.restore(); }
+        for (let i = 0; i < 8; i++) { const q = garland[i]; if (!q) continue; const x = 282 + i * 64, k = easeBack(clamp((t - q.born - .3) / .5, 0, 1)); if (k <= 0) continue; g.save(); g.translate(x, 26); g.rotate(Math.sin(t * 1.4 + i) * .05 + l * .06 * (i % 2 ? 1 : -1)); g.scale(k * 1.2, k * 1.2); g.drawImage(flagC[i], -30, -16, 60, 110); g.restore(); }
       }
       const beam = api.layer(VW, 60, g => { g.translate(-VX0, 60); g.fillStyle = 'rgba(40,12,36,.45)'; g.fillRect(VX0, -14, VW, 14); const q = g.createLinearGradient(0, -60, 0, -12); q.addColorStop(0, '#6d3e30'); q.addColorStop(.6, '#8a5137'); q.addColorStop(1, '#4e2a2c'); g.fillStyle = q; g.fillRect(VX0, -60, VW, 48); g.fillStyle = 'rgba(255,214,160,.25)'; g.fillRect(VX0, -18, VW, 3); }, 1);
 

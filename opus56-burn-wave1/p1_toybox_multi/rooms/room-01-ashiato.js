@@ -251,6 +251,8 @@
       }, 1.25);
       const FL = []; for (let t = 0; t < 5; t++) { FL.push([]); for (let c = 0; c < 5; c++) FL[t].push(flowerArt(t, INKS[c].fl)); }
 
+      const DROP = INKS.map(q => api.layer(24, 34, g => { g.translate(12, 20); const c = g.createLinearGradient(-8, -14, 8, 10); c.addColorStop(0, '#ffffff'); c.addColorStop(.35, mix(q.water, '#ffffff', .35)); c.addColorStop(1, mix(q.water, q.deep, .35)); g.fillStyle = c; g.beginPath(); g.moveTo(0, -18); g.quadraticCurveTo(10.5, -1, 9, 4); g.arc(0, 4, 9, 0, Math.PI); g.quadraticCurveTo(-10.5, -1, 0, -18); g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(-3, 3, 2.4, 3.4, .3, 0, TAU); g.fill(); }, 1.5));
+      const PETAL = INKS.map(q => api.layer(24, 18, g => { g.translate(12, 9); const c = g.createLinearGradient(-11, -6, 11, 6); c.addColorStop(0, tone(q.fl, .5)); c.addColorStop(.6, q.fl); c.addColorStop(1, tone(q.fl, -.16)); g.fillStyle = c; g.beginPath(); g.moveTo(-11, 0); g.bezierCurveTo(-5, -10, 9, -9, 11, -2.5); g.quadraticCurveTo(8, 0, 11, 2.5); g.bezierCurveTo(9, 9, -5, 10, -11, 0); g.fill(); }, 1.5));
       const CORE = INKS.map(q => api.layer(26, 26, g => api.ball(g, 13, 13, 12, q.fl, { shine: .7 }), 1.5));
 
       const bushes = [
@@ -283,6 +285,7 @@
       const pr = { on: false, x: 0, y: 0, t: 0, drag: false, mode: '', ox: 0, oy: 0, run: 0, done: false };
       sfx.ambience('birds', .55);
 
+      const pets = [], petal = (c, x, y, vx, vy, gr, life) => { if (pets.length > 110) pets.shift(); pets.push({ c, x, y, vx, vy, g: gr, life, t: 0, r: api.range(.8, 1.25), a: api.range(0, 6), w: api.range(-3.5, 3.5) }); };
       const say = (inst, deg, vol, gap = .06) => { if (T - lastNote < gap) return; lastNote = T; sfx.note(inst, deg, { vol }); };
       const ripple = (p, x, y, pow, delay = 0) => { if (p.rip.length > 9) p.rip.shift(); p.rip.push({ x: x - p.x, y: y - p.y, t: -delay, life: .9 + pow * .9, pow }); };
       const addDrop = (x, y, z, vx, vy, vz, r, c, stain) => { if (spray.length < 150) spray.push({ x, y, z, vx, vy, vz, r, c, stain }); };
@@ -304,7 +307,7 @@
       // 足が1歩ついた
       function foot(a, side, big) {
         const s = S(a.y) * a.size, lead = a === crew[0], lat = side * (big ? 25 : 15) * s, fx = a.x - a.dy * lat, fy = a.y + a.dx * lat * .7, p = pudAt(a.x, a.y, .97);
-        for (const f of flowers) if (f.t > .3 && Math.abs(f.x - fx) < 34 && Math.abs(f.y - fy) < 24) { if (f.bump < .3) { motes.add({ x: f.x, y: f.y - 40 * f.s, vx: api.range(-60, 60), vy: -90, g: 90, r: 8, kind: 'petal', color: INKS[f.ca].fl, life: 1.3, spin: 3, sway: 40 }); say('musicbox', 5 + (f.ca * 2) % 7, .06); } f.bump = 1; }
+        for (const f of flowers) if (f.t > .3 && Math.abs(f.x - fx) < 34 && Math.abs(f.y - fy) < 24) { if (f.bump < .3) { petal(f.ca, f.x, f.y - 40 * f.s, api.range(-60, 60), -90, 90, 1.3); say('musicbox', 5 + (f.ca * 2) % 7, .06); } f.bump = 1; }
         if (p) { wetten(a, p); if (!big) { const v = clamp(.16 + a.sp / 1900, .16, .5); splash(p, fx, fy, v, a, true); if (lead) say(VOICE[a.kind], [0, 2, 3, 4, 1][p.i] + (side > 0 ? 5 : 3), .09); } return; }
         if (phase === 'bloom' && pt > .9) { if (flowers.length < 170 && !flowers.some(f => Math.abs(f.x - fx) < 30 && Math.abs(f.y - fy) < 22)) { const c = run++ % 5; grow(fx, fy, FTYPE[a.kind], c, (c + 2) % 5, .7 * s, 0); } if (lead) say('musicbox', 3 + run % 8, .08); return; }
         const ang = Math.atan2(a.dy / .66, a.dx) + Math.PI / 2 + side * .1;
@@ -397,7 +400,7 @@
         if (phase === 'bloom') {
           if (pt > 1.1 && !parade && !sparked && !pr.on && !path.length && !L.j) startParade();
           if (pt > 1.55 && !sparked) { sparked = true; poro.joy = 8.6; poro.hop.kick(4); api.spark(683, 250); sfx.fx('cheer', { vol: .8 }); extras(); }
-          if (sparked && pt < 7 && (Math.floor(pt * 9) !== Math.floor((pt - dt) * 9))) { const f = flowers.length ? api.pick(flowers) : null; if (f && f.t > .3) motes.add({ x: f.x, y: f.y - 40, vx: api.range(-30, 60), vy: api.range(-150, -70), g: 22, drag: .3, r: api.range(7, 11), kind: api.rand() < .75 ? 'petal' : 'spark', color: INKS[f.ca].fl, life: api.range(2, 3.4), spin: api.range(-3, 3), sway: 60, rot: api.range(0, 6) }); }
+          if (sparked && pt < 7 && (Math.floor(pt * 9) !== Math.floor((pt - dt) * 9))) { const f = flowers.length ? api.pick(flowers) : null; if (f && f.t > .3) if (api.rand() < .8) petal(f.ca, f.x, f.y - 40, api.range(-30, 60), api.range(-150, -70), 22, api.range(2, 3.4)); else motes.add({ x: f.x, y: f.y - 40, vx: api.range(-30, 60), vy: api.range(-150, -70), g: 22, drag: .3, r: 9, kind: 'spark', color: INKS[f.ca].fl, life: api.range(1.6, 2.6) }); }
           if (sparked && pt < 9.6 && pt > 3 && !parade && !pr.on && !path.length && quiet > 1.2) crew.forEach((a, i) => { if (!a.j && a.cd <= 0 && a.walk < .1) { jump(a, a.x, a.y, .85); a.cd = .62 + i * .03; } });
           if (poro.joy > .5 && Math.abs(poro.hop.v) < .05 && api.rand() < .06) poro.hop.kick(3.2);
           if (pt > 10.4) endBloom();
@@ -405,7 +408,7 @@
         preA = lerp(preA, phase === 'play' ? .26 * Math.max(0, score / NEED - .3) / .7 : pt > 2.4 ? 0 : preA, 1 - Math.exp(-dt * .8));
         if (phase === 'bloom') { bowSweep = Math.min(1, bowSweep + (pt > .7 ? dt / 1.6 : 0)); bowA = lerp(bowA, 1, 1 - Math.exp(-dt * 3)); } else { bowA *= Math.exp(-dt * .22); if (bowA < .03) bowA = 0; }
         glowUp = lerp(glowUp, phase === 'bloom' && pt > .8 ? 1 : 0, 1 - Math.exp(-dt * 1.6));
-        for (let i = flowers.length - 1; i >= 0; i--) { const f = flowers[i]; f.t += dt; f.bump = Math.max(0, f.bump - dt * 1.4); if (f.keep) f.s = lerp(f.s, f.s1, .03); if (f.t > 0 && !f.rang) { f.rang = true; if (f.q) { say('musicbox', 2 + (i % 11), .1, .075); if (i % 2 === 0) for (let k = 0; k < 2; k++) motes.add({ x: f.x, y: f.y - 24, vx: api.range(-90, 90), vy: api.range(-190, -80), g: 160, r: api.range(6, 9), kind: k ? 'spark' : 'petal', color: k ? '#fff2b0' : INKS[f.ca].fl, life: api.range(.7, 1.2), spin: 4, sway: 30 }); } } if (f.die >= 0) { f.die -= dt; if (f.die < 0) { for (let k = 0; k < 2; k++) motes.add({ x: f.x, y: f.y - 44 * f.s, vx: api.range(10, 90), vy: api.range(-90, -30), g: 16, r: 8, kind: 'petal', color: INKS[f.ca].fl, life: api.range(1.6, 2.6), spin: 3, sway: 50 }); flowers.splice(i, 1); } } }
+        for (let i = flowers.length - 1; i >= 0; i--) { const f = flowers[i]; f.t += dt; f.bump = Math.max(0, f.bump - dt * 1.4); if (f.keep) f.s = lerp(f.s, f.s1, .03); if (f.t > 0 && !f.rang) { f.rang = true; if (f.q) { say('musicbox', 2 + (i % 11), .1, .075); if (i % 2 === 0) { petal(f.ca, f.x, f.y - 24, api.range(-90, 90), api.range(-190, -80), 160, api.range(.7, 1.2)); motes.add({ x: f.x, y: f.y - 24, vx: api.range(-90, 90), vy: api.range(-190, -80), g: 160, r: api.range(6, 9), kind: 'spark', color: '#fff2b0', life: api.range(.7, 1.2), spin: 4 }); } } } if (f.die >= 0) { f.die -= dt; if (f.die < 0) { for (let k = 0; k < 2; k++) petal(f.ca, f.x, f.y - 44 * f.s, api.range(10, 90), api.range(-90, -30), 16, api.range(1.6, 2.6)); flowers.splice(i, 1); } } }
         for (let i = butter.length - 1; i >= 0; i--) { const b = butter[i]; b.t += dt; if (b.tour !== undefined) { const u = b.tour + b.t * .32, tx = 683 + Math.cos(u) * 520, ty = 560 + Math.sin(u * 1.7) * 190; b.x += (tx - b.x) * dt * .9 + Math.sin(b.t * 5) * 40 * dt; b.y += (ty - b.y) * dt * .9 + Math.cos(b.t * 6) * 70 * dt; if (b.t > 26) butter.splice(i, 1); continue; } b.x += (Math.sin(b.t * 1.3 + b.p) * 90 + b.v) * dt; b.y += (Math.cos(b.t * 1.9 + b.p) * 70 - 26) * dt; if (b.t > 9 || b.x > W + 200 || b.x < -200) butter.splice(i, 1); }
         for (let i = flock.length - 1; i >= 0; i--) { const b = flock[i]; b.x += b.v * dt; b.y += Math.sin(T * 2 + b.p) * 12 * dt; if (b.x > W + 260) flock.splice(i, 1); }
         /* 水 */
@@ -419,6 +422,7 @@
         dripT -= dt; if (dripT < 0) { dripT = api.range(1.6, 3.6); drip = { x: 1046 + api.range(-30, 60), y: 178, v: 0, ty: api.range(516, 562) }; } if (drip) { drip.v += 900 * dt; drip.y += drip.v * dt; if (drip.y > drip.ty) { ripple(PUD[2], drip.x, drip.ty, .34); for (let i = 0; i < 4; i++) addDrop(drip.x, drip.ty, 2, api.range(-60, 60), api.range(-24, 24), api.range(120, 210), 3.6, 2, false); sfx.fx('drop', { vol: .22, deg: 3 }); drip = null; } }
         twT -= dt; if (twT < 0) { twT = .32; const p = api.pick(PUD), q = api.range(0, TAU), d = api.range(.3, .8); motes.add({ x: p.x + Math.cos(q) * p.rx * d, y: p.y + Math.sin(q) * p.ry * d, r: api.range(7, 12), kind: 'spark', color: '#ffffff', life: .8 }); }
         stepBird(dt); motes.update(dt);
+        for (let i = pets.length - 1; i >= 0; i--) { const q = pets[i]; q.t += dt; if (q.t > q.life) { pets.splice(i, 1); continue; } const k = Math.exp(-.35 * dt); q.vx *= k; q.vy = q.vy * k + q.g * dt; q.x += (q.vx + Math.sin(q.t * 3 + q.a) * 50) * dt; q.y += q.vy * dt; q.a += q.w * dt; }
       }
       function startParade() { // まんなかの水たまりのまわりを、花の輪を咲かせながら行進。さいごは手前にならぶ
         parade = true; path.length = 0; const L = crew[0], cx = 668, cy = 690, rx = 282, ry = 168, a0 = Math.atan2((L.y - cy) / ry, (L.x - cx) / rx), dir = pays % 2 ? 1 : -1; let sweep = dir > 0 ? Math.PI / 2 - a0 : a0 - Math.PI / 2; while (sweep < 4.6) sweep += TAU;
@@ -497,7 +501,8 @@
           for (const c of crowns) crown(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water, -1);
           for (const o of Z) { if (o.tag === 'f') drawFlower(g, o); else if (o.tag === 'a') drawAnimal(g, o, false); else if (o.tag === 'p') drawPoro(g); else drawBird(g, o); }
           for (const c of crowns) crown(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water, 1);
-          for (const d of spray) { g.save(); g.translate(d.x, d.y - d.z); g.rotate(Math.atan2(d.vy - d.vz, d.vx) + Math.PI / 2); g.fillStyle = mix(INKS[d.c].water, '#ffffff', .25); g.beginPath(); g.moveTo(0, -d.r * 1.7); g.quadraticCurveTo(d.r, 0, 0, d.r); g.quadraticCurveTo(-d.r, 0, 0, -d.r * 1.7); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(-d.r * .22, d.r * .05, d.r * .26, 0, TAU); g.fill(); g.restore(); }
+          for (const d of spray) { const q = Math.atan2(d.vy - d.vz, d.vx) + Math.PI / 2, c = Math.cos(q) * d.r / 11.5, n = Math.sin(q) * d.r / 11.5; g.save(); g.transform(c, n, -n, c, d.x, d.y - d.z); g.drawImage(DROP[d.c], -12, -20, 24, 34); g.restore(); }
+          for (const q of pets) { const c = Math.cos(q.a) * q.r, n = Math.sin(q.a) * q.r, f = .5 + .5 * Math.abs(Math.cos(q.t * 4 + q.a)); g.save(); g.globalAlpha *= clamp((q.life - q.t) / .5, 0, 1); g.transform(c, n, -n * f, c * f, q.x, q.y); g.drawImage(PETAL[q.c], -12, -9, 24, 18); g.restore(); }
           for (const b of butter) if (b.t > 0) { const f = .35 + .65 * Math.abs(Math.sin(b.t * 11 + b.p)); g.save(); g.translate(b.x, b.y); g.scale(b.s * Math.min(1, b.t * 3), b.s * Math.min(1, b.t * 3)); g.rotate(Math.sin(b.t + b.p) * .3); g.globalAlpha *= clamp((b.tour !== undefined ? 26 : 9) - b.t, 0, 1); for (const d of [-1, 1]) { g.fillStyle = INKS[b.c].fl; g.beginPath(); g.ellipse(d * 11 * f, -5, 12 * f, 11, d * .5, 0, TAU); g.ellipse(d * 8 * f, 8, 8 * f, 8, -d * .4, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(d * 12 * f, -6, 5 * f, 5, 0, 0, TAU); g.fill(); } g.fillStyle = '#7a5a4c'; g.beginPath(); g.ellipse(0, 0, 2.6, 9, 0, 0, TAU); g.fill(); g.restore(); }
           if (drip) dropShape(api, g, drip.x, drip.y, 7, '#a9e0fb', 0); motes.draw(g);
           /* 手前 */
