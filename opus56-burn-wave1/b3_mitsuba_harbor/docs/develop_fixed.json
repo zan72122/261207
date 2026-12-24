@@ -12,5 +12,12 @@
   "neutral_shift": 0,
   "pixels": 5760000,
   "spp": 16
+ },
+ "06_far_lighthouse": {
+  "chroma_floor": 50795,
+  "light_clip": 7996,
+  "neutral_shift": 0,
+  "pixels": 5760000,
+  "spp": 16
  }
 }
