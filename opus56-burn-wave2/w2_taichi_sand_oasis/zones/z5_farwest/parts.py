@@ -99,9 +99,17 @@ def column(rng, H=14., r=.95, part=1., cap=True, sink=2.):
     return join(o)
 def rubble(rng, w=2.2, d=1.7, h=1.3):
     m = blocks([[0, 0, h / 2]], [[w, d, h]], rng, ch=.12, chip=.6, jit=0); return m
+def rest(q):
+    """下の段に載っていない石を落とす（重心の下と幅の半分に石がある物だけ残す）"""
+    o = []; pv = None
+    for z in np.unique(q[:, 1]):
+        c = q[q[:, 1] == z]
+        if pv is not None: ov = lambda x, w: sum(max(0, min(x + w / 2, a + b / 2) - max(x - w / 2, a - b / 2)) for a, _, b, _ in pv); c = np.array([k for k in c if ov(k[0], k[2]) > .48 * k[2] and ov(k[0], .3 * k[2]) > .27 * k[2]]).reshape(-1, 4)
+        o.append(c); pv = c
+    return np.concatenate(o)
 def block_wall(rng, L, H, topf, t=1.7, base=4., ch=1.25, bw=2.3):
     """崩れた外壁の一区間（x 方向）。topf(s) s=0..1 の残りの高さの割合"""
-    q = courses(-base, H, ch, bw, lambda z: [(-L / 2, L / 2)], rng, lambda x, z: z < H * topf(x / L + .5) + rng.normal(0, .5)); return face(q, 0, t, rng, prot=.09, chip=.32, jit=.04)
+    q = courses(-base, H, ch, bw, lambda z: [(-L / 2, L / 2)], rng, lambda x, z: z < H * topf(x / L + .5) + rng.normal(0, .5)); return face(rest(q), 0, t, rng, prot=.09, chip=.32, jit=.04)
 def stone_tower(rng, h=26., r=4.2, part=1., top='beacon'):
     """見張りの石塔: 段ごとの石・戸口・抜けた矢狭間・張り出した冠。part<1 は上が崩れている"""
     hh = h * part; ch = 1.3; rr = lambda z: r * (1 - .24 * np.clip(z, 0, h) / h) * (1 + .10 * np.exp(-np.clip(z + 1, 0, 99) / 2.)); a0 = rng.uniform(0, 6.28); L = PI * r; W = [(k, f) for f in range(1, int(h / 6) + 1) for k in (0, 1, 2)]; win = [((k / 3 * 2 - 1 + .33 * (f % 2)) * L * .98, f * 5.6 + 1.) for k, f in W]
@@ -221,12 +229,12 @@ def pond(Z, cx, cy, r, seed=0, nt=72):
 def spire(seed, r, H, down=26.):
     """岩の塔: 薄い地層を1枚ずつ積む。硬い層はひさしになり、柔らかい層はくぼむ。縦の割れ目が層を貫き、角の岩塊が欠け、裾は崖錐と落ち石"""
     g = np.random.default_rng(seed); o = []; LZ = [-3.]; 
-    while LZ[-1] < H * 1.08: LZ.append(LZ[-1] + H * g.choice([.028, .045, .065, .10], p=[.3, .3, .25, .15]))
-    LZ = np.array(LZ); nl = len(LZ) - 1; hard = g.uniform(0, 1, nl); hard[1::2] = np.clip(hard[1::2] + .45, 0, 1); big = g.random(nl) < .24; big[:3] = False; MT = np.where(big, 2, np.where(g.random(nl) < .10, 0, 1)); TN = g.uniform(-.20, .20, nl); TN[MT == 2] -= .10; TN[MT == 0] += .04; SB = 1.10 - np.r_[0, np.cumsum(np.where(big, g.uniform(.05, .11, nl), .006))][:nl]; SB = np.maximum(SB, .55)
-    nb = int(g.integers(3, 5)); ax = g.uniform(0, 6.28); xs = (np.arange(nb) - (nb - 1) / 2) * 1.12; hs = np.r_[1., np.sort(g.uniform(.36, .86, nb - 1))[::-1]]; hs = hs[np.argsort(np.abs(np.arange(nb) - g.integers(0, nb)))]; nt = 48; t = np.linspace(0, 2 * PI, nt, endpoint=False)
+    while LZ[-1] < H * 1.08: LZ.append(LZ[-1] + H * g.choice([.020, .038, .070, .13], p=[.3, .3, .22, .18]))
+    LZ = np.array(LZ); nl = len(LZ) - 1; hard = g.uniform(0, 1, nl); hard[1::2] = np.clip(hard[1::2] + .45, 0, 1); big = g.random(nl) < .24; big[:3] = False; MT = np.where(big, 2, np.where(g.random(nl) < .10, 0, 1)); TN = g.uniform(-.34, .0, nl); TN[MT == 2] = g.uniform(-.06, .14, int((MT == 2).sum())); k_ = np.r_[False, big[:-1]]; TN[k_ & (MT == 1)] -= .12; SB = 1.14 - np.r_[0, np.cumsum(np.where(big, g.uniform(.07, .15, nl), .012))][:nl]; SB = np.maximum(SB, .30)
+    nb = int(g.integers(3, 5)); ax = g.uniform(0, 6.28); xs = (np.arange(nb) - (nb - 1) / 2) * 1.12; hs = np.r_[1., np.sort(g.uniform(.26, .74, nb - 1))[::-1]]; hs = hs[np.argsort(np.abs(np.arange(nb) - g.integers(0, nb)))]; nt = 48; t = np.linspace(0, 2 * PI, nt, endpoint=False)
     for i in range(nb):
-        h = H * hs[i]; rb = r * g.uniform(.66, .92) * (.75 + .35 * hs[i]); x0, y0 = r * xs[i], r * g.uniform(-.42, .42); a0, el = g.uniform(0, 6.28), g.uniform(.80, 1.2); n4 = g.uniform(2.6, 4.2)
-        sq = (np.abs(np.cos(t - a0)) ** n4 + np.abs(np.sin(t - a0) * el) ** n4) ** (-1 / n4); nc = int(g.integers(5, 8)); ca = np.sort(g.uniform(0, 2 * PI, nc)); cd = g.uniform(.10, .30, nc); cw = g.uniform(.045, .075, nc); sec = np.searchsorted(ca, t) % nc; stp = g.uniform(0, .17, nc); stp[g.integers(nc)] = 0
+        h = H * hs[i]; rb = r * g.uniform(.66, .92) * (.75 + .35 * hs[i]); x0, y0 = r * xs[i], r * g.uniform(-.42, .42); a0, el = g.uniform(0, 6.28), g.uniform(.80, 1.2); n4 = g.uniform(2.2, 3.4)
+        sq = (np.abs(np.cos(t - a0)) ** n4 + np.abs(np.sin(t - a0) * el) ** n4) ** (-1 / n4); nc = int(g.integers(5, 8)); ca = np.sort(g.uniform(0, 2 * PI, nc)); cd = g.uniform(.10, .30, nc); cw = g.uniform(.045, .075, nc); sec = np.searchsorted(ca, t) % nc; stp = g.uniform(0, .30, nc); stp[g.integers(nc)] = 0
         rows, M, T = [], [], []; bite = np.zeros(nc)
         for k in range(nl):
             z0, z1 = LZ[k], min(LZ[k + 1], h * 1.05); 

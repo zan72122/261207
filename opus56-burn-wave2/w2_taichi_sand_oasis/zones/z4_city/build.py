@@ -133,7 +133,7 @@ for k in (1, 2, 3):
             ring = lambda j, d, n=None: np.array([pol(q, at(j, q) + off[j] + d) for q in np.linspace(a0(at(j, B[si]) + off[j]), a1(at(j, B[si + 1]) + off[j]), n)])
             n = max(4, int((B[si + 1] - B[si]) * rmean / 1.5)); slot = {j: [] for j in range(RISE + 1)}
             for j in range(RISE - 1): # 路地 j: 前の縁 C[j]、奥の擁壁 C[j+1]。家の場所を先に取る
-                A = ring(j, -.2, n); D_ = ring(j + 1, .5, n); strip_mesh(A, D_, lev[j + 1]); q = B[si] + (w0 + 3) / rmean
+                A = ring(j, -.2, n); D_ = ring(j + 1, -.6, n); strip_mesh(A, D_, lev[j + 1]); q = B[si] + (w0 + 3) / rmean
                 while q < B[si + 1] - 5 / rmean:
                     rb = at(j + 1, q) + off[j + 1]; ww = RT.uniform(6.5, 9.5); q2 = q + ww / rb; e_ = np.linspace(q, q2, 5); rb = max(at(j + 1, v) for v in e_) + off[j + 1]; wd = min(at(j, v) for v in e_) + off[j] - rb - .3
                     if q2 > B[si + 1] - 2 / rb: break

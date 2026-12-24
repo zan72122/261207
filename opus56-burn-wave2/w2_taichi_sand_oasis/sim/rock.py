@@ -62,7 +62,7 @@ def mesa(X, Y, x, y, r, h, base, seed, stretch=1., yaw=0., tiers=2, talus=.95):
 def field(which, seed=11):
     r = np.random.default_rng(seed)
     if which == 'R':  # 遠い岩山: 都の背後は空けて、右手と左奥に群れを置く規則（方位, 距離, 半径, 高さ, 数）
-        dx = 10.; x0, y0 = -7600., -6400.; n, m = 1500, 1500; X, Y = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(m) * dx, indexing='ij'); T = load(); T.rocks = []; base = T.height(X, Y); h = np.full(X.shape, -1e3); L = []
+        dx = 10.; x0, y0 = -7600., -6400.; n, m = 1500, 1500; X, Y = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(m) * dx, indexing='ij'); T = load(); T.ground = None; T.rocks = []; base = T.height(X, Y); h = np.full(X.shape, -1e3); L = []
         G = [((21, 38), (2500, 4600), (130, 420), (150, 300), 7), ((19, 26), (4700, 6200), (300, 620), (260, 380), 3), ((-34, -17), (3600, 6200), (160, 520), (110, 230), 6), ((-14, -4), (5600, 7000), (180, 420), (90, 170), 3), ((60, 150), (1500, 5000), (120, 420), (90, 240), 6), ((165, 300), (1800, 5600), (120, 480), (90, 260), 9)]
         def put(x, y, w, f):  # 必要な窓だけ計算する
             i0, i1 = np.clip([(x - w * 1.6 - x0) / dx, (x + w * 1.6 - x0) / dx], 0, n).astype(int); j0, j1 = np.clip([(y - w * 1.6 - y0) / dx, (y + w * 1.6 - y0) / dx], 0, m).astype(int)
@@ -76,7 +76,7 @@ def field(which, seed=11):
                 for _ in range(int(r.integers(1, 4))):  # はぐれた岩の塔
                     a2 = r.uniform(0, 6.28); q = ra * r.uniform(1.4, 2.4); xx, yy, rr, hh, sd = x + q * math.cos(a2), y + q * math.sin(a2), r.uniform(22, 60), r.uniform(.35, .8) * H[0], int(r.integers(1e6)); put(xx, yy, rr * 2 + 600, lambda A, B: mesa(A, B, xx, yy, rr, hh, b, sd, tiers=1, talus=.7))
         return x0, y0, dx, h, base, (3, 90000, 46), 500.
-    dx = 1.6; n = m = 720; x0, y0 = CITY[0] - n * dx / 2, CITY[1] - m * dx / 2; X, Y = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(m) * dx, indexing='ij'); T = load(); T.rocks = []; base = T.height(X, Y); a = np.arctan2(Y - CITY[1], X - CITY[0]); d = np.hypot(X - CITY[0], (Y - CITY[1]) * 1.12); h = np.full(X.shape, -1e3); b = float(np.median(base[d < 260]))
+    dx = 1.6; n = m = 720; x0, y0 = CITY[0] - n * dx / 2, CITY[1] - m * dx / 2; X, Y = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(m) * dx, indexing='ij'); T = load(); T.ground = None; T.rocks = []; base = T.height(X, Y); a = np.arctan2(Y - CITY[1], X - CITY[0]); d = np.hypot(X - CITY[0], (Y - CITY[1]) * 1.12); h = np.full(X.shape, -1e3); b = float(np.median(base[d < 260]))
     nz = np.random.default_rng(77); from scipy import ndimage as nd; rough = nd.gaussian_filter(nz.normal(0, 1, h.shape), 5) * 18; gul = lambda sd: np.abs(vnoise(a, sd, 4, 17)) ** .8  # 縦の谷筋（鋭い切れ込み）
     for k, (R, H, w) in enumerate(((292, 34, 15), (206, 50, 9), (128, 66, 8), (62, 84, 7))):  # 4段の台地。縁は「硬い層＝垂直の崖／軟らかい層＝棚」の積み重ねと、足もとの崖錐
         e = d - R * (1 + .06 * vnoise(a, 40 + k, 5, 3)); 

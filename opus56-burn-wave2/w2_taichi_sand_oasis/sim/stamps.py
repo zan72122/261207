@@ -19,7 +19,7 @@ def tile(n, s):
     side = nd.gaussian_filter1d(np.stack([np.median(D[:, 2:k], 1), np.median(D[:, -k:-2], 1)], 1), 5, axis=0); D = D - (side[:, :1] * (1 - v) / 2 + side[:, 1:] * (1 + v) / 2); D = np.clip(D, -.35, 1.0); D = D - .85 * nd.gaussian_filter(D, (26, 15)) - .10 * np.exp(-((u + .62) / .22) ** 2 - (v / .55) ** 2); D = nd.zoom(D, (1.7, 1.), order=1); N, M = D.shape; u, v = np.linspace(-1, 1, N)[:, None], np.linspace(-1, 1, M)[None]  # 量の釣り合い: 上をえぐり、舌の縁の段だけを残す。斜面に沿って 1.7 倍に伸ばす
     q = np.random.default_rng(len(n) + N); wb = nd.gaussian_filter(q.normal(0, 1, D.shape), 9); wb = wb / wb.std() * .07; rr = (np.abs(u) ** 2.6 + np.abs(v) ** 2.6) ** (1 / 2.6) + wb; return D * smooth(.93, .52, rr), float(d['dx'])
 if __name__ == '__main__':
-    t0 = time.time(); r = np.random.default_rng(12); T = TR.load(); T.stamps = []; T.patches = [p for p in T.patches if p.dx > .02]; names = [n for n in ('slip1', 'slip2', 'slip3') if os.path.exists(cache(f'mpm_{n}.npz'))]; Ts = [tile(n, 1.1) for n in names]; Ts = Ts + [(D[:, ::-1], dx) for D, dx in Ts]  # 左右を裏返した型も使う
+    t0 = time.time(); r = np.random.default_rng(12); T = TR.load(); T.ground = None; T.stamps = []; T.patches = [p for p in T.patches if p.dx > .02]; names = [n for n in ('slip1', 'slip2', 'slip3') if os.path.exists(cache(f'mpm_{n}.npz'))]; Ts = [tile(n, 1.1) for n in names]; Ts = Ts + [(D[:, ::-1], dx) for D, dx in Ts]  # 左右を裏返した型も使う
     m = 60000; a = r.uniform(0, 2 * np.pi, m); q = 34 + 420 * r.random(m) ** .8; x, y = q * np.cos(a), q * np.sin(a); e = 1.5; g = np.stack([T.height(x + e, y) - T.height(x - e, y), T.height(x, y + e) - T.height(x, y - e)], -1) / (2 * e); sl = np.hypot(*g.T); dn = -g / np.maximum(sl, 1e-6)[:, None]
     f = lambda t: T.height(x + dn[:, 0] * t, y + dn[:, 1] * t); h0, hu, h3 = f(0), f(-6), f(4); ok = (np.degrees(np.arctan((h0 - h3) / 4)) > 27) & (np.degrees(np.arctan((hu - h0) / 6)) < 22) & (TR.shore(x, y) > 6); x, y, dn = x[ok], y[ok], dn[ok]; tt = np.arange(0, 60, 1.5); prof = np.stack([T.height(x + dn[:, 0] * t, y + dn[:, 1] * t) for t in tt], 1); st = np.degrees(np.arctan(-np.diff(prof, axis=1) / 1.5)) > 23; L = np.where(st.all(1), 60, np.argmin(st, 1) * 1.5); S = []
     for i in np.argsort(np.hypot(x, y)):
@@ -27,9 +27,9 @@ if __name__ == '__main__':
         k = float(np.clip(L[i] / 16., .38, 1.6)) * r.uniform(.8, 1.1)
         if any((x[i] - s[0]) ** 2 + (y[i] - s[1]) ** 2 < (8.5 * max(k, s[9])) ** 2 for s in S): continue
         if r.random() < .22: continue
-        j = int(r.integers(len(Ts))); D, dx = Ts[j]; dz = dx * .62 * k; S.append((x[i], y[i], dn[i, 0], dn[i, 1], float(np.hypot(max(60., D.shape[0] - 60.), D.shape[1] / 2)) * dz, 60., dz, j, 1.15 * k, k))
+        j = int(r.integers(len(Ts))); D, dx = Ts[j]; dz = dx * .62 * k; S.append((x[i], y[i], dn[i, 0], dn[i, 1], float(np.hypot(max(60., D.shape[0] - 60.), D.shape[1] / 2)) * dz, 60., dz, j, .80 * k, k))
         if len(S) >= 170: break
-    asave('stamps.npz', S=np.array(S)[:, :9], **{f'D{j}': t[0].astype('f4') for j, t in enumerate(Ts)}); print('崩れ跡', len(S), names, '%.0fs' % (time.time() - t0)); T = TR.load(force=True); T.patches = [p for p in T.patches if p.dx > .02]
+    asave('stamps.npz', S=np.array(S)[:, :9], **{f'D{j}': t[0].astype('f4') for j, t in enumerate(Ts)}); print('崩れ跡', len(S), names, '%.0fs' % (time.time() - t0)); T = TR.load(force=True); T.ground = None; T.patches = [p for p in T.patches if p.dx > .02]
     X, Y = np.meshgrid(PX0 + np.arange(PN) * PD, PY0 + np.arange(PM) * PD, indexing='ij'); H = T.height(X, Y).astype(np.float32); path = np.zeros_like(H); from sim.spring import spline
     W = spline(WAY, 4000); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))]; s0 = s[np.argmin(np.hypot(*(W - PRINCESS['xy']).T))]; tan = np.gradient(W, axis=0); tan /= np.linalg.norm(tan, axis=1)[:, None]; F = {k: tile('foot_' + k, .9) for k in ('wet', 'dry')}
     from scipy.spatial import cKDTree

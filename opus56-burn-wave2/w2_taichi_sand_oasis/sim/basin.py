@@ -19,7 +19,7 @@ def pick():  # 砂丘列の中で、窪地にふさわしい場所を点数で�
 if __name__ == '__main__':
     it = int(sys.argv[1]) if len(sys.argv) > 1 else 260; sc = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0; off = pick(); np.savez(cache('layout.npz'), off3=off); print('L3 の原点', off)
     from core.terrain import load
-    T = load(); T.patches = []; T.rocks = []; dx = .95 * sc; n = int(1600 / sc); x0, y0 = -760., -560.; X, Y = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(n) * dx, indexing='ij')
+    T = load(); T.ground = None; T.patches = []; T.rocks = []; dx = .95 * sc; n = int(1600 / sc); x0, y0 = -760., -560.; X, Y = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(n) * dx, indexing='ij')
     h = T.height(X, Y); r = np.hypot(X, Y); az = np.degrees(np.arctan2(X, Y)) % 360; d = shore(X, Y); shade(h, dx, out=cache('basin0.png'))
     e = smooth(50, 62, az) * smooth(118, 104, az); h = h * (1 - e) + e * smin(h, 2.5 + .115 * r, 9)               # 朝日の通り道
     a2 = (az + 180) % 360 - 180; c = smooth(-12, -3, a2) * smooth(24, 15, a2) * smooth(900, 600, r); h = h * (1 - c) + c * smin(h, 8.5 + .010 * r, 8)  # 都への見通し

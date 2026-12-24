@@ -85,7 +85,7 @@ def advect(p: ti.types.ndarray(), v: ti.types.ndarray(), d: ti.types.ndarray(), 
 def shore_tile():  # MPM の岸: 岸からの距離 u（水へ下る向き）と岸沿い v の差分
     d = np.load(cache('mpm_shore1.npz')); D = nd.gaussian_filter(d['H'] - d['H0'], 1.1); g = nd.gaussian_filter(d['H'], 1.0); return D, g, float(d['dx'])
 if __name__ == '__main__':
-    t0 = time.time(); T = TR.load(); T.patches = [p for p in T.patches if p.dx > .5]; T.stamps = []; xs, ys = X0 + np.arange(NX) * DX, Y0 + np.arange(NY) * DX; X, Y = np.meshgrid(xs, ys, indexing='ij'); h = T.height(X, Y).astype(np.float64); sd = shore(X, Y); r = np.random.default_rng(4)
+    t0 = time.time(); T = TR.load(); T.ground = None; T.patches = [p for p in T.patches if p.dx > .5]; T.stamps = []; xs, ys = X0 + np.arange(NX) * DX, Y0 + np.arange(NY) * DX; X, Y = np.meshgrid(xs, ys, indexing='ij'); h = T.height(X, Y).astype(np.float64); sd = shore(X, Y); r = np.random.default_rng(4)
     # --- 流れの谷（最初の浅い窪みだけ敷き、あとは水に彫らせる）---
     P = spline(CH, 700); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; nrm = np.gradient(P, axis=0)[:, ::-1] * [-1, 1]; nrm /= np.linalg.norm(nrm, axis=1)[:, None]; P = P + nrm * (1.3 * np.sin(s * .55) + .6 * np.sin(s * 1.27 + 1))[:, None] * np.clip(s / 8, 0, 1)[:, None] * np.clip((s[-1] - s) / 8, 0, 1)[:, None]
     box = np.s_[0:int((-17 - X0) / DX), int((2 - Y0) / DX):]; bx, by = X[box], Y[box]; val = np.full(bx.shape, 1e3); c2 = 4; vx, vy = bx[::c2, ::c2], by[::c2, ::c2]; vc = np.full(vx.shape, 1e3)
@@ -93,7 +93,7 @@ if __name__ == '__main__':
         dd = np.hypot(vx - P[k, 0], vy - P[k, 1]); hw = .85 - .3 * s[k] / s[-1]; vc = np.minimum(vc, -.20 - .0135 * s[k] + .16 * np.clip(dd / hw, 0, 1) ** 2 + np.maximum(dd - hw, 0) * (.17 + .12 * np.clip(dd / 9, 0, 1)))
     bedmin = -.20 - .0135 * s[-1]; e = np.hypot(vx - P[-1, 0], (vy - P[-1, 1]) * 1.3); vc = np.minimum(vc, bedmin - .55 + .55 * np.clip(e / 5.5, 0, 9) ** 1.6); val = nd.zoom(nd.gaussian_filter(vc, 1.2), (bx.shape[0] / vc.shape[0], bx.shape[1] / vc.shape[1]), order=1); hh = h[box]; k = 1.2; q = np.clip(.5 + .5 * (val - hh) / k, 0, 1); bw = smooth(-17, -22, bx) * smooth(2, 7, by); h[box] = hh * (1 - bw) + bw * (val * (1 - q) + hh * q - k * q * (1 - q))
     from scipy.spatial import cKDTree
-    ds = nd.zoom(cKDTree(P).query(np.c_[X[::4, ::4].ravel(), Y[::4, ::4].ravel()], workers=3)[0].reshape(X[::4, ::4].shape), 4, order=1)[:NX, :NY] - 4.5 * np.exp(-((X - P[-1, 0]) ** 2 + (Y - P[-1, 1]) ** 2) / 90); w = smooth(4, 9, sd) * smooth(5, 11, ds); q = np.clip(.5 + .5 * (h - .55) / .8, 0, 1); h = h * (1 - w) + w * (h * q + .55 * (1 - q) + .8 * q * (1 - q))  # 泉とつながらない低地は、砂で埋まった乾いた窪地にする
+    ds = nd.zoom(cKDTree(P).query(np.c_[X[::4, ::4].ravel(), Y[::4, ::4].ravel()], workers=3)[0].reshape(X[::4, ::4].shape), 4, order=1)[:NX, :NY] - 4.5 * np.exp(-((X - P[-1, 0]) ** 2 + (Y - P[-1, 1]) ** 2) / 90); w = smooth(4, 9, sd) * smooth(5, 11, ds); hb = nd.zoom(nd.gaussian_filter(h[::4, ::4], 9), 4, order=1)[:NX, :NY]; q = np.clip(.5 + .5 * (hb - .55) / .8, 0, 1); h += w * (hb * q + .55 * (1 - q) + .8 * q * (1 - q) - hb)  # 泉とつながらない低地は、砂で埋まった乾いた窪地にする
     w = smooth(2.4, .8, np.abs(sd + .2)); h = h * (1 - w) + w * nd.gaussian_filter(h, 4.)  # 水ぎわはなだらかに水へ入る
     # --- MPM の岸のずり落ちを水ぎわに沿って刻む ---
     D, g, dt_ = shore_tile(); a = np.arctan2(Y, X); inner = np.hypot(X, Y - 12.5) < 31.5; arc = np.where(inner, a * 27.5, a * 34.) + 400; edge = 2.3; near = (sd > -2.6) & (sd < 2.6) & (np.hypot(X + 28, Y - 19) > 5)
