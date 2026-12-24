@@ -14,11 +14,11 @@
   "spp": 16
  },
  "06_far_lighthouse": {
-  "chroma_floor": 47596,
-  "light_clip": 7583,
+  "chroma_floor": 50287,
+  "light_clip": 7980,
   "neutral_shift": 0,
   "pixels": 5760000,
-  "spp": 56
+  "spp": 16
  },
  "03_princess": {
   "chroma_floor": 16697,
