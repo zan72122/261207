@@ -42,8 +42,8 @@ float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqr
     if(along>34){t=std::min(t,lerp(q.y-10.f-8.f*nz,t,smooth(45,260,dist))); // 線路の両側は雲頂を軌道より下げ、橋が見えるようにする
       float ridge=smooth(92,150,along+16*nz)*(1-smooth(330,460,along));float half=lerp(13,20,nz);V3 tg=track->tan(s);bool rs=dot(V3(x-q.x,0,z-q.z),norm(cross(tg,V3(0,1,0))))>0; // 右(裂け目側)は急に落として眺めを空ける
       float rf=rs?.42f:1.f;
-      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
-      float fall=lerp(9.f,rs?46.f:30.f,ridge)*powf(smooth(half,lerp(90.f,190.f*rf,ridge),dist),.8f);up-=fall;float k=1-smooth(lerp(40.f,150.f*rf,ridge),lerp(90.f,240.f*rf,ridge),dist);t=lerp(t,std::max(t,up),k);}
+      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;if(rs)up-=11.f*ridge*smooth(-2.f,13.f,dist);up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
+      float fall=lerp(9.f,rs?40.f:30.f,ridge)*powf(smooth(half,lerp(90.f,190.f*rf,ridge),dist),.8f);up-=fall;float k=1-smooth(lerp(40.f,150.f*rf,ridge),lerp(90.f,240.f*rf,ridge),dist);t=lerp(t,std::max(t,up),k);}
     else if(along<-60){float up=q.y-15+7*nz;float w=20+14*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
     float ds=sqrtf(sqr((x-1)/1.5f)+sqr(z+2));float k=1-smooth(7,30,ds);t=lerp(t,std::max(t,-19.f),k); }
   float th=terrainH(x,z);if(th>-420){t+=38*smooth(-320,-60,th-0.f)*(.6f+.8f*sat(.5f+gnoise2(x/500,z/500,seed+23)));}
