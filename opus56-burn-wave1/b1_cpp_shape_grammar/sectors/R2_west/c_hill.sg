@@ -80,13 +80,13 @@ rule Cathedral() { bake("Cathedral") {
     # nave drum with an ambulatory arcade
     [ size(1,5.2,1) cyl(r=7.2,h=5.4,n=64,mat="w2_coral") ring(n=16,r=9.0) { [ archwall(w=3.62,h=4.6,ow=2.5,oh=4.0,d=.5,style="round",mat="w2_apricot") archband(ow=2.5,oh=4.0,t=.2,d=.66,style="round") ] [ move(0,.9,-1.78) w2_win(w=1.5,h=2.8,style="ogee",mat_glass=pick("glass_warm","glass_rose","glass_aqua")) ] }
       move(0,4.6,0) cyl(r=9.5,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=16,r=9.2) { move(.74*2.4,0,0) w2_pot(h=1.3) } ]
-    [ move(0,5.1,0) lathe(n=96,rib=16,amp=.05,scallop=1,mat="w2_roofc") { p(8.6,0) p(8.3,.5) p(7.4,1.1) p(6.6,1.5) } ]
+    [ move(0,5.1,0) lathe(n=96,rib=16,amp=.05,scallop=1,mat="w2_roofc") { p(8.3,0) p(8.05,.5) p(7.3,1.1) p(6.6,1.5) } ]
     # clerestory
     move(0,5.4,0) cyl(r=6.6,h=6.2,n=64,mat="w2_coral") ring(n=12,r=6.6) { [ move(0,1.3,0) w2_win(w=1.6,h=3.9,style="pointed",mat_glass=pick("glass_warm","glass_warm","glass_rose")) ] [ roty(15) move(0,0,.0) ]
       } ring(n=12,r=6.7,a0=15,a1=375) { box(w=.7,h=6.2,d=.8,mat="w2_apricot") move(0,-1.2,2.2) [ rotx(0) sweep(profile="square",w=.5,h=.7,mat="w2_cream") { p(0,-3.6,.4) p(0,1.2,.2) p(0,4.2,-.9) p(0,5.8,-2.2) } ] [ move(0,-3.9,.4) box(w=.8,h=4.6,d=.9,mat="w2_apricot") move(0,4.6,0) spire(r=.6,h=2.4,style="twist",n=6,mat="w2_roofo") move(0,2.3,0) finial(h=.8) ] }
     move(0,6.2,0) [ cyl(r=7.2,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=28,r=6.9) { w2_rail(w=1.55,h=.8) } ]
     # the great dome: a scallop shell closed like a bud, then a spiral shell for the lantern
-    move(0,.5,0) dome(r=6.5,h=8.2,style="onion",n=18,twist=.10,mat="w2_roofc") [ ring(n=9,r=6.3) { move(0,1.6,.75) rotx(10) scallop(w=2.4,mat="shell_cream") [ move(0,.45,.35) rotx(-10) w2_win(w=.8,h=1.2) ] } ]
+    move(0,.5,0) dome(r=5.0,h=9.4,style="onion",n=18,twist=.10,mat="w2_roofc")      # widest at 6.1 m, inside the balustrade of the walk (6.9 m)
     move(0,7.7,0) cyl(r=1.5,h=2.2,n=32,mat="w2_cream") [ ring(n=8,r=1.5) { move(0,.3,0) w2_win(w=.75,h=1.6,style="round") } ring(n=8,r=1.62,a0=22.5,a1=382.5) { w2_col(h=2.2,r=.13,tw=1) } ] move(0,2.2,0) torus(r=1.7,r2=.16,mat="gold") [ Core(1.9,9.0,"shell_pink") ] turritella(r=1.9,h=9.0,turns=8,mat="shell_pink") move(0,8.8,0) finial(h=2.6,style="star") }
   # facade: the giant scallop over the portal, flanked by two spiral towers
   [ move(0,6.55,0) ring(n=40,r=9.2) { w2_rail(w=1.46,h=.8) } ]

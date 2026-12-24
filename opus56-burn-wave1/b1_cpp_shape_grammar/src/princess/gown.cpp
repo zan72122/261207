@@ -84,6 +84,10 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     // silver cord along the hem
     float hd=(1-v)*1.22f;if(hd<.011f){s.alpha=std::max(s.alpha,1-smooth(.004f,.010f,hd));s.base=mix(s.base,oklch(.93f,.024f,240),.7f);}};
   int mTul=S.mat(tul);
+  // the sheer sleeves: pearl-white net with a scalloped lace edge, so that its stacked folds read as cloth and never as a mark on the skin
+  Material slv=tul;slv.name="sleeve";auto tul2=tul.eval;slv.eval=[tul2](const Hit&h,Surf&s){tul2(h,s);vec3 c=mix(oklch(.935f,.026f,345),oklch(.93f,.030f,285),smooth(.2f,1.f,h.uv.y));s.base=mix(s.base,c,.86f);s.trans=mix(s.trans,c*.50f,.86f);s.alpha=std::min(s.alpha,.62f);
+    float d=h.uv.y*.165f;if(d<.013f){float w=std::fabs(std::sin(h.uv.x*PI*96)),e=.0045f+.0065f*w,hole=smooth(.0010f,.0018f,length(vec2(std::fabs(std::fmod(h.uv.x*96.f,1.f)-.5f)*.0045f,d-.0048f)));if(d<e){s.alpha=mix(.30f,.93f,hole);s.base=oklch(.95f,.020f,330);s.trans=s.base*.30f;s.sheen=oklch(.96f,.02f,300)*.2f;}}};
+  gDress.mSleeve=S.mat(slv);
   Material lac;lac.name="lace";lac.thin=true;lac.eval=[](const Hit&h,Surf&s){vec2 q(h.uv.x*1000,h.uv.y*17);float cell=6.2f;float x=q.x/cell;float cx=(x-std::floor(x)-.5f)*cell;float edge=15.2f+1.7f*std::cos(cx/cell*2*PI);float a=0;auto ln=[&](float d,float wd){a=std::max(a,1-smooth(wd,wd+.10f+h.pix*600,std::fabs(d)));};
     float r=length(vec2(cx,q.y-10.2f)),an=std::atan2(q.y-10.2f,cx);ln(r-(1.75f+.65f*std::cos(5*an)),.20f);a=std::max(a,1-smooth(.55f,.75f,r));ln(q.y-edge,.38f);ln(q.y-edge+1.1f,.14f);ln(q.y-4.6f-1.1f*std::cos(cx/cell*2*PI+PI),.24f);ln(q.y-3.2f,.2f);if(q.y<3)a=std::max(a,.92f);
     float n1=std::fabs(fract((q.x+q.y)/1.05f)-.5f),n2=std::fabs(fract((q.x-q.y)/1.05f)-.5f);float net=1-smooth(.06f,.13f+h.pix*500,std::min(n1,n2)*1.f);a=std::max(a,.85f*net);if(q.y>edge+.35f)a=0;s.alpha=sat(a);s.base=oklch(.93f,.030f,340);s.trans=oklch(.92f,.035f,340)*.35f;s.rough=.55f;s.sheen=oklch(.95f,.02f,10)*.25f;s.alphaTint=vec3(1);};int mLac=S.mat(lac);

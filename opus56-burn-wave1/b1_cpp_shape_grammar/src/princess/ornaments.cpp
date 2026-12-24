@@ -20,7 +20,7 @@ void buildOrnaments(World&w){Scene&S=w.s;Human&H=princess().H;const VoxSDF&F=bod
     auto ringP=[&](float u,bool lo){float an=2*PI*u;vec3 d=f.t*std::cos(an)+f.b*std::sin(an);vec3 c=lo?c1:c0;float R=0;int n=0;for(int k=-3;k<=3;k++){float a2=an+k*.09f;R+=std::min(cap[lo],ringR(c,f.t*std::cos(a2)+f.b*std::sin(a2)));n++;}return c+d*(R/n+.0022f);};
     Mesh m=cached("flutterP3"+s,[&]{Cloth c;float circ=0;for(int i=0;i<64;i++)circ+=length(ringP((i+1)/64.f,false)-ringP(i/64.f,false));c.bend=.10f;c.init(168,34,[&](float u,float v){vec3 p=mix(ringP(u,false),ringP(u,true),v);vec3 q=mix(c0,c1,v);vec3 d=normalize(p-q);float pl=.0035f*std::sin(u*2*PI*24+2*std::sin(u*2*PI*5));return p+d*(pl+.030f*std::sin(PI*v)+.001f);},[&](float v){return circ*mix(2.5f,2.2f,v);},[&](float){return length(c1-c0)*1.15f;},1,0);
         c.sdf=[&](vec3 p){float d=sdCap(p,a-ax*.02f,b,.043f,.036f);return std::min(d,F(p));};c.pressure=0;{vec3 wc=D.axis;c.wind=[=](vec3 p,int){vec3 r(p.x-wc.x,0,p.z-wc.z);return r*7.f+WALKBACK*2.2f+vec3(noise(p*14.f),noise(p*14.f+vec3(5)),noise(p*14.f+vec3(9)))*3.f;};}c.damp=.985f;c.thick=.0022f;c.run(gDetail<.8f?40:110,12);c=c.up();c.damp=.965f;c.run(gDetail<.8f?14:50,12);c=c.up();if(gDetail>=.8f)c.run(14,12);return c.mesh();});
-    S.add(m,D.mTulle);D.sleeves.push_back(m);
+    S.add(m,D.mSleeve);D.sleeves.push_back(m);
     // the cuff ends in the hem of the sheer cloth itself: a cord sewn round it crossed the bare shoulder in loose pieces
   }
   // ---- lace ruffle along the neckline, pearls on both bodice edges ----
