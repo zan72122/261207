@@ -1,0 +1,144 @@
+"""Cycles 側の土台: カメラ適応の地形メッシュ、砂・水の材質、空と朝日。H(x,y) は core.terrain の1つの関数だけを見る"""
+import bpy, math, numpy as np
+from core.oklch import col, oklch
+from core import terrain as TR
+from core.paths import cache
+def fix(v): return np.asarray(v, np.float32)
+def grid_mesh(name, P, attrs=None, wrap=False, flip=False):
+    """P[i,j,3] の格子を四角面のメッシュにする"""
+    n, m = P.shape[:2]; idx = np.arange(n * m, dtype=np.int32).reshape(n, m); 
+    if wrap: idx = np.concatenate([idx, idx[:, :1]], 1)
+    q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]], -1).reshape(-1, 4)
+    if flip: q = q[:, ::-1]
+    return raw_mesh(name, P.reshape(-1, 3), q, attrs)
+def raw_mesh(name, P, F, attrs=None, smooth=True, mats=None, mi=None):
+    me = bpy.data.meshes.new(name); k = F.shape[1]; me.vertices.add(len(P)); me.vertices.foreach_set('co', fix(P).ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.astype(np.int32).ravel())
+    me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, k, dtype=np.int32)); 
+    if mi is not None: me.polygons.foreach_set('material_index', mi.astype(np.int32))
+    me.update(calc_edges=True)
+    if smooth: me.shade_smooth()
+    for a, v in (attrs or {}).items():
+        v = fix(v)
+        if v.ndim == 1: me.attributes.new(a, 'FLOAT', 'POINT').data.foreach_set('value', v)
+        elif v.shape[1] == 3: me.attributes.new(a, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', v.ravel())
+    for m in mats or []: me.materials.append(m)
+    return me
+def link(name, data): o = bpy.data.objects.new(name, data); bpy.context.scene.collection.objects.link(o); return o
+def ground_z(T, x, y, z):
+    if isinstance(z, str): return float(max(T.height(x, y), 0.0)) + float(z[2:])
+    return float(z)
+def cam_setup(T, s, scale=1.0):
+    sc = bpy.context.scene; x, y, z = s['pos']; p = np.array([x, y, ground_z(T, x, y, z)]); a = np.array([s['at'][0], s['at'][1], ground_z(T, *s['at'])], float)
+    from mathutils import Vector
+    c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(c); sc.camera = c; c.location = p; c.rotation_euler = Vector(a - p).to_track_quat('-Z', 'Y').to_euler(); c.data.sensor_fit = 'HORIZONTAL'; c.data.angle = math.radians(s['fov']); c.data.clip_end = 90000; c.data.clip_start = .02
+    sc.render.resolution_x, sc.render.resolution_y = int(s['res'][0] * scale), int(s['res'][1] * scale); return p, a
+RT = {}
+def ripple_tile():
+    if 'a' not in RT: RT['a'] = np.load(cache('ripples.npy'))
+    return RT['a']
+WIND = math.radians(196)  # 風下の向き（x軸から反時計）
+def ripple_h(x, y, lam=1.0):
+    """風紋の高さ（m）。タイルを風向きに回し、大きさの違う2枚を場所ごとに混ぜて繰り返しを隠す"""
+    a = ripple_tile(); c, s = math.cos(WIND), math.sin(WIND); wob = .55 * np.sin(x * .21 + y * .13) + .35 * np.sin(y * .33 - x * .08); u, v = x * c + y * s + wob, -x * s + y * c + wob * .6; k = 100 / lam
+    m = .5 + .5 * np.sin(x * .157 + 1.3 * np.sin(y * .117)) * np.sin(y * .139 + 1.1 * np.sin(x * .087)); m = TR.smooth(.3, .7, m)
+    return .0062 * lam * (TR.sample(a, u * k, v * k, wrap=True, cubic=False) * (1 - m) + TR.sample(a, u * k * .71 + 311, v * k * .71 + 97, wrap=True, cubic=False) * 1.3 * m)
+def ripple_mask(T, x, y, z, slope):
+    """風紋の出る所: 乾いた緩斜面。滑落面・湿った砂・踏み固めた所には出ない"""
+    wet = T.channel('wet', x, y); pat = T.channel('path', x, y); d = TR.shore(x, y); return (1 - TR.smooth(24, 30, slope)) * (1 - TR.smooth(.12, .4, wet)) * (1 - TR.smooth(.1, .6, pat)) * TR.smooth(2.0, 6.0, d)
+def terrain_mesh(T, cam, at, fov, resx, q=3.0, rmax=26000., focus=None, mats=None, name='sand'):
+    """カメラを中心にした極座標の網。画角の中だけ画素に比例した細かさ、外は影と照り返しのために粗く敷く"""
+    a0 = math.atan2(at[0] - cam[0], at[1] - cam[1]); half = math.radians(fov) / 2 * 1.06 + .01; d = math.radians(fov) / resx * q
+    ins = np.arange(-half, half + d, d); out = []; t, st = half + d, d
+    while t < math.pi: out.append(t); st = min(st * 1.13, .022); t += st
+    out = np.array(out); az = np.concatenate([-out[::-1], ins, out]) + a0; rs = [max(.35, .05 * abs(cam[2]))]; hc = max(cam[2] - float(T.height(cam[0], cam[1])), .5)
+    while rs[-1] < rmax:
+        r = rs[-1]; st = max(r * d * 1.9, .012)
+        if focus: lo, hi, mn = focus; st = max(st, mn) if lo < r < hi else max(r * .012, mn)
+        rs.append(r + min(st, r * .03))
+    r = np.array(rs); X = cam[0] + r[:, None] * np.sin(az)[None]; Y = cam[1] + r[:, None] * np.cos(az)[None]
+    Z = T.height(X, Y); e = np.maximum(r[:, None] * d * 1.2, .06) ; gx = np.gradient(Z, axis=0) / np.gradient(r)[:, None]; gt = np.gradient(Z, axis=1) / np.maximum(r[:, None] * np.gradient(az)[None], 1e-4); slope = np.degrees(np.arctan(np.hypot(gx, gt)))
+    att = {}; m = ripple_mask(T, X, Y, Z, slope); geo = (1 - TR.smooth(.020, .036, np.broadcast_to(np.gradient(r)[:, None], X.shape))) * (1 - TR.smooth(.02, .035, r[:, None] * d))
+    near = geo > 0
+    if near.any(): Z[near] += ripple_h(X[near], Y[near]) * m[near] * geo[near]
+    att['rip'] = m * (1 - geo); att['slope'] = slope / 45.
+    for c in ('wet', 'salt', 'dep', 'slide', 'path', 'green', 'water'): att[c] = T.channel(c, X, Y)
+    Z -= (X * X + Y * Y) / (2 * 6.371e6)  # 地球の丸み
+    P = np.stack([X, Y, Z], -1); keep = None; me = grid_mesh(name, P, {k: v.ravel() for k, v in att.items()}, wrap=True, flip=True, )
+    for mt in mats or []: me.materials.append(mt)
+    # カメラ直下のふた
+    print(f'地形 {X.shape} = {X.size/1e6:.1f}M 点'); return link(name, me)
+# ---- 節の小道具 ----
+class N:
+    def __init__(s, name): s.m = bpy.data.materials.new(name); s.m.use_nodes = True; s.t = s.m.node_tree; s.t.nodes.clear(); s.out = s.t.nodes.new('ShaderNodeOutputMaterial')
+    def n(s, ty, **kw):
+        x = s.t.nodes.new('ShaderNode' + ty)
+        for k, v in kw.items():
+            if k.startswith('i_'):
+                k2 = k[2:]; k2 = int(k2) if k2.isdigit() else k2.replace('_', ' '); s.set(x, k2, v)
+            else: setattr(x, k, v)
+        return x
+    def set(s, x, k, v):
+        i = x.inputs[k]
+        if hasattr(v, 'is_output') or hasattr(v, 'links') and hasattr(v, 'node'): s.t.links.new(v, i)
+        elif isinstance(v, (tuple, list)) and len(v) == 3 and i.type == 'RGBA': i.default_value = (*v, 1)
+        else: i.default_value = v
+    def l(s, a, b): s.t.links.new(a, b)
+    def attr(s, n, ty='GEOMETRY'): a = s.n('Attribute', attribute_name=n, attribute_type=ty); return a
+    def math(s, op, a, b=None, c=None, clamp=False):
+        x = s.n('Math', operation=op, use_clamp=clamp); s.set(x, 0, a)
+        if b is not None: s.set(x, 1, b)
+        if c is not None: s.set(x, 2, c)
+        return x.outputs[0]
+    def mix(s, f, a, b, blend='MIX'):
+        x = s.n('Mix', data_type='RGBA', blend_type=blend); s.set(x, 0, f); s.set(x, 6, a if not isinstance(a, tuple) else (*a[:3], 1)); s.set(x, 7, b if not isinstance(b, tuple) else (*b[:3], 1)); return x.outputs[2]
+    def ramp(s, v, lo, hi): x = s.n('MapRange', interpolation_type='SMOOTHSTEP'); s.set(x, 0, v); s.set(x, 1, lo); s.set(x, 2, hi); return x.outputs[0]
+    def noise(s, vec, scale, detail=3., rough=.5, dim='3D'): x = s.n('TexNoise', noise_dimensions=dim); s.set(x, 'Vector', vec); s.set(x, 'Scale', scale); s.set(x, 'Detail', detail); s.set(x, 'Roughness', rough); return x.outputs[0]
+def image_from(name, a):
+    n, m = a.shape; im = bpy.data.images.new(name, n, m, float_buffer=True, is_data=True); b = np.ones((m, n, 4), np.float32); b[..., :3] = a.T[..., None]; im.pixels.foreach_set(b.ravel()); im.update(); im.pack(); return im
+def sand_material():
+    s = N('sand'); geo = s.n('NewGeometry'); pos = geo.outputs['Position']; A = lambda n: s.attr(n).outputs['Fac']
+    rip = image_from('ripples', ripple_tile() * .5 + .5)
+    def tile(scale, off, ang):
+        mp = s.n('Mapping'); s.l(pos, mp.inputs[0]); mp.inputs['Rotation'].default_value = (0, 0, -WIND + ang); mp.inputs['Scale'].default_value = (scale, scale, scale); mp.inputs['Location'].default_value = (off, off * .37, 0); i = s.n('TexImage', image=rip, interpolation='Cubic'); s.l(mp.outputs[0], i.inputs[0]); return i.outputs[0]
+    big = s.noise(pos, .035, 4); med = s.noise(pos, .35, 4); fine = s.noise(pos, 9., 3); grain = s.noise(pos, 900., 2, .7)
+    wet, salt, dep, slide, path, green = A('wet'), A('salt'), A('dep'), A('slide'), A('path'), A('green')
+    dry = s.mix(s.ramp(big, .35, .65), col(.775, .083, 71), col(.735, .092, 62)); dry = s.mix(s.math('MULTIPLY', s.ramp(med, .4, .7), .35), dry, col(.80, .070, 78))
+    dry = s.mix(s.math('MULTIPLY', s.ramp(slide, .0, 1.2), .35), dry, col(.81, .072, 74)); dry = s.mix(s.math('MULTIPLY', path, .30), dry, col(.70, .072, 66))
+    gc = s.mix(s.ramp(grain, .3, .7), col(.60, .09, 55), col(.90, .06, 85)); dry = s.mix(.16, dry, gc)
+    wn = s.math('ADD', wet, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .10)); w = s.ramp(wn, .10, .75); wc = s.mix(s.ramp(wn, .45, 1.0), col(.56, .080, 60), col(.40, .062, 56)); c = s.mix(w, dry, wc)
+    c = s.mix(s.math('MULTIPLY', s.ramp(s.math('ADD', salt, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .5)), .35, .95), .55), c, col(.90, .028, 82)); c = s.mix(s.math('MULTIPLY', green, .8), c, col(.50, .085, 118))
+    b = s.n('BsdfPrincipled'); s.l(c, b.inputs['Base Color']); s.set(b, 'Roughness', s.mix(s.ramp(wn, .55, 1.0), (.86, .86, .86), (.24, .24, .24))); s.set(b, 'Specular IOR Level', .35)
+    try: s.set(b, 'Diffuse Roughness', .7)
+    except KeyError: pass
+    r1, r2 = tile(1 / 10.24, 0, 0), tile(.71 / 10.24, .3, .06); f = s.ramp(s.noise(pos, .11, 1), .42, .58); rh = s.math('ADD', s.math('MULTIPLY', r1, s.math('SUBTRACT', 1., f)), s.math('MULTIPLY', r2, s.math('MULTIPLY', f, 1.3)))
+    b1 = s.n('Bump'); s.set(b1, 'Height', rh); s.set(b1, 'Distance', .0124); s.set(b1, 'Strength', s.math('MULTIPLY', A('rip'), .95))
+    gr = s.math('ADD', s.math('MULTIPLY', grain, 1.0), s.math('MULTIPLY', fine, 2.0)); b2 = s.n('Bump'); s.set(b2, 'Height', gr); s.set(b2, 'Distance', .0011); s.set(b2, 'Strength', .5); s.l(b1.outputs[0], b2.inputs['Normal']); s.l(b2.outputs[0], b.inputs['Normal']); s.l(b.outputs[0], s.out.inputs[0]); return s.m
+def water_material():
+    s = N('water'); s.m.use_screen_refraction = False if hasattr(s.m, 'use_screen_refraction') else False
+    lp = s.n('LightPath'); g = s.n('BsdfGlass', i_Color=col(.965, .022, 200), i_Roughness=.012, i_IOR=1.333); t = s.n('BsdfTransparent', i_Color=col(.93, .035, 195)); m = s.n('MixShader'); s.l(s.math('MAXIMUM', lp.outputs['Is Shadow Ray'], s.math('GREATER_THAN', lp.outputs['Diffuse Depth'], .5)), m.inputs[0]); s.l(g.outputs[0], m.inputs[1]); s.l(t.outputs[0], m.inputs[2])
+    s.l(m.outputs[0], s.out.inputs[0]); v = s.n('VolumeAbsorption', i_Color=col(.80, .105, 188), i_Density=.62); s.l(v.outputs[0], s.out.inputs[1]); return s.m
+def sky(strength=1.0, sun=1.0):
+    """空は OKLCH の色の階段（地平の杏色→桃→藤→青）。朝日は 80 度の低い太陽、色は暖色"""
+    w = bpy.data.worlds.new('sky'); bpy.context.scene.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); n = lambda ty: t.nodes.new('ShaderNode' + ty); out = n('OutputWorld'); bg = n('Background'); t.links.new(bg.outputs[0], out.inputs[0])
+    tc = n('TexCoord'); sep = n('SeparateXYZ'); t.links.new(tc.outputs['Generated'], sep.inputs[0]); a = math.radians(TR.SUN_AZ); e = math.radians(TR.SUN_EL); L = (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
+    def ramp(stops):
+        r = n('ValToRGB'); r.color_ramp.interpolation = 'EASE'; c = r.color_ramp.elements
+        while len(c) < len(stops): c.new(.5)
+        for q, (p, k) in zip(c, stops): q.position = p; q.color = (*k, 1)
+        return r
+    # z = sin(高度)。sqrt で地平の近くを引き伸ばす
+    ab = n('Math'); ab.operation = 'ABSOLUTE'; t.links.new(sep.outputs[2], ab.inputs[0]); sq = n('Math'); sq.operation = 'SQRT'; t.links.new(ab.outputs[0], sq.inputs[0])
+    away = ramp([(0, col(.80, .055, 38)), (.16, col(.80, .062, 12)), (.30, col(.755, .065, 330)), (.48, col(.69, .068, 285)), (.72, col(.60, .080, 262)), (1, col(.50, .085, 262))])
+    tow = ramp([(0, col(.93, .095, 72)), (.14, col(.915, .090, 66)), (.27, col(.865, .075, 45)), (.44, col(.79, .055, 350)), (.70, col(.665, .070, 272)), (1, col(.54, .080, 262))])
+    for r in (away, tow): t.links.new(sq.outputs[0], r.inputs[0])
+    dot = n('VectorMath'); dot.operation = 'DOT_PRODUCT'; t.links.new(tc.outputs['Generated'], dot.inputs[0]); dot.inputs[1].default_value = L; mr = n('MapRange'); mr.interpolation_type = 'SMOOTHERSTEP'; t.links.new(dot.outputs['Value'], mr.inputs[0]); mr.inputs[1].default_value = -.35; mr.inputs[2].default_value = 1.0
+    mx = n('Mix'); mx.data_type = 'RGBA'; t.links.new(mr.outputs[0], mx.inputs[0]); t.links.new(away.outputs[0], mx.inputs[6]); t.links.new(tow.outputs[0], mx.inputs[7])
+    gl = n('MapRange'); gl.interpolation_type = 'SMOOTHERSTEP'; t.links.new(dot.outputs['Value'], gl.inputs[0]); gl.inputs[1].default_value = .86; gl.inputs[2].default_value = 1.0; gm = n('Mix'); gm.data_type = 'RGBA'; gm.blend_type = 'ADD'; t.links.new(gl.outputs[0], gm.inputs[0]); t.links.new(mx.outputs[2], gm.inputs[6]); gm.inputs[7].default_value = (*[3.0 * q for q in col(.90, .11, 70)], 1)
+    t.links.new(gm.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = strength; w.cycles.sampling_method = 'AUTOMATIC'
+    s = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); s.data.energy = 7.2 * sun; s.data.angle = math.radians(1.1); c = np.array(col(.90, .105, 66)); s.data.color = tuple(c / c.max()); bpy.context.scene.collection.objects.link(s)
+    from mathutils import Vector
+    s.rotation_euler = Vector(L).to_track_quat('Z', 'Y').to_euler(); return s
+def cycles(spp=64, threads=0, denoise=True, bounces=8):
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = denoise; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.max_bounces = bounces; c.diffuse_bounces = 4; c.glossy_bounces = 4; c.transmission_bounces = 8; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 6; c.caustics_reflective = False; c.caustics_refractive = False
+    if threads: sc.render.threads_mode = 'FIXED'; sc.render.threads = threads
+    sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_mode = 'RGB'; sc.render.image_settings.color_depth = '16'; sc.render.use_persistent_data = False

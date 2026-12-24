@@ -1,0 +1,74 @@
+"""多層の高さ場。細かい層ほど上に重なり、縁で下の層へなめらかに溶ける。全ての配置と描画はこの1つの関数 H(x,y) を見る。
+ 座標: x=東, y=北, z=上（m）。原点は泉の中心、水面が z=0。"""
+import numpy as np, os
+from concurrent.futures import ThreadPoolExecutor
+from core.paths import cache
+def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def _cub(f):
+    f2 = f * f; f3 = f2 * f; return (-.5 * f3 + f2 - .5 * f, 1.5 * f3 - 2.5 * f2 + 1, -1.5 * f3 + 2 * f2 + .5 * f, .5 * f3 - .5 * f2)
+def sample(a, x, y, wrap=False, cubic=True):
+    """a[i,j] を格子座標 (x,y) で読む"""
+    i = np.floor(x).astype(np.int64); j = np.floor(y).astype(np.int64); u = (x - i).astype(np.float32); v = (y - j).astype(np.float32); n, m = a.shape
+    I = (lambda k: (i + k) % n) if wrap else (lambda k: np.clip(i + k, 0, n - 1)); J = (lambda k: (j + k) % m) if wrap else (lambda k: np.clip(j + k, 0, m - 1))
+    if not cubic: return (a[I(0), J(0)] * (1 - u) + a[I(1), J(0)] * u) * (1 - v) + (a[I(0), J(1)] * (1 - u) + a[I(1), J(1)] * u) * v
+    wu, wv = _cub(u), _cub(v); JJ = [J(k - 1) for k in range(4)]; r = 0
+    for p in range(4):
+        ip = I(p - 1); r = r + wu[p] * sum(wv[q] * a[ip, JJ[q]] for q in range(4))
+    return r
+class Patch:
+    def __init__(s, x0, y0, dx, h, fade, **ch): s.x0, s.y0, s.dx, s.h, s.fade, s.ch = x0, y0, dx, h.astype(np.float32), fade, ch
+    def weight(s, x, y):
+        gx, gy = (x - s.x0) / s.dx, (y - s.y0) / s.dx; n, m = s.h.shape; d = np.minimum(np.minimum(gx, n - 1 - gx), np.minimum(gy, m - 1 - gy)) * s.dx; return smooth(0, s.fade, d)
+class Terrain:
+    def __init__(s, base, patches): s.base, s.patches = base, patches
+    def _h(s, x, y):
+        top = np.zeros(x.shape, bool); W = [p.weight(x, y) for p in s.patches]; 
+        cover = np.zeros(x.shape, bool)
+        for w in W: cover |= w >= 1
+        z = np.zeros(x.shape, np.float32); m = ~cover
+        if m.any(): z[m] = s.base(x[m], y[m])
+        for k, (p, w) in enumerate(zip(s.patches, W)):
+            hid = np.zeros(x.shape, bool)
+            for w2 in W[k + 1:]: hid |= w2 >= 1
+            m = (w > 0) & ~hid
+            if m.any(): z[m] = z[m] * (1 - w[m]) + w[m] * sample(p.h, (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx)
+        return z
+    def height(s, x, y):
+        x = np.asarray(x, np.float64); y = np.asarray(y, np.float64); sh = np.broadcast(x, y).shape; x, y = np.broadcast_to(x, sh).ravel(), np.broadcast_to(y, sh).ravel()
+        if x.size < 200000: return s._h(x, y).reshape(sh)
+        n = 24; ix = np.array_split(np.arange(x.size), n)
+        with ThreadPoolExecutor(4) as e: r = list(e.map(lambda k: s._h(x[k[0]:k[-1] + 1], y[k[0]:k[-1] + 1]), ix))
+        return np.concatenate(r).reshape(sh)
+    def normal(s, x, y, e=.25):
+        gx = (s.height(np.asarray(x) + e, y) - s.height(np.asarray(x) - e, y)) / (2 * e); gy = (s.height(x, np.asarray(y) + e) - s.height(x, np.asarray(y) - e)) / (2 * e)
+        n = np.stack([-gx, -gy, np.ones_like(gx)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True)
+    def slope_deg(s, x, y, e=.5): return np.degrees(np.arccos(np.clip(s.normal(x, y, e)[..., 2], -1, 1)))
+    def channel(s, name, x, y, default=0.):
+        """湿り・堆積などの重ね合わせ（ある層にだけ存在する）"""
+        x = np.asarray(x, np.float64); y = np.asarray(y, np.float64); z = np.full(np.broadcast(x, y).shape, default, np.float32)
+        for p in s.patches:
+            if name in p.ch:
+                w = p.weight(x, y); m = w > 0
+                if m.any(): a = p.ch[name]; k = p.h.shape[0] / a.shape[0]; z[m] = z[m] * (1 - w[m]) + w[m] * sample(a, (x[m] - p.x0) / (p.dx * k), (y[m] - p.y0) / (p.dx * k), cubic=False)
+        return z
+# ---- 泉の形: 大円から小円を引いた三日月 ----
+R0, C0 = 46.0, (0.0, 0.0); R1, C1 = 39.0, (0.0, 17.0)
+def _wob(x, y): return .9 * np.sin(x * .19 + 1.3) * np.cos(y * .23 + .4) + .5 * np.sin(x * .41 + y * .33) + .25 * np.sin(x * .93 - y * .71 + 2.)
+def shore(x, y):
+    """水ぎわまでの符号つき距離（負=水の中）。凹凸つき"""
+    a = np.hypot(x - C0[0], y - C0[1]) - R0; b = R1 - np.hypot(x - C1[0], y - C1[1]); k = 5.0; h = np.clip(.5 + .5 * (a - b) / k, 0, 1); d = b * (1 - h) + a * h + k * h * (1 - h); return d + _wob(x, y) * .75
+CITY = (330.0, 1420.0)      # 塔の都の中心
+SUN_AZ, SUN_EL = 80.0, 10.5  # 方位は北から東回り
+_T = None
+def load(force=False):
+    global _T
+    if _T is not None and not force: return _T
+    d3 = np.load(cache('dunes_L3.npz')); d4 = np.load(cache('dunes_L4.npz') if os.path.exists(cache('dunes_L4.npz')) else cache('dunes_L3.npz')); o = np.load(cache('layout.npz')); h3, h4 = d3['h'], d4['h']; dx3, dx4 = float(d3['dx']), float(d4['dx']); ox, oy = o['off3']; n3 = h3.shape[0]; n4 = h4.shape[0]
+    def base(x, y):
+        r = np.hypot(x, y); a = sample(h3, x / dx3 + ox, y / dx3 + oy, wrap=True); g = smooth(2200, 6500, r)
+        far = sample(h4, x / dx4 + n4 * .37, y / dx4 + n4 * .61, wrap=True); return (a * (1 - .25 * g) + 3.0 + g * (.42 * far - 14)).astype(np.float32)
+    P = []
+    for n in ('C', 'N2', 'N1', 'P'):
+        f = cache(f'patch_{n}.npz')
+        if os.path.exists(f): d = np.load(f); P.append(Patch(float(d['x0']), float(d['y0']), float(d['dx']), d['h'], float(d['fade']), **{k: d[k] for k in d.files if k not in ('x0', 'y0', 'dx', 'h', 'fade')}))
+    _T = Terrain(base, P); return _T
