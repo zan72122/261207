@@ -74,7 +74,7 @@ rule ForestMain() { zone("R2_west/C")
   # the shining path and its two side lanes; clearings
   [ path Y { PtsF() } LanePath(.78) ] [ path Y { PtsN() } LanePath() ] [ path Y { PtsU() } LanePath() ]
   # the shining path ends on a small round look-out: kerb, bench, lamp, two pots
-  [ at(-93.5,H(-94.3,-261.7)+.02,-262.5) face(-99,-257) FloorBase(2.45) lathe(n=56,mat="w2_pave") { p(2.45,-.5) p(2.45,.10) p(.01,.12) } lathe(n=56,mat="w2_brickc") { p(1.62,.08) p(1.62,.135) p(1.30,.137) p(1.30,.08) } ring(n=15,r=2.62,a0=26,a1=358) { ball(r=.13,s=rnd(.8,1.25),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } move(0,.11,0) [ move(0,0,-1.55) Bench() ] [ move(1.75,0,-1.05) Post(3.2,70,5) ] [ move(-1.65,0,-1.1) scale(.9) PotTree(2) ] [ move(2.0,0,.35) w2_pot(h=.8) move(0,.62,0) w2_sprout(r=.38,var=1,mat="coral_magenta") ] tag("small","round look-out at the end of the shining path") ]
+  [ at(-93.5,H(-94.3,-261.7)+.02,-262.5) face(-99,-257) FloorBase(2.45) lathe(n=56,mat="w2_pave") { p(2.45,-.5) p(2.45,.10) p(.01,.12) } lathe(n=56,mat="w2_brickc") { p(1.62,.08) p(1.62,.135) p(1.30,.137) p(1.30,.08) } ring(n=15,r=2.62,a0=26,a1=358) { ball(r=.13,s=rnd(.8,1.25),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } move(0,.11,0) [ move(0,0,-1.55) Bench() ] [ move(1.75,0,-1.05) Post(3.2,70,5) ] [ move(-1.65,0,-1.1) scale(.9) PotTree(2) ] [ move(2.0,0,.35) w2_pot(h=.8) move(0,.755,0) w2_sprout(r=.38,var=1,mat="coral_magenta") ] tag("small","round look-out at the end of the shining path") ]
   for q=0..4 { x=sel(q,-176,-181,-159,-170,-110) z=sel(q,-122,-159,-198,-232,-246) [ at(x,H(x,z),z) face(0,70) Glade(q) ] }
   [ at(-159,H(-159,-198),-198) roty(30) scale(1.15) tag("hero","the braided grand kelp, 32 m, with the lamp keeper's house") GrandKelp() ]
 }

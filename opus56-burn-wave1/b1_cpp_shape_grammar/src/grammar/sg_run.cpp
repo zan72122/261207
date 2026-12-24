@@ -2,6 +2,7 @@
 #include "sg.h"
 #include "../amplify/shapes.h"
 #include "../amplify/process.h"
+#include "../amplify/plates.h"
 #include <sstream>
 #include <unordered_set>
 std::map<std::string,AssetDef>& assetTable(){static std::map<std::string,AssetDef> t;return t;}
@@ -145,6 +146,7 @@ void Grammar::op(const Stmt&s,State&st,Act&a){A g{*this,s,st,a};if(g.s.args.size
   case TAG:quota.t[zones[st.zone]][g.t("kind",0,"small")][g.t("name",1,"?")]++;return;
   case ZONE:{std::string z=g.t("name",0,"-");int k=-1;for(size_t i=0;i<zones.size();i++)if(zones[i]==z)k=i;if(k<0){k=zones.size();zones.push_back(z);}st.zone=k;quota.t[z];return;}
   case BAKE:{needBody();std::string key="bake:"+a.mod->name+":"+g.t("key",0,"?");auto it=objCache.find(key);int id;if(it==objCache.end()){Out tmp;Out*old=out;out=&tmp;State q=st;q.M=Xf();q.tint=vec4();q.seed=mix64(seed,hashStr(key));q.ctr=0;auto qz=quota;try{sub(s.body,q,a,1);}catch(...){out=old;throw;}out=old;quota=qz;a.v.resize(nv);
+      {std::vector<char> gone(tmp.insts.size(),0);if(plates::cutByRock(S.objs,tmp.insts,gone)+plates::crossing(S.objs,tmp.insts,gone)){size_t w=0;for(size_t i=0;i<gone.size();i++)if(!gone[i])tmp.insts[w++]=tmp.insts[i];printf("SG note: %s: %zu plate corals removed (cut by rock or crossing)\n",key.c_str(),gone.size()-w);tmp.insts.resize(w);}}
       struct B{std::shared_ptr<Geo> g;};std::map<std::array<int,5>,std::shared_ptr<Geo>> bk;for(auto&I:tmp.insts)for(auto&gg:S.objs[I.obj].g){vec4 t(I.a.x+gg->tint.x,I.a.y+gg->tint.y,I.a.z+gg->tint.z,0);int rq=(int)(I.a.w*4);std::array<int,5> k{gg->mat*4+gg->type*1000000+(gg->ribbon?500000000:0),(int)std::lround(t.x*50),(int)std::lround(t.y*100),(int)std::lround(t.z/4),rq};auto&b=bk[k];if(!b){b=std::make_shared<Geo>();b->type=gg->type;b->mat=gg->mat;b->ribbon=gg->ribbon;b->tint=vec4(k[1]/50.f,k[2]/100.f,k[3]*4.f,rq*.25f);}
         if(gg->type==0)b->mesh.append(gg->mesh,I.x);else if(gg->type==2){float sc=length(I.x.c0);for(auto&p:gg->sph.P)b->sph.P.push_back(vec4(I.x.pt(p.xyz()),p.w*sc));}else{Curves c=gg->cur;float sc=length(I.x.c0);for(auto&p:c.P)p=vec4(I.x.pt(p.xyz()),p.w*sc);b->cur.append(c);}}
       Object o;o.name=key;size_t tri=0;for(auto&x:bk){o.g.push_back(x.second);tri+=x.second->mesh.F.size();}if(tri>2500000)printf("SG note: %s bakes to %zu triangles\n",key.c_str(),tri);id=S.objs.size();S.objs.push_back(o);objCache[key]=id;Out L;L.pts=tmp.pts;bakeLights[std::to_string(id)]=L;}else id=it->second;

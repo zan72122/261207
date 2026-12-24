@@ -8,7 +8,7 @@
 | B 斜面の市街 | `Library` 大図書館（輪1, a=14.5°）、`ClockTower` 潮時計の塔（輪2, a=−14.5°, 全高 27m） | `Baths` ドーム浴場（輪0 左）、`MarketHall` 貝屋根市場（輪0 右）、`RoofGarden` 空中庭園×2、`Odeon` 大貝の野外劇場、`PearlMill` 泡車の真珠磨き場、`RoundTemple` 円堂、`SkyBridge` 空中回廊 (0,25,−145)、`StairGate` 金の門 (0,28.8,−164.5)、町家・塔屋 | 凧・街灯・並木・旗・花台・ベンチ・屋台・樽・階段の像・階段路地・樽と木箱・階段脇の植え込みと貝の灯り・家並みとの間の生け垣（`StairSide`）・擁壁の切れ目をふさぐ袖壁（`StairCheek`）・滝口の金の海馬 | 輪道の轍、継ぎ直した古い擁壁、路地の付着、外壁の根元に崩れて珊瑚に覆われた石（`WallFoot`） | 凧が時計塔に絡まり、小さな海馬が糸を登って外しに行く。長い梯子が立て掛けてある (−19,40,−160) |
 | C アクロポリス | `GreatPalace` 真珠の冠の大宮殿 (0,50.2,−238)、全高 60m（冠の真珠の頂 y≈110） | 翼棟・ドーム館・大貝の正面玄関・副塔 10 基・円形稜堡・温室・円堂・冠を回る魚の輪・大階段の金の門 (0,39.5,−186) | 花壇・蓮の池・方尖柱・庭の灯・前庭の灯と木・くらげ・エイ | 泡が残した真珠の糸、城壁の足元の珊瑚、行列の花びら | 金の軌道から落ちた真珠を老いた亀が背負って返しに来る (−9.5,99,−228) |
 
-## --stats（13,167 インスタンス、固有 約 597 万・延べ 8,090 万三角形、灯り 175）
+## --stats（13,473 インスタンス、固有 約 590 万・延べ 8,030 万三角形、灯り 175）
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
 | R2_center/A | 1種/1 (city gate of the two shell towers×1) | 13種/45 (border lane between the central and the western quarter×1, border square with a shell well×1, colonnaded hall×4, corner turret of the sea wall×2, paved walk at the foot of the ring wall×1, pearl divers' guild with a clam roof×1, sea wall below the gate×6, sea-horse fountain×1, sea-silk weavers' guild×1, terminus of the ring street with buffer stops×1, threshold stone and pillars between the two quarters×1, town house×24, waiting court on the border of the eastern quarter×1) | 26種/254 (aqua lamp×4, barrels and crates×1, beached gondola×2, buffer stop×1, city banner×2, coral street tree×4, flag×2, garden on the border of the eastern quarter×1, lamp of the square×2, lamp post×32, lamp-bearing statue×2, low bed×5, low bed at the foot of the houses×14, market stall×2, nautilus bench×7, planted bank of the look-out×4, planter×22, planter on the sea wall×8, potted coral tree×1, quay kiosk×2, raised bed at the ring wall×22, reef tuft×87, reef tufts beside the western border lane×1, street furniture×19, waiting pavilion with a bench×1, weed hanging from the sea wall×6) | 4種/406 (cart ruts worn into the avenue paving×1, shells drifted into the corners×403, spilled pearls rolling down the avenue×1, worn steps from the quay to the square×1) | 1種/1 (a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild×1) |
@@ -18,7 +18,7 @@
 | module | instances |
 |---|---|
 | R0_world | 0 |
-| R2_center | 13286 |
+| R2_center | 13595 |
 
 | heaviest unique shapes | triangles |
 |---|---|
@@ -28,7 +28,7 @@
 | bake:R2_center:Observatory | 93806 |
 | bake:R2_center:TH4 | 91800 |
 | bake:R2_center:STree2 | 83560 |
-| bake:R2_center:Turret2.5_30_4 | 81216 |
+| bake:R2_center:Turret2.5_30_4_s | 76792 |
 | bake:R2_center:PearlGuild | 76136 |
 | bake:R2_center:ClockTower | 72592 |
 | bake:R2_center:Turret1.5_20_4 | 68804 |
@@ -47,6 +47,7 @@
 - 時計塔のはしごは塔の向き（−14.5 度）に合わせ、西の角の付け柱に立て掛ける（`KiteFestival`）。扉と小窓の前は空けておく。
 - 輪 2 の通りの西の終わり（x −49.6..−45、z −177..−164）の岩は `StreetEnd` の珊瑚で覆う。その奥の石積みの壁（x −45 まで）は R2_west の `BorderWall`。
 - 城壁 3 段と主塔の下 2 段のテラスの手すりは `RailBay`（`palace.sg`）。塔の台座・稜堡の円の表（角度・距離・半径）と重なる所で止まり、切れ目に親柱 `EndPost` が立つ。`GreatPalace` の塔や稜堡を動かしたら、この表も直す。
+- 城の壁の窓は塔に掛けない：角の棟（`Pavilion`）は小塔の間に 3 間を収め、翼（`Wing`）は塔や隣の壁に切られる間を `m0`・`m1`（ビット）で無地の壁（`Bay` の k=5）にする。塔の小窓は `wm`（向きの範囲）と `sk`（省く窓）で隣の壁を避ける。塔や棟を動かしたら `wip/R2_center/r11/win2.py new`・`tw2.py new` の座標も直して数え直す。
 - 屋根窓は `RoofWindow(zf,zb,ys)`。`ys` は正面での瓦の高さで、窓の下枠は必ずその 0.28 m 上に来る。屋根の形を変えたら `ys` の式も変える。
 - 西の境は `BorderLane`（石畳、両縁に縁石、x −41.6..−37.5）：西の岸の道の端 (−36,4.3,−101.7) から東へ 8 段で中央の岸の道へ。R2_west の門の道の北縁 (−38.85,4.2,−110.2) から長い階段 22 段 → 小さな段 (y 8.2、横道 z=−116 の西端もここへ降りる) → 10 段 → 円い踊り場 (−39.2,10.4,−125.3、横道 z=−125 の西端) → 小路 → 4 段 → 見晴らし (−40.3,11.5,−135)。
 - 輪の高さ 14.5 / 19 / 23.7 / 28.6 / 34、アクロポリス 39.3 / 44.7 / 50.2。輪の端は自然の斜面へ溶ける（輪 4 は背面 ±126° まで）。
@@ -56,5 +57,5 @@
 - 輪の両端は珊瑚の茂み（`RingEnds`）で終わる。隣区画の家並みとは高さをすり合わせておらず、継ぎ目は統合後の画で要確認。
 - `--shot aerial` は構図の上端で冠の真珠が切れる（この区画では直せない）。
 - 主カメラでは大通りの下半分が都市の門と R1 の泡の列に隠れる。大階段は門の中と門の上に見える。
-- 固有形状は約 597 万三角形で上限 600 万に近い。足すときは `RoofGarden`（15 万）・`Baths`（11 万）・副塔（5〜7 万ずつ）から削る。
+- 固有形状は約 590 万三角形で上限 600 万に近い。足すときは `RoofGarden`（15 万）・`Baths`（11 万）・副塔（5〜7 万ずつ）から削る。
 - 海壁の滝と壁龕は、手前にある R1 の艇庫の屋根に下半分が隠れる。

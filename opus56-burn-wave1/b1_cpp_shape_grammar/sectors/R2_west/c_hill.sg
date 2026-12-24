@@ -13,7 +13,7 @@ rule RingT(k, a0=0, a1=352.5, cl=1) { path Q(closed=cl) { RingPts(k,3.4,a0,a1,1)
   terrain_road("Q",w=3.0,blend=1.4,paint=.45) terrain_road("R",w=1.7,blend=.8,paint=1) }
 rule BandPts(d=3.7, raw=1) { for a=33..93 step 5 { wb=1+.045*sin(3*a+40)+.03*sin(5*a+10) x=CX+(RX+d)*wb*sin(a)*.95 z=CZ+(RZ+d)*wb*cos(a) p(x,raw ? (H(x,z)+H(x+1.4,z)+H(x-1.4,z)+H(x,z+1.4)+H(x,z-1.4))/5 : H(x,z),z) } }     # contour line d metres outside ring 0, at the natural height (raw) or at the height it was terraced to
 rule GardenT() { for g=0..4 { path GB { BandPts(3.7+g*2.9) } terrain_road("GB",w=1.25,blend=.3,paint=.2) } }
-rule GardenWall(v=0) { bake("GWall"+v) { [ move(0,-4.6,0) box(w=2.42,h=4.6,d=.8,mat=sel(v,"w2_wall","w2_stone","w2_wall")) ] move(0,-.02,.03) box(w=2.44,h=.16,d=.92,mat="w2_cream") if v==1 { for q=0..3 { [ move(-.75+q*.5+rnd(-.12,.12),.10,.47) rotx(rnd(150,166)) seagrass(h=.6,var=q,s=rnd(1.1,2.0),mat=sel(mod(q,2),"w2_kelpa","w2_kelpb")) ] } } if v==2 { [ move(-.6,.14,0) w2_pot(h=.55) move(0,.45,0) w2_sprout(r=.32,mat="coral_yellow") ] [ move(.7,.14,0) ball(r=.13,n=12,mat="pearl_gold") ] } } }
+rule GardenWall(v=0) { bake("GWall"+v) { [ move(0,-4.6,0) box(w=2.42,h=4.6,d=.8,mat=sel(v,"w2_wall","w2_stone","w2_wall")) ] move(0,-.02,.03) box(w=2.44,h=.16,d=.92,mat="w2_cream") if v==1 { for q=0..3 { [ move(-.75+q*.5+rnd(-.12,.12),.10,.47) rotx(rnd(150,166)) seagrass(h=.6,var=q,s=rnd(1.1,2.0),mat=sel(mod(q,2),"w2_kelpa","w2_kelpb")) ] } } if v==2 { [ move(-.6,.14,0) w2_pot(h=.55) move(0,.52,0) w2_sprout(r=.32,mat="coral_yellow") ] [ move(.7,.14,0) ball(r=.13,n=12,mat="pearl_gold") ] } } }
 rule Bed(v=0) { bake("Bed"+v) { box(w=2.1,h=.16,d=1.3,mat="sand") for a=0..3 { for b=0..1 { [ move(-.78+a*.52,.14,-.32+b*.64) roty(a*70+b*30) if v==0 { w2_sprout(r=.30,var=mod(a,3),mat="coral_green") } else if v==1 { w2_sprout(r=.28,var=mod(a,3),mat=sel(b,"coral_magenta","coral_pink")) } else if v==2 { whip(h=.75,var=0,n=7,mat="coral_orange") } else { w2_sprout(r=.30,var=mod(a+b,3),mat=sel(mod(a+b,2),"coral_yellow","w2_kelpa")) } ] } } } }
 rule HedgeBox(v=0) { bake("Hedge"+v) { move(0,-3.6,0) box(w=2.42,h=3.6,d=.86,mat=sel(v,"w2_wall","w2_stone","w2_wall")) move(0,3.6,0) box(w=2.44,h=.14,d=.98,mat="w2_cream") move(0,.13,0) for q=0..4 { [ move(-.96+q*.48,0,rnd(-.10,.10)) roty(q*77) if v==0 { w2_sprout(r=.42,var=mod(q,3),mat=sel(mod(q,2),"coral_green","w2_kelpa")) } else if v==1 { whip(h=.9,var=0,n=9,mat=sel(mod(q,2),"coral_magenta","coral_purple")) } else { w2_sprout(r=.40,var=mod(q,3),mat=sel(mod(q,3),"coral_yellow","coral_orange","coral_green")) } ] } } }
 rule HillGardens() { # dry walls, beds in rows, a trellis now and then
@@ -25,24 +25,31 @@ rule HillGardens() { # dry walls, beds in rows, a trellis now and then
       if road(wx,wz)>.18&&road(wx,wz)<.23 { move(0,.02,.05) if mod(i+g*2,6)==5 { choose { 1: { scale(.9) PotTree(irnd(0,2)) } 1: Bench() 1: { Rack(irnd(0,3)) } } } else { Bed(mod(floor(i/3)+g,4)) } tag("small","terrace garden bed") } } } ] } }
 rule Terraces { GardenT() [ path O { RingPts(-1,-4.7,-30,34,1,-7.5) } terrain_road("O",w=2.3,blend=.9,paint=.3) ] PortCut() RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
   [ at(CX,TOP,CZ) terrain_rect(w=30,d=20,blend=4,paint=.7) terrain_flat(r=14,blend=3,paint=.7) ] path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=1.5,blend=.6,paint=.7)
-  StreetsT() PortTerraces() RampsT() CourtT() ForestTerraces() }
+  StreetsT() PortTerraces() RampsT() CourtT() ForestTerraces()
+  RingT(0,-67.5,-30,0) }                                              # the first bend of the shining path cuts into ring 0: lay the street and its building plots back on their own level afterwards
 
 # stairs: angle of flight e at ring k. Flight 0 is the grand stair on the axis toward the palace.
 rule Mark(e=6,b=5.6) { }                                             # e = width over the eaves, b = depth to the back eave (read by the overlap test)
-rule Lot(w, k, s, dz=1, nb=0) {                                            # one plot of clear width w, front edge at the origin, +z = street. The house is scaled so that its eaves stay inside the plot
+rule Lot(w, k, s, dz=1, nb=0, fr=0) {                                            # one plot of clear width w, front edge at the origin, +z = street. The house is scaled so that its eaves stay inside the plot
   tintrnd(.06,.018,12) f=w<5.5 ? 0 : (w<6.7 ? 1 : (w<8.2 ? 2 : 3)) t=0 v=0 e=6 b=5.7
   if f==0 { t=pickw(2,0,3,1,3,2,.5,3) } if f==1 { t=pickw(4,4,2.5,5,1.5,1,2,6,2,7,1.6,8,.8,9) } if f==2 { t=pickw(3,8,2,10,3,7,1.5,4,.7,9) } if f==3 { t=pickw(3,11,1,9) }
   v=irnd(0,2) if t==4 { v=irnd(0,3) } if t>8 { v=irnd(0,1) } if t==3 { v=1 }
   if t==10 && mod(nb,2)==1 { t=sel(v,8,7) }                          # nb = number of the plot along its street: a pavilion house never has another one next door
   e=sel(t,sel(v,4.8,5.2,4.9),sel(v,6.3,6.8,6.1),5.3,4.2,sel(v,6.3,6.9,6.5,7.3),sel(v,6.6,7.5,6.3),sel(v,6.1,6.7,6.3),sel(v,6.7,7.3,6.9),sel(v,6.7,6.1,7.3),6.3,7.1,9.0)  b=sel(t,5.4,sel(v,5.6,6.0,5.4),5.2,4.2,5.9,5.6,5.6,5.8,5.6,5.4,5.7,5.8)
-  hh=rnd(.94,1.10) kx=min(w/e,1.18) if t==1 { scale(kx,hh,min(kx,dz)) } else { scale(kx,hh,dz) } Mark(e,b)
+  hh=rnd(.94,1.10) kx=min(w/e,1.18)
+  # the street climbs along the front: the sill is set just above the highest paving in front of the house (fr=1, stair streets: in front of the door), a stone walk at sill level closes the gap and meets the street at its upper end, steps lead down from the door
+  UP=-9 LO=9 for u=-4..4 { for g=0..1 { [ move(u*(w/2-.12)/4,0,-.32+g*.44) hv=H(wx,wz)-wy LO=min(LO,hv) if fr==0||abs(u*(w/2-.12)/4)<1.05 { UP=max(UP,hv) } ] } } dy=max(0,UP+.14) move(0,dy,0)
+  hb=ceil((dy-LO+.35)*4)/4 wd=t==6?1.56:.62 [ move(0,-.05-hb,-.28+wd/2) box(w=w-.08,h=hb,d=wd,mat="w2_stone") move(0,hb-.05,0) box(w=w-.02,h=.07,d=wd+.05,mat="w2_cream") ]
+  if dy-LO>2.05 { [ move(0,-1.9-hb,-2.75*dz) if t==1 { cyl(r=w*.44,h=hb,n=36,mat="w2_stone") } else { box(w=w-.35,h=hb,d=4.9*dz,mat="w2_stone") } ] }
+  xd=kx*sel(t,0,0,0,0,v==3?.725:0,v==1?.75:0,0,.72,sel(v,.75,0,.825),0,.775,0) [ move(xd,0,wd-.05) dr=wy-.03-H(wx,wz)-.12 ] ns=ceil(dr/.20)-1 if ns>0&&ns<5&&t!=3 { for q=1..ns { [ move(xd,-.03-dr*q/(ns+1)-1.0,wd-.28+(q-.5)*.26) box(w=1.5,h=1.0,d=.27,mat="w2_cream") ] } }
+  if t==1 { scale(kx,hh,min(kx,dz)) } else { scale(kx,hh,dz) } Mark(e,b)
   if t==0 { HSlim(v) tag("mid","loggia house") } if t==1 { HRound(v) tag("mid","limpet round house") } if t==2 { HStack(v) tag("mid","stacked house") } if t==3 { Campanile(1) tag("mid","bell tower") } if t==4 { HGable(v) tag("mid","jettied gable house") } if t==5 { HVault(v) tag("mid","cockle-vault house") }
   if t==6 { HShop(v) tag("mid","shop house") } if t==7 { HTurret(v) tag("mid","turret house") } if t==8 { HTerrace(v) tag("mid","roof-garden house") } if t==9 { Garden(v) tag("mid","walled garden") } if t==10 { HPav(mod(v+floor(nb/2),3)) tag("mid","pavilion house") } if t==11 { HCourt(v) tag("mid","court house") } }
 
 rule RetPanel(v=0) { bake("Ret"+v) { h=9.5                            # retaining wall of a terrace, top at y=0, face to +z, 2.3 m wide
     move(0,-h,0) box(w=2.34,h=h+.05,d=.7,mat="w2_wall") [ move(0,h-.12,.1) box(w=2.34,h=.2,d=1.0,mat="w2_cream") ] [ move(0,h-1.6,.32) box(w=2.34,h=.16,d=.2,mat="w2_cream") ]
     [ move(1.17,0,.35) box(w=.5,h=h-1.7,d=.55,mat="w2_stone") move(0,h-1.7,0) rotx(-18) box(w=.5,h=.5,d=.5,mat="w2_stone") ]
-    if v==0 { move(-.05,h-4.2,.30) archband(ow=1.1,oh=1.9,t=.16,d=.3,style="round",prof="square") [ move(0,.05,-.02) box(w=1.05,h=1.4,d=.1,mat="w2_brickc") ] move(0,.1,.1) w2_pot(h=.8) move(0,.7,0) w2_sprout(r=.4) }
+    if v==0 { move(-.05,h-4.2,.30) archband(ow=1.1,oh=1.9,t=.16,d=.3,style="round",prof="square") [ move(0,.05,-.02) box(w=1.05,h=1.4,d=.1,mat="w2_brickc") ] move(0,.1,.1) w2_pot(h=.8) move(0,.755,0) w2_sprout(r=.4) }
     else if v==1 { move(0,h-2.9,.35) lathe(n=18,mat="w2_cream") { p(.0,.0) p(.22,.05) p(.30,.18) p(.16,.2) } for q=0..5 { [ move(rnd(-.1,.1),-.25-q*.32,.1+.02*q) ball(r=.06+.012*q,n=12,mat="pearl_pink") ] } }
     else if v==2 { move(0,h+.05,.58) for q=0..4 { [ move(-.9+q*.45+rnd(-.12,.12),0,0) rotx(rnd(150,166)) seagrass(h=.6,var=q,s=rnd(1.3,2.9),mat=sel(mod(q,3),"w2_kelpa","w2_kelpb","seagrass")) ] } }
     else { [ move(0,h-3.4,.32) w2_win(w=.8,h=1.2,mat_glass="glass_warm") ] move(0,h-5.8,.32) w2_win(w=.8,h=1.2,mat_glass="glass_dark") } } }
