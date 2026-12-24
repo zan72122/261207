@@ -1,0 +1,37 @@
+// ===== 地形：四分木の塊を束ね描画。1画素ごとに花畑の分布・道・堆積・影を計算 =====
+@group(1) @binding(0) var<storage, read> CH: array<vec4f>;   // 原点x, 原点z, 1辺, 裾の深さ
+struct TV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
+const GN = 32u;
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> TV {
+  let c = CH[ii]; let q = vi / 6u; let k = vi % 6u; let W = GN + 2u; var x = i32(q % W) - 1; var z = i32(q / W) - 1;
+  var ox = array<i32, 6>(0, 0, 1, 1, 0, 1); var oz = array<i32, 6>(0, 1, 0, 0, 1, 1); x += ox[k]; z += oz[k];
+  let cx = clamp(x, 0, i32(GN)); let cz = clamp(z, 0, i32(GN)); let skirt = f32(cx != x || cz != z);
+  let p = c.xy + vec2f(f32(cx), f32(cz)) * c.z / f32(GN); let t = terr(p); var y = t.z - skirt * c.w;
+  y += min(0.35, depAt(p) * 0.0045); var o: TV; o.wp = vec3f(p.x, y, p.y); o.pos = G.viewProj * vec4f(o.wp, 1.0); return o;
+}
+fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.cin.rgb, 0.30 + 0.25 * r); }
+@fragment fn fs(i: TV) -> @location(0) vec4f {
+  let p = i.wp.xz; let d = distance(i.wp, G.eye.xyz); let zd = d * G.misc.w; let t = terr(p); var n = terrN(t); let c = cover(p);
+  let n1 = tn(p * 0.9); let n2 = tn(rot2(p, 0.9) * 0.23); let n3 = tn(p / 13.0); let fine = 1.0 - smoothstep(20.0, 160.0, zd);
+  // 草の地色。近くは葉の陰で暗く、遠くは葉先の明るさに寄せる
+  let farK = smoothstep(14.0, 130.0, zd); var g = grassCol(c.tint, n3) * mix(0.42, 0.86, farK) * (0.80 + 0.40 * mix(0.5, n2.x, 0.8) + 0.25 * (n1.y - 0.5) * fine);
+  let gs = gust(p) * G.wind.w * G.wind.z / 9.0 * (1.0 - 0.8 * c.shelter); g *= 1.0 + 0.22 * gs * farK;
+  // 花の色：遠いほど個体描画が粗くなるぶん、地面側の被覆を濃くする
+  let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); let cov = sat(c.dens * mix(0.16, 0.80, smoothstep(25.0, 300.0, zd)) * mix(0.55, 1.25, speck));
+  var col = mix(g, mixs * (0.86 + 0.2 * n2.w), cov);
+  // 土の道：轍・砂利・散った花びら
+  let rd = c.road + (n3.y - 0.5) * 0.9 + (n1.w - 0.5) * 0.35 * fine; let road = (1.0 - smoothstep(-0.05, 0.55, rd)) * step(0.02, c.allow + 1.0); let peb = smoothstep(0.62, 0.8, tn(p * 5.1).x) * fine; var soil = mix(SOIL[0], SOIL[1], n2.z * 0.7 + 0.3 * n1.x) * (0.86 + 0.28 * n1.y); soil = mix(soil, SOIL[2], peb * 0.55); let petal = smoothstep(0.70, 0.78, tn(p * 3.3 + 11.0).y) * 0.5 * smoothstep(-1.0, 0.3, c.road); soil = mix(soil, SPEC[7].cout.rgb, petal * 0.6);
+  // 建物の足元・空き地は踏み固めた土と短い草
+  let bare = (1.0 - c.allow) * (1.0 - c.wet); col = mix(col, mix(soil, g * 1.1, 0.45 * smoothstep(0.35, 0.6, n3.z)), bare * 0.85); col = mix(col, soil, road);
+  // 川辺：濡れた石と砂
+  let shore = smoothstep(0.86, 1.0, c.wet); col = mix(col, mix(SOIL[2], SOIL[3], n1.x) * (0.55 + 0.4 * n1.z), shore * (1.0 - c.allow));
+  // 急斜面は土と岩が覗く
+  let steep = smoothstep(0.80, 0.62, n.y) * (0.5 + 0.5 * n2.x); col = mix(col, mix(SOIL[3], SOIL[0], n3.w), steep * 0.75);
+  // 花びらの堆積：薄い層は桜色、重なるほど濃い紅へ（流れ→滞留→痕跡）
+  let dp = depAt(p + (n1.xy - 0.5) * 0.5 * fine); if (dp > 0.01) { let k = 1.0 - exp(-dp * 0.55); let deep = smoothstep(0.8, 9.0, dp); let grain = mix(1.0, 0.72 + 0.56 * tn(p * 9.0).x, fine); let dc = mix(mix(DRIFT[0], DRIFT[1], smoothstep(0.0, 0.45, deep)), DRIFT[2], smoothstep(0.35, 1.0, deep)) * grain; col = mix(col, dc, sat(k * (0.70 + 0.6 * n1.z)) * 0.97); }
+  // 細かな凹凸で法線を揺らす
+  let e = 0.5; let bx = tn((p + vec2f(e, 0.0)) * 0.9).y - n1.y; let bz = tn((p + vec2f(0.0, e)) * 0.9).y - n1.y; n = normalize(n + vec3f(-bx, 0.0, -bz) * 0.55 * fine);
+  let sh = c.sunv * cloudShade(p) * shadowAt(i.wp, vec3f(0.0, 1.0, 0.0), select(1, 0, zd < 40.0)); let nl = dot(n, G.sun.xyz); let dif = mix(sat(nl), sat(nl * 0.6 + 0.4), 0.55 * (1.0 - road)); // 草むらは回り込みが大きい
+  let ao = c.ao * mix(0.62, 1.0, farK); var o = col * (G.sunCol.rgb * dif * sh + ambient(n, ao)); let V = normalize(G.eye.xyz - i.wp); o += col * G.sunCol.rgb * sh * pow(sat(dot(-V, G.sun.xyz)), 3.0) * 0.35 * farK; // 逆光で花と葉が透ける
+  return vec4f(haze(o, i.wp), 1.0);
+}

@@ -1,0 +1,19 @@
+// ===== 後処理：にじみ → 階調 → OKLab での仕上げ。純白・純黒・無彩色を出さない量子化まで行う =====
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var sm: sampler;
+@group(0) @binding(2) var<uniform> P: vec4f; // 露光, にじみ, 時刻, 被写界深度(監査通過後のみ)
+@group(0) @binding(3) var bl: texture_2d<f32>;
+struct V { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> V { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); var o: V; o.pos = vec4f(p * 2.0 - 1.0, 0.0, 1.0); o.uv = vec2f(p.x, 1.0 - p.y); return o; }
+@fragment fn down(i: V) -> @location(0) vec4f { let t = 1.0 / vec2f(textureDimensions(src)); var s = textureSampleLevel(src, sm, i.uv, 0.0) * 4.0; for (var a = 0; a < 4; a++) { let o = vec2f(f32(a & 1) * 2.0 - 1.0, f32(a >> 1) * 2.0 - 1.0); s += textureSampleLevel(src, sm, i.uv + o * t, 0.0); } return s / 8.0; }
+@fragment fn bright(i: V) -> @location(0) vec4f { let t = 1.0 / vec2f(textureDimensions(src)); var s = vec3f(0.0); var w = 0.0; for (var a = 0; a < 4; a++) { let o = vec2f(f32(a & 1) * 2.0 - 1.0, f32(a >> 1) * 2.0 - 1.0); let c = min(textureSampleLevel(src, sm, i.uv + o * t, 0.0).rgb, vec3f(12.0)); let k = 1.0 / (1.0 + max(c.r, max(c.g, c.b))); s += c * k; w += k; } s /= w; let l = max(s.r, max(s.g, s.b)); return vec4f(s * smoothstep(0.9, 2.2, l), 1.0); }
+@fragment fn up(i: V) -> @location(0) vec4f { let t = 1.0 / vec2f(textureDimensions(src)); var s = vec4f(0.0); for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { s += textureSampleLevel(src, sm, i.uv + vec2f(f32(x), f32(y)) * t, 0.0) * f32((2 - abs(x)) * (2 - abs(y))); } } return s / 16.0; }
+fn curve(x: vec3f) -> vec3f { let a = x * (x * 2.51 + 0.03); let b = x * (x * 2.43 + 0.59) + 0.14; return clamp(a / b, vec3f(0.0), vec3f(1.0)); }
+fn lab(c: vec3f) -> vec3f { let l = dot(c, vec3f(0.4122214708, 0.5363325363, 0.0514459929)); let m = dot(c, vec3f(0.2119034982, 0.6806995451, 0.1073969566)); let s = dot(c, vec3f(0.0883024619, 0.2817188376, 0.6299787005)); let q = pow(max(vec3f(l, m, s), vec3f(0.0)), vec3f(1.0 / 3.0)); return vec3f(dot(q, vec3f(0.2104542553, 0.7936177850, -0.0040720468)), dot(q, vec3f(1.9779984951, -2.4285922050, 0.4505937099)), dot(q, vec3f(0.0259040371, 0.7827717662, -0.8086757660))); }
+fn unlab(c: vec3f) -> vec3f { let l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z; let m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z; let s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z; let q = vec3f(l * l * l, m * m * m, s * s * s); return vec3f(dot(q, vec3f(4.0767416621, -3.3077115913, 0.2309699292)), dot(q, vec3f(-1.2684380046, 2.6097574011, -0.3413193965)), dot(q, vec3f(-0.0041960863, -0.7034186147, 1.7076147010))); }
+@fragment fn final_(i: V) -> @location(0) vec4f {
+  var c = textureSampleLevel(src, sm, i.uv, 0.0).rgb; c = mix(c, textureSampleLevel(bl, sm, i.uv, 0.0).rgb, P.y) * P.x; let pk = max(c.r, max(c.g, c.b)); c = mix(curve(c), curve(vec3f(pk)) * c / max(pk, 1e-4), 0.45); // 色相の崩れを抑えた階調
+  var o = lab(c); let ch = length(o.yz); o.x = 0.075 + o.x * 0.895; let k = 1.0 + 0.14 * smoothstep(0.0, 0.10, ch); o = vec3f(o.x, o.yz * k); let sh = smoothstep(0.50, 0.10, o.x); let hi = smoothstep(0.72, 0.97, o.x); o = vec3f(o.x, o.y + 0.004 * hi + 0.003 * sh, o.z + 0.013 * hi - 0.020 * sh); // 影は青紫、光は暖色
+  c = clamp(unlab(o), vec3f(0.0), vec3f(1.0)); let s = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308)); let v = pos_dither(i.pos.xy); var q = vec3i(floor(clamp(s, vec3f(0.0), vec3f(1.0)) * 252.0 + 1.5 + v)); q = clamp(q, vec3i(1), vec3i(254)); if (q.r == q.g && q.g == q.b) { q.b += select(-3, 3, q.b < 128); q.r += select(1, -1, q.b < 128); }
+  return vec4f(vec3f(q) / 255.0, 1.0); }
+fn pos_dither(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(floor(p), vec2f(0.06711056, 0.00583715)))) - 0.5; }
