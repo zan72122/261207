@@ -90,7 +90,7 @@ add_mesh('sky', 'sky', P, np.array(F, np.uint32), UV=UV, mat=material('sky', 'sk
 # ---- 三角形の配分 ----
 # 姫の顔まわり(肌の顔・耳・首上部、目、まつ毛、眉)は削らない
 FACE_C, FACE_R = np.array([.043, 1.285, -.43]), .13
-BUDGET = dict(mountain=30000, fracture=14000, lacquer=50000, velvetSeat=22000, steel=14000, pierced=4352, gold=46000, noseLeather=14000,
+BUDGET = dict(mountain=27000, fracture=14000, lacquer=50000, velvetSeat=15000, steel=14000, pierced=4352, gold=46000, noseLeather=14000,
               harness=20000, bodiceSatin=24380, piping=16000, satin=24000, tulle=22000, velvet=60000, lace=12000, silver=16000,
               furHide=12000, lining=14000, throwVelvet=14000, rein=8000, hide=66000, earIn=3000, foxEye=3600)
 by = {}
@@ -170,7 +170,7 @@ strand_mat = material('strand', 'strand', doubleSided=True)
 hair_i = 0
 HAIR = [(8600, 10, .0030), (1650, 40, .0018), (1300, 16, .0014), (2370, 4, .001)]
 FUR = dict(fur=(42000, .0035), furTrim=None)
-furn = {1000000: 29000, 299968: 15000, 272007: 26000, 109952: 7000}
+furn = {1000000: 26000, 299968: 15000, 272007: 26000, 109952: 7000}
 for idx, d in enumerate(items):
     if d['type'] != 1: continue
     nm = d['name']; label = f'{nm}_{idx}'; ns = len(strands(d)[0])
@@ -178,7 +178,7 @@ for idx, d in enumerate(items):
         keep, K, wm = HAIR[min(hair_i, 3)]; hair_i += 1
         add_ribbons(label, *ribbons(d, keep, K, True, .7, wm), strand_mat)
     elif nm in ('lash', 'brow'):
-        add_ribbons(label, *ribbons(d, ns, 9 if nm == 'lash' else 4, False, 0., 1), strand_mat)
+        add_ribbons(label, *ribbons(d, ns, 11 if nm == 'lash' else 6, False, 0., 1), strand_mat)
     else:  # 毛皮: 1 本 = 先の尖った三角形 1 枚
         keep = 32000 if nm == 'fur' else furn.get(ns, max(2000, ns // 12))
         p, o, col = ribbons(d, keep, 3, False, .8, .0036 if nm == 'fur' else .0022)
