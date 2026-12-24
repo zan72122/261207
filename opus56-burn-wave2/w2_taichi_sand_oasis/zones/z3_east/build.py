@@ -81,7 +81,7 @@ for i in range(3): P(f'laundry_{i}', laundry(r, 4 - (i == 2), [5.2, 4.6, 3.8][i]
 pal = [pr(f'palm_{i}', K.palm([7.5, 6.2, 8.6][i], 21 + i, [24, 22, 26][i], [30, 26, 30][i], .16), type='tree', coll='cylinder') for i in range(3)]; pal1 = [pr(f'palm1_{i}', K.palm([7., 5.5][i], 31 + i, lod=1), type='tree', coll='cylinder') for i in range(2)]
 shr = [pr(f'shrub_{i}', K.shrub([.55, .45, .65, .5][i], 50 + i, [60, 50, 70, 55][i], ['leaf_green', 'leaf_silver', 'leaf_green', 'leaf_green'][i], ['flower_pink', None, 'flower_white', 'flower_violet'][i])) for i in range(4)]
 reed = [pr(f'reed_{i}', K.tuft([1.25, .9, 1.6][i], 60 + i, [34, 28, 40][i], [.30, .40, .25][i], 'reed', .014)) for i in range(3)]; dry = [pr(f'dry_{i}', K.tuft([.40, .28, .55][i], 70 + i, 24, .7, ['grass_dry', 'grass_dry', 'leaf_silver'][i], .008)) for i in range(3)]
-stone = [pr(f'stone_{i}', K.rock(.16, 80 + i, 2, .35, .65, ['rock', 'rock_pale', 'rock'][i])) for i in range(3)]; pave = [pr(f'pave_{i}', blocks([(0, 0, -.05)], [([.72, .60, .85][i], [.55, .60, .50][i], .16)], r, .03, .035, 'rock_pale', 0) + (blocks([(.2, .34, -.06)], [(.35, .2, .15)], r, .03, .02, 'rock_pale', .1) if i == 2 else Mesh())) for i in range(3)]
+stone = [pr(f'stone_{i}', K.rock(.16, 80 + i, 2, .35, .65, ['rock', 'rock_pale', 'rock'][i])) for i in range(3)]; pave = [pr(f'pave_{i}', blocks([(0, 0, -.02)], [([.72, .60, .85][i], [.55, .60, .50][i], .18)], r, .03, .035, 'rock_pale', 0) + (blocks([(.2, .34, -.03)], [(.35, .2, .15)], r, .03, .02, 'rock_pale', .1) if i == 2 else Mesh())) for i in range(3)]
 drf = [pr(f'drift_{i}', drift([3.4, 2.4, 5.2][i], [1.7, 1.3, 2.8][i], [.50, .36, .85][i], i)) for i in range(3)]; rub = [pr(f'rubble_{i}', blocks([(0, 0, 0)], [([.85, .7, .55, 1.0][i], [.9, .5, .55, .7][i], [.42, .42, .36, .45][i])], r, .05, .05, 'rock_pale', 0)) for i in range(4)] + [pr('rubble_arc', ring(r, 0, -RB - .1, RB, RB + .58, 1.0, 17, 74, 106, None, layers=1))]
 def pile(names, x, y, n=5, R=.8, z=None, **k):
     """荷の山: 重ならないように置く"""
@@ -122,7 +122,7 @@ def paving(path, s0, s1, wid, step=.60, keep=.8, seed=0, skew=.0):
             if b > keep or rr.random() < .06: continue
             x, y, t = path.at(q + rr.normal(0, .03), o)
             if TR.shore(x, y) < .8: continue
-            lay(pave[int(rr.integers(3))], x, y, run(t) + 90 + rr.normal(0, 4) + 180 * int(rr.integers(2)), 1., .02 + .07 * np.clip(b / keep, 0, 1) + rr.uniform(0, .02), tint=tint(rr.normal(0, .045), 1.2, rr.uniform(40, 90)))
+            lay(pave[int(rr.integers(3))], x, y, run(t) + 90 + rr.normal(0, 4) + 180 * int(rr.integers(2)), 1., -.005 + .06 * np.clip(b / keep, 0, 1) ** 2 + rr.uniform(0, .012), tint=tint(rr.normal(0, .045), 1.2, rr.uniform(40, 90)))
         k += 1
 paving(PA, .3, PA.L, 1.5, .58, .74, 3); paving(PB, .5, PB.L, 2.2, .60, .82, 4); paving(PC, .1, PC.L, 1.4, .6, .8, 5)
 steps_on(PA, 1, PA.L, 'foot', .62, .55); steps_on(Path([(38.2, 2.5), (37.6, 5.0), (36.9, 6.2)]), 0, 4, 'foot'); Z.mark('trace', 'a/洗い場へ通う足あと', 38.6, 3.4, H(38.6, 3.4), 3, '茶屋と洗い場を行き来する足あと')
@@ -154,10 +154,10 @@ for n, x, y, t_, nt in (('cart', -5.4, -4.2, 20, '荷車'), ('bucket', 10.5, -5.
     if nt: small('b/' + nt, n, nt, *FC(x, y), yaw=GY + t_)
 # 塔門の脇の露店（全景に入る西の角）
 def stall(name, cloth, w=3.2):
-    q = [tube([(sx * w / 2, -1.9, -.4), (sx * w / 2, -1.9, 1.95)], .035, 6, 'wood') for sx in (-1, 1)] + [tube([(sx * w / 2, .2, -.4), (sx * w / 2, .2, 2.55)], .035, 6, 'wood') for sx in (-1, 1)] + [tube([(-w / 2, y, z), (w / 2, y, z)], .025, 6, 'wood') for y, z in ((-1.9, 1.95), (.2, 2.55))]; u, v = np.meshgrid(np.linspace(-1, 1, 17), np.linspace(0, 1, 11), indexing='ij'); P_ = np.stack([u * (w / 2 + .15), .25 - 2.3 * v, 2.58 - .66 * v - .16 * np.sin(v * np.pi) * (1 - .5 * u ** 2) + .02 * np.sin(u * 14)], -1); q += [grid(P_, mat=cloth, flip=True), grid(P_ - [0, 0, .015], mat=cloth), box(w - .3, .75, .08, .015, 'wood').move(0, -1.35, .62)] + [box(.08, .65, .64, .01, 'wood_dark').move(sx * (w / 2 - .3), -1.35, 0) for sx in (-1, 1)]; return pr(name, join(q), type='shop')
+    q = [tube([(sx * w / 2, -1.9, -1.), (sx * w / 2, -1.9, 1.95)], .035, 6, 'wood') for sx in (-1, 1)] + [tube([(sx * w / 2, .2, -1.), (sx * w / 2, .2, 2.55)], .035, 6, 'wood') for sx in (-1, 1)] + [tube([(-w / 2, y, z), (w / 2, y, z)], .025, 6, 'wood') for y, z in ((-1.9, 1.95), (.2, 2.55))]; u, v = np.meshgrid(np.linspace(-1, 1, 17), np.linspace(0, 1, 11), indexing='ij'); P_ = np.stack([u * (w / 2 + .15), .25 - 2.3 * v, 2.58 - .66 * v - .16 * np.sin(v * np.pi) * (1 - .5 * u ** 2) + .02 * np.sin(u * 14)], -1); q += [grid(P_, mat=cloth, flip=True), grid(P_ - [0, 0, .015], mat=cloth), box(w - .3, .75, .08, .015, 'wood').move(0, -1.35, .62)] + [box(.08, .65, 1.24, .01, 'wood_dark').move(sx * (w / 2 - .3), -1.35, -.6) for sx in (-1, 1)]; return pr(name, join(q), type='shop')
 stall('stall_a', 'cloth_stripe'); stall('stall_b', 'cloth_stripe_teal'); stall('stall_c', 'cloth_saffron')
 for i, (n, x, y, a) in enumerate((('stall_a', -7.4, -3.1, 0), ('stall_b', -3.9 - 7.2, -1.2, -34), ('stall_c', 8.0, -3.0, 6))):
-    x_, y_ = L2W(x, y); q = Z.put(n, x_, y_, yaw=GY + a, foot=1.2); Z.block(x_, y_, 2.2); R2 = rotm(0, 0, GY + a)[:2, :2]
+    x_, y_ = L2W(x, y); q = Z.put(n, x_, y_, H(*L2W(x, y - 1.)) - .04, yaw=GY + a); Z.block(x_, y_, 2.2); R2 = rotm(0, 0, GY + a)[:2, :2]
     for j in range(6): d = R2 @ np.array([-1.2 + j * .48, -1.35 + r.normal(0, .08)]); Z.put(['basket_f', 'basket_o', 'pot_2', 'basket_c', 'teaset', 'basket_f'][(i + j) % 6], x_ + d[0], y_ + d[1], q + .70, yaw=r.uniform(0, 360), scale=.72, tint=tn(.05))
     d = R2 @ np.array([.2, -.5]); who(['stand_a', 'point_a', 'sit_c'][i], x_ + d[0], y_ + d[1], yaw=GY + a); d = R2 @ np.array([-.5, -2.7]); who(['walk_b', 'carry_b', 'walk_c'][i], x_ + d[0], y_ + d[1], yaw=GY + a + 180)
 Z.mark('mid', 'b/門前の露店', *L2W(-7.4, -4.4), H(*L2W(-7.4, -4.4)) + 1.2, 7, '縞の日除けの果物と水差しの店')
@@ -185,8 +185,8 @@ bx, by = L2W(I['W'] / 2 - 2, I['D'] + 1.2); [lay(drf[2], *L2W(x, y), DOWN, 1., .
 fx, fy = FC(13.6, .6); Z.put('brazier', fx, fy); [Z.put(stone[k % 3], fx + .7 * cos(k * .7), fy + .7 * sin(k * .7), scale=1.1, yaw=k * 50) for k in range(9)]; Z.mark('trace', 'b/焚き火の輪', fx, fy, H(fx, fy), 3, '石で囲った火の跡')
 Z.scatter(dry, 380, (56, -45, 170, 42), lambda x, y: np.clip(nz(x, y, .16, 3) * 1.7 - .6, 0, 1), scale=(.7, 1.5), slope=(0, 14), align=0, mind=.8); Z.scatter(stone, 220, (56, -45, 200, 42), lambda x, y: nz(x, y, .2) ** 2, scale=(.4, 1.8), slope=(0, 16), align=0, mind=.6)
 # ==================== c: 北の道と水道橋 ====================
-RD = Path([(50.6, 17.7), (44, 18.0), (38.2, 19.2), (33.6, 21.6), (29.6, 27), (27.0, 35), (25.6, 44), (27.4, 56), (31.5, 70), (35, 88), (39, 110), (43, 140), (47, 165), (49.5, 185), (49, 205), (48, 225), (49, 250), (46, 285), (40.5, 320), (39.5, 350), (44.5, 385), (56, 420), (74, 455), (97, 497)], 1600)
-paving(RD, 12, RD.L - 2, 3.1, .66, .60, 8)
+RD = Path([(50.6, 17.7), (44, 18.0), (38.2, 19.2), (33.2, 20.8), (28.6, 26), (25.2, 34), (23.0, 43), (25.2, 55), (31.5, 70), (35, 88), (39, 110), (43, 140), (47, 165), (49.5, 185), (49, 205), (48, 225), (49, 250), (46, 285), (40.5, 320), (39.5, 350), (44.5, 385), (56, 420), (74, 455), (97, 497)], 1600)
+paving(RD, 12, RD.L - 2, 3.1, .66, .68, 8)
 AQ = Path([(160, 230), (141, 218), (121, 207.5), (100, 201), (81, 200), (66, 206), (59, 218), (58, 236), (58, 262), (55, 293), (50.5, 325), (49.5, 354), (55, 386), (66.5, 417), (85, 450), (108, 492)], 1600); NB = int(AQ.L / BAY); ZD = lambda s: 20.0 - .9 * TR.smooth(10, 110, s) - 1.4 * TR.smooth(110, 420, s)
 kinds = ['ok', 'ok', 'ok', 'chip', 'chip', 'chip', 'notop', 'notop', 'bare', 'crown', 'crown', 'horn', 'patch', 'bare', 'bare', 'bare']; [pr(f'aq_{i}', aq_span(200 + i, k), type='bridge') for i, k in enumerate(kinds)]; [pr(f'pier_{i}', aq_pier(300 + i, *q)) for i, q in enumerate(((-3.25, 0), (-3.25, 0), (-3.25, 0), (-4.6, 1.2), (-6.6, 1.4), (-8.6, 1.8)))]
 J = [AQ.at(k * BAY) for k in range(NB + 1)]; ph = r.uniform(0, 6.28, 3); seq = []
@@ -245,7 +245,7 @@ pr('milestone', milestone(r), type='prop'); [lay('milestone', *RD.at(q, -3.4)[:2
 # 風下の吹きだまりが道を越える所
 for q in np.arange(60, RD.L, 23.): x_, y_, t = RD.at(q + r.uniform(-6, 6), r.uniform(-.5, 1.8)); lay(drf[2], x_, y_, DOWN + r.normal(0, 8), 1., .03, scale=(r.uniform(.8, 1.4), r.uniform(.8, 1.3), r.uniform(.3, .55)))
 Z.mark('trace', 'c/道を埋める砂', *RD.at(106)[:2], H(*RD.at(106)[:2]), 7, '石畳が砂の下へ消え、また現れる')
-steps_on(Path([(27.4, 56), (31.5, 70), (35, 88)]), 2, 30, 'foot', .66, .4)
+steps_on(Path([(25.2, 55), (31.5, 70), (35, 88)]), 2, 30, 'foot', .66, .4)
 Z.scatter(dry, 700, (-10, 60, 130, 470), lambda x, y: np.clip(nz(x, y, .10, 5) * 1.7 - .7, 0, 1), scale=(.8, 1.7), slope=(0, 15), align=0, mind=.9); Z.scatter(stone, 500, (0, 60, 130, 470), lambda x, y: nz(x, y, .15) ** 2, scale=(.5, 2.6), slope=(0, 18), align=0, mind=.6); Z.scatter(shr[1:2], 90, (10, 60, 120, 460), lambda x, y: np.clip(nz(x, y, .12, 7) * 2 - 1.1, 0, 1), scale=(.6, 1.5), slope=(0, 14), align=0, mind=2.); [Z.put(pal1[k % 2], 40 + r.normal(0, 9), 152 + r.normal(0, 6), yaw=r.uniform(0, 360), scale=r.uniform(.75, 1.1), tint=tn(.05)) for k in range(7)]
 for i in range(9): Z.put(['bird', 'bird_b'][i % 2], 70 + i * 2.1 + r.normal(0, .8), 200 + abs(i - 4) * 1.6, 21 + r.normal(0, .7), yaw=100 + r.normal(0, 8), rot=None, scale=1.1)
 for i in range(6): Z.put(['bird', 'bird_b'][i % 2], 30 + i * 1.5 + r.normal(0, .5), 6 + abs(i - 2) * 1.3, 8.2 + r.normal(0, .5), yaw=80 + r.normal(0, 10))

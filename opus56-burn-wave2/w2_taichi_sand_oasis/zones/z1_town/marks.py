@@ -78,11 +78,11 @@ def moon_tower(g, seed=0):
     for m in t.m: b.add(m, tx, ty, z1)
     for q in t.parts: q = dict(q, name='turret_' + q['name'], pos=(q['pos'][0] + tx, q['pos'][1] + ty, q['pos'][2] + z1)); b.parts.append(q)
     # 垂れ幕と灯りの綱
-    for a, m in ((sa + 26, 'cloth_violet'), (sa - 26, 'cloth_violet'), (sa + 78, 'cloth_saffron')): b.add((A.cloth('curtain', .95, .35, 3.3, m, 1) + K.tube([(-.55, 0, 0), (.55, 0, 0)], .03, 6, 'gold')).move(0, -5.16, z1 - .30).rot('z', a + 90))
+    for a, m in ((sa + 26, 'cloth_violet'), (sa - 26, 'cloth_violet'), (sa + 78, 'cloth_saffron')): b.add((A.cloth('curtain', .95, .35, 3.3, m, 1, 3) + K.tube([(-.55, 0, 0), (.55, 0, 0)], .03, 6, 'gold')).move(0, -5.16, z1 - .30).rot('z', a + 90))
     for a0, rr2 in ((sa + 38, 9.4), (sa - 72, 8.4)):
         u = math.radians(a0); q = np.linspace(0, 1, 15); P0 = np.array([3.6 * math.cos(u), 3.6 * math.sin(u), z2 + .35]); gx, gy = rr2 * math.cos(u), rr2 * math.sin(u); P1 = np.array([gx, gy, float(g(gx, gy)) + 3.0]); c_ = P0 + (P1 - P0) * q[:, None] - np.c_[0 * q, 0 * q, 1.3 * np.sin(np.pi * q)]; b.add(P.buntings(c_, r, .6)).add(tube([(gx, gy, float(g(gx, gy)) - .5), (gx * 1.01, gy * 1.01, P1[2] + .15)], .06, 7, 'wood'))
     # 裾の砂・繕い
-    for k in range(5): b.add(A.fix(p, p.at(int(r.integers(1, 8)), r.uniform(-.4, .4)) , 1.72, A.stain(r, .2, 1.1), .05)); b.add(A.fix(c, c.at(int(r.integers(1, 8)), 1.4), zd + r.uniform(.4, 1.5), A.bricks(r, .4, .28) if k % 2 else A.patch(r, .45, .3, 'adobe_pale'), .022))
+    for k in range(5): b.add(A.fix(p, p.at(int(r.integers(1, 8)), r.choice([-.67, .67]) + r.uniform(-.06, .06)), 1.72, A.stain(r, .16, 1.1), .05)); b.add(A.fix(c, c.at(int(r.integers(1, 8)), 1.4), zd + r.uniform(.4, 1.5), A.bricks(r, .4, .28) if k % 2 else A.patch(r, .45, .3, 'adobe_pale'), .022))
     b.top = zt + pr[-1, 1] + 1.4; b.zd = zd; b.deck = [(zd, 4.9), (z1, 4.4), (z2, 3.0)]; return b, L
 def star(R): 
     a = np.linspace(0, 2 * np.pi, 11)[:-1] + np.pi / 2; q = np.where(np.arange(10) % 2 == 0, R, R * .45); o = np.c_[q * np.cos(a), q * np.sin(a)]; V = np.r_[np.c_[o, np.zeros(10)], [[0, 0, R * .32], [0, 0, -R * .32]]]; i = np.arange(10); j = (i + 1) % 10; return Mesh(V, np.r_[np.c_[i, j, np.full(10, 10)], np.c_[j, i, np.full(10, 11)]], names=['star_glow']).rot('x', 90) + K.tube(np.r_[np.c_[o, np.zeros(10)], [[*o[0], 0]]], .02, 5, 'gold').rot('x', 90)
@@ -138,7 +138,7 @@ def bath(g, T, world, seed=0):
         for j in range(7 if R > .8 else 5): a = 360 * j / (7 if R > .8 else 5); e = math.radians(48); b.add((_sg(.13 if R > .8 else .09)).rot('x', -90 + 48 + 90).move(0, -R * math.cos(e), R * .9 * math.sin(e)).rot('z', a).move(x, y, zr + .16)) 
     # 湯釜の煙突（裏）と焚き口
     b.add(lathe([(.62, gz - 1), (.60, .5), (.50, 3.6), (.44, 5.4), (.54, 5.5), (.54, 5.72), (.36, 5.72), (.36, 5.2), (1e-4, 5.2)], 18, 'adobe').move(-W / 2 + 1.0, D / 2 + .45, 0)).add(ring(.47, 4.7, .06, .12, 'terracotta', 18).move(-W / 2 + 1.0, D / 2 + .45, 0))
-    for k in range(4): b.add(A.stain(r, .3, 1.0, 'fur_dark').move(-W / 2 + 1.0 + r.uniform(-.2, .2), D / 2 + .45 - .48, 5.3)) if k < 2 else b.add(A.fix(p, p.at('front', r.uniform(-4, 4)), h - .55, A.stain(r, .2, 1.3), bt))
+    for k in range(4): b.add(A.stain(r, .3, 1.0, 'fur_dark').move(-W / 2 + 1.0 + r.uniform(-.2, .2), D / 2 + .45 - .48, 5.3)) if k < 2 else b.add(A.fix(p, p.at('front', (-1.95, 3.05)[k - 2]), h - .55, A.stain(r, .16, 1.3), bt))
     b.add(A.fix(p, p.at('left', -2.6), .9, A.bricks(r, .55, .4), bt)).add(A.fix(p, p.at('right', -1.6), .55, A.patch(r, .5, .28, 'adobe_pale'), bt)).add(A.fix(p, p.at('back', .2), 1.0, A.bricks(r, .6, .4), bt)); b.lamp(p, p.at('front', -1.75), 2.35, .5); b.lamp(p, p.at('front', 1.75), 2.35, .5); b.add(A.apron(p, T, *world, seed=seed, skip=[(p.at('front', -1.9), p.at('front', 1.9)), (p.at('left', 1.5), p.at('left', 2.9))])); b.zr = zr; b.fp = (W, D); return b, L
 def _sg(R): return lathe([(R * 1.25, -.04), (R * 1.25, .05), (R, .06), (R, -.04)], 12, 'plaster').rot('x', 90) + Mesh(star(R * 1.05).P * [1, .5, 1], star(R * 1.05).F[:20], names=['glass_teal']).move(0, -.05, 0)
 def north_gate(g, seed=0):
@@ -150,7 +150,7 @@ def north_gate(g, seed=0):
         s.add(A.shell(p, -2.6, 5.9, .34, ops, m, .035, coping=.0, dirt=.3)).add(A.slab(p, 5.35, .30, m)); s.nw = 100 * (sg + 1)
         for q in ops: s.window(p, q['s'], q['z'], q['w'], q['h'], 'pointed', 'glass_warm' if q['w'] > .4 else 'shade', 'lattice' if q['w'] > .4 else 'slit', .035)
         for sd in ('front', 'back', 'left', 'right'): s.add(A.fix(p, p.at(sd), 5.86, K.crenel(p.width(sd) + .1, .55, .5, .25, .3, 'step', m).move(0, .17, 0), .035)); s.add(A.fix(p, p.at(sd), 5.0, box(p.width(sd) + .2, .12, .16, .02, 'adobe_pale'), .035))
-        s.add(A.fix(p, p.at('front', .3), .9, A.bricks(r, .55, .4), .035)).add(A.fix(p, p.at('back', -.3), 1.0, A.patch(r, .5, .4), .035)); trim = H.trims(s, p, 5.0, .035, m, 1, True); s.lamp(p, p.at('front', -sg * .85), 2.9, .5); s.lamp(p, p.at('back', sg * .85), 2.9, .5); s.nl += 0
+        s.add(A.fix(p, p.at('front', .3), .9, A.bricks(r, .55, .4), .035)).add(A.fix(p, p.at('back', -.3), 1.0, A.patch(r, .5, .4), .035)); H.trims(s, p, 5.0, .035, m, 1, True, ops=ops); s.lamp(p, p.at('front', -sg * .85), 2.9, .5); s.lamp(p, p.at('back', sg * .85), 2.9, .5); s.nl += 0
         for q in s.parts:
             if q['type'] == 'lamp': q['name'] = f"{q['name']}_{(sg+1)//2}"
         for q in s.m: b.add(q, x, 0, 0)
@@ -166,5 +166,5 @@ def quay(g, W=7.0, z0=1.3, n=9, seed=0):
     for j in range(n):
         z = z0 - j * .19; a = W / 2 + j * .42; bb = 1.0 + j * .62; m = int(np.pi * (a + bb) / 2 / .72) + 2; t = np.linspace(np.pi, 2 * np.pi, m + 1)
         for k in range(m):
-            u = np.linspace(t[k] + .012, t[k + 1] - .012, 3); inn = max(0, 1 - .95 / bb); q = np.concatenate([np.c_[a * np.cos(u), bb * np.sin(u)], np.c_[(a - .75) * np.cos(u), max(bb - .75, .05) * np.sin(u)][::-1]]); dz = r.normal(0, .010); o.append(K.extrude(q, .9, (), 'rock_pale', z=z - .9 + dz).tint(r.uniform(-.16, .12) - (.35 if z < .12 else 0)))
+            u = np.linspace(t[k] + .006, t[k + 1] - .006, 3); inn = max(0, 1 - .95 / bb); q = np.concatenate([np.c_[a * np.cos(u), bb * np.sin(u)], np.c_[(a - .75) * np.cos(u), max(bb - .75, .05) * np.sin(u)][::-1]]); dz = r.normal(0, .010); o.append(K.extrude(q, .9, (), 'rock_pale', z=z - .9 + dz).tint(r.uniform(-.16, .12) - (.35 if z < .12 else 0)))
     e = np.linspace(np.pi, 2 * np.pi, 20); o.append(K.extrude(np.c_[(W / 2 - .5) * np.cos(e), .6 * np.sin(e)], .9, (), 'rock_pale', z=z0 - .9)); o.append(box(W - .8, 1.6, .9, 0, 'rock_pale', z=z0 - .9).move(0, .75, 0)); return join(o)

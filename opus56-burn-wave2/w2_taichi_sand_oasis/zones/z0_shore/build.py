@@ -9,7 +9,9 @@ def on_shore(deg, d):
     """泉の中心から見た角度 deg（東から反時計）の外岸で、水ぎわから d m の点"""
     a = math.radians(deg); q = np.linspace(20, 70, 1500); s = TR.shore(q * math.cos(a), q * math.sin(a)); i = np.where((q > 25) & (s > d))[0][0]; return q[i] * math.cos(a), q[i] * math.sin(a)
 Z.block(PX, PY, 1.6)
-for t in np.linspace(0, 1, 26): Z.block(-21.5 + 20 * t, -58.5 + 20.3 * t - 4 * math.sin(t * 3.14) * -1, .9)  # 姫の来た道
+from sim.stamps import WAY
+from sim.spring import spline
+for p in spline(WAY, 40): Z.block(p[0], p[1], 1.0)  # 姫の来た道
 # --- 灯りの石柱 ---
 def post(seed):
     q = np.random.default_rng(seed); m = K.box(.42, .42, .16, .03, 'rock_pale').move(0, 0, -.06) + K.lathe([(.0, .08), (.15, .08), (.13, .2), (.105, .30), (.10, .74), (.13, .80), (.18, .84), (.18, .89), (.0, .89)], 24, 'rock_pale') + K.lantern(.42, 'gold', 'lamp_glow').move(0, 0, .89) + K.moon_finial(.16).move(0, 0, 1.33); m = m + K.tube([(.10 * math.cos(a), .10 * math.sin(a), .34 + .055 * a) for a in np.linspace(0, 6.28 * 1.2, 40)], .007, 6, 'gold'); return m + sum((K.rock(q.uniform(.05, .11), int(q.integers(99)), 2, mat='rock_pale').move(q.uniform(-.35, .35), q.uniform(-.35, .35), .0) for _ in range(5)), K.Mesh())
@@ -56,6 +58,33 @@ qx, qy = on_shore(-72.5, 3.4); Z.proto('picnic', picnic(), type='prop'); Z.put('
 for i, (h, lod) in enumerate(((7.6, 0), (6.2, 0), (8.6, 1), (5.4, 1))): Z.proto(f'palm{i}', K.palm(h, 30 + i, lod=lod), type='tree', coll='cylinder')
 for k, (deg, d) in enumerate(((-44, 4.6), (-41, 7.4), (-37.5, 5.2), (-33, 8.2), (-46, 10.5), (-139, 7.0), (-143, 4.8), (-147, 8.8), (-151, 6.2))): x, y = on_shore(deg, d); Z.put(f'palm{k % 4}', x, y, yaw=r.uniform(0, 360), scale=r.uniform(.88, 1.12), sink=.1, tint=tint(r.normal(0, .03), 1.2, 110)); Z.block(x, y, .8)
 Z.mark('mid', 'a/右手の椰子', *on_shore(-39, 6.5), r=8); Z.mark('mid', 'b/左手の椰子', *on_shore(-145, 6.5), r=8)
+# --- 手前の砂に埋もれた物: 月の石、砂漠のバラ、割れた壺、道しるべ ---
+def crescent(R=.62, t=.17):
+    """欠けた石の三日月。外弧と内弧のあいだを厚みのある石にして、面に浅い月の輪を彫る"""
+    a = np.radians(np.linspace(62, 298, 44)); o = np.stack([R * np.cos(a), R * np.sin(a)], 1); b = np.radians(np.linspace(292, 68, 40)); q = np.stack([.24 * R + .80 * R * np.cos(b), .80 * R * np.sin(b)], 1); m = K.extrude(np.r_[o, q], t, (), 'rock_pale').move(0, 0, -t / 2)
+    for s in (-1, 1): m = m + K.tube([(.93 * R * math.cos(x), .93 * R * math.sin(x), s * t / 2) for x in np.radians(np.linspace(78, 282, 60))], .013, 6, 'gold') + sum((K.lathe([(0, 0), (.032, 0), (.026, .014), (0, .018)], 12, 'tile_turq').rot('x', 0 if s > 0 else 180).move(.84 * R * math.cos(x) - .03, .80 * R * math.sin(x), s * t / 2) for x in np.radians(np.linspace(110, 250, 9))), K.Mesh())
+    return m.rot('x', 90).rot('y', 18)
+def rubble(seed, n=9, R=.8): q = np.random.default_rng(seed); return sum((K.rock(q.uniform(.03, .13), int(q.integers(999)), 2, mat='rock_pale').move(q.normal(0, R * .45), q.normal(0, R * .45), q.uniform(-.02, .01)) for _ in range(n)), K.Mesh())
+def desert_rose(seed, n=34, R=.17):
+    q = np.random.default_rng(seed); m = K.Mesh()
+    for i in range(n): r1 = R * q.uniform(.35, .75); d = K.lathe([(0, -.010), (r1 * .8, -.008), (r1, 0), (r1 * .8, .008), (0, .010)], 14, 'rock_red' if i % 4 else 'plaster_rose').scale(1, q.uniform(.6, .9), 1).rot('x', q.uniform(25, 150)).rot('z', q.uniform(0, 360)); p = q.normal(0, R * .36, 3); m = m + d.move(p[0], p[1], abs(p[2]) * .8 + .02).tint(q.uniform(-.1, .12))
+    return m
+def broken_jar(seed=7):
+    n, k = 26, 30; th = np.linspace(0, 2 * np.pi, k + 1)[:-1]; h = np.linspace(0, 1, n); R = .05 + .20 * np.sin(np.pi * np.clip(h * .93 + .04, 0, 1)) ** .8 * (1 - .25 * h); e = .72 + .13 * np.sin(th * 2 + 1) + .07 * np.sin(th * 5) + .04 * np.sin(th * 11 + 2); f = lambda o: np.stack([np.stack([(np.interp(h * e[j], h, R) - o) * np.cos(th[j]), (np.interp(h * e[j], h, R) - o) * np.sin(th[j]), h * e[j] * .72 + o * .5], -1) for j in range(k)], 1)
+    a, b = f(0.), f(.016); m = K.grid(a, wrapv=True, mat='ceramic_blue') + K.grid(b, wrapv=True, flip=True, mat='terracotta') + K.grid(np.stack([a[-1], b[-1]]), wrapv=True, mat='terracotta'); q = np.random.default_rng(seed); m = m.rot('y', 66)
+    for _ in range(7): c = q.uniform(0, 6.28); u, v = np.meshgrid(np.linspace(-1, 1, 7), np.linspace(-1, 1, 7), indexing='ij'); s = q.uniform(.05, .10); g = np.stack([u * s * (1 + .3 * v), v * s * .8 * (1 - .3 * u), .03 - .10 * s * 4 * (u * u + v * v) * .3], -1); m = m + (K.grid(g, mat='ceramic_blue') + K.grid(g - [0, 0, .012], flip=True, mat='terracotta')).rot('x', q.uniform(-25, 25)).rot('z', q.uniform(0, 360)).move(.45 + q.uniform(-.3, .45), q.uniform(-.4, .4), .012)
+    return m
+def waypost(seed):
+    q = np.random.default_rng(seed); m = K.tube([(0, 0, -.3), (.01, .01, .5), (.03, -.01, 1.25)], .032, 9, 'wood_pale') + sum((K.rock(q.uniform(.07, .13), int(q.integers(99)), 2, mat='rock_pale').move(.13 * math.cos(a), .13 * math.sin(a), .03) for a in np.linspace(0, 5.4, 7)), K.Mesh())
+    for i, c in enumerate(('cloth_rose', 'cloth_saffron', 'cloth_teal')):
+        t = np.linspace(0, 1, 26); L = .55 - .07 * i; g = np.stack([np.stack([-t * L, .10 * np.sin(t * 7 + i * 2) * t + w * .2 * t, 1.16 - i * .10 - .20 * t ** 1.6 + .025 * np.sin(t * 9 + i) + w], -1) for w in np.linspace(-.035, .035, 5)], 1); m = m + K.grid(g, mat=c) + K.grid(g + [0, .003, 0], flip=True, mat=c) + K.tube([(.036 * math.cos(a), .036 * math.sin(a), 1.16 - i * .10 + .004 * a) for a in np.linspace(0, 12, 30)], .010, 5, c)
+    return m
+Z.proto('moonstone', crescent(), type='prop'); Z.proto('rubble0', rubble(1)); Z.proto('rubble1', rubble(2, 14, 1.1)); Z.proto('jar', broken_jar(), type='prop')
+for i in range(3): Z.proto(f'rose{i}', desert_rose(50 + i)); Z.proto(f'way{i}', waypost(70 + i), type='prop')
+def small(p, name, x, y, tag, r=1.6, **k): Z.put(p, x, y, **k); Z.block(x, y, .7); Z.mark('small', tag + name, x, y, r=r)
+small('moonstone', '砂に埋もれた月の石', 7.6, -43.4, 'a/', yaw=24, sink=.22); Z.put('rubble1', 7.7, -43.2, yaw=40, sink=.01); small('jar', '割れた壺', 10.6, -41.6, 'a/', yaw=150, sink=.11, r=1.2)
+small('rose0', '砂漠のバラ', 4.2, -43.6, 'a/', yaw=10, sink=.03, r=.8, scale=1.25); Z.put('rose1', 4.62, -43.85, yaw=80, sink=.02); Z.put('rose2', 3.9, -44.0, yaw=200, sink=.02, scale=.8); small('rose1', '砂漠のバラ', -11.2, -42.0, 'b/', yaw=30, sink=.03, r=.8, scale=1.3); Z.put('rose2', -11.6, -42.3, yaw=120, sink=.02)
+small('way0', '布を結んだ道しるべ1', .4, -49.4, 'a/', yaw=35); small('way1', '布を結んだ道しるべ2', -9.5, -45.4, 'b/', yaw=25); small('way2', '布を結んだ道しるべ3', -3.0, -41.6, 'b/', yaw=15); Z.put('rubble0', 11.0, -41.2, yaw=10, sink=.01)
 # --- 岸の草花 ---
 for i in range(5): Z.proto(f'reed{i}', K.tuft(1.0 + .22 * i, i, 30 + 5 * i, .30, 'reed', .013, .42)); Z.proto(f'grass{i}', K.tuft(.30 + .06 * i, 20 + i, 26, .45, 'grass_dry' if i % 2 else 'leaf_silver', .006, .7))
 for i, fl in enumerate(('flower_pink', 'flower_white', 'flower_violet', 'flower_pink')): Z.proto(f'bush{i}', K.shrub(.30 + .05 * i, 40 + i, 80, 'leaf_green' if i != 1 else 'leaf_silver', fl))
@@ -79,5 +108,5 @@ def fennec(res=.006):
         P = [(s * .024, -.168, .305), (s * .052, -.158, .352), (s * .078, -.150, .410)]; m = m + F.blob([('ell', (s * .050, -.158, .352), (.026, .011, .055)), ('cap', P[0], P[1], .022, .024), ('cap', P[1], P[2], .022, .004)], .012, res, 'camel', lambda G, d, s=s: np.maximum(d, -(np.linalg.norm((G - np.array([s * .052, -.172, .355])) / [.016, .012, .042], axis=-1) - 1) * .012), .03) + F.blob([('ell', (s * .052, -.161, .352), (.013, .004, .036))], .004, res * .7, 'plaster_rose', pad=.02)
         m = m + F.blob([('ell', (s * .024, -.216, .287), (.0088, .0070, .0095))], .002, .0025, 'hair_dark', pad=.01)
     return m + F.blob([('ell', (0, -.258, .258), (.0085, .0065, .0070))], .002, .0025, 'hair_dark', pad=.01) + F.blob([('ell', (.022, .272, .203), (.020, .026, .020))], .01, res, 'wood_dark', pad=.02)
-Z.proto('fennec', fennec(), type='character'); a = math.radians(PRINCESS['yaw']); fx, fy = PX - 1.05, PY - .62; Z.put('fennec', fx, fy, yaw=180 - PRINCESS['yaw'] - 6, sink=.004, interact=dict(pos=(0, 0, .3), action='pet')); Z.mark('story', 'b/姫を追うフェネック', fx, fy, r=1.6); Z.mark('trace', 'b/姫の足跡', -8, -42, r=4); Z.mark('trace', 'a/湿りと塩の境目', *on_shore(-80, 2.5), r=2.5); Z.mark('landmark', 'b/姫', PX, PY, z=1.0, r=3)
+Z.proto('fennec', fennec(), type='character'); a = math.radians(PRINCESS['yaw']); fx, fy = PX - 1.05, PY - .62; Z.put('fennec', fx, fy, yaw=180 - PRINCESS['yaw'] - 6, sink=.004, interact=dict(pos=(0, 0, .3), action='pet')); Z.mark('story', 'b/姫を追うフェネック', fx, fy, r=1.6); Z.mark('trace', 'b/姫の足跡', -7, -43.5, r=4); Z.mark('trace', 'b/フェネックの足跡', -5.4, -46, r=2); Z.mark('trace', 'a/湿りと塩の境目', *on_shore(-80, 2.5), r=2.5); Z.mark('landmark', 'b/姫', PX, PY, z=1.0, r=3)
 Z.save()

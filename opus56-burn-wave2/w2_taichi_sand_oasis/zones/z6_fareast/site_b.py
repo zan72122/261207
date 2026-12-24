@@ -20,7 +20,7 @@ def gate_():
     g = CL.gate(); pw = [dict(name=f'win{k}', type='window', pos=(x_, .4, 9.8), size=(4.2, 9.2, 1.), interact=dict(pos=(x_, -6, 1.5), action='light')) for k, x_ in enumerate((-36.2, -27.6, -18.8, 18.8, 27.6, 36.2))]; P('gate', g, 'building', [dict(name='portal', type='door', pos=(0, 1, 12.7), size=(14, 25.5, 3), interact=dict(pos=(0, -9, 1.5), action='open')), dict(name='moon', type='prop', pos=(0, -5.3, 43.), size=(9.6, 9.6, 2)), dict(name='tholos', type='tower', pos=(0, 16, 60), size=(21, 38, 21))] + [dict(name=f'brazier{k}', type='lamp', pos=(x_, -9.5, 8.6), size=(1.6, 2.2, 1.6), interact=dict(pos=(x_, -12, 1.5), action='light')) for k, x_ in enumerate((-43, -27.6, -9.5, 9.5, 27.6, 43))] + pw); Z.put('gate', GX, GY, z=GZ, yaw=GYAW, tint=tint(-.01, 1.7, 46)); mark('landmark', 'b', '彫り門', *gw(0, -4, 34), 75, '岩山を彫った幅90mの門。列柱・尖頭の大戸口・三日月の破風・円堂')
     D = 38.; foot = float(np.mean([Z.h(*gw(a, -D - 4)[:2]) for a in (-40, -20, 0, 20, 40)])); H = float(np.clip(GZ - foot + 1., 14, 34)); P('court', CL.forecourt(112., D, H), 'building', [dict(name='undergate', type='door', pos=(0, -D - 7, -H + 9.5), size=(8, 15, 1), interact=dict(pos=(0, -D - 12, -H + 1.5), action='open'))]); Z.put('court', GX, GY, z=GZ, yaw=GYAW, tint=tint(-.02, 1.6, 48)); mark('mid', 'b', '前庭と対の大階段', *gw(0, -D - 4, -4), 45, f'前庭の台。左右へ {H:.0f}m 降りる階段'); G_court = (D, H)
     P('camelgod', CL.camel_statue(), 'prop'); [Z.put('camelgod', *gw(s * 25, -21, .05), yaw=GYAW + s * 6, tint=tint(-.03, 1.7, 48)) for s in (-1, 1)]; mark('mid', 'b', '座るらくだの巨像', *gw(-25, -28, 7), 16, '門を守る高さ12mの石のらくだ。首に花輪')
-    fl = .06; q = gw(-19.5, -33.5, fl); P('lad8', ladder([0, 0, 0], [0, 2.4, 8.6], .8, .42), 'prop'); Z.put('lad8', *q, yaw=GYAW + 62); k = np.add(q[:2], rotv(0, 2.0, GYAW + 62)); Z.put('p_kid', *k, z=GZ + 7.0, yaw=GYAW + 62 + 180, scale=.7, interact=dict(pos=(0, -1, 1), action='greet')); who('p_point', *gw(-17.6, -34.5, fl), GYAW + 100); who('p_carry', *gw(-17.8, -31.6, fl), GYAW + 70); who('p_jar', *gw(-15., -33, fl), GYAW + 90); mark('story', 'b', '石のらくだに花輪をかける子', *k, GZ + 6, 11, 'はしごに登った子が巨像の首に花輪をかけ、下の大人が指さして見守る')
+    fl = .06; q = gw(-21.9, -33.0, fl); P('lad8', ladder([0, 0, 0], [0, 2.4, 8.6], .8, .42), 'prop'); Z.put('lad8', *q, yaw=GYAW + 62); k = np.add(q[:2], rotv(0, 1.30, GYAW + 62)); Z.put('p_kid', *k, z=GZ + 5.1, yaw=GYAW + 62 + 180, scale=.7, interact=dict(pos=(0, -1, 1), action='greet')); who('p_point', *gw(-19.3, -35.0, fl), GYAW + 108); who('p_carry', *gw(-19.4, -31.2, fl), GYAW + 70); who('p_jar', *gw(-17.2, -33, fl), GYAW + 90); mark('story', 'b', '石のらくだに花輪をかける子', *k, GZ + 6, 11, 'はしごに登った子が巨像の首に花輪をかけ、下の大人が指さして見守る')
     oc = [(-25, -23, 10.5), (25, -23, 10.5), (-19, -33.5, 3), (0, -16, 5)]
     def court(name, label, n, foot=1.2, kind='small', z=fl, note='', **k_):
         g = 0
@@ -59,7 +59,7 @@ def terraces():
                     while j < n - 1 and far[j]: j += 1
                     L = (j - i) * 4.
                     if 22 <= L <= 90 and i > 0 and j < n - 1 and nb < 5:
-                        a, b = q[max(i - 1, 0)], q[min(j + 1, n - 1)]; P(f'rope{nb}', CL.ropebridge([0, 0, 0], [b[0] - a[0], b[1] - a[1], 0]), 'bridge'); Z.put(f'rope{nb}', *a, z=z); m_ = (a + b) / 2; mark('mid', 'b', 'つり橋', *m_, z, 30, '崖の谷をまたぐ縄のつり橋'); nb += 1; i = j + 1; continue
+                        a, b = q[max(i - 1, 0)], q[min(j + 1, n - 1)]; P(f'rope{nb}', CL.ropebridge([0, 0, 0], [b[0] - a[0], b[1] - a[1], 0]), 'bridge'); Z.put(f'rope{nb}', *a, z=z); m_ = (a + b) / 2; mark('mid', 'b', 'つり橋', *m_, z, 48, '崖の谷をまたぐ縄のつり橋'); nb += 1; i = j + 1; continue
                     j = i
                 e = q[i + 1] - q[i]; m_ = (q[i] + q[i + 1]) / 2
                 if g[i] < 26 and not clash(*m_, z, 3, 3): Z.put('walk_l' if i % 4 == 1 else 'walk', *m_, z=z, yaw=math.degrees(math.atan2(e[1], e[0])), tint=hue(.05, .4)); seg.append(m_)
@@ -93,11 +93,11 @@ def terraces():
     for i in range(9): z, p = ok[int(r.integers(len(ok)))]; az = ST.azd(*p)[0]; Z.put('bunting', p[0] + 1.6 * math.sin(math.radians(az)) * -1, p[1] - 1.6 * math.cos(math.radians(az)), z=z + 5.5 + r.uniform(-.5, 1), yaw=-az, tint=hue()); (mark('small', 'b', '崖の洗濯物', p[0], p[1], z + 4.5, 11) if i < 4 else None)
 def caves_():
     """岩の面を無作為に探し、面が平らで急な所へ窓の列を彫る"""
-    for k in range(3): P(f'cave{k}', CL.caves(k, 3 + k), 'house', [dict(name=f'win{j}', type='window', pos=((j - (2 + k) / 2) * 4.6, .5, 4.2), size=(2.6, 5., .6), interact=dict(pos=((j - (2 + k) / 2) * 4.6, -1, 2), action='light')) for j in range(3 + k)])
+    for k in range(5): P(f'cave{k}', CL.caves(k, 3 + k % 3), 'house', [dict(name=f'win{j}', type='window', pos=((j - (2 + k % 3) / 2) * 4.6, .5, 4.2), size=(2.6, 5., .6), interact=dict(pos=((j - (2 + k % 3) / 2) * 4.6, -1, 2), action='light')) for j in range(3 + k % 3)])
     g = 0
     for _ in range(1500):
         if g >= 24: break
-        az, z = r.uniform(19.2, 28.3), r.uniform(108, 200); k = int(r.integers(3)); w = (3 + k) * 4.6 + 3; x, y, d = at(az, z)
+        az, z = r.uniform(19.2, 28.3), r.uniform(108, 200); k = int(r.integers(5)); w = (3 + k % 3) * 4.6 + 3; x, y, d = at(az, z)
         if d > 2600 or not bool(TR.visible(x, y, z + 6, n=120)[0]): continue
         f = facing(x, y, 8.); s = surfd(x, y, *f, w, (z - 13, z, z + 8), 7, -16, 40, 1.); fr = float(np.percentile(s[1], 12)); x, y = x - f[0] * fr, y - f[1] * fr
         if s[0].max() > fr + .6 or s[2].min() - fr > 13 or clash(x, y, z + 5, w * .8, 12): continue
@@ -140,6 +140,6 @@ def village():
     for n in ('p_walk', 'p_jar', 'p_carry', 'p_sit', 'p_staff'): near(n, '', 2, .7, who_=True)
     for _ in range(26): v = vil[int(r.integers(len(vil)))]; Z.put(f'crag{int(r.integers(3))}', v[0] + r.normal(0, 40), v[1] + r.normal(0, 30), yaw=r.uniform(0, 360), scale=r.uniform(.8, 3.4), sink=.4, tint=hue(.03, .4))
     q = [gw(s * 53, -44)[:2] for s in (-1, 1)]; e = gw(0, -150)[:2]; mark('trace', 'b', '崖からの落石', *vil[0], None, 14, '崖から転がった大岩のあいだに家が建つ')
-    for k_, s in enumerate(q): p = ST.route(GX - 260, GY - 330, GX + 260, GY + 60, 6., s, e); path_prints(p, 'steps', 4.6, 0, 1e9, .4); mark('trace', 'b', '村の踏み分け道', *p[len(p) // 2], None, 7, '大階段から村を抜ける踏み跡')
+    for k_, s in enumerate(q): p = ST.route(GX - 260, GY - 330, GX + 260, GY + 60, 6., s, e); path_prints(p, 'steps', 4.6, 0, 1e9, .4); mark('trace', 'b', '村の踏み分け道', *p[len(p) // 2], None, 9, '大階段から村を抜ける踏み跡')
     for _ in range(16): p = gw(r.uniform(-60, 60), r.uniform(-90, -20), r.uniform(20, 70)); Z.put('bird', *p, rot=(r.uniform(-15, 15), r.uniform(-20, 20), r.uniform(0, 360)), scale=r.uniform(1.6, 2.6), interact=dict(pos=(0, -1, 0), action='greet'))
     p = gw(20, -50, 45); mark('small', 'b', '崖の鳥', *p, 30)

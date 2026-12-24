@@ -56,14 +56,20 @@ def fit(b, p, late, mat, bat, zb=0., dmat='wood_dark', dopen=0., wood='wood'):
         elif q[0] == 'slit': b.window(p, q[1], q[2], q[3], q[4], q[5], 'shade', 'slit', bat)
         elif q[0] == 'patch': b.add(A.fix(p, q[1], q[2], A.patch(r, q[3], q[4], alt), bat))
         elif q[0] == 'brick': b.add(A.fix(p, q[1], q[2], A.bricks(r, q[3], q[4]), bat))
-def trims(b, p, z, bat, mat, spouts=2, vigas=True, sides=('front', 'right', 'left', 'back')):
+def clear_s(r, p, side, ops, m=.28, tries=14):
+    """開口の真上・真下を避けた壁の位置（雨だれや繕いの置き場）。無ければ None"""
+    for _ in range(tries):
+        u = p.at(side, r.uniform(-.44, .44) * p.width(side))
+        if all(abs(u - q['s']) > q['w'] / 2 + m for q in ops): return u
+    return None
+def trims(b, p, z, bat, mat, spouts=2, vigas=True, sides=('front', 'right', 'left', 'back'), ops=()):
     r = b.r
     for sd in sides:
         W = p.width(sd)
         if vigas:
             n = max(2, int(W / .72)); 
             for k in range(n): b.add(A.fix(p, p.at(sd, (k + .5 - n / 2) * W / n + r.normal(0, .03)), z - .34 + r.normal(0, .015), A.viga(r.uniform(.24, .42), r.uniform(.05, .068)), bat))
-    for k in range(spouts): sd = sides[int(r.integers(len(sides)))]; u = p.at(sd, r.uniform(-.38, .38) * p.width(sd)); b.add(A.fix(p, u, z + .02, A.spout(r), bat)).add(A.fix(p, u, z - .06, A.stain(r, r.uniform(.14, .3), r.uniform(.8, 1.9)), bat))
+    for k in range(spouts): sd = sides[int(r.integers(len(sides)))]; u = clear_s(r, p, sd, ops); (b.add(A.fix(p, u, z + .02, A.spout(r), bat)).add(A.fix(p, u, z - .06, A.stain(r, r.uniform(.14, .3), r.uniform(.8, 1.9)), bat)) if u is not None else None)
 def bay(b, p, sv, z, w=1.7, h=1.9, bat=0., mat='wood', glass='glass_warm'):
     """張り出し窓（格子の箱、持ち送り、小屋根）"""
     d = .62; o = [K.box(w + .10, d + .05, .10, .02, mat).move(0, -d / 2, 0), K.box(w + .10, d + .05, .08, .02, mat).move(0, -d / 2, h), K.box(w - .1, .03, h - .1, mat=glass).move(0, -.12, .08), K.lattice(w - .12, h * .62, .115, .022, .035, 'diamond', mat).move(0, -d, h * .34), K.box(w, .05, h * .30, .01, mat).move(0, -d, .08)]
@@ -94,7 +100,7 @@ def house(seed, w, d, floors, mat, roof, g, T, world, trimw='wood', door_u=0., l
     if stair: n0, blk = ext_stair(b, p, stair, h0, mat=mat, sgn=1 if r.random() < .5 else -1); notch.append((n0[0], n0[1], par + .02)); sk.append(blk)
     ops, late = [], []
     for sd in ('front', 'right', 'back', 'left'): o, l = facade(b, p, sd, 0, h0, mat, bat, lit, True, door_u if sd == 'front' else None, skip=sk if sd == stair else ()); ops += o; late += l
-    gz = min(float(np.min(g(*p.C(np.linspace(0, p.L, 24)).T))), 0.); b.add(A.shell(p, gz - .9, h0 + par, .30, ops, mat, bat, top=top, notch=notch, coping=.045)); b.add(A.slab(p, h0, .06, mat)).add(A.slab(p, .015, .2, 'adobe_dark', .1)); fit(b, p, late, mat, bat, dmat=r.choice(['wood_dark', 'wood_dark', 'copper', 'wood']), dopen=dopen, wood=trimw); trims(b, p, h0, bat, mat, int(r.integers(1, 4)), r.random() < .75)
+    gz = min(float(np.min(g(*p.C(np.linspace(0, p.L, 24)).T))), 0.); b.add(A.shell(p, gz - .9, h0 + par, .30, ops, mat, bat, top=top, notch=notch, coping=.045)); b.add(A.slab(p, h0, .06, mat)).add(A.slab(p, .015, .2, 'adobe_dark', .1)); fit(b, p, late, mat, bat, dmat=r.choice(['wood_dark', 'wood_dark', 'copper', 'wood']), dopen=dopen, wood=trimw); trims(b, p, h0, bat, mat, int(r.integers(1, 4)), r.random() < .75, ops=ops)
     if crown: 
         for sd in ('front', 'right', 'back', 'left'):
             if sd != stair: L = p.width(sd) - .1; b.add(A.fix(p, p.at(sd), h0 + par - .02, K.crenel(L, .42, .42, .26, .26, crown, mat).move(0, .16, 0), bat))
@@ -103,7 +109,7 @@ def house(seed, w, d, floors, mat, roof, g, T, world, trimw='wood', door_u=0., l
         fw, fd = (r.uniform(.90, .97), r.uniform(.90, .97)) if tower else (r.uniform(.56, .74), r.uniform(.62, .88)); pw, pd = cw, cd; cw, cd = max(cw * fw, 2.3), max(cd * fd, 2.3); sx = r.choice([-1, 1]) if not tower else 0; ox, oy = cx, cy; cx += sx * (pw - cw) / 2 * .93; cy += (pd - cd) / 2 * (.93 if not tower else 0); q = A.rrect(cw, cd, rr * .9); hk = floors[k]; m2 = mat if r.random() < .7 else pal; o2, l2 = [], []
         for sd in ('front', 'right', 'back', 'left'): o, l = facade(b, q, sd, 0., hk, m2, bat, lit, None, (-sx * cw * .28 if not tower else None) if sd == 'front' and not (bay_on and k == nx - 1) else None); o2 += o; l2 += l
         if bay_on and k == nx - 1: o2 = [o for o in o2 if not (q.side['front'][0] <= o['s'] <= q.side['front'][1])]; l2 = [l for l in l2 if not (q.side['front'][0] <= l[1] <= q.side['front'][1])]; o2.append(dict(s=q.at('front'), z=.75, w=1.1, h=1.2, kind='rect'))
-        sub = Bld(seed * 7 + k, None); sub.nw, sub.nd, sub.nl = b.nw, b.nd, b.nl; sub.add(A.shell(q, -.12, hk + par, .28, o2, m2, bat, top=(lambda s: .03 * np.sin(s * 2.1 + seed)), coping=.045)).add(A.slab(q, hk, .06, m2)).add(A.slab(q, .02, .2, 'adobe_dark', .1)); fit(sub, q, l2, m2, bat, dmat=r.choice(['wood_dark', 'copper', 'wood']), wood=trimw); trims(sub, q, hk, bat, m2, int(r.integers(1, 3)), r.random() < .7)
+        sub = Bld(seed * 7 + k, None); sub.nw, sub.nd, sub.nl = b.nw, b.nd, b.nl; sub.add(A.shell(q, -.12, hk + par, .28, o2, m2, bat, top=(lambda s: .03 * np.sin(s * 2.1 + seed)), coping=.045)).add(A.slab(q, hk, .06, m2)).add(A.slab(q, .02, .2, 'adobe_dark', .1)); fit(sub, q, l2, m2, bat, dmat=r.choice(['wood_dark', 'copper', 'wood']), wood=trimw); trims(sub, q, hk, bat, m2, int(r.integers(1, 3)), r.random() < .7, ops=o2)
         if bay_on and k == nx - 1: bay(sub, q, q.at('front'), .62, min(1.9, cw * .55), 1.75, bat, trimw)
         if crown and k == nx - 1:
             for sd in ('front', 'right', 'back', 'left'): sub.add(A.fix(q, q.at(sd), hk + par - .02, K.crenel(q.width(sd) - .1, .40, .40, .25, .24, crown, m2).move(0, .15, 0), bat))

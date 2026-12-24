@@ -8,7 +8,7 @@ SHOTS = {
     'face':     dict(pos=(2.6, -41.0, 1.95), at=(-1.2, -38.4, 1.62), fov=7.5, res=(1600, 2000), hero=True),
     'mid':      dict(pos=_C, at=(-14, 24, 9.5), fov=21, res=(2400, 1350), hero=False),
     'far':      dict(pos=_C, at=(163, 1245, 88), fov=23, res=(2400, 1350), hero=False),
-    'aerial':   dict(pos=(-95, -245, 215), at=(35, 95, 0), fov=56, res=(2400, 1600), hero=True),
+    'aerial':   dict(pos=(-112, -290, 228), at=(58, 260, 0), fov=56, res=(2400, 1600), hero=True),
     'material': dict(pos=(17.0, -44.5, 'g+1.0'), at=(9.0, -33.5, .05), fov=38, res=(2400, 1500), hero=False),
 }
 PRINCESS = dict(xy=(-1.3, -38.2), yaw=92.0)  # 立ち位置と進む向き（方位、北から東回り）

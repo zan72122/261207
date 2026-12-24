@@ -140,7 +140,7 @@ def house(seed, mat='adobe', kind=0):
     elif kind == 1: # かまぼこ屋根2つ
         for s in (-1, 1): a = np.linspace(0, PI, 11); R = w * .225; o.append(K.extrude(np.c_[R * np.cos(a), R * np.sin(a) * .85], d - .9, (), mat).rot('x', 90).move(s * w * .235, y0 + (d - .9) / 2, rz - .05))
     elif kind == 2: # 風採り塔
-        o.append(K.badgir(1.7, 3.4, mat).move(-w * .28, y0 + d * .16, rz)); parts.append(dict(name='badgir', type='tower', pos=(-w * .28, y0 + d * .16, rz + 1.7), size=(1.9, 3.4, 1.9)))
+        o.append(badgir(2., 3.6, mat).move(-w * .28, y0 + d * .16, rz)); parts.append(dict(name='badgir', type='tower', pos=(-w * .28, y0 + d * .16, rz + 1.7), size=(1.9, 3.4, 1.9)))
     else: # 低い丸屋根を並べる
         for s in (-1, 0, 1): o.append(K.dome(w * .15, 'hemi', 1, 14, mat, rings=7).move(s * w * .32, y0 + .2, rz - .05))
     # 外階段（右の壁ぞい、屋上へ）
@@ -157,8 +157,8 @@ def granary(seed, h=13., r=4.4, band='plaster'):
     """丸い土の穀物倉: 砲弾形の胴に足がかりの突起・白い帯・高い小扉・草ぶきの笠"""
     g = np.random.default_rng(seed); Hc = h * .80; prof = K.spline([(r * .93, 0), (r * 1.02, h * .12), (r * 1.0, h * .30), (r * .88, h * .50), (r * .66, h * .68), (r * .42, Hc)], 16); b = lathe(np.r_[[(r * .97, -3.)], prof, [(1e-4, Hc)]], 36, 'adobe'); b = K.wobble(b, .07, .9, seed); o = [b]; R = lambda z: float(np.interp(z, prof[:, 1], prof[:, 0]))
     n = 26; t = np.arange(n) / n * 2 * PI; o.append(blocks(np.c_[(r * 1.02) * np.cos(t), (r * 1.02) * np.sin(t), np.full(n, .1)], np.tile([.75, 2 * PI * r / n * 1.02, 1.1], (n, 1)), g, yaw=t, mat='rock', chip=.4))
-    for i, z in enumerate(np.arange(1.7, Hc - .6, .95)):
-        m = max(6, int(2 * PI * R(z) / 1.9)); 
+    for i, z in enumerate(np.arange(1.9, Hc - 1., 1.5)):
+        m = max(5, int(2 * PI * R(z) / 2.6)); 
         for k in range(m): a = (k + .5 * (i % 2)) / m * 2 * PI; o.append(K.quads(np.array([[0, -.28, 0], [0, .28, 0], [0, 0, .62], [.30, -.05, .12], [.30, .05, .12], [.18, 0, .5]]), [[0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5], [3, 4, 5, 5]], names=['adobe']).move(R(z) - .05, 0, z).rot('z', math.degrees(a)))
     z = h * .40; ring = lambda z, e, w, mt: lathe([(R(z) - .05, z), (R(z) + e, z + .03), (R(z + w) + e, z + w - .03), (R(z + w) - .05, z + w)], 36, mt); o += [ring(z, .10, .34, band), ring(z + 1.35, .10, .26, band), ring(h * .74, .10, .3, 'plaster_rose')]
     m = 18; o += [box(.5, .16, .5, .03, 'plaster' if k % 2 else 'plaster_rose').move(0, 0, -.25).rot('y', 45).rot('z', 90).move(R(z + .85) + .02, 0, z + .85).rot('z', 360 * k / m) for k in range(m)]
@@ -216,3 +216,15 @@ def pond(H, cx, cy, r, seed=0, nt=48):
 def strip(H, path, prof, mat='sand_pile', tn=None):
     """道筋に沿って地面へ垂らす帯（轍・あぜ・踏み跡）。prof=[(横, 地面からの高さ)]"""
     p = np.asarray(path, float); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; n = np.c_[-d[:, 1], d[:, 0]]; q = np.asarray(prof, float); X, Y = p[:, None, 0] + n[:, None, 0] * q[None, :, 0], p[:, None, 1] + n[:, None, 1] * q[None, :, 0]; z0 = float(H(p[0, 0], p[0, 1])); e = np.ones(len(p)); e[0] = e[-1] = 0; Zz = H(X, Y) + q[None, :, 1] * e[:, None] - .04 * (1 - e[:, None]); m = grid(np.stack([X - p[0, 0], Y - p[0, 1], Zz - z0], -1), mat=mat); m.T = np.tile(np.asarray(tn if tn is not None else np.zeros(len(q)), 'f4'), len(p)); return m, (p[0, 0], p[0, 1], z0)
+def spire(seed, r, H, down=26., nt=64, mat='rock_red'):
+    """岩の塔: 大小三本が裾でつながる。硬い層が張り出し、頂へ細り、わずかに傾く"""
+    g = np.random.default_rng(seed); o = []
+    for k, (hk, rk) in enumerate(((1., 1.), (g.uniform(.5, .66), .72), (g.uniform(.26, .4), .62))):
+        h, rr = H * hk, r * rk; a = g.uniform(0, 6.28); cx, cy = (0, 0) if k == 0 else (r * 1.25 * math.cos(a), r * 1.25 * math.sin(a)); t = np.linspace(0, 2 * PI, nt, endpoint=False); p = g.uniform(0, 6.28, 8); la = g.uniform(0, 6.28); ln = g.uniform(.10, .30) * rr; base = 1 + .13 * np.sin(2 * t + p[0]) + .09 * np.sin(3 * t + p[1]); fl = .10 * np.abs(np.sin(4.5 * t + p[2])) + .05 * np.abs(np.sin(9.5 * t + p[3])) + .02 * np.sin(23 * t + p[4]); zz = np.r_[np.linspace(-down, 0, 5)[:-1], h * np.linspace(0, 1, 34)]; rows = []; hl = np.sort(g.uniform(.12, .94, 5)); wl = g.uniform(.025, .05, 5); am = g.uniform(.05, .15, 5)
+        for z in zz:
+            u = np.clip(z / h, 0, 1); led = float((am * np.exp(-((u - hl) / wl) ** 2)).sum()); nar = 1 - .50 * u ** 1.15 + .95 * (1 - u) ** 5 + led + (0 if z > 0 else -z / down * .9); cap = math.sqrt(max(1 - max(0, (u - .90) / .10) ** 2, 1e-6)); R = rr * base * nar * cap * (1 - fl * (1.3 - .6 * u) + .02 * np.sin(9 * t + 14 * u + p[5])); rows.append(np.c_[cx + R * np.cos(t) + ln * u ** 1.5 * math.cos(la), cy + R * np.sin(t) + ln * u ** 1.5 * math.sin(la), np.full(nt, z) + (.012 * h * np.sin(3 * t + p[6]) * (1 - cap * 0) if 0 < u < .9 else 0)])
+        o.append(K.wobble(grid(np.stack(rows), wrapv=True, flip=True, mat=mat), .7, .13, seed + k))
+    return join(o)
+def badgir(w, h, mat):
+    """風採り塔: 詰まった胴と、上の三分の一だけの縦の口、庇と小さな冠"""
+    hb = h * .56; o = [box(w, w, hb, .05, mat, taper=.04), box(w * .74, w * .74, h * .34, 0, 'shade').move(0, 0, hb), box(w * 1.12, w * 1.12, .16, .04, mat).move(0, 0, hb - .05), box(w * 1.14, w * 1.14, .20, .04, mat).move(0, 0, h * .90)] + [box(w * .20, w * .17, h * .36, 0, mat).move(u * w * .40, -w * .41, hb).rot('z', 90 * k) for k in range(4) for u in (-1, 0, 1)] + [cyl(.05, w + .7, 6, mat='wood').rot('x', 90).move(u * w * .28, w / 2 + .35, hb * .72) for u in (-1, 1)]; return join(o + [K.dome(w * .36, 'pointed', 1, 12, mat, rings=6).move(0, 0, h * .96)])

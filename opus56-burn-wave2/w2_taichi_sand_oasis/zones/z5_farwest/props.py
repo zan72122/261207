@@ -8,8 +8,8 @@ def register(Z, g):
     def P(n, m, type=None, it=None, parts=(), coll='box'): Z.proto(n, m, type=type, parts=parts, coll=coll); IT[n] = it
     pet, greet, opn, light, ring = [dict(pos=p, action=a) for p, a in (((0, -1.3, 1.2), 'pet'), ((0, -1., 1.3), 'greet'), ((0, -.8, .6), 'open'), ((0, -.6, 1.2), 'light'), ((0, -1., 1.5), 'ring'))]
     # 木と草
-    for k in range(3): P(f'palm_n{k}', K.palm([8.5, 10.5, 7.][k], 11 + k, lod=1, lean=[.16, .10, .26][k]), 'tree', coll='cylinder')
-    for k in range(4): P(f'palm_f{k}', K.palm([9.5, 12., 8., 10.5][k], 31 + k, lod=2, lean=[.2, .1, .3, .14][k]), 'tree', coll='cylinder')
+    for k in range(3): P(f'palm_n{k}', K.palm([8., 10., 6.5][k], 11 + k, lod=1, lean=[.16, .10, .26][k]).scale(1.22, 1.22, 1), 'tree', coll='cylinder')
+    for k in range(4): P(f'palm_f{k}', K.palm([9., 11.5, 7.5, 10.][k], 31 + k, lod=2, lean=[.2, .1, .3, .14][k]).scale(1.25, 1.25, 1), 'tree', coll='cylinder')
     P('reed_a', K.tuft(1.7, 1, 22, .22, w=.02)); P('reed_b', K.tuft(1.2, 2, 18, .4, w=.018)); P('grass_a', K.tuft(.55, 3, 16, .8, 'grass_dry', .014)); P('grass_b', K.tuft(.4, 4, 14, 1., 'leaf_silver', .013)); P('shrub_a', K.shrub(.8, 1, 24, 'leaf_silver')); P('shrub_b', K.shrub(.7, 2, 22, 'leaf_green', 'flower_pink')); P('fig', join([tube([(0, 0, -.6), (.1, 0, 1.2), (.5, .1, 2.4)], [.16, .13, .06], 7, 'wood'), tube([(.1, 0, 1.2), (-.6, -.2, 2.3)], [.1, .05], 6, 'wood')] + [K.shrub(1.5, 5 + k, 34, 'leaf_green').scale(1, 1, .8).move(*p) for k, p in enumerate(((.5, .1, 1.7), (-.7, -.2, 1.8), (0, .4, 2.3)))]), 'tree')
     for k in range(4): P(f'rock_{k}', K.rock([.35, .6, 1.1, 1.9][k], 20 + k, 2 if k > 1 else 1, mat=['rock_pale', 'rock', 'rock', 'rock'][k]))
     for k in range(3): P(f'rockr_{k}', K.rock([1.2, 2.6, 5.][k], 40 + k, 2, mat='rock_red'))

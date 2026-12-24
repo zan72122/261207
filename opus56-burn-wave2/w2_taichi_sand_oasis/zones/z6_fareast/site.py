@@ -21,7 +21,9 @@ class Cliff:
         k = np.argmax(s.C >= z, 1); ok = s.C[:, -1] >= z; k0 = np.maximum(k - 1, 0); i = np.arange(len(s.az)); h0, h1 = s.C[i, k0], s.C[i, k]; t = np.clip((z - h0) / np.maximum(h1 - h0, 1e-3), 0, 1); return np.where(ok, s.d[k0] + 4. * t * (k > 0), np.nan)
     def env(s, z, w=14., sm=9.):
         """谷を埋めた道の線（手前側の包絡）"""
-        f = s.front(z); f = np.where(np.isnan(f), np.nanmax(f), f); m = 2430 * math.radians(.02); return nd.gaussian_filter1d(nd.minimum_filter1d(f, max(3, int(w / m))), sm / m), f
+        f = s.front(z); f = np.where(np.isnan(f), np.nanmax(f), f); m = 2430 * math.radians(.02); e = nd.gaussian_filter1d(nd.minimum_filter1d(f, max(3, int(w / m))), sm / m)
+        for _ in range(3): e = nd.gaussian_filter1d(np.minimum(e, f), sm / m * .5)  # 岩に潜る所は手前へ寄せ直す
+        return np.minimum(e, f), f
     def at(s, arr, az): return np.interp(az, s.az, arr)
 def yaw_of(fx, fy): return math.degrees(math.atan2(fx, -fy))  # 正面 -y が向く水平方向 (fx,fy) → yaw
 def route(x0, y0, x1, y1, step, a, b, keep=None, k=.17):

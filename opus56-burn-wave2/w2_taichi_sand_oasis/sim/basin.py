@@ -7,6 +7,10 @@ from core.shade import shade
 from sim.dunes import Dunes, fractal
 def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 def gauss(X, Y, x, y, sx, sy=None): return np.exp(-.5 * (((X - x) / sx) ** 2 + ((Y - y) / (sy or sx)) ** 2))
+def shoulder(X, Y, h):
+    """全景の立ち位置の肩: 風の計算のあいだに南の砂丘が立ち位置へ動いてくるので、視野のくさびの中だけ「目線の下」に抑える。
+    もとの斜面と 14.8 度の規則面の滑らかな小さい方なので、安息角は超えない"""
+    f = smooth(1.0, .45, np.hypot((X - 2) / 44, (Y + 50 + 4 * np.sin(X * .09)) / 40)) * smooth(-33, -38, Y); c = 1.25 + .265 * np.maximum(-37 - Y, 0) - .045 * np.maximum(-64 - Y, 0) + .35 * np.sin(X * .11 + Y * .05); return h * (1 - f) + f * np.where(h > c - 3, smin(h, c, 1.6), h)
 def pick():  # 砂丘列の中で、窪地にふさわしい場所を点数で選ぶ
     d = np.load(cache('dunes_L3.npz')); h = d['h']; dx = float(d['dx']); n = h.shape[0]; from scipy import fft as sf
     f = np.fft.fftfreq(n) * n * dx; X, Y = np.meshgrid(f, f, indexing='ij'); r = np.hypot(X, Y); az = np.degrees(np.arctan2(X, Y)) % 360
@@ -32,7 +36,7 @@ if __name__ == '__main__':
     from scipy.ndimage import gaussian_filter as gf; bl = smooth(3, 9, d) * smooth(34, 26, np.hypot(X, Y - 12.5)); floor = floor * (1 - bl) + gf(floor, 4.5 / dx) * bl  # 盛り土の中心の折れ目を消す
     h = h * outer + floor * (1 - outer); keep = 1 - smooth(6, 26, d + wob * .4) * smooth(30, 46, np.hypot(X, (Y - 27) * .8)); kv = np.ones(h.shape); kv[w] = smooth(4, 14, np.min([np.hypot(vx - q[0], vy - q[1]) for q in Q], 0)); keep = np.maximum(keep, 1 - kv)
     bed = np.where(keep > .02, h - .25 - 6 * (1 - keep), -40.); ti.init(arch=ti.cpu, cpu_max_num_threads=4, random_seed=3); D = Dunes(n, dx, bed=bed); D.h.from_numpy(h.astype('f4')); D.S.copy_from(D.h)
-    t = D.run(it, 7.0, .42, ((196, .6), (168, .25), (226, .15)), 5, cap=2.8, episode=70); H = D.h.to_numpy(); H = H * (1 - keep) + h * keep
+    t = D.run(it, 7.0, .42, ((196, .6), (168, .25), (226, .15)), 5, cap=2.8, episode=70); H = D.h.to_numpy(); H = shoulder(X, Y, H * (1 - keep) + h * keep)
     from scipy.ndimage import gaussian_filter as g2; Hs = g2(H, 1.7 * .95 / dx); wc = smooth(.05, .16, g2(np.abs(H - Hs), .8)); H = Hs * (1 - wc) + H * wc  # 数値のさざなみだけ均し、稜線の鋭さは残す
     np.savez(cache('patch_N2.npz'), x0=x0, y0=y0, dx=dx, h=H.astype('f4'), fade=130., slide=np.clip(D.slide.to_numpy(), 0, 4).astype('f4'), dep=np.clip(D.dep.to_numpy(), 0, 8).astype('f4'))
     shade(H, dx, az=80, el=10.5, size=1000, out=cache('basin1.png')); print(f'N2 {n} {dx} {it}回 {t:.0f}s 高さ {H.min():.1f}..{H.max():.1f}')

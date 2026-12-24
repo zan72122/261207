@@ -59,12 +59,12 @@ q = W((-5.6, -7.6)); take(q[0], q[1], 5.5); q = W(A['camp']); take(q[0], q[1], 5
 def ring(name, label, n, lo, hi, side=None, foot=.8, area='a', z=surf, nd=3., sink=.03, sc=(.9, 1.15), rot=None, note='', kind='small', cx=None, slope=.35, rr=3.5):
     """目玉のまわりの輪に、重ならず・見える所を選んで置く"""
     cx = cx or (sx, sy, syaw); got = 0
-    for _ in range(400):
+    for _ in range(400 if foot < 5 else 4000):
         if got >= n: break
         a, d = r.uniform(0, 2 * np.pi), lo + (hi - lo) * r.random() ** 1.3; X, Y = d * math.cos(a) * 1.25, d * math.sin(a)
         if side and Y * side > .3 * d: continue
         x, y = [p + q for p, q in zip(cx[:2], rotv(X, Y, cx[2]))]
-        if not free(x, y, foot) or ST.need(x, y) > nd and _ < 250: continue
+        if not free(x, y, foot) or ST.need(x, y) > nd and _ < (250 if foot < 5 else 2000): continue
         h = [float(z(x + foot * math.cos(b), y + foot * math.sin(b))) for b in (0, 1.57, 3.14, 4.71)]
         if max(h) - min(h) > slope * 2 * foot: continue
         s = r.uniform(*sc); yw = r.uniform(0, 360); Z.put(name, x, y, z=float(z(x, y)) - sink * s, yaw=yw, scale=s, tint=hue(), **({} if rot is None else dict(rot=(*rot, yw)))); take(x, y, foot); got += 1
@@ -76,7 +76,7 @@ for k, s in enumerate((1.0, 1.0, 1.0)): P(f'ammo{k}', ammonite(1., 2.4 + .3 * k,
 ring('ammo0', '渦巻き貝の石', 3, 16, 60, foot=2., sc=(.9, 2.1), sink=.28, rot=(8, 6), nd=2); ring('ammo2', '渦巻き貝の石', 2, 18, 60, foot=1.6, sc=(.7, 1.4), sink=.2, rot=(-12, 5)); ring('scal0', '扇貝の石', 3, 14, 50, foot=1.2, sc=(.8, 1.8), sink=.18, rot=(-22, 0)); ring('scal1', '扇貝の石', 3, 12, 44, foot=1., sc=(.7, 1.3), sink=.12, rot=(-30, 8))
 ring('barrel', '樽', 3, 11, 30, foot=.7); ring('barrel', '転がった樽', 3, 12, 40, foot=.8, rot=(90, 0), sink=-.33); ring('barrel_b', 'こわれた樽', 3, 12, 40, foot=.8, rot=(74, 0), sink=-.22); ring('crate_d', 'なつめ椰子の木箱', 2, 11, 24, -1, foot=.8); ring('crate', '木箱', 3, 11, 30, foot=.8, rot=(0, 6)); ring('pots0', '壺', 2, 11, 24, -1, foot=1.2); ring('basket', '籠', 3, 10, 24, -1, foot=.5); ring('sacks0', '麻袋', 2, 11, 24, -1, foot=1.1); ring('laundry0', '洗濯物', 2, 13, 26, foot=3., rr=5); ring('post', '街灯', 3, 12, 28, foot=.6, rr=5); ring('rugset', '敷物', 2, 11, 24, -1, foot=1.6)
 ring('fire', 'たき火', 1, 12, 22, -1, foot=1.8, kind='trace', note='毎晩たき火をする輪の跡'); 
-P('tent0', SA.nomadtent(0), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); P('tent1', SA.nomadtent(1), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); ring('tent1', '船のそばの野営', 1, 24, 40, -1, foot=6.5, kind='mid', nd=2, slope=.2, sc=(1, 1), rr=9); ring('tent0', '黒い天幕', 1, 26, 46, foot=6.5, kind='mid', nd=4, slope=.2, sc=(1, 1), rr=9)
+P('tent0', SA.nomadtent(0), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); P('tent1', SA.nomadtent(1), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); ring('tent1', '船のそばの野営', 1, 22, 60, -1, foot=6.5, kind='mid', nd=2, slope=.085, sc=(1, 1), rr=9); ring('tent0', '黒い天幕', 1, 24, 70, foot=6.5, kind='mid', nd=4, slope=.085, sc=(1, 1), rr=9)
 ring('boat', '砂に上がった小舟', 3, 18, 60, foot=2.8, kind='mid', nd=2, sc=(1., 1.25), rot=(7, 3), sink=.12, note='船の小舟。椰子の実の物置になっている'); ring('palm_a', '船の椰子', 3, 14, 34, foot=1., kind=None, sc=(.9, 1.2)); ring('palm_b', '船の椰子', 3, 14, 40, foot=1., kind=None, sc=(.8, 1.1)); q = W((-6, 14)); mark('mid', 'a', '足場と縄ばしご', *W(A['plat']), 7, '船腹の穴を戸口にした人の足場。日よけと縄ばしご'); ring('c_sit', 'すわるらくだ', 2, 16, 34, -1, foot=1.8, rr=4); ring('stone1', '丸い石', 0, 10, 60, foot=.6)
 P('planks', join([slab(np.array([[[-L / 2, y - .2, .05], [-L / 2, y + .2, .05]], [[L / 2, y - .2, .05 + q], [L / 2, y + .2, .05 + q]]]), .09, m).rot('z', a) for L, y, q, a, m in ((3.4, 0, .1, 12, 'wood_pale'), (2.6, .7, .3, -24, 'wood'), (3., -.7, .0, 51, 'wood_dark'), (1.6, .2, .5, 100, 'wood'))]), 'prop'); ring('planks', '落ちた船板', 5, 9.5, 30, foot=1.4, kind='trace', sink=.02, note='はがれて砂に散った船板')
 # 物語: 船長ごっこ

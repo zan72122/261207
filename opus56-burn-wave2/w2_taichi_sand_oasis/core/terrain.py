@@ -33,7 +33,7 @@ class Terrain:
             m = (w > 0) & ~hid
             if m.any(): z[m] = z[m] * (1 - w[m]) + w[m] * sample(p.h, (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx)
         for (cx, cy, c, sn, R, ox, dx, D, g) in s.stamps:  # MPM の崩れ跡の刻印（局所座標 u=斜面の下り向き）
-            m = np.abs(x - cx) + np.abs(y - cy) < R
+            m = (x - cx) ** 2 + (y - cy) ** 2 < R * R
             if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = (a * c + b * sn) / dx + ox, (-a * sn + b * c) / dx + D.shape[1] / 2; ok = (u > 0) & (v > 0) & (u < D.shape[0] - 1) & (v < D.shape[1] - 1); q = np.zeros(a.shape, np.float32); q[ok] = sample(D, u[ok], v[ok], cubic=False); z[m] += q * g
         for p in s.rocks:  # 岩: 砂の面に吹き寄せの増減を足し、岩肌が上に出る所は岩
             w = p.weight(x, y); m = w > 0
@@ -41,7 +41,7 @@ class Terrain:
         return z
     def rock(s, x, y, z):
         """岩が表に出ている度合い 0..1"""
-        r = np.zeros(np.shape(x), np.float32)
+        x, y, z = np.broadcast_arrays(np.atleast_1d(x).astype(float), np.atleast_1d(y).astype(float), np.atleast_1d(z).astype(float)); r = np.zeros(x.shape, np.float32)
         for p in s.rocks:
             w = p.weight(x, y); m = w > .5
             if m.any(): r[m] = np.maximum(r[m], smooth(-.45, -.05, sample(p.h, (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx) - z[m]))

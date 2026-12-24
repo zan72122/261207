@@ -88,6 +88,6 @@ if __name__ == '__main__':
     t2 = time.time(); n = h.shape[0]; sand0 = np.maximum(base, np.minimum(R, base)); D = Dunes(n, dx, bed=np.minimum(R, 1e4)); D.h.from_numpy(np.maximum(R, base).astype('f4')); D.S.copy_from(D.h); D.run(48 if w == 'R' else 160, 40. if w == 'R' else 8., 2.2 if w == 'R' else .45, ((196, .6), (168, .25), (226, .15)), 5, cap=2.6, episode=24 if w == 'R' else 45, log=False)
     H = D.h.to_numpy(); full = np.maximum(R, base); from scipy import ndimage as nd2
     near = np.clip(nd2.gaussian_filter((R > base + 2).astype('f4'), (170. if w == 'R' else 26.) / dx) * 3.5, 0, 1); drift = nd2.gaussian_filter(np.clip(H - full, -8, 25), 2.2 if w == 'R' else 1.2) * near  # 岩のまわりだけ、砂丘の移動でなく吹き寄せだけを残す
-    if w == 'R': XX, YY = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(h.shape[1]) * dx, indexing='ij'); drift *= smooth(1300, 1900, np.hypot(XX, YY))
+    if w == 'R': XX, YY = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(h.shape[1]) * dx, indexing='ij'); drift *= smooth(1300, 1900, np.hypot(XX, YY)); R = np.where(np.hypot(XX, YY) < 480, -60., R)  # 泉のまわりに岩は無い（古い砂面が顔を出すのを防ぐ）
     np.savez(cache(f'rock_{w}.npz'), x0=x0, y0=y0, dx=dx, h=R.astype('f4'), top=H.astype('f4'), drift=drift.astype('f4'), fade=fade)
     print(f'岩 {w}: {h.shape} 準備 {t1-t0:.0f}s 浸食 {t2-t1:.0f}s 砂 {time.time()-t2:.0f}s 高さ {H.min():.0f}..{H.max():.0f} 岩の占有 {(R>base).mean():.3f}'); shade(H, dx, az=80, el=10.5, size=900, out=cache(f'rock_{w}.png'))
