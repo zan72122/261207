@@ -4,8 +4,8 @@
 
 | 区画 | 目玉 | 中物 | 小物 | 痕跡 | 物語 |
 |---|---|---|---|---|---|
-| A 港町 | 帆立貝の灯台 `Lighthouse` (-78,-90) | 倉庫 6 `Ware` (x −146..−86, z −104)、税関塔、船乗りの中庭、踏み車の起重機 4 `Crane`、桟橋 6 `Pier`、巻貝の噴水、市場の店 2、東岸の宿 3 | 係留した舟 12・帆走する舟 6・天幕 16 `Stall`・岸壁灯・貝の飾り綱・木箱・樽・籠・干し網・荷車・シャコ貝 | 岸壁の喫水線の付着（encrust）、係留綱、荷車の轍、泡の柱が残した真珠の列 | 荷車からこぼれた真珠を小魚の行列が 1 粒ずつ灯台へ運ぶ (-84,-100)→(-76,-92) |
-| B 丘の街 | 珊瑚色の貝の大聖堂 `Cathedral` (-98,-167)、広場の高さ y=33.5 | 段々の街路 `Ring` −1..2 と道 W・E の敷地 `Lot`: 破風・貝ヴォールト・望楼・円い家・積み重ね・小塔・屋上庭園・屋上の小楼・中庭・店・塀の庭・鐘楼、階段路の屋根つき渡り橋 12 | 階段状の庭の花壇・街灯・洗濯物・荷車・露店・樽・籠・木箱・鉢・鉢木・ベンチ・水盤・渡し亀・海藻の干し場・金の魚群 | 石畳の轍、擁壁の海藻とフジツボ（encrust）、階段下の砂だまり | 洗濯物の綱を引っかけたまま飛ぶマンタの子と、追うタツノオトシゴ 5 (-82,39,-135) |
+| A 港町 | 帆立貝の灯台 `Lighthouse` (-78,-90) | 倉庫 6 `Ware` (x −146..−86, z −104)、税関塔、船乗りの中庭、踏み車の起重機 4 `Crane`、桟橋 6 `Pier`、巻貝の噴水、市場の店 2、東岸の宿 3 | 係留した舟 12・帆走する舟 6・天幕 16 `Stall`・岸壁灯・貝の飾り綱・木箱・樽・籠・干し網・荷車・シャコ貝 | 岸壁の喫水線の付着（encrust）、係留綱、泡の柱が残した真珠の列 | 荷車からこぼれた真珠を小魚の行列が 1 粒ずつ灯台へ運ぶ (-84,-100)→(-76,-92) |
+| B 丘の街 | 珊瑚色の貝の大聖堂 `Cathedral` (-98,-167)、広場の高さ y=33.5 | 段々の街路 `Ring` −1..2 と道 W・E の敷地 `Lot`: 破風・貝ヴォールト・望楼・円い家・積み重ね・小塔・屋上庭園・屋上の小楼・中庭・店・塀の庭・鐘楼、階段路の屋根つき渡り橋 12 | 階段状の庭の花壇・街灯・洗濯物・荷車・露店・樽・籠・木箱・鉢・鉢木・ベンチ・水盤・渡し亀・海藻の干し場・金の魚群 | 擁壁の海藻とフジツボ、壁の吐水口の下に連なる真珠（encrust）、階段下の砂だまり | 洗濯物の綱を引っかけたまま飛ぶマンタの子と、追うタツノオトシゴ 5 (-82,39,-135) |
 | C 海藻の森 | 七本縒りの大海藻と灯守の家 `GrandKelp` (-159,-198) | 空き地 5 か所 `Glade`（干し場 (-176,-122)、灯の輪 (-181,-159)、大海藻の根元、尾根の真珠の見張り台 `PearlWatch` (-170,-232)、谷の集落 (-110,-246)）とその森の家、木の上の家 9（灯守の家を含む）`TreeHouse`、マンタの編隊 7 | 吊り橋・クラゲの街灯・漂うクラゲ灯・海藻の干し場・魚群・岩礁・サンゴ・海草・道端の貝・街の外壁の根元の礁 | 泡の柱と真珠の列、寄せられた落ち葉、亀のひれ跡 | クラゲ灯を下げた先生亀に、貝の帽子の子亀たちがついて歩く（光る道 `PtsF`、(-165,-150) 付近） |
 
 ## 街の作り方（規則の流れ）
@@ -17,23 +17,23 @@
 ## --stats（自分の区画だけの実行）
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
-| R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/24 (conch fountain×1, customs tower×1, harbour inn×3, market shop×2, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 18種/156 (anchor×3, basket×18, boat hauled out on rollers×8, cask×15, clam×2, crate×11, drying net×8, flower pot×4, gangplank×12, gear of the strand×14, hand cart×4, kelp drying rack×2, market stall×15, moored shell boat×12, quay lamp×13, sailing shell boat×6, shell garland×6, weir of stakes×3) | 7種/30 (bubble column with pearls×3, cart ruts along the quay×1, heap of shells×4, mooring ropes×12, rollers×8, sand ribbed by the current×1, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
-| R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/277 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×33) | 3種/3 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
+| R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/24 (conch fountain×1, customs tower×1, harbour inn×3, market shop×2, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 18種/156 (anchor×3, basket×18, boat hauled out on rollers×8, cask×15, clam×2, crate×11, drying net×8, flower pot×4, gangplank×12, gear of the strand×14, hand cart×4, kelp drying rack×2, market stall×15, moored shell boat×12, quay lamp×13, sailing shell boat×6, shell garland×6, weir of stakes×3) | 6種/29 (bubble column with pearls×3, heap of shells×4, mooring ropes×12, rollers×8, sand ribbed by the current×1, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
+| R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/277 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×33) | 3種/13 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, pearls run down under the wall spouts×11) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/29 (forest house×12, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.0M / 延べ 195.2M 三角形、32,492 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
+- 固有 6.0M / 延べ 195.0M 三角形、32,546 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
 |---|---|
-| bake:R2_west:Cathedral | 232284 |
+| bake:R2_west:Cathedral | 232412 |
 | bake:R2_west:Lighthouse | 220984 |
 | bake:R2_west:GrandKelp | 208024 |
-| bake:R2_west:CathFront | 134488 |
+| bake:R2_west:CathFront | 130824 |
 | bake:R2_west:TreeHouse1 | 92708 |
 | bake:R2_west:TreeHouse0 | 92708 |
-| bake:R2_west:HCourt0 | 90786 |
-| bake:R2_west:HCourt1 | 87930 |
+| bake:R2_west:HCourt0 | 84998 |
+| bake:R2_west:HSlim1 | 82740 |
 
 ## 境界と注意
 - 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段 (-59,-117)→擁壁の上の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
@@ -299,6 +299,28 @@ E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家�
 - 数えていない物：自分の家を裏で支える石積み（家が上に載る作り）、天幕の布、大聖堂の本体と正面の棟どうし、木の家の幹と屋根、海藻・サンゴ・花・布・綱、屋根でない家の壁（擁壁に背を付けた家の壁）。
 - E2-R18-02（石段の足元の柱に埋まった白い小柱）：通りの縁・大聖堂・木の家の手すりの小柱 2,633 本を調べた（家の露台の手すりは家の部品なので入れていない）。手すりの柱に半分埋まる両端の小柱と、石段・擁壁・大聖堂の小尖塔に埋まる小柱を抜いた（後は 2,131 本。まわり 12 方向のうち 4 方向以上が埋まる小柱は 386 → 12。12 のうち 8 本は壁の中にあって見えず、4 本は大聖堂の縁と頂上の庭の土に浅く掛かる）。擁壁の手すり 1 枚の小柱は 7 本から 5 本になり、すき間は柱の際で 0.38 m まで。
 - 家の奥を詰めたうしろには、手すりの規則が自動で手すりを足した。綱の端は 346 のうち浮いた端 0、手すりの抜け 0、軒どうしの重なり 0 のまま。
+
+## 第 19 回監査の直し（画は `wip/R2_west/r19/` の a_1〜a_6、細かさ 1）
+- E2-R19-01（段々の家の露台で、窓の下の花箱が手すりを突き抜ける）：露台に面した窓（2・3 階の四方）から花箱を外した。花は露台の床の鉢だけにした。階のずれも小さくして、壁と手すりの間を四方とも広げた（a_1）。
+- 同じ重なりを、部品の座標から全部の型で数えた。家・店・塔・倉庫・屋台・大聖堂・木の家・灯台など 157 棟を、拡大率と奥行きを詰めた後の実際の姿で、通り側の扉と窓 214 組も付けて調べた。一方の部品の表面の点が、もう一方の中へ入る深さを世界の長さで測り、2 cm を超える組を数えた。直す前 598 組（31 種類、68 棟）→ 0 組。
+- 組：〔花箱・よろい戸・窓枠と桟・扉・日よけ・看板・壁の灯り・持ち送りと梁・煙突・破風・洗濯物〕と〔手すり・小柱・手すりの柱・柱・柱廊・外階段・ほかの窓の部品・壁の帯・階の床・鉢・噴水・サンゴ〕。加えて、よろい戸・花箱・鉢・手すりが壁や土台に埋まる物。
+- わざと差し込んである物（数から除いた）：窓・扉・梁・煙突を自分の壁や屋根へ付ける根元、破風の中の窓、自分の窓枠に掛かる花箱の葉、扉と自分の踏み石・貝の庇、日よけの付け根と店の柱廊、屋根と自分が載る床。
+- 数えていない物：布どうし、サンゴ・草・魚・綱、開いた面の物（ガラス、葉）の中に入る物、2 cm 以下の触れ合い。
+
+| 型 | 直した物 |
+|---|---|
+| 段々の家 | 露台の花箱を外す。階のずれを左右 0.15 m、奥 0.12 m までに |
+| 中庭の家 | 門の壁を低くし、門と奥の棟に当たる窓とよろい戸を外すか寄せる。噴水とサンゴを扉の前からどけて小さく |
+| 貝屋根の家 | 露台の床を窓台の下へ。角の柱に触れる端の扉を細く |
+| 細長い家・小塔の家 | 扉の足元を横切る帯（土台の中）を外す |
+| 丸い家、扉の無い家 | 低い窓を上げ、花箱を土台の上へ出す |
+| 屋上庭園の家 | 丸い小屋を日よけ棚から離す。屋上の樽・鉢・箱が重ならない並びに |
+| 倉庫 | 扉を控え柱の間に収まる幅に。帯を扉の上と窓の下の間へ |
+| 大聖堂 | 灯り屋の窓を細く、正面の床の板を短く、板と柱に当たる塔の窓 4 つを外す、回廊の鉢を手すりの内側へ |
+
+- E2-R19-02（坂の擁壁）：通りが急に上る所や曲がる所で、区画が帯の幅より狭く並んでいた。その 9 区画だけ帯の始まりを柱の中まで詰めた。柱の頭の石は 0.25 m 下げて細くし、下のすき間と、板の上へ出る角をなくした（a_3）。
+- E2-R19-03（手すりの抜け）：広場の縁 (−89.0, 33.6, −150.3)、石段の脇に、手すりの柱から石段の側壁まで 1.74 m の抜けがあった。指摘の座標の近くには抜けが見つからず、街でいちばん長いこの抜けが指摘の物だと見ている。前回漏れた理由は、数え方が「家のために空けた升」だけを見ていて、石段のために空けた升と、手すりが 1 升だけ残る所を見ていなかったため。通りの縁を 5 cm ごとにたどり、手すり・壁・側壁・段のどれも 0.6 m 以内に無く、先が 0.9 m を超えて落ちる長さを測り直した。0.30 m を超える抜けは 45 か所 → 0 か所（残りの最長 0.25 m）。手すりを石段の側壁まで延ばし、残りに短い手すりと柱を足した。a_6 は途中の版で、このあと 2 本並んだ柱を 1 本にし、ほかの抜けも埋めた。最後の形は下見の画だけで確かめた。数えたのは丘の環状の通り 5 本の縁で、門の坂道・港・肩の通り・橋は入れていない。
+- E2-R13-06（舗装の暗い帯）：通りの 2 本の帯と、岸壁の 2 本の帯をやめた。
 
 ## 弱い所
 - 森の広場 (−181, −159) の縁の近くで、小道の敷石 1 枚が傾いて端が立つ（前から。b_4 の左下）。
