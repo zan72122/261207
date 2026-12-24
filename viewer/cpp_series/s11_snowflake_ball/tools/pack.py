@@ -31,7 +31,13 @@ for _ in range(u32()):
     col = C.copy(); col[:, :3] = lin(np.clip(C[:, :3], 0, 1))
     at = {'POSITION': acc(P, 5126, 'VEC3', mm=True), 'NORMAL': acc(N, 5126, 'VEC3')}
     m = {'name': name, 'extensions': {'KHR_materials_unlit': {}}, 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 1}, 'extras': {'cls': name}}
-    if UV is not None:
+    if name == 'embroidery':
+        at['TEXCOORD_0'] = acc(UV.copy(), 5126, 'VEC2'); at['COLOR_0'] = acc((col * 65535 + .5).astype('<u2'), 5123, 'VEC4', norm=True)
+        mask = Image.fromarray(np.fromfile(W / 'embroidery.raw', np.uint8).reshape(1536, 4096))
+        im = Image.new('RGBA', mask.size, (255, 255, 255, 0)); im.putalpha(mask); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
+        images.append({'bufferView': view(b.getvalue()), 'mimeType': 'image/png'}); textures.append({'source': len(images) - 1})
+        m['pbrMetallicRoughness']['baseColorTexture'] = {'index': len(textures) - 1}; m['alphaMode'] = 'MASK'; m['alphaCutoff'] = .35; m['doubleSided'] = True
+    elif UV is not None:
         at['TEXCOORD_0'] = acc(UV, 5126, 'VEC2')
         b = io.BytesIO(); Image.open(W / (name + '.png')).convert('RGB').save(b, 'JPEG', quality=90)
         images.append({'bufferView': view(b.getvalue()), 'mimeType': 'image/jpeg'}); textures.append({'source': len(images) - 1})
