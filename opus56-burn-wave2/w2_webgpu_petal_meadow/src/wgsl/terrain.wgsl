@@ -10,6 +10,7 @@ const GN = 32u;
   y += min(0.35, depAt(p) * 0.0045); var o: TV; o.wp = vec3f(p.x, y, p.y); o.pos = G.viewProj * vec4f(o.wp, 1.0); return o;
 }
 fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.cin.rgb, 0.30 + 0.25 * r); }
+fn rdg(p: vec2f) -> f32 { let a = 1.0 - abs(tn(p / 190.0).x * 2.0 - 1.0); let b = 1.0 - abs(tn(rot2(p, 1.1) / 57.0).y * 2.0 - 1.0); let c = 1.0 - abs(tn(rot2(p, 2.2) / 27.0).z * 2.0 - 1.0); return a * 0.72 + b * 0.20 + c * 0.08; }
 // 足元の下草：細い葉を4層、向きを変えて重ねる。x=明るさ y=枯れ具合
 fn sod(p: vec2f, px: f32) -> vec2f { var o = vec2f(0.42, 0.25); var A = array<f32, 5>(0.35, 1.52, 2.65, 0.95, 2.05);
   for (var k = 0; k < 5; k++) { let L = f32(k) / 4.0; let sz = vec2f(0.013, 0.085) * (1.0 + 0.25 * f32(k % 3)); var q = rot2(p, A[k]) / sz + vec2f(f32(k) * 17.3, 0.0); let cx = floor(q.x); q.y += u01(pcg(u32(i32(cx) + 40000) + u32(k) * 7919u)); let id = vec2u(vec2i(i32(cx), i32(floor(q.y))) + vec2i(40000)); let h = hash4(id.x * 1973u + id.y * 9277u + u32(k) * 26699u); let f = vec2f(q.x - cx, fract(q.y)) - 0.5;
@@ -29,7 +30,9 @@ fn sod(p: vec2f, px: f32) -> vec2f { var o = vec2f(0.42, 0.25); var A = array<f3
 
   var col = mix(g, mixs * (0.86 + 0.2 * n2.w), cov);
   // 高い峰：花畑の上は青緑の林、さらに上は岩と残雪。遠い稜線を色の層で分ける
-  if (max(abs(p.x), abs(p.y)) > 1000.0) { let hy = i.wp.y + 60.0 * (tn(p / 90.0).z - 0.5); let fo = smoothstep(120.0, 230.0, hy); let bumps = tn(p / 5.5); col = mix(col, mix(FOREST[0], FOREST[1], bumps.x) * (0.75 + 0.5 * tn(p / 31.0).y), fo * 0.92); let rk = smoothstep(330.0, 470.0, hy + 160.0 * (1.0 - n.y)); col = mix(col, mix(SOIL[3], FOREST[2], n3.x) * 0.9, rk); let sn = smoothstep(430.0, 560.0, hy) * smoothstep(0.62, 0.82, n.y); col = mix(col, FOREST[3], sn); }
+  if (max(abs(p.x), abs(p.y)) > 1000.0 && i.wp.y > 100.0) { // 峰の襞：尾根と谷筋の起伏を法線へ足す
+    let ml = smoothstep(120.0, 330.0, i.wp.y); let pw = p + (tn(p / 230.0).xy - 0.5) * 130.0; let d1 = 34.0; let h0 = rdg(pw); let gx = rdg(pw + vec2f(d1, 0.0)) - h0; let gz = rdg(pw + vec2f(0.0, d1)) - h0; n = normalize(n + vec3f(-gx, 0.0, -gz) * 1.7 * ml); }
+  if (max(abs(p.x), abs(p.y)) > 1000.0) { let hy = i.wp.y + 60.0 * (tn(p / 90.0).z - 0.5); let fo = smoothstep(120.0, 230.0, hy); let bumps = tn(p / 5.5); col = mix(col, mix(FOREST[0], FOREST[1], bumps.x) * (0.75 + 0.5 * tn(p / 31.0).y), fo * 0.92); let rk = smoothstep(330.0, 470.0, hy + 160.0 * (1.0 - n.y)); col = mix(col, mix(SOIL[3], FOREST[2], n3.x) * 0.9, rk); let sn = smoothstep(430.0, 560.0, hy + 90.0 * (rdg(p) - 0.6)) * smoothstep(0.50, 0.74, n.y); col = mix(col, FOREST[3], sn); }
   // 土の道：轍・砂利・散った花びら
   let rd = c.road + (n3.y - 0.5) * 0.9 + (n1.w - 0.5) * 0.35 * fine; let road = (1.0 - smoothstep(-0.05, 0.55, rd)) * step(0.02, c.allow + 1.0); let peb = smoothstep(0.62, 0.8, tn(p * 5.1).x) * fine; var soil = mix(SOIL[0], SOIL[1], n2.z * 0.7 + 0.3 * n1.x) * (0.86 + 0.28 * n1.y); soil = mix(soil, SOIL[2], peb * 0.30); let petal = smoothstep(0.80, 0.86, tn(p * 17.0 + 11.0).y) * smoothstep(0.45, 0.7, n1.x) * fine; soil = mix(soil, SPEC[7].cout.rgb, petal * 0.55);
   // 建物の足元・空き地は踏み固めた土と短い草
