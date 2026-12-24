@@ -70,7 +70,7 @@ const frame=(n,fresh=2)=>{let[e,c,fov,rad,ap=0,ex=1]=cam,A=W/H,tn=Math.tan(fov*P
   // 光源の乱択更新
   J(NL,k=>{if(lights[k]&&(k-fr*fresh%NL+NL)%NL>=fresh)return;let j=fr*fresh/NL*1|0,sq=k+j*NL+1,l;
     if(k%8>4){let z=-1,s=max(rad,12);J(40,()=>{let y=(hal(sq*41+z*7,2)*4096+rnd()*4096|0)%4096;if(z<0&&rs[2][y*4+3]>.5&&rs[2][y*4+3]!=11)z=y});if(z<0)z=0;let v=(b,s)=>[b[z*4],b[z*4+1],b[z*4+2]],p=v(rs[2]),nn=v(rs[1]);
-      l={I:[...add(p,nn,.15),1],K:[...nn,0],H:v(rs[0]).map((v,i)=>v*sunC[i]*4*s*s/PI/6*.8),M:pers(add(p,nn,.1),basis(nn),2.6,1,.25,400)};depth(skyN.f[k],skyN.n,l.M,o);l.F=l.M}
+      l={I:[...add(p,nn,.15),s*s*.03],K:[...nn,0],H:v(rs[0]).map((v,i)=>v*sunC[i]*4*s*s/PI/6*.8),M:pers(add(p,nn,.1),basis(nn),2.6,1,.25,400)};depth(skyN.f[k],skyN.n,l.M,o);l.F=l.M}
     else{let a=hal(sq,2)*2*PI,y=hal(sq,3),r=sqrt(1-y*y),d=[cos(a)*r,y,sin(a)*r];l={I:[...d,0],K:[0,0,0,0],H:[.2,.2,.2],M:orth(add(c,[hal(i,3)*.02*rad,0,0]),d,rad),F:orth([-20,0,0],d,420)};depth(skyN.f[k],skyN.n,l.M,o);depth(skyF.f[k],skyF.n,l.F,o)}lights[k]=l});
   let L=LAMPS.map(p=>[...p,hypot(...add(p,c,-1))]).sort((a,b)=>a[3]-b[3]).slice(0,24).flatMap(p=>[p[0],p[1],p[2],lampOn(p)*3.2]);while(L.length<96)L.push(0);
   let lit=(src,dst,cm,z,bs,E)=>{on(dst);g.disable(2929);bindT([...src.t,LM.t[0],sunT,skyN,skyF]);plit({...o,uE:E,g0:0,g1:1,g2:2,g3:3,uX:z?0:4,uG:5,uA:6,uF:7,uO:[...sunT[0],...sunT[1]],uN:lights.flatMap(l=>l.M),uW:lights.flatMap(l=>l.F),uI:lights.flatMap(l=>l.I),uK:lights.flatMap(l=>l.K),uH:lights.flatMap(l=>l.H),
