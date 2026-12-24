@@ -21,7 +21,7 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/282 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×38) | 3種/3 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.1M / 延べ 208.0M 三角形、33,744 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
+- 固有 6.1M / 延べ 200.1M 三角形、32,871 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -186,7 +186,30 @@
 - 2 回目の画で見た所：石段 26 の上端と 24 番の家（d_2）、14・15 番の家（d_3）、16 番の家（d_4）、ふさいだ窓（d_1）、省いた渡り 5・7・4・17・3（d_5、e_1、e_2、e_4、e_6）、短くした渡り 6・14（e_3、e_5）。d_6 は手前の葉が画面をふさぎ使えない。省いた渡り 16 と、短くした −2・8・12・15・18 は形だけの下見で見た。
 - 最後の画の後に変えたのは 1 点：通りの西の端（−137.4, −135.7）の光る小石 1 個を省いた（下見で確かめた）。
 
+## 第 15 回監査の直し（画は `wip/R2_west/r15/` の a_1〜a_6）
+E2-R15-01（石段の足元の柱と側壁が浮く）は、部品の形そのものを変えて直した。
+- 石段（`Flight`）：側壁を、足元の下 7 m（縮尺をかける前）から斜めの笠木の中まで続く 1 枚の石にした。笠木は 1 本目の柱の中から始まり、柱はすべて側壁の中へ下りる。前は側壁の上端と笠木の間が段々に空いていた。
+- 手すり（`Parapet`、`ParaS`、1 本だけの柱）：柱と台を 11 m 下まで伸ばした。擁壁の厚みの中に収まる。
+- 坂の石段の縁石（`StairSec`）：縁石の下に、地面まで届く石の壁を付けた。E2-R15-03 の暗い空洞もふさがった（a_2 で確認）。
+- 庭の石段（`BStair`）の側壁は 3.5 m、大階段の台は 0.1 m 以上深くした。
+
+| 部品（全数） | 足の下に空きがある数 前 → 後 | 足の深さ（舗装と地面の低い方から）の最小 |
+|---|---|---|
+| 石段の柱 300 | 164 → 0 | 1.01 m |
+| 石段の側壁 95 | 60 → 0 | 1.32 m |
+| 手すりの柱 359 | 61 → 0 | 0.49 m |
+| 手すりの台 291 | 12 → 0 | 0.62 m |
+| 坂の石段の縁石 70 | 37 → 0 | 1.05 m |
+| 大階段の台 8 | 0 → 0 | 0.45 m |
+
+- 測り方：下端の四隅と辺の中ほど（側壁と縁石は 0.1〜0.4 m ごと）から下へ光線を落とし、空気の層を数えた。計 17,899 本。門の坂道と市場の道の縁石は別に 1,391 か所を測り、空きは 0。
+- 伸ばした部分が外から見える所は 34 部品にある。多くは元の下端のすぐ下で、ほかは地面が低い所まで届いた石段の側壁。窓・通り・別の石段をふさぐ所は無い。
+- 屋根付きの渡りと隣の家のすき間（5 cm の格子で測った）：(−117, −144.7) 9 cm、(−125.6, −132.3) 15 cm、(−65.2, −162) 7 cm で、どれも触れていない（a_4、a_5、a_6）。前回 0 とした数は誤りで、(−128.2, −143.3) が円い家に 5 cm 食い込んでいたため、17 cm 短くして 12 cm 空けた（a_3）。
+- a_2 の石段の足元の舗装に見える淡い三角 2 つは、下見用の細かさ（`--detail .6`）で砂が舗装から最大 2.8 cm 出たもの。直す前の版でも同じ。細かさ 1 では砂は舗装の 2.7 cm 以上下にある。
+- 直しの途中で、東の中庭の踊り場 (−45.8, −139.8) の手すり 1 枚を誤って消し、数の照合で気付いて戻した。描画の後なので、下見と数で確かめただけ。
+
 ## 弱い所
+- 屋根付きの渡り (−69.5, −181.7) の石の柱は、となりの庭の石垣と重なり、庭のサンゴの枝も柱に入る（前から）。
 - 扉の代わりに低い窓を置いた家 18 軒は、通り側に入口が無い（裏の庭から入る見立て）。
 - 市場の石畳と岸壁の舗装の間（x −80〜−66、z −101.5 前後）に、舗装より最大 0.4 m 高い砂の帯が幅 0.5 m ほど残る。
 - 環状の通りには、家の前の石の台・庭の石垣・石段の側壁で幅が狭まる所が 23 か所残る（通りの中心から最小 0.26 m）。真ん中 1.4 m に入る石でない物は、石垣の海藻の先（中心から 0.52 m、−58.2, −186.0）と店の木枠（0.65 m、−75.0, −194.0）だけ。
