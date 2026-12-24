@@ -53,16 +53,24 @@ def bloomers():
 def boot_sdf(p):
     q=np.asarray(p); c=lambda *a:np.array(a,np.float32)
     shaft=loft(q,1,[(.170,.0865,.0075,.0385,.0400),(.14,.0875,.0075,.0350,.0365),(.105,.0890,.0085,.0312,.0335),(.080,.0898,.0110,.0305,.0345),(.05,.0900,.0130,.0300,.0360)],2.0)
-    foot=smin(cone(q,c(.0895,.040,.000),c(.0915,.036,.075),.0300,.0315),cone(q,c(.0915,.034,.075),c(.0910,.030,.108),.0318,.0255),.012)
-    foot=smin(foot,cone(q,c(.0897,.082,.016),c(.0910,.040,.066),.0290,.0290),.022); d=smin(shaft,foot,.016); d=smax(d,.0115-q[...,1],.006); return d
-def sole_sdf(p):
-    q=np.asarray(p).copy(); y=q[...,1].copy(); q[...,1]=np.maximum(.028,.030); d=boot_sdf(q)-.0016; s=np.maximum(np.abs(y-.0085)-.0062,d); z=q[...,2]
-    heel=np.maximum(np.maximum(np.abs(y-.0045)-.0045,d+.0006),z-.018); ball=np.maximum(np.maximum(np.abs(y-.0045)-.0045,d+.0006),.050-z); return np.minimum(smax(s,-1e3+0*s,.001),np.minimum(heel,ball))-.0004
+    foot=loft(q,2,[(-.0300,.0898,.036,.0050,.010),(-.0265,.0898,.037,.0145,.020),(-.018,.0898,.040,.0235,.0290),(-.004,.0898,.043,.0282,.0345),(.020,.0901,.044,.0296,.036),(.045,.0908,.040,.0308,.0325),(.070,.0914,.0345,.0328,.0270),(.092,.0914,.0300,.0318,.0225),(.108,.0911,.0278,.0275,.0195),(.120,.0908,.0262,.0210,.0160),(.128,.0907,.0248,.0135,.0115),(.1325,.0907,.0235,.0045,.0045)],2.15)
+    d=smin(shaft,foot,.034); return smax(d,.0100-q[...,1],.004)
+def sole():
+    """靴底：上から見た輪郭をなめらかな曲線で決め、かかとが少し高い形に押し出す。底の中ほどは浮かせる"""
+    from scipy.interpolate import CubicSpline
+    K=np.array([(0,-.0345),(.0205,-.0270),(.0300,-.006),(.0290,.026),(.0330,.055),(.0362,.082),(.0318,.110),(.0175,.1300),(0,.1370),(-.0170,.1305),(-.0302,.112),(-.0342,.082),(-.0300,.055),(-.0268,.026),(-.0288,-.006),(-.0198,-.0270)]); K=np.r_[K,K[:1]]; t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1)**.5)]; n=72; O=CubicSpline(t,K,bc_type='periodic')(np.linspace(0,t[-1],n+1)[:-1])
+    nr=norm(np.roll(O,-1,0)-np.roll(O,1,0))[:,::-1]*[1,-1]; nr=nr*np.sign((nr*(O-[0,.05])).sum(1).mean()); top=lambda z:mix(.0195,.0118,smooth(-.005,.045,z)); bot=lambda z:.0068*smooth(.012,.024,z)*smooth(.056,.044,z); mid=np.stack([0*O[:,0],np.clip(O[:,1],-.004,.105)],1); R=[]
+    for q in(.25,.55,.80,.94): p=mid+(O-mid)*q; R.append(np.stack([p[:,0],bot(p[:,1]),p[:,1]],-1))
+    for off,f in((-.0012,lambda z:bot(z)+.0000),(.0000,lambda z:bot(z)+.0014),(.0004,lambda z:mix(bot(z),top(z),.55)),(.0000,lambda z:top(z)-.0014),(-.0014,lambda z:top(z))): p=O+nr*off; R.append(np.stack([p[:,0],f(p[:,1]),p[:,1]],-1))
+    for q in(.88,.5): p=mid+(O-mid)*q; R.append(np.stack([p[:,0],top(p[:,1]),p[:,1]],-1))
+    m=len(R); V=np.concatenate(R)+[.0905,0,0]; F=grid_faces(n,m,True); T=tris(F); a=len(V); mc=np.linspace(-.004,.105,1); V=np.r_[V,[[.0905,0,.05]],[[.0905,float(top(.05)),.05]]]; k=np.arange(n); k1=(k+1)%n; V[a,1]=float(bot(np.array(.05)))
+    T=np.r_[T,np.stack([k1,k,0*k+a],1),np.stack([(m-1)*n+k,(m-1)*n+k1,0*k+a+1],1)]; vol=(np.cross(V[T[:,0]],V[T[:,1]])*V[T[:,2]]).sum(); T=T if vol>0 else T[:,::-1]
+    N=vnormals(V,T); y=V[:,1]; L=.335+.045*smooth(.0,.012,y); return V,T,oklch(L,.055,42),N
 def boots():
     f=boot_sdf; V,T=mesh(f,(.04,.005,-.05),(.140,.172,.15),.0022); V=relax(f,V,T,2); N=vnormals(V,T); y,z=V[:,1],V[:,2]
     crease=np.sin((y-.090+.55*(z-.02))*420)*np.exp(-((y-.088)/.018)**2)*smooth(.0,.035,z); V=V+N*(.0009*crease)[:,None]; N=vnormals(V,T)
     toe=np.exp(-((z-.112)/.03)**2); L=.395+.020*fbm(V*70,3)+.035*crease*.6+.02*toe-.07*np.exp(-(y-.0115)/.006)-.07*np.exp(-np.maximum(.168-y,0)/.010); a=two(V,T,oklch(L,.120,18),N)
-    f=sole_sdf; V,T=mesh(f,(.04,-.004,-.05),(.140,.020,.15),.0017); A=lap(T,len(V)); V=V+.4*(A@V-V); V[:,1]=np.maximum(V[:,1],0); b=two(V,T,oklch(.34+.03*fbm(V*90,2),.055,40),vnormals(V,T)); return a,b
+    return a,two(*sole())
 # ---------------- スカート
 WAIST=.712; HEM=.375
 def skirt_r(v): # v: 0=腰 1=裾。左右の半径と前後の半径

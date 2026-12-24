@@ -50,7 +50,7 @@ def registry():
     reg('bodice',cloth,cloth.bodice,9000,even=16)
     reg('legs',cloth,cloth.legs,4000,even=16)
     reg('bloomers',cloth,cloth.bloomers,1800,even=64)
-    reg('boots',cloth,cloth.boots,(4200,1000),even=64)
+    reg('boots',cloth,cloth.boots,(4600,3600),even=64)
     reg('skirt',cloth,cloth.skirt,15000,wc=.6,even=64)
     reg('flakes',cloth,cloth.flakes,(20000,20000))
     for modn in('head','hair','fur','ornament'):
@@ -137,7 +137,7 @@ def main():
         for i,y in enumerate(l): parts.append((f'{n}{i or ""}',y)); k=R[n][3]; wt.append(k.get('gw') or k.get('wc',1.)*np.ptp(y[0],axis=0).max())
     u,ids=union(parts); u=u.trim_by_plane((1.,0,0),0.); V,T,C,N,ow=weld(u,ids); order=sorted(ids); wt=np.array(wt+[0.]); pw=np.zeros(len(V)); 
     for k in range(3): np.maximum.at(pw,T[:,k],wt[ow])
-    import head; pw=np.where(pw==R['skin'][3].get('gw',-1),pw*head.importance(V),pw) if 'skin' in R else pw
+    import head,hair; pw=np.where(pw==.10,pw*hair.front(V),pw); pw=np.where(pw==R['skin'][3].get('gw',-1),pw*head.importance(V),pw) if 'skin' in R else pw
     soft=[i for i,(n,_) in enumerate(parts) if n in('skin','eyes','lashes','trims2') or n.startswith('hair')]; free=np.zeros(len(V),bool); free[T[np.isin(ow,soft)]]=True
     n0=len(T); cnt=np.bincount(ow[ow>=0],minlength=len(ids)); print('half',n0,'strips',(ow<0).sum(),{ids[o]:int(c)*2 for o,c in zip(order,cnt)})
     if n0*2>LIMIT: V,T,C,N=global_simplify(V,T,C,N,pw,LIMIT//2,free=free)

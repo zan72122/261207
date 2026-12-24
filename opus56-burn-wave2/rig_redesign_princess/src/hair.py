@@ -20,8 +20,8 @@ def Qd(*q): return norm(head_pt(np.array(q,float))-C0)
 A_=lambda l,p: di(float(l),float(p))
 # 代表の流れ：(u, 頭の上の向きの列, 落ちてからの点の列)
 KEYS=[
- (.00,[Qd(0,7.40,1.09),Qd(.20,7.235,1.13),Qd(.42,7.01,1.05),Qd(.60,6.74,.88),Qd(.70,6.47,.68)],[(.0800,1.052,.059),(.0835,1.026,.052),(.0850,1.003,.047),(.0800,.984,.049)]),
- (.18,[Qd(0,7.62,.84),Qd(.27,7.50,.82),Qd(.54,7.20,.74),Qd(.72,6.86,.58),Qd(.79,6.50,.44)],[(.0905,1.050,.032),(.0965,1.022,.021),(.0985,.996,.014),(.0930,.973,.013)]),
+ (.00,[Qd(0,7.26,1.16),Qd(.24,7.18,1.15),Qd(.47,7.01,1.03),Qd(.625,6.74,.86),Qd(.69,6.47,.72)],[(.0770,1.052,.065),(.0805,1.026,.058),(.0830,1.003,.052),(.0785,.983,.053)]),
+ (.18,[Qd(0,7.56,.92),Qd(.28,7.46,.88),Qd(.54,7.20,.74),Qd(.72,6.86,.58),Qd(.79,6.50,.44)],[(.0905,1.050,.032),(.0965,1.022,.021),(.0985,.996,.014),(.0930,.973,.013)]),
  (.38,[A_(14,0),A_(9,30),A_(2,60),A_(-4,86),A_(-7,103)],[(.0925,1.046,.002),(.0985,1.014,-.013),(.1005,.982,-.022),(.0940,.952,-.024)]),
  (.60,[A_(-3,0),A_(-10,30),A_(-22,58),A_(-31,86),A_(-34,107)],[(.0820,1.041,-.036),(.0890,1.006,-.053),(.0900,.968,-.062),(.0830,.930,-.062)]),
  (.80,[A_(-15,0),A_(-28,30),A_(-44,54),A_(-54,86),A_(-55,118)],[(.0510,1.036,-.066),(.0565,.999,-.085),(.0570,.957,-.092),(.0520,.914,-.089)]),
@@ -42,9 +42,9 @@ NU,NS=430,300
 def hair_sheet():
     u,s,P=sheet(NU,NS); U,Sg=np.meshgrid(u,s,indexing='ij'); fall=smooth(SM-.06,SM+.16,Sg)
     nz=lambda a,b,k: noise(np.stack([U*a+k*17.3,Sg*b+k*5.1,0*U+k*3.7],-1))
-    W1=U+(.050*nz(3.6,1.3,1)+.022*nz(8.,2.2,4))*smooth(0,.2,U)*smooth(1,.9,U); b1,i1=clump(W1*7.0,1,.80); b2,i2=clump(W1*17+1.1*nz(5,1.8,2)+.35*rnd(i1,3),2,1.0); b3,_=clump(W1*52+1.6*nz(9,2.4,3),3,1.0); m2=smooth(-.35,.45,nz(9,2.6,11)); m3=smooth(-.3,.5,nz(14,3.0,12))
+    W1=U+(.050*nz(3.6,1.3,1)+.022*nz(8.,2.2,4))*smooth(0,.2,U)*smooth(1,.9,U); b1,i1=clump(W1*7.0,1,.80); b2,i2=clump(W1*17+1.0*nz(5,1.0,2)+.35*rnd(i1,3),2,1.0); b3,_=clump(W1*50+1.3*nz(9,1.2,3),3,1.0); m2=smooth(-.35,.45,nz(9,1.5,11)); m3=smooth(-.3,.5,nz(14,1.8,12))
     # 毛先は房ごとに長さが違い、溝の所は短い → 先のとがった房
-    ln=1-(.045+.10*rnd(i1,5)*smooth(0,.1,U))*.45-.085*(1-b1)**1.2-.020*(1-b2); st=SM+(np.maximum(Sg,SM)-SM)*1.0; s2=np.where(Sg>SM,SM+(Sg-SM)*(1+(ln-1)*smooth(SM,1,Sg)),Sg); X=np.empty(P.shape)
+    ln=1-(.045+.10*rnd(i1,5)*smooth(0,.1,U))*.45-.100*(1-b1)**1.1-.030*(1-b2)-.10*(1-np.clip(U/.07,0,1))**2; st=SM+(np.maximum(Sg,SM)-SM)*1.0; s2=np.where(Sg>SM,SM+(Sg-SM)*(1+(ln-1)*smooth(SM,1,Sg)),Sg); X=np.empty(P.shape)
     for i in range(NU):
         for k in range(3): X[i,:,k]=np.interp(s2[i],s,P[i,:,k])
     P=X; d=norm(P-C0); r=np.linalg.norm(P-C0,axis=-1); Rs=Rad(d.reshape(-1,3)).reshape(r.shape); V=vol_(d); w=1-smooth(SM-.05,SM+.12,Sg); edge=np.sqrt(np.maximum(0,1-(1-np.clip(U/.075,0,1))**2))                        # 顔のふちで丸く頭皮へ落ちる
@@ -54,7 +54,7 @@ def hair_sheet():
     # 落ちた所：中心の面に厚みとゆるい波を付ける
     dU=np.gradient(P,axis=0);dS=np.gradient(P,axis=1); N=np.cross(dS,dU); N=norm(N); sg=np.sign((N*d).sum(-1)); sg[sg==0]=1; N=N*sg[...,None]; N[-1,:,0]=0; N=norm(N); T=norm(dS); Bn=norm(np.cross(N,T))
     q=np.clip((Sg-SM)/(1-SM),0,1); wv=2*np.pi*(q*1.55+.45*U*3-.05)+1.2*nz(2.0,.6,7)+rnd(i1,9)*.9*0; am=mix(.0036,.0052,smooth(0,.3,U))*smooth(.12,.65,q); P2=P+N*(am*np.sin(wv))[...,None]+Bn*(am*.75*np.cos(wv)*smooth(1,.82,U)*smooth(0,.05,U))[...,None]
-    tip=np.sqrt(np.maximum(0,1-np.clip((q-.55)/.45,0,1)**2.2)); th=.0085*(.10+.90*edge)*(.10+.90*tip); g=(.0058*(b1-.62)*(.45+.55*tip)+.0019*m2*(b2-.65)+.00042*m3*(b3-.6))*(.25+.75*edge)
+    tip=np.maximum(0,1-np.clip((q-.42)/.58,0,1)**1.9)**.85; th=.0085*(.10+.90*edge)*(.10+.90*tip); g=(.0058*(b1-.62)*(.45+.55*tip)+.0019*m2*(b2-.65)+.00042*m3*(b3-.6))*(.25+.75*edge)
     t_in=th-.0022*(b1-.6)*tip; t_out=np.maximum(th+g,.0016-t_in); out_f=P2+N*t_out[...,None]; in_f=P2-N*t_in[...,None]                  # いちばん薄い所でも 1.6 mm は残す
     O=out_h*w[...,None]+out_f*(1-w[...,None]); I=in_h*w[...,None]+in_f*(1-w[...,None])
     for M in(O,I): M[:,0,0]=0; M[-1,:,0]=0; M[1:-1,1:,0]=np.maximum(M[1:-1,1:,0],2e-5)
@@ -85,6 +85,9 @@ def braid():
     if (np.cross(V[T[:,0]],V[T[:,1]])*V[T[:,2]]).sum()<0: T=T[:,::-1]
     M=lap(T,len(V)); V=V+.45*(M@V-V); V=V+.35*(M@V-V); N=vnormals(V,T); ao=np.exp(-np.maximum(cre,0)/.0011); ao=M@ao; st=noise(np.stack([an*2.6,ii*.5,0*an],-1)); x=sat(.56+.30*(rnd(np.round(ii),6)-.5)+.34*st); L=mix(.535,.800,x)-.17*ao
     C=oklch(np.clip(L,.33,.9),mix(.086,.104,x),mix(66,82,x)); M_=np.array([-1.,1,1]); from ornament import fused; return fused([(V,T,C,N),(V*M_,T[:,::-1],C,N*M_)])
+def front(V):
+    """額のまわりと頭の前は、間引きで優先して残す"""
+    V=np.asarray(V); return 1+1.3*smooth(1.09,1.12,V[:,1])*smooth(-.01,.04,V[:,2])
 def hair(): return [hair_sheet(),braid()]
 def register(reg):
-    import sys; reg('hair',sys.modules[__name__],hair,(21000,8000),wc=.55)
+    import sys; reg('hair',sys.modules[__name__],hair,(23000,8000),wc=.55,imp=front,gw=.10)
