@@ -27,6 +27,11 @@ static Mesh reduce(const Mesh&m,size_t target){
 static void emit(const std::string&g,const Mesh&m,const Xf&x){Out&o=groups[g];uint32_t b=o.P.size();bool flip=dot(x.c0,cross(x.c1,x.c2))<0;
   for(size_t i=0;i<m.P.size();i++){o.P.push_back(x.pt(m.P[i]));o.N.push_back(normalize(x.nrm(m.N[i])));o.C.push_back(vec4(0,0,0,1));}
   for(auto f:m.F){if(flip)std::swap(f[1],f[2]);for(int k=0;k<3;k++)o.I.push_back(b+f[k]);}}
+// embroidery: decimating a stitched crystal destroys its arms, so it is rebuilt as a flat six-armed star in the same local frame
+static Mesh star(){Mesh m;auto tri=[&](vec2 a,vec2 b,vec2 c){uint32_t o=m.P.size();for(vec2 v:{a,b,c}){m.P.push_back({v.x,v.y,.06f});m.N.push_back({0,0,1});}m.F.push_back({o,o+1,o+2});};
+  for(int k=0;k<6;k++){float a=PI/3*k;vec2 d(std::cos(a),std::sin(a)),s(-d.y,d.x);auto P=[&](float r,float w){return d*r+s*w;};
+    tri(P(0,-.09f),P(1,0),P(0,.09f));tri(P(.38f,.03f),P(.72f,.32f),P(.56f,.02f));tri(P(.38f,-.03f),P(.56f,-.02f),P(.72f,-.32f));}
+  return m;}
 static Mesh ico(int sub){const float t=1.618034f;Mesh m;for(auto v:{vec3(-1,t,0),vec3(1,t,0),vec3(-1,-t,0),vec3(1,-t,0),vec3(0,-1,t),vec3(0,1,t),vec3(0,-1,-t),vec3(0,1,-t),vec3(t,0,-1),vec3(t,0,1),vec3(-t,0,-1),vec3(-t,0,1)})m.P.push_back(normalize(v));
   m.F={{0,11,5},{0,5,1},{0,1,7},{0,7,10},{0,10,11},{1,5,9},{5,11,4},{11,10,2},{10,7,6},{7,1,8},{3,9,4},{3,4,2},{3,2,6},{3,6,8},{3,8,9},{4,9,5},{2,4,11},{6,2,10},{8,6,7},{9,8,1}};
   if(!sub){Mesh o;o.P={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};o.F={{0,2,4},{2,1,4},{1,3,4},{3,0,4},{2,0,5},{1,2,5},{3,1,5},{0,3,5}};o.N=o.P;return o;}m.N=m.P;return m;}
@@ -64,7 +69,7 @@ int main(int argc,char**argv){
   for(auto&I:S.insts){auto&O=S.objs[I.obj];for(size_t k=0;k<O.g.size();k++){Geo&g=*O.g[k];if(g.type!=0)continue;std::string n=matName(g.mat);
       if(n=="flake"){vec3 lo,hi;g.mesh.bounds(lo,hi);float size=length(I.x.c0)*length(hi-lo)*.5f;int cls=size>1.2f?3:size>.25f?2:size>.05f?1:0;size_t t=cls==3?16000:cls==2?3200:cls==1?500:80;
         auto&m=lod[{I.obj*4+(int)k,cls}];if(m.F.empty())m=reduce(g.mesh,t);emit(cls>=1?"flake":"snow",m,I.x);nflake++;nbig+=cls>=2;continue;}
-      emit(n,red[I.obj][k],I.x);}}
+      if(n=="thread"){emit(n,star(),I.x);continue;}emit(n,red[I.obj][k],I.x);}}
   printf("flake instances %zu (large %zu)\n",nflake,nbig);
   // point primitives (pearls, beads)
   Mesh i1=ico(1),i0=ico(0);
