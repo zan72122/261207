@@ -263,9 +263,9 @@ for ob, gl in objgeos.items():
             sel = ids[(lod == l) & ~hidden]
             if len(sel) == 0: continue
             if (key, l) not in shape_mesh: shape_mesh[(key, l)] = hull(P, [0, 14, 7, 4][l])
-            pools[(key, l)][0].extend(sel); pools[(key, l)][1].extend([gem_colour(first['mat'])] * len(sel))
+            pools[(key, l)][0].extend(sel); pools[(key, l)][1].extend([gem_colour(first['mat']) ** (1.8 if fruit else 1)] * len(sel))
         if fruit:
-            kernel_pool.append((ids[near | (lit[:, 1] > .2)], gem_colour(first['mat'])))
+            kernel_pool.append((ids[near | (lit[:, 1] > .2)], gem_colour(first['mat']) ** 1.8))
         continue
     # 植物・花・刺繍など
     for gi in gl:
@@ -316,7 +316,7 @@ iv, iF = ico()
 octv = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], np.float32); octF = hull(octv, 0)[3]
 kids = np.concatenate([k for k, _ in kernel_pool]); kcol = np.concatenate([np.tile(c, (len(k), 1)) for k, c in kernel_pool])
 # 核の形は元の kernel の寸法(単位の石に対して半径 約0.08x0.125)
-emit_inst('kernels', 'kernel', (octv * np.float32([.085, .125, .085]), None, None, octF), kids, np.float32(np.clip(kcol * .5 + .5, 0, 1)))
+emit_inst('kernels', 'kernel', (octv * np.float32([.085, .125, .085]), None, None, octF), kids, np.float32(np.clip(kcol * .8 + .06, 0, 1)))
 
 # 真珠
 def sphere_nodes():
