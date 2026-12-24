@@ -136,12 +136,20 @@ def settle(b, parts, R=.24):
         A = np.arange(24) * 2.39996; q = M[i, [0, 2], 3] + np.stack([np.sin(A), np.cos(A)], 1) * np.linspace(.4, 2.0, 24)[:, None]; n = _slope(q[:, 0], q[:, 1], .2 * s[i]); C = _retilt(np.repeat(M[i:i + 1], 24, 0), n); C[:, 0, 3], C[:, 2, 3] = q.T; C[:, 1, 3] = top(q[:, 0], q[:, 1]) - .004 * s[i]; f = np.flatnonzero(ok(C) & (n[:, 1] > .86) & (oth.query(q)[0] > .32 * s[i]) & (np.abs(C[:, 1, 3] - bed(*q.T)) < .7))
         if len(f): M[i] = C[f[0]]; good[i] = True; mv += 1
     b.buf['貝5'] = [(M[good], T[good])]; print('蛤', len(good), '→', int(good.sum()), '（移した', mv, '・外した', int((~good).sum()), '）')
+def _rays(scn, q):
+    """他区画が書き換えの途中なら待って撃ち直す"""
+    import time
+    for a in range(12):
+        try: return rays(scn, q, np.array([[0, 1., 0]]), 's2chk')['t']
+        except (RuntimeError, OSError, ValueError):
+            if a == 11: raise
+            time.sleep(5)
 def crossings(scn, W, up=2.0, k=12):
     """点から真上へ面を横切る回数（奇数＝何かの中）。描画核の光線で実物を数える"""
     w = W.reshape(-1, 3); q = w + [0, .002, 0]; y1 = w[:, 1] + up; n = np.zeros(len(w), int); act = np.arange(len(w))
     for _ in range(k):
         if not len(act): break
-        t = np.asarray(rays(scn, q[act], np.array([[0, 1., 0]]), 's2chk')['t']); h = (t > 0) & (q[act][:, 1] + t < y1[act]); act = act[h]; n[act] += 1; q[act, 1] += t[h] + .001
+        t = np.asarray(_rays(scn, q[act])); h = (t > 0) & (q[act][:, 1] + t < y1[act]); act = act[h]; n[act] += 1; q[act, 1] += t[h] + .001
     return n.reshape(W.shape[:2])
 def clam_probe(R=.24):
     """蛤の検査点：下の椀の前縁と、真珠の赤道から上"""
@@ -153,8 +161,16 @@ def unbury(n='貝5', nc=14):
     for z in range(1, 7):
         j = os.path.join(CACHE, f's{z}.json')
         if os.path.exists(j): scn += [{**o, **({'insts': os.path.join(ROOT, o['insts'])} if 'insts' in o else {})} for o in json.load(open(j))['objects'] if not o.get('insts', '').endswith(f's2__{n}.ins')]
+    from scipy.spatial import cKDTree; tr = cKDTree(D[:, [3, 7, 11]].astype(float)); seen = {}
+    def near(o):                                 # 蛤に届き得る物だけへ絞る（場面の読み直しを軽くする）。海底は soil が見るので外す
+        k = o['file']; g = seen.get(k)
+        if 's6_seabed' in k: return False
+        if g is None: q = load(k); V = [q[c][:, :3] for c in ('P', 'S', 'CP') if c in q and len(q[c])]; V = np.concatenate(V).astype(float) if V else np.zeros((1, 3)); g = seen[k] = (V.min(0), V.max(0), float(np.linalg.norm(V, axis=1).max()), V[::max(1, len(V) // 20000)] if 'insts' not in o else None)
+        if 'insts' not in o: return bool((tr.query(g[3], distance_upper_bound=4.)[0] < 4.).any())
+        M = np.fromfile(o['insts'], np.float32).reshape(-1, 15); s = np.linalg.norm(M[:, [0, 4, 8]], axis=1); return bool((tr.query(M[:, [3, 7, 11]].astype(float))[0] < g[2] * np.maximum(s, 1e-6) * 1.8 + 2.5).any())
+    n0 = len(scn); scn = [o for o in scn if near(o)]; print('光線の相手', n0, '→', len(scn))
     E, B = clam_probe(); Q = np.concatenate([E, B]); at = lambda M: np.einsum('nij,mj->nmi', M[:, :, :3], Q) + M[:, None, :, 3]; soil = lambda W: W[..., 1] > top(W[..., 0], W[..., 2])
-    def ok(M): W = at(M); c = (crossings(scn, W) % 2 == 0) & soil(W); return (c[:, :len(E)].mean(1) >= .8) & c[:, len(E):].all(1)
+    def ok(M): W = at(M); c = (crossings(scn, W) % 2 == 0) & soil(W); return (c[:, :len(E)].mean(1) >= .9) & c[:, len(E):].all(1)      # 条件は8割。点の取り方で割れないよう9割で通す
     M = D[:, :12].reshape(-1, 3, 4).astype(float); good = ok(M); bad = np.flatnonzero(~good); s = np.cbrt(np.abs(np.linalg.det(M[:, :, :3]))); C, I = [], []; A = np.arange(40) * 2.39996
     for i in bad:
         q = M[i, [0, 2], 3] + np.stack([np.sin(A), np.cos(A)], 1) * np.linspace(.35, 2.0, 40)[:, None]; h = top(*q.T); m = _slope(q[:, 0], q[:, 1], .2 * s[i]); c = _retilt(np.repeat(M[i:i + 1], 40, 0), m); c[:, 0, 3], c[:, 2, 3] = q.T; c[:, 1, 3] = h - .004 * s[i]; W = at(c); z = soil(W); k = np.flatnonzero((m[:, 1] > .84) & (z[:, :len(E)].mean(1) >= .85) & z[:, len(E):].all(1) & (np.abs(h - M[i, 1, 3]) < 1.4))[:nc]; C.append(c[k]); I += [i] * len(k)

@@ -12,17 +12,23 @@ def cliffscene():
 def front(X, D, reach=3.5):
     """点 X から外向き D へ見て、崖の面がどれだけ前に出ているか(m)。負なら崖は後ろ"""
     s = X.shape[:-1]; X, D = X.reshape(-1, 3), np.broadcast_to(D, X.shape).reshape(-1, 3); t = rays(cliffscene(), X + D * reach, -D, tag='s4_water')['t']; return np.where(t < 0, -9., reach - t).reshape(s)
+def downhill(X):
+    """宮殿座標の点 X(n,3) のまわり 2.5m で均した、斜面の下り向き（水平の単位ベクトル）"""
+    e = 2.5; x, z = X[:, 0], X[:, 2]; g = -np.stack([gy(x + e, z) - gy(x - e, z), 0 * x, gy(x, z + e) - gy(x, z - e)], 1); return g / np.maximum(np.linalg.norm(g, axis=1), 1e-6)[:, None]
 def settle(P, fr, tg, clear=.12):
-    """P(n,nu,nv,3) 局所の面, fr(n,3,3)=原点・横・外向き, tg(n,4)=受け皿の心の局所 x,z・水底の局所 y・半径。崖の手前へ出し、下端を受け皿の内へ沈める"""
-    n, nu, nv = P.shape[:3]; W = np.linspace(0, 1, nv); up = np.array([0, 1., 0]); Y = P.copy(); wd = lambda Q: fr[:, None, None, 0] + Q[..., :1] * fr[:, None, None, 1] + Q[..., 1:2] * up + Q[..., 2:3] * fr[:, None, None, 2]; Z = np.broadcast_to(fr[:, None, None, 2], P.shape); su, sv = max(1, nu // 24), max(1, nv // 24); iu = np.unique(np.r_[np.arange(0, nu, su), nu - 1]); iv = np.unique(np.r_[np.arange(0, nv, sv), nv - 1])
+    """P(n,nu,nv,3) 局所の面, fr(n,3,3)=原点・横・外向き, tg(n,4)=受け皿の心の局所 x,z・水底の局所 y・半径。斜面の下り向きへ押して崖の手前へ出し、下端を受け皿の内へ沈める。戻り値 (面, 押した最大の量)"""
+    n, nu, nv = P.shape[:3]; W = np.linspace(0, 1, nv); up = np.array([0, 1., 0]); Y = P.copy(); wd = lambda Q: fr[:, None, None, 0] + Q[..., :1] * fr[:, None, None, 1] + Q[..., 1:2] * up + Q[..., 2:3] * fr[:, None, None, 2]
+    mid = fr[:, 0] + .5 * tg[:, :1] * fr[:, 1] + .5 * tg[:, 1:2] * fr[:, 2] - O; N = downhill(mid); nl = np.stack([(N * fr[:, 1]).sum(1), (N * fr[:, 2]).sum(1)], 1); Z = np.broadcast_to(N[:, None, None], P.shape); su, sv = max(1, nu // 24), max(1, nv // 24); iu = np.unique(np.r_[np.arange(0, nu, su), nu - 1]); iv = np.unique(np.r_[np.arange(0, nv, sv), nv - 1]); big = np.zeros(n)
     def push(Q, tail):
-        f = front(wd(Q[:, iu][:, :, iv]), Z[:, iu][:, :, iv]); d = np.clip(f + clear, 0, 3.4); k = (1, min(5, len(iu)), 5); d = nd.gaussian_filter(nd.maximum_filter(d, k), (0, 1.1 if len(iu) > 3 else 0, 1.1)); u_, v_ = np.meshgrid(np.interp(np.arange(nu), iu, np.arange(len(iu))), np.interp(np.arange(nv), iv, np.arange(len(iv))), indexing='ij'); return np.stack([nd.map_coordinates(d[i], [u_, v_], order=1) for i in range(n)]) * ss(0, .07, W) * tail
-    Y[..., 2] += push(Y, 1.)
-    e = Y[:, :, -1].copy(); xc, zc, yw, R = (tg[:, i][:, None] for i in range(4)); m = (e[..., 2] - zc).mean(1, keepdims=True); z = zc + np.clip(m, -.50 * R, .50 * R) + np.clip(e[..., 2] - zc - m, -.10 * R, .10 * R); x = e[..., 0] - xc
-    for _ in range(3):
-        hx = np.sqrt(np.clip((.74 * R) ** 2 - (z - zc) ** 2, (.12 * R) ** 2, None)); x = x * np.minimum(1, (hx / np.maximum(np.abs(x), 1e-6)).min(1, keepdims=True)) if nu > 1 else np.clip(x, -hx, hx)
-        q = np.stack([x + xc, np.broadcast_to(yw + .10 * R + .05, x.shape), z], -1)[:, :, None]; f = front(wd(q), Z[:, :, :1])[:, :, 0]; dz = np.clip(f + .16, 0, 3); dz = nd.gaussian_filter1d(nd.maximum_filter1d(dz, 9, axis=1), 2.5, axis=1) if nu > 9 else dz; z = np.minimum(z + dz, zc + .62 * R)
-    E = np.stack([x + xc, np.broadcast_to(yw - .04, x.shape), z], -1); r = ss(.42, 1, W)[None, None, :, None]; Y = Y + r * (E[:, :, None] - Y[:, :, -1:]); Y[..., 2] += push(Y, 1 - ss(.90, 1, W)); return Y
+        f = front(wd(Q[:, iu][:, :, iv]), Z[:, iu][:, :, iv]); d = np.clip(f + clear, 0, 1.6); k = (1, min(5, len(iu)), 5); d = nd.gaussian_filter(nd.maximum_filter(d, k), (0, 1.1 if len(iu) > 3 else 0, 1.1)); u_, v_ = np.meshgrid(np.interp(np.arange(nu), iu, np.arange(len(iu))), np.interp(np.arange(nv), iv, np.arange(len(iv))), indexing='ij'); d = np.stack([nd.map_coordinates(d[i], [u_, v_], order=1) for i in range(n)]) * ss(-.05, .05, W) * tail; big[:] = np.maximum(big, d.reshape(n, -1).max(1)); return d
+    def move(Q, d): Q[..., 0] += d * nl[:, None, None, 0]; Q[..., 2] += d * nl[:, None, None, 1]
+    move(Y, push(Y, 1.)); e = Y[:, :, -1]; yw, R = tg[:, 2][:, None], tg[:, 3][:, None]; v = e[..., [0, 2]] - tg[:, None, :2]; m = v.mean(1, keepdims=True); lm = np.maximum(np.linalg.norm(m, axis=-1, keepdims=True), 1e-6); v = v - m + m * np.minimum(1, .50 * R[..., None] / lm)
+    for it in range(4):
+        q = v + tg[:, None, :2]; q = np.stack([q[..., 0], np.broadcast_to(yw + .05 * R + .03, q.shape[:2]), q[..., 1]], -1)[:, :, None]; f = front(wd(q), Z[:, :, :1])[:, :, 0]; dz = np.clip(f + .14, 0, 1.6); dz = nd.gaussian_filter1d(nd.maximum_filter1d(dz, 9, axis=1), 2.5, axis=1) if nu > 9 else dz; v = v + dz[..., None] * nl[:, None]; v = v * np.minimum(1, .70 * R / np.maximum(np.linalg.norm(v, axis=-1).max(1, keepdims=True), 1e-6))[..., None]
+    q = v + tg[:, None, :2]; E = np.stack([q[..., 0], np.broadcast_to(yw - .04, q.shape[:2]), q[..., 1]], -1); r = ss(.42, 1, W)[None, None, :, None]; Y = Y + r * (E[:, :, None] - Y[:, :, -1:])
+    clear += .04
+    for _ in range(3): move(Y, push(Y, 1 - ss(.88, 1, W)))
+    return Y, big
 def cuts(name, M):
     """部品 name の配置 M(m,3,4) のうち、水の帯の面を突き抜ける物に True"""
     from kit import load
@@ -34,6 +40,15 @@ def cuts(name, M):
             q = X - o; lx, ly, lz = q @ ex, q[:, 1], q @ ez; nu, nv = P.shape[:2]; ym = P[nu // 2, :, 1]; j = np.clip(np.round(np.interp(-ly, -ym, np.arange(nv))).astype(int), 0, nv - 1); x0, x1 = P[0, j, 0], P[-1, j, 0]; u = (lx - x0) / np.where(np.abs(x1 - x0) < 1e-6, 1e-6, x1 - x0); g = (u > -.03) & (u < 1.03) & (ly < .05) & (ly > ym[-1]); dz = lz - P[np.clip(np.round(u * (nu - 1)).astype(int), 0, nu - 1), j, 2]
             if (dz[g] > -.04).any() and (dz[g] < .04).any(): out[k] = True; break
     return out
+def clear_rocks():
+    """最後のまとめ：段瀑の近くに置いた岩・珊瑚・磯巾着のうち、水の帯を突き抜ける物を外す"""
+    C = np.array([s[0] for s in STRIPS]); n = 0
+    for nm, L in B.buf.items():
+        if not any(k in nm for k in ('rock', 'coral', 'anem')): continue
+        for i, (M, t) in enumerate(L):
+            M = np.asarray(M); M3 = M.reshape(-1, 3, 4); k = np.nonzero((np.linalg.norm(M3[:, None, :, 3] - C[None], axis=-1) < 9).any(1))[0]
+            if len(k) and (c := cuts(nm, M3[k])).any(): f = np.ones(len(M3), bool); f[k[c]] = False; n += int(c.sum()); L[i] = (M3[f], np.asarray(t)[f] if t is not None and np.ndim(t) == 2 and len(t) == len(M3) else t)
+    print('水の帯を突き抜けるので外した物', n)
 def ripple():
     """着水の輪：半径1、二重の低い波（水面 y=0 に載る）"""
     def mk():

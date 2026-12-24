@@ -1,4 +1,5 @@
 """4c・4d の敷地割り：外郭の城壁と隅塔、円堂、極座標の区割り（花壇庭・池・木立・小館・亭・広場）、参道の右の段瀑。"""
+import os
 from cliff import *
 CORNER = [(66, 4.0, 29, 'spire', TEAL_R, WC, dict(tur=4, flag=1)), (84, 3.6, 22, 'onion', ROSE_R, WP, dict(ribs=8)), (-62, 3.8, 27, 'hat', MAUVE_R, WC, dict(flag=1)), (-86, 3.6, 21, 'bulb', TEAL_R, WA, dict(ribs=8))]
 def curtain():
@@ -16,7 +17,7 @@ def curtain():
                 m = 4; [P(merlon(), q_.sub(x=(j + .5) / m * L - L / 2, y=H + .08, z=-.10), k=L / m * .97) for j in range(m)] if yw == 0 else None
             B.put(memo('slab', None), at(d, r, H - .22).M(k=(L, 1, 1.35)))
         for d in (a0, a1): w = d - 360 if d > 180 else d; P(memo('cpier', lambda: Geo().add(box(1.1, H + .5, 1.9, .06), 'pearl', WARM).add(box(1.4, .22, 2.2, .05), 'pearl', V, M=TRS([0, H + .5, 0])).add(ball(.55), 'pearl_s', V, M=TRS([0, H + 1.2, 0]))), at(d, rw(w) - 1.7, -.3))      # 城壁の切り口を門柱で留める
-    for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.2, 2.0, .34), at(a, rw(a) - 1.6, 0).sub(y=headtop(R, H_, kd) - .14).polar(1, r=round(R * .86, 2), a0=(np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])      # 軒の下から露台の上まで：頭の段の付け柱の前
+    for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.2, 2.0, .34), at(a, rw(a) - 1.6, 0).sub(y=headtop(R, H_, kd) - .14).polar(1, r=round(R * .86, 2), a0=0 if kw.get('tur') else (np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])      # 軒の下から露台の上まで：頭の段の付け柱の前
 @G.rule('塔の足')
 def _(g, s): R = s.a['R']; P(drum(round(R * 1.42, 2), round(R * 1.17, 2), 13.0, 1.0), s.sub(y=-13.0)); P(disc(round(R * 1.17, 2)), s.sub(y=-.02)); P(ring('string', round(R * 1.17, 2)), s.sub(y=-.5))
 @G.rule('円堂')
@@ -90,19 +91,21 @@ def fallform(i, U, W):
     g_ = lambda U, W: fbm(np.stack([U * 9 + i * 3.3 + .5 * np.sin(W * 2 + U * 4), .55 * W, 0 * U + i], -1).reshape(-1, 3), 1., 3, 11 + i).reshape(U.shape).astype(float); return np.stack([(U - .5) * (1 + .16 * W + .05 * np.sin(W * 5 + i)), .02 - W ** 1.75 * (1 - .10 * np.abs(g_(U, 0 * W)) * 2), W ** .8 + .30 * g_(U, W) * (.25 + W)], -1), g_(U, W)
 def falls(F, T):
     """帯 F と真珠の筋 T をまとめて崖の手前へ通し、受け皿へ沈めて置く。着水は泡の真珠と波の輪で受ける（乱数は別の種なので、ほかの配置に触れない）"""
-    import water as WA_; r = np.random.default_rng(94); nu, nv = 73, 40; U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); form = {i: fallform(i, U, W) for i in range(3)}; fr = np.array([[q_.o, q_.R[:, 0], q_.R[:, 2]] for _, q_, _, _ in F]); Y = WA_.settle(np.stack([form[i][0] * k for i, _, k, _ in F]), fr, np.array([t for *_, t in F])); m = 0
+    import water as WA_; r = np.random.default_rng(94); nu, nv = 73, 40; U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); form = {i: fallform(i, U, W) for i in range(3)}; fr = np.array([[q_.o, q_.R[:, 0], q_.R[:, 2]] for _, q_, _, _ in F]); Y, big = WA_.settle(np.stack([form[i][0] * k for i, _, k, _ in F]), fr, np.array([t for *_, t in F])); m = 0
     for n, (i, q_, k, t) in enumerate(F):
         w = np.tile(form[i][1].ravel(), 2); h = np.tile(fbm(np.stack([U * 3, W * .8, 0 * U + i], -1).reshape(-1, 3), 1., 2, 5), 2)
         def mk(): P_, I = surf(lambda *_: Y[n], nu, nv); Q, J = thicken(P_, I, nu, nv, .022); return soft(Geo().add((Q, J), 'nacre', lch(np.clip(.880 + .15 * w, .3, .930), .054 + .022 * np.abs(h) - .02 * np.clip(w, 0, .3), 212 + 40 * np.clip(h, -.5, .5))), 60)
         P(memo(f'fall{n}', mk), q_); WA_.STRIPS.append((q_.o, q_.R[:, 0], q_.R[:, 2], Y[n]))
         e = Y[n, :, -1]; xc, zc, yw, R = t; c = int(16 + 11 * np.ptp(e[:, 0])); j = r.integers(0, nu, c); x, z = e[j, 0] + r.normal(0, .09 * R, c), e[j, 2] + r.normal(.05 * R, .10 * R, c); a = np.clip(np.exp(r.normal(-2.65, .42, c)), .035, .16); g = np.hypot(x - xc, z - zc) < .66 * R; m += g.sum(); y = yw + .02 * R + .25 * a; X = q_.o + x[:, None] * q_.R[:, 0] + y[:, None] * [0, 1, 0] + z[:, None] * q_.R[:, 2]; B.put(PEARL, TRSn(X[g], 0, a[g]), lch(np.full(g.sum(), .925), .040, r.choice([200., 215, 320, 20], c, p=[.4, .3, .15, .15])[g]) / lch(*V))
         for x_ in np.linspace(-.28, .28, 2) * np.ptp(e[:, 0]): z_ = np.interp(x_ + e[:, 0].mean(), e[:, 0], e[:, 2]); s_ = min(.30 * R, .62 * R - np.hypot(x_ + e[:, 0].mean() - xc, z_ - zc)); s_ > .12 and P(WA_.ripple(), q_.sub(x=x_ + e[:, 0].mean(), y=yw + .025 * R, z=z_, yaw=r.uniform(0, 360)), k=s_)
-    fr = np.array([t[0] for t in T]); tt = np.linspace(0, 1, 90); C = WA_.settle(np.stack([np.stack([0 * tt, -t[2] * tt ** 1.75, t[1] * tt ** .8], -1)[None] for t in T]), fr, np.array([t[6] for t in T]), clear=.16)[:, 0]
+    np.savez(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cache', 's4_fall_ends.npz'), E=np.stack([q_.o + Y[n, :, -1] @ np.stack([q_.R[:, 0], [0, 1., 0], q_.R[:, 2]]) for n, (_, q_, _, _) in enumerate(F)]))      # 検査用：帯の下端
+    fr = np.array([t[0] for t in T]); tt = np.linspace(0, 1, 90); C = WA_.settle(np.stack([np.stack([0 * tt, -t[2] * tt ** 1.75, t[1] * tt ** .8], -1)[None] for t in T]), fr, np.array([t[6] for t in T]), clear=.16)
+    C, bs = C[0][:, 0], C[1]
     for (f, l, dy, t, nz, sz, tg, col), c in zip(T, C):      # 真珠の筋：曲がって開いた間には粒を足す
         p = np.stack([np.interp(t, tt, c[:, a]) for a in range(3)], 1); p = f[0] + p[:, :1] * f[1] + p[:, 1:2] * [0, 1, 0] + p[:, 2:] * f[2] + nz; p[-1] -= nz[-1]; X, Z_ = [p[0]], [sz[0]]
         for a in range(1, len(p)): c_ = max(1, int(np.ceil(np.linalg.norm(p[a] - p[a - 1]) / .215))); X += [p[a - 1] + (p[a] - p[a - 1]) * b / c_ for b in range(1, c_ + 1)]; Z_ += [sz[a - 1] + (sz[a] - sz[a - 1]) * b / c_ for b in range(1, c_ + 1)]
         B.put(PEARL, TRSn(np.array(X), 0, np.array(Z_)), col)
-    print('水の帯', len(F), '真珠の筋', len(T), '着水の泡', m)
+    print('水の帯', len(F), '真珠の筋', len(T), '着水の泡', m, '崖の手前へ出した量の最大 帯 %.2f 筋 %.2f m' % (big.max(), bs.max()))
 def cascade():
     """水源の大貝 → 水盤 → 下の水盤 … と斜面を降りる。縁からは真珠の筋と海藻が次の盤へ落ちる"""
     X = poisson([9, 78], [36, 112], lambda x, z: 2.9 + .055 * np.maximum(z - 82, 0) * 0 + 1.2 * (fbm(np.c_[x, 0 * x, z], .15, 2, 3) > .05), 9000, 17); a, r = np.degrees(np.arctan2(X[:, 0], X[:, 1])), np.hypot(*X.T); k = (X[:, 0] > 12.4) & (a < 17.6) & (r > rw(a) + 1.6) & (r < 110); X = X[k]; X = X[np.argsort(np.hypot(*X.T))]; n = len(X); from scipy.spatial import cKDTree
@@ -184,4 +187,4 @@ def windowside(s):
     e = s.polar(1, r=12.75, a0=38)[0]; P(urn(0), e.sub(y=.02)); P(coral(0), e.sub(y=1.0), k=.7); X = rg.uniform(-3, 3, 9); [P(shard(int(rg.integers(0, 5))), s.polar(1, r=12.9, a0=x * 28)[0].sub(y=.02), k=1.1) for x in X]
 G.hook = windowside
 def site():
-    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_(); verge(); ledges()
+    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_(); verge(); ledges(); __import__('water').clear_rocks()

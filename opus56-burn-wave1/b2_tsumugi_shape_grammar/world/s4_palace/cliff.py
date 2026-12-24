@@ -75,7 +75,7 @@ def harbour():
     [P(basket(), q_.sub(x=x, y=.10, z=z, yaw=a)) for x, z, a in ((1.05, 5.6, 20), (-1.05, 10.9, 70), (1.0, 11.6, 130), (.2, 16.9, 10))]
     for x in (-8.9, -5.6, 5.6, 8.9): P(memo('bollard', lambda: Geo().add(lathe(pj((.24, 0), (.22, .08), (.15, .14), (.13, .62), q((.20, .68), (.20, .82), 'tor', 5), (0, .84)), 24), 'gold').add(ball(.17), 'pearl_s', V, M=TRS([0, .98, 0]))), q_.sub(x=x, y=.10, z=4.1))
     for x, z in ((-9.0, -4.2), (9.0, -4.2), (-2.05, 4.0), (2.05, 4.0), (-1.4, 17.4), (1.4, 17.4)): P(lamp_post(), q_.sub(x=x, y=.10, z=z), k=1.1)
-    [P(flag(i), q_.sub(x=x, y=.10, z=z), k=.95) for i, x, z in ((0, -9.0, 3.4), (1, 9.0, 3.4), (2, 0, 17.6))]
+    [P(flag(i), q_.sub(x=x, y=.10, z=z, yaw=yw), k=.95) for i, x, z, yw in ((0, -9.0, 3.4, 0), (1, 9.0, 3.4, 0), (2, 0, 17.6, 90))]      # 突堤の先の旗は海へ流し、燈に触れさせない
     P(broken_urn(), q_.sub(x=1.75, y=.115, z=1.6, yaw=-60), k=1.25); [P(urnshard(i), q_.sub(x=1.75 + dx, y=.115, z=1.6 + dz, yaw=i * 77), k=1.25) for i, (dx, dz) in enumerate(((-.9, .7), (.3, 1.2), (.9, -.5), (-.5, -1.1)))]
     t = np.linspace(0, 1, 60); X = np.stack([1.2 - 2.0 * t + rg.normal(0, .28 + .3 * t, 60), 0 * t + .17, 2.0 + 1.9 * t + rg.normal(0, .3, 60)], 1); h = rg.choice([20., 70, 200, 320], 60); B.put(PEARL, mul(q_.M()[None], TRSn(X, 0, rg.uniform(.07, .13, 60))), lch(.88, .055, h) / lch(*V))
     rootstones(q_)
