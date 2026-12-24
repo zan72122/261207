@@ -26,4 +26,4 @@ import json;ST={}
 for n,I in o.d['inst'].items():
     for M,_,_ in I: k='T3' if (-53<M[0,3]<-14 and 123<M[1,3]<181) else LY.sector(float(M[0,3]),float(M[1,3]));k='T1' if k=='T3' and M[0,3]<-53 else k;c=ST.setdefault(k,Counter());c[n]+=1
 json.dump({k:dict(c.most_common()) for k,c in sorted(ST.items())},open(O.BUILD+'/town_stats.json','w'),ensure_ascii=False,indent=0)
-log('灯り',*B.flush(o),'窓の点灯率',round(B.w[0]/max(B.w[1],1),3),B.w);q=np.array(B.wl);print('窓の輝度: 中央値(点灯)',round(float(np.median(q[q>0])),2),'0.5以下か消灯',round(float((q<=.5).mean()),3),'四分位',np.percentile(q[q>0],[10,25,75,90]).round(1));o.ground_delta(F.x0,F.y0,F.res,F.delta().astype(np.float32));log('保存');__import__('hang').apply(o.d['protos']);o.save();log('完了')
+log('灯り',*B.flush(o),'窓の点灯率',round(B.w[0]/max(B.w[1],1),3),B.w);q=np.array(B.wl);print('窓の輝度: 中央値(点灯)',round(float(np.median(q[q>0])),2),'0.5以下か消灯',round(float((q<=.5).mean()),3),'四分位',np.percentile(q[q>0],[10,25,75,90]).round(1));o.ground_delta(F.x0,F.y0,F.res,F.delta().astype(np.float32));log('保存');__import__('stance').apply(o.d);__import__('hang').apply(o.d['protos']);o.save();log('完了')
