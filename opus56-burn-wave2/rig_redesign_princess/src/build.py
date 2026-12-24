@@ -117,7 +117,7 @@ def global_simplify(V,T,C,N,w,target,wn=.012,free=None):
     L0=to_oklab(C); lab=L0*w[:,None]; A=np.concatenate([lab,N*np.minimum(w,.06)[:,None]/.06],1).astype(np.float32); c=V.mean(0); I=T.astype(np.uint32).ravel().copy(); lock=np.zeros(len(V),bool); lock0=V[:,0]==0; m0=smear(V,T,L0); base=cKDTree(V[T[m0]].mean(1)) if m0.any() else None
     for it in range(6):
         dst=np.zeros_like(I); n=_simp(dst,I,(V-c).astype(np.float32).copy(order='C'),A.copy(order='C'),np.array([1,1,1,wn,wn,wn],np.float32),target*3,lock,64); T2=dst[:n].reshape(-1,3).astype(np.int64); m=smear(V,T2,L0)
-        if free is not None: m&=~free[T2].any(1)
+        if free is not None: m&=~free[T2].all(1)
         if base is not None and m.any(): q=V[T2[m]].mean(1); k=np.nonzero(m)[0]; m[k[base.query(q)[0]<.0008]]=False
         if not m.any() or it==5: break
         P=V[T2[m]]; S=np.concatenate([P.reshape(-1,3),P.mean(1),(P+np.roll(P,1,1)).reshape(-1,3)/2]); d,_=cKDTree(S).query(V,distance_upper_bound=.0022); lock|=np.isfinite(d)
@@ -138,7 +138,7 @@ def main():
     u,ids=union(parts); u=u.trim_by_plane((1.,0,0),0.); V,T,C,N,ow=weld(u,ids); order=sorted(ids); wt=np.array(wt+[0.]); pw=np.zeros(len(V)); 
     for k in range(3): np.maximum.at(pw,T[:,k],wt[ow])
     import head,hair; pw=np.where(pw==.10,pw*hair.front(V),pw); pw=np.where(pw==R['skin'][3].get('gw',-1),pw*head.importance(V),pw) if 'skin' in R else pw
-    soft=[i for i,(n,_) in enumerate(parts) if n in('skin','eyes','lashes','trims2') or n.startswith('hair')]; free=np.zeros(len(V),bool); free[T[np.isin(ow,soft)]]=True
+    soft=[i for i,(n,_) in enumerate(parts) if n in('skin','eyes','lashes','trims2') or n.startswith('hair')]; free=np.zeros(len(V),bool); free[T[np.isin(ow,soft)]]=True; free[T[ow<0]]=False      # 部品の境目の点は必ず見る
     n0=len(T); cnt=np.bincount(ow[ow>=0],minlength=len(ids)); print('half',n0,'strips',(ow<0).sum(),{ids[o]:int(c)*2 for o,c in zip(order,cnt)})
     if n0*2>LIMIT: V,T,C,N=global_simplify(V,T,C,N,pw,LIMIT//2,free=free)
     import clean as cl; V,T,C,N=cl.clean(V,T,C,N); V,T,C,N=mirror(V,T,C,N); V,T,C,N=repair(V,T,C,N); V,T,C,N=cl.untie(V,T,C,N); V,T,C,N=biggest(V,T,C,N)

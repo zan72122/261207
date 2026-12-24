@@ -4,6 +4,7 @@ u＝0 顔のふち … 1 後ろの真ん中、s＝0 分け目 … 1 毛先。溝
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.interpolate import PchipInterpolator, CubicSpline
+from scipy.ndimage import gaussian_filter
 from common import *
 import body as B
 from body import D, head_pt, head_inv
@@ -42,25 +43,25 @@ NU,NS=430,300
 def hair_sheet():
     u,s,P=sheet(NU,NS); U,Sg=np.meshgrid(u,s,indexing='ij'); fall=smooth(SM-.06,SM+.16,Sg)
     nz=lambda a,b,k: noise(np.stack([U*a+k*17.3,Sg*b+k*5.1,0*U+k*3.7],-1))
-    W1=U+(.050*nz(3.6,1.3,1)+.022*nz(8.,2.2,4))*smooth(0,.2,U)*smooth(1,.9,U); b1,i1=clump(W1*7.0,1,.80); b2,i2=clump(W1*17+1.0*nz(5,1.0,2)+.35*rnd(i1,3),2,1.0); b3,_=clump(W1*50+1.3*nz(9,1.2,3),3,1.0); m2=smooth(-.35,.45,nz(9,1.5,11)); m3=smooth(-.3,.5,nz(14,1.8,12))
+    W1=U+(.050*nz(3.6,1.1,1)+.018*nz(8.,1.3,4))*smooth(0,.2,U)*smooth(1,.9,U); b1,i1=clump(W1*7.0,1,.80); b2,i2=clump(W1*17+1.0*nz(5,1.0,2)+.35*rnd(i1,3),2,1.0); b3,_=clump(W1*50+1.3*nz(9,1.2,3),3,1.0); m2=smooth(-.35,.45,nz(9,1.5,11)); m3=smooth(-.3,.5,nz(14,1.8,12))
     # 毛先は房ごとに長さが違い、溝の所は短い → 先のとがった房
     ln=1-(.045+.10*rnd(i1,5)*smooth(0,.1,U))*.45-.100*(1-b1)**1.1-.030*(1-b2)-.10*(1-np.clip(U/.07,0,1))**2; st=SM+(np.maximum(Sg,SM)-SM)*1.0; s2=np.where(Sg>SM,SM+(Sg-SM)*(1+(ln-1)*smooth(SM,1,Sg)),Sg); X=np.empty(P.shape)
     for i in range(NU):
         for k in range(3): X[i,:,k]=np.interp(s2[i],s,P[i,:,k])
-    P=X; d=norm(P-C0); r=np.linalg.norm(P-C0,axis=-1); Rs=Rad(d.reshape(-1,3)).reshape(r.shape); V=vol_(d); w=1-smooth(SM-.05,SM+.12,Sg); edge=np.sqrt(np.maximum(0,1-(1-np.clip(U/.075,0,1))**2))                        # 顔のふちで丸く頭皮へ落ちる
+    P=X; d=norm(P-C0); r=np.linalg.norm(P-C0,axis=-1); Rs=Rad(d.reshape(-1,3)).reshape(r.shape); Rm=gaussian_filter(Rs,(16,12),mode='nearest'); V=vol_(d); w=1-smooth(SM-.05,SM+.12,Sg); edge=np.sqrt(np.maximum(0,1-(1-np.clip(U/.075,0,1))**2))                        # 顔のふちで丸く頭皮へ落ちる
     # 頭の上
-    part=np.exp(-(np.abs(P[...,0])/.0055)**1.6)*smooth(0,.02,Sg*0+1); ro=Rs+V*(.10+.90*edge)-part*.0105*(.55+.45*smooth(.9,.4,U)); g1=.0030*(b1-.75)*smooth(.02,.16,Sg)*edge; g2=.0011*m2*(b2-.7)*smooth(.01,.08,Sg); g3=.00030*m3*(b3-.6)
+    part=np.exp(-(np.abs(P[...,0])/.0055)**1.6)*smooth(0,.02,Sg*0+1); ro=Rm+V*(.10+.90*edge)-part*.0105*(.55+.45*smooth(.9,.4,U)); g1=.0030*(b1-.75)*smooth(.02,.16,Sg)*edge; g2=.0011*m2*(b2-.7)*smooth(.01,.08,Sg); g3=.00010*m3*(b3-.6)
     out_h=C0+d*(np.maximum(ro+g1+g2+g3,Rs+.0012))[...,None]; in_h=C0+d*(Rs-.0045)[...,None]
     # 落ちた所：中心の面に厚みとゆるい波を付ける
     dU=np.gradient(P,axis=0);dS=np.gradient(P,axis=1); N=np.cross(dS,dU); N=norm(N); sg=np.sign((N*d).sum(-1)); sg[sg==0]=1; N=N*sg[...,None]; N[-1,:,0]=0; N=norm(N); T=norm(dS); Bn=norm(np.cross(N,T))
     q=np.clip((Sg-SM)/(1-SM),0,1); wv=2*np.pi*(q*1.55+.45*U*3-.05)+1.2*nz(2.0,.6,7)+rnd(i1,9)*.9*0; am=mix(.0036,.0052,smooth(0,.3,U))*smooth(.12,.65,q); P2=P+N*(am*np.sin(wv))[...,None]+Bn*(am*.75*np.cos(wv)*smooth(1,.82,U)*smooth(0,.05,U))[...,None]
-    tip=np.maximum(0,1-np.clip((q-.42)/.58,0,1)**1.9)**.85; th=.0085*(.10+.90*edge)*(.10+.90*tip); g=(.0058*(b1-.62)*(.45+.55*tip)+.0019*m2*(b2-.65)+.00042*m3*(b3-.6))*(.25+.75*edge)
+    tip=np.maximum(0,1-np.clip((q-.42)/.58,0,1)**1.9)**.85; th=.0085*(.10+.90*edge)*(.10+.90*tip); g=(.0058*(b1-.62)*(.45+.55*tip)+.0019*m2*(b2-.65)+.00022*m3*(b3-.6))*(.25+.75*edge)
     t_in=th-.0022*(b1-.6)*tip; t_out=np.maximum(th+g,.0016-t_in); out_f=P2+N*t_out[...,None]; in_f=P2-N*t_in[...,None]                  # いちばん薄い所でも 1.6 mm は残す
     O=out_h*w[...,None]+out_f*(1-w[...,None]); I=in_h*w[...,None]+in_f*(1-w[...,None])
     for M in(O,I): M[:,0,0]=0; M[-1,:,0]=0; M[1:-1,1:,0]=np.maximum(M[1:-1,1:,0],2e-5)
     # 色
-    fib=noise(np.stack([W1*120,Sg*3.0,0*U+3],-1)); fb2=noise(np.stack([W1*34,Sg*1.8,0*U+9],-1)); x=.20+.55*smooth(.05,.95,Sg)+.10*(rnd(i2,4)-.5)*m2+.12*(rnd(i1,8)-.5)+.24*fib+.20*fb2; x=sat(x)
-    L=mix(.535,.800,x); C=mix(.084,.104,x); Hh=mix(66,82,x); L=L-.095*(1-b1)**2.0*smooth(.03,.2,Sg)-.040*m2*(1-b2)**2-.018*m3*(1-b3); L=L-.10*part-.055*np.exp(-Sg/.05)
+    fib=noise(np.stack([W1*62,Sg*1.6,0*U+3],-1)); fb2=noise(np.stack([W1*26,Sg*1.1,0*U+9],-1)); x=.20+.55*smooth(.05,.95,Sg)+.10*(rnd(i2,4)-.5)*m2+.12*(rnd(i1,8)-.5)+.20*fib+.20*fb2; x=sat(x)
+    L=mix(.535,.800,x); C=mix(.084,.104,x); Hh=mix(66,82,x); L=L-.095*(1-b1)**2.0*smooth(.03,.2,Sg)-.040*m2*(1-b2)**2-.010*m3*(1-b3); L=L-.10*part-.055*np.exp(-Sg/.05)
     lam=np.degrees(np.arcsin(np.clip(d[...,2],-1,1))); hy=O[...,1]; hl=np.exp(-((hy-1.150+.010*fb2-.014*U)/.0095)**2)*(.35+.65*sat(.5+fib))*(b2>.25)+.55*np.exp(-((hy-1.010-.008*fb2)/.011)**2)*fall*b1; L=L+.060*hl; Hh=Hh+3*hl
     Lo=oklch(np.clip(L,.33,.90),C,Hh); Li=oklch(np.clip(L-.17,.28,.70),C*.95,Hh-6)
     # 組み立て：外・内・ふち・毛先を閉じ、左右を x=0 の点でつなぐ
