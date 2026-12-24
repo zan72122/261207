@@ -40,5 +40,12 @@
   "neutral_shift": 0,
   "pixels": 5760000,
   "spp": 16
+ },
+ "07_aerial": {
+  "chroma_floor": 9632,
+  "light_clip": 65,
+  "neutral_shift": 0,
+  "pixels": 5760000,
+  "spp": 8
  }
 }
