@@ -63,4 +63,5 @@ inline float floorH0(float x,float z){float h=.022f*fbm({x*.55f,3.1f,z*.55f},3)+
  float w=.02f*fbm({x*4,1,z*4},2);float d=chanD(x,z)+w,e=hypotf((x-POOL.x)/1.05f,(z-POOL.z)/.52f)+w*2; // 池までの緩い下り・溝・池
  h+=.016f*std::min(hypotf(x-POOL.x,z-POOL.z),4.f)-.02f;h-=.036f*expf(-d*d/(.115f*.115f));h-=.050f*(1-sstep(.45f,1.12f,e));
  {/* 角柱の根元に吹き寄せた雪 */float qx=std::max(std::fabs(std::fabs(x)-2.98f)-.35f,0.f),qz=std::max(std::fabs(z+4.75f)-.35f,0.f),q=hypotf(qx,qz);if(q<1.1f)h+=.088f*expf(-(sqrtf(q*q+.0025f)-.05f)/.19f)*(.55f+.75f*vnoise({x*2.3f,5,z*2.3f}));}
+ if(x<-3.4f){/* 左のアーケードの台の根元にも、同じ吹き寄せを置く */float qz=9;for(int i=0;i<4;i++)qz=std::min(qz,std::max(std::fabs(z+4.9f-2.5f*i)-.49f,0.f));float qx=std::max(std::fabs(x+4.62f)-.28f,0.f),q=hypotf(qx,qz);if(q<1.f)h+=.080f*expf(-(sqrtf(q*q+.0025f)-.05f)/.17f)*(.50f+.80f*vnoise({x*2.7f,9,z*2.7f}));}
  return h;}

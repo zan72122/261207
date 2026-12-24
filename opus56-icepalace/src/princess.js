@@ -16,7 +16,7 @@ vec3 sssN(float nl,float cv){vec3 w=vec3(.46,.30,.23)*cv;vec3 x=clamp((vec3(nl)+
 vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 vec4 pores(vec3 p,float s,float r){vec3 x=p*s,i=floor(x-.5);vec4 o=vec4(0.);for(int k=0;k<8;k++){vec3 c=i+vec3(float(k&1),float(k>>1&1),float(k>>2)),h=h33(c);vec3 d=x-(c+.2+.6*h);float q=dot(d,d)/(r*r*(.5+.9*h.x));if(q>=1.)continue;float g=1.-q;o.xyz+=d*g*(2.6*h.y+.5);o.w+=g*g*h.y;}return o;}
 float gWg=0.,gIW=0.,gSh=1.;float gSW=0.,gHo=1.;float gBW=1.; /* 奥の大窓が縁取る光。髪に囲まれた顔と首には届かない */
-vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,11.);vec3 shc=pow(vec3(sh),vec3(.62,.92,1.0));
+vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,11.);vec3 shc=pow(vec3(sh),vec3(.80,.95,1.0));
  float a2=mix(.30,1.,ao*oc);vec3 aoc=pow(vec3(max(a2,.02)),vec3(.76,.93,1.00)); // 遮蔽部は血色を帯びる
  vec3 E=ffill(p)*vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.175,.958,.925),.82)*mix(1.34,1.20,smoothstep(.35,.95,lum(E))); // 人物は寒色フィルを控えめに（肌の血色を保つ）
  sl*=smoothstep(.06,.42,ao);vec3 c=alb*(E*aoc+sl*shc*sssN(dot(mix(n,gn,.5),uSun),cv));
