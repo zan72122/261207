@@ -262,6 +262,39 @@ def smooth(C, T, iters):
     return C
 
 ALPHA = {'tulle': .42, 'water': .88, 'gem': .8, 'ice_clear': 1.0}
+TEX = {'floor': (768, 1680), 'water': (512, 1024)}
+def texrays():
+    """床と水は模様が細かいので画像に焼く。向きは元の全景カメラから(映り込みも元の見え方になる)。"""
+    from scipy.spatial import cKDTree
+    R, meta = [], {}
+    for f, (tw, th) in TEX.items():
+        it = next(i for i in insts if i['file'] == f); g = geo(f)
+        P, _ = world(it, g['P'], g['N']); P = P[np.unique(g['T'])]
+        lo, hi = P[:, [0, 2]].min(0), P[:, [0, 2]].max(0)
+        u, v = np.meshgrid((np.arange(tw) + .5) / tw, (np.arange(th) + .5) / th)
+        xz = lo + np.c_[u.ravel(), v.ravel()] * (hi - lo)
+        y = P[cKDTree(P[:, [0, 2]]).query(xz)[1], 1]
+        q = np.c_[xz[:, 0], y, xz[:, 1]].astype(np.float32); d = unit(q - EYE_HALL)
+        R.append(np.c_[q - d * 0.25, d].astype(np.float32)); meta[f] = (lo, hi)
+    np.concatenate(R).tofile(os.path.join(W, 'rays_tex.bin'))
+    pickle.dump(meta, open(os.path.join(W, 'tex.pkl'), 'wb'))
+
+def textures():
+    from PIL import Image
+    import io
+    rad = np.fromfile(os.path.join(W, 'rad_tex.bin'), np.float32).reshape(-1, 3); at = 0; out = {}
+    meta = pickle.load(open(os.path.join(W, 'tex.pkl'), 'rb'))
+    for f, (tw, th) in TEX.items():
+        c = np.nan_to_num(rad[at:at + tw * th].astype(np.float64)).reshape(th, tw, 3); at += tw * th
+        from scipy.ndimage import median_filter, gaussian_filter
+        c = gaussian_filter(median_filter(c, (3, 3, 1)), (.6, .6, 0))
+        x = law(tone(c.reshape(-1, 3)))
+        x = np.where(x <= .0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - .055)
+        b = io.BytesIO(); Image.fromarray((x.reshape(th, tw, 3) * 255 + .5).clip(0, 255).astype(np.uint8)).save(b, 'JPEG', quality=92)
+        out[f] = (b.getvalue(), *meta[f])
+    assert at == len(rad)
+    return out
+
 def write():
     parts = pickle.load(open(os.path.join(W, 'parts.pkl'), 'rb'))
     rad = np.fromfile(os.path.join(W, 'rad.bin'), np.float32).reshape(-1, 3)
@@ -269,9 +302,10 @@ def write():
     for p in parts:
         n = len(p['P']); C = np.nan_to_num(rad[at:at + n].astype(np.float64)); at += n
         m = p['mat']
-        C = smooth(C, p['T'], {'skin': 2, 'eye': 0, 'hair': 1, 'lash': 0, 'brow': 0, 'gem': 0, 'petal': 1}.get(m, 2))
+        C = smooth(C, p['T'], {'skin': 3, 'eye': 0, 'hair': 1, 'lash': 0, 'brow': 0, 'gem': 0, 'petal': 1}.get(m, 2))
         p['C'] = law(tone(C))
     assert at == len(rad)
+    tex = textures()
     g = GLB(); names = sorted({p['group'] for p in parts})
     for name in names:
         ps = [p for p in parts if p['group'] == name]
@@ -281,23 +315,36 @@ def write():
         off = np.cumsum([0] + [len(p['P']) for p in ps])
         T = np.concatenate([p['T'] + o for p, o in zip(ps, off)]).astype(np.uint32)
         nv = len(P)
+        uv = None
+        if name in tex:
+            data, lo2, hi2 = tex[name]
+            uv = np.clip((P[:, [0, 2]] * 100 - lo2) / (hi2 - lo2), 0, 1); C = np.ones_like(C); al = np.ones_like(al)
         # 頂点の並びを描画向けに整える(圧縮率も上がる)
         I = T.ravel(); opt = np.zeros_like(I); mo.optimize_vertex_cache(opt, I, len(I), nv)
         remap = np.zeros(nv, np.uint32); nu = mo.optimize_vertex_fetch_remap(remap, opt, len(opt), nv)
         used = remap != 0xffffffff
         P2 = np.zeros((nu, 3)); C2 = np.zeros((nu, 4)); P2[remap[used]] = P[used]; C2[remap[used]] = np.c_[C, al][used]
         I = remap[opt].reshape(-1, 3)
+        if uv is not None:
+            uv2 = np.zeros((nu, 2)); uv2[remap[used]] = uv[used]
         lo, hi = P2.min(0), P2.max(0); ctr = (lo + hi) / 2; ext = (hi - lo).max() / 2 or 1
         qp = np.round((P2 - ctr) / ext * 32767).astype(np.int16)
         qc = np.round(C2 * 65535).astype(np.uint16)
         blend = bool((al < 1).any())
-        mat = g.material('blend' if blend else 'opaque', dict(pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1), doubleSided=True,
+        pbr = dict(metallicFactor=0, roughnessFactor=1)
+        attrs = dict(POSITION=g.attr(qp, normalized=True, minmax=True))
+        if uv is not None:
+            pbr['baseColorTexture'] = dict(index=g.texture(data))
+            attrs['TEXCOORD_0'] = g.attr(np.round(uv2 * 65535).astype(np.uint16), normalized=True)
+        else: attrs['COLOR_0'] = g.attr(qc, normalized=True)
+        mat = g.material(name if uv is not None else 'blend' if blend else 'opaque', dict(pbrMetallicRoughness=pbr, doubleSided=True,
                          extensions=dict(KHR_materials_unlit={}), **({'alphaMode': 'BLEND'} if blend else {})))
-        g.mesh(name, dict(POSITION=g.attr(qp, normalized=True, minmax=True), COLOR_0=g.attr(qc, normalized=True)), g.index(I, nu), mat,
-               node=dict(translation=ctr.tolist(), scale=[float(ext)] * 3))
+        g.mesh(name, attrs, g.index(I, nu), mat, node=dict(translation=ctr.tolist(), scale=[float(ext)] * 3))
         print(f'{name:14s} tris {len(I):8d} verts {nu:8d}')
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scene.glb')
     g.write(out)
     print('total', sum(len(p['T']) for p in parts), 'bytes', os.path.getsize(out))
 
-prep() if mode == 'prep' else write()
+if mode == 'prep': prep(); texrays()
+elif mode == 'texrays': texrays()
+else: write()

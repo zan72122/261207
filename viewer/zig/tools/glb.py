@@ -30,6 +30,14 @@ class GLB:
     def line_index(s, I, nv):
         I = np.ascontiguousarray(I.ravel(), np.uint32); enc = mo.encode_index_sequence(I, len(I), nv)
         bv = s._push(enc, len(I), 4, 'INDICES', 34963); s.j['accessors'].append(dict(bufferView=bv, componentType=5125, count=len(I), type='SCALAR')); return len(s.j['accessors']) - 1
+    def texture(s, data, mime='image/jpeg'):
+        while len(s.bin) % 4: s.bin.append(0)
+        off = len(s.bin); s.bin += data
+        s.j['bufferViews'].append(dict(buffer=0, byteOffset=off, byteLength=len(data)))
+        s.j.setdefault('images', []).append(dict(bufferView=len(s.j['bufferViews']) - 1, mimeType=mime))
+        s.j.setdefault('samplers', [dict(wrapS=33071, wrapT=33071)])
+        s.j.setdefault('textures', []).append(dict(source=len(s.j['images']) - 1, sampler=0))
+        return len(s.j['textures']) - 1
     def material(s, name, m):
         for i, x in enumerate(s.j['materials']):
             if x['name'] == name: return i

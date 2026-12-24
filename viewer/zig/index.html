@@ -84,7 +84,8 @@ loader.load(GLB, (g) => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     const blend = o.material.transparent;
-    o.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: blend, depthWrite: !blend || o.name === 'water' });
+    const map = o.material.map; if (map) map.anisotropy = 8;
+    o.material = new THREE.MeshBasicMaterial({ map, vertexColors: !map, toneMapped: false, side: THREE.DoubleSide, transparent: blend, depthWrite: !blend || o.name === 'water' });
     if (blend) o.renderOrder = 2;
   });
   scene.add(g.scene); resize(); preset(Q.get('p') || 'hall'); ready = true; $('#msg').style.display = 'none';
@@ -95,6 +96,11 @@ loader.load(GLB, (g) => {
 
 renderer.setAnimationLoop(() => {
   controls.update();
+  // 部屋の外(壁の裏)へ出ないようにする
+  const k = camera.position, t = controls.target, cl = THREE.MathUtils.clamp;
+  const x = cl(k.x, -4.6, 4.6), y = cl(k.y, .08, 6.5), z = cl(k.z, -9.6, 10.5);
+  if (x !== k.x || y !== k.y || z !== k.z) { k.set(x, y, z); camera.lookAt(t); dirty = 2; }
+  t.set(cl(t.x, -4.4, 4.4), cl(t.y, 0, 5.5), cl(t.z, -9.4, 8));
   if (ready && dirty > 0) { dirty--; renderer.render(scene, camera); }
 });
 window.__view = { preset: (k) => preset(k), ready: () => ready, render: () => renderer.render(scene, camera), renderer, camera, controls, scene };
