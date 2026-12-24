@@ -19,8 +19,8 @@ while f<1+a.round-1e-6:
             if s.get(k): c+=['--'+k,str(s[k])]
         t=time.time()
         for n in range(5):   # メモリ不足などで落ちたら途中保存から続ける
-            rc=subprocess.run(c,cwd=R).returncode
-            if rc==0 and (spp(s['name'])>=tgt or end-time.time()<240): break
+            c[c.index('--budget')+1]=str(max(60,min(end-time.time()-120,s.get('budget',7200))));rc=subprocess.run(c,cwd=R).returncode
+            if rc==0: break   # 完了、または時間切れで自分から中断
             print(f"!! {s['name']} 終了符号 {rc}、{spp(s['name'])}/{tgt}spp から再開 ({n+1}回目)",flush=True);time.sleep(20)
         T[s['name']]=T.get(s['name'],0)+time.time()-t;json.dump(T,open(R+f'/docs/final_time_{os.getpid()}.json','w'),indent=1)
         if not a.nodev: subprocess.run([PY,'render/develop.py',s['name']]+s.get('dev','').split(),cwd=R)
