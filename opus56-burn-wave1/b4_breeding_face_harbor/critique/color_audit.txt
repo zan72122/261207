@@ -1,7 +1,7 @@
 shots/01_full.png: 2560x1440  L 0.130..0.985  Cmin 0.0052  white 0 black 0 grey 0
 shots/02_nohero.png: 2560x1440  L 0.130..0.985  Cmin 0.0052  white 0 black 0 grey 0
 shots/03_princess.png: 1600x2000  L 0.134..0.985  Cmin 0.0052  white 0 black 0 grey 0
-shots/04_face.png: 1600x2000  L 0.144..0.985  Cmin 0.0052  white 0 black 0 grey 0
+shots/04_face.png: 1600x2000  L 0.144..0.985  Cmin 0.0051  white 0 black 0 grey 0
 shots/05_mid.png: 2400x1500  L 0.121..0.985  Cmin 0.0051  white 0 black 0 grey 0
 shots/06_far.png: 2400x1500  L 0.123..0.985  Cmin 0.0053  white 0 black 0 grey 0
 shots/07_aerial.png: 2560x1440  L 0.161..0.985  Cmin 0.0055  white 0 black 0 grey 0
