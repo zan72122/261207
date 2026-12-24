@@ -84,6 +84,7 @@ struct Renderer {
       h.po=p0*w+p1*h.u+p2*h.v; if(!I)h.p=h.po;else h.p=I->x.pt(h.po);
       if(m.UV.size()){h.uv=m.UV[f[0]]*w+m.UV[f[1]]*h.u+m.UV[f[2]]*h.v;vec2 a=m.UV[f[1]]-m.UV[f[0]],b=m.UV[f[2]]-m.UV[f[0]];float d=a.x*b.y-a.y*b.x;if(std::fabs(d)>1e-20f)h.T=((p1-p0)*b.y-(p2-p0)*a.y)/d;}
       if(m.A.size()){auto&a=m.A[f[0]],&b=m.A[f[1]],&c=m.A[f[2]];h.A=vec4(a.x*w+b.x*h.u+c.x*h.v,a.y*w+b.y*h.u+c.y*h.v,a.z*w+b.z*h.u+c.z*h.v,a.w*w+b.w*h.u+c.w*h.v);}
+      if(m.UV.empty())h.T=vec3(h.po.x,0,h.po.z); /* turned parts: radial tangent about the local y axis */
       h.no=normalize(ns); if(I){ng=I->x.nrm(ng);ns=I->x.nrm(ns);h.T=I->x.vec(h.T);}h.ng=normalize(ng);h.ns=normalize(ns);if(dot(h.ns,h.ng)<0)h.ns=-h.ns;}
     else if(g->type==1){auto&c=g->cur;uint32_t i=c.I[h.prim];const vec4*P=&c.P[i];float t=h.u,t1=1-t;float d0=-.5f*t1*t1,d1=.5f*(3*t*t-4*t),d2=.5f*(-3*t*t+2*t+1),d3=.5f*t*t;vec3 T=P[0].xyz()*d0+P[1].xyz()*d1+P[2].xyz()*d2+P[3].xyz()*d3;
       float b0=t1*t1*t1/6,b1=(3*t*t*t-6*t*t+4)/6,b2=(-3*t*t*t+3*t*t+3*t+1)/6,b3=t*t*t/6;h.radius=P[0].w*b0+P[1].w*b1+P[2].w*b2+P[3].w*b3;if(I){T=I->x.vec(T);h.radius*=length(I->x.c0);}h.T=normalize(T);h.curve=true;h.A=c.A[h.prim];h.uv={mix(h.A.x,h.A.y,h.u),h.v};

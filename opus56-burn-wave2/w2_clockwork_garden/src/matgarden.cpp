@@ -15,7 +15,8 @@ int Kit::gear(int look){static const vec3 met[7]={oklch(.81f,.124f,76),oklch(.58
   MAT(ky("gear",{(float)look}),{float oil=h.ia.x,pat=h.ia.y;float wear=std::fabs(h.A.x)*(h.A.x>0?h.ia.z:h.ia.w)*h.A.y;int reg=(int)(h.A.z+.5f);vec3 q=h.po;float n1=noise(h.p*.9f)*.5f+noise(h.p*3.1f)*.3f;float n2=h.pix<.12f?noise(h.p*11.f)*.5f+(h.pix<.03f?noise(h.p*37.f)*.3f:0):0;
     s.base=b0*(1+.10f*n1);s.metal=metal?1.f:0.f;s.rough=metal?.30f+.10f*n1:.42f;s.spec=1;if(look==3||look==5){s.coat=look==5?.28f:.42f;s.coatRough=.12f;}
     // turning marks on the faces: fine concentric grooves
-    float rr=std::sqrt(q.x*q.x+q.z*q.z);if(metal&&h.pix<.010f&&std::fabs(h.no.y)>.8f){float k=1-smooth(.002f,.010f,h.pix);s.n=objBump(h,h.ns,[&](vec3 p){float r=std::sqrt(p.x*p.x+p.z*p.z);return k*.00035f*noise(vec3(r*420.f,p.y*3,1));},.0012f);s.aniso=.35f*k;}
+    float rr=std::sqrt(q.x*q.x+q.z*q.z);if(metal&&h.pix<.010f&&std::fabs(h.no.y)>.8f){float k=1-smooth(.002f,.010f,h.pix);s.n=objBump(h,h.ns,[&](vec3 p){float r=std::sqrt(p.x*p.x+p.z*p.z);return k*.00035f*noise(vec3(r*420.f,p.y*3,1));},.0012f);}
+    if(metal&&std::fabs(h.no.y)>.8f&&reg!=5&&rr>1e-3f)s.aniso=look==1?.55f:.80f; // turned faces: fine concentric grooves spread the mirror radially into the bright fan of a brushed disc
     if(metal&&h.pix>=.004f)s.n=bump(s.n,h.p,std::max(.05f,h.pix),[&](vec3 p){return .0055f*noise(p*1.7f)+.0022f*noise(p*4.9f);}); /* scraped, never quite flat faces: distant wheels break up the sky they mirror */
     if(reg==3||reg==2)s.base*=reg==3?.72f:.93f;if(h.pix>.02f)s.base*=mix(1.f,.80f,smooth(.02f,.06f,h.pix)*(reg==0?smooth(.97f,.90f,h.A.w):0));
     // tarnish and verdigris (or rust on steel) creep out of the corners: roots, web, behind the arms
