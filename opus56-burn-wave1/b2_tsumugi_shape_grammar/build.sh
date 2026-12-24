@@ -26,9 +26,4 @@ if [ $W = all ] || [ $W = world ]; then
   run s2_corridor python3 world/s2_corridor/gen.py
 fi
 TSUMUGI_TIMEOUT=300 run preview python3 tools/view.py wide --princess 1 --w 640 --h 400 --spp 4 --threads 4 --out rebuild_wide
-python3 - <<'P'
-import json, glob
-print('区画 | 固有(M) | 配置 | 見かけ(M) | MB'); T = [0, 0, 0, 0]
-for f in sorted(glob.glob('cache/s?.json')): s = json.load(open(f))['stats']; v = [s['uniq'] / 1e6, s['inst'], s['shown'] / 1e6, s['mb']]; T = [a + b for a, b in zip(T, v)]; print(s['sector'], '| %.2f | %d | %.0f | %.0f' % tuple(v))
-print('計 | %.2f | %d | %.0f | %.0f' % tuple(T))
-P
+python3 tools/sectors.py
