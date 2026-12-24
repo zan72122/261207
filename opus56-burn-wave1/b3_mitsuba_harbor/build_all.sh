@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 再現手順: ./build_all.sh  → build/*.pkl を生成。描画は render/shoot.py と render/develop.py
-set -e; cd "$(dirname "$0")"; mkdir -p build cache shots wip
+set -e; cd "$(dirname "$0")"; mkdir -p build cache shots wip/{street,town,harbor,farshore,mountains,princess}
 PY=${PY:-/opt/mi3/bin/python}
 if [ ! -x "$PY" ]; then python3 -m venv /opt/mi3; /opt/mi3/bin/pip install mitsuba==3.10.0 pyoidn==2.5.1.0 numpy scipy opencv-python-headless scikit-image mapbox_earcut matplotlib numba; fi
 # 山の地形: 浸食は並列計算で実行ごとに結果が少し違う(平均1.4m)ため、監査した地形を同梱して使う。RELIEF=1 で作り直すと似た別の山になる
