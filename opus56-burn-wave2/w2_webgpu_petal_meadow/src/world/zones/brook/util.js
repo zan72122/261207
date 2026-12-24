@@ -33,3 +33,5 @@ export const offset = (P, o) => P.map((p, i) => { const a = P[Math.max(0, i - 1)
 // 樹種の略号 → 区画専用の軽い木（色と大きさで樹種を分ける）
 const TREE = { tree_cherry_a: ['brook_cherry', [0.87, 0.075, 0], 1.02], tree_cherry_b: ['brook_cherry', [0.92, 0.042, 12], 0.88], tree_green_a: ['brook_tree', [0.60, 0.122, 126], 1.0], tree_green_b: ['brook_tree', [0.54, 0.105, 138], 1.2], tree_gold: ['brook_tree', [0.77, 0.13, 98], 0.86] };
 export function tree(c, kind, x, z, o = {}) { const T = TREE[kind]; if (!T) return put(c, kind, x, z, o); const k = (o.scale || 1) * T[2]; put(c, T[0], x, z, { ...o, tintA: [T[1][0] + 0.03 * Math.sin(x), T[1][1], T[1][2] + 5 * Math.sin(z)], scale: [k, k * (kind === 'tree_green_b' ? 1.1 : 1), k] }); }
+// 道具を (tx,tz) の方向にある壁や藁山へ立てかける（ang：傾き）
+export function lean(c, name, x, z, tx, tz, ang, o = {}) { c.place(name, { pos: [x, c.h(x, z) - 0.02, z], quat: Q.mul(Q.yaw(Math.atan2(tx - x, tz - z)), Q.axis([1, 0, 0], ang)), ...o }); }

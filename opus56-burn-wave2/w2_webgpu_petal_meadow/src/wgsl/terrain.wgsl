@@ -25,7 +25,7 @@ fn sod(p: vec2f, px: f32) -> vec2f { var o = vec2f(0.42, 0.25); var A = array<f3
   let gs = gust(p) * G.wind.w * G.wind.z / 9.0 * (1.0 - 0.8 * c.shelter); g *= 1.0 + 0.22 * gs * farK;
   if (zd < 15.0) { let nr = 1.0 - smoothstep(6.0, 15.0, zd); let sd = sod(p, pxw); g = mix(g, mix(g * sd.x * 1.22, SOIL[0] * sd.x * 0.62, sd.y), nr); } // 足元：短い下草と枯れ葉の重なり
   // 花の色：遠いほど個体描画が粗くなるぶん、地面側の被覆を濃くする
-  let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = 1.06 * mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); var cov = sat(c.dens * mix(0.09, 0.70, smoothstep(25.0, 300.0, zd)) * mix(0.55, 1.25, speck)); { let c1 = tn(p / 5.3 + 4.0).x * 0.55 + tn(rot2(p, 1.1) / 13.0).y * 0.45; let ck = smoothstep(0.36, 0.60, c1); let far2 = smoothstep(700.0, 1600.0, zd); cov = sat(cov * mix(mix(0.28, 1.45, ck), 1.0, far2) * step(c.parcel, 0.5) + cov * step(0.5, c.parcel)); } // 株立ちの濃淡：花と草が混ざって濁らないよう、かたまりで分ける
+  let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = 1.06 * mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); var cov = sat(c.dens * mix(0.09, 0.82, smoothstep(12.0, 130.0, zd)) * mix(0.55, 1.25, speck)); { let c1 = tn(p / 5.3 + 4.0).x * 0.55 + tn(rot2(p, 1.1) / 13.0).y * 0.45; let ck = smoothstep(0.36, 0.60, c1); let far2 = smoothstep(700.0, 1600.0, zd); cov = sat(cov * mix(mix(0.28, 1.45, ck), 1.0, far2) * step(c.parcel, 0.5) + cov * step(0.5, c.parcel)); } // 株立ちの濃淡：花と草が混ざって濁らないよう、かたまりで分ける
 
   var col = mix(g, mixs * (0.86 + 0.2 * n2.w), cov);
   // 高い峰：花畑の上は青緑の林、さらに上は岩と残雪。遠い稜線を色の層で分ける
