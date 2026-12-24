@@ -1,7 +1,7 @@
 """区画の出力形式。districts/<名>/build.py が Out に積んで save() → build/<名>.pkl
 灯り: L は輝度(相対 cd/m^2。目安: 窓 9-24 / 店先 18-34 / 提灯・行灯 80-250 / 街灯の火屋 300-900 / 空 0.3-1.5), spd は spd.LIGHT の名前"""
 import pickle, os, numpy as np
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));BUILD=ROOT+'/build'
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));BUILD=os.environ.get('HARBOR_BUILD') or ROOT+'/build'   # HARBOR_BUILD: 凍結した場面のフォルダから描く時に指定
 def quad_mesh(a,b,c,d): return np.array([a,b,c,d],np.float32),np.array([[0,1,2],[0,2,3]],np.uint32)
 class Out:
     def __init__(s,name): s.name=name;s.d=dict(name=name,meshes={},protos={},inst={},lights=[],special={},raw={},cuts=[],delta=[],stats={})
