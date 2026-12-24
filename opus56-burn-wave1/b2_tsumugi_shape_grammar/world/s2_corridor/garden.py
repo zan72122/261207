@@ -181,6 +181,43 @@ def unbury(n='貝5', nc=14):
             for a in np.flatnonzero((I == i) & g):
                 if np.linalg.norm(np.concatenate(done) - C[a, :, 3], axis=1).min() > .55 * s[i]: M[i] = C[a]; good[i] = True; done.append(C[a][None, :, 3]); mv += 1; break
     D[:, :12] = M.reshape(-1, 12); D[good].astype(np.float32).tofile(f); print('蛤の光線の検査', len(D), '→', int(good.sum()), '（不合格', len(bad), '・移した', mv, '・外した', int((~good).sum()), '）')
+def rim_points(P, flat=True):
+    """部品の縁（平たい物）か底の縁（立つ物）：24方位それぞれで外周の一番低い点"""
+    hy = np.ptp(P[:, 1]); B = P[P[:, 1] < P[:, 1].min() + (max(.25 * hy, .02) if flat else .04 * hy)]; c = B.mean(0); a = np.arctan2(B[:, 0] - c[0], B[:, 2] - c[2]); r = np.hypot(B[:, 0] - c[0], B[:, 2] - c[2]); E = []
+    for t in range(24):
+        m = np.abs((a - t * np.pi / 12 + np.pi) % (2 * np.pi) - np.pi) < np.pi / 24 + .02
+        if m.any(): q = B[m]; q = q[r[m] >= r[m].max() * .88]; E.append(q[q[:, 1].argmin()])
+    return np.array(E)
+def floor_fn(FR):
+    """回廊の床の高さ（柱間の枠 FR の列。床の外は nan）"""
+    def f(x, z):
+        h = np.full(np.shape(x), np.nan)
+        for F in FR: r, d, c = F[:, 0], F[:, 2], F[:, 3]; det = r[0] * d[2] - d[0] * r[2]; X, Z = x - c[0], z - c[2]; u = (X * d[2] - d[0] * Z) / det; v = (r[0] * Z - X * r[2]) / det; h = np.where((np.abs(u) <= 2.98) & (np.abs(v) <= 2.27), np.fmax(h, c[1] + u * r[1] + v * d[1]), h)
+        return h
+    return f
+def seat_floor(b, parts, FR, KL):
+    """坂の床に載る物：砂の盛り・貝・真珠は床の傾きへ合わせて傾ける。盛りは縁の全周を 1cm 沈め、平たい貝は縁を床へ下ろす。皿（鉢・水盤）は水平のまま、浮いた縁が付くまで沈める"""
+    fl = floor_fn(FR); log = {}
+    for n in [n for n in b.buf if n.startswith(('砂', '貝', '珠', '鉢', '水盤')) and b.buf[n]]:
+        M = np.concatenate([np.array(m, float).reshape(-1, 3, 4) for m, _ in b.buf[n]]); T = np.concatenate([np.asarray(t, float).reshape(-1, 3) for _, t in b.buf[n]]); f0 = fl(M[:, 0, 3], M[:, 2, 3]); on = np.flatnonzero(np.isfinite(f0) & (np.abs(M[:, 1, 3] - f0) < .12))
+        if not len(on): continue
+        kit = parts[n](); P = np.concatenate([q for q in ([kit.g.arrays()[0]] if kit.g.n else []) + [p - [0, 1, 0] * np.asarray(r)[:, None] for v in kit.b.values() for p, r, _ in v] + [q[:, :3] for v in kit.t.values() for S, _ in v for q in S]]); dish = n.startswith(('鉢', '水盤')); E = rim_points(P, not dish); hy = np.ptp(P[:, 1])
+        for i in on:
+            at = lambda: E @ M[i, :, :3].T + M[i, :, 3]
+            if not dish:
+                if n[0] == '砂':                 # 床の縁からはみ出す分だけ軸の側へ寄せる
+                    c = KL[np.linalg.norm(KL - M[i, :, 3], axis=1).argmin()]; d = norm((c - M[i, :, 3]) * [1, 0, 1])
+                    for _ in range(12):
+                        w = at()
+                        if np.isfinite(fl(w[:, 0], w[:, 2])).all(): break
+                        M[i, :, 3] += d * .04
+                w = at(); h = fl(w[:, 0], w[:, 2]); k = np.isfinite(h); dy = M[i, 1, 3] - f0[i]
+                if k.sum() < 5 or np.ptp(w[k, 0]) < .02: X = M[i, :, 3] + np.array([[a, 0, c] for a in (-.15, 0, .15) for c in (-.15, 0, .15)]); h = fl(X[:, 0], X[:, 2]); k = np.isfinite(h); w = X
+                co = np.linalg.lstsq(np.c_[w[k][:, [0, 2]] - M[i, [0, 2], 3], np.ones(k.sum())], h[k], rcond=None)[0]; M[i:i + 1] = _retilt(M[i:i + 1], norm(np.array([[-co[0], 1, -co[1]]]))); M[i, 1, 3] = co[2] + (0 if n[0] == '砂' else dy)
+            w = at(); g = np.nanmax(w[:, 1] - fl(w[:, 0], w[:, 2])); s = np.cbrt(np.abs(np.linalg.det(M[i, :, :3])))
+            M[i, 1, 3] -= g + .010 if n[0] == '砂' else max(g + .003, 0) if dish else np.clip(g - .010, 0, .35 * hy * s) if n in ('貝0', '貝1', '貝4', '貝6') else 0
+        log[n] = len(on); b.buf[n] = [(M, T)]
+    print('床に合わせて据えた物', log)
 def _cells(P, size, seed):
     """立体のボロノイ（急斜面でも石が伸びない）：近い核の乱数3つと、割れ目（二つの核から等距離の面）までの近さ"""
     q = P / size; i0 = np.floor(q); hs = lambda c, k: np.modf(np.abs(np.sin(c @ np.array([127.1, 311.7, 191.3]) + k * 74.7 + seed * 19.19) * 43758.5453))[0]; D, H = [], []
@@ -227,8 +264,9 @@ def flag(i):
     """散歩道の敷石：不揃いの多角形、真ん中が踏まれて窪む"""
     rg = np.random.default_rng(800 + i); n = 7; a = np.sort(np.arange(n) * 2 * np.pi / n + rg.uniform(-.25, .25, n)); q = np.stack([np.sin(a), np.cos(a)], 1) * rg.uniform(.42, .54, n)[:, None]; q = spline(np.c_[np.concatenate([q, q[:1]]), np.zeros(n + 1)], 40)[:-1, :2]; P, I = extrude(q, .16, .03); P[:, 1] -= .10; P, I = adapt(P, I, .06)[:2]; t = P[:, 1] > .05; P[t, 1] -= .022 * np.exp(-(P[t, 0] ** 2 + P[t, 2] ** 2) / .07); return Kit().add((P, I), 'tile', paint(P, [(.91, .034, 60), (.90, .040, 25), (.90, .034, 200), (.90, .034, 315)][i % 4], seed=100 + i, dL=.03))
 def drift(i):
-    """砂の吹きだまり（風下へ尾を引く低い山、砂紋つき）"""
-    n = 90; A_, Q_ = np.meshgrid(np.arange(n) * 2 * np.pi / n, np.linspace(0, 1, n), indexing='ij'); U, V = np.sin(A_) * Q_, np.cos(A_) * Q_; r = np.hypot(U, V * (1 + .5 * (V > 0))); h = np.maximum(.21 * np.exp(-r ** 2 * 3.2) - .008, -.03) * (1 + .3 * fbm(np.stack([U, V, 0 * U], -1).reshape(-1, 3), 2, 3, i).reshape(n, n)); h += .010 * np.sin(V * 34 + 3 * np.sin(U * 4)) * ss(.03, .1, h) - .05 * ss(.62, 1, Q_); G = np.stack([U * 1.0, h, V * .8], -1); P = G.reshape(-1, 3); return Kit().add((P, tri_grid(n, n, True)[:, ::-1]), 'sand', tone(P, (.86, .036, 52), .02, .006, 5, 3))
+    """床の砂の吹きだまり：不揃いな輪郭の低い山。縁へ向かって薄くなり、最後は床の下へ潜る（皿の縁に見えない）。色は床の桃と乳へ寄せる"""
+    na, nr = 84, 60; A_, Q_ = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); w = np.clip(.86 + .22 * fbm(np.stack([np.sin(A_), np.cos(A_), 0 * A_ + i * 2.7], -1).reshape(-1, 3), 1.6, 3, 40 + i).reshape(A_.shape), .62, 1.0); U, V = np.sin(A_) * Q_ * w, np.cos(A_) * Q_ * w
+    h = .17 * (1 - Q_ ** 2) ** 1.5 * (1 + .35 * fbm(np.stack([U, V, 0 * U], -1).reshape(-1, 3), 2, 3, i).reshape(A_.shape)) * (1 + .35 * V) + .009 * np.sin(V * 34 + 3 * np.sin(U * 4)) * ss(1, .7, Q_) - .034 * ss(.86, 1., Q_); P = np.stack([U, h, V * .8], -1).reshape(-1, 3); q = Q_.reshape(-1, 1); C = tone(P, (.880, .056, 48), .02, .008, 7, 3); return Kit().add((P, tri_grid(na, nr, True)[:, ::-1]), 'sand', C * (1 - .55 * ss(.35, .95, q)) + lch(.890, .050, 25) * .55 * ss(.35, .95, q))
 def limpets(i):
     """付着した小貝：+z を向いた壁面に寄り集まる"""
     rg = np.random.default_rng(900 + i); k = Kit(); X = poisson([-.32, -.18], [.32, .18], .052, 3000, i, keep=lambda x, y: np.exp(-(x / .2) ** 2 - (y / .11) ** 2)); 

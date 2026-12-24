@@ -122,6 +122,7 @@ _t = np.linspace(0, L_[-1], 420); _j = (np.arange(.26, L_[-1] - .1, 1.52)[:, Non
 garden.lay(b, g, rg, globals())
 g.done()
 garden.settle(b, PARTS)
+garden.seat_floor(b, PARTS, [frame(i) for i in range(NB)], np.concatenate([K[:-1] + (K[1:] - K[:-1]) * t for t in np.linspace(0, 1, 9)]))
 used = {n for n in b.buf}
 if __name__ == '__main__':
     names = [n for n in PARTS if n in used]
