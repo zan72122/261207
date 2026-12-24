@@ -41,7 +41,7 @@ export const worldMat = () => mat({
 in vec4 color; in vec4 _a0; in vec4 _a1; in vec4 _a2; out vec3 vAlb,vW,vN,vAmb,vLamp; out vec2 vUv; out vec4 vX; flat out vec4 vF; 
 void main(){ float mid=floor(_a2.w/32.),mt=_a2.w-mid*32.; vec4 w=modelMatrix*vec4(position,1.); vec3 n=normalize(mat3(modelMatrix)*normal/max(1e-9,length(mat3(modelMatrix)[0])));
   if(mid>.5){vec4 a=texelFetch(tMot,ivec2(int(mid),0),0),b=texelFetch(tMot,ivec2(int(mid),1),0);vec3 q=w.xyz-a.xyz;vec3 ax=vec3(b.y,0.,b.z);float s=sin(a.w),c=cos(a.w);q=q*c+cross(ax,q)*s+ax*dot(ax,q)*(1.-c);w.xyz=q+a.xyz+vec3(0.,b.x,0.);}
-  vW=w.xyz; vN=n; vUv=uv; float own=stateOf(_a2.z); float sky=_a0.x*255./63.;sky=sky*sky*2.; float sun=_a0.y*17.; float rest=_a0.z*255./31.;rest*=rest;rest*=rest*64.; float la=_a1.x*255./63.;la*=la;la*=la*64.; float lb=_a1.y*255./31.;lb*=lb;lb*=lb*64.; float es=_a1.z;es*=es;es*=es*64.;
+  vW=w.xyz; vN=n; vUv=mt==13.?uv/8192.:uv/64.; float own=stateOf(_a2.z); float sky=_a0.x*255./63.;sky=sky*sky*2.; float sun=_a0.y*17.; float rest=_a0.z*255./31.;rest*=rest;rest*=rest*64.; float la=_a1.x*255./63.;la*=la;la*=la*64.; float lb=_a1.y*255./31.;lb*=lb;lb*=lb*64.; float es=_a1.z;es*=es;es*=es*64.;
   float fl=1.+.05*sin(uTime*7.3+_a2.x*2.1)*sin(uTime*3.1+_a2.x); vLamp=uLampC*(la*stateOf(_a2.x)*fl+lb*stateOf(_a2.y)+rest*uP)/PI;
   if(mt==13.)vAlb=vec3(color.r,color.g*8.,0.);else{vec3 c=color.rgb*255./63.;vAlb=c*c;}
   vAmb=ambient(n)*sky; vX=vec4(sun,_a0.w*17.,mt==13.?.1:color.a*17.,0.); vF=vec4(mt,own,es,_a2.z);
