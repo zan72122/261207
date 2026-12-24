@@ -1,0 +1,7 @@
+build/
+wip/
+node_modules/
+cache/
+*.o
+*.so
+*.raw
