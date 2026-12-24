@@ -13,14 +13,16 @@ def blades(q, nl=4, ns=6):
 NAMES = ('大昆布', '草むら', '海草の株')
 def strips(O, nm, see):
     """見える株だけ作る。返り値：P, N, 株番号 k, I"""
-    PP, NN, KK, II, n = [], [], [], [], 0; rg = np.random.default_rng(6); key = {(int(j), int(i)): k for k, (j, i) in enumerate(nm)}
+    PP, NN, KK, II, n = [], [], [], [], 0; rg = np.random.default_rng(6); key = {(int(j), int(i)): k for k, (j, i) in enumerate(nm)}; dk = np.load(f'{TMP}/m1.npz')['D'][:, 0]; few = set(map(tuple, np.load(f'{TMP}/cyp_few.npy').tolist()))      # 面を減らしたあと葉が残らなかった株（a6 の結果で 100 三角未満）
     for j, o in enumerate(O):
-        if not o['name'].startswith(NAMES): continue
-        far = o['name'].startswith('大昆布'); B = blades(read(o['path']), 3, 6) if far else blades(read(o['path']), 4, 4); st = [b for b in B if b[2]] if far else []; lf = [b for b in B if not b[2]] if far else B; w = np.array([b[1] for b in lf])
+        cy = o['name'].startswith('cyp')      # 遠い糸杉：幹の形は今の網のまま、葉だけ足す
+        if not (o['name'].startswith(NAMES) or cy): continue
+        far = o['name'].startswith('大昆布') or cy; B = blades(read(o['path']), 3, 6) if far else blades(read(o['path']), 4, 4); st = [b for b in B if b[2]] if far and not cy else []; lf = [b for b in B if not b[2]] if far else B; w = np.array([b[1] for b in lf])
         for i, M in enumerate(o['M']):
             c = see.get((j, i), 0)
             if c < (150 if far else 60): continue
-            k = key.get((j, i), -1); M = M.astype(float); nb = (44 if c > 3000 else 24 if c > 900 else 11) if far else 34 if c > 1200 else 24 if c > 300 else 14; pick = rg.choice(len(lf), min(nb, len(lf)), replace=False, p=np.sqrt(w) / np.sqrt(w).sum()) if nb < len(lf) else np.arange(len(lf)); f = w.sum() / w[pick].sum(); gl = min(f ** .34, 1.8); gw = min(f / gl * .8, 4.) if far else 1.12 * min(f / gl, 2.2)
+            if cy and (j, i) not in few: continue
+            k = key.get((j, i), -1); M = M.astype(float); nb = (520 if dk[key.get((j, i), 0)] < 10 else 260) if cy else (44 if c > 3000 else 24 if c > 900 else 11) if far else 34 if c > 1200 else 24 if c > 300 else 14; pick = rg.choice(len(lf), min(nb, len(lf)), replace=False, p=np.sqrt(w) / np.sqrt(w).sum()) if nb < len(lf) else np.arange(len(lf)); f = w.sum() / w[pick].sum(); gl = min(f ** .34, 1.8); gw = min(f / gl * .8, 4.) if far else 1.12 * min(f / gl, 2.2)
             for q, (L, _, stem, no) in [(0, b) for b in st] + [(1, lf[a]) for a in pick]:
                 b0 = L[0][0]; m = len(L); R = np.array([b0 + (a - b0) * (gl if q else 1) + sg * s * ((gw if q else 2.) * (.14 if e == m - 1 else .6 if e == 0 else 1)) for e, (a, s) in enumerate(L) for sg in (-1, 1)]); F = np.array([[2 * e, 2 * e + 1, 2 * e + 3, 2 * e, 2 * e + 3, 2 * e + 2] for e in range(m - 1)]).reshape(-1, 3)[:-1 if q else None]; X = R @ M[:, :3].T + M[:, 3]; fn = np.cross(X[1] - X[0], X[2] - X[0]) + np.cross(X[-1] - X[-3], X[-2] - X[-4]) * 1.0; fn /= max(np.linalg.norm(fn), 1e-9); PP.append(X); NN.append(np.tile(fn, (len(X), 1))); KK.append(np.full(len(X), k)); II.append(F + n); n += len(X)
         print(o['name'], len(np.unique(np.concatenate(KK))), sum(map(len, II)), end=' | ')
@@ -28,7 +30,7 @@ def strips(O, nm, see):
 def seen(O):
     v = np.load(f'{TMP}/vis.npz'); vn = {str(n).split('|')[1]: a for a, n in enumerate(v['names'])}; r = {}
     for j, o in enumerate(O):
-        if o['name'].startswith(NAMES): a = vn[os.path.basename(o['path'])]; r.update({(j, i): int(c) for i, c in enumerate(v['cnt'][v['off'][a]:v['off'][a + 1]])})
+        if o['name'].startswith(NAMES + ('cyp',)): a = vn[os.path.basename(o['path'])]; r.update({(j, i): int(c) for i, c in enumerate(v['cnt'][v['off'][a]:v['off'][a + 1]])})
     return r
 if __name__ == '__main__':
     t0 = time.time(); O, m, L, tr = world2(); MK = list(m); nm = np.load(f'{TMP}/m1.npz')['names']; P, N, K, I = strips(O, nm, seen(O)); print('三角', len(I), '株なし', (K < 0).sum()); far = np.array([O[nm[k][0]]['name'].startswith('大昆布') for k in K]); v = np.array([-2., 2.5, -10.]) - P; fl = (N * v).sum(1) < 0; Nf = np.where(fl[:, None], -N, N); s = scene(sceneobs(O), m); C = np.zeros((len(P), 3)); Sn = C.copy(); W = np.zeros(len(P)); wd = np.where(far, .5, .03)
