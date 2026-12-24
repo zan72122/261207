@@ -1,0 +1,7 @@
+// glb.mjs — read a meshopt-compressed GLB into plain arrays
+import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
+export async function read(file, nm) { const { MeshoptDecoder: D } = await import(pathToFileURL(path.resolve(nm, 'meshoptimizer/meshopt_decoder.mjs'))); await D.ready; const b = fs.readFileSync(file), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(20 + n + 8), views = [];
+  const view = i => { if (views[i]) return views[i]; const v = j.bufferViews[i], e = v.extensions?.EXT_meshopt_compression; if (e) { const out = new Uint8Array(e.count * e.byteStride); D.decodeGltfBuffer(out, e.count, e.byteStride, bin.subarray(e.byteOffset || 0, (e.byteOffset || 0) + e.byteLength), e.mode, e.filter); return views[i] = { d: out, s: e.byteStride }; } return views[i] = { d: new Uint8Array(bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)), s: v.byteStride }; };
+  const T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const acc = i => { const a = j.accessors[i], v = view(a.bufferView), C = T[a.componentType], k = N[a.type], row = k * C.BYTES_PER_ELEMENT, st = v.s || row, o = new C(a.count * k), u8 = new Uint8Array(o.buffer), off = a.byteOffset || 0; for (let q = 0; q < a.count; q++) u8.set(v.d.subarray(off + q * st, off + q * st + row), q * row); return { a: o, k, n: a.count, norm: !!a.normalized, ct: a.componentType }; };
+  return { j, acc, bin, view }; }
