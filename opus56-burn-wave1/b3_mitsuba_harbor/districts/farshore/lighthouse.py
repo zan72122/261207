@@ -20,18 +20,47 @@ def rock_h(X,Y):
     def pad(h,cx,cy,rx,ry,z,s=1.6): e=np.maximum(np.abs(X-cx)-rx,np.abs(Y-cy)-ry);t=1-ss(0,s,e);return h*(1-t)+z*t
     r=np.hypot(X,Y);t=1-ss(5.2,7.2,r);H_=H_*(1-t)+(TZ+.05*n)*t
     H_=pad(H_,-13.2,3.6,6.8,5.0,HZ);H_=pad(H_,9.2,4.6,3.0,2.6,5.0,1.4);H_=pad(H_,19.3,-3.6,3.0,3.6,1.75,1.2);return H_
-def island():
-    r=.25;x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1)
-    d=nt.edt(Z<.15)*r;lee=.5+.5*np.cos(np.arctan2(Y/20,X/45)-2.5);wd_=np.clip(.10+4.6*lee**2*(.55+1.3*nt.fbm(P,1/9.,3,seed=86))+.9*nt.fbm(P,1/5.,3,seed=87),.06,6.);ice=np.where(wd_>.35,.40+.30*nt.fbm(P,1/3.,4,seed=81)-.40*d/wd_,-1.)+.05*nt.fbm(P,1/.6,3,seed=82)   # 岸の氷: 風下に広く、風上はほぼ無し(監査E2-140)
-    ice=np.where(d>0,ice,np.where(wd_>.35,.32+.30*nt.fbm(P,1/3.,4,seed=81),-1.))
-    isice=(ice>Z)&(ice>.02);Zt=np.where(isice,np.maximum(ice,Z),Z);Zt=np.where((Zt<.02),np.minimum(Zt,-.25),Zt)
-    ny,nx=Z.shape;V=np.stack([X,Y,Zt],-1);dx=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=83);dy=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=84);a=ss(.6,1.6,Zt)*.22;V[...,0]+=dx*a;V[...,1]+=dy*a
-    I=np.arange(nx*ny).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);z4=np.maximum.reduce([Zt[:-1,:-1],Zt[:-1,1:],Zt[1:,1:],Zt[1:,:-1]]);k=z4>-.24;q=q[k];ic=isice[:-1,:-1][k];zc=z4[k]+.5*nt.fbm(np.stack([X,Y],-1),1/2.,3,seed=85)[:-1,:-1][k]
-    mt=np.where(ic,0,np.where(zc<1.25,1,np.where(zc<2.4,2,3)));F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);mt=np.concatenate([mt,mt]);m=MB(7);N=smooth_normals_fast(V.reshape(-1,3),F);uv=np.stack([X.ravel(),Y.ravel()+Zt.ravel()*1.3],-1)
-    for i,nme in enumerate(['farshore_ice','farshore_wetrock','rock_dark','rock']):
-        f=F[mt==i]
-        if len(f): u,inv=np.unique(f,return_inverse=True);m.raw(V.reshape(-1,3)[u],inv.reshape(-1,3),nme,uv=uv[u],N=N[u],r=.5)
-    return m
+def split_iso(V,F,k,lev=0.):
+    """三角形網を、頂点の列 k の値 = lev の等高線で割る。線は格子の辺の途中を通り、格子の目に沿わない。戻り (頂点, 上側の面, 下側の面)"""
+    f=V[:,k]-lev;f=np.where(np.abs(f)<1e-6,1e-6,f);s=f[F]>0;c=s.sum(1);hi=F[c==3];lo=F[c==0];m=(c==1)|(c==2);G=F[m];s=s[m]
+    if not len(G): return V,hi,lo
+    odd=np.where(s.sum(1)==1,1,0);p=np.argmax(s==odd[:,None],1);r=np.arange(len(G));a,b,d=G[r,p],G[r,(p+1)%3],G[r,(p+2)%3];E=np.concatenate([np.stack([a,b],-1),np.stack([a,d],-1)]);E.sort(1);u,iv=np.unique(E,axis=0,return_inverse=True);iv=iv.reshape(-1);t=(f[u[:,0]]/(f[u[:,0]]-f[u[:,1]]))[:,None];N=V[u[:,0]]*(1-t)+V[u[:,1]]*t;N[:,k]=lev
+    ab,ad=len(V)+iv[:len(G)],len(V)+iv[len(G):];one=np.stack([a,ab,ad],-1);two=np.concatenate([np.stack([ab,b,d],-1),np.stack([ab,d,ad],-1)]);o2=np.concatenate([odd,odd]);return np.concatenate([V,N]),np.concatenate([hi,one[odd==1],two[o2==0]]),np.concatenate([lo,one[odd==0],two[o2==1]])
+def drop_small(V,F,amin):
+    """つながった切れ端のうち、上から見た広さが amin m2 に満たない物を消す"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    g=coo_matrix((np.ones(2*len(F)),(np.r_[F[:,0],F[:,1]],np.r_[F[:,1],F[:,2]])),shape=(len(V),)*2);_,l=connected_components(g,False);T=V[F][:,:,:2];p_,q_=T[:,1]-T[:,0],T[:,2]-T[:,0];a=np.abs(p_[:,0]*q_[:,1]-p_[:,1]*q_[:,0])/2;A=np.bincount(l[F[:,0]],a,l.max()+1);k=A[l[F[:,0]]]>=amin;return F[k],F[~k]
+def island(r=.22):
+    """岩礁・岸の氷・雪。材の境はすべて、位置で決まる連続した場の等高線で三角形を割って作る(監査E2-903: 25cmの升目ごとの塗り分けと雪冠の升目の縁が、三角の歯に見えた)。
+    雪は岩と同じ網の一部を持ち上げた面なので、岩が雪を突き抜けた歯も出ない"""
+    from scipy.ndimage import gaussian_filter,map_coordinates
+    x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1);ny,nx=Z.shape;sg=lambda m:m/r
+    d=nt.edt(Z<.15)*r;lee=.5+.5*np.cos(np.arctan2(Y/20,X/45)-2.5);wd=np.clip(.10+4.6*lee**2*(.55+1.3*nt.fbm(P,1/9.,3,seed=86))+.9*nt.fbm(P,1/5.,3,seed=87),.06,6.)   # 岸の氷: 風下に広く、風上はほぼ無し(監査E2-140)
+    ice=.47-.06*np.exp(-d/.6)+.30*nt.fbm(P,1/3.,4,seed=81)-.40*d/np.maximum(wd,.3)-1.5*(1-ss(.22,.80,wd));ice=gaussian_filter(ice,sg(.22))+.035*nt.fbm(P,1/1.3,2,seed=82)
+    dx=nt.fbm(np.stack([X,Y,Z*2],-1),1/1.6,3,seed=83);dy=nt.fbm(np.stack([X,Y,Z*2],-1),1/1.6,3,seed=84);a=ss(.6,1.6,Z)*.22;XX,YY=X+dx*a,Y+dy*a
+    I=np.arange(nx*ny).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);tri=lambda q:np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])
+    base=np.stack([XX.ravel(),YY.ravel(),Z.ravel()],-1);rk=MB(7);rk.raw(base,tri(q[Z.ravel()[q].max(1)>-.24]),'rock')
+    # 雪: 積もり方は積雪増幅器のまま、網だけ自前で張る
+    G={};old=S._surface
+    def grab(out,x0,y0,res,ok,B,T_,lev,mat,J): G.update(x0=x0,y0=y0,res=res,ok=ok,T=T_);return out
+    S._surface=grab
+    try: S.cap(rk.build(),depth=.34,res=.20,seed=3,min_nz=.60,tan_rep=1.15,min_z=1.0,noise=.45,edge=.35)
+    finally: S._surface=old
+    ok=G['ok'];e=np.clip(nt.edt(ok)-nt.edt(~ok),-4,4);at=lambda M,m='nearest':map_coordinates(M,[(YY-G['y0'])/G['res']-.5,(XX-G['x0'])/G['res']-.5],order=1,mode=m)
+    fs=gaussian_filter(at(gaussian_filter(e.astype(float),.8))*G["res"],sg(.22))+.00+.10*nt.fbm(P,1/1.9,2,seed=89);low=(gaussian_filter(Z,sg(.45))-1.12-.55*nt.fbm(P,1/3.4,2,seed=88))*.6;fs=np.minimum(fs,low);th=np.maximum(at(gaussian_filter(np.where(ok,G['T'],0),1.)),.10)*np.sqrt(np.clip(fs/.30,0,1))   # 縁へ向けて丸く薄くなる
+    N0=smooth_normals_fast(base,tri(q)).reshape(ny,nx,3);zc=Z+.5*nt.fbm(P,1/2.,3,seed=85);cov=np.minimum(ice-Z,ice-.10)
+    A=np.concatenate([base,np.stack([fs.ravel(),th.ravel(),zc.ravel(),cov.ravel(),ice.ravel(),X.ravel(),Y.ravel()],-1),N0.reshape(-1,3)],1);m=MB(7);uvr=lambda W:np.stack([W[:,8],W[:,9]+W[:,2]*1.3],-1)
+    def put(W,F,mat,N=None,uv=None):
+        if len(F): u,inv=np.unique(F,return_inverse=True);m.raw(W[u][:,:3],inv.reshape(-1,3),mat,uv=(uvr(W) if uv is None else uv)[u],N=nrm(W[u][:,10:13]) if N is None else N[u],r=.5)
+    k=(Z.ravel()[q].max(1)>-.45)&~((ice-Z).ravel()[q].min(1)>.16);W,F0,_=split_iso(A,tri(q[k]),2,-.45);W,sn,ro=split_iso(W,F0,3);sn,sm=drop_small(W,sn,.6);ro=np.concatenate([ro,sm])
+    for lev,mt in((2.4,'rock'),(1.25,'rock_dark')): W,hi,ro=split_iso(W,ro,5,lev);put(W,hi,mt)
+    put(W,ro,'farshore_wetrock')
+    L=W.copy();L[:,2]+=np.where(L[:,3]>0,L[:,4],0);u,inv=np.unique(sn,return_inverse=True);Ns=np.zeros((len(L),3));Ns[u]=smooth_normals_fast(L[u][:,:3],inv.reshape(-1,3));put(L,sn,'snow_fine',N=Ns,uv=L[:,:2])
+    # 岸の氷: 氷の高さ場を「岩より高く、海面より10cm以上高い」線で切り、海側に縁の厚みを付ける
+    C_=A.copy();C_[:,:2]=np.stack([X.ravel(),Y.ravel()],-1);C_[:,2]=ice.ravel();C_,fi,_=split_iso(C_,tri(q),6);fi,_=drop_small(C_,fi,.5);u,inv=np.unique(fi,return_inverse=True);C_=C_[u];fi=inv.reshape(-1,3);E=np.concatenate([fi[:,[0,1]],fi[:,[1,2]],fi[:,[2,0]]]);key=E.min(1)*len(C_)+E.max(1);_,ix,ct=np.unique(key,return_index=True,return_counts=True);be=E[ix[ct==1]]
+    put(C_,fi,'farshore_ice',N=smooth_normals_fast(C_[:,:3],fi));bv,iv=np.unique(be,return_inverse=True);iv=iv.reshape(-1,2);top=C_[bv][:,:3];bot=top.copy();bot[:,2]=-.22;n=len(bv);VV=np.concatenate([top,bot]);SF=np.concatenate([np.stack([iv[:,1],iv[:,0],iv[:,0]+n],-1),np.stack([iv[:,1],iv[:,0]+n,iv[:,1]+n],-1)]);m.raw(VV,SF,'farshore_ice',uv=np.stack([VV[:,0]+VV[:,1]*.6,VV[:,2]*1.3+VV[:,1]*.3],-1),N=smooth_normals_fast(VV,SF),r=.5)
+    print('岩礁の内訳',{a_:int((np.concatenate(m.M)==i).sum()) for i,a_ in enumerate(m.mats)} if len(m.M) and np.ndim(m.M[0]) else len(m.build()['F']),flush=True);return m
 HF=None
 def zr(x,y):
     """岩の高さ(表引き)"""
@@ -289,7 +318,7 @@ def root(o):
     for i,(q,ps) in enumerate(((p0+t*6.,'walk'),(p0+t*6.6+n*.6,'child'))): m.add(folk(np.random.default_rng(96+i),ps),trans(q[0],q[1],float(np.interp((q-p0)@t,u*np.linalg.norm(p1-p0),z)))@rotz(170))
     o.proto('root',m,L);o.place('root',I4(),seed=1)
 def build(o):
-    t=time.time();isl=island();f=snowed(isl,.34,.20,seed=3,min_nz=.60,tan_rep=1.15,min_z=1.15,exclude=('farshore_ice',),noise=.45,edge=.35);o.proto('island',f);o.place('island',ML);print('岩礁',len(f['F']),round(time.time()-t,1),flush=True)
+    t=time.time();f=island().build();o.proto('island',f);o.place('island',ML);print('岩礁',len(f['F']),round(time.time()-t,1),flush=True)
     tower(o);print('塔',round(time.time()-t,1),flush=True);keeper(o);grounds(o);print('庭',round(time.time()-t,1),flush=True)
     mound_protos(o)
     bp=w2l(BW);p,s,n,Ln=causeway(o,bp,'breakwater',sea=-1,seed=1,red=150.);o.place('breakwater',ML,seed=1);scatter_mound(o,p,s,n,Ln,4.8,1,ML,5)

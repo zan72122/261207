@@ -108,7 +108,7 @@ log('地面');exec(open(_d+'/dress.py').read());log('小道具')
 # 監査6回目: 吊る・掛ける・留める物の総点検。部品ごとに留め先までのすき間を測り、2mm を超える所へ金具を足す(灯り・配置・乱数は不変)
 import tie as TI
 def tied(n):
-    p=o.d['protos'][n];hk=hashlib.md5(p['mesh']['V'].tobytes()+p['mesh']['M'].tobytes()+p['mesh']['F'].tobytes()).hexdigest();g=lambda:(lambda q:(q['mesh'],TI.STAT.get(n)))(TI.fix(n,p))
+    p=o.d['protos'][n];hk=hashlib.md5(p['mesh']['V'].tobytes()+p['mesh']['M'].tobytes()+p['mesh']['F'].tobytes()+'|'.join(p['mesh']['mats']).encode()).hexdigest();g=lambda:(lambda q:(q['mesh'],TI.STAT.get(n)))(TI.fix(n,p))
     m,s_=cached(f'tie|{n}|{hk}',g,('tie.py','gaptest.py','gap.cpp'));p['mesh']=m;return s_
 TS={n:s_ for n in list(o.d['protos']) if len(o.d['protos'][n]['mesh']['F']) and (s_:=tied(n))};wr=TI.world(o.d);wp=MB(72)
 for w_,k_,R_ in wr: TI.pins(wp,[r for r in R_ if TI.kind('world',r)=='留める' and r[0]<.45])

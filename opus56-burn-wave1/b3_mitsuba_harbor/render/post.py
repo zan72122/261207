@@ -18,7 +18,7 @@ def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010,keep=
     m=(y/Y)[...,None];z=x*m;lab=okl.lin2oklab(np.maximum(z,1e-7));L=lab[...,0];C=np.hypot(lab[...,1],lab[...,2]);h=np.arctan2(lab[...,2],lab[...,1])
     C=C*sat*np.clip(1.25-np.clip(L-.55,0,1)*1.1,.35,1.25);L=toe*3+L*(1-toe*3-.012);sh=np.clip(1-L/.35,0,1)   # 影は青紫へ寄せる
     L=L-keep*np.clip(C/.10,0,1)*np.clip((L-.70)/.28,0,1)**1.5   # 明るい灯りは少し沈めて色を残す(白飛びした窓に見せない)
-    a=C*np.cos(h)+sh*cool*np.cos(np.radians(285));b=C*np.sin(h)+sh*cool*np.sin(np.radians(285));C=np.hypot(a,b);h=np.arctan2(b,a);C=np.maximum(C,.0045);L=np.clip(L,.06,.985)
+    a=C*np.cos(h)+sh*cool*np.cos(np.radians(285));b=C*np.sin(h)+sh*cool*np.sin(np.radians(285));C=np.hypot(a,b);h=np.arctan2(b,a);n0,n1=int((C<.0045).sum()),int(((L<.06)|(L>.985)).sum());C=np.maximum(C,.0045);L=np.clip(L,.06,.985)
     lo=np.zeros_like(C);hi=C.copy();f=lambda c:okl.oklab2lin(np.stack([L,c*np.cos(h),c*np.sin(h)],-1));r=f(C);bad=(r.min(-1)<.0006)|(r.max(-1)>.993)
     if bad.any():
         Lb,hb,l,u=L[bad],h[bad],lo[bad],hi[bad]
@@ -26,7 +26,7 @@ def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010,keep=
             m=.5*(l+u);q=okl.oklab2lin(np.stack([Lb,m*np.cos(hb),m*np.sin(hb)],-1));k=(q.min(-1)<.0006)|(q.max(-1)>.993);u=np.where(k,m,u);l=np.where(k,l,m)
         r[bad]=okl.oklab2lin(np.stack([Lb,l*np.cos(hb),l*np.sin(hb)],-1))
     v=okl.srgb_enc(np.clip(r,.0006,.993));rng=np.random.default_rng(1);e=np.clip(np.round(v*255+rng.random(v.shape[:2])[...,None]-.5),0,255).astype(np.uint8)
-    g=(e[...,0]==e[...,1])&(e[...,1]==e[...,2])   # 8bit丸めで生じた無彩色を1段だけ色へ戻す
+    g=(e[...,0]==e[...,1])&(e[...,1]==e[...,2]);grade.fixed=dict(chroma_floor=n0,light_clip=n1,neutral_shift=int(g.sum()))   # 8bit丸めで生じた無彩色を1段だけ色へ戻す
     if g.any():
         w=e[g].astype(int);warm=a[g]*0+b[g]>0;w[:,2]+=np.where(warm,-1,1);w[:,0]+=np.where(warm,1,-1);e[g]=np.clip(w,1,254)
     return e

@@ -140,13 +140,20 @@ o.mesh('plaza',cached('plaza2',lambda:RD.plaza(px_,PZ,[[w2(-5.6,96.),w2(-7.2,97.
 # ---------------------------------------------------------------- 町の人
 from core import folk as FK
 FP=[('walk',1.66),('row',1.70),('carry',1.6),('carry',1.58),('row',1.6),('skate',1.1),('row',1.0),('walk',1.72),('carry',1.68),('stand',1.55),('carry',1.64),('walk',1.6)]
-FC={0:('cloth_blue','brim'),1:('street_purple','fur'),2:('stucco_ochre','bobble'),3:('street_teal','bobble'),4:('cloth_cream','fur'),5:('cloth_blue','bobble'),6:('stucco_ochre','bobble'),7:('door_green','brim'),8:('cloth_red','brim'),9:('stucco_pink','hood'),10:('wood_mid','fur'),11:('curtain_red','bobble')}
+FC={0:('cloth_blue','brim'),1:('street_purple','fur'),2:('street_mustard','bobble'),3:('street_teal','bobble'),4:('street_dusk','fur'),5:('cloth_blue','bobble'),6:('street_mustard','bobble'),7:('door_green','brim'),8:('cloth_red','brim'),9:('cloth_blue','hood'),10:('wood_mid','fur'),11:('curtain_red','bobble')}
+def furrim(m,A):
+    """頭巾のふちに回す生成りの毛。顔と頭巾の境に沿う、太さの不ぞろいな輪"""
+    g=np.random.default_rng(9);a=np.linspace(0,2*np.pi,30,endpoint=False);b=np.linspace(0,2*np.pi,8,endpoint=False);r=.0205*(1+g.uniform(-.24,.30,(30,8)));c,s=np.cos(a)[:,None],np.sin(a)[:,None];o=1+0*r
+    V=np.stack([(.086+r*np.cos(b))*c,-.046-.010*s*o+r*np.sin(b),1.607+(.104+r*np.cos(b))*s],-1);m.grid(np.concatenate([V,V[:1]])[:,[0,1,2,3,4,5,6,7,0]],'cloth_cream',M=A,r=.5)
+def grip(m,c,h):
+    """手が体の脇に下がる姿勢の灯籠: 柄を灯籠の横へ回し、握った手の中を通す"""
+    v=h-np.array(c[:2]);L=np.linalg.norm(v);v=v/L;m.tube(spline([(c[0]+v[0]*q,c[1]+v[1]*q,c[2]+w) for q,w in((0,.166),(.045,.186),(L*.98,.145),(L*1.02,.07),(L*.98,-.02),(.066,-.080))],16),.0065,'iron',n=6)
 def folk_(k,ps,hh):
     """町の人。奇数番は手に灯籠を提げる(遠くからも人の輪郭と分かるよう、鮮やかな外套を混ぜる)"""
     kw=dict(coat=FC[k][0],hat=FC[k][1]) if k in FC else {};q=FK.folk(np.random.default_rng(k+40),pose=ps,h=hh,**kw);q=q if isinstance(q,tuple) else (q,)
-    fc=MB(7);A=scale(hh/1.65);[(fc.sphere((s*.031,-.101,1.612),(.012,.006,.010),'timber_tar',7,5,M=A),fc.box((s*.032,-.103,1.632),(.026,.006,.006),'wood_dark',M=A)) for s in(-1,1)];fc.sphere((0,-.100,1.553),(.020,.008,.006),'street_blush',7,4,M=A);fc.add(q[0]);q=(fc.build(),)+tuple(q[1:])   # 目・眉・口
+    fc=MB(7);A=scale(hh/1.65);[(fc.sphere((s*.031,-.101,1.612),(.012,.006,.010),'timber_tar',7,5,M=A),fc.box((s*.032,-.103,1.632),(.026,.006,.006),'wood_dark',M=A)) for s in(-1,1)];fc.sphere((0,-.100,1.553),(.020,.008,.006),'street_blush',7,4,M=A);kw.get('hat')=='hood' and furrim(fc,A);fc.add(q[0]);q=(fc.build(),)+tuple(q[1:])   # 目・眉・口
     if k not in(1,3,7,9,11): return q
-    m=MB(3);m.add(q[0]);x,y,z=.30*hh/1.6,-.16,.50*hh;m.cyl((x,y,z+.24),(x,y,z+.12),.006,'iron',n=5);m.lathe([(.075,.10),(.03,.15),(.01,.17)],8,'iron',M=trans(x,y,z),caps=False);m.lathe([(0,-.09),(.07,-.09),(.07,-.07)],8,'iron',M=trans(x,y,z),caps=False);[m.cyl((x+.062*np.cos(a),y+.062*np.sin(a),z-.08),(x+.062*np.cos(a),y+.062*np.sin(a),z+.11),.006,'iron',n=4) for a in np.arange(4)*np.pi/2+.4];return m.build(),list(q[1] if len(q)>1 and q[1] else [])+[LS((x,y,z+.01),.038,spd='oil',L=330)]
+    m=MB(3);m.add(q[0]);x,y,z=.30*hh/1.6,-.16,.50*hh;m.cyl((x,y,z+.24),(x,y,z+.12),.006,'iron',n=5) if FP[k][0]!='stand' else grip(m,(x,y,z),np.array([.23,-.10])*hh/1.65);m.lathe([(.075,.10),(.03,.15),(.01,.17)],8,'iron',M=trans(x,y,z),caps=False);m.lathe([(0,-.09),(.07,-.09),(.07,-.07)],8,'iron',M=trans(x,y,z),caps=False);[m.cyl((x+.062*np.cos(a),y+.062*np.sin(a),z-.08),(x+.062*np.cos(a),y+.062*np.sin(a),z+.11),.006,'iron',n=4) for a in np.arange(4)*np.pi/2+.4];return m.build(),list(q[1] if len(q)>1 and q[1] else [])+[LS((x,y,z+.01),.038,spd='oil',L=330)]
 for k,(ps,hh) in enumerate(FP): part(f'folk{k}',eval(f"lambda:folk_({k},'{ps}',{hh})"),files=('dress.py',))
 def man(k,u,y,yaw,**q): put(f'folk{k}',u,y,yaw=yaw,**q)
 for k,u,y,yaw in((0,2.9,27.5,190),(3,-2.6,31.,-80),(5,-3.3,31.7,-60),(2,4.9,30.2,80),(1,3.6,44.1,215),(7,.9,46.5,172),(6,1.6,47.0,150),(10,-2.9,41.5,12),(8,-4.9,38.,-80),(0,-1.6,56.,8),(2,2.9,60.6,-95),(9,-4.8,55.,-60),(5,-.7,64.8,220),(6,.2,65.6,60),(11,-2.7,74.,15),(4,-2.0,74.6,-20),(3,2.0,81.,180),(1,-6.6,95.5,120),(4,-7.0,96.4,60),(9,-6.4,99.6,250),(0,-5.8,103.,0),(8,3.1,92.6,95),(2,-1.4,110.,10),(7,.7,120.,178),(10,-3.6,117.,30),(1,3.4,139.,220),(11,-2.6,133.,20),(0,1.2,151.,180),(9,-3.4,153.,-85),(8,2.6,168.,150),(2,-3.4,176.,30),(7,0.,184.,185),(1,2.8,190.,90),(4,3.4,190.5,240),(3,-2.8,194.,10)): man(k,u,y,yaw)

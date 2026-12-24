@@ -261,7 +261,32 @@ def surface(d):
     bx_=np.exp(-((x[None]-path_x(y)[:,None])/.17)**4);comp=comp*(1-bx_*(1-np.clip(.40+.16*(y-.6),.40,.90))[:,None])   # 姫の足跡の底は、締まってもまだ新しい雪: 手前ほど明るい
     sc_=np.clip(-up(cv2.GaussianBlur(d['net'],(0,0),1.2),1)/.013-.10,0,1);tr=np.clip(-(D-cv2.GaussianBlur(D.astype(np.float32),(0,0),21))/.006,0,1);t=(1-(1-comp)*(1-.62*sc_)*(1-.30*tr))*f*(1-.45*kr*T._sstep(12.5,16.,y)[:,None])
     X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.30;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a-.045*T._sstep(12.,15.5,Y[nr])   # 坂の肩へ向けて丸石は雪に沈む
-    sr[nr]=b;dp=d['bg']+up(ini,1);fx_=np.clip(ex/.16,0,1);cob=nr&(fx_>.97)&(y[:,None]<15.6)&(y[:,None]>Y0+.16)&(st>(Zs-up(b0,3))/np.maximum(f,.02)+dp+.0004);st=up(b0,3)-dp*f+st;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),cob
+    sr[nr]=b;dp=d['bg']+up(ini,1);fx_=np.clip(ex/.16,0,1);cob=nr&(fx_>.97)&(y[:,None]<15.6)&(y[:,None]>Y0+.16)&(st>(Zs-up(b0,3))/np.maximum(f,.02)+dp+.0004);st=up(b0,3)-dp*f+st;Zo=np.where(cob,st,Zs)
+    # 石と雪は別々のなめらかな曲面にして、境はその交わりに任せる(前は1枚の格子で高さと材質を切り替えていて、境が格子の三角の歯になった)
+    ids,I_,J_=stone_ids(X,Y);key=(I_+4096)*65536+J_+32768;kk,cnt=np.unique(key[cob],return_counts=True);keep=kk[cnt>=9];out=cob&np.isin(key,keep)   # 1.4cm2 未満しか出ない石は雪の下のまま
+    dist=cv2.distanceTransform((~out).astype(np.uint8),cv2.DIST_L2,5)*(rx+ry)/2;w=T._sstep(.029,.014,dist);band=dist<.06
+    Zg=Zs-(up(b0,3)-dp*f);Zg=cv2.GaussianBlur(Zg.astype(np.float32),(0,0),2.2).astype(float)+(up(b0,3)-dp*f);Zn=Zs*(1-w)+Zg*w;assert np.abs(Zn-Zs)[dist>.03].max()==0
+    fl=up(b0,3)-dp*f;return x,y,Zn,D,rho,t,out,dict(Zo=Zo,Zs=Zs,Zn=Zn,floor=fl,keys=keep,gap=np.where(out,st-Zn,-1.),dist=dist)
+def stone_ids(X,Y):
+    """点が属する石の番号 (列 i, 段 j)"""
+    j=np.floor((Y-.05*np.sin(X*1.1))/.158);i=np.floor(X/.118-.5*(j%2));return None,i.astype(int),j.astype(int)
+def stone_mesh(mb,x,y,q,log=print):
+    """雪から顔を出す石を1個ずつ、石の形に沿った極座標の網で作る。高さは stones() と同じ式。裾は雪の下まで続く"""
+    h=lambda a,b:(lambda v:v-np.floor(v))(np.sin(a*127.1+b*311.7)*43758.5453);fz=lambda X,Y:map_coordinates(q['floor'],[(Y-Y0)/(y[1]-y[0]),(X-X0)/(x[1]-x[0])],order=1,mode='nearest');n=0
+    I=q['keys']//65536-4096;J=q['keys']%65536-32768;yc=(J+.5)*.158
+    for a_,b_,nr_,nf in((-9.,1.4,9,44),(1.4,4.4,8,32),(4.4,99.,6,22)):
+        k=(yc>=a_)&(yc<b_)
+        if not k.any(): continue
+        i,j=I[k][:,None,None].astype(float),J[k][:,None,None].astype(float);r1,r2,r3,r4=[h(i+17*c,j+5*c) for c in range(4)];ro=np.concatenate([[.30],1-(1-.30)*(1-np.linspace(0,1,nr_)[1:])**1.7])[None,:,None];ph=np.linspace(0,2*np.pi,nf,endpoint=False)[None,None,:]
+        c,s_=np.cos(ph),np.sin(ph);m=(np.abs(c)**3.2+np.abs(s_)**3.2)**(-1/3.2);a,b=ro*m*c,ro*m*s_
+        def pos(a,b,ro):
+            t=(r1-.5)*.14;a0=a*np.cos(t)+b*np.sin(t);b0=-a*np.sin(t)+b*np.cos(t);u=a0*(.90+.08*r2)/2+i+.5+.05*(r1-.5);X=(u+.5*(j%2))*.118;Yy=(b0*(.90+.08*r4)/2+j+.5+.05*(r3-.5))*.158+.05*np.sin(1.1*X)
+            st=.0165+.010*(r2-.5)-.034*(1-np.clip(1-ro**4.2,0,1)**.5)+.004*(r3-.5)*a+.004*(r4-.5)*b;return np.stack([X,Yy,fz(X,Yy)+st-.045*T._sstep(12.,15.5,Yy)],-1)
+        P=pos(a,b,ro+0*ph);C=pos(np.zeros_like(r1),np.zeros_like(r1),np.zeros_like(r1));K=len(P);nv=nr_*nf+1;V=np.concatenate([P.reshape(K,-1,3),C.reshape(K,1,3)],1);g=np.arange(nr_*nf).reshape(nr_,nf);g1=np.roll(g,-1,1)
+        F=np.concatenate([np.stack([g[:-1],g[1:],g1[1:]],-1).reshape(-1,3),np.stack([g[:-1],g1[1:],g1[:-1]],-1).reshape(-1,3),np.stack([0*g[0]+nr_*nf,g[0],g1[0]],-1)]);F=(F[None]+np.arange(K)[:,None,None]*nv).reshape(-1,3);V=V.reshape(-1,3)
+        dz=V[:,2]-map_coordinates(q['Zn'],[(V[:,1]-Y0)/(y[1]-y[0]),(V[:,0]-X0)/(x[1]-x[0])],order=1,mode='nearest');kp=dz[F].max(1)>-.004;R4=np.repeat(r4.ravel(),len(F)//K);N=smooth_normals_fast(V,F)   # 雪の下 4mm より深い所は省く
+        mb.raw(V,F[kp],'princess_cob',uv=V[:,:2],N=N,r=R4[kp]);n+=int(kp.sum())
+    log('雪から出た石',len(I),'三角',n)
 def stones(X,Y):
     """丸石の頂の形: 街路区画と同じ大きさ(11.8×15.8cm)の千鳥の列。戻り値 = 床からの高さ, 石ごとの乱数"""
     h=lambda a,b:(lambda v:v-np.floor(v))(np.sin(a*127.1+b*311.7)*43758.5453);pu,py=.118,.158;Y1_=Y-.05*np.sin(X*1.1);j=np.floor(Y1_/py);u=X/pu-.5*(j%2);i=np.floor(u);r1,r2,r3,r4=[h(i+17*k,j+5*k) for k in range(4)]
@@ -271,16 +296,16 @@ def _lin(A,s):
     w=np.arange(s)/s;q=(A[:-1,None]*(1-w)[None,:,None]+A[1:,None]*w[None,:,None]).reshape(-1,A.shape[1]);A=np.concatenate([q,A[-1:]]);q=(A[:,:-1,None]*(1-w)+A[:,1:,None]*w).reshape(len(A),-1);return np.concatenate([q,A[:,-1:]],1)
 def snow_mesh(mb,d,tol=.000168,log=print):
     """48mm 区画ごとに 4/8/16/48mm の刻みを選ぶ適応網目。補間誤差が 許容=tol×カメラ距離 を超えない最も粗い刻み。隣と刻みが違う辺は粗い側の直線に合わせ、隙間を作らない"""
-    x,y,Z,D,rho,tt,nr=surface(d);ny,nx=Z.shape;by,bx=(ny-1)//B,(nx-1)//B;st=np.ones((by,bx),int);yc=y[B//2::B][:by][:,None];xc=x[B//2::B][:bx][None];T_=tol*np.maximum(np.hypot(xc-.35,yc+5.3),3.)*(1+2.*(yc<-2.75))
+    x,y,Z,D,rho,tt,nr,SQ=surface(d);ny,nx=Z.shape;by,bx=(ny-1)//B,(nx-1)//B;st=np.ones((by,bx),int);yc=y[B//2::B][:by][:,None];xc=x[B//2::B][:bx][None];T_=tol*np.maximum(np.hypot(xc-.35,yc+5.3),3.)*(1+2.*(yc<-2.75))
     for s in(2,4,12):
         E=np.abs(_lin(Z[::s,::s],s)-Z);m=np.zeros((by,bx))
         for a in range(B): m=np.maximum(m,np.maximum.reduceat(E[a:a+(by-1)*B+1:B],np.arange(0,bx*B,B),axis=1)[:,:bx])
         st=np.where((m<T_)&(st==(1 if s==2 else 2 if s==4 else 4)),s,st)
-    # 轍の帯は石の丸みに 8mm(手前)・16mm(奥) の刻みを使う
-    kb=np.zeros((by,bx),bool)
+    # 石のきわの雪は 8mm(手前)・16mm(奥) の刻み
+    kb=np.zeros((by,bx),bool);nr=SQ['dist']<.012;gap=SQ['gap'];GG=[]
     for a in range(0,B,3):
         for c in range(0,B,3): kb|=nr[a:a+(by-1)*B+1:B,c:c+(bx-1)*B+1:B]
-    st=np.where(kb,np.where(yc<1.6,2,4),st)
+    st=np.where(kb,np.where(yc<4.5,2,4),st)
     gy_,gx_=np.gradient(Z,y[1]-y[0],x[1]-x[0]);Nn=np.stack([-gx_,-gy_,np.ones_like(Z)],-1).astype(np.float32);Nn/=np.linalg.norm(Nn,axis=-1,keepdims=True);pad=np.pad(st,1,mode='edge');VV,NN,FF,RR=[],[],[],[];off=0
     for s in(1,2,4,12):
         bj,bi=np.nonzero(st==s)
@@ -295,15 +320,15 @@ def snow_mesh(mb,d,tol=.000168,log=print):
                 r=t//s;c0=np.arange(n+1)//r*r;c1=np.minimum(c0+r,n);w=(np.arange(n+1)-c0)/r
                 if ax=='i': z[q,ix]=z[q][:,ix][:,c0]*(1-w)+z[q][:,ix][:,c1]*w;nn[q,ix]=nn[q][:,ix][:,c0]*(1-w)[None,:,None]+nn[q][:,ix][:,c1]*w[None,:,None]
                 else: z[q,:,ix]=z[q][:,:,ix][:,c0]*(1-w)+z[q][:,:,ix][:,c1]*w;nn[q,:,ix]=nn[q][:,:,ix][:,c0]*(1-w)[None,:,None]+nn[q][:,:,ix][:,c1]*w[None,:,None]
-        I=np.arange((n+1)**2).reshape(n+1,n+1);Q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]);F=(F[None]+np.arange(len(bj))[:,None,None]*(n+1)**2).reshape(-1,3);V=np.stack([x[ii],y[jj],z],-1).reshape(-1,3);VV.append(V);NN.append(nn.reshape(-1,3));qv=tt[jj,ii].reshape(-1)[F];cb=(qv>=1.5).sum(1);RR.append(np.where(cb>=2,qv.max(1),np.where(qv>=1.5,0,qv).sum(1)/np.maximum(3-cb,1)));FF.append(F+off);off+=len(V)
-    V=np.concatenate(VV);F=np.concatenate(FF);r=np.concatenate(RR);mb.raw(V,F,'snow_fine',uv=V[:,:2],N=nrm(np.concatenate(NN)),r=.5);ck=r>=1.5;mb.R[-1][ck]=((r[ck]-2)/.98).clip(0,1);lv=np.floor(np.where(ck,0,r)*8+np.random.default_rng(4).random(len(r))*.9+.05).astype(int).clip(0,8)
-    mb.M[-1][ck]=mb._mat('princess_cob');log('石畳の三角',int(ck.sum()))
+        I=np.arange((n+1)**2).reshape(n+1,n+1);Q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]);F=(F[None]+np.arange(len(bj))[:,None,None]*(n+1)**2).reshape(-1,3);V=np.stack([x[ii],y[jj],z],-1).reshape(-1,3);GG.append(gap[jj,ii].reshape(-1)[F].min(1));VV.append(V);NN.append(nn.reshape(-1,3));RR.append(tt[jj,ii].reshape(-1)[F].mean(1));FF.append(F+off);off+=len(V)
+    V=np.concatenate(VV);F=np.concatenate(FF);r=np.concatenate(RR);lv=np.floor(r*8+np.random.default_rng(4).random(len(r))*.9+.05).astype(int).clip(0,8);kp=np.concatenate(GG)<.006;F,lv=F[kp],lv[kp];log('石の下で省いた雪の三角',int((~kp).sum()))
+    mb.raw(V,F,'snow_fine',uv=V[:,:2],N=nrm(np.concatenate(NN)),r=.5)
     for i in range(8): mb.M[-1][lv==i+1]=mb._mat(f'princess_firn{i}')
     log('網目の区画数',{s:int((st==s).sum()) for s in(1,2,4,12)},'三角',len(F))
     # 外側へ3cm重ねる帯
     xs=np.linspace(X0,X1,95);ys=np.linspace(Y0,Y1,430);W=.034
     for (px,py,ox,oy) in((xs,0*xs+Y0,0,-W),(xs,0*xs+Y1,0,W),(0*ys+X0,ys,-W,0),(0*ys+X1,ys,W,0)): G=np.stack([np.stack([px+ox*k,py+oy*k,SS.base(px+ox*k,py+oy*k)-.0010*k],-1) for k in(0,1.)],0);n_=np.cross(G[1,0]-G[0,0],G[0,1]-G[0,0]);mb.grid(G if n_[2]>0 else G[::-1],'snow_fine',UV=(G if n_[2]>0 else G[::-1])[...,:2],r=.5)
-    rl=D-cv2.GaussianBlur(D.astype(np.float32),(0,0),36);f=lambda A:(lambda x_,y_:map_coordinates(A,[np.atleast_1d((np.asarray(y_)-Y0)/(RY/FX)),np.atleast_1d((np.asarray(x_)-X0)/(RX/FX))],order=1,mode='nearest').squeeze());return f(Z),f(rl)
+    rl=D-cv2.GaussianBlur(D.astype(np.float32),(0,0),36);f=lambda A:(lambda x_,y_:map_coordinates(A,[np.atleast_1d((np.asarray(y_)-Y0)/(RY/FX)),np.atleast_1d((np.asarray(x_)-X0)/(RX/FX))],order=1,mode='nearest').squeeze());stone_mesh(mb,x,y,SQ,log);return f(SQ['Zo']),f(rl)   # 粒と小物の置き場所は前と同じ高さの場で決める
 def litter(mb,zf,rf,rng):
     """最前の粒立ち: 風で転がってきた氷の粒(風紋の谷と風下側に溜まる)、小さな雪塊と雪玉、松葉、小枝"""
     import trimesh;ic=trimesh.creation.icosphere(subdivisions=2);oc=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1.]]);of=np.array([[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]])
