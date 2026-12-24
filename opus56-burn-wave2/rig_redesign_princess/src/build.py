@@ -1,0 +1,152 @@
+"""部品を作り、間引き、和でつなぎ、1つの面として GLB に書き出す。
+python build.py out.glb [部品名,…]   部品ごとの結果は .cache/ に置き、コードが変わった部品だけ作り直す"""
+import scipy.sparse as sp, sys, time, hashlib, inspect, numpy as np, manifold3d as m3, meshoptimizer as mo
+from pathlib import Path
+from common import *
+CACHE=Path(__file__).resolve().parent/'.cache'; CACHE.mkdir(exist_ok=True)
+def check(V,T):
+    e=np.concatenate([T[:,[i,(i+1)%3]] for i in range(3)]); k=e[:,0].astype(np.int64)*len(V)+e[:,1]; r=e[:,1].astype(np.int64)*len(V)+e[:,0]
+    return dict(dup=len(k)-len(np.unique(k)),open=int((~np.isin(k,r)).sum()))
+import ctypes; from meshoptimizer._loader import lib as _lib
+_f=_lib.meshopt_simplifyWithAttributes; _P=ctypes.c_void_p;_Z=ctypes.c_size_t; _f.restype=_Z; _f.argtypes=[_P,_P,_Z,_P,_Z,_Z,_P,_Z,_P,_Z,_P,_Z,ctypes.c_float,ctypes.c_uint,_P]
+def _simp(dst,I,P,A,w,target,lock):
+    lk=None if lock is None else lock.astype(np.uint8); return _f(dst.ctypes.data,I.ctypes.data,len(I),P.ctypes.data,len(P),12,A.ctypes.data,A.shape[1]*4,w.ctypes.data,len(w),None if lk is None else lk.ctypes.data,target,1.0,0,None)
+def simplify(V,T,C,N,target,wc=1.0,wn=.35,lock=None):
+    """形・色・法線の誤差で間引く（meshoptimizer）。色は OKLab で比べる"""
+    if len(T)<=target: return V,T,C,N
+    c=V.mean(0);ext=np.ptp(V,axis=0).max(); lab=to_oklab(C); A=np.concatenate([lab,N],1).astype(np.float32); w=np.array([wc]*3+[wn*.1]*3,np.float32); I=T.astype(np.uint32).ravel().copy(); dst=np.zeros_like(I)
+    n=_simp(dst,I,((V-c)/ext).astype(np.float32).copy(order='C'),A.copy(order='C'),w,target*3,lock)
+    T2=dst[:n].reshape(-1,3).astype(np.int64); u,i=np.unique(T2,return_inverse=True); return V[u],i.reshape(-1,3),C[u],N[u]
+def repair(V,T,C,N):
+    """間引きで 4 枚の三角形が 1 本の辺を共有した所を、点を分けて 2 枚ずつの面に戻す（形は変わらない・閉じたまま）"""
+    T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]
+    while True:                                                  # 表と裏が重なった紙のような三角形は、組で消す
+        k=np.sort(T,1); _,inv,ct=np.unique(k,axis=0,return_inverse=True,return_counts=True); inv=inv.ravel(); bad=np.nonzero(ct[inv]>1)[0]
+        if len(bad)==0: break
+        par=lambda t:(t[0]<t[1])^(t[1]<t[2])^(t[2]<t[0]); drop=set(); by={}
+        for i in bad: by.setdefault(inv[i],[]).append(i)
+        for l in by.values():
+            p=[i for i in l if par(T[i])];q=[i for i in l if not par(T[i])]
+            for x,y in zip(p,q): drop|={x,y}
+        if not drop: break
+        T=np.delete(T,sorted(drop),0)
+    m=len(T); n=len(V); a=T.ravel(); b=T[:,[1,2,0]].ravel(); lo=np.minimum(a,b);hi=np.maximum(a,b); fwd=a<b; key=lo.astype(np.int64)*n+hi; o=np.lexsort((~fwd,key)); ks=key[o]; st=np.r_[0,np.nonzero(np.diff(ks))[0]+1,len(ks)]; tw=np.full(3*m,-1); ln=np.diff(st)
+    two=st[:-1][ln==2]; tw[o[two]]=o[two+1];tw[o[two+1]]=o[two]
+    for s,l in zip(st[:-1][ln!=2],ln[ln!=2]):
+        h=o[s:s+l]; f=[x for x in h if fwd[x]]; r=[x for x in h if not fwd[x]]; p0,p1=V[lo[h[0]]],V[hi[h[0]]]; e=norm(p1-p0); u=norm(np.cross(e,[.3,.5,.81])); w=np.cross(e,u)
+        ang={x:np.arctan2(*(lambda d:(d@w,d@u))(V[T[x//3,(x%3+2)%3]]-p0)) for x in h}
+        while f and r:                                           # 表側どうしが向き合う隣を組にする
+            x=f.pop(); y=min(r,key=lambda y:(ang[y]-ang[x])%(2*np.pi)); r.remove(y); tw[x]=y;tw[y]=x
+    import scipy.sparse.csgraph as cg
+    ok=tw>=0; nxt=np.arange(3*m)+1; nxt[2::3]-=3; i=np.nonzero(ok)[0]; r=np.r_[i,i]; c=np.r_[nxt[tw[i]],0*i+nxt[tw[i]]]      # 辺 a->b の始点の角 = 向かいの辺の終点の角
+    nc,l=cg.connected_components(sp.coo_matrix((np.ones(len(i)),(i,nxt[tw[i]])),(3*m,3*m)),directed=False); u,first=np.unique(l,return_index=True); vi=a[first]; return V[vi],l.reshape(-1,3),C[vi],N[vi]
+def to_man(V,T,C,N):
+    m=m3.Manifold(m3.Mesh(vert_properties=np.concatenate([V,to_oklab(C),N],1).astype(np.float32),tri_verts=T.astype(np.uint32)))
+    return m
+def registry():
+    import cloth
+    R={}
+    def reg(name,mod,fn,target,**k): R[name]=(mod,fn,target,k)
+    reg('bodice',cloth,cloth.bodice,7000)
+    reg('legs',cloth,cloth.legs,3000)
+    reg('bloomers',cloth,cloth.bloomers,3000)
+    reg('boots',cloth,cloth.boots,(6000,1500))
+    reg('skirt',cloth,cloth.skirt,30000,wc=1.0)
+    for modn in('head','hair','fur','ornament'):
+        try: mod=__import__(modn)
+        except ModuleNotFoundError as e:
+            if e.name!=modn: raise
+            continue
+        mod.register(reg)
+    return R
+def part(name,mod,fn,target,k):
+    import common,sdf
+    h=hashlib.md5((''.join(inspect.getsource(m) for m in(mod,common,sdf))+repr((target,k))+inspect.getsource(simplify)+inspect.getsource(repair)).encode()).hexdigest()[:12]; f=CACHE/f'{name}_{h}.npz'
+    if f.exists():
+        z=np.load(f); return [tuple(z[f'{i}_{q}'] for q in 'VTCN') for i in range(int(z['n']))]
+    t=time.time(); r=fn(); r=list(r) if isinstance(r[0],tuple) else [r]; tg=target if isinstance(target,tuple) else (target,)*len(r); out=[]
+    for x,g in zip(r,tg):
+        a=len(x[1]); y=repair(*simplify(*x,g,**k)); q=check(y[0],y[1]); out.append(y); print(f'  {name}: {a} -> {len(y[1])} tris  {q}')
+    for old in CACHE.glob(name+'_*.npz'):
+        if old.stem.rsplit('_',1)[0]==name: old.unlink()
+    np.savez(f,n=len(out),**{f'{i}_{q}':v for i,y in enumerate(out) for q,v in zip('VTCN',y)}); print(f'  {name} {time.time()-t:.1f}s'); return out
+def _job(n): return part(n,*registry()[n])
+def union(parts):
+    ms=[]; ids={}
+    for n,y in parts:
+        m=to_man(*y)
+        if m.status()!=m3.Error.NoError: print('!! not manifold:',n,m.status()); continue
+        if m.volume()<0: print('!! inside out',n)
+        m=m.as_original(); ids[m.original_id()]=n; ms.append(m)
+    u=m3.Manifold.batch_boolean(ms,m3.OpType.Add); return u,ids
+def weld(u,ids,eps=.00022,tol=.00012):
+    """和の結果を、頂点を分けずに1枚へ。部品の境目は片側だけ eps 内側に細い帯を入れて色を切り替える"""
+    g=u.to_mesh(); X=np.asarray(g.vert_properties,float); T=np.asarray(g.tri_verts).astype(np.int64); src=np.arange(len(X)); a=np.asarray(g.merge_from_vert).astype(int);b=np.asarray(g.merge_to_vert).astype(int); src[a]=b
+    while True:
+        s2=src[src]
+        if (s2==src).all(): break
+        src=s2
+    own=np.zeros(len(T),int); ri=np.asarray(g.run_index)//3; ro=np.asarray(g.run_original_id)
+    for i in range(len(ro)): own[ri[i]:ri[i+1]]=ro[i]
+    pos=X[:,:3].copy(); pos[np.abs(pos[:,0])<2e-6,0]=0; keep=~(pos[T][:,:,0]==0).all(1); T=T[keep]; own=own[keep]          # 中央の切り口のふたを外す
+    W=src[T]; dup=np.zeros(len(X),bool)
+    # 境目の点：2つ以上の部品が共有する点
+    ks=np.unique(np.stack([W.ravel(),np.repeat(own,3)],1),axis=0); cnt=np.bincount(ks[:,0],minlength=len(X)); seam=cnt>1
+    order={i:k for k,i in enumerate(sorted(ids))}; first=np.full(len(X),10**9); np.minimum.at(first,ks[:,0],np.array([order[i] for i in ks[:,1]]))
+    # 部品ごとの面の内向きの方向
+    nv=len(X); newpos=pos.copy(); outT=[]; attr=X[:,3:].copy()
+    owno=np.array([order[i] for i in own]); need=seam[W]&(owno[:,None]!=first[W])     # この三角形の側に帯を入れる角
+    key=W*len(ids)+owno[:,None]; sel=need; uk,inv=np.unique(key[sel],return_inverse=True); base=uk//len(ids); m=len(uk)
+    fn=np.cross(pos[W[:,1]]-pos[W[:,0]],pos[W[:,2]]-pos[W[:,0]]); 
+    d=np.zeros((m,3)); cen=pos[W].mean(1); tr,co=np.nonzero(sel); hgt=np.full(m,1e9)
+    ed=np.stack([np.linalg.norm(pos[W[:,(i+1)%3]]-pos[W[:,(i+2)%3]],axis=1) for i in range(3)],1); ar=np.linalg.norm(fn,axis=1); hh=ar[:,None]/np.maximum(ed,1e-12)
+    ang=[]
+    for i in range(3):
+        p,q,r=pos[W[:,i]],pos[W[:,(i+1)%3]],pos[W[:,(i+2)%3]]; ang.append(np.arccos(np.clip((norm(q-p)*norm(r-p)).sum(1),-1,1)))
+    ang=np.stack(ang,1); bis=norm(cen[tr]-pos[W[tr,co]]); np.add.at(d,inv,bis*ang[tr,co][:,None]); np.minimum.at(hgt,inv,hh[tr,co])
+    d[np.abs(pos[base,0])<2e-6,0]=0; e=np.minimum(eps,.30*hgt); np_=pos[base]+norm(d)*e[:,None]; at=np.zeros((m,attr.shape[1])); 
+    at[inv]=attr[T[tr,co]]
+    idx=np.full(len(tr),0); W2=W.copy(); W2[tr,co]=nv+inv
+    # 帯：部品の側から見て開いた辺
+    e0=np.concatenate([W[:,[i,(i+1)%3]] for i in range(3)]);e1=np.concatenate([W2[:,[i,(i+1)%3]] for i in range(3)]); eo=np.tile(owno,3); kk=e0[:,0]*nv+e0[:,1]; so=np.argsort(kk); rk=e0[:,1]*nv+e0[:,0]; j=np.clip(np.searchsorted(kk[so],rk),0,len(so)-1); tw=so[j]; has=kk[tw]==rk
+    diff=has&((e1[:,0]!=e1[tw,1])|(e1[:,1]!=e1[tw,0])); strips=[]
+    A,B=e1[:,0],e1[:,1]; A0,B0=e0[:,0],e0[:,1]
+    mv=(A!=A0)|(B!=B0); q=np.nonzero(diff&mv)[0]
+    for a1,b1,a0,b0 in zip(A[q],B[q],A0[q],B0[q]):
+        if a1!=a0 and b1!=b0: strips+= [(b1,a1,a0),(b1,a0,b0)]
+        elif a1!=a0: strips.append((b1,a1,a0))
+        else: strips.append((b1,a1,b0))
+    P=np.r_[pos,np_]; AT=np.r_[attr,at]
+    # 境目の点の色と法線は、並びで先の部品のもの
+    tr2,co2=np.nonzero(~need); AT[W[tr2,co2]]=attr[T[tr2,co2]]
+    TT=np.r_[W2,np.array(strips,dtype=np.int64).reshape(-1,3)]; ow=np.r_[owno,np.full(len(strips),-1)]
+    u2,i2=np.unique(TT,return_inverse=True); return P[u2],i2.reshape(-1,3),from_oklab(AT[u2,:3]),norm(AT[u2,3:6]),np.where(ow<0,np.r_[owno,np.repeat(-1,len(strips))],ow)
+WC={}   # 部品ごとの「色の見分けやすさ」の重み（全体の間引き用）
+def global_simplify(V,T,C,N,w,target,wn=.012):
+    """つないだ後の全体の間引き。w は頂点ごとの色の重み"""
+    lab=to_oklab(C)*w[:,None]; A=np.concatenate([lab,N*np.minimum(w,.06)[:,None]/.06],1).astype(np.float32); c=V.mean(0); I=T.astype(np.uint32).ravel().copy(); dst=np.zeros_like(I)
+    n=_simp(dst,I,(V-c).astype(np.float32).copy(order='C'),A.copy(order='C'),np.array([1,1,1,wn,wn,wn],np.float32),target*3,None); T2=dst[:n].reshape(-1,3).astype(np.int64); u,i=np.unique(T2,return_inverse=True); return V[u],i.reshape(-1,3),C[u],N[u]
+def mirror(V,T,C,N):
+    V=V.copy();N=N.copy(); on=V[:,0]==0; N[on,0]=0; N=norm(N); n=len(V); m=np.arange(n)+n; m[on]=np.nonzero(on)[0]; V2=np.r_[V,V*[-1,1,1]];C2=np.r_[C,C];N2=np.r_[N,N*[-1,1,1]]; T2=np.r_[T,m[T][:,::-1]]; u,i=np.unique(T2,return_inverse=True); return V2[u],i.reshape(-1,3),C2[u],N2[u]
+def biggest(V,T,C,N):
+    nc,l=components(T,len(V)); k=np.bincount(l,weights=np.bincount(T.ravel(),minlength=len(V))).argmax(); T=T[(l[T]==k).all(1)]; V,T,(C,N)=compact(V,T,[C,N]); return V,T,C,N
+LIMIT=148000
+def main():
+    out=sys.argv[1]; only=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2]!='all' else None; t=time.time(); parts=[]
+    R={n:v for n,v in registry().items() if not only or n in only}
+    from concurrent.futures import ProcessPoolExecutor; import multiprocessing as mp
+    with ProcessPoolExecutor(4,mp_context=mp.get_context('fork')) as ex: done=list(ex.map(_job,R))      # 部品は 4 つずつ同時に作る
+    wt=[]
+    for n,l in zip(R,done):
+        for i,y in enumerate(l): parts.append((f'{n}{i or ""}',y)); wt.append(R[n][3].get('wc',1.)*np.ptp(y[0],axis=0).max())
+    u,ids=union(parts); u=u.trim_by_plane((1.,0,0),0.); V,T,C,N,ow=weld(u,ids); order=sorted(ids); wt=np.array(wt+[0.]); pw=np.zeros(len(V)); 
+    for k in range(3): np.maximum.at(pw,T[:,k],wt[ow])
+    n0=len(T); cnt=np.bincount(ow[ow>=0],minlength=len(ids)); print('half',n0,'strips',(ow<0).sum(),{ids[o]:int(c)*2 for o,c in zip(order,cnt)})
+    if n0*2>LIMIT: V,T,C,N=global_simplify(V,T,C,N,pw,LIMIT//2)
+    V,T,C,N=mirror(V,T,C,N); V,T,C,N=repair(V,T,C,N); V,T,C,N=biggest(V,T,C,N)
+    try:
+        import finish; V,T,C,N=finish.apply(V,T,C,N)
+    except ModuleNotFoundError as e:
+        if e.name!='finish': raise
+    print('final',len(V),'verts',len(T),'tris',check(V,T),'components',components(T,len(V))[0]); write_glb(out,V,N,C,T); print(round(Path(out).stat().st_size/1e6,2),'MB',round(time.time()-t,1),'s')
+if __name__=='__main__': main()
