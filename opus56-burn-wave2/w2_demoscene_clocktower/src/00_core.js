@@ -83,7 +83,7 @@ const ell=(x,y,z,a,b,c,A,B,D)=>{x-=a;y-=b;z-=c;let k=hypot(x/A,y/B,z/D),g=hypot(
 // 材質 m: 数値=パレット番号, 配列=[材質型,L,C,H,ばらつき]
 let own=0, glow=0, base=0, hero=0;                            // 所属する構造物ID / 発光・模様の係数 / 建物の足元高さ
 const P=(k,m,x,y,z,X=1,Y=X,Z=X,ry,rx,rz)=>{let q=m.length?m:PAL[m],v=(rnd()-.5)*(q[4]||0);
-  inst[k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),glow,base,hero])};
+  inst[k==CN&&m==21?PN:k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),glow,base,hero])};
 // 箱（底面中心基準）。w,h,d=幅,高さ,奥行。最頻出なので短い名前にする
 const B=(x,y,z,w,h,d,m,ry,rx,rz)=>P(BB,m,x,y+h/2,z,w,h,d,ry,rx,rz);
 // 棒: a→b を結ぶ円柱（枝・索・手すり・梁）
@@ -98,11 +98,13 @@ const W3=(x,y,z)=>[0,1,2].map(i=>r2(C[i]*x+C[i+3]*y+C[i+6]*z+C[i+9]));
 // 型ごとの既定: [当たり判定, 可動(種類,軸,量), 反応, 反応点の高さ比]
 const TY={door:['box',['door',[0,1,0],95],'open',.45],window:['box',0,'light',.5],lamp:['cylinder',0,'light',.85],
   water:['cylinder',0,'splash',1],tree:['cylinder',0,'rustle',.6],tower:['box',0,'ring',.8],character:['cylinder',0,'greet',.8]};
+// 目印になる物には番号でなく名前を与える
+const NM={water1:'fountain',tower1:'clocktower',building1:'theatre',building2:'cityhall',water2:'trough',building3:'castle',building4:'cathedral',water3:'river',bridge1:'oldbridge',character1:'princess'};
 // S(型, x,y,z(足元中心), ry, 幅,高さ,奥行, 中身, 可動, 反応)
 const S=(ty,x,y,z,ry,w,h,d,f,mv,ia)=>T(x,y,z,ry,()=>{let o=own,b=base,t=TY[ty]||['box'],p=W3(0,h/2,0),n=o?SEM[o-1].id+'/'+ty:ty,g=hypot(C[0],C[1],C[2]),
     a=r2(atan2(-C[2],C[0]));cnt[n]=(cnt[n]||0)+1;mv=mv||t[1];ia=ia||t[2];w=r2(w*g);h=r2(h*g);d=r2(d*g);
-  own=SEM.push({id:n+cnt[n],type:ty,position:p,bounds:[w,h,d],rotationY:a,
-    ...mv&&{movable:{kind:mv[0],axis:mv[1],pivot:mv[0]=='door'?W3(-w/2/g,h/2/g,0):p,amount:mv[2]}},
+  own=SEM.push({id:NM[n+=cnt[n]]||n,type:ty,position:p,bounds:[w,h,d],rotationY:a,
+    movable:mv?{kind:mv[0],axis:mv[1],pivot:mv[0]=='door'?W3(-w/2/g,h/2/g,0):p,amount:mv[2]}:null,
     interact:ia?{point:W3(0,h/g*(t[3]||.5),d/2/g),reaction:ia}:null,
     collision:{shape:t[0],center:p,size:t[0]=='box'?[w,h,d]:[max(w,d)/2,h]}});
   if(!o)base=C[10];

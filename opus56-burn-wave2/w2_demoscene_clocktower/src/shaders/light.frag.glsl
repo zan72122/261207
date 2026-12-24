@@ -17,7 +17,7 @@ void main(){ivec2 I=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(g0,I,0),b=texelFetc
   vec3 k=c*(1.-m),F=mix(vec3(.04),c,m),d=uC*v*q,s=vec3(0),R=reflect(-V,N);
   if(t>.5&&t<1.5)d+=uC*v*vec3(.30,.07,.02)*max(.4-abs(n),0.);                                                    // 肌: 明暗境界の赤み
   vec3 H=normalize(V+uS);float nv=max(dot(N,V),.02),A=r*r,x=max(dot(N,H),0.),y=x*x*(A*A-1.)+1.,fr=pow(1.-nv,5.);
-  s+=uC*v*max(n,0.)*(F+(1.-F)*pow(1.-max(dot(V,H),0.),5.))*min(A*A/(y*y*max(4.*mix(nv,1.,A)*mix(max(n,0.),1.,A),.02)),40.);
+  s+=uC*v*max(n,0.)*(F+(1.-r)*pow(1.-max(dot(V,H),0.),5.))*min(A*A/(y*y*max(4.*mix(nv,1.,A)*mix(max(n,0.),1.,A),.02)),40.);
   float ao=0.,at=.001;
   for(int i=0;i<16;i++){vec3 L=uI[i].xyz,h;float g=1.,z;if(uI[i].w>0.){L-=P;float D=dot(L,L);L/=sqrt(D);g=max(dot(-L,uK[i].xyz),0.)/max(D,uI[i].w);h=uH[i];}else h=sky(L)*uH[i];
     z=max(dot(N,L),0.)+(t>2.5?.35*max(-dot(N,L),0.):0.);if(z*g<=0.)continue;

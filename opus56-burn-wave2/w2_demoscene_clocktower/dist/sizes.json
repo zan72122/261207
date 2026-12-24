@@ -1,10 +1,10 @@
 {
- "00_core.js": 5836,
- "05_parts.js": 3539,
+ "00_core.js": 6057,
+ "05_parts.js": 3598,
  "10_land.js": 2074,
  "20_house.js": 4214,
  "25_props.js": 3996,
- "30_plaza.js": 4342,
+ "30_plaza.js": 4427,
  "35_tower.js": 2183,
  "40_princess.js": 6771,
  "90_render.js": 8372,
@@ -16,9 +16,9 @@
  "zones/r2e/zone.js": 2012,
  "zones/r2n/zone.js": 2018,
  "zones/r2w/zone.js": 2011,
- "COMMON": 1590,
+ "COMMON": 1618,
  "GEOV": 476,
- "GEOF": 5604,
+ "GEOF": 5561,
  "LIGHTF": 2764,
  "POSTF": 564
 }
