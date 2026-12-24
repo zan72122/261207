@@ -3,7 +3,7 @@ rule Nursery(q,t) { # one cradle of the pearl nursery; t 0..1 = age of the pearl
   bake("nursery5"+q) { [ move(0,0,0) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white",smooth=3) { p(.01,0) p(.20,0) p(.22,.03) p(.13,.07) p(.10,.12) p(.17,.18) p(.01,.18) } ] move(0,.20,0) rotx(24) scale(.26+.42*pow(t,1.3)) clam(w=1,open=round(22+t*40),pearl=round((.42+t*1.05)*20)/20) } }
 rule Main { zone("R0/hall")
   # the plume of the mother clam leans with the current to the right arcade; two strings of new pearls hang where it passed
-  [ at(3.27,.93,-1.75) plume(n=240,h=6.4,r0=.012,r1=.060,spread=.16,swirl=.30,trails=2,gap=1.9,rise=.22,dx=.40,dz=.08) tag("trace","pearl strings left by the plume") ]
+  [ at(3.27,.93,-1.75) plume(n=170,h=3.7,r0=.012,r1=.060,spread=.16,swirl=.30,trails=2,gap=1.9,rise=.22,dx=.22,dz=.05) tag("trace","pearl strings left by the plume") ]
   # the nursery: along the ring inlay the pearls grow from a grain to the size of an apple, toward the mother clam
   for q=0..4 { a=sel(q,153,140,126,110,92) r=sel(q,3.70,3.78,3.66,3.80,3.70) [ at(r*sin(a),.012,-3.2+r*cos(a)) roty(sel(q,-28,8,-46,-62,-96)) Nursery(q,q/4) tag("small","pearl nursery") if q>1 { [ move(0,.42,0) plume(n=40,h=1.4+q*.3,r0=.006,r1=.026,spread=.12,swirl=2.2,trails=0) ] } ] }
   tag("story","pearls growing cradle by cradle toward the mother clam")

@@ -54,4 +54,4 @@ rule Terraces {
   path B3 { for i=0..8 { a=mix(-24.3,-19.0,i/8) p((R0+3.15)*sin(a),12.33,CZ+(R0+3.15)*cos(a)) } } terrain_road("B3",w=.72,blend=.45,paint=1)
   [ at(37.6,12.06,-135.9) terrain_flat(r=3.35,blend=.7,paint=1) ] path B4 { p(40.3,12.06,-136.3) p(42.6,12.06,-137.05) } terrain_road("B4",w=1.1,blend=.6,paint=1) [ at((R0-2.45)*sin(23.75),14.52,CZ+(R0-2.45)*cos(23.75)) terrain_flat(r=2.45,blend=.4,paint=1) ] }
 rule Main { at(0,0,0) zone("R2_center/A") GateDistrict() zone("R2_center/B") HillCity() zone("R2_center/C") Acropolis() }
-rule Dress { at(0,0,0) DressA() DressB() DressC() }
+rule Dress { at(0,0,0) DressA() DressB() DressC() StreetEnd() }
