@@ -71,7 +71,7 @@ def balus_bay(L=BAY-.44):
     T.drift(m,L,[-L/2+(i+.5)*L/n for i in range(n)],12,.5)
     m=snowed(m,.13,.024,4,edge=.10);ice=MB(7);wh=MB(8);tip=MB(9)
     T.drip(np.random.default_rng(11),m,1,L,.20,wh,tip)                      # 道の側: 後ろがいつも石なので、気泡で白く濁った氷(不透明な面)。長いものの先の約1/3だけ透ける氷
-    T.drip(np.random.default_rng(9),m,-1,L,.22,ice,webs=0,mat='snow',gap=(.06,.26))   # 海の側: 全体が透ける氷
+    T.drip(np.random.default_rng(9),m,-1,L,.22,ice,webs=0,mat='snow',gap=(.06,.26),y0=.12)   # 海の側: 全体が透ける氷。端の 15cm は、坂の下の石垣に当たる所があるので空ける
     f=MB();f.add(m);f.add(wh);return f.build(),{'icicle':ice,'street_ice':tip}
 # ---------------------------------------------------------------- 氷の灯籠
 def wax_glow(r,h,z,n=24,x=0,y=0):

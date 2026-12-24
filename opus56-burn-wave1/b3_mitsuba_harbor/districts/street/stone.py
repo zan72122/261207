@@ -121,9 +121,9 @@ def web(rng,f,a,b,ra,rb,la,lb,mb,mat='street_milkice',n=10,tail=False):
         s=np.concatenate([[w[i]+lp[i],w[i]+.4*lp[i]],w[i]*np.sign(np.cos(q[1:-1]))*np.abs(np.cos(q[1:-1]))**.7,[-w[i]-.4*lp[i],-w[i]-lp[i]]]);lo=min(.0012,.5*dp[i]);up=.0036+.0009*(1-abs(2*t[i]-1));h=np.concatenate([[-up-.0002,lo],dp[i]*np.sin(q[1:-1])**.8,[lo,-up]])-(.0028*t[i]**7 if tail else 0)
         P=np.stack([C[i,0]+s,np.full(len(s),C[i,1])],-1);P,z=seatxy(f,P,C[i]);z0=z[len(z)//2];L.append(np.concatenate([P,(z0+(z-z0)*np.exp(-(np.maximum(h,0)/.010)**2)-h)[:,None]],-1))
     V=np.array(L);return tubez(mb,V,mat,rng.random())
-def drip(rng,g,sg,L,lmax,mb,gl=None,webs=.7,mat='street_milkice',gap=(.05,.24),x=.179):
+def drip(rng,g,sg,L,lmax,mb,gl=None,webs=.7,mat='street_milkice',gap=(.05,.24),x=.179,y0=0.):
     """欄干の氷柱の列。長い1本のそばに短い数本が寄る群れを、不ぞろいな間で並べる。近い隣とは根元の薄い帯でつながる"""
-    f=under(g,sg);y=-L/2+rng.uniform(.03,.10);out=[]
+    f=under(g,sg);y=-L/2+y0+rng.uniform(.03,.10);out=[]
     while y<L/2-.03:
         k=int(rng.choice([1,2,3,4,5,6],p=[.12,.16,.24,.22,.16,.10]));j=int(rng.integers(0,k));l0=lmax*(.22+.78*rng.random()**1.15);G=[]
         for i in range(k):
