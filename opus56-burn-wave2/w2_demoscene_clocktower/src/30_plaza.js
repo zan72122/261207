@@ -4,7 +4,7 @@
 const MT=[.01,.06,.12,.18,.24,.3];                              // 影の先端を記録した時刻
 const plaza=()=>{
   const mortar=[16,.40,.03,55];
-  P(mk(grid(1,96,(u,v)=>[sin(v*2*PI)*u*32.2,-.045,cos(v*2*PI)*u*32.2])),mortar,0,0,0);
+  P(mk(grid(1,96,(u,v)=>[cos(v*2*PI)*u*32.2,-.045,sin(v*2*PI)*u*32.2])),mortar,0,0,0);
   // 敷石: 同心の帯(板石)・16本の放射帯・その間を鱗張り(ヨーロッパ式の扇形敷き)で埋める
   const st=(x,z,w,d,ry,m=36)=>P(SB,m,x,-.05,z,w,.052+R(0,.012),d,ry+R(-.04,.04),R(-.02,.02),R(-.02,.02));
   const band=r=>r<5.7||abs(r-10)<.36||abs(r-18)<.36||r>25.6&&r<26.4||r>29.6, spoke=(x,z)=>{let r=hypot(x,z),a=atan2(z,x)/PI*8;return r>6&&abs(a-round(a))*r*PI/8<.32};

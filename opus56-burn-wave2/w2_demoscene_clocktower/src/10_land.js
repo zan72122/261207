@@ -13,7 +13,7 @@ const hy=(x,z)=>{let r=hypot(x,z),k=max(0,1-32/(r+.01)),s=up(x,z),u=s*k,h=u>0?62
   // 川床。岸壁のある区間(流れ方向 -220..56)は切り立ち、その外はなだらかな土手。半径1.1km より先は丘の下へ消える
   let g=ss(138,170,abs(al(x,z)+82))*9;return mix(WY-4,max(h,-18),max(ss(23-g/2,25.5+g,d),ss(1100,1300,r)))};
 // 地形メッシュ: 極座標格子（近くは細かく遠くは粗い）
-const land=()=>P(mk(grid(200,260,(u,v)=>{let a=v*2*PI,r=31.6+u*700+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37,0,0,0);
+const land=()=>P(mk(grid(200,260,(u,v)=>{let a=v*2*PI,r=31.6+(u*26)**2+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37,0,0,0);
 // 折れ線 q=[[x,z],...] を滑らかに通る点（Catmull-Rom）
 const spl=(q,u)=>{let n=q.length-1,i=min(floor(u*n),n-1),t=u*n-i,g=k=>q[clamp(k,0,n)];return[0,1].map(j=>{let a=g(i-1)[j],b=g(i)[j],c=g(i+1)[j],d=g(i+2)[j];
   return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))})};

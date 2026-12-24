@@ -50,8 +50,8 @@ void main(){
     h=ns(vP*45.)*.004+f*.006;r=.62;c=mix(c,c*vec3(.7,.75,.5),sm(.6,.7,F)*.5);}
 #include princess
   // 広場の濡れと影の跡（水平に近い面だけ）
-  if((k==17||k==16||k==7)&&length(vP.xz)<33.&&vP.y<.25&&N.y>.3){vec3 a=wet(vP.xz);float y=a.y*sm(.05,-.02,vP.y-.03*a.y);c*=mix(vec3(1),vec3(.25,.28,.33),a.x)*(1.+a.z*.8);c+=a.z*.03;r=mix(r,.16-.13*y,a.x);
-    h*=1.-.97*a.y;N=normalize(mix(N,vec3(0,1,0),y*.69+a.x*.3));w=a.x*(.25+.75*a.y);
+  if((k==17||k==16||k==7)&&length(vP.xz)<33.&&vP.y<.25&&N.y>.3){vec3 a=wet(vP.xz);float y=sm(0.,.1,a.y)*sm(.006,-.006,vP.y+.02-.034*a.y);c*=mix(vec3(1),vec3(.25,.28,.33),a.x)*(1.+a.z*.8);c+=a.z*.03;r=mix(r,.16-.13*y,a.x);
+    h*=1.-.97*y;N=normalize(mix(N,vec3(0,1,0),y*.69+a.x*.3));w=a.x*(.25+.75*a.y);
     for(int i=0;i<6;i++){vec4 M=uM[i];if(M.w>uT||M.w<=0.)continue;vec2 d=vP.xz-M.xy,v=vec2(cos(M.z),sin(M.z));d=vec2(dot(d,v),dot(d,vec2(-v.y,v.x)));
       float l=min(min(abs(length(d)-.55),length(vec2(max(abs(d.x)-1.1,0.),d.y))),length(vec2(d.x,max(abs(d.y)-.8,0.))));          // 白墨の丸十字
       l=min(l,length(vec2(max(d.x,0.)+max(-d.x-4.,0.),abs(d.y)+d.x*.18)));                                                        // 尖塔の輪郭
