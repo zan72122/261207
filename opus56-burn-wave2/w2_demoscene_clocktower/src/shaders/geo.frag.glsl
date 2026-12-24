@@ -46,7 +46,7 @@ void main(){
   }else if(k==17){c*=.6+.7*s*(.6+.8*f);h=ns(vP*45.)*.004+f*.006;r=.62;c=mix(c,c*vec3(.7,.75,.5),sm(.6,.7,F)*.5);}
 #include princess
   // 広場の濡れと影の跡（水平に近い面だけ）
-  if((k==17||k==16||k==7)&&length(vP.xz)<33.&&vP.y<.25&&N.y>.3){vec3 a=wet(vP.xz);float y=a.y*sm(.05,-.02,vP.y-.03*a.y);c*=mix(1.,.42,a.x)*(1.+a.z*.9);c+=a.z*.02;r=mix(r,.16,a.x);
+  if((k==17||k==16||k==7)&&length(vP.xz)<33.&&vP.y<.25&&N.y>.3){vec3 a=wet(vP.xz);float y=a.y*sm(.05,-.02,vP.y-.03*a.y);c*=mix(1.,.34,a.x)*(1.+a.z*.9);c+=a.z*.02;r=mix(r,.16,a.x);
     h*=1.-.97*a.y;N=normalize(mix(N,vec3(0,1,0),a.y*.96+a.x*.25));w=a.x*(.25+.75*a.y);
     for(int i=0;i<6;i++){vec4 M=uM[i];if(M.w>uT||M.w<=0.)continue;vec2 d=vP.xz-M.xy,v=vec2(cos(M.z),sin(M.z));d=vec2(dot(d,v),dot(d,vec2(-v.y,v.x)));
       float l=min(min(abs(length(d)-.55),length(vec2(max(abs(d.x)-1.1,0.),d.y))),length(vec2(d.x,max(abs(d.y)-.8,0.))));          // 白墨の丸十字

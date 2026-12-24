@@ -13,6 +13,7 @@ vec3 sky(vec3 d){float h=max(d.y,0.),s=max(dot(normalize(vec3(d.x,0,d.z)+1e-4),n
   c=mix(c,mix(vec3(.46,.48,.62),vec3(.74,.40,.42),l*(.35+.65*s)),pow(1.-h,3.5));
   c=mix(c,vec3(1.05,.36,.085),exp(-h*mix(16.,6.,s*s))*l*s*s*.85);
   c+=vec3(1.,.50,.15)*(pow(a,30.)*.5+pow(a,300.)*1.6)*(.4+l*.6);
+  c*=mix(vec3(1),vec3(1.08,.74,.50),l*pow(s,5.)*exp(-h*2.5));
   return d.y<0.?mix(c,vec3(.30,.20,.20),sm(0.,-.3,d.y)):c;}
 // 噴水から広がる濡れ: x=濡れ(0..1) y=水膜(鏡) z=前線の跡の線
 vec3 wet(vec2 p){float d=length(p),a=atan(p.y,p.x),n=fb(vec3(p*.55,2.)),g=abs(fract(a*8./6.2832+.5)-.5)*d*.785;   // g: 放射状の溝8本までの距離

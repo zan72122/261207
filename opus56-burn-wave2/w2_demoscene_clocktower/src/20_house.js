@@ -27,10 +27,10 @@ const roof=(W,D,h,m,q,k=0,wm=0)=>{let a=atan2(h,W/2),o=.35,l=hypot(W/2,h)+o;
 // 煙突
 const chim=(x,y,z,h=1.6)=>{B(x,y,z,.7,h,.55,8);B(x,y+h,z,.86,.12,.7,31);[-1,1].map(i=>P(CY,39,x+i*.17,y+h+.34,z,.2,.5,.2))};
 // 正面の壁: 開口を残して柱型と腰壁を積む(q>1で本物の窪み)。bays=柱間数。cb(階,列,x,y,柱間幅)で開口部を差し替え
-const face=(w,z,y0,n,wm,q,s,sh,f,bays=max(1,round(w/2.5)),cb)=>J(n,j=>{let y=y0+j*FH,b=w/bays,ww=min(1.15,b*.5),h=1.65;
+const face=(w,z,y0,n,wm,q,s,sh,f,bays,cb)=>{bays||=max(1,round(w/2.5));J(n,j=>{let y=y0+j*FH,b=w/bays,ww=min(1.15,b*.5),h=1.65;
   if(q>1){B(0,y,z-.13,w,.85,.26,wm);B(0,y+.85+h,z-.13,w,FH-.85-h,.26,wm);J(bays+1,i=>{let e=i==0||i==bays;B((i-bays/2)*b+(i==0?1:i==bays?-1:0)*(b-ww)/4,y+.85,z-.13,e?(b-ww)/2:b-ww,h,.26,wm)})}
   J(bays,i=>{let x=(i+.5-bays/2)*b;cb&&cb(j,i,x,y,b)||win(x,y+.85,z,ww,h,q,s,sh,f)});
-  q&&B(0,y-.1,z+.02,w+.1,.16,.2,30)});
+  q&&B(0,y-.1,z+.02,w+.1,.16,.2,30)})};
 // 木骨: 柱・梁・筋交い
 const timb=(w,z,y,n)=>J(n,j=>{let b=max(1,round(w/2.5)),Y=y+j*FH;[0,.8,FH-.35].map(k=>B(0,Y+k,z,w,.2,.14,13));
   J(b+1,i=>B((i/b-.5)*(w-.2),Y,z,.2,FH,.15,13));J(b,i=>{let x=(i+.5)/b*w-w/2;[-1,1].map(s=>P(BB,13,x+s*w/b*.33,Y+.42,z,.13,.95,.1,0,0,s*.7))})});
@@ -48,7 +48,7 @@ const house=(w,d,n,q,o={})=>{let c=o.c??pick([0,1,2,3,4,5]),r=o.r??pick([9,9,9,1
       q>1&&J(3,i=>(rnd()<.5?crate:barrel)(-w*.36+i*w*.21,0,R(.8,1.3),R(0,1)))})}
     else if(g==0)T(0,0,z,0,()=>{let b=max(1,round(w/2.5)),e=rnd()*b|0;J(b,i=>{let x=(i+.5-b/2)*w/b;i==e?door(x,.12,.06,1.1,2.2,pick([12,32,33,34]),q):win(x,1.1,.03,min(1.1,w/b*.5),1.4,min(q,1),s,0,f)})});
     q&&T(0,0,-z,PI,()=>face(w,0,.4+FH,n-1,c,0,2,0,f));                                    // 裏
-    o.y&&[1,-1].map(i=>T(i*w/2,0,0,i*PI/2,()=>face(d,0,.4,n,c,0,2,0,f)));                  // 脇
+    let e=seed;(o.y??!q)&&(q?[1,-1]:[1,-1,2]).map(i=>T(i%2*w/2,0,i>1?-z:0,i*PI/2,()=>face(i>1?w:d,0,.4,n,c,0,2,0,f,q?0:2)));q||(seed=e);  // 脇（遠景は裏も。乱数列は進めない）
     q>1&&[-1,1].map(i=>{rod([i*(w/2-.12),.2,z+.1],[i*(w/2-.12),H,z+.1],.05,39)});
     // 屋根
     k==0?T(0,H,0,PI/2,()=>roof(d,w,rh,r,q,0,c)):T(0,H,0,0,()=>roof(w,d,rh,r,q,k,c));
