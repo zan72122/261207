@@ -39,6 +39,13 @@ static void tone(vec3 c,float ex,uint8_t*o){
   for(int i=0;i<3;i++)o[i]=(uint8_t)clampf(lin2srgb(q[i])*255+.5f,3,253);
 }
 
+// 奥の洞窟には、元の描画にある霞と虹の光の筋(render.cpp の trace の最初の区間)を、全景カメラから点までの間で足す
+static vec3 hazeTo(Renderer&R,Scene&S,vec3 cam,vec3 p,Sampler&sm,int n){
+  vec3 d=p-cam;float TT=std::min(length(d),22.f);d=normalize(d);vec3 L(0);MedStack ms;
+  for(int i=0;i<n;i++){float t=(i+sm.r())/n*TT;vec3 x=cam+d*t;float hz=S.haze*std::exp(-std::max(0.f,x.y)/S.hazeTop)*(1+.35f*fbm(x*.55f+vec3(4,0,1),2));
+    vec3 T=R.shadow(x,S.sun.dir,200,ms,true,-1);if(maxc(T)>0){float c=dot(d,S.sun.dir),g=.30f;float ph=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));L+=S.sun.E*T*S.hazeCol*(hz*ph*TT/n);}}
+  if(R.vol.size()){float st=S.volCell;for(float q=st*sm.r();q<TT;q+=st){vec3 x=cam+d*q;vec3 v=R.volAt(x);if(maxc(v)>1e-5f)L+=v*std::exp(-std::max(0.f,x.y)/S.hazeTop)*S.hazeCol*(S.beamGain*S.haze*st/(4*PI));}}
+  return L;}
 struct Pt{vec3 o,d;float pix,ang;uint32_t spp;}; // 点は ang(足跡/距離)ごとにまとめて並んでいる
 void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   const char*mode=getenv("MODE");if(mode&&std::string(mode)=="dump"){dump(S,o.out);printf("dump done\n");return;}
@@ -51,7 +58,9 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
         // 同じ点の周りを足跡の大きさだけ揺らして、頂点ごとのざらつきを抑える
         vec3 j=uniSphere({sm.r(),sm.r()})*(p.pix*.35f);Frame fr(p.d);j=j-p.d*dot(j,p.d);
         vec3 c=R.trace({p.o+j,p.d,0},sm,av);if(std::isfinite(c.x+c.y+c.z))sum+=c;}
-      tone(sum/float(p.spp),C.exposure,&col[i*3]);
+      vec3 c=sum/float(p.spp);float w=smooth(-.5f,-1.4f,p.o.z);
+      if(w>0){Sampler sm((uint32_t)i,99,0,3);c+=hazeTo(R,S,C.pos,p.o,sm,12)*w;}
+      tone(c,C.exposure,&col[i*3]);
       size_t k=++done;if(k%100000==0){printf("baked %zu/%u %.0fs\n",k,n,std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count());fflush(stdout);}
     },64);
   b0=b1;}

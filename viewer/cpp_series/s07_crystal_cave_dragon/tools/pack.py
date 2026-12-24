@@ -63,10 +63,10 @@ def octa():
 norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 # 材質ごとの三角形の目安(顔まわりの肌・目は別扱いで削らない)
-TARGET = dict(dragonSkin=165000, dragonCornea=6000, dragonIris=14000, druse=60000, rock=115000, satin=55000, tulle=28000,
-              sleeveSatin=36000, bodiceSatin=18000, piping=16000, lace=22000, silver=20000, water=5000, thread=55000,
+TARGET = dict(dragonSkin=140000, dragonCornea=6000, dragonIris=14000, druse=45000, rock=100000, satin=55000, tulle=24000,
+              sleeveSatin=36000, bodiceSatin=18000, piping=16000, lace=22000, silver=20000, water=5000, thread=45000,
               amethyst=36000, rose=17000, aqua=18000, quartz=15000, citrine=13000, selenite=9000, wingMembrane=22624)
-HAIR_STRANDS, HAIR_POINTS = 17000, 8
+HAIR_STRANDS, HAIR_POINTS = 9000, 13
 
 def prepare(work):
     geo = read_geo(f'{work}/s.geo'); meta = np.array(open(f'{work}/s.meta').read().split(), float)
@@ -119,14 +119,18 @@ def prepare(work):
             meshes.append(dict(name=name + '_bead', mat=name, face=False, P=P.astype(np.float32), N=N.astype(np.float32), F=F))
         else:
             # 毛: 連続する区間を1本に戻し、本数を間引いた分だけ太くした帯にする
-            strands = []
-            for P4, I, _ in gs:
-                cut = np.flatnonzero(np.diff(I.astype(np.int64)) != 1) + 1
-                for s in np.split(I, cut): strands.append(P4[s[0]:s[-1] + 4])
             fine = name != 'hair'
             K = 6 if fine else HAIR_POINTS
-            keep = strands if fine or len(strands) <= HAIR_STRANDS else [strands[i] for i in np.sort(rng.permutation(len(strands))[:HAIR_STRANDS])]
-            widen = 1.25 if fine else min(9.0, len(strands) / len(keep) * .9)
+            keep, widen, total = [], [], 0
+            for gi, (P4, I, _) in enumerate(gs):
+                cut = np.flatnonzero(np.diff(I.astype(np.int64)) != 1) + 1
+                st = [P4[s[0]:s[-1] + 4] for s in np.split(I, cut)]; total += len(st)
+                # gs の順は hair.cpp の main, br(編み込み), fl, ws(顔まわりの後れ毛)
+                quota = len(st) if fine else [HAIR_STRANDS, 2500, 900, 700][min(gi, 3)]
+                k = min(len(st), quota)
+                keep += [st[i] for i in np.sort(rng.permutation(len(st))[:k])] if k < len(st) else st
+                widen += [1.25 if fine else float(np.clip(len(st) / k * (.8 if gi == 0 else .9), 1.5, 9))] * k
+            widen = np.array(widen)[:, None, None]
             Q = np.empty((len(keep), K, 4), np.float32)
             for i, c in enumerate(keep):
                 c = c[1:-1]; u = np.linspace(0, len(c) - 1, K); j = np.minimum(u.astype(int), len(c) - 2); w = (u - j)[:, None]
@@ -137,7 +141,7 @@ def prepare(work):
             V = np.stack([p - side * half, p + side * half], 2).reshape(-1, 3).astype(np.float32)
             base = (np.arange(len(keep))[:, None] * K * 2 + np.arange(K - 1)[None] * 2).ravel()[:, None]
             F = np.concatenate([base + [0, 1, 3], base + [0, 3, 2]]).astype(np.uint32)
-            stats[name + '_strands'] = (len(strands), len(keep))
+            stats[name + '_strands'] = (total, len(keep))
             meshes.append(dict(name=name, mat=name, face=True, P=V, N=norm(np.cross(side, T)).reshape(-1, 3).repeat(2, 0).astype(np.float32), F=F,
                                curve=dict(n=len(keep), K=K, p=p.astype(np.float32))))
     # ---- 焼き込み点 ----
@@ -157,10 +161,10 @@ def prepare(work):
             n = np.where(flip[:, None], -n, n)
             d = np.sum(n * vd, 1, keepdims=True)
             vd = norm(vd + n * np.maximum(0, .45 - d) * 1.8)
-        off = dict(rock=.008, druse=.004, gravel=.004, sclera=.008, dragonIris=.012, hair=.0008, brow=.0006, lash=.0006, skin=.0008, dragonSkin=.003,
+        off = dict(rock=.008, druse=.004, gravel=.004, sclera=.008, dragonIris=.012, hair=.012, brow=.0006, lash=.0006, skin=.0008, dragonSkin=.003,
                    satin=.003, tulle=.001, thread=.0012, lace=.001).get(name, .002)
         if name == 'skin' and m['name'] == 'skin_body': off = .002
-        pix, spp = (.0009, 160) if m['name'] == 'skin_head' else (.0004, 128) if name in ('sclera', 'caruncle', 'brow', 'lash') else (.0012, 40) if cur else (.0015, 56) if name in ('dragonSkin', 'dragonIris', 'kohaku', 'heldCandy', 'gemCandy') else (.0025, 40)
+        pix, spp = (.0009, 224) if m['name'] == 'skin_head' else (.0025, 192) if name == 'skin' else (.0004, 128) if name in ('sclera', 'caruncle', 'brow', 'lash') else (.002, 48) if cur else (.0025, 128) if name == 'dragonSkin' else (.0015, 56) if name in ('dragonIris', 'kohaku', 'heldCandy', 'gemCandy') else (.0025, 40)
         rec = np.zeros(len(p), dtype=[('o', '<f4', 3), ('d', '<f4', 3), ('pix', '<f4'), ('ang', '<f4'), ('spp', '<u4')])
         o = p + (n * .0002 if n is not None else 0) + vd * off
         rec['o'] = o; rec['d'] = -vd; rec['pix'] = pix * .6; rec['ang'] = np.float32(pix / off); rec['spp'] = spp
@@ -198,9 +202,11 @@ def build(work, out):
         elif cur:
             c = c.reshape(cur['n'], cur['K'], 3)
             for _ in range(1 if name == 'hair' else 0): c[:, 1:-1] = c[:, :-2] * .25 + c[:, 1:-1] * .5 + c[:, 2:] * .25
+            if name == 'hair': c = np.clip(c * [1.17, 1.15, 1.08], 0, .99)   # 間引いた帯は内側の暗い毛が出るので、元の静止画の蜂蜜色に寄せて手で明るくする
             c = c.repeat(2, axis=1).reshape(-1, 3)
         else:
             it = 0 if name in ('sclera', 'thread', 'pearl', 'gravel') else 1
+            if m['name'] == 'skin_body' or name == 'dragonSkin': it = 3
             if it: c = smooth(c, F, norm(m['N']), it)
         lo, hi = P.min(0), P.max(0); mid = (lo + hi) / 2; sc = float(max((hi - lo).max() / 2 / 32000, 1e-7))
         # 頂点を参照順に並べて圧縮を効かせる
