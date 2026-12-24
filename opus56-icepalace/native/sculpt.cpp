@@ -7,14 +7,15 @@ static float drum(V3 p,float R,float H){float r=hypotf(p.x,p.z);float d=std::max
  d=sdBox({r-R*.5f,p.y-H*.5f,0},{R*.5f*.88f,H*.5f,1},.03f);d=smin(d,sdBox({r-R*.5f,p.y-.07f,0},{R*.5f*1.12f,.07f,1},.025f),.03f);d=smin(d,sdBox({r-R*.5f,p.y-H+.05f,0},{R*.5f*1.06f,.05f,1},.022f),.03f);d=std::min(d,sdBox({r-R*.5f,p.y-H+.13f,0},{R*.5f*.96f,.02f,1},.012f));
  float fl=std::fabs(fmodf(a+10*PI,2*PI/22)-PI/22)*R*.88f;float g=hypotf(fl,r-R*.93f)-.036f;d=smax(d,-std::max(g,std::fabs(p.y-H*.47f)-(H*.5f-.21f)),.015f);return d;}
 // ---------------- ユニコーンの体は unicorn.h
-static float uniBase(V3 p){ // 天面 y=PH。上は布のようなひだの岩、下は透明な角氷、段
- float a=atan2f(p.z*1.7f,p.x);const float hx=1.055f,hz=.545f;V3 b(p.x-.02f,0,p.z-.03f);float s=std::fabs(b.x)-hx>std::fabs(b.z)-hz?(b.x>0?hx+hz-clamp(b.z,-hz,hz):3*hx+3*hz+clamp(b.z,-hz,hz)):(b.z>0?clamp(b.x,-hx,hx):2*hx+2*hz-clamp(b.x,-hx,hx)); // 縁に沿った道のり
- float aa=s*PI*36/(4*(hx+hz))+1.9f*vnoise({b.x*2.6f,5.f,b.z*2.6f}),r1=std::fabs(sinf(aa)),r2=std::fabs(sinf(aa*2.37f+1.1f+p.y*2.f));float w=fbm({p.x*2.4f,1.f,p.z*2.4f},3);
- float dn=sstep(PH-.005f,PH-.16f,p.y);float fold=(.046f*powf(r1,.80f)*(.65f+.5f*vnoise({b.x*4,1,b.z*4}))+.015f*r2)*dn-.030f*dn; // 布のひだ: 山は丸く、谷は鋭い（原画の台座）
- float hem=PH-.245f-.085f*r1+.055f*vnoise({cosf(a)*3.1f,sinf(a)*3.1f,7.f});float top=sdBox(p-V3(.02f,PH-.20f,.03f),{1.055f,.20f,.545f},.075f)-fold-w*.016f;top=smax(top,hem-p.y,.045f);
- float bl=sdBox(p-V3(.02f,.33f,.03f),{.99f,.21f,.49f},.02f)+.010f*fbm(p*4.f,3);{float g=std::fabs(fmodf(a+9*PI,2*PI/30)-PI/30)*1.6f;bl=smax(bl,-(hypotf(g,sdBox(p-V3(.02f,.33f,.03f),{.99f,.6f,.49f},.02f))-.030f-.012f*vnoise({a*9,p.y*3,0})),.02f);}
+static float uniBase(V3 p){ // 天面 y=PH。原画の台座: 斜めに流れる不ぞろいなひだの岩が、同じ幅の澄んだ角氷の上に載る（レースのような裾は付けない）
+ const float hx=1.055f,hz=.545f;V3 b(p.x-.02f,0,p.z-.03f);float s=std::fabs(b.x)-hx>std::fabs(b.z)-hz?(b.x>0?hx+hz-clamp(b.z,-hz,hz):3*hx+3*hz+clamp(b.z,-hz,hz)):(b.z>0?clamp(b.x,-hx,hx):2*hx+2*hz-clamp(b.x,-hx,hx)); // 縁に沿った道のり
+ float a=atan2f(p.z*1.7f,p.x),h=PH-p.y,s1=s+h*(.30f+.55f*vnoise({b.x*1.7f+3.f,1.f,b.z*1.7f}));
+ float aa=s1*PI*22/(4*(hx+hz))+4.2f*vnoise({b.x*1.7f,5.f,b.z*1.7f}),r0=std::fabs(sinf(aa)),tr=1-std::fabs(2*(aa/PI-floorf(aa/PI))-1),r1=mix(r0,tr,.45f),r2=std::fabs(sinf((s1+h*.35f)*17.3f+3.1f*vnoise({b.x*3.1f,2.f,b.z*3.1f})));float w=fbm({p.x*2.4f,1.f,p.z*2.4f},3),dp=.45f+.9f*vnoise({b.x*3.f+7.f,1,b.z*3.f});
+ float dn=sstep(PH-.004f,PH-.085f,p.y);float fold=((powf(r1,.72f)-1)*.070f*dp+(r2-1)*.013f)*dn; // 山は面が立ち、谷は鋭く、深さも幅もそろわない
+ float top=sdBox(p-V3(.02f,PH-.12f,.03f),{hx,.12f,hz},.045f)-fold-w*.012f*(1-.5f*dn);
+ float bl=sdBox(p-V3(.02f,.285f,.03f),{hx-.004f,.175f,hz-.004f},.016f)+.007f*fbm(p*3.f,2)+.0035f*std::fabs(sinf(a*9+p.y*3));
  float st=sdBox(p-V3(.02f,.055f,.03f),{1.20f,.085f,.68f},.022f)+.004f*fbm(p*5.f,2);
- return std::min(smin(top,bl,.05f),st);}
+ return std::min(smin(top,bl,.018f),st);}
 static float unicorn(V3 p){float b=uniBase(p);V3 q=p-V3(0,PH+.005f,0);float bb=sdAABB(q,{-1.12f,-.1f,-.45f},{1.12f,1.75f,.60f});if(bb>.3f)return std::min(b,bb+.05f);
  q.y=std::max(q.y,.027f);/* 台に着く所は、下端をまっすぐ下ろして雪で埋める（網目より薄いすき間があると、面がつぶれて穴があく） */float d=uniFig(q);
  return smin(b,d,.030f);}
