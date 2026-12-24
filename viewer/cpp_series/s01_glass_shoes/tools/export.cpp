@@ -99,7 +99,7 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
       if(g.type==2){for(auto&I:S.insts)if(I.obj==(int)ob)for(auto&p:g.sph.P)group(n).m.append(icosa(I.x.pt(p.xyz()),p.w*length(I.x.c0)));continue;}
       if(g.mesh.F.empty())continue;if(g.mesh.N.size()!=g.mesh.P.size())g.mesh.normals();
       if(isGlass(g.mat)){Out&O=group("glass_"+n+"_o"+std::to_string(ob)+"_"+std::to_string(gi));glassInfo(O,g.mat);O.m=g.mesh;for(auto&I:S.insts)if(I.obj==(int)ob)O.inst.push_back(I.x);
-        if(O.m.F.size()>50000){bool hero=O.name.find("crystal")!=std::string::npos&&O.inst.size()<=2;O.target=hero?(int)envF("HERO",55000):2200;}else if(O.m.F.size()>20000&&O.inst.size()>10)O.target=600;continue;}
+        if(O.m.F.size()>50000){bool hero=O.name.find("crystal")!=std::string::npos&&O.inst.size()==2;O.target=hero?(int)envF("HERO",55000):2200;}else if(O.m.F.size()>20000&&O.inst.size()>10)O.target=600;continue;}
       Mesh m=g.mesh;size_t tg=0;if(n=="thread")tg=m.F.size()>500?26:12;else if(n=="frit")tg=20;else if(n=="coal")tg=48;else if(n=="brick"||n=="firebrick")tg=44;else if(count[ob]==1&&m.F.size()==972)tg=0;else if(count[ob]>100&&m.F.size()>60)tg=60;
       Mesh low=m;if(tg)simplify(low,nullptr,tg);
       for(auto&I:S.insts)if(I.obj==(int)ob)group(n).m.append(xform(length(I.x.t-HEAD)<HEAD_R?m:low,I.x));}}
@@ -107,14 +107,14 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   Renderer R(S);R.clampV=12;R.maxDepth=24;R.buildPhotons((int64_t)envF("PHOTONS",2e7f),envF("PHOTONR",.006f));R.pixAng=.5f;now();printf("renderer ready\n");fflush(stdout);
   float spp=envF("SPP",1.f);
   // 3) bake, then simplify with colour as an attribute
-  auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",45000},{"satin",60000},{"tulle",42000},{"bodiceSatin",20000},{"piping",30000},{"lace",20000},{"plaster",55000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",8000},{"silver",40000},{"thread",40000},{"pearl",36000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
+  auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",45000},{"satin",60000},{"tulle",42000},{"bodiceSatin",20000},{"piping",30000},{"lace",20000},{"plaster",55000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",14000},{"silver",40000},{"thread",40000},{"pearl",36000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
     auto it=t.find(n);return it==t.end()?20000:it->second;};
   size_t total=0;uint32_t seed=1;
   for(auto&g:outs){Mesh&m=g.m;if(m.F.empty())continue;
     if(g.kind==1){if(g.target)simplify(m,nullptr,g.target);else compact(m,nullptr);total+=m.F.size()*g.inst.size();printf("glass %s %zu tris x%zu\n",g.name.c_str(),m.F.size(),g.inst.size());continue;}
     const std::string&n=g.name;bool ribbon=n=="hair"||n=="brow"||n=="lash";
-    if(n=="plaster"||n=="walnut"||n=="oak"||n=="beam"||n=="stone"||n=="iron"||n=="mortar")subdivide(m,n=="plaster"?.05f:.035f);
-    bool eye=n=="sclera"||n=="caruncle";float delta=n=="skin_face"||n=="skin"?.0006f:eye?.0003f:ribbon?.004f:n=="pearl"||n=="thread"||n=="frit"?.0008f:.002f;
+    if(n=="plaster"||n=="walnut"||n=="oak"||n=="beam"||n=="stone"||n=="iron"||n=="mortar"||n=="marble")subdivide(m,n=="plaster"?.05f:n=="marble"?.012f:.035f);
+    bool eye=n=="sclera"||n=="caruncle";float delta=n=="skin_face"||n=="skin"?.0006f:eye?.0003f:ribbon?.004f:n=="pearl"||n=="thread"||n=="frit"||n=="piping"||n=="lace"?.0008f:.002f;
     int ns=n=="skin_face"||eye?144:n=="skin"||n=="satin"||n=="bodiceSatin"||n=="tulle"||n=="velvet"||n=="marble"||n=="plaster"?64:48;ns=std::max(4,int(ns*spp));
     g.c.resize(m.P.size());uint32_t s0=seed;seed+=m.P.size();
     pfor(m.P.size(),[&](size_t i){vec3 nn=m.N[i];if(ribbon){vec3 v=normalize(REFCAM-m.P[i]);nn=normalize(nn+v*.8f);}g.c[i]=radiance(R,m.P[i],nn,delta,ns,s0+i);},64);
