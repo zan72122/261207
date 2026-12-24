@@ -6,8 +6,8 @@ from glb import GLB
 
 src, out = sys.argv[1], sys.argv[2]
 S = scene_io.load(src); mats = S['mats']; eye = S['eye'].mean(0).astype(np.float32)
-head = eye + np.array([0, .01, -.04], np.float32)
-FACE_R = 0.13     # この半径内の肌は一切削らない
+head = eye + np.array([0, -.02, -.03], np.float32)
+FACE_R = 0.14     # この半径内の肌は一切削らない
 rng = np.random.default_rng(7)
 stats = collections.OrderedDict()
 
@@ -54,8 +54,6 @@ def vnormals(P, F):
     n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros_like(P)
     for k in range(3): np.add.at(N, F[:, k], n)
     l = np.linalg.norm(N, axis=1, keepdims=True); return np.where(l > 1e-20, N / np.maximum(l, 1e-20), np.array([0, 1, 0], np.float32))
-
-def vnormals_keep(P, N): return N
 
 def i8(N): return np.clip(np.round(np.nan_to_num(N) * 127), -127, 127).astype(np.int8)
 def u16(c): return np.clip(np.round(np.nan_to_num(c) * 65535), 0, 65535).astype(np.uint16)
@@ -120,10 +118,10 @@ def instattr(ids, gray=False):
 
 # ---------------- 三角形の予算 ----------------
 # 固定物(配置しない形)は材質名ごとの合計目標、配置物は 1 個あたりの目標
-STATIC = dict(joint=22000, paint=70000, pane=2784, shopglass=176, glow=2500, rock=34000, kstone=62000, kpaint=48000,
+STATIC = dict(joint=14000, paint=70000, pane=2784, shopglass=176, glow=2500, rock=24000, kstone=62000, kpaint=48000,
               satin=34000, tulle=24000, petticoat=22000, sleeveSilk=24000, lace=12000, bodiceSatin=10000, piping=16000,
-              silver=18000, caruncle=672, leaf=10000)
-PER_INST = dict(sett=(15, 7), kroof=6, bead=8, petal=110, stamen=24, crystal=12, gem=24, thread=None, kpaint=12, paint=40, leaf=None)
+              silver=5000, caruncle=672, leaf=10000)
+PER_INST = dict(sett=(12, 6), kroof=6, bead=8, petal=110, stamen=24, crystal=12, gem=24, thread=None, kpaint=12, paint=40, leaf=None)
 
 tot = collections.Counter()
 for g in S['geos']:
@@ -152,7 +150,7 @@ for gi, g in enumerate(S['geos']):
             count('水面', n0, len(F)); continue
         if name == 'skin':
             d = np.linalg.norm(P[F].mean(1) - head, axis=1); face, body = F[d < FACE_R], F[d >= FACE_R]
-            body2 = simplify(P, col, body, 48000, lock=True)
+            body2 = simplify(P, col, body, 30000, lock=True)
             parts(P, N, col, face, rough, metal, alpha, emi, name)
             parts(P, N, col, body2, rough, metal, alpha, emi, name)
             count('肌：顔まわり(削減なし)', len(face), len(face)); count('肌：体・手足', len(body), len(body2)); continue
@@ -163,10 +161,14 @@ for gi, g in enumerate(S['geos']):
             alpha = np.full(len(P), dict(crystal=.45, gem=.85, bead=.3)[name], np.float32); rough = np.full(len(P), .02, np.float32)
             if name != 'gem': col = np.full((len(P), 3), .85, np.float32)
             elif col.max() > .99 or col.std() < 1e-3: col = np.tile(np.array([.22, .09, .55], np.float32), (len(P), 1))
+        # 顔まわりの装身具(ティアラ・耳飾り)は削らない
+        facegear = obj < 0 and name == 'silver' and len(F) and np.linalg.norm(P[F.ravel()].mean(0) - head) < FACE_R + .02
+        if facegear:
+            parts(P, N, col, F, rough, metal, alpha, emi, name); count('装身具：顔まわり(削減なし)', n0, len(F)); continue
         if obj < 0 and name == 'paint':          # 近景(店先・縁石)は形を崩さない方式で厚めに残す
             c = P[F].mean(1); near = ((np.abs(c[:, 0]) < 6) & (c[:, 2] > -3.5) & (c[:, 1] < 4)) | ((np.abs(c[:, 0]) < 9) & (c[:, 2] > -11) & (c[:, 1] < 1.3))
-            W = weld(P, col, F[near]); a = simplify(P, col, W, 72000, sloppy=False); b = simplify(P, col, weld(P, col, F[~near]), 10000)
-            F = np.concatenate([a, b]); N = vnormals_keep(P, N)
+            W = weld(P, col, F[near]); a = simplify(P, col, W, 74000, sloppy=False); b = simplify(P, col, weld(P, col, F[~near]), 10000)
+            F = np.concatenate([a, b])
         if obj < 0:
             # 店の中(ガラスの奥)は影の代わりに色を落としておく
             if name in ('paint', 'glow'):
@@ -189,9 +191,9 @@ for gi, g in enumerate(S['geos']):
             F = weld(P, col, F)
             t = PER_INST.get(name, 60)
             if name in ('petal', 'leaf', 'stamen') and np.median(I['x'][ids][:, 3, 2]) < -1.8 and np.median(I['x'][ids][:, 3, 1]) < 2.6: col = col * np.array([.5, .4, .33], np.float32)
-            if name == 'thread': t = 16 if n0 > 500 else 6
+            if name == 'thread': t = 12 if n0 > 500 else 6
             if name == 'leaf':                      # 街路樹の葉(3000枚)と花束の葉
-                t = 60 if n0 == 3000 else 50
+                t = 36 if n0 == 3000 else 44
             if name == 'sett':
                 near = np.hypot(I['x'][ids][:, 3, 0], I['x'][ids][:, 3, 2] - 1.5) < 3.2
                 for sel, tt, label in ((near, t[0], 'near'), (~near, t[1], 'far')):
@@ -221,9 +223,9 @@ for gi, g in enumerate(S['geos']):
         ns = len(brk) - 1
         if name == 'hair':
             total = sum(len(x['I']) for x in S['geos'] if x['type'] == 1 and mats[x['mat']]['name'] == 'hair')
-            keep_frac = min(1.0, 80000 / total); nseg = 22
-        elif name == 'grass': nseg = 1; keep_frac = min(1.0, 9000 / max(ns, 1))
-        else: nseg = 2 if name == 'brow' else 6; keep_frac = 1.0
+            keep_frac = min(1.0, 72000 / total); nseg = 22
+        elif name == 'grass': nseg = 1; keep_frac = min(1.0, 6500 / max(ns, 1))
+        else: nseg, keep_frac = 64, 1.0     # まつ毛・眉は全本数・全分割
         if name == 'hair':
             mean_len = len(Ix) / ns; keep_frac = min(1.0, keep_frac * mean_len / nseg)
         chosen = np.arange(ns) if keep_frac >= 1 else np.sort(rng.choice(ns, max(1, int(ns * keep_frac)), replace=False))
