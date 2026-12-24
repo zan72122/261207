@@ -31,6 +31,7 @@ int lodAt(vec3 p); // 0..3
 struct CF{vec3 p,t,r;float lv;}; CF cf(float along); // 運河の座標：p=水面の中心, t=下流, r=右岸（南へ流れる所では西）
 vec3 bankP(World&W,float along,float d,float up=0); float yawOf(vec3 f); // 岸の地面の点（d>0=右岸）、前方 f の向き
 constexpr float LDX=-7.8f; // 運河沿いの伝動軸の位置
+inline int fp(World&W,FlowerKind k,Lch c,int seed,vec3 p){float d=length(p-W.eye);int l=d<60?1:d<135?2:3;return flowerPatch(W,k,c,.55f,1,d<60?seed%2:0,l);} // 花の群れ：遠い物は種を1つに絞って共有
 // ---- 区画
 void prepCanal(World&W);
 void prepTerrain(World&W); void buildBridge(World&W); void buildCanalZone(World&W); void buildUpstream(World&W); void buildFields(World&W);

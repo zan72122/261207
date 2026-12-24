@@ -58,7 +58,7 @@ void floorA1(Ctx&C){World&W=C.W;Mech&M=W.M;Floor F(C);Rng&r=F.r;auto*rg=C.row("r
             else if(std::fabs(y-vine)<.019f)c=LEAF;else{float ph=fract(w*4)-.5f;float lx=ph/4*(2*PI*rm/waves);float ly=y-vine*1.0f;float sg=((int)std::floor(w*4)&1)?1.f:-1.f;if(sqr((lx*.75f+sg*ly*.66f)/.075f)+sqr((ly*.75f-sg*lx*.66f)/.024f)<1&&std::fabs(ly)<.09f)c={.66f,.085f,130};}}
           F.tes(ra,rb,s,e,c,ro);}}}
   // 水路帯：水路のない方位は小石の杉綾
-  {float a0=2*PI*0,a1=2*PI;F.setts(R(3)+.004f,R(4)-.004f,a0,a1,.066f,[](int j,int i){int k=(i+(j<6?j:11-j))%8;return k<2?BL:k<4?IV:k<6?RO:HO;});}
+  {float a0=2*PI*0,a1=2*PI;F.setts(R(3)+.004f,R(4)-.004f,a0,a1,.066f,[](int j,int i){int k=(i+(j<6?j:11-j))%8;return k<1?Lch{.82f,.024f,205}:k<4?IV:k<5?Lch{.83f,.032f,40}:MA;});}
   F.ring(R(4),R(5),76,.3f,[](int i){return i%4==0?BL:SA;},.6f);
   int nm=(int)C.val("medallions",0,12);const float pw=1.04f/(7.5f);std::vector<float> med;for(int k=0;k<nm;k++){float am=PI/2+2*PI*k/nm;med.push_back(am);float a0=am+pw*.5f,a1=am+2*PI/nm-pw*.5f;F.ring(R(5),7.50f,3,0,[k](int i){return (i+k)%3==0?HO:IV;},.9f,.09f,a0,a1);for(int i=0;i<4;i++){float s0=mix(a0,a1,std::max(0.f,(i-.5f)/3)),s1=mix(a0,a1,std::min(1.f,(i+.5f)/3));F.ring(7.50f,R(6),1,0,[&](int){return (i+k*2)%4==1?RO:MA;},.8f,.09f,s0,s1);}}
   // 円形飾り 12 種
@@ -71,7 +71,7 @@ void floorA1(Ctx&C){World&W=C.W;Mech&M=W.M;Floor F(C);Rng&r=F.r;auto*rg=C.row("r
   F.ring(R(6),R(7),96,.0f,[](int i){return i%3==0?RO:i%3==1?SA:IV;},.6f);
   {/* 石の大歯車：96 歯 */const int z=96;for(int i=0;i<z;i++){float a=2*PI*i/z,p=PI/z;for(int e=0;e<2;e++){float c=a+(e?p:0);float h0=e?.36f*p:.64f*p,h1=e?.64f*p:.36f*p;float ra=R(7)+.006f,rb=R(8)-.105f;std::vector<vec2> q;for(int k=0;k<=3;k++)q.push_back(pc_(pol(ra,c+mix(-h0,h0,k/3.f)+(.5f-k/3.f)*.012f/ra)));for(int k=3;k>=0;k--)q.push_back(pc_(pol(rb,c+mix(-h1,h1,k/3.f)+(.5f-k/3.f)*.012f/rb)));if(F.blockedPoly(q,-.02f)){if(!e)F.hole.push_back({ra,R(8),a-p*.5f,a+p*1.5f});continue;}slab(F.st,q,r.f(-.003f,.002f),.12f,.007f,tone(r,e?IV:Lch{.70f,.045f,e?84.f:(i%2?212.f:206.f)},.03f),vec2(.55f,r.f()));}}
     F.ring(R(8)-.10f,R(8),80,.4f,[](int){return IV;},.5f,.30f);}
-  for(auto&h:F.hole)F.setts(h[0],h[1],h[2],h[3],.078f,[](int j,int i){int k=(i*7+j*3)%5;return k==0?RO:k==1?BL:k<4?IV:HO;});
+  for(auto&h:F.hole)F.setts(h[0],h[1],h[2],h[3],.078f,[](int j,int i){int k=(i*7+j*3)%5;return k==0?Lch{.83f,.034f,42}:k==1?Lch{.82f,.026f,210}:k<4?IV:MA;});
   // ---- 水路：縁石と通水、またぎ石、終わりの歯車格子
   {SemScope sc(W,"plaza.rill","water");sc.s.react="splash";float am=(C.frontA*.5f+PI/8);sc.s.touch=pol(PLAZA_RILL_R,am,-.05f);sc.s.hasTouch=true;Reach q=*C.rl;Mesh st;Path p(q.c,1);int n=(int)(p.L/.52f);for(int sd:{-1,1})for(int i=0;i<n;i++){float s0=p.L*i/n,s1=p.L*(i+1)/n;std::vector<vec2> a,b;bool ov=false;for(int k=0;k<=4;k++){float s=mix(s0,s1,k/4.f);vec3 c=p.at(s),d=p.dir(s);d.y=0;d=normalize(d);vec3 rt(-d.z,0,d.x);auto ofs=[&](float o){vec3 u=c+rt*(sd*o);return vec2(u.x,u.z);};a.push_back(ofs(C.hw-.004f));b.push_back(ofs(C.hw+.158f));if(std::hypot(c.x,c.z)>10.6f)ov=true;}if(ov)continue;vec2 sh=(a[4]-a[0])*(.004f/std::max(.01f,length(a[4]-a[0])));a[0]=a[0]+sh;b[0]=b[0]+sh;a[4]=a[4]-sh;b[4]=b[4]-sh;for(int k=4;k>=0;k--)a.push_back(b[k]);float wet=clampf((float)(q.front-s0)*2,0.f,1.f);slab(st,a,.004f+r.f(-.002f,.002f),.12f,.016f,tone(r,(i%5==2)?RO:IV,.03f,wet*.30f),vec2(.75f,r.f()));}
     Bin b;b.add(C.stone,st);W.addStatic(b);q.depthWall=(float)(-.012f-(C.rl->c.front().y+C.rl->c.back().y)*.5f+.0f);buildReach(W,q,M.T,{.80f,.030f,78},false);}

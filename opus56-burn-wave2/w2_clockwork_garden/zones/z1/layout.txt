@@ -31,7 +31,8 @@ bench 21.5 1.2 -90
 bench -9.9 5.6 150
 topiary -10.8 -2.0 3
 topiary -20.2 -2.0 1
-topiary 9.6 -1.7 0
+potted 13.0 -1.35 1.35            # 段滝のわきの鉢植え
+potted 9.35 -0.55 1.25
 topiary 20.8 -2.2 2
 # --- A4 前庭
 gate 43
