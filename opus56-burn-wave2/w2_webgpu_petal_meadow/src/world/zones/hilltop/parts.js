@@ -1,10 +1,14 @@
 // 丘の頂の部品（近景。姫のまわり 3〜25m で見えるので細部まで立体で作る）
 import { RNG, V, Q, TAU, clamp } from '../../../core/math.js';
+import { growTree } from '../../mesh.js';
+import { TREES } from '../../shared.js';
 const cut = (m, r, d, c, R = 0.05) => { // 切り花1輪：茎・葉・花
   m.set({ mat: 'leaf', color: [0.52 + r() * 0.08, 0.10, 135], ao: 0.9 }); m.tube([[0, 0, 0], [0.004, 0.004, -0.09], [0, 0, -0.20]], 0.0032, [3, 3, 5][d]); if (d) m.in(0, 0, -0.09, { yaw: 2.2 }, () => m.leaf(0.09, 0.028, { seg: 2 })); m.set({ mat: 'petal', color: c, ao: 1 }); m.in(0, 0, 0, { rx: 1.25 }, () => m.flower(R, { n: 6, cup: 0.4, layers: d > 1 ? 2 : 1, seg: d > 1 ? 3 : 1, wid: 0.95, core: 0.24 }));
 };
 const FL = [[0.90, 0.06, 10], [0.80, 0.12, 0], [0.93, 0.035, 70], [0.72, 0.12, 305], [0.86, 0.12, 88], [0.84, 0.08, 330]];
 export function define(kit) {
+  // 目の前で見る桜：花を小さく多く（近LODだけ約2.5倍）
+  kit.define('tree_cherry_hero', (m, d) => { const T = TREES.tree_cherry_a; growTree(m, { ...T, blossom: d === 2 ? { ...T.blossom, size: 0.165, count: 46 } : T.blossom, detail: d }); }, { px: [60, 26] });
   // 野石積みの低い石垣 1.1m。目地の奥まで石を1個ずつ積む。c は新しい石で直した所
   for (const [n, seed] of [['a', 3], ['b', 14], ['c', 25]]) kit.define('ht_wall_' + n, (m, d) => {
     const r = RNG(seed), L = 1.1, cs = [1, 3, 4][d], H = 0.62; m.set({ mat: 'rock', color: [0.52, 0.030, 65], ao: 0.55 }); m.in(0, -0.35, 0, {}, () => m.box(L, H + 0.25, 0.26)); if (!d) { m.set({ color: [0.72, 0.025, 78], ao: 1 }); m.in(0, -0.3, 0, {}, () => m.box(L, H + 0.36, 0.42)); return; }
