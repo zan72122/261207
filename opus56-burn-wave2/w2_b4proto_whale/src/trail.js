@@ -14,7 +14,7 @@ void main(){float t=uTime-born,L=vel.w,k=t/L;if(k<0.||k>=1.){gl_Position=vec4(0.
  vec4 c=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*c;float star=step(.5,sd.w)*(1.-mist);
  float life=smoothstep(0.,.035,k)*pow(1.-k,1.15);float tw=.5+.5*sin(uTime*(1.4+4.2*sd.z)+sd1*13.);tw=mix(1.,tw*tw*1.7+.12,smoothstep(.02,.45,k)*.85);
  float size=sd.x*mix(1.,mix(.55,1.,1.-k),1.-mist)*(1.+mist*1.1*k);float px=size*uPx/-c.z;float dim=min(1.,px*px/3.2);gl_PointSize=clamp(px,1.8,mix(60.,360.,mist));
- float far=smoothstep(2.,9.,-c.z);float a=mix((1.6+1.6*star)*dim*tw,.050*smoothstep(0.,.12,k),mist)*life*far;vec3 col=pick(sd.y);col=mix(col,vec3(.85,1.,1.1),(1.-mist)*.5*exp(-t*.8));vC=vec4(col,a);vS=mix(star,-1.,mist);
+ float far=smoothstep(2.,9.,-c.z);float a=mix((2.3+1.7*star)*dim*tw,.024*smoothstep(0.,.12,k),mist)*life*far;vec3 col=pick(sd.y);col=mix(col,vec3(.85,1.,1.1),(1.-mist)*.5*exp(-t*.8));vC=vec4(col,a);vS=mix(star,-1.,mist);
  if(a<.004){gl_Position=vec4(0.,0.,-9.,1.);gl_PointSize=0.;}}`, uniforms: W, fs: POINT_FS.replace('float v=', 'if(vS<-.5){float m=1.-r*r;oC=vec4(vC.rgb*m*m*vC.a,1.);return;}float v='), opts: ADD })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; g.setDrawRange(0, 0);
   }
   add(now, x, y, z, vx, vy, vz, life, size, tint, kind) { const i = this.i, k = i * 4, P = this.P.array, V = this.V.array, S = this.S.array; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; this.B.array[i] = now; V[k] = vx; V[k + 1] = vy; V[k + 2] = vz; V[k + 3] = life; S[k] = size; S[k + 1] = tint; S[k + 2] = Math.random(); S[k + 3] = kind; this.dies[i] = now + life; this.i = (i + 1) % this.cap; this.n = Math.max(this.n, i + 1); this.dirty++; }
