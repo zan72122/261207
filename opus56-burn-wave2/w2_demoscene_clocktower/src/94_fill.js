@@ -7,9 +7,10 @@ const near=(x,z,q)=>{let b=60,n=[0,0,0,0];wayQ.map(o=>{let d=hypot(o[0]-x,o[1]-z
 const join=()=>[...roads].map(([q,L])=>[q[0],q.at(-1)].map(p=>{let[b,n]=near(...p,L),k=b>4&&b<60&&hypot(...p)>36;
   J(9,i=>k&&=!occ.some(o=>o[2]>2&&hypot(mix(p[0],n[0],i/8)-o[0],mix(p[1],n[1],i/8)-o[1])<o[2]+2));k&&way([p,n],4)}));
 // 余白: 道に近ければ道を向く家と踏み石、遠ければ石垣で囲った畑か果樹
-const fill=()=>J(5e3,i=>{let a=R(0,7),r=sqrt(R(1500,4e4)),x=cos(a)*r,z=sin(a)*r,[b,n]=near(x,z);b-=n[3];
+const fill=()=>{SEM.map(({position:p,bounds:b})=>b[1]>4&&b[0]<40&&occ.push([p[0],p[2],hypot(b[0],b[2])*.45,1]));   // 既にある建物と木を避ける
+  J(5e3,i=>{let a=R(0,7),r=sqrt(R(1500,4e4)),x=cos(a)*r,z=sin(a)*r,[b,n]=near(x,z);b-=n[3];
   let h=b>6&&b<24&&!(x<-18&&abs((20-z)/(x+18)-.8)<.6);
   abs(rv(x,z))>33&&free(x,z,5)&&T(x,hy(x,z),z,atan2(n[0]-x,n[1]-z),()=>{
     let k=rnd();
     if(h){house(R(5.5,7),R(6,7.5),1+rnd()*2.5|0,0);J((b-4)/1.1,j=>dn(R(-.1,.1),4+j*1.1,()=>P(SB,31,0,-.2,0,.9,.3,.7)))}
-    else J(30,i=>dn(i%6*1.5-3.7,(i/6|0)*1.8-3.6,()=>{i%6&&k>.4?P(LF,20+i%4,0,.2,0,1):i%6&&i%7==0?tree(0,0,0,R(3,5),20,0):0;i%6||B(0,-1,0,.4,1.8,1.9,7)}))})});
+    else J(30,i=>dn(i%6*1.5-3.7,(i/6|0)*1.8-3.6,()=>{i%6&&k>.4?P(LF,20+i%4,0,.2,0,1):i%6&&i%7==0?tree(0,0,0,R(3,5),20,0):0;i%6||B(0,-1,0,.4,1.8,1.9,7)}))})})};

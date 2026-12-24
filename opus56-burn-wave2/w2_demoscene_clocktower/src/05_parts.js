@@ -41,8 +41,9 @@ const SH=mk([cube(0,0,0,1,1,.5),...[0,1,2,3,4,5,6,7].map(i=>cube(0,-.4+i*.114,.3
 const SB=mk(grid(3,3,(u,v)=>{let f=t=>[-.5,-.33,.33,.5][round(t*3)],x=f(u),z=f(v),e=abs(x)>.4||abs(z)>.4;return[x*(abs(z)>.4?.94:1),e?0:1,z*(abs(x)>.4?.94:1)]}),-1,0,0); // 敷石
 const BL=lathe([0,0,.5,0,.5,.12,.22,.16,.2,.22,.42,.42,.36,.55,.16,.78,.2,.84,.5,.88,.5,1,0,1],7);               // 手すり子
 const RG=mk(tube(16,4,u=>[sin(u*2*PI)*.5,0,cos(u*2*PI)*.5],()=>.05));                  // 輪
-const LF=mk([...Array(26)].flatMap(()=>{let a=rnd()*6.3,b=R(-1,1),r=R(.25,.5),s=R(.09,.15),c=sqrt(1-b*b),o=[sin(a)*c*r,b*r*.8,cos(a)*c*r],e=R(0,6),
-  p=(u,v,w)=>[o[0]+(sin(e)*u+cos(e)*v)*s,o[1]+w*s,o[2]+(cos(e)*u-sin(e)*v)*s];return[p(-1,0,0),p(0,-.45,.3),p(1,0,-.3),p(-1,0,0),p(1,0,-.3),p(0,.45,.3)]})); // 葉の房
+// 葉の集まり: 球面(半径 r..5, 縦 g 倍)に、外を向いて少し反った葉を n 枚。LF=花や野菜の小さな房 BU=樹冠・茂みの大きな塊
+const fol=(n,r,s,g)=>mk([...Array(n)].flatMap((_,i)=>{let a=h2(i,1)*6.3,b=h2(i,2)*2-1,q=mix(r,.5,h2(i,3)),c=sqrt(1-b*b),e=h2(i,4)*6.3,A=sin(a),C=cos(a),
+  p=(u,v,w)=>{let x=u*cos(e)-v*sin(e),y=u*sin(e)+v*cos(e),z=q+w*s;return[(x*C-y*A*b)*s+A*c*z,(y*c*s+b*z)*g,(-x*A-y*C*b)*s+C*c*z]};return[p(-1,0,0),p(0,-.5,.3),p(1,0,-.4),p(-1,0,0),p(1,0,-.4),p(0,.5,.3)]}),.9);
+const LF=fol(26,.25,.12,.8),BU=fol(80,.36,.2,1);
 const WH=mk([...Array(70)].flatMap((_,i)=>{let a=h2(i,1)-.5,b=h2(i,2)-.5,c=h2(i,3)*.3-.15;return[[a-.03,0,b-.02],[a+.03,0,b+.02],[a+c,1-c*c*9,b+c*(i%3-1)]]}),-1);   // 1m角に立つ穂（麦・丈の高い草）
-const BU=mk(grid(7,10,(u,v)=>{let a=v*2*PI,b=u*PI,r=.36+.2*n2(sin(a)*2+5,cos(a)*2+b*2);return[sin(a)*sin(b)*r,-cos(b)*r,cos(a)*sin(b)*r,1]}),-1); // 頂点印1=縁を葉の形に欠く。遠景の樹冠・茂み
 const OB=mk(grid(1,8,(u,v)=>[(u?.0:.5)*sin(v*2*PI),u,(u?0:.5)*cos(v*2*PI)]),-1);         // 八角尖塔(底面基準)

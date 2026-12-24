@@ -25,7 +25,7 @@ const way=(q,w,side,gap=12)=>{let L=0,p=spl(q,0),N;J(60,i=>{let c=spl(q,(i+1)/60
   J(N,i=>{wayQ.push([...at((i+.5)/N,0),w/2,L]);[-1,1].map(s=>{let[a,b]=at(i/N,s*w/2),[c,d]=at((i+1)/N,s*w/2);edge.push([(a+c)/2,(b+d)/2,atan2(c-a,d-b),hypot(a-c,b-d),L,hy(a,b)-hy(c,d)])})});
   side&&J(floor(L/gap),i=>[-1,1].map(s=>{let u=(i+.5)/floor(L/gap),c=at(u,s*w/2);side(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,i,s)}));return[at,L]};
 // 縁石は全ての道が決まってから置く（交差する道の上は省く）
-const curbs=()=>edge.map(([x,z,r,l,q,e])=>wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+.8)||P(BB,31,x,hy(x,z),z,.25,.5,hypot(l,e)+.03,r,atan2(e,l)));
+const curbs=()=>edge.map(([x,z,r,l,q,e])=>wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+.8)||P(BB,31,x,hy(x,z)-.07,z,.25,.5,hypot(l,e)+.03,r,atan2(e,l)));
 // 局所 (x,z) の真下の地面に原点を下ろして f を置く（斜面で小物を浮かせない）
 const dn=(x,z,f)=>{let[X,Y,Z]=W3(x,0,z);T(x,hy(X,Z)-Y,z,0,f)};
 // 占有判定: 半径 r の円が既存の建物・道・川に当たらなければ true（当たらなければ登録）。q=0 道を無視 / q=道の番号 その道だけ無視し、同じ街路の隣家とは詰めてよい
