@@ -2,7 +2,7 @@
 // 納品画角8点＋監査用。すべて同一シーンを撮る
 std::vector<Camera> cameras(const World&W){std::vector<Camera> v;auto add=[&](const char*n,V3 e,V3 a,float f,int w=1920,int h=1080,float ex=1){Camera c;c.name=n;c.eye=e;c.at=a;c.hfov=f;c.w=w;c.h=h;c.expo=ex;v.push_back(c);};
   V3 E(4,9.2f,20.5f);auto dirc=[](float az,float el){float a=radians(az),e=radians(el);return V3(sinf(a)*cosf(e),sinf(e),-cosf(a)*cosf(e));};
-  add("01_wide",E,E+dirc(-25,-7.5f)*100,75);add("02_wide_noprincess",E,E+dirc(-25,-7.5f)*100,75);
+  add("01_wide",E,E+dirc(-22.5f,-7.5f)*100,76);add("02_wide_noprincess",E,E+dirc(-22.5f,-7.5f)*100,76);
   V3 pr(-12.6f,0,.55f);add("03_princess",pr+V3(-2.6f,1.35f,2.7f),pr+V3(.12f,.86f,0),38,1440,1800);add("04_face",pr+V3(-.80f,1.37f,.72f),pr+V3(-.035f,1.318f,.05f),23,1600,1600);
   add("05_mid_train",V3(-74,13,-122),V3(-119,-3.0f,-100),60);
   add("06_far_tele",V3(6,12,10),W.tower+V3(40,330,0),17);

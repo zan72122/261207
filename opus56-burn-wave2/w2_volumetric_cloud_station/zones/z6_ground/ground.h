@@ -24,12 +24,12 @@ struct Gnd{
   bool in(V2 p,float m=30)const{return p.x>x0+m&&p.y>z0+m&&p.x<x0+nx*c-m&&p.y<z0+nz*c-m;}
   void coarse(){gs=g;blur(gs,2);hc.assign((size_t)vn*vm,0);sl=hc;for(int k=0;k<vm;k++)for(int i=0;i<vn;i++){V2 p=vp(k*vn+i);hc[k*vn+i]=bil(gs,p.x,p.y);sl[k*vn+i]=len(grad(p,14));}}
   V2 vp(int i)const{return{x0+(i%vn+.5f)*vc,z0+(i/vn+.5f)*vc};} int vi(V2 p)const{int a=(int)((p.x-x0)/vc),b=(int)((p.y-z0)/vc);a=std::min(std::max(a,0),vn-1);b=std::min(std::max(b,0),vm-1);return b*vn+a;} float vis(V2 p)const{return vd[vi(p)];}
-  float slope(V2 p)const{return sl[vi(p)];}
+  float slope(V2 p)const{return sl[vi(p)];} bool seenA(V2 p)const{int i=vi(p);return va[i]>0||(i+vn<vn*vm&&i>=vn&&(va[i+1]>0||va[i-1]>0||va[i+vn]>0||va[i-vn]>0));}
   // ---- 雲の切れ間を通る視線の判定（主画角・俯瞰・高空） ----
   V2 deck(float x,float z){int a=(int)((x-x0)/dc),b=(int)((z-z0)/dc);if(a<0||b<0||a>=dn||b>=dm)return{-90,100};V2&d=dk[(size_t)b*dn+a];if(d.x>1e8f){float X=x0+(a+.5f)*dc,Z=z0+(b+.5f)*dc;d={W.deckTop(X,Z),W.deckThick(X,Z)};}return d;}
   bool clear(V3 e,V3 p){V3 d=p-e;float in=0,k=8*len(d)/std::fabs(d.y);for(float y=-20;y>-330;y-=8){float t=(y-e.y)/d.y;if(t<0||t>1)continue;V3 q=e+d*t;V2 D=deck(q.x,q.z);if(D.y>0&&y<D.x&&y>D.x-D.y)in+=k;if(in>16)return false;}for(float t=.35f;t<.985f;t+=.03f){V3 q=e+d*t;if(W.terrainH(q.x,q.z)>q.y+4)return false;}return true;}
   void visibility(){size_t N=(size_t)vn*vm;va.assign(N,0);vb=vo=vd=va;V3 A(4,9.2f,20.5f),B(120,520,250),Bt(-95,-60,-120),Cc(-300,2600,-300);V3 f=norm(Bt-B),r=norm(cross(f,V3(0,1,0))),u=cross(r,f);float tx=tanf(radians(33)),ty=tx*9/16;
-    for(size_t i=0;i<N;i++){V2 q=vp((int)i);float y=hc[i];if(y>-465)continue;V3 p(q.x,y+4,q.y);if(len(q-V2(W.tower.x,W.tower.z))<205)continue;
+    for(size_t i=0;i<N;i++){V2 q=vp((int)i);float y=hc[i];if(y>-290)continue;V3 p(q.x,y+4,q.y);if(len(q-V2(W.tower.x,W.tower.z))<205)continue;
       {V3 d=p-A;float az=atan2f(d.x,-d.z)*180/PI,el=asinf(d.y/len(d))*180/PI;V3 k=A+d*((0-A.y)/d.y);bool plat=k.x>-15.5f&&k.x<15.5f&&k.z>-4&&k.z<3.5f; /*ホームの陰は見えない*/if(az>-63&&az<13&&el>-32&&!plat&&clear(A,p))va[i]=1;}
       {V3 d=p-B;float z=dot(d,f);if(z>0&&std::fabs(dot(d,r))<z*tx&&std::fabs(dot(d,u))<z*ty&&clear(B,p))vb[i]=1;}
       if(clear(Cc,p))vo[i]=1;}

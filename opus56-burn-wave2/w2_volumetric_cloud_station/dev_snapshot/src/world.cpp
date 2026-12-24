@@ -28,13 +28,22 @@ float World::deckTopFar(float x,float z)const{ // 広域: うねり＋対流細�
   float wx=x+140*gnoise2(x/700,z/700,seed+5),wz=z+140*gnoise2(x/700,z/700,seed+6);float f1,f2;uint32_t id;worley2(wx/980,wz/980,seed+11,f1,f2,id);float c1=(1-sat(f1*1.15f)*sat(f1*1.15f))*(0.55f+.9f*h2f(id));worley2(wx/360+3.1f,wz/360,seed+12,f1,f2,id);float c2=(1-sat(f1*1.2f)*sat(f1*1.2f))*(.45f+1.1f*h2f(id));
   float wave=sinf((x*.62f+z*.78f)/88.f+2.2f*gnoise2(x/1500,z/1500,seed+7));float big=gnoise2(x/4200,z/4200,seed+8);
   return -96+46*c1+20*c2+7*wave*sat(.5f+gnoise2(x/2600,z/2600,seed+9))+34*big; }
-float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqrtf(x*x+z*z);
+float World::calm(float x,float z,float*cap)const{ // 0..1: 眺めの回廊（塔への見通し・遠景の高架）。cap に雲頂の上限を返す
+  float c=1e9f,k=0;float d0=sqrtf(x*x+z*z);float D=sqrtf(tower.x*tower.x+tower.z*tower.z);float az=atan2f(x,-z),ta=atan2f(tower.x,-tower.z);float da=std::fabs(remainderf(az-ta,TAU))*180/PI;
+  if(d0>700&&d0<D+400){float a=(1-smooth(4.5f,11.f,da))*smooth(700,1000,d0)*(1-smooth(D+60,D+400,d0));if(a>0){k=a;c=9.2f-49.f*d0/D-15;}}
+  float dt=sqrtf(sqr(x-tower.x)+sqr(z-tower.z));if(dt<2300)for(int i=0;i<2;i++){float dist;float s=farTracks[i]->nearest({x,-40,z},&dist);float y=farTracks[i]->at(s).y;float a=1-smooth(55,190,dist);if(a>0){float cc=y-15;if(a>k)k=a;c=std::min(c,lerp(cc,std::min(c,cc+40),1-a));}}
+  if(dt<420){float a=1-smooth(180,420,dt);k=std::max(k,a);c=std::min(c,-58.f+40*(1-a));}
+  if(cap)*cap=c;return k;}
+float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqrtf(x*x+z*z);{float cap;float k=calm(x,z,&cap);if(k>0&&t>cap)t=lerp(t,cap+5*gnoise2(x/170,z/170,seed+33),k);}
   t-=26*(1-smooth(120,620,d0));
   if(d0<4500){ float dist;float s=track->nearest({x,0,z},&dist);V3 q=track->at(s);
     float along=s-sStation; // 西(塔)方向が正
     float nz=.5f+.5f*gnoise2(s/60,3.3f,seed+21);
     if(along>34){t=std::min(t,lerp(q.y-10.f-8.f*nz,t,smooth(45,260,dist))); // 線路の両側は雲頂を軌道より下げ、橋が見えるようにする
-      float up=q.y+lerp(-15.f,.7f,smooth(88,150,along+16*nz))+lerp(0.f,-17.f,smooth(300,430,along))+2.2f*nz-1.1f;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));float w=lerp(11,18,nz)*(1+1.2f*smooth(170,700,along));float k=1-smooth(w*.55f,w*2.1f,dist);t=lerp(t,std::max(t,up),k);}
+      float ridge=smooth(92,150,along+16*nz)*(1-smooth(330,460,along));float half=lerp(13,20,nz);V3 tg=track->tan(s);bool rs=dot(V3(x-q.x,0,z-q.z),norm(cross(tg,V3(0,1,0))))>0; // 右(裂け目側)は急に落として眺めを空ける
+      float rf=rs?.42f:1.f;
+      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
+      float fall=lerp(9.f,rs?46.f:30.f,ridge)*powf(smooth(half,lerp(90.f,190.f*rf,ridge),dist),.8f);up-=fall;float k=1-smooth(lerp(40.f,150.f*rf,ridge),lerp(90.f,240.f*rf,ridge),dist);t=lerp(t,std::max(t,up),k);}
     else if(along<-60){float up=q.y-15+7*nz;float w=20+14*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
     float ds=sqrtf(sqr((x-1)/1.5f)+sqr(z+2));float k=1-smooth(7,30,ds);t=lerp(t,std::max(t,-19.f),k); }
   float th=terrainH(x,z);if(th>-420){t+=38*smooth(-320,-60,th-0.f)*(.6f+.8f*sat(.5f+gnoise2(x/500,z/500,seed+23)));}
