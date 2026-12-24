@@ -81,7 +81,7 @@ function makeTerrain(world, H, HB) {
   // くぼみ解析：広い平均との差（TPI）→ 遮蔽と環境遮蔽
   const wide = boxBlur(boxBlur(H, NA, 13), NA, 13), mid = boxBlur(boxBlur(H, NA, 4), NA, 4);
   const shelter = new Float32Array(NA * NA), ao = new Float32Array(NA * NA);
-  for (let k = 0; k < NA * NA; k++) { const t = H[k] - wide[k], s = H[k] - mid[k]; shelter[k] = sstep(0.8, 5.2, -t); ao[k] = clamp(1 - 0.075 * Math.max(0, -t) - 0.30 * Math.max(0, -s), 0.42, 1); }
+  for (let k = 0; k < NA * NA; k++) { const t = H[k] - wide[k], s = H[k] - mid[k]; shelter[k] = sstep(0.8, 5.2, -t); ao[k] = clamp(1 - 0.048 * Math.max(0, -t) - 0.24 * Math.max(0, -s), 0.55, 1); }
   const smp = (F, x, z) => { const u = clamp((x + EXT) / CELL - 0.5, 0, NA - 1.001), v = clamp((z + EXT) / CELL - 0.5, 0, NA - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * NA + i; return (F[o] * (1 - a) + F[o + 1] * a) * (1 - b) + (F[o + NA] * (1 - a) + F[o + NA + 1] * a) * b; };
   const flow = solveFlow(H, seedless(world));
   return { H, HB, heightAt, normalAt, slopeAt, shelter, ao, shelterAt: (x, z) => smp(shelter, x, z), flow, flowAt: (x, z, wx, wz) => flowAt(flow, x, z, wx, wz) };

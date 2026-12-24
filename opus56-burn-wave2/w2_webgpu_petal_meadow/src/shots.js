@@ -2,7 +2,7 @@
 const Y = (w, x, z) => w.T.heightAt(x, z);
 import { PRINCESS as P } from './world/terrain.js';
 export const SHOTS = {
-  wide: (w) => ({ eye: [4.3, Y(w, 4.3, 1.2) + 3.1, 1.2], target: [-1.5, 41.5, -60], fov: 44, sh1: [-10, 34, -80, 130] }),
+  wide: (w) => ({ eye: [1.6, Y(w, 1.6, -0.4) + 2.95, -0.4], target: [-0.6, 41.5, -60], fov: 44, sh1: [-10, 34, -80, 130] }),
   empty: (w) => ({ ...SHOTS.wide(w), hide: true }),
   princess: (w) => { const y = Y(w, P.x, P.z); return { eye: [P.x + 2.6, y + 1.35, P.z + 3.5], target: [P.x, y + 0.92, P.z], fov: 30, sh1: [P.x, y, P.z - 15, 70] }; },
   face: (w) => { const y = Y(w, P.x, P.z); return { eye: [P.x + 0.84, y + 1.66, P.z + 0.76], target: [P.x - 0.01, y + 1.555, P.z + 0.03], fov: 25, sh1: [P.x, y, P.z - 15, 70] }; },
