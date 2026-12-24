@@ -65,5 +65,5 @@ def main(only):
     t = time.time()
     for n in STAGES:
         if not only or n in only: __import__(f'world.s6_sea.{n}', fromlist=['build']).build()
-    b = merge(STAGES); from world.s6_sea.cliff import lift; lift(b); aside(b); clear(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
+    b = merge(STAGES); from world.s6_sea.cliff import lift; lift(b); aside(b); clear(b); from world.s6_sea.fit import fit; fit(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
 if __name__ == '__main__': main(sys.argv[1:])
