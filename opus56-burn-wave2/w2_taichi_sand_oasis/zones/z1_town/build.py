@@ -63,9 +63,10 @@ def ground_work():
     for jw in (4, 5, 6):  # 水面のすぐ上の段が水ぎわに来て、踊り場の天端が砂の高さに合う段数
         qy = edge + .35 + 1 + .68 * jw; z0 = .105 + .175 * jw; d = z0 - float(hgt(qx, qy + 1.3))
         if best is None or -.06 < d < .16 or abs(d) < abs(best[3]): best = (jw, qy, z0, d)
-    jw, qy, z0, _ = best; F_ = ST.Fan(qx, qy, 7., z0, jw + 3); v = np.arange(.9, 3.2, .05); g = hgt(np.full(len(v), qx), qy + v); F_.back = float(v[np.argmax(g > z0 - .02)]) if (g > z0 - .02).any() else 3.2; F_.fit(hgt); zg = float(.5 * (hgt(GATE[0], GATE[1] - 1.4) + hgt(*GATE))); i = int(len(PROM) * .74); fx, fy = out_dir(*PROM[i]); cs = PROM[i] + np.array([fx, fy]) * .3; zc = float(hgt(*cs)); C = F_.cuts(hgt)
+    jw, qy, z0, _ = best; F_ = ST.Fan(qx, qy, 7., z0, jw + 3); v = np.arange(.9, 3.2, .05); g = hgt(np.full(len(v), qx), qy + v); F_.back = float(v[np.argmax(g > z0 - .02)]) if (g > z0 - .02).any() else 3.2; F_.fit(hgt); zg = float(.5 * (hgt(GATE[0], GATE[1] - 1.4) + hgt(*GATE))) + .05; i = int(len(PROM) * .74); fx, fy = out_dir(*PROM[i]); cs = PROM[i] + np.array([fx, fy]) * .3; zc = float(hgt(*cs)); C = F_.cuts(hgt)
     for x, y, w, d, z, a in C: Z.cut(x, y, w, d, z, a, fade=.30)
-    Z.cut(qx, qy + F_.back + .35, F_.W - .4, .7, z0 - .02, fade=1.1, level=True); Z.cut(GATE[0], GATE[1], 4.8, 3.0, zg - .05, 4., fade=2.6, level=True); Z.cut(*cs, 1.3, 2.5, zc, face(fx, fy), fade=1.3, level=True); print('石段', jw + 3, '踊り場', round(z0, 2), '奥行き', round(F_.back, 2), '切り下げ', len(C)); return F_, zg, (*cs, face(fx, fy))
+    y0, y1 = qy + F_.back + .1, GATE[1] - 1.6; [Z.cut(GATE[0], y0 + (y1 - y0) * u, 5.6, .35, z0 - .05 + (zg - .05 - z0 + .02) * u, 0., fade=.5, level=True) for u in np.linspace(.10, .95, 11)]; Z.cut(qx, y0 + .1, F_.W - .4, .5, z0 - .02, fade=.4, level=True); Z.cut(GATE[0], GATE[1], 4.8, 3.0, zg - .05, 4., fade=.5, level=True);  # 石段の上から門までの砂の斜路
+    Z.cut(*cs, 1.3, 2.5, zc, face(fx, fy), fade=1.3, level=True); print('石段', jw + 3, '踊り場', round(z0, 2), '奥行き', round(F_.back, 2), '切り下げ', len(C)); return F_, zg, (*cs, face(fx, fy))
 def drape(n, m, x, y, yaw, up=.018, **k):
     """敷物を地面の起伏に沿わせて置く"""
     X, Y = world(x, y, yaw, m.P[:, 0], m.P[:, 1]); m = m.copy(); m.P[:, 2] += hgt(X, Y) - float(hgt(x, y)) + up; Z.proto(n, m, type='prop'); return put(n, x, y, None, yaw, **k)

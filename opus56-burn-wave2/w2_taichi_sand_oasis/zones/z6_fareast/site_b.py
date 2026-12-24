@@ -13,7 +13,7 @@ def gate_():
     global GX, GY, GYAW, GZ, gw
     best = None
     for _ in range(130):
-        az, z = r.uniform(21.6, 24.6), r.uniform(94, 106); x, y, d = at(az, z); f = facing(x, y, w=.25); s = surfd(x, y, *f, 98, (z, z + 34, z + 56), 11, st=2.); fr = s[0].min(); sc = np.ptp(s[0]) + .5 * np.clip(s[1].max() - fr - 46, 0, 99) + .5 * np.clip(s[2].max() - fr - 58, 0, 99) + 14 * abs(az - 22.9) + 1.2 * sum(max(0, float(ST.need(x - f[1] * q, y + f[0] * q)) + float(Z.h(x - f[1] * q, y + f[0] * q)) - z) for q in (-44, 0, 44)) + 40 * (f @ np.array([math.sin(math.radians(az)), math.cos(math.radians(az))]) > -.80)
+        az, z = r.uniform(22.72, 23.2), r.uniform(94, 106); x, y, d = at(az, z); f = facing(x, y, w=.25); s = surfd(x, y, *f, 98, (z, z + 34, z + 56), 11, st=2.); fr = s[0].min(); sc = np.ptp(s[0]) + .5 * np.clip(s[1].max() - fr - 46, 0, 99) + .5 * np.clip(s[2].max() - fr - 58, 0, 99) + 14 * abs(az - 22.9) + 1.2 * sum(max(0, float(ST.need(x - f[1] * q, y + f[0] * q)) + float(Z.h(x - f[1] * q, y + f[0] * q)) - z) for q in (-44, 0, 44)) + 40 * (f @ np.array([math.sin(math.radians(az)), math.cos(math.radians(az))]) > -.80)
         if best is None or sc < best[0]: best = (sc, x, y, z, f, fr, az)
     sc, x, y, z, f, fr, az = best; mid_ = float(surfd(x, y, *f, 21, (z + 1.,), 9)[0].min()); fr = min(fr - 1., mid_ - 17.5)  # 広間（奥行き16m）に岩が入らない所まで前へ出す
     GX, GY, GZ, GYAW = x - f[0] * fr, y - f[1] * fr, z, ST.yaw_of(*f); gw = lambda a, b, c=0.: (*np.add((GX, GY), rotv(a, b, GYAW)), GZ + c); print('彫り門', [round(float(q), 1) for q in (GX, GY, GZ, GYAW, az, sc)])

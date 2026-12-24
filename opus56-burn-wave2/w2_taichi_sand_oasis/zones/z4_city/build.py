@@ -100,14 +100,14 @@ RT = np.random.default_rng(SEED + 40); ang = lambda a, b: abs((a - b + 180) % 36
 ST = {k: pick(k, n, [20, 20, 24, 30][k]) for k, n in ((1, 6), (2, 5), (3, 2), (0, 3))}; SCF = pick(0, 5, 13); HOI = {0: pick(0, 5, 11), 1: pick(1, 2, 9)}
 CV = []; CKS = {'pointed': (6.5, 10), 'tall': (6.5, 10), 'twin': (6.5, 10), 'oriel': (6.5, 10)}
 for v in range(8): Z.proto(f'cave{v}', H.cave(H.CAVE[v % 4], v + 3), type='house', parts=[doorp('扉', 0, 0, 0, 1.3, 2.4)])
-for q0 in range(900):
-    p = RT.uniform(0, TAU) if q0 % 3 == 0 else az2phi(RT.normal(188, 30)); az = (90 - math.degrees(p)) % 360; low = RT.random() < .5; z = LEV[0] + (RT.uniform(-20, -12.5) if low else RT.uniform(-11, -8.6)); r = cliff(0, p, z)
+for q0 in range(900): # 隣との間（rd）と高さを家ごとに変え、列にならないようにする
+    p = RT.uniform(0, TAU) if q0 % 3 == 0 else az2phi(RT.normal(188, 30)); az = (90 - math.degrees(p)) % 360; z = LEV[0] + RT.uniform(-20.5, -8.4) + 1.6 * math.sin(p * 17); low = z < LEV[0] - 11.8; rd = float(RT.choice([12.6, 16., 23., 32.], p=[.42, .25, .20, .13])); r = cliff(0, p, z)
     if r is None or any(ang(az, q) * PI / 180 * r < (15 if j == 0 else 9.5) for j, q in enumerate(used[0])) or (low and z < float(raw(*pol(p, r + 9))[0]) + 1.2 - 3): continue
     r += 2. if low else .6; x, y = pol(p, r)
-    if any(math.hypot(x - q[0], y - q[1]) < 12.6 for q in CV) or float(raw(*pol(p, r - 9))[0]) < z + 2.2: continue
-    v = int(RT.integers(8)); near = [q[5] % 4 for q in sorted(CV, key=lambda q: math.hypot(x - q[0], y - q[1]))[:2]]; v = next((w for w in ((v + i) % 8 for i in range(8)) if w % 4 not in near), v); CV.append((x, y, z, out_yaw(p) + RT.normal(0, 5), RT.uniform(.88, 1.06), v, p))
+    if any(math.hypot(x - q[0], y - q[1]) < max(12.6, (rd + q[7]) / 2) for q in CV) or float(raw(*pol(p, r - 9))[0]) < z + 2.2: continue
+    v = int(RT.integers(8)); near = [q[5] % 4 for q in sorted(CV, key=lambda q: math.hypot(x - q[0], y - q[1]))[:2]]; v = next((w for w in ((v + i) % 8 for i in range(8)) if w % 4 not in near), v); CV.append((x, y, z, out_yaw(p) + RT.normal(0, 9), RT.uniform(.80, 1.12), v, p, rd))
     if len(CV) >= 150: break
-for x, y, z, yw, sc, v, p in CV: w = float(np.ptp(Z.protos[f'cave{v}']['mesh'].P[:, 0])) * sc; c = pol(p, math.hypot(x - CX, y - CY) + .6); Z.cut(*c, w + 1.6, 12.4, z - .30, yw, fade=1.2)
+for x, y, z, yw, sc, v, p, _ in CV: w = float(np.ptp(Z.protos[f'cave{v}']['mesh'].P[:, 0])) * sc; c = pol(p, math.hypot(x - CX, y - CY) + .6); Z.cut(*c, w + 1.6, 12.4, z - .30, yw, fade=1.2)
 HT = Z.T.height(GX, GY).astype(float); HH = HT.copy(); print('崖の家', len(CV), Counter(H.CAVE[q[5] % 4] for q in CV), f'{time.time()-t0:.1f}s')
 # ================================================================ 1c. 段と段の間: 石積みの擁壁を3段に重ね、間を路地にする
 RISE = 3; LEDGE = []; WSEG = {}; sm = lambda a, w: ND.gaussian_filter1d(ND.maximum_filter1d(a, 2 * w + 1, mode='wrap'), w * .8, mode='wrap')
@@ -282,7 +282,7 @@ for k in (0, 1, 2):
         p = R.uniform(0, TAU); a, b = pr(RIN[k], p) + 5, pr(ROUT[k], p) - 6; r = math.sqrt(R.uniform(a * a, max(b * b, a * a + 1))); x, y = pol(p, r); n = str(R.choice(['h_cube0', 'h_cube1', 'h_cube2', 'h_tall0', 'h_tall1', 'h_step1', 'h_cube3']))
         if obb(x, y, HP[n][0] + 1.6, HP[n][1] + 1.6, 0)[0] < .03: house(n, x, y, out_yaw(p) + R.choice([0, 90, 180, 270]) + R.normal(0, 8), ['poor', 'mid', 'rich'][k], (.8, 1.2))
 print('家', len(HS), f'{time.time()-t0:.1f}s')
-for x, y, z, yw, sc, v, p in CV: put(f'cave{v}', x, y, z, yw, scale=sc, tint=tint(RT.uniform(-.03, .05), 1.3, RT.uniform(40, 75))); obb(*loc(x, y, yw, 0, 2), 9, 12, yw, True)
+for x, y, z, yw, sc, v, p, _ in CV: put(f'cave{v}', x, y, z, yw, scale=sc, tint=tint(RT.uniform(-.03, .05), 1.3, RT.uniform(40, 75))); obb(*loc(x, y, yw, 0, 2), 9, 12, yw, True)
 # 路地の家: 擁壁に背をつける
 nl = 0; LH = [n for n in HP if HP[n][2] == 'lean']; BH = [n for n in HP if HP[n][2] in ('cube', 'tall', 'shop')]
 for i, (q, rb, wd, ww, z) in enumerate(LEDGE):
@@ -299,7 +299,7 @@ for k, n in ((0, 420),):
     for _ in range(n):
         p = R.uniform(0, TAU); az = (90 - math.degrees(p)) % 360; r = cliff(k, p, LEV[k] - (R.uniform(9, 17) if k else R.uniform(12, 23)))
         if r is None or any(abs((az - q + 180) % 360 - 180) * PI / 180 * r < 11 for q in used[k]): continue
-        sc = (R.uniform(1, 3.4), R.uniform(1, 2.6), R.uniform(1.2, 3.)); x, y = pol(p, r + R.uniform(-1, 3)); q = np.linspace(0, TAU, 13); hh = rz(x + sc[0] * .8 * np.cos(q), y + sc[0] * .8 * np.sin(q))
+        sc = (R.uniform(1, 3.4), R.uniform(1, 2.6), R.uniform(1.2, 3.)); x, y = pol(p, r + R.uniform(-1, 3)); q = np.linspace(0, TAU, 13); hh = np.r_[rz(x + max(sc[:2]) * np.cos(q), y + max(sc[:2]) * np.sin(q)), rz(x + max(sc[:2]) * .5 * np.cos(q), y + max(sc[:2]) * .5 * np.sin(q))]
         if free(x, y, 1.5) and np.ptp(hh) < 1.1 * sc[2]: put(f'rock{int(R.integers(5))}', x, y, float(hh.min()) - .12 * sc[2], R.uniform(0, 360), scale=sc, tint=tint(R.uniform(-.06, .03), 1.8, 38))
 # ================================================================ 7. 小物・木・布・人
 TYPED = dict(cart=H.cart, well=H.well, lamppost=H.lamppost, rugs=H.rugs, firepit=H.firepit, trough=H.trough, hay=H.hay, bricks=H.bricks, boat=H.boat)

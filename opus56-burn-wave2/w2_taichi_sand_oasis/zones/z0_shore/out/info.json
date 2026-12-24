@@ -3,9 +3,9 @@
   "zone": "z0_shore",
   "seed": 20,
   "protos": 47,
-  "instances": 3904,
+  "instances": 3899,
   "unique_tris": 320122,
-  "total_tris": 2263574,
+  "total_tris": 2261974,
   "sem_expected": 38,
   "sem": 38,
   "quota": {

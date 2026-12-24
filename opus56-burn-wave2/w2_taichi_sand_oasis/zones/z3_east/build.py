@@ -82,23 +82,28 @@ Z.path([(37.0, -12.5), (35.6, -12.0), (34.2, -11.5), (32.9, -11.1)], w=1.1, s_=1
 # 吹きだまり: 物を載せず、砂の面そのものを丸く盛る（裾の傾きは 0 で消え、砂紋もそのまま続く）
 SAND = []
 def mound(x, y, h, f=1.5, core=.3): SAND.append((float(x), float(y), core, core, H(x, y) + h, 0., f))
+def hump(x, y, h, f):
+    """低く広い盛り。向きをずらした2つを重ねて丸い形を崩す。急な斜面では段になるので作らない"""
+    if float(T.slope_deg(np.array([x]), np.array([y]), 1.5)[0]) > 9: return
+    a = ra.uniform(0, 6.28); mound(x, y, h, f, ra.uniform(.3, 1.1)); mound(x + .55 * f * cos(a), y + .55 * f * sin(a), h * ra.uniform(.35, .75), f * ra.uniform(.65, .95), ra.uniform(.2, .9))
 def tail(x, y, h, n=3, f=1.4, st=1.0, yaw=DOWN): e = (cos(rad(yaw)), sin(rad(yaw))); [mound(x + e[0] * st * j, y + e[1] * st * j, h * (1 - j / n) ** 1.2, f * (1 - .16 * j)) for j in range(n)]
-for x_, y_, h_, f_ in ((10.5, 20.2, .9, 2.4), (4.5, 20.4, .7, 2.0), (-11.6, 19.4, .75, 2.1), (-11.7, 11.0, .55, 1.6), (-11.7, 3.4, .45, 1.5)): tail(*L2W(x_, y_), h_, 2, f_, 1.5)
+for x_, y_, h_, f_ in ((10.5, 20.2, .9, 2.4), (4.5, 20.4, .7, 2.0), (-7.4, 20.6, .6, 1.7)): tail(*L2W(x_, y_), h_, 2, f_, 1.5)   # 西の細い道には張り出させない
 for a_, b_ in BURY:
     for c_ in ((a_ + b_) / 2 - 3.4, (a_ + b_) / 2 + 3.2):
         for j, h_ in enumerate((.16, .34, .42, .30, .14)): x_, y_, t_ = RD.at(c_ + (j - 2) * .7, (2 - j) * 1.75); mound(x_, y_, h_, 2.9)
-for k, q_ in enumerate(np.arange(YQ(60), YQ(150), 7.5)): x_, y_, t_ = RD.at(q_ + ra.uniform(-2, 2), 1.9 * (1 if k % 3 else -1)); (mound(x_, y_, ra.uniform(.14, .24), 1.5) if bury(q_) < .3 else None)
+for q_ in ra.uniform(YQ(60), YQ(150), 9): x_, y_, t_ = RD.at(q_, ra.choice([-1, 1]) * ra.uniform(1.9, 3.2)); (hump(x_, y_, ra.uniform(.10, .22), ra.uniform(2.0, 3.6)) if bury(q_) < .3 else None)
 LAMP = []; k = 0
 for q_ in np.arange(14, RD.L - 4, 12.5):
     x_, y_, _ = RD.at(q_ + ra.normal(0, .5), 2.35 * (1 if k % 2 else -1)); k += 1
     if TR.shore(x_, y_) < 1.5 or 23 < y_ < 43: continue  # 宿と町の家の間の狭い所には立てない
-    LAMP.append((x_, y_, k)); (tail(x_ - .5, y_ - .15, .22, 2, 1.0, .8) if y_ < 260 else None)
-COL = [(88 + (i % 4) * 4.6 + ra.normal(0, .3), 173.5 + (i // 4) * 5.2 + ra.normal(0, .3)) for i in range(8)]; [tail(x_ - .7, y_ - .2, .30, 2, 1.2, .9) for i, (x_, y_) in enumerate(COL) if i not in (2, 6)]
-for k in range(NB + 1): x_, y_, _ = J[k]; (mound(x_ - 1.3, y_ - .4, ra.uniform(.35, .65), 2.2) if float(ZD(SE[k])) - H(x_, y_) > 1.5 else None)
+    LAMP.append((x_, y_, k)); (hump(x_ - ra.uniform(.6, 2.6), y_ + ra.uniform(-1.8, 1.8), ra.uniform(.10, .24), ra.uniform(2.6, 4.6)) if y_ < 260 and ra.random() < .32 else None)
+COL = [(88 + (i % 4) * 4.6 + ra.normal(0, .3), 173.5 + (i // 4) * 5.2 + ra.normal(0, .3)) for i in range(8)]; [hump(x_ - ra.uniform(.4, 1.4), y_ + ra.uniform(-.8, .8), ra.uniform(.16, .30), ra.uniform(1.8, 3.0)) for i, (x_, y_) in enumerate(COL) if i in (0, 3, 5)]
+for k in range(NB + 1): x_, y_, _ = J[k]; (hump(x_ - ra.uniform(.6, 3.0), y_ + ra.uniform(-2.6, 2.6), ra.uniform(.16, .50), ra.uniform(2.6, 5.0)) if float(ZD(SE[k])) - H(x_, y_) > 1.5 and ra.random() < .55 else None)
 # 平らに均す所（水飼い場2つ）、切り下げる所（洗い場の石段・宿の床下）
 TR1, TR2 = FC(6.6, -3.9), (RS_[0] - 7.6, RS_[1] - 3.0); flat = [(*FC(7.9, -3.9), 4.4, 3.0, H(*FC(7.9, -3.9)), GY, 1.6), (TR2[0] + .9, TR2[1] + .55, 3.6, 2.6, H(TR2[0] + .9, TR2[1] + .55), 31.4, 2.2), (RS_[0], RS_[1] + .1, 6.4, 3.6, H(*RS_), -8, 2.4)]
 for x_, y_, w_, d_, z_, f_ in [(a[0], a[1], a[2], a[3], a[4], a[6]) for a in SAND]: Z.cut(x_, y_, w_, d_, z_, 0, f_, True)
 for x_, y_, w_, d_, z_, a_, f_ in flat: Z.cut(x_, y_, w_, d_, z_, a_, f_, True)
+for x_, y_, w_, d_, z_, f_ in ((27.6, 42.8, 2.6, 4.6, 2.15, 2.0), (30.0, 34.0, 2.4, 3.6, 1.72, 1.8)): Z.cut(x_, y_, w_, d_, z_, 0, f_)   # 宿の西の細い道: 隊商の通る幅だけ、寄せた砂の急な縁をならす
 for i in range(8): Z.cut(WS[0] - (i + .5) * .46, WS[1], .46, 4.3, wz + .03 - .165 * i - .2, 0, .3)
 Z.cut(*L2W(0, I['D'] / 2), I['W'] - .8, I['D'] - .8, ZF - .15, GY, .4); print('地面への書き込み', {k: len(v) for k, v in T.ground.z['z3_east'].items()})
 # ---------- 人・らくだの原型 ----------
@@ -193,7 +198,7 @@ for q in np.r_[np.linspace(-7.4, -5.6, 4), np.linspace(5.6, 7.6, 4)]:
     for o in (-2.1, 2.0):
         x, y = bw(q + r.normal(0, .2), o + r.normal(0, .25))
         if TR.shore(x, y) > .6: Z.put(shr[int(r.integers(4))], x, y, sink=.03, yaw=r.uniform(0, 360), scale=r.uniform(.7, 1.15), tint=tn(.05))
-for x, y, q in ((*BR, 4.0), (*PV, 2.6), (35, -5.2, 1.6), (34.8, 6.4, 2.4), (36.4, 5.0, 1.5), (36.4, 6.6, 1.5), (36.4, 8.0, 1.5)): Z.block(x, y, q)
+for x, y, q in ((*BR, 4.0), (*PV, 2.6), (35, -5.2, 1.6), (34.8, 6.4, 2.4), (36.4, 5.0, 1.5), (36.4, 6.6, 1.5), (36.4, 8.0, 1.5), (35.0, 8.0, 1.4)): Z.block(x, y, q)
 nz = lambda x, y, k=.5, p=0.: .5 + .5 * np.sin(x * k + 1.7 * np.sin(y * k * .8 + p)) * np.sin(y * k * 1.1 + 1.3 * np.sin(x * k * .7 + p))
 Z.scatter(reed, 260, (26, -21, 40, 19), lambda x, y: np.where(x > 28.2, np.clip(nz(x, y, .8) * 1.9 - .75, 0, 1), 0), shore=(-.9, .7), align=0, sink=.05, mind=.22); Z.scatter(shr, 90, (34, -34, 60, 24), lambda x, y: np.clip(nz(x, y, .45, 2) * 2 - 1.1, 0, 1) * np.exp(-(TR.shore(x, y) / 9) ** 2), scale=(.35, .9), shore=(1.3, 26), align=0, mind=.8); Z.scatter(dry, 420, (33, -40, 80, 26), lambda x, y: np.clip(nz(x, y, .3, 1) * 1.6 - .5, 0, 1), scale=(.6, 1.3), shore=(2, 60), align=0, mind=.5); Z.scatter(stone, 240, (30, -40, 90, 26), lambda x, y: nz(x, y, .4) ** 2, scale=(.25, 1.1), shore=(.4, 70), align=0, mind=.4)
 # ==================== b: 隊商宿 ====================
@@ -211,7 +216,7 @@ for n, x, y, a in st: x_, y_ = FC(x, y); lay(n, x_, y_, GY + a, .7, .02, e=.9, s
 drinker(*TR1, GY + 90, 1);  Z.put('well', *FC(11.6, -6.6), yaw=GY + 20); Z.block(*FC(11.6, -6.6), 1.5); Z.mark('mid', 'b/釣瓶井戸', *FC(11.6, -6.6), 3.6, 5, '日除け屋根の井戸と水桶'); Z.mark('mid', 'b/水飼い場', *FC(7.4, -3.6), 3.4, 6, 'らくだが水を飲む石の水槽')
 who('carry_a', *FC(4.6, -2.6), yaw=GY + 160); who('carry_b', *FC(2.6, .6), yaw=GY + 200); who('lead_b', *FC(8.2, -7.0), yaw=GY + 100); who('walk_c', *FC(-3.0, -1.6), yaw=GY + 230); who('kid_a', *FC(10.2, -2.6), yaw=GY - 60)
 pile(['bale', 'bale_t', 'crate', 'sack_0', 'sack_1', 'sack_2'], *FC(1.6, -3.4), 7, 1.5); pile(['sack_0', 'sack_1', 'sack_2', 'basket_f'], *FC(4.8, 1.8), 5, 1.1); Z.mark('story', 'b/荷降ろしの朝', *FC(3.6, -1.6), 4.2, 7, '着いたばかりのらくだから荷を下ろし、門の段へ運ぶ人、脇で水を飲ませる子')
-for n, x, y, t_, nt in (('cart', -5.4, -4.2, 20, '荷車'), ('bucket', 10.5, -5.8, 0, '井戸の桶'), ('rolls', 1.2, -5.4, 30, '巻いた絨毯'), ('saddle', 6.0, 3.0, 0, '下ろした鞍'), ('staffs', 4.0, 3.4, 0, '杖の束'), ('pot_2', 12.6, -5.2, 0, '青い水差し'), ('basket_o', -3.4, -3.4, 0, '橙の籠'), ('stool', -4.1, -2.2, 0, '腰掛け'), ('brazier', 8.6, 3.8, 0, '湯を沸かす火鉢'), ('ladder', 0, 0, 0, '')):
+for n, x, y, t_, nt in (('cart', -5.4, -4.2, 20, '荷車'), ('bucket', 10.5, -5.8, 0, '井戸の桶'), ('rolls', 1.2, -5.4, 30, '巻いた絨毯'), ('saddle', 6.0, 3.0, 0, '下ろした鞍'), ('staffs', 4.0, 3.4, 0, '杖の束'), ('pot_2', 13.4, -7.8, 0, '青い水差し'), ('basket_o', -3.4, -3.4, 0, '橙の籠'), ('stool', -4.1, -2.2, 0, '腰掛け'), ('brazier', 8.6, 3.8, 0, '湯を沸かす火鉢'), ('ladder', 0, 0, 0, '')):
     if nt: small('b/' + nt, n, nt, *FC(x, y), yaw=GY + t_)
 # 塔門の脇の露店（全景に入る西の角）
 def stall(name, cloth, w=3.2):
@@ -245,7 +250,7 @@ for b in bed:
 who('carry_b', gx + 3.1, gy + 2.4, yaw=80); [Z.put(pal[k % 3], gx - 5 + 2.1 * k + r.uniform(-.8, .8), gy + (-5.5 if k % 2 else 9.5) + r.normal(0, 1), yaw=r.uniform(0, 360), scale=r.uniform(.8, 1.15), tint=tn(.05)) for k in range(12)]
 xe, ye = caravan(PE, 74, [1, 0, 3, 2, 'stand', 0], tag='_east')
 Z.mark('trace', 'b/荷車の轍', *CART.at(CART.L - 14)[:2], H(*CART.at(CART.L - 14)[:2]), 5, '東の道から宿へ続く二本の轍')
-Z.mark('trace', 'b/宿の裏の吹きだまり', *L2W(-11.5, 15), H(*L2W(-11.5, 15)) + .3, 6, '大砂丘のすそが裏の壁に寄せ、風下へ砂が尾を引く')
+Z.mark('trace', 'b/宿の裏の吹きだまり', *L2W(4.5, 20.6), H(*L2W(4.5, 20.6)) + .3, 6, '大砂丘のすそが裏の壁に寄せ、風下へ砂が尾を引く')
 fx, fy = FC(13.6, .6); Z.put('campfire', fx, fy); [Z.put(stone[k % 3], fx + .7 * cos(k * .7), fy + .7 * sin(k * .7), scale=1.1, yaw=k * 50) for k in range(9)]; Z.mark('trace', 'b/焚き火の輪', fx, fy, H(fx, fy), 3, '石で囲った火の跡')
 Z.scatter(dry, 380, (56, -45, 170, 42), lambda x, y: np.clip(nz(x, y, .16, 3) * 1.7 - .6, 0, 1), scale=(.7, 1.5), slope=(0, 14), align=0, mind=.8); Z.scatter(stone, 220, (56, -45, 200, 42), lambda x, y: nz(x, y, .2) ** 2, scale=(.4, 1.8), slope=(0, 16), align=0, mind=.6)
 # ==================== c: 北の道と水道橋 ====================
