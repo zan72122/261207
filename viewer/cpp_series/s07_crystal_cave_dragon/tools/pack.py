@@ -156,8 +156,16 @@ def prepare(work):
             p = m['P'].astype(float); n = norm(m['N'].astype(float))
         face = (np.linalg.norm(p - eye, axis=1) < .22)
         vd = norm(np.where(face[:, None], cam_face, cam_full) - p)
+        if cur and name == 'hair':   # 後ろ髪や横髪は、頭の外側から見て焼く(手前からだと頭や内側の毛が写って暗くなる)
+            n = p - (eye + [0, -.02, -.09]); n[:, 1] *= .3; n = norm(n)
+        if name in ('satin', 'tulle', 'lace', 'sleeveSatin'):   # 布は面の向きがそろっていないので、体の外向きにそろえる
+            if name == 'sleeveSatin':
+                lab = components(m['P'], m['N'], m['F']); c = np.stack([np.bincount(lab, p[:, k]) / np.maximum(np.bincount(lab), 1) for k in range(3)], 1)[lab]
+            else: c = np.array([-.50, 0, -.06])
+            out = p - c; out[:, 1] = 0; out = norm(out) + [0, .5, 0]
+            n = np.where((np.sum(n * out, 1) < 0)[:, None], -n, n)
         if n is not None:
-            flip = (np.sum(n * vd, 1) < 0) & (name in ('satin', 'tulle', 'lace', 'sleeveSatin', 'bodiceSatin', 'wingMembrane'))
+            flip = (np.sum(n * vd, 1) < 0) & (name == 'wingMembrane')
             n = np.where(flip[:, None], -n, n)
             d = np.sum(n * vd, 1, keepdims=True)
             vd = norm(vd + n * np.maximum(0, .45 - d) * 1.8)
@@ -166,7 +174,7 @@ def prepare(work):
         if name == 'skin' and m['name'] == 'skin_body': off = .002
         pix, spp = (.0009, 224) if m['name'] == 'skin_head' else (.0025, 192) if name == 'skin' else (.0004, 128) if name in ('sclera', 'caruncle', 'brow', 'lash') else (.002, 48) if cur else (.0025, 128) if name == 'dragonSkin' else (.0015, 56) if name in ('dragonIris', 'kohaku', 'heldCandy', 'gemCandy') else (.0025, 40)
         rec = np.zeros(len(p), dtype=[('o', '<f4', 3), ('d', '<f4', 3), ('pix', '<f4'), ('ang', '<f4'), ('spp', '<u4')])
-        o = p + (n * .0002 if n is not None else 0) + vd * off
+        o = p + (n * .0002 if n is not None and not cur else 0) + vd * off
         rec['o'] = o; rec['d'] = -vd; rec['pix'] = pix * .6; rec['ang'] = np.float32(pix / off); rec['spp'] = spp
         m['nbake'] = len(rec); pts.append(rec)
     R = np.concatenate(pts)
