@@ -122,6 +122,7 @@ for gi, g in list(enumerate(geos)) + extra:
         t = target_for(g, len(I))
         if t: I = simplify(P, I, t)
     I, (P, N, C) = compact(I, P, N, C)
+    if name in ('satin', 'tulle'): N = -N       # 元の法線は内向き（パストレーサーは視線側に裏返すので問題にならない）
     m = dict(name=f'{name}_{gi}', mat=name, rig=g['rig'], P=P, N=N, I=I, C=C)
     if mats[g['mat']][1] != 1:   # 透明体は焼かない
         m['q'] = query(P, N, g['rig'])
@@ -307,7 +308,7 @@ for m in meshes:
         elif 'T' not in m and name not in ('lash', 'brow'): E = smooth(E, m['I'], n, 1)
         rad = (base * E / math.pi * (1 - .86 * metal[:, None]) + emit) * EX
         if name == 'hair': rad *= .80
-        if name in ('satin', 'tulle'): rad *= np.array([1.45, 1.55, 1.75], np.float32)   # 元の月明かりの青い持ち上がりを補う
+        if name in ('satin', 'tulle'): rad *= np.array([1.0, 1.05, 1.15], np.float32)   # 元の月明かりの青い持ち上がりを補う
         if m['rig'] == 0: rad *= 1.3          # 2 回目以降の反射が無い分の手補正
     else:
         rad = base * 0

@@ -11,7 +11,7 @@
 - GLB の検査: `node tools/validate.cjs`（glTF Validator）→ エラー 0、警告 0（情報 246 件は、検査器が未対応の拡張と、そのために未使用と見える項目）
 - 表示: `node tools/shot.mjs`（ソフトウェア描画の Chromium。three.js は CDN の代わりに同じ 0.170.0 を手元から供給）→ 全景・プリンセス・顔・瓶・星くず・望遠鏡の 6 視点で読み込み成功、コンソールエラー 0
 - 操作: `node tools/controls.mjs` → マウスとタッチの両方で回転・拡大縮小・移動 OK、エラー 0
-- 元の shots/ との並置を目視（compare/）。顔・瓶・ドレス寄りは近い。全景は元より暗く、髪は元より粗い（CONVERSION.md）
+- 元の shots/ との並置を目視（compare/）。顔・瓶・ドレスは近い。全景の床と棚は元より暗く、髪は元より粗い（CONVERSION.md）
 
 ## 判断の記録
 - 元フォルダは git archive で一時領域に取り出して読むだけ（変更していない）
@@ -20,4 +20,4 @@
 
 未確認: 実機の速度と見た目、CDN からの実読み込み、GitHub Pages 上の動作。
 
-(スカートの欠けを直して焼き直し中)
+STATUS: COMPLETED
