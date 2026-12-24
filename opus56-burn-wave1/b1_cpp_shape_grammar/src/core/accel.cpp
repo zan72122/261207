@@ -9,7 +9,8 @@ RTCGeometry embreeGeo(Geo*g,unsigned mask){RTCDevice dev=embreeDevice();RTCGeome
   else if(g->type==1){auto&c=g->cur;e=rtcNewGeometry(dev,g->ribbon?RTC_GEOMETRY_TYPE_FLAT_BSPLINE_CURVE:RTC_GEOMETRY_TYPE_ROUND_BSPLINE_CURVE);if(g->ribbon)rtcSetGeometryTessellationRate(e,3);rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT4,c.P.data(),0,16,c.P.size());rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT,c.I.data(),0,4,c.I.size());}
   else {auto&c=g->sph;e=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_SPHERE_POINT);rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT4,c.P.data(),0,16,c.P.size());}
   rtcSetGeometryMask(e,mask);rtcCommitGeometry(e);return e;}
-RTCScene objectScene(Scene&S,int i){auto&o=S.objs[i];if(o.rs)return o.rs;o.rs=rtcNewScene(embreeDevice());size_t tris=0;for(auto&g:o.g)tris+=g->mesh.F.size();if(tris>150000)rtcSetSceneFlags(o.rs,RTC_SCENE_FLAG_COMPACT);
+size_t compactOver=150000; // shapes with more triangles than this get the smaller kind of tree
+RTCScene objectScene(Scene&S,int i){auto&o=S.objs[i];if(o.rs)return o.rs;o.rs=rtcNewScene(embreeDevice());size_t tris=0;for(auto&g:o.g)tris+=g->mesh.F.size();if(tris>compactOver)rtcSetSceneFlags(o.rs,RTC_SCENE_FLAG_COMPACT);
   unsigned k=0;for(auto&g:o.g){bool empty=g->type==0?g->mesh.F.empty():(g->type==1?g->cur.I.empty():g->sph.P.empty());if(empty){k++;continue;}auto e=embreeGeo(g.get(),matMask(S,g->mat));rtcAttachGeometryByID(o.rs,e,k++);rtcReleaseGeometry(e);}rtcCommitScene(o.rs);return o.rs;}
 void sortInstances(Scene&S){std::stable_sort(S.insts.begin(),S.insts.end(),[](const Instance&a,const Instance&b){return a.obj<b.obj;});}
 void attachInstances(Scene&S,RTCScene top,std::vector<InstRange>&rng,bool castOnly){
