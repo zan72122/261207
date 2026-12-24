@@ -9,6 +9,7 @@
 #include "human.h"
 
 static float env_(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
+static float gPrimT=0;
 struct Out{std::vector<vec3>P,N;std::vector<vec4>C;std::vector<uint32_t>I;std::vector<vec2>UV;
   void add(const Out&o){uint32_t b=P.size();P.insert(P.end(),o.P.begin(),o.P.end());N.insert(N.end(),o.N.begin(),o.N.end());C.insert(C.end(),o.C.begin(),o.C.end());for(auto i:o.I)I.push_back(i+b);}};
 static std::map<std::string,Out> groups;
@@ -49,7 +50,7 @@ int main(int argc,char**argv){
     if(n=="satin")return 60000;if(n=="tulle")return std::max<size_t>(f*.035,3000);if(n=="bodiceSatin")return f;if(n=="lace")return 12000;if(n=="piping")return std::max<size_t>(f*.22,1500);
     if(n=="mountain")return 80000;if(n=="silver")return std::min<size_t>(f,std::max<size_t>(f/3,300));if(n=="rose")return std::max<size_t>(f*.028,3000);if(n=="ice")return 9000;return std::max<size_t>(f/10,600);};
   for(auto&g:S.geos){if(g->type!=0||g->mesh.F.empty())continue;std::string n=matName(g->mat);
-    if(n=="iceFloor")continue;
+    if(n=="iceFloor"||n=="mountain")continue;
     if(n=="skin"){Mesh&m=g->mesh;if(m.N.size()!=m.P.size())m.normals();Mesh face,rest;face.P=rest.P=m.P;face.N=rest.N=m.N;for(auto&f:m.F){vec3 p=(m.P[f[0]]+m.P[f[1]]+m.P[f[2]])/3.f;(length(p-eye)<FACE_R?face:rest).F.push_back(f);}
       auto compact=[](const Mesh&a){Mesh r;std::vector<int> re(a.P.size(),-1);for(auto f:a.F){for(int k=0;k<3;k++){int&v=re[f[k]];if(v<0){v=r.P.size();r.P.push_back(a.P[f[k]]);r.N.push_back(a.N[f[k]]);}f[k]=v;}r.F.push_back(f);}return r;};
       Mesh a=compact(face),b=reduce(compact(rest),45000);printf("face kept %zu tris, rest %zu -> %zu\n",a.F.size(),rest.F.size(),b.F.size());emit("skin_face",a,Xf());emit("skin_body",b,Xf());continue;}
@@ -73,7 +74,7 @@ int main(int argc,char**argv){
   for(auto&g:S.geos){if(g->type!=1||g->cur.I.empty())continue;std::string n=matName(g->mat);auto&c=g->cur;
     std::vector<std::pair<size_t,size_t>> st;for(size_t i=0;i<c.I.size();){size_t j=i+1;while(j<c.I.size()&&c.I[j]==c.I[j-1]+1)j++;st.push_back({i,j});i=j;}
     size_t keep=st.size(),seg=12;float width=0;std::string grp=n;
-    if(n=="hair"){const size_t K[3]={8200,2000,700},SG[3]={16,30,8};const float Wd[3]={.00125f,.00095f,.00018f};int h=std::min(hairIdx++,2);keep=std::min(K[h],st.size());seg=SG[h];width=Wd[h];printf("hair set %d: %zu strands -> %zu\n",h,st.size(),keep);}
+    if(n=="hair"){const size_t K[3]={7600,2000,700},SG[3]={16,30,8};const float Wd[3]={.0016f,.0011f,.00018f};int h=std::min(hairIdx++,2);keep=std::min(K[h],st.size());seg=SG[h];width=Wd[h];printf("hair set %d: %zu strands -> %zu\n",h,st.size(),keep);}
     else if(n=="lash"){grp="lash";seg=11;}else if(n=="brow"){grp="brow";seg=5;}else{grp="wire";seg=1;width=.003f;}
     Rng rr(5);std::vector<size_t> pick(st.size());for(size_t i=0;i<st.size();i++)pick[i]=i;for(size_t i=0;i<keep;i++)std::swap(pick[i],pick[i+rr.i(st.size()-i)]);
     for(size_t a=0;a<keep;a++){auto[s0,s1]=st[pick[a]];size_t ns=s1-s0,m=std::min(seg,ns);if(!ns)continue;std::vector<vec3> pts;std::vector<float> rad;
@@ -90,25 +91,26 @@ int main(int argc,char**argv){
   S.haze=0;
   std::vector<float> alphaOf(S.mats.size(),1.f);
   for(size_t i=0;i<S.mats.size();i++){auto&m=S.mats[i];if(!m.eval)continue;auto f=m.eval;
-    if(m.thin)m.eval=[f](const Hit&h,Surf&s){f(h,s);s.alpha=1;};
+    if(m.thin)m.eval=[f](const Hit&h,Surf&s){f(h,s);if(h.t<gPrimT&&!s.sh)s.alpha=1;};
     if(m.name=="iceFloor")m.eval=[f](const Hit&h,Surf&s){f(h,s);s.coat=0;s.mirror=false;s.spec=0;};}
   Renderer R(S);R.clampV=8;R.maxDepth=12;R.pixAng=.0006f;R.buildPhotons((int64_t)env_("PHOTONS",6e6f),.02f);
   const float EX=env_("EX",.62f);
   struct BK{int spp;float off,ex;int smooth;};
   auto cfg=[&](const std::string&n)->BK{
-    if(n=="skin_face")return {96,.0012f,.55f,2};if(n=="skin_body")return {48,.0025f,.55f,1};if(n=="sclera"||n=="caruncle")return {160,.006f,.60f,0};
-    if(n=="satin"||n=="bodiceSatin")return {40,.003f,EX*.95f,1};if(n=="tulle"||n=="lace"||n=="piping"||n=="thread"||n=="pearl")return {24,.0015f,EX*.95f,0};
+    if(n=="skin_face")return {128,.0012f,.58f,3};if(n=="skin_body")return {96,.0025f,.58f,4};if(n=="sclera"||n=="caruncle")return {160,.006f,.60f,0};
+    if(n=="satin"||n=="bodiceSatin")return {64,.003f,EX,2};if(n=="tulle"||n=="lace"||n=="piping"||n=="thread"||n=="pearl")return {48,.0015f,EX,0};
     if(n=="mountain")return {12,.5f,EX,1};if(n=="snowWall"||n=="vault"||n=="frostIce"||n=="ice")return {40,.02f,EX,2};
-    if(n=="snow"||n=="beads"||n=="crystal")return {6,.002f,EX,0};return {24,.004f,EX,1};};
+    if(n=="snow"||n=="beads"||n=="crystal")return {6,.002f,EX,0};if(name=="hair")return {64,.004f,.62f,0};return {24,.004f,EX,1};};
   for(auto&[name,g]:groups){
     size_t nv=g.P.size();
     if(name=="lash"||name=="brow"){vec3 c=name=="lash"?oklch(.24f,.025f,45):oklch(.43f,.045f,62);for(size_t i=0;i<nv;i++)g.C[i]=vec4(lin2srgb(c.x),lin2srgb(c.y),lin2srgb(c.z),1);continue;}
     if(name=="cornea"){for(auto&c:g.C)c=vec4(.5f,.6f,.7f,1);continue;}
-    BK k=cfg(name);std::vector<vec3> L(nv);int spp=std::max(1,int(k.spp*Q));
+    BK k=cfg(name);std::vector<vec3> L(nv);int spp=std::max(1,int(k.spp*Q));gPrimT=(name=="tulle"||name=="lace")?k.off*1.6f:0;
     if(name=="hair"){pfor(nv/2,[&](size_t i){size_t v=i*2;vec3 p=(g.P[v]+g.P[v+1])*.5f,n=g.N[v];vec3 view=normalize(n+vec3(-.15f,.15f,.55f));L[v]=radiance(R,p+view*.004f,-view,spp,v);L[v+1]=L[v];},64);}
     else pfor(nv,[&](size_t i){vec3 n=g.N[i];L[i]=radiance(R,g.P[i]+n*k.off,-n,spp,i);},64);
     // smooth the Monte-Carlo noise over mesh neighbours (keeps edges: weights fall with colour difference)
     for(int it=0;it<(name=="hair"?3:k.smooth);it++){std::vector<vec3> a=L;std::vector<float> wt(nv,1.f);for(size_t t=0;t<g.I.size();t+=3)for(int e=0;e<3;e++){uint32_t i=g.I[t+e],j=g.I[t+(e+1)%3];float li=lum(L[i]),lj=lum(L[j]);float q=std::exp(-2.f*std::fabs(li-lj)/(li+lj+.02f));a[i]+=L[j]*q;wt[i]+=q;a[j]+=L[i]*q;wt[j]+=q;}for(size_t i=0;i<nv;i++)L[i]=a[i]/wt[i];}
+    if(name=="hair"){for(int it=0;it<6;it++){std::vector<vec3>a=L;std::vector<float>wt(nv,1.f);for(size_t t=0;t<g.I.size();t+=3)for(int e=0;e<3;e++){uint32_t i=g.I[t+e],j=g.I[t+(e+1)%3];a[i]+=L[j];wt[i]+=1;a[j]+=L[i];wt[j]+=1;}for(size_t i=0;i<nv;i++)L[i]=a[i]/wt[i];}for(auto&c:L)c*=env_("HAIRGAIN",1.35f);}
     pfor(nv,[&](size_t i){vec3 c=tone(L[i],k.ex);g.C[i]=vec4(c.x,c.y,c.z,1);});
     if(name=="tulle"||name=="lace"){ // coverage of the net, stored as vertex alpha
       for(size_t i=0;i<nv;i++)g.C[i].w=name=="lace"?.8f:.55f;}
@@ -116,12 +118,14 @@ int main(int argc,char**argv){
   // ---------- floor texture (lighting and pattern without the mirror image, which the viewer adds) ----------
   const int TS=2048;const float FS=HRC+.1f;
   {std::vector<vec3> img(TS*TS),alb(TS*TS),nrm(TS*TS,vec3(0,1,0)),den;R.pixAng=2*FS/TS/.5f;int spp=std::max(1,int(10*Q));
-    pfor(TS*TS,[&](size_t i){int x=i%TS,y=i/TS;vec3 s(0);for(int k=0;k<spp;k++){Sampler sm(x,y,k,3);vec2 u=sm.d2();vec3 p=HALLC+vec3((x+u.x)/TS*2*FS-FS,0,(y+u.y)/TS*2*FS-FS);vec3 v=normalize(vec3(.0f,1.f,.25f));Renderer::Aov av;vec3 c=R.trace({p+v*.5f,-v,0},sm,av);float m=maxc(c);if(!(m>=0)||!std::isfinite(m))continue;if(m>4)c*=4/m;s+=c;alb[i]+=av.alb*(1.f/spp);}img[i]=s/float(spp);},256);
+    pfor(TS*TS,[&](size_t i){int x=i%TS,y=i/TS;vec3 s(0);for(int k=0;k<spp;k++){Sampler sm(x,y,k,3);vec2 u=sm.d2();vec3 p=HALLC+vec3((x+u.x)/TS*2*FS-FS,0,(y+u.y)/TS*2*FS-FS);vec3 v=normalize(vec3(.0f,1.f,.25f));Renderer::Aov av;vec3 c=R.trace({p+v*.012f,-v,0},sm,av);float m=maxc(c);if(!(m>=0)||!std::isfinite(m))continue;if(m>4)c*=4/m;s+=c;alb[i]+=av.alb*(1.f/spp);}img[i]=s/float(spp);},256);
     denoiseImg(TS,TS,img,alb,nrm,den,true);std::vector<uint8_t> o(TS*TS*3);pfor(TS*TS,[&](size_t i){vec3 c=tone(den[i],EX);for(int k=0;k<3;k++)o[i*3+k]=(uint8_t)clampf(c[k]*255+.5f,0,255);});writePNG("floor.png",TS,TS,o);
     Out&f=groups["floor"];for(int j=0;j<=1;j++)for(int i=0;i<=1;i++){f.P.push_back(HALLC+vec3(i*2*FS-FS,0,j*2*FS-FS));f.N.push_back({0,1,0});f.C.push_back(vec4(1,1,1,1));f.UV.push_back({float(i),float(j)});}f.I={0,2,1,1,2,3};printf("floor %.0fs\n",el());}
   // ---------- sky dome ----------
-  {const int SW=2048,SH=1024;std::vector<uint8_t> o(SW*SH*3);pfor(SW*SH,[&](size_t i){float u=(i%SW+.5f)/SW,v=(i/SW+.5f)/SH;float th=v*PI,ph=u*2*PI;vec3 d(std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph));vec3 c=tone(S.env(d),EX);for(int k=0;k<3;k++)o[i*3+k]=(uint8_t)clampf(c[k]*255+.5f,0,255);});writePNG("sky.png",SW,SH,o);
-    Out&s=groups["sky"];const int NU=64,NV=32;for(int j=0;j<=NV;j++)for(int i=0;i<=NU;i++){float th=PI*j/NV,ph=2*PI*i/NU;vec3 d(std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph));s.P.push_back(d*700.f);s.N.push_back(-d);s.C.push_back(vec4(1,1,1,1));s.UV.push_back({float(i)/NU,float(j)/NV});}
+  {const int SW=4096,SH=2048;std::vector<uint8_t> o(SW*SH*3);Scene M=S;M.geos.clear();M.insts.clear();M.objs.clear();M.quads.clear();M.pts.clear();M.haze=0;for(auto&g:S.geos)if(g->mat>=0&&S.mats[g->mat].name=="mountain")M.geos.push_back(g);
+    Renderer RM(M);RM.pixAng=2*PI/SW;RM.maxDepth=4;RM.clampV=8;int spp=std::max(1,int(6*Q));
+    pfor(SW*SH,[&](size_t i){int x=i%SW,y=i/SW;vec3 sum(0);bool low=y>SH*.30f&&y<SH*.70f;int n=low?spp:1;for(int k=0;k<n;k++){Sampler sm(x,y,k,5);vec2 j=sm.d2();float th=(y+j.y)/SH*PI,ph=(x+j.x)/SW*2*PI;vec3 d(std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph));vec3 c;if(low){Renderer::Aov av;c=RM.trace({vec3(0,2.2f,HALLC.z),d,0},sm,av);if(!(maxc(c)>=0)||!std::isfinite(maxc(c)))c=M.env(d);}else c=M.env(d);sum+=c;}vec3 c=tone(sum/float(n),EX);for(int k=0;k<3;k++)o[i*3+k]=(uint8_t)clampf(c[k]*255+.5f,0,255);},256);writePNG("sky.png",SW,SH,o);
+    Out&s=groups["sky"];const int NU=48,NV=24;for(int j=0;j<=NV;j++)for(int i=0;i<=NU;i++){float th=PI*j/NV,ph=2*PI*i/NU;vec3 d(std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph));s.P.push_back(d*700.f);s.N.push_back(-d);s.C.push_back(vec4(1,1,1,1));s.UV.push_back({float(i)/NU,float(j)/NV});}
     for(int j=0;j<NV;j++)for(int i=0;i<NU;i++){uint32_t a=j*(NU+1)+i,b=a+NU+1;for(uint32_t q:{a,a+1,b,a+1,b+1,b})s.I.push_back(q);}}
   // ---------- dump ----------
   FILE*f=fopen("scene.bin","wb");auto wu=[&](uint32_t v){fwrite(&v,4,1,f);};wu(groups.size());
