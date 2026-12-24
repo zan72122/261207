@@ -42,11 +42,11 @@
   "spp": 16
  },
  "07_aerial": {
-  "chroma_floor": 6439,
-  "light_clip": 114,
+  "chroma_floor": 9062,
+  "light_clip": 60,
   "neutral_shift": 0,
   "pixels": 5760000,
-  "spp": 48
+  "spp": 8
  },
  "02_full_no_princess": {
   "chroma_floor": 27144,
