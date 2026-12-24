@@ -18,7 +18,8 @@ struct Mesh{ std::vector<V3> P,N; std::vector<V2> UV; std::vector<V3> C; /*頂�
 struct Inst{int mesh;M34 m;int sid;uint32_t seed;bool noShadow=false;};
 struct Light{V3 p,col; /*col=放射強度 W/sr 相当(線形)*/ V3 dir{0,-1,0}; float cosO=-1,cosI=-1; /*円錐*/ float rad=.05f; float range=0; int sid=-1; bool volumetric=false; };
 struct Structure{ std::string id,type,role; /*role: main/mid/small/trace/story/core*/ int zone=0; Box3 bb; std::string movable; /*JSON断片*/ std::string interact; std::string note; bool cyl=false; };
-struct Scene{
+struct Spray{V3 a,b;float r0,r1,k;}; // 滝の水煙: 軸 a→b、半径 r0→r1、消散係数 k（体積として描く）
+struct Scene{ std::vector<Spray> sprays; void spray(V3 a,V3 b,float r0,float r1,float k){sprays.push_back({a,b,r0,r1,k});}
   std::vector<Mat> mats; std::map<std::string,int> matByName; std::vector<std::unique_ptr<Mesh>> meshes; std::vector<Inst> insts; std::vector<Light> lights; std::vector<Structure> st; std::map<std::string,int> stByName; int cur=-1,curZone=0;
   int mat(const std::string&n,Mat m){auto it=matByName.find(n);if(it!=matByName.end())return it->second;m.name=n;mats.push_back(m);return matByName[n]=(int)mats.size()-1;}
   int mat(const std::string&n)const{auto it=matByName.find(n);if(it==matByName.end()){fprintf(stderr,"no mat %s\n",n.c_str());abort();}return it->second;}

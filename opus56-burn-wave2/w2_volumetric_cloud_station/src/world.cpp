@@ -27,7 +27,7 @@ static float ellipse(float x,float z,V2 c,float azDeg,float rl,float rw){float a
 float World::deckTopFar(float x,float z)const{ // 広域: うねり＋対流細胞＋重力波
   float wx=x+140*gnoise2(x/700,z/700,seed+5),wz=z+140*gnoise2(x/700,z/700,seed+6);float f1,f2;uint32_t id;worley2(wx/980,wz/980,seed+11,f1,f2,id);float c1=(1-sat(f1*1.15f)*sat(f1*1.15f))*(0.55f+.9f*h2f(id));worley2(wx/360+3.1f,wz/360,seed+12,f1,f2,id);float c2=(1-sat(f1*1.2f)*sat(f1*1.2f))*(.45f+1.1f*h2f(id));
   float wave=sinf((x*.62f+z*.78f)/88.f+2.2f*gnoise2(x/1500,z/1500,seed+7));float big=gnoise2(x/4200,z/4200,seed+8);
-  return -96+46*c1+20*c2+7*wave*sat(.5f+gnoise2(x/2600,z/2600,seed+9))+34*big; }
+  float heap=ridged2(wx/1250+5.2f,wz/1250,3,seed+41);heap*=heap; /*500m級の雲の背と谷: 低い太陽の長い影を受ける*/return -118+66*c1+30*c2+58*heap+7*wave*sat(.5f+gnoise2(x/2600,z/2600,seed+9))+34*big; }
 float World::calm(float x,float z,float*cap)const{ // 0..1: 眺めの回廊（塔への見通し・遠景の高架）。cap に雲頂の上限を返す
   float c=1e9f,k=0;float d0=sqrtf(x*x+z*z);float D=sqrtf(tower.x*tower.x+tower.z*tower.z);float az=atan2f(x,-z),ta=atan2f(tower.x,-tower.z);float da=std::fabs(remainderf(az-ta,TAU))*180/PI;
   if(d0>700&&d0<D+400){float a=(1-smooth(4.5f,11.f,da))*smooth(700,1000,d0)*(1-smooth(D+60,D+400,d0));if(a>0){k=a;c=9.2f-49.f*d0/D-15;}}
@@ -96,6 +96,8 @@ void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13
   cu(-62,5000,820,560);cu(-55.5f,7400,430,520);cu(-39.5f,9300,1250,1000);cu(-28,9800,760,900);cu(-3.5f,10500,1500,1150);cu(10,7200,820,700);cu(24,8500,1200,900);cu(-50,2350,150,210);cu(-31,2500,120,190);cu(-9,1900,95,150);cu(-13,5200,300,380);cu(-26,5600,240,330);
   cu(60,6500,900,700);cu(95,8200,1300,1000);cu(135,7000,800,700);cu(170,8800,1200,950);cu(205,6600,700,600);cu(240,8600,1300,1000);cu(275,6000,600,500);
   for(int i=0;i<60;i++){float az=R.r(-180,180),d=700*powf(12.f,R.u());V3 c=dirAz(az,d,0);float h=R.r(45,150)*(1+d/7000);bool bad=terrainH(c.x,c.z)>-300||deckThick(c.x,c.z)<30;float dd;track->nearest(c,&dd);if(dd<130||bad||(d<1300&&az>-60&&az<12&&h>70))continue;cumuli.push_back({{c.x,c.z},-110,h,h*R.r(1.0f,1.7f),R.next()});} 
+  // 中くらいの雲塊の群れ: 雲原に背・谷・影を作る（塔と列車への眺めは遮らない高さに抑える）
+  {Rng Q(sd*331+17);for(int g=0;g<150;g++){float az=Q.r(-180,180),d=330*powf(26.f,powf(Q.u(),.85f));V3 g0=dirAz(az,d,0);float gs=lerp(60.f,230.f,smooth(400,3000,d));int n=2+Q.i(4);for(int k=0;k<n;k++){float a=Q.u()*TAU,q=gs*sqrtf(Q.u())*1.6f;V3 c=g0+V3(cosf(a)*q,0,sinf(a)*q*.6f);float dc=sqrtf(c.x*c.x+c.z*c.z),ac=atan2f(c.x,-c.z)*180/PI;float cap;float cm=calm(c.x,c.z,&cap);float dd;track->nearest(c,&dd);if(dd<95||dc<240||cm>.25f||terrainH(c.x,c.z)>-300||deckThick(c.x,c.z)<30)continue;float top=deckTopFar(c.x,c.z)+gs*Q.r(.18f,.62f);bool look=ac>-72&&ac<16;float lim=look?(dc<900?-34.f:lerp(-26.f,34.f,smooth(900,4200,dc))):lerp(-20.f,70.f,smooth(300,1200,dc));top=std::min(top,lim);float h=top+110;if(h<34)continue;cumuli.push_back({{c.x,c.z},-110,h,h*Q.r(.75f,1.35f),Q.next()});}}} 
   // 影の履歴: 太陽高度 24°→現在 を16段。各段で陰った格子に最初の段番号を残す
   std::string sk=key+"shade4_"+std::to_string((int)(sunElevDeg*10))+"_"+std::to_string((int)(sunAzDeg*10))+"_";
   if(!(loadF(sk+"f",far.shade,far.h.size())&&loadF(sk+"n",near.shade,near.h.size()))){

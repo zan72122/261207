@@ -1,0 +1,33 @@
+#pragma once
+// Z6 田園の増幅器: 街の外、雲のどの切れ間からも見える地上を「村・小道・縞の畑・果樹園・並木・林・水路」で埋める。
+// 規則: 平地=縞畑の区画割り(向きは低周波ノイズで決め、区画の縁に生垣と並木)、斜面=林、村=ポアソン配置、小道=村どうしの最小費用路。
+#include "town.h"
+namespace z6{
+struct Country{
+  Scene&S;const World&W;Rng&R;Gnd&G;City&C;const Mats&M;const Parts&P;const Props&pp;std::vector<int> lampKinds;
+  Country(City&c,Rng&r):S(c.S),W(c.W),R(r),G(c.G),C(c),M(c.M),P(c.P),pp(props(c.S)){}
+  // 縞の畑: 1区画を幅5〜13mの帯に分け、作物を替える。果樹園と刈り跡は実体の木・藁束を並べる
+  int patch(MB&b,V2 c,V2 ex,V2 ez,const Rect&r,const std::function<bool(V2)>&bad){float w=r.w(),h=r.h();bool lx=w>h;float L=lx?w:h,B=lx?h:w;V2 u=lx?ex:ez,v=lx?ez:ex;V2 m=c+ex*r.c().x+ez*r.c().y;int kind=R.i(10);int mA=R.i(6),mB=(mA+1+R.i(4))%6;auto pt=[&](float a,float s,float up){V2 p=m+u*a+v*s;return V3(p.x,G.gy(p)+up,p.y);};int nu=std::max(3,(int)(L/11)+1);
+    if(kind<6){ // 縞
+      float s=-B/2;int k=0;while(s<B/2-1.5f){float q=std::min(R.r(4.5f,12.f),B/2-s);b.mat(k&1?M.field[mB]:M.field[mA]);float cr=k&1?.55f:.18f;grid(b,nu,4,[&](int i,int j){float f=j/3.f;return pt(lerp(-L/2,L/2,i/(nu-1.f)),s+q*(j==0?0.f:(j==3?1.f:(j==1?.12f:.88f))),(j==0||j==3)?.10f:cr+.12f);(void)f;});s+=q+.35f;k++;}}
+    else if(kind<8){ // 果樹園・葡萄: 列に植える
+      b.mat(M.field[2]);grid(b,nu,3,[&](int i,int j){return pt(lerp(-L/2,L/2,i/(nu-1.f)),lerp(-B/2,B/2,j/2.f),.14f);});float ds=kind==6?9.f:6.f;for(float s=-B/2+3;s<B/2-2;s+=ds){if(kind==6){for(float a=-L/2+3;a<L/2-2;a+=8.5f){V3 q=pt(a+R.r(-.6f,.6f),s+R.r(-.5f,.5f),-.1f);float t=R.r(3.6f,5.4f);S.put(pp.tree[R.i(4)],T(q)*Ry(R.r(0,TAU))*Sc(V3(t*1.15f,t,t*1.15f)));}}else{std::vector<V3> hq;for(int i=0;i<nu;i++)hq.push_back(pt(lerp(-L/2+2,L/2-2,i/(nu-1.f)),s,.55f));b.mat(M.hedge).curve(hq,.85f);}}}
+    else { // 刈り跡: 藁束の列
+      b.mat(M.field[kind==8?0:3]);grid(b,nu,3,[&](int i,int j){return pt(lerp(-L/2,L/2,i/(nu-1.f)),lerp(-B/2,B/2,j/2.f),.14f);});for(float s=-B/2+6;s<B/2-4;s+=12.f)for(float a=-L/2+6;a<L/2-4;a+=13.f)if(R.p(.72f))S.put(P.hay,T(pt(a+R.r(-1,1),s+R.r(-.6f,.6f),.1f))*Ry(R.r(0,TAU))*Sc(R.r(.75f,1.1f)));}
+    // 縁: 生垣と並木
+    float d=B/2+.8f;for(int e=0;e<2;e++){float sg=e?-1.f:1.f;if(R.p(.62f)){std::vector<V3> hq;for(int i=0;i<nu;i++)hq.push_back(pt(lerp(-L/2,L/2,i/(nu-1.f)),sg*d,.6f));b.mat(M.hedge).curve(hq,1.0f);}if(R.p(.34f)){for(float a=-L/2+2;a<L/2;a+=R.r(7,12)){V3 q=pt(a,sg*(d+.4f),-.2f);if(bad({q.x,q.z}))continue;float t=R.r(6.5f,11);bool pine=R.p(.25f);S.put(pine?pp.pine[R.i(4)]:pp.tree[R.i(4)],T(q)*Ry(R.r(0,TAU))*Sc(V3(t,t*(pine?1.3f:1),t)));}}}
+    return 1;}
+  int fields(const std::string&nm,float cell,const std::function<bool(V2)>&want){S.begin(nm,"terrain","small");int cnt=0;MB b(M.field[0]);auto bad=[&](V2 p){return (G.occ(p)&(WATER|ROAD|BLDG|KEEP|RAIL))!=0;};for(float z=G.z0+50;z<G.z0+G.nz*7-cell;z+=cell)for(float x=G.x0+50;x<G.x0+G.nx*7-cell;x+=cell){V2 c(x+cell/2,z+cell/2);if(!want(c))continue;float an=.9f*gnoise2(c.x/900,c.y/900,W.seed+88)+R.r(-.10f,.10f);V2 ex(cosf(an),sinf(an)),ez(-sinf(an),cosf(an));std::vector<Rect> rs;splitRect(R,{-cell/2,-cell/2,cell/2,cell/2,0},cell>170?40:24,5,rs,.24f);
+        for(auto&r:rs){V2 m=c+ex*r.c().x+ez*r.c().y;if(!G.in(m,50)||!want(m)||G.slope(m)>.20f||G.hc[G.vi(m)]>-330)continue;if(!G.free(m,ez,r.w(),r.h(),WATER|BLDG|KEEP|RAIL|ROAD|GREEN)){ /*道や家にかかる区画は四つに割って入る所だけ使う*/for(int q=0;q<4;q++){Rect t=r;float mx=(r.x0+r.x1)/2,my=(r.y0+r.y1)/2;(q&1?t.x0:t.x1)=mx;(q&2?t.y0:t.y1)=my;if(t.w()<9||t.h()<9)continue;V2 mm=c+ex*t.c().x+ez*t.c().y;if(!G.free(mm,ez,t.w()+1,t.h()+1,WATER|BLDG|KEEP|RAIL|ROAD|GREEN))continue;patch(b,c,ex,ez,t,bad);G.markRect(mm,ez,t.w(),t.h(),GREEN);cnt++;}continue;}
+          patch(b,c,ex,ez,r,bad);G.markRect(m,ez,r.w(),r.h(),GREEN);cnt++;}
+        if(b.M.T.size()>60000){S.addput(b.done());b.M=Mesh();}}
+    if(!b.M.empty())S.addput(b.done());return cnt;}
+  // 川岸: 砂州・葦・柳・小舟・網干し・土手道
+  void banks(const River&rv,const std::function<bool(int)>&city){S.begin("river_willows","tree","small");int n=(int)rv.p.size();for(int i=4;i+4<n;i+=1)for(int sd=-1;sd<=1;sd+=2){float w=sd<0?rv.L[i]:rv.Rr[i];if(city(i)){if(R.p(.10f)){V2 p=rv.at(i,sd*(w+R.r(9,15)));if(G.free(p,{0,1},4,4,WATER|ROAD|BLDG|KEEP|RAIL)){float h=R.r(6,9);S.put(pp.tree[R.i(4)],T(G.P(p,-.2f))*Ry(R.r(0,TAU))*Sc(V3(h,h,h)));G.markDisc(p,2,GREEN);}}continue;}
+        for(int q=0;q<3;q++){float o=2.f+38*powf(R.u(),1.6f);V2 p=rv.at(i,sd*(w+o));if(!G.free(p,{0,1},3,3,WATER|ROAD|BLDG|KEEP|RAIL|GREEN))continue;if(R.p(.50f)){float h=R.r(4.5f,9.5f);S.put(pp.tree[R.i(4)],T(G.P(p,-.3f))*Ry(R.r(0,TAU))*Sc(V3(h*1.25f,h*.9f,h*1.25f)));G.markDisc(p,2.4f,GREEN);}else S.put(pp.bush[R.i(3)],T(G.P(p,-.2f))*Ry(R.r(0,TAU))*Sc(V3(R.r(1.6f,3.2f),R.r(1.4f,2.6f),R.r(1.6f,3.2f))));}
+        for(int q=0;q<3;q++){V2 p=rv.at(i,sd*(w+R.r(-1.2f,2.2f)));S.put(pp.bush[R.i(3)],T(v3(p,rv.p[i].y-.25f))*Ry(R.r(0,TAU))*Sc(V3(1.3f,R.r(1.6f,3.0f),1.3f)));}}
+    S.begin("river_sandbars","terrain","small");{MB b(M.sand);for(int i=10;i+30<n;i+=18+R.i(26)){if(city(i))continue;int sd=R.p(.5f)?1:-1;int m=9+R.i(9);float wd=R.r(4,9);std::vector<std::array<V3,5>> rr;for(int k=0;k<=m;k++){float t=k/(float)m,q=sinf(PI*t);float w=sd<0?rv.L[i+k]:rv.Rr[i+k];std::array<V3,5> a;for(int j=0;j<5;j++){float f=j/4.f;V2 p=rv.at(i+k,sd*(w+1.5f-(wd*q+1.5f)*f));a[j]=V3(p.x,rv.p[i+k].y+.32f*(1-f)*q+.02f-.10f*f,p.y);}rr.push_back(a);}grid(b,m+1,5,[&](int a,int j){return rr[a][j];});}if(!b.M.empty())S.addput(b.done());}
+    S.begin("river_towpath","terrain","small");{size_t r0=C.roads.size();for(int sd=-1;sd<=1;sd+=2){std::vector<V2> q;for(int i=4;i+4<n;i+=2)q.push_back(rv.at(i,sd*((sd<0?rv.L[i]:rv.Rr[i])+(city(i)?16.f:14.f)+3.f*sinf(i*.06f+sd))));C.road(smoothP(q,3),1.9f,3,"towpath",WATER|KEEP|RAIL|BLDG|ROAD);}C.meshRoads(r0,C.roads.size());int g=C.grp("river_towpath");for(size_t i=r0;i<C.roads.size();i++){auto&r=C.roads[i];for(size_t k=3;k<r.p.size();k+=6)if(R.p(.8f)){V2 t=nrm2(v2(r.p[std::min(k+1,r.p.size()-1)]-r.p[k-1]));V2 e=v2(r.p[k])+perp(t)*2.4f;C.lamp(G.P(e,.1f),yaw(t),0,0,.8f,g);}}}
+    S.begin("river_landings","bridge","small");{MB b(M.wood);for(int i=14;i+14<n;i+=16+R.i(22)){int sd=R.p(.5f)?1:-1;float w=sd<0?rv.L[i]:rv.Rr[i];V2 a=rv.at(i,sd*(w+6)),c=rv.at(i,sd*(w-7));if(G.occ(a)&(BLDG|KEEP|ROAD))continue;V2 d=nrm2(c-a);float y=rv.p[i].y+.7f;b.X=T(v3((a+c)*.5f,y))*Ry(yaw(d));b.mat(M.wood).box({0,0,0},{2.2f,.2f,13.5f},.02f);b.mat(M.woodD);for(float z=-6;z<=6.5f;z+=3)for(int s=-1;s<=1;s+=2)b.cyl({s*1.0f,-2.5f,z},{s*1.0f,.9f,z},.11f,.11f,6);b.X=M34();S.put(P.boat[R.i(4)],T(v3(c+perp(d)*(R.p(.5f)?3.2f:-3.2f)-d*2.f,rv.p[i].y+.22f))*Ry(yaw(d)+R.r(-.2f,.2f)));S.put(P.lamp[0][R.p(.7f)?0:4],T(v3(a+perp(d)*1.6f,G.gy(a)))*Ry(yaw(d)));}if(!b.M.empty())S.addput(b.done());}}
+};
+} // namespace z6
