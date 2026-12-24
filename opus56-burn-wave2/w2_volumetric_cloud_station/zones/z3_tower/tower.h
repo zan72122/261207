@@ -10,13 +10,13 @@ struct TW{ Ctx&x; Scene&S; const World&W; Rng R; V3 C; float pc; V3 cf,rt; int n
   int lev(float y)const{return y<10?0:(y<100?1:(y<215?2:(y<470?3:4)));}
   static M34 face(V3 c,float y,float phi,float r,float bat=0){return T(c.x,y,c.z)*Ry(phi)*T(0,0,r)*Rx(-bat);}
   void lamp(V3 p,float yaw,bool lit,float I=0){S.put(mLamp(x,lit),T(p)*Ry(yaw));if(lit&&I>0)S.light(p+V3(0,4.95f,0),warm(),I,.5f);} 
-  void wash(V3 p,float I){S.light(p,warm(),I,.6f);} // 壁を洗う灯（灯具は手すりの柱に付く小玉）
+  void wash(V3 p,float I){S.light(p,warm(),I*.55f,.6f);} // 壁を洗う灯（灯具は手すりの柱に付く小玉）
   // --- 立面の分割文法 ---
   void facade(const M34&F,float w,float h,int s,int l,int pat,int dep){ nBay++;
     if(w>14&&h>24){float q=R.u();int v=-1;if(pat>=0&&q<.80f)v=pat;else if(q<.88f)v=R.i(4);if(v>=0){S.put(mGiant(x,s,l,v),F*Sc(V3(w/20.f,h/36.4f,1)));return;}float t=R.r(.46f,.54f);facade(F,w,h*t,s,l,-1,dep+1);facade(F*T(0,h*t,0),w,h*(1-t),s,l,-1,dep+1);return;}
     if(w>7.4f&&h>13){int n=std::max(1,(int)lrintf(w/10.5f));for(int i=0;i<n;i++){float X=(i-(n-1)*.5f)*w/n;if(R.p(.82f)){int v=R.i(4);S.put(mMid(x,s,l,v),F*T(X,0,0)*Sc(V3(w/n/10.2f,h/18.3f,1)));}else grid(F*T(X,0,0),w/n,h,s,l);}return;}
     grid(F,w,h,s,l);}
-  void grid(const M34&F,float w,float h,int s,int l){int nx=std::max(1,(int)lrintf(w/5.1f)),ny=std::max(1,(int)lrintf(h/7.2f));int a=R.i(6),c=R.i(6);for(int j=0;j<ny;j++)for(int i=0;i<nx;i++){int v=R.p(.2f)?R.i(6):((i+j)&1?a:c);S.put(mSmall(x,s,l,v),F*T((i-(nx-1)*.5f)*w/nx,j*h/ny,0)*Sc(V3(w/nx/5.f,h/ny/7.1f,1)));}}
+  void grid(const M34&F,float w,float h,int s,int l){int nx=std::max(1,(int)lrintf(w/5.1f)),ny=std::max(1,(int)lrintf(h/7.2f));int a=R.i(6),c=R.i(6);for(int j=0;j<ny;j++)for(int i=0;i<nx;i++){if(ny>1&&R.p(.16f))continue;int v=R.p(.2f)?R.i(6):((i+j)&1?a:c);S.put(mSmall(x,s,l,v),F*T((i-(nx-1)*.5f)*w/nx,j*h/ny,0)*Sc(V3(w/nx/5.f,h/ny/7.1f,1)));}}
   // --- 段の胴壁: 頂点色に 雨だれ・苔・継ぎ目 を焼く ---
   void walls(V3 c,float y0,float y1,float r0,float r1,int N,float rot,int s,float seam){MB b(x.st[s].wall);b.useTint=true;float tn=tanf(PI/N);float du=2.2f,dv=3.0f;int nv=std::max(2,(int)((y1-y0)/dv));V3 n0=norm(V3(0,(r0-r1)/(y1-y0),1));float so=R.r(0,90);for(int k=0;k<N;k++){M34 q=Ry(rot+TAU*k/N);int nu=std::max(2,(int)(2*r0*tn/du));uint32_t i0=(uint32_t)b.M.P.size();for(int j=0;j<=nv;j++){float t=j/(float)nv,y=lerp(y0,y1,t),r=lerp(r0,r1,t);for(int i=0;i<=nu;i++){float u=(i/(float)nu*2-1)*r*tn;float ar=u+k*2*r0*tn;float st=smooth(.02f,.45f,gnoise3({ar*.23f,y*.012f+so,3})+.35f*gnoise3({ar*.6f,y*.03f,so}));st*=.55f+.45f*sat((y-y0)/(y1-y0));V3 tc=lerp(V3(1.f,1.f,1.f),V3(.60f,.61f,.58f),st*.85f);float mo=smooth(20,-120,y)*sat(.6f+1.2f*fbm3({ar*.05f,y*.05f,so},3));tc=lerp(tc,tc*V3(.72f,.92f,.62f),mo*.8f);float se=c.y+seam+7*gnoise3({ar*.09f,so,1})+4*gnoise3({ar*.3f,so,2});if(y<se)tc=tc*V3(.80f,.79f,.74f);b.tint=tc;V3 p=q.pt({u,y-0.f,r});b.v(p,q.nrm(n0),{u+k*31.7f,y});}}for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){uint32_t a=i0+j*(nu+1)+i;b.quadI(a,a+1,a+nu+2,a+nu+1);}}
     S.addput(b.done(),T(c.x,0,c.z));}

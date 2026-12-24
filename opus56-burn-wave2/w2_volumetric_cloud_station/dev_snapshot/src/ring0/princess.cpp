@@ -2,13 +2,13 @@
 #include <cstring>
 // 姫: 頭部・手は SDF 彫刻、髪・睫毛・眉は曲線、服は布の時間発展(PBD)。頭部座標は目の高さ y=0、+Z=顔の正面
 static const float EX=.0312f,EY=.0f,EZ=.0600f,ER=.0162f; // 眼球
-static float lidU(float u){float a=.0158f;float x=u/a;return .0089f*powf(std::max(0.f,1-powf(std::fabs(x*.98f+.06f),2.3f)),.80f)+u*.055f;} // 上まぶたの縁
+static float lidU(float u){float a=.0158f;float x=u/a;return .0081f*powf(std::max(0.f,1-powf(std::fabs(x*.98f+.06f),2.3f)),.80f)+u*.055f;} // 上まぶたの縁
 static float lidL(float u){float a=.0158f;float x=u/a;return -.0062f*powf(std::max(0.f,1-powf(std::fabs(x*.98f-.05f),2.1f)),.90f)+u*.055f;}
 static float almond(float ax,float y){float u=ax-EX,v=y-EY;float a=v-lidU(u),b=lidL(u)-v;float e=std::fabs(u)-.0158f;return std::max(std::max(a,b)*.82f,e);} // 負=開口
 static float headSdf(V3 p,bool forHair=false){V3 q=p;q.x=std::fabs(p.x);float d=sdEll(q,{0,.030f,-.012f},{.0755f,.0900f,.0930f});
-  d=smU(d,sdEll(q,{0,-.020f,.020f},{.0600f,.0700f,.0610f}),.016f);
+  d=smU(d,sdEll(q,{0,-.020f,.020f},{.0575f,.0700f,.0610f}),.016f);
   d=smU(d,sdEll(q,{0,.042f,.028f},{.0590f,.0460f,.0520f}),.014f); // 額
-  d=smU(d,sdCap(q,{.0500f,-.034f,-.002f},{.0140f,-.0800f,.0530f},.0170f,.0150f),.016f); // 顎の線
+  d=smU(d,sdCap(q,{.0475f,-.034f,-.002f},{.0125f,-.0800f,.0530f},.0165f,.0145f),.016f); // 顎の線
   d=smU(d,sdEll(q,{0,-.0830f,.0610f},{.0165f,.0150f,.0160f}),.012f); // 顎先
   d=smU(d,sdEll(q,{.0330f,-.0300f,.0430f},{.0275f,.0270f,.0290f}),.014f); // 頬
   if(forHair)return d;
@@ -16,7 +16,7 @@ static float headSdf(V3 p,bool forHair=false){V3 q=p;q.x=std::fabs(p.x);float d=
   d=smS(d,sdEll(q,{EX+.0005f,.0010f,.0900f},{.0195f,.0115f,.0125f}),.0085f); // 眼窩
   d=smU(d,sdSph(q,{EX,EY,EZ},ER+.0024f),.0038f); // まぶたのふくらみ
   // 鼻
-  d=smU(d,sdCap(q,{0,.0120f,.0735f},{0,-.0260f,.0880f},.0046f,.0056f),.0075f);d=smU(d,sdEll(q,{0,-.0312f,.0893f},{.0072f,.0064f,.0074f}),.0042f);d=smU(d,sdEll(q,{.0077f,-.0342f,.0818f},{.0046f,.0044f,.0062f}),.0034f);
+  d=smU(d,sdCap(q,{0,.0120f,.0735f},{0,-.0260f,.0880f},.0042f,.0050f),.0095f);d=smU(d,sdEll(q,{0,-.0312f,.0893f},{.0072f,.0064f,.0074f}),.0042f);d=smU(d,sdEll(q,{.0070f,-.0342f,.0818f},{.0043f,.0042f,.0062f}),.0034f);
   d=smS(d,sdEll(q,{.0043f,-.0392f,.0855f},{.0024f,.0019f,.0040f}),.0012f);
   // 口まわりのふくらみ・人中・唇
   d=smU(d,sdEll(q,{0,-.0560f,.0620f},{.0245f,.0175f,.0205f}),.010f);
@@ -24,7 +24,7 @@ static float headSdf(V3 p,bool forHair=false){V3 q=p;q.x=std::fabs(p.x);float d=
   float yc=-.0572f;auto lipc=[&](float t){return V3(.0185f*t,yc+.0010f*t*t+.0006f*t*t*t,.0820f-.0082f*t*t);};
   float up=1e9f,lo=1e9f;for(int i=0;i<4;i++){float t0=i/4.f,t1=(i+1)/4.f;V3 a=lipc(t0),b=lipc(t1);float r0=.0034f*(1-powf(t0,2.4f))+.0009f,r1=.0034f*(1-powf(t1,2.4f))+.0009f;float bow=.0006f;up=smin(up,sdCap(q,a+V3(0,.0026f*(1-t0*t0)+(i==0?-bow:bow*(1-t0)),.0004f),b+V3(0,.0026f*(1-t1*t1)+bow*(1-t1),0),r0,r1),.0015f);float s0=.0042f*(1-powf(t0,2.2f))+.0008f,s1=.0042f*(1-powf(t1,2.2f))+.0008f;lo=smin(lo,sdCap(q,a+V3(0,-.0033f*(1-t0*t0),-.0004f),b+V3(0,-.0033f*(1-t1*t1),-.0004f),s0,s1),.0015f);}
   d=smU(d,up,.0016f);d=smU(d,lo,.0018f);float ln=1e9f;for(int i=0;i<4;i++){V3 a=lipc(i/4.f*1.06f),b=lipc((i+1)/4.f*1.06f);a.z+=.0036f;b.z+=.0036f;ln=std::min(ln,sdCapE(q,a,b,.00062f,.00045f,{0,0,1},4.2f));}d=smS(d,ln,.0010f);
-  d=smS(d,sdSph(q,{.0205f,-.0563f,.0768f},.0016f),.0024f); // 口角
+  d=smS(d,sdSph(q,{.0208f,-.0563f,.0775f},.0011f),.0030f); // 口角
   d=smS(d,sdEll(q,{0,-.0700f,.0850f},{.0110f,.0030f,.0040f}),.0040f); // 唇の下の窪み
   // 二重の線・目の開口
   float u=q.x-EX,v=q.y-EY;if(std::fabs(u)<.019f&&q.z>.05f){float cr=std::fabs(v-(lidU(u)+.0030f+.0006f*u/.015f));float rr=len(q-V3(EX,EY,EZ))-(ER+.0024f);float g=sqrtf(cr*cr+rr*rr)-.00055f;d=smS(d,g+std::max(0.f,std::fabs(u)-.0145f),.0009f);}
@@ -49,11 +49,11 @@ static float handSdf(V3 p,float curl,float spread){float d=sdCapE(p,{0,-.012f,0}
 struct HandX{M34 m;float curl,spread;}; 
 static M34 handFrame(V3 wr,V3 fing,V3 palm){M34 m;m.b=norm(fing);m.c=norm(palm-m.b*dot(palm,m.b));m.a=cross(m.b,m.c);m.t=wr;return m;}
 void buildPrincess(Scene&S,World&W){Rng R(W.seed*17+9);const float headY=1.342f;
-  V3 skinC=oklch(.835f,.052f,52);Mat sk(skinC,.42f,Pat::Skin);sk.sss=1.15f;sk.spec=.028f;int skin=S.mat("pr_skin",sk);int eye=S.mat("pr_eye",Mat(oklch(.93f,.012f,70),.06f,Pat::Eye).b2(oklch(.52f,.105f,215)));int lash=S.mat("pr_lash",Mat(oklch(.26f,.035f,40),.5f));int brow=S.mat("pr_brow",Mat(oklch(.44f,.065f,58),.6f));int hair=S.mat("pr_hair",Mat(oklch(.62f,.095f,66),.4f,Pat::Hair));
+  V3 skinC=oklch(.835f,.052f,52);Mat sk(skinC,.42f,Pat::Skin);sk.sss=1.15f;sk.spec=.028f;int skin=S.mat("pr_skin",sk);int eye=S.mat("pr_eye",Mat(oklch(.93f,.012f,70),.06f,Pat::Eye).b2(oklch(.42f,.085f,228)));int lash=S.mat("pr_lash",Mat(oklch(.26f,.035f,40),.5f));int brow=S.mat("pr_brow",Mat(oklch(.44f,.065f,58),.6f));int hair=S.mat("pr_hair",Mat(oklch(.545f,.098f,68),.4f,Pat::Hair));
   int gold=S.mat("pr_gold",Mat(oklch(.80f,.12f,86),.18f,Pat::Metal).me(.97f).we(0)),gemB=S.mat("pr_gem_b",Mat(oklch(.60f,.14f,235),.05f).sp(.12f)),gemP=S.mat("pr_gem_p",Mat(oklch(.70f,.15f,5),.05f).sp(.12f)),pearl=S.mat("pr_pearl",Mat(oklch(.93f,.018f,60),.15f).sp(.07f));
   int silk=S.mat("pr_silk",Mat(oklch(.86f,.062f,8),.38f,Pat::Silk).sh(.6f)),lace=S.mat("pr_lace",Mat(oklch(.87f,.055f,10),.5f,Pat::Lace).b2(oklch(.90f,.075f,82)).sh(.4f)),white=S.mat("pr_white",Mat(oklch(.945f,.016f,70),.6f,Pat::Fabric).sh(.5f)),sash=S.mat("pr_sash",Mat(oklch(.56f,.135f,358),.32f,Pat::Silk).sh(.5f)),capeM=S.mat("pr_cape",Mat(oklch(.66f,.085f,285),.45f,Pat::Silk).sh(.6f)),shoe=S.mat("pr_shoe",Mat(oklch(.55f,.13f,355),.25f)),leather=S.mat("st_leather");
   // 配置: 体は西(方位-95°)、頭は少し手前へ振る(-112°)、わずかに見上げる
-  V3 foot(-12.62f,0,.62f);float bodyAz=-96,headAz=-113;auto yaw=[](float az){return Ry(PI-radians(az));}; // 局所+Z → 方位 az
+  V3 foot(-12.62f,0,.62f);float bodyAz=-93,headAz=-104;auto yaw=[](float az){return Ry(PI-radians(az));}; // 局所+Z → 方位 az
   M34 B=T(foot)*yaw(bodyAz);M34 HB=T(0,headY-.10f,-.018f)*Ry(-radians(headAz-bodyAz))*Rx(radians(-5))*Rz(radians(-3.5f))*T(0,.10f,.018f);/*体局所での頭*/ M34 H=B*HB;M34 HBi=HB.inv();
   // ---- 頭部 ----
   S.begin("princess_head","character","main");{auto f=[&](V3 p){return headSdf(p);};auto col=[&](V3 p,V3 n)->V3{V3 q=p;q.x=std::fabs(q.x);V3 c=skinC;float bl=expf(-(sqr((q.x-.037f)/.017f)+sqr((q.y+.027f)/.0135f)))*sat(n.z*2);c=lerp(c,oklch(.745f,.105f,24),bl*.50f);c=lerp(c,oklch(.76f,.095f,28),.30f*expf(-(sqr(q.x/.008f)+sqr((q.y+.033f)/.007f)))*sat(n.z*2));c=lerp(c,oklch(.77f,.085f,30),.25f*expf(-(sqr(q.x/.015f)+sqr((q.y+.086f)/.010f))));
@@ -98,6 +98,7 @@ void buildPrincess(Scene&S,World&W){Rng R(W.seed*17+9);const float headY=1.342f;
   S.begin("princess_skirt","character","mid");{Cloth under=simSkirt(.835f,.093f,.36f,300,84,.868f,.6f,11,170);Cloth over=simSkirt(.735f,.098f,.46f,360,84,.872f,1.3f,23,200);
     // 上スカートが下スカートへ潜らないよう半径で押し出し
     for(auto&q:over.p){float a=atan2f(q.z+.01f,q.x);if(a<0)a+=TAU;float fi=a/TAU*under.nu;float t=(.868f-q.y)/.835f*under.nv;int j=(int)clampf(t*1.02f,0,under.nv);V3 u=under.p[(size_t)j*under.nu+((int)fi)%under.nu];float ru=sqrtf(u.x*u.x+sqr(u.z+.01f)),rq=sqrtf(q.x*q.x+sqr(q.z+.01f));if(rq<ru+.006f){float k=(ru+.006f)/std::max(rq,1e-4f);q.x*=k;q.z=(q.z+.01f)*k-.01f;}}
+    auto smoothC=[&](Cloth&c,int it){for(int k=0;k<it;k++){auto q=c.p;for(int j=1;j<=c.nv;j++)for(int i=0;i<c.nu;i++){auto at=[&](int a,int b){return q[(size_t)clampf(b,0,c.nv)*c.nu+((a%c.nu)+c.nu)%c.nu];};V3 m=(at(i-1,j)+at(i+1,j)+at(i,j-1)+at(i,std::min(j+1,c.nv)))*.25f;if(j==c.nv)m=(at(i-1,j)+at(i+1,j))*.5f;c.p[(size_t)j*c.nu+i]=lerp(q[(size_t)j*c.nu+i],m,.55f);}}};smoothC(over,9);smoothC(under,5);
     MB a=clothMesh(under,white,.10f,lace,0),b=clothMesh(over,silk,.115f,lace,0);S.addput(a.done(),B);S.addput(b.done(),B);
     // 裾の縁どり(金の細紐)
     MB g(gold);std::vector<V3> hem;int j=(int)(over.nv*(1-.115f));for(int i=0;i<=over.nu;i++){V3 q=over.p[(size_t)j*over.nu+i%over.nu];float l=sqrtf(q.x*q.x+q.z*q.z);hem.push_back(q+V3(q.x/l,0,q.z/l)*.0015f);}g.curve(hem,.0016f);S.addput(g.done(),B);}
@@ -127,7 +128,7 @@ void buildPrincess(Scene&S,World&W){Rng R(W.seed*17+9);const float headY=1.342f;
       const int NS=52000;std::vector<std::vector<V3>> st(NS);std::vector<float> rn(NS);parFor(NS,[&](int i){Rng q(9000+i);V3 rt=root(q);int bi=0;float bd=1e9;for(size_t k=0;k<gs.size();k++){float d=len2(gs[k].root-rt)*(((gs[k].root.x>partX)==(rt.x>partX))?1.f:9.f);if(d<bd){bd=d;bi=(int)k;}}const G&g=gs[bi];V3 of=rt-g.root;V3 j=q.sph()*q.r(.2f,1.f);std::vector<V3> o;int n=(int)g.p.size()-1;float cut=q.r(.86f,1.0f);float fz=q.p(.06f)?q.r(.004f,.012f):0;V3 fd=q.sph();for(int k=0;k<=n;k++){float s=k/(float)n*cut;float x=s*n;int a=std::min((int)x,n-1);V3 c=lerp(g.p[a],g.p[a+1],x-a);float cl=lerp(1.f,.30f,smooth(0,.35f,s))*lerp(1.f,.55f,smooth(.6f,1,s));V3 w=c+of*cl+j*(.0028f*smooth(0,.2f,s)+.0045f*s*s)+fd*(fz*s);float hd=headSdf(w,true);if(hd<.0012f&&k>0){V3 gg=norm(w-V3(0,.02f,-.012f));w+=gg*(.0012f-hd);}o.push_back(w);}st[i]=o;rn[i]=q.u();},256);
       for(int i=0;i<NS;i++){std::vector<float> w;int n=(int)st[i].size();float r0=.000075f+.00003f*rn[i];for(int k=0;k<n;k++)w.push_back(r0*(1-.72f*powf(k/(n-1.f),2.2f)));b.curve(st[i],w,rn[i]);}
       // 三つ編みの冠: 額の上を回る
-      {std::vector<V3> path;for(int i=0;i<=60;i++){float t=i/60.f*2-1;float a=t*1.95f;V3 p(sinf(a)*.09f,.062f+.034f*cosf(a*.8f),cosf(a)*.09f-.012f);for(int k=0;k<14;k++){float e=headSdf(p,true)-.0095f;p-=norm(p-V3(0,.02f,-.012f))*e;}path.push_back(p);}Spline sp(path);float L=sp.length();Rng q(5);for(int s=0;s<3;s++)for(int i=0;i<420;i++){V3 off=q.sph()*sqrtf(q.u());float rr=q.u();std::vector<V3> o;std::vector<float> w;for(int k=0;k<=150;k++){float x=L*k/150;V3 c=sp.at(x),t=sp.tan(x);V3 nn=norm(c-V3(0,.02f,-.012f));V3 u=norm(cross(t,nn));float ph=x*TAU/.030f+s*TAU/3;V3 pos=c+u*(.0062f*sinf(ph))+nn*(.0032f*sinf(2*ph))+ (u*off.x+nn*off.y*.8f)*.0036f;o.push_back(pos);w.push_back(.00009f);}b.curve(o,w,rr);}}
+      {std::vector<V3> path;for(int i=0;i<=60;i++){float t=i/60.f*2-1;float a=t*1.95f;V3 p(sinf(a)*.09f,.078f+.030f*cosf(a*.8f),cosf(a)*.072f-.024f);for(int k=0;k<14;k++){float e=headSdf(p,true)-.0205f;p-=norm(p-V3(0,.02f,-.012f))*e;}path.push_back(p);}Spline sp(path);float L=sp.length();Rng q(5);for(int s=0;s<3;s++)for(int i=0;i<420;i++){V3 off=q.sph()*sqrtf(q.u());float rr=q.u();std::vector<V3> o;std::vector<float> w;for(int k=0;k<=150;k++){float x=L*k/150;V3 c=sp.at(x),t=sp.tan(x);V3 nn=norm(c-V3(0,.02f,-.012f));V3 u=norm(cross(t,nn));float ph=x*TAU/.030f+s*TAU/3;V3 pos=c+u*(.0062f*sinf(ph))+nn*(.0032f*sinf(2*ph))+ (u*off.x+nn*off.y*.8f)*.0036f;o.push_back(pos);w.push_back(.00009f);}b.curve(o,w,rr);}}
       S.addput(b.done(),H);}
   // ---- ティアラ・耳飾り・首飾り ----
   S.begin("princess_tiara","prop","small");{MB b(gold);std::vector<V3> base,arc;auto on=[&](float a,float y,float off){V3 p(sinf(a)*.1f,y,cosf(a)*.1f-.012f);for(int k=0;k<14;k++){float e=headSdf(p,true)-off;V3 d=norm(V3(p.x,0,p.z+.012f));p-=d*e;}return p;};for(int i=0;i<=60;i++){float t=i/60.f*2-1;base.push_back(on(t*1.15f,.0880f-.004f*t*t,.0165f));}b.tube(base,.0013f,8);for(int i=0;i<=60;i++){float t=i/60.f*2-1;V3 p=base[i];float h=.0045f+.021f*powf(1-std::fabs(t),1.2f)+.0045f*fabsf(cosf(t*PI*4.5f))*(1-std::fabs(t));arc.push_back(p+V3(0,h,-h*.15f));}b.tube(arc,.0010f,8);for(int i=0;i<=60;i+=4)b.tube({base[i],arc[i]},.0007f,6);for(int i=6;i<60;i+=6){b.mat(pearl).ball(arc[i]+V3(0,.0022f,0),.0023f);}b.mat(gemB).sphere(lerp(base[30],arc[30],.5f)+V3(0,0,.002f),.0062f,14,{.8f,1.2f,.5f});b.mat(gemP);for(int k=-1;k<=1;k+=2)b.sphere(lerp(base[30+k*11],arc[30+k*11],.5f)+V3(0,0,.0015f),.0036f,12,{.8f,1.2f,.5f});S.addput(b.done(),H);}

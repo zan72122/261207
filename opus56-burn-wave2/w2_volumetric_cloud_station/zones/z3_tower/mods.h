@@ -11,7 +11,7 @@ struct Ctx{ Scene&S; const World&W; Rng R; Sty st[3]; int win[5]; int tile,tile2
     st[0]={S.mat("tw_stone_old",Mat(oklch(.57f,.032f,100),.92f,Pat::Block,3.4f).b2(oklch(.43f,.042f,128)).we(.75f).bp(.8f)),S.mat("tw_trim_old",Mat(oklch(.65f,.030f,92),.88f).we(.7f))};
     st[1]={S.mat("tw_stone_mid",Mat(oklch(.70f,.034f,76),.88f,Pat::Block,2.8f).b2(oklch(.56f,.036f,62)).we(.5f).bp(.7f)),S.mat("tw_trim_mid",Mat(oklch(.78f,.028f,82),.8f).we(.45f))};
     st[2]={S.mat("tw_stone_new",Mat(oklch(.84f,.026f,84),.8f,Pat::Block,2.4f).b2(oklch(.74f,.032f,70)).we(.25f).bp(.6f)),S.mat("tw_trim_new",Mat(oklch(.90f,.022f,88),.7f).we(.2f))};
-    float lit[5]={.94f,.80f,.62f,.42f,.22f},em[5]={4.6f,4.4f,4.1f,3.8f,3.4f};for(int i=0;i<5;i++)win[i]=S.mat("tw_win"+std::to_string(i),Mat(oklch(.33f,.04f,245),.12f,Pat::Window).em(oklch(.83f,.135f,68+2*i)*em[i]).we(lit[i]));
+    float lit[5]={.74f,.62f,.50f,.36f,.20f},em[5]={3.0f,2.9f,2.8f,2.7f,2.6f};for(int i=0;i<5;i++)win[i]=S.mat("tw_win"+std::to_string(i),Mat(oklch(.33f,.04f,245),.12f,Pat::Window).em(oklch(.83f,.135f,68+2*i)*em[i]).we(lit[i]));
     tile=S.mat("tw_tile_teal",Mat(oklch(.50f,.078f,195),.5f,Pat::RoofTile,4.f).b2(oklch(.38f,.066f,212)).we(.35f));
     tile2=S.mat("tw_tile_russet",Mat(oklch(.53f,.105f,42),.6f,Pat::RoofTile,3.f).b2(oklch(.41f,.085f,32)).we(.4f));
     brass=S.mat("tw_brass",Mat(oklch(.76f,.115f,84),.30f,Pat::Metal,9.f).me(.92f).we(.25f)); copper=S.mat("tw_verdigris",Mat(oklch(.62f,.075f,178),.55f,Pat::Metal,9.f).me(.35f).we(.35f));

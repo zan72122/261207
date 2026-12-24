@@ -45,7 +45,7 @@ inline void bag(MB&b,const Mats&m,const BagP&g){int NU=64,NA=g.gores*6;auto rad=
   for(int i=0;i<NU;i++)for(int j=0;j<NA;j++){int go=j/6;float t=tt(i);b.mat(t<.055f?g.mC:(t>.60f&&t<.68f?g.mB:(go%5==2?g.mB:(t>.93f?g.mC:g.mA))));uint32_t q=b0+i*(NA+1)+j;b.quadI(q,q+1,q+NA+2,q+NA+1);}
   b.mat(m.rope);int K=18;for(int dir=-1;dir<=1;dir+=2)for(int k=0;k<K;k++){std::vector<V3> p;for(int i=0;i<=26;i++){float t=.07f+.80f*i/26,a=TAU*k/K+dir*t*3.4f;V3 q=P(t,a);p.push_back(q*V3(1,1.012f,1.012f));}b.curve(p,.030f);}
   for(float t:{.12f,.26f,.42f,.58f,.72f,.84f}){b.mat(m.hull).torus({g.L*(.5f-t),0,0},{1,0,0},bagR(g,t)*1.022f,.07f,56,6);}
-  b.mat(m.brass).lathe({{0,0},{0,0}},3);{M34 s=b.X;b.X=s*T(g.L*.5f-.05f,0,0)*Rz(-PI/2);b.mat(m.brass).lathe({{.9f,-.42f},{.55f,.0f},{.14f,.28f},{.05f,.9f},{0,.95f}},18);b.X=s;}
+  {M34 s=b.X;b.X=s*T(g.L*.5f-.05f,0,0)*Rz(-PI/2);b.mat(m.brass).lathe({{.9f,-.42f},{.55f,.0f},{.14f,.28f},{.05f,.9f},{0,.95f}},18);b.X=s;}
   // 尾翼: 骨と布
   for(int k=0;k<4;k++){float a=PI/4*0+k*PI/2;M34 s=b.X;float r0=bagR(g,.86f)*.92f;b.X=s*T(-g.L*.36f,0,0)*Rx(-a);float h=g.R*1.02f,c=g.L*.16f;b.mat(k%2?g.mC:g.mB);std::vector<V2> q={{c*.55f,r0*1.05f},{c*.15f,r0+h*.72f},{-c*.35f,r0+h},{-c*.95f,r0+h*.95f},{-c*.80f,r0*.55f},{-c*.3f,r0*.62f}};{M34 s2=b.X;b.X=s2*T(0,0,-.05f);b.extrude(q,.10f);b.X=s2;}b.mat(m.hull);b.tube({{c*.55f,r0,0},{c*.15f,r0+h*.72f,0},{-c*.35f,r0+h,0},{-c*.95f,r0+h*.95f,0},{-c*.80f,r0*.5f,0}},.09f,7);for(int i=0;i<4;i++){float t=.2f+.2f*i;b.tube({{lerp(c*.4f,-c*.8f,t),r0*.8f,0},{lerp(c*.2f,-c*.95f,t),r0+h*(.70f+.26f*t),0}},.07f,6);}b.X=s;}}
 // 飛行船 全体。原点=甲板中央(舷側の高さ)。返り値: 灯の位置
