@@ -24,7 +24,7 @@ def main(out):
             q=anim.mat_quat(R[:,i]); s=np.sign((q[1:]*q[:-1]).sum(1)); s[s==0]=1; q[1:]*=np.cumprod(s)[:,None]; q*=np.sign(q[0,3]) or 1
             if anim.ANIMS[nm][2]: q[-1]=q[0]*np.sign((q[0]*q[-2]).sum())
             sa.append(dict(input=ti,interpolation='LINEAR',output=add(q.astype('<f4'),5126,'VEC4'))); ch.append(dict(sampler=len(sa)-1,target=dict(node=off+i,path='rotation')))
-            if np.abs(tr[:,i]).max()>1e-7: x=np.array(j['nodes'][off+i]['translation'])+tr[:,i]; sa.append(dict(input=ti,interpolation='LINEAR',output=add(x.astype('<f4'),5126,'VEC3'))); ch.append(dict(sampler=len(sa)-1,target=dict(node=off+i,path='translation')))
+            if b_ in('hips','chest'): x=np.array(j['nodes'][off+i]['translation'])+tr[:,i]; sa.append(dict(input=ti,interpolation='LINEAR',output=add(x.astype('<f4'),5126,'VEC3'))); ch.append(dict(sampler=len(sa)-1,target=dict(node=off+i,path='translation')))
         j['animations'].append(dict(name=nm,channels=ch,samplers=sa))
     b.extend(b'\0'*(-len(b)%4)); j['buffers']=[dict(byteLength=len(b))]; js=json.dumps(j,separators=(',',':')).encode(); js+=b' '*(-len(js)%4)
     open(out,'wb').write(struct.pack('<III',0x46546C67,2,28+len(js)+len(b))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(b),0x004E4942)+bytes(b)); print(out,round((28+len(js)+len(b))/1e6,2),'MB 骨',n)

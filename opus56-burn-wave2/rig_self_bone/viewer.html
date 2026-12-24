@@ -70,7 +70,7 @@ function view(az = 0, el = 4, target = [0, .64, 0], height = 1.62) {            
   controls.target.set(...target); camera.position.set(target[0] + d * Math.sin(a) * Math.cos(e), target[1] + d * Math.sin(e), target[2] + d * Math.cos(a) * Math.cos(e)); controls.maxDistance = Math.max(6, d * 1.5); controls.update();
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize(); view(14, 5);
+addEventListener('resize', resize); resize(); view(14, 5, [0, .5, 0], 1.86);
 
 let mixer, actions = {}, now = null, helper, mesh, frozen = false; const buttons = [...document.querySelectorAll('nav button')];
 function play(name) {

@@ -53,7 +53,7 @@ def idle(t,T=4.):
     p.set('hips',rz(1.5*sw)@ry(1.6*np.sin(w+.5))@rx(.4*np.cos(w)))
     p.set('spine',rz(-1.3*sw)@rx(.8-1.1*br)); p.set('chest',rz(-1.1*sw)@ry(-1.2*np.sin(w+.3))@rx(-1.9*br)); p.t[IX['chest']]=[0,.0032*br,.0016*br]
     p.set('neck',rx(1.3*br-.4)@rz(.9*np.sin(w-.5))); p.set('head',ry(3.4*np.sin(w-.6))@rz(1.8*np.sin(w-.9))@rx(1.4*br-.6+1.0*np.sin(w-1.)))
-    lag=.5-.5*np.cos(w-.45); aL=arm_down(clav=9.8-3.6*br,abd=66.5-1.8*lag+1.0*sw,swing=3+1.6*np.sin(w-.7),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.1),curl=15+3*np.sin(w-1.4)); aR=arm_down(clav=9.8-3.6*br,abd=66.5-1.8*lag-1.0*sw,swing=3+1.6*np.sin(w-1.0),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.4),curl=15+3*np.sin(w-1.7))
+    lag=.5-.5*np.cos(w-.45); aL=arm_down(clav=9.8-3.6*br,abd=66.5+3.0*br-1.6*lag+1.0*sw,swing=3+1.6*np.sin(w-.7),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.1),curl=15+3*np.sin(w-1.4)); aR=arm_down(clav=9.8-3.6*br,abd=66.5+3.0*br-1.6*lag-1.0*sw,swing=3+1.6*np.sin(w-1.0),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.4),curl=15+3*np.sin(w-1.7))
     put_arm(p,aL,'L'); put_arm(p,aR,'R'); info=[]
     for S,g in(('L',1),('R',-1)): F=ry(g*YAW); info.append(leg_ik(p,S,np.array([g*STANCE,FOOT[1],FOOT[2]+.002]),F,pole=ry(g*YAW)@np.array([0,0,1.])))
     return p,info
