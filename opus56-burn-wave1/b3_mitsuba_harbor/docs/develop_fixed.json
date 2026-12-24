@@ -47,5 +47,12 @@
   "neutral_shift": 0,
   "pixels": 5760000,
   "spp": 8
+ },
+ "02_full_no_princess": {
+  "chroma_floor": 24520,
+  "light_clip": 8712,
+  "neutral_shift": 0,
+  "pixels": 8294400,
+  "spp": 16
  }
 }
