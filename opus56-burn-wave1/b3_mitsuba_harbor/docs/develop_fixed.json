@@ -33,5 +33,12 @@
   "neutral_shift": 0,
   "pixels": 8294400,
   "spp": 16
+ },
+ "04_face": {
+  "chroma_floor": 14030,
+  "light_clip": 3348,
+  "neutral_shift": 0,
+  "pixels": 5760000,
+  "spp": 16
  }
 }
