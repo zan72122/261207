@@ -37,7 +37,7 @@ def island(r=.22):
     from scipy.ndimage import gaussian_filter,map_coordinates
     x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1);ny,nx=Z.shape;sg=lambda m:m/r
     d=nt.edt(Z<.15)*r;lee=.5+.5*np.cos(np.arctan2(Y/20,X/45)-2.5);wd=np.clip(.10+4.6*lee**2*(.55+1.3*nt.fbm(P,1/9.,3,seed=86))+.9*nt.fbm(P,1/5.,3,seed=87),.06,6.)   # 岸の氷: 風下に広く、風上はほぼ無し(監査E2-140)
-    ice=.47-.06*np.exp(-d/.6)+.30*nt.fbm(P,1/3.,4,seed=81)-.40*d/np.maximum(wd,.3)-1.5*(1-ss(.22,.80,wd));ice=gaussian_filter(ice,sg(.22))+.035*nt.fbm(P,1/1.3,2,seed=82)
+    ice=.55-.06*np.exp(-d/.6)+.30*nt.fbm(P,1/3.,4,seed=81)-.40*d/np.maximum(wd,.3)-1.5*(1-ss(.22,.80,wd));ice=gaussian_filter(ice,sg(.22))+.035*nt.fbm(P,1/1.3,2,seed=82)
     dx=nt.fbm(np.stack([X,Y,Z*2],-1),1/1.6,3,seed=83);dy=nt.fbm(np.stack([X,Y,Z*2],-1),1/1.6,3,seed=84);a=ss(.6,1.6,Z)*.22;XX,YY=X+dx*a,Y+dy*a
     I=np.arange(nx*ny).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);tri=lambda q:np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])
     base=np.stack([XX.ravel(),YY.ravel(),Z.ravel()],-1);rk=MB(7);rk.raw(base,tri(q[Z.ravel()[q].max(1)>-.24]),'rock')

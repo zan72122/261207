@@ -274,7 +274,7 @@ def stone_mesh(mb,x,y,q,log=print):
     """雪から顔を出す石を1個ずつ、石の形に沿った極座標の網で作る。高さは stones() と同じ式。裾は雪の下まで続く"""
     h=lambda a,b:(lambda v:v-np.floor(v))(np.sin(a*127.1+b*311.7)*43758.5453);fz=lambda X,Y:map_coordinates(q['floor'],[(Y-Y0)/(y[1]-y[0]),(X-X0)/(x[1]-x[0])],order=1,mode='nearest');n=0
     I=q['keys']//65536-4096;J=q['keys']%65536-32768;yc=(J+.5)*.158
-    for a_,b_,nr_,nf in((-9.,1.4,9,44),(1.4,4.4,8,32),(4.4,99.,6,22)):
+    for a_,b_,nr_,nf in((-9.,1.4,9,36),(1.4,4.4,8,26),(4.4,99.,6,18)):
         k=(yc>=a_)&(yc<b_)
         if not k.any(): continue
         i,j=I[k][:,None,None].astype(float),J[k][:,None,None].astype(float);r1,r2,r3,r4=[h(i+17*c,j+5*c) for c in range(4)];ro=np.concatenate([[.30],1-(1-.30)*(1-np.linspace(0,1,nr_)[1:])**1.7])[None,:,None];ph=np.linspace(0,2*np.pi,nf,endpoint=False)[None,None,:]
