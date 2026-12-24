@@ -6,8 +6,8 @@ ST = chsp(CH, 90); SS = Q.arclen(ST); st = lambda s: np.array([np.interp(s, SS, 
 def bank(s, g, lev=.42, far=9.):
     """流れの芯から g 側（+1=左岸/南西, -1=右岸/北東）へ、地面が水面より lev 高くなる所までの距離"""
     c, d = st(s), sd(s); n = np.array([-d[1], d[0]]) * g; return next((u for u in np.arange(1.2, far, .1) if H(*(c + n * u)) > lev), far)
-[Z.block(*q, 3.6) for q in ST[::3]]; Z.block(*ST[-1], 6.2); wet = lambda x, y: float(T.channel('water', np.array([x]), np.array([y]))[0]) > .3
-WS = 13.5; (WX, WY), dw = st(WS), sd(WS); ZC, HA = 3.40, 5.85  # 水車は流れの上。水道橋は北側に沿い、流れをまたいで南西の砂丘の裾へ渡る
+[Z.block(*q, 3.6) for q in ST[::3]]; Z.block(*ST[-1], 6.2)
+WS = 13.5; WX, WY = st(WS); ZC, HA = 3.40, 5.85  # 水車は流れの上。水道橋は北側に沿い、流れをまたいで南西の砂丘の裾へ渡る
 def reach(psi): f = loc(WX, WY, psi); return next((u for u in np.arange(18, 36, .25) if H(*f(1.9 - u, 1.78)) > HA - .02), 60.)
 PSI = min(np.arange(8., 27., 1.), key=lambda q: reach(q) + .35 * abs(q - 17)); HILL = reach(PSI) < 37; LA = reach(PSI) if HILL else 26.4; w2 = loc(WX, WY, PSI)  # 丘に届かない地形なら、配水塔と水の階段で地面へ下ろす
 def g(u): x, y = w2(1.9 - np.asarray(u, float), 1.78 + 0. * np.asarray(u, float)); return T.height(x, y)
@@ -49,7 +49,7 @@ for k in range(4):
 world('quay', Q.blocks(np.concatenate(B), np.concatenate(S), None, 6, mat='rock_pale')); QX = lambda y: float(np.interp(y, q[:, 1], q[:, 0]))
 P('water_steps', K.stairs(2.0, .34, .22, 5, 'rock_pale', .8)); Z.put('water_steps', QX(-1.) + 1.5, -1., z=QT - 1.12, yaw=90)
 # 東屋（泉を見る）
-PX, PY = QX(2.) - 4.4, 1.6; P('pavilion', Q.pavilion(2.5, 2.9), 'building', parts=[dict(name='lantern', type='lamp', pos=(0, 0, 3.5), size=(.3, .3, .5), interact=dict(pos=(0, 0, 2.2), action='light'))]); zp = max(H(PX, PY), QT - .1); Z.put('pavilion', PX, PY, z=zp - .10, yaw=80); Z.block(PX, PY, 3.9); fl = zp - .10 + .64
+PY = 9.6; PX = QX(PY) - 4.3; P('pavilion', Q.pavilion(2.5, 2.9), 'building', parts=[dict(name='lantern', type='lamp', pos=(0, 0, 3.5), size=(.3, .3, .5), interact=dict(pos=(0, 0, 2.2), action='light'))]); zp = max(H(PX, PY), QT - .1); Z.put('pavilion', PX, PY, z=zp - .10, yaw=80); Z.block(PX, PY, 3.9); fl = zp - .10 + .64
 P('rug_a', K.box(1.9, 1.5, .03, .008, 'carpet') + sum([K.box(.02, .10, .012, 0, 'rope').move(x, s * .79, .005) for x in np.arange(-.9, .95, .1) for s in (-1, 1)], K.Mesh())); Z.put('rug_a', PX, PY, z=fl, yaw=80); Z.put('tray', PX, PY, z=fl + .03, yaw=20); Z.mark('small', 'a/東屋の茶盆', PX, PY, fl + .1, 2)
 for k, a in enumerate((20, 150, 260)): Z.put(CUSH[k], PX + .75 * math.cos(math.radians(a)), PY + .75 * math.sin(math.radians(a)), z=fl + .02, yaw=a)
 man('sit_c', PX - .75, PY + .3, WX + 6, WY - 25, z=fl + .06); Z.mark('mid', 'a/瓦屋根の東屋', PX, PY, 3, 6)
@@ -59,7 +59,7 @@ def terrace(cx, cy, w, d, yaw, crop):
     """斜面に水平な畑をつくる: 低い側に石の土留め、畝、作物の列"""
     f = loc(cx, cy, yaw); c = np.array([f(*p) for p in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2), (0, 0), (0, d / 2), (0, -d / 2))]); h = T.height(c[:, 0], c[:, 1]); top = float(h.max()) + .06
     if top - h.min() > 1.7 or TR.shore(c[:, 0], c[:, 1]).min() < 1.6: return False
-    u, v = np.meshgrid(np.linspace(-w / 2, w / 2, int(w / .15)), np.linspace(-d / 2, d / 2, 12), indexing='ij'); x, y = f(u, v); zz = top + .055 * np.sin(u * 2 * np.pi / .62) + .012 * np.sin(v * 9 + u * 3); world('soil', K.grid(np.stack([x, y, zz], -1), mat='adobe_dark').tint(-.22)); ring = np.array([f(*p) for p in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2), (-w / 2, -d / 2))]); world('drywall', Q.masonry(Q.resample(ring, .3), T.height, lambda s, a, b: top + .24 + .06 * np.sin(s * 2.1), .42, .30, .74, int(r.integers(9999)), ('rock', 'rock_pale')[int(r.random() < .5)], deep=.35, miss=.02))
+    u, v = np.meshgrid(np.linspace(-w / 2, w / 2, int(w / .15)), np.linspace(-d / 2, d / 2, 12), indexing='ij'); x, y = f(u, v); zz = top + .055 * np.sin(u * 2 * np.pi / .62) + .012 * np.sin(v * 9 + u * 3); world('soil', K.grid(np.stack([x, y, zz], -1), mat='adobe_dark').tint(-.22)); ring = np.array([f(*p) for p in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2), (-w / 2, -d / 2))]); world('drywall', Q.masonry(Q.resample(ring, .3), T.height, lambda s, a, b: top + .24 + .06 * np.sin(s * 2.1), .42, .32, .86, int(r.integers(9999)), ('rock', 'rock_pale')[int(r.random() < .5)], deep=.35, miss=.02))
     for a in np.arange(-w / 2 + .47, w / 2 - .2, .62):
         for b in np.arange(-d / 2 + .5, d / 2 - .3, (.36, .52, .95, .8)[crop]):
             if r.random() < .10: continue
@@ -97,15 +97,18 @@ for s in np.arange(1.5, SS[-1] - 1, .55):  # 流れの岸の葦と草花
         if WS - 7 < s < WS + 8 or abs(s - BS) < 2.6 or r.random() < .35: continue
         c = st(s) + np.array([-sd(s)[1], sd(s)[0]]) * gd * (bank(s, gd, .05) + r.uniform(-.2, 1.4)); Z.put((REED if r.random() < .55 else BUSH if r.random() < .4 else GRASS)[int(r.integers(3))], *c, yaw=r.uniform(0, 360), scale=r.uniform(.5, 1.05), sink=.03)
 # 椰子: 水ぎわと水路の近くほど濃い。水車と野営への見通しは空ける
-def grove(x, y): d = TR.shore(x, y); az = np.degrees(np.arctan2(x - 3, y + 61)); v = np.exp(-np.maximum(d - 5, 0) / 17) * (d > 2.2); ds = np.min([np.hypot(x - q[0], y - q[1]) for q in ST[::4]], 0); v = np.maximum(v, .7 * np.exp(-np.maximum(ds - 4.5, 0) / 5) * (ds > 4.2)) * (ds > 3.8); return np.where((az > -25.6) & (y > 4), .0, np.where((az > -29.0) & (y > 6), .30, 1.) * v)
-pts = []; 
+def grove(x, y): d = TR.shore(x, y); az = np.degrees(np.arctan2(x - 3, y + 61)); v = np.exp(-np.maximum(d - 5, 0) / 17) * (d > 2.2); ds = np.min([np.hypot(x - q[0], y - q[1]) for q in ST[::4]], 0); v = np.maximum(v, .7 * np.exp(-np.maximum(ds - 4.5, 0) / 5) * (ds > 4.2)) * (ds > 3.8); return np.where((az > -25.6) & (y > 4) | (az > -32.6) & (y > -3) & (y < PY + 2), .0, np.where((az > -29.0) & (y > 6), .30, 1.) * v)
+pts = []; tall = []
+for _ in range(4000):  # 東屋の後ろに立つ背の高い椰子（全景の左端を縁取る）
+    y, az = r.uniform(12.5, 33), r.uniform(-32.9, -28.6); x = 3 + math.tan(math.radians(az)) * (y + 61)
+    if len(tall) < 6 and Z.free(np.array([x]), np.array([y]))[0] and math.hypot(x - PX, y - PY) > 5 and all(math.hypot(x - u, y - v) > 2.6 for u, v in tall): tall.append((x, y)); Z.put(PALM0[(1, 3)[len(tall) % 2]], x, y, yaw=r.uniform(0, 360), scale=r.uniform(1.1, 1.42)); Z.block(x, y, .6)
 for _ in range(9000):
     x, y = r.uniform(-78, -31), r.uniform(-46, 42)
     if len(pts) >= 74: break
     if r.random() < float(grove(x, y)) and Z.free(np.array([x]), np.array([y]))[0] and all((x - a) ** 2 + (y - b) ** 2 > 2.5 ** 2 for a, b, _ in pts) and H(x, y) < 9.5: pts.append((x, y, 0))
 near = sorted(pts, key=lambda p: math.hypot(p[0] - 3, p[1] + 61)); hero = {p: k for k, p in enumerate(near[:16])}
 for p in pts: lst = PALM0 if p in hero else PALM1; n = lst[int(r.integers(len(lst)))]; Z.put(n, p[0], p[1], yaw=r.uniform(0, 360), scale=r.uniform(.78, 1.2), tint=tuple(np.clip(1 + r.normal(0, .05, 3), .85, 1.15))); Z.block(p[0], p[1], .5)
-npalm = len(pts); Z.mark('mid', 'a/椰子の木立', *near[5][:2], None, 12, f'{npalm}本')
+npalm = len(pts) + len(tall); Z.mark('mid', 'a/椰子の木立', *near[5][:2], None, 12, f'{npalm}本')
 for x, y, _ in pts:  # 根元の輪: 落ち葉・若木・水鉢の土手
     if r.random() < .35: Z.put(SPROUT, x + r.uniform(-1.3, 1.3), y + r.uniform(-1.3, 1.3), yaw=r.uniform(0, 360), scale=r.uniform(.6, 1.2))
 P('frond_fallen', K.join([Q.tube([(-1.1, 0, .05), (0, .06, .12), (1.2, .2, .04)], [.03, .022, .006], 5, 'palm_dry')] + [K.box(.42, .035, .008, 0, 'palm_dry').tint(r.uniform(-.2, .2)).move(.2, 0, 0).rot('z', g * r.uniform(45, 62)).move(-.75 + k * .075, .03 + k * .004, .06) for k in range(25) for g in (-1, 1)])); [Z.put('frond_fallen', x + r.uniform(-1.6, 1.6), y + r.uniform(-1.6, 1.6), yaw=r.uniform(0, 360)) for x, y, _ in pts if r.random() < .5]

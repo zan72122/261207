@@ -80,7 +80,8 @@ for (x, y), (n, jp) in zip(spots, jobs):
     if n == 'kitchen': man('gate_m', *f(.1, .0), *f(.1, 1.2)); small('b', '粉挽きの籠', BASK[1], *f(1.2, -.2))
 # --- 痕跡: 古い焚き火の跡、足跡、轍
 P('oldfire', Q.firering(4, False), None)
-for k in range(3): a = 2.2 + k * 2.1; x, y = FX + 11 * math.cos(a), FY + 9 * math.sin(a); put('oldfire', x, y, k * 50); k == 0 and Z.mark('trace', 'b/古い焚き火の跡', x, y, None, 3)
+of = [(FX + q * math.cos(a), FY + q * math.sin(a)) for q in (11, 13, 15) for a in np.arange(0, 6.2, .3)]; of = [p for p in of if Z.free(np.array([p[0]]), np.array([p[1]]))[0] and math.hypot(p[0] + 66.7, p[1] - 111.5) > 14.5]
+for k in range(3): x, y = of[(k * len(of)) // 3]; put('oldfire', x, y, k * 50); k == 0 and Z.mark('trace', 'b/古い焚き火の跡', x, y, None, 3)
 steps(spline([(FX + 3.2, FY - 1), (FX + 7, FY - 9), (-43, 74), (-42, 58)], 40), fade=.05); steps(spline([(CX + 5, CY), (FX - 4, FY + 2), ], 20)); steps(spline([(hx, hy - 5), (hx + (CX - hx) * .5 + 3, hy + (CY - hy) * .5), (CX + 4.5, CY + 2.5)], 40), 'hoof', .62, .42); Z.mark('trace', 'b/らくだの足跡の列', (hx + CX) / 2, (hy + CY) / 2, None, 5)
 # 流れの水場: 野営のらくだが岸に並んで飲む
 for k, s in enumerate((BS + 5.5, BS + 8.3, BS + 11.0, BS + 13.4)): d, n = sd(s), np.array([sd(s)[1], -sd(s)[0]]); p = st(s) + n * (bank(s, -1, .12) + 1.55); beast(('drink', 'drink', 'stand', 'drink')[k], *p, face(*p, *st(s)) + r.uniform(-10, 10), scale=r.uniform(.94, 1.05), tint=tuple(np.clip(1 + r.normal(0, .06, 3), .8, 1.15)))

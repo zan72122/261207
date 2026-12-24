@@ -7,10 +7,10 @@ from core.oklch import oklch
 from core.zone import Zone, tint
 from render.shots import sight as _sight
 from zones.z1_town import arch as A, houses as H, props as P, marks as M
-SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 20; Z = Zone('z1_town', seed=SEED); r = Z.r; T = Z.T; hgt = lambda x, y: T.height(x, y); LOG = []; rad, deg = math.radians, math.degrees
+SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 22; Z = Zone('z1_town', seed=SEED); r = Z.r; T = Z.T; hgt = lambda x, y: T.height(x, y); LOG = []; rad, deg = math.radians, math.degrees
 def sight(x, y):
     """頂の上限: 都の見える筋（共通の規則）に加え、全景から楼閣の胴と外階段が見えるよう、その手前の家並みを低く抑える"""
-    x, y = np.asarray(x, float), np.asarray(y, float); a = np.degrees(np.arctan2(x - 3, y + 61)); return np.where((a > -19.2) & (a < -9.4) & (y < 24), np.minimum(_sight(x, y), 8.3), _sight(x, y))
+    x, y = np.asarray(x, float), np.asarray(y, float); a = np.degrees(np.arctan2(x - 3, y + 61)); return np.where((a > -17.4) & (a < -10.6) & (y < 24), np.minimum(_sight(x, y), 8.3), _sight(x, y))
 def zone(x, y): return 'b' if y < 2 or (y < 16 and x > -6) and not (x > 8 and y > 5) else ('a' if x < 1 and y < 40 else 'c')
 def face(dx, dy): return deg(math.atan2(dx, -dy))  # 正面(-y)を (dx,dy) へ向ける yaw
 def world(x, y, yaw, u, v): c, s = math.cos(rad(yaw)), math.sin(rad(yaw)); return x + u * c - v * s, y + u * s + v * c
@@ -53,7 +53,8 @@ def ok_site(q, gap=.38, lane=HW, shore=2.9):
     if ((np.abs(u) < q[3] + lane) & (np.abs(v) < q[4] + lane)).any(): return False
     return not any(hit(q, b, gap) for b in RECT)
 def reserve(x, y, yaw, hw, hd): RECT.append((x, y, yaw, hw, hd))
-reserve(*TOWER, 0, 6.1, 6.1); reserve(*GATE, 0, 5.5, 1.4); reserve(BATH[0], BATH[1], 38, 5.2, 5.0); reserve(*NG, 0, 5., 2.2); reserve(*YARD, 0, 4.3, 3.7); reserve(*WELL, 0, 2.2, 2.2)
+reserve(*TOWER, 0, 6.1, 6.1); reserve(*GATE, 0, 5.5, 1.4); reserve(BATH[0], BATH[1], 38, 5.2, 5.0); reserve(*NG, 0, 5., 2.2); reserve(*YARD, 0, 4.3, 3.7); reserve(*WELL, 0, 2.2, 2.2); reserve(WELL[0] + 3.6, WELL[1] + 2.9, 0, .9, .9); reserve(NG[0] - 5.6, NG[1] - 3.4, 20, .9, 1.6)
+T_PALMS = [('palm_a', TOWER[0] - 6.8, TOWER[1] - 5.5), ('palm_b', TOWER[0] - 5.2, TOWER[1] - 8.2), ('palm_a', TOWER[0] + 8.2, TOWER[1] + 5.6)]; [reserve(x, y, 0, .8, .8) for _, x, y in T_PALMS]
 # ---- 目玉 ----
 def ground_fn(x0, y0, yaw, zf, sc=1.):
     def g(u, v): X, Y = world(x0, y0, yaw, np.asarray(u, float) * sc, np.asarray(v, float) * sc); return (hgt(X, Y) - zf) / sc
@@ -78,10 +79,10 @@ def try_house(x, y, yaw, w, d, tall=False):
     for sd, s in sorted((('right', 1), ('left', -1)), key=lambda _: r.random()):  # 外階段の分の余地
         X, Y = world(x, y, yaw, s * (w / 2 + .5), 0)
         if d > 4.5 and ok_site((X, Y, yaw, .5, d / 2), .25, .5, 3.2): side = sd; break
-    i = len(HOUSES); u = float(r.uniform(-.25, .25) * w); fx, fy = world(x, y, yaw, u, -d / 2 - .7); zf = float(hgt(fx, fy)) + r.uniform(.12, .34); c = corners(q); cap = float(np.min(sight(c[:, 0], c[:, 1]))) - .25 - zf; m = WALLS[(i * 7 + int(r.integers(3))) % len(WALLS)]
-    opts = ['flat2', 'flat2', 'bay', 'badgir', 'dome', 'vault', 'flat1', 'domes', 'crown2', 'dome2'] if not tall else ['tall', 'tall', 'crown2', 'dome2', 'bay']; r.shuffle(opts); opts = [o for o in opts if [h.kind for h in HOUSES].count(o) < 6] + ['flat1']
+    i = len(HOUSES); u = float(r.uniform(-.25, .25) * w); fx, fy = world(x, y, yaw, u, -d / 2 - .7); zf = float(hgt(fx, fy)) + r.uniform(.12, .34); c = corners(q); cap = float(np.min(sight(c[:, 0], c[:, 1]))) - .25 - zf; m = ['plaster_rose', 'adobe', 'plaster', 'plaster_sky', 'adobe_pale', 'plaster_saffron', 'plaster_lilac', 'adobe'][i] if i < 8 else WALLS[(i * 7 + int(r.integers(3))) % len(WALLS)]
+    opts = ['flat2', 'flat2', 'bay', 'badgir', 'dome', 'vault', 'domes', 'crown2', 'dome2'] if not tall else ['tall', 'tall', 'crown2', 'dome2', 'bay']; r.shuffle(opts); opts = [o for o in opts if [h.kind for h in HOUSES].count(o) < 6] + ['flat1']
     for o in opts:
-        h0 = r.uniform(2.9, 3.4); h1 = r.uniform(2.6, 2.95); fl = dict(flat2=[h0, h1], bay=[h0, h1 + .1], badgir=[h0], dome=[h0], vault=[h0], flat1=[h0], domes=[h0], crown2=[h0, h1], dome2=[h0, h1], tall=[h0, h1, h1 * .96])[o]; est = sum(fl) + dict(badgir=3.8, dome=.8 + min(w, d) * .4 * 1.75, vault=1.3, dome2=2.9, domes=2.).get(o, .95)
+        h0 = r.uniform(2.9, 3.4); h1 = r.uniform(2.6, 2.95); fl = dict(flat2=[h0, h1], bay=[h0, h1 + .1], badgir=[h0], dome=[h0], vault=[h0], flat1=[h0], domes=[h0], crown2=[h0, h1], dome2=[h0, h1], tall=[h0, h1, h1 * .96])[o]; est = sum(fl) + dict(badgir=3.8, dome=.8 + min(w, d) * .4 * 1.75, vault=1.3, dome2=2.9, domes=1.7).get(o, .95)
         if est > cap: continue
         b = H.house(SEED * 1000 + i * 13 + 1, w, d, fl, m, dict(badgir='badgir', dome='dome', vault='vault', domes='domes', dome2='dome', tall=str(r.choice(['flat', 'dome']))).get(o, 'flat'), ground_fn(x, y, yaw, zf), T, (x, y, yaw, zf), 'wood' if r.random() < .6 else 'wood_dark', u, .5, side if o in ('flat1', 'flat2', 'bay', 'crown2', 'dome2', 'badgir') else None, o == 'bay' or (o == 'tall' and r.random() < .6), str(r.choice(['step', 'round', 'tri'])) if o in ('crown2', 'dome') and r.random() < .8 else None, o == 'tall', dopen=float(r.choice([0, 0, 0, 38])))
         if b.topz > cap: continue
@@ -136,7 +137,7 @@ def _drift(): u = np.linspace(-1, 1, 25); X, Y = np.meshgrid(u, u, indexing='ij'
 # ---- 屋上と戸口の飾り ----
 def dress():
     for i, b in enumerate(HOUSES):
-        W = lambda u, v: world(b.x, b.y, b.yaw, u, v); zn = zone(b.x, b.y); cap = float(sight(b.x, b.y))
+        W = lambda u, v: world(b.x, b.y, b.yaw, u, v); zn = zone(b.x, b.y); cap = float(_sight(b.x, b.y))
         for (x0, x1, y0, y1, z) in b.anch:
             w, d = x1 - x0, y1 - y0; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; zz = b.zf + z; pool = ['laundry', 'bed', 'tea', 'dovecote', 'plants', 'tray', 'jars', 'rug']; r.shuffle(pool); used = 0
             for o in pool:
@@ -165,7 +166,7 @@ def dress():
         if not any(hit((X, Y, b.yaw + 90, .8, .3), q) for q in RECT if abs(q[0] - b.x) > .01):
             c = i % 4; g0 = float(hgt(X, Y))
             if c == 0: put('firewood', *W(sd * (b.w / 2 + .06), .3), None, b.yaw - 90 * sd, '積んだ薪', foot=.5); OCC.append((X, Y, g0, .8))
-            elif c == 1: Lh = b.zf + b.fp[0] * 0 + 3.4 - g0; X, Y = W(sd * (b.w / 2 + .75), -.4); Z.put('ladder', X, Y, None, rot=(-13, 0, b.yaw + 90 * sd), scale=1.02); log('small', '立てかけた梯子', X, Y, g0 + 1.6, 3)
+            elif c == 1: Lh = b.zf + b.fp[0] * 0 + 3.4 - g0; X, Y = W(sd * (b.w / 2 + .75), -.4); (Z.put('ladder', X, Y, None, rot=(-13, 0, b.yaw + 90 * sd), scale=1.02), log('small', '立てかけた梯子', X, Y, g0 + 1.6, 3), OCC.append((X, Y, g0, .4))) if fits(X, Y, g0, .3, True) else None
             elif c == 2: tput('crates', *W(sd * (b.w / 2 + .62), .3), None, b.yaw + 90, '木箱と果物', .6, foot=.4)
         if i % 3 == 0: v = b.u - s * 1.45; v = np.clip(v, -b.w / 2 + .7, b.w / 2 - .7); (put('vine_a' if i % 2 else 'vine_b', *W(v, fy - .02), min(b.zf, float(hgt(*W(v, fy - .2)))), b.yaw, 'ブーゲンビリア', R=4, tint=(1, 1, 1)) if abs(v - b.u) > 1.2 else None)
 # ---- 道と階段・敷石 ----
@@ -273,7 +274,7 @@ def wall_north():
         for k in (-1, 0, 1): Z.put('drift', *(c[i + k * 3] - n[i] * (.9 + .2 * k) * (1 if nm == 'wall_w' else -1)), sink=.05, yaw=deg(math.atan2(t[i, 1], t[i, 0])) + 10 * k, scale=(1.5, 1.4, 1.3))
 # ---- 植栽と細かな物 ----
 def green():
-    c = [(n, x, y) for n, x, y in (('palm_a', TOWER[0] - 6.8, TOWER[1] - 5.5), ('palm_b', TOWER[0] - 5.2, TOWER[1] - 8.2), ('palm_a', TOWER[0] + 8.2, TOWER[1] + 5.6))]; k = 0
+    c = T_PALMS; k = 0
     for n, x, y in c: put(n, x, y, None, r.uniform(0, 360), '楼閣の椰子', 'mid' if k == 0 else 'small', 6, foot=.3); k += 1; Z.block(x, y, .5)
     m = 0
     for _ in range(900):
@@ -330,7 +331,7 @@ def shades():
         o.append(K.lantern(.36, 'gold').move(0, 0, -.34 - .40)); Z.proto(f'shade_{k}', join(o), type='prop', parts=[dict(name='lamp', type='lamp', pos=(0, 0, -.55), size=(.2, .36, .2), interact=dict(pos=(0, 0, -.6), action='light'))]); Z.put(f'shade_{k}', *p, zz, yw); log('mid', '路地の日よけ', *p, zz - 1, 4); k += 1
     print('日よけ', k)
 def quota():
-    need = dict(landmark=1, mid=7, small=24, trace=5, story=2)
+    need = dict(landmark=1, mid=7, small=24, trace=6, story=2)
     for zn in 'abc':
         for kd, n in need.items():
             q = [l for l in LOG if l['zone'] == zn and l['kind'] == kd]; by = {}
@@ -344,7 +345,18 @@ def quota():
 if __name__ != '__main__': raise SystemExit
 proto_all(); zf, sc, tb = put_tower(); zg = put_gate(); zb, bb = put_bath(); put_north(); yard(); st = market(); town(); dress(); pave(); waterfront(zg); tower_life(zf, sc, tb); back(zb, bb); lamps(); town_strings(); shades()
 for b in HOUSES: log('mid', {'badgir': '風の塔の家', 'dome': '丸屋根の家', 'vault': '蒲鉾屋根の家', 'domes': '双子屋根の家', 'tall': '塔の家', 'bay': '張り出し窓の家', 'dome2': '二階の丸屋根の家'}.get(b.kind, '段の家'), b.x, b.y, b.zf + 2.5, 7)
-for zn in 'abc': q = [b for b in HOUSES if zone(b.x, b.y) == zn][:3]; [log('trace', t, *world(b.x, b.y, b.yaw, u * b.w, -.5 * b.d * v), b.zf + 1., 3) for b, t, u, v in zip(q, ('壁の繕いと煉瓦の露出', '風下に寄せた吹きだまり', '樋の下の雨染み'), (0, -.55, 0), (1, 0, 1))]
+def traces():
+    """実際に作った傷みの位置を記録する（小区画ごとに種類を変えて2つ＋風下の吹きだまり）"""
+    for zn in 'abc':
+        seen = set(); H_ = sorted([b for b in HOUSES if zone(b.x, b.y) == zn], key=lambda b: b.y)
+        for b in H_:
+            for nm, u, v, z in b.tr:
+                X, Y = world(b.x, b.y, b.yaw, u, v)
+                if nm in seen or len(seen) >= 3 or z + b.zf < float(hgt(X, Y)) + .3 or any(hit((X, Y, 0, .3, .3), q) for q in RECT if abs(q[0] - b.x) > .01): continue
+                seen.add(nm); log('trace', nm, X, Y, b.zf + z, 3, '', zn)
+        for b in H_[:1]:
+            nm = max((((sx * math.cos(rad(b.yaw)) - sy * math.sin(rad(b.yaw))) * -.94 + (sx * math.sin(rad(b.yaw)) + sy * math.cos(rad(b.yaw))) * -.34, sx, sy) for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)))); X, Y = world(b.x, b.y, b.yaw, nm[1] * (b.w / 2 + .3), nm[2] * (b.d / 2 + .3)); log('trace', '壁の風下に寄せた吹きだまり', X, Y, None, 4, '', zn)
+traces()
 green(); links(); quota(); s = Z.save() if 'dry' not in sys.argv else {}; print('敷石', sum(len(Z.place[f'flag_{k}']) for k in range(4)), '人と動物', sum(len(Z.place[n]) for n, p in Z.protos.items() if p['type'] == 'character'))
 
 if 'map' in sys.argv:

@@ -78,7 +78,7 @@ class Shell:
             c = C[I]
             if k is None: n = len(c); s.o.append(K.quads(c.reshape(-1, 3), np.arange(n * 4).reshape(n, 4), names=[mt['wall']])); continue
             t = dict(kind='win', shape='arch', deep=.45, frame=.0, bars=0, w=1.2, h=2.2, z=1.2, pane=None); t.update(dict(k)); W = round(float(np.median(np.linalg.norm(c[:, 1] - c[:, 0], axis=1))) * 2) / 2 or .5; H = round(float(np.median(np.linalg.norm(c[:, 3] - c[:, 0], axis=1))) * 2) / 2 or .5
-            w = min(t['w'], W * (.86 if t['kind'] != 'twin' else .42)); z = min(t['z'], max(H - t['h'] - .25, 0) if t['z'] > 0 else 0); h = min(t['h'], H - z - .12); p = panel(t['kind'], W, H, round(w, 2), round(h, 2), round(z, 2), t['shape'], t['deep'], t['frame'], t['bars']); pn = t['pane']
+            w = min(t['w'], W * (.86 if t['kind'] != 'twin' else .42)); z = min(t['z'], max(H - t['h'] - .25, 0) if t['z'] > 0 else 0); h = min(t['h'], H - z - .12); p = panel(t['kind'], W, H, round(w, 2), round(h, 2), round(z, 2), t['shape'], t['deep'], t['frame'], t['bars'], 8 if w < 3.5 else 20); pn = t['pane']
             if t['kind'] in ('win', 'twin') and pn is None:
                 l = s.r.random(len(c)) < s.lit; parts = [(l, s.glass), (~l, 'shade')]
             else: parts = [(np.ones(len(c), bool), pn or 'shade')]
@@ -162,8 +162,13 @@ def flatroof(w, d, z, ph=.8, t=.35, mat='adobe', sink=.0, x=0., y=0.):
     """屋上: 胸壁の内側と床"""
     a = K.rbox_outline(w, d, 0); b = K.rbox_outline(w - 2 * t, d - 2 * t, 0); g = np.stack([np.c_[a, np.full(4, z)], np.c_[a, np.full(4, z + ph)], np.c_[b, np.full(4, z + ph)], np.c_[b, np.full(4, z + .05)]], 0); return (K.grid(g, wrapv=True, flip=True, mat=mat) + K.poly(b, z=z + .05, mat=mat)).move(x, y, 0)
 def pt(**k): return tuple(sorted(k.items(), key=lambda q: q[0]))
+def leafy(r=1., seed=0, n=10, mat='leaf_green', flower=None):
+    """遠目でも詰まって見える茂み: 芯の塊＋大きめの葉（1枚ずつ立体）"""
+    g = np.random.default_rng(seed); m = int(26 + n * 6); d = g.normal(size=(m, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); d[:, 2] = np.abs(d[:, 2]) * .95; b = 1 + .22 * np.sin(d[:, 0] * 5 + seed) * np.cos(d[:, 1] * 4 + seed * 2); c = d * (r * .80 * b * g.uniform(.92, 1.12, m))[:, None]; t = np.cross(d, g.normal(size=(m, 3))); t /= np.linalg.norm(t, axis=1, keepdims=True); q = np.cross(d, t); z = r * .21 * g.uniform(.7, 1.3, m)[:, None]; V = np.stack([c - t * z, c - q * z * .5 + d * z * .4, c + q * z * .5 + d * z * .4, c + t * z + d * z * .3, c - d * z * .2], 1).reshape(-1, 3); f = np.array([[0, 1, 3], [0, 3, 2], [1, 0, 4], [3, 1, 4], [2, 3, 4], [0, 2, 4]]); core = K.rock(.80 * r, seed, 1, .5, .95, mat).tint(-.30); core.P[:, 2] = np.maximum(core.P[:, 2], -.05 * r); o = [core, Mesh(V, (np.arange(m)[:, None, None] * 5 + f[None]).reshape(-1, 3), names=[mat], T=np.repeat(g.uniform(-.3, .35, m), 5))]
+    if flower: o += [K.dome(r * .09, 'hemi', .9, 5, flower, rings=3).move(*(x * 1.12)) for x in c[:14]]
+    return join(o)
 def vine(w, h, seed=0, mat='leaf_green', flower=None, n=9):
     """壁から垂れるつる草（葉は1枚ずつ立体）。上端 z=0"""
-    m = K.shrub(1., seed, n, mat).warp(lambda P: np.c_[P[:, 0] * w / 2 * (1 - .35 * np.clip(P[:, 2], 0, 1)), P[:, 1] * .28, -P[:, 2] * h + .15]); m.F = m.F[:, ::-1]; r = np.random.default_rng(seed); o = [m]
+    m = leafy(1., seed, n, mat).warp(lambda P: np.c_[P[:, 0] * w / 2 * (1 - .35 * np.clip(P[:, 2], 0, 1)), P[:, 1] * .28, -P[:, 2] * h + .15]); m.F = m.F[:, ::-1]; r = np.random.default_rng(seed); o = [m]
     if flower: o += [K.dome(.13, 'hemi', .8, 5, flower, rings=3).rot('x', 90).move(r.uniform(-.38, .38) * w, -.3, -r.uniform(.05, .75) * h) for _ in range(9)]
     return join(o)

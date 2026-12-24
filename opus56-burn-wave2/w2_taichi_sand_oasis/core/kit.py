@@ -235,9 +235,16 @@ def rock(r=1., seed=0, n=3, rough=.35, flat=.7, mat='rock'):
     V = V * (1 + rough * .10 * _noise(V, 7, seed + 5))[:, None] * g.uniform(.8, 1.2, 3); V[:, 2] *= flat; return Mesh(V * r, F, names=[mat])
 def pot(h=.6, seed=0, mat='terracotta', n=20):
     r = np.random.default_rng(seed); b = r.uniform(.30, .42); p = spline([(.0, 0), (.16, 0), (b * .85, .22), (b, .48), (b * .72, .74), (.13, .88), (.12, .93), (.18, 1.0)], 18); q = p[::-1][:5] * [1, 1] - [.03, .0]; q = np.concatenate([p, q[1:], [[1e-4, .72]]]); q[0, 0] = 1e-4; return lathe(q * h, n, mat)
+def _trunk_scales(c, t, rad, h, seed, lod):
+    """幹をらせんに巻く、古い葉の付け根の切り株。1つずつ楔形の立体"""
+    q = np.random.default_rng(seed + 977); dz = [.115, .20][lod]; per = [7, 5][lod]; n = int(h * .97 / dz * per); k = np.arange(n); z = .02 + k * dz / per; u = np.clip(z / h, 0, 1); R = np.interp(u, t, rad); cx, cy = np.interp(u, t, c[:, 0]), np.interp(u, t, c[:, 1]); a = k * 2 * np.pi / (per + .382) + q.normal(0, .05, n); w = R * 2 * np.pi / per * q.uniform(.42, .56, n); hh = dz * q.uniform(1.15, 1.6, n); ou = R * q.uniform(.13, .30, n) * (1 + 1.2 * smooth01((u - .82) / .18)); ca, sa = np.cos(a), np.sin(a)
+    f = lambda r, s, zz: np.stack([cx + ca * r - sa * s, cy + sa * r + ca * s, zz], -1)
+    V = np.stack([f(R * .90, -w * .30, z - hh * .55), f(R * .90, w * .30, z - hh * .55), f(R * .80, -w, z + hh * .25), f(R * .80, w, z + hh * .25), f(R + ou, -w * .62, z + hh * .45), f(R + ou, w * .62, z + hh * .45), f(R * .84, 0 * w, z + hh * .62)], 1); F = np.array([[0, 1, 5], [0, 5, 4], [0, 4, 2], [1, 3, 5], [2, 4, 6], [4, 5, 6], [5, 3, 6]]); return Mesh(V.reshape(-1, 3), (k[:, None, None] * 7 + F[None]).reshape(-1, 3), names=['palm_trunk'], T=np.repeat(q.uniform(-.22, .20, n), 7))
+def smooth01(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def palm(h=7., seed=0, fronds=26, leaflets=34, lean=.12, dates=True, lod=0):
     """なつめ椰子: 葉柄の跡が重なる幹＋弓なりの葉（小葉は1枚ずつ厚みを持つ）。lod=1 は中景、2 は遠景用"""
     r = np.random.default_rng(seed); leaflets = [leaflets, 18, 9][lod]; fronds = [fronds, 20, 14][lod]; a0 = r.uniform(0, 6.28); L = r.uniform(.3, 1.) * lean; t = np.linspace(0, 1, [26, 12, 6][lod]); c = np.stack([np.cos(a0) * L * h * t ** 1.8, np.sin(a0) * L * h * t ** 1.8, h * t - .8 * (1 - t) * 0], -1); c[0, 2] = -1.0; rad = .19 * (1 - .32 * t) * (h / 7) ** .4 + .10 * np.exp(-t * 14); o = [tube(c, rad * (1 + .10 * (np.arange(len(t)) % 2)), [12, 8, 6][lod], 'palm_trunk')]; top = c[-1]
+    if lod < 2: o.append(_trunk_scales(c, t, rad, h, seed, lod))
     for k in range(fronds):
         u = k / fronds; az = k * 2.39996 + r.normal(0, .12); el = 1.30 - 1.75 * u ** .85 + r.normal(0, .07); Lf = h ** .5 * r.uniform(.92, 1.18) * (.72 + .5 * math.sin(math.pi * min(u + .25, 1))); m = [14, 9, 6][lod]; s = np.linspace(0, 1, m); bend = r.uniform(1.0, 1.5); e = el - bend * s ** 1.4; ds = Lf / (m - 1); dx = np.cos(e) * ds; dz = np.sin(e) * ds; R = np.r_[0, np.cumsum(dx[:-1])]; Z = np.r_[0, np.cumsum(dz[:-1])]; sw = r.normal(0, .12) * s ** 2 * Lf; ca, sa = math.cos(az), math.sin(az); P = np.stack([top[0] + R * ca - sw * sa, top[1] + R * sa + sw * ca, top[2] + Z], -1); dry = u > .86; mt = 'palm_dry' if dry else 'palm_leaf'
         o.append(tube(P, .028 * (1 - .8 * s), [5, 4, 3][lod], mt)); q = np.linspace(.13, .99, leaflets); 

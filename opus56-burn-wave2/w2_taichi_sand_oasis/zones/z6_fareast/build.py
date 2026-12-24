@@ -64,7 +64,7 @@ def ring(name, label, n, lo, hi, side=None, foot=.8, area='a', z=surf, nd=3., si
         a, d = r.uniform(0, 2 * np.pi), lo + (hi - lo) * r.random() ** 1.3; X, Y = d * math.cos(a) * 1.25, d * math.sin(a)
         if side and Y * side > .3 * d: continue
         x, y = [p + q for p, q in zip(cx[:2], rotv(X, Y, cx[2]))]
-        if not free(x, y, foot) or ST.need(x, y) > nd and _ < (250 if foot < 5 else 2000): continue
+        if not free(x, y, foot) or ST.azd(x, y)[0] < 11.3 or ST.need(x, y) > nd and _ < (250 if foot < 5 else 2000): continue
         h = [float(z(x + foot * math.cos(b), y + foot * math.sin(b))) for b in (0, 1.57, 3.14, 4.71)]
         if max(h) - min(h) > slope * 2 * foot: continue
         s = r.uniform(*sc); yw = r.uniform(0, 360); Z.put(name, x, y, z=float(z(x, y)) - sink * s, yaw=yw, scale=s, tint=hue(), **({} if rot is None else dict(rot=(*rot, yw)))); take(x, y, foot); got += 1

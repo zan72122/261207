@@ -1,7 +1,6 @@
 """b: 崖の彫り門・岩窟の町・桟道・つり橋・頂の砦・ふもとの村。崖の面は格子とレイの探索で見つける"""
 def run(G):
-    globals().update({k: v for k, v in G.items() if not k.startswith('__')}); global CF, box3; CF = ST.Cliff(); box3 = []; gate_(); terraces(); caves_(); fort(); village()
-S_ = np.arange(-44, 62, 1.) if 'np' in globals() else None
+    globals().update({k: v for k, v in G.items() if not k.startswith('__')}); global CF, box3; CF = ST.Cliff(); box3 = []; gate_(); terraces(); caves_(); fort(); village(); yard()
 def surfd(x, y, fx, fy, w, zs, n=9, lo=-40, hi=64, st=1.):
     """正面方向 (fx,fy) の家を置く線の各点から、奥へ何 m で岩の高さ z に届くか。戻り値 [高さ][横]"""
     s = np.arange(lo, hi, st); u = np.linspace(-w / 2, w / 2, n); tx, ty = -fy, fx; X = x + tx * u[:, None] - fx * s[None]; Y = y + ty * u[:, None] - fy * s[None]; H = np.maximum.accumulate(Z.h(X, Y), 1); o = []
@@ -16,7 +15,8 @@ def gate_():
     for _ in range(130):
         az, z = r.uniform(21.6, 24.6), r.uniform(94, 106); x, y, d = at(az, z); f = facing(x, y, w=.25); s = surfd(x, y, *f, 98, (z, z + 34, z + 56), 11, st=2.); fr = s[0].min(); sc = np.ptp(s[0]) + .5 * np.clip(s[1].max() - fr - 46, 0, 99) + .5 * np.clip(s[2].max() - fr - 58, 0, 99) + 14 * abs(az - 22.9) + 1.2 * sum(max(0, float(ST.need(x - f[1] * q, y + f[0] * q)) + float(Z.h(x - f[1] * q, y + f[0] * q)) - z) for q in (-44, 0, 44)) + 40 * (f @ np.array([math.sin(math.radians(az)), math.cos(math.radians(az))]) > -.80)
         if best is None or sc < best[0]: best = (sc, x, y, z, f, fr, az)
-    sc, x, y, z, f, fr, az = best; fr -= 1.; GX, GY, GZ, GYAW = x - f[0] * fr, y - f[1] * fr, z, ST.yaw_of(*f); gw = lambda a, b, c=0.: (*np.add((GX, GY), rotv(a, b, GYAW)), GZ + c); print('彫り門', [round(float(q), 1) for q in (GX, GY, GZ, GYAW, az, sc)])
+    sc, x, y, z, f, fr, az = best; mid_ = float(surfd(x, y, *f, 21, (z + 1.,), 9)[0].min()); fr = min(fr - 1., mid_ - 17.5)  # 広間（奥行き16m）に岩が入らない所まで前へ出す
+    GX, GY, GZ, GYAW = x - f[0] * fr, y - f[1] * fr, z, ST.yaw_of(*f); gw = lambda a, b, c=0.: (*np.add((GX, GY), rotv(a, b, GYAW)), GZ + c); print('彫り門', [round(float(q), 1) for q in (GX, GY, GZ, GYAW, az, sc)])
     g = CL.gate(); pw = [dict(name=f'win{k}', type='window', pos=(x_, .4, 9.8), size=(4.2, 9.2, 1.), interact=dict(pos=(x_, -6, 1.5), action='light')) for k, x_ in enumerate((-36.2, -27.6, -18.8, 18.8, 27.6, 36.2))]; P('gate', g, 'building', [dict(name='portal', type='door', pos=(0, 1, 12.7), size=(14, 25.5, 3), interact=dict(pos=(0, -9, 1.5), action='open')), dict(name='moon', type='prop', pos=(0, -5.3, 43.), size=(9.6, 9.6, 2)), dict(name='tholos', type='tower', pos=(0, 16, 60), size=(21, 38, 21))] + [dict(name=f'brazier{k}', type='lamp', pos=(x_, -9.5, 8.6), size=(1.6, 2.2, 1.6), interact=dict(pos=(x_, -12, 1.5), action='light')) for k, x_ in enumerate((-43, -27.6, -9.5, 9.5, 27.6, 43))] + pw); Z.put('gate', GX, GY, z=GZ, yaw=GYAW, tint=tint(-.01, 1.7, 46)); mark('landmark', 'b', '彫り門', *gw(0, -4, 34), 75, '岩山を彫った幅90mの門。列柱・尖頭の大戸口・三日月の破風・円堂')
     D = 38.; foot = float(np.mean([Z.h(*gw(a, -D - 4)[:2]) for a in (-40, -20, 0, 20, 40)])); H = float(np.clip(GZ - foot + 1., 14, 34)); P('court', CL.forecourt(112., D, H), 'building', [dict(name='undergate', type='door', pos=(0, -D - 7, -H + 9.5), size=(8, 15, 1), interact=dict(pos=(0, -D - 12, -H + 1.5), action='open'))]); Z.put('court', GX, GY, z=GZ, yaw=GYAW, tint=tint(-.02, 1.6, 48)); mark('mid', 'b', '前庭と対の大階段', *gw(0, -D - 4, -4), 45, f'前庭の台。左右へ {H:.0f}m 降りる階段'); G_court = (D, H)
     P('camelgod', CL.camel_statue(), 'prop'); [Z.put('camelgod', *gw(s * 25, -21, .05), yaw=GYAW + s * 6, tint=tint(-.03, 1.7, 48)) for s in (-1, 1)]; mark('mid', 'b', '座るらくだの巨像', *gw(-25, -28, 7), 16, '門を守る高さ12mの石のらくだ。首に花輪')
@@ -78,8 +78,8 @@ def terraces():
     env = [CF.env(z)[0] for z in levels]; k = 0  # 段をつなぐ斜めの木の階段
     for li in range(5):
         z0, z1 = levels[li], levels[li + 1]; n = int(math.ceil((z1 - z0) / 2.45))
-        for a0 in (r.uniform(19.4, 21.), r.uniform(21.3, 22.6)):
-            sg = 1 if li % 2 else -1; m = 0
+        for a0 in (r.uniform(19.5, 20.6), r.uniform(21.0, 21.6)):
+            sg = 1 if li % 2 else -1; a0 += .75 * (sg < 0); m = 0
             for i in range(n):
                 a = a0 + math.degrees((i + .5) * 4.2 / 2430) * sg; z = z0 + (i + .5) * (z1 - z0) / n; d = float(min(CF.at(env[li], a) - 4.4, CF.at(CF.env(z)[0], a) - 1.8)); x, y = TR.bearing(a, d); x, y = float(x), float(y); t = math.radians(a); Z.put('walk_u' if sg > 0 else 'walk_d', x, y, z=z, yaw=math.degrees(math.atan2(-math.sin(t), math.cos(t))), scale=(1, 1, (z1 - z0) / n / 2.45), tint=hue(.05, .4)); m += 1
             if k < 2 and li in (1, 3): mark('mid', 'b', '崖の木の階段', x, y, z, 16, '桟道の段と段をつなぐ'); k += 1
@@ -101,14 +101,25 @@ def caves_():
         if d > 2600 or not bool(TR.visible(x, y, z + 6, n=120)[0]): continue
         f = facing(x, y, 8.); s = surfd(x, y, *f, w, (z - 13, z, z + 8), 7, -16, 40, 1.); fr = float(np.percentile(s[1], 12)); x, y = x - f[0] * fr, y - f[1] * fr
         if s[0].max() > fr + .6 or s[2].min() - fr > 13 or clash(x, y, z + 5, w * .8, 12): continue
-        Z.put(f'cave{k}', x, y, z=z, yaw=ST.yaw_of(*f), tint=tint(-.04, 1.8, 42)); box3.append((x, y, z + 5, w, 12)); g += 1
+        Z.put(f'cave{k}', x, y, z=z, yaw=ST.yaw_of(*f), tint=tint(-.05, 1.6, 40)); box3.append((x, y, z + 5, w, 12)); g += 1
         if g % 8 == 1: mark('mid', 'b', '岩窟の窓', x, y, z + 5, 14, '岩に彫った尖頭の窓の列')
     print('岩窟', g)
+def yard():
+    """砦の中庭: 兵の家、天幕、洗濯物、荷、らくだ。塔から離れた平らな所へ投下"""
+    cx, cy, ring_ = FT; V = ring_ - [cx, cy]; ang = np.unwrap(np.arctan2(V[:, 1], V[:, 0])); Ra = np.hypot(*V.T); got = [(cx, cy, 12.)]
+    items = [('villa0', 6.5), ('villa1', 6.5), ('villa2', 6.5), ('villa3', 6.5), ('tent0', 6.), ('tent1', 6.), ('stall', 3.), ('laundry0', 3.), ('camel_sit', 2.4), ('camel_sit', 2.4), ('barrow', 2.), ('crate', 1.6), ('barrel', 1.6), ('pots0', 1.6), ('sacks', 1.6), ('palm_c', 2.), ('palm_a', 2.), ('post', 1.4)] + [('p_stand', 1.2), ('p_staff', 1.2), ('p_carry', 1.2), ('p_kid', 1.2)] * 2; have = set(Z.protos)
+    for nm, rad in items:
+        if nm not in have: print('中庭 なし', nm); continue
+        for _ in range(900):
+            t = r.uniform(ang.min(), ang.max()); lim = float(np.interp(t, *(lambda i: (ang[i], Ra[i]))(np.argsort(ang)))); q = r.uniform(12, max(lim - rad - 3.5, 12.1)); x, y = cx + q * math.cos(t), cy + q * math.sin(t); e = np.arange(8) * math.pi / 4
+            if q + rad + 3 > lim or any(math.hypot(x - a, y - b) < c + rad for a, b, c in got) or np.ptp(Z.h(x + rad * np.cos(e), y + rad * np.sin(e))) > (1.6 if rad > 3 else .9): continue
+            got.append((x, y, rad)); a = r.uniform(0, 360) if rad < 3 else math.degrees(math.atan2(-(x - cx), y - cy)) + 180 + r.normal(0, 12); Z.put(nm, x, y, yaw=a, foot=rad * .5, tint=hue(.03, .6)); break
+    print('中庭', len(got) - 1, '/', len(items))
 def fort():
     """頂の平らな所の縁を探って城壁を回し、張り出しに塔を立てる"""
     az = np.arange(20.8, 23.6, .1); t8 = np.arange(8) * math.pi / 4; bst = max((float(Z.h(TR.bearing(a, d)[0] + 26 * np.cos(t8), TR.bearing(a, d)[1] + 26 * np.sin(t8)).min()) - .01 * (d - 2510), a, d) for a in az for d in np.arange(2500, 2580, 8.)); cx, cy = [float(q) for q in TR.bearing(bst[1], bst[2])]; t = np.linspace(0, 2 * np.pi, 73); R = []
     for a in t: s = np.arange(6, 62, 1.); h = Z.h(cx + s * np.cos(a), cy + s * np.sin(a)); bad = h < float(Z.h(cx, cy)) - 5; R.append(s[np.argmax(bad)] if bad.any() else 62.)
-    R = np.array(R); R = ST.nd.gaussian_filter1d(ST.nd.minimum_filter1d(R, 5, mode='wrap'), 1.6, mode='wrap') - 3.5; R[-1] = R[0]; ring_ = np.stack([cx + R * np.cos(t), cy + R * np.sin(t)], -1); g0 = float(Z.h(cx, cy)); m, top = CL.fort_wall(Z, ring_, g0, cx, cy, 9.); P('fortwall', m, 'building'); Z.put('fortwall', cx, cy, z=g0); hw_ = float(top[0]); print('砦', round(cx), round(cy), 'z', round(g0), '方位', round(bst[1], 1), '半径', R.min().round(), R.max().round())
+    R = np.array(R); R = ST.nd.gaussian_filter1d(ST.nd.minimum_filter1d(R, 5, mode='wrap'), 1.6, mode='wrap') - 3.5; R[-1] = R[0]; ring_ = np.stack([cx + R * np.cos(t), cy + R * np.sin(t)], -1); g0 = float(Z.h(cx, cy)); m, top = CL.fort_wall(Z, ring_, g0, cx, cy, 9.); P('fortwall', m, 'building'); Z.put('fortwall', cx, cy, z=g0); hw_ = float(top[0]); global FT; FT = (cx, cy, ring_); print('砦', round(cx), round(cy), 'z', round(g0), '方位', round(bst[1], 1), '半径', R.min().round(), R.max().round())
     for k in range(4): P(f'drum{k}', CL.drum(k, [6.5, 9.5, 7.5, 6.][k], [19, 27, 23, 18][k], k), 'tower')
     front = [i for i in range(72)]; sel = []
     for i in sorted(front, key=lambda i: -R[i]):
@@ -117,7 +128,18 @@ def fort():
     for k, i in enumerate(sel): e = ring_[i]; Z.put(['drum0', 'drum3', 'drum2', 'drum0', 'drum3', 'drum0'][k], *e, z=float(min(Z.h(*e), g0)) - .5, yaw=r.uniform(0, 30), tint=hue(.03, .5))
     Z.put('drum1', cx, cy, z=g0 - .5, yaw=10, tint=hue(.03, .4)); box3.append((cx, cy, g0 + 10, R.mean() * 2, 40)); mark('mid', 'b', '頂の砦', cx, cy, g0 + 12, 62, 'ずんぐりした丸塔と、のろし台の屋根。岩山の縁に沿う城壁'); 
     for k in range(4): a = 6.28 * (k + .4) / 4; q = (cx + R.mean() * .56 * math.cos(a), cy + R.mean() * .56 * math.sin(a)); Z.put('palm_c' if k % 2 else 'palm_a', *q, tint=hue()); Z.put(['pots0', 'barrel', 'crate', 'post'][k], q[0] + 2.5, q[1] - 2, tint=hue()); who('p_staff' if k % 2 else 'p_stand', q[0] - 2, q[1] - 3, None, r.uniform(0, 360))
-    a = ST.azd(cx, cy)[0] - 1.0; e0 = at(a, 205); e1 = at(a, 108); bt = (e1[0] - 3 - 14 * math.sin(math.radians(a)), e1[1] - 14 * math.cos(math.radians(a))); tz = float(Z.h(*[p + 2.5 * q for p, q in zip(e0[:2], (math.sin(math.radians(a)), math.cos(math.radians(a))))])); P('crane', CL.crane([0, 0, 0], [bt[0] - e0[0], bt[1] - e0[1], float(Z.h(*bt)) - tz]), 'prop', [dict(name='basket', type='prop', pos=(0, 0, (float(Z.h(*bt)) - tz) * .55), size=(3.6, 3.6, 3.6), movable=dict(kind='slide', axis_pos=(0, 0, 0), axis_dir=(0, 0, 1), distance=60.))]); Z.put('crane', e0[0], e0[1], z=tz); mark('mid', 'b', '荷上げの腕木と籠', e0[0], e0[1], tz - 20, 50, '頂から村へ、長い綱で籠を上げ下ろしする')
+    # 頂の縁の風の塔: 都の輪郭（方位19まで）と砦の間、砦の右。平らで全景から足元まで見える所だけ
+    from . import salt as SA
+    for k, a in enumerate((19.14, 19.50, 19.88, 23.05, 23.5, 23.95)):
+        d = np.arange(2440, 2600, 3.); x, y = [np.asarray(q, float) for q in TR.bearing(np.full(d.size, a), d)]; h = Z.h(x, y); fl = np.max([np.abs(Z.h(x + 6 * math.cos(t), y + 6 * math.sin(t)) - h) for t in t8], 0); el = (h + 3 - 9.6) / d; ok = (h > 200) & (fl < 4) & (el >= np.maximum.accumulate(np.r_[-1, (h - 9.6)[:-1] / d[:-1]]))
+        if not ok.any(): print('頂の塔なし', a); continue
+        i = int(np.where(ok, -fl, -99).argmax()); j = (k * 2 + 1) % 3; sc = [1.42, 1.22, 1.34, 1.3, 1.42, 1.2][k]; yw = r.normal(2, 10); hh = [18., 21.5, 24.][j]; g = float(h[i]) - .3; Z.put(f'wt{j}', x[i], y[i], z=g, yaw=yw, scale=sc, tint=hue(.03, .5)); H = np.array(SA.HUB(hh)) * sc; ox, oy = rotv(H[0], H[1], yw); Z.put(f'rotor{k % 2}', x[i] + ox, y[i] + oy, z=g + H[2], yaw=yw, scale=sc * 1.12, tint=hue(.03, .3)); mark('mid', 'c', '頂の風の塔', x[i], y[i], g + 14, 26, '岩山の縁で風を受ける、帆布の羽根車の塔')
+    # 荷上げの腕木: 腕の真下 6〜10m が一番深く落ちる縁を、向きと位置の総当たりで選ぶ（綱が岩に潜らないように）
+    xs, ys = np.meshgrid(np.arange(840, 1060, 3.), np.arange(1960, 2300, 3.), indexing='ij'); H = Z.h(xs, ys); top = (-1e9,)
+    for th in range(-45, 46, 15):
+        dx, dy = math.sin(math.radians(th)), -math.cos(math.radians(th)); dr = H - np.max([Z.h(xs + dx * q, ys + dy * q) for q in range(5, 11)], 0); fl = np.ptp([Z.h(xs + dx * q, ys + dy * q) for q in (-5, -3, 2)], 0); sc = np.where((H > 140) & (H < 225), dr - 1.2 * np.maximum(fl - 3, 0), -99); i = np.unravel_index(sc.argmax(), sc.shape)
+        if sc[i] > top[0]: top = (sc[i], float(xs[i]), float(ys[i]), dx, dy, float(dr[i]))
+    _, ex, ey, dx, dy, dr = top; tz = float(Z.h(ex, ey)); P('crane', CL.crane([0, 0, 0], [dx * 10, dy * 10, -dr + .5]), 'prop', [dict(name='basket', type='prop', pos=(dx * 7, dy * 7, (-dr + .5) * .55 + 1), size=(3.6, 3.6, 3.6), movable=dict(kind='slide', axis_pos=(0, 0, 0), axis_dir=(0, 0, 1), distance=round(dr * .4, 1)))]); Z.put('crane', ex, ey, z=tz); mark('mid', 'b', '荷上げの腕木と籠', ex, ey, tz - dr * .4, 24, '崖の縁から下の段へ、長い綱で籠を上げ下ろしする'); print('腕木', round(ex), round(ey), round(tz), '落差', round(dr, 1))
 def village():
     """ふもとの村: 崖錐の斜面を等高線にそって段々に。大階段の下から放射状に道"""
     for k in range(4): P(f'villa{k}', CL.villa(k), 'house', [dict(name='door', type='door', pos=(0, -3.6, 1.25), size=(1.3, 2.5, .3), interact=dict(pos=(0, -5., 1.1), action='open')), dict(name='lamp', type='window', pos=(1.9, -3.6, 1.85), size=(1.1, 1.7, .3), interact=dict(pos=(1.9, -5., 1.2), action='light'))])

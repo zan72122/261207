@@ -73,7 +73,7 @@ def great_arch(rng, R=12.5, zs=14.5, W=46., D=10., base=7.):
     # 色タイルの帯（3割は欠け落ち）と迫石の間の円い飾り
     for s in (-1, 1):
         for x in np.arange(-21, 21.5, 1.75):
-            if top(x) > 33.5 and rng.random() < .72: t = str(rng.choice(['tile_turq', 'tile_turq', 'tile_blue', 'plaster_rose'])); M.append(box(1.15, .3, 1.15, .05, t).move(0, 0, -.575).rot('y', 45).move(x, s * (D / 2 + .02), 31.6 if abs(x) > 1.7 else 36))
+            if top(x) > (33.5 if abs(x) > 1.7 else 38) and rng.random() < .72: t = str(rng.choice(['tile_turq', 'tile_turq', 'tile_blue', 'plaster_rose'])); M.append(box(1.15, .3, 1.15, .05, t).move(0, 0, -.575).rot('y', 45).move(x, s * (D / 2 + .02), 31.6 if abs(x) > 1.7 else 36))
         for x in (-16.5, 16.5): M.append(lathe([(1e-4, .1), (.5, .16), (.55, .3), (.9, .3), (.95, .12), (1.5, .12), (1.55, .34), (2., .34), (2.05, 0)][::-1], 28, 'rock_pale').rot('x', 90 if s < 0 else -90).move(x, s * (D / 2 - .02), 23.2 if x > 0 else 21.5)); M += [box(.34, .16, .62, .04, 'tile_turq').move(0, 0, 1.0).rot('y', k * 45).move(x, s * (D / 2 + .14), 23.2 if x > 0 else 21.5) for k in range(8) if rng.random() < .7]
     return join(M)
 def _out(m, nv, nf):

@@ -23,8 +23,8 @@ def streams(w, h, out=1., seed=0, foam=6):
     """落ちる水: 太さの違う筋を束ねる。根もとに白い泡"""
     r = np.random.default_rng(seed); o = []; x = -w / 2; t = np.linspace(0, 1, 9)
     while x < w / 2: # 幕のように重なる太い筋。下るほど割れて細る
-        q = r.uniform(.28, .62) * max(.8, w ** .5 * .6); e = r.uniform(.88, 1.1); c = np.stack([x + q / 2 + r.normal(0, .07) * t * 2 + .05 * q * np.sin(t * 11 + x * 5), -out * e * t ** .6, -h * t ** 1.7], -1); o.append(K.tube(c, q * .5 * (1 + .16 * np.sin(t * 13 + x * 3)) * (1 - .45 * t ** 2), 6, ['salt', 'plaster_sky', 'pool'][int(r.choice(3, p=[.30, .45, .25]))], squash=.34)); x += q * r.uniform(.62, .95)
-    o += [K.dome(r.uniform(.25, .5), 'hemi', .6, 7, 'salt', rings=3).move(r.uniform(-.5, .5) * w, -out * r.uniform(.8, 1.2), -h - .05) for _ in range(foam)]; return join(o)
+        q = r.uniform(.28, .62) * max(.8, w ** .5 * .6); e = r.uniform(.88, 1.1); c = np.stack([x + q / 2 + r.normal(0, .07) * t * 2 + .05 * q * np.sin(t * 11 + x * 5), -out * e * t ** .6, -h * t ** 1.7], -1); o.append(K.tube(c, q * .5 * (1 + .16 * np.sin(t * 13 + x * 3)) * (1 - .45 * t ** 2), 10, ['salt', 'plaster_sky', 'pool'][int(r.choice(3, p=[.30, .45, .25]))], squash=.34)); x += q * r.uniform(.62, .95)
+    o += [K.dome(r.uniform(.25, .5) * min(1, .45 + w * .3), 'hemi', .5, 11, 'salt', rings=5).move(r.uniform(-.5, .5) * w, -out * r.uniform(.8, 1.2), -h - .05) for _ in range(foam)]; return join(o)
 def banner(w, h, mat, var=0): return cloth('banner', w, .25 * h, h, mat, var, 9) + K.cyl(.07, w * 1.15, 5, mat='wood').rot('y', 90).move(-w * .575, 0, .03)
 # ---------------------------------------------------------------- 目玉
 def t_moon(H=124, seed=1):
@@ -111,7 +111,7 @@ def t_step(H=52, seed=10):
         c = max(2, int(w / 3.2)); s.R = 1; s.shaft(h, rect(w, w, c, c, bev=.6), 1, .955, max(1, int(h / 4.6)), door(s, 2.6, 4., c // 2, pat(s, 1.3, 2.5, 1.0, 1, .4, 'pointed', .15, twin=.2)) if j == 0 else pat(s, 1.3, 2.3, 1., 1, .4, 'pointed', 0), plinth=12 if j == 0 else 0); W = w * .955; s.o.append(flatroof(W + .3, W + .3, s.z - .2, 1.1, .5, 'adobe_pale'))
         for a in range(4):
             for i in range(int(W / 2.2)): s.o.append(K.box(1.0, .5, .8, mat='adobe_pale').move((i - (int(W / 2.2) - 1) / 2) * 2.2, -W / 2 + .1, s.z + .9).rot('z', 90 * a))
-            for i in range(4): x, y = (r.uniform(-.45, .45) * W, -W / 2 + 1.4); s.o.append(K.shrub(r.uniform(.7, 1.3), int(r.integers(9999)), 5, ['leaf_green', 'leaf_silver'][int(r.integers(2))]).move(x, y, s.z + .1).rot('z', 90 * a))
+            for i in range(4): x, y = (r.uniform(-.45, .45) * W, -W / 2 + 1.4); s.o.append(leafy(r.uniform(.7, 1.3), int(r.integers(9999)), 5, ['leaf_green', 'leaf_silver'][int(r.integers(2))]).move(x, y, s.z + .1).rot('z', 90 * a))
             s.o.append(vine(3., h * .5, a, 'leaf_green', 'flower_pink', 6).move((r.random() - .5) * W * .6, -W / 2 - .28, s.z + .9).rot('z', 90 * a)) if j in (0, 2) and a % 2 == 0 else None
         w *= .72
     s.gallery(4.5, w * .62, 8, 0, deep=.4); s.cornice(.5, .5); s.dome(w * .58, 'pointed', max(.4, (H - s.z - w * .3) / (w * .58 * 1.56)), n=20); return s.mesh()
@@ -173,7 +173,7 @@ def t_glass(H=54, seed=18):
     """砂時計の塔: 中ほどがくびれ、くびれに輪の橋、上は大きな鉢の庭"""
     s = Shell(seed, 'adobe_pale', 'plaster', 'cloth_teal', lit=.25); k = H / 54.; s.shaft(40 * k, ngon(20), 8.4, 8.0, 12, door(s, 2.2, 3.2, 0, pat(s, 1.1, 1.9, .8, 2, .3, 'arch', 0, 1)), plinth=12, prof=lambda t: 1 - .52 * math.sin(PI * t) ** 1.6, sub=1); s.cornice(.9, 1.0, corb=20); s.crenel(24, 1.3, 1.1, .3, 'round')
     z = 20 * k; s.o.append(K.lathe([(7.2, z), (8.0, z + .2), (8.0, z + 1.1), (7.8, z + 1.1), (7.8, z + .4), (6.0, z + .4), (6.0, z)], 28, 'plaster')); s.o += [K.box(.4, 4.4, .5, mat='plaster').move(0, -5.6, z - .2).rot('z', 45 * i) for i in range(8)]
-    for i in range(9): a = i * 2.4; q = 5.2 * math.sqrt((i + 1) / 10); s.o.append(K.palm(5.5 + (i % 3), i, 9, 9, lod=2, dates=False).move(q * math.cos(a), q * math.sin(a), s.z - .5)) if i < 5 else s.o.append(K.shrub(1.2, i, 7).move(q * math.cos(a), q * math.sin(a), s.z))
+    for i in range(9): a = i * 2.4; q = 5.2 * math.sqrt((i + 1) / 10); s.o.append(K.palm(5.5 + (i % 3), i, 9, 9, lod=2, dates=False).move(q * math.cos(a), q * math.sin(a), s.z - .5)) if i < 5 else s.o.append(leafy(1.2, i, 7).move(q * math.cos(a), q * math.sin(a), s.z))
     s.R = 2; s.gallery(4.5, 2.4, 8, 0, deep=.3); s.dome(2.6, 'onion', max(.5, (H - s.z - 1.4) / 5.4), n=18); return s.mesh()
 def t_aqua(H=44, seed=19):
     """水の塔: 持ち上げた鉢から水が四方の受け皿へ落ちる"""

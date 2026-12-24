@@ -7,7 +7,7 @@ import core.kit as K
 from core import terrain as TR
 from core.zone import Zone, tint
 from zones.z4_city import towers as TW, town as H
-from zones.z4_city.geom import cloth, finial
+from zones.z4_city.geom import cloth, finial, leafy
 t0 = time.time(); SEED = 7; Z = Zone('z4_city', seed=SEED); R = np.random.default_rng(SEED); CX, CY = TR.CITY; TAU = 2 * math.pi; PI = math.pi
 VA = math.atan2(CX - 3, CY + 61); ER = np.array([math.cos(VA), -math.sin(VA)]); ED = np.array([math.sin(VA), math.cos(VA)])  # 画面の右・奥
 def view(sx, sd): return CX + sx * ER[0] + sd * ED[0], CY + sx * ER[1] + sd * ED[1]
@@ -154,6 +154,7 @@ for k, n in ((3, 3), (2, 6), (1, 7), (0, 8)): # 欄干と崖の陰の吹きだ�
         p = az2phi(R.uniform(0, 360)); x, y = pol(p, pr(ROUT[k], p) - 4.2); yw = out_yaw(p) + 180
         if obb(x, y, 9, 5, yw)[0] < .25: obb(x, y, 9, 5, yw, True); DRF.append((x, y, yw)); n -= 1
         if n == 0: break
+STP = pol(az2phi(AZ[3] - 14), pr(ROUT[3], az2phi(AZ[3] - 14)) - 4.6); disc(*STP, 8)  # 頂の物語の場所
 # ================================================================ 6. 家並み
 HP = {}; WL = {}
 for i, (kind, n) in enumerate((('cube', 4), ('step', 4), ('tall', 3), ('court', 2), ('ell', 2), ('vault', 2), ('badgir', 2), ('shop', 3), ('loggia', 2), ('garden', 2), ('hives', 2), ('arch', 1), ('ruin', 1), ('khan', 1), ('hall', 1), ('bath', 1), ('mill', 1), ('kiln', 1))):
@@ -227,7 +228,7 @@ TYPED = dict(cart=H.cart, well=H.well, lamppost=H.lamppost, rugs=H.rugs, firepit
 for n, f in TYPED.items(): Z.proto(n, f(), type={'well': 'water', 'trough': 'water', 'lamppost': 'lamp', 'firepit': 'lamp'}.get(n, 'prop'))
 for i in range(5): Z.proto(f'stall{i}', H.stall(i), type='shop')
 for i in range(3): Z.proto(f'crates{i}', H.crates(i), type='prop'); Z.proto(f'laundry{i}', H.laundry(4.5, i, 2.4), type='prop'); Z.proto(f'palm{i}', K.palm(8, i + 2, lod=2, dates=False), type='tree'); Z.proto(f'sail{i}', H.sail(9, 6.5, ['cloth_stripe', 'cloth_saffron', 'cloth_rose'][i], i), type='prop')
-for i, (m, f) in enumerate((('leaf_green', 'flower_pink'), ('leaf_silver', None), ('leaf_green', None))): Z.proto(f'bush{i}', K.shrub(1.2, i, 12, m), type=None)
+for i, (m, f) in enumerate((('leaf_green', 'flower_pink'), ('leaf_silver', None), ('leaf_green', None))): Z.proto(f'bush{i}', leafy(1.15, i, 14, m, f), type=None)
 Z.proto('cypress', H.cypress(9), type='tree'); Z.proto('pots', sum([H.pot(h, m, 8, x, y) for h, m, x, y in ((.9, 'terracotta', 0, 0), (.7, 'terracotta', .8, .1), (1.1, 'ceramic_cream', .3, .8), (.5, 'ceramic_blue', -.6, .4))], K.Mesh()), type='prop')
 FC = ('cloth_red', 'cloth_saffron', 'cloth_teal', 'cloth_rose')
 for i, m in enumerate(FC): Z.proto(f'flag{i}', K.cyl(.16, 17, 6, mat='wood') + K.dome(.3, 'onion', 1, 8, 'gold', rings=5).move(0, 0, 16.9) + cloth('flag', 10, 5, 4.6, m, i % 3, 14, .05).move(.1, 0, 12), type='prop'); Z.proto(f'streamer{i}', K.cyl(.10, 11, 5, mat='wood') + cloth('flag', 7, 4, 1.6, m, (i + 1) % 3, 12, .04).move(.05, 0, 9.1), type='prop')
@@ -257,7 +258,7 @@ def along_av(k, side, step, f):
     a, b = np.array(AV[k]), np.array(AV[k + 1]); d = b - a; L = np.hypot(*d); d /= L; n = np.array([d[1], -d[0]])
     for s in np.arange(2, L - 1, step): f(*(a + d * s + n * side), math.degrees(math.atan2(d[1], d[0])), s)
 for k in range(0, len(AV) - 1, 2): # 大通りの並木・灯・市
-    for sd in (-1, 1): along_av(k, sd * 6.2, 7.5, lambda x, y, yw, s: (put(['palm1', 'cypress'][int(s / 7.5) % 2], x, y, None, R.uniform(0, 360), scale=R.uniform(.85, 1.1)), put('lamppost', x + 1.6, y + .5)))
+    for sd in (-1, 1): along_av(k, sd * 6.2, 7.5, lambda x, y, yw, s: min(math.hypot(x - q[0], y - q[1]) for q in PLZ) > 15 and (put(['palm1', 'cypress'][int(s / 7.5) % 2], x, y, None, R.uniform(0, 360), scale=R.uniform(.85, 1.1)), put('lamppost', x + 1.6, y + .5)))
 for c, (px, py) in enumerate(PLZ): # 市の広場: 天幕を輪に並べる
     n = 11 if c == 0 else 8; rr = 12 if c == 0 else 9
     for i in range(n):
@@ -275,7 +276,7 @@ for (gx, gy), k in GAR: # 水の庭: 低い植えこみと灯
 # 旗: 城壁の小塔と段の角、門前。風下（西南西）へなびく
 fl_n = 0
 for k, n in ((0, 16), (1, 14), (2, 9), (3, 6)):
-    for i in range(n): p = (i + R.uniform(.2, .8)) * TAU / n; x, y = pol(p, pr(ROUT[k], p) - 5.4); put(f'flag{int(R.integers(4))}' if i % 2 else f'streamer{int(R.integers(4))}', x, y, LEV[k] - .2, 196 + R.normal(0, 6), scale=R.uniform(.85, 1.15)); fl_n += 1
+    for i in range(n): p = (i + R.uniform(.2, .8)) * TAU / n; x, y = pol(p, pr(ROUT[k], p) - 5.4); (k < 3 or abs((azof(x, y) - AZ[3] + 180) % 360 - 180) > 38) and put(f'flag{int(R.integers(4))}' if i % 2 else f'streamer{int(R.integers(4))}', x, y, LEV[k] - .2, 196 + R.normal(0, 6), scale=R.uniform(.85, 1.15)); fl_n += 1
 for sg in (-1, 1): x, y = loc(gx0, gy0, out_yaw(GP), sg * 9.6, 1.); put(f'flag{0 if sg < 0 else 1}', x, y, LEV[0] + 22.6, 196, scale=1.0)
 for x, y, zp in ((*loc(*PAL, PY, -28, 8), 11.), (*loc(*PAL, PY, 28, 8), 11.), (*loc(*PAL, PY, -7, -23), 29.), (*loc(*PAL, PY, 7, -23), 29.)): put(f'flag{int(R.integers(4))}', x, y, LEV[3] + zp, 196 + R.normal(0, 5), scale=.95)
 # 鳥の群れ: 主塔をめぐる輪と、右へ抜ける列
@@ -345,7 +346,7 @@ for vi, (cx, cy) in enumerate(VIL): # 集落: 井戸を囲んで輪に育つ
     x, y = loc(cx, cy, 40 * vi + 10, 0, 46); 
     if free(x, y, 6) and float(rz(x, y)[0]) < 40 and putn('pen', x, y, 0, 5., tol=.8) is not None: [putn(f'goat{i%2}', x + R.uniform(-4, 4), y + R.uniform(-3, 2), R.uniform(0, 360), .5, .02, interact=dict(pos=(0, -.5, .8), action='pet')) for i in range(7)]; disc(x, y, 7)
 # 砂に埋まる古い外壁: 天端の高さはゆるく波打ち、砂丘が高い所では砂の下に消える
-nb = 0; BUR = []; Z.proto('oldwall0', H.wallseg(10., 5.5, 0), type='building'); Z.proto('oldwall1', K.wall(10, 5, 2.2, [], 'adobe_dark', [(5, 4.6), (3.4, 5.4), (2.2, 3.1), (.6, 2.2), (-1.2, 3.4), (-2.6, 2.4), (-4, 4.4), (-5, 3.9)]) + K.box(10.4, 2.2, 11.2, mat='adobe', z=-11), type='building')
+nb = 0; BUR = []; Z.proto('oldwall0', H.wallseg(10., 5.5, 0), type='building'); Z.proto('oldwall1', H.oldwall(), type='building')
 for az in np.arange(24, 150, 1.45):
     p = az2phi(az); r = pr(ROUT[0], p) + 96 + 12 * math.sin(az * .09); x, y = pol(p, r); zt = 25 + 4.5 * math.sin(az * .11 + 1); g = float(rz(x, y)[0]); yw = out_yaw(p) + 180 * 0
     if g > zt + 1 or zt - g > 13 or obb(x, y, 11, 4, yw)[0] > .1 or r > HALF - 14: continue
@@ -360,12 +361,13 @@ if BUR:
     for i, (n, lx, ly, yw) in enumerate((('p_carry', -2.6, -4.2, 150), ('p_carry', 2., -7.2, 20), ('p_point', .6, -4., 180), ('p_child', 5.2, -4., 200), ('p_stand', -5.8, -8, 160), ('p_carryh', 4.4, -9.4, 330))): put(n, *f(lx, ly), None, byw + yw, label=f'掘る人{i}', interact=dict(pos=(0, -.5, 1), action='greet'))
     put('cart', *f(-8, -7), None, byw + 70); put('camel_s', *f(9.6, -9.2), None, byw + 120); put('pots', *f(6.4, -8.6)); [putn('rut', *f(-12 - 9 * i, -8 - i), byw + 6, 3.4, -.02) for i in range(2)]
 # 頂の物語（a）: 王宮の前の露台で、見張りの子が遠眼鏡をのぞき、泉のほうを指さす
-sx, sy = loc(*pol(az2phi(AZ[3] - 14), pr(ROUT[3], az2phi(AZ[3] - 14)) - 4.6), 0, 0, 0); face = -math.degrees(VA)
-for n, lx, ly, yw, lb in (('telescope', 0, 0, 0, '遠眼鏡'), ('p_child', .15, 1.0, 0, 'のぞく子'), ('p_childp', -1.4, .2, 6, '指さす子'), ('p_stand', 1.7, .9, -10, '見守る王妃'), ('p_guard', 4., 1.4, 0, '番の人'), ('rugs', -5.5, 2.6, 0, None), ('lamppost', 3.2, -.6, 0, None)): x, y = loc(sx, sy, face, lx, ly); put(n, x, y, None, face + yw, **(dict(label=lb, interact=dict(pos=(0, -.5, 1.2), action='greet')) if lb else {}))
+sx, sy = STP; face = -math.degrees(VA)
+Z.proto('dais', H.dais(), type='building'); put('dais', *loc(sx, sy, face, .8, 1.1), None, face, label='見晴らしの壇')
+for n, lx, ly, yw, lb in (('telescope', 0, 0, 0, '遠眼鏡'), ('p_child', .15, 1.0, 0, 'のぞく子'), ('p_childp', -1.4, .2, 6, '指さす子'), ('p_stand', 1.7, .9, -10, '見守る王妃'), ('p_guard', 4., 1.4, 0, '番の人'), ('rugs', -7.6, 3., 0, None), ('lamppost', 6.4, -.2, 0, None)): x, y = loc(sx, sy, face, lx, ly); up = 1.26 if lb else 0.; put(n, x, y, float(rz(x, y)[0]) + up, face + yw, **(dict(label=lb, interact=dict(pos=(0, -.5, 1.2), action='greet')) if lb else {}))
 STA = (sx, sy)
 Z.proto('fountain', H.fountain(), type='water', parts=[dict(name='噴き口', type='prop', pos=(0, 0, 3.8), size=(.5, .8, .5), interact=dict(pos=(0, -3.8, .8), action='splash'))])
 for i in range(3): Z.proto(f'bed{i}', H.bed(i), type='prop')
-for lx, ly in ((-20, -31), (20, -31)): x, y = loc(*PAL, PY, lx, ly); free(x, y, 2) and SL[int(y - CY + HALF), int(x - CX + HALF)] < 6 and (put('fountain', x, y), disc(x, y, 3.5))
+for lx, ly in ((-25, -31.5), (29, -30)): x, y = loc(*PAL, PY, lx, ly); free(x, y, 2) and SL[int(y - CY + HALF), int(x - CX + HALF)] < 6 and (put('fountain', x, y), disc(x, y, 3.5))
 for i, lx in enumerate((-31, -14, 14, 31)): x, y = loc(*PAL, PY, lx, -29.3); SL[int(y - CY + HALF), int(x - CX + HALF)] < 6 and put(f'bed{i%3}', x, y, None, PY)
 for k, n in ((3, 9), (2, 12), (1, 9), (0, 8)):
     for i, (x, y, p) in enumerate(spots(n, k, 3.2)): put(f'bed{i%3}' if i % 3 else 'fountain', x, y, None, out_yaw(p)); obb(x, y, 5, 5 if i % 3 == 0 else 2, out_yaw(p), True)

@@ -10,7 +10,7 @@ def door_leaf(w, h, kind, mat, open_deg=0.):
     return join(o)
 class Bld:
     def __init__(s, seed, g=None):
-        s.r = np.random.default_rng(seed); s.seed = seed; s.m, s.parts, s.anch = [], [], []; s.g = g or (lambda x, y: np.zeros(np.shape(x))); s.nw = s.nd = s.nl = 0
+        s.r = np.random.default_rng(seed); s.seed = seed; s.m, s.parts, s.anch = [], [], []; s.g = g or (lambda x, y: np.zeros(np.shape(x))); s.nw = s.nd = s.nl = 0; s.tr = []
     def add(s, m, *pos): s.m.append(m.move(*pos) if pos else m); return s
     def window(s, p, sv, z, w, h, kind, glass, style='lattice', bat=0., wood='wood', out=0.):
         r = s.r; F = lambda m, o=0., dz=0.: s.add(A.fix(p, sv, z + dz, m, bat, o + out))
@@ -54,8 +54,8 @@ def fit(b, p, late, mat, bat, zb=0., dmat='wood_dark', dopen=0., wood='wood'):
         if q[0] == 'door': b.door(p, *q[1:], mat=dmat, open_deg=dopen)
         elif q[0] == 'win': b.window(p, q[1], q[2], q[3], q[4], q[5], q[6], q[7], bat, wood)
         elif q[0] == 'slit': b.window(p, q[1], q[2], q[3], q[4], q[5], 'shade', 'slit', bat)
-        elif q[0] == 'patch': b.add(A.fix(p, q[1], q[2], A.patch(r, q[3], q[4], alt), bat))
-        elif q[0] == 'brick': b.add(A.fix(p, q[1], q[2], A.bricks(r, q[3], q[4]), bat))
+        elif q[0] == 'patch': b.tr.append(('壁の繕い', *A.spot(p, q[1], q[2], .1)[0])); b.add(A.fix(p, q[1], q[2], A.patch(r, q[3], q[4], alt), bat))
+        elif q[0] == 'brick': b.tr.append(('塗りが落ちて見える煉瓦', *A.spot(p, q[1], q[2], .1)[0])); b.add(A.fix(p, q[1], q[2], A.bricks(r, q[3], q[4]), bat))
 def clear_s(r, p, side, ops, m=.28, tries=14):
     """開口の真上・真下を避けた壁の位置（雨だれや繕いの置き場）。無ければ None"""
     for _ in range(tries):
@@ -69,7 +69,7 @@ def trims(b, p, z, bat, mat, spouts=2, vigas=True, sides=('front', 'right', 'lef
         if vigas:
             n = max(2, int(W / .72)); 
             for k in range(n): b.add(A.fix(p, p.at(sd, (k + .5 - n / 2) * W / n + r.normal(0, .03)), z - .34 + r.normal(0, .015), A.viga(r.uniform(.24, .42), r.uniform(.05, .068)), bat))
-    for k in range(spouts): sd = sides[int(r.integers(len(sides)))]; u = clear_s(r, p, sd, ops); (b.add(A.fix(p, u, z + .02, A.spout(r), bat)).add(A.fix(p, u, z - .06, A.stain(r, r.uniform(.14, .3), r.uniform(.8, 1.9)), bat)) if u is not None else None)
+    for k in range(spouts): sd = sides[int(r.integers(len(sides)))]; u = clear_s(r, p, sd, ops); (b.tr.append(('樋の下の雨染み', *A.spot(p, u, z - .7, .1)[0])) if u is not None else None); (b.add(A.fix(p, u, z + .02, A.spout(r), bat)).add(A.fix(p, u, z - .06, A.stain(r, r.uniform(.14, .3), r.uniform(.8, 1.9)), bat)) if u is not None else None)
 def bay(b, p, sv, z, w=1.7, h=1.9, bat=0., mat='wood', glass='glass_warm'):
     """張り出し窓（格子の箱、持ち送り、小屋根）"""
     d = .62; o = [K.box(w + .10, d + .05, .10, .02, mat).move(0, -d / 2, 0), K.box(w + .10, d + .05, .08, .02, mat).move(0, -d / 2, h), K.box(w - .1, .03, h - .1, mat=glass).move(0, -.12, .08), K.lattice(w - .12, h * .62, .115, .022, .035, 'diamond', mat).move(0, -d, h * .34), K.box(w, .05, h * .30, .01, mat).move(0, -d, .08)]

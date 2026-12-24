@@ -1,7 +1,6 @@
 """c: 塩の浅い湖・風の塔の列・塩田・背後の南の砂漠"""
 def run(G):
-    globals().update({k: v for k, v in G.items() if not k.startswith('__')}); lake(); road(); south(); lonely()
-def AZ_(p): return np.degrees(np.arctan2(p[:, 0] - 3, p[:, 1] + 61))
+    globals().update({k: v for k, v in G.items() if not k.startswith('__')}); lake(); road(); south(); lonely(); east()
 def lake():
     global LK
     def sc(a, dep, x, y): az, d = ST.azd(x, y); return min(a, 16000) / 16000 + (dep < 3.2) * 1.0 - abs(az - 14) * .05 - .02 * float(ST.need(x, y))
@@ -12,14 +11,15 @@ def lake():
     mark('mid', 'c', '塩の浅い湖', *c, zs + .5, 45, '干上がった塩の板の割れ目と、中央にだけ残る浅い塩水'); mark('trace', 'c', '塩の割れ目と干上がりの縁', c[0] + 18, c[1], zs, 9, '水が引いた跡の六角の割れ目')
     # --- 風の塔: 湖を渡る堤の線を無数に投げ、全景から隠れる高さが小さく、横に広がって見える線を選ぶ ---
     from skimage.measure import find_contours
-    C_ = resample(max(find_contours(d, -9.), key=len) * f + [x[0], y[0]], 2.); gap, N = 18., 7; m = 6000; a0, b0, th = r.uniform(x[0], x[-1], m), r.uniform(y[0], y[-1], m), r.uniform(0, np.pi, m); t = (np.arange(N) - (N - 1) / 2)[:, None] * gap; A, B = a0 + t * np.cos(th), b0 + t * np.sin(th); az_ = np.degrees(np.arctan2(A - 3, B + 61)); g_ = np.maximum(Z.h(A, B), zs); hid = ST.need(A, B) + Z.h(A, B) - g_; sc_ = np.maximum(hid, 4).mean(0) + 12 * (ins(A, B) < -14).mean(0) + 4 * np.clip(9.9 - az_, 0, 9).sum(0) + 3 * np.clip(hid - 11, 0, 20).mean(0) - 2.2 * np.ptp(az_, 0) + 1.5 * np.ptp(g_, 0); i0 = int(np.argmin(sc_)); tw = [np.array([A[k, i0], B[k, i0]]) for k in range(N)]; LK['tw'] = tw; tu = np.array([np.cos(th[i0]), np.sin(th[i0])]); print('塔の列 隠れる高さ', hid[:, i0].round(1), '方位', az_[:, i0].round(1))
+    C_ = resample(max(find_contours(d, -9.), key=len) * f + [x[0], y[0]], 2.); gap, N = 21., 6; m = 60000; a0, b0, th = r.uniform(90, 260, m), r.uniform(530, y[-1], m), r.uniform(0, np.pi, m); t = (np.arange(N) - (N - 1) / 2)[:, None] * gap; A, B = a0 + t * np.cos(th), b0 + t * np.sin(th); az_ = np.degrees(np.arctan2(A - 3, B + 61)); g_ = np.maximum(Z.h(A, B), zs); hid = ST.need(A, B) + Z.h(A, B) - g_
+    tall = np.minimum(ST.sight(A, B) - 1.4 - g_, 26.6); see = tall - hid; bad = (az_.min(0) < 10.) | (tall.min(0) < 20); sc_ = 999 * bad - .5 * tall.mean(0) - .5 * see.mean(0) + 12 * (ins(A, B) < -14).mean(0) - 3 * np.minimum(np.ptp(az_, 0), 2.4); i0 = int(np.argmin(sc_)); tw = [np.array([A[k, i0], B[k, i0]]) for k in range(N)]; LK['tw'] = tw; tu = np.array([np.cos(th[i0]), np.sin(th[i0])]); print('塔の列 見える高さ', see[:, i0].round(1), tall[:, i0].round(), tw[N // 2].round(), '方位', az_[:, i0].round(1))
     p = resample([tw[0] - tu * 14, tw[-1] + tu * 14], 2.); q = np.maximum(np.where(ins(*p.T) > -2.5, zs, -1e9), Z.h(*p.T)); LK['dike'] = (p, tu); nn = np.array([-tu[1], tu[0]]); pr_ = [(-5.6, -.7), (-4.4, .32), (-4.0, .42), (4.0, .42), (4.4, .32), (5.6, -.7)]; P('dike', jitter(K.grid(np.stack([np.stack([p[:, 0] + nn[0] * w - p[0, 0], p[:, 1] + nn[1] * w - p[0, 1], q + h - zs], -1) for w, h in pr_], 1), mat='adobe_dark', flip=True), .10, .5, 2), 'prop'); Z.put('dike', *p[0], z=zs, tint=tint(.05, 1.4, 70)); [Z.block(*e, 5) for e in p[::3]]
     hs = [18., 21.5, 24.]; pr = []
     for k, h in enumerate(hs): m_, pt_ = SA.windtower(k, h, 5.6 + .35 * k); P(f'wt{k}', m_, 'tower', pt_); pr.append(h)
     for k in range(2): P(f'rotor{k}', SA.rotor(k, 6.2, 8, [('cloth_cream', 'cloth_cream'), ('cloth_cream', 'cloth_rose')][k]), 'prop', [dict(name='sails', type='prop', pos=(0, 0, 0), size=(12.4, 12.4, 1.6), movable=dict(kind='hinge', axis_pos=(0, 0, 0), axis_dir=(0, 1, 0), angle_deg=360))])
     for k, (a, b) in enumerate(tw):
         g = max(float(np.min(Z.h(a + 3 * np.cos(np.arange(8)), b + 3 * np.sin(np.arange(8))))), zs) + .38; lim = min(float(ST.sight(a, b)), 200) - g - 1.; j = (k * 2 + 1) % 3; s = min(1., lim / (hs[j] + 2.6)) * [1., .90, .97, .86, 1., .92, .98][k % 7]; yw = 42 + r.normal(0, 5); Z.put(f'wt{j}', a, b, z=g, yaw=yw, scale=s, tint=hue(.03, .5)); H = SA.HUB(hs[j]) * s; ox, oy = rotv(H[0], H[1], yw); Z.put(f'rotor{k % 2}', a + ox, b + oy, z=g + H[2], rot=(0, r.uniform(0, 45), yw), scale=s); take(a, b, 7.5); mark('mid', 'c', '風の塔', a, b, g + 12, 15, '四面の羽根板で風をとり、羽根車で塩水をくむ')
-    q = tw[N // 2]; mark('landmark', 'c', '風の塔の列', q[0], q[1], float(Z.h(*q)) + 10, 75, '塩の湖の岸に並ぶ、帆布の羽根車をつけた風採り塔')
+    q = tw[N // 2]; mark('landmark', 'c', '風の塔の列', q[0], q[1], float(Z.h(*q)) + 10, 75, '塩の湖の堤に並ぶ、帆布の羽根車をつけた風採り塔。同じ塔が岩山の頂にも並び、全景から見える')
     # --- 塩田: 岸の内側へ、塔の側に沿って ---
     for k in range(2): P(f'ponds{k}', SA.ponds(3 + k, 2, 6.0, 4.6, k), 'water')
     got = 0
@@ -116,3 +116,14 @@ def lonely():
     for k, (a, b) in enumerate(F_):
         if k % 2 == 0: g = float(np.min(Z.h(a + 3 * np.cos(np.arange(8)), b + 3 * np.sin(np.arange(8))))); Z.put('wt0', a, b, z=g, yaw=42, tint=hue()); H = SA.HUB(18.); o = rotv(H[0], H[1], 42); Z.put('rotor1', a + o[0], b + o[1], z=g + H[2], rot=(0, r.uniform(0, 45), 42)); t_ = np.arange(24) * .2618; ds = np.repeat([13., 17., 21.], 8); px, py = a + ds * np.cos(t_ * 1.0 + np.repeat([0, .3, .6], 8)), b + ds * np.sin(t_ + np.repeat([0, .3, .6], 8)); fl_ = np.ptp(np.stack([Z.h(px + 4 * math.cos(u), py + 4 * math.sin(u)) for u in np.arange(8) * .785]), 0); j = int(np.argmin(fl_)); Z.put('shack1', px[j], py[j], yaw=40, foot=2.6, tint=hue()); [Z.put(n, a + r.uniform(-16, 16), b - 12 + r.uniform(-8, 6), yaw=r.uniform(0, 360), scale=r.uniform(.9, 1.2), tint=hue()) for n in ('palm_a', 'palm_b', 'palm_c', 'jar_big', 'post', 'cone1', 'shrub_a', 'shrub_b')]
         else: Z.put('tent0', a, b, yaw=100, foot=3.4, sink=-.35, tint=hue()); who('p_staff', a + 9, b - 3, None, 200); [who(['goat', 'goat_g'][j % 2], a + 12 + r.normal(0, 5), b - 6 + r.normal(0, 5), None, r.uniform(0, 360)) for j in range(9)]; Z.put('palm_b', a - 9, b + 5, tint=hue())
+def east():
+    """東の空いた砂丘: 船から東へ去る長い隊商と、その足跡、ひと張りの野営（俯瞰で右上の余白を締める）"""
+    e = np.array([sx + 34., sy - 6.]); p = np.r_[ST.route(140, 20, 560, 440, 6., e, (330, 215), k=.12), ST.route(140, 20, 560, 440, 6., (330, 215), (500, 70), k=.12)[3:]]; p = np.stack([ST.nd.gaussian_filter1d(p[:, i], 3, mode='nearest') for i in (0, 1)], -1); L = len(resample(p, 1.)); q = resample(p, 5.); g = np.abs(np.gradient(Z.h(*q.T), 5.)); d = np.hypot(q[:, 0] - 3, q[:, 1] + 61); n = 13
+    sc = [g[i:i + n].max() + .0008 * abs(d[i:i + n].mean() - 420) for i in range(10, len(q) - n)]; i = 10 + int(np.argmin(sc)); c = caravan(p, (i + n) * 5., 11, people=5); mark('mid', 'a', '東へ去る隊商', *c, None, 30, '船の水場で休んだあと、東の砂丘を越えて帰るらくだの列'); path_prints(p, 'steps', 4.6, 12, 1e9, .5); path_prints(p, 'steps2', 6.4, 12, (i + 2) * 5., -.8); mark('trace', 'a', '東への足跡', *resample(p, 1.)[int(L * .3)], None, 8, 'らくだの列が残した長い足跡')
+    F_ = ST.flats(Z, r, (270, 120, 470, 330), 2, 9., 9., 70., [(*m, 16) for m in resample(p, 14.)], lambda a, b: .0004 * np.abs(np.hypot(a - 3, b + 61) - 420))
+    for k, (a, b) in enumerate(F_):
+        Z.put(['tent1', 'tent0'][k % 2], a, b, yaw=20 + 60 * k, foot=3.4, sink=-.3, tint=hue()); mark('mid', 'a', '東の野営', a, b, None, 16, '隊商宿まで待てない旅人の天幕'); Z.put('fire' if 'fire' in Z.protos else 'post', a + 5, b - 8)
+        for j, nm in enumerate(('palm_a', 'palm_b', 'palm_c', 'crate', 'jar_big', 'sacks0', 'basket', 'post', 'shrub_a', 'shrub_b')):
+            if nm in Z.protos: t = r.uniform(0, 6.28); Z.put(nm, a + r.uniform(9, 17) * math.cos(t), b + r.uniform(9, 17) * math.sin(t), yaw=r.uniform(0, 360), tint=hue())
+        for j in range(3): who(['c_sit', 'c_sit', 'c_stand'][j] if 'c_sit' in Z.protos else 'c_walk', a - 13 - 4 * j, b - 5 + 3 * j, None, r.uniform(0, 360)); who(['p_sit', 'p_stand', 'p_staff'][j] if 'p_sit' in Z.protos else 'p_stand', a + 5 + 2.6 * math.cos(j * 2.1), b - 8 + 2.6 * math.sin(j * 2.1), None, j * 120 + 90)
+    print('東の隊商', np.round(c), '勾配', round(float(g[i:i + n].max()), 2), '野営', np.round(F_))
