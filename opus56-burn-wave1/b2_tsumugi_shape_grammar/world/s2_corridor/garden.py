@@ -266,7 +266,7 @@ def flag(i):
 def drift(i):
     """床の砂の吹きだまり：不揃いな輪郭の低い山。縁へ向かって薄くなり、最後は床の下へ潜る（皿の縁に見えない）。色は床の桃と乳へ寄せる"""
     na, nr = 84, 60; A_, Q_ = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); w = np.clip(.86 + .22 * fbm(np.stack([np.sin(A_), np.cos(A_), 0 * A_ + i * 2.7], -1).reshape(-1, 3), 1.6, 3, 40 + i).reshape(A_.shape), .62, 1.0); U, V = np.sin(A_) * Q_ * w, np.cos(A_) * Q_ * w
-    h = .17 * (1 - Q_ ** 2) ** 1.5 * (1 + .35 * fbm(np.stack([U, V, 0 * U], -1).reshape(-1, 3), 2, 3, i).reshape(A_.shape)) * (1 + .35 * V) + .009 * np.sin(V * 34 + 3 * np.sin(U * 4)) * ss(1, .7, Q_) - .034 * ss(.86, 1., Q_); P = np.stack([U, h, V * .8], -1).reshape(-1, 3); q = Q_.reshape(-1, 1); C = tone(P, (.880, .056, 48), .02, .008, 7, 3); return Kit().add((P, tri_grid(na, nr, True)[:, ::-1]), 'sand', C * (1 - .55 * ss(.35, .95, q)) + lch(.890, .050, 25) * .55 * ss(.35, .95, q))
+    h = .17 * (1 - Q_ ** 2) ** 1.5 * (1 + .35 * fbm(np.stack([U, V, 0 * U], -1).reshape(-1, 3), 2, 3, i).reshape(A_.shape)) * (1 + .35 * V) + .009 * np.sin(V * 34 + 3 * np.sin(U * 4)) * ss(1, .7, Q_) - .034 * ss(.86, 1., Q_); P = np.stack([U, h, V * .8], -1).reshape(-1, 3); q = Q_.reshape(-1, 1); C = tone(P, (.885, .088, 44), .02, .008, 7, 3); return Kit().add((P, tri_grid(na, nr, True)[:, ::-1]), 'sand', C * (1 - .55 * ss(.35, .95, q)) + lch(.890, .082, 30) * .55 * ss(.35, .95, q))
 def limpets(i):
     """付着した小貝：+z を向いた壁面に寄り集まる"""
     rg = np.random.default_rng(900 + i); k = Kit(); X = poisson([-.32, -.18], [.32, .18], .052, 3000, i, keep=lambda x, y: np.exp(-(x / .2) ** 2 - (y / .11) ** 2)); 
