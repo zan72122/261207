@@ -69,6 +69,10 @@ void renderScene(Scene&S,const Camera&,const RenderOpts&o){
   // 空(全天の表示色)
   {const int W=3072,H=1536;std::vector<uint8_t> img((size_t)W*H*3);pfor(H,[&](size_t y){for(int x=0;x<W;x++){float th=PI*(y+.5f)/H,ph=2*PI*(x+.5f)/W;vec3 d(std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph));uint32_t c=tone(S.env(d),1);for(int k=0;k<3;k++)img[(y*W+x)*3+k]=(c>>(8*k))&255;}},4);
     FILE*t=fopen((o.out+".sky.ppm").c_str(),"wb");fprintf(t,"P6 %d %d 255\n",W,H);fwrite(img.data(),1,img.size(),t);fclose(t);}
+  // 氷面: 雪の吹き寄せは格子より細かいので 80 m 四方の画像にする (RGB=雪の色, A=雪の覆い)
+  for(auto&m:S.mats)if(m.name=="blackIce"){const int N=2048;std::vector<uint32_t> img((size_t)N*N);
+    pfor(N,[&](size_t y){for(int x=0;x<N;x++){vec3 p(((x+.5f)/N-.5f)*80,0,((y+.5f)/N-.5f)*80);Hit h=mk(p,p,vec3(0,1,0),vec3(0,1,0),vec2(),vec4(),vec4());h.pix=.006f;Surf s=evalS(m,h);Light l=lightAt(p,vec3(0,1,0),y*N+x,8,0,true);vec3 c=s.base*((l.moon*l.cm+l.lamp*l.cl)*INVPI+l.amb);img[y*N+x]=tone(c,s.frost);}},4);
+    FILE*t=fopen((o.out+".ice.rgba").c_str(),"wb");int W=N;fwrite(&W,4,1,t);fwrite(&W,4,1,t);fwrite(img.data(),4,img.size(),t);fclose(t);}
   // 物体: 目のように少数しか置かないものは実体化する
   struct Item{std::shared_ptr<Geo> g;int obj;const Instance*I;};std::vector<Item> items;
   std::vector<int> count(S.objs.size(),0);for(auto&I:S.insts)count[I.obj]++;
@@ -89,7 +93,7 @@ void renderScene(Scene&S,const Camera&,const RenderOpts&o){
       int W=0,H=0;bool tex=textured(m.name,W,H);
       if(!tex)pfor(M.P.size(),[&](size_t v){if(at[v].second<0)return;vec3 po=M.P[v],p=wp(po),n=wn(M.N[v]);vec3 vd=viewDir(p);if(!M.N.empty()&&dot(n,vd)<0&&(m.name=="velvet"||m.name=="tulle"||m.name=="lace"||m.name=="satin"))n=-n;
         Hit h=mk(p,po,n,vd,M.UV.size()>v?M.UV[v]:vec2(),M.A.size()>v?M.A[v]:vec4(),ia);h.prim=at[v].first;h.bary=vec3(at[v].second==0,at[v].second==1,at[v].second==2);h.u=h.bary.y;h.v=h.bary.z;Surf s=evalS(m,h);
-        Light l=lightAt(p,n,v+gi*7919,shared?16:rays,wrapOf(m.name),!shared&&m.name!="pierced"&&m.name!="flame"&&m.name!="wax");vec3 c=shade(s,l,s.sss?n:(dot(s.n,n)>.3f?s.n:n),vd);
+        Light l=lightAt(shared?p+vec3(0,0,-60):p,n,v+gi*7919,shared?16:rays,wrapOf(m.name),!shared&&m.name!="pierced"&&m.name!="flame"&&m.name!="wax");vec3 c=shade(s,l,s.sss?n:(dot(s.n,n)>.3f?s.n:n),vd);
         C[v]=tone(c,s.alpha);},128);
       std::vector<vec2> uv=M.UV;uv.resize(M.P.size());std::vector<vec3> P=M.P,N=M.N;if(!shared&&I){for(auto&p:P)p=wp(p);for(auto&n:N)n=wn(n);}
       std::vector<std::array<uint32_t,3>> Fc=M.F;
