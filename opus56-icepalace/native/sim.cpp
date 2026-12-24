@@ -19,7 +19,7 @@ EX Melt* meltPose(int k,int nk){Melt&a=M[k];a.nk=nk;a.kq=(float*)alloc(nk*3*KP*4
 static const float NH=.034f;
 struct Ax{float x,y,z;};static inline Ax axis(const float*A,const float*B,float g,float f){g*=.5f-f;return Ax{A[0]+(A[0]-B[0])*g,A[1]+(A[1]-B[1])*g,A[2]+(A[2]-B[2])*g};}
 static inline float gk(const float*nt,int a){const float*A=nt+a*12,*B=nt+(int)A[3]*12;float x=A[0]-B[0],y=A[1]-B[1],z=A[2]-B[2],l=sq(x*x+y*y+z*z)+1e-6f;return l<NH?1.f:NH/l;}
-static inline float tipR(const float*N,const float*A,float f){float on=cl((N[2]+N[0]*NH)*30.f);if(on<=0)return 1;float x=mx(N[1]+(f-N[0])*NH,0),t=1-cl(x/(A[6]*.95f+.004f)),k=cl(x/(A[6]*5.f+.06f));return 1-on+on*sq(mx(1-t*t,0))*(.26f+.74f*k*(2-k));}
+static inline float tipR(const float*N,const float*A,float f){float on=cl((N[2]+N[0]*NH)*30.f);if(on<=0)return 1;float x=mx(N[1]+(f-N[0])*NH,0),t=1-cl(x/(A[6]*.95f+.004f)),k=cl(x/(A[6]*3.2f+.035f));return 1-on+on*sq(mx(1-t*t,0))*(.50f+.50f*k*(2-k));}
 // 熱源: hx[] = {x,y,z,半径,速さ(m/s)} 局所座標。返り値=今回溶けた量（体積の目安, m^3相当）
 EX float meltStep(int k,float dt,const float*hx,int nh,float ambient){Melt&a=M[k];float dv=0;double acc=0;int n=a.n;const float*p=a.pos;float*m=a.m;const float*D=a.D;
  for(int i=0;i<n;i++){float x=p[i*3],y=p[i*3+1],z=p[i*3+2];float r=ambient;for(int h=0;h<nh;h++){const float*H=hx+h*5;float dx=x-H[0],dy=y-H[1],dz=z-H[2];float d2=dx*dx+dy*dy*.7f+dz*dz,R=H[3];float q=1-d2/(R*R);q=mx(q,0);r+=H[4]*q*q*(3-2*q);}

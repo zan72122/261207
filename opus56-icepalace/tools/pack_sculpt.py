@@ -64,6 +64,9 @@ def flat(n): # 目のくぼみの内張りは、溶ける前に「平らな円�
     t=r[n+'@i'].reshape(-1,3); E=np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); E=np.vstack([E,E[:,::-1]]); A=sp.coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(len(p),)*2).tocsr(); A.data[:]=1
     I=np.where(np.minimum(*[np.linalg.norm(p-(e[k]+e[k+1]*e[k+3][0]*.7),axis=1)/e[k+3][0] for k in (0,4)])<1.75)[0]; o_=np.ones(len(p),bool); o_[I]=False; J=np.where(o_)[0]; L=sp.diags(np.asarray(A[I].sum(1)).ravel())-A[I][:,I]; P1[I]=spsolve(L.tocsc(),A[I][:,J]@p[J]); T=r[n+'@t'].astype('f8').ravel().copy(); T[I]=spsolve(L.tocsc(),A[I][:,J]@T[J]); r[n+'@t']=T.astype('f4').reshape(r[n+'@t'].shape); cu=r[n+'@y'].copy(); cu[I]*=0; r[n+'@y']=cu; print('  目のまわりを張り直す頂点',len(I))
     r[n+'@o']=ao; r[n+'@f']=f; return P1
+def beak(X,S): # くちばし: ならした形（細い所ほど芯へ寄って針になる）は使わず、太さを保ったまま短く丸くなる
+    a=np.array([-.415,1.512,0.]); d=np.array([-.585,1.452,0.])-a; u=(X-a)@d/(d@d); r_=np.linalg.norm(X-(a+np.clip(u,0,1.2)[:,None]*d),axis=1); w=(ss((u+.15)/.35)*(1-ss((r_-.060)/.03)))[:,None]; q=a+u[:,None]*d; print('  くちばしの頂点',int((w>.5).sum()))
+    return S*(1-w)+w*(a+(np.where(u>0,u-.42*u*ss(u/.9),u))[:,None]*d+(X-q)*(.97+.06*ss((u-.5)/.4))[:,None])
 PL={'unicorn':PLu,'swan':PLs,'lily':PLl} # 頭と首（と翼）は氷を厚めに残し、頭でっかちのまま小さくなる
 def one(n):
     P=Pack()
@@ -75,7 +78,7 @@ def one(n):
             if not k.any(): break
             v,u=np.unique(v[k],return_index=True); g=g[k][u]; nd[v]=nd[g]; f_[v]=f_[g]; c0+=len(v)
         print('  像の側へ入れた接地の頂点',c0)
-    src,own,X_,T_,nd,f_=split(p[order],i,nd,f_,tb); tb[:,7]=0; o2,i=reorder(X_,T_); O0=order; order=O0[src[o2]]; own=O0[own[o2]]; X_=X_[o2]; nd=nd[o2]; f_=f_[o2]; dp=np.linalg.norm(X_-p[order],axis=1)>1e-6; FQ=np.where(dp[:,None],X_,FP[order]); du=own!=order; X_=X_.copy(); X_[du&(nd==0)]-=.0008*r[n+'@n'][order][du&(nd==0)]; P.quant(n+'.p',X_); P.index(n+'.i',i); S_=r[n+'@s'][order].astype('f8'); S_[du]=X_[du]; S_=soften(S_,np.asarray(i).reshape(-1,3),du) if du.any() else S_; S_[nd==0]=np.where(du[nd==0][:,None],X_[nd==0],r[n+'@s'][order][nd==0]); P.quant(n+'.s',S_-X_,16); P.quant(n+'.c',r[n+'@c'][own],16)
+    src,own,X_,T_,nd,f_=split(p[order],i,nd,f_,tb); tb[:,7]=0; o2,i=reorder(X_,T_); O0=order; order=O0[src[o2]]; own=O0[own[o2]]; X_=X_[o2]; nd=nd[o2]; f_=f_[o2]; dp=np.linalg.norm(X_-p[order],axis=1)>1e-6; FQ=np.where(dp[:,None],X_,FP[order]); du=own!=order; X_=X_.copy(); X_[du&(nd==0)]-=.0008*r[n+'@n'][order][du&(nd==0)]; P.quant(n+'.p',X_); P.index(n+'.i',i); S_=r[n+'@s'][order].astype('f8'); S_[du]=X_[du]; S_=soften(S_,np.asarray(i).reshape(-1,3),du) if du.any() else S_; S_[nd==0]=np.where(du[nd==0][:,None],X_[nd==0],r[n+'@s'][order][nd==0]); S_=beak(X_,S_) if n=='swan' else S_; P.quant(n+'.s',S_-X_,16); P.quant(n+'.c',r[n+'@c'][own],16)
     dd=soft(p,r[n+'@d'],.05 if n=='unicorn' else .03)[order]; kk=np.column_stack([r[n+'@o'][order],np.clip(r[n+'@f'][order],-.12,.12),r[n+'@y'][order]]).astype('f8'); NN=r[n+'@n'][order].astype('f8')
     from scipy.spatial import cKDTree # 足が離れたあとの台の跡: まわりの台の天面と同じ厚み・陰・向きにする（丸い皿の跡を残さない）
     q_=du&(nd==0); g_=(~du)&(nd==0)&(NN[:,1]>.9)&(kk[:,0]>.55)&(X_[:,1]>CF[n][0]-.06)
