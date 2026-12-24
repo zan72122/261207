@@ -1,0 +1,25 @@
+  69.1s dressed: 900666 instances, 12444 shapes, 99.2M unique / 40317.7M instanced triangles, 1658 lamps
+BARE _full: sea bed 0.8% of what is seen; centres of bare discs r=3.0 m: 0 of 86733 samples, in 0 places
+BARE _mid: sea bed 2.6% of what is seen; centres of bare discs r=3.0 m: 0 of 85149 samples, in 0 places
+BARE _far: sea bed 0.4% of what is seen; centres of bare discs r=3.0 m: 0 of 86400 samples, in 0 places
+BARE _aerial: sea bed 15.4% of what is seen; centres of bare discs r=3.0 m: 2 of 91529 samples, in 2 places
+  bare_aerial    1  at -164 19 -187  picture 0.191,0.310
+  bare_aerial    1  at 122 106 -497  picture 0.632,0.006
+BARE _map: sea bed 24.7% of what is seen; centres of bare discs r=3.0 m: 18 of 90000 samples, in 16 places
+  bare_map    2  at 159 11 60  picture 0.083,0.003
+  bare_map    2  at 161 12 60  picture 0.077,0.002
+  bare_map    1  at -171 4 -166  picture 0.942,0.592
+  bare_map    1  at -174 7 43  picture 0.952,0.052
+  bare_map    1  at -177 13 48  picture 0.965,0.032
+  bare_map    1  at -160 6 47  picture 0.915,0.042
+  bare_map    1  at -144 1 45  picture 0.868,0.052
+  bare_map    1  at -134 25 -213  picture 0.865,0.725
+  bare_map    1  at -106 7 -10  picture 0.775,0.188
+  bare_map    1  at -55 6 -37  picture 0.642,0.258
+  bare_map    1  at -9 -2 48  picture 0.522,0.048
+  bare_map    1  at 52 26 -180  picture 0.358,0.635
+  bare_map    1  at 108 6 -20  picture 0.222,0.215
+  bare_map    1  at 109 6 -20  picture 0.218,0.215
+  bare_map    1  at 113 6 -10  picture 0.208,0.188
+  bare_map    1  at 158 11 60  picture 0.085,0.002
+BARE _material: sea bed 0.8% of what is seen; centres of bare discs r=3.0 m: 0 of 86400 samples, in 0 places

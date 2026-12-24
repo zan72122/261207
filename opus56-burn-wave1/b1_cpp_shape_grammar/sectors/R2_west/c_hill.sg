@@ -37,8 +37,8 @@ rule Lot(w, k, s, dz=1, nb=0, fr=0) {                                           
   if t==10 && mod(nb,2)==1 { t=sel(v,8,7) }                          # nb = number of the plot along its street: a pavilion house never has another one next door
   e=sel(t,sel(v,4.8,5.2,4.9),sel(v,6.3,6.8,6.1),5.3,4.2,sel(v,6.3,6.9,6.5,7.3),sel(v,6.6,7.5,6.3),sel(v,6.1,6.7,6.3),sel(v,6.7,7.3,6.9),sel(v,6.7,6.1,7.3),6.3,7.1,9.0)  b=sel(t,5.4,sel(v,5.6,6.0,5.4),5.2,4.2,5.9,5.6,5.6,5.8,5.6,5.4,5.7,5.8)
   hh=rnd(.94,1.10) kx=min(w/e,1.18)
-  # the street climbs along the front: the sill is set just above the highest paving in front of the house (fr=1, stair streets: in front of the door), a stone walk at sill level closes the gap and meets the street at its upper end, steps lead down from the door
-  UP=-9 LO=9 for u=-4..4 { for g=0..1 { [ move(u*(w/2-.12)/4,0,-.32+g*.44) hv=H(wx,wz)-wy LO=min(LO,hv) if fr==0||abs(u*(w/2-.12)/4)<1.05 { UP=max(UP,hv) } ] } } dy=max(0,UP+.14) move(0,dy,0)
+  # the street climbs along the front: the sill is set just above the highest paving in front of the house (fr=1, stair streets: a bank at one end of the front does not count, only the door), a stone walk at sill level closes the gap and meets the street at its upper end, steps lead down from the door
+  UP=-9 UD=-9 LO=9 HC=0 HE=0 for u=-4..4 { for g=0..1 { [ move(u*(w/2-.12)/4,0,-.32+g*.44) hv=H(wx,wz)-wy LO=min(LO,hv) UP=max(UP,hv) if abs(u*(w/2-.12)/4)<1.05 { UD=max(UD,hv) } if u==0 { HC=hv } if abs(u)==4 { HE=HE+hv/4 } ] } } if fr&&HE-HC>.22 { UP=UD } dy=max(0,UP+.14) move(0,dy,0)
   hb=ceil((dy-LO+.35)*4)/4 wd=t==6?1.56:.62 [ move(0,-.05-hb,-.28+wd/2) box(w=w-.08,h=hb,d=wd,mat="w2_stone") move(0,hb-.05,0) box(w=w-.02,h=.07,d=wd+.05,mat="w2_cream") ]
   if dy-LO>2.05 { [ move(0,-1.9-hb,-2.75*dz) if t==1 { cyl(r=w*.44,h=hb,n=36,mat="w2_stone") } else { box(w=w-.35,h=hb,d=4.9*dz,mat="w2_stone") } ] }
   xd=kx*sel(t,0,0,0,0,v==3?.725:0,v==1?.75:0,0,.72,sel(v,.75,0,.825),0,.775,0) [ move(xd,0,wd-.05) dr=wy-.03-H(wx,wz)-.12 ] ns=ceil(dr/.20)-1 if ns>0&&ns<5&&t!=3 { for q=1..ns { [ move(xd,-.03-dr*q/(ns+1)-1.0,wd-.28+(q-.5)*.26) box(w=1.5,h=1.0,d=.27,mat="w2_cream") ] } }
