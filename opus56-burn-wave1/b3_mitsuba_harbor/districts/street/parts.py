@@ -41,6 +41,9 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
     m.lathe([(.0,.262),(.070,.256),(.140,.210),(.196,.172)],6,'cloth_cream',M=B,smooth=False,caps=False);m.lathe([(.034,-.105),(.036,-.095),(.020,-.082),(.012,-.074)],14,'brass',M=B,caps=False)
     g=DC.flame(B@trans(0,0,-.010),L*3.4,1.15)+[DC.halo(B,.166,.050,.190,L*1.15)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
+    import stone as T
+    def eave(C): a=np.arctan2(C[:,1],C[:,0]-arm);q=.2235*np.cos(np.pi/6)/np.cos(np.mod(a,np.pi/3)-np.pi/6);return np.stack([arm+q*np.cos(a),q*np.sin(a),C[:,2]],-1)
+    ice=T.root(ice,eave)   # 軒の六角の縁へ寄せる(前は軒の外と内の空中に下がっていた)
     return snowed(m,.085,.022,seed,edge=.05,exclude=('fir','berry','street_wreath','street_wreathcore','cloth_red')),g,{'icicle':ice}
 def doorwreath():
     """扉の輪飾り: 街灯の輪と同じ芯・密な針葉・雪に、布の蝶結び。原点が輪の中心、-Y が表"""
@@ -49,29 +52,47 @@ def doorwreath():
 # ---------------------------------------------------------------- 欄干
 BAY=2.75
 def balus_pier(h=1.18,ball=False):
-    m=MB(5);s='street_stone'
-    m.box((0,0,-.55),(.62,.62,1.5),'ashlar',bevel=.02);m.box((0,0,.62),(.44,.44,.86),s,bevel=.018);
-    for sx,sy in((1,0),(-1,0),(0,1),(0,-1)): m.box((sx*.222,sy*.222,.60),(.02 if sx else .28,.02 if sy else .28,.52),s,bevel=.008)
-    m.box((0,0,.27),(.52,.52,.14),s,bevel=.03);m.box((0,0,h-.11),(.50,.50,.07),s,bevel=.025);m.box((0,0,h-.03),(.60,.60,.10),s,bevel=.03)
+    """欄干の柱。外寸は幅 .60・高さ h。胴の四面はくぼんだ枠と中板(縁に薄い雪)。石の作りは stone.py"""
+    import stone as T
+    m=MB(5);s='street_stone';R=m.rng.random
+    m.box((0,0,-.55),(.62,.62,1.5),'ashlar',bevel=.02);r=R();T.shaft(m,.22,.19,1.05,.016,r)
+    for _ in range(4): R()
+    T.rbox(m,(0,0,.27),(.52,.52,.14),.026,4,r=R());T.rbox(m,(0,0,h-.11),(.50,.50,.07),.030,4,r=R());T.rbox(m,(0,0,h-.03),(.60,.60,.10),.022,4,r=R())
     if ball: m.lathe([(.10,h+.02),(.07,h+.06),(.06,h+.10)],16,s,caps=False);m.sphere((0,0,h+.25),.17,s,20,14)
     return snowed(m,.11,.022,3,edge=.09)
 def balus_bay(L=BAY-.44):
-    """長さ L の欄干。Y 方向。傾斜はせん断で付ける"""
-    m=MB(6);s='street_stone';m.box((0,0,-.55),(.50,L+.02,1.34),'ashlar');m.box((0,0,.18),(.42,L+.02,.14),s,bevel=.025);m.box((0,0,.985),(.28,L+.02,.07),s,bevel=.02);m.box((0,0,1.055),(.40,L+.02,.11),s,bevel=.035)
-    n=10;pr=[(.062,.25),(.062,.30),(.045,.32),(.048,.335),(.036,.36),(.05,.42),(.078,.50),(.080,.56),(.062,.64),(.040,.74),(.034,.82),(.044,.845),(.034,.865),(.055,.89),(.062,.90),(.062,.955)]
-    for i in range(n): m.lathe(pr,18,s,M=trans(0,-L/2+(i+.5)*L/n,0),caps=False)
-    ice=MB(7);S.icicles(np.random.default_rng(3),(.17,-L/2,.955),(.17,L/2,.955),step=.045,lmax=.20,rmax=.010,mb=ice,skip=.42);S.icicles(np.random.default_rng(9),(-.17,-L/2,.955),(-.17,L/2,.955),step=.06,lmax=.24,rmax=.010,mb=ice,skip=.5)
+    """長さ L の欄干。Y 方向。傾斜はせん断で付ける。手すり子10本のうち2本に小さな欠け"""
+    import stone as T
+    m=MB(6);R=m.rng.random;m.box((0,0,-.55),(.50,L+.02,1.34),'ashlar');T.beam(m,T.slab_sec(),L+.02,R(),21,16);R();T.beam(m,T.rail_sec(),L+.02,R(),22,34,chips=(((.2,.62,1.04),.045,.010,(1,0,-.3)),((.2,-.31,1.05),.035,.008,(1,0,-.2)),((-.2,.15,1.04),.045,.010,(-1,0,-.3))))
+    n=10;pr=T.baluster()
+    for i in range(n):
+        y=-L/2+(i+.5)*L/n;r=R();c=((( .0625,-.012,.897),.024,.010,(1,-.2,.5)),((.066,.022,.310),.022,.009,(1,.3,.6))) if i==7 else (((.062,.014,.898),.022,.009,(1,.2,.6)),) if i==2 else ();T.turned(m,pr,52 if c else 40,trans(0,y,0),r,30+i,c)
+        T.rbox(m,(0,y,.2715),(.14,.14,.045),.006,2,r=r,caps='+');T.rbox(m,(0,y,.9285),(.14,.14,.052),.006,2,r=r)
+    T.drift(m,L,[-L/2+(i+.5)*L/n for i in range(n)],12,.5)
+    ice=MB(7);T.drip(np.random.default_rng(3),(.165,-L/2,1.),(.165,L/2,1.),.045,.20,.010,ice,.42);T.drip(np.random.default_rng(9),(-.165,-L/2,1.),(-.165,L/2,1.),.06,.24,.010,ice,.5)
     return snowed(m,.13,.024,4,edge=.10),{'icicle':ice}
 # ---------------------------------------------------------------- 氷の灯籠
 def _candle(m,r=.030,h=.085,z=.05,L=800.,x=0,y=0):
     m.lathe([(r,z),(r,z+h),(r*.8,z+h+.004),(.004,z+h-.006)],12,'street_wax',M=trans(x,y,0));m.cyl((x,y,z+h-.008),(x,y,z+h+.012),.0014,'timber_tar',n=4)
-    f=MB(1);f.lathe([(.001,0),(.008,.008),(.0125,.022),(.0115,.034),(.006,.052),(.0005,.070)],10,'x',M=trans(x,y,z+h+.006),caps=False);c=MB(1);c.lathe([(r*1.01,z+h*.45),(r*1.01,z+h+.001),(r*.6,z+h+.003)],12,'x',M=trans(x,y,0),caps=False)
-    return [LM(f,spd='candle',L=L),LM(c,spd='candle',L=9)]
-def _flaws(rng,R0,R1,z0,z1,nb=46,nc=6,sq=False):
+    f=MB(1);f.lathe([(.001,0),(.008,.008),(.0125,.022),(.0115,.034),(.006,.052),(.0005,.070)],10,'x',M=trans(x,y,z+h+.006),caps=False);w=[]
+    # 蝋の透け: 炎に近い上の段ほど明るい3段(上 13.2、中 3.5、下は光らない)。光の総量は前の一様な帯(下から45%より上が9)と同じ
+    for z0,z1,top in((z+h*.755,z+h+.001,1),(z+h*.45,z+h*.755,0)):
+        c=MB(1);t=np.linspace(0,2*np.pi,25);wv=lambda q,k:q+h*.035*np.sin(t*3+k)+h*.02*np.sin(t*5+2*k);lo=wv(z0,z0*90);hi=t*0+z1 if top else wv(z1,z1*90);rw=[(1.012,lo),(1.012,hi)]+([(.6,t*0+z+h+.003)] if top else [])
+        c.grid(np.stack([np.stack([x+r*q*np.cos(t),y+r*q*np.sin(t),e],-1) for q,e in rw],1),'x',wrapu=True);w.append(LM(c,spd='candle',L=13.2 if top else 3.5))
+    return [LM(f,spd='candle',L=L)]+w
+def _inside(body,blobs):
+    """氷の中に完全に入る泡だけを残す(面から 1mm 以上内側。立体角で内外を判定)"""
+    b=body.build();T=b['V'][b['F']].astype(float);o=MB(4);k=0
+    for q in blobs:
+        P=np.unique(q['V'].astype(float).round(6),axis=0);R=T[None]-P[::3][:,None,None];l=np.linalg.norm(R,axis=-1);a,c,d=R[:,:,0],R[:,:,1],R[:,:,2];w=2*np.arctan2(np.einsum('ijk,ijk->ij',a,np.cross(c,d)),l.prod(-1)+np.einsum('ijk,ijk->ij',a,c)*l[...,2]+np.einsum('ijk,ijk->ij',c,d)*l[...,0]+np.einsum('ijk,ijk->ij',d,a)*l[...,1]).sum(1)/(4*np.pi)
+        import tie as TI
+        if w.min()>.9 and TI.near(q['V'][q['F']],T,1.)[0]>.001: o.add(q);k+=1
+    return o,k
+def _flaws(rng,R0,R1,z0,z1,nb=46,nc=6,sq=False,keep=None):
     """気泡(内向き法線の球)と、ひび(薄い空隙)"""
     b=MB(2)
     for i in range(nb):
-        a=rng.uniform(0,6.28);r=rng.uniform(R0+.004,R1-.004);z=z0+(z1-z0)*rng.random()**1.3;q=.0011+.0036*rng.random()**3;p=(r*np.cos(a),r*np.sin(a),z);b.sphere(p,(q,q,q*rng.uniform(1,2.6)),'x',7,5)
+        a=rng.uniform(0,6.28);r=rng.uniform(R0+.004,R1-.004);z=z0+(z1-z0)*rng.random()**1.3;q=.0011+.0036*rng.random()**3;p=(r*np.cos(a),r*np.sin(a),z);e=rng.uniform(1,2.6);i%3 or keep.append(MB(2).sphere(p,(q*.45,q*.45,min(q*.55*(1.6+e),.0042)),'x',7,6).build())   # 監査 E1-1005: 数を 1/3、小さく細長く
     for i in range(nc):
         a=rng.uniform(0,6.28);r=(R0+R1)/2;p=trans(r*np.cos(a),r*np.sin(a),rng.uniform(z0+.02,z1-.02))@rotz(np.degrees(a)+rng.uniform(-30,30))@rotx(rng.uniform(-60,60));k=9;t=np.linspace(0,2*np.pi,k+1)[:-1];w=(R1-R0)*.42*rng.uniform(.6,1.,k);h=rng.uniform(.015,.05)
         V=np.concatenate([np.stack([w*np.cos(t),0*t+.0004,h*np.sin(t)*rng.uniform(.7,1,k)],-1),[[0,.0008,0],[0,-.0008,0]]]);F=[[j,(j+1)%k,k] for j in range(k)]+[[(j+1)%k,j,k+1] for j in range(k)]
@@ -91,16 +112,18 @@ def ice_lantern(kind=0,seed=1,L=800.,flaws=True):
             for s in(-1,1): g.box((s*.105,0,h*(k+.5)),(.055,.265-.055*2*(k%2)-.002,h-.0015),'x',bevel=.006);g.box((0,s*.105,h*(k+.5)),(.265-.055*2*((k+1)%2)-.002,.055,h-.0015),'x',bevel=.006)
         fl=None;z=.0
     elif kind==4:   # 六花の星型
-        t=np.linspace(0,2*np.pi,25)[:-1];r=np.where(np.arange(24)%4==0,.185,np.where(np.arange(24)%4==2,.118,.138));P=np.stack([r*np.cos(t),r*np.sin(t)],-1);g.extrude(P,.27,'x',holes=[circ(28,.085)[::-1]]);m.box((0,0,.003),(.2,.2,.006),'snow_fine');fl=(.09,.115,.03,.24);z=.006
+        t=np.linspace(0,2*np.pi,25)[:-1];r=np.where(np.arange(24)%4==0,.185,np.where(np.arange(24)%4==2,.118,.138));P=np.stack([r*np.cos(t),r*np.sin(t)],-1);g.extrude(P,.27,'x',holes=[circ(28,.085)]);m.box((0,0,.003),(.2,.2,.006),'snow_fine');fl=(.09,.115,.03,.24);z=.006
     else:   # 円錐の高台
         g.lathe([(0,0),(.118,0),(.125,.01),(.098,.05),(.095,.08),(.125,.13),(.168,.36),(.172,.385),(.160,.395),(.142,.385),(.137,.36),(.098,.15),(.07,.125),(0,.115)],n,'x',caps=False);fl=(.12,.145,.2,.36);z=.115
-    if flaws and fl: g.add(_flaws(rng,*fl))
-    # 白く濁る微細気泡の群れ(炎に照らされて氷の中で光る)
+    keep=[];body=MB(1);body.add(g.build())
+    if flaws and fl: g.add(_flaws(rng,*fl,keep=keep))
+    # 微細気泡の群れ: 不透明な白い粒は光が届かず黒い点に見えたので、数を 1/3 にし、細長い空隙(内向き法線)に替えた
     for i in range(190):
         if fl: a=rng.normal((i%5)*1.257+.4,.30);q0=(fl[0]+fl[1])/2+rng.normal(0,(fl[1]-fl[0])*.13);q0=np.clip(q0,fl[0]+.004,fl[1]-.005);zz=np.clip(fl[2]+(fl[3]-fl[2])*(.10+.55*rng.random()**1.6),fl[2]+.004,fl[3]-.004);p=(q0*np.cos(a),q0*np.sin(a),zz)
         else: k=i%4;e=rng.choice([-1,1]);t=rng.normal(0,.045);zz=.075*(rng.integers(4)+.5)+rng.normal(0,.012);p=(e*.105+rng.normal(0,.007),t,zz) if k<2 else (t,e*.105+rng.normal(0,.007),zz)
         if kind==4 and np.hypot(p[0],p[1])>.112: continue
-        rb=.0008+.0021*rng.random()**2.5;m.sphere(p,(rb,rb,rb*rng.uniform(1,2.2)),'snow_fine',5,4)
+        rb=.0008+.0021*rng.random()**2.5;e=rng.uniform(1,2.2);rr=m.rng.random();i%3 or keep.append(MB(4).sphere(p,(rb*.5,rb*.5,rb*.6*(1.6+e)),'x',6,5).build())
+    g.add(flip(_inside(body,keep)[0]))
     if kind in(0,1,5):   # 口縁に付いた霜
         R_={0:.138,1:.105,5:.151}[kind];zr={0:.300,1:.325,5:.394}[kind]
         for i in range(46): a=rng.uniform(0,6.28);w=rng.uniform(.004,.011);m.sphere(((R_+rng.normal(0,.004))*np.cos(a),(R_+rng.normal(0,.004))*np.sin(a),zr),(w,w,w*.45),'snow_fine',7,4)

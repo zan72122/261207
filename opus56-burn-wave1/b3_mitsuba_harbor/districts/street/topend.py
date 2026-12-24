@@ -60,34 +60,36 @@ def world(d):
             if len(u): v,w=np.unique(qq,return_inverse=True);put(u,w,[nm[j]+'@'+n for j in v],False)
     for n in('bench_stone','coping','retain','road_a1'): put(*GT.parts(d['meshes'][n],'@'+n,True),False)
     T=np.concatenate(T);Q=np.concatenate(Q).astype(np.int32);o,c=look(T,Q,N,own);return [('世界',1,r[1],r[2],r[3],r[4],r[5],r[2]>LIM and stands(r,c)) for r in o]
-def ice(d):
+def ice(d,each=None):
     """氷柱(special 'icicle'): 上端の輪が、上の面からどれだけ離れているか。[(複製元, 複製数, 本数, 離れた本数, 最大のすき間m, 例)]
-    輪のいちばん近い点が 2mm を超えて離れるか、輪の点の3割以上で真上 6cm 以内に面が無く切り口が見えるものを数える"""
+    付け根の表面がどこも 2mm を超えて離れるか、平らな切り口が3割を超えて見えるものを数える"""
     o=[]
     for n,p in d['protos'].items():
         g=p['special'].get('icicle')
         if g is None or not d['inst'].get(n) or not len(g['F']): continue
         A,q,nm=GT.parts(g,'',True);T,_,_=GT.parts(p['mesh'],'',True);tl,th=T.min(1),T.max(1);bad=[]
         for i in range(len(nm)):
-            a=A[q==i];v=a.reshape(-1,3);v=np.unique(v[v[:,2]>v[:,2].max()-1e-4].round(5),axis=0);c=v.mean(0);k=(tl<v.max(0)+[.08,.08,.10]).all(1)&(th>v.min(0)-[.08,.08,.01]).all(1);t=T[k]
+            a=A[q==i];v=a.reshape(-1,3);v=np.unique(v[v[:,2]>v[:,2].max()-1e-4].round(5),axis=0);c=v.mean(0);k=(tl<v.max(0)+[.08,.08,.10]).all(1)&(th>v.min(0)-[.08,.08,.06]).all(1);t=T[k]
             if not len(t): bad.append((9.,1.,c));continue
-            P=np.repeat(v[:,None],3,1)+[[[0,0,0],[1e-5,0,0],[0,1e-5,0]]];gap=TI.near(P,t,9.)[0]
-            # 真上の面までの高さ
-            e1,e2=t[:,1]-t[:,0],t[:,2]-t[:,0];D=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0];ok=np.abs(D)>1e-10;up=np.full(len(v),9.)
-            for j,x in enumerate(v):
-                w=x[:2]-t[ok,0,:2];U=(w[:,0]*e2[ok,1]-w[:,1]*e2[ok,0])/D[ok];W=(e1[ok,0]*w[:,1]-e1[ok,1]*w[:,0])/D[ok];h=(U>=0)&(W>=0)&(U+W<=1);z=(t[ok,0,2]+U*e1[ok,2]+W*e2[ok,2])[h]-x[2];z=z[z>-1e-4];up[j]=z.min() if len(z) else 9.
-            open_=float((up>.06).mean());m=float(up[up<.06].max()) if (up<.06).any() else 9.
-            inside=up<.06
-            if min(gap,float(up.min()))>LIM and not (inside.all() and hidden(v,t)) or open_>.3: bad.append((min(gap,float(up.min())),open_,c))
-        o.append((n,len(d['inst'][n]),len(nm),len(bad),max([0]+[b[0] for b in bad]),bad[0][2].round(3).tolist() if bad else ''))
+            # 付け根の表面(上端から太さの2倍、少なくとも 2.2cm 下まで)の点を取り、面までの最短距離をみる。面をまたぐ物も点の間隔 1.5mm で拾う
+            w=a.reshape(-1,3);R_=np.linalg.norm(v[:,:2]-c[:2],axis=1).max();rw=np.linalg.norm(w[:,:2]-c[:2],axis=1);hi=w[:,2].max();wd=max(R_,rw[w[:,2]>hi-.03].max());dp=max(2.2*wd,.022);e=a[(a[:,:,2]>hi-dp).any(1)];q_=np.linspace(0,1,9)[None,:,None]
+            P=np.concatenate([(e[:,x][:,None]*(1-q_)+e[:,y][:,None]*q_).reshape(-1,3) for x,y in((0,1),(1,2),(2,0))]);P=P[P[:,2]>hi-dp];gap=float(TI.near(np.repeat(P[:,None],3,1)+[[[0,0,0],[1e-5,0,0],[0,1e-5,0]]],t,9.)[0])
+            flat=R_>.003   # 上端が点でなく輪=平らな切り口
+            if flat:   # 切り口の輪の真上 6cm 以内に面が無い所が3割を超えると、切り口が見える
+                e1,e2=t[:,1]-t[:,0],t[:,2]-t[:,0];D=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0];ok=np.abs(D)>1e-10;no=0
+                for x in v: u=x[:2]-t[ok,0,:2];U=(u[:,0]*e2[ok,1]-u[:,1]*e2[ok,0])/D[ok];W=(e1[ok,0]*u[:,1]-e1[ok,1]*u[:,0])/D[ok];h=(U>=0)&(W>=0)&(U+W<=1);z=(t[ok,0,2]+U*e1[ok,2]+W*e2[ok,2])[h]-x[2];no+=not ((z>-1e-4)&(z<.06)).any()
+                flat=no/len(v)
+            if gap>LIM or flat>.3: bad.append((gap,flat,c))
+            if gap>LIM and each is not None: b_=np.repeat(P[:,None],3,1)+[[[0,0,0],[1e-5,0,0],[0,1e-5,0]]];each.append((np.where(q==i)[0],TI.near(b_,t,9.)[1]))
+        o.append((n,len(d['inst'][n]),len(nm),len(bad),max([0]+[b[0] for b in bad]),(sum(b[0]>LIM for b in bad),max(bad,key=lambda b:b[0])[2].round(3).tolist()) if bad else ''))
     return o
-def hidden(v,t):
-    """輪の点がどれも立体の中にあるか(真上の面が上向き=中から外へ抜ける)"""
-    e1,e2=t[:,1]-t[:,0],t[:,2]-t[:,0];nz=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]
-    for x in v:
-        ok=np.abs(nz)>1e-10;w=x[:2]-t[ok,0,:2];U=(w[:,0]*e2[ok,1]-w[:,1]*e2[ok,0])/nz[ok];W=(e1[ok,0]*w[:,1]-e1[ok,1]*w[:,0])/nz[ok];h=(U>=0)&(W>=0)&(U+W<=1);z=(t[ok,0,2]+U*e1[ok,2]+W*e2[ok,2])[h]-x[2];s=nz[ok][h];k=z>0
-        if not k.any() or s[k][z[k].argmin()]<0: return False
-    return True
+def seat(p):
+    """離れたままの氷柱(樋の端より外に出た物など)を、いちばん近い面へ水平・鉛直に寄せて 3mm 食い込ませる"""
+    e=[];ice(dict(protos=dict(a=p),inst=dict(a=[0])),e);g=p['special']['icicle']
+    if not e: return g
+    V=np.array(g['V'],copy=True);F=g['F']
+    for f,q in e: d=q[1]-q[0];V[np.unique(F[f])]+=d*(1+.003/max(np.linalg.norm(d),1e-6))
+    return dict(g,V=V)
 def table(R):
     n=sum(r[1] for r in R);bad=[r for r in R if r[3]>LIM and not r[7]];return len(R),n,sum(r[1] for r in R if r[7]),bad
 if __name__=='__main__':

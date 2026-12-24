@@ -31,7 +31,7 @@ def house(name,seed,**k):
     h=cached(f'{name}|{seed}|{k}'+('|rod'+str(P.SIGN_ROD) if k.get('sign') and k['sign'][0] in P.SIGN_ROD else ''),lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py','roof.py','deco.py'));o.proto('h_'+name,h['mesh'],dimshop(h['lights']) if name=='lampshop' else h['lights'],h['special']);HI[name]=dict(h['info'],oh=((.24 if k.get('stepped') else .34) if k.get('axis','y')=='x' and not k.get('hip') else k.get('over',.36)+.13));return h
 def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
 HI={}
-def part(name,fn,files=('parts.py',)):
+def part(name,fn,files=('parts.py','stone.py')):
     def f():
         r=fn();r=r if isinstance(r,tuple) else (r,);b=lambda x:x.build() if hasattr(x,'build') else x;return b(r[0]),list(r[1]) if len(r)>1 else [],{k:b(v) for k,v in (r[2] if len(r)>2 else {}).items()}
     o.proto(name,*cached('p|'+name+'|'+fn.__name__+str(fn.__code__.co_consts)+str(fn.__defaults__),f,files))
@@ -128,6 +128,9 @@ for k,p in o.d['protos'].items():
         if l['spd']!='gas' and np.hypot(c[0]-.6,c[1])<7.5: p['lights'][i]=dict(l,L=l['L']*.55);nk+=1
     if nk: log('主光群の室内灯を下げた',k,nk)
 for k in [k for k in o.d['protos'] if not o.d['inst'].get(k)]: log('未使用の複製元を除く',k);o.d['protos'].pop(k);o.d['inst'].pop(k,None)
+import stone as SO, topend as TE
+for k_,p in o.d['protos'].items():   # 氷柱の根元: 平らな切り口を、上の面へ食い込む丸い付け根へ(欄干と街灯は parts.py で済)
+    if 'icicle' in p['special'] and k_ not in('bay','lamp','lampb'): p['special']['icicle']=cached('root|'+k_+hashlib.md5(p['special']['icicle']['V'].tobytes()+p['mesh']['V'].tobytes()).hexdigest(),lambda:TE.seat(dict(p,special=dict(icicle=SO.root(p['special']['icicle'])))),('stone.py','topend.py'))
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
 tr0=sum(len(m['F']) for m in o.d['meshes'].values());import seam as SE;log('面の縁の下の雪(足した辺, 用意した辺)',SE.apply(o.d));import stand as SD;log('人の立ち直し(当てた数, 用意した数)',SD.apply(o.d));log('固有三角',sum(len(m['F']) for m in o.d['meshes'].values())+tr-tr0,'灯り(束ね前)',nl);o.save();log('完')
