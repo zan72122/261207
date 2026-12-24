@@ -34,8 +34,9 @@ static std::vector<ViewDef> views(){return {
 #include "views.inc"
 };}
 // Several builders share one machine: whole-garden runs take turns (two slots), small ones wait for free memory. The lock is released when the process ends.
+static int startFd=-1;static void started(){if(startFd>=0){close(startFd);startFd=-1;}} // scene is in memory: the next one may start building
 static void waitTurn(int heavy){if(getenv("GARDEN_NOWAIT"))return;mkdir("wip",0755);static int fd=-1;auto avail=[]{std::ifstream f("/proc/meminfo");std::string k;double v;std::string u;while(f>>k>>v){std::getline(f,u);if(k=="MemAvailable:")return v/1048576.;}return 99.;};auto t0=std::chrono::steady_clock::now();bool said=false;
-  for(;;){bool got=!heavy;if(heavy)for(int i=0;i<2&&!got;i++){fd=open(("wip/.slot"+std::to_string(i)).c_str(),O_CREAT|O_RDWR,0644);if(fd<0)return;if(flock(fd,LOCK_EX|LOCK_NB)==0)got=true;else{close(fd);fd=-1;}}if(got&&avail()>(heavy?4.6:2.6))break;if(fd>=0){close(fd);fd=-1;}if(!said){said=true;printf("waiting for memory / a free slot ...\n");fflush(stdout);}usleep(400000+(getpid()%7)*60000);if(std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count()>900)break;}
+  for(;;){bool got=!heavy;if(heavy)for(int i=0;i<2&&!got;i++){fd=open(("wip/.slot"+std::to_string(i)).c_str(),O_CREAT|O_RDWR,0644);if(fd<0)return;if(flock(fd,LOCK_EX|LOCK_NB)==0)got=true;else{close(fd);fd=-1;}}if(got){startFd=open("wip/.start",O_CREAT|O_RDWR,0644);if(startFd<0)break;if(flock(startFd,LOCK_EX|LOCK_NB)==0&&avail()>(heavy?5.6:3.2))break;close(startFd);startFd=-1;}if(fd>=0){close(fd);fd=-1;}if(!said){said=true;printf("waiting for memory / a free slot ...\n");fflush(stdout);}usleep(400000+(getpid()%7)*60000);if(std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count()>900)break;}
   if(said){printf("started after %.0f s of waiting\n",std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count());fflush(stdout);}}
 int main(int argc,char**argv){
   float hazeK=1;RenderOpts o;o.spp=16;o.scale=.4f;o.bloom=.045f;o.clamp=8;int infill=-1;void buildInfill(World&,int);std::string mechOut="",shot="full",zones="auto";bool hero=true,terrain=true,list=false,verify=false,norender=false;int threads=0;float ex=-1,sunMul=1,skyMul=1;std::string post="",semOut="",csv="";World W;gCache="cache";gData="data";bool aerial=false;std::vector<float> C;float ap=0,fd=0;double tm=-1;std::string serveDir="";
@@ -59,4 +60,4 @@ int main(int argc,char**argv){
   if(mechOut.size())dumpMech(W.M,mechOut);
   if(semOut.size()){int n=writeSemantics(W,semOut,semOut+".built.txt");printf("semantics: %d entries written, %zu structures announced by the generators\n",n,W.built.size());}
   if(aerial){auto es=W.S.envSmooth;W.S.aerial.beta=hazeK/5200;W.S.aerial.H=1100;W.S.aerial.start=60;W.S.aerial.skyDist=0;W.S.aerial.tint=vec3(.80f,1.f,1.28f);W.S.aerial.col=[es](vec3 d){vec3 q=normalize(vec3(d.x,std::max(.035f,d.y*.35f+.03f),d.z));return es(q)*.92f;};}
-  printf("scene %.1fs\n",el());fflush(stdout);if(norender)_exit(0);if(serveDir.size()){serve(W.S,cm,o,serveDir);_exit(0);}renderScene(W.S,cm,o);printf("total %.1fs\n",el());fflush(stdout);_exit(0);}
+  printf("scene %.1fs\n",el());fflush(stdout);started();if(norender)_exit(0);if(serveDir.size()){serve(W.S,cm,o,serveDir);_exit(0);}renderScene(W.S,cm,o);printf("total %.1fs\n",el());fflush(stdout);_exit(0);}
