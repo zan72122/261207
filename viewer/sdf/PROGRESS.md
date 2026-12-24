@@ -18,7 +18,7 @@
 
 注: CDN の代わりに同じ版 (three 0.188.0) の npm パッケージを読ませて確認した。jsDelivr からの読み込み・GitHub Pages・実機は未確認。
 注: 最後に顔・胸元・髪の継ぎ目の重ね幅を広げたときは、焼き直さず直前の焼き色を最寄り頂点から引き継いだ (tools/ を通しで作り直すと焼き直しになる)。
-注: controls.mjs の実行後に変えたのは GLB の中身 (継ぎ目・布の黒点) だけで、index.html の操作部分は同じ。
+注: 上の表の撮影と操作確認は、最終版の scene.glb で実行し直した結果。
 
 ## 決めたこと
 - 先行例は別ブランチにある (threejs: claude/vigilant-keller-tjh43q、tsumugi: claude/kind-ride-fl794g)。threejs の構成に倣い index.html + scene.glb とする。
