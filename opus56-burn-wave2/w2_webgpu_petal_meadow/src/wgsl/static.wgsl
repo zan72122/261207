@@ -63,4 +63,5 @@ fn hc(p: vec2f) -> vec4f { return hash4(u32(i32(p.x) + 30000) * 9277u + u32(i32(
   }
   if (em > 0.0 && m != 7u && m != 14u) { emi += c * em * 2.2; }
   let ta = select(1.0, textureSampleLevel(f2T, smpC, uvA(i.wp.xz), 0.0).x, inA(i.wp.xz) > 0.5); let sh = mix(ta, 1.0, 0.0) * cloudShade(i.wp.xz) * shadowAt(i.wp, normalize(i.n) * sign(dot(i.n, V)), 0); let nl = dot(n, G.sun.xyz); let dif = sat((nl + wrap) / (1.0 + wrap)); let bk = sat(-nl) * tr * 0.7 + pow(sat(dot(-V, G.sun.xyz)), 4.0) * tr * 0.4; let H = normalize(V + G.sun.xyz);
-  var o = c * (G.sunCol.rgb * sh * (dif + bk) + ambient(n, ao) * mix(vec3f(1.0), vec3f(1.10, 0.92, 1.18), 1.0 - sh * smoothstep(-0.05, 0.22, nl))) + veil(sh * smoothstep(-0.05, 0.22, nl), ao) * 0.66 + emi + G.sunCol.rgb * sh * spec * pow(sat(dot(n, H)), gl) * step(0.0, nl); return vec4f(haze(o, i.wp), 1.0); }
+  let lf = 1.0 - smoothstep(0.1, 0.4, tr); let lit = sh * mix(1.0, smoothstep(-0.05, 0.22, nl), lf); /* 葉や花びらは光が透けるので、面の向きで陰へ落とさない */
+  var o = c * (G.sunCol.rgb * sh * (dif + bk) + ambient(n, ao) * mix(vec3f(1.0), mix(vec3f(1.05, 0.99, 1.04), vec3f(1.10, 0.92, 1.18), lf), 1.0 - lit)) + veil(lit, ao) * mix(0.50, 0.66, lf) + emi + G.sunCol.rgb * sh * spec * pow(sat(dot(n, H)), gl) * step(0.0, nl); return vec4f(haze(o, i.wp), 1.0); }
