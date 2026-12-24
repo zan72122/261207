@@ -1,6 +1,6 @@
 // 姫：骨は持たない。体ごと滑るように進み、傾き・浮き沈み・くるりの回転と、布と髪の揺れ（頂点の計算）だけで動きを出す
 import * as THREE from 'three';
-import { U, skinned } from './shaders.js';
+import { U, skinned, ECO } from './shaders.js';
 import { damp, clamp, wrap } from './rig.js'; import { real } from './geo.js';
 // 髪の毛束：GLB の折れ線（1 本 K 点）を、毛の流れに沿った細い帯へ広げる。離れるほど本数を減らして太くする（どの距離でも 1 画素を割らない）
 function fibers(o, m) {
@@ -13,7 +13,7 @@ function fibers(o, m) {
     if (k < K - 1) { const z = j * 2; I[q++] = z; I[q++] = z + 1; I[q++] = z + 2; I[q++] = z + 1; I[q++] = z + 3; I[q++] = z + 2; } } }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); G.setAttribute('aS', new THREE.BufferAttribute(sd, 4, true)); G.setAttribute('aT', new THREE.BufferAttribute(tn, 4, true)); G.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); G.setAttribute('_param', new THREE.BufferAttribute(pr, 4, true)); G.setIndex(new THREE.BufferAttribute(I, 1));
   const q_ = new THREE.Mesh(G, m); q_.name = 'pr_fiber'; q_.frustumCulled = false; const W = .00062, h = new THREE.Vector3(), sz = new THREE.Vector2();
-  q_.onBeforeRender = (r, sc, cam) => { q_.getWorldPosition(h); h.y += 1.35; const d = Math.max(cam.position.distanceTo(h) - .15, .2), px = 2 * d * Math.tan(cam.fov * Math.PI / 360) / r.getDrawingBufferSize(sz).y, w = Math.max(W, px * .62), cnt = Math.round(n * clamp(1.25 * W / w, .22, 1)); m.uniforms.uHw.value = w; m.uniformsNeedUpdate = true; G.setDrawRange(0, cnt * (K - 1) * 6); q_.userData.tri = cnt * (K - 1) * 2; }; return q_;
+  q_.onBeforeRender = (r, sc, cam) => { q_.getWorldPosition(h); h.y += 1.35; const d = Math.max(cam.position.distanceTo(h) - .15, .2), px = 2 * d * Math.tan(cam.fov * Math.PI / 360) / r.getDrawingBufferSize(sz).y, w = Math.max(W, px * .62) * (1 + .5 * ECO.k), cnt = Math.round(n * clamp(1.25 * W / w, .22, 1)); m.uniforms.uHw.value = w; m.uniformsNeedUpdate = true; G.setDrawRange(0, cnt * (K - 1) * 6); q_.userData.tri = cnt * (K - 1) * 2; }; return q_;
 }
 export class Princess {
   constructor(gltf, world, fx) {

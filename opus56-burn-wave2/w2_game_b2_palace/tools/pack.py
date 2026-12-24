@@ -27,6 +27,7 @@ if 'beads' in what:                                    # 玉飾り：中心・�
     if os.path.exists(f'{TMP}/polyps.npz'): q = load('polyps'); z = {**{k: np.concatenate([z[k], q[k]]) for k in ('P', 'r', 'c', 's', 'mat')}, 'names': z['names'], 'ax': np.concatenate([z['P'] * 0, q['ax']])}      # 丸い珊瑚の粒：軸の向きを 2 バイトに詰める
     if os.path.exists(f'{TMP}/rho.npz'): q = load('rho'); z = {**{k: np.concatenate([z[k], q[k]]) for k in ('P', 'r', 'c', 's', 'mat', 'ax')}, 'names': z['names']}      # 石灰藻の丸玉のこぶ
     X, l, pr, P, r = disp(z['c']), lit_(z['c'], z['s']), params(z['mat'], list(z['names'])), z['P'], z['r']; pr[:, 2] = 0;
+    if os.path.exists(f'{TMP}/rho.npz'): g = np.arange(len(P) - len(load('rho')['P']), len(P)); v = X[g] ** 2; v = np.clip(lum(v)[:, None] + (v - lum(v)[:, None]) * 1.55, 0, 1) * .70; X[g] = np.sqrt(v); pr[g, 0] *= .4
     if 'ax' in z:
         g = np.flatnonzero(np.linalg.norm(z['ax'], axis=1) > .5); a = z['ax'][g] / np.abs(z['ax'][g]).sum(1, keepdims=True); o = a[:, [0, 2]].copy(); w = a[:, 1] < 0; o[w] = (1 - np.abs(a[w][:, [2, 0]])) * np.where(a[w][:, [0, 2]] >= 0, 1, -1); pr[g, 2:4] = (np.round((o + 1) * 127) + 1) / 255; pr[g, 0] *= .4; v = X[g] ** 2; v = np.clip(lum(v)[:, None] + (v - lum(v)[:, None]) * 1.38, 0, 1) * .78; X[g] = np.sqrt(v); r = r.copy(); r[g] *= .84
     q = np.linalg.norm(P - [-3, 0, -13], axis=1); lv = (r > .055) * 1; cell = np.where(q < 34, 8., 24.); u, g = np.unique(np.c_[lv, cell, np.floor(P[:, [0, 2]] / cell[:, None])], axis=0, return_inverse=True); g = g.ravel()

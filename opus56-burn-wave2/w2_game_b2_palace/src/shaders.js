@@ -1,5 +1,6 @@
 // 光と水の見え方：色は全て B2 の光輸送器で焼いた値（頂点色・面の絵）。ここでは「揺らぐ光・水の深さ・集めた真珠ぶんの明るさ」だけを足す。
 import * as THREE from 'three';
+export const ECO = { k: 0 };      // 0＝いつもの細かさ、1＝いちばん軽く（実機が重い時だけ上がる：玉飾りの丸さと、髪の毛束の本数を減らす）
 export const U = {                                   // 全物質で共有する値
   uT: { value: 0 }, uCaus: { value: null }, uSun: { value: new THREE.Vector3(-.45, .80, .40).normalize() }, uCam: { value: new THREE.Vector3() }, uFace: { value: new THREE.Vector3(0, 1.4, 0) },
   uG0: { value: 0 }, uG1: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 0, 1e5) },        // 明るさ：前の段・今の段、広がる輪（中心と半径）

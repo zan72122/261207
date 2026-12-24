@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { U, COMMON, baked, farMat, sandMat, pearlMat, haloMat } from './shaders.js';
+import { U, COMMON, baked, farMat, sandMat, pearlMat, haloMat, ECO } from './shaders.js';
 import { ambientBubbles, Burst, Rings, Halos, shafts } from './fx.js';
 import { World } from './world.js'; import { Rig, damp, clamp, wrap } from './rig.js'; import { Princess } from './princess.js'; import { Clam } from './clams.js'; import { Creatures } from './creatures.js'; import * as A from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
@@ -125,6 +125,6 @@ function frame(dt, draw = true) {
   if (G.freecam) G.freecam(cam); cam.updateMatrixWorld(); BD.update(cam); CR.lod(cam); U.uCam.value.copy(cam.position); if (!draw) return; R.info.reset(); shadowPass(); R.setClearColor(0x0d3a5e, 1); R.render(scene, cam);
 }
 const _c0 = new THREE.Color(), _c1 = new THREE.Color();
-function loop(now) { requestAnimationFrame(loop); if (G.manual) { last = now; return; } const raw = now - last; last = now; const dt = clamp(raw / 1000, .001, .05); frame(dt); if (!G.ready) { G.ready = true; document.body.classList.add('ready'); } if (raw < 200) { ft += (raw - ft) * .05; fr++; if (fr > 90 && !Q.has('dpr')) { if (ft > 21 && dpr > 1) { dpr = Math.max(1, dpr - .2); size(); fr = 0; } else if (ft < 17.4 && dpr < DMAX - .01 && fr > 400) { dpr = Math.min(DMAX, dpr + .1); size(); fr = 0; } } } G.ms = ft; G.dpr = dpr; }
+function loop(now) { requestAnimationFrame(loop); if (G.manual) { last = now; return; } const raw = now - last; last = now; const dt = clamp(raw / 1000, .001, .05); frame(dt); if (!G.ready) { G.ready = true; document.body.classList.add('ready'); } if (raw < 200) { ft += (raw - ft) * .05; fr++; if (fr > 90 && !Q.has('dpr')) { if (ft > 21 && dpr > 1) { dpr = Math.max(1, dpr - .2); size(); fr = 0; } else if (ft > 22 && ECO.k < 1) { ECO.k = Math.min(1, ECO.k + .34); fr = 0; } else if (ft < 17.4 && ECO.k > 0 && fr > 900) { ECO.k = Math.max(0, ECO.k - .34); fr = 0; } else if (ft < 17.4 && dpr < DMAX - .01 && fr > 400 && !ECO.k) { dpr = Math.min(DMAX, dpr + .1); size(); fr = 0; } } } G.ms = ft; G.dpr = dpr; G.eco = ECO; }
 Object.assign(G, { frame, tap, pick, project, ground, U, visit, setGlow, items: () => items, fx, BG: () => BG }); Object.defineProperties(G, { T: { get: () => T }, idle: { get: () => idle, set: v => { idle = v; } }, seq: { get: () => seq }, hint: { get: () => hintC } });
 document.addEventListener('visibilitychange', () => { last = performance.now(); }); load().catch(e => { G.errors.push(String(e && e.stack || e)); console.error(e); });

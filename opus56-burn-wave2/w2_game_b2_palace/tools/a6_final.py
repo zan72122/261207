@@ -61,7 +61,8 @@ if __name__ == '__main__':
         if not near_: P[u[bi]] += N[u[bi]] * (.05 * up_[:, None])
     I, K = I[~dl], K[~dl]; print('外した花びらの面', dl.sum(), '株', len(kof), '/', len(pt))
     # 砂浜の絵（f2_sand.py）を貼る範囲の砂は、色を気にせず形だけで面を減らす
-    from f2_sand import sandy, LO as SL, HI as SH; sd = np.array([sandy(O[j]) for j in ob]); q = P[I][:, :, [0, 2]]; ins = sd[K] & (q > SL + .3).all((1, 2)) & (q < SH - .3).all((1, 2)) & (np.abs(P[I][:, :, 1]) < 4).all(1); od = np.lexsort((~ins, K)); I, K, ins = I[od], K[od], ins[od]
+    from f2_sand import sandy, LO as SL, HI as SH; sd = np.array([sandy(O[j]) or O[j]['name'].startswith(('s3_pave', 'stone')) for j in ob])      # 敷石も砂の絵（石ごと写してある）を貼る
+    q = P[I][:, :, [0, 2]]; ins = sd[K] & (q > SL + .3).all((1, 2)) & (q < SH - .3).all((1, 2)) & (np.abs(P[I][:, :, 1]) < 4).all(1); od = np.lexsort((~ins, K)); I, K, ins = I[od], K[od], ins[od]
     big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, (np.diff(K) != 0) | (np.diff(ins.astype(int)) != 0), True]); kb = K[b[:-1]]; ib = ins[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); A = np.c_[N, X, lit * .5]; dk = np.maximum(D[kb, 0], DMIN); FK, FC = [float(x) for x in os.environ.get('W2FAR', '2.0,6').split(',')]
     # 近い物は形をほどほどに、遠い宮殿と街（面の数は少ない）は形も色もこまかく残す
     er = np.where(isb, KB, np.where(dk > 24, FK, KF) * PX * (dk + np.where(dk > 24, 0, .8))); hero = np.array([next((v for q, v in HERO.items() if O[ob[k]]['name'].startswith(q)), 1.) for k in kb]); er = er * hero; Js, ks = [], []
