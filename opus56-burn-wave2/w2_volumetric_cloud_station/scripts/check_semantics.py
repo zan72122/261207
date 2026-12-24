@@ -13,7 +13,8 @@ for e in ent:
     for k in ("id", "type", "position", "bounds", "interact", "collision"):
         if k not in e: bad.append((i, "欠落 " + k))
     if not num(e.get("position"), 3): bad.append((i, "position"))
-    if not num(e.get("bounds"), 3) or min(e["bounds"]) < 0: bad.append((i, "bounds"))
+    if not num(e.get("bounds"), 3) or min(e["bounds"]) <= 0: bad.append((i, "bounds（0以下の寸法）"))
+    elif max(e["bounds"]) > 1e6 or max(abs(x) for x in e["position"]) > 1e6: bad.append((i, "bounds/position（1e6 超）"))
     c = e.get("collision") or {}
     if c.get("shape", c.get("type")) not in ("box", "cylinder"): bad.append((i, "collision"))
     if e.get("interact") is not None:
