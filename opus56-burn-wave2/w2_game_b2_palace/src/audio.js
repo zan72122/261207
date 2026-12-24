@@ -2,7 +2,7 @@
 let ac = null, master, wet, muted = false, pad = null;
 const P5 = [0, 2, 4, 7, 9]; export const note = (k, base = 392) => base * 2 ** ((P5[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5)) / 12);
 export function wake() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); master.gain.value = muted ? 0 : .8; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination);
   // 水の中の響き：減っていく雑音を畳み込む
   const n = ac.sampleRate * 2.4 | 0, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const e = Math.pow(1 - i / n, 2.6); l += (Math.random() * 2 - 1 - l) * .35; d[i] = l * e; } }

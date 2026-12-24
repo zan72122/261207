@@ -50,6 +50,9 @@ precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varyin
 #ifdef TEX
 varying vec2 vUv; uniform sampler2D map;
 #endif
+#ifdef SAND
+uniform sampler2D tSd; uniform vec4 uSd;
+#endif
 ${COMMON}
 ${PANO}
 void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
@@ -61,15 +64,20 @@ void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
 #ifdef PANO
  c = farCol(c);
 #endif
+#ifdef SAND
+ vec2 su = (vW.xz - uSd.xy)/(uSd.zw - uSd.xy); vec4 sc = texture2D(tSd, su); c = sc.rgb*sc.rgb; lit = clamp((sc.a - .3)/.7, 0., 1.);
+#endif
  float g = glowAt(vW); vec3 o = grade(c, lit, vW, g, .85, d); float em = vP.w; if(em > .004){ float fl = .93+.07*sin(uT*2.1+vW.x*3.1+vW.z*2.3); o = mix(o, c*mix(1.55, 1.18, g)*fl, em); }
  if(vP.x + vP.y > .01){ vec3 n = normalize(vN); if(dot(n, v) > 0.) n = -n; float nv = max(-dot(n, v), 0.); vec3 r = reflect(v, n); float fr = .04 + .96*pow(1.-nv, 5.); float s = max(dot(r, uSun), 0.); float sp = (pow(s, 90.)*1.6 + pow(s, 14.)*.16)*lit; vec3 env = mix(vec3(.10,.20,.30), vec3(.42,.70,.86), smoothstep(-.3, .9, r.y))*mix(.35, 1., g);
   o += vP.x*(env*fr*.75 + vec3(1.,.93,.82)*sp*mix(.3, 1., g)); vec3 ir = irid(nv*1.35 + vW.y*.22 + dot(n, vec3(.3,.1,.2))); o = mix(o, o*(.62 + .80*ir) + ir*.035*g, vP.y*.42*(1.-.45*nv)); }
  gl_FragColor = outc(fogit(o, v, d, g)); }`;
 export function farMat(T) { const m = baked(null), A = T.map(t => t && new THREE.Vector4(...t.ang)), C = T.map(t => t && new THREE.Vector3(...t.C)); Object.assign(m.uniforms, { pN: { value: T[0].map }, pS: { value: T[1].map }, pM: { value: T[2].map }, cN: { value: C[0] }, cM: { value: C[2] }, aN: { value: A[0] }, aS: { value: A[1] }, aM: { value: A[2] } }); m.defines = { ...m.defines, PANO: 1 }; m.name = 'baked-far'; return m; }
+export function sandMat(map, e) { const m = baked(null); m.uniforms.tSd = { value: map }; m.uniforms.uSd = { value: new THREE.Vector4(...e.lo, ...e.hi) }; m.defines = { ...m.defines, SAND: 1 }; m.name = 'baked-sand'; return m; }
 export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, side: THREE.DoubleSide, defines: { PSH: 1, ...(map ? { TEX: 1 } : {}) } }); m.name = map ? 'baked-tex' : 'baked'; return m; }
 // 玉飾りの球：中心・半径・色は個体ごと。焼いた色へ、陽の向きの丸みだけを足す
 export function bead(tQ, tC, tM) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, tQ: { value: tQ }, tC: { value: tC }, tM: { value: tM } }, vertexShader: /* glsl */`attribute float aI; uniform highp sampler2D tQ; uniform sampler2D tC; uniform sampler2D tM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun;
-void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = texelFetch(tQ, u, 0), aC = texelFetch(tC, u, 0), aM = texelFetch(tM, u, 0); vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
+void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = texelFetch(tQ, u, 0), aC = texelFetch(tC, u, 0), aM = texelFetch(tM, u, 0); vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); vec3 cap = vec3(1.); if(aM.z > 0.){ vec2 o = (vec2(aM.z, aM.w)*255. - 1.)/127. - 1.; vec3 ax = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y); if(ax.y < 0.) ax.xz = (1. - abs(ax.zx))*vec2(ax.x >= 0. ? 1. : -1., ax.z >= 0. ? 1. : -1.); ax = normalize(ax); float t = step(dot(position, ax), -.05); w.xyz -= ax*aQ.w*3.4*t; cap = mix(vec3(1.), vec3(.66,.36,.38), t); }      // 先の丸い細長い粒（珊瑚）：球を軸の方へ伸ばす
+  float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*cap*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.z > 0. ? 0. : aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
 export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
   vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
@@ -165,5 +173,5 @@ export function lidMat({ ax, pv }) { return new THREE.ShaderMaterial({ uniforms:
   void main(){ vec4 w = modelMatrix*vec4(position,1.); vec3 n = mat3(modelMatrix)*normal; float a = -uA*_param.z; w.xyz = uPv + rot(w.xyz - uPv, a); n = rot(n, a); vC = vec4(color.rgb*color.rgb, color.a); vP = _param; vW = w.xyz; vN = n; gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform float uOp; uniform float uHas; uniform vec4 uPc; ${COMMON}
   void main(){ vec3 v = vW - uCam; float d = length(v); v /= d; vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 e = uPc.xyz - vW; float r = length(e); float inn = smoothstep(-.15, .35, dot(n, e/r)); vec3 c = vC.rgb; float lit = vC.a*mix(1., smoothstep(.15, .9, uOp), inn); c *= mix(1., mix(.30, 1., smoothstep(0., .8, uOp)), inn); float g = glowAt(vW); g = max(g, .55*uHas);
-   vec3 o = grade(c, lit, vW, g, .7, d); float pl = uHas*inn*(uPc.w*uPc.w*7.)/(r*r + uPc.w*uPc.w*2.); pl = pl/(1.+pl*1.2); o += vC.rgb*vec3(1.,.80,.56)*pl*.9 + vec3(1.,.72,.46)*pl*.06;
+   vec3 o = grade(c, lit, vW, g, .7, d); float pl = uHas*inn*(uPc.w*uPc.w*7.)/(r*r + uPc.w*uPc.w*2.); pl = pl/(1.+pl*1.2); o += vC.rgb*vec3(1.,.74,.60)*pl*mix(.9, .42, smoothstep(.05, .16, uPc.w)) + vec3(1.,.72,.46)*pl*.05;
    float nv = max(-dot(n, v), 0.); vec3 rf = reflect(v, n); float s = max(dot(rf, uSun), 0.); vec3 env = mix(vec3(.10,.20,.30), vec3(.42,.70,.86), smoothstep(-.3, .9, rf.y))*mix(.4, 1., g); o += vP.x*(env*(.04+.96*pow(1.-nv,5.))*.8 + vec3(1.,.93,.82)*(pow(s,80.)*1.3+pow(s,12.)*.13)*lit); vec3 ir = irid(nv*1.35 + vW.y*.9 + dot(n, vec3(.3,.1,.2))); o = mix(o, o*(.62+.80*ir) + ir*.04*g, vP.y*mix(.22, .5, inn)*(1.-.45*nv)); gl_FragColor = outc(fogit(o, v, d, g)); }` }); }

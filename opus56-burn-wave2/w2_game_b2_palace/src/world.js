@@ -1,20 +1,26 @@
 // ぶつかる形と通り道。見た目の網とは別に、semantics.json の箱・円柱だけで判定する。床の高さは GLB の nav（升目）
 import * as THREE from 'three';
 export class World {
-  constructor(items, nav) {
+  constructor(items, nav, sight) {
     this.S = []; for (const it of items) for (const c of [].concat(it.collision || [])) { const o = { id: it.id, cyl: c.shape === 'cylinder', x: c.center[0], y: c.center[1], z: c.center[2] }; if (o.cyl) { o.r = c.radius; o.h = c.height / 2; o.R = o.r; } else { o.a = c.size[0] / 2; o.h = c.size[1] / 2; o.b = c.size[2] / 2; const w = (c.yaw || 0) * Math.PI / 180; o.c = Math.cos(w); o.s = Math.sin(w); o.R = Math.hypot(o.a, o.b); } this.S.push(o); }
     this.G = 4; this.H = new Map(); for (const o of this.S) { const a = Math.floor((o.x - o.R - .7) / this.G), b = Math.floor((o.x + o.R + .7) / this.G), c = Math.floor((o.z - o.R - .7) / this.G), d = Math.floor((o.z + o.R + .7) / this.G); if ((b - a) * (d - c) > 900) continue; for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i * 4096 + j; let l = this.H.get(k); if (!l) this.H.set(k, l = []); l.push(o); } }
-    this.x0 = nav.x0; this.z0 = nav.z0; this.st = nav.step; this.nx = nav.nx; this.nz = nav.nz; this.gr = nav.ground; this.cl = nav.clear; this.build();
+    this.x0 = nav.x0; this.z0 = nav.z0; this.st = nav.step; this.nx = nav.nx; this.nz = nav.nz; this.gr = nav.ground; this.cl = nav.clear; this.build(); this.see(sight);
   }
   near(x, z) { return this.H.get(Math.floor(x / this.G) * 4096 + Math.floor(z / this.G)) || []; }
   bil(A, x, z) { const u = Math.min(this.nx - 1.001, Math.max(0, (x - this.x0) / this.st)), v = Math.min(this.nz - 1.001, Math.max(0, (z - this.z0) / this.st)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = i * this.nz + j; return (A[k] * (1 - b) + A[k + 1] * b) * (1 - a) + (A[k + this.nz] * (1 - b) + A[k + this.nz + 1] * b) * a; }
+  // カメラの見通し用：見えている柱・木・珊瑚がふさぐ 25cm の升 → 近さの場（m）。姫の通り道には使わない
+  see(q) {
+    if (!q) return; const [nx, ny, nz] = q.n, b = atob(q.rle), A = this.F = new Uint8Array(nx * ny * nz).fill(125); this.q = q; const R = 4, st = []; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (let k = -R; k <= R; k++) { const d = Math.hypot(i, j, k); if (d <= R + .5) st.push([i, j, k, Math.round(d * q.st * 100)]); }
+    let p = 0, on = false; for (let i = 0; i < b.length;) { let v = 0, s = 0, c; do { c = b.charCodeAt(i++); v |= (c & 127) << s; s += 7; } while (c & 128); if (on) for (let e = p; e < p + v; e++) { const z = e % nz, x = (e / nz | 0) % nx, y = e / nz / nx | 0; for (const [a, h, c, d] of st) { const X = x + a, Y = y + h, Z = z + c; if (X < 0 || Y < 0 || Z < 0 || X >= nx || Y >= ny || Z >= nz) continue; const t = (Y * nx + X) * nz + Z; if (d < A[t]) A[t] = d; } } p += v; on = !on; }
+  }
+  fld(x, y, z) { const q = this.q; if (!q) return 1.2; const [nx, ny, nz] = q.n, u = (x - q.lo[0]) / q.st - .5, v = (y - q.lo[1]) / q.st - .5, w = (z - q.lo[2]) / q.st - .5; if (u < 0 || v < 0 || w < 0 || u >= nx - 1 || v >= ny - 1 || w >= nz - 1) return 1.2; const i = u | 0, j = v | 0, k = w | 0, a = u - i, b = v - j, c = w - k, A = this.F, o = (j * nx + i) * nz + k, X = nz, Y = nx * nz, m = (e) => (A[e] * (1 - c) + A[e + 1] * c) * (1 - a) + (A[e + X] * (1 - c) + A[e + X + 1] * c) * a; return (m(o) * (1 - b) + m(o + Y) * b) / 100 - .11; }
   top(x, z) { return this.bil(this.gr, x, z); }
   float(x, z) { return this.bil(this.fl, x, z); }
   // 点から形までの符号つき距離（外が正）
   sd(o, x, y, z) { let dx = x - o.x, dz = z - o.z; const dy = Math.abs(y - o.y) - o.h; let q; if (o.cyl) q = Math.hypot(dx, dz) - o.r; else { const u = Math.abs(dx * o.c - dz * o.s) - o.a, v = Math.abs(dx * o.s + dz * o.c) - o.b; q = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0); } return Math.hypot(Math.max(q, 0), Math.max(dy, 0)) + Math.min(Math.max(q, dy), 0); }
   dist(x, y, z, sk) { let m = 1.2; for (const o of this.near(x, z)) { if (sk && sk.has(o)) continue; const d = this.sd(o, x, y, z); if (d < m) m = d; } return m; }
   // 球を走らせて、当たる手前の距離を返す
-  sweep(o, d, L, r) { let t = .0, sk = null; for (const c of this.near(o.x, o.z)) if (this.sd(c, o.x, o.y, o.z) < r + .09) (sk ||= new Set()).add(c); for (let k = 0; k < 90 && t < L; k++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; const s = Math.min(this.dist(x, y, z, sk) - r, (y - this.top(x, z) - .22) * .9 + .02); if (s < .015) return Math.max(t - .02, 0); t += Math.min(Math.max(s * .92, .02), .8); } return L; }
+  sweep(o, d, L, r) { let t = .0, sk = null, on = false; const rf = r * .5; for (const c of this.near(o.x, o.z)) if (this.sd(c, o.x, o.y, o.z) < r + .09) (sk ||= new Set()).add(c); for (let k = 0; k < 90 && t < L; k++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; let s = Math.min(this.dist(x, y, z, sk) - r, (y - this.top(x, z) - .22) * .9 + .02); const f = this.fld(x, y, z) - rf; if (on || f > .05) { on = true; if (f < s) s = f; } else if (s > .12) s = .12; if (s < .015) return Math.max(t - .02, 0); t += Math.min(Math.max(s * .92, .02), .8); } return L; }
   pushOut(p, r) { for (let k = 0; k < 4; k++) { let w = null, m = r; for (const o of this.near(p.x, p.z)) { const d = this.sd(o, p.x, p.y, p.z); if (d < m) { m = d; w = o; } } if (!w) return; const e = .02, f = (a, b, c) => this.sd(w, p.x + a, p.y + b, p.z + c), nx = f(e, 0, 0) - f(-e, 0, 0), ny = f(0, e, 0) - f(0, -e, 0), nz = f(0, 0, e) - f(0, 0, -e), l = Math.hypot(nx, ny, nz) || 1, q = r - m + .005; p.x += nx / l * q; p.y += ny / l * q; p.z += nz / l * q; } }
   inside(x, y, z, pad = 0) { for (const o of this.near(x, z)) if (this.sd(o, x, y, z) < -pad) return o.id; return null; }
   // 通れる升目：体（半径 R・高さ 1.7）が形に触れない所。低い物の上は、ふわりと浮いて越える

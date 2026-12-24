@@ -12,9 +12,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:oklch(.27 .07 245);-we
 #g svg{position:absolute;inset:20%;width:60%;height:60%}
 @keyframes h{50%{transform:scale(1.10)}}
 .ready #g{opacity:1}.on #g{opacity:0;transition:opacity .35s}
-#m{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;border:0;border-radius:50%;padding:12px;background:oklch(.30 .06 240/.38);color:oklch(.95 .03 90);opacity:0;transition:opacity .6s;touch-action:manipulation}
-.on #m{opacity:.75}#m svg{width:28px;height:28px;display:block}#m .x{display:none}#m.off .x{display:block}#m.off .w{display:none}
+#m{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;border:0;border-radius:50%;padding:12px;background:oklch(.30 .06 240/.38);color:oklch(.95 .03 90);opacity:0;pointer-events:none;transition:opacity .6s;touch-action:manipulation}
+.on #m{opacity:.75;pointer-events:auto}#m svg{width:28px;height:28px;display:block}#m .x{display:none}#m.off .x{display:block}#m.off .w{display:none}
 </style></head><body><canvas id="c"></canvas><div id="p"><i></i></div>
 <div id="g" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="oklch(.38 .09 270)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.2a1.5 1.5 0 0 1 3 0V11m0-1.2a1.5 1.5 0 0 1 3 0V11m0-.4a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6c-2.6 0-3.9-1.2-5.2-3.4L4.9 14a1.5 1.5 0 0 1 2.5-1.6L9 14.4V8"/></svg></div>
 <button id="m" aria-label="おと"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="m17 9 5 6m0-6-5 6"/></svg></button>
-<script type="module">/*APP*/</script></body></html>
+<script type="text/plain" id="sem">/*SEM*/</script><script type="module">/*APP*/</script></body></html>

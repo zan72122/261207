@@ -17,11 +17,17 @@ def webp(name, X, A, q=90): im = np.concatenate([np.clip(X, 0, 1), np.clip(A, 0,
 def fill(X, ok): i = distance_transform_edt(~ok, return_distances=False, return_indices=True); return X[tuple(i)]
 def load(k): q = np.load(f'{TMP}/{k}.npz'); return {a: q[a] for a in q.files}
 if 'world' in what:
-    z = load('out/world'); I, P, K = z['I'], z['P'], z['K']; ct = np.zeros((K.max() + 1, 3)); n = np.bincount(K, minlength=K.max() + 1); c = P[I].mean(1); [np.add.at(ct[:, a], K, c[:, a]) for a in range(3)]; ct /= np.maximum(n, 1)[:, None]; big = n > 12000; key = np.where(big[K][:, None], c, ct[K]); r = np.linalg.norm(key - [-3, 0, -13], axis=1); cell = np.where(r < 34, 9, np.where(r < 90, 30, 110)); lv = np.where(r < 34, 0, np.where(r < 90, 1, 2)); from a2_merge import tube; far = tube(c) > 20.; lv = lv + 3 * far; q = np.floor(key[:, [0, 2]] / cell[:, None]).astype(int); u, g = np.unique(np.c_[lv, q], axis=0, return_inverse=True); g = g.ravel(); od = np.argsort(g, kind='stable'); b = np.r_[0, np.cumsum(np.bincount(g))]; print('chunks', len(u))
-    for k in range(len(u)): put(('f_' if u[k, 0] > 2 else 'w_') + str(k), P, z['N'], I[od[b[k]:b[k + 1]]], z['X'], z['lit'], z['pr'], grp='world')
-    tick(t0, 'world', len(I))
+    z = load('out/world'); I, P, K = z['I'], z['P'], z['K']; ct = np.zeros((K.max() + 1, 3)); n = np.bincount(K, minlength=K.max() + 1); c = P[I].mean(1); [np.add.at(ct[:, a], K, c[:, a]) for a in range(3)]; ct /= np.maximum(n, 1)[:, None]; big = n > 12000; key = np.where(big[K][:, None], c, ct[K]); r = np.linalg.norm(key - [-3, 0, -13], axis=1); cell = np.where(r < 34, 9, np.where(r < 90, 30, 110)); lv = np.where(r < 34, 0, np.where(r < 90, 1, 2)); from a2_merge import tube; far = tube(c) > 20.; lv = lv + 3 * far; sn = z['sand'] & bool(os.path.exists(f'{TMP}/sand.npz')); lv = np.where(sn, 9, lv); cell = np.where(sn, 14, cell); q = np.floor(key[:, [0, 2]] / cell[:, None]).astype(int); u, g = np.unique(np.c_[lv, q], axis=0, return_inverse=True); g = g.ravel(); od = np.argsort(g, kind='stable'); b = np.r_[0, np.cumsum(np.bincount(g))]; print('chunks', len(u))
+    for k in range(len(u)): put(('s_' if u[k, 0] == 9 else 'f_' if u[k, 0] > 2 else 'w_') + str(k), P, z['N'], I[od[b[k]:b[k + 1]]], z['X'], z['lit'], z['pr'], grp='world')
+    tick(t0, 'world', len(I), '砂', int(sn.sum()))
+    if sn.any(): q = load('sand'); C = q['c'].astype(np.float32); Sf = q['s'].astype(np.float32); X = np.clip(disp(C.reshape(-1, 3)), 0, 1).reshape(C.shape); t = webp('sand', X, .3 + .7 * lit_(C, Sf), int(os.environ.get('W2SQ', 80))); put('sandtex', np.array([[0, -60, 0], [.01, -60, 0], [0, -60, .01]], np.float32), None, [[0, 1, 2]], uv=np.array([[0, 0], [1, 0], [0, 1.]]), tex=t, extra=dict(lo=q['lo'].tolist(), hi=q['hi'].tolist()), grp='pano'); tick(t0, 'sand', os.path.getsize(f'{OUT}/{t}'))
 if 'beads' in what:                                    # 玉飾り：中心・半径・色だけ。遊びの側で本物の球の網を並べる
-    z = load('beads'); X, l, pr, P, r = disp(z['c']), lit_(z['c'], z['s']), params(z['mat'], list(z['names'])), z['P'], z['r']; pr[:, 2] = 0; q = np.linalg.norm(P - [-3, 0, -13], axis=1); lv = (r > .055) * 1; cell = np.where(q < 34, 8., 24.); u, g = np.unique(np.c_[lv, cell, np.floor(P[:, [0, 2]] / cell[:, None])], axis=0, return_inverse=True); g = g.ravel()
+    z = load('beads')
+    if os.path.exists(f'{TMP}/polyps.npz'): q = load('polyps'); z = {**{k: np.concatenate([z[k], q[k]]) for k in ('P', 'r', 'c', 's', 'mat')}, 'names': z['names'], 'ax': np.concatenate([z['P'] * 0, q['ax']])}      # 丸い珊瑚の粒：軸の向きを 2 バイトに詰める
+    X, l, pr, P, r = disp(z['c']), lit_(z['c'], z['s']), params(z['mat'], list(z['names'])), z['P'], z['r']; pr[:, 2] = 0;
+    if 'ax' in z:
+        g = np.flatnonzero(np.linalg.norm(z['ax'], axis=1) > .5); a = z['ax'][g] / np.abs(z['ax'][g]).sum(1, keepdims=True); o = a[:, [0, 2]].copy(); w = a[:, 1] < 0; o[w] = (1 - np.abs(a[w][:, [2, 0]])) * np.where(a[w][:, [0, 2]] >= 0, 1, -1); pr[g, 2:4] = (np.round((o + 1) * 127) + 1) / 255; pr[g, 0] *= .4; v = X[g] ** 2; v = np.clip(lum(v)[:, None] + (v - lum(v)[:, None]) * 1.38, 0, 1) * .78; X[g] = np.sqrt(v); r = r.copy(); r[g] *= .84
+    q = np.linalg.norm(P - [-3, 0, -13], axis=1); lv = (r > .055) * 1; cell = np.where(q < 34, 8., 24.); u, g = np.unique(np.c_[lv, cell, np.floor(P[:, [0, 2]] / cell[:, None])], axis=0, return_inverse=True); g = g.ravel()
     for k in range(len(u)): w = np.flatnonzero(g == k); n = len(w); put(f'beads_{k}', P[w], None, np.r_[np.arange(n), np.full(-n % 3, n - 1)].reshape(-1, 3), X[w], l[w], pr[w], clear=r[w], extra=dict(big=int(u[k, 0]), n=n), grp='beads')
     tick(t0, 'beads', len(P), 'chunks', len(u))
 if 'floor' in what:
@@ -42,7 +48,7 @@ if 'shells' in what:
     tick(t0, 'shells')
 if 'creatures' in what:
     for f in sorted(glob.glob(f'{TMP}/cr_*.npz')):
-        k = os.path.basename(f)[3:-4]; z = load('cr_' + k); c, s = smooth_irr(z['I'].astype(np.int64), z['N'], z['c'], z['s'], z['a'], z['ok'], 1); X = disp(c); mk = sorted(set(z['m'].tolist())); pr = params(np.array([mk.index(m) for m in z['m']]), mk); pr[:, 0] = np.maximum(pr[:, 0], .3); pr[:, 3] = .5 if k.startswith('jelly') else 0; put('cr_' + k, z['P'], z['N'], z['I'], X, lit_(c, s), pr, grp='creatures')
+        k = os.path.basename(f)[3:-4]; z = load('cr_' + k); c, s = smooth_irr(z['I'].astype(np.int64), z['N'], z['c'], z['s'], z['a'], z['ok'], 1); T_ = np.array([.98, .56, .50], np.float32) if k.startswith('anthias') else 1.; c, s = c * T_, s * T_; X = disp(c); mk = sorted(set(z['m'].tolist())); pr = params(np.array([mk.index(m) for m in z['m']]), mk); pr[:, 0] = np.maximum(pr[:, 0], .3); pr[:, 3] = .5 if k.startswith('jelly') else 0; put('cr_' + k, z['P'], z['N'], z['I'], X, lit_(c, s), pr, grp='creatures')
         if k in ('anthiasA', 'anthiasB', 'silver', 'tangA', 'tangB'):      # 遠い群れのための軽い形
             I = z['I'].astype(np.int64); sz = np.ptp(z['P'], axis=0).max(); lt = lit_(c, s)
             for e_ in (.004, .007, .011, .016, .024, .035, .05):
