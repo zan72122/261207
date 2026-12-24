@@ -4,7 +4,7 @@ import numpy as np, meshoptimizer as mo
 from PIL import Image
 from glb import GLB
 WORK, SRC, OUT = sys.argv[1:4]
-BUDGET = int(os.environ.get('BUDGET', 1_930_000))
+BUDGET = int(os.environ.get('BUDGET', 1_850_000))
 EXPOSURE = .80
 
 # ---------- 読み込み ----------
@@ -403,6 +403,9 @@ for m in meshes:
     if cls in ('candy', 'gummy', 'arch'):   # 透ける飴は裏からの光も受ける
         rad = m['base'] * (E * .55 + np.median(E, 0) * .75) + m['emit']
     if cls == 'tulle': rad = rad * np.array([1.12, .80, .86])
+    # 元の静止画を基準にした手の補正: 髪は赤みを抑え、冠の飴は琥珀色を濃くする
+    if cls == 'hair': rad = rad * np.array([.72, .80, .86])
+    if m['mat'] == 'bekko': rad = rad * np.array([.90, .62, .36])
     if m['uv'] is not None:
         mean = carpet.reshape(-1, 3).mean(0); Em = np.median(E, 0)
         tex = develop(carpet.reshape(-1, 3) * Em)

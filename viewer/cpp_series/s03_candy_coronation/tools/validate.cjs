@@ -1,0 +1,2 @@
+const v = require('gltf-validator'), fs = require('fs');
+v.validateBytes(new Uint8Array(fs.readFileSync(process.argv[2])), { maxIssues: 20 }).then(r => { const i = r.issues; console.log('errors', i.numErrors, 'warnings', i.numWarnings, 'infos', i.numInfos); console.log([...new Set(i.messages.map(m => m.severity + ' ' + m.code))]); console.log('triangles(unique)', r.info.totalTriangleCount, 'ext', r.info.extensionsRequired?.join(',')); });
