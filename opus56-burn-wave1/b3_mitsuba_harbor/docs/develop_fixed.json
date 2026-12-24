@@ -35,8 +35,8 @@
   "spp": 80
  },
  "04_face": {
-  "chroma_floor": 14923,
-  "light_clip": 3339,
+  "chroma_floor": 14220,
+  "light_clip": 3344,
   "neutral_shift": 0,
   "pixels": 5760000,
   "spp": 16
