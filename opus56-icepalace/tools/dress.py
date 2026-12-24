@@ -186,7 +186,7 @@ for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(66,.0150,.35),(80
     for q_ in (-1,1):
         U,V=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,5),indexing='ij'); d=br['t'][k]*q_*.8+br['bb'][k]*.5*(1 if k%2 else -1); d/=np.linalg.norm(d); e_=np.cross(br['nn'][k],d); pp=c_+d*(r_*.72+U*.0125)[...,None]+e_*(V*.0044*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8)[...,None]+br['nn'][k]*(.0004+.0046*np.sin(np.pi*U*.62)+.0014*np.abs(V))[...,None]; i=np.arange(35).reshape(7,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,hd,None,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(35,5.),np.zeros(35)]))
 sel=np.abs(br['A'])<44; base=resample(br['cen'][sel]+br['nn'][sel]*.004+np.array([0,-.0025,.0095]),90,False); base=smoothp(base,6,False); upv=np.array([0,.93,.24]); jh=lambda n:(np.tile([hd,0,0,0],(n,1)),np.tile([1.,0,0,0],(n,1)))
-sweep(G,base,.0016,*jh(90),[0,.5,0,0],7); sweep(G,base+upv*.0050,.0009,*jh(90),[0,.5,0,0],6)
+sweep(G,base+upv*.0050,.0016,*jh(90),[0,.5,0,0],7); sweep(G,base+upv*.0082,.0008,*jh(90),[0,.5,0,0],6)
 for k,(w_,h_) in enumerate([(.062,.040),(.062,.024),(.062,.014)]):
     for s in ((0,) if k==0 else (1,-1)):
         c_u=.5+s*(.155 if k==1 else .30); u=np.linspace(c_u-.085,c_u+.085,48); s_=np.linspace(-1,1,48); hh=h_*(1-np.abs(s_)**1.7)*(1+.25*np.exp(-(s_/.18)**2)); uu=np.clip(u*1.,0,1)*89; b_=np.stack([np.interp(uu,np.arange(90),base[:,j]) for j in range(3)],1); pt=b_+upv*(hh+.004)[:,None]; sweep(G,pt,.0011,*jh(48),[0,.5,0,0],6)

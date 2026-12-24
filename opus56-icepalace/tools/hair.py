@@ -185,6 +185,13 @@ for s in (1,-1):
     for k in range(420): # 額の生え際: 肌から1束ずつ生えて、前髪の下へなめらかに合流する（髪が帽子のように額へ載って見えないように）
         a0=2.+rng.random()**.85*62; dn=rng.random()**1.6*2.8; tp=float(sm_(a0,30,50)); g=lambda d:rng.normal(0,d); da=rng.uniform(9,17); up=rng.uniform(.2,1.6)
         hair1([(a0,hairline(a0)+.9-dn,.0002),(a0+da*.22,hairline(a0+da*.22)+1.05-dn*.86+up*.12,.0010),(a0+da*.6,hairline(a0+da*.6)+1.35-dn*.50+up*.5,(.0024+.0050*min(1,a0/40))*(1-.80*tp)),(a0+da,hairline(a0+da)+1.9+up,(.0040+.0085*min(1,a0/40))*(1-.80*tp)),(a0+da*1.6,hairline(a0+da*1.6)+2.6+up,(.0044+.0100*min(1,a0/40))*(1-.76*tp))],rng.uniform(.020,.050)*(1+.5*tp),rng.uniform(.00012,.00036)*(1-.16*dn),.98,big(0.,s)[0],8.)
+    st_=rng.bit_generator.state; rng=np.random.default_rng(77+s) # 耳の後ろのつなぎ: 顔の脇の髪と背中の髪のあいだを、肩の上まで続く束で埋める（後ろから見て、横髪が棒のように離れて見えない）
+    for q,v in enumerate((.12,.27,.42,.57,.72,.87)):
+        lp=lambda a_,b_:a_+(b_-a_)*v; o=.40+.05*v; r_=.0030; e0=(hairline(3.)+1.6)*(1-o)+(BRD(3.)+1.5)*o; F_o=lambda az_q:(hairline(az_q)+1.6)*(1-o)+(BRD(az_q)+1.5)*o
+        on=[(34,F_o(34.),r_+.0030),(50,F_o(50.),r_+.0062),(66,22,r_+.0086),(76,9,r_+.0092),(86,-3,r_+.0092)]
+        fr_=[(.0900,1.402,lp(.016,-.014)),(.0905,1.362,lp(.014,-.040)),(.0895,1.325,lp(.030,-.064)),(.0900,1.290+.006*(q%2),lp(.050,-.080)),(.0905,1.250+.010*(q%3),lp(.064,-.088))]
+        lock(0,0,0,.0076,jst=.0020,rt=.62,strands=2,minis=13,fray=.35,cutm=.40,cutp=1.1,path=framed(s,on,fr_,50)[:5]+((66+12*v)*s,),cv=.50+.25*(q%3)/2)
+    rng.bit_generator.state=st_ if 0 else rng.bit_generator.state; rng=np.random.default_rng(); rng.bit_generator.state=st_
     for k in range(3): # ごく細い後れ毛
         on=[(44+9*k,33-7*k,.003),(52+8*k,24-7*k,.0050),(60+6*k,12-6*k,.0060),(65+5*k,-4-4*k,.0060)]; fr_=[(.076+.002*k,1.405,.053-.006*k),(.083,1.36,.056),(.080,1.318+.01*k,.066)]
         lock(0,0,0,.0034,strands=4,minis=6,fray=0.,cutm=.35,cutp=1.,sc=.75,path=framed(s,on,fr_,46)[:5]+((60+8*k)*s,))

@@ -261,7 +261,7 @@ for s in 'lr': # 笑っても、下まぶたの目尻側はあまり上がらな
     for _ in range(60): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*ws_)[:,None]
 # 笑ったときの下まぶた: 弧の形のまま少し持ち上げる（平らに切れて瞳にかからない）
 for s in 'lr': c,r=eyes[s]; Q=(Y-c)/r; morphs['smile']*=(1-.52*smooth((2.3-np.linalg.norm(Q,axis=1))/1.0)*smooth((.35-Q[:,1])/.45)*smooth((Q[:,2]+.2)/.4))[:,None]
-Y0_=Y; morphs['smile']=ends(low_arc(Y+ends(morphs['smile']),lambda x:low_t(x)+.150*np.exp(-((x-.25)/.75)**2),N)-Y,n=24)
+Y0_=Y; morphs['smile']=ends(low_arc(Y+ends(morphs['smile']),lambda x:low_t(x)+.085*np.exp(-((x-.10)/1.25)**2),N)-Y,n=24)
 # 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
