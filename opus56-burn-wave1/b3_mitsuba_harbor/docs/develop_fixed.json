@@ -7,8 +7,8 @@
   "spp": 24
  },
  "05_mid": {
-  "chroma_floor": 20293,
-  "light_clip": 5119,
+  "chroma_floor": 20797,
+  "light_clip": 5166,
   "neutral_shift": 0,
   "pixels": 5760000,
   "spp": 16
