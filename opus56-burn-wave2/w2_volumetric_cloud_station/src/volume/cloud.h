@@ -19,7 +19,7 @@ inline V4f h2v(const H4&h){__m128 f=_mm_cvtph_ps(_mm_loadl_epi64((const __m128i*
 inline H4 v2h(V4f v){H4 h;_mm_storel_epi64((__m128i*)&h,_mm_cvtps_ph(_mm_loadu_ps(&v.x),0));return h;}
 struct Puff{V3 c;float r;float a;}; // 蒸気の塊(中心・半径・濃さ)
 struct WakeCell{int16_t o[3];int16_t e;}; // 逆流写像の変位 ψ(x)-x（1/256 m）と蒸発量 e（1/4096）
-struct CloudParams{ float sigma=.19f; float A0=40,A1=17,A2=5.2f,A3=1.5f,A4=.42f; float L0=640,L0b=397,L1=149,L2=41,L3=11.3f,L4=3.1f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
+struct CloudParams{ float sigma=.19f; float A0=40,A1=23,A2=10.5f,A3=3.1f,A4=.95f; float L0=640,L0b=397,L1=137,L2=39,L3=11.3f,L4=3.3f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
 struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; NoiseTex bil,per;
   Grid3<int16_t> far,near; // 基底の符号つき距離 [1/16 m] 正=雲の中
   std::vector<float> top2,thk2,puf2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
@@ -35,7 +35,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; 
   // D: 表面からの深さ(m, 正=中)。skip: D<0 のとき安全に進める距離の目安
   float D(V3 p,float fp,float&skip)const;
   float dens(V3 p,float fp,float&skip)const; float dens(V3 p,float fp)const{float s;return dens(p,fp,s);} // 消散係数 1/m（雲＋蒸気＋漂う霧）
-  float mist(V3 p)const; float haze(float y)const{return hazeOn?hazeB*(.35f+expf(-(y+60)/420.f)):0;}
+  float mist(V3 p)const; float relief(V3 p,float fp)const; float haze(float y)const{return hazeOn?hazeB*(.35f+expf(-(y+60)/420.f)):0;}
   float sunOD(V3 p,float fp,float jit,bool full=true)const; // 太陽までの光学的厚さ（近傍は細部つき行進＋格子）
   V4f grid(V3 p)const{return lnear.in(p)&&p.y>lnear.lo.y&&p.y<lnear.lo.y+(lnear.ny-1)*lnear.cell.y?lnear.tri(p,h2v):(lfar.in(p)?lfar.tri(p,h2v):gridOut(p));}
   V4f gridOut(V3 p)const; float sunSin()const;

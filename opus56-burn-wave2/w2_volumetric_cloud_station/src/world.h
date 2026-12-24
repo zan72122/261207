@@ -21,7 +21,7 @@ struct World{
   std::vector<std::shared_ptr<Spline>> farTracks; // 遠景の線路 A:塔→左の峰 B:塔→右奥の峰 C:奥の峰どうし
   float terrainH(float x,float z)const; V3 terrainN(float x,float z,float e=4)const; float shadeT(float x,float z)const; float flowAt(float x,float z)const;
   // 雲海の巨視形（表面の凹凸 ±20m 程度はこの上に載る）
-  float deckTop(float x,float z)const; float deckThick(float x,float z)const; // thick<0 は切れ間
+  float deckTop(float x,float z)const; float calm(float x,float z,float*cap=nullptr)const; float deckThick(float x,float z)const; // thick<0 は切れ間
   float deckTopFar(float x,float z)const;
   V3 dirAz(float azDeg,float dist,float y=0)const{float a=radians(azDeg);return{sinf(a)*dist,y,-cosf(a)*dist};}
   void build(uint32_t seed,const std::string&cacheDir);

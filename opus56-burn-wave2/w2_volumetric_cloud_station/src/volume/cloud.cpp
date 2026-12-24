@@ -16,8 +16,8 @@ struct Sph{V3 c;float r;};
 static void bubble(Rng&R,V3 c,float r,int dep,std::vector<Sph>&o,float rmin){o.push_back({c,r});if(dep<=0||r*.5f<rmin)return;int k=5+R.i(3);for(int i=0;i<k;i++){V3 d=R.sph();d.y=std::fabs(d.y)*.9f+.12f;d.x+=.25f;d=norm(d);float q=r*R.r(.38f,.58f);bubble(R,c+d*(r*.86f),q,dep-1,o,rmin);}}
 static void cumulus(const Cumulus&cu,std::vector<Sph>&o){Rng R(cu.seed);int nc=cu.h>500?9:(cu.h>200?6:4);for(int i=0;i<nc;i++){float a=R.u()*TAU,q=i==0?0:sqrtf(R.u())*cu.r*.72f;float hf=(i==0?1.f:R.r(.42f,.92f)*(1-.45f*q/cu.r));V3 c(cu.c.x+cosf(a)*q,cu.base,cu.c.y+sinf(a)*q);float top=cu.h*hf;float r=cu.r*R.r(.34f,.46f)*(.75f+.25f*hf);r=std::min(r,top*.62f+20);float y=r*.2f;while(y<top-r*.7f){bubble(R,c+V3(R.g()*r*.2f+y*.10f,y,R.g()*r*.2f),r,cu.h>500?2:1,o,34);y+=r*R.r(.55f,.8f);r*=R.r(.86f,.97f);}bubble(R,c+V3(y*.10f,top-r*.8f,0),r,cu.h>500?2:1,o,30);}}
 void CloudField::build(const World&w,const Sky&s,const std::string&cache,bool lite){W=&w;sky=&s;if(lite){P.sigma=0;P.dispMax=0;n2=2;c2=1e5;x2=-5e4;top2.assign(4,-90);thk2.assign(4,-1e5f);puf2.assign(4,1);far.init(8,8,8,{1e7f,-5000,1e7f},{1,1,1});near.init(8,8,8,{1e7f,-5000,1e7f},{1,1,1});return;}P.dispMax=.5f*(P.A0*1.25f*1.7f+P.A1+P.A2+P.A3+P.A4)*1.02f;buildNoise(bil,per,cache);double t0=now();
-  n2=2048;c2=36;x2=-c2*(n2-1)*.5f;std::string key=cache+"/cf_v14_s"+std::to_string(w.seed)+"_";top2.resize((size_t)n2*n2);thk2=top2;puf2=top2;
-  if(!(lodV(key+"t2",top2)&&lodV(key+"h2",thk2)&&lodV(key+"p2",puf2))){parFor(n2,[&](int z){for(int x=0;x<n2;x++){float X=x2+x*c2,Z=x2+z*c2;size_t i=(size_t)z*n2+x;top2[i]=w.deckTop(X,Z);thk2[i]=w.deckThick(X,Z);float pf=.62f+.75f*gnoise2(X/1900,Z/1900,w.seed+90)+.25f*gnoise2(X/600,Z/600,w.seed+91);puf2[i]=clampf(pf,.22f,1.25f);}},8);savV(key+"t2",top2);savV(key+"h2",thk2);savV(key+"p2",puf2);} 
+  n2=2048;c2=36;x2=-c2*(n2-1)*.5f;std::string key=cache+"/cf_v21_s"+std::to_string(w.seed)+"_";top2.resize((size_t)n2*n2);thk2=top2;puf2=top2;
+  if(!(lodV(key+"t2",top2)&&lodV(key+"h2",thk2)&&lodV(key+"p2",puf2))){parFor(n2,[&](int z){for(int x=0;x<n2;x++){float X=x2+x*c2,Z=x2+z*c2;size_t i=(size_t)z*n2+x;top2[i]=w.deckTop(X,Z);thk2[i]=w.deckThick(X,Z);float pf=.62f+.75f*gnoise2(X/1900,Z/1900,w.seed+90)+.25f*gnoise2(X/600,Z/600,w.seed+91);pf=clampf(pf,.22f,1.25f);if(X*X+Z*Z<sqr(4200)){float dd;w.track->nearest({X,0,Z},&dd);pf*=lerp(.16f,1.f,smooth(25,130,dd));}pf*=1-.62f*w.calm(X,Z);puf2[i]=pf;}},8);savV(key+"t2",top2);savV(key+"h2",thk2);savV(key+"p2",puf2);} 
   far.init(1024,128,1024,{-28*1023*.5f,yBot,-28*1023*.5f},{28,16.6f,28});near.init(540,84,540,{-5*539*.5f,-262,-5*539*.5f},{5,4,5});
   auto enc=[](float d){return(int16_t)clampf(lrintf(d*16),-32000,32000);};
   if(!lodV(key+"far",far.d)){std::vector<Sph> sp;for(auto&c:w.cumuli)cumulus(c,sp);fprintf(stderr,"[cloud] thermals %zu\n",sp.size());
@@ -29,24 +29,30 @@ void CloudField::build(const World&w,const Sky&s,const std::string&cache,bool li
   buildPuffs();buildWake(key);fprintf(stderr,"[cloud] field %.1fs\n",now()-t0);} 
 inline V3 rotA(V3 p){return{p.x*.8f+p.z*.6f,p.y,-p.x*.6f+p.z*.8f};} inline V3 rotB(V3 p){return{p.x*.36f+p.y*.48f-p.z*.8f,-p.x*.8f+p.y*.6f,p.x*.48f+p.y*.64f+p.z*.6f};}
 inline V3 rotC(V3 p){return{p.x*.6f-p.y*.8f,p.x*.8f+p.y*.6f,p.z};} 
-float CloudField::D(V3 p,float fp,float&skip)const{ float ev=0;if(hasWake&&wake.in(p)&&p.y>wake.lo.y&&p.y<wake.lo.y+(wake.ny-1)*wake.cell.y){auto c=[](const WakeCell&w){return V4f{w.o[0]*(1/256.f),w.o[1]*(1/256.f),w.o[2]*(1/256.f),w.e*(1/4096.f)};};V4f v=wake.tri(p,c);p+=V3(v.x,v.y,v.z);ev=v.w;}
+float CloudField::D(V3 p,float fp,float&skip)const{ float ev=0;const V3 p0=p;if(hasWake&&wake.in(p)&&p.y>wake.lo.y&&p.y<wake.lo.y+(wake.ny-1)*wake.cell.y){auto c=[](const WakeCell&w){return V4f{w.o[0]*(1/256.f),w.o[1]*(1/256.f),w.o[2]*(1/256.f),w.e*(1/4096.f)};};V4f v=wake.tri(p,c);p+=V3(v.x,v.y,v.z);ev=v.w;}
   float b=base(p);b-=ev*24;float s=b+P.dispMax;skip=s<0?-s:0;if(s<0)return b;
   float pf=map2(puf2,p.x,p.z);float d0=std::fabs(p.x)+std::fabs(p.z);if(d0<1600){ // 駅と線路の近くは大波を抑える
     float k=near.in(p)?1.f:0.f;if(k>0)pf*=lerp(.42f,1.f,smooth(330,1300,d0));}
   float wob=(per.at(p*(1/2300.f))-.5f)*150;V3 q=p+V3(wob,wob*.15f,-wob*.7f);
-  float d=b;float a0=P.A0*pf;d+=a0*(bil.at(rotA(q)*(1/P.L0))-.5f);d+=a0*.7f*(bil.at(rotB(q+V3(17,31,5))*(1/P.L0b))-.5f);
+  float d=b;float a0=P.A0*pf,a1=P.A1*lerp(.50f,1.f,smooth(.06f,.42f,pf));d+=a0*(bil.at(rotA(q)*(1/P.L0))-.5f);d+=a0*.7f*(bil.at(rotB(q+V3(17,31,5))*(1/P.L0b))-.5f);
   float rest=.5f*(P.A1+P.A2+P.A3+P.A4);if(d<-rest){skip=std::max(skip,(-d-rest)*.6f);return d;}
-  if(fp<6)d+=P.A1*(bil.at(rotC(q)*(1/P.L1))-.5f);else if(fp<14)d+=P.A1*(1-(fp-6)/8)*(bil.at(rotC(q)*(1/P.L1))-.5f);
-  if(fp<2.6f&&d>-5&&d<30){float k=1-smooth(1.6f,2.6f,fp);d+=k*P.A2*(bil.at(rotA(rotC(p))*(1/P.L2))-.5f);
-    if(fp<.7f&&d>-3&&d<16){float k3=1-smooth(.42f,.7f,fp);d+=k3*P.A3*(bil.at(rotB(p)*(1/P.L3))-.5f);if(fp<.2f&&d>-2&&d<6)d+=(1-smooth(.12f,.2f,fp))*P.A4*(bil.at(rotC(rotB(p))*(1/P.L4))-.5f);}}
+  if(fp<6)d+=a1*(bil.at(rotC(q)*(1/P.L1))-.5f);else if(fp<14)d+=a1*(1-(fp-6)/8)*(bil.at(rotC(q)*(1/P.L1))-.5f);
+  if(fp<5.f&&d>-7.5f&&d<30){float k=1-smooth(3.f,5.f,fp);const V3 pd=hasWake?p0+(p-p0)*.30f:p; /*細部は引き伸ばさず、流れの約3割だけ動かす*/const float a2=P.A2*lerp(1.35f,1.f,smooth(.06f,.42f,pf));d+=k*a2*(bil.at(rotA(rotC(pd))*(1/P.L2))-.5f);
+    if(fp<1.6f&&d>-2.2f&&d<16){float k3=1-smooth(.9f,1.6f,fp);d+=k3*P.A3*(bil.at(rotB(pd)*(1/P.L3))-.5f);if(fp<.45f&&d>-1&&d<6)d+=(1-smooth(.25f,.45f,fp))*P.A4*(bil.at(rotC(rotB(pd))*(1/P.L4))-.5f);}}
   if(d<0)skip=std::max(skip,-d*.35f);
   return d;}
+// 副格子の開け具合: 光輸送格子(4〜5m)が解けない小さな凹凸の「谷=暗い・瘤=明るい」を、凹凸場そのものの高低から見積る（-1..1）
+float CloudField::relief(V3 p,float fp)const{ const V3 p0=p;if(hasWake&&wake.in(p)&&p.y>wake.lo.y&&p.y<wake.lo.y+(wake.ny-1)*wake.cell.y){auto c=[](const WakeCell&w){return V4f{w.o[0]*(1/256.f),w.o[1]*(1/256.f),w.o[2]*(1/256.f),0};};V4f v=wake.tri(p,c);p+=V3(v.x,v.y,v.z);}
+  const V3 pd=p0+(p-p0)*.30f;float wob=(per.at(p*(1/2300.f))-.5f)*150;V3 q=p+V3(wob,wob*.15f,-wob*.7f);float r=0;
+  if(fp<14)r+=.42f*(bil.at(rotC(q)*(1/P.L1))-.5f)*(1-smooth(8,14,fp));if(fp<5)r+=.62f*(bil.at(rotA(rotC(pd))*(1/P.L2))-.5f)*(1-smooth(3,5,fp));if(fp<1.6f)r+=.50f*(bil.at(rotB(pd)*(1/P.L3))-.5f)*(1-smooth(.9f,1.6f,fp));if(fp<.45f)r+=.30f*(bil.at(rotC(rotB(pd))*(1/P.L4))-.5f)*(1-smooth(.25f,.45f,fp));return clampf(r*1.55f,-1,1);}
 float CloudField::mist(V3 p)const{ // 駅まわりに漂う薄い雲（ホームへ這い上がる層＋ちぎれた帯）
   if(p.x<mistBB.lo.x||p.y<mistBB.lo.y||p.z<mistBB.lo.z||p.x>mistBB.hi.x||p.y>mistBB.hi.y||p.z>mistBB.hi.z)return 0;
   V3 e=(p-mistBB.lo)/(mistBB.hi-mistBB.lo);float ed=sat(std::min(std::min(e.x,1-e.x),std::min(e.z,1-e.z))*6);
-  float n1=per.at(rotA(p+V3(0,p.x*.12f,0))*(1/46.f)),n2=bil.at(rotB(p)*(1/19.f)),n3=per.at(rotC(p)*(1/7.3f));float n=n1+.28f*(n2-.5f)+.22f*(n3-.5f);
-  float hgt=expf(-std::max(p.y+1.2f,0.f)/2.6f)+.22f*smooth(9.5f,3,p.y);float v=smooth(.50f,.92f,n);return mistAmt*ed*(.045f*v*hgt+.0045f*hgt);} 
-float CloudField::dens(V3 p,float fp,float&skip)const{ float d=D(p,fp,skip);float r=0;if(d>0){float w=std::max(.8f,fp*1.2f);float s=smooth(0,w,d);r=P.sigma*s*(.5f+.5f*sat(d/14));if(near.in(p)){float dd=sqrtf(p.x*p.x+p.z*p.z);r*=lerp(1.5f,1.f,smooth(160,1100,dd));}}
+  V3 pq=rotA(p)*V3(.62f,2.6f,1.35f);float n1=per.at((pq+V3(0,p.x*.12f,0))*(1/46.f)),n2=bil.at(rotB(p)*(1/19.f)),n3=per.at(rotC(p)*(1/7.3f));float n=n1+.28f*(n2-.5f)+.22f*(n3-.5f);
+  float hgt=expf(-std::max(p.y+1.2f,0.f)/2.6f)+.22f*smooth(9.5f,3,p.y);float v=smooth(.55f,.95f,n);float fr=(1-smooth(2.5f,4.6f,p.y))*smooth(-3.9f,-2.6f,p.z)*(1-smooth(1.5f,6.f,p.z))*smooth(-2.f,1.5f,p.x)*(1-smooth(11.5f,15.f,p.x)); // 庇の下に溜まる霧（戸口の暖気と雲の冷気の境）
+  float wst=lerp(.22f,1.f,smooth(-34.f,-15.f,p.x)); // 逆光側は薄く（列車と橋を隠さない）
+  return mistAmt*ed*wst*(.024f*v*hgt+.0010f*hgt+.034f*fr*(.30f+1.4f*smooth(.35f,.8f,n)));} 
+float CloudField::dens(V3 p,float fp,float&skip)const{ float d=D(p,fp,skip);float r=0;if(d>0){float w=std::max(.8f,fp*1.2f);float s=smooth(0,w,d);r=P.sigma*s*(.5f+.5f*sat(d/14));if(near.in(p)){float dd=sqrtf(p.x*p.x+p.z*p.z);r*=lerp(3.1f,1.55f,smooth(160,1100,dd));}}
   if(!puffs.empty()&&p.x>puffBB.lo.x&&p.y>puffBB.lo.y&&p.z>puffBB.lo.z&&p.x<puffBB.hi.x&&p.y<puffBB.hi.y&&p.z<puffBB.hi.z){skip=std::min(skip,1.2f);int X=(int)((p.x-pbLo.x)/pbC),Y=(int)((p.y-pbLo.y)/pbC),Z=(int)((p.z-pbLo.z)/pbC);auto&bn=puffBin[((size_t)Z*pby+Y)*pbx+X];float dm=-9,am=0;for(uint16_t i:bn){const Puff&u=puffs[i];float q=u.r-len(p-u.c);dm=smax(dm,q,.5f*u.r);am=std::max(am,u.a*sat(q/u.r+.5f));}if(dm>-2.2f){float n=bil.at(rotB(p)*(1/11.f))-.5f,m=bil.at(rotA(p)*(1/3.4f))-.5f;dm+=2.0f*n+.75f*m-.35f;if(dm>0)r+=am*smooth(0,.5f,dm);}}
   if(mistOn){float m=mist(p);r+=m;if(p.x>mistBB.lo.x-6&&p.y<mistBB.hi.y+4&&p.x<mistBB.hi.x+6&&p.z>mistBB.lo.z-6&&p.z<mistBB.hi.z+6)skip=std::min(skip,1.6f);}
   return r;}
@@ -59,7 +65,7 @@ void CloudField::solveLight(const std::vector<Light>&L,const std::string&cache){
   // 地上の明かり→面放射
   gn=512;gc=56;gx=-gc*(gn-1)*.5f;gl.assign((size_t)gn*gn,0);uint32_t hs=0;for(auto&l:L)if(l.p.y<-500){int X=(int)((l.p.x-gx)/gc),Z=(int)((l.p.z-gx)/gc);if(X>0&&Z>0&&X<gn&&Z<gn)gl[(size_t)Z*gn+X]+=lum(l.col)*2.0f/(gc*gc);} for(int k=0;k<3;k++){auto o=gl;for(int z=1;z<gn-1;z++)for(int x=1;x<gn-1;x++){size_t i=(size_t)z*gn+x;gl[i]=(o[i]*4+o[i-1]*2+o[i+1]*2+o[i-gn]*2+o[i+gn]*2+o[i-gn-1]+o[i-gn+1]+o[i+gn-1]+o[i+gn+1])/16;}}
   std::vector<Light> vl;for(auto&l:L){if(l.volumetric&&l.p.y>-200)vl.push_back(l);hs=hash2(hs,hash3((int)(l.p.x*8),(int)(l.p.y*8),(int)(l.p.z*8)));hs=hash2(hs,(uint32_t)(lum(l.col)*64));} hs=hash2(hs,(uint32_t)L.size());
-  uint32_t pk=hash3((int)(P.sigma*1e5f),(int)(W->sunElevDeg*100),(int)(P.A0*10));pk=hash2(pk,hash3(P.orders,(int)(W->sunAzDeg*10),(int)puffs.size()));std::string kb=cache+"/lg_v11_s"+std::to_string(W->seed)+"_"+std::to_string(pk)+"_";
+  uint32_t pk=hash3((int)(P.sigma*1e5f),(int)(W->sunElevDeg*100),(int)(P.A0*10+P.A1*1000+P.A2*77+P.A3*13));pk=hash2(pk,hash3(P.orders,(int)(W->sunAzDeg*10),(int)puffs.size()));std::string kb=cache+"/lg_v21_s"+std::to_string(W->seed)+"_"+std::to_string(pk)+"_";
   lfar.init(512,128,512,{far.lo.x+14,far.lo.y,far.lo.z+14},{56,16.6f,56});lnear.init(256,52,256,{-10*255*.5f,-256,-10*255*.5f},{10,6.2f,10});
   const int ND=26;std::vector<V3> dir;for(int i=0;i<ND;i++){float z=1-2*(i+.5f)/ND,p=i*2.399963f+.3f,s=sqrtf(1-z*z);dir.push_back({s*cosf(p),z,s*sinf(p)});}
   std::vector<V3> env;for(auto&d:dir){V3 e(0,0,0);if(d.y>-.05f){for(int k=0;k<8;k++){V3 q=norm(d+V3(cosf(k*2.4f),sinf(k*1.7f),sinf(k*2.4f))*.22f);q.y=std::max(q.y,.02f);e+=sky->rad(q)*.125f;}}env.push_back(e);}

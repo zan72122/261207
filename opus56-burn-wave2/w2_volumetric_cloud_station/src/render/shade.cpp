@@ -46,6 +46,8 @@ void shadeMat(const Scene&S,const World&W,Surf&s,float){
     float veg=smooth(line+60,line-180,h)*smooth(.60f,.80f,sl+.1f*n2);V3 gc=lerp(lerp(oklch(.40f,.075f,140),oklch(.50f,.085f,118),sat(.5f+n2)),oklch(.55f,.075f,82),sat(n1*1.2f+.1f)*.6f);gc*=(.85f+.4f*n3+.25f*n4);
     V3 sn=lerp(oklch(.955f,.012f,75),oklch(.90f,.030f,245),smooth(.05f,.9f,st)); // 長く陰った雪ほど青く凍る
     V3 c=lerp(rock,gc,veg);float frost=smooth(.25f,.95f,st)*smooth(-120,60,h)*(1-snow)*sat(.55f+1.1f*n3+.5f*n2)*smooth(.35f,.75f,sl);c=lerp(c,oklch(.80f,.028f,250),frost*.55f);c=lerp(c,sn,snow);float gnd=smooth(-700,-860,h);if(gnd>0){V3 f=lerp(oklch(.40f,.065f,135),oklch(.50f,.07f,105),sat(.5f+n2));c=lerp(c,f*(.8f+.3f*n3),gnd);}s.alb=c*s.tint;s.rough=lerp(.92f,.55f,snow);s.sss=0;break;}
-  case Pat::Skin:case Pat::Hair:case Pat::Eye:break;}
+  case Pat::Skin:{float a=sat(1-s.fp*900);if(a>0)bump(s,.05f*a*fbm3(V3(s.uv.x*1100,s.uv.y*1100,1),2),.05f*a*fbm3(V3(s.uv.x*1100,s.uv.y*1100,9),2),T,B);break;}
+  case Pat::Eye:{float x=s.uv.x,y=s.uv.y,rr=sqrtf(x*x+y*y),an=atan2f(y,x);const float RI=.0074f,RP=.0031f;V3 scl=lerp(m.base,oklch(.80f,.055f,25),smooth(.0085f,.0150f,rr)*.55f);float fib=.5f+.5f*gnoise3(V3(cosf(an)*9,sinf(an)*9,rr*160));float fib2=.5f+.5f*gnoise3(V3(cosf(an)*24,sinf(an)*24,rr*420+7));V3 iris=lerp(m.base2*.45f,m.base2*1.15f,sat(.25f+.5f*fib+.35f*fib2));iris=lerp(iris,oklch(.62f,.085f,95),smooth(.0050f,.0034f,rr)*.45f);iris=iris*(1+.75f*smooth(.002f,-.0045f,y));float limb=smooth(RI-.0014f,RI-.0001f,rr);iris=lerp(iris,oklch(.27f,.055f,235),limb*.85f);float aa=std::max(.00012f,s.fp*.6f);V3 c=lerp(iris,oklch(.13f,.025f,265),smooth(RP+aa,RP-aa,rr));c=lerp(c,scl,smooth(RI-aa,RI+aa*2.2f,rr));s.alb=c*smooth(.0f,1.f,.45f+.55f*smooth(.0125f,.004f,y));s.rough=.05f;s.spec=.045f;break;}
+  case Pat::Hair:break;}
   if(dot(s.N,s.V)<.02f)s.N=norm(s.N+s.V*(.03f-dot(s.N,s.V)));
   s.alb=vmin(vmax(s.alb,V3(.002f)),V3(.96f));s.rough=clampf(s.rough,.04f,1);}
