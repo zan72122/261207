@@ -20,7 +20,8 @@ export function buildTerrain(world) {
     // うねる丘陵。遠いほど高く、地平線まで続く
     const roll = 20 * fbm(x / 430 + 1.7, z / 430 + 0.4, 4, seed + 11) + 6 * fbm(x / 120, z / 120, 3, seed + 23);
     const far = sstep(520, 2600, r), vfar = sstep(3800, 7600, r);
-    const ridge = 165 * far * ridged(x / 1500 + 0.3, z / 1500 + 0.7, 5, seed + 37) + 55 * far * fbm(x / 620, z / 620, 4, seed + 41);
+    const dome = (f, k) => { const q = 0.5 + 0.5 * vnoise(x / f + 0.37 * k, z / f + 0.61 * k, seed + 37 + k); return q * q * (3 - 2 * q); }; const near2 = sstep(420, 1100, r); // 丸い丘を大中小で重ねる（峰は尖らせない）
+    const ridge = 150 * far * dome(1250, 1) + 62 * near2 * dome(520, 5) + 20 * near2 * dome(210, 9) + 60 * sstep(2400, 5200, r) * fbm(x / 900, z / 900, 4, seed + 41);
     const mount = vfar * 560 * Math.pow(ridged(x / 5200 + 2.2, z / 5200 - 0.6, 6, seed + 53), 1.6);
     const back = 26 * sstep(620, 1000, -z) * (0.6 + 0.4 * vnoise(x / 260, 4.2, seed + 3));
     let h = 7 + roll * sstep(60, 330, r) * lerp(0.55, 1, sstep(300, 800, r)) + ridge + mount + hill + back;

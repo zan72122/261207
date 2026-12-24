@@ -1,21 +1,40 @@
-// ===== 空：雲を体積として積分し、全天図へ焼く（計算シェーダ）。背景描画はそれを引く =====
+// ===== 空：雲を体積として積分する。低解像の全天図（反射・環境光用）と、画面解像度の直接積分（背景用）の二段 =====
 @group(1) @binding(0) var skyOut: texture_storage_2d<rgba16float, write>;
 @group(1) @binding(1) var<uniform> SK: vec4f; // 開始行, 行数, 雲の時刻, _
-fn n3(p: vec3f) -> f32 { let z = floor(p.z); let f = p.z - z; let a = tn(p.xy + z * vec2f(17.0, 31.0)); let b = tn(p.xy + (z + 1.0) * vec2f(17.0, 31.0)); let s = f * f * (3.0 - 2.0 * f); return mix(a.x, b.x, s); }
-fn dens(p: vec3f) -> f32 { // p: km。雲底 1.2km〜頂 2.9km の積雲
-  let h = (p.y - 1.2) / 1.7; if (h < 0.0 || h > 1.0) { return 0.0; } let w = p + vec3f(SK.z, 0.0, SK.z * 0.2); let base = tn(w.xz * 0.62 + 3.1).x * 0.62 + tn(rot2(w.xz, 0.8) * 1.5 + 9.0).y * 0.38; let cov = smoothstep(0.50, 0.74, base); let top = 0.12 + 0.88 * cov * cov; if (h > top || cov <= 0.0) { return 0.0; }
-  var d = cov * 1.05 + 0.06; d -= 0.62 * (1.0 - n3(vec3f(w.x * 3.1, w.z * 3.1, w.y * 3.3))) * mix(0.6, 1.0, h); d -= 0.34 * n3(vec3f(w.x * 8.7, w.z * 8.7, w.y * 9.1)); d -= 0.14 * n3(vec3f(w.x * 21.0, w.z * 21.0, w.y * 20.0)); d *= smoothstep(0.0, 0.07, h) * smoothstep(top, top * 0.5, h); return max(0.0, d) * 7.0; }
+@group(1) @binding(2) var volOut: texture_storage_3d<rgba8unorm, write>;
+@group(1) @binding(3) var volT: texture_3d<f32>;
+// ---- 雲の素：64³ の反復する体積雑音（R=勾配雑音×細胞雑音の塊, G,B=細胞雑音の泡, A=勾配雑音）
+fn hv(c: vec3i, n: i32, s: u32) -> vec4f { let q = ((c % n) + n) % n; return hash4((u32(q.x) * 73856093u) ^ (u32(q.y) * 19349663u) ^ (u32(q.z) * 83492791u) ^ (s * 2654435761u)); }
+fn worley(p: vec3f, n: i32, s: u32) -> f32 { let x = p * f32(n); let i = vec3i(floor(x)); let f = fract(x); var m = 9.0; for (var a = -1; a <= 1; a++) { for (var b = -1; b <= 1; b++) { for (var c = -1; c <= 1; c++) { let o = vec3i(a, b, c); let r = vec3f(o) + hv(i + o, n, s).xyz - f; m = min(m, dot(r, r)); } } } return 1.0 - sat(sqrt(m)); }
+fn grad(p: vec3f, n: i32, s: u32) -> f32 { let x = p * f32(n); let i = vec3i(floor(x)); let f = fract(x); let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); var r = 0.0; for (var k = 0; k < 8; k++) { let o = vec3i(k & 1, (k >> 1) & 1, k >> 2); let g = hv(i + o, n, s).xyz * 2.0 - 1.0; let w = mix(1.0 - u, u, vec3f(o)); r += dot(g, f - vec3f(o)) * w.x * w.y * w.z; } return r; }
+@compute @workgroup_size(4, 4, 4) fn vol(@builtin(global_invocation_id) id: vec3u) { let p = (vec3f(id) + 0.5) / 64.0; let pf = sat(0.5 + 0.62 * (grad(p, 4, 1u) + 0.5 * grad(p, 8, 2u) + 0.25 * grad(p, 16, 3u))); let w1 = worley(p, 4, 4u); let w2 = worley(p, 8, 5u); let w3 = worley(p, 16, 6u); let w4 = worley(p, 24, 7u); let wf = w1 * 0.6 + w2 * 0.27 + w3 * 0.13; let pw = sat((pf - (wf - 1.0)) / (1.0 - (wf - 1.0))); textureStore(volOut, vec3i(id), vec4f(sat(pw * 1.6 - 0.55), wf, w2 * 0.55 + w3 * 0.3 + w4 * 0.15, pf)); }
+fn vn(p: vec3f) -> vec4f { return textureSampleLevel(volT, smpR, p, 0.0); }
+const CB = 1.25; const CH = 1.75; // 雲底・厚み km
+fn covAt(x: vec2f) -> f32 { let w = x + vec2f(SK.z, SK.z * 0.2); let a = tn(rot2(w, 0.5) * 0.36 + 13.3); let b = tn(rot2(w, 1.4) * 1.05 + 4.1); return smoothstep(0.47, 0.72, a.x * 0.64 + b.y * 0.36 - 0.03); }
+fn dens(p: vec3f, fine: f32) -> f32 {
+  let h = (p.y - CB) / CH; if (h < 0.0 || h > 1.0) { return 0.0; } let cov = covAt(p.xz); if (cov < 0.03) { return 0.0; }
+  let w = p + vec3f(SK.z, 0.0, SK.z * 0.2); let top = 0.16 + 0.84 * cov; let prof = smoothstep(0.0, 0.05, h) * smoothstep(top, top * 0.35, h); if (prof <= 0.0) { return 0.0; }
+  let n = vn(w * vec3f(0.36, 0.40, 0.36)); let shape = n.x * 0.55 + n.y * 0.62; var d = sat((shape * prof - (1.0 - cov * 0.86) * 0.62) * 2.6); if (d <= 0.0) { return 0.0; }
+  let e = vn(w * vec3f(1.35, 1.5, 1.35) + 0.37); let e2 = vn(w * vec3f(4.3, 4.6, 4.3) + 0.11); let er = (1.0 - e.y) * 0.66 + (1.0 - e2.z) * 0.34 * fine; d = sat((d - er * 0.62 * (1.0 - d * 0.55)) * 1.9); return d * 9.0; }
+fn clear(d: vec3f) -> vec3f { // 晴天の地：天頂は深い青、地平は明るい空色、太陽側だけ桃金色
+  let y = sat(d.y); let s = max(0.0, dot(d, G.sun.xyz)); let hs = normalize(vec2f(G.sun.x, G.sun.z)); let hd = d.xz / max(length(d.xz), 1e-3); let side = 0.5 + 0.5 * dot(hs, hd); let hor = mix(HORC, HAZEW, 0.25 + 0.75 * side * side);
+  var c = mix(SKYM, ZEN, smoothstep(0.10, 0.80, y)); c = mix(c, hor, exp(-y * mix(9.0, 5.5, side))); c += G.sunCol.rgb * (0.045 * pow(s, 4.0) + 0.13 * pow(s, 40.0) + 3.0 * smoothstep(0.99985, 0.99995, s)); return c; }
+fn sky(d: vec3f, N: i32, j: f32, fine: f32) -> vec3f {
+  var c = clear(d); if (d.y <= 0.012) { return c; } let s = max(0.0, dot(d, G.sun.xyz)); let t0 = CB / d.y; let t1 = min((CB + CH) / d.y, 60.0); if (t0 > 52.0) { return c; }
+  // 薄い高層の筋雲
+  { let q = d.xz / max(d.y, 0.05) * 7.0; let ci = tn(vec2f(q.x * 0.12 + q.y * 0.03, q.y * 0.55) + 31.0).x * tn(rot2(q, 0.3) * 0.21 + 7.0).y; c = mix(c, CLOUDL * G.sunCol.rgb * 0.32 + 0.10, 0.42 * smoothstep(0.26, 0.55, ci) * smoothstep(0.10, 0.35, d.y)); }
+  // 歩幅は距離に比例（地平近くの長い経路でも縞が出ない）。空いた所は大股、雲の中は小股
+  var T = 1.0; var L = vec3f(0.0); let ph = 0.70 + 0.55 * pow(s, 3.0) + 1.3 * pow(s, 24.0); let fs0 = max(0.045, t0 * 0.0085) * 44.0 / f32(N); var t = t0 + j * fs0 * 0.7; var inside = false; var last = 0.0;
+  for (var i = 0; i < N * 3; i++) { if (t > t1) { break; } var p = d * t; if (covAt(p.xz) < 0.03) { last = fs0 * 2.6; t += last; inside = false; continue; } var q = dens(p, fine); if (q <= 0.01) { last = fs0 * select(1.4, 1.0, inside); t += last; inside = false; continue; }
+    if (!inside) { inside = true; var a = t - last; var b = t; for (var k = 0; k < 4; k++) { let m = (a + b) * 0.5; if (dens(d * m, fine) > 0.01) { b = m; } else { a = m; } } t = b; p = d * t; q = max(0.02, dens(p, fine)); } // 雲の表面を二分探索で正確に捉える
+    let dt = fs0; t += dt;
+    var od = 0.0; od += dens(p + G.sun.xyz * 0.07, 0.0) * 0.10; od += dens(p + G.sun.xyz * 0.20, 0.0) * 0.17; od += dens(p + G.sun.xyz * 0.46, 0.0) * 0.32;
+    let hh = sat((p.y - CB) / CH); let lit = exp(-od * 1.9) * 0.78 + exp(-od * 0.42) * 0.22; let pw = 1.0 - 0.45 * exp(-q * 0.9); let e = CLOUDL * G.sunCol.rgb * lit * pw * ph * 0.44 + mix(CLOUDD, SKYM * 1.05, sqrt(hh)) * mix(0.62, 0.92, hh); let a = 1.0 - exp(-q * dt * 3.2); L += T * a * e; T *= 1.0 - a; if (T < 0.02) { T = 0.0; break; } }
+  let f = exp(-t0 * 0.024) * smoothstep(0.012, 0.045, d.y); return mix(c, c * T + L, f); }
 @compute @workgroup_size(8, 8) fn bake(@builtin(global_invocation_id) id: vec3u) {
   let dim = textureDimensions(skyOut); let px = vec2u(id.x, id.y + u32(SK.x)); if (px.y >= dim.y || id.y >= u32(SK.y)) { return; }
   let u = (f32(px.x) + 0.5) / f32(dim.x); let v = 1.0 - (f32(px.y) + 0.5) / f32(dim.y); let el = v * 1.69 - 0.12; let az = (u - 0.5) * TAU; let d = vec3f(cos(el) * cos(az), sin(el), cos(el) * sin(az));
-  let y = sat(d.y); let s = max(0.0, dot(d, G.sun.xyz)); var c = mix(G.horCol.rgb, G.skyCol.rgb, 1.0 - exp(-y * 4.2)) ; c = mix(c, ZEN, smoothstep(0.25, 1.0, y) * 0.75);
-  c = mix(c, HAZEW, 0.55 * exp(-y * 13.0)); c += G.sunCol.rgb * (0.055 * pow(s, 5.0) + 0.16 * pow(s, 60.0) + 3.0 * smoothstep(0.99985, 0.99995, s));
-  if (d.y > 0.012) {
-    let t0 = 1.2 / d.y; let t1 = min(2.9 / d.y, 46.0); if (t0 < 44.0) { var T = 1.0; var L = vec3f(0.0); let N = 40; let dt = (t1 - t0) / f32(N); let j = u01(pcg(px.x * 1973u + px.y * 9277u));
-      for (var i = 0; i < N; i++) { let p = d * (t0 + (f32(i) + j) * dt); let q = dens(p); if (q > 0.002) { var od = 0.0; for (var k = 1; k <= 4; k++) { od += dens(p + G.sun.xyz * 0.11 * f32(k) * f32(k) * 0.6) * 0.11 * f32(k); } let lit = exp(-od * 2.4) * 0.80 + exp(-od * 0.55) * 0.20; let pw = 1.0 - 0.55 * exp(-q * 2.5); let ph = 0.75 + 0.9 * pow(s, 5.0); let hh = sat((p.y - 1.2) / 1.4); let e = CLOUDL * G.sunCol.rgb * lit * pw * ph * 0.62 + mix(CLOUDD, G.skyCol.rgb * 1.35, hh) * 0.62; let a = 1.0 - exp(-q * dt * 2.4); L += T * a * e; T *= 1.0 - a; if (T < 0.02) { break; } } }
-      let f = exp(-t0 * 0.030); c = mix(c, c * T + L, f * smoothstep(0.012, 0.05, d.y)); } }
-  textureStore(skyOut, vec2i(px), vec4f(c, 1.0));
-}
+  textureStore(skyOut, vec2i(px), vec4f(sky(d, 22, u01(pcg(px.x * 1973u + px.y * 9277u)), 0.0), 1.0)); }
 struct SV { @builtin(position) pos: vec4f, @location(0) ndc: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> SV { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2.0 - 1.0; var o: SV; o.pos = vec4f(p, 0.0, 1.0); o.ndc = p; return o; }
-@fragment fn fs(i: SV) -> @location(0) vec4f { let a = G.invViewProj * vec4f(i.ndc, 0.5, 1.0); let d = normalize(a.xyz / a.w - G.eye.xyz); return vec4f(skyDir(d), 1.0); }
+@fragment fn fs(i: SV) -> @location(0) vec4f { let a = G.invViewProj * vec4f(i.ndc, 0.5, 1.0); let d = normalize(a.xyz / a.w - G.eye.xyz); if (G.res.w < 0.5) { return vec4f(skyDir(d), 1.0); } let j = fract(52.9829189 * fract(dot(floor(i.pos.xy), vec2f(0.06711056, 0.00583715)))); return vec4f(sky(d, 44, j, 1.0), 1.0); }

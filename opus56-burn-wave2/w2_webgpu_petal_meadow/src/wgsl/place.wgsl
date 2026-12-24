@@ -10,7 +10,7 @@ fn hidden(p: vec3f, d: f32) -> bool { if (d < 45.0) { return false; } let e = G.
 fn r2seq(k: u32, h: vec4f) -> vec2f { return fract(vec2f(f32(k * 3242174889u) , f32(k * 2447445414u)) / 4294967296.0 + h.xy); }
 @compute @workgroup_size(64) fn cs(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) li: u32) {
   let pg = wg.x + wg.y * 32768u; if (pg >= L.count) { return; } let ce = CE[L.first + pg]; let k = u32(ce.z) + li; let ch = hash4((u32(ce.x + 60000) * 73856093u) ^ (u32(ce.y + 60000) * 19349663u) ^ (L.bucket * 977u));
-  let seed = pcg((u32(ce.x + 60000) * 73856093u) ^ (u32(ce.y + 60000) * 19349663u) ^ (k * 83492791u + L.bucket * 977u)); let h = hash4(seed); let p = (vec2f(ce.xy) + r2seq(k, ch)) * L.cell; let rank = (f32(k) + 0.5) / f32(ce.w);
+  let seed = pcg((u32(ce.x + 60000) * 73856093u) ^ (u32(ce.y + 60000) * 19349663u) ^ (k * 83492791u + L.bucket * 977u)); let h = hash4(seed); let p = (vec2f(ce.xy) + r2seq(k, ch)) * L.cell + (h.xy - 0.5) * 1.5 * L.cell / sqrt(f32(ce.w)); let rank = (f32(k) + 0.5) / f32(ce.w);
   let e0 = G.eye.xyz; let flat = distance(p, e0.xz); let zd0 = flat * G.misc.w; if (zd0 > L.r1 * 1.02) { return; }
   let t = terr(p); let wp = vec3f(p.x, t.z, p.y); let d = distance(wp, e0); let zd = d * G.misc.w; if (zd < L.r0 || zd >= L.r1) { return; }
   let cp = G.viewProj * vec4f(wp + vec3f(0.0, 0.3, 0.0), 1.0); let mg = cp.w * 1.04 + 1.0; if (cp.w < -0.5 || abs(cp.x) > mg || cp.y > mg || cp.y < -mg - 0.6) { return; }

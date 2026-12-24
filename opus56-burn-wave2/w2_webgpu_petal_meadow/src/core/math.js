@@ -37,6 +37,8 @@ export const Q = {
   axis(a, t) { const s = Math.sin(t / 2), n = V.norm(a); return [n[0] * s, n[1] * s, n[2] * s, Math.cos(t / 2)]; },
   yaw: (t) => [0, Math.sin(t / 2), 0, Math.cos(t / 2)],
   mul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; },
+  // 局所 +z を dir へ、局所 +y を up に近づける向き
+  look(dir, up = [0, 1, 0]) { const z = V.norm(dir); let x = V.cross(up, z); if (V.len(x) < 1e-5) x = V.cross([1, 0, 0.01], z); x = V.norm(x); const y = V.cross(z, x), t = x[0] + y[1] + z[2]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; } else if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; q = [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; } else if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; q = [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; } else { const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]; } return Q.norm ? Q.norm(q) : q; },
   fromTo(a, b) { a = V.norm(a); b = V.norm(b); const d = V.dot(a, b); if (d < -0.99999) { let p = V.cross(a, [1, 0, 0]); if (V.len(p) < 1e-4) p = V.cross(a, [0, 0, 1]); return Q.axis(p, Math.PI); } const c = V.cross(a, b), q = [c[0], c[1], c[2], 1 + d], l = Math.hypot(...q); return q.map((v) => v / l); },
   rot(q, v) { const u = [q[0], q[1], q[2]], s = q[3], a = V.cross(u, v), b = V.cross(u, V.add(a, V.mul(v, s))); return V.add(v, V.mul(b, 2)); },
 };

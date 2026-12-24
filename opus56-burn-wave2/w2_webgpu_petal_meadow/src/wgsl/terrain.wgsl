@@ -17,8 +17,10 @@ fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.
   let farK = smoothstep(14.0, 130.0, zd); var g = grassCol(c.tint, n3) * mix(0.42, 0.86, farK) * (0.80 + 0.40 * mix(0.5, n2.x, 0.8) + 0.25 * (n1.y - 0.5) * fine);
   let gs = gust(p) * G.wind.w * G.wind.z / 9.0 * (1.0 - 0.8 * c.shelter); g *= 1.0 + 0.22 * gs * farK;
   // 花の色：遠いほど個体描画が粗くなるぶん、地面側の被覆を濃くする
-  let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); let cov = sat(c.dens * mix(0.16, 0.80, smoothstep(25.0, 300.0, zd)) * mix(0.55, 1.25, speck));
+  let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); let cov = sat(c.dens * mix(0.09, 0.70, smoothstep(25.0, 300.0, zd)) * mix(0.55, 1.25, speck));
   var col = mix(g, mixs * (0.86 + 0.2 * n2.w), cov);
+  // 高い峰：花畑の上は青緑の林、さらに上は岩と残雪。遠い稜線を色の層で分ける
+  if (max(abs(p.x), abs(p.y)) > 1000.0) { let hy = i.wp.y + 60.0 * (tn(p / 90.0).z - 0.5); let fo = smoothstep(120.0, 230.0, hy); let bumps = tn(p / 5.5); col = mix(col, mix(FOREST[0], FOREST[1], bumps.x) * (0.75 + 0.5 * tn(p / 31.0).y), fo * 0.92); let rk = smoothstep(330.0, 470.0, hy + 160.0 * (1.0 - n.y)); col = mix(col, mix(SOIL[3], FOREST[2], n3.x) * 0.9, rk); let sn = smoothstep(430.0, 560.0, hy) * smoothstep(0.62, 0.82, n.y); col = mix(col, FOREST[3], sn); }
   // 土の道：轍・砂利・散った花びら
   let rd = c.road + (n3.y - 0.5) * 0.9 + (n1.w - 0.5) * 0.35 * fine; let road = (1.0 - smoothstep(-0.05, 0.55, rd)) * step(0.02, c.allow + 1.0); let peb = smoothstep(0.62, 0.8, tn(p * 5.1).x) * fine; var soil = mix(SOIL[0], SOIL[1], n2.z * 0.7 + 0.3 * n1.x) * (0.86 + 0.28 * n1.y); soil = mix(soil, SOIL[2], peb * 0.55); let petal = smoothstep(0.70, 0.78, tn(p * 3.3 + 11.0).y) * 0.5 * smoothstep(-1.0, 0.3, c.road); soil = mix(soil, SPEC[7].cout.rgb, petal * 0.6);
   // 建物の足元・空き地は踏み固めた土と短い草
@@ -31,7 +33,7 @@ fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.
   let dp = depAt(p + (n1.xy - 0.5) * 0.5 * fine); if (dp > 0.01) { let k = 1.0 - exp(-dp * 0.55); let deep = smoothstep(0.8, 9.0, dp); let grain = mix(1.0, 0.72 + 0.56 * tn(p * 9.0).x, fine); let dc = mix(mix(DRIFT[0], DRIFT[1], smoothstep(0.0, 0.45, deep)), DRIFT[2], smoothstep(0.35, 1.0, deep)) * grain; col = mix(col, dc, sat(k * (0.70 + 0.6 * n1.z)) * 0.97); }
   // 細かな凹凸で法線を揺らす
   let e = 0.5; let bx = tn((p + vec2f(e, 0.0)) * 0.9).y - n1.y; let bz = tn((p + vec2f(0.0, e)) * 0.9).y - n1.y; n = normalize(n + vec3f(-bx, 0.0, -bz) * 0.55 * fine);
-  let sh = c.sunv * cloudShade(p) * shadowAt(i.wp, vec3f(0.0, 1.0, 0.0), select(1, 0, zd < 40.0)); let nl = dot(n, G.sun.xyz); let dif = mix(sat(nl), sat(nl * 0.6 + 0.4), 0.55 * (1.0 - road)); // 草むらは回り込みが大きい
-  let ao = c.ao * mix(0.62, 1.0, farK); var o = col * (G.sunCol.rgb * dif * sh + ambient(n, ao)); let V = normalize(G.eye.xyz - i.wp); o += col * G.sunCol.rgb * sh * pow(sat(dot(-V, G.sun.xyz)), 3.0) * 0.35 * farK; // 逆光で花と葉が透ける
+  let sh = c.sunv * cloudShade(p) * shadowAt(i.wp, vec3f(0.0, 1.0, 0.0), select(1, 0, zd < 40.0)); let nl = dot(n, G.sun.xyz); let dif = mix(sat(nl), sat(nl * 0.6 + 0.4), mix(0.55, 0.20, farK) * (1.0 - road)); // 草むらは回り込みが大きい
+  let ao = c.ao * mix(0.62, 1.0, farK); var o = col * (G.sunCol.rgb * dif * sh + ambient(n, ao)) + veil(sh, ao); let V = normalize(G.eye.xyz - i.wp); o += col * G.sunCol.rgb * sh * pow(sat(dot(-V, G.sun.xyz)), 3.0) * 0.35 * farK; // 逆光で花と葉が透ける
   return vec4f(haze(o, i.wp), 1.0);
 }

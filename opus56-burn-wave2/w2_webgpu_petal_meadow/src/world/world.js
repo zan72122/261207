@@ -3,9 +3,10 @@ import { RNG, V, Q, M4, clamp, spline } from '../core/math.js';
 import { buildTerrain, bakeFields, riverY, riverZ, riverHalf } from './terrain.js';
 import { Kit } from './kit.js';
 import { ZONES } from './zones/index.js';
+import { defineShared } from './shared.js';
 export class World {
-  constructor(seed = 1, only = null) { this.seed = seed; this.roads = []; this.parcels = []; this.clears = []; this.flats = []; this.structures = []; this.sem = []; this.instances = []; this.kit = new Kit(); this.zoneStats = {}; this.only = only; this._ids = new Set(); }
-  zones() { return ZONES.filter((z) => !this.only || this.only.includes(z.id)); }
+  constructor(seed = 1, only = null) { this.seed = seed; this.roads = []; this.parcels = []; this.clears = []; this.flats = []; this.structures = []; this.sem = []; this.instances = []; this.kit = new Kit(); defineShared(this.kit); this.zoneStats = {}; this.only = only; this._ids = new Set(); }
+  zones() { return ZONES.filter((z) => !this.only || z.id === 'shared' || this.only.includes(z.id)); }
   ctx(z) {
     const w = this, rng = RNG(`${z.id}/${this.seed}`);
     const c = { world: w, zone: z.id, rng, kit: w.kit, V, Q,
@@ -24,6 +25,7 @@ export class World {
   build() {
     const t0 = Date.now(); this.prepare(); this.tTerrain = Date.now() - t0;
     for (const { z, c } of this._z) { const n0 = this.instances.length, s0 = this.structures.length, t = Date.now(); if (z.build) z.build(c); this.zoneStats[z.id] = { instances: this.instances.length - n0, structures: this.structures.length - s0, ms: Date.now() - t }; }
+    this.F = bakeFields(this, this.T); // build 中に増えた空き地・道・畑を反映
     return this;
   }
   // 1個の部品を置く。pos 必須。yaw か quat、scale は数か [x,y,z]。tintA/tintB は [L,C,H]
