@@ -21,8 +21,8 @@
   "spp": 56
  },
  "03_princess": {
-  "chroma_floor": 15822,
-  "light_clip": 3848,
+  "chroma_floor": 16253,
+  "light_clip": 3859,
   "neutral_shift": 0,
   "pixels": 7200000,
   "spp": 16
