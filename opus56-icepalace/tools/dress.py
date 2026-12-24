@@ -179,10 +179,10 @@ for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: pg_,ng_,_=skin_pt((P
    
 # --- 髪花とティアラ
 br=pickle.load(open('build/braid.pkl','rb')); 
-for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(66,.0150,.35),(80,.0115,.0),(54,.0105,.8)]:
-    k=np.argmin(np.abs(br['A']-a)); c_=br['cen'][k]+br['nn'][k]*.0085; petalflower(F,c_,br['nn'][k]+np.array([0,.15,.1]),r_,5,[0,0,4.,tn],hd,None,.40,rng.random()*2); petalflower(F,c_+br['nn'][k]*r_*.1,br['nn'][k],r_*.55,5,[0,0,4.,tn+.05],hd,None,.8,.6)
+for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(66,.0150,.35),(80,.0115,.0),(54,.0105,.8),(-93,.0110,.25),(-106,.0096,.75),(95,.0112,.7),(107,.0092,.1)]: # 両端の小花は、編み終わりを留めて隠す
+    k=np.argmin(np.abs(br['A']-a)); of_=np.interp(abs(a),[84,92,106],[.0085,.0100,.0150]); c_=br['cen'][k]+br['nn'][k]*of_; petalflower(F,c_,br['nn'][k]+np.array([0,.15,.1]),r_,5,[0,0,4.,tn],hd,None,.40,rng.random()*2); petalflower(F,c_+br['nn'][k]*r_*.1,br['nn'][k],r_*.55,5,[0,0,4.,tn+.05],hd,None,.8,.6)
     for q_ in (-1,1):
-        U,V=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,5),indexing='ij'); d=br['t'][k]*q_*.8+br['bb'][k]*.5*(1 if k%2 else -1); d/=np.linalg.norm(d); e_=np.cross(br['nn'][k],d); pp=c_+d*(r_*.72+U*.0125)[...,None]+e_*(V*.0036*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8)[...,None]+br['nn'][k]*(-.0030+.0052*np.sin(np.pi*U*.62)+.0012*np.abs(V))[...,None]; i=np.arange(35).reshape(7,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,hd,None,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(35,5.),np.zeros(35)]))
+        U,V=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,5),indexing='ij'); d=br['t'][k]*q_*.8+br['bb'][k]*.5*(1 if k%2 else -1); d/=np.linalg.norm(d); e_=np.cross(br['nn'][k],d); pp=c_+d*(r_*.72+U*.0125)[...,None]+e_*(V*.0044*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8)[...,None]+br['nn'][k]*(.0004+.0046*np.sin(np.pi*U*.62)+.0014*np.abs(V))[...,None]; i=np.arange(35).reshape(7,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,hd,None,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(35,5.),np.zeros(35)]))
 sel=np.abs(br['A'])<44; base=resample(br['cen'][sel]+br['nn'][sel]*.004+np.array([0,-.0025,.0095]),90,False); base=smoothp(base,6,False); upv=np.array([0,.93,.24]); jh=lambda n:(np.tile([hd,0,0,0],(n,1)),np.tile([1.,0,0,0],(n,1)))
 sweep(G,base,.0016,*jh(90),[0,.5,0,0],7); sweep(G,base+upv*.0050,.0009,*jh(90),[0,.5,0,0],6)
 for k,(w_,h_) in enumerate([(.062,.040),(.062,.024),(.062,.014)]):
