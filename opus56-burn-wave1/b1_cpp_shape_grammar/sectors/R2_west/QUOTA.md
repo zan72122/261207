@@ -19,9 +19,9 @@
 |---|---|---|---|---|---|
 | R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/26 (conch fountain×1, customs tower×1, harbour inn×3, market shop×4, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 17種/136 (anchor×3, basket×12, boat hauled out on rollers×8, cask×9, clam×2, crate×7, drying net×8, gangplank×12, gear of the strand×14, hand cart×4, kelp drying rack×2, market stall×15, moored shell boat×12, quay lamp×13, sailing shell boat×6, shell garland×6, weir of stakes×3) | 7種/30 (bubble column with pearls×3, cart ruts along the quay×1, heap of shells×4, mooring ropes×12, rollers×8, sand ribbed by the current×1, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/282 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×38) | 3種/3 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
-| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
+| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/29 (forest house×12, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.1M / 延べ 195.7M 三角形、32,449 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
+- 固有 6.1M / 延べ 195.7M 三角形、32,454 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -211,9 +211,9 @@ E2-R15-01（石段の足元の柱と側壁が浮く）は、部品の形その�
 ## 第 16 回監査の直し（画は `wip/R2_west/r16/` の a_1〜a_6）
 E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家の部品すべて（7 種）で、煙突の位置・足の深さ・胴の長さを変えて直した。ほかの物の数と位置は変わらない（組み立ての一覧を前後で照合した）。
 - 小塔付きの家と店（寄棟）：煙突を隅棟の合わさる所から、左の屋根面の中央へ移した。積み重ねの家（切妻）：棟から離した。丸い家と木の家：笠石が屋根に食い込むか、1 cm まで近づいていたので、少し外へ出して高くした。切妻の家と屋上の離れ：位置は同じで、足を深くした。
-- 市場の店の 1 軒目 (−77.6, −112.9)：屋根の奥が坂道の下に入る家で、煙突は坂道の舗装を突き抜けて立っていた。この 1 本は外した。
+- 市場の店の 1 軒目 (−77.6, −112.9)：屋根の奥が坂道の下に入る家で、煙突は坂道の舗装を突き抜けて立っていた。この 1 本は外した（家も下のとおり低い型に替えた）。
 
-| 煙突の外形（胴・笠石・筒）と周り | 前（75 本） | 後（74 本） |
+| 煙突の外形（胴・笠石・筒）と周り | 前（75 本） | 後（73 本） |
 |---|---|---|
 | 棟・隅棟・破風・小塔・窓に重なる | 13 | 0 |
 | 同じ相手に 0.15 m 未満 | 32 | 0（最小 0.25 m） |
@@ -222,11 +222,27 @@ E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家�
 | ほかの家・道・壁・柱に重なる | 2 | 0 |
 
 - 測り方：煙突の周り 1.7 m 四方を 3.5 cm の格子で 3 方向から光線で調べ、当たった面と煙突の外形の距離を出した。75 本すべてを世界の中の位置で測った。ほかの煙突は、どの煙突の 0.45 m 以内にも無い。いちばん近い物は、店 (−71.8, −112.9) の擁壁から垂れる海藻で 5 cm（触れていない）。
-- 棟の丸瓦：寄棟の部品は棟に沿って幅 12 cm の合わせ目が開いたままで、前の煙突はその端を隠していた。煙突を移すと見えるので、小塔付きの家 8 軒と店 4 軒の棟に丸瓦を 1 本ずつ載せてふさいだ。描画の後に足したので、a_1 と a_2 には写っておらず、形の下見と数だけで確かめた。
+- 棟の丸瓦：寄棟の部品は棟に沿って幅 12 cm の合わせ目が開いたままで、前の煙突はその端を隠していた。煙突を移すと見えるので、小塔付きの家 8 軒と店 5 軒の棟に丸瓦を 1 本ずつ載せてふさいだ（`r16b/b_2`）。
 - 屋上の離れ (−55, −103.9) の煙突は、a_5 の奥に小さく写るだけで、近くからは形の下見で確かめた。
 
+### 上の通りの舗装へ出ていた屋根（画は `wip/R2_west/r16b/` の b_1〜b_4）
+舗装と石段の上を 12 cm の格子で調べ、舗装から 2.2 m 以内に屋根・軒・棟がある家を数えた（家 134 棟、光線 約 36 万本）。家の正面の日よけと看板は除いた。
+
+| 家 | 前 | 直し方 |
+|---|---|---|
+| 市場の店 (−77.6, −112.9) | 棟が坂道の舗装を突き抜ける | 2 階の無い低い型に替えた（b_1）。うしろの擁壁の窓と飾り棚は、屋根と重なるので無地にした |
+| 倉庫 (−85.8, −103.8) | 屋根の奥 2.1 m² が坂道の上へ出る | 奥行きを 0.80 倍（b_3） |
+| 小塔付きの家 (−94.2, −133.2) | 軒が舗装の上 1.4〜1.7 m に張り出す | 奥行きを 0.89 倍 |
+| 小塔付きの家 (−87.9, −124.7) | 軒が舗装の上 0.1〜0.2 m に出る | 奥行きを 0.83 倍（b_2） |
+| 小塔付きの家 (−65.1, −142.6)、丸い家 (−130.0, −154.7)・(−105.6, −119.4)、切妻の家 (−109.5, −200.6)、貝の屋根の家 (−132.2, −133.9) | 軒の端が石段や舗装の上 0.4〜2.2 m にかかる | 奥行きを 0.89〜0.90 倍 |
+| 森の家 (−180.1, −167.6) | 森の小道の上に建ち、敷石が家の下を通る | この 1 軒を外した（b_4）。西は吊り橋、東は並木の道で、移す所が無い |
+
+- 後の数：屋根が舗装の上へ出る家 9 → 0、道の上に建つ家 1 → 0。奥行きを詰めた家のうしろには、手すりの規則が自動で手すりを足した。石段の足元の空き（第 15 回の測り方）は 0 のまま。
+- 家の裏の壁が、そのまま上の通りの縁の壁になっている家が 19 軒ある。舗装から 2 階の窓の下まで石積みか壁が続く普通の家並みで、めり込みではないので残した（11 軒は上の通り側からの下見で確かめ、8 軒は数だけ）。
+
 ## 弱い所
-- 市場の店の 1 軒目 (−77.6, −112.9) は、屋根の奥が坂道の下に入り、棟の瓦が約 0.9 m²、舗装の上へ最大 0.56 m 出る（前から）。低い型の家（`HShop` の low）に替えれば収まる見込みだが、第 16 回では家は動かしていない。
+- 低い型の市場の店 2 軒 (−77.6, −112.9)・(−60.2, −112.9) と、店 (−71.8, −112.9)、倉庫 (−94.4, −103.8)・(−103.0, −103.8) は、屋根の奥が擁壁の面に入る。擁壁に寄せて建てた形で、上の舗装には出ない。
+- 森の広場 (−181, −159) の縁の近くで、小道の敷石 1 枚が傾いて端が立つ（前から。b_4 の左下）。
 - 屋根付きの渡り (−69.5, −181.7) の石の柱は、となりの庭の石垣と重なり、庭のサンゴの枝も柱に入る（前から）。
 - 扉の代わりに低い窓を置いた家 18 軒は、通り側に入口が無い（裏の庭から入る見立て）。
 - 市場の石畳と岸壁の舗装の間（x −80〜−66、z −101.5 前後）に、舗装より最大 0.4 m 高い砂の帯が幅 0.5 m ほど残る。
