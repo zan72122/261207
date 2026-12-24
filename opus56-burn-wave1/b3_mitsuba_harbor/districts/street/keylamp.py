@@ -79,7 +79,7 @@ def keylamp(L=600.,arm=.826,hz=3.20):
     for z,q,w in((.488,.122,.020),(.172,.168,.018)): b=a[3:36] if z<.3 else a[8:41];mound(sn,np.stack([q*np.cos(b),q*np.sin(b),0*b+z],-1),w*(1+.3*np.sin(b*4)),seed=int(z*100))
     # ---- 冬の輪飾り(針葉を密に)と房
     import deco as DC
-    for sd in(-1,1): DC.wreath2(m,trans(0,sd*.085,2.36)@rotz(0 if sd<0 else 180),.19,1500,11+sd,1.0,twigs=44)   # 監査4回目 E3-302: 太い管に毛がまばらに見えたので、右の街灯と同じ密な針葉と小枝の束に
+    for sd in(-1,1): DC.wreath2(m,trans(0,sd*.085,2.36)@rotz(0 if sd<0 else 180),.19,1500,11+sd,1.0,twigs=44,dark=1300)   # 監査4回目 E3-302: 太い管に毛がまばらに見えたので、右の街灯と同じ密な針葉と小枝の束に
     ice=MB(9);r=np.random.default_rng(4);p6=[xf(np.array([.240*np.cos(a),.240*np.sin(a),.176]),B) for a in h6]
     for i in range(6): S.icicles(r,p6[i],p6[(i+1)%6],step=.032,lmax=.11,rmax=.0065,mb=ice,skip=.38)
     m.add(sn);return m.build(),g,{'icicle':ice}

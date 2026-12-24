@@ -15,14 +15,19 @@ def text(m,M,s,h,mat='gold_paint',dep=.022,gap=.24,sw=.15):
             for (a,b),(c,d) in zip(st[:-1],st[1:]): p=np.array([x+a*h,(b-.5)*h]);q=np.array([x+c*h,(d-.5)*h]);v=q-p;l=np.linalg.norm(v);m.box((0,0,0),(l+sw*h*.75,dep,sw*h),mat,M=M@trans((p[0]+q[0])/2,-dep/2,(p[1]+q[1])/2)@roty(-np.degrees(np.arctan2(v[1],v[0]))))
         x+=(w+gap)*h
     return L
-def garland2(m,a,b,sag=.25,r=.062,dens=520,seed=1,L=None,bulb=.013,spd='tungsten',Lv=110,berry=True):
-    """密な短い針葉の花綱: 芯は見えない。灯りは小さく、実は疎らに"""
-    n=22;P=catenary(a,b,sag,n);ln=np.linalg.norm(np.diff(P,axis=0),axis=1).sum();rng=np.random.default_rng(seed);m.tube(P,r*.62*(1+.16*np.sin(np.arange(n)*2.1+seed)),'fir',n=7);k=int(ln*dens);t=rng.random(k);p=np.stack([np.interp(t,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1);ax=nrm(np.asarray(b,float)-np.asarray(a,float));u=nrm(np.cross(ax,[0,0,1.]));w=np.cross(u,ax);th=rng.uniform(0,2*PI,k);o=np.cos(th)[:,None]*u+np.sin(th)[:,None]*w
-    d=nrm(o*.62+ax*rng.choice([-1,1],k)[:,None]*.75+rng.normal(0,.16,(k,3)))*(r*rng.uniform(.60,.92,k))[:,None];q=p+o*r*.45;e=nrm(np.cross(d,o))*.0042;V=np.stack([q-e,q+e,q+d],1).reshape(-1,3);F=np.arange(3*k).reshape(-1,3);m.raw(V,np.concatenate([F,F[:,[0,2,1]]]),'fir',smooth=False)
+def garland2(m,a,b,sag=.25,r=.062,dens=520,seed=1,L=None,bulb=.013,spd='tungsten',Lv=110,berry=True,dense=0,ends=(0,0)):
+    """密な短い針葉の花綱: 芯は見えない。灯りは小さく、実は疎らに。dense=1m あたり足す葉、ends=すぼめる端(監査5回目 E1-402)"""
+    n=22 if not dense else 43;P=catenary(a,b,sag,n);ln=np.linalg.norm(np.diff(P,axis=0),axis=1).sum();rng=np.random.default_rng(seed);TP=lambda t:np.clip(np.minimum((t if ends[0] else t*0+1)*ln,((1-t) if ends[1] else t*0+1)*ln)/.20,.04,1)**.75   # 自由な端は 20cm かけて枝先の細さへ
+    m.tube(P,r*.50*(1+.10*np.sin(np.arange(n)*1.05+seed))*TP(np.linspace(0,1,n)) if dense else r*.62*(1+.16*np.sin(np.arange(n)*2.1+seed)),'street_wreathcore' if dense else 'fir',n=7);k=int(ln*dens);t=rng.random(k);p=np.stack([np.interp(t,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1);ax=nrm(np.asarray(b,float)-np.asarray(a,float));u=nrm(np.cross(ax,[0,0,1.]));w=np.cross(u,ax);th=rng.uniform(0,2*PI,k);o=np.cos(th)[:,None]*u+np.sin(th)[:,None]*w
+    d=nrm(o*.62+ax*rng.choice([-1,1],k)[:,None]*.75+rng.normal(0,.16,(k,3)))*(r*rng.uniform(.60,.92,k))[:,None];q=p+o*r*.45;e=nrm(np.cross(d,o))*.0042;r_=None
+    if dense:
+        g=np.random.default_rng(seed+900);k2=int(ln*dense);t2=np.concatenate([g.random(k2),g.uniform(0,.07,90) if ends[0] else [],1-g.uniform(0,.07,90) if ends[1] else []]);k2=len(t2);p2=np.stack([np.interp(t2,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1);th=g.uniform(0,2*PI,k2);o2=np.cos(th)[:,None]*u+np.sin(th)[:,None]*w;T_=np.concatenate([t,t2]);O_=np.concatenate([o,o2]);P_=np.concatenate([p,p2]);k=len(T_);s_=np.sign(np.concatenate([(d*ax).sum(1),g.choice([-1.,1.],k2)]));s_=np.where((T_*ln<.16)&bool(ends[0]),-1,np.where(((1-T_)*ln<.16)&bool(ends[1]),1,s_))
+        h_=TP(T_)[:,None];d=nrm(O_*(.25+.37*h_)+ax*s_[:,None]*.85+g.normal(0,.15,(k,3)))*(r*g.uniform(.62,.98,k))[:,None]*(.62+.38*h_);q=P_+O_*r*.44*h_;e=nrm(np.cross(d,O_))*.0052;r_=np.tile(np.clip(.25*m.rng.random()+.75*g.random(k),0,1),2)
+    V=np.stack([q-e,q+e,q+d],1).reshape(-1,3);F=np.arange(3*k).reshape(-1,3);m.raw(V,np.concatenate([F,F[:,[0,2,1]]]),'street_wreath' if dense else 'fir',smooth=False,r=r_)
     if berry:
         for t in np.linspace(.08,.92,max(3,int(ln*3.5))):
             c=np.array([np.interp(t,np.linspace(0,1,n),P[:,j]) for j in range(3)]);[m.sphere(c+u*rng.uniform(-.045,.045)+w*rng.uniform(-.05,.0)+ax*rng.normal(0,.02),.013,'berry',7,5) for _ in range(3)]
-    for t in np.linspace(.03,.97,max(3,int(ln*4.5))): c=np.array([np.interp(t,np.linspace(0,1,n),P[:,j]) for j in range(3)]);m.sphere(c+[0,0,r*.62],(.055,.036,.018),'snow_fine',8,4)
+    for t in np.linspace(.03,.97,max(3,int(ln*4.5))): c=np.array([np.interp(t,np.linspace(0,1,n),P[:,j]) for j in range(3)]);m.sphere(c+[0,0,r*(.62 if not dense else .56*float(TP(np.array(t))))],(.055,.036,.018) if not dense else (.050,.030,.015),'snow_fine',8,4)
     if L is not None:
         from parts import bulbs
         q=np.linspace(.04,.96,max(4,int(ln*4)));L.append(LM(bulbs(np.stack([np.interp(q,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1)+u*r*.9*np.where(np.arange(len(q))%2,1,-1)[:,None]-[0,0,.012],bulb),spd=spd,L=Lv))
@@ -60,22 +65,26 @@ def bracket2(m,M,emblem,L,old):
         elif emblem=='cup':
             m.poly(xf(np.array([(-.13,-.004,.06),(-.085,-.004,-.13),(.085,-.004,-.13),(.13,-.004,.06)]),C),g);m.tube(xf(np.array([(.115+.055*np.cos(t),-.006,-.02+.055*np.sin(t)) for t in np.linspace(-1.9,1.7,9)]),C),.011,g,n=6);m.box((0,-.006,-.155),(.24,.010,.022),g,M=C)
             for x in(-.05,.0,.05): m.tube(xf(np.array([(x+.012*np.sin(t*4),-.006,.09+.11*t) for t in np.linspace(0,1,7)]),C),.006,'cloth_cream',n=5)
-def wreath2(m,A,R=.17,n=640,seed=1,k=1.,twigs=0):
+def wreath2(m,A,R=.17,n=640,seed=1,k=1.,twigs=0,dark=0):
     """密な針葉の輪飾り(手前左の街灯と同じ作り)。A の原点が輪の中心、-Y が表。赤い実・蝶結び・上の雪つき"""
-    rng=np.random.default_rng(seed);F0=lambda q:xf(np.asarray(q,float).reshape(-1,3),A).reshape(np.shape(q));t=np.linspace(0,2*PI,25)[:-1];m.tube(F0(np.stack([R*np.cos(t),0*t,R*np.sin(t)],-1)),.021*k,'fir',n=7,closed=True);n=int(n*1.25)
-    a=rng.uniform(0,2*PI,n);b=rng.uniform(0,2*PI,n);c0=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);nn=np.stack([np.cos(b)*np.cos(a),np.sin(b),np.cos(b)*np.sin(a)],-1);tg=np.stack([-np.sin(a),0*a,np.cos(a)],-1);tg=tg*rng.choice([-1,1],(n,1),p=[.35,.65]);d=nrm(nn*1.05+tg*.75+rng.normal(0,.22,(n,3)))*rng.uniform(.040,.062,(n,1))*k;q=c0+nn*.022*k;e=nrm(np.cross(d,nn+rng.normal(0,.3,(n,3))))*.0030*k
-    m.raw(F0(np.stack([q-e,q+e,q+d],1).reshape(-1,3)),np.concatenate([np.arange(3*n).reshape(-1,3),np.arange(3*n).reshape(-1,3)[:,[0,2,1]]]),'fir',smooth=False)
+    rng=np.random.default_rng(seed);F0=lambda q:xf(np.asarray(q,float).reshape(-1,3),A).reshape(np.shape(q));t=np.linspace(0,2*PI,37 if dark else 25)[:-1];fm='street_wreath' if dark else 'fir'   # dark=足す葉の本数。0 なら従来の作り(監査5回目 E1-401)
+    m.tube(F0(np.stack([R*np.cos(t),0*t,R*np.sin(t)],-1)),.031*k*(1+.07*np.sin(t*5+seed)+.05*np.sin(t*11)) if dark else .021*k,'street_wreathcore' if dark else 'fir',n=9 if dark else 7,closed=True);n=int(n*1.25)
+    a=rng.uniform(0,2*PI,n);b=rng.uniform(0,2*PI,n);c0=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);nn=np.stack([np.cos(b)*np.cos(a),np.sin(b),np.cos(b)*np.sin(a)],-1);tg=np.stack([-np.sin(a),0*a,np.cos(a)],-1);tg=tg*rng.choice([-1,1],(n,1),p=[.35,.65]);d=nrm(nn*1.05+tg*.75+rng.normal(0,.22,(n,3)))*rng.uniform(.040,.062,(n,1))*k;q=c0+nn*.022*k;e=nrm(np.cross(d,nn+rng.normal(0,.3,(n,3))))*.0030*k;r_=None
+    if dark:   # 乱数 rng の並びは変えず、足す葉は別の乱数で。穴の側(cos b<0)の葉は短くして丸い穴を空ける
+        g=np.random.default_rng(seed+900);a2=g.uniform(0,2*PI,dark);b2=g.uniform(0,2*PI,dark);rd2=np.stack([np.cos(a2),0*a2,np.sin(a2)],-1);nn2=np.cos(b2)[:,None]*rd2+np.sin(b2)[:,None]*np.array([0,1.,0]);tg2=np.stack([-np.sin(a2),0*a2,np.cos(a2)],-1)*g.choice([-1,1],(dark,1));d2=nrm(nn2*.80+tg2*1.0+g.normal(0,.20,(dark,3)))*g.uniform(.034,.052,(dark,1))*k;e2=nrm(np.cross(d2,nn2))*.0030*k
+        n0=n;n=n+dark;b=np.concatenate([b,b2]);d=np.concatenate([d,d2])*(1-.58*np.clip(-np.cos(b),0,1)**.7)[:,None];e=np.concatenate([e,e2])*1.45;q=np.concatenate([q+nn*.004*k,R*rd2+nn2*.027*k]);r_=np.tile(np.clip(.25*m.rng.random()+.75*g.random(n),0,1),2)
+    m.raw(F0(np.stack([q-e,q+e,q+d],1).reshape(-1,3)),np.concatenate([np.arange(3*n).reshape(-1,3),np.arange(3*n).reshape(-1,3)[:,[0,2,1]]]),fm,smooth=False,r=r_)
     for j in range(twigs):   # 小枝の束: 輪から斜めに出る短い枝に、葉を両側へ付ける
-        a=2*PI*(j+rng.uniform(-.3,.3))/twigs;rd=np.array([np.cos(a),0,np.sin(a)]);tg=np.array([-np.sin(a),0,np.cos(a)]);b=rng.uniform(0,2*PI);o=np.cos(b)*rd+np.sin(b)*np.array([0,1.,0]);d=nrm(tg*1.0+o*rng.uniform(.35,.75));p=R*rd+o*.012*k-tg*.02*k;L_=rng.uniform(.060,.090)*k;m.cyl(F0(p[None])[0],F0((p+d*L_)[None])[0],.0030*k,'bark',r1=.0016*k,n=4);u=nrm(np.cross(d,o));nd=20;tt=np.linspace(.15,1.,nd);sg=np.where(np.arange(nd)%2,1.,-1.);dd=nrm(d*.85+(u*sg[:,None])*.75+o*rng.normal(.1,.3,(nd,1)))*(.034*k*(1.15-.5*tt))[:,None];q=p+d*(tt*L_)[:,None];e=nrm(np.cross(dd,o))*.0028*k;m.raw(F0(np.stack([q-e,q+e,q+dd],1).reshape(-1,3)),np.concatenate([np.arange(3*nd).reshape(-1,3),np.arange(3*nd).reshape(-1,3)[:,[0,2,1]]]),'fir',smooth=False)
-    for a in np.linspace(.2,6.48,9)[:-1]: [m.sphere((R*np.cos(a)+dx,-.042*k,R*np.sin(a)+dz),.0125*k,'berry',8,6,M=A) for dx,dz in((0,0),(.022,.010),(.004,.024))]
+        a=2*PI*(j+rng.uniform(-.3,.3))/twigs;rd=np.array([np.cos(a),0,np.sin(a)]);tg=np.array([-np.sin(a),0,np.cos(a)]);b=rng.uniform(0,2*PI);cb=np.cos(b)*(.25 if dark and np.cos(b)<0 else 1);o=nrm(cb*rd+np.sin(b)*np.array([0,1.,0]));d=nrm(tg*1.0+o*rng.uniform(.35,.75));p=R*rd+o*.012*k-tg*.02*k;L_=rng.uniform(.060,.090)*k;m.cyl(F0(p[None])[0],F0((p+d*L_)[None])[0],.0030*k,'street_wreathcore' if dark else 'bark',r1=.0016*k,n=4);u=nrm(np.cross(d,o));nd=20;tt=np.linspace(.15,1.,nd);sg=np.where(np.arange(nd)%2,1.,-1.);dd=nrm(d*.85+(u*sg[:,None])*.75+o*rng.normal(.1,.3,(nd,1)))*(.034*k*(1.15-.5*tt))[:,None];q=p+d*(tt*L_)[:,None];e=nrm(np.cross(dd,o))*(.0038 if dark else .0028)*k;m.raw(F0(np.stack([q-e,q+e,q+dd],1).reshape(-1,3)),np.concatenate([np.arange(3*nd).reshape(-1,3),np.arange(3*nd).reshape(-1,3)[:,[0,2,1]]]),fm,smooth=False)
+    for a in np.linspace(.2,6.48,9)[:-1]: [m.sphere((R*np.cos(a)+dx,-(.052 if dark else .042)*k,R*np.sin(a)+dz),(.0140 if dark else .0125)*k,'berry',8,6,M=A) for dx,dz in((0,0),(.022,.010),(.004,.024))]
     for s in(-1,1): m.sphere((s*.050*k,-.048*k,-R+.004),(.046*k,.017*k,.028*k),'cloth_red',10,6,M=A);m.box((0,0,-.080*k),(.030*k,.006,.16*k),'cloth_red',M=A@trans(s*.025*k,-.046*k,-R)@roty(-s*12))
     m.sphere((0,-.054*k,-R+.003),.019*k,'cloth_red',9,6,M=A)
-    for a0,a1,w_,h_,sg in((.09,.91,.033,.020,1),(1.07,1.30,.018,.008,-1),(1.70,1.93,.018,.008,-1)): ringsnow(m,A,R,k,a0*PI,a1*PI,w_,h_,sg,seed,n>300)
-def ringsnow(m,A,R,k,a0,a1,w,h,sg,seed,fine=True):
+    for a0,a1,w_,h_,sg in((.09,.91,.033,.020,1),(1.07,1.30,.018,.008,-1),(1.70,1.93,.018,.008,-1)): ringsnow(m,A,R,k,a0*PI,a1*PI,w_*(.88 if dark else 1),h_*(.55 if dark else 1),sg,seed,n>300,.024 if dark else .016)
+def ringsnow(m,A,R,k,a0,a1,w,h,sg,seed,fine=True,lift=.016):
     """輪の上側に続けて載る薄い雪: 幅も厚みも不ぞろいで、葉の間へ落ちて途切れる所がある"""
     n=int(6+(44 if fine else 14)*(a1-a0)/2.6);t=np.linspace(0,1,n);a=a0+(a1-a0)*t;nf=8 if fine else 5;f=np.linspace(-1,1,nf);c=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);rd=np.stack([np.cos(a),0*a,np.sin(a)],-1);up=nrm(rd*(.55*sg)+np.array([0,0,1.]));en=np.clip(np.minimum(t,1-t)*7,0,1)**.5
     q=np.stack([a*R*1.0,0*a+seed*1.7],-1);n1=nt.fbm(q,1/.055,3,seed=seed+4);n2=nt.fbm(q,1/.020,2,seed=seed+5);W=k*w*(1+.75*n1)*(.35+.65*en);G=np.clip((n1*.8+n2*.5+.42)/.30,0,1)*en;T=np.clip(k*h*(1+.8*n2+.4*n1),.003*k,None)*G
-    pr=np.sqrt(np.clip(1-f**2,0,1));nn=nt.fbm(np.stack([np.repeat(q[:,0],nf),np.tile(f,n)*w],-1),1/.018,2,seed=seed+6).reshape(n,nf);top=c[:,None]+up[:,None]*((.016*k*pr[None]+(T[:,None]*pr[None]*(1+.55*nn)))-.004*k+.012*k*G[:,None])[...,None];top=top+np.array([0,1.,0])*(W[:,None]*f[None])[...,None]
+    pr=np.sqrt(np.clip(1-f**2,0,1));nn=nt.fbm(np.stack([np.repeat(q[:,0],nf),np.tile(f,n)*w],-1),1/.018,2,seed=seed+6).reshape(n,nf);top=c[:,None]+up[:,None]*((lift*k*pr[None]+(T[:,None]*pr[None]*(1+.55*nn)))-.004*k+.012*k*G[:,None])[...,None];top=top+np.array([0,1.,0])*(W[:,None]*f[None])[...,None]
     bot=np.concatenate([top[:,-1:],top[:,:1]],1)-np.array([0,0,.001*k])
     for V in(top,bot): V=V[::-1] if sg>0 else V;m.grid(xf(V.reshape(-1,3),A).reshape(V.shape),'snow_fine')   # 上と底を別の面にして法線を混ぜない
 def flame(B,L,s=1.,spd='gas',g=0):

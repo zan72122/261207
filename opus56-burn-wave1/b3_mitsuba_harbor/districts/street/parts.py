@@ -37,7 +37,7 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
     m.cyl((arm,0,hz-.20),(arm,0,hz-.10),.018,'brass',n=8)
     import deco as DC
     if wreath:
-        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd)   # 冬の輪飾り: 坂上・坂下の両面(葉の作りは deco.wreath2。監査3回目で左右とも同じ密度に)
+        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd,dark=900)   # 冬の輪飾り: 坂上・坂下の両面(葉の作りは deco.wreath2。監査3回目で左右とも同じ密度に)
     m.lathe([(.0,.262),(.070,.256),(.140,.210),(.196,.172)],6,'cloth_cream',M=B,smooth=False,caps=False);m.lathe([(.034,-.105),(.036,-.095),(.020,-.082),(.012,-.074)],14,'brass',M=B,caps=False)
     g=DC.flame(B@trans(0,0,-.010),L*3.4,1.15)+[DC.halo(B,.166,.050,.190,L*1.15)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
