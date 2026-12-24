@@ -7,9 +7,17 @@ from hull import *
 from ship import line,coil
 from boats import ctx,finish
 import layout as Y
+def dress(i,h,q):
+    """肌と同じ色に見える帽子・頭巾を直す(納品採点 E2-902)。乱数と元の形には触らない"""
+    if i==5:   # つばの帽子: 生成り→紺の毛織。手袋などの生成りはそのまま
+        k=q['mats'].index('cloth_cream');z=q['V'][q['F']][...,2].min(1)/(h/1.65);q['mats']=q['mats']+['cloth_blue'];q['M']=np.where((q['M']==k)&(z>1.655),len(q['mats'])-1,q['M']).astype(q['M'].dtype)
+    if i==6:   # 頭巾のふちに回す生成りの毛。顔と頭巾の境に沿う、太さの不ぞろいな輪
+        g=np.random.default_rng(9);a=np.linspace(0,2*np.pi,30,endpoint=False);b=np.linspace(0,2*np.pi,8,endpoint=False);r=.0205*(1+g.uniform(-.24,.30,(30,8)));c,s=np.cos(a)[:,None],np.sin(a)[:,None];V=np.stack([(.086+r*np.cos(b))*c,-.046-.010*s+r*np.sin(b),1.607+(.104+r*np.cos(b))*s],-1)
+        m=MB(7);m.grid(np.concatenate([V,V[:1]])[::-1][:,[0,1,2,3,4,5,6,7,0]],'cloth_cream',M=scale(h/1.65),r=.5);f=m.build();k=q['mats'].index('cloth_cream');q=dict(V=np.concatenate([q['V'],f['V']]),N=np.concatenate([q['N'],f['N']]),UV=np.concatenate([q['UV'],f['UV']]),F=np.concatenate([q['F'],f['F']+np.uint32(len(q['V']))]).astype(q['F'].dtype),M=np.concatenate([q['M'],np.full(len(f['F']),k,q['M'].dtype)]),R=np.concatenate([q['R'],f['R']]),mats=q['mats'])
+    return q
 def build(o):
     rng=np.random.default_rng(91);Q=2.24
-    for i,(p,h) in enumerate([('stand',1.68),('stand',1.62),('stand',1.75),('walk',1.70),('walk',1.60),('walk',1.76),('carry',1.68),('carry',1.72),('child',1.1),('child',.98),('row',1.68)]): o.proto(f'folk{i}',FK.folk(np.random.default_rng(500+i),p,h,coat=['cloth_blue','canvas_green','wood_mid','trim_blue','cloth_red','door_green','harbor_hull_ochre','trim_dark','curtain_red','harbor_hull_cream','wood_dark'][i]))
+    for i,(p,h) in enumerate([('stand',1.68),('stand',1.62),('stand',1.75),('walk',1.70),('walk',1.60),('walk',1.76),('carry',1.68),('carry',1.72),('child',1.1),('child',.98),('row',1.68)]): o.proto(f'folk{i}',dress(i,h,FK.folk(np.random.default_rng(500+i),p,h,coat=['cloth_blue','canvas_green','wood_mid','trim_blue','cloth_red','door_green','canvas_green','trim_dark','curtain_red','cloth_blue','wood_dark'][i])))   # folk6・9 の黄土と生成りの外套は肌の色に近く、顔に見えた(E2-902)
     fk=lambda i,x,y,z,a,s=1.:o.place(f'folk{i}',trans(x,y,z)@rotz(a)@scale(s))
     ST=[(-10.5,190.5,8),(-15.2,190.9,-3),(-20,190.4,4),(-24.8,191,-5),(-29.6,190.3,3),(-34.5,191,-6),(-39.2,190.6,5),(10.5,190.6,-6),(15.2,190.2,4),(20,190.8,-4),(-12.5,186.4,-4),(-18,186.2,3),(-23.4,186.5,-2),(-29,186.2,4),(12.5,186.4,3),(17.4,186.2,-3)]
     for x,y,a in ST:   # 屋台の売り手と客

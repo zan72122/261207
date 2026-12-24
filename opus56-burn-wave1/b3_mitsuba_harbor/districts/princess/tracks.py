@@ -368,5 +368,5 @@ def clump_mesh(mb,d,zf,rng):
     for l in(0,1):
         if VV[l]: mb.raw(np.concatenate(VV[l]),np.concatenate(FF[l]),'snow_fine',r=.5)
 def add(o,cached,log):
-    d=cached('tracks',lambda:simulate(log));mb=MB(9);zf,rf=snow_mesh(mb,d,log=log);n0=sum(map(len,mb.F));clump_mesh(mb,d,zf,np.random.default_rng(2));n1=sum(map(len,mb.F));litter(mb,zf,rf,np.random.default_rng(3));import trail;trail.add(mb,log);o.mesh('snow',mb);log('雪面',n0,'蹴った粒',n1-n0,'最前の粒と小物',sum(map(len,mb.F))-n1);return zf
+    d=cached('tracks',lambda:simulate(log));mb=MB(9);zf,rf=snow_mesh(mb,d,log=log);n0=sum(map(len,mb.F));clump_mesh(mb,d,zf,np.random.default_rng(2));n1=sum(map(len,mb.F));litter(mb,zf,rf,np.random.default_rng(3));import trail;trail.add(mb,log,zf);o.mesh('snow',mb);log('雪面',n0,'蹴った粒',n1-n0,'最前の粒と小物',sum(map(len,mb.F))-n1);return zf
 if __name__=='__main__': simulate()

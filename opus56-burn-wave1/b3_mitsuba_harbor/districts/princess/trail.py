@@ -32,9 +32,9 @@ def prints(rng):
     y=17.;s=1
     while y<Y1-1: E.append((float(T.street_x(y)+center(y)-.30+.10*np.sin(y*1.3)+s*.03),y,0.,.045,.04,.012));y+=.115*2*rng.uniform(.9,1.1);s=-s
     return np.array(E)
-def add(mb,log):
+def add(mb,log,zf=None):
     """雪面と同じ部品 snow に足す(姫を消した全景でも残すため)"""
-    f=surface();rng=np.random.default_rng(55);E=prints(rng);nt_=0;zs=lambda x,y:SS.base(x,y)-.035
+    f=surface();rng=np.random.default_rng(55);E=prints(rng);nt_=0;G=[];zs=lambda x,y:SS.base(x,y)-.035
     for y0,y1,dx,dy in((Y0,30.,.030,.050),(30.,50.,.045,.090),(50.,Y1,.066,.16)):
         v=np.linspace(-1.06,1.06,int(2.12/dx)+1);y=np.linspace(y0,y1,int((y1-y0)/dy)+1);W,Y=np.meshgrid(v,y);X=T.street_x(Y)+center(Y)+W;S=f(X,Y) if f else zs(X,Y);S=np.where(np.isfinite(S),S,zs(X,Y))
         P=np.stack([X,Y],-1);n1=nt.fbm(P,1/.5,3,seed=57);n2=nt.fbm(P,1/.12,2,seed=58);r=np.abs(np.abs(W)-TR.CW)
@@ -42,8 +42,18 @@ def add(mb,log):
         for px,py,yaw,L,wf,dep in E[(E[:,1]>y0-.3)&(E[:,1]<y1+.3)]:
             j=slice(*np.searchsorted(y,(py-L,py+L)));a=np.radians(yaw);dxx=X[j]-px;dyy=Y[j]-py;u=dxx*np.cos(a)+dyy*np.sin(a);q=dxx*np.sin(a)-dyy*np.cos(a);e=np.sqrt((u/(wf*.5+dx*.3))**2+(q/(L*.5+dy*.3))**2);k=np.clip((1.25-e)/.5,0,1);Z[j]+=-dep*k+(.017 if L>.1 else .006)*np.exp(-((e-1.50)/.30)**2)*(1+.5*np.tanh(-q/(.35*L)));comp[j]=np.maximum(comp[j],(.45-.17*ST(17.,24.,Y[j]))*np.clip((1.75-e)/.5,0,1))   # 踏み跡の底は暗くしすぎない: 奥で重なって黒いジグザグの帯に見えた
         ed=ST(1.06,.80,np.abs(W)+.12*n1)*ST(Y0,Y0+.16,Y)*ST(Y1,Y1-3.,Y);lo=-.022;Z=lo+(Z-lo)*ed;Z=S+np.where((ed>.98),np.maximum(Z,.0025),Z);comp=np.clip(comp,0,1)
-        gy,gx=np.gradient(Z,y,v);N=nrm(np.stack([-gx,-gy+gx*np.gradient(T.street_x(y)+center(y),y)[:,None],np.ones_like(gx)],-1));m=mb;n0=sum(map(len,m.F));ny,nx=Z.shape;I=np.arange(ny*nx).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);m.raw(np.stack([X,Y,Z],-1),F,'snow_fine',uv=np.stack([X,Y],-1).reshape(-1,2),N=N.reshape(-1,3),r=.5)
-        c=comp.reshape(-1)[F].mean(1);lv=np.floor(c*8+rng.random(len(c))*.8).astype(int).clip(0,8)
+        if y0==Y0 and zf is not None: Z[0]=np.minimum(Z[0],zf(X[0],Y[0])-.010)   # 始まりの縁は足跡パッチの雪(轍の底も)の下へ
+        G.append((v,y,X,Y,Z,comp))
+    pre=None
+    for v,y,X,Y,Z,comp in G:
+        gy,gx=np.gradient(Z,y,v);N=nrm(np.stack([-gx,-gy+gx*np.gradient(T.street_x(y)+center(y),y)[:,None],np.ones_like(gx)],-1));m=mb;n0=sum(map(len,m.F));ny,nx=Z.shape;I=np.arange(ny*nx).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);c=comp.reshape(-1)[F].mean(1);lv=np.floor(c*8+rng.random(len(c))*.8).astype(int).clip(0,8);V=np.stack([X,Y,Z],-1).reshape(-1,3);N=N.reshape(-1,3);cp=comp.reshape(-1);last=(v,V[-nx:],N[-nx:],cp[-nx:])
+        if pre is not None:   # 刻みの違う区間の継ぎ目: 1列目を捨て、前の区間の最後の縁の頂点をそのまま使って2列目へ編む(両側の縁の頂点が同じ位置になり、すき間が出ない)
+            va,Va,Na,ca=pre;kp=np.r_[np.arange(len(q)),np.arange(len(q))]>=nx-1;g0,h0,T_,p_,q_=len(V),nx,[],0,0
+            while p_<len(va)-1 or q_<nx-1:
+                if q_==nx-1 or (p_<len(va)-1 and va[p_+1]<=v[q_+1]): T_.append((g0+p_,g0+p_+1,h0+q_));p_+=1
+                else: T_.append((g0+p_,h0+q_+1,h0+q_));q_+=1
+            T_=np.array(T_);V=np.concatenate([V,Va]);N=np.concatenate([N,Na]);cp=np.concatenate([cp,ca]);F=np.concatenate([F[kp],T_]);lv=np.concatenate([lv[kp],np.floor(cp[T_].mean(1)*8+.4).astype(int).clip(0,8)])
+        pre=last;m.raw(V,F,'snow_fine',uv=V[:,:2],N=N,r=.5)
         for i in range(8): m.M[-1][lv==i+1]=m._mat(f'princess_firn{i}')
         nt_+=sum(map(len,m.F))-n0
     log('坂下への続き 三角',nt_,'足跡',len(E),'路面の高さ','street.pkl から' if f else '基準面')
