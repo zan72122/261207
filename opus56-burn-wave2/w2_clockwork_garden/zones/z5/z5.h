@@ -28,7 +28,7 @@ Lch roofLch(int i);                                             // 桃・ミン�
 struct Occ{int nx,nz;float x0,z0;std::vector<uint8_t> g;Occ();void disc(float x,float z,float r,int v=1);void seg(vec2 a,vec2 b,float hw,int v=1);bool free(float x,float z,float r)const;int at(float x,float z)const;}; // 1 m 格子の占有
 extern Occ gOcc; extern std::vector<LRow> gL; const LRow*row(const std::string&k,int i); std::vector<const LRow*> rows(const std::string&k); int seedOf();
 extern int gDoves; void dove(World&W,vec3 p,float yaw,int pose,float s=1); // 鳩1羽（足元 p）
-struct TowerOut{vec3 base;float top,half;vec3 dial;vec3 front;std::vector<vec3> hands;}; extern std::vector<TowerOut> gTowers;
+struct TowerOut{vec3 base;float top,half,bal=0;vec3 dial;vec3 front;std::vector<vec3> hands;}; extern std::vector<TowerOut> gTowers;
 bool inZone(float x,float z);
 void buildTowers(World&W); void buildPalace(World&W); void buildRidge(World&W); void buildTown(World&W); void buildLand(World&W); void buildLife(World&W);
 void prepareGround(World&W); Xf palaceXf(); void palaceGround(World&W); void townGround(World&W); int streetProp(World&W,int i);
