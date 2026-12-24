@@ -92,11 +92,10 @@ for g in geos:
 # 目標三角形数（材質名）。None = 削らない
 def target_for(g, n):
     name = g['name']
-    if g['rig'] == 1:
-        t = dict(satin=34000, tulle=24000, sleeve=14000, bodiceSatin=14000)
-        if name in t: return t[name]
-        if name == 'piping': return max(1200, int(n * .25))
-        return None
+    t = dict(satin=34000, tulle=24000, sleeve=14000, bodiceSatin=14000)     # ドレスは照明の組に関係なく削る
+    if name in t: return t[name]
+    if name == 'piping': return max(1200, int(n * .25))
+    if g['rig'] == 1: return None
     if name == 'leather': return 30000
     if name == 'paper': return max(1500, int(n * .15))
     if name == 'domePaint' and n > 50000: return 30000
@@ -305,6 +304,7 @@ for m in meshes:
         elif 'T' not in m and name not in ('lash', 'brow'): E = smooth(E, m['I'], n, 1)
         rad = (base * E / math.pi * (1 - .65 * metal[:, None]) + emit) * EX
         if name == 'hair': rad *= .80
+        if name in ('satin', 'tulle', 'sleeve', 'bodiceSatin'): rad *= np.array([1.15, 1.2, 1.4], np.float32)   # 元の月明かりの青い持ち上がりを補う
         if m['rig'] == 0: rad *= 1.3          # 2 回目以降の反射が無い分の手補正
     else:
         rad = base * 0
