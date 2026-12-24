@@ -1,10 +1,10 @@
 {
  "08_material_ice": {
-  "chroma_floor": 3613,
-  "light_clip": 20598,
+  "chroma_floor": 3714,
+  "light_clip": 20588,
   "neutral_shift": 0,
   "pixels": 3686400,
-  "spp": 136
+  "spp": 144
  },
  "05_mid": {
   "chroma_floor": 20370,
