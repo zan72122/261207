@@ -1,0 +1,8 @@
+"""姫の肌：髪の殻に隠れる地肌を除き、顔は正面から見て継ぎ目のない一枚（円筒の展開）、残りは xatlas で展開する"""
+from pr_scene import *; from uvtex import *; from a3_cull import simp; from kit import normals
+t0 = time.time()
+def dec(f, e): q = read(f); P, N, C, I = q['P'], q['N'], q['C'], q['I'].astype(np.int64); _, a, r = np.unique(np.round(P / 1e-6).astype(np.int64), axis=0, return_index=True, return_inverse=True); I = r.ravel()[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; P, N, C = P[a], N[a], C[a]; J, _ = simp([0, len(I)], I, P, np.c_[N, np.sqrt(C)], [.7, .7, .7, 6, 6, 6], [e], sloppy=2); u, r = np.unique(J, return_inverse=True); return P[u], N[u], r.reshape(-1, 3)
+Ph, Nh, Ih = dec(f'{TMP}/pb_head0.tsg', float(sys.argv[1]) if len(sys.argv) > 1 else .00006); Pr, Nr, Ir = dec(f'{TMP}/pb_rest0.tsg', .0002); tick(t0, 'head', len(Ih), 'rest', len(Ir))
+P = np.concatenate([Ph, Pr]); N = np.concatenate([Nh, Nr]); I = np.concatenate([Ih, Ir + len(Ph)])
+# 髪の殻に隠れる面：外へ 40 方向のうち 37 以上がふさがれている
+c = P[I].mean(1); n = norm(N[I].sum(1)); rg = np.random.default_rng(3); D = norm(rg.normal(size=(40, 3))); q = np.repeat(np.arange(len(I)), 40); d = np.tile(D, (len(I), 1)); s_ = np.sign((d * n[q]).sum(1)); d = d * s_[:, None]; s = dict(objects=[dict(file=f'{TMP}/pr_hairshell.tsg', mat='chalk')], materials=dict(chalk=dict(col=[1, 1, 1])), lights=[], env={}, cam=dict(pos=[0, 0, 0], look=[0, 0, -1], fov=40), w=1, h=1, spp=1, depth=2); f = f'{TMP}/ph.in'; np.c_[c[q] + n[q] * .0004, d].astype(np.float32).tofile(f); s['rays'] = f; run(s, f'{TMP}/ph.out', log=False); h = (np.fromfile(f'{TMP}/ph.out', np.float32).reshape(-1, 12)[:, 0] > 0).reshape(-1, 40).sum(1); keep = h < 36; I = I[keep]; tick(t0, 'under hair', (~keep).sum(), 'left', len(I)); np.savez(f'{TMP}/pb2.npz', P=P, N=N, I=I)

@@ -8,6 +8,13 @@ def unwrap(P, N, C, I, res=2048, pad=4, texels=None, **kw):
     co = xatlas.ChartOptions()
     for k, v in kw.items(): setattr(co, k, v)
     a.generate(chart_options=co, pack_options=po); vm, J, uv = a[0]; print('xatlas charts', a.chart_count, 'atlas', a.width, a.height, 'util', round(float(a.utilization), 3), 'verts', len(vm), flush=True); return P[vm], N[vm], C[vm], J.astype(np.int64), uv
+def smooth_for_uv(P, I, it=20):
+    """展開用の下敷き：毛穴やしわで島が細切れにならないよう、位置だけ均した写し"""
+    from scipy.sparse import coo_matrix
+    from kit import normals
+    q = np.round(P / 1e-6).astype(np.int64); _, f, r = np.unique(q, axis=0, return_index=True, return_inverse=True); r = r.ravel(); X = P[f].astype(float); J = r[I]; E = np.concatenate([J[:, [0, 1]], J[:, [1, 2]], J[:, [2, 0]]]); E = np.unique(np.sort(E, 1), axis=0); A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(len(X),) * 2).tocsr(); d = np.maximum(np.asarray(A.sum(1)), 1)
+    for _ in range(it): X = X + .6 * (A @ X / d - X)
+    return X[r].astype(np.float32), normals(X, J)[r].astype(np.float32)
 @nb.njit(cache=True)
 def _rast(uv, P, N, I, W, H, oP, oN, oT, over):
     for t in range(len(I)):

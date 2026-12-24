@@ -6,6 +6,6 @@ print(); rg = np.random.default_rng(1); D = rg.normal(size=(260, 3)); D /= np.li
 q = np.fromfile(f'{TMP}/pv.out', np.uint32); ni = len(names); c = q[:ni * 2:2]; print({n: int(x) for n, x in zip(names, c)}); o = ni * 2; k = {}
 for n in names:
     h = head(f'{CA}/{n}.tsg'); m = h[3] if h[1] == 0 else 0
-    if n == 'body': k = q[o:o + m]
+    if n.startswith('body'): k = q[o:o + m]
     o += m
 np.save(f'{TMP}/pr_bodyhit.npy', (k > 0)); tick(t0, 'body tris seen', (k > 0).sum(), '/', len(k))
