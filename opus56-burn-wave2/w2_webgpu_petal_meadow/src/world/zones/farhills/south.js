@@ -2,7 +2,7 @@
 import { V, Q, TAU, clamp, lerp, spline } from '../../../core/math.js';
 import { F } from './parts.js';
 import { ID, obj, put, band, level, climb, offset, along, resample, yawTo, pickRidge } from './util.js';
-import { LEAF, BLOOM, AUTUMN, FLW, fieldEnds, tree, grove, treeRow, hedge, stoneWall, hamlet, cottage, roadAt, landmarkTree } from './settle.js';
+import { LEAF, BLOOM, AUTUMN, FLW, fieldEnds, tree, grove, treeRow, hedge, stoneWall, hamlet, cottage, roadAt, landmarkTree, waymark } from './settle.js';
 import { SO, ROADS } from './plan.js';
 export function buildSouth(c) {
   const r = c.rng;
@@ -32,6 +32,7 @@ export function buildSouth(c) {
   for (const [x, z, l] of [[0, 330, 200], [330, 380, 240], [-330, 300, 240], [80, 560, 260], [-330, 760, 260], [340, 880, 260], [560, 320, 300], [-560, 300, 280], [-760, 60, 300], [-740, -330, 260], [-860, 380, 260], [760, 380, 260], [-20, 965, 420]]) hedge(c, level(c, x, z, l * 0.62), { trees: 0.2, gap: 0.12 }); for (const [x, z, l] of [[-40, 420, 190], [330, 600, 200], [-240, 480, 170], [480, 180, 180], [-540, 160, 180], [-600, -330, 170], [600, 520, 180], [-600, 460, 180]]) hedge(c, climb(c, x, z, l), { trees: 0.15 });
   treeRow(c, spline(ROADS.south, 8), 14, 'spire_tree', { side: 5, miss: 0.15 }); treeRow(c, spline(ROADS.ring_w, 8), 15, 'round', { side: 6, miss: 0.25, cols: [...LEAF, ...BLOOM] }); treeRow(c, spline(ROADS.s_east, 8), 17, 'round', { side: 6, miss: 0.25, cols: [...LEAF, BLOOM[0], BLOOM[1]] }); treeRow(c, spline(ROADS.s_west, 8), 17, 'spire_tree', { side: -5, miss: 0.2 }); treeRow(c, spline(ROADS.far_w, 8), 17, 'spire_tree', { side: 5, miss: 0.2 }); treeRow(c, spline(ROADS.lane_w, 8), 15, 'spread', { side: 6, miss: 0.2 });
   for (const [x, z, n, R] of [[-360, 880, 12, 42], [320, 740, 9, 28], [620, 760, 12, 44], [-640, 820, 12, 46], [860, 560, 10, 40], [-860, 560, 10, 40], [-880, -240, 10, 38], [-700, 180, 9, 30], [680, 180, 9, 30], [-380, 400, 7, 22], [270, 230, 6, 18], [-560, -640, 8, 22], [-900, -560, 10, 36], [880, 160, 8, 30], [880, 900, 10, 36], [-900, 900, 10, 36], [150, 940, 8, 26], [-190, 930, 8, 26], [-240, 250, 6, 18], [180, 60, 5, 14], [-420, -60, 6, 18], [-420, 200, 6, 20], [440, 330, 7, 22], [-120, 560, 7, 20], [160, 640, 6, 18], [-800, -60, 8, 26], [-700, -560, 8, 24], [-440, 780, 7, 24], [500, 900, 8, 26]]) grove(c, x, z, n, R, ['round', 'round', 'spire_tree', 'spread'], null, 1.15);
+  [[920, -380], [930, -540], [900, 120], [760, 640], [-930, -330], [-950, -460], [-940, 250], [-780, 420], [-960, -770]].forEach((p, i) => waymark(c, `way${i + 1}`, ...p));
   // 南の地平線の塔：さらに奥の稜線から頭を出す
   const p = pickRidge(c, 188, 197, 1560, 1720, 46); obj(c, F + 'roof_tower', 'south_beacon', 'tower', '南の峰の塔', p.x, p.z, { scale: 1.45, y: c.h(p.x, p.z) - 0.6 }); grove(c, p.x + 26, p.z - 20, 8, 34, ['round', 'spire_tree'], null, 1.6); const q = pickRidge(c, 203, 212, 1080, 1420, 44); obj(c, F + 'watchtower', 'south_watch', 'tower', '羊坂の見張り台', q.x, q.z, { scale: 1.3, y: c.h(q.x, q.z) - 0.6 }); grove(c, q.x + 22, q.z - 18, 6, 26, ['round', 'spire_tree'], null, 1.5);
   c._sight = [...(c._sight || []), ['south_beacon', p], ['south_watch', q]];
