@@ -84,20 +84,30 @@ const isFace = (c) => c[1] > 1.4 && Math.hypot(c[0] - headC[0], c[2] - headC[2])
 const groups = [];   // {name, cat, v(位置), t, bake(頂点→焼き点)}
 const bake = [];     // f32×8
 let nb = 0;
-const point = (p, n, cam, eps, spp, twoSided) => {
+const point = (p, n, cam, eps, spp, twoSided, keep) => {
   const tc = norm(sub(cam, p));
   if (twoSided && dot(n, tc) < -0.1) n = [-n[0], -n[1], -n[2]];
-  const v = dot(n, tc) > -0.2 ? norm(add(n, tc, 0.7)) : n;
+  // keep: 背を向けていても必ず n の側から見る
+  const v = dot(n, tc) > -0.2 ? norm(add(n, tc, keep ? 0.5 : 0.7)) : n;
   bake.push(...p, ...v, eps, spp);
   return nb++;
 };
 function emit(name, cat, m, o = {}) {
   const nv = m.v.length / 6, P = new Float32Array(nv * 3), B = new Uint32Array(nv), N = new Float32Array(nv * 3);
   const princess = o.cam === faceCam;
+  let sign = 1;
+  if (o.outward) {
+    let s = 0;
+    for (let i = 0; i < nv; i++) s += m.v[i * 6 + 3] * (m.v[i * 6] - PRINCESS[0]) + m.v[i * 6 + 5] * (m.v[i * 6 + 2] - PRINCESS[2]);
+    sign = s < 0 ? -1 : 1;
+    console.log(name, '外向き判定', s.toFixed(1), sign);
+  }
   for (let i = 0; i < nv; i++) {
     const p = Array.from(m.v.subarray(i * 6, i * 6 + 3)), n = Array.from(m.v.subarray(i * 6 + 3, i * 6 + 6));
     P.set(p, i * 3); N.set(n, i * 3);
-    B[i] = point(p, n, o.cam || hallCam, o.eps ?? 0.0007, o.spp ?? 48, o.two);
+    // 衣装は面の表(外側)から焼く。背中側をカメラへ向けて裏返すと、裏地側の見え方になる
+    B[i] = o.outward ? point(p, n.map((x) => x * sign), o.cam || hallCam, o.eps ?? 0.0007, o.spp ?? 48, false, true)
+      : point(p, n, o.cam || hallCam, o.eps ?? 0.0007, o.spp ?? 48, o.two);
   }
   const g = { name, cat, p: P, t: m.t, b: B, n: N, two: !!o.two, princess, smooth: o.smooth ?? 1, ...o.extra };
   groups.push(g);
@@ -128,12 +138,12 @@ const one = (name, cat, target, o = {}) => {
   list.forEach((i, k) => emit(list.length > 1 ? `${name}${k}` : name, cat, simplify(world(geoms[i.g], i.x), target / list.length, o.flags || []), o));
 };
 const P2 = { cam: faceCam, two: true };
-one('身頃', 'cloth', 55000, { ...P2, spp: 48 });
-one('スカート', 'cloth', 50000, { ...P2, spp: 40 });
-one('チュール', 'cloth', 100000, { ...P2, spp: 64, smooth: 2 });
+one('身頃', 'cloth', 55000, { ...P2, outward: true, spp: 48 });
+one('スカート', 'cloth', 50000, { ...P2, outward: true, spp: 40 });
+one('チュール', 'cloth', 100000, { ...P2, outward: true, spp: 64, smooth: 2 });
 one('袖', 'sheer', 40000, { ...P2, spp: 64, smooth: 2 });
 one('金の縁', 'metal', 18000, P2);
-one('帯', 'cloth', 7000, P2);
+one('帯', 'cloth', 7000, { ...P2, outward: true });
 one('飾りの金', 'metal', 24000, P2);
 one('真珠', 'metal', 13640, P2);
 one('ティアラの氷', 'ice', 8164, P2);
@@ -180,7 +190,7 @@ const flowers = [];
     // 配置ごとの明るさ: 数頂点を各配置でも焼く
     const nv = m.v.length / 6, pick = [...Array(Math.min(8, nv))].map((_, j) => Math.floor((j + 0.5) * nv / Math.min(8, nv)));
     const tint = l.map((i) => pick.map((j) => point(xp(i.x, m.v.subarray(j * 6, j * 6 + 3)), xn(i.x, m.v.subarray(j * 6 + 3, j * 6 + 6)), posy ? faceCam : hallCam, 0.0007, 10, true)));
-    flowers.push({ p: m.v, t: m.t, b: e.b, pick, tint, x: l.map((i) => i.x), posy });
+    flowers.push({ p: m.v.filter((_, i) => i % 6 < 3), t: m.t, b: e.b, pick, tint, x: l.map((i) => i.x), posy });
   }
 }
 
@@ -217,11 +227,11 @@ function ribbon(name, cat, g, strands, segs, widthOf, outward, o) {
 {
   take('髪');
   const g = geoms[insts.find((i) => i.name === '髪').g];
-  const total = g.start.length - 1, want = 12500, step = total / want;
+  const total = g.start.length - 1, want = 8000, step = total / want;
   let seed = 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sel = [...Array(want)].map((_, k) => Math.min(total - 1, Math.floor((k + rnd()) * step)));
-  ribbon('髪', 'hair', g, sel, 10, (r, t) => Math.max(r * 2 * 15, 0.0006) * (1 - 0.6 * t * t),
+  ribbon('髪', 'hair', g, sel, 16, (r, t) => Math.max(r * 2 * 20, 0.0009) * (1 - 0.6 * t * t),
     (p) => norm(sub(p, [headC[0], Math.min(p[1], headC[1]), headC[2]])), { cam: faceCam, spp: 12 });
 }
 if (Object.keys(byName).length) throw new Error('未処理: ' + Object.keys(byName));

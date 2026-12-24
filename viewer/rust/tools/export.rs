@@ -85,11 +85,15 @@ pub fn bake(a: &Args) {
         .map(|(i, q)| {
             let p = v3(q[0], q[1], q[2]);
             let v = v3(q[3], q[4], q[5]);
-            let ray = Ray::new(p + v * q[6], -v);
+            // 頂点をぴったり狙うと面の継ぎ目をすり抜けて裏側を拾う(顔の黒い点になる)。標本ごとに狙いを少しずらす
+            let fr = Frame::from_n(v);
             let spp = q[7] as u32;
             let mut c = [0.0f32; 6];
             for k in 0..spp {
                 let mut s = Sampler::new((i % 4096) as u32, (i / 4096) as u32, k, 7);
+                let a = k as f32 * 2.399963 + i as f32;
+                let r = q[6] * 0.35 * ((k as f32 + 0.5) / spp as f32).sqrt();
+                let ray = Ray::new(p + fr.u * (r * a.cos()) + fr.v * (r * a.sin()) + v * q[6], -v);
                 let o = tr.li(ray, 0.0004, &mut s);
                 for (j, x) in [o.c.r, o.c.g, o.c.b, o.albedo.r, o.albedo.g, o.albedo.b].into_iter().enumerate() {
                     c[j] += x / spp as f32;
