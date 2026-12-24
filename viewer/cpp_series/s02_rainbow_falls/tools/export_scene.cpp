@@ -6,9 +6,9 @@
 static FILE*F;
 static void u32(uint32_t v){fwrite(&v,4,1,F);} static void f32(float v){fwrite(&v,4,1,F);} static void str(const std::string&s){u32(s.size());fwrite(s.data(),1,s.size(),F);}
 template<class T> static void vec(const std::vector<T>&v){u32(v.size());if(v.size())fwrite(v.data(),sizeof(T),v.size(),F);}
-static vec4 ev(const Material&m,const Hit&h){Surf s;s.n=h.ns;s.T=h.T;if(m.eval)m.eval(h,s);vec3 c=s.base;float a=s.alpha;
+static const Scene*gS;static vec4 ev(const Material&m,const Hit&h){Surf s;s.n=h.ns;s.T=h.T;if(m.eval)m.eval(h,s);vec3 c=s.base;float a=s.alpha;
   if(m.kind==MK::HAIR){float bn=s.hairBn;float d=5.969f-.215f*bn+2.532f*bn*bn-10.73f*std::pow(bn,3.f)+5.574f*std::pow(bn,4.f)+.245f*std::pow(bn,5.f);for(int k=0;k<3;k++)c[k]=std::exp(-std::sqrt(std::max(0.f,s.hairSigma[k]))*d);}
-  if(m.kind==MK::DIELECTRIC){c=vec3(1);a=1;}
+  if(m.kind==MK::DIELECTRIC){c=vec3(1);a=1;if(m.name.find("gem")!=std::string::npos&&m.medium>=0)c=vexp(gS->media[m.medium].sigA*-.012f);}
   return vec4(c,a);}
 static Hit mk(vec3 p,vec3 po,vec3 n,vec2 uv,vec4 A,vec4 ia){Hit h;h.p=p;h.po=po;h.ng=h.ns=h.no=n;h.wo=n;h.uv=uv;h.A=A;h.ia=ia;h.T=vec3(0);h.pix=.0012f;h.t=2;return h;}
 // ---- visibility bake ----
@@ -26,7 +26,7 @@ static vec2 light(vec3 p,vec3 n,uint32_t seed){Rng r(seed*2654435761u+1);vec3 su
   int open=0;for(int i=0;i<20;i++){vec3 w=fn.toWorld(cosHemi({(i+r.f())/20.f,r.f()}));if(!occ(o,w,.22f))open++;}
   return vec2(vis/6.f,open/20.f);}
 void renderScene(Scene&S,const Camera&,const RenderOpts&o){
-  buildOccluders(S);
+  buildOccluders(S);gS=&S;
   F=fopen((o.out+".scene").c_str(),"wb");
   u32(S.mats.size());for(auto&m:S.mats){str(m.name);u32((int)m.kind);u32(m.thin);}
   std::vector<std::shared_ptr<Geo>> gs;std::vector<int> owner;for(auto&g:S.geos){gs.push_back(g);owner.push_back(-1);}

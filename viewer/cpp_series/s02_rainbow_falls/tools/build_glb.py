@@ -37,8 +37,8 @@ def material(cls):
     pbr = dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.0, roughnessFactor=0.6)
     m = dict(pbrMetallicRoughness=pbr, doubleSided=True)
     if cls == 'metal': pbr.update(metallicFactor=1.0, roughnessFactor=0.25)
-    if cls in ('water', 'held', 'sheet', 'drop', 'cornea', 'crystal', 'mist', 'veil'):
-        a = dict(water=.45, held=.3, sheet=.3, drop=.5, cornea=.06, crystal=.55, mist=.75, veil=.3)[cls]
+    if cls in ('water', 'held', 'sheet', 'drop', 'cornea', 'crystal', 'mist', 'veil', 'falls', 'spray'):
+        a = dict(water=.45, held=.3, sheet=.3, drop=.5, cornea=.06, crystal=.55, mist=.75, veil=.3, falls=.7, spray=.3)[cls]
         pbr['baseColorFactor'] = [1, 1, 1, a]; pbr['roughnessFactor'] = .05; m['alphaMode'] = 'BLEND'
     return glb.material(cls, m)
 
@@ -77,6 +77,11 @@ def simplify(P, F, target, colors=None, lock=False, sloppy_ok=True):
 
 def emit(name, cls, P, F, N, C, L=None, inst_attr=None, extra=None):
     if len(F) == 0: return
+    good = np.isfinite(P).all(1)
+    if not good.all():
+        print('nonfinite vertices', name, int((~good).sum())); F = F[good[F].all(1)]
+        if len(F) == 0: return
+    N = np.nan_to_num(N); C = np.nan_to_num(C)
     used, inv = np.unique(F.ravel(), return_inverse=True)
     I = np.ascontiguousarray(inv.reshape(-1, 3).astype('u4'))
     nv = len(used)
@@ -97,6 +102,7 @@ def emit(name, cls, P, F, N, C, L=None, inst_attr=None, extra=None):
     for k, (v, norm) in (extra or {}).items(): A[k] = glb.attr(v[sel], normalized=norm)
     iattr = None
     if inst_attr is not None:
+        assert all(np.isfinite(v).all() for v in inst_attr.values()), name
         iattr = {k: glb.attr(v.astype('f4'), target=None) for k, v in inst_attr.items()}
     glb.mesh(name, A, glb.index(I, nv), material(cls), node=node, extras=dict(cls=cls), inst=iattr)
     n = len(I) // 3 * (len(next(iter(inst_attr.values()))) if inst_attr is not None else 1)
@@ -116,7 +122,7 @@ for g in top.pop('skin'):
     P, F = g['P'], g['F']; cen = P[F].mean(1)
     face = (np.linalg.norm(cen - HEAD, axis=1) < .125)
     emit('face', 'skin', P, F[face], g['N'], g['C'], g['L'])
-    emit('body', 'skin', P, simplify(P, F[~face], 90000, g['C'], lock=True, sloppy_ok=False), g['N'], g['C'], g['L'])
+    emit('body', 'skin', P, simplify(P, F[~face], 70000, g['C'], lock=True, sloppy_ok=False), g['N'], g['C'], g['L'])
 
 # ---------- 水面と水底: 格子を間引く ----------
 def grid_reduce(g, fine, coarse, box):
@@ -134,13 +140,13 @@ def grid_reduce(g, fine, coarse, box):
     n = len(xi); j, i = np.mgrid[0:len(zi) - 1, 0:n - 1]; a = (j * n + i).ravel()
     F = np.concatenate([np.c_[a, a + n, a + n + 1], np.c_[a, a + n + 1, a + 1]]).astype('u4')
     return v, F
-for name, cls, fine, coarse, box in [('water', 'water', .013, .11, ((-1.5, 1.7), (-1.5, 1.6))), ('bed', 'bed', .045, .22, ((-2.2, 2.4), (-1.8, 2.8)))]:
+for name, cls, fine, coarse, box in [('water', 'water', .019, .14, ((-1.5, 1.7), (-1.5, 1.6))), ('bed', 'bed', .045, .22, ((-2.2, 2.4), (-1.8, 2.8)))]:
     g = merge(top.pop(name)); v, F = grid_reduce(g, fine, coarse, box)
     emit(name, cls, g['P'][v], F, g['N'][v], g['C'][v], g['L'][v])
 
 # ---------- その他の固定メッシュ ----------
-BUDGET = dict(basalt=110000, satin=130000, organza=80000, bodiceSatin=14000, lace=22000, piping=24000, gold=30000, silver=8000,
-              sheet=30000, held=30000, drop=30000, fishbody=80000, fishfin=50000, fisheye=4000, fishpupil=4000, fishcornea=3000,
+BUDGET = dict(basalt=75000, satin=80000, organza=50000, bodiceSatin=14000, lace=14000, piping=12000, gold=22000, silver=8000,
+              sheet=16000, held=20000, drop=18000, fishbody=55000, fishfin=34000, fisheye=4000, fishpupil=4000, fishcornea=3000,
               caruncle=10**7)
 CLS = dict(gold='metal', silver='metal', basalt='rock', satin='cloth', organza='sheer', bodiceSatin='cloth', lace='cloth', piping='cloth',
            sheet='sheet', held='held', drop='drop', fishbody='fish', fishfin='fin', fisheye='eye', fishpupil='eye', fishcornea='cornea',
@@ -168,11 +174,11 @@ oid = inst[:, 0].astype(int)
 # 物体の種類ごとの (1 個あたりの三角形, 残す割合)
 def plan(mats):
     if 'sclera' in mats or 'cornea' in mats: return 10**7, 1.0
-    if 'silkblossom' in mats: return 120, 1.0
-    if 'petal' in mats: return 56, .85
-    if 'leaf' in mats: return 8, .32
+    if 'silkblossom' in mats: return 76, 1.0
+    if 'petal' in mats: return 40, .8
+    if 'leaf' in mats: return 6, .3
     if 'pebble' in mats: return 28, .8
-    if 'thread' in mats: return 16, .35
+    if 'thread' in mats: return 10, 1.0
     if 'diadem gem' in mats: return 100, 1.0
     if 'crystal' in mats: return 24, 1.0
     return 80, 1.0
@@ -196,14 +202,9 @@ for o, items in sorted(obj.items()):
              inst_attr=dict(TRANSLATION=t, ROTATION=q, SCALE=s, _COLOR_0=ic))
 
 # ---------- 球(水滴・真珠) ----------
-def ico(sub):
-    t = (1 + 5 ** .5) / 2
-    V = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
-    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
-    V = np.array(V, 'f4'); V /= np.linalg.norm(V, axis=1)[:, None]
-    return V, np.array(F, 'u4')
-V, F = ico(0)
-for name, cls, keep, color in [('drop', 'drop', 3000, (1, 1, 1)), ('pearl', 'pearl', None, (.83, .76, .76))]:
+V = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], 'f4') * 1.15
+F = np.array([(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)], 'u4')
+for name, cls, keep, color in [('drop', 'drop', 1600, (1, 1, 1)), ('pearl', 'pearl', None, (.83, .76, .76))]:
     S = np.concatenate([g['P'] for g in geos if g['type'] == 2 and g['mat'] == name])
     if keep and len(S) > keep:
         p = S[:, 3] ** 2; S = S[rng.choice(len(S), keep, replace=False, p=p / p.sum())]
@@ -244,10 +245,13 @@ def ribbons(name, cls, gs, keep, npts, widen):
     emit(name, cls, P, np.concatenate(Fs).astype('u4'), np.concatenate(Ns), np.concatenate(Cs), np.concatenate(Ls),
          extra=dict(_TG=(i8n(Tg), True), _WD=(np.c_[Wd].astype('f4'), False)))
 curves = lambda m: [g for g in geos if g['type'] == 1 and g['mat'] == m]
-ribbons('hair', 'hair', curves('hair'), .22, 10, 4.2)
-ribbons('brow', 'lash', curves('brow'), 1, 4, 1.0)
-ribbons('lash', 'lash', curves('lash'), 1, 6, 1.0)
-ribbons('grass', 'grass', curves('grass'), .09, 4, 1.8)
+hs = curves('hair')   # 0:地の髪 1:三つ編み 2:顔まわりの房 3-:ほつれ毛など
+ribbons('hair', 'hair', hs[:1], .085, 16, 6.0)
+ribbons('hair_braid', 'hair', hs[1:2], .20, 26, 3.8)
+ribbons('hair_lock', 'hair', hs[2:], .08, 21, 5.0)
+ribbons('brow', 'brow', curves('brow'), 1, 4, 1.0)
+ribbons('lash', 'lash', curves('lash'), 1, 6, .7)
+ribbons('grass', 'grass', curves('grass'), .065, 4, 1.8)
 
 # ---------- 体積(滝・雲) → 等値面 ----------
 def volumes():
@@ -279,12 +283,13 @@ def surface(name, cls, v, step, sigma, iso, target, white):
     emit(name, cls, P, F, N, col, np.c_[sun, np.clip(.55 + P[:, 1] * 1.2, .35, 1)])
 for v in volumes():
     if v['name'].startswith('falls'):
-        surface('falls_core', 'mist', v, 3, .9, .20, 130000, (.95, .96, .98))
-        surface('falls_veil', 'veil', v, 5, 1.1, .045, 40000, (.95, .96, .98))
+        surface('falls_core', 'falls', v, 3, 1.35, .17, 65000, (.95, .96, .98))
+        surface('falls_veil', 'spray', v, 5, 1.3, .045, 24000, (.95, .96, .98))
     elif v['name'].startswith('near'):
-        surface('cloud_near', 'mist', v, 3, .8, .16, 140000, (.93, .9, .9))
+        surface('cloud_near', 'mist', v, 2, 1.3, .15, 100000, (.93, .9, .9))
+        surface('cloud_soft', 'veil', v, 4, 1.4, .05, 26000, (.93, .9, .9))
     else:
-        surface('cloud_far', 'mist', v, 3, .8, .12, 30000, (.93, .87, .85))
+        surface('cloud_far', 'mist', v, 3, .8, .12, 16000, (.93, .87, .85))
 
 glb.write(OUT, extras=dict(sun=info['sun'], eye=info['eye'], cup=info['cup']))
 import os

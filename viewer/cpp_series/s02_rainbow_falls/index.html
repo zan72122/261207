@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>虹の滝と雲のプール — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.34 .05 255); font: 14px/1.5 system-ui, sans-serif; color: oklch(.97 .01 230); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #bar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+  button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; color: oklch(.97 .01 230); background: oklch(.36 .055 250 / .72); backdrop-filter: blur(6px); }
+  button.on { background: oklch(.56 .09 225 / .92); }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px; pointer-events: none; }
+  #prog { width: min(280px, 70vw); height: 5px; border-radius: 3px; background: oklch(.45 .05 250); overflow: hidden; margin: auto; }
+  #prog i { display: block; height: 100%; width: 0; background: oklch(.85 .09 210); }
+  #help { position: fixed; left: 10px; top: 8px; font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.25 .05 255); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="help">ドラッグ:回転 ／ ホイール・ピンチ:拡大縮小 ／ 右ドラッグ・2本指:移動</div>
+<div id="msg"><div id="text">読み込み中…</div><div id="prog"><i></i></div></div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const GLB = 'scene.glb';
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+
+// 元の main.cpp の shots() と同じ画角(位置・注視点・垂直画角・縦横比・露出)
+const E = [.4245, .6496, .1737], CUP = [.3491, .3637, .4446];
+const PRESETS = {
+  full: { label: '全景', pos: [.02, 1.02, 3.30], at: [-.10, .985, 0], fov: 41, asp: 16 / 9, ex: .46 },
+  princess: { label: 'プリンセス', pos: [-.25, .95, 2.35], at: [.33, .50, .05], fov: 32, asp: .8, ex: .37 },
+  portrait: { label: '顔', pos: [-.10, E[1] - .03, 1.50], at: [E[0] - .01, E[1] - .002, E[2]], fov: 13.9, asp: .8, ex: .42 },
+  hands: { label: '両手と魚', pos: [-.38, CUP[1] + .42, 1.05], at: [CUP[0] - .012, CUP[1] - .008, CUP[2]], fov: 15.5, asp: 1.5, ex: .31 },
+  falls: { label: '虹の滝', pos: [-.70, 1.45, -1.3], at: [-1.5, 2.42, -8.3], fov: 41, asp: 1.25, ex: .42 },
+  pool: { label: 'プール', pos: [-.72, .86, 2.0], at: [-.24, -.10, .74], fov: 33, asp: 1.5, ex: .42 },
+  leap: { label: '跳ねる魚', pos: [-.75, .62, .55], at: [-.90, .25, -1.15], fov: 24, asp: 1.5, ex: .42 },
+  eyes: { label: '瞳', pos: [-.10, E[1] - .03, 1.50], at: [E[0] - .005, E[1] - .004, E[2]], fov: 5.6, asp: 1.5, ex: .42 },
+};
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+const coarse = matchMedia('(pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.4 : 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(41, 1, .03, 300);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .12; controls.minDistance = .15; controls.maxDistance = 9;
+controls.maxPolarAngle = Math.PI * .62;
+
+const sceneRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: coarse ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4) });
+const reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+
+// ---------- 色(元の core.h と同じ OKLCH 指定) ----------
+function oklch(L, C, h) {
+  let r;
+  for (let i = 0; i < 24; i++) {
+    const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
+    const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    r = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+    if (Math.min(...r) >= -1e-4) break; C *= .95;
+  }
+  return new THREE.Vector3(...r.map(x => Math.max(x, .0002)));
+}
+const lightcol = (C, h, p) => { const c = oklch(.8, C, h); return c.multiplyScalar(p / (.2126 * c.x + .7152 * c.y + .0722 * c.z)); };
+
+const shared = {
+  uSun: { value: new THREE.Vector3(-.71, .375, .596) }, uSunE: { value: lightcol(.045, 66, 17) },
+  uZen: { value: lightcol(.092, 250, 1.45) }, uMid: { value: lightcol(.066, 230, 2.10) }, uHor: { value: lightcol(.040, 38, 2.55) }, uLow: { value: lightcol(.030, 300, 1.30) }, uGlow: { value: lightcol(.06, 62, 1) },
+  uHead: { value: new THREE.Vector3(.4245, .6376, .129) }, uClip: { value: -100 }, uTime: { value: 0 },
+  uRefl: { value: reflRT.texture }, uReflVP: { value: new THREE.Matrix4() },
+};
+const COMMON = /* glsl */`
+uniform vec3 uSun, uSunE, uZen, uMid, uHor, uLow, uGlow, uHead; uniform float uClip;
+vec3 sky(vec3 d){ float y=d.y; vec3 c=mix(uHor,uMid,smoothstep(-.02,.30,y)); c=mix(c,uZen,smoothstep(.25,.95,y)); c=mix(uLow,c,smoothstep(-.25,0.,y));
+  float cs=max(dot(d,uSun),0.); return c+uGlow*(1.6*pow(cs,8.)+.5*cs); }
+// 環境からの放射照度の近似(空の上下と水面の照り返し)
+vec3 ambient(vec3 n){ vec3 up=uMid*.55+uZen*.45, side=uHor*.55+uMid*.35, dn=uLow*.55+uHor*.25; return n.y>0. ? mix(side,up,n.y) : mix(side,dn,-n.y); }
+float h3(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`;
+const VERT = /* glsl */`
+attribute vec4 color; attribute vec4 _lt;
+#ifdef RIBBON
+attribute vec3 _tg; attribute float _wd; varying vec3 vT;
+#endif
+varying vec3 vW, vN; varying vec4 vC; varying vec2 vL;
+void main(){
+  mat4 M = modelMatrix; vec3 n = normal;
+#ifdef USE_INSTANCING
+  M = modelMatrix * instanceMatrix;
+#endif
+  vec4 w = M * vec4(position, 1.);
+  mat3 m3 = mat3(M); vec3 s2 = vec3(dot(m3[0],m3[0]), dot(m3[1],m3[1]), dot(m3[2],m3[2]));
+  vN = normalize(m3 * (n / max(s2, vec3(1e-20))));
+  vC = color; vL = _lt.xy;
+#ifdef USE_INSTANCING
+  vL = vec2(1.);
+  #ifdef USE_INSTANCING_COLOR
+  vC.rgb *= instanceColor;
+  #endif
+#endif
+#ifdef RIBBON
+  vec3 T = normalize(_tg); vT = T;
+  vec3 c = w.xyz - cross(T, normalize(normal)) * _wd;
+  vec3 side = normalize(cross(T, cameraPosition - c));
+  w.xyz = c + side * _wd;
+#endif
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const HEAD = `varying vec3 vW, vN; varying vec4 vC; varying vec2 vL;\n${COMMON}\n`;
+const PRE = `if (vW.y < uClip) discard; vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N,V) < 0.) N = -N; vec3 alb = vC.rgb; float sv = vL.x, ao = .3 + .7*vL.y;
+  float near = 1. - smoothstep(.7, 1.4, distance(vW, uHead));
+  vec3 FILL = normalize(vec3(-.64,.29,.72)), RIM = normalize(vec3(.62,.42,-.66));
+  // 水の中は深さに応じて青緑に沈み、底には光の網目が出る
+  float under = clamp(-vW.y, 0., 1.2); vec3 wat = exp(-vec3(.85,.20,.18)*under*2.4);
+`;
+const mk = (body, o = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: `${HEAD}${o.pars || ''}\nvoid main(){ ${PRE}\n${body}\n}`, uniforms: shared, defines: o.defines || {}, side: o.side ?? THREE.DoubleSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, alphaToCoverage: !!o.a2c });
+
+const lambert = /* glsl */`
+  vec3 col = alb * (uSunE * .3183 * max(dot(N,uSun),0.) * sv + ambient(N) * ao + near * vec3(.42,.36,.33) * max(dot(N,FILL),0.) + near * vec3(2.1,1.65,1.3) * pow(max(dot(N,RIM),0.),2.) * .5);
+`;
+const water_ = /* glsl */`
+  if (under > .002) { vec2 p = vW.xz*9.; float c = 0.; vec2 q = p + vec2(vn(vec3(p*.7,1.)), vn(vec3(p*.7,5.)))*1.6;
+    for (int k=0;k<2;k++){ c += pow(1. - abs(vn(vec3(q*(1.+float(k)),3.+float(k)*4.))*2.-1.), 7.); }
+    col *= wat * (.92 + c*.55*smoothstep(0.,.15,under)); }
+`;
+const solid = mk(`${lambert}
+  vec3 H = normalize(V+uSun); col += uSunE * .004 * pow(max(dot(N,H),0.), 24.) * sv; ${water_}
+  gl_FragColor = vec4(col, 1.);`);
+const skin = mk(/* glsl */`
+  // 表面下散乱の近似: 陰の境目を赤みに寄せて回り込ませる
+  float nl = dot(N,uSun); vec3 wrap = clamp((vec3(nl) + vec3(.45,.22,.14)) / (1. + vec3(.45,.22,.14)), 0., 1.);
+  float nf = dot(N,FILL); vec3 wf = clamp((vec3(nf) + vec3(.5,.3,.2)) / 1.4, 0., 1.);
+  vec3 col = alb * (uSunE * .3183 * wrap * .86 * (.35 + .65*sv) + ambient(N) * (.25 + .75*ao) + near * (vec3(.62,.54,.55) * wf + vec3(2.0,1.4,1.1) * pow(max(dot(N,RIM),0.),2.) * .5));
+  vec3 H = normalize(V+uSun), H2 = normalize(V+FILL); float fr = pow(1.-max(dot(N,V),0.),3.);
+  col += (uSunE * .006 * pow(max(dot(N,H),0.), 40.) * sv + vec3(.06) * pow(max(dot(N,H2),0.), 30.)) + sky(reflect(-V,N)) * fr * .03 * ao;
+  ${water_}
+  gl_FragColor = vec4(col, 1.);`);
+const cloth = (a2c) => mk(/* glsl */`
+  vec3 col = alb * (uSunE * .3183 * (max(dot(N,uSun),0.)*sv + .10*max(dot(-N,uSun),0.)) + ambient(N) * ao + near * (vec3(.35,.30,.28)*max(dot(N,FILL),0.) + vec3(.8,.65,.5)*pow(max(dot(N,RIM),0.),2.)));
+  float fr = pow(1.-max(dot(N,V),0.), 4.);
+  col += sky(reflect(-V,N)) * fr * .12 * ao + uSunE * .012 * pow(max(dot(N,normalize(V+uSun)),0.), 18.) * sv * (.5+alb);
+  ${water_}
+  gl_FragColor = vec4(col, ${a2c ? 'clamp(max(vC.a,.55) + fr*.4, 0., 1.)' : '1.'});`, { a2c });
+const hair = mk(/* glsl */`
+  vec3 T = normalize(vT); float tl = dot(T,uSun), tv = dot(T,V);
+  float sl = sqrt(max(1.-tl*tl,0.)), sn = sqrt(max(1.-tv*tv,0.));
+  float back = max(dot(N,uSun)*.5+.5, 0.); alb *= vec3(.43,.57,.80) * (.86 + .28*vn(vW*vec3(160.,18.,160.)));
+  float spec = pow(max(sl*sn - tl*tv, 0.), 60.), spec2 = pow(max(sqrt(max(1.-(tl+.18)*(tl+.18),0.))*sn - (tl+.18)*tv, 0.), 14.);
+  vec3 col = alb * (uSunE * .3183 * sl * (.25+.75*back) * (.15+.85*sv) * .95 + ambient(N) * (.35+.65*ao) * 1.05 + near * vec3(.34,.30,.26))
+    + uSunE * (spec * .030 + spec2 * alb * .085) * (.15+.85*sv) + near * alb * vec3(2.8,2.6,2.2) * pow(1.-abs(dot(V,normalize(vec3(.3,.2,1.)))),2.) * .12;
+  ${water_}
+  gl_FragColor = vec4(col, 1.);`, { defines: { RIBBON: 1 }, pars: 'varying vec3 vT;' });
+const lash = mk(`vec3 col = alb * (ambient(N) * .5 + uSunE*.02); gl_FragColor = vec4(col, 1.);`, { defines: { RIBBON: 1 }, pars: 'varying vec3 vT;' });
+const grass = mk(`vec3 col = alb * (uSunE * .3183 * .55 * sv + ambient(vec3(0,1,0)) * ao); ${water_} gl_FragColor = vec4(col, 1.);`, { defines: { RIBBON: 1 }, pars: 'varying vec3 vT;' });
+const eye = mk(/* glsl */`
+  vec3 col = alb * (uSunE * .3183 * max(dot(N,uSun),0.) * .6 + ambient(N) * .75 + vec3(.45,.40,.38));
+  gl_FragColor = vec4(col, 1.);`);
+const cornea = mk(/* glsl */`
+  vec3 R = reflect(-V,N); float fr = .025 + .975*pow(1.-max(dot(N,V),0.),5.);
+  vec3 c1 = normalize(vec3(-.55,.30,.78)), c2 = normalize(vec3(-.64,.45,.62));
+  vec3 camR = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), camU = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+  vec3 glint = vec3(5.,5.5,6.) * smoothstep(.985,.992,dot(N,normalize(V - camR*.20 + camU*.08))) + vec3(.6) * smoothstep(.9955,.9985,dot(R,c1)) + vec3(1.6,1.3,1.0) * smoothstep(.985,.999,dot(R,c2));
+  vec3 refl = sky(R) * fr;
+  gl_FragColor = vec4(refl + glint, 1.);`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
+cornea.blending = THREE.AdditiveBlending;
+const metal = mk(/* glsl */`
+  vec3 R = reflect(-V,N); vec3 col = alb * (sky(R) * (.35+.65*ao) * .9 + ambient(N)*.15) + uSunE * alb * .09 * pow(max(dot(R,uSun),0.), 30.) * sv + near * alb * 3. * pow(max(dot(R,RIM),0.),20.);
+  gl_FragColor = vec4(col, 1.);`);
+const pearl = mk(/* glsl */`
+  vec3 R = reflect(-V,N); float f = 1.-max(dot(N,V),0.);
+  vec3 tint = .5 + .5*cos(6.283*(f*.8 + vec3(0.,.33,.66)));
+  vec3 col = alb * (uSunE*.3183*max(dot(N,uSun),0.)*.6 + ambient(N)) + sky(R)*(.05+.25*f*f) + tint*f*.25 + vec3(2.) * pow(max(dot(R,normalize(uSun+vec3(0,.5,.6))),0.), 60.);
+  gl_FragColor = vec4(col, 1.);`);
+const fish = mk(/* glsl */`${lambert}
+  vec3 R = reflect(-V,N); float f = 1.-max(dot(N,V),0.);
+  vec3 irid = .5 + .5*cos(6.283*(f*1.1 + vW.y*6. + vec3(0.,.33,.66)));
+  col += alb * irid * (.35*f + uSunE * .05 * pow(max(dot(R,uSun),0.),6.) * .6) + sky(R) * (.03 + .35*f*f*f);
+  ${water_}
+  gl_FragColor = vec4(col, 1.);`);
+const fin = mk(/* glsl */`
+  vec3 col = alb * (uSunE*.3183*(.4+.5*abs(dot(N,uSun))) * (.3+.7*sv) + ambient(N)*ao*1.1);
+  float f = 1.-max(dot(N,V),0.); col += sky(reflect(-V,N))*f*f*.2; ${water_}
+  gl_FragColor = vec4(col, .86);`, { a2c: true });
+const rock = mk(/* glsl */`
+  vec3 p = vW * 14.; N = normalize(N + (vec3(vn(p),vn(p+17.),vn(p+31.))-.5)*.55);
+  ${lambert} col *= .86 + .28*vn(vW*47.); ${water_}
+  gl_FragColor = vec4(col, 1.);`);
+const bed = mk(/* glsl */`
+  ${lambert} col *= .93 + .14*vn(vW*70.); ${water_}
+  gl_FragColor = vec4(col, 1.);`);
+// 水滴・手の中の水・滝の口の薄い水: 映り込みと輝点
+const glass = (tint, base, spark, gemK = '0.') => mk(/* glsl */`
+  vec3 R = reflect(-V,N); float f = .03 + .97*pow(1.-max(dot(N,V),0.),4.);
+  float s = pow(max(dot(R,uSun),0.),90.)*1.5 + pow(max(dot(R,normalize(vec3(-.4,.6,.7))),0.),60.)*.6;
+  vec3 col = vec3(${tint}) * mix(vec3(1.), vC.rgb*1.3, ${gemK}) * ambient(N) * .7 + sky(R) * (.25 + f) * mix(vec3(1.), vC.rgb, ${gemK}) + vec3(4.,3.7,3.3) * s * float(${spark});
+  gl_FragColor = vec4(col, clamp(float(${base}) + f*.6 + s + .4*float(${gemK}), 0., 1.));`, { transparent: true, depthWrite: false });
+const mist = (op, dw) => mk(/* glsl */`
+  float nv = abs(dot(normalize(vN),V));
+  float tex = vn(vW*13.)*.6 + vn(vW*37.)*.4;
+  float nl = mix(.6, dot(normalize(vN),uSun)*.5+.5, .7) + (tex-.5)*.18;
+  vec3 col = alb * (uSunE * .12 * nl * (.35+.65*vL.x) + ambient(normalize(vN)) * (.55+.4*vL.y));
+  float a = float(${op}) * smoothstep(.02, .72, nv + (tex-.5)*.75);
+  if (a < .01) discard;
+  gl_FragColor = vec4(col, a);`, { transparent: true, depthWrite: dw, side: THREE.FrontSide });
+const falls = (op, dw) => mk(/* glsl */`
+  float nv = abs(dot(normalize(vN),V));
+  float st = vn(vec3(vW.x*38., vW.y*3.2, vW.z*12.))*.65 + vn(vec3(vW.x*110., vW.y*9., vW.z*30.))*.35;
+  vec3 col = alb * (uSunE * .115 * (.82 + .18*dot(normalize(vN),uSun)) + uMid*.50 + uHor*.22) * (.84 + .34*st);
+  float a = float(${op}) * smoothstep(0., .8, nv + (st-.5)*.9);
+  if (a < .01) discard;
+  gl_FragColor = vec4(col, a);`, { transparent: true, depthWrite: dw, side: THREE.FrontSide });
+const water = mk(/* glsl */`
+  vec2 p = vW.xz;
+  vec3 wob = vec3(vn(vec3(p*23.,1.))-.5, 0., vn(vec3(p*23.,7.))-.5) * .05;
+  N = normalize(vN + wob); if (cameraPosition.y < 0.) N = -N;
+  float f = .02 + .98*pow(1.-max(dot(N,V),0.),5.);
+  vec4 c = uReflVP * vec4(vW.x, 0., vW.z, 1.); vec2 uv = c.xy/c.w*.5+.5 + N.xz*.12;
+  vec3 refl = texture2D(uRefl, clamp(uv,.001,.999)).rgb;
+  vec3 body = oklabTint * ambient(vec3(0,1,0));
+  refl *= .78; float a = clamp(f*1.6 + .24, 0., .95);
+  vec3 col = mix(body, refl, clamp(f*1.7/a, 0., 1.)) + uSunE * .25 * pow(max(dot(reflect(-V,N),uSun),0.), 600.);
+  gl_FragColor = vec4(col, a);`, { transparent: true, depthWrite: true, pars: 'uniform sampler2D uRefl; uniform mat4 uReflVP;\nconst vec3 oklabTint = vec3(.035,.17,.19);' });
+
+const MAT = {
+  skin, rock, bed, water, hair, lash, grass, eye, cornea, metal, pearl, fish, fin,
+  cloth: cloth(false), sheer: cloth(true), flora: cloth(false), misc: solid,
+  held: glass('.75,.92,.95', .10, 1), drop: glass('.85,.93,1.', .22, 1), sheet: glass('.8,.92,1.', .14, .4), crystal: glass('.9,.85,.95', .45, .5, '1.'),
+  mist: mist(.96, true), veil: mist(.32, false), falls: falls(.82, false), spray: falls(.40, false),
+  brow: mk(`vec3 col = vec3(.25,.125,.06) * (ambient(N) * .8 + uSunE*.10 + .3); gl_FragColor = vec4(col, 1.);`, { defines: { RIBBON: 1 }, pars: 'varying vec3 vT;' }),
+};
+const ORDER = { water: 2, sheet: 3, mist: 4, falls: 4, spray: 5, veil: 5, held: 6, drop: 7, crystal: 7, cornea: 8 };
+
+// ---------- 仕上げ: しぶきと虹 → 元の post.cpp と同じ階調 ----------
+const post = new THREE.ShaderMaterial({
+  uniforms: { ...shared, tColor: { value: sceneRT.texture }, tDepth: { value: sceneRT.depthTexture }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uEx: { value: .46 } },
+  depthTest: false, depthWrite: false,
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: /* glsl */`
+uniform sampler2D tColor, tDepth; uniform mat4 uInv; uniform vec3 uCam; uniform float uEx; varying vec2 vUv;
+${COMMON}
+const float FX=-2.35, FZ=-8.3;
+float spray(vec3 p){ if(p.y<0.||p.y>7.5) return 0.; float d=length(vec2((p.x-FX)*.55, p.z-(FZ+1.2)));
+  float f=exp(-d/2.2)*exp(-p.y/2.4)*1.3; float g=.50*smoothstep(1.2,-3.5,p.z)*exp(-p.y*p.y/21.16)*(1.+.8*(vn(p*.7+2.)-.5)); return f+g; }
+vec3 hue(float u){ // 虹の色順(赤→紫)。元の bowPhase の OKLCH 値を線形色にした表
+  vec3 K[8]=vec3[8](vec3(.62,.04,.07),vec3(.80,.17,.01),vec3(.78,.48,.0),vec3(.12,.62,.14),vec3(.0,.52,.52),vec3(.05,.28,.75),vec3(.22,.09,.70),vec3(.33,.07,.52));
+  float x=clamp(u,0.,1.)*7.; int i=int(min(floor(x),6.)); return mix(K[i],K[i+1],x-float(i)); }
+vec3 bow(float c){ float ph=degrees(acos(clamp(-c,-1.,1.))); float a=(42.7-ph)/3.0, q=(ph-50.2)/4.2;
+  vec3 r=hue(a)*(.95*smoothstep(-.10,.10,a)*(1.-smoothstep(.75,1.45,a))) + hue(q)*(.20*smoothstep(-.1,.12,q)*(1.-smoothstep(.8,1.35,q)));
+  r+=vec3(.10)*(1.-smoothstep(39.,43.,ph)); float g=.45; r+=vec3(.040*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)+.020); return r; }
+vec3 agx(vec3 c){ c=max(c,vec3(1e-8));
+  mat3 I=mat3(.842479062253094,.0423282422610123,.0423756549057051, .0784335999999992,.878468636469772,.0784336, .0792237451477643,.0791661274605434,.879142973793104);
+  vec3 x=(clamp(log2(max(I*c,vec3(1e-10))),-12.47393,4.026069)+12.47393)/16.5; vec3 x2=x*x, x4=x2*x2;
+  vec3 v=max(15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232, 0.);
+  v=pow(v,vec3(1.62)); v=mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.36);
+  mat3 O=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438, -.0980208811401368,1.15190312990417,-.0980434501171241, -.0990297440797205,-.0989611768448433,1.15107367264116);
+  return pow(max(O*v,0.),vec3(2.2)); }
+void main(){
+  vec3 col = texture2D(tColor, vUv).rgb;
+  float d = texture2D(tDepth, vUv).x;
+  vec4 w = uInv * vec4(vUv*2.-1., d*2.-1., 1.); vec3 p = w.xyz/w.w;
+  vec4 wf = uInv * vec4(vUv*2.-1., 1., 1.); vec3 dir = normalize(wf.xyz/wf.w - uCam);
+  float far = min(d >= .99999 ? 24. : length(p-uCam), 24.);
+  float tau = 0., t = 0., j = h3(vec3(gl_FragCoord.xy, 1.));
+  const int NS = 28;
+  for (int i=0;i<NS;i++){ float a=float(i)/float(NS), b=float(i+1)/float(NS); float t0=far*a*a, t1=far*b*b; tau += spray(uCam+dir*mix(t0,t1,j))*(t1-t0); }
+  float k = 1. - exp(-.042*tau);
+  col = col*(1.-k*.55) + bow(dot(dir,uSun)) * uSunE * k * .62;
+  vec3 r = agx(col*uEx);
+  // OKLab で明るさの上下限と暗部の色味(純白・純黒・無彩色を避ける)
+  vec3 l = pow(mat3(.4122214708,.2119034982,.0883024619, .5363325363,.6806995451,.2817188376, .0514459929,.1073969566,.6299787005)*r, vec3(1./3.));
+  vec3 lab = mat3(.2104542553,1.9779984951,.0259040371, .7936177850,-2.4285922050,.7827717662, -.0040720468,.4505937099,-.8086757660)*l;
+  float L = clamp(lab.x,0.,1.); if (L>.58) L = .58 + .42*min(1., (1.-exp(-1.7*(L-.58)/.42))/(1.-exp(-1.615)));
+  L = .115 + .868*L; float sh = 1.-smoothstep(.12,.42,L);
+  vec2 ab = lab.yz + vec2(.2588,-.9659)*.022*sh;
+  vec3 m = vec3(L + .3963377774*ab.x + .2158037573*ab.y, L - .1055613458*ab.x - .0638541728*ab.y, L - .0894841775*ab.x - 1.2914855480*ab.y); m = m*m*m;
+  vec3 q = clamp(mat3(4.0767416621,-1.2684380046,-.0041960863, -3.3077115913,2.6097574011,-.7034186147, .2309699292,-.3413193965,1.7076147010)*m, 0., 1.);
+  vec3 s = mix(12.92*q, 1.055*pow(q,vec3(1./2.4))-.055, step(.0031308,q));
+  gl_FragColor = vec4(s + (h3(vec3(gl_FragCoord.xy,7.))-.5)/255., 1.);
+}`,
+});
+const quad = new THREE.Scene(); quad.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+// 空(背景)
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), new THREE.ShaderMaterial({ uniforms: shared, side: THREE.BackSide, depthWrite: false,
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+  fragmentShader: `varying vec3 vD;\n${COMMON}\nvoid main(){ gl_FragColor = vec4(sky(normalize(vD)), 1.); }` }));
+skyMesh.frustumCulled = false; skyMesh.renderOrder = -1; scene.add(skyMesh);
+
+// ---------- 読み込みと描画 ----------
+let ready = false, dirty = 2, waterMeshes = [], stats = { meshes: 0, tris: 0 }, baseFov = 41, baseAsp = 16 / 9;
+const mirror = new THREE.PerspectiveCamera();
+function renderPasses() {
+  camera.updateMatrixWorld();
+  // 1) 水面の反射(水面 y=0 で鏡映し。水より下は描かない)
+  if (camera.position.y > 0) {
+    mirror.fov = camera.fov; mirror.aspect = camera.aspect; mirror.near = camera.near; mirror.far = camera.far; mirror.updateProjectionMatrix();
+    mirror.position.copy(camera.position); mirror.position.y *= -1;
+    const t = controls.target.clone(); t.y *= -1; mirror.lookAt(t); mirror.updateMatrixWorld();
+    shared.uReflVP.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
+    waterMeshes.forEach(o => o.visible = false); shared.uClip.value = .002; shared.uRefl.value = null;
+    renderer.setRenderTarget(reflRT); renderer.render(scene, mirror);
+    waterMeshes.forEach(o => o.visible = true); shared.uClip.value = -100; shared.uRefl.value = reflRT.texture;
+  }
+  // 2) 本描画 → 3) しぶき・虹・階調
+  renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
+  post.uniforms.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+  post.uniforms.uCam.value.copy(camera.position);
+  renderer.setRenderTarget(null); renderer.render(quad, quadCam);
+}
+function fitFov() { // 縦長の画面では画角を広げて左右が切れすぎないようにする
+  const a = camera.aspect, want = Math.min(baseAsp, 1.5);
+  camera.fov = a >= want ? baseFov : 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * want / Math.max(a, .5)) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight;
+  const s = renderer.getDrawingBufferSize(new THREE.Vector2());
+  sceneRT.setSize(s.x, s.y); reflRT.setSize(Math.max(1, s.x >> 1), Math.max(1, s.y >> 1));
+  fitFov(); dirty = 2;
+}
+function preset(k) {
+  const p = PRESETS[k] || PRESETS.full;
+  camera.position.set(...p.pos); controls.target.set(...p.at); baseFov = p.fov; baseAsp = p.asp; post.uniforms.uEx.value = p.ex; fitFov();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true; dirty = 2;
+  document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.k = k; b.onclick = () => preset(k); $('#bar').append(b); }
+addEventListener('resize', resize);
+controls.addEventListener('change', () => { dirty = 2; });
+
+const fail = (t) => { $('#text').textContent = t; $('#prog').style.display = 'none'; };
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load(GLB, (g) => {
+  const ex = g.scene.userData; if (ex.sun) shared.uSun.value.set(...ex.sun);
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const cls = o.userData.cls; let m = MAT[cls] || solid;
+    if (o.name.startsWith('pearl')) m = MAT.pearl;
+    o.material = m; o.renderOrder = ORDER[cls] || 0; o.matrixAutoUpdate = false;
+    if (o.isInstancedMesh) o.frustumCulled = false;
+    if (cls === 'water') waterMeshes.push(o);
+    stats.meshes++; stats.tris += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1);
+  });
+  scene.add(g.scene);
+  resize(); preset(Q.get('p') || 'full'); ready = true; $('#msg').style.display = 'none';
+}, (e) => {
+  const total = e.total || 37e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
+  $('#text').textContent = `読み込み中… ${(e.loaded / 1e6).toFixed(1)} MB`;
+}, (e) => { console.error(e); fail(location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー(GitHub Pages など)から開いてください。' : '読み込みに失敗しました: ' + (e.message || e)); });
+
+renderer.setAnimationLoop(() => {
+  const k = camera.position, p = controls.target;
+  controls.update();
+  p.x = THREE.MathUtils.clamp(p.x, -5, 4); p.y = THREE.MathUtils.clamp(p.y, -.3, 5); p.z = THREE.MathUtils.clamp(p.z, -9, 3);
+  if (k.y < .04) { k.y = .04; camera.lookAt(p); dirty = 2; }
+  if (ready && dirty > 0) { dirty--; renderPasses(); }
+});
+window.__view = { preset, ready: () => ready, render: () => renderPasses(), camera, controls, scene, stats };
+</script>
+</body>
+</html>
