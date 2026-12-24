@@ -8,7 +8,7 @@ static bool segClose(vec2 a,vec2 b,vec2 p,float r){vec2 u=b-a;float t=sat(dot(p-
 void buildRidge(World&W){Kit&K=W.K;Rng r(seedOf()+61);std::vector<std::pair<vec3,std::string>> joints;std::vector<std::pair<vec2,vec2>> segs;int sect=0;Lch iv{.90f,.026f,82};
   int drip=W.proto("z5drip",[&]{Bin b;Mesh m;Rng q(8);for(int i=0;i<9;i++){float x0=-.42f+i*.094f,l=q.f(.5f,2.2f);uint32_t o=m.P.size();for(vec3 v:{vec3(x0,0,0),vec3(x0+.018f,-l,0),vec3(x0+.050f,-l*.96f,0),vec3(x0+.080f,0,0)}){m.P.push_back(v);m.N.push_back({0,0,1});m.UV.push_back({v.x,v.y});}m.quad(o,o+1,o+2,o+3);}b.add(K.paint({.50f,.05f,64},.16f),m);return b;});
   int pan=W.proto("z5pan",[&]{Bin b;b.add(K.gear(4),lathe({{.02f,.02f},{.40f,.02f},{.50f,.10f},{.53f,.10f},{.44f,-.02f},{.02f,-.02f}},18));b.add(K.paint({.42f,.05f,62},.08f),lathe({{.44f,.055f},{.01f,.060f}},18));return b;});
-  int lampO=W.proto("z5glampS",[&]{return gearLamp(W,1.9f,1);});
+  int lampO=W.proto("z5glampS",[&]{Bin q=gearLamp(W,1.9f,1);q.lamps.clear();return q;});
   for(auto&ln:gTrunk.lines){auto&nm=ln.first;if(nm.rfind("west-ridge.",0)&&nm.rfind("east-ridge.",0))continue;if(nm.find("mills")!=std::string::npos)continue;auto&p=ln.second;std::string dst=nm.substr(11);SemScope sc(W,"ridge.arcade."+dst,"bridge");joints.push_back({p.back(),dst});
     for(size_t k=0;k+1<p.size();k++){vec3 a=p[k],b=p[k+1],d=b-a;float L=length(d);vec3 h=normalize(vec3(d.x,0,d.z));vec3 nn=cross(h,vec3(0,1,0));segs.push_back({{a.x,a.z},{b.x,b.z}});gOcc.seg({a.x,a.z},{b.x,b.z},2.6f);W.T.paint({a+nn*2.6f,b+nn*2.6f},1.0f,0,1,.8f);
       int sh=-1;for(auto&s:W.M.S){std::string n0=nm+"."+std::to_string(k);if(s.name==n0||s.name==n0+".shaft")sh=s.id;}

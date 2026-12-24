@@ -59,8 +59,9 @@ controls.maxPolarAngle = Math.PI * .72;
 const reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
 const reflVP = new THREE.Matrix4();
 const floorMat = (map) => new THREE.ShaderMaterial({
-  uniforms: { uMap: { value: map }, uRefl: { value: reflRT.texture }, uVP: { value: reflVP } },
-  vertexShader: `varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  uniforms: { uMap: { value: map }, uUvT: { value: (map.updateMatrix(), map.matrix) }, uRefl: { value: reflRT.texture }, uVP: { value: reflVP } },
+  vertexShader: `uniform mat3 uUvT; varying vec2 vU; varying vec3 vW; void main(){ vU=(uUvT*vec3(uv,1.)).xy; // 圧縮で付く KHR_texture_transform を反映
+ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `uniform sampler2D uMap,uRefl; uniform mat4 uVP; varying vec2 vU; varying vec3 vW;
   float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -71,7 +72,8 @@ const floorMat = (map) => new THREE.ShaderMaterial({
     float F=.12+.88*pow(1.-clamp(V.y,0.,1.),5.);
     vec3 base=texture2D(uMap,vU).rgb;
     F*=1.-.8*smoothstep(.04,.3,dot(base,vec3(.21,.72,.07))); // 彫り込みは鏡映りが鈍い
-    gl_FragColor=vec4(base*(1.-F*.6)+r*clamp(F*1.9,0.,.92),1.);
+    float k=clamp(F*1.6,0.,.9), etch=smoothstep(.03,.2,dot(base,vec3(.21,.72,.07)))*(1.-smoothstep(3.9,4.2,length(vW.xz)));
+    gl_FragColor=vec4(base*(1.-k*.6)+r*k*(1.-.45*etch)+base*etch*.7,1.);
     #include <colorspace_fragment>
   }`,
 });
