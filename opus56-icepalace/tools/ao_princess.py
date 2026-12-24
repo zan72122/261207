@@ -32,6 +32,11 @@ _b=pickle.load(open('build/braid.pkl','rb')); _kd=_KD(_b['cen'])
 for _n in ('hlock','hcore'):
     _p=h[_n]['p']; _d,_j=_kd.query(_p); _s=np.clip((_d-.0085)/.022,0,1); _s=_s*_s*(3-2*_s); _f=np.clip((_p[:,2]-.02)/.03,0,1)*(np.einsum('ij,ij->i',_p-_b['cen'][_j],_b['nn'][_j])<.004); h[_n]['c']=h[_n]['c']*(1-(.62*(1-_s)*_f))[:,None].astype(np.float32)
 
+# 奥まった髪の陰は、束ごとではなく場所で決める: 重なる束の境目で明るさがそろい、もぐって切れる端が四角い切り口に見えない
+from scipy.ndimage import gaussian_filter as _gf, map_coordinates as _mc
+_P=np.vstack([h[k]['p'] for k in ('hlock','hcore')]); _C=np.vstack([h[k]['c'] for k in ('hlock','hcore')])[:,0]; _lo=_P.min(0)-.03; _g=.004; _sh=tuple(((_P.max(0)+.03-_lo)/_g).astype(int)+2); _I=((_P-_lo)/_g+.5).astype(int); _k=np.ravel_multi_index(_I.T,_sh); _W=np.bincount(_k,minlength=np.prod(_sh)).reshape(_sh).astype(float); _A=np.bincount(_k,_C,minlength=np.prod(_sh)).reshape(_sh); _A=_A/np.maximum(_W,1); _W=(_W>0).astype(float); _A*=_W; _A=_gf(_A,1.9)/np.maximum(_gf(_W,1.9),1e-4)
+for _n in h:
+    _p=h[_n]['p']; _v=_mc(_A,((_p-_lo)/_g).T,order=1,mode='nearest'); _y=np.clip((1.485-_p[:,1])/.04,0,1); _w=_y*np.clip((.90-_v)/.35,0,1)*.92; h[_n]['c']=(h[_n]['c']*(1-_w[:,None])+(_v*_w)[:,None]).astype(np.float32); print(_n,'場所で決めた陰: 平均の重み %.2f'%_w.mean())
 pickle.dump(h,open('build/hair.pkl','wb'))
 for k,m in dr.items():
     if k not in('cloth','petal','shoe'): m['b']=run('o',m['p'],m['n'],.12,48 if k!='bodice' else 128,so3 if k!='bodice' else [o for o in so3 if '/gold.' not in o])[:,None] # 胴着の頂点は金糸より粗いので、金糸の陰は別に焼いた地図（bod.map）で付ける

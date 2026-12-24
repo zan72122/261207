@@ -206,6 +206,11 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
         c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.115*w_)[:,None]
     for s in 'lr': # 下まぶたの縁の厚み: 縁の面を前へ少し倒し、正面からも濡れた細い棚が見えるようにする（虹彩がまぶたの線でいきなり切れて見えない）
         c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); d_=np.linalg.norm(Q,axis=1); e0=-.505+.36*(X2-.3)**2; w_=smooth((d_-1.015)/.075)*(1-smooth((d_-1.17)/.55))*np.exp(-((Q[:,1]-e0)/.24)**2)*(Q[:,1]<-.02)*smooth((X2+.72)/.30)*smooth((.98-X2)/.30)*(Q[:,2]>0); Y[:,1]-=r*.062*w_
+    def under(y0,wd): # 下まぶたの外寄りのすぐ下（斜め顔で、遠い側の輪郭になる所）
+        w=np.zeros(len(Y))
+        for s in 'lr': c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w=np.maximum(w,np.exp(-((Q[:,1]-y0)/wd)**2)*smooth((X2-.10)/.75)*smooth((2.3-X2)/.9)*smooth((np.linalg.norm(Q,axis=1)-1.10)/.26)*(Q[:,2]>-.5)*r)
+        return w
+    Y+=np.column_stack([np.sign(Y[:,0])*.70,np.zeros(len(Y)),np.full(len(Y),.71)])*sum(under(y_,.17)*k_ for y_,k_ in zip((-0.7,-0.9,-1.1,-1.3,-1.5,-1.75),(0.0182,0.0179,0.0543,0.0394,-0.0147,-0.0256)))[:,None] # 盛る量は、斜め36〜50度・笑顔0〜1の輪郭がいちばんなめらかになるよう数値で求めた。 斜め顔の輪郭: 目の下のくぼみを、斜め前へだけ浅く埋める（まぶたの表と裏の間隔は変えない）
     N=normals(Y,quads)
     wn=np.zeros(len(Y)) # 目の下から頬: 面の向きだけを、まわりから張った膜のように広くならす（目頭から斜めに落ちる溝と、その下のふくらみの照りを消し、頬まで一つの丸い面に見せる）
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; wn=np.maximum(wn,smooth((X2+1.35)/.45)*smooth((1.75-X2)/.5)*smooth((-.72-Y2)/.22)*smooth((Y2+2.6)/.6)*smooth((np.abs(Y[:,0])/r-.88-.35*smooth((-1.1-Y2)/.4))/.30)*(Y[:,2]>c[2]-.6*r))
@@ -219,7 +224,8 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
 for s in 'lr':
     c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=smooth((np.linalg.norm(Y-c,axis=1)/r-1.10)/1.1); morphs['smile']+=(N*.060+np.array([0,.036,0]))*(q_*near)[:,None]
 for s in 'lr': # 笑っても下まぶたは一直線にならず、眼球の丸みに沿った浅い弧を保つ
-    c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w_=np.exp(-((X2-.20)/.66)**4)*smooth((1.75-np.linalg.norm(Q,axis=1))/.6)*(Q[:,2]>0)*smooth((.05-Q[:,1])/.25); morphs['smile'][:,1]*=1-.24*w_; Y2=Q[:,1]; morphs['smile']+=N*((.017*np.exp(-((Y2+.70)/.15)**2)-.007*np.exp(-((Y2+1.12)/.17)**2))*np.exp(-((X2-.05)/.80)**4)*(Q[:,2]>0))[:,None] # 目が笑うときの、下まぶたのすぐ下のふっくらした丸み
+    c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w_=np.exp(-((X2-.20)/.66)**4)*smooth((1.75-np.linalg.norm(Q,axis=1))/.6)*(Q[:,2]>0)*smooth((.05-Q[:,1])/.25); morphs['smile'][:,1]*=1-.42*w_; Y2=Q[:,1]; morphs['smile']+=N*((.015*np.exp(-((Y2+.70)/np.where(Y2>-.70,.15,.40))**2))*np.exp(-((X2+.02)/.62)**4)*(Q[:,2]>0))[:,None] # 目が笑うときの、下まぶたのすぐ下のふっくらした丸み
+morphs['smile']+=np.column_stack([np.sign(Y[:,0])*.70,np.zeros(len(Y)),np.full(len(Y),.71)])*sum(under(y_,.17)*k_ for y_,k_ in zip((-0.7,-0.9,-1.1,-1.3,-1.5,-1.75),(0.0013,0.025,0.0078,0.0041,-0.0201,-0.0154)))[:,None] # 笑ったときも、まぶたの下に段を作らない
 # 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
@@ -308,7 +314,7 @@ def lashes(s,upper):
     # 縁のきわの細い影の線（アイライン）
     rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
     for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
-    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.013,.027,.036,.008] if upper else [.0005,.001,.0016,.0035,.001]),rI[np.round(tt*(len(rI)-1)).astype(int)],0 if upper else .3)
+    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.013,.027,.036,.008] if upper else [.0005,.001,.0016,.0003,.0002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0 if upper else .3)
     # まばたき: まつげは根元をまぶたの縁につけたまま、眼球の中心のまわりに縁と一緒に回す（高さだけ縮めると目尻で団子になる）
     MB=np.array([morphs['blink'][i] for i in rI])
     for _ in range(6): MB[1:-1]=(MB[:-2]+MB[1:-1]*2+MB[2:])/4
@@ -320,10 +326,10 @@ def lashes(s,upper):
     for j in range(n):
         q_,m__,g_,w_=cl[j]; t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.014 if upper else .02); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
         out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.27)*1.75+g_+rng.normal(0,.05)
-        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.52+.46*t)) if upper else .070+.045*t)*w_*(1-.34*abs(q_)/(m__/2)*rng.uniform(.5,1.))*rng.uniform(.88,1.06)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)); uy=1 if upper else -1
-        if ln<r*.02: continue
+        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.52+.46*t)) if upper else .070+.045*t)*w_*(1-.34*abs(q_)/(m__/2)*rng.uniform(.5,1.))*rng.uniform(.88,1.06)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)*(1-.55*smooth((t-.74)/.2))); uy=1 if upper else -1
+        if ln<r*.02 or (not upper and t>.70): continue # 目尻側の下まつ毛は、正面から白目に重なって落書きに見えるので生やさない
         dt_=q_*(A[-1]-A[0])/n*r*(1.05 if upper else .7)/ln; clump=-dt_*1.0; s_=np.linspace(0,1,7)[:,None]; up2=np.array([0,uy,0]); fwd=np.array([0,0,1.])
-        d0=fwd*(.98 if upper else .62)+out*.55+side*fan*.50+up2*(-.10 if upper else .18); d0/=np.linalg.norm(d0)
+        tk_=0 if upper else smooth((t-.5)/.4); d0=fwd*(.98 if upper else .62-.44*tk_)+out*.55+side*fan*.50+up2*(-.10 if upper else .18+.62*tk_); d0/=np.linalg.norm(d0)
         path=p+out*.0010+d0*ln*s_*(1-.36*s_**2)+up2*ln*((.54+rng.normal(0,.04)) if upper else .42)*s_**2.3+side*(fan*.52+clump)*ln*s_**1.8
         path+=rng.normal(0,.0014,3)*s_**2; rad=(.0024 if upper else .0011)*rng.uniform(.65,1.1)*(1-np.linspace(0,1,7)**1.25*.90)
         rel=path-path[0]; bl=np.zeros((7,3))

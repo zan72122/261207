@@ -46,8 +46,8 @@ static float uniSkull(V3 p){V3 r=toHead(p)-HO;float u=dot(r,HA),v=dot(r,HF),z=st
  {float m=v+.0245f+.10f*(.47f-u)-.30f*powf(std::max(0.f,.405f-u),1.0f)*sstep(.42f,.385f,u);d+=.0068f*bell(m,.0062f)*sstep(.372f,.392f,u);/* 口は切れ目ではなく、なめらかな溝で彫る（細い切れ目は網目に乗らず、ぎざぎざになる） */d-=.0022f*bell(m-.0085f,.007f)*sstep(.385f,.42f,u);} // 口: 奥がわずかに上がる
  // 目: 玉のまわりを薄いまぶたが包み、アーモンド形に開く
  {V3 e=q-EYE,Y=cross(EO,EX);if(Y.y<0)Y=-Y;float x=dot(e,EX),y=dot(e,Y),w=dot(e,EO);const float A=.0236f;float t=clamp(x/A,-1,1),up=.0143f*powf(1-t*t,.50f)*(1-.08f*t),lo=.0142f*powf(1-t*t,.50f);
-  d=smin(d,len(e)-(ER+.0012f),.024f);float al=std::max(std::max((y-up),(-y-lo))*.8f,std::fabs(x)-A);d-=.0018f*bell(al-.0035f,.0046f)*sstep(0,.010f,w); // まぶたのふちを厚く
-  d+=.0015f*bell(y-(up+.0105f),.0034f)*sstep(1.05f,.6f,std::fabs(x)/A)*sstep(0,.012f,w);d=smax(d,-std::max(al,-w),.0030f);} // 二重の溝と、目の開き
+  d=smin(d,len(e)-(ER+.0004f),.034f);float al=std::max(std::max((y-up),(-y-lo))*.8f,std::fabs(x)-A);d-=.0011f*bell(al-.0035f,.0050f)*sstep(0,.010f,w); // まぶたのふちを厚く
+  d+=.0010f*bell(y-(up+.0105f),.0034f)*sstep(1.05f,.6f,std::fabs(x)/A)*sstep(0,.012f,w);d=smax(d,-std::max(al,-w),.0030f);} // 二重の溝と、目の開き
  return d;}
 static V3 earAx(){return norm(V3(-.70f,.44f,.34f));} // (u,v,z)
 static float uniEar(V3 q){V3 b(.022f,.036f,.040f),a=earAx();V3 r=q-b;const float L=.142f;float t=dot(r,a)/L;V3 o=norm(V3(.35f,.62f,.52f));o=norm(o-a*dot(o,a));V3 s=cross(a,o);float x=dot(r,s),y=dot(r,o),tc=clamp(t,-.05f,1.f);
