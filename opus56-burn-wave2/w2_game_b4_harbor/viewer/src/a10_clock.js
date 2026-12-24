@@ -14,7 +14,7 @@ export class Clock {
   warm() { }
   get waits() { const { G } = this.x; return G.phase === 'play' && G.next < 0 && this.auto !== G.loops; }
   get busy() { return this.t >= 0 || this.waits; }
-  hit(x, y, tS) { const { scr, cam } = this.x; let b = null, bd = 1; for (const f of this.faces) { const d = f.p.distanceTo(cam.position); if (tS < d - 2.2 || D.subVectors(cam.position, f.p).dot(f.n) < 0) continue; const s = scr(f.p); if (s.z <= 0) continue; const r = Math.max(24, f.r * 1.15 * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) / s.z), k = Math.hypot(s.x - x, s.y - y) / r; if (k < bd) { bd = k; b = f; } } return b; }
+  hit(x, y, tS) { const { scr, cam } = this.x; let b = null, bd = 1; for (const f of this.faces) { const d = f.p.distanceTo(cam.position); if (tS < d - 2.2 || D.subVectors(cam.position, f.p).dot(f.n) < 0) continue; const s = scr(f.p); if (s.z <= 0) continue; const r = Math.max(28, f.r * 1.15 * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) / s.z), k = Math.hypot(s.x - x, s.y - y) / r; if (k < bd) { bd = k; b = f; } } return b; }
   touch(f) {
     const { G, sound, sparks, view, lightGroup } = this.x; sparks.burst([f.p.x + f.n.x * .4, f.p.y, f.p.z + f.n.z * .4], 14, 1.2, .5, .02 + f.p.distanceTo(this.x.cam.position) * .0014, 75, 1.6); this.tick(1);
     if (G.phase === 'play' && f.u && !G.lit.has(f.u.g)) { G.litAt = f.p.clone(); lightGroup(f.u.g, f.u.c); }
