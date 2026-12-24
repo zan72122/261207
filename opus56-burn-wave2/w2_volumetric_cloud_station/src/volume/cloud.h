@@ -25,7 +25,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; 
   std::vector<float> top2,thk2,puf2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
   Grid3<H4> lfar,lnear; bool lit=false; std::vector<float> gl;int gn=0;float gx=0,gc=1; // 地上の明かりの面放射
   Grid3<WakeCell> wake; bool hasWake=false; std::vector<Puff> puffs; Box3 puffBB; std::vector<std::vector<uint16_t>> puffBin;V3 pbLo;float pbC=6;int pbx=0,pby=0,pbz=0;
-  bool mistOn=false, hazeOn=false; float mistAmt=1; float hazeB=2.6e-5f; Box3 mistBB;
+  bool mistOn=false, hazeOn=false; float mistAmt=1; float hazeB=2.6e-5f; Box3 mistBB; V3 bowP,bowD;
   float yTop=1700,yBot=-420;
   void build(const World&,const Sky&,const std::string&cache,bool lite=false);
   void buildWake(const std::string&cache); void buildPuffs();
