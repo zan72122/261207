@@ -35,7 +35,7 @@ rule ConchFountain() { bake("ConchF") { cyl(r=2.6,h=.55,n=40,mat="w2_cream") lat
 rule PortMain() { zone("R2_west/A")
   path S { PtsQ() } LQ=pathlen("S") along S(step=2.3) { roty(-90) tintrnd(.04,.008,8) QuayPanel(irnd(0,3)) }
   along S(step=9,start=4,x=1.0) { roty(-90) [ Post(3.4,70,5) tag("small","quay lamp") ] }
-  path Q3 { PtsQ(3.0) } sweep Q3(profile="deck",w=5.2,h=.2,yoff=-.12,step=1.5,mat="w2_pave") for e=-1..1 step 2 { sweep Q3(profile="ribbon",w=.18,h=.03,xoff=.9+e*.46,yoff=.085,step=1.5,mat="limestone_dark") } tag("trace","cart ruts along the quay")
+  path Q3 { PtsQ(3.0) } sweep Q3(profile="deck",w=5.2,h=.2,yoff=-.09,step=1.5,mat="w2_pave") for e=-1..1 step 2 { sweep Q3(profile="ribbon",w=.18,h=.03,xoff=.9+e*.46,yoff=.115,step=1.5,mat="limestone_dark") } tag("trace","cart ruts along the quay")
   # warehouse row, front to the water; the customs tower breaks the roof line
   for q=0..7 { x=-146+q*8.6 [ at(x,H(x,-108)+.05,-103.8) tintrnd(.05,.012,10) if q==4 { Campanile(0) tag("mid","customs tower") } else if q==1 { HCourt(1) tag("mid","sailors' court") } else if x<-84 { scale(1,rnd(.94,1.1),1) Ware(sel(q,0,1,2,1,0,0,2,1)) tag("mid","warehouse") } ] }
   for q=0..3 { x=sel(q,-137,-114,-94,-49) [ at(x,H(x,-100.4),-100.4) roty(sel(q,-12,10,24,-20)) Crane() tag("mid","tread-wheel crane") ] }
