@@ -10,7 +10,7 @@ static inline float sq(float x){return __builtin_sqrtf(x);}static inline float f
 static const int KP=6;
 static inline float mix_(float m){return .0034f-.0026f*m;}static u32 seed=1;static inline float rnd(){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return (seed&0xffffff)/16777216.f;}
 // ---------- (1) 溶け
-struct Melt{int n,t;float*p0,*ps,*c,*D,*o;u32*ix;float*m,*pos,*nor,*wet;float sink,melted;int active;float maxY;float*tmp;float floorY,fig;u32*nid;float*nf_;int nn;float*nt,*ns;float front;float*kq;short*km;float*bp;int*ki;int nk;float hx,hz,rc,rs,box;};static Melt M[4];
+struct Melt{int n,t;float*p0,*ps,*c,*D,*o;u32*ix;float*m,*pos,*nor,*wet;float sink,melted;int active;float maxY;float*tmp;float floorY,fig;u32*nid;float*nf_;int nn;float*nt,*ns;float front;float*kq;short*km;float*bp;int*ki;int nk;float hx,hz,rc,rs,box,smin;};static Melt M[4];
 EX Melt* meltInit(int k,int n,int t){Melt&a=M[k];a.n=n;a.t=t;a.p0=(float*)alloc(n*12);a.ps=(float*)alloc(n*12);a.c=(float*)alloc(n*12);a.D=(float*)alloc(n*4);a.o=(float*)alloc(n*4);a.ix=(u32*)alloc(t*12);a.m=(float*)alloc(n*4);a.pos=(float*)alloc(n*12);a.nor=(float*)alloc(n*12);a.wet=(float*)alloc(n*8);a.tmp=(float*)alloc(n*4);a.sink=0;a.melted=0;a.active=0;return &a;}
 // 枝分かれの骨組み: nt[12] = {軸x,y,z, 親, Tin, Tout, 太さ, 接地, 残す, 座り込み, 平均半径, -}  ns[12] = {溶けた割合q, 外側に残る長さE, 溶けた長さC, 先端x,y,z, 子の最小q, -, いまの軸x,y,z, 縮み}
 EX Melt* meltTree(int k,int nn){Melt&a=M[k];a.nn=nn;a.nid=(u32*)alloc(a.n*4);a.nf_=(float*)alloc(a.n*4);a.nt=(float*)alloc(nn*48);a.ns=(float*)alloc(nn*48);a.front=0;return &a;}
@@ -33,7 +33,7 @@ EX float meltStep(int k,float dt,const float*hx,int nh,float ambient){Melt&a=M[k
  return dv*2.2e-4f;}
 // 形の更新: 細部→なめらか版→中軸 へ。全体は台座の溶けに合わせて沈む（浮いて見えない）
 EX void meltShape(int k){Melt&a=M[k];int n=a.n;float mb=0;int nb=0;for(int i=0;i<n;i+=7)if(a.p0[i*3+1]<a.maxY){mb+=cl(a.m[i]/(a.D[i]+.004f));nb++;}
- float b=nb?mb/nb:0;float tgt=cl((b-.12f)/.80f);tgt=tgt*tgt*(3-2*tgt)*.985f;a.sink+=(tgt-a.sink)*.12f;float sy=1-a.sink,wx=1+.16f*a.sink;float fl=cl((a.sink-.16f)/.66f);fl=fl*fl*(3-2*fl);float fR=cl((a.sink-.06f)/.62f);fR=fR*fR*(3-2*fR);const float rc=a.rc,rs=a.rs;/* fR: 台の角が丸まり、縁から薄くなる（本物の氷の板は角と縁が先に痩せる） */
+ float b=nb?mb/nb:0;float tgt=cl((b-.12f)/.80f);tgt=mx(tgt*tgt*(3-2*tgt)*.985f,a.smin);/* smin: 像が溶けているあいだも、台は一緒に痩せる */a.sink+=(tgt-a.sink)*.12f;float sy=1-a.sink,wx=1+.16f*a.sink;float fl=cl((a.sink-.16f)/.66f);fl=fl*fl*(3-2*fl);float fR=cl((a.sink-.06f)/.62f);fR=fR*fR*(3-2*fR);const float rc=a.rc,rs=a.rs;/* fR: 台の角が丸まり、縁から薄くなる（本物の氷の板は角と縁が先に痩せる） */
  const float*p0=a.p0,*ps=a.ps,*c=a.c;float*P=a.pos;if(a.hx<=0){for(int i=0;i<n;i++)if(p0[i*3+1]<a.floorY-.03f){a.hx=mx(a.hx,fabsf_(rc*p0[i*3]-rs*p0[i*3+2]));a.hz=mx(a.hz,fabsf_(rs*p0[i*3]+rc*p0[i*3+2]));}}const float hx=a.hx*wx,hz=a.hz*wx;
  // 台の上の像: 細い枝（角・耳・脚・尾・羽根の先・花びら）は骨組みに沿って先端から消える。胴・首・頭は、あらかじめ計算した「なめらかに痩せて台の上の丸い山になる」姿をたどる
  const float F=a.floorY,fr=a.front,S1=cl((fr-.62f)/.52f),RY=1-.985f*S1*S1*(3-2*S1),RX=1-.30f*S1*S1*(3-2*S1),fx=mx(cl(fr*7.f),cl((a.fig-.08f)*4.f))/* 足が台につく所: 像が姿を保ったままでも、溶けるにつれて台の面を下げ、足先は面の中まで続ける（台の上に破片を残さない） */,Fc=F-.031f*mx(cl(fr*4.f),fx),tg=cl((fr-.03f)/.97f);float*S=a.ns;const float*nt=a.nt;const float cx=a.nn?nt[12]:0,cz=a.nn?nt[14]:0;const bool on=a.nn&&fr>0;

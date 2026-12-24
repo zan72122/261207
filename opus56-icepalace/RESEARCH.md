@@ -76,6 +76,8 @@
 | 爪の根元の白い半月（爪半月）は爪母の見えている部分。桃色の爪床と白い先端の間に、約1〜1.5mmの色の濃い帯がある | [PubMed The lunula](https://pubmed.ncbi.nlm.nih.gov/8647987/) ／ [Cleveland Clinic](https://my.clevelandclinic.org/health/body/nail-anatomy) | 爪の描き分け（甘皮・半月・桃色・先の白） |
 | 睡蓮の花びらは8枚以上がらせん状に付き、広い披針形から倒卵形。星形の品種では24〜32枚 | [SEINet Nymphaeaceae](https://biokic3.rc.asu.edu/seinet/ecoflora/portal/taxa/index.php?tid=4462) ／ [NParks](https://www.nparks.gov.sg/florafaunaweb/flora/8/7/8735) | 氷の睡蓮の花びら（中ほどがふくらみ、先が細くなる形）。**先のとがり具合は出典が見つからず想像** |
 | 氷のホテルでは、川から切り出した気泡もひびも少ない澄んだ氷の塊を積み、雪と氷を混ぜた「スナイス」を目地に使う | [ICEHOTEL](https://www.icehotel.com/the-story) ／ [Wikipedia](https://en.wikipedia.org/wiki/Icehotel_(Jukkasj%C3%A4rvi)) ／ [HowStuffWorks](https://howstuffworks.com/ice-hotel.htm) | 窓の氷れんがと白い目地。**れんがの寸法のばらつき・段の波打ち・縦の引っかきは、原画の写真を見て起こした**（文献の裏づけなし） |
+| 水を含んだ雪は、丸い粒が氷の橋でつながった塊（clustered rounded grains）になり、とけて凍ることをくり返すと多結晶の粒や硬い殻になる | [積雪の国際分類 2009（UNESCO）](https://unesdoc.unesco.org/ark:/48223/pf0000186462) ／ [Colbeck の分類](https://www.inscc.utah.edu/~campbell/snowdynamics/reading/Colbeck.pdf) （検索結果の抜粋で確認） | 雪の溶け縁を、つるりとした膜から「粒の集まりと、粒で欠ける縁」へ作り直した。**粒の大きさ（約4〜10mm）は出典で確認できず、見た目で決めた** |
+| 金糸の刺繍は、金属の糸や撚り紐を布の上に置いて細い糸で留め（コーチング）、葉などは下に詰め物をして盛り上げる | [王立刺繍学校の見本布 1912年](https://collections.royal-needlework.org.uk/object-rsn-302) ／ [EGA](https://egausa.org/embroidery-techniques-from-around-the-world-goldwork/) （検索結果の抜粋で確認） | 裾の蔓と葉、花びら飾りの縁の撚り紐を、高さと糸目のある形に。**ドレスの裾に使った実例は見つからず、柄と配置は想像** |
 
 自作（出典なし）：彫刻の溶け姿（溶ける順を決める骨組みの木と、部品の切り口のふた）、薄れる台のレンズ形、雪の溶け縁と岸の小石、苔のこぶ、水際の濡れ色、石をよける浅い水、桜の樹皮の凹凸。馬の**伏せ姿勢の脚のたたみ方は、2回検索しても直接の資料が見つからず**、原画の写真と一般的な骨格から起こした
 
