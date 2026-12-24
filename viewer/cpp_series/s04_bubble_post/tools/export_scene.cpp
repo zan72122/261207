@@ -30,9 +30,12 @@ static vec3 ambL(vec3 d){vec3 e=envL(vec3(d.x,std::fabs(d.y),d.z));if(d.y<0)e=mi
 struct Light{vec3 E{0};vec3 L[4];vec3 Li[4];int n=0;};
 static Light lightAt(vec3 p,vec3 n,uint32_t seed,int rays,float wrap,bool shadows){
   Light o;Scene&S=*gS;Rng r(seed*2654435761u+17);p+=n*.0008f;
-  auto add=[&](vec3 L,vec3 E,float dist){float c=sat((dot(n,L)+wrap)/(1+wrap));if(c<=0)return;if(shadows&&occluded(p,L,dist))return;o.L[o.n]=L;o.Li[o.n]=E;o.n++;o.E+=E*(c*INVPI);};
-  add(S.sun.dir,S.sun.E,400);
-  for(auto&q:S.quads){if(o.n>3)break;vec3 w=q.c-p;float d2=length2(w);if(d2>36)continue;vec3 L=normalize(w);float ce=std::max(0.f,dot(q.n,-L));ce=std::pow(ce,1.f+2*(1-q.spread));add(L,q.L*(q.area*ce/(d2+q.area)),std::sqrt(d2)*.95f);}
+  // 灯りの並びは頂点によらず固定する(肌で隣どうしを均せるように)
+  {vec3 L=S.sun.dir;float c=sat((dot(n,L)+wrap)/(1+wrap)),vis=c>0?1.f:0.f;if(c>0&&shadows){Frame fs(L);int hit=0;for(int k=0;k<12;k++){vec3 d=normalize(L+(fs.t*(2*r.f()-1)+fs.b*(2*r.f()-1))*.05f);if(occluded(p,d,400))hit++;}vis=1-hit/12.f;}
+    o.L[0]=L;o.Li[0]=S.sun.E*vis;o.n=1;o.E+=o.Li[0]*(c*INVPI);}
+  for(auto&q:S.quads){if(o.n>3)break;vec3 w=q.c-p;float d2=length2(w);if(d2>36)continue;vec3 L=normalize(w);float ce=std::max(0.f,dot(q.n,-L));ce=std::pow(ce,1.f+2*(1-q.spread));float c=sat((dot(n,L)+wrap)/(1+wrap));
+    float vis=c>0?1.f:0.f;if(shadows&&c>0){int hit=0;for(int k=0;k<12;k++){vec3 d=q.c+q.u*(2*r.f()-1)+q.v*(2*r.f()-1)-p;float len=length(d);if(occluded(p,d*(1/len),len*.95f))hit++;}vis=1-hit/12.f;}
+    vec3 E=q.L*(q.area*ce/(d2+q.area))*vis;o.L[o.n]=L;o.Li[o.n]=E;o.n++;o.E+=E*(c*INVPI);}
   Frame f(n);vec3 a(0);for(int i=0;i<rays;i++){vec3 h=cosHemi({(i+r.f())/rays,r.f()});vec3 d=f.toWorld(h);if(shadows&&occluded(p,d,3))a+=ambL(d)*.22f;else a+=ambL(d);}
   o.E+=a*(1.f/std::max(1,rays));return o;}
 static vec3 shade(const Surf&s,const Light&l,vec3 n,vec3 v){
@@ -56,7 +59,9 @@ void renderScene(Scene&S,const Camera&cam,const RenderOpts&o){
   gEnv.resize(EW*EH);pfor(EH,[&](size_t j){for(int i=0;i<EW;i++){float th=PI*(j+.5f)/EH,ph=2*PI*(i+.5f)/EW;gEnv[j*EW+i]=S.env(vec3(std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph)));}});
   // 影の形状: 静止した不透明の三角形メッシュ
   gDev=rtcNewDevice(nullptr);gOcc=rtcNewScene(gDev);
-  for(auto&g:S.geos){if(g->type!=0||g->mesh.F.empty())continue;const Material&m=S.mats[g->mat];if(m.kind!=MK::SURFACE||m.name=="tulle"||m.name=="lace"||m.name=="cornea")continue;
+  std::vector<std::pair<size_t,float>> dup;
+  for(auto&g:S.geos){if(g->type!=0||g->mesh.F.empty())continue;
+    {std::pair<size_t,float> k{g->mesh.P.size(),g->mesh.P[0].x};if(std::find(dup.begin(),dup.end(),k)!=dup.end())continue;dup.push_back(k);} // 二重に組まれた肌が自分に影を落とさないようにconst Material&m=S.mats[g->mat];if(m.kind!=MK::SURFACE||m.name=="tulle"||m.name=="lace"||m.name=="cornea")continue;
     Mesh&M=g->mesh;auto e=rtcNewGeometry(gDev,RTC_GEOMETRY_TYPE_TRIANGLE);float*vb=(float*)rtcSetNewGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,12,M.P.size());memcpy(vb,M.P.data(),M.P.size()*12);uint32_t*ib=(uint32_t*)rtcSetNewGeometryBuffer(e,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,12,M.F.size());memcpy(ib,M.F.data(),M.F.size()*12);rtcCommitGeometry(e);rtcAttachGeometry(gOcc,e);rtcReleaseGeometry(e);}
   rtcCommitScene(gOcc);
   F=fopen((o.out+".scene").c_str(),"wb");
@@ -84,14 +89,21 @@ void renderScene(Scene&S,const Camera&cam,const RenderOpts&o){
       std::vector<uint32_t> C(M.P.size(),0xff808080u);std::vector<float> thick;
       if(m.kind==MK::FILM){thick.resize(M.P.size());for(size_t v=0;v<M.P.size();v++){Hit h=mk(wp(M.P[v]),M.P[v],wn(M.N[v]),wn(M.N[v]),vec2(),vec4(),ia);thick[v]=m.thick(h);}}
       else{int rays=shared?0:(M.P.size()>300000?20:40);
+        // 姫と郵便屋さんの肌は、受けた光を隣の頂点と均してから色にする(点描状のむらと硬い影の段を防ぐ)
+        bool soft=!shared&&m.name=="skin";std::vector<Light> LL;std::vector<std::vector<uint32_t>> nb;
+        if(soft){LL.resize(M.P.size());pfor(M.P.size(),[&](size_t v){vec3 n=wn(M.N[v]);LL[v]=lightAt(wp(M.P[v]),n,v+gi*7919,96,.3f,true);},64);
+          nb.resize(M.P.size());for(auto&f:M.F)for(int k=0;k<3;k++){nb[f[k]].push_back(f[(k+1)%3]);nb[f[k]].push_back(f[(k+2)%3]);}
+          for(int iter=0;iter<24;iter++){auto Q=LL;pfor(LL.size(),[&](size_t v){if(nb[v].empty())return;vec3 E(0),Li[4]={vec3(0),vec3(0),vec3(0),vec3(0)};for(auto j:nb[v]){E+=Q[j].E;for(int k=0;k<4;k++)Li[k]+=Q[j].Li[k];}float w=1.f/nb[v].size();LL[v].E=mix(Q[v].E,E*w,.7f);for(int k=0;k<4;k++)LL[v].Li[k]=mix(Q[v].Li[k],Li[k]*w,.7f);},256);}}
         pfor(M.P.size(),[&](size_t v){if(at[v].second<0)return;vec3 po=M.P[v],p=wp(po),n=wn(M.N[v]);vec3 vd=shared?n:viewDir(p);if(thinName(m.name)&&dot(n,vd)<0)n=-n;
           Hit h=mk(p,po,n,vd,M.UV.size()>v?M.UV[v]:vec2(),M.A.size()>v?M.A[v]:vec4(),ia);h.prim=at[v].first;h.bary=vec3(at[v].second==0,at[v].second==1,at[v].second==2);h.u=h.bary.y;h.v=h.bary.z;Surf s=evalS(m,h);
           Light l;if(shared){ // 共有する実体は「上向きの日なた」を基準にする
-              vec3 up=normalize(vec3(n.x*.4f,1,n.z*.4f));l=lightAt(vec3(0,200,0),up,v,8,.3f,false);vd=up;n=up;}
+              vec3 up=normalize(vec3(n.x*.4f,1,n.z*.4f));l=lightAt(vec3(0,200,0),up,v,8,.3f,false);l.E=l.E*.72f;vd=up;n=up;}
+            else if(soft)l=LL[v];
             else l=lightAt(p,n,v+gi*7919,rays,(m.name=="skin"||m.name=="caruncle")?.3f:0.f,m.name!="land"||length(vec2(p.x,p.z))<12);
           if(m.name=="skin")l.E=l.E*vec3(1.04f,1.0f,.97f);
+          if(m.name=="ivorySatin"||m.name=="tulle")l.E=l.E*1.45f+vec3(.10f,.10f,.11f); // 膜の内側で回り込む光の代わり
           vec3 sn=shared?n:(s.sss?n:(dot(s.n,n)>.3f?s.n:n));vec3 c=shade(s,l,sn,vd);
-          if(!shared&&length2(S.fogBeta)>0){float d=length(p-gCam);if(d>8){vec3 T=vexp(S.fogBeta*(-d*std::exp(-std::max(p.y,0.f)/S.fogH)));c=c*T+S.fogCol(normalize(p-gCam))*(vec3(1)-T);}}
+          if(!shared&&length2(S.fogBeta)>0){float d=length(p-gCam);if(d>8){vec3 T=vexp(S.fogBeta*(-.45f*d*std::exp(-std::max(p.y,0.f)/S.fogH)));c=c*T+S.fogCol(normalize(p-gCam))*(vec3(1)-T);}}
           C[v]=tone(c,s.alpha);},128);}
       std::vector<vec3> P=M.P,N=M.N;for(auto&p:P)p=wp(p);for(auto&n:N)n=wn(n);
       std::vector<vec2> uv=M.UV;uv.resize(M.P.size());std::vector<vec4> A=M.A;A.resize(M.P.size());
@@ -101,7 +113,8 @@ void renderScene(Scene&S,const Camera&cam,const RenderOpts&o){
         Hit h=mk(p,po,n,vd,vec2(mix(c.A[i].x,c.A[i].y,.5f),.5f),c.A[i],ia);h.curve=true;h.T=T;h.prim=i;Surf s=evalS(m,h);
         Light l=lightAt(shared?vec3(0,200,0):p,shared?vec3(0,1,0):n,i,shared?4:12,1.f,false);
         vec3 E=l.E;vec3 sp(0);if(m.kind==MK::HAIR){E=ambL(n)*.55f;for(int k=0;k<l.n;k++){vec3 L=l.L[k],Li=l.Li[k];if(!shared&&occluded(p+L*.006f,L,3))Li=Li*.3f;float tl=dot(T,L),tv=dot(T,vd),sl=std::sqrt(std::max(0.f,1-tl*tl)),sv=std::sqrt(std::max(0.f,1-tv*tv));E+=Li*(sl*INVPI*.6f);sp+=Li*(std::pow(sat(sl*sv-tl*tv),40.f)*.10f);}}
-        vec3 cc=s.base*E*(m.kind==MK::HAIR?1.25f:1.f)+(s.base*.7f+vec3(.02f))*sp;col[i]=tone(cc,1);},256);
+        vec3 cc=s.base*E*(m.kind==MK::HAIR?1.2f:1.f)+(s.base*.7f+vec3(.02f))*sp;
+        if(m.kind==MK::HAIR&&m.name=="hair")cc=mix(cc,vec3(1.f,.95f,.60f)*lum(cc),.5f);col[i]=tone(cc,1);},256);
       std::vector<vec4> P=c.P;if(I&&!shared){float sc=length(I->x.c0);for(auto&p:P)p=vec4(I->x.pt(p.xyz()),p.w*sc);}
       vec(P);vec(c.I);vec(c.A);vec(col);}
     else {std::vector<uint32_t> col(g.sph.P.size());std::vector<vec4> P=g.sph.P;
