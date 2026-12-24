@@ -283,10 +283,10 @@ def tube(path,rad,sides=4,phase=0):
     an=np.arange(sides)*2*np.pi/sides+phase; P=path[:,None]+(np.cos(an)[None,:,None]*a[:,None]+np.sin(an)[None,:,None]*b[:,None])*np.asarray(rad)[:,None,None]; Nn=(np.cos(an)[None,:,None]*a[:,None]+np.sin(an)[None,:,None]*b[:,None])
     i=np.arange((n-1)*sides).reshape(n-1,sides); j=np.roll(i,-1,1); f=np.stack([i,j,j+sides,i+sides],-1).reshape(-1,4); T=np.repeat(t[:,None],sides,1); return P.reshape(-1,3),Nn.reshape(-1,3),T.reshape(-1,3),f
 tree=cKDTree(Y[Y[:,1]>cy-1]); hid=np.where(Y[:,1]>cy-1)[0]
-HP=[];HN=[];HF=[];HM={k:[] for k in morphs};HK=[];nv=0
+HP=[];HN=[];HO=[];HR=[];HF=[];HM={k:[] for k in morphs};HK=[];nv=0
 def add(path,rad,root_m,kind,sides=4,bl=None):
     global nv
-    P,Nn,T,f=tube(path,rad,sides); HP.append(P);HN.append(T);HF.append(f+nv); n=len(path)
+    P,Nn,T,f=tube(path,rad,sides); HP.append(P);HN.append(T);HO.append(Nn);HR.append(np.repeat(np.broadcast_to(rad,len(path)),sides));HF.append(f+nv); n=len(path)
     for k in morphs:
         d=np.repeat(root_m[k][None],n,0)
         if k=='blink' and bl is not None: d=d+bl
@@ -294,7 +294,7 @@ def add(path,rad,root_m,kind,sides=4,bl=None):
     HK.append(np.column_stack([np.full(len(P),kind),np.repeat(np.linspace(0,1,n),sides)])); nv+=len(P)
 def addv(path,rad,ii,kind,sides=5): # 縁に沿う線（根元ごとに別々の変形量を持つ）
     global nv
-    P,Nn,T,f=tube(path,rad,sides); HP.append(P);HN.append(T);HF.append(f+nv)
+    P,Nn,T,f=tube(path,rad,sides); HP.append(P);HN.append(T);HO.append(Nn*0);HR.append(np.repeat(np.broadcast_to(rad,len(path)),sides));HF.append(f+nv)
     for k in morphs: HM[k].append(np.repeat(morphs[k][ii],sides,0))
     HK.append(np.column_stack([np.full(len(P),kind),np.zeros(len(P))])); nv+=len(P)
 def lashes(s,upper):
@@ -364,9 +364,9 @@ bm=np.zeros(len(Y)) # 眉の下のやわらかな影
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; X_=np.linspace(.135,.535,60); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; dd=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2); tb_=np.linspace(0,1,60); wd_=np.interp(tb_,[0,.22,.45,.72,1],[.0165,.0235,.0220,.0150,.0075]); am_=np.interp(tb_,[0,.12,.32,.62,.86,1],[.18,.50,.86,.80,.56,.16]); bm=np.maximum(bm,(am_[None]*np.exp(-(dd/wd_[None])**2)).max(1)*(Y[:,2]>c[2]-.5)) # 眉頭は淡く広く、眉山で濃く、眉尻へ細く消える
 print('lash verts',nl,'brow verts',nv-nl)
-hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
+hair=dict(p=np.vstack(HP),t=np.vstack(HN),o=np.column_stack([np.vstack(HO),np.concatenate(HR)/.0030]),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC
-out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),nail=NLc,browm=bm,lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
+out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),nail=NLc,browm=bm,lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],o=hair['o'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
  eyes={s:(M(c),r*SC) for s,(c,r) in eyes.items()},bones=bones,J={k:M(v) for k,v in J.items() if v is not None},Jt={k:M(v) for k,v in Jt.items() if v is not None},parent={b:rig[b]['parent'] for b in bones},
  base=M(x),baseN=normals(x,q),baseQ=q,baseW=Wm,tip=M(NT),helpers={k:np.unique(v) for k,v in g.items() if k.startswith('helper')},Hq={k:v for k,v in g.items() if k in('helper-hair','helper-skirt','helper-tights')})
 pickle.dump(out,open('build/skin.pkl','wb')); print('eye',out['eyes'],'neck',out['J']['neck_01'],'head',out['J']['head'],'waist',out['J']['spine_01'],'H',out['Y'][:,1].max())
