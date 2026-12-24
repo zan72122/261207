@@ -38,6 +38,12 @@ if 'shells' in what:
 if 'creatures' in what:
     for f in sorted(glob.glob(f'{TMP}/cr_*.npz')):
         k = os.path.basename(f)[3:-4]; z = load('cr_' + k); c, s = smooth_irr(z['I'].astype(np.int64), z['N'], z['c'], z['s'], z['a'], z['ok'], 1); X = disp(c); mk = sorted(set(z['m'].tolist())); pr = params(np.array([mk.index(m) for m in z['m']]), mk); pr[:, 0] = np.maximum(pr[:, 0], .3); pr[:, 3] = .5 if k.startswith('jelly') else 0; put('cr_' + k, z['P'], z['N'], z['I'], X, lit_(c, s), pr, grp='creatures')
+        if k in ('anthiasA', 'anthiasB', 'silver', 'tangA', 'tangB'):      # 遠い群れのための軽い形
+            I = z['I'].astype(np.int64); sz = np.ptp(z['P'], axis=0).max(); lt = lit_(c, s)
+            for e_ in (.004, .007, .011, .016, .024, .035, .05):
+                J, _ = simp([0, len(I)], I, z['P'], np.c_[z['N'], X, lt], [.02] * 3 + [.25] * 4, [e_ * sz], sloppy=1)
+                if len(J) < .24 * len(I): break
+            print(k, len(I), '→', len(J), e_); put('cr_' + k + '_l', z['P'], z['N'], J, X, lt, pr, grp='creatures')
     tick(t0, 'creatures')
 if 'princess' in what:
     def tx(k, dark=False, q=92):

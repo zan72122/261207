@@ -39,15 +39,17 @@ function mat(mv, inst, fogk = 1) {
 }
 const R01 = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 class School {
-  constructor(it, geo, kind, n, o) {
+  constructor(it, geo, kind, n, o, lite) {
     this.it = it; this.id = it.id; this.n = n; this.kind = kind; const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.instanceCount = n; const S = new Float32Array(n * 4), Q = new Float32Array(n * 4); this.S = S;
     for (let i = 0; i < n; i++) { S[i * 4] = R01() - .5; const r = R01() + R01() - 1; S[i * 4 + 1] = r; S[i * 4 + 2] = (R01() + R01() - 1); const e = 1 - Math.pow(Math.abs(S[i * 4]) * 2, 2.2) * .7; S[i * 4 + 1] *= e; S[i * 4 + 2] *= e; Q[i * 4] = R01() * 6.28; Q[i * 4 + 1] = .8 + R01() * .5; Q[i * 4 + 2] = o.sc * (.8 + .4 * R01()); }
-    g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); this.m = mat(MOVE[kind] || 0, true, o.fogk || 1); this.o = new THREE.Mesh(g, this.m); this.o.frustumCulled = false; this.o.name = 'school:' + it.id; this.sc = o.sc;
+    g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); this.m = mat(MOVE[kind] || 0, true, o.fogk || 1); this.o = new THREE.Mesh(g, this.m); this.o.frustumCulled = false; this.o.name = 'school:' + it.id; this.sc = o.sc; this.far = null; if (lite) { const l = new THREE.InstancedBufferGeometry(); l.index = lite.index; for (const k in lite.attributes) l.setAttribute(k, lite.attributes[k]); l.setAttribute('aS', g.attributes.aS); l.setAttribute('aQ', g.attributes.aQ); l.instanceCount = n; this.far = new THREE.Mesh(l, this.m); this.far.frustumCulled = false; this.far.name = 'school:' + it.id; this.far.visible = false; } this.ball = new THREE.Sphere();
     this.home = { c: new THREE.Vector3(...o.c), rx: o.rx, rz: o.rz, h: o.h, sp: o.sp, w: o.w, th: o.th ?? .35 }; this.cur = { ...this.home, c: this.home.c.clone() }; this.ph = R01() * 6.28; this.dir = o.dir || 1; this.t = 0; this.fest = null; this.gl = 0; this.lag = new THREE.Vector3().copy(this.home.c);
   }
   at(i, out) { const S = this.S, a = this.cur, th = this.ph + S[i * 4] * a.sp, k = 1 + S[i * 4 + 1] * a.th; return out.set(a.c.x + Math.sin(th) * a.rx * k, a.c.y + S[i * 4 + 2] * a.h, a.c.z + Math.cos(th) * a.rz * k); }
   points(f) { const v = new THREE.Vector3(), n = Math.min(this.n, 28); for (let i = 0; i < n; i++) f(this.at(i, v), this.sc * .7); }
   react() { this.t = 9; this.gl = 1; }
+  // 見えない群れは描かず、遠い群れは軽い形で描く
+  lod(fr, eye) { const a = this.cur; this.ball.center.copy(a.c); this.ball.radius = Math.hypot(Math.max(a.rx, a.rz) * (1 + a.th), a.h * 1.4) + this.sc * 1.5; const on = fr.intersectsSphere(this.ball), near = Math.max(eye.distanceTo(a.c) - Math.max(a.rx, a.rz) * (1 + a.th), 0) < this.sc * 26; this.o.visible = on && (near || !this.far); if (this.far) this.far.visible = on && !near; }
   update(dt, T, pr) {
     const h = this.home, c = this.cur; let c1 = h.c, rx = h.rx, rz = h.rz, hh = h.h, sp = h.sp, w = h.w, th = h.th, r = .55; if (this.fest) { const f = this.fest; c1 = f.c; rx = rz = f.r; hh = f.h; sp = f.sp; w = f.w; th = .16; r = .8; } else if (this.t > 0) { this.t -= dt; const R = 1.5 + this.sc * 5; this.lag.set(pr.x, pr.y + 1.25 + this.sc * 1.2, pr.z); c1 = this.lag; rx = rz = R; hh = .35 + this.sc * 1.4; sp = 6.28; w = 1.5 / (1 + this.sc * 2); th = .22; r = 1.35; }
     const k = 1 - Math.exp(-r * dt); c.c.lerp(c1, k); c.rx += (rx - c.rx) * k; c.rz += (rz - c.rz) * k; c.h += (hh - c.h) * k; c.sp += (sp - c.sp) * k; c.w += (w - c.w) * k; c.th += (th - c.th) * k; this.ph += c.w * this.dir * dt; this.gl = damp(this.gl, 0, .7, dt); const u = this.m.uniforms; u.uC.value.copy(c.c); u.uR.value.set(c.rx, c.rz, c.h, c.sp); u.uPh.value = this.ph; u.uDir.value = this.dir; u.uTh.value = c.th; u.uGl.value = this.gl;
@@ -69,7 +71,7 @@ class Swimmer {
     this.o.position.copy(this.p); if (this.kind === 'manta' || this.kind === 'turtle') { const e = Math.atan2(pr.x - this.p.x, pr.z - this.p.z); this.rol = damp(this.rol || 0, -Math.sin(e - this.yaw) * (this.kind === 'manta' ? .62 : .35) * clamp((this.p.y - pr.y) / 5, 0, 1), 1.5, dt); } this.o.rotation.set(this.pit, this.yaw, this.rol || 0, 'YXZ'); this.o.scale.setScalar(s * this.vis); const u = this.m.uniforms; u.uTm.value = this.tm; u.uGl.value = this.gl; u.uSpd.value = Math.min(1, sp / 3);
   }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum();
 // 見た目の頭数の上限（遠い群れは間引く。CONVERSION.md に記録）
 const CAP = { silver: 170, anthiasA: 110, anthiasB: 110, tangA: 25, tangB: 25 };
 export class Creatures {
@@ -80,13 +82,14 @@ export class Creatures {
       if (it.type !== 'creature') continue; const nm = it.id.split('/')[1]; if (!nm || !it.id.startsWith('s6/')) continue; const k = kindOf(nm); if (!k || !G(k)) continue;
       if (it.id.includes('#')) { const m = it.member; this.add(new Swimmer(it.id, G(k), k, m.slice(0, 3), m[4], m[3], ROAM(k, m[4]))); continue; }
       const M = it.members; if (M) { M.forEach((m, i) => { if (!ind.has(it.id + '#' + i)) this.add(new Swimmer(it.id, G(k), k, m.slice(0, 3), m[4], m[3], { ...ROAM(k, m[4]), hidden: !it.interact })); }); continue; }
-      const a = it.spread.min, b = it.spread.max, n = Math.min(it.count, CAP[k] || 60), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; let rx = (b[0] - a[0]) * .36, rz = (b[2] - a[2]) * .36, h = (b[1] - a[1]) * .42; const sc = it.size; if (k === 'silver') { c[0] = 6 + sd * 7; c[1] = 15 + sd * 7; c[2] = -58 - sd * 22; rx = 13 + sd * 3; rz = 11 + sd * 2; h = 1.5; } else h = Math.min(h, k.startsWith('anthias') ? .95 : 1.4); this.add(new School(it, G(k), k, n, { c, rx, rz, h, sc, sp: k === 'silver' ? 2.3 : k.startsWith('anthias') ? 1.9 : 1.5, th: k === 'silver' ? .11 : .16, w: (k === 'silver' ? 1.5 : .9) / Math.max(rx, 3), dir: sd % 2 ? 1 : -1, fogk: 1 })); sd++;
+      const a = it.spread.min, b = it.spread.max, n = Math.min(it.count, CAP[k] || 60), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; let rx = (b[0] - a[0]) * .36, rz = (b[2] - a[2]) * .36, h = (b[1] - a[1]) * .42; const sc = it.size; if (k === 'silver') { c[0] = 6 + sd * 7; c[1] = 15 + sd * 7; c[2] = -58 - sd * 22; rx = 13 + sd * 3; rz = 11 + sd * 2; h = 1.5; } else h = Math.min(h, k.startsWith('anthias') ? .95 : 1.4); this.add(new School(it, G(k), k, n, { c, rx, rz, h, sc, sp: k === 'silver' ? 2.3 : k.startsWith('anthias') ? 1.9 : 1.5, th: k === 'silver' ? .11 : .16, w: (k === 'silver' ? 1.5 : .9) / Math.max(rx, 3), dir: sd % 2 ? 1 : -1, fogk: 1 }, G(k + '_l'))); sd++;
     }
     // 祝祭の時に母貝から生まれる小さな海馬
     this.baby = []; for (let i = 0; i < 14; i++) { const k = i % 2 ? 'seahorseG' : 'seahorseL'; if (!G(k)) break; const s = new Swimmer('baby' + i, G(k), k, [0, -5, 0], .26 + .05 * (i % 3), 0, { hidden: true }); this.baby.push(s); this.L.push(s); this.g.add(s.o); }
     this.pair = this.L.filter(s => s.kind && s.kind.startsWith('seahorse') && !s.hd && !s.id.startsWith('baby')).slice(0, 2);
   }
-  add(s) { this.L.push(s); this.g.add(s.o); const a = this.by.get(s.id) || []; a.push(s); this.by.set(s.id, a); }
+  lod(cam) { _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _f.setFromProjectionMatrix(_m); for (const s of this.L) if (s.lod) s.lod(_f, cam.position); }
+  add(s) { this.L.push(s); this.g.add(s.o); if (s.far) this.g.add(s.far); const a = this.by.get(s.id) || []; a.push(s); this.by.set(s.id, a); }
   react(id) { const a = this.by.get(id); if (!a) return false; a.forEach(s => s.react()); return true; }
   each(id, f) { (this.by.get(id) || []).forEach(s => s.points(f)); }
   guide(p) { this.pair.forEach((s, i) => { s.lead = p ? (s.lead || new THREE.Vector3()).copy(p).add(_v.set(i ? .5 : -.5, .35 + i * .25, 0)) : null; }); }
