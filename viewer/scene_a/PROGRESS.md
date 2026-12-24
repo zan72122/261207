@@ -37,3 +37,14 @@
 - index.html 37,279,668 バイト（gzip 配信なら約27.6MB）
 - 内訳（base64）：彫刻 14.4MB／広間 12.5MB／プリンセス 9.1MB／プログラムほか 約1.3MB
 - 観察への支障：初回の読み込みに回線次第で数秒〜数十秒かかる（20Mbpsで約11秒の計算）。読み込み後は通信しない。削減はしていない
+
+## 公開（2026-12-25 JST）
+- zan72122/261225 の main に 3d/scene_a/index.html（と .nojekyll）を配置済み（コミット 7598868）
+- リポジトリ上のファイルはローカルの成果物と一致（git blob c1b9d7526c42232189e8f8655f6aa80531f96e5d、sha256 542a6cff…7264）
+- **公開URLはまだ開けない**：https://zan72122.github.io/261225/3d/scene_a/ は HTTP 404。261225 が非公開で GitHub Pages が未有効のため
+  （このセッションからは公開設定の変更と Pages の有効化ができない）。URLからの再取得一致確認は未実施
+- 残り：261225 を公開にし（または非公開で Pages が使えるプランで）、Settings → Pages → Deploy from a branch → main / (root) を保存。
+  その後 URL を再取得して sha256 の一致を確認する
+
+STATUS: BLOCKED（公開の有効化待ち）
+公開URL（予定）：https://zan72122.github.io/261225/3d/scene_a/
