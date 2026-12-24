@@ -52,7 +52,7 @@ def registry():
     reg('bloomers',cloth,cloth.bloomers,1800,even=64)
     reg('boots',cloth,cloth.boots,(4600,3600),even=64)
     reg('skirt',cloth,cloth.skirt,15000,wc=.6,even=64)
-    reg('flakes',cloth,cloth.flakes,(20000,20000))
+    reg('flakes',cloth,cloth.flakes,(6400,7600))
     for modn in('head','hair','fur','ornament'):
         try: mod=__import__(modn)
         except ModuleNotFoundError as e:
@@ -92,7 +92,8 @@ def weld(u,ids,eps=.00025):
     for i in range(len(ro)): own[ri[i]:ri[i+1]]=order.get(int(ro[i]),-1)
     pos=X[:,:3].copy(); pos[np.abs(pos[:,0])<2e-6,0]=0; keep=~(pos[T][:,:,0]==0).all(1); T=T[keep]; own=own[keep]; K=len(ids); W=src[T]          # 中央の切り口のふたを外す
     ky=W.ravel()*K+np.repeat(own,3); ku,ki=np.unique(ky,return_index=True); val=X[T.ravel()[ki],3:]                                  # (点, 部品) ごとの色と法線
-    W,own,nd=cl.clean(pos,W,X[:,3:6],X[:,6:9],hmin=.00042,lmin=.00070,own=own,rounds=8); look=lambda v,o: val[np.searchsorted(ku,v*K+o)]
+    import head; ring=head.rho_of(pos).tolist()
+    W,own,nd=cl.clean(pos,W,X[:,3:6],X[:,6:9],hmin=.00042,lmin=.00070,own=own,rounds=8,ring=ring); look=lambda v,o: val[np.searchsorted(ku,v*K+o)]
     ks=np.unique(W.ravel()*K+np.repeat(own,3)); kv,ko=ks//K,ks%K; nv=len(X); cnt=np.bincount(kv,minlength=nv); seam=cnt>1; first=np.full(nv,10**9); np.minimum.at(first,kv,ko); at0=np.zeros((nv,X.shape[1]-3)); uv=np.unique(kv); at0[uv]=look(uv,first[uv])
     need=seam[W]&(own[:,None]!=first[W]); key=W*K+own[:,None]; uk,inv=np.unique(key[need],return_inverse=True); base=uk//K; m=len(uk); tr,co=np.nonzero(need)
     fn=np.cross(pos[W[:,1]]-pos[W[:,0]],pos[W[:,2]]-pos[W[:,0]]); ed=np.stack([np.linalg.norm(pos[W[:,(i+1)%3]]-pos[W[:,(i+2)%3]],axis=1) for i in range(3)],1); hh=np.linalg.norm(fn,axis=1)[:,None]/np.maximum(ed,1e-12)
@@ -108,25 +109,25 @@ def weld(u,ids,eps=.00025):
     P=np.r_[pos,np_]; AT=np.r_[at0,look(base,uk%K)]; TT=np.r_[W2,np.array(strips,dtype=np.int64).reshape(-1,3)]; ow=np.r_[own,np.full(len(strips),-1)]; print('  境目の掃除',nd,'帯',len(strips))
     u2,i2=np.unique(TT,return_inverse=True); return P[u2],i2.reshape(-1,3),from_oklab(AT[u2,:3]),norm(AT[u2,3:6]),ow
 WC={}   # 部品ごとの「色の見分けやすさ」の重み（全体の間引き用）
-def smear(V,T,lab,h0=.0006,d0=.15):
+def smear(V,T,lab,h0=.00036,d0=.15):
     """色の段差が太い三角形に広がった所（にじみ）"""
     a,b,c=V[T[:,0]],V[T[:,1]],V[T[:,2]]; e=np.stack([np.linalg.norm(b-a,axis=1),np.linalg.norm(c-b,axis=1),np.linalg.norm(a-c,axis=1)],1); h=np.linalg.norm(np.cross(b-a,c-a),axis=1)/np.maximum(e.max(1),1e-12); d=np.max([np.abs(lab[T[:,i]]-lab[T[:,(i+1)%3]]).sum(1) for i in range(3)],0); return (h>h0)&(d>d0)
-def global_simplify(V,T,C,N,w,target,wn=.012,free=None):
+def global_simplify(V,T,C,N,w,target,wn=.012,free=None,keep=None):
     """つないだ後の全体の間引き。w は頂点ごとの色の重み。色がにじんだ所は、まわりの点を固定してやり直す。free: にじみを見ない頂点（顔や目のように、もともと色がなめらかに変わる所）"""
     from scipy.spatial import cKDTree
-    L0=to_oklab(C); lab=L0*w[:,None]; A=np.concatenate([lab,N*np.minimum(w,.06)[:,None]/.06],1).astype(np.float32); c=V.mean(0); I=T.astype(np.uint32).ravel().copy(); lock=np.zeros(len(V),bool); lock0=V[:,0]==0; m0=smear(V,T,L0); base=cKDTree(V[T[m0]].mean(1)) if m0.any() else None
-    for it in range(6):
+    L0=to_oklab(C); lab=L0*w[:,None]; A=np.concatenate([lab,N*np.minimum(w,.06)[:,None]/.06],1).astype(np.float32); c=V.mean(0); I=T.astype(np.uint32).ravel().copy(); lock=np.zeros(len(V),bool) if keep is None else keep.copy(); lock0=V[:,0]==0; m0=smear(V,T,L0); base=cKDTree(V[T[m0]].mean(1)) if m0.any() else None
+    for it in range(9):
         dst=np.zeros_like(I); n=_simp(dst,I,(V-c).astype(np.float32).copy(order='C'),A.copy(order='C'),np.array([1,1,1,wn,wn,wn],np.float32),target*3,lock,64); T2=dst[:n].reshape(-1,3).astype(np.int64); m=smear(V,T2,L0)
         if free is not None: m&=~free[T2].all(1)
         if base is not None and m.any(): q=V[T2[m]].mean(1); k=np.nonzero(m)[0]; m[k[base.query(q)[0]<.0008]]=False
-        if not m.any() or it==5: break
+        if not m.any() or it==8: break
         P=V[T2[m]]; S=np.concatenate([P.reshape(-1,3),P.mean(1),(P+np.roll(P,1,1)).reshape(-1,3)/2]); d,_=cKDTree(S).query(V,distance_upper_bound=.0022); lock|=np.isfinite(d)
     print('  にじみ',int(m.sum()),'固定した点',int(lock.sum()),'回数',it+1); u,i=np.unique(T2,return_inverse=True); return V[u],i.reshape(-1,3),C[u],N[u]
 def mirror(V,T,C,N):
     V=V.copy();N=N.copy(); on=V[:,0]==0; N[on,0]=0; N=norm(N); n=len(V); m=np.arange(n)+n; m[on]=np.nonzero(on)[0]; V2=np.r_[V,V*[-1,1,1]];C2=np.r_[C,C];N2=np.r_[N,N*[-1,1,1]]; T2=np.r_[T,m[T][:,::-1]]; u,i=np.unique(T2,return_inverse=True); return V2[u],i.reshape(-1,3),C2[u],N2[u]
 def biggest(V,T,C,N):
-    nc,l=components(T,len(V)); ct=np.bincount(l[T[:,0]],minlength=nc); k=ct.argmax(); [print('  !! つながっていない塊を外した:',int(ct[i]),'枚 中心',V[l==i].mean(0).round(3)) for i in np.nonzero(ct>40)[0] if i!=k]; T=T[(l[T]==k).all(1)]; V,T,(C,N)=compact(V,T,[C,N]); return V,T,C,N
-LIMIT=149000   # この後の掃除と鏡写しで少しだけ増減する。15 万の内側に収める
+    nc,l=components(T,len(V)); ct=np.bincount(l[T[:,0]],minlength=nc); k=ct.argmax(); vol=np.bincount(l[T[:,0]],weights=(np.cross(V[T[:,0]],V[T[:,1]])*V[T[:,2]]).sum(1),minlength=nc); [print('  内側の空洞を埋めた' if vol[i]<0 else '  !! つながっていない塊を外した',int(ct[i]),'枚 中心',V[l==i].mean(0).round(3)) for i in np.nonzero(ct>40)[0] if i!=k]; T=T[(l[T]==k).all(1)]; V,T,(C,N)=compact(V,T,[C,N]); return V,T,C,N
+LIMIT=153400   # この後の掃除と折れ返り直しで 2% ほど減り、15 万の内側に収まる
 def main():
     out=sys.argv[1]; only=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2]!='all' else None; t=time.time(); parts=[]
     R={n:v for n,v in registry().items() if not only or n in only}
@@ -140,8 +141,8 @@ def main():
     import head,hair; pw=np.where(pw==.10,pw*hair.front(V),pw); pw=np.where(pw==R['skin'][3].get('gw',-1),pw*head.importance(V),pw) if 'skin' in R else pw
     soft=[i for i,(n,_) in enumerate(parts) if n in('skin','eyes','lashes','trims2') or n.startswith('hair')]; free=np.zeros(len(V),bool); free[T[np.isin(ow,soft)]]=True; free[T[ow<0]]=False      # 部品の境目の点は必ず見る
     n0=len(T); cnt=np.bincount(ow[ow>=0],minlength=len(ids)); print('half',n0,'strips',(ow<0).sum(),{ids[o]:int(c)*2 for o,c in zip(order,cnt)})
-    if n0*2>LIMIT: V,T,C,N=global_simplify(V,T,C,N,pw,LIMIT//2,free=free)
-    import clean as cl; V,T,C,N=cl.clean(V,T,C,N); V,T,C,N=mirror(V,T,C,N); V,T,C,N=repair(V,T,C,N); V,T,C,N=cl.untie(V,T,C,N); V,T,C,N=biggest(V,T,C,N)
+    if n0*2>LIMIT: ek=np.zeros(len(V),bool); ek[T[ow==next((k for k,o in enumerate(order) if ids[o]=='eyes'),-9)]]=True; ek&=head.iris(V); print('  動かさない瞳の点',int(ek.sum())); V,T,C,N=global_simplify(V,T,C,N,pw,LIMIT//2,free=free,keep=ek)
+    import clean as cl; V,T,C,N=cl.clean(V,T,C,N); V,T,C,N=cl.unfold(V,T,C,N); V,T,C,N=cl.clean(V,T,C,N,rounds=6); V,T,C,N=mirror(V,T,C,N); V,T,C,N=repair(V,T,C,N); V,T,C,N=cl.untie(V,T,C,N); V,T,C,N=biggest(V,T,C,N); V=cl.apart(V,T)
     try:
         import finish; V,T,C,N=finish.apply(V,T,C,N)
     except ModuleNotFoundError as e:
