@@ -34,12 +34,12 @@ export class Music {
   }
   hitUnits(g, m, v, p) { // the windows that own this note
     const U = this.units[g]; if (!U.length) return; if (p === undefined) { const L = this.lo ||= {}, r = L[g] ||= [m, m]; r[0] = Math.min(r[0], m); r[1] = Math.max(r[1], m); p = r[1] > r[0] ? (m - r[0]) / (r[1] - r[0]) : .5; } const w = U.length > 5 ? .24 : 2; let best = null; const { cam, scr } = this.x; for (const u of U) { if (Math.abs(u.rk - p) > w || this.t - this.last[u.id] < .5) continue; this.last[u.id] = this.t; this.want[u.id] = Math.max(this.want[u.id], v * (1 - .5 * Math.abs(u.rk - p) / w)); if ((u.id * 7 + this.count) % 5 === 0 || !best) best = u; } this.count++;
-    if (best && this.t - (this.nt || -9) > .5 && this.fly(best, g)) this.nt = this.t;
+    if (best && this.x.G.phase !== 'fade' && this.t - (this.nt || -9) > .5 && this.fly(best, g)) this.nt = this.t;
   }
   fly(u, g) { // a note leaves this window, if it can be seen from here
     const { cam, scr } = this.x, s = scr(P.copy(u.lamp)), d = P.distanceTo(cam.position); if (!(s.z > 2.5 && s.z < 520 && s.x > 0 && s.x < innerWidth && s.y > 30 && s.y < innerHeight)) return false; if (this.x.space.ray(cam.position, D.copy(P).sub(cam.position).normalize(), Math.min(110, d)) < Math.min(d, 110) - 2.2) return false;
     const A = this.m.geometry.attributes, i = this.i++ % NOTES; A.a.setXYZW(i, P.x, P.y + .35 + d * .008, P.z, this.t); A.b.setXYZW(i, .22 + d * .026, Math.random(), (g * 3 + this.i) % 5, 0); A.a.needsUpdate = A.b.needsUpdate = true; this.nEnd = this.t + 3; this.flown = (this.flown || 0) + 1; return true; }
-  score(q) { // the notes under the bar line rise from the town as it walks across the picture
+  score(q) { if (this.x.G.phase === 'fade') return; // the notes under the bar line rise from the town as it walks across the picture
     const { levels, scr } = this.x, W = innerWidth, x = W * (1 - q), c = []; for (const u of this.x.units) { if (levels[u.id] < .5) continue; const s = scr(P.copy(u.lamp)); if (s.z > 3 && s.z < 520 && Math.abs(s.x - x) < W * .07 && s.y > 30 && s.y < innerHeight) c.push(u); } let n = 0; for (let i = 0; i < 9 && n < 2 && c.length; i++) { const u = c.splice(Math.floor(Math.random() * c.length), 1)[0]; if (this.fly(u, u.g)) n++; } }
   step(dt0) {
     const { G, sound, levels, groups, stateTex, stateArr } = this.x, dt = dt0 * Math.min(1, G.ts) * G.slow; this.t += dt; this.m.material.uniforms.uNow.value = this.t; this.m.visible = this.t < (this.nEnd || 0); const c = sound.ctx; let d = dt; if (c && c.state === 'running') { const n = c.currentTime; if (this.ct !== undefined && dt > 0 && G.ts >= 1) d = clamp(n - this.ct, 0, .12); this.ct = n; }

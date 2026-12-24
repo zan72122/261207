@@ -58,7 +58,7 @@ void main(){float t=uTime-a.w;vC=b.rgb;float e=uDie>0.?max(0.,uTime-uDie-s.x*3.2
     if (this.walked && !hero.path.length && dieU.value < 0) { // she has arrived: a garden opens around her feet
       this.walked = false; if (this.dist > 1.2) { const n0 = this.n; for (const [r, m] of [[.62, 7], [1.02, 11], [1.46, 15]]) for (let i = 0; i < m; i++) { const a = i / m * 6.283 + r * 3; this.add(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, r * .42 + Math.random() * .06, this.hue() + (r - .6) * 2.4, .165 - .025 * r + .03 * Math.random()); } if (this.n > n0) { for (let i = 0; i < 6; i++) sound.tone(523.25 * 2 ** ([0, 4, 7, 12, 16, 19][i] / 12), 1.4, .032, [[1, 1, 1], [2, .3, .5]], .3 + i * .07); look(p, 14, 3); } this.dist = 0; } }
     if (G.phase === 'bells' && G.pt > 7.7 && !this.spread) { this.spread = true; this.carpet(); }
-    if (G.phase === 'fade' && dieU.value < 0 && this.n) dieU.value = U.uTime.value + .4; if (dieU.value > 0 && U.uTime.value > dieU.value + 8.2) this.clear(); if (G.phase === 'play' && this.spread && dieU.value < 0) this.clear();
+    if ((G.phase === 'fade' || G.phase === 'fest' && G.pt > 7.4) && dieU.value < 0 && this.n) /* all in the air before the festival ends: the first lantern (idea 14) wants a quiet picture */ dieU.value = U.uTime.value + .4; if (dieU.value > 0 && U.uTime.value > dieU.value + 8.2) this.clear(); if (G.phase === 'play' && this.spread && dieU.value < 0) this.clear();
     if (this.acc < 0) { this.acc = .08; this.shine(); } U.uGlow.value = dieU.value > 0 ? Math.max(0, 1 - Math.max(0, U.uTime.value - dieU.value - .5) / 4.5) : this.n ? 1 : 0;
   }
 }
