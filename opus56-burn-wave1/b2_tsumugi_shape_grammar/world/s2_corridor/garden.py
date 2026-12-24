@@ -239,6 +239,14 @@ def _stone(k, S, Yt, Yb, hw, end, c, bev=.012):
     P = np.stack([np.stack([S[:, 0] + N[:, 0] * o, np.where(b_, Yb, Yt - d), S[:, 1] + N[:, 1] * o], -1) for o, d, b_ in pr], 1); m = len(pr); I = tri_grid(n, m); Q = P.reshape(-1, 3); q = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); mid = Q[I].mean(1) - np.r_[S.mean(0)[0], (Yt.mean() + Yb.mean()) / 2, S.mean(0)[1]]; I = I if (q[:, 1].sum() > 0) else I[:, ::-1]
     k.add((Q, I), 'pearl', c)
     for e in (0, n - 1): f = np.stack([np.zeros(m - 2, int), np.arange(1, m - 1), np.arange(2, m)], 1) + e * m; w = np.cross(Q[f[:, 1]] - Q[f[:, 0]], Q[f[:, 2]] - Q[f[:, 0]]).sum(0); o = Q[e * m + 3] - Q[(n - 1 - e) * m + 3]; k.add((Q, f if w @ o > 0 else f[:, ::-1]), 'pearl', c)
+def curbs(b, FR):
+    """回廊の両端の見切り石：床板の底（-11.8cm）と土台の上面（-17cm）の間を、床の縁石と同じ石の縁取りでふさぐ（左右は基壇の段が受けている）。目地が抜けないよう裏に一続きの石を通す"""
+    k = Kit(); rg = np.random.default_rng(91); n = 7; L = 5.94 / n
+    for F, s in ((FR[0], 1), (FR[-1], -1)):
+        def st(u0, u1, v, hw, y1, y0, c): u = np.linspace(u0, u1, 7); X = np.stack([u, 0 * u, 0 * u + s * v], 1) @ F[:, :3].T + F[:, 3]; _stone(k, X[:, [0, 2]], X[:, 1] + y1, X[:, 1] + y0, hw, 0, c)
+        st(-2.97, 2.97, 2.255, .045, -.014, -.29, (.86, .040, 60))
+        for j in range(n): st(-2.97 + j * L + .003, -2.97 + (j + 1) * L - .003, 2.265, .055, -.006, -.30, (.90 + rg.uniform(-.02, .02), .030 + rg.uniform(-.006, .008), 65 + rg.uniform(-14, 14)))
+    b.obj(k.save('curb', 30)[0]); print('両端の見切り石', 2 * n)
 def sills(b, FR, KN):
     """坂に立つ物の受け石：扉の葉の下に床と同じ石の敷居を一段（段の外へ出る分は砂まで下ろす）、長椅子の低い側の脚の下に台石"""
     k = Kit(); sp = support_fn(FR); fl = floor_fn(FR); rg = np.random.default_rng(77); nd = nb = 0; col = lambda: (.90 + rg.uniform(-.015, .015), .030, 65 + rg.uniform(-12, 12))

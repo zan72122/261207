@@ -124,6 +124,7 @@ g.done()
 garden.settle(b, PARTS)
 garden.seat_floor(b, PARTS, [frame(i) for i in range(NB)], np.concatenate([K[:-1] + (K[1:] - K[:-1]) * t for t in np.linspace(0, 1, 9)]))
 garden.sills(b, [frame(i) for i in range(NB)], K)
+garden.curbs(b, [frame(i) for i in range(NB)])
 used = {n for n in b.buf}
 if __name__ == '__main__':
     names = [n for n in PARTS if n in used]
