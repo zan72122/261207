@@ -21,19 +21,19 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 20種/111 (bell tower×6, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×20, jettied gable house×8, kelp farmer's house×2, landing before the round house×1, limpet round house×17, loggia house×14, pavilion house×2, roof-garden house×5, shop house×1, stacked house×15, turret house×8, walled garden×2, well of the border court×1) | 23種/552 (barrels and crates×1, basket×45, bench×34, cask×34, clam basin×11, crate×37, ferry turtle×3, flower pot×56, golden school×1, hand cart×17, kelp drying rack×11, lamp post×2, low bed×2, market stall×3, planted ledge under the street wall×8, potted tree×72, square lamp×10, stepped garden plot of the border valley×17, street lamp×77, street stall×25, terrace garden bed×28, terraced flower bed×4, washing line×54) | 4種/35 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, sand drifted against the stair foot×32, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 21種/15318 (basket×4, bench×1, cask×4, clam basin×2, coral×3200, coral knoll×630, crate×4, fish school×6, flower pot×6, hand cart×1, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, street stall×6, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 5.9M / 延べ 214.1M 三角形、32,872 インスタンス（R0_world を含まない自分の分）、灯り 283（上限 600）。
+- 固有 6.3M / 延べ 216.5M 三角形、32,887 インスタンス（R0_world を含まない自分の分）、灯り 283（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
 |---|---|
-| bake:R2_west:Cathedral | 221884 |
-| bake:R2_west:Lighthouse | 202896 |
-| bake:R2_west:GrandKelp | 200424 |
-| bake:R2_west:CathFront | 124696 |
-| bake:R2_west:HCourt0 | 112970 |
-| bake:R2_west:HCourt1 | 110562 |
-| bake:R2_west:HSlim1 | 94672 |
-| bake:R2_west:TreeHouse1 | 88884 |
+| bake:R2_west:Cathedral | 232284 |
+| bake:R2_west:Lighthouse | 220984 |
+| bake:R2_west:GrandKelp | 206936 |
+| bake:R2_west:CathFront | 134488 |
+| bake:R2_west:HCourt0 | 118618 |
+| bake:R2_west:HCourt1 | 116186 |
+| bake:R2_west:HSlim1 | 105488 |
+| bake:R2_west:TreeHouse1 | 92868 |
 
 ## 境界と注意
 - 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段 (-59,-117)→擁壁の上の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
@@ -117,6 +117,14 @@
 | 指摘 | 直し | 画 |
 |---|---|---|
 | E1-R9-01 樹の塔の円い床 | 規則 `FloorBase`：床と同じ半径の石積みを、縁の外 0.4 m の 24 点の最低点より 1 m 以上下まで下ろす。森の空き地の床 4 つと見晴らし台に使用。塔への道 `U` は床の縁で終わらせ、最後の曲がりから床の高さまで一様に登らせた。道が横切る床 2 つ（(−181,−159)、(−110,−246)）は地面を床の高さにならした | d_1, d_2, d_3, d_4（見晴らし台は数値だけ） |
+
+## 第 10 回監査の直し（画は `wip/R2_west/r10/`）
+| 指摘 | 直し | 画 |
+|---|---|---|
+| E2-R10-01 角張った壺と小柱 | `w2_pot` の断面を曲線でつなぎ（10 点 → 30 点）、周りを 30 → 50 分割。`w2_rail` の小柱は断面 5 → 9 点、周り 7 → 12 分割。どちらも部品そのものを直したので、街・港・森のすべてに効く | a_1, a_4 |
+| E2-R10-02 鎧戸の横桟 | `w2_win` の鎧戸を、平らな枠と、枠の面より奥に収まる薄い羽板に作り替えた。板は窓幅の 0.98 倍までに収め、隣の窓の板と重ならない | a_1, a_4, b_1 |
+| E2-R10-03 階段に刺さるくらげ | `JellyLamp` が、木の家 9 軒のはしご・床・屋根・見張り台、吊り橋 8 本、大海藻の階段と床、樹の塔の階段と床から、傘の半径＋0.5 m 離れるまで横へ動く。101 匹のうち重なっていた 17 匹が動いた | a_2, a_5, b_4 |
+| E3-R10-02 宙に浮く桟 | 屋上の棚 `HTerrace`（この区画の家。街に 6 軒）の柱の上に桁を 2 本渡し、桟と洗濯綱を載せた | b_1, b_2, b_3 |
 
 ## 弱い所
 - 境の広場の東（x > −43）、中央の区画の擁壁の前には砂が残る。中央の区画の側。
