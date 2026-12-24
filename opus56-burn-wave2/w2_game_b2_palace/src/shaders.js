@@ -37,22 +37,35 @@ void main(){ vec4 w = modelMatrix*vec4(position,1.); float sw = _param.z; if(sw 
  vC = vec4(color.rgb*color.rgb, color.a);
 #endif
  vP = _param; vW = w.xyz; vN = mat3(modelMatrix)*normal; gl_Position = projectionMatrix*viewMatrix*w; }`;
+// 遠景：遊び場の真ん中から焼いた「見わたしの絵」を、同じ点から立体へ投影する。絵の中の距離と立体の距離が合わない所（陰に隠れていた面）は頂点の色のまま
+const PANO = /* glsl */`
+#ifdef PANO
+uniform sampler2D pN; uniform sampler2D pS; uniform sampler2D pM; uniform vec3 cN; uniform vec3 cM; uniform vec4 aN; uniform vec4 aS; uniform vec4 aM;
+vec4 pan(sampler2D t, vec3 C, vec4 a, float s){ vec3 q = vW - C; float r = length(q); float az = s > 0. ? atan(q.x, -q.z) : atan(-q.x, q.z) + 3.14159265; vec2 u = vec2((az - a.x)/(a.y - a.x), (a.w - asin(clamp(q.y/r, -1., 1.)))/(a.w - a.z)); vec2 gx = dFdx(u)*.8, gy = dFdy(u)*.8; vec4 c = textureGrad(t, u, gx, gy); float z = 15.*exp((c.a - .3)/.7*4.60517); vec2 e = smoothstep(vec2(0.), vec2(.006), min(u, 1. - u)); return vec4(c.rgb*c.rgb, (1. - smoothstep(.07, .16, abs(z/r - 1.)))*e.x*e.y); }
+vec3 farCol(vec3 c){ vec4 m = pan(pM, cM, aM, 1.), n = pan(pN, cN, aN, 1.), s = pan(pS, cN, aS, -1.); vec4 q = n.a > s.a ? n : s; float k = step(distance(vW, cM)*1.3, distance(vW, cN)); vec4 a = mix(q, m, k), b = mix(m, q, k); return mix(mix(c, b.rgb, b.a), a.rgb, a.a); }
+#endif
+`;
 const WF = /* glsl */`
 precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP;
 #ifdef TEX
 varying vec2 vUv; uniform sampler2D map;
 #endif
 ${COMMON}
+${PANO}
 void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
 #ifdef TEX
  vec4 t = texture2D(map, vUv); vec3 c = t.rgb*t.rgb; float lit = clamp((t.a-.3)/.7, 0., 1.);
 #else
  vec3 c = vC.rgb; float lit = vC.a;
 #endif
+#ifdef PANO
+ c = farCol(c);
+#endif
  float g = glowAt(vW); vec3 o = grade(c, lit, vW, g, .85, d); float em = vP.w; if(em > .004){ float fl = .93+.07*sin(uT*2.1+vW.x*3.1+vW.z*2.3); o = mix(o, c*mix(1.55, 1.18, g)*fl, em); }
  if(vP.x + vP.y > .01){ vec3 n = normalize(vN); if(dot(n, v) > 0.) n = -n; float nv = max(-dot(n, v), 0.); vec3 r = reflect(v, n); float fr = .04 + .96*pow(1.-nv, 5.); float s = max(dot(r, uSun), 0.); float sp = (pow(s, 90.)*1.6 + pow(s, 14.)*.16)*lit; vec3 env = mix(vec3(.10,.20,.30), vec3(.42,.70,.86), smoothstep(-.3, .9, r.y))*mix(.35, 1., g);
   o += vP.x*(env*fr*.75 + vec3(1.,.93,.82)*sp*mix(.3, 1., g)); vec3 ir = irid(nv*1.35 + vW.y*.22 + dot(n, vec3(.3,.1,.2))); o = mix(o, o*(.62 + .80*ir) + ir*.035*g, vP.y*.42*(1.-.45*nv)); }
  gl_FragColor = outc(fogit(o, v, d, g)); }`;
+export function farMat(T) { const m = baked(null), A = T.map(t => t && new THREE.Vector4(...t.ang)), C = T.map(t => t && new THREE.Vector3(...t.C)); Object.assign(m.uniforms, { pN: { value: T[0].map }, pS: { value: T[1].map }, pM: { value: T[2].map }, cN: { value: C[0] }, cM: { value: C[2] }, aN: { value: A[0] }, aS: { value: A[1] }, aM: { value: A[2] } }); m.defines = { ...m.defines, PANO: 1 }; m.name = 'baked-far'; return m; }
 export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, side: THREE.DoubleSide, defines: { PSH: 1, ...(map ? { TEX: 1 } : {}) } }); m.name = map ? 'baked-tex' : 'baked'; return m; }
 // 玉飾りの球：中心・半径・色は個体ごと。焼いた色へ、陽の向きの丸みだけを足す
 export function bead(tQ, tC, tM) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, tQ: { value: tQ }, tC: { value: tC }, tM: { value: tM } }, vertexShader: /* glsl */`attribute float aI; uniform highp sampler2D tQ; uniform sampler2D tC; uniform sampler2D tM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun;
@@ -100,11 +113,15 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
    if(vP.x + vP.y > .01){ vec3 r = reflect(v, n); float s = max(dot(r, uSun), 0.); vec3 env = mix(vec3(.12,.20,.28), vec3(.55,.78,.9), smoothstep(-.3, .9, r.y)); o += vP.x*(env*(.05+.5*pow(1.-nv,4.)) + vec3(1.,.95,.86)*(pow(s, 120.)*1.8 + pow(s, 12.)*.10)); vec3 ir = irid(nv*1.4 + vW.y*2.); o = mix(o, o*(.65+.75*ir), vP.y*.35); }
   #endif
   #ifdef HAIR
-   { float w = smoothstep(-.55, .95, nl); vec3 E = vec3(.60,.60,.66) + vec3(1.10,.92,.62)*w; o = c*E*mix(vec3(.56,.66,.86), vec3(1.), g)*mix(1., caus(vW), .22*w*g); o += c*uKC*(uK1.w/(1.+dot(e1,e1)*1.4) + uK2.w/(1.+dot(e2,e2)*1.4))*.8;
+   { float w = smoothstep(-.55, .95, nl); vec3 E = vec3(.56,.57,.64) + vec3(.92,.80,.62)*w;
    #ifdef TEX
-    vec3 T = normalize(vT - n*dot(vT, n) + 1e-4); vec3 H = normalize(uSun - v); float lm = dot(c, vec3(.4,.5,.1)); float a1 = dot(T + n*.10, H), a2 = dot(T - n*.16, H); float s1 = pow(max(1.-a1*a1, 0.), 90.), s2 = pow(max(1.-a2*a2, 0.), 26.); float st = smoothstep(.10, .55, lm); o += (vec3(1.,.90,.70)*s1*.30 + c*s2*.85)*st*(.25+.75*w)*mix(.4, 1., g); vec3 H2 = normalize(vec3(0.,1.,0.) - v); float a3 = dot(T, H2); o += c*pow(max(1.-a3*a3, 0.), 18.)*.35*mix(.4, 1., g);
+    vec3 T = normalize(vT - n*dot(vT, n) + 1e-4); float st_ = (sqrt(dot(c, vec3(.4,.5,.1))) - .60)*1.6;      // 毛の筋は絵に入っている。つやの帯も筋に合わせて乱す
    #endif
-    o += vec3(1.,.80,.50)*c*pow(1.-nv, 2.5)*.55*g; }
+    o = c*E*mix(vec3(.56,.66,.86), vec3(1.), g)*mix(1., caus(vW), .22*w*g); o += c*uKC*(uK1.w/(1.+dot(e1,e1)*1.4) + uK2.w/(1.+dot(e2,e2)*1.4))*.8;
+   #ifdef TEX
+    vec3 H = normalize(uSun - v); float lm = dot(c, vec3(.4,.5,.1)); float a1 = dot(T + n*(.10 + st_*.12), H), a2 = dot(T - n*(.16 + st_*.12), H); float s1 = pow(max(1.-a1*a1, 0.), 70.), s2 = pow(max(1.-a2*a2, 0.), 22.); float st = smoothstep(.06, .42, lm); o += (vec3(1.,.90,.74)*s1*.13 + c*s2*.42)*st*(.25+.75*w)*mix(.4, 1., g); vec3 H2 = normalize(vec3(0.,1.,0.) - v); float a3 = dot(T, H2); o += c*pow(max(1.-a3*a3, 0.), 18.)*.18*mix(.4, 1., g);
+   #endif
+    o += vec3(1.,.84,.62)*c*pow(1.-nv, 2.5)*.40*g; }
   #endif
   #ifdef EYE
    vec3 r = reflect(v, n); float s = max(dot(r, normalize(vec3(uSun.x, .55, uSun.z) - v*.8)), 0.); o += vec3(1.,.97,.92)*smoothstep(.972, .992, s)*.85;

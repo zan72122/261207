@@ -29,10 +29,12 @@ def params(mat, MK):
         if n in GLOSS: p[w, 0], p[w, 1] = GLOSS[n]
         if n in EMIT: p[w, 3] = EMIT[n]
     return p
+# 主役のまわり（母貝の岩など）は細かいまま残す：許す誤差に掛ける値
+HERO = {'s1_sprock': .30, '仰向け帆立': .5, 'ヤドカリ': .5, '割れ壺': .5, '親柱': .6, '縁': .6, '岩': .5, '小石': .6, 's1_shn': .7, '真珠塔': .35, '帆船': .5, '天幕': .6}
 if __name__ == '__main__':
     t0 = time.time(); KF, KB, KC = [float(x) for x in (sys.argv[1:] + ['1.6', '.0026', '7'][len(sys.argv) - 1:])]; z = np.load(f'{TMP}/m1.npz'); P, N, M, I, K, D, d, R, nm = (z[k] for k in ('P', 'N', 'M', 'I', 'K', 'D', 'd', 'R', 'names')); O, m, L, tr = world2(); MK = list(m); f = f'{TMP}/m2.npz'
     # 捨てる物：球の部品（beads で並べ直す）、床の絵で置き換える敷石、もう一度撃っても見えなかった面
-    from b1_beads import isball; vh = np.load(f'{TMP}/m1v.npy')[:, 0]; ob = np.array([j for j, i in nm]); ball = np.array([isball(O[j]) for j in ob]); tl = np.array([is_floor(O[j]) or O[j]['name'] in FLOOR1 for j in ob]); cz = P[I][:, :, 2].mean(1); drop = ball[K] | (tl[K] & (cz < ZN2) & (cz > ZF)); kp = ring(P, I, (vh > 0) & ~drop, 1) & ~drop; print('捨てる 球', ball[K].sum(), '敷石', (tl[K] & drop).sum(), '見えない', (~kp & ~drop).sum(), '残り', kp.sum())
+    from b1_beads import isball; vh = np.load(f'{TMP}/m1v.npy')[:, 0]; ob = np.array([j for j, i in nm]); ball = np.array([isball(O[j]) for j in ob]); tl = np.array([is_floor(O[j]) or O[j]['name'] in FLOOR1 for j in ob]); cz = P[I][:, :, 2].mean(1); dr = np.array([O[j]['name'] == 's1_drip' for j in ob]); drop = ball[K] | dr[K] | (tl[K] & (cz < ZN2) & (cz > ZF)); from mom_pearls import lidside; ctr = P[I].mean(1).astype(np.float64); gp = np.array([O[j]['name'].startswith('育つ真珠') for j in ob]); drop |= gp[K] & lidside(ctr); gr = np.array([O[j]['name'] in ('s6_seabed', 's3_floor0', 's1_sprock') for j in ob]); kp = ring(P, I, ((vh > 0) | (gr[K] & (np.hypot(ctr[:, 0] - 4.35, ctr[:, 2] - 1.25) < 1.5))) & ~drop, 1) & ~drop; print('捨てる 球', ball[K].sum(), '敷石', (tl[K] & drop).sum(), '見えない', (~kp & ~drop).sum(), '残り', kp.sum())
     if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(f'{TMP}/m1.npz'): q = np.load(f); X, lit = q['X'], q['lit']
     else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], (R[:, -1] > 0) & (R[:, :3].sum(1) > .004 * R[:, 6:9].sum(1) + 1e-5), 3); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
     tick(t0, 'display', X.mean(0))
@@ -43,14 +45,15 @@ if __name__ == '__main__':
         for a in range(6): g = np.isfinite(dd[:, a]); q = ii[g, a]; v = ct[g] - BP[q]; l = dd[g, a]; hit[g] |= (np.abs(l - BR[q]) < .10 * BR[q] + .004) & (np.abs((v * fn[g]).sum(1)) > .80 * l)
         kp[w[hit]] = False; print('網から外した球の面', hit.sum(), '球', len(BP))
     I, K = I[kp], K[kp]; bed = np.array([O[j]['name'].startswith(('s6_seabed', 's1_bed', 's1_sh')) for j in ob]); vb = np.unique(I[bed[K]]); fz = np.load(f'{TMP}/floor.npz'); from scipy.spatial import cKDTree
-    for nm_ in ('path', 'corr'): G = fz[nm_].reshape(-1, 3); dd, ii = cKDTree(G[:, [0, 2]]).query(P[vb][:, [0, 2]], distance_upper_bound=.13); w = np.isfinite(dd); q = vb[w]; P[q, 1] = np.minimum(P[q, 1], G[ii[w], 1] - .10); print('床の下へ下げた砂', nm_, w.sum())
+    for nm_ in ('path', 'corr'): G = (fz[nm_][:, 2:-2] if nm_ == 'path' else fz[nm_]).reshape(-1, 3); dd, ii = cKDTree(G[:, [0, 2]]).query(P[vb][:, [0, 2]], distance_upper_bound=.13); w = np.isfinite(dd); q = vb[w]; P[q, 1] = np.minimum(P[q, 1], G[ii[w], 1] - .10); print('床の下へ下げた砂', nm_, w.sum())
     big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, np.diff(K) != 0, True]); kb = K[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); A = np.c_[N, X, lit * .5]; dk = np.maximum(D[kb, 0], DMIN); FK, FC = [float(x) for x in os.environ.get('W2FAR', '2.0,6').split(',')]
     # 近い物は形をほどほどに、遠い宮殿と街（面の数は少ない）は形も色もこまかく残す
-    er = np.where(isb, KB, np.where(dk > 24, FK, KF) * PX * (dk + np.where(dk > 24, 0, .8))); Js, ks = [], []
-    for w, kc in ((dk > 24) & ~isb, FC), (~((dk > 24) & ~isb), KC):
+    er = np.where(isb, KB, np.where(dk > 24, FK, KF) * PX * (dk + np.where(dk > 24, 0, .8))); hero = np.array([next((v for q, v in HERO.items() if O[ob[k]]['name'].startswith(q)), 1.) for k in kb]); er = er * hero; Js, ks = [], []
+    fw = (dk > 24) & ~isb; hw = ~fw & (hero < 1)
+    for w, kc, sl in (fw, FC, 1), (~fw & ~hw, KC, 1), (hw, KC, 0):
         sel = np.flatnonzero(w); 
         if not len(sel): continue
-        idx = np.concatenate([np.arange(b[q], b[q + 1]) for q in sel]); bb = np.r_[0, np.cumsum(b[sel + 1] - b[sel])]; j_, r_ = simp(bb, I[idx], W, A, [.35, .35, .35, kc, kc, kc, kc * .6], er[sel], sloppy=1); Js.append(j_); ks.append(np.repeat(kb[sel], np.diff(r_))); print('遠い' if kc == FC else '近い', len(idx), '→', len(j_))
+        idx = np.concatenate([np.arange(b[q], b[q + 1]) for q in sel]); bb = np.r_[0, np.cumsum(b[sel + 1] - b[sel])]; j_, r_ = simp(bb, I[idx], W, A, [.35, .35, .35, kc, kc, kc, kc * .6], er[sel], sloppy=sl); Js.append(j_); ks.append(np.repeat(kb[sel], np.diff(r_))); print('遠い' if kc == FC else '近い' if sl else '主役', len(idx), '→', len(j_))
     J = np.concatenate(Js); K = np.concatenate(ks); od = np.argsort(K, kind='stable'); J, K = J[od], K[od]
     # いちばん近づいても数画素にしかならない島（粒・しずくのかけら）は捨てる
     from scipy.sparse.csgraph import connected_components; e_ = np.concatenate([J[:, [0, 1]], J[:, [1, 2]]]); _, cc = connected_components(coo_matrix((np.ones(len(e_), np.int8), (e_[:, 0], e_[:, 1])), shape=(len(P),) * 2), directed=False); c_ = cc[J.ravel()]; lo_ = np.full((cc.max() + 1, 3), 1e9, np.float32); hi_ = -lo_; [np.minimum.at(lo_[:, a], c_, P[J.ravel()][:, a]) for a in range(3)]; [np.maximum.at(hi_[:, a], c_, P[J.ravel()][:, a]) for a in range(3)]; ce = cc[J[:, 0]]; sz = np.linalg.norm(hi_ - lo_, axis=1)[ce]; dd_ = np.maximum(D[K, 0], DMIN); PI = float(os.environ.get('W2ISL', 14)); g = (sz > PI * PX * (dd_ + .8)) | (D[K, 1] == 0); print('小さな島を捨てる', (~g).sum()); J, K = J[g], K[g]

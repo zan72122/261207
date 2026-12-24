@@ -21,6 +21,8 @@ if __name__ == '__main__':
         if not ok.any(): continue
         ce = ce + mid; col = np.stack([np.bincount(c, C[:, a], k) for a in range(3)], 1) / np.maximum(nv, 1)[:, None] if C is not None else np.ones((k, 3)); ms = np.zeros(k, int)
         if SL is not None: ms[c[I[:, 0]]] = SL
+        ar = np.bincount(c[I[:, 0]], .5 * np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1), k); fr = ar / np.maximum(4 * np.pi * r * r, 1e-12); ok &= (fr > .90) & (fr < 1.08)      # 円柱や船底のように、頂点だけがたまたま球に乗る物を除く
+        if not ok.any(): continue
         g_ = np.flatnonzero(ok); num = 0
         for i, M in enumerate(o['M']):
             M = M.astype(float); s = np.linalg.svd(M[:, :3], compute_uv=False)

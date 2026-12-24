@@ -217,6 +217,8 @@ fn main() {
                 for sm in 0..j.spp * 2 { if hit >= j.spp || (sm >= j.spp && hit * 4 < sm) { break; } let mut r = Rng::new(i as u32, sm + j.sample0); let (u1, u2) = r.f2(); let (s1, c1) = (2.0 * PI * u2).sin_cos(); let rr = u1.sqrt() * q[6]; let oo = p + tu * (rr * c1) + tv * (rr * s1) + nn * q[7];
                     // 見下ろす向きを少しだけ散らす（鏡のような面で一点だけを写さないため）
                     let (a1, a2) = r.f2(); let (s2, c2) = (2.0 * PI * a2).sin_cos(); let k = 0.35 * a1.sqrt(); let d = (-nn + tu * (k * c2) + tv * (k * s2)).norm(); let oo = oo - (d + nn) * (q[7]);
+                    // 広がりが負＝見わたしの絵：点 p から -n の向きへ、画素の角度のぶんだけ散らして撃つ
+                    let (oo, d) = if q[6] < 0.0 { let (b1, b2) = r.f2(); (p, (-nn + tu * ((b1 - 0.5) * -2.0 * q[6]) + tv * ((b2 - 0.5) * -2.0 * q[6])).norm()) } else { (oo, d) };
                     let e = w.trace(oo, d, &mut r); if !e.c.finite() || !e.s.finite() { continue; } if e.z <= 0.0 || e.z > q[8] { bad += 1; continue; } hit += 1;
                     for (k, x) in [e.c.x, e.c.y, e.c.z, e.s.x, e.s.y, e.s.z, e.alb.x, e.alb.y, e.alb.z, e.z, 0.0].iter().enumerate() { a[k] += *x as f64; } if hit == 1 { a[10] = e.m as f64; } }
                 let _ = bad; if hit > 0 { let k = 1.0 / hit as f64; for x in 0..10 { o[x] = (a[x] * k) as f32; } o[10] = a[10] as f32; } else { o[10] = -1.0; } o[11] = hit as f32; }
