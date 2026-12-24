@@ -6,7 +6,7 @@ export const U = { // 共有 uniform
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
   uShOp: { value: null }, uShTr: { value: null }, uShTc: { value: null }, uTreC: { value: new T.Vector4(0, 0, 0, 0) }, uHush: { value: 0 }, uWet: { value: new T.Vector2(0, 0) }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
-  uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uMirP: { value: new T.Vector3() }, uVP: { value: new T.Matrix4() },
+  uPxA: { value: .001 }, uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uMirP: { value: new T.Vector3() }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
   uWaterT: { value: null }, uPlA: { value: null }, uMir: { value: null }, uMirM: { value: new T.Matrix4() }, uHem: { value: new T.Vector4(0, 0, .6, 0) }, uKnee: { value: [new T.Vector4(), new T.Vector4()] }, uHr: { value: Array.from({ length: 8 }, () => new T.Vector4(.6, .6, .6, .6)) }, uTrT: { value: null }, uFlT: { value: null }, uFH: { value: null }, uHnd: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -50, 0, .03)) }, uPad: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, .1, 0)) }, uPadR: { value: Array.from({ length: 5 }, () => new T.Vector4(1, 0, 1, 0)) }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
 };
@@ -24,6 +24,8 @@ uniform float uEnc,uHush;uniform vec2 uWet; uniform vec3 uMirP; uniform vec2 uRe
 uniform sampler3D uPrR,uPrG,uPrB,uN3; uniform samplerCube uEnv; uniform float uEnvLod; uniform vec4 uOcc[10]; uniform float uOccK[10];
 float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;} float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec4 n3(vec3 p){return texture(uN3,p);}
+/* 1画素が覆う実寸(m): 画面微分(fwidth)は、縁の補間のずれと計算誤差で画素ごとにばらつき、しきい値を通すと砂嵐に見える。距離と面の傾きから求める */
+uniform float uPxA;float pxm(vec3 p,vec3 n){vec3 d=cameraPosition-p;float l=length(d);return l*uPxA*(.8+.8/max(abs(dot(normalize(n),d/l)),.12));}
 float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 hash33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 // 環境光: 焼き込みプローブ（SH L1）→ E/π
