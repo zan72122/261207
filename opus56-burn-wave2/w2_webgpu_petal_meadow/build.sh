@@ -3,4 +3,4 @@
 set -e
 cd "$(dirname "$0")"
 node tools/bundle.mjs dist/index.html
-[ -f tools/semantics.mjs ] && node tools/semantics.mjs semantics.json || true
+node tools/semantics.mjs semantics.json

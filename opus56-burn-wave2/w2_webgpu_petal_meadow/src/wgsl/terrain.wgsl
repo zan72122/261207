@@ -22,7 +22,7 @@ fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.
   // 高い峰：花畑の上は青緑の林、さらに上は岩と残雪。遠い稜線を色の層で分ける
   if (max(abs(p.x), abs(p.y)) > 1000.0) { let hy = i.wp.y + 60.0 * (tn(p / 90.0).z - 0.5); let fo = smoothstep(120.0, 230.0, hy); let bumps = tn(p / 5.5); col = mix(col, mix(FOREST[0], FOREST[1], bumps.x) * (0.75 + 0.5 * tn(p / 31.0).y), fo * 0.92); let rk = smoothstep(330.0, 470.0, hy + 160.0 * (1.0 - n.y)); col = mix(col, mix(SOIL[3], FOREST[2], n3.x) * 0.9, rk); let sn = smoothstep(430.0, 560.0, hy) * smoothstep(0.62, 0.82, n.y); col = mix(col, FOREST[3], sn); }
   // 土の道：轍・砂利・散った花びら
-  let rd = c.road + (n3.y - 0.5) * 0.9 + (n1.w - 0.5) * 0.35 * fine; let road = (1.0 - smoothstep(-0.05, 0.55, rd)) * step(0.02, c.allow + 1.0); let peb = smoothstep(0.62, 0.8, tn(p * 5.1).x) * fine; var soil = mix(SOIL[0], SOIL[1], n2.z * 0.7 + 0.3 * n1.x) * (0.86 + 0.28 * n1.y); soil = mix(soil, SOIL[2], peb * 0.55); let petal = smoothstep(0.70, 0.78, tn(p * 3.3 + 11.0).y) * 0.5 * smoothstep(-1.0, 0.3, c.road); soil = mix(soil, SPEC[7].cout.rgb, petal * 0.6);
+  let rd = c.road + (n3.y - 0.5) * 0.9 + (n1.w - 0.5) * 0.35 * fine; let road = (1.0 - smoothstep(-0.05, 0.55, rd)) * step(0.02, c.allow + 1.0); let peb = smoothstep(0.62, 0.8, tn(p * 5.1).x) * fine; var soil = mix(SOIL[0], SOIL[1], n2.z * 0.7 + 0.3 * n1.x) * (0.86 + 0.28 * n1.y); soil = mix(soil, SOIL[2], peb * 0.55); let petal = smoothstep(0.80, 0.86, tn(p * 17.0 + 11.0).y) * smoothstep(0.45, 0.7, n1.x) * fine; soil = mix(soil, SPEC[7].cout.rgb, petal * 0.55);
   // 建物の足元・空き地は踏み固めた土と短い草
   let bare = (1.0 - c.allow) * (1.0 - c.wet); col = mix(col, mix(soil, g * 1.1, 0.45 * smoothstep(0.35, 0.6, n3.z)), bare * 0.85); col = mix(col, soil, road);
   // 川辺：濡れた石と砂

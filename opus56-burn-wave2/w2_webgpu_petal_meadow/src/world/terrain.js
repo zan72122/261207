@@ -8,7 +8,8 @@ export const PRINCESS = { x: 0, z: -9 };
 export const VILLAGE = { x: 20, z: -430, r: 135 }, TOWER = { x: 150, z: -520 };
 export const riverZ = (x) => -262 + 26 * Math.sin(x / 135) + 11 * Math.sin(x / 47 + 1.3);
 export const riverY = (x) => 1.2 + 0.0042 * x;
-export const riverHalf = (x) => 5.2 + 1.6 * Math.sin(x / 61 + 0.4);
+export const riverHalf = (x) => lerp(5.2 + 1.6 * Math.sin(x / 61 + 0.4), 34, sstep(700, 1080, Math.abs(x))); // 遠くでは広い流れになる
+const riverBank = (x) => lerp(95, 430, sstep(620, 1100, Math.abs(x)));
 
 export function buildTerrain(world) {
   const seed = world.seed | 0, rng = RNG('terrain' + seed);
@@ -32,7 +33,7 @@ export function buildTerrain(world) {
     const dt = Math.hypot(x - TOWER.x, z - TOWER.z); h = lerp(h, 25 + 3.0 * (1 - sstep(0, 34, dt)), 1 - sstep(24, 80, dt));
     return h;
   };
-  const river = (x, z, h) => { const d = Math.abs(z - riverZ(x)), w = riverHalf(x), y = riverY(x); const bed = y - 1.5 * (1 - sstep(w * 0.35, w * 1.08, d)); const bank = y + 0.35 + 5.5 * sstep(w, 95, d) + 0.02 * d; const m = 1 - sstep(w * 1.2, 95, d); return d < w * 1.15 ? Math.min(bed + (d > w ? (d - w) * 0.5 : 0), h) : lerp(h, Math.min(h, bank), m); };
+  const river = (x, z, h) => { const d = Math.abs(z - riverZ(x)), w = riverHalf(x), y = riverY(x), R = riverBank(x); const bed = y - 1.5 * (1 - sstep(w * 0.35, w * 1.08, d)); const bank = y + 0.35 + 5.5 * sstep(w, R, d) + 0.02 * d; const m = 1 - sstep(w * 1.2, R, d); return d < w * 1.15 ? Math.min(bed + (d > w ? (d - w) * 0.5 : 0), h) : lerp(h, Math.min(h, bank), m); };
   const hollow = (x, z, h) => { for (const c of HOLLOWS) { const dx = x - c.x, dz = z - c.z, t = c.t || 0.6, u = dx * Math.cos(t) + dz * Math.sin(t), v = -dx * Math.sin(t) + dz * Math.cos(t); const d = Math.hypot(u * 0.78, v * 1.12) * (1 + 0.22 * vnoise(x / (c.r * 0.75), z / (c.r * 0.75), 91) + 0.07 * vnoise(x / 7, z / 7, 92)); if (d < c.r * 2.3) h = lerp(h, c.y + c.d * Math.pow(d / c.r, 2.2) * (1 - 0.35 * sstep(0.9, 1.6, d / c.r)), 1 - sstep(c.r * 0.55, c.r * 1.9, d)); } return h; };
   const H = new Float32Array(NA * NA);
   for (let j = 0; j < NA; j++) for (let i = 0; i < NA; i++) { const x = -EXT + (i + 0.5) * CELL, z = -EXT + (j + 0.5) * CELL; H[j * NA + i] = river(x, z, base(x, z)); }
@@ -43,7 +44,7 @@ export function buildTerrain(world) {
   // 区画担当からの整地（円形・道に沿う均し）
   for (const e of world.flats) { const i0 = Math.max(0, Math.floor((e.x - e.r2 + EXT) / CELL)), i1 = Math.min(NA - 1, Math.ceil((e.x + e.r2 + EXT) / CELL)), j0 = Math.max(0, Math.floor((e.z - e.r2 + EXT) / CELL)), j1 = Math.min(NA - 1, Math.ceil((e.z + e.r2 + EXT) / CELL)); let y = e.y; if (y == null) { y = H[clamp(Math.round((e.z + EXT) / CELL - 0.5), 0, NA - 1) * NA + clamp(Math.round((e.x + EXT) / CELL - 0.5), 0, NA - 1)]; e.y = y; } y += e.dy || 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot(-EXT + (i + 0.5) * CELL - e.x, -EXT + (j + 0.5) * CELL - e.z), m = 1 - sstep(e.r, e.r2, d); if (m > 0) H[j * NA + i] = lerp(H[j * NA + i], y, m); } }
   const HB = new Float32Array(NB * NB);
-  for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) HB[j * NB + i] = base(-EXTB + (i + 0.5) * CELLB, -EXTB + (j + 0.5) * CELLB);
+  for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const x = -EXTB + (i + 0.5) * CELLB, z = -EXTB + (j + 0.5) * CELLB, k = sstep(3400, 2500, Math.abs(x)); const h = base(x, z); HB[j * NB + i] = k > 0 ? lerp(h, river(x, z, h), k) : h; }
   return makeTerrain(world, H, HB);
 }
 

@@ -69,9 +69,12 @@ fn wild(p: vec2f, wet: f32) -> vec4f { // x=種 y=密度 z=次点の種 w=次点
   let w = tn(p / 23.0).xy - 0.5; let q = p + w * 30.0; let a = tn(q / 58.0 + 7.3); let b = tn(rot2(q, 0.7) / 41.0 + 21.1); let c = tn(rot2(q, -0.4) / 260.0 + 3.7);
   let near = 1.0 - smoothstep(25.0, 150.0, length(p)); // 姫の丘は白・桃・青紫を濃く。赤と黄は差し色に留める
   var s = array<f32, 8>(a.x + 0.17 * near - 0.02, a.y * 0.72 + 0.22 * (c.x - 0.5), a.z * 0.95 + 0.45 * (c.y - 0.5), a.w * 0.84 + 0.05 * near, b.x + 0.14 * near + 0.15 * (c.z - 0.5), b.y * 0.86 + 0.35 * wet, b.z * 0.76 + 0.30 * (c.w - 0.5), b.w * 0.98 + 0.04 * near + 0.2 * (0.5 - c.x));
+  // 地域の色：約400mごとに桃・青紫・金白のどれかが主役になり、遠目に大きな色の流れを作る
+  let R = tn(rot2(p + w * 60.0, 0.25) / 390.0 + 13.0); let e3 = exp(vec3f(R.x + 0.07, R.y + 0.01, R.z - 0.05) * 11.0); let f3 = (e3 / (e3.x + e3.y + e3.z) - 0.30) * 0.62 * mix(1.0, 0.45, near);
+  s[4] += f3.x; s[7] += f3.x; s[2] += f3.y; s[3] += f3.y * 0.8; s[5] += f3.y; s[6] += f3.z; s[0] += f3.z * 0.9 + 0.12 * f3.x; s[1] += f3.z * 0.7;
   var id = array<u32, 8>(1u, 2u, 3u, 4u, 7u, 8u, 9u, 11u); var m = -1.0; var k = 0u; var m2 = -1.0; var k2 = 0u;
   for (var i = 0u; i < 8u; i++) { if (s[i] > m) { m2 = m; k2 = k; m = s[i]; k = i; } else if (s[i] > m2) { m2 = s[i]; k2 = i; } }
-  let clump = tn(q / 9.0 + 2.0).x; return vec4f(f32(id[k]), smoothstep(0.58, 0.86, m) * mix(0.45, 1.0, smoothstep(0.30, 0.62, clump)), f32(id[k2]), 0.5 * smoothstep(0.12, 0.0, m - m2));
+  let clump = tn(q / 9.0 + 2.0).x; return vec4f(f32(id[k]), smoothstep(0.60, 1.00, m) * mix(0.45, 1.0, smoothstep(0.30, 0.62, clump)), f32(id[k2]), 0.5 * smoothstep(0.12, 0.0, m - m2));
 }
 // 遠域の畑：升目を歪ませ、半分弱を畝つきの花畑にする
 fn farParcel(p: vec2f) -> vec4f { // x=種(0=野) y=密度 z=畝 w=境界距離
@@ -92,7 +95,7 @@ fn cover(p: vec2f) -> Cover {
     else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * clr * mix(0.75, 1.0, o.sunv); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = clr; }
   } else {
     let alt = smoothstep(130.0, 250.0, textureLoad(hB, clamp(vec2i((p + 8192.0) / 32.0), vec2i(0), vec2i(511)), 0).x + 60.0 * (tn(p / 90.0).z - 0.5)); o.road = 16.0; o.tint = tn(p / 40.0).x; o.allow = 1.0; o.wet = 0.0; o.ao = 1.0; o.shelter = 0.0; o.sunv = 1.0; let f = farParcel(p);
-    if (f.x > 0.5) { o.sp = u32(f.x); o.dens = f.y; o.parcel = 255.0; o.grass = 0.4; o.sp2 = o.sp; o.mix2 = 0.0; } else { let w = wild(p, 0.0); o.sp = u32(w.x); o.dens = w.y * smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = 1.0; } o.dens *= 1.0 - alt;
+    if (f.x > 0.5) { o.sp = u32(f.x); o.dens = f.y; o.parcel = 255.0; o.grass = 0.4; o.sp2 = o.sp; o.mix2 = 0.0; } else { let w = wild(p, 0.0); o.sp = u32(w.x); o.dens = w.y * smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = 1.0; } o.dens *= 1.0 - alt; if (abs(p.x) < 3200.0) { let rz = -262.0 + 26.0 * sin(p.x / 135.0) + 11.0 * sin(p.x / 47.0 + 1.3); let rd = abs(p.y - rz); let k = smoothstep(36.0, 46.0, rd); o.dens *= k; o.grass *= k; o.wet = 1.0 - smoothstep(34.0, 60.0, rd); }
   }
   return o;
 }

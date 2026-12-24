@@ -18,10 +18,10 @@ fn r2seq(k: u32, h: vec4f) -> vec2f { return fract(vec2f(f32(k * 3242174889u) , 
   // 距離で密度を落とす。失う被覆は幅で補う
   let fall = pow(max(zd, L.r0 + 0.01) / max(L.r0, L.p0), -L.p1); let keep = clamp(fall, 0.0, 1.0) * L.dens; var w = L.wide * pow(1.0 / max(0.02, clamp(fall, 0.0, 1.0)), 0.5) / sqrt(max(0.25, L.dens));
   var o: Inst; o.x = wp.x; o.y = wp.y - 0.01; o.z = wp.z; let nz = tn(p / 13.0); var hh = 1.0; var sp = 0u; var pr = 1.0; if (rank >= keep) { return; }
-  let nearHill = 1.0 - smoothstep(2.0, 9.0, length(p - G.princess.xz)); let mx = select(c.sp, c.sp2, h2.z < c.mix2);
+  let nearHill = 1.0 - smoothstep(2.0, 9.0, length(p - G.princess.xz)); var mx = select(c.sp, c.sp2, h2.z < c.mix2); let hillK = (1.0 - smoothstep(16.0, 60.0, length(p))) * step(c.parcel, 0.5); if (h2.x < 0.62 * hillK) { var nm = array<u32, 8>(1u, 8u, 1u, 11u, 4u, 9u, 3u, 1u); mx = nm[u32(fract(h2.x * 37.0 + 0.6 * nz.x + 0.3 * tn(p / 5.0).x) * 7.99)]; }
   if (L.kind == 0u) { // 草
     pr *= clamp(c.grass, 0.0, 1.0) * mix(1.0, 0.62, c.dens); hh = (0.20 + 0.26 * nz.y + 0.16 * h.z) * mix(1.0, 1.55, c.wet) * mix(1.0, 0.72, nearHill) * mix(0.55, 1.0, smoothstep(0.0, 2.6, c.road)); hh *= 1.0 + 0.35 * smoothstep(40.0, 260.0, zd); }
-  else { sp = mx; pr *= c.dens; let S = SPEC[sp]; hh = S.stem.x * (0.72 + 0.5 * h.z) * mix(1.0, 0.86, nearHill); if (c.parcel > 0.5) { hh *= 0.94 + 0.05 * h.z; } }
+  else { sp = mx; pr *= max(c.dens, 0.42 * hillK * c.grass); let S = SPEC[sp]; hh = S.stem.x * (0.72 + 0.5 * h.z) * mix(1.0, 0.86, nearHill); if (c.parcel > 0.5) { hh *= 0.94 + 0.05 * h.z; } }
   if (h.w >= pr) { return; } if (hidden(wp + vec3f(0.0, 0.6, 0.0), d)) { return; }
   let g = grassCol(c.tint, nz) * (0.80 + 0.45 * h2.x); let gc = pow(g, vec3f(1.0 / 2.2));
   let lit = c.sunv * shadowAt(wp + vec3f(0.0, hh * 0.6, 0.0), vec3f(0.0, 1.0, 0.0), 1);
