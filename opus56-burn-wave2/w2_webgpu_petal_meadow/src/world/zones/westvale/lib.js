@@ -3,8 +3,21 @@ import { V, Q, RNG, TAU, clamp, lerp, sstep, spline } from '../../../core/math.j
 export const ID = 'westvale_';
 export const D2R = Math.PI / 180;
 export const pol = (cx, cz, r, deg) => [cx + r * Math.cos(deg * D2R), cz + r * Math.sin(deg * D2R)];
+// 敷物（散り花・吹き溜まり）を地面の面に合わせて敷く。面からのずれが大きい所（段の角など）は3つに分けて敷き直す
+const LAY = { [ID + 'scatter']: [1.4, 1.4, 0.10], [ID + 'drift']: [1.15, 0.72, 0.05], [ID + 'flag']: [0.42, 0.36, 9], crate_flower: [0.45, 0.3, 9] };
+function fitPlane(c, x, z, yaw, rx, rz) {
+  const co = Math.cos(yaw), si = Math.sin(yaw), S = []; for (const q of [0, 0.55, 1]) for (let k = 0; k < (q ? 8 : 1); k++) { const a = (k / 8) * TAU, u = Math.cos(a) * rx * q, v = Math.sin(a) * rz * q, dx = u * co + v * si, dz = -u * si + v * co; S.push([dx, dz, c.h(x + dx, z + dz)]); }
+  let sy = 0, xx = 0, zz = 0, xz = 0, xy = 0, zy = 0; for (const [a, b, h] of S) { sy += h; xx += a * a; zz += b * b; xz += a * b; xy += a * h; zy += b * h; }
+  const D = xx * zz - xz * xz || 1, y = sy / S.length, gx = (xy * zz - zy * xz) / D, gz = (zy * xx - xy * xz) / D; let e = 0; for (const [a, b, h] of S) e = Math.max(e, y + gx * a + gz * b - h);
+  return { y, n: V.norm([-gx, 1, -gz]), e };
+}
+function lay(c, name, x, z, o, depth = 0) {
+  const s = o.scale == null ? [1, 1, 1] : Array.isArray(o.scale) ? o.scale : [o.scale, o.scale, o.scale], yaw = o.yaw || 0, [rx, rz, tol] = LAY[name], f = fitPlane(c, x, z, yaw, rx * s[0], rz * s[2]);
+  if (f.e > tol && depth < 3) { const t = [0.56, 0.72, 0.56], d = rx * s[0] * 0.56; for (const k of rx > rz * 1.3 ? [-1, 1] : [-1, 0, 1]) lay(c, name, x + Math.cos(yaw) * d * k + (k ? 0 : Math.sin(yaw) * d), z - Math.sin(yaw) * d * k + (k ? 0 : Math.cos(yaw) * d), { ...o, yaw: yaw + k * 0.5, scale: s.map((v, i) => v * t[i]) }, depth + 1); return; }
+  c.place(name, { ...o, yaw: undefined, quat: Q.mul(Q.fromTo([0, 1, 0], f.n), Q.yaw(yaw)), scale: s, pos: [x, f.y - Math.min(f.e, tol) * 0.6 + (o.dy || 0), z] });
+}
 // 地面に置く（dy で微調整）
-export function put(c, name, x, z, o = {}) { c.place(name, { ...o, pos: [x, c.h(x, z) + (o.dy || 0), z] }); }
+export function put(c, name, x, z, o = {}) { if (LAY[name] && !o.quat) { lay(c, name, x, z, o); return; } c.place(name, { ...o, pos: [x, c.h(x, z) + (o.dy || 0), z] }); }
 // 名前つきの物を1件：部品の大きさから範囲を自動で決め、place と struct を対で出す
 export function named(c, id, type, label, name, o) {
   const p = c.kit.get(name), s = o.scale == null ? [1, 1, 1] : Array.isArray(o.scale) ? o.scale : [o.scale, o.scale, o.scale], q = o.quat || Q.yaw(o.yaw || 0);

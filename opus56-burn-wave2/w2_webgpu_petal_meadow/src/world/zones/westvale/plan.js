@@ -23,11 +23,13 @@ export function layout(c) {
   for (const A of ARCS) for (let a = A.a[0]; a <= A.a[1]; a += 170 / A.R) c.flat(...pol(...H1, A.R, a), A.w, A.w + 1.5, { y: A.y(a) });
   for (const s of STRIPS) for (let z = STRIP_Z[0]; z <= STRIP_Z[1]; z += 3.4) if (Math.abs(z + 70.5) > 3) c.flat(s.x, z, 2.7, 4.3, { y: s.y });
   for (let i = 0; i < STREAM.length - 1; i++) { const [a, b] = [STREAM[i], STREAM[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.2); for (let k = 0; k < n; k++) c.flat(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, 0.6, 2.6, { dy: -0.38 }); }
+  // 小池の低い側（川へ下る南）に土手を盛ってから池を掘る。水面 6.92 が縁の全周で地面に収まる高さ
+  for (let a = 205; a <= 372; a += 11) c.flat(...pol(...POND, 8.3, a), 1.0, 3.2, { y: 7.25 });
   c.flat(...POND, 4.4, 8.4, { y: 6.2 }); c.flat(-88, -211, 1, 4); 
   // 坂道は横方向を平らに均す（丘の頂の近くは触らない）
   for (const [p, w] of [[HILL_PATH, 1.3], [RIM_PATH, 1.4], [VALE_PATH.slice(0, 4), 1.2], [EAST_PATH, 1.2]]) for (const [x, z] of along(p, 1.8)) if (Math.hypot(x, z) > 30) c.flat(x, z, w, w + 2.2);
   // 道
-  c.road(HILL_PATH, 1.7); c.road(RIM_PATH, 2.0); c.road(VALE_PATH, 1.8); c.road(EAST_PATH, 1.9); c.road(WEST_LANE, 2.4); c.road(LONG_LANE, 2.1); c.road(MID_LANE, 1.9); c.road(WOOD_PATH, 1.4); c.road(RIM3_PATH, 1.4); c.road(CART_PATH, 1.0);
+  c.road(HILL_PATH, 1.7); c.road(RIM_PATH, 2.0); c.road(VALE_PATH, 1.8); c.road(EAST_PATH, 1.9); c.road(WEST_LANE, 2.4); c.road(LONG_LANE, 2.1); c.road(MID_LANE, 1.9); c.road(WOOD_PATH, 1.4); c.road(RIM3_PATH, 1.4); c.road(CART_PATH, 1.0); for (const [x, z] of [[-3.1, 4.6], [-6.2, 3.0], [-6.5, 0.4]]) c.flat(SHED[0] + x * Math.cos(SHED_YAW) + z * Math.sin(SHED_YAW), SHED[1] - x * Math.sin(SHED_YAW) + z * Math.cos(SHED_YAW), 2.8, 4.6, { y: 18.0 });
   c.road([[-77.5, -112.5], [-81.5, -114.6]], 1.5); c.clear(-83.2, -115.2, 7, 2.2, COT_YAW); c.road([[-152.3, -87], [-160.5, -84.3], [-167.6, -83.4]], 1.6); c.road([[-216, -141], [-221, -150], [-225.6, -156.4]], 1.3); c.clearRound(-225.8, -156.8, 2.4); c.clearRound(-167.8, -83.4, 2.2); c.road([[-187, -104], [-178, -100], [-172, -96]], 0.7);
   // 空き地
   c.clearRound(...TREE, 6.2); c.clear(-91.5, -90, 15, 11, SHED_YAW); c.clearRound(...SHRINE, 3.4); c.clearRound(...WOODS, 4.2); c.clearRound(...POND, 6.4); c.clear(-187, -105, 5, 3, 0.2); c.clearRound(-16, -69.5, 2);

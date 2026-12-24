@@ -33,7 +33,7 @@ export function obj(c, name, id, type, label, x, z, o = {}) {
   c.struct({ id: sid, type, label, position: ctr, bounds: sz, yaw, movable: o.movable || null, interact: o.interact ? { point: ctr, name: o.interact } : null, collision: o.round ? { shape: 'cylinder', center: ctr, size: sz } : undefined }); return { sid, x, y, z, yaw };
 }
 // 地面に置く小物（所属なし）。傾きを地面に合わせる
-export function put(c, name, x, z, o = {}) { const { dy = 0, lean = 0.8, yaw = 0, ...r } = o; c.place(name, { ...r, pos: [x, c.h(x, z) + dy, z], quat: tilt(c, x, z, yaw, lean) }); }
+export function put(c, name, x, z, o = {}) { const { dy = 0, lean = /cart/.test(name) ? 1 : 0.8, yaw = 0, ...r } = o; c.place(name, { ...r, pos: [x, c.h(x, z) + dy, z], quat: tilt(c, x, z, yaw, lean) }); }
 // 地形に沿う一続きの帯（塀・水路・段の石積み）。P=[[x,z],..]、draw(m, 点列(局所), d, 刻み)
 export function ribbon(c, name, P, steps, draw, { sid, type = 'prop', label, near = 70, mid = 260, tintA, tintB, noShadow } = {}) {
   const k = P[P.length >> 1], o = [k[0], c.h(...k), k[1]], n = ID + name, R = Math.max(...P.map((p) => Math.hypot(p[0] - o[0], p[1] - o[2]))) + 2;
@@ -42,4 +42,10 @@ export function ribbon(c, name, P, steps, draw, { sid, type = 'prop', label, nea
 }
 // 沿わせて並べる：点列 P に step ごと fn(x, z, yaw, i)
 export function along(P, step, fn) { const S = resample(P, step); S.forEach((p, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)]; fn(p[0], p[1], yawTo(a, b), i, S.length); }); }
+// (x,z) の真上から下ろした線が、sid の頭が pre の個体に最初に当たる高さ（無ければ null）
+export function topOf(c, x, z, pre) {
+  let best = null; for (const i of c.world.instances) { if (!i.sid || !i.sid.startsWith(pre)) continue; const p = c.kit.list[i.prefab]; if (Math.hypot(i.pos[0] - x, i.pos[2] - z) > p.radius * Math.max(...i.scale) || p.name.endsWith('ivy')) continue; const iq = [-i.quat[0], -i.quat[1], -i.quat[2], i.quat[3]], l = Q.rot(iq, [x - i.pos[0], 0, z - i.pos[2]]), lx = l[0] / i.scale[0], lz = l[2] / i.scale[2], { P, I } = p.lods[0];
+    for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3, b = I[k + 1] * 3, e = I[k + 2] * 3, x1 = P[b] - P[a], z1 = P[b + 2] - P[a + 2], x2 = P[e] - P[a], z2 = P[e + 2] - P[a + 2], D = x1 * z2 - x2 * z1; if (Math.abs(D) < 1e-7) continue; const u = ((lx - P[a]) * z2 - x2 * (lz - P[a + 2])) / D, v = (x1 * (lz - P[a + 2]) - (lx - P[a]) * z1) / D; if (u < 0 || v < 0 || u + v > 1) continue; const y = i.pos[1] + (P[a + 1] + u * (P[b + 1] - P[a + 1]) + v * (P[e + 1] - P[a + 1])) * i.scale[1]; if (best == null || y > best) best = y; } }
+  return best;
+}
 export const near2 = (x, z, L, r) => L.some((q) => Math.hypot(q[0] - x, q[1] - z) < r + (q[2] || 0));

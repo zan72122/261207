@@ -1,8 +1,8 @@
 // 塔の文法：規則表（rules.js）→ 段の部品（壁・窓の開口・柱型・帯・露台・外階段）→ 配置（窓・扉・灯・手すり・花弁の庇・蔓）
-import { V, Q, TAU, clamp, lerp, sstep } from '../../../core/math.js';
+import { V, Q, TAU, clamp, lerp } from '../../../core/math.js';
 import { mixLch, vary } from '../../../core/oklch.js';
 import { RULES, SKIN } from './rules.js';
-import { COL, DEG, adiff, archPts, archRise, petal3, petalW, surf } from './util.js';
+import { COL, DEG, archPts, archRise, petal3, petalW, surf } from './util.js';
 const dir = (a) => [Math.sin(a), 0, Math.cos(a)], tan = (a) => [Math.cos(a), 0, -Math.sin(a)], pt = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
 // ---- 計画：規則から全開口・階段・露台の位置を決める（部品づくりと配置の両方が使う） ----
 export function plan(T) {

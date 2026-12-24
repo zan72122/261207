@@ -42,5 +42,5 @@ export function buildHut(c) {
   // 縁の道：灯・敷石・花・石の土留め
   const R = along(RIM_PATH, 1); [[0.16, 1.7], [0.44, -1.8], [0.70, 1.8]].forEach(([t, s], i) => { const p = R[Math.round((R.length - 1) * t)]; named(c, 'rim_lamp' + (i + 1), 'lamp', '縁の道の灯', 'lamp_post', { x: p[0] + Math.cos(p[2]) * s, z: p[1] - Math.sin(p[2]) * s, yaw: p[2] + (s > 0 ? Math.PI : 0), tintA: PAL.flower[(i + 3) % 6], act: 'light', round: true }); });
   R.forEach(([x, z, a], i) => { if (i % 2 === 0 && r() < 0.75) put(c, ID + 'flag', x + r.range(-0.55, 0.55), z + r.range(-0.55, 0.55), { yaw: r() * TAU, scale: r.range(0.8, 1.3), tintA: [0.76 + r.range(-0.04, 0.04), 0.024, 80] }); if (i % 4 === 1) { const s = r() < 0.5 ? -1 : 1, d = r.range(1.6, 2.4) * s; put(c, r() < 0.65 ? ID + 'bush' : r.pick([ID + 'rka', ID + 'rkb']), x + Math.cos(a) * d, z - Math.sin(a) * d, { yaw: r() * TAU, scale: r.range(0.45, 0.85), dy: -0.05, tintA: r.pick(PAL.flower) }); } });
-  dryRun(c, [162, 170, 178, 186, 194].map((a) => pol(...H1, 29.6, a)), { h: 1.7, top: () => sy + 0.22, tint: [0.72, 0.024, 74] });
+  for (const k of [1, 0]) dryRun(c, [162, 170, 178, 186, 194].map((a) => pol(...H1, 29.6 - k * 0.12, a)), { h: 1.6 + k * 0.6, top: () => sy + 0.22 - k * 1.5, tint: [0.72 - k * 0.02, 0.024, 74] });
 }

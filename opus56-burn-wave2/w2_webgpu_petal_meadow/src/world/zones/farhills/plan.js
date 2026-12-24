@@ -28,6 +28,8 @@ export function plan(c) {
   c.flat(WT.x, WT.z, 14, 150, { dy: 20 }); c.flat(HL.x, HL.z, 10, 120, { dy: 14 });
   c.flat(406, -772, 22, 138, { dy: -27 }); c.flat(400, -690, 12, 92, { dy: -14 }); c.flat(548, -765, 12, 66, { dy: 12 });
   c.flat(SO.x, SO.z, 18, 175, { dy: 26 }); c.flat(FB.x, FB.z, 15, 46, {}); c.flat(14, 128, 9, 26, {});
+  // 一軒家の平場（羊飼いの小屋・農家4軒）
+  for (const [x, z, r, r2] of [[-196, -872, 6.5, 24], [742, -76, 7, 24], [84, 152, 8, 26], [122, 184, 8, 26], [-152, 168, 7, 24]]) c.flat(x, z, r, r2, {});
   // 街道
   for (const [k, p] of Object.entries(ROADS)) c.road(p, { aisle: 5, west: 4.6, east: 4.6, south: 4.4, ring_e: 4.2, ring_w: 4.2 }[k] || 3.4);
   c.road([[62, 186], [40, 150], [16, 142]], 2.4);

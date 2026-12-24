@@ -2,6 +2,7 @@
 import { ID, D2R, pol, put, named, along, span } from './lib.js';
 import { V, Q, TAU, clamp, lerp } from '../../../core/math.js';
 import { garland, PAL } from '../../grammar.js';
+import { scatter } from '../../mesh.js';
 import { placeBigTree } from './bigtree.js';
 import { TREE, HILL_PATH, RIM_PATH, EAST_PATH } from './plan.js';
 export function buildSakura(c) {
@@ -31,7 +32,9 @@ export function buildSakura(c) {
   for (let i = 0; i < 26; i++) { const a = r() * 360, R = r.range(7.4, 12.5), [x, z] = P(R, a); if (c.field(x, z).road < 0.6) continue; put(c, r.pick([ID + 'rka', ID + 'rkb', ID + 'rkc']), x, z, { yaw: r() * TAU, scale: r.range(0.35, 1.05), dy: -0.08 }); }
   for (const [R, a, s] of [[3.6, 172, 1.0], [3.3, 205, 1.2], [4.6, 188, 0.9], [2.9, 240, 0.8], [5.8, 160, 1.0], [7.0, 196, 1.3], [6.6, 262, 0.7]]) { const [x, z] = P(R, a); put(c, ID + 'drift', x, z, { yaw: r.range(-0.4, 0.4) + 1.5, scale: [s, s * 0.9, s] }); }
   for (let i = 0; i < 22; i++) { const [x, z] = P(r.range(2.6, 10), r() * 360); put(c, ID + 'scatter', x, z, { yaw: r() * TAU, scale: r.range(0.7, 1.4) }); }
-  P0.forEach(([x, z, a], i) => { if (i % 3 !== 1) return; for (const s of [-1, 1]) { if (r() < 0.42) continue; const d = r.range(1.7, 2.6) * s, bx = x + Math.cos(a) * d, bz = z - Math.sin(a) * d; put(c, r() < 0.6 ? ID + 'bush' : r.pick([ID + 'rka', ID + 'rkc', ID + 'bushg']), bx, bz, { yaw: r() * TAU, scale: r.range(0.5, 0.95), dy: -0.06, tintA: r.pick(PAL.flower) }); } });
+  P0.forEach(([x, z, a], i) => { if (i % 3 !== 1 || i < 6) return; for (const s of [-1, 1]) { if (r() < 0.42) continue; const d = r.range(1.7, 2.6) * s, bx = x + Math.cos(a) * d, bz = z - Math.sin(a) * d; put(c, r() < 0.6 ? ID + 'bush' : r.pick([ID + 'rka', ID + 'rkc', ID + 'bushg']), bx, bz, { yaw: r() * TAU, scale: r.range(0.5, 0.95), dy: -0.06, tintA: r.pick(PAL.flower) }); } });
+  // 丘の西斜面の岩と花の茂み（道の無い側も空けない）
+  for (const [x, z] of scatter(r, { x: -64, z: -43, w: 70, d: 30, n: 22, min: 5, test: (x, z) => c.field(x, z).road > 2 && Math.hypot(x, z) > 27 })) put(c, r() < 0.5 ? ID + 'bush' : ID + 'rk' + r.pick(['a', 'b', 'c']), x, z, { yaw: r() * TAU, scale: r.range(0.55, 1.2), dy: -0.08, tintA: r.pick(PAL.flower) });
   // 東の道まわりの若木と花木
   for (const [x, z, n, s] of [[-13, -121, 'tree_cherry_b', 0.95], [-6.5, -128, 'tree_cherry_a', 0.8], [-22, -137, 'tree_cherry_b', 0.85], [-9, -96, 'tree_green_a', 0.8], [-51, -49, 'tree_cherry_b', 0.95], [-44.5, -57.5, 'tree_cherry_a', 0.72], [-8, -108, 'tree_cherry_b', 0.75], [-52, -139.5, 'tree_cherry_a', 0.8]]) { const id = 'tree_' + Math.abs(x | 0) + '_' + Math.abs(z | 0); named(c, id, 'tree', '若い花木', n, { x, z, yaw: r() * TAU, scale: s * r.range(0.94, 1.06), dy: -0.1, round: true }); for (let k = 0; k < 3; k++) put(c, ID + 'bush', x + r.range(-1.8, 1.8), z + r.range(-1.8, 1.8), { yaw: r() * TAU, scale: r.range(0.5, 0.9), tintA: r.pick(PAL.flower), dy: -0.05 }); }
 }
