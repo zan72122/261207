@@ -10,7 +10,7 @@ export async function loadPrincess() {
 }
 const MATS = { skin: 1, bodice: 2, skirt: 3, petals: 4, sleeve: 5, sash: 6, piping: 7 };
 // 髪の束：半径m, 子の本数(近), 子の広がりm, 種類 0髪 1眉 2まつ毛
-const HAIR = { hair: [0.00021, 5, 0.0026, 0], fuzz: [0.00013, 1, 0, 0], braid: [0.00024, 3, 0.0010, 0], wisp: [0.00020, 4, 0.0016, 0], brow: [0.00017, 1, 0, 1], lash: [0.00019, 1, 0, 2] };
+const HAIR = { hair: [0.00021, 5, 0.0026, 0], fuzz: [0.00013, 1, 0, 0], braid: [0.00024, 3, 0.0010, 0], brow: [0.00017, 1, 0, 1], lash: [0.00019, 1, 0, 2] };
 export class Princess {
   constructor(meta, body) { this.meta = meta; this.body = body; this.yaw = YAW; this.gaze = [0.10, 0.10]; }
   rot(v) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]]; }

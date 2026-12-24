@@ -156,10 +156,10 @@ def outside(S, mg=.006):       # 首・肩・背中・ドレスにめり込ん�
     X = S.reshape(-1, 3).copy(); low = X[:, 1] < 1.44
     for _ in range(3): dd, i = kb.query(X[low]); sd = ((X[low] - Pb[i]) * Nb[i]).sum(1); mv = np.where(dd < .09, np.clip(mg - sd, 0, .05), 0); X[low] += Nb[i] * mv[:, None]
     return X.reshape(S.shape)
+q_ = H["pos"]; ok_ = ~((np.abs(q_[..., 0]) > .055) & (q_[..., 1] < .015) & (q_[..., 2] < 1.50)).any(1); H = {**H, **{k: H[k][ok_] for k in ("pos", "tint", "rad")}}; log("首の横の輪を除く", (~ok_).sum())
 hr_ = outside(head(tame(H["pos"], 4))); keep = np.linspace(0, H["pos"].shape[1] - 1, 22).round().astype(int); putS("hair", hr_[:, keep], H["tint"], 255 * np.clip(H["rad"][:, 0] / H["rad"][:, 0].max(), .4, 1) / 255, 22)
 fz = rng.choice(len(H["fuzz_pos"]), 800, replace=False); putS("fuzz", head(tame(H["fuzz_pos"][fz], 1, .006)), rng.uniform(.35, .75, 800), rng.uniform(.4, .8, 800), 9)
 br = [b[rng.choice(len(b), 70, replace=False)] for b in H["braids"]]; br = np.concatenate(br); putS("braid", head(tame(br, 5))[:, np.linspace(0, br.shape[1] - 1, 64).round().astype(int)], rng.uniform(.3, .8, len(br)), rng.uniform(.6, 1, len(br)), 64)
-ws = np.concatenate([w[rng.choice(len(w), 16, replace=False)] for w in H["wisps"]]); putS("wisp", outside(head(tame(ws, 6)))[:, np.linspace(0, ws.shape[1] - 1, 30).round().astype(int)], rng.uniform(.45, .9, len(ws)), rng.uniform(.6, 1, len(ws)), 30)
 # ------------------------------------------------------------------ 眉・まつ毛
 hv = (R[:, 2] > 1.50) & (R[:, 2] < 1.62) & (R[:, 1] < -.05); th_ = T[hv[T].all(1)]; bt = BVHTree.FromPolygons(R.tolist(), th_.tolist()); B, BT = [], []
 for s in (1, -1):
