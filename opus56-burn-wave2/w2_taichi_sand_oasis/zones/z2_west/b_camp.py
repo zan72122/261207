@@ -1,6 +1,6 @@
 """小区画 b: 隊商の野営。水路の終わりの水槽を起点に、焚き火を囲む輪と天幕の並びを規則で置く"""
 from zones.z2_west.common import *
-from zones.z2_west.a_shore import st, sd, bank, BS, SS, bc, BL
+from zones.z2_west.a_shore import st, sd, bank, lv, wat, BS, SS, bc, BL
 tilt = lambda x, y: max(abs(H(x + 3, y) - H(x - 3, y)), abs(H(x, y + 3) - H(x, y - 3))) / 6
 MX, MY = [float(q) for q in TR.bearing(-22.0, 186)]; FX, FY = [float(q) for q in TR.bearing(-21.2, 172)]; YM = face(MX, MY, 8, -50)
 P('cistern', Q.basin(1.9, .62, 7), 'water', parts=[dict(name='water', type='water', pos=(0, 0, .4), size=(3.4, 3.4, .1))]); P('trough', Q.trough(), 'water'); k = min(((tilt(FX - u, FY + v) + r.random() * .01, FX - u, FY + v) for u in range(10, 17) for v in range(-14, -5))); CX, CY = k[1:]; Ez = float(max(H(CX + 1.9 * math.cos(a), CY + 1.9 * math.sin(a)) for a in np.arange(8) * .785)) + .55; Z.put('cistern', CX, CY, z=Ez - .62); Z.block(CX, CY, 3.2)
@@ -21,7 +21,7 @@ def interior(x, y, z, yaw, w, d, rich=0):
     Z.put('hanglamp', *f((16 / 47 - .5) * w + .22, -.02 * d), z=z + 1.55, yaw=r.uniform(0, 360))
 def hem(f, w, d, yaw, h, n):
     """天幕の裏の裾に寄った砂と、裾を押さえる石"""
-    for k in range(n): u = ((k + .5) / n - .5) * w * .94 + r.uniform(-.3, .3); p = f(u, d / 2 + .30); cut(*p, w / n * .55, .16, H(*p) + r.uniform(*h), yaw, r.uniform(.8, 1.15), True)
+    for k in range(n): u = ((k + .5) / n - .5) * w * .94 + r.uniform(-.3, .3); p = f(u, d / 2 + .30); cut(*p, w / n * .8, .10, H(*p) + r.uniform(*h), yaw, r.uniform(1.1, 1.5), True)
     for u in np.arange(-w / 2 + .3, w / 2, .8): Z.put(STONE[int(r.integers(4))], *f(u + r.uniform(-.25, .25), d / 2 + r.uniform(.18, .55)), yaw=r.uniform(0, 360), scale=r.uniform(.8, 1.7), sink=.05)
 P('chest0', Q.chest(), 'prop', parts=[dict(name='lid', type='prop', pos=(0, 0, .58), size=(.9, .5, .16), movable=dict(kind='hinge', axis_pos=(0, .25, .5), axis_dir=(1, 0, 0), angle_deg=70), interact=dict(pos=(0, -.7, .5), action='open'))]); P('chest1', Q.chest(.7, .42, .4, 'wood_dark', 'iron'), 'prop'); P('cargo_in', Q.cargo(5, 2, 1, 2), 'prop'); P('hanglamp', K.lantern(.42).move(0, 0, 0) + Q.tube([(0, 0, .42), (-.02, 0, .62), (-.20, 0, .66)], .008, 4, 'iron'), 'lamp', parts=[dict(name='glow', type='lamp', pos=(0, 0, .16), size=(.14, .14, .2), interact=dict(pos=(0, 0, 0), action='light'))]); [P(f'cargo{k}', Q.cargo(30 + k, 4 - k % 2, 2 + k % 2, 3), 'prop') for k in range(2)]
 # --- 目玉: 主天幕（二つの峰・前の張り出し・飾り布・幟）
@@ -70,18 +70,19 @@ best = max(((-tilt(x, y) * 8 + 2. * bool(TR.visible(x, y, H(x, y) + 1)[0]) - .02
 for k, n in enumerate(['sit', 'sit_l', 'dark', 'sit', 'stand', 'sit_l']): a = k * 1.047 + r.uniform(-.2, .2); beast(n, hx + 4.0 * math.cos(a), hy + 3.6 * math.sin(a), deg(a) + 90 + r.uniform(-30, 30), scale=r.uniform(.93, 1.05), tint=tuple(np.clip(1 + r.normal(0, .05, 3), .85, 1.15)))
 P('saddle', Q.saddle(), 'prop'); P('saddle2', Q.saddle('cloth_teal'), 'prop'); P('skins', sum([Q.beam([.8 * math.cos(a), .8 * math.sin(a), -.2], [0, 0, 1.9], .06, .06, 'wood') for a in (.5, 2.6, 4.7)], K.Mesh()) + sum([Q.waterskin(.8, m).move(.30 * math.cos(a), .30 * math.sin(a), 1.25) + Q.rope((.30 * math.cos(a), .30 * math.sin(a), 1.25), (.02, 0, 1.75), 0, .01, 3) for a, m in ((1.5, 'wood_dark'), (3.6, 'camel'), (5.7, 'wood'))], K.Mesh()), 'prop'); P('hay', Q.join([Q.blob([('ell', (0, 0, .28), (.55, .42, .32))], .05, .06, 'grass_dry', lambda p, d: np.maximum(d + .02 * np.sin(p[..., 0] * 40) * np.sin(p[..., 1] * 33), -p[..., 2]))] + [K.tuft(.5, k, 20, .9, 'grass_dry', .009).move(.3 * math.cos(k), .25 * math.sin(k), .25) for k in range(6)]), 'prop')
 for k in range(5): a = k * 1.25 + .4; small('b', 'らくだの鞍', ('saddle', 'saddle2')[k % 2], hx + 1.4 * math.cos(a), hy + 1.2 * math.sin(a), r.uniform(0, 360))
-small('b', '干し草', 'hay', hx + .2, hy - .1); small('b', '三又に吊った水袋', 'skins', hx + 6.4, hy - 2.2); small('b', '三又に吊った水袋', 'skins', FX - 6.0, FY - 2.4, 40); man('bask_w', hx - 1.6, hy + 5.6, hx, hy); man('stand_g', *fm(4.2, -md / 2 - 4.4), 3, -61)
+small('b', '干し草', 'hay', hx + .2, hy - .1); small('b', '三又に吊った水袋', 'skins', hx + 6.4, hy - 2.2); small('b', '三又に吊った水袋', 'skins', FX - 6.0, FY - 2.4, 40); man('bask_w', hx + 2.3, hy + 1.25, hx, hy); man('stand_g', *fm(4.2, -md / 2 - 4.4), 3, -61)
 # --- 荷の山・織り機・物干し・鷹・炊事場
-P('loom', Q.loom(), 'prop'); P('falcon', Q.perch_falcon(), 'prop'); P('kitchen', Q.stripe(K.cloth('awning', 3.4, 2.6, 1., 'cloth_stripe', .014, 2), 5, ('cloth_cream', 'cloth_red'), 40).move(0, 1.3, 2.3) + sum([Q.tube([(x, y, -.6), (x, y, z)], .045, 7, 'wood') for x in (-1.68, 1.68) for y, z in ((1.3, 2.4), (-1.28, 2.1))], K.Mesh()) + K.box(1.8, .6, .7, .05, 'adobe').move(0, .7, 0) + sum([K.cyl(.17, .06, 16, mat='shade').move(x, .7, .68) + K.pot(.34, 4 + int(x * 5), 'copper').move(x, .7, .70) for x in (-.5, .4)], K.Mesh()) + K.pane(.4, .3, 'arch', .03, 'lamp_glow').move(-.4, .385, .12), 'shop', parts=[dict(name='stove', type='lamp', pos=(-.4, .38, .27), size=(.4, .1, .3), interact=dict(pos=(-.4, -.5, .8), action='light'))])
-spots = []
+P('loom', Q.loom(), 'prop'); P('falcon', Q.perch_falcon(), 'prop'); P('kitchen', Q.stripe(K.cloth('awning', 3.4, 2.6, 1., 'cloth_stripe', .014, 2), 5, ('cloth_cream', 'cloth_red'), 40).move(0, 1.3, 2.62) + sum([Q.tube([(x, y, -.6), (x, y, z)], .045, 7, 'wood') for x in (-1.68, 1.68) for y, z in ((1.3, 2.72), (-1.28, 2.42))], K.Mesh()) + K.box(1.8, .6, .7, .05, 'adobe').move(0, .7, 0) + sum([K.cyl(.17, .06, 16, mat='shade').move(x, .7, .68) + K.pot(.34, 4 + int(x * 5), 'copper').move(x, .7, .70) for x in (-.5, .4)], K.Mesh()) + K.pane(.4, .3, 'arch', .03, 'flame').move(-.4, .385, .12), 'shop', parts=[dict(name='stove', type='lamp', pos=(-.4, .38, .27), size=(.4, .1, .3), interact=dict(pos=(-.4, -.5, .8), action='light'))])
+spots = [(-49.7, 102.2), (-56.5, 90.1)]; rs = np.random.default_rng(SEED + 5)  # 炊事場と織り機は焚き火の手前の開けた所に決め打ち
 for _ in range(3000):
     if len(spots) >= 10: break
-    a, q = r.uniform(0, 6.283), r.uniform(7.5, 17); x, y = FX + q * math.cos(a) * 1.2, FY + q * math.sin(a) * .85
-    if TR.shore(x, y) > 5 and tilt(x, y) < .17 and Z.free(np.array([x]), np.array([y]))[0] and all(math.hypot(x - a, y - b) > 5.2 for a, b in spots) and math.hypot(x - hx, y - hy) > 7: spots.append((x, y))
+    a, q = rs.uniform(0, 6.283), rs.uniform(7.5, 17); x, y = FX + q * math.cos(a) * 1.2, FY + q * math.sin(a) * .85
+    if TR.shore(x, y) > 5 and tilt(x, y) < .17 and Z.free(np.array([x]), np.array([y]))[0] and all(math.hypot(x - a, y - b) > 5.2 for a, b in spots) and math.hypot(x - hx, y - hy) > 7 and math.hypot(x - CX, y - CY) > 8.5: spots.append((x, y))
+spots = [spots[2], *spots[:2], *spots[3:]]; print('荷など', np.round(spots, 1).tolist(), '空き', [bool(Z.free(np.array([x]), np.array([y]))[0]) for x, y in spots])
 jobs = [('cargo0', '荷の山'), ('kitchen', '炊事場の日よけ'), ('loom', '敷物の織り機'), (RACK[0], '干した敷物'), ('cargo1', '荷の山'), ('falcon', 'とまり木の鷹'), (RACK[1], '干した敷物'), ('cargo0', '荷の山'), ('hay', '干し草'), ('drymat', '干し果物のござ')]
 for (x, y), (n, jp) in zip(spots, jobs):
     yw = face(x, y, FX, FY) + r.uniform(-20, 20); z = Z.put(n, x, y, yaw=yw, foot=.6 if n != 'kitchen' else 1.4); Z.block(x, y, 2.6); Z.mark('mid' if n in ('kitchen', 'loom', 'cargo0') else 'small', 'b/' + jp, x, y, z + .8, 4 if n != 'kitchen' else 5); f = loc(x, y, yw)
-    for _ in range(3): u, v = r.uniform(-2.2, 2.2), -r.uniform(1.4, 2.4); q = r.random(); small('b', '籠' if q < .4 else '壺' if q < .8 else '座布団', BASK[int(r.integers(3))] if q < .4 else POT[int(r.integers(4))] if q < .8 else CUSH[int(r.integers(4))], *f(u, v), r.uniform(0, 360))
+    for _ in range(3): u, v = r.uniform(-2.2, 2.2), -r.uniform(1.4, 2.4); u += (1.5 if u > 0 else -1.5) * (n == 'loom' and abs(u) < 1.2); q = r.random(); small('b', '籠' if q < .4 else '壺' if q < .8 else '座布団', BASK[int(r.integers(3))] if q < .4 else POT[int(r.integers(4))] if q < .8 else CUSH[int(r.integers(4))], *f(u, v), r.uniform(0, 360))
     if n == 'loom': man('sit_b', *f(0, -1.25), x, y)
     if n == 'cargo0': man('look_w', *f(1.6, -2.0), x, y); man('bask_w', *f(-.8, -1.9), *f(2, -2)); Z.mark('small', 'b/荷を数える商人', *f(1.6, -2.), z + 1, 3)
     if n == 'kitchen': man('gate_m', *f(.1, .0), *f(.1, 1.2)); small('b', '粉挽きの籠', BASK[1], *f(1.2, -.2))
@@ -91,20 +92,24 @@ of = [(FX + q * math.cos(a), FY + q * math.sin(a)) for q in (11, 13, 15) for a i
 for k in range(3): x, y = of[(k * len(of)) // 3]; put('oldfire', x, y, k * 50); k == 0 and Z.mark('trace', 'b/古い焚き火の跡', x, y, None, 3)
 Z.mark('trace', 'b/らくだの足跡の列', (hx + CX) / 2, (hy + CY) / 2, None, 5)
 # 流れの水場: 野営のらくだが岸に並んで飲む（前足と後足を地面に置き、口先が水面に届く立ち位置を探す）
-def stand(s, q, e, sc, jit, tz):
+def stand(s, q, e, sc, jit, tz, fine=False):
     """流れの芯の s から q 離れ、水へ向く。戻り値 (悪さ, 位置, z, 傾き, 向き, 口先の z, 口先の川底)。e=後足を砂に沈めて頭を上げる角度"""
-    n = np.array([sd(s)[1], -sd(s)[0]]); a = math.atan2(-n[1], -n[0]) + math.radians(jit); u = np.array([math.cos(a), math.sin(a)]); o = st(s) + n * q; gf, gh = tz(*(o + u * .55 * sc)), tz(*(o - u * .62 * sc)); t = math.atan2(gh - gf, 1.17 * sc) - math.radians(e); z = gf + .55 * sc * math.tan(t) - .03; mz = z - 1.97 * sc * math.sin(t) + .10 * sc * math.cos(t); m = o + u * sc * (1.97 * math.cos(t) + .10 * math.sin(t)); w = tz(*m)
-    return abs(mz + .02) + 4. * max(0, w + .10) + 2. * max(0, -.02 - gf) + .012 * e + 1.5 * max(0, abs(t) - .22), tuple(o), z, deg(t), deg(a) + 90, mz, w
+    n = np.array([sd(s)[1], -sd(s)[0]]); a = math.atan2(-n[1], -n[0]) + math.radians(jit); u = np.array([math.cos(a), math.sin(a)]); o = st(s) + n * q; gf, gh = tz(*(o + u * .55 * sc)), tz(*(o - u * .62 * sc)); t = math.atan2(gh - gf, 1.17 * sc) - math.radians(e); z = gf + .55 * sc * math.tan(t) - .03; mz = z - 1.97 * sc * math.sin(t) + .10 * sc * math.cos(t); m = o + u * sc * (1.97 * math.cos(t) + .10 * math.sin(t)); w = tz(*m); g = lv(s); dry = 2. * (not wat(*(m - u * .12))) if fine else 4. * max(0, w - g + .06)
+    return abs(mz + .02 - g) + dry + 2. * max(0, g - .12 - gf) + .012 * e + 1.5 * max(0, abs(t) - .22), tuple(o), z, deg(t), deg(a) + 90, mz, w
 tz1 = lambda x, y: float(T.height(np.array([x]), np.array([y]))[0]); cd = sorted((stand(s, q, e, 1., 0., H)[0], s, q, e) for s in np.arange(BS + 4.6, SS[-1] - .5, .4) for q in np.arange(1., 5.5, .15) for e in (0, 3, 6)); sp = []
 for c in cd:
     if len(sp) < 3 and all(abs(c[1] - q[1]) > 2.5 for q in sp): sp.append(c)
-for k, (_, s, q, e) in enumerate(sp): sc, jit = (1.0, .95, 1.04)[k], (5, -6, 3)[k]; e, o, z, t, yw, mz, w = min(stand(s, q + dq, e + de, sc, jit, tz1) for dq in np.arange(-.6, .61, .1) for de in (-3, 0, 3)); print('水を飲むらくだ', np.round(o, 1), '口先 z', round(mz, 2), '川底', round(w, 2), '傾き', round(t)); beast('drink', *o, yw, z=z, rot=(t, 0, yw), scale=sc, tint=tuple(np.clip(1 + r.normal(0, .06, 3), .8, 1.15)))
+drink = []
+for k, (_, s, q, e) in enumerate(sp): sc, jit = (1.0, .95, 1.04)[k], (5, -6, 3)[k]; e, o, z, t, yw, mz, w = min(stand(s, q + dq, e + de, sc, jit, tz1, True) for dq in np.arange(-.7, .71, .1) for de in (-3, 0, 3, 6)); print('水を飲むらくだ', np.round(o, 1), '口先 z', round(mz, 2), '水面', round(lv(s), 2), '川底', round(w, 2), '傾き', round(t)); drink += [o, st(s) * .5 + np.array(o) * .5]; beast('drink', *o, yw, z=z, rot=(t, 0, yw), scale=sc, tint=tuple(np.clip(1 + r.normal(0, .06, 3), .8, 1.15)))
+for n in (*REED, *BUSH): Z.place[n] = [x for x in Z.place[n] if all(math.hypot(x[0] - q[0], x[1] - q[1]) > 2.3 for q in drink)]  # 口もとの葦はどける
 wh = float(np.mean([q[1] for q in sp])); s = next(s for s in np.arange(wh - 1.3, wh + 9, .2) if all(abs(s - q[1]) > 1.7 for q in sp)); p = st(s) + np.array([sd(s)[1], -sd(s)[0]]) * (bank(s, -1, .12) + 2.6); beast('stand', *p, face(*p, *st(s)) + 14)
 nb = np.array([sd(BS)[1], -sd(BS)[0]]); p = st(wh) + np.array([sd(wh)[1], -sd(wh)[0]]) * (bank(wh, -1, .12) + 4.8); man('stand_g', *p, *st(wh)); Z.mark('mid', 'b/流れの水場に並ぶらくだ', *p, None, 8); q = bc + nb * (BL / 2 + 5); Z.mark('trace', 'b/石橋から野営へ続く踏み道', *q, None, 5); man('jug_w', *(q + [1.0, .3]), FX, FY)
 # 踏み道: 天幕と荷をよける最短路。橋・焚き火・天幕の入口・水槽・らくだの休み場を結ぶ
 OB += [(x, y, q * .62) for x, y, q in CL] + [(CX, CY, 2.7), (FX, FY, 3.9), (hx, hy, 3.2)] + [(x, y, 2.4) for x, y in spots]
-hub = np.array([FX + 1.5, FY - 5.2]); bn = bc + nb * (BL / 2 + .6); walk(bn, hub, 'many', 1.7, .85); walk(hub, (CX + 3.4, CY), 'many', 1.3, .6); walk((hx, hy - 4.6), (CX + 3.6, CY + 2.2), 'camel', 2., .4, lanes=2); walk(p, bn + nb * 4, 'camel', 1.6, .35, lanes=2); [walk((FX + 4.4 * math.cos(q), FY + 4.4 * math.sin(q)), e, 'many', 1.6 if k == 0 else 1.0, .8 if k == 0 else .5) for k, e in enumerate(EN) for q in [math.atan2(e[1] - FY, e[0] - FX)]]
-trail(spline([(-184, 30), (-156, 29), (-130, 33), (-112, 47), (-101, 62), (-92, 72), (CX - 8, CY - 3)], 60), 'camel', 1.7, .3, lanes=2); Z.mark('trace', 'b/西の砂丘から野営へ着いた隊商の足跡', -130, 33, None, 8)
+hub = np.array([FX + 1.5, FY - 5.2]); bn = bc + nb * (BL / 2 + .6); walk(bn, hub, 'many', 1.9, 1.); walk(hub, (CX + 3.4, CY), 'many', 1.6, .8); walk((hx, hy - 4.6), (CX + 3.6, CY + 2.2), 'camel', 2., .5, lanes=2); walk(p, bn + nb * 4, 'camel', 1.6, .35, lanes=2); [walk((FX + 4.4 * math.cos(q), FY + 4.4 * math.sin(q)), e, 'many', 1.9 if k == 0 else 1.3, 1. if k == 0 else .75) for k, e in enumerate(EN) for q in [math.atan2(e[1] - FY, e[0] - FX)]]
+pol = lambda q, a: (FX + q * math.cos(a), FY + q * math.sin(a)); [trail([pol(4.6, a), pol(1.9, a + .9), pol(1.8, a + 1.9), pol(4.8, a + 2.7)], 'many', 1.9, .95) for a in (.3, 2.2, 4.4)]  # 焚き火のまわりは踏み荒らされて砂紋が消える
+trail([fm(-7.5, -md / 2 - 3.9), fm(-2, -md / 2 - 4.5), fm(3, -md / 2 - 4.2), fm(8, -md / 2 - 5.2)], 'many', 2.4, .85); [trail([(CX + 6 * math.cos(a) - 5 * math.sin(a), CY + 6 * math.sin(a) + 5 * math.cos(a)), (CX + 4.3 * math.cos(a), CY + 4.3 * math.sin(a)), (CX + 6.5 * math.cos(a) + 5.5 * math.sin(a), CY + 6.5 * math.sin(a) - 5.5 * math.cos(a))], 'camel', 2.4, .8, lanes=2) for a in (a0 + .9, a0 - 1.)]
+trail(spline([(-184, 30), (-156, 29), (-130, 33), (-112, 47), (-101, 62), (-92, 72), (CX - 8, CY - 3)], 60), 'camel', 1.8, .42, lanes=2); Z.mark('trace', 'b/西の砂丘から野営へ着いた隊商の足跡', -130, 33, None, 8)
 Z.scatter(GRASS, 420, (-100, 60, -34, 140), density=lambda x, y: (np.sin(x * .3 + 1) * np.cos(y * .27) > .25) * .8, shore=(6, 1e9), slope=(0, 14), scale=(.5, 1.)); Z.scatter(STONE, 260, (-104, 60, -34, 142), scale=(.12, .55), sink=.05)
 for _ in range(400):  # 野営の椰子: 天幕の裏手に寄せる
     if len(CL) > 15: break

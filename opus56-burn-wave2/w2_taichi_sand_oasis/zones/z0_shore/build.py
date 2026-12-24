@@ -12,6 +12,8 @@ Z.block(PX, PY, 1.6)
 from sim.stamps import WAY
 from sim.spring import spline
 for p in spline(WAY, 40): Z.block(p[0], p[1], 1.0)  # 姫の来た道
+Z.path([on_shore(d, 4.4 + .5 * math.sin(d * .2)) for d in range(-84, -8, 6)], w=1.3, s_=.55, tracks='many')  # 灯りの石柱に沿う岸の道
+Z.path([on_shore(d, 4.6 + .5 * math.sin(d * .2)) for d in range(-104, -160, -6)], w=1.2, s_=.5, tracks='many')
 # --- 灯りの石柱 ---
 def post(seed):
     q = np.random.default_rng(seed); m = K.box(.42, .42, .16, .03, 'rock_pale').move(0, 0, -.06) + K.lathe([(.0, .08), (.15, .08), (.13, .2), (.105, .30), (.10, .74), (.13, .80), (.18, .84), (.18, .89), (.0, .89)], 24, 'rock_pale') + K.lantern(.42, 'gold', 'lamp_glow').move(0, 0, .89) + K.moon_finial(.16).move(0, 0, 1.33); m = m + K.tube([(.10 * math.cos(a), .10 * math.sin(a), .34 + .055 * a) for a in np.linspace(0, 6.28 * 1.2, 40)], .007, 6, 'gold'); return m + sum((K.rock(q.uniform(.05, .11), int(q.integers(99)), 2, mat='rock_pale').move(q.uniform(-.35, .35), q.uniform(-.35, .35), .0) for _ in range(5)), K.Mesh())
@@ -59,32 +61,68 @@ for i, (h, lod) in enumerate(((7.6, 0), (6.2, 0), (8.6, 1), (5.4, 1))): Z.proto(
 for k, (deg, d) in enumerate(((-44, 4.6), (-41, 7.4), (-37.5, 5.2), (-33, 8.2), (-46, 10.5), (-139, 7.0), (-143, 4.8), (-147, 8.8), (-151, 6.2))): x, y = on_shore(deg, d); Z.put(f'palm{k % 4}', x, y, yaw=r.uniform(0, 360), scale=r.uniform(.88, 1.12), sink=.1, tint=tint(r.normal(0, .03), 1.2, 110)); Z.block(x, y, .8)
 Z.mark('mid', 'a/右手の椰子', *on_shore(-39, 6.5), r=8); Z.mark('mid', 'b/左手の椰子', *on_shore(-145, 6.5), r=8)
 # --- 手前の砂に埋もれた物: 月の石、砂漠のバラ、割れた壺、道しるべ ---
-def crescent(R=.62, t=.17):
-    """欠けた石の三日月。外弧と内弧のあいだを厚みのある石にして、面に浅い月の輪を彫る"""
-    a = np.radians(np.linspace(62, 298, 44)); o = np.stack([R * np.cos(a), R * np.sin(a)], 1); b = np.radians(np.linspace(292, 68, 40)); q = np.stack([.24 * R + .80 * R * np.cos(b), .80 * R * np.sin(b)], 1); m = K.extrude(np.r_[o, q], t, (), 'rock_pale').move(0, 0, -t / 2)
-    for s in (-1, 1): m = m + K.tube([(.93 * R * math.cos(x), .93 * R * math.sin(x), s * t / 2) for x in np.radians(np.linspace(78, 282, 60))], .013, 6, 'gold') + sum((K.lathe([(0, 0), (.032, 0), (.026, .014), (0, .018)], 12, 'tile_turq').rot('x', 0 if s > 0 else 180).move(.84 * R * math.cos(x) - .03, .80 * R * math.sin(x), s * t / 2) for x in np.radians(np.linspace(110, 250, 9))), K.Mesh())
-    return m.rot('x', 90).rot('y', -64)
+def moonstone(R=.66, t=.20):
+    """月の石碑: 欠けのある円い石の板。カメラに向く面に、金をはめた大きな三日月と星を彫る。下の3分の1は砂の中"""
+    q = np.random.default_rng(3); a = np.linspace(0, 2 * np.pi, 97)[:-1]; e = R * (1 + .012 * np.sin(a * 7 + 1) + .008 * np.sin(a * 17) - .10 * np.exp(-((a - 1.02) / .10) ** 2) - .05 * np.exp(-((a - 2.5) / .06) ** 2)); m = K.extrude(np.stack([e * np.cos(a), e * np.sin(a)], 1), t, (), 'rock_pale').move(0, 0, -t / 2)
+    m = m + K.tube([(.93 * R * math.cos(x), .93 * R * math.sin(x), t / 2) for x in np.linspace(1.25, 7.0, 90)], .016, 6, 'rock_pale') + K.lathe([(0, 0), (.80 * R, 0), (.80 * R, .012), (0, .012)], 64, 'glaze_blue').move(0, 0, t / 2)
+    o = np.radians(np.linspace(58, 302, 60)); r0 = .62 * R; b = np.radians(np.linspace(296, 64, 56)); c = np.r_[np.stack([r0 * np.cos(o), r0 * np.sin(o)], 1), np.stack([.26 * R + .52 * R * np.cos(b), .52 * R * np.sin(b)], 1)]; m = m + K.extrude(c, .045, (), 'gold').rot('z', 62).move(0, 0, t / 2)
+    def star(rr, x, y): k = np.arange(10) * math.pi / 5 + .3; u = np.where(np.arange(10) % 2, .45, 1.) * rr; return K.extrude(np.stack([u * np.cos(k) + x, u * np.sin(k) + y], 1), .035, (), 'gold').move(0, 0, t / 2)
+    for rr, x, y in ((.085, .17, .13), (.050, .33, .27), (.045, .02, .33), (.038, .36, .02), (.034, -.02, .04)): m = m + star(rr, x, y)
+    return m.rot('x', 90).rot('x', -14).rot('y', 9)
 def rubble(seed, n=9, R=.8): q = np.random.default_rng(seed); return sum((K.rock(q.uniform(.03, .13), int(q.integers(999)), 2, mat='rock_pale').move(q.normal(0, R * .45), q.normal(0, R * .45), q.uniform(-.02, .01)) for _ in range(n)), K.Mesh())
 def desert_rose(seed, n=34, R=.17):
     q = np.random.default_rng(seed); m = K.Mesh()
     for i in range(n): r1 = R * q.uniform(.35, .75); d = K.lathe([(0, -.010), (r1 * .8, -.008), (r1, 0), (r1 * .8, .008), (0, .010)], 14, 'rock_red' if i % 4 else 'plaster_rose').scale(1, q.uniform(.6, .9), 1).rot('x', q.uniform(25, 150)).rot('z', q.uniform(0, 360)); p = q.normal(0, R * .36, 3); m = m + d.move(p[0], p[1], abs(p[2]) * .8 + .02).tint(q.uniform(-.1, .12))
     return m
-def broken_jar(seed=7):
-    n, k = 26, 30; th = np.linspace(0, 2 * np.pi, k + 1)[:-1]; h = np.linspace(0, 1, n); R = .05 + .20 * np.sin(np.pi * np.clip(h * .93 + .04, 0, 1)) ** .8 * (1 - .25 * h); e = .72 + .13 * np.sin(th * 2 + 1) + .07 * np.sin(th * 5) + .04 * np.sin(th * 11 + 2); f = lambda o: np.stack([np.stack([(np.interp(h * e[j], h, R) - o) * np.cos(th[j]), (np.interp(h * e[j], h, R) - o) * np.sin(th[j]), h * e[j] * .72 + o * .5], -1) for j in range(k)], 1)
-    a, b = f(0.), f(.016); m = K.grid(a, wrapv=True, mat='ceramic_blue') + K.grid(b, wrapv=True, flip=True, mat='terracotta') + K.grid(np.stack([a[-1], b[-1]]), wrapv=True, mat='terracotta'); q = np.random.default_rng(seed); m = m.rot('y', 66)
-    for _ in range(7): c = q.uniform(0, 6.28); u, v = np.meshgrid(np.linspace(-1, 1, 7), np.linspace(-1, 1, 7), indexing='ij'); s = q.uniform(.05, .10); g = np.stack([u * s * (1 + .3 * v), v * s * .8 * (1 - .3 * u), .03 - .10 * s * 4 * (u * u + v * v) * .3], -1); m = m + (K.grid(g, mat='ceramic_blue') + K.grid(g - [0, 0, .012], flip=True, mat='terracotta')).rot('x', q.uniform(-25, 25)).rot('z', q.uniform(0, 360)).move(.45 + q.uniform(-.3, .45), q.uniform(-.4, .4), .012)
+def fallen_jar():
+    """横倒しの青い水がめ: 口・首・2つの取っ手が見え、胴の片側だけが欠けている"""
+    P = [(0, 0), (.09, 0), (.10, .03), (.17, .14), (.235, .30), (.245, .42), (.20, .55), (.115, .645), (.085, .70), (.085, .77), (.125, .81), (.13, .83), (.105, .835), (.070, .78), (.070, .70), (.10, .64), (.0, .60)]
+    m = K.lathe(P, 48, 'glaze_blue') + K.lathe([(.238, .335), (.250, .345), (.250, .365), (.238, .375)], 48, 'gold') + K.lathe([(.215, .505), (.226, .512), (.219, .528), (.208, .530)], 48, 'gold') + K.lathe([(.086, .72), (.094, .725), (.094, .74), (.086, .745)], 40, 'gold')
+    for s in (-1, 1): m = m + K.tube(K.spline([(s * .08, 0, .755), (s * .17, 0, .765), (s * .235, 0, .69), (s * .225, 0, .58), (s * .185, 0, .53)], 26), [.024 - .008 * math.sin(math.pi * v) for v in np.linspace(0, 1, 26)], 10, 'glaze_blue')
+    m = m.rot('y', 74); return m.move(0, 0, -float(m.P[:, 2].min()) - .05)
+def basket(seed=3):
+    """倒れた籠と、こぼれたなつめやし"""
+    q = np.random.default_rng(seed); m = K.lathe([(0, 0), (.15, 0), (.20, .10), (.225, .22), (.24, .25), (.215, .25), (.185, .12), (.14, .03), (0, .03)], 40, 'rope')
+    for z, rr in zip(np.linspace(.02, .24, 10), np.linspace(.158, .236, 10)): m = m + K.tube([((rr + .006 * math.sin(a * 14 + z * 90)) * math.cos(a), (rr + .006 * math.sin(a * 14 + z * 90)) * math.sin(a), z) for a in np.linspace(0, 2 * np.pi, 72)], .010, 5, 'rope')
+    m = m + K.tube(K.spline([(-.22, 0, .22), (-.17, 0, .42), (0, 0, .50), (.17, 0, .42), (.22, 0, .22)], 30), .014, 7, 'rope'); m = m.rot('y', 78).move(0, 0, .19)
+    for _ in range(26): u = q.random(); m = m + F.blob([('ell', (.22 + u * .45, q.normal(0, .05 + u * .10), .046 + .05 * (1 - u) * q.random()), (.026, .018, .017))], .004, .007, 'dates' if q.random() < .7 else 'cloth_saffron')
+    return m
+def driftwood(seed=6):
+    """水に磨かれた流木。白く乾き、枝に絹の布が引っ掛かってはためく"""
+    q = np.random.default_rng(seed); P = K.spline([(-1.25, .10, .05), (-.6, -.05, .16), (.1, .08, .20), (.75, -.06, .30), (1.25, .10, .62)], 44); v = np.linspace(0, 1, 44); m = K.tube(P, .105 * (1 - .62 * v) * (1 + .10 * np.sin(v * 31) + .06 * np.sin(v * 57 + 1)), 14, 'wood_pale')
+    for i, d, L in ((14, (.1, -.5, .75), .62), (24, (.25, .55, .8), .78), (33, (.5, -.35, .75), .50)): d = np.array(d) / np.linalg.norm(d); p = P[i]; w = np.linspace(0, 1, 14); m = m + K.tube(np.stack([p + d * L * x + np.array([.05 * math.sin(x * 7), .05 * math.cos(x * 5) - .05, 0]) for x in w]), .036 * (1 - .8 * w), 8, 'wood_pale')
+    n, k = 46, 11; t = np.linspace(0, 1, n); u = np.linspace(-1, 1, k); p = P[24] + np.array([.25, .55, .8]) / 1.0 * .55; g = np.stack([np.stack([p[0] - 1.35 * t, p[1] - .28 * t + .10 * np.sin(t * 8) * t, p[2] + .02 - .46 * t ** 1.5 + .06 * np.sin(t * 10 + 1) * t + x * (.05 + .15 * t) + .015 * np.sin(t * 20 + x * 3)], -1) for x in u], 1); return m + K.grid(g, mat='silk_gold') + K.grid(g + [0, .004, 0], flip=True, mat='silk_gold')
+def cairn(seed=8): q = np.random.default_rng(seed); z = 0; m = K.Mesh(); [None for _ in ()]; hs = [.17, .14, .12, .10, .075, .055]; return sum((K.rock(h * 1.25, int(q.integers(999)), 3, .16, .58, ('rock_pale', 'rock', 'rock_red')[i % 3]).move(q.normal(0, .012), q.normal(0, .012), .02 + sum(hs[:i]) * 1.22) for i, h in enumerate(hs)), K.Mesh())
+def reedboat(L=3.4):
+    """葦を束ねた舟: 3本の太い束を縄で締め、両端が反り上がる"""
+    m = K.Mesh(); t = np.linspace(-1, 1, 60)
+    for off, zz, rr in ((0, .10, .20), (-.24, .20, .17), (.24, .20, .17)):
+        for j in range(15): a = j * 2.4; q = rr * math.sqrt((j + .5) / 15); w = 1 - np.abs(t) ** 3 * .82; m = m + K.tube(np.stack([(off * (1 - np.abs(t) ** 2.5) + q * math.cos(a) * w), t * L / 2, zz + q * math.sin(a) * w + 1.0 * np.abs(t) ** 3.2], -1), .042 * (1 - .45 * np.abs(t) ** 3), 6, 'reed' if j % 3 else 'palm_dry')
+    for y in np.linspace(-.78, .78, 9): zc = .15 + 1.0 * abs(y) ** 3.2; w = 1 - abs(y) ** 3 * .8; m = m + K.tube([((.44 * w) * math.cos(a), y * L / 2 + .012 * math.sin(a * 3), zc + .22 * w * math.sin(a)) for a in np.linspace(0, 12.57, 48)], .013, 5, 'rope')
+    return m + K.tube([(.10, -1.1, .42), (.02, .2, .50), (-.12, 1.35, .56)], .020, 7, 'wood_pale') + K.lathe([(0, 0), (.13, 0), (.17, .14), (.15, .14), (.11, .02), (0, .02)], 24, 'rope').move(.05, -.5, .36)
+def netrack():
+    """岸に干した漁の網: 3本の杭に渡し、たるんで裾が砂に付く"""
+    m = K.Mesh(); X = (-1.5, 0, 1.5)
+    for x in X: m = m + K.tube([(x, 0, -.4), (x + .02, .01, .7), (x + .05, 0, 1.62)], .035, 9, 'wood_dark')
+    top = lambda u: 1.50 - .16 * abs(math.sin(math.pi * (u + 1.5) / 1.5)); us = np.linspace(-1.5, 1.5, 41); m = m + K.tube([(u, 0, top(u)) for u in us], .012, 6, 'rope'); n = 15; f = lambda u, v: (u * (1 - .05 * v), .10 * math.sin(u * 2.3) * v + .16 * v * v, top(u) * (1 - v) + .03 * v)
+    for i in range(-n, 41): p = [f(us[0] + (i + j) * .075, j / n) for j in range(n + 1) if 0 <= i + j <= 40]; m = m + (K.tube(p, .0045, 3, 'rope') if len(p) > 1 else K.Mesh())
+    for i in range(0, 41 + n): p = [f(us[0] + (i - j) * .075, j / n) for j in range(n + 1) if 0 <= i - j <= 40]; m = m + (K.tube(p, .0045, 3, 'rope') if len(p) > 1 else K.Mesh())
+    for u in np.linspace(-1.4, 1.4, 9): x, y, z = f(u, 1.); m = m + F.blob([('ell', (x, y, .035), (.035, .035, .030))], .004, .009, 'terracotta')
     return m
 def waypost(seed):
     q = np.random.default_rng(seed); m = K.tube([(0, 0, -.3), (.01, .01, .5), (.03, -.01, 1.25)], .032, 9, 'wood_pale') + sum((K.rock(q.uniform(.07, .13), int(q.integers(99)), 2, mat='rock_pale').move(.13 * math.cos(a), .13 * math.sin(a), .03) for a in np.linspace(0, 5.4, 7)), K.Mesh())
     for i, c in enumerate(('cloth_rose', 'cloth_saffron', 'cloth_teal')):
         t = np.linspace(0, 1, 26); L = .55 - .07 * i; g = np.stack([np.stack([-t * L, .10 * np.sin(t * 7 + i * 2) * t + w * .2 * t, 1.16 - i * .10 - .20 * t ** 1.6 + .025 * np.sin(t * 9 + i) + w], -1) for w in np.linspace(-.035, .035, 5)], 1); m = m + K.grid(g, mat=c) + K.grid(g + [0, .003, 0], flip=True, mat=c) + K.tube([(.036 * math.cos(a), .036 * math.sin(a), 1.16 - i * .10 + .004 * a) for a in np.linspace(0, 12, 30)], .010, 5, c)
     return m
-Z.proto('moonstone', crescent(), type='prop'); Z.proto('rubble0', rubble(1)); Z.proto('rubble1', rubble(2, 14, 1.1)); Z.proto('jar', broken_jar(), type='prop')
+Z.proto('moonstone', moonstone(), type='prop'); Z.proto('rubble0', rubble(1)); Z.proto('rubble1', rubble(2, 14, 1.1)); Z.proto('jar', fallen_jar(), type='prop')
 for i in range(3): Z.proto(f'rose{i}', desert_rose(50 + i)); Z.proto(f'way{i}', waypost(70 + i), type='prop')
 def small(p, name, x, y, tag, r=1.6, **k): Z.put(p, x, y, **k); Z.block(x, y, .7); Z.mark('small', tag + name, x, y, r=r)
-small('moonstone', '砂に埋もれた月の石', 7.6, -43.4, 'a/', yaw=24, sink=-.26); Z.put('rubble1', 7.7, -43.2, yaw=40, sink=.01); small('jar', '割れた壺', 10.6, -41.6, 'a/', yaw=150, sink=.11, r=1.2)
+small('moonstone', '砂に埋もれた月の石', 7.6, -43.4, 'a/', yaw=14, sink=-.36); Z.put('rubble1', 7.7, -43.2, yaw=40, sink=.01); small('jar', '横倒しの青い水がめ', 12.7, -42.4, 'a/', yaw=205, sink=.0, r=1.2)
 small('rose0', '砂漠のバラ', 4.2, -43.6, 'a/', yaw=10, sink=.03, r=.8, scale=1.25); Z.put('rose1', 4.62, -43.85, yaw=80, sink=.02); Z.put('rose2', 3.9, -44.0, yaw=200, sink=.02, scale=.8); small('rose1', '砂漠のバラ', -11.2, -42.0, 'b/', yaw=30, sink=.03, r=.8, scale=1.3); Z.put('rose2', -11.6, -42.3, yaw=120, sink=.02)
 small('way0', '布を結んだ道しるべ1', -.6, -46.6, 'a/', yaw=35); small('way1', '布を結んだ道しるべ2', -9.5, -45.4, 'b/', yaw=25); small('way2', '布を結んだ道しるべ3', -3.0, -41.6, 'b/', yaw=15); Z.put('rubble0', 11.0, -41.2, yaw=10, sink=.01)
+Z.proto('basket', basket(), type='prop'); Z.proto('driftwood', driftwood(), type='prop'); Z.proto('cairn', cairn(), type='prop'); Z.proto('reedboat', reedboat(), type='prop', coll='box'); Z.proto('netrack', netrack(), type='prop')
+small('driftwood', '流木に引っ掛かった金の絹布', -13.6, -44.2, 'b/', yaw=28, sink=.03, scale=1.25, r=2.0); small('basket', '倒れた籠とこぼれたなつめやし', -9.2, -41.4, 'b/', yaw=200, sink=.03, r=1.1); small('cairn', '旅人の積み石', -10.8, -47.2, 'b/', yaw=40, scale=1.35, r=1.0); Z.put('cairn', -17.6, -41.4, yaw=140, scale=1.1); Z.put('cairn', -18.1, -41.0, yaw=60, scale=.75)
+x, y = on_shore(-127, 1.3); Z.put('reedboat', x, y, yaw=-127 + 60, sink=.10, interact=dict(pos=(0, 0, .5), action='ride')); Z.block(x, y, 2.0); Z.mark('mid', 'b/岸に引き上げた葦の舟', x, y, r=3); x, y = on_shore(-117, 4.6); Z.put('netrack', x, y, yaw=-117 + 75); Z.block(x, y, 1.7); Z.mark('mid', 'b/干した網', x, y, r=2.6)
 # --- 岸の草花 ---
 for i in range(5): Z.proto(f'reed{i}', K.tuft(1.0 + .22 * i, i, 30 + 5 * i, .30, 'reed', .013, .42)); Z.proto(f'grass{i}', K.tuft(.30 + .06 * i, 20 + i, 26, .45, 'grass_dry' if i % 2 else 'leaf_silver', .006, .7))
 for i, fl in enumerate(('flower_pink', 'flower_white', 'flower_violet', 'flower_pink')): Z.proto(f'bush{i}', K.shrub(.30 + .05 * i, 40 + i, 80, 'leaf_green' if i != 1 else 'leaf_silver', fl))

@@ -22,7 +22,7 @@ def masonry(L, H, seed=0, ch=(.40, .62), lw=(.65, 1.5), holes=(), mat='rock_pale
     if not Q: return Mesh()
     q = np.array(Q); g = gap; n = len(q); c = np.minimum(.05, (q[:, 1] - q[:, 0]) * .2); X0, X1, Z0, Z1, p = q[:, 0] + g / 2, q[:, 1] - g / 2, q[:, 2] + g / 2, q[:, 3] - g / 2, q[:, 4]; j = r.uniform(-.025, .025, (n, 4, 2)) if lw[0] > .5 else r.uniform(-.008, .008, (n, 4, 2)); y0 = np.full(n, deep if deep else .02); V = np.zeros((n, 8, 3))
     for k, (xs, zs, sx, sz) in enumerate(((X0, Z0, 1, 1), (X1, Z0, -1, 1), (X1, Z1, -1, -1), (X0, Z1, 1, -1))): V[:, k] = np.stack([xs, y0, zs], -1); V[:, k + 4] = np.stack([xs + sx * c + j[:, k, 0], -p, zs + sz * c + j[:, k, 1]], -1)
-    f = np.array([[4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]); return Mesh(V.reshape(-1, 3), (np.arange(n)[:, None, None] * 8 + f[None]).reshape(-1, 3), names=[mat], T=np.repeat(q[:, 5], 8))
+    f = np.array([[4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]] + ([[0, 3, 2], [0, 2, 1]] if deep else [])); return Mesh(V.reshape(-1, 3), (np.arange(n)[:, None, None] * 8 + f[None]).reshape(-1, 3), names=[mat], T=np.repeat(q[:, 5], 8))
 def buttress(H, w=1.15, d0=1.5, d1=.35, seed=0, mat='rock_pale', cap=True):
     """控え壁: 上ほど薄い、石を積んだ三角の支え"""
     r = np.random.default_rng(seed); o = []; z = -1.
@@ -57,28 +57,30 @@ def retwall(kind, L=8., H=5., seed=0):
     return join(o)
 def brickwall(seed=0, L=10.5, H=5.2, lean=.05, ends=(1., 1.)):
     """砂から出た古い外壁: 日干し煉瓦の目地まで見える。芯の土が天端でやせ、段々に欠けて少し傾く"""
-    r = np.random.default_rng(seed); kx = np.linspace(-L / 2, L / 2, 9); kz = np.clip(H * (.62 + .38 * np.sin(np.arange(9) * 1.9 + seed) + r.normal(0, .10, 9)), .7, H); kz[0], kz[-1] = H * ends[0], H * ends[1]; top = lambda x: float(np.interp(x, kx, kz)) - .22 * (int(math.floor(x * 1.7 + seed)) % 2)
-    w = 1.0; F = [masonry(L, H, seed + i, (.21, .23), (.40, .52), mat='adobe', pop=(.0, .05), base=-1.4, gap=.028, top=top, miss=.035, tv=.13, deep=w * .55).move(0, -w / 2, 0).rot('z', 180 * i) if i == 0 else masonry(L, H, seed + i, (.21, .23), (.40, .52), mat='adobe', pop=(.0, .05), base=-1.4, gap=.028, top=lambda x: top(-x), miss=.035, tv=.13, deep=w * .55).move(0, -w / 2, 0).rot('z', 180) for i in range(2)]
+    r = np.random.default_rng(seed); kx = np.linspace(-L / 2, L / 2, 9); kz = np.clip(H * (.86 + .10 * np.sin(np.arange(9) * 1.3 + seed) + r.normal(0, .05, 9)), .7, H); b_ = 2 + seed % 5; kz[b_] *= .52; kz[b_ + 1] *= .74; kz[0], kz[-1] = H * ends[0], H * ends[1]; top = lambda x: float(np.interp(x, kx, kz)) - .22 * (int(math.floor(x * 1.7 + seed)) % 2)
+    w = 1.0; F = [masonry(L, H, seed + i, (.21, .23), (.40, .52), mat='adobe', pop=(.0, .05), base=-1.4, gap=.028, top=top, miss=.035, tv=.13, deep=w * .485).move(0, -w / 2, 0).rot('z', 180 * i) if i == 0 else masonry(L, H, seed + i, (.21, .23), (.40, .52), mat='adobe', pop=(.0, .05), base=-1.4, gap=.028, top=lambda x: top(-x), miss=.035, tv=.13, deep=w * .485).move(0, -w / 2, 0).rot('z', 180) for i in range(2)]
     n = 21; xs = np.linspace(-L / 2, L / 2, n); tz = np.array([top(x) - .30 for x in xs]); core = K.extrude(np.concatenate([[[L / 2, -11], ], np.c_[xs[::-1], tz[::-1]], [[-L / 2, -11]]])[:, :], w * .86, (), 'adobe_dark').rot('x', 90).move(0, w * .43, 0); o = F + [core]
     pl = lambda x0, x1, z0, z1, k: K.extrude(np.array([(x0 + (x1 - x0) * u, z0 + (z1 - z0) * v) for u, v in ((.0, .12), (.18, 0), (.5, .07), (.82, 0), (1, .2), (.9, .5), (1, .8), (.75, 1), (.45, .88), (.2, 1), (0, .72), (.1, .4))]), .06, (), 'adobe_pale').rot('x', 90).move(0, -w / 2 - .03, 0)  # はげ残った漆喰
     o += [pl(-L * .46, -L * .30, .3, min(2.2, kz[1] * .7), 0), pl(L * .20, L * .42, .8, min(2.9, kz[6] * .75), 1)]; m = join(o).warp(lambda P: np.c_[P[:, 0], P[:, 1] + lean * P[:, 2] + .02 * np.sin(P[:, 0] * .7 + seed) * np.maximum(P[:, 2], 0), P[:, 2]])
     return m + join([K.box(.44, .24, .2, mat='adobe').rot('z', float(r.uniform(0, 180))).rot('x', float(r.uniform(-14, 14))).move(float(r.uniform(-L * .45, L * .45)), -.9 - float(abs(r.normal(0, .8))), -.04).tint(float(r.normal(0, .1))) for _ in range(26)])
-def sheet(w, h, out=1., seed=0, foam=1.):
+def sheet(w, h, out=1., seed=0, foam=1., mat='pool'):
     """落ちる薄い水膜1枚。へりと落ち口・滝つぼの線だけ白く泡立つ"""
     r = np.random.default_rng(seed); nu, nv = max(5, int(w * 2.6) | 1), 9 if h < 8 else 15; u, v = np.meshgrid(np.linspace(-.5, .5, nu), np.linspace(0, 1, nv), indexing='xy'); f = r.uniform(0, 6, 3); a = min(.05, w * .05); g = lambda e: np.stack([u * w * (1 - .10 * v), -out * v ** .55 + a * (np.sin(u * w * 5 + f[0]) + .6 * np.sin(u * w * 11 + v * 3 + f[1])) * np.minimum(1, v * 3) + e, -h * v ** 1.6], -1); A, B = g(0.), g(.05); o = [K.grid(A, mat='pool'), K.grid(B, flip=True, mat='pool')]; t = np.linspace(-.5, .5, max(6, int(w * 3)))
     if o[0].P is not None: n0 = np.cross(o[0].P[o[0].F[0, 1]] - o[0].P[o[0].F[0, 0]], o[0].P[o[0].F[0, 2]] - o[0].P[o[0].F[0, 0]]); o = [K.grid(A, flip=bool(n0[1] > 0), mat='pool'), K.grid(B, flip=bool(n0[1] <= 0), mat='pool')]
+    o = [m.tint(.95) for m in o] if mat == 'pool' else [m.mat(mat) for m in o]
     if foam: q = foam * min(1., .35 + .25 * w); wob = lambda k: .5 + .5 * np.sin(t * 23 * k + f[2]) * np.sin(t * 9 + f[0]); o += [K.tube(np.c_[t * w, 0 * t - .02, 0 * t + .02], .05 * q + .05 * q * wob(1.), 5, 'salt', squash=.7), K.tube(np.c_[t * w * .96, 0 * t - out - .06 * wob(2.), 0 * t - h + .03], .10 * q + .16 * q * wob(1.7), 6, 'salt', squash=.6)]
     return join(o)
-def cascade(w, run, rise, n=5):
+def cascade(w, run, rise, n=5, water=False):
     """水段: 受け皿を段々に並べ、縁から次の皿へ1枚の水膜が落ちる。両脇はぬれた石。上端 y=0"""
     o = []; st = rise / n; L = run / n; r = np.random.default_rng(int(run * 7))
+    if water: return join([sheet((w * (1 + .10 * (i % 2)) - 1.) * .98, st + .04, .55, 5 + i, 1., 'ceramic_cream').move(0, -L * i - L * 1.02 + .24, rise - st * i + .53) for i in range(n)])
     for i in range(n + 1):
         z = rise - st * i; wi = w * (1 + .10 * (i % 2)) * (1 + .5 * (i == n)); LL = L * (1.02 if i < n else 1.8); yc = -L * i - LL / 2 + .3; o += [K.box(wi, LL, st + 5, mat='rock_pale', z=-5 - st).move(0, yc, z)]; yf = yc - LL / 2
         for sg in (-1, 1): # 両脇のぬれた石積み
             y = yf + .1
             while y < yf + LL - .2: q = min(r.uniform(.6, 1.1), yf + LL - y); o.append(K.box(r.uniform(.5, .72), q - .04, r.uniform(.55, .95), .05, 'rock', z=z - .1).move(sg * (wi / 2 - .25), y + q / 2, 0).tint(float(r.uniform(-.62, -.40)))); y += q
-        o += [K.box(wi - .9, .4, .5, mat='rock').move(0, yf + .22, z - .04).tint(-.5), K.box(wi - .9, LL - .1, .12, mat='pool').move(0, yc - .02, z + .40)]
-        if i < n: o += [sheet((wi - 1.) * .98, st + .04, .55, 5 + i).move(0, yf - .06, z + .53), K.box(wi - .2, .3, st, mat='rock', z=z - st).move(0, yf - .02, 0).tint(-.55)]
+        o += [K.box(wi - .9, .4, .5, mat='rock').move(0, yf + .22, z - .04).tint(-.5), K.box(wi - .9, LL - .1, .12, mat='pool').move(0, yc - .02, z + .40).tint(.45)]
+        if i < n: o += [K.box(wi - .2, .3, st, mat='rock', z=z - st).move(0, yf - .02, 0).tint(-.55)]
         if i % 2 == 0: o += [(K.box(.8, .8, 1.6, .08, 'plaster') + K.dome(.5, 'onion', 1, 10, 'copper', rings=7).move(0, 0, 1.6)).move(sg * (wi / 2 + .1), yf + .4, z) for sg in (-1, 1)]
     return join(o)
 def flames(r=1., h=3., seed=0, n=9):

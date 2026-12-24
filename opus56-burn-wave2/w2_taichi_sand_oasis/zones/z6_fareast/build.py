@@ -8,6 +8,19 @@ from zones.z6_fareast import ship as SH, cliff as CL, salt as SA, site as ST
 from zones.z6_fareast.common import *
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 61
 Z = Zone('z6_fareast', seed=SEED); r = np.random.default_rng(SEED); cnt = {}; occ = []; T = Z.T
+def quick_cut(G):
+    """高さの問い合わせのたびに全区画の切り下げ（600件超）を回さず、近い物だけに絞る（結果は同じ。この処理の中だけ）"""
+    base = G.cut; memo = {}
+    def cut(x, y, z):
+        G.build(); full = G.cuts
+        if memo.get('k') is not full: memo.update(k=full, a=np.array([[q[0], q[1], np.hypot(q[2], q[3]) / 2 + q[7]] for q in full]).reshape(-1, 3))
+        a = memo['a']; near = np.flatnonzero((a[:, 0] + a[:, 2] > np.min(x)) & (a[:, 0] - a[:, 2] < np.max(x)) & (a[:, 1] + a[:, 2] > np.min(y)) & (a[:, 1] - a[:, 2] < np.max(y)))
+        if not len(near): return z
+        G.cuts = [full[i] for i in near]
+        try: return base(x, y, z)
+        finally: G.cuts = full
+    G.cut = cut
+quick_cut(T.ground)
 def mark(kind, area, label, x, y, z=None, rr=5., note=''):
     n = cnt[(area, label)] = cnt.get((area, label), 0) + 1; Z.mark(kind, f'{area}/{label}' + (f'{n}' if kind == 'small' or n > 1 else ''), x, y, z=z, r=rr, note=note)
 def hue(L=.03, C=.6): return tint(r.normal(0, L), 1 + r.uniform(0, C), r.uniform(20, 95))
@@ -65,14 +78,10 @@ q = W((-5.6, -7.6)); take(q[0], q[1], 5.5); q = W(A['camp']); take(q[0], q[1], 5
 def ring(name, label, n, lo, hi, side=None, foot=.8, area='a', z=surf, nd=3., sink=.03, sc=(.9, 1.15), rot=None, note='', kind='small', cx=None, slope=.35, rr=3.5):
     """目玉のまわりの輪に、重ならず・見える所を選んで置く"""
     cx = cx or (sx, sy, syaw); got = 0
-    for _ in range(400 if foot < 5 else 4000):
+    m = 400 if foot < 5 else 4000; a, d = r.uniform(0, 2 * np.pi, m), lo + (hi - lo) * r.random(m) ** 1.3; X, Y = d * np.cos(a) * 1.25, d * np.sin(a); xs, ys = [p + q for p, q in zip(cx[:2], rotv(X, Y, cx[2]))]; b = np.arange(4)[:, None] * np.pi / 2; fl = np.ptp(z(xs + foot * np.cos(b), ys + foot * np.sin(b)), 0) <= slope * 2 * foot; nd_ = ST.need(xs, ys); az_ = np.degrees(np.arctan2(xs - 3, ys + 61)); ok = fl & (az_ > 11.3) & ((nd_ <= nd) | (np.arange(m) >= (250 if foot < 5 else 2000))) & ~((Y * side > .3 * d) if side else np.zeros(m, bool))
+    for x, y in zip(xs[ok].tolist(), ys[ok].tolist()):
         if got >= n: break
-        a, d = r.uniform(0, 2 * np.pi), lo + (hi - lo) * r.random() ** 1.3; X, Y = d * math.cos(a) * 1.25, d * math.sin(a)
-        if side and Y * side > .3 * d: continue
-        x, y = [p + q for p, q in zip(cx[:2], rotv(X, Y, cx[2]))]
-        if not free(x, y, foot) or ST.azd(x, y)[0] < 11.3 or ST.need(x, y) > nd and _ < (250 if foot < 5 else 2000): continue
-        h = [float(z(x + foot * math.cos(b), y + foot * math.sin(b))) for b in (0, 1.57, 3.14, 4.71)]
-        if max(h) - min(h) > slope * 2 * foot: continue
+        if not free(x, y, foot): continue
         s = r.uniform(*sc); yw = r.uniform(0, 360); Z.put(name, x, y, z=float(z(x, y)) - sink * s, yaw=yw, scale=s, tint=hue(), **({} if rot is None else dict(rot=(*rot, yw)))); take(x, y, foot); got += 1
         if kind: mark(kind, area, label, x, y, float(z(x, y)) + .5, rr, note)
     return got
@@ -82,7 +91,7 @@ for k, s in enumerate((1.0, 1.0, 1.0)): P(f'ammo{k}', ammonite(1., 2.4 + .3 * k,
 ring('ammo0', '渦巻き貝の石', 3, 16, 60, foot=2., sc=(.9, 2.1), sink=.28, rot=(8, 6), nd=2); ring('ammo2', '渦巻き貝の石', 2, 18, 60, foot=1.6, sc=(.7, 1.4), sink=.2, rot=(-12, 5)); ring('scal0', '扇貝の石', 3, 14, 50, foot=1.2, sc=(.8, 1.8), sink=.18, rot=(-22, 0)); ring('scal1', '扇貝の石', 3, 12, 44, foot=1., sc=(.7, 1.3), sink=.12, rot=(-30, 8))
 ring('barrel', '樽', 3, 11, 30, foot=.7); ring('barrel', '転がった樽', 3, 12, 40, foot=.8, rot=(90, 0), sink=-.33); ring('barrel_b', 'こわれた樽', 3, 12, 40, foot=.8, rot=(74, 0), sink=-.22); ring('crate_d', 'なつめ椰子の木箱', 2, 11, 24, -1, foot=.8); ring('crate', '木箱', 3, 11, 30, foot=.8, rot=(0, 6)); ring('pots0', '壺', 2, 11, 24, -1, foot=1.2); ring('basket', '籠', 3, 10, 24, -1, foot=.5); ring('sacks0', '麻袋', 2, 11, 24, -1, foot=1.1); ring('laundry0', '洗濯物', 2, 13, 26, foot=3., rr=5); ring('post', '街灯', 3, 12, 28, foot=.6, rr=5); ring('rugset', '敷物', 2, 11, 24, -1, foot=1.6)
 ring('fire', 'たき火', 1, 12, 22, -1, foot=1.8, kind='trace', note='毎晩たき火をする輪の跡'); 
-P('tent0', SA.nomadtent(0), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); P('tent1', SA.nomadtent(1), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); ring('tent1', '船のそばの野営', 1, 22, 60, -1, foot=6.5, kind='mid', nd=2, slope=.12, sc=(1, 1), rr=9); ring('tent0', '黒い天幕', 1, 24, 70, foot=6.5, kind='mid', nd=4, slope=.12, sc=(1, 1), rr=9)
+P('tent0', SA.nomadtent(0), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); P('tent1', SA.nomadtent(1), 'house', [dict(name='lamp', type='lamp', pos=(0, 0, 1.5), size=(.3, .5, .3), interact=dict(pos=(0, -1, 1.2), action='light'))]); ring('tent1', '船のそばの野営', 1, 22, 75, -1, foot=6.5, kind='mid', nd=4, slope=.07, sc=(1, 1), rr=9); ring('tent0', '黒い天幕', 1, 24, 70, foot=6.5, kind='mid', nd=4, slope=.12, sc=(1, 1), rr=9)
 ring('boat', '砂に上がった小舟', 3, 18, 60, foot=2.8, kind='mid', nd=2, sc=(1., 1.25), rot=(7, 3), sink=.12, note='船の小舟。椰子の実の物置になっている'); ring('palm_a', '船の椰子', 3, 14, 34, foot=1., kind=None, sc=(.9, 1.2)); ring('palm_b', '船の椰子', 3, 14, 40, foot=1., kind=None, sc=(.8, 1.1)); q = W((-6, 14)); mark('mid', 'a', '足場と縄ばしご', *W(A['plat']), 7, '船腹の穴を戸口にした人の足場。日よけと縄ばしご'); ring('c_sit', 'すわるらくだ', 2, 16, 34, -1, foot=1.8, rr=4); ring('stone1', '丸い石', 0, 10, 60, foot=.6)
 for k, (L, m_) in enumerate(((3.4, 'wood_pale'), (2.6, 'wood'), (3.0, 'wood_dark'))): P(f'plank{k}', jitter(slab(np.stack([np.stack([np.full(3, x), np.array([-.2, 0, .2]) * (1 - .25 * (abs(x) > L * .45)), np.full(3, .05 * abs(x / L) ** 2 * 4)], -1) for x in np.linspace(-L / 2, L / 2, 7)]), .08, m_), .02, 1.2, k), 'prop')
 def lay(name, x, y, yaw, L, z=surf, sink=.0, s=1.):
@@ -95,7 +104,7 @@ for _ in range(2000):  # 落ちた船板: 3〜4枚ずつ散らばる
     for j in range(int(r.integers(3, 5))): k = int(r.integers(3)); b = 6.28 * j / 4 + r.normal(0, .3); lay(f'plank{k}', x + 1.7 * math.cos(b), y + 1.7 * math.sin(b), r.uniform(0, 360), [3.4, 2.6, 3.][k])
     take(x, y, 2.2); mark('trace', 'a', '落ちた船板', x, y, None, 4, 'はがれて砂に散った船板')
 # 物語: 船長ごっこ
-q = W(A['helm'] + [0, 0, 0]); who('p_kid', q[0], q[1], q[2], syaw + 90, .66); q = W(A['bow']); who('p_kid', q[0], q[1], q[2], syaw + 72, .62); mark('story', 'a', '船長ごっこ', q[0], q[1], q[2] + .8, 9, '砂の海を行く船のつもりで、舳先の子が前を指さし、艫の子が舵輪を握る。下でおじいさんが帆をつくろう'); q = W(A['deck']); who('p_stand', *q, syaw - 20); q = W(A['deck2']); who('p_carry', *q, syaw + 200); q = W(A['plat']); who('p_jar', *q, syaw + 150); q = W(A['nest']); who('p_kid', *q, syaw + 40, .6)
+q = W(A['helm'] + [0, 0, 0]); who('p_kid', q[0], q[1], q[2], syaw + 90, .66); q = W(A['bow']); Z.put('crate', q[0], q[1], z=q[2] - .06, yaw=syaw + 12, scale=.95); q = (q[0], q[1], q[2] + .89); who('p_kid', *q, syaw + 72, .72); mark('story', 'a', '船長ごっこ', q[0], q[1], q[2] + .8, 9, '砂の海を行く船のつもりで、舳先の子が前を指さし、艫の子が舵輪を握る。下でおじいさんが帆をつくろう'); q = W(A['deck']); who('p_stand', *q, syaw - 20); q = W(A['deck2']); who('p_carry', *q, syaw + 200); q = W(A['plat']); who('p_jar', *q, syaw + 150); q = W(A['nest']); who('p_kid', *q, syaw + 40, .6)
 q = W((A['camp'][0] - 1.5, A['camp'][1] - 3.5)); who('p_sit', q[0], q[1], float(surf(*q[:2])), syaw - 10); who('p_sew', q[0] + 1.6, q[1] - .6, float(surf(q[0] + 1.6, q[1] - .6)), syaw + 60); P('oldsail', SH.tatter(slab(np.stack([np.stack([np.full(12, x), np.linspace(-1.6, 1.6, 12), .06 + .10 * np.abs(np.sin(x * 2.1 + np.linspace(0, 5, 12)))], -1) for x in np.linspace(-2.2, 2.2, 16)]), .03, 'cloth_cream'), 3, .9, 1.3), 'prop'); q = W((A['camp'][0] - 1.2, A['camp'][1] - 5.6)); Z.put('oldsail', q[0], q[1], z=float(surf(*q[:2])), yaw=syaw + 15); mark('trace', 'a', 'つくろい中の帆', q[0], q[1], None, 4, '当て布で直している古い帆'); 
 for _ in range(5): d = r.uniform(12, 26); a = r.uniform(-2.6, -.5); q = W((d * math.cos(a) * 1.2, d * math.sin(a))); who(r.choice(['p_staff', 'p_walk', 'p_jar', 'p_carry', 'p_stand']), q[0], q[1], float(surf(*q[:2])), r.uniform(0, 360))
 from zones.z6_fareast import site_c, site_b

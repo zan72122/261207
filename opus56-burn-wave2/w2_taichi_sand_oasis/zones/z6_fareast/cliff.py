@@ -135,7 +135,7 @@ def zigzag(n=6, L=5.0, rise=2.6):
         o += [bar(a + [0, y, -.12], b + [0, y, -.12], .10, .28, 'wood_dark') for y in (-.72, .72)] + [box(.42, 1.42, .08, mat='wood_pale' if k % 3 else 'wood').move(*(a + (b - a) * (k + .7) / 9 - [0, 0, .04])).tint(.1 * ((k * 5 + f) % 5 - 2)) for k in range(9)] + [bar(a + [0, y, 1.0], b + [0, y, 1.0], .08, mat='wood_pale') for y in (-.78,)] + [bar(a + (b - a) * t + [0, -.78, -.1], a + (b - a) * t + [0, -.78, 1.0], .08, mat='wood') for t in (.05, .5, .95)]
         o.append(box(1.3, 1.6, .12, mat='wood').move(s * (e - .55), 0, z0 + rise - .12))
         o += [bar([s * (e + .02), -.78, z0 + rise + .95], [s * (e + .02), .78, z0 + rise + .95], .08, mat='wood_pale')] if f < n - 1 else []
-    o += [box(1.3, 1.6, .12, mat='wood').move(-e + .55, 0, -.12)] + [bar([x, y, -4.5], [x, y, H + (1.0 if y < 0 else 0)], .18, mat='wood_dark') for x in (-e, e) for y in (-.82, .82)] + [bar([-e, .82, f * rise * 2 + .2], [e, .82, f * rise * 2 + rise], .10, mat='wood_dark') for f in range(n // 2)]
+    o += [box(1.3, 1.6, .12, mat='wood').move(-e + .55, 0, -.12)] + [bar([x, y, -15.], [x, y, H + (1.0 if y < 0 else 0)], .18, mat='wood_dark') for x in (-e, e) for y in (-.82, .82)] + [bar([-e, .82, f * rise * 2 + .2], [e, .82, f * rise * 2 + rise], .10, mat='wood_dark') for f in range(-2, n // 2)]
     o += [box(L, 1.6, .12, mat='wood').move(0, 0, H - .12), bar([-e, -.8, H + 1.0], [e, -.8, H + 1.0], .09, mat='wood_pale'), K.lantern(1.3, 'gold').move(e - .6, -.9, H + .9)]; return join(o)
 def brace():
     """桟道を岩へとめる腕木（奥行き 1m を伸ばして使う）"""

@@ -31,7 +31,7 @@ def lic(h: ti.types.ndarray(), no: ti.types.ndarray(), out: ti.types.ndarray(), 
 def shift(H, d, dx, wrap):  # 風下へ d m ずらした点の値
     n, m = H.shape; i, j = np.meshgrid(np.arange(n) + WX * d / dx, np.arange(m) + WY * d / dx, indexing='ij'); return nd.map_coordinates(H, [i, j], order=1, mode='grid-wrap' if wrap else 'nearest')
 def norm(a): a = a - a.mean(); return a / a.std()
-def skin(H, dx, X, Y, seed, near, wrap=False, crest=(), lam=60., amp2=.50, sh=.16, sw=.10, ll=26., lw=40., cs=1.1):
+def skin(H, dx, X, Y, seed, near, wrap=False, crest=(), lam=60., amp2=.72, sh=.24, sw=.15, ll=26., lw=40., cs=1.1):
     """near: 0..1 の「触ってよい度合い」。返り値: 高さ、流れ跡 slide、風の筋 dep"""
     r = np.random.default_rng(seed); md = 'wrap' if wrap else 'nearest'; G = lambda a, s: nd.gaussian_filter(a, s, mode=md); H = H.astype(np.float32); H1 = H.copy()
     for a, b, mx in crest:
@@ -43,7 +43,7 @@ def skin(H, dx, X, Y, seed, near, wrap=False, crest=(), lam=60., amp2=.50, sh=.1
     H2 = H2 + near * fl * sw * B * (.4 + .6 * patchy); dep = fl * smooth(.35, 1.8, B)
     from core.terrain import sample
     a = np.load(cache('ripples.npy')); c, s = WX, WY; q = lam / 60.
-    for lm, am, cover, k2 in ((lam * 2.3, amp2 * .62, (.25, 1.3), 1), (lam, amp2, (-.1, 1.4), 2)):  # 大（波長 13m）と小（6m）を、別々のむらで重ねる
+    for lm, am, cover, k2 in ((lam * 2.3, amp2 * .62, (-.1, 1.3), 1), (lam, amp2, (-.5, 1.3), 2)):  # 大（波長 13m）と小（6m）を、別々のむらで重ねる
         z = lm / 60.; wob = z * (9 * np.sin(X * .021 / z + Y * .013 / z + k2) + 6 * np.sin(Y * .033 / z - X * .008 / z) + 3 * np.sin(X * .071 / z + 2 * np.sin(Y * .043 / z))); u, v = X * c + Y * s + wob, -X * s + Y * c + wob * .6; k = 100. / lm; mm = smooth(.3, .7, .5 + .5 * np.sin(X * .0157 / z + 1.3 * np.sin(Y * .0117 / z)) * np.sin(Y * .0139 / z + 1.1 * np.sin(X * .0087 / z)))
         rp = sample(a, u * k + 137 * k2, v * k, wrap=True, cubic=False) * (1 - mm) + sample(a, u * k * .71 + 311, v * k * .71 + 97 * k2, wrap=True, cubic=False) * 1.25 * mm; env = smooth(*cover, norm(G(r.normal(0, 1, H.shape), 30 * q / max(dx, 1)))); H2 = H2 + near * (1 - smooth(13, 21, sl)) * env * .0062 * lm * am * rp
     return H2.astype('f4'), slide.astype('f4'), dep.astype('f4')
@@ -53,4 +53,4 @@ if __name__ == '__main__':
     d = dict(np.load(f)); H = d['h']; dx = float(d['dx']); X, Y = np.meshgrid(float(d['x0']) + np.arange(H.shape[0]) * dx, float(d['y0']) + np.arange(H.shape[1]) * dx, indexing='ij'); sd = shore(X, Y); rr = np.hypot(X, Y - 20)
     near = smooth(10, 34, sd) * smooth(44, 74, np.hypot(X, Y - 27)) * (1 - .75 * smooth(1.25, .7, np.hypot((X - 2) / 44, (Y + 50) / 40))) * (.55 + .45 * smooth(90, 190, rr)); a2 = np.degrees(np.arctan2(X - 3, Y + 61)); cor = smooth(-7, -3, a2) * smooth(21, 17, a2) * (Y > -40); near = near * (1 - .55 * cor)  # 都への見通しでは控えめに
     H2, sl, dp = skin(H, dx, X, Y, 5, near); print(f'N2 稜線と肌 {time.time()-t0:.0f}s 変化 {np.abs(H2-H).mean():.3f} 最大 {np.abs(H2-H).max():.2f} m'); d.update(h=H2, slide=sl, streak=dp, skin=1); np.savez(cache('_n2.npz'), **d); os.replace(cache('_n2.npz'), cache('patch_N2.npz')); shade(H2[500:1100, 500:1200], dx, az=80, el=10.5, size=1200, out=cache('skin_n2.png')); shade(H[500:1100, 500:1200], dx, az=80, el=10.5, size=1200, out=cache('skin_n2_0.png')); t1 = time.time()
-    e = np.load(cache('dunes_L3.npz')); H = e['h']; dx = float(e['dx']); n = H.shape[0]; X, Y = np.meshgrid(np.arange(n) * dx, np.arange(n) * dx, indexing='ij'); H3, sl, dp = skin(H, dx, X, Y, 6, np.ones(H.shape), wrap=True, crest=(), lam=420., amp2=.40, sh=.5, sw=.35, ll=70., lw=200., cs=.8); np.savez(cache('skin_L3.npz'), h=H3, slide=sl, streak=dp, dx=dx); shade(H3[:500, :600], dx, az=80, el=10.5, size=1200, out=cache('skin_l3.png')); print(f'L3 {time.time()-t1:.0f}s 変化 {np.abs(H3-H).mean():.2f} 最大 {np.abs(H3-H).max():.1f} m')
+    e = np.load(cache('dunes_L3.npz')); H = e['h']; dx = float(e['dx']); n = H.shape[0]; X, Y = np.meshgrid(np.arange(n) * dx, np.arange(n) * dx, indexing='ij'); H3, sl, dp = skin(H, dx, X, Y, 6, np.ones(H.shape), wrap=True, crest=(), lam=420., amp2=.55, sh=.7, sw=.5, ll=70., lw=200., cs=.8); np.savez(cache('skin_L3.npz'), h=H3, slide=sl, streak=dp, dx=dx); shade(H3[:500, :600], dx, az=80, el=10.5, size=1200, out=cache('skin_l3.png')); print(f'L3 {time.time()-t1:.0f}s 変化 {np.abs(H3-H).mean():.2f} 最大 {np.abs(H3-H).max():.1f} m')

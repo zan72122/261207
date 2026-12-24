@@ -42,7 +42,7 @@ def paving(L, wd, H, r, row=.58, gap=.035, dens=1., up=.012, keep=None, cell=.62
             if w > .22 and r.random() < dens * (1 if abs(u + w / 2) < wd * .6 else .86):
                 g = gap / 2; q = np.array([at(a + g + r.uniform(0, g), u + w - g - r.uniform(0, g)), at(a + g + r.uniform(0, g), u + g + r.uniform(0, g)), at(a + h - g - r.uniform(0, g), u + g + r.uniform(0, g)), at(a + h - g - r.uniform(0, g), u + w - g - r.uniform(0, g))])
                 if keep is None or keep(*q.mean(0)):
-                    q = q if K._area(q) > 0 else q[::-1]; z = H(q[:, 0], q[:, 1]); A = np.c_[q - q.mean(0), np.ones(4)]; f = np.linalg.lstsq(A, z, rcond=None)[0]; p = corners(q, r); zt = np.c_[p - q.mean(0), np.ones(len(p))] @ f + up + r.normal(0, .004); o.append(flag(p - [x0, y0], zt, tint=r.uniform(-.40, .15)))
+                    q = q if K._area(q) > 0 else q[::-1]; z = H(q[:, 0], q[:, 1]); A = np.c_[q - q.mean(0), np.ones(4)]; f = np.linalg.lstsq(A, z, rcond=None)[0]; p = corners(q, r); hp = H(p[:, 0], p[:, 1]); zt = np.clip(np.c_[p - q.mean(0), np.ones(len(p))] @ f + up + r.normal(0, .004), hp + .002, hp + .032); o.append(flag(p - [x0, y0], zt, tint=r.uniform(-.40, .15)))
             u += w
         a += h
     return join(o), len(o)
@@ -53,7 +53,7 @@ def ring_paving(x, y, R0, R1, H, r, a0=0., a1=360., row=.55, gap=.035, up=.012, 
         h = row * r.uniform(.85, 1.1); n = max(5, int(math.radians(a1 - a0) * (q0 + h / 2) / cell)); e = np.cumsum(np.r_[0, r.uniform(.75, 1.25, n)]); e = np.radians(a0 + (a1 - a0) * e / e[-1] + r.uniform(0, 30))
         for k in range(n):
             g = gap / 2; b0, b1 = e[k] + (g + r.uniform(0, g)) / (q0 + .1), e[k + 1] - (g + r.uniform(0, g)) / (q0 + .1); q = np.array([[c * math.cos(b), c * math.sin(b)] for c, b in ((q0 + g, b0), (q0 + h - g, b0), (q0 + h - g, b1), (q0 + g, b1))]) + [x, y]
-            if keep is None or keep(*q.mean(0)): z = H(q[:, 0], q[:, 1]); A = np.c_[q - q.mean(0), np.ones(4)]; f = np.linalg.lstsq(A, z, rcond=None)[0]; p = corners(q, r); o.append(flag(p - [x, y], np.c_[p - q.mean(0), np.ones(len(p))] @ f + up + r.normal(0, .004), tint=r.uniform(-.40, .15)))
+            if keep is None or keep(*q.mean(0)): z = H(q[:, 0], q[:, 1]); A = np.c_[q - q.mean(0), np.ones(4)]; f = np.linalg.lstsq(A, z, rcond=None)[0]; p = corners(q, r); hp = H(p[:, 0], p[:, 1]); o.append(flag(p - [x, y], np.clip(np.c_[p - q.mean(0), np.ones(len(p))] @ f + up + r.normal(0, .004), hp + .002, hp + .032), tint=r.uniform(-.40, .15)))
         q0 += h
     return join(o), len(o)
 # ---- 扇形の石段 ----

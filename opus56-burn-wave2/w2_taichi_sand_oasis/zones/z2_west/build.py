@@ -2,8 +2,9 @@
 import os, sys, json
 from zones.z2_west import common as C, a_shore, b_camp, c_ridge  # 読み込む順に置かれる
 off = 9. if len(C.NEW) != len(C.PLAN) else max([abs(u - v) for a, b in zip(C.NEW, C.PLAN) for u, v in zip(a, b)] + [0.])
-if off > .25 and not os.environ.get('Z2_AGAIN'):  # 盛り土の計画が変わった: 書き直してもう1回だけ通す
-    os.makedirs(os.path.dirname(C.PLANF), exist_ok=True); json.dump(C.NEW, open(C.PLANF, 'w')); print('盛り土', len(C.NEW), '件を書き直して再実行', flush=True); os.environ['Z2_AGAIN'] = '1'; os.execv(sys.executable, [sys.executable, '-m', 'zones.z2_west.build'])
+again = int(os.environ.get('Z2_AGAIN', 0))
+if off > .06 and again < 2:  # 盛り土の計画が変わった: 書き直して最大2回まで通し直す
+    os.makedirs(os.path.dirname(C.PLANF), exist_ok=True); json.dump(C.NEW, open(C.PLANF, 'w')); print('盛り土', len(C.NEW), '件を書き直して再実行', flush=True); os.environ['Z2_AGAIN'] = str(again + 1); os.execv(sys.executable, [sys.executable, '-m', 'zones.z2_west.build'])
 if off > .05: print('盛り土の計画との食い違い 最大', round(off, 2), 'm')
 for n, ms in C.W.items(): C.Z.proto('w_' + n, C.K.join(ms)); C.Z.put('w_' + n, 0, 0, z=0)
 def check():

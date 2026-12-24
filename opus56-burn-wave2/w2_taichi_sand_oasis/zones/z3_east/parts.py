@@ -347,7 +347,7 @@ def tent(w, d, h, mat, var=0, wallmat=None):
     for x in (-.24, .24): q = at(x * w, 0); m.append(tube([(q[0], q[1], -.35), (q[0], q[1], q[2] - .01)], .05, 7, 'wood'))
     t = np.linspace(0, 1, 7)
     for E, o in ((P[0], (-1, 0)), (P[-1], (1, 0)), (P[:, -1], (0, 1))):
-        k = np.arange(n); g = np.stack([np.stack([E[:, 0] + o[0] * (.10 * np.sin(np.pi * c) + .05 * c * np.sin(k * .9)) - o[0] * .03, E[:, 1] + o[1] * (.10 * np.sin(np.pi * c) + .05 * c * np.sin(k * .8)) - o[1] * .03, E[:, 2] * (1 - c) - .12 * c], -1) for c in t], 0); m += [grid(g, mat=wm), grid(g - np.r_[np.array(o) * .015, 0], flip=True, mat=wm)]
+        k = np.arange(n); g = np.stack([np.stack([E[:, 0] + o[0] * (.10 * np.sin(np.pi * c) + .05 * c * np.sin(k * .9)) - o[0] * .03, E[:, 1] + o[1] * (.10 * np.sin(np.pi * c) + .05 * c * np.sin(k * .8)) - o[1] * .03, E[:, 2] * (1 - c) - .55 * c], -1) for c in t], 0); m += [grid(g, mat=wm), grid(g - np.r_[np.array(o) * .015, 0], flip=True, mat=wm)]
     return join(m)
 def waterwheel(r):
     """水汲み車: 素焼きの壺が輪に並び、木の樋で岸（+x）の水鉢へ送る。z=0 が水面、車軸は y 方向"""

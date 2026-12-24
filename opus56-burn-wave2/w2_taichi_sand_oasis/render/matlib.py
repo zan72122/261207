@@ -73,7 +73,8 @@ LIB = {
     'cloth_saffron': lambda n: _pbr(n, col(.78, .140, 72), .80, var=.10, sheen=.3, trans=.34),
     'cloth_teal': lambda n: _pbr(n, col(.60, .095, 200), .80, var=.10, sheen=.3, trans=.30),
     'cloth_violet': lambda n: _pbr(n, col(.55, .120, 308), .80, var=.10, sheen=.3, trans=.30),
-    'cloth_cream': lambda n: _pbr(n, col(.90, .032, 82), .82, var=.08, sheen=.2, trans=.36),
+    'cloth_cream': lambda n: _pbr(n, col(.89, .020, 115), .82, var=.08, sheen=.2, trans=.34),  # 肌と紛れない、少し冷たい象牙色
+    'silk_gold': lambda n: _pbr(n, col(.79, .135, 78), .42, var=.06, sheen=.5, trans=.38),
     'cloth_rose': lambda n: _pbr(n, col(.76, .105, 5), .80, var=.10, sheen=.3, trans=.34),
     'cloth_stripe': lambda n: _pbr(n, _stripe(col(.90, .032, 82), col(.60, .140, 30), 1.6), .82, var=.08, sheen=.2, trans=.32),
     'cloth_stripe_teal': lambda n: _pbr(n, _stripe(col(.90, .032, 82), col(.60, .095, 205), 1.6), .82, var=.08, sheen=.2, trans=.32),
@@ -81,6 +82,7 @@ LIB = {
     'carpet': lambda n: _pbr(n, _tile(col(.50, .150, 22), col(.42, .110, 285), 3.2), .92, bump=.004, var=.12, sheen=.3),
     'rope': lambda n: _pbr(n, col(.70, .060, 76), .9, bump=.004, bscale=80, var=.15),
     'terracotta': lambda n: _pbr(n, col(.60, .100, 42), .80, bump=.004, var=.15, scale=3, dust=.15),
+    'glaze_blue': lambda n: _pbr(n, col(.47, .135, 258), .20, coat=.7, var=.10, dust=.25),
     'ceramic_blue': lambda n: _pbr(n, _tile(col(.55, .115, 250), col(.88, .025, 95), 9), .20, coat=.7, var=.08),
     'ceramic_cream': lambda n: _pbr(n, col(.88, .040, 85), .35, coat=.4, var=.10, scale=3),
     'rock': lambda n: _pbr(n, col(.63, .055, 58), .90, bump=.05, bscale=5, var=.24, scale=.9, dust=.55),

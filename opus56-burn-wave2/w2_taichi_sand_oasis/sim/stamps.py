@@ -41,9 +41,9 @@ if __name__ == '__main__':
         if d < .3: continue
         i = np.searchsorted(s, d); i = min(i, len(W) - 1); t = tan[i]; nl = np.array([t[1], -t[0]]); jit = r.normal(0, .015, 2) * (0 if nstep < 2 else 1); c0 = W[i] + nl * side * .10 + t * jit[0] + nl * jit[1]; ang = math.atan2(t[1], t[0]) - side * .10 + r.normal(0, .05) * (nstep > 1); wet = float(T.channel('wet', np.array([c0[0]]), np.array([c0[1]]))[0]); kw = float(smooth(.10, .35, wet)); ca, sa = math.cos(ang), math.sin(ang); R = .34; i0, i1 = int((c0[0] - R - PX0) / PD), int((c0[0] + R - PX0) / PD); j0, j1 = int((c0[1] - R - PY0) / PD), int((c0[1] + R - PY0) / PD)
         if i0 < 0 or j0 < 0 or i1 >= PN or j1 >= PM: continue
-        b = np.s_[i0:i1, j0:j1]; xx, yy = X[b] - c0[0], Y[b] - c0[1]; sz = .92 * (1 + .30 * (1 - kw)); u, v = (xx * ca + yy * sa) / sz, (-xx * sa + yy * ca) * side / sz; z = 0
+        b = np.s_[i0:i1, j0:j1]; xx, yy = X[b] - c0[0], Y[b] - c0[1]; sz = 1.04 * (1 + .30 * (1 - kw)); u, v = (xx * ca + yy * sa) / sz, (-xx * sa + yy * ca) * side / sz; z = 0
         for key, w in (('wet', kw), ('dry', 1 - kw)): D, dx = F[key]; z = z + w * nd.map_coordinates(D, [u / dx + D.shape[0] / 2, v / dx + D.shape[1] / 2], order=1, cval=0.)
-        H[b] += z * (1.10 + .30 * (1 - kw)); path[b] = np.maximum(path[b], smooth(.20, .13, np.hypot(u, v * 1.7))); nstep += 1
+        H[b] += z * (1.65 + .45 * (1 - kw)); path[b] = np.maximum(path[b], smooth(.20, .13, np.hypot(u, v * 1.7))); nstep += 1
     # フェネックの小さな足跡: 姫の左手うしろを、少しふらつきながら付いていく
     o = .62 + .22 * np.sin(s * .9) + .10 * np.sin(s * 2.3 + 1); fw = W + np.stack([tan[:, 1], -tan[:, 0]], 1) * o[:, None]
     for k, d in enumerate(np.arange(.5, s0 - 1.1, .125)):

@@ -13,11 +13,14 @@ props.register(Z, g)
 def polar(x, y): dx, dy = np.asarray(x) - CAM[0], np.asarray(y) - CAM[1]; return np.degrees(np.arctan2(dx, dy)), np.hypot(dx, dy)
 def need(x, y, n=260):
     """全景カメラから見えるために地面から何 m 要るか（0=地面そのものが見える）"""
-    x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float)); t = np.linspace(.02, .992, n); d = np.hypot(x - CAM[0], y - CAM[1]); X, Y = CAM[0] + (x[:, None] - CAM[0]) * t, CAM[1] + (y[:, None] - CAM[1]) * t; e = ((H(X, Y) - CAM[2]) / (d[:, None] * t)).max(1); return np.maximum(e * d + CAM[2] - H(x, y), 0)
+    x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float)); n = n if x.size < 2500 else 170; t = np.linspace(.02, .992, n); d = np.hypot(x - CAM[0], y - CAM[1]); X, Y = CAM[0] + (x[:, None] - CAM[0]) * t, CAM[1] + (y[:, None] - CAM[1]) * t; e = ((H(X, Y) - CAM[2]) / (d[:, None] * t)).max(1); return np.maximum(e * d + CAM[2] - H(x, y), 0)
 def slope(x, y, e=3.): return Z.T.slope_deg(np.asarray(x, float), np.asarray(y, float), e)
 def relief(x, y, r):
     a = np.linspace(0, 2 * PI, 13)[:-1]; q = np.concatenate([H(np.asarray(x)[:, None] + r * k * np.cos(a), np.asarray(y)[:, None] + r * k * np.sin(a)) for k in (.5, 1.)], 1); return q.max(1) - q.min(1)
 def throw(n, az, d): u = g.uniform(d[0] ** 2, d[1] ** 2, n) ** .5; return TR.bearing(g.uniform(*az, n), u)
+def clear(x, y, m):
+    """既に置いた木・柵・建物から m 以上はなれているか"""
+    o = np.array(Z.occ); return np.array([(np.hypot(o[:, 0] - a, o[:, 1] - b) > np.minimum(o[:, 2], 9) + m).all() for a, b in zip(x, y)])
 def greedy(x, y, score, n, mind, occ=()):
     """点数の高い順に、間隔 mind を守って n 個採る"""
     P = []; 
@@ -37,6 +40,7 @@ def lie(x, y, yaw):
 def put(sub, name, x, y, mark=None, kind='small', r=3., note='', block=None, dz=.6, **k):
     if props.IT.get(name) and 'interact' not in k: k['interact'] = props.IT[name]
     if name in FLAT and k.get('z') is None and 'rot' not in k: k['rot'] = lie(x, y, k.get('yaw', 0)); k['sink'] = -.05
+    if name == 'hay' and k.get('z') is None: k['foot'] = 1.1
     z = Z.put(name, x, y, **k); 
     if mark: n = QN.get((sub, mark), 0); QN[(sub, mark)] = n + 1; Z.mark(kind, f"{sub}/{mark}{'' if n == 0 else n + 1}", x, y, z=z + dz, r=r, note=note)
     if block: Z.block(x, y, block)
@@ -60,7 +64,7 @@ def road(pts, w=1.4, s_=1., tracks=None, lanes=1, clear=True):
         for q in np.arange(0, d[-1] + .1, 2.4): Z.block(float(np.interp(q, d, p[:, 0])), float(np.interp(q, d, p[:, 1])), w * .5 + .25)
 def trail(sub, pts, mark=None, name='foot', note='', w=None, s_=.35, lanes=1):
     """1列の足跡。foot=人、camel=らくだ、cart=轍"""
-    road(pts, w or dict(foot=.8, camel=1.2, cart=1.9)[name], s_, name, lanes); p = np.asarray(pts)[len(pts) // 2]
+    road(pts, w or dict(foot=.8, camel=1.2, cart=1.8)[name], max(s_, .62) if name == 'cart' else s_, name, lanes); p = np.asarray(pts)[len(pts) // 2]
     if mark: Z.mark('trace', f'{sub}/{mark}', *p, r=3.5, note=note)
 def yard(x, y, r, s_=.85, tracks='many'):
     """人の集まる所の踏み固め"""
@@ -104,7 +108,7 @@ def oasis(sub, x, y, r, seed, palms, mark, kind='mid', note='', far=True, rp=2.2
     for a in np.arange(0, 6.28, .8 / r): 
         if q.random() < .42 and math.sin(a * 3 + seed * 2) > -.4: R = rho(a) * q.uniform(.98, 1.12); Z.put(f'rock_{q.choice([0, 1, 1, 2], p=[.4, .3, .2, .1])}', x + R * math.cos(a), y + R * math.sin(a), sink=.10, yaw=q.uniform(0, 360), scale=q.uniform(.6, 1.2), tint=tint(q.uniform(-.05, .08), 1.2, 60))
     for k in range(3): # 水場へ向かう足跡: 遠くから岸まで。岸の手前で消える
-        a = q.uniform(0, 6.28) if k == 0 else a + q.uniform(1.5, 2.6); R = rho(a) + 1.0; ln = q.uniform(26, 48); a1 = a + q.uniform(-.35, .35); P = np.array([(x + (R + ln * u) * math.cos(a + (a1 - a) * u), y + (R + ln * u) * math.sin(a + (a1 - a) * u)) for u in np.linspace(0, 1, 9)]); P[1:-1] += q.normal(0, .5, (7, 2)); road(P[::-1], 1.5, .45, 'camel', 1 + k % 2, clear=True)
+        a = q.uniform(0, 6.28) if k == 0 else a + q.uniform(1.5, 2.6); R = rho(a) + 1.0; ln = q.uniform(26, 48); a1 = a + q.uniform(-.35, .35); P = np.array([(x + (R + ln * u) * math.cos(a + (a1 - a) * u), y + (R + ln * u) * math.sin(a + (a1 - a) * u)) for u in np.linspace(0, 1, 9)]); P[1:-1] += q.normal(0, .5, (7, 2)); road(P[::-1], 1.5, .72, 'camel', 1 + k % 2, clear=True)
     pt = []; c = 0
     while len(pt) < palms and c < palms * 40:
         c += 1; a = q.uniform(0, 6.28); R = 1.6 + rho(a) * (1.10 + (rp - 1.10) * q.random() ** 1.5); X, Y = x + R * math.cos(a), y + R * math.sin(a)
@@ -141,7 +145,7 @@ for n, da, kk, nm in (('trough', -1.2, 1.55, '石の水ぶね'), ('sheep_a', -1.
 [Z.wet((*(np.array(bankpt(a0 + .78, 1.36)[:2]) + o), r0), band=.8, salt=0) for o, r0 in (((0, 0), .5), ((.9, .5), .25), ((1.9, .7), .2))]; Z.mark('trace', 'a/こぼれ水の染み', *bankpt(a0 + .78, 1.36)[:2], r=2.5, note='水くみの帰り道にこぼれた水')
 Z.mark('trace', 'a/踏み道の足跡', *bankpt(a0 + .8, 1.7)[:2], r=5, note='水場から家へ、家から畑へ続く踏み道と足跡'); SQ = []
 # 羊の囲い
-kx, ky = throw(3000, (-28, -10), (380, 540)); dk = np.hypot(kx - A[0], ky - A[1]); s = np.where((dk < 95) & (dk > 30) & Z.free(kx, ky), 3 * (need(kx, ky) < 2) - slope(kx, ky, 5), -np.inf); KP = greedy(kx, ky, s, 5, 17, [(X, Y, 16) for X, Y, _ in hs] + [(*F0, 22)]); C0 = KP[0]; n = 15; R = 3.3 / 2 / math.sin(PI / n)
+kx, ky = throw(3000, (-28, -10), (380, 540)); dk = np.hypot(kx - A[0], ky - A[1]); s = np.where((dk < 95) & (dk > 30) & clear(kx, ky, 3.4), 3 * (need(kx, ky) < 2) - slope(kx, ky, 5), -np.inf); KP = greedy(kx, ky, s, 5, 17, [(X, Y, 16) for X, Y, _ in hs] + [(*F0, 22)]); C0 = KP[0]; n = 15; R = 3.3 / 2 / math.sin(PI / n)
 for k in range(n - 1): a = 2 * PI * k / n; Z.put('fence', C0[0] + R * math.cos(a), C0[1] + R * math.sin(a), yaw=math.degrees(a) + 90, sink=.05)
 Z.mark('mid', 'a/羊の囲い', *C0, r=11, note='木の柵とやぎ・ひつじ、干し草の山'); put('a', 'hay', C0[0] + 3.4, C0[1] + 2.2, '干し草の山'); Z.block(*C0, 9)
 for k in range(13): a, q = g.uniform(0, 6.28), 5.2 * g.random() ** .5; put('a', ['goat_a', 'goat_b', 'sheep_a', 'sheep_b', 'sheep_c'][k % 5], C0[0] + q * math.cos(a), C0[1] + q * math.sin(a), ['やぎ', None, None][k % 3] if k < 3 else None, yaw=g.uniform(0, 360), scale=g.uniform(.8, 1.1), tint=tint(g.uniform(-.1, .1), 1.3, 60))
@@ -238,7 +242,7 @@ for sg in (-1, 1):
     for k in range(5): yc = crest(xw, yc, 12); put('b', ['col_0', 'col_2', 'col_3', 'col_4', 'col_sq'][int(g.integers(5))], xw, yc, foot=1, sink=g.uniform(.4, 3), rot=(g.normal(0, 4), g.normal(0, 4), g.uniform(0, 90))); Z.block(xw, yc, 3); xw += sg * g.uniform(8, 10)
 # 石の球と散らばる切石
 sp = lathe([(3.4 * math.sin(a), -3.4 * math.cos(a)) for a in np.linspace(.0005, PI - .0005, 22)], 40, 'rock_pale'); sp = K.wobble(sp, .05, .8, 2) + join([lathe([(3.4 * math.cos(a) - .05, 3.4 * math.sin(a) - .16), (3.4 * math.cos(a) + .12, 3.4 * math.sin(a) - .12), (3.4 * math.cos(a) + .12, 3.4 * math.sin(a) + .12), (3.4 * math.cos(a) - .05, 3.4 * math.sin(a) + .16)], 40, m) for a, m in ((0, 'tile_turq'), (.5, 'rock_pale'), (-.5, 'rock_pale'))]); Z.proto('sphere', sp, 'prop', coll='cylinder'); X, Y = B(25.5, VE + 8); put('b', 'sphere', X, Y, '転げ落ちた石の球', 'mid', 9, '帯を彫った大きな球', sink=-1.6, rot=(24, 12, 0)); Z.block(X, Y, 5); dune('b', X - 3, Y - .6, 4.6, 3.2, 190, 1.5)
-for k in range(70): u, v = g.normal(0, 26), g.uniform(VE - 40, 22) if g.random() < .7 else -PD / 2 - abs(g.normal(0, 12)); X, Y = B(u, v); on = abs(u) < PL / 2 and abs(v) < PD / 2; st = abs(u) < SW / 2 and VE < v < -PD / 2; Z.put(f'rubble_{int(g.choice(4, p=[.25, .3, .15, .3]))}', X, Y, z=zp + .02 if on else (float(max(H(X, Y), sz(v))) if st else None), rot=(g.uniform(-14, 14), g.uniform(-14, 14), g.uniform(0, 360)) if on else (g.uniform(-28, 28), g.uniform(-28, 28), g.uniform(0, 360)), sink=0 if (on or st) else g.uniform(.1, .8), tint=tint(g.uniform(-.08, .06), 1.2, 60))
+for k in range(70): u, v = g.normal(0, 26), g.uniform(VE - 40, 22) if g.random() < .7 else -PD / 2 - abs(g.normal(0, 12)); X, Y = B(u, v); on = abs(u) < PL / 2 and abs(v) < PD / 2; X, Y = B(*SLAB[int(np.argmin(np.hypot(SLAB[:, 0] - u, SLAB[:, 1] - v)))]) if on else (X, Y); st = abs(u) < SW / 2 and VE < v < -PD / 2; Z.put(f'rubble_{int(g.choice(4, p=[.25, .3, .15, .3]))}', X, Y, z=zp + .02 if on else (float(max(H(X, Y), sz(v))) if st else None), rot=(g.uniform(-14, 14), g.uniform(-14, 14), g.uniform(0, 360)) if on else (g.uniform(-28, 28), g.uniform(-28, 28), g.uniform(0, 360)), sink=0 if (on or st) else g.uniform(.1, .8), tint=tint(g.uniform(-.08, .06), 1.2, 60))
 Z.mark('trace', 'b/崩れ落ちた切石', *B(-22, -5), z=zp, r=7, note='アーチの左肩から落ちた石')
 # 旅人の野営: 階段の近くの緩い所
 x, y = B(g.uniform(-60, 60, 5000), g.uniform(VE - 62, VE - 2, 5000)); s = np.where(Z.free(x, y), -relief(x, y, 9) * 3. - .22 * np.minimum(need(x, y), 32) - .02 * np.hypot(x - B(0, VE)[0], y - B(0, VE)[1]), -np.inf); T0 = greedy(x, y, s, 1, 5)[0]; f = Fr(*T0, yaw_down(*T0, 140, 30)); print('野営', T0, polar(*T0), 'need', need(*T0), '起伏', relief(np.array([T0[0]]), np.array([T0[1]]), 7)); put('b', 'campfire', *T0, 'たき火', yaw=f.yaw)
@@ -340,12 +344,12 @@ x, y = throw(9000, (-33, -5.4), (1900, 3400)); zz = H(x, y); nd = need(x, y); az
 for X, Y in SP:
     X, Y = float(X), float(Y)
     if any(math.hypot(X - u, Y - v) < 90 for u, v in S1 + S2): X, Y = X + 90, Y + 60
-    n0 = float(need(X, Y)[0]); j = int(g.integers(4)); H0 = [62, 48, 74, 38][j]; RT = (g.uniform(.88, .94), g.uniform(.95, 1.), g.uniform(1.02, 1.10)); sz_ = max(.75, (n0 + g.uniform(16, 32)) / H0); put('c', f'spire_{j}', X, Y, None, foot=8, yaw=g.uniform(0, 360), scale=(min(sz_, 1.25) * .95, min(sz_, 1.25) * .95, sz_), tint=RT); Z.block(X, Y, 24); Z.mark('mid', f'c/岩の塔{ks or ""}', X, Y, z=H(X, Y) + H0 * sz_ * .5, r=50, note='層の縞が出た岩の柱'); ks += 1
+    n0 = float(need(X, Y)[0]); j = int(g.integers(4)); H0 = [62, 48, 74, 38][j]; RT = tuple(g.uniform(.90, .98) * np.array([1.02, .98, .97])); sz_ = max(.75, (n0 + g.uniform(16, 32)) / H0); put('c', f'spire_{j}', X, Y, None, foot=8, yaw=g.uniform(0, 360), scale=(min(sz_, 1.25) * .95, min(sz_, 1.25) * .95, sz_), tint=RT); Z.block(X, Y, 24); Z.mark('mid', f'c/岩の塔{ks or ""}', X, Y, z=H(X, Y) + H0 * sz_ * .5, r=50, note='層の縞が出た岩の柱'); ks += 1
     for i in range(int(g.integers(1, 3))): a = g.uniform(0, 6.28); Z.put(f'spire_{int(g.integers(4))}', X + 27 * math.cos(a), Y + 27 * math.sin(a), foot=6, yaw=g.uniform(0, 360), scale=np.array([.6, .6, g.uniform(.4, .7)]) * min(sz_, 1.3), tint=RT)
     for i in range(9): a = g.uniform(0, 6.28); r = g.uniform(18, 42); Z.put(f'rockr_{int(g.integers(3))}', X + r * math.cos(a), Y + r * math.sin(a), yaw=g.uniform(0, 360), scale=g.uniform(.6, 1.6), sink=.4, tint=RT)
 print('岩の塔', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1])) for p in SP])
 # 離れオアシス: 平らなくぼ地。椰子の頂が見える所を優先
-x, y = throw(5000, (-34, -5.5), (1200, 3300)); s = np.where((slope(x, y) < 6) & Z.free(x, y) & (Z.T.rock(x, y, H(x, y)) < .1), -relief(x, y, 8) * 1.2 - np.clip(need(x, y) - 7, 0, 25) * .12, -np.inf); s[(polar(x, y)[1] > 2000)] += 1.2; xo, yo = throw(9000, (-32, -8.5), (1150, 1900)); nO = need(xo, yo); O1 = greedy(xo, yo, np.where((slope(xo, yo) < 12) & Z.free(xo, yo) & (nO < 11.5), -2.4 * relief(xo, yo, 7) - .45 * nO, -np.inf), 2, 260, [(*FO, 150), (B.x, B.y, 200)] + [(X, Y, 55) for X, Y in S1 + S2]); OS = O1 + greedy(x, y, s, 6 - len(O1), 330, [(*FO, 200), (B.x, B.y, 260)] + [(X, Y, 330) for X, Y in O1] + [(X, Y, 55) for X, Y in S1 + S2]); print('離れオアシス', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1]), round(float(need(*p)[0]), 1)) for p in OS])
+x, y = throw(5000, (-34, -5.5), (1200, 3300)); s = np.where((slope(x, y) < 6) & Z.free(x, y) & (Z.T.rock(x, y, H(x, y)) < .1), -relief(x, y, 8) * 1.2 - np.clip(need(x, y) - 7, 0, 25) * .12, -np.inf); s[(polar(x, y)[1] > 2000)] += 1.2; xo, yo = throw(9000, (-32, -8.5), (1150, 1900)); nO = need(xo, yo); O1 = greedy(xo, yo, np.where((slope(xo, yo) < 12) & Z.free(xo, yo) & (nO < 11.5), -2.4 * relief(xo, yo, 7) - .45 * nO, -np.inf), 2, 215, [(*FO, 150), (B.x, B.y, 200)] + [(X, Y, 55) for X, Y in S1 + S2] + [(X, Y, 34 if k == 0 else 15) for k, (X, Y) in enumerate(MI)]); OS = O1 + greedy(x, y, s, 6 - len(O1), 330, [(*FO, 200), (B.x, B.y, 260)] + [(X, Y, 330) for X, Y in O1] + [(X, Y, 55) for X, Y in S1 + S2] + [(X, Y, 34 if k == 0 else 15) for k, (X, Y) in enumerate(MI)]); print('離れオアシス', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1]), round(float(need(*p)[0]), 1)) for p in OS])
 for k, (X, Y) in enumerate(OS):
     r = g.uniform(6, 9.5); oasis('c', X, Y, r, 20 + k, int(g.integers(22, 34)), f'離れオアシス{k or ""}', note='砂丘のくぼみの泉と椰子', rp=3.6); a = g.uniform(0, 6.28); f = Fr(X + 3.4 * r * math.cos(a), Y + 3.4 * r * math.sin(a), math.degrees(a) - 90)
     yard(*f(0, -3), 4.6); a_ = math.atan2(f(0, 0)[1] - Y, f(0, 0)[0] - X); road([f(0, -5), (X + (PD_[20 + k][2](a_) + 1.2) * math.cos(a_), Y + (PD_[20 + k][2](a_) + 1.2) * math.sin(a_))], 1.4, .9, 'foot', 2)
@@ -368,7 +372,7 @@ def caravan(pts, n, mark, note, start=0., kind='mid', gap=5.3):
     for k, (o_, j) in enumerate(zip(of, gi)):
         a, b = at(q0 - o_), at(q0 - o_ + .8); w = g.normal(0, .35); d = (b - a) / .8; nr = np.array([-d[1], d[0]]); nm = 'p_lead' if k == 0 else ['camel_w1', 'camel_w2', 'camel_w1', 'camel_w3', 'camel_w2'][int(g.integers(5))]; put('c', nm, *(a + nr * w), None, yaw=head(*(b - a)) + g.uniform(-7, 7), scale=1 if k == 0 else g.uniform(.90, 1.08), tint=tint(g.uniform(-.10, .06), 1.3, g.uniform(45, 75)))
         if k and j == 0: e = a + d * 2.9 + nr * g.uniform(-.9, .9); put('c', ['p_walk', 'p_staff', 'p_water', 'p_walk'][k % 4], *e, None, yaw=head(*(b - a)) + g.uniform(-12, 12))
-    road(p[s <= q0 + 2][::6] if len(p) > 40 else p[s <= q0 + 2], 2.2, .4, 'camel', 3); Z.mark(kind, f'c/{mark}', *md, r=max(20, of[-1] * .36), note=note); return at, q0 - of[-1] - 3.9
+    road(p[s <= q0 + 2][::6] if len(p) > 40 else p[s <= q0 + 2], 2.2, .65, 'camel', 3); Z.mark(kind, f'c/{mark}', *md, r=max(20, of[-1] * .36), note=note); return at, q0 - of[-1] - 3.9
 best = [(*ridgeline(a0, a1, d0, d1, .12), (a0, a1, d0, d1)) for a0, a1, d0, d1 in ((-9.6, -3.05, 860, 1035), (-27.6, -23.2, 480, 560))]; print('隊商の稜線', [(round(q[1], 2), q[3]) for q in best])
 pA = best[0][0]; sA = np.r_[0, np.cumsum(np.hypot(*np.diff(pA, axis=0).T))]; tl = np.arange(10, max(sA[-1] - 60, 12), 2.); ok = need(np.interp(tl - 9, sA, pA[:, 0]), np.interp(tl - 9, sA, pA[:, 1])) + need(np.interp(tl, sA, pA[:, 0]), np.interp(tl, sA, pA[:, 1])); hd = np.minimum(sA[-1] - 6, tl + 30 * 5.3); b = int(np.argmax((hd - tl) - 60 * np.minimum(ok, 9))); nA = int((hd[b] - tl[b]) / 5.3); print('先頭の隊商', nA, '頭 しんがりの need', ok[b]); at, qe = caravan(pA, nA, '稜線をゆく隊商', '長い列のらくだが朝の稜線を都へ向かう', start=sA[-1] - 6 - hd[b]); e = at(qe - 9); e2 = at(qe - 1); X, Y = e
 put('c', 'p_basket', X, Y, None, yaw=head(*(e2 - e)) + 180); put('c', 'dates_sp', X - 1.2, Y - .2); put('c', 'sherds', *at(qe - 11.5)); put('c', 'camel_w3', *at(qe - 4.), None, yaw=head(*(e2 - e)) + 25); Z.mark('story', 'c/隊商のしんがり、落とした荷を拾いに戻る人', X, Y, r=7, note='割れた壺とこぼれたなつめ、立ち止まって待つらくだ'); Z.mark('trace', 'c/隊商の足跡', *at(max(qe - 24, 3)), r=6, note='稜線に残る大きな足跡の帯'); trail('c', [at(q) for q in np.linspace(qe - 9, qe - 1, 4)], None)

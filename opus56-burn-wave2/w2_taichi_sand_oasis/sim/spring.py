@@ -97,7 +97,7 @@ if __name__ == '__main__':
     w = smooth(2.4, .8, np.abs(sd + .2)); h = h * (1 - w) + w * nd.gaussian_filter(h, 4.)  # 水ぎわはなだらかに水へ入る
     # --- MPM の岸のずり落ちを水ぎわに沿って刻む ---
     D, g, dt_ = shore_tile(); a = np.arctan2(Y, X); inner = np.hypot(X, Y - 12.5) < 31.5; arc = np.where(inner, a * 27.5, a * 34.) + 400; edge = 2.3; near = (sd > -2.6) & (sd < 2.6) & (np.hypot(X + 28, Y - 19) > 5)
-    u = (edge + .15 - sd[near]) / dt_; per = (D.shape[1] - 24) * dt_ * 2.3; v = np.abs((arc[near] / per) % 2 - 1) * per / dt_ / 2.3 + 12; amp = .30 * smooth(2.6, 1.4, np.abs(sd[near])) * (.35 + .65 * (np.sin(arc[near] * .11) > -.2)); h[near] += amp * nd.map_coordinates(D, [np.clip(u, 8, D.shape[0] - 9), v], order=1)
+    u = (edge + .15 - sd[near]) / dt_; per = (D.shape[1] - 24) * dt_ * 2.3; v = np.abs((arc[near] / per) % 2 - 1) * per / dt_ / 2.3 + 12; amp = .30 * smooth(2.6, 1.4, np.abs(sd[near])) * (.35 + .65 * (np.sin(arc[near] * .11) > -.2)); dz = nd.map_coordinates(D, [np.clip(u, 8, D.shape[0] - 9), v], order=1); h[near] += amp * np.where(dz > 0, .3 * dz, 1.15 * dz)  # 盛り上がりは波がならす。沈んだ段だけを残す
     h += .012 * nd.gaussian_filter(r.normal(0, 1, h.shape), 2.2) * 8 * smooth(-2, 1, sd) * .5 + .006 * nd.gaussian_filter(r.normal(0, 1, h.shape), .8) * 2
     ti.init(arch=ti.cpu, cpu_max_num_threads=3, random_seed=2); pool = (sd < .35) & (np.hypot(X + 30.5, Y - 20.5) > 4.5) & (h < .02); d0 = np.where(pool, np.maximum(-h, 0), 0.); t1 = time.time()
     # 泉ぜんたい（25cm 格子）: 湧き口から西の角へ向かう大きな流れ

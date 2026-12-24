@@ -15,7 +15,7 @@ def slot():
 if __name__ == '__main__':
     z = sys.argv[1]; o = {}
     for a in sys.argv[2:]: k, v = a.split('=', 1); o[k] = eval(v) if v[:1] in '[(-.0123456789' else v
-    lk, w = slot(); t0 = time.time(); import bpy, numpy as np; from mathutils import Vector
+    lk, w = slot() if not os.environ.get('W2_NOLOCK') else (None, 0); t0 = time.time(); import bpy, numpy as np; from mathutils import Vector
     from core import terrain as TR, kit as K; from core.paths import cache; from core.oklch import col; from render import world as W, grade, assemble, matlib, water; from render.shots import SHOTS
     from PIL import Image
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; res = o.get('res', (900, 560)); out = cache('zv', str(o.get('out', z)) + '.png'); spp = o.get('spp', 20)

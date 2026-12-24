@@ -3,9 +3,12 @@ from zones.z2_west.common import *
 # ================================================================ a 西岸の椰子園
 from sim.spring import CH, spline as chsp
 ST = chsp(CH, 90); SS = Q.arclen(ST); st = lambda s: np.array([np.interp(s, SS, ST[:, 0]), np.interp(s, SS, ST[:, 1])]); sd = lambda s: (lambda d: d / np.linalg.norm(d))(st(s + .6) - st(s - .6))  # 西へ出る細い流れの芯
+from core.paths import cache
+_w = np.load(cache('spring.npz')); _eta, _wet, _x, _y, _d = _w['eta'], _w['mask'], float(_w['x0']), float(_w['y0']), float(_w['dx']); _ij = lambda x, y: (int(np.clip((x - _x) / _d, 0, _eta.shape[0] - 1)), int(np.clip((y - _y) / _d, 0, _eta.shape[1] - 1)))
+wat = lambda x, y: bool(_wet[_ij(x, y)]); _lv = np.array([_eta[_ij(*p)] for p in ST]); lv = lambda s: float(np.interp(s, SS, _lv))  # 実際に水のある所と、下るにつれて低くなる流れの水面
 def bank(s, g, lev=.42, far=9.):
     """流れの芯から g 側（+1=左岸/南西, -1=右岸/北東）へ、地面が水面より lev 高くなる所までの距離"""
-    c, d = st(s), sd(s); n = np.array([-d[1], d[0]]) * g; return next((u for u in np.arange(1.2, far, .1) if H(*(c + n * u)) > lev), far)
+    c, d = st(s), sd(s); n = np.array([-d[1], d[0]]) * g; return next((u for u in np.arange(1.2, far, .1) if H(*(c + n * u)) > lev + lv(s)), far)
 [Z.block(*q, 3.6) for q in ST[::3]]; Z.block(*ST[-1], 6.2)
 WS = 13.5; WX, WY = st(WS); ZC, HA = 3.40, 5.85  # 水車は流れの上。水道橋は北側に沿い、流れをまたいで南西の砂丘の裾へ渡る
 def reach(psi): f = loc(WX, WY, psi); return next((u for u in np.arange(18, 36, .25) if H(*f(1.9 - u, 1.78)) > HA - .02), 60.)
@@ -24,7 +27,7 @@ for k in range(ng - 2): Z.put('sluice', *(cw + nw * (off + (k - (ng - 1) / 2) * 
 for gd, s0, s1 in ((1, WS - 7, WS + 7.5), (-1, WS - 7, WS + 9)):
     p = np.array([st(s) + np.array([-sd(s)[1], sd(s)[0]]) * gd * (bank(s, gd, .30, 5.5) + .15) for s in np.arange(s0, s1, .7)]); p[1:-1] = (p[:-2] + p[1:-1] * 2 + p[2:]) / 4; world('quay', Q.masonry(p, lambda x, y: 0 * x - 1.3, lambda s, x, y: 0 * x + QT - .05, .5, .30, .62, 18 + gd, 'rock_pale', deep=0.)); [Z.block(x, y, .8) for x, y in p]
 BS = WS + 15.5; bl, br = bank(BS, 1, .45), bank(BS, -1, .45); bc = st(BS) + np.array([-sd(BS)[1], sd(BS)[0]]) * (bl - br) / 2; BL = bl + br + 3.0; byaw = deg(math.atan2(sd(BS)[0], -sd(BS)[1])); P('stonebridge', Q.bridge(BL, 2.2, 1.0, max(1, round((BL - 2) / 2.7))), 'bridge'); BZ = Z.put('stonebridge', *bc, z=min(H(*(bc + np.array([-sd(BS)[1], sd(BS)[0]]) * k * BL / 2)) for k in (-1, 1)) - .08, yaw=byaw); Z.mark('mid', 'a/流れをまたぐ石橋', *bc, BZ + .8, 7); [Z.block(*(bc + np.array([-sd(BS)[1], sd(BS)[0]]) * k), 1.9) for k in np.arange(-BL / 2, BL / 2 + 1, 1.5)]
-cut(*bc, BL - 3.4, 4.4, .20, byaw, 1.2)  # 橋の下の岸を平らに切り、根固めの石と葦で折れ目を隠す
+cut(*bc, BL - 3.4, 4.4, lv(BS) + .16, byaw, 1.2)  # 橋の下の岸を平らに切り、根固めの石と葦で折れ目を隠す
 for s in np.arange(BS - 4.2, BS + 4.3, .42):
     for gd in (-1, 1):
         n_ = np.array([-sd(s)[1], sd(s)[0]]) * gd; [Z.put(STONE[int(r.integers(4))], *(st(s) + n_ * (bank(s, gd, .06) + o + r.uniform(-.12, .12))), yaw=r.uniform(0, 360), scale=r.uniform(*q), sink=.07) for o, q in ((-.15, (1.0, 1.9)), (.38, (.7, 1.5)), (.95, (.4, .9))) if r.random() < (.95, .8, .5)[int(o > 0) + int(o > .5)]]
@@ -94,7 +97,7 @@ for k, (u, v) in enumerate([(2.0, -2.5), (1.5, -2.7), (2.2, -3.1), (-2.7, -2.3)]
 small('a', 'なつめ椰子の籠', BASK[0], *f(.4, -3.0)); small('a', '布の籠', BASK[1], *f(.9, -3.3)); small('a', '戸口の灯籠', LAMP, *f(-2.0, -2.5), hyaw); P('firewood', sum([Q.tube([(-.6 + r.uniform(-.1, .1), (k % 5) * .15 + (k // 5 % 2) * .07, .08 + (k // 5) * .13), (.6 + r.uniform(-.1, .1), (k % 5) * .15 + (k // 5 % 2) * .07, .08 + (k // 5) * .13)], .065, 7, 'wood').tint(r.uniform(-.3, .2)) for k in range(18)], K.Mesh()), 'prop'); small('a', '薪の山', 'firewood', *f(-3.0, .5), hyaw + 90)
 # 岸の道具と葦舟
 by = -13.; bx = float(max((x for x in np.arange(-44, -30, .1) if TR.shore(x, by) > 1.6), default=-36)); P('boat', Q.boat(), 'prop', parts=[dict(name='oar', type='prop', pos=(-.3, 0, .65), size=(3, .1, .9))]); Z.put('boat', bx - 1.2, by, z=H(bx - 1.2, by) + .02, yaw=-25, rot=(0, 3, -25)); Z.block(bx - 1.2, by, 2.6); Z.mark('mid', 'a/引き揚げた葦舟', bx - 1.2, by, None, 4); Z.mark('small', 'a/葦舟の櫂', bx - 1.2, by, H(bx, by) + .7, 2.5); trail([(bx - 2.6, by + .3), (bx - .2, by - .4), (bx + 2.4, by - 1.5)], 'none', 1.1, .7); Z.mark('trace', 'a/舟を引いた跡', bx + .8, by - .8, None, 3)
-P('net', sum([Q.tube([(g * 1.1, 0, -.4), (g * 1.1, 0, 1.7)], .04, 7, 'wood') for g in (-1, 1)], K.Mesh()) + sum([Q.rope((x, 0, 1.6 - .22 * math.sin(math.pi * (x + 1.1) / 2.2)), (x * .92, .05, .35), 0, .006, 3) for x in np.linspace(-1.05, 1.05, 19)], K.Mesh()) + sum([Q.rope((-1.08, 0, z), (1.08, 0, z), .22, .006, 14) for z in np.linspace(.55, 1.6, 10)], K.Mesh()), 'prop'); small('a', '干した漁網', 'net', bx - 3.4, by + 2.4, 30); small('a', '船着きの魚籠', BASK[2], bx - 2.6, by + 1.4)
+P('net', sum([Q.tube([(g * 1.1, 0, -.4), (g * 1.1, 0, 1.7)], .04, 7, 'wood') for g in (-1, 1)], K.Mesh()) + sum([Q.rope((x, 0, 1.6 - .22 * math.sin(math.pi * (x + 1.1) / 2.2)), (x * .92, .05, .35), 0, .006, 3) for x in np.linspace(-1.05, 1.05, 19)], K.Mesh()) + sum([Q.rope((-1.08, 0, z), (1.08, 0, z), .22, .006, 14) for z in np.linspace(.55, 1.6, 10)], K.Mesh()), 'prop'); small('a', '干した漁網', 'net', bx - 4.9, by + 2.9, 30); small('a', '船着きの魚籠', BASK[2], bx - 2.6, by + 1.4)
 for k in range(5): Z.put(P('post', K.cyl(.09, 1.5, 9, .075, 'wood_dark', .02, -.7) + Q.ring(.085, .115, .06, 12, 'rope').rot('x', 90).move(0, 0, .5)), QX(-3 + k * 4.4) - .30, -3 + k * 4.4, z=QT + .05)
 small('a', '岸壁の桶', BUCKET, QX(-1) - .9, -.4, z=QT + .02); small('a', '岸壁の水壺', POT[2], QX(7) - 1.5, 7.2, z=QT + .02); small('a', '岸壁の水壺', POT[0], QX(7) - 1.2, 7.8, z=QT + .02); small('a', '岸壁の灯籠', LAMP, QX(6) - 2.0, 6.2, z=QT); small('a', '岸壁の灯籠', LAMP, QX(12) - 1.6, 12.2, z=QT); man('jug_w', QX(-1.) - 1.6, -1.2, PX, PY, z=QT + .02); man('child', QX(-1.) - .7, -2.0, WX, WY, z=QT + .02)
 for s in np.arange(1.5, SS[-1] - 1, .55):  # 流れの岸の葦と草花
@@ -125,7 +128,7 @@ P('palm_story', Q.tube([(0, 0, -1.), (.05, 0, 2), (.0, 0, 4.4), (0, 0, 6.2)], [.
 for k in range(4): small('a', '若い椰子の株', SPROUT, kx - 3 + r.uniform(-1, 1), ky + 2 + k * 1.2, r.uniform(0, 360))
 small('a', '鎌', SICKLE, kx + 1.6, ky + .1, rot=(70, 10, 30))
 OB += [(t[0], t[1], 3.1) for t in TER] + [(tx_, ty_, 2.) for tx_, ty_, _ in pts] + [(hx, hy, 3.4), (PX, PY, 3.4), (WX, WY, 5.)]; bs_ = bc - np.array([sd(BS)[1], -sd(BS)[0]]) * (BL / 2 + .5); s0_ = (kx + 2.4, ky - 3.)
-walk((bx - 2.6, by + 1.8), s0_, 'many', 1.2, .5); walk(s0_, (PX - 1., PY - 4.4), 'many', 1.4, .65); walk((PX - 4.2, PY + 1.4), bs_, 'many', 1.5, .75); walk(s0_, loc(hx, hy, hyaw)(-.6, -3.4), 'many', 1.3, .55); walk(loc(hx, hy, hyaw)(-1.6, -3.4), (BX + 1.8, BY - 1.8), 'foot', 1., .35); Z.mark('trace', 'a/東屋へ続く足跡', (kx + PX) / 2 + 1, (ky + PY) / 2 - 3, None, 5)
+trail([(bx - 2.6, by + .8), (bx - 2.9, by + 2.4), s0_], 'foot', 1., .4); walk(s0_, (PX - 1., PY - 4.4), 'many', 1.4, .65); walk((PX - 4.2, PY + 1.4), bs_, 'many', 1.5, .75); walk(s0_, loc(hx, hy, hyaw)(-.6, -3.4), 'many', 1.3, .55); walk(loc(hx, hy, hyaw)(-1.6, -3.4), (BX + 1.8, BY - 1.8), 'foot', 1., .35); Z.mark('trace', 'a/東屋へ続く足跡', (kx + PX) / 2 + 1, (ky + PY) / 2 - 3, None, 5)
 # 岸の葦と花、草、小石
 nearshore = lambda x, y: np.exp(-((TR.shore(x, y) - 1.7) / 1.0) ** 2) * (.25 + .75 * (np.sin(x * .7 + y * .43) > -.1)) * (y < 1e9)
 Z.scatter(REED, 340, (-42, -34, -24, 40), density=lambda x, y: nearshore(x, y) * (y < -5.5), shore=(.7, 4), scale=(.55, 1.15)); Z.scatter(BUSH, 170, (-60, -44, -30, 40), density=lambda x, y: np.exp(-np.maximum(TR.shore(x, y) - 2.5, 0) / 7), shore=(2.0, 40), scale=(.45, 1.2)); Z.scatter(GRASS, 1500, (-74, -46, -30, 44), density=lambda x, y: np.exp(-np.maximum(TR.shore(x, y) - 2, 0) / 12) * (np.sin(x * .5) * np.cos(y * .41 + x * .2) > -.35), shore=(1.2, 60)); Z.scatter(STONE, 260, (-70, -46, -30, 44), scale=(.15, .8), sink=.05, density=lambda x, y: np.exp(-np.maximum(TR.shore(x, y) - 1, 0) / 14))

@@ -13,7 +13,7 @@ PLANF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'plan.js
 def cut(x, y, w, d, z, yaw=0., fade=1., level=False): NEW.append([round(float(q), 2) for q in (x, y, w, d, z, yaw, fade)] + [int(level)])
 def dune(x, y, L, w, h, yaw=196.):
     """風下（yaw）へ尾を引く吹きだまりを地形に盛る。裾は傾き0で地面に消え、砂紋もそのまま続く"""
-    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); sl = min(.45, math.hypot(H(x + 2, y) - H(x - 2, y), H(x, y + 2) - H(x, y - 2)) / 4); h -= min(.42 * h, sl * w * .42); w *= 1 + sl  # 坂では低く広く（下り側だけ台のように出ないように）
     for u, k, a, b in ((.52, .34, .34, .32), (.24, .66, .22, .40), (0., 1., .10, .48)): p = (x + c * L * u, y + s * L * u); cut(*p, L * a, w * .10, H(*p) + h * k, yaw, w * b, True)
 def base(x, y): from scipy.ndimage import map_coordinates; return map_coordinates(HG, [(np.asarray(x, float) - GX0) / GD, (np.asarray(y, float) - GY0) / GD], order=1, mode='nearest')
 def trail(p, kind='foot', w=None, s_=None, lanes=1):
@@ -46,7 +46,7 @@ def route(a, b, cost, box, d=2.):
 OB = []  # 踏み道がよける物 (x, y, 半径)
 def walk(a, b, *k, **kw):
     """物をよける最短路に踏み道を刻む"""
-    a, b = np.asarray(a, float), np.asarray(b, float); lo, hi = np.minimum(a, b) - 14, np.maximum(a, b) + 14; cost = lambda X, Y: 1 + .5 * (np.sin(X * .23 + Y * .17) > .3) + sum(40 * np.exp(-np.maximum(np.hypot(X - x, Y - y) - q, 0) ** 2 / .8) for x, y, q in OB); p = route(a, b, cost, (*lo, *hi), 1.); trail(np.r_[a[None], p[2:-2], b[None]], *k, **kw)
+    a, b = np.asarray(a, float), np.asarray(b, float); lo, hi = np.minimum(a, b) - 14, np.maximum(a, b) + 14; cost = lambda X, Y: 1 + .5 * (np.sin(X * .23 + Y * .17) > .3) + 60. * ((T.channel('water', X, Y) > .02) | (TR.shore(X, Y) < 1.4)) + sum(40 * np.exp(-np.maximum(np.hypot(X - x, Y - y) - q, 0) ** 2 / .8) for x, y, q in OB); p = route(a, b, cost, (*lo, *hi), 1.); trail(np.r_[a[None], p[2:-2], b[None]], *k, **kw)
 # ---------------------------------------------------------------- 共通の原型
 PALM0 = [P(f'palm_n{k}', K.palm(h, SEED + k, fronds=f, lean=l, dates=k == 0), 'tree') for k, (h, f, l) in enumerate([(7.2, 28, .10), (9.0, 26, .22), (5.2, 24, .16), (8.0, 30, .30)])]
 PALM1 = [P(f'palm_m{k}', Q.palm_mid(h, SEED + 20 + k, l), 'tree') for k, (h, l) in enumerate([(7.6, .12), (9.6, .20), (6.2, .28), (8.6, .06), (4.4, .1)])]

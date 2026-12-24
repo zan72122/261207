@@ -1,6 +1,6 @@
 """塩の湖と風の塔: 羽根車つきの風採り塔・塩田・塩の山・小屋・舟・井戸のはねつるべ・石垣"""
 import math, numpy as np, core.kit as K, core.folk as F
-from core.kit import join, box, cyl, tube, lathe, extrude, rock
+from core.kit import join, box, cyl, tube, lathe, extrude, rock, wall
 from zones.z6_fareast.common import *
 from zones.z6_fareast.cliff import win
 HUB = lambda h: np.array([0, -4.2, h * .70])
@@ -33,10 +33,10 @@ def saltpan(ins, x0, y0, x1, y1, deep, cell=1.9, seed=1):
     """塩の原: 六角に割れて反った塩の板。割れ目は幅6〜8cm・深さ3cmの本当の溝。原点は塩の面の高さ。ins(x,y)=岸からの内側距離、deep=水の下で板を省く距離"""
     r = np.random.default_rng(seed); R = cell / math.sqrt(3); ni, nj = int((x1 - x0) / cell) + 2, int((y1 - y0) / (1.5 * R)) + 2; I, J = np.meshgrid(np.arange(ni), np.arange(nj), indexing='ij'); cx, cy = x0 + (I + .5 * (J % 2)) * cell, y0 + J * 1.5 * R; d = ins(cx, cy); k = (d > -2.6) & (d < deep); cx, cy, d = cx[k], cy[k], d[k]; n = len(cx); a = math.pi / 6 + np.arange(6) * math.pi / 3
     V = np.stack([cx[:, None] + R * np.cos(a), cy[:, None] + R * np.sin(a)], -1); q = np.round(V * 20) / 20; h = lambda s: np.sin(q[..., 0] * 12.9898 + q[..., 1] * 78.233 + s) * 43758.5453; V = V + (np.stack([h(0) % 1, h(2.1) % 1], -1) - .5) * R * .62  # 角は隣の板と共有したまま揺らす
-    C = V.mean(1, keepdims=True); u = V - C; L = np.linalg.norm(u, axis=-1, keepdims=True); low = -.35 * np.clip(-d / 3, 0, 1); tl = r.normal(0, .010, (n, 2)); up = r.uniform(-.006, .010, n); rim = V - u / L * .078; bot = V - u / L * .035; zr = low[:, None] + up[:, None] + .006 + np.einsum('nkj,nj->nk', rim - C, tl); zb = low[:, None] - .032
+    C = V.mean(1, keepdims=True); u = V - C; L = np.linalg.norm(u, axis=-1, keepdims=True); lv = np.zeros(1); tl = r.normal(0, .010, (n, 2)); up = r.uniform(-.006, .010, n); rim = V - u / L * .058; bot = V - u / L * .029; dv = ins(V[..., 0], V[..., 1]); lv = -.60 * np.clip((.9 - dv) / 3.4, 0, 1); low = -.60 * np.clip((.9 - d) / 3.4, 0, 1); zr = lv + up[:, None] + .006 + np.einsum('nkj,nj->nk', rim - C, tl); zb = lv - .032
     P = np.concatenate([np.concatenate([bot, zb[..., None]], -1), np.concatenate([rim, zr[..., None]], -1), np.concatenate([C, (low + up - .012)[:, None, None]], -1)], 1); e = np.arange(6); f = (e + 1) % 6; F = np.concatenate([np.stack([e, f, f + 6], -1), np.stack([e, f + 6, e + 6], -1), np.stack([e + 6, f + 6, 0 * e + 12], -1)]); T = np.repeat(r.normal(0, .09, n), 13).reshape(n, 13); T[:, :6] -= .55
     m = K.Mesh(P.reshape(-1, 3), (F[None] + 13 * np.arange(n)[:, None, None]).reshape(-1, 3), names=['salt'], T=T.ravel())
-    s = 2.5; X, Y = np.meshgrid(np.arange(x0, x1 + s, s), np.arange(y0, y1 + s, s), indexing='ij'); D = ins(X, Y); g = K.grid(np.stack([X, Y, -.036 - .35 * np.clip(-D / 3, 0, 1)], -1), mat='salt').tint(-.62); t = g.P[g.F].mean(1); g.F = g.F[ins(t[:, 0], t[:, 1]) > -2.6]; g.M = np.zeros(len(g.F), np.int16); return m + g
+    s = 2.5; X, Y = np.meshgrid(np.arange(x0, x1 + s, s), np.arange(y0, y1 + s, s), indexing='ij'); D = ins(X, Y); g = K.grid(np.stack([X, Y, -.036 - .60 * np.clip((.9 - D) / 3.4, 0, 1)], -1), mat='salt').tint(-.62); t = g.P[g.F].mean(1); g.F = g.F[ins(t[:, 0], t[:, 1]) > -2.6]; g.M = np.zeros(len(g.F), np.int16); return m + g
 def ponds(nx=4, ny=3, w=9., d=6.5, seed=0):
     """塩田: 低い土のあぜで区切った浅い池。水・桃色の濃い塩水・乾いた塩が段階で並ぶ"""
     r = np.random.default_rng(seed); o = []; pk = []
@@ -71,10 +71,10 @@ def nomadtent(seed=0):
     o += [box(w * .8, d * .7, .05, mat='carpet', z=.0).move(0, 0, -.02), jitter(box(w * .82, .10, 1.0, .02, 'cloth_red', z=-.05), .04, 1.6).move(0, d * .42, 0), pots(3, seed).move(w * .25, 0, .03), sacks(4, seed).move(-w * .22, .6, .03), K.lantern(.5).move(0, 0, 1.2), cyl(.06, 2.6, 7, mat='wood').move(0, 0, 0)]; return join(o)
 def stonewall(Z, pts, x0, y0, z0, h=1.5, seed=0):
     """風よけの石垣: 小石を1つずつ積む。所々崩れる"""
-    r = np.random.default_rng(seed); p = resample(pts, .62); o = []; n = len(p)
+    r = np.random.default_rng(seed); p = resample(pts, .74); o = []; n = len(p)
     for i in range(n):
         top = h * (.55 + .45 * (K._noise(np.array([[p[i, 0], p[i, 1], 0.]]), .5, seed)[0] > -.5)) * min(1, (min(i, n - 1 - i) + 1) / 3); z = 0; g = float(Z.h(*p[i])) - z0
-        while z < top: s = r.uniform(.34, .48); o.append(rock(s, int(r.integers(12)), 1, .3, .62, r.choice(['rock', 'rock_pale', 'rock'])).rot('z', r.uniform(0, 360)).move(p[i, 0] - x0 + r.normal(0, .10), p[i, 1] - y0 + r.normal(0, .10), g + z + .08).tint(r.uniform(-.2, .2))); z += s * .62
+        while z < top: s = r.uniform(.42, .58); o.append(rock(s, int(r.integers(12)), 1, .3, .62, r.choice(['rock', 'rock_pale', 'rock'])).rot('z', r.uniform(0, 360)).move(p[i, 0] - x0 + r.normal(0, .10), p[i, 1] - y0 + r.normal(0, .10), g + z + .08).tint(r.uniform(-.2, .2))); z += s * .62
     return join(o)
 def ruintower(w=6.2, h=13., seed=0):
     """崩れた風の塔: 四面の壁が段々に欠け、中の床と梁がむき出し。羽根車の骨が壁にもたれる"""
@@ -85,7 +85,7 @@ def ruintower(w=6.2, h=13., seed=0):
     o += [bar([-w / 2 + .3, y, z], [w / 2 - .3, y + .1, z + r.uniform(-.1, .1)], .22, mat='wood_dark') for z, y in ((h * .27, 1.6), (h * .27, .2), (h * .50, 1.9))] + [box(w * .9, w * .42, .16, mat='wood', z=h * .27 + .1).move(0, w * .24, 0)] + [rock(r.uniform(.25, .8), k, 2, .3, .7, 'adobe').move(*(lambda a, d: (d * math.cos(a), d * math.sin(a)))(r.uniform(-2.7, -.3), r.uniform(3.6, 7.5)), .05) for k in range(16)]
     hub = np.array([w / 2 + 2.3, -1.2, 2.5]); 
     for k in range(6): a = k * math.pi / 3 + .3; d = np.array([math.sin(a) * .42, math.cos(a), math.sin(a) * .90]); L = 3.6 if k != 4 else 2.; e = hub + d * L; e[2] = max(e[2], -.15); o.append(tube([hub, e], [.10, .05], 5, 'wood'))
-    s = np.linspace(.2, .95, 7)[:, None]; v = np.linspace(0, 1, 5)[None]; a = .3; d = np.array([math.sin(a) * .42, math.cos(a), math.sin(a) * .9]); q = np.array([.42, -.3, .85]); o += [K.jitter(K.grid(hub + d * (3.5 * s)[..., None] + q * (1.1 * v * s)[..., None], mat='cloth_cream'), .05, 2.) if hasattr(K, 'jitter') else slab(hub + d * (3.5 * s)[..., None] + q * (1.1 * v * s)[..., None], .04, 'cloth_cream'), K.lathe([(1e-3, -.4), (.4, -.3), (.4, .3), (1e-3, .4)], 10, 'wood_dark').rot('y', 60).move(*hub)]; return join(o)
+    s = np.linspace(.2, .95, 7)[:, None]; v = np.linspace(0, 1, 5)[None]; a = .3; d = np.array([math.sin(a) * .42, math.cos(a), math.sin(a) * .9]); q = np.array([.42, -.3, .85]); o += [slab(hub + d * (3.5 * s)[..., None] + q * (1.1 * v * s)[..., None], .04, 'cloth_cream'), K.lathe([(1e-3, -.4), (.4, -.3), (.4, .3), (1e-3, .4)], 10, 'wood_dark').rot('y', 60).move(*hub)]; return join(o)
 def pen(Z, x0, y0, R=7.5, seed=0):
     """石の囲い: 半分はしっかり、口は木の横木"""
     r = np.random.default_rng(seed); t = np.radians(np.linspace(-68, 248, 60)); w = np.stack([x0 + R * (1 + .10 * np.sin(2 * t + 1)) * np.cos(t), y0 + R * .86 * np.sin(t)], -1); z0 = float(Z.h(x0, y0)); m = stonewall(Z, w, x0, y0, z0, 1.25, seed + 5); a, b = w[0] - [x0, y0], w[-1] - [x0, y0]; g = [float(Z.h(*(q + [x0, y0]))) - z0 for q in (a, b)]
