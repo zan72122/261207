@@ -29,8 +29,9 @@ material c1_river { base=oklch(.60,.085,222) base2=oklch(.70,.080,205) base3=okl
 material c1_river2 { base=oklch(.76,.065,200) base2=oklch(.82,.045,190) base3=oklch(.68,.080,215) pattern="mosaic" scale=6 rough=.30 coat=.5 bump=.006 bumpscale=8 world=1 }
 material c1_psand like sand { base=oklch(.88,.028,75) base2=oklch(.84,.036,20) scale=3 film=.16 rough=.6 sparkle=.9 bump=.004 bumpscale=60 bumpkind="grain" }
 material c1_rsand like sand { base=oklch(.86,.036,42) base2=oklch(.82,.046,18) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
-material c1_dsand like c1_rsand { base=oklch(.80,.042,42) base2=oklch(.76,.048,26) }
-material c1_wsand like c1_rsand { base=oklch(.72,.044,46) base2=oklch(.67,.046,34) rough=.38 coat=.35 }
+material c1_bsand like sand { scale=3 bump=.006 bumpscale=50 bumpkind="grain" }
+material c1_dsand like c1_bsand { base=oklch(.79,.040,58) base2=oklch(.74,.044,46) }
+material c1_wsand like c1_bsand { base=oklch(.66,.044,56) base2=oklch(.60,.046,42) rough=.38 coat=.35 }
 material c1_asand like sand { base=oklch(.74,.060,205) base2=oklch(.69,.066,215) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
 material c1_roof like roof_teal { scale=3.2 bump=.02 silt=.2 }
 material c1_roof2 like roof_coral { scale=3.2 bump=.02 silt=.2 }

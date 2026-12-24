@@ -13,7 +13,7 @@ rule RingT(k, a0=0, a1=352.5, cl=1) { path Q(closed=cl) { RingPts(k,3.4,a0,a1,1)
   terrain_road("Q",w=3.0,blend=1.4,paint=.45) terrain_road("R",w=1.7,blend=.8,paint=1) }
 rule BandPts(d=3.7, raw=1) { for a=33..93 step 5 { wb=1+.045*sin(3*a+40)+.03*sin(5*a+10) x=CX+(RX+d)*wb*sin(a)*.95 z=CZ+(RZ+d)*wb*cos(a) p(x,raw ? (H(x,z)+H(x+1.4,z)+H(x-1.4,z)+H(x,z+1.4)+H(x,z-1.4))/5 : H(x,z),z) } }     # contour line d metres outside ring 0, at the natural height (raw) or at the height it was terraced to
 rule GardenT() { for g=0..4 { path GB { BandPts(3.7+g*2.9) } terrain_road("GB",w=1.25,blend=.3,paint=.2) } }
-rule GardenWall(v=0) { bake("GWall"+v) { [ move(0,-4.6,0) box(w=2.42,h=4.6,d=.8,mat=sel(v,"w2_wall","w2_stone","w2_wall")) ] move(0,-.02,.03) box(w=2.44,h=.16,d=.92,mat="w2_cream") if v==1 { for q=0..4 { [ move(rnd(-.9,.9),-rnd(.1,1.2),.38) rotx(100) w2_sprout(r=rnd(.25,.4),var=mod(q,3),mat=pick("w2_kelpa","w2_kelpb")) ] } } if v==2 { [ move(-.6,.14,0) w2_pot(h=.55) move(0,.45,0) w2_sprout(r=.32,mat="coral_yellow") ] [ move(.7,.14,0) ball(r=.13,n=12,mat="pearl_gold") ] } } }
+rule GardenWall(v=0) { bake("GWall"+v) { [ move(0,-4.6,0) box(w=2.42,h=4.6,d=.8,mat=sel(v,"w2_wall","w2_stone","w2_wall")) ] move(0,-.02,.03) box(w=2.44,h=.16,d=.92,mat="w2_cream") if v==1 { for q=0..3 { [ move(-.75+q*.5+rnd(-.12,.12),.10,.47) rotx(rnd(150,166)) seagrass(h=.6,var=q,s=rnd(1.1,2.0),mat=sel(mod(q,2),"w2_kelpa","w2_kelpb")) ] } } if v==2 { [ move(-.6,.14,0) w2_pot(h=.55) move(0,.45,0) w2_sprout(r=.32,mat="coral_yellow") ] [ move(.7,.14,0) ball(r=.13,n=12,mat="pearl_gold") ] } } }
 rule Bed(v=0) { bake("Bed"+v) { box(w=2.1,h=.16,d=1.3,mat="sand") for a=0..3 { for b=0..1 { [ move(-.78+a*.52,.14,-.32+b*.64) roty(a*70+b*30) if v==0 { w2_sprout(r=.30,var=mod(a,3),mat="coral_green") } else if v==1 { w2_sprout(r=.28,var=mod(a,3),mat=sel(b,"coral_magenta","coral_pink")) } else if v==2 { whip(h=.75,var=0,n=7,mat="coral_orange") } else { w2_sprout(r=.30,var=mod(a+b,3),mat=sel(mod(a+b,2),"coral_yellow","w2_kelpa")) } ] } } } }
 rule HedgeBox(v=0) { bake("Hedge"+v) { move(0,-3.6,0) box(w=2.42,h=3.6,d=.86,mat=sel(v,"w2_wall","w2_stone","w2_wall")) move(0,3.6,0) box(w=2.44,h=.14,d=.98,mat="w2_cream") move(0,.13,0) for q=0..4 { [ move(-.96+q*.48,0,rnd(-.10,.10)) roty(q*77) if v==0 { w2_sprout(r=.42,var=mod(q,3),mat=sel(mod(q,2),"coral_green","w2_kelpa")) } else if v==1 { whip(h=.9,var=0,n=9,mat=sel(mod(q,2),"coral_magenta","coral_purple")) } else { w2_sprout(r=.40,var=mod(q,3),mat=sel(mod(q,3),"coral_yellow","coral_orange","coral_green")) } ] } } }
 rule HillGardens() { # dry walls, beds in rows, a trellis now and then
@@ -44,7 +44,7 @@ rule RetPanel(v=0) { bake("Ret"+v) { h=9.5                            # retainin
     [ move(1.17,0,.35) box(w=.5,h=h-1.7,d=.55,mat="w2_stone") move(0,h-1.7,0) rotx(-18) box(w=.5,h=.5,d=.5,mat="w2_stone") ]
     if v==0 { move(-.05,h-4.2,.30) archband(ow=1.1,oh=1.9,t=.16,d=.3,style="round",prof="square") [ move(0,.05,-.02) box(w=1.05,h=1.4,d=.1,mat="w2_brickc") ] move(0,.1,.1) w2_pot(h=.8) move(0,.7,0) w2_sprout(r=.4) }
     else if v==1 { move(0,h-2.9,.35) lathe(n=18,mat="w2_cream") { p(.0,.0) p(.22,.05) p(.30,.18) p(.16,.2) } for q=0..5 { [ move(rnd(-.1,.1),-.25-q*.32,.1+.02*q) ball(r=.06+.012*q,n=12,mat="pearl_pink") ] } }
-    else if v==2 { move(0,h-1.2,.25) for q=0..8 { [ move(rnd(-.9,.9),-rnd(0,3.6),.1) rotx(100) w2_sprout(r=rnd(.3,.55),var=mod(q,3),mat=pick("w2_kelpa","w2_kelpb","coral_magenta")) ] } }
+    else if v==2 { move(0,h+.05,.58) for q=0..4 { [ move(-.9+q*.45+rnd(-.12,.12),0,0) rotx(rnd(150,166)) seagrass(h=.6,var=q,s=rnd(1.3,2.9),mat=sel(mod(q,3),"w2_kelpa","w2_kelpb","seagrass")) ] } }
     else { [ move(0,h-3.4,.32) w2_win(w=.8,h=1.2,mat_glass="glass_warm") ] move(0,h-5.8,.32) w2_win(w=.8,h=1.2,mat_glass="glass_dark") } } }
 rule Parapet() { bake("Para") { box(w=2.2,h=.12,d=.34,mat="w2_stone") move(0,.1,0) w2_rail(w=2.2,h=.72) move(1.12,-.1,0) box(w=.34,h=1.05,d=.4,mat="w2_stone") move(0,1.05,0) ball(r=.16,n=14,mat="pearl_white") } }
 rule Flight(w=2.3) { bake("Flight"+w) { steps(w=w,n=20,rise=.25,run=.3,mat_body="w2_stone",mat_tread="w2_cream") for q=-1..1 step 2 { [ move(q*(w/2+.2),0,0) sweep(profile="cornice",w=.42,h=.4,mat="w2_stone",yoff=.1) { p(0,0,.3) p(0,5,-6) } for e=0..4 { [ move(0,1.0*e+.3,.1-e*1.2) box(w=.36,h=.95,d=.36,mat="w2_stone") move(0,1.02,0) if mod(e,2) { w2_pot(h=.5) } else { ball(r=.17,n=14,mat="pearl_white") } ] }
@@ -79,7 +79,7 @@ rule Cathedral() { bake("Cathedral") {
     for q=0..3 { [ move(0,q*.35-1.2,0) cyl(r=11.6-q*.7,h=1.6,n=48,mat=sel(q,"w2_stone","w2_cream")) ] } move(0,1.45,0)
     # nave drum with an ambulatory arcade
     [ size(1,5.2,1) cyl(r=7.2,h=5.4,n=64,mat="w2_coral") ring(n=16,r=9.0) { [ archwall(w=3.62,h=4.6,ow=2.5,oh=4.0,d=.5,style="round",mat="w2_apricot") archband(ow=2.5,oh=4.0,t=.2,d=.66,style="round") ] [ move(0,.9,-1.78) w2_win(w=1.5,h=2.8,style="ogee",mat_glass=pick("glass_warm","glass_rose","glass_aqua")) ] }
-      move(0,4.6,0) cyl(r=9.5,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=40,r=9.2) { w2_rail(w=1.46,h=.8) } ring(n=16,r=9.2) { move(.74*2.4,0,0) w2_pot(h=1.3) } ]
+      move(0,4.6,0) cyl(r=9.5,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=16,r=9.2) { move(.74*2.4,0,0) w2_pot(h=1.3) } ]
     [ move(0,5.1,0) lathe(n=96,rib=16,amp=.05,scallop=1,mat="w2_roofc") { p(8.6,0) p(8.3,.5) p(7.4,1.1) p(6.6,1.5) } ]
     # clerestory
     move(0,5.4,0) cyl(r=6.6,h=6.2,n=64,mat="w2_coral") ring(n=12,r=6.6) { [ move(0,1.3,0) w2_win(w=1.6,h=3.9,style="pointed",mat_glass=pick("glass_warm","glass_warm","glass_rose")) ] [ roty(15) move(0,0,.0) ]
@@ -89,6 +89,7 @@ rule Cathedral() { bake("Cathedral") {
     move(0,.5,0) dome(r=6.5,h=8.2,style="onion",n=18,twist=.10,mat="w2_roofc") [ ring(n=9,r=6.3) { move(0,1.6,.75) rotx(10) scallop(w=2.4,mat="shell_cream") [ move(0,.45,.35) rotx(-10) w2_win(w=.8,h=1.2) ] } ]
     move(0,7.7,0) cyl(r=1.5,h=2.2,n=32,mat="w2_cream") [ ring(n=8,r=1.5) { move(0,.3,0) w2_win(w=.75,h=1.6,style="round") } ring(n=8,r=1.62,a0=22.5,a1=382.5) { w2_col(h=2.2,r=.13,tw=1) } ] move(0,2.2,0) torus(r=1.7,r2=.16,mat="gold") [ Core(1.9,9.0,"shell_pink") ] turritella(r=1.9,h=9.0,turns=8,mat="shell_pink") move(0,8.8,0) finial(h=2.6,style="star") }
   # facade: the giant scallop over the portal, flanked by two spiral towers
+  [ move(0,6.55,0) ring(n=40,r=9.2) { w2_rail(w=1.46,h=.8) } ]
   [ move(0,1.45,0) ring(n=16,r=9.0) { move(1.8,0,.2) w2_col(h=4.5,r=.24,tw=1,fine=1) } ]
   for q=-1..1 step 2 { for g=-1..1 step 2 { [ move(q*3.45+g*.88,1.45,10.72) w2_col(h=5.6,r=.22,tw=1,fine=1) ] } [ move(q*6.6,15.05,7.4) ring(n=6,r=1.3) { w2_col(h=2.4,r=.14,tw=1,fine=1) } ] }
   bake("CathFront") { move(0,1.45,0)

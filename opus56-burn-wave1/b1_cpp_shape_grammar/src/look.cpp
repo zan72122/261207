@@ -17,7 +17,7 @@ std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;
 static void aim(Scene&s,vec3 c,vec3 to,float hu,float hv,vec3 L,float spread){vec3 n=normalize(to-c),u=normalize(cross(vec3(0,1,0),n)),v=cross(n,u);s.quad(c,u*hu,v*hv,L,false,spread);if(dot(s.quads.back().n,n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
 void lights(Scene&s,bool water){
   // light bounced to her by three nacre panels of the hall: warm key, cool edge, soft aqua fill (never seen by the camera, narrow, falls off within a few metres)
-  {vec3 f(-.40f,1.45f,.40f);aim(s,f+vec3(-1.55f,1.55f,2.30f),f,.42f,.42f,lightcol(.050f,66,E("KI",14.f)),.10f);aim(s,f+vec3(2.1f,1.9f,-2.2f),f+vec3(0,-.1f,0),.40f,.55f,lightcol(E("RC",.060f),E("RH",228.f),E("RI",11.f)),.12f);aim(s,f+vec3(1.9f,.5f,2.6f),f+vec3(0,-.3f,0),.8f,.8f,lightcol(.045f,200,E("FI",.8f)),.5f);}
+  {vec3 f(-.40f,1.45f,.40f);aim(s,f+vec3(-1.55f,1.55f,2.30f),f,.42f,.42f,lightcol(.050f,66,E("KI",14.f)),.10f);aim(s,f+vec3(2.1f,1.9f,-2.2f),f+vec3(0,-.1f,0),.40f,.55f,lightcol(E("RC",.060f),E("RH",288.f),E("RI",9.f)),.12f);aim(s,f+vec3(1.9f,.5f,2.6f),f+vec3(0,-.3f,0),.8f,.8f,lightcol(.045f,200,E("FI",.8f)),.5f);}
   s.sun.dir=normalize(vec3(E("SX",-.55f),E("SY",.78f),E("SZ",.28f)));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(E("SC",.034f),E("SH",74),E("SI",6.2f));
   if(water){ // finishing pass, allowed only after the background audit: extinction, glow of the water column, focused sunlight, shafts
     s.water=true;float ws=E("WS",1.f);s.waterSig=vec3(.0066f,.0027f,.0021f)*ws;

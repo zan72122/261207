@@ -71,6 +71,11 @@
 | E1-R6-09 | 花の庭の手すりを 5 分割から 7 分割にし、mid で奥の階段の親柱と重ならないようにした |
 | 道の端 | 広場の階段と橋の間に敷居石、西の踊り場の先にばらけた敷石を置いた（`plaza.sg` の `Seams`） |
 
+## 監査 7 回目への対応
+| 番号 | 直した内容 |
+|---|---|
+| E3-R6-09 | 中州 `c1_bar` を水面より上へ上げ、色を地面の砂にそろえ、砂の峰・風紋・濡れた砂の帯を付けた。縁に岩・小石・海草、上に珊瑚・貝・ひとでを置いた。岩棚の床も同じ砂の色にした |
+
 ## 弱い所
 - 橋の下と船着き場は日陰で暗い。灯りは岸壁アーチの 4 灯と崖の祠だけ。
 - 下段の岩棚より下、水底までの 2 m ほどは、垂れる珊瑚のほかは素の岩が残る。
@@ -91,29 +96,29 @@
 
 固有三角形とインスタンス数（合計には海底の 5.61M を含む）:
 
-- 2.7s sea bed 5610000 triangles
-- 3.5s structures: 6573 instances, 902 shapes
-- 8.1s dressed: 14779 instances, 1155 shapes, 10.9M unique / 142.2M instanced triangles, 110 lamps
+- 2.1s sea bed 5610000 triangles
+- 3.2s structures: 7047 instances, 958 shapes
+- 7.2s dressed: 15225 instances, 1163 shapes, 11.1M unique / 148.7M instanced triangles, 110 lamps
 
 | shape（上位 20） | instances | instanced triangles |
 |---|---|---|
-| lettuce | 1301 | 36719424 |
-| fan | 399 | 26744200 |
-| brain | 994 | 9621920 |
-| softtree | 415 | 7696962 |
-| anemone | 514 | 5777360 |
-| staghorn | 456 | 5367846 |
-| rock | 514 | 4638336 |
-| table | 483 | 4022424 |
-| bake:R1_center:knoll1 | 6 | 3120576 |
+| lettuce | 1333 | 39926016 |
+| fan | 412 | 27424650 |
+| brain | 1001 | 9689680 |
+| softtree | 422 | 7849422 |
+| rock | 639 | 5766336 |
+| staghorn | 487 | 5762102 |
+| anemone | 512 | 5754880 |
+| table | 508 | 4230624 |
+| bake:R1_center:knoll1 | 6 | 3151680 |
 | clam | 53 | 2593644 |
 | fish | 523 | 2326304 |
-| seagrass | 2302 | 2154672 |
+| seagrass | 2419 | 2264184 |
 | c1_fan | 112 | 2076016 |
-| tubes | 389 | 1971452 |
+| tubes | 399 | 2022132 |
 | c1_drape | 238 | 1795500 |
-| bake:R1_center:knoll0 | 6 | 1560612 |
-| scallop | 217 | 1539832 |
+| scallop | 237 | 1681752 |
+| bake:R1_center:knoll0 | 6 | 1591716 |
 | ball | 2094 | 1531704 |
 | bake:R1_center:knoll2 | 5 | 1128810 |
-| bake:R1_center:knoll3 | 3 | 1108056 |
+| bake:R1_center:knoll3 | 3 | 1128792 |

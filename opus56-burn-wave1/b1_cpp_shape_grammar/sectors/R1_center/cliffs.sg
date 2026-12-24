@@ -7,7 +7,7 @@ rule Shelf(s,b,f,phase) { x0=sel(b,17.0,18.0) x1=sel(b,sel(s+1,55,0,51),sel(s+1,
       for j=0..70 { if H(x,z)>y { z=z+sel(b,-.22,.22) } } p(x,y,z) } } }
   if phase==0 {
     along L(step=1.15) { bake("shelf"+mod(i*5+f*10,7)) { v=mod(i*5+f*10,7) [ scale(1.45,.42,1.05+.18*sin(v*77)) move(0,-.55,0) rock(r=1,var=v,flat=.45,mat=sel(v,"rock_rose","rock_violet","rock_rose","rock")) ] [ move(.5*o,-.75,.3) scale(.8,.55,.7) rock(r=.8,var=mod(v+3,8),mat="rock_rose") ] } }
-    sweep L(profile="base",w=1.35,h=.18,yoff=-.02,step=.3,mat="c1_rsand") tag("mid","rock shelf of the cliff")
+    sweep L(profile="base",w=1.35,h=.18,yoff=-.02,step=.3,mat="c1_bsand") tag("mid","rock shelf of the cliff")
     # shrines stand on the lower shelf, backs in the cliff
     if f<.5 { along L(step=sel(b,6.6,6.2,4),start=sel(b,3,3,2.6),end=sel(b,2,2,1.5)) { roty(90*o) move(0,.05,sel(b,-.28,-.28,.10)) ClNiche(mod(i+b+(s>0),3)) tag("small","shell shrine of the cliff") } } }
   else {
@@ -29,11 +29,15 @@ rule CliffsDress { for s=-1..1 step 2 { [ IsletsDress(s) ] for b=0..2 { [ Shelf(
     [ at(s*35,0,-74.5) size(38,6,9) scatter(d=1.15,min=.42,smax=89,smin=30,clump=.35,cf=.2,align=.85) { choose { 5: Coral(.95) 3: Weed(1.3) 3: whip(h=1.4,var=irnd(0,2),mat=pick("coral_orange","coral_yellow","coral_red")) 2: tubes(h=.7,var=irnd(0,3),mat=pick("sponge_yellow","sponge_violet","sponge_orange")) 2: rock(r=.6,var=irnd(0,7),s=rnd(.5,1.4),mat=pick("rock_rose","rock_violet")) } } tag("small","reef on the south cliff") ] } }
 # round 6 (E3-R6-09): a bar is a heap of sand, not a plate: dry crown, wet margin, and a hem of pebbles, shells and short grass that hides the water line
 rule SandBar(v) { c1_bar(var=v)
-  for i=0..14 { a=i*24+rnd(-13,13) q=rnd(.90,1.10) r=q*(1+.15*sin(2*a+70*v)+.09*sin(3*a+140*v+40)+.05*sin(5*a+33*v)) w=.16*cos(v*120.3)*(1-q)
-    if sin(a*2+v*110)>-.6 { [ move(2.7*r*cos(a)+2*w,-.25+1.02*exp(-pow(q/1.05,2.3)),1.45*r*sin(a)+w) roty(rnd(0,360)) for j=0..2 { [ move(.13*sin(j*120),-.03,.13*cos(j*120)) roty(j*77) seagrass(h=.6,var=irnd(0,4),s=rnd(.35,.78),mat=pick("seagrass","seagrass","weed_violet")) ] } ] } }
-  for i=0..5 { a=i*137.5+v*40 q=rnd(.5,.95) r=q*(1+.15*sin(2*a+70*v)+.09*sin(3*a+140*v+40)+.05*sin(5*a+33*v)) w=.16*cos(v*120.3)*(1-q) [ move(2.7*r*cos(a)+2*w,-.25+1.02*exp(-pow(q/1.05,2.3)),1.45*r*sin(a)+w) roty(rnd(0,360)) Shellbit(1.35) ] } }
+  # the hem: half-sunk boulders, then short grass, so that no clean outline is left
+  for i=0..8 { a=i*40+rnd(-17,17) q=rnd(.88,1.06) r=q*(1+.15*sin(2*a+70*v)+.09*sin(3*a+140*v+40)+.05*sin(5*a+33*v)) w=.16*cos(v*120.3)*(1-q) [ move(2.7*r*cos(a)+2*w,-.27+1.02*exp(-pow(q/1.05,2.3)),1.45*r*sin(a)+w) move(0,-.05,0) roty(rnd(0,360)) mark rock(r=.6,var=irnd(0,7),s=rnd(.28,.62),mat=pick("rock_rose","rock_violet","rock")) if mod(i,3)==0 { settle(3,up=1.4,sink=.04,align=.6) { BankCoral(.42) } } ] }
+  for i=0..17 { a=i*20+rnd(-10,10) q=rnd(.80,1.10) r=q*(1+.15*sin(2*a+70*v)+.09*sin(3*a+140*v+40)+.05*sin(5*a+33*v)) w=.16*cos(v*120.3)*(1-q)
+    if sin(a*2+v*110)>-.6 { [ move(2.7*r*cos(a)+2*w,-.27+1.02*exp(-pow(q/1.05,2.3)),1.45*r*sin(a)+w) roty(rnd(0,360)) for j=0..2 { [ move(.15*sin(j*120),-.03,.15*cos(j*120)) roty(j*77) seagrass(h=.6,var=irnd(0,4),s=rnd(.45,1.0),mat=pick("seagrass","seagrass","weed_violet")) ] } ] } }
+  # the crown: a loose garden of low corals and grass on the lee side, shells and stars on the open sand
+  for i=0..10 { a=v*90+rnd(-105,105) q=.12+.62*sqrt(rnd(0,1)) r=q*(1+.15*sin(2*a+70*v)+.09*sin(3*a+140*v+40)+.05*sin(5*a+33*v)) w=.16*cos(v*120.3)*(1-q) [ move(2.7*r*cos(a)+2*w,-.27+1.02*exp(-pow(q/1.05,2.3)),1.45*r*sin(a)+w) roty(rnd(0,360)) if mod(i,3)==2 { seagrass(h=.6,var=irnd(0,4),s=rnd(.6,1.2),mat=pick("seagrass","weed_violet","weed_red")) } else { BankCoral(.55) } ] }
+  for i=0..11 { a=i*137.5+v*40 q=.12+.80*sqrt(hash(i,v)) r=q*(1+.15*sin(2*a+70*v)+.09*sin(3*a+140*v+40)+.05*sin(5*a+33*v)) w=.16*cos(v*120.3)*(1-q) [ move(2.7*r*cos(a)+2*w,-.27+1.02*exp(-pow(q/1.05,2.3)),1.45*r*sin(a)+w) roty(rnd(0,360)) scale(rnd(1.1,2.0)) Shellbit(1.2) ] } }
 # round 2 (E3-32): sand bars with reef knolls break the outline of the river, so that from above it does not end in a pennant
 rule Islets(s) { for k=0..6 { x=sel(k,38.0,45.6,52.4,sel(s+1,48.6,0,60.6),sel(s+1,33.6,0,48.6),34.8,41.6) z=(sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26))+1.1*sin(x*15+s*50))+sel(k,3.6,1.5,-.2,sel(s+1,-2.4,0,-.3),sel(s+1,4.6,0,-3.8),-4.4,-3.0) g=sel(k,.95,1.25,1.55,1.25,.95,.9,1.1)
-    [ at(s*x,0,z) ground(-.12) [ e=1.7*g move(0,clamp((H(s*x+e,z)+H(s*x-e,z)+H(s*x,z+e)+H(s*x,z-e))/4-H(s*x,z),-.35,.9),0) rotz(atan2(H(s*x+e,z)-H(s*x-e,z),2*e)) rotx(-atan2(H(s*x,z+e)-H(s*x,z-e),2*e)) roty(8+k*17) scale(g,.72+.28*g,g) SandBar(mod(k,4)) ] [ move(.7*g,.02,-.3) roty(k*77) scale(g*.92) Knoll(mod(k,4)) ] tag("mid","reef islet of the river") ] } }
+    [ at(s*x,0,z) ground(-.02) [ e=1.7*g move(0,clamp((H(s*x+e,z)+H(s*x-e,z)+H(s*x,z+e)+H(s*x,z-e))/4-H(s*x,z),-.35,.9),0) rotz(atan2(H(s*x+e,z)-H(s*x-e,z),2*e)) rotx(-atan2(H(s*x,z+e)-H(s*x,z-e),2*e)) roty(8+k*17) scale(g,.72+.28*g,g) SandBar(mod(k,4)) ] [ move(.7*g,-.08,-.3) roty(k*77) scale(g*.92) Knoll(mod(k,4)) ] tag("mid","reef islet of the river") ] } }
 rule IsletsDress(s) { for k=0..6 { x=sel(k,38.0,45.6,52.4,sel(s+1,48.6,0,60.6),sel(s+1,33.6,0,48.6),34.8,41.6) z=(sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26))+1.1*sin(x*15+s*50))+sel(k,3.6,1.5,-.2,sel(s+1,-2.4,0,-.3),sel(s+1,4.6,0,-3.8),-4.4,-3.0)
     [ at(s*x,0,z) scatter(n=22,r=3.4,min=.4,clump=.4,align=0) { choose { 4: Weed(1.5) 3: Coral(.85) 2: Shellbit(1.6) 1: pebble(r=.2,var=irnd(0,5)) } } ] } }

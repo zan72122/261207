@@ -87,13 +87,13 @@ ASSET(c1_drape,"l w n(strands) var  curtain of hanging coral strands; origin on 
 // ---- sand bar of the river: a heap (2.7 x 1.45 half axes) with a wandering outline that runs out under the water; dry crown, damp shoulder, wet margin
 ASSET(c1_bar,"var  low heaped sand bar, water line at y=.30; outline r(a)=1+.15sin(2a+70v)+.09sin(3a+140v+40)+.05sin(5a+33v) in degrees (same formula in cliffs.sg)"){
   float v=(float)c.i("var",0),D=PI/180;auto rim=[=](float a){return 1+.15f*std::sin(2*a+70*v*D)+.09f*std::sin(3*a+(140*v+40)*D)+.05f*std::sin(5*a+33*v*D);};
-  auto P=[=](float a,float q){float r=q*rim(a),x=2.7f*r*std::cos(a),z=1.45f*r*std::sin(a);float cx=.16f*std::cos(v*2.1f)*(1-q),h=-.25f+1.02f*std::exp(-std::pow(q/1.05f,2.3f))-6.5f*sqr(std::max(0.f,q-1.12f));h+=.014f*std::sin(z*17+1.6f*std::sin(x*2.1f+v)+x*3)*smooth(.02f,.3f,q)*(1-smooth(.75f,1.f,q))+.035f*std::sin(x*2.7f+v*2)*std::sin(z*3.9f+v)*(1-q*.6f);return vec3(x+cx*2,h,z+cx);};
+  auto P=[=](float a,float q){float r=q*rim(a),x=2.7f*r*std::cos(a),z=1.45f*r*std::sin(a);float cx=.16f*std::cos(v*2.1f)*(1-q),h=-.25f+1.02f*std::exp(-std::pow(q/1.05f,2.3f))-6.5f*sqr(std::max(0.f,q-1.12f));h+=(.030f*std::sin(z*15+1.7f*std::sin(x*1.9f+v)+x*2.4f)+.012f*std::sin(z*31+x*5+v))*smooth(.02f,.25f,q)*(1-smooth(.62f,.95f,q))+.035f*std::sin(x*2.7f+v*2)*std::sin(z*3.9f+v)*(1-q*.6f)+.17f*std::exp(-sqr((z-.32f*std::sin(x*1.3f+v*2))/.30f))*std::exp(-sqr(x/1.7f));return vec3(x+cx*2,h,z+cx);};
   auto cut=[=](float a,float q0){return q0+.045f*std::sin(4*a+v)+.030f*std::sin(9*a+2*v)+.018f*std::sin(17*a+v*3);};
   auto band=[&](int nv,auto lo,auto hi,const char*slot,const char*mat){c.add(gridMesh(112,nv,[&](float u,float t){float a=u*2*PI;return P(a,mix(lo(a),hi(a),t));}),slot,mat);};
-  auto k0=[](float){return .0005f;};auto k1=[&](float a){return cut(a,.76f);};auto k2=[&](float a){return cut(a+.35f,.90f);};auto k3=[](float){return 1.55f;};
-  band(34,k0,k1,"dry","c1_rsand");band(12,k1,k2,"damp","c1_dsand");band(18,k2,k3,"wet","c1_wsand");
+  const float K[6]={.0005f,.64f,.77f,.99f,1.12f,1.55f};const char*M[5]={"c1_bsand","c1_dsand","c1_wsand","c1_dsand","c1_bsand"};const char*S[5]={"dry","damp","wet","rim","skirt"};
+  for(int b=0;b<5;b++)band(b?9:40,[&](float a){return b?cut(a+.35f*b,K[b]):K[0];},[&](float a){return b<4?cut(a+.35f*(b+1),K[b+1]):K[5];},S[b],M[b]); // from the water outward the tones run back to dry, so a bar also melts into the beach
   // hem of pebbles: drifts along the water line, from grit to fist and loaf size, half sunk
-  Mesh pb[3];for(int i=0;i<380;i++){float a=c.rng.f(0,2*PI),d=std::sin(3*a+v*1.4f)+.6f*std::sin(7*a+v);if(d<-.35f&&c.rng.f(0,1)<.8f)continue;float q=1.0f+.17f*(c.rng.f(-1,1)+c.rng.f(-1,1))*.8f,s=.030f+.125f*std::pow(c.rng.f(0,1),2.6f);
+  Mesh pb[3];for(int i=0;i<380;i++){float a=c.rng.f(0,2*PI),d=std::sin(3*a+v*1.4f)+.6f*std::sin(7*a+v);if(d<-.35f&&c.rng.f(0,1)<.8f)continue;float q=.97f+.15f*(c.rng.f(-1,1)+c.rng.f(-1,1)),s=.035f+.165f*std::pow(c.rng.f(0,1),2.4f);
     Mesh e=ellipsoid(vec3(0),vec3(s,s*c.rng.f(.45f,.7f),s*c.rng.f(.65f,.95f)),s>.07f?12:8);float w=c.rng.f(0,2*PI),cw=std::cos(w),sw=std::sin(w);pb[i%7<3?0:i%7<6?1:2].append(e,xfBasis(vec3(cw,0,sw),vec3(0,1,0),vec3(-sw,0,cw),P(a,q)+vec3(0,s*.12f,0)));}
   c.add(pb[0],"peb0","rock_rose");c.add(pb[1],"peb1","rock_violet");c.add(pb[2],"peb2","c1_white");
 }
