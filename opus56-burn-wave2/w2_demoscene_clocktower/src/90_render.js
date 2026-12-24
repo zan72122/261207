@@ -6,7 +6,7 @@ const cv=document.querySelector('canvas'),g=cv.getContext('webgl2',{antialias:!1
 const FULL='void main(){gl_Position=vec4(gl_VertexID%2*4-1,gl_VertexID/2*4-1,0,1);}';
 const prog=(v,f)=>{let p=g.createProgram();[v,f].map((s,i)=>{let h=g.createShader(35633-i);g.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2D;'+s);g.compileShader(h);
     /*DEV*/if(!g.getShaderParameter(h,35713))console.log(g.getShaderInfoLog(h));/*END*/g.attachShader(p,h)});g.linkProgram(p);
-  let U={};J(g.getProgramParameter(p,35718),i=>{let a=g.getActiveUniform(p,i),l=g.getUniformLocation(p,a.name);U[a.name.split('[')[0]]=v=>{let t=a.type;t==35676?g.uniformMatrix4fv(l,!1,v):t==35666?g.uniform4fv(l,v):t==35665?g.uniform3fv(l,v):t==5126?g.uniform1f(l,v):g.uniform1i(l,v)}});
+  let U={};J(g.getProgramParameter(p,35718),i=>{let a=g.getActiveUniform(p,i),l=g.getUniformLocation(p,a.name);U[a.name.split('[')[0]]=v=>{let t=a.type;t==35676?g.uniformMatrix4fv(l,!1,v):g['uniform'+(t==5126?'1f':t<35667?t-35662+'fv':'1i')](l,v)}});
   return(o)=>{g.useProgram(p);for(let k in o)U[k]&&U[k](o[k])}};
 const pgeo=prog(COMMON+GEOV,COMMON+GEOF),pdep=prog(COMMON+GEOV,'in float vA;out vec4 o;void main(){o=vec4(1);}'),
   plit=prog(FULL,COMMON+LIGHTF),pacc=prog(FULL,'uniform sampler2D g0,g1;uniform float uZ;out vec4 o;void main(){ivec2 I=ivec2(gl_FragCoord.xy);o=mix(texelFetch(g1,I,0),texelFetch(g0,I,0),uZ);}'),ppost=prog(FULL,COMMON+POSTF);
@@ -18,10 +18,10 @@ const view=(e,b)=>{let[s,u,f]=b;return[s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],
 const pers=(e,b,t,A,n,f,jx=0,jy=0)=>m4([1/t/A,0,0,0,0,1/t,0,0,jx,jy,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],view(e,b));
 const orth=(c,d,r,z=700)=>m4([1/r,0,0,0,0,1/r,0,0,0,0,-1/z,0,0,0,0,1],view(c,basis(d.map(v=>-v))));
 // ---- 転送: 部品×区域(距離リング×方位)ごとに VAO を作り、錐台外は描かない ----
-const vb=parts=>parts.map(p=>{if(!p[4]){let v=g.createBuffer(),i=g.createBuffer();g.bindVertexArray(null);g.bindBuffer(34962,v);g.bufferData(34962,new Float32Array(p[0]),35044);g.bindBuffer(34963,i);g.bufferData(34963,new Uint32Array(p[1]),35044);
+const vb=parts=>parts.map(p=>{if(!p[4]){let v=g.createBuffer(),i=g.createBuffer();g.bindVertexArray(null);g.bindBuffer(34962,v);g.bufferData(34962,new F32(p[0]),35044);g.bindBuffer(34963,i);g.bufferData(34963,new Uint32Array(p[1]),35044);
   let r=0;J(p[0].length/7,j=>r=max(r,hypot(p[0][j*7],p[0][j*7+1],p[0][j*7+2])));p[4]=[v,i,p[1].length,r]}return p[4]});
 const up_=inst=>{let D=[];vb(parts);inst.map((L,k)=>{let G={};L.map(a=>{let r=hypot(a[9],a[11]),q=a[20]?99:r<34?0:(r<80?1:r<220?2:3)*8+(atan2(a[11],a[9])/PI*4+4&7);(G[q]??=[]).push(a)});
-  for(let q in G){let L=G[q],n=L.length,F=new Float32Array(n*20),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],[v,i,c,pr]=parts[k][4],mr=0;
+  for(let q in G){let L=G[q],n=L.length,F=new F32(n*20),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],[v,i,c,pr]=parts[k][4],mr=0;
     L.map((a,j)=>{F.set(a.slice(0,20),j*20);let r=pr*max(hypot(a[0],a[1],a[2]),hypot(a[3],a[4],a[5]),hypot(a[6],a[7],a[8]));mr=max(mr,r);J(3,x=>{lo[x]=min(lo[x],a[9+x]-r);hi[x]=max(hi[x],a[9+x]+r)})});
     let A=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(A);g.bindBuffer(34962,v);[[3,0],[3,12],[1,24]].map(([s,o],i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,s,5126,!1,28,o)});
     g.bindBuffer(34962,b);g.bufferData(34962,F,35044);[0,12,24,36,48,64].map((o,i)=>{g.enableVertexAttribArray(i+3);g.vertexAttribPointer(i+3,i<4?3:4,5126,!1,80,o);g.vertexAttribDivisor(i+3,1)});g.bindBuffer(34963,i);
@@ -32,7 +32,7 @@ const draw=(p,M,sh)=>{p({uV:M});let rx=hypot(M[0],M[4],M[8]),ry=hypot(M[1],M[5],
     p({uB:pt[2]});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})};
 // ---- 描画先 ----
 const tex=(w,h,f,l=0,mip=1)=>{let t=g.createTexture(),T=l?35866:3553;g.bindTexture(T,t);l?g.texStorage3D(T,1,f,w,h,l):g.texStorage2D(T,mip,f,w,h);
-  g.texParameteri(T,10241,mip>1?9987:f==34836?9728:9729);g.texParameteri(T,10240,f==34836?9728:9729);g.texParameteri(T,10242,33071);g.texParameteri(T,10243,33071);if(f==36012)g.texParameteri(T,34892,34894);t.T=T;return t};
+  [10241,10240,10242,10243,34892].map((k,i)=>g.texParameteri(T,k,i>3?f==36012?34894:0:i>1?33071:i||mip<2?9729:9987));t.T=T;return t};
 const fbo=(w,h,ts,d)=>{let f=g.createFramebuffer();g.bindFramebuffer(36160,f);ts.map((t,i)=>g.framebufferTexture2D(36160,36064+i,3553,t,0));g.drawBuffers(ts.map((_,i)=>36064+i));
   if(d){let r=g.createRenderbuffer();g.bindRenderbuffer(36161,r);g.renderbufferStorage(36161,36012,w,h);g.framebufferRenderbuffer(36160,36096,36161,r)}return{f,t:ts,w,h}};
 const gb=(w,h)=>fbo(w,h,[34842,34842,34836,34842].map(f=>tex(w,h,f)),1);
@@ -45,7 +45,7 @@ const size=(w,h,q=1)=>{W=cv.width=w;H=cv.height=h;MW=w*.6|0;MH=h*.6|0;GB=gb(W,H)
 const rsm=gb(64,64),topB=gb(1024,1024);
 const geo=(b,M,o)=>{on(b);[0,1,2,3].map(i=>g.clearBufferfv(6144,i,[0,0,0,0]));g.clearBufferfv(6145,0,[1]);pgeo(o);draw(pgeo,M)};
 const depth=(f,n,M,o)=>{g.bindFramebuffer(36160,f);g.viewport(0,0,n,n);g.enable(2929);g.clearBufferfv(6145,0,[1]);pdep(o);draw(pdep,M,1)};
-const read=(b,i,w)=>{g.bindFramebuffer(36160,b.f);g.readBuffer(36064+i);let a=new Float32Array(w*w*4);g.readPixels(0,0,w,w,6408,5126,a);return a};
+const read=(b,i,w)=>{g.bindFramebuffer(36160,b.f);g.readBuffer(36064+i);let a=new F32(w*w*4);g.readPixels(0,0,w,w,6408,5126,a);return a};
 // ---- 過程 t: 太陽の移動・灯・影の先端 ----
 let t=.9,S0,sunC,uM=[],haze=0;
 const sunDir=t=>{let e=mix(62,12.5,t**.8)*PI/180,a=mix(238,199,t)*PI/180;return[cos(a)*cos(e),sin(e),-sin(a)*cos(e)]};

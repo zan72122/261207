@@ -4,7 +4,8 @@
 // ============================================================
 const {sin,cos,PI,min,max,abs,exp,floor,ceil,atan2,acos,sqrt,sign,round}=Math;
 
-const hypot=(a,b,c=0,d=0)=>sqrt(a*a+b*b+c*c+d*d);          // Math.hypot は数十倍遅いので自前
+const F32=Float32Array,
+ hypot=(a,b,c=0,d=0)=>sqrt(a*a+b*b+c*c+d*d);          // Math.hypot は数十倍遅いので自前
 
 // ---- 乱数（seed を変えると別の街になる） ----
 const SEED=7;
@@ -61,7 +62,7 @@ const tube=(U,V,pt,rad)=>{let F=memo(u=>[pt(u),pt(u+.01)]);return grid(U,V,(u,v)
   return[p[0]+s[0]*c+t[0]*e,p[1]+s[1]*c+t[1]*e,p[2]+s[2]*c+t[2]*e,u]})};
 // 陰関数（距離場）→メッシュ（Surface Nets, 4セル塊で空き領域を飛ばす）。有機形状（姫・彫像）専用。
 let mA=0;                                            // 距離関数が書く頂点マスク（唇など）
-const blob=(f,X,Y,Z,x,y,z,s)=>{let nx=ceil((x-X)/s)+1,ny=ceil((y-Y)/s)+1,nz=ceil((z-Z)/s)+1,F=new Float32Array(nx*ny*nz).fill(1e9),
+const blob=(f,X,Y,Z,x,y,z,s)=>{let nx=ceil((x-X)/s)+1,ny=ceil((y-Y)/s)+1,nz=ceil((z-Z)/s)+1,F=new F32(nx*ny*nz).fill(1e9),
   c={},A=[],V=[],I=[],at=(i,j,k)=>i+nx*(j+ny*k),val=(i,j,k)=>{let q=at(i,j,k);return F[q]>1e8?F[q]=f(X+i*s,Y+j*s,Z+k*s):F[q]};
   for(let K=0;K<nz-1;K+=4)for(let E=0;E<ny-1;E+=4)for(let B=0;B<nx-1;B+=4)if(abs(f(X+(B+2)*s,Y+(E+2)*s,Z+(K+2)*s))<s*5)
     for(let k=K;k<min(K+4,nz-1);k++)for(let j=E;j<min(E+4,ny-1);j++)for(let i=B;i<min(B+4,nx-1);i++){
@@ -83,7 +84,7 @@ const ell=(x,y,z,a,b,c,A,B,D)=>{x-=a;y-=b;z-=c;let k=hypot(x/A,y/B,z/D),g=hypot(
 // 材質 m: 数値=パレット番号, 配列=[材質型,L,C,H,ばらつき]
 let own=0, glow=0, base=0, hero=0;                            // 所属する構造物ID / 発光・模様の係数 / 建物の足元高さ
 const P=(k,m,x,y,z,X=1,Y=X,Z=X,ry,rx,rz)=>{let q=m.length?m:PAL[m],v=(rnd()-.5)*(q[4]||0);
-  inst[k==CN&&m==21?PN:k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),glow,base,hero])};
+  inst[k==CN&&m==21?PN:k==BU&&X>4?CR:k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),glow,base,hero])};
 // 箱（底面中心基準）。w,h,d=幅,高さ,奥行。最頻出なので短い名前にする
 const B=(x,y,z,w,h,d,m,ry,rx,rz)=>P(BB,m,x,y+h/2,z,w,h,d,ry,rx,rz);
 // 棒: a→b を結ぶ円柱（枝・索・手すり・梁）
@@ -93,7 +94,8 @@ const rod=(a,b,r,m,k=CY)=>{let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=hypot(...d);
 const rope=(a,b,s,n,r,m,f)=>{let p=i=>[0,1,2].map(j=>mix(a[j],b[j],i/n)-(j==1)*s*4*(i/n)*(1-i/n));J(n,i=>{rod(p(i),p(i+1),r,m);f&&i&&f(...p(i),i)})};
 
 // ---- 意味マップ: 構造物は必ず S() 経由で置く → 登録漏れが構造的に起きない ----
-const SEM=[], cnt={}, box=[], r2=v=>round(v*100)/100;
+const SEM=[], cnt={}, fdoor=[],                    // fdoor: 扉の1.2m前の点（ここへ小物と街灯を置かない）
+  r2=v=>round(v*100)/100;
 const W3=(x,y,z)=>[0,1,2].map(i=>r2(C[i]*x+C[i+3]*y+C[i+6]*z+C[i+9]));
 // 型ごとの既定: [当たり判定, 可動(種類,軸,量), 反応, 反応点の高さ比]
 const TY={door:['box',['door',[0,1,0],95],'open',.45],window:['box',0,'light',.5],lamp:['cylinder',0,'light',.85],
@@ -101,7 +103,7 @@ const TY={door:['box',['door',[0,1,0],95],'open',.45],window:['box',0,'light',.5
 // 目印になる物には番号でなく名前を与える
 const NM={water1:'fountain',tower1:'clocktower',building1:'theatre',building2:'cityhall',water2:'trough',building3:'castle',building4:'cathedral',water3:'river',bridge1:'oldbridge',character1:'princess'};
 // S(型, x,y,z(足元中心), ry, 幅,高さ,奥行, 中身, 可動, 反応)
-const S=(ty,x,y,z,ry,w,h,d,f,mv,ia)=>T(x,y,z,ry,()=>{let o=own,b=base,t=TY[ty||='prop']||['box'],p=W3(0,h/2,0),n=o?SEM[o-1].id+'/'+ty:ty,g=hypot(C[0],C[1],C[2]),
+const S=(ty,x,y,z,ry,w,h,d,f,mv,ia)=>T(x,y,z,ry,()=>{if((!ty||ty=='lamp')&&fdoor.some(o=>hypot(o[0]-C[9],o[2]-C[11])<w/2+.7&&C[10]<o[1]+1))return;let o=own,b=base,t=TY[ty||='prop']||['box'],p=W3(0,h/2,0),n=o?SEM[o-1].id+'/'+ty:ty,g=hypot(C[0],C[1],C[2]),
     a=r2(atan2(-C[2],C[0]));cnt[n]=(cnt[n]||0)+1;mv=mv||t[1];ia=ia||t[2];w=r2(w*g);h=r2(h*g);d=r2(d*g);
   own=SEM.push({id:NM[n+=cnt[n]]||n,type:ty,position:p,bounds:[w,h,d],rotationY:a,
     movable:mv?{kind:mv[0],axis:mv[1],pivot:mv[0]=='door'?W3(-w/2/g,h/2/g,0):p,amount:mv[2]}:null,
