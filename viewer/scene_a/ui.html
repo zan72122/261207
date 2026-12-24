@@ -1,0 +1,12 @@
+<div id="v-load">よみこみ中…（約37MB）</div>
+<style>
+#v-load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px sans-serif;color:oklch(.35 .07 260);pointer-events:none}
+#v-ui{position:fixed;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px;pointer-events:none}
+#v-ui[hidden]{display:none}
+#v-ui button{pointer-events:auto;touch-action:none;font:14px sans-serif;min-height:40px;min-width:40px;padding:0 12px;border-radius:20px;border:1px solid oklch(.7 .06 250);background:oklch(.97 .02 230/.78);color:oklch(.32 .07 265)}
+#v-ui button.on{background:oklch(.55 .11 260/.88);color:oklch(.98 .01 230)}
+.v-min #v-ui{justify-content:flex-end}.v-min #v-ui button:not(#v-hide){display:none}
+</style>
+<div id="v-ui" hidden title="ドラッグ：回転　ホイール・ピンチ：ズーム　右ドラッグ・2本指：平行移動　タップ：さわる">
+<button id="v-auto">作品のカメラ</button><button id="v-hime">プリンセス</button><button id="v-uni">ユニコーン</button><button id="v-swan">白鳥</button><button id="v-lily">睡蓮</button><button id="v-mode">指：見まわす</button><button id="v-hide" aria-label="ボタンを隠す">×</button>
+</div>
