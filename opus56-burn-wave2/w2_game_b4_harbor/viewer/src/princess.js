@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mat, U, consts } from './glsl.js';
 import { oklch } from './color.js';
 const C = (l, c, h) => consts.v3(oklch(l, c, h));
-export const H = { uSkyA: { value: 1 }, uSunA: { value: 1 }, uLp: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uLi: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3() }, uSway: { value: 1 }, uFillK: { value: 0 }, tSatin: { value: null }, tCape: { value: null }, tThread: { value: null }, uFur: { value: 14 } }; // the muff glows from inside while the magic gathers
+export const H = { uSkyA: { value: 1 }, uSunA: { value: 1 }, uLp: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uLi: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3() }, uSway: { value: 1 }, uFillK: { value: 0 }, tSatin: { value: null }, tCape: { value: null }, tThread: { value: null }, uFur: { value: 14 }, tOrd: { value: null }, uDr: { value: new THREE.Vector4(0, 9, 0, 0) } }; // uDr: how much of the dress has become night, seconds since light was last woven in, the held breath // the muff glows from inside while the magic gathers
 const GLOW = /* glsl */`const vec3 MUFF=vec3(0.,.69,.165);vec3 glow(vec3 p,float k){vec3 d=(p-MUFF)*vec3(.80,1.25,1.);return uMgC*uMg.w*k*exp(-dot(d,d)*70.);}`;
 const MOVE = /* glsl */`
 uniform vec3 uVel;uniform float uSway;
@@ -25,12 +25,15 @@ const FS_IN = `in vec3 vW,vN,vB,vP,vT,vO;in vec4 vC;in vec2 vUv;in float vA;flat
 const heroM = { value: new THREE.Matrix4() }; export const heroMatrix = heroM.value;
 const mk = o => mat({ vs: 'uniform mat4 heroM;\n' + (o.vs || VS), fs: o.fs, uniforms: { ...H, heroM, ...(o.uniforms || {}) }, opts: o.opts });
 export const bodyMat = () => mk({ fs: 'uniform mat4 heroM;\n' + FS_IN + /* glsl */`
-uniform sampler2D tSatin,tCape,tThread;
+uniform sampler2D tSatin,tCape,tThread,tOrd;uniform vec4 uDr;
 void main(){gAO=clamp(vA,vM==3?.34:0.,1.);gB=normalize(vB);vec3 n=normalize(vN),V=normalize(cameraPosition-vW);if(dot(n,V)<0.)n=-n;Lt t=lights(n,vW);vec3 a=vC.rgb*vC.rgb;float nv=sat(dot(n,V));vec3 c;
  if(vM==0){t.sun*=.72;vec3 d=t.amb+t.sun*max(vec3(0.),(vec3(t.ns)+vec3(.42,.20,.12))/vec3(1.42,1.2,1.12));for(int i=0;i<3;i++)d+=t.l[i]*max(vec3(0.),(vec3(t.nl[i])+vec3(.42,.20,.12))/vec3(1.42,1.2,1.12));d+=t.amb*vec3(.10,.02,.0);c=a*d+spec(t,n,V,18.)*.045+spec(t,n,V,70.)*.03+t.amb*pow(1.-nv,4.)*.12*vec3(1.,.8,.75);}
  else if(vM==3&&!gl_FrontFacing&&(vP.z>.0||dot(n.xz,vW.xz-heroM[3].xz)<0.)){a=vec3(.721,.292,.352);gAO*=.6;Lt u=lights(n,vW);vec3 d=diffuse(u,.2);c=a*d+a*spec(u,n,V,20.)*.25;} // the lining: the inner face of the cape
  else if(vM==1||vM==3){float th=0.;if(vM==3){a=pow(texture(tCape,vec2(vUv.x,1.-vUv.y)).rgb,vec3(2.2));th=texture(tThread,vec2(vUv.x,1.-vUv.y)).g;}vec3 d=diffuse(t,.25);float sh=pow(1.-nv,2.2);c=a*d*1.2+${C(.80, .115, 4)}*d*sh*.42;c=mix(c,a*d*.6+spec(t,n,V,30.)*a*2.2+envRef(reflect(-V,n),4.)*a*.6*gAO,th);}
- else if(vM==2){vec2 u=vec2(vUv.x,1.-vUv.y);a=pow(texture(tSatin,u).rgb,vec3(2.2));float th=texture(tThread,u).r;vec3 d=diffuse(t,.12);c=a*d+a*spec(t,n,V,14.)*.30+spec(t,n,V,46.)*.10*vec3(1.,.9,.95)+${C(.9, .05, 350)}*d*pow(1.-nv,3.)*.22+envRef(reflect(-V,n),5.)*(.035+.25*pow(1.-nv,5.))*gAO;vec3 g=floor(vP*380.);float sp=step(.985,hash3(g))*pow(sat(.5+.5*sin(uTime*2.+hash3(g+5.)*60.+dot(V,vec3(40.,23.,31.))*6.)),8.);c=mix(c,a*d*.55+a*spec(t,n,V,26.)*2.4+envRef(reflect(-V,n),4.)*a*.7*gAO+d*sp*2.2,th*.85);}
+ else if(vM==2){vec2 u=vec2(vUv.x,1.-vUv.y);a=pow(texture(tSatin,u).rgb,vec3(2.2));float th=texture(tThread,u).r,up=sat(vP.y/.74),pr=pow(uDr.x,.72),nk=smoothstep(0.,.34,pr*1.34-up);vec3 od=texture(tOrd,u).rgb;float on=smoothstep(od.r-.004,od.r+.012,uDr.x*1.02)*step(.0005,uDr.x),pale=dot(a,vec3(.35,.45,.2));
+  if(nk>.001){vec3 sky=mix(${C(.33, .125, 272)},${C(.47, .150, 300)},smoothstep(.10,.75,up));float nb=vnoise3(vP*vec3(9.,5.,9.)+3.)*.6+vnoise3(vP*21.)*.4;sky=mix(sky,${C(.52, .13, 255)},.55*smoothstep(.45,.85,nb));a=mix(a,sky*(.30+1.55*pale),nk);}
+  vec3 d=diffuse(t,.12);c=a*d+a*spec(t,n,V,14.)*.30+spec(t,n,V,46.)*.10*vec3(1.,.9,.95)+${C(.9, .05, 350)}*d*pow(1.-nv,3.)*.22+envRef(reflect(-V,n),5.)*(.035+.25*pow(1.-nv,5.))*gAO;vec3 g=floor(vP*380.);float sp=step(.985,hash3(g))*pow(sat(.5+.5*sin(uTime*2.+hash3(g+5.)*60.+dot(V,vec3(40.,23.,31.))*6.)),8.);c=mix(c,a*d*.55+a*spec(t,n,V,26.)*2.4+envRef(reflect(-V,n),4.)*a*.7*gAO+d*sp*2.2,th*.85);
+  if(uDr.x>.0005){float tw=.82+.18*sin(uTime*1.7+od.r*170.),hl=texture(tThread,u,4.2).r;vec3 sc=mix(${C(.88, .10, 82)},${C(.86, .10, 238)},step(.42,fract(od.r*47.3)));c+=sc*on*tw*(th*1.55+hl*.42)*(1.+.45*uDr.z)+${C(.80, .10, 262)}*od.g*on*.26*(1.-th);float bd=exp(-pow((up-(uDr.y*1.5-.12))*7.,2.))*step(uDr.y,1.);c+=bd*(${C(.84, .12, 80)}*(.16+th*1.6)+${C(.78, .12, 265)}*.10);}}
  else if(vM==4){vec3 d=diffuse(t,.2);c=a*d+a*spec(t,n,V,20.)*.25;}
  else if(vM==6||vM==15){vec3 R=reflect(-V,n);if(vM==6)c=a*(envRef(R,2.5)*.95*gAO+diffuse(t,0.)*.25+spec(t,n,V,60.)*2.);else c=a*diffuse(t,.35)*.95+envRef(R,3.)*(.06+.5*pow(1.-nv,4.))*gAO+spec(t,n,V,90.)*.6;}
  else if(vM==7){vec3 R=reflect(-V,n);float tw=.6+.4*sin(uTime*3.+dot(R,vec3(17.,11.,23.))*3.);c=envRef(R,1.)*.9+${C(.86, .05, 235)}*(t.amb+.04)*.9+spec(t,n,V,120.)*2.5*tw+a*.02;}
