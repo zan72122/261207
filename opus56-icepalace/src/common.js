@@ -45,18 +45,26 @@ float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*
  return m*k*mix(.86,1.,row)*(.94+.22*ca);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));} // 交互勾配ノイズ: 隣の画素と散らばり方が補い合い、影のぼけが粒にならない（Jimenez 2014）
 /* 2x2画素で分担: 4画素が90度ずつ違う向きで影を読み、微分で互いの値を借りて平均する（読む回数は同じまま、実質4倍の点数になる） */
+#ifndef VERT
+#ifndef THIN
+#define SHN (gQn<.5?30:12)
+#endif
+#endif
+#ifndef SHN
+#define SHN 12
+#endif
 #ifdef VERT
 /* 頂点で影を読む時: 画素の情報が無いので、回転なしの決まった並びで読む */vec2 qRot(float k){return vec2(.4+k,.5);}float qAvg(float s){return sat(s);}
 #elif defined(THIN)
 /* 毛のように画素ごとに面が変わる物: 隣の画素から値を借りない */vec2 qRot(float k){float a=ign(gl_FragCoord.xy+k);return vec2(a*6.283,fract(a*7.13+.5));}float qAvg(float s){return sat(s);}
 #else
-vec2 qRot(float k){vec2 f=floor(gl_FragCoord.xy),h=floor(f*.5),q=f-h*2.;float i=q.x+q.y*2.;return vec2((ign(h+k)+i*.25)*6.283,(i+.5)*.25);}float qAvg(float s){vec2 q=step(.5,fract(gl_FragCoord.xy*.5))-.5;s-=dFdx(s)*q.x;s-=dFdy(s)*q.y;return sat(s);}
+float gQn=1.;/* 0にすると画素ごとに散らさず、点数を増やして読む。肌では、散らした粒が布の織り目に見えるため */vec2 qRot(float k){if(gQn<.5)return vec2(.4+k,.5);vec2 f=floor(gl_FragCoord.xy),h=floor(f*.5),q=f-h*2.;float i=q.x+q.y*2.;return vec2((ign(h+k)+i*.25)*6.283,(i+.5)*.25);}float qAvg(float s){vec2 q=step(.5,fract(gl_FragCoord.xy*.5))-.5;s-=dFdx(s)*q.x;s-=dFdy(s)*q.y;return sat(s);}
 #endif
 
 /* 桜の影: 氷の窓でやわらいだ朝日なので、幹から離れるほど大きくぼける。枝と花の覆いを地図に焼き、縮小した段から読む（浅い角度で見ても縞や粒にならない） */
 float treeSh(vec3 p,vec2 u){if(uTreC.w<.5)return 1.;float d=dot(uTreC.xz-p.xz,vec2(.9662,.2577));if(d<-.05)return 1.;float l=mix(.6,2.0,sat(d/3.6)),e=exp2(l)*.8/1024.;float c=textureLod(uShTc,u,l).r*.28+(textureLod(uShTc,u+vec2(e,e*.4),l).r+textureLod(uShTc,u+vec2(-e*.4,e),l).r+textureLod(uShTc,u+vec2(-e,-e*.4),l).r+textureLod(uShTc,u+vec2(e*.4,-e),l).r)*.18;return 1.-.88*c*smoothstep(-.05,.03,d);}
-float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.002&&q.y>.002&&q.x<.998&&q.y<.998;/* 地図の外でも途中で抜けない: 隣の画素と値を貸し借りするので、抜けると境に線が出る */vec2 qr=qRot(0.);float a=qr.x;float s=0.,iw=1./(.00010*r+.00004);
- if(in_)for(int i=0;i<12;i++){float f=sqrt((float(i)+qr.y)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((textureLod(SHMAP,q.xy+o,0.).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}else s=12.;return qAvg(s/12.)*TRSH;}
+float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.002&&q.y>.002&&q.x<.998&&q.y<.998;/* 地図の外でも途中で抜けない: 隣の画素と値を貸し借りするので、抜けると境に線が出る */vec2 qr=qRot(0.);float a=qr.x;float s=0.,iw=1./(.00010*r+.00004);int N=SHN;float fN=float(N);
+ if(in_)for(int i=0;i<N;i++){float f=sqrt((float(i)+qr.y)/fN),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((textureLod(SHMAP,q.xy+o,0.).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}else s=fN;return qAvg(s/fN)*TRSH;}
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ
 vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.01&&q.y>.01&&q.x<.99&&q.y<.99;float z=c.z/c.w*14.;vec2 th=vec2(0.);vec2 qr=qRot(7.);float a=qr.x;
  if(in_)for(int i=0;i<7;i++){float f=sqrt((float(i)+qr.y)/7.),g=a+float(i)*2.39996;vec2 t=textureLod(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel,0.).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
