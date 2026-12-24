@@ -7,7 +7,7 @@ import numpy as np,gaptest as GT,tie
 from multiprocessing import Pool
 sys.dont_write_bytecode=_b
 from core.mb import *
-TREE=('xtree','fir_','firbr','pine','bare','fbare','bigtree','hedge');TH=.03;PILE={'bark','wood_light','steel'}
+TREE=('xtree','fir_','firbr','pine','bare','fbare','bigtree','hedge');TH=.03;ALIVE=('folk','goat','cat','snowman','sleigh','sweep','dove');PILE={'bark','wood_light','steel'}
 def lights():
     L={}
     for f in('houses','heroes','props','c_church','c_bigtree'):
@@ -24,6 +24,7 @@ def kind(n,r,snowok):
     g,nm,a,b,to,sz=r;s=set(nm)
     if all(x[:3]=='灯り:'[:3] for x in nm): return '光る面'
     if s<=PILE or n[:6]=='barrel' or 'rubble' in s or 'brick' in s or n[:4]=='wood': return '置いた物'
+    if n[:6]=='sleigh' and 'town_coat' not in s: return '置いた物'   # 地面に立つ馬
     if 'shingle' in s or n[:6]=='sleigh' or n[:5]=='stall' and b[2]<1.6 and sz.max()<.45: return '留める'
     if n=='sweep' and 'steel' not in s: return '置いた物'   # 屋根の上に立つ人と足跡
     if snowok and not('iron' in s and sz.max()>4 and np.sort(sz)[1]<.13): return '置いた物'   # 雪の上に載る物(樋を除く)
@@ -77,6 +78,7 @@ def custom(n,mesh,T,m):
     return len(m.V)-k0
 def pin(n,T,Q,k,r,m):
     """束 r の頂点のうち本体に近い所を最大4つ選び、金具で留める"""
+    if n.startswith(ALIVE): return 0   # 人・動物・雪だるまには自動の金具を付けない
     g,nm,a,b,to,sz=r;o=GT.groups(T,Q,k,.002);t=o[Q];i=t[np.linalg.norm(T-a,axis=2).min(1).argmin()];P=T[t==i];S=T[t!=i];S=S[((S.max(1)>P.min((0,1))-g*1.5-.1)&(S.min(1)<P.max((0,1))+g*1.5+.1)).all(1)];V=np.unique(P.reshape(-1,3).round(4),axis=0);V=V[np.linspace(0,len(V)-1,min(len(V),36)).astype(int)];V=np.vstack([a[None],V]);E=np.array([[0,0,0],[1e-3,0,0],[0,1e-3,0]]);C=[]
     for v in V:
         if any(np.linalg.norm(v-c[0])<=max(.28*sz.max(),.05) for c in C): continue
