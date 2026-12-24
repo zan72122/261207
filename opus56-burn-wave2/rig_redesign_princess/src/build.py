@@ -130,7 +130,7 @@ def mirror(V,T,C,N):
     V=V.copy();N=N.copy(); on=V[:,0]==0; N[on,0]=0; N=norm(N); n=len(V); m=np.arange(n)+n; m[on]=np.nonzero(on)[0]; V2=np.r_[V,V*[-1,1,1]];C2=np.r_[C,C];N2=np.r_[N,N*[-1,1,1]]; T2=np.r_[T,m[T][:,::-1]]; u,i=np.unique(T2,return_inverse=True); return V2[u],i.reshape(-1,3),C2[u],N2[u]
 def biggest(V,T,C,N):
     nc,l=components(T,len(V)); k=np.bincount(l,weights=np.bincount(T.ravel(),minlength=len(V))).argmax(); T=T[(l[T]==k).all(1)]; V,T,(C,N)=compact(V,T,[C,N]); return V,T,C,N
-LIMIT=148000
+LIMIT=166000   # この後の掃除で 1 割ほど減り、15 万の内側に収まる
 def main():
     out=sys.argv[1]; only=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2]!='all' else None; t=time.time(); parts=[]
     R={n:v for n,v in registry().items() if not only or n in only}
@@ -143,7 +143,7 @@ def main():
     for k in range(3): np.maximum.at(pw,T[:,k],wt[ow])
     n0=len(T); cnt=np.bincount(ow[ow>=0],minlength=len(ids)); print('half',n0,'strips',(ow<0).sum(),{ids[o]:int(c)*2 for o,c in zip(order,cnt)})
     if n0*2>LIMIT: V,T,C,N=global_simplify(V,T,C,N,pw,LIMIT//2)
-    V,T,C,N=mirror(V,T,C,N); V,T,C,N=repair(V,T,C,N); V,T,C,N=biggest(V,T,C,N)
+    import clean as cl; V,T,C,N=cl.clean(V,T,C,N); V,T,C,N=mirror(V,T,C,N); V,T,C,N=repair(V,T,C,N); V,T,C,N=cl.untie(V,T,C,N); V,T,C,N=biggest(V,T,C,N)
     try:
         import finish; V,T,C,N=finish.apply(V,T,C,N)
     except ModuleNotFoundError as e:
