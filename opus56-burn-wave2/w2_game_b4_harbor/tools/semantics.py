@@ -17,7 +17,8 @@ uI=np.fromfile(D+'/unit_inst.i32',np.int32);uS=np.fromfile(D+'/unit_stat.i32',np
 for l in open(D+'/lamps.tsv'):
     f=l.rstrip('\n').split('\t');oi,os=int(f[-2]),int(f[-1]);u=int(uI[oi]) if oi>=0 else int(uS[os]) if os>=0 else -1
     if u>=0: lampn[u]+=1
-LIT=sorted(set(own)|set(lampn));print('structures with light',len(LIT),'(visible glow',len(own),', lamps',len(lampn),')')
+FORCE=[u for u,s in enumerate(S) if s['kind'] in('lighthouse','church','town_hall','tall_ship')]
+LIT=sorted(set(own)|set(lampn)|set(FORCE));print('structures with light',len(LIT),'(visible glow',len(own),', lamps',len(lampn),')')
 light={u:i+1 for i,u in enumerate(LIT)}     # 0 = follows the whole town
 def cxyz(s): return [(s['lo'][k]+s['hi'][k])/2 for k in range(3)]
 def r3(v): return [round(float(x),2) for x in v]
@@ -48,7 +49,7 @@ for u,s in enumerate(S):
             if p.get('style')=='hinge': hx=0.0;left=1
             elif p.get('style')=='portal': hx=p['s']*pw*.5;left=-p['s']
             else: hx=-left*pw*.5
-            hinge=np.array(pos)+x*hx;f['movable']={'kind':'door','axis':r3(y),'hinge':r3(hinge),'angle':round(left*1.75,3)};f['interact']={'point':r3(ce+z*.25),'action':'open'};f['node']=f"door_{u}_{p['mark']}";f['out']=r3(z);doors.append((u,p['mark'],left,pw,ph,M));f['w']=round(pw,3);f['h']=round(ph,3)
+            hinge=np.array(pos)+x*hx;f['movable']={'kind':'door','axis':r3(y),'hinge':r3(hinge),'angle':round(-left*1.75,3)};f['interact']={'point':r3(ce+z*.25),'action':'open'};f['node']=f"door_{u}_{p['mark']}";f['out']=r3(z);doors.append((u,p['mark'],left,pw,ph,M));f['w']=round(pw,3);f['h']=round(ph,3)
         elif k=='window' and lit and near(pos): f['interact']={'point':r3(ce+z*.05),'action':'light'}
         elif k=='bell':
             f['movable']={'kind':'bell','axis':r3(x),'hinge':r3(np.array(pos)+y*1.55),'angle':.6};f['interact']={'point':r3(ce),'action':'ring'}

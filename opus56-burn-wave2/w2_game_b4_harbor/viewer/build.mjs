@@ -1,0 +1,6 @@
+// build.mjs — bundle three.js and the game into one index.html next to the GLB files.  node build.mjs NODE_MODULES_DIR DIST
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+const [nm, dist] = process.argv.slice(2); const require = createRequire(path.resolve(nm, 'x.js')); const esbuild = require('esbuild'); const here = path.dirname(new URL(import.meta.url).pathname);
+const files = ['harbor.glb', 'princess.glb', 'far_day.webp', 'far_lamps.webp', 'ref_day.webp', 'ref_lamps.webp', 'sky.webp', 'semantics.json', 'harbor_data.json']; const S = {}; for (const f of files) S[f] = fs.statSync(path.join(dist, f)).size;
+const r = await esbuild.build({ entryPoints: [path.join(here, 'src/main.js')], bundle: true, minify: true, format: 'esm', target: ['safari16'], write: false, nodePaths: [path.resolve(nm)], define: { __SIZES__: JSON.stringify(S) }, legalComments: 'none' });
+const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'); fs.writeFileSync(path.join(dist, 'index.html'), fs.readFileSync(path.join(here, 'template.html'), 'utf8').replace('/*__JS__*/', () => js)); console.log('index.html', (fs.statSync(path.join(dist, 'index.html')).size / 1024).toFixed(0), 'KB; payload', (Object.values(S).reduce((a, b) => a + b, 0) / 1e6).toFixed(2), 'MB');

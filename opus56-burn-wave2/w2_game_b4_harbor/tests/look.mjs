@@ -1,0 +1,4 @@
+// look.mjs OUTDIR name=expr … — take still pictures of the game in given states (expr runs in the page with g = __game)
+import { open } from './lib.mjs'; const [out, ...jobs] = process.argv.slice(2); const o = JSON.parse(process.env.OPT || '{}'); const s = await open(o); console.log('load', s.load, 'ms', JSON.stringify(await s.p.evaluate(() => __game.info())));
+for (const j of jobs) { const i = j.indexOf('='), n = j.slice(0, i), e = j.slice(i + 1); const t = Date.now(); const r = await s.p.evaluate(async e => { const g = window.__game; const r = await (new Function('g', 'return (async()=>{' + e + '})()'))(g); g.step(1 / 60); g.render(); return r === undefined ? null : JSON.stringify(r); }, e); await s.p.screenshot({ path: `${out}/${n}.png` }); console.log(n, Date.now() - t, 'ms', r ?? ''); }
+console.log('errors', s.errors.length, s.errors.slice(0, 6).join('\n')); await s.close();

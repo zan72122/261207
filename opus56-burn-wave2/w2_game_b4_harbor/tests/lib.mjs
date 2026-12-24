@@ -1,0 +1,10 @@
+// lib.mjs — serve dist/ and open it in headless Chromium at a small size with a fixed time step
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
+const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = createRequire('/opt/node22/lib/node_modules/x.js')('playwright'); }
+export const DIST = process.env.DIST || path.resolve(path.dirname(new URL(import.meta.url).pathname), '../dist');
+const T = { '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
+export async function open({ w = 716, h = 500, scale = 1, msaa = 0, query = 'test=1', dpr = 1 } = {}) {
+  const srv = http.createServer((q, r) => { const f = path.join(DIST, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(DIST) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'content-length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r); }); await new Promise(k => srv.listen(0, k));
+  const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true }); const errors = []; p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 1200)); }); p.on('pageerror', e => errors.push('pageerror: ' + e.message + (e.stack || '').slice(0, 400))); const t0 = Date.now();
+  await p.goto(`http://localhost:${srv.address().port}/?${query}&scale=${scale}&msaa=${msaa}`); await p.waitForFunction(() => window.__game && window.__game.G.ready || document.querySelector('#load.err'), null, { timeout: 110000 }); return { p, b, errors, load: Date.now() - t0, close: async () => { await b.close(); srv.close(); } };
+}
