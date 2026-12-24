@@ -30,7 +30,7 @@ struct Scene{
   // 触れる点と反応名 open/light/ring/splash 等
   void interact(V3 p,const std::string&reaction);
   int add(Mesh&&m){m.bounds();meshes.push_back(std::make_unique<Mesh>(std::move(m)));return(int)meshes.size()-1;}
-  void put(int mesh,const M34&m=M34(),uint32_t seed=0){if(cur<0){fprintf(stderr,"put before begin\n");abort();}Inst i{mesh,m,cur,seed?seed:hash2(mesh,(uint32_t)insts.size())};insts.push_back(i);st[cur].bb.add(meshes[mesh]->bb.xf(m));}
+  void put(int mesh,const M34&m=M34(),uint32_t seed=0){if(meshes[mesh]->bb.lo.x>meshes[mesh]->bb.hi.x)return;if(cur<0){fprintf(stderr,"put before begin\n");abort();}Inst i{mesh,m,cur,seed?seed:hash2(mesh,(uint32_t)insts.size())};insts.push_back(i);st[cur].bb.add(meshes[mesh]->bb.xf(m));}
   int addput(Mesh&&m,const M34&x=M34()){int k=add(std::move(m));put(k,x);return k;}
   // 灯: 強度 I(カンデラ相当の相対値), 円錐は度で指定(0なら全方向)
   void light(V3 p,V3 col,float I,float rad=.05f,V3 dir=V3(0,-1,0),float outerDeg=0,float innerDeg=0,bool vol=false){Light l;l.p=p;l.col=col*(I/std::max(lum(col),1e-4f));l.rad=rad;l.dir=norm(dir);if(outerDeg>0){l.cosO=cosf(radians(outerDeg));l.cosI=cosf(radians(innerDeg));}l.sid=cur;l.volumetric=vol;l.range=sqrtf(I/0.0025f);lights.push_back(l);if(cur>=0)st[cur].bb.add(p);}

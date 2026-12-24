@@ -22,6 +22,6 @@ struct Renderer{ const Scene*S=nullptr;const World*W=nullptr;CloudField*C=nullpt
   V3 direct(const Surf&s,Rng&r,const RenderOpts&op,bool quick)const; V3 bsdf(const Surf&s,V3 L,bool noDiff=false)const;
   void render(const Camera&c,const RenderOpts&op,Image&col,Image&alb,Image&nrm,std::vector<float>&depth,std::vector<int>&sid,int&sppDone)const; void camRay(const Camera&c,float px,float py,V3&d)const;
 };
-struct GradeOpts{float expo=1;float bloom=.045f;bool audit=false;float warm=1; float local=.56f,localLo=.30f,detail=1.14f; };
+struct GradeOpts{float expo=1;float bloom=.045f;bool audit=false;float warm=1; float local=.62f,localLo=.30f,detail=1.14f,hiDetail=.9f; };
 struct GradeStats{size_t white=0,black=0,gray=0,n=0,fixedGray=0;};
 std::vector<uint8_t> grade(const Image&hdr,const GradeOpts&g,GradeStats&st);

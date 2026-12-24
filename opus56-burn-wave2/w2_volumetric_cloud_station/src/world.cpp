@@ -75,10 +75,11 @@ void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13
   V3 toT=norm(V3(-900-tower.x,0,-2500-tower.z));tp.push_back({tower.x+toT.x*150,-39,tower.z+toT.z*150});
   track=std::make_shared<Spline>(tp);sStation=track->nearest({-12.5f,-.95f,4.2f});trainHead=track->nearest({-115.5f,-4.2f,-93});
   auto pk=[&](int i,float az,float up){V3 c(peaks[i].c.x,up,peaks[i].c.y);return c+dirAz(az,1,0)*(peaks[i].r*.40f);} ;
+  auto inn=[&](int i,float az,float up){V3 e=pk(i,az,up);return V3(lerp(e.x,peaks[i].c.x,.42f),up,lerp(e.z,peaks[i].c.y,.42f));}; // 峰の中まで延ばす（坑口は地形との交点に置かれる）
   farTracks.clear();V3 tw(tower.x,-40,tower.z);
-  farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{tw+V3(-150,0,30),tw+V3(-420,2,-60),tw+V3(-800,4,-40),tw+V3(-1150,0,120),pk(1,80,-34)}));
-  farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{tw+V3(150,0,-20),tw+V3(420,-3,-180),tw+V3(820,0,-420),tw+V3(1250,4,-640),tw+V3(1700,4,-900),pk(5,-110,-30)}));
-  farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{pk(2,75,-38),V3(-2700,-40,-6050),V3(-2100,-38,-6500),V3(-1700,-40,-7100),pk(3,-95,-36)}));
+  farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{tw+V3(-150,0,30),tw+V3(-430,2,-12),tw+V3(-780,4,-60),pk(1,80,-36),inn(1,80,-34)}));
+  farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{tw+V3(150,0,-20),tw+V3(420,-3,-180),tw+V3(800,0,-420),tw+V3(1140,4,-690),pk(5,-110,-32),inn(5,-110,-30)}));
+  farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{pk(2,75,-38),V3(-2250,-38,-6480),V3(-2130,-40,-7060),pk(3,-95,-36)}));
   // 地形
   near.n=2048;near.cell=7;near.x0=near.z0=-7*2047*.5f;far.n=2048;far.cell=27.5f;far.x0=far.z0=-27.5f*2047*.5f;
   std::string key=cache+"/terr_v6_s"+std::to_string(sd)+"_";

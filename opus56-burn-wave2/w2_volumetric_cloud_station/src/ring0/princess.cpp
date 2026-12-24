@@ -23,8 +23,8 @@ static float headSdf(V3 p,bool forHair=false){V3 q=p;q.x=std::fabs(p.x);float d=
   d=smS(d,sdCap(q,{0,-.0415f,.0880f},{0,-.0485f,.0873f},.0016f,.0020f),.0022f);
   float yc=-.0572f;auto lipc=[&](float t){return V3(.0185f*t,yc+.0010f*t*t+.0006f*t*t*t,.0820f-.0082f*t*t);};
   float up=1e9f,lo=1e9f;for(int i=0;i<4;i++){float t0=i/4.f,t1=(i+1)/4.f;V3 a=lipc(t0),b=lipc(t1);float r0=.0034f*(1-powf(t0,2.4f))+.0009f,r1=.0034f*(1-powf(t1,2.4f))+.0009f;float bow=.0006f;up=smin(up,sdCap(q,a+V3(0,.0026f*(1-t0*t0)+(i==0?-bow:bow*(1-t0)),.0004f),b+V3(0,.0026f*(1-t1*t1)+bow*(1-t1),0),r0,r1),.0015f);float s0=.0042f*(1-powf(t0,2.2f))+.0008f,s1=.0042f*(1-powf(t1,2.2f))+.0008f;lo=smin(lo,sdCap(q,a+V3(0,-.0033f*(1-t0*t0),-.0004f),b+V3(0,-.0033f*(1-t1*t1),-.0004f),s0,s1),.0015f);}
-  d=smU(d,up,.0016f);d=smU(d,lo,.0018f);float ln=1e9f;for(int i=0;i<4;i++){V3 a=lipc(i/4.f*1.06f),b=lipc((i+1)/4.f*1.06f);a.z+=.0036f;b.z+=.0036f;ln=std::min(ln,sdCapE(q,a,b,.00062f,.00045f,{0,0,1},4.2f));}d=smS(d,ln,.0010f);
-  d=smS(d,sdSph(q,{.0208f,-.0563f,.0775f},.0011f),.0030f); // 口角
+  d=smU(d,up,.0016f);d=smU(d,lo,.0018f);float ln=1e9f;for(int i=0;i<4;i++){float t0=i/4.f*.93f,t1=(i+1)/4.f*.93f;V3 a=lipc(t0),b=lipc(t1);a.z+=.0036f-.0014f*t0*t0;b.z+=.0036f-.0014f*t1*t1;ln=std::min(ln,sdCapE(q,a,b,.00062f*(1-.55f*t0*t0),.00062f*(1-.55f*t1*t1),{0,0,1},4.2f-1.6f*t0));}d=smS(d,ln,.0010f);
+  d=smS(d,sdSph(q,{.0205f,-.0562f,.0802f},.0010f),.0034f); // 口角
   d=smS(d,sdEll(q,{0,-.0700f,.0850f},{.0110f,.0030f,.0040f}),.0040f); // 唇の下の窪み
   // 二重の線・目の開口
   float u=q.x-EX,v=q.y-EY;if(std::fabs(u)<.019f&&q.z>.05f){float cr=std::fabs(v-(lidU(u)+.0030f+.0006f*u/.015f));float rr=len(q-V3(EX,EY,EZ))-(ER+.0024f);float g=sqrtf(cr*cr+rr*rr)-.00055f;d=smS(d,g+std::max(0.f,std::fabs(u)-.0145f),.0009f);}

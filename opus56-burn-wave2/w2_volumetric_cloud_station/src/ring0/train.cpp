@@ -22,7 +22,7 @@ void buildTrain(Scene&S,World&W){Rng R(W.seed*97+3);const Props&P=props(S);(void
     b.mat(gold).xf(T(0,yb+1.02f,4.62f)*Rx(PI/2));b.lathe({{.12f,-.32f},{.24f,-.2f},{.27f,.08f},{.27f,.14f},{.24f,.14f}},24);b.mat(S.mat("tr_headglow",Mat(oklch(.95f,.05f,90),.3f).em(oklch(.93f,.075f,88)*60.f)));b.lathe({{.235f,.06f},{.15f,.13f},{0,.16f}},20);b.xf(M34());b.mat(gold);for(int k=-1;k<=1;k+=2){b.xf(T(k*.85f,1.62f,5.15f));b.cyl({0,-.35f,0},{0,-.12f,0},.03f,.03f,6);b.cyl({0,-.12f,0},{0,.14f,0},.10f,.09f,12);b.mat(glow).ball({0,.02f,.10f},.06f);b.mat(gold);}b.xf(M34());
     S.addput(b.done(),X);for(int k=-1;k<=1;k+=2){for(int i=0;i<3;i++)S.put(wd,X*T(k*.88f,.72f,1.95f-1.62f*i)*Rx(.4f+(k>0?1.57f:0)));for(int i=0;i<2;i++)S.put(wl,X*T(k*.86f,.42f,3.4f+1.15f*i));S.put(wl,X*T(k*.86f,.42f,-2.9f));}
     S.movable("slide",norm(T_.tan(s))*-1.f,X.t,120);S.interact(X.pt({0,2.9f,4.9f}),"ring");
-    S.begin("headlight","lamp","small");V3 hp=X.pt({0,yb+1.02f,4.85f});V3 hd=norm(X.dir({0,-.045f,1}));S.light(hp,oklch(.93f,.075f,76),27000,.13f,hd,8.5f,2.4f,true);S.interact(hp,"light");
+    S.begin("headlight","lamp","small");V3 hp=X.pt({0,yb+1.02f,4.85f});V3 hd=norm(X.dir({0,-.045f,1}));S.light(hp,oklch(.93f,.075f,76),46000,.13f,hd,8.5f,2.4f,true);S.interact(hp,"light");
     S.begin("cab_glow","lamp","small");S.light(X.pt({0,2.6f,-3.2f}),oklch(.74f,.17f,48),20,.1f,{0,-1,0},0,0,true);
   }
   // --- 炭水車 ---

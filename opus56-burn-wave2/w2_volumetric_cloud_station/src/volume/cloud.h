@@ -19,7 +19,7 @@ inline V4f h2v(const H4&h){__m128 f=_mm_cvtph_ps(_mm_loadl_epi64((const __m128i*
 inline H4 v2h(V4f v){H4 h;_mm_storel_epi64((__m128i*)&h,_mm_cvtps_ph(_mm_loadu_ps(&v.x),0));return h;}
 struct Puff{V3 c;float r;float a;}; // 蒸気の塊(中心・半径・濃さ)
 struct WakeCell{int16_t o[3];int16_t e;}; // 逆流写像の変位 ψ(x)-x（1/256 m）と蒸発量 e（1/4096）
-struct CloudParams{ float sigma=.19f; float A0=40,A1=23,A2=10.5f,A3=3.1f,A4=.95f; float L0=640,L0b=397,L1=137,L2=39,L3=11.3f,L4=3.3f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
+struct CloudParams{ float sigma=.19f; float A0=40,A1=19,A2=6.6f,A3=2.1f,A4=.68f; float L0=640,L0b=397,L1=168,L2=47,L3=12.1f,L4=3.4f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
 struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; NoiseTex bil,per;
   Grid3<int16_t> far,near; // 基底の符号つき距離 [1/16 m] 正=雲の中
   std::vector<float> top2,thk2,puf2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
