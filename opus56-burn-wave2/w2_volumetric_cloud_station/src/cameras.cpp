@@ -1,0 +1,12 @@
+#include "render/render.h"
+// 納品画角8点＋監査用。すべて同一シーンを撮る
+std::vector<Camera> cameras(const World&W){std::vector<Camera> v;auto add=[&](const char*n,V3 e,V3 a,float f,int w=1920,int h=1080,float ex=1){Camera c;c.name=n;c.eye=e;c.at=a;c.hfov=f;c.w=w;c.h=h;c.expo=ex;v.push_back(c);};
+  V3 E(4,7.4f,19);auto dirc=[](float az,float el){float a=radians(az),e=radians(el);return V3(sinf(a)*cosf(e),sinf(e),-cosf(a)*cosf(e));};
+  add("01_wide",E,E+dirc(-25,-5.5f)*100,75);add("02_wide_noprincess",E,E+dirc(-25,-5.5f)*100,75);
+  V3 pr(-12.6f,0,.55f);add("03_princess",pr+V3(-2.6f,1.35f,2.7f),pr+V3(.12f,.86f,0),38,1440,1800);add("04_face",pr+V3(-.80f,1.50f,.52f),pr+V3(0.0f,1.47f,0),22,1600,1600);
+  add("05_mid_train",V3(-70,15,-78),V3(-112,-1.5f,-70),62);
+  add("06_far_tele",V3(6,12,10),W.tower+V3(40,330,0),17);
+  add("07_overhead",V3(60,860,380),V3(-120,-80,-190),62);
+  add("08_cloudlight",V3(-24,2.8f,22),V3(4,.2f,-2),48);
+  add("t_cloud",V3(0,120,0),V3(0,120,0)+dirc(-25,-9)*100,80);add("t_top",V3(-300,2600,-300),V3(-301,0,-301),70);add("t_side",V3(60,30,60),V3(-10,-10,-10),60);
+  return v;}
