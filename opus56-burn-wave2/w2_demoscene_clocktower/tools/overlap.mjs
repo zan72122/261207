@@ -4,7 +4,7 @@ import {createRequire} from 'module';import {execSync} from 'child_process';
 const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/')('playwright');
 const f=process.argv[2]||new URL('../dist/index.html',import.meta.url).pathname;
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']}),p=await b.newPage({viewport:{width:64,height:36}});
-await p.goto('file://'+f+'#shot');await p.waitForFunction(()=>window.app&&app.SEM&&app.SEM.length>1000,{timeout:100000});
+await p.goto('file://'+(await import('path')).resolve(f)+'#shot');await p.waitForFunction(()=>window.app&&app.SEM&&app.SEM.length>1000,{timeout:100000});
 const S=await p.evaluate(()=>app.SEM.map(s=>[s.id,s.type,s.position,s.bounds,s.rotationY||0]));await b.close();
 const H=S.filter(s=>!s[0].includes('/')&&/^(house|shop|cityhall|theatre|cathedral|castle|clocktower)/.test(s[0])).map(([id,,q,d,r])=>({id,x:q[0],y:q[1],z:q[2],w:d[0]/2,h:d[1],d:d[2]/2,c:Math.cos(r),s:Math.sin(r)}));
 const pen=(a,b)=>{let m=1e9;for(const k of [a,b])for(const [ux,uz] of [[k.c,-k.s],[k.s,k.c]]){const e=o=>o.w*Math.abs(o.c*ux-o.s*uz)+o.d*Math.abs(o.s*ux+o.c*uz);m=Math.min(m,e(a)+e(b)-Math.abs((b.x-a.x)*ux+(b.z-a.z)*uz))}return m};
