@@ -29,6 +29,7 @@ for gi in range(u32()):
     if g['type'] == 0: g.update(P=arr('<f4', 3), N=np.nan_to_num(arr('<f4', 3)), I=arr('<u4', 3), C=arr(COL))
     elif g['type'] == 1: g.update(P=arr('<f4', 4), I=arr('<u4'), A=arr('<f4', 4), C=arr(COL))
     else: g.update(P=arr('<f4', 4), C=arr(COL))
+    for f in ('base', 'emit', 'rough', 'metal', 'alpha', 'coat'): g['C'][f] = np.nan_to_num(g['C'][f], posinf=50.0, neginf=0.0)
     geos.append(g)
 INST = np.dtype([('obj', '<u4'), ('x', '<f4', (4, 3)), ('a', '<f4', 4)])
 insts = np.fromfile(F, INST, u32())
@@ -93,8 +94,11 @@ for gi, g in enumerate(geos):
     P, N, C, I = weld(P, N, C, I)
     if name == 'skin':
         d = np.linalg.norm(P[I].mean(1) - head_c, axis=1)
-        keep, rest = I[d < .155], I[d >= .155]
-        rest = simplify(P, rest, 26000, lock=True)
+        eyef = unit((eye - head_c) * np.array([1, 0, 1], np.float32))
+        front = (P[I].mean(1) - head_c) @ eyef
+        k_ = (d < .155) & (front > -.015)          # 顔・耳・あご。後頭部（髪の下）は別に簡略化
+        keep, rest = I[k_], I[~k_]
+        rest = simplify(P, rest, 30000, lock=True)
         print('skin: face kept', len(keep), 'rest ->', len(rest))
         I = np.concatenate([keep, rest])
     else:
@@ -121,7 +125,7 @@ def trs(X):
 objs = []
 by_obj = {}
 for k, I_ in enumerate(insts): by_obj.setdefault(int(I_['obj']), []).append(k)
-obj_target = dict(glass=800, cork=160, label=120, rope=320, brass=420, star=260, starSugar=48, scale=1500, brassDark=None)
+obj_target = dict(glass=520, cork=100, label=100, rope=240, brass=300, star=150, starSugar=40, scale=1500, brassDark=None, thread=10)
 for gi, g in enumerate(geos):
     if g['owner'] < 0: continue
     ids = by_obj.get(g['owner'])
@@ -131,7 +135,7 @@ for gi, g in enumerate(geos):
     if g['type'] == 0:
         P, N, C, I = weld(g['P'], g['N'], g['C'], g['I'])
         t = obj_target.get(name)
-        if t and g['rig'] == 0: I = simplify(P, I, t)
+        if t and (g['rig'] == 0 or name == 'thread'): I = simplify(P, I, t)
         I, (P, N, C) = compact(I, P, N, C)
         o.update(P=P, N=N, I=I, C=C)
         cen = P.mean(0)
@@ -182,12 +186,12 @@ for gi, g in enumerate(geos):
     if g['type'] != 1: continue
     name = g['name']; kw = {}
     if name == 'hair':
-        kw = [dict(every=11, nseg=9, width=.0011), dict(every=1, nseg=10, width=.00022), dict(every=1, nseg=4, width=.00011)][hair_i]; hair_i += 1
+        kw = [dict(every=12, nseg=8, width=.0012), dict(every=1, nseg=10, width=.00022), dict(every=1, nseg=4, width=.00011)][hair_i]; hair_i += 1
     elif name == 'lash': kw = dict(every=1, nseg=5, width=.00016, tube=True)
     elif name == 'brow': kw = dict(every=1, nseg=4, width=.000075)
     elif name == 'rope': kw = dict(every=1, nseg=12, width=.00090, tube=True, taper=False)
     else:  # 紙（羽の枝と緩衝材）
-        r = float(g['P'][:, 3].max()); kw = dict(every=1, nseg=3, width=r * 2, tube=r > .0005)
+        r = float(g['P'][:, 3].max()); kw = dict(every=1, nseg=2, width=r * 2, tube=r > .0005)
     V, T, N, C, I = ribbonize(g, **kw)
     m = dict(name=f'{name}_{gi}', mat=name, rig=g['rig'], P=V, N=N, I=I, C=C)
     if name == 'hair': m['T'] = T
@@ -210,12 +214,14 @@ def icosa(sub):
         V = np.array(V, np.float32); I = np.array(J, np.uint32)
     return V.astype(np.float32), I
 OCT_P = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], np.float32)
+TET_P = unit(np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], np.float32)).astype(np.float32)
+TET_I = np.array([[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]], np.uint32)
 OCT_I = np.array([[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]], np.uint32)
 spheres = []
 for gi, g in enumerate(geos):
     if g['type'] != 2 or g['owner'] >= 0: continue
     name = g['name']; S = g['P']; C = g['C']
-    V, I = icosa(0) if name in ('pearl', 'brass') else (OCT_P, OCT_I)
+    V, I = icosa(0) if name == 'brass' or (name == 'pearl' and np.median(S[:, 3]) > .0028) else ((OCT_P, OCT_I) if name == 'pearl' else (TET_P, TET_I))
     s = dict(name=f'{name}_{gi}', mat=name, rig=g['rig'], P=V, I=I, T=S[:, :3].copy(), S=S[:, 3].copy(), C=C)
     if name != 'skyStar':
         nv = unit(np.array([0, 1.8, 2.0], np.float32) - S[:, :3])
@@ -249,7 +255,7 @@ def smooth(E, I, n, it, w=(.6, .6, .6)):
     return E.astype(np.float32)
 
 # ---------------------------------------------------------------- 書き出し
-def u16(a): return np.clip(a * 65535 + .5, 0, 65535).astype(np.uint16)
+def u16(a): return np.clip(np.nan_to_num(a) * 65535 + .5, 0, 65535).astype(np.uint16)
 def pad4(a): return np.concatenate([a, np.ones((len(a), 4 - a.shape[1]), a.dtype)], 1)
 def alb_attr(base, metal): return (np.clip(np.concatenate([np.sqrt(np.clip(base, 0, 1)), metal[:, None]], 1), 0, 1) * 255 + .5).astype(np.uint8)
 g_ = GLB(); g_.j['asset']['generator'] = 's05-export'
@@ -257,6 +263,10 @@ g_.j['materials'].append(dict(name='baked', doubleSided=True, pbrMetallicRoughne
 g_.ext.add('KHR_materials_unlit')
 tri = {}
 def add(name, P, N, I, color, extras, T=None, alb=None, inst=None, count=1):
+    bad = ~np.isfinite(P).all(1)
+    if bad.any():
+        print('non-finite vertices', name, int(bad.sum())); I = I[~bad[I].any(1)]; P = np.where(bad[:, None], 0, P)
+    N = np.nan_to_num(N)
     attrs = dict(POSITION=g_.attr(P.astype(np.float32), minmax=True))
     attrs['NORMAL'] = g_.attr(np.clip(np.round(unit(N) * 127), -127, 127).astype(np.int8), normalized=True)
     attrs['COLOR_0'] = g_.attr(color, normalized=True)
@@ -314,7 +324,7 @@ for o in objs:
         add(o['name'], o['P'], o['N'], o['I'], u16(col), ex, alb=alb, inst=inst_attrs(T, q, s, ic), count=ni)
     else:                    # 配置される球の集まり → 1 つの大きなインスタンス群に展開
         S = o['S']; Ts = []; Ss = []; Cs = []
-        V, I = (icosa(2) if name == 'glow' else (OCT_P, OCT_I))
+        V, I = (icosa(1) if name == 'glow' else (TET_P, TET_I))
         for x, a in zip(X, A):
             sc = np.linalg.norm(x[0])
             Ts.append(S[:, :3] @ x[:3] + x[3]); Ss.append(S[:, 3] * sc)

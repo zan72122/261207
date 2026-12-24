@@ -93,7 +93,7 @@ int main(int argc,char**argv){
     if(a.kind==1){out[i]=B.radiance(p,n,a.rig,rng,true);}
     else if(a.kind==2){out[i]=w.s.env?w.s.env(n):vec3(0);}
     else{unsigned mask=a.kind==3?1u:3u; // kind 3: hair (no self-shadowing by curves)
-      vec3 E=B.direct(p,n,a.rig,mask,rng,-1,9);Frame fr(n);vec3 ind(0);const int K=32;for(int k=0;k<K;k++){float u=(k+rng.f())/K,v=rng.f();float rr=std::sqrt(u);vec3 d=fr.toWorld({rr*std::cos(2*PI*v),rr*std::sin(2*PI*v),std::sqrt(std::max(0.f,1-u))});vec3 L=B.radiance(p+n*.0007f,d,a.rig,rng,false);float mx=maxc(L);if(mx>3)L=L*(3/mx);ind+=L;}
+      vec3 E=B.direct(p,n,a.rig,mask,rng,-1,9);Frame fr(n);vec3 ind(0);const int K=24;for(int k=0;k<K;k++){float u=(k+rng.f())/K,v=rng.f();float rr=std::sqrt(u);vec3 d=fr.toWorld({rr*std::cos(2*PI*v),rr*std::sin(2*PI*v),std::sqrt(std::max(0.f,1-u))});vec3 L=B.radiance(p+n*.0007f,d,a.rig,rng,false);float mx=maxc(L);if(mx>3)L=L*(3/mx);ind+=L;}
       out[i]=E+ind*(PI/K);}
     size_t c=++done;if(c%100000==0){printf("  %zu\n",c);fflush(stdout);}},64);
   F=fopen(argv[5],"wb");fwrite(out.data(),12,out.size(),F);fclose(F);return 0;}
