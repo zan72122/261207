@@ -32,7 +32,7 @@ def bodice():
     ao=.10*np.exp(-((y-.93)/.022)**2)*smooth(.10,.06,x)+.07*np.exp(-np.maximum(y-.70,0)/.02)*(x<.1)+.05*np.exp(-(((x-.105)/.02)**2+((y-.875)/.022)**2)); L=L-ao; H=H-10*ao/.1; C=C-.02*ao/.1
     return V,T,oklch(L,C,H),N
 # ---------------- 脚
-LEG=[(.60,.052,.016,.050,.052),(.55,.060,.018,.051,.053),(.50,.066,.022,.0485,.051),(.45,.0705,.025,.045,.0475),(.40,.075,.0275,.041,.043),(.36,.078,.0285,.0375,.0395),(.335,.0800,.0285,.0368,.0400),(.31,.0812,.025,.0360,.0385),(.27,.083,.016,.0368,.0392),(.235,.0842,.010,.0372,.0398),(.19,.0858,.0075,.0338,.0358),(.14,.0875,.0075,.0282,.0296),(.095,.089,.0095,.0250,.0268),(.05,.09,.012,.0245,.027)]
+LEG=[(.60,.052,.016,.050,.052),(.55,.060,.018,.051,.053),(.50,.066,.022,.0485,.051),(.45,.0705,.025,.045,.0475),(.40,.075,.0275,.041,.043),(.365,.0778,.0285,.0372,.0392),(.335,.0800,.0290,.0352,.0385),(.308,.0812,.0245,.0328,.0352),(.27,.083,.0145,.0360,.0392),(.235,.0842,.0085,.0370,.0405),(.19,.0858,.0070,.0325,.0350),(.14,.0875,.0075,.0282,.0296),(.095,.089,.0095,.0250,.0268),(.05,.09,.012,.0245,.027)]
 def leg_sdf(p): q=p.copy(); q[...,0]=np.abs(q[...,0]); return loft(q[...,[0,1,2]],1,[(y,cx,cz,rx,rz) for y,cx,cz,rx,rz in LEG],2.0)
 def legs():
     f=leg_sdf; V,T=mesh(f,(0,.045,-.05),(.125,.605,.09),.003,False); V=relax(f,V,T,2)
@@ -78,13 +78,13 @@ def skirt_r(v): # v: 0=腰 1=裾。左右の半径と前後の半径
 NP=22
 def skirt_pt(u,v,off=0.):
     """u: 0..1（正面が 0）、v: 0..1。縦ひだは裾ほど深い"""
-    a=2*np.pi*u; rx,rz=skirt_r(v); ph=NP*a; amp=(.0022+.0118*np.power(v,1.1)); s=np.cos(ph+.55*np.sin(ph)); s=np.sign(s)*np.abs(s)**.85
+    a=2*np.pi*u; rx,rz=skirt_r(v); ph=NP*a; amp=(.0022+.0118*np.power(v,1.1)); s=np.cos(ph-.62*np.sin(ph)); s=np.sign(s)*np.abs(s)**.80
     irr=1+.16*np.cos(a*5+1.0)*0+.12*np.cos(a*4); d=amp*irr*s+off; ca,sa=np.sin(a),np.cos(a)
     y=WAIST+(HEM-WAIST)*v-.004*v*np.cos(ph)-.0*v; rx2=rx+d;rz2=rz+d; return np.stack([rx2*ca,y,.026+rz2*sa],-1),s
 def tube(P,F,wrap=True): return P,F
 def grid_faces(nu,nv,wrap_u=True,flip=False):
     i,j=np.meshgrid(np.arange(nu if wrap_u else nu-1),np.arange(nv-1),indexing='xy'); a=j*nu+i;b=j*nu+(i+1)%nu;c=(j+1)*nu+(i+1)%nu;d=(j+1)*nu+i; q=np.stack([a,b,c,d],-1).reshape(-1,4); return q[:,::-1] if flip else q
-ROWS=[(.225,12,.0125),(.450,10,.0185),(.730,10,.0290)]   # (高さ v, 一周の数, 半径 m)
+ROWS=[(.225,11,.0120),(.450,11,.0175),(.725,11,.0240)]   # (高さ v, 一周の数, 半径 m)
 def flake_poly(R,k):
     """六角の雪の結晶の輪郭（平らな図形）。枝は 60 度"""
     import manifold3d as m3
@@ -98,11 +98,11 @@ def flake_poly(R,k):
     h=np.array([[np.sin(np.pi/3*j+np.pi/6),np.cos(np.pi/3*j+np.pi/6)] for j in range(6)])[::-1]*R*.20; return (cs+m3.CrossSection([h])).simplify(R*.004)
 def flakes():
     """雪の結晶の刺しゅう：布から 0.9 mm だけ盛り上がった、閉じた薄い立体。金と銀を交互に、裾ほど大きく、左右対称に並べる"""
-    import manifold3d as m3; G=[[],[]]; H=np.hypot(WAIST-HEM,.13); up=.0011; dn=.0016
+    import manifold3d as m3; G=[[],[]]; H=np.hypot(WAIST-HEM,.13); up=.0014; dn=.0018
     for k,(v0,n,R) in enumerate(ROWS):
         sh=.5 if k%2 else 0.; arc=np.pi*2*sum(skirt_r(v0))/2
         for i in range(n):
-            idx=min(i,(n-(1 if sh else 0)-i)%n); u0=(i+sh)/n; dv=[.0,.035,-.02][k]*np.cos(idx*2.1); r=R*(1+.10*np.cos(idx*1.7+k)); m=flake_poly(r,k).extrude(up+dn).refine_to_length(.0070)
+            idx=min(i,(n-(1 if sh else 0)-i)%n); u0=(i+sh)/n; dv=[.0,.030,-.015][k]*np.cos(idx*2.1); r=R*(1+.08*np.cos(idx*1.7+k)); m=flake_poly(r,k).extrude(up+dn).refine_to_length(.0060)
             def warp(p):
                 p=np.asarray(p,float); u=u0+p[:,0]/arc; v=v0+dv-p[:,1]/H; e=1e-4; q=skirt_pt(u,v)[0]; n_=norm(np.cross(skirt_pt(u+e,v)[0]-q,skirt_pt(u,v+e)[0]-q)); n_=n_*np.sign((n_*(q-[0,.55,.026])*[1,0,1]).sum(1))[:,None]; return q+n_*(p[:,2]-dn)[:,None]
             m=m.warp_batch(warp); g=m.to_mesh(); V=np.asarray(g.vert_properties,float)[:,:3]; T=np.asarray(g.tri_verts).astype(np.int64)

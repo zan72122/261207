@@ -62,8 +62,8 @@ def gloves():
     P=smooth_verts(P,F,.5,2)
     for _ in range(2): P,F,(nail,)=catmull_clark(P,F,[nail])
     N=vnormals(P,F); P=P+N*.0010; from head import cap; P,T,_=cap(P,F,[nail]); N=vnormals(P,T)
-    f=lambda p:loft(p,0,[(.395,.925,.014,.0225,.0215),(.425,.925,.014,.0210,.0185),(.448,.9245,.0145,.0190,.0160)],2.0); Vp,Tp=mesh(f,(.385,.895,-.015),(.460,.955,.045),.0022); Vp=relax(f,Vp,Tp,2)
-    col=lambda P,N: from_oklab(mix(np.broadcast_to(to_oklab(oklch(.865,.050,10)),P.shape),np.broadcast_to(to_oklab(oklch(.78,.075,2)),P.shape),smooth(.35,-.9,N[:,1])*.55))
+    f=lambda p:loft(p,0,[(.395,.925,.014,.0225,.0215),(.424,.9245,.0142,.0155,.0190),(.4365,.9240,.0144,.0108,.0168)],2.0); Vp,Tp=mesh(f,(.385,.895,-.015),(.460,.955,.045),.0022); Vp=relax(f,Vp,Tp,2)
+    col=lambda P,N: from_oklab(mix(np.broadcast_to(to_oklab(oklch(.795,.105,3)),P.shape),np.broadcast_to(to_oklab(oklch(.70,.125,1)),P.shape),smooth(.35,-.9,N[:,1])*.55))
     A=(P,T,col(P,N),N); Np=vnormals(Vp,Tp); A=fused([A,(Vp,Tp,col(Vp,Np),Np)]); return two(*A)
 # ---------------- ティアラ
 def hair_top(d):
@@ -112,9 +112,12 @@ def bow(c,R,size,tail,h):
 def _bow(size,tail,h):
     V,T=mesh(lambda p:bow_sdf(p/size,tail)*size,(0,-(tail+.12)*size,-.40*size),(1.12*size,.72*size,.42*size),h,True); return smooth_verts(V,T,.6,2),T
 def frame_(z,up=(0,1.,0)): z=norm(z); x=norm(np.cross(up,z)); return np.stack([x,np.cross(z,x),z],1)
+def drape(b):
+    """背中のリボンの垂れを、スカートのふくらみに沿わせて外側に置く"""
+    V,T,C,N=b; V=V.copy(); c0=np.array([0,.7110,-.0360]); R=frame_([0,.30,-1.]); lz=((V-c0)@R)[:,2]; v=np.clip((cloth.WAIST-V[:,1])/(cloth.WAIST-cloth.HEM),0,1); a=np.arctan2(V[:,0],-1e-9-np.abs(V[:,2]-.026)-.05); rx,rz=cloth.skirt_r(v); zs=.026-rz*np.sqrt(np.maximum(0,1-(V[:,0]/rx)**2))-.55*(.0022+.0118*v**1.1); t=smooth(.700,.676,V[:,1]); V[:,2]=mix(V[:,2],zs-.0030-lz,t); return V,T,C,vnormals(V,T)
 def bows():
-    zf=float(.0275+.0570); f=bow(np.array([0,.7095,zf+.0040]),frame_([0,.10,1.]),.0330,1.75,.0011); b=bow(np.array([0,.7110,-.0360]),frame_([0,.30,-1.]),.0680,2.55,.0018)
+    zf=float(.0275+.0570); f=bow(np.array([0,.7095,zf+.0040]),frame_([0,.10,1.]),.0330,1.75,.0011); b=bow(np.array([0,.7110,-.0360]),frame_([0,.30,-1.]),.0680,2.55,.0018); b=drape(b)
     K=hair.head_pt([0,6.80,-.80])-hair.C0; d=norm(K); p=hair.C0+d*(hair.Rad(d[None])[0]+hair.vol_(d)+.0165); h=bow(p,frame_(d*[0,.4,1]),.0360,1.5,.0012); return f,b,h
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('gloves',m,gloves,6000,wc=.4,even=64); reg('tiara',m,tiara,(4600,2800)); reg('trims',m,trims,(3000,1500,300)); reg('sash',m,sash,1600); reg('bows',m,bows,(1500,1900,1300))
+    reg('gloves',m,gloves,6000,wc=.4,even=64); reg('tiara',m,tiara,(4600,2800)); reg('trims',m,trims,(3000,1500,300)); reg('sash',m,sash,1600); reg('bows',m,bows,(1500,2300,1300))

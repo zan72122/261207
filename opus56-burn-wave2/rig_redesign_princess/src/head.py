@@ -7,6 +7,9 @@ from body import D, head_pt, head_inv, HEAD
 GEN=json.loads(str(D['genome'])); J={str(n):p for n,p in zip(D['joint_names'],D['joint_pos'])}
 EYE=D['eye_l'][:3].astype(float); EYER=float(D['eye_l'][3])*1.010; UP=D['lash_up'].astype(float); LO=D['lash_lo'].astype(float)
 IRIS=.545*EYER
+def eye_big(V,k=.13):
+    """目のまわりを少し大きくする（肌・目玉・まつ毛に同じ変形をかけるので、すき間は出ない）。遠目でも B4 の目の印象に見えるように"""
+    V=np.asarray(V,float).copy(); c=head_pt(EYE); sg=np.where(V[:,0]<0,-1.,1.); q=V*np.stack([sg,sg*0+1,sg*0+1],1); r=np.hypot(q[:,0]-c[0],q[:,1]-c[1]); f=smooth(.034,.015,r)*smooth(0,.013,q[:,0])*smooth(.050,.075,q[:,2]); q=c+(q-c)*(1+k*f)[:,None]; q[:,0]*=sg; return q
 def cap(P,F,attrs):
     """開いた縁を中心の点でふさぐ"""
     T=tris(F); n=len(P); e=np.concatenate([T[:,[i,(i+1)%3]] for i in range(3)]); k=e[:,0]*n+e[:,1]; r=e[:,1]*n+e[:,0]; o=e[~np.isin(k,r)]; nx={b:a for a,b in o}; add=[];new=[];na=[[] for _ in attrs]
@@ -37,7 +40,7 @@ def paint(Q,lips,ears,mouth,lidm,N):
     t,y,ok=lid(Q,UP); s=np.maximum(0,np.sin(np.pi*sat(t*.80+.12)))**.8; yc=.013+.036*s; d=Q[:,1]-y; m=smooth(-.05,.12,t)*smooth(1.28,.98,t)*ok
     veil=m*smooth(-.012,.004,d)*(1-smooth(yc+.01,yc+.085,d)); L-=.034*veil;C+=.006*veil;H-=6*veil; cr=m*np.exp(-((d-yc)/.0085)**2); L-=.125*cr;C+=.012*cr;H-=6*cr
     th=mix(.008,.017,smooth(.05,.90,t))*smooth(1.12,.99,t); liner=smooth(-.02,.10,t)*smooth(1.10,1.02,t)*(1-smooth(th*.75,th*1.2,d))*smooth(-.045,-.030,d)*ok*.95
-    t2,y2,ok2=lid(Q,LO); d2=Q[:,1]-y2; sh=np.exp(-((d2+.004)/.010)**2)*smooth(.20,.95,t2)*ok2*(t2<1.05); L-=.16*sh;C+=.02*sh;H-=12*sh; bag=np.exp(-((d2+.070)/.020)**2)*smooth(0,.3,t2)*smooth(1,.7,t2)*ok2; L-=.018*bag;H-=8*bag
+    t2,y2,ok2=lid(Q,LO); d2=Q[:,1]-y2; sh=np.exp(-((d2+.004)/.010)**2)*smooth(.20,.75,t2)*ok2*smooth(1.02,.86,t2); L-=.10*sh;C+=.014*sh;H-=8*sh; bag=np.exp(-((d2+.070)/.020)**2)*smooth(0,.3,t2)*smooth(1,.7,t2)*ok2; L-=.018*bag;H-=8*bag
     lab=to_oklab(oklch(L,C,H))
     # 眉
     tb,db=brow(Q); pw=np.exp(-np.abs(db)**4*.9)*smooth(-.05,.13,tb)*smooth(1.05,.95,tb)*(Q[:,2]>.5)*(.93+.07*noise(np.stack([(ax*1.0+Q[:,1]*1.4)*60,ax*6,0*ax],-1))); lab=mix(lab,to_oklab(oklch(.425,.064,52)),sat(pw)*.92)
@@ -62,7 +65,7 @@ def skin():
     SEAM=lambda ax: np.polyval(pf,np.minimum(ax,bx.max() if len(b)>6 else 1)); print('  lip',LIPC.round(3),'w',LIPW.round(3),'nose',NOSET.round(3),'mouth edge',len(b))
     for _ in range(3): Q,F,(P,lips,ears,mouth,lidm)=catmull_clark(Q,F,[P,lips,ears,mouth,lidm])
     N=vnormals(P,F); a,b=fold_push(Q); P=P+N*(a*S*HEAD*1.15)[:,None]-np.array([0,1.,0])*(b*S*HEAD*1.15)[:,None]
-    P,T,(Q,lips,ears,mouth,lidm)=cap(P,F,[Q,lips,ears,mouth,lidm]); N=vnormals(P,T); C=paint(Q,lips,ears,mouth,lidm,N); return P,T,C,N
+    P,T,(Q,lips,ears,mouth,lidm)=cap(P,F,[Q,lips,ears,mouth,lidm]); P=eye_big(P); N=vnormals(P,T); C=paint(Q,lips,ears,mouth,lidm,N); return P,T,C,N
 def eyes():
     """白目と虹彩。目線はわずかに内向き。瞳の上に小さな光を描く"""
     nr,na=150,144; r=EYER*S*HEAD; ir=IRIS/EYER; a0=np.arcsin(ir); th=np.r_[np.linspace(0,a0*1.25,96)[1:],np.linspace(a0*1.25,np.pi*.80,nr-96)[1:]]; a=np.arange(na)/na*2*np.pi; TH,A=np.meshgrid(th,a,indexing='ij')
@@ -76,7 +79,7 @@ def eyes():
     lab=mix(lab,wh,smooth(.985,1.045,t)*front+(~front)); lab=mix(lab,wh,(~front).astype(float))
     for (cx,cy,rr,k) in((.27,.30,.185,1.),(-.32,-.34,.100,.50)): d=np.hypot(q[:,0]/ir-cx,q[:,1]/ir-cy); lab=mix(lab,to_oklab(oklch(.965,.012,85)),smooth(rr*1.10,rr*.86,d)*k*front)
     C=from_oklab(lab); P=[];Ts=[]
-    c=head_pt(EYE); yaw=np.radians(-1.5); R=np.array([[np.cos(yaw),0,np.sin(yaw)],[0,1,0],[-np.sin(yaw),0,np.cos(yaw)]]); V=pos@R.T+c; N=vnormals(V,F)
+    c=head_pt(EYE); yaw=np.radians(-1.5); R=np.array([[np.cos(yaw),0,np.sin(yaw)],[0,1,0],[-np.sin(yaw),0,np.cos(yaw)]]); V=eye_big(pos@R.T+c); N=vnormals(V,F)
     from cloth import two
     return two(V,F,C,N)
 def grid_tri(nr,na):
@@ -87,12 +90,12 @@ def spline(P,t):
 def lashes():
     """上まつ毛：目の縁に沿った 1 枚の立体。目尻ほど長く、3 つの先が外へ跳ねる"""
     n=120; t=np.linspace(.03,1.0,n); L=spline(UP,t); e=norm(EYE); fw=np.array([0,0,1.]);up=np.array([0,1.,0]);out=np.array([1.,0,0]); rad=norm(L-EYE)
-    ln=mix(.009,.047,smooth(.05,.90,t)); pk=np.maximum.reduce([np.maximum(0,1-np.abs(t-c)/w) for c,w in((.46,.075),(.60,.070),(.735,.070),(.86,.065),(.965,.060))]); ln=ln*(.30+.95*pk**1.25*smooth(.32,.52,t)); fan=mix(-.35,1.25,t)[:,None]; d0=norm(fw*.75+out*fan*.75+up*.02); m=9; rows=[]
+    ln=mix(.009,.047,smooth(.05,.90,t)); pk=np.maximum.reduce([np.maximum(0,1-np.abs(t-c)/w) for c,w in((.36,.050),(.47,.050),(.58,.050),(.685,.048),(.785,.046),(.88,.044),(.968,.040))]); ln=ln*(.20+.95*pk**1.35*smooth(.25,.50,t)); fan=mix(-.35,1.25,t)[:,None]; d0=norm(fw*.75+out*fan*.75+up*.02); m=9; rows=[]
     for k in range(m):
         u=k/(m-1); c=L+up*.0035+d0*(ln*u)[:,None]+up*(ln*.85*u**1.6)[:,None]+out*(ln*.18*u*u*np.maximum(fan[:,0],0))[:,None]; th=.0046*(1-u**1.4)+.0010; rows.append((c-rad*(.012*(1-u)),th))
     top=np.stack([c+up*th for c,th in rows]);bot=np.stack([c-up*th*.9 for c,th in rows]); ring=np.concatenate([top,bot[::-1]],0)  # (2m, n, 3)
     M=2*m; V=ring.transpose(1,0,2).reshape(-1,3); F=grid_tri(n,M); a=len(V); V=np.r_[V,ring[:,0].mean(0)[None],ring[:,-1].mean(0)[None]]; F=np.r_[F,np.array([(a,j,(j+1)%M) for j in range(M)]),np.array([(a+1,(n-1)*M+(j+1)%M,(n-1)*M+j) for j in range(M)])]
-    P=head_pt(V); vol=(np.cross(P[F[:,0]],P[F[:,1]])*P[F[:,2]]).sum()
+    P=eye_big(head_pt(V)); vol=(np.cross(P[F[:,0]],P[F[:,1]])*P[F[:,2]]).sum()
     if vol<0: F=F[:,::-1]
     N=vnormals(P,F); from cloth import two
     return two(P,F,np.broadcast_to(oklch(.300,.045,42),P.shape).copy(),N)
@@ -102,4 +105,4 @@ def importance(V):
     return .55+f*(2.6*np.maximum(g((e[0],e[1]+.008),(.026,.026)),g((0,e[1]-.043),(.030,.016)))+.6*g((0,e[1]-.02),(.05,.05)))
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('skin',m,skin,46000,wc=1.0,imp=importance,gw=.24); reg('eyes',m,eyes,16000,wc=2.0,gw=1.2); reg('lashes',m,lashes,1400,gw=.5)
+    reg('skin',m,skin,46000,wc=1.0,imp=importance,gw=.24); reg('eyes',m,eyes,16000,wc=2.0,gw=1.2); reg('lashes',m,lashes,2400,gw=.5)
