@@ -7,7 +7,7 @@ export const U = {
   tState: { value: null }, tMot: { value: null }, tSky: { value: null }, tRefD: { value: null }, tRefL: { value: null }, tFarD: { value: null }, tFarL: { value: null }, tStL: { value: null }, tStN: { value: null },
   uAmb: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.4, .4, .5)) }, uSun: { value: SUN }, uSunC: { value: lightcol(.085, 64, 2.02) }, uLampC: { value: new THREE.Vector3(1.654, .877, .294) },
   uWv: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uWvC: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uMg: { value: new THREE.Vector4(0, 0, 0, 0) }, uMgC: { value: new THREE.Vector3(1, .5, .5) }, uHold: { value: 0 },
-  uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uBz: { value: new THREE.Vector4(0, 0, 0, 1) }, uBk: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoon: { value: new THREE.Vector3(-.225, .50, -1).normalize() }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
+  uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uBz: { value: new THREE.Vector4(0, 0, 0, 1) }, uBk: { value: new THREE.Vector4(0, 0, 0, 0) }, tCloud: { value: null }, uMoon: { value: new THREE.Vector3(-.225, .50, -1).normalize() }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
 };
 const v3 = c => `vec3(${c.x.toFixed(5)},${c.y.toFixed(5)},${c.z.toFixed(5)})`;
 export const COMMON = /* glsl */`
@@ -26,7 +26,7 @@ vec3 skyTex(vec3 d,float lod){float v=(90.-asin(clamp(d.y,-1.,1.))*180./PI)/95.;
 vec2 panoUV(vec3 d,float el0,float el1){float a=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.))*180./PI;return vec2(.5+a/(2.*PI)+.07*sin(a),1.-pow(clamp((el-el0)/(el1-el0),0.,1.),.7));}
 vec3 hazeCol(vec3 d){vec3 q=normalize(vec3(d.x,max(.035,d.y*.35+.03),d.z));return skyTex(q,5.)*vec3(.80,.955,1.19)*.92*uSkyT;}
 // [bear] the cloud of powder snow blown out by the sneeze: a billowing, flattened ball (uBz: centre, radius) that rolls down over the town. uBk: x density, y how far it has been torn into wisps, z clock
-float billow(vec3 q){float a=vnoise3(q);vec3 k=vec3(q.x*.80-q.z*.60,q.y,q.x*.60+q.z*.80);k=vec3(k.x*.8+k.y*.6,k.y*.8-k.x*.6,k.z)*2.07;return .66*a+.34*vnoise3(k+a*.9+5.);}
+uniform highp sampler3D tCloud;float billow(vec3 q){return textureLod(tCloud,q/12.,0.).r;}
 vec3 powder(vec3 c,vec3 w){if(uBk.x<=.001)return c;vec3 r=w-cameraPosition;float T=length(r);vec3 d=r/T;const vec3 S=vec3(1.,1.45,1.);vec3 o=(cameraPosition-uBz.xyz)*S,D=d*S;float A=dot(D,D),b=dot(o,D)/A,R=uBz.w,h=b*b-(dot(o,o)-R*R)/A;if(h<=0.)return c;h=sqrt(h);float t0=max(0.,-b-h),t1=min(T,-b+h);if(t1<=t0)return c;
  float L=(t1-t0)/3.,tr=1.,lit=0.;vec3 mv=vec3(0.,-uBk.z*.32,uBk.z*.10);vec3 sd=normalize(uSun*vec3(1.,1.6,1.));
  for(int i=0;i<3;i++){float t=t0+L*(float(i)+.35);vec3 q=(o+D*t)/R;float rr=length(q),n=billow(q*3.1+mv);float den=smoothstep(.0,.30,n*1.0+(1.-rr)*1.05-.50-uBk.y*(.62-.25*q.y));float s2=billow((q+sd*.12)*3.1+mv);float li=clamp(.50+1.9*(n-s2)+.30*q.y+.18*dot(q,sd),0.,1.);float a=1.-exp(-uBk.x*den*L/170.);lit+=tr*a*li;tr*=1.-a;}

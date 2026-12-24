@@ -23,7 +23,7 @@ async function load() {
   const smoke = new FX.Smoke(80, 6); for (const p of tm.smoke) smoke.add(p, 0); scene.add(smoke.mesh); scene.add(FX.snow(1500)); scene.add(FX.gulls(9)); sparks = new FX.Sparks(420); scene.add(sparks.mesh); if (tm.clocks.length) { clocks = FX.clocks(tm.clocks.map(c => ({ position: c.p, normal: c.n, bounds: [c.r * 2] }))); clocks.set(630); scene.add(clocks.group); }
   // the bear, the slope it lies on, the woods
   const bb = await open(bytes('a_bear').buffer, ['tufts']), bear = BR.build(bb); scene.add(bear); G.tris += bear.tris; G.bear = bear; await step(.72); const at = LD.crest(far), sl = LD.slope(at, PL); scene.add(sl); const fo = LD.forest(at, sl), bw = LD.backWood(bb.m.tufts.g, PL.eye); scene.add(fo, bw); G.tris += sl.geometry.index.count / 3 + 42 * (fo.geometry.instanceCount + bw.n);
-  scene.add(SN.breathFlakes(), SN.breathPuffs()); flakes = SN.sneezeFlakes(born(bb.m.tufts.g, near)); scene.add(flakes); puffs = SN.sneezePuffs(); scene.add(puffs); G.tris += 54 * 2000; hint = SN.crystal(); scene.add(hint);
+  U.tCloud.value = SN.cloudTex(); scene.add(SN.breathFlakes(), SN.breathPuffs()); flakes = SN.sneezeFlakes(born(bb.m.tufts.g, near)); scene.add(flakes); puffs = SN.sneezePuffs(); scene.add(puffs); G.tris += 54 * 3920; hint = SN.crystal(); scene.add(hint);
   await step(.80); await princess(maxA); await step(.94); resize(); G.ready = true; window.__game = api; update(1e-3); for (const m of [flakes, puffs, hint]) m.visible = true; N.uSz.value.x = .5; U.uBk.value.x = .2; render(); N.uSz.value.x = -1; U.uBk.value.x = 0; flakes.visible = puffs.visible = hint.visible = false; await step(1);
   $('#load').classList.add('gone'); setTimeout(() => $('#load')?.remove(), 1600); if (!TEST) { last = performance.now(); requestAnimationFrame(loop); }
 }
@@ -41,7 +41,7 @@ function ambientFrom(img) { const w = 128, h = 32, c = document.createElement('c
 // ------------------------------------------------------------------ size and quality
 let scale = 1; const maxScale = () => Q.has('scale') ? +Q.get('scale') : Math.min(devicePixelRatio || 1, 1.6);
 function resize() { const w = innerWidth, h = innerHeight, s = maxScale() * scale; renderer.setPixelRatio(1); renderer.setSize(Math.round(w * s), Math.round(h * s), false); post.size(Math.round(w * s), Math.round(h * s), Q.has('msaa') ? +Q.get('msaa') : 4); cam.aspect = w / h; }
-addEventListener('resize', () => G.ready && resize()); let ema = 16, lastQ = 0; function quality(ms) { ema = mix(ema, ms, .05); if (G.time - lastQ < 2.5) return; if (ema > 21 && scale > .55) { scale *= .88; lastQ = G.time; resize(); } else if (ema < 13.5 && scale < .999) { scale = Math.min(1, scale * 1.08); lastQ = G.time; resize(); } }
+addEventListener('resize', () => G.ready && resize()); let ema = 16, lastQ = 0; function quality(ms) { if (Q.has('fix')) return; ema = mix(ema, ms, .05); if (G.time - lastQ < 2.5) return; if (ema > 21 && scale > .55) { scale *= .88; lastQ = G.time; resize(); } else if (ema < 13.5 && scale < .999) { scale = Math.min(1, scale * 1.08); lastQ = G.time; resize(); } }
 // ------------------------------------------------------------------ the bear's sleep
 const S = { t: -1, ft: -1, k: 1, n: 0, next: 0, front: 0 }; const slp = { ph: 0, amt: 1, cov: 1 }; const ear = [{ a: 0, t: 9, k: 0 }, { a: 0, t: 9, k: 0 }]; let earIn = 2.6, sniffT = 9, touchT = 99, idle = 0, tick = 0, breathSaid = '', hintT = -4, view = { a: 0, b: 0, ta: 0, tb: 0, in: 0, shake: 0, back: 0 };
 const FREE = 5.9, BURST = 1.72, WAKE = 4.9; // seconds from the touch to the sneeze; when the eyes open a little
@@ -71,7 +71,7 @@ function stepBear(dt) {
   // breath: where it leaves the nose and where it goes
   BR.nosePoint(nw, [3.42, -.12, 0]); BR.nosePoint(nd, [5.4, -.95, 0]); nd.sub(nw).normalize(); ns.crossVectors(nd, tmp.set(0, 1, 0)).normalize(); N.uNo.value.copy(nw); N.uNd.value.copy(nd); N.uNs.value.copy(ns); N.uAmt.value = slp.amt;
   // the cloud
-  const z = U.uBk.value; if (a >= 0 && a < 6.6) { const u = 1 - Math.exp(-a * .72), R = 60 + 690 * (1 - Math.exp(-a * 1.45)) + 60 * a; U.uBz.value.set(mix(S.o.x, cam.position.x, u), mix(S.o.y * (1 - u) ** 1.9, 60, u), mix(S.o.z, cam.position.z, u), R); z.set(S.k * 1.5 * smooth(.12, .85, a) * mix(1, .13, smooth(1.15, 2.2, a)) * (1 - smooth(2.1, 4.6, a)), smooth(1.15, 3.6, a), a, 0); } else z.x = 0;
+  const z = U.uBk.value; if (a >= 0 && a < 6.6) { const u = 1 - Math.exp(-a * .72), R = 60 + 690 * (1 - Math.exp(-a * 1.45)) + 60 * a; U.uBz.value.set(mix(S.o.x, cam.position.x, u), mix(S.o.y * (1 - u) ** 1.9, 60, u), mix(S.o.z, cam.position.z, u), R); z.set(S.k * 1.5 * smooth(.40, 1.15, a) * mix(1, .13, smooth(1.15, 2.2, a)) * (1 - smooth(2.1, 4.6, a)), smooth(1.15, 3.6, a), a, 0); } else z.x = 0;
   S.ft = a >= 0 ? a : S.ft >= 0 && S.ft < 16 ? S.ft + dt : -1; N.uSz.value.x = S.ft; flakes.visible = S.ft >= 0; puffs.visible = S.ft >= 0 && S.ft < 2.6; LD.G.uGu.value.set(a, S.k, 0, 0);
 }
 function burst() { BR.nosePoint(tmp, [3.35, -1.0, 0]); S.o = tmp.clone(); S.d = new V3(.0, -.10, 1).sub(new V3()).normalize(); S.d.set(cam.position.x - S.o.x, cam.position.y - S.o.y, cam.position.z - S.o.z).normalize(); N.uS0.value.copy(S.o); N.uSz.value.set(0, S.k, S.n, 0); S.front = S.o.distanceTo(cam.position) / N.uSpd.value; S.hit = false; snd.choo(S.k); snd.glitter(28, 8); G.log.push(['burst', +G.time.toFixed(2)]); }
