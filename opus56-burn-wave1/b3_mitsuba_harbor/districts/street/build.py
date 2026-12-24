@@ -67,9 +67,9 @@ log('配置',len(placed),[p[0] for p in placed])
 # ================================================================ 街灯
 KX,KY,KH=C.KEY_LAMP;KP=(KX-.80,KY+.10)   # 主光の街灯: 火屋の中心は core/cameras.py の KEY_LAMP、柱はその左後ろ
 LAMPS=[(-1,KP[1]),(1,9.3),(-1,29.6),(1,45.),(-1,64.4),(1,77.),(-1,92.),(1,108.),(-1,125.2),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
-part('lamp',lambda:P.lamp(600.,.13,1.05,3.15,1));part('lampb',lambda:P.lamp(560.,.13,1.05,3.15,2));lamps=[]
+part('lamp',lambda:P.lamp(600.,.13,1.05,3.15,1),files=('parts.py','deco.py'));part('lampb',lambda:P.lamp(560.,.13,1.05,3.15,2),files=('parts.py','deco.py'));lamps=[]
 KA=float(np.hypot(KX-KP[0],KY-KP[1]))
-part('keylamp',lambda:KL.keylamp(1900.,.80623,3.20),files=('keylamp.py',));assert abs(KA-.80623)<1e-4 and KH==3.20,'KEY_LAMP が変わったら keylamp(arm,hz) も直す'
+part('keylamp',lambda:KL.keylamp(1900.,.80623,3.20),files=('keylamp.py','deco.py'));assert abs(KA-.80623)<1e-4 and KH==3.20,'KEY_LAMP が変わったら keylamp(arm,hz) も直す'
 for i,(sd,y) in enumerate(LAMPS):
     if i==0: o.place('keylamp',trans(KP[0],KP[1],ZS(KY))@rotz(np.degrees(np.arctan2(KY-KP[1],KX-KP[0]))),seed=26);lamps.append(KP);continue
     a=yawof(y,sd)-90*sd+(180 if sd>0 else 0);a=np.degrees(np.arctan2(0,-sd))-np.degrees(np.arctan(SX(y+.5)-SX(y-.5)));M=trans(SX(y)+sd*4.60,y,ZS(y))@rotz(a);o.place('lampb' if i%3==1 else 'lamp',M,seed=i);lamps.append((SX(y)+sd*4.60,y))

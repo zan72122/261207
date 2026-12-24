@@ -7,3 +7,4 @@ __pycache__/
 *.exr
 wip/*
 !wip/.gitkeep
+!districts/mountains/relief_baked.npz

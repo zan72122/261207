@@ -160,9 +160,10 @@ def bake(L,rng,split=True,off=.30,scale_=1.):
         g=l['group'] or id(l);V=np.asarray(l['V'],float);F=np.asarray(l['F'])
         if g not in st: u=rng.random();st[g]=0 if u<off else 1 if u<off+.22 else 2 if u<off+.50 else 3
         k=st[g]
-        if k==0: continue
+        if k==0 and not l.get('sky'): continue
         n=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);fr=n[1]<-.6*np.linalg.norm(n) if split else True;pane=len(V)==4 and len(F)==2
         def put(tag,V,F): b=B.setdefault((bool(fr),tag),[[],[],0]);b[0].append(V);b[1].append(np.asarray(F)+b[2]);b[2]+=len(V)
+        if l.get('sky'): put('d',V,F);continue   # 天窓は消さず明るい段に(灯りが枠の奥へ入って俯瞰で半分隠れる分。監査4回目 E3-08)
         if not pane: put('c',V,F);continue
         hi,lo=(('c','c'),('b','a'),('d','b'))[k-1] if fr else (('a','a'),('b','b'),('d','b'))[k-1];t=rng.uniform(.38,.55);q0=V[0]+(V[3]-V[0])*t;q1=V[1]+(V[2]-V[1])*t
         if hi==lo: put(hi,V,F)
