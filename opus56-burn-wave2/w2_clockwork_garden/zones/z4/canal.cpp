@@ -11,9 +11,9 @@ static const float LD=-7.8f; // 伝動軸は東岸 7.8 m
 static bool locate(World&W,float al,int&sh,double&off,double margin){ // 伝動軸の上で運河の al に最も近い点
   double best=1e9;for(size_t i=1;i<gCanalShafts.size();i++){auto&S=W.M.S[gCanalShafts[i]];for(double o=std::max(0.,S.lo)+margin;o<=S.hi-margin;o+=.05){dvec3 p=S.p+S.A*o;float a=0;Terrain::canal((float)p.x,(float)p.z,&a);double e=std::fabs(a-al);if(e<best){best=e;sh=S.id;off=o;}}}return best<3;}
 static void canalLine(World&W){Mech&K=W.M;SemScope sc(W,"canal.line-shaft","prop");const Frame3&F=bf();int sp=-1;for(auto&s:gTrunk.spans)if(std::fabs(F.sOf(s.c)-81.02f)<1.5f)sp=K.G[s.gear].shaft;if(sp<0)return;vec3 a0=K.S[sp].p.f();
-  /* 大歯車の軸の奥端 → かみ合い継手 → 東岸を登る */double side=dot(K.S[sp].A,dvec3(F.N))<0?1:-1;int c=K.couple(sp,side*1.50,.25,"canal-line.clutch");K.S[c].r=.12f;K.S[c].name="canal-line.0";vec3 dirC=K.S[c].A.f();float reach=6.5f;K.S[c].hi=reach;vec3 p0=(K.S[c].p+K.S[c].A*(double)reach).f();(void)a0;(void)dirC;
+  /* 大歯車の軸の奥端 → かみ合い継手 → 東岸を登る */double side=dot(K.S[sp].A,dvec3(F.N))<0?1:-1;int c=K.couple(sp,side*1.50,.25,"canal.line-shaft.clutch");K.S[c].r=.12f;K.S[c].name="canal.line-shaft.head";vec3 dirC=K.S[c].A.f();float reach=6.5f;K.S[c].hi=reach;vec3 p0=(K.S[c].p+K.S[c].A*(double)reach).f();(void)a0;(void)dirC;
   std::vector<vec3> P={p0};for(float al:{176.f,149.f,123.f,97.f,70.f,44.f,15.f}){vec3 q=bankP(W,al,LD,0);q.y=bankP(W,al,-5,0).y+2.55f;P.push_back(q);}{CF f=cf(0);vec3 C=f.p-f.t*7.f;vec3 q=C-f.r*10.8f+f.t*1.5f;q.y=46.8f;P.push_back(q);}
-  auto L=K.line(c,reach,P,.05,20,"canal-line",.10f);gCanalShafts={c};for(int s:L)gCanalShafts.push_back(s);gCanalLine=L.empty()?-1:L[0];
+  auto L=K.line(c,reach,P,.05,20,"canal.line-shaft",.10f);gCanalShafts={c};for(int s:L)gCanalShafts.push_back(s);gCanalLine=L.empty()?-1:L[0];
   for(size_t i=1;i<gCanalShafts.size();i++){auto&S=K.S[gCanalShafts[i]];bearings(W,S.id,1.3,S.hi-1.3,9.5,IV2,2);for(double o=1.3;o<S.hi;o+=3){vec3 p=(S.p+S.A*o).f();block(p.x,p.z,1.0f);}}bearing(W,c,3.4,W.T.h((float)(K.S[c].p.x+K.S[c].A.x*3.4),(float)(K.S[c].p.z+K.S[c].A.z*3.4)),IV2,2);}
 static GearStyle gs(int look,int body,float w,int lod=2){GearStyle g;g.look=look;g.body=body;g.width=w;g.lod=lod;return g;}
 // ---- 水車：伝動軸から傘歯車で岸へ
