@@ -79,7 +79,7 @@ def cloth2(name, w=1., d=1., h=1., mat='cloth_cream', var=0, step=2, thick=.014)
     P = np.load(cache('cloth_lib.npz'))[f'{name}{var}']; i = np.unique(np.r_[np.arange(0, P.shape[0], step), P.shape[0] - 1]); j = np.unique(np.r_[np.arange(0, P.shape[1], step), P.shape[1] - 1]); P = P[np.ix_(i, j)] * [w, d, h]; n = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9; A, B = P + n * thick / 2, P - n * thick / 2; a, b = P.shape[:2]; I = np.arange(a * b).reshape(a, b); e = np.concatenate([I[:-1, 0], I[-1, :-1], I[1:, -1][::-1], I[0, 1:][::-1]]); e2 = np.roll(e, -1); return grid(A, mat=mat) + grid(B, flip=True, mat=mat) + K.quads(np.concatenate([A.reshape(-1, 3), B.reshape(-1, 3)]), np.stack([e, e2, e2 + a * b, e + a * b], -1), names=[mat])
 # ---------- 水道橋（天端 z=0、下は地中へ）----------
 BAY, PW = 7.6, 2.2; RB = (BAY - PW) / 2; SP = -6.6; RS = 1.15; SX = 1.9
-def aq_pier(seed, top=-3.25, ragged=0., H=17.):
+def aq_pier(seed, top=-3.25, ragged=0., H=19.):
     """橋脚。top より上は無い。ragged: 上端の崩れの幅 m"""
     r = np.random.default_rng(seed); s = r.uniform(-1, 1); kp = (lambda x, z: z < top - ragged * (.5 + .5 * math.sin(x * 2.3 + seed)) - .35 * ragged * s * x) if ragged else None
     m = [fill(r, -PW / 2, PW / 2, SP, top, 2.5, .44, .8, keep=kp, tumble=5.), fill(r, -PW / 2 - .10, PW / 2 + .10, -H, SP - .30, 2.7, .50, .95, keep=kp, tumble=5.)]
@@ -96,7 +96,7 @@ def aq_span(seed, kind='ok', holes=.03):
         if kind == 'notop': return z < -3.0 or (sg * x > c + jag(x) * .5 + max(0, z + 3) * .35 and not (z > -.7 and sg * x < c + 1.6))
         if kind == 'bare': return z < -3.05 + .3 * jag(x)
         if kind == 'crown': return abs(x - c) > 1.35 + (z - SP - RB) * .55 + .35 * jag(x + z) and z < -.6 + .4 * jag(x * 1.3)
-        if kind == 'horn': return abs(x) > BAY / 2 - .9 - max(0, -(z + 3.4)) * .42 + .2 * jag(x + z * 2) and z < -2.6 + 1.1 * sg * np.sign(x) + .4 * jag(x)
+        if kind == 'horn': return abs(x) > BAY / 2 - .9 - max(0, -(z + 3.4)) * .42 + .2 * jag(x + z * 2) and z < -4.3 + 1.1 * sg * np.sign(x) + .4 * jag(x)
         return True
     top_ok = kind not in ('bare', 'horn'); hb = arch_hole(0, SP, RB + .56); m = [ring(r, 0, SP, RB, RB + .58, 2.02, 17, keep=keep)]
     m.append(fill(r, -BAY / 2, BAY / 2, SP, -3.25, 1.92, .42, .85, [hb], keep, tumble=6.)); m.append(fill(r, -BAY / 2, BAY / 2, -3.25, -2.98, 2.3, .27, 1.1, (), keep))
@@ -108,8 +108,9 @@ def aq_span(seed, kind='ok', holes=.03):
     if kind == 'patch': m.append(fill(r, -RB + .02, RB - .02, -12, SP + 1.6, 1.3, .16, .34, [lambda z: [(-.75, .75)] if z < SP - .6 else []], lambda x, z: abs(x) < math.sqrt(max(RB ** 2 - max(z - SP, 0) ** 2, 0)) - .16, 'adobe_dark', .008, .006, layers=1))
     return join(m)
 # ---------- 太鼓橋（x が橋の向き、z=0 が水面）----------
-def bridge(r, base=.95, rise=2.45, L=14., hw=1.35):
-    dk = lambda x: base + rise * (.5 + .5 * np.cos(np.pi * np.clip(x / (L / 2), -1.12, 1.12))); ri = 2.75; zs = base - 1.05; m, parts = [], []; X = np.linspace(-L / 2 - .4, L / 2 + .4, 60)
+def bridge(r, zw=.95, ze=.95, rise=2.45, L=14., hw=1.35):
+    base = (zw + ze) / 2; dk = lambda x: base + (ze - zw) / 2 * np.clip(x / (L / 2), -1, 1) + rise * (.5 + .5 * np.cos(np.pi * np.clip(x / (L / 2), -1, 1)))  # 両たもとの地面の高さに合わせる
+    ri = 2.75; zs = base - 1.05; m, parts = [], []; X = np.linspace(-L / 2 - .4, L / 2 + .4, 60)
     top = lambda z: [(-99, X[dk(X) - .16 > z][0]), (X[dk(X) - .16 > z][-1], 99)] if (dk(X) - .16 > z).any() else [(-99, 99)]
     m += [ring(r, 0, zs, ri, ri + .40, 2 * hw + .10, 19, mat='rock_pale')] + [ring(r, s * 4.75, zs + .35, .62, .86, 2 * hw + .06, 9) for s in (-1, 1)]
     m.append(fill(r, -L / 2 - .3, L / 2 + .3, base - 2.7, base + rise, 2 * hw, .27, .62, [arch_hole(0, zs, ri + .38)] + [arch_hole(s * 4.75, zs + .35, .84) for s in (-1, 1)] + [lambda z: top(z + .14)], mat='adobe_pale', cham=.02, jit=.007))
@@ -140,7 +141,7 @@ def pavilion(r):
     for x in (4.2, 6.0): m += [cyl(.09, dz + 2.8, 8, mat='wood_dark').move(x, y, -2.9) for y in (-.62, .62)]
     m += [box(.16, 2 * hw, .18, .02, 'wood_dark').move(x, 0, dz - .24) for x in (-hw + .1, 0, hw - .1)] + [box(5.4, .12, .14, .02, 'wood_dark').move(hw + 2.4, y, dz - .20) for y in (-.62, .62)]
     n = 25; w = 2 * hw / n; m.append(blocks([(0, -hw + (i + .5) * w, dz - .035) for i in range(n)], [(2 * hw + r.uniform(-.03, .08), w - .012, .07) for _ in range(n)], r, .008, .003, 'wood', .16))
-    k = 26; m.append(blocks([(hw + .1 + (i + .5) * .20, r.normal(0, .015), dz - .03) for i in range(k)], [(.188, 1.62 + r.uniform(-.05, .05), .06) for _ in range(k)], r, .008, .004, 'wood', .2)); fix = [7, 8, 17]; m.append(blocks([(hw + .1 + (i + .5) * .20, 0, dz + .012) for i in fix], [(.19, 1.70, .03)] * 3, r, .006, .003, 'wood_pale', .1))
+    k = 24; m.append(blocks([(hw + .1 + (i + .5) * .20, r.normal(0, .015), dz - .03) for i in range(k)], [(.188, 1.62 + r.uniform(-.05, .05), .06) for _ in range(k)], r, .008, .004, 'wood', .2)); fix = [7, 8, 17]; m.append(blocks([(hw + .1 + (i + .5) * .20, 0, dz + .012) for i in fix], [(.19, 1.70, .03)] * 3, r, .006, .003, 'wood_pale', .1))
     c = hw - .18; H = 2.35
     for x, y in ((-c, -c), (0, -c), (c, -c), (-c, c), (0, c), (c, c), (-c, 0)): m += [lathe([(1e-4, 0), (.15, 0), (.15, .12), (.10, .20), (.085, 1.0), (.095, H - .4), (.15, H - .22), (.15, H), (1e-4, H)], 8, 'plaster_rose').move(x, y, dz)]
     m += [box(2 * c + .3, .16, .20, .02, 'wood').move(0, y, dz + H) for y in (-c, c)] + [box(.16, 2 * c + .3, .20, .02, 'wood').move(x, 0, dz + H) for x in (-c, c)]
@@ -148,7 +149,7 @@ def pavilion(r):
     for sx in (-1, 1): m += [fr.move(sx * c / 2, y, dz + H - .62) for y in (-c, c)] + [fr.rot('z', 90).move(-c, sx * c / 2, dz + H - .62)]
     m += [K.lattice(c - .2, .46, .17, .022, .035, mat='wood').move(sx * c / 2, c, dz + .06) for sx in (-1, 1)] + [K.lattice(c - .2, .46, .17, .022, .035, mat='wood').rot('z', 90).move(-c, sx * c / 2, dz + .06) for sx in (-1, 1)] + [K.lattice(c - .2, .46, .17, .022, .035, mat='wood').move(c / 2, -c, dz + .06)]
     m += [box(c - .1, .09, .06, .015, 'wood').move(sx * c / 2, c, dz + .54) for sx in (-1, 1)] + [box(.09, c - .1, .06, .015, 'wood').move(-c, sx * c / 2, dz + .54) for sx in (-1, 1)] + [box(c - .1, .09, .06, .015, 'wood').move(c / 2, -c, dz + .54)]
-    m.append(roof4(2.95, 1.75, 'tile_rose').move(0, 0, dz + H + .17)); zt = dz + H + 1.75; m += [cyl(.30, .34, 8, mat='plaster').move(0, 0, zt), dome(.36, 'onion', mat='tile_turq', n=20, rings=12, ribs=8, finial='gold').move(0, 0, zt + .32)]
+    m.append(roof4(2.95, 1.75, 'copper').move(0, 0, dz + H + .17)); zt = dz + H + 1.75; m += [cyl(.30, .34, 8, mat='plaster').move(0, 0, zt), dome(.36, 'onion', mat='plaster_rose', n=20, rings=12, ribs=8, finial='gold').move(0, 0, zt + .32)]
     for i, (x, y) in enumerate(((-c, -c), (c, -c), (-c, c), (c, c))):
         X, Y = x * 1.24, y * 1.24; z = dz + H - .38; m += [tube([(X, Y, z + .48), (X, Y, z + .80)], .008, 4, 'iron'), lantern(.46).move(X, Y, z)]; parts.append(dict(name=f'lamp{i}', type='lamp', pos=(X, Y, z + .22), size=(.26, .46, .26), interact=dict(pos=(x, y, dz), action='light')))
     for i, (x, y, a, mt) in enumerate(((-c + .12, c - .55, 90, 'cloth_cream'), (c - .60, c - .08, 0, 'cloth_rose'), (-c + .5, c - .08, 0, 'cloth_cream'))): m.append(cloth2('curtain', .75, .7, 2.05, mt, i).rot('z', a).move(x, y, dz + H - .05))
@@ -234,17 +235,17 @@ def sarai(r, W=20., D=18.5, H=4.4):
     m.append(gate(r, parts)); return join(m), parts, dict(W=W, D=D, court=(ax - .3, b0 + .3, b1 - .3), fountain=cy, ix=ix, y0=y0, y1=y1)
 def gate(r, parts, GW=7.0, GH=10.6):
     """彩りタイルの塔門: 深い尖頭の窪み、鍾乳飾り、三重の額縁、星形の浮き出し、両脇の細い塔"""
-    m = []; iw, ih = 4.5, 7.7; y0 = -1.45
-    m.append(wall(GW, GH, 1.45, [dict(x=0, z=0, w=iw, h=ih, kind='pointed', n=24)], 'plaster').move(0, y0 + .725, 0)); m.append(wall(GW, GH - .5, .55, [dict(x=0, z=0, w=2.7, h=3.9, kind='pointed', n=18), dict(x=0, z=4.55, w=1.5, h=1.7, kind='pointed', n=14)], 'plaster_rose').move(0, .275, 0))
+    m = []; iw, ih = 4.5, 7.7; y0 = -1.42
+    m.append(wall(GW, GH, 1.42, [dict(x=0, z=0, w=iw, h=ih, kind='pointed', n=24)], 'plaster').move(0, y0 + .71, 0)); m.append(wall(GW, GH - .5, .55, [dict(x=0, z=0, w=2.7, h=3.9, kind='pointed', n=18), dict(x=0, z=4.55, w=1.5, h=1.7, kind='pointed', n=14)], 'plaster_rose').move(0, .275, 0))
     ao, bo = K.arch_outline(iw, ih, 'pointed', 24), K.arch_outline(iw + 1.0, ih + .52, 'pointed', 24)
     f = lambda b, d, mt, off: frame(iw + 2 * off, ih + off, 'pointed', b, d, mt, 24)
-    m += [f(.16, .10, 'gold', 0).move(0, y0 - .03, 0), f(.34, .07, 'tile_turq', .16).move(0, y0 - .02, 0), f(.10, .11, 'plaster_saffron', .50).move(0, y0 - .03, 0)]
+    m += [f(.16, .10, 'gold', 0).move(0, y0 - .03, 0), f(.34, .07, 'tile_turq', .16).move(0, y0 - .025, 0), f(.10, .11, 'plaster_saffron', .50).move(0, y0 - .03, 0)]
     bw = [(.44, 'tile_blue', .08), (.12, 'gold', .12), (.0, '', 0)]; X = GW / 2
-    for s in (-1, 1): m += [box(.46, .08, GH - .4, mat='tile_blue').move(s * (X - .25), y0 - .04, .1), box(.09, .12, GH - .4, mat='gold').move(s * (X - .52), y0 - .05, .1)]
-    m += [box(GW, .08, .50, mat='tile_blue').move(0, y0 - .04, GH - .62), box(GW - .9, .12, .09, mat='gold').move(0, y0 - .05, GH - .74), box(GW - 1.1, .08, .62, mat='tile_rose').move(0, y0 - .04, GH - 1.42), box(GW - .9, .12, .07, mat='gold').move(0, y0 - .05, GH - 1.52)]
-    q = np.linspace(-X + .95, X - .95, 11); m += [rep(star(.24, .05, mat='tile_turq'), [(x, y0 - .08, GH - 1.10) for x in q], None, .1, r), rep(star(.11, .08, mat='gold'), [(x, y0 - .10, GH - 1.10) for x in q])]
-    z = np.arange(.5, GH - 1.6, .62); S = [(s * (X - .25), y0 - .08, k) for s in (-1, 1) for k in z]; m += [rep(star(.17, .05, mat='tile_turq'), S, None, .1, r), rep(star(.07, .08, mat='gold'), S)]
-    g = [(x, y0 - .02, k) for i, k in enumerate(np.arange(5.0, GH - 1.75, .40)) for x in np.arange(-X + .82 + (i % 2) * .2, X - .75, .40)]; g = [p for p in g if not K.inside(bo, np.array([[p[0], p[2]]]))[0] and not K.inside(bo, np.array([[p[0] + .17 * np.sign(-p[0]), p[2] - .17]]))[0]]; m += [rep(star(.185, .05, 8, .70, 'tile_turq'), g, None, .15, r), rep(star(.08, .07, 6, .6, 'plaster_saffron'), g)]
+    for s in (-1, 1): m += [box(.46, .10, GH - .4, mat='tile_blue').move(s * (X - .25), y0 - .01, .1), box(.09, .12, GH - .4, mat='gold').move(s * (X - .52), y0 - .05, .1)]
+    m += [box(GW, .10, .50, mat='tile_blue').move(0, y0 - .01, GH - .62), box(GW - .9, .12, .09, mat='gold').move(0, y0 - .05, GH - .74), box(GW - 1.1, .10, .62, mat='tile_rose').move(0, y0 - .01, GH - 1.42), box(GW - .9, .12, .07, mat='gold').move(0, y0 - .05, GH - 1.52)]
+    q = np.linspace(-X + .95, X - .95, 11); m += [rep(star(.25, .05, mat='pool'), [(x, y0 - .06, GH - 1.10) for x in q], None, .1, r), rep(star(.12, .08, mat='gold'), [(x, y0 - .07, GH - 1.10) for x in q])]
+    z = np.arange(.5, GH - 1.6, .62); S = [(s * (X - .25), y0 - .06, k) for s in (-1, 1) for k in z]; m += [rep(star(.19, .05, mat='pool'), S, None, .1, r), rep(star(.08, .08, mat='gold'), S)]
+    g = [(x, y0 - .02, k) for i, k in enumerate(np.arange(5.0, GH - 1.75, .40)) for x in np.arange(-X + .82 + (i % 2) * .2, X - .75, .40)]; g = [p for p in g if not K.inside(bo, np.array([[p[0], p[2]]]))[0] and not K.inside(bo, np.array([[p[0] + .17 * np.sign(-p[0]), p[2] - .17]]))[0]]; m += [rep(star(.195, .06, 8, .70, 'pool'), g[::2], None, .18, r), rep(star(.195, .06, 8, .70, 'plaster_rose'), g[1::2], None, .15, r), rep(star(.085, .08, 6, .6, 'gold'), g)]
     # 鍾乳飾り: 上へ行くほど前へせり出す小さな窪みの段
     for i in range(6):
         zz = 6.15 + i * .30; y = -.10 - i * .20; half = 0

@@ -21,9 +21,9 @@ def flags_on(s, z, r, n=4, L=5., mats=('cloth_red', 'cloth_saffron')):
     for k in range(n): a = 360 * k / n + 20; m = K.cyl(.09, L * 1.5, 5, mat='wood').rot('y', 0) + cloth('flag', L, L * .6, L * .45, mats[k % len(mats)], k % 3, 8).move(.05, 0, L * 1.0); q = math.radians(a); s.o.append(m.rot('z', 196).move(r * math.cos(q), r * math.sin(q), z))
 def streams(w, h, out=1., seed=0, foam=6):
     """落ちる水: 太さの違う筋を束ねる。根もとに白い泡"""
-    r = np.random.default_rng(seed); o = []; x = -w / 2; t = np.linspace(0, 1, 8)
-    while x < w / 2:
-        q = r.uniform(.10, .30) * max(1, w ** .5 * .8); e = r.uniform(.85, 1.12); c = np.stack([x + q / 2 + r.normal(0, .05) * t * 2, -out * e * t ** .6, -h * t ** 1.7], -1); o.append(K.tube(c, q * .5 * (1 + .3 * np.sin(t * 9 + x * 3)) * (1 - .35 * t), 5, ['salt', 'plaster_sky', 'pool'][int(r.choice(3, p=[.5, .3, .2]))], squash=.5)); x += q * r.uniform(1.0, 1.7)
+    r = np.random.default_rng(seed); o = []; x = -w / 2; t = np.linspace(0, 1, 9)
+    while x < w / 2: # 幕のように重なる太い筋。下るほど割れて細る
+        q = r.uniform(.28, .62) * max(.8, w ** .5 * .6); e = r.uniform(.88, 1.1); c = np.stack([x + q / 2 + r.normal(0, .07) * t * 2 + .05 * q * np.sin(t * 11 + x * 5), -out * e * t ** .6, -h * t ** 1.7], -1); o.append(K.tube(c, q * .5 * (1 + .16 * np.sin(t * 13 + x * 3)) * (1 - .45 * t ** 2), 6, ['salt', 'plaster_sky', 'pool'][int(r.choice(3, p=[.30, .45, .25]))], squash=.34)); x += q * r.uniform(.62, .95)
     o += [K.dome(r.uniform(.25, .5), 'hemi', .6, 7, 'salt', rings=3).move(r.uniform(-.5, .5) * w, -out * r.uniform(.8, 1.2), -h - .05) for _ in range(foam)]; return join(o)
 def banner(w, h, mat, var=0): return cloth('banner', w, .25 * h, h, mat, var, 9) + K.cyl(.07, w * 1.15, 5, mat='wood').rot('y', 90).move(-w * .575, 0, .03)
 # ---------------------------------------------------------------- 目玉
@@ -41,7 +41,7 @@ def t_moon(H=124, seed=1):
     for q in range(6): s.o.append(K.tube([(R * .38 * math.cos(q * PI / 3) * math.sin(t), R * .38 * math.sin(q * PI / 3) * math.sin(t), z + R * .95 - R * .47 * math.cos(t)) for t in np.linspace(.05, PI - .05, 9)], .022 * R, 5, 'gold'))
     s.o.append(K.cyl(.07 * R, .5 * R, 8, mat='gold', z=z + .1 * R))
     for q in range(8): # 根もとの飛び梁
-        a = np.linspace(0, 1, 9); P = np.stack([0 * a, -(20.5 - 9.8 * a ** .9), 4 + 26 * k * a ** .62 - 2], -1); s.o.append(K.sweep(P, [(-.55, -1.2), (.55, -1.2), (.55, .5), (-.55, .5)], mat='plaster').rot('z', q * 45 + 22.5)); s.o.append((K.box(2.6, 2.6, 13 + 12, .1, 'plaster', z=-12) + K.dome(1.35, 'spire', .8, 8, 'cloth_teal', rings=6).move(0, 0, 13)).move(0, -20.5, 0).rot('z', q * 45 + 22.5))
+        a = np.linspace(0, 1, 9); P = np.stack([0 * a, -(20.5 - 9.8 * a ** .9), 4 + 26 * k * a ** .62 - 2], -1); s.o.append(K.sweep(P, [(-.55, -1.2), (.55, -1.2), (.55, .5), (-.55, .5)], mat='plaster').rot('z', q * 45 + 22.5)); s.o.append((K.box(2.6, 2.6, 13 + 19, .1, 'plaster', z=-19) + K.dome(1.35, 'spire', .8, 8, 'cloth_teal', rings=6).move(0, 0, 13)).move(0, -20.5, 0).rot('z', q * 45 + 22.5))
     return s.mesh()
 def t_star(H=95, seed=2):
     """縦ひだの塔: 星形の断面が段ごとに向きを変え、露台が輪のように巻く"""
@@ -54,7 +54,7 @@ def t_onion(H=76, seed=3):
     """玉葱の塔: 太い八角の胴に、胴より大きなねじり縞の玉葱"""
     s = Shell(seed, 'adobe_pale', 'plaster_rose', 'cloth_teal', lit=.25); k = H / 76.; f = pat(s, 1.5, 3., 1.4, 1, .45, 'pointed', .2, twin=.2)
     s.shaft(28 * k, ngon(8), 9.2, 7.9, 5, door(s, 2.8, 4.6, 0, f), plinth=12, belt=2); s.cornice(1.0, 1.2, corb=16); s.gallery(5.5 * k, 7.6, 12, 2.2, 'horseshoe', .7); s.cornice(.9, .9, corb=0)
-    s.R = 6.6; s.shaft(5 * k, ngon(16), 6.6, 6.6, 1, pat(s, 1.2, 2.8, .9, 2, .1)); s.band(s.z - .4, ngon(16), 6.6, .4, .7, 'roof'); R = 9.0; z = s.z; h = (H - z) / (R * (2.1 + .55)); s.dome(R, 'onion', h * 1.03, 'cloth_teal', 12, .10, twist=.055, n=60, rings=22)
+    s.R = 6.6; s.shaft(5 * k, ngon(16), 6.6, 6.6, 1, pat(s, 1.2, 2.8, .9, 2, .1)); s.band(s.z - .4, ngon(16), 6.6, .4, .7, 'roof'); R = 9.0; z = s.z; h = (H - z) / (R * (2.1 + .55)); s.dome(R, 'onion', h * 1.03, 'cloth_teal', 12, .10, twist=.055, n=60, rings=22, inlay='gold')
     for a in range(4): q = Shell(seed + a, 'plaster', 'plaster_rose', 'copper'); q.shaft(9, ngon(8), 1.5, 1.3, 2, pat(q, .6, 1.6, 1., 3, .1, bars=0)); q.dome(1.6, 'onion', 1, ribs=0, n=12, rings=8); s.o.append(q.mesh().move(8.8, 0, 28 * k).rot('z', 45 + 90 * a))
     return s.mesh()
 def t_spiral(H=66, seed=4):
@@ -93,10 +93,10 @@ def t_pierced(H=80, seed=6):
     s.cap(s.ring(ngon(16)[0] * 6.6, z0 + .2)); s.z = z0 + .2; s.o.append(K.cyl(2.2, 1.6, 12, mat='plaster_rose', z=z0)); s.o.append(K.lathe(K.spline([(1.6, z0 + 1.4), (2.3, z0 + 3.4), (1.7, z0 + 6.5), (.5, z0 + 9.5), (1e-3, z0 + 11)], 12).clip(1e-3), 14, 'lamp_glow')); s.o.append(K.lathe([(.35, z0 + 9), (.28, z0 + 16 * k), (.9, z0 + 17 * k), (1.0, z0 + 17.6 * k), (.3, z0 + 18.5 * k), (.2, z0 + 22 * k), (1e-3, z0 + 22 * k)], 10, 'gold')); s.z = z0 + 21.8 * k; s.finial(max(2, H - s.z)); return s.mesh()
 def t_twinA(H=88, seed=7):
     s = Shell(seed, 'adobe_pale', 'plaster', 'cloth_teal', lit=.27); k = H / 88.; f = pat(s, 1.5, 3.2, 1.2, 1, .4, 'pointed', .22, twin=.15)
-    s.shaft(40 * k, ngon(8), 7.4, 6.4, 7, door(s, 2.6, 4.6, 0, f), plinth=12, belt=3); s.cornice(.9, 1.1, corb=16); s.balcony(.9, 24, 'wall', 0); s.R = 5.6; s.shaft(16 * k, ngon(8, rot=PI / 8), 5.6, 5.0, 3, f); s.cornice(.8, .9, corb=8); s.crenel(16, 1.5, .9, .3, 'round'); s.R = 4.4; s.dome(4.3, 'onion', max(.6, (H - s.z - 4.5 - 2.3) / 9.0), ribs=8, rib=.09, drum=4.5, wins=8, n=48, rings=18); return s.mesh()
+    s.shaft(40 * k, ngon(8), 7.4, 6.4, 7, door(s, 2.6, 4.6, 0, f), plinth=12, belt=3); s.cornice(.9, 1.1, corb=16); s.balcony(.9, 24, 'wall', 0); s.R = 5.6; s.shaft(16 * k, ngon(8, rot=PI / 8), 5.6, 5.0, 3, f); s.cornice(.8, .9, corb=8); s.crenel(16, 1.5, .9, .3, 'round'); s.R = 4.4; s.dome(4.3, 'onion', max(.6, (H - s.z - 4.5 - 2.3) / 9.0), ribs=8, rib=.09, drum=4.5, wins=8, n=48, rings=18, inlay='gold'); return s.mesh()
 def t_twinB(H=88, seed=8):
     s = Shell(seed, 'adobe_pale', 'plaster', 'cloth_teal', lit=.27); k = H / 88.; f = pat(s, 1.5, 3.2, 1.2, 1, .4, 'pointed', .22, twin=.15)
-    s.shaft(46 * k, ngon(8), 7.0, 5.9, 8, door(s, 2.6, 4.6, 0, f), plinth=12, belt=3); s.cornice(.9, 1.1, corb=16); s.balcony(.9, 24, 'wall', 0); s.gallery(6 * k, 4.9, 8, 1.2); s.sec = ngon(8); s.cornice(.8, .8); s.dome(5.0, 'spire', max(.3, (H - s.z - 2.7) / 22.), ribs=8, rib=.07, n=32, rings=14); return s.mesh()
+    s.shaft(46 * k, ngon(8), 7.0, 5.9, 8, door(s, 2.6, 4.6, 0, f), plinth=12, belt=3); s.cornice(.9, 1.1, corb=16); s.balcony(.9, 24, 'wall', 0); s.gallery(6 * k, 4.9, 8, 1.2); s.sec = ngon(8); s.cornice(.8, .8); s.dome(5.0, 'spire', max(.3, (H - s.z - 2.7) / 22.), 'copper', ribs=8, rib=.07, n=32, rings=14); return s.mesh()
 def t_twist(H=72, seed=9):
     """ねじれの塔: 四角い胴が半回転しながら細る"""
     s = Shell(seed, 'plaster_saffron', 'plaster', 'copper', lit=.24); k = H / 72.; s.shaft(6 * k, rect(12, 12, 3, 3), 1, .97, 1, door(s, 2.4, 4.4, 1), plinth=12); s.o.append(K.box(12.4, 12.4, .8, .1, 'plaster', z=s.z - .3))
@@ -112,7 +112,7 @@ def t_step(H=52, seed=10):
         for a in range(4):
             for i in range(int(W / 2.2)): s.o.append(K.box(1.0, .5, .8, mat='adobe_pale').move((i - (int(W / 2.2) - 1) / 2) * 2.2, -W / 2 + .1, s.z + .9).rot('z', 90 * a))
             for i in range(4): x, y = (r.uniform(-.45, .45) * W, -W / 2 + 1.4); s.o.append(K.shrub(r.uniform(.7, 1.3), int(r.integers(9999)), 5, ['leaf_green', 'leaf_silver'][int(r.integers(2))]).move(x, y, s.z + .1).rot('z', 90 * a))
-            s.o.append(cloth('curtain', 2.2, 1., h * .5, 'leaf_green', a % 3, 6).move((r.random() - .5) * W * .6, -W / 2 - .28, s.z + .9).rot('z', 90 * a)) if j in (0, 2) and a % 2 == 0 else None
+            s.o.append(vine(3., h * .5, a, 'leaf_green', 'flower_pink', 6).move((r.random() - .5) * W * .6, -W / 2 - .28, s.z + .9).rot('z', 90 * a)) if j in (0, 2) and a % 2 == 0 else None
         w *= .72
     s.gallery(4.5, w * .62, 8, 0, deep=.4); s.cornice(.5, .5); s.dome(w * .58, 'pointed', max(.4, (H - s.z - w * .3) / (w * .58 * 1.56)), n=20); return s.mesh()
 def t_lotus(H=60, seed=11):
@@ -178,7 +178,7 @@ def t_glass(H=54, seed=18):
 def t_aqua(H=44, seed=19):
     """水の塔: 持ち上げた鉢から水が四方の受け皿へ落ちる"""
     s = Shell(seed, 'plaster', 'plaster_sky', 'cloth_teal', lit=.2); k = H / 44.; s.shaft(26 * k, ngon(8), 6.0, 4.8, 5, door(s, 2.2, 3.8, 0, pat(s, 1.1, 2.4, 1.2, 1, .5, 'pointed', .15)), plinth=12)
-    s.o += [K.arcade(1, 5.4, 26 * k, 1.0, 'pointed', 'plaster', 1.5, 4).move(-6.6, 0, 0).rot('z', 90 * i + 22) for i in range(4)]; z = s.z; s.o.append(K.lathe([(4.6, z - 1), (6.4, z + .4), (9.2, z + 1.4), (9.6, z + 3.4), (9.1, z + 3.4), (8.9, z + 1.9), (2.0, z + 1.6)], 32, 'cloth_teal')); s.o.append(K.lathe([(9.0, z + 3.0), (1e-3, z + 3.0)], 32, 'pool')); s.o.append(K.lathe([(9.25, z + 3.4), (9.75, z + 3.5), (9.75, z + 3.9), (9.2, z + 3.9), (9.0, z + 3.3)], 32, 'gold'))
+    s.o += [K.arcade(1, 5.4, 26 * k - 1.6, 1.0, 'pointed', 'plaster', 1.5, 4).move(-6.6, 0, 0).rot('z', 90 * i + 22) for i in range(4)]; z = s.z; s.o.append(K.lathe([(4.6, z - 1), (6.4, z + .4), (9.2, z + 1.4), (9.6, z + 3.4), (9.1, z + 3.4), (8.9, z + 1.9), (2.0, z + 1.6)], 32, 'cloth_teal')); s.o.append(K.lathe([(9.0, z + 3.0), (1e-3, z + 3.0)], 32, 'pool')); s.o.append(K.lathe([(9.25, z + 3.4), (9.75, z + 3.5), (9.75, z + 3.9), (9.2, z + 3.9), (9.0, z + 3.3)], 32, 'gold'))
     for i in range(4):
         w = streams(2.6, z - 2.6, 2.7, seed + i).move(0, -9.5, z + 3.75); s.o.append((w + K.lathe([(3.6, -12), (3.6, 5), (4.0, 6.6), (3.5, 6.6), (3.3, 5.4), (1e-3, 5.4)], 14, 'plaster').move(0, -12.6, 0) + K.lathe([(3.45, 6.2), (1e-3, 6.2)], 14, 'pool').move(0, -12.6, 0)).rot('z', 90 * i + 22))
     s.z = z + 1.6; s.R = 2; s.gallery(6.5, 2.6, 8, 0, deep=.3); s.sec = ngon(16); s.cornice(.6, .5); s.dome(2.7, 'onion', max(.5, (H - s.z - 1.5) / 5.6), ribs=8, n=32); return s.mesh()

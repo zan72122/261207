@@ -6,3 +6,4 @@ cache/
 wip/
 zones/*/out/geo.npz
 zones/_demo*/
+zones/*/out/geo.tmp.npz

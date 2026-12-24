@@ -33,4 +33,9 @@ def glitter(T, cam, at, s):
 def build(T, cam, at, s, name):
     petals(T); dust(T, np.asarray(cam), s, name); glitter(T, np.asarray(cam), np.asarray(at), s)
     if CFG['haze']: haze(T, cam, s, name)
-def haze(T, cam, s, name): pass
+def haze(T, cam, s, name):
+    """蜃気楼の帯: 熱い砂のすぐ上の空気の層を、浅い角度でだけ空を映す薄い面として砂丘の谷に敷く。
+    見下ろす角度が 1.6 度を超えると透ける（上空からは見えない）。面はゆっくり波打ち、像が縦に揺らぐ"""
+    r = np.linspace(620, 3600, 150); a = np.radians(np.linspace(-50, 50, 700)); X = 3 + r[:, None] * np.sin(a); Y = -61 + r[:, None] * np.cos(a); H = T.height(X, Y); from scipy.ndimage import minimum_filter, gaussian_filter, uniform_filter
+    lo = minimum_filter(H, (7, 11)); Z = np.minimum(gaussian_filter(lo, (4, 7)) + 1.1, 9.) + .16 * np.sin(X * .021 + Y * .034) + .10 * np.sin(X * .047 - Y * .019); ok = Z > H - .3; me = W.grid_mesh('mirage', np.stack([X, Y, Z - (X * X + Y * Y) / (2 * 6.371e6)], -1), {}, wrap=False)
+    m = W.N('mirage'); g = m.n('NewGeometry'); nz = m.n('SeparateXYZ'); m.l(g.outputs['Incoming'], nz.inputs[0]); graz = m.ramp(m.math('ABSOLUTE', nz.outputs[2]), .030, .010); pos = g.outputs['Position']; mp = m.n('Mapping'); m.l(pos, mp.inputs[0]); mp.inputs['Scale'].default_value = (.05, .012, .05); n = m.noise(mp.outputs[0], 1., 3); edge = m.ramp(n, .40, .62); bp = m.n('Bump'); m.set(bp, 'Height', n); m.set(bp, 'Distance', .05); m.set(bp, 'Strength', .12); gl = m.n('BsdfGlossy', i_Roughness=.015); gl.inputs[0].default_value = (*col(.94, .030, 40), 1); m.l(bp.outputs[0], gl.inputs['Normal']); t = m.n('BsdfTransparent'); x = m.n('MixShader'); m.l(m.math('MULTIPLY', m.math('MULTIPLY', graz, edge), .80), x.inputs[0]); m.l(t.outputs[0], x.inputs[1]); m.l(gl.outputs[0], x.inputs[2]); m.l(x.outputs[0], m.out.inputs[0]); me.materials.append(m.m); o = W.link('mirage', me); o.visible_shadow = False; o.visible_diffuse = False

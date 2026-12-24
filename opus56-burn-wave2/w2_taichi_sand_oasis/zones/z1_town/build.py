@@ -24,7 +24,7 @@ def contour(d, a0, a1, c=(0., 21.), n=60):
     return np.array(o)
 GATE = (2.2, -2.6); TOWER = (-18.5, 25.); BATH = (16.2, 14.5); NG = (3.5, 52.); WELL = (2.6, 26.5); YARD = (-7.6, 25.5)
 MAIN = smooth_line([(2.2, -7.5), GATE, (1.2, 3.5), (-1.2, 9.5), (1.4, 16), (.6, 21), WELL, (4.6, 33), (2.8, 39), (3.6, 45), NG, (5.5, 60), (7., 66)]); LA = smooth_line([(-16.8, 14.6), (-11, 11.6), (-5.5, 9.6), (-1.2, 9.5), (5, 9.), (10.5, 7.6), (14, 6.4)]); LB = smooth_line([(.8, 20.5), (-5, 20.3), (-11.5, 20.)]); LC = smooth_line([(4.6, 33), (11, 31.5), (17, 26), (21, 19.5), (21.5, 12), (17, 6)]); PROM = contour(5.4, -152, -28); LD = smooth_line([(2.8, 40), (-6, 41.5), (-14, 38), (-17, 33.5)])
-LANES = [MAIN, LA, LB, LC, PROM, LD]; ALL = np.concatenate(LANES); HW = 1.25
+LANES = [MAIN, LA, LB, LC, PROM, LD]; ALL = np.concatenate(LANES); HW = .98
 def lane_d(x, y): return np.min(np.hypot(ALL[:, 0] - x, ALL[:, 1] - y))
 # ---- 敷地 ----
 RECT = []  # (x,y,yaw,w/2,d/2)
@@ -35,7 +35,7 @@ def hit(a, b, m=.0):
         u = np.array([math.cos(rad(an)), math.sin(rad(an))]); p, q = A_ @ u, B_ @ u
         if p.max() < q.min() or q.max() < p.min(): return False
     return True
-def ok_site(q, gap=.85, lane=HW, shore=3.2):
+def ok_site(q, gap=.38, lane=HW, shore=2.9):
     c = np.r_[corners(q), [[q[0], q[1]]]]; S = TR.shore(c[:, 0], c[:, 1])
     if S.min() < shore: return False
     ca, sa = math.cos(rad(q[2])), math.sin(rad(q[2])); d = ALL - [q[0], q[1]]; u, v = d[:, 0] * ca + d[:, 1] * sa, -d[:, 0] * sa + d[:, 1] * ca
@@ -83,15 +83,24 @@ def town():
     for d, a0, a1 in ((12.2, -172, -8), (17.6, -165, -5), (22.6, -160, -10), (9.4, 165, 200), (9.0, -25, 25)):  # 岸からの距離の輪に、外へ向けて並べる
         c = contour(d, a0, a1, n=130); i = 0
         while i < len(c):
-            x, y = c[i]; fx, fy = out_dir(x, y); w, dp = r.uniform(4.2, 6.0), r.uniform(3.9, 5.1)
+            x, y = c[i]; fx, fy = out_dir(x, y); w, dp = r.uniform(3.9, 5.5), r.uniform(3.7, 4.8)
             if try_house(x - fx * dp / 2, y - fy * dp / 2, face(fx, fy) + r.normal(0, 7), w, dp, x < -7 and r.random() < .6): i += 6
             i += 1
     n = 0
-    for _ in range(2600):  # 残りの隙間と裏手は、道へ向けて投げ入れる
-        if len(HOUSES) >= 34: break
+    for _ in range(6000):  # 残りの隙間と裏手は、道へ向けて投げ入れる
+        if len(HOUSES) >= 33: break
         x, y = r.uniform(-24, 24), r.uniform(8, 50); k = int(np.argmin(np.hypot(ALL[:, 0] - x, ALL[:, 1] - y))); dx, dy = ALL[k] - [x, y]; D = math.hypot(dx, dy)
         if D > 8 or (y < 34 and D > 6.5): continue
-        w, dp = r.uniform(4.0, 5.6), r.uniform(3.8, 4.9); n += try_house(x, y, face(dx, dy) + r.normal(0, 5), w, dp, x < -8 and r.random() < .5)
+        w, dp = r.uniform(3.6, 5.2), r.uniform(3.6, 4.7); n += try_house(x, y, face(dx, dy) + r.normal(0, 5), w, dp, x < -8 and r.random() < .5)
+    g = np.array([(x, y) for x in np.arange(-24, 25, .7) for y in np.arange(-2, 49, .7)]); r.shuffle(g)
+    for lim, siz in ((9., 4.4), (9., 3.7), (11., 3.4)):  # 空き地を総当たりで探し、小さな家で隙間を縫う
+        for x, y in g:
+            if len(HOUSES) >= 32: break
+            k = int(np.argmin(np.hypot(ALL[:, 0] - x, ALL[:, 1] - y))); dx, dy = ALL[k] - [x, y]
+            if math.hypot(dx, dy) > lim or math.hypot(dx, dy) < 2.5 or TR.shore(x, y) < 5: continue
+            yw = face(dx, dy)
+            if any(hit((x, y, yw, siz / 2 - .1, siz / 2 - .2), b, .3) for b in RECT): continue
+            try_house(x, y, yw + r.normal(0, 3), siz * r.uniform(.98, 1.1), siz * r.uniform(.94, 1.02), x < -8 and r.random() < .5)
     print('家', len(HOUSES), '投入', n)
 # ---- 原型（道具・人） ----
 def proto_all():
@@ -289,7 +298,18 @@ def quota():
                     if v and len(pick) < n: pick.append(v.pop(0))
             for i, l in enumerate(pick): Z.mark(kd, f"{zn}/{l['name']}" + (f' {i}' if sum(p['name'] == l['name'] for p in pick) > 1 else ''), l['x'], l['y'], l['z'], l['r'], l['note'])
             print(zn, kd, len(pick), '/', len(q), '種類', len(by))
+if __name__ != '__main__': raise SystemExit
 proto_all(); zf, sc, tb = put_tower(); zg = put_gate(); zb, bb = put_bath(); put_north(); yard(); st = market(); town(); dress(); pave(); waterfront(zg); tower_life(zf, sc, tb); back(zb, bb); lamps(); town_strings()
 for b in HOUSES: log('mid', {'badgir': '風の塔の家', 'dome': '丸屋根の家', 'vault': '蒲鉾屋根の家', 'domes': '双子屋根の家', 'tall': '塔の家', 'bay': '張り出し窓の家', 'dome2': '二階の丸屋根の家'}.get(b.kind, '段の家'), b.x, b.y, b.zf + 2.5, 7)
 for zn in 'abc': q = [b for b in HOUSES if zone(b.x, b.y) == zn][:3]; [log('trace', t, *world(b.x, b.y, b.yaw, u * b.w, -.5 * b.d * v), b.zf + 1., 3) for b, t, u, v in zip(q, ('壁の繕いと煉瓦の露出', '風下に寄せた吹きだまり', '樋の下の雨染み'), (0, -.55, 0), (1, 0, 1))]
 green(); quota(); s = Z.save(); print('敷石', sum(len(Z.place[f'flag_{k}']) for k in range(4)), '人と動物', sum(len(Z.place[n]) for n, p in Z.protos.items() if p['type'] == 'character'))
+
+if 'map' in sys.argv:
+    from PIL import Image, ImageDraw
+    from core.paths import cache
+    S = 14; im = Image.new('RGB', (76 * S, 86 * S), (222, 190, 150)); d = ImageDraw.Draw(im); w = lambda p: ((p[0] + 38) * S, (66 - p[1]) * S); gx, gy = np.meshgrid(np.arange(-38, 38, .5), np.arange(-20, 66, .5)); wt = TR.shore(gx, gy) < 0; [d.rectangle([w((a, b))[0], w((a, b))[1] - S / 2, w((a, b))[0] + S / 2, w((a, b))[1]], fill=(120, 180, 200)) for a, b in zip(gx[wt], gy[wt])]
+    for L in LANES: d.line([w(p) for p in L], fill=(170, 130, 100), width=int(2 * S))
+    for q in RECT: c = corners(q); d.polygon([w(c[i]) for i in (0, 1, 3, 2)], fill=(235, 215, 190), outline=(90, 50, 40)); f0 = world(*q[:3], 0, -q[4]); d.ellipse([w(f0)[0] - 4, w(f0)[1] - 4, w(f0)[0] + 4, w(f0)[1] + 4], fill=(200, 40, 40))
+    for i, b in enumerate(HOUSES): d.text(w((b.x, b.y)), f'{i}{b.kind}', fill=(20, 20, 60))
+    for l in LOG: d.ellipse([w((l['x'], l['y']))[0] - 2, w((l['x'], l['y']))[1] - 2, w((l['x'], l['y']))[0] + 2, w((l['x'], l['y']))[1] + 2], fill=dict(landmark=(255, 0, 0), mid=(0, 120, 255), small=(0, 140, 60), trace=(120, 0, 120), story=(255, 140, 0))[l['kind']])
+    im.save(cache('zv', 'z1_town_map.png'))

@@ -77,7 +77,7 @@ def aqueduct(L, H, ground, t=1.0, bay=3.5, pier=.95, x0=0., seed=0, fix=2):
         x = x0 + bay * (k + .5); g = float(ground(x)); top = H - 1.05
         if top - g > 1.5: ops.append((x, bay - pier, top - B, k)); ho.append((x, 0, bay - pier, top - B, 'arch'))
     o.append(K.wall(L, H - B, t, [dict(x=x - x0 - L / 2, z=0, w=w, h=h, kind='arch', n=16) for x, w, h, k in ops], 'adobe_pale').move(x0 + L / 2, 0, B)); gx = lambda u: np.asarray(ground(u + x0 + L / 2)); hs = [(x - x0 - L / 2, 0, w, h, 'arch') for x, w, h, k in ops]; keep = lambda u, z: z + B > gx(u) - .5
-    o += [facing(L, H - B - .02, hs, .31, .62, .08, seed, 'rock_pale', keep).move(0, -t / 2, B).move(x0 + L / 2), facing(L, H - B - .02, [(-a, b, c, d, e) for a, b, c, d, e in hs], .31, .62, .08, seed + 7, 'rock_pale', lambda u, z: keep(-u, z)).rot('z', 180).move(x0 + L / 2, t / 2, B)]
+    o += [facing(L, H - B - .02, hs, .34, .72, .08, seed, 'rock_pale', keep).move(0, -t / 2, B).move(x0 + L / 2), facing(L, H - B - .02, [(-a, b, c, d, e) for a, b, c, d, e in hs], .34, .72, .08, seed + 7, 'rock_pale', lambda u, z: keep(-u, z)).rot('z', 180).move(x0 + L / 2, t / 2, B)]
     for x, w, h, k in ops:
         for g, y in ((0, -t / 2), (180, t / 2)): o.append(voussoirs(w, h, 'arch', .36, .13, seed + k, 'rock_pale' if k != fix else 'adobe_dark', 17).rot('z', g).move(x, y - (.03 if g == 0 else -.03), B))
         if k == fix:  # 直した跡: 煉瓦の詰めと支えの丸太
@@ -113,7 +113,7 @@ def drape(T, x, y, w, d, yaw, th=.03, mat='carpet', n=14, lift=.02, fringe='rope
     u, v = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(-.5, .5, n), indexing='ij'); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); X, Y = u * w, v * d; r = rng(seed); Z = wrinkle * np.sin(X * 3 + r.uniform(0, 6) + 2 * np.sin(Y * 1.7)) * np.cos(Y * 2.6 + r.uniform(0, 6)); wx, wy = x + X * c - Y * s, y + X * s + Y * c; h = T.height(wx, wy) + lift + np.maximum(Z, -.008); A = np.stack([wx, wy, h + th], -1); B = np.stack([wx, wy, h - .06], -1); m = grid(A, mat=mat) + grid(B, flip=True, mat=mat); I = np.arange(n * n).reshape(n, n); e = np.concatenate([I[:-1, 0], I[-1, :-1], I[1:, -1][::-1], I[0, 1:][::-1]]); e2 = np.roll(e, -1); m = m + K.quads(np.concatenate([A.reshape(-1, 3), B.reshape(-1, 3)]), np.stack([e, e2, e2 + n * n, e + n * n], -1), names=[mat])
     if fringe:
         for i in (0, n - 1):
-            for t in np.linspace(.02, .98, int(d / .12)): k = t * (n - 1); q = np.array([np.interp(k, np.arange(n), A[i, :, j]) for j in range(3)]); g = -1 if i == 0 else 1; e = q + [g * c * .10, g * s * .10, 0]; e[2] = float(T.height(e[0], e[1])) + .02; m = m + tube([q - [0, 0, .01], e], .008, 3, fringe)
+            for t in np.linspace(.02, .98, int(d / .17)): k = t * (n - 1); q = np.array([np.interp(k, np.arange(n), A[i, :, j]) for j in range(3)]); g = -1 if i == 0 else 1; e = q + [g * c * .10, g * s * .10, 0]; e[2] = float(T.height(e[0], e[1])) + .02; m = m + tube([q - [0, 0, .01], e], .008, 3, fringe)
     return m
 def mound(T, x, y, L, w, h, yaw, n=26, m=16, seed=0, mat='sand_pile', tail=2.2):
     """風下に尾を引く吹きだまり（世界座標、地面に溶ける）。yaw=風下の向き"""
@@ -138,10 +138,10 @@ def chest(w=.9, d=.5, h=.5, mat='wood', band='gold'):
     a = np.linspace(0, np.pi, 9); lid = extrude(np.c_[d / 2 * np.cos(a), .16 * np.sin(a)], w, (), mat).rot('x', 90).rot('z', 90).move(-w / 2, 0, h); o = [box(w, d, h, .02, mat), lid.tint(-.08)]
     for x in (-.36, 0, .36): q = np.c_[(d / 2 + .012) * np.cos(a), .172 * np.sin(a)]; o += [box(.06, d + .03, h, .005, band).move(x * w, 0, 0), extrude(q, .06, (), band).rot('x', 90).rot('z', 90).move(x * w - .03, 0, h)]
     return join(o + [box(.12, .03, .14, .01, band).move(0, -d / 2 - .02, h - .09)])
-def cushion(s=.5, seed=0, mat='cloth_red'): m = blob([('ell', (0, 0, .10), (s * .5, s * .5, .12))], .02, .035, mat, lambda P, d: np.maximum(np.maximum(np.abs(P[..., 0]), np.abs(P[..., 1])) - s * .48 + .3 * np.abs(P[..., 2] - .1), d * .3), pad=.05); return m + join([rock(.035, 1, 1, 0, 1, 'cloth_saffron').move(a * s * .47, b * s * .47, .1) for a in (-1, 1) for b in (-1, 1)])
+def cushion(s=.5, seed=0, mat='cloth_red'): m = blob([('ell', (0, 0, .10), (s * .5, s * .5, .12))], .02, .045, mat, lambda P, d: np.maximum(np.maximum(np.abs(P[..., 0]), np.abs(P[..., 1])) - s * .48 + .3 * np.abs(P[..., 2] - .1), d * .3), pad=.05); return m + join([rock(.035, 1, 1, 0, 1, 'cloth_saffron').move(a * s * .47, b * s * .47, .1) for a in (-1, 1) for b in (-1, 1)])
 def bolster(L=.8, r=.13, mat='carpet'): return lathe([(1e-4, 0), (r * .5, .0), (r, .05), (r * 1.05, L / 2), (r, L - .05), (r * .5, L), (1e-4, L)], 14, mat).rot('y', 90).move(-L / 2, 0, r)
 def rolled(L=1.4, r=.16, mat='carpet', n=40): a = np.linspace(0, 2 * np.pi * 3.2, n); q = r * (.25 + .75 * a / a[-1]); c = np.c_[q * np.cos(a), q * np.sin(a)]; i = np.c_[(q - .026) * np.cos(a), (q - .026) * np.sin(a)][::-1]; return extrude(np.concatenate([c, i]), L, (), mat).rot('y', 90).move(-L / 2, 0, r) + join([ring(r * .99, r * 1.05, .03, 16, 'rope').rot('z', 90).move(x * L, 0, r) for x in (-.3, .3)])
-def waterskin(s=.5, mat='wood_dark'): return blob([('ell', (0, 0, -.45 * s), (.24 * s, .18 * s, .42 * s)), ('cap', (0, 0, -.1 * s), (.02 * s, 0, .08 * s), .08 * s, .04 * s), ('cap', (-.16 * s, 0, -.75 * s), (-.25 * s, 0, -.95 * s), .05 * s, .03 * s), ('cap', (.16 * s, 0, -.75 * s), (.25 * s, 0, -.95 * s), .05 * s, .03 * s)], .06 * s, .03 * s, mat) + ring(.03 * s, .07 * s, .03, 10, 'rope').rot('x', 90).move(.01 * s, 0, .02 * s)
+def waterskin(s=.5, mat='wood_dark'): return blob([('ell', (0, 0, -.45 * s), (.24 * s, .18 * s, .42 * s)), ('cap', (0, 0, -.1 * s), (.02 * s, 0, .08 * s), .08 * s, .04 * s), ('cap', (-.16 * s, 0, -.75 * s), (-.25 * s, 0, -.95 * s), .05 * s, .03 * s), ('cap', (.16 * s, 0, -.75 * s), (.25 * s, 0, -.95 * s), .05 * s, .03 * s)], .06 * s, .045 * s, mat) + ring(.03 * s, .07 * s, .03, 10, 'rope').rot('x', 90).move(.01 * s, 0, .02 * s)
 def saddle(mat='cloth_red'):
     """らくだの鞍（前後の木の橋・座布団・房）"""
     o = [cushion(.7, 0, mat).scale(1, 1.2, 1.3).move(0, 0, .22), box(.9, 1.0, .06, .02, 'carpet').move(0, 0, .20)]
@@ -174,10 +174,10 @@ def sheep(seed=0, mat='fur_white', pose='stand', lamb=False):
     else: o.append(blob([('cap', (x, y, z - .1), (x, y - .02 + r.uniform(-.05, .05), .03), .045, .028) for x in (-.12, .12) for y in (-.24, .26)], .01, .022, 'fur_dark'))
     return join(o + [blob([('ell', hd + [k * .058, -.03, .025], (.012, .016, .013))], .01, .008, 'hair_dark', pad=.02) for k in (-1, 1)]).scale(.55 if lamb else 1.)
 def donkey(load=True):
-    z = .86; hd = np.array([.03, -1.02, 1.14]); o = [blob([('ell', (0, 0, z), (.25, .50, .27)), ('ell', (0, -.34, z + .03), (.21, .24, .25)), ('ell', (0, .36, z + .01), (.22, .24, .25)), ('cap', (0, -.44, z + .10), hd + [0, .10, .02], .16, .10), ('ell', hd, (.085, .14, .10)), ('cap', hd + [0, -.08, -.04], hd + [0, -.24, -.13], .072, .058), ('cap', (0, .56, z + .12), (0, .66, z - .32), .025, .035)] + [('cap', hd + [k * .05, .06, .08], hd + [k * .10, .12, .30], .032, .014) for k in (-1, 1)] + [q for x in (-.13, .13) for y in (-.36, .40) for q in (('cap', (x, y, z - .10), (x, y + (.03 if y > 0 else -.02), .40), .095, .045), ('cap', (x, y + (.03 if y > 0 else -.02), .40), (x, y, .05), .045, .05))], .07, .035, 'fur_dark'), blob([('ell', hd + [0, -.23, -.12], (.066, .07, .06))], .02, .02, 'fur_white')] + [blob([('ell', hd + [k * .078, -.04, .03], (.014, .02, .016))], .01, .008, 'hair_dark', pad=.02) for k in (-1, 1)]
-    if load: o += [blob([('ell', (0, .02, z + .14), (.31, .34, .20)), ('cut', (0, .02, z - .28), (.6, .6, .38))], .05, .035, 'cloth_stripe_teal')] + [basket(.23, .40, 'rope', 'dates', 3).move(k * .46, .02, z - .14) for k in (-1, 1)]
+    z = .86; hd = np.array([.03, -1.02, 1.14]); o = [blob([('ell', (0, 0, z), (.25, .50, .27)), ('ell', (0, -.34, z + .03), (.21, .24, .25)), ('ell', (0, .36, z + .01), (.22, .24, .25)), ('cap', (0, -.44, z + .10), hd + [0, .10, .02], .16, .10), ('ell', hd, (.085, .14, .10)), ('cap', hd + [0, -.08, -.04], hd + [0, -.24, -.13], .072, .058), ('cap', (0, .56, z + .12), (0, .66, z - .32), .025, .035)] + [('cap', hd + [k * .05, .06, .08], hd + [k * .10, .12, .30], .032, .014) for k in (-1, 1)] + [q for x in (-.13, .13) for y in (-.36, .40) for q in (('cap', (x, y, z - .10), (x, y + (.03 if y > 0 else -.02), .40), .095, .045), ('cap', (x, y + (.03 if y > 0 else -.02), .40), (x, y, .05), .045, .05))], .07, .045, 'fur_dark'), blob([('ell', hd + [0, -.23, -.12], (.066, .07, .06))], .02, .02, 'fur_white')] + [blob([('ell', hd + [k * .078, -.04, .03], (.014, .02, .016))], .01, .008, 'hair_dark', pad=.02) for k in (-1, 1)]
+    if load: o += [blob([('ell', (0, .02, z + .14), (.31, .34, .20)), ('cut', (0, .02, z - .28), (.6, .6, .38))], .05, .045, 'cloth_stripe_teal')] + [basket(.23, .40, 'rope', 'dates', 3).move(k * .46, .02, z - .14) for k in (-1, 1)]
     return join(o)
-def dog(): return blob([('ell', (0, 0, .46), (.11, .27, .13)), ('ell', (0, -.18, .48), (.10, .14, .14)), ('cap', (0, -.26, .54), (0, -.40, .70), .07, .055), ('ell', (0, -.44, .72), (.055, .085, .06)), ('cap', (0, -.48, .705), (0, -.60, .68), .038, .022), ('cap', (.05, -.40, .74), (.10, -.38, .62), .028, .02), ('cap', (-.05, -.40, .74), (-.10, -.38, .62), .028, .02), ('cap', (0, .24, .50), (0, .46, .56), .028, .016), ('cap', (0, .46, .56), (0, .52, .72), .02, .016)] + [('cap', (x, y, .42), (x, y - .02, .03), .05, .026) for x in (-.06, .06) for y in (-.18, .20)], .04, .02, 'cloth_cream')
+def dog(): return blob([('ell', (0, 0, .46), (.11, .27, .13)), ('ell', (0, -.18, .48), (.10, .14, .14)), ('cap', (0, -.26, .54), (0, -.40, .70), .07, .055), ('ell', (0, -.44, .72), (.055, .085, .06)), ('cap', (0, -.48, .705), (0, -.60, .68), .038, .022), ('cap', (.05, -.40, .74), (.10, -.38, .62), .028, .02), ('cap', (-.05, -.40, .74), (-.10, -.38, .62), .028, .02), ('cap', (0, .24, .50), (0, .46, .56), .028, .016), ('cap', (0, .46, .56), (0, .52, .72), .02, .016)] + [('cap', (x, y, .42), (x, y - .02, .03), .05, .026) for x in (-.06, .06) for y in (-.18, .20)], .04, .028, 'cloth_cream')
 def boat(L=5.2, w=1.25):
     """葦舟: 束ねた葦の筒を並べ、舳先と艫が反り上がる"""
     o = []; t = np.linspace(-1, 1, 30)
@@ -190,7 +190,7 @@ def cart():
     for g in (-1, 1): o += [beam([g * .6, -2.6, .72], [g * .6, 1.1, .92], .10, .12, 'wood_dark')] + [beam([g * .62, y, .9], [g * .72, y, 1.45], .06, .06, 'wood') for y in (-.9, -.3, .3, .95)] + [beam([g * (.64 + .08 * q), -.98, 1.0 + .2 * q], [g * (.64 + .08 * q), 1.03, 1.0 + .2 * q], .035, .13, 'wood') for q in (.2, 1.2, 2.1)] + [cartwheel().move(g * .88, 0, .62)]
     return join(o + [cyl(.055, 1.95, 10, mat='iron').rot('y', 90).move(-.975, 0, .62), beam([-.62, 1.05, 1.05], [.62, 1.05, 1.05], .04, .3, 'wood')])
 def cartwheel(R=.62, n=10): return (ring(R - .10, R, .10, 32, 'wood_dark') + ring(R, R + .02, .11, 32, 'iron') + lathe([(1e-4, -.14), (.09, -.14), (.12, 0), (.09, .14), (1e-4, .14)], 12, 'wood').rot('x', 90) + join([beam([.08 * math.cos(a), 0, .08 * math.sin(a)], [(R - .08) * math.cos(a), 0, (R - .08) * math.sin(a)], .055, .055, 'wood') for a in np.arange(n) * 2 * np.pi / n])).rot('z', 90)
-def bigjar(h=4., seed=0, broken=0., n=48, mat='terracotta', gash=0.):
+def bigjar(h=4., seed=0, broken=0., n=40, mat='terracotta', gash=0.):
     """大壺。厚みのある二重の肌。broken: 口から割れた深さの割合。gash: 胴の欠け"""
     r = rng(seed); p = K.spline([(.05, 0), (.17, .0), (.30, .16), (.39, .42), (.36, .66), (.20, .84), (.155, .90), (.17, .95), (.215, 1.0)], 30); a = np.linspace(0, 2 * np.pi, n, endpoint=False); lim = 1 - broken * (.55 + .45 * np.sin(a * 2 + r.uniform(0, 6)) * .6 + .28 * np.sin(a * 7 + r.uniform(0, 6)) * .5 + .12 * np.sign(np.sin(a * 13))); t = np.linspace(0, 1, 30); X = []
     for inner in (0, 1): f = np.stack([np.interp(t * np.interp(lim[k], p[:, 1], t), t, np.arange(30)) for k in range(n)], 1); R = np.interp(f, np.arange(30), p[:, 0]) - inner * .030; Z = np.interp(f, np.arange(30), p[:, 1]) + inner * .02 * (1 - t[:, None]); q = np.stack([np.maximum(R, .004) * np.cos(a), np.maximum(R, .004) * np.sin(a), Z], -1); X.append(q if not inner else q[::-1])
@@ -206,27 +206,27 @@ def cairn(seed=0, n=7, s=1.):
     r = rng(seed); o = []; z = -.12
     for k in range(n): q = s * .46 * (1 - .62 * k / n) * r.uniform(.85, 1.15); m = rock(q, int(r.integers(999)), 2, .3, .5, ['rock', 'rock_pale', 'rock'][k % 3]).rot('z', r.uniform(0, 360)); lo, hi = m.bounds(); o.append(m.move(r.normal(0, .035), r.normal(0, .035), z - lo[2])); z += (hi[2] - lo[2]) * .82
     return join(o)
-def spiral_tower(H=13., R=4.1, turns=3.6, seed=0, Rt=1.75, mat='adobe', step=.19, ruin=.0):
+def spiral_tower(H=13., R=4.7, turns=2.7, seed=0, Rt=1.7, mat='adobe', step=.19, ruin=.0):
     """らせん階段が外をめぐる見張り塔。胴は煉瓦を1個ずつ貼り、段は本当の段。戻り値 (Mesh, 頂の高さ, 頂の半径)"""
     r = rng(seed); pitch = H / turns; Ro = lambda t: R + (Rt - R) * np.clip(t / (turns + 1), 0, 1) ** .85; ns = 40; T = np.arange(int(turns * ns) + 1) / ns; zr = lambda t: np.floor(np.clip(t, 0, turns) * pitch / step) * step; o = []; a = lambda t: 2 * np.pi * t
     t2 = np.repeat(np.arange(0, turns + 1 + 1e-6, 1 / ns / 2), 2)[1:-1]; tm = np.repeat((t2[0::2] + t2[1::2]) / 2, 2); zt = np.where(tm < turns, zr(tm), H); zl = np.where(tm < 1, -1.6, np.minimum(zr(tm - 1), H) - .02); ro, ri = Ro(t2), np.where(t2 < turns, Ro(t2 + 1) - .02, 0.02); C, S = np.cos(a(t2)), np.sin(a(t2)); P = np.stack([np.stack([q * C, q * S, z], -1) for q, z in ((ro * 1.012, zl), (ro, zt), (ri, zt))], 1); o.append(grid(P, mat=mat, flip=False))
     # 煉瓦の肌
-    cz = .34; B, Sz, A = [], [], []; q = np.arange(0, turns + 1, .001); z1, z0 = np.interp(q, tm, zt), np.interp(q, tm, zl)
+    cz = .40; B, Sz, A = [], [], []; q = np.arange(0, turns + 1, .001); z1, z0 = np.interp(q, tm, zt), np.interp(q, tm, zl)
     for k in range(-2, int(H / cz) + 1):
         z = k * cz
         for base in range(int(turns) + 2):  # 角度 base..base+1 回転ぶん
             L = 0.; t = base + (k % 2) * .5 * .55 / (2 * np.pi * float(Ro(base)))
             while t < min(base + 1, turns + 1):
-                w = r.uniform(.52, .84); dt = w / (2 * np.pi * float(Ro(t))); tc = t + dt / 2; i = min(int(tc / .001), len(q) - 1)
+                w = r.uniform(.6, .98); dt = w / (2 * np.pi * float(Ro(t))); tc = t + dt / 2; i = min(int(tc / .001), len(q) - 1)
                 if z >= z0[i] - .05 and z + cz <= z1[i] + .06: rr = float(Ro(tc)); B.append((rr * math.cos(a(tc)), rr * math.sin(a(tc)), z + cz / 2)); Sz.append((w * .985, .13, cz * .97)); A.append(a(tc) + math.pi / 2)
                 t += dt
     o.append(blocks(B, Sz, rotz(np.array(A)), seed, jit=.06, mat=mat, tv=.13))
     # 縁の低い手すり（段に合わせて上がる柱と笠木）
     u = np.arange(.06, turns, .02); o.append(tube(np.stack([(Ro(u) - .10) * np.cos(a(u)), (Ro(u) - .10) * np.sin(a(u)), u * pitch + .78], -1), .055, 6, 'wood')); v = np.arange(.06, turns, .55 / (2 * np.pi * 3.)); o.append(blocks(np.stack([(Ro(v) - .12) * np.cos(a(v)), (Ro(v) - .12) * np.sin(a(v)), v * pitch + .34], -1), (.16, .16, .95), rotz(a(v)), seed + 2, mat='adobe_pale'))
     return join(o), H, float(Ro(turns)), Ro, pitch
-def stripe(m, w, cols=('cloth_black', 'cloth_red'), axis=0, phase=0., trim=None):
-    """面を帯ごとに材質で塗り分ける（本当に縫い合わせた布の帯）"""
-    c = m.P[m.F].mean(1)[:, axis]; k = np.floor(c / w + phase).astype(int) % len(cols); r = m.copy(); r.names = list(cols); r.M = k.astype(np.int16); return r
+def stripe(m, k, cols=('cloth_black', 'cloth_red'), rows=48, phase=0):
+    """布の目に沿って帯を縫い分ける。k=1本の帯の幅（格子の列数）、rows=格子の j 方向の数。cols を順に繰り返す"""
+    n = {48: 48, 40: 40}.get(rows, 0) * rows or (len(m.P) // 4); c = (m.F % n // rows).min(1); r = m.copy(); u = list(dict.fromkeys(cols)); r.names = u; r.M = np.array([u.index(q) for q in cols], np.int16)[(c // k + phase) % len(cols)]; return r
 def sheet(A, th=.018, mat='cloth_black', nrm=None):
     """格子の面に厚みを付ける（表・裏・小口）"""
     n, m = A.shape[:2]
@@ -238,20 +238,20 @@ def skirt(top, k=0., mat='cloth_black', bottom=-.45, fold=.06):
 def valance(edge, out, seed=0, cols=('cloth_saffron', 'cloth_cream', 'cloth_red'), s=.33, drop=.28):
     """縁の飾り布（三角の連なりと金の玉）"""
     p = resample(edge, s); c = (p[1:] + p[:-1]) / 2; o = []
-    for k, (q, a, b) in enumerate(zip(c, p[:-1], p[1:])): t = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); u = q + np.array([*out, 0]) * .02; o += [extrude(np.array([[-s / 2, .05], [s / 2, .05], [0, -drop]]), .02, (), cols[k % len(cols)]).rot('x', 90).rot('z', t).move(*u), rock(.026, 1, 1, 0, 1, 'gold').move(u[0], u[1], u[2] - drop - .02)]
+    for k, (q, a, b) in enumerate(zip(c, p[:-1], p[1:])): t = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); u = q + np.array([*out, 0]) * .02; o += [extrude(np.array([[-s / 2, .05], [s / 2, .05], [0, -drop]]), .02, (), cols[k % len(cols)]).rot('x', 90).rot('z', t).move(*u), rock(.028, 1, 0, 0, 1, 'gold').move(u[0], u[1], u[2] - drop - .02)]
     return join(o)
-def tent(w=8., d=6., h=1.35, seed=0, lift=1.0, cols=('cloth_black', 'cloth_red'), band=.55, back=True, sides=(1, 1), var=0, trim=True, patch=False):
+def tent(w=8., d=6., h=1.35, seed=0, lift=1.0, cols=('cloth_black', 'cloth_red'), band=3, back=True, sides=(1, 1), var=0, trim=True, patch=False):
     """遊牧の天幕。K.cloth の幕に帯を縫い、前（-y）を柱で上げ、裏と脇に幕を下ろす。戻り値 (Mesh, 綱の付け根[(x,y,z,外向きx,y)])"""
-    c = K.cloth('tent', w, d, h, 'cloth_black', .02, var).warp(lambda P: np.c_[P[:, :2], P[:, 2] + lift * np.clip(.5 - P[:, 1] / d, 0, 1) ** 1.6]); G = c.P[:48 * 48].reshape(48, 48, 3).astype(float); o = [stripe(c, band, cols, phase=.5)]; pins = []; fr, bk, lf, rt = G[:, 0], G[:, 47], G[0], G[47]
+    c = K.cloth('tent', w, d, h, 'cloth_black', .02, var).warp(lambda P: np.c_[P[:, :2], P[:, 2] + lift * np.clip(.5 - P[:, 1] / d, 0, 1) ** 1.6]); G = c.P[:48 * 48].reshape(48, 48, 3).astype(float); o = [stripe(c, band, cols)]; pins = []; fr, bk, lf, rt = G[:, 0], G[:, 47], G[0], G[47]
     pole = lambda q, r=.042, up=.10, mt='wood': tube([(q[0], q[1], -.6), (q[0], q[1], q[2] + up)], r, 7, mt)
     for i in (0, 15, 32, 47):
         for e, s in ((fr, -1), (bk, 1)): o += [pole(e[i]), rock(.05, 1, 1, 0, 1, 'gold').move(e[i][0], e[i][1], e[i][2] + .13)]; pins.append((*e[i], (1 if i == 47 else -1 if i == 0 else 0) * .7, s))
     for i in (15, 32):
         for e, s in ((lf, -1), (rt, 1)): o.append(pole(e[i])); pins.append((*e[i], s, 0))
     for i in (16, 31): q = G[i, 24]; o += [pole(q, .06, .32, 'wood_dark'), lathe([(1e-4, 0), (.07, .02), (.10, .10), (.04, .18), (.02, .26), (1e-4, .30)], 10, 'gold').move(q[0], q[1], q[2] + .30), lathe([(.06, -.34), (.34, -.42), (.38, -.38), (.07, -.24)], 14, 'cloth_saffron').move(q[0], q[1], q[2] + .10)]
-    if back: o.append(stripe(skirt(bk[::-1] + [0, -.02, .0], 1.), band * 2, (cols[0], cols[0], cols[1])))
+    if back: o.append(stripe(skirt(bk[::-1] + [0, -.02, .0], 1.), 5, (cols[0], cols[0], cols[1]), 6))
     for e, on, s in ((lf, sides[0], -1), (rt, sides[1], 1)):
-        if on: j = slice(14, 48) if s < 0 else slice(47, 13, -1); o.append(stripe(skirt(e[j] + [-.02 * s, 0, 0], 2. + s), band * 1.6, (cols[0], cols[1], cols[0]), 1))
+        if on: j = slice(14, 48) if s < 0 else slice(47, 13, -1); o.append(stripe(skirt(e[j] + [-.02 * s, 0, 0], 2. + s), 6, (cols[0], cols[1], cols[0]), 6))
     if trim: o.append(valance(fr, (0, -1)))
     if patch:  # 継ぎはぎ
         for i, j, a, b, mt in ((9, 12, 5, 6, 'cloth_cream'), (38, 34, 4, 5, 'cloth_saffron'), (22, 5, 5, 4, 'cloth_teal')): o.append(sheet(G[i:i + a, j:j + b] + [0, 0, .035], .03, mt))
@@ -264,15 +264,27 @@ def pavilion(R=2.7, h=3.0):
         if k != 0: o += [box(sd - .30, .42, .40, .03, 'plaster_sky').move(0, -ap + .34, .64).rot('z', a), box(sd - .34, .46, .08, .03, ('cloth_teal', 'cloth_rose')[k % 2]).move(0, -ap + .34, 1.04).rot('z', a)]
         o.append(K.crenel(sd, .28, .28, .10, .14, 'round', 'plaster').move(0, -ap - .10, .64 + h + .54).rot('z', a))
     return join(o + [lathe([(1e-4, h + 1.0), (R - .08, h + 1.0), (R + .30, h + 1.02), (R + .36, h + 1.10), (R + .30, h + 1.2), (R * .8, h + 1.22), (R * .78, h + 1.7), (R * .74, h + 1.75), (1e-4, h + 1.75)], n, 'plaster').rot('z', 22.5), K.dome(R * .72, 'pointed', 1, 40, 'tile_turq', ribs=16, rib=.05, finial='gold').move(0, 0, h + 1.72), K.lantern(.5).move(0, 0, h + .38), tube([(0, 0, h + .85), (0, 0, h + 1.1)], .01, 4, 'iron')])
-def bridge(L=4.2, w=1.9, rise=.55):
-    """小さな太鼓橋。拱の穴・踏み石・低い欄干"""
-    x = np.linspace(-L / 2, L / 2, 22); top = rise * (1 - (2 * x / L) ** 2) + .16; a = K.arch_outline(1.5, .62 + rise, 'arch', 12); o = np.concatenate([[[-L / 2, -1.0], [-.75, -1.0]], a[2:][::-1] + [0, -.42], [[.75, -1.0], [L / 2, -1.0]], np.c_[x, top][::-1]]); m = [extrude(o, w, (), 'rock_pale').rot('x', 90).move(0, w / 2, 0)]; r = rng(3); xs = np.arange(-L / 2 + .2, L / 2, .40); sl = np.arctan(-8 * rise * xs / L ** 2)
-    R = np.stack([np.stack([np.cos(sl), 0 * sl, np.sin(sl)], -1), np.stack([0 * sl, 0 * sl + 1, 0 * sl], -1), np.stack([-np.sin(sl), 0 * sl, np.cos(sl)], -1)], -1); z = rise * (1 - (2 * xs / L) ** 2) + .16
-    for y, ww, hh, up in ((0, w * .9, .09, .03), (-w / 2 + .1, .22, .36, .18), (w / 2 - .1, .22, .36, .18)): m.append(blocks(np.stack([xs, 0 * xs + y, z + up], -1), (.41, ww, hh), R, int(abs(y) * 100) + 9, mat='rock_pale'))
-    return join(m + [voussoirs(1.5, .62 + rise, 'arch', .26, .10, 4, 'rock_pale', 13).move(0, -w / 2, -.42), voussoirs(1.5, .62 + rise, 'arch', .26, .10, 5, 'rock_pale', 13).rot('z', 180).move(0, w / 2, -.42)])
+def bridge(L=4.2, w=1.9, rise=.55, n=1):
+    """太鼓橋。n 連の拱の穴・踏み石・低い欄干。水の上へ rise だけ反る"""
+    x = np.linspace(-L / 2, L / 2, 30); f = lambda u: rise * (1 - (2 * u / L) ** 2) + .16; bay = (L - 1.6) / n; cx = (np.arange(n) - (n - 1) / 2) * bay; aw = bay - .55; h = [float(f(c)) - .46 + 1.6 for c in cx]; o = [[-L / 2, -1.6]]
+    for c, hh in zip(cx, h): a = K.arch_outline(aw, hh, 'arch', 14); o += [[c - aw / 2, -1.6]] + (a[2:][::-1] + [c, -1.6]).tolist() + [[c + aw / 2, -1.6]]
+    m = [extrude(np.array(o + [[L / 2, -1.6]] + np.c_[x, f(x)][::-1].tolist()), w, (), 'rock_pale').rot('x', 90).move(0, w / 2, 0)]; xs = np.arange(-L / 2 + .2, L / 2, .42); sl = np.arctan(-8 * rise * xs / L ** 2)
+    R = np.stack([np.stack([np.cos(sl), 0 * sl, np.sin(sl)], -1), np.stack([0 * sl, 0 * sl + 1, 0 * sl], -1), np.stack([-np.sin(sl), 0 * sl, np.cos(sl)], -1)], -1)
+    for y, ww, hh, up in ((0, w * .9, .09, .03), (-w / 2 + .1, .24, .42, .21), (w / 2 - .1, .24, .42, .21)): m.append(blocks(np.stack([xs, 0 * xs + y, f(xs) + up], -1), (.43, ww, hh), R, int(abs(y) * 100) + 9, mat='rock_pale'))
+    hs = [(c, -1.6 + 1.6, aw + .1, hh, 'arch') for c, hh in zip(cx, h)]; keep = lambda u, z: z - 1.6 < f(u) - .10
+    for g in (0, 180): m += [facing(L, 1.6 + rise + .2, [((c if g == 0 else -c), 0, b, d, e) for c, _, b, d, e in hs], .27, .5, .07, 5 + g, 'rock_pale', keep).move(0, -w / 2, -1.6).rot('z', g)] + [voussoirs(aw, hh, 'arch', .28, .12, 4 + k, 'rock_pale', 13).move(c if g == 0 else -c, -w / 2 - .02, -1.6).rot('z', g) for k, (c, hh) in enumerate(zip(cx, h))]
+    return join(m)
+def cascade(h, w=1.5, step=.44, run=.66, seed=0):
+    """水の階段: 高い水路から地面まで +x へ段々に落ちる。戻り値 (Mesh, 水平の長さ)"""
+    n = max(2, int(round(h / step))); step = h / n; L = n * run; o = [masonry(np.array([[-.4, s * (w / 2 + .12)], [L + .3, s * (w / 2 + .12)]]), lambda x, y: 0 * x, lambda s, x, y: np.where(s > L + .3, .55, h - np.floor(np.clip(s - .4, 0, L - .01) / run) * step + .42), .34, .38, .8, seed + 1 + s, 'rock_pale', deep=1.4) for s in (-1, 1)]
+    for k in range(n): z = h - (k + 1) * step; o += [box(run + .02, w, z + 1.4, 0, 'rock_pale', -1.4).move((k + .5) * run, 0, 0), box(run + .06, w - .08, .07, .02, 'pool').move((k + .5) * run, 0, z), box(.06, w - .12, step, .02, 'pool').move(k * run + .03, 0, z + .04)]
+    return join(o), L
+def block_tower(w, h, seed=0, mat='rock_pale'):
+    """切石を1個ずつ貼った四角い塔（中は詰まっている）"""
+    return join([box(w, w, h + 1.6, 0, 'adobe_pale', -1.6)] + [facing(w + .08, h + 1.2, (), .33, .66, .09, seed + k, mat).move(0, -w / 2, -1.2).rot('z', 90 * k) for k in range(4)] + [box(w + .34, w + .34, .22, .04, mat).move(0, 0, h - .18), box(w + .2, w + .2, .16, .03, mat).move(0, 0, h * .52)])
 def basin(r=2.4, h=.62, seed=0):
     """石積みの丸い水槽"""
-    a = np.linspace(0, 2 * np.pi, 60); p = np.c_[r * np.cos(a), r * np.sin(a)]; m = masonry(p, lambda x, y: 0 * x, lambda s, x, y: 0 * x + h, .46, .24, .5, seed, 'rock_pale', deep=1.2); c = np.arange(int(2 * np.pi * r / .55)) * 2 * np.pi / int(2 * np.pi * r / .55); return m + blocks(np.stack([r * np.cos(c), r * np.sin(c), 0 * c + h + .02], -1), (.56, .60, .14), rotz(c + np.pi / 2), seed + 1, mat='rock_pale') + cyl(r - .1, h + .86, 40, mat='pool', z=-1.0)
+    a = np.linspace(0, 2 * np.pi, 60); p = np.c_[r * np.cos(a), r * np.sin(a)]; m = masonry(p, lambda x, y: 0 * x, lambda s, x, y: 0 * x + h, .46, .30, .62, seed, 'rock_pale', deep=.9); c = np.arange(int(2 * np.pi * r / .55)) * 2 * np.pi / int(2 * np.pi * r / .55); return m + blocks(np.stack([r * np.cos(c), r * np.sin(c), 0 * c + h + .02], -1), (.56, .60, .14), rotz(c + np.pi / 2), seed + 1, mat='rock_pale') + cyl(r - .1, h + .86, 40, mat='pool', z=-1.0)
 def trough(L=2.6): return join([box(L, .75, .55, .04, 'rock_pale', z=-.15)] + [box(L - .24, .50, .06, 0, 'pool').move(0, 0, .37), box(L, .14, .12, .03, 'rock_pale').move(0, -.32, .38), box(L, .14, .12, .03, 'rock_pale').move(0, .32, .38), box(.14, .75, .12, .03, 'rock_pale').move(L / 2 - .07, 0, .38), box(.14, .75, .12, .03, 'rock_pale').move(-L / 2 + .07, 0, .38)])
 def well(seed=0):
     """古い井戸: 石の輪・櫓・滑車・綱・はね釣瓶"""

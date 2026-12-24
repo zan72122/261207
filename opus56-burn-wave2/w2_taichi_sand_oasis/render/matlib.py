@@ -98,7 +98,7 @@ LIB = {
 }
 _c = {}
 def get(name):
-    if name not in LIB: print('材質なし', name); name = 'adobe'
+    if not isinstance(name, str) or name not in LIB: print('材質なし', name); name = 'adobe'
     if name not in _c:
         _c[name] = LIB[name](name)
     return _c[name]

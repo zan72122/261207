@@ -3,6 +3,7 @@ import numpy as np, math
 import core.kit as K, core.folk as F
 from core.kit import join
 from zones.z4_city.geom import *
+from zones.z4_city.geom import vine
 from zones.z4_city import towers as TW
 PI = math.pi
 def pot(h=.8, mat='terracotta', n=8, x=0., y=0., z=0.): return K.lathe(np.array([(1e-3, 0), (.18, 0), (.36, .36), (.30, .66), (.13, .84), (.19, 1.), (.12, 1.), (.08, .85), (1e-3, .82)]) * h, n, mat).move(x, y, z)
@@ -76,7 +77,7 @@ def h_shop(r, wall):
 def h_loggia(r, wall):
     w, d, h = r.uniform(11, 13), r.uniform(7, 8.5), 7.4; n = 4; o = [vol(r, w, d - 2.6, h, 2, y=1.3, door=1, wall=wall, dens=.75, frame=.1), K.arcade(n, w / n, 3.6, .4, 'pointed', 'plaster', .5, .7).move(0, -d / 2 + .2, 0), K.arcade(n, w / n, 3.3, .3, 'horseshoe', 'plaster', .5, .7).move(0, -d / 2 + .2, 3.75), K.box(w, 2.8, .2, mat=wall).move(0, -d / 2 + 1.4, 3.55), K.box(w + .3, 3., .25, .05, 'plaster').move(0, -d / 2 + 1.35, 7.02), K.box(w, .25, 2.2, mat='plaster', z=-2.2).move(0, -d / 2 + .2, 0)] + [K.dome(1.6, 'pointed', 1, 14, str(r.choice(['copper', 'cloth_teal'])), rings=7).move(x, 1.6, h - .1) for x in ((-w * .3, 0, w * .3) if r.random() < .5 else (w * .28,))] + roofstuff(r, w * .5, d * .5, h); return join(o), w, d
 def h_garden(r, wall):
-    w, d, h = r.uniform(8, 9.5), r.uniform(8, 9), r.uniform(5.6, 7.2); o = [vol(r, w, d, h, 2, door=1, wall=wall, trim='plaster', frame=.12)] + [K.shrub(r.uniform(.8, 1.4), int(r.integers(999)), 4, ['leaf_green', 'leaf_silver'][int(r.integers(2))], None).move(*(r.uniform(-.36, .36, 2) * [w, d]), h) for _ in range(6)] + [K.palm(4.2, int(r.integers(99)), 7, 8, lod=2, dates=False).move(w * .2, d * .2, h), cloth('curtain', 2.4, .9, 3.4, 'leaf_green', 1, 6).move(w * .2, -d / 2 - .2, h + .7), cloth('curtain', 1.8, .9, 2.4, 'leaf_silver', 0, 6).rot('z', 90).move(w / 2 + .2, -d * .1, h + .7)] + laundry_or_pergola(r, w, h); return join(o), w, d
+    w, d, h = r.uniform(8, 9.5), r.uniform(8, 9), r.uniform(5.6, 7.2); o = [vol(r, w, d, h, 2, door=1, wall=wall, trim='plaster', frame=.12)] + [K.shrub(r.uniform(.8, 1.4), int(r.integers(999)), 4, ['leaf_green', 'leaf_silver'][int(r.integers(2))], None).move(*(r.uniform(-.36, .36, 2) * [w, d]), h) for _ in range(6)] + [K.palm(4.2, int(r.integers(99)), 7, 8, lod=2, dates=False).move(w * .2, d * .2, h), vine(2.8, 3.2, 3, 'leaf_green', 'flower_pink', 6).move(w * .2, -d / 2 - .1, h + .7), vine(2., 2.4, 4, 'leaf_green', None, 5).rot('z', 90).move(w / 2 + .1, -d * .1, h + .7)] + laundry_or_pergola(r, w, h); return join(o), w, d
 def laundry_or_pergola(r, w, h): return [K.cyl(.08, 2.3, 4, mat='wood').move(x, y, h) for x in (-w * .38, 0) for y in (-2.6, 1.)] + [K.box(w * .42, .1, .1, mat='wood').move(-w * .19, y, h + 2.3) for y in np.linspace(-2.6, 1, 5)]
 def h_hives(r, wall):
     n = int(r.integers(4, 7)); o = []; P = [(0, 0)] + [(3.3 * math.cos(a), 3.0 * math.sin(a)) for a in np.linspace(.2, TAU * .85, n - 1)]
@@ -148,7 +149,7 @@ def rail(L=8., var=0):
     """段の縁の欄干（低い透かし）"""
     n = 5; o = [K.box(L + .3, .7, 9.4, mat='adobe_pale', z=-9), K.wall(L, 1.5, .4, [dict(x=(i - 2) * L / n, z=.35, w=L / n * .55, h=.85, kind='pointed', n=6) for i in range(n)], 'plaster').move(0, 0, .4), K.box(L + .2, .6, .2, mat='plaster').move(0, 0, 1.85), K.box(.8, .9, 2.6, .08, 'plaster').move(L / 2, 0, 0), K.dome(.42, 'onion', .9, 8, 'copper', rings=5).move(L / 2, 0, 2.6)]
     if var == 1: o += [K.lantern(1.1, 'gold', n=5).move(L / 2, 0, 3.3)]
-    if var == 2: o += [cloth('curtain', 3, 1.2, 4., 'leaf_green', 1, 7).move(-1, -.45, 1.9), cloth('curtain', 2, 1., 2.6, 'flower_pink', 0, 6).move(1.6, -.5, 1.9)]
+    if var == 2: o += [vine(3.4, 3.6, 1, 'leaf_green', 'flower_pink', 10).move(-1.2, -.4, 2.), vine(2.4, 2.2, 2, 'leaf_silver', None, 7).move(1.9, -.4, 2.)]
     return join(o)
 # ---- 門 ----
 def gate_main():
@@ -202,8 +203,8 @@ def palace(seed=0):
     r = np.random.default_rng(seed); o = []; W, D = 66., 44.
     s = Shell(31, 'plaster', 'plaster_rose', 'copper', lit=.42); s.shaft(10, rect(W, D, 16, 10), 1, .99, 1, lambda f, i, L: pt(w=2.7, h=6.4, z=1., shape='pointed', deep=1.1, frame=.25, bars=1) if i % 16 != 99 else None, plinth=14); o.append(s.mesh()); o.append(flatroof(W * .99 + .3, D * .99 + .3, 9.9, 1.2, .5, 'plaster')); o += [m.move(0, 0, 0) for m in mer(22, W, 1.5, .4, -D / 2 + .4, 11., 'plaster', 1) + mer(22, W, 1.5, .4, D / 2 - .4, 11., 'plaster', 1)] + [m.rot('z', 90) for sg in (-1, 1) for m in mer(14, D, 1.5, .4, sg * (W / 2 - .5), 11., 'plaster', 1)]
     for x, w, h, fl in ((-19, 19, 9.5, 2), (19, 19, 9.5, 2), (0, 30, 13, 3)): q = Shell(40 + int(x), 'adobe_pale', 'plaster', 'copper', lit=.35); q.z = 9.9; dd = 26 if x else 28; q.shaft(h, rect(w, dd, max(5, int(w / 3)), 8), 1, .985, fl, lambda f, i, L, q=q: pt(kind='win', w=1.4, h=2.7, z=.9, shape='pointed', deep=.5, frame=.18, bars=1) if q.r.random() < .82 else None); o.append(q.mesh().move(x, 4, 0)); o.append(flatroof(w * .985 + .5, dd * .985 + .5, 9.8 + h, 1.2, .5, 'plaster', x=x, y=4)); o += [m.move(x, 4, 0) for m in mer(int(w / 2.4), w, 1.3, .4, -dd / 2 + .4, 10.9 + h, 'plaster', 1)]
-    def dm(x, y, z, R, kind, mat, drum, wins, ribs=0, h=1., fin=1.1): d = Shell(int(abs(x * 3 + y) + R), 'plaster', 'plaster_rose', mat, lit=.6); d.z = z; d.dome(R, kind, h, mat, ribs, .06, drum=drum, wins=wins, n=48 if R > 5 else 24, rings=16 if R > 5 else 9, fin=fin); o.append(d.mesh().move(x, y, 0))
-    dm(0, -1, 22.8, 9.6, 'pointed', 'cloth_teal', 5.5, 16, 16); dm(-19, 0, 19.3, 6., 'onion', 'copper', 3.6, 12, 12); dm(19, 0, 19.3, 6., 'onion', 'copper', 3.6, 12, 12)
+    def dm(x, y, z, R, kind, mat, drum, wins, ribs=0, h=1., fin=1.1, inlay=None): d = Shell(int(abs(x * 3 + y) + R), 'plaster', 'plaster_rose', mat, lit=.6); d.z = z; d.dome(R, kind, h, mat, ribs, .06, drum=drum, wins=wins, n=48 if R > 5 else 24, rings=16 if R > 5 else 9, fin=fin, inlay=inlay); o.append(d.mesh().move(x, y, 0))
+    dm(0, -1, 22.8, 9.8, 'pointed', 'gold', 6.5, 16, 16, 1.1); dm(-19, 0, 19.3, 6., 'onion', 'cloth_teal', 3.6, 12, 12, inlay='gold'); dm(19, 0, 19.3, 6., 'onion', 'cloth_teal', 3.6, 12, 12, inlay='gold')
     for x in (-26.5, 26.5, -12, 12): dm(x, -5.5 if abs(x) > 20 else 12, 19.3 if abs(x) > 20 else 22.8, 2.3, 'pointed', 'plaster_rose', 1.6, 8)
     # 正面の大門
     p = Shell(50, 'plaster', 'plaster_rose', 'copper', lit=.6); p.shaft(29, rect(20, 9, 1, 2), 1, .985, 1, lambda f, i, L: pt(w=13., h=22., z=0., shape='pointed', deep=4.5, pane='tile_blue', frame=.9) if i == 0 else None, plinth=14); o.append(p.mesh().move(0, -D / 2 - 1, 0)); y0 = -D / 2 - 5.5 + 4.4; o += [K.pane(5, 9, 'pointed', .3, 'wood_dark').move(0, y0, 0), K.frame(5, 9, 'pointed', .5, .6, 'gold', 12).move(0, y0 - .2, 0)] + [K.pane(1.8, 4, 'pointed', .3, 'glass_warm').move(x, y0, z) + K.frame(1.8, 4, 'pointed', .2, .5, 'plaster', 8).move(x, y0 - .1, z) for x, z in ((-4.4, 6), (4.4, 6), (0, 11.4), (-2.6, 11.2), (2.6, 11.2))] + [K.box(20.6, 9.6, .9, .15, 'plaster_rose').move(0, -D / 2 - 1, 28.6)] + [m.move(0, -D / 2 - 1, 0) for m in mer(8, 20, 2.2, .6, -4.2, 29.4, 'plaster', 1)] + [K.lantern(2.4, 'gold', n=6).move(0, y0 - 2, 14.8), K.cyl(.05, 5, 4, mat='gold', z=17).move(0, y0 - 2, 0)]
@@ -222,6 +223,9 @@ def scaffold(seed, H=17., W=11.):
     for x in np.linspace(-W / 2, W / 2, 5): o += [K.cyl(.12, H + 3 + r.uniform(0, 1.5), 5, mat='wood', z=-3).move(x, y, 0) for y in (0, -2.)]
     for k in range(1, nz + 1): z = k * H / nz; o += [K.box(W, .12, .12, mat='wood').move(0, y, z - .15) for y in (-2.1, .1)] + [K.box(W * .96, 2., .1, mat='wood_pale').move(0, -1, z), beam(9, .1).move(-W / 2, 7, z - .2), beam(9, .1).move(W / 2, 7, z - .2)] + [ladder2(H / nz + .9).rot('x', -10).move((-1) ** k * W * .3, -1.4, z - H / nz)] + ([pot(.7, 'terracotta', 6, r.uniform(-3, 3), -1, z), K.box(1.2, .8, .7, mat='adobe_pale').move(r.uniform(-4, 4), -.9, z + .1)] if k < nz else [])
     o += [K.box(W * .27, .1, .1, mat='wood').rot('y', 50 * (-1) ** k).move(W * .25 * (-1) ** k, -2.15, 2 + 3 * k) for k in range(4)]; return join(o)
+def repair():
+    """塀の修理: 半分だけ積み直した塀、小さな足場、練り土と煉瓦"""
+    k = np.linspace(4, -4, 9); return join([K.wall(8, 4, .8, [], 'adobe_pale', np.c_[k, [3.6, 3.6, 3.1, 3.1, 2.4, 1.9, 1.9, 2.7, 3.6]]), K.box(8.2, 1.0, 3, mat='adobe_pale', z=-3), K.box(2.6, .1, 1.7, mat='terracotta').move(1.8, -.44, .9)] + [K.cyl(.07, 4.6, 5, mat='wood').move(x, y, 0) for x in (-3, 0, 3) for y in (-1., -2.2)] + [K.box(6.6, 1.3, .1, mat='wood_pale').move(0, -1.6, 1.9), beam(1.6, .05).move(-3, -.8, 1.85), beam(1.6, .05).move(3, -.8, 1.85), ladder2(2.8).rot('x', -14).move(1.6, -2.9, 0), bricks().move(-3.4, -4, 0), bricks().scale(.7).move(1.4, -1.6, 2.)])
 def ladder2(L): return TW.ladder(L, .55)
 def hoist(drop=18.):
     """荷揚げの櫓: 縁から腕を出し、綱で籠をつる"""
@@ -265,7 +269,8 @@ def rubble(seed): r = np.random.default_rng(seed); return join([K.rock(r.uniform
 def boat(): return K.lathe([(1e-3, 0), (1, .1), (1.2, .8), (1.1, .8), (1e-3, .2)], 12, 'wood').scale(1.1, 2.6, 1)
 def spade_mound(): return K.dome(1.3, 'hemi', .55, 11, 'sand_pile', rings=5) + K.cyl(.04, 1.6, 4, mat='wood').rot('y', 14).move(.5, 0, .3) + K.box(.3, .05, .4, mat='iron').move(.45, 0, .35)
 def telescope(): return join([K.cyl(.05, 1.4, 5, mat='wood').rot('x', 16).rot('z', 120 * i) .move(0, 0, -.05) for i in range(3)] + [K.cyl(.13, 1., 8, mat='gold').rot('x', 84).move(0, .2, 1.4), K.cyl(.17, .9, 8, mat='gold').rot('x', 84).move(0, -.75, 1.5)])
-def cypress(h=8.): return K.lathe([(.12, -.5), (.12, .8), (.7, 1.2), (.95, h * .35), (.7, h * .65), (.25, h * .9), (1e-3, h)], 9, 'leaf_green', ribs=5, rib=.18, twist=.25)
+def cypress(h=8.):
+    m = K.shrub(1., 5, 34, 'leaf_green'); return m.warp(lambda P: np.c_[P[:, :2] * (1.02 - .55 * np.clip(P[:, 2:], 0, 1) ** 2), .7 + P[:, 2] * (h - .7)]) + K.lathe([(.12, -.5), (.12, .8), (.62, 1.2), (.82, h * .35), (.58, h * .62), (.2, h * .86), (1e-3, h * .93)], 8, 'leaf_green').tint(-.35)
 PEOPLE = dict(walk1=dict(pose='walk', robe='cloth_cream', scarf='cloth_saffron'), walk2=dict(pose='walk', robe='cloth_teal', scarf='cloth_cream', woman=True), carryh=dict(pose='carry_head', robe='cloth_rose', scarf='cloth_cream', woman=True), carry=dict(pose='carry', robe='cloth_cream', scarf='cloth_teal', prop='basket', hat='turban'), sit=dict(pose='sit', robe='cloth_saffron', scarf='cloth_cream', hat='turban'), stand=dict(pose='stand', robe='cloth_violet', scarf='cloth_rose', prop='staff'), guard=dict(pose='stand', robe='cloth_red', scarf='cloth_cream', prop='staff', hat='turban', woman=False), lead=dict(pose='lead', robe='cloth_cream', scarf='cloth_red', hat='turban', woman=False), point=dict(pose='point', robe='cloth_teal', scarf='cloth_saffron', hat='hood'), child=dict(pose='walk', robe='cloth_saffron', scarf='cloth_red', h=1.12), childp=dict(pose='point', robe='cloth_rose', scarf='cloth_cream', h=1.1))
 def people(): return {k: light(F.person(seed=11 + i, res=.05, **v), .036) for i, (k, v) in enumerate(PEOPLE.items())}
 def camels(): return dict(camel_w=light(F.camel('walk', 1, True, res=.09), .085), camel_w2=light(F.camel('walk', 5, True, 'fur_white', 'cloth_teal', res=.09), .085), camel_s=light(F.camel('sit', 2, False, res=.09), .085), camel_d=light(F.camel('drink', 3, False, res=.09), .085))

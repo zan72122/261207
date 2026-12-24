@@ -132,12 +132,14 @@ class Shell:
         """環の胸壁"""
         r = s.R + out; n = n or max(6, int(TAU * r / (w * 1.7))); q = {'step': [[-.5, 0], [.5, 0], [.5, .4], [.26, .4], [.26, .75], [.1, .75], [0, 1], [-.1, .75], [-.26, .75], [-.26, .4], [-.5, .4]], 'tri': [[-.5, 0], [.5, 0], [.42, .4], [0, 1], [-.42, .4]], 'round': [[-.5, 0], [.5, 0], [.46, .5], [.25, .88], [0, 1], [-.25, .88], [-.46, .5]]}[shape]; m = K.extrude(np.array(q) * [w, h], t, (), mat or s.m['wall']).rot('x', 90).move(0, -r + t, s.z)
         s.o += [m.rot('z', 360 * k / n) for k in range(n)]; s.prof(ngon(max(n, 12)), r, [(0, s.z - .1), (0, s.z + .5), (-t, s.z + .5), (-t, s.z - .1)], mat or 'wall'); return s
-    def dome(s, r, kind='onion', h=1., mat=None, ribs=0, rib=.06, twist=0., n=28, rings=14, drum=0., fin=1., wins=0):
+    def dome(s, r, kind='onion', h=1., mat=None, ribs=0, rib=.06, twist=0., n=28, rings=14, drum=0., fin=1., wins=0, inlay=None):
         mat = mat or s.m['roof']
         if drum:
             k = max(8, wins); s.sec = ngon(k); s.R = r
             s.shaft(drum, ngon(k), r * 1.0, r * .98, 1, (lambda f, i, L: tuple(dict(w=.9, h=drum * .62, z=drum * .16, deep=.35).items())) if wins else None); s.band(s.z - .35, ngon(k), r, .28, .4)
         p = K.spline(K.DOMES[kind], rings); p[:, 0] = np.maximum(p[:, 0], 0) * r; p[:, 1] *= r * h; p[-1, 0] = 1e-3; p[:, 1] += s.z - .05; q = K.lathe(p - [0, 0], n, mat, ribs, rib, 0.)
+        if inlay: # うねの谷に金の筋
+            e = p[:-1]; q = join([q] + [K.tube(np.c_[(e[:, 0] + .02) * math.cos(a), (e[:, 0] + .02) * math.sin(a), e[:, 1]], np.maximum(.016 * r, .06) * np.linspace(1.2, .5, len(e)), 5, inlay) for a in np.arange(ribs) * TAU / ribs])
         if twist: c = s.z; q = q.warp(lambda P: _tw(P, twist, c))
         s.o.append(q); s.z = float(p[-1, 1]) - r * .02
         if fin: s.finial(r * .55 * fin)
@@ -160,3 +162,8 @@ def flatroof(w, d, z, ph=.8, t=.35, mat='adobe', sink=.0, x=0., y=0.):
     """屋上: 胸壁の内側と床"""
     a = K.rbox_outline(w, d, 0); b = K.rbox_outline(w - 2 * t, d - 2 * t, 0); g = np.stack([np.c_[a, np.full(4, z)], np.c_[a, np.full(4, z + ph)], np.c_[b, np.full(4, z + ph)], np.c_[b, np.full(4, z + .05)]], 0); return (K.grid(g, wrapv=True, flip=True, mat=mat) + K.poly(b, z=z + .05, mat=mat)).move(x, y, 0)
 def pt(**k): return tuple(sorted(k.items(), key=lambda q: q[0]))
+def vine(w, h, seed=0, mat='leaf_green', flower=None, n=9):
+    """壁から垂れるつる草（葉は1枚ずつ立体）。上端 z=0"""
+    m = K.shrub(1., seed, n, mat).warp(lambda P: np.c_[P[:, 0] * w / 2 * (1 - .35 * np.clip(P[:, 2], 0, 1)), P[:, 1] * .28, -P[:, 2] * h + .15]); m.F = m.F[:, ::-1]; r = np.random.default_rng(seed); o = [m]
+    if flower: o += [K.dome(.13, 'hemi', .8, 5, flower, rings=3).rot('x', 90).move(r.uniform(-.38, .38) * w, -.3, -r.uniform(.05, .75) * h) for _ in range(9)]
+    return join(o)

@@ -13,7 +13,7 @@ def windtower(seed=0, h=22., w=6.4):
         o += [K.crenel(tw, .9, .6, .3, .3, 'step', mt).move(0, -tw / 2 + .15, h * .955 + 1.05).rot('z', 90 * k)]
         for z in (h * .17, h * .36, h * .54):
             if k == 0 and z > h * .3: continue
-            o.append(win(1.0, 1.9, 'arch', 'glass_warm' if r.random() < .7 else 'shade', .1, cell=.42, fr='plaster_rose' if mt == 'plaster' else 'plaster', b=.16).move(0, -hw(z + .9) - .06, z).rot('z', 90 * k))
+            o.append(win(1.0, 1.9, 'arch', 'glass_warm' if r.random() < .7 else 'shade', -.02, cell=.42, fr='plaster_rose' if mt == 'plaster' else 'plaster', b=.16).move(0, -hw(z + .9) - .06, z).rot('z', 90 * k))
         for z in (h * .28, h * .46, h * .64): q = 2 * hw(z); o += [box(q + .24, .24, .30, .04, 'plaster_rose').move(0, -q / 2, z).rot('z', 90 * k)] + [cyl(.09, .9, 6, mat='wood').rot('x', 90).move(x, -hw(z) + .1, z + .9).rot('z', 90 * k) for x in np.linspace(-q * .36, q * .36, 4) if k or z < h * .5]
     H = HUB(h); o += [tube([H + [0, 4.4, .0], H + [0, .1, 0]], .22, 8, 'wood_dark'), bar([-.9, -hw(H[2]) + .2, H[2] - 1.8], [-.1, H[1] + 1.1, H[2] - .28], .22, mat='wood_dark'), bar([.9, -hw(H[2]) + .2, H[2] - 1.8], [.1, H[1] + 1.1, H[2] - .28], .22, mat='wood_dark'), box(.7, .5, .8, .05, 'iron').move(0, H[1] + 1.1, H[2] - .4)]
     dw = w / 2; o += [K.door(1.5, 2.7, 'arch', 'cloth_teal', False, 30).rot('z', 90).move(dw + .02, -.4, 0), K.frame(1.5, 2.7, 'arch', .25, .34, 'plaster').rot('z', 90).move(dw + .1, -.4, 0), K.stairs(2.2, .34, .18, 4, mt).rot('z', 90).move(dw + 1.5, -.4, -.72), decim(K.cloth('awning', 2.8, 2.2, 1., 'cloth_stripe'), .12).rot('z', 90).move(dw, -.4, 3.4)]

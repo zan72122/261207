@@ -4,12 +4,13 @@ from scipy import ndimage as nd
 from core import terrain as TR
 from render.shots import sight
 CAM = np.array([3., -61., 9.6]); _S = None
+def mc(M, i, j): i, j = np.broadcast_arrays(np.asarray(i, float), np.asarray(j, float)); return nd.map_coordinates(M, [np.atleast_1d(i), np.atleast_1d(j)], order=1, mode='nearest').reshape(i.shape)[()]
 def need(x, y):
     """全景カメラからその地点が見え始めるのに要る高さ（地面から m）"""
     global _S
     if _S is None:
         T = TR.load(); az = np.linspace(9, 62, 531); d = np.concatenate([np.arange(16, 400, 3), np.arange(400, 1100, 5), np.arange(1100, 2700, 12)]); A, D = np.meshgrid(az, d, indexing='ij'); X, Y = TR.bearing(A, D); _S = (az, d, np.maximum.accumulate((T.height(X, Y) - CAM[2]) / D, 1))
-    az, d, M = _S; x, y = np.asarray(x, float), np.asarray(y, float); a = np.degrees(np.arctan2(x - CAM[0], y - CAM[1])); q = np.hypot(x - CAM[0], y - CAM[1]); i = np.interp(a, az, np.arange(len(az))); j = np.interp(q, d, np.arange(len(d))); return np.maximum(nd.map_coordinates(M, [i, j], order=1, mode='nearest') * q + CAM[2] - TR.load().height(x, y), 0)
+    az, d, M = _S; x, y = np.asarray(x, float), np.asarray(y, float); a = np.degrees(np.arctan2(x - CAM[0], y - CAM[1])); q = np.hypot(x - CAM[0], y - CAM[1]); i = np.interp(a, az, np.arange(len(az))); j = np.interp(q, d, np.arange(len(d))); return np.maximum(mc(M, i, j) * q + CAM[2] - TR.load().height(x, y), 0)
 def azd(x, y): return math.degrees(math.atan2(x - CAM[0], y - CAM[1])), math.hypot(x - CAM[0], y - CAM[1])
 class Cliff:
     """方位×距離の格子で崖の面を読む"""

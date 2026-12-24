@@ -11,7 +11,7 @@ def heap(r, R, mat, s=.05, n=26, h=.16, sq=1., mats=None):
     return join(o)
 FR = {'orange': ('cloth_saffron', .048, 1.), 'pome': ('cloth_red', .05, .95), 'dates': ('dates', .028, 1.4), 'lemon': ('plaster_saffron', .038, 1.2), 'grape': ('flower_violet', .028, 1.), 'melon': ('leaf_green', .12, .85), 'fig': ('cloth_violet', .034, 1.1), 'peach': ('plaster_rose', .045, .95)}
 def basket(R=.27, h=.2, mat='rope'): return lathe([(1e-4, 0), (R * .72, 0), (R * .80, h * .3), (R * .92, h * .62), (R, h * .92), (R * 1.05, h), (R * .98, h * 1.02), (R * .86, h * .6), (R * .7, .05), (1e-4, .05)], 16, mat, 32, .025)
-def fruit(r, k, R=.27): mt, s, sq = FR[k]; return basket(R) + heap(r, R * .82, mt, s, int(min(46, 1.1 * (R / s) ** 2)), .13, sq).move(0, 0, .11)
+def fruit(r, k, R=.27): mt, s, sq = FR[k]; return basket(R) + heap(r, R * .82, mt, s, int(min(32, 1.0 * (R / s) ** 2)), .13, sq).move(0, 0, .11)
 def sack(r, mat, R=.25): h = .42; return lathe([(1e-4, 0), (R * .9, .0), (R * 1.08, h * .35), (R * .98, h * .8), (R * 1.10, h * .92), (R * 1.06, h * 1.02), (R * .9, h * .96), (1e-4, h * .9)], 14, 'rope', 9, .03) + lathe([(R * .92, h * .93), (R * .5, h * 1.22), (1e-4, h * 1.42)], 14, mat)
 def crate(w=.6, d=.42, h=.26, mat='wood_pale'): return join([box(w, .025, h * .27, 0, mat).move(0, sy * d / 2, z) for sy in (-1, 1) for z in (.0, h * .36, h * .72)] + [box(.025, d, h * .27, 0, mat).move(sx * w / 2, 0, z) for sx in (-1, 1) for z in (.0, h * .36, h * .72)] + [box(w, d, .02, 0, mat)] + [box(.04, .04, h, 0, mat).move(sx * (w / 2 - .03), sy * (d / 2 - .03), 0) for sx in (-1, 1) for sy in (-1, 1)])
 def table(w, d, h, mat='wood', cloth_m=None):

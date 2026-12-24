@@ -22,3 +22,8 @@ def finish(c, seed=1):
     g = (u[..., 0] == u[..., 1]) & (u[..., 1] == u[..., 2]); dark = u[..., 0] < 128; u[g & dark, 2] += 2; u[g & ~dark, 2] -= 2; return u.astype(np.uint8)  # 無彩色の画素は、暗部は青紫・明部は暖色へ1段ずらす
 def audit(u):
     g = (u[..., 0] == u[..., 1]) & (u[..., 1] == u[..., 2]); return dict(pure_white=int((u == 255).all(-1).sum()), pure_black=int((u == 0).all(-1).sum()), rgb_equal=int(g.sum()), px=int(g.size))
+def haze(a, T, cam, at, fov):
+    """大気の色を足す: a*T + 地平の空の色*(1-T)。空の色は render.world.sky の地平と同じ階段を方位で混ぜる"""
+    import math
+    from core import terrain as TR; from core.oklch import col
+    h, w = T.shape; f = np.array(at, float) - cam; f /= np.linalg.norm(f); r = np.cross(f, [0, 0, 1.]); r /= np.linalg.norm(r); u = np.cross(r, f); t = math.tan(math.radians(fov) / 2); x = (np.arange(w) + .5) / w * 2 - 1; y = 1 - (np.arange(h) + .5) / h * 2; D = f + t * x[None, :, None] * r + t * h / w * y[:, None, None] * u; D[..., 2] = np.clip(D[..., 2], -.02, .10); D /= np.linalg.norm(D, axis=-1, keepdims=True); A, E = math.radians(TR.SUN_AZ), math.radians(TR.SUN_EL); L = np.array([math.sin(A) * math.cos(E), math.cos(A) * math.cos(E), math.sin(E)]); c = np.clip((D @ L + .35) / 1.35, 0, 1); c = c * c * (3 - 2 * c); away, tow = np.array(col(.80, .060, 20)), np.array(col(.925, .092, 68)); sky = away * (1 - c[..., None]) + tow * c[..., None]; T = np.clip(T, 0, 1)[..., None]; return (a * T + sky * .92 * (1 - T)).astype(np.float32)
