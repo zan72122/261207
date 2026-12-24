@@ -12,7 +12,7 @@ def instancer(name, me, X):
     io = W.link('I_' + name, pm); g = bpy.data.node_groups.new('G_' + name, 'GeometryNodeTree'); g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry'); n = lambda t: g.nodes.new(t); i, u = n('NodeGroupInput'), n('NodeGroupOutput'); m = n('GeometryNodeMeshToPoints'); ip = n('GeometryNodeInstanceOnPoints'); oi = n('GeometryNodeObjectInfo'); oi.inputs['Object'].default_value = o; oi.inputs['As Instance'].default_value = True
     def at(a): q = n('GeometryNodeInputNamedAttribute'); q.data_type = 'FLOAT_VECTOR'; q.inputs['Name'].default_value = a; return q.outputs[0]
     e = n('FunctionNodeEulerToRotation'); L = g.links.new; L(at('irot'), e.inputs[0]); L(i.outputs[0], m.inputs[0]); L(m.outputs[0], ip.inputs['Points']); L(oi.outputs['Geometry'], ip.inputs['Instance']); L(e.outputs[0], ip.inputs['Rotation']); L(at('iscale'), ip.inputs['Scale']); L(ip.outputs[0], u.inputs[0]); md = io.modifiers.new('g', 'NODES'); md.node_group = g; return io
-def zones(): d = os.path.join(ROOT, 'zones'); return sorted(z for z in os.listdir(d) if os.path.exists(os.path.join(d, z, 'out', 'geo.npz')))
+def zones(): d = os.path.join(ROOT, 'zones'); return sorted(z for z in os.listdir(d) if not z.startswith('_') and os.path.exists(os.path.join(d, z, 'out', 'geo.npz')))
 def load_zone(z, cam=None, only=None):
     d = os.path.join(ROOT, 'zones', z, 'out'); A = np.load(os.path.join(d, 'geo.npz')); info = json.load(open(os.path.join(d, 'mats.json'))); nt = 0; ni = 0
     for n, names in info.items():

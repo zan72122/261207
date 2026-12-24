@@ -6,7 +6,7 @@ from render.shots import SHOTS, PRINCESS
 T = TR.load(); bad = 0
 def z_of(z, x, y): return float(T.height(x, y)) + (float(z[1:] or 0)) if isinstance(z, str) else z
 C = {n: np.array([s['pos'][0], s['pos'][1], z_of(s['pos'][2], *s['pos'][:2])]) for n, s in SHOTS.items()}; A3 = {n: np.array([s['at'][0], s['at'][1], z_of(s['at'][2], *s['at'][:2])]) for n, s in SHOTS.items()}
-def rot(e): a, b, c = e; ca, sa, cb, sb, cc, sc = np.cos(a), np.sin(a), np.cos(b), np.sin(b), np.cos(c), np.sin(c); return np.array([[cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa], [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa], [-sb, cb * sa, cb * ca]])
+from core.zone import eul as rot
 AIR = ('bird', 'rope', 'flag', 'kite', 'bunting', 'line', 'rotor', 'sail', 'chain')
 for z in sorted(os.listdir(os.path.join(ROOT, 'zones'))):
     f = os.path.join(ROOT, 'zones', z, 'out', 'geo.npz')

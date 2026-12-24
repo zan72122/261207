@@ -36,7 +36,7 @@ def ground_mesh(path, s0, s1, prof, mat='sand_pile', ds=.35, wob=.08, gaps=.35, 
 RUT = [(-.17, -.05), (-.12, .022), (-.075, .035), (-.045, .010), (.045, .008), (.075, .035), (.12, .022), (.17, -.05)]
 TRAIL = [(-.75, -.06), (-.55, .02), (-.42, .055), (-.28, .015), (0, .006), (.28, .015), (.42, .055), (.55, .02), (.75, -.06)]
 # ---------- 舞台の骨組み ----------
-G, GY = np.array([46.3, 27.5]), 18.; ca, sa = cos(rad(GY)), sin(rad(GY)); L2W = lambda x, y: (G[0] + x * ca - y * sa, G[1] + x * sa + y * ca)   # 隊商宿の正面中央
+G, GY = np.array([45.4, 27.3]), 16.5; ca, sa = cos(rad(GY)), sin(rad(GY)); L2W = lambda x, y: (G[0] + x * ca - y * sa, G[1] + x * sa + y * ca)   # 隊商宿の正面中央
 BR, BYAW = (30.6, 14.2), -16.; bw = lambda q, o=0.: (BR[0] + q * cos(rad(BYAW)) - o * sin(rad(BYAW)), BR[1] + q * sin(rad(BYAW)) + o * cos(rad(BYAW)))
 PV = (30.5, -4.9)                                    # 茶屋の東屋（水の上）
 [Z.block(*L2W(x, y), 5.6) for x in (-6.5, 0, 6.5) for y in (2, 9, 16)]; [Z.block(*L2W(0, y), 3.4) for y in (-4, -7, -10)]  # 宿の床と段には草や石を散らさない
@@ -61,7 +61,7 @@ def caravan(path, s, order, gap=3.9, off=0., lamp=0, walkers=True, tag=''):
         if prev is not None: mid = (nose + prev) / 2 - [0, 0, .45]; ropes.append(tube(spline([prev, mid, nose], 9), .012, 4, 'rope'))
         elif walkers: hx, hy, ht = path.at(s + 3.1, off + .25); who('lead_a', hx, hy, ht); ropes.append(tube(spline([(hx - ht[0] * .42 + ht[1] * .1, hy - ht[1] * .42, H(hx, hy) + 1.2), (nose + [hx, hy, H(hx, hy) + 1.2]) / 2 - [0, 0, .3], nose], 9), .012, 4, 'rope'))
         prev = rear
-        if walkers and i % 3 == 1: a, b, ht = path.at(s - back[i] + .4, off + r.choice([-1.15, 1.15])); who(['walk_a', 'walk_b', 'walk_c', 'head_a', 'lead_b'][(i // 3) % 5], a, b, ht)
+        if walkers and i % 3 == 1: a, b, ht = path.at(s - back[i] + .4, off + r.choice([-1.15, 1.15])); (None if 34 < b < 46 and a < 34 else who(['walk_a', 'walk_b', 'walk_c', 'head_a', 'lead_b'][(i // 3) % 5], a, b, ht))
         if lamp and i % lamp == 0: lx, ly = x + t[1] * .62 - t[0] * .1, y - t[0] * .62 - t[1] * .1; Z.put('lampS', lx, ly, z + 1.05, scale=.9, interact=dict(pos=(0, 0, 0), action='light'))
     pr('ropes' + tag, join(ropes)); Z.put('ropes' + tag, 0, 0, 0)
     x0, y0, _ = path.at(max(0, s - len(order) * gap - 26)); [steps_on(path, max(0, s - len(order) * gap - 26), s - 2, 'hoof', .55, w_) for w_ in ((.17,) if tag in ('_east', '_b') else (1.95, 2.15))]; return path.at(s - len(order) * gap / 2)[:2]
@@ -127,7 +127,7 @@ def paving(path, s0, s1, wid, step=.60, keep=.8, seed=0, skew=.0):
         k += 1
 paving(PA, .3, PA.L, 1.5, .58, .74, 3); paving(PB, .5, PB.L, 2.2, .60, .82, 4); paving(PC, .1, PC.L, 1.4, .6, .8, 5)
 steps_on(Path([(36.6, 11.4), (37.7, 9.2), (37.6, 7.6), (36.9, 6.6)]), 0, 5, 'foot'); steps_on(Path([(39.4, 2.6), (39.3, -1.5), (39.5, -5.5), (38.4, -9.0), (36.6, -10.6)]), 0, 13, 'foot'); steps_on(Path([(38.2, 2.5), (37.6, 5.0), (36.9, 6.2)]), 0, 4, 'foot'); Z.mark('trace', 'a/洗い場へ通う足あと', 38.6, 3.4, H(38.6, 3.4), 3, '茶屋と洗い場を行き来する足あと')
-for x, y, k in ((41.8, 11.6, 0), (45.4, 5.4, 2), (47.4, 9.4, 1), (40.6, -8.2, 1), (43.6, -11.6, 2), (39.4, -15.6, 0), (45.8, -5.4, 0), (33.4, 24.8, 1), (31.4, 27.4, 0), (50.6, 2.6, 2), (36.9, 17.4, 1)): Z.put(pal[k], x, y, sink=.05, yaw=r.uniform(0, 360), scale=r.uniform(.85, 1.1), tint=tn(.04)); Z.block(x, y, .7); [Z.put(shr[int(r.integers(4))], x + .8 * cos(a), y + .8 * sin(a), sink=.03, yaw=r.uniform(0, 360), scale=r.uniform(.5, .95), tint=tn(.05)) for a in r.uniform(0, 6.28, 3)]
+for x, y, k in ((41.8, 11.6, 0), (45.4, 5.4, 2), (47.4, 9.4, 1), (40.6, -8.2, 1), (43.6, -11.6, 2), (39.4, -15.6, 0), (45.8, -5.4, 0), (33.4, 24.8, 1), (31.4, 27.4, 0), (50.6, 2.6, 2), (37.6, 15.9, 1)): Z.put(pal[k], x, y, sink=.05, yaw=r.uniform(0, 360), scale=r.uniform(.85, 1.1), tint=tn(.04)); Z.block(x, y, .7); [Z.put(shr[int(r.integers(4))], x + .8 * cos(a), y + .8 * sin(a), sink=.03, yaw=r.uniform(0, 360), scale=r.uniform(.5, .95), tint=tn(.05)) for a in r.uniform(0, 6.28, 3)]
 Z.mark('mid', 'a/椰子と花の茂み', 45.4, 5.4, 4, 9, '岸の椰子、根もとに薄紅と白と菫の花')
 for q in np.r_[np.linspace(-7.4, -5.6, 4), np.linspace(5.6, 7.6, 4)]:
     for o in (-2.1, 2.0):
@@ -186,7 +186,7 @@ bx, by = L2W(I['W'] / 2 - 2, I['D'] + 1.2); [lay(drf[2], *L2W(x, y), DOWN, 1., .
 fx, fy = FC(13.6, .6); Z.put('brazier', fx, fy); [Z.put(stone[k % 3], fx + .7 * cos(k * .7), fy + .7 * sin(k * .7), scale=1.1, yaw=k * 50) for k in range(9)]; Z.mark('trace', 'b/焚き火の輪', fx, fy, H(fx, fy), 3, '石で囲った火の跡')
 Z.scatter(dry, 380, (56, -45, 170, 42), lambda x, y: np.clip(nz(x, y, .16, 3) * 1.7 - .6, 0, 1), scale=(.7, 1.5), slope=(0, 14), align=0, mind=.8); Z.scatter(stone, 220, (56, -45, 200, 42), lambda x, y: nz(x, y, .2) ** 2, scale=(.4, 1.8), slope=(0, 16), align=0, mind=.6)
 # ==================== c: 北の道と水道橋 ====================
-RD = Path([(50.6, 17.7), (44, 18.0), (38.2, 19.2), (33.6, 20.4), (31.3, 27), (30.0, 33.5), (29.2, 39.0), (27.9, 42.8), (25.3, 47.5), (25.4, 55), (31.5, 70), (35, 88), (39, 110), (43, 140), (47, 165), (49.5, 185), (49, 205), (48, 225), (49, 250), (46, 285), (40.5, 320), (39.5, 350), (44.5, 385), (56, 420), (74, 455), (97, 497)], 1600)
+RD = Path([(50.6, 17.7), (44, 18.0), (38.2, 19.2), (33.6, 20.4), (31.3, 27), (29.9, 33.5), (29.0, 39.0), (27.6, 42.8), (25.2, 47.5), (25.4, 55), (31.5, 70), (35, 88), (39, 110), (43, 140), (47, 165), (49.5, 185), (49, 205), (48, 225), (49, 250), (46, 285), (40.5, 320), (39.5, 350), (44.5, 385), (56, 420), (74, 455), (97, 497)], 1600)
 paving(RD, 12, RD.L - 2, 3.1, .66, .68, 8)
 AQ = Path([(160, 230), (141, 218), (121, 207.5), (100, 201), (81, 200), (66, 206), (59, 218), (58, 236), (58, 262), (55, 293), (50.5, 325), (49.5, 354), (55, 386), (66.5, 417), (85, 450), (108, 492)], 1600); NB = int(AQ.L / BAY); ZD = lambda s: 20.0 - .9 * TR.smooth(10, 110, s) - 1.4 * TR.smooth(110, 420, s)
 kinds = ['ok', 'ok', 'ok', 'chip', 'chip', 'chip', 'notop', 'notop', 'bare', 'crown', 'crown', 'horn', 'patch', 'bare', 'bare', 'bare']; [pr(f'aq_{i}', aq_span(200 + i, k), type='bridge') for i, k in enumerate(kinds)]; [pr(f'pier_{i}', aq_pier(300 + i, *q)) for i, q in enumerate(((-3.25, 0), (-3.25, 0), (-3.25, 0), (-4.6, 1.2), (-6.6, 1.4), (-8.6, 1.8)))]

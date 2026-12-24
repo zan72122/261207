@@ -120,7 +120,7 @@ def scene_foot(o):
     nr = np.zeros(X.shape + (3,)); nr[..., 2] = 1; u, v = X - L / 2, (Y - W / 2) * o.get('side', 1.)
     A = 1 - ((u - .042) / .062) ** 2 - ((v - .004) / .034) ** 2; B = 1 - ((u + .058) / .036) ** 2 - ((v + .003) / .025) ** 2; C = 1 - (np.abs(u + .01) / .055) ** 4 - ((v + .004 - .10 * u) / .021) ** 2; m = np.maximum(np.maximum(A, B), C)
     sole = np.where(m > 0, .0045 * np.clip((u + .02) / .06, 0, 1) + .012 * np.clip((u - .075) / .03, 0, 1) ** 2 + .004 * (1 - np.clip(m * 6, 0, 1)), -1e4)
-    return res, dx, base, nr, H1, dict(phi=o.get('phi', 33.), coh=o.get('coh', 0.), E=5e4), .40, (sole, top, o.get('press', .030))
+    return res, dx, base, nr, H1, dict(phi=o.get('phi', 33.), coh=o.get('coh', 0.), E=o.get('E', 4e5)), .46, (sole, top, o.get('press', .030))
 
 if __name__ == '__main__':
     name = sys.argv[1]; o = {}; out = name; 
@@ -134,8 +134,8 @@ if __name__ == '__main__':
     lim = o.get('limit', 1e9)
     if tool: M.tdepth.from_numpy(tool[0][0].astype('f4'))
     for k in range(n):
-        if tool:  # 0.16 秒で押し込み、0.05 秒とどまり、抜く
-            _, top, pr = tool[0]; t = k * M.dt; z = top + .008 - (pr + .008) * min(1, t / .16); M.tool[None] = [0, 0, z]; M.toolv[None] = -(pr + .008) / .16 if t < .16 else 0.; M.usetool[None] = 1 if t < .21 else 0
+        if tool:  # 0.16 秒で押し込み、0.04 秒とどまり、0.16 秒かけて抜く
+            _, top, pr = tool[0]; t = k * M.dt; dn = min(1, t / .16); up = max(0., t - .20) / .16; z = top + .008 - (pr + .008) * dn + (pr + .02) * up; M.tool[None] = [0, 0, z]; M.toolv[None] = -(pr + .008) / .16 if t < .16 else (0. if t < .20 else (pr + .02) / .16); M.usetool[None] = 1 if t < .36 else 0  # 急に消すと弾んで戻るので、ゆっくり抜く
         M.step(M.dt)
         if k in (20, 200): ti.sync(); print(f'  1歩 {(time.time()-t0)/(k+1)*1000:.1f} ms', flush=True)
         if time.time() - t0 > lim: print('時間切れ', k * M.dt); break

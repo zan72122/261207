@@ -7,6 +7,12 @@ TYPES = ('building', 'shop', 'house', 'door', 'window', 'lamp', 'bridge', 'tower
 def tint(L=0., C=1., H=0.):
     """個体ごとの色の倍率。L: 明るさの差, C: 彩度の倍率ではなく色味の強さ, H: 寄せる色相（度）"""
     a = oklch(np.clip(.80 + L, .2, .97), .06 * abs(C - 1) + .004, H); b = oklch(.80, .004, H); return tuple(float(x) for x in a / b)
+def eul(e): a, b, c = e; ca, sa, cb, sb, cc, sc = np.cos(a), np.sin(a), np.cos(b), np.sin(b), np.cos(c), np.sin(c); return np.array([[cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa], [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa], [-sb, cb * sa, cb * ca]])
+def tilt(n, align, yaw):
+    """自分の軸で yaw だけ回してから、地面の法線 n の方へ align の割合で倒す。Blender の XYZ オイラー角で返す"""
+    n = np.array([n[0] * align, n[1] * align, n[2]]); n = n / np.linalg.norm(n); c, s = math.cos(yaw), math.sin(yaw); k = 1 / (1 + n[2])
+    R = np.array([[1 - n[0] ** 2 * k, -n[0] * n[1] * k, n[0]], [-n[0] * n[1] * k, 1 - n[1] ** 2 * k, n[1]], [-n[0], -n[1], n[2]]]) @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
+    return math.atan2(R[2, 1], R[2, 2]), -math.asin(max(-1, min(1, R[2, 0]))), math.atan2(R[1, 0], R[0, 0])
 class Zone:
     def __init__(s, name, seed=1):
         s.name, s.seed, s.r = name, seed, np.random.default_rng(seed); s.T = TR.load(); s.protos, s.place, s.sems, s.quota, s.count = {}, {}, [], [], {}; s.occ = []; s.struct = []
@@ -65,7 +71,7 @@ class Zone:
             x, y, N = x[g], y[g], N[g]
         x, y, N = x[:n], y[:n], N[:n]; z = s.T.height(x, y); names = [names] if isinstance(names, str) else list(names); w = r.integers(0, len(names), len(x))
         for i in range(len(x)):
-            q = r.uniform(*scale); t = 1 + r.normal(0, tintv, 3) * .5 + r.normal(0, tintv); s.place[names[w[i]]].append((x[i], y[i], z[i] - sink * q, math.atan2(-N[i, 1] * align, N[i, 2]) * -1 if align else 0., math.atan2(N[i, 0] * align, N[i, 2]) if align else 0., r.uniform(0, 6.283), q, q, q, *np.clip(t, .6, 1.4)))
+            q = r.uniform(*scale); t = 1 + r.normal(0, tintv, 3) * .5 + r.normal(0, tintv); s.place[names[w[i]]].append((x[i], y[i], z[i] - sink * q, *tilt(N[i], align, r.uniform(0, 6.283)), q, q, q, *np.clip(t, .6, 1.4)))
             if blocks: s.block(x[i], y[i], mind * .4)
         return len(x)
     def drop(s, x, y):
