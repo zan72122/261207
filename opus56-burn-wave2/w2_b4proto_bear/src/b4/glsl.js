@@ -7,7 +7,7 @@ export const U = {
   tState: { value: null }, tMot: { value: null }, tSky: { value: null }, tRefD: { value: null }, tRefL: { value: null }, tFarD: { value: null }, tFarL: { value: null }, tStL: { value: null }, tStN: { value: null },
   uAmb: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.4, .4, .5)) }, uSun: { value: SUN }, uSunC: { value: lightcol(.085, 64, 2.02) }, uLampC: { value: new THREE.Vector3(1.654, .877, .294) },
   uWv: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uWvC: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uMg: { value: new THREE.Vector4(0, 0, 0, 0) }, uMgC: { value: new THREE.Vector3(1, .5, .5) }, uHold: { value: 0 },
-  uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uBz: { value: new THREE.Vector4(0, 0, 0, 1) }, uBk: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoon: { value: new THREE.Vector3(-.17, .47, -1).normalize() }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
+  uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uBz: { value: new THREE.Vector4(0, 0, 0, 1) }, uBk: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoon: { value: new THREE.Vector3(-.225, .50, -1).normalize() }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
 };
 const v3 = c => `vec3(${c.x.toFixed(5)},${c.y.toFixed(5)},${c.z.toFixed(5)})`;
 export const COMMON = /* glsl */`
