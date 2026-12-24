@@ -89,7 +89,7 @@ struct World {
 };
 struct SemScope{World&W;Sem&s;SemScope(World&w,const std::string&id,const std::string&type):W(w),s(w.begin(id,type)){}~SemScope(){W.end();}};
 struct LRow { std::string k; std::vector<float> v; std::string s; float operator[](size_t i)const{return i<v.size()?v[i]:0.f;} };
-std::vector<LRow> readLayout(const std::string&path);
+std::vector<LRow> readLayout(const std::string&path); extern int gSeed; // --seed: added to every `seed` row of the layout files and to the seeds of the trunk train
 extern "C" { typedef void (*ZoneFn)(World&); }         // each zone exports: extern "C" void zone_build(World&W)
 struct ViewDef { const char*name; vec3 pos,at; float fov; int w,h; float exposure; bool hero; };
 int writeSemantics(World&W,const std::string&file,const std::string&list);

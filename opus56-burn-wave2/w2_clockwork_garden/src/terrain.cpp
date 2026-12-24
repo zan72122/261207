@@ -25,8 +25,8 @@ static float nearH(float x,float z){
   float s=plateau(x,z);float south=0;if(z>18)south=.035f*(z-18)+1.4f*n1*ss(20,60,z);if(s<0)h=-.30f*ss(-3.f,-1.f,-length(vec2(x,z))+PLAZA_R)+south+(length(vec2(x,z))>PLAZA_R+1.5f?.10f*n2:-.05f);else{float w=std::fabs(x)<27?.9f:mix(.9f,18.f,ss(27,46,std::fabs(x)));h=mix(-.25f,h,ss(0,w,s));}
   return h;}
 static float mountains(float x,float z){float dx=x,dz=z+100;float r=std::sqrt(dx*dx+dz*dz);float a=std::atan2(dz,dx)*180/PI;float gate=ss(80,30,std::fabs(a-50));/* open country towards the sun */
-  float up=ss(700,4600,r);float w1=noise(vec3(x*.00033f+3,1.5f,z*.00033f)),w2=noise(vec3(x*.00033f,9.5f,z*.00033f+7));vec3 q(x*.00046f+w1*.55f,.3f,z*.00046f+w2*.55f);float rg=0,amp=.55f,f=1,pr=1;for(int o=0;o<8;o++){float n=1-std::fabs(noise(q*f+vec3(o*13.1f,o*3.f,o*7.7f)));n*=n;rg+=n*amp*pr;pr=sat(n*1.4f);f*=2.08f;amp*=.5f;}
-  float h=up*(120+1750*std::pow(sat(rg-.14f),1.5f));h*=1-.85f*gate;h+=52+ss(400,1500,r)*(70*fbm(vec3(x*.0017f,4,z*.0017f),4)+25);return h;}
+  float up=ss(800,5200,r);float w1=noise(vec3(x*.00033f+3,1.5f,z*.00033f)),w2=noise(vec3(x*.00033f,9.5f,z*.00033f+7));vec3 q(x*.00046f+w1*.55f,.3f,z*.00046f+w2*.55f);float rg=0,amp=.55f,f=1,pr=1;for(int o=0;o<8;o++){float n=1-std::fabs(noise(q*f+vec3(o*13.1f,o*3.f,o*7.7f)));n*=n;rg+=n*amp*pr;pr=sat(n*1.4f);f*=2.08f;amp*=.5f;}
+  float h=up*(120+1000*std::pow(sat(rg-.12f),1.35f));h*=1-.85f*gate;h+=52+ss(400,1500,r)*(70*fbm(vec3(x*.0017f,4,z*.0017f),4)+25);return h;}
 void erodeHydraulic(std::vector<float>&g,int n,int drops,uint32_t seed){ // droplet erosion (inertia / capacity / deposition) with a 3-cell brush
   Rng r(seed);const int R=2;struct B{int dx,dz;float w;};std::vector<B> br;float ws=0;for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){float w=std::max(0.f,R+.6f-std::sqrt(float(i*i+j*j)));if(w>0){br.push_back({i,j,w});ws+=w;}}for(auto&b:br)b.w/=ws;
   auto H=[&](float x,float z,vec2&gr){int i=x,j=z;float u=x-i,v=z-j;float a=g[j*n+i],b=g[j*n+i+1],c=g[(j+1)*n+i],d=g[(j+1)*n+i+1];gr={(b-a)*(1-v)+(d-c)*v,(c-a)*(1-u)+(d-b)*u};return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;};
@@ -39,7 +39,7 @@ void erodeThermal(std::vector<float>&g,int n,float cell,float talusDeg,int it){f
 static float bil(const std::vector<float>&g,int n,float x0,float z0,float d,float x,float z){float u=clampf((x-x0)/d,0,n-1.001f),v=clampf((z-z0)/d,0,n-1.001f);int i=u,j=v;float a=u-i,b=v-j;return mix(mix(g[j*n+i],g[j*n+i+1],a),mix(g[(j+1)*n+i],g[(j+1)*n+i+1],a),b);}
 void Terrain::build(){N=1400;D=11.3f;X0=-N*D*.5f;Z0=-N*D*.5f-900;n=1200;d=1;x0=-600;z0=-820;
   pd=.5f;pn=1400;px0=-350;pz0=-600;P.assign((size_t)pn*pn,{0,0,0,0});for(int j=0;j<pn;j++)for(int i=0;i<pn;i++){float x=px0+i*pd,z=pz0+j*pd;float u=x/1.22f,v=z+45;float r=std::sqrt(u*u+v*v);P[(size_t)j*pn+i][3]=(uint8_t)(255*ss(62,54,r+3*noise(vec3(x*.1f,1,z*.1f))));}
-  std::string fn=gCache+"/terrain_g4.bin";if(FILE*f=fopen(fn.c_str(),"rb")){G.resize((size_t)N*N);g.resize((size_t)n*n);bool ok=fread(G.data(),4,G.size(),f)==G.size()&&fread(g.data(),4,g.size(),f)==g.size();fclose(f);if(ok)return;}
+  std::string fn=gCache+"/terrain_g5.bin";if(FILE*f=fopen(fn.c_str(),"rb")){G.resize((size_t)N*N);g.resize((size_t)n*n);bool ok=fread(G.data(),4,G.size(),f)==G.size()&&fread(g.data(),4,g.size(),f)==g.size();fclose(f);if(ok)return;}
   G.assign((size_t)N*N,0);pfor(N,[&](size_t j){for(int i=0;i<N;i++)G[j*N+i]=mountains(X0+i*D,Z0+j*D);});erodeHydraulic(G,N,1100000,7);erodeThermal(G,N,D,46,10);
   g.assign((size_t)n*n,0);pfor(n,[&](size_t j){for(int i=0;i<n;i++){float x=x0+i*d,z=z0+j*d;float r=length(vec2(x-20,z+150));float w=ss(330,470,r);float a=w<1?nearH(x,z):0;float far=bil(G,N,X0,Z0,D,x,z)+2.f*fbm(vec3(x*.03f,2,z*.03f),4);g[j*n+i]=mix(a,far,w);}});
   std::string tmp=fn+std::to_string((long)getpid());if(FILE*f=fopen(tmp.c_str(),"wb")){fwrite(G.data(),4,G.size(),f);fwrite(g.data(),4,g.size(),f);fclose(f);rename(tmp.c_str(),fn.c_str());}}
