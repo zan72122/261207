@@ -30,13 +30,14 @@ def settle(P, fr, tg, clear=.12):
     for _ in range(3): move(Y, push(Y, 1 - ss(.88, 1, W)))
     return Y, big
 def overwater(X, gap=.10):
-    """真珠の筋 X(n,3)：水の帯のすぐ裏へ隠れる粒を、帯の面の手前 gap まで出す（筋が途中で消えて見えないように）"""
-    d = np.zeros(len(X)); D = np.zeros((len(X), 3))
+    """真珠の筋 X(n,3)：帯の面をまたいで途切れて見えないように、重なる区間の 6 割以上が手前にある筋は全部を面の手前へ、ほかは全部を裏へ通す"""
+    D = np.zeros((len(X), 3))
     for o, ex, ez, P in STRIPS:
         if np.hypot(*(X.mean(0) - o)[[0, 2]]) > 8: continue
-        q = X - o; lx, ly, lz = q @ ex, q[:, 1], q @ ez; nu, nv = P.shape[:2]; ym = P[nu // 2, :, 1]; t = np.interp(-ly, -ym, np.arange(nv)); j = np.round(t).astype(int); x0, x1 = P[0, j, 0], P[-1, j, 0]; u = (lx - x0) / np.where(np.abs(x1 - x0) < 1e-6, 1e-6, x1 - x0); z = nd.map_coordinates(P[..., 2], [np.clip(u, 0, 1) * (nu - 1), t], order=1); k = z + gap - lz; k = np.where((u > -.04) & (u < 1.04) & (ly < 0) & (ly > ym[-1] - .05) & (k > 0) & (k < .8), k, 0); g = k > d; d[g] = k[g]; D[g] = k[g, None] * ez
-    if len(X) > 3: D = nd.gaussian_filter1d(nd.maximum_filter1d(np.abs(D), 3, axis=0) * np.sign(nd.uniform_filter1d(D, 5, axis=0)), .8, axis=0)
-    return X + D
+        q = X - o; lx, ly, lz = q @ ex, q[:, 1], q @ ez; nu, nv = P.shape[:2]; ym = P[nu // 2, :, 1]; t = np.interp(-ly, -ym, np.arange(nv)); j = np.round(t).astype(int); x0, x1 = P[0, j, 0], P[-1, j, 0]; u = (lx - x0) / np.where(np.abs(x1 - x0) < 1e-6, 1e-6, x1 - x0); z = nd.map_coordinates(P[..., 2], [np.clip(u, 0, 1) * (nu - 1), t], order=1); m = (u > -.02) & (u < 1.02) & (ly < -.05) & (ly > ym[-1] - .02) & (np.abs(lz - z) < 1.0)
+        if m.sum() < 3: continue
+        k = np.clip(z + gap - lz, 0, None) if (lz[m] > z[m]).mean() >= .6 else -np.clip(lz - z + .13, 0, None); k = np.where(m, k, 0); g = np.abs(k) > np.linalg.norm(D, axis=1); D[g] = k[g, None] * ez
+    return X + (nd.gaussian_filter1d(D, .7, axis=0) if len(X) > 3 else D)
 def cuts(name, M):
     """部品 name の配置 M(m,3,4) のうち、水の帯の面を突き抜ける物に True"""
     from kit import load
