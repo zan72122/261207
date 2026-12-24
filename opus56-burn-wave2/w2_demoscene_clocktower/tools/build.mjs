@@ -1,5 +1,5 @@
 // ビルド: src/*.js + src/zones/*/zone.js + shaders → dist/index.html（単一ファイル・外部参照なし）
-// 使い方: node tools/build.mjs [--dev] [--zones=a,b] [--out=path]
+// 使い方: node tools/build.mjs [--dev] [--zones=a,b] [--seed=8] [--out=path]
 import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),S=path.join(root,'src'),arg=k=>(process.argv.find(a=>a.startsWith('--'+k))||'').split('=')[1];
 const dev=process.argv.includes('--dev'),rd=f=>fs.readFileSync(path.join(S,f),'utf8');
@@ -18,6 +18,7 @@ if(!dev){const all=Object.values(sh).join(' '),used=new Set(all.match(/[A-Za-z_]
     for(let k in sh)sh[k]=sh[k].replace(new RegExp('\\b'+w+'\\b','g'),n);d+=`#define ${n} ${w}\n`}sh.COMMON=d+sh.COMMON}
 // ---- 連結 ----
 let src=js.map(f=>{let s=rd(f);if(f.startsWith('99')){let z=zs.map(d=>`// ==== zone ${d} ====\n`+rd(`zones/${d}/zone.js`)).join('\n');s=s.replace('const T0=',()=>z+'\nconst T0=')}return s}).join('\n');
+if(arg('seed'))src=src.replace(/const SEED=\d+/,'const SEED='+arg('seed'));   // --seed=8 で別の街
 src=Object.entries(sh).map(([k,v])=>`const ${k}=${dev?JSON.stringify(v):'`'+v+'`'};`).join('\n')+'\n'+src;
 if(!dev){src=src.replace(/\/\*DEV\*\/[\s\S]*?\/\*END\*\//g,'');const {minify}=await import('terser');
   // WebGL の長いメソッド名を、起動時に作る短い別名へ（別名は全メソッドと衝突しない添字の組を探す）
@@ -31,7 +32,7 @@ if(!dev){src=src.replace(/\/\*DEV\*\/[\s\S]*?\/\*END\*\//g,'');const {minify}=aw
   const r=await minify(src,o);src='{let a=[].__proto__;a.m=a.map;a.p=a.push}'+r.code.replace(/\.map\(/g,'.m(').replace(/\.push\(/g,'.p(').replace(/\bconst /g,'let ');for(const k of alias)src=src.replace(new RegExp('\\.'+k+'\\b','g'),'.'+H[3](k));
   // 区画ごとの圧縮後バイト数の目安
   const szs={};for(const f of [...js,...zs.map(z=>`zones/${z}/zone.js`)]){let c=(await minify(rd(f).replace(/\/\*DEV\*\/[\s\S]*?\/\*END\*\//g,''),{...o,compress:{...o.compress,unused:false}})).code;szs[f]=Buffer.byteLength(c)}for(let k in sh)szs[k]=Buffer.byteLength(sh[k]);
-  fs.writeFileSync(root+'/dist/sizes.json',JSON.stringify(szs,null,1))}
+  if(!arg('out'))fs.writeFileSync(root+'/dist/sizes.json',JSON.stringify(szs,null,1))}
 const css=rd('style.css').replace(/\s+/g,' ').replace(/ ?([{};:,]) ?/g,'$1').trim(),body=rd('body.html').trim();
 const html=`<!DOCTYPE html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width"><title>夕暮れの時計塔広場と姫</title><style>${css}</style>${body}<script type=module>${dev?'\n':''}${src.replace(/<\/script/g,'<\\/script')}</script>`;
 const out=arg('out')||path.join(root,dev?'dist/dev.html':'dist/index.html');fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,html);
