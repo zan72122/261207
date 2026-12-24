@@ -107,7 +107,7 @@ def caves_():
 def yard():
     """砦の中庭: 兵の家、天幕、洗濯物、荷、らくだ。塔から離れた平らな所へ投下"""
     cx, cy, ring_ = FT; V = ring_ - [cx, cy]; ang = np.unwrap(np.arctan2(V[:, 1], V[:, 0])); Ra = np.hypot(*V.T); got = [(cx, cy, 12.)]
-    items = [('villa0', 6.5), ('villa1', 6.5), ('villa2', 6.5), ('villa3', 6.5), ('tent0', 6.), ('tent1', 6.), ('stall', 3.), ('laundry0', 3.), ('camel_sit', 2.4), ('camel_sit', 2.4), ('barrow', 2.), ('crate', 1.6), ('barrel', 1.6), ('pots0', 1.6), ('sacks', 1.6), ('palm_c', 2.), ('palm_a', 2.), ('post', 1.4)] + [('p_stand', 1.2), ('p_staff', 1.2), ('p_carry', 1.2), ('p_kid', 1.2)] * 2; have = set(Z.protos)
+    items = [('villa0', 6.5), ('villa1', 6.5), ('villa2', 6.5), ('villa3', 6.5), ('tent0', 6.), ('tent1', 6.), ('stall', 3.), ('laundry0', 3.), ('c_sit', 2.4), ('c_sit', 2.4), ('barrow', 2.), ('crate', 1.6), ('barrel', 1.6), ('pots0', 1.6), ('sacks0', 1.6), ('palm_c', 2.), ('palm_a', 2.), ('post', 1.4)] + [('p_stand', 1.2), ('p_staff', 1.2), ('p_carry', 1.2), ('p_kid', 1.2)] * 2; have = set(Z.protos)
     for nm, rad in items:
         if nm not in have: print('中庭 なし', nm); continue
         for _ in range(900):

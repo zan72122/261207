@@ -98,17 +98,19 @@ for s in np.arange(1.5, SS[-1] - 1, .55):  # 流れの岸の葦と草花
         c = st(s) + np.array([-sd(s)[1], sd(s)[0]]) * gd * (bank(s, gd, .05) + r.uniform(-.2, 1.4)); Z.put((REED if r.random() < .55 else BUSH if r.random() < .4 else GRASS)[int(r.integers(3))], *c, yaw=r.uniform(0, 360), scale=r.uniform(.5, 1.05), sink=.03)
 # 椰子: 水ぎわと水路の近くほど濃い。水車と野営への見通しは空ける
 def grove(x, y): d = TR.shore(x, y); az = np.degrees(np.arctan2(x - 3, y + 61)); v = np.exp(-np.maximum(d - 5, 0) / 17) * (d > 2.2); ds = np.min([np.hypot(x - q[0], y - q[1]) for q in ST[::4]], 0); v = np.maximum(v, .7 * np.exp(-np.maximum(ds - 4.5, 0) / 5) * (ds > 4.2)) * (ds > 3.8); return np.where((az > -25.6) & (y > 4) | (az > -32.6) & (y > -3) & (y < PY + 2), .0, np.where((az > -29.0) & (y > 6), .30, 1.) * v)
+veil = lambda x, y: y > 4 and -29.2 < math.degrees(math.atan2(x - 3, y + 61)) < -22  # 全景で水車と堂に重なる所の椰子は立てない
+def palm(n, x, y, **k): veil(x, y) or Z.put(n, x, y, **k)
 pts = []; tall = []
 for _ in range(4000):  # 東屋の後ろに立つ背の高い椰子（全景の左端を縁取る）
     y, az = r.uniform(12.5, 33), r.uniform(-32.9, -28.6); x = 3 + math.tan(math.radians(az)) * (y + 61)
-    if len(tall) < 6 and Z.free(np.array([x]), np.array([y]))[0] and math.hypot(x - PX, y - PY) > 5 and all(math.hypot(x - u, y - v) > 2.6 for u, v in tall): tall.append((x, y)); Z.put(PALM0[(1, 3)[len(tall) % 2]], x, y, yaw=r.uniform(0, 360), scale=r.uniform(1.1, 1.42)); Z.block(x, y, .6)
+    if len(tall) < 6 and Z.free(np.array([x]), np.array([y]))[0] and math.hypot(x - PX, y - PY) > 5 and all(math.hypot(x - u, y - v) > 2.6 for u, v in tall): tall.append((x, y)); palm(PALM0[(1, 3)[len(tall) % 2]], x, y, yaw=r.uniform(0, 360), scale=r.uniform(1.1, 1.42)); Z.block(x, y, .6)
 for _ in range(9000):
     x, y = r.uniform(-78, -31), r.uniform(-46, 42)
     if len(pts) >= 74: break
     if r.random() < float(grove(x, y)) and Z.free(np.array([x]), np.array([y]))[0] and all((x - a) ** 2 + (y - b) ** 2 > 2.5 ** 2 for a, b, _ in pts) and H(x, y) < 9.5: pts.append((x, y, 0))
 near = sorted(pts, key=lambda p: math.hypot(p[0] - 3, p[1] + 61)); hero = {p: k for k, p in enumerate(near[:16])}
-for p in pts: lst = PALM0 if p in hero else PALM1; n = lst[int(r.integers(len(lst)))]; Z.put(n, p[0], p[1], yaw=r.uniform(0, 360), scale=r.uniform(.78, 1.2), tint=tuple(np.clip(1 + r.normal(0, .05, 3), .85, 1.15))); Z.block(p[0], p[1], .5)
-npalm = len(pts) + len(tall); Z.mark('mid', 'a/椰子の木立', *near[5][:2], None, 12, f'{npalm}本')
+for p in pts: lst = PALM0 if p in hero else PALM1; n = lst[int(r.integers(len(lst)))]; palm(n, p[0], p[1], yaw=r.uniform(0, 360), scale=r.uniform(.78, 1.2), tint=tuple(np.clip(1 + r.normal(0, .05, 3), .85, 1.15))); Z.block(p[0], p[1], .5)
+npalm = sum(not veil(*p[:2]) for p in pts + tall); Z.mark('mid', 'a/椰子の木立', *near[5][:2], None, 12, f'{npalm}本')
 for x, y, _ in pts:  # 根元の輪: 落ち葉・若木・水鉢の土手
     if r.random() < .35: Z.put(SPROUT, x + r.uniform(-1.3, 1.3), y + r.uniform(-1.3, 1.3), yaw=r.uniform(0, 360), scale=r.uniform(.6, 1.2))
 P('frond_fallen', K.join([Q.tube([(-1.1, 0, .05), (0, .06, .12), (1.2, .2, .04)], [.03, .022, .006], 5, 'palm_dry')] + [K.box(.42, .035, .008, 0, 'palm_dry').tint(r.uniform(-.2, .2)).move(.2, 0, 0).rot('z', g * r.uniform(45, 62)).move(-.75 + k * .075, .03 + k * .004, .06) for k in range(25) for g in (-1, 1)])); [Z.put('frond_fallen', x + r.uniform(-1.6, 1.6), y + r.uniform(-1.6, 1.6), yaw=r.uniform(0, 360)) for x, y, _ in pts if r.random() < .5]

@@ -3,11 +3,11 @@
   "zone": "z2_west",
   "seed": 21,
   "protos": 165,
-  "instances": 4469,
+  "instances": 4465,
   "unique_tris": 1492471,
-  "total_tris": 7344105,
-  "sem_expected": 575,
-  "sem": 575,
+  "total_tris": 7294584,
+  "sem_expected": 571,
+  "sem": 571,
   "quota": {
    "landmark": 4,
    "mid": 31,
@@ -389,7 +389,7 @@
     2.09
    ],
    "r": 12,
-   "note": "80本"
+   "note": "76本"
   },
   {
    "kind": "small",

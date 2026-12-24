@@ -22,6 +22,9 @@ def _pbr(name, c, rough=.8, metal=0., bump=.0, bscale=30., var=.10, scale=.8, du
     s.l(out, s.out.inputs[0]); return s.m
 def _emit(name, c, power, core=None):
     s = N(name); e = s.n('Emission'); s.set(e, 'Color', c); s.set(e, 'Strength', power); g = s.n('BsdfPrincipled', i_Roughness=.15); s.set(g, 'Base Color', c); a = s.n('AddShader'); s.l(e.outputs[0], a.inputs[0]); s.l(g.outputs[0], a.inputs[1]); s.l(a.outputs[0], s.out.inputs[0]); s.m.cycles.emission_sampling = 'NONE'; return s.m
+def _flame(name):
+    """炎: 芯は明るい黄、ふちへ行くほど濃い橙で透ける"""
+    s = N(name); lw = s.n('LayerWeight', i_Blend=.45); f = lw.outputs['Facing']; c = s.mix(s.ramp(f, .15, .75), col(.90, .135, 84), col(.66, .190, 46)); e = s.n('Emission'); s.l(c, e.inputs[0]); s.set(e, 1, s.math('ADD', 1.4, s.math('MULTIPLY', s.ramp(f, .8, .1), 2.6))); t = s.n('BsdfTransparent'); m = s.n('MixShader'); s.l(s.math('MULTIPLY', s.ramp(f, .55, 1.), .75), m.inputs[0]); s.l(e.outputs[0], m.inputs[1]); s.l(t.outputs[0], m.inputs[2]); s.l(m.outputs[0], s.out.inputs[0]); s.m.cycles.emission_sampling = 'NONE'; return s.m
 def _glasswin(name, a, b, power):
     """灯のともった窓: 奥の明るさにむらがあり、縁ほど暗い"""
     s = N(name); pos = s.n('NewGeometry').outputs['Position']; n = s.noise(pos, 1.3, 2); c = s.mix(s.ramp(n, .35, .65), a, b); e = s.n('Emission'); s.l(c, e.inputs[0]); s.set(e, 1, s.math('MULTIPLY', s.math('ADD', .45, n), power)); g = s.n('BsdfPrincipled', i_Roughness=.2); s.l(c, g.inputs[0]); ad = s.n('AddShader'); s.l(e.outputs[0], ad.inputs[0]); s.l(g.outputs[0], ad.inputs[1]); s.l(ad.outputs[0], s.out.inputs[0]); s.m.cycles.emission_sampling = 'NONE'; return s.m
@@ -94,6 +97,7 @@ LIB = {
     'glass_rose': lambda n: _glasswin(n, col(.80, .120, 20), col(.84, .110, 60), 1.2),
     'glass_teal': lambda n: _glasswin(n, col(.80, .090, 190), col(.86, .070, 150), 1.1),
     'lamp_glow': lambda n: _emit(n, col(.90, .120, 74), 7.0),
+    'flame': lambda n: _flame(n),
     'star_glow': lambda n: _emit(n, col(.92, .080, 95), 9.0),
 }
 _c = {}
