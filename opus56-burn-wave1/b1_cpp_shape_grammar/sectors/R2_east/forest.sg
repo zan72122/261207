@@ -4,6 +4,12 @@ rule TableTree(h, sk=0) { v=irnd(0,3) gx=(H(wx+2,wz)-H(wx-2,wz))/4 gz=(H(wx,wz+2
   if g<.364 { [ scale(h/12) e2_tabletree(part=1,var=v,tiers=sel(v,4,5,4,3),mat=sel(v,"e2_coralB","e2_coralA","e2_coralE","e2_coralF")) e2_tabletree(part=2,var=v,tiers=sel(v,4,5,4,3),mat=sel(v,"e2_coralB","e2_coralA","e2_coralE","e2_coralF")) ] if sk { TreeSkirt(h) } } else { [ move(0,-2,0) scale(h/12) e2_tabletree(part=1,var=v,tiers=sel(v,4,5,4,3),mat=sel(v,"e2_coralB","e2_coralA","e2_coralE","e2_coralF")) ] FootRocks(h*.105,h/12) } }
 rule FootRocks(r, s=1) { for q=0..6 { [ roty(q*51.4+rnd(-12,12)) move(0,0,r+rnd(.25,.75)*s) if road(wx,wz)<.40 { ground(.10*s) scale(s*rnd(.75,1.15)) Crag(irnd(0,2),irnd(0,2),rnd(.9,1.5)) } ] }
   for q=0..15 { [ roty(q*137.5+rnd(-10,10)) move(0,0,r+(.7+1.9*q/15)*s) if road(wx,wz)<.40 { ground(-.04) BankPlant(rnd(.8,1.5)) } ] } }
+# a knoll on a bare slope: one layered rock, plants grown over it, a colony beside it and a ring of small ones
+rule Knoll(s=1) { upright() mark [ move(0,-.30*s,0) roty(rnd(0,360)) scale(s*rnd(1.0,1.4),s*rnd(.75,1.25),s*rnd(.9,1.2)) rock(r=1.0,var=irnd(0,7),crag=1,mat=pick("rock_violet","rock_violet","rock","e2_cragv")) ]
+  for q=0..5 { a=q*137.5 e=.24*sqrt(q+.6) [ move(e*1.5*s*sin(a),0,e*1.3*s*cos(a)) rotx(cos(a)*e*26) rotz(-sin(a)*e*26) settle(1,up=2.2*s,sink=.04,align=.6) BankPlant(rnd(.7,1.1)) ] }
+  for q=0..6 { [ roty(q*51.4+rnd(-18,18)) move(0,0,s*rnd(1.3,2.3)) if road(wx,wz)<.04 { ground(-.05) if q==0 { tintrnd(.05,.02,16) Big(pickw(2,1,3,2,4,3,6,2),rnd(1.8,3.2)) } else { BankPlant(rnd(1.0,1.8)) } } ] } }
+rule KnollRow(x, z, w, d, n) { at(x,0,z) size(w,1,d) scatter(n=n,min=1.9,tries=50,smin=9,smax=76,align=0,under=1,where=(paved(px,pz)<.02)*(road(px,pz)<.9)*(dist(px,pz,64,-111.5)>14.8)*(dist(px,pz,91,-108.5)>14.4)) { tag("small","道の下の土手の岩と珊瑚") Knoll(rnd(.55,.95)) }  }
+rule SlopeGroups(x, z, w, d, n, m) { at(x,0,z) size(w,1,d) scatter(n=n,min=2.7,tries=40,smin=22,smax=74,align=0,under=1,where=(road(px,pz)<.03)) { tag("small","斜面の岩と珊瑚の群れ") Knoll(rnd(.8,1.5)) } scatter(n=m,min=.95,tries=30,smin=16,smax=76,align=.35,sink=.05,under=1,where=(road(px,pz)<.03)) { BankPlant(rnd(.9,1.9)) } }
 rule Big(k, h) {                                                     # one giant of about h metres. The meshes are those of the small corals (common Coral), scaled and tinted
   if k==0 { TableTree(h) }
   if k==1 { v=irnd(0,2) scale(h/9) e2_elkhorn(var=v,mat=sel(v,"e2_coralC","e2_coralA","e2_coralB")) }
@@ -42,7 +48,7 @@ rule Hamlet(mode, x, z, h, v) { at(x,0,z) ground() if mode==0 { terrain_flat(r=h
     path RL { for a=0..ns { y=a*.19 rr=h*(.085*pow(1-y/(.94*h),1.7)+.034)+1.12 p(rr*sin(a*da),y+1.10,rr*cos(a*da)) } } sweep RL(profile="round",r=.045,mat="gold")
     [ y=ns*.19 rr=h*(.085*pow(1-y/(.94*h),1.7)+.034) roty((ns+1.6)*da) move(0,y,rr*.7) CoralLanding() move(0,.16,1.5) roty(180) RopeLadder(h*.36) ] for q=0..7 { [ roty(q*45+20) move(0,h*.93-.4*mod(q,2),h*.24) light(r=.16,power=4,c=.10,h=sel(q,70,190),glow=6) ] } }
   if mode==2 { y0=wy+h*.36 scatter(n=round(h*.6),r=h*.205,on="all",min=2.15,top=h*1.3,ymin=wy+h*.86,smax=24,align=0,sink=.05,tries=80) { tag("small","珊瑚の上の小屋") scale(.85) MiniHut(irnd(0,4)) }      # only on the crown table, a floor's width inside its rim
-    scatter(n=round(h*.8),r=h*.42,on="all",min=1.6,top=h*1.3,ymin=y0,smax=30,align=0,tries=20) { choose { 2: HutLamp(0) 1: HutLamp(2.5) 1: Yard(irnd(0,9)) 2: Coral(.8) } } } }
+    scatter(n=round(h*.8),r=h*.42,on="all",min=1.6,top=h*1.3,ymin=y0,smax=30,align=0,tries=20) { choose { 2: HutLamp(0) 1: HutLamp(2.5) 1: { scale(rnd(.8,1.1)) choose { 1: Basket(pick("pearl_white","pearl_pink")) 1: urn(h=.6,mat=pick("e2_clay","pearl_aqua")) } } 2: Coral(.8) } } } }
 rule RopeLadder(h) { for q=-1..1 step 2 { sweep(profile="round",r=.035,mat="rope") { p(q*.3,0,0) p(q*.3,h,-.2) } } for a=1..floor(h/.4)-1 { [ move(0,a*.4,-.2*a*.4/h) rotz(90) move(0,-.32,0) cyl(r=.028,h=.64,n=8,mat="wood") ] } }
 # --- swimmers
 rule Shoal(n, r, rv, k=0) { if k==0 { tint(.07,-.05,10) } swarm P(n=n,r=r,rv=rv,jitter=28,clump=.7,taper=.75) { tintrnd(.06,.02,14) scale(rnd(.7,1.25)) fish(l=.85,style=sel(k,0,2,1,3),bend=pick(-.12,0,.12),mat=sel(k,"fish_gold","fish_violet","fish_silver","fish_blue")) } tag("small",sel(k,"金の魚群","紫の魚群","銀の魚群","青の魚群")) }

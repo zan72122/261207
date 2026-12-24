@@ -29,7 +29,7 @@ material e2_rut like e2_pave { base=oklch(.60,.040,300) base2=oklch(.52,.045,290
 material e2_ivy like seagrass { base=oklch(.52,.105,150) base2=oklch(.74,.125,128) pattern="tip" }
 material e2_bloom like coral_magenta { base=oklch(.90,.075,80) base2=oklch(.80,.120,345) pattern="tip" }
 material e2_door like wood { base=oklch(.56,.085,58) base2=oklch(.44,.075,48) }
-material e2_crag like rock_violet { base=oklch(.60,.045,320) base2=oklch(.80,.040,60) }
+material e2_crag like rock_violet { base=oklch(.56,.036,250) base2=oklch(.80,.030,140) }
 material e2_cragv like rock_violet { base=oklch(.56,.050,290) base2=oklch(.78,.040,250) }
 material e2_craga like rock_violet { base=oklch(.55,.055,200) base2=oklch(.80,.045,170) }
 material e2_water { base=oklch(.93,.030,205) base2=oklch(.68,.105,212) pattern="fbm" scale=4 rough=.2 coat=1 coatrough=.08 glow=.38 emit=oklch(.88,.07,203) }
