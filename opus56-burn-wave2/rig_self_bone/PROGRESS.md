@@ -7,10 +7,12 @@
 ## 成果物の状態
 | 物 | 状態 |
 |---|---|
-| princess_rigged.glb | 未着手 |
-| viewer.html | 未着手 |
+| princess_rigged.glb | 初版あり（骨 41 本・3 つの動き）。検査と調整の途中 |
+| viewer.html | 初版あり |
 | shots/（18点） | 未着手 |
 | RECORD.md | 未着手 |
 
 ## ログ
 - 18:42 入力と前の担当の記録（RECORD.md・PROGRESS.md・関節の推定コード）を読んだ
+- 18:55 前の担当の生成コードを複製して走らせ、入力とバイト単位で同じ GLB ができることを確認。各頂点に部品名を付けた（data/labels.npz）
+- 19:00 外形の断面から関節を実測（data/joints.json）。骨 41 本とウェイト、3 つの動きを自作コードで作り、three.js で再生できる初版 GLB を書き出した

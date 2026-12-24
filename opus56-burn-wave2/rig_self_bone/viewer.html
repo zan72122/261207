@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>プリンセスの動き</title>
+<style>
+  :root{ --ink:oklch(.36 .075 300); --panel:oklch(.965 .018 340 / .86); --on:oklch(.62 .175 5); --onink:oklch(.975 .014 60); --line:oklch(.84 .045 330) }
+  html,body{ margin:0; height:100%; overflow:hidden; background:oklch(.80 .045 285); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif }
+  canvas{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none }
+  nav{ position:fixed; left:50%; bottom:max(20px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:14px; padding:12px; border-radius:36px; background:var(--panel); box-shadow:0 8px 28px oklch(.45 .09 295 / .28) }
+  button{ all:unset; box-sizing:border-box; width:76px; height:76px; display:grid; place-items:center; border-radius:26px; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .18s,color .18s,transform .12s }
+  button:hover{ background:oklch(.92 .035 340) }
+  button:active{ transform:scale(.94) }
+  button:focus-visible{ outline:3px solid var(--on); outline-offset:3px }
+  button[aria-pressed=true]{ background:var(--on); color:var(--onink) }
+  svg{ width:46px; height:46px; fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round }
+  #bones{ position:fixed; top:max(16px,env(safe-area-inset-top)); right:16px; width:52px; height:52px; border-radius:18px; background:var(--panel) }
+  #bones[aria-pressed=true]{ background:var(--ink) }
+  #bones svg{ width:28px; height:28px }
+  #note{ position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; text-align:center; line-height:1.8; padding:24px }
+  #note div{ background:var(--panel); padding:16px 24px; border-radius:20px; pointer-events:auto; max-width:30em }
+  [hidden]{ display:none!important }
+  @media (prefers-reduced-motion:reduce){ button{ transition:none } }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="プリンセスの3D表示"></canvas>
+<nav aria-label="動きの切り替え">
+  <button data-anim="idle" aria-pressed="true" aria-label="待機" title="待機"><svg viewBox="0 0 48 48"><circle cx="24" cy="10" r="5.5"/><path d="M24 16v9M17 19.5l-3 10M31 19.5l3 10M24 24l-8.5 12.5h17zM20 37v6M28 37v6"/></svg></button>
+  <button data-anim="wave" aria-pressed="false" aria-label="手を振る" title="手を振る"><svg viewBox="0 0 48 48"><path d="M17.5 27.5V13.2a2.7 2.7 0 0 1 5.4 0V23M22.9 22V9.7a2.7 2.7 0 0 1 5.4 0V22M28.300 22.500V12.200a2.700 2.700 0 0 1 5.400 0V28.500c0 7.500-4 12.500-10.200 12.500-5.300 0-7.800-2.700-10.200-7.200l-3.700-6.900a2.600 2.600 0 0 1 4.500-2.600l3.400 4.700"/><path d="M39.500 9.500c1.700 2 2.600 4.300 2.700 7M8.500 9.500c-1.700 2-2.600 4.300-2.700 7"/></svg></button>
+  <button data-anim="walk" aria-pressed="false" aria-label="歩行" title="歩行"><svg viewBox="0 0 48 48"><circle cx="26" cy="8.500" r="5"/><path d="M25 15l-1.500 11.500M24.500 17.500l7.500 6.500M24.500 17.500l-7 7.500M23.500 26.500l7.500 7 1.500 9M23.500 26.500l-3.500 8-8 6.500"/></svg></button>
+</nav>
+<button id="bones" aria-pressed="false" aria-label="骨を表示" title="骨を表示"><svg viewBox="0 0 28 28" stroke-width="2.400"><path d="M9.500 18.500l9-9M18.500 9.500a3 3 0 1 1 3.500-3.500 3 3 0 1 1-3.500 3.500zM9.500 18.500a3 3 0 1 1-3.500 3.500 3 3 0 1 1 3.500-3.500z"/></svg></button>
+<div id="note"><div role="status">読み込み中</div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// 色はすべて OKLCH で決め、線形 sRGB に直して three.js へ渡す
+function lch(L, C, H) {
+  const h = H * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
+  const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.2914855480 * b) ** 3;
+  const c = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.7076147010 * s];
+  return new THREE.Color().setRGB(...c.map(v => Math.max(0, v)), THREE.LinearSRGBColorSpace);
+}
+const Q = new URLSearchParams(location.search), canvas = document.getElementById('c'), note = document.getElementById('note');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene(); scene.background = lch(.70, .055, 285);
+scene.add(new THREE.HemisphereLight(lch(.86, .055, 270), lch(.66, .060, 330), 1.75));                 // 空は寒色、地面からの照り返しは藤色
+const key = new THREE.DirectionalLight(lch(.95, .050, 75), 2.35); key.position.set(-1.5, 2.7, 2.6);      // 暖色のキーライト
+key.target.position.set(0, .6, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -.0004; key.shadow.normalBias = .006;
+Object.assign(key.shadow.camera, { left: -.95, right: .95, top: .95, bottom: -.95, near: .5, far: 7 });
+const fill = new THREE.DirectionalLight(lch(.80, .070, 265), .55); fill.position.set(2.6, 1.3, 1.6);
+const rim = new THREE.DirectionalLight(lch(.88, .060, 300), .95); rim.position.set(1.2, 2.2, -2.8);
+scene.add(key, key.target, fill, rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: lch(.80, .040, 295), roughness: .95 })); floor.receiveShadow = true; scene.add(floor);
+scene.fog = null;
+const camera = new THREE.PerspectiveCamera(24, 1, .05, 40), controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1; controls.maxDistance = 6; controls.maxPolarAngle = 1.62; controls.target.set(0, .60, 0);
+function view(az = 0, el = 4, target = [0, .64, 0], height = 1.62) {                                      // az: 0 が正面、90 が本人の左側
+  const a = az * Math.PI / 180, e = el * Math.PI / 180, aspect = camera.aspect, need = Math.max(height, 1.12 / aspect * (height / 1.62)), d = need / 2 / Math.tan(camera.fov * Math.PI / 360);
+  controls.target.set(...target); camera.position.set(target[0] + d * Math.sin(a) * Math.cos(e), target[1] + d * Math.sin(e), target[2] + d * Math.cos(a) * Math.cos(e)); controls.maxDistance = Math.max(6, d * 1.5); controls.update();
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); view(14, 5);
+
+let mixer, actions = {}, now = null, helper, mesh, frozen = false; const buttons = [...document.querySelectorAll('nav button')];
+function play(name) {
+  const next = actions[name]; if (!next) return; frozen = false;
+  if (next !== now) { next.reset().setEffectiveWeight(1).play(); if (now) next.crossFadeFrom(now, .3, false); now = next; }
+  for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.anim === name);
+}
+function seek(name, t) {                                                                                    // 検証用：ある動きのある時刻で止める
+  mixer.stopAllAction(); const a = actions[name]; a.reset().setEffectiveWeight(1).play(); mixer.setTime(t); now = a; frozen = true; for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.anim === name);
+}
+function start(gltf) {
+  scene.add(gltf.scene); gltf.scene.traverse(o => { if (o.isSkinnedMesh) { mesh = o; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  helper = new THREE.SkeletonHelper(gltf.scene); helper.visible = false; helper.material.linewidth = 2; scene.add(helper);
+  mixer = new THREE.AnimationMixer(gltf.scene); for (const c of gltf.animations) actions[c.name] = mixer.clipAction(c);
+  note.hidden = true; play(actions[Q.get('anim')] ? Q.get('anim') : 'idle'); viewer.ready = true;
+}
+const loader = new GLTFLoader();
+loader.load(Q.get('src') || './princess_rigged.glb', start, undefined, () => {
+  note.firstElementChild.innerHTML = 'princess_rigged.glb を読み込めませんでした。<br>同じフォルダに置いて Web サーバー経由で開くか、ここでファイルを選んでください。<br><input type="file" accept=".glb">';
+  note.querySelector('input').onchange = async e => loader.parse(await e.target.files[0].arrayBuffer(), '', start);
+});
+for (const b of buttons) b.onclick = () => play(b.dataset.anim);
+document.getElementById('bones').onclick = e => { if (!helper) return; const b = e.currentTarget; helper.visible = !helper.visible; b.setAttribute('aria-pressed', helper.visible); };
+const clock = new THREE.Timer(); clock.connect(document);
+function draw() { controls.update(); renderer.render(scene, camera); }
+const viewer = window.viewer = { ready: false, THREE, scene, camera, controls, renderer, play, seek, view, draw, get mixer() { return mixer; }, get actions() { return actions; }, get mesh() { return mesh; }, get helper() { return helper; } };
+renderer.setAnimationLoop(t => { clock.update(t); if (Q.has('shot')) return; if (mixer && !frozen) mixer.update(Math.min(clock.getDelta(), .1)); draw(); });
+</script>
+</body>
+</html>
