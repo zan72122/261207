@@ -16,7 +16,7 @@ if __name__ == '__main__':
     t0 = time.time(); RES = int(sys.argv[1]) if len(sys.argv) > 1 else 1024; spp = int(sys.argv[2]) if len(sys.argv) > 2 else 4; O, m, L, tr = world2(); pa, co = strips(O); s = scene(sceneobs(O), m); T = {}
     small = scene(sceneobs([o for o in O if (is_floor(o) or o['name'] in FLOOR1) or (o['sec'] == 2 and o['name'].startswith('床'))]), m); W = RES // 4
     # 断面：参道は ±2.33m の平ら、回廊は ±2.97m と縁の落ち込み
-    US = dict(path=np.linspace(-2.33, 2.33, 25), corr=np.linspace(-2.965, 2.965, 25)); out = {}
+    US = dict(path=np.linspace(-2.40, 2.40, 25), corr=np.linspace(-2.965, 2.965, 25)); out = {}
     for k, p in (('path', pa), ('corr', co)):
         n = 2 * RES + 1; ny = 641 if k == 'path' else 481; G, ln = band(p, US[k], ny); X = G.reshape(-1, 3); r = rays(small, X + [0, .35, 0], np.tile([0, -1., 0], (len(X), 1))) if False else None
         q = X.copy(); q[:, 1] += .35; f = f'{TMP}/fl.in'; np.c_[q, np.tile([0, -1., 0], (len(q), 1))].astype(np.float32).tofile(f); s2 = dict(small); s2['rays'] = f; run(s2, f'{TMP}/fl.out', log=False); h = np.fromfile(f'{TMP}/fl.out', np.float32).reshape(-1, 12); y = np.where(h[:, 0] > 0, h[:, 2], np.nan).reshape(ny, -1)
