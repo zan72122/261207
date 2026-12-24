@@ -28,11 +28,11 @@
   "spp": 16
  },
  "01_full": {
-  "chroma_floor": 21189,
-  "light_clip": 8846,
+  "chroma_floor": 26017,
+  "light_clip": 8833,
   "neutral_shift": 0,
   "pixels": 8294400,
-  "spp": 80
+  "spp": 16
  },
  "04_face": {
   "chroma_floor": 14220,
