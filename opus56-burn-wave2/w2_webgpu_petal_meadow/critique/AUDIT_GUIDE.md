@@ -9,7 +9,7 @@
 
 ## 撮り方（`opus56-burn-wave2/w2_webgpu_petal_meadow/` で）
 ```bash
-PR=0 SKY=1 DENS=1 PET=60000 W=1280 H=720 tools/preview.sh brook,farhills,farms,hilltop,tower,village,westvale '[{"cam":{"eye":[8,59,-6],"target":[30,20,-430],"fov":13},"sim":1,"dt":0.1,"out":"far1.png"}]'
+LIMIT=170 PR=0 SKY=1 DENS=1 PET=60000 W=1280 H=720 tools/preview.sh brook,farhills,farms,hilltop,tower,village,westvale '[{"cam":{"eye":[8,59,-6],"target":[30,20,-430],"fov":13},"sim":1,"dt":0.1,"out":"far1.png"}]'
 ```
 出力は `.tmp/brook_farhills_farms_hilltop_tower_village_westvale/`。1回に4枚まで。Bash の timeout は 600000（順番待ちがある）。地面の高さは `node tools/dev_height.mjs` などで確かめ、`eye` の y は地面＋1.5m 以上。撮った画像は長辺1280以下の JPEG で `critique/round<N>/<担当>_*.jpg` へ残す（`python3 tools/sheet.py` で一覧にしてもよい）。エラー数 0 も確認
 
@@ -22,3 +22,11 @@ PR=0 SKY=1 DENS=1 PET=60000 W=1280 H=720 tools/preview.sh brook,farhills,farms,h
 ## 書く物
 `critique/round<N>/audit_<担当>.md`：撮った画像の一覧（画角の数値と画素あたり実寸の目安）、指摘の表（番号／重さ／画像／画面内の位置／世界座標の見当／事実／直し方の案）、良い点3つ、未確認の事、最後に S0・S1・S2 の件数。
 親への返答は「出力パス・画像枚数・S0/S1/S2 件数・要点15行以内」だけ。
+
+## 補足（撮影を速く、同じ条件で）
+- 全区画の指定は長いので `Z=brook,farhills,farms,hilltop,tower,village,westvale` と置いて使う。別の担当と出力が混ざらないよう、`out` の名前は担当の頭文字で始める（例 `A_n1.png`）。撮れたらすぐ `critique/round<N>/` へ移す
+- 1回の命令で 3〜4 枚。`sim` は最初の1枚だけ 4 秒（`"sim":4,"dt":0.4`）で足りる
+- 画素あたり実寸 = 距離 × 2 × tan(fov/2) ÷ 画像の高さ
+- 主役なしは環境変数 `PR=0`。花びらを消して形を確かめたい時は `"showPetals":false`
+- 白飛び・黒つぶれは `python3 tools/pixcheck.py 画像` で数えられる
+- 構造物の名前と位置は `semantics.json`（id・type・position・bounds）で引ける
