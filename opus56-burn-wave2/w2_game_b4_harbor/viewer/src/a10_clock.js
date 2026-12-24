@@ -21,6 +21,7 @@ export class Clock {
     if (this.t >= 0 || view.cine || G.phase === 'hush' || G.phase === 'bells' || this.waits) return; this.start(false);
   }
   tick(k = 1) { const { sound } = this.x; sound.tone(this.odd ? 1900 : 1500, .05, .07 * k, [[1, 1, 1], [2.7, .5, .6]]); this.odd = !this.odd; }
+  get holding() { return this.t >= 0 && this.t < HOLD; } // the breath before it turns: the sound of the world stops too
   start(auto) { const { G, sound, view } = this.x; this.t = auto ? .25 : 0; this.mine = auto; this.n++; this.s = 0; this.sp = 0; this.k = 0; this.from = this.hand ?? 630; if (auto) this.auto = G.loops; sound.still(true); view.stay = G.time + 7; }
   curve(x) { const a = .16; x = clamp(x); const f = x < a ? x * x / (2 * a) : x > 1 - a ? 1 - a - (1 - x) ** 2 / (2 * a) : x - a / 2; return f / (1 - a); } // a quick start, a steady run, a soft stop
   step(dt) {

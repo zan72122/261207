@@ -108,6 +108,7 @@ function setup(obj) {
   else {
     m.toneMapped = false;
     if (cls === 'crack') { m.transparent = true; m.opacity = .12; m.depthWrite = false; }
+    if (cls === 'embroidery') { m.transparent = true; m.opacity = .62; m.alphaTest = .12; m.depthWrite = false; obj.renderOrder = 1; }
     if (cls === 'tulle' || cls === 'lace') { m.transparent = false; m.alphaToCoverage = true; m.depthWrite = true; }
   }
 }
