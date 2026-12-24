@@ -245,10 +245,15 @@ for s in 'lr':
     for a in ak:
         w_=ring&(np.abs(az_-a)<.055); u_=w_&(el_>em0); l_=w_&(el_<em0); eub.append(eb_[u_].min()); elb.append(eb_[l_].max())
     eub,elb=map(np.array,(eub,elb)); print('まぶた',s,'幅 %.2f..%.2f'%(ak[0],ak[-1]),'閉じ残り',np.round((eub-elb)[::8],3))
-    de=elb-.022-eub
+    tq=2*(ak-ak[0])/(ak[-1]-ak[0])-1; bs_=elb[0]+(elb[-1]-elb[0])*(tq+1)/2; dp_=(bs_-elb)[np.abs(tq)<.35].mean(); tg=np.maximum(bs_-dp_*1.06*(1-np.abs(tq)**2.1),elb-.02) # 閉じた線は、下まぶたの縁の折れた形ではなく、眼球に沿って下へふくらむ一つの弧にする
+    print('  弧',np.round(elb[::8],2),np.round(tg[::8],2))
+    dl=tg-elb
+    for _ in range(6): dl[1:-1]=(dl[:-2]+dl[1:-1]*2+dl[2:])/4
+    de=tg-.022-eub
     for _ in range(6): de[1:-1]=(de[:-2]+de[1:-1]*2+de[2:])/4
     q_=np.clip(az_,ak[0],ak[-1]); dv=np.interp(q_,ak,de); eu_=np.interp(q_,ak,eu); em_=np.interp(q_,ak,(eu+el1)/2); h_=el_-eu_
     W_l=smooth(1-np.maximum(h_,0)/.36)*(el_>em_)*(R_<r*1.9)*(D[:,2]>0)*np.exp(-((az_-q_)/.16)**2); P=Y+morphs['blink']-c; ep=np.arctan2(P[:,1],np.hypot(P[:,0],P[:,2])); dd=dv*W_l; hp=np.hypot(P[:,0],P[:,2]); rp=np.linalg.norm(P,axis=1); e2=ep+dd; k_=np.where(hp>1e-6,rp*np.cos(e2)/np.maximum(hp,1e-6),1.); P2=np.column_stack([P[:,0]*k_,rp*np.sin(e2),P[:,2]*k_]); on=W_l>.004; morphs['blink'][on]=(P2+c-Y)[on]
+    hl_=np.interp(q_,ak,el1)-el_; W_2=smooth(1-np.maximum(hl_,0)/.42)*(el_<=em_)*(R_<r*1.9)*(D[:,2]>0)*np.exp(-((az_-q_)/.16)**2); P=Y+morphs['blink']-c; ep=np.arctan2(P[:,1],np.hypot(P[:,0],P[:,2])); hp=np.hypot(P[:,0],P[:,2]); rp=np.linalg.norm(P,axis=1); e2=ep+np.interp(q_,ak,dl)*W_2; k_=np.where(hp>1e-6,rp*np.cos(e2)/np.maximum(hp,1e-6),1.); P2=np.column_stack([P[:,0]*k_,rp*np.sin(e2),P[:,2]*k_]); on=W_2>.004; morphs['blink'][on]=(P2+c-Y)[on] # 下まぶたの縁も同じ弧まで寄せる
 lidw=np.zeros(len(Y))
 for s in 'lr':
     c,r=eyes[s]; near=np.linalg.norm(Y-c,axis=1)<r*2.2

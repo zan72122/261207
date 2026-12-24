@@ -272,7 +272,7 @@ def tuckc(K): # 芯の房どうしが重なってもぐる所も、丸太を輪�
         o+=r[1]
     L_a=near(cov)*st; L_b=near(~cov)*st; s=np.where(cov,np.clip(.04+(L_b-.012)/.040,.04,1),np.clip(L_a/.034,0,1)**.8); s=np.maximum(s,.06); print('芯の房: 節 %.1f%% が下, 細めた節 %.1f%%'%(cov.mean()*100,(s<1).mean()*100)); o=0
     for r in T_:
-        n,sd_=r[1],r[2]; q=slice(r[0],r[0]+n*sd_); V=K['p'][q].reshape(n,sd_,3); k=s[o:o+n][:,None]; e=V-r[3][:,None]; Bn=r[4]/(np.linalg.norm(r[4],axis=1,keepdims=True)+1e-12); Nn=N[o:o+n]; b_=(e*Bn[:,None]).sum(-1); n_=(e*Nn[:,None]).sum(-1); rest=e-Bn[:,None]*b_[...,None]-Nn[:,None]*n_[...,None]; K['p'][q]=(r[3][:,None]+rest+Bn[:,None]*(b_*k)[...,None]+Nn[:,None]*(n_*(.35+.65*k)-r[8][:,None]*.45*(1-k))[...,None]).reshape(-1,3); K['w'][q]*=np.repeat(np.maximum(s[o:o+n],.2),sd_)[:,None]; o+=n
+        n,sd_=r[1],r[2]; q=slice(r[0],r[0]+n*sd_); V=K['p'][q].reshape(n,sd_,3); k=s[o:o+n][:,None]; e=V-r[3][:,None]; Bn=r[4]/(np.linalg.norm(r[4],axis=1,keepdims=True)+1e-12); Nn=N[o:o+n]; b_=(e*Bn[:,None]).sum(-1); n_=(e*Nn[:,None]).sum(-1); rest=e-Bn[:,None]*b_[...,None]-Nn[:,None]*n_[...,None]; K['p'][q]=(r[3][:,None]+rest+Bn[:,None]*(b_*k)[...,None]+Nn[:,None]*(n_*(.35+.65*k)-r[8][:,None]*.45*(1-k))[...,None]).reshape(-1,3); wm_=np.percentile(K['w'][q],85); K['w'][q]=wm_*np.clip(K['w'][q]*np.repeat(np.maximum(s[o:o+n],.2),sd_)[:,None]/wm_/.25,0,1); o+=n # 毛筋の模様の幅の基準は1本の房の中で一定: 節ごとの太さを使うと、房が細まる所で筋が毛の流れを斜めに横切り、切り口に見える（先端の、もとの太さの1/4より細い所だけ0へ落とす）
     return K
 out['hcore']=tuckc(out['hcore']); out['hlock']=tuck(out['hlock'],out['hcore'])
 for k in ('hlock','hcore','hfine'): # 分け目は定規で引いた線にしない: ゆるく蛇行させる（src/princess.js の pm と同じ式）
