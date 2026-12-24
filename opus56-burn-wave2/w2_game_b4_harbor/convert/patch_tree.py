@@ -78,6 +78,13 @@ sub('zones/z5/common.cpp', 'void chimney(World&W,Mats&M,Bin&b,vec3 p,float w,flo
 sub('zones/z3/church.cpp', 'b.add(bz,bell,xfT({s*1.35f,19.7f,0})*xfS(1.25f));', 'b.mark(newMark("bell",std::source_location::current(),1.55f,1.5f,1.55f,bz),xfT({s*1.35f,19.7f,0}));b.add(bz,bell,xfT({s*1.35f,19.7f,0})*xfS(1.25f));')
 sub('zones/z3/church.cpp', 'b.add(M.wd,bbox({s*.92f,1.55f,-.55f},{.34f,1.35f,.05f},.02f),w*xfT({0,0,.1f}));', '{b.mark(newMark("door",std::source_location::current(),.68f,2.7f,.1f,M.wd,s,"portal"),w*xfT({s*.92f,.2f,-.45f}));b.add(M.wd,bbox({s*.92f,1.55f,-.55f},{.34f,1.35f,.05f},.02f),w*xfT({0,0,.1f}));}')
 sub('zones/z3/church.cpp', 'b.add(M.wd,bbox({e*.78f,1.5f,-.25f},{.27f,1.3f,.05f},.02f),x*xfT({0,0,L}));', '{b.mark(newMark("door",std::source_location::current(),.54f,2.6f,.1f,M.wd,e,"portal"),x*xfT({0,0,L})*xfT({e*.78f,.2f,-.25f}));b.add(M.wd,bbox({e*.78f,1.5f,-.25f},{.27f,1.3f,.05f},.02f),x*xfT({0,0,L}));}')
+# panorama camera for the far country (used by pano_main.cpp only; off by default)
+sub('src/scene.h', 'struct Aerial {', 'struct PanoCam { bool on=false,noEmit=false; float tmin=340,el0=-6,el1=45,k=.07f; }; inline PanoCam gPano; inline float panoU(float th){return .5f+th/(2*PI)+gPano.k*std::sin(th);} inline float panoTh(float u){float t=(u-.5f)*2*PI/(1+2*PI*gPano.k);for(int i=0;i<24;i++){t-=(panoU(t)-u)/(1/(2*PI)+gPano.k*std::cos(t));}return t;}\nstruct Aerial {')
+sub('src/render.cpp', 'if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);', 'if(!gPano.noEmit&&maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);')
+sub('src/render.cpp', 'vec3 org=C.pos;', 'vec3 org=C.pos;float tn=0;if(gPano.on){float a=panoTh((fx+1)*.5f),el=(gPano.el0+(gPano.el1-gPano.el0)*std::pow(std::max(0.f,(fy+1)*.5f),1/.7f))*PI/180;d=vec3(std::sin(a)*std::cos(el),std::sin(el),-std::cos(a)*std::cos(el));tn=gPano.tmin/std::cos(el);}')
+sub('src/render.cpp', 'vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;', 'vec3 c=R.trace({org,d,tn},sm,av);int i=y*w+x;if(gPano.on)hitA[i]+=maxc(av.sky)>0?0.f:1.f;')
+sub('src/render.cpp', 'std::vector<float> cnt(w*h,0),l2(w*h,0);const int T=24;', 'std::vector<float> cnt(w*h,0),l2(w*h,0),hitA(w*h,0);if(gPano.on)R.pixAng=(gPano.el1-gPano.el0)*PI/180/H;const int T=24;')
+sub('src/render.cpp', 'writeRaw(o.out+".raw",w,h,d);', 'writeRaw(o.out+".raw",w,h,d);if(gPano.on){std::vector<vec3> q(w*h);for(int i=0;i<w*h;i++)q[i]=vec3(hitA[i]/std::max(1.f,cnt[i]));writeRaw(o.out+".a.raw",w,h,q);}')
 T['CMakeLists.txt'] += open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'add_cmake.txt')).read()
 for r, t in T.items():
     p = os.path.join(dst, r); os.makedirs(os.path.dirname(p), exist_ok=True)
