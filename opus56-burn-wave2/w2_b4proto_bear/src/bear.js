@@ -60,7 +60,7 @@ ${kind === 'nose' ? /* glsl */`
   float yc=-.42+.62*e.x*e.x;float cl=abs(e.y-yc)/sqrt(1.+1.54*e.x*e.x)-mix(.085,.035,abs(e.x));cl=max(cl,abs(e.x)-.97);for(int i=0;i<3;i++){float x=.55+.20*float(i);vec2 a=vec2(x,-.42+.62*x*x);cl=min(cl,seg(e,a,a+vec2(.15+.05*float(i),-.20+.045*float(i)),.045,.012));}
   float gt=min(seg(e,vec2(.80,.42),vec2(-.62,-.03),.055,.095),seg(e,vec2(.80,-.48),vec2(-.62,-.03),.055,.095));float ln=mix(cl,gt,smoothstep(.35,.65,sq));vec3 ink=${C(.27, .05, 30)};
   if(op>.02){vec2 o=e-vec2(0.,.10);float R=.56,disc=R-length(o*vec2(1.02,1.));float lidY=mix(-.60,.80,op)-.34*e.x-.42*e.x*e.x;float in_=min(disc,lidY-e.y);float m=smoothstep(-aa,aa,in_);vec2 g2=o-vec2(uLook.x,uLook.y);float hy=min(.20,mix(-.72,.46,op));
-   vec3 ec=mix(${C(.15, .025, 35)},${C(.36, .055, 48)},smoothstep(-.02,-.52,g2.y)*smoothstep(.55,.36,length(g2)))*(L*.8+.12);ec+=smoothstep(.18,.135,length(g2-vec2(-.15,hy)))*vec3(1.,.97,.92)*1.15+smoothstep(.09,.055,length(g2-vec2(.18,-.13)))*vec3(1.,.93,.86)*.75;
+   vec3 ec=mix(${C(.15, .025, 35)},${C(.36, .055, 48)},smoothstep(-.02,-.52,g2.y)*smoothstep(.55,.36,length(g2)))*(L*.8+.12);ec+=smoothstep(.20,.46,op)*(smoothstep(.18,.135,length(g2-vec2(-.15,hy)))*vec3(1.,.97,.92)*1.15+smoothstep(.09,.055,length(g2-vec2(.18,-.13)))*vec3(1.,.93,.86)*.75);
    c=mix(c,ec,m);float lid=max(abs(e.y-lidY)/sqrt(1.+pow(.34+.84*e.x,2.))-.05,length(o)-R-.05);float ring=max(abs(disc)-.028,e.y-lidY);float on=smoothstep(.02,.22,op);ln=mix(ln,min(lid,ring),on);}
   c=mix(c,ink*(L*.55+.02),smoothstep(aa,-aa,ln)*.93);}`}`}
  oC=vec4(haze(c,vW),1.);}` });
