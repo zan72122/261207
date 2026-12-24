@@ -29,7 +29,7 @@ static void c1Ground(World&W,Rng&r){Plan&P=gC1.plan;P.region=c1Region;Water&H=*W
   maskSet(W,x0,z0,x1,z1,[&](vec2 p,float*w)->int{float g=c1Region(p);if(g<-.4f)return -1;*w=sat(g+.6f);float d=std::min(P.d(p,15),g+1.1f);if(P.d(p,1)<.2f)return 0;if(d<1.40f)return 0;if(d<2.3f)return 1;return p.y<-31?3:1;});
   // 濡れた縁：先端まで
   for(int i:rl){const Reach&q=H.R[i];std::vector<vec3> t;for(size_t k=0;k<q.c.size()&&q.s[k]<q.front;k+=4)t.push_back(q.c[k]);if(t.size()>1)W.T.paint(t,.75f,2,.55f,.7f);}
-  auto ripple=[=](vec2 p){return gy+.012f+.012f*noise(vec3(p.x*1.9f,1,p.y*1.9f))+.006f*noise(vec3(p.x*7.f,2,p.y*7.f));};
+  auto ripple=[=](vec2 p){return gy+.012f+.012f*noise(vec3(p.x*1.9f,1,p.y*1.9f))+.006f*noise(vec3(p.x*7.f,2,p.y*7.f))-.05f*smooth(-.55f,-1.15f,c1Region(p));/* 縁は元の地面へ潜らせて継ぎ目を消す */};
   groundSkin(W,x0,z0,x1,z1,.15f,[&](vec2 p){return c1Region(p)>-1.2f&&dR(p)>.30f&&P.d(p,8)>-.1f;},ripple);
   Bin fl;discFloor(fl,W.K.cobble({.70f,.034f,72},.19f),[&](vec2 p){return P.d(p,1)<.26f&&dR(p)>.30f&&p.y<-13.0f;},x0,z0,x1,z1,.16f,gy+.026f);W.addStatic(std::move(fl)); // 歯車の座：小さな丸石を敷いた浅い座
   {SemScope sc(W,"parterre.kerbs","wall");kerbs(W,P,x0,z0,x1,z1,gy,.33f,r,[&](vec2 p){return dR(p)<.62f||p.y>-13.4f||P.d(p,12)<-.05f;});}
