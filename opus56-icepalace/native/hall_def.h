@@ -23,7 +23,7 @@ inline float knot(V3 p,float W,float H,float yb,float w,float th,float zs,bool f
  auto mk=[&](const std::vector<V3>&S,bool b){std::vector<V3> r;V3 e=S.front();auto leg=[&](float sx){std::vector<V3> l;float x=std::fabs(e.x)*W;if(b&&yb<-1.5f){/* 帯の端は宙で切らず、柱の中へ差し込む */l={{sx*1.17f*W,-.66f*H,-.3f*zs},{sx*1.03f*W,-.46f*H,-.4f*zs},{sx*.81f*W,-.22f*H,.4f*zs}};}else if(b){l={{sx*.86f*W,std::max(yb-.05f,-.68f*H),-.4f*zs},{sx*.83f*W,-.42f*H,-.5f*zs},{sx*.71f*W,-.20f*H,.4f*zs}};}else{l={{sx*x,yb,-.3f*zs},{sx*x,yb*.66f,-.3f*zs},{sx*x,yb*.33f,-.4f*zs}};}return l;};
   for(auto&q:leg(-1))r.push_back(q);for(auto&q:S)r.push_back({q.x*W,q.y*H,q.z*zs});auto l=leg(1);for(int i=(int)l.size()-1;i>=0;i--)r.push_back(l[i]);return r;};
  struct K{float W,H,yb,zs;std::vector<V3> A,B;};static thread_local std::vector<K> C;K*k=nullptr;for(auto&c:C)if(c.W==W&&c.H==H&&c.yb==yb&&c.zs==zs)k=&c;if(!k){C.push_back({W,H,yb,zs,mk(A0,false),mk(B0,true)});k=&C.back();}
- if(flat)return std::min(strap(p,k->A,w,th,90),std::min(strap(p,k->B,w*.92f,th,64,0,.505f),strap(p,k->B,w*.92f,th,64,.495f,1)));
+ if(flat)return std::min(strap(p,k->A,w,th,220),std::min(strap(p,k->B,w*.92f,th,150,0,.505f),strap(p,k->B,w*.92f,th,150,.495f,1)));
  return smin(ribbon(p,k->A,w,th,56),ribbon(p,k->B,w*.90f,th*.90f,76),.016f);}
 inline float snowAir(V3 p){float d=std::max(nave(p),std::max(-6.f-p.z,p.z-9.6f));
  for(int i=0;i<2;i++){const Win&w=WINS[i];d=smin(d,std::max(arch2(p.z-w.c,p.y,w.w,w.spring,w.k),std::max(-p.x,p.x-8)),.10f);}
@@ -37,7 +37,7 @@ inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪�
  // 窓アーチの繰形（室内側）
  for(int i=0;i<2;i++){const Win&w=WINS[i];float a=arch2(p.z-w.c,p.y,w.w,w.spring,w.k);
   float dn=nave(p);float r=std::max(sdBox({a-.13f,dn+.02f,0},{.20f,.16f,1},.016f),-a-.10f);float zf=dn+.18f;r=smin(r,hypotf(a-.01f,zf)-.080f,.008f);r=smax(r,-(hypotf(a-.150f,(zf+.010f)*1.1f)-.042f),.007f);r=smin(r,hypotf(a-.262f,zf-.004f)-.050f,.008f);f=smin(f,r,.025f);}
- {float a=arch2(p.x,p.y,2.25f,1.45f,.9f);float r=sdBox({a-.16f,p.z+5.98f,0},{.21f,.17f,1},.016f);float zf=p.z+5.81f;r=smin(r,hypotf(a-.045f,zf-.005f)-.082f,.008f);r=smax(r,-(hypotf(a-.185f,(zf-.012f)*1.1f)-.044f),.007f);r=smin(r,hypotf(a-.290f,zf+.004f)-.052f,.008f);f=smin(f,r,.022f);
+ {float a=arch2(p.x,p.y,2.25f,1.45f,.9f);float r=sdBox({a-.16f,p.z+5.98f,0},{.21f,.17f,1},.016f);float zf=p.z+5.81f;r=smin(r,hypotf(a-.045f,zf-.005f)-.082f,.008f);r=smax(r,-(hypotf(a-.185f,(zf-.012f)*1.1f)-.044f),.007f);r=smin(r,hypotf(a-.290f,zf+.004f)-.052f,.008f);f=smin(f,r,mix(.13f,.022f,sstep(-6.16f,-6.00f,p.z)));/* 奥の側はなだらかに抱きへつなぐ: 段が残ると、内側の面に定規で引いた白い線が走る */
   /* 柱の足元の台 */V3 b={std::fabs(p.x)-2.45f,p.y,p.z+5.9f};float pl=sdBox(b-V3(0,.10f,0),{.36f,.20f,.27f},.014f);pl=std::min(pl,sdBox(b-V3(0,.345f,0),{.315f,.035f,.235f},.026f));f=std::min(f,pl);}
  // 壁龕＋組紐（奥壁の左右）
  for(float s:{-1.f,1.f}){V3 q={p.x-s*3.93f,p.y,p.z+6.f};if(std::fabs(q.z)>1.0f||std::fabs(q.x)>2.0f||p.y>3.9f)continue;float a=arch2(q.x,q.y,.92f,1.55f,.42f);f=smax(f,-std::max(a,std::fabs(q.z)-.38f),.06f);
@@ -62,5 +62,5 @@ inline float floorH0(float x,float z){float h=.022f*fbm({x*.55f,3.1f,z*.55f},3)+
  float dw=std::min(5.4f-std::fabs(x),z+6.f);if(x>0){dw=std::max(dw,-1.f);}{const float e_=std::max(dw+.05f,0.f);h+=.30f*(.45f*expf(-e_*e_/(.20f*.20f))+.55f*expf(-e_*e_/(.42f*.42f)))*(0.8f+.5f*vnoise({x*1.7f,1,z*1.7f}));}
  float w=.02f*fbm({x*4,1,z*4},2);float d=chanD(x,z)+w,e=hypotf((x-POOL.x)/1.05f,(z-POOL.z)/.52f)+w*2; // 池までの緩い下り・溝・池
  h+=.016f*std::min(hypotf(x-POOL.x,z-POOL.z),4.f)-.02f;h-=.036f*expf(-d*d/(.115f*.115f));h-=.050f*(1-sstep(.45f,1.12f,e));
- {/* 角柱の根元に吹き寄せた雪 */float qx=std::max(std::fabs(std::fabs(x)-2.98f)-.35f,0.f),qz=std::max(std::fabs(z+4.75f)-.35f,0.f),q=hypotf(qx,qz);if(q<.9f)h+=.050f*expf(-(sqrtf(q*q+.0025f)-.05f)/.17f)*(.80f+.30f*vnoise({x*1.9f,5,z*1.9f}));}
+ {/* 角柱の根元に吹き寄せた雪 */float qx=std::max(std::fabs(std::fabs(x)-2.98f)-.35f,0.f),qz=std::max(std::fabs(z+4.75f)-.35f,0.f),q=hypotf(qx,qz);if(q<1.1f)h+=.088f*expf(-(sqrtf(q*q+.0025f)-.05f)/.19f)*(.55f+.75f*vnoise({x*2.3f,5,z*2.3f}));}
  return h;}

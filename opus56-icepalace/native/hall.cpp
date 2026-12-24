@@ -22,13 +22,13 @@ struct Part{std::string name;Mesh m;std::vector<V3> E;std::vector<float> ao;V3 a
 int main(int argc,char**argv){int RAYS=argc>1?atoi(argv[1]):128;const float ARCH=.016f;const size_t DEC=130000;Timer T;
  std::vector<Part> P;
  auto snowNet=[&](V3 lo,V3 hi,float h,size_t tgt=0){SDF f=[](V3 p){return hallSnow(p);};Mesh m=dualContour(f,lo,hi,h,.87f,true);
-  Mesh o;o.p=m.p;o.n=m.n;for(size_t t=0;t<m.i.size();t+=3){V3 c=(m.p[m.i[t]]+m.p[m.i[t+1]]+m.p[m.i[t+2]])/3;if(c.y<-.10f||c.x>7.0f||c.z<-8.2f||c.z>10.4f)continue;for(int k=0;k<3;k++)o.i.push_back(m.i[t+k]);}compact(o);size_t n0=o.i.size()/3;if(tgt)decimate(o,tgt,4e-6f,.20f,true,nullptr,12.f);printf("snow %zu -> %zu  %.1fs\n",n0,o.i.size()/3,T.s());return o;};
- P.push_back({"hallBack",snowNet({-5.9f,-.25f,-8.3f},{5.9f,7.6f,-5.35f},.020f,230000),{}, {},V3(),true});
+  Mesh o;o.p=m.p;o.n=m.n;for(size_t t=0;t<m.i.size();t+=3){V3 c=(m.p[m.i[t]]+m.p[m.i[t+1]]+m.p[m.i[t+2]])/3;if(c.y<-.10f||c.x>7.0f||c.z<-8.2f||c.z>10.4f)continue;for(int k=0;k<3;k++)o.i.push_back(m.i[t+k]);}compact(o);size_t n0=o.i.size()/3;std::vector<float> wt(o.p.size(),1.f);for(size_t i=0;i<wt.size();i++){V3 p=o.p[i];if(p.z<-6.5f||p.y>5.6f)wt[i]=.45f;else if(p.z<-5.3f){/* アーチの繰形は輪郭がくっきり見える: 弦の折れが見えないよう細かく残す */float a=arch2(p.x,p.y,2.25f,1.45f,.9f),b=arch2(std::fabs(p.x)-3.93f,p.y,.92f,1.55f,.42f);if((a>-.10f&&a<.40f)||(b>-.10f&&b<.32f))wt[i]=9.f;}}if(tgt)decimate(o,tgt,4e-6f,.20f,true,&wt,12.f);printf("snow %zu -> %zu  %.1fs\n",n0,o.i.size()/3,T.s());return o;};
+ P.push_back({"hallBack",snowNet({-5.9f,-.25f,-8.3f},{5.9f,7.6f,-5.35f},.020f,250000),{}, {},V3(),true});
  P.push_back({"hallSide",snowNet({-6.0f,-.25f,-5.45f},{7.1f,7.8f,4.4f},.033f,200000),{}, {},V3(),true});
  P.push_back({"hallFront",snowNet({-6.0f,-.25f,4.2f},{7.1f,7.8f,10.5f},.16f),{}, {},V3(),false});
  {/* 柱頭と組紐: 角の立つ細かい網目 */ auto fine=[&](const char*nm,SDF f,std::vector<std::array<V3,2>> bx,float h,size_t tgt){Mesh a;for(auto&b:bx){Mesh m=dualContour(f,b[0],b[1],h,.87f,true);size_t n0=m.i.size()/3;decimate(m,tgt,6e-7f,.30f,true);printf("%s %zu -> %zu\n",nm,n0,m.i.size()/3);append(a,m);}P.push_back({nm,a,{}, {},V3(),true});};
   std::vector<std::array<V3,2>> cb,kb;for(float s:{-1.f,1.f}){for(float c:{2.45f,2.91f,4.95f}){float hw=c==2.45f?.42f:.25f;cb.push_back({V3(s*c-hw,1.18f,-6.24f),V3(s*c+hw,1.60f,-5.52f)});}kb.push_back({V3(s*3.93f-1.06f,.74f,-6.34f),V3(s*3.93f+1.06f,2.92f,-5.86f)});}
-  cb[1][0].x=std::max(cb[1][0].x,-9.f);fine("caps",[](V3 p){return capsF(p);},cb,.0085f,12000);fine("knots",[](V3 p){return knotsF(p);},kb,.0090f,34000);}
+  cb[1][0].x=std::max(cb[1][0].x,-9.f);fine("caps",[](V3 p){return capsF(p);},cb,.0085f,12000);fine("knots",[](V3 p){return knotsF(p);},kb,.0090f,46000);}
  // 床
  const int FX=320,FZ=400;const float X0=-6.4f,X1=6.4f,Z0=-7.6f,Z1=8.4f;{Mesh m;for(int j=0;j<FZ;j++)for(int i=0;i<FX;i++){float x=mix(X0,X1,i/(FX-1.f)),z=mix(Z0,Z1,j/(FZ-1.f)),e=.02f;m.p.push_back({x,floorH(x,z),z});m.n.push_back(norm(V3(floorH(x-e,z)-floorH(x+e,z),2*e,floorH(x,z-e)-floorH(x,z+e))));}
   for(int j=0;j<FZ-1;j++)for(int i=0;i<FX-1;i++){uint32_t a=j*FX+i,b=a+1,c=a+FX,d=c+1;for(uint32_t k:{a,c,b,b,c,d})m.i.push_back(k);}P.push_back({"floor",m,{}, {},V3(),true});}
