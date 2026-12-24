@@ -102,7 +102,7 @@ def falls(F, T):
     fr = np.array([t[0] for t in T]); tt = np.linspace(0, 1, 90); C = WA_.settle(np.stack([np.stack([0 * tt, -t[2] * tt ** 1.75, t[1] * tt ** .8], -1)[None] for t in T]), fr, np.array([t[6] for t in T]), clear=.16)
     C, bs = C[0][:, 0], C[1]
     for (f, l, dy, t, nz, sz, tg, col), c in zip(T, C):      # 真珠の筋：曲がって開いた間には粒を足す
-        p = np.stack([np.interp(t, tt, c[:, a]) for a in range(3)], 1); p = f[0] + p[:, :1] * f[1] + p[:, 1:2] * [0, 1, 0] + p[:, 2:] * f[2] + nz; p[-1] -= nz[-1]; X, Z_ = [p[0]], [sz[0]]
+        p = np.stack([np.interp(t, tt, c[:, a]) for a in range(3)], 1); p = f[0] + p[:, :1] * f[1] + p[:, 1:2] * [0, 1, 0] + p[:, 2:] * f[2] + nz; p[-1] -= nz[-1]; p = WA_.overwater(p); X, Z_ = [p[0]], [sz[0]]
         for a in range(1, len(p)): c_ = max(1, int(np.ceil(np.linalg.norm(p[a] - p[a - 1]) / .215))); X += [p[a - 1] + (p[a] - p[a - 1]) * b / c_ for b in range(1, c_ + 1)]; Z_ += [sz[a - 1] + (sz[a] - sz[a - 1]) * b / c_ for b in range(1, c_ + 1)]
         B.put(PEARL, TRSn(np.array(X), 0, np.array(Z_)), col)
     print('水の帯', len(F), '真珠の筋', len(T), '着水の泡', m, '崖の手前へ出した量の最大 帯 %.2f 筋 %.2f m' % (big.max(), bs.max()))

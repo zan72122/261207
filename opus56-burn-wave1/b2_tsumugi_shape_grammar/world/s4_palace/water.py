@@ -26,9 +26,17 @@ def settle(P, fr, tg, clear=.12):
     for it in range(4):
         q = v + tg[:, None, :2]; q = np.stack([q[..., 0], np.broadcast_to(yw + .05 * R + .03, q.shape[:2]), q[..., 1]], -1)[:, :, None]; f = front(wd(q), Z[:, :, :1])[:, :, 0]; dz = np.clip(f + .14, 0, 1.6); dz = nd.gaussian_filter1d(nd.maximum_filter1d(dz, 9, axis=1), 2.5, axis=1) if nu > 9 else dz; v = v + dz[..., None] * nl[:, None]; v = v * np.minimum(1, .70 * R / np.maximum(np.linalg.norm(v, axis=-1).max(1, keepdims=True), 1e-6))[..., None]
     q = v + tg[:, None, :2]; E = np.stack([q[..., 0], np.broadcast_to(yw - .04, q.shape[:2]), q[..., 1]], -1); r = ss(.42, 1, W)[None, None, :, None]; Y = Y + r * (E[:, :, None] - Y[:, :, -1:])
-    clear += .04
+    clear += .08
     for _ in range(3): move(Y, push(Y, 1 - ss(.88, 1, W)))
     return Y, big
+def overwater(X, gap=.10):
+    """真珠の筋 X(n,3)：水の帯のすぐ裏へ隠れる粒を、帯の面の手前 gap まで出す（筋が途中で消えて見えないように）"""
+    d = np.zeros(len(X)); D = np.zeros((len(X), 3))
+    for o, ex, ez, P in STRIPS:
+        if np.hypot(*(X.mean(0) - o)[[0, 2]]) > 8: continue
+        q = X - o; lx, ly, lz = q @ ex, q[:, 1], q @ ez; nu, nv = P.shape[:2]; ym = P[nu // 2, :, 1]; t = np.interp(-ly, -ym, np.arange(nv)); j = np.round(t).astype(int); x0, x1 = P[0, j, 0], P[-1, j, 0]; u = (lx - x0) / np.where(np.abs(x1 - x0) < 1e-6, 1e-6, x1 - x0); z = nd.map_coordinates(P[..., 2], [np.clip(u, 0, 1) * (nu - 1), t], order=1); k = z + gap - lz; k = np.where((u > -.04) & (u < 1.04) & (ly < 0) & (ly > ym[-1] - .05) & (k > 0) & (k < .8), k, 0); g = k > d; d[g] = k[g]; D[g] = k[g, None] * ez
+    if len(X) > 3: D = nd.gaussian_filter1d(nd.maximum_filter1d(np.abs(D), 3, axis=0) * np.sign(nd.uniform_filter1d(D, 5, axis=0)), .8, axis=0)
+    return X + D
 def cuts(name, M):
     """部品 name の配置 M(m,3,4) のうち、水の帯の面を突き抜ける物に True"""
     from kit import load
