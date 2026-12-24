@@ -18,7 +18,7 @@ vec3 sky(vec3 d){float h=max(d.y,0.),s=max(dot(normalize(vec3(d.x,0,d.z)+1e-4),n
 // 噴水から広がる濡れ: x=濡れ(0..1) y=水膜(鏡) z=前線の跡の線
 vec3 wet(vec2 p){float d=length(p),a=atan(p.y,p.x),n=fb(vec3(p*.55,2.)),g=abs(fract(a*8./6.2832+.5)-.5)*d*.785;   // g: 放射状の溝8本までの距離
   float f=5.2+15.*sqrt(uT)*(.45+.75*ns(vec3(cos(a)*1.6,sin(a)*1.6,3.)))+5.*uT*exp(-g*g*3.),e=f-d+(n-.5)*3.;
-  float w=sm(-.5,1.2,e),m=sm(.42,.62,n*.75+w*.2+.12*exp(-g*g*8.)-.02)*sm(.3,2.5,e),k=0.;
+  float w=sm(-.5,1.2,e),m=sm(.30,.48,n*.75+w*.2+.12*exp(-g*g*8.)-.02)*sm(.3,2.5,e),k=0.;
   for(float i=1.;i<4.;i++){float r=d-(5.2+(f-5.2)*i*.26)-(n-.5)*2.;k+=exp(-r*r*60.);}
   float q=hs(vec3(floor(p*9.),1.));w=max(w,step(1.-.9*exp(-max(d-5.2,0.)*.55),q)*sm(.45,.2,length(fract(p*9.)-.5))*.8);   // 飛沫の点
   return vec3(w,m,k*w+exp(-e*e*6.));}

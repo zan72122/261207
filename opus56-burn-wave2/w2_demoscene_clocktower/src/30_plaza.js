@@ -9,7 +9,7 @@ const plaza=()=>{
   const st=(x,z,w,d,ry,m=36)=>P(SB,m,x,-.05,z,w,.052+R(0,.012),d,ry+R(-.04,.04),R(-.02,.02),R(-.02,.02));
   const band=r=>r<5.7||abs(r-10)<.36||abs(r-18)<.36||r>25.6&&r<26.4||r>29.6, spoke=(x,z)=>{let r=hypot(x,z),a=atan2(z,x)/PI*8;return r>6&&abs(a-round(a))*r*PI/8<.32};
   [5.45,10,18,26,29.9,30.5,31.1,31.7].map(r=>{let n=round(r*2*PI/.75);J(n,i=>{let a=i/n*2*PI+r;J(r==26?2:1,k=>st(cos(a)*(r+k*.4-.2*(r==26)),sin(a)*(r+k*.4-.2*(r==26)),r==26?.38:.6,.72,-a,31))})});
-  J(16,i=>{let a=i*PI/8;for(let r=6;r<29.5;r+=.42)if(!band(r))[-.15,.15].map(o=>st(cos(a)*r-sin(a)*o,sin(a)*r+cos(a)*o,.4,.27,-a,i%4?31:30))});
+  J(16,i=>{let a=i*PI/8;for(let r=6;r<29.7;r+=.42)if(!band(r))[-.15,.15].map(o=>st(cos(a)*r-sin(a)*o,sin(a)*r+cos(a)*o,.4,.27,-a,i%4?31:30))});
   const G=1.7,q=G/2*1.42;J(76,j=>J(40,i=>{let X=(i-20+(j&1)/2)*G,Z=(j-38)*G/2;if(hypot(X,Z)<31.5)for(let r=.1;r<q;r+=.2){let n=max(3,round(r*2*PI/.205));J(n,k=>{let a=(k+j*.5)/n*2*PI,x=X+cos(a)*r,z=Z+sin(a)*r,d=hypot(x,z);
     if(band(d)||spoke(x,z)||[[-.5,1],[.5,1],[0,2],[-1,2],[1,2]].some(([u,v])=>hypot(x-X-u*G,z-Z-v*G/2)<q-.02))return;st(x,z,.185,.19,-a)})}}));
   // 西〜南の展望テラス: 擁壁と石の手すり
@@ -17,7 +17,7 @@ const plaza=()=>{
   P(mk(grid(3,120,(u,v)=>[cos(v*2*PI)*(u<.4?32.6:u>.9?31.4:32.2+.0),[-9,-.3,.06,.06][round(u*3)],-sin(v*2*PI)*(u<.4?32.6:u>.9?31.4:32.2)])),7,0,0,0);
   for(let i=163;i<298;i+=9)if(i!=235){let a=i*PI/180,b=(i+8.2)*PI/180;let c=add(tr(a),tr(b)).map(v=>v/2);S('prop',c[0],0,c[1],0,abs(sin(a))*5+.3,1,abs(cos(a))*5+.3,()=>T(-c[0],0,-c[1],0,()=>rail(tr(a),tr(b))));let p=tr(a-.007);B(p[0],0,p[1],.55,1.25,.55,30,a);P(SP,30,p[0],1.45,p[1],.5)}
   // 街灯・ベンチ・植木鉢
-  J(12,i=>{let a=(i+.2)*PI/6;lamp(cos(a)*21.5,0,-sin(a)*21.5,3.9,-a)});
+  J(12,i=>{let a=(i+.2)*PI/6;i-6&&lamp(cos(a)*21.5,0,-sin(a)*21.5,3.9,-a)});
   J(8,i=>{let a=(i+.1)*PI/4;i-4&&(bench(cos(a)*23,0,-sin(a)*23,a-PI/2),planter(cos(a+.08)*23.3,0,-sin(a+.08)*23.3,.8,20))});
   // 影の日時計: 尖塔の影が通る時刻ごとの真鍮の標
   MT.map((t,i)=>{let p=tip(t);S('prop',p[0],0,p[1],-p[2],1.4,.03,1.4,()=>{P(CY,16,0,-.01,0,.42,.06,.42);J(i+1,k=>B(.75,-.02,(k-i/2)*.1,.3,.05,.045,16));B(-1.1,-.02,0,1.2,.045,.05,16)},0,'chime')});
