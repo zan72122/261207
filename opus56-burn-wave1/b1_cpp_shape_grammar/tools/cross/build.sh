@@ -1,6 +1,6 @@
 #!/bin/bash
-# builds wip/R2_west/tools/cross from the current engine sources (nothing outside this folder is written)
-R=$(cd "$(dirname "$0")/../../.." && pwd); D=$R/wip/R2_west/tools; cd $D; python3 - $R <<'P'
+# builds tools/cross/cross from the current engine sources (nothing outside this folder is written)
+R=$(cd "$(dirname "$0")/../.." && pwd); D=$R/tools/cross; cd $D; python3 - $R <<'P'
 import sys
 R=sys.argv[1]; s=open(R+'/src/main.cpp').read(); i=s.index('  printf("%6.1fs dressed:'); j=s.index('\n',i)+1
 s=s[:j]+'#include "cross.inc"\n'+s[j:]; k=s.index('int main('); s='#include <regex>\n#include <numeric>\n#include <functional>\n#include <tuple>\n'+s; open('cross_main.cpp','w').write(s)
