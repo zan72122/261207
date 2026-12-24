@@ -72,7 +72,7 @@ def under(P, I, k, rows=3):
         a = next(iter(nx)); L = []
         while a in nx: L.append(a); a = nx.pop(a)
         best = L if len(L) > len(best) else best
-    R = U[best]; o = R.mean(0); rad = np.hypot(*(R - o)[:, [0, 2]].T).mean(); n = len(R); t = np.linspace(0, 1, rows + 1)[:-1]; Q = np.concatenate([o + (R - o) * [np.cos(a * np.pi / 2)] * 3 - [0, np.sin(a * np.pi / 2) * k * rad, 0] for a in t] + [(o - [0, k * rad, 0])[None]]); i = np.arange(n); j = (i + 1) % n; F = [np.concatenate([np.stack([a * n + j, a * n + i, a * n + n + i], 1), np.stack([a * n + j, a * n + n + i, a * n + n + j], 1)]) for a in range(rows - 1)] + [np.stack([(rows - 1) * n + j, (rows - 1) * n + i, 0 * i + rows * n], 1)]; return Q, np.concatenate(F)
+    R = U[best]; o = R.mean(0); rad = np.hypot(*(R - o)[:, [0, 2]].T).mean(); n = len(R); t = np.linspace(0, 1, rows + 1)[:-1]; Q = np.concatenate([o + (R - o) * np.cos(a * np.pi / 2) - [0, np.sin(a * np.pi / 2) * k * rad, 0] for a in t] + [(o - [0, k * rad, 0])[None]]); i = np.arange(n); j = (i + 1) % n; F = [np.concatenate([np.stack([a * n + j, a * n + i, a * n + n + i], 1), np.stack([a * n + j, a * n + n + i, a * n + n + j], 1)]) for a in range(rows - 1)] + [np.stack([(rows - 1) * n + j, (rows - 1) * n + i, 0 * i + rows * n], 1)]; return Q, np.concatenate(F)
 def coral_parts(b):
     """礁に載せる小さな珊瑚（岩の上に密に撒くので軽く、輪郭で見せる）"""
     pass
