@@ -63,6 +63,10 @@ class Terrain:
             if name in p.ch:
                 w = p.weight(x, y); m = w > 0
                 if m.any(): a = p.ch[name]; k = p.h.shape[0] / a.shape[0]; z[m] = z[m] * (1 - w[m]) + w[m] * sample(a, (x[m] - p.x0) / (p.dx * k), (y[m] - p.y0) / (p.dx * k), cubic=False)
+        if name == 'slide':  # 崩れ跡の刻印: 溜まった舌は新しい明るい砂、えぐれた所は下の暗い粒
+            for (cx, cy, c, sn, R, ox, dx, D, g) in s.stamps:
+                m = (x - cx) ** 2 + (y - cy) ** 2 < R * R
+                if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = (a * c + b * sn) / dx + ox, (-a * sn + b * c) / dx + D.shape[1] / 2; ok = (u > 0) & (v > 0) & (u < D.shape[0] - 1) & (v < D.shape[1] - 1); q = np.zeros(a.shape, np.float32); q[ok] = sample(D, u[ok], v[ok], cubic=False) * g; z[m] = np.maximum(z[m] + 4. * q, np.minimum(z[m], .2))
         return s.ground.channel(name, x, y, z) if s.ground else z
 # ---- 泉の形: 大円から小円を引いた三日月 ----
 R0, C0 = 34.0, (0.0, 0.0); R1, C1 = 29.0, (0.0, 12.5)

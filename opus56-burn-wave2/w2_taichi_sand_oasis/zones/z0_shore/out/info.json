@@ -2,10 +2,10 @@
  "stats": {
   "zone": "z0_shore",
   "seed": 20,
-  "protos": 47,
-  "instances": 3889,
-  "unique_tris": 320122,
-  "total_tris": 2258774,
+  "protos": 50,
+  "instances": 3913,
+  "unique_tris": 323542,
+  "total_tris": 2236674,
   "sem_expected": 38,
   "sem": 38,
   "quota": {

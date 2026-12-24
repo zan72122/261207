@@ -38,7 +38,7 @@ def skin(H, dx, X, Y, seed, near, wrap=False, crest=(), lam=60., amp2=.72, sh=.1
         g = (shift(H1, 2 * dx, dx, wrap) - shift(H1, -2 * dx, dx, wrap)) / (4 * dx); W = shift(H1, -a, dx, wrap) + a * np.clip(shift(g, -a, dx, wrap), 0, .32); L = shift(H1, b, dx, wrap) + b * .62; lee = smooth(.30, .50, -shift(g, b, dx, wrap)); up = np.clip(np.minimum(W, L) - H1, 0, mx) * lee; H1 = H1 + near * G(up, .55)
     gx, gy = np.gradient(H1, dx); sl = np.degrees(np.arctan(np.hypot(gx, gy))); gw = gx * WX + gy * WY; lee = smooth(23, 29, G(sl, .8)) * smooth(-.10, -.30, G(gw, 1.))
     no = norm(G(r.normal(0, 1, H.shape), cs)).astype('f4'); o = np.zeros(H.shape, 'f4'); lic(H1.astype('f4'), no, o, dx, int(ll / dx), 1., 0, WX, WY, int(wrap)); A = np.clip(norm(o), -2.2, 2.6); patchy = smooth(-.2, 1.1, norm(G(r.normal(0, 1, H.shape), 16 / max(dx, 1))))
-    tong = smooth(.15, 1.3, A) * (.12 + .88 * patchy); H2 = H1 + near * lee * sh * (1.35 * tong - .55 * smooth(.2, -1.4, A)); slide = lee * (.25 + 2.2 * tong)
+    tong = smooth(.15, 1.3, A) * (.12 + .88 * patchy); H2 = H1 + near * lee * sh * (1.35 * tong - .55 * smooth(.2, -1.4, A)); slide = lee * (.10 + 2.3 * smooth(.05, 1.5, A) * (.5 + .5 * patchy))  # 色は形より広く見せる（日陰の面でも流れ跡が読めるように）
     no = norm(G(r.normal(0, 1, H.shape), cs * 1.2)).astype('f4'); o2 = np.zeros(H.shape, 'f4'); lic(G(H1, 3.).astype('f4'), no, o2, dx, int(lw / dx), 1., 1, WX, WY, int(wrap)); B = np.clip(norm(o2), -2.2, 2.6); fl = 1 - smooth(16, 24, sl)
     H2 = H2 + near * fl * sw * B * (.4 + .6 * patchy); dep = fl * smooth(.35, 1.8, B)
     from core.terrain import sample

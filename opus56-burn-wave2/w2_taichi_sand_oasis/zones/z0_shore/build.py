@@ -125,11 +125,16 @@ small('driftwood', '流木に引っ掛かった金の絹布', -13.6, -44.2, 'b/'
 x, y = on_shore(-127, 1.3); Z.put('reedboat', x, y, yaw=-127 + 60, sink=.10, interact=dict(pos=(0, 0, .5), action='ride')); Z.block(x, y, 2.0); Z.mark('mid', 'b/岸に引き上げた葦の舟', x, y, r=3); x, y = on_shore(-117, 4.6); Z.put('netrack', x, y, yaw=-117 + 75); Z.block(x, y, 1.7); Z.mark('mid', 'b/干した網', x, y, r=2.6)
 # --- 岸の草花 ---
 for i in range(5): Z.proto(f'reed{i}', K.tuft(1.0 + .22 * i, i, 30 + 5 * i, .30, 'reed', .013, .42)); Z.proto(f'grass{i}', K.tuft(.30 + .06 * i, 20 + i, 26, .45, 'grass_dry' if i % 2 else 'leaf_silver', .006, .7))
+def oldreed(seed):  # 折れた茎と、根もとに倒れた枯れ葉
+    q = np.random.default_rng(seed); m = K.tuft(.42, seed, 34, 1.5, 'grass_dry', .011, .95)
+    for _ in range(9): a = q.uniform(0, 6.28); h = q.uniform(.25, .75); L = q.uniform(.3, .7); b = np.array([math.cos(a), math.sin(a), 0]); p = q.normal(0, .14, 2); m = m + K.tube([(p[0], p[1], -.05), (p[0] + .03 * b[0], p[1] + .03 * b[1], h), (p[0] + .10 * b[0], p[1] + .10 * b[1], h + .02), (p[0] + L * b[0], p[1] + L * b[1], max(.02, h - L * q.uniform(.5, 1.2)))], .007, 5, 'reed' if q.random() < .4 else 'palm_dry')
+    return m
+for i in range(3): Z.proto(f'oldreed{i}', oldreed(80 + i))
 for i, fl in enumerate(('flower_pink', 'flower_white', 'flower_violet', 'flower_pink')): Z.proto(f'bush{i}', K.shrub(.30 + .05 * i, 40 + i, 80, 'leaf_green' if i != 1 else 'leaf_silver', fl))
 cl = [on_shore(d, 0) for d in (-160, -152, -141, -133, -124, -117, -101, -56, -47, -40, -31, -22, -12, -3, 6)]; cl = np.array(cl)
 def dens(x, y): q = np.min([np.hypot(x - a, y - b) for a, b in cl], 0); return np.exp(-(q / 1.6) ** 2)
 out = lambda x, y: ((x * x + y * y) > 32.5 ** 2) & (y < 12)
-Z.scatter([f'reed{i}' for i in range(5)], 6000, (-46, -46, 46, 12), lambda x, y: dens(x, y) * out(x, y), (.7, 1.25), (0, 40), .2, .04, shore=(-.35, .9)); Z.scatter([f'bush{i}' for i in range(4)], 2500, (-46, -48, 46, 12), lambda x, y: (dens(x, y) * .8 + .06) * out(x, y), (.6, 1.3), (0, 30), .5, .03, shore=(1.0, 3.6), mind=.5); Z.scatter([f'grass{i}' for i in range(5)], 5000, (-46, -62, 46, 12), lambda x, y: (dens(x, y) + .05 * np.exp(-TR.shore(x, y) / 7)) * out(x, y), (.6, 1.4), (0, 28), .6, .02, shore=(.8, 14))
+Z.scatter([f'reed{i}' for i in range(5)], 6000, (-46, -46, 46, 12), lambda x, y: dens(x, y) * out(x, y), (.7, 1.25), (0, 40), .2, .04, shore=(-.35, .9)); Z.scatter([f'oldreed{i}' for i in range(3)], 1600, (-46, -46, 46, 12), lambda x, y: dens(x, y) ** .7 * out(x, y), (.6, 1.3), (0, 30), .4, .02, shore=(-.25, .8)); Z.scatter([f'bush{i}' for i in range(4)], 2500, (-46, -48, 46, 12), lambda x, y: (dens(x, y) * .8 + .06) * out(x, y), (.6, 1.3), (0, 30), .5, .03, shore=(1.0, 3.6), mind=.5); Z.scatter([f'grass{i}' for i in range(5)], 5000, (-46, -62, 46, 12), lambda x, y: (dens(x, y) + .05 * np.exp(-TR.shore(x, y) / 7)) * out(x, y), (.6, 1.4), (0, 28), .6, .02, shore=(.8, 14))
 Z.mark('mid', 'b/葦の岸', *cl[2], r=4); Z.mark('mid', 'a/花の岸', *cl[8], r=4)
 # --- 小石・貝・椰子の葉の落ち葉 ---
 for i in range(6): Z.proto(f'peb{i}', K.rock(1., 60 + i, 2, .25, .62, ['rock_pale', 'rock', 'rock_red'][i % 3]))
