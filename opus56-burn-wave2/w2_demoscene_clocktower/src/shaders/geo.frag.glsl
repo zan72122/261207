@@ -1,3 +1,4 @@
+// 模様の座標 q: 部品の向きに揃えた世界座標を、構造物ごと（番号 vE.x）にずらす。ずらさないと、広場を中心に同じ半径で並ぶ家が全部同じ模様になる
 // 手続き材質。各材質は 色c 粗さr 金属m 凹凸h(m) 発光e 濡れw を決め、共通部が法線を曲げて G-buffer へ
 in vec3 vP,vQ,vN,vn,vV;in vec4 vC;flat in vec4 vE;in float vA;uniform float uR;       // uR: 鏡映パスなら 鏡面の高さ+100
 layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;layout(location=2)out vec4 o2;layout(location=3)out vec4 o3;
@@ -6,7 +7,7 @@ float px;                                                                       
 vec2 bk(vec2 u,vec2 z,float o){u/=z;u.x+=o*floor(u.y);vec2 i=floor(u),f=(.5-abs(u-i-.5))*z;return vec2(min(f.x,f.y),hs(vec3(i,3.)));}
 float ln(float d,float w){return sm(w+px,w*.3,d);}                                      // 太さwの線（遠くでは薄れる）
 void main(){
-  vec3 c=vC.rgb,q=vQ,n=abs(vn),e=vec3(0),N=normalize(vN);int k=int(vC.a+.5);float s=vE.y,g=vE.z,r=.85,m=0.,h=0.,w=0.,H=vP.y-vE.w;
+  vec3 c=vC.rgb,q=vQ+mod(vE.x,97.)*vec3(7,0,7),n=abs(vn),e=vec3(0),N=normalize(vN);int k=int(vC.a+.5);float s=vE.y,g=vE.z,r=.85,m=0.,h=0.,w=0.,H=vP.y-vE.w;
   if(uR>0.&&(vP.y<uR-99.97||length(vP.xz)<4.7&&vP.y<.62))discard;
   vec2 u=n.y>.7?q.xz:n.x>.7?q.zy:q.xy;px=length(fwidth(q));
   float f=fb(q*1.7),F=fb(q*.31),D=hs(vec3(gl_FragCoord.xy,uJ));vec2 b;
@@ -38,7 +39,7 @@ void main(){
       c=mix(vec3(.09,.105,.045),vec3(.042,.085,.028),f)*(.6+.8*ns(vP*3.));vec3 l=(a<.3?vec3(.17,.125,.035):a<.75?vec3(.036,.088,.024):vec3(.085,.050,.040))*(.8+.35*sin((a>.5?p.x:p.y)*(.6+a))*sm(1.,.2,px))*(1.-.65*sm(.465,.48,max(t.x,t.y)));
       c=mix(c,l*(.7+.6*f),z*sm(.62,.5,fb(vP*.012)));c=mix(c,vec3(.02,.05,.024)*(.8+.5*ns(vP*.35)),z*sm(.53,.60,fb(vP*.012)));
       c=mix(c*1.7,vec3(.12,.10,.13),sm(80.,330.,vP.y+90.*(f-.5)));h=f*.12+ns(vP*.35)*z*.4*sm(.53,.6,fb(vP*.012));}
-  }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012+vA*(ns(q*1.7)+.5*ns(q*4.)+.2*ns(q*9.))*.4;if(vA*ns(q*5.)>.3+1.5*abs(dot(N,normalize(vP-uE))))discard;
+  }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012+vA*(ns(q*1.7)+.5*ns(q*4.)+.2*ns(q*9.))*.4;if(vA*ns(q*5.)>.3+1.5*abs(dot(N,normalize(vP-uE)))||g*ns(q*7.)>.57)discard;                   // g=1: 大きな樹冠。葉の1枚1枚を小葉に刻む
   }else if(k==9){if(g>0.)c=mix(c,vec3(.80,.70,.55),step(.5,fract(u.x*2.2)));c*=.8+.35*f;m=-3.;h=ns(q*vec3(9.,3.,9.))*.01;
   }else if(k==10){vec3 v=vP;float a=uT*90.+uD*2.;h=(ns(v*5.+a*vec3(.3,.7,.2))+.5*ns(v*12.-a))*.012*sm(1.,.1,px)+ns(v*vec3(.7,.7,2.2)+a*.2)*.03;r=.05;w=1.;
     c=mix(c*.25,vec3(.62,.70,.78),vA);if(vA>0.){r=.25;w=.35;e=vec3(.02,.03,.04);}if(D>(vA>0.?.2+.65*sm(.4,.75,ns(vec3(v.x*13.,v.y*1.4+uD*5.,v.z*13.))):.55)&&vP.y>-9.)discard;          // 幕は落ちる縦筋で切れ切れにする
