@@ -33,7 +33,9 @@ if __name__=='__main__':
     for n,f in(('head',do_head),('hands',do_hands),('hair',do_hair)): o.mesh(n,world(cached(n,f)))
     mb=MB(4);DR.dress_mesh(mb,skirt);o.mesh('dress',world(mb));log('ドレス')
     mb=MB(5);br,_=DR.cape_mesh(mb,capeX);DR.brooch(mb,o,br);o.mesh('cape',world(mb));log('ケープ')
-    mb=MB(6);DR.tiara(mb,o);DR.lantern(mb,o);o.mesh('props',world(mb))
+    mb=MB(6);DR.tiara(mb,o);DR.lantern(mb,o)
+    for s in(1,-1): FC.catchlight(mb,s,xf(GAZE,np.linalg.inv(H)),H)
+    o.mesh('props',world(mb))
     for k,(g,m) in list(o.d['special'].items()): o.d['special'][k]=(g,world(m))
     for l in o.d['lights']: l['V']=(l['V']+W0[:3,3]).astype(np.float32)
     try:

@@ -60,6 +60,14 @@ def eyeball(mb,s,tgt,H):
     # 角膜縁のにじみ
     k=(a>=ir*.985)&(a<ir*1.03);m[k]='princess_iris';R_[k]=.12
     A=np.linalg.inv(H[:3,:3]).T;addmat(mb,xf(V,H),F,nrm(N@A.T),m,R_)
+def catchlight(mb,s,tgt,H,rad=.00145,up=.0043,side=.0021):
+    """瞳の光の点: 角膜の表面に乗る薄い凸の小片(直径 2.9mm = 虹彩の直径の 17%)。発光ではなく淡い暖色の反射材。両目とも同じ向き(上・姫の右手=灯りの側)"""
+    c=np.array([s*sc.EX,sc.EF,sc.EZ]);w=nrm(np.asarray(tgt,float)-c);u=nrm(np.cross(w,[0,0,1.]));v=np.cross(u,w);u=-u if (H[:3,:3]@u)[0]>0 else u;R=sc.ER;ir=.00840/R
+    q=np.linspace(0,1,8);ph=np.linspace(0,2*np.pi,33)[:-1];Q,Ph=np.meshgrid(q,ph,indexing='ij');x=side+rad*Q*np.cos(Ph);y=up+rad*1.08*Q*np.sin(Ph);a=np.hypot(x,y)/R;b=np.arctan2(y,x)
+    r=R+.00055*np.clip(1-(a/(ir*1.12))**2,0,1)**.8+.00012*(1-Q**2)-.00003*Q**6+.00002;P=c+(np.cos(a)*r)[...,None]*w+(np.sin(a)*r)[...,None]*(np.cos(b)[...,None]*u+np.sin(b)[...,None]*v)
+    i=np.arange(8*32).reshape(8,32);j=np.roll(i,-1,1);F=np.stack([i[:-1],i[1:],j[1:],j[:-1]],-1).reshape(-1,4);F=np.concatenate([F[:,[0,1,2]],F[:,[0,2,3]]]);V=xf(P.reshape(-1,3),H);cw=xf(c,H);fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);k=np.linalg.norm(fn,axis=1)>1e-14;F=F[k]
+    if (fn[k]*(V[F].mean(1)-cw)).sum(1).mean()<0: F=F[:,::-1]
+    mb.raw(V,F,'princess_catch',N=nrm(V-cw),r=.5)
 def lid_pt(s,t,up=True,r=.0004,dv=0.):
     q=sc.lid_curve(np.atleast_1d(t));u=q[:,0];v=(q[:,1] if up else q[:,2])+dv;R=sc.ER+.0019+r;return np.stack([s*(sc.EX+R*np.cos(v)*np.sin(u)),sc.EF+R*np.cos(v)*np.cos(u),sc.EZ+R*np.sin(v)],-1)
 def lashes(mb,H,rng):

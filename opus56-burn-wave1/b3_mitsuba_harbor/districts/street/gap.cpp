@@ -27,3 +27,5 @@ static double sp(P p,P d1,P q,P d2,P&u,P&w){P r=p-q;double a=dot(d1,d1),e=dot(d2
 // gap と同じだが、最短の2点 (A 側, B 側) も返す
 extern "C" double near2(const double*VA,int64_t na,const double*VB,int64_t nb,double best,int64_t*who,double*pts){double g=gap(VA,na,VB,nb,best,who);if(*who<0)return g;const P*A=(const P*)VA,*T=(const P*)VB+3**who;double m=1e30;P*o=(P*)pts;for(int64_t i=0;i<na;i++){const P*S=A+3*i;if(tt(S,T)>g*g*1.0001+1e-14)continue;for(int a=0;a<3;a++){for(int b=0;b<3;b++){P u,w;double d=sp(S[a],S[(a+1)%3]-S[a],T[b],T[(b+1)%3]-T[b],u,w);if(d<m){m=d;o[0]=u;o[1]=w;}}
   for(int k=0;k<2;k++){P p=k?T[a]:S[a];const P*Q=k?S:T;double d=pt(p,Q);if(d<m){P n=cr(Q[1]-Q[0],Q[2]-Q[0]);P w=p-n*(dot(p-Q[0],n)/dot(n,n));m=d;o[0]=k?w:p;o[1]=k?p:w;}}}break;}return g;}
+// 点が立体の内側かを、外向き三角の立体角の和(巻き数)で測る
+extern "C" void wind(const double*T_,int64_t n,const double*Q_,int64_t m,double*out){const P*T=(const P*)T_,*Q=(const P*)Q_;for(int64_t j=0;j<m;j++){double s=0;P q=Q[j];for(int64_t i=0;i<n;i++){P a=T[3*i]-q,b=T[3*i+1]-q,c=T[3*i+2]-q;double x=sqrt(dot(a,a)),y=sqrt(dot(b,b)),z=sqrt(dot(c,c));s+=atan2(dot(a,cr(b,c)),x*y*z+dot(a,b)*z+dot(b,c)*x+dot(c,a)*y);}out[j]=s/6.283185307179586;}}
