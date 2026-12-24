@@ -45,7 +45,7 @@ function render() {
   if (G.melt.volume > 2e-3 && low) mirrorPass();
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);
   U.uPass.value = 1; U.uEnc.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera); U.uEnc.value = 0;
-  if (G.actor) { /* プリンセスに寄ったときだけ、広間を背景としてやわらかくぼかす。離れると自然にピントが全体へ戻る */ const v = wv_.set(G.actor.x, G.actor.y + 1.4, G.actor.z, 1).applyMatrix4(U.uVP.value), k = Math.min(1, Math.max(0, (3.9 - v.w) / 1.7)), in_ = Math.min(1, Math.max(0, (1.15 - Math.abs(v.x / v.w)) / .3)); post.focus = [v.w, v.w > .2 && !G.noDof ? k * k * (3 - 2 * k) * in_ : 0]; }
+  if (G.actor) { /* プリンセスに寄ったときだけ、広間を背景としてやわらかくぼかす。離れると自然にピントが全体へ戻る */ const v = wv_.set(G.actor.x, G.actor.y + 1.4, G.actor.z, 1).applyMatrix4(U.uVP.value), mg_ = G.melt.S.some(s => s.sink < .9 && ((s.ml || 0) > 0 || (s.fd || 0) > 0)) ? 1 : 0; G.show = (G.show || 0) + (mg_ - (G.show || 0)) * .05; /* さわった彫刻が光に変わるあいだは、奥もくっきり見せる */ const k = (1 - G.show) * Math.min(1, Math.max(0, (3.9 - v.w) / 1.7)), in_ = Math.min(1, Math.max(0, (1.15 - Math.abs(v.x / v.w)) / .3)); post.focus = [v.w, v.w > .2 && !G.noDof ? k * k * (3 - 2 * k) * in_ : 0]; }
   post.render(rtM.texture, rtM.depthTexture, camera);
 }
 // 水面の鏡: 床の高さで折り返したカメラから、粗い広間・プリンセス・花を描く
