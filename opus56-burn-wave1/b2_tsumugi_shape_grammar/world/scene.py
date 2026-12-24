@@ -29,8 +29,8 @@ def panel(c, aim, w, h, le, **k):
 LIGHTS = [dict(p=list(map(float, SUN)), sun=1.3, wide=5, le=light(.955, .062, 58, 2300)),
           panel([-2.17, .35, 1.24], [-.07, 1.49, .17], .50, .80, light(.97, .040, 66, 17), cam=False, focus=5)]      # 瞳に映る小さな明かり（位置は tools/glint.py が視線と画角の反射から逆算）
 ENV = dict(up=light(.80, .085, 228, .80), mid=light(.52, .120, 250, .40), down=light(.45, .10, 300, .24), pu=.70, pd=.45, glow=light(.93, .060, 200, .9), glow_dir=list(map(float, SUN)), glow_pow=9.0, caustic=dict(file=os.path.join(CACHE, 'caustic.f32'), size=9.0, amt=.85))
-WATER_ON = False                                  # 背景監査を通過するまで水の霞みと被写界深度は切る（通過後に True）
-WATER = dict(sig_a=[.0042, .0011, .0007], sig_s=[.0006, .0010, .0013], g=.55, beam=1.0, start=6.0)
+WATER_ON = True                                   # 背景監査に通った（critique/r7_*）ので、水の霞みと、寄り2点だけの浅い被写界深度を使う
+WATER = dict(sig_a=[.00039, .00010, .00006], sig_s=[.00008, .00012, .00015], g=.6, beam=4.0, start=14.)      # ごく弱い霞み：200m 先の宮殿で赤が約8%、640m の大聖堂で約25% 減る
 def sectors():
     """出来ている区画と、まだ無い区画の代わりの量塊(m*)"""
     r = []
