@@ -18,7 +18,7 @@ export function defineLandmarks(kit) {
   // ===== 稜線の白い礼拝堂（+z が正面・塔。長さ約34m、尖塔の頂 38m）=====
   D('chapel', (m, d) => {
     const W = 9.6, L = 22, H = 8.6, bev = d === 2 ? 0.05 : 0, wall = { mat: 'plaster', color: WHITE, tint: 0 }, stn = { mat: 'stone', color: STONE };
-    m.set(stn); m.in(0, -3, 0, {}, () => m.box(W + 1.2, 3.7, L + 1)); m.in(0, -3, 14, {}, () => m.box(8.4, 3.7, 8.2)); m.in(0, -3, -12.6, {}, () => m.cyl(4.5, 4.4, 3.7, seg(d, 7, 12, 20)));
+    m.set(stn); m.in(0, -6, 0, {}, () => m.box(W + 1.2, 6.7, L + 1)); m.in(0, -6, 14, {}, () => m.box(8.4, 6.7, 8.2)); m.in(0, -6, -12.6, {}, () => m.cyl(4.5, 4.4, 6.7, seg(d, 7, 12, 20)));
     m.set(wall); m.in(0, 0.6, 0, {}, () => m.box(W, H, L)); // 身廊
     m.in(0, 0.6, -10.8, {}, () => m.lathe([[4.0, 0], [4.0, 6.4]], seg(d, 7, 12, 22))); m.set({ mat: 'tile', color: LAV }); m.in(0, 7.0, -10.8, {}, () => m.lathe([[4.55, -0.3], [4.4, 0.1], [0.02, 4.2]], seg(d, 7, 12, 22))); // 後陣
     m.in(0, 0.6 + H, 0, { yaw: Math.PI / 2 }, () => { m.set({ mat: 'plaster', color: WHITE }); m.push().at(0, 0, 0, { yaw: Math.PI / 2 }); m.extrude([[-W / 2, 0], [W / 2, 0], [0, 6.4]], L); m.pop(); m.set({ mat: 'tile', color: LAV }); m.gable(L, W, 6.4, { over: 0.55, thick: 0.13, rows: seg(d, 1, 6, 13), cols: seg(d, 1, 14, 30), shape: d ? 'round' : 'flat' }); m.tube([[-L / 2 - 0.5, 6.5, 0], [L / 2 + 0.5, 6.5, 0]], 0.16, 3 + d); });

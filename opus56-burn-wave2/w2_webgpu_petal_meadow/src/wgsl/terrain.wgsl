@@ -10,13 +10,20 @@ const GN = 32u;
   y += min(0.35, depAt(p) * 0.0045); var o: TV; o.wp = vec3f(p.x, y, p.y); o.pos = G.viewProj * vec4f(o.wp, 1.0); return o;
 }
 fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.cin.rgb, 0.30 + 0.25 * r); }
+// 足元の下草：細い葉を4層、向きを変えて重ねる。x=明るさ y=枯れ具合
+fn sod(p: vec2f, px: f32) -> vec2f { var o = vec2f(0.42, 0.25); var A = array<f32, 5>(0.35, 1.52, 2.65, 0.95, 2.05);
+  for (var k = 0; k < 5; k++) { let L = f32(k) / 4.0; let sz = vec2f(0.013, 0.085) * (1.0 + 0.25 * f32(k % 3)); var q = rot2(p, A[k]) / sz + vec2f(f32(k) * 17.3, 0.0); let cx = floor(q.x); q.y += u01(pcg(u32(i32(cx) + 40000) + u32(k) * 7919u)); let id = vec2u(vec2i(i32(cx), i32(floor(q.y))) + vec2i(40000)); let h = hash4(id.x * 1973u + id.y * 9277u + u32(k) * 26699u); let f = vec2f(q.x - cx, fract(q.y)) - 0.5;
+    let taper = 1.0 - pow(abs(f.y) * 2.0, 2.4); let off = (h.x - 0.5) * 0.45 + (f.y * f.y - 0.08) * (h.y - 0.5) * 2.2; let aa = clamp(px / sz.x, 0.06, 0.6); let w = 0.30 * taper; let m = smoothstep(w + aa, w - aa, abs(f.x - off)) * step(h.z, 0.78) * step(0.04, taper);
+    let li = mix(0.50, 1.0, L) * (0.70 + 0.55 * h.w) * (0.86 + 0.30 * (f.y + 0.5)) * (1.0 - 0.22 * smoothstep(0.10, 0.0, abs(f.x - off))); o = mix(o, vec2f(li, step(0.86, h.w * 0.5 + h.y * 0.5) * 0.8), m); }
+  return o; }
 @fragment fn fs(i: TV) -> @location(0) vec4f {
+  let pxw = max(length(dpdx(i.wp.xz)), length(dpdy(i.wp.xz)));
   let p = i.wp.xz; let d = distance(i.wp, G.eye.xyz); let zd = d * G.misc.w; let t = terr(p); var n = terrN(t); let c = cover(p);
   let n1 = tn(p * 0.9); let n2 = tn(rot2(p, 0.9) * 0.23); let n3 = tn(p / 13.0); let fine = 1.0 - smoothstep(20.0, 160.0, zd);
   // 草の地色。近くは葉の陰で暗く、遠くは葉先の明るさに寄せる
   let farK = smoothstep(14.0, 130.0, zd); var g = grassCol(c.tint, n3) * mix(0.50, 0.88, farK) * (0.80 + 0.40 * mix(0.5, n2.x, 0.8) + 0.25 * (n1.y - 0.5) * fine);
   let gs = gust(p) * G.wind.w * G.wind.z / 9.0 * (1.0 - 0.8 * c.shelter); g *= 1.0 + 0.22 * gs * farK;
-  { let nr = 1.0 - smoothstep(4.0, 16.0, zd); if (nr > 0.0) { let l1 = tn(vec2f(p.x * 9.0 + p.y * 3.0, p.y * 2.2)); let l2 = tn(vec2f(p.y * 13.0 - p.x * 4.0, p.x * 2.6)); let bl = max(smoothstep(0.52, 0.66, l1.x), smoothstep(0.54, 0.68, l2.y)); let lit = tn(p * 31.0).z; g = mix(g, mix(g * 0.52, mix(g * 1.45, SOIL[0] * 0.55, step(0.72, l1.w) * 0.6), bl) * (0.78 + 0.44 * lit), nr); } } // 足元：短い下草と枯れ葉の重なり
+  if (zd < 15.0) { let nr = 1.0 - smoothstep(6.0, 15.0, zd); let sd = sod(p, pxw); g = mix(g, mix(g * sd.x * 1.22, SOIL[0] * sd.x * 0.62, sd.y), nr); } // 足元：短い下草と枯れ葉の重なり
   // 花の色：遠いほど個体描画が粗くなるぶん、地面側の被覆を濃くする
   let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = 1.06 * mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); var cov = sat(c.dens * mix(0.09, 0.70, smoothstep(25.0, 300.0, zd)) * mix(0.55, 1.25, speck)); { let c1 = tn(p / 5.3 + 4.0).x * 0.55 + tn(rot2(p, 1.1) / 13.0).y * 0.45; let ck = smoothstep(0.36, 0.60, c1); let far2 = smoothstep(700.0, 1600.0, zd); cov = sat(cov * mix(mix(0.28, 1.45, ck), 1.0, far2) * step(c.parcel, 0.5) + cov * step(0.5, c.parcel)); } // 株立ちの濃淡：花と草が混ざって濁らないよう、かたまりで分ける
 

@@ -33,7 +33,7 @@ export function obj(c, name, id, type, label, x, z, o = {}) {
   c.struct({ id: sid, type, label, position: ctr, bounds: sz, yaw, movable: o.movable || null, interact: o.interact ? { point: ctr, name: o.interact } : null, collision: o.round ? { shape: 'cylinder', center: ctr, size: sz } : undefined }); return { sid, x, y, z, yaw };
 }
 // 地面に置く小物（所属なし）。傾きを地面に合わせる
-export function put(c, name, x, z, o = {}) { const { dy = 0, lean = /cart/.test(name) ? 1 : 0.8, yaw = 0, ...r } = o; c.place(name, { ...r, pos: [x, c.h(x, z) + dy, z], quat: tilt(c, x, z, yaw, lean) }); }
+export function put(c, name, x, z, o = {}) { const { dy = /cart/.test(name) ? -0.06 : 0, lean = /cart/.test(name) ? 1 : 0.8, yaw = 0, ...r } = o; c.place(name, { ...r, pos: [x, c.h(x, z) + dy, z], quat: tilt(c, x, z, yaw, lean) }); }
 // 地形に沿う一続きの帯（塀・水路・段の石積み）。P=[[x,z],..]、draw(m, 点列(局所), d, 刻み)
 export function ribbon(c, name, P, steps, draw, { sid, type = 'prop', label, near = 70, mid = 260, tintA, tintB, noShadow } = {}) {
   const k = P[P.length >> 1], o = [k[0], c.h(...k), k[1]], n = ID + name, R = Math.max(...P.map((p) => Math.hypot(p[0] - o[0], p[1] - o[2]))) + 2;

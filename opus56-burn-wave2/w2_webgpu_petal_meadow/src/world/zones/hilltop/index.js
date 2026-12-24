@@ -8,7 +8,7 @@ const WALL = [[[-19.5, -6.5], [-17.6, -11.0], [-14.2, -15.0], [-9.4, -18.6]], [[
 export const zone = {
   id: 'hilltop',
   layout(c) {
-    c.flat(TEA[0], TEA[1], 2.9, 5.2); c.clear(TEA[0], TEA[1], 2.9, 2.4, 0.22); c.clearRound(TEA[0] + 1.75, TEA[1] - 1.3, 0.75); c.clearRound(CH[0] - 1.6, CH[1] + 0.8, 1.1);
+    c.flat(TEA[0], TEA[1], 2.9, 5.2); c.clear(TEA[0], TEA[1], 2.9, 2.4, 0.22); c.clearRound(TEA[0] - 0.75, TEA[1] - 0.1, 0.85); c.clearRound(TEA[0] + 0.75, TEA[1] + 0.1, 0.85); c.clearRound(TEA[0] + 1.75, TEA[1] - 1.3, 0.75); c.clearRound(CH[0] - 1.6, CH[1] + 0.8, 1.1);
     c.road([[6, -22], [5.5, -18.5], [3.6, -15.2], [1.6, -12.6], [0.7, -10.6]], 0.75); c.road([[3.6, -15.2], [4.6, -13.6], [5.4, -12.2]], 0.5); c.road([[-8, -20], [-7.0, -17.2], [-3.4, -13.6], [0.2, -11.6]], 0.5);
     for (const L of WALL) { const P = spline(L, 6); for (let i = 0; i + 1 < P.length; i++) c.clear((P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2, V.dist([...P[i], 0], [...P[i + 1], 0]) + 0.05, 0.40, -Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0])); }
   },

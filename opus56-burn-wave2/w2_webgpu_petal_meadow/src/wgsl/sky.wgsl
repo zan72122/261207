@@ -10,7 +10,7 @@ fn grad(p: vec3f, n: i32, s: u32) -> f32 { let x = p * f32(n); let i = vec3i(flo
 @compute @workgroup_size(4, 4, 4) fn vol(@builtin(global_invocation_id) id: vec3u) { let p = (vec3f(id) + 0.5) / 64.0; let pf = sat(0.5 + 0.62 * (grad(p, 4, 1u) + 0.5 * grad(p, 8, 2u) + 0.25 * grad(p, 16, 3u))); let w1 = worley(p, 4, 4u); let w2 = worley(p, 8, 5u); let w3 = worley(p, 16, 6u); let w4 = worley(p, 24, 7u); let wf = w1 * 0.6 + w2 * 0.27 + w3 * 0.13; let pw = sat((pf - (wf - 1.0)) / (1.0 - (wf - 1.0))); textureStore(volOut, vec3i(id), vec4f(sat(pw * 1.6 - 0.55), wf, w2 * 0.55 + w3 * 0.3 + w4 * 0.15, pf)); }
 fn vn(p: vec3f) -> vec4f { return textureSampleLevel(volT, smpR, p, 0.0); }
 const CB = 1.15; const CH = 1.55; // 雲底・厚み km
-fn covAt(x: vec2f) -> f32 { let w = x + vec2f(SK.z, SK.z * 0.2); let a = tn(rot2(w, 0.5) * 0.30 + 13.3); let b = tn(rot2(w, 1.4) * 0.92 + 4.1); return smoothstep(0.435, 0.90, a.x * 0.52 + b.y * 0.48); }
+fn covAt(x: vec2f) -> f32 { let w = x + vec2f(SK.z, SK.z * 0.2); let a = tn(rot2(w, 0.5) * 0.30 + 13.3); let b = tn(rot2(w, 1.4) * 0.92 + 4.1); let near = 0.17 * (1.0 - smoothstep(3.0, 11.0, length(x))); return smoothstep(0.435 + near, 0.90 + near * 0.6, a.x * 0.52 + b.y * 0.48); } /* 頭上は雲を減らして青空を残す */
 fn dens(p: vec3f, fine: f32) -> f32 { // 積雲：被覆が高い所ほど高く盛り上がる丸天井を、細胞雑音の泡でふくらませる
   let h = (p.y - CB) / CH; if (h < 0.0 || h > 1.0) { return 0.0; } let cov = covAt(p.xz); if (cov < 0.02) { return 0.0; }
   let w = p + vec3f(SK.z, 0.0, SK.z * 0.2); let n = vn(w * vec3f(0.42, 0.50, 0.42)); let e = vn(w * vec3f(1.05, 1.15, 1.05) + 0.37); let top = 0.10 + 0.86 * sqrt(cov); let hh = h / top; if (hh > 1.25) { return 0.0; }
