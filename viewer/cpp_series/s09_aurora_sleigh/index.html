@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>オーロラのそり旅 — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.23 .05 265); font: 14px/1.5 system-ui, sans-serif; color: oklch(.95 .015 250); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #bar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+  button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; color: oklch(.96 .015 250); background: oklch(.36 .06 280 / .72); backdrop-filter: blur(6px); }
+  button.on { background: oklch(.55 .11 300 / .92); }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px; pointer-events: none; }
+  #prog { width: min(280px, 70vw); height: 5px; border-radius: 3px; background: oklch(.4 .05 270); overflow: hidden; margin: auto; }
+  #prog i { display: block; height: 100%; width: 0; background: oklch(.83 .12 170); }
+  #help { position: fixed; left: 10px; top: 8px; right: 10px; font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.2 .05 265); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="help"><b>オーロラのそり旅</b><br>ドラッグ:回転 ／ ホイール・ピンチ:拡大縮小 ／ 右ドラッグ・2本指:移動</div>
+<div id="msg"><div id="text">読み込み中…</div><div id="prog"><i></i></div></div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+
+// 元の main.cpp と同じ視点(垂直画角・度)。人物の寄りは両目の中点を基準にした方位・仰角から計算
+const EYE = new THREE.Vector3(.045, 1.294, -.408);
+const head = (az, el, d, fov, off = [0, 0, 0]) => {
+  const at = EYE.clone().add(new THREE.Vector3(...off)), a = az * Math.PI / 180, b = el * Math.PI / 180;
+  return { pos: at.clone().add(new THREE.Vector3(Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)).multiplyScalar(d)).toArray(), at: at.toArray(), fov };
+};
+const PRESETS = {
+  full: { label: '全景', pos: [5.35, .90, 5.15], at: [0, .93, 1.32], fov: 47 },
+  princess: { label: 'プリンセス', ...head(41, -6, 2.75, 27, [0, -.16, .13]) },
+  portrait: { label: '肖像', ...head(50, -4.5, 1.55, 20, [0, -.045, 0]) },
+  eyes: { label: '目元', ...head(50, 3, 1.25, 7) },
+  sleigh: { label: 'そり', pos: [3.6, 1.15, 3.0], at: [0, .75, 0], fov: 34 },
+  fox: { label: 'キツネ', pos: [1.9, .75, 4.9], at: [0, .42, 3.0], fov: 34 },
+  lantern: { label: 'ランタン', pos: [.42, 1.40, 2.02], at: [-.02, 1.405, 1.15], fov: 36 },
+  ice: { label: '氷', pos: [3.30, .15, 2.60], at: [0, .55, .30], fov: 37 },
+};
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(47, 1, .03, 20000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .12; controls.minDistance = .12; controls.maxDistance = 40; controls.screenSpacePanning = true;
+
+let dirty = 3, ready = false, skyTex = null;
+controls.addEventListener('change', () => { dirty = 2; });
+
+// ---------- 材質 ----------
+const basic = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, ...o });
+
+// 氷: 平面の鏡像 + 雪の吹き寄せ(画像の A)。下の割れ目や気泡が透ける
+const iceShader = {
+  name: 'Ice',
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tIce: { value: null } },
+  vertexShader: /* glsl */`
+    uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
+    void main(){ vUv = textureMatrix * vec4(position, 1.); vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse, tIce; varying vec4 vUv; varying vec3 vW;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    void main(){
+      vec3 V = normalize(cameraPosition - vW);
+      vec2 p = vW.xz; float d = length(cameraPosition - vW);
+      vec2 wob = (vec2(n(p * 1.7), n(p * 1.7 + 9.3)) - .5) * .006 + (vec2(n(p * 11.), n(p * 11. + 4.1)) - .5) * .0015 / (1. + d * .1);
+      vec3 refl = texture2D(tDiffuse, vUv.xy / vUv.w + wob).rgb;
+      float F = clamp(.18 + .82 * pow(1. - max(V.y, 0.), 4.), 0., 1.);
+      vec2 uv = p / 80. + .5; vec4 s = vec4(0);
+      if (all(greaterThan(uv, vec2(0))) && all(lessThan(uv, vec2(1)))) s = texture2D(tIce, uv);
+      float cov = s.a * .9;
+      float a = clamp(F + .42 + cov, 0., 1.);
+      vec3 body = vec3(.004, .016, .030);
+      vec3 col = mix(mix(body, refl, clamp(F / a * 1.5, 0., 1.)), s.rgb, cov);
+      gl_FragColor = vec4(col, a);
+      #include <colorspace_fragment>
+    }`,
+};
+const glass = (kind) => new THREE.ShaderMaterial({
+  transparent: kind !== 'gem', depthWrite: kind === 'gem', side: THREE.DoubleSide,
+  uniforms: { uSky: { value: skyTex }, uBase: { value: kind === 'cornea' ? 0 : kind === 'gem' ? 1 : .35 }, uKind: { value: kind === 'cornea' ? 0 : kind === 'gem' ? 2 : 1 } },
+  vertexShader: /* glsl */`
+    varying vec3 vW, vN, vC;
+    void main(){ mat4 M = modelMatrix;
+      #ifdef USE_INSTANCING
+      M = modelMatrix * instanceMatrix;
+      #endif
+      vec4 w = M * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(M) * normal); vC = vec3(.55, .65, .8);
+      #ifdef USE_COLOR
+      vC = color.rgb;
+      #endif
+      gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D uSky; uniform float uBase, uKind; varying vec3 vW, vN, vC;
+    vec3 sky(vec3 d){ d.y = abs(d.y); float u = atan(d.z, d.x) / 6.2831853; return texture2D(uSky, vec2(fract(u), acos(clamp(d.y,-1.,1.)) / 3.14159265)).rgb; }
+    void main(){
+      vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
+      vec3 R = reflect(-V, N); float F = .03 + .97 * pow(1. - max(dot(N, V), 0.), 4.);
+      // 灯り(ランタン)の映り込み = 瞳の光
+      vec3 L = normalize(vec3(-.20, 1.50, 1.20) - vW); L = normalize(L * .55 + V * .45 + vec3(0, .36, 0));
+      float cl = smoothstep(.9975, .9992, dot(R, L));
+      vec3 col; float a;
+      if (uKind < .5) { col = sky(R) * F * 2. + vec3(1., .82, .55) * cl * 1.3; a = clamp(F + cl, 0., 1.); }
+      else { col = mix(vC, sky(R) * 1.6 + .08, clamp(F + .35, 0., 1.)) + vec3(1., .86, .66) * (pow(max(dot(R, L), 0.), 60.) * .8); a = clamp(uBase + F, 0., 1.); }
+      gl_FragColor = vec4(col, a);
+      #include <colorspace_fragment>
+    }`,
+});
+
+function setup(o) {
+  const old = o.material, cls = o.userData.cls || old.userData.cls;
+  if (cls === 'sky') { skyTex = old.map; o.material = basic({ map: old.map, depthWrite: false }); o.renderOrder = -10; o.frustumCulled = false; return; }
+  if (cls === 'tex') { o.material = basic({ map: old.map, alphaTest: old.alphaTest }); old.map.anisotropy = 8; return; }
+  if (cls === 'sheer') { o.material = basic({ vertexColors: true, transparent: true, depthWrite: false }); o.renderOrder = o.geometry.boundingBox && o.geometry.boundingBox.max.y < .2 ? -1 : 3; return; }
+  if (cls === 'cornea') { o.material = glass('cornea'); o.renderOrder = 4; return; }
+  if (cls === 'glass') { o.material = glass('glass'); o.renderOrder = 4; return; }
+  if (cls === 'gem') { o.material = glass('gem'); o.material.vertexColors = true; return; }
+  o.material = basic({ vertexColors: !!o.geometry.attributes.color });
+}
+
+function glow(pos, size, strength) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, `rgba(255,196,110,${strength})`); g.addColorStop(.3, `rgba(255,170,90,${strength * .3})`); g.addColorStop(1, 'rgba(255,150,80,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
+  s.position.fromArray(pos); s.scale.setScalar(size); s.renderOrder = 5; scene.add(s);
+}
+
+let mirror = null;
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  if (mirror) { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); mirror.getRenderTarget().setSize(Math.max(1, Math.round(s.x * .75)), Math.max(1, Math.round(s.y * .75))); }
+  fitFov(); dirty = 2;
+}
+let baseFov = 47;
+function fitFov() { // 縦長の画面では画角を広げる
+  const a = camera.aspect, want = 1.2;
+  camera.fov = a >= want ? baseFov : 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * want / Math.max(a, .5)) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+function preset(k) {
+  const p = PRESETS[k] || PRESETS.full;
+  camera.position.set(...p.pos); controls.target.set(...p.at); baseFov = p.fov; fitFov();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true; dirty = 2;
+  document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.k = k; b.onclick = () => preset(k); $('#bar').append(b); }
+addEventListener('resize', resize);
+
+const fail = (t) => { $('#text').textContent = t; $('#prog').style.display = 'none'; };
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load('model.glb', (g) => {
+  const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  scene.add(g.scene); scene.updateMatrixWorld(true);
+  const sky = meshes.find(m => (m.userData.cls || m.material.userData.cls) === 'sky'); setup(sky);
+  let ice = null;
+  for (const m of meshes) {
+    if (m === sky) continue;
+    if ((m.userData.cls || m.material.userData.cls) === 'ice') { ice = m; continue; }
+    m.geometry.computeBoundingBox(); setup(m);
+  }
+  if (ice) {
+    const map = ice.material.map; map.anisotropy = 8;
+    const geo = ice.geometry.clone().rotateX(Math.PI / 2);
+    mirror = new Reflector(geo, { textureWidth: 1024, textureHeight: 1024, clipBias: .001, shader: iceShader, multisample: 0 });
+    mirror.material.uniforms.tIce.value = map; mirror.material.transparent = true; mirror.material.depthWrite = false;
+    mirror.rotation.x = -Math.PI / 2; mirror.renderOrder = 1; ice.parent.remove(ice); scene.add(mirror);
+  }
+  const lamp = g.scene.userData.lamp; if (lamp) { glow(lamp, .7, .75); glow(lamp, 2.6, .16); }
+  resize(); preset(Q.get('p') || 'full'); ready = true; $('#msg').style.display = 'none';
+}, (e) => {
+  const total = e.total || 27e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
+  $('#text').textContent = `読み込み中… ${(e.loaded / 1e6).toFixed(1)} MB`;
+}, (e) => { console.error(e); fail(location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー(GitHub Pages など)から開いてください。' : '読み込みに失敗しました: ' + (e.message || e)); });
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  // 氷の下へ潜らない
+  if (camera.position.y < .05) { camera.position.y = .05; camera.lookAt(controls.target); dirty = 2; }
+  controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 4);
+  if (controls.target.length() > 12) controls.target.setLength(12);
+  if (ready && dirty > 0) { dirty--; renderer.render(scene, camera); }
+});
+window.__view = { preset, ready: () => ready, render: () => renderer.render(scene, camera), camera, controls, scene, renderer };
+</script>
+</body>
+</html>

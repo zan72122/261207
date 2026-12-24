@@ -26,6 +26,7 @@ struct GearStyle {                        // looks only; never changes the kinem
   int look=0;    // 0 brass, 1 blued steel, 2 rose copper, 3 painted iron (dark teal), 4 bronze, 5 ivory enamel, 6 wood cog
   float hub=0;   // hub radius, 0 = automatic
   int lod=-1;    // -1 automatic from the distance to the delivery cameras
+  bool flat=false;// flush hub and shaft end (gears let into a floor)
   float rim=2.6f;// rim thickness in modules (below the root circle)
 };
 enum GK{EXT,INTR,BEVEL};
