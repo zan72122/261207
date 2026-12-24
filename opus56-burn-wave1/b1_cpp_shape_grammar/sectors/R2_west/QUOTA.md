@@ -18,10 +18,10 @@
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
 | R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/26 (conch fountain×1, customs tower×1, harbour inn×3, market shop×4, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 17種/136 (anchor×3, basket×12, boat hauled out on rollers×8, cask×9, clam×2, crate×7, drying net×8, gangplank×12, gear of the strand×14, hand cart×4, kelp drying rack×2, market stall×15, moored shell boat×12, quay lamp×13, sailing shell boat×6, shell garland×6, weir of stakes×3) | 7種/30 (bubble column with pearls×3, cart ruts along the quay×1, heap of shells×4, mooring ropes×12, rollers×8, sand ribbed by the current×1, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
-| R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/111 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×19, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/381 (barrels and crates×1, basket×27, bench×14, cask×23, clam basin×3, crate×24, ferry turtle×3, flower pot×34, golden school×1, hand cart×8, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×36, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×18, street lamp×61, street stall×4, terrace garden bed×28, terraced flower bed×4, washing line×38) | 3種/3 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
+| R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/110 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×18, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/369 (barrels and crates×1, basket×27, bench×13, cask×20, clam basin×3, crate×19, ferry turtle×3, flower pot×30, golden school×1, hand cart×8, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×28, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×4, terrace garden bed×29, terraced flower bed×4, washing line×38) | 3種/3 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.0M / 延べ 210.4M 三角形、33,747 インスタンス（R0_world を含まない自分の分）、灯り 267（上限 600）。
+- 固有 6.1M / 延べ 209.0M 三角形、34,222 インスタンス（R0_world を含まない自分の分）、灯り 256（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -158,10 +158,36 @@
 | 舗装と同じ高さの砂 | 規則 `DeckT`：輪の通り 4 本の下の地面を、舗装の線そのものに合わせて敷き直した（前は舗装の点と点の間で砂が盛り上がっていた）。大聖堂の広場・岸壁・市場への分かれ道も直した | c_1, c_2 |
 | 広場の縁の草 | 階段の上端から消えたことを画で確かめた | c_2 |
 
+## 第 14 回監査の直し（画は `wip/R2_west/r14/`、a・b・c の各 6 枚）
+| 指摘 | 直し | 画 |
+|---|---|---|
+| E2-R14-01 石段に埋まる窓 | 広場への石段 28 を家から離した。それでも石段の側壁に近い 1 階の奥の窓 2 つは、家の石の土台を上へ伸ばしてふさいだ（監査の案の 2 つ目）。ふさいだ石は描画の後に足したので、形だけの下見と座標でしか見ていない | a_1（ふさぐ前） |
+| E2-R14-02 石段の足元を横切る縁石 | 環状の通り 4 本に、石段の上り口・下り口ごとの平らな踊り場を置き、間を傾き 0.60 までの坂か石段でつないだ。縁石は踊り場の手前で終わる | a_1, a_6, b_2, b_6, c_1 |
+| E2-R14-03 宙に浮く石柱 | 手すりの親柱・台、擁壁、石段の側壁の足を、その場の地面の低い方より下まで伸ばす規則にした（`PostFoot`、`RetP`、`Parapet` の台）。鐘楼は通りの曲がりに合わせて動かし、土台を地面に着けた | c_4 |
+
+### 石段まわりのまとめ調べ（自作の光線の検査。直す前 → 後）
+| 項目 | 前 | 後 | 残り |
+|---|---|---|---|
+| (a) 幅の中に物が入る石段（前 34 本、後 32 本） | 34 | 1 | 石段 28 の上端で、広場の縁石が 4 cm |
+| (a) 石段どうしの重なり | 2 組 | 0 | |
+| (a) 坂の石段で幅に物が入る区間（前 17、後 34 区間） | 9 | 6 | 4 区間は 1 cm、1 区間は端の台が 14 cm、門の坂道の足元に肩の石段の縁石 |
+| (b) つながる舗装と 3 cm を超えてずれる端（前 68、後 64） | 51 | 3 | 最大 5 cm |
+| (c) 足が浮く物（前 595 個、後 726 個を調べた） | 146 | 9 | 樽・籠・腰掛け 5（12 cm まで）、擁壁 3、街灯 1（2 cm） |
+| (c) 足が埋まる灯り・鉢 | 2 | 0 | |
+| (d) 石段か壁が 0.5 m 以内にある窓・扉のうち、一部だけ隠れるもの | 30 | 7 | 石段の幅に入る窓は 23 → 0（石で全部ふさいだ 1 つを除く） |
+| 環状の通りの幅 2.3 m に入る物 | 93 | 69 | 樽・荷車・鉢など 40、家の前の石の台や庭の石垣 29 |
+
+- (d) は、初めの検査では前も後も 0 と出た。監査の窓が前の状態で見つからなかったので検査の誤りと分かり、直して数え直した。上の数は直した後のもの。
+- 石段の上端と下端は、石段 26 の上端を除いて全部が 18 枚のどれかに写る。扉を窓に替えた 18 軒のうち 15 軒、入口を移した 7 軒のうち 6 軒も写り、石段や壁に切られた扉と窓は見えなかった（番号は `critique/FIXES_round14.md`）。石段 26 の上端と 15・16・24 番の家は形だけの下見で、14 番の家は座標だけで確かめた。
+- 描画の後に変えたのは 3 点：石段 27 を 12 cm ずらした（c_1 には反映済み）、擁壁の足を深くした（c に反映済み）、大聖堂の広場の脇の家の窓 2 つを石でふさいだ（どの画にも無い）。
+
 ## 弱い所
-- 扉の代わりに低い窓を置いた家 18 軒は、通り側に入口が無い（裏の庭から入る見立て）。家々の並びのうち画で見たのは 6 軒ほどで、残りは座標だけで確かめた。
-- 市場の石畳と岸壁の舗装の間（x −80〜−66、z −101.5 前後）に、舗装より最大 0.4 m 高い砂の帯が幅 0.5 m ほど残る。門の坂道と東の階段通りの分かれ目にも砂の土手が残る。
-- 門の坂道の上の端は、大階段の下の数段に重なる（b_5 の奥）。第 12 回の最後の直し（街灯・噴水・石積みの上端・扉の石段の下面）は数字だけで確かめ、描き直していない。
+- 扉の代わりに低い窓を置いた家 18 軒は、通り側に入口が無い（裏の庭から入る見立て）。画で見たのは 15 軒で、残り 3 軒は形だけの下見か座標で確かめた。
+- 市場の石畳と岸壁の舗装の間（x −80〜−66、z −101.5 前後）に、舗装より最大 0.4 m 高い砂の帯が幅 0.5 m ほど残る。
+- 環状の通りには、家の前の石の台や庭の石垣で幅が狭まる所が 29 か所残る（通りの中心から最小 0.27 m）。荷車 2 台も中心から 0.3 m ほどに置かれている。
+- 擁壁 3 か所（−55.2, −182.0）、（−66.6, −120.0）、（−137.4, −169.2）は、足と地面の間に 0.24〜0.63 m の差が数字の上で残る。家の裏の狭い所で、画では見ていない。
+- 屋根付きの渡り 18 本のうち 9 本は、となりの家の軒や壁に触れる（前から。大きいのは (−127.7, 33.4, −180.4)）。
+- 第 12 回の最後の直し（街灯・噴水・石積みの上端・扉の石段の下面）は数字だけで確かめ、描き直していない。
 - 門の坂道の広場寄り（x −64〜−71）は、道の外側 2〜3 m に 1〜4 m の段差が残る。広場と庭の石垣の位置だが、下の側からの画では確かめていない。
 - 境の広場の東（x > −43）、中央の区画の擁壁の前には砂が残る。中央の区画の側。
 - 谷の花壇は隣の区画（中央）と合わせて組むと 11 前後、単独で組むと数が変わる。隣の建物の有無で置く場所が決まるため。中央の側の道の砂は残る。
