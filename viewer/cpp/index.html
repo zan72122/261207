@@ -91,7 +91,7 @@ void main(){
     vUv = vec2(0.0);
   #endif
   #ifdef INSTANCED
-    vec3 light = max(vec3(0.0), _L0 + _L1*vN.x + _L2*vN.y + _L3*vN.z);
+    vec3 light = max(_L0*0.2 + 0.03, _L0 + _L1*vN.x + _L2*vN.y + _L3*vN.z);
     #ifdef GLASS
       vL = light;
     #else
@@ -99,6 +99,12 @@ void main(){
     #endif
   #else
     vL = exp2(_light * 18.0 - 12.0);
+    // 焼き込みで光が届かなかった頂点(継ぎ目の内側などに埋まった点)は黒い点になるので、地色の弱い環境光で埋める
+    #ifndef GLASS
+      if(max(vL.r, max(vL.g, vL.b)) < 0.012) vL = color.rgb * 0.45;
+    #else
+      if(max(vL.r, max(vL.g, vL.b)) < 0.012) vL = vec3(0.35, 0.55, 0.62);
+    #endif
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;

@@ -9,3 +9,25 @@
    (髪は本数を半分ずつ。合計は元と同じ)。スマホは既定で hair1 のみ読み込み、ボタンで全部表示。
 5. 髪・草などの曲線は本数を変えず、三角柱(3面)の細い円柱にする。折れ線の点は許容誤差 1.5mm(編み込み 0.9mm)で間引く。
 6. 目に見える形を保てる範囲で、大きな面は頂点クラスタリング(元の頂点の部分集合)で間引く。肌の顔まわりはほぼ元の密度。
+7. 髪・まつ毛の色のずれは再焼き込みではなく、ビューワーのシェーダー係数で補正する(短時間で `shots/` と比較しながら調整できるため)。
+8. 締切より前に確実に動く状態を優先し、近似が残る点は CONVERSION.md に記録する。
+
+## 再生成の手順
+
+必要なもの: CMake, C++20, Embree 4, TBB, zlib, meshoptimizer。元の `opus56-methodtest/cpp/` が使うデータもそのまま使う。
+
+```bash
+cmake -S viewer/cpp/tools -B /tmp/exp -DCMAKE_BUILD_TYPE=Release
+```
+
+```bash
+cmake --build /tmp/exp -j
+```
+
+リポジトリの直下で次を実行する(他の引数は `tools/export.cpp` を参照)。
+
+```bash
+/tmp/exp/export --data opus56-methodtest/cpp/data --cache /tmp/exp-cache --out viewer/cpp/icepalace.glb
+```
+
+焼き込みには数十分かかる。`tools/shoot.js` で各視点を撮影して確認できる。
