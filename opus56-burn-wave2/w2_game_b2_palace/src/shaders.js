@@ -79,8 +79,11 @@ export function bead(tQ, tC, tM) { const m = new THREE.ShaderMaterial({ uniforms
 void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = texelFetch(tQ, u, 0), aC = texelFetch(tC, u, 0), aM = texelFetch(tM, u, 0); vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); vec3 cap = vec3(1.); if(aM.z > 0.){ vec2 o = (vec2(aM.z, aM.w)*255. - 1.)/127. - 1.; vec3 ax = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y); if(ax.y < 0.) ax.xz = (1. - abs(ax.zx))*vec2(ax.x >= 0. ? 1. : -1., ax.z >= 0. ? 1. : -1.); ax = normalize(ax); float t = step(dot(position, ax), -.05); w.xyz -= ax*aQ.w*3.4*t; cap = mix(vec3(1.), vec3(.66,.36,.38), t); }      // 先の丸い細長い粒（珊瑚）：球を軸の方へ伸ばす
   float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*cap*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.z > 0. ? 0. : aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
-export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
+export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 }, uHw: { value: .0007 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.rib ? { RIB: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
   vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
+  #ifdef RIB
+  attribute vec4 aS; attribute vec4 aT; uniform float uHw; varying vec3 vS;
+  #endif
   void main(){ vec3 p = position; vec3 n0 = normal; float sw = _param.z; if(sw > 0.){ float ph = position.y*5.5 + position.x*2.1; float a = sin(uT*1.35 - ph) + .4*sin(uT*2.7 - ph*1.9 + 1.); float q = sw*sw; float sp = min(length(uVel.xz), 4.);
   #ifdef HAIR
    p.x += a*q*.030*uSway; p.z += sin(uT*1.1 - ph*.8)*.026*q; p.xz -= uVel.xz*q*.095; p.y += sp*q*.040 - uVel.y*q*.05 + sin(uT*.9 + position.x*6.)*.012*q;
@@ -88,13 +91,23 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
    float an = atan(position.x, position.z); float w2 = sin(an*5. + uT*1.7)*.35 + sin(an*3. - uT*1.15 + 2.)*.5; vec2 dir = normalize(position.xz + vec2(1e-4)); p.xz += dir*w2*q*.022*uSway; p.xz -= uVel.xz*q*.070*(.75 + .25*sin(uT*3.1 + an*2.)); p.y += (w2*.012 + sp*.016*max(-dot(dir, normalize(uVel.xz + vec2(1e-4))), 0.)*-1. - uVel.y*.06)*q; p.y = max(p.y, .015);
   #endif
    float tw = -uSpin*q*.9; float c = cos(tw), s = sin(tw); p.xz = mat2(c,-s,s,c)*p.xz; p.xz *= 1. + min(abs(uSpin), 1.4)*q*.16; }
+  #ifdef RIB
+   p += aS.xyz*(aS.w*1.33*uHw); vS = mat3(modelMatrix)*aS.xyz;
+  #endif
   #ifdef TEX
    vUv = uv; vC = vec4(1.);
   #else
    vUv = vec2(0.); vC = vec4(color.rgb*color.rgb, color.a);
   #endif
-   vP = _param; vT = mat3(modelMatrix)*(color.rgb*2.-1.); vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*n0.x + s0*n0.z, n0.y, -s0*n0.x + c0*n0.z); gl_Position = projectionMatrix*viewMatrix*w; }`,
+   vP = _param; vT = mat3(modelMatrix)*(color.rgb*2.-1.);
+  #ifdef RIB
+   vT = mat3(modelMatrix)*aT.xyz;
+  #endif
+   vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*n0.x + s0*n0.z, n0.y, -s0*n0.x + c0*n0.z); gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform sampler2D map; ${COMMON}
+  #ifdef RIB
+  varying vec3 vS;
+  #endif
   void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
   #ifdef TEX
    vec4 t = texture2D(map, vUv); vec3 c = t.rgb*t.rgb;
@@ -102,7 +115,7 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
    vec4 t = vC; vec3 c = vC.rgb;
   #endif
    vec3 n = normalize(vN); vec3 nb = normalize(vNb); float fl = 1.;
-  #ifndef BLEND
+  #if !defined(BLEND) && !defined(RIB)
    if(!gl_FrontFacing){ fl = -1.; }
   #endif
    n *= fl; nb *= fl; float g = glowAt(vW); float nl = dot(n, uSun);
@@ -113,7 +126,7 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
   #endif
    float W0 = .38 + clamp((dot(nb, uSun) + .35)/1.35, 0., 1.), W1 = .38 + clamp((nl + .35)/1.35, 0., 1.); float key = mix(1., clamp(W1/W0, .42, 1.55), sf) * (.96 + .08*smoothstep(-.4, .8, nl));
   #ifdef DYN
-   { float w = smoothstep(-.55, .85, nl); c *= mix(vec3(.66,.64,.80), vec3(1.20,1.10,1.02), w); key = 1.; }
+   { float w = smoothstep(-.55, .85, nl); c *= mix(mix(vec3(.66,.64,.80), vec3(1.20,1.10,1.02), w), vec3(1.), vP.w); key = mix(1., key, vP.w); }
   #endif
  float ca = mix(1., caus(vW), .20*smoothstep(-.1, .7, nl)*g); vec3 o = c*key*ca*mix(vec3(.60,.69,.86), vec3(1.), g);
    vec3 e1 = uK1.xyz - vW, e2 = uK2.xyz - vW; o += c*uKC*(uK1.w/(1.+dot(e1,e1)*1.4) + uK2.w/(1.+dot(e2,e2)*1.4))*.7; float nv = max(-dot(n, v), 0.); o += vec3(.25,.55,.70)*pow(1.-nv, 3.)*.13*g*smoothstep(-.2, .6, n.y);
@@ -122,14 +135,27 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
   #endif
   #ifdef HAIR
    { float w = smoothstep(-.55, .95, nl); vec3 E = vec3(.56,.57,.64) + vec3(.92,.80,.62)*w;
+   #ifdef RIB
+    vec3 T = normalize(vT); n = normalize(n + vS*.45); float st_ = (vP.x - .5)*1.5;
+   #endif
    #ifdef TEX
     vec3 T = normalize(vT - n*dot(vT, n) + 1e-4); float st_ = (sqrt(dot(c, vec3(.4,.5,.1))) - .60)*1.6;      // 毛の筋は絵に入っている。つやの帯も筋に合わせて乱す
    #endif
     o = c*E*mix(vec3(.56,.66,.86), vec3(1.), g)*mix(1., caus(vW), .22*w*g); o += c*uKC*(uK1.w/(1.+dot(e1,e1)*1.4) + uK2.w/(1.+dot(e2,e2)*1.4))*.8;
-   #ifdef TEX
-    vec3 H = normalize(uSun - v); float lm = dot(c, vec3(.4,.5,.1)); float a1 = dot(T + n*(.10 + st_*.12), H), a2 = dot(T - n*(.16 + st_*.12), H); float s1 = pow(max(1.-a1*a1, 0.), 70.), s2 = pow(max(1.-a2*a2, 0.), 22.); float st = smoothstep(.06, .42, lm); o += (vec3(1.,.90,.74)*s1*.13 + c*s2*.42)*st*(.25+.75*w)*mix(.4, 1., g); vec3 H2 = normalize(vec3(0.,1.,0.) - v); float a3 = dot(T, H2); o += c*pow(max(1.-a3*a3, 0.), 18.)*.18*mix(.4, 1., g);
+   #if defined(TEX) || defined(RIB)
+    vec3 H = normalize(uSun - v); float lm = dot(c, vec3(.4,.5,.1)); float a1 = dot(T + n*(.10 + st_*.12), H), a2 = dot(T - n*(.16 + st_*.12), H); float s1 = pow(max(1.-a1*a1, 0.), 70.), s2 = pow(max(1.-a2*a2, 0.), 22.); float st = smoothstep(.06, .42, lm); 
+   #ifdef RIB
+    o += (vec3(1.,.86,.70)*s1*.07 + c*s2*.34)*st*(.25+.75*w)*mix(.4, 1., g);
+   #else
+    o += (vec3(1.,.90,.74)*s1*.13 + c*s2*.42)*st*(.25+.75*w)*mix(.4, 1., g);
    #endif
+    vec3 H2 = normalize(vec3(0.,1.,0.) - v); float a3 = dot(T, H2); o += c*pow(max(1.-a3*a3, 0.), 18.)*.18*mix(.4, 1., g);
+   #endif
+   #ifdef RIB
+    o += vec3(1.,.80,.60)*c*pow(1.-nv, 2.5)*.14*g; }
+   #else
     o += vec3(1.,.84,.62)*c*pow(1.-nv, 2.5)*.40*g; }
+   #endif
   #endif
   #ifdef EYE
    vec3 r = reflect(v, n); float s = max(dot(r, normalize(vec3(uSun.x, .55, uSun.z) - v*.8)), 0.); o += vec3(1.,.97,.92)*smoothstep(.972, .992, s)*.85;
