@@ -13,7 +13,7 @@ rule FloorBase(R) {                                                  # masonry d
   DM=0 for u=0..23 { [ roty(u*15) move(0,0,R+.4) DM=min(DM,H(wx,wz)-wy) ] } hq=ceil((1-DM)*2)/2 [ move(0,-.12-hq,0) cyl(r=R-.02,h=hq,n=48,mat="w2_stone") ] }
 rule LanePath(st=.80) {                                              # needs path Y of the caller: slabs, pearl kerb, jelly lamps
   along Y(step=st) { move(.34*(2*mod(i,2)-1),0,0) roty(rnd(-9,9)) ground(-.06,1) tintrnd(.04,.01,8) box(w=1.15,h=.20,d=.66,b=.04,mat=pickw(4,"w2_pave",1,"w2_cream",1,"w2_stone")) }
-  for e=-1..1 step 2 { along Y(step=1.0,x=e*1.35) { ground(.05) ball(r=.13,s=rnd(.75,1.3),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } }
+  for e=-1..1 step 2 { along Y(step=1.0,x=e*1.35) { ground(.05) if dist(wx,wz,-137.43,-135.72)>.3 { ball(r=.13,s=rnd(.75,1.3),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } } }
   along Y(step=8.5,start=4) { move(sel(i,2.4,-2.6),0,0) ground() [ cyl(r=.06,h=2.6,r2=.04,n=10,mat="w2_bark") sweep(profile="round",r=.045,mat="w2_bark") { p(0,2.5,0) p(sel(i,-.3,.3),3.1,0) p(sel(i,-.9,.9),3.2,0) } move(sel(i,-.9,.9),2.75,0) scale(.42) JellyLamp(1,1) ] tag("small","jelly lamp post") } }
 rule PearlWatch() { bake("PearlWatch") {                             # a lamp pearl on a coral stem, a stair winding up: the light of the ridge
     for q=0..2 { [ move(0,-1.4+q*.8,0) cyl(r=4.2-q*.5,h=1.3,n=48,mat=sel(q,"w2_stone","w2_cream")) ] } move(0,1.5,0)

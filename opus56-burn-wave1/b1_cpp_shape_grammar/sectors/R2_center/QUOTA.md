@@ -8,17 +8,17 @@
 | B 斜面の市街 | `Library` 大図書館（輪1, a=14.5°）、`ClockTower` 潮時計の塔（輪2, a=−14.5°, 全高 27m） | `Baths` ドーム浴場（輪0 左）、`MarketHall` 貝屋根市場（輪0 右）、`RoofGarden` 空中庭園×2、`Odeon` 大貝の野外劇場、`PearlMill` 泡車の真珠磨き場、`RoundTemple` 円堂、`SkyBridge` 空中回廊 (0,25,−145)、`StairGate` 金の門 (0,28.8,−164.5)、町家・塔屋 | 凧・街灯・並木・旗・花台・ベンチ・屋台・樽・階段の像・階段路地・樽と木箱・階段脇の植え込みと貝の灯り・家並みとの間の生け垣（`StairSide`）・擁壁の切れ目をふさぐ袖壁（`StairCheek`）・滝口の金の海馬 | 輪道の轍、継ぎ直した古い擁壁、路地の付着、外壁の根元に崩れて珊瑚に覆われた石（`WallFoot`） | 凧が時計塔に絡まり、小さな海馬が糸を登って外しに行く。長い梯子が立て掛けてある (−19,40,−160) |
 | C アクロポリス | `GreatPalace` 真珠の冠の大宮殿 (0,50.2,−238)、全高 60m（冠の真珠の頂 y≈110） | 翼棟・ドーム館・大貝の正面玄関・副塔 10 基・円形稜堡・温室・円堂・冠を回る魚の輪・大階段の金の門 (0,39.5,−186) | 花壇・蓮の池・方尖柱・庭の灯・前庭の灯と木・くらげ・エイ | 泡が残した真珠の糸、城壁の足元の珊瑚、行列の花びら | 金の軌道から落ちた真珠を老いた亀が背負って返しに来る (−9.5,99,−228) |
 
-## --stats（13,396 インスタンス、固有 5,998,076（上限 600 万まで残り約 2 千）・延べ 7,870 万三角形、灯り 175）
+## --stats（13,757 インスタンス、固有 5,854,150（上限 600 万まで残り約 14 万）・延べ 7,780 万三角形、灯り 175）
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
 | R2_center/A | 1種/1 (city gate of the two shell towers×1) | 13種/45 (border lane between the central and the western quarter×1, border square with a shell well×1, colonnaded hall×4, corner turret of the sea wall×2, paved walk at the foot of the ring wall×1, pearl divers' guild with a clam roof×1, sea wall below the gate×6, sea-horse fountain×1, sea-silk weavers' guild×1, terminus of the ring street with buffer stops×1, threshold stone and pillars between the two quarters×1, town house×24, waiting court on the border of the eastern quarter×1) | 26種/254 (aqua lamp×4, barrels and crates×1, beached gondola×2, buffer stop×1, city banner×2, coral street tree×4, flag×2, garden on the border of the eastern quarter×1, lamp of the square×2, lamp post×32, lamp-bearing statue×2, low bed×5, low bed at the foot of the houses×14, market stall×2, nautilus bench×7, planted bank of the look-out×4, planter×22, planter on the sea wall×8, potted coral tree×1, quay kiosk×2, raised bed at the ring wall×22, reef tuft×87, reef tufts beside the western border lane×1, street furniture×19, waiting pavilion with a bench×1, weed hanging from the sea wall×6) | 4種/406 (cart ruts worn into the avenue paving×1, shells drifted into the corners×403, spilled pearls rolling down the avenue×1, worn steps from the quay to the square×1) | 1種/1 (a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild×1) |
 | R2_center/B | 2種/2 (great library×1, tide clock tower×1) | 13種/99 (bubble pearl mill×1, cheek wall beside the great stair×10, coral grove at the end of a ring×10, domed baths×1, golden gate on the great stair×1, hanging gardens×2, odeon under a giant scallop×1, round temple×1, shell observatory×1, shell-roof market hall×1, sky corridor over the avenue×1, tower house×14, town house×55) | 18種/1431 (bench, stall or barrels×55, carpeted landing×4, flag×25, garden coral×177, golden sea horse feeding a cascade×10, growth along the house fronts×255, hedge between the houses and the great stair×32, kite×10, low reef belt outside the wall×560, planted step beside the cascade×40, planter×31, raised bed at the ring wall×20, reef on the rock at the end of ring street 2×53, shell lantern on the stair parapet×24, stair lane×8, stair statue×10, street lamp×70, street tree×47) | 4種/476 (blocks fallen from the outer wall, grown over×1, older, darker courses in a mended wall×65, shells swept into the lanes×405, wheel ruts on the ring street×5) | 1種/1 (a kite is caught on the tide clock; a little sea horse climbs the string while the other kites still fly×1) |
-| R2_center/C | 1種/1 (great palace with the pearl crown×1) | 9種/36 (domed pavilion×2, golden gate on the great stair×1, orangery×6, palace turret×10, palace wing×2, portico with a giant scallop×1, ring shoals circling the crown×1, round bastion×6, round temple×7) | 16種/646 (carpeted landing×4, court lamp×2, court tree×2, drifting jellyfish×10, garden bed, pool or obelisk×85, garden lamp×29, golden sea horse feeding a cascade×6, lotus pool×15, maiden of the great stair×6, manta×1, pearl obelisk×2, planted step beside the cascade×30, procession flag×6, reef on the hill flanks×424, shell lantern on the stair parapet×18, stair lamp×6) | 4種/8 (pearls left behind by rising bubbles×4, petals left on the great stair by the last procession×1, reef growing over the rampart feet×1, strings of pearls grown along a bubble stream×2) | 1種/1 (an old turtle carries the fallen pearl back up to the golden orbit of the crown×1) |
+| R2_center/C | 1種/1 (great palace with the pearl crown×1) | 9種/36 (domed pavilion×2, golden gate on the great stair×1, orangery×6, palace turret×10, palace wing×2, portico with a giant scallop×1, ring shoals circling the crown×1, round bastion×6, round temple×7) | 16種/644 (carpeted landing×4, court lamp×2, court tree×2, drifting jellyfish×10, garden bed, pool or obelisk×85, garden lamp×29, golden sea horse feeding a cascade×6, lotus pool×15, maiden of the great stair×6, manta×1, pearl obelisk×2, planted step beside the cascade×30, procession flag×4, reef on the hill flanks×424, shell lantern on the stair parapet×18, stair lamp×6) | 4種/8 (pearls left behind by rising bubbles×4, petals left on the great stair by the last procession×1, reef growing over the rampart feet×1, strings of pearls grown along a bubble stream×2) | 1種/1 (an old turtle carries the fallen pearl back up to the golden orbit of the crown×1) |
 
 | module | instances |
 |---|---|
 | R0_world | 0 |
-| R2_center | 13595 |
+| R2_center | 13956 |
 
 | heaviest unique shapes | triangles |
 |---|---|
@@ -28,12 +28,12 @@
 | bake:R2_center:Observatory | 93806 |
 | bake:R2_center:TH4 | 91800 |
 | bake:R2_center:STree2 | 83560 |
-| bake:R2_center:Turret2.5_30_4_s | 76792 |
 | bake:R2_center:PearlGuild | 76136 |
 | bake:R2_center:ClockTower | 72592 |
-| bake:R2_center:Turret1.5_20_4 | 68804 |
-| bake:R2_center:Turret1.5_28_2 | 67612 |
 | bake:R2_center:TH1 | 66808 |
+| bake:R2_center:TH8 | 64576 |
+| bake:R2_center:TWH1 | 63800 |
+| bake:R2_center:MarketHall | 61396 |
 
 ## 大階段（中心軸、監査 1 回目で作り直し）
 断面は外から 欄干／植え込みの段／階段状の滝／貝の灯り（1 本に片側 3 つ）の欄干／階段（敷物つき）／…の左右対称（`Flight`、部品 `c2_stair` `c2_cascade`）。階段そのものの幅は 7→3.5 m（街）、10→5 m（宮殿）。敷物は z −128.7 から宮殿の正面玄関まで 8 本の階段と 8 枚の踊り場（`Landing`）を通る。踊り場ごとに滝を受ける水盤と金の海馬、門は `SkyBridge`・`StairGate`×2。
@@ -64,7 +64,24 @@
 | 大階段の門の柱が欄干とタツノオトシゴの台に入る | 3 | 0 |
 | 参考：花壇・木・池・灯り・像が稜堡・城壁・宮殿の壁に 1 % を超えて入る | 52 | 0 |
 | 参考：花壇・灯りが温室・小円堂に 1 % を超えて入る | 12 | 0 |
-| 未修正：宮殿の細い塔の窓が隣の塔・壁で切れる | 42 | 42 |
+| 宮殿の細い塔の窓が隣の塔・壁で切れる | 42 | 0 |
+
+続き（同じ回の 2 度目）。屋根材も石に数え、宮殿の全部の窓・柱・像と、床との上下のずれ（足元 9 点の中央値、±3 cm）を足した。数え方は `wip/R2_center/r14/tool/`（`hit.cpp` 重なり、`floor.cpp` 床、`tab.py` 集計）。
+
+| 数えた物 | 前 | 後 |
+|---|---|---|
+| 窓のガラスが別の石・屋根に入る組（塔・翼・端棟・主塔・玄関の間） | 138 | 0 |
+| 柱が別の石に埋まる組（壁に 1/6 ほど埋めて作る付け柱は除く） | 111 | 0 |
+| 像が石に入る組（主塔のテラス 14、壁龕 16） | 30 | 0 |
+| 花壇・旗・灯りなどが別の石や家に入る組（1 % 超） | 40 | 0 |
+| 泳ぐ魚が塔を突き抜ける組 | 10 | 0 |
+| 床に沈む・浮く物：手すり子 | 314 | 0 |
+| 同：柱の足元 | 221 | 0 |
+| 同：像・台座・灯り・金のタツノオトシゴ・頂華・花壇・欄干 | 74 | 0 |
+
+- 塔の窓は `Turret(…,id)` が塔ごとに置く。省く窓と貝の円盤は `Sa`・`Sb` の表（1 段 6 ビット）。塔や翼を動かしたら `tool/skip.py` で表を作り直す。
+- 柱は `Bay` が置く時に、主塔・塔・棟の中に立つかを位置で調べて省く。塔や翼を動かしたら `Bay` の中の表も動かす。
+- 主塔の胴は、下のテラスの床の上に立つ（前は床の厚みの分だけ窓と柱が沈んでいた）。
 
 - 屋根窓は `RoofWindow(zf,zb,ys)`。`ys` は正面での瓦の高さで、窓の下枠は必ずその 0.28 m 上に来る。屋根の形を変えたら `ys` の式も変える。
 - 西の境は `BorderLane`（石畳、両縁に縁石、x −41.6..−37.5）：西の岸の道の端 (−36,4.3,−101.7) から東へ 8 段で中央の岸の道へ。R2_west の門の道の北縁 (−38.85,4.2,−110.2) から長い階段 22 段 → 小さな段 (y 8.2、横道 z=−116 の西端もここへ降りる) → 10 段 → 円い踊り場 (−39.2,10.4,−125.3、横道 z=−125 の西端) → 小路 → 4 段 → 見晴らし (−40.3,11.5,−135)。
@@ -75,5 +92,5 @@
 - 輪の両端は珊瑚の茂み（`RingEnds`）で終わる。隣区画の家並みとは高さをすり合わせておらず、継ぎ目は統合後の画で要確認。
 - `--shot aerial` は構図の上端で冠の真珠が切れる（この区画では直せない）。
 - 主カメラでは大通りの下半分が都市の門と R1 の泡の列に隠れる。大階段は門の中と門の上に見える。
-- 固有形状は約 590 万三角形で上限 600 万に近い。足すときは `RoofGarden`（15 万）・`Baths`（11 万）・副塔（5〜7 万ずつ）から削る。
+- 固有形状は約 585 万三角形で上限 600 万に近い。足すときは `RoofGarden`（15 万）・`Baths`（11 万）・副塔（5〜7 万ずつ）から削る。
 - 海壁の滝と壁龕は、手前にある R1 の艇庫の屋根に下半分が隠れる。
