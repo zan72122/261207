@@ -19,10 +19,11 @@ if [ $W = all ] || [ $W = world ]; then
   run terrain python3 world/layout.py
   run caustic python3 -c "import sys; sys.path[:0] = ['.', 'world']; from amp import *; caustic()"
   run swell python3 world/swell.py
-  # 海が先（他の区画の生成物は読まず、保存済みの「他区画が使う床と空間の表」occ/touch/solid/seam.npz だけを読む）→ S1〜S5 は海底と岩の実物へ光線を撃って載せる。
+  # 海が先（他の区画の生成物は読まず、保存済みの「他区画が使う床と空間の表」occ/touch/solid/seam.npz だけを読む）→ S1・S3・S4・S5 は海底と岩の実物へ光線を撃って載せる → S2 は最後（蛤が埋もれないかを、ほかの全区画の実物で検査する）。
   # 区画の配置を大きく変えた時だけ python3 world/s6_sea/occupy.py solid seam で表を作り直す
   run s6_sea python3 world/s6_sea/gen.py
-  ls -d world/s[1-5]_*/ | xargs -P 3 -I{} bash -c 't=$(date +%s); d={}; n=$(basename $d); if timeout 900 python3 ${d}gen.py > out/build_$n.log 2>&1; then echo "  ok  $n $(( $(date +%s) - t ))s"; else echo "  失敗 $n"; tail -3 out/build_$n.log; exit 1; fi'
+  ls -d world/s[1345]_*/ | xargs -P 3 -I{} bash -c 't=$(date +%s); d={}; n=$(basename $d); if timeout 900 python3 ${d}gen.py > out/build_$n.log 2>&1; then echo "  ok  $n $(( $(date +%s) - t ))s"; else echo "  失敗 $n"; tail -3 out/build_$n.log; exit 1; fi'
+  run s2_corridor python3 world/s2_corridor/gen.py
 fi
 TSUMUGI_TIMEOUT=300 run preview python3 tools/view.py wide --princess 1 --w 640 --h 400 --spp 4 --threads 4 --out rebuild_wide
 python3 - <<'P'
