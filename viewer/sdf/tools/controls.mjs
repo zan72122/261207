@@ -1,0 +1,33 @@
+// マウスとタッチで回転・拡大縮小・移動ができることを確かめる。 node controls.mjs
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const root = path.resolve(import.meta.dirname, '..'), three = path.join(import.meta.dirname, 'node_modules/three');
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, 'index.html'));
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'application/octet-stream', 'content-length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r); });
+await new Promise(ok => srv.listen(0, ok));
+const out = process.argv[2] || path.join(root, '.cache/shots'); fs.mkdirSync(out, { recursive: true });
+export const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 800, height: 600 }, hasTouch: true });
+const errors = [];
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+await page.route('https://cdn.jsdelivr.net/npm/three@0.188.0/**', r => r.fulfill({ path: path.join(three, new URL(r.request().url()).pathname.split('three@0.188.0/')[1]), contentType: 'text/javascript' }));
+await page.goto(`http://localhost:${srv.address().port}/?shot`);
+await page.waitForFunction(() => window.__view?.ready(), null, { timeout: 240000 });
+const state = () => page.evaluate(() => { const v = window.__view, c = v.camera.position, t = v.controls.target; return { d: c.distanceTo(t), az: v.controls.getAzimuthalAngle(), t: [t.x, t.y, t.z] }; });
+const reset = async () => { await page.evaluate(() => window.__view.preset('hall')); await page.waitForTimeout(1500); return state(); };
+const moved = (a, b) => Math.hypot(...a.t.map((v, i) => v - b.t[i]));
+async function check(name, act, ok) { const a = await reset(); await act(); await page.waitForTimeout(2500); const b = await state(); console.log(ok(a, b) ? 'OK ' : 'NG ', name, `回転 ${(b.az - a.az).toFixed(3)} 距離 ${a.d.toFixed(2)}→${b.d.toFixed(2)} 移動 ${moved(a, b).toFixed(3)}`); }
+const drag = async (button) => { await page.mouse.move(400, 250); await page.mouse.down({ button }); await page.mouse.move(520, 280, { steps: 8 }); await page.mouse.up({ button }); };
+await check('マウス左ドラッグで回転', () => drag('left'), (a, b) => Math.abs(b.az - a.az) > .1);
+await check('ホイールで拡大縮小', async () => { await page.mouse.move(400, 250); await page.mouse.wheel(0, -400); }, (a, b) => b.d < a.d * .95);
+await check('右ドラッグで移動', () => drag('right'), (a, b) => moved(a, b) > .05);
+const cdp = await page.context().newCDPSession(page);
+const touch = async (from, to) => { const pts = (k) => from.map((p, i) => ({ x: p[0] + (to[i][0] - p[0]) * k, y: p[1] + (to[i][1] - p[1]) * k, id: i }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(0) }); for (let s = 1; s <= 8; s++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(s / 8) }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+await check('1本指で回転', () => touch([[300, 250]], [[450, 270]]), (a, b) => Math.abs(b.az - a.az) > .1);
+await check('2本指ピンチで拡大', () => touch([[350, 250], [450, 250]], [[250, 250], [550, 250]]), (a, b) => b.d < a.d * .95);
+await check('2本指で移動', () => touch([[350, 200], [450, 200]], [[350, 320], [450, 320]]), (a, b) => moved(a, b) > .05);
+const bad = errors.filter(e => !e.includes('GPU stall'));
+console.log('errors/warnings (GPU stall の性能警告を除く):', bad.length, bad.slice(0, 5));
+await browser.close(); srv.close();

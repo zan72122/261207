@@ -71,7 +71,9 @@ def view_dirs(P, N, name):
     D = N + .8 * E; D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-9)
     return np.where((D * N).sum(1, keepdims=True) > .35, D, N)
 
-SPP = dict(face=64, eyes=64, hall=24, flora=16, hairhead=24, crown=24)
+SPP = dict(face=192, eyes=128, body=192, bodice=96, skirt=64, hall=64, flora=16, hairhead=64, hairlong=64, crown=48)
+# 焼きむら取り(隣の頂点と平均する回数)
+SMOOTH = dict(face=2, body=4, eyes=0, lashes=0, flora=1, crown=1, hall=7, hairhead=2, hairlong=3, unicorn=1)
 
 if __name__ == "__main__":
     tr = Tracer()
@@ -89,6 +91,6 @@ if __name__ == "__main__":
         D = view_dirs(V, N, name); off = max(1.5 * j["h"], .0025)
         if name == "lashes": C = np.zeros((len(V), 3), "f4")
         else: C = tr(V + D * off, -D, SPP.get(name, 32), name)
-        C = smooth(C.astype("f8"), F, 1 if name in ("face", "eyes", "lashes", "flora", "crown") else 2)
+        C = smooth(C.astype("f8"), F, SMOOTH.get(name, 2))
         np.savez(os.path.join(WORK, name + ".baked.npz"), V=V, F=F, N=N, C=C.astype("f4"))
         print(f"{name}: {len(V)} verts baked {time.time()-t:.0f}s", flush=True)

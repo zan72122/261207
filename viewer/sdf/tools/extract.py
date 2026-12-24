@@ -92,8 +92,8 @@ def jobs():
     J = []
     def add(name, cls, layer, boxes, h, target, keep=None, K=1.25, B=8):
         J.append(dict(name=name, cls=cls, layer=layer, boxes=boxes, h=h, target=target, keep=keep, K=K, B=B))
-    add("face", "skin", 0, [head], .0009, 170000, lambda c: headbox(c, .001))
-    add("body", "skin", 0, [bodyb], .0024, 60000, lambda c: ~headbox(c))
+    add("face", "skin", 0, [head], .0009, 170000, lambda c: headbox(c, .0025))
+    add("body", "skin", 0, [bodyb], .0024, 60000, lambda c: ~headbox(c, -.0015))
     eyes = [bbox_body((s - .024, -.022, -.022), (s + .024, .022, .032)) for s in (-.0268, .0268)]
     add("eyes", "eye", 1, eyes, .00035, 36000)
     lb = [bbox_body((s - .040, -.022, -.012), (s + .040, .050, .045)) for s in (-.034, .034)]
@@ -101,8 +101,8 @@ def jobs():
     add("crown", "crown", 3, [bbox_body((-.125, -.02, -.14), (.125, .16, .07))], .0008, 90000)
     add("bodice", "cloth", 4, [bbox_body((-.24, -.57, -.27), (.24, -.19, .14))], .0018, 90000)
     add("skirt", "cloth", 4, [bbox_body((-.56, -1.52, -.66), (.56, -.53, .50))], .0036, 110000, lambda c: to_body(c)[:, 1] < -.56)
-    add("hairhead", "hair", 5, [head, bbox_body((-.125, -.145, -.18), (.125, .17, .11))][1:], .0012, 200000, lambda c: to_body(c)[:, 1] > -.135)
-    add("hairlong", "hair", 5, [bbox_body((-.36, -.66, -.32), (.36, -.12, .16))], .0024, 140000, lambda c: to_body(c)[:, 1] <= -.135)
+    add("hairhead", "hair", 5, [head, bbox_body((-.125, -.145, -.18), (.125, .17, .11))][1:], .0012, 200000, lambda c: to_body(c)[:, 1] > -.1385)
+    add("hairlong", "hair", 5, [bbox_body((-.36, -.66, -.32), (.36, -.12, .16))], .0024, 140000, lambda c: to_body(c)[:, 1] <= -.1315)
     add("unicorn", "ice_uni", 6, [((-2.45, -.03, -2.6), (.15, 2.05, -.35))], .0045, 210000)
     add("swan", "ice_swan", 7, [((.65, -.03, -2.35), (1.95, 1.65, -1.15))], .0036, 80000)
     add("columns", "ice_col", 8, [((s * 2.98 - .30, -.02, -8.9), (s * 2.98 + .30, 2.77, 6.3)) for s in (-1, 1)], .012, 90000)
