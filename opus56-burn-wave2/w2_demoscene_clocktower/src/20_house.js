@@ -37,7 +37,7 @@ const face=(w,z,y0,n,wm,q,s,sh,f,bays,cb)=>{bays||=max(1,round(w/2.5));J(n,j=>{l
 const timb=(w,z,y,n)=>J(n,j=>{let b=max(1,round(w/2.5)),Y=y+j*FH;[0,.8,FH-.35].map(k=>B(0,Y+k,z,w,.2,.14,13));
   J(b+1,i=>B((i/b-.5)*(w-.2),Y,z,.2,FH,.15,13));J(b,i=>{let x=(i+.5)/b*w-w/2;[-1,1].map(s=>P(BB,13,x+s*w/b*.33,Y+.42,z,.13,.95,.1,0,0,s*.7))})});
 // 家: w間口 d奥行 n階数 / o={c壁 r屋根材 k屋根型 g一階(0扉 1店 2なし) s窓飾り sh鎧戸 h屋根高 t木骨 y脇窓 ty型名}
-const house=(w,d,n,q,o={})=>{let c=o.c??pick([0,1,2,3,4,5]),r=o.r??pick([9,9,9,10]),k=o.k??pick([0,0,1,2]),s=o.s??pick([0,0,1]),sh=o.sh??pick([0,32,33,34]),
+const house=(w,d,n,q,o={})=>{let c=o.c??pick([0,1,2,3,4,5]),r=o.r??pick([9,9,11,9,10,9,9]),k=o.k??pick([0,0,1,2]),s=o.s??pick([0,0,1]),sh=o.sh??pick([0,32,33,34]),
     g=o.g??0,rh=o.h??R(.42,.62)*(k==0?d:w),H=n*FH+.4,f=pick([35,35,12]),t=o.t,z=d/2;
   c=PAL[c].map((v,i)=>i&&i<4?v*R(.95,1.05):v);if(t)s=2;
   S(o.ty||(g==1?'shop':'house'),0,0,0,0,w,H+rh,d,()=>{

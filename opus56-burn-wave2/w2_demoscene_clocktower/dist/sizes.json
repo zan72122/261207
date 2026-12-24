@@ -2,7 +2,7 @@
  "00_core.js": 6057,
  "05_parts.js": 3600,
  "10_land.js": 2401,
- "20_house.js": 4341,
+ "20_house.js": 4348,
  "25_props.js": 3996,
  "30_plaza.js": 4427,
  "35_tower.js": 2183,
@@ -17,9 +17,9 @@
  "zones/r2e/zone.js": 2012,
  "zones/r2n/zone.js": 2018,
  "zones/r2w/zone.js": 2011,
- "COMMON": 1618,
+ "COMMON": 1628,
  "GEOV": 476,
- "GEOF": 5612,
+ "GEOF": 5650,
  "LIGHTF": 2776,
  "POSTF": 564
 }
