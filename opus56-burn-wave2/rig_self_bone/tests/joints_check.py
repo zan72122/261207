@@ -14,4 +14,4 @@ for a in j['animations']:
     for t in ts[::2]:
         G=pose(tr,float(t)); P=deform(G); [mn.__setitem__(k,min(mn[k],ring(v,P)/base[k])) for k,v in RG.items()]
         loc=lambda q,b:(q-G[b][:3,3])@G[b][:3,:3]; H.append([loc(P[h],hp).mean(0) for h in hem]); K.append([loc(P[h],hi).mean(0) for h in tip])
-    H=np.array(H);K=np.array(K); print(f"【{a['name']}】いちばん細くなったとき:",{k:round(float(v),2) for k,v in mn.items() if v<.93} or '全部 0.93 以上'); print('   骨盤から見たすその揺れ幅 mm（前・左・後・右）',np.linalg.norm(np.ptp(H,axis=0),axis=1).round(3)*1000,' 頭から見た毛先の揺れ幅 mm（左・右）',np.linalg.norm(np.ptp(K,axis=0),axis=1).round(4)*1000)
+    H=np.array(H);K=np.array(K); print(f"【{a['name']}】いちばん細くなったとき:",{k:round(float(v),2) for k,v in mn.items() } if "-v" in sys.argv else ("最小",round(float(min(mn.values())),3),min(mn,key=mn.get))); print('   骨盤から見たすその揺れ幅 mm（前・左・後・右）',np.linalg.norm(np.ptp(H,axis=0),axis=1).round(3)*1000,' 頭から見た毛先の揺れ幅 mm（左・右）',np.linalg.norm(np.ptp(K,axis=0),axis=1).round(4)*1000)
