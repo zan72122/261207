@@ -17,7 +17,12 @@ while f<1+a.round-1e-6:
         c=[PY,'-W','ignore','-u','render/shoot.py','--shot',s['shot'],'--name',s['name'],'--res',s['res'],'--spp',str(tgt),'--depth',str(s.get('depth',7)),'--chunk',str(s.get('chunk',8)),'--budget',str(min(left-120,s.get('budget',7200)))]
         for k in('hide','air','extra','disp','clamp','lanes'):
             if s.get(k): c+=['--'+k,str(s[k])]
-        t=time.time();subprocess.run(c,cwd=R);T[s['name']]=T.get(s['name'],0)+time.time()-t;json.dump(T,open(R+f'/docs/final_time_{os.getpid()}.json','w'),indent=1)
+        t=time.time()
+        for n in range(5):   # メモリ不足などで落ちたら途中保存から続ける
+            rc=subprocess.run(c,cwd=R).returncode
+            if rc==0 and (spp(s['name'])>=tgt or end-time.time()<240): break
+            print(f"!! {s['name']} 終了符号 {rc}、{spp(s['name'])}/{tgt}spp から再開 ({n+1}回目)",flush=True);time.sleep(20)
+        T[s['name']]=T.get(s['name'],0)+time.time()-t;json.dump(T,open(R+f'/docs/final_time_{os.getpid()}.json','w'),indent=1)
         if not a.nodev: subprocess.run([PY,'render/develop.py',s['name']]+s.get('dev','').split(),cwd=R)
     f+=a.round
 print('完了',{s['name']:spp(s['name']) for s in S},T)

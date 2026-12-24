@@ -1,7 +1,7 @@
 """街路の人・猫・雪だるま全員の立ち方の点検(監査8回目 E1-801)。
 (1) 体(外套・頭・腕・脚)の中へ、ほかの物の面がどれだけ深く入っているか。体を 1.5cm の升に分け、面からの深さを測る。持ち物は体に数えない
 (2) 足の裏と、路面・雪面・石段の高さの差。両足の浅い方で浮き、深い方で沈みを見る
-stand.py [build/street.pkl] [--all] … 3cm を超えた物を表示(--all は全員)"""
+stand.py [build/street.pkl] [--all] [--solve] … 3cm を超えた物を表示(--all は全員)。--solve は見つかった分の立ち位置を解いて stand_fix.pkl へ。build.py が保存の直前に当てる"""
 import sys,os,pickle,ctypes,hashlib;_d=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[_d,os.path.dirname(os.path.dirname(_d))]
 import numpy as np
 from scipy.ndimage import distance_transform_edt as edt, binary_fill_holes as fill
@@ -80,7 +80,7 @@ class Scene:
             e=E[tuple(x[o].T)];j=e.argmax()
             if e[j]>0: res.append((float(e[j]*k_),nm,N[Q[np.flatnonzero(k)[J[o][j]]]],P[o][j].round(2).tolist()))
         for m_,i2,M2 in s.obj:
-            if (m_==n and i2==i) or m_[:5] in SOFT or m_=='doorwreath' and False: continue
+            if (m_==n and i2==i) or m_[:5] in SOFT: continue
             T,Q,N,R=s.P[m_];r=np.linalg.norm(R)*np.linalg.norm(M2[:3,0])+1.
             if abs(M2[0,3]-M[0,3])>r or abs(M2[1,3]-M[1,3])>r: continue
             test(m_+f'#{i2}',T@M2[:3,:3].T+M2[:3,3],Q,N)
@@ -130,7 +130,7 @@ def fixall(s,d,L,n=3):
     """見つかった分だけ直して stand_fix.pkl へ。並列に解くので、直した者どうしは最後にもう一度この点検で見る"""
     import multiprocessing as mp;global CTX;CTX=s
     with mp.get_context('fork').Pool(n) as p: Q=p.map(one,L,chunksize=1)
-    F={a:(np.asarray(d['inst'][a[0]][a[1]][0]).copy(),X) for a,X in Q if X is not None};pickle.dump(F,open(FIX,'wb'));print('直した数',len(F),'/',len(L),flush=True)
+    F={a:(np.asarray(d['inst'][a[0]][a[1]][0]).copy(),X) for a,X in Q if X is not None};old=pickle.load(open(FIX,'rb')) if os.path.exists(FIX) else {};F={a:(old[a][0] if a in old and np.abs(old[a][1]-M0).max()<1e-4 else M0,X) for a,(M0,X) in F.items()};pickle.dump({**old,**F},open(FIX,'wb'));print('直した数',len(F),'/',len(L),flush=True)
 def apply(d):
     """決めておいた立ち直しを当てる。点灯の乱数の種はそのまま。元の位置が変わっていたら当てずに知らせる"""
     F=pickle.load(open(FIX,'rb')) if os.path.exists(FIX) else {};k=0
