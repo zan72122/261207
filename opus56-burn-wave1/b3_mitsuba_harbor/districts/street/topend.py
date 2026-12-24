@@ -67,6 +67,8 @@ def ice(d,each=None):
     for n,p in d['protos'].items():
         g=p['special'].get('icicle')
         if g is None or not d['inst'].get(n) or not len(g['F']): continue
+        if 'street_milkice' in p['mesh'].get('mats',[]):   # 欄干の白い氷柱は本体の側にあるので、分けて調べる
+            q=p['mesh'];k=q['M']==q['mats'].index('street_milkice');a,b=dict(q,F=q['F'][k],M=q['M'][k],R=q['R'][k]),dict(q,F=q['F'][~k],M=q['M'][~k],R=q['R'][~k]);o+=ice(dict(protos={n+'(道の側)':dict(mesh=b,special=dict(icicle=a))},inst={n+'(道の側)':d['inst'][n]}),each);p=dict(p,mesh=b)
         A,q,nm=GT.parts(g,'',True);T,_,_=GT.parts(p['mesh'],'',True);tl,th=T.min(1),T.max(1);bad=[]
         for i in range(len(nm)):
             a=A[q==i];v=a.reshape(-1,3);v=np.unique(v[v[:,2]>v[:,2].max()-1e-4].round(5),axis=0);c=v.mean(0);k=(tl<v.max(0)+[.08,.08,.10]).all(1)&(th>v.min(0)-[.08,.08,.06]).all(1);t=T[k]

@@ -69,17 +69,21 @@ def balus_bay(L=BAY-.44):
         y=-L/2+(i+.5)*L/n;r=R();c=((( .0625,-.012,.897),.024,.010,(1,-.2,.5)),((.066,.022,.310),.022,.009,(1,.3,.6))) if i==7 else (((.062,.014,.898),.022,.009,(1,.2,.6)),) if i==2 else ();T.turned(m,pr,52 if c else 40,trans(0,y,0),r,30+i,c)
         T.rbox(m,(0,y,.2715),(.14,.14,.045),.006,2,r=r,caps='+');T.rbox(m,(0,y,.9285),(.14,.14,.052),.006,2,r=r)
     T.drift(m,L,[-L/2+(i+.5)*L/n for i in range(n)],12,.5)
-    ice=MB(7);T.drip(np.random.default_rng(3),(.165,-L/2,1.),(.165,L/2,1.),.045,.20,.010,ice,.42);T.drip(np.random.default_rng(9),(-.165,-L/2,1.),(-.165,L/2,1.),.06,.24,.010,ice,.5)
-    return snowed(m,.13,.024,4,edge=.10),{'icicle':ice}
+    ice=MB(7);wh=MB(8);T.drip(np.random.default_rng(3),(.183,-L/2,1.),(.183,L/2,1.),.045,.20,.010,wh,.42,mat='street_milkice');T.drip(np.random.default_rng(9),(-.183,-L/2,1.),(-.183,L/2,1.),.06,.24,.010,ice,.5)   # 石の受け(幅.28)から 4cm 手前。道の側は後ろがいつも石なので、透けて石のしみに見えないよう、気泡で白く濁った氷(不透明な面)にする
+    m=snowed(m,.13,.024,4,edge=.10);f=MB();f.add(m);f.add(wh);return f.build(),{'icicle':ice}
 # ---------------------------------------------------------------- 氷の灯籠
-def _candle(m,r=.030,h=.085,z=.05,L=800.,x=0,y=0):
-    m.lathe([(r,z),(r,z+h),(r*.8,z+h+.004),(.004,z+h-.006)],12,'street_wax',M=trans(x,y,0));m.cyl((x,y,z+h-.008),(x,y,z+h+.012),.0014,'timber_tar',n=4)
-    f=MB(1);f.lathe([(.001,0),(.008,.008),(.0125,.022),(.0115,.034),(.006,.052),(.0005,.070)],10,'x',M=trans(x,y,z+h+.006),caps=False);w=[]
-    # 蝋の透け: 炎に近い上の段ほど明るい3段(上 13.2、中 3.5、下は光らない)。光の総量は前の一様な帯(下から45%より上が9)と同じ
+def wax_glow(r,h,z,n=24,x=0,y=0):
+    """蝋の透け: 炎に近い上の段ほど明るい。[(光る帯, 輝度)] 上 13.2、中 3.5。下の段は光らない"""
+    w=[]
     for z0,z1,top in((z+h*.755,z+h+.001,1),(z+h*.45,z+h*.755,0)):
-        c=MB(1);t=np.linspace(0,2*np.pi,25);wv=lambda q,k:q+h*.035*np.sin(t*3+k)+h*.02*np.sin(t*5+2*k);lo=wv(z0,z0*90);hi=t*0+z1 if top else wv(z1,z1*90);rw=[(1.012,lo),(1.012,hi)]+([(.6,t*0+z+h+.003)] if top else [])
-        c.grid(np.stack([np.stack([x+r*q*np.cos(t),y+r*q*np.sin(t),e],-1) for q,e in rw],1),'x',wrapu=True);w.append(LM(c,spd='candle',L=13.2 if top else 3.5))
-    return [LM(f,spd='candle',L=L)]+w
+        c=MB(1);t=np.linspace(0,2*np.pi,n+1);wv=lambda q,k:q+h*.035*np.sin(t*3+k)+h*.02*np.sin(t*5+2*k);lo=wv(z0,z0*90);hi=t*0+z1 if top else wv(z1,z1*90);rw=[(1.012,lo),(1.012,hi)]+([(.6,t*0+z+h+.003)] if top else [])
+        c.grid(np.stack([np.stack([x+r*q*np.cos(t),y+r*q*np.sin(t),e],-1) for q,e in rw],1),'x',wrapu=True);w.append((c.build(),13.2 if top else 3.5))
+    return w
+def _candle(m,r=.030,h=.085,z=.05,L=800.,x=0,y=0,n=12):
+    """蝋・芯・炎。中の段の光る帯は、灯りの数を抑えるため build.py が近い物どうしを1つの灯りにまとめて置く"""
+    m.lathe([(r,z),(r,z+h),(r*.8,z+h+.004),(.004,z+h-.006)],n,'street_wax',M=trans(x,y,0));m.cyl((x,y,z+h-.008),(x,y,z+h+.012),.0014,'timber_tar',n=4)
+    f=MB(1);f.lathe([(.001,0),(.008,.008),(.0125,.022),(.0115,.034),(.006,.052),(.0005,.070)],10,'x',M=trans(x,y,z+h+.006),caps=False);
+    return [LM(f,spd='candle',L=L)]+[LM(c,spd='candle',L=q) for c,q in wax_glow(r,h,z,24,x,y)[:1]]
 def _inside(body,blobs):
     """氷の中に完全に入る泡だけを残す(面から 1mm 以上内側。立体角で内外を判定)"""
     b=body.build();T=b['V'][b['F']].astype(float);o=MB(4);k=0
@@ -130,7 +134,9 @@ def ice_lantern(kind=0,seed=1,L=800.,flaws=True):
     lt=_candle(m,z=z,L=L)
     return m.build(),lt,{'street_ice':g}
 def ice_lantern_far(L=800.):
-    g=MB(1);g.lathe([(0,0),(.135,0),(.158,.28),(.148,.30),(.120,.292),(.106,.065),(0,.046)],18,'x',caps=False);m=MB(2);return m.build() if 0 else MB(2).box((0,0,.055),(.05,.05,.09),'street_wax').build(),_candle(MB(3),z=.046,L=L*1.15)[:1],{'street_ice':g}
+    """遠い側の灯籠。蝋・芯・炎は近い灯籠と同じ _candle(周の分割だけ少ない)。蝋の光る帯は build.py がまとめて置き、その分だけ炎を弱めて光の総量を保つ"""
+    g=MB(1);g.lathe([(0,0),(.135,0),(.158,.28),(.148,.30),(.120,.292),(.106,.065),(0,.046)],18,'x',caps=False);m=MB(2);f=_candle(m,z=.046,L=1.,n=10)[0];ar=lambda q:float(np.linalg.norm(np.cross(q['V'][q['F'][:,1]]-q['V'][q['F'][:,0]],q['V'][q['F'][:,2]]-q['V'][q['F'][:,0]]),axis=1).sum()/2)
+    f['L']=L*1.15-sum(ar(c)*q for c,q in wax_glow(.030,.085,.046,12))/ar(f);return m.build(),[f],{'street_ice':g}
 def snowflake(R=.17,th=.018,g=None):
     """鉛ガラス級の分散を持つ六花。面取りした六角棒の組合せ。XZ 平面"""
     g=g or MB(4)

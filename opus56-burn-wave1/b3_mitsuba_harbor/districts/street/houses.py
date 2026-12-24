@@ -42,7 +42,7 @@ def deepwin(c,M,w,h,st,lit=.8,L=1.,mull=(2,3),shutter=None,fancy=False,sw=None):
         if k==0: m.box((w*.2,dep-.25,z0+.55),(.7,.4,1.1),'wood_dark',M=A);[m.box((w*.2-.25+.09*i,dep-.42,z0+1.2),(.05,.12,.2),G.pick(rng,['cloth_red','cloth_blue','door_green','cloth_cream']),M=A) for i in range(6)]
         elif k==1: m.lathe([(.16,0),(.02,.03),(.02,.5),(.03,.52)],10,'wood_dark',M=A@trans(-w*.15,.75,z0));m.sphere((-w*.15,.75,z0+.75),(.22,.22,.26),'fir',10,7,M=A)
         elif k==2: m.box((0,.7,z0+.72),(1.1,.6,.05),'wood_mid',M=A);[m.cyl(xf(np.array([x,.7,z0+.745]),A),xf(np.array([x,.7,z0+.745+q]),A),.018,'street_wax',n=7) for x,q in((-.2,.2),(0,.26),(.2,.18))]
-        c.g+=1;zl=h*.24;x=rng.uniform(-.12,.12)*w;m.lathe([(.05,.13),(.17,-.02),(.165,-.025),(.045,.12)],14,G.pick(rng,['cloth_cream','cloth_red','door_green']),M=A@trans(x,.72,zl),caps=False);m.cyl(xf(np.array([x,.72,zl+.12]),A),xf(np.array([x,.72,z1]),A),.006,'iron',n=4)
+        c.g+=1;zl=h*.24;x=rng.uniform(-.12,.12)*w;m.lathe([(.05,.13),(.17,-.02),(.165,-.025),(.045,.12)],14,G.pick(rng,['cloth_cream','cloth_red','door_green']),M=A@trans(x,.72,zl),caps=False);m.cyl(xf(np.array([x,.72,zl+.12]),A),xf(np.array([x,.72,z1]),A),.006,'iron',n=4);m.cyl(xf(np.array([x,.72,zl+.040]),A),xf(np.array([x,.72,zl+.128]),A),.020,'brass',n=6,r=.5)   # 口金: 電球と吊り線をつなぐ
         c.L.append(LS(xf(np.array([[x,.72,zl-.01]]),A)[0],.062,spd=G.pick(rng,['window','oil','tungsten','window_dim']),L=430*L*rng.uniform(.75,1.25),group=c.g));drape(c,M,w,h,G.pick(rng,['cloth_cream','curtain_red','curtain_red','cloth_cream']),rng.uniform(.2,.32))
         if rng.random()<.6: garl_sill(c,M,w,h)
     if shutter: DC.shutters2(m,M,w,h,sw or w*.44,shutter,rng)
@@ -179,7 +179,7 @@ def bakery_room(c,M,ws,fh,L=1.):
     c.g+=1;g=c.g
     for a,z,b,h in ws: c.L.append(LQ(*xq([(a-b/2+.05,.08,z+h/2+.10),(a+b/2-.05,.08,z+h/2+.10),(a+b/2-.05,.24,z+h/2+.10),(a-b/2+.05,.24,z+h/2+.10)][::-1],M),spd='tungsten',L=105*L,group=g))
     for x,y,z in((1.62,.92,2.02),(3.05,1.05,2.08)):
-        P_=M@trans(x,y,z);m.lathe([(.035,.12),(.060,.105),(.17,.0),(.165,-.004),(.055,.098)],20,'door_green',M=P_,caps=False);m.lathe([(.05,.095),(.158,-.002)],20,'cloth_cream',M=P_,caps=False);m.cyl(xf(np.array([0,0,.11]),P_),xf(np.array([0,0,z1-z]),P_),.005,'iron',n=5);c.L.append(LS(xf(np.zeros((1,3)),P_@trans(0,0,.012))[0],.050,spd='oil',L=380*L,group=g))
+        P_=M@trans(x,y,z);m.lathe([(.035,.12),(.060,.105),(.17,.0),(.165,-.004),(.055,.098)],20,'door_green',M=P_,caps=False);m.lathe([(.05,.095),(.158,-.002)],20,'cloth_cream',M=P_,caps=False);m.cyl(xf(np.array([0,0,.11]),P_),xf(np.array([0,0,z1-z]),P_),.005,'iron',n=5);m.cyl(xf(np.array([0,0,.050]),P_),xf(np.array([0,0,.116]),P_),.018,'brass',n=6,r=.5);c.L.append(LS(xf(np.zeros((1,3)),P_@trans(0,0,.012))[0],.050,spd='oil',L=380*L,group=g))
 def bread_(m,A,k,s,rng,lod=1.):
     DC.LOD=lod;DC.bread(m,A,k,s,rng)
 def shopwin(c,M,w,h,st):
@@ -408,7 +408,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         for x in(-.98,.98): m.box((x,-.026,(.82+zh-.24)/2),(.13,.052,zh-1.06),tm,M=W1)
         for e in(-1,1): p0=np.array([e*.90,-.022,.90]);p1=np.array([e*.10,-.022,zh-.26]);v=p1-p0;m.box((0,0,0),(np.linalg.norm(v),.044,.11),tm,M=W1@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))
         DC.wreath2(_Dry(m),W1,.27,900,11,1.55);c.wr=getattr(c,'wr',[])+[W1@trans(0,-.075,1.52)@scale(1.55)]
-        C=B@trans(.52,-.16,h*.60);m.tube(xf(np.array([(0,.16,.16),(0,0,.20),(0,-.10,.14)]),C),.012,'iron',n=5);m.lathe([(.09,.05),(.03,.11),(.01,.14)],8,'iron',M=C@trans(0,-.10,0),caps=False);m.lathe([(0,-.16),(.075,-.16),(.075,-.13)],8,'iron',M=C@trans(0,-.10,0),caps=False);[m.cyl(xf(np.array([.065*np.cos(q),-.10+.065*np.sin(q),-.14]),C),xf(np.array([.075*np.cos(q),-.10+.075*np.sin(q),.06]),C),.007,'iron',n=4) for q in np.arange(4)*np.pi/2+.4];c.g+=1;c.L.append(LS(xf(np.array([[0,-.10,-.04]]),C)[0],.042,spd='oil',L=380,group=c.g))
+        C=B@trans(.52,-.16,h*.60);m.tube(xf(np.array([(0,.16,.16),(0,0,.20),(0,-.10,.14)]),C),.012,'iron',n=5);m.lathe([(.09,.05),(.03,.11),(.01,.14)],8,'iron',M=C@trans(0,-.10,0),caps=False);m.lathe([(0,-.16),(.075,-.16),(.075,-.13)],8,'iron',M=C@trans(0,-.10,0),caps=False);[m.cyl(xf(np.array([.065*np.cos(q),-.10+.065*np.sin(q),-.14]),C),xf(np.array([.075*np.cos(q),-.10+.075*np.sin(q),.06]),C),.007,'iron',n=4) for q in np.arange(4)*np.pi/2+.4];m.lathe([(.034,-.135),(.034,-.110),(.016,-.098),(.016,-.074)],8,'brass',M=C@trans(0,-.10,0),caps=False,r=.5);c.g+=1;c.L.append(LS(xf(np.array([[0,-.10,-.04]]),C)[0],.042,spd='oil',L=380,group=c.g))
     vg=0.;gs_=[e for e in(-1,1) if not any(q[1]==e for q in holes)]
     if hip<.5 and gs_ and (int(w*10)+int(d*10)+int(pitch))%5<3: vg=float(np.clip(sp*.16,.85,1.3));RF.snowguard(cm,w,d,z,h,a,axis,over,vg,gs_)
     raw=m.build();EX=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet','cloth_red','iron','gold_paint','trim_dark','curtain')

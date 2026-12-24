@@ -74,14 +74,15 @@ def shaft(m,w,z0,z1,b,r):
         Q=V-N*(np.sin(2*t)[:,None]*.0016*(1+1.6*nt.fbm((V+[i*3.,0,0]).reshape(-1,3),18.,3,seed=40+i).reshape(k+1,19)))[...,None]
         for zc,rho,d in(((.93,.045,.009),),((.44,.05,.010),),(),((.80,.04,.008),))[i]: Q=np.where(((np.arange(k+1)>0)&(np.arange(k+1)<k))[:,None,None],chip(Q,(w-b*.3,w-b*.3,zc),rho,d,(1,1,0),50+i),Q)
         m.grid(Q,S_,M=rotz(90*i),r=r);panel(m,rotz(90*i),w-b,z0,z1,w,(.145,.375,.880),r,60+i)
-def drip(rng,a,b,step,lmax,rmax,mb,skip,up=.010,ns=8):
+def drip(rng,a,b,step,lmax,rmax,mb,skip,up=.010,ns=8,mat='snow'):
     """欄干の氷柱。乱数の使い方は core.snow.icicles と同じ(並びと長さは不変)。根元は石の下面に埋まり、裾の広がった丸い付け根から細くなる"""
     a=np.asarray(a,float);b=np.asarray(b,float);L=np.linalg.norm(b-a);n=max(1,int(L/step));ph=rng.uniform(0,99);sec=[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,ns,endpoint=False)]
     for i in range(n):
         if rng.random()<skip: continue
         t=(i+rng.uniform(.1,.9))/n;g=nt.fbm(np.array([[t*L*1.3+ph,0]]),1.,3,seed=5)[0];l=lmax*np.clip(.45+.8*g,.08,1)*rng.uniform(.5,1);r=rmax*(l/lmax)**.5*rng.uniform(.7,1.2);p=a+(b-a)*t;p0=rng.uniform(0,6);dx,dy=rng.normal(0,.012,2)*l
-        z=np.linspace(0,1,7)[1:];rr=r*np.clip((1-z)**.75,.04,1)*(1+.16*np.sin(z*l*70+p0));h=min(.012,l*.13);zz=np.concatenate([[-up*1.6,-up*.5,0,h*.40,h],z*l]);R=np.concatenate([[1e-5,1.75*r,1.70*r,1.36*r,1.10*r],rr]);q=np.maximum(zz,0)/l
-        mb.sweep(np.stack([p[0]+dx*q**2,p[1]+dy*q**2,p[2]-zz],-1),sec,'snow',up=(1,0,0),scl=R)
+        nk=int(np.clip(l/.008,7,16));z=np.linspace(0,1,nk+1)[1:];rr=r*np.clip((1-z)**.75,.04,1)*(1+.10*np.sin(z*l*70+p0))*(1+.10*np.where(np.arange(nk)%2,1,-1)*(z<.97));h=min(.012,l*.13);zz=np.concatenate([[-up*1.6,-up*.5,0,h*.40,h],z*l]);R=np.concatenate([[1e-5,1.75*r,1.70*r,1.36*r,1.10*r],rr]);q=np.maximum(zz,0)/l
+        mb.sweep(np.stack([p[0]+dx*q**2,p[1]+dy*q**2,p[2]-zz],-1),sec,mat,up=(1,0,0),scl=R)
+
 def root(m,snap=None):
     """氷柱の束(1本=断面を並べた格子+上下のふた)の平らな上端を、上へ細くなる丸い付け根に替え、上の面へ食い込ませる。snap(中心列)で付け根の水平位置を直せる"""
     m=m.build() if hasattr(m,'build') else m;V=np.asarray(m['V'],float);c=len(V);o=None

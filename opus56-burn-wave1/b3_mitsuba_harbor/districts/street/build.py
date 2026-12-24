@@ -134,6 +134,21 @@ for k_,p in o.d['protos'].items():   # 氷柱の根元: 平らな切り口を、
 import orient as OR
 for n_ in('crystals','drops','gemice'):   # 結晶の面を外向きにそろえ、開いた先端を閉じる
     gl_,g_=o.d['special'][n_];g_,a_,b_=OR.fix(g_);o.d['special'][n_]=(gl_,g_);log('結晶の面の向き',n_,'直した面',a_,'閉じた面',b_,OR.check(g_))
+def glows():
+    """蝋の光る帯を世界の灯りとして置く: 遠い灯籠(icef)の上・中の段と、近い灯籠の中の段。近い物どうしを1つの灯りにまとめる(主光の群 7.5m 以内は別)"""
+    Z=dict(ice0=.046,ice1=.05,ice2=.03,ice3=.0,ice4=.006,ice5=.115,icef=.046);G={0:[],1:[],2:[]}
+    for n,z in Z.items():
+        for M,_,_ in o.d['inst'].get(n,[]):
+            for i,(c,L) in enumerate(P.wax_glow(.030,.085,z,12 if n=='icef' else 24)):
+                if n=='icef' or i==1: M=np.asarray(M,float);G[2 if n!='icef' else i].append((M[:3,3],xf(c['V'],M),c['F'],L))
+    k=0
+    for g,ns in((0,8),(1,5),(2,2)):
+        A=G[g];near=[a for a in A if np.hypot(a[0][0]-.6,a[0][1])<7.5];far=sorted([a for a in A if np.hypot(a[0][0]-.6,a[0][1])>=7.5],key=lambda a:a[0][1])
+        for S_ in [near]+[[far[i] for i in q] for q in np.array_split(np.arange(len(far)),ns-1)]:
+            if not S_: continue
+            f=np.cumsum([0]+[len(a[1]) for a in S_]);m=MB(1);[m.raw(a[1],a[2],'x') for a in S_];o.light(O.Out.light_mesh(m,spd='candle',L=S_[0][3]));k+=1
+    return k,[len(q) for q in G.values()]
+log('蝋の光る帯(灯りの数, 灯籠の数)',glows())
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
 tr0=sum(len(m['F']) for m in o.d['meshes'].values());import seam as SE;log('面の縁の下の雪(足した辺, 用意した辺)',SE.apply(o.d));import stand as SD;log('人の立ち直し(当てた数, 用意した数)',SD.apply(o.d));log('固有三角',sum(len(m['F']) for m in o.d['meshes'].values())+tr-tr0,'灯り(束ね前)',nl);o.save();log('完')

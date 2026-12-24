@@ -84,4 +84,4 @@ def snowlamp(LS):
     if kh>kl: m.grid(V[:L_+1,kl:kh+1],'snow_fine');m.grid(V[R_:,kl:kh+1],'snow_fine')
     # 裾は新雪に埋まる
     th=np.linspace(0,2*np.pi,31);m.grid(np.stack([np.stack([rr*(1+.07*np.sin(th*3+1)+.04*np.sin(th*7))*np.cos(th),rr*(1+.07*np.sin(th*3+1)+.04*np.sin(th*7))*np.sin(th),0*th+h_],-1) for rr,h_ in((.46,-.045),(.42,.0),(.36,.022),(.29,.040),(.20,.050))],1),'snow_fine')
-    m.lathe([(.034,0),(.034,.085),(.028,.092),(0,.088)],14,'street_wax',M=trans(0,0,.05));m.cyl((0,0,.140),(0,0,.153),.0025,'iron',n=5);return m,[LS((0,0,.176),.014,spd='oil',L=420.)]
+    m.lathe([(.034,0),(.034,.100),(.028,.107),(0,.103)],14,'street_wax',M=trans(0,0,.05));m.cyl((0,0,.150),(0,0,.166),.0025,'iron',n=5);return m,[LS((0,0,.176),.014,spd='oil',L=420.)]

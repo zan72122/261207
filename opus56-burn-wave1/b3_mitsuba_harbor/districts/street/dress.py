@@ -54,8 +54,15 @@ sp.add(P.crystal_spires(3,9,.92),trans(X0+.17,-.62,bz[0]-.004)@rotz(40));o.speci
 g2=MB(43);g2.sphere((X0+.18,-1.06,bz[0]+.062),.062,'x',40,26);g2.add(P.crystal_spires(8,6,.55),trans(X0+.21,1.10,bz[1]-.004));o.special('gemice','ice',g2)
 # 欄干の手すりから下げた涙形の氷飾り(分散の虹)
 dr_=MB(44)
+def hook(m,x,y):
+    """手すりの側面に丸い座金で留め、先を上へ曲げた真鍮の鉤。返り値=糸を掛ける底の高さ"""
+    for M,_,_ in o.d['inst']['bay']:
+        M=np.asarray(M,float);l=np.linalg.inv(M)@[x,y,0,1]
+        if abs(l[1])<(P.BAY-.44)/2+.02: break
+    lx,ly=l[0],l[1];q=np.array([(.1985,1.034),(.212,1.0345),(lx-.007,1.0285),(lx-.001,1.0205),(lx+.006,1.0215),(lx+.0105,1.0300)]);m.tube(xf(spline(np.stack([q[:,0],0*q[:,0]+ly,q[:,1]],-1),11),M),np.r_[np.full(10,.0021),.0013],'brass',n=6,r=.5)
+    m.lathe([(.0095,-.003),(.0095,0),(.0085,.0024),(.0045,.0042),(.0005,.0045)],14,'brass',M=M@trans(.2,ly,1.034)@roty(90),caps=False,r=.5);return float((M@[lx,ly,1.0195,1])[2])
 for i,y in enumerate(np.arange(-1.55,2.3,.19)):
-    z=ZS(y)+1.0;x=ux(UB+.235,y);L=(.05,.075,.06)[i%3];pk_=[q for q in piers if abs(y-q)<.30];st_.cyl((x,y,ZS(pk_[0])+1.108 if pk_ else z+.02),(x,y,z-.045-.05*(i%3)),.0012,'silver',n=4);dr_.lathe([(.0004,-L),(L*.28,-L*.62),(L*.34,-L*.35),(L*.16,-L*.08),(.0006,0)],8,'x',M=trans(x,y,z-.045-.05*(i%3)),smooth=False,caps=False)
+    z=ZS(y)+1.0;x=ux(UB+.235,y);L=(.05,.075,.06)[i%3];pk_=[q for q in piers if abs(y-q)<.30];st_.cyl((x,y,ZS(pk_[0])+1.108 if pk_ else hook(st_,x,y)),(x,y,z-.045-.05*(i%3)),.0012,'silver',n=4);dr_.lathe([(.0004,-L),(L*.28,-L*.62),(L*.34,-L*.35),(L*.16,-L*.08),(.0006,0)],8,'x',M=trans(x,y,z-.045-.05*(i%3)),smooth=False,caps=False)
 o.special('drops','lead_crystal',dr_)
 part('glamp',lambda:P.lantern_small(300.,'oil','brass'));at('glamp',X0+.14,.16,bz[1],30,1.);put('glamp',4.9,10.5,yaw=30);put('glamp',-3.75,3.35,yaw=10)
 # 作りかけの灯籠: 桶とやかん(物語)
@@ -131,7 +138,7 @@ o.mesh('eavewire',ew)
 def ftree():
     h=8.2;m=MB(1);t=TR.conifer(np.random.default_rng(8),h,0,snow=.12,slim=.27);m.add(t);L=[];r=np.random.default_rng(3)
     for k,(spd,Lv) in enumerate((('tungsten',150),('gas',130),('window',120),('stained_gold',110))):
-        a=(np.arange(46)+k*.25)/46;R=h*.27*(1-a)**.8*.86;A=a*52+k*1.6;L.append(LM(P.bulbs(np.stack([R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.22*R],-1),.042),spd=spd,L=Lv))
+        a=(np.arange(46)+k*.25)/46;R=h*.27*(1-a)**.8*.86;A=a*52+k*1.6;B_=np.stack([R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.22*R],-1);L.append(LM(P.bulbs(B_,.042),spd=spd,L=Lv));b_=np.linspace(0,45,91);a_=(b_+k*.25)/46;R_=h*.27*(1-a_)**.8*.86;A_=a_*52+k*1.6;m.tube(np.stack([R_*np.cos(A_),R_*np.sin(A_),.06*h+.92*h*a_-.22*R_-.05*(np.arange(91)%2)],-1),.005,'timber_tar',n=3,r=.5)   # 電球をつなぐ線
     for i in range(60): a=r.random()**1.4;R=h*.27*(1-a)**.8*.88;A=r.uniform(0,6.28);m.sphere((R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.36*R),.07,['berry','gold','silver','street_foil'][i%4],9,6)
     s=MB(2);A=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.38,.16);s.extrude(np.stack([q*np.cos(A),q*np.sin(A)],-1),.10,'x',M=trans(0,.05,h+.30)@rotx(90));L.append(LM(s,spd='gas',L=130));m.box((0,0,.10),(1.3,1.3,.5),'wood_mid',bevel=.03);return m.build(),L
 part('ftree',ftree);PZ=98.5;px_=SX(PZ)-9.6;pz=float(T.height(px_,PZ));o.place('ftree',trans(px_,PZ,pz+.05),seed=1);wx,wy=SX(94.)-9.8,94.2;o.place('well',trans(wx,wy,float(T.height(wx,wy))+.02)@rotz(25),seed=1)
@@ -151,12 +158,13 @@ def grip(m,c,h):
 def folk_(k,ps,hh):
     """町の人。奇数番は手に灯籠を提げる(遠くからも人の輪郭と分かるよう、鮮やかな外套を混ぜる)"""
     kw=dict(coat=FC[k][0],hat=FC[k][1]) if k in FC else {};q=FK.folk(np.random.default_rng(k+40),pose=ps,h=hh,**kw);q=q if isinstance(q,tuple) else (q,)
-    fc=MB(7);A=scale(hh/1.65);[(fc.sphere((s*.031,-.101,1.612),(.012,.006,.010),'timber_tar',7,5,M=A),fc.box((s*.032,-.103,1.632),(.026,.006,.006),'wood_dark',M=A)) for s in(-1,1)];fc.sphere((0,-.100,1.553),(.020,.008,.006),'street_blush',7,4,M=A);kw.get('hat')=='hood' and furrim(fc,A);fc.add(q[0]);q=(fc.build(),)+tuple(q[1:])   # 目・眉・口
+    import person as PE;b_,_=PE.hem(q[0],hh/1.65);b_,hr_=PE.hair(b_,hh/1.65);q=(b_,)+tuple(q[1:])   # 歩く脚を外套の中へ、肌に近い髪を濃い茶へ
+    fc=MB(7);A=scale(hh/1.65);[(fc.sphere((s*.031,-.101,1.612),(.012,.006,.010),'timber_tar',7,5,M=A),fc.box((s*.032,-.103,1.632),(.026,.006,.006),'wood_dark',M=A)) for s in(-1,1)];fc.sphere((0,-.100,1.553),(.020,.008,.006),'street_blush',7,4,M=A);kw.get('hat')=='hood' and furrim(fc,A);kw.get('hat')!='hood' and fc.sphere((0,.040,1.548),(.066,.056,.050),hr_,9,6,M=A,rr=.5);fc.add(q[0]);q=(fc.build(),)+tuple(q[1:])   # 目・眉・口
     if k not in(1,3,7,9,11): return q
-    m=MB(3);m.add(q[0]);x,y,z=.30*hh/1.6,-.16,.50*hh;m.cyl((x,y,z+.24),(x,y,z+.12),.006,'iron',n=5) if FP[k][0]!='stand' else grip(m,(x,y,z),np.array([.23,-.10])*hh/1.65);m.lathe([(.075,.10),(.03,.15),(.01,.17)],8,'iron',M=trans(x,y,z),caps=False);m.lathe([(0,-.09),(.07,-.09),(.07,-.07)],8,'iron',M=trans(x,y,z),caps=False);[m.cyl((x+.062*np.cos(a),y+.062*np.sin(a),z-.08),(x+.062*np.cos(a),y+.062*np.sin(a),z+.11),.006,'iron',n=4) for a in np.arange(4)*np.pi/2+.4];return m.build(),list(q[1] if len(q)>1 and q[1] else [])+[LS((x,y,z+.01),.038,spd='oil',L=330)]
-for k,(ps,hh) in enumerate(FP): part(f'folk{k}',eval(f"lambda:folk_({k},'{ps}',{hh})"),files=('dress.py',))
+    m=MB(3);m.add(q[0]);x,y,z=.30*hh/1.6,-.16,.50*hh;m.cyl((x,y,z+.24),(x,y,z+.12),.006,'iron',n=5) if FP[k][0]!='stand' else grip(m,(x,y,z),np.array([.23,-.10])*hh/1.65);m.lathe([(.075,.10),(.03,.15),(.01,.17)],8,'iron',M=trans(x,y,z),caps=False);m.lathe([(0,-.09),(.07,-.09),(.07,-.07)],8,'iron',M=trans(x,y,z),caps=False);[m.cyl((x+.062*np.cos(a),y+.062*np.sin(a),z-.08),(x+.062*np.cos(a),y+.062*np.sin(a),z+.11),.006,'iron',n=4) for a in np.arange(4)*np.pi/2+.4];m.lathe([(.030,-.072),(.030,-.052),(.015,-.043),(.015,-.024)],8,'brass',M=trans(x,y,z),caps=False,r=.5);return m.build(),list(q[1] if len(q)>1 and q[1] else [])+[LS((x,y,z+.01),.038,spd='oil',L=330)]   # 火屋の玉は油皿の口金に立つ
+for k,(ps,hh) in enumerate(FP): part(f'folk{k}',eval(f"lambda:folk_({k},'{ps}',{hh})"),files=('dress.py','person.py'))
 def man(k,u,y,yaw,**q): put(f'folk{k}',u,y,yaw=yaw,**q)
-for k,u,y,yaw in((0,2.9,27.5,190),(3,-2.6,31.,-80),(5,-3.3,31.7,-60),(2,4.9,30.2,80),(1,3.6,44.1,215),(7,.9,46.5,172),(6,1.6,47.0,150),(10,-2.9,41.5,12),(8,-4.9,38.,-80),(0,-1.6,56.,8),(2,2.9,60.6,-95),(9,-4.8,55.,-60),(5,-.7,64.8,220),(6,.2,65.6,60),(11,-2.7,74.,15),(4,-2.0,74.6,-20),(3,2.0,81.,180),(1,-6.6,95.5,120),(4,-7.0,96.4,60),(9,-6.4,99.6,250),(0,-5.8,103.,0),(8,3.1,92.6,95),(2,-1.4,110.,10),(7,.7,120.,178),(10,-3.6,117.,30),(1,3.4,139.,220),(11,-2.6,133.,20),(0,1.2,151.,180),(9,-3.4,153.,-85),(8,2.6,168.,150),(2,-3.4,176.,30),(7,0.,184.,185),(1,2.8,190.,90),(4,3.4,190.5,240),(3,-2.8,194.,10)): man(k,u,y,yaw)
+for k,u,y,yaw in((0,2.9,27.5,190),(3,-2.6,31.,-80),(5,-3.3,31.7,-60),(2,4.9,30.2,80),(1,3.6,44.1,215),(7,.9,46.5,172),(6,1.6,47.0,150),(10,-2.9,41.5,12),(8,-4.9,38.,-80),(0,-1.6,56.,8),(2,2.9,60.6,-95),(9,-4.8,55.,-60),(5,-1.45,64.8,220),(6,.2,65.6,60),(11,-2.7,74.,15),(4,-2.0,74.6,-20),(3,2.0,81.,180),(1,-6.6,95.5,120),(4,-7.0,96.4,60),(9,-6.4,99.6,250),(0,-5.8,103.,0),(8,3.1,92.6,95),(2,-1.4,110.,10),(7,.7,120.,178),(10,-3.6,117.,30),(1,3.4,139.,220),(11,-2.6,133.,20),(0,1.2,151.,180),(9,-3.4,153.,-85),(8,2.6,168.,150),(2,-3.4,176.,30),(7,0.,184.,185),(1,2.8,190.,90),(4,3.4,190.5,240),(3,-2.8,194.,10)): man(k,u,y,yaw)
 # 主街路の下段(監査3回目 E3-40): 俯瞰でも人と荷の動きが読めるよう、道の中ほどに連れ立つ人・橇・荷車を散らす(すべて既存の部品の複製)
 for k,u,y,yaw in((7,-.4,86.,5),(4,.5,86.6,12),(6,1.2,86.2,20),(1,-1.7,99.,185),(11,-1.0,99.5,175),(3,.9,107.,182),(8,2.0,114.,30),(5,1.3,114.6,210),(9,-1.9,125.,0),(10,-.6,129.,190),(1,1.8,130.,185),(0,-1.2,144.,5),(4,-.4,144.5,-8),(11,1.6,159.,182),(7,-1.7,162.,10),(3,.2,171.,186),(9,1.0,171.7,170),(1,-.9,179.,0)): man(k,u,y,yaw)
 for n_,u,y,yaw in(('sledload',.9,109.,184),('cart',-2.0,121.6,3),('sledload',-1.3,137.,8),('cart',2.2,152.4,182),('sled',.4,173.2,200),('sledload',1.9,133.2,186)): put(n_,u,y,yaw=yaw)
