@@ -14,7 +14,7 @@ export function layoutWest(c) {
   const r = c.rng.fork('west');
   // 迷路の丘：低い段を五つ重ねる
   for (const t of TIERS) c.flat(...MAZE, t.R, t.R + 2.6, { y: t.y });
-  c.flat(...DYE, 20, 34, { y: 11.6 }); c.flat(...KNOLL, 5, 40, { dy: 4.6 }); c.flat(-505, 196, 10, 52, { dy: 4.5 });
+  c.flat(-263, 74, 18, 30, { y: 11.6 }); c.flat(-263, 104, 16, 30, { y: 11.6 }); c.flat(...DYE, 20, 34, { y: 11.6 }); c.flat(...KNOLL, 5, 40, { dy: 4.6 }); c.flat(-505, 196, 10, 52, { dy: 4.5 });
   // 池：まわりの岸をそろえてから掘り、中の島を戻す
   c.flat(...LAKE, 33, 46, { y: 11.8 }); for (const [x, z, a] of [[-374, 204, 11], [-352, 187, 11], [-362, 196, 13]]) c.flat(x, z, a, a + 7.5, { y: 9.7 }); c.flat(...LAKE, 4.6, 8.2, { y: 11.7 }); c.flat(...LHOUSE, 7, 12, { y: 11.9 });
   c.flat(...FARM, 6.5, 15, {}); c.flat(...BARN2, 6, 13, {}); c.flat(...DOVE, 5.5, 14, { dy: 0.8 }); c.flat(...CREST, 6, 13, {}); c.flat(...PLOT, 5.5, 12, {}); c.road([[-604, 162], [-590, 184], [-577, 199]], 1.6);

@@ -65,14 +65,14 @@ export function put(c, name, x, z, o = {}) { const { dy = /cart/.test(name) ? -0
 // 地形に沿う一続きの帯（塀・水路・段の石積み）。P=[[x,z],..]、draw(m, 点列(局所), d, 刻み)
 export function ribbon(c, name, P, steps, draw, { sid, type = 'prop', label, near = 70, mid = 260, tintA, tintB, noShadow, parts } = {}) {
   const k = P[P.length >> 1], o = [k[0], c.h(...k), k[1]], n = ID + name, R = Math.max(...P.map((p) => Math.hypot(p[0] - o[0], p[1] - o[2]))) + 2;
-  c.kit.define(n, (m, d) => { const S = resample(P, steps[d]); const l = P[P.length - 1], e = S[S.length - 1]; if (Math.hypot(l[0] - e[0], l[1] - e[1]) > steps[d] * 0.3) S.push(l); draw(m, S.map(([x, z]) => [x - o[0], c.h(x, z) - o[1], z - o[2]]), d); }, { px: [(R / near) * 668, (R / mid) * 668], tintA, tintB });
+  c.kit.define(n, (m, d) => { const S = resample(P, steps[d]); const l = P[P.length - 1], e = S[S.length - 1]; if (Math.hypot(l[0] - e[0], l[1] - e[1]) > steps[d] * 0.3 || S.length < 2) S.push(l); draw(m, S.map(([x, z]) => [x - o[0], c.h(x, z) - o[1], z - o[2]]), d); }, { px: [(R / near) * 668, (R / mid) * 668], tintA, tintB });
   if (sid) obj(c, n, sid, type, label, o[0], o[2], { tintA, tintB, noShadow, parts }); else c.place(n, { pos: o, tintA, tintB, noShadow }); return n;
 }
 // 沿わせて並べる：点列 P に step ごと fn(x, z, yaw, i)
 export function along(P, step, fn) { const S = resample(P, step); S.forEach((p, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)]; fn(p[0], p[1], yawTo(a, b), i, S.length); }); }
 // (x,z) の真上から下ろした線が、sid の頭が pre の個体に最初に当たる高さ（無ければ null）
 export function topOf(c, x, z, pre) {
-  let best = null; for (const i of c.world.instances) { if (!i.sid || !i.sid.startsWith(pre)) continue; const p = c.kit.list[i.prefab]; if (Math.hypot(i.pos[0] - x, i.pos[2] - z) > p.radius * Math.max(...i.scale) || /_ivy/.test(p.name)) continue; const iq = [-i.quat[0], -i.quat[1], -i.quat[2], i.quat[3]], l = Q.rot(iq, [x - i.pos[0], 0, z - i.pos[2]]), lx = l[0] / i.scale[0], lz = l[2] / i.scale[2], { P, I } = p.lods[0];
+  let best = null; for (const i of c.world.instances) { if (!i.sid || !i.sid.startsWith(pre)) continue; const p = c.kit.list[i.prefab]; if (Math.hypot(i.pos[0] - x, i.pos[2] - z) > p.radius * Math.max(...i.scale) || /_ivy|_vine/.test(p.name)) continue; const iq = [-i.quat[0], -i.quat[1], -i.quat[2], i.quat[3]], l = Q.rot(iq, [x - i.pos[0], 0, z - i.pos[2]]), lx = l[0] / i.scale[0], lz = l[2] / i.scale[2], { P, I } = p.lods[0];
     for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3, b = I[k + 1] * 3, e = I[k + 2] * 3, x1 = P[b] - P[a], z1 = P[b + 2] - P[a + 2], x2 = P[e] - P[a], z2 = P[e + 2] - P[a + 2], D = x1 * z2 - x2 * z1; if (Math.abs(D) < 1e-7) continue; const u = ((lx - P[a]) * z2 - x2 * (lz - P[a + 2])) / D, v = (x1 * (lz - P[a + 2]) - (lx - P[a]) * z1) / D; if (u < 0 || v < 0 || u + v > 1) continue; const y = i.pos[1] + (P[a + 1] + u * (P[b + 1] - P[a + 1]) + v * (P[e + 1] - P[a + 1])) * i.scale[1]; if (best == null || y > best) best = y; } }
   return best;
 }
