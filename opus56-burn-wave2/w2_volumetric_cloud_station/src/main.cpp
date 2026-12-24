@@ -11,14 +11,12 @@ static V3 parse3(const char*s){V3 r;sscanf(s,"%f,%f,%f",&r.x,&r.y,&r.z);return r
 int main(int c,char**v){auto T0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-T0).count();};
   g_threads=atoi(arg(c,v,"--threads","4"));std::string root=arg(c,v,"--root","."),cache=arg(c,v,"--cache",(root+"/cache").c_str());mkdir(cache.c_str(),0755);uint32_t seed=atoi(arg(c,v,"--seed","1"));
   World W;W.sunElevDeg=atof(arg(c,v,"--sunel","7.5"));W.sunAzDeg=atof(arg(c,v,"--sunaz","-52"));W.build(seed,cache);fprintf(stderr,"[world] %.1fs\n",el());
-  Sky sky;sky.build(W.sunDir,seed);CloudField C;C.build(W,sky,cache);
-  bool nocloud=flag(c,v,"--nocloud");
+  Sky sky;sky.build(W.sunDir,seed);bool nocloud=flag(c,v,"--nocloud");CloudField C;C.build(W,sky,cache,nocloud);
   Scene S;S.mat("terrain",Mat(V3(.5f),.9f,Pat::Terrain));bool noP=flag(c,v,"--noprincess");buildCore(S,W,C,false);
   std::string zs=arg(c,v,"--zones","all");for(int n=1;n<=9;n++)for(ZoneReg*z=ZoneReg::head;z;z=z->next)if(z->n==n&&(zs=="all"||zs.find('0'+n)!=std::string::npos)){Rng R(seed*1000003ull+n*7717);S.curZone=n;size_t i0=S.insts.size(),s0=S.st.size();double t=el();z->fn(S,W,R);fprintf(stderr,"[zone] %s: %zu structures, %zu insts, %.1fs\n",z->name,S.st.size()-s0,S.insts.size()-i0,el()-t);}
   if(const char*p=arg(c,v,"--semantics")){S.writeSemantics(p);FILE*f=fopen((std::string(p)+".ids.txt").c_str(),"w");std::vector<int> cnt(S.st.size(),0);for(auto&i:S.insts)cnt[i.sid]++;for(auto&l:S.lights)if(l.sid>=0)cnt[l.sid]+=1000000;for(size_t i=0;i<S.st.size();i++)fprintf(f,"%s\t%d\n",S.st[i].id.c_str(),cnt[i]);fclose(f);fprintf(stderr,"[semantics] %zu entries\n",S.st.size());}
   if(flag(c,v,"--stats")){std::map<int,std::map<std::string,int>> q;for(auto&s:S.st)q[s.zone][s.role]++;for(auto&a:q){printf("zone %d:",a.first);for(auto&b:a.second)printf(" %s=%d",b.first.c_str(),b.second);printf("\n");}printf("structures %zu meshes %zu insts %zu lights %zu tris_unique %.2fM tris_inst %.2fM\n",S.st.size(),S.meshes.size(),S.insts.size(),S.lights.size(),S.triCount(false)*1e-6,S.triCount(true)*1e-6);}
   const char*cn=arg(c,v,"--cam");if(!cn)return 0;
-  if(nocloud){C.P.sigma=0;C.far.init(8,8,8,{-100,-5000,-100},{1,1,1});}
   C.mistOn=!flag(c,v,"--audit")&&!nocloud&&!flag(c,v,"--nomist");C.hazeOn=flag(c,v,"--haze");C.hazeB*=atof(arg(c,v,"--hazek","1"));
   Renderer R;if(noP||!strcmp(cn,"02_wide_noprincess")){R.hideSid.assign(S.st.size(),0);for(size_t i=0;i<S.st.size();i++)if(S.st[i].id.rfind("princess",0)==0)R.hideSid[i]=1;}
   R.init(S,W,C,sky,!flag(c,v,"--noterrain"));fprintf(stderr,"[init] %.1fs\n",el());

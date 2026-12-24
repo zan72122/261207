@@ -19,7 +19,7 @@ inline V4f h2v(const H4&h){__m128 f=_mm_cvtph_ps(_mm_loadl_epi64((const __m128i*
 inline H4 v2h(V4f v){H4 h;_mm_storel_epi64((__m128i*)&h,_mm_cvtps_ph(_mm_loadu_ps(&v.x),0));return h;}
 struct Puff{V3 c;float r;float a;}; // 蒸気の塊(中心・半径・濃さ)
 struct WakeCell{int16_t o[3];int16_t e;}; // 逆流写像の変位 ψ(x)-x（1/256 m）と蒸発量 e（1/4096）
-struct CloudParams{ float sigma=.115f; float A0=40,A1=17,A2=5.2f,A3=1.5f,A4=.42f; float L0=640,L0b=397,L1=149,L2=41,L3=11.3f,L4=3.1f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
+struct CloudParams{ float sigma=.19f; float A0=40,A1=17,A2=5.2f,A3=1.5f,A4=.42f; float L0=640,L0b=397,L1=149,L2=41,L3=11.3f,L4=3.1f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
 struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; NoiseTex bil,per;
   Grid3<int16_t> far,near; // 基底の符号つき距離 [1/16 m] 正=雲の中
   std::vector<float> top2,thk2,puf2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
@@ -27,7 +27,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; 
   Grid3<WakeCell> wake; bool hasWake=false; std::vector<Puff> puffs; Box3 puffBB; std::vector<std::vector<uint16_t>> puffBin;V3 pbLo;float pbC=6;int pbx=0,pby=0,pbz=0;
   bool mistOn=false, hazeOn=false; float mistAmt=1; float hazeB=2.6e-5f; Box3 mistBB;
   float yTop=1700,yBot=-420;
-  void build(const World&,const Sky&,const std::string&cache);
+  void build(const World&,const Sky&,const std::string&cache,bool lite=false);
   void buildWake(const std::string&cache); void buildPuffs();
   void solveLight(const std::vector<Light>&L,const std::string&cache);
   float map2(const std::vector<float>&m,float x,float z)const{float X=clampf((x-x2)/c2,0,n2-1.001f),Z=clampf((z-x2)/c2,0,n2-1.001f);int i=(int)X,j=(int)Z;float u=X-i,v=Z-j;const float*q=&m[(size_t)j*n2+i];return(q[0]*(1-u)+q[1]*u)*(1-v)+(q[n2]*(1-u)+q[n2+1]*u)*v;}

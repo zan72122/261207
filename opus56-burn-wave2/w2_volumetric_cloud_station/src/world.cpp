@@ -29,24 +29,25 @@ float World::deckTopFar(float x,float z)const{ // 広域: うねり＋対流細�
   float wave=sinf((x*.62f+z*.78f)/88.f+2.2f*gnoise2(x/1500,z/1500,seed+7));float big=gnoise2(x/4200,z/4200,seed+8);
   return -96+46*c1+20*c2+7*wave*sat(.5f+gnoise2(x/2600,z/2600,seed+9))+34*big; }
 float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqrtf(x*x+z*z);
+  t-=26*(1-smooth(120,620,d0));
   if(d0<4500){ float dist;float s=track->nearest({x,0,z},&dist);V3 q=track->at(s);
     float along=s-sStation; // 西(塔)方向が正
     float nz=.5f+.5f*gnoise2(s/60,3.3f,seed+21);
-    if(along>28){float up=q.y+lerp(3.2f,-9.f,smooth(420,1100,along))+3.f*nz-1.5f;up=lerp(up,-26.f,smooth(1500,2600,along)*.8f);up=lerp(-40.f,up,smooth(28,70,along));float w=lerp(30,46,nz)*(1+.6f*smooth(150,900,along));float k=1-smooth(w*.45f,w*2.6f,dist);float rise=up; t=lerp(t,std::max(t,rise),k);}
-    else if(along<-60){float up=q.y-13+7*nz;float w=26+16*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
-    float ds=sqrtf(sqr((x-1)/1.35f)+sqr(z+3));float k=1-smooth(16,95,ds);t=lerp(t,std::max(t,-15.5f),k); }
+    if(along>34){float up=q.y+lerp(.6f,-12.f,smooth(330,820,along))+2.6f*nz-1.3f;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));float w=lerp(11,18,nz)*(1+1.2f*smooth(170,700,along));float k=1-smooth(w*.55f,w*2.1f,dist);t=lerp(t,std::max(t,up),k);}
+    else if(along<-60){float up=q.y-15+7*nz;float w=20+14*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
+    float ds=sqrtf(sqr((x-1)/1.5f)+sqr(z+2));float k=1-smooth(7,30,ds);t=lerp(t,std::max(t,-19.f),k); }
   float th=terrainH(x,z);if(th>-420){t+=38*smooth(-320,-60,th-0.f)*(.6f+.8f*sat(.5f+gnoise2(x/500,z/500,seed+23)));}
   return t; }
-float World::deckThick(float x,float z)const{ float th=126+60*gnoise2(x/1700,z/1700,seed+14);
+float World::deckThick(float x,float z)const{ float th=112+52*gnoise2(x/1700,z/1700,seed+14);th*=1-.45f*(1-smooth(500,1500,sqrtf(sqr(x+250)+sqr(z+620))));
   // 切れ間: 主裂け目（駅の北北西）＋規則的に散る窓
   float wx=x+70*gnoise2(x/210,z/210,seed+15)+30*gnoise2(x/80,z/80,seed+16),wz=z+70*gnoise2(x/210,z/210,seed+17)+30*gnoise2(x/80,z/80,seed+18);
-  float e=ellipse(wx,wz,{-262,-640},-24,470,205);float g=1-smooth(.62f,1.12f,e);
-  e=ellipse(wx,wz,{190,-330},20,230,120);g=std::max(g,1-smooth(.6f,1.15f,e));
-  e=ellipse(wx,wz,{-330,190},60,260,130);g=std::max(g,1-smooth(.6f,1.15f,e));
-  e=ellipse(wx,wz,{260,330},-50,300,150);g=std::max(g,1-smooth(.6f,1.15f,e));
+  float e=ellipse(wx,wz,{-228,-548},-23,500,215);float g=1-smooth(.62f,1.12f,e);
+  e=ellipse(wx,wz,{250,-420},20,170,80);g=std::max(g,.8f*(1-smooth(.6f,1.15f,e)));
+  e=ellipse(wx,wz,{-330,190},60,200,90);g=std::max(g,1-smooth(.6f,1.15f,e));
+  e=ellipse(wx,wz,{280,350},-50,210,105);g=std::max(g,1-smooth(.6f,1.15f,e));
   float f1,f2;uint32_t id;worley2(wx/1500+.4f,wz/1500,seed+19,f1,f2,id);float open=h2f(hash32(id+5));if(open<.62f){float R=.17f+.16f*h2f(id);float gg=1-smooth(R*.7f,R*1.35f,f1);g=std::max(g,gg);} 
   float cov=gnoise2(wx/2400,wz/2400,seed+20);g=std::max(g,smooth(.34f,.52f,cov));
-  float dist=1e9;if(x*x+z*z<sqr(4500)){float s=track->nearest({x,0,z},&dist);float along=s-sStation;if(along>20){float w=lerp(62,34,smooth(300,900,along));g*=smooth(w*.7f,w*1.9f,dist);} float ds=sqrtf(x*x+sqr(z+3));g*=smooth(38,95,ds);} 
+  float dist=1e9;if(x*x+z*z<sqr(4500)){float s=track->nearest({x,0,z},&dist);float along=s-sStation;if(along>20){float w=lerp(23,28,smooth(300,900,along));g*=smooth(w*.7f,w*1.9f,dist);} float ds=sqrtf(x*x+sqr(z+3));g*=smooth(18,44,ds);} 
   float hT=terrainH(x,z);g*=1-smooth(-330,-120,hT);
   return lerp(th,-90.f,g); }
 void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13);

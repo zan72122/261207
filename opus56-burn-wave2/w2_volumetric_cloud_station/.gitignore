@@ -3,3 +3,5 @@ cache/
 *.raw
 *.o
 out/
+out_z*/
+out*/

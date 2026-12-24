@@ -41,7 +41,7 @@ void shadeMat(const Scene&S,const World&W,Surf&s,float){
     V3 P=s.P;float h=P.y;float n1=fbm3(P*.0021f,4),n2=fbm3(P*.013f+V3(7),4),n3=s.fp<6?fbm3(P*.09f,4):0;float n4=s.fp<.9f?fbm3(P*.55f,3):0;
     V3 g(0,0,0);float f3=1-smooth(2,6,s.fp),f4=1-smooth(.3f,.9f,s.fp),f2=1-smooth(12,40,s.fp);auto gr=[&](float f,float a){V3 q=P*f;float e=.35f;float c=fbm3(q,4);return V3(fbm3(q+V3(e,0,0),4)-c,0,fbm3(q+V3(0,0,e),4)-c)*(-a/e);};if(f2>0)g+=gr(.02f,.42f)*f2;if(f3>0)g+=gr(.11f,.40f)*f3;if(f4>0)g+=gr(.7f,.30f)*f4;V3 Ng=s.N;float sl=Ng.y;float rockiness=smooth(.86f,.62f,sl+.10f*n2+.07f*n3);s.N=norm(s.N+g*(.35f+.9f*rockiness));
     float st=W.shadeT(P.x,P.z);float fl=W.flowAt(P.x,P.z);
-    float strat=sinf((h+34*n1+9*n2)*.085f)*.5f+.5f;V3 rock=lerp(lerp(oklch(.46f,.028f,55),oklch(.36f,.024f,285),strat),oklch(.56f,.035f,70),sat(.5f+n3)*.6f);rock*=(.86f+.35f*n4+.2f*n3);
+    float strat=sat(.5f+.9f*fbm3(V3(P.x*.0016f+n2*.5f,(h+60*n1)*.022f,P.z*.0016f),4));V3 rock=lerp(lerp(oklch(.46f,.028f,55),oklch(.36f,.024f,285),strat),oklch(.56f,.035f,70),sat(.5f+n3)*.6f);rock*=(.86f+.35f*n4+.2f*n3);
     float line=180+210*n1+70*n2;float snow=smooth(line-90,line+130,h)*smooth(.50f,.72f,sl+.13f*n2+.05f*n3+.0002f*(h-line));snow=std::max(snow,smooth(.55f,.8f,sl)*smooth(line-420,line-60,h)*smooth(6,22,fl)*.85f); // 沢筋の残雪
     float veg=smooth(line+60,line-180,h)*smooth(.60f,.80f,sl+.1f*n2);V3 gc=lerp(lerp(oklch(.40f,.075f,140),oklch(.50f,.085f,118),sat(.5f+n2)),oklch(.55f,.075f,82),sat(n1*1.2f+.1f)*.6f);gc*=(.85f+.4f*n3+.25f*n4);
     V3 sn=lerp(oklch(.955f,.012f,75),oklch(.90f,.030f,245),smooth(.05f,.9f,st)); // 長く陰った雪ほど青く凍る
