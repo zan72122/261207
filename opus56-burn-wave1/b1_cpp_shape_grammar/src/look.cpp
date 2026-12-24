@@ -22,12 +22,14 @@ void lights(Scene&s,bool water){
   if(water){ // finishing pass, allowed only after the background audit: extinction, glow of the water column, focused sunlight, shafts
     s.water=true;float ws=E("WS",.13f);s.waterSig=vec3(E("WR",.0064f),E("WG",.0028f),E("WB",.0020f))*ws;
     float gl=E("GL",.55f);s.waterGlow=[gl](vec3,vec3 d){float y=d.y;vec3 k=mix(lightcol(.075f,226,.42f),lightcol(.065f,212,.68f),smooth(-.05f,.55f,y));k=mix(k,lightcol(.075f,266,.22f),smooth(.02f,-.45f,y));return (k+lightcol(.05f,120,.30f)*std::pow(sat(dot(d,normalize(vec3(-.55f,.78f,.28f)))),6.f))*gl;};
-    auto fine=std::make_shared<CausticMap>(),big=std::make_shared<CausticMap>();fine->build(1024,11.f,3.6f,.105f,3,26,34,11,s.sun.dir);big->build(512,150.f,58.f,.060f,3,22,26,29,s.sun.dir);vec3 sd=s.sun.dir;float ca=E("CA",.70f),cf=E("CF",.04f),cw=E("CW",.10f);
+    auto fine=std::make_shared<CausticMap>(),big=std::make_shared<CausticMap>();fine->build(1024,11.f,3.6f,.105f,3,26,34,11,s.sun.dir);big->build(512,150.f,58.f,.060f,3,22,26,29,s.sun.dir);vec3 sd=s.sun.dir;float ca=E("CA",.70f),cf=E("CF",.04f),cw=E("CW",.10f),wf=E("WF",1.f);
     float ox=E("SHX",72.f),oz=E("SHZ",90.f);auto proj=[sd](vec3 p){float t=(40.f-p.y)/sd.y;return vec2(p.x+sd.x*t,p.z+sd.z*t);};
     // shafts: where the swell gathers the light into a few broad columns; the same field brightens the ground at their feet
     float sc=E("SHS",30.f),lo=E("SHL",.27f),hi=E("SHH",.48f);auto shaft=[=](vec2 q){q=q+vec2(ox,oz);float a=noise(vec3(q.x/sc,3.7f,q.y/sc));a=smooth(lo,hi,a);return a<=0?0.f:a*(.35f+1.1f*smooth(-.25f,.45f,noise(vec3(q.x/5.5f,8.1f,q.y/5.5f))));};
     // the fine net lies on floors, roads and low roofs near the camera; on walls, high roofs and far away a single stretched line would read as a scratch, so only the broad pattern stays there
-    s.sunFlag=[=](vec3 p,vec3 n){vec2 q=proj(p);float b=big->at(q.x,q.y),w=ca*mix(cw,1.f,smooth(.35f,.85f,n.y))*mix(1.f,cf,smooth(5.f,13.f,p.y))*mix(1.f,cf,smooth(30.f,90.f,-p.z)),a=w>.01f&&n.y!=0?fine->at(q.x,q.y):1.f;return mix(1.f,std::min(a,5.f),w)*mix(1.f,std::min(b,3.f),.45f)*(.94f+.45f*shaft(q));};
+    s.sunFlag=[=](vec3 p,vec3 n){vec2 q=proj(p);float b=big->at(q.x,q.y),w=ca*mix(cw,1.f,smooth(.35f,.85f,n.y))*mix(1.f,cf,smooth(5.f,13.f,p.y))*mix(1.f,cf,smooth(30.f,90.f,-p.z)),a=w>.01f&&n.y!=0?fine->at(q.x,q.y):1.f;float r=mix(1.f,std::min(a,5.f),w)*mix(1.f,std::min(b,3.f),.45f)*(.94f+.45f*shaft(q));
+      // high walls near the camera get plain sunlight: a boost there turns the gap between the shadows of two pearls into a white drip
+      return dot(n,n)>.25f?mix(r,1.f,wf*(1-smooth(.35f,.85f,n.y))*smooth(4.f,8.f,p.y)*(1-smooth(30.f,90.f,-p.z))):r;};
     s.haze=E("HZ",.024f);s.hazeCol=oklch(.93f,.045f,205);s.hazeFar=300;s.hazeSamples=2;s.hazeG=E("HG",.45f);float base=E("HB",.012f);
     s.hazeDens=[=](vec3 p){return (base+shaft(proj(p)))*smooth(-8.f,10.f,p.y)*mix(.35f,1.f,smooth(4.f,45.f,-p.z));};}
   s.env=[](vec3 d){float y=d.y;vec3 top=lightcol(.060f,212,1.05f),hor=lightcol(.085f,228,.60f),low=lightcol(.070f,285,.20f);vec3 k=y>0?mix(hor,top,std::pow(sat(y),.6f)):mix(hor,low,smooth(0,.35f,-y));

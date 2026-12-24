@@ -50,7 +50,9 @@ rule Shrine { [ at(SX,SY,SZ) face(0,5)
     ring(n=6,r=2.95,a0=30,a1=330) { column(h=4.9,r=.21,style=1,cap=0,mat="marble_white") [ move(0,4.9,0) cyl(r=.42,h=.22,mat="gold") move(0,.22,0) ball(r=.34,mat="pearl_pink") ] }
     # canopy: six ribs that carry one enormous scallop
     for q=0..5 { a=30+60*q path RB { for u=0..8 { p(2.95*cos(u*11)*sin(a),5.0+1.9*sin(u*11),2.95*cos(u*11)*cos(a)) } } sweep RB(r=.10,mat="gold") }
-    for q=0..5 { [ roty(60*q) move(0,5.05,2.75) rotx(-40) scallop(w=2.5,cup=.20,mat=sel(q,"roof_rose","pearl_pink")) ] } [ move(0,6.85,0) ball(r=.52,mat="pearl_gold") move(0,.45,0) finial(h=1.3,style="star") ]
+    # a gold beam from capital to capital (ends inside the gold discs, y 4.92-5.10) with a boss in the middle that holds the hinge plate of the scallop
+    for q=0..5 { [ roty(60*q) move(0,0,2.555) [ move(0,4.92,0) box(w=2.35,h=.18,d=.18,b=.035,mat="gold") ] move(0,4.90,-.02) box(w=1.02,h=.31,d=.30,b=.05,mat="gold") ] }
+    for q=0..5 { [ roty(60*q) move(0,4.94,2.42) rotx(-40) scallop(w=2.5,cup=.20,mat=sel(q,"roof_rose","pearl_pink")) ] } [ move(0,6.85,0) ball(r=.52,mat="pearl_gold") move(0,.45,0) finial(h=1.3,style="star") ]
     MotherShell() tag("hero","母なる真珠の祠")
     [ move(0,1.85,-1.0) light(r=.05,power=8,h=55,c=.07) ] for q=-1..1 step 2 { [ move(q*2.2,0,2.6) Post(1.6,350,6) tag("small","祠の灯") ] [ move(q*1.35,.0,2.75) urn(h=.6,mat="pearl_pink") tag("small","供えの壺") ] } ] }
 rule MotherShell { [ lathe(n=96,rib=15,amp=.05,scallop=1,mat="marble_white",smooth=3) { p(1.25,-.02) p(1.20,.10) p(.72,.22) p(.52,.42) p(.70,.62) p(1.05,.74) } ] [ move(0,.40,0) torus(r=.56,r2=.07,mat="gold") ]
