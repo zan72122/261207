@@ -23,7 +23,7 @@ static Mesh springStrip(const Coils&c,double phi0,float y0,float y1){ // 丸縁�
   return m;}
 // 底板：共有材質 barrelFloor() と同じ「巻き跡」の規則を、解いた帯の間隔・束の位置・通し角（継ぎ目なし）で写す
 static int coilFloor(World&W,const Coils&co){static const float q=(float)co.q;static const float r1=(float)co.r(co.Ni),r2=(float)co.r(co.Ni+co.TB);Material M;M.name="z2.coilFloor";M.eval=[](const Hit&h,Surf&s){
-    float r=std::sqrt(h.po.x*h.po.x+h.po.z*h.po.z),a=std::atan2(h.po.z,h.po.x)/(2*PI);float n=noise(h.po*1.3f)*.5f+noise(h.po*5.f)*.25f;s.base=oklch(.90f,.070f,80)*(1+.07f*n);s.metal=.66f;s.rough=.25f+.06f*n;float tn=smooth(.05f,.75f,.35f+.9f*n);s.base*=mix(vec3(1),oklch(.74f,.050f,62)*1.55f,tn*.35f);
+    float r=std::sqrt(h.po.x*h.po.x+h.po.z*h.po.z),a=std::atan2(h.po.z,h.po.x)/(2*PI);float n=noise(h.po*1.3f)*.5f+noise(h.po*5.f)*.25f;s.base=oklch(.91f,.072f,68)*(1+.07f*n);s.metal=.52f;s.rough=.25f+.06f*n;float tn=smooth(.05f,.75f,.35f+.9f*n);s.base*=mix(vec3(1),oklch(.74f,.050f,62)*1.55f,tn*.35f);
     // 時計師のペルラージュ（輪に並べた小さな円い磨き目）。磨き目ごとに光の筋の向きが少しずつ違う
     if(h.pix<.09f){const float w=.135f,rd=.104f;float k=1-smooth(.02f,.09f,h.pix),bl=1e9f,bu=0,bv=0;int ro0=(int)std::floor(r/w);for(int dr=1;dr>=-1&&bl>1e8f;dr--){int ro=ro0+dr;if(ro<3)continue;int nn=std::lround(2*PI*(ro+.5f));float tt=a*nn+.5f*(ro&1);int c0=(int)std::floor(tt);for(int dc=1;dc>=-1;dc--){float fu=(tt-(c0+dc)-.5f)*2*PI*r/nn,fv=r-(ro+.5f)*w,l=std::sqrt(fu*fu+fv*fv);if(l<rd){bl=l;bu=fu;bv=fv;break;}}}
       if(bl<1e8f){float ph=2*(std::atan2(bv,bu)+a*2*PI);s.base*=1+k*(.13f*std::cos(ph)*smooth(0,.04f,bl)-.17f*smooth(rd-.012f,rd,bl));s.rough+=k*.04f*std::sin(ph);if(h.pix<.004f)s.base*=1+.05f*std::sin(bl*900);}}

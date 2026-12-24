@@ -24,7 +24,7 @@ int punt(World&W,int v); int rowboat(World&W,int v); int person(World&W,int v); 
 int bollard(World&W); int reeds(World&W,int v); int lily(World&W,int v); int laundry(World&W,int v); int fishrod(World&W); int hay(World&W,int v); int stile(World&W); int cabbage(World&W,int v); int beanpole(World&W); int bell(World&W); int milestone(World&W); int basket(World&W,int v); int beehive(World&W,int v); int swan(World&W);
 void steamer(World&W,const std::string&id,vec3 p,float yaw,int axle);
 Bin houseBin(World&W,int seed,int lod);  // この区画の家（色と形を散らす）
-int houseObj(World&W,int k,int lod); vec2 houseSize(int k); constexpr int NHOUSE=16;
+int houseObj(World&W,int k,int lod); vec2 houseSize(int k); float doorX(int k); /* 正面での玄関の x */ constexpr int NHOUSE=16;
 int tree(World&W,int k,int lod);         // 木の試作品 0..15
 void treeAt(World&W,int k,float x,float z,float sc,Rng&r); // 主カメラからの距離で lod を選ぶ
 int lodAt(vec3 p); // 0..3
