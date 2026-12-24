@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>魔法のドレスの試着室 — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.22 .05 295); font: 14px/1.5 system-ui, sans-serif; color: oklch(.97 .01 80); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, oklch(.20 .06 295 / .35) 100%); }
+  #ui { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: max-content; max-width: 96vw; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .row span { font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.15 .05 295); }
+  button { border: 0; border-radius: 999px; padding: 7px 13px; font: inherit; cursor: pointer; color: oklch(.97 .01 80); background: oklch(.34 .06 300 / .72); backdrop-filter: blur(6px); }
+  button.on { background: oklch(.55 .10 75 / .93); }
+  #msg[hidden] { display: none; }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px; pointer-events: none; }
+  #prog { width: min(280px, 70vw); height: 5px; border-radius: 3px; background: oklch(.40 .05 295); overflow: hidden; margin: auto; }
+  #prog i { display: block; height: 100%; width: 0; background: oklch(.84 .10 80); }
+  #help { position: fixed; left: 10px; top: 8px; font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.15 .05 295); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="help">ドラッグ:回転 ／ ホイール・ピンチ:拡大縮小 ／ 右ドラッグ・2本指:移動</div>
+<div id="ui">
+  <div class="row" id="views"></div>
+  <div class="row" id="gown"><span>本人のドレス</span></div>
+  <div class="row" id="depth"><span>鏡の反射回数</span></div>
+</div>
+<div id="msg"><div id="msgt">読み込み中…</div><div id="prog"><i></i></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const $ = id => document.getElementById(id);
+const fail = e => { $('msgt').textContent = '表示できませんでした: ' + (e?.message || e); $('prog').hidden = true; console.error(e); };
+const touch = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, stencil: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+renderer.autoClear = false;
+const BG = new THREE.Color().setRGB(.028, .018, .045);
+renderer.setClearColor(BG, 1);
+const camera = new THREE.PerspectiveCamera(35.5, 1, .02, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = .15; controls.maxDistance = 5.2;
+controls.screenSpacePanning = true; controls.zoomToCursor = false;
+
+// ---- room frame (same numbers as room.cpp) ----
+const S = 5.2, a0 = (45 + 1.5) * Math.PI / 180;
+const K = new THREE.Vector3(.03, 0, -1.92), A = new THREE.Vector3(Math.cos(a0), 0, Math.sin(a0)), B = new THREE.Vector3(-Math.sin(a0), 0, Math.cos(a0));
+function keepInRoom() {
+  const p = camera.position.clone().sub(K);
+  const a = THREE.MathUtils.clamp(p.dot(A), .12, S - .12), b = THREE.MathUtils.clamp(p.dot(B), .12, S - .12);
+  camera.position.copy(K).addScaledVector(A, a).addScaledVector(B, b); camera.position.y = THREE.MathUtils.clamp(p.y, .08, 3.15);
+  const t = controls.target.clone().sub(K);
+  const ta = THREE.MathUtils.clamp(t.dot(A), .2, S - .2), tb = THREE.MathUtils.clamp(t.dot(B), .2, S - .2), ty = THREE.MathUtils.clamp(t.y, .05, 3);
+  controls.target.copy(K).addScaledVector(A, ta).addScaledVector(B, tb); controls.target.y = ty;
+}
+
+// ---- view-dependent touches on top of the baked colours (lights are the original key / rim / violet positions) ----
+const shared = { uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() } };
+const LOOK = { // [gloss power, gloss strength, fresnel strength, tint toward base colour]
+  gold: [60, .9, .35, 1], silver: [90, .9, .4, .4], satin: [18, .14, .06, .6], bodiceSatin: [22, .12, .05, .6], piping: [30, .2, .08, .6],
+  skin: [28, .035, .025, .2], sclera: [260, .5, .05, 0], cornea: [900, 2.5, .04, 0], pearl: [70, .5, .25, .3], petal: [10, .05, .10, .7],
+  crystal: [140, 1.6, .8, 0], gem: [120, 1.4, .6, .5], iceShard: [90, 1.0, .55, .2], iceGem: [120, 1.5, .8, .2], frost: [50, .6, .35, .2], hoarfrost: [30, .9, .3, .2],
+  starSequin: [45, 1.2, .4, .5], goldThread: [50, .8, .3, 1], thread: [20, .2, .1, .6], floor: [260, .18, 0, 0], spandrel: [40, .10, .05, .3],
+};
+function decorate(mat, look) {
+  const [pw, k, fr, tint] = look;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, shared);
+    sh.vertexShader = 'uniform mat4 uInv;\nvarying vec3 vRP;\nvarying vec3 vRN;\n' + sh.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+      mat4 mm = modelMatrix; vec3 rn = normal;
+      #ifdef USE_INSTANCING
+        mm = modelMatrix * instanceMatrix;
+      #endif
+      vRP = (uInv * mm * vec4(position, 1.0)).xyz; vRN = normalize(mat3(uInv) * mat3(mm) * rn);`);
+    sh.fragmentShader = 'uniform vec3 uCam;\nvarying vec3 vRP;\nvarying vec3 vRN;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 V = normalize(uCam - vRP), N = normalize(vRN); if (dot(N, V) < 0.0) N = -N;
+      vec3 sp = vec3(0.0);
+      vec3 L1 = normalize(vec3(-1.45, 2.75, 2.35) - vRP), L2 = normalize(vec3(1.35, 2.95, -0.35) - vRP), L3 = normalize(vec3(-1.9, 2.75, 0.45) - vRP), L4 = normalize(vec3(0.0, 2.5, 1.0) - vRP);
+      sp += vec3(1.0, 0.93, 0.82) * pow(max(dot(N, normalize(L1 + V)), 0.0), ${pw.toFixed(1)});
+      sp += vec3(1.0, 0.78, 0.45) * pow(max(dot(N, normalize(L2 + V)), 0.0), ${pw.toFixed(1)}) * 0.7;
+      sp += vec3(0.62, 0.50, 1.0) * pow(max(dot(N, normalize(L3 + V)), 0.0), ${pw.toFixed(1)}) * 0.5;
+      sp += vec3(1.0, 0.85, 0.6) * pow(max(dot(N, normalize(L4 + V)), 0.0), ${pw.toFixed(1)}) * 0.4;
+      float F = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+      vec3 tc = mix(vec3(1.0), outgoingLight / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.05), ${tint.toFixed(2)});
+      vec3 add = sp * tc * ${k.toFixed(3)} + F * ${fr.toFixed(3)} * mix(vec3(0.20, 0.14, 0.32), vec3(0.75, 0.55, 0.32), clamp(reflect(-V, N).y + 0.5, 0.0, 1.0)) * tc;
+      outgoingLight += add;
+      diffuseColor.a = clamp(diffuseColor.a + dot(add, vec3(0.33)), 0.0, 1.0);
+      #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'look' + look.join(',');
+}
+const uPx = { value: 1000 };
+function dustMaterial(size) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uPx, uSize: { value: size } },
+    vertexShader: `attribute vec3 color; varying vec3 vC; uniform float uPx, uSize;
+      void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
+        float h = fract(sin(dot(position, vec3(127.1,311.7,74.7))) * 43758.5453); gl_PointSize = max(1.0, uSize * (0.45 + 1.6*h*h*h) * uPx / -mv.z); }`,
+    fragmentShader: `varying vec3 vC; void main(){ vec2 q = gl_PointCoord*2.0-1.0; if(dot(q,q)>1.0) discard; gl_FragColor = vec4(vC * (1.15 - 0.3*dot(q,q)), 1.0);
+      #include <colorspace_fragment>
+    }`,
+  });
+}
+
+// ---- scene assembly ----
+const world = new THREE.Group(); world.matrixAutoUpdate = false;
+const scene = new THREE.Scene(); scene.add(world);
+const groups = {}; const mats = new Set(); let floor, mirrors = [], info;
+
+// ---- portals (mirrors and the polished floor) ----
+const portalScene = new THREE.Scene(); const portalCam = camera;
+const quadGeo = new THREE.PlaneGeometry(1, 1);
+const portalMesh = new THREE.Mesh(quadGeo); portalMesh.matrixAutoUpdate = false; portalMesh.frustumCulled = false; portalScene.add(portalMesh);
+const P = o => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, toneMapped: false, ...o });
+const mStencil = P({ colorWrite: false, depthWrite: false, stencilZPass: THREE.IncrementStencilOp });
+const mWipe = new THREE.ShaderMaterial({ side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, depthFunc: THREE.AlwaysDepth,
+  uniforms: { uC: { value: BG } }, vertexShader: 'void main(){ gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*0.9999999; }',
+  fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC,1.0);\n #include <colorspace_fragment>\n }' });
+// after the reflection: multiply by the glass tint and put the mirror's own depth back
+const mTint = P({ depthFunc: THREE.AlwaysDepth, depthWrite: true, stencilZPass: THREE.DecrementStencilOp, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, transparent: true });
+mTint.color.setRGB(.80, .835, .815);
+const mDim = P({}); mDim.color.setRGB(.06, .036, .058);
+let mFloorOver;
+
+function portalDraw(mat, level) { mat.stencilRef = level; portalMesh.material = mat; renderer.render(portalScene, portalCam); }
+const tmpV = new THREE.Vector3();
+function onScreen(M) { // conservative: is any part of the transformed quad possibly in view?
+  let out = [0, 0, 0, 0, 0];
+  for (const [x, y] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) {
+    tmpV.set(x, y, 0).applyMatrix4(M).applyMatrix4(camera.matrixWorldInverse);
+    const v = new THREE.Vector4(tmpV.x, tmpV.y, tmpV.z, 1).applyMatrix4(camera.projectionMatrix);
+    if (v.x < -v.w) out[0]++; if (v.x > v.w) out[1]++; if (v.y < -v.w) out[2]++; if (v.y > v.w) out[3]++; if (v.w < camera.near) out[4]++;
+  }
+  return !out.includes(4);
+}
+let maxDepth = touch ? 1 : 2, baseState = 0;
+function setPass(R, state, level, showFloor) {
+  world.matrix.copy(R); world.matrixWorldNeedsUpdate = true;
+  shared.uInv.value.copy(R).invert(); shared.uCam.value.copy(camera.position).applyMatrix4(shared.uInv.value);
+  for (let i = 0; i < 4; i++) groups['s' + i].visible = i === state;
+  floor.visible = showFloor;
+  for (const m of mats) m.stencilRef = level;
+}
+function drawView(R, state, level, from, limit) {
+  const floorRefl = level === 0 && maxDepth > 0;
+  setPass(R, state, level, !floorRefl);
+  camera.layers.set(0); renderer.render(scene, camera); camera.layers.enableAll();
+  const camRoom = camera.position.clone().applyMatrix4(R.clone().invert());
+  for (let i = 0; i < mirrors.length; i++) {
+    const m = mirrors[i];
+    if (i === from || camRoom.clone().sub(m.c).dot(m.n) <= 0) continue;
+    const M = R.clone().multiply(m.quad);
+    if (!onScreen(M)) continue;
+    portalMesh.matrix.copy(M); portalMesh.matrixWorldNeedsUpdate = true;
+    if (level >= limit) { mDim.stencilRef = level; portalDraw(mDim, level); continue; }
+    portalDraw(mStencil, level);
+    portalDraw(mWipe, level + 1);
+    drawView(R.clone().multiply(m.refl), (state + m.adv) & 3, level + 1, i, limit);
+    portalMesh.matrix.copy(M); portalMesh.matrixWorldNeedsUpdate = true;
+    portalDraw(mTint, level + 1);
+  }
+  if (floorRefl) {
+    const M = R.clone().multiply(floorQuad);
+    portalMesh.matrix.copy(M); portalMesh.matrixWorldNeedsUpdate = true;
+    portalDraw(mStencil, level);
+    portalDraw(mWipe, level + 1);
+    setPass(R.clone().multiply(floorReflect), state, level + 1, false);
+    renderer.render(scene, camera);
+    // the floor itself, slightly translucent, over its own reflection
+    setPass(R, state, level + 1, true);
+    mFloorOver.stencilRef = level + 1;
+    camera.layers.set(2); renderer.render(scene, camera); camera.layers.enableAll();
+    portalMesh.matrix.copy(M); portalMesh.matrixWorldNeedsUpdate = true;
+    portalDraw(floorRest, level + 1);
+  }
+  setPass(R, state, level, !floorRefl);
+  camera.layers.set(1); renderer.render(scene, camera); camera.layers.enableAll();
+}
+const floorRest = P({ colorWrite: false, depthWrite: false, depthTest: false, stencilZPass: THREE.DecrementStencilOp });
+const floorReflect = new THREE.Matrix4().makeScale(1, -1, 1);
+let floorQuad;
+
+function render() { renderer.clear(true, true, true); camera.updateMatrixWorld(); drawView(new THREE.Matrix4(), baseState, 0, -1, maxDepth); }
+
+// ---- UI ----
+const VIEWNAMES = { full: '全景', princess: 'プリンセス', face: '顔', hems: '裾', star: '星屑', petal: '花びら', ice: '氷' };
+let current = 'full', viewAspect = 16 / 9, viewFov = 35.5;
+function applyFov() { const a = camera.aspect; let f = viewFov; if (a < viewAspect) f = Math.min(72, 2 * Math.atan(Math.tan(viewFov * Math.PI / 360) * Math.min(viewAspect / a, 2.2)) * 180 / Math.PI); camera.fov = f; camera.updateProjectionMatrix(); }
+function setView(name) {
+  const v = info.views[name]; current = name; viewAspect = v.aspect; viewFov = v.fov;
+  const pos = new THREE.Vector3(...v.pos), at = new THREE.Vector3(...v.at);
+  if (['star', 'petal', 'ice'].includes(name)) { // telephoto into the mirrors: the orbit target is the mirrored figure
+    const d = at.clone().sub(pos).normalize();
+    at.copy(pos).addScaledVector(d, { star: 6.0, petal: 6.0, ice: 7.6 }[name]); controls.maxDistance = 9;
+  } else controls.maxDistance = 5.2;
+  camera.position.copy(pos); controls.target.copy(at); applyFov(); controls.update();
+  for (const b of $('views').children) b.classList.toggle('on', b.dataset.k === name);
+}
+const tele = () => ['star', 'petal', 'ice'].includes(current);
+function button(parent, label, key, fn) { const b = document.createElement('button'); b.textContent = label; b.dataset.k = key; b.onclick = fn; $(parent).appendChild(b); return b; }
+function setGown(i) { baseState = i; for (const b of $('gown').querySelectorAll('button')) b.classList.toggle('on', +b.dataset.k === i); }
+function setDepth(i) { maxDepth = i; for (const b of $('depth').querySelectorAll('button')) b.classList.toggle('on', +b.dataset.k === i); }
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; uPx.value = h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); applyFov(); }
+addEventListener('resize', resize);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+loader.load('scene.glb', gltf => {
+  try {
+    info = gltf.parser.json.asset.extras;
+    for (const sc of gltf.scenes) for (const g of [...sc.children]) { groups[g.name] = g; world.add(g); }
+    const done = new Map();
+    world.traverse(o => {
+      if (o.isPoints) {
+        const n = o.material.name || '';
+        o.material = dustMaterial(n === 'ceilingStar' ? .010 : n === 'grain' ? .0022 : .0015);
+        o.material.stencilWrite = true; o.material.stencilFunc = THREE.EqualStencilFunc; mats.add(o.material); return;
+      }
+      if (!o.isMesh) return;
+      o.frustumCulled = !o.isInstancedMesh;
+      const src = o.material, name = src.name.split('_')[0];
+      let m = done.get(src);
+      if (!m) {
+        m = src.clone(); m.name = src.name; m.side = THREE.DoubleSide; m.stencilWrite = true; m.stencilFunc = THREE.EqualStencilFunc;
+        if (name === 'floor') { floor = o; }
+        else if (LOOK[name]) decorate(m, LOOK[name]);
+        if (name === 'cornea') { m.transparent = true; m.depthWrite = false; m.opacity = .05; m.vertexColors = false; m.color.setRGB(.8, .85, .9); }
+        if (name === 'crystal' || name === 'iceGem') { m.transparent = true; m.depthWrite = false; m.opacity = .6; }
+        done.set(src, m); mats.add(m);
+      }
+      o.material = m;
+      if (name === 'floor') floor = o;
+      if (m.transparent) o.layers.set(1);
+    });
+    // floor drawn over its reflection (layer 2 only for that pass)
+    floor.layers.enable(2);
+    mFloorOver = floor.material; mFloorOver.transparent = false;
+    mFloorOver.blending = THREE.CustomBlending; mFloorOver.blendSrc = THREE.ConstantAlphaFactor; mFloorOver.blendDst = THREE.OneMinusConstantAlphaFactor; mFloorOver.blendAlpha = .86;
+    mFloorOver.depthFunc = THREE.AlwaysDepth;
+    mirrors = info.mirrors.map(w => {
+      const c = new THREE.Vector3(...w.c), n = new THREE.Vector3(...w.n), u = new THREE.Vector3(...w.u);
+      const mid = c.clone().addScaledVector(u, w.w / 2); mid.y = w.h / 2;
+      const quad = new THREE.Matrix4().makeBasis(u.clone().multiplyScalar(w.w), new THREE.Vector3(0, w.h, 0), n).setPosition(mid);
+      const d = n.dot(c), x = n.x, y = n.y, z = n.z;
+      const refl = new THREE.Matrix4().set(1 - 2 * x * x, -2 * x * y, -2 * x * z, 2 * d * x, -2 * x * y, 1 - 2 * y * y, -2 * y * z, 2 * d * y, -2 * x * z, -2 * y * z, 1 - 2 * z * z, 2 * d * z, 0, 0, 0, 1);
+      return { c, n, adv: w.adv, quad, refl };
+    });
+    const fc = K.clone().addScaledVector(A, S / 2).addScaledVector(B, S / 2);
+    floorQuad = new THREE.Matrix4().makeBasis(A.clone().multiplyScalar(S), B.clone().multiplyScalar(S), new THREE.Vector3(0, 1, 0)).setPosition(fc);
+    for (const k of Object.keys(info.views)) button('views', VIEWNAMES[k], k, () => setView(k));
+    ['絹', '星屑', '花びら', '氷'].forEach((t, i) => button('gown', t, i, () => setGown(i)));
+    [0, 1, 2, 3].forEach(i => button('depth', String(i), i, () => setDepth(i)));
+    const q = new URLSearchParams(location.search);
+    resize(); setView(info.views[q.get('view')] ? q.get('view') : 'full'); setGown(+q.get('gown') || 0); setDepth(q.has('depth') ? +q.get('depth') : maxDepth);
+    $('msg').hidden = true;
+    renderer.setAnimationLoop(() => { controls.update(); if (!tele()) keepInRoom(); render(); });
+    window.viewer = { camera, controls, renderer, setView, setGown, setDepth, ready: true };
+  } catch (e) { fail(e); }
+}, e => { if (e.total) $('prog').firstElementChild.style.width = (100 * e.loaded / e.total) + '%'; }, fail);
+controls.addEventListener('start', () => { for (const b of $('views').children) b.classList.remove('on'); });
+</script>
+</body>
+</html>

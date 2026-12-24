@@ -71,7 +71,7 @@ static void exportMesh(const Mesh&m0,int mat,int st,const std::string&group,cons
   vec3 axis=gDress.axis;
   pfor(nv,[&](size_t i){if(pr[i]==~0u)return;Surf s=evalAt(m,mat,pr[i],co[i],st,X,vec4(.5f,.5f,0,0));vec3 q=X?X->pt(m.P[i]):m.P[i],n=normalize(X?X->nrm(m.N[i]):m.N[i]);
     if(twoSided(mt.name)){vec3 o=q-axis;o.y*=.3f;if(dot(n,o)<0)n=-n;}
-    bool skin=mt.name=="skin";vec3 c;if(mt.kind==MK::DIELECTRIC)c=vec3(.8f,.85f,.9f);else c=shade(s,q,n,st,i,skin?.25f:0);
+    bool skin=mt.name=="skin",eye=mt.name=="sclera";vec3 c;if(mt.kind==MK::DIELECTRIC)c=vec3(.8f,.85f,.9f);else if(eye){ /* catch light + fill, the original gives the eyes their own light */c=develop(s.base*(irradiance(q+n*.004f,n,st,i,nullptr,.6f)*1.2f+vec3(.22f)),EXPO);}else c=shade(s,q,n,st,i,skin?.25f:0);
     for(int k=0;k<3;k++){p.P[i*3+k]=q[k];p.N[i*3+k]=n[k];p.C[i*4+k]=c[k];}p.C[i*4+3]=mt.kind==MK::DIELECTRIC?.08f:(mt.thin?clampf(s.alpha,0.05f,1):1);
     vec2 uv=m.UV.size()>i?m.UV[i]:vec2();p.UV[i*2]=uv.x;p.UV[i*2+1]=uv.y;},256);
   for(auto&f:m.F)for(int k=0;k<3;k++)p.I.push_back(f[k]);emit(p);}
@@ -100,10 +100,10 @@ static void exportStrands(const Curves&c,int mat,const std::string&name,int keep
     for(int j=0;j<m;j++){vec3 x=q[j].xyz();vec3 T=normalize(q[std::min(m-1,j+1)].xyz()-q[std::max(0,j-1)].xyz());vec3 out=x-head;out.y*=.4f;vec3 N=out-T*dot(out,T);N=normalize(N);vec3 side=normalize(cross(T,N));
       float t=j/float(m-1);float w=q[j].w*widthMul*(j==m-1?.35f:1.f);
       Hit h;h.A=A;h.uv={mix(A.x,c.A[s.second-1].y,t),0};h.p=x;h.po=x;h.ns=N;h.ng=N;h.wo=normalize(VIEW-x);h.pix=.002f;h.T=T;h.curve=true;Surf sf;W->s.mats[mat].eval(h,sf);
-      vec3 col=sf.base;vec3 rad=col*irradiance(x,N,0,k*97+j,&T)*(shadeHair?1.15f:.8f);
+      vec3 col=sf.base;vec3 rad=col*irradiance(x,N,0,k*97+j,&T)*(shadeHair?vec3(1.85f,1.95f,1.9f):vec3(.8f));
       if(shadeHair){ // Kajiya-Kay style glint of the key and rim lights, seen from the main camera
         float sp=0;for(auto&L:W->s.quads){vec3 l=normalize(L.c-x),hv=normalize(l+h.wo);float th=dot(normalize(T+N*.12f),hv);sp+=std::pow(std::max(0.f,1-th*th),40.f)*sat(dot(N,l)+.3f)*lum(L.L)*L.area/(length2(L.c-x)+.3f);}
-        rad+=mix(col,vec3(lum(col)),.3f)*(sp*.16f);}
+        rad+=mix(col,vec3(lum(col)),.3f)*(sp*.26f);}
       vec3 cc=develop(rad,EXPO);
       for(int e=0;e<2;e++){size_t v=base[k]+j*2+e;vec3 pp=x+side*(w*(e?1:-1));for(int d=0;d<3;d++){p.P[v*3+d]=pp[d];p.N[v*3+d]=N[d];p.C[v*4+d]=cc[d];}p.C[v*4+3]=1;}}},16);
   for(int k=0;k<keep;k++)for(int j=0;j+1<np[k];j++){uint32_t a=base[k]+j*2;for(uint32_t x:{a,a+1,a+3,a,a+3,a+2})p.I.push_back(x);}
@@ -127,13 +127,15 @@ int main(int argc,char**argv){
         int k=curveNo++;if(k==0)exportStrands(g->cur,g->mat,"hair",6700,13,19.f,true);else if(k==1)exportStrands(g->cur,g->mat,"hairFront",1000,22,8.f,true);else exportStrands(g->cur,g->mat,"hairWisp",500,8,2.0f,true);}continue;}
     if(g->type==2){Part p;p.name=nm;p.mat=m.name;p.group=groupOf(g->states);p.kind="spheres";p.ch=3;int st=0;while(!(g->states>>st&1))st++;
       for(size_t i=0;i<g->sph.P.size();i++){vec4 s=g->sph.P[i];Hit h;h.p=s.xyz();h.po=h.p;h.ns=h.ng=h.no=normalize(VIEW-h.p);h.wo=h.ns;h.uv={(float)i,0};h.state=st;h.pix=.002f;Surf sf;m.eval(h,sf);
-        push3(p.P,s.xyz());p.M.push_back(s.w);vec3 c=lum(sf.emit)>0?develop(sf.base*.2f+sf.emit,EXPO):shade(sf,s.xyz()+h.ns*s.w,h.ns,st,i,.5f);push3(p.C,c);}
+        push3(p.P,s.xyz());p.M.push_back(s.w);vec3 c=lum(sf.emit)>0?develop(sf.base*.2f+sf.emit*(m.name=="grain"||m.name=="wakeDust"?.25f:1.f),EXPO):shade(sf,s.xyz()+h.ns*s.w,h.ns,st,i,.5f);push3(p.C,c);}
       emit(p);continue;}
     if(stateful(m.name)&&g->states==15){for(int s=0;s<4;s++)exportMesh(g->mesh,g->mat,s,"s"+std::to_string(s),nm);continue;}
     Mesh mm=g->mesh;if(m.name=="spandrel")mm=tess(mm,.05f);else if(m.name=="gold")mm=tess(mm,.16f);
     int st=0;while(!(g->states>>st&1))st++;exportMesh(mm,g->mat,st,groupOf(g->states),nm);}
   // instanced objects: prototype colour relative to its own mean; one baked colour per instance
   std::vector<std::vector<int>> by(S.objs.size());for(size_t i=0;i<S.insts.size();i++)by[S.insts[i].obj].push_back(i);
+  // eyeballs are baked per vertex (never instanced): the face is not reduced in any way
+  for(size_t o=0;o<S.objs.size();o++){if(by[o].empty()||S.mats[S.objs[o].g[0]->mat].name!="sclera")continue;int e=0;for(int i:by[o]){e++;int gn=0;for(auto&g:S.objs[o].g)exportMesh(g->mesh,g->mat,0,"common",S.mats[g->mat].name+"_eye"+std::to_string(e)+"_"+std::to_string(gn++),&S.insts[i].x);}by[o].clear();}
   for(size_t o=0;o<S.objs.size();o++){if(by[o].empty())continue;int gn=0;for(auto&g:S.objs[o].g){gn++;const Material&m=S.mats[g->mat];
     Mesh mm;if(g->type==2){mm=lathe({{1e-5f,-1},{.7f,-.7f},{1,0},{.7f,.7f},{1e-5f,1}},8);Mesh b;for(auto s:g->sph.P){Mesh c=mm;for(auto&q:c.P)q=s.xyz()+q*s.w;c.normals();b.append(c);}mm=b;}else mm=g->mesh;
     if(mm.N.size()!=mm.P.size())mm.normals();

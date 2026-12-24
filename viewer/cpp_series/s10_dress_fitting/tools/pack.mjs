@@ -33,8 +33,9 @@ for (const p of parts) {
 
 // ---------------------------------------------------------------- where is the face?
 const eyes = [];
-for (const p of parts) if (p.mat === 'sclera') for (let i = 0; i < p.M.length; i += 12) eyes.push([p.M[i + 9], p.M[i + 10], p.M[i + 11]]);
+for (const p of parts) if (p.mat === 'sclera') for (let i = 0; i < p.P.length; i += 3) eyes.push([p.P[i], p.P[i + 1], p.P[i + 2]]);
 const eye = [0, 1, 2].map(k => eyes.reduce((s, e) => s + e[k], 0) / eyes.length);
+if (!eyes.length) throw new Error('eyeballs not found');
 const isFace = (P, a) => P[a * 3 + 1] > eye[1] - 0.19 && Math.hypot(P[a * 3] - eye[0], P[a * 3 + 2] - eye[2]) < 0.17;
 
 // ---------------------------------------------------------------- simplify (indices only, then compact)
@@ -146,6 +147,7 @@ function material(name, alpha) {
   if (!matIdx.has(key)) {
     const m = { name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 }, doubleSided: true, extensions: { KHR_materials_unlit: {} } };
     if (alpha) m.alphaMode = 'BLEND';
+    if (name === 'cornea') { m.alphaMode = 'BLEND'; m.pbrMetallicRoughness.baseColorFactor[3] = 0.06; }
     if (name === 'floor') m.pbrMetallicRoughness.baseColorTexture = { index: texFloor };
     if (name === 'lace') { m.alphaMode = 'BLEND'; m.pbrMetallicRoughness.baseColorTexture = { index: texLace, extensions: { KHR_texture_transform: { scale: [1000 / 6.2, 1] } } }; }
     matIdx.set(key, json.materials.push(m) - 1);
