@@ -17,7 +17,7 @@ def text(m,M,s,h,mat='gold_paint',dep=.022,gap=.24,sw=.15):
     return L
 def garland2(m,a,b,sag=.25,r=.062,dens=520,seed=1,L=None,bulb=.013,spd='tungsten',Lv=110,berry=True,dense=0,ends=(0,0)):
     """密な短い針葉の花綱: 芯は見えない。灯りは小さく、実は疎らに。dense=1m あたり足す葉、ends=すぼめる端(監査5回目 E1-402)"""
-    n=22 if not dense else 43;P=catenary(a,b,sag,n);ln=np.linalg.norm(np.diff(P,axis=0),axis=1).sum();rng=np.random.default_rng(seed);TP=lambda t:np.clip(np.minimum((t if ends[0] else t*0+1)*ln,((1-t) if ends[1] else t*0+1)*ln)/.20,.04,1)**.75   # 自由な端は 20cm かけて枝先の細さへ
+    n=22;P=catenary(a,b,sag,n);ln=np.linalg.norm(np.diff(P,axis=0),axis=1).sum();rng=np.random.default_rng(seed);TP=lambda t:np.clip(np.minimum((t if ends[0] else t*0+1)*ln,((1-t) if ends[1] else t*0+1)*ln)/.20,.04,1)**.75   # 自由な端は 20cm かけて枝先の細さへ
     m.tube(P,r*.50*(1+.10*np.sin(np.arange(n)*1.05+seed))*TP(np.linspace(0,1,n)) if dense else r*.62*(1+.16*np.sin(np.arange(n)*2.1+seed)),'street_wreathcore' if dense else 'fir',n=7);k=int(ln*dens);t=rng.random(k);p=np.stack([np.interp(t,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1);ax=nrm(np.asarray(b,float)-np.asarray(a,float));u=nrm(np.cross(ax,[0,0,1.]));w=np.cross(u,ax);th=rng.uniform(0,2*PI,k);o=np.cos(th)[:,None]*u+np.sin(th)[:,None]*w
     d=nrm(o*.62+ax*rng.choice([-1,1],k)[:,None]*.75+rng.normal(0,.16,(k,3)))*(r*rng.uniform(.60,.92,k))[:,None];q=p+o*r*.45;e=nrm(np.cross(d,o))*.0042;r_=None
     if dense:
