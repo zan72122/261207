@@ -56,6 +56,13 @@ static vec3 radiance(Renderer&R,vec3 p,vec3 n,float delta,int spp,uint32_t seed)
   vec3 v=normalize(REFCAM-p);if(dot(n,v)<-.35f)v=n;vec3 d=normalize(n*1.4f+v);if(dot(d,n)<.2f)d=n;
   Frame f(d);vec3 s(0);for(int k=0;k<spp;k++){Sampler sm(seed&4095,seed>>12,k,1);vec2 u=sm.d2(),dk=uniDisk(sm.d2())*(delta*.25f);Renderer::Aov av;vec3 o=p+d*delta+f.t*dk.x+f.b*dk.y;vec3 c=R.trace({o,-d,0},sm,av);if(c.x>=0&&c.y>=0&&c.z>=0)s+=vmin(c,vec3(30));}
   return s/float(spp);}
+static void denoiseColor(int w,int h,std::vector<vec3>&c){
+#ifdef HAVE_OIDN
+  auto d=oidn::newDevice(oidn::DeviceType::CPU);d.commit();size_t B=(size_t)w*h*12;auto bc=d.newBuffer(B),bo=d.newBuffer(B);bc.write(0,B,c.data());
+  auto f=d.newFilter("RT");f.setImage("color",bc,oidn::Format::Float3,w,h);f.setImage("output",bo,oidn::Format::Float3,w,h);f.set("hdr",true);f.commit();f.execute();bo.read(0,B,c.data());
+#endif
+}
+static double now(){static auto t0=std::chrono::steady_clock::now();return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();}
 static void tonemap(const std::string&base,int w,int h,const std::vector<vec3>&c,float ex){writeRaw(base+".raw",w,h,c);postProcess(base,ex,0,base+".png");remove((base+".raw").c_str());}
 
 void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
@@ -73,6 +80,8 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
     if(g.type==1){addCurve(g,nullptr);continue;}
     if(g.type==2){for(auto&p:g.sph.P)group(n).m.append(icosa(p.xyz(),p.w));continue;}
     if(g.mesh.F.empty())continue;if(g.mesh.N.size()!=g.mesh.P.size())g.mesh.normals();if(n=="limestone")continue; // floor -> textures
+    if(n=="marble"||n=="velvet"||n=="copper"){vec3 c(0);for(auto&p:g.mesh.P)c+=p;c=c/float(g.mesh.P.size());double vol=0;for(auto&f:g.mesh.F)vol+=dot(g.mesh.P[f[0]]-c,cross(g.mesh.P[f[1]]-c,g.mesh.P[f[2]]-c));printf("orient %s %g\n",n.c_str(),vol);
+      Mesh m=g.mesh;if(vol<0){for(auto&v:m.N)v=-v;for(auto&f:m.F)std::swap(f[1],f[2]);}group(n).m.append(m);continue;}
     if(isGlass(g.mat)){Out&O=group("glass_"+n+"_s"+std::to_string(outs.size()));glassInfo(O,g.mat);O.m=g.mesh;O.inst.push_back(Xf());continue;}
     if(n=="skin"){Mesh face=g.mesh,body=g.mesh;face.F.clear();body.F.clear();for(auto&f:g.mesh.F){vec3 c=(g.mesh.P[f[0]]+g.mesh.P[f[1]]+g.mesh.P[f[2]])/3.f;(length(c-HEAD)<FACE_R?face:body).F.push_back(f);}
       compact(face,nullptr);compact(body,nullptr);Out&a=group("skin_face");a.m.append(face);a.lock=true;group("skin").m.append(body);continue;}
@@ -88,7 +97,7 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
       if(tg)simplify(m,nullptr,tg);
       for(auto&I:S.insts)if(I.obj==(int)ob)group(n).m.append(xform(m,I.x));}}
   // 2) renderer (BVH over the original full-resolution scene) + caustic photons
-  Renderer R(S);R.clampV=12;R.maxDepth=24;R.buildPhotons((int64_t)envF("PHOTONS",2e7f),envF("PHOTONR",.006f));R.pixAng=.5f;
+  Renderer R(S);R.clampV=12;R.maxDepth=24;R.buildPhotons((int64_t)envF("PHOTONS",2e7f),envF("PHOTONR",.006f));R.pixAng=.5f;now();printf("renderer ready\n");fflush(stdout);
   float spp=envF("SPP",1.f);
   // 3) bake, then simplify with colour as an attribute
   auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",60000},{"satin",72000},{"tulle",52000},{"bodiceSatin",20000},{"piping",24000},{"lace",20000},{"plaster",80000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",8000},{"silver",40000},{"thread",50000},{"pearl",60000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
@@ -99,13 +108,14 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
     const std::string&n=g.name;bool ribbon=n=="hair"||n=="brow"||n=="lash";
     if(n=="plaster"||n=="walnut"||n=="oak"||n=="beam"||n=="stone"||n=="iron"||n=="mortar")subdivide(m,n=="plaster"?.05f:.035f);
     bool eye=n=="sclera"||n=="caruncle";float delta=n=="skin_face"||n=="skin"?.0006f:eye?.0003f:ribbon?.004f:n=="pearl"||n=="thread"||n=="frit"?.0008f:.002f;
-    int ns=n=="skin_face"||eye?192:n=="skin"||n=="satin"||n=="bodiceSatin"||n=="tulle"||n=="velvet"||n=="marble"?96:48;ns=std::max(4,int(ns*spp));
+    int ns=n=="skin_face"||eye?144:n=="skin"||n=="satin"||n=="bodiceSatin"||n=="tulle"||n=="velvet"||n=="marble"||n=="plaster"?64:48;ns=std::max(4,int(ns*spp));
     g.c.resize(m.P.size());uint32_t s0=seed;seed+=m.P.size();
     pfor(m.P.size(),[&](size_t i){vec3 nn=m.N[i];if(ribbon){vec3 v=normalize(REFCAM-m.P[i]);nn=normalize(nn+v*.8f);}g.c[i]=radiance(R,m.P[i],nn,delta,ns,s0+i);},64);
-    // one round of neighbour smoothing against path-tracing noise
-    if(!ribbon){std::vector<vec3> sum=g.c;std::vector<float> w(m.P.size(),1);for(auto&f:m.F)for(int k=0;k<3;k++){uint32_t a=f[k],b=f[(k+1)%3];float wa=dot(m.N[a],m.N[b])>.8f?.35f:0;float la=lum(g.c[a]),lb=lum(g.c[b]);wa*=std::exp(-sqr((la-lb)/(.35f*(la+lb)+.02f)));sum[a]+=g.c[b]*wa;w[a]+=wa;sum[b]+=g.c[a]*wa;w[b]+=wa;}
+    // 隣どうしで似た色をならして、経路追跡のざらつきを抑える(色の段差は残す)
+    int rounds=ribbon?0:n=="skin_face"||eye?1:n=="plaster"?6:n=="satin"||n=="tulle"||n=="bodiceSatin"||n=="skin"?3:1;
+    for(int it=0;it<rounds;it++){std::vector<vec3> sum=g.c;std::vector<float> w(m.P.size(),1);for(auto&f:m.F)for(int k=0;k<3;k++){uint32_t a=f[k],b=f[(k+1)%3];float wa=dot(m.N[a],m.N[b])>.8f?.45f:0;float la=lum(g.c[a]),lb=lum(g.c[b]);wa*=std::exp(-sqr((la-lb)/(.35f*(la+lb)+.02f)));sum[a]+=g.c[b]*wa;w[a]+=wa;sum[b]+=g.c[a]*wa;w[b]+=wa;}
       for(size_t i=0;i<m.P.size();i++)g.c[i]=sum[i]/w[i];}
-    size_t before=m.F.size();if(!g.lock&&!ribbon)simplify(m,&g.c,budget(n));total+=m.F.size();printf("bake %s %zu -> %zu tris, %zu verts\n",n.c_str(),before,m.F.size(),m.P.size());fflush(stdout);}
+    size_t before=m.F.size();if(!g.lock&&!ribbon)simplify(m,&g.c,budget(n));total+=m.F.size();printf("bake %s %zu -> %zu tris, %zu verts  t=%.0fs\n",n.c_str(),before,m.F.size(),m.P.size(),now());fflush(stdout);}
   printf("TOTAL (instances counted) %zu tris\n",total);
   // 4) tone mapping with the original post process, then write
   std::vector<vec3> all;for(auto&g:outs)all.insert(all.end(),g.c.begin(),g.c.end());int W=2048,H=(all.size()+W-1)/W;all.resize((size_t)W*H,vec3(0));tonemap(dir+"/vcol",W,H,all,C.exposure);
@@ -115,13 +125,13 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   fclose(F);
   // 5) floor textures (name, x0,x1,z0,z1, resolution)
   struct Fl{const char*n;float x0,x1,z0,z1;int w,h,ns;};const float fs=envF("FLOORRES",1.f);
-  for(Fl f:{Fl{"floor_in",-2.1f,2.1f,-.44f,3.4f,2048,2048,32},Fl{"floor_out",ROOM_L,ROOM_R,ROOM_ZB-.4f,ROOM_ZF,1024,1536,32}}){int w=f.w*fs,h=f.h*fs,ns=std::max(4,int(f.ns*spp));std::vector<vec3> img((size_t)w*h);
+  for(Fl f:{Fl{"floor_in",-2.1f,2.1f,-.44f,3.4f,1536,1536,32},Fl{"floor_out",ROOM_L,ROOM_R,ROOM_ZB-.4f,ROOM_ZF,768,1152,32}}){int w=f.w*fs,h=f.h*fs,ns=std::max(4,int(f.ns*spp));std::vector<vec3> img((size_t)w*h);
     pfor(h,[&](size_t y){for(int x=0;x<w;x++){float px=mix(f.x0,f.x1,(x+.5f)/w),pz=mix(f.z0,f.z1,(y+.5f)/h);vec3 p(px,floorHeight(px,pz),pz);img[y*w+x]=radiance(R,p,vec3(0,1,0),.004f,ns,(uint32_t)(y*w+x+seed));}},1);
-    tonemap(dir+"/"+f.n,w,h,img,C.exposure);printf("floor %s done\n",f.n);fflush(stdout);}
+    denoiseColor(w,h,img);tonemap(dir+"/"+f.n,w,h,img,C.exposure);printf("floor %s done t=%.0fs\n",f.n,now());fflush(stdout);}
   // 6) environment maps: sky (window view / background) and the room as seen from the fitting plinth (reflections)
   for(int e=0;e<2;e++){int w=1024,h=512;std::vector<vec3> img(w*h);vec3 c(-.30f,.55f,.60f);
     pfor(h,[&](size_t y){for(int x=0;x<w;x++){float phi=((x+.5f)/w-.5f)*2*PI,th=(.5f-(y+.5f)/h)*PI;vec3 d(std::cos(th)*std::cos(phi),std::sin(th),std::cos(th)*std::sin(phi));
       if(e==0)img[y*w+x]=S.env(d);else{vec3 s(0);int ns=std::max(4,int(64*spp));for(int k=0;k<ns;k++){Sampler sm(x,y,k,7);sm.d2();Renderer::Aov av;s+=vmin(R.trace({c,d,0},sm,av),vec3(30));}img[y*w+x]=s/float(ns);}}},1);
-    tonemap(dir+(e?"/env_room":"/sky"),w,h,img,C.exposure);}
+    if(e)denoiseColor(w,h,img);tonemap(dir+(e?"/env_room":"/sky"),w,h,img,C.exposure);}
   FILE*J=fopen((dir+"/flames.txt").c_str(),"w");for(auto&f:S.flames)fprintf(J,"%g %g %g %g %g %g\n",f.lo.x,f.lo.y,f.lo.z,f.hi.x,f.hi.y,f.hi.z);fclose(J);
   printf("export done\n");fflush(stdout);}

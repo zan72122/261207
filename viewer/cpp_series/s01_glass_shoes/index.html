@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水晶の靴工房 — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.27 .035 60); color: oklch(.96 .015 80); font: 13px/1.5 system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #top { position: fixed; left: 10px; top: 8px; right: 10px; pointer-events: none; text-shadow: 0 1px 4px oklch(.18 .04 50); }
+  #top small { display: block; opacity: .85; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; justify-content: safe center; overflow-x: auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, oklch(.22 .04 50 / .7)); }
+  button { flex: none; font: inherit; color: inherit; border: 1px solid oklch(.8 .05 80 / .35); border-radius: 999px; padding: 5px 12px; cursor: pointer; background: oklch(.38 .05 55 / .75); }
+  button.on { background: oklch(.62 .10 65 / .9); }
+  #load { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; width: max-content; max-width: 90vw; }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><b>水晶の靴工房</b><small>ドラッグ：回転 ／ ホイール・ピンチ：拡大縮小 ／ 右ドラッグ・2本指：移動</small></div>
+<div id="load">読み込み中…</div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+
+// 元の main.cpp の撮影視点（垂直画角・度、w/h は元の画面比）
+const VIEWS = {
+  full: { label: '全体', pos: [.32, 1.38, 4.15], at: [.12, .76, 0], fov: 34, asp: 1.6 },
+  bust: { label: '姫', pos: [.32, 1.16, 2.35], at: [-.165, .985, .12], fov: 20, asp: 1.08 },
+  face: { label: '顔', pos: [.10, 1.17, 1.9], at: [-.075, 1.12, .05], fov: 11, asp: .83 },
+  hands: { label: '手の靴', pos: [-.10, 1.12, 1.6], at: [-.352, 1.052, .33], fov: 13.2, asp: 1.11 },
+  foot: { label: '履いた靴', pos: [-.10, .42, 1.75], at: [-.38, .07, .42], fov: 17, asp: 1.33 },
+  floor: { label: '床の靴', pos: [.30, .55, 2.55], at: [.62, .045, .98], fov: 22, asp: 1.5 },
+  shelf: { label: '靴の棚', pos: [-.6, 1.6, .6], at: [-.75, 1.6, -2.9], fov: 36, asp: 1.33 },
+  furn: { label: '窯', pos: [.55, 1.25, 1.6], at: [1.6, 1.0, -1.2], fov: 38, asp: 1.11 },
+};
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Number(Q.get('dpr')) || Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a1d14);
+const camera = new THREE.PerspectiveCamera(34, 1, .02, 80);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .12; controls.screenSpacePanning = true;
+controls.minDistance = .08; controls.maxDistance = 6; controls.zoomToCursor = true;
+let dirty = 3; const redraw = (n = 2) => { dirty = Math.max(dirty, n); };
+controls.addEventListener('change', () => redraw());
+
+// 水晶の艶と瞳の光（焼き込み色の材質には影響しない）
+const addLight = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); scene.add(l); };
+addLight(0xfff1dc, 1.4, -1.65, .4, 1.7);   // 元の「瞳用の灯り」の方向
+addLight(0xffdcae, 2.2, -.70, .28, -.15);  // 太陽の方向
+addLight(0xff9a50, 1.0, 1.9, .2, -1.2);    // 窯の方向
+
+/* ---------- 炎（元の発光体積の代わり。箱の中央に立てた交差する面に描くので、窯の壁に正しく隠れる） ---------- */
+function flame([x0, y0, z0, x1, y1, z1], seed) {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uSeed: { value: seed * 17.3 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: /* glsl */`
+      varying vec2 vU; uniform float uSeed;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float vn(vec2 x){ vec2 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        float n = vn(vec2(vU.x*7.+uSeed, vU.y*3.5))*.65 + vn(vec2(vU.x*17., vU.y*8.+uSeed))*.35;
+        float t = 1. - smoothstep(.0, .5, abs(vU.x-.5) + vU.y*.42 - n*.42);
+        t *= smoothstep(0., .08, vU.y) * (1. - smoothstep(.6, 1., vU.y));
+        gl_FragColor = vec4(mix(vec3(.9,.28,.04), vec3(1.,.84,.45), t)*t*t*.30, 1.);
+      }`,
+  });
+  const g = new THREE.Group(), w = Math.min(x1 - x0, .42), H = (y1 - y0) * 1.05, geo = new THREE.PlaneGeometry(w, H);
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geo, mat); m.rotation.y = -.48 + i * 1.05; m.renderOrder = 5; g.add(m); }
+  g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  return g;
+}
+
+/* ---------- 読み込み ---------- */
+let envMap = null, triCount = 0, eyes = [];
+const glassCache = new Map();
+function glassMaterial(ud, src) {
+  const key = ud.cls + src.attenuationColor?.getHexString();
+  if (glassCache.has(key)) return glassCache.get(key);
+  let m;
+  if (ud.cls === 'cornea') {
+    m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .04, metalness: 0, envMap, envMapIntensity: .5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  } else {
+    const hero = ud.cls === 'crystal';
+    m = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(1, 1, 1).lerp(src.attenuationColor || new THREE.Color(1, 1, 1), hero ? 0 : .75), roughness: ud.cls === 'gem' ? .0 : .03, metalness: 0, transmission: 1, ior: Math.max(1.05, ud.ior),
+      thickness: hero ? .006 : .01, attenuationColor: src.attenuationColor || new THREE.Color(1, 1, 1), attenuationDistance: src.attenuationDistance || Infinity,
+      envMap, envMapIntensity: hero ? 1.5 : 1.1, specularIntensity: 1,
+      iridescence: hero ? .55 : 0, iridescenceIOR: 1.9, iridescenceThicknessRange: [200, 520],
+    });
+  }
+  m.toneMapped = false; glassCache.set(key, m); return m;
+}
+function setup(root) {
+  const list = []; root.traverse(o => { if (o.isMesh) list.push(o); });
+  for (const o of list) {
+    const ud = o.userData.cls !== undefined ? o.userData : o.parent.userData;
+    triCount += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1);
+    if (o.material.isMeshBasicMaterial) {
+      o.material.toneMapped = false;
+      if (o.material.map) o.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      if (o.material.transparent) { o.material.depthWrite = true; o.renderOrder = 2; }
+    } else {
+      o.material = glassMaterial(ud, o.material);
+      if (ud.cls === 'cornea') { o.renderOrder = 3; eyes.push(o); }
+    }
+    if (o.isInstancedMesh) o.computeBoundingSphere();
+  }
+}
+
+/* ---------- 視点 ---------- */
+let current = 'full';
+function applyFov() {
+  const v = VIEWS[current]; let t = Math.tan(THREE.MathUtils.degToRad(v.fov) / 2);
+  if (camera.aspect < v.asp) t *= v.asp / camera.aspect;   // 縦長の画面では左右が切れないように広げる
+  camera.fov = Math.min(80, THREE.MathUtils.radToDeg(Math.atan(t)) * 2); camera.updateProjectionMatrix();
+}
+function setView(k) {
+  current = VIEWS[k] ? k : 'full'; const v = VIEWS[current];
+  camera.position.set(...v.pos); controls.target.set(...v.at); applyFov();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true;
+  document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.v === current));
+  redraw();
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; applyFov(); redraw(); }
+// 部屋の中にとどめる
+const clampTo = (v, x0, x1, y0, y1, z0, z1) => v.set(THREE.MathUtils.clamp(v.x, x0, x1), THREE.MathUtils.clamp(v.y, y0, y1), THREE.MathUtils.clamp(v.z, z0, z1));
+
+(async () => {
+  const tex = new THREE.TextureLoader();
+  const [sky, room] = await Promise.all(['sky.jpg', 'env_room.jpg'].map(u => tex.loadAsync(u)));
+  for (const t of [sky, room]) { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; }
+  scene.background = sky;
+  const pm = new THREE.PMREMGenerator(renderer); envMap = pm.fromEquirectangular(room).texture; pm.dispose(); room.dispose();
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.loadAsync('scene.glb', e => { $('load').textContent = `読み込み中… ${(e.loaded / 1048576).toFixed(1)} MB` + (e.total ? ` / ${(e.total / 1048576).toFixed(1)} MB` : ''); });
+  setup(gltf.scene); scene.add(gltf.scene);
+  (gltf.scene.userData.flames || []).forEach((f, i) => scene.add(flame(f, i)));
+  for (const [k, v] of Object.entries(VIEWS)) { const b = document.createElement('button'); b.textContent = v.label; b.dataset.v = k; b.onclick = () => setView(k); $('bar').append(b); }
+  addEventListener('resize', resize);
+  resize(); setView(Q.get('view') || 'full');
+  $('load').hidden = true;
+  if (Q.has('clean')) { $('top').hidden = true; $('bar').hidden = true; }
+  renderer.setAnimationLoop(() => {
+    controls.update();
+    clampTo(controls.target, -2.9, 3.5, 0, 3.2, -2.8, 4);
+    const p = camera.position.clone(); clampTo(camera.position, -2.9, 3.5, .04, 3.3, -2.8, 6.2);
+    if (!p.equals(camera.position)) { camera.lookAt(controls.target); redraw(); }
+    if (dirty > 0) { dirty--; renderer.render(scene, camera); if (dirty === 0) window.__ready = true; }
+  });
+  window.__viewer = { setView, triangles: () => triCount, camera, controls, redraw };
+})().catch(e => {
+  $('load').textContent = location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー（GitHub Pages など）から開いてください。' : '読み込みに失敗しました：' + e.message;
+  console.error(e);
+});
+</script>
+</body>
+</html>
