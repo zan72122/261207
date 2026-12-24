@@ -6,6 +6,7 @@ PARTS=['town','lighthouse','castle','harbor','sea','landmarks']
 BAKE=dict(lighthouse=(34.,.60),town=(86.,.70),castle=(40.,.62),harbor=(80.,.70),sea=(420.,.25),landmarks=(40.,.33))   # 部品ごとの (束ねる升目 m, 灯具(L>=60)の輝度倍率)
 SW=dict(sea=.28,castle=1.15,landmarks=.75)   # 窓の倍率(島は控えめ、城は窓を主にする)
 AZ0=-18.83;EYE=(.35,-5.3)   # 主灯台の方位: 背後の灯りを沈めて灯台を浮かせる
+import fitcheck as FC
 def panes(V,F,r):
     """四角い窓を室内の濃淡へ割る: 左右のカーテン/窓辺の棚/上の飾り布/人影。戻り [(V,F,倍率)]"""
     import numpy as np
@@ -72,5 +73,5 @@ if __name__=='__main__':
     t=time.time();A=sys.argv[1:] or PARTS
     for p in A:
         if p=='merge' or not os.path.exists(f'{H0}/{p}.py'): continue
-        o=O.Out(f'farshore_{p}');importlib.import_module(p).build(o);(bake(o,*BAKE[p],SW.get(p,1.),p) if p in BAKE else None);o.save();print(p,round(time.time()-t,1),'秒',flush=True)
+        o=O.Out(f'farshore_{p}');importlib.import_module(p).build(o);FC.add_stays(o,p);(bake(o,*BAKE[p],SW.get(p,1.),p) if p in BAKE else None);o.save();print(p,round(time.time()-t,1),'秒',flush=True)
     merge()

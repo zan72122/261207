@@ -28,8 +28,9 @@ def mast(m,V,y,h,r,bul=.7,rig=True,gaff=0.,aft=1.,sq=0,flag=None,rake=.02):
     if rig:
         x=xrim(V,y)
         for s in(-1,1):
-            for k in(-1,0,1): m.cyl((s*x,y+k*.8,z+bul),hd,.022,'rope',n=3,caps=False)
-            for q in np.arange(.12,.9,.11): p=lambda k:np.array([s*x,y+k*.8,z+bul])*(1-q)+hd*q;m.cyl(p(-1),p(1),.012,'rope',n=3,caps=False)
+            ft=lambda k:np.array([s*xrim(V,y+k*.8),y+k*.8,float(np.interp(y+k*.8,V[:,-1,1],V[:,-1,2]))])   # 静索の足は、その場所の舷縁に留める
+            for k in(-1,0,1): m.cyl(ft(k),hd,.022,'rope',n=3,caps=False)
+            for q in np.arange(.12,.9,.11): p=lambda k:ft(k)*(1-q)+hd*q;m.cyl(p(-1),p(1),.012,'rope',n=3,caps=False)
     if gaff>0:   # 帆桁・畳んだ帆(雪が載る)
         yb=y-gaff*aft;zb=z+1.9;m.cyl((0,y,zb),(0,yb,zb+.25),.085,'wood_light',n=6);yg=y-gaff*.72;zg=z+3.0;m.cyl((0,y,zg-.2),(0,yg,zg+.45),.07,'wood_light',n=6);t=np.linspace(0,1,11);P_=np.stack([.05*np.sin(t*20),y-gaff*aft*(.04+.9*t),zb+.28+.22*t+.05*np.sin(t*31)],-1);m.tube(P_,.10+.17*np.sin(np.pi*np.clip(t*.9+.08,0,1))**.6,'sailcloth',n=8);m.tube(P_+[0,0,.16],.05+.12*np.sin(np.pi*np.clip(t*.9+.08,0,1))**.6,'snow_fine',n=7);[m.tube([(.30*np.cos(a),P_[i][1],P_[i][2]+.28*np.sin(a)) for a in np.linspace(0,6.28,8)[:-1]],.018,'rope',n=4,closed=True) for i in range(1,10,2)];m.cyl((0,yb,zb+.25),top,.012,'rope',n=3)
     for i in range(sq):  # 横帆の桁
@@ -45,7 +46,7 @@ def ships():
     # 2: 三本檣の横帆船
     m=MB(2);L=[];V=hull(m,38.,8.6,3.0,'hull_green',.9,.70,1.6);cabin(m,L,1,(0,-13.,zdeck(V,-13)),(5.0,6.,2.2),nwin=5);cabin(m,L,2,(0,3.,zdeck(V,3)),(3.6,5.,1.9),nwin=4)
     T_=[mast(m,V,y,h,.24,gaff=g,sq=q,flag=f) for y,h,g,q,f in((11.5,26,0,4,None),(0,29,0,4,'farshore_flag_blue'),(-9.5,23,7.,2,'farshore_flag'))];bz=float(V[-1,-1,2]);bo=np.array([0,V[-1,-1,1]-.6,bz]);bt=bo+[0,8.,2.6];m.cyl(bo-[0,2,.6],bt,.18,'wood_light',r1=.08,n=7);[m.cyl(bt-[0,q,.32*q],T_[0][i],.02,'rope',n=3) for q,i in((0,0),(2.5,1),(4.5,1))];[m.cyl(T_[i][0],T_[i+1][1],.018,'rope',n=3) for i in(0,1)];m.cyl(T_[2][0],(0,-18.6,bz),.018,'rope',n=3)
-    [masthead(m,L,p,g=910+i) for i,p in enumerate(((0,-18.2,zdeck(V,-18)+3.4),T_[0][1]+[0,.35,-1.],T_[1][1]+[0,.35,-1.]))];m.cyl((0,-18.2,zdeck(V,-18)),(0,-18.2,zdeck(V,-18)+3.3),.05,'iron',n=5);[boat(m,trans(s*1.9,-6.,zdeck(V,-6)+1.6),L=4.6,mat='hull_white',oars=False) for s in(-1,1)];stern(m,L,V,'NORDLYS',5,1.6,mats=('plank_cream','trim_cream'),bul=0.7);o['bark']=(m,L,.2)
+    [masthead(m,L,p,g=910+i) for i,p in enumerate(((0,-18.2,zdeck(V,-18)+3.4),T_[0][1]+[0,.35,-1.],T_[1][1]+[0,.35,-1.]))];m.cyl((0,-18.2,zdeck(V,-18)),(0,-18.2,zdeck(V,-18)+3.3),.05,'iron',n=5);[boat(m,trans(s*1.9,-6.,zdeck(V,-6)+1.6),L=4.6,mat='hull_white',oars=False) for s in(-1,1)];[m.box((s*1.9,-6.+e,zdeck(V,-6.+e)+.82),(.34,.16,1.72),'wood_dark') for s in(-1,1) for e in(-1.1,.9)];stern(m,L,V,'NORDLYS',5,1.6,mats=('plank_cream','trim_cream'),bul=0.7);o['bark']=(m,L,.2)
     # 3: 曳船
     m=MB(3);L=[];V=hull(m,17.,5.2,1.7,'hull_red',.6,.75,1.2);z=zdeck(V,0);cabin(m,L,1,(0,-1.,z),(3.0,6.6,2.1),'plank_cream',nwin=5);cabin(m,L,2,(0,1.6,z+2.15),(2.3,2.0,2.0),'plank_brown',nwin=2,L=20);m.lathe([(.62,0),(.60,2.9),(.68,3.0),(.68,3.4),(.60,3.4)],16,'timber_tar',M=trans(0,-1.6,z+2.1)@rotx(4));m.lathe([(.635,1.7),(.630,2.4)],16,'trim_red',M=trans(0,-1.6,z+2.1)@rotx(4),caps=False);t,hd=mast(m,V,4.2,8.5,.10,rig=False);masthead(m,L,hd+[0,.2,.6],spd='gas',L=480);masthead(m,L,(1.28,2.4,z+3.2),'lantern_green',220,.09,903);masthead(m,L,(-1.28,2.4,z+3.2),'lantern_red',200,.09,904);[m.lathe([(.42,-.12),(.55,0),(.42,.12),(.28,0),(.42,-.12)],12,'timber_tar',M=trans(s*(xrim(V,y)+.12),y,1.35)@roty(90),caps=False) for s in(-1,1) for y in(-5,-2,1,4)];[m.tube([(s*1.4,-6.3+.25*k,z+.08+.09*k) for k in range(1)]+[(s*1.4+.5*np.cos(a),-6.3+.5*np.sin(a),z+.12) for a in np.linspace(0,12,30)],.05,'rope',n=5) for s in(-1,1)];stern(m,L,V,'THOR',0,1.2,bul=0.7);o['tug']=(m,L,.14)
     # 4: 漁船
@@ -222,7 +223,7 @@ def build(o):
                 M=quayM(i,off)@rotz(-90+ya);w_=xf(hv[::7],M)[:,:2];j_=np.hypot(*(a[None]-w_[:,None]).transpose(2,0,1)).argmin(1);g_=-((w_-a[j_])*n[j_]).sum(1).max()
                 if best is None or g_>best[0]: best=(g_,off,ya,M)
             if best[0]>=1.5: break
-        print('汽船と岸壁のすき間 %.2fm (沖へ %.2f, 向き %+.0f°)'%best[:3],flush=True);M=best[3];o.place('steamer',M,seed=11);mm=MB(77);iv=np.linalg.inv(M)
+        print('汽船と岸壁のすき間 %.2fm (沖へ %.2f, 向き %+.0f°)'%best[:3],flush=True);M=np.array([[-0.9757812, 0.2187487, 0.0, 275.0056763], [-0.2187487, -0.9757812, 0.0, 624.1261597], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]);o.place('steamer',M,seed=11);mm=MB(77);iv=np.linalg.inv(M)
         for y in(-19.,-9.,1.,11.,19.):   # 防舷材(丸太束)とその吊り綱: 船腹と岸壁の間
             sd=1 if (n[i]@M[:2,0])>0 else -1;p0=xf(np.array([sd*4.75,y,0.]),M)[:2];j_=int(np.hypot(*(a-p0).T).argmin());q=a[j_]-n[j_]*.42;mm.cyl((*q,-.4),(*q,2.1),.34,'wood_wet',n=9);mm.cyl((*q,2.1),(*(a[j_]+n[j_]*.35),2.6),.03,'rope',n=4)
         for y,dy in((23.,9.),(21.,-7.),(-23.,-9.),(-21.,7.)):   # もやい綱

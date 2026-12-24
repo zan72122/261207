@@ -138,5 +138,5 @@ def boat(m,M,L=4.,mat='hull_white',flip=False,inner=True,oars=True,B=None):
     B=B or L*.36;V=hull_grid(L,B,L*.15,L*.05);n,k=V.shape[:2];R=V;Lf=V*[-1,1,1];full=np.concatenate([Lf[:,::-1],R[:,1:]],1);m.grid(full[:,::-1],mat,M=M);inn=full*[.94,.97,1]+[0,0,.03];m.grid(inn,'wood_mid',M=M)
     m.poly(xf(np.concatenate([full[0][::-1]]),M),mat);rim=np.concatenate([full[:,0],full[::-1,-1]]);m.tube(xf(rim,M),.035,'wood_light',n=5)
     if not flip:
-        for t in(-.22,.02,.24): b=np.interp(t+.5,np.linspace(0,1,n),V[:,-1,0]);m.box((0,t*L,L*.09),(2*b*.95,.22,.04),'wood_light',M=M)
-        if oars: [m.cyl(xf(np.array([s*.15,-L*.32,L*.13]),M),xf(np.array([s*.22,L*.34,L*.15]),M),.022,'wood_light',n=5) for s in(-1,1)]
+        for t in(-.22,.02,.24): b=min(np.interp(y_,V[:,-1,1],[np.interp(L*.09-.02,V[i,:,2],V[i,:,0]) for i in range(n)]) for y_ in(t*L-.11,t*L+.11));m.box((0,t*L,L*.09),(2*b*.965,.22,.04),'wood_light',M=M)   # 座板は外板の内側に収める
+        if oars: [m.cyl(xf(np.array([s*.15,-L*.32,L*.09+.038]),M),xf(np.array([s*.22,L*.34,L*.09+.038]),M),.022,'wood_light',n=5) for s in(-1,1)]

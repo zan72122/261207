@@ -63,7 +63,7 @@ LOOSE_OK={'wood_light','wood_mid','wood_wet'}   # 積んだ薪・丸太
 def stay(A,near_,L,U,mats,w,d):
     """留め金: 部品の群れの長い軸に沿って1〜4か所、一番近い留め先まで細い棒を渡す。置いてある物(人・薪・袋・墓・岩・樽のたが)は対象外"""
     S=set(mats);ext=U-L
-    if L[2]<.12 or d<=.002 or S&{'bark','stucco_pink','granite','farshore_wetrock','farshore_rut','rock','farshore_fish','hay'} or (S<=LOOSE_OK and w in LOOSE_OK|{'wood_dark','stone','rubble'}) or (S=={'iron'} and w=='wood_mid' and d<.0095) or S=={'sailcloth'}: return []
+    if L[2]<.12 or d<=.002 or S&{'fir','bark','stucco_pink','granite','farshore_wetrock','farshore_rut','rock','farshore_fish','hay'} or (S<=LOOSE_OK and w in LOOSE_OK|{'wood_dark','stone','rubble'}) or (S=={'iron'} and w=='wood_mid' and d<.0095) or S=={'sailcloth'}: return []
     ax=int(ext.argmax());k=1 if ext[ax]<.45 else 2 if ext[ax]<3 else 4;P=A.reshape(-1,3);P=np.concatenate([P,(A.mean(1))]);o=[];T=np.concatenate([q[0] for q in near_]) if near_ else None
     if T is None: return []
     if ax!=2 and k>1 or k==1: cs=[(i+.5)/k for i in range(k)]
