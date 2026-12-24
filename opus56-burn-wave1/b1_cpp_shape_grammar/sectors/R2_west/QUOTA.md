@@ -21,7 +21,7 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/277 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×33) | 3種/13 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, pearls run down under the wall spouts×11) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/29 (forest house×12, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.0M / 延べ 195.0M 三角形、32,565 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
+- 固有 6.0M / 延べ 195.0M 三角形、32,564 インスタンス（R0_world を含まない自分の分）、灯り 254（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -329,6 +329,16 @@ E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家�
 - E2-R20-03（坂の手すりの継ぎ目）：(−73.1, 14.1, −117.3) に柱を 1 本足した。
 - 変わった物は、消えた物 47（重なる柱 28、広場の手すり 1。柱は石と玉の 2 つで数える）、増えた物 66（石積み 28、最上段の板 30、継ぎ目の柱 2 本、広場の手すりの一式）で、この 3 種類だけ。ほかの物は前と同じ位置と向きのまま。
 - 画は `wip/R2_west/r20/`：a_1 広場の石段、a_2 石段 (−76.8, 21.6, −136)、a_3 石段 (−72.2, 16, −129) と坂の継ぎ目。数はこの区画だけを組んだ世界で比べた。全世界では組んでいない。
+
+## 第 21 回監査（E2-R21-01・02）のあとで直したこと
+- 測り方：布 41 か所（屋台 18、店 3、庭 3、海亀の背 3、木の家と段々の家の洗濯物 14）の三角形と、ほかの 34,433 個の物の三角形・細い線・球が交わるかを全部調べた。前の計測は布を薄い面として飛ばしていた。貝の屋根のあずまやに布は無い。
+- E2-R21-01：広場の街灯 3 本を天幕の外へ 1.2〜1.7 m 動かし、桃色の屋台の珊瑚の鉢を 1.7 m 離した。
+- 市場：噴水のまわりの街灯 6 本が、6 本とも屋台の天幕を貫いていた。5 本を屋台の間へ 0.9〜1.8 m 動かし、近くに空きの無い 1 本 (−67.6, −103.6) は省いた。
+- 市場の店 2 軒の日よけが、すぐ前の屋台の柱と飾りに当たっていた。日よけの出を 1.5 m から 0.8 m と 1.0 m に詰め、看板の腕を 0.26 m 短くした。同じ形の店 (−77.8, 28.6, −193.9) の日よけと腕も同じだけ短くなる。
+- 庭 2 か所（(−108.9, −129.5)、(−70.9, −187.8)）の橙の珊瑚が日よけと洗濯物に当たっていたので、低くして離した。
+- 自分の柱・留めた綱・家の壁に付く縁を除いて、交わる所は 15 組 → 0。布どうしの交わりは直した後だけ数えて 0。全世界では組んでいない。
+- E2-R21-02：大聖堂の丸い塔 2 本の土台を、最上段の下の地面まで 2.6 m 延ばした。
+- 位置が変わった物は街灯 8 本、消えた街灯 1 本、鉢 1 つ。形が変わった物は店 3 軒の日よけ、庭 2 か所の珊瑚、塔の土台 2 つ。ほかは位置も形も同じ。画は `wip/R2_west/r21/`：a_1 青と桃色の屋台と塔の土台、a_2 黄色の屋台、a_3 市場。
 
 ## 弱い所
 - 坂の手すりで、段違いが 1 m を超え、上の手すりの始まりに柱が無い継ぎ目が、ほかに 4 か所残る：(−75.0, 12.8, −116.2)、(−124.7, 28.7, −153.9)、(−123.3, 29.7, −152.0)、(−118.2, 30.9, −147.5)。
