@@ -47,3 +47,9 @@ export const squeeze=src=>{
   ed.sort((a,b)=>b[0]-a[0]||b[1]-a[1]);let out=src,last=Infinity;
   for(const[s,e,t]of ed){if(e>last)throw Error('編集の重なり '+src.slice(s,e));out=out.slice(0,s)+t+out.slice(e);last=s}
   parse(out,{ecmaVersion:'latest',sourceType:'module'});console.log('squeeze',made,'か所',src.length-out.length,'B');return out};
+
+// 引数なしの矢印関数 ()=>X を、中で使っていない1文字の引数 $=>X へ（1か所1バイト）
+export const noargs=src=>{const ed=[];
+  (function w(n){if(n.type=='ArrowFunctionExpression'&&!n.params.length&&!n.async){const s=new Set();(function q(m){if(m.type=='Identifier')s.add(m.name);kids(m).forEach(([c])=>q(c))})(n);
+    const c=[...'$_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c=>!s.has(c));c&&src.startsWith('()=>',n.start)&&ed.push([n.start,c])}kids(n).forEach(([c])=>w(c))})(parse(src,{ecmaVersion:'latest',sourceType:'module'}));
+  ed.sort((a,b)=>b[0]-a[0]).forEach(([s,c])=>src=src.slice(0,s)+c+src.slice(s+2));parse(src,{ecmaVersion:'latest',sourceType:'module'});return src};

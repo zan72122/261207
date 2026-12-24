@@ -1,6 +1,6 @@
 // ビルド: src/*.js + src/zones/*/zone.js + shaders → dist/index.html（単一ファイル・外部参照なし）
 // 使い方: node tools/build.mjs [--dev] [--zones=a,b] [--seed=8] [--out=path]
-import {squeeze} from './squeeze.mjs';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
+import {squeeze,noargs} from './squeeze.mjs';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),S=path.join(root,'src'),arg=k=>(process.argv.find(a=>a.startsWith('--'+k))||'').split('=')[1];
 const dev=process.argv.includes('--dev'),rd=f=>fs.readFileSync(path.join(S,f),'utf8');
 let zs=fs.existsSync(S+'/zones')?fs.readdirSync(S+'/zones').filter(d=>fs.existsSync(`${S}/zones/${d}/zone.js`)).sort():[];
@@ -37,8 +37,8 @@ if(!dev){src=src.replace(/\/\*DEV\*\/[\s\S]*?\/\*END\*\//g,'');const {minify}=aw
   src=src.replace('/*GLHASH*/',`for(let k in g)g[k[${H[0]}]+[k[${H[1]}]]+[k[${H[2]}]]+k.length]=g[k];`);
   const o={module:true,ecma:2022,compress:{passes:4,unsafe:true,unsafe_arrows:true,unsafe_math:false,booleans_as_integers:true,pure_getters:true,hoist_props:true,toplevel:true,keep_fargs:false},mangle:{toplevel:true},format:{ecma:2022,quote_style:1}};
   // 配列の頻出メソッドを1文字の別名へ、[-1,1] を共有の定数へ
-  src="const PM1=[-1,1];"+src.replace(/\[-1,1\]\./g,'PM1.');
-  const r=await minify(src,o);r.code=squeeze(r.code).replace(/'(\\n#define(?:[^'\\]|\\n)*)'/g,(_,t)=>'`'+t.replaceAll('\\n','\n')+'`');src='{let a=[].__proto__;a.m=a.map;a.p=a.push}'+r.code.replace(/\.map\(/g,'.m(').replace(/\.push\(/g,'.p(').replace(/\bconst /g,'let ');for(const k of alias)src=src.replace(new RegExp('\\.'+k+'\\b','g'),'.'+H[3](k));
+  src="const PM1=[-1,1];"+src.replace(/\[-1,1\]\./g,'PM1.').replace(/\bS\('prop',/g,'S(0,');
+  const r=await minify(src,o);r.code=noargs(squeeze(r.code)).replace(/'(\\n#define(?:[^'\\]|\\n)*)'/g,(_,t)=>'`'+t.replaceAll('\\n','\n')+'`');src='{let a=[].__proto__;a.m=a.map;a.p=a.push;a.F=a.flatMap}'+r.code.replace(/\.map\(/g,'.m(').replace(/\.push\(/g,'.p(').replace(/\.flatMap\(/g,'.F(').replace(/\bconst /g,'let ');for(const k of alias)src=src.replace(new RegExp('\\.'+k+'\\b','g'),'.'+H[3](k));
   // 区画ごとの圧縮後バイト数の目安
   const szs={};for(const f of [...js,...zs.map(z=>`zones/${z}/zone.js`)]){let c=(await minify(rd(f).replace(/\/\*DEV\*\/[\s\S]*?\/\*END\*\//g,''),{...o,compress:{...o.compress,unused:false}})).code;szs[f]=Buffer.byteLength(c)}for(let k in sh)szs[k]=Buffer.byteLength(sh[k]);
   if(!arg('out'))fs.writeFileSync(root+'/dist/sizes.json',JSON.stringify(szs,null,1))}

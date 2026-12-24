@@ -101,7 +101,7 @@ const TY={door:['box',['door',[0,1,0],95],'open',.45],window:['box',0,'light',.5
 // 目印になる物には番号でなく名前を与える
 const NM={water1:'fountain',tower1:'clocktower',building1:'theatre',building2:'cityhall',water2:'trough',building3:'castle',building4:'cathedral',water3:'river',bridge1:'oldbridge',character1:'princess'};
 // S(型, x,y,z(足元中心), ry, 幅,高さ,奥行, 中身, 可動, 反応)
-const S=(ty,x,y,z,ry,w,h,d,f,mv,ia)=>T(x,y,z,ry,()=>{let o=own,b=base,t=TY[ty]||['box'],p=W3(0,h/2,0),n=o?SEM[o-1].id+'/'+ty:ty,g=hypot(C[0],C[1],C[2]),
+const S=(ty,x,y,z,ry,w,h,d,f,mv,ia)=>T(x,y,z,ry,()=>{let o=own,b=base,t=TY[ty||='prop']||['box'],p=W3(0,h/2,0),n=o?SEM[o-1].id+'/'+ty:ty,g=hypot(C[0],C[1],C[2]),
     a=r2(atan2(-C[2],C[0]));cnt[n]=(cnt[n]||0)+1;mv=mv||t[1];ia=ia||t[2];w=r2(w*g);h=r2(h*g);d=r2(d*g);
   own=SEM.push({id:NM[n+=cnt[n]]||n,type:ty,position:p,bounds:[w,h,d],rotationY:a,
     movable:mv?{kind:mv[0],axis:mv[1],pivot:mv[0]=='door'?W3(-w/2/g,h/2/g,0):p,amount:mv[2]}:null,
