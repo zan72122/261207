@@ -8,7 +8,7 @@ export const U = { // 共有 uniform
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
   uPxA: { value: .001 }, uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uMirP: { value: new T.Vector3() }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
-  uWaterT: { value: null }, uPlA: { value: null }, uMir: { value: null }, uMirM: { value: new T.Matrix4() }, uHem: { value: new T.Vector4(0, 0, .6, 0) }, uKnee: { value: [new T.Vector4(), new T.Vector4()] }, uHr: { value: Array.from({ length: 8 }, () => new T.Vector4(.6, .6, .6, .6)) }, uTrT: { value: null }, uFlT: { value: null }, uFH: { value: null }, uHnd: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -50, 0, .03)) }, uPad: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, .1, 0)) }, uPadR: { value: Array.from({ length: 5 }, () => new T.Vector4(1, 0, 1, 0)) }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
+  uWaterT: { value: null }, uPlA: { value: null }, uMir: { value: null }, uMirM: { value: new T.Matrix4() }, uHem: { value: new T.Vector4(0, 0, .6, 0) }, uKnee: { value: [new T.Vector4(), new T.Vector4()] }, uSwg: { value: new T.Vector3() }, uHr: { value: Array.from({ length: 8 }, () => new T.Vector4(.6, .6, .6, .6)) }, uTrT: { value: null }, uFlT: { value: null }, uFH: { value: null }, uHnd: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -50, 0, .03)) }, uPad: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, .1, 0)) }, uPadR: { value: Array.from({ length: 5 }, () => new T.Vector4(1, 0, 1, 0)) }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D; precision highp samplerCube;
@@ -32,7 +32,7 @@ vec3 hash33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);ret
 const vec3 G0=vec3(-5.0,.12,-6.6),G1=vec3(5.2,4.2,6.4),GN=vec3(20.,9.,24.);
 void probe(vec3 p,out vec4 r,out vec4 g,out vec4 b){vec3 u=clamp((p-G0)/(G1-G0),0.,1.);u=(u*(GN-1.)+.5)/GN;r=texture(uPrR,u);g=texture(uPrG,u);b=texture(uPrB,u);}
 vec3 irr(vec3 p,vec3 n){vec4 r,g,b;probe(p,r,g,b);vec4 k=vec4(1.,2.*n);return max(vec3(dot(r,k),dot(g,k),dot(b,k)),vec3(r.x,g.x,b.x)*.12);}
-float ffill(vec3 p){return 1.+.75*smoothstep(1.0,4.2,p.z);} /* 広間の手前側で人物に返る、雪の床からの明るい照り返し（作っていない手前の壁のぶん、焼いた光が暗い） */
+float ffill(vec3 p){return 1.+.62*smoothstep(1.0,4.2,p.z);} /* 広間の手前側で人物に返る、雪の床からの明るい照り返し（作っていない手前の壁のぶん、焼いた光が暗い） */
 vec3 irrAvg(vec3 p){vec4 r,g,b;probe(p,r,g,b);return vec3(r.x,g.x,b.x);}
 // PMREM（three 0.188: キューブ, lod=maxLod*(1-(1-rough)^2)）。箱視差補正つき
 vec3 envR(vec3 p,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5),c=vec3(0.,1.7,.6);vec3 t=max((hi-p)/d,(lo-p)/d);float k=min(t.x,min(t.y,t.z));vec3 q=p+d*max(k,0.)-c;return textureLod(uEnv,q,uEnvLod*(1.-sq(1.-rough))).rgb;}
@@ -76,7 +76,7 @@ float w=min(th.y/7.,1.);if(w<=0.)return vec3(1.);float d=th.x/7.;vec3 pw=p+(n3(p
 vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);return uSunCol*m*shOpaque(p,r)*shIce(p);}
 // 動く物（プリンセス・彫刻）の接触影: 球近似の解析遮蔽。影色は暗い青紫へ寄せる
 // 奥の大窓（面光源）が輪郭に回り込む光
-vec3 backWin(vec3 p,vec3 n,vec3 v){vec3 L=vec3(clamp(p.x,-1.6,1.6),2.5,-7.2)-p;float d2=dot(L,L);L/=sqrt(d2);return ${O(.95, .022, 215)}*3.3*(10./(d2+10.))*pow(1.-sat(dot(n,v)),2.4)*smoothstep(-.45,.45,dot(n,L))*sat(dot(-v,L)*.75+.35);}
+vec3 backWin(vec3 p,vec3 n,vec3 v){vec3 L=vec3(clamp(p.x,-1.6,1.6),2.5,-7.2)-p;float d2=dot(L,L);L/=sqrt(d2);return ${O(.95, .022, 215)}*3.3*(26./(d2+26.))*pow(1.-sat(dot(n,v)),2.4)*smoothstep(-.45,.45,dot(n,L))*sat(dot(-v,L)*.75+.35);}
 float occl(vec3 p,vec3 n){float o=1.;for(int i=0;i<10;i++){vec4 s=uOcc[i];vec3 d=s.xyz-p;float l2=dot(d,d),r2=s.w*s.w;if(l2>r2*36.)continue;float l=sqrt(l2);float c=dot(n,d)/l;float k=r2/max(l2,r2);o*=1.-uOccK[i]*k*sat(c*.8+.35);}return o;}
 const vec3 SHADOWC=${O(.36, .09, 285, 1.0)};
 vec3 aoTint(vec3 e,float ao){return e*mix(SHADOWC*(1.2+1.9*ao),vec3(1.),ao*.55+.45*ao*ao)*mix(vec3(.93,.95,1.16),vec3(1.),sat(lum(e)*.9));}

@@ -83,7 +83,7 @@ def ribbon(m,S,Nh,t,w,a,b,flat=.20): # 断面三角の細い毛束。法線は�
 CB_=[.55,.18,.86,.34,.97,.12,.70,.42]
 def big(o,s): # 前髪を片側6つほどの大きな束に分ける。返り値 = 束の明るさの種(0..1), 盛り上がり(m)。引きでも束の流れが読めるよう、近い毛どうしは同じ値を持つ
     x=np.clip(o,0,1)*5.6+(.35 if s>0 else .85); i=int(np.floor(x)); f=x-i; b=CB_[(i+(3 if s<0 else 0))%8]; return float(np.clip(b*.72+.28*(1-f)-.10*sm_(f,.80,1.),0,1)),.0024*np.sin(np.pi*f)**.8
-def lock(i,length,lay,wd,front=False,amp=.013,sides=8,strands=2,phase=0,wl=.185,minis=12,path=None,fray=1.,cutm=.20,cutp=1.2,sc=1.,jst=0.,rt=.30,cv=None):
+def lock(i,length,lay,wd,front=False,amp=.013,sides=8,strands=2,phase=0,wl=.185,minis=12,path=None,fray=1.,cutm=.20,cutp=1.2,sc=1.,jst=0.,rt=.30,cv=None,fnr=0):
     P,NN,t,L,free,az=path if path is not None else grow(i,length,lay,front=front,amp=amp,phase=phase,wl=wl); n=len(P); u=L/L[-1]; k=np.interp(u,[0,.06,.35,.75,.93,1],[.45,.80,1.,.95,.62,.10]); r=rng.random() if cv is None else cv
     a=np.column_stack([np.full(n,(az+180)/360),swy(P),np.full(n,r*.6+.0),np.zeros(n)]); b=np.column_stack([np.clip(.35+L/.05,0,1)*.55 if rt<.5 else np.full(n,.80),u*.6])
     H=hull(P,NN); e=np.unique(np.r_[np.arange(0,n-2,1 if n<60 else 2),n-3]); kc=k*np.clip((.84 if fray>.5 else .90)-u,0,.2)*5; nk=max(18,int(n*1.35)); g_=lambda x:rs(x[:n-2],nk); Pk=g_(P); tk=np.gradient(Pk,axis=0); tk/=np.linalg.norm(tk,axis=1,keepdims=True); Nk=g_(NN); Nk-=tk*(Nk*tk).sum(1,keepdims=True); Nk/=np.linalg.norm(Nk,axis=1,keepdims=True); kk_=np.maximum(g_(kc[:,None])[:,0],0)*sm_(np.linspace(0,u[n-3],nk),.02,.09); fl_=.10+.90*sm_(u,.0,.075); # 根元は地肌に寝かせ、芯の口や束の厚みの断面を見せない
@@ -91,7 +91,7 @@ def lock(i,length,lay,wd,front=False,amp=.013,sides=8,strands=2,phase=0,wl=.185,
     for j in range(minis):
         th=np.pi*(j+rng.uniform(.1,.9))/minis*1.24-.38; g=rng.uniform(.92,1.12); tw=rng.uniform(-.35,.35)*(.35+.65*fray); an=th+tw*u; ex=1+rng.uniform(-.35,.14)*np.clip((u-.4)/.6,0,1)**1.4*fray-(1-fray)*.55*np.clip((u-.55)/.45,0,1); kk=np.maximum(k,.22); lag=rng.normal(0,.007)*np.clip(u*2,0,1)
         S=P+B*(np.cos(an)*wd*kk*g*ex+lag*free*np.sin(u*5+j))[:,None]+NN*(np.sin(an)*wd*.50*kk*g*ex*fl_)[:,None]; cut=max(6,int(n*(1-cutm*rng.random()**cutp))); m_=max(16,int(52*cut/n)); st_=rng.random()**1.6*jst/max(L[cut-1],.05); f=lambda x:rs(x[:cut],m_,st_); # 根元の位置を1本ずつずらし、分け目が刃物で切ったようにそろわないように
-        Sq=f(S); tq=np.gradient(Sq,axis=0); tq/=np.linalg.norm(tq,axis=1,keepdims=True); uq=np.linspace(0,1,m_); w=rng.uniform(.0015,.0031)*sc*np.interp(uq*L[cut-1]+(1-uq)*0,np.array([0,.006,.030,.4*L[cut-1]+.012,.66*L[cut-1]+.014,.86*L[cut-1]+.016,L[cut-1]+.018]),[.04,.42,.9,1.,.66,.28,.02]); aa=f(a); aa[:,2]=r*.62+.38*rng.random() if cv is None else np.clip(cv*.86+.14*rng.random(),0,1); bb_=np.column_stack([np.clip(rt+f(L[:,None])[:,0]/.035,0,1),uq*cut/n]); Hq=f(H); Hq-=tq*(Hq*tq).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); ribbon(L_,Sq,Hq,tq,w,aa,bb_)
+        Sq=f(S); tq=np.gradient(Sq,axis=0); tq/=np.linalg.norm(tq,axis=1,keepdims=True); uq=np.linspace(0,1,m_); w=rng.uniform(.0015,.0031)*sc*np.interp(uq*L[cut-1]+(1-uq)*0,np.array([0,.006,.030,.4*L[cut-1]+.012,.66*L[cut-1]+.014,.86*L[cut-1]+.016,L[cut-1]+.018]),[.04,.42,.9,1.,.66,.28,.02])*(np.interp(uq*L[cut-1],[0,.030,.075],[.40,.42,1.]) if fnr else 1.); aa=f(a); aa[:,2]=r*.62+.38*rng.random() if cv is None else np.clip(cv*.86+.14*rng.random(),0,1); bb_=np.column_stack([np.clip(rt+f(L[:,None])[:,0]/.035,0,1),uq*cut/n]); Hq=f(H); Hq-=tq*(Hq*tq).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); ribbon(L_,Sq,Hq,tq,w,aa,bb_)
     for _ in range(strands):
         th=rng.uniform(-.25,np.pi+.25); g=rng.uniform(1.0,1.10); tw=rng.uniform(-.4,.4); an=th+tw*u; ex=1+.30*rng.random()*np.clip((u-.45)/.55,0,1)**1.5*(.35+.65*fray); kk=np.maximum(k,.16)
         S=P+B*(np.cos(an)*wd*kk*g*ex)[:,None]+NN*(np.sin(an)*wd*.55*kk*g*ex*fl_)[:,None]; S+=np.cumsum(rng.normal(0,.00022,S.shape),0); e=np.arange(0,n); cu=rng.uniform(.62,1.); e=e[:max(6,int(n*cu))]; tt=np.gradient(S,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); rad=.00036*(1-np.clip(u/cu,0,1)**2*.90); aa=a.copy(); aa[:,2]=rng.random(); bb_=np.column_stack([np.clip(.3+L/.035,0,1),u]); strand2(F_,S[e],H[e]-tt[e]*(H[e]*tt[e]).sum(1,keepdims=True),tt[e],rad[e],aa[e],bb_[e])
@@ -168,12 +168,12 @@ for s in (1,-1):
         if o<.42:
             v=o/.42; fr_=[(.0858+.0090*v+j(.001),1.402,.044-.024*v),(.0898+.0085*v,1.362,.046-.026*v),(.0868+.0020*v,1.316,.060-.012*v),(.0790+.0030*v,1.268+.004*v,.081-.012*v),(.0775+.0040*v+j(.003),1.215+.010*v,.095-.012*v),(.0730+.0050*v+j(.003),1.178+.018*v,.101-.012*v)]
             if q in(1,4,7): fr_=fr_[:3]+[(.0905,1.285+.016*v,.060-.012*v)]
-            lock(0,0,0,.0078-.0010*v,jst=.0040,rt=.62,strands=2,minis=14,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,),cv=cv_)
+            lock(0,0,0,.0078-.0010*v,jst=.0040 if q>1 else .0085,rt=.62,strands=2,minis=14 if q>1 else 28,fnr=q<2,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,),cv=cv_)
         else:
             v=(o-.42)/.58; fr_=[(.0925+.002*v+j(.001),1.402,-.010-.036*v),(.0945+.001*v,1.360,-.044-.026*v),(.0920+.002*v,1.310,-.076-.014*v),(.0925+.003*v,1.250,-.092-.014*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
             lock(0,0,0,.0080,jst=.0040,rt=.62,strands=2,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,),cv=cv_)
     def hair1(on,ln_,w0,b0,cv=None,tag=4.): # 地肌から生えて、頭の丸みに沿って流れる細い1束
-        on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1))]; m_=16; P=CubicSpline(c,H)(np.linspace(0,min(ln_,c[-1]),m_)); t=tan_(P); NN=sd(P)[1]; h_=hull(P,NN); tf=unit(t-NN*(t*NN).sum(1,keepdims=True)); h_=unit(h_-tf*(h_*tf).sum(1,keepdims=True)); u=np.linspace(0,1,m_); w=w0*np.interp(u,[0,.10,.30,.55,.80,1],[.10,.34,.72,1,.7,.05]); a=np.column_stack([np.full(m_,tag+(on[0,0]*s+180)/360),swy(P),np.full(m_,rng.random() if cv is None else min(1,cv*.86+.14*rng.random())),np.zeros(m_)]); ribbon(L_,P,h_,t,w,a,np.column_stack([np.clip(b0+u*.6,0,1),.10+u*.35]),.16)
+        on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1))]; m_=16; P=CubicSpline(c,H)(np.linspace(0,min(ln_,c[-1]),m_)); t=tan_(P); NN=sd(P)[1]; h_=hull(P,NN); tf=unit(t-NN*(t*NN).sum(1,keepdims=True)); h_=unit(h_-tf*(h_*tf).sum(1,keepdims=True)); u=np.linspace(0,1,m_); w=w0*np.interp(u,[0,.10,.30,.55,.80,1],[.30,.62,.90,1,.7,.05]); a=np.column_stack([np.full(m_,tag+(on[0,0]*s+180)/360),swy(P),np.full(m_,rng.random() if cv is None else min(1,cv*.86+.14*rng.random())),np.zeros(m_)]); ribbon(L_,P,h_,t,w,a,np.column_stack([np.clip(b0+u*.6,0,1),.10+u*.35]),.16)
     F2=lambda a_,o_,x=0.: (hairline(a_)+1.6)*(1-o_)+(BRD(a_)+1.5)*o_+x
     for k in range(620): # 分け目: 左右から不ぞろいに生えそろい、細い地肌の線だけを残す
         o=rng.uniform(-.02,1.02); e0=F2(3.,o); x0=(.00055+.00035*np.sin(e0*.23)*s)*s+rng.exponential(.00018)+.00004; a0=np.degrees(np.arctan2(x0,.098*np.cos(np.radians(e0)))); g=lambda d:rng.normal(0,d); cv_,lf_=big(o,s); of=.0052+rng.uniform(-.0008,.0005)+lf_; dz=g(.5)
@@ -210,21 +210,22 @@ for k in range(3):
     ph=s/.034*2*np.pi+k*2*np.pi/3; P=cen+bb*(.0088*np.sin(ph))[:,None]+nn*(.0040*np.sin(2*ph))[:,None]; tt=np.gradient(P,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); n2=nn-tt*(nn*tt).sum(1,keepdims=True); n2/=np.linalg.norm(n2,axis=1,keepdims=True); wv=np.full(len(P),.0066)*(1+.12*np.sin(ph*2))*(1-.97*sm_(np.abs(A),104,117)) # 花飾りの下で細く終え、長い髪の間から編み目の端をのぞかせない
    
     a=np.column_stack([(A+180)/360,np.zeros(len(P)),np.full(len(P),.3+.2*k),np.zeros(len(P))]); b=np.column_stack([np.full(len(P),.75),np.full(len(P),.3)]); tube(K_,P,n2,tt,wv,wv*.78,10,a,b,.10,k*.3)
-    for _ in range(14): th=rng.uniform(-.3,np.pi+.3); S=P+np.cross(tt,n2)*(np.cos(th)*wv*1.03)[:,None]+n2*(np.sin(th)*wv*.82)[:,None]; S+=np.cumsum(rng.normal(0,.00009,S.shape),0); e=np.where(np.abs(A)<108)[0]; rad=.00036*(1-sm_(np.abs(A[e]),98,108)); aa=a.copy();aa[:,2]=rng.random(); strand2(F_,S[e],n2[e],tt[e],rad,aa[e],b[e])
+    for _ in range(24): th=rng.uniform(-.3,np.pi+.3); S=P+np.cross(tt,n2)*(np.cos(th)*wv*1.03)[:,None]+n2*(np.sin(th)*wv*.82)[:,None]; S+=np.cumsum(rng.normal(0,.00009,S.shape),0); e=np.where(np.abs(A)<108)[0]; rad=.00036*(1-sm_(np.abs(A[e]),98,108)); aa=a.copy();aa[:,2]=rng.random(); strand2(F_,S[e],n2[e],tt[e],rad,aa[e],b[e])
 out['hlock']=fin(L_); out['hlock']['w']=np.concatenate(W_)[:,None]; assert len(out['hlock']['w'])==len(out['hlock']['p'])
 out['hcore']=fin(K_); out['hcore']['w']=np.concatenate(KW_)[:,None]; assert len(out['hcore']['w'])==len(out['hcore']['p'])
 # --- 生え際: 肌から髪へなめらかに移る短い毛
 def side(p): # 額の生え際に沿って、分け目から耳へ下りる向き（前髪の流れと同じ。後ろ向きのままだと前髪を横切る針のような毛になる）
     a,e=ang(p); s=1. if p[0]>PART else -1.; ar,er=np.radians(a),np.radians(e); ea=np.array([np.cos(ar),0,-np.sin(ar)]); ee=np.array([-np.sin(ar)*np.sin(er),np.cos(er),-np.cos(ar)*np.sin(er)]); dh=(hairline(abs(a)+4)-hairline(abs(a)-4))/8; d=ea*s*np.cos(er)+ee*(dh+.10); return d/np.linalg.norm(d)
-edge=np.where((sv>-2.9)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<82))[0]
-for i in rng.choice(edge,2600,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
+edge=np.where((sv>-1.5)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<82))[0]
+for i in rng.choice(edge,1900,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
     ef_=np.clip((sv[i]+3.4)/4.4,0,1)
     if rng.random()>.10+.90*ef_**1.5: continue
+    if abs(ang(Y[i])[0])<58 and sv[i]>1.2: continue # 額の奥は長い束が覆うので、短い毛を重ねない（交差して傷に見える）
     if abs(ang(Y[i])[0])>42 and rng.random()<.62: continue # こめかみは、櫛の歯のようにそろった短い毛を減らし、長い髪のかぶりにまかせる
-    az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); fro=max(fro,.55*float(np.clip((128-abs(az))/24,0,1))); ln=rng.uniform(.010,.072-.040*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]*(1-fro)+side(Y[i])*fro+N[i]*rng.uniform(.03,.20-.15*fro)+rng.normal(0,.13-.09*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.16-.10*ef_,3)
+    az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); fro=max(fro,.55*float(np.clip((128-abs(az))/24,0,1))); ln=rng.uniform(.010,.072-.040*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); fd=fro*(1-(.48*float(1-sm_(sv[i],-.6,.6)) if abs(az)<45 else 0)); d=flow(Y[i][None],N[i][None])[0]*(1-fd)+side(Y[i])*fd+N[i]*rng.uniform(.03,.20-.15*fro)+rng.normal(0,.13-.09*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.16-.10*ef_,3)
     for k in range(n-1):
-        s_,nq=sd(p); f_=flow(p[None],nq[None])[0]*(1-fro)+side(p)*fro; d=d*.78+f_*.22+cv_*.16; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); tg_=.0004+(.0030-.0022*fro)*k/n; p=p+nq*(max(0,tg_-s_) if s_<tg_ else -.6*max(0,s_-tg_-.0006)); Pq.append(p) # 肌に沿わせ、前髪の下へもぐらせる（髪の上に浮くと針に見える）
-    Pq=np.array(Pq); tt=np.gradient(Pq,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); Hq=hull(Pq,sd(Pq)[1]); Hq-=tt*(Hq*tt).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); u=np.linspace(0,1,n); az=ang(Y[i])[0]; rad=np.interp(u,[0,.2,.8,1],[.5,1,.9,.3])*rng.uniform(.00010,.00023)*(.45+.55*ef_); tube(F_,Pq,Hq,tt,rad,rad,3,np.column_stack([np.full(n,(az+180)/360),np.zeros(n),np.full(n,rng.random()),np.zeros(n)]),np.column_stack([.70+.3*u,.25+u*.2]))
+        s_,nq=sd(p); f_=flow(p[None],nq[None])[0]*(1-fd)+side(p)*fd; d=d*.78+f_*.22+cv_*.16; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); tg_=.0004+(.0030-.0022*fro)*k/n; p=p+nq*(max(0,tg_-s_) if s_<tg_ else -.6*max(0,s_-tg_-.0006)); Pq.append(p) # 肌に沿わせ、前髪の下へもぐらせる（髪の上に浮くと針に見える）
+    Pq=np.array(Pq); tt=np.gradient(Pq,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); Hq=hull(Pq,sd(Pq)[1]); Hq-=tt*(Hq*tt).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); u=np.linspace(0,1,n); az=ang(Y[i])[0]; rad=np.interp(u,[0,.3,.8,1],[.22,.8,1.,.4])*rng.uniform(.00009,.00021)*(.45+.55*ef_); tube(F_,Pq,Hq,tt,rad,rad,3,np.column_stack([np.full(n,(az+180)/360),np.zeros(n),np.full(n,rng.random()),np.zeros(n)]),np.column_stack([.70+.3*u,.25+u*.2]))
 # --- 産毛・はね毛
 for _ in range(150):
     i=cand[rng.integers(len(cand))]; a,e=az_(i)

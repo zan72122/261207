@@ -37,6 +37,9 @@ from scipy.ndimage import gaussian_filter as _gf, map_coordinates as _mc
 _P=np.vstack([h[k]['p'] for k in ('hlock','hcore')]); _C=np.vstack([h[k]['c'] for k in ('hlock','hcore')])[:,0]; _lo=_P.min(0)-.03; _g=.004; _sh=tuple(((_P.max(0)+.03-_lo)/_g).astype(int)+2); _I=((_P-_lo)/_g+.5).astype(int); _k=np.ravel_multi_index(_I.T,_sh); _W=np.bincount(_k,minlength=np.prod(_sh)).reshape(_sh).astype(float); _A=np.bincount(_k,_C,minlength=np.prod(_sh)).reshape(_sh); _A=_A/np.maximum(_W,1); _W=(_W>0).astype(float); _A*=_W; _A=_gf(_A,1.9)/np.maximum(_gf(_W,1.9),1e-4)
 for _n in h:
     _p=h[_n]['p']; _v=_mc(_A,((_p-_lo)/_g).T,order=1,mode='nearest'); _y=np.clip((1.485-_p[:,1])/.04,0,1); _w=_y*np.clip((.90-_v)/.35,0,1)*.92; h[_n]['c']=(h[_n]['c']*(1-_w[:,None])+(_v*_w)[:,None]).astype(np.float32); print(_n,'場所で決めた陰: 平均の重み %.2f'%_w.mean())
+_q=h['hlock']; _q['c']=np.maximum(_q['c'],np.where((_q['a'][:,:1]>=2)&(_q['p'][:,1:2]>1.47),.80-.55*np.clip(_q['b'][:,1:2]/.40-.35,0,1),0)).astype(np.float32) # 分け目から生え始める細い毛の根元
+for _n in ('hlock','hcore'): # 額の真ん中の生え際: 分け目の両脇から始まる束は、肌に近いだけで暗く沈めない（暗いと木の葉のような形が浮く）
+    _p=h[_n]['p']; _w=np.clip((.050-abs(_p[:,0]))/.015,0,1)*np.clip((_p[:,2]-.098)/.012,0,1)*np.clip((_p[:,1]-1.512)/.01,0,1)*np.clip((1.560-_p[:,1])/.012,0,1); h[_n]['c']=np.maximum(h[_n]['c'],(.86*_w)[:,None]).astype(np.float32)
 pickle.dump(h,open('build/hair.pkl','wb'))
 for k,m in dr.items():
     if k not in('cloth','petal','shoe'): m['b']=run('o',m['p'],m['n'],.12,48 if k!='bodice' else 128,so3 if k!='bodice' else [o for o in so3 if '/gold.' not in o])[:,None] # 胴着の頂点は金糸より粗いので、金糸の陰は別に焼いた地図（bod.map）で付ける
