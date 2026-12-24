@@ -72,6 +72,22 @@ def query(P, N, rig, kind=0):
     a['p'] = np.nan_to_num(P); a['n'] = N; a['rig'] = rig; a['kind'] = kind
     Q.append(a); s = slice(QN[0], QN[0] + n); QN[0] += n; return s
 
+# ---------------------------------------------------------------- 目など（配置数が少なく大きい網）は世界座標の実体にする
+EXPAND = ('sclera', 'cornea', 'conjunctiva', 'canthus', 'scale')
+extra = []
+for gi, g in enumerate(geos):
+    if g['owner'] >= 0 and g['name'] in EXPAND:
+        for x in insts['x'][insts['obj'] == g['owner']]:
+            e = dict(g); e['owner'] = -1
+            e['P'] = (g['P'] @ x[:3] + x[3]).astype(np.float32)
+            M = x[:3].T.astype(np.float64); nm = np.linalg.inv(M).T
+            n_ = g['N'] @ nm.T; e['N'] = (n_ / np.maximum(np.linalg.norm(n_, axis=1, keepdims=True), 1e-12)).astype(np.float32)
+            if np.linalg.det(M) < 0: e['I'] = g['I'][:, ::-1].copy()
+            extra.append((gi, e))
+# ドレスは全景の照明（月明かりあり）、顔と肌と髪は寄りの照明で焼く
+for g in geos:
+    if g['name'] in ('satin', 'tulle', 'sleeve', 'bodiceSatin', 'piping'): g['rig'] = 0
+
 # ---------------------------------------------------------------- 非インスタンスのメッシュ
 # 目標三角形数（材質名）。None = 削らない
 def target_for(g, n):
@@ -88,7 +104,7 @@ def target_for(g, n):
     return max(min(n, 2500), int(n * .2))
 
 meshes = []
-for gi, g in enumerate(geos):
+for gi, g in list(enumerate(geos)) + extra:
     if g['owner'] >= 0 or g['type'] != 0: continue
     name = g['name']; P, N, I, C = g['P'], g['N'], g['I'], g['C']
     P, N, C, I = weld(P, N, C, I)
@@ -127,7 +143,7 @@ by_obj = {}
 for k, I_ in enumerate(insts): by_obj.setdefault(int(I_['obj']), []).append(k)
 obj_target = dict(glass=520, cork=100, label=100, rope=240, brass=300, star=150, starSugar=40, scale=1500, brassDark=None, thread=10)
 for gi, g in enumerate(geos):
-    if g['owner'] < 0: continue
+    if g['owner'] < 0 or g['name'] in EXPAND: continue
     ids = by_obj.get(g['owner'])
     if not ids: continue
     X = insts['x'][ids]; A = insts['a'][ids]; name = g['name']
@@ -186,7 +202,7 @@ for gi, g in enumerate(geos):
     if g['type'] != 1: continue
     name = g['name']; kw = {}
     if name == 'hair':
-        kw = [dict(every=12, nseg=8, width=.0012), dict(every=1, nseg=10, width=.00022), dict(every=1, nseg=4, width=.00011)][hair_i]; hair_i += 1
+        kw = [dict(every=14, nseg=12, width=.0016), dict(every=1, nseg=24, width=.00028), dict(every=1, nseg=4, width=.00011)][hair_i]; hair_i += 1
     elif name == 'lash': kw = dict(every=1, nseg=5, width=.00016, tube=True)
     elif name == 'brow': kw = dict(every=1, nseg=4, width=.000075)
     elif name == 'rope': kw = dict(every=1, nseg=12, width=.00090, tube=True, taper=False)
@@ -288,7 +304,8 @@ for m in meshes:
         if name == 'skin': E = smooth(E, m['I'], n, 3, (.75, .5, .4))       # 皮下散乱の代わりに赤を広くぼかす
         elif 'T' not in m and name not in ('lash', 'brow'): E = smooth(E, m['I'], n, 1)
         rad = (base * E / math.pi * (1 - .65 * metal[:, None]) + emit) * EX
-        if name == 'hair': rad *= 1.25
+        if name == 'hair': rad *= .80
+        if m['rig'] == 0: rad *= 1.3          # 2 回目以降の反射が無い分の手補正
     else:
         rad = base * 0
     alb = None
