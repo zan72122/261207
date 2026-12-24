@@ -43,5 +43,5 @@ const BL=lathe([0,0,.5,0,.5,.12,.22,.16,.2,.22,.42,.42,.36,.55,.16,.78,.2,.84,.5
 const RG=mk(tube(16,4,u=>[sin(u*2*PI)*.5,0,cos(u*2*PI)*.5],()=>.05));                  // 輪
 const LF=mk([...Array(26)].flatMap(()=>{let a=rnd()*6.3,b=R(-1,1),r=R(.25,.5),s=R(.09,.15),c=sqrt(1-b*b),o=[sin(a)*c*r,b*r*.8,cos(a)*c*r],e=R(0,6),
   p=(u,v,w)=>[o[0]+(sin(e)*u+cos(e)*v)*s,o[1]+w*s,o[2]+(cos(e)*u-sin(e)*v)*s];return[p(-1,0,0),p(0,-.45,.3),p(1,0,-.3),p(-1,0,0),p(1,0,-.3),p(0,.45,.3)]})); // 葉の房
-const BU=mk(grid(7,10,(u,v)=>{let a=v*2*PI,b=u*PI,r=.36+.2*n2(sin(a)*2+5,cos(a)*2+b*2);return[sin(a)*sin(b)*r,-cos(b)*r,cos(a)*sin(b)*r]}),-1); // 遠景の樹冠・茂み
+const BU=mk(grid(7,10,(u,v)=>{let a=v*2*PI,b=u*PI,r=.36+.2*n2(sin(a)*2+5,cos(a)*2+b*2);return[sin(a)*sin(b)*r,-cos(b)*r,cos(a)*sin(b)*r,1]}),-1); // 頂点印1=縁を葉の形に欠く。遠景の樹冠・茂み
 const OB=mk(grid(1,8,(u,v)=>[(u?.0:.5)*sin(v*2*PI),u,(u?0:.5)*cos(v*2*PI)]),-1);         // 八角尖塔(底面基準)

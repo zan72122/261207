@@ -3,7 +3,7 @@ uniform sampler2D g0,g1,g2,g3,uX;uniform highp sampler2DArrayShadow uG,uA,uF;
 uniform mat4 uO[2],uN[16],uW[16],uY;uniform vec4 uI[16],uK[16],uL[24];uniform vec3 uH[16],uC,uP[3];uniform float uZ,uQ,uR;   // uZ: 鏡映パスなら1 uQ: 霞
 out vec4 o;
 float vs(mat4 M,highp sampler2DArrayShadow s,float i,vec3 p,float b,float z){vec4 c=M*vec4(p,1);c.xyz=c.xyz/c.w*.5+.5;
-  return c.w<0.||max(abs(c.x-.5),abs(c.y-.5))>.5?z:texture(s,vec4(c.xy,i,c.z-b));}
+  return c.w<0.||max(max(abs(c.x-.5),abs(c.y-.5)),c.z-.5)>.5?z:texture(s,vec4(c.xy,i,c.z-b));}
 float sun(vec3 p){float a=vs(uO[0],uG,0.,p,2e-6,-1.);return a<0.?vs(uO[1],uG,1.,p,2e-4,1.):a;}
 vec3 cl(vec3 d){vec3 c=sky(d);if(d.y>.01){vec2 q=d.xz/(d.y+.12);float a=fb(vec3(q*vec2(1.1,2.6),1.)),b=fb(vec3(q*vec2(1.1,2.6)-uS.xz*.12,1.)),k=sm(.50,.72,a)*sm(.01,.12,d.y),s=max(dot(d,uS),0.);
     c=mix(c,mix(vec3(.36,.27,.42),vec3(1.12,.50,.33)*(.75+s*s*.6),clamp(.55+(a-b)*6.,0.,1.)),k*.8);}

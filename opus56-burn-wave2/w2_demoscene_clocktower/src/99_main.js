@@ -6,7 +6,7 @@ const V=[                                                       // 納品画角8
  [[-9,3.2,3],[-3,5.6,-34],38,26],[[-29,27,9],[-190,2,100],27,170],[[14,95,120],[-6,0,-14],42,150],[[11,.95,2.4],[2.5,.2,5.9],34,8]];
 const zones=[];                                                  // 各区画の生成関数が push する
 const T0=Date.now();
-plaza();fountain();tower();zones.map((f,i)=>{seed=SEED+i*7919;f()});seed=SEED;curbs();land();hero=1;princess();hero=0;
+plaza();fountain();tower();zones.map((f,i)=>{seed=SEED+i*7919;f()});seed=SEED;join();fill();curbs();land();hero=1;princess();hero=0;
 draws=up_(inst);setT(t);settle();draws=up_(inst);
 window.app={SEM,V,view:i=>{noHero=i==1;setCam(V[i])},cam:c=>setCam(c),t:setT,size,frame,inst,parts,hero:v=>noHero=!v,haze:v=>haze=v,ms:Date.now()-T0};
 // ---- 操作: 数字/ボタン=画角, ドラッグ=回り込み, ホイール=寄り, 下の帯=過程 t ----
