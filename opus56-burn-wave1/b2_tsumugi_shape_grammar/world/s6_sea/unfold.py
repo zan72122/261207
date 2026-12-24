@@ -41,16 +41,14 @@ def top(P, I, N, C, S):
         if r < 2: h = H(Q[:, 0], Q[:, 2]); a = ss(.9, .1, near(Q[:, 0], Q[:, 2])) * w; Q[:, 1] += (np.clip(Q[:, 1], h - .02, h + .05) - Q[:, 1]) * a
     nn = normals(Q, J).astype(float); sl = np.hypot(nn[:, 0], nn[:, 2]) / np.maximum(nn[:, 1], .05); x, z = Q[:, 0], Q[:, 2]; r1, s1 = ripple(x, z, .58, 921, spread=.24); pat = np.clip(.75 + 1.3 * fbm(Q * [1, 0, 1], 1 / 2.6, 3, 922).astype(float), .25, 1.2); fr = w * ss(1.5, .8, sl); Q[:, 1] += fr * (r1 * .060 * pat + .030 * fbm(Q * [1, 0, 1], 1 / .9, 4, 923).astype(float)); lo, hi = lch(np.array([.76]), np.array([.085]), np.array([24.]))[0], lch(np.array([.90]), np.array([.048]), np.array([58.]))[0]; t = (fr * .55)[:, None]; g = np.clip(s1 * .8 + .5 * fbm(Q, 1 / 1.4, 3, 924).astype(float), 0, 1)[:, None]; c2 = c2 * (1 - t) + (lo * (1 - g) + hi * g) * t
     nn = normals(Q, J).astype(float); PP = np.concatenate([P, Q[n0:]]); NN = np.concatenate([N, norm(nn[n0:])]); CC = np.concatenate([C, c2[n0:]]); i = np.flatnonzero(rm == 0); PP[u[i]], NN[u[i]], CC[u[i]] = Q[i], norm(nn[i]), c2[i]; mp = np.r_[u, len(P) + np.arange(n - n0)]; T = Q[J].mean(1); rk = (np.interp(np.hypot(*normals(Q, J)[J].mean(1)[:, [0, 2]].T), [.70, .78], [0, 1]) > .5).astype(np.uint8); print(f'  滝の一番上の斜面：三角 {int(m.sum())} → {len(J)}、動き 最大 {np.linalg.norm(Q - q0, axis=1).max():.2f}m'); return PP, np.concatenate([I[~m], mp[J]]), NN, CC, np.concatenate([S[~m], rk])
-def soften(P, I, N, C, S, H, F, far=300.):
-    """足もとを守ったために残った折れ目（目から far m 以内）：その辺のまわりだけを 38cm 以下へ割り、角を丸める。足の升では高さを元の面の -2〜+6cm に保つ"""
+def soften(P, I, N, C, S, F, far=300.):
+    """足もとを守ったために残った折れ目（目から far m 以内）：その辺のまわりだけを 38cm 以下へ割り、角を丸める。足もとの点の近くは割るだけで形を変えない"""
     q = pairs(P, I); j = bent(P, I, q); j = j[np.hypot(*(P[q[0][j, 0]][:, [0, 2]] - [-2.6, 9.2]).T) < far]
     if not len(j): return P, I, N, C, S
     hot = np.zeros(len(P)); hot[q[0][j].ravel()] = 1; hot[q[3][j]] = hot[q[4][j]] = .6; m = (hot[I] > 0).any(1); u, J = np.unique(I[m], return_inverse=True); J = J.reshape(-1, 3); n0 = len(u); E = np.sort(np.concatenate([J[:, [0, 1]], J[:, [1, 2]], J[:, [2, 0]]]), 1); e, k = np.unique(E, axis=0, return_counts=True); rm = np.zeros(n0); rm[np.unique(e[k == 1])] = 1.
-    Q, J, r2, h2, n2, c2 = refine(P[u], J, lambda Q: np.where((Q[:, 3] > .49) | (Q[:, 4] < .75), 9., .38), att=(rm, hot[u], N[u], C[u]), it=6); Q = Q.astype(float); n = len(Q); A, dg = ring(n, J); w = (1 - ss(0, .3, r2)) * ss(0, .5, h2)
-    for t in range(14):
-        Q += (A @ Q / dg[:, None] - Q) * (.55 * w)[:, None]
-        if t % 4 == 1: ft = np.flatnonzero(by(Q, F, .45) & (w > 0)); h = H(Q[ft, 0], Q[ft, 2]); Q[ft, 1] = np.clip(Q[ft, 1], h - .02, h + .06)
-    nn = norm(normals(Q, J).astype(float) + 1e-9); f_ = (w > 0) | (A @ (w > 0).astype(float) > 0); n2 = np.where((f_ & (r2 < .5))[:, None], nn, norm(n2.astype(float) + 1e-9)); i = np.flatnonzero(rm == 0); PP, NN, CC = (np.concatenate([X, Y[n0:]]) for X, Y in ((P, Q), (N, n2), (C, c2.astype(float)))); PP[u[i]], NN[u[i]] = Q[i], n2[i]; mp = np.r_[u, len(P) + np.arange(n - n0)]; T = P[I[m]].mean(1); from scipy.spatial import cKDTree; rk = S[m][cKDTree(T).query(Q[J].mean(1))[1]]; print(f'  残った折れ目 {len(j)} の角を丸める：三角 {int(m.sum())} → {len(J)}'); return PP, np.concatenate([I[~m], mp[J]]), NN, CC, np.concatenate([S[~m], rk])
+    Q, J, r2, h2, n2, c2 = refine(P[u], J, lambda Q: np.where((Q[:, 3] > .49) | (Q[:, 4] < .75), 9., .38), att=(rm, hot[u], N[u], C[u]), it=6); Q = Q.astype(float); n = len(Q); A, dg = ring(n, J); from scipy.spatial import cKDTree; w = (1 - ss(0, .3, r2)) * ss(0, .5, h2) * ss(.12, .55, np.minimum(cKDTree(F).query(Q[:, [0, 2]], workers=2)[0], 9.))
+    for _ in range(12): Q += (A @ Q / dg[:, None] - Q) * (.5 * w)[:, None]
+    nn = norm(normals(Q, J).astype(float) + 1e-9); f_ = (w > 0) | (A @ (w > 0).astype(float) > 0); n2 = np.where((f_ & (r2 < .5))[:, None], nn, norm(n2.astype(float) + 1e-9)); i = np.flatnonzero(rm == 0); PP, NN, CC = (np.concatenate([X, Y[n0:]]) for X, Y in ((P, Q), (N, n2), (C, c2.astype(float)))); PP[u[i]], NN[u[i]] = Q[i], n2[i]; mp = np.r_[u, len(P) + np.arange(n - n0)]; T = P[I[m]].mean(1); rk = S[m][cKDTree(T).query(Q[J].mean(1))[1]]; print(f'  残った折れ目 {len(j)} の角を丸める：三角 {int(m.sum())} → {len(J)}'); return PP, np.concatenate([I[~m], mp[J]]), NN, CC, np.concatenate([S[~m], rk])
 def count(P, I, note):
     q = pairs(P, I); j = bent(P, I, q); r = np.hypot(*(P[q[0][j, 0]][:, [0, 2]] - [-2.6, 9.2]).T); print(f'  折れ目の一括検査（{note}）：{len(j)} 本（目から 200m 以内 {int((r < 200).sum())}、200〜400m {int(((r >= 200) & (r < 400)).sum())}、400m 超 {int((r >= 400).sum())}）'); return len(j)
 def apply(P, I, N, C, S):
@@ -62,5 +60,5 @@ def apply(P, I, N, C, S):
         lock |= by(P0, F[bad], .9)
         if r: fix |= by(P0, F[low], .45) | by(P, F[low], .45)
     f = mv[I].any(1); v = np.unique(I[f]); nn = normals(P, I).astype(float); N = N.copy(); N[v] = norm(nn[v]); count(P, I, 'ならした後')
-    for _ in range(6): P, I, N, C, S = soften(P, I, N, C, S, H, F)
+    for _ in range(5): P, I, N, C, S = soften(P, I, N, C, S, F)
     count(P, I, '仕上がり'); return P, I, N, C, S
