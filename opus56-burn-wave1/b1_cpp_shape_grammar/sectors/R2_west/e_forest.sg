@@ -39,7 +39,11 @@ rule KelpCrown(v=0) { bake("Crown"+v) { for q=0..8 { [ roty(q*40+rnd(-9,9)) move
 rule TreeRoots(n=9, r0=.45, r1=3.4, y0=1.7, w=.30, k=1) {                   # scope = foot of the tree; each root follows the slope under it and ends below the sand
   for u=0..n-1 { a=u*360/n+rnd(-10,10) ra=mix(r0,r1,.36) rb=mix(r0,r1,.70) [ move(ra*sin(a+3),0,ra*cos(a+3)) g1=(H(wx,wz)-wy)/k ] [ move(rb*sin(a+9),0,rb*cos(a+9)) g2=(H(wx,wz)-wy)/k ] [ move(r1*sin(a+15),0,r1*cos(a+15)) g3=(H(wx,wz)-wy)/k ]
     sweep(profile="round",r=w,taper=.7,step=w*1.8,mat="w2_bark") { p(r0*sin(a),y0,r0*cos(a)) p(ra*sin(a+3),g1+w*1.1,ra*cos(a+3)) p(rb*sin(a+9),g2+w*.15,rb*cos(a+9)) p(r1*sin(a+15),g3-w*1.7,r1*cos(a+15)) } } }
-rule TreeHouse(v=0) { TreeRoots() [ move(0,10,0) ring(n=30,r=3.45) { if mod(i,15)>1 { w2_rail(w=.73,h=.8,mat="w2_timber",mat_balus="w2_kelpb") } } ] [ move(0,12.4,0) lathe(n=180,rib=20,amp=.05,scallop=1,mat=sel(v,"w2_roofc","shell_pink","w2_roofo"),smooth=5) { p(3.0,-.25) p(2.7,.1) p(1.7,1.0) p(.9,2.3) p(.5,3.2) } ] TreeBody(mod(v,2)) }      # two timber bodies, three roof colours
+rule DeckRail(tq=-1) { TX=wx TZ=wz TY=0 [ move(0,0,1) TY=atan2(wx-TX,wz-TZ) ] B0=999 B1=999                                    # railing of a tree house, open exactly where the ladder (angle 0) and the bridges to the houses before and after arrive
+  for e=0..1 { nq=tq+2*e-1 if tq>=0&&nq>=0&&nq<=8 { BA=atan2(sel(nq,-146.80,-156.85,-174.17,-186.86,-172.31,-171.23,-148.53,-139.76,-127.19)-TX,sel(nq,-133.22,-152.54,-147.36,-175.28,-188.39,-208.68,-206.16,-226.55,-235.18)-TZ)-TY if e==0 { B0=BA } else { B1=BA } } }
+  for k=0..29 { m=k*12 lo=m-6 hi=m+6 for e=0..2 { c=sel(e,0,B0,B1) if c<900 { hw=e==0?5.4:10.5 u=mod(m-c+900,360)-180 if u>=0 { lo=lo+max(0,hw-u+6) } else { hi=hi-max(0,hw+u+6) } } }
+    if hi-lo>1.4 { ww=round(73*(hi-lo)/12)/100 [ roty((lo+hi)/2) move(0,0,3.45) w2_rail(w=ww,h=.8,skip=ww<.3?3:(ww<.45?1:0),mat="w2_timber",mat_balus="w2_kelpb") ] } } }
+rule TreeHouse(v=0,tq=-1) { TreeRoots() [ move(0,10,0) DeckRail(tq) ] [ move(0,12.4,0) lathe(n=180,rib=20,amp=.05,scallop=1,mat=sel(v,"w2_roofc","shell_pink","w2_roofo"),smooth=5) { p(3.0,-.25) p(2.7,.1) p(1.7,1.0) p(.9,2.3) p(.5,3.2) } ] TreeBody(mod(v,2)) }      # two timber bodies, three roof colours
 rule TreeBody(v=0) { bake("TreeHouse"+v) { P=10                      # three braided stipes carry a platform at 10 m, a limpet-roofed hut and a crow's nest
     for q=0..2 { a=q*120 path K { for g=-1..9 { yy=-1.2+g*2.4 p(.62*sin(a+g*38)*(1-g*.05),yy,.62*cos(a+g*38)*(1-g*.05)) } } sweep K(profile="round",r=.58,taper=.45,step=.4,mat="w2_bark") }
     [ move(0,P-.3,0) for q=0..7 { [ roty(q*45) sweep(profile="square",w=.2,h=.2,mat="w2_timber") { p(0,-2.2,.5) p(0,-.1,3.0) } ] } cyl(r=3.6,h=.3,n=12,mat="w2_timber") ]
@@ -70,7 +74,7 @@ rule ForestMain() { zone("R2_west/C")
   PX=0 PY=0 PZ=0 for q=0..8 { s0=9+q*18.2 X=0 Y=0 Z=0 along F(start=s0,end=LF-s0-.01,n=1,x=sel(q,6.5,-6.5,7,6.5,-7)) { X=wx Z=wz Y=H(wx,wz) } 
     for g=0..4 { gx=sel(g,-176,-181,-159,-170,-110) gz=sel(g,-122,-159,-198,-232,-246) if dist(X,Z,gx,gz)<13 { ga=atan2(X-gx,Z-gz) X=gx+13.5*sin(ga) Z=gz+13.5*cos(ga) Y=H(X,Z) } }
     if dist(X,Z,sel(q,-146.80,-156.85,-174.17,-186.86,-172.31,-171.23,-148.53,-139.76,-127.19),sel(q,-133.22,-152.54,-147.36,-175.28,-188.39,-208.68,-206.16,-226.55,-235.18))>.1 { print("JellyLamp: tree table is out of date",q,X,Z) }
-    [ at(X,Y,Z) roty(rnd(0,360)) tintrnd(.03,.01,8) TreeHouse(mod(q*2+floor(q/3),3)) if q==4 { tag("mid","tree house of the lamp keeper") } else { tag("mid","tree house") } ]
+    [ at(X,Y,Z) roty(rnd(0,360)) tintrnd(.03,.01,8) TreeHouse(mod(q*2+floor(q/3),3),q) if q==4 { tag("mid","tree house of the lamp keeper") } else { tag("mid","tree house") } ]
     if q>0 && dist(X,Z,PX,PZ)>9 { [ RopeBridge(PX,PY+10,PZ,X,Y+10,Z) tag("small","rope bridge") ] } PX=X PY=Y PZ=Z }
   # the shining path and its two side lanes; clearings
   [ path Y { PtsF() } LanePath(.78) ] [ path Y { PtsN() } LanePath() ] [ path Y { PtsU() } LanePath() ]
