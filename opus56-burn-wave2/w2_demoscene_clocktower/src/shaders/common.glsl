@@ -1,6 +1,6 @@
 // 全シェーダ共通: ノイズ・空・濡れの広がり。uniform 名は短いまま固定（mangle対象外）
 uniform vec3 uS,uE;           // 太陽の向き / 視点
-uniform float uT,uJ;          // 過程 t(0..1) / フレーム乱数
+uniform float uT,uJ,uD;       // 過程 t(0..1) / フレーム乱数 / 水の時刻(秒)
 uniform vec4 uM[6];           // 塔の影の先端が通った跡 (x,z,影の向き,t)
 float hs(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);

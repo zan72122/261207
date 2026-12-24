@@ -54,13 +54,13 @@ const setT=v=>{t=v;S0=sunDir(t);sunC=lch(.93-.08*t,.045+.085*t,84-22*t).map(v=>v
   dd.map(d=>{g.deleteVertexArray(d[0]);g.deleteBuffer(d[7])});let o=inst.slice();o.map((_,i)=>inst[i]=[]);dyn.map(f=>f(t));while(o.length<inst.length)o.push([]);dd=up_(inst);o.map((v,i)=>inst[i]=v)};
 const dyn=[];                                                   // 時間で動く部品（針・水滴）
 // ---- 1フレーム ----
-let fr=0,cam,lights=[],rs;
+let fr=0,ac=0,tm=0,cam,lights=[],rs;
 const hal=(i,b)=>{let f=1,r=0;for(;i;i=i/b|0)r+=(f/=b)*(i%b);return r};
-const setCam=c=>{cam=c;fr=0;lights=[]};
+const setCam=c=>{cam=c;fr=ac=0;lights=[]};
 // cam=[視点,注視点,縦画角(度),近景影の半径,絞り,露出]
 const frame=(n,fresh=2)=>{let[e,c,fov,rad,ap=0,ex=1]=cam,A=W/H,tn=Math.tan(fov*PI/360),i=fr+1,jx=(hal(i,2)-.5)*2/W,jy=(hal(i,3)-.5)*2/H,b=basis(add(c,e,-1)),fd=hypot(...add(c,e,-1));
   let q=sqrt(hal(i,5))*ap,w=hal(i,7)*2*PI,E=add(add(e,b[0],cos(w)*q),b[1],sin(w)*q),dx=-cos(w)*q/fd/tn/A,dy=-sin(w)*q/fd/tn,M=pers(E,b,tn,A,.05+fd*.004,9000,jx-dx,jy-dy);
-  let o={uS:S0,uE:E,uT:t,uJ:fr%997,uM};
+  let o={uS:S0,uE:E,uT:t,uD:tm,uJ:fr%997,uM};
   // 太陽の影（円盤内で揺らして半影にする）
   let sb=basis(S0),h=sqrt(hal(i,3))*.012,a=hal(i,2)*2*PI,sd=nrm(add(add(S0,sb[0],cos(a)*h),sb[1],sin(a)*h)),off=add(add(c,sb[0],(hal(i,5)-.5)*rad/500),sb[1],(hal(i,7)-.5)*rad/500),
     O=[orth(off,sd,rad),orth(add([-20,0,0],sb[0],hal(i,7)*.3),sd,420)];
@@ -78,7 +78,7 @@ const frame=(n,fresh=2)=>{let[e,c,fov,rad,ap=0,ex=1]=cam,A=W/H,tn=Math.tan(fov*P
   // 鏡映（y=0 の水面・濡れ石用。地面下の視点から描く）
   let e2=[e[0],-e[1],e[2]],b2=basis([b[2][0],-b[2][1],b[2][2]]),M2=pers(e2,b2,tn,A,.1,9000,jx,jy);geo(GM,M2,{...o,uE:e2,uR:1});lit(GM,LM,M2,1,b2,e2);
   geo(GB,M,{...o,uR:0});lit(GB,LT,M2,0,b,E);
-  let s=AC[fr&1],d=AC[1-(fr&1)];on(d);g.disable(2929);bindT([LT.t[0],s.t[0]]);pacc({g0:0,g1:1,uZ:1/min(++fr,n)});g.drawArrays(4,0,3);
-  bindT([d.t[0]]);g.generateMipmap(3553);g.bindFramebuffer(36160,null);g.viewport(0,0,W,H);ppost({g0:0,uZ:ex*1.05});g.drawArrays(4,0,3)};
+  let s=AC[ac&1],d=AC[1-(ac&1)];on(d);g.disable(2929);bindT([LT.t[0],s.t[0]]);pacc({g0:0,g1:1,uZ:1/min(++ac,n)});g.drawArrays(4,0,3);
+  bindT([d.t[0]]);g.generateMipmap(3553);g.bindFramebuffer(36160,null);g.viewport(0,0,W,H);ppost({g0:0,uZ:ex*1.05});g.drawArrays(4,0,3);fr++};
 // 塔の影に入った街灯から点る（影の到達の痕跡）。日没近くで全灯
 const lampOn=p=>{let on=clamp((t-.62)*5+h2(p[0],p[2])*.6-.3),k=0;J(12,i=>{let u=t*(i+1)/12,d=tip(u),x=d[0]-TWX,z=d[1]-TWZ,l=hypot(x,z),s=((p[0]-TWX)*x+(p[2]-TWZ)*z)/l;if(s>0&&s<l&&abs((p[0]-TWX)*z-(p[2]-TWZ)*x)/l<6)k=1});return max(on,k)};

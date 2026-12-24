@@ -11,6 +11,11 @@ let prin=fs.existsSync(S+'/shaders/princess.glsl')?rd('shaders/princess.glsl'):'
 let sh={COMMON:rd('shaders/common.glsl'),GEOV:rd('shaders/geo.vert.glsl'),GEOF:rd('shaders/geo.frag.glsl').replace(/#include princess/,()=>prin),LIGHTF:rd('shaders/light.frag.glsl'),POSTF:rd('shaders/post.frag.glsl')};
 const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'').replace(/\s+/g,' ').replace(/ ?([^\w ]) ?/g,'$1').replace(/(\d)\.0+(?=\D)/g,'$1.').trim();
 for(let k in sh)sh[k]=dev?sh[k]:strip(sh[k]);
+// 頻出する長い予約語を1〜2文字のマクロへ（全シェーダが COMMON を先頭に持つ）
+if(!dev){const all=Object.values(sh).join(' '),used=new Set(all.match(/[A-Za-z_]\w*/g)),cnt={};for(const w of all.match(/[A-Za-z_]\w*/g))cnt[w]=(cnt[w]||0)+1;
+  const nm=[];for(const a of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')if(!used.has(a))nm.push(a);for(const a of 'ABCDEFGHIJ')for(const b of 'ABCDEFGHIJ')if(!used.has(a+b))nm.push(a+b);
+  let d='\n';for(const[w,c]of Object.entries(cnt).filter(([w,c])=>w.length>3&&!/^(main|layout|location|u[A-Z]|g\d|define)$/.test(w)).sort((a,b)=>b[1]*(b[0].length-1)-a[1]*(a[0].length-1))){const n=nm[0],gain=c*(w.length-n.length)-(10+w.length+n.length);if(gain<8)continue;nm.shift();
+    for(let k in sh)sh[k]=sh[k].replace(new RegExp('\\b'+w+'\\b','g'),n);d+=`#define ${n} ${w}\n`}sh.COMMON=d+sh.COMMON}
 // ---- 連結 ----
 let src=js.map(f=>{let s=rd(f);if(f.startsWith('99')){let z=zs.map(d=>`// ==== zone ${d} ====\n`+rd(`zones/${d}/zone.js`)).join('\n');s=s.replace('const T0=',()=>z+'\nconst T0=')}return s}).join('\n');
 src=Object.entries(sh).map(([k,v])=>`const ${k}=${dev?JSON.stringify(v):'`'+v+'`'};`).join('\n')+'\n'+src;

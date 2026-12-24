@@ -1,2 +1,5 @@
 body { margin: 0; background: #1a1526; overflow: hidden }
-canvas { width: 100vw; height: 100vh; object-fit: contain; display: block }
+canvas { width: 100vw; height: 100vh; object-fit: contain; display: block; touch-action: none }
+nav { position: fixed; bottom: 12px; left: 12px; right: 12px; display: flex; gap: 6px }
+input { flex: 1; accent-color: #e8a45c }
+button { width: 40px; height: 40px; border: 0; border-radius: 9px; background: #3a2d4acc; color: #ffe6c4; font-size: 17px }
