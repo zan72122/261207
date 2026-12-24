@@ -4,3 +4,5 @@ cache/
 *.blend1
 *.exr
 wip/
+zones/*/out/geo.npz
+zones/_demo*/
