@@ -5,7 +5,7 @@
 std::string OUT="build/raw";
 static float drum(V3 p,float R,float H){float r=hypotf(p.x,p.z);float d=std::max(r-R,std::fabs(p.y-H*.5f)-H*.5f);float a=atan2f(p.z,p.x);
  d=sdBox({r-R*.5f,p.y-H*.5f,0},{R*.5f*.88f,H*.5f,1},.03f);d=smin(d,sdBox({r-R*.5f,p.y-.07f,0},{R*.5f*1.12f,.07f,1},.025f),.03f);d=smin(d,sdBox({r-R*.5f,p.y-H+.05f,0},{R*.5f*1.06f,.05f,1},.022f),.03f);d=std::min(d,sdBox({r-R*.5f,p.y-H+.13f,0},{R*.5f*.96f,.02f,1},.012f));
- float fl=std::fabs(fmodf(a+10*PI,2*PI/22)-PI/22)*R*.88f;float g=hypotf(fl,r-R*.93f)-.036f;d=smax(d,-std::max(g,std::fabs(p.y-H*.47f)-(H*.5f-.21f)),.015f);return d;}
+ float fl=std::fabs(fmodf(a+10*PI,2*PI/22)-PI/22)*R*.88f;float ye=std::max(std::fabs(p.y-H*.47f)-(H*.5f-.25f),0.f)*.42f;/* 溝の上下の端は、棚を作らずに浅くなって消える（平らな底は、光を集めて閉じたまぶたに見える） */float g=sqrtf(fl*fl+(r-R*.93f)*(r-R*.93f)+ye*ye)-.036f;d=smax(d,-g,.012f);return d;}
 // ---------------- ユニコーンの体は unicorn.h
 static float uniBase(V3 p){ // 天面 y=PH。原画の台座: 斜めに流れる不ぞろいなひだの岩が、同じ幅の澄んだ角氷の上に載る（レースのような裾は付けない）
  const float hx=1.055f,hz=.545f;V3 b(p.x-.02f,0,p.z-.03f);float s=std::fabs(b.x)-hx>std::fabs(b.z)-hz?(b.x>0?hx+hz-clamp(b.z,-hz,hz):3*hx+3*hz+clamp(b.z,-hz,hz)):(b.z>0?clamp(b.x,-hx,hx):2*hx+2*hz-clamp(b.x,-hx,hx)); // 縁に沿った道のり
@@ -41,8 +41,16 @@ static float swan(V3 p){float b=drum(p,.56f,SH-.05f);{float r=hypotf(p.x,p.z);fl
  // S字の首: 胸から前へふくらみ、後ろへ反ってから、頭を前へ伏せる
  {float best=1e9;for(size_t i=0;i+1<NECK.size();i++)best=std::min(best,sdCone(q,NECK[i],NECK[i+1],NR[i],NR[i+1]));d=smin(d,best,.050f);}
  // 頭・額のこぶ・嘴（付け根は太く、先は平たく、わずかに下を向く）
- d=smin(d,sdEll(rotZ(q-V3(-.415f,.943f,0),.30f),{.080f,.052f,.048f}),.055f);{V3 h={q.x,q.y,q.z/1.18f};float up=sdCone(h,{-.462f,.934f,0},{-.572f,.8875f,0},.0325f,.0118f),lo=sdCone(h,{-.470f,.912f,0},{-.560f,.8735f,0},.0225f,.0080f);up=smin(up,sdEll(rotZ(q-V3(-.562f,.8895f,0),.42f),{.031f,.0118f,.0205f}),.022f);float bk=smin(up,lo,.0035f);d=smin(d,bk,.026f);d=smin(d,sdEll(rotZ(q-V3(-.486f,.9535f,0),.60f),{.0230f,.0145f,.0160f}),.020f);}
- for(float s:{-1.f,1.f})d=smax(d,-sdSphere(q-V3(-.448f,.955f,s*.0525f),.0098f),.006f);
+ d=smin(d,sdEll(rotZ(q-V3(-.405f,.945f,0),.30f),{.074f,.047f,.0440f}),.050f);d=smin(d,sdCone({q.x,q.y,q.z/1.02f},{-.420f,.941f,0},{-.498f,.921f,0},.0430f,.0265f),.030f); // 頬から嘴へ、くさび形に細まる顔
+ {/* 嘴: 付け根は顔と同じ高さから始まり、上の線はこぶの前でなだらかにくぼんで、長く平たいへら先へ下りる。わきに細長い鼻孔 */
+  float u=clamp((-.470f-q.x)/.150f,0.f,1.35f),us=clamp(u),yt=mix(.9520f,.8840f,us)-.0015f*sinf(us*PI)-.004f*sstep(.80f,1.05f,u),yb=mix(.8940f,.8600f,us)-.0030f*sinf(us*PI)-.005f*sstep(.86f,1.05f,u),yc=(yt+yb)*.5f,hy=std::max(.0050f,(yt-yb)*.5f),wz=mix(.0270f,.0185f,sstep(.0f,.60f,u))+.0050f*sstep(.55f,.84f,u);
+  float cap=sqrtf(std::max(0.f,1.f-powf(clamp((u-.78f)/.26f),2.f)));wz*=std::max(cap,.08f);hy*=mix(.55f,1.f,cap);
+  float ex=q.z/wz,ey=(q.y-yc)/hy,k=sqrtf(ex*ex+ey*ey);float bk=(k-1)*std::min(hy,wz)*.85f;bk=std::max(bk,(u-1.04f)*.150f);bk=std::max(bk,q.x+.455f);
+  d=smin(d,bk,.026f);
+  d=smin(d,sdEll(rotZ(q-V3(-.4930f,.9490f,0),.62f),{.0190f,.0125f,.0135f}),.018f);/* 額のこぶ */
+  {float g=(-q.x-.4870f)+.42f*(q.y-.930f);d+=.0019f*bell(g/.0070f,1.f)*sstep(-.445f,-.470f,q.x);}/* 顔と嘴の境: 浅い溝 */
+  for(float s:{-1.f,1.f}){V3 h=rotZ(q-V3(-.5400f,.9060f,s*.0205f),.45f);d=smax(d,-sdEll(h,{.0120f,.0046f,.0062f}),.0050f);}}
+ for(float s:{-1.f,1.f})d=smax(d,-sdSphere(q-V3(-.446f,.955f,s*.0505f),.0082f),.0050f);
  // 翼
  V3 w={q.x,q.y,std::fabs(q.z)};float f=1e9;{for(size_t i=0;i+1<ARM.size();i++)f=std::min(f,sdCone(w,ARM[i],ARM[i+1],mix(.050f,.0135f,i/18.f),mix(.050f,.0135f,(i+1)/18.f)));}for(auto&e:WING){V3 c=e.a+e.d*(e.L*.5f);if(len(w-c)-e.L*.62f>std::min(f,.12f)+.02f)continue;f=smin(f,feather(w,e.a,e.d,e.n,e.L,e.w,e.th)*.8f,.0105f);}/* 羽根と羽根の細いすき間は埋める: 網目より細い溝は、破れた縁になる */
  {/* 胴と胸の羽並み、首のこまかい羽: なめらかな塊のままだと、舟や陶器の器に見える */float ph=atan2f(std::fabs(q.z),q.y-.15f),r=hypotf(q.z,q.y-.15f);float bw=sstep(-.44f,-.30f,q.x)*sstep(.42f,.30f,q.x)*sstep(.40f,.30f,q.y)*sstep(.015f,.06f,q.y);if(bw>.001f&&d<.05f)d-=.0105f*bw*mix(.62f,1.f,sstep(-.30f,.05f,q.x))*scales(q.x+.16f*q.y,ph*.19f+.02f,.074f,.053f);
