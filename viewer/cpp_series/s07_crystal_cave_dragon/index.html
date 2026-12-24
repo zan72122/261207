@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>水晶洞窟とドラゴンの赤ちゃん — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.22 .05 295); font: 14px/1.5 system-ui, sans-serif; color: oklch(.96 .015 320); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, oklch(.20 .06 290 / .35) 100%); }
+  #bar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+  button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; color: inherit; background: oklch(.36 .06 300 / .72); backdrop-filter: blur(6px); }
+  button.on { background: oklch(.56 .10 330 / .92); }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px; pointer-events: none; }
+  #prog { width: min(280px, 70vw); height: 5px; border-radius: 3px; background: oklch(.40 .05 300); overflow: hidden; margin: auto; }
+  #prog i { display: block; height: 100%; width: 0; background: oklch(.85 .09 340); }
+  #help { position: fixed; left: 10px; top: 8px; right: 10px; font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.18 .05 295); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="help">ドラッグ:回転 ／ ホイール・ピンチ:拡大縮小 ／ 右ドラッグ・2本指:移動</div>
+<div id="msg"><div id="text">読み込み中…</div><div id="prog"><i></i></div></div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const GLB = 'scene.glb';
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+
+// 元の src/main.cpp の shots() と同じ視点(垂直画角・度)。aspect は元の絵の縦横比
+const PRESETS = {
+  full: { label: '全景', pos: [.34, .90, 3.55], at: [.02, .64, 0], fov: 31.5, aspect: 1.5 },
+  pair: { label: 'ふたり', pos: [.42, .86, 2.35], at: [-.02, .745, .05], fov: 27, aspect: 1.33 },
+  face: { label: '顔', pos: [.485, .999, 1.187], at: [-.20, .884, .087], fov: 19.3, aspect: .8 },
+  princess: { label: '姫', pos: [.66, .93, 2.05], at: [-.20, .80, .06], fov: 27, aspect: .8 },
+  candy: { label: 'キャンディ', pos: [-.15, 1.02, 1.02], at: [.072, .804, .214], fov: 17.5, aspect: 1.5 },
+  crystal: { label: '水晶', pos: [1.44, .38, 1.62], at: [1.03, .155, 0], fov: 23.5, aspect: 1.25 },
+  dragon: { label: 'ドラゴン', pos: [.16, .80, 1.45], at: [.20, .735, .06], fov: 24, aspect: 1.25 },
+};
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.6 : 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1d1430');
+const camera = new THREE.PerspectiveCamera(31.5, 1, .02, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .12; controls.screenSpacePanning = true;
+controls.minDistance = .12; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * .62;
+
+// 水晶・水・目・金属の艶: 焼き色の上に、視点で動く映り込みと光点を少しだけ足す
+function glossy(mesh, kind) {
+  const old = mesh.material;
+  const P = {
+    crystal: { fres: .35, spark: .55, pow: 220 }, water: { fres: .45, spark: .6, pow: 400 }, eye: { fres: .25, spark: .25, pow: 600 },
+    metal: { fres: .12, spark: .5, pow: 40 }, candy: { fres: .25, spark: .6, pow: 180 },
+  }[kind];
+  const eye = kind === 'eye';
+  mesh.material = new THREE.ShaderMaterial({
+    uniforms: { uAlpha: { value: old.opacity }, uFres: { value: P.fres }, uSpark: { value: P.spark }, uPow: { value: P.pow } },
+    vertexShader: `attribute vec3 color; varying vec3 vC, vN, vW;
+      void main(){ vC = color; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uAlpha, uFres, uSpark, uPow; varying vec3 vC, vN, vW;
+      void main(){
+        vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
+        float F = pow(1. - max(dot(N, V), 0.), 4.); vec3 R = reflect(-V, N);
+        vec3 env = mix(vec3(.10, .045, .14), vec3(.75, .62, .85), smoothstep(-.2, .9, R.y));
+        float s = pow(max(dot(R, normalize(vec3(-.55, .7, .5))), 0.), uPow) + .6 * pow(max(dot(R, normalize(vec3(.6, .5, .6))), 0.), uPow * 1.6);
+        ${eye ? `// 透明な膜は映り込みと光点だけを足す
+        gl_FragColor = vec4(env * F * uFres + vec3(1., .93, .85) * s * uSpark, 1.);` : `
+        gl_FragColor = vec4(mix(vC, env, F * uFres) + vec3(1., .9, .82) * s * uSpark, clamp(uAlpha + F * .3 + s, 0., 1.));`}
+        #include <colorspace_fragment>
+      }`,
+    transparent: old.transparent || eye, depthWrite: !eye && kind !== 'water', side: THREE.FrontSide,
+    blending: eye ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  old.dispose();
+}
+
+function setup(mesh) {
+  const cls = mesh.userData.cls || mesh.name;
+  mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+  if (/^(amethyst|quartz|rose|aqua|citrine|selenite|heroQuartz|crystal|gem|tiaraIce)$/.test(cls)) { glossy(mesh, 'crystal'); mesh.renderOrder = 2; }
+  else if (/^(kohaku|heldCandy|gemCandy)$/.test(cls)) { glossy(mesh, 'candy'); mesh.renderOrder = 2; }
+  else if (cls === 'water') { glossy(mesh, 'water'); mesh.renderOrder = 3; }
+  else if (/^(cornea|dragonCornea|tear)$/.test(cls)) { glossy(mesh, 'eye'); mesh.renderOrder = 4; }
+  else if (/^(gold|silver|pearl)/.test(cls)) glossy(mesh, 'metal');
+  else {
+    const m = mesh.material; m.toneMapped = false;
+    if (cls === 'tulle' || cls === 'lace') { m.depthWrite = false; mesh.renderOrder = 1; }
+    if (cls === 'rock') m.side = THREE.FrontSide; // 洞窟の外へ回り込んでも中が見えるように片面
+  }
+}
+
+let ready = false;
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; fitFov();
+}
+let base = PRESETS.full;
+function fitFov() { // 縦長の画面では画角を広げて左右が切れすぎないようにする
+  const a = camera.aspect, want = base.aspect;
+  camera.fov = a >= want ? base.fov : 2 * Math.atan(Math.tan(base.fov * Math.PI / 360) * Math.min(want / a, 2)) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+function preset(k) {
+  base = PRESETS[k] || PRESETS.full;
+  camera.position.set(...base.pos); controls.target.set(...base.at); fitFov();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true;
+  document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.k = k; b.onclick = () => preset(k); $('#bar').append(b); }
+addEventListener('resize', resize);
+
+const fail = (t) => { $('#text').textContent = t; $('#prog').style.display = 'none'; };
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load(GLB, (g) => {
+  const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  scene.add(g.scene);
+  meshes.forEach(setup); scene.updateMatrixWorld(true);
+  resize(); preset(Q.get('p') || 'full'); ready = true; $('#msg').style.display = 'none';
+}, (e) => {
+  const total = e.total || 25e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
+  $('#text').textContent = `読み込み中… ${(e.loaded / 1e6).toFixed(1)} MB`;
+}, (e) => { console.error(e); fail(location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー(GitHub Pages など)から開いてください。' : '読み込みに失敗しました: ' + (e.message || e)); });
+
+const last = new THREE.Matrix4();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  const k = camera.position, p = controls.target;
+  if (k.y < .05) { k.y = .05; camera.lookAt(p); }
+  p.x = THREE.MathUtils.clamp(p.x, -2.5, 2.8); p.y = THREE.MathUtils.clamp(p.y, 0, 2.4); p.z = THREE.MathUtils.clamp(p.z, -3.5, 2);
+  camera.updateMatrixWorld();
+  if (ready && (!last.equals(camera.matrixWorld) || Q.has('shot'))) { last.copy(camera.matrixWorld); renderer.render(scene, camera); }
+});
+addEventListener('resize', () => last.identity());
+window.__view = { preset, ready: () => ready, camera, controls, scene, renderer };
+</script>
+</body>
+</html>

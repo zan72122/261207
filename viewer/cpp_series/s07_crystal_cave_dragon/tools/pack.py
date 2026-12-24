@@ -202,7 +202,7 @@ def build(work, out):
         else:
             it = 0 if name in ('sclera', 'thread', 'pearl', 'gravel') else 1
             if it: c = smooth(c, F, norm(m['N']), it)
-        lo, hi = P.min(0), P.max(0); mid = (lo + hi) / 2; sc = max((hi - lo).max() / 2 / 32000, 1e-7)
+        lo, hi = P.min(0), P.max(0); mid = (lo + hi) / 2; sc = float(max((hi - lo).max() / 2 / 32000, 1e-7))
         # 頂点を参照順に並べて圧縮を効かせる
         I = F.ravel().astype(np.uint32)
         remap = np.zeros(len(P), np.uint32); nv = mo_remap(I, remap, len(P))
