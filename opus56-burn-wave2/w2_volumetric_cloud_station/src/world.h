@@ -11,7 +11,7 @@ struct WorldImpl;
 struct World{
   uint32_t seed=1; 
   V3 sunDir;               // 太陽へ向かう単位ベクトル
-  float sunElevDeg=8, sunAzDeg=-52; // 方位は -Z を0度、+Xへ正
+  float sunElevDeg=8.4f, sunAzDeg=-76; // 方位は -Z を0度、+Xへ正
   V3 tower;                // 空の塔の中心（雲頂付近 y=-60）
   std::vector<Peak> peaks; std::vector<Cumulus> cumuli;
   HField near,far;         // 7m格子(±7.2km) と 27m格子(±28km)

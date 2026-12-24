@@ -96,7 +96,7 @@ void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13
   cu(60,6500,900,700);cu(95,8200,1300,1000);cu(135,7000,800,700);cu(170,8800,1200,950);cu(205,6600,700,600);cu(240,8600,1300,1000);cu(275,6000,600,500);
   for(int i=0;i<60;i++){float az=R.r(-180,180),d=700*powf(12.f,R.u());V3 c=dirAz(az,d,0);float h=R.r(45,150)*(1+d/7000);bool bad=terrainH(c.x,c.z)>-300||deckThick(c.x,c.z)<30;float dd;track->nearest(c,&dd);if(dd<130||bad||(d<1300&&az>-60&&az<12&&h>70))continue;cumuli.push_back({{c.x,c.z},-110,h,h*R.r(1.0f,1.7f),R.next()});} 
   // 影の履歴: 太陽高度 24°→現在 を16段。各段で陰った格子に最初の段番号を残す
-  std::string sk=key+"shade3_"+std::to_string((int)(sunElevDeg*10))+"_";
+  std::string sk=key+"shade4_"+std::to_string((int)(sunElevDeg*10))+"_"+std::to_string((int)(sunAzDeg*10))+"_";
   if(!(loadF(sk+"f",far.shade,far.h.size())&&loadF(sk+"n",near.shade,near.h.size()))){
     for(HField*F:{&far,&near}){F->shade.assign(F->h.size(),0);const int K=16;parFor(F->n,[&](int zi){for(int xi=0;xi<F->n;xi++){size_t i=(size_t)zi*F->n+xi;float X=F->x0+xi*F->cell,Z=F->z0+zi*F->cell,Y=F->h[i]+2;float mt=-1e9; // 太陽方位の地平線仰角（現在の方位で近似）
           V3 h=norm(V3(sunDir.x,0,sunDir.z));float d=F->cell*1.2f;while(d<26000){float hh=terrainH(X+h.x*d,Z+h.z*d);mt=std::max(mt,(hh-Y)/d);if(Y+d*.125f>3400)break;d*=1.055f;d+=F->cell*.4f;} 

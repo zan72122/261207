@@ -10,7 +10,7 @@ static bool flag(int c,char**v,const char*k){for(int i=1;i<c;i++)if(!strcmp(v[i]
 static V3 parse3(const char*s){V3 r;sscanf(s,"%f,%f,%f",&r.x,&r.y,&r.z);return r;}
 int main(int c,char**v){auto T0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-T0).count();};
   g_threads=atoi(arg(c,v,"--threads","4"));std::string root=arg(c,v,"--root","."),cache=arg(c,v,"--cache",(root+"/cache").c_str());mkdir(cache.c_str(),0755);uint32_t seed=atoi(arg(c,v,"--seed","1"));
-  World W;W.sunElevDeg=atof(arg(c,v,"--sunel","8.4"));W.sunAzDeg=atof(arg(c,v,"--sunaz","-52"));W.build(seed,cache);fprintf(stderr,"[world] %.1fs\n",el());
+  World W;W.sunElevDeg=atof(arg(c,v,"--sunel","8.4"));W.sunAzDeg=atof(arg(c,v,"--sunaz","-76"));W.build(seed,cache);fprintf(stderr,"[world] %.1fs\n",el());
   Sky sky;sky.build(W.sunDir,seed);bool nocloud=flag(c,v,"--nocloud");CloudField C;C.build(W,sky,cache,nocloud);
   if(const char*rg=arg(c,v,"--regrade")){ // 描画済みHDR(.f.raw)だけを現像し直す: --regrade a.f.raw --out b.png
     Image f;if(!readRaw(rg,f))return 2;GradeOpts g;g.expo=atof(arg(c,v,"--expo","1"))*.5f;if(const char*lc=arg(c,v,"--local"))g.local=atof(lc);if(flag(c,v,"--audit"))g.bloom=0;GradeStats st;auto px=grade(f,g,st);writePNG(arg(c,v,"--out","regrade.png"),f.w,f.h,px);printf("%s white=%zu black=%zu gray=%zu (gray_fixed=%zu) of %zu\n",arg(c,v,"--out","regrade.png"),st.white,st.black,st.gray,st.fixedGray,st.n);return 0;}
