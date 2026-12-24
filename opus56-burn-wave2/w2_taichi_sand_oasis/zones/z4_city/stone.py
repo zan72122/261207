@@ -87,7 +87,7 @@ def flames(r=1., h=3., seed=0, n=9):
     """炎: 芯の舌と、ねじれながら先の割れる舌の束"""
     g = np.random.default_rng(seed); o = []; t = np.linspace(0, 1, 9)
     for i in range(n):
-        a = i * 2.4 + g.uniform(-.3, .3); q = r * .62 * math.sqrt(i / n); H = h * (1 - .55 * i / n) * g.uniform(.85, 1.1); s = g.uniform(.10, .22) * h; ph = g.uniform(0, 6); c = np.stack([q * math.cos(a) * (1 - .35 * t) + s * t ** 1.5 * np.sin(t * 5 + ph) + .10 * h * t ** 2, q * math.sin(a) * (1 - .35 * t) + s * t ** 1.5 * np.cos(t * 4.3 + ph), H * t], -1); w = r * (.42 - .16 * i / n) * np.sin(PI * np.clip(t * .86 + .14, 0, 1)) ** .8 * (1 - .35 * t) + .004; w[-1] = .01 * r; o.append(K.tube(c, w, 9, 'flame'))
-        if i % 2 == 0: c2 = c[4:] + np.outer(np.linspace(0, 1, 5) ** 1.2, [.22 * h * math.cos(a + 1), .22 * h * math.sin(a + 1), -.04 * h]); o.append(K.tube(c2, w[4:] * np.linspace(.8, .5, 5), 7, 'flame'))
+        a = i * 2.4 + g.uniform(-.3, .3); q = r * .78 * math.sqrt(i / n); H = h * (1.12 - .72 * i / n) * g.uniform(.85, 1.1); s = g.uniform(.05, .10) * h; ph = g.uniform(0, 6); c = np.stack([q * math.cos(a) * (1 - .35 * t) + s * t ** 1.5 * np.sin(t * 5 + ph) + .10 * h * t ** 2, q * math.sin(a) * (1 - .35 * t) + s * t ** 1.5 * np.cos(t * 4.3 + ph), H * t], -1); w = r * (.30 - .10 * i / n) * np.clip(t * 5 + .45, 0, 1) * (1 - t) ** .85 + .004; w[-1] = .01 * r; o.append(K.tube(c, w, 9, 'flame'))
+        if i % 3 == 0: c2 = c[4:] + np.outer(np.linspace(0, 1, 5) ** 1.2, [.22 * h * math.cos(a + 1), .22 * h * math.sin(a + 1), -.04 * h]); o.append(K.tube(c2, w[4:] * np.linspace(.9, .4, 5), 7, 'flame'))
     return join(o)
 def ball(r, mat='glass_warm', n=32): a = np.linspace(-PI / 2, PI / 2, n // 2 + 1); return K.lathe(np.c_[np.maximum(r * np.cos(a), 1e-3), r * np.sin(a)], n, mat)

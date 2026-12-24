@@ -222,7 +222,7 @@ def spire(seed, r, H, down=26.):
     """岩の塔: 薄い地層を1枚ずつ積む。硬い層はひさしになり、柔らかい層はくぼむ。縦の割れ目が層を貫き、角の岩塊が欠け、裾は崖錐と落ち石"""
     g = np.random.default_rng(seed); o = []; LZ = [-3.]; 
     while LZ[-1] < H * 1.08: LZ.append(LZ[-1] + H * g.choice([.028, .045, .065, .10], p=[.3, .3, .25, .15]))
-    LZ = np.array(LZ); nl = len(LZ) - 1; hard = g.uniform(0, 1, nl); hard[1::2] = np.clip(hard[1::2] + .45, 0, 1); big = g.random(nl) < .24; big[:3] = False; MT = np.where(big, 2, np.where(g.random(nl) < .30, 0, 1)); TN = g.uniform(-.22, .06, nl); TN[MT == 2] -= .16; TN[MT == 0] -= .10; SB = 1.10 - np.r_[0, np.cumsum(np.where(big, g.uniform(.05, .11, nl), .006))][:nl]; SB = np.maximum(SB, .55)
+    LZ = np.array(LZ); nl = len(LZ) - 1; hard = g.uniform(0, 1, nl); hard[1::2] = np.clip(hard[1::2] + .45, 0, 1); big = g.random(nl) < .24; big[:3] = False; MT = np.where(big, 2, np.where(g.random(nl) < .10, 0, 1)); TN = g.uniform(-.20, .20, nl); TN[MT == 2] -= .10; TN[MT == 0] += .04; SB = 1.10 - np.r_[0, np.cumsum(np.where(big, g.uniform(.05, .11, nl), .006))][:nl]; SB = np.maximum(SB, .55)
     nb = int(g.integers(3, 5)); ax = g.uniform(0, 6.28); xs = (np.arange(nb) - (nb - 1) / 2) * 1.12; hs = np.r_[1., np.sort(g.uniform(.36, .86, nb - 1))[::-1]]; hs = hs[np.argsort(np.abs(np.arange(nb) - g.integers(0, nb)))]; nt = 48; t = np.linspace(0, 2 * PI, nt, endpoint=False)
     for i in range(nb):
         h = H * hs[i]; rb = r * g.uniform(.66, .92) * (.75 + .35 * hs[i]); x0, y0 = r * xs[i], r * g.uniform(-.42, .42); a0, el = g.uniform(0, 6.28), g.uniform(.80, 1.2); n4 = g.uniform(2.6, 4.2)

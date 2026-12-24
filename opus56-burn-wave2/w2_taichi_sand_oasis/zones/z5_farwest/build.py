@@ -54,6 +54,12 @@ def draped(name, mz, at=None, type=None, **k): Z.proto(name, mz[0], type=type); 
 nh = [0]
 def dune(sub, x, y, rx, ry, yaw, h, mark=None, note='', base=None, **k):
     """風下（西南西）へ伸びる吹きだまり"""
+    if base is None and rx >= 6: # 大きな吹きだまりは地面そのものを盛る（砂紋が続き、縁が線にならない）
+        c, q = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); n = max(1, round(rx / ry * .8)); a = np.linspace(0, 2 * PI, 9)[:-1]
+        for i in range(n):
+            e = ((i + .5) / n * 2 - 1) * (rx - ry * .7) if n > 1 else 0; X, Y = x + e * c, y + e * q; zc = float(np.maximum(H(X, Y), H(X + ry * .35 * np.cos(a), Y + ry * .35 * np.sin(a)).max())) + h * .85 * (1 - .45 * abs(e) / rx); Z.cut(X, Y, (rx - ry) * .5 if n == 1 else ry * .5, .3, zc, yaw, fade=ry * 1.15, level=True)
+        if mark: Z.mark('trace', f'{sub}/{mark}', x, y, r=max(rx, ry) * 1.3, note=note)
+        return
     nh[0] += 1; draped(f'{sub}_heap{nh[0]}', heap(H, x, y, rx, ry, yaw, h, base, **k), (x, y))
     if mark: Z.mark('trace', f'{sub}/{mark}', x, y, r=max(rx, ry) * 1.3, note=note)
 ROADS = []  # 踏み道は最後にまとめて地面へ書く（高さは変わらないので順番は問わない）
@@ -304,8 +310,8 @@ for i in range(1, len(rp) - 1, 1):
         if zc > gz - .8: q = rp[i, :2] + nr * (2.62 + .03 * k) + d * (L * .5 * (k % 2)); C.append((q[0], q[1], zc)); S.append((L + .02, .8, 1.46)); YW.append(math.atan2(d[1], d[0]))
 pr = [(min(io, ot * 2.7), 0), (max(io, ot * 2.7), 0), (max(io, ot * 2.9), -15), (min(io, ot * 2.9), -15)]
 rm = blocks(np.array(C), np.array(S), g, mat='rock_pale', yaw=np.array(YW), chip=.2, jit=.03, tint=.12) + K.sweep(rp, pr, mat='adobe_dark') + K.sweep(rp[1:], [(ot * 2.35 - .28, -.2), (ot * 2.35 + .28, -.2), (ot * 2.35 + .28, 1.05), (ot * 2.35 - .28, 1.05)], mat='adobe'); print('坂道の石', len(C)); Z.proto('c_ramp', rm, 'bridge'); Z.put('c_ramp', *FO, z=zt, yaw=FF.yaw); Z.mark('mid', 'c/要塞へのぼる坂道', *FF(*rp[len(rp) // 2, :2]), z=zt + rp[len(rp) // 2, 2] + 1, r=22, note='岩を巻く坂道と胸壁'); RE = FF(*rp[-1, :2]); print('坂道', len(rp), 'end', RE)
-for k in range(46): t = g.uniform(0, 6.28); r = mrad(t, -HM0) * g.uniform(1.12, 1.62); X, Y = FF(r * math.cos(t), r * math.sin(t)); Z.put(f'rockr_{int(g.choice(3, p=[.55, .32, .13]))}', X, Y, yaw=g.uniform(0, 360), scale=g.uniform(.6, 1.4), sink=.3) if min(np.hypot(*(rp[:, :2] - [r * math.cos(t), r * math.sin(t)]).T)) > 6.5 else None
 for t in np.arange(0, 6.28, .7): r = mrad(t, -HM0); X, Y = FF(r * 1.12 * math.cos(t), r * 1.12 * math.sin(t)); dune('c', X, Y, 17, 8, FF.yaw + math.degrees(t) + 90, g.uniform(2, 4.4), '岩すその吹きだまり' if t == 0 else None, '岩の台の裾へ吹き上げた砂', edge=.6)
+for k in range(46): t = g.uniform(0, 6.28); r = mrad(t, -HM0) * g.uniform(1.12, 1.62); X, Y = FF(r * math.cos(t), r * math.sin(t)); Z.put(f'rockr_{int(g.choice(3, p=[.55, .32, .13]))}', X, Y, yaw=g.uniform(0, 360), scale=g.uniform(.6, 1.4), sink=.3) if min(np.hypot(*(rp[:, :2] - [r * math.cos(t), r * math.sin(t)]).T)) > 6.5 else None
 # 坂道をのぼる人・荷
 for k, (n, j, o) in enumerate((('p_basket', .15, .6), ('donkey', .3, -.5), ('p_lead', .33, .4), ('p_water', .62, .2), ('p_staff', .06, -1.2))): i = int(j * (len(rp) - 2)); a, b = rp[i], rp[i + 1]; d = b - a; d = -d; X0, Y0 = FF(a[0], a[1]); D = np.array(FF(*b[:2])) - np.array([X0, Y0]); put('c', n, X0 + o, Y0 + o * .4, ['坂をのぼる人', None, None, '水を運ぶ人', '門番'][k], z=zt + a[2] - .02, yaw=head(*(-D)), dz=1)
 # 要塞の足もとの村
@@ -344,7 +350,7 @@ x, y = throw(9000, (-33, -5.4), (1900, 3400)); zz = H(x, y); nd = need(x, y); az
 for X, Y in SP:
     X, Y = float(X), float(Y)
     if any(math.hypot(X - u, Y - v) < 90 for u, v in S1 + S2): X, Y = X + 90, Y + 60
-    n0 = float(need(X, Y)[0]); j = int(g.integers(4)); H0 = [62, 48, 74, 38][j]; RT = tuple(g.uniform(.90, .98) * np.array([1.02, .98, .97])); sz_ = max(.75, (n0 + g.uniform(16, 32)) / H0); put('c', f'spire_{j}', X, Y, None, foot=8, yaw=g.uniform(0, 360), scale=(min(sz_, 1.25) * .95, min(sz_, 1.25) * .95, sz_), tint=RT); Z.block(X, Y, 24); Z.mark('mid', f'c/岩の塔{ks or ""}', X, Y, z=H(X, Y) + H0 * sz_ * .5, r=50, note='層の縞が出た岩の柱'); ks += 1
+    n0 = float(need(X, Y)[0]); j = int(g.integers(4)); H0 = [62, 48, 74, 38][j]; RT = tuple(g.uniform(.94, 1.0) * np.array([1., 1., 1.])); sz_ = max(.75, (n0 + g.uniform(16, 32)) / H0); put('c', f'spire_{j}', X, Y, None, foot=8, yaw=g.uniform(0, 360), scale=(min(sz_, 1.25) * .95, min(sz_, 1.25) * .95, sz_), tint=RT); Z.block(X, Y, 24); Z.mark('mid', f'c/岩の塔{ks or ""}', X, Y, z=H(X, Y) + H0 * sz_ * .5, r=50, note='層の縞が出た岩の柱'); ks += 1
     for i in range(int(g.integers(1, 3))): a = g.uniform(0, 6.28); Z.put(f'spire_{int(g.integers(4))}', X + 27 * math.cos(a), Y + 27 * math.sin(a), foot=6, yaw=g.uniform(0, 360), scale=np.array([.6, .6, g.uniform(.4, .7)]) * min(sz_, 1.3), tint=RT)
     for i in range(9): a = g.uniform(0, 6.28); r = g.uniform(18, 42); Z.put(f'rockr_{int(g.integers(3))}', X + r * math.cos(a), Y + r * math.sin(a), yaw=g.uniform(0, 360), scale=g.uniform(.6, 1.6), sink=.4, tint=RT)
 print('岩の塔', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1])) for p in SP])

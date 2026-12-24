@@ -95,7 +95,7 @@ def terraces():
             yw = M_[2]; p = np.add(M_[0], rotv(sl_, -2.15, yw))
             if any(np.hypot(*(p - g)) < 45 for g in got) or not up: no('階:近い'); continue
             foot = [np.add(p, rotv(u, v, yw)) for u in (-2.6, 0, 2.6) for v in (-.9, .9)]
-            if any(inhouse(*q, u_, .1, -.1) for q in foot for u_ in (z0 + 1, z0 + 6, z1 - 3, z1 + .5)): no('階:家'); continue
+            if any(inhouse(*q, u_, .1, -.1) for q in foot for u_ in (z0 - 13, z0 - 9, z0 - 5, z0 + 1, z0 + 6, z1 - 3, z1 + .5)): no('階:家'); continue
             if max(float(Z.h(*q)) for q in foot) > z0 - .2: no('階:家/岩'); continue
             c = [(np.hypot(*(u - p)), u, y_) for u, y_ in up]; c = [q for q in c if q[0] < 22 and rotv(*(q[1] - p), -yw)[1] > .5 and abs(rotv(*(q[1] - p), -yw)[0]) < 9]
             if not c: no('階:上なし'); continue
@@ -189,4 +189,4 @@ def village():
     p = gw(20, -50, 45); mark('small', 'b', '崖の鳥', *p, 30)
     # 門のふもと: 小石と踏み跡、家々への枝道
     for v in vil[::2]: q = resample(PL, 3.); e = q[int(np.argmin(np.hypot(*(q - v).T)))]; (trail(np.array([v + (e - v) * .12, (v + e) / 2 + r.normal(0, 2.5, 2), e]), 1.1, .6, 'foot') if 12 < np.hypot(*(e - v)) < 90 else None)
-    fr = lambda x, y: np.clip(1.2 - np.abs(np.hypot(x - GX, y - GY) - 95) / 90, 0, 1) * np.clip(.35 + .9 * K._noise(np.stack([x, y, 0 * x], -1), .05, 7), .05, 1); bx = (GX - 190, GY - 190, GX + 170, GY - 20); print('門の足元の石', Z.scatter([f'stone{k}' for k in range(4)], 420, bx, density=fr, scale=(.35, 2.4), slope=(0, 36), sink=.12), Z.scatter(['tuft_a', 'shrub_a', 'tuft_b'], 150, bx, density=fr, scale=(.8, 2.), slope=(0, 28))); mark('small', 'b', '崖のふもとの小石', *gw(-30, -95)[:2], None, 12)
+    fr = lambda x, y: np.clip(1.2 - np.abs(np.hypot(x - GX, y - GY) - 95) / 90, 0, 1) * np.clip(.35 + .9 * K._noise(np.stack([x, y, 0 * x], -1), .05, 7), .05, 1); bx = (GX - 190, GY - 190, GX + 170, GY - 20); print('門の足元の石', Z.scatter([f'stone{k}' for k in range(4)], 1300, bx, density=fr, scale=(.4, 2.8), slope=(0, 36), sink=.12), Z.scatter(['tuft_a', 'shrub_a', 'tuft_b'], 150, bx, density=fr, scale=(.8, 2.), slope=(0, 28))); mark('small', 'b', '崖のふもとの小石', *gw(-30, -95)[:2], None, 12)

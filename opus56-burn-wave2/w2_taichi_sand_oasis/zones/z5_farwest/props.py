@@ -1,7 +1,7 @@
 """z5 の小物・人・獣・木の原型。どれも閉じた立体で、名前と操作（interact）を持つ"""
 import numpy as np, math
 import core.kit as K, core.folk as F
-from core.kit import Mesh, join, box, lathe, tube, cyl
+from core.kit import Mesh, join, box, lathe, grid, tube, cyl
 from zones.z5_farwest.parts import *
 IT = {}  # 原型名 → 置くときの interact
 def thatch(g):
@@ -16,11 +16,15 @@ def thatch(g):
     o += [tube([(-2.55, y, 2.99), (0, y, 2.90), (2.55, y, 2.99)], .03, 5, 'rope') for y in (-1.45, 0, 1.45)]
     return o + [cl('curtain', 2.1, .5, 1.25, 'cloth_stripe_teal', 1).rot('z', 90).move(2.32, .2, 2.62), cl('curtain', 1.5, .5, .8, 'cloth_saffron', 0).move(-1.2, -1.75, 2.62)]
 def haystack(g):
-    """干し草の山: 芯の山に、束を下から上へ瓦のように重ねる。頂に棒が出る"""
-    pr = lambda z: float(np.interp(z, [0, .5, 1., 1.5, 1.9, 2.2, 2.4], [1.55, 1.58, 1.36, 1.02, .66, .34, .05])); o = [K.wobble(lathe([(1e-4, 0)] + [(pr(z) * .93, z) for z in np.linspace(0, 2.35, 9)] + [(1e-4, 2.42)], 20, 'grass_dry').tint(-.22), .16, 2.2, 5), tube([(0, 0, 2.), (.05, .02, 3.)], .035, 5, 'wood')]; k = 0
-    for z, n in ((.42, 11), (.85, 10), (1.28, 9), (1.70, 7), (2.08, 5), (2.42, 3)):
-        for i in range(n): k += 1; a = 360 * (i + .5 * (k % 2) + g.uniform(-.2, .2)) / n; o.append(K.tuft(g.uniform(.62, .82), 300 + k, 5, .55, 'grass_dry', .042).tint(float(g.uniform(-.28, .10))).rot('y', 158 - 26 * z / 2.4).move(pr(z) * .92, 0, z + .10).rot('z', a))
-    for i in range(7): o.append(K.tuft(.5, 400 + i, 5, 1.1, 'grass_dry', .028).tint(-.1).rot('y', 80).move(1.7 + g.uniform(0, .5), 0, .03).rot('z', g.uniform(0, 360)))
+    """干し草の山: 刈った草を下から輪に積む。輪ごとに裾がほつれて下の輪へかぶさり、表は1列ずつ凹凸と明暗が違う"""
+    pr = lambda z: np.interp(z, [0, .5, 1., 1.5, 1.9, 2.2, 2.45], [1.52, 1.56, 1.34, 1.00, .64, .34, .02]); nt = 64; t = np.linspace(0, 2 * PI, nt, endpoint=False); rows, T = [np.c_[1.5 * np.cos(t), 1.5 * np.sin(t), np.full(nt, -.3)]], [np.full(nt, -.3)]; st = g.normal(0, .13, nt)
+    Lz = [0, .40, .78, 1.16, 1.52, 1.86, 2.18, 2.45]
+    for i in range(7): # 1つの輪: ほつれた裾 → 腹 → 上のすぼまり
+        hang = g.uniform(.02, .20, nt) * (i > 0); out = g.uniform(.03, .13, nt); tn = st * .6 + g.normal(0, .12, nt)
+        for q, e, d in ((0., 1., -.18), (.30, .75, .06), (.68, .25, .10), (.96, -.30, -.02)): z = Lz[i] + (Lz[i + 1] - Lz[i]) * q - hang * (1 - q); r = pr(np.clip(z, 0, 2.45)) + out * e + g.normal(0, .018, nt); rows.append(np.c_[np.maximum(r, .01) * np.cos(t), np.maximum(r, .01) * np.sin(t), z]); T.append(tn + d)
+    rows.append(np.c_[.001 * np.cos(t), .001 * np.sin(t), np.full(nt, 2.5)]); T.append(np.zeros(nt)); m = grid(np.stack(rows), wrapv=True, flip=True, mat='grass_dry'); m.T = np.concatenate(T).astype('f4'); o = [m, tube([(0, 0, 2.), (.05, .02, 3.)], .035, 5, 'wood')]
+    for i in range(22): z = Lz[1 + i % 6]; a = 360 * i / 22 * 3.7; o.append(K.tuft(g.uniform(.30, .46), 300 + i, 6, .8, 'grass_dry', .016).tint(float(g.uniform(-.15, .15))).rot('y', 140).move(float(pr(z)) + .06, 0, z + .04).rot('z', a))
+    for i in range(6): o.append(K.tuft(.42, 400 + i, 6, 1.2, 'grass_dry', .015).rot('y', 82).move(1.62 + g.uniform(0, .5), 0, .03).rot('z', g.uniform(0, 360)))
     return join(o)
 def register(Z, g):
     def P(n, m, type=None, it=None, parts=(), coll='box'): Z.proto(n, m, type=type, parts=parts, coll=coll); IT[n] = it

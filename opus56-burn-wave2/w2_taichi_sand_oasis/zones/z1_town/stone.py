@@ -15,11 +15,11 @@ def wetline(x, y): return .205 + .045 * np.sin(x * 2.3 + 1.1 * np.sin(y * 1.7)) 
 def block(O, I, z, zb, r, x0=0., y0=0., bev=.018):
     """1つの石。O: 外（手前）の縁, I: 奥の縁（同じ点数）, z: 天端, zb: 下端"""
     D = np.linalg.norm(I - O, axis=1); d = (I - O) / D[:, None]; W = wetline(O[:, 0] + x0, O[:, 1] + y0); e = z - bev; t0 = float(r.uniform(-.34, .20)); jz = r.normal(0, .0035, (4, len(O)))
-    w1 = np.clip(W, zb, e); w2 = np.clip(W + .016 + .012 * np.sin(O[:, 0] * 23 + z * 40), zb, e); q = np.clip((W - z + .035) / .07, 0, 1) * D; q1 = np.where(W > z - .03, np.maximum(q, bev), bev); q2 = np.where((q1 > bev) & (q1 < D), np.minimum(q1 + .035, D), q1)
+    w1 = np.clip(W, zb, e); w2 = np.clip(W + .024 + .012 * np.sin(O[:, 0] * 23 + z * 40), zb, e); q = np.clip((W - z + .035) / .07, 0, 1) * D; q1 = np.where(W > z - .03, np.maximum(q, bev), bev); q2 = np.where((q1 > bev) & (q1 < D), np.minimum(q1 + .035, D), q1)
     row = lambda k, h: np.c_[O + d * np.broadcast_to(k, D.shape)[:, None], np.broadcast_to(h, D.shape)]; R = np.stack([row(0, zb), row(0, w1), row(0, w2), row(0, e), row(bev, z + jz[0]), row(q1, z + jz[1]), row(q2, z + jz[1]), row((q2 + D) / 2, z + jz[2]), row(D, z)])
     n = len(O) - 1; wt = (W[:-1] + W[1:]) / 2 > z - .02; m = np.zeros((8, n), int); m[0] = 1; m[1] = 2; m[2] = np.where(wt, 1, 0); m[3] = m[2]; m[4] = 1; m[5] = 2; m[6] = m[7] = 0
     if W.max() < zb: m[:] = 0
-    o = [_strips(R, m, (t0, -1.45 + t0 * .4, -.45))]; fl = 1 if z < .16 else 0
+    o = [_strips(R, m, (t0, -1.72 + t0 * .3, -.10))]; fl = 1 if z < .16 else 0
     for s, f in ((0, False), (-1, True)):  # 石の横（目地の壁）
         P = np.array([[*O[s], zb], [*O[s], e], [*(O[s] + d[s] * bev), z], [*I[s], z], [*I[s], zb]]); F = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4]]); o.append(Mesh(P, F[:, ::-1] if f else F, names=[WET if fl else DRY], T=np.full(5, -1.6 if fl else -.35)))
     return join(o)
@@ -86,7 +86,7 @@ class Fan:
             ta, tb = s.clip[j]; e = np.linspace(ta, tb, 80); c = np.c_[s.a(j) * np.cos(e), s.b(j) * np.sin(e)]; L = np.linalg.norm(np.diff(c, axis=0), axis=1).sum(); k = max(1, int(round(L / seg)))
             for q in range(k):
                 t = np.linspace(ta + (tb - ta) * q / k, ta + (tb - ta) * (q + 1) / k, 7); P = np.c_[s.x + (s.a(j) - s.side * .5) * np.cos(t), s.y + (s.b(j) - s.tr * .5) * np.sin(t)]
-                if H(P[:, 0], P[:, 1]).max() > s.z(j) - m + .02: d = P[-1] - P[0]; o.append((*P[3], float(np.linalg.norm(d)) + .1, s.tr + .16, s.z(j) - m - .03, math.degrees(math.atan2(d[1], d[0]))))
+                if max(float(H(s.x + (s.a(j) - s.side * f) * np.cos(t), s.y + (s.b(j) - s.tr * f) * np.sin(t)).max()) for f in (.05, .5, .95)) > s.z(j) - m + .02: d = P[-1] - P[0]; o.append((*P[3], float(np.linalg.norm(d)) + .1, s.tr + .16, s.z(j) - m - .03, math.degrees(math.atan2(d[1], d[0]))))
         return o
     def mesh(s, seed=0):
         r = np.random.default_rng(seed); o = []; prev = np.zeros(0)
@@ -111,10 +111,10 @@ class Fan:
         """段と砂の境に置く捨て石 [(x,y,大きさ)]"""
         o = []
         for sd in (0, 1):
-            sg = -1 if sd == 0 else 1; o += [(s.x + sg * (s.W / 2 + .16), s.y + v, r.uniform(.20, .30)) for v in np.arange(.15, s.back + .1, .46)]
+            sg = -1 if sd == 0 else 1; o += [(s.x + sg * (s.W / 2 + .16), s.y + v, r.uniform(.24, .36)) for v in np.arange(.15, s.back + .1, .46)]
             for j in range(s.n):
                 t = s.clip[j][sd]; p = np.array([s.a(j) * math.cos(t), s.b(j) * math.sin(t)]); q = np.array([(s.a(j) - s.side) * math.cos(t), (s.b(j) - s.tr) * math.sin(t)]); tn = np.array([-math.sin(t) * s.a(j), math.cos(t) * s.b(j)]); tn = tn / np.linalg.norm(tn) * (1 if sd else -1)
-                for f in (.15, .65): c = p + (q - p) * f + tn * r.uniform(.08, .20); o.append((s.x + c[0], s.y + c[1], r.uniform(.24, .38)))
+                for f in (.15, .65): c = p + (q - p) * f + tn * r.uniform(.08, .20); o.append((s.x + c[0], s.y + c[1], r.uniform(.32, .50)))
                 c = p + tn * r.uniform(.45, .75) + r.normal(0, .12, 2); o.append((s.x + c[0], s.y + c[1], r.uniform(.10, .20)))
         return o
 def sill(w, d, r, th=.55):

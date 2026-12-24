@@ -35,7 +35,7 @@ class Ground:
             for q in s.z[z]['wet']: p, t, L = resample(np.r_[q['pts'], q['pts'][:1]], .35); W.append(p); WA.append(np.c_[np.full(len(p), q['band']), np.full(len(p), q['salt'])])
             s.cuts += s.z[z]['cut']
         mk = lambda a, b: (cKDTree(np.concatenate(a)), np.concatenate(b)) if a else None
-        s.P = mk(P, A); s.W = mk(W, WA); s.D = (cKDTree(np.concatenate(D)[:, :2]), np.concatenate(D)) if D else None; s.dirty = False
+        s.P = mk(P, A); s.W = mk(W, WA); s.CA = np.array([[*q, np.hypot(q[2], q[3]) / 2 + q[7]] for q in s.cuts], float).reshape(-1, 10); s.D = (cKDTree(np.concatenate(D)[:, :2]), np.concatenate(D)) if D else None; s.dirty = False
     def _near(s, t, x, y, R):
         q = np.stack([x.ravel(), y.ravel()], -1); lo, hi = t.mins - R, t.maxes + R; ok = ((q > lo) & (q < hi)).all(1); d = np.full(len(q), np.inf); i = np.full(len(q), t.n)
         if ok.any(): d[ok], i[ok] = t.query(q[ok], distance_upper_bound=R, workers=3)
@@ -53,7 +53,9 @@ class Ground:
         return z
     def cut(s, x, y, z):
         s.build()
-        for cx, cy, w, d, zc, c, sn, fd, md in s.cuts:
+        if not len(s.cuts) or not x.size: return z
+        C = s.CA; k = (C[:, 0] > x.min() - C[:, 9]) & (C[:, 0] < x.max() + C[:, 9]) & (C[:, 1] > y.min() - C[:, 9]) & (C[:, 1] < y.max() + C[:, 9])  # 囲みの重なる物だけ（宣言の順は守る）
+        for cx, cy, w, d, zc, c, sn, fd, md, _ in C[k]:
             R = np.hypot(w, d) / 2 + fd; m = (x - cx) ** 2 + (y - cy) ** 2 < R * R
             if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = np.abs(a * c + b * sn) - w / 2, np.abs(-a * sn + b * c) - d / 2; g = sm(fd, 0, np.hypot(np.maximum(u, 0), np.maximum(v, 0))); z[m] = z[m] * (1 - g) + g * (np.minimum(z[m], zc) if md == 0 else zc)
         return z

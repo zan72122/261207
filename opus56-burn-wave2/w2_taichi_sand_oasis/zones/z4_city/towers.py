@@ -146,7 +146,7 @@ def t_beacon(H=44, seed=15):
     """のろしの塔（灯台）: 裾の広い円筒、火を抱く柱の籠"""
     s = Shell(seed, 'plaster', 'adobe', 'copper', lit=.22); k = H / 44.; s.shaft(27 * k, ngon(20), 7.8, 4.2, 6, door(s, 2.2, 4, 0, pat(s, 1.0, 2.2, 1.2, 5, .1, 'arch', .15, phase=1)), plinth=12, prof=lambda t: 1 - .14 * math.sin(PI * t))
     for i in (1, 3): z = 27 * k * i / 5.; s.band(z, ngon(20), 7.8 - 3.3 * i / 5 - .3, .5, 3.2 * k, 'adobe')
-    s.cornice(1.5, 1.4, corb=16); s.balcony(.7, 28, 'post', 0); s.R = 3.2; z = s.z; s.o.append(K.lathe([(1.2, z), (1.0, z + 1), (2.0, z + 1.9), (2.1, z + 2.2), (1e-3, z + 2.0)], 14, 'copper')); s.o.append(flames(1.75, 4.3, 3, 11).move(0, 0, z + 1.9)); s.o += [K.cyl(.16, 3., 6, mat='wood_dark').rot('y', 74).rot('z', 60 * i).move(-1.3 * math.cos(i * PI / 3), -1.3 * math.sin(i * PI / 3), z + 1.9) for i in range(6)]; s.cap(s.ring(ngon(16)[0] * 4, z + .05))
+    s.cornice(1.5, 1.4, corb=16); s.balcony(.7, 28, 'post', 0); s.R = 3.2; z = s.z; s.o.append(K.lathe([(1.2, z), (1.0, z + 1), (2.0, z + 1.9), (2.1, z + 2.2), (1e-3, z + 2.0)], 14, 'copper')); s.o.append(flames(1.7, 4.4, 3, 8).move(0, 0, z + 1.9)); s.o += [K.cyl(.16, 3., 6, mat='wood_dark').rot('y', 74).rot('z', 60 * i).move(-1.3 * math.cos(i * PI / 3), -1.3 * math.sin(i * PI / 3), z + 1.9) for i in range(6)]; s.cap(s.ring(ngon(16)[0] * 4, z + .05))
     s.o += [K.column(6.4, .28, 'plaster', 8).move(3.1 * math.cos(q * PI / 4), 3.1 * math.sin(q * PI / 4), z) for q in range(8)]; s.z += 6.4; s.sec = ngon(16); s.R = 3.2; s.cornice(.7, .6); s.dome(3.0, 'pointed', max(.5, (H - s.z - 1.6) / 4.7), 'copper', 8, .05, n=24); return s.mesh()
 def t_pigeon(H=38, seed=16):
     """鳩の塔: 丸い筒を七つ束ね、丸窓と止まり木がびっしり"""
