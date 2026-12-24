@@ -24,7 +24,7 @@ const handF=(x,y,z)=>{let d=ell(x,y,z,.0,.42,0,.35,.46,.12);d=smin(d,cap(x,y,z,[
   return smin(d,min(cap(x,y,z,[.22,.16,.03],[.46,.46,.12],.10,.075),cap(x,y,z,[.46,.46,.12],[.55,.76,.16],.072,.05)),.08)};
 const jewel=[[5,.52,.17,15],[5,.50,.14,255]];
 const princess=()=>T(3.5,0,5.4,-.27,()=>S('character',0,0,0,0,1.1,1.62,1.1,()=>T(0,1.26,0,0,()=>{
-  const skin=[11,.74,.060,50],hair=[12,.43,.068,62,.05],silk=[14,.76,.058,265],silk2=[14,.88,.028,320],gold=[5,.78,.115,84],pearl=[16,.92,.02,80],at0=(m,k)=>P(k,m,0,0,0);
+  const skin=[11,.74,.060,50],hair=[12,.43,.068,62,.05],silk=[14,.66,.080,268],silk2=[14,.82,.035,330],gold=[5,.78,.115,84],pearl=[16,.92,.02,80],at0=(m,k)=>P(k,m,0,0,0);
   at0(skin,blob(headF,-1.35,-3,-1.15,1.35,1.4,1.2,.018));
   // 顔: 眼球・まつ毛・眉（肌の表面を前から探索して貼り付ける）
   const zs=(x,y)=>{let z=1.2;J(50,()=>z-=max(headF(x,y,z),.0004)*.8);return z},lid=(u,o)=>{let y=u*.16+lidU(u);return[u,y,sqrt(max(.01,(ER+o)**2-u*u-y*y))]};
@@ -35,7 +35,7 @@ const princess=()=>T(3.5,0,5.4,-.27,()=>S('character',0,0,0,0,1.1,1.62,1.1,()=>T
     at0([12,.24,.045,48],mk(L,-1))});
   // 髪: 地肌の帽子 + 分け目→側頭/後頭→背へ落ちる房 + 編み込みの冠
   at0([12,.36,.07,55],blob((X,y,z)=>{let x=abs(X);return smax(ell(x,y,z,0,.36,-.14,.84,.93,.95),-max(y-.80+.8*(x/.8)**3,.10-z),.08)},-1,-1,-1.3,1,1.5,1.1,.05));
-  let L=[],lock=(pt,w,n=30)=>L.push(...grid(n,7,(u,v)=>{let p=pt(u),q=pt(u+.02),a=v*2*PI,o=nrm([p[0],max(0,p[1]-.3),p[2]+.15]),t=nrm(add(q,p,-1)),b=nrm(cross(t,o)),r=w*sin(PI*min(1,u*3+.15)/2)*(1-u**4*.9);return[...add(add(p,b,cos(a)*r),o,sin(a)*r*.5),v]}));
+  let L=[],lock=(pt,w,n=30)=>{let F=memo(u=>{let p=pt(u),o=nrm([p[0],max(0,p[1]-.3),p[2]+.15]);return[p,o,nrm(cross(add(pt(u+.02),p,-1),o))]});L.push(...grid(n,7,(u,v)=>{let[p,o,b]=F(u),a=v*2*PI,r=w*sin(PI*min(1,u*3+.15)/2)*(1-u**4*.9);return[...add(add(p,b,cos(a)*r),o,sin(a)*r*.5),v]}))};
   J(330,i=>{let s=i&1?1:-1,a=h2(i,1),b=h2(i,2),c=h2(i,3),f=1.95*a**.8,K=1.02+.09*c,X=.86*K*sin(f)*s,Z=-.14-.95*K*cos(f),z0=mix(-.55,.60,min(1,a+.12*c)**1.2),fr=a>.86&&c>.35,len=fr?R(1.9,2.8):mix(2.7,4.3,b);
     lock(u=>{let p=min(u/.36,1),g=max(0,u-.36)/.64,x=mix(s*.012,X,sin(p*PI/2)),z=mix(z0,Z,p*p*(1.6-.6*p)),e=1-(x/.87/K)**2-((z+.14)/.96/K)**2,y=.36+.94*K*sqrt(max(e,0));
       y-=g*len;x=mix(x,s*(fr?.78+.12*b:.15+.72*c),ss(0,.75,g));z=mix(z,fr?.22+.2*b:-.72-.36*b,ss(.02,.8,g));let w=min(1,g*2)*.075;return[x+w*sin(g*(8+3*b)+c*6),y,z+w*cos(g*(7+3*c)+b*6)]},.075+.055*c)});

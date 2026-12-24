@@ -2,7 +2,9 @@
 // 00_core : 乱数・行列・メッシュ化・インスタンス登録・意味マップ登録
 // 座標系: メートル。x=東, y=上, z=南（-z=北, -x=西=夕日側）
 // ============================================================
-const {sin,cos,PI,hypot,min,max,abs,exp,floor,ceil,atan2,acos,sqrt,sign,round}=Math;
+const {sin,cos,PI,min,max,abs,exp,floor,ceil,atan2,acos,sqrt,sign,round}=Math;
+
+const hypot=(a,b,c=0,d=0)=>sqrt(a*a+b*b+c*c+d*d);          // Math.hypot は数十倍遅いので自前
 
 // ---- 乱数（seed を変えると別の街になる） ----
 const SEED=7;
@@ -37,13 +39,14 @@ const T=(x,y,z,ry,f,s=1,rx=0,rz=0)=>{let o=C;C=mul(C,trs(x,y,z,ry,rx,rz,s,s,s));
 const parts=[], inst=[];
 const reg=(V,I,b=0,sh=1)=>(inst.push([]),parts.push([V,I,b,sh])-1);
 // 三角形スープ（点 [x,y,z,a] の並び）→ 折れ角 cr より滑らかな所だけ法線を平均した索引メッシュ
-const mk=(S,cr=.6,b=0,sh=1)=>{let F=[],M={},V=[],I=[],D={},key=p=>[p[0]*4e3|0,p[1]*4e3|0,p[2]*4e3|0]+'';
+const mk=(S,cr=.6,b=0,sh=1)=>{let F=[],M=new Map,V=[],I=[],D=new Map,q=3e4/S.reduce((m,p)=>max(m,abs(p[0]),abs(p[1]),abs(p[2])),7),
+  key=p=>((round(p[0]*q)+32768)*65536+round(p[1]*q)+32768)*65536+round(p[2]*q)+32768;  // 位置を48bitの数に詰めた鍵
   for(let i=0;i<S.length;i+=3){let[p,q,r]=S.slice(i,i+3),a=q.map((v,j)=>v-p[j]),c=r.map((v,j)=>v-p[j]),
     n=[a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]],l=hypot(...n)||1;n[3]=l;F.push(n);J(3,j=>n[j]/=l);
-    if(l>1e-12)J(3,j=>{let k=key(S[i+j]);(M[k]=M[k]||[]).push(n)})}
-  S.map((p,i)=>{let f=F[i/3|0],n=[0,0,0];if(f[3]<1e-12)return;M[key(p)].map(g=>{if(f[0]*g[0]+f[1]*g[1]+f[2]*g[2]>cr)J(3,j=>n[j]+=g[j]*g[3])});
-    let l=hypot(...n)||1,k=key(p)+n.map(v=>v/l*50|0)+(p[3]*99|0);
-    D[k]??=V.push(p[0],p[1],p[2],n[0]/l,n[1]/l,n[2]/l,p[3]||0)/7-1;I.push(D[k])});
+    if(l>1e-12)J(3,j=>{let k=key(S[i+j]),m=M.get(k);m?m.push(n):M.set(k,[n])})}
+  S.map((p,i)=>{let f=F[i/3|0],n=[0,0,0];if(f[3]<1e-12)return;M.get(key(p)).map(g=>{if(f[0]*g[0]+f[1]*g[1]+f[2]*g[2]>cr)J(3,j=>n[j]+=g[j]*g[3])});
+    let l=hypot(...n)||1,k=key(p)*16+((p[3]||0)*15|0),o;if(cr>0)k+=''+n.map(v=>v/l*50|0);o=D.get(k);
+    if(o==null)D.set(k,o=V.push(p[0],p[1],p[2],n[0]/l,n[1]/l,n[2]/l,p[3]||0)/7-1);I.push(o)});
   return reg(V,I,b,sh)};
 // 媒介変数曲面 f(u,v)->[x,y,z,a?] を nu×nv の格子でスープ化（掃引・回転体・布の共通基盤）
 const grid=(U,V,f)=>{let S=[],g=[];J(U+1,i=>J(V+1,j=>g.push(f(i/U,j/V))));
@@ -51,20 +54,21 @@ const grid=(U,V,f)=>{let S=[],g=[];J(U+1,i=>J(V+1,j=>g.push(f(i/U,j/V))));
 // 回転体: 輪郭 [r,y, r,y, ...]
 const lathe=(p,n=16,cr=.6)=>mk(grid(p.length/2-1,n,(u,v)=>{let i=round(u*(p.length/2-1))*2;return[p[i]*sin(v*2*PI),p[i+1],p[i]*cos(v*2*PI),u]}),cr);
 // 曲線掃引: pt(u)->[x,y,z], rad(u,角)->半径
-const tube=(U,V,pt,rad)=>grid(U,V,(u,v)=>{let p=pt(u),q=pt(u+.01),d=q.map((x,i)=>x-p[i]),l=hypot(...d)||1;d=d.map(x=>x/l);
+const memo=f=>{let k,v;return u=>u===k?v:v=f(k=u)};   // 同じ u の再計算を省く
+const tube=(U,V,pt,rad)=>{let F=memo(u=>[pt(u),pt(u+.01)]);return grid(U,V,(u,v)=>{let[p,q]=F(u),d=q.map((x,i)=>x-p[i]),l=hypot(...d)||1;d=d.map(x=>x/l);
   let a=abs(d[1])>.9?[1,0,0]:[0,1,0],s=[a[1]*d[2]-a[2]*d[1],a[2]*d[0]-a[0]*d[2],a[0]*d[1]-a[1]*d[0]],k=hypot(...s);s=s.map(x=>x/k);
   let t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]],w=v*2*PI,r=rad(u,w),c=cos(w)*r,e=sin(w)*r;
-  return[p[0]+s[0]*c+t[0]*e,p[1]+s[1]*c+t[1]*e,p[2]+s[2]*c+t[2]*e,u]});
-// 陰関数（距離場）→メッシュ（Surface Nets, 8セル塊で空き領域を飛ばす）。有機形状（姫・彫像）専用。
+  return[p[0]+s[0]*c+t[0]*e,p[1]+s[1]*c+t[1]*e,p[2]+s[2]*c+t[2]*e,u]})};
+// 陰関数（距離場）→メッシュ（Surface Nets, 4セル塊で空き領域を飛ばす）。有機形状（姫・彫像）専用。
 let mA=0;                                            // 距離関数が書く頂点マスク（唇など）
 const blob=(f,X,Y,Z,x,y,z,s)=>{let nx=ceil((x-X)/s)+1,ny=ceil((y-Y)/s)+1,nz=ceil((z-Z)/s)+1,F=new Float32Array(nx*ny*nz).fill(1e9),
   c={},A=[],V=[],I=[],at=(i,j,k)=>i+nx*(j+ny*k),val=(i,j,k)=>{let q=at(i,j,k);return F[q]>1e8?F[q]=f(X+i*s,Y+j*s,Z+k*s):F[q]};
-  for(let K=0;K<nz-1;K+=8)for(let E=0;E<ny-1;E+=8)for(let B=0;B<nx-1;B+=8)if(abs(f(X+(B+4)*s,Y+(E+4)*s,Z+(K+4)*s))<s*10)
-    for(let k=K;k<min(K+8,nz-1);k++)for(let j=E;j<min(E+8,ny-1);j++)for(let i=B;i<min(B+8,nx-1);i++){
+  for(let K=0;K<nz-1;K+=4)for(let E=0;E<ny-1;E+=4)for(let B=0;B<nx-1;B+=4)if(abs(f(X+(B+2)*s,Y+(E+2)*s,Z+(K+2)*s))<s*5)
+    for(let k=K;k<min(K+4,nz-1);k++)for(let j=E;j<min(E+4,ny-1);j++)for(let i=B;i<min(B+4,nx-1);i++){
       let v=[],p=[0,0,0],n=0;J(8,q=>v[q]=val(i+(q&1),j+(q>>1&1),k+(q>>2)));
       J(8,q=>J(3,a=>{let r=q|1<<a;if(r>q&&v[q]<0!=v[r]<0){let t=v[q]/(v[q]-v[r]);J(3,b=>p[b]+=(q>>b&1)+(b==a?t:0));n++}}));
-      if(n){p=[X+(i+p[0]/n)*s,Y+(j+p[1]/n)*s,Z+(k+p[2]/n)*s];let g=[0,1,2].map(a=>{let q=[...p],r=[...p];q[a]+=s*.6;r[a]-=s*.6;return f(...q)-f(...r)}),l=hypot(...g)||1;
-        f(...p);c[at(i,j,k)]=V.push(...p,g[0]/l,g[1]/l,g[2]/l,mA)/7-1;A.push([i,j,k])}}
+      if(n){p=[X+(i+p[0]/n)*s,Y+(j+p[1]/n)*s,Z+(k+p[2]/n)*s];let g=[0,1,2].map(a=>{let q=[...p];q[a]+=s*.7;return f(...q)}),l=f(...p);g=g.map(v=>v-l);l=hypot(...g)||1;
+        c[at(i,j,k)]=V.push(...p,g[0]/l,g[1]/l,g[2]/l,mA)/7-1;A.push([i,j,k])}}
   A.map(([i,j,k])=>[[1,0,0],[0,1,0],[0,0,1]].map((e,a)=>{let u=val(i,j,k)<0,w=val(i+e[0],j+e[1],k+e[2])<0;if(u!=w){
     let o=[[0,1,0,0,0,1],[0,0,1,1,0,0],[1,0,0,0,1,0]][a],q=(x,y)=>c[at(i-o[0]*x-o[3]*y,j-o[1]*x-o[4]*y,k-o[2]*x-o[5]*y)],h=[q(0,0),q(1,0),q(1,1),q(0,1)];
     if(!h.includes(undefined))I.push(h[0],h[u?1:3],h[2],h[0],h[2],h[u?3:1])}}));

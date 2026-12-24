@@ -30,4 +30,6 @@ void main(){ivec2 I=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(g0,I,0),b=texelFetc
     vec4 z=uY*vec4(P+R*(9.+dl*.3),1);vec2 h=z.xy/z.w*.5+.5;h=clamp(h,.002,.998);re=mix(re,texture(uX,h).rgb,sm(0.,.2,w));}
   s+=re*(F+(max(vec3(1.-r*.8),F)-F)*fr)*(w>0.?1.:mix(1.,.35,r));
   o=vec4(min(k*d+s*(w==0.&&m<.5?1.-r*.4:1.)+e.rgb,30.),1);
-  o.rgb=mix(o.rgb,sky(normalize(vec3(-V.x,max(-V.y,.02),-V.z)))*.9,(1.-exp(-uQ*max(dl-30.,0.)*exp(-max(P.y,0.)*.012))));}
+  // 夕霞: 視線を6点で区切り、日の当たる区間だけ陽の色を足す（塔の影が空気に筋を引く）。背景監査の通過後だけ uQ>0
+  if(uQ>0.){float l=min(dl,240.),f=0.;for(float i=0.;i<6.;i++)f+=sun(uE-V*l*(i+hs(vec3(gl_FragCoord.xy,uJ)))/6.)/6.;
+    vec3 h=normalize(vec3(-V.x,.03,-V.z));o.rgb=mix(o.rgb,sky(h)*.55+uC*f*(.04+.13*pow(max(dot(h,uS),0.),6.)),1.-exp(-uQ*dl*exp(-max(P.y,0.)*.012)));}}
