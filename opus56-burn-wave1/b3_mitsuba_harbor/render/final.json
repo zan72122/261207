@@ -1,10 +1,10 @@
 [
- {"name": "01_full", "shot": "full", "res": "3840x2160", "spp": 80, "depth": 7, "air": 0.35},
- {"name": "02_full_no_princess", "shot": "full", "res": "3840x2160", "spp": 56, "depth": 7, "hide": "princess", "air": 0.35},
- {"name": "03_princess", "shot": "princess", "res": "2400x3000", "spp": 72, "depth": 8, "air": 0.35},
- {"name": "04_face", "shot": "face", "res": "2400x2400", "spp": 72, "depth": 8, "air": 0.35},
- {"name": "05_mid", "shot": "mid", "res": "3200x1800", "spp": 56, "depth": 6, "air": 0.35},
- {"name": "06_far_lighthouse", "shot": "far", "res": "3200x1800", "spp": 56, "depth": 7, "air": 0.35},
- {"name": "07_aerial", "shot": "aerial", "res": "3200x1800", "spp": 48, "depth": 5, "air": 0.35},
+ {"name": "01_full", "shot": "full", "res": "3840x2160", "spp": 80, "depth": 7, "air": 0.35, "dev": "--dn 1"},
+ {"name": "02_full_no_princess", "shot": "full", "res": "3840x2160", "spp": 56, "depth": 7, "hide": "princess", "air": 0.35, "dev": "--dn 1"},
+ {"name": "03_princess", "shot": "princess", "res": "2400x3000", "spp": 72, "depth": 8, "air": 0.35, "dev": "--dn 1"},
+ {"name": "04_face", "shot": "face", "res": "2400x2400", "spp": 72, "depth": 8, "air": 0.35, "dev": "--dn 1"},
+ {"name": "05_mid", "shot": "mid", "res": "3200x1800", "spp": 56, "depth": 6, "air": 0.35, "dev": "--dn 1"},
+ {"name": "06_far_lighthouse", "shot": "far", "res": "3200x1800", "spp": 56, "depth": 7, "air": 0.35, "dev": "--dn 1"},
+ {"name": "07_aerial", "shot": "aerial", "res": "3200x1800", "spp": 48, "depth": 5, "air": 0.35, "dev": "--dn 1"},
  {"name": "08_material_ice", "shot": "material", "res": "2560x1440", "spp": 144, "depth": 16, "disp": 1, "clamp": 14, "lanes": 3000000, "dev": "--dn 1 --wb .81,1,1.32 --sat .9 --exp .74"}
 ]
