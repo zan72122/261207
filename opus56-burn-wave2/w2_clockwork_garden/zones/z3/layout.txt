@@ -19,12 +19,12 @@ bed 0  11.1 -21.7 18 21 0 m2
 bed 1  14.8 -24.0 22 25 5 m3
 bed 0  -8.3 -21.4 18 22 0 g6
 # 段の花壇（同じ軸の上段）：下の歯車の名前 歯数 高さ 花色
-tier 16 -.80 5 parterre.gear.1
-tier 15 -.86 3 parterre.gear.3
+tier 16 -1.32 5 parterre.gear.1
+tier 15 -1.32 3 parterre.gear.3
 tier 14 -.90 0 n1
 # カム花の列：腕の歯車 向きx 向きz 輪数 高さ 間隔 花色 名前
 row  1.0  0.19 11 1.35 .90 4 m2 parterre.camrow.east
-row -.60 -.85 13 1.30 .90 0 n2 parterre.camrow.north
+row -.60 -.85 13 1.30 .90 6 n2 parterre.camrow.north
 # 物語：水の先端を追う庭師の子と、先端に浮かぶ木の小舟
 story -6.2 -18.2
 # --- C2

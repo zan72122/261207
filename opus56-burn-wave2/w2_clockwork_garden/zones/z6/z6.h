@@ -12,13 +12,13 @@ const LRow* row(const string&k,int nth=0); vector<const LRow*> rows(const string
 float gy(float x,float z); inline vec3 gp(float x,float z,float up=0){return {x,gy(x,z)+up,z};}
 float slopeAt(float x,float z,float e=4); // degrees
 enum Occ:uint8_t{FREE=0,ROAD=1,BLDG=2,FIELD=3,WATER=4,RESV=5,WOOD=6};
-uint8_t occ(float x,float z); void occDisc(vec2 c,float r,uint8_t v); void occRect(vec2 c,vec2 h,float rot,uint8_t v); void occPath(const vector<vec2>&p,float hw,uint8_t v); void occPoly(const vector<vec2>&p,uint8_t v); bool freeRect(vec2 c,vec2 h,float rot); bool freeDisc(vec2 c,float r);
+uint8_t occ(float x,float z); void occDisc(vec2 c,float r,uint8_t v); void occRect(vec2 c,vec2 h,float rot,uint8_t v); void occPath(const vector<vec2>&p,float hw,uint8_t v); void occPoly(const vector<vec2>&p,uint8_t v); bool gravel(float x,float z); bool freeRect(vec2 c,vec2 h,float rot); bool freeDisc(vec2 c,float r);
 bool mine(float x,float z); // the area of this zone
 bool inPoly(const vector<vec2>&p,vec2 q);
 // ---- prototypes
-struct HP{int o;float w,d,h;vec3 door{0,1.1f,0};float dw=.95f;}; // house prototype with footprint
+struct HP{int o;float w,d,h;vec3 door{0,1.1f,0};float dw=.95f;int id=0,shape=0,roofc=0;}; // house prototype with footprint
 struct Lib{ vector<int> tr1,tr2,trB,co1,co2,co3,clR,clC,clM,bush1,bush2,blos2; vector<HP> h1,h2,h3; int rice=0,tuft[3]={0,0,0},lotus=0,reed=0,iris=0,rock[5]={0,0,0,0,0}; };
-extern Lib B; void buildLib();
+extern Lib B; void buildLib(); Bin conifer(World&W,int seed,float h,int kind,Lch lc,int lod);
 int fl(FlowerKind k,Lch c,int lod=2,float open=1,float r=.6f);
 Xf at(float x,float z,float yaw,float s=1,float up=0); Xf atP(vec3 p,float yaw,float s=1);
 inline float yawTo(vec2 d){return std::atan2(d.x,d.y);} // +z local -> d (x,z)
@@ -31,8 +31,12 @@ void lowWall(const vector<vec2>&p,float h,float t,Lch c);
 void hedgeRow(const vector<vec2>&p,float h,Rng&r,float treeEvery=18);
 void basin(const string&id,vec2 c,float yaw,float hx,float hz,float wl,float top,float floorY,float dry,Lch st); // masonry pool; dry = height of the wet band above the water
 void aqueduct(const vector<vec3>&bed,float width,Lch st,float seg=5.f); // arches below a channel bed
+int cropUnit(int type,int tint,int lod,int var); int cropLod(vec3 p); float airDist(vec3 p); void plantRow(vec2 a,vec2 e,int type,int tint,float wScale,Rng&r,int lod,const std::function<float(vec2)>&ground,float skip);
 struct Field{vector<vec2> poly;int type;float rot;}; void field(Bin&b,const Field&f,Rng&r); void fieldQuilt(const vector<vec2>&poly,float area,int seed,float hedge,const vector<int>&types,const string&id);
+// ---- ground care
+struct Way{vector<vec2> p;float w;}; vector<Way>&ways(); vector<Way>&streams(); void groundStart(); void softPad(vec2 c,vec2 hf,float rot,float y,float bmin=2.4f); void relax(float x0,float z0,float x1,float z1,int it=60); void footpath(vec2 a,vec2 b,float bend,float w=1.2f); void bridgesOverStreams(); void dressRock(float x0,float z0,float x1,float z1,int seed,float dens=1); void railFence(const vector<vec2>&p); void plot(const string&id,int kind,const vector<vec2>&poly,float rot,int seed);
 struct TerrSpec{vec2 O;float ax,az;float u0,u1;float yTop;int n;float step;int seed;string id;std::function<int(int,int,float)> cell;Lch stone;int lod=1;int falls=0;}; void terraces(const TerrSpec&t);
+struct Placed{vec2 p;int id,shape,roofc;}; vector<Placed>&placed(); // every house so far: neighbours must differ
 void village(const string&id,const vector<vec2>&lane,float roadW,const vector<HP>&hs,int seed,float gap,float setback,int maxN,int props,bool paintRoad=true,float maxSlope=34);
 void doorNote(const string&id,const HP&h,vec3 base,float yaw); // door entry with its hinge line in world space
 void person(float x,float z,float yaw,int seed,int pose); void personP(vec3 p,float yaw,int seed,int pose);

@@ -16,6 +16,9 @@ Mesh ringBlocks(float ri,float ro,float a0,float a1,int n,float z0,float z1,floa
 Mesh helix(const std::vector<vec2>&prof,float ph0,float ph1,float y0,float y1,int n,bool closed=true); // (r,y) 断面を回しながら上げる
 Mesh bar(vec3 a,vec3 b,float w,float t,vec3 up,float bev=.0f);  // 角棒
 Mesh drip(vec3 top,vec3 n,float len,float w,int seed);           // 壁を垂れる薄い膜（油・緑青・水垢）
+Mesh ribbon(const std::vector<vec3>&p,const std::vector<vec3>&n,float w,int seed);  // 面に沿う細い筋（先細り）
+void weep(Bin&b,int dark,int light,vec3 top,vec3 n,float len,float w,int seed);     // 平らな壁の水垢：長さの違う細い筋の束。縁がぼけて見える
+Mesh scallop(float R,float depth,int ribs,int nu=0); // 縁が波打つ貝形の受け皿。原点=縁の高さの中心
 Mesh tagA(Mesh m,vec4 a);                                        // 頂点属性を一様に（gear 材質用）
 inline Mesh gm(Mesh m,float reg=2){return tagA(std::move(m),vec4(0,1,reg,.5f));}
 // ---- 小物の試作品（props.cpp）
@@ -37,5 +40,11 @@ void prepCanal(World&W);
 void prepTerrain(World&W); void buildBridge(World&W); void buildCanalZone(World&W); void buildUpstream(World&W); void buildFields(World&W);
 extern int gCanalLine; // 運河沿いの伝動軸の最初の番号
 extern std::vector<int> gCanalShafts;
+struct Box2{vec2 c;float yaw,a,b;};                 // 向き付きの箱（a=局所x の半幅, b=局所z の半幅）
+bool boxHit(const Box2&p,const Box2&q,float gap);   // 分離軸で調べる重なり
+Xf ride(World&W,float x,float z,vec3 dir,float*res=nullptr); // 荷車と馬を坂に乗せる：車輪2点と蹄4点の地面に平面を合わせる。res=残る隙間の最大
+bool onLane(float x,float z,float d); void clump(World&W,float x,float z,int n,float sc,Rng&r,const std::function<bool(float,float)>&ok); // 道の上か／低木の群れ
+int shrub(World&W,int k); int tuft(World&W,int k);
+void prepPasture(World&W); void buildPasture(World&W); int fieldAt(float x,float z); // 牧草地の囲い（0=外）
 bool blocked(float x,float z,float r); void block(float x,float z,float r); // 物の占有円
 }
