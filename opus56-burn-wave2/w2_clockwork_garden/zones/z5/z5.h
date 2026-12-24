@@ -31,6 +31,6 @@ extern int gDoves; void dove(World&W,vec3 p,float yaw,int pose,float s=1); // �
 struct TowerOut{vec3 base;float top,half;vec3 dial;vec3 front;std::vector<vec3> hands;}; extern std::vector<TowerOut> gTowers;
 bool inZone(float x,float z);
 void buildTowers(World&W); void buildPalace(World&W); void buildRidge(World&W); void buildTown(World&W); void buildLand(World&W); void buildLife(World&W);
-void prepareGround(World&W); Xf palaceXf(); void palaceGround(World&W);
+void prepareGround(World&W); Xf palaceXf(); void palaceGround(World&W); void townGround(World&W); int streetProp(World&W,int i);
 float azElev(vec3 p);                                           // 主カメラからの仰角(度)
 }
