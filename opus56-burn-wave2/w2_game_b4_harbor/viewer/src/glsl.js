@@ -36,7 +36,7 @@ export function mat(o) { // ShaderMaterial with the shared uniforms
 }
 const C = (l, c, h) => v3(oklch(l, c, h));
 // ---------------------------------------------------------------- the town
-export const worldMat = () => mat({
+export const worldMat = (door = 0) => mat({ uniforms: { uDoor: { value: door } },
   vs: /* glsl */`
 in vec4 color; in vec4 _a0; in vec4 _a1; in vec4 _a2; out vec3 vAlb,vW,vN,vAmb,vLamp; out vec2 vUv; out vec4 vX; flat out vec4 vF; 
 void main(){ float mid=floor(_a2.w/32.),mt=_a2.w-mid*32.; vec4 w=modelMatrix*vec4(position,1.); vec3 n=normalize(mat3(modelMatrix)*normal/max(1e-9,length(mat3(modelMatrix)[0])));
@@ -48,6 +48,7 @@ void main(){ float mid=floor(_a2.w/32.),mt=_a2.w-mid*32.; vec4 w=modelMatrix*vec
   gl_Position=projectionMatrix*viewMatrix*w; }`,
   fs: /* glsl */`
 in vec3 vAlb,vW,vN,vAmb,vLamp; in vec2 vUv; in vec4 vX; flat in vec4 vF;
+uniform float uDoor;
 float ln(float x,float w,float aa){return 1.-smoothstep(w,w+aa,abs(x));}
 vec3 bumpN(vec3 n,float h,float k){vec3 px=dFdx(vW),py=dFdy(vW);vec3 r1=cross(py,n),r2=cross(n,px);float det=dot(px,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-k*g);}
 void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); vec3 V=cameraPosition-vW; float dist=length(V); V/=dist; if(dot(n,V)<0.&&(m==17||m==18))n=-n; vec3 alb=vAlb; float snow=vX.y,near=1.-smoothstep(14.,46.,dist); vec3 em=vec3(0.),add=vec3(0.); float fw=max(length(dFdx(vUv)),length(dFdy(vUv)))+1e-5;
@@ -69,6 +70,7 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   float snowy=(m==1||m==2)?1.:snow*.8;
   if(snowy>.3&&near>.01){float h=vnoise3(vW*5.)*.03+vnoise3(vW*17.)*.008+(m==2?vnoise3(vW*31.)*.006:0.);n=bumpN(n,h*near*snowy,.55);}
   float ns=dot(n,uSun); vec3 sunL=uSunC*uSunK*vX.x/PI; float slope=dot(n,normalize(vN)); vec3 L=vAmb*(.75+.25*slope)+sunL*max(0.,m==17?ns*.5+.5:(snowy>.5?(ns+.18)/1.18:ns))+vLamp*(.7+.3*slope);
+  if(uDoor>.5)L+=(1.-sat(vAmb.g*5.))*(ambient(n)*.22+uLampC*lit*.20); // the inner side of an open door
   // soft shade under the princess
   {vec2 q=vW.xz-uHero.xz;float d=length(q);float h=vW.y-uHero.y;if(h<.5&&h>-.3){float s=1.-.62*uHero.w*exp(-pow(d/.47,2.)*1.1)*step(.3,vN.y);L*=mix(vec3(1.),vec3(s,s*1.01,s*1.03),1.);}}
   vec3 c=alb*L;
