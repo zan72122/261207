@@ -16,13 +16,13 @@ material w2_shutter like wood { base=oklch(.60,.085,192) base2=oklch(.555,.082,1
 material w2_door    like wood { base=oklch(.50,.095,17) base2=oklch(.455,.092,13) pattern="fbm" scale=7 }
 material w2_timber  like wood { base=oklch(.57,.072,61) base2=oklch(.51,.070,54) pattern="fbm" scale=9 }
 material w2_grain   like wood { base=oklch(.60,.074,63) base2=oklch(.53,.072,54) pattern="tip" }      # w2_beam, w2_pole: one tone per fibre strip, running the long way
-material w2_kelpa   like kelp { base=oklch(.47,.100,124) base2=oklch(.71,.140,113) trans=oklch(.74,.150,114) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
-material w2_kelpb   like kelp_gold { base=oklch(.56,.115,112) base2=oklch(.80,.145,100) trans=oklch(.82,.150,103) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
-material w2_kelpc   like kelp { base=oklch(.41,.090,142) base2=oklch(.62,.125,128) trans=oklch(.66,.140,128) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpa   like kelp { base=oklch(.39,.100,124) base2=oklch(.79,.140,113) trans=oklch(.74,.150,114) transamt=.30 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpb   like kelp_gold { base=oklch(.48,.115,112) base2=oklch(.86,.145,100) trans=oklch(.82,.150,103) transamt=.30 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpc   like kelp { base=oklch(.33,.090,142) base2=oklch(.72,.125,128) trans=oklch(.66,.140,128) transamt=.30 bump=.012 bumpscale=5 bumpkind="ripple" }
 material w2_bark    like rope { base=oklch(.52,.085,92) base2=oklch(.42,.080,112) }
 material w2_path    like glow_aqua { base=oklch(.88,.09,165) base2=oklch(.86,.09,150) glow=2.2 }
 material w2_pearl   like limestone { base=oklch(.90,.026,62) base2=oklch(.83,.045,24) }
 # forest colour groups: emerald banner kelp, copper-rose plume kelp
-material w2_kelpg   like kelp { base=oklch(.45,.070,158) base2=oklch(.69,.095,150) trans=oklch(.72,.105,146) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
-material w2_kelpr   like kelp_gold { base=oklch(.52,.095,46) base2=oklch(.72,.110,60) trans=oklch(.75,.115,62) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
-material w2_kelpo   like kelp_gold { base=oklch(.58,.125,70) base2=oklch(.80,.140,80) trans=oklch(.82,.145,80) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpg   like kelp { base=oklch(.37,.070,158) base2=oklch(.78,.095,150) trans=oklch(.72,.105,146) transamt=.30 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpr   like kelp_gold { base=oklch(.44,.095,46) base2=oklch(.80,.110,60) trans=oklch(.75,.115,62) transamt=.30 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpo   like kelp_gold { base=oklch(.50,.125,70) base2=oklch(.86,.140,80) trans=oklch(.82,.145,80) transamt=.30 bump=.012 bumpscale=5 bumpkind="ripple" }

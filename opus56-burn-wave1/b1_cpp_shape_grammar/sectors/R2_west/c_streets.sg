@@ -1,6 +1,8 @@
 # R2_west — streets that leave the rings: the gate road W, the shoulder street E, and generic street frontage
 const SQX = -65.5   const SQZ = -124.5                              # the little square where the gate road, the ring street and the grand stair meet
 rule PtsW(o=0,dy=0) { for q=0..5 { x=sel(q,-34.5,-41,-51,-60,-66,-71) z=sel(q,-105.8,-108.6,-113,-118,-122.5,-124.5) p(x,H(x,z)+dy,z) } }
+rule PtsWD(a=0,b=37) { for q=a..b { x=sel(q,-34.50,-35.61,-36.71,-37.82,-38.93,-40.03,-41.14,-42.25,-43.38,-44.51,-45.64,-46.76,-47.87,-48.95,-50.01,-51.04,-52.04,-53.01,-53.96,-54.89,-55.80,-56.70,-57.58,-58.45,-59.31,-60.17,-60.98,-61.76,-62.52,-63.28,-64.06,-64.89,-65.78,-66.76,-67.79,-68.86,-69.94,-71.00) z=sel(q,-105.80,-106.28,-106.75,-107.23,-107.70,-108.18,-108.66,-109.14,-109.62,-110.10,-110.58,-111.06,-111.55,-112.04,-112.53,-113.02,-113.51,-114.00,-114.49,-114.98,-115.48,-115.98,-116.49,-117.01,-117.55,-118.11,-118.71,-119.34,-119.98,-120.63,-121.25,-121.84,-122.39,-122.86,-123.29,-123.70,-124.09,-124.50) y0=sel(q,4.20,4.19,4.17,4.16,4.14,4.12,4.10,4.02,3.89,3.74,3.58,3.45,3.36,3.34,3.41,3.61,3.94,4.37,4.90,5.51,6.16,6.86,7.57,8.27,8.96,9.61,10.27,10.96,11.67,12.37,13.04,13.67,14.24,14.73,15.16,15.56,15.95,16.36)      # the finished gate road: closely spaced points on the level that was cut for it, so the paving never dips under the sand
+    y=x>-41 ? H(x,z) : (x>-51 ? mix(4.1,3.6,(-41-x)/10) : (x>-60.2 ? mix(3.6,9.57,(-51-x)/9) : y0)) if x>-60.2 { y=max(H(x,z),y-.04) } p(x,y,z) } }
 rule PtsE(o=0,dy=0) { for q=0..5 { x=sel(q,-51,-47.2,-46,-47.6,-51,-55) z=sel(q,-113,-119,-127,-136,-145,-153) p(x,H(x,z)+dy,z) } }
 rule PtsEM() { for q=0..5 { p(sel(q,-51,-47.2,-46,-47.6,-51,-55),sel(q,3.6,8.124,9.828,11.777,17.779,23.421),sel(q,-113,-119,-127,-136,-145,-153)) } }      # the same street with its finished heights: houses keep their level whatever is cut into the ground later
 const C1X = -45.3  const C1Z = -131.8  const Y1 = 10.8  const Y2 = 14.1                # court of the border: lower level (round, meets the central quarter's lane) and landing before the round house
@@ -22,8 +24,13 @@ rule Frontage(L, side, dmin=6.6, gap=.3, zmax=0) {                              
       if dist(X,Z,CX,CZ)<dist(CX,CZ,CX+(RX-STEP*kk)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*kk)*wb*cos(an))+dmin { ok=0 }
       if X>-(.25*abs(Z)+10.5) { ok=0 } if Z>-104 { ok=0 } if dist(X,Z,SQX,SQZ)<ww/2+5.5 { ok=0 } if road(X,Z)>.9 { ok=0 } if Z>zmax { ok=0 } if X<-54&&X>-83&&Z>-123 { ok=0 } if X>-44.5&&Z>-115 { ok=0 }
       if ok { along S(start=s+sw/2,end=L-s-sw/2-.01,n=1) { move(side*1.75,0,0) roty(-90*side) Lot(ww,0,s,1,NB) } NB=NB+1 s=s+sw PX=FX PZ=FZ UX=TX UZ=TZ PW=ww } else { s=s+.4 } } } }
-rule Streets() { Square() [ path S { PtsW() } sweep S(profile="deck",w=3.6,h=.22,yoff=-.10,step=1.2,mat="w2_pave") Frontage(pathlen("S"),-1,6.6,.5)
-    along S(step=2.3) { if wx<-50.5&&wx>-67 { roty(90) move(0,0,1.95) tintrnd(.04,.008,8) RetPanel(pickw(3,0,2,1,3,2,3,3)) move(0,.12,-.13) if dist(wx,wz,SQX,SQZ)>6.6 { Parapet() } } } ]        # above the market the road stands on a wall, no house hangs over the stalls
+rule Streets() { Square()
+  # foot of the gate road: kerb, a round apron where the shoulder street leaves, a paved lane to the market square
+  [ path KB { PtsWD(7,21) } sweep KB(profile="square",w=.26,h=.95,xoff=1.90,yoff=-.74,step=1.2,mat="w2_cream") path MK { p(-59.2,3.07,-111.3) p(-57.2,3.13,-111.3) p(-55,3.26,-111.2) p(-52.8,3.45,-111.4) p(-51.0,3.62,-112.3) } sweep MK(profile="deck",w=2.8,h=.34,yoff=-.24,step=.8,mat="w2_pave")
+    for e=-1..1 step 2 { sweep MK(profile="square",w=.2,h=.5,xoff=e*1.48,yoff=-.40,step=.8,mat="w2_cream") }
+    at(-51,3.6,-113) lathe(n=64,mat="w2_pave") { p(2.36,-.3) p(2.36,.095) p(.01,.10) } lathe(n=64,mat="w2_cream") { p(2.62,-.4) p(2.62,.17) p(2.34,.17) p(2.34,.0) } tag("trace","kerbs at the foot of the gate road") ]
+  [ path S { PtsWD() } sweep S(profile="deck",w=3.6,h=.22,yoff=-.10,step=1.2,mat="w2_pave") Frontage(pathlen("S"),-1,6.6,.5)
+    along S(step=2.3) { if wx<-52.3&&wx>-67 { roty(90) move(0,0,1.95) tintrnd(.04,.008,8) RetPanel(pickw(3,0,2,1,3,2,3,3)) move(0,.12,-.13) if dist(wx,wz,SQX,SQZ)>6.6 { Parapet() } } } ]        # above the market the road stands on a wall, no house hangs over the stalls
   Court() [ path S { PtsEM() } Frontage(pathlen("S"),1,5.4,.5,-125) Frontage(pathlen("S"),-1,5.4,.5,-125) ] }
 rule BStair(n, r, run, w=2.0) { bake("BSt"+n+"_"+round(r*1000)+"_"+round(run*100)+"_"+round(w*10)) {      # solid garden stair, foot at the origin, climbs toward -z, stepped cheeks with balls and pots
     for q=0..n-1 { [ move(0,(q+1)*r-2.6,-(q+.5)*run) box(w=w,h=2.54,d=run+.02,mat="w2_stone") move(0,2.54,.03) box(w=w+.04,h=.06,d=run+.07,mat="w2_cream") ] }

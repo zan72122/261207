@@ -1,1 +1,1 @@
-rule Main { zone("R2_west/B") tag("hero","cathedral of the coral shell") HillMain() Streets() PortMain() ForestMain() zone("R2_west/B") HillLife() }
+rule Main { zone("R2_west/B") tag("hero","cathedral of the coral shell") HillMain() Streets() PortMain() Strand() ForestMain() zone("R2_west/B") HillLife() }

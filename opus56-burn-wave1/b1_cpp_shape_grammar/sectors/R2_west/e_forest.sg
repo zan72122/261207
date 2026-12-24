@@ -26,12 +26,13 @@ rule Glade(q=0) {                                                    # floor, ho
   for k=0..2 { [ roty(40+k*120) move(0,rnd(9,13),rnd(3,6)) JellyLamp(rnd(2.0,2.9)) tag("small","jelly lantern") ] }
   for k=0..6 { [ roty(20+k*51) move(0,0,G-1.2) ground(.05) Prop() ] } }
 rule KelpCrown(v=0) { bake("Crown"+v) { for q=0..8 { [ roty(q*40+rnd(-9,9)) move(0,0,.25) rotx(sel(q,38,62,18)+rnd(-8,8)) w2_kelp(h=9,n=72,var=mod(q+v,3),s=rnd(.62,.95),mat=sel(q+v,"w2_kelpa","w2_kelpb","w2_kelpc")) ] } } }
-rule TreeHouse(v=0) { bake("TreeHouse"+v) { P=10                      # three braided stipes carry a platform at 10 m, a limpet-roofed hut and a crow's nest
+rule TreeHouse(v=0) { [ move(0,12.4,0) lathe(n=180,rib=20,amp=.05,scallop=1,mat=sel(v,"w2_roofc","shell_pink","w2_roofo"),smooth=5) { p(3.0,-.25) p(2.7,.1) p(1.7,1.0) p(.9,2.3) p(.5,3.2) } ] TreeBody(mod(v,2)) }      # two timber bodies, three roof colours
+rule TreeBody(v=0) { bake("TreeHouse"+v) { P=10                      # three braided stipes carry a platform at 10 m, a limpet-roofed hut and a crow's nest
     for q=0..2 { a=q*120 path K { for g=0..9 { yy=-1+g*2.4 p(.62*sin(a+g*38)*(1-g*.05),yy,.62*cos(a+g*38)*(1-g*.05)) } } sweep K(profile="round",r=.55,taper=.45,step=.4,mat="w2_bark") }
     for q=0..8 { a=q*40+rnd(-10,10) sweep(profile="round",r=.26,taper=.75,step=.3,mat="w2_bark") { p(.5*sin(a),1.7,.5*cos(a)) p(1.5*sin(a),.5,1.5*cos(a)) p(3.1*sin(a+14),-.4,3.1*cos(a+14)) } }
     [ move(0,P-.3,0) for q=0..7 { [ roty(q*45) sweep(profile="square",w=.2,h=.2,mat="w2_timber") { p(0,-2.2,.5) p(0,-.1,3.0) } ] } cyl(r=3.6,h=.3,n=12,mat="w2_timber") move(0,.3,0) ring(n=30,r=3.45) { if mod(i,15)>1 { w2_rail(w=.73,h=.8,mat="w2_timber",mat_balus="w2_kelpb") } } ]
     [ move(0,P,0) cyl(r=2.1,h=2.5,n=40,mat=sel(v,"w2_coral","w2_apricot","w2_cream")) ring(n=6,r=2.08) { if i==0 { w2_door(w=.95,h=1.9) } else { move(0,.75,0) w2_win(w=.85,h=1.2,sh=1,mat_glass=pick("glass_warm","glass_warm","glass_rose")) [ move(0,-.36,.1) w2_flowers(w=1.0,var=i) ] } }
-      move(0,2.4,0) lathe(n=180,rib=20,amp=.05,scallop=1,mat=sel(v,"w2_roofc","shell_pink","w2_roofo"),smooth=5) { p(3.0,-.25) p(2.7,.1) p(1.7,1.0) p(.9,2.3) p(.5,3.2) } [ move(1.5,.5,0) Chim() ] ]
+      move(0,2.4,0) [ move(1.5,.5,0) Chim() ] ]
     [ move(0,P,0) roty(150) move(2.9,0,0) w2_barrel(h=.7) ] [ move(0,P+1.9,0) roty(70) move(0,0,3.0) roty(90) w2_laundry(w=2.6,var=v) ] for q=0..1 { [ move(0,P,0) roty(q*180+90) move(0,0,3.5) w2_pole(r=.05,h=2.2,n=8) move(0,2.1,.25) lantern(h=.6,power=7) ] }
     [ move(0,P,3.62) for q=0..23 { [ move(0,-.2-q*.42,.02*q) w2_beam(w=.62,h=.06,d=.08) ] } for q=-1..1 step 2 { sweep(profile="round",r=.03,mat="rope") { p(q*.3,.8,0) p(q*.3,-10,.5) } } ]
     move(0,17.4,0) [ cyl(r=1.3,h=.2,n=12,mat="w2_timber") move(0,.2,0) ring(n=8,r=1.2) { w2_rail(w=.95,h=.7,mat="w2_timber",mat_balus="w2_kelpb") } ] move(0,2.4,0) KelpCrown(v) } }

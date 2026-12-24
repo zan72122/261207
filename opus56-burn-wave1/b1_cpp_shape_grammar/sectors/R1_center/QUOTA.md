@@ -64,6 +64,13 @@
 |---|---|
 | E2-R5-13 | 広場と手前の岸の間の岩の肩（東西とも）に、紫と青緑の低い珊瑚・海草・小さな貝・珊瑚の付いた岩を `Shoulder`（`plaza.sg`）で植えた |
 
+## 監査 6 回目への対応
+| 番号 | 直した内容 |
+|---|---|
+| E3-R6-09 | 川の中州を、平たい楕円体から `c1_bar`（中央の高い砂の盛り上がり。乾いた砂・湿った砂・濡れた砂の 3 段、水際に小石と短い海草）に替え、川底の傾きに合わせた |
+| E1-R6-09 | 花の庭の手すりを 5 分割から 7 分割にし、mid で奥の階段の親柱と重ならないようにした |
+| 道の端 | 広場の階段と橋の間に敷居石、西の踊り場の先にばらけた敷石を置いた（`plaza.sg` の `Seams`） |
+
 ## 弱い所
 - 橋の下と船着き場は日陰で暗い。灯りは岸壁アーチの 4 灯と崖の祠だけ。
 - 下段の岩棚より下、水底までの 2 m ほどは、垂れる珊瑚のほかは素の岩が残る。
@@ -79,34 +86,34 @@
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
 | R1_center/A | 1種/1 (grand shell stair×1) | 8種/14 (arcaded promenade×2, broderie parterre×2, coral topiary×2, corner garden at the stair foot×2, forecourt paving×1, pearl-sand pond×1, planted trough×2, shell sculpture×2) | 11種/108 (basket×1, coral ball×8, inlaid tile×56, planted vase×10, rake×1, reef fish×1, shell lamp×10, statue×4, strolling turtle×1, urn×2, wall shell×14) | 4種/5 (chips of a broken tread×1, groove and flipper prints in the sand×1, rake left on the curb×1, silt drift against the stair×2) | 1種/1 (baby turtle rolling a pearl across the raked sand×1) |
-| R1_center/B | 1種/1 (bubble fountain of the great pearl×1) | 7種/16 (breathing great clam×2, curved flower bed×4, planted cheek of the shell stair×4, shell corner garden×2, shell stair of the garden walk×2, shell theatre×1, shell-wave paving×1) | 14種/73 (breathing clam×8, flag×4, mother turtle×1, planted urn×6, rail post×8, ring of reef fish×1, seahorse×5, shell bench×6, shell cushion×8, shell lamp×8, statue×10, strolling turtle×2, urn×4, violet and teal garden of the rock shoulders×2) | 4種/5 (pearls settled in the joints×1, silt drift under the theatre×2, spilled pearls×1, strings of pearls left by the bubbles×1) | 2種/2 (little fish carrying the spilled pearls back×1, turtle family queueing at the fountain for pearls×1) |
+| R1_center/B | 1種/1 (bubble fountain of the great pearl×1) | 7種/16 (breathing great clam×2, curved flower bed×4, planted cheek of the shell stair×4, shell corner garden×2, shell stair of the garden walk×2, shell theatre×1, shell-wave paving×1) | 15種/74 (breathing clam×8, flag×4, loose flags of the west walk×1, mother turtle×1, planted urn×6, rail post×8, ring of reef fish×1, seahorse×5, shell bench×6, shell cushion×8, shell lamp×8, statue×10, strolling turtle×2, urn×4, violet and teal garden of the rock shoulders×2) | 4種/5 (pearls settled in the joints×1, silt drift under the theatre×2, spilled pearls×1, strings of pearls left by the bubbles×1) | 2種/2 (little fish carrying the spilled pearls back×1, turtle family queueing at the fountain for pearls×1) |
 | R1_center/C | 1種/1 (serpentine bridge×1) | 11種/46 (boat house×4, boat landing×1, city-side tower×2, coral knoll×6, gate tower×2, niche wall of the quay×2, reef islet of the river×14, rock shelf of the cliff×12, round bastion of the city gate×1, shell gondola×1, sunken rowboat×1) | 30種/442 (basket×2, bastion niche×9, beached shell boat×1, boat hauled out×2, boat moored under the quay arch×4, bridge banner×12, bridge lamp×14, crate of shells×6, flag×4, golden school×1, hanging coral×296, hanging reef of the cliff×2, kelp×1, keystone shell×12, moored shell boat×1, mooring post×6, niche clam×4, parapet shell×12, planted vase×2, quay arch×8, quay lantern×4, reef of the banks×1, reef on the south cliff×2, ribbons of the blue current×1, shell lamp×4, shell shrine of the cliff×25, silver school×1, thinning ribbons of the current×2, turtle carriers on the bridge×1, urn×2) | 5種/5 (barnacles and corals on the tide line of the piers×1, half-mended net×1, shells washed onto the quay×1, silt trodden into the edges of the steps×1, sunken boat with a lost oar×1) | 2種/2 (pearl net spread out for mending, two fish inspect the knots×1, shell gondola drawn by two seahorses passes under the bridge×1) |
 
 固有三角形とインスタンス数（合計には海底の 5.61M を含む）:
 
 - 2.7s sea bed 5610000 triangles
-- 3.9s structures: 6026 instances, 860 shapes
-- 8.6s dressed: 14307 instances, 1147 shapes, 10.8M unique / 140.9M instanced triangles, 110 lamps
+- 3.5s structures: 6573 instances, 902 shapes
+- 8.1s dressed: 14779 instances, 1155 shapes, 10.9M unique / 142.2M instanced triangles, 110 lamps
 
 | shape（上位 20） | instances | instanced triangles |
 |---|---|---|
-| lettuce | 1306 | 36860544 |
-| fan | 402 | 26935500 |
-| brain | 995 | 9631600 |
-| softtree | 415 | 7687764 |
-| anemone | 517 | 5811080 |
-| staghorn | 464 | 5461360 |
-| rock | 516 | 4656384 |
-| table | 485 | 4039080 |
+| lettuce | 1301 | 36719424 |
+| fan | 399 | 26744200 |
+| brain | 994 | 9621920 |
+| softtree | 415 | 7696962 |
+| anemone | 514 | 5777360 |
+| staghorn | 456 | 5367846 |
+| rock | 514 | 4638336 |
+| table | 483 | 4022424 |
 | bake:R1_center:knoll1 | 6 | 3120576 |
-| clam | 56 | 2740704 |
+| clam | 53 | 2593644 |
+| fish | 523 | 2326304 |
+| seagrass | 2302 | 2154672 |
 | c1_fan | 112 | 2076016 |
-| tubes | 397 | 2011996 |
+| tubes | 389 | 1971452 |
 | c1_drape | 238 | 1795500 |
-| seagrass | 1889 | 1768104 |
 | bake:R1_center:knoll0 | 6 | 1560612 |
-| ball | 2099 | 1535344 |
-| fish | 523 | 1447664 |
-| scallop | 203 | 1440488 |
+| scallop | 217 | 1539832 |
+| ball | 2094 | 1531704 |
 | bake:R1_center:knoll2 | 5 | 1128810 |
 | bake:R1_center:knoll3 | 3 | 1108056 |

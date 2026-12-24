@@ -65,7 +65,7 @@ rule WallBay(k) { bake("wallbay"+k) { w=2.92 h=YT-YA-.1 archband(ow=1.75,oh=1.42
 rule SideTerrace(q) { D=20.4 h=YT-YA
   [ at(q*10.875,YA-.6,-26.1) box(w=2.31,h=h+.52,d=D,b=.02,mat="limestone_block") move(-q*.155,h+.50,0) box(w=2.8,h=.09,d=D+.1,b=.02,mat="c1_white") move(0,.088,0) size(2.3,1,D-.4) grid(2,18,1.12,1.11) { bake("prom"+mod(i+j,2)) { box(w=1.06,h=.025,d=1.05,b=.008,mat=sel(mod(i+j,2),"c1_rose","c1_mosaic")) [ move(0,.024,0) roty(45) box(w=.40,h=.010,d=.40,b=.003,mat="c1_white") ] } } ]
   [ at(q*9.36,YA+.08,-26.1) roty(-90*q) size(D,1,1) repeat x (n=7) { WallBay(mod(i,3)) tag("small","wall shell") for e=-1..1 step 2 { [ move(e*.60,.30,-.02) Tuft(sel(i+(e>0),0,2,3,1),.30) ] } } ]
-  [ at(q*9.52,YT+.02,-26.1) roty(90) size(D,1,1) repeat x (n=5) { Rail(4.08,.72,1) } ]
+  [ at(q*9.52,YT+.02,-26.1) roty(90) size(D,1,1) repeat x (n=7) { Rail(2.914,.72,1) } ]   # one post over every pilaster of the arcade; none in line with the newels of the far stair
   for e=-2..2 { [ at(q*11.6,YT+.03,-26.1+e*4.4) bake("vase") { cyl(r=.30,h=.10,mat="limestone") move(0,.10,0) urn(h=.62) } move(0,.60,0) Tuft(mod(e+2,3)+2,.5) tag("small","planted vase") ] }
   for e=0..1 { [ at(q*11.55,YT+.03,-23.9-e*4.4) ShellLamp(2.3) tag("small","shell lamp") ] }
   [ at(q*10.72,YB+.02,-36.3-9*.36) roty(180) Stair(2.0,9,(YT-YB)/9,.36,1) ] [ at(q*10.4,YB+.0,-40.6) roty(q*20) box(w=2.6,h=.07,d=2.3,b=.02,mat="limestone") ]
