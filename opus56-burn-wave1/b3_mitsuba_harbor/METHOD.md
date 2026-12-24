@@ -13,7 +13,7 @@
 ```
 - レンダラー: **Mitsuba 3.10.0**（PyPI wheel `mitsuba==3.10.0`、同梱 drjit 1.6.0、variant `llvm_ad_spectral`、LLVM は Ubuntu の libLLVM 20/18/17 のいずれか）。ビルド不要、取得は `pip install` で約5秒。
 - 雑音除去: OIDN 2.5.1（PyPI `pyoidn==2.5.1.0`）。ほか numpy / scipy / opencv-python-headless / scikit-image / mapbox_earcut / matplotlib / numba。C++ は g++（`core/native/hb.cpp` を初回 import 時に自動ビルド）。
-- **再生成の一致**（docs/regen_check.md）: push 済みのファイルだけを空のフォルダへ取り出し、`build_all.sh` を最初から通した（10分02秒、4コア）。納品画像を描いた場面と比べ、**834部品・灯り3,223組のすべてが一致**（`tests/same_scene.py`）。さらに全要素を比べると（`tests/same_exact.py`）、違いは帆船の旗の三角648枚の並び順だけで、形・法線・UV・材質は同じだった。空の画像の差は最大0.04%。作り直した場面から画像まで描く比較はしていない（未検証）。
+- **再生成の一致**（docs/regen_check.md）: push 済みのファイルだけを空のフォルダへ取り出し、`build_all.sh` を最初から通した（10分02秒、4コア）。納品画像を描いた場面と比べ、**834部品・灯り3,223組のすべてが一致**（`tests/same_scene.py`）。さらに全要素を比べると（`tests/same_exact.py`）、違いは帆船の旗の三角648枚の並び順だけで、形・法線・UV・材質は同じだった。空の画像の差は最大0.04%。両方の場面から全景を 1280x720・16標本で描くと、街灯・灯具の光は全画素で同一、空の光の差は平均0.005%だった（納品の画素数・標本数では比べていない）。
 - 山の河川浸食だけは並列計算の順序で結果が毎回少し違う（標高の差は平均1.4m・最大65m）と分かったので、監査した地形 `districts/mountains/relief_baked.npz`（8MB、標高は1/256m刻みに丸め）を同梱し、これを読む手順にした。`RELIEF=1 ./build_all.sh` で地形から作り直せるが、似た別の山になる。
 - 画角ごとの設定は `render/final.json`。中では、画角ごとに描画 `render/shoot.py`（途中保存・再開つき）→ 現像 `render/develop.py` の順に動く。
 
