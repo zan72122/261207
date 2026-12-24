@@ -137,7 +137,7 @@ def tress(s_,v,off,yend,w0,h0,k_,el0=None,subs=9,sides=18,around=False,curl=1.):
     for _ in range(8): NN[1:-1]=(NN[:-2]+2*NN[1:-1]+NN[2:])/4
     t=tan_(P); NN=unit(NN-t*(NN*t).sum(1,keepdims=True)); B=np.cross(t,NN)
     dn=np.maximum(0,1.445-P[:,1]); wl=.168; ph=dn/wl*2*np.pi*(1+.10*np.clip((u-.72)/.28,0,1)**2*curl)+.75*np.sin(v*2.6+s_*.9)+SH_[k_%64]; am=np.interp(dn,[0,.05,.16,.40],[0,.0035,.0115,.0140])*(1+.10*np.clip((u-.75)/.25,0,1)*curl)
-    P=P+B*(am*np.sin(ph))[:,None]+NN*(am*.72*(np.cos(ph+.35)+.75))[:,None]; P=ease(P); t=tan_(P); NN=unit(NN-t*(NN*t).sum(1,keepdims=True)); B=np.cross(t,NN); tw=.42*np.sin(ph*.5+k_*1.7)*np.clip(dn/.12,0,1); N2=NN*np.cos(tw)[:,None]+B*np.sin(tw)[:,None]; B2=np.cross(t,N2)
+    P=P+B*(am*np.sin(ph))[:,None]+NN*(am*.72*(np.cos(ph+.35)+.75))[:,None]; P=ease(P,.060,220); t=tan_(P); NN=unit(NN-t*(NN*t).sum(1,keepdims=True)); B=np.cross(t,NN); tw=.42*np.sin(ph*.5+k_*1.7)*np.clip(dn/.12,0,1); N2=NN*np.cos(tw)[:,None]+B*np.sin(tw)[:,None]; B2=np.cross(t,N2)
     k=np.interp(u,[0,.05,.20,.45,.66,.80,.90,.96,1.],[.50,.62,.86,1.,.98,.78,.48,.24,.015]); fl=np.interp(u,[0,.04,.16],[.12,.35,1.]) if el0 is None else np.interp(u,[0,.08],[.3,1.]); r=rng.random(); az01=(np.degrees(np.arctan2(s_*np.sin(np.radians(93+85*v)),np.cos(np.radians(93+85*v))))+180)/360
     a=np.column_stack([np.full(n,az01),swy(P),np.full(n,r),np.zeros(n)]); b=np.column_stack([np.clip(.35+L/.05,0,1)*.8,u*.92]); clump(K_,P,N2,w0*k,h0*k*fl,sides,a,b,4,.075,k_*2.1); guides.append(1)
     for j in range(subs): # 房の上を走る細い束: 毛先だけ、房から少しずつ離れて細く終わる
@@ -156,7 +156,7 @@ def framed(s,on,free_,n=46):
     t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN=sd(P)[1]*np.column_stack([np.ones(len(P)),np.interp(P[:,1],[1.40,1.47],[0.,1.]) if len(free_) else np.ones(len(P)),np.ones(len(P))]); NN=NN*.6+np.array([.35*s,0,.6])*np.clip((1.45-P[:,1])/.10,0,1)[:,None]; NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     for _ in range(5): NN[1:-1]=(NN[:-2]+NN[1:-1]*2+NN[2:])/4; NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; free=np.clip((1.43-P[:,1])/.16,0,1)
-    if len(free_): B=np.cross(t,NN); ph=L/.118*2*np.pi+rng.uniform(-.3,.3)+(1.2 if s>0 else 2.6); wq=np.clip((1.485-P[:,1])/.10,0,1); P=P+B*(.0125*wq*np.sin(ph))[:,None]+NN*(.0080*wq*(np.cos(ph)+.5))[:,None]; P=ease(P); t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
+    if len(free_): B=np.cross(t,NN); ph=L/.150*2*np.pi+rng.uniform(-.3,.3)+(1.2 if s>0 else 2.6); wq=np.clip((1.485-P[:,1])/.10,0,1); P=P+B*(.0115*wq*np.sin(ph))[:,None]+NN*(.0075*wq*(np.cos(ph)+.5))[:,None]; P=ease(P,.066,260); t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     return P,NN,t,L,free,0.
 BRD=lambda a: np.interp(np.abs(a),[0,30,60,95,140,180],[57,53,42,27,17,13]) # 編み込みの冠の高さ
 MF=22 # 分け目から耳の脇まで、1本も交差しない平行な流れ: 前の列は額の端に沿って頬の外へ、後ろの列は編み込みの下をくぐって耳の後ろの長い髪へ合流する

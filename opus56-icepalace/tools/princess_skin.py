@@ -226,6 +226,10 @@ for s in 'lr':
 for s in 'lr': # 笑っても下まぶたは一直線にならず、眼球の丸みに沿った浅い弧を保つ
     c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w_=np.exp(-((X2-.20)/.66)**4)*smooth((1.75-np.linalg.norm(Q,axis=1))/.6)*(Q[:,2]>0)*smooth((.05-Q[:,1])/.25); morphs['smile'][:,1]*=1-.42*w_; Y2=Q[:,1]; morphs['smile']+=N*((.015*np.exp(-((Y2+.70)/np.where(Y2>-.70,.15,.40))**2))*np.exp(-((X2+.02)/.62)**4)*(Q[:,2]>0))[:,None] # 目が笑うときの、下まぶたのすぐ下のふっくらした丸み
 morphs['smile']+=np.column_stack([np.sign(Y[:,0])*.70,np.zeros(len(Y)),np.full(len(Y),.71)])*sum(under(y_,.17)*k_ for y_,k_ in zip((-0.7,-0.9,-1.1,-1.3,-1.5,-1.75),(0.0013,0.025,0.0078,0.0041,-0.0201,-0.0154)))[:,None] # 笑ったときも、まぶたの下に段を作らない
+for s in 'lr': # 笑っても、下まぶたの目尻側はあまり上がらない（いっしょに持ち上げると、虹彩の下から目尻まで一直線に切れた形になる）。頬の持ち上がりとのつなぎは、広くなだらかに
+    c,r=eyes[s]; Q=(Y-c)/r; d_=np.linalg.norm(Q,axis=1); az_=np.arctan2(Q[:,0]*np.sign(c[0]),Q[:,2]); morphs['smile']*=(1-.62*smooth((az_-.66)/.54)*smooth((2.35-az_)/.8)*smooth((Q[:,1]+2.6)/2.2)*smooth((.75-Q[:,1])/.5)*smooth((3.6-d_)/1.2))[:,None]
+    ws_=smooth((az_-.45)/.4)*smooth((2.4-az_)/.6)*smooth((d_-1.30)/.35)*smooth((3.6-d_)/1.)*smooth((-.35-Q[:,1])/.4)
+    for _ in range(60): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*ws_)[:,None]
 # 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
@@ -309,6 +313,7 @@ def lashes(s,upper):
         if len(sel)==0: continue
         i=sel[np.argmin(np.abs(Y[sel,1]-c[1]))] ; rim.append((a,i))
     A=np.array([a for a,_ in rim]); R=np.array([Y[i] for _,i in rim]); 
+    if s=='l': SM_=np.array([morphs['smile'][i] for _,i in rim]); print('縁',upper,' '.join('%.2f:%.2f/%.2f/%.2f'%(abs(q[0]-c[0])/r*np.sign((q[0]-c[0])*np.sign(c[0])),(q[1]-c[1])/r,(q[1]+.6*m[1]-c[1])/r,(q[1]+m[1]-c[1])/r) for q,m in zip(R,SM_)))
     from numpy import interp
     for _ in range(2): R[1:-1]=(R[:-2]+R[1:-1]*2+R[2:])/4
     # 縁のきわの細い影の線（アイライン）
