@@ -35,8 +35,8 @@
   "spp": 16
  },
  "04_face": {
-  "chroma_floor": 14030,
-  "light_clip": 3348,
+  "chroma_floor": 14923,
+  "light_clip": 3339,
   "neutral_shift": 0,
   "pixels": 5760000,
   "spp": 16
@@ -49,8 +49,8 @@
   "spp": 48
  },
  "02_full_no_princess": {
-  "chroma_floor": 24520,
-  "light_clip": 8712,
+  "chroma_floor": 27144,
+  "light_clip": 8749,
   "neutral_shift": 0,
   "pixels": 8294400,
   "spp": 16
