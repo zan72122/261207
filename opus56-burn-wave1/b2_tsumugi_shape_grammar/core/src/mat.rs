@@ -39,7 +39,7 @@ pub struct Bsdf { t: V3, b: V3, pub n: V3, ng: V3, wo: V3, pub kd: V3, pub kt: V
 impl Bsdf {
     pub fn new(m: &Mat, s: &Surf, wo: V3) -> Bsdf {
         let mut n = s.ns; let mut ng = s.ng; if ng.dot(wo) < 0.0 { n = -n; ng = -ng; }
-        let d = n.dot(wo); if d < 0.02 { n = (n + wo * (0.02 - d)).norm(); }
+        let d = n.dot(wo); let q = (0.5 * ng.dot(wo)).max(0.02); if d < q { n = (n + wo * (q - d)).norm(); } // なめらかな法線だけが真横を向いて輪郭が黒く縁取られるのを防ぐ
         let (mut t, mut b) = onb(n);
         if m.aniso != 0.0 && s.tg.len2() > 1e-12 { t = (s.tg - n * n.dot(s.tg)).norm(); b = n.cross(t); }
         let l = v3(wo.dot(t), wo.dot(b), wo.dot(n));
@@ -72,7 +72,7 @@ impl Bsdf {
     pub fn eval(&self, wi_w: V3) -> (V3, f32) {
         let wi = self.loc(wi_w); let gs = self.ng.dot(wi_w);
         if wi.z > 0.0 {
-            if gs <= 0.0 { return (ZERO, 0.0); }
+            if gs <= -0.4 { return (ZERO, 0.0); } // 粗い網の隣どうしの傾きの差までは許す（影の始点はなめらかな面の上）
             let mut f = self.kd * (wi.z / PI); let mut p = self.pd * wi.z / PI;
             let h = (wi + self.wo).norm(); let hv = h.dot(wi).max(0.0);
             let (mut s, mut q) = self.spec1(wi, h, self.ax, self.ay);

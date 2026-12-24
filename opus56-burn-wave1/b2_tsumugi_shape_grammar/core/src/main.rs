@@ -173,7 +173,7 @@ impl World {
                     match b.sample(r) { Some((w, f, p)) => { beta *= f; pdf = p; d = w; o = if s.ns.dot(w) > 0.0 { e } else { s.p + w * (2.2 * s.eps) }; no = o; } None => break }
                 }
                 _ => {
-                    let b = Bsdf::new(m, &s, wo); let n = b.n; let off = |w: V3| self.off(&s, w);
+                    let b = Bsdf::new(m, &s, wo); let n = b.n; let off = |w: V3| if s.curve { self.off(&s, w) } else { let e = 1.2e-5 + 1e-6 * (s.p.x.abs() + s.p.y.abs() + s.p.z.abs()); if (n.dot(w) > 0.0) == (s.ng.dot(wo) > 0.0) { s.p + s.ng * e + s.tp } else { s.p - s.ng * e + s.tm } };
                     if let Some((w, t, le, pl)) = self.pick(s.p, r) { let (f, pb) = b.eval(w); if f.maxc() > 0.0 && self.vis(off(w), w, t - 1e-4) { let pb = if m.kind == MK::Skin { pb * 0.5 } else { pb }; add(&mut out, beta * f * le * (pl / (pl * pl + pb * pb)), bounce + 1); } }
                     if m.kind == MK::Skin {
                         let ps = 0.5; if r.f() < ps { match b.sample(r) { Some((w, f, p)) => { beta *= f * (1.0 / ps); pdf = p * ps; d = w; o = off(d); no = s.p; } None => break } }

@@ -76,7 +76,7 @@ pub struct Hit { pub t: f32, pub inst: u32, pub id: u32, pub u: f32, pub v: f32 
 
 /// 陰影計算に渡す面の情報
 #[derive(Clone, Copy)]
-pub struct Surf { pub p: V3, pub ng: V3, pub ns: V3, pub tg: V3, pub col: V3, pub aux: [f32; 4], pub m: u32, pub inst: u32, pub front: bool, pub h: f32, pub curve: bool, pub lp: V3, pub eps: f32, pub seed: f32 }
+pub struct Surf { pub p: V3, pub ng: V3, pub ns: V3, pub tg: V3, pub col: V3, pub aux: [f32; 4], pub m: u32, pub inst: u32, pub front: bool, pub h: f32, pub curve: bool, pub lp: V3, pub eps: f32, pub seed: f32, pub tp: V3, pub tm: V3 }
 
 pub struct Scene { pub geoms: Vec<Geom>, pub insts: Vec<Inst>, pub tlas: Tree, pub slots: Vec<u32> }
 impl Scene {
@@ -111,7 +111,7 @@ impl Scene {
     }
     pub fn surf(&self, o: V3, d: V3, h: &Hit) -> Surf {
         let x = &self.insts[h.inst as usize]; let g = &self.geoms[x.g as usize]; let id = h.id as usize;
-        let mut s = Surf { p: ZERO, ng: ZERO, ns: ZERO, tg: ZERO, col: ONE, aux: [0.0; 4], m: x.m, inst: h.inst, front: true, h: 0.0, curve: false, lp: ZERO, eps: 0.0, seed: 0.0 };
+        let mut s = Surf { p: ZERO, ng: ZERO, ns: ZERO, tg: ZERO, col: ONE, aux: [0.0; 4], m: x.m, inst: h.inst, front: true, h: 0.0, curve: false, lp: ZERO, eps: 0.0, seed: 0.0, tp: ZERO, tm: ZERO };
         match g.kind {
             Kind::Mesh => {
                 if !g.ms.is_empty() && x.mt != u32::MAX { s.m = self.slots[x.mt as usize + g.ms[id] as usize]; }
@@ -123,6 +123,9 @@ impl Scene {
                 if !g.t.is_empty() { s.tg = mix(g.t[i], g.t[j], g.t[k]); }
                 if x.ident { s.p = s.lp; s.ng = ng.norm(); s.ns = ns.norm(); } else { s.p = x.fwd.pt(s.lp); s.ng = x.inv.tdir(ng).norm(); s.ns = x.inv.tdir(ns).norm(); s.tg = x.fwd.dir(s.tg); }
                 if s.ng.dot(s.ns) < 0.0 { s.ns = -s.ns; }
+                // 影の始点を、頂点の法線が作るなめらかな面の上へ移す量（粗い網の隣の面が落とす、のこぎり状の影を防ぐ）。tp=ng の側、tm=裏の側
+                let (mut a, mut b) = (ZERO, ZERO); for (q, bw) in [(i, w), (j, h.u), (k, h.v)] { let l = g.n[q].len(); if l < 1e-9 { continue; } let n = g.n[q] * (if g.n[q].dot(ng) < 0.0 { -1.0 } else { 1.0 } / l); let c = (s.lp - g.p[q]).dot(n); if c < 0.0 { a = a - n * (c * bw); } else { b = b - n * (c * bw); } }
+                let cap = 0.2 * ng.len().sqrt(); let lim = |v: V3| { let l = v.len(); if l > cap { v * (cap / l) } else { v } }; let (a, b) = (lim(a), lim(b)); if x.ident { s.tp = a; s.tm = b; } else { s.tp = x.fwd.dir(a); s.tm = x.fwd.dir(b); }
             }
             Kind::Curve => {
                 let (q, st) = g.seg[id]; let (a, b) = (g.cp[q as usize], g.cp[q as usize + 1]);

@@ -16,6 +16,12 @@ def build():
         from scipy.ndimage import gaussian_filter1d as gf
         return gf(np.array(P), 4, axis=0, mode='wrap')
     P = ring(.052, .030); q = np.concatenate([P, P[:1]]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); m = int(L[-1] / .0021); s = np.linspace(0, L[-1], m, endpoint=False); C = np.stack([np.interp(s, L, q[:, k]) for k in range(3)], 1); T = norm(np.roll(C, -1, 0) - np.roll(C, 1, 0)); Nn = norm(C - (n0 + (C - n0) @ up[:, None] * up)); Bn = np.cross(T, Nn)
+    # 粗い場（3mm）は鎖骨や首の筋の稜線を知らない。彫り終わった肌の頂点までの高さを測り、沈む所だけ鎖をなだらかに持ち上げる
+    from scipy.spatial import cKDTree; from scipy.ndimage import maximum_filter1d, gaussian_filter1d; b = load('body'); q = b['P'].astype(float); u = np.linalg.norm(q - C.mean(0), axis=1) < .16; q, qn = q[u], b['N'][u].astype(float); tr = cKDTree(q)
+    def height(X): _, i = tr.query(X, k=12); return np.einsum('nkj,nkj->nk', X[:, None] - q[i], qn[i]).min(1)
+    h0 = height(C)
+    for _ in range(4): C = C + Nn * gaussian_filter1d(maximum_filter1d(np.clip(.0014 - height(C), 0, None), 9, mode='wrap'), 2.5, mode='wrap')[:, None]
+    T = norm(np.roll(C, -1, 0) - np.roll(C, 1, 0)); Bn = np.cross(T, Nn); print('鎖の肌からの高さ mm 前 最小 %.2f ・沈み %d環 → 後 最小 %.2f ・沈み %d環' % (h0.min() * 1e3, (h0 < .0009).sum(), height(C).min() * 1e3, (height(C) < .0009).sum()))
     a = np.linspace(0, 2 * np.pi, 15)
     for k in range(m): e = Nn[k] if k % 2 else Bn[k]; e = norm(e * .8 + (Bn[k] if k % 2 else Nn[k]) * .3); W.append(np.concatenate([C[k] + T[k] * (np.cos(a) * .00155)[:, None] + e * (np.sin(a) * .00085)[:, None], np.full((15, 1), .00026)], 1))
     def drop(p, s, tilt=None):
