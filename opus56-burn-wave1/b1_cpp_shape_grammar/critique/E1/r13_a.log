@@ -362,3 +362,34 @@ SG note: bake:R1_west:knoll4: 1 plate corals removed (cut by rock or crossing)
 SG note: bake:R1_west:knoll2: 4 plate corals removed (cut by rock or crossing)
 SG warning: asset 'fish' has 150+ distinct variants; quantise its parameters
   52.3s patched: 18704 instances on ground that was still open
+ 104.0s plates checked: 174606, buried in rock and removed: 50244, crossing another plate: 3114; knolls: 16380, given a coat without plates: 10565 (10454 cut by rock)
+ 104.2s dressed: 918309 instances, 12631 shapes, 103.0M unique / 45956.7M instanced triangles, 1659 lamps
+light grid: 1659 lamps, 39167 cells
+spp 1  4.3s  active 1504/1504
+spp 4  11.4s  active 1504/1504
+done 1125x750 8 spp 24.1s
+ 128.3s done /home/user/261207/opus56-burn-wave1/b1_cpp_shape_grammar/critique/E1/r13_a_1.png
+spp 1  2.0s  active 1504/1504
+spp 4  7.8s  active 1504/1504
+done 1125x750 10 spp 23.8s
+ 152.1s done /home/user/261207/opus56-burn-wave1/b1_cpp_shape_grammar/critique/E1/r13_a_2.png
+spp 1  2.3s  active 1504/1504
+spp 4  9.3s  active 1504/1504
+done 1125x750 8 spp 22.5s
+ 174.6s done /home/user/261207/opus56-burn-wave1/b1_cpp_shape_grammar/critique/E1/r13_a_3.png
+spp 1  2.1s  active 1504/1504
+spp 4  8.3s  active 1504/1504
+done 1125x750 9 spp 22.4s
+ 197.0s done /home/user/261207/opus56-burn-wave1/b1_cpp_shape_grammar/critique/E1/r13_a_4.png
+spp 1  2.1s  active 1504/1504
+spp 4  8.4s  active 1504/1504
+done 1125x750 9 spp 22.4s
+ 219.4s done /home/user/261207/opus56-burn-wave1/b1_cpp_shape_grammar/critique/E1/r13_a_5.png
+spp 1  2.4s  active 1504/1504
+spp 4  9.6s  active 1504/1504
+done 1125x750 8 spp 22.8s
+ 242.2s done /home/user/261207/opus56-burn-wave1/b1_cpp_shape_grammar/critique/E1/r13_a_6.png
+
+real	7m52.470s
+user	11m11.073s
+sys	0m10.308s

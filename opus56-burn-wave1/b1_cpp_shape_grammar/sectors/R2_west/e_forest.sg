@@ -23,7 +23,7 @@ rule PearlWatch() { bake("PearlWatch") {                             # a lamp pe
 rule DeepFoot(kind, w, d, zc, sc=1) {                                # plinth of a house on a slope, carried down to 1 m below the lowest ground around it; kind 0 round, 1 square
   DM=0 for a=-1..1 { for b=-1..1 { [ move(a*w*.57,0,zc+b*d*.57) DM=min(DM,(H(wx,wz)-wy)/sc) ] } } hq=ceil((-1.3-DM)*2)/2+(DM<-6?1:0)
   if hq>0 { [ move(0,-2.3-hq,zc) if kind==0 { cyl(r=w/2,h=hq+.1,n=36,mat="w2_stone") } else { box(w=w,h=hq+.1,d=d,b=.05,mat="w2_stone") } ] } }
-rule RoundF(v, sc=1) { DeepFoot(0,2*sel(v,2.1,2.3,2.0)+.70,2*sel(v,2.1,2.3,2.0)+.70,-sel(v,2.1,2.3,2.0)-.4,sc) HRound(v) }
+rule RoundF(v, sc=1) { DeepFoot(0,2*sel(v,2.1,2.3,2.0)+.70,2*sel(v,2.1,2.3,2.0)+.70,-sel(v,2.1,2.3,2.0)-.4,sc) rr=sel(v,2.1,2.3,2.0) OS=1 for g=0..14 { a=40+g*15 for q=0..2 { ro=rr+sel(q,.05,.55,1.35) [ move(ro*sin(a),.2+g*.19,ro*cos(a)-rr-.4) if H(wx,wz)>wy+(g<2?.4:-.05) { OS=0 } ] } } HRound(v,OS) }
 rule StackF(v, sc=1) { DeepFoot(1,4.7,4.7,-2.55,sc) HStack(v) }
 rule VaultF(v, sc=1) { DeepFoot(1,sel(v,5.2,6.0,5.0)+.3,5.1,-2.75,sc) HVault(v) }
 rule Glade(q=0) {                                                    # floor, houses and lamps of one clearing, front toward the palace

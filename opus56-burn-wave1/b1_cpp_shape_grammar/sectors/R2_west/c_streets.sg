@@ -5,7 +5,7 @@ rule PtsWD(a=0,b=37) { for q=a..b { x=sel(q,-34.50,-35.61,-36.71,-37.82,-38.93,-
     y=x>-41 ? H(x,z) : (x>-51 ? mix(4.1,3.6,(-41-x)/10) : (x>-60.2 ? mix(3.6,9.57,(-51-x)/9) : y0)) if x>-60.2 { y=max(H(x,z),y-.04) } p(x,y,z) } }
 rule PtsE(o=0,dy=0) { for q=0..5 { x=sel(q,-51,-47.2,-46,-47.6,-51,-55) z=sel(q,-113,-119,-127,-136,-145,-153) p(x,H(x,z)+dy,z) } }
 rule PtsEM() { for q=0..5 { p(sel(q,-51,-47.2,-46,-47.6,-51,-55),sel(q,3.6,8.124,9.828,11.777,17.779,23.421),sel(q,-113,-119,-127,-136,-145,-153)) } }      # the same street with its finished heights: houses keep their level whatever is cut into the ground later
-const C1X = -45.3  const C1Z = -131.8  const Y1 = 10.8  const Y2 = 14.1                # court of the border: lower level (round, meets the central quarter's lane) and landing before the round house
+const C1X = -45.3  const C1Z = -131.8  const Y1 = 10.8  const YHEAD = 23.24  const Y2 = 14.1                # court of the border: lower level (round, meets the central quarter's lane) and landing before the round house
 rule CourtT() { [ at(C1X,Y1-.14,C1Z) terrain_flat(r=3.25,blend=.5,paint=.86) ]
   path LA { p(-51.13,Y2-.18,-139.35) p(-48.13,Y2-.18,-140.50) p(-45.13,Y2-.18,-141.65) } terrain_road("LA",w=.95,blend=.35,paint=.86)
   path FB { p(-49.4,Y2-.2,-140.7) p(-49.75,Y2+.2,-141.6) p(-51.1,17.3,-145.2) p(-51.6,18.0,-146.6) } terrain_road("FB",w=1.10,blend=1.0,paint=.86)
@@ -46,7 +46,7 @@ rule Court() { # lower court: round, paved, with a well; steps from the shoulder
   [ at(-50.6,Y2,-139.5) roty(20.9) tag("mid","landing before the round house")
     [ move(2.3,Y1+.03-Y2,6.02) BStair(17,(Y2-Y1-.03)/17,.26,2.0) ]
     [ move(2.7,-4.2,.3) box(w=5.8,h=4.2,d=2.6,mat="w2_wall") move(0,4.2,0) box(w=5.86,h=.07,d=2.66,mat="w2_cream") move(0,.06,0) box(w=5.5,h=.03,d=2.36,mat="w2_pave") ]
-    [ move(1.55,.06,-1.0) BStair(20,.198,.25,1.6) ]
+    [ move(1.55,.06,-1.0) BStair(20,.198,.25,1.8) ]
     [ move(4.62,.08,1.46) scale(.92,1,1) Parapet() ] [ move(5.52,.08,.28) roty(90) scale(.95,1,1) Parapet() ] [ move(4.35,1.25,-1.22) HedgeBox(0) ] for q=0..1 { [ move(sel(q,.10,2.92),-1.5,-1.22) box(w=sel(q,.74,.62),h=2.75,d=.86,mat="w2_wall") move(0,2.75,0) box(w=sel(q,.78,.66),h=.14,d=.94,mat="w2_cream") ] } for k=0..3 { [ move(4.95,0,2.35+k*1.08) hb=max(H(wx,wz),max(H(wx-1.1,wz+.4),H(wx+1.1,wz-.4)))+.34 at(wx,hb,wz) move(0,-1.6,0) box(w=2.7-.1*k,h=1.58,d=1.02,mat="w2_wall") move(0,1.58,.44) box(w=2.76-.1*k,h=.10,d=.18,mat="w2_cream") move(0,.0,-.42) box(w=2.6-.1*k,h=.05,d=.74,mat="coral_green") for q=0..5 { [ move((q-2.5)*.43+rnd(-.08,.08),.04,rnd(-.18,.18)) roty(rnd(0,360)) choose { 3: { scale(rnd(.8,1.15)) w2_sprout(r=.38,var=irnd(0,2),mat=pick("coral_magenta","coral_yellow","w2_kelpb")) } 2: C2(.42) 1: { scale(rnd(.45,.75)) staghorn(h=1,var=irnd(0,2),mat=pick("coral_orange","coral_pink","coral_yellow")) } } ] } tag("small","terraced flower bed") ] }
     [ move(4.3,.09,-.45) scale(.9) Fishwife() tag("small","street stall") ] [ move(3.05,.09,-.72) scale(.8) PotTree(2) tag("small","potted tree") ] [ move(.15,.09,1.32) w2_pot(h=.8) move(0,.755,0) w2_sprout(r=.38,var=1,mat="coral_magenta") tag("small","flower pot") ] [ move(5.15,.09,1.05) Post(3.0,70,4) tag("small","lamp post") ] ]
   # life around the well
@@ -54,7 +54,11 @@ rule Court() { # lower court: round, paved, with a well; steps from the shoulder
   [ roty(232) move(0,0,2.75) scale(.9) PotTree(0) tag("small","potted tree") ] [ roty(76) move(0,0,2.85) scale(.85) PotTree(2) tag("small","potted tree") ] [ roty(170) move(0,0,2.85) Post(3.0,70,4) tag("small","lamp post") ] [ roty(284) move(0,0,2.8) w2_pot(h=.75) move(0,.71,0) w2_sprout(r=.36,mat="coral_yellow") tag("small","flower pot") ] at(0,0,0)
   # the shoulder street, laid on the ground at every step so that no sand covers it
   path E1 { for q=0..11 { z=-113-q*1.28 x=sel(q,-51,-50.0,-49.05,-48.2,-47.5,-46.95,-46.55,-46.3,-46.12,-46.03,-45.97,-45.95) p(x,max(max(H(x-1.1,z),H(x+1.1,z)),H(x,z))-.02,z) } } sweep E1(profile="deck",w=2.8,h=.42,yoff=-.30,step=.5,mat="w2_pave")
-  [ at(-51.29,18.11,-145.66) roty(27) [ move(0,-2,.2) box(w=2.0,h=2.0,d=.6,mat="w2_stone") ] BStair(27,.193,.303,2.0) tag("mid","upper flight of the shoulder street") ]
+  [ at(-51.29,18.11,-145.66) roty(25.5) move(0,-2.6,-.42) box(w=1.8,h=2.54,d=1.10,mat="w2_stone") move(0,2.54,0) box(w=1.84,h=.055,d=1.10,mat="w2_cream")      # level landing between the two flights, as wide as both
+    for q=-1..1 step 2 { [ move(q*1.05,-2.69,-.04) box(w=.28,h=3.0,d=.94,mat="w2_wall") move(0,3.0,0) box(w=.36,h=.10,d=.98,mat="w2_cream") ] } tag("small","landing between two flights") ]
+  [ at(-51.721,18.11,-146.507) roty(27) BStair(26,(YHEAD-18.11)/26,.235,1.8) tag("mid","upper flight of the shoulder street")
+    # the flight ends before the wall of the ring street, which it meets at a slant: a level landing fills the wedge up to the paving, a cheek closes its open side
+    move(0,YHEAD-18.11,-6.11) [ move(0,-2.0,-1.13) box(w=1.8,h=1.97,d=2.30,mat="w2_stone") move(0,1.97,0) box(w=1.84,h=.03,d=2.30,mat="w2_pave") ] [ move(1.05,-2.75,-.84) box(w=.28,h=3.0,d=1.70,mat="w2_wall") move(0,3.0,0) box(w=.36,h=.10,d=1.74,mat="w2_cream") ] ]
   [ path R { for q=0..11 { z=-113-q*1.28 x=sel(q,-51,-50.0,-49.05,-48.2,-47.5,-46.95,-46.55,-46.3,-46.12,-46.03,-45.97,-45.95) p(x,max(max(H(x-1.1,z),H(x+1.1,z)),H(x,z))-.02,z) } } StairRun(1.10) ] [ path R { PtsWD() } StairRun(1.48) ] at(0,0,0) }
 rule Rack(v=0) { bake("Rack"+v) { for q=-1..1 step 2 { [ move(q*1.6,-.5,0) w2_beam(w=.12,h=3.1,d=.12) ] } for f=0..1 { [ move(0,1.35+f*1.1,-.12+f*.24) w2_beam(w=3.4,h=.07,d=.07) w2_laundry(w=3.3,var=v+f*4,mat_c0="w2_kelpa",mat_c1="w2_kelpb",mat_c2="w2_kelpc") ] } } }     # kelp hung up to dry
 rule Square() { # the square stands on its own retaining wall; the gate road climbs to it by a flight of steps on the side of the gate
