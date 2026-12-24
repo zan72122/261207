@@ -2,7 +2,7 @@
 // node tools/report.mjs [画像の高さ=1080]
 import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
 const R=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),z=JSON.parse(fs.readFileSync(R+'/dist/sizes.json')),tot=fs.statSync(R+'/dist/index.html').size,H=+(process.argv[2]||1080);
-const G={'形状：共通の部品と生成規則':['00_core.js','05_parts.js','20_house.js','25_props.js'],'形状：広場・噴水・時計塔・地形':['10_land.js','30_plaza.js','35_tower.js'],'形状：6区画の規則':Object.keys(z).filter(k=>k.startsWith('zones')),'形状：姫':['40_princess.js'],
+const G={'形状：共通の部品と生成規則':['00_core.js','05_parts.js','20_house.js','25_props.js'],'形状：広場・噴水・時計塔・地形':['10_land.js','30_plaza.js','35_tower.js','94_fill.js'],'形状：6区画の規則':Object.keys(z).filter(k=>k.startsWith('zones')),'形状：姫':['40_princess.js'],
   '質感：手続きテクスチャ（ノイズ・空・濡れを含む）':['COMMON','GEOF'],'光：照明と仕上げのシェーダ':['GEOV','LIGHTF','POSTF'],'光：影・照り返し・鏡映・蓄積の制御':['90_render.js'],'その他：散布・画角・操作':['92_scatter.js','99_main.js']};
 const sum=Object.values(z).reduce((a,b)=>a+b),html=tot-0;let used=0;
 console.log('| 区分 | バイト（按分） | 割合 |\n|---|---:|---:|');for(const k in G){const s=G[k].reduce((a,f)=>a+z[f],0);used+=s;const b=Math.round(s/sum*(html-560));console.log(`| ${k} | ${b.toLocaleString()} | ${(b/tot*100).toFixed(1)}% |`)}

@@ -29,7 +29,8 @@ void main(){
     vec3 v=normalize(vV);v=n.x>.7?v.zyx:v;v.z=-abs(v.z);vec3 o=vec3(u,0.),z=vec3(1.7,2.6,2.2);o.xy=mod(o.xy+vec2(s*3.,0.),z.xy);
     vec3 t=(mix(vec3(0),z,step(0.,v))-o)/v;t.z=-z.z/v.z;float a=min(t.x,min(t.y,t.z));vec3 p=o+v*a;
     float on=step(.001,g)*sm(g-.2,g+.05,uT*1.15);vec3 l=vec3(1.,.55,.18)*(1.6/(1.+dot(p-vec3(.8,2.,-1.),p-vec3(.8,2.,-1.))))*(.6+.4*ns(p*3.));
-    float cu=sm(.32,.3,abs(fract(u.x/1.7+s)-.5))*.5+.5;e=l*on*1.8*cu;c=mix(vec3(.02,.03,.045),vec3(.10,.07,.05),sm(.1,0.,p.y*.2))*(1.-on);r=.06;w=-1.;h=ns(q*2.5)*.004;
+    float cu=sm(.32,.3,abs(fract(u.x/1.7+s)-.5))*.5+.5;e=l*on*1.8*cu*(1.-.7*step(fract(p.y*1.3),.1+.8*hs(floor(vec3(p.x*7.,p.y*1.3,s*99.)))));      // 棚と品物の影
+    c=mix(vec3(.02,.03,.045),vec3(.10,.07,.05),sm(.1,0.,p.y*.2))*(1.-on);r=.06;w=-1.;h=ns(q*2.5)*.004;
   }else if(k==7){                                                                       // 地面: vA=1 石敷きの道 / 0 草地・畑・森
     vec2 p=vP.xz;float R=length(p);
     if(vA>.5||R<76.&&fb(vP*.09)>.3*sm(35.,44.,R)+.3*sm(34.,76.,R)){b=bk((p+.1*ns(vP*2.))*mat2(.8,.6,-.6,.8),vec2(.34,.22),.5);float j=sm(.004,.03+px,b.x);c=mix(vec3(.08,.07,.065),vec3(.22,.19,.17)*(.4+b.y),j)*(.7+.6*f)*(.5+fb(vP*.4));h=j*.012+b.y*.01;}
