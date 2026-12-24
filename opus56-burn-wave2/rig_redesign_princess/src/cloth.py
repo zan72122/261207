@@ -53,16 +53,24 @@ def bloomers():
 def boot_sdf(p):
     q=np.asarray(p); c=lambda *a:np.array(a,np.float32)
     shaft=loft(q,1,[(.170,.0865,.0075,.0385,.0400),(.14,.0875,.0075,.0350,.0365),(.105,.0890,.0085,.0312,.0335),(.080,.0898,.0110,.0305,.0345),(.05,.0900,.0130,.0300,.0360)],2.0)
-    foot=smin(cone(q,c(.0895,.040,.000),c(.0915,.036,.075),.0300,.0315),cone(q,c(.0915,.034,.075),c(.0910,.030,.108),.0318,.0255),.012)
-    foot=smin(foot,cone(q,c(.0897,.082,.016),c(.0910,.040,.066),.0290,.0290),.022); d=smin(shaft,foot,.016); d=smax(d,.0115-q[...,1],.006); return d
-def sole_sdf(p):
-    q=np.asarray(p).copy(); y=q[...,1].copy(); q[...,1]=np.maximum(.028,.030); d=boot_sdf(q)-.0016; s=np.maximum(np.abs(y-.0085)-.0062,d); z=q[...,2]
-    heel=np.maximum(np.maximum(np.abs(y-.0045)-.0045,d+.0006),z-.018); ball=np.maximum(np.maximum(np.abs(y-.0045)-.0045,d+.0006),.050-z); return np.minimum(smax(s,-1e3+0*s,.001),np.minimum(heel,ball))-.0004
+    foot=loft(q,2,[(-.0300,.0898,.036,.0050,.010),(-.0265,.0898,.037,.0145,.020),(-.018,.0898,.040,.0235,.0290),(-.004,.0898,.043,.0282,.0345),(.020,.0901,.044,.0296,.036),(.045,.0908,.040,.0308,.0325),(.070,.0914,.0345,.0328,.0270),(.092,.0914,.0300,.0318,.0225),(.108,.0911,.0278,.0275,.0195),(.120,.0908,.0262,.0210,.0160),(.128,.0907,.0248,.0135,.0115),(.1325,.0907,.0235,.0045,.0045)],2.15)
+    d=smin(shaft,foot,.034); return smax(d,.0100-q[...,1],.004)
+def sole():
+    """靴底：上から見た輪郭をなめらかな曲線で決め、かかとが少し高い形に押し出す。底の中ほどは浮かせる"""
+    from scipy.interpolate import CubicSpline
+    K=np.array([(0,-.0345),(.0205,-.0270),(.0300,-.006),(.0290,.026),(.0330,.055),(.0362,.082),(.0318,.110),(.0175,.1300),(0,.1370),(-.0170,.1305),(-.0302,.112),(-.0342,.082),(-.0300,.055),(-.0268,.026),(-.0288,-.006),(-.0198,-.0270)]); K=np.r_[K,K[:1]]; t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1)**.5)]; n=72; O=CubicSpline(t,K,bc_type='periodic')(np.linspace(0,t[-1],n+1)[:-1])
+    nr=norm(np.roll(O,-1,0)-np.roll(O,1,0))[:,::-1]*[1,-1]; nr=nr*np.sign((nr*(O-[0,.05])).sum(1).mean()); top=lambda z:mix(.0195,.0118,smooth(-.005,.045,z)); bot=lambda z:.0068*smooth(.012,.024,z)*smooth(.056,.044,z); mid=np.stack([0*O[:,0],np.clip(O[:,1],-.004,.105)],1); R=[]
+    for q in(.25,.55,.80,.94): p=mid+(O-mid)*q; R.append(np.stack([p[:,0],bot(p[:,1]),p[:,1]],-1))
+    for off,f in((-.0012,lambda z:bot(z)+.0000),(.0000,lambda z:bot(z)+.0014),(.0004,lambda z:mix(bot(z),top(z),.55)),(.0000,lambda z:top(z)-.0014),(-.0014,lambda z:top(z))): p=O+nr*off; R.append(np.stack([p[:,0],f(p[:,1]),p[:,1]],-1))
+    for q in(.88,.5): p=mid+(O-mid)*q; R.append(np.stack([p[:,0],top(p[:,1]),p[:,1]],-1))
+    m=len(R); V=np.concatenate(R)+[.0905,0,0]; F=grid_faces(n,m,True); T=tris(F); a=len(V); mc=np.linspace(-.004,.105,1); V=np.r_[V,[[.0905,0,.05]],[[.0905,float(top(.05)),.05]]]; k=np.arange(n); k1=(k+1)%n; V[a,1]=float(bot(np.array(.05)))
+    T=np.r_[T,np.stack([k1,k,0*k+a],1),np.stack([(m-1)*n+k,(m-1)*n+k1,0*k+a+1],1)]; vol=(np.cross(V[T[:,0]],V[T[:,1]])*V[T[:,2]]).sum(); T=T if vol>0 else T[:,::-1]
+    N=vnormals(V,T); y=V[:,1]; L=.335+.045*smooth(.0,.012,y); return V,T,oklch(L,.055,42),N
 def boots():
     f=boot_sdf; V,T=mesh(f,(.04,.005,-.05),(.140,.172,.15),.0022); V=relax(f,V,T,2); N=vnormals(V,T); y,z=V[:,1],V[:,2]
     crease=np.sin((y-.090+.55*(z-.02))*420)*np.exp(-((y-.088)/.018)**2)*smooth(.0,.035,z); V=V+N*(.0009*crease)[:,None]; N=vnormals(V,T)
     toe=np.exp(-((z-.112)/.03)**2); L=.395+.020*fbm(V*70,3)+.035*crease*.6+.02*toe-.07*np.exp(-(y-.0115)/.006)-.07*np.exp(-np.maximum(.168-y,0)/.010); a=two(V,T,oklch(L,.120,18),N)
-    f=sole_sdf; V,T=mesh(f,(.04,-.004,-.05),(.140,.020,.15),.0017); A=lap(T,len(V)); V=V+.4*(A@V-V); V[:,1]=np.maximum(V[:,1],0); b=two(V,T,oklch(.34+.03*fbm(V*90,2),.055,40),vnormals(V,T)); return a,b
+    return a,two(*sole())
 # ---------------- スカート
 WAIST=.712; HEM=.375
 def skirt_r(v): # v: 0=腰 1=裾。左右の半径と前後の半径
@@ -76,27 +84,39 @@ def skirt_pt(u,v,off=0.):
 def tube(P,F,wrap=True): return P,F
 def grid_faces(nu,nv,wrap_u=True,flip=False):
     i,j=np.meshgrid(np.arange(nu if wrap_u else nu-1),np.arange(nv-1),indexing='xy'); a=j*nu+i;b=j*nu+(i+1)%nu;c=(j+1)*nu+(i+1)%nu;d=(j+1)*nu+i; q=np.stack([a,b,c,d],-1).reshape(-1,4); return q[:,::-1] if flip else q
-FLAKES=None
-def flake_field(u,v):
-    """雪の結晶の柄。金と銀。返り値 (金の濃さ, 銀の濃さ)。裾ほど大きい。左右対称に並べる"""
-    rows=[(.235,12,.0110),(.445,10,.0165),(.725,10,.0265)]
-    gold=np.zeros_like(u);silv=np.zeros_like(u); arc0=lambda v: 2*np.pi*(skirt_r(v)[0]+skirt_r(v)[1])/2
-    H=np.hypot(WAIST-HEM,.13)
-    for k,(v0,n,R) in enumerate(rows):
-        sh=.5 if k%2 else 0.; t=(u*n+sh); i=np.floor(t+.5); du=(t-i)/n*arc0(v0); idx=np.abs(np.round(i-sh*1.0001)%n); idx=np.minimum(idx,(n-(1 if sh else 0)-idx)%n); jv=[.0,.035,-.02][k]*np.cos(idx*2.1); dv=(v-v0-jv)*H
-        rr=R*(1+.12*np.cos(idx*1.7+k)); r=np.hypot(du,dv); th=np.arctan2(du,dv); w=np.maximum(rr*.070,.00085)
-        a=np.mod(th+np.pi/6,np.pi/3)-np.pi/6; px=r*np.cos(a);py=np.abs(r*np.sin(a)); d=np.maximum(py-w*(1-.35*px/rr),px-rr)      # 主枝
-        for q,ln in((.36,.26),(.66,.24)):                                                    # 60°の小枝
-            bx=px-rr*q;c,s=.5,.8660254; al=bx*c+py*s;ac=np.abs(-bx*s+py*c); d=np.minimum(d,np.maximum(ac-w*.80,np.maximum(al-rr*ln,-al)))
-        d=np.minimum(d,px-rr*.17); m=smooth(.00018,-.00018,d)
-        g=(np.mod(idx+k,2)==0); gold=np.maximum(gold,m*g); silv=np.maximum(silv,m*(1-g))
-    return gold,silv
-def skirt(nu=1980,nv=330):
+ROWS=[(.225,12,.0125),(.450,10,.0185),(.730,10,.0290)]   # (高さ v, 一周の数, 半径 m)
+def flake_poly(R,k):
+    """六角の雪の結晶の輪郭（平らな図形）。枝は 60 度"""
+    import manifold3d as m3
+    w=max(R*.062,.00105); bar=lambda a,b,wa,wb:(lambda d:(lambda n:[a+n*wa,b+n*wb,b+d*wb*1.2,b-n*wb,a-n*wa])(np.array([-d[1],d[0]])))((b-a)/np.linalg.norm(b-a)); P=[]
+    for j in range(6):
+        t=np.pi/3*j; r=np.array([np.sin(t),np.cos(t)]); P.append(bar(r*0,r*R*.95,w*1.15,w*.75))
+        for q,ln in((.40,.27),(.70,.21)):
+            for sg in(1,-1): c=np.array([np.sin(t+sg*np.pi/3),np.cos(t+sg*np.pi/3)]); P.append(bar(r*R*q,r*R*q+c*R*ln,w*.85,w*.65))
+    cs=m3.CrossSection([]); 
+    for p in P: q=np.array(p); r=np.roll(q,-1,0); q=q if (q[:,0]*r[:,1]-q[:,1]*r[:,0]).sum()>0 else q[::-1]; cs=cs+m3.CrossSection([q])
+    h=np.array([[np.sin(np.pi/3*j+np.pi/6),np.cos(np.pi/3*j+np.pi/6)] for j in range(6)])[::-1]*R*.20; return (cs+m3.CrossSection([h])).simplify(R*.004)
+def flakes():
+    """雪の結晶の刺しゅう：布から 0.9 mm だけ盛り上がった、閉じた薄い立体。金と銀を交互に、裾ほど大きく、左右対称に並べる"""
+    import manifold3d as m3; G=[[],[]]; H=np.hypot(WAIST-HEM,.13); up=.0011; dn=.0016
+    for k,(v0,n,R) in enumerate(ROWS):
+        sh=.5 if k%2 else 0.; arc=np.pi*2*sum(skirt_r(v0))/2
+        for i in range(n):
+            idx=min(i,(n-(1 if sh else 0)-i)%n); u0=(i+sh)/n; dv=[.0,.035,-.02][k]*np.cos(idx*2.1); r=R*(1+.10*np.cos(idx*1.7+k)); m=flake_poly(r,k).extrude(up+dn).refine_to_length(.0070)
+            def warp(p):
+                p=np.asarray(p,float); u=u0+p[:,0]/arc; v=v0+dv-p[:,1]/H; e=1e-4; q=skirt_pt(u,v)[0]; n_=norm(np.cross(skirt_pt(u+e,v)[0]-q,skirt_pt(u,v+e)[0]-q)); n_=n_*np.sign((n_*(q-[0,.55,.026])*[1,0,1]).sum(1))[:,None]; return q+n_*(p[:,2]-dn)[:,None]
+            m=m.warp_batch(warp); g=m.to_mesh(); V=np.asarray(g.vert_properties,float)[:,:3]; T=np.asarray(g.tri_verts).astype(np.int64)
+            if (np.cross(V[T[:,0]],V[T[:,1]])*V[T[:,2]]).sum()<0: T=T[:,::-1]
+            G[(idx+k)%2].append((V,T))
+    o=[]
+    for L,c in zip(G,[(.815,.118,84),(.930,.020,250)]):
+        V=np.concatenate([x[0] for x in L]); n=np.cumsum([0]+[len(x[0]) for x in L]); T=np.concatenate([x[1]+k for x,k in zip(L,n)]); N=vnormals(V,T); o.append((V,T,np.broadcast_to(oklch(*c),V.shape).copy(),N))
+    return o
+def skirt(nu=1320,nv=220):
     u=np.arange(nu)/nu; v=np.linspace(0,1,nv); U,Vv=np.meshgrid(u,v,indexing='xy'); P,s=skirt_pt(U,Vv); Pi,_=skirt_pt(U,Vv,-.0045)
-    top=smooth(0,.04,Vv); gold,silv=flake_field(U,Vv)
+    top=smooth(0,.04,Vv)
     c1=to_oklab(oklch(.725,.125,5));c2=to_oklab(oklch(.775,.100,356));c3=to_oklab(oklch(.800,.078,332)); lab=mix(mix(c1,c2,smooth(0,.55,Vv)),c3,smooth(.5,1,Vv))
     fold=(-s*.5+.5); lab[...,0]+=-.075*fold**1.6*smooth(.02,.3,Vv)+.022*smooth(.5,1,s)-.10*np.exp(-Vv/.035)-.06*np.exp(-(1-Vv)/.03); lab[...,2]+=-.030*fold**1.6*smooth(.02,.3,Vv); lab[...,1]+=.012*fold
-    g=to_oklab(oklch(.80,.115,82)); si=to_oklab(oklch(.915,.022,250)); sh=(-.05*fold)[...,None]*np.array([1,0,.3]); lab=mix(mix(lab,g+sh,gold*.92),si+sh,silv*.92)
     inner=np.broadcast_to(to_oklab(oklch(.60,.095,350)),lab.shape).copy(); inner[...,0]+=.10*smooth(.5,1,Vv)-.03*fold
     n=nu*nv; F1=grid_faces(nu,nv,True,flip=True); F2=grid_faces(nu,nv,True,flip=False)+n
     a=np.arange(nu);b=(a+1)%nu; hem=(nv-1)*nu; rimh=np.stack([hem+a,hem+b,n+hem+b,n+hem+a],1)[:,::-1]; rimt=np.stack([a,b,n+b,n+a],1)

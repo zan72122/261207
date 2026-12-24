@@ -17,7 +17,7 @@ def ring(center,frameR,frameU,r,flow=1,A=.006,cell=(.0125,.0145),h=.00085,seed=1
     c=center(u);R=frameR(u);Up=frameU(u); rr=r(u) if callable(r) else np.full(nu,r); an=np.pi*1.0-flow*2*np.pi*Vv; dirv=R[None]*(np.cos(an)*flat)[...,None]+Up[None]*np.sin(an)[...,None]; P=c[None]+dirv*(rr[None]+A*H)[...,None]
     j,i=np.meshgrid(np.arange(nv),np.arange(nu),indexing='ij'); a_=j*nu+i;b_=j*nu+(i+1)%nu;c_=((j+1)%nv)*nu+(i+1)%nu;d_=((j+1)%nv)*nu+i; T=np.r_[np.stack([a_,b_,c_],-1).reshape(-1,3),np.stack([a_,c_,d_],-1).reshape(-1,3)]; V=P.reshape(-1,3)
     if (np.cross(V[T[:,0]]-c.mean(0),V[T[:,1]]-c.mean(0))*(V[T[:,2]]-c.mean(0))).sum()<0: T=T[:,::-1]
-    x=np.clip(H.ravel(),0,1.1); lab=mix(np.broadcast_to(to_oklab(oklch(.79,.038,296)),(len(x),3)),np.broadcast_to(to_oklab(oklch(.945,.016,60)),(len(x),3)),smooth(.05,.85,x)); return V,T,from_oklab(lab),vnormals(V,T)
+    x=np.clip(H.ravel(),0,1.1); lab=mix(np.broadcast_to(to_oklab(oklch(.79,.038,296)),(len(x),3)),np.broadcast_to(to_oklab(oklch(.945,.016,60)),(len(x),3)),smooth(.05,.85,x)); N0=norm(dirv.reshape(-1,3)); return V,T,from_oklab(lab),norm(vnormals(V,T)*.50+N0*.50)                       # 陰影をやわらげて、ふわっと見せる
 def _h(a,b,s): x=np.sin(a*127.1+b*311.7+s*74.7)*43758.5453; return x-np.floor(x)
 def ell(cx,cy,cz,rx,rz,yf=None):
     """y 軸まわりの楕円の輪。t=0 が正面"""
@@ -36,4 +36,4 @@ def bootcuffs():
     c,R,U=ell(.0866,.1665,.0075,.0350,.0365); return two(*ring(c,R,U,.0118,1,.0062,(.0078,.0150),seed=11))
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('collar',m,collar,9000,wc=.25); reg('hem',m,hem,14000,wc=.25); reg('cuffs',m,cuffs,5000,wc=.25); reg('bootcuffs',m,bootcuffs,5000,wc=.25)
+    reg('collar',m,collar,8000,wc=.25); reg('hem',m,hem,10500,wc=.25); reg('cuffs',m,cuffs,4000,wc=.25); reg('bootcuffs',m,bootcuffs,4000,wc=.25)

@@ -30,6 +30,8 @@ r=sc.render;r.engine='CYCLES';sc.cycles.samples=a.spp;sc.cycles.use_denoising=Tr
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);sc.collection.objects.link(co);sc.camera=co
 # 床は影を受けるだけの大きな円板
 bpy.ops.mesh.primitive_circle_add(vertices=96,radius=6,fill_type='NGON',location=(0,0,-.0005));g=bpy.context.object;gm=bpy.data.materials.new('g');gm.use_nodes=True;gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.50,.50,.70,1);gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.9;g.data.materials.append(gm)
+for q in list(a.views.split(',')):                              # 自由な画角: 名前=x:y:z:方位:仰角:縦幅
+    if '=' in q: n_,p=q.split('=');p=[float(x) for x in p.split(':')];V[n_]=(tuple(p[:3]),p[3],p[4],p[5]);a.views=a.views.replace(q,n_)
 names=list(V) if a.views=='all' else a.views.split(',')
 for n in names:
     t,az,el,hh=V[n]; t=mathutils.Vector((t[0],-t[2],t[1])); f=math.radians(18 if hh>.5 else 14); d=hh/2/math.tan(f/2); cam.sensor_fit='VERTICAL';cam.angle=f;cam.clip_start=.01
