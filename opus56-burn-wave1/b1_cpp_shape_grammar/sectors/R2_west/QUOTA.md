@@ -21,7 +21,7 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/277 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×33) | 3種/13 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, pearls run down under the wall spouts×11) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/29 (forest house×12, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.0M / 延べ 195.0M 三角形、32,546 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
+- 固有 6.0M / 延べ 195.0M 三角形、32,565 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -319,10 +319,19 @@ E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家�
 | 大聖堂 | 灯り屋の窓を細く、正面の床の板を短く、板と柱に当たる塔の窓 4 つを外す、回廊の鉢を手すりの内側へ |
 
 - E2-R19-02（坂の擁壁）：通りが急に上る所や曲がる所で、区画が帯の幅より狭く並んでいた。その 9 区画だけ帯の始まりを柱の中まで詰めた。柱の頭の石は 0.25 m 下げて細くし、下のすき間と、板の上へ出る角をなくした（a_3）。
-- E2-R19-03（手すりの抜け）：広場の縁 (−89.0, 33.6, −150.3)、石段の脇に、手すりの柱から石段の側壁まで 1.74 m の抜けがあった。指摘の座標の近くには抜けが見つからず、街でいちばん長いこの抜けが指摘の物だと見ている。前回漏れた理由は、数え方が「家のために空けた升」だけを見ていて、石段のために空けた升と、手すりが 1 升だけ残る所を見ていなかったため。通りの縁を 5 cm ごとにたどり、手すり・壁・側壁・段のどれも 0.6 m 以内に無く、先が 0.9 m を超えて落ちる長さを測り直した。0.30 m を超える抜けは 45 か所 → 0 か所（残りの最長 0.25 m）。手すりを石段の側壁まで延ばし、残りに短い手すりと柱を足した。a_6 は途中の版で、このあと 2 本並んだ柱を 1 本にし、ほかの抜けも埋めた。最後の形は下見の画だけで確かめた。数えたのは丘の環状の通り 5 本の縁で、門の坂道・港・肩の通り・橋は入れていない。
+- E2-R19-03（手すりの抜け）：この指摘は次の回で取り下げ。広場の縁 (−89.0, 33.6, −150.3) を抜けと見て手すりを足したが、そこは石段の降り口だった。第 20 回で戻した。同じ回に数えた「0.30 m を超える抜け 45 か所」には、最上段と舗装の間の細いすき間を抜けと数え違えた所が混じる。
 - E2-R13-06（舗装の暗い帯）：通りの 2 本の帯と、岸壁の 2 本の帯をやめた。
 
+## 第 20 回監査（E2-R20-01〜03）のあとで直したこと
+- E2-R20-02（石段をふさぐ手すり）：広場の手すりを、石段の左の袖壁の頭に立てた柱で止めた。石段 30 本の降り口を、前に 1.5 m、下り口から足元まで、手すりと柱の外形で調べ直した。前回足した物で段の幅に入るのはこの 1 か所だけだった。
+- E2-R20-01（最上段と舗装の間の黒いすき間）：石段 30 本すべてに、最上段から先へ延びる板を足した（規則 `HeadPlate`。長さ 0.95 m か 0.70 m、舗装の下へ 0.5 m、段の面より 4.5 cm 低い）。石段の頭を 10 cm × 5 cm の格子で真上から調べ、0.28 m より深いすき間のある石段は 21 本 → 0 本（いちばん広い所は 0.40 m だった）。舗装の上へ出た所は無い。
+- 重なる柱：前回、手すりの端の柱のすぐ隣に足した柱 28 本を、手すりと同じ高さの低い石積みに替えた（規則 `EndBlock`）。柱は 1 本になり、柱と袖壁の間は開かない。(−128.0, 23.4, −145.8) は隣の手すりが 0.7 m 低いので、低い方の柱を包む高さの柱を 1 本立てた。
+- E2-R20-03（坂の手すりの継ぎ目）：(−73.1, 14.1, −117.3) に柱を 1 本足した。
+- 変わった物は、消えた物 47（重なる柱 28、広場の手すり 1。柱は石と玉の 2 つで数える）、増えた物 66（石積み 28、最上段の板 30、継ぎ目の柱 2 本、広場の手すりの一式）で、この 3 種類だけ。ほかの物は前と同じ位置と向きのまま。
+
 ## 弱い所
+- 坂の手すりで、段違いが 1 m を超え、上の手すりの始まりに柱が無い継ぎ目が、ほかに 4 か所残る：(−75.0, 12.8, −116.2)、(−124.7, 28.7, −153.9)、(−123.3, 29.7, −152.0)、(−118.2, 30.9, −147.5)。
+- 石段 (−62.2, 14.5, −120.7) の降り口は、前からある手すりの端が左から 0.35 m、右から 0.18 m 入り、幅 2.3 m のうち 1.8 m が空く。
 - 森の広場 (−181, −159) の縁の近くで、小道の敷石 1 枚が傾いて端が立つ（前から。b_4 の左下）。
 - 屋根付きの渡り (−69.5, −181.7) の石の柱は、となりの庭の石垣と重なり、庭のサンゴの枝も柱に入る（前から）。
 - 扉の代わりに低い窓を置いた家 18 軒は、通り側に入口が無い（裏の庭から入る見立て）。
