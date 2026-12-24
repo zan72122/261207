@@ -20,13 +20,19 @@ if __name__ == '__main__':
     e = smooth(50, 62, az) * smooth(118, 104, az); h = h * (1 - e) + e * smin(h, 2.5 + .115 * r, 9)               # 朝日の通り道
     a2 = (az + 180) % 360 - 180; c = smooth(-12, -3, a2) * smooth(24, 15, a2) * smooth(900, 600, r); h = h * (1 - c) + c * smin(h, 8.5 + .010 * r, 8)  # 都への見通し
     v = smooth(-52, -40, a2) * smooth(48, 36, a2) * smooth(1000, 760, r); h = h * (1 - v) + v * h * np.clip((8 + .058 * r) / 50, .26, 1)           # 砂の海が幾重にも見えるよう、正面の近い尾根を抑える
-    h += 11 * gauss(X, Y, -80, 6, 18, 36) + 5 * gauss(X, Y, 46, 66, 11, 26) + 9 * gauss(X, Y, 62, -62, 22, 20) + 10 * gauss(X, Y, -52, -84, 26, 18)  # 西・北東・南東・南西の肩（このあと風で崩す）
+    h += 11 * gauss(X, Y, -86, -14, 17, 26) + 5 * gauss(X, Y, 46, 66, 11, 26) + 9 * gauss(X, Y, 62, -62, 22, 20) + 10 * gauss(X, Y, -52, -84, 26, 18)  # 西・北東・南東・南西の肩（このあと風で崩す）
     f = smooth(44, 26, np.abs(X - 3)) * smooth(-30, -36, Y); h = h * (1 - f) + f * smin(h, 1.2 + .255 * np.maximum(-37 - Y, 0), 2.5)          # 手前の肩（全景の立ち位置）
+    # 西の細い流れの通り道（泉の角から北西へ下る浅い谷。このあと風で縁が崩れる）
+    from sim.spring import CH, spline; Q = spline(CH, 60); sq = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; w = (X > -190) & (X < 0) & (Y > -60) & (Y < 170); vx, vy = X[w], Y[w]; val = np.full(vx.shape, 1e3)
+    for q, sk in zip(Q, sq): dd = np.hypot(vx - q[0], vy - q[1]); val = np.minimum(val, .35 - .012 * sk + np.maximum(dd - 5, 0) * (.055 + .075 * np.clip(dd / 60, 0, 1)))
+    h[w] = smin(h[w], val, 2.5)
     wob = 6 * np.sin(X * .035 + 1) * np.cos(Y * .031) + 3 * np.sin(X * .083 - Y * .06)
     outer = smooth(9, 46, d + wob); floor = np.where(d < 0, -2.3 * (1 - np.exp(d / 4.5)), 2.6 * (1 - np.exp(-d / 24.)) + .02 * d)
     inn = np.hypot(X, (Y - 27) * .85); town = 4.6 * smooth(34, 6, inn) * smooth(0, 11, d); floor = floor + town
-    h = h * outer + floor * (1 - outer); keep = 1 - smooth(6, 26, d + wob * .4) * smooth(30, 46, np.hypot(X, (Y - 27) * .8))
+    from scipy.ndimage import gaussian_filter as gf; bl = smooth(3, 9, d) * smooth(34, 26, np.hypot(X, Y - 12.5)); floor = floor * (1 - bl) + gf(floor, 4.5 / dx) * bl  # 盛り土の中心の折れ目を消す
+    h = h * outer + floor * (1 - outer); keep = 1 - smooth(6, 26, d + wob * .4) * smooth(30, 46, np.hypot(X, (Y - 27) * .8)); kv = np.ones(h.shape); kv[w] = smooth(4, 14, np.min([np.hypot(vx - q[0], vy - q[1]) for q in Q], 0)); keep = np.maximum(keep, 1 - kv)
     bed = np.where(keep > .02, h - .25 - 6 * (1 - keep), -40.); ti.init(arch=ti.cpu, cpu_max_num_threads=4, random_seed=3); D = Dunes(n, dx, bed=bed); D.h.from_numpy(h.astype('f4')); D.S.copy_from(D.h)
-    t = D.run(it, 7.0, .30, ((196, .6), (168, .25), (226, .15)), 5, cap=2.8, episode=70); H = D.h.to_numpy(); H = H * (1 - keep) + h * keep
+    t = D.run(it, 7.0, .42, ((196, .6), (168, .25), (226, .15)), 5, cap=2.8, episode=70); H = D.h.to_numpy(); H = H * (1 - keep) + h * keep
+    from scipy.ndimage import gaussian_filter as g2; Hs = g2(H, 1.7 * .95 / dx); wc = smooth(.05, .16, g2(np.abs(H - Hs), .8)); H = Hs * (1 - wc) + H * wc  # 数値のさざなみだけ均し、稜線の鋭さは残す
     np.savez(cache('patch_N2.npz'), x0=x0, y0=y0, dx=dx, h=H.astype('f4'), fade=130., slide=np.clip(D.slide.to_numpy(), 0, 4).astype('f4'), dep=np.clip(D.dep.to_numpy(), 0, 8).astype('f4'))
     shade(H, dx, az=80, el=10.5, size=1000, out=cache('basin1.png')); print(f'N2 {n} {dx} {it}回 {t:.0f}s 高さ {H.min():.1f}..{H.max():.1f}')

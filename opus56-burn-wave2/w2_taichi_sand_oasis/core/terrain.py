@@ -20,7 +20,7 @@ class Patch:
     def weight(s, x, y):
         gx, gy = (x - s.x0) / s.dx, (y - s.y0) / s.dx; n, m = s.h.shape; d = np.minimum(np.minimum(gx, n - 1 - gx), np.minimum(gy, m - 1 - gy)) * s.dx; return smooth(0, s.fade, d)
 class Terrain:
-    def __init__(s, base, patches, rocks=()): s.base, s.patches, s.rocks = base, patches, list(rocks)
+    def __init__(s, base, patches, rocks=(), stamps=()): s.base, s.patches, s.rocks, s.stamps = base, patches, list(rocks), list(stamps)
     def _h(s, x, y):
         top = np.zeros(x.shape, bool); W = [p.weight(x, y) for p in s.patches]; 
         cover = np.zeros(x.shape, bool)
@@ -32,6 +32,9 @@ class Terrain:
             for w2 in W[k + 1:]: hid |= w2 >= 1
             m = (w > 0) & ~hid
             if m.any(): z[m] = z[m] * (1 - w[m]) + w[m] * sample(p.h, (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx)
+        for (cx, cy, c, sn, R, ox, dx, D, g) in s.stamps:  # MPM の崩れ跡の刻印（局所座標 u=斜面の下り向き）
+            m = np.abs(x - cx) + np.abs(y - cy) < R
+            if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = (a * c + b * sn) / dx + ox, (-a * sn + b * c) / dx + D.shape[1] / 2; ok = (u > 0) & (v > 0) & (u < D.shape[0] - 1) & (v < D.shape[1] - 1); q = np.zeros(a.shape, np.float32); q[ok] = sample(D, u[ok], v[ok], cubic=False); z[m] += q * g
         for p in s.rocks:  # 岩: 砂の面に吹き寄せの増減を足し、岩肌が上に出る所は岩
             w = p.weight(x, y); m = w > 0
             if m.any(): gx, gy = (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx; z[m] = np.maximum(z[m] + w[m] * sample(p.ch['drift'], gx, gy), sample(p.h, gx, gy) * w[m] - 200 * (1 - w[m]))
@@ -81,8 +84,22 @@ def load(force=False):
     for n in ('C', 'N2', 'N1', 'P'):
         f = cache(f'patch_{n}.npz')
         if os.path.exists(f): d = np.load(f); P.append(Patch(float(d['x0']), float(d['y0']), float(d['dx']), d['h'], float(d['fade']), **{k: d[k] for k in d.files if k not in ('x0', 'y0', 'dx', 'h', 'fade')}))
+    f = cache('blown.npz')
+    if os.path.exists(f):
+        for p in P:
+            if abs(p.dx - .95) < .01: q = np.load(f)['dep']; p.ch['dep'] = q if q.shape == p.h.shape else p.ch.get('dep')
     R = []
     for n in ('R', 'C'):
         f = cache(f'rock_{n}.npz')
         if os.path.exists(f): d = np.load(f); R.append(Patch(float(d['x0']), float(d['y0']), float(d['dx']), d['h'], float(d['fade']), drift=d['drift']))
-    _T = Terrain(base, P, R); return _T
+    S = []; f = cache('stamps.npz')
+    if os.path.exists(f):
+        d = np.load(f)
+        for q in d['S']: S.append((*q[:5], q[5], q[6], d[f'D{int(q[7])}'], q[8]))
+    _T = Terrain(base, P, R, S); return _T
+def visible(x, y, z, cam=(3., -61., 9.6), n=220):
+    """全景カメラ（または cam）からその点が地形に隠れず見えるか（建物による隠れは見ない）。x,y,z は配列可"""
+    T = load(); x, y, z = [np.atleast_1d(np.asarray(q, float)) for q in np.broadcast_arrays(x, y, z)]; t = np.linspace(.0, .995, n)[1:] ** 1.35; X = cam[0] + (x[:, None] - cam[0]) * t; Y = cam[1] + (y[:, None] - cam[1]) * t; Z = cam[2] + (z[:, None] - cam[2]) * t; return (T.height(X, Y) < Z).all(1)
+def bearing(az, d, cam=(3., -61.)):
+    """全景カメラから方位 az 度・距離 d の点 (x,y)"""
+    a = np.radians(az); return cam[0] + np.asarray(d) * np.sin(a), cam[1] + np.asarray(d) * np.cos(a)

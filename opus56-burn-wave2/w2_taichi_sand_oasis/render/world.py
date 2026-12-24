@@ -105,6 +105,7 @@ def sand_material():
     wet, salt, dep, slide, path, green = A('wet'), A('salt'), A('dep'), A('slide'), A('path'), A('green')
     dry = s.mix(s.ramp(big, .35, .65), col(.775, .083, 71), col(.735, .092, 62)); dry = s.mix(s.math('MULTIPLY', s.ramp(med, .4, .7), .35), dry, col(.80, .070, 78))
     dry = s.mix(s.math('MULTIPLY', s.ramp(slide, .0, 1.2), .35), dry, col(.81, .072, 74)); dry = s.mix(s.math('MULTIPLY', path, .30), dry, col(.70, .072, 66))
+    dry = s.mix(s.math('MULTIPLY', s.ramp(dep, .25, 1.1), .42), dry, col(.845, .058, 80))  # 風下に降り積もった細かい砂の堆積の筋
     gc = s.mix(s.ramp(grain, .3, .7), col(.60, .09, 55), col(.90, .06, 85)); dry = s.mix(.16, dry, gc)
     wn = s.math('ADD', wet, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .10)); w = s.ramp(wn, .10, .75); wc = s.mix(s.ramp(wn, .45, 1.0), col(.56, .080, 60), col(.40, .062, 56)); c = s.mix(w, dry, wc)
     c = s.mix(s.math('MULTIPLY', s.ramp(s.math('ADD', salt, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .5)), .35, .95), .55), c, col(.90, .028, 82)); c = s.mix(s.math('MULTIPLY', green, .8), c, col(.50, .085, 118))
