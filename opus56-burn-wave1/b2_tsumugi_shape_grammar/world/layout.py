@@ -54,10 +54,10 @@ def base_mesh():
     """下見用の軽い地面（区画の担当者の足場。本番の海底は S6 が彫る）"""
     s = np.concatenate([[0], np.cumsum(np.geomspace(.5, 26, 190))]); s = s[s < 1400]; u = np.concatenate([-s[::-1][:-1], s]); X, Z = np.meshgrid(u, u - 30, indexing='ij'); k = (X > -1000) & (X < 1000) & (Z > -1400) & (Z < 500); X, Z = np.clip(X, -999, 999), np.clip(Z, -1399, 499); P = np.stack([X, ground(X, Z), Z], -1).reshape(-1, 3); n = len(u); mesh('ground_base', P, tri_grid(n, n), C=tone(P, (.84, .036, 48), .02, .006, 5, 1 / 9.))
 CAMS = dict(
- wide=dict(pos=[-2.6, 2.0, 9.2], look=[-1.22, 2.75, .0], ev=-.14, contrast=1.48, fov=38),                 # (1)(2) 全景。横 2560×1600
- hero=dict(pos=[-1.60, 1.42, 4.95], look=[-.02, .90, .0], ev=-0.22, contrast=1.48, fov=25, ap=.005, focus=4.95),                   # (3) 主人公寄り（顔カメラと同じ向き＝瞳の明かりが両方で入る）
- face=dict(pos=[-.606, 1.545, 1.784], look=[-.02, 1.462, .10], ev=-0.12, contrast=1.45, fov=11.5, ap=.0035, focus=1.80),             # (4) 顔寄り
- mid=dict(pos=[2.2, 3.2, 6.0], look=[-8.0, 3.2, -34.0], ev=-0.3, contrast=1.52, fov=20),                 # (5) 中景の寄り
+ wide=dict(pos=[-2.6, 2.0, 9.2], look=[-1.22, 2.75, .0], ev=-.20, contrast=1.54, fov=38),                 # (1)(2) 全景。横 2560×1600
+ hero=dict(pos=[-1.60, 1.42, 4.95], look=[-.02, .90, .0], ev=-0.30, contrast=1.50, fov=25, ap=.003, focus=4.95),                   # (3) 主人公寄り（顔カメラと同じ向き＝瞳の明かりが両方で入る）
+ face=dict(pos=[-.606, 1.545, 1.784], look=[-.02, 1.462, .10], ev=-0.16, contrast=1.45, fov=11.5, ap=.0025, focus=1.80),             # (4) 顔寄り
+ mid=dict(pos=[2.2, 3.2, 6.0], look=[-8.0, 3.2, -34.0], ev=-0.18, contrast=1.52, fov=20),                 # (5) 中景の寄り
  far=dict(pos=[-2.6, 2.0, 9.2], look=[250.0, 42.0, -470.0], ev=-0.2, contrast=1.5, fov=9),                 # (6) 遠景の寄り（望遠）：大聖堂と大真珠の塔
  aerial=dict(pos=[95, 210, 95], look=[10, -10, -190], fov=48, ev=-.45, contrast=1.62),             # (7) 上空俯瞰
  pearl=dict(pos=[1.2, 1.1, 5.0], look=[4.2, .4, 1.5], ev=-0.8, contrast=1.55, fov=20),                    # (8) 素材の見せ場（泡と真珠の泉）
