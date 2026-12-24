@@ -63,6 +63,7 @@ static void dumpF(FILE*f,const void*d,size_t n){uint64_t k=n;fwrite(&k,8,1,f);fw
 
 int main(int argc,char**argv){
   OUT=argv[1];std::filesystem::create_directories(OUT);if(argc>2)SPP=atoi(argv[2]);
+  std::filesystem::create_directories(gCache);
   CAM=shots()["full"];
   World w;buildMaterials(w);buildSky(w);buildShore(w);princess();buildTail(w);buildMagic(w);buildPrincess(w);buildProps(w);lights(w,false);
   Scene&S=w.s;
@@ -112,11 +113,11 @@ int main(int argc,char**argv){
   for(auto&in:S.insts){auto&ob=S.objs[in.obj];for(auto&gp:ob.g){Geo&g=*gp;const std::string mn=S.mats[g.mat].name;icount[mn]++;
     if(g.type==2){for(auto&v:g.sph.P)append(part("pearl"),ico(0),in.x*xfT(v.xyz())*xfS(v.w),.0006f);continue;}
     if(!lod.count(&g)){Src s;
-      if(mn=="scale"){Mesh m=gridMesh(4,6,[](float u,float v){float x=u*2-1;float hw=.56f*std::pow(std::max(0.f,1-std::pow(v,2.9f)),.46f)*mix(.72f,1.f,smooth(0,.35f,v));hw*=std::sqrt(smooth(-.01f,.20f,v));hw=std::max(hw,.02f);float X=x*hw;float Z=1.30f*v-.25f+(.05f*x*x*(1-v));float y=.015f+.135f*v-.030f*v*v-.27f*X*X;return vec3(X,y,Z);});s=toSrc(m);}
+      if(mn=="scale"){Mesh m=gridMesh(4,6,[](float u,float v){float x=u*2-1;float hw=.56f*std::pow(std::max(0.f,1-std::pow(v,2.9f)),.46f)*mix(.72f,1.f,smooth(0,.35f,v));hw*=std::sqrt(smooth(-.01f,.20f,v));hw=std::max(hw,.02f);float X=x*hw;float Z=1.30f*v-.25f+(.05f*x*x*(1-v));float y=.015f+.135f*v-.030f*v*v-.27f*X*X;return vec3(X,y,Z);});s=toSrc(m);for(auto&n:s.N)if(n.y<0)n=-n;}
       else{s=toSrc(g.mesh);size_t nt=g.mesh.F.size();if(mn=="shell"&&nt>3000)simplify(s,1400);else if(mn=="whorl")simplify(s,3000);else if(mn=="starfish")simplify(s,1500);else if(mn=="thread"&&nt>80)simplify(s,nt>1000?120:32,0,.3f);}
       printf("object %s %zu -> %zu\n",mn.c_str(),g.mesh.F.size(),s.I.size()/3);lod[&g]=s;}
     std::string cls=mn=="cornea"?"cornea":mn=="gem"?"gem":mn=="crystal"?"glass":mn=="scale"?"scale":mn=="pearl"?"pearl":"solid";
-    append(part(cls),lod[&g],in.x,.0006f);}}
+    append(part(cls),lod[&g],in.x,mn=="sclera"?.012f:.0006f);}}
   for(auto&k:icount)printf("instances %s %d\n",k.first.c_str(),k.second);
 
   // ---------- 砂: 元と同じ歪んだ格子。パラメータをそのまま UV にする ----------
@@ -146,8 +147,6 @@ int main(int argc,char**argv){
     pfor(q.P.size()/stride,[&](size_t k){size_t i=k*stride;
       vec3 p=hair?q.BP[i]:q.P[i],n=q.N[i];float off=q.name=="hair"?.006f:q.name=="lash"?.0006f:q.name=="scale"?.005f:q.off[i];
       if(q.name=="glass"||q.name=="cornea"||q.name=="gem"){q.C[i]=vec3(.6f);return;}
-      if((q.name=="solid"||q.name=="face"||q.name=="skin")&&length(p-eyeMid)<.075f&&length(p-eyeMid)>0){ // 目のまわり: 角膜の外から撃つ
-        bool eyeball=length(p-princess().eyeC[0])<princess().eyeR*1.02f||length(p-princess().eyeC[1])<princess().eyeR*1.02f;if(eyeball){off=.012f;}}
       vec3 c=bakeOne(p,n,off,(uint32_t)i*2654435761u+17,spp);q.C[i]=c;if(hair)q.C[i+1]=c;},64);
     printf("baked %s\n",q.name.c_str());fflush(stdout);}
   // 粒状ノイズをならす (色の差が大きい境目は残す)

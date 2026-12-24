@@ -29,6 +29,45 @@ def rgba_webp(name, alpha, q):
 
 g = GLB()
 
+vcol = vcol.copy()
+eye = np.array(next(r for r in meta if r[0] == 'eye')[1:4], float)
+
+def cleanup(name, P, T, col):
+    """焼き汚れの手直し (col は vcol への参照で、直接書き換える)。"""
+    if name in ('face', 'skin'):  # 額の黒い点と、胸元の布の縁で暗く焼けた頂点を、周りの明るい色にする
+        E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]])
+        zone = P[:, 1] > eye[1] + 0.016 if name == 'face' else P[:, 1] > eye[1] - 0.30
+        for _ in range(8):
+            lum = col @ np.array([0.21, 0.72, 0.07])
+            acc = np.zeros((len(P), 3)); n = np.zeros(len(P))
+            good = lum[E[:, 1]] > lum[E[:, 0]]  # 自分より明るい隣だけを参照する
+            np.add.at(acc, E[good, 0], col[E[good, 1]]); np.add.at(n, E[good, 0], 1)
+            mean = acc / np.maximum(n, 1)[:, None]
+            bad = zone & (n >= 3) & (lum < (0.7 if name == 'face' else 0.8) * (mean @ np.array([0.21, 0.72, 0.07])))
+            col[bad] = mean[bad]
+    else:  # 目頭の肉 (336 三角形の小片 2 つ): まぶたの陰で黒く焼けた方を、明るい方の色にする
+        root = np.arange(len(P))
+        def find(a):
+            while root[a] != a:
+                root[a] = root[root[a]]; a = root[a]
+            return a
+        near = T[np.linalg.norm(P[T[:, 0]] - eye, axis=1) < 0.08]
+        for a, b, c in near:
+            for x in (b, c):
+                i, j = find(a), find(x)
+                if i != j:
+                    root[j] = i
+        comps = {}
+        for t in near:
+            comps.setdefault(find(t[0]), []).append(t)
+        car = [np.unique(np.array(v)) for v in comps.values() if len(v) == 336]
+        print('caruncle components', len(car))
+        if len(car) == 2:
+            u = col[np.concatenate(car)]; lum = u @ np.array([0.21, 0.72, 0.07])
+            pink = u[lum >= np.percentile(lum, 80)].mean(0)  # 見えている側の明るい色
+            for v in car:
+                col[v] = pink.astype(np.uint8)
+
 def far_squash(P):
     """数 km 先まである海と砂を、空の球 (半径 58 m) の内側へ寄せる。"""
     o = np.array([cam[0], 0, cam[2]])
@@ -63,6 +102,8 @@ for row in meta:
             n = struct.unpack('<Q', f.read(8))[0]; return np.frombuffer(f.read(n), dt)
         P = rd(np.float32).reshape(-1, 3); N = rd(np.float32).reshape(-1, 3); I = rd(np.uint32); UV = rd(np.float32).reshape(-1, 2)
     assert len(P) == nv and len(I) == nt * 3
+    if name in ('face', 'solid', 'skin'):
+        cleanup(name, P, I.reshape(-1, 3), vcol[vc:vc + nv])
     attrs = {}
     if name in ('sand', 'sea'):
         P = far_squash(P)

@@ -76,13 +76,16 @@ void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vR
   gl_Position = projectionMatrix * viewMatrix * w; }`;
 const water = (frag, map, o) => new THREE.ShaderMaterial({ vertexShader: WVERT, side: THREE.DoubleSide, uniforms: { ...shared, uMap: { value: map } },
   fragmentShader: `uniform sampler2D uMap, uRefl; varying vec2 vUv; varying vec3 vW; varying vec4 vR;\n${NOISE}\n
+  // 低い太陽の照り返し (さざ波で縦に伸びる)
+  vec3 glint(vec3 V){ vec2 r = ripple(vW.xz) * .9 + ripple(vW.xz * 3.1) * .6; vec3 N = normalize(vec3(r.x * .07, 1., r.y * .22));
+    float d = max(dot(reflect(-V, N), normalize(vec3(-.104, .087, -.991))), 0.); return vec3(1., .80, .50) * (pow(d, 220.) * .60 + pow(d, 40.) * .22); }
   vec3 mirrorAt(float amp){ vec2 uv = vR.xy / vR.w * .5 + .5 + ripple(vW.xz) * amp; return texture2D(uRefl, clamp(uv, .001, .999)).rgb; }\n${frag}`, ...o });
 const sandMat = (map) => water(/* glsl */`
 void main(){
   vec4 t = texture2D(uMap, vUv); vec3 V = normalize(cameraPosition - vW);
   float F = .045 + .955 * pow(1. - clamp(V.y, 0., 1.), 4.);
   float k = clamp(t.a * F * 1.35, 0., .94) * (1. - smoothstep(12., 30., length(vW.xz)));
-  gl_FragColor = vec4(mix(t.rgb, mirrorAt(.010), k), 1.);
+  gl_FragColor = vec4(mix(t.rgb, mirrorAt(.010), k) + glint(V) * t.a, 1.);
   #include <colorspace_fragment>
 }`, map, {});
 const seaMat = (map) => water(/* glsl */`
@@ -94,7 +97,7 @@ void main(){
   float foam = mix(t.a, 1., farK);
   float a = F + foam * (1. - F);
   vec3 col = (refl * F + t.rgb * foam * (1. - F)) / max(a, 1e-4);
-  gl_FragColor = vec4(col, mix(a, 1., farK));
+  gl_FragColor = vec4(col + glint(V) * (1. - farK) / max(a, .35) * .6, mix(a, 1., farK));
   #include <colorspace_fragment>
 }`, map, { transparent: true, depthWrite: true });
 
