@@ -5,7 +5,8 @@
 const {sin,cos,PI,hypot,min,max,abs,exp,floor,ceil,atan2,acos,sqrt,sign,round}=Math;
 
 // ---- 乱数（seed を変えると別の街になる） ----
-let seed=7;
+const SEED=7;
+let seed=SEED;
 const rnd=()=>(seed=Math.imul(seed^seed>>>15,2246822519)+1013904223>>>0)/2**32;
 const R=(a,b)=>a+(b-a)*rnd();                       // 一様乱数
 const pick=a=>a[rnd()*a.length|0];                   // 配列から1つ

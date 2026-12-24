@@ -8,7 +8,7 @@ const plaza=()=>{
   const st=(x,z,w,d,ry,m=36)=>P(SB,m,x,-.05,z,w,.052+R(0,.012),d,ry+R(-.04,.04),R(-.02,.02),R(-.02,.02));
   const band=r=>r<5.7||abs(r-10)<.36||abs(r-18)<.36||r>25.6&&r<26.4||r>29.6, spoke=(x,z)=>{let r=hypot(x,z),a=atan2(z,x)/PI*8;return r>6&&abs(a-round(a))*r*PI/8<.32};
   [5.45,10,18,26,29.9,30.5,31.1,31.7].map(r=>{let n=round(r*2*PI/.75);J(n,i=>{let a=i/n*2*PI+r;J(r==26?2:1,k=>st(cos(a)*(r+k*.4-.2*(r==26)),sin(a)*(r+k*.4-.2*(r==26)),r==26?.38:.6,.72,-a,31))})});
-  J(16,i=>{let a=i*PI/8;for(let r=6;r<29.5;r+=.42)if(!band(r))[-.15,.15].map(o=>st(cos(a)*r-sin(a)*o,sin(a)*r+cos(a)*o,.4,.27,-a,i%2?31:6))});
+  J(16,i=>{let a=i*PI/8;for(let r=6;r<29.5;r+=.42)if(!band(r))[-.15,.15].map(o=>st(cos(a)*r-sin(a)*o,sin(a)*r+cos(a)*o,.4,.27,-a,i%4?31:30))});
   const G=1.7,q=G/2*1.42;J(76,j=>J(40,i=>{let X=(i-20+(j&1)/2)*G,Z=(j-38)*G/2;if(hypot(X,Z)<31.5)for(let r=.1;r<q;r+=.2){let n=max(3,round(r*2*PI/.205));J(n,k=>{let a=(k+j*.5)/n*2*PI,x=X+cos(a)*r,z=Z+sin(a)*r,d=hypot(x,z);
     if(band(d)||spoke(x,z)||[[-.5,1],[.5,1],[0,2],[-1,2],[1,2]].some(([u,v])=>hypot(x-X-u*G,z-Z-v*G/2)<q-.02))return;st(x,z,.185,.19,-a)})}}));
   // 西〜南の展望テラス: 擁壁と石の手すり
@@ -39,7 +39,7 @@ const fountain=()=>S('water',0,0,0,0,10.4,5.6,10.4,()=>{
   [[1.12,3.76,2.5,.5],[2.22,2.5,.46,.75]].map(([r,a,b,o])=>w((u,v)=>{let t=v*2*PI,s=n2(sin(t)*9+9,cos(t)*9+9),q=r+o*sqrt(u)*(.8+.4*s);return[sin(t)*q,mix(a,b,u**1.6),cos(t)*q,.25+.6*u*s]},14,96));
   J(4,i=>{let e=i*PI/2+PI/4;w((u,v)=>{let q=2.62+u*1.5,r=.035+.05*u+.02*n2(u*30,v*9),a=v*2*PI;return[sin(e)*q+cos(e)*cos(a)*r,.68+1.2*u-1.55*u*u+sin(a)*r,cos(e)*q-sin(e)*cos(a)*r,.3+.5*u]},20,7)});
   J(9,i=>{let e=i*.7,h=i?.5:1.1;w((u,v)=>{let q=(i?1:.1)*u*.85,r=.03+.04*u,a=v*2*PI;return[sin(e)*q+cos(e)*cos(a)*r,4.7+h*(3*u-4.6*u*u)*(i?1:u<.5?1:.6)+sin(a)*r,cos(e)*q-sin(e)*cos(a)*r,.4+.5*u]},16,6)});
-  dyn.push(t=>{let c=C;C=trs(0,0,0);own=1;J(1500,i=>{let k=i%3,a=h2(i,1)*2*PI,v=(h2(i,2)+t*40)%1,s=.012+.03*h2(i,3)**3,r=k==0?mix(1.1,1.75,v**.5):k==1?mix(2.25,3.1,v**.5):2.9+(h2(i,4)-.5)*1.1,y=k==0?mix(3.7,2.5,v*v):k==1?mix(2.45,.5,v*v):.48+.7*h2(i,5)*(v-v*v)*4;r+=(h2(i,6)-.5)*.35;
-    P(DR,[10,.8,.03,220],cos(a)*r,y,sin(a)*r,s*2,s*3,s*2)});C=c;own=0});
+  dyn.push(t=>{let c=C;C=trs(0,0,0);own=1;J(2400,i=>{let k=i%3,a=h2(i,1)*2*PI,v=(h2(i,2)+t*40)%1,s=.004+.012*h2(i,3)**3,r=k==0?mix(1.1,1.75,v**.5):k==1?mix(2.25,3.1,v**.5):2.9+(h2(i,4)-.5)*1.1,y=k==0?mix(3.7,2.5,v*v):k==1?mix(2.45,.5,v*v):.48+.7*h2(i,5)*(v-v*v)*4;r+=(h2(i,6)-.5)*.35;
+    P(DR,[10,.8,.03,220],cos(a)*r,y,sin(a)*r,s*2,s*(k<2?7:4),s*2)});C=c;own=0});
 });
 const DR=mk(cube(0,0,0,1,1,1).map(p=>{let l=hypot(...p)*1.2;return[p[0]/l,p[1]/l,p[2]/l,1]}),-1,0,0);

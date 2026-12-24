@@ -6,7 +6,7 @@ const V=[                                                       // 納品画角8
  [[-9,3.2,3],[-3,5.6,-34],38,26],[[-18,4.6,20],[-120,-9,85],16,150],[[14,95,120],[-6,0,-14],42,150],[[7.6,.75,3.4],[3.2,.35,.2],34,7]];
 const zones=[];                                                  // 各区画の生成関数が push する
 const T0=Date.now();
-plaza();fountain();tower();zones.map(f=>f());land();
+plaza();fountain();tower();zones.map((f,i)=>{seed=SEED+i*7919;f()});seed=SEED;land();
 /*PRINCESS*/
 draws=up_(inst);setT(t);
 const app=window.app={SEM,V,view:i=>{noHero=i==1;setCam(V[i])},cam:c=>setCam(c),t:setT,size,frame,inst,parts,hero:v=>noHero=!v,haze:v=>haze=v,ms:Date.now()-T0};
