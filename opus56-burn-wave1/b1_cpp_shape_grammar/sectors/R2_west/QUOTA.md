@@ -21,19 +21,19 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/271 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×7, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×15, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×51, street stall×1, terrace garden bed×29, terraced flower bed×4, washing line×32) | 3種/13 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, pearls run down under the wall spouts×11) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/29 (forest house×12, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15303 (basket×2, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×5, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.0M / 延べ 191.1M 三角形、32,428 インスタンス（R0_world を含まない自分の分）、灯り 253（上限 600）。
+- 固有 6.0M / 延べ 191.1M 三角形、32,562 インスタンス（R0_world を含まない自分の分）、灯り 253（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
 |---|---|
 | bake:R2_west:Cathedral | 232412 |
-| bake:R2_west:Lighthouse | 220984 |
+| bake:R2_west:Lighthouse | 221200 |
 | bake:R2_west:GrandKelp | 208024 |
 | bake:R2_west:CathFront | 130824 |
 | bake:R2_west:TreeHouse1 | 92708 |
 | bake:R2_west:TreeHouse0 | 92708 |
 | bake:R2_west:HCourt0 | 84998 |
-| bake:R2_west:HSlim1 | 82740 |
+| bake:R2_west:HSlim1 | 84324 |
 
 ## 境界と注意
 - 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段 (-59,-117)→擁壁の上の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
@@ -352,9 +352,20 @@ E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家�
 - 手すり 2 枚を短くした：(−68.8, 14.5, −120.5) は隣の手すりの所で終わり、(−59.7, 8.8, −115.6) は石段の側壁から始まる。
 - 物の数は差し引き 155 減（鉢・かごが別の物になった分を含む）。新しい形は無い。布の屋根の交わりは 0 のまま。画は `wip/R2_west/r22/`。(−59.7, −115.6) の手すりはこの画のあとで直し、陰影だけの画で見た。全世界では組んでいない。
 
+## 第 24 回監査（E2-R24-01、02）のあとで直したこと
+- 測り方：手すり 1,100 本ほどの両端で、手すりの棒の先が柱・壁・となりの手すりに届くかを調べた。(1) 相手の柱や手すりを 0.2 m 以上通り越して何にも届かない端、(2) 何にも届かず柱も無い端、(3) 舗装や踏み面に 10 cm 以上かかり、5 cm 以上高い笠石や石の板。
+- (1) 1 → 0。丸い広場の縁の手すりを、隣の柱 (−68.4, 15, −120.8) で止めた。
+- (2) 238 → 0。坂の段違いの継ぎ目 60 か所に、上の段まで届く高い柱を立てた（前から残っていた 4 か所を含む）。曲がり角のすき間 31 か所は、手すりを 12〜22 cm 延ばして柱に入れた。広場の石段の両脇の手すりは石段の側壁の上で止め、幅 2.3 m を全部空けた。中庭の端に柱 1 本。細い家の最上階（14 軒）は四隅に柱を立てて手すりをつないだ。貝の屋根の家のバルコニー（7 か所）と灯台の回廊の入口にも柱を付けた。
+- 木の上の家の手すりは、開いている所と吊り橋の着く所が合わず、橋口 16 のうち 15 が手すりでふさがれていた。はしごと橋の着く所だけを開けた。閉じた手すりに当たる大海藻を 1 株省いた。
+- (3) 5 → 4。広場の舗装の上に出ていた石の台は、市場の上の通りの擁壁の最後の 1 枚（−67.65, 14.78, −121.12）で、外した。短くした手すりの下の擁壁も、柱の所で切った（笠石が踊り場に 3 cm 出ていた）。残る 4 は、桃色の街の下の石積みの壁（−53.1, 26.5, −179.4）、（−54.1, 26.5, −181.5）、（−55.1, 26.3, −183.7）、（−56.1, 26.6, −185.8）。道の縁に立つ高さ 0.6〜0.9 m の壁の笠石が 0.25 m 張り出したもので、壁の一部なので残す。この壁に埋まっていた手すり 5 枚（玉が笠石から出ていた）は外した。
+- 数に入れなかった物：手すりの足元の縁石 26 か所。坂の舗装より 5〜58 cm 高いが、舗装にかかる幅は 6 cm まで。家の土台の段と石段の踊り場の縁も同じ扱い。
+- E2-R24-02：短い手すりは、柱に埋まる位置の手すり子を抜いた。笠石の端の点々は、壁と笠石の端の面が同じ位置にあったため。壁の幅を 2 cm 狭めた。
+- 変わった物：外した物は手すり 43 枚分、擁壁 2 枚、海藻と草 2 株（同じ数が別の所に生えた）。足した物は高い柱 62 本と、代わりの短い手すり 38 枚。木の上の家の手すり 234 → 247 本。細かい継ぎの壁 60 枚は幅だけ 2 cm 狭い。壁に付いた富士壺 4 個が 1 cm 動いた。家の形で変わったのは、細い家・貝の屋根の家・灯台の手すりだけ。道具どうし・道具と石や草の交わりは 0 組のまま。画は `wip/R2_west/r24/`（a_1 は石の台を外す前、b_1〜3 が最後の形）。全世界では組んでいない。
+- 横だけ縮めた手すりは、中庭の 2 枚も同じ太さの短い手すりに替え、残っていない。
+
 ## 弱い所
-- 坂の手すりで、段違いが 1 m を超え、上の手すりの始まりに柱が無い継ぎ目が、ほかに 4 か所残る：(−75.0, 12.8, −116.2)、(−124.7, 28.7, −153.9)、(−123.3, 29.7, −152.0)、(−118.2, 30.9, −147.5)。
-- 石段 (−62.2, 14.5, −120.7) の降り口は、前からある手すりの端が左から 0.35 m、右から 0.18 m 入り、幅 2.3 m のうち 1.8 m が空く。
+- 木の上の家の灯りの柱が、吊り橋の着く所の中に立つ家が 3 軒ある（x, z = −174.2, −147.4、−186.9, −175.3、−148.5, −206.2）。幅 1.2 m の橋口の、片側 0.3〜0.6 m が空く。
+- 広場の石段 (−62.2, 14.5, −120.7) の上、1 m 手前にベンチが立ち、降り口の半分にかかる（横を通れる）。
 - 森の広場 (−181, −159) の縁の近くで、小道の敷石 1 枚が傾いて端が立つ（前から。b_4 の左下）。
 - 屋根付きの渡り (−69.5, −181.7) の石の柱は、となりの庭の石垣と重なり、庭のサンゴの枝も柱に入る（前から）。
 - 扉の代わりに低い窓を置いた家 18 軒は、通り側に入口が無い（裏の庭から入る見立て）。

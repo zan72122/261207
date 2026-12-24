@@ -39,7 +39,7 @@ struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; std::s
 struct Instance { int obj; Xf x; vec4 a; /* tint: dL,dC,dH(deg),random */ };
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
-  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; std::function<float(vec3)> sunFlag; /* film-style flag: dims the moon where it is unwanted */ float haze=0; vec3 hazeCol{1}; float hazeTop=20; std::function<float(vec3)> hazeDens; int hazeSamples=1; float hazeFar=22; float hazeG=.55f;
+  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; std::function<float(vec3,vec3)> sunFlag; /* (place, surface normal or 0 in open water) */ /* film-style flag: dims the moon where it is unwanted */ float haze=0; vec3 hazeCol{1}; float hazeTop=20; std::function<float(vec3)> hazeDens; int hazeSamples=1; float hazeFar=22; float hazeG=.55f;
   // sea water (switched on only after the background audit): extinction, glow colour by direction
   bool water=false; vec3 waterSig{0}; std::function<vec3(vec3,vec3)> waterGlow; float far=4000, waterTop=170;
   std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f;
