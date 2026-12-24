@@ -1,0 +1,44 @@
+// stars.js — the smoke that turns into stardust. Round puffs leave the chimney, glow, come apart, and let go of solid little stars that tumble down over the town and rest on the water for a moment.
+// Nothing is simulated on the CPU: a star is written once (where, when, how fast) and the graphics chip works out its whole fall.
+import * as THREE from 'three';
+import { mat, consts } from './b4/glsl.js';
+import { inst, starGeo } from './b4/fx.js';
+import { oklch } from './b4/color.js';
+const C = (l, c, h) => consts.v3(oklch(l, c, h));
+export const CAP = { stars: 1500, dust: 4500, puffs: 84 }; // the ceiling: never more than 6,000 solid stars and 84 puffs, whatever the child does
+export const S = { uFing: { value: new THREE.Vector4(0, 0, 1, 0) }, uPx: { value: .001 }, uSea: { value: 0 } };
+const DRAG = 1.1, WIND = [.55, .10, .35];
+const HEAD = /* glsl */`in vec4 p0,v0,col;uniform vec4 uFing;uniform float uPx,uSea;out vec4 vC;out vec3 vN;out float vT;
+void main(){float t=uTime-p0.w,L=v0.w,k=t/L;if(k<0.||k>1.){gl_Position=vec4(0.,0.,-9.,1.);vC=vec4(0.);vT=0.;vN=vec3(0.);return;}
+ float h=fract(p0.x*7.13+p0.z*3.77),h2=fract(p0.y*5.31+p0.w*9.7),e=(1.-exp(-t*${DRAG.toFixed(2)}))/${DRAG.toFixed(2)},vt=1.5+2.3*h; /* blown out of the puff, then sinking as softly as snow */
+ vec3 p=p0.xyz+v0.xyz*e+vec3(${WIND})*t;p.y-=vt*(t-e);float sw=smoothstep(.5,4.,t);p.xz+=sw*vec2(sin(t*(.7+h)+h2*40.),cos(t*(.6+h2)+h*50.))*(.5+.8*h2);
+ float rest=0.;if(p.y<uSea+.10){float q=(uSea+.10-p.y)/vt;rest=smoothstep(0.,.4,q);p.y=uSea+.10+.03*sin(uTime*2.+h*30.);} /* afloat on the harbour */
+ float fing=0.;if(uFing.w>.001){vec3 d=p-cameraPosition;float al=dot(d,uFing.xyz);vec3 q=d-uFing.xyz*al;float r=length(q)+1e-4,w=al*.075;fing=uFing.w*exp(-r*r/(w*w))*step(0.,al);p+=q/r*w*.9*fing;} /* they part before the finger */
+ float D=length(p-cameraPosition),s=col.w*smoothstep(0.,.05,k)*(1.-smoothstep(.80,1.,k));s=clamp(s,min(s*30.,uPx*D*SMIN),D*.022);s*=smoothstep(.6,2.5,D)*(1.+1.2*fing);
+ float a=uTime*(.8+2.2*h)*(1.-rest)+h2*40.,b=uTime*(.5+1.6*h2)*(1.-rest)+h*30.,ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);if(rest>0.){cb=mix(cb,0.,rest);sb=mix(sb,1.,rest);}mat3 R=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca)*mat3(1.,0.,0.,0.,cb,sb,0.,-sb,cb);
+ vN=R*normal;float tw=.5+.5*sin(uTime*(3.+5.*h2)+h*70.);vT=(.55+1.5*tw*tw*tw)*(1.+2.*fing)*mix(1.,1.25,smoothstep(2.,0.,t));vC=vec4(col.rgb,s);gl_Position=projectionMatrix*viewMatrix*vec4(p+R*(position*s),1.);}`;
+const FRAG = `in vec4 vC;in vec3 vN;in float vT;void main(){vec3 n=normalize(vN);float f=.62+.38*dot(n,normalize(vec3(.3,.8,.5)));oC=vec4(vC.rgb*vT*f*GLOW,1.);}`;
+export const HUES = [[.88, .13, 86], [.86, .12, 78], [.84, .13, 20], [.86, .10, 215], [.84, .12, 320]].map(c => oklch(...c)); // gold, amber, rose, ice, lilac
+class Ring { // a ring buffer of falling things; only the freshly written stretch is sent to the graphics chip
+  constructor(geo, max, smin, glow) { this.max = this.cap = max; this.i = 0; this.lo = 1e9; this.hi = -1; this.wrap = false; const g = this.g = inst(geo, max, { p0: 4, v0: 4, col: 4 }); for (let k = 0; k < max; k++) g.attributes.p0.array[k * 4 + 3] = -999; for (const n of ['p0', 'v0', 'col']) g.attributes[n].setUsage(THREE.DynamicDrawUsage); this.mesh = new THREE.Mesh(g, mat({ vs: HEAD.replace('SMIN', smin.toFixed(2)), fs: FRAG.replace('GLOW', glow.toFixed(2)), uniforms: S })); this.mesh.frustumCulled = false; this.end = new Float32Array(max).fill(-1); }
+  put(x, y, z, t, vx, vy, vz, L, c, s, dim = 1) { const i = this.i, A = this.g.attributes; this.i = i + 1; if (this.i >= this.cap) { this.i = 0; } A.p0.setXYZW(i, x, y, z, t); A.v0.setXYZW(i, vx, vy, vz, L); A.col.setXYZW(i, c.x * dim, c.y * dim, c.z * dim, s); this.end[i] = t + L; if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; }
+  flush() { if (this.hi < 0) return; for (const n of ['p0', 'v0', 'col']) { const a = this.g.attributes[n]; a.clearUpdateRanges(); a.addUpdateRange(this.lo * 4, (this.hi - this.lo + 1) * 4); a.needsUpdate = true; } this.lo = 1e9; this.hi = -1; }
+  limit(n) { this.cap = Math.min(this.max, n); if (this.i >= this.cap) this.i = 0; this.g.instanceCount = this.cap; }
+  alive(t) { let n = 0; for (let i = 0; i < this.cap; i++) if (this.end[i] > t) n++; return n; }
+}
+const softStar = (() => { const g = starGeo(5, 1, .52, .42); return g; })();
+export class Stardust {
+  constructor() { this.stars = new Ring(softStar, CAP.stars, 2.2, 1.5); this.dust = new Ring(new THREE.OctahedronGeometry(1, 0), CAP.dust, 1.15, 1.9); this.group = new THREE.Group(); this.group.add(this.stars.mesh, this.dust.mesh); this.share = 1;
+    const g = this.pg = inst(new THREE.IcosahedronGeometry(1, 3), CAP.puffs, { p0: 4, v0: 4, tint: 4 }); this.pi = 0; for (let k = 0; k < CAP.puffs; k++) g.attributes.p0.array[k * 4 + 3] = -999; this.pend = new Float32Array(CAP.puffs).fill(-1);
+    this.puffs = new THREE.Mesh(g, mat({ uniforms: S, vs: /* glsl */`in vec4 p0,v0,tint;out vec3 vN,vW,vC;out float vK,vA,vS;void main(){float t=uTime-p0.w,L=v0.w,k=t/L;if(k<0.||k>1.){gl_Position=vec4(0.,0.,-9.,1.);vK=0.;vA=1.;vS=0.;vN=vW=vC=vec3(0.);return;}float e=(1.-exp(-t*.9))/.9;vec3 c=p0.xyz+v0.xyz*e+vec3(${WIND})*t+vec3(0.,.35*t,0.);float r=tint.w*(.34+1.0*(1.-exp(-t*1.1)));vec3 n=normalize(position);float w=sin(n.x*3.3+p0.w*9.+uTime*.6)*sin(n.y*3.9+p0.x)*sin(n.z*3.1+uTime*.4+p0.z);float bump=.30*w+.10*sin(n.x*8.+p0.w*3.)*sin(n.y*7.+p0.z)*sin(n.z*9.+p0.x);vec3 p=c+n*r*(1.+bump);vN=normalize(n-.5*bump*vec3(sin(n.y*6.),sin(n.z*6.),sin(n.x*6.)));vW=p;vC=tint.rgb;vK=k;vS=fract(p0.w*3.7);vA=smoothstep(0.,.05,k);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fs: /* glsl */`in vec3 vN,vW,vC;in float vK,vA,vS;void main(){vec3 V=normalize(cameraPosition-vW),n=normalize(vN);float nv=sat(dot(n,V));float q=vnoise3(vW*1.35+vS*40.)*.62+vnoise3(vW*3.4+vS*17.)*.38;float hole=smoothstep(.22,1.,vK);/* the puff opens into lace … */float body=smoothstep(hole*.95-.10,hole*.95+.12,q);float a=vA*body*pow(nv,1.15)*.80*(1.-smoothstep(.75,1.,vK));float rim=body*(1.-smoothstep(hole*.95+.02,hole*.95+.22,q))*smoothstep(.22,.4,vK);
+ vec3 c=mix(${C(.86, .05, 330)},${C(.88, .045, 250)},vS)*(ambient(n)*1.25+uSunC*uSunK*(.5+.5*dot(n,uSun))/PI);float fire=exp(-vK*7.);c+=uLampC*fire*(.35+.65*sat(-n.y*.6+.5))*1.1;c+=vC*(.13+.12*nv);c+=vC*rim*1.7;/* … and its torn edges are already stars */oC=vec4(haze(c,vW),a);}`, opts: { transparent: true, depthWrite: false } })); this.puffs.frustumCulled = false; this.puffs.renderOrder = 7; this.group.add(this.puffs); }
+  // one puff of smoke with the stars that will come out of it. tone: null for the usual gold mixture, or a hue index
+  puff(p, v, t, big, n, tone = null) { const A = this.pg.attributes, i = this.pi; this.pi = (i + 1) % CAP.puffs; const L = 4.6 + Math.random() * 1.2, r = big * (.85 + .3 * Math.random()); const c = HUES[tone ?? (Math.random() < .55 ? 0 : 1 + Math.floor(Math.random() * 4))]; A.p0.setXYZW(i, p.x, p.y, p.z, t); A.v0.setXYZW(i, v.x, v.y, v.z, L); A.tint.setXYZW(i, c.x, c.y, c.z, r); this.pend[i] = t + L; A.p0.needsUpdate = A.v0.needsUpdate = A.tint.needsUpdate = true;
+    n = Math.round(n * this.share); for (let k = 0; k < n; k++) { const b = .55 + 2.6 * Math.pow(Math.random(), 1.3), e = (1 - Math.exp(-b * .9)) / .9, R = r * (.34 + 1 - Math.exp(-b * 1.1)); let x, y, z; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; } while (x * x + y * y + z * z > 1); const px = p.x + v.x * e + WIND[0] * b + x * R, py = p.y + v.y * e + (WIND[1] + .35) * b + y * R, pz = p.z + v.z * e + WIND[2] * b + z * R; this.star(px, py, pz, t + b, v.x * .25 + x * 1.1, .5 + y * .9, v.z * .25 + z * 1.1, tone); } }
+  star(x, y, z, t, vx, vy, vz, tone = null, L = 0) { const big = Math.random() < .25, u = Math.random(), c = HUES[tone ?? (u < .5 ? 0 : u < .68 ? 1 : u < .80 ? 2 : u < .92 ? 3 : 4)], life = L || Math.min(19, 5 + Math.max(0, y) / 3.0) * (.75 + .5 * Math.random()); if (big) this.stars.put(x, y, z, t, vx, vy, vz, life, c, .15 + .19 * Math.random() ** 2); else this.dust.put(x, y, z, t, vx, vy, vz, life, c, .045 + .075 * Math.random()); }
+  burst(p, n, speed, t, tone = null, L = 0) { n = Math.round(n * this.share); for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, z = Math.random() * 2 - 1, r = Math.sqrt(1 - z * z), s = speed * (.35 + .65 * Math.random()); this.star(p.x, p.y, p.z, t + Math.random() * .12, Math.cos(a) * r * s, z * s, Math.sin(a) * r * s, tone, L && L * (.6 + .8 * Math.random())); } }
+  limit(k) { this.share = k; this.stars.limit(Math.round(CAP.stars * k)); this.dust.limit(Math.round(CAP.dust * k)); }
+  flush() { this.stars.flush(); this.dust.flush(); }
+  count(t) { let p = 0; for (const e of this.pend) if (e > t) p++; return { stars: this.stars.alive(t), dust: this.dust.alive(t), puffs: p, cap: this.stars.cap + this.dust.cap }; }
+}
