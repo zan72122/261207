@@ -2,7 +2,7 @@
 // 90_render : WebGL2 遅延描画と蓄積
 // 1フレーム = 影(太陽2枚 + 乱択光源) → 鏡映 → 本描画 → 蓄積 → 仕上げ
 // ============================================================
-const cv=document.querySelector('canvas'),g=cv.getContext('webgl2',{antialias:!1});g.getExtension('EXT_color_buffer_float');g.getExtension('OES_texture_float_linear');
+const cv=document.querySelector('canvas'),g=cv.getContext('webgl2',{antialias:!1});/*GLHASH*/['EXT_color_buffer_float','OES_texture_float_linear'].map(e=>g.getExtension(e));
 const FULL='void main(){gl_Position=vec4(gl_VertexID%2*4-1,gl_VertexID/2*4-1,0,1);}';
 const prog=(v,f)=>{let p=g.createProgram();[v,f].map((s,i)=>{let h=g.createShader(35633-i);g.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2D;'+s);g.compileShader(h);
     /*DEV*/if(!g.getShaderParameter(h,35713))console.log(g.getShaderInfoLog(h));/*END*/g.attachShader(p,h)});g.linkProgram(p);
@@ -21,14 +21,14 @@ const orth=(c,d,r,z=700)=>m4([1/r,0,0,0,0,1/r,0,0,0,0,-1/z,0,0,0,0,1],view(c,bas
 const vb=parts=>parts.map(p=>{if(!p[4]){let v=g.createBuffer(),i=g.createBuffer();g.bindVertexArray(null);g.bindBuffer(34962,v);g.bufferData(34962,new Float32Array(p[0]),35044);g.bindBuffer(34963,i);g.bufferData(34963,new Uint32Array(p[1]),35044);
   let r=0;J(p[0].length/7,j=>r=max(r,hypot(p[0][j*7],p[0][j*7+1],p[0][j*7+2])));p[4]=[v,i,p[1].length,r]}return p[4]});
 const up_=inst=>{let D=[];vb(parts);inst.map((L,k)=>{let G={};L.map(a=>{let r=hypot(a[9],a[11]),q=a[20]?99:r<34?0:(r<80?1:r<220?2:3)*8+(atan2(a[11],a[9])/PI*4+4&7);(G[q]??=[]).push(a)});
-  for(let q in G){let L=G[q],n=L.length,F=new Float32Array(n*20),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],[v,i,c,pr]=parts[k][4];
-    L.map((a,j)=>{F.set(a.slice(0,20),j*20);let r=pr*max(hypot(a[0],a[1],a[2]),hypot(a[3],a[4],a[5]),hypot(a[6],a[7],a[8]));J(3,x=>{lo[x]=min(lo[x],a[9+x]-r);hi[x]=max(hi[x],a[9+x]+r)})});
+  for(let q in G){let L=G[q],n=L.length,F=new Float32Array(n*20),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],[v,i,c,pr]=parts[k][4],mr=0;
+    L.map((a,j)=>{F.set(a.slice(0,20),j*20);let r=pr*max(hypot(a[0],a[1],a[2]),hypot(a[3],a[4],a[5]),hypot(a[6],a[7],a[8]));mr=max(mr,r);J(3,x=>{lo[x]=min(lo[x],a[9+x]-r);hi[x]=max(hi[x],a[9+x]+r)})});
     let A=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(A);g.bindBuffer(34962,v);[[3,0],[3,12],[1,24]].map(([s,o],i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,s,5126,!1,28,o)});
     g.bindBuffer(34962,b);g.bufferData(34962,F,35044);[0,12,24,36,48,64].map((o,i)=>{g.enableVertexAttribArray(i+3);g.vertexAttribPointer(i+3,i<4?3:4,5126,!1,80,o);g.vertexAttribDivisor(i+3,1)});g.bindBuffer(34963,i);
-    D.push([A,c,n,lo.map((v,i)=>(v+hi[i])/2),hypot(...lo.map((v,i)=>hi[i]-v))/2,parts[k],q==99,b,k])}});return D};
+    D.push([A,c,n,lo.map((v,i)=>(v+hi[i])/2),hypot(...lo.map((v,i)=>hi[i]-v))/2,parts[k],q==99,b,mr])}});return D};
 let draws=[],dd=[],noHero=0;
 const draw=(p,M,sh)=>{p({uV:M});let rx=hypot(M[0],M[4],M[8]),ry=hypot(M[1],M[5],M[9]),rw=hypot(M[3],M[7],M[11]);
-  draws.concat(dd).map(([A,c,n,o,r,pt,h])=>{if(sh&&!pt[3]||h&&noHero)return;let f=i=>M[i]*o[0]+M[i+4]*o[1]+M[i+8]*o[2]+M[i+12],w=f(3);if(abs(f(0))>w+r*(rx+rw)||abs(f(1))>w+r*(ry+rw))return;
+  draws.concat(dd).map(([A,c,n,o,r,pt,h,_,mr])=>{if(sh&&!pt[3]||h&&noHero)return;let f=i=>M[i]*o[0]+M[i+4]*o[1]+M[i+8]*o[2]+M[i+12],w=f(3);if(mr*ry<.0014*(w-r*rw)||abs(f(0))>w+r*(rx+rw)||abs(f(1))>w+r*(ry+rw))return;
     p({uB:pt[2]});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})};
 // ---- 描画先 ----
 const tex=(w,h,f,l=0,mip=1)=>{let t=g.createTexture(),T=l?35866:3553;g.bindTexture(T,t);l?g.texStorage3D(T,1,f,w,h,l):g.texStorage2D(T,mip,f,w,h);
@@ -38,7 +38,7 @@ const fbo=(w,h,ts,d)=>{let f=g.createFramebuffer();g.bindFramebuffer(36160,f);ts
 const gb=(w,h)=>fbo(w,h,[34842,34842,34836,34842].map(f=>tex(w,h,f)),1);
 const layers=(n,l)=>{let t=tex(n,n,36012,l);t.f=[...Array(l)].map((_,i)=>{let f=g.createFramebuffer();g.bindFramebuffer(36160,f);g.framebufferTextureLayer(36160,36096,t,0,i);g.drawBuffers([0]);return f});t.n=n;return t};
 const bindT=ts=>ts.map((t,i)=>{g.activeTexture(33984+i);g.bindTexture(t.T,t)});
-const on=(b,w=b.w,h=b.h)=>{g.bindFramebuffer(36160,b.f??b);g.viewport(0,0,w,h);g.enable(2929);g.clearBufferfi?.(34041,0,1,0)};
+const on=(b,w=b.w,h=b.h)=>{g.bindFramebuffer(36160,b.f??b);g.viewport(0,0,w,h);g.enable(2929)};
 let W,H,MW,MH,GB,GM,LT,LM,AC,sunT,skyN,skyF,NL=16;
 const size=(w,h,q=1)=>{W=cv.width=w;H=cv.height=h;MW=w*.6|0;MH=h*.6|0;GB=gb(W,H);GM=gb(MW,MH);LT=fbo(W,H,[tex(W,H,34842)]);LM=fbo(MW,MH,[tex(MW,MH,34842)]);AC=[0,1].map(()=>fbo(W,H,[tex(W,H,34842,0,9)]));
   sunT=layers(4096*q,2);skyN=layers(2048*q,NL);skyF=layers(1024*q,NL)};

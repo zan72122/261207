@@ -8,10 +8,11 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);
 float fb(vec3 p){return ns(p)*.5+ns(p*2.03+7.)*.25+ns(p*4.1+3.)*.15+ns(p*8.3)*.1;}
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
 // 夕空: 太陽側は橙〜金、反対側は薔薇色、天頂は青紫。uS.y が下がるほど深くなる
-vec3 sky(vec3 d){float h=max(d.y,0.),s=max(dot(d,uS),0.),l=sm(.5,.15,uS.y),z=pow(1.-h,3.);
-  vec3 c=mix(vec3(.10,.17,.42),vec3(.20,.22,.46),l*.4);
-  c=mix(c,mix(vec3(.52,.50,.60),vec3(.80,.42,.38),l*(.55+.45*s)),z);
-  c+=vec3(1.,.52,.16)*(pow(s,5.)*.35*z+pow(s,40.)*.7+pow(s,400.)*2.)*(.5+l*.7);
+vec3 sky(vec3 d){float h=max(d.y,0.),s=max(dot(normalize(vec3(d.x,0,d.z)+1e-4),normalize(vec3(uS.x,0,uS.z)))*.5+.5,0.),l=sm(.6,.2,uS.y),a=max(dot(d,uS),0.);
+  vec3 c=mix(vec3(.10,.17,.42),vec3(.17,.20,.46),l);
+  c=mix(c,mix(vec3(.46,.48,.62),vec3(.74,.40,.42),l*(.35+.65*s)),pow(1.-h,3.5));
+  c=mix(c,vec3(1.05,.36,.085),exp(-h*mix(16.,6.,s*s))*l*s*s*.85);
+  c+=vec3(1.,.50,.15)*(pow(a,30.)*.5+pow(a,300.)*1.6)*(.4+l*.6);
   return d.y<0.?mix(c,vec3(.30,.20,.20),sm(0.,-.3,d.y)):c;}
 // 噴水から広がる濡れ: x=濡れ(0..1) y=水膜(鏡) z=前線の跡の線
 vec3 wet(vec2 p){float d=length(p),a=atan(p.y,p.x),n=fb(vec3(p*.55,2.)),g=abs(fract(a*8./6.2832+.5)-.5)*d*.785;   // g: 放射状の溝8本までの距離

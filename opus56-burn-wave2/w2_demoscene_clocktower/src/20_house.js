@@ -25,7 +25,7 @@ const roof=(W,D,h,m,q,k=0,wm=0)=>{let a=atan2(h,W/2),o=.35,l=hypot(W/2,h)+o;
   P(HC,m,0,h+.06,0,.34,.2,D+.62);
   if(k==3)J(6,i=>{let w=W*(1-i/6)+.5;B(0,i*h/6-.1,D/2-.05,w,h/6+.45,.4,wm);[-1,1].map(s=>B(s*(w/2-W/24),i*h/6+h/6+.35,D/2-.05,W/12+.16,.1,.52,30))})};
 // 煙突
-const chim=(x,y,z,h=1.6)=>{B(x,y,z,.7,h,.55,8);B(x,y+h,z,.86,.12,.7,31);[-1,1].map(i=>P(CN,39,x+i*.17,y+h+.1,z,.26,.9,.26))};
+const chim=(x,y,z,h=1.6)=>{B(x,y,z,.7,h,.55,8);B(x,y+h,z,.86,.12,.7,31);[-1,1].map(i=>P(CY,39,x+i*.17,y+h+.34,z,.2,.5,.2))};
 // 正面の壁: 開口を残して柱型と腰壁を積む(q>1で本物の窪み)。bays=柱間数。cb(階,列,x,y,柱間幅)で開口部を差し替え
 const face=(w,z,y0,n,wm,q,s,sh,f,bays=max(1,round(w/2.5)),cb)=>J(n,j=>{let y=y0+j*FH,b=w/bays,ww=min(1.15,b*.5),h=1.65;
   if(q>1){B(0,y,z-.13,w,.85,.26,wm);B(0,y+.85+h,z-.13,w,FH-.85-h,.26,wm);J(bays+1,i=>{let e=i==0||i==bays;B((i-bays/2)*b+(i==0?1:i==bays?-1:0)*(b-ww)/4,y+.85,z-.13,e?(b-ww)/2:b-ww,h,.26,wm)})}

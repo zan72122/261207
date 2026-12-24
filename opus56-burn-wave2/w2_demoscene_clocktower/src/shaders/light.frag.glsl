@@ -6,7 +6,7 @@ float vs(mat4 M,highp sampler2DArrayShadow s,float i,vec3 p,float b,float z){vec
   return c.w<0.||max(abs(c.x-.5),abs(c.y-.5))>.5?z:texture(s,vec4(c.xy,i,c.z-b));}
 float sun(vec3 p){float a=vs(uO[0],uG,0.,p,2e-6,-1.);return a<0.?vs(uO[1],uG,1.,p,2e-4,1.):a;}
 vec3 cl(vec3 d){vec3 c=sky(d);if(d.y>.01){vec2 q=d.xz/(d.y+.12);float a=fb(vec3(q*vec2(1.1,2.6),1.)),b=fb(vec3(q*vec2(1.1,2.6)-uS.xz*.12,1.)),k=sm(.50,.72,a)*sm(.01,.12,d.y),s=max(dot(d,uS),0.);
-    c=mix(c,mix(vec3(.36,.27,.42),vec3(1.15,.55,.34)*(.8+s*s*1.4),clamp(.55+(a-b)*6.,0.,1.)),k*.8);}
+    c=mix(c,mix(vec3(.36,.27,.42),vec3(1.12,.50,.33)*(.75+s*s*.6),clamp(.55+(a-b)*6.,0.,1.)),k*.8);}
   return c+vec3(9.,4.5,1.4)*sm(.99985,.99993,dot(d,uS))*(1.-uZ);}
 void main(){ivec2 I=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(g0,I,0),b=texelFetch(g1,I,0),p=texelFetch(g2,I,0),e=texelFetch(g3,I,0);
   vec2 S=vec2(textureSize(g0,0)),u=(gl_FragCoord.xy/S*2.-1.);vec3 rd=normalize(uP[2]+uP[0]*u.x+uP[1]*u.y);
