@@ -85,7 +85,7 @@ const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' 
 // 確認用のソフトウェア描画だけの対策（und=許す奥行きのずれ m）: 1画素より細い三角形の奥行きが計算誤差で狂い、体の内側の面が手前へ突き抜けて「そばかす」や「砂粒」に見える。描く位置と奥行きが食い違う標本を捨てる（iPad の GPU では起きないので、何も足さない）
 export const SWR = (() => { try { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'), s = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); const x = g.getExtension('WEBGL_lose_context'); x && x.loseContext(); return /swiftshader|llvmpipe|software/i.test(s); } catch (_) { return false; } })();
 export function mat(o) {
-  if (o.und && SWR) o.defines = { ...(o.defines || {}), UND: o.und.toFixed(4) };
+  if (o.und && SWR) o.defines = { ...(o.defines || {}), UND: typeof o.und == 'string' ? o.und : o.und.toFixed(4) };
   const cen = !(o.defines && o.defines.FLOORM);
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
   const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: (o.vsun ? '#define VERT 1\n#define THIN 1\n' + COMMON : 'precision highp float;precision highp sampler2D;uniform float uTime;\n') + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, blending: o.blending ?? T.NormalBlending, blendSrc: o.blendSrc ?? T.SrcAlphaFactor, blendDst: o.blendDst ?? T.OneMinusSrcAlphaFactor, defines: o.defines || {} });
