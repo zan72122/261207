@@ -13,7 +13,7 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
 vec3 gHeadShift; // rest-space offset of this head from the canonical one that hair and crown were laid out on (dm)
-static vec3 PALM;vec3 palmPoint(){return PALM;} // where the melting candy lands (world): straight below the tip of the sagging vine
+static vec3 PALM,PALMF,PALMN;vec3 palmPoint(){return PALM;}void palmFrame(vec3&fd,vec3&pn){fd=PALMF;pn=PALMN;} // where the melting candy lands (world): straight below the tip of the sagging vine
 // free-form sculpting on top of the morph recipe (rest space, dm). Every brush is a smooth weighted move, mirrored left / right.
 static void sculptFace(Human&H,std::map<std::string,float>&x){auto g=[&](const char*n){auto i=x.find(n);return i==x.end()?0.f:i->second;};
   auto brush=[&](const std::function<vec3(vec3)>&f){pfor(H.P.size(),[&](size_t i){if(H.P[i].y>4.8f)H.P[i]=f(H.P[i]);},512);};
@@ -54,9 +54,8 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rot("spine03",{0,1,0},3);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{1,0,0},1);H.rot("neck01",{1,0,0},3);H.rot("neck02",{0,1,0},4);H.rot("neck03",{0,1,0},4);H.rot("head",{0,1,0},7);H.rot("head",{0,0,1},-4.f);H.rot("head",{1,0,0},-3.f);
   H.rot("clavicle.L",{0,0,1},5);H.rot("clavicle.L",{0,1,0},-8);H.rot("clavicle.R",{0,0,1},-3);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
-  PALM=crownFrame(H).X.pt(vineTipLocal());PALM.y=DAIS_Y+1.262f;printf("palm %.3f %.3f %.3f\n",PALM.x,PALM.y,PALM.z);
-  // left hand: open palm, held up at chest height to catch the drop
-  {vec3 pn=normalize(vec3(-.10f,.94f,.22f));vec3 fd=normalize(vec3(.30f,.10f,.95f));fd=normalize(fd-pn*dot(fd,pn));vec3 wr=PALM-pn*.020f-fd*.088f;armIK(H,".L",wi.pt(wr),wd({.55f,-.80f,-.35f}),wd(fd),wd(pn));curl(H,".L",2,12,14,10,4);curl(H,".L",3,16,16,12,1);curl(H,".L",4,20,18,12,-3);curl(H,".L",5,22,18,12,-9);curl(H,".L",1,6,8,10,-6);}
+  // left hand: open palm carried beside the waist, forearm clear of sleeve and tresses, offering the winding key
+  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 pn=normalize(vec3(envF("LNX",-.16f),envF("LNY",.86f),envF("LNZ",.48f)));vec3 fd=normalize(vec3(envF("LFX",.62f),envF("LFY",.02f),envF("LFZ",.78f)));fd=normalize(fd-pn*dot(fd,pn));vec3 wr=S+vec3(envF("LX",.215f),envF("LY",-.262f),envF("LZ",.205f));PALM=wr+pn*.020f+fd*.088f;PALMF=fd;PALMN=pn;printf("palm %.3f %.3f %.3f\n",PALM.x,PALM.y,PALM.z);armIK(H,".L",wi.pt(wr),wd({envF("LPX",.25f),-.80f,-.55f}),wd(fd),wd(pn));curl(H,".L",2,10,14,10,4);curl(H,".L",3,14,16,12,1);curl(H,".L",4,18,18,12,-3);curl(H,".L",5,20,18,12,-9);curl(H,".L",1,6,8,10,-6);}
   // right hand rests lightly on the skirt
   {vec3 S=H.world.pt(H.jpos("upperarm01.R"));vec3 wr=S+vec3(-.165f,-.455f,.16f);armIK(H,".R",wi.pt(wr),wd({-.75f,-.1f,-.75f}),wd({-.16f,-.66f,.58f}),wd({.40f,-.70f,-.30f}));curl(H,".R",2,3,12,8,3);curl(H,".R",3,8,17,10,1);curl(H,".R",4,12,20,12,-1);curl(H,".R",5,8,18,12,-5);curl(H,".R",1,12,10,10,-26);}
   H.skin();

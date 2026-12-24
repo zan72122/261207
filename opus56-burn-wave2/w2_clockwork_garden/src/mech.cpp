@@ -74,7 +74,7 @@ VerifyReport verifyMech(const Mech&M,int phases,int rnd,FILE*csv){VerifyReport R
 void Mech::finish(){ // wear: Archard's law, depth ~ load x sliding distance. sliding distance ~ turns x module, load per width ~ P/(r w b). Past windings + this run.
   std::vector<uint8_t> drv(G.size(),0),dvn(G.size(),0);for(auto&p:M){drv[p.a]=1;dvn[p.b]=1;}
   for(auto&g:G){const Shaft&s=S[g.shaft];double w=std::max(1e-9,std::fabs(s.w));double r=g.r();double F=s.load/(r*w*g.b);double past=2.2e4*w/(2*MPI),now=revs(g.shaft);double W=F*(past+now*6)*g.m;double run=sat((float)((T-s.t0)/90.));double k=1-std::exp(-1.1*std::sqrt(W));k*=mix(.42f,1.f,run);double far=1-std::exp(-s.depth/22.);
-    bool pos=s.w>0;double a=drv[g.id]?k:.12*k,b=dvn[g.id]?k:.12*k;g.wearP=pos?a:b;g.wearM=pos?b:a;g.patina=sat((float)((.10+.62*far)*(1-.45*run)+.22*(1-run)));g.oil=sat((float)((.95-.75*far)*(.35+.65*run)));}}
+    bool pos=s.w>0;double a=drv[g.id]?k:.12*k,b=dvn[g.id]?k:.12*k;g.wearP=pos?a:b;g.wearM=pos?b:a;g.patina=sat((float)((.02+.80*far)*(1-.35*run)+.20*(1-run)));g.oil=sat((float)((.95-.75*far)*(.35+.65*run)));}}
 // ---------------------------------------------------------------- emission
 Xf Mech::xf(int gi,double t)const{const Gear&g=G[gi];const Shaft&s=S[g.shaft];double a=gearAngle(gi,t);dvec3 x=s.U*std::cos(a)+V(g.shaft)*std::sin(a),y=s.A*g.dir;dvec3 z=cross(x,y);return xfBasis(x.f(),y.f(),z.f(),centre(gi).f());}
 void Mech::emit(World&W){auto lodOf=[&](vec3 c,double R,double m){float d=std::max(1.f,length(c-W.eye)-(float)R);double px=d*1.9e-4;double q=m/px;return q>26?0:q>9?1:q>3.2?2:3;};

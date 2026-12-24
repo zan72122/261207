@@ -9,7 +9,7 @@ void VoxSDF::build(const std::vector<vec3>&P,const std::vector<vec3>&N,vec3 l,ve
   for(int pass=0;pass<2;pass++)for(int s=0;s<8;s++){int sx=s&1?1:-1,sy=s&2?1:-1,sz=s&4?1:-1;for(int kk=0;kk<nz;kk++)for(int jj=0;jj<ny;jj++)for(int ii=0;ii<nx;ii++){int x=sx>0?ii:nx-1-ii,y=sy>0?jj:ny-1-jj,z=sz>0?kk:nz-1-kk;size_t w=id(x,y,z);vec3 p=cp(x,y,z);auto tr=[&](int a,int b,int e){if(a<0||b<0||e<0||a>=nx||b>=ny||e>=nz)return;int v=c[id(a,b,e)];if(v<0)return;float q=length2(p-P[v]);if(q<dd[w]){dd[w]=q;c[w]=v;}};tr(x-sx,y,z);tr(x,y-sy,z);tr(x,y,z-sz);}}
   d.resize(n);pfor(n,[&](size_t w){int v=c[w];int x=w%nx,y=(w/nx)%ny,z=w/nx/ny;vec3 e=cp(x,y,z)-P[v];float D=length(e);float pl=dot(e,N[v]);d[w]=D<h*1.5f?pl:(pl<0?-D:D);},4096);}
 const VoxSDF& bodyField(){static VoxSDF*f=nullptr;if(f)return *f;f=new VoxSDF;Human&H=princess().H;PolyMesh pm;pm.P=H.W;int body=H.gid["body"];for(auto&q:H.F)if(q.grp==body){float y=0;for(auto v:q.v)y+=H.P[v].y/q.v.size();if(y>.8f)pm.F.push_back(q.v);}pm=catmullClark(catmullClark(pm));Mesh m=triangulate(pm);std::vector<vec3> P,N;std::vector<char> u(m.P.size(),0);for(auto&t:m.F)for(int k=0;k<3;k++)u[t[k]]=1;for(size_t i=0;i<u.size();i++)if(u[i]){P.push_back(m.P[i]);N.push_back(m.N[i]);}
-  vec3 hd=H.world.pt(H.jpos("head"));f->build(P,N,hd-vec3(.36f,.66f,.36f),hd+vec3(.36f,.32f,.36f),.0045f);return *f;}
+  vec3 hd=H.world.pt(H.jpos("head"));f->build(P,N,hd-vec3(.36f,.66f,.36f),hd+vec3(.58f,.32f,.56f),.0045f);return *f;}
 struct HeadFrame{Xf X,I;/* rest dm <-> world */};
 extern vec3 gHeadShift;
 static HeadFrame&hf(){static HeadFrame*h=nullptr;if(h)return *h;h=new HeadFrame;Human&H=princess().H;H.solve();h->X=H.world*H.B[H.b("head")].G*xfT(-gHeadShift);h->I=xfInv(h->X);return *h;}

@@ -7,6 +7,10 @@
 #include "water.h"
 #include "rills.h"
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <chrono>
 #include <fstream>
 #include <sstream>
@@ -24,11 +28,15 @@ static void serve(Scene&S,Camera cm,RenderOpts o,const std::string&dir){namespac
     fs::rename(best,base+".done");fflush(stdout);}}
 // plain table of the solved mechanism for the independent checker scripts/verify_gears.py
 static void dumpMech(const Mech&M,const std::string&fn){FILE*f=fopen(fn.c_str(),"w");if(!f)return;fprintf(f,"{\"T\":%.6f,\"shafts\":[",M.T);for(auto&s:M.S)fprintf(f,"%s\n{\"id\":%d,\"name\":\"%s\",\"p\":[%.9f,%.9f,%.9f],\"A\":[%.12f,%.12f,%.12f],\"U\":[%.12f,%.12f,%.12f],\"w\":%.12g,\"t0\":%.9g,\"phi\":%.12g,\"drive\":%d,\"a\":%d}",s.id?",":"",s.id,s.name.c_str(),s.p.x,s.p.y,s.p.z,s.A.x,s.A.y,s.A.z,s.U.x,s.U.y,s.U.z,s.w,s.t0,s.phi,(int)s.d.t,s.d.a);
-  fprintf(f,"],\n\"gears\":[");for(auto&g:M.G){dvec3 c=M.centre(g.id);fprintf(f,"%s\n{\"id\":%d,\"name\":\"%s\",\"shaft\":%d,\"kind\":%d,\"z\":%d,\"m\":%.9g,\"b\":%.6g,\"phi0\":%.12g,\"dir\":%d,\"cone\":%.9g,\"c\":[%.9f,%.9f,%.9f]}",g.id?",":"",g.id,g.name.c_str(),g.shaft,(int)g.k,g.z,g.m,g.b,g.phi0,g.dir,g.cone,c.x,c.y,c.z);}
+  fprintf(f,"],\n\"gears\":[");for(auto&g:M.G){dvec3 c=M.centre(g.id);fprintf(f,"%s\n{\"id\":%d,\"name\":\"%s\",\"shaft\":%d,\"kind\":%d,\"z\":%d,\"m\":%.9g,\"b\":%.6g,\"phi0\":%.12g,\"dir\":%d,\"cone\":%.9g,\"wear\":%.4f,\"oil\":%.4f,\"patina\":%.4f,\"depth\":%d,\"c\":[%.9f,%.9f,%.9f]}",g.id?",":"",g.id,g.name.c_str(),g.shaft,(int)g.k,g.z,g.m,g.b,g.phi0,g.dir,g.cone,std::max(g.wearP,g.wearM),g.oil,g.patina,M.S[g.shaft].depth,c.x,c.y,c.z);}
   fprintf(f,"],\n\"pairs\":[");for(size_t i=0;i<M.M.size();i++)fprintf(f,"%s[%d,%d,%d]",i?",":"",M.M[i].a,M.M[i].b,(int)M.M[i].bevel);fprintf(f,"]}\n");fclose(f);}
 static std::vector<ViewDef> views(){return {
 #include "views.inc"
 };}
+// Several builders share one machine: whole-garden runs take turns (two slots), small ones wait for free memory. The lock is released when the process ends.
+static void waitTurn(int heavy){if(getenv("GARDEN_NOWAIT"))return;mkdir("wip",0755);static int fd=-1;auto avail=[]{std::ifstream f("/proc/meminfo");std::string k;double v;std::string u;while(f>>k>>v){std::getline(f,u);if(k=="MemAvailable:")return v/1048576.;}return 99.;};auto t0=std::chrono::steady_clock::now();bool said=false;
+  for(;;){bool got=!heavy;if(heavy)for(int i=0;i<2&&!got;i++){fd=open(("wip/.slot"+std::to_string(i)).c_str(),O_CREAT|O_RDWR,0644);if(fd<0)return;if(flock(fd,LOCK_EX|LOCK_NB)==0)got=true;else{close(fd);fd=-1;}}if(got&&avail()>(heavy?4.6:2.6))break;if(fd>=0){close(fd);fd=-1;}if(!said){said=true;printf("waiting for memory / a free slot ...\n");fflush(stdout);}usleep(400000+(getpid()%7)*60000);if(std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count()>900)break;}
+  if(said){printf("started after %.0f s of waiting\n",std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count());fflush(stdout);}}
 int main(int argc,char**argv){
   float hazeK=1;RenderOpts o;o.spp=16;o.scale=.4f;o.bloom=.045f;o.clamp=8;int infill=-1;void buildInfill(World&,int);std::string mechOut="",shot="full",zones="auto";bool hero=true,terrain=true,list=false,verify=false,norender=false;int threads=0;float ex=-1,sunMul=1,skyMul=1;std::string post="",semOut="",csv="";World W;gCache="cache";gData="data";bool aerial=false;std::vector<float> C;float ap=0,fd=0;double tm=-1;std::string serveDir="";
   for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};auto nf=[&]{return (float)atof(argv[++i]);};
@@ -43,7 +51,7 @@ int main(int argc,char**argv){
   // key: a warm morning sun behind the viewer's right shoulder. fill: the blue sky dome and the green ground.
   vec3 sd=normalize(vec3(.66f,.50f,.60f));W.S.sun.dir=sd;W.S.sun.sinA=.0105f;W.S.sun.cosA=std::cos(std::asin(.0105f));W.S.sun.E=lightcol(.062f,76,3.1f*sunMul);buildSky(W,sd);if(skyMul!=1){auto e=W.S.env,s=W.S.envSmooth;W.S.env=[=](vec3 d){return e(d)*skyMul;};W.S.envSmooth=[=](vec3 d){return s(d)*skyMul;};}
   W.T.build();W.H=std::make_shared<Water>();printf("terrain+sky %.1fs\n",el());buildTrunk(W);if(tm>=0)W.M.T=tm;buildRills(W);printf("trunk %.1fs: %zu gears %zu shafts %zu meshes\n",el(),W.M.G.size(),W.M.S.size(),W.M.M.size());
-  std::vector<int> zl;if(zones=="auto"){for(int z=1;z<=6;z++)zl.push_back(z);}else{std::stringstream s(zones);std::string t;while(std::getline(s,t,','))if(t.size())zl.push_back(atoi(t.c_str()));}
+  std::vector<int> zl;if(zones=="auto"){for(int z=1;z<=6;z++)zl.push_back(z);}else{std::stringstream s(zones);std::string t;while(std::getline(s,t,','))if(t.size())zl.push_back(atoi(t.c_str()));}waitTurn(zl.size()>=3);
   for(int z:zl){if(z<=0)continue;std::string fn="./build/z"+std::to_string(z)+".so";void*h=dlopen(fn.c_str(),RTLD_NOW|RTLD_LOCAL);if(!h){if(zones!="auto"||access(fn.c_str(),F_OK)==0)printf("zone %d not loaded: %s\n",z,dlerror());continue;}auto f=(ZoneFn)dlsym(h,"zone_build");if(!f){printf("zone %d: no zone_build\n",z);continue;}W.curZone=z;W.M.prefix="z"+std::to_string(z);double a=el();f(W);W.M.emit(W);auto&s=W.stat[z];printf("zone %d built %.1fs  unique tris %.2fM  instances %zu  lamps %zu  prototypes %zu  named %zu\n",z,el()-a,s[0]*1e-6,s[1],s[2],s[3],W.sem.size());W.curZone=0;}
   W.M.emit(W);if(infill<0)infill=zones=="auto"?3:0;if(terrain&&infill)buildInfill(W,infill);if(terrain)buildTerrainMeshes(W);
   if(hero){W.curZone=0;buildHero(W);}

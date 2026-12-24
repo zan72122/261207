@@ -25,8 +25,8 @@ Xf stand(World&W,float x,float z,float s,float spin,float up=0){return xfT(W.T.p
 int lodAt(World&W,float x,float z){float d=length(vec2(x-W.eye.x,z-W.eye.z));return d<150?1:d<430?2:3;}
 
 // ---------------------------------------------------------------- (1) clock fields
-int boomProto(World&W,float R){char k[48];snprintf(k,48,"boom_%.1f",R);return W.proto(k,[&]{Bin b;int teal=W.K.paint({.56f,.085f,196}),cream=W.K.paint({.90f,.035f,88}),iron=W.K.gear(1),brass=W.K.gear(0),red=W.K.paint({.60f,.150f,24}),wood=W.K.wood({.62f,.060f,66});float y=1.7f;
-  auto rod=[&](int m,vec3 a,vec3 c,float r){b.add(m,cyl(a,c,r,r,6));};
+int boomProto(World&W,float R){char k[48];snprintf(k,48,"boom2_%.1f",R);return W.proto(k,[&]{Bin b;int teal=W.K.paint({.66f,.095f,192}),cream=W.K.paint({.94f,.030f,88}),iron=W.K.gear(1),brass=W.K.gear(0),red=W.K.paint({.60f,.150f,24}),wood=W.K.wood({.62f,.060f,66});float y=1.7f;
+  auto rod=[&](int m,vec3 a,vec3 c,float r){b.add(m,cyl(a,c,r*1.6f,r*1.6f,6));};
   // triangular lattice girder out to R, counterweight arm on the other side
   int n=std::max(4,(int)(R/1.7f));for(int s=-1;s<=1;s+=2)rod(teal,{-2.6f,y,s*.38f},{R,y,s*.30f},.055f);rod(teal,{-.4f,y+1.5f,0},{R,y+.45f,0},.055f);rod(iron,{-.4f,y+1.5f,0},{-2.6f,y+.1f,0},.03f);
   for(int i=0;i<n;i++){float x0=R*i/n,x1=R*(i+.5f)/n,x2=R*(i+1)/n;auto top=[&](float x){return vec3(x,mix(y+1.5f,y+.45f,(x+.4f)/(R+.4f)),0);};for(int s=-1;s<=1;s+=2){rod(cream,{x0,y,s*.36f},top(x1),.028f);rod(cream,top(x1),{x2,y,s*.34f},.028f);}rod(cream,{x0,y,-.37f},{x0,y,.37f},.028f);}
@@ -75,7 +75,7 @@ int clockFields(World&W,Occ&O,int want){auto&M=W.M;Rng r(4711+gSeed*977);struct 
       Bin b;int stone=W.K.stone({.84f,.028f,80},.5f,.24f);{Mesh m=cyl(gc-c.n*1.2f,gc+c.n*.62f,1.15f,1.0f,24);b.add(stone,m);m=cyl(gc+c.n*.62f,gc+c.n*.74f,1.12f,1.12f,24);b.add(W.K.marble({.90f,.022f,84}),m);} // drum
       // trestle of the king post and bearings of the branch shaft
       auto post4=[&](vec3 p,float h,int mt){for(int k=0;k<4;k++){vec3 e(k&1?.55f:-.55f,0,k&2?.55f:-.55f);vec3 f=p+e;f.y=W.T.h(f.x,f.z)-.3f;b.add(mt,cyl(f,p+vec3(e.x*.25f,h,e.z*.25f),.075f,.06f,6));}b.add(W.K.gear(4),bbox(p+vec3(0,h,0),{.24f,.16f,.24f},.03f));};
-      int tim=W.K.paint({.88f,.040f,86});vec3 d=post-c.ap;float L=length(d);d=d/L;for(float s:{L-(c.R+1.6f)}){vec3 q=c.ap+d*s;float g=T.h(q.x,q.z);post4({q.x,g,q.z},q.y-g-.18f,tim);}
+      int tim=W.K.paint({.88f,.040f,86});vec3 d=post-c.ap;float L=length(d);d=d/L;std::vector<float> sp={L-(c.R+1.6f)};for(float q=sp[0]-8.5f;q>5.f;q-=8.5f)sp.push_back(q);for(float s:sp){vec3 q=c.ap+d*s;float g=T.h(q.x,q.z);post4({q.x,g,q.z},q.y-g-.18f,tim);}
       // tripod standing on the drum rim carries the end box of the branch shaft
       for(int k=0;k<3;k++){float a=k*2*PI/3+.4f;vec3 f=gc+c.n*.7f+(dirAt(a))*.92f;b.add(tim,cyl(f,post+c.n*.35f,.05f,.05f,6));}
       b.add(W.K.gear(4),bbox(post+c.n*.34f,vec3(.22f),.03f));
@@ -87,8 +87,11 @@ int clockFields(World&W,Occ&O,int want){auto&M=W.M;Rng r(4711+gSeed*977);struct 
       // stone kerb with minute marks: the field is a dial
       {Bin k;int mb=W.K.marble({.89f,.024f,84});int nm=60;for(int q=0;q<nm;q++){double a=2*PI*q/nm;vec3 e=dirAt(a);float l=q%5==0?.55f:.24f;k.add(mb,bbox({0,0,0},{l,.16f,.12f},.03f),xfBasis(e,c.n,cross(e,c.n),gc+e*(c.R-.45f+(q%5==0?-.15f:0))));}W.addStatic(std::move(k));}
       // painted ground: bare tilth under the crop, pale stubble in alternate rings behind the boom, trodden ring path
-      int i0=(gc.x-c.R-2-T.px0)/T.pd,i1=(gc.x+c.R+2-T.px0)/T.pd,j0=(gc.z-c.R-2-T.pz0)/T.pd,j1=(gc.z+c.R+2-T.pz0)/T.pd;for(int j=std::max(0,j0);j<=std::min(T.pn-1,j1);j++)for(int i=std::max(0,i0);i<=std::min(T.pn-1,i1);i++){vec3 q(T.px0+i*T.pd-gc.x,0,T.pz0+j*T.pd-gc.z);q.y=-(q.x*c.n.x+q.z*c.n.z)/c.n.y;float d=length(q);if(d>c.R+1.2f)continue;auto&P2=T.P[(size_t)j*T.pn+i];double a=std::atan2(dot(q,V),dot(q,U)),beh=(w>0?th-a:a-th);beh-=2*PI*std::floor(beh/(2*PI));P2={0,0,0,0};if(d>c.R-1.0f)P2[0]=230;else if(d<2)P2[0]=200;else if(beh<=swept){bool ring=std::fmod(d,2.43f)<1.2f;P2[1]=ring?40:190;P2[3]=ring?160:0;}else P2[1]=215;}
+      int i0=(gc.x-c.R-2-T.px0)/T.pd,i1=(gc.x+c.R+2-T.px0)/T.pd,j0=(gc.z-c.R-2-T.pz0)/T.pd,j1=(gc.z+c.R+2-T.pz0)/T.pd;for(int j=std::max(0,j0);j<=std::min(T.pn-1,j1);j++)for(int i=std::max(0,i0);i<=std::min(T.pn-1,i1);i++){vec3 q(T.px0+i*T.pd-gc.x,0,T.pz0+j*T.pd-gc.z);q.y=-(q.x*c.n.x+q.z*c.n.z)/c.n.y;float d=length(q);if(d>c.R+1.2f)continue;auto&P2=T.P[(size_t)j*T.pn+i];double a=std::atan2(dot(q,V),dot(q,U)),beh=(w>0?th-a:a-th);beh-=2*PI*std::floor(beh/(2*PI));P2={0,0,0,0};if(d>c.R-1.0f)P2[0]=230;else if(d<2)P2[0]=200;else if(beh<=swept){/* pale stubble, greener where it was cut first */bool ring=std::fmod(d,2.43f)<1.2f;float old=sat((float)(beh/std::max(.5,swept)));P2[0]=(uint8_t)((ring?142:112)-34*old);P2[3]=(uint8_t)((ring?90:190)+50*old);}else P2[1]=215;}
     }
+    // a cart track from the ring path to the nearest road that can be reached without crossing anything built
+    {float best=1e9f;vec3 to;for(int k=0;k<96;k++){float a=k*2*PI/96;vec2 u(std::cos(a),std::sin(a));for(float s=c.R+2.5f;s<c.R+62&&s-c.R<best;s+=1.f){float x=gc.x+u.x*s,z=gc.z+u.y*s;int i=std::floor((x-O.x0)/O.c),j=std::floor((z-O.z0)/O.c);if(!O.in(i,j)||O.hard[O.id(i,j)]){if(T.mask(x,z).x>.75f&&s-c.R<best){best=s-c.R;to={x,0,z};}break;}if(T.slope(x,z)>24)break;if(T.mask(x,z).x>.75f){best=s-c.R;to={x,0,z};break;}}}
+      if(best<1e8f){vec3 fr=gc+normalize(vec3(to.x-gc.x,0,to.z-gc.z))*(c.R-.6f);std::vector<vec3> pt;for(int k=0;k<=8;k++){float t=k/8.f;vec3 q=mix(fr,to,t);vec3 sd=normalize(cross(to-fr,vec3(0,1,0)));q=q+sd*(std::sin(t*PI)*std::min(2.2f,best*.09f)*((nf&1)?1.f:-1.f));pt.push_back({q.x,0,q.z});}T.paint(pt,.75f,0,.92f,.5f);for(size_t k=0;k+1<pt.size();k++)O.rect(O.hard,std::min(pt[k].x,pt[k+1].x)-.9f,std::min(pt[k].z,pt[k+1].z)-.9f,std::max(pt[k].x,pt[k+1].x)+.9f,std::max(pt[k].z,pt[k+1].z)+.9f);printf("infill: field %d track %.0f m\n",nf,best);}else printf("infill: field %d has no road in reach\n",nf);}
     O.rect(O.hard,gc.x-c.R-1,gc.z-c.R-1,gc.x+c.R+1,gc.z+c.R+1);O.rect(O.hard,std::min(c.ap.x,post.x)-1,std::min(c.ap.z,post.z)-1,std::max(c.ap.x,post.x)+1,std::max(c.ap.z,post.z)+1);nf++;}
   M.emit(W);printf("infill: %zu candidate sites, %d clock fields\n",cs.size(),nf);return nf;}
 
