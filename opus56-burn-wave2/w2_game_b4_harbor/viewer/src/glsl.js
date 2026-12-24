@@ -79,7 +79,7 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   else if(m==4){float met=snow;vec3 F0=mix(vec3(.05),alb,met);float F=pow(1.-nv,5.);c=c*(1.-met*.75)+envRef(R,2.+rough*4.)*(F0+(1.-F0)*F*(1.-rough))*(.35+.65*sat(vAmb.g*3.));}
   else if(m==7&&near>.05){float F=.03+.22*pow(1.-nv,4.);c+=envRef(vec3(R.x,abs(R.y)+.05,R.z),4.)*F*near*.55*sat(vAmb.g*2.5);}
   else if(m==12){float F=.05+.6*pow(1.-nv,4.);c=c*.3+envRef(R,2.)*F;}
-  if(es>.02)c+=vAlb*es*lit;
+  if(es>.02)c+=mix(vAlb,uLampC*.6,.8)*es*lit*(1.+.06*sin(uTime*4.+vW.x*3.+vW.z*5.));
   oC=vec4(haze(c,vW),1.); }`
 });
 // ---------------------------------------------------------------- the far country: real relief carrying the painted light

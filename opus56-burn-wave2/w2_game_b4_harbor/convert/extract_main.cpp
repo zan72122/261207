@@ -41,7 +41,7 @@ static void shade(OPart&o,const std::vector<vec3>&P,const std::vector<uint32_t>&
       if(hit==~0u){OV q;q.p=in?in->x.pt(P[v]):P[v];q.n=in?normalize(in->x.nrm(n)):n;q.uv=uv;
         Hit h;h.po=P[v];h.no=n;h.uv=uv0;if(m.A.size())h.A=m.A[bc];h.mat=mat;h.inst=in?0:~0u;h.ia=in?in->a:vec4();h.wo=q.n;h.ns=q.n;h.ng=q.n;h.t=1;float sc=in?length(in->x.c1):1;h.T=vec3(0);
         vec3 bs(0),em(0);float ro=0,me=0,sn=0;const int S=mi.c==GLOW||mi.c==WINLIT?1:(mi.c==SNOW?3:7);Frame fr(n);float R=std::min(ed*.33f,mi.c==TERRAIN||mi.c==ROCK?1e9f:.6f);for(int s=0;s<S;s++){float a=s*2.399963f,r=R*std::sqrt(s/float(S));vec3 d=fr.t*(r*std::cos(a))+fr.b*(r*std::sin(a));h.po=P[v]+d;h.p=in?in->x.pt(h.po):h.po;h.pix=std::max(.004f,R*sc*.5f);Surf z;z.n=h.ns;z.T=h.T;M.eval(h,z);bs+=z.base+(mi.c==FOL?z.trans*.5f:vec3(0));em+=z.emit;ro+=z.rough;me+=z.metal;}
-        {static const vec3 SN=oklch(.945f,.014f,248);(void)SN;}bs=bs/(float)S;em=em/(float)S;q.col=bs;q.em=em;q.rough=ro/S;q.metal=me/S;
+        {static const vec3 SN=oklch(.945f,.014f,248);(void)SN;}bs=bs/(float)S;em=em/(float)S;if(M.name=="z1iceglow")em=lightcol(.115f,64,1)*1.05f;/* its glow lives between the few vertices that remain: use its mean */q.col=bs;q.em=em;q.rough=ro/S;q.metal=me/S;
         // how much of the surface is snow: compare with the look without up-facing dust
         if(mi.c!=SNOW&&mi.c!=TROD&&mi.c!=WINLIT&&mi.c!=GLOW&&q.n.y>.25f){Hit h2=h;h2.po=P[v];h2.p=q.p;h2.ns=h2.ng=vec3(1,0,0);h2.pix=std::max(.004f,R*sc*.5f);Surf z;z.n=h2.ns;M.eval(h2,z);vec3 b0=z.base,s1=oklch(.945f,.014f,248);float dn=lum(s1)-lum(b0);sn=std::fabs(dn)>.08f?sat((lum(bs)-lum(b0))/dn):0;}if(mi.c==SNOW||mi.c==TROD)sn=1;q.snow=sn;
         if(mi.c==WINLIT){vec3 c=cen[comp[v]];float ri=fract(h.ia.w*7.13f+u2f(hashc((int)std::floor(c.x*2.1f)+91,(int)std::floor(c.y*1.3f)*7+(int)std::floor(c.z*2.1f)*131)));q.em=vec3(ri,mi.v.size()>1?mi.v[1]:0,mi.v.size()?mi.v[0]:1);}
@@ -74,7 +74,7 @@ int main(int argc,char**argv){std::string dir="out",zones="123456";for(int i=1;i
   std::atomic<size_t> tin{0},tout{0},ntree{0},nskip{0},nadp{0};
   pfor(S.objs.size(),[&](size_t ob){auto&L=byObj[ob];if(L.empty())return;auto&O=S.objs[ob];auto&mk=W.objMarks[ob];
     bool tree=!mk.empty();int nc=0;for(auto&m:mk){auto&k=gMarks[m.rec].kind;if(k=="conifer"||k=="baretree")nc++;else tree=false;}if(tree)for(auto&g:O.g){auto c=MI[g->mat].c;if(!(c==FOL||c==WOOD||c==SNOW))tree=false;}(void)nc;
-    float omul=1;{auto&op=W.oProv[ob];std::string fl=op.file;if(fl.find("z1/zone.cpp")!=std::string::npos&&op.line==33)omul=1.75f;else if(fl.find("z1/zone.cpp")!=std::string::npos&&op.line==40)omul=1.45f;}
+    float omul=1;{auto&op=W.oProv[ob];std::string fl=op.file;if(fl.find("z1/zone.cpp")!=std::string::npos&&op.line==33)omul=1.75f;else if(fl.find("z1/zone.cpp")!=std::string::npos&&op.line==40)omul=1.45f;else if(fl.find("z3/church.cpp")!=std::string::npos)omul=.22f;/* the bell scene looks at the church through a long lens */}
     std::map<int,std::vector<uint32_t>> lev;std::vector<uint32_t> adp;
     for(uint32_t i:L){float d=D[i],e=errAt(d)*omul;tin+=W.objTris[ob];if(DG[i]<e*2.2f){nskip++;continue;}float sc=std::max(1e-6f,length(S.insts[i].x.c1));
       if(tree){float hh=0;for(auto&m:mk)hh=std::max(hh,gMarks[m.rec].h*length(m.x.c1)*sc);if(d>1500)continue;float hp=hh/std::max(d,1.f)*2200;if(hp<(mk.size()>1?900:330)){ // stand-in cones
