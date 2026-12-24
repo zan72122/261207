@@ -69,8 +69,10 @@ def balus_bay(L=BAY-.44):
         y=-L/2+(i+.5)*L/n;r=R();c=((( .0625,-.012,.897),.024,.010,(1,-.2,.5)),((.066,.022,.310),.022,.009,(1,.3,.6))) if i==7 else (((.062,.014,.898),.022,.009,(1,.2,.6)),) if i==2 else ();T.turned(m,pr,52 if c else 40,trans(0,y,0),r,30+i,c)
         T.rbox(m,(0,y,.2715),(.14,.14,.045),.006,2,r=r,caps='+');T.rbox(m,(0,y,.9285),(.14,.14,.052),.006,2,r=r)
     T.drift(m,L,[-L/2+(i+.5)*L/n for i in range(n)],12,.5)
-    ice=MB(7);wh=MB(8);T.drip(np.random.default_rng(3),(.183,-L/2,1.),(.183,L/2,1.),.045,.20,.010,wh,.42,mat='street_milkice');T.drip(np.random.default_rng(9),(-.183,-L/2,1.),(-.183,L/2,1.),.06,.24,.010,ice,.5)   # 石の受け(幅.28)から 4cm 手前。道の側は後ろがいつも石なので、透けて石のしみに見えないよう、気泡で白く濁った氷(不透明な面)にする
-    m=snowed(m,.13,.024,4,edge=.10);f=MB();f.add(m);f.add(wh);return f.build(),{'icicle':ice}
+    m=snowed(m,.13,.024,4,edge=.10);ice=MB(7);wh=MB(8);tip=MB(9)
+    T.drip(np.random.default_rng(11),m,1,L,.20,wh,tip)                      # 道の側: 後ろがいつも石なので、気泡で白く濁った氷(不透明な面)。長いものの先の約1/3だけ透ける氷
+    T.drip(np.random.default_rng(9),m,-1,L,.22,ice,webs=0,mat='snow',gap=(.06,.26))   # 海の側: 全体が透ける氷
+    f=MB();f.add(m);f.add(wh);return f.build(),{'icicle':ice,'street_ice':tip}
 # ---------------------------------------------------------------- 氷の灯籠
 def wax_glow(r,h,z,n=24,x=0,y=0):
     """蝋の透け: 炎に近い上の段ほど明るい。[(光る帯, 輝度)] 上 13.2、中 3.5。下の段は光らない"""

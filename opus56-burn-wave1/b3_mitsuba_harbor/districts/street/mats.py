@@ -4,7 +4,7 @@ MATS=dict(
  street_cob=dict(a=(.40,.022,268),b=(.27,.02,258),rough=.24,f0=.05,dust=.05,su=22,sv=22,ncol=.45,nh=.0016,stain=.25),
  street_cobtex=dict(a=(.42,.02,270),b=(.30,.022,262),m=(.62,.02,255),cw=.17,ch=.13,off=.5,mortar=.04,jit=1.,celld=.02,su=16,sv=16,ncol=.3,nh=.002,rough=.26,f0=.05,warp=.02,stain=.3,dust=.12),
  street_slush=dict(a=(.50,.02,262),b=(.68,.018,255),snow=.30,rough=.20,f0=.03,su=9,sv=9,ncol=.9,nh=.004,stain=.25),
- street_milkice=dict(a=(.93,.020,228),b=(.80,.034,238),su=45,sv=45,ncol=.55,nh=.0005,rough=.24,f0=.05,sss=.35,stain=0.,dust=0.),   # 気泡で白く濁った氷(欄干の手前の氷柱)
+ street_milkice=dict(a=(.93,.020,228),b=(.80,.034,238),su=45,sv=45,ncol=.55,nh=.0005,rough=.13,f0=.05,sss=.35,stain=0.,dust=0.),   # 気泡で白く濁った氷(欄干の手前の氷柱)
  street_stone=dict(a=(.79,.015,240),b=(.59,.021,262),su=210,sv=210,ncol=1.15,nh=.0010,rough=.82,stain=.14,dust=.56),
  street_kerb=dict(a=(.60,.016,75),b=(.46,.018,275),su=30,sv=30,ncol=.7,nh=.001,rough=.6,stain=.25,dust=.35),
  street_flag=dict(a=(.55,.018,265),b=(.42,.02,270),m=(.62,.018,255),cw=.62,ch=.46,off=.45,mortar=.025,jit=.9,celld=.008,su=10,sv=10,ncol=.4,nh=.0015,rough=.34,f0=.045,stain=.3,dust=.25),

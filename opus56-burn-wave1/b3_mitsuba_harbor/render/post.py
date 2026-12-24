@@ -4,9 +4,9 @@ sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import okl
 def denoise(r,strength=1.):
     import pyoidn
-    c,a,n=[np.ascontiguousarray(r[k].astype(np.float32)) for k in ('rgb','alb','nrm')]
+    P=32;c,a,n=[np.ascontiguousarray(np.pad(r[k].astype(np.float32),((P,P),(P,P),(0,0)),'reflect')) for k in ('rgb','alb','nrm')]   # 端の1画素だけ赤が沈むのを防ぐため、外側を鏡映しで足して除去し、切り落とす
     o=pyoidn.denoise(np.maximum(c,0),albedo=a,normal=n,hdr=True);o=o[0] if isinstance(o,tuple) else o
-    return c*(1-strength)+np.asarray(o)*strength
+    return (c*(1-strength)+np.asarray(o)*strength)[P:-P,P:-P]
 def bloom(x,amt=.05,thr=2.5):
     import cv2
     h=x.shape[0];b=np.maximum(x-thr,0);b=b/(1+b.max(-1,keepdims=True)/60);o=np.zeros_like(x)

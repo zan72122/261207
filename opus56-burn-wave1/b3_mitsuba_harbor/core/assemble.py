@@ -21,6 +21,20 @@ def table(M):
         for p,q in (('a','a'),('b','b'),('m','m')): t[i,[BS.IDX[p+str(j)] for j in range(3)]]=coef(d[q])
         for f in ('rough','f0','metal','snow','cw','ch','off','mortar','jit','celld','swap','su','sv','ncol','nh','dust','sheen','sss','lap','stain','glint','warp'): t[i,BS.IDX[f]]=float(d[f])
     return ids,t
+def cell(d):
+    # 灯りをまとめる升目の大きさ(m)。12m 以内はまとめない
+    return np.select([d<12,d<70,d<200,d<420],[0.,4.,12.,24.],56.)
+def split_light(l,span=3.):
+    """幅が span(m) を超える発光メッシュを、頂点でつながった部分ごとに見て、距離に応じた升目ごとに分ける。カメラから70m以内にかかる物だけ(遠い灯りは分けても選び方がほぼ変わらず、読み込みが7倍かかる)"""
+    if l['kind']=='sphere' or np.ptp(l['V'],axis=0).max()<=span or np.hypot(l['V'][:,0],l['V'][:,1]).min()>70: return [l]
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
+    V=np.asarray(l['V']);F=np.asarray(l['F']);_,u=np.unique(np.round(V,4),axis=0,return_inverse=True);u=u.ravel();G=u[F];n=int(u.max())+1
+    _,lab=cc(coo_matrix((np.ones(2*len(F)),(np.r_[G[:,0],G[:,1]],np.r_[G[:,1],G[:,2]])),shape=(n,n)),directed=False);fl=lab[G[:,0]]
+    A=V[F].mean(1);m=int(fl.max())+1;w=np.bincount(fl,minlength=m);C=np.stack([np.bincount(fl,A[:,k],m) for k in range(3)],1)/np.maximum(w,1)[:,None];g=cell(np.hypot(C[:,0],C[:,1]));q=np.floor(C/np.where(g>0,g,1.)[:,None]).astype(np.int64);q[g==0]=np.stack([np.flatnonzero(g==0)+10**7]*3,1)
+    fl=np.unique(np.c_[q,g],axis=0,return_inverse=True)[1].ravel()[fl];o=np.argsort(fl,kind='stable');out=[]
+    for ix in np.split(o,np.flatnonzero(np.diff(fl[o]))+1):
+        k,iv=np.unique(F[ix],return_inverse=True);out.append(dict(l,V=V[k],F=iv.reshape(-1,3)))
+    return out
 class Asm:
     def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True,figure=True,disp=False):
         s.disp=disp   # False: 屈折の向きだけ全波長共通にする(遠・中景。波長分散は1画素より小さく、低標本では色むらになる)。吸収・反射率は波長ごとのまま
@@ -76,7 +90,7 @@ class Asm:
         else:
             V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F
             # 遠い灯りは近所同士で1つの発光メッシュへまとめ、形状数(=組立時間)を抑える
-            c=V.mean(0);d=np.hypot(c[0],c[1]);g=0 if d<12 else 4. if d<70 else 12. if d<200 else 24. if d<420 else 56.;nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
+            c=V.mean(0);d=np.hypot(c[0],c[1]);g=float(cell(d));nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
             ax=int(np.abs(nn).argmax());key=(name,) if g==0 else (G+'|',l['spd'],round(np.log(l['L'])/(.5 if g<20 else .7)),ax,int(nn[ax]>0),int(c[0]//g),int(c[1]//g),int(c[2]//g));s.bag.setdefault(key,[]).append((V,F,l['spd'],l['L']))
     def flush(s):
         for i,(k,v) in enumerate(s.bag.items()):
@@ -115,7 +129,9 @@ class Asm:
                         for V,F,L in v: VV.append(V);FF.append(F+o);o+=len(V)
                         s.add_light(f'{n}_{pn}_{i}_e{s.nl}',dict(kind='mesh',V=np.concatenate(VV),F=np.concatenate(FF),spd=sp,L=float(np.mean([x[2] for x in v]))),M)
         for i,l in enumerate(d['lights']):
-            if lights: s.add_light(f'{n}_light{i}',l)
+            if not lights: continue
+            # 広い範囲に散った灯りを1つの発光メッシュにすると、光源の選び分け(エミッターツリー)がそばの小さな灯りを選ばなくなる(姫の手灯りが消えた。D33)。つながった部分ごとに分けて登録する
+            for j,q in enumerate(split_light(l)): s.add_light(f'{n}_light{i}_{j}',q)
     def sky(s,sky):
         mi=s.mi;f=ROOT+'/build/sky.npy'
         if sky is None and os.path.exists(f): sky=np.load(f)

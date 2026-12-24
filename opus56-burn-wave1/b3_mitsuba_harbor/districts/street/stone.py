@@ -74,14 +74,72 @@ def shaft(m,w,z0,z1,b,r):
         Q=V-N*(np.sin(2*t)[:,None]*.0016*(1+1.6*nt.fbm((V+[i*3.,0,0]).reshape(-1,3),18.,3,seed=40+i).reshape(k+1,19)))[...,None]
         for zc,rho,d in(((.93,.045,.009),),((.44,.05,.010),),(),((.80,.04,.008),))[i]: Q=np.where(((np.arange(k+1)>0)&(np.arange(k+1)<k))[:,None,None],chip(Q,(w-b*.3,w-b*.3,zc),rho,d,(1,1,0),50+i),Q)
         m.grid(Q,S_,M=rotz(90*i),r=r);panel(m,rotz(90*i),w-b,z0,z1,w,(.145,.375,.880),r,60+i)
-def drip(rng,a,b,step,lmax,rmax,mb,skip,up=.010,ns=8,mat='snow'):
-    """欄干の氷柱。乱数の使い方は core.snow.icicles と同じ(並びと長さは不変)。根元は石の下面に埋まり、裾の広がった丸い付け根から細くなる"""
-    a=np.asarray(a,float);b=np.asarray(b,float);L=np.linalg.norm(b-a);n=max(1,int(L/step));ph=rng.uniform(0,99);sec=[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,ns,endpoint=False)]
-    for i in range(n):
-        if rng.random()<skip: continue
-        t=(i+rng.uniform(.1,.9))/n;g=nt.fbm(np.array([[t*L*1.3+ph,0]]),1.,3,seed=5)[0];l=lmax*np.clip(.45+.8*g,.08,1)*rng.uniform(.5,1);r=rmax*(l/lmax)**.5*rng.uniform(.7,1.2);p=a+(b-a)*t;p0=rng.uniform(0,6);dx,dy=rng.normal(0,.012,2)*l
-        nk=int(np.clip(l/.008,7,16));z=np.linspace(0,1,nk+1)[1:];rr=r*np.clip((1-z)**.75,.04,1)*(1+.10*np.sin(z*l*70+p0))*(1+.10*np.where(np.arange(nk)%2,1,-1)*(z<.97));h=min(.012,l*.13);zz=np.concatenate([[-up*1.6,-up*.5,0,h*.40,h],z*l]);R=np.concatenate([[1e-5,1.75*r,1.70*r,1.36*r,1.10*r],rr]);q=np.maximum(zz,0)/l
-        mb.sweep(np.stack([p[0]+dx*q**2,p[1]+dy*q**2,p[2]-zz],-1),sec,mat,up=(1,0,0),scl=R)
+def under(g,sg):
+    """石の下面の高さ z(x,y)。真下から見て最初に当たる面(欠け・風化も込み)。外れた点は nan"""
+    T=np.asarray(g['V'],float)[g['F']];n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);k=(n[:,2]<-.04*np.linalg.norm(n,axis=1))&(T[:,:,2].min(1)>.985)&(T[:,:,2].max(1)<1.06)&((T[:,:,0]*sg).max(1)>.14);T=T[k];a=T[:,0,:2];u=T[:,1]-T[:,0];v=T[:,2]-T[:,0];D=u[:,0]*v[:,1]-u[:,1]*v[:,0];k=np.abs(D)>2e-6;T,a,u,v,D=T[k],a[k],u[k],v[k],D[k]
+    def f(P):
+        P=np.asarray(P,float);q=P.reshape(-1,1,2)-a;s=(q[...,0]*v[:,1]-q[...,1]*v[:,0])/D;t=(u[:,0]*q[...,1]-u[:,1]*q[...,0])/D;z=np.where((s>-1e-6)&(t>-1e-6)&(s+t<1+1e-6),T[:,0,2]+s*u[:,2]+t*v[:,2],9.).min(1);return np.where(z>8,np.nan,z).reshape(P.shape[:-1])
+    return f
+def seatxy(f,X,c):
+    """水平位置 X を、石の下面が上にある所まで中心 c へ寄せる。戻り (X, 下面の高さ)"""
+    X=X.copy();z=f(X)
+    for _ in range(24):
+        b=np.isnan(z)
+        if not b.any(): break
+        X[b]=(X+(c-X)*.12)[b];z=f(X)
+    return X,np.where(np.isnan(z),1.,z)
+def tubez(mb,V,mat,r):
+    """輪を重ねた閉じた筒 V:(輪,周,3)。体積の符号で面を外向きにそろえ、つぶれた面は除く"""
+    A=np.concatenate([V,V[:,:1]],1);h=np.r_[0,np.cumsum(np.linalg.norm(np.diff(V.mean(1),axis=0),axis=1))];w=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A[len(A)//2],axis=0),axis=1))]
+    n=V.shape[1];k=len(V);i=np.arange(k*(n+1)).reshape(k,n+1);q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);G=np.arange(k*n).reshape(k,n);j=np.roll(G,-1,1);b=np.stack([G[:-1],G[1:],j[1:],j[:-1]],-1).reshape(-1,4)
+    c=V.reshape(-1,3);e=np.concatenate([b[:,[0,1,2]],b[:,[0,2,3]]]);top=np.stack([np.zeros(n-2,int),np.arange(1,n-1),np.arange(2,n)],-1);bot=top[:,::-1]+(k-1)*n;e=np.concatenate([e,top,bot]);t=c[e]-c.mean(0)
+    if np.einsum('ij,ij->',t[:,0],np.cross(t[:,1],t[:,2]))<0: return tubez(mb,V[:,::-1],mat,r)
+    N=smooth_normals(c,e).reshape(k,n,3);N=np.concatenate([N,N[:,:1]],1).reshape(-1,3)
+    ft=top;fb=bot;m=lambda f:(f//n)*(n+1)+f%n;F=np.concatenate([F,m(ft),m(fb)]);A=A.reshape(-1,3);ar=np.linalg.norm(np.cross(A[F[:,1]]-A[F[:,0]],A[F[:,2]]-A[F[:,0]]),axis=1);mb.raw(A,F[ar>1e-13],mat,uv=np.stack(np.broadcast_arrays(h[:,None],w[None]),-1).reshape(-1,2),N=N,r=r);return mb
+def spike(rng,f,c,l,r,mb,gl=None,mat='street_milkice',ay=(1.6,1.6),ax=.6,out=1,ns=9):
+    """氷柱1本。石の下面に沿って裾を引き、段なしに細くなる。先は小さなしずく形の丸み。gl があれば先の約1/3は透ける氷で、白い芯はその中で消える"""
+    c=np.asarray(c,float);z0=float(seatxy(f,c[None],c)[1][0]);lam=np.clip(l*.15,.0035,.015)*rng.uniform(.75,1.3);rt=min(rng.uniform(.0008,.0013),r*.35)
+    d=np.concatenate([[-.0060,-.0038],np.array([.05,.18,.42,.80,1.35,2.1])*lam]);nb=int(np.clip((l-2.1*lam-1.5*rt)/.0075,4,22));d=np.concatenate([d,np.linspace(2.1*lam,l-1.5*rt,nb+1)[1:],[l-.55*rt,l-.12*rt,l]]);u=np.clip(d/l,0,1)
+    R=(r-rt)*(1-u)**rng.uniform(.72,1.05)+rt*np.sqrt(np.clip((l-d)/(1.5*rt),0,1));k=rng.integers(1,4) if l>.05 else rng.integers(0,2)
+    for _ in range(k): R=R*(1+rng.uniform(.14,.34)*np.exp(-((d-l*rng.uniform(.2,.88))/rng.uniform(.006,.011))**2))
+    fl=np.exp(-(np.maximum(d,0)/lam)**.62)*np.where(d<0,1.10,1.);q=np.linspace(0,2*np.pi,ns,endpoint=False)+rng.uniform(0,6);cs,sn=np.cos(q),np.sin(q);p1,p2=rng.uniform(0,6,2);w=1+.07*np.cos(2*q+p1)[None]+.045*np.cos(3*q+p2+40*d[:,None])
+    a=rng.normal(0,1);bx,by=np.clip(rng.normal(0,.045,2),-.06,.06)*l*[.6,1.4];wa=rng.uniform(.012,.028)*l;ph=rng.uniform(0,6);cx=c[0]+bx*u**2+.5*wa*(np.sin(5.2*u+ph)-np.sin(ph))*u;cy=c[1]+by*u**2+wa*(np.sin(4.6*u+p1)-np.sin(p1))*u
+    ey=1+fl[:,None]*np.where(sn>0,ay[0],ay[1])*(1+.16*np.cos(3*q+p1));ex=1+fl[:,None]*np.where(cs*out>0,ax*.6,ax*1.5)
+    g=np.exp(-(np.maximum(d,0)/.010)**2)[:,None];xo=R[:,None]*w*ex*cs;LM=.0125;xo=np.where(xo*out>0,xo*(1-g)+g*LM*np.tanh(xo/LM),xo)   # 根元は石の角の丸みの手前で止める
+    X=np.stack([cx[:,None]+xo,cy[:,None]+R[:,None]*w*ey*sn],-1);X[0]=c+(X[1]-c)*.02;Z=np.full(X.shape[:2],z0);n=(d<.02).sum();o=X[:n].copy();X[:n],Z[:n]=seatxy(f,o,c);Z=z0+(Z-z0)*g-d[:,None];Z[0]=Z[1].max()+.0006
+    V=np.concatenate([X,Z[...,None]],-1);r_=rng.random()
+    if gl is None: return tubez(mb,V,mat,r_)
+    C=np.stack([cx,cy],-1)[:,None];s=np.clip((u-rng.uniform(.52,.60))/.24,0,1);s=s*s*(3-2*s);A=V.copy();A[...,:2]=C+(V[...,:2]-C)*np.maximum(1-s,.03)[:,None,None];e=np.searchsorted(-(1-s),-.031)+1;tubez(mb,A[:min(e,len(A))],mat,r_)
+    i=max(np.flatnonzero(s>0)[0]-2,2);G=V[i:].copy();G[:2,:,:2]=C[i:i+2]+(G[:2,:,:2]-C[i:i+2])*np.array([.5,.86])[:,None,None];return tubez(gl,G,'x',r_)
+def web(rng,f,a,b,ra,rb,la,lb,mb,mat='street_milkice',n=10,tail=False):
+    """隣りあう氷柱の根元をつなぐ薄い氷の帯。両端は氷柱の中で終わり、下の縁は弓なり。tail は片側だけの裾で、石の面へ薄く消える"""
+    a=np.asarray(a,float);b=np.asarray(b,float);t=np.linspace(0,1,n+1);D=np.linalg.norm(b-a);dm=min(rng.uniform(.0035,.011),.3*min(la,lb));e=np.where(t<.5,min(.42*la,.030),min(.42*lb,.030));x=np.abs(2*t-1);dp=dm+(e-dm)*x**2.6
+    if tail: x=1-t;dp=min(.45*la,.022)*x**2.2+.0010*(1-t**6)*(1+.5*np.sin(9*t+ra*999))
+    m_=rng.uniform(-.12,.12);y=t+m_*t*(1-t)*2
+    th=rng.uniform(.0011,.0019)*(np.sqrt(1.02-t) if tail else 1);k4=x**4;w=th*(1-k4)+np.where(t<.5,ra,rb)*.6*k4;lp=np.minimum(.9*w+.0012,.0028)*(1-.6*k4);C=a+(b-a)*y[:,None];q=np.linspace(0,np.pi,7);L=[]
+    for i in range(n+1):
+        s=np.concatenate([[w[i]+lp[i],w[i]+.4*lp[i]],w[i]*np.sign(np.cos(q[1:-1]))*np.abs(np.cos(q[1:-1]))**.7,[-w[i]-.4*lp[i],-w[i]-lp[i]]]);lo=min(.0012,.5*dp[i]);up=.0036+.0009*(1-abs(2*t[i]-1));h=np.concatenate([[-up-.0002,lo],dp[i]*np.sin(q[1:-1])**.8,[lo,-up]])-(.0028*t[i]**7 if tail else 0)
+        P=np.stack([C[i,0]+s,np.full(len(s),C[i,1])],-1);P,z=seatxy(f,P,C[i]);z0=z[len(z)//2];L.append(np.concatenate([P,(z0+(z-z0)*np.exp(-(np.maximum(h,0)/.010)**2)-h)[:,None]],-1))
+    V=np.array(L);return tubez(mb,V,mat,rng.random())
+def drip(rng,g,sg,L,lmax,mb,gl=None,webs=.7,mat='street_milkice',gap=(.05,.24),x=.179):
+    """欄干の氷柱の列。長い1本のそばに短い数本が寄る群れを、不ぞろいな間で並べる。近い隣とは根元の薄い帯でつながる"""
+    f=under(g,sg);y=-L/2+rng.uniform(.03,.10);out=[]
+    while y<L/2-.03:
+        k=int(rng.choice([1,2,3,4,5,6],p=[.12,.16,.24,.22,.16,.10]));j=int(rng.integers(0,k));l0=lmax*(.22+.78*rng.random()**1.15);G=[]
+        for i in range(k):
+            if i: y+=rng.uniform(.013,.040)*(1+.35*(abs(i-j)<=1))
+            l=l0 if i==j else max(l0*rng.uniform(.10,.58)/(1+.25*(abs(i-j)-1)),.012);G.append((np.array([sg*(x+rng.uniform(-.004,.003)),y]),l,(.0020+.0056*(l/.2)**.62)*rng.uniform(.78,1.25)))
+        out+=[[q for q in G if q[0][1]<L/2-.012]];y+=rng.uniform(*gap)
+    for G in out:
+        for i,(c,l,r) in enumerate(G):
+            s=[(G[i+e][0][1]-c[1])*e if 0<=i+e<len(G) else .05 for e in(1,-1)];ay=[min(rng.uniform(1.4,4.2),max(q*(.95 if webs else .47)/r-1,.15)) for q in s]
+            spike(rng,f,c,l,r,mb,gl if gl is not None and l>.045 and rng.random()<.8 else None,mat,ay,out=sg,ns=(10 if l>.09 else 8)-(not webs))
+        if webs:
+            for e,(c,l,r) in((-1,G[0]),(1,G[-1])):
+                if l>.02 and rng.random()<.6: web(rng,f,c,c+[0,e*rng.uniform(.022,.055)*(1+l*3)],r,r,l,l,mb,mat,8,True)
+        for (c,l,r),(c2,l2,r2) in zip(G,G[1:]):
+            if webs and c2[1]-c[1]<.046 and rng.random()<webs: web(rng,f,c,c2,r,r2,l,l2,mb,mat)
+    return sum(map(len,out))
 
 def root(m,snap=None):
     """氷柱の束(1本=断面を並べた格子+上下のふた)の平らな上端を、上へ細くなる丸い付け根に替え、上の面へ食い込ませる。snap(中心列)で付け根の水平位置を直せる"""
