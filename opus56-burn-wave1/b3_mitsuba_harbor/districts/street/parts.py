@@ -223,7 +223,7 @@ def pottedfir(h=1.0,seed=1,lights=True):
     if lights:
         a=np.linspace(.1,.92,18);R=h*.34*(1-a)**.8*.92;P=np.stack([R*np.cos(a*24),R*np.sin(a*24),.28+a*h-.04],-1);L=[LM(bulbs(P,.012),spd='tungsten',L=120)]
     return m.build(),L
-SIGN_ROD=dict(pretzel=.055,scissors=-.005,lantern=.150)   # 絵柄の中の留め位置(輪の中心からの高さ)
+SIGN_ROD=dict(pretzel=.055,scissors=-.005,lantern=.150,key=.195,fish=.0,boot=.150)   # 絵柄の中の留め位置(輪の中心からの高さ)
 def sign_bracket(m,M,emblem,L=.85):
     """壁(-Y が外)から突き出す鍛鉄の看板。板は道に直交"""
     P=lambda q:xf(np.array(q,float),M);I='iron';m.tube(P([(0,0,.0),(0,-L,.0)]),.016,I,n=6);m.sphere((0,-L-.02,0),.03,'gold_paint',8,6,M=M);m.box((0,-.01,-.05),(.07,.02,.55),I,M=M,bevel=.004)
