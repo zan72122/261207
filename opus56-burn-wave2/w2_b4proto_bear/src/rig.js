@@ -1,0 +1,3 @@
+// rig.js — where the camera may go. a, b: how far the finger has turned the view, -1 … 1; k: how far the sneeze has blown the camera back, 0 … 1
+export const AIM = { pitch: 9.5 };
+export function rig(a, b, k = 0) { const r = Math.PI / 180, yaw = a * 15 * r, pit = (AIM.pitch - b * 8) * r, D = 7.4 + .55 * k, y = 1.72 + .75 * Math.max(0, b) - .35 * Math.max(0, -b) + .08 * k; const px = .35, pz = -.2; const pos = [px + Math.sin(yaw) * D + .65, y, pz + Math.cos(yaw) * D]; const d = [-Math.sin(yaw), Math.tan(pit), -Math.cos(yaw)]; return { pos, at: [pos[0] + d[0] * 100, pos[1] + d[1] * 100, pos[2] + d[2] * 100], yaw, pit }; }
