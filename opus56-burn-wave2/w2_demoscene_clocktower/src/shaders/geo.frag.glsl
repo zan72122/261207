@@ -54,5 +54,5 @@ void main(){
       c=mix(c,vec3(.78,.74,.80),sm(.05,.02,l)*sm(.25,.55,ns(vP*24.))*(1.-.7*a.x));}}
   // 高さ勾配から法線を曲げる（Mikkelsen）
   vec3 x=dFdx(vP),y=dFdy(vP),X=cross(y,N),Y=cross(N,x);float d=dot(x,X);N=normalize(abs(d)*N-sign(d)*(dFdx(h)*X+dFdy(h)*Y)*sm(.6,.03,px/(.2+abs(h)*9.)));
-  if((k==8||k==9)&&dot(N,vP-uE)>0.)N=-N;
+  if((k==8||k==9||k==12||k==14)&&dot(N,vP-uE)>0.)N=-N;
   o0=vec4(c,r);o1=vec4(N,m);o2=vec4(vP,1.+float(k));o3=vec4(e,w);}

@@ -7,6 +7,6 @@ const V=[                                                       // 納品画角8
 const zones=[];                                                  // 各区画の生成関数が push する
 const T0=Date.now();
 plaza();fountain();tower();zones.map((f,i)=>{seed=SEED+i*7919;f()});seed=SEED;land();
-/*PRINCESS*/
+hero=1;princess();hero=0;
 draws=up_(inst);setT(t);
 const app=window.app={SEM,V,view:i=>{noHero=i==1;setCam(V[i])},cam:c=>setCam(c),t:setT,size,frame,inst,parts,hero:v=>noHero=!v,haze:v=>haze=v,ms:Date.now()-T0};

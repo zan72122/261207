@@ -18,7 +18,6 @@ const view=(e,b)=>{let[s,u,f]=b;return[s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],
 const pers=(e,b,t,A,n,f,jx=0,jy=0)=>m4([1/t/A,0,0,0,0,1/t,0,0,jx,jy,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],view(e,b));
 const orth=(c,d,r,z=700)=>m4([1/r,0,0,0,0,1/r,0,0,0,0,-1/z,0,0,0,0,1],view(c,basis(d.map(v=>-v))));
 // ---- 転送: 部品×区域(距離リング×方位)ごとに VAO を作り、錐台外は描かない ----
-let hero=0;
 const vb=parts=>parts.map(p=>{if(!p[4]){let v=g.createBuffer(),i=g.createBuffer();g.bindVertexArray(null);g.bindBuffer(34962,v);g.bufferData(34962,new Float32Array(p[0]),35044);g.bindBuffer(34963,i);g.bufferData(34963,new Uint32Array(p[1]),35044);
   let r=0;J(p[0].length/7,j=>r=max(r,hypot(p[0][j*7],p[0][j*7+1],p[0][j*7+2])));p[4]=[v,i,p[1].length,r]}return p[4]});
 const up_=inst=>{let D=[];vb(parts);inst.map((L,k)=>{let G={};L.map(a=>{let r=hypot(a[9],a[11]),q=a[20]?99:r<34?0:(r<80?1:r<220?2:3)*8+(atan2(a[11],a[9])/PI*4+4&7);(G[q]??=[]).push(a)});

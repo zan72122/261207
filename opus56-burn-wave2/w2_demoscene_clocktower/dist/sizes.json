@@ -1,16 +1,17 @@
 {
- "00_core.js": 5585,
+ "00_core.js": 5592,
  "05_parts.js": 3509,
  "10_land.js": 1981,
  "20_house.js": 4146,
  "25_props.js": 3994,
- "30_plaza.js": 4344,
+ "30_plaza.js": 4346,
  "35_tower.js": 2183,
- "90_render.js": 8341,
- "99_main.js": 567,
+ "40_princess.js": 6740,
+ "90_render.js": 8327,
+ "99_main.js": 592,
  "COMMON": 1393,
  "GEOV": 674,
- "GEOF": 4937,
- "LIGHTF": 2971,
+ "GEOF": 5979,
+ "LIGHTF": 3017,
  "POSTF": 674
 }
