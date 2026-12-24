@@ -108,7 +108,7 @@ static void buildSkinMat(HeroWorld&w,std::shared_ptr<SkinData> sd,int&mat){
     vec3 col=oklch(lab.x,lab.y,lab.z);
     vec3 lipc=oklch(.655f+.03f*fine,.122f,15.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.46f,.105f,18),.55f*seam);};col=mix(col,lipc,lips*.76f);
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
-    {float sm=smooth(-.02f,.14f,scalpMask(Q+gHeadShift));col=mix(col,oklch(.34f,.055f,48),.90f*sm);}
+    {float sm=smooth(-.02f,.14f,scalpMask(Q+gHeadShift));col=mix(col,oklch(.235f,.040f,44),.90f*sm);}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
     float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.0f;s.rough=.47f-.05f*tz-.04f*eyeRing-.04f*cheek+.08f*fine;s.coat=.40f+.25f*tz+.20f*sat(cheek);s.coatRough=.30f+.06f*fine;s.coatIor=1.4f;

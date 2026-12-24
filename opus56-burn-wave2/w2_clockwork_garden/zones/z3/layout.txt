@@ -30,3 +30,17 @@ story -6.2 -18.2
 # --- C2
 divider 21.2 -17.8
 pump 18.9 -25.9
+# --- C3・C4 の主な物：spot x z 名前
+spot 13.2 -47.8 gatebox
+spot 37.5 -71.923 fountain
+spot 31.5 -96.365 gazebo
+spot 45.8 -37.0 organdrive
+spot 49.5 -11.7 lilypond
+spot 64.5 10.0 greenhouse
+spot 76.5 -62.0 fieldgazebo
+# 痕跡と物語（z を省いた物は擁壁の線に沿わせる）
+spot 33.4 -64.3 retiredgear
+spot 14.0 -56.0 replanting
+spot 29.6 -65.0 ducks
+spot 50.9 27.2 apples
+spot 70.6 -56.0 kite
