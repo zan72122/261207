@@ -93,7 +93,7 @@ void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13
   for(auto&p:peaks){float b=-1e9;V3 bp;float st=p.ring==2?14.f:50.f;for(float dz=-p.r*.35f;dz<=p.r*.35f;dz+=st)for(float dx=-p.r*.35f;dx<=p.r*.35f;dx+=st){float h=terrainH(p.c.x+dx,p.c.y+dz);if(h>b){b=h;bp={p.c.x+dx,h,p.c.y+dz};}}p.top=bp;} 
   // 積雲の塔（雲塊）: 位置は規則＋乱数、形は volume 側の「上昇気塊の再帰」で作る
   auto cu=[&](float az,float d,float h,float r){V3 c=dirAz(az+j(8),d,0);cumuli.push_back({{c.x,c.z},-110,h,r,R.next()});};
-  cu(-62,5000,820,560);cu(-55.5f,7400,430,520);cu(-39.5f,9300,1250,1000);cu(-28,9800,760,900);cu(-3.5f,10500,1500,1150);cu(10,7200,820,700);cu(24,8500,1200,900);cu(-50,2350,150,210);cu(-31,2500,120,190);cu(-9,1900,95,150);cu(-13,5200,300,380);cu(-26,5600,240,330);
+  cu(-62,5000,820,560);cu(-55.5f,7400,430,520);cu(-39.5f,9300,1250,1000);cu(-28,9800,760,900);cu(-3.5f,9000,560,520);cu(-7.5f,7600,330,380);cu(10,7200,820,700);cu(24,8500,1200,900);cu(-50,2350,150,210);cu(-31,2500,120,190);cu(-9,1900,95,150);cu(-13,5200,300,380);cu(-26,5600,240,330);
   cu(60,6500,900,700);cu(95,8200,1300,1000);cu(135,7000,800,700);cu(170,8800,1200,950);cu(205,6600,700,600);cu(240,8600,1300,1000);cu(275,6000,600,500);
   for(int i=0;i<60;i++){float az=R.r(-180,180),d=700*powf(12.f,R.u());V3 c=dirAz(az,d,0);float h=R.r(45,150)*(1+d/7000);bool bad=terrainH(c.x,c.z)>-300||deckThick(c.x,c.z)<30;float dd;track->nearest(c,&dd);if(dd<130||bad||(d<1300&&az>-60&&az<12&&h>70))continue;cumuli.push_back({{c.x,c.z},-110,h,h*R.r(1.0f,1.7f),R.next()});} 
   // 中くらいの雲塊の群れ: 雲原に背・谷・影を作る（塔と列車への眺めは遮らない高さに抑える）
