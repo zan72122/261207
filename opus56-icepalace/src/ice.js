@@ -58,8 +58,8 @@ void main(){IceI s;s.p=vP;s.n=normalize(vN);s.v=normalize(cameraPosition-vP);s.n
  if(uPass>.5){/* 澄んだ塊としての仕上げ（手本の奥の透かし彫り）: 向こうの景色が面ごとに曲がって透け、窓を集める所は白く、暗い広間を集める所は深い青緑に沈み、輪郭のすぐ内側に細い暗い線が入る */
  vec3 g0=normalize(vN),hb=(n3(vP*vec3(4.3,1.7,4.3)+.2).xyz-.5),rn=normalize(s.n+hb*.30);if(dot(rn,s.v)<.05)rn=normalize(rn+s.v*(.06-dot(rn,s.v)));float nf=sat(dot(g0,s.v)),am=max(lum(irrAvg(vP)),1e-3),fp=length(fwidth(vP)),nr=smoothstep(.022,.007,fp);
  vec3 sn=mat3(viewMatrix)*rn;vec2 u=clamp(gl_FragCoord.xy/uRes-sn.xy*vec2(.030,.022),.002,.998);vec3 b=(textureLod(uRefr,u+vec2(.0020,.0028),2.6).rgb+textureLod(uRefr,u-vec2(.0020,.0028),2.6).rgb+textureLod(uRefr,u+vec2(-.0028,.0020),3.4).rgb)/3.;
- vec3 tt=refract(-s.v,rn,.763),e1=envR(vP,normalize(tt+(tt+s.v)*1.7),.235),e2=envR(vP,reflect(-s.v,rn),.20);float g1=lum(e1)/am,g2=lum(e2)/am;float tk=mix(.75,1.25,lay);
- vec3 X=b*exp(-vec3(1.05,.22,.04)*tk)*mix(.72,1.16,smoothstep(.55,1.75,g1));X*=mix(vec3(1.),vec3(.26,.58,.72),smoothstep(1.05,.40,g1)*.85);X=mix(X,am*vec3(1.42,1.92,2.10),smoothstep(1.35,2.7,g1)*.62);
+ vec3 tt=refract(-s.v,rn,.763),e1=envR(vP,normalize(tt+(tt+s.v)*1.7),.44),e2=envR(vP,reflect(-s.v,rn),.26);float g1=lum(e1)/am,g2=lum(e2)/am;float tk=mix(.75,1.25,lay);
+ vec3 X=b*exp(-vec3(1.05,.22,.04)*tk)*mix(.74,1.16,smoothstep(.45,1.95,g1));X*=mix(vec3(1.),vec3(.34,.64,.78),smoothstep(1.25,.30,g1)*.80);X=mix(X,am*vec3(1.42,1.92,2.10),smoothstep(1.05,2.7,g1)*.60);
  X+=e2*smoothstep(1.0,2.4,g2)*(.12+.88*pow(1.-nf,3.))*.8;
  {/* 面の向きは三角形ごとに折れ線で変わるので、ごく細かな凹凸でゆらし、境目が角ばった塗り分けに見えないようにする */nf=sat(nf+(n3(vP*vec3(17.,5.,17.)).y-.5)*.16);}float dk=smoothstep(.80,.34,nf)*smoothstep(.06,.34,nf);X*=mix(vec3(1.),vec3(.30,.56,.67),dk*.66*nr);X=mix(X,am*vec3(1.80,2.02,2.08),smoothstep(.20,.07,nf)*.55*nr);X=mix(X,am*ICEW*1.75,sat(er*.62+eg*smoothstep(.46,.68,n3(vP*vec3(13.,8.3,13.)).z)*.40+st*.18));
  X=mix(X,c,sat(s.frost*.40));c=mix(c,X,.88);}` : ''}oC=vec4(c,1.);}` });
