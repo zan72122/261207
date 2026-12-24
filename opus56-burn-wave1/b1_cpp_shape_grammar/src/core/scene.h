@@ -60,7 +60,7 @@ enum { M_OPAQUE=1, M_TRANS=2, M_LIGHT=4 };
 RTCDevice embreeDevice(); RTCGeometry embreeGeo(Geo*g,unsigned mask); unsigned matMask(const Scene&S,int mat); RTCScene objectScene(Scene&S,int obj);
 struct InstRange{int first=-1,count=0;}; // for a top-level geometry id: slice of Scene::insts (sorted by object)
 void sortInstances(Scene&S); void attachInstances(Scene&S,RTCScene top,std::vector<InstRange>&rng,bool castOnly);
-struct RayCaster { Scene&S; RTCScene top=nullptr; std::vector<InstRange> rng; struct R{bool ok=false;vec3 p,n;float t=0;int obj=-1;}; explicit RayCaster(Scene&s); ~RayCaster(); R cast(vec3 o,vec3 d,float tmax)const; };
+struct RayCaster { Scene&S; RTCScene top=nullptr; std::vector<InstRange> rng; struct R{bool ok=false,back=false; /* back: met from the inside */vec3 p,n;float t=0;int obj=-1;}; explicit RayCaster(Scene&s); ~RayCaster(); R cast(vec3 o,vec3 d,float tmax)const; };
 // many small lamps: hashed grid, each cell keeps its strongest neighbours
 struct LightGrid { float cell=8; std::vector<uint32_t> start; std::vector<uint32_t> idx; uint32_t hs=0; void build(const std::vector<PointLight>&L,const std::vector<float>&w); uint32_t h(int x,int y,int z)const{return hash32((uint32_t)x*73856093u^(uint32_t)y*19349663u^(uint32_t)z*83492791u)%hs;} };
 void postProcess(const std::string&base,float exposure,float bloom,const std::string&png);

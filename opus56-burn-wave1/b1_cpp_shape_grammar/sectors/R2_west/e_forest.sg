@@ -1,12 +1,16 @@
 # R2_west/C — the great kelp forest: gold-green stipes 12-28 m high, houses in the trees, rope bridges, jelly lamps, a shining path
 rule PtsF(o=0) { for q=0..11 { x=sel(q,-137,-149,-163,-176,-181,-172,-155,-137,-121,-109,-99,-94.3) z=sel(q,-137,-141,-149,-164,-183,-200,-210,-220,-232,-245,-257,-261.7) p(x,H(x,z)+o,z) } }
 rule PtsN(o=0) { for q=0..7 { x=sel(q,-147,-157,-168,-176,-183,-186,-183,-177) z=sel(q,-103,-108,-114,-121,-130,-142,-154,-164) p(x,H(x,z)+o,z) } }        # farmers' lane: harbour - drying yard - bend of the shining path
-rule PtsU(o=0) { for q=0..4 { x=sel(q,-170,-176,-178,-175,-170) z=sel(q,-201,-208,-216,-224,-231) p(x,H(x,z)+o,z) } }                                    # climb to the pearl watch on the ridge
+rule PtsU(o=0) { for q=0..4 { x=sel(q,-170,-176,-178,-175,-172.8) z=sel(q,-201,-208,-216,-224,-227.3) p(x,H(x,z)+o,z) } }                                    # climb to the pearl watch on the ridge
 # clearings: 0 drying yard, 1 lamp round at the bend, 2 grand kelp, 3 pearl watch on the ridge, 4 valley hamlet. gl = 0 inside, 1 in the closed forest;
 # the clearing is drawn out toward the palace so that it opens for whoever looks from there
-rule ForestTerraces() { path F { PtsF() } path N { PtsN() } path U { PtsU() }
+rule ForestTerraces() { path F { PtsF() } path N { PtsN() }
+  path U { FL=H(-170,-232)-.3 for q=0..4 { x=sel(q,-170,-176,-178,-175,-172.8) z=sel(q,-201,-208,-216,-224,-227.3) p(x,q<3?H(x,z):(q==3?mix(H(-178,-216),FL,.68):FL),z) } }      # the last bend climbs evenly and arrives at the level of the round floor
   for q=0..4 { x=sel(q,-176,-181,-159,-170,-110) z=sel(q,-122,-159,-198,-232,-246) [ at(x,H(x,z)-.3,z) terrain_flat(r=sel(q,8,7,9,8,6),blend=6,paint=.22) ] }
-  terrain_road("F",w=5.0,blend=5,paint=.22) terrain_road("N",w=3.4,blend=4,paint=.22) terrain_road("U",w=3.2,blend=3.5,paint=.22) terrain_road("U",w=1.4,blend=1.6,paint=1) terrain_road("N",w=1.4,blend=1.6,paint=1) terrain_road("F",w=1.7,blend=2.2,paint=1) [ at(-93.5,H(-94.3,-261.7),-262.5) terrain_flat(r=2.7,blend=1.6,paint=1) ] }
+  terrain_road("F",w=5.0,blend=5,paint=.22) terrain_road("N",w=3.4,blend=4,paint=.22) terrain_road("U",w=3.2,blend=3.5,paint=.22) terrain_road("U",w=1.4,blend=1.6,paint=1) terrain_road("N",w=1.4,blend=1.6,paint=1) terrain_road("F",w=1.7,blend=2.2,paint=1) [ at(-93.5,H(-94.3,-261.7),-262.5) terrain_flat(r=2.7,blend=1.6,paint=1) ]
+  for q=0..1 { x=sel(q,-181,-110) z=sel(q,-159,-246) [ at(x,H(x,z)+sel(q,.12,.10),z) terrain_flat(r=sel(q,4.2,3.6),blend=sel(q,2.4,3.0),paint=.6) ] } }      # where a path crosses a round floor the ground is level with it
+rule FloorBase(R) {                                                  # masonry drum under a round floor, same radius, down to 1 m below the lowest ground at its rim
+  DM=0 for u=0..23 { [ roty(u*15) move(0,0,R+.4) DM=min(DM,H(wx,wz)-wy) ] } hq=ceil((1-DM)*2)/2 [ move(0,-.12-hq,0) cyl(r=R-.02,h=hq,n=48,mat="w2_stone") ] }
 rule LanePath(st=.80) {                                              # needs path Y of the caller: slabs, pearl kerb, jelly lamps
   along Y(step=st) { move(.34*(2*mod(i,2)-1),0,0) roty(rnd(-9,9)) ground(-.06,1) tintrnd(.04,.01,8) box(w=1.15,h=.20,d=.66,b=.04,mat=pickw(4,"w2_pave",1,"w2_cream",1,"w2_stone")) }
   for e=-1..1 step 2 { along Y(step=1.0,x=e*1.35) { ground(.05) ball(r=.13,s=rnd(.75,1.3),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } }
@@ -23,7 +27,7 @@ rule RoundF(v, sc=1) { DeepFoot(0,2*sel(v,2.1,2.3,2.0)+.70,2*sel(v,2.1,2.3,2.0)+
 rule StackF(v, sc=1) { DeepFoot(1,4.7,4.7,-2.55,sc) HStack(v) }
 rule VaultF(v, sc=1) { DeepFoot(1,sel(v,5.2,6.0,5.0)+.3,5.1,-2.75,sc) HVault(v) }
 rule Glade(q=0) {                                                    # floor, houses and lamps of one clearing, front toward the palace
-  G=sel(q,8,7,9,8,6) [ lathe(n=40,mat="w2_plaza") { p(sel(q,4.4,4.0,.1,5.4,3.4),-.25) p(sel(q,4.4,4.0,.1,5.4,3.4),.10) p(.01,.12) } ]
+  G=sel(q,8,7,9,8,6) if q!=2 { FloorBase(sel(q,4.4,4.0,0,5.4,3.4)) } [ lathe(n=40,mat="w2_plaza") { p(sel(q,4.4,4.0,.1,5.4,3.4),-.25) p(sel(q,4.4,4.0,.1,5.4,3.4),.10) p(.01,.12) } ]
   if q==0 { [ move(0,.1,0) scale(2.4) clam(w=1,open=34,pearl=1) ] for k=0..7 { [ roty(-70+k*20) move(0,0,6.6+mod(k,2)*1.9) ground() roty(90) tintrnd(.04,.01,10) Rack(mod(k,4)) tag("small","kelp drying rack") ] } }
   if q==1 { [ move(0,.1,0) scale(.8) ConchFountain() ] for k=0..7 { [ roty(k*45) move(0,0,4.6) ground() roty(180) cyl(r=.07,h=3.4,r2=.05,n=10,mat="w2_bark") sweep(profile="round",r=.05,mat="w2_bark") { p(0,3.3,0) p(0,4.1,.4) p(0,4.3,1.1) } move(0,3.8,1.1) scale(.6) JellyLamp(1) tag("small","jelly lamp post") ] } }
   if q==3 { PearlWatch() tag("mid","pearl watch on the ridge") }
@@ -58,7 +62,7 @@ rule ForestMain() { zone("R2_west/C")
   # the shining path and its two side lanes; clearings
   [ path Y { PtsF() } LanePath(.78) ] [ path Y { PtsN() } LanePath() ] [ path Y { PtsU() } LanePath() ]
   # the shining path ends on a small round look-out: kerb, bench, lamp, two pots
-  [ at(-93.5,H(-94.3,-261.7)+.02,-262.5) face(-99,-257) lathe(n=56,mat="w2_pave") { p(2.45,-.5) p(2.45,.10) p(.01,.12) } lathe(n=56,mat="w2_brickc") { p(1.62,.08) p(1.62,.135) p(1.30,.137) p(1.30,.08) } ring(n=15,r=2.62,a0=26,a1=358) { ball(r=.13,s=rnd(.8,1.25),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } move(0,.11,0) [ move(0,0,-1.55) Bench() ] [ move(1.75,0,-1.05) Post(3.2,70,5) ] [ move(-1.65,0,-1.1) scale(.9) PotTree(2) ] [ move(2.0,0,.35) w2_pot(h=.8) move(0,.62,0) w2_sprout(r=.38,var=1,mat="coral_magenta") ] tag("small","round look-out at the end of the shining path") ]
+  [ at(-93.5,H(-94.3,-261.7)+.02,-262.5) face(-99,-257) FloorBase(2.45) lathe(n=56,mat="w2_pave") { p(2.45,-.5) p(2.45,.10) p(.01,.12) } lathe(n=56,mat="w2_brickc") { p(1.62,.08) p(1.62,.135) p(1.30,.137) p(1.30,.08) } ring(n=15,r=2.62,a0=26,a1=358) { ball(r=.13,s=rnd(.8,1.25),n=14,mat=pickw(3,"w2_path",1,"pearl_aqua",1,"glow_pink")) } move(0,.11,0) [ move(0,0,-1.55) Bench() ] [ move(1.75,0,-1.05) Post(3.2,70,5) ] [ move(-1.65,0,-1.1) scale(.9) PotTree(2) ] [ move(2.0,0,.35) w2_pot(h=.8) move(0,.62,0) w2_sprout(r=.38,var=1,mat="coral_magenta") ] tag("small","round look-out at the end of the shining path") ]
   for q=0..4 { x=sel(q,-176,-181,-159,-170,-110) z=sel(q,-122,-159,-198,-232,-246) [ at(x,H(x,z),z) face(0,70) Glade(q) ] }
   [ at(-159,H(-159,-198),-198) roty(30) scale(1.15) tag("hero","the braided grand kelp, 32 m, with the lamp keeper's house") GrandKelp() ]
 }

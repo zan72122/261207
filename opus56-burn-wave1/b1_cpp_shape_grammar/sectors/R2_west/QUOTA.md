@@ -19,9 +19,9 @@
 |---|---|---|---|---|---|
 | R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/26 (conch fountain×1, customs tower×1, harbour inn×3, market shop×4, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 17種/136 (anchor×3, basket×12, boat hauled out on rollers×8, cask×9, clam×2, crate×7, drying net×8, gangplank×12, gear of the strand×14, hand cart×4, kelp drying rack×2, market stall×15, moored shell boat×12, quay lamp×13, sailing shell boat×6, shell garland×6, weir of stakes×3) | 7種/30 (bubble column with pearls×3, cart ruts along the quay×1, heap of shells×4, mooring ropes×12, rollers×8, sand ribbed by the current×1, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 20種/111 (bell tower×6, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×20, jettied gable house×8, kelp farmer's house×2, landing before the round house×1, limpet round house×17, loggia house×14, pavilion house×2, roof-garden house×5, shop house×1, stacked house×15, turret house×8, walled garden×2, well of the border court×1) | 23種/552 (barrels and crates×1, basket×45, bench×34, cask×34, clam basin×11, crate×37, ferry turtle×3, flower pot×56, golden school×1, hand cart×17, kelp drying rack×11, lamp post×2, low bed×2, market stall×3, planted ledge under the street wall×8, potted tree×72, square lamp×10, stepped garden plot of the border valley×17, street lamp×77, street stall×25, terrace garden bed×28, terraced flower bed×4, washing line×54) | 4種/35 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, sand drifted against the stair foot×32, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
-| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 21種/15319 (basket×4, bench×1, cask×5, clam basin×2, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×47, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, street stall×5, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
+| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 21種/15318 (basket×4, bench×1, cask×4, clam basin×2, coral×3200, coral knoll×630, crate×4, fish school×6, flower pot×6, hand cart×1, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, street stall×6, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 5.9M / 延べ 214.1M 三角形、32,883 インスタンス（R0_world を含まない自分の分）、灯り 284（上限 600）。
+- 固有 5.9M / 延べ 214.1M 三角形、32,872 インスタンス（R0_world を含まない自分の分）、灯り 283（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -112,6 +112,11 @@
 |---|---|---|
 | E2-R8-02 大聖堂の丸屋根 | 丸屋根を r 6.5 → 5.0、高さ 8.2 → 9.4 にした。ふくらみは最大 6.1 m で、手すりの輪（6.9 m）の内側に収まる。半分埋まっていた屋根窓と貝飾りはやめた。回廊の屋根の裾も手すりから 0.3 m 離した。丸い家 `HRound` の屋根にも同じ半埋まりの窓が 3 つあったので外した | a_1, b_1 |
 | E2-R8-01 浮く森の家 | 規則 `DeepFoot`：家ごとに足元 9 点の地面を測り、最低点より 1 m 以上下まで土台を延ばす。森の家 14 軒と海藻農家 2 軒のすべてに使い、8 軒で延びた。木の家と重なっていた丸い家は (−170,−191) から (−154,−186) へ移し、いちばん近い木の家まで 18 m。尾根の家 4 軒は 1.4 m 内側へ寄せた | a_3, a_4, b_3（尾根の南の家は葉に隠れて絵で未確認） |
+
+## 第 9 回監査の直し（画は `wip/R2_west/r9/`）
+| 指摘 | 直し | 画 |
+|---|---|---|
+| E1-R9-01 樹の塔の円い床 | 規則 `FloorBase`：床と同じ半径の石積みを、縁の外 0.4 m の 24 点の最低点より 1 m 以上下まで下ろす。森の空き地の床 4 つと見晴らし台に使用。塔への道 `U` は床の縁で終わらせ、最後の曲がりから床の高さまで一様に登らせた。道が横切る床 2 つ（(−181,−159)、(−110,−246)）は地面を床の高さにならした | d_1, d_2, d_3, d_4（見晴らし台は数値だけ） |
 
 ## 弱い所
 - 境の広場の東（x > −43）、中央の区画の擁壁の前には砂が残る。中央の区画の側。
