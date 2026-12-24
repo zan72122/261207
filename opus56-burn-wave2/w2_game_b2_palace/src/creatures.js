@@ -27,16 +27,19 @@ function mat(mv, inst, fogk = 1) {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, defines: { MV: mv, FOGK: fogk.toFixed(2), ...(inst ? { INST: 1 } : {}) }, uniforms: { ...U, uGl: { value: 0 }, uC: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector4(1, 1, 1, 6.28) }, uPh: { value: 0 }, uDir: { value: 1 }, uTh: { value: .5 }, uTl: { value: new THREE.Vector2() }, uTm: { value: 0 }, uSpd: { value: 0 } }, vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; varying float vF; uniform float uT; uniform float uTm; uniform float uSpd;
  ${ANIM}
  #ifdef INST
- attribute vec4 aS; attribute vec4 aQ; uniform vec3 uC; uniform vec4 uR; uniform float uPh; uniform float uDir; uniform float uTh; uniform vec2 uTl;
+ attribute vec4 aS; attribute vec4 aQ; uniform vec3 uFace; uniform vec3 uCam; uniform vec3 uC; uniform vec4 uR; uniform float uPh; uniform float uDir; uniform float uTh; uniform vec2 uTl;
  #endif
  void main(){ vC = vec4(color.rgb*color.rgb, color.a); vP = _param; vF = 1.;
  #ifdef INST
-  float th = uPh + aS.x*uR.w + .10*sin(uT*.6*aQ.y + aQ.x); float k = 1. + aS.y*uTh; vec3 p = anim(position, uT*aQ.y + aQ.x, 0.)*aQ.z; float s = sin(th), c = cos(th); vec3 h = vec3(uC.x + s*uR.x*k, uC.y + aS.z*uR.z + sin(th*2. + aQ.x)*uR.z*.18, uC.z + c*uR.y*k); h.y += dot(h.xz - uC.xz, uTl); vec3 f = normalize(vec3(c*uR.x, cos(th*2.+aQ.x)*uR.z*.30, -s*uR.y)*uDir + vec3(1e-4)); f.y += dot(f.xz, uTl); f.y += .10*sin(uT*.9*aQ.y+aQ.x*2.); f = normalize(f); vec3 x = normalize(cross(vec3(0.,1.,0.), f)); vec3 y = cross(f, x); vec4 w = vec4(h + x*p.x + y*p.y + f*p.z, 1.); vN = x*normal.x + y*normal.y + f*normal.z;
+  float th = uPh + aS.x*uR.w + .10*sin(uT*.6*aQ.y + aQ.x); float k = 1. + aS.y*uTh; vec3 p = anim(position, uT*aQ.y + aQ.x, 0.)*aQ.z; float s = sin(th), c = cos(th); vec3 h = vec3(uC.x + s*uR.x*k, uC.y + aS.z*uR.z + sin(th*2. + aQ.x)*uR.z*.18, uC.z + c*uR.y*k); h.y += dot(h.xz - uC.xz, uTl); { vec3 e = uFace - uCam; float hl = max(length(e.xz), 1e-3); vec2 q = e.xz/hl, j = h.xz - uCam.xz; float t = dot(j, q)/hl, l = abs(j.x*q.y - j.y*q.x), R = .30 + aQ.z*.55, z = h.y - (uCam.y + e.y*clamp(t, 0., 1.)); h.y += (1. - smoothstep(R*.6, R*2.2, l))*smoothstep(-R*1.8, -R*.7, z)*(1. - smoothstep(.92, 1.06, t))*smoothstep(-.12, .02, t)*max(R - z, 0.); } vec3 f = normalize(vec3(c*uR.x, cos(th*2.+aQ.x)*uR.z*.30, -s*uR.y)*uDir + vec3(1e-4)); f.y += dot(f.xz, uTl); f.y += .10*sin(uT*.9*aQ.y+aQ.x*2.); f = normalize(f); vec3 x = normalize(cross(vec3(0.,1.,0.), f)); vec3 y = cross(f, x); vec4 w = vec4(h + x*p.x + y*p.y + f*p.z, 1.); vN = x*normal.x + y*normal.y + f*normal.z;
  #else
   vec4 w = modelMatrix*vec4(anim(position, uTm, uSpd), 1.); vN = normalize(mat3(modelMatrix)*normal);
  #endif
   vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: FS });
 }
+// 目と姫の顔のあいだに来た魚は、ふわりと上へよける（顔をかくさない）。v：位置、R：よける半径。動かした後の位置を v に書く
+const CL = { e: new THREE.Vector3(), f: new THREE.Vector3(), d: new THREE.Vector3(), L: 1 }; const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+function clearFace(v, R) { const dx = v.x - CL.e.x, dz = v.z - CL.e.z, h = Math.hypot(CL.d.x, CL.d.z) || 1e-3, ux = CL.d.x / h, uz = CL.d.z / h, t = (dx * ux + dz * uz) / h; if (t < -.2 || t > 1.25) return v; const l = Math.abs(dx * uz - dz * ux), q = v.y - (CL.e.y + CL.d.y * clamp(t, 0, 1)), k = (1 - ss(R * .6, R * 2.2, l)) * ss(-R * 1.8, -R * .7, q) * (1 - ss(.92, 1.06, t)) * ss(-.12, .02, t); if (k > 0 && q < R) v.y += k * (R - q); return v; }
 const R01 = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 class School {
   constructor(it, geo, kind, n, o, lite) {
@@ -45,7 +48,7 @@ class School {
     g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); this.m = mat(MOVE[kind] || 0, true, o.fogk || 1); this.o = new THREE.Mesh(g, this.m); this.o.frustumCulled = false; this.o.name = 'school:' + it.id; this.sc = o.sc; this.far = null; if (lite) { const l = new THREE.InstancedBufferGeometry(); l.index = lite.index; for (const k in lite.attributes) l.setAttribute(k, lite.attributes[k]); l.setAttribute('aS', g.attributes.aS); l.setAttribute('aQ', g.attributes.aQ); l.instanceCount = n; this.far = new THREE.Mesh(l, this.m); this.far.frustumCulled = false; this.far.name = 'school:' + it.id; this.far.visible = false; } this.ball = new THREE.Sphere();
     this.home = { c: new THREE.Vector3(...o.c), rx: o.rx, rz: o.rz, h: o.h, sp: o.sp, w: o.w, th: o.th ?? .35 }; this.cur = { ...this.home, c: this.home.c.clone(), tx: 0, tz: 0 }; this.ph = R01() * 6.28; this.dir = o.dir || 1; this.t = 0; this.fest = null; this.gl = 0; this.lag = new THREE.Vector3().copy(this.home.c);
   }
-  at(i, out) { const S = this.S, a = this.cur, th = this.ph + S[i * 4] * a.sp, k = 1 + S[i * 4 + 1] * a.th; const x = Math.sin(th) * a.rx * k, z = Math.cos(th) * a.rz * k; return out.set(a.c.x + x, a.c.y + S[i * 4 + 2] * a.h + x * a.tx + z * a.tz, a.c.z + z); }
+  at(i, out) { const S = this.S, a = this.cur, th = this.ph + S[i * 4] * a.sp, k = 1 + S[i * 4 + 1] * a.th; const x = Math.sin(th) * a.rx * k, z = Math.cos(th) * a.rz * k; return clearFace(out.set(a.c.x + x, a.c.y + S[i * 4 + 2] * a.h + x * a.tx + z * a.tz, a.c.z + z), .30 + this.sc * .55); }
   points(f) { const v = new THREE.Vector3(), n = Math.min(this.n, 28); for (let i = 0; i < n; i++) f(this.at(i, v), this.sc * .7); }
   react() { this.t = 9; this.gl = 1; }
   // 見えない群れは描かず、遠い群れは軽い形で描く
@@ -57,7 +60,7 @@ class School {
 }
 class Swimmer {
   constructor(id, geo, kind, p, sc, yaw, o = {}) { this.id = id; this.kind = kind; this.sc = sc; this.m = mat(MOVE[kind] || 0, false, o.fogk || 1); this.o = new THREE.Mesh(geo, this.m); this.o.name = 'swim:' + id; this.o.scale.setScalar(sc); this.home = new THREE.Vector3(...p); this.p = this.home.clone(); this.v = new THREE.Vector3(); this.yaw = yaw; this.pit = 0; this.ph = R01() * 6.28; this.t = 0; this.fest = null; this.gl = 0; this.tm = R01() * 9; this.tg = new THREE.Vector3(); this.lead = null; this.vis = 1; this.R = o.roam ?? sc * .9; this.fast = o.fast ?? 1; this.up = kind.startsWith('seahorse') || kind.startsWith('jelly'); this.turn = 1; this.hd = !!o.hidden; if (this.hd) { this.vis = 0; this.o.visible = false; } this.o.frustumCulled = kind !== 'whale'; }
-  points(f) { if (this.vis > .3) f(_v.set(this.p.x, this.p.y + (this.kind.startsWith('seahorse') ? this.sc * .35 : 0), this.p.z), this.sc * .55); }
+  points(f) { if (this.vis > .3) f(_v.set(this.p.x, this.o.position.y + (this.kind.startsWith('seahorse') ? this.sc * .35 : 0), this.p.z), this.sc * .55); }
   react() { this.t = this.kind === 'whale' || this.kind === 'calf' ? 11 : 8.5; this.gl = 1; this.turn = 1; }
   update(dt, T, pr, W) {
     const t = this.tg, big = this.kind === 'whale' || this.kind === 'calf', s = this.sc; this.ph += dt * .5; let acc = 1.4, vmax = .55 + s * .5;
@@ -68,7 +71,7 @@ class Swimmer {
     t.sub(this.p); const d = t.length(); const want = Math.min(vmax, d * acc * 1.25); if (d > 1e-4) t.multiplyScalar(want / d); this.v.lerp(t, 1 - Math.exp(-(acc + .8) * dt)); this.p.addScaledVector(this.v, dt); if (W && !big && s < 1.3) { const g = W.top(this.p.x, this.p.z) + s * .32; if (this.p.y < g) this.p.y = g; W.pushOut(this.p, s * .3); }
     if (!big) { const ex = this.p.x - pr.x, ez = this.p.z - pr.z, e = Math.hypot(ex, ez) || 1, R = (this.p.y - pr.y < .9 ? .62 : .34) + Math.min(s, 1) * .22; if (e < R && this.p.y > pr.y - .4 && this.p.y < pr.y + 1.75) { const k = (R - e) * Math.min(1, 9 * dt); this.p.x += ex / e * k; this.p.z += ez / e * k; } }
     const sp = Math.hypot(this.v.x, this.v.z); let ty = this.yaw; if (sp > .05 * (1 + s)) ty = Math.atan2(this.v.x, this.v.z); this.yaw = wrap(this.yaw + clamp(wrap(ty - this.yaw) * (big ? .6 : 3), -3.2, 3.2) * dt); this.pit = damp(this.pit, clamp(-this.v.y / (sp + .6) * (this.up ? .25 : .9), -.7, .7), 2, dt); this.gl = damp(this.gl, 0, .6, dt); this.tm += dt * (1 + Math.min(sp, 3) * .5); this.vis = damp(this.vis, this.hd && !this.fest ? 0 : 1, 2, dt); this.o.visible = this.vis > .02;
-    this.o.position.copy(this.p); if (this.kind === 'manta' || this.kind === 'turtle') { const e = Math.atan2(pr.x - this.p.x, pr.z - this.p.z); this.rol = damp(this.rol || 0, -Math.sin(e - this.yaw) * (this.kind === 'manta' ? .62 : .35) * clamp((this.p.y - pr.y) / 5, 0, 1), 1.5, dt); } this.o.rotation.set(this.pit, this.yaw, this.rol || 0, 'YXZ'); this.o.scale.setScalar(s * this.vis); const u = this.m.uniforms; u.uTm.value = this.tm; u.uGl.value = this.gl; u.uSpd.value = Math.min(1, sp / 3);
+    this.o.position.copy(this.p); if (!big && s < 2.4) clearFace(this.o.position, .30 + s * .45); if (this.kind === 'manta' || this.kind === 'turtle') { const e = Math.atan2(pr.x - this.p.x, pr.z - this.p.z); this.rol = damp(this.rol || 0, -Math.sin(e - this.yaw) * (this.kind === 'manta' ? .62 : .35) * clamp((this.p.y - pr.y) / 5, 0, 1), 1.5, dt); } this.o.rotation.set(this.pit, this.yaw, this.rol || 0, 'YXZ'); this.o.scale.setScalar(s * this.vis); const u = this.m.uniforms; u.uTm.value = this.tm; u.uGl.value = this.gl; u.uSpd.value = Math.min(1, sp / 3);
   }
 }
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum();
@@ -98,9 +101,9 @@ export class Creatures {
     const L = this.L, W = L.filter(s => s instanceof Swimmer), hs = W.filter(s => s.kind.startsWith('seahorse') && !s.id.startsWith('baby')); if (on) this.fc = new THREE.Vector3((c.x + pr.x) / 2 - dir.x * 1.5, pr.y, (c.z + pr.z) / 2 - dir.z * 1.5); const f = this.fc || c;
     hs.forEach((s, i) => { s.lead = null; s.fest = on ? { c, a: i / hs.length * 6.283, w: .62, r: 1.75, h: 1.30, dy: .22 } : null; });
     this.baby.forEach((s, i) => { if (on) s.p.copy(c); s.fest = on ? { c, a: i / this.baby.length * 12.566, w: -.95, r: .75 + .055 * i, h: .85 + .16 * i, dy: .10 } : null; });
-    let q = 0, sv = 0; for (const s of L) if (s instanceof School) { const pk = s.kind.startsWith('anthias') || (s.kind === 'silver' && sv++ === 0) || s.kind === 'tangA'; const r = 3.1 + q * .34; s.fest = on && pk ? { c: f.clone().setY(f.y + 2.95 + q * .16 + r * .27), r, h: .20 + s.sc * .5, w: (q % 2 ? 1.25 : 1.5) / r * 1.35, sp: s.kind === 'tangA' ? 6.28 : 3.4, tx: -dir.x * .27, tz: -dir.z * .27 } : null; if (pk) q++; }
+    let q = 0, sv = 0; for (const s of L) if (s instanceof School) { const pk = s.kind.startsWith('anthias') || (s.kind === 'silver' && sv++ === 0) || s.kind === 'tangA'; const r = 3.1 + q * .46; s.fest = on && pk ? { c: f.clone().setY(f.y + 3.0 + q * .24 + r * .30), r, h: .20 + s.sc * .5, w: (q % 2 ? 1.25 : 1.5) / r * 1.35, sp: s.kind === 'tangA' ? 6.28 : 3.4, tx: -dir.x * .30, tz: -dir.z * .30 } : null; if (pk) q++; }
     W.filter(s => !/whale|calf|jelly|manta|seahorse/.test(s.kind)).forEach((s, i) => { s.fest = on ? { c: f, a: i * 2.4, w: .42, r: 2.7 + .16 * (i % 6), h: 3.0 + .22 * (i % 5), dy: .14 } : null; }); W.filter(s => s.kind === 'manta').forEach((s, i) => { s.fest = on ? { c: f, a: i * 2.1, w: .28, r: 9 + i * 2.5, h: 7 + i * 1.7, dy: .8 } : null; });
   }
-  update(dt, T, pr) { for (const s of this.L) s.update(dt, T, pr, this.w); }
+  update(dt, T, pr, eye) { CL.e.copy(eye); CL.f.set(pr.x, pr.y + 1.42, pr.z); CL.d.copy(CL.f).sub(eye); U.uFace.value.copy(CL.f); for (const s of this.L) s.update(dt, T, pr, this.w); }
 }
 function ROAM(k, s) { return k === 'whale' ? { roam: 26 } : k === 'calf' ? { roam: 17 } : k === 'manta' ? { roam: 11 } : k === 'turtle' ? { roam: 3.2 } : k.startsWith('jelly') ? { roam: .8 } : k.startsWith('seahorse') ? { roam: .35 } : { roam: Math.max(.35, s * 1.6) }; }

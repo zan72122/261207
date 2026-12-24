@@ -1,7 +1,7 @@
 // 光と水の見え方：色は全て B2 の光輸送器で焼いた値（頂点色・面の絵）。ここでは「揺らぐ光・水の深さ・集めた真珠ぶんの明るさ」だけを足す。
 import * as THREE from 'three';
 export const U = {                                   // 全物質で共有する値
-  uT: { value: 0 }, uCaus: { value: null }, uSun: { value: new THREE.Vector3(-.45, .80, .40).normalize() }, uCam: { value: new THREE.Vector3() },
+  uT: { value: 0 }, uCaus: { value: null }, uSun: { value: new THREE.Vector3(-.45, .80, .40).normalize() }, uCam: { value: new THREE.Vector3() }, uFace: { value: new THREE.Vector3(0, 1.4, 0) },
   uG0: { value: 0 }, uG1: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 0, 1e5) },        // 明るさ：前の段・今の段、広がる輪（中心と半径）
   uDeep: { value: new THREE.Color(.012, .090, .222) }, uShallow: { value: new THREE.Color(.058, .392, .612) }, uFest: { value: 0 }, uPr: { value: new THREE.Vector3(0, 0, 0) },
   uK1: { value: new THREE.Vector4(0, 0, 0, 0) }, uK2: { value: new THREE.Vector4(0, 0, 0, 0) }, uKC: { value: new THREE.Color(1, .82, .62) }, uSh: { value: null }, uShM: { value: new THREE.Matrix4() }, uShK: { value: 0 },   // 真珠の灯り（位置と強さ）2つまで
