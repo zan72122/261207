@@ -57,7 +57,7 @@ static Hit mk(vec3 p,vec3 po,vec3 n,vec3 wo,vec2 uv,vec4 A,vec4 ia){Hit h;h.p=p;
 static Surf evalS(const Material&m,const Hit&h){Surf s;s.n=h.ns;s.T=h.T;if(m.eval)m.eval(h,s);if(m.kind==MK::HAIR){float bn=s.hairBn;float d=5.969f-.215f*bn+2.532f*bn*bn-10.73f*std::pow(bn,3.f)+5.574f*std::pow(bn,4.f)+.245f*std::pow(bn,5.f);for(int k=0;k<3;k++)s.base[k]=std::exp(-std::sqrt(std::max(0.f,s.hairSigma[k]))*d);}return s;}
 
 // テクスチャに焼く材質(頂点では模様が潰れるもの)
-static bool textured(const std::string&n,int&W,int&H){if(n=="lacquer"){W=4096;H=1024;return true;}if(n=="throwVelvet"){W=2048;H=1114;return true;}if(n=="pierced"){W=1024;H=512;return true;}if(n=="mountain"){W=4096;H=512;return true;}return false;}
+static bool textured(const std::string&n,int&W,int&H){if(n=="lacquer"){W=4096;H=1024;return true;}if(n=="throwVelvet"){W=2048;H=1114;return true;}if(n=="pierced"){W=1024;H=512;return true;}if(n=="mountain"){W=4096;H=1024;return true;}return false;}
 
 void renderScene(Scene&S,const Camera&,const RenderOpts&o){
   gS=&S;gStarSigma=.0011f;
@@ -97,6 +97,7 @@ void renderScene(Scene&S,const Camera&,const RenderOpts&o){
       if(!tex)pfor(M.P.size(),[&](size_t v){if(at[v].second<0)return;vec3 po=M.P[v],p=wp(po),n=wn(M.N[v]);vec3 vd=viewDir(p);if(!M.N.empty()&&dot(n,vd)<0&&(m.name=="velvet"||m.name=="tulle"||m.name=="lace"||m.name=="satin"||m.name=="furHide"||m.name=="lining"))n=-n;
         Hit h=mk(p,po,n,vd,M.UV.size()>v?M.UV[v]:vec2(),M.A.size()>v?M.A[v]:vec4(),ia);h.prim=at[v].first;h.bary=vec3(at[v].second==0,at[v].second==1,at[v].second==2);h.u=h.bary.y;h.v=h.bary.z;Surf s=evalS(m,h);
         Light l=lightAt(shared?p+vec3(0,0,-60):p,n,v+gi*7919,shared?16:rays,wrapOf(m.name),!shared&&m.name!="pierced"&&m.name!="flame"&&m.name!="wax");vec3 c=shade(s,l,s.sss?n:(dot(s.n,n)>.3f?s.n:n),vd);
+        if(m.name=="hide")c=c*.55f;
         C[v]=tone(c,s.alpha);},128);
       std::vector<vec2> uv=M.UV;uv.resize(M.P.size());std::vector<vec3> P=M.P,N=M.N;if(!shared&&I){for(auto&p:P)p=wp(p);for(auto&n:N)n=wn(n);}
       std::vector<std::array<uint32_t,3>> Fc=M.F;
@@ -118,7 +119,8 @@ void renderScene(Scene&S,const Camera&,const RenderOpts&o){
             vec4 A;if(M.A.size()){vec4 a=M.A[v0],b=M.A[v1],c=M.A[v2];A=vec4(a.x*b0+b.x*b1+c.x*b2,a.y*b0+b.y*b1+c.y*b2,a.z*b0+b.z*b1+c.z*b2,a.w*b0+b.w*b1+c.w*b2);}
             vec2 u{nuv[f[0]].x*b0+nuv[f[1]].x*b1+nuv[f[2]].x*b2,uv[v0].y*b0+uv[v1].y*b1+uv[v2].y*b2};u.x-=std::floor(u.x);
             vec3 vd=viewDir(po);Hit h=mk(po,po,n,vd,u,A,vec4());h.prim=fi;bool mt=m.name=="mountain";if(mt)h.pix=2.5f;Surf s=evalS(m,h);if(m.name=="lacquer"){s.base*=1.9f;s.coat*=3;}Light l=lightAt(po,n,(uint32_t)i,6,0,m.name!="pierced");vec3 cc=shade(s,l,dot(s.n,n)>.3f?s.n:n,vd);
-            if(mt){float dist=length(po-CAM);vec3 hz=envL(normalize(vec3(po.x,.03f*dist,po.z)))*.22f+vec3(.004f,.012f,.022f);cc=mix(cc*.55f,hz,1-std::exp(-std::max(0.f,dist-150)/2600));}
+            if(m.name=="lacquer")cc+=s.base*.22f;
+            if(mt){float dist=length(po-CAM);vec3 hz=envL(normalize(vec3(po.x,.03f*dist,po.z)))*.22f+vec3(.004f,.012f,.022f);cc=mix(cc*.95f,hz,1-std::exp(-std::max(0.f,dist-150)/2600));}
             uint32_t c=tone(cc,s.alpha);memcpy(&img[i*4],&c,4);}},16);
         std::string tn=o.out+"."+m.name+"_"+std::to_string(gi-1)+".rgba";FILE*t=fopen(tn.c_str(),"wb");fwrite(&W,4,1,t);fwrite(&H,4,1,t);fwrite(img.data(),1,img.size(),t);fclose(t);
         std::vector<vec3> P2,N2;std::vector<vec2> u2;for(size_t v=0;v<src.size();v++){P2.push_back(P[src[v]]);N2.push_back(N[src[v]]);u2.push_back(atlas(v));}
@@ -131,7 +133,7 @@ void renderScene(Scene&S,const Camera&,const RenderOpts&o){
         Light l=lightAt(p,n,i,0,1.f,false);vec3 E(0),sp(0);auto one=[&](vec3 L,vec3 Li,int k){if(m.name!="furTrim"&&m.name!="fur"&&occluded(p+L*.004f,L,k?std::max(0.f,length(gS->pts[0].p-p)-.03f):40))Li=Li*.22f;float tl=dot(T,L),tv=dot(T,vd),sl=std::sqrt(std::max(0.f,1-tl*tl)),sv=std::sqrt(std::max(0.f,1-tv*tv));E+=Li*(sl*INVPI*.75f);sp+=Li*(std::pow(sat(sl*sv-tl*tv),40.f)*.12f);};
         one(S.sun.dir,S.sun.E,0);if(!S.pts.empty()){vec3 w=S.pts[0].p-p;float d=std::max(.12f,length(w));one(normalize(w),S.pts[0].I*(1.f/(d*d)),1);}
         vec3 amb=(envL(n)+envL(vec3(0,1,0))+envL(n+vec3(0,1,0)))*(1.f/3);E+=amb*.8f;
-        vec3 cc=s.base*E+(s.base*.7f+vec3(.02f))*sp;if(m.name=="hair")cc=cc*vec3(.50f,.56f,.66f);else if(m.name=="fur")cc=cc*.68f;else if(m.name=="furTrim")cc=cc*vec3(.82f,.80f,.80f);
+        vec3 cc=s.base*E+(s.base*.7f+vec3(.02f))*sp;if(m.name=="hair")cc=cc*vec3(.50f,.56f,.66f);else if(m.name=="fur")cc=cc*.42f;else if(m.name=="furTrim")cc=cc*vec3(.82f,.80f,.80f);
         col[i]=tone(cc,1);},256);
       std::vector<vec4> P=c.P;if(!shared&&I){float sc=length(I->x.c0);for(auto&p:P)p=vec4(I->x.pt(p.xyz()),p.w*sc);}
       u32(0);vec(P);vec(c.I);vec(c.A);vec(col);}
