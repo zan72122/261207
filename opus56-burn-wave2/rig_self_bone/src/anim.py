@@ -17,7 +17,7 @@ def part(R,t):
 def ease(a,b,x): return float(smooth(a,b,x))
 def frame(d,n): d=nrm(d); n=nrm(n-d*np.dot(n,d)); return np.stack([d,n,np.cross(d,n)],1)
 class Pose:
-    def __init__(s): s.R={n:I3 for n in NAMES}; s.t=np.zeros((len(NAMES),3))
+    def __init__(s): s.R={n:I3 for n in NAMES}; s.t=np.zeros((len(NAMES),3)); s.away=dict(L=0.,R=0.)
     def set(s,n,R): s.R[n]=R
     def both(s,n,RL,RR=None): s.R[n+'_L']=RL; s.R[n+'_R']=M@(RL if RR is None else RR)@M
     def arr(s):
@@ -32,9 +32,9 @@ def fkp(p):
         else: G[i]=G[q]@R[i]; X[i]=X[q]+G[q]@(REST[i]-REST[q]+p.t[i])
     return G,X
 # ---------------------------------------------------------------- 腕と脚の部品
-def arm_down(clav=5,abd=66,swing=3,elbow=16,hand=4,curl=14,twist=0):
+def arm_down(clav=9.5,abd=66,swing=3,elbow=16,hand=4,curl=14,twist=0):
     """左腕を体の横に下ろす。swing: 前が +、elbow: 前へ曲がる角度"""
-    U=rx(-swing)@rz(-abd)@rx(twist); return dict(shoulder=rz(-clav),upperarm=U,forearm=ry(-elbow)@rx(-6),hand=rz(-hand)@ry(-3),fingers=rz(-curl),fingertips=rz(-curl*1.25),thumb=ry(-8)@rz(6))
+    U=rx(-swing)@rz(-abd)@rx(twist); return dict(shoulder=rz(-clav),upperarm=U,forearm=rz(5)@ry(-elbow)@rx(-6),hand=rz(-hand)@ry(-3),fingers=rz(-curl),fingertips=rz(-curl*1.25),thumb=ry(-8)@rz(6))
 def put_arm(p,a,S):
     for k,R in a.items(): p.set(f'{k}_{S}',R if S=='L' else M@R@M)
 def leg_ik(p,S,ankle,F,toe=0.,pole=np.array([0,0,1.])):
@@ -44,7 +44,7 @@ def leg_ik(p,S,ankle,F,toe=0.,pole=np.array([0,0,1.])):
     ax=np.cross(q,e)*-1; ax=nrm(np.cross(e,q)); X0=np.array([-1.,0,0]) if ax[0]<0 else np.array([1.,0,0])
     Rt=frame(K-H,ax)@frame(u1,X0).T; Rs=frame(A-K,ax)@frame(u2,X0).T
     p.set(f'thigh_{S}',Gh.T@Rt); p.set(f'shin_{S}',Rt.T@Rs); p.set(f'foot_{S}',Rs.T@F); p.set(f'toe_{S}',rx(toe)); return over,np.degrees(np.arccos(np.clip(np.dot(nrm(K-H),nrm(A-K)),-1,1)))
-FOOT=REST[IX['foot_L']]; TOE=REST[IX['toe_L']]; HEEL=np.array([FOOT[0],.0,-.022]); BALL=np.array([TOE[0],.004,TOE[2]])
+FOOT=REST[IX['foot_L']]; TOE=REST[IX['toe_L']]; HEEL=np.array([FOOT[0],.0005,-.0335]); BALL=TOE.copy()   # 回転の中心：かかとは靴底の後ろの角、つま先側は指の付け根の関節そのもの
 # ---------------------------------------------------------------- 待機（4 秒）
 STANCE=.078; YAW=7.
 def idle(t,T=4.):
@@ -53,7 +53,7 @@ def idle(t,T=4.):
     p.set('hips',rz(1.5*sw)@ry(1.6*np.sin(w+.5))@rx(.4*np.cos(w)))
     p.set('spine',rz(-1.3*sw)@rx(.8-1.1*br)); p.set('chest',rz(-1.1*sw)@ry(-1.2*np.sin(w+.3))@rx(-1.9*br)); p.t[IX['chest']]=[0,.0032*br,.0016*br]
     p.set('neck',rx(1.3*br-.4)@rz(.9*np.sin(w-.5))); p.set('head',ry(3.4*np.sin(w-.6))@rz(1.8*np.sin(w-.9))@rx(1.4*br-.6+1.0*np.sin(w-1.)))
-    lag=.5-.5*np.cos(w-.45); aL=arm_down(clav=4.6-3.4*br,abd=66.5-1.8*lag+1.0*sw,swing=3+1.6*np.sin(w-.7),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.1),curl=15+3*np.sin(w-1.4)); aR=arm_down(clav=4.6-3.4*br,abd=66.5-1.8*lag-1.0*sw,swing=3+1.6*np.sin(w-1.0),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.4),curl=15+3*np.sin(w-1.7))
+    lag=.5-.5*np.cos(w-.45); aL=arm_down(clav=9.8-3.6*br,abd=66.5-1.8*lag+1.0*sw,swing=3+1.6*np.sin(w-.7),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.1),curl=15+3*np.sin(w-1.4)); aR=arm_down(clav=9.8-3.6*br,abd=66.5-1.8*lag-1.0*sw,swing=3+1.6*np.sin(w-1.0),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.4),curl=15+3*np.sin(w-1.7))
     put_arm(p,aL,'L'); put_arm(p,aR,'R'); info=[]
     for S,g in(('L',1),('R',-1)): F=ry(g*YAW); info.append(leg_ik(p,S,np.array([g*STANCE,FOOT[1],FOOT[2]+.002]),F,pole=ry(g*YAW)@np.array([0,0,1.])))
     return p,info
@@ -63,17 +63,17 @@ def wave(t,T=3.):
     # 体：上げた手の反対側へわずかに重心を移し、頭を手のほうへかしげる
     p.t[0]=p.t[0]+[.0105*up,.0016*up+.0016*osc*osc-.002*ant,0]; p.set('hips',p.R['hips']@rz(1.2*up)@ry(1.5*up)); p.set('spine',rz(-.6*up+.7*osc)@p.R['spine']); p.set('chest',rz(-1.8*up+.9*o2)@ry(2.5*up)@p.R['chest']@rx(-1.2*up)); p.set('neck',rz(1.6*up)@p.R['neck']); p.set('head',rz(4.2*up-1.4*o2)@ry(-3.5*up)@rx(-1.5*up)@p.R['head'])
     # 右腕（鏡写しの左腕として計算する）。Tポーズから見た向きで、上腕は横やや上・少し前、前腕は上へ
-    a0=arm_down(clav=4.6,abd=66.5,swing=3+1.6*np.sin(-1.0),elbow=17+2.2*(.5-.5*np.cos(-.45)),hand=5+2*np.sin(-1.4),curl=15+3*np.sin(-1.7))
+    a0=arm_down(clav=9.8,abd=66.5,swing=3+1.6*np.sin(-1.0),elbow=17+2.2*(.5-.5*np.cos(-.45)),hand=5+2*np.sin(-1.4),curl=15+3*np.sin(-1.7))
     raise_=dict(shoulder=rz(9.),upperarm=ry(-24)@rz(5+2.0*osc)@rx(-28),forearm=rz(74-23*osc)@ry(-10)@rx(-26),hand=rz(6-13*o2)@rx(-34),fingers=rz(-3-4*o2),fingertips=rz(-5),thumb=ry(10)@rz(4))
     from scipy.spatial.transform import Rotation as Ro, Slerp
     def mixr(A,B,u): return Slerp([0,1],Ro.from_matrix([A,B]))(u).as_matrix()
     late=lambda d:ease(.05+d,.72+d*.4,t)*(1-ease(2.30-d*.3,2.95-d*.1,t))                                                         # ひじから先を少し先に畳み、手は遅れて開く
-    a={k:mixr(a0[k],raise_[k],dict(shoulder=late(0),upperarm=late(.02),forearm=late(-.03),hand=late(.10),fingers=late(.14),fingertips=late(.14),thumb=late(.14))[k]) for k in a0}; put_arm(p,a,'R')
-    L=arm_down(clav=4.6-1.0*up,abd=66.5-5*up-1.5*osc*.6,swing=3+1.6*np.sin(-.7)-3*up,elbow=17+2.2*(.5-.5*np.cos(-.45))+7*up,hand=5+2*np.sin(-1.1)+3*up,curl=15+3*np.sin(-1.4)); put_arm(p,L,'L')
+    a={k:mixr(a0[k],raise_[k],dict(shoulder=late(0),upperarm=late(.02),forearm=late(-.03),hand=late(.10),fingers=late(.14),fingertips=late(.14),thumb=late(.14))[k]) for k in a0}; put_arm(p,a,'R'); p.away['R']=late(0)
+    L=arm_down(clav=9.8-1.0*up,abd=66.5-5*up-1.5*osc*.6,swing=3+1.6*np.sin(-.7)-3*up,elbow=17+2.2*(.5-.5*np.cos(-.45))+7*up,hand=5+2*np.sin(-1.1)+3*up,curl=15+3*np.sin(-1.4)); put_arm(p,L,'L')
     for S,g in(('L',1),('R',-1)): F=ry(g*YAW); leg_ik(p,S,np.array([g*STANCE,FOOT[1],FOOT[2]+.002]),F,pole=ry(g*YAW)@np.array([0,0,1.]))
     return p,info
 # ---------------------------------------------------------------- 歩行（1.2 秒、その場）
-WK=dict(half=.122,stance=.60,width=.060,yaw=5.,strike=15.,off=-36.,lift=.030,zc=.010)
+WK=dict(half=.146,stance=.60,width=.060,yaw=5.,strike=15.,off=-36.,lift=.034,zc=.012)
 def foot_path(q):
     """q: その足が床に着いてからの位相 0..1。返り値：足首の位置（x なし）・足の傾き（つま先上げが +）・つま先の曲げ"""
     k=WK; v=2*k['half']/k['stance']; zf=lambda q:k['zc']+k['half']-v*q
@@ -87,16 +87,16 @@ def foot_path(q):
     ph=pitch(q)
     if q<k['stance']: a=planted(q,ph); return a,ph,max(0,-ph)
     s=(q-k['stance'])/(1-k['stance']); e=1e-4; A0=planted(k['stance'],k['off']); d0=(A0-planted(k['stance']-e,pitch(k['stance']-e)))/e*(1-k['stance']); A1=planted(0,k['strike']); d1=(planted(e,pitch(e))-A1)/e*(1-k['stance'])
-    H=(2*s**3-3*s**2+1)*A0+(s**3-2*s**2+s)*d0+(3*s**2-2*s**3)*A1+(s**3-s**2)*d1; H[1]+=k['lift']*np.sin(np.pi*s)**2*(1.15-.3*s); return H,ph,-k['off']*(1-ease(0,.38,s))
+    H=(2*s**3-3*s**2+1)*A0+(s**3-2*s**2+s)*d0+(3*s**2-2*s**3)*A1+(s**3-s**2)*d1; H[1]+=k['lift']*np.sin(np.pi*s)**2*(1.15-.3*s); return H,ph,-k['off']*(1-ease(.06,.55,s))
 def walk(t,T=1.2):
     p=Pose(); f=(t/T)%1; w=2*np.pi*f; k=WK; c,s=np.cos,np.sin
-    p.t[0]=[.0105*s(w-.30),-.0205-.0095*c(2*(w-.30)),.003*c(2*w)]                                                              # 体の上下は 1 周で 2 回。両足が着いた直後が一番低い
+    p.t[0]=[.0105*s(w-.30),-.0125-.0085*c(2*(w-.30)),.003*c(2*w)]                                                              # 体の上下は 1 周で 2 回。両足が着いた直後が一番低い
     p.set('hips',rx(2.0)@ry(-6.0*c(w-.10))@rz(2.6*s(w-.15))); p.set('spine',ry(5.0*c(w-.18))@rz(-2.0*s(w-.2))@rx(.5+.8*c(2*w-.6))); p.set('chest',ry(6.2*c(w-.28))@rz(-1.6*s(w-.3))@rx(-.6+1.0*c(2*w-.9))); p.t[IX['chest']]=[0,.0012*s(2*w),0]
     p.set('neck',ry(-2.6*c(w-.32))@rx(-1.0-1.0*c(2*w-1.2))); p.set('head',ry(-2.4*c(w-.42))@rz(1.3*s(w-.5))@rx(-1.0-1.6*c(2*w-1.6)))
     for S,g,o in(('L',1,0.),('R',-1,np.pi)):
         a=-c(w-o-.22); fw=max(a,0); el=-c(w-o-.62); clv=1.4*c(2*w-1.0)
-        put_arm(p,arm_down(clav=4.2+clv,abd=65.5-1.2*a,swing=5+25*a,elbow=26+12*el,hand=4+7*(-c(w-o-1.1)),curl=17+3*el,twist=0),S)
-        q=((f+o/(2*np.pi))%1); A,ph,toe=foot_path(q); A=A+[g*(k['width']+.012*np.sin(np.pi*np.clip((q-k['stance'])/(1-k['stance']),0,1))**2),0,0]; F=ry(g*k['yaw'])@rx(-ph); leg_ik(p,S,A,F,toe=-toe if False else -toe,pole=ry(g*k['yaw'])@np.array([0,0,1.]))
+        put_arm(p,arm_down(clav=9.4+clv,abd=65.5-1.2*a,swing=-2+24*a,elbow=21+12*el,hand=4+7*(-c(w-o-1.1)),curl=17+3*el,twist=0),S)
+        q=((f+o/(2*np.pi))%1); A,ph,toe=foot_path(q); A=A+[g*(k['width']+.012*np.sin(np.pi*np.clip((q-k['stance'])/(1-k['stance']),0,1))**2),0,0]; F=ry(g*k['yaw'])@rx(-ph); leg_ik(p,S,A,F,toe=-toe,pole=ry(g*k['yaw'])@np.array([0,0,1.]))
     return p,None
 ANIMS=dict(idle=(idle,4.0,True),wave=(wave,3.0,False),walk=(walk,1.2,True))
 # ---------------------------------------------------------------- スカートと髪（二次的な動き）
@@ -168,7 +168,7 @@ def simulate(name,V,w_i,w_w,L,N):
     sw=spring(np.stack([-Rv[:,0]*.75-A[:,2]*.022,-Rv[:,2]*.75+A[:,0]*.022,-dv[:,1]*.030],1),1.9,.24); bo=spring(-A[:,1:2]*.022,2.6,.28)
     for f,p in enumerate(P_):
         o=np.clip(bo[f,0],-.02,.14)
-        for S,g in(('L',1),('R',-1)): p.set(f'hair_{S}',rx(np.degrees(sw[f,0]))@rz(np.degrees(sw[f,1]+g*o))@rx(np.degrees(np.clip(g*-sw[f,2],-.12,.12)))@rx(np.degrees(o*.6)))
+        for S,g in(('L',1),('R',-1)): p.set(f'hair_{S}',rx(np.degrees(sw[f,0]))@rz(np.degrees(sw[f,1]+g*o))@rx(np.degrees(np.clip(g*-sw[f,2],-.12,.12)))@rx(np.degrees(o*.6))@rx(5*p.away[S]+HAIR_BASE)@rz(g*(7*p.away[S]+HAIR_BASE)))
     if not loop:                                                                                                                    # 始まりと終わりは待機の最初の姿とそろえる
         ref=REF_IDLE0
         if ref is not None:
@@ -178,7 +178,7 @@ def simulate(name,V,w_i,w_w,L,N):
                     if b.startswith(('skirt','hair')): p.R[b]=part(p.R[b]@ref[b].T,u)@ref[b]
     if loop: P_[-1]=P_[0]
     return ts,P_,need
-REF_IDLE0=None
+REF_IDLE0=None; HAIR_BASE=.8
 def all_anims(V,w_i,w_w,L,N):
     global REF_IDLE0; out={}
     for nm in('idle','wave','walk'):

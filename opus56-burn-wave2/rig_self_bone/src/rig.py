@@ -28,13 +28,15 @@ class Acc:
 def chain(u):
     """u: 0→1 を 親・半分の骨・子 の 3 つに分ける（なめらかに受け渡す）"""
     a=1-smooth(0,.5,u); c=smooth(.5,1,u); return a,1-a-c,c
-def torso(A,i,p):
-    """胴・肩・腕。身頃・襟・帯・飾りに共通"""
+def collar(A,i,p): torso(A,i,p,neck=True)
+def torso(A,i,p,neck=False):
+    """胴・肩・腕。身頃・帯・飾りに共通。襟（neck）は腕の重みを持たず、鎖骨の骨に少しだけ付いていく"""
     x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; L=p[:,0]>=0
     sp_=smooth(.665,.765,y); ch=smooth(.755,.865,y); core={'hips':1-sp_,'spine':sp_-ch*sp_,'chest':ch*sp_}
-    U=P('upperarm'); s=(x-U[0])*.968+(y-U[1])*.25; h=.036; a,b,c=chain((s+h)/(2*h)); a=np.where(x<.05,1,a);b=np.where(x<.05,0,b);c=np.where(x<.05,0,c)
-    cl=smooth(.018,.100,x)*smooth(.845,.925,y)                                         # 鎖骨の骨：肩の上のほうほど強い
-    F=P('forearm'); e,f,g=chain((x-F[0]+.034)/.068)
+    U=P('upperarm'); s=(x-U[0])+np.minimum(y-U[1],0)*.25-np.maximum(y-U[1],0)*.18; h=.034; a,b,c=chain((s+h)/(2*h))                    # 境目は脇から肩先へ斜めに通す
+    if neck: a,b,c=1+0*x,0*x,0*x
+    cl=smooth(.018,.100,x)*smooth(.845,.925,y)*(.75 if neck else 1)                         # 鎖骨の骨：肩の上のほうほど強い
+    F=P('forearm'); e,f,g=chain((x-F[0]+.039)/.078)
     for n,w in core.items(): A.add(i,n,w*(1-cl)*a)
     for S,m in(('L',L),('R',~L)):
         k=i[m]; A.add(k,f'shoulder_{S}',(cl*a)[m]); A.add(k,f'upperarm_half_{S}',b[m]); A.add(k,f'upperarm_{S}',(c*e)[m]); A.add(k,f'forearm_half_{S}',(c*f)[m]); A.add(k,f'forearm_{S}',(c*g)[m])
@@ -64,7 +66,7 @@ def head(A,i,p):
 def hair(A,i,p):
     x,y,z=p.T; r=smooth(1.075,.940,y); l=smooth(-.045,.045,x); A.add(i,'head',1-r); A.add(i,'hair_L',r*l); A.add(i,'hair_R',r*(1-l))
 def rigid(A,i,name): A.add(i,name,1.)
-KIND=dict(torso=['bodice','collar','sash','trims','trims1','trims2','cuffs'],glove=['gloves'],legs=['legs','bloomers','boots','boots1','bootcuffs'],skirt=['skirt','hem','flakes','flakes1','bows','bows1'],head=['skin'],hair=['hair','hair1'],top=['eyes','lashes','tiara','tiara1','bows2'])
+KIND=dict(collar=['collar'],torso=['bodice','sash','trims','trims1','trims2','cuffs'],glove=['gloves'],legs=['legs','bloomers','boots','boots1','bootcuffs'],skirt=['skirt','hem','flakes','flakes1','bows','bows1'],head=['skin'],hair=['hair','hair1'],top=['eyes','lashes','tiara','tiara1','bows2'])
 def raw_weights(V,L):
     A=Acc(len(V))
     for f,parts in KIND.items():

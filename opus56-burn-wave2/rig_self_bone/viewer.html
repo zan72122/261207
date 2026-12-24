@@ -51,17 +51,17 @@ function lch(L, C, H) {
 const Q = new URLSearchParams(location.search), canvas = document.getElementById('c'), note = document.getElementById('note');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: Q.has('shot') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
-const scene = new THREE.Scene(); scene.background = lch(.70, .055, 285);
-scene.add(new THREE.HemisphereLight(lch(.86, .055, 270), lch(.66, .060, 330), 1.75));                 // 空は寒色、地面からの照り返しは藤色
-const key = new THREE.DirectionalLight(lch(.95, .050, 75), 2.35); key.position.set(-1.5, 2.7, 2.6);      // 暖色のキーライト
+const scene = new THREE.Scene(); scene.background = lch(.74, .050, 285);
+scene.add(new THREE.HemisphereLight(lch(.93, .026, 275), lch(.78, .040, 340), 2.25));                 // 空は寒色、地面からの照り返しは藤色
+const key = new THREE.DirectionalLight(lch(.96, .032, 72), 2.05); key.position.set(-1.05, 3.1, 2.3);      // 暖色のキーライト
 key.target.position.set(0, .6, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -.0004; key.shadow.normalBias = .006;
 Object.assign(key.shadow.camera, { left: -.95, right: .95, top: .95, bottom: -.95, near: .5, far: 7 });
-const fill = new THREE.DirectionalLight(lch(.80, .070, 265), .55); fill.position.set(2.6, 1.3, 1.6);
-const rim = new THREE.DirectionalLight(lch(.88, .060, 300), .95); rim.position.set(1.2, 2.2, -2.8);
+const fill = new THREE.DirectionalLight(lch(.86, .045, 270), .60); fill.position.set(2.6, 1.3, 1.6);
+const rim = new THREE.DirectionalLight(lch(.90, .045, 300), 1.0); rim.position.set(1.2, 2.2, -2.8);
 scene.add(key, key.target, fill, rim);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: lch(.80, .040, 295), roughness: .95 })); floor.receiveShadow = true; scene.add(floor);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: lch(.84, .034, 300), roughness: .95 })); floor.receiveShadow = true; scene.add(floor);
 scene.fog = null;
 const camera = new THREE.PerspectiveCamera(24, 1, .05, 40), controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1; controls.maxDistance = 6; controls.maxPolarAngle = 1.62; controls.target.set(0, .60, 0);
