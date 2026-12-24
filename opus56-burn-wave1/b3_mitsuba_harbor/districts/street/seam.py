@@ -1,11 +1,11 @@
 """路面の継ぎ目の点検(監査 E3-901)。雪面・石畳・横道・広場・姫の雪面の、面が終わる縁を 1.5cm おきに調べ、縁のすぐ外(2mm)にある一番高い面との段差を測る。
 段差が 5mm を超える所は、縁の下があいて見える所。雪堤・縁石・地面に埋もれた縁は、外側の面の方が高いので数えない。
-seam.py [street.pkl] [--list]"""
+seam.py [street.pkl] [--list] | --solve street.pkl(縁の雪を足す前の版)"""
 import sys,os,pickle,collections;_d=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[_d,os.path.dirname(os.path.dirname(_d))]
 import numpy as np
 from core import out as O, terrain as T_
 LIM=.005;CELL=.25
-EDGE=('road_','lane','plaza','bank','litter','princess:snow')
+EDGE=('road_','lane0','lane1','lane2','lane3','lane4','lane5','lane6','lane7','lane8','lane9','plaza','bank','princess:snow')   # litter は針葉と小枝の散らばりで、面の縁ではない
 def tris(m): return np.asarray(m['V'],float)[np.asarray(m['F'],np.int64)]
 def surfaces(d):
     """[(名前, 三角)] 上を向いた面と、縁を隠す石の面"""
@@ -16,7 +16,7 @@ def surfaces(d):
     for i,g in enumerate(ground.build(cu,de)): R.append((f'ground{i}',tris(g)))
     o=[]
     for n,t in R:
-        c=t.mean(1);k=(np.abs(c[:,0]-T_.street_x(c[:,1]))<20)&(c[:,1]>-30)&(c[:,1]<208);k.any() and o.append((n,t[k]))
+        c=t.mean(1);k=(np.abs(c[:,0]-T_.street_x(c[:,1]))<22)&(c[:,1]>-30)&(c[:,1]<208);k.any() and o.append((n,t[k]))
     # 縁の近くにある、ほかの形(欄干の台、家の基礎、町の道など)も隠す面として数える
     E=np.concatenate([rim(t)[0][:,0,:2] for n,t in o if n.startswith(EDGE)]);key=lambda c:(np.floor(c[...,0]/CELL).astype(int)+4000)*20000+np.floor(c[...,1]/CELL).astype(int)+4000;K=np.unique(np.concatenate([key(E+np.array(a)*CELL) for a in((0,0),(1,0),(-1,0),(0,1),(0,-1))]));lo,hi=E.min(0)-1,E.max(0)+1;have={n for n,_ in R}
     def add(n,t):
@@ -60,6 +60,26 @@ def run(d):
         p,z,g=H(q);zm=np.full(len(P),-99.);np.maximum.at(zm,p,z);b=P[:,2]-zm;top=np.full(len(P),-1);k=z>=zm[p]-1e-9;top[p[k]]=g[k];tot[n]=(L.sum(),float(w[b>LIM].sum()));k=b>LIM
         rows+=[(n,N[a] if a>=0 else 'なし',*x,c,l) for a,x,c,l in zip(top[k],P[k],b[k],w[k])]
     return R,rows,tot
+FIX=os.path.join(_d,'seam_fix.pkl')
+def solve(d):
+    """向かい合う相手のない縁(道の端・雪堤のかたまり・波止場の上など)で、下があいて見える辺と、その深さ"""
+    R=surfaces(d);H=Height(R);F={}
+    for n,t in R:
+        if not n.startswith(EDGE) or n.startswith('princess'): continue
+        E,o,L=rim(t);m=np.maximum(1,np.ceil(L/.015).astype(int));r=np.repeat(np.arange(len(E)),m);f=(np.arange(m.sum())-np.repeat(np.cumsum(m)-m,m)+.5)/m[r];P=E[r,0]*(1-f[:,None])+E[r,1]*f[:,None];q=P.copy();q[:,:2]+=o[r]*.002;p,z,_=H(q);zm=np.full(len(P),-99.);np.maximum.at(zm,p,z);b=P[:,2]-zm;b[b>50]=.6;D=np.zeros(len(E));np.maximum.at(D,r,b);k=D>LIM
+        if k.any(): F[n]=(E[k].astype(np.float32),o[k],D[k]+.02)
+    pickle.dump(F,open(FIX,'wb'));print('雪を下ろす辺',{n:(len(a[0]),round(float(np.linalg.norm(np.diff(a[0],axis=1)[:,0],axis=1).sum()),2)) for n,a in F.items()})
+def apply(d):
+    """seam_fix.pkl の辺から、下の面の 2cm 下まで縦の雪の面を下ろす。今の形に同じ辺が無ければ足さずに数える"""
+    F=pickle.load(open(FIX,'rb')) if os.path.exists(FIX) else {};a=c=0
+    for n,(E,o,D) in F.items():
+        m=d['meshes'].get(n);c+=len(E)
+        if m is None: continue
+        key=lambda v:[tuple(x) for x in np.round(np.asarray(v,float)*2e4).astype(np.int64).tolist()];S_=set(key(m['V']));k=np.array([x in S_ and y in S_ for x,y in zip(key(E[:,0]),key(E[:,1]))]);E,o,D=E[k],o[k],D[k];a+=len(E)
+        if not len(E): continue
+        lo=E.copy();lo[...,2]-=D[:,None].astype(np.float32);w=np.cross(E[:,1]-E[:,0],lo[:,0]-E[:,0]);s=(w[:,:2]*o).sum(1)>0;V=np.stack([E[:,0],E[:,1],lo[:,1],lo[:,0]],1);i=np.arange(len(E))[:,None]*4;G=np.concatenate([np.where(s[:,None],i+[0,1,3],i+[0,3,1]),np.where(s[:,None],i+[1,2,3],i+[1,3,2])])+len(m['V']);j=max(range(len(m['mats'])),key=lambda q:(m['mats'][q].startswith('snow'),int((m['M']==q).sum())))
+        N=np.repeat(np.concatenate([o,0*o[:,:1]],1)[:,None],4,1);m.update(V=np.concatenate([m['V'],V.reshape(-1,3)]).astype(np.float32),N=np.concatenate([m['N'],N.reshape(-1,3)]).astype(np.float32),UV=np.concatenate([m['UV'],np.stack([V[...,0]+V[...,1],V[...,2]],-1).reshape(-1,2)]).astype(np.float32),F=np.concatenate([m['F'],G]).astype(np.uint32),M=np.concatenate([m['M'],np.full(len(G),j)]).astype(np.int32),R=np.concatenate([m['R'],np.full(len(G),.5)]).astype(np.float32))
+    return a,c
 def table(rows):
     """近い点を束ねて (縁, 外側の面, 長さ, 最大の段差, 範囲)"""
     from scipy.spatial import cKDTree
@@ -71,7 +91,9 @@ def table(rows):
         k=np.flatnonzero(l==c);u=P[k,0]-T_.street_x(P[k,1]);b=np.array([rows[i][5] for i in k]);j=k[b.argmax()];o.append((rows[j][0],collections.Counter(rows[i][1] for i in k).most_common(1)[0][0],round(sum(rows[i][6] for i in k),2),round(float(b.max())*1000,1),(round(float(u.min()),2),round(float(u.max()),2)),(round(float(P[k,1].min()),2),round(float(P[k,1].max()),2)),P[j].round(2).tolist()))
     return sorted(o,key=lambda r:-r[3])
 if __name__=='__main__':
-    import time;t=time.time();f=next((a for a in sys.argv[1:] if a[-4:]=='.pkl'),os.environ.get('STREET_BUILD',O.BUILD)+'/street.pkl');R,rows,tot=run(pickle.load(open(f,'rb')));Q=table(rows)
+    import time;t=time.time()
+    if '--solve' in sys.argv: solve(pickle.load(open([a for a in sys.argv[1:] if a[-4:]=='.pkl'][0],'rb')));sys.exit()
+    f=next((a for a in sys.argv[1:] if a[-4:]=='.pkl'),os.environ.get('STREET_BUILD',O.BUILD)+'/street.pkl');R,rows,tot=run(pickle.load(open(f,'rb')));Q=table(rows)
     print('縁の長さ計',round(sum(a for a,_ in tot.values()),1),'m 段差5mm超',round(sum(b for _,b in tot.values()),2),'m 箇所',len(Q),round(time.time()-t,1),'秒');G=collections.defaultdict(lambda:[0,0.,0.])
     for r in Q: g=G[r[0],r[1]];g[0]+=1;g[1]+=r[2];g[2]=max(g[2],r[3])
     for k,g in sorted(G.items(),key=lambda a:-a[1][2]): print(k,'箇所',g[0],'長さ',round(g[1],2),'最大',g[2],'mm')

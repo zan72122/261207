@@ -55,7 +55,7 @@ g2=MB(43);g2.sphere((X0+.18,-1.06,bz[0]+.062),.062,'x',40,26);g2.add(P.crystal_s
 # 欄干の手すりから下げた涙形の氷飾り(分散の虹)
 dr_=MB(44)
 for i,y in enumerate(np.arange(-1.55,2.3,.19)):
-    z=ZS(y)+1.0;x=ux(UB+.235,y);L=(.05,.075,.06)[i%3];st_.cyl((x,y,z+.02),(x,y,z-.045-.05*(i%3)),.0012,'silver',n=4);dr_.lathe([(.0004,-L),(L*.28,-L*.62),(L*.34,-L*.35),(L*.16,-L*.08),(.0006,0)],8,'x',M=trans(x,y,z-.045-.05*(i%3)),smooth=False,caps=False)
+    z=ZS(y)+1.0;x=ux(UB+.235,y);L=(.05,.075,.06)[i%3];pk_=[q for q in piers if abs(y-q)<.30];st_.cyl((x,y,ZS(pk_[0])+1.108 if pk_ else z+.02),(x,y,z-.045-.05*(i%3)),.0012,'silver',n=4);dr_.lathe([(.0004,-L),(L*.28,-L*.62),(L*.34,-L*.35),(L*.16,-L*.08),(.0006,0)],8,'x',M=trans(x,y,z-.045-.05*(i%3)),smooth=False,caps=False)
 o.special('drops','lead_crystal',dr_)
 part('glamp',lambda:P.lantern_small(300.,'oil','brass'));at('glamp',X0+.14,.16,bz[1],30,1.);put('glamp',4.9,10.5,yaw=30);put('glamp',-3.75,3.35,yaw=10)
 # 作りかけの灯籠: 桶とやかん(物語)
@@ -144,7 +144,7 @@ FC={0:('cloth_blue','brim'),1:('street_purple','fur'),2:('street_mustard','bobbl
 def furrim(m,A):
     """頭巾のふちに回す生成りの毛。顔と頭巾の境に沿う、太さの不ぞろいな輪"""
     g=np.random.default_rng(9);a=np.linspace(0,2*np.pi,30,endpoint=False);b=np.linspace(0,2*np.pi,8,endpoint=False);r=.0205*(1+g.uniform(-.24,.30,(30,8)));c,s=np.cos(a)[:,None],np.sin(a)[:,None];o=1+0*r
-    V=np.stack([(.086+r*np.cos(b))*c,-.046-.010*s*o+r*np.sin(b),1.607+(.104+r*np.cos(b))*s],-1);m.grid(np.concatenate([V,V[:1]])[:,[0,1,2,3,4,5,6,7,0]],'cloth_cream',M=A,r=.5)
+    V=np.stack([(.086+r*np.cos(b))*c,-.046-.010*s*o+r*np.sin(b),1.607+(.104+r*np.cos(b))*s],-1);m.grid(np.concatenate([V,V[:1]])[::-1][:,[0,1,2,3,4,5,6,7,0]],'cloth_cream',M=A,r=.5)
 def grip(m,c,h):
     """手が体の脇に下がる姿勢の灯籠: 柄を灯籠の横へ回し、握った手の中を通す"""
     v=h-np.array(c[:2]);L=np.linalg.norm(v);v=v/L;m.tube(spline([(c[0]+v[0]*q,c[1]+v[1]*q,c[2]+w) for q,w in((0,.166),(.045,.186),(L*.98,.145),(L*1.02,.07),(L*.98,-.02),(.066,-.080))],16),.0065,'iron',n=6)

@@ -83,6 +83,7 @@ F=RD.Field(doors=doors,lamps=lamps,prints=PR,key=KP);p=SS.PATCH;hole=(p[0]+.03,p
 rg=[('a0',W0,6.35,-8.6,-3.6,.085,.085,None),('a1',W0,-1.87,-3.6,8.,.026,.031,None),('a2',2.57,6.35,-3.6,8.,(.046,.029,2.6,3.7),.032,None),('a3',W0,-1.87,8.,17.,.036,.040,None),('a4',2.57,6.35,8.,17.,.040,.042,None),('a5',W0,6.35,17.,24.6,.056,.066,None),('a6',W0,6.35,24.6,34.,.068,.080,None),('a7',W0,6.35,34.,44.,.075,.095,None),('b0',-6.35,6.35,44.,60.,.095,.12,None),*[(f'b{i}{q}',a_,b_,y0,y1,rx,ry,None) for i,(y0,y1) in enumerate(((60.,100.),(100.,140.)),1) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.16,.080,2.4,5.0),.13),('c',-2.62,2.62,.08,.17),('e',2.5,6.35,(.16,.080,2.4,5.0),.13))],*[(f'b3{q}',a_,b_,140.,204.4,rx,ry,None) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.18,.12,2.4,5.0),.18),('c',-2.62,2.62,.08,.30),('e',2.5,6.35,(.18,.12,2.4,5.0),.18))],('s6',-6.35,6.35,-27.,-8.6,.13,.14,None)]
 KEY=repr((doors,lamps,PR))
 for n,u0,u1,y0,y1,rx,ry,h in rg: o.mesh('road_'+n,cached('road'+repr((n,u0,u1,y0,y1,rx,ry,h))+KEY,lambda:RD.grid(F,u0,u1,y0,y1,rx,ry,h,rim=.35 if max(abs(u0),abs(u1))>6 else 0,coarse_tex=y0>=34 or y0<-20),('road.py',)))
+import joint as JT;log('路面の継ぎ目合わせ: 直す前の段差(mm)',JT.roads({r_[0]:o.d['meshes']['road_'+r_[0]] for r_ in rg}))
 # パッチの上下(y<-3.6 は a0、y=17 は a5 が受ける)。x -1.87..2.57 の帯は princess 担当で空ける
 nc=0
 for u0,u1,y0,y1,l in((-4.5,-1.9,-8.,24.4,5),(2.4,4.4,-8.,24.4,5),(-4.5,4.5,24.4,34.,3)):
@@ -129,7 +130,7 @@ for k,p in o.d['protos'].items():
 for k in [k for k in o.d['protos'] if not o.d['inst'].get(k)]: log('未使用の複製元を除く',k);o.d['protos'].pop(k);o.d['inst'].pop(k,None)
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
-import stand as SD;log('人の立ち直し(当てた数, 用意した数)',SD.apply(o.d));log('固有三角',tr,'灯り(束ね前)',nl);o.save();log('完')
+tr0=sum(len(m['F']) for m in o.d['meshes'].values());import seam as SE;log('面の縁の下の雪(足した辺, 用意した辺)',SE.apply(o.d));import stand as SD;log('人の立ち直し(当てた数, 用意した数)',SD.apply(o.d));log('固有三角',sum(len(m['F']) for m in o.d['meshes'].values())+tr-tr0,'灯り(束ね前)',nl);o.save();log('完')
 import glob
 for f in glob.glob(f'{O.BUILD}/street_c_*.pkl'):   # 今回使わなかった自区画のキャッシュを消す
     if os.path.getmtime(f)<t0-5: os.remove(f)

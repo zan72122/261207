@@ -67,6 +67,7 @@ def extra(name):
     elif name=='hoist': m.cyl((-.16,-1.72,8.35),(.16,-1.72,8.35),.016,I,n=6)
     elif name=='well': m.tube([(.21-.130*np.cos(t),-.06,1.085+.075*np.sin(t)) for t in np.linspace(0,PI,9)],.006,I,n=4);m.cyl((.21,-.06,1.15),(.21,-.06,1.13),.012,'rope',n=5)
     elif name=='ftree': m.cyl((0,0,7.7),(0,.0,8.50),.022,'bark',r1=.014,n=5);m.cyl((0,.0,8.50),(0,.06,8.50),.014,I,n=4)
+    elif name=='h_bakery': m.cyl((-2.968,.2,2.812),(-2.968,.2,2.884),.003,I,n=4,caps=False)   # 左端の吊りパンの綱を灯りの桟へ(E3-902)
     else: return None
     return m
 def _solid(name): return name[:7]=='snowman'   # 本体が雪の物は雪も本体に数える
