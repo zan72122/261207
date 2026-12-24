@@ -48,9 +48,9 @@ const depth=(f,n,M,o)=>{g.bindFramebuffer(36160,f);g.viewport(0,0,n,n);g.enable(
 const read=(b,i,w)=>{g.bindFramebuffer(36160,b.f);g.readBuffer(36064+i);let a=new Float32Array(w*w*4);g.readPixels(0,0,w,w,6408,5126,a);return a};
 // ---- 過程 t: 太陽の移動・灯・影の先端 ----
 let t=.9,S0,sunC,uM=[],haze=0;
-const sunDir=t=>{let e=mix(50,12.5,t**.8)*PI/180,a=mix(238,199,t)*PI/180;return[cos(a)*cos(e),sin(e),-sin(a)*cos(e)]};
+const sunDir=t=>{let e=mix(62,12.5,t**.8)*PI/180,a=mix(238,199,t)*PI/180;return[cos(a)*cos(e),sin(e),-sin(a)*cos(e)]};
 const tip=t=>{let d=sunDir(t),k=TWH/d[1];return[TWX-d[0]*k,TWZ-d[2]*k,atan2(-d[2],-d[0]),t]};
-const setT=v=>{t=v;S0=sunDir(t);sunC=lch(.93-.08*t,.045+.085*t,84-22*t).map(v=>v*mix(4.2,4.6,t));uM=[.02,.1,.18,.26,.34,.42].flatMap(tip);
+const setT=v=>{t=v;S0=sunDir(t);sunC=lch(.93-.08*t,.045+.085*t,84-22*t).map(v=>v*mix(4.2,4.6,t));uM=MT.flatMap(tip);
   dd.map(d=>{g.deleteVertexArray(d[0]);g.deleteBuffer(d[7])});let o=inst.slice();o.map((_,i)=>inst[i]=[]);dyn.map(f=>f(t));while(o.length<inst.length)o.push([]);dd=up_(inst);o.map((v,i)=>inst[i]=v)};
 const dyn=[];                                                   // 時間で動く部品（針・水滴）
 // ---- 1フレーム ----

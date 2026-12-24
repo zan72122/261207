@@ -51,7 +51,8 @@ void main(){
     for(int i=0;i<6;i++){vec4 M=uM[i];if(M.w>uT||M.w<=0.)continue;vec2 d=vP.xz-M.xy,v=vec2(cos(M.z),sin(M.z));d=vec2(dot(d,v),dot(d,vec2(-v.y,v.x)));
       float l=min(min(abs(length(d)-.55),length(vec2(max(abs(d.x)-1.1,0.),d.y))),length(vec2(d.x,max(abs(d.y)-.8,0.))));          // 白墨の丸十字
       l=min(l,length(vec2(max(d.x,0.)+max(-d.x-4.,0.),abs(d.y)+d.x*.18)));                                                        // 尖塔の輪郭
-      c=mix(c,vec3(.78,.74,.80),sm(.05,.02,l)*sm(.25,.55,ns(vP*24.))*(1.-.7*a.x));}}
+      if(i>0){vec2 A=uM[i-1].xy,E=M.xy-A;float z=clamp(dot(vP.xz-A,E)/dot(E,E),0.,1.);l=min(l,length(vP.xz-A-E*z)+.3*step(.6,fract(z*7.)));}                      // 先端の道筋(破線)
+      c=mix(c,vec3(.80,.76,.80),sm(.10,.04,l)*sm(.2,.5,ns(vP*24.))*(1.-.6*a.x));}}
   // 高さ勾配から法線を曲げる（Mikkelsen）
   vec3 x=dFdx(vP),y=dFdy(vP),X=cross(y,N),Y=cross(N,x);float d=dot(x,X);N=normalize(abs(d)*N-sign(d)*(dFdx(h)*X+dFdy(h)*Y)*sm(.6,.03,px/(.2+abs(h)*9.)));
   if((k==8||k==9||k==12||k==14)&&dot(N,vP-uE)>0.)N=-N;
