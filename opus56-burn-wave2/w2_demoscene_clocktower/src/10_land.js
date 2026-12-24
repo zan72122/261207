@@ -13,7 +13,7 @@ const hy=(x,z)=>{let r=hypot(x,z),k=max(0,1-32/(r+.01)),s=up(x,z),u=s*k,h=u>0?62
   // 川床。岸壁のある区間(流れ方向 -220..56)は切り立ち、その外はなだらかな土手。半径1.1km より先は丘の下へ消える
   let g=ss(138,170,abs(al(x,z)+82))*9;return mix(WY-4,max(h,-18),ss(23-g/2-max(0,r-300)*.015,25.5+g,d))};
 // 地形メッシュ: 極座標格子（近くは細かく遠くは粗い）
-const land=()=>P(mk(grid(420,600,(u,v)=>{let a=v*2*PI,r=31.6+(u*26)**2+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37,0,0,0);
+const land=()=>P(mk(grid(420,600,(u,v)=>{let a=v*2*PI,r=31.6+(u*26)**2+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37);
 // 折れ線 q=[[x,z],...] を滑らかに通る点（Catmull-Rom）
 const spl=(q,u)=>{let n=q.length-1,i=min(floor(u*n),n-1),t=u*n-i,g=k=>q[clamp(k,0,n)];return[0,1].map(j=>{let a=g(i-1)[j],b=g(i)[j],c=g(i+1)[j],d=g(i+2)[j];
   return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))})};
@@ -21,7 +21,7 @@ const edge=[], wayQ=[], roads=[];                                               
 // 道: 幅 w の帯を地形に沿わせて掃引し、両縁に縁石。side(x,y,z,向き,i) を両側で呼ぶ
 const way=(q,w,side,gap=12)=>{let L=0,p=spl(q,0),N;J(60,i=>{let c=spl(q,(i+1)/60);L+=hypot(c[0]-p[0],c[1]-p[1]);p=c});N=ceil(L/2);roads.push([q,L]);                      // 道の長さ L を道の番号として使う
   let at=(u,o)=>{let a=spl(q,u),b=spl(q,u+.004),c=spl(q,u-.004),x=b[0]-c[0],z=b[1]-c[1],l=hypot(x,z)||1;return[a[0]-z/l*o,a[1]+x/l*o,atan2(x,z)]};
-  P(mk(grid(N,6,(u,v)=>{let c=at(u,clamp(v*1.5-.75,-.5,.5)*w);return[c[0],hy(c[0],c[1])+.12-!(v%1)*.4,c[1],1]}),-1),37,0,0,0);
+  P(mk(grid(N,6,(u,v)=>{let c=at(u,clamp(v*1.5-.75,-.5,.5)*w);return[c[0],hy(c[0],c[1])+.12-!(v%1)*.4,c[1],1]}),-1),37);
   J(N,i=>{wayQ.push([...at((i+.5)/N,0),w/2,L]);[-1,1].map(s=>{let[a,b]=at(i/N,s*w/2),[c,d]=at((i+1)/N,s*w/2);edge.push([(a+c)/2,(b+d)/2,atan2(c-a,d-b),hypot(a-c,b-d),L,hy(a,b)-hy(c,d)])})});
   side&&todo.push(()=>todo.push(()=>J(floor(L/gap),i=>[-1,1].map(s=>{let u=(i+.5)/floor(L/gap),c=at(u,s*w/2);side(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,i,s)}))));return[at,L]};
 // 縁石は全ての道が決まってから置く（交差する道の上は省く）
