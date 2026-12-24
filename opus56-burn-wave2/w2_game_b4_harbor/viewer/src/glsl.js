@@ -6,12 +6,13 @@ export const U = {
   uTime: { value: 0 }, uP: { value: 0 }, uDay: { value: 0 }, uSunK: { value: .05 }, uSkyT: { value: new THREE.Vector3(.3, .4, .6) }, uFest: { value: 0 },
   tState: { value: null }, tMot: { value: null }, tSky: { value: null }, tRefD: { value: null }, tRefL: { value: null }, tFarD: { value: null }, tFarL: { value: null }, tStL: { value: null }, tStN: { value: null },
   uAmb: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.4, .4, .5)) }, uSun: { value: SUN }, uSunC: { value: lightcol(.085, 64, 2.02) }, uLampC: { value: new THREE.Vector3(1.654, .877, .294) },
+  uWv: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uWvC: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uMg: { value: new THREE.Vector4(0, 0, 0, 0) }, uMgC: { value: new THREE.Vector3(1, .5, .5) }, uHold: { value: 0 },
   uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
 };
 const v3 = c => `vec3(${c.x.toFixed(5)},${c.y.toFixed(5)},${c.z.toFixed(5)})`;
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uP,uDay,uSunK,uFest; uniform vec3 uSkyT,uSun,uSunC,uLampC,uAmb[6]; uniform sampler2D tState,tMot,tSky,tRefD,tRefL,tFarD,tFarL,tStL,tStN; uniform vec4 uHero;
+uniform float uTime,uP,uDay,uSunK,uFest; uniform vec3 uSkyT,uSun,uSunC,uLampC,uAmb[6]; uniform sampler2D tState,tMot,tSky,tRefD,tRefL,tFarD,tFarL,tStL,tStN; uniform vec4 uHero;uniform vec4 uWv[2],uMg;uniform vec3 uWvC[2],uMgC;uniform float uHold;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);} vec3 dec(vec3 c,float s){return pow(c,vec3(2.2))*s;}
 float hash1(float n){return fract(sin(n*127.1)*43758.5453);} float hash2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -27,6 +28,12 @@ vec3 hazeCol(vec3 d){vec3 q=normalize(vec3(d.x,max(.035,d.y*.35+.03),d.z));retur
 vec3 haze(vec3 c,vec3 w){vec3 r=w-cameraPosition;float t=length(r);if(t<92.)return c;vec3 d=r/t;float y0=max(0.,cameraPosition.y),H=1100.;float I=abs(d.y)<1e-3?exp(-y0/H)*t:H*abs(exp(-y0/H)-exp(-max(0.,cameraPosition.y+d.y*t)/H))/abs(d.y);I=max(0.,I-90.);vec3 Tr=exp(-vec3(.80,1.,1.28)*I*(.5/5200.));return c*Tr+hazeCol(d)*(1.-Tr);}
 // what a shiny surface sees: painted surroundings by day plus their lamps
 vec3 envRef(vec3 d,float lod){vec2 uv=panoUV(d,-6.,45.);vec3 lo=dec(textureLod(tRefD,uv,lod).rgb,2.5)*uSkyT+dec(textureLod(tRefL,uv,max(0.,lod-1.)).rgb,3.)*uP;vec3 hi=skyTex(d,lod)*uSkyT;return mix(lo,hi,smoothstep(.55,.69,d.y));}
+// two rings of light that can run over the whole country at once (0: the church bell, 1: the muff): centre x z, radius, strength
+vec3 wave(vec3 w,float tail){vec3 o=vec3(0.);for(int i=0;i<2;i++)if(uWv[i].w>0.){float R=uWv[i].z,x=(R-length(w.xz-uWv[i].xy))/(1.2+.11*R);o+=uWvC[i]*uWv[i].w*(x<0.?exp(-x*x*9.):exp(-x*tail));}return o;}
+vec3 wave(vec3 w){return wave(w,1.7);}
+bool waving(){return uWv[0].w+uWv[1].w>0.;}
+// the light that shines out of the muff
+vec3 muffL(vec3 w,vec3 n,float wrap){vec3 d=uMg.xyz-w;float r2=dot(d,d);return uMgC*uMg.w*max(0.,(dot(n,d)/sqrt(r2)+wrap)/(1.+wrap))/(r2+.07);}
 float stateOf(float id){return texelFetch(tState,ivec2(int(id+.5),0),0).r;}
 `;
 export const consts = { v3 };
@@ -55,8 +62,8 @@ vec3 bumpN(vec3 n,float h,float k){vec3 px=dFdx(vW),py=dFdy(vW);vec3 r1=cross(py
 void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); vec3 V=cameraPosition-vW; float dist=length(V); V/=dist; if(dot(n,V)<0.&&(m==17||m==18))n=-n; vec3 alb=vAlb; float snow=vX.y,near=1.-smoothstep(14.,46.,dist); vec3 em=vec3(0.),add=vec3(0.); float fw=max(length(dFdx(vUv)),length(dFdy(vUv)))+1e-5;
   if(m==13){ // a window: dark glass by day, a warm room behind curtains when lit
     float r=vAlb.x,st=vAlb.y,r2=fract(r*17.31),r3=fract(r*5.77); vec2 q=vUv; vec3 e=mix(uLampC*vec3(1.,1.06,1.25),uLampC*vec3(1.05,.92,.72),r)*(.55+.9*r2)*.62; float cw=.16+.12*r3; float cur=smoothstep(cw,cw-.05,min(q.x,1.-q.x)-.03*sin(q.y*9.+r*20.))*step(.25,r2); float sill=smoothstep(.16,.10,q.y)*.55*step(.4,r3); float lampG=exp(-6.*dot(q-vec2(.5,.62),q-vec2(.5,.62))); vec3 room=e*(.55+.85*lampG)*(1.-.45*cur)*(1.-sill);
-    float fl=1.+.06*sin(uTime*(2.+3.*r)+r*50.); em=room*clamp(es,.35,3.)*lit*fl*1.05; vec3 R=reflect(-V,n);R.y=abs(R.y); float F=.05+.6*pow(1.-sat(dot(n,V)),4.); em+=envRef(R,3.)*F*(1.-.6*lit)*.8+${C(.24, .035, 262)}*(vAmb*.9+.02)*(1.-lit); oC=vec4(haze(em,vW),1.);return; }
-  if(m==14){ vec3 c=vAlb/max(1e-3,max(vAlb.r,max(vAlb.g,vAlb.b))); float fl=1.+.10*sin(uTime*5.+vW.x*9.+vW.z*7.)*sin(uTime*2.3+vW.y*11.); float k=min(es,14.); vec3 L=vAmb+uSunC*(uSunK*vX.x*sat(dot(n,uSun)))/PI+vLamp*.4; em=c*k*lit*fl+mix(${C(.86, .03, 80)},c,.35)*L*.55; oC=vec4(haze(em,vW),1.);return; }
+    float fl=1.+.06*sin(uTime*(2.+3.*r)+r*50.); em=room*clamp(es,.35,3.)*lit*fl*(1.05+.5*uHold); vec3 R=reflect(-V,n);R.y=abs(R.y); float F=.05+.6*pow(1.-sat(dot(n,V)),4.); em+=envRef(R,3.)*F*(1.-.6*lit)*.8+${C(.24, .035, 262)}*(vAmb*.9+.02)*(1.-lit);if(waving())em+=wave(vW)*(.16+.5*lit); oC=vec4(haze(em,vW),1.);return; }
+  if(m==14){ vec3 c=vAlb/max(1e-3,max(vAlb.r,max(vAlb.g,vAlb.b))); float fl=1.+.10*sin(uTime*5.+vW.x*9.+vW.z*7.)*sin(uTime*2.3+vW.y*11.); float k=min(es,14.); vec3 L=vAmb+uSunC*(uSunK*vX.x*sat(dot(n,uSun)))/PI+vLamp*.4; em=c*k*lit*fl*(1.+.6*uHold)+mix(${C(.86, .03, 80)},c,.35)*L*.55;if(waving())em+=c*wave(vW)*.6; oC=vec4(haze(em,vW),1.);return; }
   float det=1.; vec3 ambK=vec3(0.);
   if(m==22){ // the paved street: the chart measured from the full model says where stone shows, where snow lies and how it leans
     vec2 q=(vW.xz-vec2(-9.4,-70.))/vec2(15.1,84.);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float l=texture(tStL,q).r,hx=clamp(q.x,.002,.998)*.5;vec2 a=vec2(texture(tStN,vec2(hx,q.y)).r,texture(tStN,vec2(.5+hx,q.y)).r)*2.-1.;a*=1.3;vec3 tn=normalize(vec3(a.x,sqrt(max(.02,1.-dot(a,a))),a.y));
@@ -75,6 +82,7 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   float snowy=(m==1||m==2)?1.:snow*.8;
   if(snowy>.3&&near>.01){float h=vnoise3(vW*5.)*.03+vnoise3(vW*17.)*.008+(m==2?vnoise3(vW*31.)*.006:0.);n=bumpN(n,h*near*snowy,.55);}
   float ns=dot(n,uSun); vec3 sunL=uSunC*uSunK*vX.x/PI; float slope=dot(n,normalize(vN)); vec3 L=vAmb*(ambK.y>0.?mix(vec3(1.),ambK,1.15):vec3(.75+.25*slope))+sunL*max(0.,m==17?ns*.5+.5:(snowy>.5?(ns+.18)/1.18:ns))+vLamp*(.7+.3*slope);
+  if(uMg.w>.001)L+=muffL(vW,n,.25);
   if(uDoor>.5)L+=(1.-sat(vAmb.g*5.))*(ambient(n)*.22+uLampC*lit*.20); // the inner side of an open door
   // soft shade under the princess
   {vec2 q=vW.xz-uHero.xz;float d=length(q);float h=vW.y-uHero.y;if(h<.5&&h>-.3){float s=1.-.62*uHero.w*exp(-pow(d/.47,2.)*1.1)*step(.3,vN.y);L*=mix(vec3(1.),vec3(s,s*1.01,s*1.03),1.);}}
@@ -87,12 +95,13 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   else if((m==7||m==22)&&near>.05){float F=.03+.22*pow(1.-nv,4.);c+=envRef(vec3(R.x,abs(R.y)+.05,R.z),4.)*F*near*.55*sat(vAmb.g*2.5);}
   else if(m==12){float F=.05+.6*pow(1.-nv,4.);c=c*.3+envRef(R,2.)*F;}
   if(es>.02)c+=mix(vAlb,uLampC*.6,.8)*es*lit*(1.+.06*sin(uTime*4.+vW.x*3.+vW.z*5.));
+  if(waving())c+=wave(vW)*(alb*.62+.03);
   oC=vec4(haze(c,vW),1.); }`
 });
 // ---------------------------------------------------------------- the far country: real relief carrying the painted light
 export const farMat = () => mat({
   vs: `out vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fs: /* glsl */`in vec3 vW;void main(){vec3 d=normalize(vW-vec3(0.,3.,-27.));vec2 uv=panoUV(d,-6.,45.);vec2 gx=dFdx(uv),gy=dFdy(uv);if(abs(gx.x)>.5)gx=vec2(0.);if(abs(gy.x)>.5)gy=vec2(0.);vec3 c=dec(textureGrad(tFarD,uv,gx,gy).rgb,2.5)*uSkyT*mix(vec3(1.),vec3(1.05,1.,.95),uDay);float tw=.85+.15*sin(uTime*3.+uv.x*4000.);c+=dec(textureGrad(tFarL,uv,gx,gy).rgb,3.)*uP*tw*1.15;oC=vec4(c,1.);}`
+  fs: /* glsl */`in vec3 vW;void main(){vec3 d=normalize(vW-vec3(0.,3.,-27.));vec2 uv=panoUV(d,-6.,45.);vec2 gx=dFdx(uv),gy=dFdy(uv);if(abs(gx.x)>.5)gx=vec2(0.);if(abs(gy.x)>.5)gy=vec2(0.);vec3 c=dec(textureGrad(tFarD,uv,gx,gy).rgb,2.5)*uSkyT*mix(vec3(1.),vec3(1.05,1.,.95),uDay);float tw=.85+.15*sin(uTime*3.+uv.x*4000.);c+=dec(textureGrad(tFarL,uv,gx,gy).rgb,3.)*uP*tw*1.15*(1.+.5*uHold);if(waving()){vec3 k=wave(vW,.55);c+=k*(c*2.6+.05);}oC=vec4(c,1.);}`
 });
 // ---------------------------------------------------------------- sky dome, sun and moon
 export const skyMat = () => mat({
@@ -110,5 +119,5 @@ export const seaMat = () => mat({
   fs: /* glsl */`in vec3 vW;
  vec2 wv(vec2 p,float t){vec2 g=vec2(0.);float a=1.;vec2 q=p;for(int i=0;i<4;i++){float an=float(i)*2.1+.4;vec2 d=vec2(cos(an),sin(an));float f=.55*pow(1.9,float(i));float ph=dot(q,d)*f+t*(.7+.35*float(i))+3.*vnoise(q*.23*pow(1.6,float(i))+float(i)*7.);g+=d*cos(ph)*a*.5;a*=.72;}return g;}
  void main(){vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;float k=1./(1.+dist*.012);vec2 g=wv(vW.xz,uTime)*.075*k;vec3 n=normalize(vec3(-g.x,1.,-g.y));float nv=sat(dot(n,V));float F=.02+.98*pow(1.-nv,5.);F=mix(F,.55,smoothstep(150.,1500.,dist)*.5);vec3 R=reflect(-V,n);R.y=abs(R.y)+.004;vec3 q=vW+R*(140.)-vec3(60.,1.,-60.);vec3 rd=normalize(mix(q,R*200.,smoothstep(100.,500.,dist)));rd.y=max(rd.y,.012);float lod=clamp(1.+log2(1.+dist*.02),1.,4.);vec3 rf=envRef(rd,lod);rf+=dec(textureLod(tRefL,panoUV(normalize(vec3(rd.x,rd.y*.45+.01,rd.z)),-6.,45.),lod).rgb,3.)*uP*.9;
- vec3 deep=${C(.34, .06, 235)}*uAmb[0]*uSkyT*.55;vec3 c=mix(deep,rf,F);vec3 h=normalize(V+uSun);c+=uSunC*uSunK*(pow(sat(dot(n,h)),420.)*9.+pow(sat(dot(n,h)),60.)*.18);oC=vec4(haze(c,vW),1.);}`
+ vec3 deep=${C(.34, .06, 235)}*uAmb[0]*uSkyT*.55;vec3 c=mix(deep,rf,F);vec3 h=normalize(V+uSun);c+=uSunC*uSunK*(pow(sat(dot(n,h)),420.)*9.+pow(sat(dot(n,h)),60.)*.18);if(waving())c+=wave(vW)*(.05+.35*F+.45*sat(g.x*9.+g.y*5.));oC=vec4(haze(c,vW),1.);}`
 });
