@@ -26,7 +26,7 @@ void buildWest(){World&W=*gW;auto&M=W.M;M.prefix="westmills";lineBearings("west-
   // they were told that the big wheel would fill this pool by ten past ten: neighbours with pails wait where the dry aqueduct ends
   for(int i=0;i<7;i++){vec2 p=F.P(56.5f+(i%3)*1.2f,-19.8f-(i/3)*1.3f-(i%2)*.4f);person(p.x,p.y,F.yaw()+(i==2?PI:.3f*(i-3)),i+2,i==3?4:i==5?2:0);}{vec2 p=F.P(55.4f,-22.5f);W.place(prop("bucketrow"),at(p.x,p.y,F.yaw()),vec4());}
   for(auto r:rows("west.person")){vec2 p=F.P((*r)[0],(*r)[1]);person(p.x,p.y,F.yaw()+(*r)[2],(int)(*r)[3],(int)(*r)[4]);}
-  relax(-239,-199,-96,45,40);
+  relax(-239,-199,-96,45,40);reserveWays(true);
   int m=0;for(auto r:rows("west.road"))road(lanePts("west.road",m++),(*r)[r->v.size()-1]);
   int n=0;for(auto r:rows("west.village")){(void)r;auto ln=lanePts("west.village",n);village("westmills.village."+std::to_string(n),ln,2.6f,B.h1,40+n,1.4f,1.2f,40,2);n++;}
 }
