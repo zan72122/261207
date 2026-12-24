@@ -1,9 +1,23 @@
 # PROGRESS — viewer/cpp_series/s05_star_observatory
 
-- 12-24 19:15 UTC 調査開始。元作品(origin/claude/vigilant-mayer-tjm5zf)と先行例(viewer/tsumugi は claude/kind-ride-fl794g、viewer/threejs は claude/vigilant-keller-tjh43q)を確認
-- 判断: 元フォルダは git archive で一時領域に取り出して読むだけにする(この作業ブランチには元フォルダ自体を置かない)
-- 判断: 形は元の C++ の場面構築コードを実行して取り出し、光は頂点ごとに焼き込む
-- 12-24 20:05 UTC 1回目の書き出し(257万三角形・23MB)。非有限の頂点と削減不足を直して焼き直し中
-- 12-24 21:00 UTC ビューワー表示を確認(コンソールエラー0)。目が黒い・髪・ドレスの暗さを修正、残りの三角形超過を削減して焼き直し中
-- 12-24 20:05 UTC 1回目の書き出し(257万三角形・23MB)。非有限の頂点と削減不足を直して焼き直し中
-- 12-24 21:00 UTC ビューワー表示を確認(コンソールエラー0)。目が黒い・髪・ドレスの暗さを修正、残りの三角形超過を削減して焼き直し中
+- [x] 元の作品と先行例の調査（元は claude/vigilant-mayer-tjm5zf。viewer/tsumugi は claude/kind-ride-fl794g、viewer/threejs は claude/vigilant-keller-tjh43q）
+- [x] 書き出しと焼き込みの道具（tools/）
+- [x] scene.glb（1,992,478 三角形、約 22.6 MB）
+- [x] ビューワー（index.html）
+- [x] 確認と比較（compare/）
+- [x] CONVERSION.md / DECISIONS.md / README.md
+
+## 確認方法と結果（12-24 UTC）
+- GLB の検査: `node tools/validate.cjs`（glTF Validator）→ エラー 0、警告 0（情報 246 件は、検査器が未対応の拡張と、そのために未使用と見える項目）
+- 表示: `node tools/shot.mjs`（ソフトウェア描画の Chromium。three.js は CDN の代わりに同じ 0.170.0 を手元から供給）→ 全景・プリンセス・顔・瓶・星くず・望遠鏡の 6 視点で読み込み成功、コンソールエラー 0
+- 操作: `node tools/controls.mjs` → マウスとタッチの両方で回転・拡大縮小・移動 OK、エラー 0
+- 元の shots/ との並置を目視（compare/）。顔・瓶・ドレス寄りは近い。全景は元より暗く、髪は元より粗い（CONVERSION.md）
+
+## 判断の記録
+- 元フォルダは git archive で一時領域に取り出して読むだけ（変更していない）
+- 形は元の C++ の場面構築コードを実行して取り出し、光は頂点ごとに焼き込む
+- 作業ブランチは claude/peaceful-johnson-08mcmq（このセッションの指定。main には反映していない）
+
+未確認: 実機の速度と見た目、CDN からの実読み込み、GitHub Pages 上の動作。
+
+(スカートの欠けを直して焼き直し中)

@@ -46,9 +46,9 @@ def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e
 def compact(I, *attrs):
     used, inv = np.unique(I, return_inverse=True)
     return inv.reshape(-1, 3).astype(np.uint32), [a[used] for a in attrs]
-def weld(P, N, C, I):
+def weld(P, N, C, I, by_color=True):
     """同じ位置・近い法線・同じ色の頂点をまとめる（簡略化で割れないように）"""
-    key = np.concatenate([np.round(P * 2e5), np.round(N * 4), np.round(C['base'] * 60)], 1).astype(np.int64)
+    key = np.concatenate([np.round(P * 2e5), np.round(N * 4), np.round(C['base'] * (60 if by_color else 0))], 1).astype(np.int64)
     _, f, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     J = inv.ravel()[I].astype(np.uint32)
     J = J[(J[:, 0] != J[:, 1]) & (J[:, 1] != J[:, 2]) & (J[:, 0] != J[:, 2])]
@@ -59,6 +59,7 @@ def simplify(P, I, target, lock=False):
     n = mo.simplify(out, idx, np.ascontiguousarray(P, np.float32), target_index_count=target * 3, target_error=1.0,
                     options=1 if lock else 0)
     J = out[:n].reshape(-1, 3).copy()
+    print('  simplify', len(I), '->', len(J), 'target', target)
     if len(J) > target * 1.6 and not lock:          # 部品が細かく分かれていて縮まないときは粗い方法
         n = mo.simplify_sloppy(out, idx, np.ascontiguousarray(P, np.float32), target_index_count=target * 3, target_error=1.0)
         J = out[:n].reshape(-1, 3).copy()
@@ -106,7 +107,8 @@ meshes = []
 for gi, g in list(enumerate(geos)) + extra:
     if g['owner'] >= 0 or g['type'] != 0: continue
     name = g['name']; P, N, I, C = g['P'], g['N'], g['I'], g['C']
-    P, N, C, I = weld(P, N, C, I)
+    cloth = name in ('satin', 'tulle', 'sleeve', 'bodiceSatin')
+    P, N, C, I = weld(P, N, C, I, by_color=not cloth)
     if name == 'skin':
         d = np.linalg.norm(P[I].mean(1) - head_c, axis=1)
         eyef = unit((eye - head_c) * np.array([1, 0, 1], np.float32))
@@ -140,7 +142,7 @@ def trs(X):
 objs = []
 by_obj = {}
 for k, I_ in enumerate(insts): by_obj.setdefault(int(I_['obj']), []).append(k)
-obj_target = dict(glass=520, cork=100, label=100, rope=240, brass=300, star=150, starSugar=40, scale=1500, brassDark=None, thread=10)
+obj_target = dict(glass=440, cork=100, label=100, rope=200, brass=270, star=128, starSugar=40, scale=1500, brassDark=None, thread=10)
 for gi, g in enumerate(geos):
     if g['owner'] < 0 or g['name'] in EXPAND: continue
     ids = by_obj.get(g['owner'])
@@ -238,6 +240,7 @@ for gi, g in enumerate(geos):
     name = g['name']; S = g['P']; C = g['C']
     V, I = icosa(0) if name == 'brass' or (name == 'pearl' and np.median(S[:, 3]) > .0028) else ((OCT_P, OCT_I) if name == 'pearl' else (TET_P, TET_I))
     s = dict(name=f'{name}_{gi}', mat=name, rig=g['rig'], P=V, I=I, T=S[:, :3].copy(), S=S[:, 3].copy(), C=C)
+    if name == 'skyStar': s.update(P=TET_P, I=TET_I)
     if name != 'skyStar':
         nv = unit(np.array([0, 1.8, 2.0], np.float32) - S[:, :3])
         s['q'] = query(S[:, :3] + nv * (S[:, 3:] + .002), nv, g['rig'], 3)
@@ -302,9 +305,9 @@ for m in meshes:
         E = B[m['q']].copy()
         if name == 'skin': E = smooth(E, m['I'], n, 3, (.75, .5, .4))       # 皮下散乱の代わりに赤を広くぼかす
         elif 'T' not in m and name not in ('lash', 'brow'): E = smooth(E, m['I'], n, 1)
-        rad = (base * E / math.pi * (1 - .65 * metal[:, None]) + emit) * EX
+        rad = (base * E / math.pi * (1 - .86 * metal[:, None]) + emit) * EX
         if name == 'hair': rad *= .80
-        if name in ('satin', 'tulle', 'sleeve', 'bodiceSatin'): rad *= np.array([1.15, 1.2, 1.4], np.float32)   # 元の月明かりの青い持ち上がりを補う
+        if name in ('satin', 'tulle'): rad *= np.array([1.45, 1.55, 1.75], np.float32)   # 元の月明かりの青い持ち上がりを補う
         if m['rig'] == 0: rad *= 1.3          # 2 回目以降の反射が無い分の手補正
     else:
         rad = base * 0
@@ -327,6 +330,9 @@ for o in objs:
         base = C['base'].astype(np.float32); metal = np.clip(C['metal'], 0, 1)
         ex = dict(m=name, k=k, rig=o['rig'], rough=round(float(np.median(C['rough'])), 3), coat=round(float(np.median(C['coat'])), 2))
         T, q, s = trs(X); alb = None
+        if name == 'starSugar':   # 削ると角ばった塊になるので、角のある金平糖形を作り直す
+            V, J = icosa(1); r = np.where(np.arange(len(V)) < 12, 1.32, .86).astype(np.float32)
+            o['P'] = V * r[:, None]; o['I'] = J; o['N'] = V
         if k == 'star':      # 頂点色 = 芯の重み、配置の色 = (色番号, 明るさ)
             core = np.exp(-(np.linalg.norm(o['P'][:, :2], axis=1) / .46) ** 2)
             col = pad4(np.stack([core, core, core], 1)); ic = np.stack([A[:, 0], A[:, 1], A[:, 2]], 1)
@@ -341,10 +347,10 @@ for o in objs:
         add(o['name'], o['P'], o['N'], o['I'], u16(col), ex, alb=alb, inst=inst_attrs(T, q, s, ic), count=ni)
     else:                    # 配置される球の集まり → 1 つの大きなインスタンス群に展開
         S = o['S']; Ts = []; Ss = []; Cs = []
-        V, I = (icosa(1) if name == 'glow' else (TET_P, TET_I))
+        V, I = (icosa(0) if name == 'glow' else (TET_P, TET_I))
         for x, a in zip(X, A):
             sc = np.linalg.norm(x[0])
-            Ts.append(S[:, :3] @ x[:3] + x[3]); Ss.append(S[:, 3] * sc)
+            Ts.append(S[:, :3] @ x[:3] + x[3]); Ss.append(S[:, 3] * sc * (1.0 if name == 'glow' else 1.7))   # 画面で消えないよう粒を太らせる
             ci = int(np.clip(a[0], 0, 6))
             if name == 'glow': Cs.append(np.tile([*(STAR[ci, 0] * a[1])], (len(S), 1)))
             else:

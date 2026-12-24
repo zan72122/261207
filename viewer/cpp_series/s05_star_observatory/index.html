@@ -129,12 +129,13 @@ const FRAG = {
     int k=int(clamp(vInst.x+.5,0.,6.)); vec3 s=rim[0];
     for(int i=0;i<7;i++) if(i==k) s=rim[i];
     float l=dot(s,vec3(.2126,.7152,.0722)); vec3 a=mix(s,vec3(l*1.45),.25)*1.5; vec3 b=max(mix(vec3(l),s,1.45),0.)*.55;
-    float core=vCol.r*smoothstep(0.,.85,f); vec3 c=mix(b*(.45+.35*f),a*2.0,core)*vInst.y*EX*.75;
+    float core=vCol.r*smoothstep(0.,.85,f); vec3 c=mix(b*(.45+.35*f),a*1.6,core)*vInst.y*EX*.36;
     gl_FragColor=vec4(develop(c),1.); }`,
   glow: `
   void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float f=abs(dot(n,v));
-    vec3 c=develop(vInst*EX*.42*pow(f,3.)); float a=pow(f,3.)*clamp(dot(vInst,vec3(.3))*.35,0.,.75);
-    gl_FragColor=vec4(max(c-.115,0.)*a,0.); }`,
+    float g=max(dot(vInst,vec3(.33)),1e-4); vec3 hue=vInst/g;          // 色味を保ったまま、強さは上限つきで足す
+    float a=pow(f,3.)*clamp(g*.16,0.,.42);
+    gl_FragColor=vec4(max(develop(hue*.55)-.115,0.)*a,0.); }`,
   glass: `${GLOSS}
   void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); if(dot(n,v)<0.) n=-n; float nv=max(dot(n,v),0.);
     float F=fres(.04,nv); vec3 r=envAt(reflect(-v,n),.04)*F*1.6+gloss(n,v,.16)*F*.9;
