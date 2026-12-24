@@ -26,5 +26,12 @@
   "neutral_shift": 0,
   "pixels": 7200000,
   "spp": 16
+ },
+ "01_full": {
+  "chroma_floor": 24450,
+  "light_clip": 8815,
+  "neutral_shift": 0,
+  "pixels": 8294400,
+  "spp": 16
  }
 }
