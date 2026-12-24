@@ -1,6 +1,6 @@
 // 照明: 太陽(GGX+影) + 乱択した16灯（空の方向光／日なたの照り返し点光源）+ 街灯 + 鏡映
 uniform sampler2D g0,g1,g2,g3,uX;uniform highp sampler2DArrayShadow uG,uA,uF;
-uniform mat4 uO[2],uN[16],uW[16],uY;uniform vec4 uI[16],uK[16],uL[24];uniform vec3 uH[16],uC,uP[3];uniform float uZ,uQ;   // uZ: 鏡映パスなら1 uQ: 霞
+uniform mat4 uO[2],uN[16],uW[16],uY;uniform vec4 uI[16],uK[16],uL[24];uniform vec3 uH[16],uC,uP[3];uniform float uZ,uQ,uR;   // uZ: 鏡映パスなら1 uQ: 霞
 out vec4 o;
 float vs(mat4 M,highp sampler2DArrayShadow s,float i,vec3 p,float b,float z){vec4 c=M*vec4(p,1);c.xyz=c.xyz/c.w*.5+.5;
   return c.w<0.||max(abs(c.x-.5),abs(c.y-.5))>.5?z:texture(s,vec4(c.xy,i,c.z-b));}
@@ -25,8 +25,8 @@ void main(){ivec2 I=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(g0,I,0),b=texelFetc
     d+=h*g*z*y;if(uI[i].w==0.)ao+=z*y,at+=z;}
   ao/=at;d+=vec3(.105,.062,.050)*(.55-.45*N.y)*(.35+.65*ao)+vec3(.012,.012,.030);                                        // 遠方の照り返しと最低限の青紫
   for(int i=0;i<24;i++){vec3 L=uL[i].xyz-P;float D=dot(L,L);d+=vec3(1.,.50,.16)*uL[i].w*max(dot(N,L)/sqrt(D),0.)/(D+.4);}
-  vec3 re=w<0.?sky(R)*(R.y<.12?mix(.45,1.,sm(-.05,.12,R.y)):1.):sky(R)*sm(.0,.5,ao+.2);
-  if(w>0.&&uZ<.5){vec3 J=vec3(hs(vec3(gl_FragCoord.xy,uJ))-.5,0,hs(vec3(gl_FragCoord.yx,uJ+3.))-.5);R=reflect(-V,normalize(N+J*r*.35));R.y=max(R.y,.01);
+  vec3 re=w<0.||P.y<-9.?sky(R)*(R.y<.12?mix(.45,1.,sm(-.05,.12,R.y)):1.):sky(R)*sm(.0,.5,ao+.2);
+  if(w>0.&&uZ<.5&&abs(P.y-uR+100.)<1.){vec3 J=vec3(hs(vec3(gl_FragCoord.xy,uJ))-.5,0,hs(vec3(gl_FragCoord.yx,uJ+3.))-.5);R=reflect(-V,normalize(N+J*r*.35));R.y=max(R.y,.01);
     vec4 z=uY*vec4(P+R*(9.+dl*.3),1);vec2 h=z.xy/z.w*.5+.5;h=clamp(h,.002,.998);re=mix(re,texture(uX,h).rgb,sm(0.,.2,w));}
   s+=re*(F+(max(vec3(1.-r*.8),F)-F)*fr)*(w>0.?1.:mix(1.,.35,r));
   o=vec4(min(k*d+s*(w==0.&&m<.5?1.-r*.4:1.)+e.rgb,30.),1);

@@ -1,5 +1,5 @@
 // 手続き材質。各材質は 色c 粗さr 金属m 凹凸h(m) 発光e 濡れw を決め、共通部が法線を曲げて G-buffer へ
-in vec3 vP,vQ,vN,vn,vV;in vec4 vC;flat in vec4 vE;in float vA;uniform float uR;       // uR: 鏡映パスなら1
+in vec3 vP,vQ,vN,vn,vV;in vec4 vC;flat in vec4 vE;in float vA;uniform float uR;       // uR: 鏡映パスなら 鏡面の高さ+100
 layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;layout(location=2)out vec4 o2;layout(location=3)out vec4 o3;
 float px;                                                                              // 1画素の実寸(m)
 // 積み模様: x=目地までの距離 y=個体乱数
@@ -7,7 +7,7 @@ vec2 bk(vec2 u,vec2 z,float o){u/=z;u.x+=o*floor(u.y);vec2 i=floor(u),f=(.5-abs(
 float ln(float d,float w){return sm(w+px,w*.3,d);}                                      // 太さwの線（遠くでは薄れる）
 void main(){
   vec3 c=vC.rgb,q=vQ,n=abs(vn),e=vec3(0),N=normalize(vN);int k=int(vC.a+.5);float s=vE.y,g=vE.z,r=.85,m=0.,h=0.,w=0.,H=vP.y-vE.w;
-  if(uR>0.&&(vP.y<.03||length(vP.xz)<4.7&&vP.y<.62))discard;
+  if(uR>0.&&(vP.y<uR-99.97||length(vP.xz)<4.7&&vP.y<.62))discard;
   vec2 u=n.y>.7?q.xz:n.x>.7?q.zy:q.xy;px=length(fwidth(q));
   float f=fb(q*1.7),F=fb(q*.31+s*0.),D=hs(vec3(gl_FragCoord.xy,uJ));vec2 b;
   if(k==0){                                                                             // 漆喰: 雨だれ・裾の湿り・剥落して煉瓦
@@ -40,7 +40,7 @@ void main(){
   }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012;
   }else if(k==9){if(g>0.)c=mix(c,vec3(.80,.70,.55),step(.5,fract(u.x*2.2)));c*=.8+.35*f;m=-3.;h=ns(q*vec3(9.,3.,9.))*.01;
   }else if(k==10){vec3 v=vP*vec3(1.,1.,1.);float a=uT*90.+uD*2.;h=(ns(v*5.+a*vec3(.3,.7,.2))+.5*ns(v*12.-a))*.012*sm(1.,.1,px)+ns(v*vec3(.7,.7,2.2)+a*.2)*.03;r=.05;w=1.;
-    float o=mix(.55,.35,vA);c=mix(c*.25,vec3(.80,.86,.92),vA);if(vA>0.){r=.25;w=.35;e=vec3(.02,.03,.04);}if(D>o+.45*sm(.3,1.,vA*ns(v*9.)))discard;
+    float o=mix(.55,.35,vA);c=mix(c*.25,vec3(.80,.86,.92),vA);if(vA>0.){r=.25;w=.35;e=vec3(.02,.03,.04);}if(D>o+.45*sm(.3,1.,vA*ns(v*9.))&&vP.y>-9.)discard;
   }else if(k==15){e=c*(.25+4.5*sm(.35,.85,uT+s*.3))*vec3(1.,.72,.36);c*=.3;
   }else if(k==16){c*=.72+.45*f;c=mix(c,c*vec3(.5,.55,.42),sm(.55,.8,fb(q*2.3+2.))*.6);h=f*.008+ns(q*30.)*.0015;r=.6;
   }else if(k==17){c*=.6+.7*s*(.6+.8*f);h=ns(vP*45.)*.004+f*.006;r=.62;c=mix(c,c*vec3(.7,.75,.5),sm(.6,.7,F)*.5);}

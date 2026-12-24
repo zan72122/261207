@@ -74,9 +74,9 @@ const frame=(n,fresh=2)=>{let[e,c,fov,rad,ap=0,ex=1]=cam,A=W/H,tn=Math.tan(fov*P
     else{let a=hal(sq,2)*2*PI,y=hal(sq,3),r=sqrt(1-y*y),d=[cos(a)*r,y,sin(a)*r];l={I:[...d,0],K:[0,0,0,0],H:[.2,.2,.2],M:orth(add(c,[hal(i,3)*.02*rad,0,0]),d,rad),F:orth([-20,0,0],d,420)};depth(skyN.f[k],skyN.n,l.M,o);depth(skyF.f[k],skyF.n,l.F,o)}lights[k]=l});
   let L=LAMPS.map(p=>[...p,hypot(...add(p,c,-1))]).sort((a,b)=>a[3]-b[3]).slice(0,24).flatMap(p=>[p[0],p[1],p[2],lampOn(p)*3.2]);while(L.length<96)L.push(0);
   let lit=(src,dst,cm,z,bs,E)=>{on(dst);g.disable(2929);bindT([...src.t,LM.t[0],sunT,skyN,skyF]);plit({...o,uE:E,g0:0,g1:1,g2:2,g3:3,uX:z?0:4,uG:5,uA:6,uF:7,uO:[...sunT[0],...sunT[1]],uN:lights.flatMap(l=>l.M),uW:lights.flatMap(l=>l.F),uI:lights.flatMap(l=>l.I),uK:lights.flatMap(l=>l.K),uH:lights.flatMap(l=>l.H),
-    uL:L,uC:sunC,uP:[...bs[0].map(v=>v*tn*A),...bs[1].map(v=>v*tn),...bs[2]],uZ:z,uY:cm,uQ:haze});g.drawArrays(4,0,3)};
-  // 鏡映（y=0 の水面・濡れ石用。地面下の視点から描く）
-  let e2=[e[0],-e[1],e[2]],b2=basis([b[2][0],-b[2][1],b[2][2]]),M2=pers(e2,b2,tn,A,.1,9000,jx,jy);geo(GM,M2,{...o,uE:e2,uR:1});lit(GM,LM,M2,1,b2,e2);
+    uL:L,uC:sunC,uP:[...bs[0].map(v=>v*tn*A),...bs[1].map(v=>v*tn),...bs[2]],uZ:z,uY:cm,uQ:haze,uR:wp+100});g.drawArrays(4,0,3)};
+  // 鏡映（広場の濡れ石 y=0。川を見下ろす画角では川面の高さ。水面下の鏡像視点から描く）
+  let wp=c[1]<-8?WY:0,e2=[e[0],2*wp-e[1],e[2]],b2=basis([b[2][0],-b[2][1],b[2][2]]),M2=pers(e2,b2,tn,A,.1,9000,jx,jy);geo(GM,M2,{...o,uE:e2,uR:wp+100});lit(GM,LM,M2,1,b2,e2);
   geo(GB,M,{...o,uR:0});lit(GB,LT,M2,0,b,E);
   let s=AC[ac&1],d=AC[1-(ac&1)];on(d);g.disable(2929);bindT([LT.t[0],s.t[0]]);pacc({g0:0,g1:1,uZ:1/min(++ac,n)});g.drawArrays(4,0,3);
   bindT([d.t[0]]);g.generateMipmap(3553);g.bindFramebuffer(36160,null);g.viewport(0,0,W,H);ppost({g0:0,uZ:ex*1.05});g.drawArrays(4,0,3);fr++};
