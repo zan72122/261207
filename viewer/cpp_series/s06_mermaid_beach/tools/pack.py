@@ -40,7 +40,7 @@ def far_squash(P):
     return (o + d * k[:, None]).astype(np.float32)
 
 ALPHA = dict(fin=0.86, sheer=0.40)
-NEED_N = {'glass', 'cornea', 'metal', 'pearl', 'scale'}
+NEED_N = {'glass', 'gem', 'cornea', 'metal', 'pearl', 'scale'}
 
 def mat(cls, tex=None, blend=False):
     m = dict(pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1), extensions=dict(KHR_materials_unlit={}), doubleSided=True)

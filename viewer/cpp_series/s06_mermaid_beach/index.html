@@ -125,6 +125,16 @@ void main(){
   gl_FragColor = vec4(col + vec3(1., .9, .7) * s, clamp(.22 + F + s, 0., 1.));
   #include <colorspace_fragment>
 }`, { transparent: true, depthWrite: false });
+// 宝石: 面ごとの法線で青緑にきらめかせる
+const gemMat = () => glossy(/* glsl */`
+void main(){
+  vec3 V = normalize(cameraPosition - vW), N = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(N, V) < 0.) N = -N;
+  vec3 R = reflect(-V, N);
+  vec3 col = vec3(.02, .22, .24) + env(refract(-V, N, .62)) * vec3(.10, .75, .80) * .7 + env(R) * (.08 + .7 * pow(1. - max(dot(N, V), 0.), 4.));
+  col += vec3(.7, 1., .95) * (pow(max(dot(R, ${KEY}), 0.), 40.) * .9);
+  gl_FragColor = vec4(col, 1.);
+  #include <colorspace_fragment>
+}`);
 // 焼いた色 + 弱い映り込み (真珠・金)。鱗は見る向きで色味がわずかに回る
 const sheen = (amount) => glossy(/* glsl */`
 void main(){
@@ -159,6 +169,7 @@ function setup(o) {
   else if (cls === 'sea') { old.map.anisotropy = maxAniso; o.material = seaMat(old.map); o.renderOrder = 1; noRefl.push(o); }
   else if (cls === 'cornea') { o.material = corneaMat(); o.renderOrder = 4; }
   else if (cls === 'glass') { o.material = glassMat(); o.renderOrder = 5; }
+  else if (cls === 'gem') o.material = gemMat();
   else if (cls === 'pearl') o.material = sheen(.22);
   else if (cls === 'metal') o.material = sheen(.30);
   else if (cls === 'scale') o.material = scaleMat();

@@ -17,8 +17,8 @@ static Renderer*R; static Camera CAM;
 
 // 1点の見え方: 表面のすぐ手前から元のレイトレースをそのまま走らせる
 static vec3 viewDir(vec3 p,vec3 n){vec3 c=normalize(CAM.pos-p);float d=dot(n,c);if(d>.25f)return c;return normalize(n+c*.35f);}
-static vec3 bakeOne(vec3 p,vec3 n,float off,uint32_t seed,int spp){
-  vec3 v=viewDir(p,n),s(0);
+static vec3 bakeOne(vec3 p,vec3 n,float off,uint32_t seed,int spp,bool exact=false){
+  vec3 v=exact?normalize(CAM.pos-p):viewDir(p,n),s(0);
   for(int k=0;k<spp;k++){Sampler sm(seed,7u,(uint32_t)k,3u);Renderer::Aov av;vec3 c=R->trace(Ray{p+v*off,-v,0},sm,av);float m=maxc(c);if(!std::isfinite(m))c=vec3(0);else if(m>14)c*=14/m;s+=c;}
   s=s/float(spp);
   float D=length(p-CAM.pos);if(D>4&&R->S.aerial>0){float T=std::exp(-(D-3.f)*R->S.aerial);s=s*T+R->S.aerialCol(-v)*(1-T);}
@@ -89,7 +89,7 @@ int main(int argc,char**argv){
       if(mn=="legskin")target=42000;else if(mn=="fin")target=nt>50000?21000:4000;else if(mn=="finray")target=nt/4;
       else if(nt>100000)target=21000;else if(nt>30000)target=nt/4;else if(nt>6000)target=nt/2;
       Src s=toSrc(g.mesh);simplify(s,target);
-      std::string cls= mn=="fin"?"fin":(mn=="drop"||mn=="crystal"||mn=="gem")?"glass":(mn=="gold")?"metal":(mn=="pearl")?"pearl":"solid";
+      std::string cls= mn=="fin"?"fin":mn=="gem"?"gem":(mn=="drop"||mn=="crystal")?"glass":(mn=="gold")?"metal":(mn=="pearl")?"pearl":"solid";
       if(mn=="lace")cls="sheer";
       // 薄布は透ける材質
       {Hit h;h.p=h.po=g.mesh.P[g.mesh.F[0][0]];h.ns=h.ng=h.no=vec3(0,1,0);h.wo=vec3(0,0,1);h.prim=0;h.bary=vec3(1,0,0);if(S.mats[g.mat].thin&&mn!="fin")cls="sheer";}
@@ -115,7 +115,7 @@ int main(int argc,char**argv){
       if(mn=="scale"){Mesh m=gridMesh(4,6,[](float u,float v){float x=u*2-1;float hw=.56f*std::pow(std::max(0.f,1-std::pow(v,2.9f)),.46f)*mix(.72f,1.f,smooth(0,.35f,v));hw*=std::sqrt(smooth(-.01f,.20f,v));hw=std::max(hw,.02f);float X=x*hw;float Z=1.30f*v-.25f+(.05f*x*x*(1-v));float y=.015f+.135f*v-.030f*v*v-.27f*X*X;return vec3(X,y,Z);});s=toSrc(m);}
       else{s=toSrc(g.mesh);size_t nt=g.mesh.F.size();if(mn=="shell"&&nt>3000)simplify(s,1400);else if(mn=="whorl")simplify(s,3000);else if(mn=="starfish")simplify(s,1500);else if(mn=="thread"&&nt>80)simplify(s,nt>1000?120:32,0,.3f);}
       printf("object %s %zu -> %zu\n",mn.c_str(),g.mesh.F.size(),s.I.size()/3);lod[&g]=s;}
-    std::string cls=mn=="cornea"?"cornea":(mn=="crystal"||mn=="gem")?"glass":mn=="scale"?"scale":mn=="pearl"?"pearl":"solid";
+    std::string cls=mn=="cornea"?"cornea":mn=="gem"?"gem":mn=="crystal"?"glass":mn=="scale"?"scale":mn=="pearl"?"pearl":"solid";
     append(part(cls),lod[&g],in.x,.0006f);}}
   for(auto&k:icount)printf("instances %s %d\n",k.first.c_str(),k.second);
 
@@ -141,15 +141,25 @@ int main(int argc,char**argv){
   // ---------- 頂点焼き込み ----------
   for(auto&q:parts){if(!q.baked||q.P.empty())continue;bool hair=q.name=="hair"||q.name=="lash";
     float spacing=q.name=="face"?.0008f:.002f;rr.pixAng=spacing/.0006f;
-    q.C.resize(q.P.size());int spp=q.name=="face"?SPP*3:hair?SPP:SPP;
+    q.C.resize(q.P.size());int spp=q.name=="face"?SPP*7:q.name=="skin"?SPP*6:q.name=="solid"?SPP*2:SPP;
     size_t stride=hair?2:1;
     pfor(q.P.size()/stride,[&](size_t k){size_t i=k*stride;
-      vec3 p=hair?q.BP[i]:q.P[i],n=q.N[i];float off=hair?.0006f:q.off[i];
-      if(q.name=="glass"||q.name=="cornea"){q.C[i]=vec3(.6f);return;}
+      vec3 p=hair?q.BP[i]:q.P[i],n=q.N[i];float off=q.name=="hair"?.006f:q.name=="lash"?.0006f:q.name=="scale"?.005f:q.off[i];
+      if(q.name=="glass"||q.name=="cornea"||q.name=="gem"){q.C[i]=vec3(.6f);return;}
       if((q.name=="solid"||q.name=="face"||q.name=="skin")&&length(p-eyeMid)<.075f&&length(p-eyeMid)>0){ // 目のまわり: 角膜の外から撃つ
         bool eyeball=length(p-princess().eyeC[0])<princess().eyeR*1.02f||length(p-princess().eyeC[1])<princess().eyeR*1.02f;if(eyeball){off=.012f;}}
       vec3 c=bakeOne(p,n,off,(uint32_t)i*2654435761u+17,spp);q.C[i]=c;if(hair)q.C[i+1]=c;},64);
     printf("baked %s\n",q.name.c_str());fflush(stdout);}
+  // 粒状ノイズをならす (色の差が大きい境目は残す)
+  for(auto&q:parts){int it=q.name=="face"?3:q.name=="skin"?8:q.name=="solid"?2:q.name=="sheer"?2:0;if(!it||q.C.empty())continue;
+    std::vector<uint32_t> sh(q.I.size());meshopt_generateShadowIndexBuffer(sh.data(),q.I.data(),q.I.size(),q.P.data(),q.P.size(),12,12);
+    std::vector<vec3> t(q.C.size());for(size_t i=0;i<t.size();i++)t[i]=q.C[i]/(1+lum(q.C[i]));
+    std::vector<uint32_t> canon(q.P.size());for(size_t i=0;i<canon.size();i++)canon[i]=i;for(size_t i=0;i<sh.size();i++)canon[q.I[i]]=sh[i];
+    float sg=q.name=="face"?.07f:.14f;
+    for(int k=0;k<it;k++){std::vector<vec3> acc(t.size(),vec3(0));std::vector<float> ws(t.size(),0);
+      for(size_t f=0;f<sh.size();f+=3)for(int e=0;e<3;e++){uint32_t a=sh[f+e],b=sh[f+(e+1)%3];float d=(lum(t[a])-lum(t[b]))/sg,w=std::exp(-d*d);acc[a]+=t[b]*w;ws[a]+=w;acc[b]+=t[a]*w;ws[b]+=w;}
+      for(size_t i=0;i<t.size();i++)if(ws[i]>1e-3f)t[i]=t[i]*.3f+acc[i]*(.7f/ws[i]);}
+    for(size_t i=0;i<t.size();i++){vec3 c=t[canon[i]];q.C[i]=c/std::max(.05f,1-lum(c));}}
   // 頂点色を1枚の画像にまとめて、元と同じ現像にかける
   {std::vector<vec3> all;for(auto&q:parts)if(q.baked)all.insert(all.end(),q.C.begin(),q.C.end());int W=2048,Hh=(all.size()+W-1)/W;all.resize((size_t)W*Hh);writeRawImg("vcol",W,Hh,all);developRaw("vcol",0);}
 
@@ -158,7 +168,7 @@ int main(int argc,char**argv){
    const int T=2048;std::vector<vec3> img((size_t)T*T),al((size_t)T*T);rr.pixAng=.0018f/.0006f*.5f;
    pfor(T,[&](size_t y){for(int x=0;x<T;x++){float u=(x+.5f)/T,v=(y+.5f)/T;vec3 p=sandAt(u,v);size_t i=y*T+x;
        float e=.002f;vec3 n=normalize(vec3(-(sandH(p.x+e,p.z)-sandH(p.x-e,p.z))/(2*e),1,-(sandH(p.x,p.z+e)-sandH(p.x,p.z-e))/(2*e)));
-       bool near=std::fabs(p.x)<2.5f&&p.z>-1.5f&&p.z<4.f;img[i]=bakeOne(p,n,.0012f,(uint32_t)i+5,near?SPP/4:4);
+       bool near=std::fabs(p.x)<2.5f&&p.z>-1.5f&&p.z<4.f;img[i]=bakeOne(p,n,.0012f,(uint32_t)i+5,near?SPP/4:4,true);
        bool under=waterDepth(p.x,p.z)>0;float film=under?0:filmAt(p.x,p.z);float fo=under?0:foamAt(p.x,p.z,.002f);al[i]=vec3(film*(1-fo));}},1);
    S.mats[w.mSand].eval=orig;writeRawImg("sand",T,T,img);developRaw("sand",0);writeRawImg("sandrefl",T,T,al);printf("baked sand tex\n");fflush(stdout);}
   // ---------- 海のテクスチャ: 近くは泡だけ、沖はそのまま ----------
@@ -168,7 +178,7 @@ int main(int argc,char**argv){
        auto L=[&](const std::vector<vec3>&V){return mix(mix(V[id],V[id+1],fa),mix(V[id+NA+1],V[id+NA+2],fa),fb);};
        vec3 p=L(sm_.P),n=normalize(L(sm_.N));if(n.y<0)n=-n;
        float farK=smooth(-3.2f,-4.4f,p.z);float fo=farK<1?foamAt(p.x,p.z,.002f):0;if(waterDepth(p.x,p.z)<=0)fo=0;float alpha=std::max(farK,fo);
-       al[i]=vec3(alpha);img[i]=alpha>.02f?bakeOne(p,n,.0012f,(uint32_t)i+9,farK>0?SPP/4:8):vec3(.5f,.35f,.3f);}},1);
+       al[i]=vec3(alpha);img[i]=alpha>.02f?bakeOne(p,n,.0012f,(uint32_t)i+9,farK>0?SPP/2:8,true):vec3(.5f,.35f,.3f);}},1);
    writeRawImg("sea",T,T,img);developRaw("sea",0);writeRawImg("seaalpha",T,T,al);printf("baked sea tex\n");fflush(stdout);}
   // ---------- 空 (正距円筒, 仰角 -10..90 度) ----------
   {const int W=4096,Hh=1138;std::vector<vec3> img((size_t)W*Hh);
