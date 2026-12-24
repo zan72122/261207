@@ -32,9 +32,9 @@ const dn=(x,z,f)=>{let[X,Y,Z]=W3(x,0,z);T(x,hy(X,Z)-Y,z,0,f)};
 // 街路の家は、その区画の道が全部決まってから（最初の free の時に）まとめて建てる
 const occ=[],todo=[];let lock=0;                                                // lock: todo の処理中（入れ子で走らせず、順番を守る）
 const free=(x,z,r,q=1,t=0)=>{for(;!lock&&todo[0];lock=0)lock=1,todo.shift()();
-  if(occ.some(o=>hypot(o[0]-x,o[1]-z)<(o[2]+r)*(o[3]==q&&q>1?.8:1)+5*abs(sin((o[4]-t)*(o[3]==q))||0))||q&&wayQ.some(o=>hypot(o[0]-x,o[1]-z)<o[3]+(o[4]==q?4.5:r+.7)))return 0;occ.push([x,z,r,q,t]);return 1};
+  if(occ.some(o=>hypot(o[0]-x,o[1]-z)<(o[2]+r)*(o[3]==q&&q>1?.78:1)+5*abs(sin((o[4]-t)*(o[3]==q))||0))||q&&wayQ.some(o=>hypot(o[0]-x,o[1]-z)<o[3]+(o[4]==q?4.5:r+.7)))return 0;occ.push([x,z,r,q,t]);return 1};
 // 街路: 道を敷き、両側へ間口 b の区画を切って f(b,側) で家を建てる（正面=道側=+z）。a..e は使う長さの範囲
 const street=(q,w,f,lo=6,hi=9,side,gap)=>{let[at,L]=way(q,w,side,gap);todo.push(()=>[-1,1].map(s=>{for(let l=1;l<L-3;){let b=R(lo,hi),c=at((l+b/2)/L,s*(w/2+5.2));
-  l+=free(c[0],c[1],b*.64,L,c[2])?(T(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,()=>f(b,s)),b+.4):1}}))};
+  l+=free(c[0],c[1],b*.66,L,c[2])?(T(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,()=>f(b,s)),b+.4):1}}))};
 // 区画散布: 極座標の扇形(半径 a..b, 方位 p..q 度: 0=東 90=北 180=西)へ n 回投げ、空いた所だけ f(x,z,r) を呼ぶ
 const scat=(n,a,b,p,q,r,f,road=1)=>J(n,()=>{let e=R(p,q)*PI/180,k=sqrt(R(a*a,b*b)),x=cos(e)*k,z=-sin(e)*k;abs(rv(x,z))>22+r&&free(x,z,r,road)&&T(x,hy(x,z),z,0,()=>f(x,z,k))});
