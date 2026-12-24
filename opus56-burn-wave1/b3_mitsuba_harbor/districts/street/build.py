@@ -129,7 +129,7 @@ for k,p in o.d['protos'].items():
 for k in [k for k in o.d['protos'] if not o.d['inst'].get(k)]: log('未使用の複製元を除く',k);o.d['protos'].pop(k);o.d['inst'].pop(k,None)
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
-log('固有三角',tr,'灯り(束ね前)',nl);o.save();log('完')
+import stand as SD;log('人の立ち直し(当てた数, 用意した数)',SD.apply(o.d));log('固有三角',tr,'灯り(束ね前)',nl);o.save();log('完')
 import glob
 for f in glob.glob(f'{O.BUILD}/street_c_*.pkl'):   # 今回使わなかった自区画のキャッシュを消す
     if os.path.getmtime(f)<t0-5: os.remove(f)
