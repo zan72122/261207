@@ -41,10 +41,16 @@
 ## 公開（2026-12-25 JST）
 - zan72122/261225 の main に 3d/scene_a/index.html（と .nojekyll）を配置済み（コミット 7598868）
 - リポジトリ上のファイルはローカルの成果物と一致（git blob c1b9d7526c42232189e8f8655f6aa80531f96e5d、sha256 542a6cff…7264）
-- **公開URLはまだ開けない**：https://zan72122.github.io/261225/3d/scene_a/ は HTTP 404。261225 が非公開で GitHub Pages が未有効のため
-  （このセッションからは公開設定の変更と Pages の有効化ができない）。URLからの再取得一致確認は未実施
-- 残り：261225 を公開にし（または非公開で Pages が使えるプランで）、Settings → Pages → Deploy from a branch → main / (root) を保存。
-  その後 URL を再取得して sha256 の一致を確認する
+- **公開できていない**。公開先ホストへの接続許可を得たあとも https://zan72122.github.io/261225/3d/scene_a/ は HTTP 404
+- 理由：zan72122/261225 が private で、GitHub Pages が未有効（API の has_pages=false）。GitHub の無料プランでは private リポジトリに Pages を使えない
+  （アカウントのプランは未確認）。このセッションからは Pages の設定 API が遮断されており、公開範囲の変更は依頼されていないので行っていない
+- URL からの再取得一致確認は未実施
+
+### 代替案
+1. 261225 を public にする（Settings → General → Change repository visibility）→ Settings → Pages → Deploy from a branch → main / (root)。予定URLのまま公開できる。公開されるのは README・.nojekyll・3d/ とその履歴
+2. private のまま Pages が使える有料プラン（Pro など）で Pages を有効化する（サイト自体は誰でも見られる）
+3. 別の public リポジトリを公開先に指定する
+4. 公開せず手元で見る：index.html をダウンロードしてブラウザで開く（file:// で読み込み完了・コンソールエラー0を確認済み）
 
 STATUS: BLOCKED（公開の有効化待ち）
-公開URL（予定）：https://zan72122.github.io/261225/3d/scene_a/
+公開URL（予定・現在404）：https://zan72122.github.io/261225/3d/scene_a/
