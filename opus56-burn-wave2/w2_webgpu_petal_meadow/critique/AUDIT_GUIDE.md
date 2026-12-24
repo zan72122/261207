@@ -7,11 +7,14 @@
 - 主役の姫を隠しても、背景だけで一枚の絵として成り立つこと
 - 花の国の絵本のような明るさ。グロテスク・虫の群れは絶対に無いこと。人物は姫だけ
 
-## 撮り方（`opus56-burn-wave2/w2_webgpu_petal_meadow/` で）
+## 撮り方（作業フォルダで。評価用に固定した版を使う）
 ```bash
-LIMIT=170 PR=0 SKY=1 DENS=1 PET=60000 W=1280 H=720 tools/preview.sh brook,farhills,farms,hilltop,tower,village,westvale '[{"cam":{"eye":[8,59,-6],"target":[30,20,-430],"fov":13},"sim":1,"dt":0.1,"out":"far1.png"}]'
+sh tools/audit.sh 1 '[{"cam":{"eye":[8,59,-6],"target":[30,20,-430],"fov":13},"sim":4,"dt":0.4,"out":"B_far1.png"},{"cam":{"eye":[8,59,-6],"target":[150,60,-520],"fov":14},"sim":0.1,"dt":0.1,"out":"B_far2.png"}]'
 ```
-出力は `.tmp/brook_farhills_farms_hilltop_tower_village_westvale/`。1回に4枚まで。Bash の timeout は 600000（順番待ちがある）。地面の高さは `node tools/dev_height.mjs` などで確かめ、`eye` の y は地面＋1.5m 以上。撮った画像は長辺1280以下の JPEG で `critique/round<N>/<担当>_*.jpg` へ残す（`python3 tools/sheet.py` で一覧にしてもよい）。エラー数 0 も確認
+- 最初の数字は監査の回。画像は自動で `critique/round<N>/<名前>.jpg` に残る。`out` の名前は担当の頭文字で始める
+- 1回の命令で 2〜4 枚。Bash の timeout は 600000（他の担当と順番待ちになる）。`cam` は数値のほか `"wide"` `"mid"` `"far"` `"top"` `"hill"` `"south"` などの名前も使える（`src/shots.js`）
+- `sim` は最初の1枚だけ 4 秒で足りる。姫は既定で隠れる（出す時は `PR=1`）。花びらを消して形を見る時は各ショットに `"showPetals":false`
+- 地面の高さは `node tools/pick.mjs height 30,-430 150,-520` で確かめ、`eye` の y は地面＋1.5m 以上。毎回エラー数 0 も確認
 
 ## 重さの決め方
 - **S0**：絵が壊れる（穴、宙に浮く建物、地中に埋まる物、裏返り、明滅、エラー、グロテスクな見え）
@@ -23,10 +26,8 @@ LIMIT=170 PR=0 SKY=1 DENS=1 PET=60000 W=1280 H=720 tools/preview.sh brook,farhil
 `critique/round<N>/audit_<担当>.md`：撮った画像の一覧（画角の数値と画素あたり実寸の目安）、指摘の表（番号／重さ／画像／画面内の位置／世界座標の見当／事実／直し方の案）、良い点3つ、未確認の事、最後に S0・S1・S2 の件数。
 親への返答は「出力パス・画像枚数・S0/S1/S2 件数・要点15行以内」だけ。
 
-## 補足（撮影を速く、同じ条件で）
-- 全区画の指定は長いので `Z=brook,farhills,farms,hilltop,tower,village,westvale` と置いて使う。別の担当と出力が混ざらないよう、`out` の名前は担当の頭文字で始める（例 `A_n1.png`）。撮れたらすぐ `critique/round<N>/` へ移す
-- 1回の命令で 3〜4 枚。`sim` は最初の1枚だけ 4 秒（`"sim":4,"dt":0.4`）で足りる
+## 補足
 - 画素あたり実寸 = 距離 × 2 × tan(fov/2) ÷ 画像の高さ
-- 主役なしは環境変数 `PR=0`。花びらを消して形を確かめたい時は `"showPetals":false`
-- 白飛び・黒つぶれは `python3 tools/pixcheck.py 画像` で数えられる
+- 白飛び・黒つぶれは `python3 tools/pixcheck.py 画像` で数えられる（JPEG ではなく `.tmp/audit<N>/` の PNG に対して）
 - 構造物の名前と位置は `semantics.json`（id・type・position・bounds）で引ける
+- 画面の点が世界のどこかは `node tools/pick.mjs wide 1600 900 1400,125 700,300`（画角名・画像の幅・高さ・点）。数値の画角は名前の代わりに JSON を渡す
