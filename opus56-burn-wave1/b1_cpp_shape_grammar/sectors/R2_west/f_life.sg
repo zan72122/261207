@@ -19,7 +19,7 @@ rule HillLife() {
   for k=-1..2 { [ if k<0 { path R { RingPts(-1,0,-52,34) } StreetLife(-1) } else { path R(closed=1) { RingPts(k) } StreetLife(k) } ] } tag("trace","wheel ruts worn in the paving")
   [ path R { PtsWD() } StreetLife(0,.8) ] [ path R { PtsEM() } StreetLife(9,.6) ]
   # cathedral square
-  at(CX,TOP+.1,CZ) for q=0..9 { a=GRAND+18+q*36 [ move(18.2*sin(a),0,14*cos(a)) Post(3.4,70,8) tag("small","square lamp") ] [ move(16.5*sin(a+18),0,13*cos(a+18)) if mod(q,2) { u=(wx-CX)*sin(GRAND)+(wz-CZ)*cos(GRAND) if abs((wx-CX)*cos(GRAND)-(wz-CZ)*sin(GRAND))>6.5||u<0 { scale(1.6) PotTree(mod(q,3)) tag("small","potted tree") } } else { face(CX,CZ) roty(180) Bench() tag("small","bench") } ] }
+  at(CX,TOP+.1,CZ) for q=0..9 { a=GRAND+18+q*36 [ move(18.2*sin(a),0,14*cos(a)) Post(3.4,70,8) tag("small","square lamp") ] [ move(16.5*sin(a+18),0,13*cos(a+18)) if mod(q,2) { u=(wx-CX)*sin(GRAND)+(wz-CZ)*cos(GRAND) if abs((wx-CX)*cos(GRAND)-(wz-CZ)*sin(GRAND))>6.5||u<0 { scale(1.6) PotTree(mod(q,3)) tag("small","potted tree") } } else { face(CX,CZ) roty(180) move(0,max(0,H(wx,wz)+.10-wy),0) Bench() tag("small","bench") } ] }
   for e=-1..1 step 2 { [ move(14.6*sin(GRAND)+e*6.6*cos(GRAND),0,14.6*cos(GRAND)-e*6.6*sin(GRAND)-1) scale(1.35) PotTree(e>0?0:2) tag("small","potted tree") ] }          # two branch corals beside the portal, clear of its windows
   for q=0..2 { [ move(sel(q,14.8,-14.5,5),0,sel(q,8,8.5,13.4)) scale(1.1) Stall(q) tag("small","market stall") ] }
   # gilded fish schools round the spires, sea turtles that carry travellers up the hill
