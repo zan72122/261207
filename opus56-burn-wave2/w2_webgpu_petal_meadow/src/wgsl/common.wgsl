@@ -94,11 +94,11 @@ fn cover(p: vec2f) -> Cover {
     let pid = u32(textureLoad(f0T, vec2i(uv * 1024.0), 0).x * 255.0 + 0.5);
     o.road = a.w * 16.0 - 1.0 + 3.5 * smoothstep(955.0, 1000.0, e); o.tint = mix(a.z, tn(p / 40.0).x, kB); o.allow = b.x; o.wet = b.y; o.ao = mix(b.z, 1.0, kB); o.shelter = b.w * (1.0 - kB); o.sunv = mix(c.x, 1.0, kB); o.parcel = f32(pid);
     let clr = smoothstep(0.30, 0.86, o.allow) * smoothstep(0.0, 1.1, o.road);
-    let ed = min((a.y - 0.5) * 16.0 + (tn(p / 1.9 + 11.0).x - 0.5) * 0.7, 988.0 + bn - e); if (pid == 0u || ed <= 0.0) { o.parcel = 0.0; }
+    let ed = min((a.y - 0.5) * 16.0 + (tn(p / 1.9 + 11.0).x - 0.5) * 0.7, 986.0 + bn - 62.0 * smoothstep(0.25, 0.75, tn(p / 74.0 + 2.0).x) - e); if (pid == 0u || ed <= 0.0) { o.parcel = 0.0; }
     if (o.parcel > 0.5) { let ef = smoothstep(0.0, 1.5, ed); let P = PARC[pid]; let r = rot2(p, P.a.x).x / P.a.y + P.a.w; let row = i32(floor(r)); let n = max(1, i32(P.s.w)); let k = ((row % n) + n) % n; let f = fract(r); o.sp = u32(P.s[k]); o.dens = ef * smoothstep(0.0, 0.10, min(f, 1.0 - f) - P.a.z * 0.5) * clr * 1.35; o.grass = mix(0.80, 0.22, ef) * clr; o.sp2 = o.sp; o.mix2 = 0.0; }
     else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * clr * mix(0.75, 1.0, o.sunv) * mix(1.0, smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y), smoothstep(940.0, 1000.0, e)); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = clr; }
   } else {
-    let alt = smoothstep(130.0, 250.0, textureLoad(hB, clamp(vec2i((p + 8192.0) / 32.0), vec2i(0), vec2i(511)), 0).x + 60.0 * (tn(p / 90.0).z - 0.5)); o.road = 16.0; o.tint = tn(p / 40.0).x; o.allow = 1.0; o.wet = 0.0; o.ao = 1.0; o.shelter = 0.0; o.sunv = 1.0; var f = farParcel(p); let fe = min(f.w, e - 1012.0 - bn); f.y *= smoothstep(0.0, 4.0, fe); if (fe <= 0.0) { f.x = 0.0; }
+    let alt = smoothstep(130.0, 250.0, textureLoad(hB, clamp(vec2i((p + 8192.0) / 32.0), vec2i(0), vec2i(511)), 0).x + 60.0 * (tn(p / 90.0).z - 0.5)); o.road = 16.0; o.tint = tn(p / 40.0).x; o.allow = 1.0; o.wet = 0.0; o.ao = 1.0; o.shelter = 0.0; o.sunv = 1.0; var f = farParcel(p); let fe = min(f.w, e - 1014.0 - bn - 62.0 * smoothstep(0.25, 0.75, tn(p / 74.0 + 9.0).y)); f.y *= smoothstep(0.0, 4.0, fe); if (fe <= 0.0) { f.x = 0.0; }
     let dr = select(1000.0, abs(p.y - rvZ(p.x)) - rvH(p.x), abs(p.x) < 3200.0); o.wet = 1.0 - smoothstep(0.0, 26.0, dr); o.allow = smoothstep(-0.6, 1.2, dr); let clr = smoothstep(0.30, 0.86, o.allow);
     if (f.x > 0.5) { o.sp = u32(f.x); o.dens = f.y; o.parcel = 255.0; o.grass = 0.4; o.sp2 = o.sp; o.mix2 = 0.0; } else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = 1.0; } o.dens *= (1.0 - alt) * clr; o.grass *= clr;
   }
