@@ -21,7 +21,7 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 21種/104 (bell tower×7, buttressed wall under the pink city×1, cockle-vault house×4, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×12, jettied gable house×7, kelp farmer's house×2, landing before the round house×1, limpet round house×18, loggia house×14, pavilion house×2, roof-garden house×4, shop house×1, stacked house×15, turret house×7, upper flight of the shoulder street×1, walled garden×3, well of the border court×1) | 25種/277 (barrels and crates×1, basket×9, bench×8, cask×6, clam basin×1, crate×8, ferry turtle×3, flower pot×12, golden school×1, hand cart×2, kelp drying rack×11, lamp post×2, landing between two flights×1, low bed×2, market stall×3, planted ledge under the street wall×10, potted tree×17, square lamp×10, stepped garden plot of the border valley×15, steps in the steep street×35, street lamp×52, street stall×2, terrace garden bed×29, terraced flower bed×4, washing line×33) | 3種/3 (growth on the terrace walls×1, kerbs at the foot of the gate road×1, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/29 (forest house×12, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 18種/15305 (basket×3, cask×1, coral×3200, coral knoll×630, crate×3, fish school×6, flower pot×6, hand cart×2, jelly lamp post×46, jelly lantern×54, kelp drying rack×8, potted tree×7, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×128, weed tuft×11200) | 4種/7 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1, weed and pebbles around the look-out×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.1M / 延べ 195.4M 三角形、32,478 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
+- 固有 6.1M / 延べ 195.3M 三角形、32,474 インスタンス（R0_world を含まない自分の分）、灯り 255（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -30,10 +30,10 @@
 | bake:R2_west:Lighthouse | 220984 |
 | bake:R2_west:GrandKelp | 208024 |
 | bake:R2_west:CathFront | 134488 |
-| bake:R2_west:HCourt0 | 104230 |
-| bake:R2_west:HCourt1 | 104206 |
-| bake:R2_west:TreeHouse1 | 92964 |
-| bake:R2_west:TreeHouse0 | 92964 |
+| bake:R2_west:TreeHouse1 | 92708 |
+| bake:R2_west:TreeHouse0 | 92708 |
+| bake:R2_west:HCourt0 | 90786 |
+| bake:R2_west:HCourt1 | 87930 |
 
 ## 境界と注意
 - 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段 (-59,-117)→擁壁の上の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
@@ -262,6 +262,23 @@ E2-R16-01（棟の丸瓦が煙突の笠石を貫く）は、煙突を持つ家�
 - E2-R17-04（手すりの抜け）：通りの手すりが家のために空けた 277 升（1 升 0.53 m）を水平の光線で調べ、家の壁が縁をふさいでいない所は 2 か所だった。(−94.8, −138.5) の 3 升（a_2）と、屋根付きの渡りの脇 (−61.2, −157.1) の 1 升に手すりを足して 0 にした。後者は形の下見だけで確かめた。
 - E2-R17-05（半分だけのアーチ枠）：擁壁の飾り（枠・貝と真珠・窓）が家に 1〜9 割隠れる区画と、指摘の (−83.0, −113.2) の、合わせて 24 区画を無地にした。残るのは生け垣の陰の窓 1 と、足元の土に真珠の先が触れる 1。
 - 外した家・詰めた家 11 か所の 9 m 以内：単独で置いた物の接地を調べ、宙に浮いた鉢 1 つ (−80.1, −116.9) を 9 cm 下げた。石段と手すりの足元の空きは 0 のまま。家の部品の中の小物（窓辺の花など）はこの数え方では見ていない。
+
+### 自分の家の部品に隠れる窓（画は `wip/R2_west/r17/` の b_1・b_2、細かさ 1。全型の形の下見は types_front・types_back）
+家 117 軒の型 38 種（鐘楼・倉庫・木の家を含む）と通り側の窓の列、窓 1125（同じ型の中の窓は 1 度だけ数えた）を、窓の正面から 5 cm の格子の光線で調べ、同じ家の胴・壁・屋根・段・柱が窓・窓枠・よろい戸・花の箱の 2 % 以上を隠す物を数えた。前 102、後 0（自動の判定では 6 残る。中庭の向かいの棟、余裕 0.10 m だけの掛かり、露台の手すり、窓の 1 m 前の樽で、窓を隠す壁や胴ではない）。
+
+| 型 | 隠していた物 | 直し方 |
+|---|---|---|
+| 小塔付きの家 `HTurret` | 小塔の胴（正面の右の 2 列）、屋根（小塔の窓 3 つが壁と屋根の中） | 胴の外形 + 0.10 m に掛かる列をやめた。(−112.4, −139.7) の 1 軒は正面の列を左へ寄せ、扉が石段の真ん中に合った。小塔の窓 5 つは正面側へ回した |
+| 中庭の家 `HCourt` | 左右の棟が奥の棟の窓を覆う | 覆われる 1 階の 4 つと 2 階の 3 つをやめ、2 階の右の 1 つは 0.36 m 寄せて全部見せた |
+| 屋上庭園の家 `HTerrace` | 1 階の柱廊の柱 | 柱廊のアーチの数を窓の列に合わせた（3 → 4）。扉は 10 cm 細くし、よろい戸はやめた |
+| 丸い家の外階段 `HRound` | 段 | 段の横切る 1 階の窓 2 つをやめ、手前の 1 つは 15 cm 上げた |
+| 鐘楼 `Campanile` | 台座が最下段の窓の下 4 分の 1 | 窓を 0.44 m 上げた |
+| 切妻・貝の屋根・屋上の離れ | 隅の柱がよろい戸の端に数 cm 掛かる | 端の列を最大 12 cm 内へ寄せ、足りない所は窓の幅を 10 cm 細くした |
+| 木の家 | 前の直しで移した洗濯綱が窓 1 つの前に来ていた | 扉と窓の間、橋の出口に掛からない向きへ移し、幅を 1.5 m にした |
+
+- 数えていない物：露台とバルコニーの手すり、屋上の藤棚と洗濯物、扉の脇の灯り（となりのよろい戸の端に 3 % まで重なる）、中庭の門の貝（2 階中央の窓の下端に正面から 5〜8 %）。
+- 小塔の窓の向きは、b_1 を描いた後でもう一度正面へ寄せた（左の輪郭で枠が真横に見えたため）。寄せた後は形の下見と数だけで確かめた。
+- ほかの物の位置は変わらない（組み立ての一覧を照合した。違いは扉と窓の列、境の岩に付く海草 3 株）。
 
 ## 弱い所
 - 低い型の市場の店 (−60.2, −112.9) と、店 (−71.8, −112.9)、倉庫 (−94.4, −103.8)・(−103.0, −103.8) は、屋根の奥が擁壁の面に入る。擁壁に寄せて建てた形で、上の舗装には出ない。
