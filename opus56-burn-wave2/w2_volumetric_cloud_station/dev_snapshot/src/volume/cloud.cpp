@@ -46,7 +46,8 @@ float CloudField::mist(V3 p)const{ // 駅まわりに漂う薄い雲（ホーム
   V3 e=(p-mistBB.lo)/(mistBB.hi-mistBB.lo);float ed=sat(std::min(std::min(e.x,1-e.x),std::min(e.z,1-e.z))*6);
   V3 pq=rotA(p)*V3(.62f,2.6f,1.35f);float n1=per.at((pq+V3(0,p.x*.12f,0))*(1/46.f)),n2=bil.at(rotB(p)*(1/19.f)),n3=per.at(rotC(p)*(1/7.3f));float n=n1+.28f*(n2-.5f)+.22f*(n3-.5f);
   float hgt=expf(-std::max(p.y+1.2f,0.f)/2.6f)+.22f*smooth(9.5f,3,p.y);float v=smooth(.55f,.95f,n);float fr=(1-smooth(2.5f,4.6f,p.y))*smooth(-3.9f,-2.6f,p.z)*(1-smooth(1.5f,6.f,p.z))*smooth(-2.f,1.5f,p.x)*(1-smooth(11.5f,15.f,p.x)); // 庇の下に溜まる霧（戸口の暖気と雲の冷気の境）
-  return mistAmt*ed*(.024f*v*hgt+.0010f*hgt+.013f*fr*(.35f+1.3f*smooth(.35f,.8f,n)));} 
+  float wst=lerp(.22f,1.f,smooth(-34.f,-15.f,p.x)); // 逆光側は薄く（列車と橋を隠さない）
+  return mistAmt*ed*wst*(.024f*v*hgt+.0010f*hgt+.013f*fr*(.35f+1.3f*smooth(.35f,.8f,n)));} 
 float CloudField::dens(V3 p,float fp,float&skip)const{ float d=D(p,fp,skip);float r=0;if(d>0){float w=std::max(.8f,fp*1.2f);float s=smooth(0,w,d);r=P.sigma*s*(.5f+.5f*sat(d/14));if(near.in(p)){float dd=sqrtf(p.x*p.x+p.z*p.z);r*=lerp(1.5f,1.f,smooth(160,1100,dd));}}
   if(!puffs.empty()&&p.x>puffBB.lo.x&&p.y>puffBB.lo.y&&p.z>puffBB.lo.z&&p.x<puffBB.hi.x&&p.y<puffBB.hi.y&&p.z<puffBB.hi.z){skip=std::min(skip,1.2f);int X=(int)((p.x-pbLo.x)/pbC),Y=(int)((p.y-pbLo.y)/pbC),Z=(int)((p.z-pbLo.z)/pbC);auto&bn=puffBin[((size_t)Z*pby+Y)*pbx+X];float dm=-9,am=0;for(uint16_t i:bn){const Puff&u=puffs[i];float q=u.r-len(p-u.c);dm=smax(dm,q,.5f*u.r);am=std::max(am,u.a*sat(q/u.r+.5f));}if(dm>-2.2f){float n=bil.at(rotB(p)*(1/11.f))-.5f,m=bil.at(rotA(p)*(1/3.4f))-.5f;dm+=2.0f*n+.75f*m-.35f;if(dm>0)r+=am*smooth(0,.5f,dm);}}
   if(mistOn){float m=mist(p);r+=m;if(p.x>mistBB.lo.x-6&&p.y<mistBB.hi.y+4&&p.x<mistBB.hi.x+6&&p.z>mistBB.lo.z-6&&p.z<mistBB.hi.z+6)skip=std::min(skip,1.6f);}

@@ -12,7 +12,6 @@ ZONE(6,"z6_ground"){
   V2 core(-600,-300);{float bs=0;for(int i=0;i<G.vn*G.vm;i++){if(G.vb[i]<=0||G.sl[i]>.1f)continue;V2 p=G.vp(i);if(!G.in(p,420))continue;float s=near(p,250,[&](int j){return G.vb[j]>0&&G.sl[j]<.1f;})-near(p,330,[&](int j){return G.sl[j]>.14f;})*.7f;if(s>bs){bs=s;core=p;}}}
   int cA=-1;std::vector<int> cB;for(size_t i=0;i<G.comps.size();i++){auto&c=G.comps[i];if(c.fromA){if(cA<0)cA=(int)i;}else if(c.w>14&&c.hill>.25f)cB.push_back((int)i);}
   if(cA>=0){Comp m=G.comps[cA];for(size_t i=0;i<G.comps.size();i++)if((int)i!=cA&&G.comps[i].fromA&&G.comps[i].hill>.3f)m.c.insert(m.c.end(),G.comps[i].c.begin(),G.comps[i].c.end());G.comps.push_back(m);cA=(int)G.comps.size()-1;} // 主画角の窓に入る斜面を一つにまとめる
-  if(getenv("Z6DBG"))for(size_t i=0;i<G.comps.size();i++){auto&c=G.comps[i];fprintf(stderr,"comp %zu w %.0f ctr %.0f %.0f hill %.2f A %d hc %.0f\n",i,c.w,c.ctr.x,c.ctr.y,c.hill,(int)c.fromA,G.hc[G.vi(c.ctr)]);}
   auto hb=G.hc;for(int k=0;k<3;k++){auto t=hb;for(int z=2;z<G.vm-2;z++)for(int x=2;x<G.vn-2;x++){float s=0;for(int b=-2;b<=2;b++)for(int a=-2;a<=2;a++)s+=t[(z+b)*G.vn+x+a];hb[z*G.vn+x]=s/25;}}
   V2 aC=cA>=0?G.comps[cA].ctr:core+V2(-200,-1500);V2 lowA=aC;{float b=1e9;for(int i=0;i<G.vn*G.vm;i++){V2 p=G.vp(i);float d=len(p-aC);if(d>560||!G.in(p,200))continue;float s=hb[i]+d*.05f;if(s<b){b=s;lowA=p;}}}
   // ---- 2. 川 ----

@@ -11,7 +11,7 @@ std::vector<uint8_t> grade(const Image&hdr,const GradeOpts&g,GradeStats&st){int 
   std::vector<uint8_t> o((size_t)w*h*3);std::vector<GradeStats> ss(h);parFor(h,[&](int y){Rng r(y*131+7);for(int x=0;x<w;x++){V3 c=vmax(im.at(x,y),V3(1e-6f));
       // 階調: 輝度の肩を OKLab の L で丸める
       float Y=std::max(lum(c),1e-6f);float a=2.05f,b=1.02f,k=1.95f,e=.52f; // filmic 肩
-      float T=(Y*(a*Y+.045f))/(Y*(k*Y+e)+.105f);(void)b;T=clampf(T,0,.985f);V3 c2=c*(T/Y);
+      float T=(Y*(a*Y+.045f))/(Y*(k*Y+e)+.105f);(void)b;T=clampf(T,0,.985f);T=T+.055f*sinf(TAU*(T-.02f))*-.42f;T=clampf(T,.004f,.985f);V3 c2=c*(T/Y);
       V3 lab=lin2oklab(c2);float L=lab.x,C=sqrtf(lab.y*lab.y+lab.z*lab.z),H=atan2f(lab.z,lab.y);
       L=.082f+L*(.975f-.082f); // 黒は青紫の床、白は 0.975 の天井
       // 影は青紫へ、光は暖色へ（L に応じて弱く寄せる）
