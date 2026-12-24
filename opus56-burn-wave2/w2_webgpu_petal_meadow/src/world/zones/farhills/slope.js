@@ -8,7 +8,7 @@ const MAIN = [[15, 119], [-8, 107], [-34, 91], [-56, 72], [-61, 52], [-48, 39], 
 const EAST = [[79, 141], [92, 112], [98, 84], [92, 60], [81, 38], [76, 14], [68, -4], [58, -10], [50, 0], [43, 8], [39, 6]];
 const PM = spline(MAIN, 8), PE = spline(EAST, 8), LOOK = [-11, 42.6], SEAT = [63, -19], CART = [24.5, 33.6];
 export function planSlope(c) {
-  for (const [P, w] of [[PM, 1.7], [PE, 1.6]]) for (const [x, z] of resample(P, 2.1)) if (Math.hypot(x, z) > 31 && Math.hypot(x, z) < 82) c.flat(x, z, w, 4.6);
+  for (const P of [PM, PE]) for (const [x, z] of resample(P, 2.1)) if (Math.hypot(x, z) > 32 && Math.hypot(x, z) < 82) c.flat(x, z, 0.7, 5.4); // 浅い切り込みで道の棚をつける
   c.flat(...LOOK, 2.0, 5); c.flat(...SEAT, 2.4, 6); c.road(PM, 1.7); c.road(PE, 1.5); c.clearRound(...LOOK, 1.9); c.clearRound(...SEAT, 2.2); c.clearRound(...CART, 2.3);
 }
 export function buildSlope(c) {
@@ -20,6 +20,8 @@ export function buildSlope(c) {
   hedge(c, level(c, -76, 40, 36), { s: 0.7, trees: 0 }); hedge(c, level(c, 98, 28, 34), { s: 0.7, trees: 0 });
   // 木立：桜・金色・緑を数本ずつ
   for (const [kind, cols, s, L] of [['spread', B, 0.80, [[9, 60], [17, 56], [4, 67], [50, 23], [56, 29]]], ['round', AUTUMN, 0.72, [[66, 26], [72, 33], [61, 18.5]]], ['round', LEAF, 0.85, [[-70, 24], [-76, 31], [-66, 14]]], ['round', AUTUMN, 0.9, [[30, 97], [38, 92], [26, 88]]], ['spread', B, 0.9, [[-34, 106], [-44, 100], [-84, 74], [-92, 66]]], ['round', LEAF, 0.95, [[66, 62], [72, 69], [60, 70]]], ['spread', B, 0.85, [[92, -4], [99, -12], [104, 8]]], ['spire_tree', LEAF, 0.7, [[103, 96], [105, 86], [104, 76], [87, 124]]], ['round', LEAF, 0.9, [[-100, 100], [-94, 110], [112, 52], [110, -22]]]]) for (const [x, z] of L) if (roadAt(c, x, z) > 2.2) tree(c, kind, x + r.gauss() * 0.6, z + r.gauss() * 0.6, { s, col: r.pick(cols) });
+  // 頂から南を見たとき、丘の縁の上へ梢が出る木（頂の区画の外、半径33m以上）
+  tree(c, 'spread', 18, 29.5, { s: 1.05, col: BLOOM[0] }); tree(c, 'spread', 23.5, 25.5, { s: 0.85, col: BLOOM[1] }); tree(c, 'round', -20, 28.5, { s: 0.85, col: AUTUMN[0] }); tree(c, 'spread', -26, 24, { s: 0.9, col: BLOOM[2] });
   // 花の茂みと岩：道の縁・石垣の足もと・木の根もとに寄せる
   for (const P of [PM, PE]) along(P, 8.5, (x, z, yaw, i) => { if (Math.hypot(x, z) < 31 || i < 1) return; const s = i % 2 ? 1 : -1, col = r.pick(FLW); for (let k = 0; k < 3; k++) { const q = s * r.range(1.9, 3.4), t = r.range(-1.8, 1.8); mound(x + Math.cos(yaw) * q + Math.sin(yaw) * t, z - Math.sin(yaw) * q + Math.cos(yaw) * t, r.range(0.4, 0.85), col); } if (i % 3 === 0) put(c, r.pick(['rock_a', 'rock_b', 'rock_c']), x - Math.cos(yaw) * s * 2.3, z + Math.sin(yaw) * s * 2.3, { scale: r.range(0.6, 1.2), yaw: r() * TAU, dy: -0.12 }); });
   for (const [x, z] of [[12, 58], [52, 26], [66, 29], [-72, 25], [64, 66], [31, 92], [-39, 103], [96, -8], [58, 40], [30, 60], [-40, 60], [0, 70]]) for (let k = 0; k < 3; k++) mound(x + r.gauss() * 1.9, z + r.gauss() * 1.9, r.range(0.5, 1.0)); for (const [x, z] of [[48, 34], [70, 6], [-52, 28], [-4, 52], [84, 22], [20, 78], [-70, 58]]) for (let k = 0; k < 3; k++) { const a = k * 2.2 + x; if (roadAt(c, x + Math.cos(a) * 1.4 * k, z + Math.sin(a) * 1.4 * k) > 1) put(c, ['rock_a', 'rock_c', 'rock_b'][k], x + Math.cos(a) * 1.4 * k, z + Math.sin(a) * 1.4 * k, { scale: (1.7 - k * 0.45) * r.range(0.8, 1.1), yaw: r() * TAU, dy: -0.2 }); }
