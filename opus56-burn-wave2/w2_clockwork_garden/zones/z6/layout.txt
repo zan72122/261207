@@ -1,0 +1,178 @@
+# layout.txt — zone 6. metres; (a,b) = down the slope / to the right of the flight's origin
+seed 6
+# ---- F1 west: origin x z, downhill direction of the wheel axles
+west.origin -183 -186 .66 .7513
+west.hub -133.57 -178.66 25.2 9.0
+# station: a b(line) waterlevel y(line) module pinion-teeth lost-turns len0 len1 dry-band name
+west.station 25.0 -13 29.9 32.5 .13 18 0    3.4 1.3 .34 crown
+west.station 36.5 -12 25.4 26.9 .10 18 .55  2.4 1.2 .28 upper
+west.station 51.5 -10 20.4 21.9 .10 18 1.30 2.4 1.2 .20 middle
+west.station 92.8  -6  8.0 10.3 .17 18 1.75 3.6 1.3 .08 foot
+# wheel: station R width buckets rim-teeth side look name
+west.wheel 0 5.6 1.5 28 86 -1 0 crown-wheel
+west.wheel 1 3.0 1.1 18 60  1 1 upper-wheel
+west.wheel 2 3.4 1.2 20 68 -1 2 middle-wheel
+west.wheel 2 2.8 1.0 18 56  1 3 little-wheel
+west.wheel 3 8.0 2.0 36 94 -1 0 great-wheel
+west.wheel 3 4.4 1.3 22 52  1 1 garden-wheel
+# troughs: corner points a b y ... (last = the outlet)
+west.trough.crown-wheel 17 -14 0  8 -4 0  3 4 38.6
+west.trough.upper-wheel 30 -12 0  27 -13.6 30.1
+west.trough.middle-wheel 43 -15 0  38 -15.5 25.7
+west.trough.little-wheel 47 4 0  47.5 6.5 24.6
+west.trough.great-wheel 78 -19 0  62 -20 0  52 -17.2 20.65
+west.trough.garden-wheel 86 8 0  83 14 14.2
+west.terraces 4 5 31 38.2 15 2.02 3 4
+west.village -101 -186  -112 -178  -118 -166  -114 -152
+west.village -126 -200  -112 -194  -98 -192
+west.village -136 -188  -150 -196
+# ---- F2 east
+east.origin 158 -183 -.34 .94
+east.hub 139.07 -187.67 31.6 6.0
+east.mill2 112 -190.5 25.6 5.2
+east.station 17.1 0    26.0 27.7 .10 18 0    2.4 1.2 .30 attic
+east.station 36   3.4  21.0 23.0 .13 18 .50  2.8 1.2 .30 loft
+east.station 57.7 8.1  13.2 15.1 .10 18 .75  2.4 1.2 .22 garden
+east.station 81.8 14.7  6.6 8.5 .10 18 1.0  2.4 1.2 .14 lane
+east.station 115.3 31  -3.6 -1.2 .17 18 .20  3.6 1.3 .10 lake
+east.wheel 0 4.0 1.3 22 80 -1 1 attic-wheel
+east.wheel 1 5.0 1.4 26 76 -1 0 loft-wheel
+east.wheel 1 3.0 1.1 18 46  1 3 pantry-wheel
+east.wheel 2 4.8 1.4 24 96  1 2 flower-wheel
+east.wheel 3 4.2 1.3 22 84 -1 4 lane-wheel
+east.wheel 3 3.0 1.1 18 60  1 1 cradle-wheel
+east.wheel 4 6.5 1.8 32 76 -1 0 lake-wheel
+east.trough.attic-wheel 10 -4 0  2 -2 32.2
+east.trough.loft-wheel 29 -1 0  19.5 -1.5 26.3
+east.trough.pantry-wheel 31 10 0  29 13 25.3
+east.trough.flower-wheel 50 9 0  39.5 6 21.2
+east.trough.lane-wheel 74 10 0  60.5 8.5 13.4
+east.trough.cradle-wheel 77 20.5 0  74 24 11.0
+east.trough.lake-wheel 104 25 0  94 17.5 0  84.5 16 6.85
+east.terraces 6 24 50 33.5 12 2.25 7
+east.brook 159 -181  168 -170  178.5 -150  186 -128  184 -112  180 -98  176 -84  171.5 -70
+east.island 188 -30 11.5
+east.lighthouse 126 -52 18 7
+east.boat 149.2 -42.6 -1.1
+east.jetty 137 -61.5 141 -46 2.4 .85 2
+east.jetty 196 -73 192 -58 2.0 .7 4
+east.jetty 160 24 165 6 2.2 .7 3
+east.jetty 219 -52 208 -46 1.8 .7 3
+east.sail 158 -14 .7 0
+east.sail 206 -12 -.6 1
+east.sail 172 -52 1.9 2
+east.sail 214 -34 .2 3
+east.sail 140 -30 1.4 4
+east.row 168 -36 .8 2
+east.row 181 -10 2.2 5
+east.row 199 -50 1.2 1
+east.swan 152 -56 4
+east.swan 176 6 5
+east.swan 205 -22 3
+east.village 158 -82  176 -85  196 -87  214 -92
+east.village 104 -66  114 -74  126 -82  137 -86
+east.village 168 -100  188 -106  204 -116
+east.village 118 -110  128 -122  132 -138  130 -152
+east.village 116 22  138 30  170 33  206 31  232 22
+# ---- F4 south and the uncultivated ground close by
+south.brook 86 196  80 168  92 138  112 112  122 84  138 62  152 44  160 27 2.2
+south.brook -236 -40  -206 -28  -178 -34  -150 -22  -126 -6  -122 14  -128 44  -120 80  -130 130 1.6
+south.bridge 113 109 .8 .6 3.4 3.6
+south.bridge -124 57 1 0 3.0 3.4
+south.road 0 45  1 60  -3 90  6 130  2 180 3.2
+south.road -3 72  -40 62  -84 58  -124 57  -170 66  -238 60 3.0
+south.road 0 78  40 88  76 96  113 109  150 104  196 96  250 104 3.0
+south.road -24 56  -30 48  -42 41  -46 20  -40 0  -30 -9 2.4
+south.road 150 104  168 70  176 46  172 34 2.4
+south.village -47 24  -45 10  -42 -4 9 1
+south.village -30 60  -60 59  -100 57 12 1
+south.village 20 84  44 89  72 95 12 1
+south.village 162 82  170 66 6 1
+south.village 200 96  236 102 8 0
+south.village -160 63  -200 66  -230 61 9 0
+south.village -204 -8  -190 -16  -170 -20 8 1
+south.mill 62 118 9 6.2 4 -.7 .7 1
+south.mill -92 84 8.5 5.8 6 .3 -1 2
+south.mill -214 26 9 6 4 .6 -.8 3
+south.clock 6 92 17 2.1 -.5 .8 1
+south.clock -152 72 15 1.9 .5 -.5 2
+# polygon x z ... then area hedge seed
+south.quilt -60 -9  -50 -9  -50 44  -60 44 190 1.0 1
+south.quilt -38 -8  -25 -8  -25 44  -38 44 170 1.0 2
+south.quilt -122 46  -8 46  -8 56  -60 53  -122 53 260 1.0 3
+south.quilt -120 64  -10 78  -12 150  -124 150 900 1.3 4
+south.quilt 10 46  92 46  150 46  108 96  60 88  10 74 700 1.3 5
+south.quilt 12 96  70 106  84 130  70 190  14 190 1000 1.3 6
+south.quilt 124 116  250 112  246 190  104 190 1300 1.4 7
+south.quilt 190 48  250 48  250 92  190 86 900 1.3 8
+south.quilt -238 74  -132 74  -134 180  -238 180 1300 1.4 9
+south.quilt -238 -8  -132 4  -134 48  -238 52 800 1.2 10
+south.quilt -238 -60  -150 -60  -156 -36  -200 -34  -238 -46 500 1.2 11
+south.quilt -124 158  -12 158  -20 226  -124 226 1500 1.4 12
+near.woods -240 -200 -95 -60 5.5
+near.woods -240 -60 -24 46 5.5
+near.woods -240 45 240 260 6
+near.woods 90 -200 240 46 5.5
+near.meadow -240 -200 -95 -60 1.9 2
+near.meadow -240 -60 -24 46 1.9 2
+near.meadow 90 -200 240 46 1.9 2
+near.meadow -130 45 170 130 2.1 2
+# ---- F3 third ring: everything beyond z -420 and |x| 240
+outer.road -250 60  -300 20  -340 -60  -330 -160  -300 -260  -290 -380  -230 -480  -120 -520  0 -540  130 -530  250 -480  330 -380  370 -260  380 -120  330 10  250 104 4
+outer.road 0 -540  30 -640  -10 -760  60 -900  40 -1060 4
+outer.road -230 -480  -340 -560  -480 -620  -640 -760 4
+outer.road 250 -480  360 -570  500 -600  640 -700  760 -720 4
+outer.road 380 -120  480 -160  600 -140  780 -200 4
+outer.village -60 -530  0 -540  70 -537  130 -530 18
+outer.village -300 -240  -294 -320  -290 -390 14
+outer.village 330 -390  352 -320  372 -250 14
+outer.village 10 -600  26 -650  10 -700 12
+outer.village 400 -582  470 -596  540 -620 14
+outer.village -380 -575  -470 -615  -540 -665 12
+outer.village 440 -146  520 -156  580 -145 12
+outer.village -338 -50  -336 -110  -330 -170 10
+outer.village 40 -880  55 -930  50 -990 12
+outer.village 640 -480  700 -500  770 -490 12
+# x z height halfwidth facing look
+outer.clock 24 -556 24 2.6 -.1 1 1
+outer.clock -318 -330 20 2.2 .7 .7 2
+outer.clock 482 -622 22 2.4 -.6 .8 3
+outer.clock -452 -640 20 2.2 .5 .8 4
+outer.clock 72 -950 26 3 -.1 1 5
+outer.clock 536 -172 20 2.2 -1 .6 6
+outer.clock 830 -3588 110 13 -.25 1 7
+outer.clock 1617 -3459 130 15 -.45 1 8
+outer.clock -1709 -3075 100 12 .5 1 9
+# x z height sail blades facing
+outer.mill -286 -200 10 6.6 4 .8 .6
+outer.mill -352 -120 10 6.8 6 .8 .6
+outer.mill -170 -500 12 7.6 4 .3 1
+outer.mill 176 -548 12 7.6 6 -.3 1
+outer.mill 300 -430 11 7.0 4 -.5 1
+outer.mill 420 -300 11 7.4 6 -.8 .7
+outer.mill 410 -90 11 7.2 4 -1 .5
+outer.mill 120 -660 13 8.6 4 -.2 1
+outer.mill -120 -700 13 8.4 6 .2 1
+outer.mill 600 -560 13 8.6 4 -.6 .8
+outer.mill 340 -720 13 8.6 6 -.4 1
+outer.mill -2008 -3335 95 66 8 .5 1
+outer.mill 1214 -2851 70 48 8 -.4 1
+outer.mill 2071 -3438 95 66 8 -.55 1
+outer.mill 1264 -3283 62 42 6 -.4 1
+outer.mill -820 -2375 62 42 8 .3 1
+outer.quilt -238 -440  -60 -470  -60 -515  -230 -470 1500 1.5 21
+outer.quilt 60 -460  240 -430  244 -470  130 -515  60 -520 1500 1.5 22
+outer.quilt -300 -500  -120 -540  -20 -560  -30 -740  -240 -760  -420 -640 3000 1.8 23
+outer.quilt 60 -560  240 -500  360 -590  300 -760  70 -800 3000 1.8 24
+outer.quilt 390 -540  620 -400  760 -440  800 -640  560 -640 4200 2 25
+outer.quilt 390 -300  600 -380  640 -180  400 -150 3000 1.8 26
+outer.quilt 260 -230  340 -240  350 -120  290 -120 1500 1.5 27
+outer.quilt -326 -300  -420 -330  -560 -260  -520 -60  -360 -40 3000 1.8 28
+outer.quilt -290 -30  -246 -50  -246 -190  -300 -200 1300 1.4 29
+outer.quilt 90 -820  380 -800  420 -1050  100 -1080 5200 2 30
+outer.quilt -300 -800  20 -800  20 -1080  -260 -1100 5200 2 31
+outer.quilt 440 -120  640 -110  760 -40  560 80  430 40 4200 2 32
+outer.woods -900 -1430 1000 -420 6.5
+outer.woods -700 -420 -240 260 6.5
+outer.woods 240 -420 1000 260 6.5
+outer.clumps -5200 -7600 5200 200 44

@@ -32,5 +32,5 @@ Bin flowerUrn(Ctx&C,int seed,float r,float h,int lod);
 void pier(Ctx&C,Bin&b,vec3 p,float yaw,float h,float w,bool gear);
 int petalObj(Ctx&C,Lch c,int k);
 // ---- 区画
-void floorA1(Ctx&C); void celestial(Ctx&C); void terraceA2(Ctx&C); void sleevesA3(Ctx&C); void forecourtA4(Ctx&C); void ground(Ctx&C); void teaSet(Ctx&C,vec3 o,float yaw); void carriage(Ctx&C,vec3 o,float yaw);
+void floorA1(Ctx&C); void celestial(Ctx&C); void terraceA2(Ctx&C); void sleevesA3(Ctx&C); void forecourtA4(Ctx&C); void ground(Ctx&C); void teaSet(Ctx&C,vec3 o,float yaw); void carriage(Ctx&C,vec3 o,float yaw); void traces(Ctx&C);
 }

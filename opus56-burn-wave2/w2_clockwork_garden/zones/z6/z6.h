@@ -22,7 +22,7 @@ extern Lib B; void buildLib();
 int fl(FlowerKind k,Lch c,int lod=2,float open=1,float r=.6f);
 Xf at(float x,float z,float yaw,float s=1,float up=0); Xf atP(vec3 p,float yaw,float s=1);
 inline float yawTo(vec2 d){return std::atan2(d.x,d.y);} // +z local -> d (x,z)
-int treeNear(Rng&r); void putTree(int o,float x,float z,Rng&r,float s0=.8f,float s1=1.25f);
+int treeNear(Rng&r); int leafy(Rng&r,float x,float z,int lod); extern vector<vec4> gView; bool blocksView(float x,float z,float top); /* sight lines from the garden to the wheels (x,z,y of the hub, radius) */ void putTree(int o,float x,float z,Rng&r,float s0=.8f,float s1=1.25f);
 // ---- small props (prototypes by name)
 int prop(const string&n); extern const vector<string> kProps;
 // ---- structures
@@ -32,7 +32,7 @@ void hedgeRow(const vector<vec2>&p,float h,Rng&r,float treeEvery=18);
 void basin(const string&id,vec2 c,float yaw,float hx,float hz,float wl,float top,float floorY,float dry,Lch st); // masonry pool; dry = height of the wet band above the water
 void aqueduct(const vector<vec3>&bed,float width,Lch st,float seg=5.f); // arches below a channel bed
 struct Field{vector<vec2> poly;int type;float rot;}; void field(Bin&b,const Field&f,Rng&r); void fieldQuilt(const vector<vec2>&poly,float area,int seed,float hedge,const vector<int>&types,const string&id);
-struct TerrSpec{vec2 O;float ax,az;float u0,u1;float yTop;int n;float step;int seed;string id;std::function<int(int,int,float)> cell;Lch stone;int lod=1;}; void terraces(const TerrSpec&t);
+struct TerrSpec{vec2 O;float ax,az;float u0,u1;float yTop;int n;float step;int seed;string id;std::function<int(int,int,float)> cell;Lch stone;int lod=1;int falls=0;}; void terraces(const TerrSpec&t);
 void village(const string&id,const vector<vec2>&lane,float roadW,const vector<HP>&hs,int seed,float gap,float setback,int maxN,int props,bool paintRoad=true,float maxSlope=34);
 void person(float x,float z,float yaw,int seed,int pose); void personP(vec3 p,float yaw,int seed,int pose);
 // ---- mechanism helpers

@@ -16,6 +16,7 @@ Mesh bar3(vec3 a,vec3 b,float hx,float hy,vec3 up,float bev=.01f); // a->b の�
 Mesh plate2(const std::function<float(vec2)>&f,vec2 lo,vec2 hi,float z0,float z1,float rnd,float vox); // 2D 距離関数を厚み方向に押し出した丸角の板
 float sdSeg(vec2 p,vec2 a,vec2 b,float ra,float rb); float sdE2(vec2 p,vec2 c,vec2 r);
 void put(World&W,Bin b,const Xf&x,vec4 ia=vec4());            // 1点物を局所座標のまま置く
+void putAt(World&W,const Bin&b,vec3 o,vec4 ia=vec4());         // 世界座標で作った物を、原点 o の局所座標に直して置く（石畳の輪が o を中心に回る）
 Xf shaftXf(World&W,int s,double off,double phase=0);          // 局所 +Y=軸、軸と一緒に回る姿勢
 Xf face(vec3 p,vec3 z,vec3 up=vec3(0,1,0));                   // 局所 +z=z, +y=up
 Mesh screw(float r,float h,float slot);                       // すりわりねじ（+Y 向き）
@@ -33,5 +34,7 @@ void grassBand(World&W,float x0,float z0,float x1,float z1,float gap,int seed,co
 bool blockedAdd(vec2 c,float r); void block(vec2 c,float r); bool blocked(vec2 c,float r); // 散布どうしの重なり防止
 bool nearRoad(vec2 p,float r); void addRoad(const V3&p,float hw);
 V3 drape(World&W,const V2&k,float up=0);
+Bin safeTree(World&W,int seed,float h,TreeKind k,int lod,Lch leaf={.56f,.115f,130}); // makeTree は COLUMN の一部の種で未定義座標を出すので、検査して種をずらす
+extern int gWestShaft;                                         // 西庭の主軸（果物リフトが西端から動力を取る）
 void buildSpring(World&W); void buildNorthLine(World&W); void buildWestGarden(World&W); void buildSlopeGround(World&W); void buildSlope(World&W);
 }

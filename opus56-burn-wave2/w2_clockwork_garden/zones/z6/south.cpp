@@ -1,0 +1,14 @@
+// south.cpp — F4: the farmland south and east of the garden, and the meadows of all the zone's own ground
+#include "scatter.h"
+#include "mills.h"
+namespace z6{
+void terrainSouth(){}
+void buildSouth(){World&W=*gW;int k=0;for(auto r:rows("south.brook")){auto p=lanePts("south.brook",k);brook("outer.brook."+std::to_string(k),p,(*r)[r->v.size()-1],k+3);k++;}
+  for(auto r:rows("south.bridge")){vec2 d((*r)[2],(*r)[3]);bridgeSmall({(*r)[0],(*r)[1]},d*(1/length(d)),(*r)[4],(*r)[5]);}
+  k=0;for(auto r:rows("south.road"))road(lanePts("south.road",k++),(*r)[r->v.size()-1],1);
+  for(auto r:rows("south.mill")){vec2 c={(*r)[0],(*r)[1]};MillSpec m;m.id="outer.mill.south."+std::to_string((int)c.x);m.H=(*r)[2];m.r0=m.H*.33f;m.r1=m.H*.22f;m.sailR=(*r)[3];m.nb=(int)(*r)[4];m.look=(int)(*r)[7];m.face={(*r)[5],(*r)[6]};m.ang=.2f;W.T.pad(c,{m.r0+1,m.r0+1},0,gy(c.x,c.y),2);m.c=gp(c.x,c.y,0);windmill(m);occDisc(c,m.r0+2,BLDG);}
+  for(auto r:rows("south.clock")){vec2 c={(*r)[0],(*r)[1]};clockTower("outer.church."+std::to_string((int)c.x),gp(c.x,c.y,0),(*r)[2],(*r)[3],{(*r)[4],(*r)[5]},(int)(*r)[6],1);occDisc(c,(*r)[3]+2,BLDG);}
+  k=0;for(auto r:rows("south.village")){village("outer.hamlet."+std::to_string(k),lanePts("south.village",k),2.6f,(*r)[r->v.size()-1]>0?B.h1:B.h2,90+k,1.6f,1.2f,(int)(*r)[r->v.size()-2],2);k++;}
+  k=0;for(auto r:rows("south.quilt")){size_t n=r->v.size();vector<vec2> p;for(size_t i=0;i+4<n;i+=2)p.push_back({r->v[i],r->v[i+1]});fieldQuilt(p,(*r)[n-3],(int)(*r)[n-1],(*r)[n-2],{0,1,2,3,4,5,6,7,8,9,10,11,3,1},"outer.quilt."+std::to_string(k++));}
+  {SemScope s(W,"z6.forest.near","tree");k=0;for(auto r:rows("near.woods"))woods((*r)[0],(*r)[1],(*r)[2],(*r)[3],(*r)[4],300+k++,0);}{SemScope s(W,"z6.meadow","flowerbed");k=0;for(auto r:rows("near.meadow"))meadow((*r)[0],(*r)[1],(*r)[2],(*r)[3],(*r)[4],400+k++,(int)(*r)[5]);}}
+}

@@ -31,13 +31,14 @@ bench 21.5 1.2 -90
 bench -9.9 5.6 150
 topiary -10.8 -2.0 3
 topiary -20.2 -2.0 1
-topiary 9.6 -1.7 0
+potted 13.0 -1.35 1.35            # 段滝のわきの鉢植え
+potted 9.35 -0.55 1.25
 topiary 20.8 -2.2 2
 # --- A4 前庭
 gate 43
-hut 9.6 38.6
-carriage -2.2 21.5 -8
+hut 8.4 38.4
+carriage -2.0 16.6 -4             # 門へ向いて待つ
 fountain 0 27.5 2.3
 avenue 8.6 15.5 40 5.1         # 並木 |x| z0 z1 間隔
 wheelbarrow 13.2 14.6 40
-cat -13.9 3.9 60
+
