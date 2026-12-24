@@ -42,6 +42,10 @@ static void simplifyKeepHead(Mesh&m,std::vector<vec3>&col,size_t target){
   if(near.F.empty()){simplify(m,&col,target);return;}
   std::vector<vec3> cn=col,cf=col;compact(near,&cn);compact(far,&cf);simplify(far,&cf,target,far.F.size()>target?1u/*LockBorder*/:0u);
   near.append(far);cn.insert(cn.end(),cf.begin(),cf.end());m=std::move(near);col=std::move(cn);}
+// 台座は回転体なので、元の workshop.cpp の plinth() と同じ輪郭を粗い分割で作り直す(削減すると丸みが崩れるため)
+static Mesh plinthLow(int seg){std::vector<vec2> pr={{0,PLH}};auto arc=[&](float cx,float cy,float r,float a0,float a1){for(int i=0;i<=6;i++){float a=mix(a0,a1,i/6.f);pr.push_back({cx+r*std::cos(a),cy+r*std::sin(a)});}};
+  for(float k:{.12f,.24f,.36f,.48f,.6f,.72f,.84f})pr.push_back({PLR*k,PLH});arc(PLR-.009f,PLH-.009f,.009f,PI/2,0);pr.push_back({PLR,PLH-.022f});arc(PLR+.002f,PLH-.030f,.008f,PI/2,-PI/2);pr.push_back({PLR-.004f,PLH-.042f});arc(PLR+.010f,.010f,.010f,PI/2,-PI/2);pr.push_back({0,0});
+  Mesh m=lathe(pr,seg),q;q.append(m,xfT({PLX,.0005f,PLZ}));if(q.N.size()!=q.P.size())q.normals();return q;}
 static Mesh xform(const Mesh&m,const Xf&x){Mesh o;o.append(m,x);return o;}
 static Mesh icosa(vec3 c,float r){Mesh m;float t=1.618034f;const vec3 v[12]={{-1,t,0},{1,t,0},{-1,-t,0},{1,-t,0},{0,-1,t},{0,1,t},{0,-1,-t},{0,1,-t},{t,0,-1},{t,0,1},{-t,0,-1},{-t,0,1}};
   for(auto&p:v){vec3 n=normalize(p);m.P.push_back(c+n*r);m.N.push_back(n);}
@@ -88,7 +92,7 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
     if(g.type==2){for(auto&p:g.sph.P)group(n).m.append(icosa(p.xyz(),p.w));continue;}
     if(g.mesh.F.empty())continue;if(g.mesh.N.size()!=g.mesh.P.size())g.mesh.normals();if(n=="limestone")continue; // floor -> textures
     if(n=="marble"||n=="velvet"||n=="copper"){vec3 c(0);for(auto&p:g.mesh.P)c+=p;c=c/float(g.mesh.P.size());double vol=0;for(auto&f:g.mesh.F)vol+=dot(g.mesh.P[f[0]]-c,cross(g.mesh.P[f[1]]-c,g.mesh.P[f[2]]-c));printf("orient %s %g\n",n.c_str(),vol);
-      Mesh m=g.mesh;if(vol<0){for(auto&v:m.N)v=-v;for(auto&f:m.F)std::swap(f[1],f[2]);}group(n).m.append(m);continue;}
+      Mesh m=n=="marble"?plinthLow(120):g.mesh;if(n=="marble"){vec3 cc(0);for(auto&p:m.P)cc+=p;cc=cc/float(m.P.size());vol=0;for(auto&f:m.F)vol+=dot(m.P[f[0]]-cc,cross(m.P[f[1]]-cc,m.P[f[2]]-cc));}if(vol<0){for(auto&v:m.N)v=-v;for(auto&f:m.F)std::swap(f[1],f[2]);}group(n).m.append(m);continue;}
     if(isGlass(g.mat)){Out&O=group("glass_"+n+"_s"+std::to_string(outs.size()));glassInfo(O,g.mat);O.m=g.mesh;O.inst.push_back(Xf());continue;}
     if(n=="skin"){Mesh face=g.mesh,body=g.mesh;face.F.clear();body.F.clear();for(auto&f:g.mesh.F){vec3 c=(g.mesh.P[f[0]]+g.mesh.P[f[1]]+g.mesh.P[f[2]])/3.f;(length(c-HEAD)<FACE_R?face:body).F.push_back(f);}
       compact(face,nullptr);compact(body,nullptr);Out&a=group("skin_face");a.m.append(face);a.lock=true;group("skin").m.append(body);continue;}
@@ -107,13 +111,13 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   Renderer R(S);R.clampV=12;R.maxDepth=24;R.buildPhotons((int64_t)envF("PHOTONS",2e7f),envF("PHOTONR",.006f));R.pixAng=.5f;now();printf("renderer ready\n");fflush(stdout);
   float spp=envF("SPP",1.f);
   // 3) bake, then simplify with colour as an attribute
-  auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",45000},{"satin",60000},{"tulle",42000},{"bodiceSatin",20000},{"piping",30000},{"lace",20000},{"plaster",55000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",14000},{"silver",40000},{"thread",40000},{"pearl",36000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
+  auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",45000},{"satin",60000},{"tulle",42000},{"bodiceSatin",20000},{"piping",30000},{"lace",20000},{"plaster",55000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",30000},{"silver",40000},{"thread",40000},{"pearl",36000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
     auto it=t.find(n);return it==t.end()?20000:it->second;};
   size_t total=0;uint32_t seed=1;
   for(auto&g:outs){Mesh&m=g.m;if(m.F.empty())continue;
     if(g.kind==1){if(g.target)simplify(m,nullptr,g.target);else compact(m,nullptr);total+=m.F.size()*g.inst.size();printf("glass %s %zu tris x%zu\n",g.name.c_str(),m.F.size(),g.inst.size());continue;}
     const std::string&n=g.name;bool ribbon=n=="hair"||n=="brow"||n=="lash";
-    if(n=="plaster"||n=="walnut"||n=="oak"||n=="beam"||n=="stone"||n=="iron"||n=="mortar"||n=="marble")subdivide(m,n=="plaster"?.05f:n=="marble"?.012f:.035f);
+    if(n=="plaster"||n=="walnut"||n=="oak"||n=="beam"||n=="stone"||n=="iron"||n=="mortar")subdivide(m,n=="plaster"?.05f:.035f);
     bool eye=n=="sclera"||n=="caruncle";float delta=n=="skin_face"||n=="skin"?.0006f:eye?.0003f:ribbon?.004f:n=="pearl"||n=="thread"||n=="frit"||n=="piping"||n=="lace"?.0008f:.002f;
     int ns=n=="skin_face"||eye?144:n=="skin"||n=="satin"||n=="bodiceSatin"||n=="tulle"||n=="velvet"||n=="marble"||n=="plaster"?64:48;ns=std::max(4,int(ns*spp));
     g.c.resize(m.P.size());uint32_t s0=seed;seed+=m.P.size();
