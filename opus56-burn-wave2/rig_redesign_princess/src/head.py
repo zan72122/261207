@@ -28,7 +28,7 @@ def lid(Q,L):
     ax=np.abs(Q[:,0]); a,b=UP[0],UP[-1]; x0,x1=abs(a[0]),abs(b[0]); o=np.argsort(np.abs(L[:,0])); y=np.interp(ax,np.abs(L[o,0]),L[o,1]); y=np.where(ax>x1,b[1]-.30*(ax-x1),y)
     ok=(np.abs(Q[:,1]-a[1])<.42)&(ax>x0-.10)&(ax<x1+.16)&(Q[:,2]>b[2]-.12); return (ax-x0)/(x1-x0),y,ok
 def fold_push(Q):
-    t,y,ok=lid(Q,UP); s=np.maximum(0,np.sin(np.pi*sat(t*.80+.12)))**.8; yc=y+.013+.036*s; d=Q[:,1]-yc; m=smooth(-.06,.14,t)*smooth(1.24,1.0,t)*(d>-.06)*(d<.22)*ok
+    t,y,ok=lid(Q,UP); s=np.maximum(0,np.sin(np.pi*sat(t*.80+.12)))**.8; yc=y+.013+.036*s; d=Q[:,1]-yc; m=smooth(-.06,.14,t)*smooth(1.06,.72,t)*(d>-.06)*(d<.22)*ok
     st=smooth(-.0090,.0090,d); roll=st*np.exp(-np.maximum(0,d)/.050); pl=(1-st)*np.exp(-((d+.010)/.020)**2); return m*(.0062*roll-.0045*pl),m*.0020*smooth(-.004,.006,d)*np.exp(-np.maximum(0,d)/.045)
 def brow(Q):
     g=GEN; ax=np.abs(Q[:,0]); a0=-.175+.045*g['brow_x'];b0=.27; t=(ax-abs(EYE[0])-a0)/(b0-a0); tt=sat(t)
@@ -47,7 +47,7 @@ def paint(Q,lips,ears,mouth,lidm,N):
     t2,y2,ok2=lid(Q,LO); d2=Q[:,1]-y2; sh=np.exp(-((d2+.004)/.010)**2)*smooth(.20,.75,t2)*ok2*smooth(1.02,.86,t2); L-=.10*sh;C+=.014*sh;H-=8*sh; bag=np.exp(-((d2+.070)/.020)**2)*smooth(0,.3,t2)*smooth(1,.7,t2)*ok2; L-=.018*bag;H-=8*bag
     lab=to_oklab(oklch(L,C,H))
     # 眉
-    tb,db=brow(Q); pw=np.exp(-np.abs(db)**4*.9)*smooth(-.05,.13,tb)*smooth(1.05,.95,tb)*(Q[:,2]>.5)*(.93+.07*noise(np.stack([(ax*1.0+Q[:,1]*1.4)*60,ax*6,0*ax],-1))); lab=mix(lab,to_oklab(oklch(.395,.062,50)),sat(pw)*.92)
+    tb,db=brow(Q); pw=np.exp(-np.abs(db)**4*.9)*smooth(-.05,.13,tb)*smooth(1.05,.78,tb)*(Q[:,2]>.5)*(.93+.07*noise(np.stack([(ax*1.0+Q[:,1]*1.4)*60,ax*6,0*ax],-1))); lab=mix(lab,to_oklab(oklch(.395,.062,50)),sat(pw)*.92)
     # 唇：中央が明るく、合わせ目が濃い
     li=smooth(.30,.62,lips+.0*mot); low=Q[:,1]<SEAM(ax); cx=np.exp(-(ax/.13)**2); lp=to_oklab(oklch(.655+.035*low*cx+.015*cx,.126,28.)); seam=np.exp(-((Q[:,1]-SEAM(ax))/.020)**2); lp=mix(lp,to_oklab(oklch(.48,.120,20)),.70*seam); lab=mix(lab,lp,li*.90)
     ms=G2(LIPW*.99,CORN,lc[2]-.13,(.030,.026,.12)); lab[:,0]-=.055*ms; lab[:,1]+=.012*ms
@@ -80,7 +80,7 @@ def eyes():
     rho=np.hypot(q[:,0],q[:,1])/ir; an=np.arctan2(q[:,1],q[:,0]); front=q[:,2]>0; bul=np.where(front,.030*np.maximum(0,1-(rho/1.12)**2)**.8,0); pos=q*(1+bul)[:,None]*r
     t=rho; fib=fbm(np.stack([np.cos(an)*9,np.sin(an)*9,t*1.6],-1),4); f2=noise(np.stack([np.cos(an)*26,np.sin(an)*26,t*2.4],-1)); pup=.40
     inner=to_oklab(oklch(.53,.052,150)); mid=to_oklab(oklch(.485+.09*fib+.05*f2,.052,205)); outer=to_oklab(oklch(.25,.038,235)); lab=mix(np.broadcast_to(inner,mid.shape),mid,smooth(pup-.02,pup+.24,t+.06*fib)); lab=mix(lab,outer,smooth(.70,.97,t+.04*fib)); up=smooth(-.35,.95,q[:,1]/ir); lab[:,0]-=.17*up*(t<1.05); lab[:,0]+=.07*smooth(.1,-.8,q[:,1]/ir)*smooth(.95,.6,t)
-    lab=mix(np.broadcast_to(to_oklab(oklch(.165,.030,280)),lab.shape),lab,smooth(pup-.035,pup+.035,t))
+    lab=mix(np.broadcast_to(to_oklab(oklch(.215,.036,275)),lab.shape),lab,smooth(pup-.035,pup+.035,t))
     sc=to_oklab(oklch(.925,.012,70)); wh=mix(np.broadcast_to(sc,lab.shape),np.broadcast_to(to_oklab(oklch(.79,.040,28)),lab.shape),smooth(.72,.98,np.abs(q[:,0]))*.8); wh[:,0]-=.20*smooth(.02,.52,q[:,1]); wh[:,2]-=.02*smooth(.02,.52,q[:,1])
     lab=mix(lab,wh,smooth(.985,1.045,t)*front+(~front)); lab=mix(lab,wh,(~front).astype(float))
     for (cx,cy,rr,k) in((.25,.30,.155,1.),(-.32,-.34,.090,.35)): d=np.hypot(q[:,0]/ir-cx,q[:,1]/ir-cy); lab=mix(lab,to_oklab(oklch(.965,.012,85)),smooth(rr*1.18,rr*.80,d)*k*front)
@@ -95,16 +95,16 @@ def spline(P,t):
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; s/=s[-1]; return CubicSpline(s,P)(t)
 def lashes():
     """上まつ毛：目の縁に沿った 1 枚の立体。目尻ほど長く、3 つの先が外へ跳ねる"""
-    n=120; t=np.linspace(.03,1.0,n); L=spline(UP,t); e=norm(EYE); fw=np.array([0,0,1.]);up=np.array([0,1.,0]);out=np.array([1.,0,0]); rad=norm(L-EYE)
-    ln=mix(.009,.047,smooth(.05,.90,t)); pk=np.maximum.reduce([np.maximum(0,1-np.abs(t-c)/w) for c,w in((.46,.046),(.57,.046),(.675,.046),(.775,.044),(.87,.042),(.958,.038))]); ln=ln*(.13+.95*pk**1.5*smooth(.34,.60,t)); fan=mix(-.35,1.25,t)[:,None]; d0=norm(fw*.75+out*fan*.75+up*.02); m=9; rows=[]
+    n=160; t=np.linspace(.03,1.0,n); L=spline(UP,t); e=norm(EYE); fw=np.array([0,0,1.]);up=np.array([0,1.,0]);out=np.array([1.,0,0]); rad=norm(L-EYE)
+    ln=mix(.0050,.0115,smooth(.05,.60,t)); pk=np.maximum.reduce([h*np.exp(-np.maximum((t-c)/.022,(c-t)/.075)**1.6) for c,h in((.735,.55),(.855,.80),(.965,1.))]); ln=ln*smooth(1.02,.965,t)**.5+.0125*pk; fan=mix(-.35,1.25,t)[:,None]; d0=norm(fw*.75+out*fan*.75+up*.02); m=9; rows=[]
     for k in range(m):
-        u=k/(m-1); c=L+up*.0035+d0*(ln*u)[:,None]+up*(ln*.85*u**1.6)[:,None]+out*(ln*.18*u*u*np.maximum(fan[:,0],0))[:,None]; th=.0046*(1-u**1.4)+.0010; rows.append((c-rad*(.012*(1-u)),th))
+        u=k/(m-1); c=L+up*.0035+d0*(ln*u)[:,None]+up*(ln*.60*u**1.6)[:,None]+out*(ln*.18*u*u*np.maximum(fan[:,0],0))[:,None]; th=.0046*(1-u**1.4)+.0010; rows.append((c-rad*(.012*(1-u)),th))
     top=np.stack([c+up*th for c,th in rows]);bot=np.stack([c-up*th*.9 for c,th in rows]); ring=np.concatenate([top,bot[::-1]],0)  # (2m, n, 3)
     M=2*m; V=ring.transpose(1,0,2).reshape(-1,3); F=grid_tri(n,M); a=len(V); V=np.r_[V,ring[:,0].mean(0)[None],ring[:,-1].mean(0)[None]]; F=np.r_[F,np.array([(a,j,(j+1)%M) for j in range(M)]),np.array([(a+1,(n-1)*M+(j+1)%M,(n-1)*M+j) for j in range(M)])]
     P=eye_big(head_pt(V)); vol=(np.cross(P[F[:,0]],P[F[:,1]])*P[F[:,2]]).sum()
     if vol<0: F=F[:,::-1]
     N=vnormals(P,F); from cloth import two
-    return two(P,F,np.broadcast_to(oklch(.300,.045,42),P.shape).copy(),N)
+    return two(P,F,np.broadcast_to(oklch(.340,.050,44),P.shape).copy(),N)
 def rho_of(V):
     """目玉の表面の頂点について、黒目の中心からの隔たり（輪郭で 1）。それ以外は nan"""
     V=np.asarray(V); d=V*np.where(V[:,:1]<0,[[-1.,1,1]],[[1.,1,1]])-head_pt(EYE); L=np.linalg.norm(d,axis=1); d=d/np.maximum(L,1e-9)[:,None]; r=np.hypot(d[:,0],d[:,1])/(IRIS/EYER); r[(d[:,2]<0)|(np.abs(L-EYER*S*HEAD*1.13)>.0012)]=np.nan; return r
@@ -117,4 +117,4 @@ def importance(V):
     return .55+f*(2.6*np.maximum(np.maximum(g((e[0],e[1]+.004),(.026,.024)),.8*g((e[0]+.001,e[1]+.030),(.030,.013))),1.5*g((0,e[1]-.043),(.030,.016)))+.6*g((0,e[1]-.02),(.05,.05)))
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('skin',m,skin,46000,wc=1.0,imp=importance,gw=.24); reg('eyes',m,eyes,20000,wc=2.0,gw=1.2); reg('lashes',m,lashes,2400,gw=.5)
+    reg('skin',m,skin,46000,wc=1.0,imp=importance,gw=.24); reg('eyes',m,eyes,20000,wc=2.0,gw=1.2); reg('lashes',m,lashes,2800,gw=1.2)

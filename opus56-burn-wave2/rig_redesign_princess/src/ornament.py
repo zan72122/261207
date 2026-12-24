@@ -62,7 +62,7 @@ def gloves():
     P=smooth_verts(P,F,.5,2)
     for _ in range(2): P,F,(nail,)=catmull_clark(P,F,[nail])
     N=vnormals(P,F); P=P+N*.0010; from head import cap; P,T,_=cap(P,F,[nail]); N=vnormals(P,T)
-    f=lambda p:loft(p,0,[(.395,.925,.014,.0225,.0215),(.424,.9245,.0142,.0155,.0190),(.4365,.9240,.0144,.0108,.0168)],2.0); Vp,Tp=mesh(f,(.385,.895,-.015),(.460,.955,.045),.0022); Vp=relax(f,Vp,Tp,2)
+    f=lambda p:loft(p,0,[(.395,.925,.014,.0225,.0215),(.424,.9245,.0142,.0168,.0202),(.441,.9240,.0148,.0124,.0180),(.457,.9215,.0175,.0082,.0145)],2.0); Vp,Tp=mesh(f,(.385,.895,-.015),(.470,.955,.045),.0022); Vp=relax(f,Vp,Tp,2)
     col=lambda P,N: from_oklab(mix(np.broadcast_to(to_oklab(oklch(.795,.105,3)),P.shape),np.broadcast_to(to_oklab(oklch(.70,.125,1)),P.shape),smooth(.35,-.9,N[:,1])*.55))
     A=(P,T,col(P,N),N); Np=vnormals(Vp,Tp); A=fused([A,(Vp,Tp,col(Vp,Np),Np)]); return two(*A)
 # ---------------- ティアラ
@@ -121,4 +121,4 @@ def bows():
     K=hair.head_pt([0,6.80,-.80])-hair.C0; d=norm(K); p=hair.C0+d*(hair.Rad(d[None])[0]+hair.vol_(d)+.0165); h=bow(p,frame_(d*[0,.4,1]),.0360,1.5,.0012); return f,b,h
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('gloves',m,gloves,6000,wc=.4,even=64); reg('tiara',m,tiara,(4600,2800)); reg('trims',m,trims,(3000,1500,300)); reg('sash',m,sash,1600); reg('bows',m,bows,(1500,2300,1300))
+    reg('gloves',m,gloves,6000,wc=.4,even=64); reg('tiara',m,tiara,(4600,2800),gw=.45); reg('trims',m,trims,(3000,1500,300)); reg('sash',m,sash,1600); reg('bows',m,bows,(1500,2300,1300))
