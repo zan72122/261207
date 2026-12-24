@@ -8,7 +8,7 @@ if not os.path.exists(_so) or os.path.getmtime(_so)<os.path.getmtime(_c): subpro
 G=ctypes.CDLL(_so);D=ctypes.POINTER(ctypes.c_double);I=ctypes.POINTER(ctypes.c_int32);G.group.argtypes=[D,ctypes.c_int64,I,ctypes.c_int32,ctypes.c_double,ctypes.c_double,I];G.gap.argtypes=[D,ctypes.c_int64,D,ctypes.c_int64,ctypes.c_double,ctypes.POINTER(ctypes.c_int64)];G.gap.restype=ctypes.c_double
 d_=lambda a:a.ctypes.data_as(D)
 LEAF=('street_wreath',)
-def parts(m,tag=''):
+def parts(m,tag='',snow=False):
     """(三角の頂点, 部品番号, 部品の名札)"""
     F=np.asarray(m['F'],np.int64);V=np.asarray(m['V'],float)
     if not len(F): return np.zeros((0,3,3)),np.zeros(0,int),[]
@@ -16,9 +16,9 @@ def parts(m,tag=''):
         from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
         n=len(V);c=connected_components(coo_matrix((np.ones(len(F)*2),(np.r_[F[:,0],F[:,1]],np.r_[F[:,1],F[:,2]])),(n,n)))[1][F[:,0]];u,p=np.unique(c,return_inverse=True);return V[F],p,[tag]*len(u)
     M=np.asarray(m['M']);r=np.asarray(m['R']);lf=np.isin(M,[i for i,x in enumerate(m['mats']) if x in LEAF]);b=np.r_[True,(M[1:]!=M[:-1])|((r[1:]!=r[:-1])&~lf[1:])];p=np.cumsum(b)-1;nm=[m['mats'][i]+tag for i in M[b]]
-    k=~np.isin(M,[i for i,x in enumerate(m['mats']) if x.startswith('snow')]);u,q=np.unique(p[k],return_inverse=True);return V[F[k]],q,[nm[i] for i in u]
-def collect(p):
-    A=[parts(p['mesh'])]+[parts(g if isinstance(g,dict) else g[1],':'+n) for n,g in p.get('special',{}).items()]+[parts(l,'灯り:'+l['spd']) for l in p['lights'] if l['kind']=='mesh']
+    k=np.ones(len(M),bool) if snow else ~np.isin(M,[i for i,x in enumerate(m['mats']) if x.startswith('snow')]);u,q=np.unique(p[k],return_inverse=True);return V[F[k]],q,[nm[i] for i in u]
+def collect(p,snow=False):
+    A=[parts(p['mesh'],'',snow)]+[parts(g if isinstance(g,dict) else g[1],':'+n) for n,g in p.get('special',{}).items()]+[parts(l,'灯り:'+l['spd']) for l in p['lights'] if l['kind']=='mesh']
     T=[];Q=[];N=[]
     for t,q,n in A: T.append(t);Q.append(q+len(N));N+=n
     return np.concatenate(T),np.concatenate(Q).astype(np.int32),N

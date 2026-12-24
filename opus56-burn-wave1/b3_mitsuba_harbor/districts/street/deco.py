@@ -56,16 +56,16 @@ def shutters2(m,M,w,h,sw,mat,rng):
         for z in(-H*.36,H*.36): m.box((-sx*(sw/2-.05),-.026,z),(.14,.010,.028),'iron',M=A)
 def bracket2(m,M,emblem,L,old):
     """吊り看板。本・杯は絵柄を彫った板、ほかは従来の輪"""
-    old(m,M,emblem if emblem not in('book','cup') else '',L);B=M@trans(0,-L+.28,-.42);g='gold_paint'
+    old(m,M,emblem if emblem not in('book','cup') else '',L);B=M@trans(0,-L+.28,-.42);g='gold_paint'   # 絵柄は板の面(±.020)へ付ける(監査6回目)
     for e in(-1,1):
-        C=B@rotz(90*e)@trans(0,-.034,0)
+        C=B@rotz(90*e)@trans(0,-.0215,0)
         if emblem=='book':
             for s in(-1,1): m.poly(xf(np.array([(0,0,-.13),(s*.185,-.0,-.165),(s*.185,0,.115),(0,0,.15)][::s]),C),'door_red');V=xf(np.array([(0,-.008,-.10),(s*.165,-.004,-.135),(s*.165,-.004,.105),(0,-.008,.14)][::s]),C);m.poly(V,'cloth_cream');[m.box((s*.085,-.013,.085-.040*i-s*0),(.115,.005,.012),'trim_dark',M=C@roty(s*9)) for i in range(5)]
             m.box((0,-.012,.01),(.012,.012,.27),g,M=C);m.box((.03,-.016,-.16),(.022,.006,.10),'cloth_red',M=C)
         elif emblem=='cup':
             m.poly(xf(np.array([(-.13,-.004,.06),(-.085,-.004,-.13),(.085,-.004,-.13),(.13,-.004,.06)]),C),g);m.tube(xf(np.array([(.115+.055*np.cos(t),-.006,-.02+.055*np.sin(t)) for t in np.linspace(-1.9,1.7,9)]),C),.011,g,n=6);m.box((0,-.006,-.155),(.24,.010,.022),g,M=C)
             for x in(-.05,.0,.05): m.tube(xf(np.array([(x+.012*np.sin(t*4),-.006,.09+.11*t) for t in np.linspace(0,1,7)]),C),.006,'cloth_cream',n=5)
-def wreath2(m,A,R=.17,n=640,seed=1,k=1.,twigs=0,dark=0):
+def wreath2(m,A,R=.17,n=640,seed=1,k=1.,twigs=0,dark=0,soft=0,ribbon=0):
     """密な針葉の輪飾り(手前左の街灯と同じ作り)。A の原点が輪の中心、-Y が表。赤い実・蝶結び・上の雪つき"""
     rng=np.random.default_rng(seed);F0=lambda q:xf(np.asarray(q,float).reshape(-1,3),A).reshape(np.shape(q));t=np.linspace(0,2*PI,37 if dark else 25)[:-1];fm='street_wreath' if dark else 'fir'   # dark=足す葉の本数。0 なら従来の作り(監査5回目 E1-401)
     m.tube(F0(np.stack([R*np.cos(t),0*t,R*np.sin(t)],-1)),.031*k*(1+.07*np.sin(t*5+seed)+.05*np.sin(t*11)) if dark else .021*k,'street_wreathcore' if dark else 'fir',n=9 if dark else 7,closed=True);n=int(n*1.25)
@@ -77,14 +77,27 @@ def wreath2(m,A,R=.17,n=640,seed=1,k=1.,twigs=0,dark=0):
     for j in range(twigs):   # 小枝の束: 輪から斜めに出る短い枝に、葉を両側へ付ける
         a=2*PI*(j+rng.uniform(-.3,.3))/twigs;rd=np.array([np.cos(a),0,np.sin(a)]);tg=np.array([-np.sin(a),0,np.cos(a)]);b=rng.uniform(0,2*PI);cb=np.cos(b)*(.25 if dark and np.cos(b)<0 else 1);o=nrm(cb*rd+np.sin(b)*np.array([0,1.,0]));d=nrm(tg*1.0+o*rng.uniform(.35,.75));p=R*rd+o*.012*k-tg*.02*k;L_=rng.uniform(.060,.090)*k;m.cyl(F0(p[None])[0],F0((p+d*L_)[None])[0],.0030*k,'street_wreathcore' if dark else 'bark',r1=.0016*k,n=4);u=nrm(np.cross(d,o));nd=20;tt=np.linspace(.15,1.,nd);sg=np.where(np.arange(nd)%2,1.,-1.);dd=nrm(d*.85+(u*sg[:,None])*.75+o*rng.normal(.1,.3,(nd,1)))*(.034*k*(1.15-.5*tt))[:,None];q=p+d*(tt*L_)[:,None];e=nrm(np.cross(dd,o))*(.0038 if dark else .0028)*k;m.raw(F0(np.stack([q-e,q+e,q+dd],1).reshape(-1,3)),np.concatenate([np.arange(3*nd).reshape(-1,3),np.arange(3*nd).reshape(-1,3)[:,[0,2,1]]]),fm,smooth=False)
     for a in np.linspace(.2,6.48,9)[:-1]: [m.sphere((R*np.cos(a)+dx,-(.052 if dark else .042)*k,R*np.sin(a)+dz),(.0140 if dark else .0125)*k,'berry',8,6,M=A) for dx,dz in((0,0),(.022,.010),(.004,.024))]
-    for s in(-1,1): m.sphere((s*.050*k,-.048*k,-R+.004),(.046*k,.017*k,.028*k),'cloth_red',10,6,M=A);m.box((0,0,-.080*k),(.030*k,.006,.16*k),'cloth_red',M=A@trans(s*.025*k,-.046*k,-R)@roty(-s*12))
-    m.sphere((0,-.054*k,-R+.003),.019*k,'cloth_red',9,6,M=A)
-    for a0,a1,w_,h_,sg in((.09,.91,.033,.020,1),(1.07,1.30,.018,.008,-1),(1.70,1.93,.018,.008,-1)): ringsnow(m,A,R,k,a0*PI,a1*PI,w_*(.88 if dark else 1),h_*(.55 if dark else 1),sg,seed,n>300,.024 if dark else .016)
-def ringsnow(m,A,R,k,a0,a1,w,h,sg,seed,fine=True,lift=.016):
+    if ribbon: bow3(m,A@trans(0,-.052*k,-R+.004),k)
+    for s in(-1,1) if not ribbon else (): m.sphere((s*.050*k,-.048*k,-R+.004),(.046*k,.017*k,.028*k),'cloth_red',10,6,M=A);m.box((0,0,-.080*k),(.030*k,.006,.16*k),'cloth_red',M=A@trans(s*.025*k,-.046*k,-R)@roty(-s*12))
+    if not ribbon: m.sphere((0,-.054*k,-R+.003),.019*k,'cloth_red',9,6,M=A)
+    for a0,a1,w_,h_,sg in((.09,.91,.033,.020,1),(1.07,1.30,.018,.008,-1),(1.70,1.93,.018,.008,-1)): ringsnow(m,A,R,k,a0*PI,a1*PI,w_*(.88 if dark else 1),h_*(.55 if dark else 1),sg,seed,n>300,.024 if dark else .016,soft)
+def bow3(m,A,k=1.):
+    """布の蝶結び: 幅のあるリボンの輪2つ・結び目・先を斜めに切った垂れ2本。厚みと金の縁つき(監査6回目 E1-601/E2-502)"""
+    def strip(P,w,edge=True,cut=0.):   # P: 中心線 (n,3)。幅は手前向き(-Y)と垂直の面内
+        n=len(P);T=nrm(np.gradient(P,axis=0));W=nrm(np.cross(T,np.array([0,1.,0])))*w[:,None]/2;s=np.array([-1.,-.5,0,.5,1.]);V=P[:,None]+W[:,None]*s[None,:,None]+np.array([0,-.004*k,0])*(1-s**2)[None,:,None];V[-1]+=T[-1]*(cut*np.abs(s))[:,None];U=V+np.array([0,.0035*k,0])
+        m.grid(xf(V.reshape(-1,3),A).reshape(V.shape),'cloth_red',r=.55);m.grid(xf(U[::-1].reshape(-1,3),A).reshape(V.shape),'cloth_red',r=.35)
+        if edge: [m.tube(xf(V[:,j]+[0,.0015*k,0],A),.0022*k,'gold_paint',n=5,r=.6) for j in(0,4)]
+    t=np.linspace(0,1,15)
+    for e in(-1,1):
+        q=np.pi*2*t;L=np.stack([e*(.052*(1-np.cos(q))+.004),-.012*np.sin(q)-.006-.010*np.sin(np.pi*t),.026*np.sin(np.pi*t)*np.sin(q*1.)*1.0+.012*np.sin(np.pi*t)],-1)*k;strip(L,(.020+.022*np.sin(np.pi*t)**.7)*k)
+        P=np.stack([e*(.010+.050*t+.012*np.sin(t*5)),-.004-.006*np.sin(t*4.2),-.010-.150*t],-1)*k;strip(P,(.022+.018*t)*k,cut=.014*k)
+    m.sphere((0,-.014*k,.004*k),(.016*k,.012*k,.019*k),'cloth_red',10,7,M=A,rr=.5)
+def ringsnow(m,A,R,k,a0,a1,w,h,sg,seed,fine=True,lift=.016,soft=0):
     """輪の上側に続けて載る薄い雪: 幅も厚みも不ぞろいで、葉の間へ落ちて途切れる所がある"""
     n=int(6+(44 if fine else 14)*(a1-a0)/2.6);t=np.linspace(0,1,n);a=a0+(a1-a0)*t;nf=8 if fine else 5;f=np.linspace(-1,1,nf);c=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);rd=np.stack([np.cos(a),0*a,np.sin(a)],-1);up=nrm(rd*(.55*sg)+np.array([0,0,1.]));en=np.clip(np.minimum(t,1-t)*7,0,1)**.5
     q=np.stack([a*R*1.0,0*a+seed*1.7],-1);n1=nt.fbm(q,1/.055,3,seed=seed+4);n2=nt.fbm(q,1/.020,2,seed=seed+5);W=k*w*(1+.75*n1)*(.35+.65*en);G=np.clip((n1*.8+n2*.5+.42)/.30,0,1)*en;T=np.clip(k*h*(1+.8*n2+.4*n1),.003*k,None)*G
-    pr=np.sqrt(np.clip(1-f**2,0,1));nn=nt.fbm(np.stack([np.repeat(q[:,0],nf),np.tile(f,n)*w],-1),1/.018,2,seed=seed+6).reshape(n,nf);top=c[:,None]+up[:,None]*((lift*k*pr[None]+(T[:,None]*pr[None]*(1+.55*nn)))-.004*k+.012*k*G[:,None])[...,None];top=top+np.array([0,1.,0])*(W[:,None]*f[None])[...,None]
+    if soft: en=np.clip(1-(2*t-1)**4,0,1)**.5;n1=nt.fbm(q,1/.095,2,seed=seed+4)*.55;n2=n1*0;G=en;W=k*w*(1.02+.45*n1)*(.25+.75*en);T=np.clip(k*h*(1.15+.9*n1),.004*k,None)*en   # とがりと紙切れを無くし、なだらかに載せる(監査6回目 E1-602)
+    pr=np.sqrt(np.clip(1-f**2,0,1));nn=(.25 if soft else 1.)*nt.fbm(np.stack([np.repeat(q[:,0],nf),np.tile(f,n)*w],-1),1/.018,2,seed=seed+6).reshape(n,nf);top=c[:,None]+up[:,None]*((lift*k*pr[None]+(T[:,None]*pr[None]*(1+.55*nn)))-.004*k+.012*k*G[:,None])[...,None];top=top+np.array([0,1.,0])*(W[:,None]*f[None])[...,None]
     bot=np.concatenate([top[:,-1:],top[:,:1]],1)-np.array([0,0,.001*k])
     for V in(top,bot): V=V[::-1] if sg>0 else V;m.grid(xf(V.reshape(-1,3),A).reshape(V.shape),'snow_fine')   # 上と底を別の面にして法線を混ぜない
 def flame(B,L,s=1.,spd='gas',g=0):

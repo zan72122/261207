@@ -253,13 +253,18 @@ def frame4(p,t): X=np.array([t[0],t[1],0.]);Y=np.array([-t[1],t[0],0.]);M=np.eye
 def pleat(m,A,xa,xb,z0,z1,y,mat,n=22):
     """縦ひだのある小さな掛け布(両面)。上は寄せ、下は少し開く。裾に縁取り"""
     t=np.linspace(0,1,n);w=.017*np.cos(t*np.pi*7.);X=xa+(xb-xa)*t;V=np.stack([np.stack([X*(1+.0*k)+(xb-xa)*.06*np.sin(t*9)*k,y+w*(.6+.6*k),0*t+z1+(z0-z1)*k],-1) for k in(0,.12,.5,.93,1.)],1);V=xf(V.reshape(-1,3),A).reshape(n,5,3);m.grid(V,mat,smooth=True);m.grid(V[::-1]+A[:3,1]*.003,mat,smooth=True);m.tube(xf(np.stack([X+(xb-xa)*.06*np.sin(t*9),y+w*1.2-.004,0*t+z0+.012],-1),A),.006,'gold_paint',n=4)
+class _Dry(MB):
+    """形は捨て、色の乱数だけ元の MB と共有して進める"""
+    def __init__(s,m): MB.__init__(s,1);s.rng=m.rng
 def door2(c,A,w,h,st,near):
     """core の戸に、密な輪飾りと縁の明るい枠を付ける(管だけの輪飾りは取り除く)"""
     m0,c.m=c.m,MB(4);q=st['trim'];st=dict(st,trim='trim_cream' if near and q in('trim_dark','street_timber') else q);G.door(c,A,w,h,st,lit=.95);t=c.m;c.m=m0;b=t.build();k=[i for i,n in enumerate(b['mats']) if n in('fir','berry')];had=np.isin(b['M'],k).any();s=~np.isin(b['M'],k);b=dict(b,F=b['F'][s],M=b['M'][s],R=b['R'][s]);c.m.add(b)
     for e in(-1,1): c.m.box((e*(w/2+.020),.085,h/2),(.05,.17,h),st['trim'],M=A)   # 戸当たり: 枠と戸の隙間から暗い室内が黒い帯に見えないよう塞ぐ
     c.m.box((0,.085,h+.020),(w+.09,.17,.05),st['trim'],M=A)
     c.m.box((0,.098,h*.793),(w,.056,.075),st['trim'],M=A)
-    if had or near: DC.wreath2(c.m,A@trans(0,.022,h*.60),.17,560 if near else 130,int(abs(A[0,3])*100)%97,1. if near else 1.25)
+    if had or near:   # 輪飾りは部品 doorwreath を1つ作って複製で掛ける(監査6回目 E1-601/E2-502)。ここでは色の乱数だけ従来どおり進める
+        if not hasattr(c,'wr'): c.wr=[]
+        c.wr.append(A@trans(0,.022,h*.60));DC.wreath2(_Dry(c.m),A,.17,560 if near else 130,int(abs(A[0,3])*100)%97,1. if near else 1.25)
 def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0.,g0=0.,shop=None,shopmat='door_green',aw=None,timber=False,Lw=1.,doorH=2.12,name=None):
     """ops: 階ごとの柱間記号列。'd'戸口 's'店窓 'w'窓 'W'大窓 'o'張出し '.'壁 'v'地下明かり取り。g0+slope*x が正面の地面(M局所)"""
     rng=c.rng;m=c.m;z=zbase;out={}
@@ -366,15 +371,16 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             tc_=[q[0]+.05 for q in feet if q[1]*e>0][:2]+([-ln/2+r2.uniform(.85,1.25)] if axis=='y' else [])+list(np.array([-.38,-.19,.01,.20,.39])[r2.permutation(5)]*ln+r2.uniform(-.25,.25,5))
             for t_ in tc_:
                 if sum(q[0]==e for q in scars)<max(2,int(ln/1.7)) and not any(q[1]==e and abs(q[0]-t_)<1.1 for q in holes) and not any(q[0]==e and abs(q[1]-t_)<(q[2]+.5)*.78 for q in scars): scars.append((e,t_,r2.choice([.42,.55,.75,1.05]),r2.uniform(.64,.84)))
-    info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops)
+    info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops,wreaths=getattr(c,'wr',[]))
     if sign:   # 看板は1階の上。(絵柄, 位置[, 腕の長さ])
         xs=w/2*np.sign(s)*.02 if sign[1] is None else sign[1];DC.bracket2(m,trans(xs,-.02,b+fl[0][0]+.42+(sign[3] if len(sign)>3 else 0)),sign[0],sign[2] if len(sign)>2 else .85,sign_bracket)
     if garl:
         zg=b+fl[0][0]+.05;n=max(2,int(w/1.6));bw_=w/len(ops[min(1,len(ops)-1)]);ox=[-w/2+(i+.5)*bw_ for i,q in enumerate(ops[min(1,len(ops)-1)]) if q=='o'];kb=sum(q=='s' for q in ops[0])
+        fr=lambda j:not 0<=j<n or any(-w/2+.24+(w-.48)*(j+1)/n>q-1.05 and -w/2+.24+(w-.48)*j/n<q+1.05 for q in ox)   # 隣が無い=自由な端
         for i in range(n):
             xa,xb=-w/2+.24+(w-.48)*i/n,-w/2+.24+(w-.48)*(i+1)/n
             if any(xb>q-1.05 and xa<q+1.05 for q in ox): continue   # 張出し窓の下には通さない
-            up=.30 if aw and xa<-w/2+kb*w/len(ops[0]) else 0;DC.garland2(m,(xa,-.17,zg+up),(xb,-.17,zg+up),.20,seed=i,L=c.L if garl=='lit' else None,dens=520 if near else 260,**(dict(dense=900,ends=(i==0,i==n-1)) if shop=='bakery' else {}));DC.bow(m,(xa+(.24 if i==0 else 0),-.21,zg+up+(-.10 if i==0 else .02)),.085)
+            up=.30 if aw and xa<-w/2+kb*w/len(ops[0]) else 0;DC.garland2(m,(xa,-.17,zg+up),(xb,-.17,zg+up),.20,seed=i,L=c.L if garl=='lit' else None,dens=520 if near else 260,**(dict(dense=900,ends=(fr(i-1),fr(i+1))) if near and shop in('bakery','books') else {}));DC.bow(m,(xa+(.24 if i==0 else 0),-.21,zg+up+(-.10 if i==0 else .02)),.085)
             if i==n-1 or any(xb+w/n>q-1.05 and xb<q+1.05 for q in ox): DC.bow(m,(xb-(.24 if i==n-1 else 0),-.21,zg+up+(-.10 if i==n-1 else .02)),.085)
     if stepped and axis=='y':   # 段状破風の表に浅い窓を付ける(破風の壁は厚み .17 手前)
         for zz,ww,hh in((b+H+h*.24,.80,min(1.15,h*.30)),(b+H+h*.62,.50,min(.75,h*.22))):
@@ -400,7 +406,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         m.box((0,-.045,.79),(d-.10,.09,.07),trim,M=W1);m.box((0,-.030,zh-.16),(d-.10,.06,.15),tm,M=W1)
         for x in(-.98,.98): m.box((x,-.026,(.82+zh-.24)/2),(.13,.052,zh-1.06),tm,M=W1)
         for e in(-1,1): p0=np.array([e*.90,-.022,.90]);p1=np.array([e*.10,-.022,zh-.26]);v=p1-p0;m.box((0,0,0),(np.linalg.norm(v),.044,.11),tm,M=W1@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))
-        DC.wreath2(m,W1@trans(0,-.075,1.52),.27,900,11,1.55)
+        DC.wreath2(_Dry(m),W1,.27,900,11,1.55);c.wr=getattr(c,'wr',[])+[W1@trans(0,-.075,1.52)@scale(1.55)]
         C=B@trans(.52,-.16,h*.60);m.tube(xf(np.array([(0,.16,.16),(0,0,.20),(0,-.10,.14)]),C),.012,'iron',n=5);m.lathe([(.09,.05),(.03,.11),(.01,.14)],8,'iron',M=C@trans(0,-.10,0),caps=False);m.lathe([(0,-.16),(.075,-.16),(.075,-.13)],8,'iron',M=C@trans(0,-.10,0),caps=False);[m.cyl(xf(np.array([.065*np.cos(q),-.10+.065*np.sin(q),-.14]),C),xf(np.array([.075*np.cos(q),-.10+.075*np.sin(q),.06]),C),.007,'iron',n=4) for q in np.arange(4)*np.pi/2+.4];c.g+=1;c.L.append(LS(xf(np.array([[0,-.10,-.04]]),C)[0],.042,spd='oil',L=380,group=c.g))
     vg=0.;gs_=[e for e in(-1,1) if not any(q[1]==e for q in holes)]
     if hip<.5 and gs_ and (int(w*10)+int(d*10)+int(pitch))%5<3: vg=float(np.clip(sp*.16,.85,1.3));RF.snowguard(cm,w,d,z,h,a,axis,over,vg,gs_)

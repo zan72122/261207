@@ -120,10 +120,12 @@ for i,(y,h_,flag) in enumerate(((46.4,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0
         for k,t in enumerate(np.linspace(.03,.95,21)):
             p,q=[np.array([np.interp(v,np.linspace(0,1,60),W2[:,c]) for c in range(3)]) for v in(t,t+.026)];d=np.array([0,.04*np.sin(k*2.1),-.30]);V=np.array([p,q,(p+q)/2+d]);sm.raw(V,[[0,1,2]],FLAG[k%5],smooth=False);sm.raw(V-[0,.003,0],[[0,2,1]],FLAG[k%5],smooth=False)
 o.mesh('strings',sm)
-# 東の家並み: 軒先の豆電球の列(俯瞰でも屋根の線が読める)
+# 東の家並み: 軒先の豆電球の列(俯瞰でも屋根の線が読める)。電線と金具は監査6回目に追加
+import tie as TI;ew=MB(71)
 for (n_,sd_,y0_,y1_,M_,i_,dw_) in placed:
     if sd_<0 or y0_<24 or n_[0]=='f': continue
-    q_=np.arange(-i_['w']/2+.15,i_['w']/2-.1,.48);Q_=xf(np.stack([q_,0*q_-.40,0*q_+i_['H']+.02+.05*np.sin(q_*2.9)],-1),M_);Q_=off_head(Q_);len(Q_) and o.light(LM(P.bulbs(Q_,.042),spd='tungsten',L=95))
+    q_=np.arange(-i_['w']/2+.15,i_['w']/2-.1,.48);Q_=xf(np.stack([q_,0*q_-.40,0*q_+i_['H']+.02+.05*np.sin(q_*2.9)],-1),M_);TI.eave(ew,Q_,o.d['protos']['h_'+n_]['mesh'],M_);Q_=off_head(Q_);len(Q_) and o.light(LM(P.bulbs(Q_,.042),spd='tungsten',L=95))
+o.mesh('eavewire',ew)
 
 # ---------------------------------------------------------------- 祭りの樹と井戸の小広場(西 y91-105)
 def ftree():

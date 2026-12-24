@@ -37,13 +37,14 @@ def part(name,fn,files=('parts.py',)):
 # ================================================================ 家
 for n,s,k in HERO+GENERIC+FLAT: house(n,s,**({'res':.098}|k if len(n)==2 and n[0] in 'tf' else k))   # y>100 の家は屋根雪の格子を少し粗く
 log('家',len(HI),sum(len(o.d['protos'][k]['mesh']['F']) for k in o.d['protos']))
+part('doorwreath',lambda:P.doorwreath(),files=('parts.py','deco.py'))
 doors=[];placed=[]
 def yawof(y,sd): d=(SX(y+.5)-SX(y-.5));return np.degrees(np.arctan2(-1.,-d)) if sd>0 else np.degrees(np.arctan2(1.,d))
 def put_house(name,sd,y0,seed,lit=1.,u=5.9):
     """坂上側の端 y0 から坂下へ 1棟。鏡映で反対側にも使う"""
     i=HI[name];w=i['w'];yc=y0+w/2;M=trans(SX(yc)+sd*u,yc,ZS(y0)+.085)@rotz(yawof(yc,sd))
     if (i['s']>=0)!=(sd>0): M=M@scale(-1,1,1)
-    o.place('h_'+name,M,seed=seed,lit=lit);x,HH,yy=i['door'] if i['door'] else (0,0,0)
+    o.place('h_'+name,M,seed=seed,lit=lit);[o.place('doorwreath',M@q) for q in i['wreaths']];x,HH,yy=i['door'] if i['door'] else (0,0,0)
     dw=xf(np.array([[x-w/2,-.5,0]]),M)[0];doors.append((sd,dw[1]));q=xf(np.array([[-w/2,i['d'],0],[w/2,i['d'],0]]),M);zmin=min(float(T.height(a[0],a[1])) for a in q);placed.append((name,sd,y0,y0+w,M,i,dw))
     if zmin<M[2,3]-3.7: EXB.box((0,i['d']/2,-6.),(w+.10,i['d']+.10,6.),'rubble',M=M,skip='-z+z')
     return y0+w
@@ -103,6 +104,17 @@ def zf(x,y):
     return float(F0[k].z(np.array([x]),np.array([y]))[0][0])
 for j in range(len(LN.PATHS)): yj=LN.PATHS[j][0][1];o.mesh(f'lane{j}',cached(f'lane{j}{yj}{LN.DEF[j]}',lambda:LN.surf(j,j+3,.085 if yj<65 else .115),('lanes.py',)))
 log('地面');exec(open(_d+'/dress.py').read());log('小道具')
+# 監査6回目: 吊る・掛ける・留める物の総点検。部品ごとに留め先までのすき間を測り、2mm を超える所へ金具を足す(灯り・配置・乱数は不変)
+import tie as TI
+def tied(n):
+    p=o.d['protos'][n];hk=hashlib.md5(p['mesh']['V'].tobytes()+p['mesh']['M'].tobytes()+p['mesh']['F'].tobytes()).hexdigest();g=lambda:(lambda q:(q['mesh'],TI.STAT.get(n)))(TI.fix(n,p))
+    m,s_=cached(f'tie|{n}|{hk}',g,('tie.py','gaptest.py','gap.cpp'));p['mesh']=m;return s_
+TS={n:s_ for n in list(o.d['protos']) if len(o.d['protos'][n]['mesh']['F']) and (s_:=tied(n))};wr=TI.world(o.d);wp=MB(72)
+for w_,k_,R_ in wr: TI.pins(wp,[r for r in R_ if TI.kind('world',r)=='留める' and r[0]<.45])
+if wp.n: o.mesh('worldpins',wp);wr=[(a[0],a[1],a[2],b[2]) for a,b in zip(wr,TI.world(o.d))]
+else: wr=[(*a,a[2]) for a in wr]
+pickle.dump((TS,wr),open(f'{O.R if hasattr(O,"R") else _d+"/../.."}/wip/street/tie_stat.pkl','wb'));log('留め具',sum(s[0] for s in TS.values()),'部品','すき間',sum(s[1].get('留める',0) for s in TS.values()),'残り',sum(len(s[3]) for s in TS.values()),{n:[(round(r[0]*1000),r[1][:3],r[4]) for r in s[3]][:3] for n,s in TS.items() if s[3]},[(a,b,len(c),len(d)) for a,b,c,d in wr])
+
 if EXB.n: o.mesh('exbase',EXB)
 # 組立側は姫から7.5m以内の灯りを全部「主光」群に入れる。近い家(灯り屋・宿・パン屋)の室内灯が街灯の影を埋めるので、ここで .55 倍にし、その分を街灯へ回す
 for k,p in o.d['protos'].items():
@@ -123,7 +135,7 @@ for f in glob.glob(f'{O.BUILD}/street_c_*.pkl'):   # 今回使わなかった自
 if os.path.exists(f'{O.BUILD}/street_t.pkl'): os.remove(f'{O.BUILD}/street_t.pkl')
 # 戸口の踏み段に掛かる小物の自己点検
 for n,I in o.d['inst'].items():
-    if n[:2]=='h_' or n[:4]in('folk','lamp','fenc','shov','broo','hois'): continue
+    if n[:2]=='h_' or n[:4]in('door','folk','lamp','fenc','shov','broo','hois'): continue
     for M,_,_ in I:
         y=M[1,3];u=M[0,3]-SX(y)
         for sd,dy in doors:

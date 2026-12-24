@@ -117,15 +117,17 @@ def tallship(seed,sp):
     hl.deck(dk,'harbor_deck',zpf,.004,up,n=14,inset=.14,inner=main);hl.deck(dk,'harbor_deck',zff,uf,.985,n=14,inset=.14,inner=main);X=lambda u:L*(u-.5)
     # 船尾楼/船首楼の前後壁
     for uu,zt,n in((up,zp,1),(uf,zf,-1)):
-        y=float(hl.P(uu,zt)[1])-.10;zb=float(zm(uu))-.1;M=wallM(np.array([X(uu),0,zb]),(n,0,0));dk.box((X(uu),0,(zb+zt)/2+.02),(.12,2*y,zt-zb+.10),'harbor_hull_cream');dk.box((X(uu)+n*.10,0,zt+.02),(.34,2*y+.1,.14),'wood_dark');W=wallM(np.array([X(uu)+n*.07,0,zb+.1]),(n,0,0))
+        y=float(hl.P(uu,zt)[1])-.10;zb=float(zm(uu))-.1;M=wallM(np.array([X(uu),0,zb]),(n,0,0));zg=np.linspace(zb-.03,zt+.07,12);uh=np.linspace(0,1,800);hw=np.array([min(y,*(float(np.interp(X(uu)+e,*hl.P(uh,np.minimum(q,hl.zs(uh)))[:,:2].T))-.08 for e in(-.06,.06))) for q in zg]);dk.extrude(np.concatenate([np.stack([hw,zg],-1),np.stack([-hw,zg],-1)[::-1]]),.12,'harbor_hull_cream',M=frame((X(uu)-.06,0,0),(0,1,0),(0,0,1),(1,0,0)));dk.box((X(uu)+n*.10,0,zt+.02),(.34,2*y+.1,.14),'wood_dark');W=wallM(np.array([X(uu)+n*.07,0,zb+.1]),(n,0,0))
         hh=min(1.75,zt-zb-.25)
         for s in(-1,1): G.door(c,W@trans(s*y*.38,0,0),.72,hh,dict(trim='wood_dark',r=.5),mat='door_red')
-        for q in(-.72,0,.72): G.window(c,W@trans(q*y,0,hh*.6),.5,hh*.45,dict(trim='wood_dark',r=.5),lit=1.,L=20,spd='window',mull=(2,2),item=False,depth=.05)
+        yw=min(.72*y,float(np.interp(zb+.1+hh*.375-.08,zg,hw))-.30)
+        for q in(-yw,0,yw): G.window(c,W@trans(q,0,hh*.6),.5,hh*.45,dict(trim='wood_dark',r=.5),lit=1.,L=20,spd='window',mull=(2,2),item=False,depth=.05)
         for q in np.linspace(-1,1,13): dk.lathe([(.05,0),(.03,.1),(.055,.3),(.03,.55),(.05,.7)],6,'harbor_hull_white',M=trans(X(uu)+n*.06,q*(y-.1),zt+.08))
         dk.box((X(uu)+n*.06,0,zt+.83),(.16,2*y,.09),'wood_dark')
+        yl=min(y*.80,*(float(np.interp(X(uu)+n*q,*hl.P(uh,np.full(800,zb+.05))[:,:2].T))-.53 for q in(.15,1.75)))
         for s in(-1,1):   # 梯子段
-            for k in range(6): dk.box((X(uu)+n*(.25+k*.24),s*y*.80,zt-(k+1)*(zt-zb-.1)/6.5),(.26,.75,.05),'wood_mid')
-            for e in(-.4,.4): dk.sweep([(X(uu)+n*.15,s*y*.80+e,zt),(X(uu)+n*1.75,s*y*.80+e,zb+.05)],[(-.03,-.1),(.03,-.1),(.03,.1),(-.03,.1)],'wood_dark',smooth=False)
+            for k in range(6): dk.box((X(uu)+n*(.25+k*.24),s*yl,zt-(k+1)*(zt-zb-.1)/6.5),(.26,.75,.05),'wood_mid')
+            for e in(-.4,.4): dk.sweep([(X(uu)+n*.15,s*yl+e,zt),(X(uu)+n*1.75,s*yl+e,zb+.05)],[(-.03,-.1),(.03,-.1),(.03,.1),(-.03,.1)],'wood_dark',smooth=False)
     # 船尾の窓(2段)と鏡板飾り
     if sp.get('stern_windows',True):
         zs0=float(hl.zs(0));

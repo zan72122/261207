@@ -37,11 +37,15 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
     m.cyl((arm,0,hz-.20),(arm,0,hz-.10),.018,'brass',n=8)
     import deco as DC
     if wreath:
-        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd,dark=900)   # 冬の輪飾り: 坂上・坂下の両面(葉の作りは deco.wreath2。監査3回目で左右とも同じ密度に)
+        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd,dark=900,soft=1)   # 冬の輪飾り: 坂上・坂下の両面(葉の作りは deco.wreath2。監査3回目で左右とも同じ密度に)
     m.lathe([(.0,.262),(.070,.256),(.140,.210),(.196,.172)],6,'cloth_cream',M=B,smooth=False,caps=False);m.lathe([(.034,-.105),(.036,-.095),(.020,-.082),(.012,-.074)],14,'brass',M=B,caps=False)
     g=DC.flame(B@trans(0,0,-.010),L*3.4,1.15)+[DC.halo(B,.166,.050,.190,L*1.15)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
     return snowed(m,.085,.022,seed,edge=.05,exclude=('fir','berry')),g,{'icicle':ice}
+def doorwreath():
+    """扉の輪飾り: 街灯の輪と同じ芯・密な針葉・雪に、布の蝶結び。原点が輪の中心、-Y が表"""
+    import deco as DC
+    m=MB(61);DC.wreath2(m,I4(),.17,560,23,1.,dark=900,soft=1,ribbon=1);return m
 # ---------------------------------------------------------------- 欄干
 BAY=2.75
 def balus_pier(h=1.18,ball=False):
@@ -112,7 +116,7 @@ def snowflake(R=.17,th=.018,g=None):
         for p,k in((a,.6),(a+d*w,1.),(b-d*w*1.4,1.),(b,.12)): V.append([p+s*x*k+n*y*k for x,y in sec])
         V=np.array(V);V=np.concatenate([V,V[:,:1]],1);g.grid(V,'x',smooth=False);g.poly(V[0,:-1][::-1],'x');g.poly(V[-1,:-1],'x')
     for k in range(6):
-        a=k*np.pi/3+np.pi/6;u=np.array([np.cos(a),0,np.sin(a)]);bar(u*.034,u*R,.0125)
+        a=k*np.pi/3+np.pi/6;u=np.array([np.cos(a),0,np.sin(a)]);bar(u*.029,u*R,.0125)
         for r,l in((.42,.30),(.66,.24),(.84,.12)):
             for s in(-1,1): v=np.array([np.cos(a+s*np.pi/3),0,np.sin(a+s*np.pi/3)]);p=u*R*r+v*.012;bar(p,p+v*R*l,.0085)
     h=[(.036*np.cos(q),.036*np.sin(q)) for q in np.arange(6)*np.pi/3];g.extrude(h,th*1.5,'x',M=rotx(90)@trans(0,0,-th*.75));return g
@@ -231,8 +235,10 @@ def sign_bracket(m,M,emblem,L=.85):
     y0=-L+.28
     rg_=emblem in('pretzel','key','scissors','lantern','fish','boot')
     for d in(-.19,.19):   # 輪の看板は、輪の肩(z=-.42+√(.30²-d²))まで棒を延ばし、小さな環で留める
-        z_=-.42+np.sqrt(.30**2-d*d) if rg_ else -.12;m.cyl(P((0,y0+d,0)),P((0,y0+d,z_+(.012 if rg_ else 0))),.006,I,n=5)
-        if rg_: q_=np.linspace(0,2*np.pi,11)[:-1];m.tube(P(np.stack([.0*q_,y0+d+.021*np.cos(q_),z_+.021*np.sin(q_)],-1)),.0045,I,n=5,closed=True);m.sphere((0,y0+d,0),.013,I,8,6,M=M)
+        z_=-.42+np.sqrt(.30**2-d*d);m.cyl(P((0,y0+d,0)),P((0,y0+d,z_+(.012 if rg_ else 0))),.006,I,n=5)
+        st_=m.rng.bit_generator.state   # 板の看板(本・杯・馬)は監査6回目に追加。色の乱数の並びは動かさない
+        q_=np.linspace(0,2*np.pi,11)[:-1];m.tube(P(np.stack([.0*q_,y0+d+.021*np.cos(q_),z_+.021*np.sin(q_)],-1)),.0045,I,n=5,closed=True);m.sphere((0,y0+d,0),.013,I,8,6,M=M)
+        if not rg_: m.rng.bit_generator.state=st_
     B=M@trans(0,y0,-.42);h=.30
     if emblem in('pretzel','key','scissors','lantern','fish','boot'):
         m.tube(xf(np.stack([0*t,.30*np.cos(t*6.283),.30*np.sin(t*6.283)],-1)[:-1],B),.013,'gold_paint',n=6,closed=True)
