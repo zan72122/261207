@@ -65,4 +65,5 @@ std::vector<vec2> poisson(float x0,float z0,float x1,float z1,float r,const std:
 
 #include <fstream>
 #include <sstream>
-std::vector<LRow> readLayout(const std::string&fn){std::vector<LRow> o;std::ifstream f(fn);if(!f){printf("layout missing: %s\n",fn.c_str());return o;}std::string l;while(std::getline(f,l)){auto h=l.find('#');if(h!=std::string::npos)l=l.substr(0,h);std::istringstream s(l);LRow r;if(!(s>>r.k))continue;std::string t;while(s>>t){char*e;float x=strtof(t.c_str(),&e);if(*e==0)r.v.push_back(x);else r.s+=(r.s.empty()?"":" ")+t;}o.push_back(r);}return o;}
+int gSeed=0;
+std::vector<LRow> readLayout(const std::string&fn){std::vector<LRow> o;std::ifstream f(fn);if(!f){printf("layout missing: %s\n",fn.c_str());return o;}std::string l;while(std::getline(f,l)){auto h=l.find('#');if(h!=std::string::npos)l=l.substr(0,h);std::istringstream s(l);LRow r;if(!(s>>r.k))continue;std::string t;while(s>>t){char*e;float x=strtof(t.c_str(),&e);if(*e==0)r.v.push_back(x);else r.s+=(r.s.empty()?"":" ")+t;}if(r.k=="seed"&&r.v.size())r.v[0]+=gSeed;/* --seed N grows another garden from the same rules */o.push_back(r);}return o;}
