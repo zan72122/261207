@@ -35,9 +35,9 @@ topiary 9.6 -1.7 0
 topiary 20.8 -2.2 2
 # --- A4 前庭
 gate 43
-hut 9.6 38.6
-carriage -2.2 21.5 -8
+hut 8.4 38.4
+carriage -2.0 16.6 -4             # 門へ向いて待つ
 fountain 0 27.5 2.3
 avenue 8.6 15.5 40 5.1         # 並木 |x| z0 z1 間隔
 wheelbarrow 13.2 14.6 40
-cat -13.9 3.9 60
+
