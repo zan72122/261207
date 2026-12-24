@@ -35,7 +35,7 @@ struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; vec4 tint; /*added to the instance tint (baked prefabs)*/ };
-struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; std::string name; bool cast=true; /*may scattered things land on it?*/ };
+struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; std::string name; bool cast=true; /*may scattered things land on it?*/ std::vector<Xf> plX;std::vector<vec2> plRH; /* the plate corals inside a baked knoll: where, radius and height */ };
 struct Instance { int obj; Xf x; vec4 a; /* tint: dL,dC,dH(deg),random */ };
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
@@ -60,7 +60,7 @@ enum { M_OPAQUE=1, M_TRANS=2, M_LIGHT=4 };
 RTCDevice embreeDevice(); RTCGeometry embreeGeo(Geo*g,unsigned mask); unsigned matMask(const Scene&S,int mat); RTCScene objectScene(Scene&S,int obj);
 struct InstRange{int first=-1,count=0;}; // for a top-level geometry id: slice of Scene::insts (sorted by object)
 void sortInstances(Scene&S); void attachInstances(Scene&S,RTCScene top,std::vector<InstRange>&rng,bool castOnly);
-struct RayCaster { Scene&S; RTCScene top=nullptr; std::vector<InstRange> rng; struct R{bool ok=false,back=false; /* back: met from the inside */vec3 p,n;float t=0;int obj=-1;}; explicit RayCaster(Scene&s); ~RayCaster(); R cast(vec3 o,vec3 d,float tmax)const; };
+struct RayCaster { Scene&S; RTCScene top=nullptr; std::vector<InstRange> rng; struct R{bool ok=false,back=false; /* back: met from the inside */vec3 p,n;float t=0;int obj=-1,geo=-1;}; explicit RayCaster(Scene&s); ~RayCaster(); R cast(vec3 o,vec3 d,float tmax)const; };
 // many small lamps: hashed grid, each cell keeps its strongest neighbours
 struct LightGrid { float cell=8; std::vector<uint32_t> start; std::vector<uint32_t> idx; uint32_t hs=0; void build(const std::vector<PointLight>&L,const std::vector<float>&w); uint32_t h(int x,int y,int z)const{return hash32((uint32_t)x*73856093u^(uint32_t)y*19349663u^(uint32_t)z*83492791u)%hs;} };
 void postProcess(const std::string&base,float exposure,float bloom,const std::string&png);
