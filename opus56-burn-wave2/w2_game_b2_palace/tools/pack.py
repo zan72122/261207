@@ -33,6 +33,12 @@ if 'beads' in what:                                    # 玉飾り：中心・�
     tick(t0, 'beads', len(P), 'chunks', len(u))
 if 'floor' in what:
     z = load('floor'); C = z['c'].astype(np.float32); from scipy.ndimage import binary_dilation, median_filter; L_ = lum(C); bad = binary_dilation(L_ < .018, np.ones((3, 7))); W_ = C.shape[1] // 4; Sf = z['s'].astype(np.float32)
+    from scipy.ndimage import label, find_objects
+    for q in (2, 3):      # 回廊の床の模様の継ぎ目に開いた細いくさび形のすき間（ひび割れに見える）は、すぐ前後のタイルの色で埋める
+        sl = slice(q * W_, (q + 1) * W_); lb, _ = label(L_[:, sl] < .07); w = np.zeros(lb.shape, bool)
+        for k, o in enumerate(find_objects(lb)):
+            if o[1].stop - o[1].start > 120 and o[0].stop - o[0].start < 40: w[o] |= lb[o] == k + 1
+        if w.any(): w = binary_dilation(w, np.ones((7, 9))); i = distance_transform_edt(w, sampling=(1., 4.), return_distances=False, return_indices=True); C[:, sl] = C[:, sl][tuple(i)]; Sf[:, sl] = Sf[:, sl][tuple(i)]; print('くさびを埋めた', int(w.sum()))
     for q in range(4):      # 縁石の下や親柱の根もとの真っ黒な画素は、内がわの色で埋める
         sl = slice(q * W_, (q + 1) * W_); i = distance_transform_edt(~bad[:, sl] , return_distances=False, return_indices=True) if False else distance_transform_edt(bad[:, sl], sampling=(3., 1.), return_distances=False, return_indices=True); C[:, sl] = C[:, sl][tuple(i)]; Sf[:, sl] = Sf[:, sl][tuple(i)]
     X = disp(C.reshape(-1, 3)).reshape(C.shape); l = lit_(C, Sf); t = webp('floor', X, .3 + .7 * l, 88); H, W4 = l.shape; W = W4 // 4

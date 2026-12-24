@@ -14,7 +14,7 @@ vec3 anim(vec3 p, float t, float sp){
 #elif MV == 2
  float w = abs(p.x); p.y += sin(t*1.5 - w*1.5)*w*w*.42; return p;
 #elif MV == 3
- float w = max(abs(p.x) - .28, 0.); p.y += sin(t*1.8 + (p.z > 0. ? 0. : 1.6) - w*1.2)*w*.75; p.z += cos(t*1.8 - w)*w*.25; return p;
+ float w = max(abs(p.x) - .28, 0.); p.y += sin(t*1.8 + (p.z > 0. ? 0. : 1.6) - w*1.2)*w*.42; p.z += cos(t*1.8 - w)*w*.16; return p;
 #elif MV == 4
  float b = sin(t*1.9 - p.y*1.6); float e = smoothstep(-.8, .4, p.y); p.xz *= 1. + b*.11*e; p.y += b*.035*e; float q = clamp(.1 - p.y, 0., 1.); p.x += sin(t*1.2 + p.y*5.)*q*q*.18; p.z += cos(t*1.0 + p.y*4.3)*q*q*.18; return p;
 #else
@@ -24,14 +24,14 @@ vec3 anim(vec3 p, float t, float sp){
 const FS = /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; varying float vF; uniform float uGl; ${COMMON}
 void main(){ vec3 v = vW - uCam; float d = length(v); v /= d; vec3 n = normalize(vN); if(dot(n, v) > 0.) n = -n; float g = max(glowAt(vW), uGl*.8); vec3 o = grade(vC.rgb, clamp(vC.a*(.55 + .6*max(n.y, 0.)), 0., 1.), vW, g, .6, d); float nv = max(-dot(n, v), 0.); vec3 r = reflect(v, n); float s = max(dot(r, uSun), 0.); vec3 env = mix(vec3(.10,.20,.30), vec3(.46,.74,.88), smoothstep(-.3, .9, r.y))*mix(.35, 1., g); o += vP.x*(env*(.05 + .8*pow(1.-nv, 4.)) + vec3(1.,.94,.84)*(pow(s, 60.)*1.2 + pow(s, 10.)*.12)*g); o += vC.rgb*uGl*.55 + vec3(.30,.55,.62)*uGl*pow(1.-nv, 2.)*.5; o += vC.rgb*vP.w*(.6+.3*sin(uT*1.4+vW.x)); gl_FragColor = outc(fogit(o, v, d*FOGK, g)); }`;
 function mat(mv, inst, fogk = 1) {
-  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, defines: { MV: mv, FOGK: fogk.toFixed(2), ...(inst ? { INST: 1 } : {}) }, uniforms: { ...U, uGl: { value: 0 }, uC: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector4(1, 1, 1, 6.28) }, uPh: { value: 0 }, uDir: { value: 1 }, uTh: { value: .5 }, uTm: { value: 0 }, uSpd: { value: 0 } }, vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; varying float vF; uniform float uT; uniform float uTm; uniform float uSpd;
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, defines: { MV: mv, FOGK: fogk.toFixed(2), ...(inst ? { INST: 1 } : {}) }, uniforms: { ...U, uGl: { value: 0 }, uC: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector4(1, 1, 1, 6.28) }, uPh: { value: 0 }, uDir: { value: 1 }, uTh: { value: .5 }, uTl: { value: new THREE.Vector2() }, uTm: { value: 0 }, uSpd: { value: 0 } }, vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; varying float vF; uniform float uT; uniform float uTm; uniform float uSpd;
  ${ANIM}
  #ifdef INST
- attribute vec4 aS; attribute vec4 aQ; uniform vec3 uC; uniform vec4 uR; uniform float uPh; uniform float uDir; uniform float uTh;
+ attribute vec4 aS; attribute vec4 aQ; uniform vec3 uC; uniform vec4 uR; uniform float uPh; uniform float uDir; uniform float uTh; uniform vec2 uTl;
  #endif
  void main(){ vC = vec4(color.rgb*color.rgb, color.a); vP = _param; vF = 1.;
  #ifdef INST
-  float th = uPh + aS.x*uR.w + .10*sin(uT*.6*aQ.y + aQ.x); float k = 1. + aS.y*uTh; vec3 p = anim(position, uT*aQ.y + aQ.x, 0.)*aQ.z; float s = sin(th), c = cos(th); vec3 h = vec3(uC.x + s*uR.x*k, uC.y + aS.z*uR.z + sin(th*2. + aQ.x)*uR.z*.18, uC.z + c*uR.y*k); vec3 f = normalize(vec3(c*uR.x, cos(th*2.+aQ.x)*uR.z*.30, -s*uR.y)*uDir + vec3(1e-4)); f.y += .10*sin(uT*.9*aQ.y+aQ.x*2.); f = normalize(f); vec3 x = normalize(cross(vec3(0.,1.,0.), f)); vec3 y = cross(f, x); vec4 w = vec4(h + x*p.x + y*p.y + f*p.z, 1.); vN = x*normal.x + y*normal.y + f*normal.z;
+  float th = uPh + aS.x*uR.w + .10*sin(uT*.6*aQ.y + aQ.x); float k = 1. + aS.y*uTh; vec3 p = anim(position, uT*aQ.y + aQ.x, 0.)*aQ.z; float s = sin(th), c = cos(th); vec3 h = vec3(uC.x + s*uR.x*k, uC.y + aS.z*uR.z + sin(th*2. + aQ.x)*uR.z*.18, uC.z + c*uR.y*k); h.y += dot(h.xz - uC.xz, uTl); vec3 f = normalize(vec3(c*uR.x, cos(th*2.+aQ.x)*uR.z*.30, -s*uR.y)*uDir + vec3(1e-4)); f.y += dot(f.xz, uTl); f.y += .10*sin(uT*.9*aQ.y+aQ.x*2.); f = normalize(f); vec3 x = normalize(cross(vec3(0.,1.,0.), f)); vec3 y = cross(f, x); vec4 w = vec4(h + x*p.x + y*p.y + f*p.z, 1.); vN = x*normal.x + y*normal.y + f*normal.z;
  #else
   vec4 w = modelMatrix*vec4(anim(position, uTm, uSpd), 1.); vN = normalize(mat3(modelMatrix)*normal);
  #endif
@@ -43,16 +43,16 @@ class School {
     this.it = it; this.id = it.id; this.n = n; this.kind = kind; const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.instanceCount = n; const S = new Float32Array(n * 4), Q = new Float32Array(n * 4); this.S = S;
     for (let i = 0; i < n; i++) { S[i * 4] = R01() - .5; const r = R01() + R01() - 1; S[i * 4 + 1] = r; S[i * 4 + 2] = (R01() + R01() - 1); const e = 1 - Math.pow(Math.abs(S[i * 4]) * 2, 2.2) * .7; S[i * 4 + 1] *= e; S[i * 4 + 2] *= e; Q[i * 4] = R01() * 6.28; Q[i * 4 + 1] = .8 + R01() * .5; Q[i * 4 + 2] = o.sc * (.8 + .4 * R01()); }
     g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); this.m = mat(MOVE[kind] || 0, true, o.fogk || 1); this.o = new THREE.Mesh(g, this.m); this.o.frustumCulled = false; this.o.name = 'school:' + it.id; this.sc = o.sc; this.far = null; if (lite) { const l = new THREE.InstancedBufferGeometry(); l.index = lite.index; for (const k in lite.attributes) l.setAttribute(k, lite.attributes[k]); l.setAttribute('aS', g.attributes.aS); l.setAttribute('aQ', g.attributes.aQ); l.instanceCount = n; this.far = new THREE.Mesh(l, this.m); this.far.frustumCulled = false; this.far.name = 'school:' + it.id; this.far.visible = false; } this.ball = new THREE.Sphere();
-    this.home = { c: new THREE.Vector3(...o.c), rx: o.rx, rz: o.rz, h: o.h, sp: o.sp, w: o.w, th: o.th ?? .35 }; this.cur = { ...this.home, c: this.home.c.clone() }; this.ph = R01() * 6.28; this.dir = o.dir || 1; this.t = 0; this.fest = null; this.gl = 0; this.lag = new THREE.Vector3().copy(this.home.c);
+    this.home = { c: new THREE.Vector3(...o.c), rx: o.rx, rz: o.rz, h: o.h, sp: o.sp, w: o.w, th: o.th ?? .35 }; this.cur = { ...this.home, c: this.home.c.clone(), tx: 0, tz: 0 }; this.ph = R01() * 6.28; this.dir = o.dir || 1; this.t = 0; this.fest = null; this.gl = 0; this.lag = new THREE.Vector3().copy(this.home.c);
   }
-  at(i, out) { const S = this.S, a = this.cur, th = this.ph + S[i * 4] * a.sp, k = 1 + S[i * 4 + 1] * a.th; return out.set(a.c.x + Math.sin(th) * a.rx * k, a.c.y + S[i * 4 + 2] * a.h, a.c.z + Math.cos(th) * a.rz * k); }
+  at(i, out) { const S = this.S, a = this.cur, th = this.ph + S[i * 4] * a.sp, k = 1 + S[i * 4 + 1] * a.th; const x = Math.sin(th) * a.rx * k, z = Math.cos(th) * a.rz * k; return out.set(a.c.x + x, a.c.y + S[i * 4 + 2] * a.h + x * a.tx + z * a.tz, a.c.z + z); }
   points(f) { const v = new THREE.Vector3(), n = Math.min(this.n, 28); for (let i = 0; i < n; i++) f(this.at(i, v), this.sc * .7); }
   react() { this.t = 9; this.gl = 1; }
   // 見えない群れは描かず、遠い群れは軽い形で描く
-  lod(fr, eye) { const a = this.cur; this.ball.center.copy(a.c); this.ball.radius = Math.hypot(Math.max(a.rx, a.rz) * (1 + a.th), a.h * 1.4) + this.sc * 1.5; const on = fr.intersectsSphere(this.ball), near = Math.max(eye.distanceTo(a.c) - Math.max(a.rx, a.rz) * (1 + a.th), 0) < this.sc * 26; this.o.visible = on && (near || !this.far); if (this.far) this.far.visible = on && !near; }
+  lod(fr, eye) { const a = this.cur; this.ball.center.copy(a.c); this.ball.radius = Math.hypot(Math.max(a.rx, a.rz) * (1 + a.th), a.h * 1.4) + this.sc * 1.5 + Math.max(a.rx, a.rz) * Math.hypot(a.tx, a.tz); const on = fr.intersectsSphere(this.ball), near = Math.max(eye.distanceTo(a.c) - Math.max(a.rx, a.rz) * (1 + a.th), 0) < this.sc * 26; this.o.visible = on && (near || !this.far); if (this.far) this.far.visible = on && !near; }
   update(dt, T, pr) {
     const h = this.home, c = this.cur; let c1 = h.c, rx = h.rx, rz = h.rz, hh = h.h, sp = h.sp, w = h.w, th = h.th, r = .55; if (this.fest) { const f = this.fest; c1 = f.c; rx = rz = f.r; hh = f.h; sp = f.sp; w = f.w; th = .16; r = .8; } else if (this.t > 0) { this.t -= dt; const R = 1.5 + this.sc * 5; this.lag.set(pr.x, pr.y + 1.25 + this.sc * 1.2, pr.z); c1 = this.lag; rx = rz = R; hh = .35 + this.sc * 1.4; sp = 6.28; w = 1.5 / (1 + this.sc * 2); th = .22; r = 1.35; }
-    const k = 1 - Math.exp(-r * dt); c.c.lerp(c1, k); c.rx += (rx - c.rx) * k; c.rz += (rz - c.rz) * k; c.h += (hh - c.h) * k; c.sp += (sp - c.sp) * k; c.w += (w - c.w) * k; c.th += (th - c.th) * k; this.ph += c.w * this.dir * dt; this.gl = damp(this.gl, 0, .7, dt); const u = this.m.uniforms; u.uC.value.copy(c.c); u.uR.value.set(c.rx, c.rz, c.h, c.sp); u.uPh.value = this.ph; u.uDir.value = this.dir; u.uTh.value = c.th; u.uGl.value = this.gl;
+    const k = 1 - Math.exp(-r * dt); c.c.lerp(c1, k); c.rx += (rx - c.rx) * k; c.rz += (rz - c.rz) * k; c.h += (hh - c.h) * k; c.sp += (sp - c.sp) * k; c.w += (w - c.w) * k; c.th += (th - c.th) * k; const q = this.fest; c.tx += ((q ? q.tx : 0) - c.tx) * k; c.tz += ((q ? q.tz : 0) - c.tz) * k; this.m.uniforms.uTl.value.set(c.tx, c.tz); this.ph += c.w * this.dir * dt; this.gl = damp(this.gl, 0, .7, dt); const u = this.m.uniforms; u.uC.value.copy(c.c); u.uR.value.set(c.rx, c.rz, c.h, c.sp); u.uPh.value = this.ph; u.uDir.value = this.dir; u.uTh.value = c.th; u.uGl.value = this.gl;
   }
 }
 class Swimmer {
@@ -93,12 +93,12 @@ export class Creatures {
   react(id) { const a = this.by.get(id); if (!a) return false; a.forEach(s => s.react()); return true; }
   each(id, f) { (this.by.get(id) || []).forEach(s => s.points(f)); }
   guide(p) { this.pair.forEach((s, i) => { s.lead = p ? (s.lead || new THREE.Vector3()).copy(p).add(_v.set(i ? .5 : -.5, .35 + i * .25, 0)) : null; }); }
-  // 祝祭：海馬は母貝を低く、小さな海馬は渦を巻いてのぼり、魚の群れは姫の頭より上を大きな輪で回る（姫を隠さない高さ）
+  // 祝祭：海馬は母貝を低く、小さな海馬は渦を巻いてのぼり、魚の群れは姫の頭より上を大きな輪で回る（姫を隠さない高さ。奥ほど高く傾けて、宮殿への眺めもふさがない）
   fest(on, c, pr, dir) {
     const L = this.L, W = L.filter(s => s instanceof Swimmer), hs = W.filter(s => s.kind.startsWith('seahorse') && !s.id.startsWith('baby')); if (on) this.fc = new THREE.Vector3((c.x + pr.x) / 2 - dir.x * 1.5, pr.y, (c.z + pr.z) / 2 - dir.z * 1.5); const f = this.fc || c;
     hs.forEach((s, i) => { s.lead = null; s.fest = on ? { c, a: i / hs.length * 6.283, w: .62, r: 1.75, h: 1.30, dy: .22 } : null; });
     this.baby.forEach((s, i) => { if (on) s.p.copy(c); s.fest = on ? { c, a: i / this.baby.length * 12.566, w: -.95, r: .75 + .055 * i, h: .85 + .16 * i, dy: .10 } : null; });
-    let q = 0, sv = 0; for (const s of L) if (s instanceof School) { const pk = s.kind.startsWith('anthias') || (s.kind === 'silver' && sv++ === 0) || s.kind === 'tangA'; const r = 3.1 + q * .34; s.fest = on && pk ? { c: f.clone().setY(f.y + 2.95 + q * .27), r, h: .20 + s.sc * .5, w: (q % 2 ? 1.25 : 1.5) / r * 1.35, sp: s.kind === 'tangA' ? 6.28 : 3.4 } : null; if (pk) q++; }
+    let q = 0, sv = 0; for (const s of L) if (s instanceof School) { const pk = s.kind.startsWith('anthias') || (s.kind === 'silver' && sv++ === 0) || s.kind === 'tangA'; const r = 3.1 + q * .34; s.fest = on && pk ? { c: f.clone().setY(f.y + 2.95 + q * .16 + r * .27), r, h: .20 + s.sc * .5, w: (q % 2 ? 1.25 : 1.5) / r * 1.35, sp: s.kind === 'tangA' ? 6.28 : 3.4, tx: -dir.x * .27, tz: -dir.z * .27 } : null; if (pk) q++; }
     W.filter(s => !/whale|calf|jelly|manta|seahorse/.test(s.kind)).forEach((s, i) => { s.fest = on ? { c: f, a: i * 2.4, w: .42, r: 2.7 + .16 * (i % 6), h: 3.0 + .22 * (i % 5), dy: .14 } : null; }); W.filter(s => s.kind === 'manta').forEach((s, i) => { s.fest = on ? { c: f, a: i * 2.1, w: .28, r: 9 + i * 2.5, h: 7 + i * 1.7, dy: .8 } : null; });
   }
   update(dt, T, pr) { for (const s of this.L) s.update(dt, T, pr, this.w); }
