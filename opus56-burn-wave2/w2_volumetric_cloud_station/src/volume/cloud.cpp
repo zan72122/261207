@@ -16,7 +16,7 @@ struct Sph{V3 c;float r;};
 static void bubble(Rng&R,V3 c,float r,int dep,std::vector<Sph>&o,float rmin){o.push_back({c,r});if(dep<=0||r*.5f<rmin)return;int k=5+R.i(3);for(int i=0;i<k;i++){V3 d=R.sph();d.y=std::fabs(d.y)*.9f+.12f;d.x+=.25f;d=norm(d);float q=r*R.r(.38f,.58f);bubble(R,c+d*(r*.86f),q,dep-1,o,rmin);}}
 static void cumulus(const Cumulus&cu,std::vector<Sph>&o){Rng R(cu.seed);int nc=cu.h>500?9:(cu.h>200?6:4);for(int i=0;i<nc;i++){float a=R.u()*TAU,q=i==0?0:sqrtf(R.u())*cu.r*.72f;float hf=(i==0?1.f:R.r(.42f,.92f)*(1-.45f*q/cu.r));V3 c(cu.c.x+cosf(a)*q,cu.base,cu.c.y+sinf(a)*q);float top=cu.h*hf;float r=cu.r*R.r(.34f,.46f)*(.75f+.25f*hf);r=std::min(r,top*.62f+20);float y=r*.2f;while(y<top-r*.7f){bubble(R,c+V3(R.g()*r*.2f+y*.10f,y,R.g()*r*.2f),r,cu.h>500?2:1,o,34);y+=r*R.r(.55f,.8f);r*=R.r(.86f,.97f);}bubble(R,c+V3(y*.10f,top-r*.8f,0),r,cu.h>500?2:1,o,30);}}
 void CloudField::build(const World&w,const Sky&s,const std::string&cache,bool lite){W=&w;sky=&s;if(lite){P.sigma=0;P.dispMax=0;n2=2;c2=1e5;x2=-5e4;top2.assign(4,-90);thk2.assign(4,-1e5f);puf2.assign(4,1);far.init(8,8,8,{1e7f,-5000,1e7f},{1,1,1});near.init(8,8,8,{1e7f,-5000,1e7f},{1,1,1});return;}P.dispMax=.5f*(P.A0*1.25f*1.7f+P.A1+P.A2+P.A3+P.A4)*1.02f;buildNoise(bil,per,cache);double t0=now();
-  n2=2048;c2=36;x2=-c2*(n2-1)*.5f;std::string key=cache+"/cf_v22_s"+std::to_string(w.seed)+"_";top2.resize((size_t)n2*n2);thk2=top2;puf2=top2;
+  n2=2048;c2=36;x2=-c2*(n2-1)*.5f;std::string key=cache+"/cf_v25_s"+std::to_string(w.seed)+"_";top2.resize((size_t)n2*n2);thk2=top2;puf2=top2;
   if(!(lodV(key+"t2",top2)&&lodV(key+"h2",thk2)&&lodV(key+"p2",puf2))){parFor(n2,[&](int z){for(int x=0;x<n2;x++){float X=x2+x*c2,Z=x2+z*c2;size_t i=(size_t)z*n2+x;top2[i]=w.deckTop(X,Z);thk2[i]=w.deckThick(X,Z);float pf=.62f+.75f*gnoise2(X/1900,Z/1900,w.seed+90)+.25f*gnoise2(X/600,Z/600,w.seed+91);pf=clampf(pf,.22f,1.25f);if(X*X+Z*Z<sqr(4200)){float dd;w.track->nearest({X,0,Z},&dd);pf*=lerp(.16f,1.f,smooth(25,130,dd));}pf*=1-.62f*w.calm(X,Z);puf2[i]=pf;}},8);savV(key+"t2",top2);savV(key+"h2",thk2);savV(key+"p2",puf2);} 
   far.init(1024,128,1024,{-28*1023*.5f,yBot,-28*1023*.5f},{28,16.6f,28});near.init(540,84,540,{-5*539*.5f,-262,-5*539*.5f},{5,4,5});
   auto enc=[](float d){return(int16_t)clampf(lrintf(d*16),-32000,32000);};
@@ -34,10 +34,10 @@ float CloudField::D(V3 p,float fp,float&skip)const{ float ev=0;const V3 p0=p;if(
   float pf=map2(puf2,p.x,p.z);float d0=std::fabs(p.x)+std::fabs(p.z);if(d0<1600){ // 駅と線路の近くは大波を抑える
     float k=near.in(p)?1.f:0.f;if(k>0)pf*=lerp(.42f,1.f,smooth(330,1300,d0));}
   float wob=(per.at(p*(1/2300.f))-.5f)*150;V3 q=p+V3(wob,wob*.15f,-wob*.7f);
-  float d=b;float a0=P.A0*pf,a1=P.A1*lerp(.50f,1.f,smooth(.06f,.42f,pf));d+=a0*(bil.at(rotA(q)*(1/P.L0))-.5f);d+=a0*.7f*(bil.at(rotB(q+V3(17,31,5))*(1/P.L0b))-.5f);
+  float d=b;float a0=P.A0*pf,a1=P.A1*lerp(.50f,1.f,smooth(.06f,.42f,pf));const float nk=1-.62f*sat(ev*2.6f);a1*=nk;d+=a0*(bil.at(rotA(q)*(1/P.L0))-.5f);d+=a0*.7f*(bil.at(rotB(q+V3(17,31,5))*(1/P.L0b))-.5f);
   float rest=.5f*(P.A1+P.A2+P.A3+P.A4);if(d<-rest){skip=std::max(skip,(-d-rest)*.6f);return d;}
   if(fp<6)d+=a1*(bil.at(rotC(q)*(1/P.L1))-.5f);else if(fp<14)d+=a1*(1-(fp-6)/8)*(bil.at(rotC(q)*(1/P.L1))-.5f);
-  if(fp<5.f&&d>-7.5f&&d<30){float k=1-smooth(3.f,5.f,fp);const V3 pd=hasWake?p0+(p-p0)*.30f:p; /*細部は引き伸ばさず、流れの約3割だけ動かす*/const float a2=P.A2*lerp(1.35f,1.f,smooth(.06f,.42f,pf));d+=k*a2*(bil.at(rotA(rotC(pd))*(1/P.L2))-.5f);
+  if(fp<5.f&&d>-7.5f&&d<30){float k=1-smooth(3.f,5.f,fp);const V3 pd=hasWake?p0+(p-p0)*.30f:p; /*細部は引き伸ばさず、流れの約3割だけ動かす*/const float a2=P.A2*lerp(1.35f,1.f,smooth(.06f,.42f,pf))*nk;d+=k*a2*(bil.at(rotA(rotC(pd))*(1/P.L2))-.5f);
     if(fp<1.6f&&d>-2.2f&&d<16){float k3=1-smooth(.9f,1.6f,fp);d+=k3*P.A3*(bil.at(rotB(pd)*(1/P.L3))-.5f);if(fp<.45f&&d>-1&&d<6)d+=(1-smooth(.25f,.45f,fp))*P.A4*(bil.at(rotC(rotB(pd))*(1/P.L4))-.5f);}}
   if(d<0)skip=std::max(skip,-d*.35f);
   return d;}
@@ -65,7 +65,7 @@ void CloudField::solveLight(const std::vector<Light>&L,const std::string&cache){
   // 地上の明かり→面放射
   gn=512;gc=56;gx=-gc*(gn-1)*.5f;gl.assign((size_t)gn*gn,0);uint32_t hs=0;for(auto&l:L)if(l.p.y<-500){int X=(int)((l.p.x-gx)/gc),Z=(int)((l.p.z-gx)/gc);if(X>0&&Z>0&&X<gn&&Z<gn)gl[(size_t)Z*gn+X]+=lum(l.col)*2.0f/(gc*gc);} for(int k=0;k<3;k++){auto o=gl;for(int z=1;z<gn-1;z++)for(int x=1;x<gn-1;x++){size_t i=(size_t)z*gn+x;gl[i]=(o[i]*4+o[i-1]*2+o[i+1]*2+o[i-gn]*2+o[i+gn]*2+o[i-gn-1]+o[i-gn+1]+o[i+gn-1]+o[i+gn+1])/16;}}
   std::vector<Light> vl;for(auto&l:L){if(l.volumetric&&l.p.y>-200)vl.push_back(l);hs=hash2(hs,hash3((int)(l.p.x*8),(int)(l.p.y*8),(int)(l.p.z*8)));hs=hash2(hs,(uint32_t)(lum(l.col)*64));} hs=hash2(hs,(uint32_t)L.size());
-  uint32_t pk=hash3((int)(P.sigma*1e5f),(int)(W->sunElevDeg*100),(int)(P.A0*10+P.A1*1000+P.A2*77+P.A3*13));pk=hash2(pk,hash3(P.orders,(int)(W->sunAzDeg*10),(int)puffs.size()));std::string kb=cache+"/lg_v22_s"+std::to_string(W->seed)+"_"+std::to_string(pk)+"_";
+  uint32_t pk=hash3((int)(P.sigma*1e5f),(int)(W->sunElevDeg*100),(int)(P.A0*10+P.A1*1000+P.A2*77+P.A3*13));pk=hash2(pk,hash3(P.orders,(int)(W->sunAzDeg*10),(int)puffs.size()));std::string kb=cache+"/lg_v25_s"+std::to_string(W->seed)+"_"+std::to_string(pk)+"_";
   lfar.init(512,128,512,{far.lo.x+14,far.lo.y,far.lo.z+14},{56,16.6f,56});lnear.init(256,52,256,{-10*255*.5f,-256,-10*255*.5f},{10,6.2f,10});
   const int ND=26;std::vector<V3> dir;for(int i=0;i<ND;i++){float z=1-2*(i+.5f)/ND,p=i*2.399963f+.3f,s=sqrtf(1-z*z);dir.push_back({s*cosf(p),z,s*sinf(p)});}
   std::vector<V3> env;for(auto&d:dir){V3 e(0,0,0);if(d.y>-.05f){for(int k=0;k<8;k++){V3 q=norm(d+V3(cosf(k*2.4f),sinf(k*1.7f),sinf(k*2.4f))*.22f);q.y=std::max(q.y,.02f);e+=sky->rad(q)*.125f;}}env.push_back(e);}
