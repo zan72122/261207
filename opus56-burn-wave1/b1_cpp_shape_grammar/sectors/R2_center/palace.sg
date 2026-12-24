@@ -19,9 +19,9 @@ rule EndPost(h=.95) { box(w=h*.32,h=h*1.08,d=h*.32,b=.015,mat="limestone") [ mov
 rule RailRun(x0, x1, stop, h=.95) { L=x1-x0 if L>.5 { m=max(1,round(L/.32)) [ move((x0+x1)/2,0,0) scale(L/(m*.32),1,1) c2_rail(w=m*.32,h=h) ] if stop { [ move(x1,0,0) EndPost(h) ] } } else if stop && L>0 { [ move(x0,0,0) EndPost(h) ] } }
 rule RailBay(w, w0, R, a, j, bs=12) {                                 # local x along the bay, origin at its middle, rail line at radius R and angle a
   u=-w/2 cut=0 K=sel(j,3,3,6,2,1) for k=-K..K { if k!=0 { m=abs(k)-1
-    A=sign(k)*sel(j,sel(m,9.6,40,84),sel(m,11.5,62,118),sel(m,15,58,67.66,80.54,122.8,128.68),sel(m,46.52,133.48),90)
-    D=sel(j,R-sel(m,.42,.32,.32),R-sel(m,.42,.32,.32),sel(m,31.1,31.2,30.66,30.672,31.2,31.232),15.986,14)
-    r=.03+sel(j,sel(m,2.703,4.36,4.36),sel(m,2.703,3.924,3.924),sel(m,2.703,3.488,1.103,1.103,3.488,1.0),2.58,1.87)
+    A=sign(k)*sel(j,sel(m,9.6,k>0?37.2:41.1,k>0?81.8:84.65),sel(m,11.5,62,118),sel(m,15,58,67.66,80.54,122.8,128.68),sel(m,46.52,133.48),90)
+    D=sel(j,R-sel(m,.42,.32,.62),R-sel(m,.42,.32,.32),sel(m,31.1,31.2,30.66,30.672,31.2,31.232),15.986,14)
+    r=.03+sel(j,sel(m,2.703,4.36,3.488),sel(m,2.703,3.924,3.924),sel(m,2.703,3.488,1.103,1.103,3.488,1.0),2.58,1.87)
     e=A-a e=e-360*round(e/360) if abs(e)<60 { ou=D*sin(e) ov=max(0,abs(D*cos(e)-R)-.152) if ov<r { q=sqrt(r*r-ov*ov)+.155 if ou+q>u && ou-q<w/2 { if ou-q>u { RailRun(u,ou-q,1) } u=ou+q cut=1 } } } } }
   if cut==0 { scale(w/w0,1,1) c2_rail(w=w0,h=.95,bs=bs) } else if u<w/2 { RailRun(u,w/2,0) } }
 # Every open shell corbel under a slab (Terrace, Turret, Bastion; GateTower, Observatory): widest rib = top radius * (1+amp) must stay inside the slab, and the top edge runs 2 cm into it.
@@ -97,19 +97,20 @@ rule GreatPalace {
   [ move(0,0,-18) roty(180) Wing(5,2.7,8,3) ] [ move(-9,0,-19) scale(1.1,.80,1.1) Turret(1.5,28,2) ] [ move(9.4,0,-19) scale(1.13,1,1.13) Turret(1.5,20,4) ] }
 
 # ---------- acropolis: ring walls, bastions, great stair, terrace gardens ----------
-rule Rampart(k=0) { bake("Rampart"+k) {                               # 4 m x 5.4 m bay of an acropolis wall, top at y=0, face at z=.9
+rule Rampart(k=0) { bake("Rampart"+k) {                               # 4 m x 5.4 m bay of an acropolis wall, top at y=0, face at z=.9; k=4 is plain: used where a bastion would cut the window
   [ move(0,-5.6,.1) box(w=4.02,h=5.6,d=1.4,b=0,mat="c2_wall") ] [ move(-2,-5.6,.75) box(w=.95,h=4.7,d=.8,b=.03,mat="c2_rib") move(0,4.7,0) c2_shell(w=.95,mat="shell_pink") ]
   [ move(0,-.75,.8) c2_frieze(w=4.02,h=.6,d=.16) move(0,.6,.05) box(w=4.2,h=.16,d=.5,b=0,mat="c2_rib") ]
   move(0,-5.6,.8) if k==0 { archband(ow=2.3,oh=4.3,t=.22,d=.4,style="round",mat="gold") c2_win(w=2.2,h=4.2,mat_glass="c2_peach") [ move(0,.0,.3) cyl(r=.55,h=.9,n=20,mat="marble_rose") move(0,.9,0) c2_maiden(h=2.6,pose=0) ] }
   else if k==1 { for q=-1..1 step 2 { [ move(q*.78,1.0,0) c2_win(w=.85,h=2.3,style="pointed",mat_glass="c2_glass") ] } [ move(0,3.95,0) c2_boss(r=.42) ] [ move(0,.25,0) c2_frieze(w=2.6,h=.5) ] }
   else if k==2 { archband(ow=2.3,oh=4.3,t=.22,d=.4,style="ogee",mat="c2_rib") [ move(0,2.9,.05) c2_shell(w=1.5,mat="shell_cream") ] [ move(0,1.5,.1) rotx(35) c2_shell(w=1.6,mat="pearl_aqua") ] [ move(0,.0,.4) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white") { p(.4,0) p(.5,.3) p(1.1,.8) p(1.0,.8) p(.01,.55) } ] }
-  else { archband(ow=2.6,oh=4.5,t=.2,d=.35,style="keel",mat="c2_rib") [ move(0,.5,0) c2_win(w=1.7,h=3.4,style="keel",mat_glass="glass_rose") ] } } }
+  else if k==3 { archband(ow=2.6,oh=4.5,t=.2,d=.35,style="keel",mat="c2_rib") [ move(0,.5,0) c2_win(w=1.7,h=3.4,style="keel",mat_glass="glass_rose") ] } } }
 rule RampartCourse { bake("RampartCourse") { [ move(0,-2.7,.25) box(w=4.02,h=2.7,d=1.4,b=0,mat="c2_ramp") ] [ move(-2,-2.7,.95) box(w=1.15,h=2.75,d=1.0,b=.05,mat="c2_ramp") ] [ move(0,-1.9,.92) archband(ow=1.6,oh=1.5,t=.16,d=.25,style="round",mat="c2_ramp") ] } }
-rule AcroWall(R, y, j, te=180, gap=6.2) { n=round(R*2*te*PI/180/4) at(0,y,CZ) for i=0..n-1 { a=-te+(i+.5)*2*te/n if abs(R*sin(a))>gap || cos(a)<0 { [ roty(a) move(0,0,R) [ move(0,0,.72) RailBay(R*2*te*PI/180/n,4,R+.72,a,j,26) ] scale(R*2*te*PI/180/n/4,1,1) Rampart(sel(i,0,1,2,1,3,1))
+rule AcroWall(R, y, j, te=180, gap=6.2) { n=round(R*2*te*PI/180/4) at(0,y,CZ) for i=0..n-1 { a=-te+(i+.5)*2*te/n if abs(R*sin(a))>gap || cos(a)<0 { [ roty(a) move(0,0,R) [ move(0,0,.72) RailBay(R*2*te*PI/180/n,4,R+.72,a,j,26) ] b=0 for m=0..5 { v=mod(m,3) A=(m<3?1:-1)*sel(j,sel(v,9.6,m<3?37.2:41.1,m<3?81.8:84.65),sel(v,11.5,62,118),sel(v,15,58,122.8)) if cos(a-A)>0 && abs(R*sin(a-A))<1.5+3.62*sel(v,.62,sel(j,1,.9,.8),sel(j,.8,.9,.8)) { b=1 } }
+    scale(R*2*te*PI/180/n/4,1,1) Rampart(b?4:sel(i,0,1,2,1,3,1))
     yo=H((R+2.4)*sin(a),CZ+(R+2.4)*cos(a)) m=ceil((y-5.2-yo)/2.7) for c=0..m-1 { [ move(0,-5.6-2.7*c,.08*c) RampartCourse() ] } ] } } }
 rule Bastion(k=0) { bake("Bastion"+k) { r=3.1                        # round corner bastion; platform at y=0
   lathe(n=72,mat="c2_ramp") { p(r*1.35,-14) p(r*1.18,-6) p(r*1.05,-1.6) p(.01,-1.6) } move(0,-1.6,0) lathe(n=120,rib=20,amp=.05,scallop=1,mat="shell_cream",smooth=4) { p(r*1.05,-.6) p(r*1.08,0) p(r*1.22,.9) p(r*1.276,1.42) } move(0,1.4,0) cyl(r=r*1.36,h=.2,n=48,mat="c2_rib") move(0,.2,0) ring(n=10,r=r*1.28) { c2_rail(w=sx,h=.95,bs=26) }
-  [ move(0,-5.9,0) ring(n=6,r=r*1.178) { rotx(-5.3) c2_win(w=.8,h=2.2,style="pointed",mat_glass="c2_glass",curve=r*1.15,back=.06) } ]
+  [ move(0,-5.9,0) ring(n=6,r=r*1.178) { if i<2||i==5 { rotx(-5.3) c2_win(w=.8,h=2.2,style="pointed",mat_glass="c2_glass",curve=r*1.15,back=.06) } } ]   # the other three would sit inside the ring wall
   if k==0 { ring(n=8,r=r*.72) { c2_col(h=3.4,r=.17) } [ move(0,.3,0) c2_maiden(h=2.4,pose=1) ] move(0,3.4,0) cyl(r=r*.86,h=.35,n=48,mat="c2_rib") move(0,.35,0) dome(r=r*.86,h=r*1.0,style="scallop",n=14,mat="c2_roof_peach") move(0,r*.98,0) finial(h=1.5,style="shell") }
   else { Drum(r*.75,4.4,8,0) move(0,4.4,0) TurretRoof(r*.76,sel(k,0,1,0,3)) } } }
 # great stair = [parapet | planter | cascade | parapet | steps with carpet | parapet | cascade | planter | parapet], total half width TH(w)
@@ -136,6 +137,6 @@ rule Acropolis {
   FlightAt(51.7,34.23,39.3,10,7.4,0) FlightAt(41.3,39.53,44.7,10,7.4,1) FlightAt(30.8,44.93,50.2,10,7.4,2)
   Landing(34,CZ+63.95,CZ+59.9,10) Landing(39.3,CZ+52.65,CZ+49.5,10) Landing(44.7,CZ+42.25,CZ+39.0,10) Landing(50.2,CZ+31.75,CZ+29.6,10)
   [ at(0,39.5,CZ+51.9) StairGate(5.6,6.6) tag("mid","golden gate on the great stair") ] [ at(0,50.3,CZ+27.0) box(w=2.6,h=.17,d=5.6,b=0,mat="c2_carpet") for q=-1..1 step 2 { [ move(q*1.38,0,0) box(w=.14,h=.18,d=5.6,b=0,mat="gold") ] } ]
-  for q=-1..1 step 2 { for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,39.3,44.7,50.2) [ at(0,y,CZ) roty(q*sel(j,40,62,58)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0),0,1,2,3)) tag("mid","round bastion") ] [ at(0,y,CZ) roty(q*sel(j,84,118,122.8)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0)+2,0,1,2,3)) ] [ at(0,y,CZ) roty(q*sel(j,9.6,11.5,15)) move(0,0,R+.3) scale(.62) Bastion(sel(j,2,1,2)) ] } }
-  for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,34,39.3,44.7) for q=-1..1 step 2 { [ at(q*7.3,y,CZ+R+9.0) cyl(r=.7,h=1.3,n=8,mat="marble_rose") move(0,1.3,0) c2_maiden(h=3.4,pose=sel(j,2,0,1)) tag("small","maiden of the great stair") ] [ at(q*6.9,y,CZ+R+5.4) Flagpole(j+q+1) tag("small","procession flag") ] [ at(q*6.9,y,CZ+R+7.4) Post(3.4,70,7) tag("small","stair lamp") ] [ at(q*7.7,y,CZ+R+3.4) Bed(j+q+1) ] } }
+  for q=-1..1 step 2 { for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,39.3,44.7,50.2) [ at(0,y,CZ) roty(q*sel(j,q>0?37.2:41.1,62,58)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0),0,1,2,3)) tag("mid","round bastion") ] [ at(0,y,CZ) roty(q*sel(j,q>0?81.8:84.65,118,122.8)) move(0,0,R+sel(j,.1,.4,.4)) scale(sel(j,.8,.9,.8)) Bastion(sel(j+(q>0)+2,0,1,2,3)) ] [ at(0,y,CZ) roty(q*sel(j,9.6,11.5,15)) move(0,0,R+.3) scale(.62) Bastion(sel(j,2,1,2)) ] } }
+  for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,34,39.3,44.7) for q=-1..1 step 2 { [ at(q*7.3,y,CZ+R+(j?6.4:9.0)) cyl(r=.7,h=1.3,n=8,mat="marble_rose") move(0,1.3,0) c2_maiden(h=3.4,pose=sel(j,2,0,1)) tag("small","maiden of the great stair") ] [ at(q*6.9,y,CZ+R+5.4) Flagpole(j+q+1) tag("small","procession flag") ] [ at(q*6.9,y,CZ+R+7.4) Post(3.4,70,7) tag("small","stair lamp") ] [ at(q*7.7,y,CZ+R+3.4) Bed(j+q+1) ] } }
   at(0,50.2,CZ) tag("hero","great palace with the pearl crown") GreatPalace() AcroLife() }
