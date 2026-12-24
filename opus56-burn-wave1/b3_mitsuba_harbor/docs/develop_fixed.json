@@ -5,5 +5,12 @@
   "neutral_shift": 0,
   "pixels": 3686400,
   "spp": 24
+ },
+ "05_mid": {
+  "chroma_floor": 20293,
+  "light_clip": 5119,
+  "neutral_shift": 0,
+  "pixels": 5760000,
+  "spp": 16
  }
 }
