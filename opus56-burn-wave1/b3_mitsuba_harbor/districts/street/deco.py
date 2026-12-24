@@ -31,9 +31,12 @@ def garland2(m,a,b,sag=.25,r=.062,dens=520,seed=1,L=None,bulb=.013,spd='tungsten
     if L is not None:
         from parts import bulbs
         q=np.linspace(.04,.96,max(4,int(ln*4)));L.append(LM(bulbs(np.stack([np.interp(q,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1)+u*r*.9*np.where(np.arange(len(q))%2,1,-1)[:,None]-[0,0,.012],bulb),spd=spd,L=Lv))
-def hook(m,p,q):
-    """花綱の端を壁へ留める金具(監査6回目)。色の乱数の並びは動かさない"""
-    st=m.rng.bit_generator.state;m.cyl(p,q,.006,'iron',n=5);m.rng.bit_generator.state=st
+def hook(full,raw,p,ey,drop=.21):
+    """花綱を壁へ留める金具(監査7回目 E2-601/E3-601)。花綱の芯から裏の壁まで、斜め下へ花綱に隠して渡す。色は当たった壁と同じ。壁向き ey"""
+    p=np.asarray(p,float);o=p-[0,0,drop];T=raw['V'][raw['F']].astype(float);k=(np.abs(T.mean(1)-o)<4).all(1);id_=np.flatnonzero(k);T=T[k];e1=T[:,1]-T[:,0];e2=T[:,2]-T[:,0];h=np.cross(ey,e2);a=(e1*h).sum(1);a=np.where(np.abs(a)<1e-12,1e-12,a);s=o-T[:,0];u=(s*h).sum(1)/a;q=np.cross(s,e1);v=(q@ey)/a;t=(e2*q).sum(1)/a
+    ok=(u>=0)&(v>=0)&(u+v<=1)&(t>.045)&(t<.5)
+    if not ok.any(): return
+    j=np.flatnonzero(ok)[t[ok].argmin()];f=id_[j];full.tube([p,o+np.asarray(ey)*(t[j]+.004)],.0035,raw['mats'][raw['M'][f]],n=5,r=float(raw['R'][f]))
 def bow(m,p,s=.10,mat='cloth_red'):
     A=trans(*p)
     for e in(-1,1): m.sphere((e*s*.62,-.02,.01),(s*.62,s*.22,s*.36),mat,12,8,M=A@roty(e*14));m.box((e*s*.30,-.02,-s*1.0),(s*.34,.010,s*1.5),mat,M=A@roty(-e*9))
@@ -170,8 +173,9 @@ def seller(m,A,h=1.62):
     B0=B;B=B@trans(0,0,-.058)@trans(0,0,1.40)@scale(1.07)@trans(0,0,-1.40);h=h*1.07
     head=lambda P:Q.smin(Q.smin(Q.smin(Q.ellipsoid(P,(0,.005,1.592),(.076,.088,.092)),Q.ellipsoid(P,(0,-.024,1.540),(.056,.062,.054)),.035),Q.smin(Q.ellipsoid(P,(0,-.094,1.562),(.0095,.016,.012)),Q.capsule(P,(0,-.078,1.592),(0,-.092,1.566),.007,.008),.01),.012),Q.smin(Q.capsule(P,(0,.016,1.42),(0,.014,1.52),.043,.034),Q.capsule(X(P),(.024,-.074,1.552),(.034,-.066,1.550),.016,.014),.02),.013)+Q.bump(X(P),(.030,-.088,1.590),(.018,.02,.012),.006)+Q.bump(P,(0,-.088,1.5335),(.020,.02,.0045),.0035)
     V,F,N=Q.mesh(head,(-.095,-.125,1.40),(.095,.11,1.70),.0085);m.raw(xf(V,B),F,'street_skin',N=N@B[:3,:3].T/(h/1.62))
-    for s in(-1,1): m.sphere((s*.030,-.0755,1.5885),(.0120,.0075,.0068),'cloth_cream',10,7,M=B);m.sphere((s*.0295,-.0815,1.5880),(.0058,.0030,.0062),'wood_dark',9,6,M=B);m.tube(xf(np.array([(s*.0175,-.0815,1.5925),(s*.030,-.0850,1.5965),(s*.0425,-.0770,1.5915)]),B),[.0012,.0022,.0012],'wood_dark',n=5);m.tube(xf(np.array([(s*.0165,-.0855,1.6090),(s*.031,-.0865,1.6125),(s*.0455,-.0760,1.6080)]),B),[.0016,.0026,.0012],'wood_mid',n=5)
-    m.tube(xf(np.array([(-.0185,-.0790,1.5350),(-.008,-.0855,1.5325),(0,-.0865,1.5332),(.008,-.0855,1.5325),(.0185,-.0790,1.5350)]),B),[.0016,.0040,.0042,.0040,.0016],'rooftile',n=6)
+    yf=lambda x,z:np.array([(lambda y:y[np.flatnonzero(head(np.stack([y*0+a_,y,y*0+b_],-1))<0)[0]])(np.linspace(-.13,-.03,2001)) for a_,b_ in zip(x,z)])   # 顔の面の y
+    for s in(-1,1): m.sphere((s*.030,-.0755,1.5885),(.0120,.0075,.0068),'cloth_cream',10,7,M=B);m.sphere((s*.0295,-.0815,1.5880),(.0058,.0030,.0062),'wood_dark',9,6,M=B);m.tube(xf(np.array([(s*.0175,-.0815,1.5925),(s*.030,-.0850,1.5965),(s*.0425,-.0770,1.5915)]),B),[.0012,.0022,.0012],'wood_dark',n=5);x_=np.linspace(.0170,.0450,7);z_=np.interp(x_,[.0170,.0240,.0320,.0390,.0450],[1.6158,1.6172,1.6165,1.6138,1.6100]);m.tube(xf(np.stack([s*x_,yf(x_,z_)-.0003,z_],-1),B),np.array([.0007,.0011,.0013,.0013,.0012,.0009,.0005]),'wood_light',n=5)   # 眉: 顔の面に沿わせ、鼻側を上げて細く淡く(監査7回目 E1-701)
+    x_=np.linspace(-.0185,.0185,9);z_=1.5318+.0072*(np.abs(x_)/.0185)**1.8;m.tube(xf(np.stack([x_,yf(x_,z_)-.0006,z_],-1),B),np.interp(np.abs(x_),[0,.010,.0185],[.0026,.0022,.0009]),'rooftile',n=6)   # 口: 端まで顔の面に出し、口角を上げる
     hair=lambda P:Q.smax(Q.smin(Q.ellipsoid(P,(0,.022,1.606),(.090,.094,.096)),Q.ellipsoid(P,(0,.105,1.575),(.042,.036,.044)),.02),-Q.ellipsoid(P,(0,-.105,1.565),(.070,.088,.070)),.012)+.0022*np.sin(P[...,0]*150+P[...,2]*40);V,F,N=Q.mesh(hair,(-.11,-.09,1.49),(.11,.155,1.72),.013);m.raw(xf(V,B),F,'wood_mid',N=N@B[:3,:3].T/(h/1.62))
     cap_=lambda P:Q.smax(Q.ellipsoid(P,(0,.026,1.640),(.100,.103,.078)),-(P[...,2]-1.632+.10*(P[...,1]-.03)),.008)+.0025*np.sin(np.arctan2(P[...,1]-.026,P[...,0])*14);V,F,N=Q.mesh(cap_,(-.12,-.10,1.60),(.12,.15,1.74),.013);m.raw(xf(V,B),F,'cloth_cream',N=N@B[:3,:3].T/(h/1.62));a=np.linspace(0,2*PI,25)[:-1];m.tube(xf(np.stack([.099*np.cos(a),.026+.102*np.sin(a),1.634-.10*(.102*np.sin(a)-.004)],-1),B),.0075,'cloth_cream',n=6,closed=True)
     B=B0

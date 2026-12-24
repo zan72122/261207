@@ -12,6 +12,7 @@ import signal;signal.alarm(780)   # 時間の上限は枠を取ってから数�
 print('開始',time.strftime('%H:%M:%S'),'street.pkl',time.strftime('%H:%M:%S',time.gmtime(os.path.getmtime(f'{R}/build/street.pkl'))),flush=True)
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS, integ, cameras
+from core import out as O_;O_.BUILD=os.environ.get('STREET_BUILD',O_.BUILD)   # 試し書きの置き場
 from render import post
 import cv2
 t0=time.time();s=AS.Asm(a.only.split(','),fine=True)

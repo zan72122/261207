@@ -8,7 +8,7 @@
 ```
 - レンダラー: **Mitsuba 3.10.0**（PyPI wheel `mitsuba==3.10.0`、同梱 drjit 1.6.0、variant `llvm_ad_spectral`、LLVM は Ubuntu の libLLVM 20/18/17 のいずれか）。ビルド不要、取得は `pip install` で約5秒。
 - 雑音除去: OIDN 2.5.1（PyPI `pyoidn==2.5.1.0`）。ほか numpy / scipy / opencv-python-headless / scikit-image / mapbox_earcut / matplotlib / numba。C++ は g++（`core/native/hb.cpp` を初回 import 時に自動ビルド）。
-- **再生成の一致**: 最終ソースで `build_all.sh` を最初から通し（所要8分、4コア）、直前まで部品ごとに作っていた場面と三角形数・頂点座標の和・複製数・灯り数で突き合わせた。831部品のうち823が一致。違いは港の家の複製元6点（三角形で最大0.1%）と主峰の岩と雪2点（同0.3%）だけで、灯り3,208組は全区画で同数。**本番の絵は、この通しで作り直した場面から描いた。**
+- **再生成の一致**: 最終ソースで `build_all.sh` を最初から通し（所要10分、4コア）、直前まで部品ごとに作っていた場面と、三角形数・頂点座標の和・複製の行列の和・灯り数で突き合わせた（`tests/same_scene.py`）。**834部品すべてが一致**、灯り3,208組も同数。
 - 山の河川浸食だけは並列計算の順序で結果が毎回少し違う（標高の差は平均1.4m・最大65m）と分かったので、監査した地形 `districts/mountains/relief_baked.npz`（8MB、標高は1/256m刻みに丸め）を同梱し、これを読む手順にした。`RELIEF=1 ./build_all.sh` で地形から作り直せるが、似た別の山になる。
 - 本番描画 `render/shoot.py`（途中保存・再開つき）→ 現像 `render/develop.py`。
 

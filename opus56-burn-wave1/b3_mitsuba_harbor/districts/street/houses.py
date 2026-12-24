@@ -49,7 +49,7 @@ def deepwin(c,M,w,h,st,lit=.8,L=1.,mull=(2,3),shutter=None,fancy=False,sw=None):
 def garl_sill(c,M,w,h):
     m=c.m;rng=c.rng;k=rng.integers(3)
     if k==0: [m.cyl(xf(np.array([x,.03,-h/2]),M),xf(np.array([x,.03,-h/2+q]),M),.012,'street_wax',n=6) for x,q in zip(np.linspace(-w*.3,w*.3,5),(.10,.14,.18,.14,.10))]
-    elif k==1: m.lathe([(.05,0),(.07,.10)],9,'rooftile',M=M@trans(w*.2,.02,-h/2));m.sphere((w*.2,.02,-h/2+.19),(.10,.06,.11),'leaf_red',9,6,M=M)
+    elif k==1: m.lathe([(.05,0),(.07,.10)],9,'rooftile',M=M@trans(w*.2,.02,-h/2));m.sphere((w*.2,.02,-h/2+.19),(.10,.06,.11),getattr(c,'flower','leaf_red'),9,6,M=M)
     else: B=M@trans(-w*.15,.02,-h/2+.02);m.box((0,0,.07),(.05,.12,.10),'wood_mid',M=B);m.poly(xq([(-.02,-.10,.14),(.02,-.10,.14),(.02,.10,.14),(-.02,.10,.14)],B),'wood_mid')
 def box_window(c,M,w,h,hh_sill,st): pass
 # ------------------------------------------------ 店の中身
@@ -331,7 +331,7 @@ def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.185,dh-.150]),np.array([0,-.185,dh+.640]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.145,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))      # 破風板
 def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.42,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False,slides=(),steps=(),lampside=1):
     roof={'rooftile':'street_rooftile','slate':'street_slate','shingle':'street_shingle'}.get(roof,roof);fl=[(q[0],{'ashlar':'street_ashlar','stone':'street_wallstone','stucco_blue':'street_blueboard'}.get(q[1],q[1])) for q in fl]
-    c=G.Ctx(rng);c.soot=[];c.lampside=lampside;m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
+    c=G.Ctx(rng);c.soot=[];c.lampside=lampside;c.flower='street_flower' if shop=='books' else 'leaf_red';m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
     m.box((0,d/2,-1.85),(w+.14,d+.14,4.4),base,skip='-z')
     A=[trans(-w/2,0,b),trans(w/2,0,b)@rotz(90),trans(w/2,d,b)@rotz(180),trans(-w/2,d,b)@rotz(-90)]
@@ -371,7 +371,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             tc_=[q[0]+.05 for q in feet if q[1]*e>0][:2]+([-ln/2+r2.uniform(.85,1.25)] if axis=='y' else [])+list(np.array([-.38,-.19,.01,.20,.39])[r2.permutation(5)]*ln+r2.uniform(-.25,.25,5))
             for t_ in tc_:
                 if sum(q[0]==e for q in scars)<max(2,int(ln/1.7)) and not any(q[1]==e and abs(q[0]-t_)<1.1 for q in holes) and not any(q[0]==e and abs(q[1]-t_)<(q[2]+.5)*.78 for q in scars): scars.append((e,t_,r2.choice([.42,.55,.75,1.05]),r2.uniform(.64,.84)))
-    info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops,wreaths=getattr(c,'wr',[]))
+    info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops,wreaths=getattr(c,'wr',[]));hooks=[]
     if sign:   # 看板は1階の上。(絵柄, 位置[, 腕の長さ])
         xs=w/2*np.sign(s)*.02 if sign[1] is None else sign[1];DC.bracket2(m,trans(xs,-.02,b+fl[0][0]+.42+(sign[3] if len(sign)>3 else 0)),sign[0],sign[2] if len(sign)>2 else .85,sign_bracket)
     if garl:
@@ -381,7 +381,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             xa,xb=-w/2+.24+(w-.48)*i/n,-w/2+.24+(w-.48)*(i+1)/n
             if any(xb>q-1.05 and xa<q+1.05 for q in ox): continue   # 張出し窓の下には通さない
             up=.30 if aw and xa<-w/2+kb*w/len(ops[0]) else 0;DC.garland2(m,(xa,-.17,zg+up),(xb,-.17,zg+up),.20,seed=i,L=c.L if garl=='lit' else None,dens=520 if near else 260,**(dict(dense=900,ends=(fr(i-1),fr(i+1))) if near and shop in('bakery','books') else {}));DC.bow(m,(xa+(.24 if i==0 else 0),-.21,zg+up+(-.10 if i==0 else .02)),.085)
-            for x_ in(xa,xb): DC.hook(m,(x_,-.18,zg+up),(x_,.03,zg+up+.03))
+            hooks+=[((x_,-.17,zg+up),(0,1.,0)) for x_ in(xa,xb)]
             if i==n-1 or any(xb+w/n>q-1.05 and xb<q+1.05 for q in ox): DC.bow(m,(xb-(.24 if i==n-1 else 0),-.21,zg+up+(-.10 if i==n-1 else .02)),.085)
     if stepped and axis=='y':   # 段状破風の表に浅い窓を付ける(破風の壁は厚み .17 手前)
         for zz,ww,hh in((b+H+h*.24,.80,min(1.15,h*.30)),(b+H+h*.62,.50,min(.75,h*.22))):
@@ -392,7 +392,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         B=trans(w/2+.012,d/2,b+H)@rotz(90);tm=trim;hh=h
         m.box((0,-.03,.10),(d,.05,.14),tm,M=B);m.box((0,-.03,hh*.30),(d*.66,.05,.12),tm,M=B)
         for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
-        c.g+=1;B5=B@trans(0,-.05,hh*.80-.05);L5,R5=DC.star3(B5,.32,.135,.085,13.,c.g);c.L+=[dict(l,L=l['L']) for l in L5];m.tube(xf(R5,B5),.012,'gold_paint',n=5,closed=True);DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L);[DC.hook(m,*xf(np.array([[x_,-.105,.12],[x_,.02,.13]]),B)) for x_ in(-d*.46,0,d*.46)]
+        c.g+=1;B5=B@trans(0,-.05,hh*.80-.05);L5,R5=DC.star3(B5,.32,.135,.085,13.,c.g);c.L+=[dict(l,L=l['L']) for l in L5];m.tube(xf(R5,B5),.012,'gold_paint',n=5,closed=True);DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L);hooks+=[(xf(np.array([[x_,-.10,.12]]),B)[0],B[:3,1]) for x_ in(-d*.46,0,d*.46)]
     if extra: extra(c,info)
     hs=int(w*10)*3+int(d*10)+int(pitch)*7
     if hip<.5 and feet and not stepped and hs%2==0:
@@ -424,6 +424,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         full.add(cp)
     if cm.n: full.add(cm)
     c.L=DC.bake(c.L,np.random.default_rng(int(w*100+d*31+pitch)))
+    for p_,e_ in hooks: DC.hook(full,raw,p_,np.asarray(e_,float))
     h_=dict(mesh=full.build(),lights=c.L,special={'icicle':c.ice.build()} if c.ice.n else {});mesh=h_['mesh']
     # 煤の着色は三角形単位で縁がぎざつき影のにじみに見えるため使わない
     if False and c.soot and 'snow_fine' in mesh['mats']:

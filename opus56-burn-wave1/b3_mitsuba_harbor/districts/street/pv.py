@@ -2,6 +2,7 @@
 import sys,os;R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R)
 import numpy as np, argparse, cv2
 from core import out as O, mats as BM, native as nt, cameras as C, okl, terrain as T, ground
+O.BUILD=os.environ.get('STREET_BUILD',O.BUILD)   # 試し書きの置き場
 import importlib.util
 ap=argparse.ArgumentParser();A=ap.add_argument;A('out');A('--cam',default='full');A('--o');A('--t');A('--fov',type=float);A('--res',default='1280x720');A('--only',default='street');A('--solo');A('--ground',type=int,default=1);A('--light',default='.5,-.6,.75');a=ap.parse_args();w,h=map(int,a.res.split('x'))
 if a.o: o,t,fov=[np.array([float(x) for x in v.split(',')]) for v in(a.o,a.t)]+[a.fov or 50.]

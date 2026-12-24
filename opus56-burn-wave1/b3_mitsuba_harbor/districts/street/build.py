@@ -3,6 +3,7 @@ import sys,os,time;_d=os.path.dirname(os.path.abspath(__file__));sys.path.insert
 import numpy as np, pickle, hashlib
 from core.mb import *
 from core import out as O, terrain as T, grammar as G, snow as S, trees as TR, native as nt, streetsurf as SS, cameras as C
+O.BUILD=os.environ.get('STREET_BUILD',O.BUILD)   # 試し書きの置き場
 import parts as P, houses as H, road as RD, keylamp as KL
 from spec import *
 t0=time.time();log=lambda *a:print(f'[{time.time()-t0:5.1f}s]',*a,flush=True)

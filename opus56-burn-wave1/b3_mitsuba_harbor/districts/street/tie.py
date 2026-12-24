@@ -34,6 +34,7 @@ def kind(name,r):
     g,nm,a,b,to,sz=r;v=b-a;L=np.linalg.norm(v)+1e-9
     if all(x.startswith('灯り') for x in nm) and (sz.min()<1e-3 or any('window' in x or 'lead' in x for x in nm)): return '光る面'
     if name in SKIP: return '置いた品'
+    if name=='cat' or name[:7]=='snowman' or 'street_skin' in nm+to or (name[:4]=='folk' and not any(METAL.search(x) for x in nm)): return '顔・体'   # 眉・目・口・ひげ・炭: 金具が表情を変えるので触らない(監査7回目 E1-701)
     if name[:3]=='ice' and name!='icef': return '氷の中'   # 氷の器の中の泡と、くり抜きの底に立つろうそく
     if name[:2]!='h_' and g>.45 and b[2]<.05: return '地面に立つ'
     if v[2]<-.55*L and all(GOODS.match(x) for x in nm) and not any(METAL.search(x) for x in to): return '置いた品'
@@ -42,7 +43,7 @@ def kind(name,r):
 def pins(m,R):
     for g,nm,a,b,to,sz in R:
         d=(b-a)/max(g,1e-9);w=g>.03;lt=any(x.startswith('灯り') for x in nm);s=' '.join(nm+to);mat='timber_tar' if 'fir' in s or '灯り:candle' in nm or 'wreath' in s else 'wood_dark' if 'wood' in s and not METAL.search(s) else 'silver' if 'silver@stands' in nm else 'iron'
-        m.cyl(a-d*(0. if lt else .004),b+d*.005,.0016 if mat=='silver' else .003 if w else .0045,mat,n=3 if w else 4,caps=False)
+        m.cyl(a-d*(0. if lt else .004),b+d*.005,.0013 if sz.max()<.13 else .0016 if mat=='silver' else .003 if w else .0045,mat,n=3 if w else 4,caps=False)
 STAT=collections.OrderedDict()
 def extra(name):
     """針金1本では形がおかしくなる物の、手で決めた金具(元の部品の後ろへ足す)"""
