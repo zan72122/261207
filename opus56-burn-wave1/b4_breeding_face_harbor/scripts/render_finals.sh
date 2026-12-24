@@ -3,6 +3,7 @@
 # Haze (all views) and the slight lens blur (three close-ups) were switched on only after the background audit had passed (critique/R10_*).
 set -uo pipefail
 cd "$(dirname "$0")/.."; spp=${1:-96}; tl=${2:-1150}; shift $(( $# > 2 ? 2 : $# )); views=(${@:-full nohero princess face mid far aerial material}); mkdir -p shots wip/final
+scripts/unpack_baked.sh
 export FACE="${FACE:-params/face_final.txt}"; [ -s "$FACE" ] || { echo "no face file: $FACE"; exit 1; }; echo "face: $(head -1 "$FACE")"
 declare -A num=([full]=1 [nohero]=2 [princess]=3 [face]=4 [mid]=5 [far]=6 [aerial]=7 [material]=8)
 declare -A lens=([princess]="--dof .0025 3.9" [face]="--dof .0025 1.68" [material]="--dof .0015 1.6")
