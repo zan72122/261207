@@ -115,8 +115,9 @@ def wtier(r):
     u=r.random();return 0. if u<.28 else r.uniform(1.,3.) if u<.68 else r.uniform(3.4,7.5)
 def hwin(c,M,w,h,st,lit=.62,L=None,spd=None,depth=.16,arch=False,shutter=None,sill=True,mull=(2,3),item=True):
     thin=depth<.06
-    if thin: M=np.asarray(M)@trans(0,-.045,0)   # 薄い壁の船室: 硝子が壁の中へ隠れないよう外へ出す
-    n0=len(c.L);out=_win0(c,M,w,h,st,lit=lit,L=L,spd=spd,depth=depth,arch=arch,shutter=shutter,sill=sill,mull=mull,item=item);r=np.random.default_rng(abs(int((M[0,3]*131+M[1,3]*71+M[2,3]*37)*97))%2**31);Lw=wtier(r) if lit>.05 else 0.
+    K=getattr(c,'wref',None);K=M if K is None else K   # 窓を動かしても点灯と中の様子を変えないための、元の位置
+    if thin: K=np.asarray(K)@trans(0,-.045,0);M=np.asarray(M)@trans(0,-.045,0)   # 薄い壁の船室: 硝子が壁の中へ隠れないよう外へ出す
+    n0=len(c.L);out=_win0(c,M,w,h,st,lit=lit,L=L,spd=spd,depth=depth,arch=arch,shutter=shutter,sill=sill,mull=mull,item=item);r=np.random.default_rng(abs(int((K[0,3]*131+K[1,3]*71+K[2,3]*37)*97))%2**31);Lw=wtier(r) if lit>.05 else 0.
     if thin:
         tr_=st['trim']
         for i in range(1,mull[0]): c.m.box((-w/2+w*i/mull[0],depth-.030,0),(.034,.03,h),tr_,M=M)

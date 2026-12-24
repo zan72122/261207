@@ -41,7 +41,7 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
     m.lathe([(.0,.262),(.070,.256),(.140,.210),(.196,.172)],6,'cloth_cream',M=B,smooth=False,caps=False);m.lathe([(.034,-.105),(.036,-.095),(.020,-.082),(.012,-.074)],14,'brass',M=B,caps=False)
     g=DC.flame(B@trans(0,0,-.010),L*3.4,1.15)+[DC.halo(B,.166,.050,.190,L*1.15)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
-    return snowed(m,.085,.022,seed,edge=.05,exclude=('fir','berry')),g,{'icicle':ice}
+    return snowed(m,.085,.022,seed,edge=.05,exclude=('fir','berry','street_wreath','street_wreathcore','cloth_red')),g,{'icicle':ice}
 def doorwreath():
     """扉の輪飾り: 街灯の輪と同じ芯・密な針葉・雪に、布の蝶結び。原点が輪の中心、-Y が表"""
     import deco as DC

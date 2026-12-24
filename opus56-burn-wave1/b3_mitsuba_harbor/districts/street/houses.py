@@ -381,6 +381,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             xa,xb=-w/2+.24+(w-.48)*i/n,-w/2+.24+(w-.48)*(i+1)/n
             if any(xb>q-1.05 and xa<q+1.05 for q in ox): continue   # 張出し窓の下には通さない
             up=.30 if aw and xa<-w/2+kb*w/len(ops[0]) else 0;DC.garland2(m,(xa,-.17,zg+up),(xb,-.17,zg+up),.20,seed=i,L=c.L if garl=='lit' else None,dens=520 if near else 260,**(dict(dense=900,ends=(fr(i-1),fr(i+1))) if near and shop in('bakery','books') else {}));DC.bow(m,(xa+(.24 if i==0 else 0),-.21,zg+up+(-.10 if i==0 else .02)),.085)
+            for x_ in(xa,xb): DC.hook(m,(x_,-.18,zg+up),(x_,.03,zg+up+.03))
             if i==n-1 or any(xb+w/n>q-1.05 and xb<q+1.05 for q in ox): DC.bow(m,(xb-(.24 if i==n-1 else 0),-.21,zg+up+(-.10 if i==n-1 else .02)),.085)
     if stepped and axis=='y':   # 段状破風の表に浅い窓を付ける(破風の壁は厚み .17 手前)
         for zz,ww,hh in((b+H+h*.24,.80,min(1.15,h*.30)),(b+H+h*.62,.50,min(.75,h*.22))):
@@ -391,7 +392,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         B=trans(w/2+.012,d/2,b+H)@rotz(90);tm=trim;hh=h
         m.box((0,-.03,.10),(d,.05,.14),tm,M=B);m.box((0,-.03,hh*.30),(d*.66,.05,.12),tm,M=B)
         for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
-        c.g+=1;B5=B@trans(0,-.05,hh*.80-.05);L5,R5=DC.star3(B5,.32,.135,.085,13.,c.g);c.L+=[dict(l,L=l['L']) for l in L5];m.tube(xf(R5,B5),.012,'gold_paint',n=5,closed=True);DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
+        c.g+=1;B5=B@trans(0,-.05,hh*.80-.05);L5,R5=DC.star3(B5,.32,.135,.085,13.,c.g);c.L+=[dict(l,L=l['L']) for l in L5];m.tube(xf(R5,B5),.012,'gold_paint',n=5,closed=True);DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L);[DC.hook(m,*xf(np.array([[x_,-.105,.12],[x_,.02,.13]]),B)) for x_ in(-d*.46,0,d*.46)]
     if extra: extra(c,info)
     hs=int(w*10)*3+int(d*10)+int(pitch)*7
     if hip<.5 and feet and not stepped and hs%2==0:

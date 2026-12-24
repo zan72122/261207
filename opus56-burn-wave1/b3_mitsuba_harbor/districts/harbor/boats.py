@@ -10,17 +10,18 @@ def ctx(seed): c=G.Ctx(np.random.default_rng(seed));c.nl=0;c.dk=MB(seed);return 
 def halfw(h,x,z):
     """高さ z での外板の半幅(x の位置で)。舷縁より上は舷縁の半幅"""
     u=np.linspace(0,1,600);P=h.P(u,np.minimum(z,h.zs(u)));return np.interp(x,P[:,0],P[:,1])
-def cabin(c,x,y,z,l,w,h,wall,roof='wood_dark',win=(2,1),wh=.5,ww=.5,L=22.,door='x+',st=WD,over=.18,lit=1.,camber=.10,fit=None,sink=.2):
-    """甲板室。win=(側面の窓数, 前後面の窓数)。fit(x): 屋根の半幅の上限(舷の外へ出さない)。sink: 壁を甲板の下へ延ばす深さ"""
+def cabin(c,x,y,z,l,w,h,wall,roof='wood_dark',win=(2,1),wh=.5,ww=.5,L=22.,door='x+',st=WD,over=.18,lit=1.,camber=.10,fit=None,sink=.2,ref=None):
+    """甲板室。win=(側面の窓数, 前後面の窓数)。fit(x): 屋根の半幅の上限(舷の外へ出さない)。sink: 壁を甲板の下へ延ばす深さ。ref=(x,l,w): 窓の点灯を決める元の寸法"""
     d=c.dk;d.box((x,y,z+h/2-sink/2),(l,w,h+sink),wall);t=np.linspace(-1,1,7);xs=x+np.linspace(-1,1,2 if fit is None else 25)*(l/2+over);hw=lambda q:w/2+over if fit is None else min(w/2+over,float(fit(q)));R=np.stack([np.stack([np.full(7,q),y+t*hw(q),z+h+.03+camber*(1-t*t)],-1) for q in xs],0);emit(d,R,roof,out=(x,y,-30));R2=R-[0,0,.09];emit(d,R2,roof,out=(x,y,60));
-    for s in(-1,1): (d.box((x,y+s*(w/2+over),z+h-.015),(l+2*over,.05,.10),roof) if fit is None else d.sweep([(q,y+s*(hw(q)-.025),z+h-.015) for q in xs],[(-.025,-.05),(.025,-.05),(.025,.05),(-.025,.05)],roof,smooth=False));e=np.concatenate([R[(s-1)//2],R2[(s-1)//2][::-1]]) if s<0 else np.concatenate([R[-1],R2[-1][::-1]]);d.poly(e if s>0 else e[::-1],roof)
+    for s in(-1,1): (d.box((x,y+s*(w/2+over),z+h-.015),(l+2*over,.05,.10),roof) if fit is None else d.sweep([(q,y+s*(hw(q)-.025),z+h-.015) for q in xs],[(-.025,-.05),(.025,-.05),(.025,.05),(-.025,.05)],roof,smooth=False));k=0 if s<0 else -1;e=np.concatenate([R[k],R2[k][::-1]]);d.poly(e if s>0 else e[::-1],roof)
+    x0,l0,w0=ref or (x,l,w)
     for s in(-1,1):
-        for q in (np.arange(win[0])+.5)/max(win[0],1)-.5: G.window(c,wallM(np.array([x+q*l*.92,y+s*(w/2+.012),z+h*.60]),(0,s,0)),ww,wh,st,lit=lit,L=L,spd='window',mull=(2,1),item=False,depth=.03,sill=False)
+        for q in (np.arange(win[0])+.5)/max(win[0],1)-.5: c.wref=wallM(np.array([x0+q*l0*.92,y+s*(w0/2+.012),z+h*.60]),(0,s,0));G.window(c,wallM(np.array([x+q*l*.92,y+s*(w/2+.012),z+h*.60]),(0,s,0)),ww,wh,st,lit=lit,L=L,spd='window',mull=(2,1),item=False,depth=.03,sill=False)
         fr='x+' if s>0 else 'x-'
         if fr==door: G.door(c,wallM(np.array([x+s*(l/2+.012),y,z]),(s,0,0)),.62,min(1.75,h-.2),st,lit=lit)
         else:
-            for q in (np.arange(win[1])+.5)/max(win[1],1)-.5: G.window(c,wallM(np.array([x+s*(l/2+.012),y+q*w*.92,z+h*.60]),(s,0,0)),ww,wh,st,lit=lit,L=L,spd='window',mull=(2,1),item=False,depth=.03,sill=False)
-    return z+h+.1
+            for q in (np.arange(win[1])+.5)/max(win[1],1)-.5: c.wref=wallM(np.array([x0+s*(l0/2+.012),y+q*w0*.92,z+h*.60]),(s,0,0));G.window(c,wallM(np.array([x+s*(l/2+.012),y+q*w*.92,z+h*.60]),(s,0,0)),ww,wh,st,lit=lit,L=L,spd='window',mull=(2,1),item=False,depth=.03,sill=False)
+    c.wref=None;return z+h+.1
 def pole(c,x,z0,H,r=.09,mat='harbor_spar',hl=None,shr=2,stay=True,rk=.02,aft=1.3):
     m=c.m;P=lambda z:np.array([x-rk*(z-z0),0,z]);m.cyl(P(z0-.2),P(H),r,mat,r1=r*.5,n=8);m.sphere(P(H+.04),r*.75,'harbor_gilt',6,4)
     if hl is not None:
@@ -74,7 +75,7 @@ def fishing(seed,k,sail=False):
         h=Hull(L=11.,B=2.9,T=.7,D=.85,sf=1.35,sa=1.1,um=.5,pb=2.,ps=2.,tw=.05,Rb=.9,Rs=-.7,eb=1.2,es=1.2,mb=1.2,ms=1.2);h.shell(d,[(.7,'harbor_hull_oak'),(.86,'harbor_hull_green'),(1.,'harbor_hull_white')],zw=.2,nu=40,nl=4,nt=8,boot='timber_tar');h.rail(d,'wood_dark',w=.12,h=.07,n=36);z=lambda u:.32+0*np.asarray(u);h.deck(d,'harbor_deck',z,.06,.94,n=26,inset=.10,inner='wood_dark')
         p=h.P(1.,h.zs(1.))*[1,0,1];d.sweep(spline([p-[.1,0,.2],p+[.10,0,.5],p+[.02,0,1.0]],8),[(-.07,-.10),(.07,-.10),(.07,.10),(-.07,.10)],'harbor_hull_oak',up=(0,1,0),smooth=False)
         p=h.P(0.,h.zs(0.))*[1,0,1];d.sweep(spline([p+[.1,0,-.2],p+[-.12,0,.35],p+[-.05,0,.75]],8),[(-.06,-.09),(.06,-.09),(.06,.09),(-.06,.09)],'harbor_hull_oak',up=(0,1,0),smooth=False)
-        zt=cabin(c,-2.68,0,.35,1.35,1.3,1.35,'harbor_hull_white',win=(2,1),wh=.36,ww=.42,L=24.,door='x+',sink=.03);P=pole(c,.5,.35,9.2,.12,hl=h,shr=3);boomsail(c,(-.1,.0,2.05),(-.1+.01,0,2.05)+np.array([2.6,2.0,.2])*0+np.array([5.2,0.,.35]),.19,'harbor_sail_tan',seed)
+        zt=cabin(c,-2.68,0,.35,1.35,1.3,1.35,'harbor_hull_white',win=(2,1),wh=.36,ww=.42,L=24.,door='x+',sink=.03,ref=(-3.1,2.2,1.7));P=pole(c,.5,.35,9.2,.12,hl=h,shr=3);boomsail(c,(-.1,.0,2.05),(-.1+.01,0,2.05)+np.array([2.6,2.0,.2])*0+np.array([5.2,0.,.35]),.19,'harbor_sail_tan',seed)
         for q in(1.5,3.):d.box((q,0,.75),(.28,2.*float(h.P(q/11+.5,.75)[1])-.1,.06),'wood_light')
         netpile(d,(-1.0,-.3,.36),.9,.7,.55,seed);[barrel(d,(2.2,y,.36),.24,.62) for y in(-.4,.35)];lantern(c,P(4.6)+[.35,0,0],.11,320.,'gas',hang=.2);sidelights(c,h,.72,.45);lantern(c,(-4.4,0,1.95),.09,240.,'oil');c.m.cyl((-4.4,0,1.8),(-4.4,0,.38),.03,'wood_dark',n=5)
     if k==1:

@@ -121,7 +121,8 @@ def tallship(seed,sp):
         hh=min(1.75,zt-zb-.25)
         for s in(-1,1): G.door(c,W@trans(s*y*.38,0,0),.72,hh,dict(trim='wood_dark',r=.5),mat='door_red')
         yw=min(.72*y,float(np.interp(zb+.1+hh*.375-.08,zg,hw))-.30)
-        for q in(-yw,0,yw): G.window(c,W@trans(q,0,hh*.6),.5,hh*.45,dict(trim='wood_dark',r=.5),lit=1.,L=20,spd='window',mull=(2,2),item=False,depth=.05)
+        for q,q0 in((-yw,-.72),(0,0),(yw,.72)): c.wref=W@trans(q0*y,0,hh*.6);G.window(c,W@trans(q,0,hh*.6),.5,hh*.45,dict(trim='wood_dark',r=.5),lit=1.,L=20,spd='window',mull=(2,2),item=False,depth=.05)
+        c.wref=None
         for q in np.linspace(-1,1,13): dk.lathe([(.05,0),(.03,.1),(.055,.3),(.03,.55),(.05,.7)],6,'harbor_hull_white',M=trans(X(uu)+n*.06,q*(y-.1),zt+.08))
         dk.box((X(uu)+n*.06,0,zt+.83),(.16,2*y,.09),'wood_dark')
         yl=min(y*.80,*(float(np.interp(X(uu)+n*q,*hl.P(uh,np.full(800,zb+.05))[:,:2].T))-.53 for q in(.15,1.75)))

@@ -31,6 +31,9 @@ def garland2(m,a,b,sag=.25,r=.062,dens=520,seed=1,L=None,bulb=.013,spd='tungsten
     if L is not None:
         from parts import bulbs
         q=np.linspace(.04,.96,max(4,int(ln*4)));L.append(LM(bulbs(np.stack([np.interp(q,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1)+u*r*.9*np.where(np.arange(len(q))%2,1,-1)[:,None]-[0,0,.012],bulb),spd=spd,L=Lv))
+def hook(m,p,q):
+    """花綱の端を壁へ留める金具(監査6回目)。色の乱数の並びは動かさない"""
+    st=m.rng.bit_generator.state;m.cyl(p,q,.006,'iron',n=5);m.rng.bit_generator.state=st
 def bow(m,p,s=.10,mat='cloth_red'):
     A=trans(*p)
     for e in(-1,1): m.sphere((e*s*.62,-.02,.01),(s*.62,s*.22,s*.36),mat,12,8,M=A@roty(e*14));m.box((e*s*.30,-.02,-s*1.0),(s*.34,.010,s*1.5),mat,M=A@roty(-e*9))
@@ -82,22 +85,22 @@ def wreath2(m,A,R=.17,n=640,seed=1,k=1.,twigs=0,dark=0,soft=0,ribbon=0):
     if not ribbon: m.sphere((0,-.054*k,-R+.003),.019*k,'cloth_red',9,6,M=A)
     for a0,a1,w_,h_,sg in((.09,.91,.033,.020,1),(1.07,1.30,.018,.008,-1),(1.70,1.93,.018,.008,-1)): ringsnow(m,A,R,k,a0*PI,a1*PI,w_*(.88 if dark else 1),h_*(.55 if dark else 1),sg,seed,n>300,.024 if dark else .016,soft)
 def bow3(m,A,k=1.):
-    """布の蝶結び: 幅のあるリボンの輪2つ・結び目・先を斜めに切った垂れ2本。厚みと金の縁つき(監査6回目 E1-601/E2-502)"""
+    """布の蝶結び(赤い扉でも読めるよう、生成りの布に赤い縁): 幅のあるリボンの輪2つ・結び目・先を斜めに切った垂れ2本。厚みと縁つき(監査6回目 E1-601/E2-502)"""
     def strip(P,w,edge=True,cut=0.):   # P: 中心線 (n,3)。幅は手前向き(-Y)と垂直の面内
         n=len(P);T=nrm(np.gradient(P,axis=0));W=nrm(np.cross(T,np.array([0,1.,0])))*w[:,None]/2;s=np.array([-1.,-.5,0,.5,1.]);V=P[:,None]+W[:,None]*s[None,:,None]+np.array([0,-.004*k,0])*(1-s**2)[None,:,None];V[-1]+=T[-1]*(cut*np.abs(s))[:,None];U=V+np.array([0,.0035*k,0])
-        m.grid(xf(V.reshape(-1,3),A).reshape(V.shape),'cloth_red',r=.55);m.grid(xf(U[::-1].reshape(-1,3),A).reshape(V.shape),'cloth_red',r=.35)
-        if edge: [m.tube(xf(V[:,j]+[0,.0015*k,0],A),.0022*k,'gold_paint',n=5,r=.6) for j in(0,4)]
+        m.grid(xf(V.reshape(-1,3),A).reshape(V.shape),'cloth_cream',r=.55);m.grid(xf(U[::-1].reshape(-1,3),A).reshape(V.shape),'cloth_cream',r=.35)
+        if edge: [m.tube(xf(V[:,j]+[0,.0015*k,0],A),.0028*k,'cloth_red',n=5,r=.6) for j in(0,4)]
     t=np.linspace(0,1,15)
     for e in(-1,1):
         q=np.pi*2*t;L=np.stack([e*(.052*(1-np.cos(q))+.004),-.012*np.sin(q)-.006-.010*np.sin(np.pi*t),.026*np.sin(np.pi*t)*np.sin(q*1.)*1.0+.012*np.sin(np.pi*t)],-1)*k;strip(L,(.020+.022*np.sin(np.pi*t)**.7)*k)
-        P=np.stack([e*(.010+.050*t+.012*np.sin(t*5)),-.004-.006*np.sin(t*4.2),-.010-.150*t],-1)*k;strip(P,(.022+.018*t)*k,cut=.014*k)
+        P=np.stack([e*(.010+.050*t+.012*np.sin(t*5)),-.004-.006*np.sin(t*4.2),-.010-.150*t],-1)*k;strip(P,(.030+.018*t)*k,cut=.014*k)
     m.sphere((0,-.014*k,.004*k),(.016*k,.012*k,.019*k),'cloth_red',10,7,M=A,rr=.5)
 def ringsnow(m,A,R,k,a0,a1,w,h,sg,seed,fine=True,lift=.016,soft=0):
     """輪の上側に続けて載る薄い雪: 幅も厚みも不ぞろいで、葉の間へ落ちて途切れる所がある"""
     n=int(6+(44 if fine else 14)*(a1-a0)/2.6);t=np.linspace(0,1,n);a=a0+(a1-a0)*t;nf=8 if fine else 5;f=np.linspace(-1,1,nf);c=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);rd=np.stack([np.cos(a),0*a,np.sin(a)],-1);up=nrm(rd*(.55*sg)+np.array([0,0,1.]));en=np.clip(np.minimum(t,1-t)*7,0,1)**.5
     q=np.stack([a*R*1.0,0*a+seed*1.7],-1);n1=nt.fbm(q,1/.055,3,seed=seed+4);n2=nt.fbm(q,1/.020,2,seed=seed+5);W=k*w*(1+.75*n1)*(.35+.65*en);G=np.clip((n1*.8+n2*.5+.42)/.30,0,1)*en;T=np.clip(k*h*(1+.8*n2+.4*n1),.003*k,None)*G
     if soft: en=np.clip(1-(2*t-1)**4,0,1)**.5;n1=nt.fbm(q,1/.095,2,seed=seed+4)*.55;n2=n1*0;G=en;W=k*w*(1.02+.45*n1)*(.25+.75*en);T=np.clip(k*h*(1.15+.9*n1),.004*k,None)*en   # とがりと紙切れを無くし、なだらかに載せる(監査6回目 E1-602)
-    pr=np.sqrt(np.clip(1-f**2,0,1));nn=(.25 if soft else 1.)*nt.fbm(np.stack([np.repeat(q[:,0],nf),np.tile(f,n)*w],-1),1/.018,2,seed=seed+6).reshape(n,nf);top=c[:,None]+up[:,None]*((lift*k*pr[None]+(T[:,None]*pr[None]*(1+.55*nn)))-.004*k+.012*k*G[:,None])[...,None];top=top+np.array([0,1.,0])*(W[:,None]*f[None])[...,None]
+    pr=np.sqrt(np.clip(1-f**2,0,1));nn=(.25 if soft else 1.)*nt.fbm(np.stack([np.repeat(q[:,0],nf),np.tile(f,n)*w],-1),1/.018,2,seed=seed+6).reshape(n,nf);top=c[:,None]+up[:,None]*(((lift*k*(en**1.5 if soft else 0*en+1))[:,None]*pr[None]+(T[:,None]*pr[None]*(1+.55*nn)))-.004*k+.012*k*G[:,None])[...,None];top=top+np.array([0,1.,0])*(W[:,None]*f[None])[...,None]
     bot=np.concatenate([top[:,-1:],top[:,:1]],1)-np.array([0,0,.001*k])
     for V in(top,bot): V=V[::-1] if sg>0 else V;m.grid(xf(V.reshape(-1,3),A).reshape(V.shape),'snow_fine')   # 上と底を別の面にして法線を混ぜない
 def flame(B,L,s=1.,spd='gas',g=0):
