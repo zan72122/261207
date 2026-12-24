@@ -16,7 +16,7 @@ cd tools && npm ci && (cd work/crate && ./target/final/icepalace export-dump --o
 cd tools/work/crate && ./target/final/icepalace export-bake --in ../bake.bin --out ../light.bin --photons 4 --pradius 0.008
 ```
 ```bash
-cd tools && node pack.mjs work ../scene.glb && node check.mjs
+cd tools && node pack.mjs work ../scene.glb && node validate.mjs && node check.mjs
 ```
 
 変換の内容と限界は `CONVERSION.md`。
