@@ -14,6 +14,7 @@ uniform mat4 mB;uniform vec2 uBr,uEar;uniform vec4 uHd,uFace,uRip,uCov,uTch;unif
 const vec3 HC=${v3(j.HC)},HX=${v3(j.HX)},HY=${v3(j.HY)},HZ=${v3(j.HZ)};const float HS=${j.HS.toFixed(4)};
 vec3 toH(vec3 p){p-=HC;return vec3(dot(p,HX),dot(p,HY),dot(p,HZ))/HS;} vec3 frH(vec3 h){return HC+(HX*h.x+HY*h.y+HZ*h.z)*HS;} vec3 frHd(vec3 h){return HX*h.x+HY*h.y+HZ*h.z;} vec3 toHd(vec3 h){return vec3(dot(h,HX),dot(h,HY),dot(h,HZ));}
 void rotZ(inout vec3 p,float a){float s=sin(a),c=cos(a);p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);} void rotX(inout vec3 p,float a){float s=sin(a),c=cos(a);p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);} void rotY(inout vec3 p,float a){float s=sin(a),c=cos(a);p.xz=vec2(p.x*c+p.z*s,p.z*c-p.x*s);}
+float opened(vec3 p){vec3 h=toH(p);return smoothstep(.17,.46,uHd.w+.25*uFace.x)*smoothstep(3.9,2.4,length(h-vec3(.2,-1.2,0.)))*smoothstep(.3,-.5,h.y);}
 float cover(vec3 p,vec3 n){float up=smoothstep(.30,.78,n.y+.45*(vnoise3(p*.9)-.5)+.25*(vnoise3(p*2.3+7.)-.5));vec3 h=toH(p);float hd=smoothstep(3.6,2.6,length(h-vec3(.6,0.,0.)));up*=1.-hd*smoothstep(-.9,.1,h.x+.7*(vnoise3(p*1.9+3.)-.5));float d=length(p-frH(vec3(3.,0.,0.)));return up*mix(uCov.x,uCov.z,smoothstep(1.2,-1.2,d-uCov.y));}
 // p: resting place, W: head, jaw, ear, muzzle. n and f are turned along with it
 vec3 pose(vec3 p,vec4 W,inout vec3 n,inout vec3 f){vec3 p0=p;
@@ -41,16 +42,16 @@ vec3 coat(vec3 h,float wh,float er){vec3 c=FUR;if(wh>.5){c=mix(c,${C(.80, .105, 
 `;
 // ---------------------------------------------------------------- the skin under the hair, with the sleeping face drawn on it as curves
 const skin = kind => mat({ uniforms: B, vs: POSE + /* glsl */`
-in vec4 aN,aF,aW;out vec3 vW,vN,vP,vH;out vec4 vX;out float vCv;
-void main(){vec3 p=rest(position4),n=normalize(aN.xyz),f=aF.xyz;vP=p;vH=toH(p);vec3 n0=n;float cv=${kind ? '0.' : 'cover(p,n)'};vec3 q=pose(p,aW,n,f);q+=n*cv*.20;vCv=cv;vec4 w=mB*vec4(q,1.);vW=w.xyz;vN=mat3(mB)*n;vX=vec4(max(0.,aF.w),max(0.,aN.w),aW.x,aW.z);gl_Position=projectionMatrix*viewMatrix*w;}`.replace('position4', 'vec4(position,1.)'), fs: LIT + /* glsl */`in vec3 vW,vN,vP,vH;in vec4 vX;in float vCv;uniform vec4 uFace;uniform vec2 uLook;
+in vec4 aN,aF,aW;out vec3 vW,vN,vP,vH;out vec4 vX;out float vCv,vO,vM;
+void main(){vec3 p=rest(position4),n=normalize(aN.xyz),f=aF.xyz;vP=p;vH=toH(p);vec3 n0=n;float cv=${kind ? '0.' : 'cover(p,n)'};vec3 q=pose(p,aW,n,f);q+=n*cv*.20;vCv=cv;vec4 w=mB*vec4(q,1.);vW=w.xyz;vN=mat3(mB)*n;vO=opened(vP);vX=vec4(mix(max(0.,aF.w),max(.46,aF.w),vO),max(0.,aN.w),aW.x,aW.z);vM=smoothstep(.10,-.10,dot(toHd(n0),normalize((vH-vec3(2.,-1.42,0.))/vec3(2.4,.30,.81))));gl_Position=projectionMatrix*viewMatrix*w;}`.replace('position4', 'vec4(position,1.)'), fs: LIT + /* glsl */`in vec3 vW,vN,vP,vH;in vec4 vX;in float vCv,vO,vM;uniform vec4 uFace;uniform vec2 uLook;
 float seg(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(r0,r1,h);}
-void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);vec3 h=vH;float ao=vX.x,sv=vX.y;vec3 c;
+void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);vec3 h=vH;float st=vO*smoothstep(.02,.30,vX.z*(1.-vX.z)*2.);float ao=mix(vX.x,.30,st),sv=vX.y*(1.-st);vec3 c;
 ${kind === 'nose' ? /* glsl */`
- vec3 a=vec3(h.x-3.42,h.y+.05,abs(h.z)-.25);float hole=smoothstep(1.35,.75,length(a/vec3(.20,.10,.135)));vec3 alb=mix(${C(.30, .035, 330)},${C(.17, .03, 320)},hole);float gr=vnoise3(h*38.);vec3 nn=normalize(n+(gr-.5)*.10);vec3 L=bearLight(vW,nn,vP,ao,max(sv,.35),.1);vec3 R=reflect(-V,nn);float F=.05+.55*pow(1.-sat(dot(nn,V)),4.);c=alb*L+(envRef(R,4.)*F*.9+uSunC*uSunK*max(sv,.4)*pow(sat(dot(nn,normalize(V+uSun))),26.)*.22+ambient(normalize(R+vec3(0.,.4,0.)))*.16*smoothstep(.2,.9,R.y))*(1.-hole);`
-  : kind === 'tongue' ? /* glsl */` c=${C(.62, .13, 14)}*bearLight(vW,n,vP,.55,.3,.4);`
+ vec3 a=vec3(h.x-3.42,h.y+.05,abs(h.z)-.25);float hole=smoothstep(1.35,.75,length(a/vec3(.20,.10,.135)));vec3 alb=mix(${C(.30, .035, 330)},${C(.17, .03, 320)},hole);float gr=vnoise3(h*38.);vec3 nn=normalize(n+(gr-.5)*.10);vec3 L=bearLight(vW,nn,vP,ao,max(sv,.35),.1);vec3 R=reflect(-V,nn);float F=.05+.55*pow(1.-sat(dot(nn,V)),4.);c=alb*L+(envRef(R,4.)*F*.9+uSunC*uSunK*max(sv,.4)*pow(sat(dot(nn,normalize(V+uSun))),26.)*.22+ambient(normalize(R+vec3(0.,.4,0.)))*.16*smoothstep(.2,.9,R.y))*(1.-smoothstep(0.,.35,hole));`
+  : kind === 'tongue' ? /* glsl */` c=${C(.74, .115, 14)}*bearLight(vW,n,vP,.62,.22,.5);`
   : /* glsl */`
  vec3 alb=coat(h,vX.z,vX.w);float g=vnoise3(vP*vec3(7.,16.,16.))*.6+vnoise3(vP*vec3(17.,33.,33.))*.4;alb*=.86+.20*g;alb=mix(alb,SNOW,vCv);if(vCv>.05){float e=.05;vec3 q=vP*vec3(1.1,2.4,2.4);float a0=vnoise3(q)+.5*vnoise3(q*2.7),ax=vnoise3(q+vec3(e,0.,0.))+.5*vnoise3((q+vec3(e,0.,0.))*2.7),ay=vnoise3(q+vec3(0.,e,0.))+.5*vnoise3((q+vec3(0.,e,0.))*2.7),az=vnoise3(q+vec3(0.,0.,e))+.5*vnoise3((q+vec3(0.,0.,e))*2.7);n=normalize(n-(vec3(ax,ay,az)-a0)/e*.30*vCv);alb*=.93+.10*a0;}
- float mouth=${kind === 'jaw' ? 'smoothstep(-1.02,-.92,h.y)*smoothstep(.1,.5,h.x)*step(.4,n.y)' : 'step(.35,h.x)*smoothstep(1.13,1.0,length((h-vec3(2.,-1.42,0.))/vec3(1.55,.55,.90)))*vX.z'};alb=mix(alb,${C(.34, .085, 12)},mouth);
+ float mouth=${kind === 'jaw' ? 'smoothstep(-1.02,-.92,h.y)*smoothstep(.1,.5,h.x)*step(.4,n.y)' : 'step(.35,h.x)*smoothstep(1.13,1.0,length((h-vec3(2.,-1.42,0.))/vec3(1.55,.55,.90)))*vX.z*vM'};alb=mix(alb,${C(.50, .105, 14)},mouth);
  float sm=smoothstep(.60,.36,length(vec2(h.y-.30,(abs(h.z)-1.02)*.7)))*step(.7,h.x)*vX.z;vec3 L=bearLight(vW,n,vP,mix(ao,max(ao,.85),sm),sv,.24);c=alb*L;
  // under tufts the skin is in their shade, except on the bare lids
  c*=mix(vec3(.80,.80,.86),vec3(1.),max(sm,vCv));
@@ -58,7 +59,9 @@ ${kind === 'nose' ? /* glsl */`
   // asleep: one soft curve with three lashes; squeezed: a tight arrow; half awake: a dark, shining eye between two lids
   float yc=-.42+.62*e.x*e.x;float cl=abs(e.y-yc)/sqrt(1.+1.54*e.x*e.x)-mix(.085,.035,abs(e.x));cl=max(cl,abs(e.x)-.97);for(int i=0;i<3;i++){float x=.55+.20*float(i);vec2 a=vec2(x,-.42+.62*x*x);cl=min(cl,seg(e,a,a+vec2(.15+.05*float(i),-.20+.045*float(i)),.045,.012));}
   float gt=min(seg(e,vec2(.80,.42),vec2(-.62,-.03),.055,.095),seg(e,vec2(.80,-.48),vec2(-.62,-.03),.055,.095));float ln=mix(cl,gt,smoothstep(.35,.65,sq));vec3 ink=${C(.27, .05, 30)};
-  if(op>.02){float up=mix(yc,.50-.62*e.x*e.x,op),lo=yc;float in_=min(up-e.y,e.y-lo);float m=smoothstep(-aa,aa,in_);vec2 g2=e-vec2(uLook.x,uLook.y*.5+(-.30+.34*op));vec3 en=normalize(vec3(g2.x,g2.y,sqrt(max(.02,1.2-dot(g2,g2)))));float iris=smoothstep(.60,.56,length(g2));vec3 ec=mix(${C(.20, .03, 30)},mix(${C(.30, .07, 45)},${C(.52, .11, 60)},smoothstep(.1,-.45,g2.y)),iris*smoothstep(.24,.30,length(g2)));ec=ec*L*1.3;ec+=smoothstep(.17,.11,length(g2-vec2(-.17,.20)))*vec3(1.,.96,.9)*1.1+smoothstep(.08,.04,length(g2-vec2(.16,-.12)))*vec3(1.,.9,.8)*.7;c=mix(c,ec,m);float lid=min(abs(e.y-up)/sqrt(1.+1.54*e.x*e.x*op)-.07,ln);lid=max(lid,abs(e.x)-.97);ln=lid;}
+  if(op>.02){vec2 o=e-vec2(0.,.10);float R=.56,disc=R-length(o*vec2(1.02,1.));float lidY=mix(-.60,.80,op)-.34*e.x-.42*e.x*e.x;float in_=min(disc,lidY-e.y);float m=smoothstep(-aa,aa,in_);vec2 g2=o-vec2(uLook.x,uLook.y);float hy=min(.20,mix(-.72,.46,op));
+   vec3 ec=mix(${C(.15, .025, 35)},${C(.36, .055, 48)},smoothstep(-.02,-.52,g2.y)*smoothstep(.55,.36,length(g2)))*(L*.8+.12);ec+=smoothstep(.18,.135,length(g2-vec2(-.15,hy)))*vec3(1.,.97,.92)*1.15+smoothstep(.09,.055,length(g2-vec2(.18,-.13)))*vec3(1.,.93,.86)*.75;
+   c=mix(c,ec,m);float lid=max(abs(e.y-lidY)/sqrt(1.+pow(.34+.84*e.x,2.))-.05,length(o)-R-.05);float ring=max(abs(disc)-.028,e.y-lidY);float on=smoothstep(.02,.22,op);ln=mix(ln,min(lid,ring),on);}
   c=mix(c,ink*(L*.55+.02),smoothstep(aa,-aa,ln)*.93);}`}`}
  oC=vec4(haze(c,vW),1.);}` });
 // ---------------------------------------------------------------- the hair: solid curved tufts, each a little ridge with two flanks
@@ -70,7 +73,7 @@ void main(){vec3 b=rest(tP),n=normalize(tN.xyz),f=normalize(tF.xyz);float L=tX.x
  f+=.05*vec3(sin(uTime*1.1+b.x*2.+b.y),0.,cos(uTime*.9+b.x*1.7))*v;if(uTch.w>.001){vec3 d=b-uTch.xyz;float k=uTch.w*exp(-dot(d,d)*.7);f=normalize(f+uTd*1.6*k);n0=normalize(n0-n*k*.2);}
  vec3 s=normalize(cross(n,f));vec3 dir=normalize(f+n*(.40+.95*puff+.18*(rnd-.5)));float cr=.34*(1.-.7*puff);
  vec3 p=b-n*.02+dir*v*L-n*v*v*L*cr+vec3(0.,-.10*v*v*L,0.)+s*position.x*wd+n*position.z*wd;vec3 nn=normalize(n+s*position.x*.26+f*.20*v),ff=f,nb=n;
- vP=b;vH=toH(p);vec3 q=pose(p,tW,nn,ff);vec4 w=mB*vec4(q,1.);vW=w.xyz;mat3 R=mat3(mB);vN=R*nn;vNb=R*nb;vX=vec4(max(0.,tF.w),max(0.,tN.w),tW.x,puff);vU=vec2(position.x,v);vR=rnd;vCv=cv;vE=tW.z;vL=smoothstep(.10,.75,tX.x*1.6);gl_Position=projectionMatrix*viewMatrix*w;}`, fs: LIT + /* glsl */`in vec3 vW,vN,vNb,vP,vH;in vec4 vX;in vec2 vU;in float vR,vCv,vE,vL;
+ vP=b;vH=toH(p);vec3 q=pose(p,tW,nn,ff);vec4 w=mB*vec4(q,1.);vW=w.xyz;mat3 R=mat3(mB);vN=R*nn;vNb=R*nb;{float o=opened(b),st=o*4.*tW.x*(1.-tW.x);vX=vec4(mix(max(0.,tF.w),mix(max(.50,tF.w),.34,st),o),max(0.,tN.w)*(1.-.8*st),tW.x,puff);}vU=vec2(position.x,v);vR=rnd;vCv=cv;vE=tW.z;vL=smoothstep(.10,.75,tX.x*1.6);gl_Position=projectionMatrix*viewMatrix*w;}`, fs: LIT + /* glsl */`in vec3 vW,vN,vNb,vP,vH;in vec4 vX;in vec2 vU;in float vR,vCv,vE,vL;
 void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);float v=vU.y;float st=vnoise(vec2(vU.x*5.5+vR*57.,v*1.6+vR*9.));float fw=fwidth(vU.x);st=mix(st,.5,smoothstep(.25,.7,fw));
  vec3 alb=coat(vH,vX.z,vE);alb=mix(alb*mix(mix(vec3(.93,.92,.95),ROOT*1.12,vL),vec3(1.),smoothstep(0.,.62,v)),alb*1.03,smoothstep(.55,1.,v));alb*=.90+.12*st+.06*(vR-.5);alb=mix(alb,SNOW,vCv*.9);
  vec3 L=bearLight(vW,n,vP,vX.x*mix(mix(.90,.66,vL),1.,smoothstep(0.,.7,v)),vX.y,.22);vec3 c=alb*L;
