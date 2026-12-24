@@ -281,8 +281,10 @@ def swan():
         w=9.
         for k in range(4): w=D.smin(w,D.ellipsoid(q,(.088-.012*k,.055+.040*k,.135+.036*k),(.020,.145-.012*k,.040),None),.010)
         w=w+.0011*np.sin((q[...,1]*1.0+q[...,2]*1.2)*70.);b=D.smin(b,w,.018);return np.maximum(b,.012-P[...,2])
-    V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0076);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5);Vc,Fc,Nc=D.mesh(lambda P:f(P)+.0085,(-.14,-.28,-.01),(.14,.27,.50),.0115);b.raw(Vc,Fc,'street_milkice',N=Nc)   # 監査4回目 E1-207: 皮の下 8.5mm から内側は乳白の氷。暗い背景の屈折と硬い金茶の映り込みを止める
-    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);b.add(S.cap(m.build(),depth=.010,res=.010,edge=.026,min_nz=.60,min_area=.0012,min_z=.06,max_z=.40,seed=3,noise=.10));return b.build(),[],{'street_icemilk':m}
+    V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0076);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5)   # 監査4回目 E1-207: 羽の溝を浅くならす。材質は硝子の氷のまま(乳白の芯は真ちゅうに見えたので取りやめ)
+    # 気泡: 胴の芯に白く濁った群れだけ。背・翼・頭の霜の殻と粒、首の気泡は、氷ごしに裏の暗い面が見えて金茶と黒のまだらになったので載せない
+    for i in range(150): p=np.array([rng.normal(0,.030),rng.normal(.01,.075),.080+rng.normal(0,.020)]);r=.0011+.0034*rng.random()**2.5;b.sphere(p,(r,r,r*1.7),'snow_fine',5,3)
+    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);return b.build(),[],{'street_icemilk':m}
 def telescope():
     m=MB(1)
     for k in range(3): a=k*2.094+.5;m.cyl((.36*np.cos(a),.36*np.sin(a),0),(.04*np.cos(a),.04*np.sin(a),1.12),.016,'street_timber',r1=.022,n=8);m.cyl((.20*np.cos(a),.20*np.sin(a),.50),(0,0,.62),.006,'brass',n=5)

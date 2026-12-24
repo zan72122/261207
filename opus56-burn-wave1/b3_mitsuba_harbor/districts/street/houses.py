@@ -282,7 +282,7 @@ def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0
             A=M@trans(o[1],0,o[2])
             if o[0]=='d':
                 door2(c,A,o[3],o[4],st,near);c.L[-1]=dict(c.L[-1],spd='window_dim',L=8.,p=1.);[pleat(m,A,e*o[3]*.47,e*o[3]*.10,o[4]*.805,o[4]*.995,.085,'curtain') for e in(-1,1)];HH=max(.12,z-(g0+slope*o[1]));y=steps(m,0,o[3]+.55,HH,A);out['door']=(o[1],HH,y)
-                if rng.random()<.75: (DC.walllamp if near else G.lamp)(c,A@trans((o[3]/2+(.14 if near else .30))*(1 if o[1]<W/2 else -1)+getattr(c,'lampdx',0.),0,o[4]*.92-(.17 if near else 0)),L=300)
+                if rng.random()<.75: (DC.walllamp if near else G.lamp)(c,A@trans((o[3]/2+(.14 if near else .30))*(1 if o[1]<W/2 else -1)*getattr(c,'lampside',1),0,o[4]*.92-(.17 if near else 0)),L=300)
                 if HH>.5:
                     for s in(-1,1):
                         xx=s*(o[3]/2+.24);m.tube(xq([(xx,-.10,.86),(xx,-.55,.86),(xx,-y+.06,.86-HH*.8)],A),.016,'iron',n=6);m.cyl(xf(np.array([xx,-.55,0]),A),xf(np.array([xx,-.55,.86]),A),.013,'iron',n=5);m.cyl(xf(np.array([xx,-y+.08,-HH]),A),xf(np.array([xx,-y+.06,.86-HH*.8]),A),.013,'iron',n=5);[m.cyl(xf(np.array([xx,-.55+(-y+.6)*t,-HH*t*.9]),A),xf(np.array([xx,-.55+(-y+.6)*t,.86-HH*.8*t]),A),.008,'iron',n=4) for t in(.33,.66)]
@@ -324,9 +324,9 @@ def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71);m.sphere((0,0,0),(dw/2+.55,.46,.165),'snow_fine',22,9,M=A@rotx(np.degrees(a))@trans(0,-.10,.05));m.box((0,-.012,-.02),(dw+.08,.03,.50),'cloth_cream' if near else 'snow',M=A)   # 足元に寄った雪と水切り板
     (deepwin(c,B,.68,.86,st,lit=lit,mull=(2,2)) if near else G.window(c,B,.68,.86,st,lit=lit,L=c.rng.uniform(7,16),mull=(2,2),item=False))
     for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.185,dh-.150]),np.array([0,-.185,dh+.640]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.145,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))      # 破風板
-def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.42,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False,slides=(),steps=(),lampdx=0.):
+def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.42,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False,slides=(),steps=(),lampside=1):
     roof={'rooftile':'street_rooftile','slate':'street_slate','shingle':'street_shingle'}.get(roof,roof);fl=[(q[0],{'ashlar':'street_ashlar','stone':'street_wallstone','stucco_blue':'street_blueboard'}.get(q[1],q[1])) for q in fl]
-    c=G.Ctx(rng);c.soot=[];c.lampdx=lampdx;m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
+    c=G.Ctx(rng);c.soot=[];c.lampside=lampside;m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
     m.box((0,d/2,-1.85),(w+.14,d+.14,4.4),base,skip='-z')
     A=[trans(-w/2,0,b),trans(w/2,0,b)@rotz(90),trans(w/2,d,b)@rotz(180),trans(-w/2,d,b)@rotz(-90)]
@@ -413,7 +413,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             rd_=np.clip((np.min([np.abs(V_[:,0]-q_[0]) for q_ in holes],0)-.06)/.36,0,1);rd_=rd_*rd_*(3-2*rd_)   # 棟の線は刻まない(横から見て歯の形になる)
             yy_=V_[:,1]+.05*np.sin(V_[:,0]*3.1);g_=np.zeros(len(V_));rm_=np.zeros(len(V_))
             for yc,wd_ in((1.22,.20),(1.86,.27),(2.50,.18)): s_=(yy_-yc)/wd_;g_=np.maximum(g_,np.exp(-s_**4));rm_=np.maximum(rm_,np.exp(-((np.abs(s_)-1.35)/.28)**2))
-            V_[:,2]=np.where(ok_,b_+h_*(1-.58*g_*rd_)*(1+.26*rm_*rd_),V_[:,2]);cp=dict(cp,V=V_.astype(cp['V'].dtype),N=smooth_normals(V_,cp['F']).astype(cp['N'].dtype))
+            V_[:,2]=np.where(ok_,b_+h_*(1-.74*g_*rd_)*(1+.34*rm_*rd_),V_[:,2]);cp=dict(cp,V=V_.astype(cp['V'].dtype),N=smooth_normals(V_,cp['F']).astype(cp['N'].dtype))
         full.add(cp)
     if cm.n: full.add(cm)
     c.L=DC.bake(c.L,np.random.default_rng(int(w*100+d*31+pitch)))

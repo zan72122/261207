@@ -83,7 +83,7 @@ def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.85):
     cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A)
     # 監査3回目: 硝子を一色に光らせない。灯りは枠の口から 11cm 奥(深いと俯瞰から縁に隠れる)、下の 3/4 だけ、上は暗い小屋裏の板、垂木2本と横木・筋交いが手前を横切る
     for s in(-1,1): cm.box((s*(W/2-.045),0,.13),(.02,Hh-.07,.36),'vplank_grey',M=A);cm.box((0,s*(Hh/2-.045),.13),(W-.07,.02,.36),'vplank_grey',M=A)
-    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'vplank_grey');[cm.box((dx,0,.272),(.045,Hh-.09,.05),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.10,.282),(W-.09,.055,.04),'wood_mid',M=A);cm.box((.02,-.02,.262),(.038,Hh*.95,.03),'wood_mid',M=A@rotz(33))
+    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'vplank_grey');[cm.box((dx,0,.272),(.045,Hh-.09,.05),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.10,.282),(W-.09,.055,.04),'wood_mid',M=A)
     zl=.225;yt=.26;k=xf(np.array([(-W/2+.06,-Hh/2+.06,zl),(W/2-.06,-Hh/2+.06,zl),(W/2-.06,yt,zl),(-W/2+.06,yt,zl)]),A);cm.box((0,(yt+Hh/2-.06)/2,zl+.02),(W-.08,Hh/2-.06-yt,.02),'vplank_grey',M=A);c.g+=1;c.L.append(dict(LQ_(*k,spd='window',L=L,p=lit,group=c.g),sky=1));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
 from core.out import Out
 LQ_=Out.light_quad

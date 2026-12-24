@@ -9,7 +9,7 @@ def g(w,d,fl,ops,**k): return dict(dict(w=w,d=d,fl=fl,ops=ops,side=.19,res=.10,s
 GENERIC=[('end',150,g(6.8,6.8,((2.7,'stucco_cream'),),('ssd',),axis='x',pitch=44,dormers=2,roof='rooftile',shutters='trim_blue',trim='trim_white',shop='toys',shopmat='door_blue',near=True,sign=('cup',1.0),garl='lit',res=.075,upside=('w.w',),fancy=True,gstar=True,gwall='vplank_grey',hoist=True,sky=0)),
   # l=低い(眺望を塞がない) m=中 t=高い。side>0 は坂上が +X
  ('l0',101,g(6.6,6.6,((2.6,'plank_red'),),('wwd',),axis='x',pitch=42,dormers=0,sky=0,garl=True)),
- ('l1',102,g(5.6,7.4,((2.6,'street_plankdeep'),),('wd',),axis='y',pitch=50,shutters='trim_cream',trim='street_trimdeep',snow=.29,lampdx=.8,slides=((.62,.42,.80),(1.45,.75,.84),(2.55,.50,.78),(3.6,.9,.80)),steps=((2.35,.45),(1.15,.55)))),
+ ('l1',102,g(5.6,7.4,((2.6,'street_plankdeep'),),('wd',),axis='y',pitch=50,shutters='trim_cream',trim='street_trimdeep',snow=.36,res=.062,lampside=-1,slides=((.55,.34,.94),(1.25,.62,.94),(2.25,.36,.92),(3.15,.80,.94),(4.5,.45,.92)),steps=((2.35,.60),(1.15,.75)))),
  ('l2',103,g(7.2,6.4,((2.7,'stucco_cream'),),('ssd',),cover=0.62,axis='x',pitch=43,dormers=2,roof='rooftile',shop='toys',shopmat='door_red',near=True,sign=('horse',1.0),garl='lit',res=.085)),
  ('l3',104,g(5.4,7.6,((2.5,'vplank_tar'),),('wwd',),axis='y',pitch=52,trim='trim_cream',win_w=.8)),
  ('l4',105,g(6.4,6.6,((2.6,'plank_blue'),),('wwd',),axis='x',pitch=42,dormers=1,shutters='trim_white')),
