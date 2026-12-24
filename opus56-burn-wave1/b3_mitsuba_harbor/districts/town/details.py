@@ -52,7 +52,7 @@ def lamps(o,F,occ,R,B,PP,rng):
     return k
 def festoons(o,F,occ,R,B,rng):
     """横道を跨ぐ祭りの吊り灯り(町の中心だけ)"""
-    m=MB(21);k=0
+    m=MB(21);k=0;pl=MB(22)   # pl: 綱の両端を受ける木の柱(乱数を引かない)
     for d,q in R:
         if d not in(56,84,113,143): continue
         s=rng.uniform(5,14);L=.4*len(q)
@@ -61,8 +61,8 @@ def festoons(o,F,occ,R,B,rng):
             if not(-140<p[0]<110 and 20<p[1]<200): continue
             t=nrm(q[min(i+2,len(q)-1)][:2]-q[max(i-2,0)][:2]);n=np.array([-t[1],t[0]]);e=[p[:2]+n*3.35*sd+t*rng.uniform(-1.5,1.5) for sd in(-1,1)]
             if not all(occ.pt(*x,4) for x in e): continue
-            P=catenary((*e[0],p[2]+rng.uniform(4.0,4.6)),(*e[1],p[2]+rng.uniform(4.0,4.6)),.55,16);m.tube(P,.012,'iron',n=3);c,v=cell(*p[:2]);sp=['tungsten','window','lantern_red','lantern_blue','oil','lantern_green'][int(rng.choice(6,p=[.46,.22,.05,.05,.18,.04]))];B.add(f'fest{k}',[LO.light_mesh(HS.beads(P-[0,0,.09],.065,.48),spd=sp,L=130. if 'lantern' not in sp else 100.)],I4(),k,1.,18.,v) if False else B.addw(HS.beads(P-[0,0,.09],.065,.48),sp,68. if 'lantern' not in sp else 60.,p[0],p[1],c,v);k+=1
-    o.mesh('festoon',m);return k
+            P=catenary((*e[0],p[2]+rng.uniform(4.0,4.6)),(*e[1],p[2]+rng.uniform(4.0,4.6)),.55,16);m.tube(P,.012,'iron',n=3);[pl.cyl((*Z_[:2],float(np.ravel(F.H(Z_[0],Z_[1]))[0])-.5),(*Z_[:2],Z_[2]+.10),.060,'wood_dark',r1=.042,n=7) for Z_ in(P[0],P[-1])];c,v=cell(*p[:2]);sp=['tungsten','window','lantern_red','lantern_blue','oil','lantern_green'][int(rng.choice(6,p=[.46,.22,.05,.05,.18,.04]))];B.add(f'fest{k}',[LO.light_mesh(HS.beads(P-[0,0,.09],.065,.48),spd=sp,L=130. if 'lantern' not in sp else 100.)],I4(),k,1.,18.,v) if False else B.addw(HS.beads(P-[0,0,.09],.065,.48),sp,68. if 'lantern' not in sp else 60.,p[0],p[1],c,v);k+=1
+    m.add(pl.build());o.mesh('festoon',m);return k
 YARD=dict(T1=(('fence_w',0),('laundry_a',2),('shed_a',2),('shed_b',1),('shed_c',2),('wood_a',3),('wood_b',3),('snowman_a',2),('snowman_b',1),('barrels_a',2),('barrels_b',2),('boat_a',2),('boat_b',2),('boat_c',1),('sled_a',1),('sled_b',1),('well',1),('bench',2),('xtree_0',3),('xtree_1',2),('green',1),('dove',1),('hives',1),('bare_3',3),('bare_0',2),('fir_0',2),('laundry_b',2)),)
 YARD['T3']=YARD['T1'];YARD['T2']=YARD['T1']+(('fir_1',3),('fir_2',2),('bare_1',3),('xtree_2',1));YARD['T5']=YARD['T2'];YARD['T6']=YARD['T4']=tuple((a,b) for a,b in YARD['T2'] if a not in('xtree_2','green'))+(('hay',5),('hives',2),('goat',3))
 def yards(o,F,occ,HH,H,B,PP,rng,R):

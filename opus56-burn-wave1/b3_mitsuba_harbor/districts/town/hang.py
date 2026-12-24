@@ -88,9 +88,30 @@ def pin(n,T,Q,k,r,m):
     s=' '.join(nm+to);x=.013 if 'trim' in nm[0] or 'stucco' in nm[0] or 'plank' in nm[0] or g>.12 else .006;mat=nm[0] if x>.01 and nm[0]!='iron' and g<.12 else 'timber_tar' if 'fir' in s or 'timber_tar' in nm else 'iron'
     for p,q in C: v=(q-p)/max(np.linalg.norm(q-p),1e-9);m.cyl(p-v*.006,q+v*.010,x,mat,n=5 if x>.01 else 4,caps=False)
     return len(C)
+def ladder(n,mesh):
+    """屋根のはしごが天窓の小屋根を突き抜けている型では、はしご(縦木2・鉤2・段)を丸ごと外す"""
+    if n[:4] not in('cot_','two_','thr_','fou_','ware','inn','row_','cour'): return mesh
+    b=np.r_[True,(mesh['M'][1:]!=mesh['M'][:-1])|(mesh['R'][1:]!=mesh['R'][:-1])];c=np.flatnonzero(b);e=np.r_[c[1:],len(mesh['F'])];X=mesh['V'][mesh['F']].astype(float);lo=np.minimum.reduceat(X.min(1),c);hi=np.maximum.reduceat(X.max(1),c);mt=[mesh['mats'][i] for i in mesh['M'][c]];A=np.linalg.norm(np.cross(X[:,1]-X[:,0],X[:,2]-X[:,0]),axis=1);T=X[np.isin(mesh['M'],[i for i,x in enumerate(mesh['mats']) if x in('rooftile','slate','shingle')])&(A>.6)];out=set()
+    for i,a in enumerate(mt):
+        s=hi[i]-lo[i]
+        if a!='wood_mid' or abs(np.sort(s)[2]-.48)>.012 or np.sort(s)[1]>.07 or i in out: continue
+        ax=int(s.argmax());h=[]
+        for v in np.linspace(lo[i],hi[i],7):
+            Z=T[((T.max(1)[:,:2]>=v[:2])&(T.min(1)[:,:2]<=v[:2])).all(1)]
+            if len(Z): dn=ray(Z,v,(0,0,-1.));up=ray(Z,v,(0,0,1.));h.append(dn if dn<up and dn<1.2 else -up if up<1.2 else 0)
+        if not h or min(h)>-.05 or max(h)<.05: continue
+        ok=lambda j:0<=j<len(mt) and mt[j] in('wood_mid','iron') and ax<2 and lo[j][ax]>lo[i][ax]-.09 and hi[j][ax]<hi[i][ax]+.09
+        j=i
+        while ok(j): out.add(j);j-=1
+        j=i
+        while ok(j): out.add(j);j+=1
+    if not out: return mesh
+    k=np.ones(len(mesh['F']),bool)
+    for j in out: k[c[j]:e[j]]=False
+    STAT['ladder:'+n]=(len(out),int((~k).sum()));return dict(mesh,F=mesh['F'][k],M=mesh['M'][k],R=mesh['R'][k])
 def drop(n,mesh):
     """塔の壁に埋まって口の端だけ突き出た煙突の笠2つを外す"""
-    if n!='townhall': return mesh
+    if n!='townhall': return ladder(n,mesh)
     C=mesh['V'][mesh['F']].mean(1);k=np.isin(mesh['M'],[i for i,x in enumerate(mesh['mats']) if x in('rooftile','brick','timber_tar')])&(C[:,0]>.05)&(C[:,0]<.75)&(C[:,1]>4.40)&(C[:,1]<4.85)&(C[:,2]>12.95)&(C[:,2]<13.75);k&=np.array([mesh['mats'][i]=='rooftile' for i in mesh['M']]);STAT['drop']=int(k.sum());return dict(mesh,F=mesh['F'][~k],M=mesh['M'][~k],R=mesh['R'][~k])
 STAT={}
 def fix(n,p,L):
@@ -113,15 +134,16 @@ def fix(n,p,L):
 def _job(n):
     t=time.time();q=fix(n,_P[n],_L.get(n,[]));t=time.time()-t
     if t>8: print('  ',n,round(t,1),'秒',flush=True)
-    return n,(q['mesh'] if q['mesh'] is not _P[n]['mesh'] else None),STAT.get(n),STAT.get('drop') if n=='townhall' else None
+    return n,(q['mesh'] if q['mesh'] is not _P[n]['mesh'] else None),STAT.get(n),STAT.get('drop') if n=='townhall' else None,STAT.get('ladder:'+n)
 def apply(P,L=None):
     L=L or lights()
     global _P,_L;_P,_L=P,L
     with Pool(3) as W_:
-        for n,m_,st,dr in W_.imap(_job,sorted(P,key=lambda n:-len(P[n]['mesh']['F']))):
+        for n,m_,st,dr,la in W_.imap(_job,sorted(P,key=lambda n:-len(P[n]['mesh']['F']))):
             if m_ is not None: P[n]['mesh']=m_
             if st: STAT[n]=st
             if dr is not None: STAT['drop']=dr
+            if la: STAT['ladder:'+n]=la;print('  天窓を突き抜けるはしごを外した',n,'部品・三角',la)
     A=[STAT[n] for n in P if n in STAT];print('吊り物: 型',len(A),'部品',sum(a[0] for a in A),'離れ',dict(sum((collections.Counter(a[1]) for a in A),collections.Counter())),'残り',sum(len(a[2]) for a in A),'三角 +',sum(a[3] for a in A),'外した三角',STAT.get('drop'))
 if __name__=='__main__':
     d=pickle.load(open(sys.argv[1] if len(sys.argv)>1 else W+'/build/town.pkl','rb'));t=time.time();P=d['protos'];O_={n:P[n]['mesh'] for n in P};apply(P);print(round(time.time()-t),'秒')
