@@ -28,15 +28,16 @@ class Acc:
 def chain(u):
     """u: 0→1 を 親・半分の骨・子 の 3 つに分ける（なめらかに受け渡す）"""
     a=1-smooth(0,.5,u); c=smooth(.5,1,u); return a,1-a-c,c
+UNDER=(0,.024); INNER=(0,.018)                                     # 脇の下とひじの内側の受け渡しの（ずらし, 片側の幅 m）
 def collar(A,i,p): torso(A,i,p,neck=True)
 def torso(A,i,p,neck=False):
     """胴・肩・腕。身頃・帯・飾りに共通。襟（neck）は腕の重みを持たず、鎖骨の骨に少しだけ付いていく"""
     x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; L=p[:,0]>=0
     sp_=smooth(.665,.765,y); ch=smooth(.755,.865,y); core={'hips':1-sp_,'spine':sp_-ch*sp_,'chest':ch*sp_}
-    U=P('upperarm'); s=(x-U[0])+np.minimum(y-U[1],0)*.25-np.maximum(y-U[1],0)*.18; h=.034; a,b,c=chain((s+h)/(2*h))                    # 境目は脇から肩先へ斜めに通す
+    U=P('upperarm'); lo=smooth(U[1]+.012,U[1]-.030,y); s=(x-U[0])-np.maximum(y-U[1],0)*.18+lo*UNDER[0]; h=.034+lo*(UNDER[1]-.034); a,b,c=chain((s+h)/(2*h))   # 肩の上は幅広く、脇の下は狭く受け渡す（脇が角ばって開くのを防ぐ）
     if neck: a,b,c=1+0*x,0*x,0*x
     cl=smooth(.018,.100,x)*smooth(.845,.925,y)*(.75 if neck else 1)                         # 鎖骨の骨：肩の上のほうほど強い
-    F=P('forearm'); e,f,g=chain((x-F[0]+.039)/.078)
+    F=P('forearm'); q=smooth(-.004,.022,y-F[1]); hh=.039+q*(INNER[1]-.039); e,f,g=chain((x-F[0]+q*INNER[0]+hh)/(2*hh))      # ひじの内側（腕を上げて曲げたときの折り目＝上側）は狭く
     for n,w in core.items(): A.add(i,n,w*(1-cl)*a)
     for S,m in(('L',L),('R',~L)):
         k=i[m]; A.add(k,f'shoulder_{S}',(cl*a)[m]); A.add(k,f'upperarm_half_{S}',b[m]); A.add(k,f'upperarm_{S}',(c*e)[m]); A.add(k,f'forearm_half_{S}',(c*f)[m]); A.add(k,f'forearm_{S}',(c*g)[m])
@@ -90,7 +91,7 @@ def limit(W,k=4):
 def build(verbose=True):
     _,V,N,C,T=load(SRC); z=np.load(ROOT/'data/labels.npz'); L=z['names'][z['label']]; W=raw_weights(V,L); s=W.sum(1)
     if verbose: print('重みの合計のずれ（式の段階）',abs(s-1).max().round(6)); 
-    W/=s[:,None]; W,n=seams(W,V,T,L); 
+    W/=s[:,None]; W,n=seams(W,V,T,L)
     i,w=limit(W); 
     if verbose: print('骨',len(NAMES),'継ぎ目でならした点',n,'4 本を超えて捨てた重みの最大',(1-np.sort(W,1)[:,-4:].sum(1)).max().round(4))
     return V,N,C,T,L,i,w
