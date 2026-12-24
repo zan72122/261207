@@ -73,7 +73,8 @@ def hair_top(d):
     V=hair.hair_sheet()[0]-hair.C0; V=V[V[:,1]>-.01]; r=np.linalg.norm(V,axis=1); q,i=cKDTree(V/r[:,None]).query(d,k=60); R=np.sort(r[i],1)[:,-25:].mean(1); return gaussian_filter1d(np.maximum(R,R[::-1]),5,mode='nearest')
 def tiara():
     """氷の結晶のティアラ：正面から見て帯がほぼ水平になるよう、横ほど頭の上へ回す"""
-    n=121; M=47.; ph=np.linspace(-M,M,n); s=np.abs(ph)/M; lam=41-15*s**2; rad=hair.di(lam,ph); c=hair.C0+rad*(hair_top(rad)+.0012)[:,None]; up=norm(rad*.50+np.array([0,1.,.10])); L=[]; at=lambda p:int(round((p+M)/(2*M)*(n-1)))
+    from scipy.ndimage import gaussian_filter1d
+    n=121; M=47.; ph=np.linspace(-M,M,n); s=np.abs(ph)/M; lam=41-15*s**2; rad=hair.di(lam,ph); h_=hair_top(rad); h_=np.maximum(h_,gaussian_filter1d(h_,9,mode='nearest')); c=hair.C0+rad*(h_+.0012)[:,None]; up=norm(rad*.50+np.array([0,1.,.10])); L=[]; at=lambda p:int(round((p+M)/(2*M)*(n-1)))
     L.append(tube(c,.0029*(1-.35*s**3),SILV,8,up=rad,asp=.8)); L.append(tube(c+up*(.0076*(1-.40*s**2))[:,None],.0013,SILV,6,up=rad))
     Q=[]
     for p in np.linspace(-M+3,M-3,29): i=at(p); Q.append(sphere(c[i]+up[i]*.0040*(1-.40*s[i]**2)+rad[i]*.0008,.0025*(1-.22*s[i]),(.875,.050,8),6,8))
@@ -81,7 +82,7 @@ def tiara():
     for k in range(8):
         for sg in((1,-1) if k else (1,)):
             i=at(sg*k*st); u=norm(up[i]+np.array([sg*.035*k,0,0])); L.append(crystal(c[i]+up[i]*.005,u,H[k],W[k],(.905,.030,236) if k%2==0 else (.885,.038,240)))
-            if k%2: Q.append(sphere(c[i]+up[i]*.005+u*(H[k]+.0008),.0023,(.90,.045,10),6,8))
+            if k%2: Q.append(sphere(c[i]+up[i]*.005+u*(H[k]-.0024),.0024,(.90,.045,10),6,8))
     return fused(L),fused(Q)
 # ---------------- ブローチ・ボタン・縁飾り
 def star(c,n,R,r,h,col,pts=8):

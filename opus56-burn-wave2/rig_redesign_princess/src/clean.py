@@ -1,7 +1,7 @@
 """網目の掃除：つぶれた三角形・極端に短い辺をなくし、4枚が共有する辺を解く。自動リグの計算（熱の拡散など）が解けなくなる原因を取り除く"""
 import numpy as np
 from common import *
-def clean(V,T,C,N,hmin=5e-5,lmin=1.2e-4,rounds=14,own=None):
+def clean(V,T,C,N,hmin=5e-5,lmin=1.2e-4,rounds=14,own=None,ring=None):
     """own があるとき（帯を入れる前）は、部品の境目の線をその線の上でだけ縮める。無いときは、色の違う点どうしを寄せない"""
     V=V.copy();C=C.copy();N=N.copy(); T=[tuple(t) for t in T.tolist()]; alive=[True]*len(T); inc=[set() for _ in range(len(V))]
     for i,t in enumerate(T):
@@ -19,6 +19,7 @@ def clean(V,T,C,N,hmin=5e-5,lmin=1.2e-4,rounds=14,own=None):
         a,b,c=(LB[v] for v in t); d=max(sum(abs(p-q) for p,q in zip(x,y)) for x,y in((a,b),(b,c),(c,a))); return d>.12 and alt(t)[0]>.00036
     def collapse(k,r):                                          # r を k へ寄せる
         if on[r] and not on[k]: return False
+        if ring is not None and ring[r]==ring[r] and .15<ring[r]<1.15 and not abs(ring[k]-ring[r])<.03: return False      # 黒目の輪郭と瞳孔のふちを崩さない
         if lab is not None and np.abs(lab[k]-lab[r]).sum()>(.10 if late else .05): return False
         sh=inc[k]&inc[r]
         if own is not None:
