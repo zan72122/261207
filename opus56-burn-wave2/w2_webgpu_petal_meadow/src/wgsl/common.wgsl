@@ -80,8 +80,8 @@ fn wild(p: vec2f, wet: f32) -> vec4f { // x=種 y=密度 z=次点の種 w=次点
 fn farParcel(p: vec2f) -> vec4f { // x=種(0=野) y=密度 z=畝 w=境界距離
   let q = rot2(p, 0.35) + (tn(p / 260.0).xy - 0.5) * 190.0; let cs = vec2f(330.0, 210.0); let c = floor(q / cs); let f = fract(q / cs); let h = hash4(u32(i32(c.x) + 5000) * 7919u + u32(i32(c.y) + 5000));
   let e = min(min(f.x, 1.0 - f.x) * cs.x, min(f.y, 1.0 - f.y) * cs.y); if (h.x > 0.36) { return vec4f(0.0, 0.0, 0.0, e); }
-  let ang = (h.y - 0.5) * 2.4; let w = 14.0 + 16.0 * h.z; let r = rot2(q, ang).x / w; let row = floor(r); let sel = hash4(u32(i32(row) + 900) * 31u + u32(h.w * 4096.0));
-  var ids = array<u32, 8>(5u, 12u, 3u, 13u, 7u, 6u, 11u, 5u); let base = u32(h.w * 7.99); let sp = select(ids[base], ids[(base + 1u + u32(sel.y * 2.0)) % 8u], sel.x > 0.55);
+  let ang = (h.y - 0.5) * 2.4; let w = 6.5 + 6.5 * h.z; let r = rot2(q, ang).x / w; let row = floor(r); let nn = 2 + i32(h.w * 97.0) % 3; let sel = (i32(row) % nn + nn) % nn; /* 2〜4色を順に並べる */
+  var ids = array<u32, 8>(5u, 12u, 3u, 13u, 7u, 6u, 11u, 5u); let base = u32(h.w * 7.99); let sp = ids[(base + u32(select(0, sel * 3 - 1, sel > 0))) % 8u];
   return vec4f(f32(sp), smoothstep(0.0, 4.0, e) * smoothstep(0.02, 0.12, min(fract(r), 1.0 - fract(r))), fract(r), e);
 }
 fn cover(p: vec2f) -> Cover {
@@ -90,7 +90,7 @@ fn cover(p: vec2f) -> Cover {
     let uv = uvA(p); let a = textureSampleLevel(f0T, smpC, uv, 0.0); let b = textureSampleLevel(f1T, smpC, uv, 0.0); let c = textureSampleLevel(f2T, smpC, uv, 0.0);
     let pid = u32(textureLoad(f0T, vec2i(uv * 1024.0), 0).x * 255.0 + 0.5);
     o.road = a.w * 16.0 - 1.0; o.tint = a.z; o.allow = b.x; o.wet = b.y; o.ao = b.z; o.shelter = b.w; o.sunv = c.x; o.parcel = f32(pid);
-    let clr = o.allow * smoothstep(0.0, 1.1, o.road);
+    let clr = smoothstep(0.30, 0.86, o.allow) * smoothstep(0.0, 1.1, o.road);
     if (pid > 0u) { let P = PARC[pid]; let r = rot2(p, P.a.x).x / P.a.y + P.a.w; let row = i32(floor(r)); let n = max(1, i32(P.s.w)); let k = ((row % n) + n) % n; let f = fract(r); o.sp = u32(P.s[k]); o.dens = a.y * smoothstep(0.0, 0.10, min(f, 1.0 - f) - P.a.z * 0.5) * clr * 1.35; o.grass = mix(0.55, 0.22, a.y) * clr; o.sp2 = o.sp; o.mix2 = 0.0; }
     else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * clr * mix(0.75, 1.0, o.sunv); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = clr; }
   } else {
