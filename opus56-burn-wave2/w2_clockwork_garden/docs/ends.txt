@@ -1,0 +1,14 @@
+# ends of the power path listed in METHOD.md (first match in the shaft names)
+trunk.first-pinion.shaft
+parterre.wheel.n2.shaft
+scoopwheel.axle
+plaza.ring.shaft
+bridge.great-wheel.0.shaft
+bridge.clock.south.minute-wheel.shaft
+bridge.clock.south.hour-wheel.shaft
+tower3.motion-work.south.minute-wheel.shaft
+tower3.motion-work.south.hour-wheel.shaft
+palace.rose.ring.shaft
+westmills.crown-wheel.axle
+eastmills.lake-wheel.axle
+fields.clock-field.0.slewing-wheel.shaft
