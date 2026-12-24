@@ -1,0 +1,12 @@
+
+# ---- export tools (W2-Game-B4)
+set(EXP_DIR "" CACHE PATH "folder with the export sources")
+foreach(t list extract)
+  if(EXISTS "${EXP_DIR}/${t}_main.cpp")
+    add_executable(b4_${t} ${EXP_DIR}/${t}_main.cpp ${LABS})
+    target_include_directories(b4_${t} PRIVATE "${OIDN_ROOT}/include" src ${EXP_DIR})
+    target_compile_definitions(b4_${t} PRIVATE HAVE_OIDN)
+    target_link_libraries(b4_${t} "${OIDN_ROOT}/lib/libOpenImageDenoise.so" embree TBB::tbb ZLIB::ZLIB dl)
+    set_target_properties(b4_${t} PROPERTIES BUILD_RPATH "${OIDN_ROOT}/lib" ENABLE_EXPORTS ON)
+  endif()
+endforeach()
