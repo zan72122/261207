@@ -14,7 +14,7 @@ std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;
   m["face"].c.aperture=E("APF",.0012f);m["material"].c.aperture=E("APM",.0016f);  // only with --dof (finishing pass, after the background audit); every other view stays sharp to the horizon
   C("map",{0,420,-131},{0,0,-130},50,1500,1500,.80f,"真上");
   return m;}
-static void aim(Scene&s,vec3 c,vec3 to,float hu,float hv,vec3 L,float spread){vec3 n=normalize(to-c),u=normalize(cross(vec3(0,1,0),n)),v=cross(n,u);s.quad(c,u*hu,v*hv,L,false,spread);if(dot(s.quads.back().n,n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
+static void aim(Scene&s,vec3 c,vec3 to,float hu,float hv,vec3 L,float spread){vec3 n=normalize(to-c),u=normalize(cross(vec3(0,1,0),n)),v=cross(n,u);s.quad(c,u*hu,v*hv,L,false,spread);s.quads.back().round=true;/* a square panel shows as a square in polished nacre and in her eyes */if(dot(s.quads.back().n,n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
 void lights(Scene&s,bool water){
   // light bounced to her by three nacre panels of the hall: warm key, cool edge, soft aqua fill (never seen by the camera, narrow, falls off within a few metres)
   {vec3 f(-.40f,1.45f,.40f);aim(s,f+vec3(-1.55f,1.55f,2.30f),f,.42f,.42f,lightcol(.050f,66,E("KI",14.f)),.10f);aim(s,f+vec3(2.1f,1.9f,-2.2f),f+vec3(0,-.1f,0),.40f,.55f,lightcol(E("RC",.060f),E("RH",288.f),E("RI",9.f)),.12f);aim(s,f+vec3(1.9f,.5f,2.6f),f+vec3(0,-.3f,0),.8f,.8f,lightcol(.045f,200,E("FI",.8f)),.5f);}
