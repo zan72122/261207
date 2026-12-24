@@ -63,7 +63,7 @@ def caravan(path, s, order, gap=3.9, off=0., lamp=0, walkers=True, tag=''):
         if walkers and i % 3 == 1: a, b, ht = path.at(s - i * gap + .4, off + r.choice([-1.3, 1.3])); who(['walk_a', 'walk_b', 'walk_c', 'head_a', 'lead_b'][(i // 3) % 5], a, b, ht)
         if lamp and i % lamp == 0: lx, ly = x + t[1] * .62 - t[0] * .1, y - t[0] * .62 - t[1] * .1; Z.put('lampS', lx, ly, z + 1.05, scale=.9, interact=dict(pos=(0, 0, 0), action='light'))
     pr('ropes' + tag, join(ropes)); Z.put('ropes' + tag, 0, 0, 0)
-    x0, y0, _ = path.at(max(0, s - len(order) * gap - 26)); steps_on(path, max(0, s - len(order) * gap - 26), s - 2, 'hoof', .55, .17); return path.at(s - len(order) * gap / 2)[:2]
+    x0, y0, _ = path.at(max(0, s - len(order) * gap - 26)); [steps_on(path, max(0, s - len(order) * gap - 26), s - 2, 'hoof', .55, w_) for w_ in ((.17,) if tag in ('_east', '_b') else (1.95, 2.15))]; return path.at(s - len(order) * gap / 2)[:2]
 # ---------- 小物の原型 ----------
 P = lambda n, m, act='open', **k: pr(n, m, type='prop', **k)
 pr('lampS', K.lantern(.42), type='lamp', coll='cylinder'); pr('lampB', K.lantern(.66, 'copper'), type='lamp', coll='cylinder')
@@ -125,7 +125,7 @@ def paving(path, s0, s1, wid, step=.60, keep=.8, seed=0, skew=.0):
             lay(pave[int(rr.integers(3))], x, y, run(t) + 90 + rr.normal(0, 4) + 180 * int(rr.integers(2)), 1., -.005 + .06 * np.clip(b / keep, 0, 1) ** 2 + rr.uniform(0, .012), tint=tint(rr.normal(0, .045), 1.2, rr.uniform(40, 90)))
         k += 1
 paving(PA, .3, PA.L, 1.5, .58, .74, 3); paving(PB, .5, PB.L, 2.2, .60, .82, 4); paving(PC, .1, PC.L, 1.4, .6, .8, 5)
-steps_on(PA, 1, PA.L, 'foot', .62, .55); steps_on(Path([(38.2, 2.5), (37.6, 5.0), (36.9, 6.2)]), 0, 4, 'foot'); Z.mark('trace', 'a/洗い場へ通う足あと', 38.6, 3.4, H(38.6, 3.4), 3, '茶屋と洗い場を行き来する足あと')
+steps_on(Path([(36.6, 11.4), (37.7, 9.2), (37.6, 7.6), (36.9, 6.6)]), 0, 5, 'foot'); steps_on(Path([(39.4, 2.6), (39.3, -1.5), (39.5, -5.5), (38.4, -9.0), (36.6, -10.6)]), 0, 13, 'foot'); steps_on(Path([(38.2, 2.5), (37.6, 5.0), (36.9, 6.2)]), 0, 4, 'foot'); Z.mark('trace', 'a/洗い場へ通う足あと', 38.6, 3.4, H(38.6, 3.4), 3, '茶屋と洗い場を行き来する足あと')
 for x, y, k in ((41.8, 11.6, 0), (45.4, 5.4, 2), (47.4, 9.4, 1), (40.6, -8.2, 1), (43.6, -11.6, 2), (39.4, -15.6, 0), (45.8, -5.4, 0), (33.4, 24.8, 1), (31.4, 27.4, 0), (50.6, 2.6, 2), (36.9, 17.4, 1)): Z.put(pal[k], x, y, sink=.05, yaw=r.uniform(0, 360), scale=r.uniform(.85, 1.1), tint=tn(.04)); Z.block(x, y, .7); [Z.put(shr[int(r.integers(4))], x + .8 * cos(a), y + .8 * sin(a), sink=.03, yaw=r.uniform(0, 360), scale=r.uniform(.5, .95), tint=tn(.05)) for a in r.uniform(0, 6.28, 3)]
 Z.mark('mid', 'a/椰子と花の茂み', 45.4, 5.4, 4, 9, '岸の椰子、根もとに薄紅と白と菫の花')
 for q in np.r_[np.linspace(-7.4, -5.6, 4), np.linspace(5.6, 7.6, 4)]:
@@ -163,8 +163,8 @@ for i, (n, x, y, a) in enumerate((('stall_a', -7.4, -3.1, 0), ('stall_b', -3.9 -
 Z.mark('mid', 'b/門前の露店', *L2W(-7.4, -4.4), H(*L2W(-7.4, -4.4)) + 1.2, 7, '縞の日除けの果物と水差しの店')
 # 東の天幕と縄張り
 for i, (x, y, w, mt, a) in enumerate(((74, 9, 8, 'cloth_black', 20), (84, 19, 7, 'cloth_stripe', -30), (90, 4, 9, 'cloth_black', 75), (101, 15, 7, 'cloth_saffron', 10))):
-    if i < 3 or mt != 'cloth_black': n = pr(f'tent_{i}', tent(w, w * .8, 1.15, mt, i % 3) + join([tube([(sx * w * .32, 0, -.3), (sx * w * .32, 0, 2.3)], .05, 6, 'wood') for sx in (-1, 1)]), type='house')
-    Z.put(n, x, y, yaw=a, foot=2.); Z.block(x, y, w * .6); pile(['sack_0', 'crate', 'pot_0', 'bale', 'basket_c', 'cush_r'], x + w * .55, y - 2.4, 5, 1.2); who(['sit_a', 'sit_b', 'sit_c', 'stand_a'][i], x - 1.2, y - w * .55, yaw=r.uniform(-40, 40)); Z.put('brazier', x + .3, y - w * .62); Z.put('rug', x - .2, y - w * .30, yaw=a, sink=-.01)
+    if i < 3 or mt != 'cloth_black': n = pr(f'tent_{i}', tent(w, w * .8, 1.15, mt, i % 3, ['cloth_stripe', None, None, 'cloth_cream'][i]), type='house')
+    Z.put(n, x, y, yaw=a); Z.block(x, y, w * .6); pile(['sack_0', 'crate', 'pot_0', 'bale', 'basket_c', 'cush_r'], x + w * .55, y - 2.4, 5, 1.2); who(['sit_a', 'sit_b', 'sit_c', 'stand_a'][i], x - 1.2, y - w * .55, yaw=r.uniform(-40, 40)); Z.put('brazier', x + .3, y - w * .62); Z.put('rug', x - .2, y - w * .30, yaw=a, sink=-.01)
 for k in range(9): a = r.uniform(0, 6.28); x, y = 94 + 9 * cos(a) + r.normal(0, 3), 27 + 4 * sin(a); lay(['camel_sit', 'camel_bare', 'camel_sit', 'camel_stand'][k % 4], x, y, r.uniform(0, 360), .8, .02, e=.9, scale=r.uniform(.82, 1.08), tint=tn(.06), interact=dict(pos=(0, -2.2, 1.), action='pet')); Z.block(x, y, 1.5)
 Z.mark('mid', 'b/旅人の天幕', 74, 9, 4.5, 9, '黒い天幕と火のそばの人')
 # 宿の菜園: 泥の畔で仕切った畑
@@ -239,7 +239,7 @@ def scaffold(r, h=6.4, w=5.0):
     return join(q)
 pr('scaffold', scaffold(r), type='prop'); sx, sy = px + nn[0] * 2.2, py + nn[1] * 2.2; sg = H(sx, sy); Z.put('scaffold', sx, sy, sg, yaw=run(pt_)); who('point_a', sx + pt_[0] * .8, sy + pt_[1] * .8, t=-nn, z=sg + 4.31); who('carry_a', sx - pt_[0] * 1.2, sy - pt_[1] * 1.2, t=-nn, z=sg + 2.21); lx, ly = px + nn[0] * 3.5 + pt_[0] * 2., py + nn[1] * 3.5 + pt_[1] * 2.; Z.put('ladder', lx, ly, H(lx, ly) - .05, rot=(-14, 0, deg(math.atan2(-nn[1], -nn[0])) - 90)); Z.put('crate', lx + nn[0] * 1.2, ly + nn[1] * 1.2); pile(['sack_0', 'bucket', 'basket_c'], px + nn[0] * 4.6, py + nn[1] * 4.6, 5, 1.2); [lay(rub[i % 4], px + nn[0] * (5 + .3 * i) + pt_[0] * (i - 2), py + nn[1] * 5 + pt_[1] * (i - 2), i * 40, .8, 0., scale=.6) for i in range(5)]; Z.mark('mid', 'c/水道橋を直す足場', sx, sy, sg + 3, 8, '職人が足場で迫石を積み直す。日干し煉瓦の繕いあと'); Z.mark('trace', 'c/繕いの煉瓦', px, py, ga + 3, 5, '抜けたアーチを日干し煉瓦で塞いだ跡')
 cx, cy, ct = RD.at(150, 3.6); Z.put('cart_broken', cx, cy, yaw=run(ct)); who('sit_a', cx + 1.4, cy + 1.6, yaw=150); pile(['crate', 'sack_1', 'bale'], cx - 1.8, cy + .8, 4, .9); Z.mark('small', 'c/輪の外れた荷車', cx, cy, H(cx, cy) + .6, 4, '車輪を直す人')
-tx, ty = 36.5, 148.; Z.put('tent_1', tx, ty, yaw=30, foot=2.); Z.put('brazier', tx + 3, ty - 4.2); who('sit_b', tx + 1.8, ty - 4.6, yaw=70); camel('sit', tx - 5.4, ty - 2.2, yaw=20); Z.mark('mid', 'c/道ばたの天幕', tx, ty, H(tx, ty) + 1.4, 8, '夜を明かした旅人の天幕と火'); [Z.put('laundry_2', tx + 7.2, ty + 1.5, yaw=80)]
+tx, ty = 36.5, 148.; Z.put('tent_1', tx, ty, yaw=30); Z.put('brazier', tx + 3, ty - 4.2); who('sit_b', tx + 1.8, ty - 4.6, yaw=70); camel('sit', tx - 5.4, ty - 2.2, yaw=20); Z.mark('mid', 'c/道ばたの天幕', tx, ty, H(tx, ty) + 1.4, 8, '夜を明かした旅人の天幕と火'); [Z.put('laundry_2', tx + 7.2, ty + 1.5, yaw=80)]
 def milestone(r): return join([blocks([(0, 0, -.1), (0, 0, .25)], [(1.3, 1.3, .5), (.95, .95, .26)], r, .04, .01, 'rock_pale'), box(.62, .62, 2.6, .05, 'rock_pale', .36, .10), box(.60, .60, .26, .02, 'tile_turq').move(0, 0, 2.25), box(.76, .76, .16, .04, 'rock_pale').move(0, 0, 2.95), K.moon_finial(.75).move(0, 0, 3.1)] + [star(.16, .04).move(0, -.30, 1.7).rot('z', 90 * k) for k in range(4)])
 pr('milestone', milestone(r), type='prop'); [lay('milestone', *RD.at(q, -3.4)[:2], r.uniform(-10, 10), .2, .05) for q in (47, 175, 300, 420)]; mx, my = RD.at(47, -3.4)[:2]; Z.mark('small', 'c/月の道しるべ', mx, my, H(mx, my) + 1.5, 4, '都への里程を示す石柱')
 # 風下の吹きだまりが道を越える所

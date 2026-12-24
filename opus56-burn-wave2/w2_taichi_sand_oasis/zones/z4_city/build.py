@@ -216,11 +216,12 @@ for k, n, zs in ((0, 420, (-19, -4.5)), (1, 90, (-12, -6)), (2, 60, (-12, -6)), 
         CV.append((x, y, z)); put(f'cave{int(R.integers(7))}', x, y, z, out_yaw(p) + R.normal(0, 6), scale=R.uniform(.85, 1.1), tint=tint(R.uniform(-.03, .05), 1.3, 50)); nc += 1
 # 崖の足もとと稜の岩
 for i in range(5): Z.proto(f'rock{i}', K.rock(1., i + 3, 2, .4, .8, 'rock'), type=None)
-for k, n in ((0, 230), (1, 120), (2, 80), (3, 40)):
+for k, n in ((0, 420), (1, 260), (2, 160), (3, 80)):
     for _ in range(n):
         p = R.uniform(0, TAU); az = (90 - math.degrees(p)) % 360; r = cliff(k, p, LEV[k] - (R.uniform(9, 17) if k else R.uniform(12, 23)))
         if r is None or any(abs((az - q + 180) % 360 - 180) * PI / 180 * r < 11 for q in used[k]): continue
-        x, y = pol(p, r + R.uniform(-1, 2)); free(x, y, 1.5) and put(f'rock{int(R.integers(5))}', x, y, None, R.uniform(0, 360), scale=(R.uniform(1, 3.4), R.uniform(1, 2.6), R.uniform(1, 3.)), tint=tint(R.uniform(-.06, .03), 1.8, 38), sink=.5)
+        sc = (R.uniform(1, 3.4), R.uniform(1, 2.6), R.uniform(1.2, 3.)); x, y = pol(p, r + R.uniform(-1, 3)); q = np.linspace(0, TAU, 13); hh = rz(x + sc[0] * .8 * np.cos(q), y + sc[0] * .8 * np.sin(q))
+        if free(x, y, 1.5) and np.ptp(hh) < 1.1 * sc[2]: put(f'rock{int(R.integers(5))}', x, y, float(hh.min()) + .15 * sc[2], R.uniform(0, 360), scale=sc, tint=tint(R.uniform(-.06, .03), 1.8, 38))
 # ================================================================ 7. 小物・木・布・人
 TYPED = dict(cart=H.cart, well=H.well, lamppost=H.lamppost, rugs=H.rugs, firepit=H.firepit, trough=H.trough, hay=H.hay, bricks=H.bricks, boat=H.boat)
 for n, f in TYPED.items(): Z.proto(n, f(), type={'well': 'water', 'trough': 'water', 'lamppost': 'lamp', 'firepit': 'lamp'}.get(n, 'prop'))
@@ -310,7 +311,7 @@ for i in range(1, 13):
     if i % 2 == 0: gst(['p_lead', 'p_walk1', 'p_walk2'][i // 2 % 3], X[i] + 1.7 * math.cos(math.radians(yw + 60)), Y[i] + 1.7 * math.sin(math.radians(yw + 60)), yw_c)
     putn('rut', X[i], Y[i], yw, 3.4, -.02, .4, scale=(1.1, .7, .8))
 q = np.array(pol(GP, rg + run + 26)); pn = np.array([-math.sin(GP), math.cos(GP)])
-for i, (s, t) in enumerate(((20, 2), (31, 12), (-19, 4), (-30, 15), (27, 26), (-22, 28))): x, y = q + pn * s + np.array([math.cos(GP), math.sin(GP)]) * t; put(f'tent{i%2}', x, y, None, out_yaw(GP) + (90 if s < 0 else -90) + R.normal(0, 12), foot=2.5, scale=R.uniform(1., 1.4)); put('firepit', x - np.sign(s) * pn[0] * 5, y - np.sign(s) * pn[1] * 5); put('camel_s', x + 1.5, y - 6, None, R.uniform(0, 360)); gst(['p_sit', 'p_stand', 'p_carry'][i % 3], x - np.sign(s) * pn[0] * 6.5, y - np.sign(s) * pn[1] * 6.5 + 1, R.uniform(0, 360)); put(['crates0', 'pots', 'hay', 'cart'][i % 4], x + 3.4, y + 2.6, None, 30 * i)
+for i, (s, t) in enumerate(((20, 2), (31, 12), (-19, 4), (-30, 15), (27, 26), (-22, 28))): x, y = q + pn * s + np.array([math.cos(GP), math.sin(GP)]) * t; put(f'tent{i%2}', x, y, None, out_yaw(GP) + (90 if s < 0 else -90) + R.normal(0, 12), foot=2.5, scale=R.uniform(1., 1.4)); put('firepit', x - np.sign(s) * pn[0] * 5, y - np.sign(s) * pn[1] * 5); putn('camel_s', x + 1.5, y - 6, R.uniform(0, 360), .8); gst(['p_sit', 'p_stand', 'p_carry'][i % 3], x - np.sign(s) * pn[0] * 6.5, y - np.sign(s) * pn[1] * 6.5 + 1, R.uniform(0, 360)); put(['crates0', 'pots', 'hay', 'cart'][i % 4], x + 3.4, y + 2.6, None, 30 * i)
 wx, wy = q + pn * 9; put('well', wx, wy); put('trough', wx + 3, wy - 1, None, 20); put('camel_d', wx + 3, wy - 3.4, None, 200); gst('p_carryh', wx - 2.2, wy, 90)
 gm = lambda lx, ly: loc(gx0, gy0, out_yaw(GP), lx, ly)
 for sg in (-1, 1): gst('p_guard', *gm(sg * 5.6, -5.4), out_yaw(GP) + sg * 8); gst('p_guard', *loc(glx, gly, out_yaw(GP), sg * 4.4, -3.2), out_yaw(GP))

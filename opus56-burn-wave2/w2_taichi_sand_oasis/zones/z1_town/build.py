@@ -5,9 +5,12 @@ from core import terrain as TR
 from core.kit import Mesh, join, box, tube, lathe, cyl
 from core.oklch import oklch
 from core.zone import Zone, tint
-from render.shots import sight
+from render.shots import sight as _sight
 from zones.z1_town import arch as A, houses as H, props as P, marks as M
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 20; Z = Zone('z1_town', seed=SEED); r = Z.r; T = Z.T; hgt = lambda x, y: T.height(x, y); LOG = []; rad, deg = math.radians, math.degrees
+def sight(x, y):
+    """頂の上限: 都の見える筋（共通の規則）に加え、全景から楼閣の胴と外階段が見えるよう、その手前の家並みを低く抑える"""
+    x, y = np.asarray(x, float), np.asarray(y, float); a = np.degrees(np.arctan2(x - 3, y + 61)); return np.where((a > -19.2) & (a < -9.4) & (y < 24), np.minimum(_sight(x, y), 8.3), _sight(x, y))
 def zone(x, y): return 'b' if y < 2 or (y < 16 and x > -6) and not (x > 8 and y > 5) else ('a' if x < 1 and y < 40 else 'c')
 def face(dx, dy): return deg(math.atan2(dx, -dy))  # 正面(-y)を (dx,dy) へ向ける yaw
 def world(x, y, yaw, u, v): c, s = math.cos(rad(yaw)), math.sin(rad(yaw)); return x + u * c - v * s, y + u * s + v * c
@@ -66,7 +69,7 @@ def put_bath():
 def put_north():
     x, y = NG; yaw = 176.; zf = float(hgt(x, y)) + .05; b = M.north_gate(ground_fn(x, y, yaw, zf), SEED); Z.proto('north_gate', b.mesh(.012), type='building', parts=b.parts); Z.put('north_gate', x, y, zf, yaw, label='north_gate'); log('mid', '北の門', x, y, zf + 3, 9, '都への道の始まり', 'c')
 # ---- 家 ----
-WALLS = (['adobe'] * 8 + ['adobe_pale'] * 5 + ['adobe_dark'] * 2 + ['plaster'] * 4 + ['plaster_rose'] * 3 + ['plaster_sky'] * 2 + ['plaster_lilac'] * 2 + ['plaster_saffron'])
+WALLS = (['adobe'] * 8 + ['adobe_pale'] * 5 + ['adobe_dark'] + ['plaster'] * 4 + ['plaster_rose'] * 3 + ['plaster_sky'] * 2 + ['plaster_lilac'] * 2 + ['plaster_saffron'])
 HOUSES = []
 def try_house(x, y, yaw, w, d, tall=False):
     q = (x, y, yaw, w / 2, d / 2)

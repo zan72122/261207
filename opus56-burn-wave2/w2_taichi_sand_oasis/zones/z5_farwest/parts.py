@@ -211,19 +211,20 @@ def pond(H, cx, cy, r, seed=0, nt=48):
     """池: 不定形の岸と、下手がわの低い堤。水面の網・岸の網・水位・岸の半径関数を返す"""
     g = np.random.default_rng(seed); p = g.uniform(0, 6.28, 4); rho = lambda t: r * (1 + .17 * np.sin(2 * t + p[0]) + .09 * np.sin(3 * t + p[1]) + .04 * np.sin(5 * t + p[2])); t = np.linspace(0, 2 * PI, nt, endpoint=False); q = np.linspace(0, 1.02, 7)[:, None]; zw = float(H(cx + q * rho(t) * np.cos(t), cy + q * rho(t) * np.sin(t)).max()) + .04; rows, T = [], []
     for k, up, tn in ((.80, -.9, -.6), (.93, -.35, -.6), (1.0, .0, -.55), (1.03, .10, -.40), (1.09, .24, -.18), (1.18, .26, -.05), (1.32, None, 0), (1.5, None, 0), (1.72, None, 0), (2.0, None, 0)):
-        R = rho(t) * k; X, Y = cx + R * np.cos(t), cy + R * np.sin(t); e = 0 if up is not None else ((k - 1.18) / .82); z = zw + up if up is not None else (zw + .26) * (1 - e * e * (3 - 2 * e)) + (H(X, Y) - .3) * e * e * (3 - 2 * e); rows.append(np.c_[X - cx, Y - cy, np.broadcast_to(z, R.shape) - zw]); T.append(np.full(nt, tn))
+        R = rho(t) * k * (1 + (.10 * np.sin(4 * t + p[3]) + .06 * np.sin(7 * t + p[0])) * max(0, k - 1.25)); X, Y = cx + R * np.cos(t), cy + R * np.sin(t); e = 0 if up is not None else ((k - 1.18) / .82); z = zw + up if up is not None else (zw + .26) * (1 - e * e * (3 - 2 * e)) + (H(X, Y) - .3) * e * e * (3 - 2 * e); rows.append(np.c_[X - cx, Y - cy, np.broadcast_to(z, R.shape) - zw]); T.append(np.full(nt, tn))
     bank = grid(np.stack(rows), wrapv=True, flip=False, mat='sand_pile'); bank.T = np.concatenate(T).astype('f4'); w = K.poly(np.c_[rho(t) * 1.015 * np.cos(t), rho(t) * 1.015 * np.sin(t)], (), 0., mat='pool'); return w, bank, zw, rho
 def strip(H, path, prof, mat='sand_pile', tn=None):
     """道筋に沿って地面へ垂らす帯（轍・あぜ・踏み跡）。prof=[(横, 地面からの高さ)]"""
     p = np.asarray(path, float); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; n = np.c_[-d[:, 1], d[:, 0]]; q = np.asarray(prof, float); X, Y = p[:, None, 0] + n[:, None, 0] * q[None, :, 0], p[:, None, 1] + n[:, None, 1] * q[None, :, 0]; z0 = float(H(p[0, 0], p[0, 1])); e = np.ones(len(p)); e[0] = e[-1] = 0; Zz = H(X, Y) + q[None, :, 1] * e[:, None] - .04 * (1 - e[:, None]); m = grid(np.stack([X - p[0, 0], Y - p[0, 1], Zz - z0], -1), mat=mat); m.T = np.tile(np.asarray(tn if tn is not None else np.zeros(len(q)), 'f4'), len(p)); return m, (p[0, 0], p[0, 1], z0)
-def spire(seed, r, H, down=26., nt=64, mat='rock_red'):
-    """岩の塔: 大小三本が裾でつながる。硬い層が張り出し、頂へ細り、わずかに傾く"""
-    g = np.random.default_rng(seed); o = []
-    for k, (hk, rk) in enumerate(((1., 1.), (g.uniform(.5, .66), .72), (g.uniform(.26, .4), .62))):
-        h, rr = H * hk, r * rk; a = g.uniform(0, 6.28); cx, cy = (0, 0) if k == 0 else (r * 1.25 * math.cos(a), r * 1.25 * math.sin(a)); t = np.linspace(0, 2 * PI, nt, endpoint=False); p = g.uniform(0, 6.28, 8); la = g.uniform(0, 6.28); ln = g.uniform(.10, .30) * rr; base = 1 + .13 * np.sin(2 * t + p[0]) + .09 * np.sin(3 * t + p[1]); fl = .10 * np.abs(np.sin(4.5 * t + p[2])) + .05 * np.abs(np.sin(9.5 * t + p[3])) + .02 * np.sin(23 * t + p[4]); zz = np.r_[np.linspace(-down, 0, 5)[:-1], h * np.linspace(0, 1, 34)]; rows = []; hl = np.sort(g.uniform(.12, .94, 5)); wl = g.uniform(.025, .05, 5); am = g.uniform(.05, .15, 5)
-        for z in zz:
-            u = np.clip(z / h, 0, 1); led = float((am * np.exp(-((u - hl) / wl) ** 2)).sum()); nar = 1 - .50 * u ** 1.15 + .95 * (1 - u) ** 5 + led + (0 if z > 0 else -z / down * .9); cap = math.sqrt(max(1 - max(0, (u - .90) / .10) ** 2, 1e-6)); R = rr * base * nar * cap * (1 - fl * (1.3 - .6 * u) + .02 * np.sin(9 * t + 14 * u + p[5])); rows.append(np.c_[cx + R * np.cos(t) + ln * u ** 1.5 * math.cos(la), cy + R * np.sin(t) + ln * u ** 1.5 * math.sin(la), np.full(nt, z) + (.012 * h * np.sin(3 * t + p[6]) * (1 - cap * 0) if 0 < u < .9 else 0)])
-        o.append(K.wobble(grid(np.stack(rows), wrapv=True, flip=True, mat=mat), .7, .13, seed + k))
+def spire(seed, r, H, down=26., mat='rock_red'):
+    """岩の塔: 角ばった柱が背びれのように並び、同じ硬い層で段がそろう。頂は割れて平ら、裾は崖錐"""
+    g = np.random.default_rng(seed); n = 7; hs = np.array([.40, .66, .90, 1., .80, .58, .30]) * g.uniform(.86, 1.1, 7); hs[3] = 1.; hs = hs[::-1] if g.random() < .5 else hs; hl = np.sort(g.uniform(.16, .92, 6)) * H; am = g.uniform(.04, .13, 6); o = []; nt = 64; t = np.linspace(0, 2 * PI, nt, endpoint=False); p = g.uniform(0, 6.28, 5); rows = []
+    for z, k in ((-down, 2.6), (-down * .4, 2.0), (0, 1.62), (.07 * H, 1.30), (.15 * H, 1.06), (.22 * H, .88), (.27 * H, .70), (.28 * H, .0004)): f = 1 + .10 * np.sin(3 * t + p[0]) + .09 * np.abs(np.sin(6.5 * t + p[1])) + .04 * np.sin(17 * t + p[2]); rows.append(np.c_[r * 2.9 * k * f * np.cos(t), r * 1.7 * k * f * np.sin(t), np.full(nt, z)])
+    o.append(grid(np.stack(rows), wrapv=True, flip=True, mat=mat))
+    for i in range(n):
+        h = H * hs[i]; m = int(g.integers(5, 8)); a = np.sort((np.arange(m) + g.uniform(-.28, .28, m)) / m * 2 * PI); c = np.c_[np.cos(a), np.sin(a) * 1.15] * g.uniform(.86, 1.2, (m, 1)) * r * g.uniform(.60, .80); q = np.concatenate([c[k] + (c[(k + 1) % m] - c[k]) * np.array([.05, .35, .65, .95])[:, None] * 1. for k in range(m)]); x0, y0 = (i - 3) * r * .72, g.uniform(-.3, .3) * r; tl = g.uniform(-.22, .22, 2); zz = np.r_[-4, np.linspace(.1 * H, h, 20)]; rows = []
+        for z in zz: led = float((am * np.exp(-np.clip((z - hl) / (.05 * H), -9, 0) ** 2 * 4) * (z < hl) + am * .15 * (z >= hl) * np.exp(-((z - hl) / (.02 * H)) ** 2)).sum()); k = 1.10 - .26 * z / H + led; e = g.normal(0, .025, len(q))[:, None]; rows.append(np.c_[q * (k + e) + [x0, y0], z + (q @ tl) * max(z / h, 0) ** 8 + 0])
+        top = rows[-1]; rows += [np.c_[(top[:, :2] - [x0, y0]) * .90 + [x0, y0], top[:, 2] + .5], np.c_[(top[:, :2] - [x0, y0]) * .001 + [x0, y0], np.full(len(q), h + .5)]]; o.append(grid(np.stack(rows), wrapv=True, flip=True, mat=mat).tint(float(g.normal(0, .06))))
     return join(o)
 def badgir(w, h, mat):
     """風採り塔: 詰まった胴と、上の三分の一だけの縦の口、庇と小さな冠"""

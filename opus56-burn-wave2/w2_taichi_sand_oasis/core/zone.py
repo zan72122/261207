@@ -9,7 +9,7 @@ def tint(L=0., C=1., H=0.):
     a = oklch(np.clip(.80 + L, .2, .97), .06 * abs(C - 1) + .004, H); b = oklch(.80, .004, H); return tuple(float(x) for x in a / b)
 class Zone:
     def __init__(s, name, seed=1):
-        s.name, s.seed, s.r = name, seed, np.random.default_rng(seed); s.T = TR.load(); s.protos, s.place, s.sems, s.quota, s.count = {}, {}, [], [], {}; s.occ = []
+        s.name, s.seed, s.r = name, seed, np.random.default_rng(seed); s.T = TR.load(); s.protos, s.place, s.sems, s.quota, s.count = {}, {}, [], [], {}; s.occ = []; s.struct = []
     # --- 原型 ---
     def proto(s, name, mesh, type=None, parts=(), coll='box', lod_far=None):
         """原型を登録。type があれば置くたびに意味マップへ1件＋parts の件数が載る。
@@ -24,7 +24,7 @@ class Zone:
             z -= sink
         sc = (scale,) * 3 if np.isscalar(scale) else tuple(scale); r = rot if rot is not None else (0, 0, yaw); s.place[name].append((float(x), float(y), float(z), *[math.radians(q) for q in r], *map(float, sc), *map(float, tint))); p = s.protos[name]
         if p['type']:
-            k = s.count.get(name, 0); s.count[name] = k + 1; sid = f"{s.name}.{label or name + '_%03d' % k}"; lo, hi = p['mesh'].bounds(); s._emit(sid, p['type'], lo, hi, (x, y, z), r, sc, None, interact, p['coll'])
+            k = s.count.get(name, 0); s.count[name] = k + 1; sid = f"{s.name}.{label or name + '_%03d' % k}"; s.struct.append((name, len(s.place[name]) - 1, sid, len(p['parts']))); lo, hi = p['mesh'].bounds(); s._emit(sid, p['type'], lo, hi, (x, y, z), r, sc, None, interact, p['coll'])
             for q in p['parts']: sz = np.array([q['size'][0], q['size'][2], q['size'][1]]) / 2; c = np.array(q['pos'], float); s._emit(f"{sid}.{q['name']}", q['type'], c - sz, c + sz, (x, y, z), r, sc, q.get('movable'), q.get('interact'), q.get('coll', 'box'), q.get('yaw', 0))
         return z
     def _R(s, r): a, b, c = [math.radians(q) for q in r]; ca, sa, cb, sb, cc, sc = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c); return np.array([[cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa], [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa], [-sb, cb * sa, cb * ca]])
@@ -81,6 +81,6 @@ class Zone:
             m = p['mesh']; 
             if not s.place[n]: continue
             A[n + '|P'], A[n + '|F'], A[n + '|M'], A[n + '|T'], A[n + '|X'] = m.P.astype('f4'), m.F.astype('i4'), m.M.astype('i2'), m.T.astype('f2'), np.array(s.place[n], np.float64).astype('f4'); info[n] = m.names
-        np.savez_compressed(os.path.join(d, 'geo.tmp.npz'), **A); os.replace(os.path.join(d, 'geo.tmp.npz'), os.path.join(d, 'geo.npz')); np.savez_compressed(os.path.join(d, 'place.npz'), **{k[:-2]: v for k, v in A.items() if k.endswith('|X')}); json.dump(info, open(os.path.join(d, 'mats.json'), 'w')); json.dump(s.sems, open(os.path.join(d, 'sem.json'), 'w'), ensure_ascii=False); ids = [q['id'] for q in s.sems]; assert len(ids) == len(set(ids)), '意味マップの id が重複'
+        np.savez_compressed(os.path.join(d, 'geo.tmp.npz'), **A); os.replace(os.path.join(d, 'geo.tmp.npz'), os.path.join(d, 'geo.npz')); np.savez_compressed(os.path.join(d, 'place.npz'), **{k[:-2]: v for k, v in A.items() if k.endswith('|X')}); json.dump(info, open(os.path.join(d, 'mats.json'), 'w')); json.dump(s.sems, open(os.path.join(d, 'sem.json'), 'w'), ensure_ascii=False); json.dump(s.struct, open(os.path.join(d, 'list.json'), 'w'), ensure_ascii=False); ids = [q['id'] for q in s.sems]; assert len(ids) == len(set(ids)), '意味マップの id が重複'
         c = {k: sum(q['kind'] == k for q in s.quota) for k in ('landmark', 'mid', 'small', 'trace', 'story')}; st = dict(zone=s.name, seed=s.seed, protos=len(info), instances=int(sum(len(s.place[n]) for n in info)), unique_tris=int(sum(s.protos[n]['mesh'].ntri() for n in info)), total_tris=int(sum(s.protos[n]['mesh'].ntri() * len(s.place[n]) for n in info)), sem_expected=int(sum(len(s.place[n]) * (1 + len(s.protos[n]['parts'])) for n in info if s.protos[n]['type'])), sem=len(s.sems), quota=c)
         json.dump(dict(stats=st, quota=s.quota), open(os.path.join(d, 'info.json'), 'w'), ensure_ascii=False, indent=1); print(json.dumps(st, ensure_ascii=False)); return st

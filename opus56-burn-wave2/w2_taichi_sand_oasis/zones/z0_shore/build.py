@@ -63,7 +63,7 @@ def crescent(R=.62, t=.17):
     """欠けた石の三日月。外弧と内弧のあいだを厚みのある石にして、面に浅い月の輪を彫る"""
     a = np.radians(np.linspace(62, 298, 44)); o = np.stack([R * np.cos(a), R * np.sin(a)], 1); b = np.radians(np.linspace(292, 68, 40)); q = np.stack([.24 * R + .80 * R * np.cos(b), .80 * R * np.sin(b)], 1); m = K.extrude(np.r_[o, q], t, (), 'rock_pale').move(0, 0, -t / 2)
     for s in (-1, 1): m = m + K.tube([(.93 * R * math.cos(x), .93 * R * math.sin(x), s * t / 2) for x in np.radians(np.linspace(78, 282, 60))], .013, 6, 'gold') + sum((K.lathe([(0, 0), (.032, 0), (.026, .014), (0, .018)], 12, 'tile_turq').rot('x', 0 if s > 0 else 180).move(.84 * R * math.cos(x) - .03, .80 * R * math.sin(x), s * t / 2) for x in np.radians(np.linspace(110, 250, 9))), K.Mesh())
-    return m.rot('x', 90).rot('y', 18)
+    return m.rot('x', 90).rot('y', -64)
 def rubble(seed, n=9, R=.8): q = np.random.default_rng(seed); return sum((K.rock(q.uniform(.03, .13), int(q.integers(999)), 2, mat='rock_pale').move(q.normal(0, R * .45), q.normal(0, R * .45), q.uniform(-.02, .01)) for _ in range(n)), K.Mesh())
 def desert_rose(seed, n=34, R=.17):
     q = np.random.default_rng(seed); m = K.Mesh()
@@ -82,9 +82,9 @@ def waypost(seed):
 Z.proto('moonstone', crescent(), type='prop'); Z.proto('rubble0', rubble(1)); Z.proto('rubble1', rubble(2, 14, 1.1)); Z.proto('jar', broken_jar(), type='prop')
 for i in range(3): Z.proto(f'rose{i}', desert_rose(50 + i)); Z.proto(f'way{i}', waypost(70 + i), type='prop')
 def small(p, name, x, y, tag, r=1.6, **k): Z.put(p, x, y, **k); Z.block(x, y, .7); Z.mark('small', tag + name, x, y, r=r)
-small('moonstone', '砂に埋もれた月の石', 7.6, -43.4, 'a/', yaw=24, sink=.22); Z.put('rubble1', 7.7, -43.2, yaw=40, sink=.01); small('jar', '割れた壺', 10.6, -41.6, 'a/', yaw=150, sink=.11, r=1.2)
+small('moonstone', '砂に埋もれた月の石', 7.6, -43.4, 'a/', yaw=24, sink=-.26); Z.put('rubble1', 7.7, -43.2, yaw=40, sink=.01); small('jar', '割れた壺', 10.6, -41.6, 'a/', yaw=150, sink=.11, r=1.2)
 small('rose0', '砂漠のバラ', 4.2, -43.6, 'a/', yaw=10, sink=.03, r=.8, scale=1.25); Z.put('rose1', 4.62, -43.85, yaw=80, sink=.02); Z.put('rose2', 3.9, -44.0, yaw=200, sink=.02, scale=.8); small('rose1', '砂漠のバラ', -11.2, -42.0, 'b/', yaw=30, sink=.03, r=.8, scale=1.3); Z.put('rose2', -11.6, -42.3, yaw=120, sink=.02)
-small('way0', '布を結んだ道しるべ1', .4, -49.4, 'a/', yaw=35); small('way1', '布を結んだ道しるべ2', -9.5, -45.4, 'b/', yaw=25); small('way2', '布を結んだ道しるべ3', -3.0, -41.6, 'b/', yaw=15); Z.put('rubble0', 11.0, -41.2, yaw=10, sink=.01)
+small('way0', '布を結んだ道しるべ1', -.6, -46.6, 'a/', yaw=35); small('way1', '布を結んだ道しるべ2', -9.5, -45.4, 'b/', yaw=25); small('way2', '布を結んだ道しるべ3', -3.0, -41.6, 'b/', yaw=15); Z.put('rubble0', 11.0, -41.2, yaw=10, sink=.01)
 # --- 岸の草花 ---
 for i in range(5): Z.proto(f'reed{i}', K.tuft(1.0 + .22 * i, i, 30 + 5 * i, .30, 'reed', .013, .42)); Z.proto(f'grass{i}', K.tuft(.30 + .06 * i, 20 + i, 26, .45, 'grass_dry' if i % 2 else 'leaf_silver', .006, .7))
 for i, fl in enumerate(('flower_pink', 'flower_white', 'flower_violet', 'flower_pink')): Z.proto(f'bush{i}', K.shrub(.30 + .05 * i, 40 + i, 80, 'leaf_green' if i != 1 else 'leaf_silver', fl))
