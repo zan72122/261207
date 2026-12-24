@@ -33,7 +33,7 @@ template<class HF> Count plants(Scene&S,HF&&H){
 // The living things against each other. Four rules, each checked for every free-standing growth outside the gardens laid out by hand:
 //  float  – something must be under the foot;   rock – the upper half of a sponge, lettuce, soft coral or plate must not end inside a rock;
 //  pierce – nothing may stand through a plate;   swallow – of two solid bodies that grow into one another the smaller one goes.
-struct Bodies{size_t seen=0,floating=0,sunk=0,rock=0,pierced=0,smaller=0,swallowed=0,twins=0;};
+struct Bodies{size_t seen=0,floating=0,sunk=0,crossed=0,rock=0,pierced=0,smaller=0,swallowed=0,twins=0;};
 template<class HF> Bodies bodies(Scene&S,const std::vector<int>&twin,HF&&H){
   size_t nO=S.objs.size();enum{NO,TABLE,TUBES,LETTUCE,SOFT,ANEM,BRAIN,FAN,STAG};static const std::pair<const char*,int> K[]={{"table|",TABLE},{"tubes|",TUBES},{"lettuce|",LETTUCE},{"softtree|",SOFT},{"anemone|",ANEM},{"brain|",BRAIN},{"fan|",FAN},{"staghorn|",STAG}};
   std::vector<int> kind(nO,NO);std::vector<Box> bx(nO);std::vector<std::vector<vec3>> tip(nO);std::vector<char> rockMat(S.mats.size());for(size_t i=0;i<S.mats.size();i++)rockMat[i]=S.mats[i].name.find("rock")!=std::string::npos;
@@ -78,6 +78,9 @@ template<class HF> Bodies bodies(Scene&S,const std::vector<int>&twin,HF&&H){
     for(size_t i=0;i<down.size();i++)S.insts[i].x.t=S.insts[i].x.t+down[i];for(size_t i=0;i<size.size();i++)if(size[i]<1){auto&x=S.insts[i].x;x.c0=x.c0*size[i];x.c1=x.c1*size[i];x.c2=x.c2*size[i];}
     if(logF)printf("fit plates on eaves %zu\n",ea);if(logF)for(int k=1;k<9;k++)printf("fit %s float %zu rock %zu\n",K[k-1].first,floatBy[k],goneBy[k]);
     C.seen=n;C.floating=fl;C.sunk=sk;C.rock=ro;C.pierced=pi;C.smaller=sm;C.twins=tw;}
+  // plates that were let down or made smaller now lie at other heights than their neighbours: compare all of them once more, with room for the thickness of a rim
+  {std::vector<plates::P> pl;for(size_t i=0;i<S.insts.size();i++){auto&I=S.insts[i];if(dead[i]||garden(I.x.pt(vec3(0))))continue;auto&O=S.objs[I.obj];if(kind[I.obj]==TABLE){float r,h;plates::dims(O.name,r,h);pl.push_back(plates::make((int)i,-1,I.x,r,h));}else if(O.plX.size()&&twin[I.obj]>=0&&!sw[i])for(size_t k=0;k<O.plX.size();k++)pl.push_back(plates::make((int)k,(int)i,I.x*O.plX[k],O.plRH[k].x,O.plRH[k].y));}
+    C.crossed=plates::cross(pl,[&](const plates::P&a){if(a.own<0)dead[a.i]=1;else sw[a.own]=1;},[&](const plates::P&a){return a.own<0?dead[a.i]!=0:sw[a.own]!=0;},.035f);}
   // swallow: solid bodies are entered in a grid by size, the large ones first
   struct E{int i;vec3 c;Xf inv;vec3 r;float R;bool solid;};std::vector<E> v;for(size_t i=0;i<S.insts.size();i++){auto&I=S.insts[i];int k=kind[I.obj];if(!k||dead[i]||!bx[I.obj].ok)continue;vec3 f=I.x.pt(vec3(0));if(garden(f))continue;auto&B=bx[I.obj];vec3 m=(B.lo+B.hi)*.5f,r=(B.hi-B.lo)*.5f;v.push_back({(int)i,I.x.pt(m),xfInv(I.x),r,std::max(r.x*length(I.x.c0),std::max(r.y*length(I.x.c1),r.z*length(I.x.c2))),k==TUBES||k==BRAIN||k==LETTUCE||k==SOFT});}
   std::sort(v.begin(),v.end(),[](const E&a,const E&b){return a.R!=b.R?a.R>b.R:a.i<b.i;});const float G=2.f;std::unordered_map<int64_t,std::vector<int>> grid;auto key=[](int x,int y,int z){return ((int64_t)(x+100000)<<42)^((int64_t)(y+100000)<<21)^(int64_t)(z+100000);};
