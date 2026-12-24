@@ -190,9 +190,10 @@ sweep(G,base+upv*.0050,.0016,*jh(90),[0,.5,0,0],7); sweep(G,base+upv*.0082,.0008
 for k,(w_,h_) in enumerate([(.062,.040),(.062,.024),(.062,.014)]):
     for s in ((0,) if k==0 else (1,-1)):
         c_u=.5+s*(.155 if k==1 else .30); u=np.linspace(c_u-.085,c_u+.085,48); s_=np.linspace(-1,1,48); hh=h_*(1-np.abs(s_)**1.7)*(1+.25*np.exp(-(s_/.18)**2)); uu=np.clip(u*1.,0,1)*89; b_=np.stack([np.interp(uu,np.arange(90),base[:,j]) for j in range(3)],1); pt=b_+upv*(hh+.004)[:,None]; sweep(G,pt,.0011,*jh(48),[0,.5,0,0],6)
-        for sd_ in (1,-1): # 内側の渦
-            h=np.linspace(0,1,26); th=h*4.6; r_=.0085*(1-.55*h)*(h_/.034+.25); cx_=np.interp((c_u+sd_*.034)*89,np.arange(90),base[:,0]),np.interp((c_u+sd_*.034)*89,np.arange(90),base[:,1]),np.interp((c_u+sd_*.034)*89,np.arange(90),base[:,2]); tx=base[min(89,int(c_u*89)+3)]-base[max(0,int(c_u*89)-3)]; tx/=np.linalg.norm(tx); sp_=np.array(cx_)+upv*(.004+h_*.34)+tx*(sd_*r_*np.cos(th))[:,None]+upv*(r_*np.sin(th))[:,None]; sweep(G,sp_,.0008*(1-.4*h),*jh(26),[0,.5,0,0],5)
-        c_=b_[24]+upv*(.004+hh[24]+.0045); gem(G,c_,np.array([c_[0]*4,.15,1.]),.0058 if k==0 else .0040 if k==1 else .0030,1.5,hd,None,.0 if k==0 else .35); gem(G,b_[24]+upv*(.004+h_*.42)+np.array([0,0,.0015]),np.array([c_[0]*4,.15,1.]),.0040 if k==0 else .0026,1.25,hd,None,.7)
+        i0=int(c_u*89); tx=base[min(89,i0+3)]-base[max(0,i0-3)]; tx/=np.linalg.norm(tx); H_=h_*.62; th=np.linspace(0,2*np.pi,40) # 内側: 台輪から生えて台輪へ戻る、しずく形の輪を3枚。どの線も必ず金具につながる（宙で切れる端を作らない）
+        for tl,hs,rx in ((0.,1.,.0088),(.72,.70,.0058),(-.72,.70,.0058)):
+            o_=np.array([np.interp(c_u*89+np.sign(tl)*2.2*(h_/.040)**.5,np.arange(90),base[:,q]) for q in range(3)])+upv*.0052; m_=(h_/.040)**.55; X_=rx*m_*np.sin(th)*np.sin(th/2)*1.15; Y_=H_*hs*(1-np.cos(th))/2; ct,st=np.cos(tl),np.sin(tl); sweep(G,o_+tx*(X_*ct+Y_*st)[:,None]+upv*(Y_*ct-X_*st)[:,None],.00075,*jh(40),[0,.5,0,0],5)
+        c_=b_[24]+upv*(.004+hh[24]+.0045); gem(G,c_,np.array([c_[0]*4,.15,1.]),.0058 if k==0 else .0040 if k==1 else .0030,1.5,hd,None,.0 if k==0 else .35); gem(G,b_[24]+upv*(.0052+H_*.62)+np.array([0,0,.0008]),np.array([c_[0]*4,.15,1.]),.0040 if k==0 else .0026,1.25,hd,None,.7)
 out['gold']=fin(G); out['trim']=fin(F); print('gold',len(out['gold']['p']),'trim',len(out['trim']['p']))
 # --- スカートの布（初期形は実行時と同じWASMで落ち着かせる）
 C_,R_=128,30; H=float(waist[:,1].mean()); Ltot=H-.004+.045; rv=Ltot/(R_-1); wp=smoothp(resample(waist,C_,True),2,True); th=np.arctan2(wp[:,0]-cen[0],wp[:,2]-cen[2]); o=np.argsort(th); wp=wp[o]; th=th[o]; th=np.linspace(-np.pi,np.pi,C_+1)[:-1]+np.pi/C_; 

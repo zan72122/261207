@@ -247,7 +247,7 @@ def tuck(L,K): # 束が隣の束や芯の下へもぐる所は、板のまま切
     T=KD(S); D=np.full(m,9.)
     for c in range(0,m,4000):
         ii=np.arange(c,min(m,c+4000)); nb=T.query_ball_point(S[ii],.0095); I=np.repeat(ii,[len(x) for x in nb]); J=np.concatenate([np.asarray(x,int) for x in nb]); k=rid[I]!=rid[J]; I=I[k];J=J[k]; e=S[I]-S[J]; al=(e*t[J]).sum(1); h=(e*n[I]).sum(1); lt=np.linalg.norm(e-t[J]*al[:,None]-n[I]*h[:,None],axis=1); ok=(np.abs(al)<st[J]*.55+.0004)&(lt<w[J]*.85)&((n[I]*n[J]).sum(1)>.3)&(np.abs((t[I]*t[J]).sum(1))>.55); np.minimum.at(D,I[ok],(h+bias[I]-bias[J])[ok])
-    Q=KD(K['p']); dd,q=Q.query(S,k=4); hc=((S[:,None]-K['p'][q])*K['n'][q]).sum(2).mean(1); D=np.minimum(D,np.where(dd[:,0]<.006,hc+bias,9.))
+    Q=KD(K['p'][:NCORE]); dd,q=Q.query(S,k=4); hc=((S[:,None]-K['p'][q])*K['n'][q]).sum(2).mean(1); D=np.minimum(D,np.where(dd[:,0]<.006,hc+bias,9.))
     s=np.ones(m); cov=D<.0004; idx=np.arange(m); g=np.full(m,99.); l=-999; lr=-1
     for i in range(m):
         if rid[i]!=lr: l=-999; lr=rid[i]
