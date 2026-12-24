@@ -137,7 +137,10 @@ def sky(strength=1.0, sun=1.0):
     for r in (away, tow): t.links.new(sq.outputs[0], r.inputs[0])
     dot = n('VectorMath'); dot.operation = 'DOT_PRODUCT'; t.links.new(tc.outputs['Generated'], dot.inputs[0]); dot.inputs[1].default_value = L; mr = n('MapRange'); mr.interpolation_type = 'SMOOTHERSTEP'; t.links.new(dot.outputs['Value'], mr.inputs[0]); mr.inputs[1].default_value = -.35; mr.inputs[2].default_value = 1.0
     mx = n('Mix'); mx.data_type = 'RGBA'; t.links.new(mr.outputs[0], mx.inputs[0]); t.links.new(away.outputs[0], mx.inputs[6]); t.links.new(tow.outputs[0], mx.inputs[7])
-    gl = n('MapRange'); gl.interpolation_type = 'SMOOTHERSTEP'; t.links.new(dot.outputs['Value'], gl.inputs[0]); gl.inputs[1].default_value = .86; gl.inputs[2].default_value = 1.0; gm = n('Mix'); gm.data_type = 'RGBA'; gm.blend_type = 'ADD'; t.links.new(gl.outputs[0], gm.inputs[0]); t.links.new(mx.outputs[2], gm.inputs[6]); gm.inputs[7].default_value = (*[3.0 * q for q in col(.90, .11, 70)], 1)
+    def halo(prev, A, width):  # 太陽のまわりのにじみ: 角距離で指数的に弱まる（縁が円盤に見えない）
+        su = n('Math'); su.operation = 'SUBTRACT'; su.inputs[1].default_value = 1.; t.links.new(dot.outputs['Value'], su.inputs[0]); dv = n('Math'); dv.operation = 'DIVIDE'; dv.inputs[1].default_value = width; t.links.new(su.outputs[0], dv.inputs[0]); ex = n('Math'); ex.operation = 'EXPONENT'; t.links.new(dv.outputs[0], ex.inputs[0])
+        gm = n('Mix'); gm.data_type = 'RGBA'; gm.blend_type = 'ADD'; gm.clamp_factor = True; t.links.new(ex.outputs[0], gm.inputs[0]); t.links.new(prev, gm.inputs[6]); gm.inputs[7].default_value = (*[A * q for q in col(.90, .11, 70)], 1); return gm
+    gm = halo(halo(mx.outputs[2], 1.7, .075).outputs[2], 16., .0055)
     t.links.new(gm.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = strength; w.cycles.sampling_method = 'AUTOMATIC'
     s = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); s.data.energy = 7.2 * sun; s.data.angle = math.radians(1.1); c = np.array(col(.90, .105, 66)); s.data.color = tuple(c / c.max()); bpy.context.scene.collection.objects.link(s)
     from mathutils import Vector

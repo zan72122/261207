@@ -6,7 +6,7 @@ SHOTS = {
     'nohero':   dict(pos=_C, at=(1.12, -7.0, 2.35), fov=62, res=(2560, 1440), hero=False),
     'princess': dict(pos=(6.2, -45.4, 'g+1.2'), at=(-1.3, -38.4, 1.15), fov=20, res=(1600, 2000), hero=True),
     'face':     dict(pos=(2.6, -41.0, 1.95), at=(-1.12, -38.29, 1.53), fov=5.9, res=(1600, 2000), hero=True),
-    'mid':      dict(pos=_C, at=(-10.5, 18, 6.2), fov=24, res=(2400, 1350), hero=False),
+    'mid':      dict(pos=_C, at=(-8.8, 18, 10.3), fov=29, res=(2400, 1350), hero=False),
     'far':      dict(pos=_C, at=(163, 1245, 88), fov=23, res=(2400, 1350), hero=False),
     'aerial':   dict(pos=(-112, -290, 228), at=(58, 260, 0), fov=56, res=(2400, 1600), hero=True),
     'material': dict(pos=(17.0, -44.5, 'g+1.0'), at=(9.0, -33.5, .05), fov=38, res=(2400, 1500), hero=False),
