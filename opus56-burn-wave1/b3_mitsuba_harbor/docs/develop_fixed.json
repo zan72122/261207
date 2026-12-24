@@ -7,11 +7,11 @@
   "spp": 24
  },
  "05_mid": {
-  "chroma_floor": 18747,
-  "light_clip": 5017,
+  "chroma_floor": 20178,
+  "light_clip": 5172,
   "neutral_shift": 0,
   "pixels": 5760000,
-  "spp": 56
+  "spp": 16
  },
  "06_far_lighthouse": {
   "chroma_floor": 47596,
