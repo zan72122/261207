@@ -16,6 +16,7 @@ fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.
   // 草の地色。近くは葉の陰で暗く、遠くは葉先の明るさに寄せる
   let farK = smoothstep(14.0, 130.0, zd); var g = grassCol(c.tint, n3) * mix(0.50, 0.88, farK) * (0.80 + 0.40 * mix(0.5, n2.x, 0.8) + 0.25 * (n1.y - 0.5) * fine);
   let gs = gust(p) * G.wind.w * G.wind.z / 9.0 * (1.0 - 0.8 * c.shelter); g *= 1.0 + 0.22 * gs * farK;
+  { let nr = 1.0 - smoothstep(4.0, 16.0, zd); if (nr > 0.0) { let l1 = tn(vec2f(p.x * 9.0 + p.y * 3.0, p.y * 2.2)); let l2 = tn(vec2f(p.y * 13.0 - p.x * 4.0, p.x * 2.6)); let bl = max(smoothstep(0.52, 0.66, l1.x), smoothstep(0.54, 0.68, l2.y)); let lit = tn(p * 31.0).z; g = mix(g, mix(g * 0.52, mix(g * 1.45, SOIL[0] * 0.55, step(0.72, l1.w) * 0.6), bl) * (0.78 + 0.44 * lit), nr); } } // 足元：短い下草と枯れ葉の重なり
   // 花の色：遠いほど個体描画が粗くなるぶん、地面側の被覆を濃くする
   let speck = mix(smoothstep(0.35, 0.75, n1.x), 0.62, smoothstep(30.0, 220.0, zd)); let mixs = 1.06 * mix(specCol(c.sp, n2.y), specCol(c.sp2, n2.z), c.mix2 * step(0.5, n1.z)); var cov = sat(c.dens * mix(0.09, 0.70, smoothstep(25.0, 300.0, zd)) * mix(0.55, 1.25, speck)); { let c1 = tn(p / 5.3 + 4.0).x * 0.55 + tn(rot2(p, 1.1) / 13.0).y * 0.45; let ck = smoothstep(0.36, 0.60, c1); let far2 = smoothstep(700.0, 1600.0, zd); cov = sat(cov * mix(mix(0.28, 1.45, ck), 1.0, far2) * step(c.parcel, 0.5) + cov * step(0.5, c.parcel)); } // 株立ちの濃淡：花と草が混ざって濁らないよう、かたまりで分ける
 
@@ -31,7 +32,7 @@ fn specCol(s: u32, r: f32) -> vec3f { let S = SPEC[s]; return mix(S.cout.rgb, S.
   // 急斜面は土と岩が覗く
   let steep = smoothstep(0.80, 0.62, n.y) * (0.5 + 0.5 * n2.x); col = mix(col, mix(SOIL[3], SOIL[0], n3.w), steep * 0.75);
   // 花びらの堆積：薄い層は桜色、重なるほど濃い紅へ（流れ→滞留→痕跡）
-  let dp = depAt(p + (n1.xy - 0.5) * 0.5 * fine); if (dp > 0.01) { let k = 1.0 - exp(-dp * 0.55); let deep = smoothstep(0.8, 9.0, dp); let grain = mix(1.0, 0.72 + 0.56 * tn(p * 9.0).x, fine); let dc = mix(mix(DRIFT[0], DRIFT[1], smoothstep(0.0, 0.45, deep)), DRIFT[2], smoothstep(0.35, 1.0, deep)) * grain; let pn = 0.5 * tn(p * 1.7).x + 0.3 * tn(rot2(p, 0.8) * 0.52).y + 0.2 * tn(p * 5.1).z; let mk = smoothstep(pn - 0.09, pn + 0.09, 0.12 + 0.86 * k); col = mix(col, dc, sat(mk * (0.80 + 0.35 * deep)) * 0.97); }
+  let dp = depAt(p + (n1.xy - 0.5) * 0.5 * fine); if (dp > 0.01) { let k = 1.0 - exp(-dp * 0.55); let deep = smoothstep(0.8, 9.0, dp); let grain = mix(1.0, 0.72 + 0.56 * tn(p * 9.0).x, fine); let dc = mix(mix(DRIFT[0], DRIFT[1], smoothstep(0.0, 0.45, deep)), DRIFT[2], smoothstep(0.35, 1.0, deep)) * grain; let pn = 0.5 * tn(p * 1.7).x + 0.3 * tn(rot2(p, 0.8) * 0.52).y + 0.2 * tn(p * 5.1).z; let mk = smoothstep(pn - 0.09, pn + 0.09, 1.05 * k - 0.02); col = mix(col, dc, sat(mk * (0.80 + 0.35 * deep)) * 0.97); }
   // 細かな凹凸で法線を揺らす
   let e = 0.5; let bx = tn((p + vec2f(e, 0.0)) * 0.9).y - n1.y; let bz = tn((p + vec2f(0.0, e)) * 0.9).y - n1.y; n = normalize(n + vec3f(-bx, 0.0, -bz) * 0.55 * fine);
   let sh = c.sunv * cloudShade(p) * shadowAt(i.wp, vec3f(0.0, 1.0, 0.0), select(1, 0, zd < 40.0)); let nl = dot(n, G.sun.xyz); let dif = mix(sat(nl), sat(nl * 0.6 + 0.4), mix(0.55, 0.20, farK) * (1.0 - road)); // 草むらは回り込みが大きい

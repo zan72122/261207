@@ -120,7 +120,7 @@ fn shadowAt(wp: vec3f, n: vec3f, lv: i32) -> f32 {
 }
 fn cloudShade(p: vec2f) -> f32 { let n = tn((p + vec2f(G.scroll.w, G.scroll.w * 0.3)) / 330.0).z * 0.7 + tn((p + vec2f(G.scroll.w * 1.1, 0.0)) / 120.0 + 5.0).x * 0.3; return mix(0.62, 1.0, smoothstep(0.34, 0.56, n + 0.35 * exp(-dot(p, p) / 5000.0))); }
 fn ambient(n: vec3f, ao: f32) -> vec3f { let up = n.y * 0.5 + 0.5; let sky = mix(G.horCol.rgb, G.skyCol.rgb, sat(n.y)); return mix(G.gndCol.rgb, sky, smoothstep(0.05, 0.85, up)) * mix(G.gndCol.rgb * 0.28 + 0.12, vec3f(1.0), ao) * ao; }
-fn veil(sh: f32, ao: f32) -> vec3f { return SHV * (0.030 + 0.190 * (1.0 - sh)) * (0.35 + 0.65 * ao); } // 影の中は表面が青紫の空を映す
+fn veil(sh: f32, ao: f32) -> vec3f { return SHV * (0.030 + 0.230 * (1.0 - sh)) * (0.35 + 0.65 * ao); } // 影の中は表面が青紫の空を映す
 fn skyDir(d: vec3f) -> vec3f { let u = atan2(d.z, d.x) / TAU + 0.5; let el = asin(clamp(d.y, -1.0, 1.0)); let v = clamp((el + 0.12) / 1.69, 0.002, 0.998); return textureSampleLevel(skyT, smpR, vec2f(u, 1.0 - v), 0.0).rgb; }
 // 霞（監査を通過するまで misc.x = 0）
 fn haze(c: vec3f, wp: vec3f) -> vec3f { if (G.misc.x <= 0.0) { return c; } let v = wp - G.eye.xyz; let d = length(v); let hh = exp(-max(0.0, wp.y - 20.0) / 420.0); let f = (1.0 - exp(-d * 0.00020 * G.misc.x)) * hh; let sd = pow(sat(dot(v / d, G.sun.xyz)), 6.0); let col = mix(G.horCol.rgb * 1.05, G.sunCol.rgb * 0.42, sd * 0.55); return mix(c, col, f); }
