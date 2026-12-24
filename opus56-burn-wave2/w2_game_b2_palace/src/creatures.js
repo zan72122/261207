@@ -89,11 +89,13 @@ export class Creatures {
   react(id) { const a = this.by.get(id); if (!a) return false; a.forEach(s => s.react()); return true; }
   each(id, f) { (this.by.get(id) || []).forEach(s => s.points(f)); }
   guide(p) { this.pair.forEach((s, i) => { s.lead = p ? (s.lead || new THREE.Vector3()).copy(p).add(_v.set(i ? .5 : -.5, .35 + i * .25, 0)) : null; }); }
-  fest(on, c) {
-    let q = 0, sh = this.L.filter(s => s instanceof Swimmer && s.kind.startsWith('seahorse') && !s.id.startsWith('baby')), n = sh.length; sh.forEach((s, i) => { s.lead = null; s.fest = on ? { c, a: i / n * 6.283, w: .62, r: 2.15, h: 1.35, dy: .35 } : null; });
-    this.baby.forEach((s, i) => { if (on) s.p.copy(c); s.fest = on ? { c, a: i / this.baby.length * 6.283, w: -.95, r: 1.25 + .25 * (i % 3), h: 1.0 + .34 * (i % 4), dy: .3 } : null; });
-    this.L.filter(s => s instanceof School).forEach(s => { s.fest = on ? { c: _v.clone().set(c.x, c.y + 1.6 + q * .62 + s.sc * 1.4, c.z), r: 3.4 + q * .72 + s.sc * 3, h: .5 + s.sc * 1.2, w: 1.7 / (3.4 + q * .72 + s.sc * 3) } : null; q++; });
-    this.L.filter(s => s instanceof Swimmer && !s.kind.startsWith('seahorse') && !/whale|calf|jelly|manta/.test(s.kind)).forEach((s, i) => { s.fest = on ? { c, a: i * 2.4, w: .4, r: 3.1 + .25 * (i % 5), h: 1.4 + .3 * (i % 6), dy: .4 } : null; }); this.L.filter(s => s.kind === 'manta').forEach((s, i) => { s.fest = on ? { c, a: i * 2.1, w: .28, r: 9 + i * 2.5, h: 6 + i * 1.7, dy: .8 } : null; });
+  // 祝祭：海馬は母貝を低く、小さな海馬は渦を巻いてのぼり、魚の群れは姫の頭より上を大きな輪で回る（姫を隠さない高さ）
+  fest(on, c, pr) {
+    const L = this.L, W = L.filter(s => s instanceof Swimmer), hs = W.filter(s => s.kind.startsWith('seahorse') && !s.id.startsWith('baby')); if (on) this.fc = new THREE.Vector3(c.x * .6 + pr.x * .4, c.y, Math.min(c.z, pr.z) - 1.9); const f = this.fc || c;
+    hs.forEach((s, i) => { s.lead = null; s.fest = on ? { c, a: i / hs.length * 6.283, w: .62, r: 1.75, h: 1.30, dy: .22 } : null; });
+    this.baby.forEach((s, i) => { if (on) s.p.copy(c); s.fest = on ? { c, a: i / this.baby.length * 12.566, w: -.95, r: .75 + .055 * i, h: .85 + .16 * i, dy: .10 } : null; });
+    L.filter(s => s instanceof School).sort((a, b) => a.sc - b.sc).forEach((s, q) => { const r = 3.0 + q * .62 + s.sc * 3.2; s.fest = on ? { c: f.clone().setY(c.y + 2.35 + q * .42 + s.sc * 1.6), r, h: .30 + s.sc * .8, w: 1.7 / r } : null; });
+    W.filter(s => !/whale|calf|jelly|manta|seahorse/.test(s.kind)).forEach((s, i) => { s.fest = on ? { c: f, a: i * 2.4, w: .42, r: 2.7 + .22 * (i % 6), h: 2.35 + .24 * (i % 6), dy: .16 } : null; }); W.filter(s => s.kind === 'manta').forEach((s, i) => { s.fest = on ? { c: f, a: i * 2.1, w: .28, r: 9 + i * 2.5, h: 7 + i * 1.7, dy: .8 } : null; });
   }
   update(dt, T, pr) { for (const s of this.L) s.update(dt, T, pr, this.w); }
 }

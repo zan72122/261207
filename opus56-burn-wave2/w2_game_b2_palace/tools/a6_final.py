@@ -11,7 +11,11 @@ def smooth_irr(I, N, c, s, a, ok, it=2):
         if not b.any(): break
         d = A[b] @ v; g = d > 0; q = np.flatnonzero(b)[g]; X[q] = (A[q] @ (X * v[:, None])) / d[g][:, None]; v[q] = 1
     al = X[:, 6:]; X = X[:, :6]; d = np.asarray(A.sum(1)).ravel()[:, None] + 1e-6
-    for k in range(it): M = (A @ X) / d; g = np.exp(-((M - X) / (.35 * np.abs(M) + .02)) ** 2 * .5); X = X + .6 * (M - X) * np.maximum(g, .25)
+    # 光の色（色み）はなだらか、明るさは細かい：色みは広く、明るさは段差を残してならす
+    lw = np.array([.3, .55, .15], np.float32); Y = np.stack([X[:, :3] @ lw, X[:, 3:] @ lw], 1); H = np.concatenate([X[:, :3], X[:, 3:]], 1)
+    for k in range(it * 4): H = .25 * H + .75 * (A @ H) / d
+    for k in range(it): M = (A @ Y) / d; g = np.exp(-((M - Y) / (.35 * np.abs(M) + .02)) ** 2 * .5); Y = Y + .65 * (M - Y) * np.maximum(g, .3)
+    HY = np.stack([H[:, :3] @ lw, H[:, 3:] @ lw], 1); X = np.concatenate([H[:, :3] / np.maximum(HY[:, :1], 1e-5) * Y[:, :1], H[:, 3:] / np.maximum(HY[:, 1:], 1e-5) * Y[:, 1:]], 1)
     return X[:, :3] * al, X[:, 3:] * al
 def disp(c):
     """線形の放射 → 表示の値（B2 と同じ階調）"""
@@ -28,7 +32,7 @@ def params(mat, MK):
 if __name__ == '__main__':
     t0 = time.time(); KF, KB, KC = [float(x) for x in (sys.argv[1:] + ['1.6', '.0026', '7'][len(sys.argv) - 1:])]; z = np.load(f'{TMP}/m1.npz'); P, N, M, I, K, D, d, R, nm = (z[k] for k in ('P', 'N', 'M', 'I', 'K', 'D', 'd', 'R', 'names')); O, m, L, tr = world2(); MK = list(m); f = f'{TMP}/m2.npz'
     if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(f'{TMP}/m1.npz'): q = np.load(f); X, lit = q['X'], q['lit']
-    else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], R[:, -1] > 0); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
+    else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], R[:, -1] > 0, 3); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
     tick(t0, 'display', X.mean(0))
     big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, np.diff(K) != 0, True]); kb = K[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); er = np.where(isb, KB, KF * PX * np.maximum(D[kb, 0], DMIN)); A = np.c_[N, X, lit * .5]; J, r = simp(b, I, W, A, [.35, .35, .35, KC, KC, KC, KC * .6], er, sloppy=1); K = np.repeat(kb, np.diff(r)); tick(t0, 'simplified', len(I), '→', len(J), 'big', int(np.diff(r)[isb].sum()))
     J, P, N, X, lit, M, d = compact(J, P, N, X, lit, M, d); pr = params(M, MK); by = np.zeros(len(P), np.int32); by[J.ravel()] = np.repeat(K, 3); lo = np.full(len(nm), 1e9); hi = np.full(len(nm), -1e9); np.minimum.at(lo, by, P[:, 1]); np.maximum.at(hi, by, P[:, 1])
