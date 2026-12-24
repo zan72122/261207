@@ -76,7 +76,7 @@ vec3 envc(vec3 d){
   c += vec3(9., 7., 4.5) * pow(max(dot(d, uSun), 0.), 400.) + vec3(2.4, 2.1, 1.8) * pow(max(dot(d, KEY), 0.), 250.);
   return c;
 }
-vec3 tone(vec3 x){ x *= .82; x = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); x = clamp(x, .0015, .985);
+vec3 tone(vec3 x){ x *= .98; x = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); x = clamp(x, .0015, .985);
   return mix(x * 12.92, 1.055 * pow(x, vec3(1. / 2.4)) - .055, step(.0031308, x)); }
 float hash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 `;
@@ -152,7 +152,8 @@ void main(){
   vec3 I = reflect(T, normalize(N + vec3(.9, -.5, .4) * (hash(floor(N * 4.)) - .5) * 2.)); // 内部で一度はね返った向き
   float light = .35 + .65 * vL.y + .5 * vL.x;
   vec3 inner = envc(normalize(vec3(I.x, abs(I.y) * .7 + .1, I.z))) * .75 + .22;
-  vec3 deep = pow(vC, vec3(1.7));
+  vec3 deep = pow(vC, vec3(1.9));
+  float fc = hash(cell + 29.); inner *= .18 + 1.5 * fc * fc; // 面ごとの明暗で宝石らしい深さを出す
   vec3 col = deep * inner * light * .85 + deep * .08;
   col += envc(R) * F * light * .7 + envc(R) * .02;
   float sp = pow(max(dot(R, uSun), 0.), 40.) * vL.x + pow(max(dot(R, KEY), 0.), 90.) * .7 + pow(max(dot(I, uSun), 0.), 25.) * .35 * vL.x;
