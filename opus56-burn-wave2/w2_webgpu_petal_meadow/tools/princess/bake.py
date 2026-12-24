@@ -58,7 +58,7 @@ def putS(name, P, tint, rad, m): P = np.stack([resample(p, m) for p in P]) if P.
 # ------------------------------------------------------------------ 体
 d = body.load(); R, F = d["rest"].astype(float), d["F"]
 for s_ in (1, -1):      # 上まぶたを眼球に沿って少し下ろし、やわらかい眼差しにする
-    v_ = R - EYE_C * [s_, 1, 1]; el = np.degrees(np.arctan2(v_[:, 2], -v_[:, 1])); w_ = ss(6, 20, el) * ss(66, 32, el) * ss(.031, .022, np.linalg.norm(v_, axis=1)) * ss(.0185, .007, np.abs(v_[:, 0])) * (R[:, 1] < -.10); a_ = np.radians(-7.5) * w_; R[:, 1], R[:, 2] = EYE_C[1] + v_[:, 1] * np.cos(a_) + v_[:, 2] * np.sin(a_), EYE_C[2] - v_[:, 1] * np.sin(a_) + v_[:, 2] * np.cos(a_)
+    v_ = R - EYE_C * [s_, 1, 1]; el = np.degrees(np.arctan2(v_[:, 2], -v_[:, 1])); w_ = ss(6, 20, el) * ss(66, 32, el) * ss(.031, .022, np.linalg.norm(v_, axis=1)) * ss(.0185, .007, np.abs(v_[:, 0])) * (R[:, 1] < -.10); a_ = np.radians(-4.2) * w_; R[:, 1], R[:, 2] = EYE_C[1] + v_[:, 1] * np.cos(a_) + v_[:, 2] * np.sin(a_), EYE_C[2] - v_[:, 1] * np.sin(a_) + v_[:, 2] * np.cos(a_)
 P = body.to_scene(body.posed(R, F)); T = tri(F); N = vnorm(P, T); names = pp.nearest_owner_names(R); log("姿勢")
 ax, az = np.abs(R[:, 0]), R[:, 1]; torso = (ax < np.interp(R[:, 2], [.86, 1.0, 1.05, 1.10, 1.15, 1.20, 1.30], [.215, .170, .146, .146, .148, .152, .160])) & (R[:, 2] < 1.42)
 neck_f = 1.212 + .046 * np.exp(-((ax - .068) / .034) ** 2) + .010 * ss(.09, .15, ax); neck_b = 1.215; fr = ss(.02, -.03, az); NECK = neck_f * fr + neck_b * (1 - fr)          # 胸元の線（ハート形、背は水平）

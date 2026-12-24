@@ -17,7 +17,7 @@ export const QUALITY = {
   low: { petals: 60000, dens: 0.35, scale: 0.75, msaa: 4 }, mid: { petals: 100000, dens: 0.6, scale: 1, msaa: 4 }, high: { petals: 160000, dens: 1, scale: 1, msaa: 4 }, ultra: { petals: 220000, dens: 1.25, scale: 1.5, msaa: 4 },
 };
 // 列：頂点数/個体, 束ね数, 容量
-const BUCKETS = [[21, 32, 90000, 'grass0'], [3, 256, 260000, 'grass1'], [3, 256, 1100000, 'grass1'], [414, 2, 9000, 'flower0'], [39, 16, 70000, 'flower1'], [12, 64, 320000, 'flower2'], [15, 48, 420000, 'flower3'], [12, 64, 260000, 'settled']];
+const BUCKETS = [[21, 32, 90000, 'grass0'], [3, 256, 260000, 'grass1'], [3, 256, 1700000, 'grass1'], [414, 2, 9000, 'flower0'], [39, 16, 70000, 'flower1'], [12, 64, 520000, 'flower2'], [15, 48, 420000, 'flower3'], [12, 64, 260000, 'settled']];
 // 段：升目, 分割, r0, r1, 種別(0草 1花 2堆積), 列, 幅, 基準距離, 減衰
 const LEVELS = [
   { cell: 2, m: 56, r0: 0, r1: 9, kind: 0, b: 0, wide: 0.0068, p0: 5, p1: 0.55 }, { cell: 4, m: 82, r0: 9, r1: 45, kind: 0, b: 1, wide: 0.0125, p0: 9, p1: 1.3 }, { cell: 16, m: 130, r0: 45, r1: 260, kind: 0, b: 2, wide: 0.036, p0: 45, p1: 1.45 }, { cell: 64, m: 142, r0: 260, r1: 950, kind: 0, b: 2, wide: 0.145, p0: 260, p1: 1.4 },

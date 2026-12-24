@@ -17,7 +17,7 @@ fn ggx(nh: f32, r: f32) -> f32 { let a = r * r; let d = nh * nh * (a * a - 1.0) 
   let V = normalize(G.eye.xyz - i.wp); var n = normalize(i.n); let L = G.sun.xyz; let ao = i.b.w; let lip = smoothstep(0.25, 0.75, i.a.x); let lp = i.lp.xyz; let px = distance(i.wp, G.eye.xyz) * G.misc.z; let fine = 1.0 - smoothstep(0.0003, 0.0012, px);
   let n1 = tn(lp.xy * 55.0 + lp.z * 31.0); let n2 = tn(lp.xy * 420.0 + lp.z * 170.0); var c = mix(SKN[0], SKN[1], smoothstep(0.35, 0.65, n1.x)); c = mix(c, SKN[2], 0.22 * smoothstep(0.52, 0.80, n2.x)); c = mix(c, SKN[3], 0.70 * i.b.y); c = mix(c, SKN[4], 0.22 * i.b.x); c = mix(c, SKN[5], 0.62 * i.a.y); c = mix(c, SKN[6], 0.50 * i.a.z);
   c = mix(c, SKN[11], 0.62 * i.lp.w * smoothstep(0.25, 0.65, 0.6 * i.lp.w + 0.4 * n2.y)); c = mix(c, SKN[10], smoothstep(0.25, 0.8, i.b.z)); c = mix(c, SKN[7], 0.85 * i.a.w);
-  let ln = tn(vec2f(lp.x * 1500.0, lp.y * 160.0)).x; c = mix(c, mix(SKN[8], SKN[9], smoothstep(0.25, 0.75, ln)), lip);
+  let ln = tn(vec2f(lp.x * 1500.0, lp.y * 160.0)).x; c = mix(c, mix(SKN[8], SKN[9], 0.32 + 0.45 * smoothstep(0.15, 0.85, ln)), lip);
   n = normalize(n + (vec3f(n2.y, n2.z, n2.w) - 0.5) * 0.05 * fine * (1.0 - lip) + vec3f(ln - 0.5, 0.0, 0.0) * 0.10 * lip * fine);
   let nl = dot(n, L); let sh = shP(i.wp, n, 3.2) * cloudShade(i.wp.xz); let w = vec3f(0.34, 0.20, 0.14); let dif = clamp((vec3f(nl) + w) / (1.0 + w), vec3f(0.0), vec3f(1.0)); let d2 = dif * dif * (3.0 - 2.0 * dif) * 0.35 + dif * 0.65; let shc = pow(vec3f(sh), vec3f(0.80, 0.98, 1.05)); // 肌の下で赤い光が影へ回り込む
   let aoc = pow(vec3f(max(ao, 0.03)), vec3f(0.72, 0.92, 1.0)); var o = c * (G.sunCol.rgb * d2 * shc + ambient(n, 1.0) * aoc + G.sunCol.rgb * GRASS[2] * 0.10 * sat(0.55 - n.y * 0.6) * aoc);
