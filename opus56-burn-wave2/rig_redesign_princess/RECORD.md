@@ -86,5 +86,6 @@
 
 - Blender で自動の重み付け（Automatic Weights）を使うときは、モデルを **10 倍の大きさにしてから** 計算し、あとで戻す。1 倍のままだと細かい三角形が計算の精度に負けて、重みが 1 つも付かない（実際に起きた）。Tripo 側で失敗した場合も、まず大きさを疑うとよい。
 - 高さはティアラ込みで 1.23 m。単位はメートル、Y が上、正面は +Z。
+- Tripo に渡すのは `princess_rig.glb`。`tests/rigtest_animated.glb` は Blender で骨と動きを付けた見本で、納品物ではない。
 - 三角形が 15 万の上限に近い。軽くしたいときは `src/build.py` の `LIMIT` を下げて作り直す。
 - 作り直し方：`cd src && python3 build.py ../princess_rig.glb`（約 20 秒。部品を全部作り直すときは 1〜2 分。必要な物は numpy・scipy・scikit-image・manifold3d・meshoptimizer・bpy）。
