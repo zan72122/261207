@@ -100,7 +100,7 @@ int main(int argc,char**argv){
     if(n=="skin_face")return {128,.0012f,.58f,3};if(n=="skin_body")return {96,.0025f,.58f,4};if(n=="sclera"||n=="caruncle")return {160,.006f,.60f,0};
     if(n=="satin"||n=="bodiceSatin")return {64,.003f,EX,2};if(n=="tulle"||n=="lace"||n=="piping"||n=="thread"||n=="pearl")return {48,.0015f,EX,0};
     if(n=="mountain")return {12,.5f,EX,1};if(n=="snowWall"||n=="vault"||n=="frostIce"||n=="ice")return {40,.02f,EX,2};
-    if(n=="snow"||n=="beads"||n=="crystal")return {6,.002f,EX,0};if(name=="hair")return {64,.004f,.62f,0};return {24,.004f,EX,1};};
+    if(n=="snow"||n=="beads"||n=="crystal")return {6,.002f,EX,0};if(n=="hair")return {64,.004f,.62f,0};return {24,.004f,EX,1};};
   for(auto&[name,g]:groups){
     size_t nv=g.P.size();
     if(name=="lash"||name=="brow"){vec3 c=name=="lash"?oklch(.24f,.025f,45):oklch(.43f,.045f,62);for(size_t i=0;i<nv;i++)g.C[i]=vec4(lin2srgb(c.x),lin2srgb(c.y),lin2srgb(c.z),1);continue;}
