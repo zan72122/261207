@@ -21,4 +21,4 @@ vec3 wet(vec2 p){float d=length(p),a=atan(p.y,p.x),n=fb(vec3(p*.55,2.)),g=abs(fr
   float w=sm(-.5,1.2,e),m=sm(.30,.65,n*.75+w*.2+.12*exp(-g*g*8.)-.02)*sm(.3,2.5,e),k=0.;
   for(float i=1.;i<4.;i++){float r=d-(5.2+(f-5.2)*i*.26)-(n-.5)*2.;k+=exp(-r*r*60.);}
   float q=hs(vec3(floor(p*9.),1.));w=max(w,step(1.-.9*exp(-max(d-5.2,0.)*.55),q)*sm(.45,.2,length(fract(p*9.)-.5))*.8);   // 飛沫の点
-  return vec3(w,m,k*w+exp(-e*e*6.));}
+  return vec3(w,m,k*w*(1.-m)+exp(-e*e*6.));}
