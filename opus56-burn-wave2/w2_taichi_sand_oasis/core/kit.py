@@ -105,7 +105,7 @@ def arch_outline(w, h, kind='arch', n=10):
     if kind == 'round': a = np.linspace(0, 2 * np.pi, 20, endpoint=False); return np.c_[r * np.cos(a), h / 2 + h / 2 * np.sin(a)]
     if kind == 'arch': a = np.linspace(0, np.pi, n); y = max(h - r, .01); top = np.c_[r * np.cos(a), y + r * np.sin(a)]
     elif kind == 'pointed': s = max(h - 1.25 * r, .01); t = np.linspace(0, 1, n // 2 + 1); q = np.c_[r * (1 - t ** 1.75), s + 1.25 * r * np.sin(t * np.pi / 2) ** .92]; top = np.concatenate([q, q[-2::-1] * [-1, 1]])
-    elif kind == 'keel': s = max(h - 1.5 * r, .01); t = np.linspace(0, 1, n // 2 + 1); q = np.c_[r * np.where(t < .7, np.cos(t / .7 * 1.12), np.cos(1.12) * (1 - (t - .7) / .3) ** 1.4), s + 1.5 * r * np.where(t < .7, .70 * np.sin(t / .7 * 1.12) / np.sin(1.12), .70 + .30 * ((t - .7) / .3) ** .85)]; top = np.concatenate([q, q[-2::-1] * [-1, 1]])
+    elif kind == 'keel': s = max(h - 1.5 * r, .01); t = np.linspace(0, 1, n // 2 + 1); q = np.c_[r * np.where(t < .7, np.cos(t / .7 * 1.12), np.cos(1.12) * np.clip(1 - (t - .7) / .3, 0, 1) ** 1.4), s + 1.5 * r * np.where(t < .7, .70 * np.sin(t / .7 * 1.12) / np.sin(1.12), .70 + .30 * np.clip((t - .7) / .3, 0, 1) ** .85)]; top = np.concatenate([q, q[-2::-1] * [-1, 1]])
     elif kind == 'horseshoe': a = np.linspace(-.42, np.pi + .42, n + 4); R = r * 1.06; y = max(h - R, .01); top = np.c_[R * np.cos(a), y + R * np.sin(a)]; return np.concatenate([[[-r * .92, 0], [r * .92, 0]], top])
     return np.concatenate([[[-r, 0], [r, 0]], top])
 def wall(w, h, t=.4, openings=(), mat='adobe', top=None):

@@ -20,7 +20,7 @@ class Patch:
     def weight(s, x, y):
         gx, gy = (x - s.x0) / s.dx, (y - s.y0) / s.dx; n, m = s.h.shape; d = np.minimum(np.minimum(gx, n - 1 - gx), np.minimum(gy, m - 1 - gy)) * s.dx; return smooth(0, s.fade, d)
 class Terrain:
-    def __init__(s, base, patches): s.base, s.patches = base, patches
+    def __init__(s, base, patches, rocks=()): s.base, s.patches, s.rocks = base, patches, list(rocks)
     def _h(s, x, y):
         top = np.zeros(x.shape, bool); W = [p.weight(x, y) for p in s.patches]; 
         cover = np.zeros(x.shape, bool)
@@ -32,7 +32,17 @@ class Terrain:
             for w2 in W[k + 1:]: hid |= w2 >= 1
             m = (w > 0) & ~hid
             if m.any(): z[m] = z[m] * (1 - w[m]) + w[m] * sample(p.h, (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx)
+        for p in s.rocks:  # 岩: 砂の面に吹き寄せの増減を足し、岩肌が上に出る所は岩
+            w = p.weight(x, y); m = w > 0
+            if m.any(): gx, gy = (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx; z[m] = np.maximum(z[m] + w[m] * sample(p.ch['drift'], gx, gy), sample(p.h, gx, gy) * w[m] - 200 * (1 - w[m]))
         return z
+    def rock(s, x, y, z):
+        """岩が表に出ている度合い 0..1"""
+        r = np.zeros(np.shape(x), np.float32)
+        for p in s.rocks:
+            w = p.weight(x, y); m = w > .5
+            if m.any(): r[m] = np.maximum(r[m], smooth(-.45, -.05, sample(p.h, (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx) - z[m]))
+        return r
     def height(s, x, y):
         x = np.asarray(x, np.float64); y = np.asarray(y, np.float64); sh = np.broadcast(x, y).shape; x, y = np.broadcast_to(x, sh).ravel(), np.broadcast_to(y, sh).ravel()
         if x.size < 200000: return s._h(x, y).reshape(sh)
@@ -52,12 +62,12 @@ class Terrain:
                 if m.any(): a = p.ch[name]; k = p.h.shape[0] / a.shape[0]; z[m] = z[m] * (1 - w[m]) + w[m] * sample(a, (x[m] - p.x0) / (p.dx * k), (y[m] - p.y0) / (p.dx * k), cubic=False)
         return z
 # ---- 泉の形: 大円から小円を引いた三日月 ----
-R0, C0 = 46.0, (0.0, 0.0); R1, C1 = 39.0, (0.0, 17.0)
+R0, C0 = 34.0, (0.0, 0.0); R1, C1 = 29.0, (0.0, 12.5)
 def _wob(x, y): return .9 * np.sin(x * .19 + 1.3) * np.cos(y * .23 + .4) + .5 * np.sin(x * .41 + y * .33) + .25 * np.sin(x * .93 - y * .71 + 2.)
 def shore(x, y):
     """水ぎわまでの符号つき距離（負=水の中）。凹凸つき"""
-    a = np.hypot(x - C0[0], y - C0[1]) - R0; b = R1 - np.hypot(x - C1[0], y - C1[1]); k = 5.0; h = np.clip(.5 + .5 * (a - b) / k, 0, 1); d = b * (1 - h) + a * h + k * h * (1 - h); return d + _wob(x, y) * .75
-CITY = (330.0, 1420.0)      # 塔の都の中心
+    a = np.hypot(x - C0[0], y - C0[1]) - R0; b = R1 - np.hypot(x - C1[0], y - C1[1]); k = 4.0; h = np.clip(.5 + .5 * (a - b) / k, 0, 1); d = b * (1 - h) + a * h + k * h * (1 - h); return d + _wob(x, y) * .75
+CITY = (163.0, 1245.0)      # 塔の都の中心
 SUN_AZ, SUN_EL = 80.0, 10.5  # 方位は北から東回り
 _T = None
 def load(force=False):
@@ -66,9 +76,13 @@ def load(force=False):
     d3 = np.load(cache('dunes_L3.npz')); d4 = np.load(cache('dunes_L4.npz') if os.path.exists(cache('dunes_L4.npz')) else cache('dunes_L3.npz')); o = np.load(cache('layout.npz')); h3, h4 = d3['h'], d4['h']; dx3, dx4 = float(d3['dx']), float(d4['dx']); ox, oy = o['off3']; n3 = h3.shape[0]; n4 = h4.shape[0]
     def base(x, y):
         r = np.hypot(x, y); a = sample(h3, x / dx3 + ox, y / dx3 + oy, wrap=True); g = smooth(2200, 6500, r)
-        far = sample(h4, x / dx4 + n4 * .37, y / dx4 + n4 * .61, wrap=True); return (a * (1 - .25 * g) + 3.0 + g * (.42 * far - 14)).astype(np.float32)
+        far = sample(h4, x / dx4 + n4 * .37, y / dx4 + n4 * .61, wrap=True); return (a * (1 - .25 * g) + 3.0 + g * (.72 * far - 20)).astype(np.float32)
     P = []
     for n in ('C', 'N2', 'N1', 'P'):
         f = cache(f'patch_{n}.npz')
         if os.path.exists(f): d = np.load(f); P.append(Patch(float(d['x0']), float(d['y0']), float(d['dx']), d['h'], float(d['fade']), **{k: d[k] for k in d.files if k not in ('x0', 'y0', 'dx', 'h', 'fade')}))
-    _T = Terrain(base, P); return _T
+    R = []
+    for n in ('R', 'C'):
+        f = cache(f'rock_{n}.npz')
+        if os.path.exists(f): d = np.load(f); R.append(Patch(float(d['x0']), float(d['y0']), float(d['dx']), d['h'], float(d['fade']), drift=d['drift']))
+    _T = Terrain(base, P, R); return _T

@@ -62,6 +62,7 @@ def terrain_mesh(T, cam, at, fov, resx, q=3.0, rmax=26000., focus=None, mats=Non
     if near.any(): Z[near] += ripple_h(X[near], Y[near]) * m[near] * geo[near]
     att['rip'] = m * (1 - geo); att['slope'] = slope / 45.
     for c in ('wet', 'salt', 'dep', 'slide', 'path', 'green', 'water'): att[c] = T.channel(c, X, Y)
+    att['rock'] = T.rock(X, Y, Z); att['rip'] *= 1 - att['rock']
     Z -= (X * X + Y * Y) / (2 * 6.371e6)  # 地球の丸み
     P = np.stack([X, Y, Z], -1); keep = None; me = grid_mesh(name, P, {k: v.ravel() for k, v in att.items()}, wrap=True, flip=True, )
     for mt in mats or []: me.materials.append(mt)
@@ -107,6 +108,8 @@ def sand_material():
     gc = s.mix(s.ramp(grain, .3, .7), col(.60, .09, 55), col(.90, .06, 85)); dry = s.mix(.16, dry, gc)
     wn = s.math('ADD', wet, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .10)); w = s.ramp(wn, .10, .75); wc = s.mix(s.ramp(wn, .45, 1.0), col(.56, .080, 60), col(.40, .062, 56)); c = s.mix(w, dry, wc)
     c = s.mix(s.math('MULTIPLY', s.ramp(s.math('ADD', salt, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .5)), .35, .95), .55), c, col(.90, .028, 82)); c = s.mix(s.math('MULTIPLY', green, .8), c, col(.50, .085, 118))
+    sx = s.n('SeparateXYZ'); s.l(pos, sx.inputs[0]); rn = s.noise(pos, .045, 5); band = s.n('TexWave', wave_type='BANDS', bands_direction='Z', wave_profile='SIN'); s.l(pos, band.inputs['Vector']); band.inputs['Scale'].default_value = .021; band.inputs['Distortion'].default_value = 3.0; band.inputs['Detail'].default_value = 3; band.inputs['Detail Scale'].default_value = .6
+    rc = s.mix(s.ramp(band.outputs[1], .25, .75), col(.60, .092, 38), col(.72, .078, 56)); rc = s.mix(s.math('MULTIPLY', s.ramp(rn, .55, .75), .7), rc, col(.50, .070, 25)); rc = s.mix(s.math('MULTIPLY', s.ramp(rn, .45, .25), .5), rc, col(.80, .055, 70)); c = s.mix(A('rock'), c, rc)
     b = s.n('BsdfPrincipled'); s.l(c, b.inputs['Base Color']); s.set(b, 'Roughness', s.mix(s.ramp(wn, .55, 1.0), (.86, .86, .86), (.24, .24, .24))); s.set(b, 'Specular IOR Level', .35)
     try: s.set(b, 'Diffuse Roughness', .7)
     except KeyError: pass
