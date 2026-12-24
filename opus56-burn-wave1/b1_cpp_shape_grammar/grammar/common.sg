@@ -100,9 +100,9 @@ rule Coral(s0=1) {                                                   # one rando
     1: anemone(r=.3,h=.4,var=irnd(0,2),mat=pick("anemone_pink","anemone_green")) } }
 rule Weed(s0=1) { scale(s0*rnd(.6,1.3)) seagrass(h=.6,var=irnd(0,4),mat=pick("seagrass","seagrass","weed_red","weed_violet")) }
 rule Shellbit(s0=1) { scale(s0*rnd(.6,1.4)) tintrnd(.05,.02,12) choose { 2: scallop(w=.16,mat=pick("shell_pink","shell_cream","shell_violet","shell_aqua")) 2: conch(h=.18,mat=pick("shell_pink","shell_brown","shell_cream")) 2: starfish(r=.13,var=irnd(0,2),mat=pick("star_red","star_blue","coral_bone")) 1: urchin(r=.10) 2: pebble(r=.09,var=irnd(0,5)) 1: ball(r=.05,mat="pearl_white") 1: nautilus(r=.11) } }
-rule Bommie(k=0) { bake("Bommie"+mod(k,8)) {                         # a reef knoll about 3 m wide, encrusted all over (raycast): the building block of coral forests; k mod 4 = colour family
-    m=mod(k,8) mark rock(r=1.5,var=m,flat=.15,mat=sel(m,"rock_rose","rock_violet","rock")) for q=1..4 { [ rotz(0) move(rnd(-1.4,1.4),-.2,rnd(-1.4,1.4)) rock(r=rnd(.5,.9),var=q+m*5,mat=sel(q+m,"rock_rose","rock_violet","rock")) ] }
-    for q=0..27 { a=q*137.5 e=1.5*sqrt((q+.5)/28) [ move(e*sin(a)*1.15,.2,e*cos(a)*1.15) rotx(cos(a)*e*32) rotz(-sin(a)*e*32) settle(5,up=2.4,sink=.05,align=.6) PCoral(mod(m+(hash(q,m)>.92),4),.62*rnd(.6,1.35),floor(m/4),sel(m,0,3,1,3,2,0,3,1)) ] } } }
+rule Bommie(k=0) { bake("BommieC"+mod(k,8)) {                         # a reef knoll about 3 m wide, encrusted all over (raycast): the building block of coral forests; k mod 4 = colour family
+    m=mod(k,8) mark rock(r=1.5,var=m,flat=.15,crag=1,mat=sel(m,"rock_rose","rock_violet","rock")) for q=1..4 { [ rotz(0) move(rnd(-1.4,1.4),-.2,rnd(-1.4,1.4)) rock(r=sel(q,.5,.6,.7,.8,.9),n=110,var=q+m*5,crag=1,mat=sel(q+m,"rock_rose","rock_violet","rock")) ] }
+    for q=0..39 { a=q*137.5 e=1.55*sqrt((q+.5)/40) [ move(e*sin(a)*1.15,.2,e*cos(a)*1.15) rotx(cos(a)*e*32) rotz(-sin(a)*e*32) settle(5,up=2.4,sink=.05,align=.6) if mod(q,5)==3 { scale(.75) Weed(.55) } else { PCoral(mod(m+(hash(q,m)>.92),4),(.26+.62*pow(hash(q,m+3),1.6)),floor(m/4),sel(m,0,6,1,2,2,0,6,1)) } ] } } }  # sizes from crusts to one or two leading colonies; never two open rosettes side by side on bare stone
 rule Crag(k=0) { m=mod(k,8) rk=sel(m,"rock_rose","rock_violet","rock") # a large rock in beds and joints, its ledges grown over (r = 2)
     mark bake("CragRock"+m) { rock(r=2.0,var=m,flat=.10,crag=1,mat=rk) [ move(1.5,-.5,.7) rock(r=1.15,var=m+3,crag=1,mat=rk) ] [ move(-1.3,-.6,.9) rock(r=.95,var=m+5,crag=1,mat=rk) ] }
     for q=0..30 { a=q*137.5 e=2.0*sqrt((q+.5)/31) [ move(e*sin(a)*1.1,.2,e*cos(a)*1.1) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) settle(1,up=3.2,sink=.05,align=.6) if mod(q,5)==4 { Weed(.8) } else { PCoral(mod(m+(hash(q,m)>.8),4),.30+.75*pow(hash(q,m+3),2)) } ] }
@@ -113,7 +113,7 @@ material kelp_plum like weed_violet { base=oklch(.46,.058,335) base2=oklch(.63,.
 material kelp_rust like weed_red { base=oklch(.47,.082,38) base2=oklch(.66,.092,52) }
 # ---- colour families: which quarter of the outer reef we are in decides the palette, so that the scatter reads as fields and not as confetti ----
 rule Plates(k,m) { # plate coral as it grows: overlapping shelves of all sizes on one foot, never a single lid (instances of four plates only)
-  for q=0..6 { a=q*137.5+k*40 e=.16+.11*q g=.84-.07*q+.2*hash(q,k) [ move(e*sin(a),.02,e*cos(a)) rotx(cos(a)*(6+q)) rotz(-sin(a)*(6+q)) scale(g,(.62-.075*q)/.45,g) table(r=.5,h=.45,var=mod(q+k,4),mat=m) ] } }
+  for q=0..6 { a=q*137.5+k*40 e=.16+.088*q g=.84-.07*q+.2*hash(q,k) [ move(e*sin(a),.05+.022*q,e*cos(a)) rotx(cos(a)*(5+q*.7)) rotz(-sin(a)*(5+q*.7)) scale(g,(.62-.066*q)/.45,g) table(r=.5,h=.45,var=mod(q+k,4),mat=m) ] } }
 rule PCoral(f,s0=1,dc=-1,ds=-1) { # one coral of colour family f (0 rose, 1 violet and blue, 2 gold and orange, 3 green and teal); dc, ds = the colour and the species that rule this patch of the reef
     c=irnd(0,2) t=sel(irnd(0,11),0,0,0,1,1,2,3,3,4,5,6,7) if dc>=0 { if chance(.80) { c=dc } if chance(.62) { t=ds } } c=c+f*3 scale(s0) tintrnd(.05,.02,10)
     if t==0 { staghorn(h=1,var=irnd(0,5),mat=sel(c,"coral_pink","coral_red","coral_magenta","coral_purple","coral_blue","coral_bone","coral_orange","coral_yellow","coral_bone","coral_teal","coral_green","coral_blue")) }
