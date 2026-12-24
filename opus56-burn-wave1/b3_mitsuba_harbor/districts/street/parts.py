@@ -223,6 +223,7 @@ def pottedfir(h=1.0,seed=1,lights=True):
     if lights:
         a=np.linspace(.1,.92,18);R=h*.34*(1-a)**.8*.92;P=np.stack([R*np.cos(a*24),R*np.sin(a*24),.28+a*h-.04],-1);L=[LM(bulbs(P,.012),spd='tungsten',L=120)]
     return m.build(),L
+SIGN_ROD=dict(pretzel=.055,scissors=-.005,lantern=.150)   # 絵柄の中の留め位置(輪の中心からの高さ)
 def sign_bracket(m,M,emblem,L=.85):
     """壁(-Y が外)から突き出す鍛鉄の看板。板は道に直交"""
     P=lambda q:xf(np.array(q,float),M);I='iron';m.tube(P([(0,0,.0),(0,-L,.0)]),.016,I,n=6);m.sphere((0,-L-.02,0),.03,'gold_paint',8,6,M=M);m.box((0,-.01,-.05),(.07,.02,.55),I,M=M,bevel=.004)
@@ -253,6 +254,10 @@ def sign_bracket(m,M,emblem,L=.85):
     elif emblem=='horse':
         q=np.array([(-.16,-.16),(-.10,-.16),(-.08,-.04),(.06,-.04),(.08,-.16),(.14,-.16),(.13,.02),(.15,.12),(.22,.13),(.20,.19),(.12,.21),(.05,.08),(-.12,.07),(-.18,.0),(-.15,-.02)])
         for e in(-1,1): V=W(q)+np.array(M)[:3,0]*e*.034;m.poly(V if e>0 else V[::-1],'door_red')
+    if emblem in SIGN_ROD:   # 輪の上端から絵柄まで径16mmの鉄棒を下ろし、中へ食い込ませる(監査5回目 E3-401)。後の部品の色が変わらないよう乱数の状態は戻す
+        z1=SIGN_ROD[emblem];st_=m.rng.bit_generator.state;m.cyl(xf(np.array([0,0,.300]),B),xf(np.array([0,0,z1]),B),.008,I,n=6);m.sphere((0,0,.294),(.020,.020,.017),I,7,4,M=B)
+        if emblem=='scissors': m.sphere((0,0,z1),(.022,.019,.019),I,8,5,M=B)   # 要の鋲
+        m.rng.bit_generator.state=st_
 def garland(m,a,b,sag=.25,r=.05,n=20,berry=True,seed=1,L=None,bulb=.013,spd='tungsten',Lv=110):
     """樅の綱飾り(小枝の針つき)。L にリストを渡すと豆電球を付ける"""
     P=catenary(a,b,sag,n);m.tube(P,r*.55,'fir',n=5);rng=np.random.default_rng(seed);k=int(np.linalg.norm(np.asarray(b)-np.asarray(a))*46)

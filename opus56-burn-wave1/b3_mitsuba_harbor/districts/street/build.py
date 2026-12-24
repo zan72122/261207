@@ -27,7 +27,7 @@ def simplify(L):
         q.append(l)
     return q
 def house(name,seed,**k):
-    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py','roof.py','deco.py'));o.proto('h_'+name,h['mesh'],dimshop(h['lights']) if name=='lampshop' else h['lights'],h['special']);HI[name]=dict(h['info'],oh=((.24 if k.get('stepped') else .34) if k.get('axis','y')=='x' and not k.get('hip') else k.get('over',.36)+.13));return h
+    h=cached(f'{name}|{seed}|{k}'+('|rod'+str(P.SIGN_ROD) if k.get('sign') and k['sign'][0] in P.SIGN_ROD else ''),lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py','roof.py','deco.py'));o.proto('h_'+name,h['mesh'],dimshop(h['lights']) if name=='lampshop' else h['lights'],h['special']);HI[name]=dict(h['info'],oh=((.24 if k.get('stepped') else .34) if k.get('axis','y')=='x' and not k.get('hip') else k.get('over',.36)+.13));return h
 def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
 HI={}
 def part(name,fn,files=('parts.py',)):
