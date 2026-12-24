@@ -24,7 +24,8 @@ def kind(n,r,snowok):
     g,nm,a,b,to,sz=r;s=set(nm)
     if all(x[:3]=='灯り:'[:3] for x in nm): return '光る面'
     if s<=PILE or n[:6]=='barrel' or 'rubble' in s or 'brick' in s or n[:4]=='wood': return '置いた物'
-    if n[:5]=='stall' and b[2]<1.6 and sz.max()<.45: return '留める'
+    if 'shingle' in s or n[:6]=='sleigh' or n[:5]=='stall' and b[2]<1.6 and sz.max()<.45: return '留める'
+    if n=='sweep' and 'steel' not in s: return '置いた物'   # 屋根の上に立つ人と足跡
     if snowok and not('iron' in s and sz.max()>4 and np.sort(sz)[1]<.13): return '置いた物'   # 雪の上に載る物(樋を除く)
     if sz[2]>.6 and a[2]<.45 and 'wood_mid' in s and 'wood_dark' in s and sz[0]<1.4: return '置いた物'   # 地面に立つ長椅子・樽
     return '留める'
@@ -56,7 +57,7 @@ def custom(n,mesh,T,m):
     if n[:5]=='stall':
         w=2*min(abs(l[0]+h[0])/2 for l,h,s,a in zip(lo,hi,sz,mt) if a=='wood_mid' and s[2]>2.5);w=2*np.median([abs(l[0]+h[0])/2 for l,h,s,a in zip(lo,hi,sz,mt) if a=='wood_mid' and s[2]>2.5]);d=max((l[1]+h[1])/2 for l,h,s,a in zip(lo,hi,sz,mt) if a=='wood_mid' and s[2]>2.5);C=T[T.mean(1)[:,2]>2.2]
         for x in(-w/2,w/2):
-            for y in(0,d): t=ray(C,(x*.985,y+(.02 if y==0 else -.02),2.41),(0,0,1.));m.box((x,y,2.39+(t if t<1 else .15)/2),(.055,.055,(t if t<1 else .15)+.05),'wood_mid')
+            for y in(0,d): t=ray(C,(x*.985,y+(.02 if y==0 else -.02),2.41),(0,0,1.));zt=2.41+(t if t<1 else .12)-.010;m.box((x,y,(2.36+zt)/2),(.055,.055,zt-2.36),'wood_mid')
         m.box((0,.055,1.0075),(w-.06,.46,.066),'wood_light');m.box((0,.155,1.0725),(w-.06,.25,.066),'wood_light')   # 品を並べる二段の台
         for x in np.linspace(-w/2+.3,w/2-.3,5): t=ray(C,(x,-.40,2.085),(0,0,1.));m.cyl((x,-.40,2.07),(x,-.40,2.085+min(t,.4)),.006,'rope',n=4)
         t=ray(C,(0,.35,2.50),(0,0,1.));m.cyl((0,.35,2.40),(0,.35,2.50+min(t,.8)),.007,I,n=4)
@@ -116,7 +117,7 @@ def _job(n):
 def apply(P,L=None):
     L=L or lights()
     global _P,_L;_P,_L=P,L
-    with Pool(4) as W_:
+    with Pool(3) as W_:
         for n,m_,st,dr in W_.imap(_job,sorted(P,key=lambda n:-len(P[n]['mesh']['F']))):
             if m_ is not None: P[n]['mesh']=m_
             if st: STAT[n]=st
