@@ -198,12 +198,18 @@ def floor_fn(FR):
 def seat_floor(b, parts, FR, KL):
     """坂の床に載る物：砂の盛り・貝・真珠は床の傾きへ合わせて傾ける。盛りは縁の全周を 1cm 沈め、平たい貝は縁を床へ下ろす。皿（鉢・水盤）は水平のまま、浮いた縁が付くまで沈める"""
     fl = floor_fn(FR); log = {}
-    for n in [n for n in b.buf if n.startswith(('砂', '貝', '珠', '鉢', '水盤')) and b.buf[n]]:
+    for n in [n for n in b.buf if n.startswith(('砂', '貝', '珠', '鉢', '水盤', '壺')) and b.buf[n]]:
         M = np.concatenate([np.array(m, float).reshape(-1, 3, 4) for m, _ in b.buf[n]]); T = np.concatenate([np.asarray(t, float).reshape(-1, 3) for _, t in b.buf[n]]); f0 = fl(M[:, 0, 3], M[:, 2, 3]); on = np.flatnonzero(np.isfinite(f0) & (np.abs(M[:, 1, 3] - f0) < .12))
         if not len(on): continue
         kit = parts[n](); P = np.concatenate([q for q in ([kit.g.arrays()[0]] if kit.g.n else []) + [p - [0, 1, 0] * np.asarray(r)[:, None] for v in kit.b.values() for p, r, _ in v] + [q[:, :3] for v in kit.t.values() for S, _ in v for q in S]]); dish = n.startswith(('鉢', '水盤')); E = rim_points(P, not dish); hy = np.ptp(P[:, 1])
         for i in on:
             at = lambda: E @ M[i, :, :3].T + M[i, :, 3]
+            if n[0] == '鉢':                     # 底が床の端から出る鉢は、出た分だけ内へ寄せる
+                c = KL[np.linalg.norm(KL - M[i, :, 3], axis=1).argmin()]; d = norm((c - M[i, :, 3]) * [1, 0, 1])
+                for _ in range(20):
+                    w = (E * [1.12, 1, 1.12]) @ M[i, :, :3].T + M[i, :, 3]      # 床の端から少し余裕を取る
+                    if np.isfinite(fl(w[:, 0], w[:, 2])).all(): break
+                    M[i, :, 3] += d * .015
             if not dish:
                 if n[0] == '砂':                 # 床の縁からはみ出す分だけ軸の側へ寄せる
                     c = KL[np.linalg.norm(KL - M[i, :, 3], axis=1).argmin()]; d = norm((c - M[i, :, 3]) * [1, 0, 1])
@@ -214,10 +220,53 @@ def seat_floor(b, parts, FR, KL):
                 w = at(); h = fl(w[:, 0], w[:, 2]); k = np.isfinite(h); dy = M[i, 1, 3] - f0[i]
                 if k.sum() < 5 or np.ptp(w[k, 0]) < .02: X = M[i, :, 3] + np.array([[a, 0, c] for a in (-.15, 0, .15) for c in (-.15, 0, .15)]); h = fl(X[:, 0], X[:, 2]); k = np.isfinite(h); w = X
                 co = np.linalg.lstsq(np.c_[w[k][:, [0, 2]] - M[i, [0, 2], 3], np.ones(k.sum())], h[k], rcond=None)[0]; M[i:i + 1] = _retilt(M[i:i + 1], norm(np.array([[-co[0], 1, -co[1]]]))); M[i, 1, 3] = co[2] + (0 if n[0] == '砂' else dy)
+            if n in ('壺', '貝3'): E = rim_points(P, False)     # 倒れた胴は底の帯で測り、残った隙間だけ沈める（こぼれた真珠は埋めない）
             w = at(); g = np.nanmax(w[:, 1] - fl(w[:, 0], w[:, 2])); s = np.cbrt(np.abs(np.linalg.det(M[i, :, :3])))
-            M[i, 1, 3] -= g + .010 if n[0] == '砂' else max(g + .003, 0) if dish else np.clip(g - .010, 0, .35 * hy * s) if n in ('貝0', '貝1', '貝4', '貝6') else 0
+            M[i, 1, 3] -= g + .010 if n[0] == '砂' else max(g + .003, 0) if dish else np.clip(g + .002, 0, .035) if n in ('壺', '貝3', '貝2') else np.clip(g + .002, 0, .55 * hy * s) if n in ('貝0', '貝1', '貝4', '貝6') else 0
         log[n] = len(on); b.buf[n] = [(M, T)]
     print('床に合わせて据えた物', log)
+def support_fn(FR):
+    """回廊に立つ物の下の面：床 → 基壇の二段（幅 3.02 と 3.42）→ その外は海底"""
+    fl = floor_fn(FR)
+    def f(x, z):
+        h = fl(x, z); u0 = np.full(np.shape(x), 99.); y0 = np.zeros(np.shape(x))
+        for F in FR: r, d, c = F[:, 0], F[:, 2], F[:, 3]; det = r[0] * d[2] - d[0] * r[2]; X, Z = x - c[0], z - c[2]; u = (X * d[2] - d[0] * Z) / det; v = (r[0] * Z - X * r[2]) / det; k = (np.abs(v) <= 2.4) & (np.abs(u) < np.abs(u0)); u0 = np.where(k, u, u0); y0 = np.where(k, c[1] + u * r[1] + v * d[1], y0)
+        q = np.abs(u0); return np.where(np.isfinite(h), h, np.where(q <= 3.02, y0 - .010, np.where(q <= 3.41, y0 - .165, top(x, z))))
+    return f
+def _stone(k, S, Yt, Yb, hw, end, c, bev=.012):
+    """面取りの石：芯の線 S (n,2) に沿い、上面 Yt・底 Yb（n 個）・半幅 hw。両端は塞ぐ"""
+    n = len(S); t = norm(np.gradient(S, axis=0)); N = np.stack([-t[:, 1], t[:, 0]], 1); pr = [(-hw, 0, 1), (-hw, bev, 0), (-hw + bev, 0, 0), (0, 0, 0), (hw - bev, 0, 0), (hw, bev, 0), (hw, 0, 1)]
+    P = np.stack([np.stack([S[:, 0] + N[:, 0] * o, np.where(b_, Yb, Yt - d), S[:, 1] + N[:, 1] * o], -1) for o, d, b_ in pr], 1); m = len(pr); I = tri_grid(n, m); Q = P.reshape(-1, 3); q = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); mid = Q[I].mean(1) - np.r_[S.mean(0)[0], (Yt.mean() + Yb.mean()) / 2, S.mean(0)[1]]; I = I if (q[:, 1].sum() > 0) else I[:, ::-1]
+    k.add((Q, I), 'pearl', c)
+    for e in (0, n - 1): f = np.stack([np.zeros(m - 2, int), np.arange(1, m - 1), np.arange(2, m)], 1) + e * m; w = np.cross(Q[f[:, 1]] - Q[f[:, 0]], Q[f[:, 2]] - Q[f[:, 0]]).sum(0); o = Q[e * m + 3] - Q[(n - 1 - e) * m + 3]; k.add((Q, f if w @ o > 0 else f[:, ::-1]), 'pearl', c)
+def sills(b, FR, KN):
+    """坂に立つ物の受け石：扉の葉の下に床と同じ石の敷居を一段（段の外へ出る分は砂まで下ろす）、長椅子の低い側の脚の下に台石"""
+    k = Kit(); sp = support_fn(FR); fl = floor_fn(FR); rg = np.random.default_rng(77); nd = nb = 0; col = lambda: (.90 + rg.uniform(-.015, .015), .030, 65 + rg.uniform(-12, 12))
+    for m, _ in b.buf.get('扉', []):
+        for M in np.asarray(m, float).reshape(-1, 3, 4):
+            if not np.isfinite(fl(M[0, 3], M[2, 3])): continue
+            t = np.linspace(.0, 1.76, 45); X = np.stack([t, 0 * t + .027, 0 * t], 1) @ M[:, :3].T + M[:, 3]; g = np.min([sp(X[:, 0] + a, X[:, 2] + c) for a in (-.13, 0, .13) for c in (-.13, 0, .13)], 0); _stone(k, X[:, [0, 2]], X[:, 1] + .004, np.minimum(g, X[:, 1]) - .06, .115, 0, col()); nd += 1
+    for m, _ in b.buf.get('長椅子', []):
+        for M in np.asarray(m, float).reshape(-1, 3, 4):
+            if not np.isfinite(fl(M[0, 3], M[2, 3])) or abs(M[1, 3] - fl(M[0, 3], M[2, 3])) > .12: continue
+            for s in (-1, 1):
+                x = np.linspace(.54, .94, 9) * s; X = np.stack([x, 0 * x - .032, 0 * x], 1) @ M[:, :3].T + M[:, 3]; h = sp(X[:, 0], X[:, 2])
+                if (X[:, 1] - h)[4] > .010: _stone(k, X[:, [0, 2]], X[:, 1] + .010, h - .05, .17, 0, col()); nb += 1
+    sup = lambda S, r: np.min([sp(S[:, 0] + a, S[:, 1] + c) for a in (-r, 0, r) for c in (-r, 0, r)], 0); ns = nc = 0
+    for n in ('像0', '像1', '像2'):              # 像の台が段の上へ張り出す側に受け石
+        for m, _ in b.buf.get(n, []):
+            for M in np.asarray(m, float).reshape(-1, 3, 4):
+                if not np.isfinite(fl(M[0, 3], M[2, 3])): continue
+                for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1)):
+                    e = np.zeros(3); e[ax] = sg; q = M[:, :3] @ (e * .6 + [0, -.05, 0]) + M[:, 3]
+                    if np.isfinite(fl(q[0], q[2])): continue
+                    t = np.linspace(-.64, .64, 13); L = np.outer(np.ones(13), e * .50 + [0, -.05, 0]); L[:, 2 - ax] += t; X = L @ M[:, :3].T + M[:, 3]; _stone(k, X[:, [0, 2]], X[:, 1] + .004, sup(X[:, [0, 2]], .12) - .05, .155, 0, col()); ns += 1
+    for v in range(3):                           # 柱の台座の根石：台座の底に隠れる大きさ。床の端から出る台座は砂まで下ろす
+        for m, _ in b.buf.get(f'座{v}', []):
+            for M in np.asarray(m, float).reshape(-1, 3, 4):
+                if np.cbrt(np.linalg.det(M[:, :3])) < .9 or np.linalg.norm(KN - M[:, 3], axis=1).min() > 2.6: continue
+                z = np.linspace(-.525, .525, 9); X = np.stack([0 * z, 0 * z - .12, z], 1) @ M[:, :3].T + M[:, 3]; _stone(k, X[:, [0, 2]], X[:, 1] + .006, np.minimum(sup(X[:, [0, 2]], .45), X[:, 1]) - .09, .525, 0, col()); nc += 1
+    b.obj(k.save('sill', 30)[0]); print('像の受け石', ns, '台座の根石', nc, end=' ／ '); print('受け石：扉の敷居', nd, '長椅子の台石', nb)
 def _cells(P, size, seed):
     """立体のボロノイ（急斜面でも石が伸びない）：近い核の乱数3つと、割れ目（二つの核から等距離の面）までの近さ"""
     q = P / size; i0 = np.floor(q); hs = lambda c, k: np.modf(np.abs(np.sin(c @ np.array([127.1, 311.7, 191.3]) + k * 74.7 + seed * 19.19) * 43758.5453))[0]; D, H = [], []

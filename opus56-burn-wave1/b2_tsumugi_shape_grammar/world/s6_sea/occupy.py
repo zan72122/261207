@@ -60,10 +60,22 @@ def touch():
                 if hard: T['hard'][a[k], b[k]] = True
                 if s in T: T[s][a[k], b[k]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}, perch=np.concatenate(PE) if PE else np.zeros((0, 4))); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
+def foot():
+    """他区画の物が海底に触れている点（海底の面から上下 20cm 以内にある頂点の x,z。中心から 210m 以内は 25cm、外は 50cm の升に一つ）→ foot.npz。unfold.py が海底の折れ目をならす時、この点の高さを守る。海底の高さはこの表では変わらず、他区画が動いた時は solid・seam と一緒に作り直してよい"""
+    from world.s6_sea.unfold import lift_; d = load('s6_seabed0'); H = lift_(d['P'].astype(float), d['I'].astype(np.int64)); rg = np.random.default_rng(6); near_, far_ = set(), set()
+    for s in ('s1', 's2', 's3', 's4', 's5'):
+        for o in json.load(open(os.path.join(CACHE, s + '.json')))['objects']:
+            q = load(o['file']); V = (q['P'] if 'P' in q else q['CP'][:, :3]).astype(np.float64); one = 'insts' not in o; lo = np.argsort(V[:, 1])[:max(1, len(V) // 5)]; V = V if one else np.concatenate([V[rg.choice(lo, min(len(lo), 160), replace=False)], V[rg.choice(len(V), min(len(V), 80), replace=False)]]); A = np.eye(3, 4)[None] if one else np.fromfile(os.path.join(os.path.dirname(CACHE), o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float)
+            for i in range(0, len(A), 4000):
+                W = (np.einsum('nij,mj->nmi', A[i:i + 4000, :, :3], V) + A[i:i + 4000, None, :, 3]).reshape(-1, 3); W = W[(np.abs(W[:, 0]) < 990) & (W[:, 2] > -1390) & (W[:, 2] < 490)]; W = W[np.abs(W[:, 1] - ground(W[:, 0], W[:, 2])) < 4]
+                if not len(W): continue
+                W = W[np.abs(W[:, 1] - H(W[:, 0], W[:, 2])) < .20]; n = np.hypot(W[:, 0], W[:, 2]) < 210
+                for S_, c, w in ((near_, .25, W[n]), (far_, .5, W[~n])): S_.update(np.unique(((np.floor(w[:, 0] / c).astype(np.int64) + 8000) << 20) + np.floor(w[:, 2] / c).astype(np.int64) + 8000).tolist())
+    g = lambda S_, c: (lambda k: np.stack([((k >> 20) - 8000 + .5) * c, ((k & 0xfffff) - 8000 + .5) * c], 1))(np.array(sorted(S_), np.int64)); P = np.concatenate([g(near_, .25), g(far_, .5)]); np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'foot.npz'), P=P.astype(np.float32)); print('足もとの点', len(near_), len(far_))
 def seam():
     """庭の礁の床（S3 の s3_reef）の端の高さの表：detail.py が床の端の線を砂で埋めるのに使う"""
     import world.s6_sea.common as K; d = load('s3_reef'); P, I = d['P'].astype(np.float64), d['I'].astype(np.int64); x, z = np.meshgrid(np.arange(36, 84.1, .2), np.arange(-95.4, -86, .2), indexing='ij'); H = K._hit(P, I, *K._bins(P, I, 800, 760, 2.5), 800, 760, 2.5, x.ravel().copy(), z.ravel().copy(), np.full(x.size, -99.)).reshape(x.shape); np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seam.npz'), H=H, o=[36., -95.4], h=.2); print('床の端の表', H.shape)
 if __name__ == '__main__':
     import time; t = time.time()
-    if len(sys.argv) > 1: [dict(solid=solid, seam=seam, touch=touch, main=main)[a]() for a in sys.argv[1:]]; sys.exit()      # 一部の表だけ作り直す（solid と seam は海底の高さを変えない。touch と main は変える）
+    if len(sys.argv) > 1: [dict(foot=foot, solid=solid, seam=seam, touch=touch, main=main)[a]() for a in sys.argv[1:]]; sys.exit()      # 一部の表だけ作り直す（solid・seam・foot は海底の大きな形を変えない。touch と main は変える）
     seam(); main(); print(f'{time.time() - t:.0f}s'); solid(); print(f'{time.time() - t:.0f}s'); touch(); print(f'{time.time() - t:.0f}s')
