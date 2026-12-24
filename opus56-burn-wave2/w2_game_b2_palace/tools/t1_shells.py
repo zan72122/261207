@@ -1,5 +1,5 @@
 """開く貝の網：殻ごとに軽くし、開いた姿のまま世界の光で焼く → tcl_<n>.npz（P,N,I,c,s,h,m）と shells.json（蝶番・真珠・正面）"""
-from a3_cull import *; from clams import *; from a5_bake import subdivide, compact
+from a3_cull import *; from orient import orient; from clams import *; from a5_bake import subdivide, compact
 if __name__ == '__main__':
     t0 = time.time(); spp = int(sys.argv[1]) if len(sys.argv) > 1 else 8; O, m, L, tr = world2(); MK = list(m); ALL = []; J = []
     def lighten(P, N, C, I, S, h, mats, e, el):
@@ -11,6 +11,8 @@ if __name__ == '__main__':
     for q in mo:
         g = q['q']; I = g['I'].astype(np.int64)[q['keep']]; I, P, N, C, h = compact(I, g['P'], g['N'], g.get('C', np.ones_like(g['P'])), q['h']); r = lighten(P, N, C, I, np.zeros(len(I), int), h, ['nacre'], .0032, .055); G.append((r[0], r[1], r[2], r[3] + o_, r[4], r[5])); o_ += len(r[0]); print(q['name'], len(r[3]), end=' | ')
     ALL.append(('mother',) + tuple(np.concatenate([g[k] for g in G]) for k in range(6))); ax = np.cross(np.array([0, 1., 0]), f); J.append(dict(name='mother', src='s1/s1_clam', pivot=hinge, axis=np.cross([0, 1., 0], f), angle=72., sink=np.array([0, -.11, 0]) - f * .06, shrink=.60, pearl=pr[0], r=pr[1], front=f, up=np.array([0, 1., 0]), width=1.76, scale0=1, scale1=1, pos=hinge + f * .5)); print()
+    # 見える側を表に（開いた姿で、まわりの目から）
+    for q, a in enumerate(ALL): v, N2, I2 = orient(a[1], a[2], a[4], 'or_' + a[0]); ALL[q] = (a[0], a[1][v], N2, a[3][v], I2, a[5][v], a[6][v])
     # 閉じる向きの検査：角度ぶん回すと上の殻の先が下がること
     for a, j in zip(ALL, J):
         x = a[1][a[5] > .9]; tip = x[np.argmax(x[:, 1])] - j['pivot']; k = j['axis'] / np.linalg.norm(j['axis']); w = np.radians(j['angle']); a_ = 0; y = tip * np.cos(w) + np.cross(k, tip) * np.sin(w) + k * (k @ tip) * (1 - np.cos(w)); 

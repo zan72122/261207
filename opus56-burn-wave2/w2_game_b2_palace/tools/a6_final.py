@@ -31,10 +31,24 @@ def params(mat, MK):
     return p
 if __name__ == '__main__':
     t0 = time.time(); KF, KB, KC = [float(x) for x in (sys.argv[1:] + ['1.6', '.0026', '7'][len(sys.argv) - 1:])]; z = np.load(f'{TMP}/m1.npz'); P, N, M, I, K, D, d, R, nm = (z[k] for k in ('P', 'N', 'M', 'I', 'K', 'D', 'd', 'R', 'names')); O, m, L, tr = world2(); MK = list(m); f = f'{TMP}/m2.npz'
+    # 捨てる物：球の部品（beads で並べ直す）、床の絵で置き換える敷石、もう一度撃っても見えなかった面
+    from b1_beads import isball; vh = np.load(f'{TMP}/m1v.npy')[:, 0]; ob = np.array([j for j, i in nm]); ball = np.array([isball(O[j]) for j in ob]); tl = np.array([is_floor(O[j]) or O[j]['name'] in FLOOR1 for j in ob]); cz = P[I][:, :, 2].mean(1); drop = ball[K] | (tl[K] & (cz < ZN2) & (cz > ZF)); kp = ring(P, I, (vh > 0) & ~drop, 1) & ~drop; print('捨てる 球', ball[K].sum(), '敷石', (tl[K] & drop).sum(), '見えない', (~kp & ~drop).sum(), '残り', kp.sum())
     if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(f'{TMP}/m1.npz'): q = np.load(f); X, lit = q['X'], q['lit']
-    else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], R[:, -1] > 0, 3); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
+    else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], (R[:, -1] > 0) & (R[:, :3].sum(1) > .004 * R[:, 6:9].sum(1) + 1e-5), 3); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
     tick(t0, 'display', X.mean(0))
-    big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, np.diff(K) != 0, True]); kb = K[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); er = np.where(isb, KB, KF * PX * np.maximum(D[kb, 0], DMIN)); A = np.c_[N, X, lit * .5]; J, r = simp(b, I, W, A, [.35, .35, .35, KC, KC, KC, KC * .6], er, sloppy=1); K = np.repeat(kb, np.diff(r)); tick(t0, 'simplified', len(I), '→', len(J), 'big', int(np.diff(r)[isb].sum()))
+    I, K = I[kp], K[kp]; bed = np.array([O[j]['name'].startswith(('s6_seabed', 's1_bed', 's1_sh')) for j in ob]); vb = np.unique(I[bed[K]]); fz = np.load(f'{TMP}/floor.npz'); from scipy.spatial import cKDTree
+    for nm_ in ('path', 'corr'): G = fz[nm_].reshape(-1, 3); dd, ii = cKDTree(G[:, [0, 2]]).query(P[vb][:, [0, 2]], distance_upper_bound=.13); w = np.isfinite(dd); q = vb[w]; P[q, 1] = np.minimum(P[q, 1], G[ii[w], 1] - .10); print('床の下へ下げた砂', nm_, w.sum())
+    big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, np.diff(K) != 0, True]); kb = K[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); A = np.c_[N, X, lit * .5]; dk = np.maximum(D[kb, 0], DMIN); FK, FC = [float(x) for x in os.environ.get('W2FAR', '2.0,6').split(',')]
+    # 近い物は形をほどほどに、遠い宮殿と街（面の数は少ない）は形も色もこまかく残す
+    er = np.where(isb, KB, np.where(dk > 24, FK, KF) * PX * (dk + np.where(dk > 24, 0, .8))); Js, ks = [], []
+    for w, kc in ((dk > 24) & ~isb, FC), (~((dk > 24) & ~isb), KC):
+        sel = np.flatnonzero(w); 
+        if not len(sel): continue
+        idx = np.concatenate([np.arange(b[q], b[q + 1]) for q in sel]); bb = np.r_[0, np.cumsum(b[sel + 1] - b[sel])]; j_, r_ = simp(bb, I[idx], W, A, [.35, .35, .35, kc, kc, kc, kc * .6], er[sel], sloppy=1); Js.append(j_); ks.append(np.repeat(kb[sel], np.diff(r_))); print('遠い' if kc == FC else '近い', len(idx), '→', len(j_))
+    J = np.concatenate(Js); K = np.concatenate(ks); od = np.argsort(K, kind='stable'); J, K = J[od], K[od]
+    # いちばん近づいても数画素にしかならない島（粒・しずくのかけら）は捨てる
+    from scipy.sparse.csgraph import connected_components; e_ = np.concatenate([J[:, [0, 1]], J[:, [1, 2]]]); _, cc = connected_components(coo_matrix((np.ones(len(e_), np.int8), (e_[:, 0], e_[:, 1])), shape=(len(P),) * 2), directed=False); c_ = cc[J.ravel()]; lo_ = np.full((cc.max() + 1, 3), 1e9, np.float32); hi_ = -lo_; [np.minimum.at(lo_[:, a], c_, P[J.ravel()][:, a]) for a in range(3)]; [np.maximum.at(hi_[:, a], c_, P[J.ravel()][:, a]) for a in range(3)]; ce = cc[J[:, 0]]; sz = np.linalg.norm(hi_ - lo_, axis=1)[ce]; dd_ = np.maximum(D[K, 0], DMIN); PI = float(os.environ.get('W2ISL', 14)); g = (sz > PI * PX * (dd_ + .8)) | (D[K, 1] == 0); print('小さな島を捨てる', (~g).sum()); J, K = J[g], K[g]
+    tick(t0, 'simplified', len(I), '→', len(J))
     J, P, N, X, lit, M, d = compact(J, P, N, X, lit, M, d); pr = params(M, MK); by = np.zeros(len(P), np.int32); by[J.ravel()] = np.repeat(K, 3); lo = np.full(len(nm), 1e9); hi = np.full(len(nm), -1e9); np.minimum.at(lo, by, P[:, 1]); np.maximum.at(hi, by, P[:, 1])
     for k, (j, i) in enumerate(nm):
         a = [v for q, v in SWAY.items() if O[j]['name'].startswith(q)]

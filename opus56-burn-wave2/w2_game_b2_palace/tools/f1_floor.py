@@ -1,6 +1,7 @@
 """床の絵：参道（真珠の敷石と金線）と回廊の床を、真上から光輸送器で焼いた 4096² の一枚にまとめ、床の形に沿った帯の網へ貼る"""
 from a2_merge import *; from uvtex import *; from kit import develop, save, ss
 from layout import CORR
+ZN = ZN2             # 絵の帯は南の門の手前まで（姫が振り返っても見える）
 def strips(O):
     """[(名前, 中心線 (n,3), 横の断面 [(u, 下げ)] )]"""
     p = PATH[(PATH[:, 2] < ZN + .45) & (PATH[:, 2] > ZF - .4)]; c = np.concatenate([o['M'][:, :, 3] for o in O if o['sec'] == 2 and o['name'].startswith('床')]); c = c[(c[:, 2] < CZ[0] + 2) & (c[:, 2] > CZ[1] - 2)]; c = c[np.argsort(-c[:, 2])]; d0, d1 = norm_(c[0] - c[1]) * 2.25, norm_(c[-1] - c[-2]) * 2.25; c = np.concatenate([[c[0] + d0], c, [c[-1] + d1]])

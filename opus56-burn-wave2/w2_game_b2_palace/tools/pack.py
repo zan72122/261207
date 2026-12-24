@@ -1,6 +1,6 @@
 """GLB の材料：焼いた網と絵を $W2TMP/glb/ へ（形ごとの .bin と manifest.json、絵は WebP）。組み立ては pack.mjs"""
 import sys, glob; from a6_final import *; from PIL import Image; from scipy.ndimage import distance_transform_edt, uniform_filter
-OUT = f'{TMP}/glb'; os.makedirs(OUT, exist_ok=True); MAN = []; lum = lambda a: a @ np.array([.3, .55, .15]); what = sys.argv[1].split(',') if len(sys.argv) > 1 else ['world', 'floor', 'shells', 'creatures', 'princess', 'nav']; t0 = time.time()
+OUT = f'{TMP}/glb'; os.makedirs(OUT, exist_ok=True); MAN = []; lum = lambda a: a @ np.array([.3, .55, .15]); what = sys.argv[1].split(',') if len(sys.argv) > 1 else ['world', 'beads', 'floor', 'shells', 'creatures', 'princess', 'nav']; t0 = time.time()
 def lit_(c, s): return np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1)
 def put(name, P, N, I, X=None, lit=None, pr=None, uv=None, tex=None, extra=None, grp=None, clear=None):
     u, r = np.unique(np.asarray(I).ravel(), return_inverse=True); g = lambda a, t: None if a is None else np.ascontiguousarray(np.asarray(a)[u], t); I = r.astype(np.uint32); at = dict(POSITION=g(P, np.float32), NORMAL=None if N is None else g(np.clip(np.asarray(N) / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), -1, 1), np.float32)); 
@@ -20,6 +20,10 @@ if 'world' in what:
     z = load('out/world'); I, P, K = z['I'], z['P'], z['K']; ct = np.zeros((K.max() + 1, 3)); n = np.bincount(K, minlength=K.max() + 1); c = P[I].mean(1); [np.add.at(ct[:, a], K, c[:, a]) for a in range(3)]; ct /= np.maximum(n, 1)[:, None]; big = n > 12000; key = np.where(big[K][:, None], c, ct[K]); r = np.linalg.norm(key - [-3, 0, -13], axis=1); cell = np.where(r < 34, 9, np.where(r < 90, 30, 110)); lv = np.where(r < 34, 0, np.where(r < 90, 1, 2)); q = np.floor(key[:, [0, 2]] / cell[:, None]).astype(int); u, g = np.unique(np.c_[lv, q], axis=0, return_inverse=True); g = g.ravel(); od = np.argsort(g, kind='stable'); b = np.r_[0, np.cumsum(np.bincount(g))]; print('chunks', len(u))
     for k in range(len(u)): put(f'w_{k}', P, z['N'], I[od[b[k]:b[k + 1]]], z['X'], z['lit'], z['pr'], grp='world')
     tick(t0, 'world', len(I))
+if 'beads' in what:                                    # 玉飾り：中心・半径・色だけ。遊びの側で本物の球の網を並べる
+    z = load('beads'); X, l, pr, P, r = disp(z['c']), lit_(z['c'], z['s']), params(z['mat'], list(z['names'])), z['P'], z['r']; pr[:, 2] = 0; q = np.linalg.norm(P - [-3, 0, -13], axis=1); lv = (r > .055) * 1; cell = np.where(q < 34, 8., 24.); u, g = np.unique(np.c_[lv, cell, np.floor(P[:, [0, 2]] / cell[:, None])], axis=0, return_inverse=True); g = g.ravel()
+    for k in range(len(u)): w = np.flatnonzero(g == k); n = len(w); put(f'beads_{k}', P[w], None, np.r_[np.arange(n), np.full(-n % 3, n - 1)].reshape(-1, 3), X[w], l[w], pr[w], clear=r[w], extra=dict(big=int(u[k, 0]), n=n), grp='beads')
+    tick(t0, 'beads', len(P), 'chunks', len(u))
 if 'floor' in what:
     z = load('floor'); C = z['c'].astype(np.float32); X = disp(C.reshape(-1, 3)).reshape(C.shape); l = lit_(C, z['s'].astype(np.float32)); t = webp('floor', X, .3 + .7 * l, 88); H, W4 = l.shape; W = W4 // 4
     for k, nm in enumerate(('path', 'corr')):

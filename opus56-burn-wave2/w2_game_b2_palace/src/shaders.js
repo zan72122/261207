@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const U = {                                   // 全物質で共有する値
   uT: { value: 0 }, uCaus: { value: null }, uSun: { value: new THREE.Vector3(-.45, .80, .40).normalize() }, uCam: { value: new THREE.Vector3() },
   uG0: { value: 0 }, uG1: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 0, 1e5) },        // 明るさ：前の段・今の段、広がる輪（中心と半径）
-  uDeep: { value: new THREE.Color(.012, .062, .145) }, uShallow: { value: new THREE.Color(.055, .30, .47) }, uFest: { value: 0 }, uPr: { value: new THREE.Vector3(0, 0, 0) },
+  uDeep: { value: new THREE.Color(.012, .090, .222) }, uShallow: { value: new THREE.Color(.058, .392, .612) }, uFest: { value: 0 }, uPr: { value: new THREE.Vector3(0, 0, 0) },
   uK1: { value: new THREE.Vector4(0, 0, 0, 0) }, uK2: { value: new THREE.Vector4(0, 0, 0, 0) }, uKC: { value: new THREE.Color(1, .82, .62) }, uSh: { value: null }, uShM: { value: new THREE.Matrix4() }, uShK: { value: 0 },   // 真珠の灯り（位置と強さ）2つまで
 };
 export const COMMON = /* glsl */`
@@ -14,15 +14,15 @@ float ringAt(vec3 p){ float r = distance(p, uWave.xyz); return smoothstep(uWave.
 float unp(vec4 v){ return dot(v, vec4(1., 1./255., 1./65025., 1./16581375.)); }
 float shadowAt(vec3 p){ if(uShK < .5) return 1.; vec4 q = uShM*vec4(p, 1.); vec3 s = q.xyz*.5+.5; if(s.x < .01 || s.y < .01 || s.x > .99 || s.y > .99) return 1.; float a = 0.; const float e = 1.6/512.; for(int i = 0; i < 4; i++){ vec2 o = vec2(i == 0 || i == 3 ? -.5 : .5, i < 2 ? -.5 : .5)*e*2.; a += step(s.z - .006, unp(texture2D(uSh, s.xy + o))); } a += step(s.z - .006, unp(texture2D(uSh, s.xy))); return a*.2; }
 float contactAt(vec3 p){ vec3 q = p - uPr; float r = length(q.xz), h = abs(q.y - .02); return 1. - .42*exp(-r*r*3.4)*exp(-h*h*9.); }
-vec3 waterCol(vec3 d, float g){ float h = clamp(d.y*.5+.5, 0., 1.); vec3 c = mix(uDeep, uShallow, smoothstep(.38, .80, h)); float s = max(dot(d, uSun), 0.); c += vec3(.20,.42,.46)*pow(s, 7.)*.55; return c*mix(.36, 1., g); }
+vec3 waterCol(vec3 d, float g){ float h = clamp(d.y*.5+.5, 0., 1.); vec3 c = mix(uDeep, uShallow, smoothstep(.38, .80, h)); float s = max(dot(d, uSun), 0.); c += vec3(.20,.42,.46)*pow(s, 7.)*.55; return c*mix(vec3(.30,.26,.36), vec3(1.), g); }
 vec3 grade(vec3 c, float lit, vec3 p, float g, float cAmt, float d){
 #ifdef PSH
  lit = clamp(lit, 0., 1.); float sh_ = shadowAt(p); c *= mix(1., mix(.30, 1., sh_), lit)*contactAt(p); lit *= mix(.45, 1., sh_);
 #endif
  float near = 1. - smoothstep(26., 120., d); float ca = mix(1., caus(p), cAmt*near); vec3 sun = c*lit, amb = c*(1.-lit); vec3 dim = amb*vec3(.46,.62,.92) + sun*vec3(.20,.31,.52); vec3 full = amb + sun*ca; vec3 o = mix(dim, full, g);
   vec3 e1 = uK1.xyz - p, e2 = uK2.xyz - p; float k = uK1.w/(1.+dot(e1,e1)*1.1) + uK2.w/(1.+dot(e2,e2)*1.1); o += c*uKC*k; o += c*vec3(.55,.75,.9)*ringAt(p)*.55*step(uWave.w, 9e4); return o; }
-vec3 fogit(vec3 c, vec3 v, float d, float g){ float f = 1. - exp(-max(d-16., 0.)*.00205); return mix(c, waterCol(v, g), min(f, .74)); }
-vec4 outc(vec3 c){ c = max(c, vec3(0.)); vec3 k = c/(1.+max(c-.72, vec3(0.))*.9); c = mix(c, k, step(.72, c)); c = clamp(c, vec3(.0016,.0018,.0024), vec3(.985,.978,.968)); return vec4(sqrt(c), 1.); }
+vec3 fogit(vec3 c, vec3 v, float d, float g){ vec3 k = mix(vec3(.0052,.0044,.0038), vec3(.00066,.00040,.00034), sqrt(g)); vec3 f = 1. - exp(-max(d-14., 0.)*k); return mix(c, waterCol(v, g), min(f, vec3(.86))); }
+vec4 outc(vec3 c){ c = max(c, vec3(0.)); float l_ = dot(c, vec3(.3,.55,.15)); c = max(mix(vec3(l_), c, 1.13), vec3(0.))*mix(.84, 1.03, smoothstep(0., .55, l_)); vec3 k = c/(1.+max(c-.72, vec3(0.))*.9); c = mix(c, k, step(.72, c)); c = clamp(c, vec3(.0016,.0018,.0024), vec3(.985,.978,.968)); return vec4(sqrt(c), 1.); }
 vec3 irid(float t){ return .5 + .5*cos(6.2832*(t + vec3(.0,.33,.67))); }
 `;
 const WV = /* glsl */`
@@ -54,6 +54,9 @@ void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
   o += vP.x*(env*fr*.75 + vec3(1.,.93,.82)*sp*mix(.3, 1., g)); vec3 ir = irid(nv*1.35 + vW.y*.22 + dot(n, vec3(.3,.1,.2))); o = mix(o, o*(.62 + .80*ir) + ir*.035*g, vP.y*.42*(1.-.45*nv)); }
  gl_FragColor = outc(fogit(o, v, d, g)); }`;
 export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, side: THREE.DoubleSide, defines: { PSH: 1, ...(map ? { TEX: 1 } : {}) } }); m.name = map ? 'baked-tex' : 'baked'; return m; }
+// 玉飾りの球：中心・半径・色は個体ごと。焼いた色へ、陽の向きの丸みだけを足す
+export function bead() { const m = new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: /* glsl */`attribute vec4 aQ; attribute vec4 aC; attribute vec4 aM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun;
+void main(){ vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
 export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}) },
   vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
