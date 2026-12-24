@@ -5,15 +5,15 @@
 const up=(x,z)=>x*.55-z*.83, al=(x,z)=>x*.83+z*.55;           // 斜面を登る座標 / 等高線に沿う座標
 const rv=(x,z)=>up(x,z)+165+18*sin(al(x,z)/75);                // 川の中心線からの符号付き距離
 const WY=-20;                                                   // 川の水面
-const hy=(x,z)=>{let r=hypot(x,z),k=max(0,1-32/(r+.01)),s=up(x,z),u=s*k,h=u>0?62*(1-exp(-u/210)):-34*(1-exp(u/190)),d=abs(rv(x,z));
+const hy=(x,z)=>{let r=hypot(x,z),k=max(0,1-32/(r+.01)),s=up(x,z),u=s*k,h=u>0?62*(1-exp(-u/210)):-34*(1-exp(u/190)),d=abs(rv(x,z))+ss(700,1100,r)*40;                     // 川は遠くで細って丘へ消える
   h-=5*ss(31,33,r)*ss(-.15,-.4,s/(r+.01))*ss(80,40,r);           // 西〜南の擁壁段差（展望テラス）
   h+=(fb(x/70,z/70)-.5)*14*ss(90,260,r)*ss(20,80,d);
   if(s<-165)h=mix(h,-16+fb(x/160,z/160)*9,ss(20,120,d));
   h+=ss(800,2600,r)*(60+420*abs(fb(x/900+7,z/900)-.45)*2+60*fb(x/170,z/170))*(1-.55*ss(500,0,abs(z-.36*-x))*(x<0));
   // 川床。岸壁のある区間(流れ方向 -220..56)は切り立ち、その外はなだらかな土手。半径1.1km より先は丘の下へ消える
-  let g=ss(138,170,abs(al(x,z)+82))*9;return mix(WY-4,max(h,-18),max(ss(23-g/2,25.5+g,d),ss(1100,1300,r)))};
+  let g=ss(138,170,abs(al(x,z)+82))*9;return mix(WY-4,max(h,-18),ss(23-g/2,25.5+g,d))};
 // 地形メッシュ: 極座標格子（近くは細かく遠くは粗い）
-const land=()=>P(mk(grid(320,420,(u,v)=>{let a=v*2*PI,r=31.6+(u*26)**2+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37,0,0,0);
+const land=()=>P(mk(grid(420,600,(u,v)=>{let a=v*2*PI,r=31.6+(u*26)**2+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37,0,0,0);
 // 折れ線 q=[[x,z],...] を滑らかに通る点（Catmull-Rom）
 const spl=(q,u)=>{let n=q.length-1,i=min(floor(u*n),n-1),t=u*n-i,g=k=>q[clamp(k,0,n)];return[0,1].map(j=>{let a=g(i-1)[j],b=g(i)[j],c=g(i+1)[j],d=g(i+2)[j];
   return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))})};
@@ -25,7 +25,7 @@ const way=(q,w,side,gap=12)=>{let L=0,p=spl(q,0),N;J(60,i=>{let c=spl(q,(i+1)/60
   J(N,i=>{wayQ.push([...at((i+.5)/N,0),w/2,L]);[-1,1].map(s=>{let[a,b]=at(i/N,s*w/2),[c,d]=at((i+1)/N,s*w/2);edge.push([(a+c)/2,(b+d)/2,atan2(c-a,d-b),hypot(a-c,b-d),L,hy(a,b)-hy(c,d)])})});
   side&&J(floor(L/gap),i=>[-1,1].map(s=>{let u=(i+.5)/floor(L/gap),c=at(u,s*w/2);side(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,i,s)}));return[at,L]};
 // 縁石は全ての道が決まってから置く（交差する道の上は省く）
-const curbs=()=>edge.map(([x,z,r,l,q,e])=>wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+.8)||P(BB,31,x,hy(x,z)-.07,z,.25,.5,hypot(l,e)+.03,r,atan2(e,l)));
+const curbs=()=>edge.map(([x,z,r,l,q,e])=>hypot(x,z)<54||wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+.8)||P(BB,31,x,hy(x,z)-.07,z,.25,.5,hypot(l,e)+.03,r,atan2(e,l)));
 // 局所 (x,z) の真下の地面に原点を下ろして f を置く（斜面で小物を浮かせない）
 const dn=(x,z,f)=>{let[X,Y,Z]=W3(x,0,z);T(x,hy(X,Z)-Y,z,0,f)};
 // 占有判定: 半径 r の円が既存の建物・道・川に当たらなければ true（当たらなければ登録）。q=0 道を無視 / q=道の番号 その道だけ無視し、同じ街路の隣家とは詰めてよい

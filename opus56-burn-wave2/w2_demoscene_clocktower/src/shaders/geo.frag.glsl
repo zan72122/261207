@@ -9,7 +9,7 @@ void main(){
   vec3 c=vC.rgb,q=vQ,n=abs(vn),e=vec3(0),N=normalize(vN);int k=int(vC.a+.5);float s=vE.y,g=vE.z,r=.85,m=0.,h=0.,w=0.,H=vP.y-vE.w;
   if(uR>0.&&(vP.y<uR-99.97||length(vP.xz)<4.7&&vP.y<.62))discard;
   vec2 u=n.y>.7?q.xz:n.x>.7?q.zy:q.xy;px=length(fwidth(q));
-  float f=fb(q*1.7),F=fb(q*.31+s*0.),D=hs(vec3(gl_FragCoord.xy,uJ));vec2 b;
+  float f=fb(q*1.7),F=fb(q*.31),D=hs(vec3(gl_FragCoord.xy,uJ));vec2 b;
   if(k==0){                                                                             // 漆喰: 雨だれ・裾の湿り・剥落して煉瓦
     float t=fb(vec3(u.x*2.6,q.y*.22,4.));c*=.80+.4*f;c*=1.-.45*sm(.48,.75,t)*sm(.2,.7,F);
     c=mix(c,c*vec3(.55,.56,.50),sm(1.6,0.,H+f*1.5));h=f*.006+ns(q*40.)*.0015;
@@ -22,7 +22,7 @@ void main(){
     vec2 z=vec2(.27,.34),v=u;v.x=n.y>.7||n.z>.7?q.x:q.z;v.y=n.y>.7?q.z:q.y;vec2 i=floor(v/z),j=v/z-i;float a=hs(vec3(i,1.));
     c*=.55+.85*a*mix(1.,.5,sm(.05,.4,px))+.25*f;c=mix(c,vec3(.10,.12,.045),sm(.56,.74,fb(q*.9+5.))*.7);h=(sin(j.x*3.14)*.05+j.y*.03)*step(.02,uR+.5);
     c*=.6+.4*sm(0.,.18,j.y);
-  }else if(k==4){vec3 v=q*vec3(1.);float a=ns(vec3(u.x*38.,u.y*3.,s*9.)),z=ns(vec3(u.x*3.,u.y*38.,s*9.));a=length(fwidth(q.xy))>0.&&fract(s*7.)>.5?a:z;
+  }else if(k==4){float a=ns(vec3(u.x*38.,u.y*3.,s*9.)),z=ns(vec3(u.x*3.,u.y*38.,s*9.));a=length(fwidth(q.xy))>0.&&fract(s*7.)>.5?a:z;
     c*=.65+.55*a*f+.35*s;h=a*.002;r=.7;
   }else if(k==5){m=1.;r=.32+.3*f;c*=.7+.6*f;h=f*.002;if(vC.r<.2)m=.4,r=.6;
   }else if(k==6){                                                                       // 窓: 奥行きのある室内を視線で交差計算
@@ -40,7 +40,7 @@ void main(){
       c=mix(c*1.7,vec3(.12,.10,.13),sm(80.,330.,vP.y+90.*(f-.5)));h=f*.12+ns(vP*.35)*z*.4*sm(.53,.6,fb(vP*.012));}
   }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012+vA*(ns(q*1.7)+.5*ns(q*4.)+.2*ns(q*9.))*.4;if(vA*ns(q*5.)>.3+1.5*abs(dot(N,normalize(vP-uE))))discard;
   }else if(k==9){if(g>0.)c=mix(c,vec3(.80,.70,.55),step(.5,fract(u.x*2.2)));c*=.8+.35*f;m=-3.;h=ns(q*vec3(9.,3.,9.))*.01;
-  }else if(k==10){vec3 v=vP*vec3(1.,1.,1.);float a=uT*90.+uD*2.;h=(ns(v*5.+a*vec3(.3,.7,.2))+.5*ns(v*12.-a))*.012*sm(1.,.1,px)+ns(v*vec3(.7,.7,2.2)+a*.2)*.03;r=.05;w=1.;
+  }else if(k==10){vec3 v=vP;float a=uT*90.+uD*2.;h=(ns(v*5.+a*vec3(.3,.7,.2))+.5*ns(v*12.-a))*.012*sm(1.,.1,px)+ns(v*vec3(.7,.7,2.2)+a*.2)*.03;r=.05;w=1.;
     c=mix(c*.25,vec3(.62,.70,.78),vA);if(vA>0.){r=.25;w=.35;e=vec3(.02,.03,.04);}if(D>(vA>0.?.2+.65*sm(.4,.75,ns(vec3(v.x*13.,v.y*1.4+uD*5.,v.z*13.))):.55)&&vP.y>-9.)discard;          // 幕は落ちる縦筋で切れ切れにする
     
     if(vP.y<-9.){vec3 v=vP*vec3(.45,1.,.45)+uD*.3;N=normalize(vec3(ns(v)+ns(v*3.1)-1.,11.,ns(v+9.)+ns(v*3.1+5.)-1.));}               // 川: 1〜7m の波で鏡像を縦に引き伸ばす

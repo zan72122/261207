@@ -15,6 +15,9 @@ for(let k in sh)sh[k]=dev?sh[k]:strip(sh[k]);
 if(!dev){const K=Object.keys(sh),tok=s=>s.match(/[A-Za-z_]\w*|(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?|[^\s\w]/g),W=t=>/[\w.]/.test(t);
   const join=a=>a.reduce((s,t,i)=>s+(i&&/\w/.test(t[0])|(i&&t[0]=='.'&&t.length>1)&&/^[\w.]/.test(a[i-1][0])&&(a[i-1].length>1||/\w/.test(a[i-1]))?' ':'')+t,'');
   for(const k of K)sh[k]=tok(sh[k].replace(/layout\(location=(\d)\)/g,'LL($1)').replace(/else if\(k==(\d+)\)/g,'EK($1)'));
+  // 数値の短縮: .50→.5、vec3(1.,.5,0.)→vec3(1,.5,0)（構築子の引数は整数でもよい）
+  for(const k of K){const a=sh[k];for(let i=0;i<a.length;i++){if(/^\d*\.\d+$/.test(a[i]))a[i]=a[i].replace(/0+$/,'').replace(/^0+(?=\.\d)/,'').replace(/^\.$/,'0.');
+    if(/^(vec[234]|mat2)$/.test(a[i])&&a[i+1]=='(')for(let j=i+2,d=1;d;j++){if(a[j]=='(')d++;else if(a[j]==')')d--;else if(d==1&&/^\d+\.$/.test(a[j])&&/^[,)]$/.test(a[j+1])&&(/^[(,]$/.test(a[j-1])||a[j-1]=='-'&&/^[(,]$/.test(a[j-2])))a[j]=a[j].slice(0,-1)}}}
   const used=new Set(K.flatMap(k=>sh[k])),nm=[];for(const a of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')if(!used.has(a))nm.push(a);
   for(const a of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')for(const b of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')if(!used.has(a+b)&&a+b!='LL'&&a+b!='EK')nm.push(a+b);
   let d='';const total=()=>K.reduce((s,k)=>s+join(sh[k]).length,0);
