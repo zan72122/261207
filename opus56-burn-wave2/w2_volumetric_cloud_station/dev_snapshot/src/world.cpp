@@ -33,7 +33,8 @@ float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqr
   if(d0<4500){ float dist;float s=track->nearest({x,0,z},&dist);V3 q=track->at(s);
     float along=s-sStation; // 西(塔)方向が正
     float nz=.5f+.5f*gnoise2(s/60,3.3f,seed+21);
-    if(along>34){float up=q.y+lerp(.6f,-12.f,smooth(330,820,along))+2.6f*nz-1.3f;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));float w=lerp(11,18,nz)*(1+1.2f*smooth(170,700,along));float k=1-smooth(w*.55f,w*2.1f,dist);t=lerp(t,std::max(t,up),k);}
+    if(along>34){t=std::min(t,lerp(q.y-10.f-8.f*nz,t,smooth(45,260,dist))); // 線路の両側は雲頂を軌道より下げ、橋が見えるようにする
+      float up=q.y+lerp(-15.f,.7f,smooth(88,150,along+16*nz))+lerp(0.f,-17.f,smooth(300,430,along))+2.2f*nz-1.1f;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));float w=lerp(11,18,nz)*(1+1.2f*smooth(170,700,along));float k=1-smooth(w*.55f,w*2.1f,dist);t=lerp(t,std::max(t,up),k);}
     else if(along<-60){float up=q.y-15+7*nz;float w=20+14*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
     float ds=sqrtf(sqr((x-1)/1.5f)+sqr(z+2));float k=1-smooth(7,30,ds);t=lerp(t,std::max(t,-19.f),k); }
   float th=terrainH(x,z);if(th>-420){t+=38*smooth(-320,-60,th-0.f)*(.6f+.8f*sat(.5f+gnoise2(x/500,z/500,seed+23)));}
@@ -63,7 +64,7 @@ void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13
   std::vector<V3> tp={{290,-34,-2010},{330,-32,-1600},{300,-29,-1250},{252,-26,-900},{272,-20,-600},{287,-15,-340},{268,-10,-200},{228,-6,-92},{160,-3,-22},{90,-1.3f,2.6f},{30,-.95f,4.2f},{0,-.95f,4.2f},{-20,-.95f,4.2f},{-44,-1.f,3.6f},{-72,-1.6f,-5},{-97,-2.6f,-30},{-111,-3.6f,-70},{-119,-4.6f,-115},{-134,-5.8f,-165},{-166,-7.5f,-226},{-228,-10,-300},{-322,-14,-392},{-430,-18,-525},{-502,-22,-705},{-522,-26,-950},{-486,-30,-1250},{-522,-33,-1600},{-700,-36,-2050},{-900,-38,-2500}};
   if(sd!=1)for(size_t i=0;i<tp.size();i++){float w=(i>=8&&i<=15)?0:1;tp[i].x+=w*R.r(-40,40);tp[i].z+=w*R.r(-40,40);} 
   V3 toT=norm(V3(-900-tower.x,0,-2500-tower.z));tp.push_back({tower.x+toT.x*150,-39,tower.z+toT.z*150});
-  track=std::make_shared<Spline>(tp);sStation=track->nearest({-12.5f,-.95f,4.2f});trainHead=track->nearest({-99.5f,-2.7f,-36});
+  track=std::make_shared<Spline>(tp);sStation=track->nearest({-12.5f,-.95f,4.2f});trainHead=track->nearest({-115.5f,-4.2f,-93});
   auto pk=[&](int i,float az,float up){V3 c(peaks[i].c.x,up,peaks[i].c.y);return c+dirAz(az,1,0)*(peaks[i].r*.40f);} ;
   farTracks.clear();V3 tw(tower.x,-40,tower.z);
   farTracks.push_back(std::make_shared<Spline>(std::vector<V3>{tw+V3(-150,0,30),tw+V3(-420,2,-60),tw+V3(-800,4,-40),tw+V3(-1150,0,120),pk(1,80,-34)}));

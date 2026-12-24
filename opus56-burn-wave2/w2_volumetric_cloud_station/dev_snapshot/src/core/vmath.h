@@ -1,4 +1,5 @@
 #pragma once
+inline int clampi(int x,int a,int b){return x<a?a:(x>b?b:x);}
 // 基本数学: ベクトル・行列・乱数・ハッシュ
 #include <cmath>
 #include <cstdint>

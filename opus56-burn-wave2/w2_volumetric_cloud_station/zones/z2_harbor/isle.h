@@ -4,6 +4,8 @@
 #include <array>
 #include <cstring>
 namespace z2{
+// 節理: 細胞ごとに傾いた平らな面(割れた岩の面と段差)
+inline float facet(V3 p){int X=(int)floorf(p.x-.5f),Y=(int)floorf(p.y-.5f),Z=(int)floorf(p.z-.5f);float b=9;uint32_t id=0;V3 c;for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++){uint32_t h=hash3(X+i,Y+j,Z+k);V3 q(X+i+.5f+.62f*(h2f(h)-.5f),Y+j+.5f+.62f*(h2f(hash32(h))-.5f),Z+k+.5f+.62f*(h2f(hash32(h+7))-.5f));float d=len2(q-p);if(d<b){b=d;id=h;c=q;}}V3 n(h2f(hash32(id+3))-.5f,h2f(hash32(id+4))-.5f,h2f(hash32(id+5))-.5f);return dot(p-c,n)*1.5f+(h2f(hash32(id+6))-.5f)*.62f;}
 struct Cone{V2 c;float r,D;float bx=0,bz=0;};
 struct Isle{
   std::vector<Cone> k; V3 o; float strata=2.6f, ledge=.55f, flute=1.f, blend=3.5f; float cell=.42f;
@@ -17,9 +19,9 @@ struct Isle{
     float y=p.y;V3 w(p.x+1.1f*gnoise3(p*.13f+o),y,p.z+1.1f*gnoise3(p*.13f+o+V3(31,7,3)));float d=1e9f;
     for(auto&c:k){float t=-y/c.D;float tt=sat(t);float cx=c.c.x+c.bx*tt*tt,cz=c.c.y+c.bz*tt*tt;float r;if(t<=0)r=c.r*(1+.004f*y);else if(t<1)r=c.r*(powf(1-t,.82f)*(1+.35f*t*(1-t)));else r=-(t-1)*c.D*.8f;float e=sqrtf(sqr(w.x-cx)+sqr(w.z-cz))-r;d=d>1e8f?e:smin(d,e,blend);}
     return d;}
-  float d(V3 p)const{ float b=body(p);float h=top(p.x,p.z);float a=0;if(b<9&&b>-9){ // 表面の近くだけ細部を足す
-      float s=p.y/strata+.55f*gnoise3(V3(p.x*.06f,p.y*.02f,p.z*.06f)+o);float f=fract(s);float hd=h2f(hash3((int)floorf(s),(int)(o.x*7),11));float led=ledge*(.4f+1.1f*hd)*(smooth(0,.16f,f)*(1-.75f*f)-.35f);
-      float fl=fbm3(V3(p.x*.24f,p.y*.055f,p.z*.24f)+o,3)*2.3f*flute;float md=fbm3(p*.42f+o,3)*1.1f+fbm3(p*1.25f-o,2)*.34f;
+  float d(V3 p)const{ float b=body(p);float h=top(p.x,p.z);float a=0;if(b<6.5f&&b>-6.5f){ // 表面の近くだけ細部を足す
+      float s=p.y/strata+.55f*gnoise3(V3(p.x*.06f,p.y*.02f,p.z*.06f)+o);float f=fract(s);float hd=h2f(hash3((int)floorf(s),(int)(o.x*7),11));float led=ledge*(1.9f*hd-.55f)*std::min(smooth(0,.10f,f),smooth(1,.84f,f));
+      float fl=fbm3(V3(p.x*.24f,p.y*.055f,p.z*.24f)+o,3)*2.1f*flute;float fk=.5f+.5f*flute;float md=fbm3(p*.42f+o,2)*.8f+facet(V3(p.x*.27f,p.y*.40f,p.z*.27f)+o)*1.55f*fk+facet(V3(p.x*.72f,p.y*.95f,p.z*.72f)-o)*.52f;
       a=led+fl+md;a*=smooth(1.5f,-3.f,p.y-h)*.75f+.25f;if(calm)a*=calm(p);}
     b-=a; if(slab)b=smin(b,slab(p),1.6f);
     float g=smax(b*.85f,p.y-h,.7f); if(carve)g=carve(p,g); return g;}
@@ -33,6 +35,8 @@ inline Mesh surfNets(const Isle&I,Box3 b){ const float c=I.cell;const int B=6;in
   for(int z=0;z+1<n[2];z++)for(int y=0;y+1<n[1];y++)for(int x=0;x+1<n[0];x++){float v[8];int s=0;for(int i=0;i<8;i++){v[i]=f[id(x+(i&1),y+((i>>1)&1),z+(i>>2))];s|=(v[i]<0)<<i;}if(s==0||s==255)continue;V3 q(0,0,0);int k=0;for(auto&e:E)if((v[e[0]]<0)!=(v[e[1]]<0)){auto cp=[&](int i){return P(x+(i&1),y+((i>>1)&1),z+(i>>2));};q+=ed(cp(e[0]),cp(e[1]),v[e[0]],v[e[1]]);k++;}vi[id(x,y,z)]=(int)M.P.size();M.P.push_back(q/(float)k);}
   auto quad=[&](int a,int bb,int cc,int dd,bool fl){if(a<0||bb<0||cc<0||dd<0)return;if(fl)std::swap(bb,dd);M.T.push_back({(uint32_t)a,(uint32_t)bb,(uint32_t)cc,0,0});M.T.push_back({(uint32_t)a,(uint32_t)cc,(uint32_t)dd,0,0});};
   for(int z=1;z+1<n[2];z++)for(int y=1;y+1<n[1];y++)for(int x=1;x+1<n[0];x++){float a=f[id(x,y,z)];bool ia=a<0;if(ia!=(f[id(x+1,y,z)]<0))quad(vi[id(x,y-1,z-1)],vi[id(x,y,z-1)],vi[id(x,y,z)],vi[id(x,y-1,z)],!ia);if(ia!=(f[id(x,y+1,z)]<0))quad(vi[id(x-1,y,z-1)],vi[id(x-1,y,z)],vi[id(x,y,z)],vi[id(x,y,z-1)],!ia);if(ia!=(f[id(x,y,z+1)]<0))quad(vi[id(x-1,y-1,z)],vi[id(x,y-1,z)],vi[id(x,y,z)],vi[id(x-1,y,z)],!ia);}
+  { // 千切れた小片を捨てる
+    std::vector<int> u(M.P.size());for(size_t i=0;i<u.size();i++)u[i]=(int)i;std::function<int(int)> fd=[&](int a){while(u[a]!=a){u[a]=u[u[a]];a=u[a];}return a;};for(auto&t:M.T){int a=fd(t.a),b2=fd(t.b),c2=fd(t.c);u[b2]=a;u[fd(c2)]=fd(a);}std::map<int,int> cnt;for(auto&t:M.T)cnt[fd(t.a)]++;int mx=0;for(auto&q:cnt)mx=std::max(mx,q.second);std::vector<Tri> keep;for(auto&t:M.T)if(cnt[fd(t.a)]*12>mx)keep.push_back(t);M.T.swap(keep);std::vector<int> re(M.P.size(),-1);std::vector<V3> np;for(auto&t:M.T)for(uint32_t*q:{&t.a,&t.b,&t.c}){if(re[*q]<0){re[*q]=(int)np.size();np.push_back(M.P[*q]);}*q=re[*q];}M.P.swap(np);}
   size_t nv=M.P.size();M.N.assign(nv,V3(0,0,0));for(auto&t:M.T){V3 g=cross(M.P[t.b]-M.P[t.a],M.P[t.c]-M.P[t.a]);M.N[t.a]+=g;M.N[t.b]+=g;M.N[t.c]+=g;}for(auto&q:M.N)q=norm(q);
   M.UV.resize(nv);M.C.resize(nv);for(size_t i=0;i<nv;i++){V3 p=M.P[i];M.UV[i]={p.x,p.z};float h=I.top(p.x,p.z);V3 t(1);if(p.y<h-.8f){float s=p.y/I.strata+.55f*gnoise3(V3(p.x*.06f,p.y*.02f,p.z*.06f)+I.o);float u=h2f(hash3((int)floorf(s),(int)(I.o.x*7),23));float w=h2f(hash3((int)floorf(s),(int)(I.o.x*7),29));t=V3(.74f+.44f*u,.74f+.42f*u-.05f*w,.74f+.40f*u-.14f*w);float stain=fbm3(V3(p.x*.5f,p.y*.05f,p.z*.5f)+I.o,3);t*=1-.35f*sat(stain*1.8f);t*=1-.18f*smooth(0,40,-p.y);} M.C[i]=t;}
   for(auto&t:M.T){V3 p=(M.P[t.a]+M.P[t.b]+M.P[t.c])/3.f;V3 g=norm(cross(M.P[t.b]-M.P[t.a],M.P[t.c]-M.P[t.a]));float h=I.top(p.x,p.z);bool up=g.y>I.slopeGrass+.12f*gnoise3(p*.8f+I.o)&&p.y>h-1.1f-.5f*gnoise3(p*.5f);t.mat=(uint16_t)(up?(I.path&&I.path(p.x,p.z)?I.mPath:I.mGrass):I.mRock);if(t.mat==I.mPath&&up){} }

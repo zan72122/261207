@@ -10,7 +10,7 @@ struct TW{ Ctx&x; Scene&S; const World&W; Rng R; V3 C; float pc; V3 cf,rt; int n
   int lev(float y)const{return y<10?0:(y<100?1:(y<215?2:(y<470?3:4)));}
   static M34 face(V3 c,float y,float phi,float r,float bat=0){return T(c.x,y,c.z)*Ry(phi)*T(0,0,r)*Rx(-bat);}
   void lamp(V3 p,float yaw,bool lit,float I=0){S.put(mLamp(x,lit),T(p)*Ry(yaw));if(lit&&I>0)S.light(p+V3(0,4.95f,0),warm(),I,.5f);} 
-  void wash(V3 p,float I){S.light(p,warm(),I*.55f,.6f);} // 壁を洗う灯（灯具は手すりの柱に付く小玉）
+  void wash(V3 p,float I){S.light(p,warm(),I*.42f,.6f);} // 壁を洗う灯（灯具は手すりの柱に付く小玉）
   // --- 立面の分割文法 ---
   void facade(const M34&F,float w,float h,int s,int l,int pat,int dep){ nBay++;
     if(w>14&&h>24){float q=R.u();int v=-1;if(pat>=0&&q<.80f)v=pat;else if(q<.88f)v=R.i(4);if(v>=0){S.put(mGiant(x,s,l,v),F*Sc(V3(w/20.f,h/36.4f,1)));return;}float t=R.r(.46f,.54f);facade(F,w,h*t,s,l,-1,dep+1);facade(F*T(0,h*t,0),w,h*(1-t),s,l,-1,dep+1);return;}

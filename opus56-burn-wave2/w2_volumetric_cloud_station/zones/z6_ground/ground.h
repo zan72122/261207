@@ -29,8 +29,8 @@ struct Gnd{
   V2 deck(float x,float z){int a=(int)((x-x0)/dc),b=(int)((z-z0)/dc);if(a<0||b<0||a>=dn||b>=dm)return{-90,100};V2&d=dk[(size_t)b*dn+a];if(d.x>1e8f){float X=x0+(a+.5f)*dc,Z=z0+(b+.5f)*dc;d={W.deckTop(X,Z),W.deckThick(X,Z)};}return d;}
   bool clear(V3 e,V3 p){V3 d=p-e;float in=0,k=8*len(d)/std::fabs(d.y);for(float y=-20;y>-330;y-=8){float t=(y-e.y)/d.y;if(t<0||t>1)continue;V3 q=e+d*t;V2 D=deck(q.x,q.z);if(D.y>0&&y<D.x&&y>D.x-D.y)in+=k;if(in>16)return false;}for(float t=.35f;t<.985f;t+=.03f){V3 q=e+d*t;if(W.terrainH(q.x,q.z)>q.y+4)return false;}return true;}
   void visibility(){size_t N=(size_t)vn*vm;va.assign(N,0);vb=vo=vd=va;V3 A(4,9.2f,20.5f),B(120,520,250),Bt(-95,-60,-120),Cc(-300,2600,-300);V3 f=norm(Bt-B),r=norm(cross(f,V3(0,1,0))),u=cross(r,f);float tx=tanf(radians(33)),ty=tx*9/16;
-    for(size_t i=0;i<N;i++){V2 q=vp((int)i);float y=hc[i];if(y>-540)continue;V3 p(q.x,y+4,q.y);if(len(q-V2(W.tower.x,W.tower.z))<205)continue;
-      {V3 d=p-A;float az=atan2f(d.x,-d.z)*180/PI,el=asinf(d.y/len(d))*180/PI;if(az>-63&&az<13&&el>-32&&clear(A,p))va[i]=1;}
+    for(size_t i=0;i<N;i++){V2 q=vp((int)i);float y=hc[i];if(y>-465)continue;V3 p(q.x,y+4,q.y);if(len(q-V2(W.tower.x,W.tower.z))<205)continue;
+      {V3 d=p-A;float az=atan2f(d.x,-d.z)*180/PI,el=asinf(d.y/len(d))*180/PI;V3 k=A+d*((0-A.y)/d.y);bool plat=k.x>-15.5f&&k.x<15.5f&&k.z>-4&&k.z<3.5f; /*ホームの陰は見えない*/if(az>-63&&az<13&&el>-32&&!plat&&clear(A,p))va[i]=1;}
       {V3 d=p-B;float z=dot(d,f);if(z>0&&std::fabs(dot(d,r))<z*tx&&std::fabs(dot(d,u))<z*ty&&clear(B,p))vb[i]=1;}
       if(clear(Cc,p))vo[i]=1;}
     for(int k=0;k<vm;k++)for(int i=0;i<vn;i++){float m=0;for(int b=-6;b<=6;b++)for(int a=-6;a<=6;a++){int X=i+a,Z=k+b;if(X<0||Z<0||X>=vn||Z>=vm)continue;size_t j=(size_t)Z*vn+X;float v=std::max(std::max(va[j],vb[j]),.55f*vo[j]);if(v<=0)continue;m=std::max(m,v*sat(1.35f-sqrtf(a*a+b*b)*vc/135));}vd[(size_t)k*vn+i]=std::min(m,1.f);}
