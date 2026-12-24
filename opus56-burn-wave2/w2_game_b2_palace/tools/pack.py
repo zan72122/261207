@@ -1,0 +1,66 @@
+"""GLB の材料：焼いた網と絵を $W2TMP/glb/ へ（形ごとの .bin と manifest.json、絵は WebP）。組み立ては pack.mjs"""
+import sys, glob; from a6_final import *; from PIL import Image; from scipy.ndimage import distance_transform_edt, uniform_filter
+OUT = f'{TMP}/glb'; os.makedirs(OUT, exist_ok=True); MAN = []; lum = lambda a: a @ np.array([.3, .55, .15]); what = sys.argv[1].split(',') if len(sys.argv) > 1 else ['world', 'floor', 'shells', 'creatures', 'princess', 'nav']; t0 = time.time()
+def lit_(c, s): return np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1)
+def put(name, P, N, I, X=None, lit=None, pr=None, uv=None, tex=None, extra=None, grp=None, clear=None):
+    u, r = np.unique(np.asarray(I).ravel(), return_inverse=True); g = lambda a, t: None if a is None else np.ascontiguousarray(np.asarray(a)[u], t); I = r.astype(np.uint32); at = dict(POSITION=g(P, np.float32), NORMAL=None if N is None else g(np.clip(np.asarray(N) / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), -1, 1), np.float32)); 
+    if X is not None: at['COLOR_0'] = np.c_[np.clip(np.asarray(X)[u], 0, 1), np.clip(np.asarray(lit)[u], 0, 1)] * 255 + .5; at['COLOR_0'] = at['COLOR_0'].astype(np.uint8)
+    if pr is not None: at['_PARAM'] = (np.clip(np.asarray(pr)[u], 0, 1) * 255 + .5).astype(np.uint8)
+    if uv is not None: at['TEXCOORD_0'] = g(uv, np.float32)
+    if clear is not None: at['_CLEAR'] = g(clear, np.float32)[:, None]
+    e = dict(name=name, n=len(u), nt=len(I) // 3, attrs={}, tex=tex, extra=extra, group=grp or name.split('_')[0]); f = open(f'{OUT}/{name}.bin', 'wb'); o = 0
+    for k, a in list(at.items()) + [('INDEX', I)]:
+        if a is None: continue
+        b = a.tobytes(); f.write(b); e['attrs'][k] = [o, len(b), str(a.dtype), a.shape[1] if a.ndim > 1 else 1]; o += len(b)
+    f.close(); MAN.append(e); return e
+def webp(name, X, A, q=90): im = np.concatenate([np.clip(X, 0, 1), np.clip(A, 0, 1)[..., None]], -1); f = f'{OUT}/{name}.webp'; Image.fromarray((im * 255 + .5).astype(np.uint8), 'RGBA').save(f, 'WEBP', quality=q, method=6, exact=True, alpha_quality=80); return name + '.webp'
+def fill(X, ok): i = distance_transform_edt(~ok, return_distances=False, return_indices=True); return X[tuple(i)]
+def load(k): q = np.load(f'{TMP}/{k}.npz'); return {a: q[a] for a in q.files}
+if 'world' in what:
+    z = load('out/world'); I, P, K = z['I'], z['P'], z['K']; ct = np.zeros((K.max() + 1, 3)); n = np.bincount(K, minlength=K.max() + 1); c = P[I].mean(1); [np.add.at(ct[:, a], K, c[:, a]) for a in range(3)]; ct /= np.maximum(n, 1)[:, None]; big = n > 12000; key = np.where(big[K][:, None], c, ct[K]); r = np.linalg.norm(key - [-3, 0, -13], axis=1); cell = np.where(r < 34, 9, np.where(r < 90, 30, 110)); lv = np.where(r < 34, 0, np.where(r < 90, 1, 2)); q = np.floor(key[:, [0, 2]] / cell[:, None]).astype(int); u, g = np.unique(np.c_[lv, q], axis=0, return_inverse=True); g = g.ravel(); od = np.argsort(g, kind='stable'); b = np.r_[0, np.cumsum(np.bincount(g))]; print('chunks', len(u))
+    for k in range(len(u)): put(f'w_{k}', P, z['N'], I[od[b[k]:b[k + 1]]], z['X'], z['lit'], z['pr'], grp='world')
+    tick(t0, 'world', len(I))
+if 'floor' in what:
+    z = load('floor'); C = z['c'].astype(np.float32); X = disp(C.reshape(-1, 3)).reshape(C.shape); l = lit_(C, z['s'].astype(np.float32)); t = webp('floor', X, .3 + .7 * l, 88); H, W4 = l.shape; W = W4 // 4
+    for k, nm in enumerate(('path', 'corr')):
+        G = z[nm]; ny, nu = G.shape[:2]
+        for hf in (0, 1):
+            a = np.unique(np.linspace(0, ny // 2, 61).round().astype(int)) + hf * (ny // 2); j = np.linspace(0, nu - 1, 7).round().astype(int); g = G[a][:, j]; vv = (a - hf * (ny // 2)) / (ny // 2); uu = j / (nu - 1); U_, V_ = np.meshgrid((k * 2 + hf + (3 + uu * (W - 6)) / W) / 4, (2 + vv * (H - 4)) / H); m, n = len(a), len(j); i0 = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)).ravel(); I = np.concatenate([np.stack([i0, i0 + 1, i0 + n], 1), np.stack([i0 + 1, i0 + n + 1, i0 + n], 1)]); f = np.cross(g.reshape(-1, 3)[I[0, 1]] - g.reshape(-1, 3)[I[0, 0]], g.reshape(-1, 3)[I[0, 2]] - g.reshape(-1, 3)[I[0, 0]]); I = I if f[1] > 0 else I[:, ::-1]; gn = np.tile([0, 1., 0], (m * n, 1)); put(f'floor_{nm}{hf}', g.reshape(-1, 3), gn, I, None, None, np.tile([.34, .40, 0, 0], (m * n, 1)) if nm == 'path' else np.tile([.42, .30, 0, 0], (m * n, 1)), np.stack([U_.ravel(), V_.ravel()], 1), t, grp='floor')
+    tick(t0, 'floor')
+if 'shells' in what:
+    for f in sorted(glob.glob(f'{TMP}/tcl_*.npz')):
+        k = os.path.basename(f)[4:-4]; z = load('tcl_' + k); c, s = smooth_irr(z['I'].astype(np.int64), z['N'], z['c'], z['s'], z['a'], z['ok']); pr = np.tile([.62, .85, 0, 0], (len(z['P']), 1)).astype(np.float32); pr[:, 2] = z['h']; put(k, z['P'], z['N'], z['I'], disp(c), lit_(c, s), pr, grp='shells')
+    tick(t0, 'shells')
+if 'creatures' in what:
+    for f in sorted(glob.glob(f'{TMP}/cr_*.npz')):
+        k = os.path.basename(f)[3:-4]; z = load('cr_' + k); c, s = smooth_irr(z['I'].astype(np.int64), z['N'], z['c'], z['s'], z['a'], z['ok'], 1); X = disp(c); mk = sorted(set(z['m'].tolist())); pr = params(np.array([mk.index(m) for m in z['m']]), mk); pr[:, 0] = np.maximum(pr[:, 0], .3); pr[:, 3] = .5 if k.startswith('jelly') else 0; put('cr_' + k, z['P'], z['N'], z['I'], X, lit_(c, s), pr, grp='creatures')
+    tick(t0, 'creatures')
+if 'princess' in what:
+    def tx(k, dark=False, q=92):
+        z = load('pt_' + k); C, Sn = z['c'].astype(np.float32), z['s'].astype(np.float32); ok = z['ok'].astype(bool)
+        if dark:                                       # ひだの奥の黒い筋：まわりよりずっと暗い画素は、となりの色を少し暗くして埋める
+            L = lum(C); w = np.where(ok, 1., 0.); M = uniform_filter(L * w, (9, 61)) / np.maximum(uniform_filter(w, (9, 61)), 1e-3); bad = ok & (L < .30 * M); good = ok & ~bad; F, G = fill(C, good), fill(Sn, good); b = uniform_filter(bad.astype(np.float32), 5)[..., None]; C = C * (1 - b) + F * .62 * b; Sn = Sn * (1 - b) + G * .5 * b; ok = good | bad
+        if k in ('skirt', 'bodice'):                   # 向きを変えても桃色に見えるよう、大きな明暗（陽と陰）を弱め、ひだの細かな濃淡は残す
+            from scipy.ndimage import gaussian_filter as gf; w = ok.astype(np.float32); sg = 40 if k == 'skirt' else 34; low = np.stack([gf(C[..., a] * w, sg) / np.maximum(gf(w, sg), 1e-3) for a in range(3)], -1); T = np.array([.74, .345, .40], np.float32); C = C * np.clip(T / np.maximum(low, .02), .3, 4) ** .72; Sn = C * 0
+        C, Sn = fill(C, ok), fill(Sn, ok); return webp('pr_' + k, disp(C.reshape(-1, 3)).reshape(C.shape), .3 + .7 * lit_(C, Sn), q)
+    PR = dict(face=(.30, 0), hair=(.30, .05), skirt=(.22, .25), bodice=(.35, .35), eyes=(1, 0)); SS = lambda w, g, n: np.stack([np.full(len(w), g), np.full(len(w), n), w, 0 * w], 1)
+    for k in ('face', 'skirt', 'bodice', 'eyes'): z = load('pm_' + k); put('pr_' + k, z['P'], z['N'], z['I'], None, None, SS(z['w'], *PR[k]), z['uv'], tx(k, k == 'skirt'), grp='princess')
+    # 髪：どちらを向いても金色に見えるよう、焼いた明暗は「髪束の細かな濃淡」だけを取り出し、地の色へ掛ける（陽は遊びの中で当てる）。毛の流れの向きは頂点に持たせる
+    from scipy.ndimage import gaussian_filter as gf; from scipy.spatial import cKDTree
+    z = load('pt_hair'); C, Al, ok = z['c'].astype(np.float32), z['a'].astype(np.float32), z['ok'].astype(bool); l = lum(C); sg = 14 * l.shape[0] / 1024; w = ok.astype(np.float32); low = gf(l * w, sg) / np.maximum(gf(w, sg), 1e-3); det = np.clip((l + .015) / (low + .015), .35, 2.0) ** .85; ao = np.clip(low / np.median(low[ok]), .12, 1.2) ** .34; A0 = np.array([.60, .335, .135], np.float32); alb = Al * .35 + A0 * .65; XX = fill(np.sqrt(np.clip(alb * (det * ao)[..., None], 0, 1)), ok); t = webp('pr_hair', XX, np.ones(l.shape), 92)
+    z = load('pm_hair'); q = load('pr_strands'); o = np.r_[0, np.cumsum(q['n'])]; Xs = q['X']; tg = np.gradient(Xs, axis=0); e = np.zeros(len(Xs), bool); e[o[:-1]] = 1; e[o[1:] - 1] = 1; tg[o[:-1]] = Xs[o[:-1] + 1] - Xs[o[:-1]]; tg[o[1:] - 1] = Xs[o[1:] - 1] - Xs[o[1:] - 2]; tg /= np.maximum(np.linalg.norm(tg, axis=1, keepdims=True), 1e-9); _, i = cKDTree(Xs).query(z['P'], k=10); T = tg[i]; T *= np.sign((T * T[:, :1]).sum(-1, keepdims=True) + 1e-9); T = T.mean(1); T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); put('pr_hair', z['P'], z['N'], z['I'], T * .5 + .5, np.ones(len(T)), SS(z['w'], *PR['hair']), z['uv'], t, grp='princess')
+    # 袖：薄い布。すき間の割合を透け具合に
+    zs = [load('pm_sleeve' + s) for s in 'LR']; ts = [load('pt_sleeve' + s) for s in 'LR']; o = len(zs[0]['P']); C = np.concatenate([fill(t['c'].astype(np.float32), t['ok'].astype(bool)) for t in ts], 0); kk = [t['k'].astype(np.float32) for t in ts]; A = np.concatenate([uniform_filter(k / max(k.max(), 1), 5) for k in kk], 0); uv = np.concatenate([z['uv'] * [1, .5] + [0, .5 * i] for i, z in enumerate(zs)]); t = webp('pr_sleeves', disp(C.reshape(-1, 3)).reshape(C.shape), np.clip(A, .02, .96)); put('pr_sleeves', *[np.concatenate([z[a] for z in zs]) for a in 'PN'], np.concatenate([zs[0]['I'], zs[1]['I'] + o]), None, None, SS(np.concatenate([z['w'] for z in zs]), .3, .4), uv, t, grp='princess')
+    # 頂点で色を持つ部分：服に隠れる肌を除き、色と形の差で減らす
+    for k in ('body', 'strands', 'lash', 'jewel'):
+        z = load('pe_' + k); P, N, I = z['P'], z['N'], z['I'].astype(np.int64); a = np.full((len(P), 3), .4, np.float32); c, s = smooth_irr(I, N, z['c'], z['s'], a, z['ok'], 2 if k == 'body' else 0); X, l = disp(c), lit_(c, s)
+        if k == 'body':
+            c0 = P[I].mean(1); n0 = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); n0 /= np.maximum(np.linalg.norm(n0, axis=1, keepdims=True), 1e-9); n0 *= np.sign((n0 * N[I].sum(1)).sum(1))[:, None]; rg = np.random.default_rng(3); D = rg.normal(size=(24, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); d = np.tile(D, (len(I), 1)); q = np.repeat(np.arange(len(I)), 24); d *= np.sign((d * n0[q]).sum(1))[:, None]; ob = []
+            for m in ('skirt', 'bodice'): g = load('pm_' + m); f = f'{TMP}/pc_{m}.tsg'; write(f, g['P'], g['N'], np.ones_like(g['P']), g['I']); ob.append(dict(file=f, mat='chalk'))
+            f = f'{TMP}/pc.in'; np.c_[c0[q] + n0[q] * .001, d].astype(np.float32).tofile(f); sc = dict(objects=ob, materials=dict(chalk=dict(col=[1, 1, 1])), lights=[], env={}, cam=dict(pos=[0, 0, 0], look=[0, 0, -1], fov=40), w=1, h=1, spp=1, depth=2, rays=f); run(sc, f'{TMP}/pc.out', log=False); h = (np.fromfile(f'{TMP}/pc.out', np.float32).reshape(-1, 12)[:, 0] > 0).reshape(-1, 24).sum(1); kp = h < 22; print('hidden skin', (~kp).sum(), 'of', len(I)); J, _ = simp([0, kp.sum()], I[kp], P, np.c_[N, X, l * .5], [.5, .5, .5, 6, 6, 6, 3], [.00035], sloppy=2); I = J; print('body', len(I))
+        if k == 'strands': rs = np.random.default_rng(5).uniform(.62, 1.25, len(P) // 30 + 1); X = np.sqrt(np.clip(np.array([.62, .36, .155]) * rs[np.arange(len(P)) // 30][:, None], 0, 1)); l = np.ones(len(P))
+        put('pr_' + k, P, N, I, X, l, SS(z['w'], *dict(body=(.28, 0), strands=(.35, .05), lash=(0, 0), jewel=(1, .35))[k]), grp='princess')
+    tick(t0, 'princess')
+if 'nav' in what:
+    z = load('nav'); g, c = z['ground'], z['clear']; nx, nz = g.shape; X, Z = np.meshgrid(float(z['x0']) + np.arange(nx) * float(z['step']), float(z['z0']) + np.arange(nz) * float(z['step']), indexing='ij'); a = np.fromfile(os.path.join(CA, 'caustic.f32'), np.float32).reshape(1024, 1024); a = a[:1024, :1024].reshape(512, 2, 512, 2).mean((1, 3)); v = np.clip(np.sqrt(a) * .30, 0, 1); Image.fromarray((np.stack([v] * 3, -1) * 255).astype(np.uint8)).save(f'{OUT}/caus.webp', 'WEBP', quality=82, method=6); n = nx * nz; put('nav', np.stack([X, g, Z], -1).reshape(-1, 3), None, np.arange(n - n % 3).reshape(-1, 3) if n % 3 == 0 else np.r_[np.arange(n), [n - 1] * (3 - n % 3)].reshape(-1, 3), tex='caus.webp', clear=c.reshape(-1), extra=dict(x0=float(z['x0']), z0=float(z['z0']), step=float(z['step']), nx=nx, nz=nz)); tick(t0, 'nav')
+f = f'{OUT}/manifest.json'; old = json.load(open(f)) if os.path.exists(f) else []; gs = {e['group'] for e in MAN}; json.dump([e for e in old if e['group'] not in gs] + MAN, open(f, 'w')); print({g: sum(e['nt'] for e in json.load(open(f)) if e['group'] == g) for g in sorted({e['group'] for e in json.load(open(f))})})

@@ -11,12 +11,12 @@ def kind(sec, name, obs):
     """単位の貝：dict(P,N,C,I,S, h=上の殻なら1, mats, pivot, angle(閉じるための回転・度, x軸まわり), pearl=(中心,半径), front=+z)"""
     o = [o for o in obs if o['sec'] == sec and o['name'] == name and head(o['path'])[1] == 0][0]; q = read(o['path']); P, N, C, I, S = q['P'], q['N'], q['C'], q['I'].astype(np.int64), q['S']; M = o.get('mats') or [o['mat']]; h = np.zeros(len(P), np.float32); k = comp(P, I); u, n = np.unique(k, return_counts=True)
     if sec == 2:
-        y, z0 = (.38 - .10) * .24, -.60 * .24; pv = np.array([0, y, z0]); ang = 94.; pearl = (np.array([0, .0763, .0042]) + [0, .012, 0], .0696); top = P[:, 1] > y + .05
-    else: pv = np.array([0, .42, 0]); ang = 50.; pearl = (np.array([0, .40, .50]), .185); top = P[:, 1] > .75
+        y, z0 = (.38 - .10) * .24, -.60 * .24; pv = np.array([0, y, z0]); ang = 104.; pearl = (np.array([0, .0763, .0042]) + [0, .012, 0], .0696); top = P[:, 1] > y + .05
+    else: pv = np.array([0, .42, 0]); ang = 82.; pearl = (np.array([0, .40, .50]), .185); top = P[:, 1] > .75
     # 上の殻＝いちばん高い所まで伸びる島
-    c = [a for a in u if P[k == a][:, 1].max() > pv[1] + (.18 if sec == 2 else .8)]; h[np.isin(k, c)] = 1; keep = np.ones(len(I), bool)
+    c = [a for a in u if P[k == a][:, 1].max() > pv[1] + (.18 if sec == 2 else .8) and P[k == a][:, 1].min() > pv[1] - .12]; h[np.isin(k, c)] = 1; keep = np.ones(len(I), bool)
     if sec == 3: keep = np.array([M[s] != 'pearl_s' for s in S])      # 部品の中の真珠は外す
-    return dict(P=P, N=N, C=C, I=I[keep], S=S[keep], h=h, mats=M, pivot=pv, angle=ang, pearl=pearl, width=float(np.ptp(P[:, 0])), top=c)
+    return dict(P=P, N=N, C=C, I=I[keep], S=S[keep], h=h, mats=M, pivot=pv, angle=ang, pearl=pearl, sink=(np.array([0, -.015, 0]), .97) if sec == 2 else (np.array([0, -.15, -.04]), .80), width=float(np.ptp(P[:, 0])), top=c)
 def treasures(obs):
     """[(番号, 部品, 元の配置番号, 新しい行列 3x4, 単位の貝)]"""
     out = []; K = {}

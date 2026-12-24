@@ -4,15 +4,22 @@ export const U = {                                   // 全物質で共有する
   uT: { value: 0 }, uCaus: { value: null }, uSun: { value: new THREE.Vector3(-.45, .80, .40).normalize() }, uCam: { value: new THREE.Vector3() },
   uG0: { value: 0 }, uG1: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 0, 1e5) },        // 明るさ：前の段・今の段、広がる輪（中心と半径）
   uDeep: { value: new THREE.Color(.012, .062, .145) }, uShallow: { value: new THREE.Color(.055, .30, .47) }, uFest: { value: 0 }, uPr: { value: new THREE.Vector3(0, 0, 0) },
-  uK1: { value: new THREE.Vector4(0, 0, 0, 0) }, uK2: { value: new THREE.Vector4(0, 0, 0, 0) }, uKC: { value: new THREE.Color(1, .82, .62) },   // 真珠の灯り（位置と強さ）2つまで
+  uK1: { value: new THREE.Vector4(0, 0, 0, 0) }, uK2: { value: new THREE.Vector4(0, 0, 0, 0) }, uKC: { value: new THREE.Color(1, .82, .62) }, uSh: { value: null }, uShM: { value: new THREE.Matrix4() }, uShK: { value: 0 },   // 真珠の灯り（位置と強さ）2つまで
 };
 export const COMMON = /* glsl */`
-uniform float uT; uniform sampler2D uCaus; uniform vec3 uSun; uniform vec3 uCam; uniform float uG0; uniform float uG1; uniform vec4 uWave; uniform vec3 uDeep; uniform vec3 uShallow; uniform float uFest; uniform vec3 uPr; uniform vec4 uK1; uniform vec4 uK2; uniform vec3 uKC;
+uniform float uT; uniform sampler2D uCaus; uniform vec3 uSun; uniform vec3 uCam; uniform float uG0; uniform float uG1; uniform vec4 uWave; uniform vec3 uDeep; uniform vec3 uShallow; uniform float uFest; uniform vec3 uPr; uniform vec4 uK1; uniform vec4 uK2; uniform vec3 uKC; uniform sampler2D uSh; uniform mat4 uShM; uniform float uShK;
 float caus(vec3 p){ vec2 q = p.xz - uSun.xz*(p.y/uSun.y); float a = texture2D(uCaus, q*.111 + vec2(uT*.011, uT*.007)).r; float b = texture2D(uCaus, mat2(.819,-.574,.574,.819)*q*.097 - vec2(uT*.009, -uT*.0125)).r; float c = min(a,b); return c*c*7.2 + .30; }
 float glowAt(vec3 p){ float r = distance(p, uWave.xyz); float k = 1. - smoothstep(uWave.w-9., uWave.w, r); return mix(uG0, uG1, k); }
 float ringAt(vec3 p){ float r = distance(p, uWave.xyz); return smoothstep(uWave.w-9., uWave.w-1.5, r)*(1.-smoothstep(uWave.w-1.5, uWave.w, r)); }
+float unp(vec4 v){ return dot(v, vec4(1., 1./255., 1./65025., 1./16581375.)); }
+float shadowAt(vec3 p){ if(uShK < .5) return 1.; vec4 q = uShM*vec4(p, 1.); vec3 s = q.xyz*.5+.5; if(s.x < .01 || s.y < .01 || s.x > .99 || s.y > .99) return 1.; float a = 0.; const float e = 1.6/512.; for(int i = 0; i < 4; i++){ vec2 o = vec2(i == 0 || i == 3 ? -.5 : .5, i < 2 ? -.5 : .5)*e*2.; a += step(s.z - .006, unp(texture2D(uSh, s.xy + o))); } a += step(s.z - .006, unp(texture2D(uSh, s.xy))); return a*.2; }
+float contactAt(vec3 p){ vec3 q = p - uPr; float r = length(q.xz), h = abs(q.y - .02); return 1. - .42*exp(-r*r*3.4)*exp(-h*h*9.); }
 vec3 waterCol(vec3 d, float g){ float h = clamp(d.y*.5+.5, 0., 1.); vec3 c = mix(uDeep, uShallow, smoothstep(.38, .80, h)); float s = max(dot(d, uSun), 0.); c += vec3(.20,.42,.46)*pow(s, 7.)*.55; return c*mix(.36, 1., g); }
-vec3 grade(vec3 c, float lit, vec3 p, float g, float cAmt, float d){ float near = 1. - smoothstep(26., 120., d); float ca = mix(1., caus(p), cAmt*near); vec3 sun = c*lit, amb = c*(1.-lit); vec3 dim = amb*vec3(.46,.62,.92) + sun*vec3(.20,.31,.52); vec3 full = amb + sun*ca; vec3 o = mix(dim, full, g);
+vec3 grade(vec3 c, float lit, vec3 p, float g, float cAmt, float d){
+#ifdef PSH
+ lit = clamp(lit, 0., 1.); float sh_ = shadowAt(p); c *= mix(1., mix(.30, 1., sh_), lit)*contactAt(p); lit *= mix(.45, 1., sh_);
+#endif
+ float near = 1. - smoothstep(26., 120., d); float ca = mix(1., caus(p), cAmt*near); vec3 sun = c*lit, amb = c*(1.-lit); vec3 dim = amb*vec3(.46,.62,.92) + sun*vec3(.20,.31,.52); vec3 full = amb + sun*ca; vec3 o = mix(dim, full, g);
   vec3 e1 = uK1.xyz - p, e2 = uK2.xyz - p; float k = uK1.w/(1.+dot(e1,e1)*1.1) + uK2.w/(1.+dot(e2,e2)*1.1); o += c*uKC*k; o += c*vec3(.55,.75,.9)*ringAt(p)*.55*step(uWave.w, 9e4); return o; }
 vec3 fogit(vec3 c, vec3 v, float d, float g){ float f = 1. - exp(-max(d-16., 0.)*.00205); return mix(c, waterCol(v, g), min(f, .74)); }
 vec4 outc(vec3 c){ c = max(c, vec3(0.)); vec3 k = c/(1.+max(c-.72, vec3(0.))*.9); c = mix(c, k, step(.72, c)); c = clamp(c, vec3(.0016,.0018,.0024), vec3(.985,.978,.968)); return vec4(sqrt(c), 1.); }
@@ -46,29 +53,62 @@ void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
  if(vP.x + vP.y > .01){ vec3 n = normalize(vN); if(dot(n, v) > 0.) n = -n; float nv = max(-dot(n, v), 0.); vec3 r = reflect(v, n); float fr = .04 + .96*pow(1.-nv, 5.); float s = max(dot(r, uSun), 0.); float sp = (pow(s, 90.)*1.6 + pow(s, 14.)*.16)*lit; vec3 env = mix(vec3(.10,.20,.30), vec3(.42,.70,.86), smoothstep(-.3, .9, r.y))*mix(.35, 1., g);
   o += vP.x*(env*fr*.75 + vec3(1.,.93,.82)*sp*mix(.3, 1., g)); vec3 ir = irid(nv*1.35 + vW.y*.22 + dot(n, vec3(.3,.1,.2))); o = mix(o, o*(.62 + .80*ir) + ir*.035*g, vP.y*.42*(1.-.45*nv)); }
  gl_FragColor = outc(fogit(o, v, d, g)); }`;
-export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, defines: map ? { TEX: 1 } : {} }); m.name = map ? 'baked-tex' : 'baked'; return m; }
+export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, side: THREE.DoubleSide, defines: { PSH: 1, ...(map ? { TEX: 1 } : {}) } }); m.name = map ? 'baked-tex' : 'baked'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
-export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}) },
-  vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin;
-  void main(){ vec3 p = position; float sw = _param.z; if(sw > 0.){ float ph = position.y*5.5 + position.x*2.1; float a = sin(uT*1.35 - ph) + .4*sin(uT*2.7 - ph*1.9 + 1.); float q = sw*sw; p.x += a*q*.035*uSway; p.z += (sin(uT*1.1 - ph*.8)*.030*uSway - uSway*.020 + .02)*q; float tw = -uSpin*q*.55; float c = cos(tw), s = sin(tw); p.xz = mat2(c,-s,s,c)*p.xz; p.xz *= 1. + abs(uSpin)*q*.10; }
+export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}) },
+  vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
+  void main(){ vec3 p = position; vec3 n0 = normal; float sw = _param.z; if(sw > 0.){ float ph = position.y*5.5 + position.x*2.1; float a = sin(uT*1.35 - ph) + .4*sin(uT*2.7 - ph*1.9 + 1.); float q = sw*sw; float sp = min(length(uVel.xz), 4.);
+  #ifdef HAIR
+   p.x += a*q*.030*uSway; p.z += sin(uT*1.1 - ph*.8)*.026*q; p.xz -= uVel.xz*q*.095; p.y += sp*q*.040 - uVel.y*q*.05 + sin(uT*.9 + position.x*6.)*.012*q;
+  #else
+   float an = atan(position.x, position.z); float w2 = sin(an*5. + uT*1.7)*.35 + sin(an*3. - uT*1.15 + 2.)*.5; vec2 dir = normalize(position.xz + vec2(1e-4)); p.xz += dir*w2*q*.022*uSway; p.xz -= uVel.xz*q*.070*(.75 + .25*sin(uT*3.1 + an*2.)); p.y += (w2*.012 + sp*.016*max(-dot(dir, normalize(uVel.xz + vec2(1e-4))), 0.)*-1. - uVel.y*.06)*q; p.y = max(p.y, .015);
+  #endif
+   float tw = -uSpin*q*.9; float c = cos(tw), s = sin(tw); p.xz = mat2(c,-s,s,c)*p.xz; p.xz *= 1. + min(abs(uSpin), 1.4)*q*.16; }
   #ifdef TEX
    vUv = uv; vC = vec4(1.);
   #else
    vUv = vec2(0.); vC = vec4(color.rgb*color.rgb, color.a);
   #endif
-   vP = _param; vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*normal; gl_Position = projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; varying vec2 vUv; uniform sampler2D map; ${COMMON}
+   vP = _param; vT = mat3(modelMatrix)*(color.rgb*2.-1.); vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*n0.x + s0*n0.z, n0.y, -s0*n0.x + c0*n0.z); gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform sampler2D map; ${COMMON}
   void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
   #ifdef TEX
    vec4 t = texture2D(map, vUv); vec3 c = t.rgb*t.rgb;
   #else
    vec4 t = vC; vec3 c = vC.rgb;
   #endif
-   vec3 n = normalize(vN); if(dot(n, v) > 0.) n = -n; float g = glowAt(vW); float nl = dot(n, uSun); float key = .90 + .16*smoothstep(-.4, .8, nl); float ca = mix(1., caus(vW), .20*smoothstep(-.1, .7, nl)*g); vec3 o = c*key*ca*mix(vec3(.60,.69,.86), vec3(1.), g);
+   vec3 n = normalize(vN); vec3 nb = normalize(vNb); float fl = 1.;
+  #ifndef BLEND
+   if(!gl_FrontFacing){ fl = -1.; }
+  #endif
+   n *= fl; nb *= fl; float g = glowAt(vW); float nl = dot(n, uSun);
+  #ifdef BLEND
+   float sf = .55;
+  #else
+   float sf = clamp((t.a - .3)/.7, 0., 1.);
+  #endif
+   float W0 = .38 + clamp((dot(nb, uSun) + .35)/1.35, 0., 1.), W1 = .38 + clamp((nl + .35)/1.35, 0., 1.); float key = mix(1., clamp(W1/W0, .42, 1.55), sf) * (.96 + .08*smoothstep(-.4, .8, nl));
+  #ifdef DYN
+   { float w = smoothstep(-.55, .85, nl); c *= mix(vec3(.66,.64,.80), vec3(1.20,1.10,1.02), w); key = 1.; }
+  #endif
+ float ca = mix(1., caus(vW), .20*smoothstep(-.1, .7, nl)*g); vec3 o = c*key*ca*mix(vec3(.60,.69,.86), vec3(1.), g);
    vec3 e1 = uK1.xyz - vW, e2 = uK2.xyz - vW; o += c*uKC*(uK1.w/(1.+dot(e1,e1)*1.4) + uK2.w/(1.+dot(e2,e2)*1.4))*.7; float nv = max(-dot(n, v), 0.); o += vec3(.25,.55,.70)*pow(1.-nv, 3.)*.13*g*smoothstep(-.2, .6, n.y);
+  #ifndef HAIR
    if(vP.x + vP.y > .01){ vec3 r = reflect(v, n); float s = max(dot(r, uSun), 0.); vec3 env = mix(vec3(.12,.20,.28), vec3(.55,.78,.9), smoothstep(-.3, .9, r.y)); o += vP.x*(env*(.05+.5*pow(1.-nv,4.)) + vec3(1.,.95,.86)*(pow(s, 120.)*1.8 + pow(s, 12.)*.10)); vec3 ir = irid(nv*1.4 + vW.y*2.); o = mix(o, o*(.65+.75*ir), vP.y*.35); }
+  #endif
+  #ifdef HAIR
+   { float w = smoothstep(-.55, .95, nl); vec3 E = vec3(.60,.60,.66) + vec3(1.10,.92,.62)*w; o = c*E*mix(vec3(.56,.66,.86), vec3(1.), g)*mix(1., caus(vW), .22*w*g); o += c*uKC*(uK1.w/(1.+dot(e1,e1)*1.4) + uK2.w/(1.+dot(e2,e2)*1.4))*.8;
+   #ifdef TEX
+    vec3 T = normalize(vT - n*dot(vT, n) + 1e-4); vec3 H = normalize(uSun - v); float lm = dot(c, vec3(.4,.5,.1)); float a1 = dot(T + n*.10, H), a2 = dot(T - n*.16, H); float s1 = pow(max(1.-a1*a1, 0.), 90.), s2 = pow(max(1.-a2*a2, 0.), 26.); float st = smoothstep(.10, .55, lm); o += (vec3(1.,.90,.70)*s1*.30 + c*s2*.85)*st*(.25+.75*w)*mix(.4, 1., g); vec3 H2 = normalize(vec3(0.,1.,0.) - v); float a3 = dot(T, H2); o += c*pow(max(1.-a3*a3, 0.), 18.)*.35*mix(.4, 1., g);
+   #endif
+    o += vec3(1.,.80,.50)*c*pow(1.-nv, 2.5)*.55*g; }
+  #endif
   #ifdef EYE
    vec3 r = reflect(v, n); float s = max(dot(r, normalize(vec3(uSun.x, .55, uSun.z) - v*.8)), 0.); o += vec3(1.,.97,.92)*smoothstep(.972, .992, s)*.85;
+  #endif
+   
+  #ifndef BLEND
+   if(fl < 0.) o *= .42;
   #endif
    vec4 q = outc(fogit(o, v, d, g));
   #ifdef BLEND
@@ -97,3 +137,13 @@ export function haloMat(o = {}) { return new THREE.ShaderMaterial({ transparent:
   p = instanceMatrix*p; n = mat3(instanceMatrix)*n; vA = aLit;
  #endif
  vec4 w = modelMatrix*p; vW = w.xyz; vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: /* glsl */`precision highp float; varying vec3 vW; varying vec3 vN; varying float vA; uniform vec3 uCol; uniform float uA; uniform vec3 uCam; void main(){ vec3 v = normalize(vW-uCam); float nv = max(-dot(normalize(vN), v),0.); float a = pow(nv, 3.2)*uA*vA; gl_FragColor = vec4(uCol*a, a); }` }); }
+
+// 貝：_param.z は上の殻の重み。uA は開いた姿からの回転（負＝閉じる）
+export function lidMat({ ax, pv }) { return new THREE.ShaderMaterial({ uniforms: { ...U, uAx: { value: ax.clone().normalize() }, uPv: { value: pv.clone() }, uA: { value: 0 }, uOp: { value: 1 }, uHas: { value: 0 }, uPc: { value: new THREE.Vector4(0, 0, 0, .1) } }, defines: { PSH: 1 },
+  vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uAx; uniform vec3 uPv; uniform float uA;
+  vec3 rot(vec3 v, float a){ float c = cos(a), s = sin(a); return v*c + cross(uAx, v)*s + uAx*dot(uAx, v)*(1.-c); }
+  void main(){ vec4 w = modelMatrix*vec4(position,1.); vec3 n = mat3(modelMatrix)*normal; float a = -uA*_param.z; w.xyz = uPv + rot(w.xyz - uPv, a); n = rot(n, a); vC = vec4(color.rgb*color.rgb, color.a); vP = _param; vW = w.xyz; vN = n; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform float uOp; uniform float uHas; uniform vec4 uPc; ${COMMON}
+  void main(){ vec3 v = vW - uCam; float d = length(v); v /= d; vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 e = uPc.xyz - vW; float r = length(e); float inn = smoothstep(-.15, .35, dot(n, e/r)); vec3 c = vC.rgb; float lit = vC.a*mix(1., smoothstep(.15, .9, uOp), inn); c *= mix(1., mix(.30, 1., smoothstep(0., .8, uOp)), inn); float g = glowAt(vW); g = max(g, .55*uHas);
+   vec3 o = grade(c, lit, vW, g, .7, d); float pl = uHas*inn*(uPc.w*uPc.w*7.)/(r*r + uPc.w*uPc.w*2.); o += vC.rgb*vec3(1.,.80,.56)*pl*1.6 + vec3(1.,.72,.46)*pl*.10;
+   float nv = max(-dot(n, v), 0.); vec3 rf = reflect(v, n); float s = max(dot(rf, uSun), 0.); vec3 env = mix(vec3(.10,.20,.30), vec3(.42,.70,.86), smoothstep(-.3, .9, rf.y))*mix(.4, 1., g); o += vP.x*(env*(.04+.96*pow(1.-nv,5.))*.8 + vec3(1.,.93,.82)*(pow(s,80.)*1.3+pow(s,12.)*.13)*lit); vec3 ir = irid(nv*1.35 + vW.y*.9 + dot(n, vec3(.3,.1,.2))); o = mix(o, o*(.62+.80*ir) + ir*.04*g, vP.y*mix(.22, .5, inn)*(1.-.45*nv)); gl_FragColor = outc(fogit(o, v, d, g)); }` }); }

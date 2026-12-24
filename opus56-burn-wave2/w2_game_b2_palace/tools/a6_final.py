@@ -26,7 +26,10 @@ def params(mat, MK):
         if n in EMIT: p[w, 3] = EMIT[n]
     return p
 if __name__ == '__main__':
-    t0 = time.time(); KF, KB, KC = [float(x) for x in (sys.argv[1:] + ['1.6', '.0026', '7'][len(sys.argv) - 1:])]; z = np.load(f'{TMP}/m1.npz'); P, N, M, I, K, D, d, R, nm = (z[k] for k in ('P', 'N', 'M', 'I', 'K', 'D', 'd', 'R', 'names')); O, m, L, tr = world2(); MK = list(m); c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], R[:, -1] > 0); tick(t0, 'smooth'); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); tick(t0, 'display', X.mean(0))
+    t0 = time.time(); KF, KB, KC = [float(x) for x in (sys.argv[1:] + ['1.6', '.0026', '7'][len(sys.argv) - 1:])]; z = np.load(f'{TMP}/m1.npz'); P, N, M, I, K, D, d, R, nm = (z[k] for k in ('P', 'N', 'M', 'I', 'K', 'D', 'd', 'R', 'names')); O, m, L, tr = world2(); MK = list(m); f = f'{TMP}/m2.npz'
+    if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(f'{TMP}/m1.npz'): q = np.load(f); X, lit = q['X'], q['lit']
+    else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], R[:, -1] > 0); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
+    tick(t0, 'display', X.mean(0))
     big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, np.diff(K) != 0, True]); kb = K[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); er = np.where(isb, KB, KF * PX * np.maximum(D[kb, 0], DMIN)); A = np.c_[N, X, lit * .5]; J, r = simp(b, I, W, A, [.35, .35, .35, KC, KC, KC, KC * .6], er, sloppy=1); K = np.repeat(kb, np.diff(r)); tick(t0, 'simplified', len(I), '→', len(J), 'big', int(np.diff(r)[isb].sum()))
     J, P, N, X, lit, M, d = compact(J, P, N, X, lit, M, d); pr = params(M, MK); by = np.zeros(len(P), np.int32); by[J.ravel()] = np.repeat(K, 3); lo = np.full(len(nm), 1e9); hi = np.full(len(nm), -1e9); np.minimum.at(lo, by, P[:, 1]); np.maximum.at(hi, by, P[:, 1])
     for k, (j, i) in enumerate(nm):
@@ -34,4 +37,6 @@ if __name__ == '__main__':
         if a and a[0]: w = np.flatnonzero(by == k) if False else None
     amp = np.array([next((v for q, v in SWAY.items() if O[j]['name'].startswith(q)), 0.) for j, i in nm]); H = np.maximum(hi - lo, 1e-3); y = (P[:, 1] - lo[by]) / H[by]; pr[:, 2] = np.clip(y * np.sqrt(np.clip(amp[by] * H[by], 0, .42) / .42), 0, 1); st = {}
     for k, n in zip(*np.unique(K, return_counts=True)): o = O[nm[k][0]]; q = f"s{o['sec']}/{o['name']}"; st[q] = st.get(q, 0) + int(n)
-    print(sorted(((b, a) for a, b in st.items()), reverse=True)[:40]); os.makedirs(f'{TMP}/out', exist_ok=True); np.savez(f'{TMP}/out/world.npz', P=P, N=N, X=X, lit=lit, pr=pr, I=J, K=K, d=d, M=M); tick(t0, 'done', len(P), len(J))
+    print(sorted(((b, a) for a, b in st.items()), reverse=True)[:30])
+    if os.environ.get('DRY'): sys.exit()
+    os.makedirs(f'{TMP}/out', exist_ok=True); np.savez(f'{TMP}/out/world.npz', P=P, N=N, X=X, lit=lit, pr=pr, I=J, K=K, d=d, M=M); tick(t0, 'done', len(P), len(J))

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>真珠の海底宮殿</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b2f50"><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:oklch(.27 .07 245);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#p{--k:0;position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,oklch(.52 .10 225),oklch(.27 .07 245) 70%);transition:opacity 1.4s ease;pointer-events:none}
+#p i{width:22vmin;height:22vmin;border-radius:50%;background:radial-gradient(circle at 34% 28%,oklch(.98 .012 80),oklch(.90 .045 20) 34%,oklch(.80 .06 300) 62%,oklch(.66 .08 240) 100%);transform:scale(calc(.30 + .70*var(--k)));transition:transform .4s ease-out;animation:b 2.6s ease-in-out infinite;box-shadow:0 0 12vmin oklch(.86 .08 60/.55)}
+@keyframes b{50%{translate:0 -1.6vmin}}
+.ready #p{opacity:0}
+#g{position:absolute;left:50%;bottom:9vh;width:17vmin;height:17vmin;min-width:84px;min-height:84px;margin-left:calc(max(17vmin,84px)/-2);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 34% 28%,oklch(.985 .012 80/.95),oklch(.90 .05 30/.9) 40%,oklch(.78 .07 300/.85) 78%,oklch(.70 .08 240/.8));box-shadow:0 0 8vmin oklch(.88 .09 70/.7);animation:h 1.7s ease-in-out infinite}
+#g svg{position:absolute;inset:20%;width:60%;height:60%}
+@keyframes h{50%{transform:scale(1.10)}}
+.ready #g{opacity:1}.on #g{opacity:0;transition:opacity .35s}
+#m{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;border:0;border-radius:50%;padding:12px;background:oklch(.30 .06 240/.38);color:oklch(.95 .03 90);opacity:0;transition:opacity .6s;touch-action:manipulation}
+.on #m{opacity:.75}#m svg{width:28px;height:28px;display:block}#m .x{display:none}#m.off .x{display:block}#m.off .w{display:none}
+</style></head><body><canvas id="c"></canvas><div id="p"><i></i></div>
+<div id="g" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="oklch(.38 .09 270)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.2a1.5 1.5 0 0 1 3 0V11m0-1.2a1.5 1.5 0 0 1 3 0V11m0-.4a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6c-2.6 0-3.9-1.2-5.2-3.4L4.9 14a1.5 1.5 0 0 1 2.5-1.6L9 14.4V8"/></svg></div>
+<button id="m" aria-label="おと"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="m17 9 5 6m0-6-5 6"/></svg></button>
+<script type="module">/*APP*/</script></body></html>
