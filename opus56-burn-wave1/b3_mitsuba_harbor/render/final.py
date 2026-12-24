@@ -15,7 +15,7 @@ while f<1+a.round-1e-6:
         if spp(s['name'])>=tgt: continue
         if left<240: print('締切が近いので打ち切り',s['name']);continue
         c=[PY,'-W','ignore','-u','render/shoot.py','--shot',s['shot'],'--name',s['name'],'--res',s['res'],'--spp',str(tgt),'--depth',str(s.get('depth',7)),'--chunk',str(s.get('chunk',8)),'--budget',str(min(left-120,s.get('budget',7200)))]
-        for k in('hide','air','extra','disp','clamp'):
+        for k in('hide','air','extra','disp','clamp','lanes'):
             if s.get(k): c+=['--'+k,str(s[k])]
         t=time.time();subprocess.run(c,cwd=R);T[s['name']]=T.get(s['name'],0)+time.time()-t;json.dump(T,open(R+f'/docs/final_time_{os.getpid()}.json','w'),indent=1)
         if not a.nodev: subprocess.run([PY,'render/develop.py',s['name']]+s.get('dev','').split(),cwd=R)
