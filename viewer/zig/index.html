@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>氷の宮殿と春のプリンセス — 3Dビューワー</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(.32 .05 255); font: 14px/1.5 system-ui, sans-serif; color: oklch(.97 .01 230); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 55%, oklch(.30 .06 260 / .22) 100%); }
+  #bar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+  button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; color: oklch(.97 .01 230); background: oklch(.36 .055 250 / .72); backdrop-filter: blur(6px); }
+  button.on { background: oklch(.56 .09 225 / .92); }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px; pointer-events: none; }
+  #prog { width: min(280px, 70vw); height: 5px; border-radius: 3px; background: oklch(.45 .05 250); overflow: hidden; margin: auto; }
+  #prog i { display: block; height: 100%; width: 0; background: oklch(.85 .09 210); }
+  #help { position: fixed; left: 10px; top: 8px; font-size: 12px; opacity: .85; text-shadow: 0 1px 3px oklch(.25 .05 255); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="help">ドラッグ:回転 ／ ホイール・ピンチ:拡大縮小 ／ 右ドラッグ・2本指:移動</div>
+<div id="msg"><div id="text">読み込み中…</div><div id="prog"><i></i></div></div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const GLB = 'scene.glb';
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+
+// 元の src/ct/cameras.zig と同じ視点(cm → m、垂直画角・度、a は元の画の縦横比)
+const PRESETS = {
+  hall: { label: '全景', pos: [.58, 1.68, 7.60], at: [-.24, 1.76, -.60], fov: 38, a: 1.6 },
+  portrait: { label: '肖像', pos: [-.0992, 1.4589, .7982], at: [.2454, 1.5004, .0203], fov: 28, a: .8 },
+  face: { label: '顔', pos: [-0.0992, 1.4589, 0.7982], at: [0.2355, 1.5421, 0.0649], fov: 12.5, a: .9 },
+  touch: { label: '指先', pos: [.26, 1.52, 2.10], at: [-.28, 1.38, .24], fov: 20, a: 1.4 },
+  flowers: { label: '花と水', pos: [.20, .60, 3.30], at: [-.40, .12, 1.20], fov: 34, a: 1.5 },
+  uni: { label: 'ユニコーン', pos: [-.72, 1.72, 3.30], at: [-1.38, 1.26, .10], fov: 35, a: 1.4 },
+  swan: { label: '白鳥', pos: [1.50, 1.50, 2.50], at: [2.32, 1.18, -.66], fov: 26, a: 1.0 },
+  lamp: { label: '灯り', pos: [.60, 3.30, 1.60], at: [0, 4.52, -3.0], fov: 30, a: 1.3 },
+  dress: { label: 'ドレス', pos: [-.10, 1.30, 4.20], at: [.22, .88, 0], fov: 29, a: .85 },
+};
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.6 : 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color().setRGB(.55, .72, .82, THREE.SRGBColorSpace);
+const camera = new THREE.PerspectiveCamera(38, 1, .02, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .12; controls.minDistance = .15; controls.maxDistance = 11;
+
+let base = PRESETS.hall, dirty = 2, ready = false;
+function fitFov() { // 元の画より縦長の画面では画角を広げて、左右が切れないようにする
+  const a = camera.aspect, want = base.a;
+  camera.fov = a >= want ? base.fov : 2 * Math.atan(Math.tan(base.fov * Math.PI / 360) * want / Math.max(a, .45)) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; fitFov(); dirty = 2; }
+function preset(k) {
+  base = PRESETS[k] || PRESETS.hall;
+  camera.position.set(...base.pos); controls.target.set(...base.at); fitFov();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true; dirty = 2;
+  document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', PRESETS[b.dataset.k] === base));
+}
+for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.k = k; b.onclick = () => preset(k); $('#bar').append(b); }
+addEventListener('resize', resize);
+controls.addEventListener('change', () => { dirty = 2; });
+
+const fail = (t) => { $('#text').textContent = t; $('#prog').style.display = 'none'; };
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load(GLB, (g) => {
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const blend = o.material.transparent;
+    o.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: blend, depthWrite: !blend || o.name === 'water' });
+    if (blend) o.renderOrder = 2;
+  });
+  scene.add(g.scene); resize(); preset(Q.get('p') || 'hall'); ready = true; $('#msg').style.display = 'none';
+}, (e) => {
+  const total = e.total || 20e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
+  $('#text').textContent = `読み込み中… ${(e.loaded / 1e6).toFixed(1)} MB`;
+}, (e) => { console.error(e); fail(location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー(GitHub Pages など)から開いてください。' : '読み込みに失敗しました: ' + (e.message || e)); });
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  if (ready && dirty > 0) { dirty--; renderer.render(scene, camera); }
+});
+window.__view = { preset: (k) => preset(k), ready: () => ready, render: () => renderer.render(scene, camera), renderer, camera, controls, scene };
+</script>
+</body>
+</html>
