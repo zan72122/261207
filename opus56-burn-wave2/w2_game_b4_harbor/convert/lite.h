@@ -9,7 +9,7 @@
 #include <sstream>
 #include <map>
 #include <unordered_map>
-enum Cls:uint8_t{PLAIN=0,SNOW,TROD,ICE,METAL,BRICK,STONE,COBBLE,PLANKS,CLAP,WOOD,TILE,GLASS,WINLIT,GLOW,ROCK,TERRAIN,FOL,CANVAS,WATER,CLOTH,SKIP};
+enum Cls:uint8_t{PLAIN=0,SNOW,TROD,ICE,METAL,BRICK,STONE,COBBLE,PLANKS,CLAP,WOOD,TILE,GLASS,WINLIT,GLOW,ROCK,TERRAIN,FOL,CANVAS,WATER,CLOTH,SKIP,GROUND};
 struct OV{vec3 p,n;vec3 col;vec2 uv;float snow;vec3 em;float rough,metal;};
 struct OPart{int src,idx,geo,mat,cls,door;std::vector<OV> V;std::vector<uint32_t> I;};
 inline double nowS(){static auto t0=std::chrono::steady_clock::now();return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();}

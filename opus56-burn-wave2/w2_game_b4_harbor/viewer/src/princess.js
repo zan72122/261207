@@ -22,11 +22,12 @@ void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;/* node transform puts he
 const FS_IN = `in vec3 vW,vN,vB,vP,vT,vO;in vec4 vC;in vec2 vUv;in float vA;flat in int vM;` + LIGHT;
 const heroM = { value: new THREE.Matrix4() }; export const heroMatrix = heroM.value;
 const mk = o => mat({ vs: 'uniform mat4 heroM;\n' + (o.vs || VS), fs: o.fs, uniforms: { ...H, heroM, ...(o.uniforms || {}) }, opts: o.opts });
-export const bodyMat = () => mk({ fs: FS_IN + /* glsl */`
+export const bodyMat = () => mk({ fs: 'uniform mat4 heroM;\n' + FS_IN + /* glsl */`
 uniform sampler2D tSatin,tCape,tThread;
-void main(){gAO=vA;gB=normalize(vB);vec3 n=normalize(vN),V=normalize(cameraPosition-vW);if(dot(n,V)<0.)n=-n;Lt t=lights(n,vW);vec3 a=vC.rgb*vC.rgb;float nv=sat(dot(n,V));vec3 c;
+void main(){gAO=clamp(vA,vM==3?.34:0.,1.);gB=normalize(vB);vec3 n=normalize(vN),V=normalize(cameraPosition-vW);if(dot(n,V)<0.)n=-n;Lt t=lights(n,vW);vec3 a=vC.rgb*vC.rgb;float nv=sat(dot(n,V));vec3 c;
  if(vM==0){t.sun*=.72;vec3 d=t.amb+t.sun*max(vec3(0.),(vec3(t.ns)+vec3(.42,.20,.12))/vec3(1.42,1.2,1.12));for(int i=0;i<3;i++)d+=t.l[i]*max(vec3(0.),(vec3(t.nl[i])+vec3(.42,.20,.12))/vec3(1.42,1.2,1.12));d+=t.amb*vec3(.10,.02,.0);c=a*d+spec(t,n,V,18.)*.045+spec(t,n,V,70.)*.03+t.amb*pow(1.-nv,4.)*.12*vec3(1.,.8,.75);}
- else if(vM==1||vM==3){float th=0.;if(vM==3){a=pow(texture(tCape,vec2(vUv.x,1.-vUv.y)).rgb,vec3(2.2));th=texture(tThread,vec2(vUv.x,1.-vUv.y)).g;}vec3 d=diffuse(t,.25);float sh=pow(1.-nv,2.2);c=a*d*.9+${C(.80, .115, 4)}*d*sh*.42;c=mix(c,a*d*.6+spec(t,n,V,30.)*a*2.2+envRef(reflect(-V,n),4.)*a*.6*gAO,th);}
+ else if(vM==3&&!gl_FrontFacing&&(vP.z>.0||dot(n.xz,vW.xz-heroM[3].xz)<0.)){a=vec3(.721,.292,.352);gAO*=.6;Lt u=lights(n,vW);vec3 d=diffuse(u,.2);c=a*d+a*spec(u,n,V,20.)*.25;} // the lining: the inner face of the cape
+ else if(vM==1||vM==3){float th=0.;if(vM==3){a=pow(texture(tCape,vec2(vUv.x,1.-vUv.y)).rgb,vec3(2.2));th=texture(tThread,vec2(vUv.x,1.-vUv.y)).g;}vec3 d=diffuse(t,.25);float sh=pow(1.-nv,2.2);c=a*d*1.2+${C(.80, .115, 4)}*d*sh*.42;c=mix(c,a*d*.6+spec(t,n,V,30.)*a*2.2+envRef(reflect(-V,n),4.)*a*.6*gAO,th);}
  else if(vM==2){vec2 u=vec2(vUv.x,1.-vUv.y);a=pow(texture(tSatin,u).rgb,vec3(2.2));float th=texture(tThread,u).r;vec3 d=diffuse(t,.12);c=a*d+a*spec(t,n,V,14.)*.30+spec(t,n,V,46.)*.10*vec3(1.,.9,.95)+${C(.9, .05, 350)}*d*pow(1.-nv,3.)*.22+envRef(reflect(-V,n),5.)*(.035+.25*pow(1.-nv,5.))*gAO;vec3 g=floor(vP*380.);float sp=step(.985,hash3(g))*pow(sat(.5+.5*sin(uTime*2.+hash3(g+5.)*60.+dot(V,vec3(40.,23.,31.))*6.)),8.);c=mix(c,a*d*.55+a*spec(t,n,V,26.)*2.4+envRef(reflect(-V,n),4.)*a*.7*gAO+d*sp*2.2,th*.85);}
  else if(vM==4){vec3 d=diffuse(t,.2);c=a*d+a*spec(t,n,V,20.)*.25;}
  else if(vM==6||vM==15){vec3 R=reflect(-V,n);if(vM==6)c=a*(envRef(R,2.5)*.95*gAO+diffuse(t,0.)*.25+spec(t,n,V,60.)*2.);else c=a*diffuse(t,.35)*.95+envRef(R,3.)*(.06+.5*pow(1.-nv,4.))*gAO+spec(t,n,V,90.)*.6;}
@@ -36,15 +37,16 @@ void main(){gAO=vA;gB=normalize(vB);vec3 n=normalize(vN),V=normalize(cameraPosit
  else if(vM==14){vec3 d=diffuse(t,.2);c=a*d+a*spec(t,n,V,24.)*.4+${C(.9, .05, 10)}*d*pow(1.-nv,3.)*.25;}
  else c=a*diffuse(t,.2);
  oC=vec4(haze(c,vW),1.);}`, opts: { side: THREE.DoubleSide } });
-const HAIRC = /* glsl */`vec3 hairCol(float tone,float r,float t){vec3 c=mix(${C(.47, .070, 68)},${C(.735, .090, 80)},smoothstep(.18,.95,tone+.14*(r-.5)+.16*t));c=mix(${C(.40, .060, 64)},c,smoothstep(0.,.16,t));return mix(c,${C(.79, .085, 84)},.30*smoothstep(.60,1.,t));}`;
+const HAIRC = /* glsl */`vec3 hairCol(float tone,float r,float t){vec3 c=mix(${C(.42, .050, 62)},${C(.67, .068, 76)},smoothstep(.18,.95,tone+.10*(r-.5)+.16*t));c=mix(${C(.39, .046, 58)},c,smoothstep(0.,.13,t));return mix(c,${C(.735, .070, 80)},.30*smoothstep(.60,1.,t));}`;
 export const hairMat = () => mk({ fs: FS_IN + HAIRC + /* glsl */`
-void main(){gAO=vA;gB=normalize(vB);vec3 n=normalize(vN),V=normalize(cameraPosition-vW);vec3 T=normalize(vT);if(vM==13){Lt t=lights(n,vW);vec3 a=vC.r>.5?${C(.37, .050, 55)}:${C(.22, .03, 40)};oC=vec4(haze(a*diffuse(t,.4)*(vC.r>.5?1.:.8),vW),1.);return;}
- float r,al=vC.g,tone=vC.r;float str=1.;if(vM==11){ // the core of the hair: noise smeared along the fibres gives every strand its own line without any seam
-  float a1=vnoise3(vP*vec3(700.,160.,700.)),a2=vnoise3(vP*vec3(210.,60.,210.)+5.);r=.3+.5*a1;str=.50+.30*a1+.22*a2;}else{r=vUv.x;str=.70+.62*r;}
- Lt t=lights(n,vW);t.sun*=.75;vec3 a=hairCol(tone,r,al)*str;vec3 d=diffuse(t,.45);float cu=mix(.75,1.,gAO);vec3 c=a*d*cu*.92;vec3 s1=kajiya(t,T,V,90.,-.10+.22*(r-.5),n),s2=kajiya(t,T,V,22.,.12+.22*(r-.5),n);c+=s1*vec3(1.,.95,.85)*.32*gAO+s2*a*1.15*gAO;c+=a*ambient(V)*pow(1.-sat(dot(n,V)),3.)*.35*uSkyA;oC=vec4(haze(c,vW),1.);}`, opts: { side: THREE.DoubleSide } });
+void main(){/* thin strands: values are extrapolated at their rims, so everything is clamped */gAO=clamp(vA,.26,1.);gB=normalize(vB);vec3 n=normalize(vN),V=normalize(cameraPosition-vW);vec3 T=normalize(vT);if(vM==13){Lt t=lights(n,vW);vec3 a=vC.r>.5?${C(.37, .050, 55)}:${C(.22, .03, 40)};oC=vec4(haze(a*diffuse(t,.4)*(vC.r>.5?1.:.8),vW),1.);return;}
+ float r,al=sat(vC.g),tone=sat(vC.r);float str=1.;if(vM==11){ // the core of the hair: noise smeared along the fibres gives every strand its own line without any seam
+  float a1=vnoise3(vP*vec3(700.,160.,700.)),a2=vnoise3(vP*vec3(210.,60.,210.)+5.);r=.3+.5*a1;str=.72+.20*a1+.14*a2;}else{r=sat(vUv.x);str=.86+.26*r;}
+ float far=smoothstep(.0005,.0020,length(fwidth(vP)));r=mix(r,.5,far*.8);str=mix(str,1.,far*.8); // strands thinner than a pixel melt together
+ Lt t=lights(n,vW);t.sun*=.75;vec3 a=hairCol(tone,r,al)*str;vec3 d=diffuse(t,.45);float cu=mix(.75,1.,gAO);vec3 c=a*d*cu*.92;vec3 s1=kajiya(t,T,V,70.,-.10+.12*(r-.5),n),s2=kajiya(t,T,V,20.,.12+.12*(r-.5),n);c+=s1*vec3(1.,.95,.85)*.32*gAO+s2*a*1.15*gAO;c+=a*ambient(V)*pow(1.-sat(dot(n,V)),3.)*.35*uSkyA;oC=vec4(haze(c,vW),1.);}`, opts: { side: THREE.DoubleSide } });
 const FURC = /* glsl */`vec3 furCol(float t,float r){return mix(${C(.80, .030, 40)},${C(.955, .012, 80)},smoothstep(0.,.55,t))*(.88+.2*r);}`;
 export const furMat = () => mk({ fs: FS_IN + FURC + /* glsl */`
-void main(){gAO=vA;gB=normalize(vB);vec3 n=normalize(mix(normalize(vN),normalize(vB),.55)),V=normalize(cameraPosition-vW);Lt t=lights(n,vW);vec3 a=furCol(vC.r,vUv.x);t.sun*=.70;t.amb*=1.45;vec3 d=diffuse(t,.5);vec3 c=a*d*(.62+.38*vC.r)+a*kajiya(t,normalize(vT),V,24.,0.,n)*.12;oC=vec4(haze(c,vW),1.);}`, opts: { side: THREE.DoubleSide } });
+void main(){gAO=sat(vA);gB=normalize(vB);vec3 n=normalize(mix(normalize(vN),normalize(vB),.55)),V=normalize(cameraPosition-vW);Lt t=lights(n,vW);float fr=sat(vC.r);vec3 a=furCol(fr,sat(vUv.x));t.sun*=.70;t.amb*=1.45;vec3 d=diffuse(t,.5);vec3 c=a*d*(.62+.38*fr)+a*kajiya(t,normalize(vT),V,24.,0.,n)*.12;oC=vec4(haze(c,vW),1.);}`, opts: { side: THREE.DoubleSide } });
 export const shellMat = () => mk({ vs: /* glsl */`
 in vec4 color;in vec4 _bent;in vec4 _tang;in float layer;out vec3 vW,vN,vB,vP,vT;out float vA,vL;uniform float uFur;` + MOVE + /* glsl */`
 void main(){vec3 b=(modelMatrix*vec4(position,1.)).xyz;vec3 f=_tang.xyz*.04;float L=layer;vec3 p=b+normal*(.0012+.55*length(f)*L*(1.-.35*L))+f*L*.80+vec3(0.,-.004*L*L,0.);vec3 q=sway(p);q+=vec3(sin(uTime*2.+b.x*40.),0.,cos(uTime*1.7+b.y*37.))*.0009*L;mat3 R=mat3(heroM);vec4 w=heroM*vec4(q,1.);vW=w.xyz;vP=b;vN=R*normal;vB=R*_bent.xyz;vT=R*f;vA=_bent.w;vL=L;gl_Position=projectionMatrix*viewMatrix*w;}`, fs: `in vec3 vW,vN,vB,vP,vT;in float vA,vL;` + LIGHT + FURC + /* glsl */`

@@ -54,6 +54,7 @@ for u,s in enumerate(S):
         elif k=='bell':
             f['movable']={'kind':'bell','axis':r3(x),'hinge':r3(np.array(pos)+y*1.55),'angle':.6};f['interact']={'point':r3(ce),'action':'ring'}
         elif k=='chimney' : f['smoke']=True
+        elif k=='clock': f['movable']={'kind':'hands','axis':r3(z)};f['normal']=[round(float(v),4) for v in z]
         kids.append(f)
     out.append(e);out+=kids
     if t=='church' and s['kind']=='church': e['interact']={'point':r3([c[0],s['lo'][1]+w[1]*.55,c[2]]),'action':'ring'}
@@ -66,7 +67,7 @@ for u,s in enumerate(S):
         if len(win) and not near(c): g['windows']=len(win)
         game.append(g)
         for k in kids:
-            if k['interact'] and (k['type']!='window' or near(k['position'])): kk=dict(k);kk.pop('collision') if k['type']=='window' else 0;game.append(kk)
+            if k['type']=='clock' or k['interact'] and (k['type']!='window' or near(k['position'])): kk=dict(k);kk.pop('collision') if k['type']=='window' else 0;game.append(kk)
 hero={'id':'hero/princess','type':'character','kind':'princess','position':[0,0,0],'bounds':[.79,1.24,.82],'yaw':0,'interact':{'point':[0,.95,0],'action':'twirl'},'collision':{'shape':'cylinder','center':[0,.62,0],'radius':.42,'height':1.24},'movable':{'kind':'walk'}}
 out.append(hero);game.append(hero)
 ids=[e['id'] for e in out];assert len(ids)==len(set(ids)),'duplicate ids'

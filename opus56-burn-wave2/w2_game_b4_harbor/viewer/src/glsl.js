@@ -4,14 +4,14 @@ import { oklch, lightcol } from './color.js';
 export const SUN = new THREE.Vector3(.66, .165, .75).normalize();
 export const U = {
   uTime: { value: 0 }, uP: { value: 0 }, uDay: { value: 0 }, uSunK: { value: .05 }, uSkyT: { value: new THREE.Vector3(.3, .4, .6) }, uFest: { value: 0 },
-  tState: { value: null }, tMot: { value: null }, tSky: { value: null }, tRefD: { value: null }, tRefL: { value: null }, tFarD: { value: null }, tFarL: { value: null },
+  tState: { value: null }, tMot: { value: null }, tSky: { value: null }, tRefD: { value: null }, tRefL: { value: null }, tFarD: { value: null }, tFarL: { value: null }, tStL: { value: null }, tStN: { value: null },
   uAmb: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.4, .4, .5)) }, uSun: { value: SUN }, uSunC: { value: lightcol(.085, 64, 2.02) }, uLampC: { value: new THREE.Vector3(1.654, .877, .294) },
   uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
 };
 const v3 = c => `vec3(${c.x.toFixed(5)},${c.y.toFixed(5)},${c.z.toFixed(5)})`;
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uP,uDay,uSunK,uFest; uniform vec3 uSkyT,uSun,uSunC,uLampC,uAmb[6]; uniform sampler2D tState,tMot,tSky,tRefD,tRefL,tFarD,tFarL; uniform vec4 uHero;
+uniform float uTime,uP,uDay,uSunK,uFest; uniform vec3 uSkyT,uSun,uSunC,uLampC,uAmb[6]; uniform sampler2D tState,tMot,tSky,tRefD,tRefL,tFarD,tFarL,tStL,tStN; uniform vec4 uHero;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);} vec3 dec(vec3 c,float s){return pow(c,vec3(2.2))*s;}
 float hash1(float n){return fract(sin(n*127.1)*43758.5453);} float hash2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -44,6 +44,7 @@ void main(){ float mid=floor(_a2.w/32.),mt=_a2.w-mid*32.; vec4 w=modelMatrix*vec
   vW=w.xyz; vN=n; vUv=mt==13.?uv/8192.:uv/64.; float own=stateOf(_a2.z); float sky=_a0.x*255./63.;sky=sky*sky*2.; float sun=_a0.y*17.; float rest=_a0.z*255./31.;rest*=rest;rest*=rest*64.; float la=_a1.x*255./63.;la*=la;la*=la*64.; float lb=_a1.y*255./31.;lb*=lb;lb*=lb*64.; float es=_a1.z;es*=es;es*=es*64.;
   float fl=1.+.05*sin(uTime*7.3+_a2.x*2.1)*sin(uTime*3.1+_a2.x); vLamp=uLampC*(la*stateOf(_a2.x)*fl+lb*stateOf(_a2.y)+rest*uP)/PI;
   if(mt==13.)vAlb=vec3(color.r,color.g*8.,0.);else{vec3 c=color.rgb*255./63.;vAlb=c*c;}
+  if(mt==11.&&n.y>.3&&sky<.10){vAlb=mix(${C(.945, .014, 248)},vAlb,sky*8.);sky=max(sky,.62);} // a tile that slipped out from under its snow is painted as snow
   vAmb=ambient(n)*sky; vX=vec4(sun,_a0.w*17.,mt==13.?.1:color.a*17.,0.); vF=vec4(mt,own,es,_a2.z);
   gl_Position=projectionMatrix*viewMatrix*w; }`,
   fs: /* glsl */`
@@ -56,7 +57,11 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
     float r=vAlb.x,st=vAlb.y,r2=fract(r*17.31),r3=fract(r*5.77); vec2 q=vUv; vec3 e=mix(uLampC*vec3(1.,1.06,1.25),uLampC*vec3(1.05,.92,.72),r)*(.55+.9*r2)*.62; float cw=.16+.12*r3; float cur=smoothstep(cw,cw-.05,min(q.x,1.-q.x)-.03*sin(q.y*9.+r*20.))*step(.25,r2); float sill=smoothstep(.16,.10,q.y)*.55*step(.4,r3); float lampG=exp(-6.*dot(q-vec2(.5,.62),q-vec2(.5,.62))); vec3 room=e*(.55+.85*lampG)*(1.-.45*cur)*(1.-sill);
     float fl=1.+.06*sin(uTime*(2.+3.*r)+r*50.); em=room*clamp(es,.35,3.)*lit*fl*1.05; vec3 R=reflect(-V,n);R.y=abs(R.y); float F=.05+.6*pow(1.-sat(dot(n,V)),4.); em+=envRef(R,3.)*F*(1.-.6*lit)*.8+${C(.24, .035, 262)}*(vAmb*.9+.02)*(1.-lit); oC=vec4(haze(em,vW),1.);return; }
   if(m==14){ vec3 c=vAlb/max(1e-3,max(vAlb.r,max(vAlb.g,vAlb.b))); float fl=1.+.10*sin(uTime*5.+vW.x*9.+vW.z*7.)*sin(uTime*2.3+vW.y*11.); float k=min(es,14.); vec3 L=vAmb+uSunC*(uSunK*vX.x*sat(dot(n,uSun)))/PI+vLamp*.4; em=c*k*lit*fl+mix(${C(.86, .03, 80)},c,.35)*L*.55; oC=vec4(haze(em,vW),1.);return; }
-  float det=1.;
+  float det=1.; vec3 ambK=vec3(0.);
+  if(m==22){ // the paved street: the chart measured from the full model says where stone shows, where snow lies and how it leans
+    vec2 q=(vW.xz-vec2(-9.4,-70.))/vec2(15.1,84.);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float l=texture(tStL,q).r,hx=clamp(q.x,.002,.998)*.5;vec2 a=vec2(texture(tStN,vec2(hx,q.y)).r,texture(tStN,vec2(.5+hx,q.y)).r)*2.-1.;a*=1.3;vec3 tn=normalize(vec3(a.x,sqrt(max(.02,1.-dot(a,a))),a.y));
+      snow=smoothstep(.60,.82,l);const vec3 ST=${C(.47, .022, 268)},WT=${C(.945, .014, 248)};alb=mix(ST/dot(ST,vec3(.2126,.7152,.0722)),WT/dot(WT,vec3(.2126,.7152,.0722)),snow)*l*l*l;ambK=ambient(tn)/max(ambient(n),vec3(1e-4));n=tn;if(snow>.5)m=2;}
+    else m=snow>.5?2:7; }
   if(m==5){vec2 b=vUv/vec2(.23,.078);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b)-.5,id=floor(b);float aa=fw/.078;float mo=max(ln(abs(f.y)-.5,.075,aa),ln(abs(f.x)-.5,.028,fw/.23));float k=(1.-smoothstep(.25,.9,aa))*(1.-snow);alb=mix(alb,mix(alb*(.80+.42*hash2(id)),${C(.66, .02, 75)},mo*.75),k);}
   else if(m==6){vec2 b=vUv/vec2(.52,.27);b.x+=.5*mod(floor(b.y),2.)+.2*hash1(floor(b.y));vec2 f=fract(b)-.5,id=floor(b);float aa=fw/.27;float mo=max(ln(abs(f.y)-.5,.035,aa),ln(abs(f.x)-.5,.02,fw/.52));float k=(1.-smoothstep(.25,.9,aa))*(1.-snow);alb*=mix(1.,(.84+.32*hash2(id))*(1.-.42*mo)*(.93+.14*vnoise(vUv*23.)),k);}
   else if(m==7){vec2 b=vW.xz/.15;vec2 id=floor(b);float d1=9.,d2=9.;vec2 ci=id;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=id+vec2(i,j);vec2 o=c+.5+.36*(vec2(hash2(c),hash2(c+17.3))-.5)*2.-b;float d=dot(o,o);if(d<d1){d2=d1;d1=d;ci=c;}else d2=min(d2,d);}float e=sqrt(d2)-sqrt(d1);float k=near*(1.-smoothstep(.12,.5,fwidth(b.x)+fwidth(b.y)));float gap=smoothstep(.22,.05,e);float ns=vnoise(vW.xz*2.3)*.6+vnoise(vW.xz*7.)*.4;float cov=smoothstep(.35,.62,ns*.65+gap*.35+snow*.25);alb*=mix(1.,(.72+.5*hash2(ci))*(1.-.35*gap),k*(1.-cov));alb=mix(alb,max(alb,${C(.80, .02, 256)}),k*cov*.75);n=bumpN(n,(smoothstep(0.,.35,e)*(1.-cov)+cov*(.7+.4*ns))*.012*k,1.);vX.z>0.?0.:0.;}
@@ -69,7 +74,7 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   else if(m==15||m==16){float k=1.-smoothstep(120.,420.,dist);alb*=mix(1.,.72+.56*vnoise3(vW*(m==15?1.7:.6))*(.7+.6*vnoise3(vW*5.3)),k*(1.-snow));}
   float snowy=(m==1||m==2)?1.:snow*.8;
   if(snowy>.3&&near>.01){float h=vnoise3(vW*5.)*.03+vnoise3(vW*17.)*.008+(m==2?vnoise3(vW*31.)*.006:0.);n=bumpN(n,h*near*snowy,.55);}
-  float ns=dot(n,uSun); vec3 sunL=uSunC*uSunK*vX.x/PI; float slope=dot(n,normalize(vN)); vec3 L=vAmb*(.75+.25*slope)+sunL*max(0.,m==17?ns*.5+.5:(snowy>.5?(ns+.18)/1.18:ns))+vLamp*(.7+.3*slope);
+  float ns=dot(n,uSun); vec3 sunL=uSunC*uSunK*vX.x/PI; float slope=dot(n,normalize(vN)); vec3 L=vAmb*(ambK.y>0.?mix(vec3(1.),ambK,1.15):vec3(.75+.25*slope))+sunL*max(0.,m==17?ns*.5+.5:(snowy>.5?(ns+.18)/1.18:ns))+vLamp*(.7+.3*slope);
   if(uDoor>.5)L+=(1.-sat(vAmb.g*5.))*(ambient(n)*.22+uLampC*lit*.20); // the inner side of an open door
   // soft shade under the princess
   {vec2 q=vW.xz-uHero.xz;float d=length(q);float h=vW.y-uHero.y;if(h<.5&&h>-.3){float s=1.-.62*uHero.w*exp(-pow(d/.47,2.)*1.1)*step(.3,vN.y);L*=mix(vec3(1.),vec3(s,s*1.01,s*1.03),1.);}}
@@ -79,7 +84,7 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   float rough=vX.z; vec3 R=reflect(-V,n); float nv=sat(dot(n,V));
   if(m==3){float F=.04+.55*pow(1.-nv,5.);c=mix(c,envRef(R,2.5+rough*3.),F*.8)+${C(.62, .06, 232)}*vAmb*.10;vec3 hv=normalize(V+uSun);c+=sunL*pow(sat(dot(n,hv)),90.)*2.;}
   else if(m==4){float met=snow;vec3 F0=mix(vec3(.05),alb,met);float F=pow(1.-nv,5.);c=c*(1.-met*.75)+envRef(R,2.+rough*4.)*(F0+(1.-F0)*F*(1.-rough))*(.35+.65*sat(vAmb.g*3.));}
-  else if(m==7&&near>.05){float F=.03+.22*pow(1.-nv,4.);c+=envRef(vec3(R.x,abs(R.y)+.05,R.z),4.)*F*near*.55*sat(vAmb.g*2.5);}
+  else if((m==7||m==22)&&near>.05){float F=.03+.22*pow(1.-nv,4.);c+=envRef(vec3(R.x,abs(R.y)+.05,R.z),4.)*F*near*.55*sat(vAmb.g*2.5);}
   else if(m==12){float F=.05+.6*pow(1.-nv,4.);c=c*.3+envRef(R,2.)*F;}
   if(es>.02)c+=mix(vAlb,uLampC*.6,.8)*es*lit*(1.+.06*sin(uTime*4.+vW.x*3.+vW.z*5.));
   oC=vec4(haze(c,vW),1.); }`

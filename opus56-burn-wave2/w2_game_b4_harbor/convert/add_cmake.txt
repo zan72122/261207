@@ -1,7 +1,7 @@
 
 # ---- export tools (W2-Game-B4)
 set(EXP_DIR "" CACHE PATH "folder with the export sources")
-foreach(t list extract hero pano princess)
+foreach(t list extract hero pano princess street)
   if(EXISTS "${EXP_DIR}/${t}_main.cpp")
     add_executable(b4_${t} ${EXP_DIR}/${t}_main.cpp ${LABS})
     target_include_directories(b4_${t} PRIVATE "${OIDN_ROOT}/include" src ${EXP_DIR} /home/user/meshopt/src)
