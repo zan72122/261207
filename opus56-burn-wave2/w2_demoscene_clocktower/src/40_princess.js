@@ -28,7 +28,7 @@ const princess=()=>T(3.5,0,5.4,-.27,()=>S('character',0,0,0,0,1.1,1.62,1.1,()=>T
   at0(skin,blob(headF,-1.35,-3,-1.15,1.35,1.4,1.2,.018));
   // 顔: 眼球・まつ毛・眉（肌の表面を前から探索して貼り付ける）
   const zs=(x,y)=>{let z=1.2;J(50,()=>z-=max(headF(x,y,z),.0004)*.8);return z},lid=(u,o)=>{let y=u*.16+lidU(u);return[u,y,sqrt(max(.01,(ER+o)**2-u*u-y*y))]};
-  [-1,1].map(s=>{P(SP,[13,.50,.10,235],s*EX,EY,EZ,ER*2,ER*2,ER*2,-s*.06,.02);
+  [-1,1].map(s=>{P(SP,[13,.50,.10,235],s*EX,EY,EZ,ER*2,ER*2,ER*2,-.1-s*.02,-.04);
     let L=[];J(24,i=>{let u=-.17+i*.0155,[a,y,z]=lid(u,.02),l=.03+.06*i/24;L.push(...tube(4,3,t=>[s*(EX+a+(u*.8+.05)*t*l*7),y+l*(t*.1+t*t*.8),EZ+z+l*t*(1-.3*t)],t=>.008*(1.05-t)))});
     L.push(...tube(14,5,t=>{let[a,y,z]=lid(-.2+t*.41,.022);return[s*(EX+a),y+.004,EZ+z]},t=>.012*sin(PI*min(1,t+.15))));
     J(48,i=>{let t=i/47,x=.12+t*.44,y=.285+.085*sin(t*2.4)-.03*t+((i%4)-1.5)*.014*(1.25-t);L.push(...tube(3,4,q=>{let X=x+q*.12,Y=y+q*.03*(1-t*1.9);return[s*X,Y,zs(X,Y)+.004]},q=>.017*(1.1-q)))});

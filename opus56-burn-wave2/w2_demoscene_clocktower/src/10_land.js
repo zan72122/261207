@@ -21,7 +21,7 @@ const edge=[], wayQ=[], roads=[];                                               
 // 道: 幅 w の帯を地形に沿わせて掃引し、両縁に縁石。side(x,y,z,向き,i) を両側で呼ぶ
 const way=(q,w,side,gap=12)=>{let L=0,p=spl(q,0),N;J(60,i=>{let c=spl(q,(i+1)/60);L+=hypot(c[0]-p[0],c[1]-p[1]);p=c});N=ceil(L/2);roads.push([q,L]);                      // 道の長さ L を道の番号として使う
   let at=(u,o)=>{let a=spl(q,u),b=spl(q,u+.004),c=spl(q,u-.004),x=b[0]-c[0],z=b[1]-c[1],l=hypot(x,z)||1;return[a[0]-z/l*o,a[1]+x/l*o,atan2(x,z)]};
-  P(mk(grid(N,4,(u,v)=>{let c=at(u,(v-.5)*w),m=at(u,0);return[c[0],max(hy(c[0],c[1]),hy(m[0],m[1]))+.09-.05*abs(v-.5),c[1],1]}),-1),37,0,0,0);
+  P(mk(grid(N,4,(u,v)=>{let c=at(u,(v-.5)*w),m=at(u,0);return[c[0],max(hy(c[0],c[1]),hy(m[0],m[1]))+.13-.05*abs(v-.5),c[1],1]}),-1),37,0,0,0);
   J(N,i=>{wayQ.push([...at((i+.5)/N,0),w/2,L]);[-1,1].map(s=>{let[a,b]=at(i/N,s*w/2),[c,d]=at((i+1)/N,s*w/2);edge.push([(a+c)/2,(b+d)/2,atan2(c-a,d-b),hypot(a-c,b-d),L,hy(a,b)-hy(c,d)])})});
   side&&J(floor(L/gap),i=>[-1,1].map(s=>{let u=(i+.5)/floor(L/gap),c=at(u,s*w/2);side(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,i,s)}));return[at,L]};
 // 縁石は全ての道が決まってから置く（交差する道の上は省く）
@@ -32,7 +32,7 @@ const dn=(x,z,f)=>{let[X,Y,Z]=W3(x,0,z);T(x,hy(X,Z)-Y,z,0,f)};
 // 街路の家は、その区画の道が全部決まってから（最初の free の時に）まとめて建てる
 const occ=[],todo=[];
 const free=(x,z,r,q=1)=>{let f;while(f=todo.shift())f();
-  if(occ.some(o=>hypot(o[0]-x,o[1]-z)<(o[2]+r)*(o[3]==q&&q>1?.76:1))||q&&wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+r+.7))return 0;occ.push([x,z,r,q]);return 1};
+  if(occ.some(o=>hypot(o[0]-x,o[1]-z)<(o[2]+r)*(o[3]==q&&q>1?.76:1))||q&&wayQ.some(o=>hypot(o[0]-x,o[1]-z)<o[3]+(o[4]==q?4.5:r+.7)))return 0;occ.push([x,z,r,q]);return 1};
 // 街路: 道を敷き、両側へ間口 b の区画を切って f(b,側) で家を建てる（正面=道側=+z）。a..e は使う長さの範囲
 const street=(q,w,f,lo=6,hi=9,side,gap)=>{let[at,L]=way(q,w,side,gap);todo.push(()=>[-1,1].map(s=>{for(let l=1;l<L-3;){let b=R(lo,hi),c=at((l+b/2)/L,s*(w/2+5.2));
   if(free(c[0],c[1],b*.6,L))T(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,()=>f(b,s));l+=b+.1}}))};
