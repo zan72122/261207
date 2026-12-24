@@ -48,7 +48,8 @@ def island(r=.22):
     try: S.cap(rk.build(),depth=.34,res=.20,seed=3,min_nz=.60,tan_rep=1.15,min_z=1.0,noise=.45,edge=.35)
     finally: S._surface=old
     ok=G['ok'];e=np.clip(nt.edt(ok)-nt.edt(~ok),-4,4);at=lambda M,m='nearest':map_coordinates(M,[(YY-G['y0'])/G['res']-.5,(XX-G['x0'])/G['res']-.5],order=1,mode=m)
-    fs=gaussian_filter(at(gaussian_filter(e.astype(float),.8))*G["res"],sg(.22))+.00+.10*nt.fbm(P,1/1.9,2,seed=89);low=(gaussian_filter(Z,sg(.45))-1.12-.55*nt.fbm(P,1/3.4,2,seed=88))*.6;fs=np.minimum(fs,low);th=np.maximum(at(gaussian_filter(np.where(ok,G['T'],0),1.)),.10)*np.sqrt(np.clip(fs/.30,0,1))   # 縁へ向けて丸く薄くなる
+    fs=gaussian_filter(at(gaussian_filter(e.astype(float),.8))*G["res"],sg(.22))+.00+.10*nt.fbm(P,1/1.9,2,seed=89);low=(gaussian_filter(Z,sg(.45))-1.12-.55*nt.fbm(P,1/3.4,2,seed=88))*.6;stp=gaussian_filter(np.hypot(*np.gradient(Z,r)),sg(.26));fs=np.minimum(np.minimum(fs+.09,low),(1.46+.42*nt.fbm(P,1/2.2,2,seed=90)-stp)*.30)   # 急な面には載せない: 縁は棚の肩に来る
+    th=np.maximum(at(gaussian_filter(np.where(ok,G['T'],0),1.)),.10)*np.sqrt(np.clip(fs/.30,0,1))   # 縁へ向けて丸く薄くなる
     N0=smooth_normals_fast(base,tri(q)).reshape(ny,nx,3);zc=Z+.5*nt.fbm(P,1/2.,3,seed=85);cov=np.minimum(ice-Z,ice-.10)
     A=np.concatenate([base,np.stack([fs.ravel(),th.ravel(),zc.ravel(),cov.ravel(),ice.ravel(),X.ravel(),Y.ravel()],-1),N0.reshape(-1,3)],1);m=MB(7);uvr=lambda W:np.stack([W[:,8],W[:,9]+W[:,2]*1.3],-1)
     def put(W,F,mat,N=None,uv=None):
