@@ -2,7 +2,7 @@
 import numpy as np, math
 import core.kit as K
 from core.kit import Mesh, join, box, cyl, tube, lathe
-from zones.z1_town import arch as A, houses as H, props as P
+from zones.z1_town import arch as A, houses as H, stone as ST, props as P
 def ring(R0, z, w=.12, h=.10, mat='gold', n=48): return lathe([(R0 - .02, z), (R0 + w * .7, z), (R0 + w, z + h * .3), (R0 + w, z + h * .7), (R0 + w * .7, z + h), (R0 - .02, z + h)], n, mat)
 def corbel_deck(R, Rin, z, t=.28, n=20, mat='adobe_pale', nn=48, rot=0.):
     """持ち送りに支えられた張り出しの床。天端が z"""
@@ -98,7 +98,8 @@ def dawn_gate(g, seed=0):
     for sy in (-1, 1): t = np.linspace(a0, a1, 44); b.add(tube(np.c_[(R + .68) * np.cos(np.radians(t)), np.full(44, sy * .60), cz + (R + .68) * np.sin(np.radians(t))], .05, 6, 'gold')); b.add(join([lathe([(1e-4, 0), (.12, 0), (.10, .05), (1e-4, .08)], 8, 'tile_turq').rot('x', 90).move((R + .92) * math.cos(math.radians(q)), 0, cz + (R + .92) * math.sin(math.radians(q))) for q in np.arange(12, 170, 11.2)]).scale(1, -sy, 1).move(0, sy * .575, 0))
     zs = H0 + .35  # 日輪
     sun = [K.extrude(np.c_[1.02 * np.cos(np.linspace(0, np.pi, 25)), 1.02 * np.sin(np.linspace(0, np.pi, 25))], .34, (), 'gold').rot('x', 90).move(0, .17, 0), K.extrude(np.c_[.70 * np.cos(np.linspace(0, np.pi, 21)), .70 * np.sin(np.linspace(0, np.pi, 21))], .46, (), 'plaster_saffron').rot('x', 90).move(0, .23, 0)]
-    for k in range(9): q = 180 * (k + .5) / 9; L = 1.0 if k % 2 == 0 else .62; sun.append(K.extrude(np.array([[1.12, -.13], [1.12 + L, 0], [1.12, .13]]), .14, (), 'gold').rot('x', 90).move(0, .07, 0).rot('y', -q))
+    for k in range(9): q = 180 * (k + .5) / 9; L = 1.0 if k % 2 == 0 else .62; sun.append(K.extrude(np.array([[.90, -.15], [1.12, -.15], [1.14 + L, 0], [1.12, .15], [.90, .15]]), .16, (), 'gold').rot('x', 90).move(0, .08, 0).rot('y', -q))
+    e = np.radians(np.linspace(-4, 184, 40)); sun += [tube(np.c_[1.30 * np.cos(e), np.full(40, .10), 1.30 * np.sin(e)], .045, 7, 'gold'), tube(np.c_[1.03 * np.cos(e), np.full(40, -.17), 1.03 * np.sin(e)], .04, 7, 'gold'), tube(np.c_[1.03 * np.cos(e), np.full(40, .17), 1.03 * np.sin(e)], .04, 7, 'gold')]
     b.add(join(sun).move(0, 0, zs)).add(box(3.0, 1.3, .22, .06, m).move(0, 0, zs - .2))
     for sg in (-1, 1):  # 円い控え塔
         c = A.circle(1.28, 6, -90); ops = [dict(s=c.at(0), z=2.6, w=.5, h=1.0, kind='pointed'), dict(s=c.at(3), z=2.6, w=.5, h=1.0, kind='pointed'), dict(s=c.at(1 if sg > 0 else 5), z=1.2, w=.42, h=.8, kind='pointed')]; x = sg * (W / 2 + .75); s = H.Bld(seed + 5 + sg); s.add(A.shell(c, gz, 5.3, .3, ops, m, .035, coping=.0, dirt=.3)); s.nw = 10 * (sg + 1)
@@ -109,7 +110,7 @@ def dawn_gate(g, seed=0):
         for q in s.parts: q = dict(q, pos=(q['pos'][0] + x, *q['pos'][1:])); q.pop('interact', None) if False else None; b.parts.append(q if not q.get('interact') else dict(q, interact=dict(pos=q['pos'], action='light')))
     b.add(tube([(0, 0, cz + R), (0, 0, cz + R - .5)], .014, 4, 'iron')).add(K.lantern(.72, 'gold', 'lamp_glow', 10).move(0, 0, cz + R - 1.25)); b.parts.append(dict(name='gate_lamp', type='lamp', pos=(0, 0, cz + R - .85), size=(.45, .72, .45), interact=dict(pos=(0, 0, cz + R - .9), action='light')))
     for sg in (-1, 1): b.add(tube([(sg * .55, 0, cz + R - .08), (sg * .55, 0, cz + R - .55)], .010, 4, 'iron')).add(K.lantern(.40, 'copper', 'lamp_glow', 6).move(sg * .55, 0, cz + R - .98))
-    b.add(box(4.4, 2.4, .5, .05, 'rock_pale', z=-.46)); b.top = zs + 2.1; return b
+    b.add(ST.sill(4.4, 2.4, r)); b.top = zs + 2.1; return b
 def bath(g, T, world, seed=0):
     """青い月の浴場: 大小の丸屋根の群れ、星形の明かり採り、深い玄関、湯釜の煙突と薪"""
     b = H.Bld(seed, g); r = b.r; L = {}; W, D, h = 9.2, 7.2, 3.3; p = A.rrect(W, D, .4); bt = .02; m = 'plaster'; gz = min(0., float(np.min(g(*p.C(np.linspace(0, p.L, 40)).T))))
@@ -160,11 +161,21 @@ def north_gate(g, seed=0):
     for sy in (-1, 1): b.add(join([box(.22, .10, .42, .0, ['plaster_rose', 'plaster_saffron'][k % 2]).move(0, 0, 1.44).rot('y', 90 - math.degrees(q)).move(0, sy * .87, 2.27) for k, q in enumerate(a)]))
     for sg in (-1, 1): b.add((H.door_leaf(2.6, 3.0, 'rect', 'wood_dark').warp(lambda P_: P_)).move(0, 0, 0) if False else (box(1.28, .10, 3.0, 0, 'wood_dark') + join([box(1.24, .05, .14, 0, 'wood').move(0, -.07, z) for z in (.3, 1.2, 2.1, 2.75)]) + join([K.dome(.035, 'hemi', n=6, rings=3, mat='gold').rot('x', 90).move(x, -.09, z + .07) for x in (-.45, -.15, .15, .45) for z in (.3, 1.2, 2.1)])).move(sg * .64, 0, 0).rot('z', -sg * 78).move(sg * 1.30, .95, .02)); b.parts.append(dict(name=f'leaf{(sg+1)//2}', type='door', pos=(sg * 1.2, 1.5, 1.5), size=(1.28, 3.0, .1), yaw=-sg * 78, movable=dict(kind='door', axis_pos=(sg * 1.3, .95, 0), axis_dir=(0, 0, 1), angle_deg=sg * 78), interact=dict(pos=(sg * 1.2, 2.2, 1.2), action='open')))
     b.top = 6.5; return b
-def quay(g, W=7.0, z0=1.3, n=9, seed=0):
-    """水辺の石段: 扇形に広がる段。正面 -y、上の段の天端が z0、下は水の中"""
-    r = np.random.default_rng(seed); o = []
-    for j in range(n):
-        z = z0 - j * .19; a = W / 2 + j * .42; bb = 1.0 + j * .62; m = int(np.pi * (a + bb) / 2 / .72) + 2; t = np.linspace(np.pi, 2 * np.pi, m + 1)
-        for k in range(m):
-            u = np.linspace(t[k] + .006, t[k + 1] - .006, 3); inn = max(0, 1 - .95 / bb); q = np.concatenate([np.c_[a * np.cos(u), bb * np.sin(u)], np.c_[(a - .75) * np.cos(u), max(bb - .75, .05) * np.sin(u)][::-1]]); dz = r.normal(0, .010); o.append(K.extrude(q, .9, (), 'rock_pale', z=z - .9 + dz).tint(r.uniform(-.16, .12) - (.35 if z < .12 else 0)))
-    e = np.linspace(np.pi, 2 * np.pi, 20); o.append(K.extrude(np.c_[(W / 2 - .5) * np.cos(e), .6 * np.sin(e)], .9, (), 'rock_pale', z=z0 - .9)); o.append(box(W - .8, 1.6, .9, 0, 'rock_pale', z=z0 - .9).move(0, .75, 0)); return join(o)
+def garden_gate(r):
+    """中庭の小さな門: 奥行きのある反り花形の破風、両脇の角柱と小さな丸屋根、二重の縁どり、開いた木戸"""
+    t = np.linspace(-1, 1, 25); zt = lambda x: 2.62 + .78 * (1 - np.abs(x)) ** 1.7 + .10 * np.cos(x * math.pi / 2) ** .7; hw = 1.12; top = [(hw * q, float(zt(q))) for q in t[::-1]]; o = [K.wall(2 * hw, 2.9, .66, [dict(x=0, z=0, w=1.45, h=2.25, kind='keel')], 'plaster', top)]; c = np.array(top); V, F_ = A.subdiv(o[0].P, o[0].F, lambda m, e: (e ** 2).sum(-1) > .5 ** 2); o = [Mesh(V, F_, names=['plaster'], T=-.20 * np.exp(-np.clip(V[:, 2], 0, 9) / .4))]
+    o += [tube(np.c_[c[:, 0], np.full(25, y), c[:, 1] + .01], .075, 8, 'adobe_pale') for y in (-.30, .30)] + [K.grid(np.stack([np.c_[c[:, 0], np.full(25, y), c[:, 1] + .075] for y in (-.30, .30)], 1), mat='adobe_pale', flip=False)]
+    for sy in (-1, 1): o += [K.frame(1.45, 2.25, 'keel', .13, .10, 'tile_blue').move(0, sy * .36, 0), K.frame(1.72, 2.42, 'keel', .05, .08, 'gold').move(0, sy * .35, 0)] + [Mesh(star(.17).P * [1, .5, 1], star(.17).F, names=['tile_turq']).move(sx * .80, sy * .35, 2.42) for sx in (-1, 1)]
+    for sx in (-1, 1):
+        x = sx * (hw + .24); pil = box(.58, .98, 2.72, .06, 'adobe_pale', z=-.7); V, F_ = A.subdiv(pil.P, pil.F, lambda m, e: (e ** 2).sum(-1) > .4 ** 2); o += [K.wobble(Mesh(V, F_, names=['adobe_pale'], T=-.25 * np.exp(-np.clip(V[:, 2], 0, 9) / .4)), .012, 1.6, 3 + sx).move(x, 0, 0), box(.72, 1.12, .95, .05, 'rock_pale', z=-.7).move(x, 0, 0), box(.70, 1.10, .11, .03, 'plaster').move(x, 0, 2.0), box(.62, 1.02, .16, .03, 'plaster_rose').move(x, 0, 2.11), box(.74, 1.14, .09, .03, 'plaster').move(x, 0, 2.27), A.weld(K.dome(.29, 'pointed', .95, 18, 'tile_turq', rings=9)).move(x, 0, 2.35), lathe([(1e-4, 0), (.05, .02), (.06, .06), (.02, .10), (.012, .22), (1e-4, .24)], 10, 'gold').move(x, 0, 2.35 + .52)]
+        o += [join([box(.17, .05, .17, 0, ['tile_blue', 'tile_turq', 'plaster_saffron'][k % 3]).rot('y', 45).move(x, sy * .50, .72 + .30 * k) for k in range(4)]) for sy in (-1, 1)]
+        o.append((box(.70, .055, 1.62, .01, 'copper') + join([box(.70, .03, .09, 0, 'wood_dark').move(0, -.04, z) for z in (.18, .78, 1.38)])).move(-sx * .35, 0, .05).rot('z', sx * 82).move(sx * .70, .36, 0))
+    o += [tube([(0, 0, 2.24), (0, 0, 1.98)], .010, 4, 'iron'), K.lantern(.38, 'gold').move(0, 0, 1.60), K.moon_finial(.42).move(0, 0, float(zt(0)) + .05), ST.sill(1.44, 1.1, r, .5)]; return join(o)
+def jets(r, z0, zw):
+    """噴水の水: 頂から弧を描いて落ちる6本と短い水柱。先は細くなって粒に分かれ、落ちる所に輪の波"""
+    o = []; G = 9.8
+    for k in range(6):
+        a = math.radians(60 * k + 17); R = r.uniform(.60, .72); h = r.uniform(.30, .40); vz = math.sqrt(2 * G * h); T_ = (vz + math.sqrt(vz * vz + 2 * G * (z0 - zw))) / G; t = np.linspace(0, T_ * .80, 20); f = lambda t: np.stack([(.03 + R * t / T_) * math.cos(a), (.03 + R * t / T_) * math.sin(a), z0 + vz * t - G * t * t / 2], -1); w = np.linspace(.0135, .0045, 20) * (1 + .22 * np.sin(np.arange(20) * 1.7 + k)); c = f(t); o += [tube(c[:12], w[:12], 7, 'pool').tint(.95), tube(c[11:], w[11:], 6, 'salt').tint(-.12)]
+        for q in np.linspace(.82, .99, 7): o.append(K.dome(.0095 * (1.25 - q * .5) * r.uniform(.8, 1.4), 'hemi', 1., 6, 'salt', rings=3).move(*(f(np.array([T_ * q]))[0] + r.normal(0, .008, 3))))
+        e = f(np.array([T_]))[0]; o += [lathe([(R_ - .016, -.003), (R_, hh), (R_ + .016, -.003)], 20, 'pool').tint(.35).move(e[0], e[1], zw) for R_, hh in ((.045, .010), (.095, .008), (.155, .005))]; o += [K.dome(.010, 'hemi', 1., 6, 'salt', rings=3).move(e[0] + .05 * math.cos(b), e[1] + .05 * math.sin(b), zw + .03 + .02 * math.sin(3 * b)) for b in np.linspace(0, 6.28, 6)[:-1]]
+    z = np.linspace(0, .20, 8); o.append(tube(np.c_[.006 * np.sin(z * 40), 0 * z, z0 - .01 + z], np.linspace(.022, .006, 8), 8, 'pool').tint(.95)); o += [K.dome(.011, 'hemi', 1., 6, 'salt', rings=3).move(r.normal(0, .02), r.normal(0, .02), z0 + .18 + .02 * k) for k in range(5)]; return join(o)

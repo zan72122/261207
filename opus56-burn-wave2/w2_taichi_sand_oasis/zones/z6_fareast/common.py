@@ -47,7 +47,7 @@ def basket(r=.35, seed=0, fill='dates'):
     return join(o)
 def brazier(h=1.4, s=1.):
     o = [K.column(h, .14, 'rock_pale', 10), lathe([(.02, h), (.30, h + .05), (.46, h + .32), (.50, h + .34), (.42, h + .34), (.02, h + .16)], 14, 'copper')]; g = np.random.default_rng(3)
-    o += [K.dome(g.uniform(.10, .17), 'spire', g.uniform(.35, .7), 7, 'lamp_glow', rings=6).move(g.uniform(-.17, .17), g.uniform(-.17, .17), h + .26) for _ in range(6)]; return join(o).scale(s)
+    o += [K.dome(g.uniform(.10, .17), 'spire', g.uniform(.35, .7), 7, 'flame', rings=6).move(g.uniform(-.17, .17), g.uniform(-.17, .17), h + .26) for _ in range(6)]; return join(o).scale(s)
 def lamp_post(h=3.4, glow=.8):
     return cyl(.10, h, 8, .07, 'wood_dark', z=-.8 * 0) + bar([0, 0, h - .3], [.9, 0, h], .09, mat='wood_dark') + bar([0, 0, h - 1.0], [.6, 0, h - .1], .07, mat='wood_dark') + K.lantern(glow, 'copper').move(.85, 0, h - glow * 1.12) + rock(.28, 5, 1).move(0, 0, 0)
 def laundry(L=6., n=5, seed=0, h=2.6):
@@ -89,7 +89,7 @@ def cairn(h=1.6, seed=0, flag=None):
 def fire(seed=0):
     """たき火の跡と残り火"""
     r = np.random.default_rng(seed); o = [rock(.17, k, 1, .3, .8).move(.62 * math.cos(k * .7), .62 * math.sin(k * .7), .04) for k in range(9)] + [lathe([(1e-3, .05), (.30, .06), (.55, .0), (.75, -.03)], 14, 'shade')]
-    o += [bar([.4 * math.cos(a), .4 * math.sin(a), .04], [-.08 * math.cos(a), -.08 * math.sin(a), .28], .08, mat='wood_dark') for a in np.arange(5) * 1.26]; o += [K.dome(.07, 'spire', .6, 6, 'lamp_glow', rings=5).move(r.uniform(-.13, .13), r.uniform(-.13, .13), .08) for _ in range(5)]; o += [bar([s * .75, 0, 0], [s * .1, 0, 1.25], .05, mat='wood_dark') for s in (-1, 1)] + [K.pot(.42, 3, 'copper', 12).move(0, 0, .52), rope([0, 0, 1.2], [0, 0, .9], 0, .012, 3)]; return join(o)
+    o += [bar([.4 * math.cos(a), .4 * math.sin(a), .04], [-.08 * math.cos(a), -.08 * math.sin(a), .28], .08, mat='wood_dark') for a in np.arange(5) * 1.26]; o += [K.dome(.07, 'spire', .6, 6, 'flame', rings=5).move(r.uniform(-.13, .13), r.uniform(-.13, .13), .08) for _ in range(5)]; o += [bar([s * .75, 0, 0], [s * .1, 0, 1.25], .05, mat='wood_dark') for s in (-1, 1)] + [K.pot(.42, 3, 'copper', 12).move(0, 0, .52), rope([0, 0, 1.2], [0, 0, .9], 0, .012, 3)]; return join(o)
 def footprints(n=6, seed=0, step=.62, big=1.):
     """足跡の列（へこみの縁の盛り上がりと暗い底）。+y へ進む"""
     r = np.random.default_rng(seed); o = []
@@ -110,3 +110,19 @@ def ribbon(Z, pts, prof, x0, y0, z0, mat='sand_pile', T=None):
     return m
 def resample(p, step):
     p = np.asarray(p, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.linspace(0, s[-1], max(2, int(s[-1] / step) + 1)); return np.stack([np.interp(t, s, p[:, k]) for k in range(p.shape[1])], -1)
+def sheep(seed=0, graze=False):
+    """羊: もこもこの胴、黒っぽい顔と脚"""
+    r = np.random.default_rng(seed); z = .60; hd = np.array([0, -.60, .34 if graze else .86]); w = [('ell', (0, 0, z), (.27, .45, .27)), ('ell', (0, -.34, z + .10), (.19, .20, .20)), ('ell', (0, .40, z + .02), (.10, .10, .13)), ('ell', hd + [0, .05, .10], (.10, .09, .07))]
+    m = decim(F.blob(w, .07, .05, 'fur_white', lambda P, d: d + .022 * np.sin(P[..., 0] * 34) * np.sin(P[..., 1] * 31 + 1) * np.sin(P[..., 2] * 33)), .04); b = [('cap', (0, -.36, z + .08), hd, .10, .075), ('ell', hd + [0, -.06, -.02], (.075, .13, .085))] + [('cap', hd + [s * .06, .02, .03], hd + [s * .18, .05, -.02], .03, .02) for s in (-1, 1)]
+    for sx in (-1, 1): b += [('cap', (sx * .13, y, z - .14), (sx * .13, y + r.uniform(-.06, .06), .03), .055, .04) for y in (-.26, .28)]
+    return m + decim(F.blob(b, .03, .045, 'fur_dark'), .035)
+def deadtree(h=4.5, seed=0):
+    """枯れ木: ねじれた幹から枝分かれを3段。葉は無い"""
+    r = np.random.default_rng(seed); o = []
+    def grow(p, d, L, w, k):
+        n = 5; q = [np.array(p, float)]
+        for _ in range(n): d = d + r.normal(0, .16, 3) + [0, 0, .03]; d /= np.linalg.norm(d); q.append(q[-1] + d * L / n)
+        o.append(tube(np.array(q), np.linspace(w, w * .55, n + 1), [8, 6, 5, 4][min(3 - k, 3)] if k else 4, 'palm_dry', caps=False).tint(-.35 + r.uniform(-.1, .1)))
+        if k:
+            for j in range(int(r.integers(2, 4))): a, e = r.uniform(0, 6.28), r.uniform(.5, 1.1); t = np.array([math.cos(a) * math.sin(e), math.sin(a) * math.sin(e), math.cos(e)]); grow(q[-1 - int(r.integers(0, 2))], d * .55 + t * .75, L * r.uniform(.55, .8), w * .55, k - 1)
+    grow([0, 0, -.5], np.array([r.uniform(-.25, .25), r.uniform(-.25, .25), 1.]), h * .48, h * .045, 3); o += [tube(np.array([[0, 0, .12], [.5 * math.cos(a), .5 * math.sin(a), .03], [1.0 * math.cos(a + .3), 1.0 * math.sin(a + .3), -.14]]) * h / 4.5, np.array([.12, .07, .03]) * h / 4.5, 5, 'palm_dry').tint(-.35) for a in np.arange(5) * 1.26 + .4]; return join(o)

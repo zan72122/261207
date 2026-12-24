@@ -55,13 +55,14 @@ def camel_statue(s=7.5):
     a = np.linspace(0, 2 * np.pi, 25); c = np.stack([1.95 * np.cos(a), -1.40 * s + 1.75 * np.sin(a), .92 * s + 1.1 * np.sin(a)], -1); g = [K.dome(.42, 'hemi', n=8, rings=5, mat=m).move(*p) for p, m in zip(c[:-1], ['flower_pink', 'cloth_saffron', 'flower_white', 'flower_violet'] * 6)]
     q = F.camel('sit', 5, load=True, mat=RK, blanket='rock', res=.07); q.names = [RK if n.startswith('cloth') or n == 'rope' else 'gold' if n == 'rock' else n for n in q.names]  # 金の鞍掛けと石の荷袋で、らくだと分かる形にする
     return jitter(q.scale(s), .10, .5, 3) + box(11., 25, 3.6, .4, RK, z=-3.).move(0, -1.5, 0) + tube(c, .32, 7, 'leaf_green') + join(g)
-def walk_mod(L=4.2, lamp=False, stair=0):
+def walk_mod(L=4.2, lamp=False, stair=0, rail=True):
     """崖の桟道の一間。+x へ進み、岩は +y。stair=±1 で一間に 2.4m 上がる/下がる"""
     o = []; rise = 2.45 * stair; z = lambda x: rise * (x / L + .5); 
     if stair:
         n = 8; o += [box(L / n * 1.15, 2.7, .10, mat='wood_pale' if k % 3 else 'wood').move((k + .5) * L / n - L / 2, .1, rise * (k + (1 if stair > 0 else 0)) / n - .1).tint(.12 * ((k * 7) % 5 - 2)) for k in range(n)] + [bar([-L / 2, y, z(-L / 2) - .22], [L / 2, y, z(L / 2) - .22], .14, .34, 'wood_dark') for y in (-1.2, 1.4)]
     else: o += [box(L / 7 * .95, 2.9, .12, mat='wood_pale' if k % 3 else 'wood').move((k + .5) * L / 7 - L / 2, .15, -.12).tint(.12 * ((k * 5) % 7 - 3)) for k in range(7)] + [bar([-L / 2 - .1, y, -.24], [L / 2 + .1, y, -.24], .20, .24, 'wood_dark') for y in (-1.1, 1.3)]
-    o += [bar([x, -1.2, z(x) - .3], [x, -1.25, z(x) + 1.15], .12, mat='wood') for x in (-L / 2 + .1, 0.)] + [bar([-L / 2, -1.25, z(-L / 2) + h], [L / 2, -1.25, z(L / 2) + h], .09, mat='wood_pale') for h in (.62, 1.12)] + [bar([0, -1.1, z(0) - .4], [0, 3.6, z(0) - 3.6], .24, mat='wood_dark'), bar([0, -1.3, z(0) - .36], [0, 4., z(0) - .36], .22, mat='wood_dark')]
+    if rail: o += [bar([x, -1.2, z(x) - .3], [x, -1.25, z(x) + 1.15], .12, mat='wood') for x in (-L / 2 + .1, 0.)] + [bar([-L / 2, -1.25, z(-L / 2) + h], [L / 2, -1.25, z(L / 2) + h], .09, mat='wood_pale') for h in (.62, 1.12)]
+    o += [bar([0, -1.1, z(0) - .4], [0, 3.6, z(0) - 3.6], .24, mat='wood_dark'), bar([0, -1.3, z(0) - .36], [0, 4., z(0) - .36], .22, mat='wood_dark')]
     if lamp: o += [bar([0, -1.25, 1.0], [0, -1.25, 3.4], .13, mat='wood_dark'), bar([0, -1.3, 3.3], [.0, -2.1, 3.4], .10, mat='wood_dark'), K.lantern(1.5, 'gold').move(0, -2.0, 1.75)]
     return join(o)
 def ropebridge(a, b, w=2.2):
@@ -77,7 +78,7 @@ def crane(top, bot):
     o += [basket(1.7, 1, 'dates').move(*k)] + [tube([k + [1.6 * math.cos(a), 1.6 * math.sin(a), 1.6], k + [0, 0, 2.7]], .06, 4, 'rope') for a in np.arange(4) * 1.571]; return join(o)
 def cliffhouse(seed, big=False):
     """崖に張りつく家（正面 -y の壁が y=0、奥の岩へ深く埋まり、基礎は 11m 下まで）"""
-    r = np.random.default_rng(seed); o = []; w = r.uniform(9, 14.5) * (1.25 if big else 1); mats = ['adobe', 'adobe_pale', 'plaster_rose', 'plaster', 'plaster_saffron', 'adobe', 'plaster_sky', 'plaster_lilac']; mt = mats[seed % 8]; nf = int(r.integers(2, 4)) + big; z = 0.; y0 = 0.; W = w; parts = []; D = 15.
+    r = np.random.default_rng(seed); o = []; w = r.uniform(9, 14.5) * (1.25 if big else 1); mats = ['adobe', 'adobe_pale', 'plaster_rose', 'plaster', 'plaster_saffron', 'adobe', 'plaster_sky', 'plaster_lilac']; w0 = w; mt = mats[seed % 8]; nf = int(r.integers(2, 4)) + big; z = 0.; y0 = 0.; W = w; parts = []; D = 15.
     o += [box(w + .5, D, 19, mat='rock', z=-19).move(0, D / 2 + .2, 0), box(w + .9, D, .5, .1, RK, z=-.55).move(0, D / 2 - .1, 0), box(w + .8, D, .5, .1, RK, z=-7.).move(0, D / 2, 0)] + [box(1.3, 2.2, 18.4, .1, 'rock', z=-18.6, taper=.3).move(x, -.1, 0) for x in np.linspace(-w / 2 + .5, w / 2 - .5, 4)] + [win(1.5, 2.6, 'arch', 'shade' if (seed + k) % 3 else 'glass_warm', -.02, cell=.45, b=.22).move(x, .2, -5.2) for k, x in enumerate(np.linspace(-w / 2 + .5, w / 2 - .5, 7)[1::2])]
     for f in range(nf):
         h = r.uniform(3.5, 4.3); n = max(2, int(W / 3.1)); xs = (np.arange(n) - (n - 1) / 2) * W / n; ops = []; add = []; dr = int(r.integers(n)) if f == 0 or r.random() < .6 else -1
@@ -95,6 +96,7 @@ def cliffhouse(seed, big=False):
         if f < nf - 1: o += [pots(3, seed + f).scale(1.2).move(-W2 / 2 - .2 if W - W2 > 1.5 else W / 2 - 1.2, y0 - dy * .55, z)]
         W = W2
     y0 -= dy; W = W / .8; o += [box(w * .7, .4, .7, .05, mt).move(0, y0 + .2, z)] + ([K.dome(min(W, 9) * .30, r.choice(['pointed', 'hemi']), .9, 18, r.choice(['plaster_rose', 'tile_turq', 'plaster', 'copper']), rings=9, finial='gold').move(r.uniform(-1, 1), y0 + 4.2, z - .1)] if seed % 3 != 2 else [K.badgir(2.2, 4.2, mt).move(1., y0 + 4, z)])
+    q = w0 / 2 + .45; o += [box(w0 / 9 * .95, 2.9, .12, mat='wood_pale' if k % 3 else 'wood').move((k + .5) * 2 * q / 9 - q, -1.42, -.11).tint(.12 * ((k * 5) % 7 - 3)) for k in range(9)] + [bar([-q, y, -.23], [q, y, -.23], .2, .22, 'wood_dark') for y in (-2.6, -.6)] + [bar([x, -2.72, -.3], [x, -2.72, .92], .12, mat='wood') for x in np.linspace(-q + .1, q - .1, 6)] + [bar([-q, -2.72, .9], [q, -2.72, .9], .08, mat='wood_pale')] + [bar([x, -2.5, -.3], [x, .1, -3.2], .22, mat='wood_dark') for x in np.linspace(-q + .6, q - .6, 4)]  # 戸口の前の縁側（両脇は桟道へ開く）
     o += [ladder([w * .36, .35, 0 + .0], [w * .36 + .3, 1.6, 7.6], .6, .4)] if nf > 1 else []; o.append(decim(K.cloth('awning', 3.2, 2.4, 1., r.choice(['cloth_stripe', 'cloth_red', 'cloth_saffron', 'cloth_stripe_teal'])), .16).move(r.uniform(-.25, .25) * w, -.05, 3.1)); return join(o), parts
 def caves(seed, n=4):
     """岩に彫った窓の列。まわりは岩肌のまま: ごつごつした岩の額と、彫り込んだ面・細い柱・軒"""
@@ -115,7 +117,7 @@ def drum(seed=0, R=8., h=22., crown=0):
     r = np.random.default_rng(seed); o = [lathe([(1e-3, -8), (R * 1.22, -8), (R * 1.12, 0), (R, h * .35), (R * .94, h * .8), (R * 1.0, h * .84), (R * 1.16, h * .90), (R * 1.16, h), (R * 1.04, h), (R * 1.04, h - 1.6), (1e-3, h - 1.6)], 24, 'adobe')]; o += [box(1.7, 1.1, 1.8, mat='adobe').move(0, -R * 1.10, h - .2).rot('z', k * 30) for k in range(12)] + [bar([0, -R * .94, h * .80], [0, -R * 1.13, h * .89], .5, .4, 'wood_dark').rot('z', k * 30 + 15) for k in range(12)]
     o += [win(1.5, 3.2, 'arch', 'glass_warm' if r.random() < .7 else 'shade', -.02, cell=.6, b=.3).move(0, -R * (1.075 if f == 0 else .985), 0).rot('z', k * 45 + 22 * f).move(0, 0, 4 + f * 6.5) for f in range(2) for k in range(8)]
     if crown == 1: o += [cyl(R * .72, 5, 18, mat='adobe_pale', z=h - 1.6), K.dome(R * .80, 'flat', 1.1, 24, 'tile_blue', ribs=12, rib=.04, rings=8).move(0, 0, h + 3.4), K.moon_finial(5., 'gold').move(0, 0, h + 3.4 + R * .46)] + [win(1.6, 3., 'arch', 'glass_warm', -.02, cell=.7, b=.25).move(0, -R * .72 - .05, h - .9).rot('z', k * 60) for k in range(6)]
-    if crown == 2: o += [K.column(3.4, .4, 'rock_pale', 8).move(R * .5 * math.cos(a), R * .5 * math.sin(a), h - 1.6) for a in np.arange(6) * 1.047] + [lathe([(1e-3, h + 1.8), (R * .7, h + 1.8), (R * .78, h + 2.2), (1.2, h + 6.4), (1e-3, h + 7.)], 18, 'copper'), lathe([(1e-3, h - 1.6), (1.6, h - 1.4), (2.2, h), (1.9, h), (1e-3, h - .6)], 12, 'copper')] + [K.dome(.6, 'spire', .8, 7, 'lamp_glow', rings=6).move(.7 * math.cos(a), .7 * math.sin(a), h - .5) for a in range(6)]
+    if crown == 2: o += [K.column(3.4, .4, 'rock_pale', 8).move(R * .5 * math.cos(a), R * .5 * math.sin(a), h - 1.6) for a in np.arange(6) * 1.047] + [lathe([(1e-3, h + 1.8), (R * .7, h + 1.8), (R * .78, h + 2.2), (1.2, h + 6.4), (1e-3, h + 7.)], 18, 'copper'), lathe([(1e-3, h - 1.6), (1.6, h - 1.4), (2.2, h), (1.9, h), (1e-3, h - .6)], 12, 'copper')] + [K.dome(.6, 'spire', .8, 7, 'flame', rings=6).move(.7 * math.cos(a), .7 * math.sin(a), h - .5) for a in range(6)]
     if crown == 3: o += [cyl(.18, 12, 8, .1, 'wood', z=h - 2), decim(K.cloth('flag', 9, 3., 3.6, 'cloth_red', .06), .4).rot('z', 196).move(0, 0, h + 6.2)]
     return join(o)
 def villa(seed):
@@ -125,3 +127,19 @@ def villa(seed):
     if seed % 2: u = K.room(w * .55, d * .7, 3.2, .35, front=[dict(x=0, z=.9, w=1.1, h=1.5)], mat=mt, plinth=.1).move(-w * .2, d * .1, h - .5); m = m + u + win(1.1, 1.5, 'arch', 'glass_warm', .25, cell=.42, fr='plaster', b=.14).move(-w * .2, d * .1 - d * .35, h + .4)
     else: m = m + K.dome(min(w, d) * .30, 'pointed', .9, 18, ['tile_turq', 'plaster', 'copper'][seed % 3], rings=9, finial='gold').move(0, .3, h - .6)
     return m + pots(4, seed).move(-w / 2 + 1., -d / 2 - 1., 0) + decim(K.cloth('awning', 3., 2.2, 1., ['cloth_stripe', 'cloth_red', 'cloth_saffron'][seed % 3]), .14).move(w * .25, -d / 2, 3.) + ladder([w * .5 + .5, 0, 0], [w * .5 - .1, .5, h + .3], .6)
+def zigzag(n=6, L=5.0, rise=2.6):
+    """段と段をつなぐ折り返しの木の階段（櫓）。下の口は -x 端の +y 側、上の踊り場は z=n*rise。+y が崖"""
+    o = []; H = n * rise; e = L / 2
+    for f in range(n):
+        s = 1 if f % 2 == 0 else -1; z0 = f * rise; a, b = np.array([-s * (e - 1.1), 0, z0]), np.array([s * (e - 1.1), 0, z0 + rise])
+        o += [bar(a + [0, y, -.12], b + [0, y, -.12], .10, .28, 'wood_dark') for y in (-.72, .72)] + [box(.42, 1.42, .08, mat='wood_pale' if k % 3 else 'wood').move(*(a + (b - a) * (k + .7) / 9 - [0, 0, .04])).tint(.1 * ((k * 5 + f) % 5 - 2)) for k in range(9)] + [bar(a + [0, y, 1.0], b + [0, y, 1.0], .08, mat='wood_pale') for y in (-.78,)] + [bar(a + (b - a) * t + [0, -.78, -.1], a + (b - a) * t + [0, -.78, 1.0], .08, mat='wood') for t in (.05, .5, .95)]
+        o.append(box(1.3, 1.6, .12, mat='wood').move(s * (e - .55), 0, z0 + rise - .12))
+        o += [bar([s * (e + .02), -.78, z0 + rise + .95], [s * (e + .02), .78, z0 + rise + .95], .08, mat='wood_pale')] if f < n - 1 else []
+    o += [box(1.3, 1.6, .12, mat='wood').move(-e + .55, 0, -.12)] + [bar([x, y, -4.5], [x, y, H + (1.0 if y < 0 else 0)], .18, mat='wood_dark') for x in (-e, e) for y in (-.82, .82)] + [bar([-e, .82, f * rise * 2 + .2], [e, .82, f * rise * 2 + rise], .10, mat='wood_dark') for f in range(n // 2)]
+    o += [box(L, 1.6, .12, mat='wood').move(0, 0, H - .12), bar([-e, -.8, H + 1.0], [e, -.8, H + 1.0], .09, mat='wood_pale'), K.lantern(1.3, 'gold').move(e - .6, -.9, H + .9)]; return join(o)
+def brace():
+    """桟道を岩へとめる腕木（奥行き 1m を伸ばして使う）"""
+    return bar([0, 0, -.36], [0, 1, -.36], .20, mat='wood_dark') + bar([0, -.02, -.5], [0, 1, -1.5], .22, mat='wood_dark')
+def swap(m, a, b):
+    """材質 a を b に替える"""
+    m = m.copy(); m.names = [b if q == a else q for q in m.names]; return m

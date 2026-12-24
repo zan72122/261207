@@ -112,25 +112,13 @@ def canal(p, z, g, w=.62, seed=0, mat='rock_pale'):
     for sd in (-1, 1):
         q = np.cumsum(r.uniform(.42, .82, int(s[-1] / .55))); q = q[q < s[-1] - .2]; x, y, zz = [np.interp(q, s, v) for v in (p[:, 0], p[:, 1], z)]; a = np.arctan2(np.interp(q, s, np.gradient(p[:, 1], s)), np.interp(q, s, np.gradient(p[:, 0], s))); L = np.r_[np.diff(q), .5]; off = sd * (w / 2 + .17); o.append(blocks(np.stack([x - np.sin(a) * off, y + np.cos(a) * off, zz + .01], -1), np.c_[L * .97, r.uniform(.30, .42, len(q)), r.uniform(.13, .22, len(q))], rotz(a), seed + 5 + sd, mat=mat, jit=.05))
     return join(o)
-def drape(T, x, y, w, d, yaw, th=.03, mat='carpet', n=14, lift=.02, fringe='rope', wrinkle=.012, seed=0):
+def drape(T, x, y, w, d, yaw, th=.016, mat='carpet', n=20, lift=.012, fringe='rope', wrinkle=.016, seed=0):
     """地面にぴたりと沿う敷物（世界座標）"""
-    u, v = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(-.5, .5, n), indexing='ij'); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); X, Y = u * w, v * d; r = rng(seed); Z = wrinkle * np.sin(X * 3 + r.uniform(0, 6) + 2 * np.sin(Y * 1.7)) * np.cos(Y * 2.6 + r.uniform(0, 6)); wx, wy = x + X * c - Y * s, y + X * s + Y * c; h = T.height(wx, wy) + lift + np.maximum(Z, -.008); edge = np.minimum(np.abs(np.abs(u) - .5), np.abs(np.abs(v) - .5)) < 1e-6; h = np.where(edge, h - np.maximum(Z, -.008) - lift, h); A = np.stack([wx, wy, h + np.where(edge, .014, th)], -1); B = np.stack([wx, wy, h - .06], -1); m = grid(A, mat=mat) + grid(B, flip=True, mat=mat); I = np.arange(n * n).reshape(n, n); e = np.concatenate([I[:-1, 0], I[-1, :-1], I[1:, -1][::-1], I[0, 1:][::-1]]); e2 = np.roll(e, -1); m = m + K.quads(np.concatenate([A.reshape(-1, 3), B.reshape(-1, 3)]), np.stack([e, e2, e2 + n * n, e + n * n], -1), names=[mat])
+    u, v = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(-.5, .5, n), indexing='ij'); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); X, Y = u * w, v * d; r = rng(seed); Z = wrinkle * np.sin(X * 3 + r.uniform(0, 6) + 2 * np.sin(Y * 1.7)) * np.cos(Y * 2.6 + r.uniform(0, 6)); wx, wy = x + X * c - Y * s, y + X * s + Y * c; h = T.height(wx, wy) + lift + np.maximum(Z, -.008); edge = np.minimum(np.abs(np.abs(u) - .5), np.abs(np.abs(v) - .5)) < 1e-6; h = np.where(edge, h - np.maximum(Z, -.008) - lift, h); A = np.stack([wx, wy, h + np.where(edge, .012 * np.sin(wx * 9 + wy * 4 + seed), th)], -1); B = np.stack([wx, wy, h - .06], -1); m = grid(A, mat=mat) + grid(B, flip=True, mat=mat); I = np.arange(n * n).reshape(n, n); e = np.concatenate([I[:-1, 0], I[-1, :-1], I[1:, -1][::-1], I[0, 1:][::-1]]); e2 = np.roll(e, -1); m = m + K.quads(np.concatenate([A.reshape(-1, 3), B.reshape(-1, 3)]), np.stack([e, e2, e2 + n * n, e + n * n], -1), names=[mat])
     if fringe:
         for i in (0, n - 1):
             for t in np.linspace(.02, .98, int(d / .17)): k = t * (n - 1); q = np.array([np.interp(k, np.arange(n), A[i, :, j]) for j in range(3)]); g = -1 if i == 0 else 1; e = q + [g * c * .10, g * s * .10, 0]; e[2] = float(T.height(e[0], e[1])) + .02; m = m + tube([q - [0, 0, .01], e], .008, 3, fringe)
     return m
-def mound(T, x, y, L, w, h, yaw, n=26, m=16, seed=0, mat='sand_pile', tail=2.2):
-    """風下に尾を引く吹きだまり（世界座標、地面に溶ける）。yaw=風下の向き"""
-    u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing='ij'); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); r = rng(seed); X = np.where(u < 0, u * L * .35, u * L); W = w / 2 * (1 - .45 * np.clip(u, 0, 1)); Y = v * W + .12 * w * np.sin(u * 2.2 + r.uniform(0, 6)); b = np.clip(1 - np.abs(u) ** 1.6, 0, 1) ** (np.where(u < 0, 1.1, tail / 2)) * np.clip(1 - v * v, 0, 1) ** 1.15; wx, wy = x + X * c - Y * s, y + X * s + Y * c; Z = T.height(wx, wy) + b * h * (1 + .12 * np.sin(X * 2.1 + seed) * np.cos(Y * 1.7)) - .07 * (b < .02) - .02; return grid(np.stack([wx, wy, Z], -1), mat=mat)
-def ruts(T, p, gauge=1.5, w=.16, seed=0, mat='sand_pile', miss=.15):
-    """2本の轍。踏み沈んだ帯の両側に押し出された砂の縁"""
-    o = []; p = resample(p, .45); s = arclen(p); g = np.gradient(p, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True); nr = np.c_[-g[:, 1], g[:, 0]]; r = rng(seed)
-    for sd in (-1, 1):
-        c = p + nr * sd * gauge / 2 + nr * (.05 * np.sin(s * .7 + sd))[:, None]; fade = np.clip(np.minimum(s, s[-1] - s) / 2, 0, 1) * (np.sin(s * .35 + seed + sd) > -1 + miss * 2); q = [(-2.6, -.04), (-1.4, .018), (-.85, .022), (-.55, .010), (.55, .010), (.85, .022), (1.4, .018), (2.6, -.04)]; P = np.stack([np.c_[c + nr * a * w, T.height(*(c + nr * a * w).T) + b * fade - .06 * (fade < .05)] for a, b in q], 1); m = grid(P, mat=mat); mid = np.repeat([[-.0, -.05, -.1, -.22, -.22, -.1, -.05, 0.]], len(P), 0).ravel(); m.T[:] = mid; o.append(m if m.F.shape[0] and np.cross(m.P[m.F[0, 1]] - m.P[m.F[0, 0]], m.P[m.F[0, 2]] - m.P[m.F[0, 0]])[2] > 0 else Mesh(m.P, m.F[:, ::-1], m.M, m.names, m.T))
-    return join(o)
-def footprint(L=.27, w=.11, seed=0, round_=False):
-    """押し込まれた足跡: 低い底と、外へ盛り上がる縁"""
-    a = np.linspace(0, 2 * np.pi, 16, endpoint=False); sh = 1 + (0 if round_ else .18) * np.sin(a) - (0 if round_ else .10) * np.cos(2 * a); P = [np.stack([w / 2 * k * sh * np.cos(a), L / 2 * k * np.sin(a), 0 * a + z], -1) for k, z in ((2.1, -.03), (1.45, .012), (1.10, .019), (.84, .012), (.02, .009))]; m = grid(np.stack(P), wrapv=True, mat='sand_pile'); m.T[:] = np.repeat([-.05, -.05, -.10, -.34, -.38], 16); n = np.cross(m.P[m.F[0, 1]] - m.P[m.F[0, 0]], m.P[m.F[0, 2]] - m.P[m.F[0, 0]])[2]; return m if n > 0 else Mesh(m.P, m.F[:, ::-1], m.M, m.names, m.T)
 def basket(r=.22, h=.26, mat='rope', fill=None, seed=0, n=18):
     g = rng(seed); o = [lathe([(1e-4, 0), (r * .72, 0), (r * .86, h * .3), (r * .97, h * .7), (r, h), (r * 1.06, h * 1.04), (r * .94, h * 1.02), (r * .9, h * .7), (r * .8, h * .3), (r * .6, h * .12), (1e-4, h * .12)], n, mat)] + [ring(r * k, r * k + .02, .025, n, mat).rot('x', 90).move(0, 0, h * z).tint(-.2) for k, z in ((.84, .28), (.95, .66))]
     if fill:
@@ -167,7 +155,7 @@ def firering(seed=0, lit=True):
     r = rng(seed); o = [rock(r.uniform(.13, .19), int(r.integers(99)), 2, .3, .8, 'rock').move(.62 * math.cos(a), .62 * math.sin(a), .05) for a in np.arange(12) * .5236] + [lathe([(1e-4, .05), (.35, .04), (.55, .0), (.6, -.05)], 20, 'fur_dark').tint(-.2)]
     for k in range(7): a = k * .9 + r.uniform(-.2, .2); o.append(tube([(.50 * math.cos(a), .50 * math.sin(a), .05), (.04 * math.cos(a), .04 * math.sin(a), .26)], [.05, .035], 7, 'wood_dark').tint(-.3))
     if lit:
-        for k in range(9): a = r.uniform(0, 6.28); q = r.uniform(0, .16); hh = r.uniform(.22, .5) * (1 - q * 2); o.append(tube(np.array([(q * math.cos(a), q * math.sin(a), .08), (q * 1.4 * math.cos(a + .4), q * 1.4 * math.sin(a + .4), .08 + hh * .45), (q * .7 * math.cos(a + 1) - .05, q * .7 * math.sin(a + 1), .08 + hh)]), [.05, .045, .004], 6, ('glass_warm', 'cloth_saffron', 'glass_warm', 'cloth_red')[k % 4]))
+        for k in range(9): a = r.uniform(0, 6.28); q = r.uniform(0, .16); hh = r.uniform(.22, .5) * (1 - q * 2); o.append(tube(np.array([(q * math.cos(a), q * math.sin(a), .08), (q * 1.4 * math.cos(a + .4), q * 1.4 * math.sin(a + .4), .08 + hh * .45), (q * .7 * math.cos(a + 1) - .05, q * .7 * math.sin(a + 1), .08 + hh)]), [.05, .045, .004], 6, 'flame'))
     return join(o)
 def tripod(): return join([beam([.62 * math.cos(a), .62 * math.sin(a), -.05], [-.05 * math.cos(a), -.05 * math.sin(a), 1.55], .045, .045, 'wood') for a in (.4, 2.5, 4.6)] + [tube([(0, 0, 1.45), (0, 0, .80)], .008, 4, 'iron'), lathe(np.array([(1e-4, 0), (.5, .06), (.85, .4), (.80, .75), (.92, .82), (.80, .82), (.7, .7), (1e-4, .6)]) * .26, 18, 'copper').move(0, 0, .56), tube(np.array([(-.2, 0, .76), (-.12, 0, .86), (0, 0, .88), (.12, 0, .86), (.2, 0, .76)]), .008, 4, 'iron')])
 def sheep(seed=0, mat='fur_white', pose='stand', lamb=False):
@@ -196,7 +184,7 @@ def cart():
 def cartwheel(R=.62, n=10): return (ring(R - .10, R, .10, 32, 'wood_dark') + ring(R, R + .02, .11, 32, 'iron') + lathe([(1e-4, -.14), (.09, -.14), (.12, 0), (.09, .14), (1e-4, .14)], 12, 'wood').rot('x', 90) + join([beam([.08 * math.cos(a), 0, .08 * math.sin(a)], [(R - .08) * math.cos(a), 0, (R - .08) * math.sin(a)], .055, .055, 'wood') for a in np.arange(n) * 2 * np.pi / n])).rot('z', 90)
 def bigjar(h=4., seed=0, broken=0., n=40, mat='terracotta', gash=0.):
     """大壺。厚みのある二重の肌。broken: 口から割れた深さの割合。gash: 胴の欠け"""
-    r = rng(seed); n = 52 if broken else n; p = K.spline([(.05, 0), (.17, .0), (.30, .16), (.39, .42), (.36, .66), (.20, .84), (.155, .90), (.17, .95), (.215, 1.0)], 30); a = np.linspace(0, 2 * np.pi, n, endpoint=False); lim = 1 - broken * (.55 + .45 * np.sin(a * 2 + r.uniform(0, 6)) * .6 + .28 * np.sin(a * 7 + r.uniform(0, 6)) * .5 + .12 * np.sign(np.sin(a * 13))); t = np.linspace(0, 1, 30); X = []
+    r = rng(seed); n = 72 if broken else n; p = K.spline([(.05, 0), (.17, .0), (.30, .16), (.39, .42), (.36, .66), (.20, .84), (.155, .90), (.17, .95), (.215, 1.0)], 30); a = np.linspace(0, 2 * np.pi, n, endpoint=False); cr = r.uniform(0, 2 * np.pi, 9); wr = r.uniform(.10, .55, 9); dr = r.uniform(.12, .95, 9) ** 1.5; sk = r.uniform(.25, .75, 9); dd = (a[:, None] - cr + np.pi) % (2 * np.pi) - np.pi; nt = (dr * np.clip(1 - np.where(dd < 0, -dd / (2 * wr * sk), dd / (2 * wr * (1 - sk))), 0, 1)).max(1); lim = 1 - broken * (.50 + .34 * np.sin(a + cr[0]) + .16 * np.sin(2 * a + cr[1]) + .55 * nt + .05 * r.random(n)); t = np.linspace(0, 1, 30); X = []
     for inner in (0, 1): f = np.stack([np.interp(np.minimum(t, np.interp(lim[k], p[:, 1], t)), t, np.arange(30)) for k in range(n)], 1); R = np.interp(f, np.arange(30), p[:, 0]) - inner * .030; Z = np.interp(f, np.arange(30), p[:, 1]) + inner * .02 * (1 - t[:, None]); q = np.stack([np.maximum(R, .004) * np.cos(a), np.maximum(R, .004) * np.sin(a), Z], -1); X.append(q if not inner else q[::-1])
     m = grid(np.concatenate(X) * h, wrapv=True, flip=True, mat=mat); o = [m]
     for z, w, mt in ((.30, .022, 'ceramic_blue'), (.36, .012, 'plaster_saffron'), (.56, .022, 'ceramic_blue')):
@@ -204,7 +192,7 @@ def bigjar(h=4., seed=0, broken=0., n=40, mat='terracotta', gash=0.):
     if lim.min() > .75:
         for k in range(24): R = float(np.interp(.46, p[4:, 1], p[4:, 0])); o.append(box(.030, .012, .030, 0, 'ceramic_cream').rot('y', 45).move(0, -R - .001, .46).rot('z', 15 * k).scale(h))
     if broken < .2:
-        for g in (0, 180): o.append(tube(np.array([(.17, 0, .90), (.27, 0, .92), (.31, 0, .84), (.27, 0, .75)]) * h, .022 * h, 8, mat).rot('z', g + 30))
+        for g in (0, 180): s = np.linspace(0, 1, 16); o.append(tube(K.spline([(.15, 0, .885), (.215, 0, .915), (.295, 0, .905), (.335, 0, .845), (.325, 0, .775), (.275, 0, .715), (.245, 0, .69)], 16) * h, (.019 + .020 * np.abs(2 * s - 1) ** 3) * h, 10, mat).rot('z', g + 30))
     return join(o)
 def cairn(seed=0, n=7, s=1.): 
     r = rng(seed); o = []; z = -.12

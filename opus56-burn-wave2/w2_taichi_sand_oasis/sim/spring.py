@@ -4,7 +4,7 @@
  3) 湿りの非線形拡散＋蒸発: 水ぎわから砂へ染み上がり、外へ広がり、境目に塩を残す（水位が下がった分の古い縁も残る）
  4) 花びら: 流れに運ばれる粒子の行き着く筋
  python -m sim.spring → cache/patch_N1.npz, cache/spring.npz, cache/petals.npy"""
-import time, math, numpy as np, taichi as ti
+import os, time, math, numpy as np, taichi as ti
 from scipy import ndimage as nd
 from core.paths import cache
 from core import terrain as TR
@@ -57,9 +57,9 @@ class Flow:
             if 0 < i < s.n - 1 and 0 < j < s.m - 1:
                 h = s.th[i, j]; z = s.b[i, j] - lev; q = 0.
                 for a, c in ti.static(((1, 0), (-1, 0), (0, 1), (0, -1))): g = s.th[i + a, j + c]; m = .5 * (g + h); q += (.02 + m * m * m) * s.k[i, j] * (g - h) * ti.exp(-ti.max(s.b[i, j] - s.b[i + a, j + c], 0.) * 1.5 / DX * .3)
-                cap = ti.exp(-ti.pow(ti.max(z, 0.) / .62, 2.0)); n = h + dt * (q / (DX * DX) * .012 - ev * h * (1.15 - cap)); s.t[i, j] = ti.math.clamp(n, 0., 1.)
+                cap = ti.exp(-ti.pow(ti.max(z, 0.) / .34, 2.0)); n = h + dt * (q / (DX * DX) * .012 - ev * h * (1.15 - cap)); s.t[i, j] = ti.math.clamp(n, 0., 1.)
                 front = h * (1 - h) * 4; s.salt[i, j] += dt * ev * h * front * .055
-        for i, j in s.th: s.th[i, j] = 1. if (s.d[i, j] > .004 or s.b[i, j] < lev) else s.t[i, j]
+        for i, j in s.th: s.th[i, j] = 1. if (s.d[i, j] > .004 or (s.b[i, j] < lev and s.src[i, j] > .5)) else s.t[i, j]
 @ti.data_oriented
 class Wave:
     def __init__(s, mask, dep):
@@ -91,10 +91,13 @@ if __name__ == '__main__':
     box = np.s_[0:int((-17 - X0) / DX), int((2 - Y0) / DX):]; bx, by = X[box], Y[box]; val = np.full(bx.shape, 1e3); c2 = 4; vx, vy = bx[::c2, ::c2], by[::c2, ::c2]; vc = np.full(vx.shape, 1e3)
     for k in range(0, len(P), 3):  # 谷は「各点からの広がり」の下側の包絡面なので折れ目が出ない
         dd = np.hypot(vx - P[k, 0], vy - P[k, 1]); hw = .85 - .3 * s[k] / s[-1]; vc = np.minimum(vc, -.20 - .0135 * s[k] + .16 * np.clip(dd / hw, 0, 1) ** 2 + np.maximum(dd - hw, 0) * (.17 + .12 * np.clip(dd / 9, 0, 1)))
-    bedmin = -.20 - .0135 * s[-1]; e = np.hypot(vx - P[-1, 0], (vy - P[-1, 1]) * 1.3); vc = np.minimum(vc, bedmin - .55 + .55 * np.clip(e / 5.5, 0, 9) ** 1.6); val = nd.zoom(nd.gaussian_filter(vc, 1.2), (bx.shape[0] / vc.shape[0], bx.shape[1] / vc.shape[1]), order=1); hh = h[box]; k = 1.2; q = np.clip(.5 + .5 * (val - hh) / k, 0, 1); h[box] = val * (1 - q) + hh * q - k * q * (1 - q)
+    bedmin = -.20 - .0135 * s[-1]; e = np.hypot(vx - P[-1, 0], (vy - P[-1, 1]) * 1.3); vc = np.minimum(vc, bedmin - .55 + .55 * np.clip(e / 5.5, 0, 9) ** 1.6); val = nd.zoom(nd.gaussian_filter(vc, 1.2), (bx.shape[0] / vc.shape[0], bx.shape[1] / vc.shape[1]), order=1); hh = h[box]; k = 1.2; q = np.clip(.5 + .5 * (val - hh) / k, 0, 1); bw = smooth(-17, -22, bx) * smooth(2, 7, by); h[box] = hh * (1 - bw) + bw * (val * (1 - q) + hh * q - k * q * (1 - q))
+    from scipy.spatial import cKDTree
+    ds = nd.zoom(cKDTree(P).query(np.c_[X[::4, ::4].ravel(), Y[::4, ::4].ravel()], workers=3)[0].reshape(X[::4, ::4].shape), 4, order=1)[:NX, :NY] - 4.5 * np.exp(-((X - P[-1, 0]) ** 2 + (Y - P[-1, 1]) ** 2) / 90); w = smooth(4, 9, sd) * smooth(5, 11, ds); q = np.clip(.5 + .5 * (h - .55) / .8, 0, 1); h = h * (1 - w) + w * (h * q + .55 * (1 - q) + .8 * q * (1 - q))  # 泉とつながらない低地は、砂で埋まった乾いた窪地にする
+    w = smooth(2.4, .8, np.abs(sd + .2)); h = h * (1 - w) + w * nd.gaussian_filter(h, 4.)  # 水ぎわはなだらかに水へ入る
     # --- MPM の岸のずり落ちを水ぎわに沿って刻む ---
     D, g, dt_ = shore_tile(); a = np.arctan2(Y, X); inner = np.hypot(X, Y - 12.5) < 31.5; arc = np.where(inner, a * 27.5, a * 34.) + 400; edge = 2.3; near = (sd > -2.6) & (sd < 2.6) & (np.hypot(X + 28, Y - 19) > 5)
-    u = (edge + .15 - sd[near]) / dt_; per = (D.shape[1] - 24) * dt_ * 2.3; v = np.abs((arc[near] / per) % 2 - 1) * per / dt_ / 2.3 + 12; amp = .55 * smooth(2.6, 1.4, np.abs(sd[near])) * (.35 + .65 * (np.sin(arc[near] * .11) > -.2)); h[near] += amp * nd.map_coordinates(D, [np.clip(u, 8, D.shape[0] - 9), v], order=1)
+    u = (edge + .15 - sd[near]) / dt_; per = (D.shape[1] - 24) * dt_ * 2.3; v = np.abs((arc[near] / per) % 2 - 1) * per / dt_ / 2.3 + 12; amp = .30 * smooth(2.6, 1.4, np.abs(sd[near])) * (.35 + .65 * (np.sin(arc[near] * .11) > -.2)); h[near] += amp * nd.map_coordinates(D, [np.clip(u, 8, D.shape[0] - 9), v], order=1)
     h += .012 * nd.gaussian_filter(r.normal(0, 1, h.shape), 2.2) * 8 * smooth(-2, 1, sd) * .5 + .006 * nd.gaussian_filter(r.normal(0, 1, h.shape), .8) * 2
     ti.init(arch=ti.cpu, cpu_max_num_threads=3, random_seed=2); pool = (sd < .35) & (np.hypot(X + 30.5, Y - 20.5) > 4.5) & (h < .02); d0 = np.where(pool, np.maximum(-h, 0), 0.); t1 = time.time()
     # 泉ぜんたい（25cm 格子）: 湧き口から西の角へ向かう大きな流れ
@@ -110,10 +113,17 @@ if __name__ == '__main__':
     d = d0.copy(); b = h.copy(); v = vG.copy() * pool[..., None]; d[I, J] = L.d.to_numpy(); b[I, J] = L.b.to_numpy(); vL = L.v.to_numpy(); kp = pool[I, J][..., None]; v[I, J] = vL * (1 - kp) + v[I, J] * kp; t2 = time.time(); ero = L.ero.to_numpy(); print('流れ %.0fs 流速の最大 %.2f m/s 削れ %.2f 溜まり %.2f 水のある格子 %d' % (t2 - t1, np.hypot(v[..., 0], v[..., 1]).max(), ero.max(), -ero.min(), (d > .01).sum()), flush=True)
     np.savez(cache('flow_tmp.npz'), b=b, d=d, v=v); L = Flow(b, d)
     # --- 湿り: 水位が 0.42→0 へ段階的に下がる。通しやすさのむらで縁が指の形になる ---
-    kk = np.exp(.9 * nd.gaussian_filter(r.normal(0, 1, h.shape), 5) * 18 * .55 + .4 * nd.gaussian_filter(r.normal(0, 1, h.shape), 1.6) * 5.6 * .8); L.k.from_numpy(np.clip(kk, .15, 5).astype('f4')); L.th.fill(0); seg = [(.40, 500), (.24, 420), (.10, 420), (0., 900)]
+    kk = np.exp(.9 * nd.gaussian_filter(r.normal(0, 1, h.shape), 5) * 18 * .55 + .4 * nd.gaussian_filter(r.normal(0, 1, h.shape), 1.6) * 5.6 * .8); L.k.from_numpy(np.clip(kk, .15, 5).astype('f4')); L.th.fill(0); seg = [(.30, 420), (.18, 360), (.08, 360), (0., 800)]
+    L.src.from_numpy((nd.distance_transform_edt(d < .01) * DX < 3.2).astype('f4')); fr = []
     for lev, it in seg:
         for _ in range(it): L.wet(.16, lev, .010)
-    th = L.th.to_numpy(); salt = L.salt.to_numpy(); salt = salt / max(np.percentile(salt[salt > 0], 99.7), 1e-6); t3 = time.time(); print('湿り %.0fs 塩 %.2f' % (t3 - t2, salt.max()), flush=True)
+        fr.append(L.th.to_numpy())
+    th = L.th.to_numpy(); raw = L.salt.to_numpy(); raw = raw / max(np.percentile(raw[raw > 0], 99.), 1e-6); salt = np.zeros_like(th); brk = nd.gaussian_filter(r.normal(0, 1, h.shape), 7) * 24
+    for f, w, wd in ((fr[0], .75, .075), (fr[-1], 1., .095)):  # 湿りの縁が長く止まった2本の線（最も高かった時と今）に、幅 10〜20cm の塩が析出する
+        f = nd.gaussian_filter(f, 1.); g = np.hypot(*np.gradient(f, DX)); salt = np.maximum(salt, w * np.exp(-((f - .30) / (g * wd + 1e-3)) ** 2) * (f > .02) * smooth(.0, .3, g) * np.clip(.80 + .30 * brk, .25, 1.) * np.clip(.4 + raw, 0, 1))
+    hs = b + .030 * nd.gaussian_filter(r.normal(0, 1, h.shape), 10) * 35 * .5 + .006 * brk  # 寄せ波の跡: 波が届いた高さごとに残る、細かい殻と砂の低い線
+    for lv, w in ((.045, .30), (.085, .36), (.15, .26)): g = np.hypot(*np.gradient(nd.gaussian_filter(hs, 1.), DX)); ln = np.exp(-((hs - lv) / (g * .055 + 1e-3)) ** 2) * smooth(3.4, 1.8, sd) * smooth(-.6, .1, sd) * smooth(.02, .06, g); salt = np.maximum(salt, w * ln); b = b + .010 * ln
+    t3 = time.time(); print('湿り %.0fs 塩 %.2f' % (t3 - t2, salt.max()), flush=True)
     # --- 波紋 ---
     hx = .0625; wx0, wy0 = -39., -37.; nx, ny = 1200, 1000; WX, WY = np.meshgrid(wx0 + np.arange(nx) * hx, wy0 + np.arange(ny) * hx, indexing='ij'); gi = [(WX - X0) / DX, (WY - Y0) / DX]; dep = nd.map_coordinates(d, gi, order=1); W = Wave(dep > .02, dep); S = [(( x - wx0) / hx, (y - wy0) / hx, 2.4 * w, om, ph) for (x, y, w) in SPR for om, ph in ((3.3 + r.uniform(-.4, .4), r.uniform(0, 6)), (6.9 + r.uniform(-1, 1), r.uniform(0, 6)))]
     S += [((x - wx0) / hx, (y - wy0) / hx, r.uniform(.5, 1.1), r.uniform(6, 11), r.uniform(0, 6)) for x, y in zip(r.uniform(-32, 32, 400), r.uniform(-33, 18, 400)) if -9 < shore(x, y) < -1.][:14]; S = np.array(S, np.float32)
@@ -129,8 +139,8 @@ if __name__ == '__main__':
     # 水面: 泉は波、流れは b+d
     nW = int(np.ceil((62 - (-84)) / hx)); fx0, fy0 = -84., -37.; FX, FY = np.meshgrid(fx0 + np.arange(int((36 + 84) / hx)) * hx, fy0 + np.arange(int((62 + 37) / hx)) * hx, indexing='ij'); gi = [(FX - X0) / DX, (FY - Y0) / DX]; dd = nd.map_coordinates(d, gi, order=1); bb = nd.map_coordinates(b, gi, order=1); pl = nd.map_coordinates(pool.astype('f4'), gi, order=1); lvl = np.where(pl > .5, 0., bb + dd); wtr = dd > .010; lv = nd.gaussian_filter(np.where(wtr, lvl, 0), 1.5) / np.maximum(nd.gaussian_filter(wtr.astype('f4'), 1.5), 1e-3); E = np.zeros_like(FX); i0, j0 = int(round((wx0 - fx0) / hx)), int(round((wy0 - fy0) / hx)); mi, mj = min(nx, FX.shape[0] - i0), min(ny, FX.shape[1] - j0); E[i0:i0 + mi, j0:j0 + mj] = eta[:mi, :mj]; vv = np.stack([nd.map_coordinates(v[..., k], gi, order=1) for k in (0, 1)], -1); sp = np.hypot(vv[..., 0], vv[..., 1])
     rip = .010 * np.clip(sp, 0, 1) * nd.gaussian_filter(r.normal(0, 1, E.shape), (1.2, 1.2)) * 4  # 速い瀬の細かな立ち波
-    keep = nd.binary_dilation(wtr, iterations=2); np.savez(cache('spring.npz'), x0=fx0, y0=fy0, dx=hx, eta=(np.where(keep, np.where(pl > .3, 0, lv), 0) + E + rip).astype('f4'), mask=keep, speed=sp.astype('f4'))
+    keep = nd.binary_dilation(wtr, iterations=2); np.savez(cache('_sp.npz'), x0=fx0, y0=fy0, dx=hx, eta=(np.where(keep, np.where(pl > .3, 0, lv), 0) + E + rip).astype('f4'), mask=keep, speed=sp.astype('f4'))
     green = smooth(.35, .75, th) * smooth(9, 2, sd) * smooth(-.3, .8, sd) * smooth(.2, .7, nd.gaussian_filter(r.normal(0, 1, h.shape), 9) * 32 * .5 + .35)
-    np.savez(cache('patch_N1.npz'), x0=X0, y0=Y0, dx=DX, h=b.astype('f4'), fade=10., wet=np.clip(th, 0, 1).astype('f4'), salt=np.clip(salt * 1.0, 0, 1.2).astype('f4'), green=(green * .55).astype('f4'), water=(d > .01).astype('f4'))
+    os.replace(cache('_sp.npz'), cache('spring.npz')); np.savez(cache('_n1.npz'), x0=X0, y0=Y0, dx=DX, h=b.astype('f4'), fade=10., wet=np.clip(th, 0, 1).astype('f4'), salt=np.clip(salt * 1.0, 0, 1.2).astype('f4'), green=(green * .55).astype('f4'), water=(d > .01).astype('f4')); os.replace(cache('_n1.npz'), cache('patch_N1.npz'))
     from PIL import Image
     im = np.stack([th, np.clip(salt, 0, 1), np.clip(d, 0, 1)], -1)[:, ::-1].transpose(1, 0, 2); Image.fromarray((np.clip(im, 0, 1) * 255).astype('u1')).save(cache('spring_a.png')); shade(b, DX, az=80, el=18, size=1000, out=cache('spring_b.png')); eg = eta[::-1] if 0 else eta; Image.fromarray(np.uint8(np.clip(128 + 900 * np.gradient(eta, hx, axis=0) , 0, 255))[:, ::-1].T).save(cache('spring_c.png')); print('計 %.0fs' % (time.time() - t0))

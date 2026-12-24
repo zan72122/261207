@@ -94,18 +94,19 @@ def aq_span(seed, kind='ok', holes=.03):
         if kind == 'ok' or kind == 'patch': return z < -.35 or math.sin(x * 1.7 + b) > -.75
         if kind == 'chip': return z < -.55 - max(0, .9 * math.sin(x * .9 * a + b) + .2 * jag(x))
         if kind == 'notop': return z < -3.0 or (sg * x > c + jag(x) * .5 + max(0, z + 3) * .35 and not (z > -.7 and sg * x < c + 1.6))
-        if kind == 'bare': return z < -3.05 + .3 * jag(x)
+        if kind in ('bare', 'fillin'): return z < -3.05 + .3 * jag(x)
         if kind == 'crown': return abs(x - c) > 1.35 + (z - SP - RB) * .55 + .35 * jag(x + z) and z < -.6 + .4 * jag(x * 1.3)
         if kind == 'horn': return abs(x) > BAY / 2 - .9 - max(0, -(z + 3.4)) * .42 + .2 * jag(x + z * 2) and z < -4.3 + 1.1 * sg * np.sign(x) + .4 * jag(x)
         return True
-    top_ok = kind not in ('bare', 'horn'); hb = arch_hole(0, SP, RB + .56); m = [ring(r, 0, SP, RB, RB + .58, 2.02, 17, keep=keep)]
+    top_ok = kind not in ('bare', 'horn', 'fillin'); hb = arch_hole(0, SP, RB + .56); m = [ring(r, 0, SP, RB, RB + .58, 2.02, 17, keep=keep)]
     m.append(fill(r, -BAY / 2, BAY / 2, SP, -3.25, 1.92, .42, .85, [hb], keep, tumble=6.)); m.append(fill(r, -BAY / 2, BAY / 2, -3.25, -2.98, 2.3, .27, 1.1, (), keep))
     if top_ok:
         zs = -2.02; m += [ring(r, s * SX, zs, RS, RS + .30, 1.62, 11, keep=keep) for s in (-1, 1)]; m.append(fill(r, -BAY / 2, BAY / 2, -2.98, -.62, 1.52, .36, .7, [arch_hole(s * SX, zs, RS + .28) for s in (-1, 1)], keep, tumble=5.))
         m.append(fill(r, -BAY / 2, BAY / 2, -.62, -.44, 1.95, .18, 1.0, (), keep))
         for s in (-1, 1): m.append(fill(r, -BAY / 2, BAY / 2, -.44, -.12, .36, .32, .9, (), keep, layers=1).move(0, s * .62, 0))
         m.append(fill(r, -BAY / 2, BAY / 2, -.12, .02, 1.75, .14, .8, (), lambda x, z: keep(x, -.1) and math.sin(x * 1.9 + b * 3) > -.2, layers=1))
-    if kind == 'patch': m.append(fill(r, -RB + .02, RB - .02, -12, SP + 1.6, 1.3, .16, .34, [lambda z: [(-.75, .75)] if z < SP - .6 else []], lambda x, z: abs(x) < math.sqrt(max(RB ** 2 - max(z - SP, 0) ** 2, 0)) - .16, 'adobe_dark', .008, .006, layers=1))
+    if kind == 'fillin': m.append(fill(r, -RB + .02, RB - .02, -17, SP + RB, 1.35, .38, .62, (), lambda x, z: abs(x) < math.sqrt(max(RB ** 2 - max(z - SP, 0) ** 2, 0)) - .2 and z < SP + RB - .5 - .5 * abs(math.sin(x * 1.3 + b)), 'rock_pale', .03, .012, layers=1))   # 後の世に石で塞いだ径間
+    if kind == 'patch': m.append(fill(r, -RB + .02, RB - .02, -17, SP + 1.6, 1.3, .16, .34, [lambda z: [(-.75, .75)] if z < SP - .6 else []], lambda x, z: abs(x) < math.sqrt(max(RB ** 2 - max(z - SP, 0) ** 2, 0)) - .16, 'adobe_dark', .008, .006, layers=1))
     return join(m)
 # ---------- 太鼓橋（x が橋の向き、z=0 が水面）----------
 def bridge(r, zw=.95, ze=.95, rise=2.45, L=14., hw=1.35):
@@ -305,6 +306,18 @@ def cart(r, broken=False):
 def well(r):
     m = [ring(r, 0, 0, .62, .92, .30, 14, 0, 360, None, 'rock_pale', layers=1).rot('x', 90).move(0, 0, z) for z in (-.15, .15, .45)] + [lathe([(.60, .60), (.97, .60), (.99, .70), (.60, .70)], 20, 'plaster'), cyl(.63, .02, 20, mat='pool').move(0, 0, .02)]
     m += [box(.14, .14, 2.3, .02, 'wood').move(s * .88, 0, .0) for s in (-1, 1)] + [cyl(.075, 1.9, 10, mat='wood_dark').rot('y', 90).move(-.95, 0, 1.75), roof4(1.15, .62, 'cloth_stripe_teal', .08, 9, 24).move(0, 0, 2.3), tube([(0, .075, 1.75), (0, .08, 1.02)], .012, 5, 'rope'), lathe([(1e-4, 0), (.11, 0), (.14, .24), (.125, .24), (.10, .03), (1e-4, .03)], 12, 'wood_dark').move(0, .08, .78)] + [tube([(.95, 0, 1.75), (1.05, 0, 1.75), (1.05, .22, 1.62), (1.15, .22, 1.62)], .02, 6, 'iron')]; return join(m)
+def column_parts(r, h=4.2):
+    """倒れた柱をばらした部品: 台、横たわる胴6つ（軸が x、底が z=0）、柱頭"""
+    n = 6; hh = h / n; R_ = lambda i: .385 - .013 * i; base = box(1.15, 1.15, .9, .04, 'rock_pale').move(0, 0, -.7) + lathe([(1e-4, 0), (.52, 0), (.54, .10), (.44, .16), (.46, .24), (1e-4, .24)], 20, 'rock_pale').move(0, 0, .2)
+    D = [lathe([(1e-4, 0), (R_(i) - .025, 0), (R_(i), .03), (R_(i) - .002, hh - .04), (R_(i) - .025, hh - .01), (1e-4, hh - .01)], 20, 'rock_pale', 16, -.05).tint(r.uniform(-.2, .1)).move(0, 0, -hh / 2).rot('y', 90).rot('x', r.uniform(0, 360)).move(0, 0, R_(i)) for i in range(n)]
+    cap = (lathe([(1e-4, 0), (.34, 0), (.36, .12), (.52, .34), (.55, .36), (.55, .48), (1e-4, .48)], 20, 'rock_pale') + box(1.12, 1.12, .16, .03, 'rock_pale').move(0, 0, .47)).move(0, 0, -.3).rot('y', 72); return base, D, cap.move(0, 0, -cap.P[:, 2].min())
+def flame_tongue(h=.5, i=0):
+    """炎の舌: 根もとが太く先が細い、少し揺れた涙形"""
+    return lathe(spline([(1e-4, 0), (.055, .02), (.085, .12), (.070, .24), (.030, .40), (1e-4, .5)], 22), 14, 'flame').scale(h * 2 ** .5, h * 2 ** .5, h * 2).warp(lambda P: np.c_[P[:, 0] + .05 * np.sin(P[:, 2] * 7 + i * 1.7) * P[:, 2] / h, P[:, 1] + .04 * np.sin(P[:, 2] * 6 + i * 2.9) * P[:, 2] / h, P[:, 2]])
+def stepcloth(w=.6, mat='cloth_teal', seed=0, rise=.165, run_=.46):
+    """石段の角で折れて垂れる濡れ布。原点は上の段の鼻先の上端、-y が下り。上の段 → 蹴上げ → 次の段 → 次の蹴上げの途中"""
+    k = [(.34, .012), (.10, .014), (.012, .013), (-.016, -.012), (-.020, -rise + .03), (-.050, -rise + .013), (-run_ * .55, -rise + .012), (-run_ + .010, -rise + .013), (-run_ - .016, -rise - .012), (-run_ - .022, -rise - .10)]
+    k = np.array(k); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(k, axis=0), axis=1))]; t = np.unique(np.round(np.r_[d, np.linspace(0, d[-1], 40)], 5)); y, z = np.interp(t, d, k[:, 0]), np.interp(t, d, k[:, 1]); u = np.linspace(-1, 1, 33); U, T_ = np.meshgrid(u, t, indexing='ij'); f = .5 + .5 * np.sin(U * 9 + seed * 2 + 1.2 * np.sin(T_ * 5)); X = U * w / 2 * (1 - .08 * np.sin(T_ * 6 + seed)) + .03 * np.sin(T_ * 8 + seed); vert = np.abs(np.gradient(z, t)) > .5; Y = y[None] - np.where(vert, .018 * f, 0) + .02 * np.sin(U * 5 + seed) * (T_ < d[2]); Z_ = z[None] + np.where(vert, 0, .016 * f * (1 - np.abs(U) ** 6)); P = np.stack([X, Y, Z_], -1); return grid(P, mat=mat) + grid(P - [0, .004, .006], flip=True, mat=mat)
 def trough(r): return join([fill(r, -1.3, 1.3, -.3, .48, .16, .26, .5, layers=1).move(0, y, 0) for y in (-.36, .36)] + [fill(r, -.36, .36, -.3, .48, .16, .26, .5, layers=1).rot('z', 90).move(x, 0, 0) for x in (-1.24, 1.24)] + [box(2.4, .62, .04, mat='pool').move(0, 0, .34), box(2.4, .62, .3, mat='adobe_dark').move(0, 0, -.1)])
 def restshelter(r):
     """道の休み処: 石の腰掛けが回る半円の壁と、柱に張った日除け"""

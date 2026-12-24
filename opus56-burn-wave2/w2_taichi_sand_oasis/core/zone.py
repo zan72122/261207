@@ -13,9 +13,23 @@ def tilt(n, align, yaw):
     n = np.array([n[0] * align, n[1] * align, n[2]]); n = n / np.linalg.norm(n); c, s = math.cos(yaw), math.sin(yaw); k = 1 / (1 + n[2])
     R = np.array([[1 - n[0] ** 2 * k, -n[0] * n[1] * k, n[0]], [-n[0] * n[1] * k, 1 - n[1] ** 2 * k, n[1]], [-n[0], -n[1], n[2]]]) @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
     return math.atan2(R[2, 1], R[2, 2]), -math.asin(max(-1, min(1, R[2, 0]))), math.atan2(R[1, 0], R[0, 0])
+def cap(X, m=1.15):  # 個体の色倍率は 1.15 まで（それ以上は自分で光って見える）。色味の比は保って暗い側へ寄せる
+    X = X.copy(); k = np.maximum(X[:, 9:12].max(1) / m, 1); X[:, 9:12] /= k[:, None]; return X
 class Zone:
     def __init__(s, name, seed=1):
-        s.name, s.seed, s.r = name, seed, np.random.default_rng(seed); s.T = TR.load(); s.protos, s.place, s.sems, s.quota, s.count = {}, {}, [], [], {}; s.occ = []; s.struct = []
+        s.name, s.seed, s.r = name, seed, np.random.default_rng(seed); s.T = TR.load(); s.protos, s.place, s.sems, s.quota, s.count = {}, {}, [], [], {}; s.occ = []; s.struct = []; s.T.ground.reset(name)
+    # --- 地面への書き込み（物を置く前に呼ぶ。z は「切り下げ」の後の高さで決まる）---
+    def path(s, pts, w=1.4, s_=1., tracks=None, lanes=1, fade=True):
+        """踏み道。pts=[(x,y),…]、w=幅 m、s_=踏み固めの濃さ 0..1（風紋が消え、色が変わり、わずかに沈む）。
+        tracks: None／'foot'（人1列）／'camel'（らくだ）／'cart'（2本の轍）／'many'（道幅いっぱいの行き来）。両端は 4m かけて消える"""
+        s.T.ground.add(s.name, 'path', dict(pts=[[round(float(q), 3) for q in p[:2]] for p in pts], w=float(w), s=float(s_), tracks=tracks, lanes=int(lanes), fade=int(fade)))
+    def wet(s, edge, band=1.8, salt=.8):
+        """池のまわりの湿りと塩の輪。edge=水ぎわの点の列、または (x,y,半径)。band=湿りの幅 m"""
+        if len(edge) == 3 and np.isscalar(edge[0]): a = np.linspace(0, 2 * np.pi, 25)[:-1]; edge = np.c_[edge[0] + edge[2] * np.cos(a), edge[1] + edge[2] * np.sin(a)]
+        s.T.ground.add(s.name, 'wet', dict(pts=[[round(float(q), 3) for q in p[:2]] for p in edge], band=float(band), salt=float(salt)))
+    def cut(s, x, y, w, d, z, yaw=0., fade=1., level=False):
+        """地面を高さ z まで切り下げる（level=True なら平らに均す）。中心 x,y、w×d m、yaw 度、fade m で周りへなじむ"""
+        s.T.ground.add(s.name, 'cut', [float(x), float(y), float(w), float(d), float(z), math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), float(fade), int(level)])
     # --- 原型 ---
     def proto(s, name, mesh, type=None, parts=(), coll='box', lod_far=None):
         """原型を登録。type があれば置くたびに意味マップへ1件＋parts の件数が載る。
@@ -86,7 +100,7 @@ class Zone:
         for n, p in s.protos.items():
             m = p['mesh']; 
             if not s.place[n]: continue
-            A[n + '|P'], A[n + '|F'], A[n + '|M'], A[n + '|T'], A[n + '|X'] = m.P.astype('f4'), m.F.astype('i4'), m.M.astype('i2'), m.T.astype('f2'), np.array(s.place[n], np.float64).astype('f4'); info[n] = m.names
-        np.savez_compressed(os.path.join(d, 'geo.tmp.npz'), **A); os.replace(os.path.join(d, 'geo.tmp.npz'), os.path.join(d, 'geo.npz')); np.savez_compressed(os.path.join(d, 'place.npz'), **{k[:-2]: v for k, v in A.items() if k.endswith('|X')}); json.dump(info, open(os.path.join(d, 'mats.json'), 'w')); json.dump(s.sems, open(os.path.join(d, 'sem.json'), 'w'), ensure_ascii=False); json.dump(s.struct, open(os.path.join(d, 'list.json'), 'w'), ensure_ascii=False); ids = [q['id'] for q in s.sems]; assert len(ids) == len(set(ids)), '意味マップの id が重複'
+            A[n + '|P'], A[n + '|F'], A[n + '|M'], A[n + '|T'], A[n + '|X'] = m.P.astype('f4'), m.F.astype('i4'), m.M.astype('i2'), m.T.astype('f2'), cap(np.array(s.place[n], np.float64)).astype('f4'); info[n] = m.names
+        np.savez_compressed(os.path.join(d, 'geo.tmp.npz'), **A); os.replace(os.path.join(d, 'geo.tmp.npz'), os.path.join(d, 'geo.npz')); np.savez_compressed(os.path.join(d, 'place.npz'), **{k[:-2]: v for k, v in A.items() if k.endswith('|X')}); json.dump(info, open(os.path.join(d, 'mats.json'), 'w')); json.dump(s.sems, open(os.path.join(d, 'sem.json'), 'w'), ensure_ascii=False); json.dump(s.struct, open(os.path.join(d, 'list.json'), 'w'), ensure_ascii=False); json.dump(s.T.ground.z[s.name], open(os.path.join(d, 'ground.json'), 'w')); ids = [q['id'] for q in s.sems]; assert len(ids) == len(set(ids)), '意味マップの id が重複'
         c = {k: sum(q['kind'] == k for q in s.quota) for k in ('landmark', 'mid', 'small', 'trace', 'story')}; st = dict(zone=s.name, seed=s.seed, protos=len(info), instances=int(sum(len(s.place[n]) for n in info)), unique_tris=int(sum(s.protos[n]['mesh'].ntri() for n in info)), total_tris=int(sum(s.protos[n]['mesh'].ntri() * len(s.place[n]) for n in info)), sem_expected=int(sum(len(s.place[n]) * (1 + len(s.protos[n]['parts'])) for n in info if s.protos[n]['type'])), sem=len(s.sems), quota=c)
         json.dump(dict(stats=st, quota=s.quota), open(os.path.join(d, 'info.json'), 'w'), ensure_ascii=False, indent=1); print(json.dumps(st, ensure_ascii=False)); return st

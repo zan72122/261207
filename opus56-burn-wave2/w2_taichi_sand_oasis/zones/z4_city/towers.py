@@ -3,6 +3,7 @@ import numpy as np, math
 import core.kit as K
 from core.kit import join
 from zones.z4_city.geom import *
+from zones.z4_city.stone import sheet, flames, ball
 PI = math.pi
 def pat(s, w=1.3, h=2.6, z=1.5, every=2, drop=.25, shape='arch', frame=.0, bars=1, twin=0., phase=None, deep=.5, tall=0.):
     """窓の並べ方: every 枚おき、階ごとにずらし、ときどき抜き、ときどき背を高く"""
@@ -19,12 +20,7 @@ def door(s, w=2.6, h=4.6, face=0, base=None):
     return f
 def flags_on(s, z, r, n=4, L=5., mats=('cloth_red', 'cloth_saffron')):
     for k in range(n): a = 360 * k / n + 20; m = K.cyl(.09, L * 1.5, 5, mat='wood').rot('y', 0) + cloth('flag', L, L * .6, L * .45, mats[k % len(mats)], k % 3, 8).move(.05, 0, L * 1.0); q = math.radians(a); s.o.append(m.rot('z', 196).move(r * math.cos(q), r * math.sin(q), z))
-def streams(w, h, out=1., seed=0, foam=6):
-    """落ちる水: 太さの違う筋を束ねる。根もとに白い泡"""
-    r = np.random.default_rng(seed); o = []; x = -w / 2; t = np.linspace(0, 1, 9)
-    while x < w / 2: # 幕のように重なる太い筋。下るほど割れて細る
-        q = r.uniform(.28, .62) * max(.8, w ** .5 * .6); e = r.uniform(.88, 1.1); c = np.stack([x + q / 2 + r.normal(0, .07) * t * 2 + .05 * q * np.sin(t * 11 + x * 5), -out * e * t ** .6, -h * t ** 1.7], -1); o.append(K.tube(c, q * .5 * (1 + .16 * np.sin(t * 13 + x * 3)) * (1 - .45 * t ** 2), 10, ['salt', 'plaster_sky', 'pool'][int(r.choice(3, p=[.30, .45, .25]))], squash=.34)); x += q * r.uniform(.62, .95)
-    o += [K.dome(r.uniform(.25, .5) * min(1, .45 + w * .3), 'hemi', .5, 11, 'salt', rings=5).move(r.uniform(-.5, .5) * w, -out * r.uniform(.8, 1.2), -h - .05) for _ in range(foam)]; return join(o)
+def streams(w, h, out=1., seed=0, foam=1): return sheet(w, h, out, seed, min(foam, 1))
 def banner(w, h, mat, var=0): return cloth('banner', w, .25 * h, h, mat, var, 9) + K.cyl(.07, w * 1.15, 5, mat='wood').rot('y', 90).move(-w * .575, 0, .03)
 # ---------------------------------------------------------------- 目玉
 def t_moon(H=124, seed=1):
@@ -37,7 +33,7 @@ def t_moon(H=124, seed=1):
     s.shaft(15 * k, star(10, q=.86), 5.4, 4.1, 4, pat(s, .9, 2.4, .8, 5, .2, bars=0), twist=.5); s.sec = ngon(20); s.R = 4.0; s.cornice(1.5, 1.4, corb=14, cs=.35)
     p = np.array([(4.4, 0), (4.6, .8), (3.6, 1.8), (2.0, 2.8), (1.25, 4.4), (1.1, 6.), (1.7, 6.8), (1.9, 7.4), (1.3, 8.2), (.75, 9.2), (.9, 9.8), (.3, 10.4), (1e-3, 10.6)]) * [1, k]; s.o.append(K.lathe(K.spline(p, 24).clip(1e-3) + [0, s.z], 24, 'cloth_teal', 12, .05)); s.o.append(K.lathe([(1.12, s.z + 5.4 * k), (1.35, s.z + 5.7 * k), (1.35, s.z + 6.2 * k), (1.1, s.z + 6.4 * k)], 16, 'gold')); z = s.z + 9.6 * k; R = (H - z) / 1.62
     a = np.linspace(-2.42, 2.42, 40); c = np.stack([R * np.sin(a), 0 * a, z + R * 1.0 - R * np.cos(a)], -1); w = .19 * R * np.cos(a / 2.5 * PI / 2) ** .75 + .02; s.o.append(K.tube(c, w, 12, 'gold', squash=.8))
-    s.o.append(K.lathe(K.spline([(1e-3, z + R * .52), (R * .30, z + R * .70), (R * .36, z + R * .95), (R * .22, z + R * 1.2), (1e-3, z + R * 1.36)], 10).clip(1e-3), 14, 'star_glow'))
+    s.o.append(K.lathe(K.spline([(1e-3, z + R * .52), (R * .30, z + R * .70), (R * .36, z + R * .95), (R * .22, z + R * 1.2), (1e-3, z + R * 1.36)], 16).clip(1e-3), 32, 'star_glow'))
     for q in range(6): s.o.append(K.tube([(R * .38 * math.cos(q * PI / 3) * math.sin(t), R * .38 * math.sin(q * PI / 3) * math.sin(t), z + R * .95 - R * .47 * math.cos(t)) for t in np.linspace(.05, PI - .05, 9)], .022 * R, 5, 'gold'))
     s.o.append(K.cyl(.07 * R, .5 * R, 8, mat='gold', z=z + .1 * R))
     for q in range(8): # 根もとの飛び梁
@@ -90,7 +86,7 @@ def t_pierced(H=80, seed=6):
     for tier, (r, h, n, out) in enumerate(((6.4, 11 * k, 12, .22), (4.2, 9 * k, 9, .05))):
         W = 2 * r * math.sin(PI / n) * 1.12; m = K.extrude(np.array([[-W / 2, 0], [W / 2, 0], [W * .52, h * .45], [W * .40, h * .66], [W * .16, h * .82], [0, h], [-W * .16, h * .82], [-W * .40, h * .66], [-W * .52, h * .45]]), .55, [K.arch_outline(W * .66, h * .52, 'pointed', 8) + [0, h * .06], K.arch_outline(W * .26, W * .30, 'round')[::2] + [0, h * .63]], 'plaster').rot('x', 90); m = m.warp(lambda P: np.c_[P[:, 0], P[:, 1] - out * P[:, 2] * np.clip(P[:, 2] / h, 0, 1), P[:, 2]]).move(0, -r + .27, z0 + tier * 1.5); s.o += [m.rot('z', 360 * i / n + 11 * tier) for i in range(n)]
         s.o += [K.dome(.38, 'onion', 1, 8, 'gold', rings=6).move(0, -r - out * h, z0 + h + tier * 1.5 - .2).rot('z', 360 * i / n + 11 * tier) for i in range(n)]
-    s.cap(s.ring(ngon(16)[0] * 6.6, z0 + .2)); s.z = z0 + .2; s.o.append(K.cyl(2.2, 1.6, 12, mat='plaster_rose', z=z0)); s.o.append(K.lathe(K.spline([(1.6, z0 + 1.4), (2.3, z0 + 3.4), (1.7, z0 + 6.5), (.5, z0 + 9.5), (1e-3, z0 + 11)], 12).clip(1e-3), 14, 'lamp_glow')); s.o.append(K.lathe([(.35, z0 + 9), (.28, z0 + 16 * k), (.9, z0 + 17 * k), (1.0, z0 + 17.6 * k), (.3, z0 + 18.5 * k), (.2, z0 + 22 * k), (1e-3, z0 + 22 * k)], 10, 'gold')); s.z = z0 + 21.8 * k; s.finial(max(2, H - s.z)); return s.mesh()
+    s.cap(s.ring(ngon(16)[0] * 6.6, z0 + .2)); s.z = z0 + .2; s.o.append(K.cyl(2.2, 1.6, 12, mat='plaster_rose', z=z0)); s.o.append(K.lathe(K.spline([(1.6, z0 + 1.4), (2.3, z0 + 3.4), (1.7, z0 + 6.5), (.5, z0 + 9.5), (1e-3, z0 + 11)], 14).clip(1e-3), 24, 'glass_warm')); s.o.append(K.lathe([(.35, z0 + 9), (.28, z0 + 16 * k), (.9, z0 + 17 * k), (1.0, z0 + 17.6 * k), (.3, z0 + 18.5 * k), (.2, z0 + 22 * k), (1e-3, z0 + 22 * k)], 10, 'gold')); s.z = z0 + 21.8 * k; s.finial(max(2, H - s.z)); return s.mesh()
 def t_twinA(H=88, seed=7):
     s = Shell(seed, 'adobe_pale', 'plaster', 'cloth_teal', lit=.27); k = H / 88.; f = pat(s, 1.5, 3.2, 1.2, 1, .4, 'pointed', .22, twin=.15)
     s.shaft(40 * k, ngon(8), 7.4, 6.4, 7, door(s, 2.6, 4.6, 0, f), plinth=12, belt=3); s.cornice(.9, 1.1, corb=16); s.balcony(.9, 24, 'wall', 0); s.R = 5.6; s.shaft(16 * k, ngon(8, rot=PI / 8), 5.6, 5.0, 3, f); s.cornice(.8, .9, corb=8); s.crenel(16, 1.5, .9, .3, 'round'); s.R = 4.4; s.dome(4.3, 'onion', max(.6, (H - s.z - 4.5 - 2.3) / 9.0), ribs=8, rib=.09, drum=4.5, wins=8, n=48, rings=18, inlay='gold'); return s.mesh()
@@ -132,7 +128,7 @@ def t_astro(H=56, seed=13):
     """天文の塔: 頂に傾いた三つの輪"""
     s = Shell(seed, 'plaster', 'plaster_lilac', 'copper', lit=.3); k = H / 56.; s.shaft(30 * k, ngon(12), 7.6, 6.2, 6, door(s, 2.4, 4.2, 0, pat(s, 1.4, 2.8, 1.2, 2, .25, 'arch', .2)), plinth=12, belt=2); s.cornice(1.8, 1.6, corb=20); s.balcony(.6, 32, 'post', 0); s.dome(5.0, 'hemi', .8, 'copper', 0, drum=3., wins=12, n=28, fin=0); z = s.z - .4; R = (H - z) / 2.15; c = z + R * 1.1; a = np.linspace(0, TAU, 33)
     for rr, ax, ay, w in ((1.0, 90, 12, .055), (.86, 58, -20, .05), (.72, 20, 24, .05)): s.o.append(K.tube(np.stack([R * rr * np.cos(a), R * rr * np.sin(a), 0 * a], -1), w * R, 6, 'gold', caps=False).rot('x', ax).rot('z', ay).move(0, 0, c))
-    s.o.append(K.lathe(K.spline([(1e-3, c - R * .24), (R * .24, c), (1e-3, c + R * .24)], 9).clip(1e-3), 12, 'star_glow')); s.o.append(K.cyl(.05 * R, 2.1 * R, 6, mat='gold').move(0, 0, -R * 1.05).rot('y', 23).move(0, 0, c)); s.o.append(K.lathe([(1.2, z - .3), (.5, z + R * .1), (.3, z + R * .14)], 10, 'gold')); return s.mesh()
+    s.o.append(ball(R * .22).move(0, 0, c)); s.o.append(K.cyl(.05 * R, 2.1 * R, 6, mat='gold').move(0, 0, -R * 1.05).rot('y', 23).move(0, 0, c)); s.o.append(K.lathe([(1.2, z - .3), (.5, z + R * .1), (.3, z + R * .14)], 10, 'gold')); return s.mesh()
 def t_build(H=58, seed=14):
     """工事中の塔: 半ばまで積んだ胴、足場、クレーンと吊り荷"""
     s = Shell(seed, 'adobe', 'adobe_pale', 'cloth_teal', lit=.15); r = s.r; h = H * .62; f = pat(s, 1.4, 2.6, 1.2, 1, .45, 'arch', .0); s.shaft(h, ngon(12), 8.2, 7.2, 8, door(s, 2.6, 4.2, 0, f), plinth=12, cap=False); P = ngon(12)[0] * 7.2; j = np.roll(np.arange(12), -1); T = h + 2.2 + 3.4 * np.abs(np.sin(np.arange(12) * 1.7 + 1)) # 欠けた天端
@@ -150,7 +146,7 @@ def t_beacon(H=44, seed=15):
     """のろしの塔（灯台）: 裾の広い円筒、火を抱く柱の籠"""
     s = Shell(seed, 'plaster', 'adobe', 'copper', lit=.22); k = H / 44.; s.shaft(27 * k, ngon(20), 7.8, 4.2, 6, door(s, 2.2, 4, 0, pat(s, 1.0, 2.2, 1.2, 5, .1, 'arch', .15, phase=1)), plinth=12, prof=lambda t: 1 - .14 * math.sin(PI * t))
     for i in (1, 3): z = 27 * k * i / 5.; s.band(z, ngon(20), 7.8 - 3.3 * i / 5 - .3, .5, 3.2 * k, 'adobe')
-    s.cornice(1.5, 1.4, corb=16); s.balcony(.7, 28, 'post', 0); s.R = 3.2; z = s.z; s.o.append(K.lathe([(1.2, z), (1.0, z + 1), (2.0, z + 1.9), (2.1, z + 2.2), (1e-3, z + 2.0)], 14, 'copper')); s.o.append(K.lathe(K.spline([(1.7, z + 2), (1.5, z + 3), (.9, z + 4.2), (.3, z + 5.2), (1e-3, z + 5.6)], 10).clip(1e-3), 10, 'lamp_glow', 5, .2, .3)); s.cap(s.ring(ngon(16)[0] * 4, z + .05))
+    s.cornice(1.5, 1.4, corb=16); s.balcony(.7, 28, 'post', 0); s.R = 3.2; z = s.z; s.o.append(K.lathe([(1.2, z), (1.0, z + 1), (2.0, z + 1.9), (2.1, z + 2.2), (1e-3, z + 2.0)], 14, 'copper')); s.o.append(flames(1.75, 4.3, 3, 11).move(0, 0, z + 1.9)); s.o += [K.cyl(.16, 3., 6, mat='wood_dark').rot('y', 74).rot('z', 60 * i).move(-1.3 * math.cos(i * PI / 3), -1.3 * math.sin(i * PI / 3), z + 1.9) for i in range(6)]; s.cap(s.ring(ngon(16)[0] * 4, z + .05))
     s.o += [K.column(6.4, .28, 'plaster', 8).move(3.1 * math.cos(q * PI / 4), 3.1 * math.sin(q * PI / 4), z) for q in range(8)]; s.z += 6.4; s.sec = ngon(16); s.R = 3.2; s.cornice(.7, .6); s.dome(3.0, 'pointed', max(.5, (H - s.z - 1.6) / 4.7), 'copper', 8, .05, n=24); return s.mesh()
 def t_pigeon(H=38, seed=16):
     """鳩の塔: 丸い筒を七つ束ね、丸窓と止まり木がびっしり"""

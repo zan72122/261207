@@ -1,6 +1,6 @@
 """砂に座礁した古い帆船。船体は板1枚ずつ・肋骨・甲板・折れた帆柱・破れ帆、そこへ住み着いた人の足場"""
 import math, numpy as np, core.kit as K
-from core.kit import join, box, cyl, tube, lathe, extrude, rock
+from core.kit import join, box, cyl, tube, lathe, extrude, rock, wall, frame
 from core.terrain import smooth
 from zones.z6_fareast.common import *
 X0, LK = -20., 40.
@@ -46,8 +46,15 @@ def ship(gl, heel=-9., pitch=-4., sink=1.7, seed=3):
     # --- 竜骨・舳・艫 ---
     U = np.linspace(0, 1, 26); P = S(U, np.zeros(26), 1); P[:, 1] = 0; o.append(tube(P - [0, 0, .12], .30, 6, 'wood_dark')); v = np.linspace(0, 1.12, 14); P = S(np.ones(14), np.minimum(v, 1), 1); P[:, 1] = 0; P[:, 2] += np.maximum(v - 1, 0) * 9; o.append(tube(P + [.10, 0, 0], .30, 6, 'wood_dark'))
     st = S(1., 1., 1); g = np.linspace(-2.3, 2.1, 22); c = np.stack([st[0] + 1.9 + 1.25 * np.cos(g + .9), 0 * g, st[2] + 1.7 + 1.25 * np.sin(g + .9)], -1); o += [tube(c, .30 * np.cos(g / 2.6 * 1.4) ** .7 + .02, 8, 'gold'), bar(S(1., .93, 1) * [1, 0, 1], [st[0] + 1.6, 0, st[2] + .55], .42, .30, 'wood')]  # 舳先の三日月
-    for k in range(9):  # 艫の鏡板
-        v0 = .30 + k * .078; a, b = S(0., v0 + .004, 1), S(0., v0 + .074, 1); P = np.array([[[a[0] - .06, -a[1], a[2]], [b[0] - .06, -b[1], b[2]]], [[a[0] - .06, a[1], a[2]], [b[0] - .06, b[1], b[2]]]]); o.append(slab(P, .10, r.choice(['wood', 'wood_dark', 'wood_pale']), r.uniform(-.3, .2)))
+    zt0 = float(deck_z(.10)) + .62; ht_ = 9.36 - zt0
+    for k in range(9):  # 艫の鏡板（上の窓の壁より下だけ）
+        v0 = .30 + k * .078
+        if S(0., v0 + .074, 1)[2] > zt0 + .12: break
+        a, b = S(0., v0 + .004, 1), S(0., v0 + .074, 1); P = np.array([[[a[0] - .06, -a[1], a[2]], [b[0] - .06, -b[1], b[2]]], [[a[0] - .06, a[1], a[2]], [b[0] - .06, b[1], b[2]]]]); o.append(slab(P, .10, r.choice(['wood', 'wood_dark', 'wood_pale']), r.uniform(-.3, .2)))
+    vx = float(np.interp(zt0, S(np.zeros(60), np.linspace(0, 1, 60), 1)[:, 2], np.linspace(0, 1, 60))); a, b = S(0., vx, 1), S(0., 1., 1); ww = 5.5; ops = [dict(x=x, z=.42, w=.86, h=1.30, kind='arch') for x in (-1.95, -.65, .65, 1.95)]  # 艫の飾り窓: 板壁を窓の形に切り抜く
+    tr = wall(ww, ht_, .16, ops, 'wood') + join([K.window(.86, 1.30, 'arch', 'wood_pale', cell=.27).move(q['x'], -.08, .42) + frame(.86, 1.30, 'arch', .15, .16, 'gold').move(q['x'], -.16, .42) for q in ops]) + join([bar([x, -.14, 0], [x, -.14, ht_], .13, .14, 'wood_dark') for x in (-2.68, -1.3, 0, 1.3, 2.68)]) + join([box(ww + .5, .52, .16, .04, 'wood_pale').move(0, -.22, z) for z in (.0, ht_ - .14)]) + join([bar([x, -.05, -.62], [x, -.42, .02], .16, mat='wood_dark') for x in (-2.4, -.8, .8, 2.4)])
+    o.append(tr.rot('z', -90).rot('y', -math.degrees(math.atan2(a[0] - b[0], b[2] - a[2]))).move(a[0] - .10, 0, zt0))
+    for s in (-1, 1): o.append(slab(np.array([[[a[0] - .08, s * (ww / 2 - .1), zt0 - .2], [b[0] - .08, s * (ww / 2 - .1), 9.34]], [[a[0] - .02, s * a[1], zt0 - .2], [b[0] - .02, s * b[1], 9.34]]]), .12, 'wood_dark'))
     for s in (-1, 1): P = S(np.zeros(8), np.linspace(.02, .32, 8), s); Q = P * [1, 0, 1]; o.append(slab(np.stack([P, Q], 1), .10, 'wood_dark'))
     o.append(slab(np.array([[[X0 - .3, 0, .3], [X0 - 1.0, 0, 5.6]], [[X0 - 2.3, 0, .2], [X0 - 2.0, 0, 5.6]]]), .22, 'wood_dark')); o += [bar([X0 - .2, 0, z], [X0 - 2.0, 0, z], .30, .16, 'iron') for z in (1.3, 3., 4.6)]  # 舵
     # --- 梁と甲板 ---
@@ -78,10 +85,13 @@ def ship(gl, heel=-9., pitch=-4., sink=1.7, seed=3):
     def splint(p, d, s): return [bar(np.add(p, r.normal(0, .10, 3) * [1, 1, 0]), np.add(p, np.array(d) * r.uniform(.6, 1.5) * s + r.normal(0, .14, 3)), .10 * s, .05 * s, 'wood_pale') for _ in range(9)]
     fx = 9.5; fz = float(deck_z(.74)); fm = np.array([fx, 0, fz]); ft = fm + [-.5, 0, 17.]; o.append(spar(fm - [0, 0, 4], ft, .40, .16)); o += [lathe([(.42, z), (.50, z + .05), (.50, z + .25), (.42, z + .3)], 10, 'iron').move(fx, 0, fz) for z in (1.5, 5, 9)]
     cn = fm + [-.35, 0, 12.2]; o += [lathe([(.3, 0), (1.05, .10), (1.15, .9), (1.22, .95), (1.08, .95), (.98, .18), (.3, .12)], 14, 'wood').move(*cn)]  # 見張り台
-    yb = math.radians(-40); yd = np.array([math.sin(yb), math.cos(yb), 0]); yc = fm + [-.05, 0, 10.6]; o.append(tube(np.stack([yc - yd * 6.2 + [0, 0, .5], yc, yc + yd * 6.2 - [0, 0, .5]]), [.13, .21, .13], 8, 'wood_dark')); 
-    sail = tatter(K.cloth('curtain', 9.2, 3.6, 8.2, 'cloth_cream', .035, 0), 11, 1.02, .75); a0 = math.degrees(math.atan2(yd[1], yd[0])); o.append(sail.rot('y', 2.3).rot('z', a0).move(*(yc + [-.25, 0, -.15]))); 
+    yb = math.radians(-40); yd = np.array([math.sin(yb), math.cos(yb), 0]); nc = np.array([-yd[1], yd[0], 0]); nc = nc * np.sign(-nc[1]); yc = fm + [-.31, 0, 10.6] + nc * .46  # 帆桁と帆は帆柱の手前（全景の側 nc）へ
+    def hang(m, p, gap):  # 帆柱の軸から gap だけ手前に来るまで布を nc の向きへずらす
+        m = m.move(*p); ax_ = fm + (m.P[:, 2:3] - fm[2]) / 17. * np.array([-.5, 0, 0]); q = (m.P - ax_) * [1, 1, 0]; near = np.abs(q @ yd) < 1.0; k = gap - float((q[near] @ nc).min()); return m.move(*(nc * max(k, 0)))
+    o.append(tube(np.stack([yc - yd * 6.2 + [0, 0, .5], yc, yc + yd * 6.2 - [0, 0, .5]]), [.13, .21, .13], 8, 'wood_dark')); 
+    sail = tatter(K.cloth('curtain', 9.2, 3.6, 8.2, 'cloth_cream', .035, 0), 11, 1.02, .75); a0 = math.degrees(math.atan2(yd[1], yd[0])); o.append(hang(sail.rot('z', a0), yc + nc * .12 - [0, 0, .15], .36)); 
     for q in np.linspace(-.9, .9, 9): o.append(tube(yc + yd * 5.6 * q + np.array([0, 0, -.5 * q]) + np.array([[-.24, 0, -.2], [0, 0, .27], [.22, 0, 0], [0, 0, -.27], [-.24, 0, -.2]]), .035, 4, 'rope'))
-    o += [tube(np.stack([fm + [-.4, 0, 15.2] - yd * 3.4, fm + [-.4, 0, 15.3], fm + [-.4, 0, 15.1] + yd * 3.2]), [.08, .13, .08], 7, 'wood_dark'), tatter(K.cloth('curtain', 4.6, 1.8, 3., 'cloth_cream', .03, 1), 5, .75, 1.1).rot('z', a0).move(*(fm + [-.6, 0, 15.1])), decim(K.cloth('flag', 3.2, 1.6, 1., 'cloth_red', .03), .12).rot('z', 176).move(*(ft - [0, 0, 1.0]))]
+    yt = fm + [-.45, 0, 15.2] + nc * .30; o += [tube(np.stack([yt - yd * 3.4, yt + [0, 0, .1], yt + yd * 3.2 - [0, 0, .1]]), [.08, .13, .08], 7, 'wood_dark'), hang(tatter(K.cloth('curtain', 4.6, 1.8, 3., 'cloth_cream', .03, 1), 5, .75, 1.1).rot('z', a0), yt + nc * .1 - [0, 0, .1], .24), decim(K.cloth('flag', 3.2, 1.6, 1., 'cloth_red', .03), .12).rot('z', 176).move(*(ft - [0, 0, 1.0]))]
     mx = -1.; mz = float(deck_z(.475)); mm = np.array([mx, 0, mz]); br = mm + [.1, 0, 7.4]; o.append(spar(mm - [0, 0, 4], br, .48, .42, 9)); o += splint(br, [.1, -.2, 1.], 1.3)  # 折れた主柱
     eg = np.array([-10.5, -15.5]); eq = np.r_[eg, gl(*eg) + .35]; e = inv(eq); hd = br + [-.25, -.55, .35]; o.append(spar(hd, e, .42, .17, 9)); o += splint(hd, (hd - e) / np.linalg.norm(hd - e), 1.2)
     dd = (e - hd); dd /= np.linalg.norm(dd); q1 = hd + dd * 6.5; 

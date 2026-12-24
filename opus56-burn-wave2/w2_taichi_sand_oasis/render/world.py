@@ -60,8 +60,10 @@ def terrain_mesh(T, cam, at, fov, resx, q=3.0, rmax=26000., focus=None, mats=Non
     att = {}; m = ripple_mask(T, X, Y, Z, slope); geo = (1 - TR.smooth(.020, .036, np.broadcast_to(np.gradient(r)[:, None], X.shape))) * (1 - TR.smooth(.02, .035, r[:, None] * d))
     near = geo > 0
     if near.any(): Z[near] += ripple_h(X[near], Y[near]) * m[near] * geo[near]
+    fine = (1 - TR.smooth(.045, .085, np.broadcast_to(np.gradient(r)[:, None], X.shape))) * (1 - TR.smooth(.045, .085, r[:, None] * d)); q = fine > 0
+    if T.ground and q.any(): Z[q] += T.ground.tracks(X[q], Y[q]) * fine[q]
     att['rip'] = m * (1 - geo); att['slope'] = slope / 45.
-    for c in ('wet', 'salt', 'dep', 'slide', 'path', 'green', 'water'): att[c] = T.channel(c, X, Y)
+    for c in ('wet', 'salt', 'dep', 'slide', 'streak', 'path', 'green', 'water'): att[c] = T.channel(c, X, Y)
     att['rock'] = T.rock(X, Y, Z); att['rip'] *= 1 - att['rock']
     Z -= (X * X + Y * Y) / (2 * 6.371e6)  # 地球の丸み
     P = np.stack([X, Y, Z], -1); keep = None; me = grid_mesh(name, P, {k: v.ravel() for k, v in att.items()}, wrap=True, flip=True, )
@@ -102,25 +104,30 @@ def sand_material():
     def tile(scale, off, ang):
         mp = s.n('Mapping'); s.l(pos, mp.inputs[0]); mp.inputs['Rotation'].default_value = (0, 0, -WIND + ang); mp.inputs['Scale'].default_value = (scale, scale, scale); mp.inputs['Location'].default_value = (off, off * .37, 0); i = s.n('TexImage', image=rip, interpolation='Cubic'); s.l(mp.outputs[0], i.inputs[0]); return i.outputs[0]
     big = s.noise(pos, .035, 4); med = s.noise(pos, .35, 4); fine = s.noise(pos, 9., 3); grain = s.noise(pos, 900., 2, .7)
-    wet, salt, dep, slide, path, green = A('wet'), A('salt'), A('dep'), A('slide'), A('path'), A('green')
+    wet, salt, dep, slide, path, green, streak = A('wet'), A('salt'), A('dep'), A('slide'), A('path'), A('green'), A('streak')
     dry = s.mix(s.ramp(big, .35, .65), col(.775, .083, 71), col(.735, .092, 62)); dry = s.mix(s.math('MULTIPLY', s.ramp(med, .4, .7), .35), dry, col(.80, .070, 78))
-    dry = s.mix(s.math('MULTIPLY', s.ramp(slide, .0, 1.2), .35), dry, col(.81, .072, 74)); dry = s.mix(s.math('MULTIPLY', path, .30), dry, col(.70, .072, 66))
-    dry = s.mix(s.math('MULTIPLY', s.ramp(dep, .25, 1.1), .42), dry, col(.845, .058, 80))  # 風下に降り積もった細かい砂の堆積の筋
+    dry = s.mix(s.math('MULTIPLY', s.ramp(slide, .1, 1.7), .55), dry, col(.835, .066, 77)); tr = s.math('MULTIPLY', path, s.math('ADD', .55, s.math('MULTIPLY', s.ramp(s.noise(pos, 2.2, 3), .38, .62), .45))); dry = s.mix(s.math('MULTIPLY', streak, .30), dry, col(.70, .098, 60)); dry = s.mix(s.math('MULTIPLY', tr, .55), dry, col(.665, .070, 66))
+    dry = s.mix(s.math('MULTIPLY', s.ramp(dep, .25, 1.1), .42), dry, col(.84, .056, 80))  # 風下に降り積もった細かい砂の堆積の筋
     gc = s.mix(s.ramp(grain, .3, .7), col(.60, .09, 55), col(.90, .06, 85)); dry = s.mix(.16, dry, gc)
-    wn = s.math('ADD', wet, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .10)); w = s.ramp(wn, .10, .75); wc = s.mix(s.ramp(wn, .45, 1.0), col(.56, .080, 60), col(.40, .062, 56)); c = s.mix(w, dry, wc)
-    c = s.mix(s.math('MULTIPLY', s.ramp(s.math('ADD', salt, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .5)), .35, .95), .55), c, col(.90, .028, 82)); c = s.mix(s.math('MULTIPLY', green, .8), c, col(.50, .085, 118))
-    sx = s.n('SeparateXYZ'); s.l(pos, sx.inputs[0]); rn = s.noise(pos, .045, 5); band = s.n('TexWave', wave_type='BANDS', bands_direction='Z', wave_profile='SIN'); s.l(pos, band.inputs['Vector']); band.inputs['Scale'].default_value = .021; band.inputs['Distortion'].default_value = 3.0; band.inputs['Detail'].default_value = 3; band.inputs['Detail Scale'].default_value = .6
-    rc = s.mix(s.ramp(band.outputs[1], .25, .75), col(.60, .092, 38), col(.72, .078, 56)); rc = s.mix(s.math('MULTIPLY', s.ramp(rn, .55, .75), .7), rc, col(.50, .070, 25)); rc = s.mix(s.math('MULTIPLY', s.ramp(rn, .45, .25), .5), rc, col(.80, .055, 70)); c = s.mix(A('rock'), c, rc)
-    b = s.n('BsdfPrincipled'); s.l(c, b.inputs['Base Color']); s.set(b, 'Roughness', s.mix(s.ramp(wn, .55, 1.0), (.86, .86, .86), (.24, .24, .24))); s.set(b, 'Specular IOR Level', .35)
+    wn = s.math('ADD', wet, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .10)); w = s.ramp(wn, .10, .75); wc = s.mix(s.ramp(wn, .45, 1.0), col(.625, .088, 72), col(.49, .078, 70)); c = s.mix(w, dry, wc)
+    c = s.mix(s.math('MULTIPLY', s.ramp(s.math('ADD', salt, s.math('MULTIPLY', s.math('SUBTRACT', fine, .5), .45)), .12, .85), .72), c, col(.90, .028, 82)); c = s.mix(s.math('MULTIPLY', green, .8), c, col(.50, .085, 118))
+    sx = s.n('SeparateXYZ'); s.l(pos, sx.inputs[0]); rn = s.noise(pos, .045, 5)
+    # 岩の地層: sim/rock.py の硬さ hard(z) と同じ式で境を決める（硬い冠岩＝明るい崖、軟らかい層＝暗い棚）。都の台地は層が薄い
+    dc = s.n('VectorMath', operation='DISTANCE'); s.l(pos, dc.inputs[0]); dc.inputs[1].default_value = (*TR.CITY, 40.); per = s.math('ADD', 6.5, s.math('MULTIPLY', s.math('GREATER_THAN', dc.outputs['Value'], 520.), 10.5)); zz = s.math('ADD', sx.outputs[2], s.math('MULTIPLY', s.math('SUBTRACT', s.noise(pos, .012, 4), .5), s.math('MULTIPLY', per, .55))); t = s.math('ADD', s.math('DIVIDE', zz, per), s.math('MULTIPLY', .35, s.math('SINE', s.math('DIVIDE', s.math('MULTIPLY', zz, .357), per)))); f = s.math('FRACT', t); hd = s.math('MULTIPLY', s.ramp(f, .40, .60), s.math('SUBTRACT', 1., s.ramp(f, .93, 1.)))
+    def layer(k): wn1 = s.n('TexWhiteNoise', noise_dimensions='1D'); s.l(s.math('ADD', s.math('FLOOR', t), k), wn1.inputs['W']); return wn1.outputs['Value']
+    st = s.n('Mapping'); s.l(pos, st.inputs[0]); st.inputs['Scale'].default_value = (.13, .13, .011); vein = s.noise(st.outputs[0], 1., 4, .6); thin = s.noise(s.math('MULTIPLY', zz, .9), 1., 3, .6, dim='1D') if False else s.noise(st.outputs[0], 3.1, 3)
+    soft = s.mix(layer(.0), col(.575, .070, 42), col(.655, .066, 58)); cap = s.mix(layer(7.), col(.705, .080, 58), col(.785, .060, 74)); rc = s.mix(hd, soft, cap); rc = s.mix(s.math('MULTIPLY', s.ramp(rn, .56, .74), .45), rc, col(.60, .078, 40)); rc = s.mix(s.math('MULTIPLY', s.ramp(rn, .44, .27), .40), rc, col(.79, .055, 72))
+    crack = s.math('SUBTRACT', 1., s.ramp(s.math('ABSOLUTE', s.math('SUBTRACT', vein, .5)), .0, .035)); crk = s.math('MULTIPLY', crack, s.math('MULTIPLY', s.math('ADD', .35, s.math('MULTIPLY', hd, .65)), s.ramp(A('slope'), .7, 1.1))); rc = s.mix(s.math('MULTIPLY', crk, .55), rc, col(.44, .055, 38)); rc = s.mix(s.math('MULTIPLY', s.ramp(thin, .55, .72), .28), rc, col(.55, .062, 45)); c = s.mix(A('rock'), c, rc)
+    b = s.n('BsdfPrincipled'); s.l(c, b.inputs['Base Color']); s.set(b, 'Roughness', s.mix(s.ramp(wn, .70, 1.0), (.86, .86, .86), (.42, .42, .42))); s.set(b, 'Specular IOR Level', .35)
     try: s.set(b, 'Diffuse Roughness', .7)
     except KeyError: pass
     r1, r2 = tile(1 / 10.24, 0, 0), tile(.71 / 10.24, .3, .06); f = s.ramp(s.noise(pos, .11, 1), .42, .58); rh = s.math('ADD', s.math('MULTIPLY', r1, s.math('SUBTRACT', 1., f)), s.math('MULTIPLY', r2, s.math('MULTIPLY', f, 1.3)))
-    b1 = s.n('Bump'); s.set(b1, 'Height', rh); s.set(b1, 'Distance', .0124); s.set(b1, 'Strength', s.math('MULTIPLY', A('rip'), .95))
-    gr = s.math('ADD', s.math('MULTIPLY', grain, 1.0), s.math('MULTIPLY', fine, 2.0)); b2 = s.n('Bump'); s.set(b2, 'Height', gr); s.set(b2, 'Distance', .0011); s.set(b2, 'Strength', .5); s.l(b1.outputs[0], b2.inputs['Normal']); s.l(b2.outputs[0], b.inputs['Normal']); s.l(b.outputs[0], s.out.inputs[0]); return s.m
+    b1 = s.n('Bump'); s.set(b1, 'Height', rh); s.set(b1, 'Distance', .0124); s.set(b1, 'Strength', s.math('MULTIPLY', A('rip'), .95)); tb = s.n('Bump'); s.set(tb, 'Height', s.math('ADD', s.math('MULTIPLY', s.noise(pos, 5.2, 3), .6), s.math('MULTIPLY', s.noise(pos, 2.2, 2), 1.))); s.set(tb, 'Distance', .055); s.set(tb, 'Strength', s.math('MULTIPLY', path, .75)); s.l(b1.outputs[0], tb.inputs['Normal'])  # 踏み荒らされた面
+    gr = s.math('ADD', s.math('MULTIPLY', grain, 1.0), s.math('MULTIPLY', fine, 2.0)); b2 = s.n('Bump'); s.set(b2, 'Height', gr); s.set(b2, 'Distance', .0011); s.set(b2, 'Strength', .5); s.l(tb.outputs[0], b2.inputs['Normal']); s.l(b2.outputs[0], b.inputs['Normal']); s.l(b.outputs[0], s.out.inputs[0]); return s.m
 def water_material():
     s = N('water'); s.m.use_screen_refraction = False if hasattr(s.m, 'use_screen_refraction') else False
     lp = s.n('LightPath'); g = s.n('BsdfGlass', i_Color=col(.965, .022, 200), i_Roughness=.012, i_IOR=1.333); t = s.n('BsdfTransparent', i_Color=col(.93, .035, 195)); m = s.n('MixShader'); s.l(s.math('MAXIMUM', lp.outputs['Is Shadow Ray'], s.math('GREATER_THAN', lp.outputs['Diffuse Depth'], .5)), m.inputs[0]); s.l(g.outputs[0], m.inputs[1]); s.l(t.outputs[0], m.inputs[2])
-    s.l(m.outputs[0], s.out.inputs[0]); v = s.n('VolumeAbsorption', i_Color=col(.80, .105, 188), i_Density=.62); s.l(v.outputs[0], s.out.inputs[1]); return s.m
+    s.l(m.outputs[0], s.out.inputs[0]); v = s.n('VolumeAbsorption', i_Color=col(.80, .110, 190), i_Density=.34); s.l(v.outputs[0], s.out.inputs[1]); return s.m
 def sky(strength=1.0, sun=1.0):
     """空は OKLCH の色の階段（地平の杏色→桃→藤→青）。朝日は 80 度の低い太陽、色は暖色"""
     w = bpy.data.worlds.new('sky'); bpy.context.scene.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); n = lambda ty: t.nodes.new('ShaderNode' + ty); out = n('OutputWorld'); bg = n('Background'); t.links.new(bg.outputs[0], out.inputs[0])

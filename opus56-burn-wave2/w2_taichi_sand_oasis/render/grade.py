@@ -12,10 +12,13 @@ def ok2lin(o):
     return np.stack([4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.7076147010 * s], -1)
 def tone(c, exposure=1.0, contrast=1.06, sat=1.06, toe=.03, cool=.026):
     c = np.maximum(c * exposure, 1e-6); Y = c @ np.array([.2126, .7152, .0722], np.float32); T = Y * (1 + Y / 5.5 ** 2) / (1 + Y) * 1.32  # 広い肩
-    c = c * (T / Y)[..., None]; o = lin2ok(c.astype(np.float32)); L = o[..., 0]; L2 = np.clip(.5 + (L - .5) * contrast, 0, 2); L2 = np.where(L2 > .80, .80 + .185 * (1 - np.exp(-(L2 - .80) / .185)), L2); L2 = toe + L2 * (1 - toe)
+    c = c * (T / Y)[..., None]; o = lin2ok(c.astype(np.float32)); L = o[..., 0]; L2 = np.clip(.5 + (L - .5) * contrast, 0, 2); L2 = np.where(L2 > .74, .74 + .25 * (1 - np.exp(-(L2 - .74) / .25)), L2); L2 = toe + L2 * (1 - toe)
     C = np.hypot(o[..., 1], o[..., 2]); k = sat * np.clip((1.02 - L2) / .16, .30, 1); w = cool * np.clip((.66 - L2) / .26, 0, 1) * np.clip((L2 - .04) / .12, 0, 1); o2 = np.stack([L2, o[..., 1] * k + w * .30, o[..., 2] * k - w], -1)  # 影だけ青紫（OKLCH の色相 287 度あたり）へ寄せる
-    for _ in range(4):  # 色域の外は彩度だけ下げて戻す
-        r = ok2lin(o2); bad = (r.max(-1) > .985) | (r.min(-1) < .0008); o2[bad, 1:] *= .86
+    r = ok2lin(o2); bad = (r.max(-1) > .985) | (r.min(-1) < .0008)  # 色域の外は、収まる最大の彩度を二分探索で求めて連続に下げる（段を作らない）
+    if bad.any():
+        q = o2[bad]; lo = np.zeros(len(q), np.float32); hi = np.ones(len(q), np.float32)
+        for _ in range(9): m = (lo + hi) / 2; t = ok2lin(np.stack([q[:, 0], q[:, 1] * m, q[:, 2] * m], -1)); ok = (t.max(-1) <= .985) & (t.min(-1) >= .0008); lo = np.where(ok, m, lo); hi = np.where(ok, hi, m)
+        o2[bad, 1:] *= lo[:, None]
     return np.clip(ok2lin(o2), .0008, .985)
 def finish(c, seed=1):
     s = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055); r = np.random.default_rng(seed); u = np.clip(s * 255 + r.random(s.shape) - .5, 2, 252).round().astype(np.int16)

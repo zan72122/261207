@@ -20,7 +20,7 @@ class Patch:
     def weight(s, x, y):
         gx, gy = (x - s.x0) / s.dx, (y - s.y0) / s.dx; n, m = s.h.shape; d = np.minimum(np.minimum(gx, n - 1 - gx), np.minimum(gy, m - 1 - gy)) * s.dx; return smooth(0, s.fade, d)
 class Terrain:
-    def __init__(s, base, patches, rocks=(), stamps=()): s.base, s.patches, s.rocks, s.stamps = base, patches, list(rocks), list(stamps)
+    def __init__(s, base, patches, rocks=(), stamps=(), ground=None): s.ground = ground; s.base, s.patches, s.rocks, s.stamps = base, patches, list(rocks), list(stamps)
     def _h(s, x, y):
         top = np.zeros(x.shape, bool); W = [p.weight(x, y) for p in s.patches]; 
         cover = np.zeros(x.shape, bool)
@@ -38,7 +38,7 @@ class Terrain:
         for p in s.rocks:  # 岩: 砂の面に吹き寄せの増減を足し、岩肌が上に出る所は岩
             w = p.weight(x, y); m = w > 0
             if m.any(): gx, gy = (x[m] - p.x0) / p.dx, (y[m] - p.y0) / p.dx; z[m] = np.maximum(z[m] + w[m] * sample(p.ch['drift'], gx, gy), sample(p.h, gx, gy) * w[m] - 200 * (1 - w[m]))
-        return z
+        return s.ground.cut(x, y, z) if s.ground else z
     def rock(s, x, y, z):
         """岩が表に出ている度合い 0..1"""
         x, y, z = np.broadcast_arrays(np.atleast_1d(x).astype(float), np.atleast_1d(y).astype(float), np.atleast_1d(z).astype(float)); r = np.zeros(x.shape, np.float32)
@@ -58,12 +58,12 @@ class Terrain:
     def slope_deg(s, x, y, e=.5): return np.degrees(np.arccos(np.clip(s.normal(x, y, e)[..., 2], -1, 1)))
     def channel(s, name, x, y, default=0.):
         """湿り・堆積などの重ね合わせ（ある層にだけ存在する）"""
-        x = np.asarray(x, np.float64); y = np.asarray(y, np.float64); z = np.full(np.broadcast(x, y).shape, default, np.float32)
+        x = np.asarray(x, np.float64); y = np.asarray(y, np.float64); z = np.full(np.broadcast(x, y).shape, default, np.float32); b = getattr(s, 'bch', {}).get(name); z = z if b is None else np.broadcast_to(b(x, y), z.shape).astype(np.float32).copy()
         for p in s.patches:
             if name in p.ch:
                 w = p.weight(x, y); m = w > 0
                 if m.any(): a = p.ch[name]; k = p.h.shape[0] / a.shape[0]; z[m] = z[m] * (1 - w[m]) + w[m] * sample(a, (x[m] - p.x0) / (p.dx * k), (y[m] - p.y0) / (p.dx * k), cubic=False)
-        return z
+        return s.ground.channel(name, x, y, z) if s.ground else z
 # ---- 泉の形: 大円から小円を引いた三日月 ----
 R0, C0 = 34.0, (0.0, 0.0); R1, C1 = 29.0, (0.0, 12.5)
 def _wob(x, y): return .9 * np.sin(x * .19 + 1.3) * np.cos(y * .23 + .4) + .5 * np.sin(x * .41 + y * .33) + .25 * np.sin(x * .93 - y * .71 + 2.)
@@ -76,10 +76,11 @@ _T = None
 def load(force=False):
     global _T
     if _T is not None and not force: return _T
-    d3 = np.load(cache('dunes_L3.npz')); d4 = np.load(cache('dunes_L4.npz') if os.path.exists(cache('dunes_L4.npz')) else cache('dunes_L3.npz')); o = np.load(cache('layout.npz')); h3, h4 = d3['h'], d4['h']; dx3, dx4 = float(d3['dx']), float(d4['dx']); ox, oy = o['off3']; n3 = h3.shape[0]; n4 = h4.shape[0]
+    d3 = np.load(cache('dunes_L3.npz')); d4 = np.load(cache('dunes_L4.npz') if os.path.exists(cache('dunes_L4.npz')) else cache('dunes_L3.npz')); o = np.load(cache('layout.npz')); h3, h4 = d3['h'], d4['h']; dx3, dx4 = float(d3['dx']), float(d4['dx']); ox, oy = o['off3']; sk = np.load(cache('skin_L3.npz')) if os.path.exists(cache('skin_L3.npz')) else None; h3 = h3 if sk is None else sk['h']; n3 = h3.shape[0]; n4 = h4.shape[0]
     def base(x, y):
         r = np.hypot(x, y); a = sample(h3, x / dx3 + ox, y / dx3 + oy, wrap=True); g = smooth(2200, 6500, r)
         far = sample(h4, x / dx4 + n4 * .37, y / dx4 + n4 * .61, wrap=True); return (a * (1 - .25 * g) + 3.0 + g * (.72 * far - 20)).astype(np.float32)
+    bch = {} if sk is None else {k: (lambda x, y, a=sk[k]: sample(a, x / dx3 + ox, y / dx3 + oy, wrap=True, cubic=False) * smooth(6500, 2200, np.hypot(x, y))) for k in ('slide', 'streak')}  # 外海の滑落面と風の筋
     P = []
     for n in ('C', 'N2', 'N1', 'P'):
         f = cache(f'patch_{n}.npz')
@@ -96,7 +97,8 @@ def load(force=False):
     if os.path.exists(f):
         d = np.load(f)
         for q in d['S']: S.append((*q[:5], q[5], q[6], d[f'D{int(q[7])}'], q[8]))
-    _T = Terrain(base, P, R, S); return _T
+    from core.ground import Ground
+    _T = Terrain(base, P, R, S, Ground().load()); _T.bch = bch; return _T
 def visible(x, y, z, cam=(3., -61., 9.6), n=220):
     """全景カメラ（または cam）からその点が地形に隠れず見えるか（建物による隠れは見ない）。x,y,z は配列可"""
     T = load(); x, y, z = [np.atleast_1d(np.asarray(q, float)) for q in np.broadcast_arrays(x, y, z)]; t = np.linspace(.0, .995, n)[1:] ** 1.35; X = cam[0] + (x[:, None] - cam[0]) * t; Y = cam[1] + (y[:, None] - cam[1]) * t; Z = cam[2] + (z[:, None] - cam[2]) * t; return (T.height(X, Y) < Z).all(1)
