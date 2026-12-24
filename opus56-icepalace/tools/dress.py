@@ -113,8 +113,8 @@ for s in (1,-1):
 # --- パフ袖（肩から上腕。ギャザーの立体ひだ）
 for s_ in 'lr':
     a0=J[f'upperarm_{s_}']; a1=J[f'lowerarm_{s_}']; ax=a1-a0; L_=np.linalg.norm(ax); ax/=L_; sg=np.sign(a0[0]); up=np.array([0,1.,0]); e1=up-ax*(ax@up); e1/=np.linalg.norm(e1); e2=np.cross(ax,e1); nu,nv_=200,30; U=np.arange(nu)/nu*2*np.pi; V=np.linspace(0,1,nv_)
-    st=-.052; Ls=.180; prof=np.interp(V,[0,.08,.22,.42,.62,.80,.93,1],[.030,.060,.0835,.0915,.0885,.073,.053,.0465]); prof=np.convolve(np.pad(prof,2,'edge'),np.ones(5)/5,'valid'); prof[-1]=.0455; prof[0]=.026
-    gath=np.sin(U*17+1.1*np.sin(U*3))[None]*(.0040*np.exp(-((V-.02)/.22)**2)+.0068*np.exp(-((V-.98)/.30)**2))[:,None]+np.sin(U*7+1.7)[None]*(.0042*np.sin(np.pi*V))[:,None]; gath*=np.clip((1-V)/.10,0,1)[:,None]
+    st=-.052; Ls=.180; prof=np.interp(V,[0,.08,.20,.32,.46,.64,.80,.93,1],[.030,.050,.0630,.0800,.0915,.0890,.073,.053,.0465]); prof=np.convolve(np.pad(prof,2,'edge'),np.ones(5)/5,'valid'); prof[-1]=.0455; prof[0]=.026
+    gath=np.sin(U*17+1.1*np.sin(U*3))[None]*(.0052*np.exp(-((V-.20)/.17)**2)+.0068*np.exp(-((V-.98)/.30)**2))[:,None]+np.sin(U*7+1.7)[None]*(.0042*np.sin(np.pi*V))[:,None]; gath*=np.clip((1-V)/.10,0,1)[:,None]
     R=prof[:,None]+gath; topb=(.012*np.sin(np.pi*V)[:,None]*np.clip(np.cos(U),0,1)[None]); R=R+topb
     P_=a0+ax*(st+Ls*V)[:,None,None]+(e1[None,None]*(np.cos(U)[None]*R*1.0)[...,None]+e2[None,None]*(np.sin(U)[None]*R*.96)[...,None]); 
     # 袖ぐり: 袖が肌とボディスから最後に出てくる線を求め、袖をそこから始めて、くるみの細い縁どりを回す（布が肌へ刺さった生の切り口に見せない）
