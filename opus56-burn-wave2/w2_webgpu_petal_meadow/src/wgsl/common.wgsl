@@ -11,6 +11,7 @@ struct Globals {
   res: vec4f,      // 幅, 高さ, 花びらの最小画素, デバッグ
   princess: vec4f, // 足元 xyz, 表示 0/1
   dep: vec4f,      // 堆積格子の原点 xz, 1マス, 分割数
+  sh3: mat4x4f,    // 丘陵全体の粗い影
 };
 struct Species { cin: vec4f, cout: vec4f, core: vec4f, shape: vec4f, stem: vec4f }; // shape: 花弁数,長さ,幅,すぼまり / stem: 高さ,型,葉,頭の傾き
 struct Parcel { a: vec4f, s: vec4f }; // a: 角度,畝幅,畝間,ずれ / s: 種1,種2,種3,種の数
@@ -64,6 +65,8 @@ fn inA(p: vec2f) -> f32 { return 1.0 - smoothstep(960.0, 1015.0, max(abs(p.x), a
 fn uvA(p: vec2f) -> vec2f { return (p + 1024.0) / 2048.0; }
 
 // ---- 花の分布規則：地面の色付けと個体配置が同じ関数を引くので、遠景の色と近景の花が一致する
+fn rvZ(x: f32) -> f32 { return -262.0 + 26.0 * sin(x / 135.0) + 11.0 * sin(x / 47.0 + 1.3); } // 川の中心と半幅（terrain.js と同じ式）
+fn rvH(x: f32) -> f32 { return mix(5.2 + 1.6 * sin(x / 61.0 + 0.4), 34.0, smoothstep(700.0, 1080.0, abs(x))); }
 struct Cover { sp: u32, dens: f32, grass: f32, road: f32, allow: f32, wet: f32, ao: f32, shelter: f32, sunv: f32, parcel: f32, tint: f32, sp2: u32, mix2: f32 };
 fn wild(p: vec2f, wet: f32) -> vec4f { // x=種 y=密度 z=次点の種 w=次点の割合
   let w = tn(p / 23.0).xy - 0.5; let q = p + w * 30.0; let a = tn(q / 58.0 + 7.3); let b = tn(rot2(q, 0.7) / 41.0 + 21.1); let c = tn(rot2(q, -0.4) / 260.0 + 3.7);
@@ -74,7 +77,7 @@ fn wild(p: vec2f, wet: f32) -> vec4f { // x=種 y=密度 z=次点の種 w=次点
   s[4] += f3.x; s[7] += f3.x; s[2] += f3.y; s[3] += f3.y * 0.8; s[5] += f3.y; s[6] += f3.z; s[0] += f3.z * 0.9 + 0.12 * f3.x; s[1] += f3.z * 0.7;
   var id = array<u32, 8>(1u, 2u, 3u, 4u, 7u, 8u, 9u, 11u); var m = -1.0; var k = 0u; var m2 = -1.0; var k2 = 0u;
   for (var i = 0u; i < 8u; i++) { if (s[i] > m) { m2 = m; k2 = k; m = s[i]; k = i; } else if (s[i] > m2) { m2 = s[i]; k2 = i; } }
-  let clump = tn(q / 9.0 + 2.0).x; return vec4f(f32(id[k]), smoothstep(0.62 - 0.24 * near, 1.00 - 0.46 * near, m) * mix(0.45, 1.0, smoothstep(0.30, 0.62, clump)), f32(id[k2]), 0.5 * smoothstep(0.12, 0.0, m - m2));
+  let clump = tn(q / 9.0 + 2.0).x; return vec4f(f32(id[k]), max(smoothstep(0.62 - 0.24 * near, 1.00 - 0.46 * near, m), 0.085 * smoothstep(0.35, 0.65, b.x + 0.3 * (clump - 0.5))) * mix(0.45, 1.0, smoothstep(0.30, 0.62, clump)), f32(id[k2]), 0.5 * smoothstep(0.12, 0.0, m - m2));
 }
 // 遠域の畑：升目を歪ませ、半分弱を畝つきの花畑にする
 fn farParcel(p: vec2f) -> vec4f { // x=種(0=野) y=密度 z=畝 w=境界距離
@@ -85,17 +88,19 @@ fn farParcel(p: vec2f) -> vec4f { // x=種(0=野) y=密度 z=畝 w=境界距離
   return vec4f(f32(sp), smoothstep(0.0, 4.0, e) * smoothstep(0.02, 0.12, min(fract(r), 1.0 - fract(r))), fract(r), e);
 }
 fn cover(p: vec2f) -> Cover {
-  var o: Cover; let e = max(abs(p.x), abs(p.y));
+  var o: Cover; let e = max(abs(p.x), abs(p.y)); let bn = 9.0 * (tn(p / 17.0 + 5.0).x - 0.5); let kB = smoothstep(880.0, 1000.0, e); // kB：近域と遠域の境へ向けて、同じ元の値へ寄せる
   if (e < 1000.0) {
     let uv = uvA(p); let a = textureSampleLevel(f0T, smpC, uv, 0.0); let b = textureSampleLevel(f1T, smpC, uv, 0.0); let c = textureSampleLevel(f2T, smpC, uv, 0.0);
     let pid = u32(textureLoad(f0T, vec2i(uv * 1024.0), 0).x * 255.0 + 0.5);
-    o.road = a.w * 16.0 - 1.0; o.tint = a.z; o.allow = b.x; o.wet = b.y; o.ao = b.z; o.shelter = b.w; o.sunv = c.x; o.parcel = f32(pid);
+    o.road = a.w * 16.0 - 1.0 + 3.5 * smoothstep(955.0, 1000.0, e); o.tint = mix(a.z, tn(p / 40.0).x, kB); o.allow = b.x; o.wet = b.y; o.ao = mix(b.z, 1.0, kB); o.shelter = b.w * (1.0 - kB); o.sunv = mix(c.x, 1.0, kB); o.parcel = f32(pid);
     let clr = smoothstep(0.30, 0.86, o.allow) * smoothstep(0.0, 1.1, o.road);
-    if (pid > 0u) { let P = PARC[pid]; let r = rot2(p, P.a.x).x / P.a.y + P.a.w; let row = i32(floor(r)); let n = max(1, i32(P.s.w)); let k = ((row % n) + n) % n; let f = fract(r); o.sp = u32(P.s[k]); o.dens = a.y * smoothstep(0.0, 0.10, min(f, 1.0 - f) - P.a.z * 0.5) * clr * 1.35; o.grass = mix(0.55, 0.22, a.y) * clr; o.sp2 = o.sp; o.mix2 = 0.0; }
-    else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * clr * mix(0.75, 1.0, o.sunv); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = clr; }
+    let ed = min((a.y - 0.5) * 16.0 + (tn(p / 1.9 + 11.0).x - 0.5) * 0.7, 988.0 + bn - e); if (pid == 0u || ed <= 0.0) { o.parcel = 0.0; }
+    if (o.parcel > 0.5) { let ef = smoothstep(0.0, 1.5, ed); let P = PARC[pid]; let r = rot2(p, P.a.x).x / P.a.y + P.a.w; let row = i32(floor(r)); let n = max(1, i32(P.s.w)); let k = ((row % n) + n) % n; let f = fract(r); o.sp = u32(P.s[k]); o.dens = ef * smoothstep(0.0, 0.10, min(f, 1.0 - f) - P.a.z * 0.5) * clr * 1.35; o.grass = mix(0.80, 0.22, ef) * clr; o.sp2 = o.sp; o.mix2 = 0.0; }
+    else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * clr * mix(0.75, 1.0, o.sunv) * mix(1.0, smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y), smoothstep(940.0, 1000.0, e)); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = clr; }
   } else {
-    let alt = smoothstep(130.0, 250.0, textureLoad(hB, clamp(vec2i((p + 8192.0) / 32.0), vec2i(0), vec2i(511)), 0).x + 60.0 * (tn(p / 90.0).z - 0.5)); o.road = 16.0; o.tint = tn(p / 40.0).x; o.allow = 1.0; o.wet = 0.0; o.ao = 1.0; o.shelter = 0.0; o.sunv = 1.0; let f = farParcel(p);
-    if (f.x > 0.5) { o.sp = u32(f.x); o.dens = f.y; o.parcel = 255.0; o.grass = 0.4; o.sp2 = o.sp; o.mix2 = 0.0; } else { let w = wild(p, 0.0); o.sp = u32(w.x); o.dens = w.y * smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = 1.0; } o.dens *= 1.0 - alt; if (abs(p.x) < 3200.0) { let rz = -262.0 + 26.0 * sin(p.x / 135.0) + 11.0 * sin(p.x / 47.0 + 1.3); let rd = abs(p.y - rz); let k = smoothstep(36.0, 46.0, rd); o.dens *= k; o.grass *= k; o.wet = 1.0 - smoothstep(34.0, 60.0, rd); }
+    let alt = smoothstep(130.0, 250.0, textureLoad(hB, clamp(vec2i((p + 8192.0) / 32.0), vec2i(0), vec2i(511)), 0).x + 60.0 * (tn(p / 90.0).z - 0.5)); o.road = 16.0; o.tint = tn(p / 40.0).x; o.allow = 1.0; o.wet = 0.0; o.ao = 1.0; o.shelter = 0.0; o.sunv = 1.0; var f = farParcel(p); let fe = min(f.w, e - 1012.0 - bn); f.y *= smoothstep(0.0, 4.0, fe); if (fe <= 0.0) { f.x = 0.0; }
+    let dr = select(1000.0, abs(p.y - rvZ(p.x)) - rvH(p.x), abs(p.x) < 3200.0); o.wet = 1.0 - smoothstep(0.0, 26.0, dr); o.allow = smoothstep(-0.6, 1.2, dr); let clr = smoothstep(0.30, 0.86, o.allow);
+    if (f.x > 0.5) { o.sp = u32(f.x); o.dens = f.y; o.parcel = 255.0; o.grass = 0.4; o.sp2 = o.sp; o.mix2 = 0.0; } else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = 1.0; } o.dens *= (1.0 - alt) * clr; o.grass *= clr;
   }
   return o;
 }
@@ -116,6 +121,7 @@ fn shadowAt(wp: vec3f, n: vec3f, lv: i32) -> f32 {
   if (lv <= 0) { let a = (G.sh0 * vec4f(wp + n * 0.008, 1.0)).xyz; if (max(abs(a.x), abs(a.y)) < 0.98 && a.z > 0.0 && a.z < 1.0) { let u = a.xy * vec2f(0.5, -0.5) + 0.5; var s = 1.0; s = min(s, shadowTap(u, a.z + 0.0004, 0, 1.6)); let b1 = (G.sh1 * vec4f(wp + n * 0.10, 1.0)).xyz; if (max(abs(b1.x), abs(b1.y)) < 0.98) { s = min(s, shadowTap(b1.xy * vec2f(0.5, -0.5) + 0.5, b1.z + 0.0005, 1, 1.2)); } return s; } }
   let b = (G.sh1 * vec4f(wp + n * 0.12, 1.0)).xyz; if (max(abs(b.x), abs(b.y)) < 0.98 && b.z > 0.0 && b.z < 1.0) { return shadowTap(b.xy * vec2f(0.5, -0.5) + 0.5, b.z + 0.0005, 1, 1.2); }
   let c = (G.sh2 * vec4f(wp + n * 0.30, 1.0)).xyz; if (max(abs(c.x), abs(c.y)) < 0.98 && c.z > 0.0 && c.z < 1.0) { return shadowTap(c.xy * vec2f(0.5, -0.5) + 0.5, c.z + 0.0006, 2, 1.0); }
+  let w = (G.sh3 * vec4f(wp + n * 1.1, 1.0)).xyz; if (max(abs(w.x), abs(w.y)) < 0.98 && w.z > 0.0 && w.z < 1.0) { return shadowTap(w.xy * vec2f(0.5, -0.5) + 0.5, w.z + 0.0005, 3, 0.8); }
   return 1.0;
 }
 fn cloudShade(p: vec2f) -> f32 { let n = tn((p + vec2f(G.scroll.w, G.scroll.w * 0.3)) / 330.0).z * 0.7 + tn((p + vec2f(G.scroll.w * 1.1, 0.0)) / 120.0 + 5.0).x * 0.3; return mix(0.62, 1.0, smoothstep(0.34, 0.56, n + 0.35 * exp(-dot(p, p) / 5000.0))); }

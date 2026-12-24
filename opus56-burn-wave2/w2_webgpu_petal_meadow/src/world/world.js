@@ -26,7 +26,20 @@ export class World {
     const t0 = Date.now(); this.prepare(); this.tTerrain = Date.now() - t0;
     for (const { z, c } of this._z) { const n0 = this.instances.length, s0 = this.structures.length, t = Date.now(); if (z.build) z.build(c); this.zoneStats[z.id] = { instances: this.instances.length - n0, structures: this.structures.length - s0, ms: Date.now() - t }; }
     this.F = bakeFields(this, this.T); // build 中に増えた空き地・道・畑を反映
+    this.unifySem();
     return this;
+  }
+  // 意味マップの書き方を統一する：基準点と軸はすべて世界座標、灯の反応点は光る部品の中心、地面の下の反応点は持ち上げる
+  unifySem() {
+    const by = new Map(), r3 = (a) => a.map((v) => Math.round(v * 100) / 100), L = this.kit.list; for (const i of this.instances) if (i.sid) (by.get(i.sid) || by.set(i.sid, []).get(i.sid)).push(i);
+    const glow = (p) => { if (p.glow !== undefined) return p.glow; const m = p.lods[0], s = [0, 0, 0]; let n = 0; for (let k = 0; k < m.X.length; k++) if (((m.X[k] >>> 18) & 255) > 0) { for (let q = 0; q < 3; q++) s[q] += m.P[k * 3 + q]; n++; } return (p.glow = n ? s.map((v) => v / n) : null); };
+    for (const e of this.sem) {
+      const q = Q.yaw(e.yaw || 0), [w, h, d] = e.bounds, at = (x, y, z) => r3(V.add(e.position, Q.rot(q, [x, y, z]))), m = e.movable;
+      if (m) { const M = { ...m }; if (typeof m.pivot === 'string') { const k = m.pivot; if (k === 'side') { M.pivot = at(-w / 2, 0, 0); if (m.kind === 'shutter') M.pivots = [M.pivot, at(w / 2, 0, 0)]; if (m.kind === 'slide') M.pivot = at(0, 0, 0); } else M.pivot = k === 'back' ? at(0, h / 2, -d / 2) : k === 'top' ? at(0, h / 2, 0) : at(0, 0, 0); }
+        if (m.axis && m.axis.filter((v) => Math.abs(v) > 1e-6).length === 1 && Math.abs(m.axis[1]) < 1e-6 && m.space !== 'world') M.axis = Q.rot(q, m.axis).map((v) => Math.round(v * 1000) / 1000); M.space = 'world'; e.movable = M; }
+      if (e.interact) { if (e.type === 'lamp') { let b = null; for (const i of by.get(e.id) || []) { const g = glow(L[i.prefab]); if (g) { const p = V.add(i.pos, Q.rot(i.quat, g.map((v, k) => v * i.scale[k]))); if (!b || p[1] > b[1]) b = p; } } if (b) e.interact.point = r3(b); }
+        const p = e.interact.point, g = this.T.heightAt(p[0], p[2]); if (p[1] < g) p[1] = Math.round((g + 0.5) * 100) / 100; }
+    }
   }
   // 1個の部品を置く。pos 必須。yaw か quat、scale は数か [x,y,z]。tintA/tintB は [L,C,H]
   place(zone, name, o) {
@@ -39,7 +52,7 @@ export class World {
     if (!o.id || this._ids.has(o.id)) throw new Error('構造物IDが空か重複: ' + o.id); this._ids.add(o.id);
     this.structures.push(o.id); const r3 = (a) => a.map((v) => Math.round(v * 100) / 100);
     const col = o.collision || { shape: 'box', center: o.position, size: o.bounds, yaw: o.yaw || 0 };
-    this.sem.push({ id: o.id, type: o.type, zone, label: o.label || undefined, position: r3(o.position), bounds: r3(o.bounds), yaw: Math.round((o.yaw || 0) * 1000) / 1000, movable: o.movable || null, interact: o.interact ? { ...o.interact, point: r3(o.interact.point) } : null, collision: { ...col, center: r3(col.center), size: r3(col.size) } });
+    this.sem.push({ id: o.id, type: o.type, zone, label: o.label || undefined, position: r3(o.position), bounds: r3(o.bounds), yaw: Math.round((o.yaw || 0) * 1000) / 1000, movable: o.movable || null, interact: o.interact ? { ...o.interact, point: r3(o.interact.point) } : null, collision: { ...col, yaw: Math.round((col.yaw || 0) * 1000) / 1000, center: r3(col.center), size: r3(col.size), ...(col.parts ? { parts: col.parts.map((p) => ({ ...p, center: r3(p.center), size: r3(p.size), yaw: Math.round((p.yaw || 0) * 1000) / 1000 })) } : {}) } });
     return o.id;
   }
 }
@@ -48,6 +61,6 @@ export class Group {
   constructor(w, zone, { pos, yaw = 0, scale = 1, sid = null }) { this.w = w; this.zone = zone; this.pos = pos; this.yaw = yaw; this.q = Q.yaw(yaw); this.s = scale; this.sid = sid; }
   toWorld(p) { return V.add(this.pos, Q.rot(this.q, V.mul(p, this.s))); }
   place(name, o) { const s = o.scale == null ? [1, 1, 1] : Array.isArray(o.scale) ? o.scale : [o.scale, o.scale, o.scale]; this.w.place(this.zone, name, { sid: this.sid, ...o, pos: this.toWorld(o.pos), quat: Q.mul(this.q, o.quat || Q.yaw(o.yaw || 0)), yaw: undefined, scale: s.map((v) => v * this.s) }); }
-  struct(o) { const c = o.collision; return this.w.struct(this.zone, { ...o, position: this.toWorld(o.position), yaw: (o.yaw || 0) + this.yaw, bounds: o.bounds.map((v) => v * this.s), interact: o.interact ? { ...o.interact, point: this.toWorld(o.interact.point) } : null, collision: c ? { ...c, center: this.toWorld(c.center), size: c.size.map((v) => v * this.s), yaw: (c.yaw || 0) + this.yaw } : undefined }); }
+  struct(o) { const c = o.collision; return this.w.struct(this.zone, { ...o, position: this.toWorld(o.position), yaw: (o.yaw || 0) + this.yaw, bounds: o.bounds.map((v) => v * this.s), interact: o.interact ? { ...o.interact, point: this.toWorld(o.interact.point) } : null, collision: c ? { ...c, center: this.toWorld(c.center), size: c.size.map((v) => v * this.s), yaw: (c.yaw || 0) + this.yaw, ...(c.parts ? { parts: c.parts.map((p) => ({ ...p, center: this.toWorld(p.center), size: p.size.map((v) => v * this.s), yaw: (p.yaw || 0) + this.yaw })) } : {}) } : undefined }); }
   sub({ pos, yaw = 0, scale = 1, sid = this.sid }) { return new Group(this.w, this.zone, { pos: this.toWorld(pos), yaw: this.yaw + yaw, scale: this.s * scale, sid }); }
 }

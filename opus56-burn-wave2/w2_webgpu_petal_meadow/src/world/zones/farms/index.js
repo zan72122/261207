@@ -9,8 +9,10 @@ import { defineFarm } from './parts_farm.js';
 import { defineSmall } from './parts_small.js';
 import { buildSites } from './sites.js';
 import { buildLand } from './land.js';
+import { defineEast } from './parts_east.js';
+import { layoutEast, buildEast } from './east.js';
 const st = {};
-export const zone = { id: 'farms', layout(c) { layout(c, st); }, build(c) { defineArch(c.kit); defineMills(c.kit); defineFarm(c.kit); defineSmall(c.kit); const t = tools(c); buildSites(c, st, t); buildLand(c, st, t); } };
+export const zone = { id: 'farms', layout(c) { layout(c, st); layoutEast(c, st); }, build(c) { defineArch(c.kit); defineMills(c.kit); defineFarm(c.kit); defineSmall(c.kit); defineEast(c.kit); const t = tools(c); buildSites(c, st, t); buildLand(c, st, t); buildEast(c, st, t); } };
 // 地面に沿わせて置く道具一式。busy は大きな物の占有円（木や小物が重ならないように使う）
 function tools(c) {
   const busy = [], r = c.rng, tilt = (x, z, yaw, k = 1) => { const n = c.n(x, z); return Q.mul(Q.fromTo([0, 1, 0], V.norm(V.lerp([0, 1, 0], n, k))), Q.yaw(yaw)); };

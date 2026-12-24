@@ -38,7 +38,16 @@ export function defineArch(kit) {
   kit.define('sack', (m, d) => { m.set({ mat: 'cloth', color: [0.80, 0.045, 80] }); m.in(0, 0.26, 0, {}, () => m.blob([0.24, 0.30, 0.2], [6, 9, 14][d], [4, 6, 9][d], 0.14, 3)); m.lathe([[0.07, 0.5], [0.05, 0.56], [0.11, 0.66]], [5, 7, 10][d]); });
 }
 // 屋根は寸法ごとに部品を作る（同寸の家は同じ部品を共有＝インスタンス化）。tintA=瓦、tintB=妻壁
+// 軒裏：屋根の裏板・垂木・鼻隠し。下から見上げた時に瓦の前縁が裏へ出るのを隠す
+function soffit(m, w, d, h, { over, curve, off }, t) {
+  const half = d / 2 + over, sl = (h * half) / (d / 2), y0 = h - sl, l = Math.hypot(sl, half), ny = half / l, nz = sl / l, X = w / 2 + over - 0.03, tw = (over + 0.05) / half, P = (u, k = 0) => [y0 + sl * u - curve * Math.sin(Math.PI * u) * h - ny * (off + k), half * (1 - u) - nz * (off + k)];
+  const q = (s, x0, x1, u0, u1) => { const a = P(u0), b = P(u1); m.face([[x0, a[0], s * a[1]], [x1, a[0], s * a[1]], [x1, b[0], s * b[1]], [x0, b[0], s * b[1]]]); };
+  m.set({ mat: 'wood', color: [0.74, 0.045, 70], tint: 0, ao: 0.82 }); for (const s of [-1, 1]) { q(s, -X, X, 0.004, tw); const n = curve ? 4 : 1; for (let i = 0; i < n; i++) for (const e of [-1, 1]) q(s, e > 0 ? w / 2 - 0.05 : -X, e > 0 ? X : -w / 2 + 0.05, tw + ((1 - tw) * i) / n, tw + ((0.998 - tw) * (i + 1)) / n);
+    if (!t) continue; m.set({ color: [0.60, 0.055, 60] }); if (t === 2) { const k = Math.round((X * 2) / 0.7); for (let i = 0; i <= k; i++) { const x = -X + 0.06 + ((X * 2 - 0.12) * i) / k, a = P(0.012, 0.045), b = P(tw, 0.045); m.tube([[x, a[0], s * a[1]], [x, b[0], s * b[1]]], () => 0.045, 4, { cap: true }); } } const f = P(0, 0.02); m.in(0, f[0] - 0.05, s * (f[1] + 0.012), {}, () => m.box(X * 2 + 0.03, 0.12, 0.03)); m.set({ color: [0.74, 0.045, 70] }); }
+  m.set({ ao: 1 });
+}
 function roofPrefab(kit, w, d, h, kind) { const q = (v) => Math.round(v * 4) / 4; w = q(w); d = q(d); h = q(h); const n = `roof_${kind}_${w}_${d}_${h}`; return kit.define(n, (m, t) => { m.set({ mat: 'plaster', color: [0.97, 0.01, 80], tint: 2 }); m.push().at(0, 0, 0, { yaw: Math.PI / 2 }); m.extrude([[-d / 2, 0], [d / 2, 0], [0, h]], w); m.pop(); if (kind === 'thatch') { m.set({ mat: 'thatch', color: [0.98, 0.01, 80], tint: 1 }); m.gable(w, d, h, { over: 0.45, thick: 0.26, rows: [2, 4, 7][t], cols: [2, 9, 26][t], curve: 0.05, shape: 'round', jitter: 0.05 }); } else { m.set({ mat: 'tile', color: [0.98, 0.01, 40], tint: 1 }); m.gable(w, d, h, { over: 0.4, thick: 0.09, rows: [2, 5, 11][t], cols: [2, Math.round(w * 1.1), Math.round(w * 3)][t], shape: t ? 'round' : 'flat', jitter: 0.02 }); }
+    soffit(m, w, d, h, kind === 'thatch' ? { over: 0.45, curve: 0.05, off: 0.088 } : { over: 0.4, curve: 0, off: 0.052 }, t);
     m.set({ mat: 'tile', color: [0.90, 0.015, 40], tint: 1 }); m.tube(Array.from({ length: 5 }, (_, i) => [lerp(-w / 2 - 0.42, w / 2 + 0.42, i / 4), h + 0.06, 0]), 0.13, [3, 5, 8][t]); if (t) { m.set({ mat: 'wood', color: [0.93, 0.02, 80], tint: 0 }); m.set({ color: [0.62, 0.05, 60] }); for (const s of [-1, 1]) for (const z of [-1, 1]) m.sweep([[s * (w / 2 + 0.4), h + 0.02, 0], [s * (w / 2 + 0.4), -0.42 * (h / (d / 2)) + 0.02, z * (d / 2 + 0.42)]], [[-0.035, -0.1], [0.035, -0.1], [0.035, 0.08], [-0.035, 0.08]], { up: [1, 0, 0] }); } }, { px: [80, 22] }); }
 // 家を1軒建てる。c=区画の文脈、o={id,x,z,yaw(正面+z の向き),w,d,floors,style:'timber'|'plaster'|'stone',roof:'tile'|'thatch',rng,type,wing}
 // 戻り値：{group,h(軒高),top(棟高),front:正面の足元の世界座標}

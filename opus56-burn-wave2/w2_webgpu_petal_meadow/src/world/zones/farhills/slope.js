@@ -4,12 +4,12 @@ import { F } from './parts.js';
 import { ID, obj, put, band, level, offset, along, resample, yawTo, tilt } from './util.js';
 import { LEAF, BLOOM, AUTUMN, FLW, tree, hedge, stoneWall, landmarkTree, roadAt } from './settle.js';
 // 主の道：水盤から西へ回り、南面と東面を巻いて頂の石垣の切れ目へ。頂の区画（半径25m）の手前で止める
-const MAIN = [[15, 119], [-8, 107], [-34, 91], [-56, 72], [-61, 52], [-48, 39], [-30, 36], [-12, 38], [6, 37], [22, 32], [34, 20], [39, 6], [36, -6], [30, -12.6], [24.6, -14.6]];
-const EAST = [[79, 141], [92, 112], [98, 84], [92, 60], [81, 38], [76, 14], [68, -4], [58, -10], [50, 0], [43, 8], [39, 6]];
+const MAIN = [[14.5, 121], [-8, 107], [-34, 91], [-56, 72], [-61, 52], [-48, 39], [-30, 36], [-12, 38], [6, 37], [22, 32], [34, 20], [39, 6], [36, -6], [30, -12.6], [24.6, -14.6]];
+const FOOT = [[62, 186], [66, 171], [70.5, 159], [72, 147], [77, 136], [86, 124], [92, 112]], EAST = [[92, 112], [98, 84], [92, 60], [81, 38], [76, 14], [68, -4], [58, -10], [50, 0], [43, 8], [39, 6]];
 const PM = spline(MAIN, 8), PE = spline(EAST, 8), LOOK = [1.5, 41.2], SEAT = [63, -19], CART = [24.5, 33.6];
 export function planSlope(c) {
   for (const P of [PM, PE]) for (const [x, z] of resample(P, 2.1)) if (Math.hypot(x, z) > 32 && Math.hypot(x, z) < 82) c.flat(x, z, 0.2, 3.9); c.flat(...CART, 1.7, 4.4); // 狭い切り込みで道の棚をつける
-  c.flat(...LOOK, 1.7, 4.2); c.flat(...SEAT, 2.4, 6); c.road(PM, 1.7); c.road(PE, 1.5); c.clearRound(...LOOK, 1.9); c.clearRound(...SEAT, 2.2); c.clearRound(...CART, 2.3);
+  c.flat(...LOOK, 1.7, 4.2); c.flat(...SEAT, 2.4, 6); c.road(PM, 1.7); c.road(PE, 1.7); c.road(FOOT, 2.2); c.road([[70.5, 159], [76, 159], [80.6, 155.4]], 1.8); c.clearRound(...LOOK, 1.9); c.clearRound(...SEAT, 2.2); c.clearRound(...CART, 2.3);
 }
 export function buildSlope(c) {
   const r = c.rng, B = [BLOOM[0], BLOOM[2], BLOOM[1]], mound = (x, z, s, col) => { if (roadAt(c, x, z) > 0.35 + s) put(c, F + 'mound', x, z, { scale: s * r.range(0.85, 1.15), yaw: r() * TAU, tintA: col || r.pick(FLW) }); };

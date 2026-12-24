@@ -1,6 +1,7 @@
 // 目玉1：石のアーチ橋。三つのアーチを本当に抜き、下を水が通る。原点＝橋の中央の水面、z が道の向き
 import { by, bar, prism, lamp, ID, fluff } from './util.js';
 import { RNG, Q, lerp, clamp } from '../../../core/math.js';
+import { wet } from './details.js';
 export const BR = { x: 10, HL: 15, W: 2.35, yE: 1.0, yM: 3.35 };
 export const deckY = (s) => BR.yE + (BR.yM - BR.yE) * 0.5 * (1 + Math.cos((Math.PI * clamp(s, -BR.HL, BR.HL)) / BR.HL));
 const ARCH = [{ c: 0, h: 2.8, y0: 0.25, y1: 2.38 }, { c: -5.9, h: 2.0, y0: 0.25, y1: 1.72 }, { c: 5.9, h: 2.0, y0: 0.25, y1: 1.72 }], PIER = [-3.35, 3.35];
@@ -32,6 +33,7 @@ export function buildBridge(c) {
   const { x, HL } = BR, z = c.riverZ(x), y = c.riverY(x), id = ID('stonebridge'), at = (s) => z + s, S = [0.80, 0.026, 78];
   c.place('brook_bridge', { pos: [x, y, z], sid: id });
   c.struct({ id, type: 'bridge', label: '石のアーチ橋', position: [x, y + 1.7, z], bounds: [6.8, 5.6, HL * 2 + 0.5], interact: { point: [x, y + BR.yM + 1, z], name: 'lookout' }, collision: { shape: 'box', center: [x, y + 1.0, z], size: [4.7, 4.2, HL * 2] } });
+  for (const p of [-3.35, 3.35]) for (const e of [-1, 1]) wet(x + e * 2.95, at(p), 4.2, id);
   // 親柱と束柱
   const N = [-14.7, -9.0, -3.35, 3.35, 9.0, 14.7]; for (const s of N) for (const e of [-1, 1]) c.place('brook_newel', { pos: [x + e * 2.15, y + deckY(s) + 0.05, at(s)], sid: id, tintA: S });
   for (let k = 0; k < N.length - 1; k++) { const a = N[k] + 0.36, b = N[k + 1] - 0.36, n = Math.round((b - a) / 0.37); for (let i = 0; i < n; i++) { const s = lerp(a, b, (i + 0.5) / n); for (const e of [-1, 1]) c.place('brook_baluster', { pos: [x + e * 2.15, y + deckY(s) + 0.17, at(s)], yaw: i, sid: id, tintA: [0.83, 0.024, 80] }); } }

@@ -2,8 +2,8 @@
 import { V, Q, TAU, clamp, lerp, spline } from '../../../core/math.js';
 import { PAL, garland } from '../../grammar.js';
 import { F } from './parts.js';
-import { ID, obj, put, band, level, climb, offset, along, resample, yawTo, tilt } from './util.js';
-import { LEAF, BLOOM, AUTUMN, FLW, tree, grove, treeRow, hedge, stoneWall, hamlet, cottage, roadAt, landmarkTree } from './settle.js';
+import { ID, obj, put, band, level, climb, offset, along, resample, yawTo, tilt, roadD } from './util.js';
+import { LEAF, BLOOM, AUTUMN, FLW, fieldEnds, tree, grove, treeRow, hedge, stoneWall, hamlet, cottage, roadAt, landmarkTree } from './settle.js';
 import { CH, HL, ROADS } from './plan.js';
 export function chapel(c) {
   const y = c.h(CH.x, CH.z), g = c.group({ pos: [CH.x, y, CH.z], yaw: CH.yaw }), id = ID + 'chapel', W = 9.6;
@@ -32,14 +32,14 @@ export function chapel(c) {
 export function buildNorth(c) {
   chapel(c); const r = c.rng;
   // 参道：両側に桜並木（下ほど疎ら）、要所に灯
-  const A = spline(ROADS.aisle, 8), up = resample(A, 4).slice(52); for (const s of [-1, 1]) treeRow(c, up, 10.5, 'spread', { side: s * 6.2, j: 0.55, miss: 0.08, s: 1.05, cols: [[0.90, 0.055, 5], [0.86, 0.085, 0], [0.93, 0.035, 15]] });
-  let k = 0; along(up, 38, (x, z, yaw, i) => { const s = i % 2 ? 1 : -1, u = x + Math.cos(yaw) * s * 3.6, v = z - Math.sin(yaw) * s * 3.6; obj(c, 'lamp_post', `aisle_lamp${++k}`, 'lamp', '参道の灯', u, v, { yaw: yaw + (s > 0 ? 0 : Math.PI), scale: 1.15, interact: 'light' }); });
+  const A = spline(ROADS.aisle, 8), up = resample(A, 4).slice(52, -4); for (const s of [-1, 1]) treeRow(c, up, 10.5, 'spread', { formal: true, side: s * 6.2, j: 0.55, miss: 0.08, s: 1.05, cols: [[0.90, 0.055, 5], [0.86, 0.085, 0], [0.93, 0.035, 15]] });
+  let k = 0; along(up, 38, (x, z, yaw, i) => { const s = i % 2 ? 1 : -1; let e = 3.6; while (e < 8 && roadD(c, x + Math.cos(yaw) * s * e, z - Math.sin(yaw) * s * e) < 0.9) e += 0.4; const u = x + Math.cos(yaw) * s * e, v = z - Math.sin(yaw) * s * e; obj(c, 'lamp_post', `aisle_lamp${++k}`, 'lamp', '参道の灯', u, v, { yaw: yaw + (s > 0 ? 0 : Math.PI), scale: 1.15, interact: 'light' }); });
   const gt = up[2], g2 = up[4]; obj(c, F + 'gatehouse', 'aisle_gate', 'building', '参道の門', gt[0], gt[1], { yaw: yawTo(gt, g2), scale: 1.5, dy: -0.1 });
   const lo = resample(A, 4).slice(0, 52); treeRow(c, lo, 17, 'spire_tree', { side: 5.4, miss: 0.1, j: 0.5 }); treeRow(c, lo, 23, 'round', { side: -6.5, miss: 0.25, j: 1.5 });
   for (const i of [6, 25, 40]) { const p = lo[Math.min(lo.length - 1, i)]; if (p) put(c, F + 'milestone', p[0] - 3.4, p[1], { yaw: r.range(-0.4, 0.4) }); }
   // 丘の縞：参道の両脇に等高線の花畑
-  const fields = [[-150, -790, 150, 40, [3, 12], 6], [-178, -848, 150, 40, [5, 12, 13], 6], [66, -806, 120, 44, [6, 12], 6], [84, -864, 130, 40, [5, 3], 6], [0, -640 + 26, 60, 44, [10, 1], 5], [96, -590, 46, 46, [13, 5], 5]];
-  fields.forEach(([x, z, len, w, sp, wd], i) => { const P = band(c, x, z, len, w, { species: sp, width: wd, cross: i % 3 === 1 }); if (i % 2) hedge(c, offset(c, P, -4), { trees: 0.12, flower: r.pick(FLW) }); else stoneWall(c, offset(c, P, -3.5), { fix: i === 2 }); });
+  const fields = [[-150, -790, 150, 40, [3, 12], 6], [-262, -836, 120, 34, [5, 12, 13], 6], [66, -806, 120, 44, [6, 12], 6], [84, -864, 130, 40, [5, 3], 6], [0, -640 + 26, 60, 44, [10, 1], 5], [96, -590, 46, 46, [13, 5], 5]];
+  fields.forEach(([x, z, len, w, sp, wd], i) => { const P = band(c, x, z, len, w, { species: sp, width: wd, cross: i % 3 === 1 }); if (i % 2) hedge(c, offset(c, P, -4), { trees: 0.12, flower: r.pick(FLW) }); else stoneWall(c, offset(c, P, -3.5), { fix: i === 2 }); fieldEnds(c, P); });
   // 麓の集落
   hamlet(c, 'chapelfoot', '鐘の下の集落', 62, -738, 5, { sign: true, R: 40 }); grove(c, -20, -560, 5, 14, ['round', 'spread']); grove(c, 80, -540, 6, 16, ['round', 'spire_tree', 'round']);
   // 一本木の丘：ぶらんこ、置き忘れの本と毛布
@@ -47,10 +47,10 @@ export function buildNorth(c) {
   c.clearRound(HL.x + 1, HL.z + 3, 6.5); put(c, F + 'picnic', HL.x + 3.4, HL.z + 4.2, { yaw: 0.5, tintA: [0.76, 0.10, 240] }); put(c, F + 'basket_fruit', HL.x + 4.6, HL.z + 4.6, {}); put(c, F + 'bench', HL.x - 5.5, HL.z + 5, { yaw: 0.2 });
   for (let i = 0; i < 7; i++) { const a = i * 0.9; put(c, F + 'mound', HL.x + Math.cos(a) * r.range(7, 12), HL.z + Math.sin(a) * r.range(7, 12), { scale: r.range(0.7, 1.2), yaw: a, tintA: r.pick(FLW) }); }
   // 羊飼いの小屋と石垣の囲い、開いたままの木戸
-  const sx = -196, sz = -872; cottage(c, 'shepherd', sx, sz, 0.5, { w: 4.6, d: 3.9, floors: 1, style: 'stone', roof: 'thatch', win: 'win_plain', lamp: true, vine: true, label: '羊飼いの小屋' }); const pen = Array.from({ length: 15 }, (_, i) => { const a = 0.5 + (i / 14) * 5.5; return [sx + 17 + Math.cos(a) * 9.5, sz + 4 + Math.sin(a) * 7.5]; }); stoneWall(c, pen, { h: 0.95, sid: ID + 'pen', label: '羊の囲い' }); const e = pen[0]; obj(c, F + 'gate', 'pen_gate', 'door', '開いたままの木戸', e[0], e[1] - 0.3, { yaw: 1.0, tintA: [0.72, 0.06, 65], movable: { kind: 'gate', axis: [0, 1, 0], pivot: [e[0], c.h(...e), e[1] - 0.3], angle: 100 }, interact: 'open' });
+  const sx = -196, sz = -872; cottage(c, 'shepherd', sx, sz, 0.5, { w: 4.6, d: 3.9, floors: 1, style: 'stone', roof: 'thatch', win: 'win_plain', lamp: true, vine: true, label: '羊飼いの小屋' }); const pen = Array.from({ length: 15 }, (_, i) => { const a = 0.30 + (i / 14) * 5.8; return [sx + 17 + Math.cos(a) * 9.5, sz + 4 + Math.sin(a) * 7.5]; }); /* 東の口が門。小道はここから入る */ stoneWall(c, pen, { h: 0.95, sid: ID + 'pen', label: '羊の囲い' }); const e = pen[14]; obj(c, F + 'gate', 'pen_gate', 'door', '開いたままの木戸', e[0], e[1] - 0.3, { yaw: 1.0, tintA: [0.72, 0.06, 65], movable: { kind: 'gate', axis: [0, 1, 0], pivot: [e[0], c.h(...e), e[1] - 0.3], angle: 100 }, interact: 'open' });
   c.clearRound(sx + 17, sz + 4, 8); c.clearRound(sx - 3, sz, 4.5); put(c, F + 'trough', sx + 14, sz + 3, { yaw: 0.4 }); put(c, F + 'haystack', sx + 21, sz + 5, { scale: 0.8 }); put(c, F + 'chop', sx - 4.6, sz + 1, { yaw: 1 }); put(c, F + 'woodpile', sx - 1.5, sz - 3.6, { yaw: 0.5 }); put(c, F + 'hat', sx + 8.6, sz + 7.2, { dy: 0.98, lean: 0 }); grove(c, sx - 14, sz - 6, 5, 10, ['round', 'spire_tree']);
   // 尾根と谷を縁取る並木・生け垣・岩
-  for (const [x, z, len] of [[-260, -930, 150], [70, -950, 170], [250, -930, 120], [-90, -690, 110]]) hedge(c, level(c, x, z, len), { trees: 0.22, gap: 0.12 }); for (const [x, z, l] of [[-118, -800, 90], [38, -830, 80], [128, -760, 100]]) hedge(c, climb(c, x, z, l), { trees: 0.15 });
+  for (const [x, z, len] of [[-260, -930, 150], [70, -950, 170], [250, -930, 120], [-90, -690, 110]]) hedge(c, level(c, x, z, len * 0.7), { trees: 0.22, gap: 0.12 }); for (const [x, z, l] of [[-118, -800, 90], [38, -830, 80], [128, -760, 100]]) hedge(c, climb(c, x, z, l), { trees: 0.15 });
   treeRow(c, climb(c, 236, -700, 180), 13, 'spire_tree', { miss: 0.2, j: 1.2 }); treeRow(c, level(c, 0, -985, 460), 19, 'round', { miss: 0.3, j: 4, cols: [...LEAF, BLOOM[0], AUTUMN[0]] });
   for (let i = 0; i < 12; i++) { const x = r.range(-280, 260), z = r.range(-985, -790); put(c, r.pick(['rock_a', 'rock_b', 'rock_c']), x, z, { scale: r.range(1.6, 3.6), yaw: r() * 6, dy: -0.2 }); }
 }

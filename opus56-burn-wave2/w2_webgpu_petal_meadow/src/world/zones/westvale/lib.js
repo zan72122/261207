@@ -4,7 +4,7 @@ export const ID = 'westvale_';
 export const D2R = Math.PI / 180;
 export const pol = (cx, cz, r, deg) => [cx + r * Math.cos(deg * D2R), cz + r * Math.sin(deg * D2R)];
 // 敷物（散り花・吹き溜まり）を地面の面に合わせて敷く。面からのずれが大きい所（段の角など）は3つに分けて敷き直す
-const LAY = { [ID + 'scatter']: [1.4, 1.4, 0.10], [ID + 'drift']: [1.15, 0.72, 0.05], [ID + 'flag']: [0.42, 0.36, 9], crate_flower: [0.45, 0.3, 9] };
+const LAY = { [ID + 'veg']: [1.1, 0.5, 9], [ID + 'scatter']: [1.4, 1.4, 0.10], [ID + 'drift']: [1.15, 0.72, 0.05], [ID + 'flag']: [0.42, 0.36, 9], crate_flower: [0.45, 0.3, 9] };
 function fitPlane(c, x, z, yaw, rx, rz) {
   const co = Math.cos(yaw), si = Math.sin(yaw), S = []; for (const q of [0, 0.55, 1]) for (let k = 0; k < (q ? 8 : 1); k++) { const a = (k / 8) * TAU, u = Math.cos(a) * rx * q, v = Math.sin(a) * rz * q, dx = u * co + v * si, dz = -u * si + v * co; S.push([dx, dz, c.h(x + dx, z + dz)]); }
   let sy = 0, xx = 0, zz = 0, xz = 0, xy = 0, zy = 0; for (const [a, b, h] of S) { sy += h; xx += a * a; zz += b * b; xz += a * b; xy += a * h; zy += b * h; }
@@ -18,13 +18,22 @@ function lay(c, name, x, z, o, depth = 0) {
 }
 // 地面に置く（dy で微調整）
 export function put(c, name, x, z, o = {}) { if (LAY[name] && !o.quat) { lay(c, name, x, z, o); return; } c.place(name, { ...o, pos: [x, c.h(x, z) + (o.dy || 0), z] }); }
+// 道の縁からの距離（負は道の中）と、縁から離れる向き。格子ではなく道の折れ線から正確に測る
+export function roadGap(c, x, z) {
+  let best = 99, dir = [1, 0]; for (const R of c.world.roads) { const P = R.pts, w = R.width / 2; for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, l = Math.hypot(ex, ez), L = Math.hypot(dx, dz) || 1; if (l - w < best) { best = l - w; dir = l > 0.05 ? [ex / l, ez / l] : [dz / L, -dx / L]; } } }
+  return { gap: best, dir };
+}
+// 道の縁から gap 以上離れるまで、道の外へ押し出す（灯・腰掛け・木が道をふさがないように）
+export function offRoad(c, x, z, gap = 0.6) { for (let k = 0; k < 12; k++) { const q = roadGap(c, x, z); if (q.gap >= gap - 0.01) break; x += q.dir[0] * (gap - q.gap); z += q.dir[1] * (gap - q.gap); } return [x, z]; }
 // 名前つきの物を1件：部品の大きさから範囲を自動で決め、place と struct を対で出す
 export function named(c, id, type, label, name, o) {
+  if (!o.pos && (type === 'lamp' || o.off)) { const [x, z] = offRoad(c, o.x, o.z, o.off || 0.6); o = { ...o, x, z }; }
   const p = c.kit.get(name), s = o.scale == null ? [1, 1, 1] : Array.isArray(o.scale) ? o.scale : [o.scale, o.scale, o.scale], q = o.quat || Q.yaw(o.yaw || 0);
   const pos = o.pos || [o.x, c.h(o.x, o.z) + (o.dy || 0), o.z], mid = p.lo.map((v, i) => ((v + p.hi[i]) / 2) * s[i]), size = p.lo.map((v, i) => Math.max(0.05, (p.hi[i] - v) * s[i]));
   c.place(name, { pos, quat: q, scale: s, tintA: o.tintA, tintB: o.tintB, sid: ID + id, anim: o.anim });
-  const ctr = V.add(pos, Q.rot(q, mid)), ip = o.point ? V.add(pos, Q.rot(q, o.point)) : ctr;
-  c.struct({ id: ID + id, type, label, position: ctr, bounds: size, yaw: o.yaw || 0, movable: o.movable ? { axis: [0, 1, 0], pivot: pos.map((v) => Math.round(v * 100) / 100), angle: 90, ...o.movable } : null, interact: o.act ? { point: ip, name: o.act } : null, collision: { shape: o.round ? 'cylinder' : 'box', center: ctr, size, yaw: o.yaw || 0 } });
+  const ctr = V.add(pos, Q.rot(q, mid)), ip = o.at ? [...o.at] : o.point ? V.add(pos, Q.rot(q, o.point)) : [...ctr];
+  if (o.act) ip[1] = Math.max(ip[1], c.h(ip[0], ip[2]) + 0.5); // 反応点は必ず地面＋0.5m 以上
+  c.struct({ id: ID + id, type, label, position: ctr, bounds: size, yaw: o.yaw || 0, movable: o.movable ? { space: 'world', axis: [0, 1, 0], pivot: pos.map((v) => Math.round(v * 100) / 100), angle: 90, ...o.movable } : null, interact: o.act ? { point: ip, name: o.act } : null, collision: { shape: o.round ? 'cylinder' : 'box', center: ctr, size, yaw: o.yaw || 0 } });
   return pos;
 }
 // 折れ線を等間隔に刻む：[[x,z,向き],...]

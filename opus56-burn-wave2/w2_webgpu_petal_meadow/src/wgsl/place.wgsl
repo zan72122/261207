@@ -16,7 +16,7 @@ fn r2seq(k: u32, h: vec4f) -> vec2f { return fract(vec2f(f32(k * 3242174889u) , 
   let cp = G.viewProj * vec4f(wp + vec3f(0.0, 0.3, 0.0), 1.0); let mg = cp.w * 1.04 + 1.0; if (cp.w < -0.5 || abs(cp.x) > mg || cp.y > mg || cp.y < -mg - 0.6) { return; }
   let h2 = hash4(seed ^ 0x9e3779b9u); let n = terrN(t); if (n.y < 0.62) { return; } let c = cover(p + (h2.xy - 0.5) * 0.8);
   // 距離で密度を落とす。失う被覆は幅で補う
-  let fall = pow(max(zd, L.r0 + 0.01) / max(L.r0, L.p0), -L.p1); let keep = clamp(fall, 0.0, 1.0) * L.dens; var w = L.wide * pow(1.0 / max(0.02, clamp(fall, 0.0, 1.0)), 0.5) / sqrt(max(0.25, L.dens));
+  let fall = pow(max(zd, L.r0 + 0.01) / max(L.r0, L.p0), -L.p1); let keep = clamp(fall, 0.0, 1.0) * L.dens; var w = L.wide * pow(1.0 / max(0.02, clamp(fall, 0.0, 1.0)), 0.5) / sqrt(max(0.12, L.dens));
   var o: Inst; o.x = wp.x; o.y = wp.y - 0.01; o.z = wp.z; let nz = tn(p / 13.0); var hh = 1.0; var sp = 0u; var pr = 1.0; if (rank >= keep) { return; }
   let nearHill = 1.0 - smoothstep(2.0, 9.0, length(p - G.princess.xz)); var mx = select(c.sp, c.sp2, h2.z < c.mix2); let hillK = (1.0 - smoothstep(16.0, 60.0, length(p))) * step(c.parcel, 0.5); if (h2.x < 0.62 * hillK) { var nm = array<u32, 8>(1u, 8u, 11u, 1u, 4u, 9u, 1u, 3u); let q = p + (h2.xy - 0.5) * 0.9; let ck = tn(q / 3.4 + 9.0); mx = nm[u32(fract(ck.x * 2.6 + ck.y * 1.7 + select(0.0, h2.w, h2.z < 0.16)) * 7.99)]; } /* 丘の上：同じ花が3mほどの群れになる */
   if (L.kind == 0u) { // 草
@@ -32,7 +32,7 @@ fn r2seq(k: u32, h: vec4f) -> vec2f { return fract(vec2f(f32(k * 3242174889u) , 
 @compute @workgroup_size(64) fn settled(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) li: u32) {
   let pg = wg.x + wg.y * 32768u; if (pg >= L.count) { return; } let ce = CE[L.first + pg]; let k = u32(ce.z) + li;
   let seed = pcg((u32(ce.x + 60000) * 73856093u) ^ (u32(ce.y + 60000) * 19349663u) ^ (k * 83492791u + 1234567u)); let h = hash4(seed); let p = (vec2f(ce.xy) + h.xy) * L.cell; let dq = depAt(p); if (dq < 0.02) { return; }
-  let d2 = distance(p, G.eye.xz) * G.misc.w; if (d2 >= L.r1 || d2 < L.r0) { return; } let keep = (1.0 - exp(-dq * 0.40)) * clamp(pow(max(d2, L.p0) / L.p0, -L.p1), 0.0, 1.0); if (h.z > keep) { return; }
+  let d2 = distance(p, G.eye.xz) * G.misc.w; if (d2 >= L.r1 || d2 < L.r0) { return; } let keep = L.dens * (1.0 - exp(-dq * 0.40)) * clamp(pow(max(d2, L.p0) / L.p0, -L.p1), 0.0, 1.0); if (h.z > keep) { return; }
   let t = terr(p); let up = min(0.35, dq * 0.0045); let wp = vec3f(p.x, t.z + up * (0.7 + 0.5 * h.w) + 0.012, p.y); let cp = G.viewProj * vec4f(wp, 1.0); let mg = cp.w * 1.03 + 0.5; if (cp.w < 0.0 || abs(cp.x) > mg || abs(cp.y) > mg) { return; }
   let h2 = hash4(seed ^ 77u); let c = cover(p); var o: Inst; o.x = wp.x; o.y = wp.y; o.z = wp.z; let n = terrN(t); o.n = pack2x16snorm(clamp(n.xz + (h2.xy - 0.5) * 0.9, vec2f(-0.95), vec2f(0.95)) * 0.7); let sz = L.wide * (0.75 + 0.5 * h2.z) * pow(max(1.0, d2 / L.p0), 0.55);
   o.a = u32(h.w * 31.0) | (u32(h2.w * 1023.0) << 5u) | (u32(h2.y * 255.0) << 15u); o.hw = pack2x16float(vec2f(sz, sz)); let deep = smoothstep(0.8, 9.0, dq); o.c = pack4x8unorm(vec4f(deep, h2.x, 0.0, c.sunv * shadowAt(wp, vec3f(0.0, 1.0, 0.0), 1))); o.e = pack4x8unorm(vec4f(c.ao, h2.z, 0.0, c.sunv));

@@ -11,10 +11,11 @@ import { layoutB, buildB } from './b_eastfields.js';
 import { layoutC, buildC, buildRiverside } from './c_banks.js';
 import { layoutD, buildD } from './d_mill.js';
 import { defineArch } from '../../grammar.js';
+import { defineDetails, resetWet, buildRipples } from './details.js';
 export const zone = { id: 'brook',
   layout(c) {
     c.road(P.MAIN, 3.4); c.road(P.NORTH, 3.4); c.road(P.LANE, 2.5); c.road(P.RIM, 1.8); c.road(P.ARBOR, 1.9); c.road(P.CROSS, 2.0); c.road(P.SOUTHE, 2.0); c.road(P.SOUTHW, 2.0); c.road(P.NORTHE, 2.3); c.road(P.NORTHW, 1.9); c.road([[13, -140], [4, -141], [-5.5, -140]], 2.4);
     for (const f of P.fields(c.rng.fork('fields'))) c.parcel(f.poly, f.o);
     layoutBridge(c); layoutMill(c); layoutA(c); layoutB(c); layoutC(c); layoutD(c);
   },
-  build(c) { resetLamps(); defineArch(c.kit); definePlants(c.kit); defineProps(c.kit); defineStructures(c.kit); defineBridge(c.kit); buildBridge(c); buildA(c); buildB(c); buildC(c); buildMill(c); buildD(c); buildRiverside(c); } };
+  build(c) { resetLamps(); resetWet(); defineDetails(c.kit); defineArch(c.kit); definePlants(c.kit); defineProps(c.kit); defineStructures(c.kit); defineBridge(c.kit); buildBridge(c); buildA(c); buildB(c); buildC(c); buildMill(c); buildD(c); buildRiverside(c); buildRipples(c); } };
