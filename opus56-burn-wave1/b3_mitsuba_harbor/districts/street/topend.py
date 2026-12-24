@@ -60,9 +60,40 @@ def world(d):
             if len(u): v,w=np.unique(qq,return_inverse=True);put(u,w,[nm[j]+'@'+n for j in v],False)
     for n in('bench_stone','coping','retain','road_a1'): put(*GT.parts(d['meshes'][n],'@'+n,True),False)
     T=np.concatenate(T);Q=np.concatenate(Q).astype(np.int32);o,c=look(T,Q,N,own);return [('世界',1,r[1],r[2],r[3],r[4],r[5],r[2]>LIM and stands(r,c)) for r in o]
+def ice(d):
+    """氷柱(special 'icicle'): 上端の輪が、上の面からどれだけ離れているか。[(複製元, 複製数, 本数, 離れた本数, 最大のすき間m, 例)]
+    輪のいちばん近い点が 2mm を超えて離れるか、輪の点の3割以上で真上 6cm 以内に面が無く切り口が見えるものを数える"""
+    o=[]
+    for n,p in d['protos'].items():
+        g=p['special'].get('icicle')
+        if g is None or not d['inst'].get(n) or not len(g['F']): continue
+        A,q,nm=GT.parts(g,'',True);T,_,_=GT.parts(p['mesh'],'',True);tl,th=T.min(1),T.max(1);bad=[]
+        for i in range(len(nm)):
+            a=A[q==i];v=a.reshape(-1,3);v=np.unique(v[v[:,2]>v[:,2].max()-1e-4].round(5),axis=0);c=v.mean(0);k=(tl<v.max(0)+[.08,.08,.10]).all(1)&(th>v.min(0)-[.08,.08,.01]).all(1);t=T[k]
+            if not len(t): bad.append((9.,1.,c));continue
+            P=np.repeat(v[:,None],3,1)+[[[0,0,0],[1e-5,0,0],[0,1e-5,0]]];gap=TI.near(P,t,9.)[0]
+            # 真上の面までの高さ
+            e1,e2=t[:,1]-t[:,0],t[:,2]-t[:,0];D=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0];ok=np.abs(D)>1e-10;up=np.full(len(v),9.)
+            for j,x in enumerate(v):
+                w=x[:2]-t[ok,0,:2];U=(w[:,0]*e2[ok,1]-w[:,1]*e2[ok,0])/D[ok];W=(e1[ok,0]*w[:,1]-e1[ok,1]*w[:,0])/D[ok];h=(U>=0)&(W>=0)&(U+W<=1);z=(t[ok,0,2]+U*e1[ok,2]+W*e2[ok,2])[h]-x[2];z=z[z>-1e-4];up[j]=z.min() if len(z) else 9.
+            open_=float((up>.06).mean());m=float(up[up<.06].max()) if (up<.06).any() else 9.
+            inside=up<.06
+            if min(gap,float(up.min()))>LIM and not (inside.all() and hidden(v,t)) or open_>.3: bad.append((min(gap,float(up.min())),open_,c))
+        o.append((n,len(d['inst'][n]),len(nm),len(bad),max([0]+[b[0] for b in bad]),bad[0][2].round(3).tolist() if bad else ''))
+    return o
+def hidden(v,t):
+    """輪の点がどれも立体の中にあるか(真上の面が上向き=中から外へ抜ける)"""
+    e1,e2=t[:,1]-t[:,0],t[:,2]-t[:,0];nz=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]
+    for x in v:
+        ok=np.abs(nz)>1e-10;w=x[:2]-t[ok,0,:2];U=(w[:,0]*e2[ok,1]-w[:,1]*e2[ok,0])/nz[ok];W=(e1[ok,0]*w[:,1]-e1[ok,1]*w[:,0])/nz[ok];h=(U>=0)&(W>=0)&(U+W<=1);z=(t[ok,0,2]+U*e1[ok,2]+W*e2[ok,2])[h]-x[2];s=nz[ok][h];k=z>0
+        if not k.any() or s[k][z[k].argmin()]<0: return False
+    return True
 def table(R):
     n=sum(r[1] for r in R);bad=[r for r in R if r[3]>LIM and not r[7]];return len(R),n,sum(r[1] for r in R if r[7]),bad
 if __name__=='__main__':
-    import time;t=time.time();d=pickle.load(open(next((a for a in sys.argv[1:] if a[-4:]=='.pkl'),os.environ.get('STREET_BUILD',O.BUILD)+'/street.pkl'),'rb'));R=run(d)+world(d);a,b,c,bad=table(R)
+    import time;t=time.time()
+    if '--ice' in sys.argv:
+        R=ice(pickle.load(open(next((a for a in sys.argv[1:] if a[-4:]=='.pkl'),os.environ.get('STREET_BUILD',O.BUILD)+'/street.pkl'),'rb')));print('氷柱',sum(r[2] for r in R),'本 複製込み',sum(r[1]*r[2] for r in R),'離れた・切り口の見える',sum(r[3] for r in R),'複製込み',sum(r[1]*r[3] for r in R),round(time.time()-t,1),'秒');[print(r) for r in R if r[3]];sys.exit()
+    d=pickle.load(open(next((a for a in sys.argv[1:] if a[-4:]=='.pkl'),os.environ.get('STREET_BUILD',O.BUILD)+'/street.pkl'),'rb'));R=run(d)+world(d);a,b,c,bad=table(R)
     print('縦に細長い部品',a,'種 複製込み',b,'下から立つ物',c,'上端が離れた物',len(bad),'種',sum(r[1] for r in bad),'個',round(time.time()-t,1),'秒');G=collections.defaultdict(list);[G[r[0],r[2],r[4]].append(r) for r in bad]
     for k,g in sorted(G.items(),key=lambda a:-len(a[1])): print(k,'複製',g[0][1],'部品',len(g),'すき間mm',sorted(round(r[3]*1000,1) for r in g)[::max(1,len(g)//5)],'例',g[0][5].round(3).tolist(),g[0][6].round(3).tolist())

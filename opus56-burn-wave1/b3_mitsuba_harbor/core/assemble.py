@@ -60,7 +60,8 @@ class Asm:
         if n not in s.gl:
             if n.startswith('water'): s.gl[n]=s.mi.load_dict({'type':'harbor_water'})
             else:
-                g=dict(s.G[n]);A,B=spd.IOR[g.pop('ior')];g['dispersive']=s.disp and g.get('dispersive',True);s.gl[n]=s.mi.load_dict(dict(type='harbor_glass',A=A,B=B,**g))
+                g=dict(s.G[n]);io=g.pop('ior');A,B=spd.IOR[io];g['dispersive']=s.disp and io!='ice' and g.get('dispersive',True)   # 氷の虹は弱く、低標本では色の濁りにしか見えない(docs/ice_dispersion_noise.jpg)。水晶・鉛硝子だけで計算
+                s.gl[n]=s.mi.load_dict(dict(type='harbor_glass',A=A,B=B,**g))
         return s.gl[n]
     def emitter(s,spdn,L):
         # 輝度を8%刻みに量子化して発光スペクトルの種類を抑える
