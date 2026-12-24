@@ -210,6 +210,7 @@ edge=np.where((sv>-2.9)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<82))[0]
 for i in rng.choice(edge,2600,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
     ef_=np.clip((sv[i]+3.4)/4.4,0,1)
     if rng.random()>.10+.90*ef_**1.5: continue
+    if abs(ang(Y[i])[0])>42 and rng.random()<.62: continue # こめかみは、櫛の歯のようにそろった短い毛を減らし、長い髪のかぶりにまかせる
     az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); fro=max(fro,.55*float(np.clip((128-abs(az))/24,0,1))); ln=rng.uniform(.010,.072-.040*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]*(1-fro)+side(Y[i])*fro+N[i]*rng.uniform(.03,.20-.15*fro)+rng.normal(0,.13-.09*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.16-.10*ef_,3)
     for k in range(n-1):
         s_,nq=sd(p); f_=flow(p[None],nq[None])[0]*(1-fro)+side(p)*fro; d=d*.78+f_*.22+cv_*.16; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); tg_=.0004+(.0030-.0022*fro)*k/n; p=p+nq*(max(0,tg_-s_) if s_<tg_ else -.6*max(0,s_-tg_-.0006)); Pq.append(p) # 肌に沿わせ、前髪の下へもぐらせる（髪の上に浮くと針に見える）
@@ -239,7 +240,8 @@ def tuck(L,K): # 束が隣の束や芯の下へもぐる所は、板のまま切
         if rid[i]!=lr: l=9**9; lr=rid[i]
         if cov[i]: l=i
         g[i]=min(g[i],l-i)
-    s=np.clip(g/3.2,0,1)**.8; print('束のもぐり: 節 %.1f%% が下, 細めた節 %.1f%%'%(cov.mean()*100,((s<1)&~cov).mean()*100)); s=np.maximum(s,.015); V=S[:,None]+(V-S[:,None])*s[:,None,None]; L['p']=V.reshape(-1,3); L['w']=L['w']*np.repeat(s,3)[:,None]; r3=L['i']//3; keep=(s[r3]>.02).any(1); print('束の三角形 %d → %d（隠れて見えない所を省く）'%(len(keep),keep.sum())); L['i']=L['i'][keep]; return L
+    tl_=3.2+5.8*(1-sm_(S[:,1],1.45,1.52)); s=np.clip(g/tl_,0,1)**np.where(tl_>4,1.15,.8) # 首まわりから下は内側からも見えるので、切り口を長くとがらせる
+    print('束のもぐり: 節 %.1f%% が下, 細めた節 %.1f%%'%(cov.mean()*100,((s<1)&~cov).mean()*100)); s=np.maximum(s,.015); V=S[:,None]+(V-S[:,None])*s[:,None,None]; L['p']=V.reshape(-1,3); L['w']=L['w']*np.repeat(s,3)[:,None]; r3=L['i']//3; keep=(s[r3]>.02).any(1); print('束の三角形 %d → %d（隠れて見えない所を省く）'%(len(keep),keep.sum())); L['i']=L['i'][keep]; return L
 def tuckc(K): # 芯の房どうしが重なってもぐる所も、丸太を輪切りにしたような切り口に見える: もぐる手前の数節で幅を細め、相手の面へ沈めて、とがって消えるようにする
     from scipy.spatial import cKDTree as KD
     T_=[r for r in TUB_ if r[0]<NCORE]; P=np.concatenate([r[3] for r in T_]); B=np.concatenate([r[4] for r in T_]); N=np.concatenate([r[5] for r in T_]); t=np.concatenate([r[6] for r in T_]); w=np.concatenate([r[7] for r in T_]); h=np.concatenate([r[8] for r in T_]); rid=np.repeat(np.arange(len(T_)),[r[1] for r in T_]); m=len(P)
