@@ -1,0 +1,2 @@
+from pr_scene import *; from uvtex import *; from kit import develop, save
+t0 = time.time(); q = read(f'{TMP}/pr_hairshell.tsg'); P, N, C, I, uv = unwrap(q['P'], q['N'], q['C'], q['I'], 1024, 3, max_iterations=2); tick(t0, 'uv'); s, _ = pscene(['hair', 'body']); r = texbake(s, uv, P, N, I, 1024, 1024, 6, .0008, lift=.008, reach=.03, tag='t1'); tick(t0, 'bake'); print('coverage', r['m'].mean(), 'ok', r['ok'].sum() / r['m'].sum()); save(develop(r['c']), f'{TMP}/t_hair.png')
