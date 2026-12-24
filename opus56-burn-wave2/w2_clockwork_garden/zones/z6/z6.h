@@ -16,7 +16,7 @@ uint8_t occ(float x,float z); void occDisc(vec2 c,float r,uint8_t v); void occRe
 bool mine(float x,float z); // the area of this zone
 bool inPoly(const vector<vec2>&p,vec2 q);
 // ---- prototypes
-struct HP{int o;float w,d,h;}; // house prototype with footprint
+struct HP{int o;float w,d,h;vec3 door{0,1.1f,0};float dw=.95f;}; // house prototype with footprint
 struct Lib{ vector<int> tr1,tr2,trB,co1,co2,co3,clR,clC,clM,bush1,bush2,blos2; vector<HP> h1,h2,h3; int rice=0,tuft[3]={0,0,0},lotus=0,reed=0,iris=0,rock[5]={0,0,0,0,0}; };
 extern Lib B; void buildLib();
 int fl(FlowerKind k,Lch c,int lod=2,float open=1,float r=.6f);
@@ -34,6 +34,7 @@ void aqueduct(const vector<vec3>&bed,float width,Lch st,float seg=5.f); // arche
 struct Field{vector<vec2> poly;int type;float rot;}; void field(Bin&b,const Field&f,Rng&r); void fieldQuilt(const vector<vec2>&poly,float area,int seed,float hedge,const vector<int>&types,const string&id);
 struct TerrSpec{vec2 O;float ax,az;float u0,u1;float yTop;int n;float step;int seed;string id;std::function<int(int,int,float)> cell;Lch stone;int lod=1;int falls=0;}; void terraces(const TerrSpec&t);
 void village(const string&id,const vector<vec2>&lane,float roadW,const vector<HP>&hs,int seed,float gap,float setback,int maxN,int props,bool paintRoad=true,float maxSlope=34);
+void doorNote(const string&id,const HP&h,vec3 base,float yaw); // door entry with its hinge line in world space
 void person(float x,float z,float yaw,int seed,int pose); void personP(vec3 p,float yaw,int seed,int pose);
 // ---- mechanism helpers
 struct Wheel{int shaft,gear;vec3 c;float R,w;float top;int rise;vec2 B;double t0,spill;}; // top = bed level of its trough; rise = +1 when the +B side goes up
