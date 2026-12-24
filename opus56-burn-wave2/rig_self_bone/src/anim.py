@@ -53,26 +53,26 @@ def idle(t,T=4.):
     p.set('hips',rz(1.5*sw)@ry(1.6*np.sin(w+.5))@rx(.4*np.cos(w)))
     p.set('spine',rz(-1.3*sw)@rx(.8-1.1*br)); p.set('chest',rz(-1.1*sw)@ry(-1.2*np.sin(w+.3))@rx(-1.9*br)); p.t[IX['chest']]=[0,.0032*br,.0016*br]
     p.set('neck',rx(1.3*br-.4)@rz(.9*np.sin(w-.5))); p.set('head',ry(3.4*np.sin(w-.6))@rz(1.8*np.sin(w-.9))@rx(1.4*br-.6+1.0*np.sin(w-1.)))
-    lag=.5-.5*np.cos(w-.45); aL=arm_down(clav=9.8-3.6*br,abd=66.5+3.0*br-1.6*lag+1.0*sw,swing=3+1.6*np.sin(w-.7),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.1),curl=15+3*np.sin(w-1.4)); aR=arm_down(clav=9.8-3.6*br,abd=66.5+3.0*br-1.6*lag-1.0*sw,swing=3+1.6*np.sin(w-1.0),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.4),curl=15+3*np.sin(w-1.7))
+    lag=.5-.5*np.cos(w-.45); aL=arm_down(clav=9.8-3.6*br,abd=66.5+3.0*br-1.6*lag+1.0*sw,swing=3+1.6*np.sin(w-.7),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.1),curl=22+3*np.sin(w-1.4)); aR=arm_down(clav=9.8-3.6*br,abd=66.5+3.0*br-1.6*lag-1.0*sw,swing=3+1.6*np.sin(w-1.0),elbow=17+2.2*lag,hand=5+2*np.sin(w-1.4),curl=22+3*np.sin(w-1.7))
     put_arm(p,aL,'L'); put_arm(p,aR,'R'); info=[]
     for S,g in(('L',1),('R',-1)): F=ry(g*YAW); info.append(leg_ik(p,S,np.array([g*STANCE,FOOT[1],FOOT[2]+.002]),F,pole=ry(g*YAW)@np.array([0,0,1.])))
     return p,info
 # ---------------------------------------------------------------- 手を振る（3 秒。待機の最初の姿から始まり、同じ姿に戻る）
-def swing(t,a=.80,b=2.00,T=.80):
-    """手の振り：-1＝頭のほう、+1＝外。上げ切った所（a 秒）が内側の端、下ろし始め（b 秒）が外側の端。どちらも速さ 0 で折り返すので、上げる・振る・下ろすがつかえずにつながる"""
+def swing(t,a=.74,b=2.06,T=.66):
+    """手の振り：-1＝頭のほう、+1＝外。上げ切った所（a 秒）も下ろし始め（b 秒）も内側の端で、間がちょうど 2 往復。どちらも速さ 0 で折り返し、下ろすときは次の外向きの振りと同じ向きに動き出すので、つかえずにつながる"""
     return -np.cos(2*np.pi*(np.clip(t,a,b)-a)/T)
 def wave(t,T=3.):
-    p,info=idle(0); up=ease(.05,.80,t)*(1-ease(1.90,2.92,t)); ant=ease(0,.18,t)*(1-ease(.18,.42,t)); osc=swing(t); o2=swing(t-.07); br=np.sin(2*np.pi*t/T); ob=osc*up
+    p,info=idle(0); up=ease(.05,.74,t)*(1-ease(2.02,2.94,t)); ant=ease(0,.18,t)*(1-ease(.18,.42,t)); osc=swing(t); o2=swing(t-.07); br=np.sin(2*np.pi*t/T); ob=osc*up
     # 体：上げた手の反対側へわずかに重心を移し、頭を手のほうへかしげる
     p.t[0]=p.t[0]+[.0105*up,.0016*up-.002*ant,0]; p.set('hips',p.R['hips']@rz(1.2*up)@ry(1.5*up)); p.set('spine',rz(-.6*up+.7*ob)@p.R['spine']); p.set('chest',rz(-1.8*up+.9*o2*up)@ry(2.5*up)@p.R['chest']@rx(-1.2*up)); p.set('neck',rz(1.6*up)@p.R['neck']); p.set('head',rz(4.2*up-1.4*o2*up)@ry(-3.5*up)@rx(-1.5*up)@p.R['head'])
     # 右腕（鏡写しの左腕として計算する）。Tポーズから見た向きで、上腕は横やや上・少し前、前腕は上へ
-    a0=arm_down(clav=9.8,abd=66.5,swing=3+1.6*np.sin(-1.0),elbow=17+2.2*(.5-.5*np.cos(-.45)),hand=5+2*np.sin(-1.4),curl=15+3*np.sin(-1.7))
+    a0=arm_down(clav=9.8,abd=66.5,swing=3+1.6*np.sin(-1.0),elbow=17+2.2*(.5-.5*np.cos(-.45)),hand=5+2*np.sin(-1.4),curl=22+3*np.sin(-1.7))
     raise_=dict(shoulder=rz(9.),upperarm=ry(-24)@rz(5+2.0*osc)@rx(-28),forearm=rz(74-23*osc)@ry(-10)@rx(-26),hand=rz(6-13*o2)@rx(-34),fingers=rz(-3-4*o2),fingertips=rz(-5),thumb=ry(10)@rz(4))
     from scipy.spatial.transform import Rotation as Ro, Slerp
     def mixr(A,B,u): return Slerp([0,1],Ro.from_matrix([A,B]))(u).as_matrix()
-    late=lambda d:ease(.05+d,.80+d*.3,t)*(1-ease(1.90+d*.4,2.92+min(d,.06),t))                                                         # ひじから先を少し先に畳み、手は遅れて開く
+    late=lambda d:ease(.05+d,.74+d*.3,t)*(1-ease(2.02+d*.4,2.93+min(d,.05),t))                                                         # ひじから先を少し先に畳み、手は遅れて開く
     a={k:mixr(a0[k],raise_[k],dict(shoulder=late(0),upperarm=late(.02),forearm=late(-.03),hand=late(.10),fingers=late(.14),fingertips=late(.14),thumb=late(.14))[k]) for k in a0}; put_arm(p,a,'R'); p.away['R']=late(0)
-    L=arm_down(clav=9.8-1.0*up,abd=66.5-5*up-.9*ob,swing=3+1.6*np.sin(-.7)-3*up,elbow=17+2.2*(.5-.5*np.cos(-.45))+7*up,hand=5+2*np.sin(-1.1)+3*up,curl=15+3*np.sin(-1.4)); put_arm(p,L,'L')
+    L=arm_down(clav=9.8-1.0*up,abd=66.5-5*up-.9*ob,swing=3+1.6*np.sin(-.7)-3*up,elbow=17+2.2*(.5-.5*np.cos(-.45))+7*up,hand=5+2*np.sin(-1.1)+3*up,curl=22+3*np.sin(-1.4)); put_arm(p,L,'L')
     for S,g in(('L',1),('R',-1)): F=ry(g*YAW); leg_ik(p,S,np.array([g*STANCE,FOOT[1],FOOT[2]+.002]),F,pole=ry(g*YAW)@np.array([0,0,1.]))
     return p,info
 # ---------------------------------------------------------------- 歩行（1.2 秒、その場）
