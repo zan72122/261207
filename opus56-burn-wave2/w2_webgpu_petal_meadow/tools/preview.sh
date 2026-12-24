@@ -4,4 +4,4 @@
 cd "$(dirname "$0")/.."; Z="$1"; D="$PWD/.tmp/$(echo "$Z" | tr ',' '_')"; mkdir -p "$D"
 ZONES="$Z" node tools/bundle.mjs "$D/index.html" >/dev/null || exit 1
 exec 9>.tmp/gpu.lock; flock -w 540 9 || { echo "描画の順番待ちが長すぎます。少し後で再試行"; exit 2; }
-LIMIT=${LIMIT:-80} timeout 90 node tools/shot.cjs "$D" "{\"html\":\"$D/index.html\",\"w\":${W:-960},\"h\":${H:-540},\"dens\":${DENS:-0.3},\"petals\":3000,\"sky\":${SKY:-0}}" "$2"
+LIMIT=${LIMIT:-80} timeout 90 node tools/shot.cjs "$D" "{\"html\":\"$D/index.html\",\"w\":${W:-960},\"h\":${H:-540},\"dens\":${DENS:-0.3},\"petals\":3000,\"princess\":${PR:-0},\"sky\":${SKY:-0}}" "$2"

@@ -7,6 +7,7 @@ const mods = new Map(), order = [], zoneIndex = path.join(root, 'src/world/zones
 function load(file) {
   if (mods.has(file)) return mods.get(file).id;
   const id = 'm' + mods.size; const rec = { id, code: '' }; mods.set(file, rec);
+  if (file.endsWith('.bin')) { rec.code = `const ${id}={default:'${fs.readFileSync(file).toString('base64')}'};`; order.push(rec); return id; }
   if (file.endsWith('.wgsl')) { rec.code = `const ${id}={default:${JSON.stringify(fs.readFileSync(file, 'utf8'))}};`; order.push(rec); return id; }
   if (file.endsWith('.bin')) { rec.code = `const ${id}={default:${JSON.stringify(zlib.deflateSync(fs.readFileSync(file), { level: 9 }).toString('base64'))}};`; order.push(rec); return id; }
   let s = file === zoneIndex ? zoneSource() : fs.readFileSync(file, 'utf8'); const exps = [];

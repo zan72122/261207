@@ -5,7 +5,7 @@ export const SHOTS = {
   wide: (w) => ({ eye: [4.3, Y(w, 4.3, 1.2) + 3.1, 1.2], target: [-1.5, 41.5, -60], fov: 44, sh1: [-10, 34, -80, 130] }),
   empty: (w) => ({ ...SHOTS.wide(w), hide: true }),
   princess: (w) => { const y = Y(w, P.x, P.z); return { eye: [P.x + 2.6, y + 1.35, P.z + 3.5], target: [P.x, y + 0.92, P.z], fov: 30, sh1: [P.x, y, P.z - 15, 70] }; },
-  face: (w) => { const y = Y(w, P.x, P.z); return { eye: [P.x + 0.62, y + 1.52, P.z + 0.86], target: [P.x, y + 1.47, P.z], fov: 24, sh1: [P.x, y, P.z - 15, 70] }; },
+  face: (w) => { const y = Y(w, P.x, P.z); return { eye: [P.x + 0.84, y + 1.66, P.z + 0.76], target: [P.x - 0.01, y + 1.555, P.z + 0.03], fov: 25, sh1: [P.x, y, P.z - 15, 70] }; },
   mid: (w) => ({ eye: [-14, Y(w, -14, -40) + 7, -40], target: [-60, 11, -97], fov: 42 }),
   far: (w) => ({ eye: [8, Y(w, 8, -6) + 5, -6], target: [30, Y(w, 30, -430) + 8, -430], fov: 13 }),
   top: (w) => ({ eye: [20, 640, -120], target: [20, 0, -290], fov: 50, sh1: [0, 20, -100, 190], sh2: [70, 20, -420, 400] }),
