@@ -98,8 +98,8 @@ function glassMaterial(ud, src) {
     m = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(1, 1, 1).lerp(src.attenuationColor || new THREE.Color(1, 1, 1), hero ? 0 : .75), roughness: ud.cls === 'gem' ? .0 : .03, metalness: 0, transmission: 1, ior: Math.max(1.05, ud.ior),
       thickness: hero ? .006 : .01, attenuationColor: src.attenuationColor || new THREE.Color(1, 1, 1), attenuationDistance: src.attenuationDistance || Infinity,
-      envMap, envMapIntensity: hero ? 1.5 : 1.1, specularIntensity: 1,
-      iridescence: hero ? .55 : 0, iridescenceIOR: 1.9, iridescenceThicknessRange: [200, 520],
+      envMap, envMapIntensity: hero ? 2.6 : 1.1, specularIntensity: 1,
+      iridescence: hero ? .9 : 0, iridescenceIOR: 1.9, iridescenceThicknessRange: [200, 520],
     });
   }
   m.toneMapped = false; glassCache.set(key, m); return m;

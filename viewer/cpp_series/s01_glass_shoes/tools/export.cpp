@@ -11,18 +11,19 @@
 static const vec3 REFCAM(.32f,1.38f,4.15f);      // 元の「全景」カメラ(焼き込みの基準視点)
 static const vec3 HEAD(-.085f,1.105f,.055f);     // 目の間のやや奥
 static const float FACE_R=.135f;                  // この半径内の肌は削減しない
+static const float HEAD_R=.17f;                   // この半径内は、ティアラ・髪飾りの花・首飾りなども削減しない
 static float envF(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 
 struct Out { std::string name; int kind=0; /*0 baked, 1 glass(instanced)*/ Mesh m; std::vector<vec3> c; vec3 sig{0}; float ior=1.5f; std::vector<Xf> inst; bool lock=false; int target=0; };
 
 // ---- mesh utilities ----
 static void compact(Mesh&m,std::vector<vec3>*col){std::vector<int> map(m.P.size(),-1);Mesh o;std::vector<vec3> c;for(auto&f:m.F){for(int k=0;k<3;k++){uint32_t v=f[k];if(map[v]<0){map[v]=o.P.size();o.P.push_back(m.P[v]);o.N.push_back(m.N[v]);if(col)c.push_back((*col)[v]);}f[k]=map[v];}o.F.push_back(f);}m=std::move(o);if(col)*col=std::move(c);}
-static void simplify(Mesh&m,std::vector<vec3>*col,size_t target){
+static void simplify(Mesh&m,std::vector<vec3>*col,size_t target,unsigned opt=0){
   if(m.F.size()<=target||target==0)return;std::vector<uint32_t> I((const uint32_t*)m.F.data(),(const uint32_t*)m.F.data()+m.F.size()*3),O(I.size());
   std::vector<float> attr(m.P.size()*6);for(size_t i=0;i<m.P.size();i++){for(int k=0;k<3;k++){attr[i*6+k]=m.N[i][k];attr[i*6+3+k]=col?std::pow((*col)[i][k]/(1+(*col)[i][k]),.45f):0;}}
   const float w[6]={.3f,.3f,.3f,.8f,.8f,.8f};float err=0;
-  size_t n=meshopt_simplifyWithAttributes(O.data(),I.data(),I.size(),&m.P[0].x,m.P.size(),sizeof(vec3),attr.data(),24,w,6,target*3,1.f,0,&err);
-  if(n>target*3*5/4){std::vector<uint32_t> O2(n);size_t n2=meshopt_simplifySloppy(O2.data(),O.data(),n,&m.P[0].x,m.P.size(),sizeof(vec3),target*3,1.f,&err);if(n2>=12){O.swap(O2);n=n2;}}
+  size_t n=meshopt_simplifyWithAttributes(O.data(),I.data(),I.size(),&m.P[0].x,m.P.size(),sizeof(vec3),attr.data(),24,w,6,target*3,1.f,opt,&err);
+  if(!opt&&n>target*3*5/4){std::vector<uint32_t> O2(n);size_t n2=meshopt_simplifySloppy(O2.data(),O.data(),n,&m.P[0].x,m.P.size(),sizeof(vec3),target*3,1.f,&err);if(n2>=12){O.swap(O2);n=n2;}}
   m.F.resize(n/3);memcpy(m.F.data(),O.data(),n*4);compact(m,col);}
 static void subdivide(Mesh&m,float L){
   for(int it=0;it<28&&m.F.size()<300000;it++){std::unordered_map<uint64_t,uint32_t> mid;auto key=[](uint32_t a,uint32_t b){return a<b?(uint64_t)a<<32|b:(uint64_t)b<<32|a;};
@@ -35,6 +36,12 @@ static void subdivide(Mesh&m,float L){
         int r=0;for(;r<3;r++)if(e[r]>=0&&(ns==1||e[(r+1)%3]>=0))break;uint32_t v0=f[r],v1=f[(r+1)%3],v2=f[(r+2)%3],m0=e[r];
         if(ns==1){F.push_back({v0,m0,v2});F.push_back({m0,v1,v2});}else{uint32_t m1=e[(r+1)%3];F.push_back({m0,v1,m1});F.push_back({v0,m0,m1});F.push_back({v0,m1,v2});}}}
     m.F.swap(F);}}
+// 頭まわりの三角形は残し、外側だけを削減する
+static void simplifyKeepHead(Mesh&m,std::vector<vec3>&col,size_t target){
+  Mesh near=m,far=m;near.F.clear();far.F.clear();for(auto&f:m.F){vec3 c=(m.P[f[0]]+m.P[f[1]]+m.P[f[2]])/3.f;(length(c-HEAD)<HEAD_R?near:far).F.push_back(f);}
+  if(near.F.empty()){simplify(m,&col,target);return;}
+  std::vector<vec3> cn=col,cf=col;compact(near,&cn);compact(far,&cf);simplify(far,&cf,target,far.F.size()>target?1u/*LockBorder*/:0u);
+  near.append(far);cn.insert(cn.end(),cf.begin(),cf.end());m=std::move(near);col=std::move(cn);}
 static Mesh xform(const Mesh&m,const Xf&x){Mesh o;o.append(m,x);return o;}
 static Mesh icosa(vec3 c,float r){Mesh m;float t=1.618034f;const vec3 v[12]={{-1,t,0},{1,t,0},{-1,-t,0},{1,-t,0},{0,-1,t},{0,1,t},{0,-1,-t},{0,1,-t},{t,0,-1},{t,0,1},{-t,0,-1},{-t,0,1}};
   for(auto&p:v){vec3 n=normalize(p);m.P.push_back(c+n*r);m.N.push_back(n);}
@@ -92,15 +99,15 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
       if(g.type==2){for(auto&I:S.insts)if(I.obj==(int)ob)for(auto&p:g.sph.P)group(n).m.append(icosa(I.x.pt(p.xyz()),p.w*length(I.x.c0)));continue;}
       if(g.mesh.F.empty())continue;if(g.mesh.N.size()!=g.mesh.P.size())g.mesh.normals();
       if(isGlass(g.mat)){Out&O=group("glass_"+n+"_o"+std::to_string(ob)+"_"+std::to_string(gi));glassInfo(O,g.mat);O.m=g.mesh;for(auto&I:S.insts)if(I.obj==(int)ob)O.inst.push_back(I.x);
-        if(O.m.F.size()>50000){bool hero=O.name.find("crystal")!=std::string::npos&&O.inst.size()<=2;O.target=hero?(int)envF("HERO",55000):3000;}else if(O.m.F.size()>20000&&O.inst.size()>10)O.target=600;continue;}
+        if(O.m.F.size()>50000){bool hero=O.name.find("crystal")!=std::string::npos&&O.inst.size()<=2;O.target=hero?(int)envF("HERO",55000):2200;}else if(O.m.F.size()>20000&&O.inst.size()>10)O.target=600;continue;}
       Mesh m=g.mesh;size_t tg=0;if(n=="thread")tg=m.F.size()>500?26:12;else if(n=="frit")tg=20;else if(n=="coal")tg=48;else if(n=="brick"||n=="firebrick")tg=44;else if(count[ob]==1&&m.F.size()==972)tg=0;else if(count[ob]>100&&m.F.size()>60)tg=60;
-      if(tg)simplify(m,nullptr,tg);
-      for(auto&I:S.insts)if(I.obj==(int)ob)group(n).m.append(xform(m,I.x));}}
+      Mesh low=m;if(tg)simplify(low,nullptr,tg);
+      for(auto&I:S.insts)if(I.obj==(int)ob)group(n).m.append(xform(length(I.x.t-HEAD)<HEAD_R?m:low,I.x));}}
   // 2) renderer (BVH over the original full-resolution scene) + caustic photons
   Renderer R(S);R.clampV=12;R.maxDepth=24;R.buildPhotons((int64_t)envF("PHOTONS",2e7f),envF("PHOTONR",.006f));R.pixAng=.5f;now();printf("renderer ready\n");fflush(stdout);
   float spp=envF("SPP",1.f);
   // 3) bake, then simplify with colour as an attribute
-  auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",60000},{"satin",72000},{"tulle",52000},{"bodiceSatin",20000},{"piping",24000},{"lace",20000},{"plaster",80000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",8000},{"silver",40000},{"thread",50000},{"pearl",60000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
+  auto budget=[&](const std::string&n)->size_t{static const std::map<std::string,size_t> t={{"skin",45000},{"satin",60000},{"tulle",42000},{"bodiceSatin",20000},{"piping",30000},{"lace",20000},{"plaster",55000},{"furnaceCore",18000},{"mortar",12000},{"velvet",14000},{"marble",8000},{"silver",40000},{"thread",40000},{"pearl",36000},{"frit",40000},{"brick",30000},{"walnut",26000},{"oak",30000},{"iron",24000},{"coal",7000},{"beam",16000},{"stone",12000},{"gold",30000},{"goldcord",12000},{"sclera",70400}};
     auto it=t.find(n);return it==t.end()?20000:it->second;};
   size_t total=0;uint32_t seed=1;
   for(auto&g:outs){Mesh&m=g.m;if(m.F.empty())continue;
@@ -112,10 +119,10 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
     g.c.resize(m.P.size());uint32_t s0=seed;seed+=m.P.size();
     pfor(m.P.size(),[&](size_t i){vec3 nn=m.N[i];if(ribbon){vec3 v=normalize(REFCAM-m.P[i]);nn=normalize(nn+v*.8f);}g.c[i]=radiance(R,m.P[i],nn,delta,ns,s0+i);},64);
     // 隣どうしで似た色をならして、経路追跡のざらつきを抑える(色の段差は残す)
-    int rounds=ribbon?0:n=="skin_face"||eye?1:n=="plaster"?6:n=="satin"||n=="tulle"||n=="bodiceSatin"||n=="skin"?3:1;
+    int rounds=ribbon?0:n=="skin_face"?2:eye?1:n=="plaster"?6:n=="satin"||n=="tulle"||n=="bodiceSatin"||n=="skin"?3:1;
     for(int it=0;it<rounds;it++){std::vector<vec3> sum=g.c;std::vector<float> w(m.P.size(),1);for(auto&f:m.F)for(int k=0;k<3;k++){uint32_t a=f[k],b=f[(k+1)%3];float wa=dot(m.N[a],m.N[b])>.8f?.45f:0;float la=lum(g.c[a]),lb=lum(g.c[b]);wa*=std::exp(-sqr((la-lb)/(.35f*(la+lb)+.02f)));sum[a]+=g.c[b]*wa;w[a]+=wa;sum[b]+=g.c[a]*wa;w[b]+=wa;}
       for(size_t i=0;i<m.P.size();i++)g.c[i]=sum[i]/w[i];}
-    size_t before=m.F.size();if(!g.lock&&!ribbon)simplify(m,&g.c,budget(n));total+=m.F.size();printf("bake %s %zu -> %zu tris, %zu verts  t=%.0fs\n",n.c_str(),before,m.F.size(),m.P.size(),now());fflush(stdout);}
+    size_t before=m.F.size();if(!g.lock&&!ribbon)simplifyKeepHead(m,g.c,budget(n));total+=m.F.size();printf("bake %s %zu -> %zu tris, %zu verts  t=%.0fs\n",n.c_str(),before,m.F.size(),m.P.size(),now());fflush(stdout);}
   printf("TOTAL (instances counted) %zu tris\n",total);
   // 4) tone mapping with the original post process, then write
   std::vector<vec3> all;for(auto&g:outs)all.insert(all.end(),g.c.begin(),g.c.end());int W=2048,H=(all.size()+W-1)/W;all.resize((size_t)W*H,vec3(0));tonemap(dir+"/vcol",W,H,all,C.exposure);
