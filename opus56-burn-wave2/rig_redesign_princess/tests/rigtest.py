@@ -45,11 +45,11 @@ pose({}); R0=coords(); E=np.unique(np.sort(np.concatenate([T[:,[i,(i+1)%3]] for 
 rep={}; worst=np.zeros(len(E))
 for nme,(f,_) in ANI.items():
     for t in(0,.125,.25,.375,.5,.625,.75,.875):
-        pose(*f(t)); P=coords(); r=np.linalg.norm(P[E[:,0]]-P[E[:,1]],axis=1)[g]/l0[g]; dd=np.linalg.norm(P[E[:,0]]-P[E[:,1]],axis=1)-l0; worst=np.maximum(worst,dd-l0); q=rep.setdefault(nme,[]); q.append((float(np.percentile(r,99)),float((r>2).mean()),float(dd.max()*1000),(P[:,2].min())))
+        pose(*f(t)); P=coords(); r=np.linalg.norm(P[E[:,0]]-P[E[:,1]],axis=1)[g]/l0[g]; dd=np.linalg.norm(P[E[:,0]]-P[E[:,1]],axis=1)-l0; worst=np.maximum(worst,dd); q=rep.setdefault(nme,[]); q.append((float(np.percentile(r,99)),float((r>2).mean()),float(dd.max()*1000),(P[:,2].min())))
         if t==.25 or t==.75: bad=E[g][r>2.2]; c=R0[bad].mean(1) if len(bad) else np.zeros((0,3)); 
         if len(c) and t in(.25,): h,_=np.histogramdd(c[:,[0,2]],bins=[np.arange(-.6,.61,.1),np.arange(0,1.3,.1)]); i=np.argsort(-h.ravel())[:4]; print('  ',nme,'伸びの大きい辺の場所(x,高さ,本数)',[(round(-.6+.1*(k//h.shape[1])+.05,2),round(.1*(k%h.shape[1])+.05,2),int(h.ravel()[k])) for k in i if h.ravel()[k]])
     q=np.array(rep[nme]); print(f'{nme}: 辺の伸び 99%点 {q[:,0].max():.2f}倍 / 2倍を超える辺 {q[:,1].max()*100:.2f}% / 最大の伸び {q[:,2].max():.1f}mm / 足もとの最低 {q[:,3].min()*1000:.1f}mm')
-i=np.argsort(-worst)[:400]; i=i[worst[i]>.004]; print('元の長さより 4mm 以上余計に伸びる辺',int((worst>.004).sum()))
+i=np.argsort(-worst)[:400]; i=i[worst[i]>.004]; print('4mm 以上伸びる辺',int((worst>.004).sum()))
 used=[]
 for k in i:
     c=R0[E[k]].mean(0)

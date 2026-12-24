@@ -40,7 +40,7 @@ def paint(Q,lips,ears,mouth,lidm,N):
     t2,y2,ok2=lid(Q,LO); d2=Q[:,1]-y2; sh=np.exp(-((d2+.004)/.010)**2)*smooth(.20,.95,t2)*ok2*(t2<1.05); L-=.16*sh;C+=.02*sh;H-=12*sh; bag=np.exp(-((d2+.070)/.020)**2)*smooth(0,.3,t2)*smooth(1,.7,t2)*ok2; L-=.018*bag;H-=8*bag
     lab=to_oklab(oklch(L,C,H))
     # 眉
-    tb,db=brow(Q); pw=np.exp(-np.abs(db)**2.6*.9)*smooth(-.05,.16,tb)*smooth(1.05,.93,tb)*(Q[:,2]>.5)*(.93+.07*noise(np.stack([(ax*1.0+Q[:,1]*1.4)*60,ax*6,0*ax],-1))); lab=mix(lab,to_oklab(oklch(.50,.070,62)),sat(pw)*.88)
+    tb,db=brow(Q); pw=np.exp(-np.abs(db)**2.6*.9)*smooth(-.05,.16,tb)*smooth(1.05,.93,tb)*(Q[:,2]>.5)*(.93+.07*noise(np.stack([(ax*1.0+Q[:,1]*1.4)*60,ax*6,0*ax],-1))); lab=mix(lab,to_oklab(oklch(.445,.066,56)),sat(pw)*.90)
     # 唇：中央が明るく、合わせ目が濃い
     li=smooth(.30,.62,lips+.0*mot); low=Q[:,1]<SEAM(ax); cx=np.exp(-(ax/.13)**2); lp=to_oklab(oklch(.640+.035*low*cx+.015*cx,.118,19.)); seam=np.exp(-((Q[:,1]-SEAM(ax))/.020)**2); lp=mix(lp,to_oklab(oklch(.42,.115,18)),.75*seam); lab=mix(lab,lp,li*.90)
     ms=G2(LIPW*.99,CORN,lc[2]-.13,(.030,.026,.12)); lab[:,0]-=.055*ms; lab[:,1]+=.012*ms
@@ -96,6 +96,10 @@ def lashes():
     if vol<0: F=F[:,::-1]
     N=vnormals(P,F); from cloth import two
     return two(P,F,np.broadcast_to(oklch(.255,.040,40),P.shape).copy(),N)
+def importance(V):
+    """見る人の目が行く所（目のまわり・眉・唇・鼻先）の色と陰影を、間引きで優先して残す。頭の後ろと首は軽くする"""
+    V=np.asarray(V); e=head_pt(EYE); x=np.abs(V[:,0]); g=lambda c,r: np.exp(-(((x-c[0])/r[0])**2+((V[:,1]-c[1])/r[1])**2)**2); f=V[:,2]>e[2]-.035
+    return .55+f*(2.6*np.maximum(g((e[0],e[1]+.008),(.026,.026)),g((0,e[1]-.043),(.030,.016)))+.6*g((0,e[1]-.02),(.05,.05)))
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('skin',m,skin,34000,wc=1.0); reg('eyes',m,eyes,5200,wc=1.2); reg('lashes',m,lashes,1100)
+    reg('skin',m,skin,46000,wc=1.0,imp=importance,gw=.24); reg('eyes',m,eyes,16000,wc=2.0,gw=1.2); reg('lashes',m,lashes,1400,gw=.5)

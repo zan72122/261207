@@ -66,8 +66,13 @@ def gloves():
     col=lambda P,N: from_oklab(mix(np.broadcast_to(to_oklab(oklch(.865,.050,10)),P.shape),np.broadcast_to(to_oklab(oklch(.78,.075,2)),P.shape),smooth(.35,-.9,N[:,1])*.55))
     A=(P,T,col(P,N),N); Np=vnormals(Vp,Tp); A=fused([A,(Vp,Tp,col(Vp,Np),Np)]); return two(*A)
 # ---------------- ティアラ
+def hair_top(d):
+    """髪の外の面までの距離（向き d）。細かい溝はならす"""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d
+    V=hair.hair_sheet()[0]-hair.C0; V=V[V[:,1]>-.01]; r=np.linalg.norm(V,axis=1); q,i=cKDTree(V/r[:,None]).query(d,k=60); R=np.sort(r[i],1)[:,-25:].mean(1); return gaussian_filter1d(np.maximum(R,R[::-1]),5,mode='nearest')
 def tiara():
-    n=97; ph=np.linspace(-60,60,n); lam=44-10*(np.abs(ph)/60)**2; c=hair.on(lam,np.abs(ph),.0035); c[:,0]*=np.sign(ph)*1.0+(ph==0); rad=norm(c-hair.C0); s=np.abs(ph)/60; up=norm(rad*.55+np.array([0,1.,.12])); L=[]
+    n=97; ph=np.linspace(-60,60,n); lam=43-10*(np.abs(ph)/60)**2; rad=hair.di(lam,ph); c=hair.C0+rad*(hair_top(rad)+.0012)[:,None]; s=np.abs(ph)/60; up=norm(rad*.55+np.array([0,1.,.12])); L=[]
     L.append(tube(c,.0030*(1-.35*s**3),SILV,8,up=rad,asp=.8)); L.append(tube(c+up*(.0078*(1-.45*s**2))[:,None],.0014,SILV,6,up=rad))
     at=lambda p:int(round((p+60)/120*(n-1)))
     for p in np.linspace(-56,56,29): i=at(p); L.append(sphere(c[i]+up[i]*.0042*(1-.45*s[i]**2)+rad[i]*.0006,.0026*(1-.25*s[i]),(.875,.050,8),6,8))
@@ -111,4 +116,4 @@ def bows():
     K=hair.head_pt([0,6.80,-.80])-hair.C0; d=norm(K); p=hair.C0+d*(hair.Rad(d[None])[0]+hair.vol_(d)+.0165); h=bow(p,frame_(d*[0,.4,1]),.0360,1.5,.0012); return f,b,h
 def register(reg):
     import sys; m=sys.modules[__name__]
-    reg('gloves',m,gloves,7000,wc=.4); reg('tiara',m,tiara,7000); reg('trims',m,trims,(3000,1500,300)); reg('sash',m,sash,1600); reg('bows',m,bows,(1900,2600,1700))
+    reg('gloves',m,gloves,6000,wc=.4,even=64); reg('tiara',m,tiara,6500); reg('trims',m,trims,(3000,1500,300)); reg('sash',m,sash,1600); reg('bows',m,bows,(1500,1900,1300))
