@@ -71,6 +71,8 @@ impl World {
         let c = s(q.x / k.size, q.z / k.size); let r = k.size * 4.37; let c2 = s((q.x * 0.819 - q.z * 0.574) / r, (q.x * 0.574 + q.z * 0.819) / r); // 目の近くでは細かい網目、遠くでは大きくゆるい斑へ移る（遠景で網目が紙の模様に見えるのを防ぐ）
         let d = ((p.x * p.x + p.z * p.z) as f32).sqrt(); let t = ((d - 26.0) / 150.0).clamp(0.0, 1.0); let t = t * t * (3.0 - 2.0 * t);
         (1.0 + k.amt * (1.0 - 0.86 * t) * (c - 1.0)) * (1.0 + (0.45 * k.mix2 * (1.0 - t) + 0.34 * t) * k.amt * (c2 - 1.0)) }
+    /// 影の始点の持ち上げ。途中に別の面（接している地面など）があれば、その手前の中ほどで止める（面の内側へ入ると接地の線が真っ黒になる）
+    fn lift(&self, p: V3, t: V3) -> V3 { let l = t.len(); if l < 2e-5 { return p + t; } match self.sc.hit(p, t * (1.0 / l), 0.0, l * 1.05) { Some(h) => p + t * (0.5 * h.t.min(l) / l), None => p + t } }
     fn vis(&self, o: V3, d: V3, t: f32) -> bool { !self.sc.occluded(o, d, 1e-5, t, |m| self.mats[m as usize].shadow_skip) }
     /// 光源を一つ選び、方向と見込みを返す
     fn pick(&self, o: V3, r: &mut Rng) -> Option<(V3, f32, V3, f32)> {
@@ -173,7 +175,7 @@ impl World {
                     match b.sample(r) { Some((w, f, p)) => { beta *= f; pdf = p; d = w; o = if s.ns.dot(w) > 0.0 { e } else { s.p + w * (2.2 * s.eps) }; no = o; } None => break }
                 }
                 _ => {
-                    let b = Bsdf::new(m, &s, wo); let n = b.n; let off = |w: V3| if s.curve { self.off(&s, w) } else { let e = 1.2e-5 + 1e-6 * (s.p.x.abs() + s.p.y.abs() + s.p.z.abs()); if (n.dot(w) > 0.0) == (s.ng.dot(wo) > 0.0) { s.p + s.ng * e + s.tp } else { s.p - s.ng * e + s.tm } };
+                    let b = Bsdf::new(m, &s, wo); let n = b.n; let off = |w: V3| if s.curve { self.off(&s, w) } else { let e = 1.2e-5 + 1e-6 * (s.p.x.abs() + s.p.y.abs() + s.p.z.abs()); if (n.dot(w) > 0.0) == (s.ng.dot(wo) > 0.0) { self.lift(s.p + s.ng * e, s.tp) } else { self.lift(s.p - s.ng * e, s.tm) } };
                     if let Some((w, t, le, pl)) = self.pick(s.p, r) { let (f, pb) = b.eval(w); if f.maxc() > 0.0 && self.vis(off(w), w, t - 1e-4) { let pb = if m.kind == MK::Skin { pb * 0.5 } else { pb }; add(&mut out, beta * f * le * (pl / (pl * pl + pb * pb)), bounce + 1); } }
                     if m.kind == MK::Skin {
                         let ps = 0.5; if r.f() < ps { match b.sample(r) { Some((w, f, p)) => { beta *= f * (1.0 / ps); pdf = p * ps; d = w; o = off(d); no = s.p; } None => break } }
