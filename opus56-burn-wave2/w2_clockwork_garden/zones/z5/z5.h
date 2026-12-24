@@ -32,5 +32,6 @@ struct TowerOut{vec3 base;float top,half,bal=0;vec3 dial;vec3 front;std::vector<
 bool inZone(float x,float z);
 void buildTowers(World&W); void buildPalace(World&W); void buildRidge(World&W); void buildTown(World&W); void buildLand(World&W); void buildLife(World&W);
 void prepareGround(World&W); Xf palaceXf(); void palaceGround(World&W); void townGround(World&W); int streetProp(World&W,int i);
+void buildSlope(World&W); int bushProto(World&W,int i);
 float azElev(vec3 p);                                           // 主カメラからの仰角(度)
 }
