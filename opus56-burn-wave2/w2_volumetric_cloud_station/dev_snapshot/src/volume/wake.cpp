@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <chrono>
 void CloudField::buildWake(const std::string&key){ const Spline&tr=*W->track;float vT=13.5f;const float back=33;const float dt=.11f;float s0=W->trainHead;const float LT=112; // 列車長
-  Box3 bb;for(float s=s0-14;s<s0+440;s+=4)bb.add(tr.at(s));V3 lo=bb.lo-V3(36,44,36),hi=bb.hi+V3(36,38,36);float h=2.2f;int nx=(int)((hi.x-lo.x)/h)+1,ny=(int)((hi.y-lo.y)/h)+1,nz=(int)((hi.z-lo.z)/h)+1;wake.init(nx,ny,nz,lo,{h,h,h});std::string f=key+"wake_v5";
+  Box3 bb;for(float s=s0-14;s<s0+440;s+=4)bb.add(tr.at(s));V3 lo=bb.lo-V3(36,44,36),hi=bb.hi+V3(36,38,36);float h=2.2f;int nx=(int)((hi.x-lo.x)/h)+1,ny=(int)((hi.y-lo.y)/h)+1,nz=(int)((hi.z-lo.z)/h)+1;wake.init(nx,ny,nz,lo,{h,h,h});std::string f=key+"wake_v6";
   {FILE*p=fopen(f.c_str(),"rb");if(p){bool ok=fread((void*)wake.d.data(),sizeof(WakeCell),wake.d.size(),p)==wake.d.size();fclose(p);if(ok){hasWake=true;return;}}}
   auto T0=std::chrono::steady_clock::now();size_t N=(size_t)nx*ny*nz;auto id=[&](int x,int y,int z){return((size_t)z*nx+x)*ny+y;};
   std::vector<V3> u(N,V3(0,0,0)),u2(N),dl(N,V3(0,0,0)),dl2(N);std::vector<float> e(N,0),e2(N),pr(N,0),pr2(N),dv(N);
@@ -16,13 +16,13 @@ void CloudField::buildWake(const std::string&key){ const Spline&tr=*W->track;flo
     float tl=hd+LT;
     parFor(nz,[&](int z){for(int x=0;x<nx;x++)for(int y=0;y<ny;y++){size_t i=id(x,y,z);V3 v=u[i];float s=cs[i],l=cl[i],a=std::fabs(l),H=cv[i];V3 t=ct[i];V3 r=norm(cross(t,V3(0,1,0)));float sg=l>=0?1:-1;
           bool along=s>hd&&s<tl;if(along&&a<2.4f&&H>-1&&H<4.4f){v=t*(-vT);} // 車体＝剛体
-          else{ if(s>hd-6&&s<hd+9&&a<9.5f&&H>-7&&H<8){float k=(1-a/9.5f)*sat(1-std::fabs(s-hd-1.5f)/8);v+=(r*(sg*46)+V3(0,1,0)*(H>1?26.f:4.f)-t*8)*(k*dt*1.0f);} // 舳先の押し分け
+          else{ if(s>hd-6&&s<hd+16&&a<17&&H>-12&&H<9){float k=(1-a/17)*sat(1-std::fabs(s-hd-4.f)/11);v+=(r*(sg*64)+V3(0,1,0)*(H>1?20.f:7.f)-t*8)*(k*dt*1.0f);} // 舳先の押し分け
             if(along&&a<5.5f&&H>-2.5f&&H<6.5f){float k=(1-(a-2.4f)/3.1f);k=sat(k);v+=(t*(-vT*.55f)-v)*(k*dt*1.6f)+r*(sg*3.0f*k*dt);} // 境界層の引きずり
-            if(s>tl-1&&s<tl+16&&a<8&&H>-4&&H<8){float k=sat(1-(s-tl)/16)*(1-a/8);v+=(r*(-sg*20)-t*10+V3(0,-6,0))*(k*dt);} // 尾の吸い込み
+            if(s>tl-1&&s<tl+22&&a<16&&H>-9&&H<8){float k=sat(1-(s-tl)/22)*(1-a/16);float sw=sinf(n*dt*TAU/2.3f);v+=(r*(-sg*12+30*sw)-t*10+V3(0,-5+9*cosf(n*dt*TAU/2.3f)*sg,0))*(k*dt);} // 左右交互の渦放出(渦列) // 尾の吸い込み
           }
-          float ee=e[i];if(along&&a<5.6f&&H>-3.4f&&H<7.6f)ee=std::max(ee,smooth(5.6f,3.0f,a)*smooth(7.6f,5.0f,H)*smooth(-3.4f,-1.6f,H));
-          if(s>hd-2&&s<hd+22&&a>4.5f&&a<11&&H>-4&&H<6)ee-=dt*.55f*(1-std::fabs(a-7.5f)/3.5f); // 跳ね上がる峰
-          v.y+=dt*1.1f*std::max(ee,0.f);v=v*(1-dt*.05f);u[i]=v;e[i]=clampf(ee*(1-dt/11.5f),-.55f,1);
+          float ee=e[i];{float gw=lerp(6.f,12.5f,sat((s-hd)/70));if(along&&a<gw&&H>-13&&H<7.6f)ee=std::max(ee,smooth(gw,gw*.55f,a)*smooth(7.6f,5.0f,H)*smooth(-13.f,-6.f,H));} // 溝: 先頭から尾へ広がる
+          {float c0=lerp(9.f,18.f,sat((s-hd)/80));if(s>hd+4&&s<hd+90&&a>c0-5&&a<c0+6&&H>-14&&H<7)ee-=dt*.17f*(1-std::fabs(a-c0)/6)*(.75f+.5f*sinf(s*.21f+sg));} // 跳ね上がる峰
+          v.y+=dt*1.1f*std::max(ee,0.f);v=v*(1-dt*.05f);u[i]=v;e[i]=clampf(ee*(1-dt/14.f),-.42f,1);
         }},2);
     // 渦の強調
     if(n%2==0){parFor(nz-2,[&](int zz){int z=zz+1;for(int x=1;x<nx-1;x++)for(int y=1;y<ny-1;y++){size_t i=id(x,y,z);auto U=[&](int a,int b,int c){return u[id(x+a,y+b,z+c)];};V3 dx=U(1,0,0)-U(-1,0,0),dy=U(0,1,0)-U(0,-1,0),dz=U(0,0,1)-U(0,0,-1);u2[i]=V3(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x)*(.5f/h);}},2);parFor(nz-4,[&](int zz){int z=zz+2;for(int x=2;x<nx-2;x++)for(int y=2;y<ny-2;y++){size_t i=id(x,y,z);V3 g(len(u2[id(x+1,y,z)])-len(u2[id(x-1,y,z)]),len(u2[id(x,y+1,z)])-len(u2[id(x,y-1,z)]),len(u2[id(x,y,z+1)])-len(u2[id(x,y,z-1)]));float l=len(g);if(l>1e-4f)u[i]+=cross(g/l,u2[i])*(.36f*h*dt*2);}},2);}

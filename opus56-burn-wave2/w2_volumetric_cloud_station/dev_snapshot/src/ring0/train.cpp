@@ -23,7 +23,7 @@ void buildTrain(Scene&S,World&W){Rng R(W.seed*97+3);const Props&P=props(S);(void
     S.addput(b.done(),X);for(int k=-1;k<=1;k+=2){for(int i=0;i<3;i++)S.put(wd,X*T(k*.88f,.72f,1.95f-1.62f*i)*Rx(.4f+(k>0?1.57f:0)));for(int i=0;i<2;i++)S.put(wl,X*T(k*.86f,.42f,3.4f+1.15f*i));S.put(wl,X*T(k*.86f,.42f,-2.9f));}
     S.movable("slide",norm(T_.tan(s))*-1.f,X.t,120);S.interact(X.pt({0,2.9f,4.9f}),"ring");
     S.begin("headlight","lamp","small");V3 hp=X.pt({0,yb+1.02f,4.85f});V3 hd=norm(X.dir({0,-.045f,1}));S.light(hp,oklch(.94f,.06f,88),30000,.13f,hd,13.f,4.5f,true);S.interact(hp,"light");
-    S.begin("cab_glow","lamp","small");S.light(X.pt({0,2.6f,-3.2f}),oklch(.74f,.17f,48),60,.1f,{0,-1,0},0,0,true);
+    S.begin("cab_glow","lamp","small");S.light(X.pt({0,2.6f,-3.2f}),oklch(.74f,.17f,48),20,.1f,{0,-1,0},0,0,true);
   }
   // --- 炭水車 ---
   {M34 X=place(s+14.0f,2.2f);S.begin("tender","train","mid");MB b(body);b.box({0,1.95f,0},{2.6f,1.25f,5.4f},.05f);b.mat(gold);for(int k=-1;k<=1;k+=2){b.box({k*1.305f,2.45f,0},{.02f,.035f,5.1f});b.box({k*1.305f,1.45f,0},{.02f,.035f,5.1f});}b.mat(iron).box({0,1.2f,0},{2.3f,.25f,5.7f},.02f);b.mat(body);for(int k=-1;k<=1;k+=2)b.box({k*1.22f,2.75f,0},{.06f,.4f,5.0f},.01f);b.box({0,2.75f,-2.5f},{2.5f,.4f,.06f},.01f);b.mat(coal);for(int i=0;i<150;i++){float x=R.r(-1.1f,1.1f),z=R.r(-2.2f,2.4f);float h=.42f*(1-sqr(x/1.25f))*(.7f+.3f*z/2.4f);b.xf(T(x,2.6f+h*R.r(.8f,1.f),z)*Ry(R.u()*6)*Rx(R.u()*6)*Sc(R.r(.10f,.24f)));b.append(*S.meshes[P.rock[R.i(6)]],M34(),coal);}b.xf(M34());S.addput(b.done(),X);for(int k=-1;k<=1;k+=2)for(int i=0;i<4;i++)S.put(wc,X*T(k*.86f,.43f,-1.9f+1.25f*i));}

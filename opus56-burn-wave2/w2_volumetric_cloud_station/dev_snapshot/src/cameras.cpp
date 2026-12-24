@@ -9,4 +9,5 @@ std::vector<Camera> cameras(const World&W){std::vector<Camera> v;auto add=[&](co
   add("07_overhead",V3(120,520,250),V3(-95,-60,-120),62);
   add("08_cloudlight",V3(-24,2.8f,22),V3(4,.2f,-2),48);
   add("t_cloud",V3(0,120,0),V3(0,120,0)+dirc(-25,-9)*100,80);add("t_top",V3(-300,2600,-300),V3(-301,0,-301),70);add("t_side",V3(60,30,60),V3(-10,-10,-10),60);
+  add("t_zoom",E,E+dirc(-44.5f,-3.6f)*100,16);add("t_wake",V3(-168,16,-34),V3(-120,-5,-126),58);add("t_wake2",V3(-60,34,-250),V3(-128,-5,-150),55);add("t_beam",V3(-3.6f,1.7f,5.2f),V3(6.5f,1.9f,-3.4f),62);add("t_gap",V3(-60,46,-170),V3(-300,-300,-560),62);
   return v;}

@@ -96,8 +96,13 @@ inline std::vector<V3> buildRoad(Ctx&c,const std::vector<V3>&q,float w,int mRoad
 inline float footDepth(const Ctx&c,V3 p,float r){float g=c.G(p);for(int i=0;i<12;i++)for(float q:{.6f,1.f}){float a=TAU*i/12;g=std::min(g,c.G(p.x+q*r*cosf(a),p.z+q*r*sinf(a)));}return p.y-g;}
 // 支えの岩柱: p の下 top から地面まで、半径 r を受ける岩塊を立てる
 inline void rockUnder(Ctx&c,V3 p,float r,float top){if(c.pillars.empty())return;float d=footDepth(c,p,r*1.4f)+3;if(d<top+3)return;uint32_t h=hash3((int)(p.x*3),(int)(p.y*3),(int)(p.z*3));for(int k=0;k<2;k++){int m=c.pillars[(h+k*3)%c.pillars.size()];const Box3&bb=c.S.meshes[m]->bb;float sy=(d-top)/bb.hi.y*(k?.72f:1.f),sx=r*(k?3.9f:3.4f);float a=h2f(hash32(h+k))*TAU;c.S.put(m,T(p.x,p.y-d,p.z)*Ry(a)*Sc({sx,sy,sx}));}}
-// 浮き止め: 石積みの根石を少し見せ、その下は岩柱で受ける
-inline bool footing(Ctx&c,V3 p,float r,float have){float d=footDepth(c,p,r*1.15f)+1.5f;if(d<=have)return false;rockUnder(c,p,r*.92f,std::min(have*.55f,have-6));return true;}
+// 岩の根: 石積みの下端(深さ have, 半径 r)を包み、地面まで届く節理つきの岩柱。1本ごとに形が違う
+inline void rockRoot(Ctx&c,V3 p,float r,float have){float d=footDepth(c,p,r*1.25f);d=std::max(d,footDepth(c,p,r*1.25f+(d-have)*.16f))+4;if(d<have-3)return;const int na=44;float y0=have-7.f;int ny=std::max(4,(int)((d-y0)/2.4f));float sd=h2f(hash3((int)p.x,(int)p.z,7))*90;MB b(c.m.terr);std::vector<uint32_t> id((size_t)na*(ny+2));
+  for(int j=0;j<=ny+1;j++)for(int i=0;i<na;i++){float a=TAU*i/na,ca=cosf(a),sa=sinf(a);float t=j==0?0:(j-1)/(float)ny;float lip=3.2f*gnoise2(ca*2.1f+sd,sa*2.1f,5);float y=-(y0+lip)*(1-t)-d*t;float dy=-y-y0;float rr=r*1.10f+std::max(0.f,dy)*.16f;float jn=ridged2(ca*1.9f+sd,sa*1.9f+dy*.012f,3,6);rr+=(2.6f*(jn-.35f)+1.6f*gnoise2(ca*4+sd,sa*4+dy*.09f,8)+.8f*sinf(dy*.55f+3*jn))*smooth(-4,6,dy)+.5f;if(j==0)rr=r*.80f;V3 q(rr*ca,y,rr*sa);id[(size_t)j*na+i]=b.v(p+q,V3(ca,.2f,sa),V2(i*.3f,y*.1f));}
+  for(int j=0;j<=ny;j++)for(int i=0;i<na;i++){int i1=(i+1)%na;uint32_t A=id[(size_t)j*na+i],B=id[(size_t)j*na+i1],C=id[(size_t)(j+1)*na+i1],D=id[(size_t)(j+1)*na+i];b.quadI(A,B,C,D);}
+  b.displace([](V3 q,V3){return q;});c.S.addput(b.done());}
+// 浮き止め: 石積みの下端が地面に届かない時だけ岩の根を通す
+inline bool footing(Ctx&c,V3 p,float r,float have){float d=footDepth(c,p,r*1.05f)+1.0f;if(d<=have)return false;rockRoot(c,p,r,have);return true;}
 // 小さな旗
 inline void pennant(MB&b,V3 base,float h,float L,float H,int pole,int cloth,Rng&r){b.mat(pole).tubeR({base,base+V3(0,h,0)},{.09f,.05f},6);b.sphere(base+V3(0,h+.1f,0),.14f,8);b.mat(cloth);float a=r.r(-.5f,.4f)+2.4f;V3 d(cosf(a),0,sinf(a)),n(-d.z,0,d.x);float ph=r.u()*6;int k=10;std::vector<V3> A,B;for(int i=0;i<=k;i++){float t=i/(float)k;V3 o=base+V3(0,h-.15f,0)+d*(L*t)+n*(.22f*L*t*sinf(t*7+ph));A.push_back(o+V3(0,-.10f*L*t*t,0));B.push_back(o+V3(0,-H*(1-.55f*t)-.10f*L*t*t,0));}for(int i=0;i<k;i++)b.quad(B[i],B[i+1],A[i+1],A[i]);}
 // 人影: 外套・頭巾・腕・杖/灯
