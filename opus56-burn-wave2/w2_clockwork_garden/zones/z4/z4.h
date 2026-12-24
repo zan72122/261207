@@ -25,6 +25,7 @@ inline Mesh gm(Mesh m,float reg=2){return tagA(std::move(m),vec4(0,1,reg,.5f));}
 int horse(World&W,int v); int sheep(World&W,int v); int duck(World&W,int v); int coach(World&W,int v); int cart(World&W,int v);
 int punt(World&W,int v); int rowboat(World&W,int v); int person(World&W,int v); int key(World&W); int flag(World&W,Lch c,Lch c2,float len,int v); int barrelTub(World&W,int v); int crate(World&W,int v);
 int bollard(World&W); int reeds(World&W,int v); int lily(World&W,int v); int laundry(World&W,int v); int fishrod(World&W); int hay(World&W,int v); int stile(World&W); int cabbage(World&W,int v); int beanpole(World&W); int bell(World&W); int milestone(World&W); int basket(World&W,int v); int beehive(World&W,int v); int swan(World&W);
+constexpr int ANY=100,SEAT=200;void folk(World&W,int v,const Xf&X,vec4 ia=vec4()); void checkFolk(); // 人を置く：v=型の番号, ANY+番号=立ち姿のどれか, SEAT=座る姿。隣どうしで似た上着が並ばないように型を選ぶ
 void steamer(World&W,const std::string&id,vec3 p,float yaw,int axle);
 Bin houseBin(World&W,int seed,int lod);  // この区画の家（色と形を散らす）
 int houseObj(World&W,int k,int lod); vec2 houseSize(int k); float doorX(int k); /* 正面での玄関の x */ constexpr int NHOUSE=16;
@@ -41,10 +42,11 @@ void prepTerrain(World&W); void buildBridge(World&W); void buildCanalZone(World&
 extern int gCanalLine; // 運河沿いの伝動軸の最初の番号
 extern std::vector<int> gCanalShafts;
 struct Box2{vec2 c;float yaw,a,b;};                 // 向き付きの箱（a=局所x の半幅, b=局所z の半幅）
-bool boxHit(const Box2&p,const Box2&q,float gap);   // 分離軸で調べる重なり
+bool boxHit(const Box2&p,const Box2&q,float gap); Box2 protoBox(World&W,int obj,const Xf&X);   // 分離軸で調べる重なり
 Xf ride(World&W,float x,float z,vec3 dir,float*res=nullptr); // 荷車と馬を坂に乗せる：車輪2点と蹄4点の地面に平面を合わせる。res=残る隙間の最大
 bool onLane(float x,float z,float d); void clump(World&W,float x,float z,int n,float sc,Rng&r,const std::function<bool(float,float)>&ok); // 道の上か／低木の群れ
-int shrub(World&W,int k); int tuft(World&W,int k);
+void closeSlivers(World&W); int shrub(World&W,int k); int tuft(World&W,int k);
+void dumpMap(World&W);
 void prepPasture(World&W); void buildPasture(World&W); int fieldAt(float x,float z); // 牧草地の囲い（0=外）
 bool blocked(float x,float z,float r); void block(float x,float z,float r); // 物の占有円
 }

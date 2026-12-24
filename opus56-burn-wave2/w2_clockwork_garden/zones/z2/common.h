@@ -37,6 +37,7 @@ V3 drape(World&W,const V2&k,float up=0);
 Bin safeTree(World&W,int seed,float h,TreeKind k,int lod,Lch leaf={.56f,.115f,130}); // makeTree は COLUMN の一部の種で未定義座標を出すので、検査して種をずらす
 int oilFilm(World&W);                                         // 薄い油膜：uv.x=-1..1（幅方向）、A.x=濃さ 0..1。濃さ 0 と縁は透ける
 void filmStrip(Mesh&m,const V3&c,const V3&side,const V3&n,const std::vector<float>&w,const std::vector<float>&den); // 中心線・幅方向・法線・半幅・濃さから、面に沿う膜
+extern const V2 SOUTH_ROAD,SOUTH_LINK;                       // 迷路の南を通る村への道と、前庭の西の道（区画6）の端へつなぐ枝
 extern int gWestShaft;                                         // 西庭の主軸（果物リフトが西端から動力を取る）
 void buildSpring(World&W); void buildNorthLine(World&W); void buildWestGarden(World&W); void buildSlopeGround(World&W); void buildSlope(World&W);
 }

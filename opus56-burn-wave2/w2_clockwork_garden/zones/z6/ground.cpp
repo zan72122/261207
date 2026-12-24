@@ -4,11 +4,11 @@ namespace z6{
 static vector<float> G0;static float ss(float a,float b,float x){return smooth(a,b,x);}
 static vector<vec2> spline(const vector<vec2>&p,float st){vector<vec3> k;for(auto&q:p)k.push_back({q.x,0,q.y});Path P(k,k.size()>2?14:1);int n=std::max(1,(int)std::ceil(P.L/st));vector<vec2> o;for(int i=0;i<=n;i++){vec3 q=P.at(P.L*i/n);o.push_back({q.x,q.z});}return o;}
 vector<Way>&ways(){static vector<Way> w;return w;} vector<Way>&streams(){static vector<Way> w;return w;}
-void groundStart(){auto&T=gW->T;G0=T.g;ways().clear();streams().clear();
+void groundStart(){auto&T=gW->T;G0=T.g;ways().clear();streams().clear();keepClear();placed().clear();
   // the 4 m grid lies .35 m lower than the 1 m grid: south of z=70 the land is raised by as much, so that no step crosses the lawns
   for(int j=0;j<T.n;j++){float z=T.z0+j;if(z<62||z>101)continue;for(int i=0;i<T.n;i++){float x=T.x0+i;if(std::fabs(x)>322)continue;float ex=std::min(x-T.x0,T.x0+T.n-1-x),ez=T.z0+T.n-1-z;float bl=clampf(std::min(ex,ez)/60,.05f,1);float w=z<=68?.17f*ss(62,68,z):z<72?mix(.17f,0.f,(z-68)/2):.35f*ss(100,88,z);if(z>=71&&z<72)w=.17f;if(z>69.5f&&z<70.5f)w=0;T.g[(size_t)j*T.n+i]+=std::min(1.6f,std::max(0.f,w)/bl);}}
   // brooks are older than the houses
-  for(auto r:rows("south.brook")){size_t n=r->v.size();vector<vec2> p;for(size_t i=0;i+2<n;i+=2)p.push_back({r->v[i],r->v[i+1]});auto q=spline(p,2);occPath(q,r->v[n-1]*.5f+1.3f,WATER);streams().push_back({q,r->v[n-1]+.9f});}}
+  for(auto r:rows("south.brook")){size_t n=r->v.size();vector<vec2> p;for(size_t i=0;i+2<n;i+=2)p.push_back({r->v[i],r->v[i+1]});auto q=spline(p,2);occPath(q,r->v[n-1]*.5f+1.3f,WATER);keepPath("water",q,r->v[n-1]*.5f+.5f);streams().push_back({q,r->v[n-1]+.9f});}}
 static bool fixedCell(uint8_t o){return o==ROAD||o==BLDG||o==WATER||o==FIELD||o==RESV;}
 // a level pad whose shoulder is as long as the slope needs it; ground that already carries something stays as it is
 void softPad(vec2 c,vec2 hf,float rot,float y,float bmin){auto&T=gW->T;float cs=std::cos(rot),sn=std::sin(rot);float e=0;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float u=i*hf.x,v=j*hf.y;e=std::max(e,std::fabs(T.h(c.x+u*cs-v*sn,c.y+u*sn+v*cs)-y));}float bl=clampf(e*3.2f,bmin,9.f);float R=length(hf)+bl+2;for(int j=std::max(0,(int)(c.y-R-T.z0));j<=std::min(T.n-1,(int)(c.y+R-T.z0)+1);j++)for(int i=std::max(0,(int)(c.x-R-T.x0));i<=std::min(T.n-1,(int)(c.x+R-T.x0)+1);i++){float x=T.x0+i,z=T.z0+j,dx=x-c.x,dz=z-c.y;float a=std::fabs(dx*cs+dz*sn)-hf.x,b=std::fabs(-dx*sn+dz*cs)-hf.y;float q=std::max(a,b);if(a>0&&b>0)q=std::sqrt(a*a+b*b);if(q>.6f&&fixedCell(occ(x,z)))continue;float w=1-ss(.8f,.8f+bl,q);if(w>0){float&g=T.g[(size_t)j*T.n+i];g=mix(g,y,w);}}}
@@ -30,5 +30,5 @@ void plot(const string&id,int kind,const vector<vec2>&poly,float rot,int seed){W
   else if(kind==1){/* beds of 1.3 x 6 m with trodden paths between them */static const int ct[8]={2,12,2,11,12,10,2,3};int k=seed;for(float a=a0+.8f;a+5<a1+.4f;a+=7.0f)for(float b=b0+1.f;b<b1-.4f;b+=1.42f){k++;vec2 p=d*a+n*b,q=d*std::min(a+5.8f,a1-.5f)+n*b;bool ok=true;for(float t:{0.f,.25f,.5f,.75f,1.f}){vec2 m=mix(p,q,t);if(!inPoly(poly,m)||(occ(m.x,m.y)&&occ(m.x,m.y)!=FIELD))ok=false;}if(!ok)continue;vector<vec3> s={{p.x,0,p.y},{q.x,0,q.y}};W.T.paint(s,.50f,1,.95f,.25f);plantRow(p,q,ct[(k*3+k/5)%8],k%4,1.f,r,cropLod(gp(p.x,p.y)),[](vec2 e){return gy(e.x,e.y)+.02f;},.05f);}
     for(int i=0;i<4;i++){vec2 q=d*(i&1?a1-.4f:a0+.3f)+n*(i&2?b1-.6f:b0+.5f);static const char*pn[4]={"scarecrow","cans","barrow","baskets"};if(!occ(q.x,q.y))W.place(prop(pn[i]),at(q.x,q.y,r.f(0,6)),vec4());}}
   else{/* mown in swathes; the cocks stand in rows, the last strip still waits for the scythe */Bin b;Rng q(seed);vector<vec2> p=poly;field(b,{p,6,rot},q);W.addStatic(std::move(b));int k=0;for(float e=b0+3;e<b1;e+=5.2f,k++)for(float a=a0+3+(k&1)*2.5f;a<a1;a+=6.0f){vec2 v=d*(a+r.f(-.5f,.5f))+n*(e+r.f(-.5f,.5f));if(!inPoly(poly,v)||occ(v.x,v.y)==ROAD||occ(v.x,v.y)==BLDG||r.f()<.12f)continue;W.place(prop("haycock"),at(v.x,v.y,r.f(0,6),r.f(.75f,1.1f)),vec4(r.f(-.1f,.1f),0,0,0));}}
-  occPoly(poly,FIELD);}
+  occPoly(poly,FIELD);keepPoly("field",poly);}
 }
