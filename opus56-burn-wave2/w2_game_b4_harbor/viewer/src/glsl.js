@@ -40,7 +40,7 @@ export const worldMat = (door = 0) => mat({ uniforms: { uDoor: { value: door } }
   vs: /* glsl */`
 in vec4 color; in vec4 _a0; in vec4 _a1; in vec4 _a2; out vec3 vAlb,vW,vN,vAmb,vLamp; out vec2 vUv; out vec4 vX; flat out vec4 vF; 
 void main(){ float mid=floor(_a2.w/32.),mt=_a2.w-mid*32.; vec4 w=modelMatrix*vec4(position,1.); vec3 n=normalize(mat3(modelMatrix)*normal/max(1e-9,length(mat3(modelMatrix)[0])));
-  if(mid>.5){vec4 a=texelFetch(tMot,ivec2(int(mid),0),0),b=texelFetch(tMot,ivec2(int(mid),1),0);vec3 q=w.xyz-a.xyz;vec3 ax=vec3(b.y,0.,b.z);float s=sin(a.w),c=cos(a.w);q=q*c+cross(ax,q)*s+ax*dot(ax,q)*(1.-c);w.xyz=q+a.xyz+vec3(0.,b.x,0.);}
+  if(mid>.5){vec4 a=texelFetch(tMot,ivec2(int(mid),0),0),b=texelFetch(tMot,ivec2(int(mid),1),0);vec3 q=w.xyz-a.xyz;vec3 ax=vec3(b.y,0.,b.z);float s=sin(b.w),c=cos(b.w);q.xz=vec2(q.x*c+q.z*s,q.z*c-q.x*s);n.xz=vec2(n.x*c+n.z*s,n.z*c-n.x*s);s=sin(a.w);c=cos(a.w);q=q*c+cross(ax,q)*s+ax*dot(ax,q)*(1.-c);w.xyz=q+a.xyz+vec3(0.,b.x,0.);}
   vW=w.xyz; vN=n; vUv=mt==13.?uv/8192.:uv/64.; float own=stateOf(_a2.z); float sky=_a0.x*255./63.;sky=sky*sky*2.; float sun=_a0.y*17.; float rest=_a0.z*255./31.;rest*=rest;rest*=rest*64.; float la=_a1.x*255./63.;la*=la;la*=la*64.; float lb=_a1.y*255./31.;lb*=lb;lb*=lb*64.; float es=_a1.z;es*=es;es*=es*64.;
   float fl=1.+.05*sin(uTime*7.3+_a2.x*2.1)*sin(uTime*3.1+_a2.x); vLamp=uLampC*(la*stateOf(_a2.x)*fl+lb*stateOf(_a2.y)+rest*uP)/PI;
   if(mt==13.)vAlb=vec3(color.r,color.g*8.,0.);else{vec3 c=color.rgb*255./63.;vAlb=c*c;}
@@ -68,7 +68,7 @@ void main(){ int m=int(vF.x+.5); float lit=vF.y,es=vF.z; vec3 n=normalize(vN); v
   else if(m==8||m==10){float w=m==8?.16:.22;float b=vUv.y/w;float id=floor(b);float aa=fw/w;float k=(1.-smoothstep(.2,.8,aa))*(1.-snow);float g=vnoise(vec2(vUv.x*3.,vUv.y*55.));alb*=mix(1.,(.84+.3*hash1(id))*(.88+.24*g)*(1.-.4*ln(fract(b)-.5+(fract(b)<.5?.5:-.5),.03,aa)),k*(m==8?1.:.7));}
   else if(m==9){float b=vUv.y/.14;float f=fract(b);float aa=fw/.14;float k=(1.-smoothstep(.3,1.,aa))*(1.-snow);alb*=mix(1.,(.93+.12*hash1(floor(b)))*(1.-.45*smoothstep(.16,.0,1.-f)),k);}
   else if(m==11){vec2 b=vUv/vec2(.2,.24);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float k=(1.-smoothstep(.25,.9,fw/.2))*(1.-snow);alb*=mix(1.,(.78+.42*hash2(floor(b)))*(.7+.5*sat(1.4-2.*abs(f.x-.5)))*(.72+.4*f.y),k);}
-  else if(m==18){float f=fract(vUv.x/.36);float aa=fw/.36;float s=smoothstep(.25-aa,.25+aa,abs(f-.5));vec3 cr=${C(.90, .035, 85)};vec3 a=max(vec3(.02),alb*2.-cr);alb=mix(alb,mix(a,cr,s),(1.-snow)*(1.-smoothstep(.3,1.,aa)));}
+  else if(m==18){float f=fract(vUv.x/.36);float aa=fw/.36;float s=smoothstep(.25-aa,.25+aa,abs(f-.5));vec3 cr=${C(.90, .022, 85)}*.7;/* the cloth keeps .7 of its colour and lets the rest through */vec3 a=max(vec3(.012),alb*2.-cr);alb=mix(alb,mix(a,cr,s),(1.-snow)*(1.-smoothstep(.3,1.,aa)))*mix(1.25,1.,snow);}
   else if(m==17){alb*=.78+.5*vnoise3(vW*9.);}
   else if(m==20){alb*=.90+.2*vnoise3(vW*14.);}
   else if(m==15||m==16){float k=1.-smoothstep(120.,420.,dist);alb*=mix(1.,.72+.56*vnoise3(vW*(m==15?1.7:.6))*(.7+.6*vnoise3(vW*5.3)),k*(1.-snow));}

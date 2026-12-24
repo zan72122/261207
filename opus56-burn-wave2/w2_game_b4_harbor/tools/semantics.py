@@ -28,6 +28,15 @@ RX,RZ=(-30,30),(-95,45)
 out=[];doors=[];moves=np.zeros(len(S),np.int32);game=[]
 def near(c): return -16<c[0]<14 and -72<c[2]<22
 nmot=1;motions=[]
+def ship(s): c=cxyz(s);return s['type']=='ship' and near([c[0]*.3,0,c[2]*.5]) or s['kind'] in('tall_ship','christmas_tree_raft')
+SHIPS=[s for s in S if ship(s)]
+def aboard(s,c,w): # who stands on a moving ship moves with it
+    if s['kind'] not in('harbour_folk','townsperson','gull') or w[0]>.9 and s['kind']=='gull': return None
+    for q in SHIPS:
+        k=.5 if abs(math.sin(2*s_yaw(q)))<.35 else .36
+        d=cxyz(q)
+        if abs(c[0]-d[0])<k*(q['hi'][0]-q['lo'][0]) and abs(c[2]-d[2])<k*(q['hi'][2]-q['lo'][2]) and s['lo'][1]<q['hi'][1]: return q['id']
+def s_yaw(q): return q['yaw']
 for u,s in enumerate(S):
     c=cxyz(s);w=[s['hi'][k]-s['lo'][k] for k in range(3)];t=s['type'];e={'id':s['id'],'type':t,'kind':s['kind'],'position':r3([c[0],s['lo'][1],c[2]]),'bounds':r3(w),'yaw':round(s['yaw'],3),'interact':None}
     lit=u in light
@@ -36,8 +45,13 @@ for u,s in enumerate(S):
         r=.22 if t=='lamp' else min(w[0],w[2])*.5*(.62 if t=='tree' else .8);e['collision']={'shape':'cylinder','center':r3(c),'radius':round(max(.1,r),2),'height':round(w[1],2)}
     elif t in('ground','water') or s['kind'] in('light_string','alley_light_string','quay_light_strings','harbour_light_strings'): e['collision']=BOX(c,w) ; e['walkable']=True
     else: e['collision']=BOX(c,w)
-    if t=='ship' and near([c[0]*.3,0,c[2]*.5]) or s['kind'] in('tall_ship','christmas_tree_raft'):
+    if ship(s):
         moves[u]=nmot;motions.append({'m':nmot,'type':'bob','pivot':r3([c[0],-1.8,c[2]]),'yaw':round(s['yaw'],3),'len':round(max(w[0],w[2]),2)});e['movable']={'kind':'bob','axis':[0,0,1],'range':.02};e['motion']=nmot;nmot+=1
+    elif (t in('character','animal') or s['kind']=='snowman') and math.hypot(c[0],c[2]+27)<95: # living things: they sway, hop when touched; gulls on the wing circle
+        fly=s['kind']=='gull' and max(w[0],w[2])>.9;m={'m':nmot,'type':'fly' if fly else 'folk','id':s['id'],'pivot':r3([c[0],s['lo'][1],c[2]]),'yaw':round(s['yaw'],3),'len':round(max(w[0],w[2]),2),'h':round(w[1],2)};on=aboard(s,c,w)
+        if on: m['on']=on
+        moves[u]=nmot;motions.append(m);e['motion']=nmot;nmot+=1;e['movable']={'kind':'fly' if fly else 'sway','axis':[0,1,0],'range':6.283 if fly else .05}
+        if not fly and not lit: e['interact']={'point':r3([c[0],s['lo'][1]+w[1]*.62,c[2]]),'action':'greet'}
     kids=[]
     cnt=collections.Counter()
     for q,p in enumerate(s['parts']):
@@ -80,4 +94,4 @@ with open(D+'/doors.tsv','w') as f:
 # ---- the two counts, taken separately: generator list vs semantics.json read back
 gen=len(S)+sum(len(s['parts']) for s in S)+1;back=json.load(open(OUT))['entries'];print('generator side:',len(S),'structures +',sum(len(s['parts']) for s in S),'parts + princess =',gen);print('semantics.json:',len(back),'entries','MATCH' if len(back)==gen else 'MISMATCH')
 A={s['id'] for s in S};B={e['id'] for e in back if 'parent' not in e and e['type']!='character' or e.get('kind')!='princess' and 'parent' not in e};print('structure ids missing',len(A-B),'extra',len(B-A))
-print('interact',collections.Counter(e['interact']['action'] for e in back if e['interact']),'movable',collections.Counter(e['movable']['kind'] for e in back if e.get('movable')));print('game copy',len(game),collections.Counter(e['interact']['action'] if e['interact'] else None for e in game),'moving ships',len(motions),'doors',len(doors))
+print('interact',collections.Counter(e['interact']['action'] for e in back if e['interact']),'movable',collections.Counter(e['movable']['kind'] for e in back if e.get('movable')));print('game copy',len(game),collections.Counter(e['interact']['action'] if e['interact'] else None for e in game),'moving',collections.Counter(m['type'] for m in motions),'aboard',sum('on' in m for m in motions),'doors',len(doors))
