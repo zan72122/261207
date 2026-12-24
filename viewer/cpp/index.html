@@ -270,7 +270,9 @@ function material(mesh, src, laceMap){
 // ------------------------------------------------------------ load
 let shots = [], ready = false, dirty = 8;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const GLB = Q.get('glb') || 'icepalace.glb';
+// 既定は削減版(scene.glb, 約200万三角形)。?full=1 で完全版(約180MB, 髪は別ファイル)
+const FULL = Q.has('full');
+const GLB = Q.get('glb') || (FULL ? 'icepalace.glb' : 'scene.glb');
 function adopt(gltf){
   const meshes=[]; gltf.scene.traverse(o=>{ if(o.isMesh) meshes.push(o); });
   for(const m of meshes){
@@ -298,6 +300,7 @@ loader.load(GLB, (gltf) => {
   if(Q.has('cam')){ const c=Q.get('cam').split(',').map(Number); camera.position.set(c[0],c[1],c[2]); controls.target.set(c[3],c[4],c[5]); controls.update(); }
   ready = true; dirty = 8;
   // 髪は大きいので後から読み込む
+  if(!FULL){ window.__hair = true; return; }
   loadHair(1).then(()=>{ if(hairParts>1) return loadHair(2); }).then(()=>{ captureEnv(); window.__hair = true; dirty = 8; });
 }, (e)=>{ const t=e.total||0; if(t) document.getElementById('prog').value=e.loaded/t; document.getElementById('msg').textContent=`3Dデータを読み込んでいます… ${(e.loaded/1e6).toFixed(0)} MB`; },
 (err)=>{ document.getElementById('msg').textContent='読み込みに失敗しました: '+(err.message||err); console.error(err); });
@@ -328,8 +331,11 @@ function buildBar(){
   const bar=document.getElementById('bar');
   for(const s of shots){ const b=document.createElement('button'); b.textContent=LABEL[s.name]||s.name; b.dataset.s=s.name; b.onclick=()=>go(s.name); bar.appendChild(b); }
   const h=document.createElement('button');
-  const label=()=>h.textContent = hairParts>1 ? '髪: 全部' : '髪: 半分(軽量)';
-  h.onclick=async()=>{ hairParts = hairParts>1?1:2; label(); if(hairParts>1) await loadHair(2); if(hairScenes[2]) hairScenes[2].visible = hairParts>1; dirty=8; }; label(); bar.appendChild(h);
+  if(FULL){
+    const label=()=>h.textContent = hairParts>1 ? '髪: 全部' : '髪: 半分(軽量)';
+    h.onclick=async()=>{ hairParts = hairParts>1?1:2; label(); if(hairParts>1) await loadHair(2); if(hairScenes[2]) hairScenes[2].visible = hairParts>1; dirty=8; }; label(); bar.appendChild(h);
+    const l=document.createElement('button'); l.textContent='軽量版へ'; l.onclick=()=>{ location.search=''; }; bar.appendChild(l);
+  } else { h.textContent='完全版(約180MB)'; h.onclick=()=>{ location.search='?full=1'; }; bar.appendChild(h); }
   if(Q.has('capture')){ bar.style.display='none'; note.style.display='none'; document.getElementById('help').style.display='none'; }
 }
 function go(name){

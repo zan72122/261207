@@ -12,6 +12,9 @@
 7. 髪・まつ毛の色のずれは再焼き込みではなく、ビューワーのシェーダー係数で補正する(短時間で `shots/` と比較しながら調整できるため)。
 8. 締切より前に確実に動く状態を優先し、近似が残る点は CONVERSION.md に記録する。
 
+9. 先行例(`viewer/threejs/`, `viewer/tsumugi/`)に倣い、既定は 200万三角形・40MB 以下の単一 `scene.glb`。完全版は `?full=1` で残す。
+10. 削減は焼き直さず、焼き込み結果に対して行う(`tools/lite.h`)。顔まわりは削らず、髪は本数を減らして帯にする。
+
 ## 再生成の手順
 
 必要なもの: CMake, C++20, Embree 4, TBB, zlib, meshoptimizer。元の `opus56-methodtest/cpp/` が使うデータもそのまま使う。
@@ -31,3 +34,9 @@ cmake --build /tmp/exp -j
 ```
 
 焼き込みには数十分かかる。`tools/shoot.js` で各視点を撮影して確認できる。
+
+削減版 `scene.glb` は、完全版の書き出し時に `--save-bake /tmp/bake.bin` を付けておき、次で作る。
+
+```bash
+/tmp/exp/export --data opus56-methodtest/cpp/data --cache /tmp/exp-cache --from-bake /tmp/bake.bin --lite --out viewer/cpp/scene.glb
+```

@@ -1,5 +1,5 @@
 # PROGRESS (C++版ビューワー変換)
-STATUS: COMPLETED
+(第1段階: 完全版の完了)
 
 ## 2026-12-24 05:30 JST
 - 元コード(opus56-methodtest/cpp)の調査完了。元コードは変更しない方針。
@@ -17,3 +17,18 @@ STATUS: COMPLETED
 - 再焼き込みした GLB 3 個を配置。髪・まつ毛の色と黒い点をビューワー側で補正。
 - 確認: shots の視点と別角度の表示、スマホ相当の画面でのタッチ回転・ピンチ(ヘッドレス Chromium のソフトウェア描画)。
 - 未確認: 実機の GPU・スマホでの速度、GitHub Pages 上での公開表示。
+
+## 2026-12-25 削減版の追加(再開)
+- 決定: 先行例に倣い、既定を単一の `scene.glb`(200万三角形・40MB以下)にする。
+- 決定: 完全版の GLB は消さず、`?full=1` で表示できるように残す。
+- 決定: 顔まわりの肌・目・眉・まつ毛は削らず、髪は本数を約1/10にして幅広の帯にする(詳細は CONVERSION.md)。
+- 成果: `scene.glb` 16.1MB、描画三角形 1,984,031(GLB を解析して確認)。元のフォルダ opus56-methodtest/cpp は無変更(git status)。
+
+### 確認方法と結果
+- glTF Validator (gltf-validator 2.0.0-dev.3.10) で `scene.glb`: エラー 0、警告 0(情報 828 件は未対応拡張と未使用扱いの通知)。
+- headless Chromium(SwiftShader)+ three.js 0.170(npm の同版を CDN の代わりに読ませた)で、`tools/shoot.js` により 9 視点と別角度を表示し、破綻がないことを目で確認。
+- 静的サーバー(`python3 -m http.server`)で `viewer/cpp/` を開き、スマホ相当の画面でタッチ回転とピンチを操作。コンソールのエラー・警告 0 件、読み込むのは `scene.glb` のみ。
+- 元の `shots/` との並置画像を `compare/` に保存(左が元、右がビューワー)。
+- 未確認: jsDelivr からの実読み込み、実機の GPU・スマホでの速度、GitHub Pages 上の表示。
+
+STATUS: COMPLETED

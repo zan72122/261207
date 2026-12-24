@@ -127,10 +127,11 @@ static Mesh icosphere(int lv){Mesh m;const float t=1.618034f;for(auto v:{vec3(-1
   m.N=m.P;return m;}
 
 #include "glb.h"
+#include "lite.h"
 
 int main(int argc,char**argv){
-  std::string outGlb="scene.glb",cache="cache",bakeFile,fromBake;bool rebake=false;float sppK=1,hairTol=0;gData="data";
-  for(int i=1;i<argc;i++){std::string a=argv[i];if(a=="--out")outGlb=argv[++i];else if(a=="--cache")cache=argv[++i];else if(a=="--data")gData=argv[++i];else if(a=="--spp-scale")sppK=atof(argv[++i]);else if(a=="--save-bake")bakeFile=argv[++i];else if(a=="--from-bake")fromBake=argv[++i];else if(a=="--rebake-small")rebake=true;else if(a=="--hair-tol")hairTol=atof(argv[++i]);}
+  std::string outGlb="scene.glb",cache="cache",bakeFile,fromBake;bool rebake=false;float sppK=1,hairTol=0;bool lite=false;gData="data";
+  for(int i=1;i<argc;i++){std::string a=argv[i];if(a=="--out")outGlb=argv[++i];else if(a=="--cache")cache=argv[++i];else if(a=="--data")gData=argv[++i];else if(a=="--spp-scale")sppK=atof(argv[++i]);else if(a=="--save-bake")bakeFile=argv[++i];else if(a=="--from-bake")fromBake=argv[++i];else if(a=="--rebake-small")rebake=true;else if(a=="--hair-tol")hairTol=atof(argv[++i]);else if(a=="--lite")lite=true;}
   gCache=cache;mkdir(gCache.c_str(),0755);gDetail=1;double T0=now();
   auto SPP=[&](int n){return std::max(2,int(n*sppK+.5f));};
   World w;buildMaterials(w);buildHall(w);buildChandelier(w);buildUnicorn(w,false);buildSwan(w);buildPrincess(w,0);buildWaterFlowers(w);lights(w);Scene&S=w.s;
@@ -304,6 +305,8 @@ int main(int argc,char**argv){
 
   // カメラ(元のショット一覧)
   std::string cams="[";{auto sh=shots();bool first=true;for(const char*n:{"full","princess","portrait","touch","melt","eyes","uni","chand","swan"}){Camera&c=sh[n].c;char b[400];snprintf(b,sizeof b,"%s{\"name\":\"%s\",\"pos\":[%.5f,%.5f,%.5f],\"target\":[%.5f,%.5f,%.5f],\"fov\":%.3f,\"aspect\":%.5f,\"exposure\":%.3f}",first?"":",",n,c.pos.x,c.pos.y,c.pos.z,c.at.x,c.at.y,c.at.z,c.fov,float(c.w)/c.h,c.exposure);cams+=b;first=false;}cams+="]";}
+  // --lite: 全体を 1 ファイル・200 万三角形以下にまとめた削減版
+  if(lite){vec3 head;{Human&H=princess().H;head=H.world.pt(H.jpos("head"))+vec3(0,.06f,0);}makeLite(out,S,head);writeGlb(outGlb,out,S,lace,cams);printf("done %.0fs\n",now()-T0);return 0;}
   // GitHub の 1 ファイル 100MB 制限に収めるため、頭髪ストランドだけ別ファイルにする(<名前>_hair.glb)
   // 髪は順序がシャッフル済みなので、各メッシュを前半・後半に分ければ均一な半分ずつになる(件数は合計で元のまま)
   {std::vector<OutMesh> h1,h2,rest;for(auto&o:out){if(o.name.rfind("strand_hair",0)!=0){rest.push_back(std::move(o));continue;}
