@@ -21,18 +21,18 @@
   "spp": 16
  },
  "03_princess": {
-  "chroma_floor": 16697,
-  "light_clip": 3845,
+  "chroma_floor": 14589,
+  "light_clip": 3844,
   "neutral_shift": 0,
   "pixels": 7200000,
-  "spp": 16
+  "spp": 24
  },
  "01_full": {
-  "chroma_floor": 26017,
-  "light_clip": 8833,
+  "chroma_floor": 21626,
+  "light_clip": 8835,
   "neutral_shift": 0,
   "pixels": 8294400,
-  "spp": 16
+  "spp": 72
  },
  "04_face": {
   "chroma_floor": 14220,
