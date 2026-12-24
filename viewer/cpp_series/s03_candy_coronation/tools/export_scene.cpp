@@ -32,7 +32,7 @@ static void dump(Scene&S,const RenderOpts&o){
     if(g.type==0){Mesh&M=g.mesh;if(M.N.size()!=M.P.size())M.normals();std::vector<Col> C(M.P.size(),Col{vec3(.5f),vec3(0),vec3(0),.5f,0});
       std::vector<std::pair<uint32_t,int>> at(M.P.size(),{0,-1});for(size_t f=0;f<M.F.size();f++)for(int k=0;k<3;k++)at[M.F[f][k]]={(uint32_t)f,k};
       auto one=[&](size_t v){if(at[v].second<0)return;vec3 po=M.P[v],p=I?I->x.pt(po):po,n=M.N[v];if(I)n=normalize(I->x.nrm(n));
-        Hit h=mk(p,po,n,M.UV.size()>v?M.UV[v]:vec2(),M.A.size()>v?M.A[v]:vec4(),ia);h.prim=at[v].first;h.bary=vec3(at[v].second==0,at[v].second==1,at[v].second==2);h.u=h.bary.y;h.v=h.bary.z;C[v]=ev(S,m,h);
+        Hit h=mk(p,po,n,M.UV.size()>v?M.UV[v]:vec2(),M.A.size()>v?M.A[v]:vec4(),ia);h.prim=at[v].first;h.bary=vec3(at[v].second==0,at[v].second==1,at[v].second==2);h.u=h.bary.y;h.v=h.bary.z;if(m.name=="velvet")h.wo=-n; /* 表(ラズベリー)側。裏地の判定は視線の向きで決まる */C[v]=ev(S,m,h);
         if(cloudMat(S,m))C[v].base=S.media[m.medium].alb(p);};
       if(m.name=="conjunctiva"||m.name=="skin"){for(size_t v=0;v<M.P.size();v++)one(v);} else pfor(M.P.size(),one,256);
       vec(M.P);vec(M.N);std::vector<vec2> uv=M.UV;uv.resize(M.P.size());vec(uv);vec(M.F);vec(C);}

@@ -97,7 +97,7 @@ const HAIR_FRAG = FRAG.replace('float s = pow', `float th = dot(normalize(uKey +
   float s = pow`);
 const LOOK = { // f0, 艶, 鋭さ, 不透明度, 向きの陰影, 縁の光, 映り込み
   skin: [.02, .03, 30, 1, 0, .03, .3], eye: [.04, .7, 500, 1, 0, 0, 1], cornea: [.03, 1.2, 700, .06, 0, 0, 1],
-  lash: [0, 0, 10, 1, 0, 0, 0], hair: [0, 0, 20, 1, 0, .10, 0], cloth: [.02, .03, 20, 1, 0, .06, .3], carpet: [.04, .25, 120, 1, 0, 0, .8],
+  lash: [0, 0, 10, 1, 0, 0, 0], hair: [0, 0, 20, 1, 0, 0, 0], cloth: [.02, .03, 20, 1, 0, .06, .3], tulle: [.02, .03, 20, .30, 0, .06, .2], carpet: [.04, .25, 120, 1, 0, 0, .8],
   choc: [.04, .35, 90, 1, 0, 0, .9], sweet: [.03, .15, 50, 1, 0, 0, .5], gold: [.45, .5, 60, 1, 0, 0, .8], glow: [0, 0, 10, 1, 0, 0, 0],
   candy: [.05, .9, 160, .62, 0, .22, 1], gummy: [.04, .5, 90, .88, 0, .18, .8], arch: [.04, .4, 70, .86, 0, .2, .7], cloud: [0, 0, 10, .94, 0, .08, 0],
 };
@@ -107,7 +107,7 @@ function material(cls, mesh) {
     uShade: { value: inst && cls !== 'glow' ? .28 : k[4] }, uRim: { value: k[5] }, uRefl: { value: k[6] }, uMap: { value: old.map } };
   const defines = {}; if (old.map) defines.USE_MAP = ''; if (cls === 'cloud') defines.SOFT = '';
   return new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: VERT, fragmentShader: cls === 'hair' ? HAIR_FRAG : FRAG,
-    vertexColors: true, side: old.side, transparent: k[3] < 1, depthWrite: cls !== 'cornea' });
+    vertexColors: true, side: old.side, transparent: k[3] < 1, depthWrite: cls !== 'cornea' && cls !== 'tulle' });
 }
 
 let views = {}, ready = false, dirty = 3, baseFov = 37, baseAspect = 16 / 9;

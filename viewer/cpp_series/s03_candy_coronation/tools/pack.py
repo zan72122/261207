@@ -4,8 +4,8 @@ import numpy as np, meshoptimizer as mo
 from PIL import Image
 from glb import GLB
 WORK, SRC, OUT = sys.argv[1:4]
-BUDGET = int(os.environ.get('BUDGET', 1_900_000))
-EXPOSURE = .55
+BUDGET = int(os.environ.get('BUDGET', 1_930_000))
+EXPOSURE = .80
 
 # ---------- 読み込み ----------
 f = open(f'{WORK}/candy.scene', 'rb')
@@ -43,6 +43,7 @@ def cls_of(m):
     if m == 'caruncle': return 'skin'
     if m == 'sclera': return 'eye'
     if m == 'cornea': return 'cornea'
+    if m == 'tulle': return 'tulle'
     if m in ('satin', 'velvet', 'tulle', 'lace', 'fluff', 'fluffCore', 'bodiceSatin', 'thread', 'piping'): return 'cloth'
     if m in GUM: return 'gummy'
     if m == 'jelly': return 'carpet'
@@ -56,7 +57,7 @@ def cls_of(m):
     if m == 'hair': return 'hair'
     return 'sweet'
 # 削減の重み(大きいほど三角形を多く残す)
-WEIGHT = dict(skin=1.6, cloth=1.3, candy=1.0, choc=1.0, sweet=.8, gummy=1.0, carpet=3, cloud=.6, arch=.7, gold=.8, glow=.5)
+WEIGHT = dict(skin=1.6, cloth=1.3, candy=1.0, choc=2.0, sweet=.8, gummy=1.0, carpet=3, cloud=.6, arch=.7, gold=.8, glow=.5)
 
 # ---------- 簡略化 ----------
 def compact(F, *arrs):
@@ -68,12 +69,12 @@ def weld(P, F, arrs):
     F = inv.ravel()[F].astype('u4')
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
     return P[first], F, [a[first] for a in arrs]
-def simplify(P, F, target, lock=False):
+def simplify(P, F, target, lock=False, sloppy=True):
     if len(F) <= target: return F
     idx = np.ascontiguousarray(F.ravel(), 'u4'); P = np.ascontiguousarray(P, 'f4'); dst = np.zeros_like(idx)
     n = mo.simplify(dst, idx, P, target_index_count=target * 3, target_error=.05 if not lock else .02, options=1 if lock else 0)
     out = dst[:n].copy()
-    if not lock and n > target * 3 * 1.4:
+    if sloppy and not lock and n > target * 3 * 1.4:
         d2 = np.zeros_like(out); m = mo.simplify_sloppy(d2, out, P, target_index_count=target * 3, target_error=.08)
         if m: out = d2[:m].copy()
     return out.reshape(-1, 3)
@@ -139,21 +140,21 @@ for g in geos:
         P, F, N, C, _ = ribbons(g, ns, 99, 1.0, head_c, rng); add(m, 'lash', P, F, N, C)
     elif m == 'hair':
         nseg_orig = len(g['I']) / ns
-        if nseg_orig > 100: keep, nseg, w = 1800, 34, 2.8      # 三つ編み
-        elif ns > 30000: keep, nseg, w = 7600, 17, 9.0          # 本体
-        elif ns > 4000: keep, nseg, w = 2000, 20, 4.6           # 前髪の房
+        if nseg_orig > 100: keep, nseg, w = 1400, 28, 3.5      # 三つ編み
+        elif ns > 30000: keep, nseg, w = 6200, 14, 13.5          # 本体
+        elif ns > 4000: keep, nseg, w = 2200, 18, 5.5           # 前髪の房
         else: keep, nseg, w = ns, 9, 1.3                        # 後れ毛
         P, F, N, C, _ = ribbons(g, keep, nseg, w, head_c, rng); add(m, 'hair', P, F, N, C)
     else:   # 綿あめの縁取りなど
         cen = g['P'][:, :3].mean(0)
-        keep = min(ns, max(1, int(70000 / (2 * 5))))
+        keep = min(ns, max(1, int(45000 / (2 * 5))))
         P, F, N, C, _ = ribbons(g, keep, 5, min(5., (ns / keep) ** .7), cen, rng); add(m, 'cloth', P, F, N, C)
 print('ribbons', sum(len(x['F']) for x in meshes), flush=True)
 
 # --- 球(真珠など) ---
 for g in geos:
     if g['type'] != 2 or g['mat'] == 'bubble': continue
-    for sub, sel in ((0, g['P'][:, 3] < .0022), (1, g['P'][:, 3] >= .0022)):
+    for sub, sel in ((0, g['P'][:, 3] < .0045), (1, g['P'][:, 3] >= .0045)):
         S = g['P'][sel]
         if not len(S): continue
         p, fc = ico(sub)
@@ -168,13 +169,21 @@ for g in geos:
     if g['type'] != 0 or not len(g['F']): continue
     cls = cls_of(g['mat'])
     if g['own'] >= 0 and not byobj[g['own']]: continue
-    items[(g['own'], g['mat'] if cls in ('carpet', 'skin') else cls)].append(g)
+    items[(g['own'], g['mat'] if cls in ('carpet', 'skin', 'cloud') or g['mat'] in ('bekko', 'satin', 'bodiceSatin') else cls)].append(g)
 face_tris = 0; parts = []
 for (own, key), gl in items.items():
     off = 0; P = []; F = []; N = []; C = []; UV = []
     for g in gl:
         P.append(g['P']); N.append(g['N']); C.append(g['C']); UV.append(g['UV']); F.append(g['F'] + off); off += len(g['P'])
     P, F, N, C, UV = [np.concatenate(x) for x in (P, F, N, C, UV)]
+    if gl[0]['mat'].startswith('cloud'):   # 綿あめの毛羽は三角形では出せないので、形を均して柔らかくする
+        _, first, gid = np.unique(np.round(P * 1e4).astype('i8'), axis=0, return_index=True, return_inverse=True)
+        F = gid.ravel()[F].astype('u4'); P, N, C, UV = P[first], N[first], C[first], UV[first]
+        for _ in range(12):
+            acc = np.zeros_like(P); cnt = np.zeros(len(P)); mean = P[F].mean(1)
+            for k in range(3): np.add.at(acc, F[:, k], mean); np.add.at(cnt, F[:, k], 1)
+            P = (acc / np.maximum(cnt, 1)[:, None]).astype('f4')
+        N = normals(P, F)
     F, (P, N, C, UV) = compact(F, P, N, C, UV)
     parts.append(dict(own=own, mat=gl[0]['mat'], cls=cls_of(gl[0]['mat']), P=P, F=F, N=N, C=C, UV=UV, count=1 if own < 0 else len(byobj[own])))
 
@@ -182,7 +191,7 @@ for (own, key), gl in items.items():
 keep_full = []
 for p in parts:
     if p['mat'] in ('skin',):
-        c = p['P'][p['F']].mean(1); near = np.linalg.norm(c - EYE, axis=1) < .135
+        c = p['P'][p['F']].mean(1); near = (np.linalg.norm(c - EYE, axis=1) < .135)
         q = dict(p); q['F'], (q['P'], q['N'], q['C'], q['UV']) = compact(p['F'][near], p['P'], p['N'], p['C'], p['UV'])
         keep_full.append(q)
         p['F'], (p['P'], p['N'], p['C'], p['UV']) = compact(p['F'][~near], p['P'], p['N'], p['C'], p['UV'])
@@ -200,14 +209,16 @@ for p in parts:
         x = insts['x'][byobj[p['own']]].reshape(-1, 4, 3)
         a *= np.mean(np.linalg.norm(x[:, :3], axis=2)) ** 2
     w = WEIGHT.get(p['cls'], 1)
-    if p['mat'] in ('skin',): w = 3
+    if p['mat'] in ('satin', 'velvet', 'tulle'): w = 2.6
+    if p['mat'] in ('skin',): w = 4.5
     if p['mat'] == 'bekko' and p['own'] < 0: w = 6          # 冠
     if p['mat'].startswith('cloud'): a = min(a, 60.)
     p['w'] = w * max(a, 1e-6) ** .5
     if p['mat'] == 'jelly': p['w'] *= 2
+    p['floor'] = 110000 if (p['mat'] == 'bekko' and p['own'] < 0) else 20000 if p['mat'].startswith('cloud') else 0
 def target(p, k):
     mn = 24 if p['count'] > 40 else 120
-    return int(min(len(p['F']), max(mn, k * p['w'] / (p['count'] ** .35))))
+    return int(min(len(p['F']), max(mn, p['floor'], k * p['w'] / (p['count'] ** .35))))
 lo, hi = 1., 1e8
 for _ in range(60):
     k = (lo * hi) ** .5
@@ -217,7 +228,7 @@ for p in parts:
     t = target(p, lo)
     if len(p['F']) > t:
         P, F, (N, C, UV) = weld(p['P'], p['F'], [p['N'], p['C'], p['UV']])
-        F = simplify(P, F, t, p.get('lock', False))
+        F = simplify(P, F, t, p.get('lock', False), sloppy=p['mat'] not in ('skin', 'bekko', 'satin', 'velvet', 'tulle') and not p['mat'].startswith('cloud'))
         F, (p['P'], p['N'], p['C'], p['UV']) = compact(F, P, N, C, UV)
         p['F'] = F
 for p in keep_full + parts:
@@ -244,7 +255,7 @@ for m in meshes: cnt[m['cls']] += len(m['F']) * (len(m['inst']) if m['inst'] els
 print(dict(cnt), flush=True)
 
 # ---------- 焼き込み ----------
-TWO = {'cloth', 'hair', 'lash'}
+TWO = {'cloth', 'tulle', 'hair', 'lash'}
 pts = []; slots = []
 def req(P, N):
     s = sum(len(x) for x in pts); pts.append(np.c_[P, N].astype('f4')); return slice(s, s + len(P))
@@ -293,15 +304,17 @@ def develop(c):
     return np.clip(unoklab(lab), 0, 1).astype('f4')
 
 # 絨毯の模様
-cf = open(f'{WORK}/candy.carpet', 'rb'); W, H = struct.unpack('<ii', cf.read(8)); x0, x1, y0, y1 = struct.unpack('<4f', cf.read(16)); carpet = np.fromfile(cf, 'f4').reshape(H, W, 3)
+cf = open(f'{WORK}/candy.carpet', 'rb'); W, H = struct.unpack('<ii', cf.read(8)); x0, x1, y0, y1 = struct.unpack('<4f', cf.read(16)); carpet = np.fromfile(cf, 'f4').reshape(H, W, 3).copy()
+# 地のゼリーは透けて深い赤に見えるので、アイシングでない所の色を透過色に寄せる
+ice_w = np.clip((carpet[..., 1:2] - .10) / .5, 0, 1); carpet = np.array([.50, .012, .045], 'f4') * (1 - ice_w) + carpet * ice_w
 
 def u16(a): return np.round(np.clip(a, 0, 1) * 65535).astype('u2')
 G = GLB(); G.j['asset']['generator'] = 's03-candy-export'
-ALPHA = dict(candy=.62, cornea=.10, arch=.85, gummy=.86, cloud=.93)
+ALPHA = dict(tulle=.34, candy=.62, cornea=.10, arch=.85, gummy=.86, cloud=.93)
 def material(cls, inst):
     m = dict(pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, ALPHA.get(cls, 1)], metallicFactor=0, roughnessFactor=.6), extensions=dict(KHR_materials_unlit={}))
     if cls in ALPHA: m['alphaMode'] = 'BLEND'
-    if cls in ('cloth', 'hair', 'lash', 'cloud', 'carpet', 'sweet') or inst: m['doubleSided'] = True
+    if cls in ('cloth', 'tulle', 'hair', 'lash', 'cloud', 'carpet', 'sweet') or inst: m['doubleSided'] = True
     return G.material(cls + ('_i' if inst else ''), m)
 def image_texture(rgb8):
     b = io.BytesIO(); Image.fromarray(rgb8).save(b, 'JPEG', quality=92); data = b.getvalue()
@@ -348,7 +361,7 @@ def emit(name, cls, P, N, F, col, inst=None, uv=None, icol=None):
         a = dict(TRANSLATION=G.attr(np.array(T, 'f4'), target=None), ROTATION=G.attr(np.array(R, 'f4'), target=None), SCALE=G.attr(np.array(S, 'f4'), target=None), _COLOR_0=G.attr(icol.astype('f4'), target=None))
         G.mesh(name, attrs, ix, mat, extras=dict(cls=cls), inst=a)
 
-LIFT = dict(hair=1.35, lash=1.0, cloud=1.0)
+LIFT = dict(hair=1.0, skin=1.04, cloth=1.2, lash=1.0, cloud=1.0)
 merged = collections.defaultdict(list)
 for m in meshes:
     cls = m['cls']
@@ -372,10 +385,24 @@ for m in meshes:
         Eb = LIT[m['r2']]
         if cls in TWO: E = np.maximum(E, Eb * .8)
     else: Eb = E * 0
-    if cls == 'cloud': E = E * .7 + np.median(LIT[m['r1']], 0) * .45
+    # 頂点ごとの標本ノイズを隣接頂点と均す
+    if cls != 'hair' and cls != 'lash' and len(m['F']) > 100:
+        F_ = m['F']; _, gid = np.unique(np.round(m['P'] * 2e4).astype('i8'), axis=0, return_inverse=True); gid = gid.ravel(); n = gid.max() + 1
+        def pool(a):
+            acc = np.zeros((n, 3)); cnt = np.zeros(n)
+            np.add.at(acc, gid, a); np.add.at(cnt, gid, 1); v = acc / cnt[:, None]
+            G3 = gid[F_]
+            for _i in range(8 if cls == 'cloud' else 5 if cls == 'skin' else 1):
+                acc = np.zeros((n, 3)); cnt = np.zeros(n); mean = v[G3].mean(1)
+                for k_ in range(3): np.add.at(acc, G3[:, k_], mean); np.add.at(cnt, G3[:, k_], 1)
+                v = np.where(cnt[:, None] > 0, acc / np.maximum(cnt, 1)[:, None], v)
+            return v[gid].astype('f4')
+        E = pool(E)
+    if cls == 'cloud': E = E * .5 + np.percentile(LIT[m['r1']], 60, 0) * .5
     rad = m['base'] * E * LIFT.get(cls, 1.) + m['trans'] * Eb + m['emit']
     if cls in ('candy', 'gummy', 'arch'):   # 透ける飴は裏からの光も受ける
         rad = m['base'] * (E * .55 + np.median(E, 0) * .75) + m['emit']
+    if cls == 'tulle': rad = rad * np.array([1.12, .80, .86])
     if m['uv'] is not None:
         mean = carpet.reshape(-1, 3).mean(0); Em = np.median(E, 0)
         tex = develop(carpet.reshape(-1, 3) * Em)
