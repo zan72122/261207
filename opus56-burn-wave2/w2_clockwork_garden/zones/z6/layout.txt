@@ -1,0 +1,28 @@
+# layout.txt — zone 6. metres; (a,b) = down the slope / to the right of the flight's origin
+seed 6
+# ---- F1 west: origin x z, downhill direction of the wheel axles
+west.origin -183 -186 .66 .7513
+west.hub -133.57 -178.66 25.2 9.0
+# station: a b(line) waterlevel y(line) module pinion-teeth lost-turns len0 len1 dry-band name
+west.station 25.0 -13 29.9 32.5 .13 18 0    3.4 1.3 .34 crown
+west.station 36.5 -12 25.4 26.9 .10 18 .55  2.4 1.2 .28 upper
+west.station 51.5 -10 20.4 21.9 .10 18 1.30 2.4 1.2 .20 middle
+west.station 92.8  -6  8.0 10.3 .17 18 1.75 3.6 1.3 .08 foot
+# wheel: station R width buckets rim-teeth side look name
+west.wheel 0 5.6 1.5 28 86 -1 0 crown-wheel
+west.wheel 1 3.0 1.1 18 60  1 1 upper-wheel
+west.wheel 2 3.4 1.2 20 68 -1 2 middle-wheel
+west.wheel 2 2.8 1.0 18 56  1 3 little-wheel
+west.wheel 3 8.0 2.0 36 94 -1 4 great-wheel
+west.wheel 3 4.4 1.3 22 52  1 1 garden-wheel
+# troughs: corner points a b y ... (last = the outlet)
+west.trough.crown-wheel 17 -14 0  8 -4 0  3 4 38.6
+west.trough.upper-wheel 30 -12 0  27 -13.6 30.1
+west.trough.middle-wheel 43 -15 0  38 -15.5 25.7
+west.trough.little-wheel 47 4 0  47.5 6.5 24.6
+west.trough.great-wheel 78 -19 0  62 -20 0  52 -17.2 20.65
+west.trough.garden-wheel 86 8 0  83 14 14.2
+west.terraces 4 5 29 38.2 15 2.02 3
+west.village -101 -186  -112 -178  -118 -166  -114 -152
+west.village -126 -200  -112 -194  -98 -192
+west.village -136 -188  -150 -196

@@ -6,7 +6,7 @@ struct C1 {std::map<std::string,int> g;std::vector<Bed> beds;Plan plan;int rillN
 static C1 gC1;
 static void c1Water(World&W){ // 揚水ポンプの吐き口から北の花壇列へ。幹線の水路とは別の根（ポンプが水を上げ始めた時刻は最初の桶がこぼれた時刻と同じとみなす）
   Water&H=*W.H;auto add=[&](const char*n,std::vector<vec3> p,float w,int f,double s){int i=H.add(n,p,w,f,s);return i;};
-  gC1.rillN=add("pumphouse.rill",{{19.4f,-2.700f,-23.0f},{17.6f,-2.705f,-20.6f},{12.6f,-2.720f,-19.75f},{10.0f,-2.735f,-22.4f},{9.0f,-2.742f,-24.4f},{5.6f,-2.755f,-24.55f},{2.9f,-2.765f,-23.6f}},.40f,-1,.36);
+  gC1.rillN=add("pumphouse.rill",{{19.5f,-2.700f,-23.0f},{18.0f,-2.710f,-25.0f},{15.0f,-2.720f,-26.45f},{12.2f,-2.735f,-25.4f},{9.6f,-2.742f,-24.3f},{5.6f,-2.755f,-24.55f},{2.9f,-2.765f,-23.6f}},.40f,-1,.36);
   gC1.rillW=add("parterre.west-rill",{{2.9f,-2.765f,-23.6f},{.8f,-2.772f,-22.7f},{-1.2f,-2.780f,-20.95f},{-5.0f,-2.792f,-20.9f},{-7.0f,-2.80f,-22.9f}},.32f,gC1.rillN,.52);
   gC1.rillX=add("parterre.north-rill",{{2.9f,-2.765f,-23.6f},{1.35f,-2.775f,-26.9f},{-.4f,-2.785f,-28.6f},{-1.3f,-2.80f,-32.6f},{-1.6f,-2.815f,-37.0f},{-2.3f,-2.83f,-41.5f}},.32f,gC1.rillN,.48);
   gC1.rillE=add("eastgarden.rill",{{21.0f,-2.700f,-23.0f},{23.4f,-2.705f,-20.6f},{28.f,-2.72f,-18.0f},{34.f,-2.74f,-15.2f},{40.f,-2.76f,-11.5f},{44.6f,-2.78f,-8.2f}},.40f,-1,.30);H.solve(W.M.T);}
@@ -21,7 +21,7 @@ static void c1Gears(World&W,const std::vector<LRow>&L,Rng&r){Mech&M=W.M;Plan&P=g
   for(auto&l:L)if(l.k=="tier"&&gC1.g.count(l.s)){int g0=gC1.g[l.s];int s=M.G[g0].shaft;GearStyle st=bedStyle(0);st.width=.26f;int g=M.gear(s,.15,(int)l[0],l[1]-M.S[s].p.y,st,EXT,"parterre.tier."+l.s.substr(l.s.rfind('.')+1));Bed b=bedOf(W,g0);double w=wetRim(W,b.c,b.ra,b.y);plantBed(W,g,91+k++,1,w<0?w:w*1.9,(int)l[2]);M.S[s].r=.12f;}}
 static void c1Rows(World&W,const std::vector<LRow>&L,Rng&r){for(auto&l:L)if(l.k=="row"){auto sp=l.s.find(' ');std::string g=l.s.substr(0,sp),id=l.s.substr(sp+1);if(!gC1.g.count(g))continue;RowOpt o;o.n=(int)l[2];o.h=l[3];o.sp=l[4];o.pal=(int)l[5];o.lod=0;camRow(W,gC1.plan,id,gC1.g[g],{l[0],l[1]},o,r,[&](vec2 p){return (float)W.H->wetFor(v3(p,GARDEN_Y),W.M.T,5.f);});}}
 static float c1Region(vec2 p){ // C1 の外形。西は大ゼンマイの前庭（Z2）、北は運河、南は台地の階段（Z1）に譲る
-  float n=Terrain::canal(p.x,p.y)-(CANAL_W*.5f+1.15f);float w=p.y>-20.2f?p.x+13.6f:std::max(p.x+7.0f,std::min(p.x+13.6f,p.y+20.2f));if(p.y<-20.2f&&p.x<-7.f&&length(p-vec2(-7.9f,-23.6f))<2.6f)w=std::max(w,2.6f-length(p-vec2(-7.9f,-23.6f)));float s=-13.6f-p.y;if(std::fabs(p.x-1.f)<3.4f)s=std::max(s,-11.6f-p.y);return std::min(std::min(n,w),std::min(std::min(s,18.6f-p.x),p.y+55.f));}
+  float n=canalSide(p)-(CANAL_W*.5f+1.15f);float w=p.y>-20.2f?p.x+13.6f:std::max(p.x+7.0f,std::min(p.x+13.6f,p.y+20.2f));if(p.y<-20.2f&&p.x<-7.f&&length(p-vec2(-7.9f,-23.6f))<2.6f)w=std::max(w,2.6f-length(p-vec2(-7.9f,-23.6f)));float s=-13.6f-p.y;if(std::fabs(p.x-1.f)<3.4f)s=std::max(s,-11.6f-p.y);return std::min(std::min(n,w),std::min(std::min(s,18.6f-p.x),p.y+55.f));}
 static void c1Ground(World&W,Rng&r){Plan&P=gC1.plan;P.region=c1Region;Water&H=*W.H;float gy=GARDEN_Y;std::vector<int> rl={gRills.parterre,gC1.rillN,gC1.rillW,gC1.rillX};for(int i:rl)P.line(H.R[i].path.size()?H.R[i].c:H.R[i].path,.12f,1);
   auto dR=[&](vec2 p){return P.d(p,2)+.12f;};// 水路の中心線からの距離
   for(int i:rl){std::vector<vec3> t;for(size_t k=0;k<H.R[i].c.size();k+=3)t.push_back(H.R[i].c[k]+vec3(0,-.45f,0));t.push_back(H.R[i].c.back()+vec3(0,-.45f,0));W.T.trench(t,.95f,0,.9f);}
@@ -33,7 +33,7 @@ static void c1Ground(World&W,Rng&r){Plan&P=gC1.plan;P.region=c1Region;Water&H=*W
   groundSkin(W,x0,z0,x1,z1,.15f,[&](vec2 p){return c1Region(p)>-1.2f&&dR(p)>.30f&&P.d(p,8)>-.1f;},ripple);
   Bin fl;discFloor(fl,W.K.cobble({.70f,.034f,72},.19f),[&](vec2 p){return P.d(p,1)<.26f&&dR(p)>.30f&&p.y<-13.0f;},x0,z0,x1,z1,.16f,gy+.026f);W.addStatic(std::move(fl)); // 歯車の座：小さな丸石を敷いた浅い座
   {SemScope sc(W,"parterre.kerbs","wall");kerbs(W,P,x0,z0,x1,z1,gy,.33f,r,[&](vec2 p){return dR(p)<.62f||p.y>-13.4f||P.d(p,12)<-.05f;});}
-  Parterre o;o.topi=1.45f;compartments(W,P,x0,z0,x1,z1,o,r,"parterre",wetAt);
+  Parterre o;o.topi=1.45f;o.dh=1.02f;compartments(W,P,x0,z0,x1,z1,o,r,"parterre",wetAt);
   // 水路。滝壺と受け盤の中は描かない
   const Lch sc0{.82f,.030f,80};{SemScope sc(W,"parterre.rill","water");sc.s.react="splash";buildReach(W,trimReach(H.R[gRills.parterre],1.55f,1e9f),W.M.T,sc0);}
   {SemScope sc(W,"pumphouse.rill","water");sc.s.react="splash";buildReach(W,trimReach(H.R[gC1.rillN],.55f,1e9f),W.M.T,sc0);}
