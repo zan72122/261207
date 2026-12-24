@@ -10,6 +10,7 @@ import { Sound } from './audio.js';
 import { Space } from './space.js';
 import { Magic, MOTES, STRANDS, CRYSTALS } from './magic.js';
 import { Flowers } from './a02_flowers.js';
+import { Dress } from './a03_dress.js';
 import { oklch } from './color.js';
 const Q = new URLSearchParams(location.search), TEST = Q.has('test'), $ = s => document.querySelector(s); const SIZES = __SIZES__;
 const V3 = THREE.Vector3, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => mix(b, a, Math.exp(-k * dt)); const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -26,8 +27,8 @@ const G = { ready: false, phase: 'play', time: 0, /* the world's own clock: snow
 let sem, data, space, levels, targets, delays, stateTex, stateArr, motTex, motArr, units = [], panes = [], folk = [], ships = new Map(), byId = new Map(), doors = [], bells = [], clocks, groups, sparks, smoke, rings, starM, beamM, heroGroup, tris = 0, shellM, magic;
 const lod = { hi: [], lo: [], far: null }; const hero = { p: new V3(0, 0, 0), yaw: 0, tyaw: 0, path: [], v: 0, vel: new V3(), twirl: 0, hop: 0, spin: 0, slots: [null, null, null] };
 const view = { yaw: 0, pitch: .075, dist: 7.1, tyaw: 0, tpitch: .075, tdist: 7.1, cur: 7.1, piv: new V3(0, .95, 0), idle: 99, auto: null, fov: 40, cine: null, cw: 0 };
-// the ideas of IDEAS.md, each in a file of its own: { group, step(dt), warm(on) }
-const ACTS = [Flowers], acts = [];
+// the ideas of IDEAS.md, each in a file of its own: { group, step(dt), warm(on) } and, if it wants to know, lit(g, from, radius, the very spot touched) when a place has just been lit
+const ACTS = [Flowers, Dress], acts = [];
 function turnTo(p, r, secs) { for (const f of folk) if (f.turns ??= /townsperson|harbour_folk|dog|cat|seal|pigeon/.test(f.e.kind) && !f.on && f.m.type !== 'fly') { const d = Math.hypot(f.c.x - p.x, f.c.z - p.z); if (d < r && d > .3) { f.ly = wrap(Math.atan2(p.x - f.c.x, p.z - f.c.z) - f.m.yaw); f.lt = secs * (.7 + .5 * ((f.i * .37) % 1)); } } } // everybody near turns towards something wonderful
 async function load() {
   await MeshoptDecoder.ready; const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -63,7 +64,7 @@ let ema = 16, lastQ = 0; function quality(ms) { ema = mix(ema, ms, .05); if (G.t
 // ------------------------------------------------------------------ light
 function setLight(u, on, delay = 0) { targets[u.id] = on ? 1 : 0; delays[u.id] = delay; }
 const LP = [55, 59, 62, 64, 67];
-function lightGroup(g, from) { if (G.phase !== 'play' || G.lit.has(g)) return false; G.lit.add(g); G.litOrder.push(g); const us = units.filter(u => u.g === g); const f = from || new V3(...groups[g].at); const D = us.map(u => u.c.distanceTo(f)).sort((a, b) => a - b); const r = Math.max(4, D[Math.floor(D.length * .8)] || 4); for (const u of us) { u.off = false; setLight(u, true, .02 + Math.min(2.6, u.c.distanceTo(f) / r * 1.5)); } view.idleLit = 0; G.log.push(['light', groups[g].id, +G.time.toFixed(2)]); pickNext(); return true; }
+function lightGroup(g, from) { if (G.phase !== 'play' || G.lit.has(g)) return false; G.lit.add(g); G.litOrder.push(g); const us = units.filter(u => u.g === g); const f = from || new V3(...groups[g].at); const D = us.map(u => u.c.distanceTo(f)).sort((a, b) => a - b); const r = Math.max(4, D[Math.floor(D.length * .8)] || 4); for (const u of us) { u.off = false; setLight(u, true, .02 + Math.min(2.6, u.c.distanceTo(f) / r * 1.5)); } view.idleLit = 0; for (const a of acts) a.lit?.(g, f, r, G.litAt || f); G.litAt = null; G.log.push(['light', groups[g].id, +G.time.toFixed(2)]); pickNext(); return true; }
 function unitOn(u) { // the moment a light reaches full: sparks, a chime, the door opens a little
   const d = u.lamp.distanceTo(cam.position), near = d < 75; if (near) sparks.burst([u.lamp.x, u.lamp.y + .1, u.lamp.z], u.big ? 14 : 9, .9, .5, .028, 78, 1.5); else if (Math.random() < .35) sparks.burst([u.c.x, u.c.y + u.r * .3, u.c.z], 4, d * .012, d * .006, d * .0009, 78, 1.4); sound.chime(); for (const k of u.kids) if (k.to < .3) k.to = .30; if (u === G.lh) sound.soft(330);
 }
@@ -186,7 +187,7 @@ function pick(x, y) {
 }
 function tap(x, y) {
   G.taps++; const r = pick(x, y); view.idle = 0; view.auto = null; view.seek = 0; view.leadAt = Math.max(view.leadAt || 0, G.time + 3); G.last = r; const play = G.phase === 'play';
-  if (r.t === 'group') lightGroup(r.g, new V3(...groups[r.g].at)); else if (r.t === 'unit') { const u = r.u; const fo = folk.find(f => f.u === u); if (fo) greet(fo); if (play && !G.lit.has(u.g)) lightGroup(u.g, u.c); else if (G.phase !== 'fade') { const on = targets[u.id] < .5; u.off = !on; delays[u.id] = 0; targets[u.id] = on ? 1 : 0; sound.soft(on ? 520 : 390); } else { sparks.burst([u.pt.x, u.pt.y + .1, u.pt.z], 14, .8, .4, clamp(u.pt.distanceTo(cam.position) * .0022, .018, .2), 70, 1.5); sound.chime(); } const d = u.c.distanceTo(cam.position); if (u.e.kind === 'church') for (const b of bells) ring(b, .45); if (d < 70 && u.c.x > -20) face(u.c); }
+  G.litAt = r.t === 'group' ? starPos.clone() : r.t === 'unit' ? r.u.lamp.clone() : r.t === 'door' ? r.door.c.clone() : null; if (r.t === 'group') lightGroup(r.g, new V3(...groups[r.g].at)); else if (r.t === 'unit') { const u = r.u; const fo = folk.find(f => f.u === u); if (fo) greet(fo); if (play && !G.lit.has(u.g)) lightGroup(u.g, u.c); else if (G.phase !== 'fade') { const on = targets[u.id] < .5; u.off = !on; delays[u.id] = 0; targets[u.id] = on ? 1 : 0; sound.soft(on ? 520 : 390); } else { sparks.burst([u.pt.x, u.pt.y + .1, u.pt.z], 14, .8, .4, clamp(u.pt.distanceTo(cam.position) * .0022, .018, .2), 70, 1.5); sound.chime(); } const d = u.c.distanceTo(cam.position); if (u.e.kind === 'church') for (const b of bells) ring(b, .45); if (d < 70 && u.c.x > -20) face(u.c); }
   else if (r.t === 'door') { const d = r.door; const opening = d.to < .9; d.to = opening ? 1 : 0; sound.creak(); if (opening && d.u && play && !G.lit.has(d.u.g)) lightGroup(d.u.g, d.u.c); if (opening) sparks.burst([d.c.x + d.out.x * .3, d.c.y + .4, d.c.z + d.out.z * .3], 14, .8, .5, .024, 70, 1.4); face(d.c); }
   else if (r.t === 'bell') { for (const b of bells) { ring(b, .5); if (G.phase === 'hush') sparks.burst([b.m.position.x, b.m.position.y, b.m.position.z], 8, 5, 3, .22, 82, 1.8); } const cu = units.find(u => u.e.kind === 'church'); if (play && cu && !G.lit.has(cu.g)) lightGroup(cu.g, cu.c); }
   else if (r.t === 'folk') { greet(r.f); face(r.f.c); }
