@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星を瓶につめる天文台 — 3Dビューワー</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:oklch(0.22 0.05 280);color:oklch(0.95 0.015 270);font:13px/1.5 system-ui,sans-serif}
+  canvas{display:block;touch-action:none}
+  #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:auto;background:linear-gradient(transparent,oklch(0.2 0.04 280 / .75))}
+  button{flex:none;font:inherit;color:inherit;background:oklch(0.38 0.05 280 / .75);border:1px solid oklch(0.75 0.05 270 / .4);border-radius:999px;padding:5px 12px;cursor:pointer}
+  button.on{background:oklch(0.62 0.09 300 / .85)}
+  #top{position:fixed;left:10px;top:8px;right:10px;pointer-events:none;text-shadow:0 1px 4px oklch(0.15 0.04 280)}
+  #top small{display:block;opacity:.8}
+  #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="top"><b>星を瓶につめる天文台</b><small>ドラッグ：回転 ／ ホイール・ピンチ：拡大縮小 ／ 右ドラッグ・2本指：移動</small></div>
+<div id="load">読み込み中…</div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const fail = m => { $('load').textContent = '読み込みに失敗しました：' + m; window.__error = String(m); };
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // 色は各シェーダーで現像して sRGB にする
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .02, 120);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = .08; controls.maxDistance = 9; controls.zoomToCursor = false; controls.autoRotateSpeed = .8;
+
+/* 元の post.cpp の現像（AgX 系の階調 + OKLab の仕上げ）を移植 */
+const DEVELOP = `
+vec3 agx(vec3 c){ c=max(c,vec3(1e-8));
+  mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051, .0784335999999992,.878468636469772,.0784336, .0792237451477643,.0791661274605434,.879142973793104);
+  vec3 v=A*c; vec3 x=(clamp(log2(max(v,vec3(1e-10))),-12.47393,4.026069)+12.47393)/16.5; vec3 x2=x*x,x4=x2*x2;
+  v=15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;
+  v=pow(max(v,vec3(0)),vec3(1.82)); float l=dot(v,vec3(.2126,.7152,.0722)); v=mix(vec3(l),v,1.36);
+  mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438, -.0980208811401368,1.15190312990417,-.0980434501171241, -.0990297440797205,-.0989611768448433,1.15107367264116);
+  return pow(max(B*v,vec3(0)),vec3(2.2)); }
+vec3 cbrt3(vec3 v){ return sign(v)*pow(abs(v),vec3(1./3.)); }
+vec3 toLab(vec3 c){ vec3 l=cbrt3(mat3(.4122214708,.2119034982,.0883024619, .5363325363,.6806995451,.2817188376, .0514459929,.1073969566,.6299787005)*c);
+  return mat3(.2104542553,1.9779984951,.0259040371, .793617785,-2.428592205,.7827717662, -.0040720468,.4505937099,-.808675766)*l; }
+vec3 toRgb(vec3 L){ vec3 l=mat3(1,1,1, .3963377774,-.1055613458,-.0894841775, .2158037573,-.0638541728,-1.291485548)*L; l=l*l*l;
+  return mat3(4.0767416621,-1.2684380046,-.0041960863, -3.3077115913,2.6097574011,-.7034186147, .2309699292,-.3413193965,1.707614701)*l; }
+vec3 develop(vec3 c){ vec3 lab=toLab(agx(c)); float L=clamp(lab.x,0.,1.); vec2 ab=lab.yz;
+  const float K=1.7,P=.58; if(L>P) L=P+(1.-P)*min(1.,(1.-exp(-K*(L-P)/(1.-P)))/(1.-exp(-K*.95)));
+  L=.115+.868*L; float sh=1.-smoothstep(.12,.42,L); ab+=vec2(.2588,-.9659)*.022*sh;
+  float c1=length(ab); if(c1<.0075){ vec2 d=c1>1e-4?ab/c1:vec2(-.7071); d=d*.4+vec2(-.7071)*.6; ab=d*(.0075/max(length(d),1e-3)); }
+  vec3 q=toRgb(vec3(L,ab)); float k=1.; for(int i=0;i<12;i++){ if(max(q.r,max(q.g,q.b))<=1.&&min(q.r,min(q.g,q.b))>=0.) break; k*=.9; q=toRgb(vec3(L,ab*k)); }
+  q=clamp(q,0.,1.); vec3 s=mix(q*12.92,1.055*pow(q,vec3(1./2.4))-.055,step(.0031308,q));
+  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5; return clamp(s+n/255.,3./255.,253./255.); }
+`;
+const VERT = `
+attribute vec4 aCol; attribute vec4 aAlb; attribute vec3 aTan;
+#ifdef HAS_INST
+attribute vec3 aInst;
+#endif
+varying vec4 vCol; varying vec4 vAlb; varying vec3 vN; varying vec3 vW; varying vec3 vT; varying vec3 vInst;
+void main(){
+  mat4 m=modelMatrix;
+  #ifdef USE_INSTANCING
+  m=modelMatrix*instanceMatrix;
+  #endif
+  vec4 w=m*vec4(position,1.); vW=w.xyz; vCol=aCol; vAlb=aAlb; vT=mat3(m)*aTan;
+  mat3 nm=mat3(m); vN=nm*(normal/max(vec3(dot(nm[0],nm[0]),dot(nm[1],nm[1]),dot(nm[2],nm[2])),vec3(1e-12)));
+  vInst=vec3(1.);
+  #ifdef HAS_INST
+  vInst=aInst;
+  #endif
+  gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+const HEAD = `
+uniform samplerCube env; uniform float range; uniform vec3 rim[7]; uniform float rough; uniform float metal; uniform float coat;
+varying vec4 vCol; varying vec4 vAlb; varying vec3 vN; varying vec3 vW; varying vec3 vT; varying vec3 vInst;
+const float EX=2.2;
+vec3 envAt(vec3 d,float r){ vec3 t=textureLod(env,d,r*6.).rgb; return t*t*8.; }   // 露出込み
+float fres(float f0,float c){ return f0+(1.-f0)*pow(1.-c,5.); }
+`;
+/* 主な光の向き（元の照明：暖色の主光・紫の補助光・月）。艶の出方に使う */
+const GLOSS = `
+vec3 gloss(vec3 n,vec3 v,float r){ float p=2./max(r*r*r*r,.0015); p=min(p,600.);
+  vec3 a=normalize(vec3(.42,.34,.84)),b=normalize(vec3(-.55,.40,.73)),c=normalize(vec3(.41,.73,-.54));
+  float na=pow(max(dot(n,normalize(a+v)),0.),p),nb=pow(max(dot(n,normalize(b+v)),0.),p),nc=pow(max(dot(n,normalize(c+v)),0.),p);
+  return (na*vec3(1.,.78,.5)*.9+nb*vec3(.62,.55,1.)*.45+nc*vec3(.6,.75,1.)*.7)*min((p+8.)/50.,5.); }
+`;
+const FRAG = {
+  lit: `${GLOSS}
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); if(dot(n,v)<0.) n=-n;
+    vec3 c=vCol.rgb*range; vec3 alb=vAlb.rgb*vAlb.rgb; float m=vAlb.a; float nv=max(dot(n,v),0.);
+    vec3 R=reflect(-v,n);
+    if(m>.01){ vec3 F=alb+(1.-alb)*pow(1.-nv,5.); c+=m*F*(envAt(R,rough)*1.25+gloss(n,v,max(rough,.16))*.35); }
+    float f=fres(.035,nv); c+=(1.-m)*(envAt(R,max(rough,.12))*f*(coat*.7+(1.-rough)*.35)+gloss(n,v,max(rough,.3))*.012*(1.-rough));
+    gl_FragColor=vec4(develop(c),1.); }`,
+  inst: `${GLOSS}
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); if(dot(n,v)<0.) n=-n;
+    float nv=max(dot(n,v),0.); vec3 L=vInst*range;                 // 配置ごとの明るさ
+    float w=.72+.28*n.y+.18*max(dot(n,v),0.)-.1;
+    vec3 c=vCol.rgb*L*w*(1.-.6*metal); vec3 R=reflect(-v,n);
+    if(metal>.01){ vec3 F=vCol.rgb+(1.-vCol.rgb)*pow(1.-nv,5.); c+=metal*F*(envAt(R,rough)*1.3+gloss(n,v,max(rough,.2))*.4); }
+    c+=envAt(R,max(rough,.1))*fres(.035,nv)*(.2+coat*.6);
+    gl_FragColor=vec4(develop(c),1.); }`,
+  hair: `
+  void main(){ vec3 t=normalize(vT), v=normalize(cameraPosition-vW), n=normalize(vN);
+    vec3 c=vCol.rgb*range; vec3 base=c/(max(c.r,max(c.g,c.b))+.001);
+    vec3 a=normalize(vec3(-.25,.85,.45)); vec3 h=normalize(a+v);
+    float th=dot(normalize(t+n*.12),h), th2=dot(normalize(t-n*.14),h);
+    float s1=pow(sqrt(max(0.,1.-th*th)),140.), s2=pow(sqrt(max(0.,1.-th2*th2)),40.);
+    float lum=dot(c,vec3(.33)); c+=(s1*.55*vec3(1.,.82,.62)+s2*base*.45)*(lum*2.2+.015)*smoothstep(-.5,.6,dot(n,a));
+    gl_FragColor=vec4(develop(c),1.); }`,
+  emit: `
+  void main(){ vec3 c=vCol.rgb*vInst*range; gl_FragColor=vec4(develop(c),1.); }`,
+  star: `
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float f=abs(dot(n,v));
+    int k=int(clamp(vInst.x+.5,0.,6.)); vec3 s=rim[0];
+    for(int i=0;i<7;i++) if(i==k) s=rim[i];
+    float l=dot(s,vec3(.2126,.7152,.0722)); vec3 a=mix(s,vec3(l*1.45),.25)*1.5; vec3 b=max(mix(vec3(l),s,1.45),0.)*.55;
+    float core=vCol.r*smoothstep(0.,.85,f); vec3 c=mix(b*(.50+.35*f),a*2.9,core)*vInst.y*EX;
+    gl_FragColor=vec4(develop(c),1.); }`,
+  glow: `
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float f=abs(dot(n,v));
+    vec3 c=develop(vInst*EX*.55*pow(f,3.)); float a=pow(f,3.)*clamp(dot(vInst,vec3(.3))*.35,0.,.75);
+    gl_FragColor=vec4(max(c-.115,0.)*a,0.); }`,
+  glass: `${GLOSS}
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); if(dot(n,v)<0.) n=-n; float nv=max(dot(n,v),0.);
+    float F=fres(.04,nv); vec3 r=envAt(reflect(-v,n),.04)*F*1.6+gloss(n,v,.16)*F*.9;
+    float a=clamp(F*.7+.035+.10*pow(1.-nv,2.),0.,.6);
+    vec3 c=max(develop(r+vec3(.004,.009,.011))-.11,0.)+vec3(.30,.52,.55)*a*.22;
+    gl_FragColor=vec4(c,a*.55); }`,
+  cornea: `${GLOSS}
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float nv=max(dot(n,v),0.);
+    vec3 r=envAt(reflect(-v,n),.02)*fres(.025,nv)*.7;
+    vec3 k=normalize(normalize(vec3(.30,.35,.89))+v); r+=vec3(3.)*smoothstep(.9975,.9995,dot(n,k));
+    gl_FragColor=vec4(max(develop(r)-.115,0.),0.); }`,
+  gem: `${GLOSS}
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); if(dot(n,v)<0.) n=-n; float nv=max(dot(n,v),0.);
+    vec3 r=envAt(reflect(-v,n),.0)*(fres(.05,nv)+.25)+envAt(refract(-v,n,.66),.05)*.8+gloss(n,v,.12)*.8+vec3(.03,.04,.08);
+    gl_FragColor=vec4(develop(r*1.4),1.); }`,
+  tulle: `
+  void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float g=abs(dot(n,v));
+    float a=1.-pow(1.-clamp(vCol.a,0.,.95),1./max(.22,g)); gl_FragColor=vec4(develop(vCol.rgb*range),a*.85); }`,
+};
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sky: { value: null } },
+  vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }',
+  fragmentShader: 'uniform samplerCube sky; varying vec3 d;' + DEVELOP + 'void main(){ vec3 t=textureCube(sky,d).rgb; gl_FragColor=vec4(develop(t*t*2.),1.); }' });
+
+function cube(img, y, n) {
+  const faces = [...Array(6)].map((_, i) => { const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(img, i * n, y, n, n, 0, 0, n, n); return c; });
+  const t = new THREE.CubeTexture(faces); t.needsUpdate = true; return t;
+}
+
+async function main() {
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const [gltf, img] = await Promise.all([
+    loader.loadAsync('scene.glb', e => { $('load').textContent = `読み込み中… ${(e.loaded / 1048576).toFixed(1)} MB`; }),
+    new THREE.ImageLoader().loadAsync('env.png'),
+  ]);
+  const info = gltf.scene.userData;
+  const env = cube(img, 256, 64), sky = cube(img, 0, 256);
+  skyMat.uniforms.sky.value = sky;
+  const skyMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), skyMat); skyMesh.frustumCulled = false; skyMesh.renderOrder = -10; scene.add(skyMesh);
+  const rim = [...Array(7)].map((_, i) => new THREE.Vector3(...info.starRim[i]));
+  const mats = new Map();
+  let triangles = 0;
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const u = o.userData, k = u.k, g = o.geometry, a = g.attributes;
+    triangles += g.index.count / 3 * (o.isInstancedMesh ? o.count : 1);
+    g.setAttribute('aCol', a.color); g.deleteAttribute('color');
+    if (a._alb) g.setAttribute('aAlb', a._alb);
+    if (a._tan) g.setAttribute('aTan', a._tan);
+    let inst = false;
+    if (o.isInstancedMesh && o.instanceColor) { g.setAttribute('aInst', o.instanceColor); o.instanceColor = null; inst = true; }
+    const key = [k, u.rough, u.metal, u.coat, inst].join();
+    let m = mats.get(key);
+    if (!m) {
+      m = new THREE.ShaderMaterial({
+        vertexShader: (inst ? '#define HAS_INST\n' : '') + VERT,
+        fragmentShader: HEAD + DEVELOP + FRAG[k],
+        side: THREE.DoubleSide,
+        uniforms: { env: { value: env }, range: { value: info.range }, rim: { value: rim }, rough: { value: u.rough ?? .5 }, metal: { value: u.metal ?? 0 }, coat: { value: u.coat ?? 0 } },
+      });
+      if (k === 'glass' || k === 'tulle') { m.transparent = true; m.depthWrite = false; }
+      if (k === 'glass') { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.side = THREE.FrontSide; }
+      if (k === 'glow' || k === 'cornea') { m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.side = THREE.FrontSide; }
+      mats.set(key, m);
+    }
+    o.material = m;
+    o.renderOrder = k === 'tulle' ? 1 : k === 'glow' ? 2 : k === 'glass' ? 3 : k === 'cornea' ? 4 : 0;
+    o.frustumCulled = !o.isInstancedMesh;
+  });
+  scene.add(gltf.scene);
+  buildBar(info.cameras);
+  $('load').remove();
+  window.__info = { triangles, draws: 0, meshes: mats.size };
+  window.__ready = true;
+}
+
+const NAMES = { full: '全景', prin: 'プリンセス', face: '顔', jar: '瓶と流れ星', sugar: '星くず', scope: '望遠鏡' };
+let cams = {}, current = 'full';
+function view(name) {
+  const c = cams[name]; if (!c) return; current = name;
+  camera.position.set(...c.p); controls.target.set(...c.t);
+  const want = c.w / c.h, have = innerWidth / innerHeight;       // 縦長の画面でも被写体が切れないように
+  camera.fov = have >= want ? c.fov : 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * want / have) * 180 / Math.PI;
+  camera.aspect = have; camera.updateProjectionMatrix(); controls.update();
+  for (const b of $('bar').children) b.classList.toggle('on', b.dataset.v === name);
+}
+function buildBar(c) {
+  cams = c;
+  for (const [k, label] of Object.entries(NAMES)) {
+    const b = document.createElement('button'); b.textContent = label; b.dataset.v = k; b.onclick = () => view(k); $('bar').appendChild(b);
+  }
+  const r = document.createElement('button'); r.textContent = '自動回転';
+  r.onclick = () => { controls.autoRotate = !controls.autoRotate; r.classList.toggle('on', controls.autoRotate); };
+  $('bar').appendChild(r);
+  view(Q.get('v') || 'full');
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); view(current); });
+window.__camera = camera; window.__controls = controls;
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); if (window.__info) window.__info.draws = renderer.info.render.calls; });
+main().catch(e => { console.error(e); fail(e.message || e); });
+</script>
+</body>
+</html>
