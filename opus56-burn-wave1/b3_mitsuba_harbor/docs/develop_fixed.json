@@ -1,17 +1,17 @@
 {
  "08_material_ice": {
-  "chroma_floor": 3132,
-  "light_clip": 21622,
+  "chroma_floor": 3613,
+  "light_clip": 20598,
   "neutral_shift": 0,
   "pixels": 3686400,
-  "spp": 24
+  "spp": 136
  },
  "05_mid": {
-  "chroma_floor": 20178,
-  "light_clip": 5172,
+  "chroma_floor": 20370,
+  "light_clip": 5001,
   "neutral_shift": 0,
   "pixels": 5760000,
-  "spp": 16
+  "spp": 24
  },
  "06_far_lighthouse": {
   "chroma_floor": 50287,
@@ -21,25 +21,25 @@
   "spp": 16
  },
  "03_princess": {
-  "chroma_floor": 14589,
-  "light_clip": 3844,
+  "chroma_floor": 14148,
+  "light_clip": 3872,
   "neutral_shift": 0,
   "pixels": 7200000,
-  "spp": 24
+  "spp": 72
  },
  "01_full": {
-  "chroma_floor": 21626,
+  "chroma_floor": 21215,
   "light_clip": 8835,
   "neutral_shift": 0,
   "pixels": 8294400,
-  "spp": 72
+  "spp": 80
  },
  "04_face": {
-  "chroma_floor": 14220,
-  "light_clip": 3344,
+  "chroma_floor": 5371,
+  "light_clip": 3332,
   "neutral_shift": 0,
   "pixels": 5760000,
-  "spp": 16
+  "spp": 72
  },
  "07_aerial": {
   "chroma_floor": 9062,
