@@ -54,7 +54,7 @@ async function load() {
   clocks = FX.clocks(sem.entries.filter(e => e.type === 'clock')); scene.add(clocks.group);
   for (const e of sem.entries) if (e.movable?.kind === 'bell') { const m = new THREE.Mesh(FX.bellGeo(), FX.brassMat()); const cl = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), m.material); cl.position.y = -1.42; m.add(cl); m.position.set(...e.movable.hinge); m.scale.setScalar(1.05); scene.add(m); bells.push({ e, m, axis: new V3(...e.movable.axis).normalize(), a: 0, v: 0, amp: 0, t: 0 }); }
   magic = new Magic({ hero, sparks, sound, G, view, cam, folk: () => folk, units: () => units }); scene.add(magic.group); G.magic = magic;
-  { const X = { scene, hero, sparks, sound, G, view, cam, space, data, sem, folk, units, doors, bells, ships, groups, levels, targets, delays, rings, mot: motArr, idea, look: turnTo, setDoor, lightGroup, walkTo, twirl, scr, magic, tour }; for (const A of ACTS) { const a = new A(X); acts.push(a); idea[A.idea] = a; scene.add(a.group); } }
+  { const X = { scene, hero, sparks, sound, G, view, cam, space, data, sem, folk, units, doors, bells, ships, groups, levels, targets, delays, rings, mot: motArr, idea, look: turnTo, setDoor, lightGroup, walkTo, twirl, scr, magic }; for (const A of ACTS) { const a = new A(X); acts.push(a); idea[A.idea] = a; scene.add(a.group); } }
   const lh = sem.entries.find(e => e.kind === 'lighthouse'); if (lh) { beamM.position.set(lh.position[0], lh.position[1] + lh.bounds[1] * .90, lh.position[2]); G.lh = uById.get(lh.light); }
   resize(); G.ready = true; G.tris = Math.round(tris); space.start = [0, 0]; hero.p.y = space.ground(0, 0); plan(); pickNext(true); starPos.copy(starTarget()); update(0); window.__game = api; warm();
 }
