@@ -21,6 +21,7 @@ import { Clock } from './a10_clock.js';
 import { Music } from './a11_music.js';
 import { Wand } from './a12_wand.js';
 import { Lanterns, FADE } from './a14_lanterns.js';
+import { Stray } from './a15_stray.js';
 import { oklch } from './color.js';
 const Q = new URLSearchParams(location.search), TEST = Q.has('test'), $ = s => document.querySelector(s); const SIZES = __SIZES__;
 const V3 = THREE.Vector3, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => mix(b, a, Math.exp(-k * dt)); const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -38,7 +39,7 @@ let sem, data, space, levels, targets, delays, stateTex, stateArr, motTex, motAr
 const lod = { hi: [], lo: [], far: null }; const hero = { p: new V3(0, 0, 0), yaw: 0, tyaw: 0, path: [], v: 0, vel: new V3(), twirl: 0, hop: 0, spin: 0, slots: [null, null, null] };
 const view = { yaw: 0, pitch: .075, dist: 7.1, tyaw: 0, tpitch: .075, tdist: 7.1, cur: 7.1, piv: new V3(0, .95, 0), idle: 99, auto: null, fov: 40, cine: null, cw: 0 };
 // the ideas of IDEAS.md, each in a file of its own: { group, step(dt), warm(on) } and, if it wants to know, lit(g, from, radius, the very spot touched) when a place has just been lit
-const ACTS = [Flowers, Dress, Worlds, Whale, Snowmen, Carpet, Train, Aurora, Clock, Music, Wand, Lanterns], acts = [], idea = {};
+const ACTS = [Flowers, Dress, Worlds, Whale, Snowmen, Carpet, Train, Aurora, Clock, Music, Wand, Lanterns, Stray], acts = [], idea = {};
 function turnTo(p, r, secs) { for (const f of folk) if (f.turns ??= /townsperson|harbour_folk|dog|cat|seal|pigeon/.test(f.e.kind) && !f.on && f.m.type !== 'fly') { const d = Math.hypot(f.c.x - p.x, f.c.z - p.z); if (d < r && d > .3) { f.ly = wrap(Math.atan2(p.x - f.c.x, p.z - f.c.z) - f.m.yaw); f.lt = secs * (.7 + .5 * ((f.i * .37) % 1)); } } } // everybody near turns towards something wonderful
 async function load() {
   await MeshoptDecoder.ready; const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -60,7 +61,7 @@ async function load() {
   clocks = FX.clocks(sem.entries.filter(e => e.type === 'clock')); scene.add(clocks.group);
   for (const e of sem.entries) if (e.movable?.kind === 'bell') { const m = new THREE.Mesh(FX.bellGeo(), FX.brassMat()); const cl = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), m.material); cl.position.y = -1.42; m.add(cl); m.position.set(...e.movable.hinge); m.scale.setScalar(1.05); scene.add(m); bells.push({ e, m, axis: new V3(...e.movable.axis).normalize(), a: 0, v: 0, amp: 0, t: 0 }); }
   magic = new Magic({ hero, sparks, sound, G, view, cam, folk: () => folk, units: () => units }); scene.add(magic.group); G.magic = magic;
-  { const X = { scene, hero, sparks, sound, G, view, cam, space, data, sem, folk, units, doors, bells, ships, groups, levels, targets, delays, rings, mot: motArr, idea, look: turnTo, setDoor, lightGroup, walkTo, twirl, scr, magic, acts: () => acts, clocks: () => clocks, stateTex, stateArr }; for (const A of ACTS) { const a = new A(X); acts.push(a); idea[A.idea] = a; scene.add(a.group); } }
+  { const X = { scene, hero, sparks, sound, G, view, cam, space, data, sem, folk, units, doors, bells, ships, groups, levels, targets, delays, rings, mot: motArr, idea, look: turnTo, setDoor, lightGroup, walkTo, twirl, scr, magic, acts: () => acts, clocks: () => clocks, stateTex, stateArr, panes: () => panes, star: () => starPos }; for (const A of ACTS) { const a = new A(X); acts.push(a); idea[A.idea] = a; scene.add(a.group); } }
   const lh = sem.entries.find(e => e.kind === 'lighthouse'); if (lh) { beamM.position.set(lh.position[0], lh.position[1] + lh.bounds[1] * .90, lh.position[2]); G.lh = uById.get(lh.light); }
   resize(); G.ready = true; G.tris = Math.round(tris); space.start = [0, 0]; hero.p.y = space.ground(0, 0); plan(); pickNext(true); starPos.copy(starTarget()); update(0); window.__game = api; warm();
 }
@@ -180,6 +181,7 @@ function pick(x, y) {
   const tS = space.ray(ray.origin, ray.direction, 110); let c = { t: 'sky', d: 1e9 };
   // the princess herself
   { box.min.set(hero.p.x - .4, hero.p.y, hero.p.z - .4); box.max.set(hero.p.x + .4, hero.p.y + 1.3, hero.p.z + .4); if (ray.intersectBox(box, hit)) { const d = hit.distanceTo(ray.origin); if (d < tS + .5) return { t: 'hero' }; } }
+  if (idea[15].hit2(x, y)) return { t: 'stray' };
   // people, animals, snowmen
   { let f0 = null, fd = 1e9; for (const f of folk) { const sn = f.e.kind === 'snowman'; if (f.m.type === 'fly' || f.c.distanceToSquared(cam.position) > (sn ? 180 * 180 : 70 * 70)) continue; const m = Math.min(sn ? 1.6 : .25, f.c.distanceTo(cam.position) * (sn ? .014 : .010)); box.min.copy(f.min).subScalar(m); box.max.copy(f.max).addScalar(m); if (box.containsPoint(ray.origin) || !ray.intersectBox(box, hit)) continue; const d = hit.distanceTo(ray.origin); if (d > tS + .5 && !(d < tS + 1.9 && ray.at(tS, tmp3).distanceTo(f.c) < 1.9)) continue; /* a keeper behind the counter still counts */ const q = scr(f.c), k = Math.hypot(q.x - x, q.y - y); if (k < fd) { fd = k; f0 = f; } } if (f0 && !f0.u) { let u0 = null, ud = Math.min(12, fd * .5); for (const u of units) { const q = scr(u.pt); if (q.z < 0 || q.z > Math.min(70, tS + 3.2)) continue; const k = Math.hypot(q.x - x, q.y - y); if (k < ud) { ud = k; u0 = u; } } return u0 ? { t: 'unit', u: u0 } : { t: 'folk', f: f0 }; } }
   // the train on the far bridge, or flying
@@ -207,10 +209,11 @@ function tap(x, y) {
   else if (r.t === 'folk') { if (r.f.e.kind === 'snowman') idea[6].touch(r.f); else greet(r.f); face(r.f.c); }
   else if (r.t === 'hero') { const last = play && G.next < 0; /* everything is lit: one more spell at most, so that nothing puts off the bells */ if (G.phase === 'hush' || G.phase === 'bells' && G.pt < 7.6 || last && (G.spelt || !magic.calm) || !magic.cast()) magic.tickle(); else if (last) G.spelt = 1; }
   else if (r.t === 'ground') { if (!view.cine && G.phase !== 'hush' && !(G.phase === 'bells' && G.pt < 7.2)) { walkTo(r.x, r.z); view.leadAt = G.time + 5; } sparks.burst([r.x, hero.p.y + .08, r.z], 7, .5, .5, .018, 250, .9); sound.soft(300); }
-  else if (r.t === 'train') idea[8].touch(); else if (r.t === 'clock') idea[10].touch(r.f);
+  else if (r.t === 'train') idea[8].touch(); else if (r.t === 'stray') idea[15].touch(); else if (r.t === 'clock') idea[10].touch(r.f);
   else if (r.t === 'sky' && idea[14].touch(rayAt(x, y).direction)) { }
   else if (r.t === 'water') { rayAt(x, y); idea[5].touch(ray.at(clamp((-1.8 - ray.origin.y) / Math.min(-.012, ray.direction.y), 5, 110), new V3())); }
   else { const p = r.p || rayAt(x, y).at(26, new V3()); sparks.burst([p.x, p.y + .05, p.z], 12, r.t === 'sky' ? 2.4 : .7, .4, r.t === 'sky' ? .06 : .024, r.t === 'sky' ? 250 : 90, 1.6); sound.soft(440); }
+  G.litTap = r.t === 'unit' ? r.u.lamp : r.t === 'group' ? starPos.clone() : r.t === 'door' ? r.door.c : r.t === 'folk' ? r.f.c : r.t === 'ground' ? new V3(r.x, hero.p.y + .5, r.z) : r.p || (r.t === 'hero' ? new V3(hero.p.x, hero.p.y + 1.3, hero.p.z) : rayAt(x, y).at(18, new V3()));
   return r.t;
 }
 function face(p) { if (!hero.path.length) hero.tyaw = Math.atan2(p.x - hero.p.x, p.z - hero.p.z); }
