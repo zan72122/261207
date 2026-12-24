@@ -128,9 +128,9 @@ def ice_lantern(kind=0,seed=1,L=800.,flaws=True):
         R_={0:.138,1:.105,5:.151}[kind];zr={0:.300,1:.325,5:.394}[kind]
         for i in range(46): a=rng.uniform(0,6.28);w=rng.uniform(.004,.011);m.sphere(((R_+rng.normal(0,.004))*np.cos(a),(R_+rng.normal(0,.004))*np.sin(a),zr),(w,w,w*.45),'snow_fine',7,4)
     lt=_candle(m,z=z,L=L)
-    return m.build(),lt,{'ice_block' if kind in(0,3) else 'street_ice':g}
+    return m.build(),lt,{'street_ice':g}
 def ice_lantern_far(L=800.):
-    g=MB(1);g.lathe([(0,0),(.135,0),(.158,.28),(.148,.30),(.120,.292),(.106,.065),(0,.046)],18,'x',caps=False);m=MB(2);return m.build() if 0 else MB(2).box((0,0,.055),(.05,.05,.09),'street_wax').build(),_candle(MB(3),z=.046,L=L*1.15)[:1],{'ice_block':g}
+    g=MB(1);g.lathe([(0,0),(.135,0),(.158,.28),(.148,.30),(.120,.292),(.106,.065),(0,.046)],18,'x',caps=False);m=MB(2);return m.build() if 0 else MB(2).box((0,0,.055),(.05,.05,.09),'street_wax').build(),_candle(MB(3),z=.046,L=L*1.15)[:1],{'street_ice':g}
 def snowflake(R=.17,th=.018,g=None):
     """鉛ガラス級の分散を持つ六花。面取りした六角棒の組合せ。XZ 平面"""
     g=g or MB(4)
