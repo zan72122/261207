@@ -224,6 +224,7 @@ void main(){
 const FS_STD=`
 in vec3 vP,vN,vC;in vec2 vT,vX;flat in float vM;layout(location=0)out vec4 o;
 vec3 bump(vec3 N,float dhu,float dhv){vec3 T=normalize(cross(vec3(0.,1.,.001),N)+1e-4),B=cross(N,T);return normalize(N-T*dhu-B*dhv);}
+vec2 drift(vec2 q){vec2 w=q+vec2(.8*sin(q.y*1.1+.7),.9*sin(q.x*.9+2.));return vec2(.38*sin(w.x*2.5)*sin(w.y*2.1+.6)+.14*sin(w.x*3.7+w.y*2.3+1.),smoothstep(.03,.50,textureLod(uField,fuv(q),0.).g));} // 積もった雪の起伏と厚み
 void main(){
   if(vP.y<uClip||uClip>0.&&vM>5.5&&vM<6.5&&vP.y<.95)discard;
   vec3 V=normalize(uEye-vP),N=normalize(vN);int m=int(vM+.5);vec3 A=vC;float R=.72,spc=.35,al=1.,sss=0.;vec3 E=vec3(0.);
@@ -273,8 +274,8 @@ void main(){
   }else if(m==14){A*=.92+.16*nf.r;R=.85;}
   // 積雪
   float up=N0.y;float snow=0.;
-  if(m!=7&&m!=8&&m!=11&&m!=13&&m!=12){float cover=F.g*1.25-.12+(nz.g-.5)*.5+(nf.r-.5)*.25;
-    snow=smoothstep(.02,.22,cover*(m==5?1.1:1.))*smoothstep(m==5?.0:.22,m==5?.55:.6,up)*(1.-shelter);if(m==1)snow*=smoothstep(-.56,-.36,vT.y+(nf.r-.5)*.12)*(.90-.55*smoothstep(.52,.70,nz.r+(nf.g-.5)*.5));if(m==5)snow*=.95;if(m==6&&vP.y<uLevel+.03)snow=0.;if(m==14||m==0&&vX.x!=0.)snow*=.35;}
+  if(m!=7&&m!=8&&m!=11&&m!=13&&m!=12){float cover=F.g*1.25-.12+(nz.g-.5)*.5+(nf.r-.5)*mix(.14,.25,uNight);
+    snow=smoothstep(mix(.07,.02,uNight),mix(.12,.22,uNight),cover*(m==5?1.1:1.))*smoothstep(m==5?.0:.22,m==5?.55:.6,up)*(1.-shelter);if(m==1)snow*=smoothstep(-.56,-.36,vT.y+(nf.r-.5)*.12)*mix(.97*smoothstep(.53,.47,nz.r+(nf.g-.5)*.35),.90-.55*smoothstep(.52,.70,nz.r+(nf.g-.5)*.5),uNight);if(m==6)A*=mix(vec3(1.),vec3(.40,.60,.95),(1.-uNight)*smoothstep(.05,.14,F.g)*smoothstep(-.12,.07,cover)*.85);if(m==5)snow*=.95;if(m==6&&vP.y<uLevel+.03)snow=0.;if(m==14||m==0&&vX.x!=0.)snow*=.35;}
   // 濡れ
   float wet=F.r*(1.-shelter*.85);if(m==13||m==5)wet*=.4;float rn=G.g*(1.-shelter);
   float flat0=smoothstep(.75,.97,N0.y);float pud=0.;
@@ -284,12 +285,14 @@ void main(){
   if(pud>.01&&m==6){A=mix(A,vec3(.03,.24,.46),pud*.86);float gl1=texture(uNoise,vP.xz*vec2(.10,.19)+vec2(uTime*.006,0.)).r;E+=(uHor*.5+uLC*.12)*pud*(smoothstep(.56,.70,gl1)*.42+smoothstep(.05,.45,pud)*smoothstep(.98,.55,pud)*.75);}
   if((wet>.02||rn>.02)&&up>.8){vec3 rp=ripples(vP.xz*(m==6?1.:1.4),rn*1.3);N=normalize(mix(N,N0,pud)+vec3(rp.x,0.,rp.y)*.55*wet);E+=uAmb*rp.z*.35*wet;}
   if(wet>.05&&up<.35&&m!=5&&m<13){float dr=texture(uNoise,vec2((vP.x+vP.z)*.9,vP.y*.13+uTime*.05*rn)).r;R=mix(R,.12,smoothstep(.5,.7,dr)*wet);}
-  {float dr=nz.g*.6+nf.r*.4;A=mix(A,mix(mix(vec3(.262,.318,.430),vec3(.50,.535,.605),smoothstep(.52,.70,dr)),mix(vec3(.27,.38,.64),vec3(.44,.52,.67),smoothstep(.30,.62,dr)),uNight),snow);}R=mix(R,.82,snow);spc=mix(spc,.3,snow);sss=mix(sss,.4,snow);if(snow>.2)N=normalize(mix(N,normalize(N0+vec3(nf.r-.5+(nz.g-.5)*.9,0.,nf.g-.5+(nz.r-.5)*.9)*.42),snow));
+  {float dr=nz.g*.6+nf.r*.4;A=mix(A,mix(vec3(.27,.38,.64),vec3(.44,.52,.67),smoothstep(.30,.62,dr)),snow);}R=mix(R,.82,snow);spc=mix(spc,.3,snow);sss=mix(sss,.4,snow);if(snow>.2)N=normalize(mix(N,normalize(N0+vec3(nf.r-.5+(nz.g-.5)*.9,0.,nf.g-.5+(nz.r-.5)*.9)*.42),snow));
   // 光
   float sh=shadowAt(vP,N0)*mix(1.,1.-G.r*.62,1.);
   float nl=dot(N,uL);float df=mix(max(nl,0.),max((nl+.45)/1.45,0.),sss);
   vec3 amb=mix(uGnd,uAmb,N.y*.5+.5);amb*=mix(.32,1.,ao);amb=mix(amb,amb*vec3(.86,.8,1.12),1.-ao);
-  vec3 col=A*(uLC*df*sh+amb)*mix(vec3(1.),vec3(.60,.80,1.22),snow*(1.-uNight)*(1.-sh*smoothstep(.05,.5,nl))); // 雪の青は影の所だけ
+  vec3 col=A*(uLC*df*sh+amb);
+  if(snow>.01&&uNight<1.){float li=smoothstep(.18,.90,dot(N0,uL));if(m==6){vec2 h0=drift(vP.xz),h1=h0-drift(vP.xz+normalize(uL.xz*vec2(2.,1.))*.36);li=smoothstep(-.22,.15,h1.x+h1.y*.55)*mix(.80,1.,smoothstep(-.42,-.08,h0.x));}
+    vec3 sw=mix(vec3(.168,.325,1.0),vec3(.68,.82,1.20),li*sh*mix(.55,1.,ao));col=mix(col,sw*(uLC*.72+uAmb),snow*(1.-uNight));} // 昼の雪
   if(m==5||snow>.3)col+=A*uLC*pow(max(dot(-V,uL),0.),3.)*.22*sh;
   // 太陽／月を近づけたときの点光
   vec3 od=uOrb.xyz-vP;float ol=dot(od,od);od/=sqrt(ol);col+=A*uOrbC*uOrb.w*max(dot(N,od)*.8+.2,0.)*26./(ol+7.)*.55*mix(.5,1.,ao);
@@ -306,7 +309,7 @@ void main(){
     col+=ev*fr*gloss*mix(.45,1.,ao)*(1.+wet*.75);}
   // きらめき（雪・星）
   float gt=texture(uNoise,vP.xz*3.1+V.xz*.35).b;float spk=step(.965,gt)*step(.4,fract(gt*91.+uTime*.35+V.x*3.));
-  col+=spk*(snow*sh*uLC*.55+F.a*vec3(1.6,1.4,.9)*(1.-shelter))*smoothstep(.2,.6,up);
+  col+=spk*(snow*sh*uLC*mix(1.5,.55,uNight)+F.a*vec3(1.6,1.4,.9)*(1.-shelter))*smoothstep(.2,.6,up);
   for(int i=0;i<uWN;i++){vec4 v=uWv[i];float l=length(vP.xz-v.xy)-v.z;float b=exp(-l*l*7.),tr=smoothstep(-2.4,-.1,l)*smoothstep(.25,-.05,l);float k=uWk[i];vec3 wc=k<.5?mix(vec3(.10,.52,1.25),vec3(.75,1.1,1.25),smoothstep(.02,.22,l)):k<1.5?mix(vec3(.12,.48,1.20),vec3(1.05,1.15,1.25),smoothstep(-.02,.20,l)):k<2.5?vec3(1.25,.55,.80):vec3(1.7,1.25,.45);
     col=mix(col,wc*(uAmb*.75+uLC*.30),clamp((b*1.05+tr*.24)*v.w,0.,.9)*(.16+.84*clamp(up+.1,0.,1.))*smoothstep(-.9,-.1,vP.y)*smoothstep(7.,2.6,vP.y));}
   o=vec4(col+E,al<1.?min(al+gloss*fr+snow,1.):1.);
@@ -1127,7 +1130,7 @@ function landD(d){const{x,z,r,k}=d,q=cell(x,z);if(!onIsle[q])return;const y=max(
   if(wt){ring(x,z,2.4);ring(x,z,1.6)}
   const n=Math.round((big?46:16)+r*16);
   if(k===0){for(let i=0;i<n;i++){const a=i/n*TAU+rnd(.2),v=rnd(1.2,2.3)*(big?1.7:1.1);part(8,x+cos(a)*r*.8,y+.1,z+sin(a)*r*.7,cos(a)*v,rnd(2.6,5)*(big?1.45:1),sin(a)*v*.8,rnd(.05,.12)*VS_*(big?1.5:1),[.5,.8,1.15],.95,rnd(.7,1.15))}splat(W,x,z,.95,.9+r*1.5);splat(GR,x,z,.4,1+r);splat(RN,x,z,1,1+r,1.4);if(hi)for(let i=0;i<n;i++){const a=rnd(TAU);part(8,x+cos(a)*.5,y+.05,z+sin(a)*.4+.2,cos(a)*rnd(.6,1.5),rnd(-.4,.9),abs(sin(a))*rnd(.5,1.4),rnd(.06,.11)*VS_,[.42,.74,1.15],.95,rnd(.5,.9))}}
-  else if(k===1){for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(.6,2.4)*(big?1.6:1);puff(x+cos(a)*r*.6,y+.15,z+sin(a)*r*.5,cos(a)*v,rnd(.4,1.8),sin(a)*v*.7,rnd(.2,.42)*(big?1.5:1),i%2?[.96,.98,1.04]:[.55,.75,1.10],.62,rnd(.7,1.2))}if(big)for(let i=0;i<34;i++){const a=i/34*TAU,v=rnd(2.2,3.4);puff(x+cos(a)*r,y+.2,z+sin(a)*r*.7,cos(a)*v,rnd(1.4,3.4),sin(a)*v*.7,rnd(.22,.4),i%3?[.60,.79,1.10]:[.9,.94,1.05],.5,rnd(.9,1.5));part(3,x+cos(a)*r,y+.4,z+sin(a)*r*.6,cos(a)*v*.8,rnd(2.5,5.5),sin(a)*v*.5,rnd(.10,.2)*VS_,[.55,.85,1.25],1,rnd(.9,1.6),1)}splat(S,x,z,.95,1+r*1.6)}
+  else if(k===1){for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(.6,2.4)*(big?1.6:1);puff(x+cos(a)*r*.6,y+.15,z+sin(a)*r*.5,cos(a)*v,rnd(.4,1.8),sin(a)*v*.7,rnd(.2,.42)*(big?1.5:1),night>.5?(i%2?[.96,.98,1.04]:[.55,.75,1.10]):i%2?[.62,.92,1.45]:[.40,.78,1.45],.62,rnd(.7,1.2))}if(big)for(let i=0;i<34;i++){const a=i/34*TAU,v=rnd(2.2,3.4);puff(x+cos(a)*r,y+.2,z+sin(a)*r*.7,cos(a)*v,rnd(1.4,3.4),sin(a)*v*.7,rnd(.22,.4),night>.5?(i%3?[.70,.86,1.12]:[1,1,1.05]):i%3?[.40,.80,1.50]:[.70,.95,1.45],night>.5?.8:.5,rnd(.9,1.5));part(3,x+cos(a)*r,y+.4,z+sin(a)*r*.6,cos(a)*v*.8,rnd(2.5,5.5),sin(a)*v*.5,rnd(.10,.2)*VS_,[.55,.85,1.25],1,rnd(.9,1.6),1)}splat(S,x,z,.95,1+r*1.6)}
   else if(k===2){for(let i=0;i<n*1.6;i++){const a=rnd(TAU),v=rnd(.6,2.8)*(big?1.5:1);part(2,x+cos(a)*r*.5,y+.3,z+sin(a)*r*.4,cos(a)*v,rnd(2,5)*(big?1.35:1),sin(a)*v*.7,rnd(.15,.26)*VS_,pick(PC),1,30,0,.01);const p=pt[pt.length-1];p.g=6.5}splat(B,x,z,.95,1+r*1.7)}
   else{for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(.8,3)*(big?1.5:1);part(3,x+cos(a)*r*.4,y+.3,z+sin(a)*r*.4,cos(a)*v,rnd(1.6,4.6),sin(a)*v*.7,rnd(.14,.3)*VS_,pick(SC),1,rnd(.8,1.6),1)}part(6,x,y+.4,z,0,0,0,r*3.4,[1,.85,.5],1,.8);splat(T,x,z,.95,1+r*1.7)}
   if(!GUARD)plant(x,z,big);gain(KIND[k===0?0:k===1?1:k===2?2:3],d.u,x,z);snd.plip(r/s,k,big,d.au);if(!d.au)growHouse(x,z,big);if(big&&!d.au){popWait=max(popWait,.95);startRep(x,z,d.c);if(k===0)bowS.arm=bowS.wait<3?1:0}} // 山場の「どーん」のあと0.95秒は、増築を待たせる
