@@ -16,7 +16,7 @@ export class Rig {
     this.tFocus.copy(pr); this.tFocus.y += clamp(.72 + .09 * this.dist, .85, 1.55); this.tFocus.add(this.off); if (this.first) { this.focus.copy(this.tFocus); this.first = false; } const nr = clamp((3 - this.real) / 2, 0, 1); this.focus.lerp(this.tFocus, 1 - Math.exp(-(5.5 + 16 * nr) * dt)); this.focus.y = damp(this.focus.y, this.tFocus.y - .22 * nr, 1.5, dt);
     const d = this.side.set(Math.sin(this.yaw) * Math.cos(this.pit), Math.sin(this.pit), Math.cos(this.yaw) * Math.cos(this.pit)); const R = .34; let L = this.w.sweep(this.focus, d, this.dist, R); L = Math.max(L, .9); this.real = L < this.real ? damp(this.real, L, 18, dt) : damp(this.real, L, 2.4, dt); if (this.real > L + .4) this.real = L + .4;
     this.eye.copy(this.focus).addScaledVector(d, this.real); this.w.pushOut(this.eye, R * .8); const g = this.w.top(this.eye.x, this.eye.z) + .30; if (this.eye.y < g) this.eye.y = g;
-    this.cam.position.copy(this.eye); this.look.copy(this.focus); if (this.sh > .001) { this.sh *= Math.exp(-3 * dt); } this.cam.lookAt(this.look); this.cam.updateMatrixWorld();
+    this.cam.position.copy(this.eye); this.look.copy(this.focus); this.look.y -= .42 * clamp((2.6 - this.real) / 1.6, 0, 1); if (this.sh > .001) { this.sh *= Math.exp(-3 * dt); } this.cam.lookAt(this.look); this.cam.updateMatrixWorld();
   }
 }
 export { damp, clamp, wrap };

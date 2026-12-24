@@ -42,10 +42,12 @@ if 'creatures' in what:
 if 'princess' in what:
     def tx(k, dark=False, q=92):
         z = load('pt_' + k); C, Sn = z['c'].astype(np.float32), z['s'].astype(np.float32); ok = z['ok'].astype(bool)
-        if dark:                                       # ひだの奥の黒い筋：まわりよりずっと暗い画素は、となりの色を少し暗くして埋める
-            L = lum(C); w = np.where(ok, 1., 0.); M = uniform_filter(L * w, (9, 61)) / np.maximum(uniform_filter(w, (9, 61)), 1e-3); bad = ok & (L < .30 * M); good = ok & ~bad; F, G = fill(C, good), fill(Sn, good); b = uniform_filter(bad.astype(np.float32), 5)[..., None]; C = C * (1 - b) + F * .62 * b; Sn = Sn * (1 - b) + G * .5 * b; ok = good | bad
         if k in ('skirt', 'bodice'):                   # 向きを変えても桃色に見えるよう、大きな明暗（陽と陰）を弱め、ひだの細かな濃淡は残す
             from scipy.ndimage import gaussian_filter as gf; w = ok.astype(np.float32); sg = 40 if k == 'skirt' else 34; low = np.stack([gf(C[..., a] * w, sg) / np.maximum(gf(w, sg), 1e-3) for a in range(3)], -1); T = np.array([.74, .345, .40], np.float32); C = C * np.clip(T / np.maximum(low, .02), .3, 4) ** .72; Sn = C * 0
+        if dark:                                       # ひだの奥の黒い筋：まわりよりずっと暗い画素は、となりの色を少し暗くして埋める
+            from scipy.ndimage import gaussian_filter as gf, binary_dilation as bd; L = lum(C); w = np.where(ok, 1., 0.); M = uniform_filter(L * w, (9, 61)) / np.maximum(uniform_filter(w, (9, 61)), 1e-3); bad = ~ok | (L < .55 * M) | (L < .06) | (C[..., 2] > C[..., 0] * .86); bad = bd(bad, np.ones((5, 9))); good = (~bad).astype(np.float32); F, W = 0, 0
+            for sg in (2, 5, 12, 30, 80): a = gf(good, (sg, sg * .7), mode=('nearest', 'wrap')); a_ = a * (1 - W); a_ = np.where(a > .04, 1, a / .04) * (1 - W); F = F + np.stack([gf(C[..., q] * good, (sg, sg * .7), mode=('nearest', 'wrap')) for q in range(3)], -1) / np.maximum(a, 1e-4)[..., None] * a_[..., None]; W = W + a_
+            F = (F + np.array([.74, .345, .40]) * (1 - W)[..., None]); b = gf(bad.astype(np.float32), 1.2)[..., None]; b = np.maximum(b, bad[..., None]); C = (C * (1 - b) + F * .90 * b).astype(np.float32); ok = np.ones_like(ok); print('埋めたひだの奥', bad.mean())
         C, Sn = fill(C, ok), fill(Sn, ok); return webp('pr_' + k, disp(C.reshape(-1, 3)).reshape(C.shape), .3 + .7 * lit_(C, Sn), q)
     PR = dict(face=(.30, 0), hair=(.30, .05), skirt=(.22, .25), bodice=(.35, .35), eyes=(1, 0)); SS = lambda w, g, n: np.stack([np.full(len(w), g), np.full(len(w), n), w, 0 * w], 1)
     for k in ('face', 'skirt', 'bodice', 'eyes'): z = load('pm_' + k); put('pr_' + k, z['P'], z['N'], z['I'], None, None, SS(z['w'], *PR[k]), z['uv'], tx(k, k == 'skirt'), grp='princess')

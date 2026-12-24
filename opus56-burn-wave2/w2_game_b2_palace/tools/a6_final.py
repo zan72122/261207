@@ -36,6 +36,12 @@ if __name__ == '__main__':
     if os.path.exists(f) and os.path.getmtime(f) > os.path.getmtime(f'{TMP}/m1.npz'): q = np.load(f); X, lit = q['X'], q['lit']
     else: c, s = smooth_irr(I, N, R[:, :3], R[:, 3:6], R[:, 6:9], (R[:, -1] > 0) & (R[:, :3].sum(1) > .004 * R[:, 6:9].sum(1) + 1e-5), 3); X = disp(c); lum = lambda a: a @ [.3, .55, .15]; lit = np.clip(lum(s) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32); np.savez(f, X=X, lit=lit)
     tick(t0, 'display', X.mean(0))
+    bz = np.load(f'{TMP}/beads.npz')
+    if 'ball' in bz and bz['ball'].any():       # 球の並べ役へ回した「網の中の球」の面は、網の側から消す
+        from scipy.spatial import cKDTree; BP, BR = bz['P'][bz['ball']], bz['r'][bz['ball']]; w = np.flatnonzero(kp); ct = P[I[w]].mean(1); fn = ntri(P, I[w]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); hit = np.zeros(len(w), bool); T = cKDTree(BP)
+        dd, ii = T.query(ct, k=6, distance_upper_bound=float(BR.max()) * 1.1)
+        for a in range(6): g = np.isfinite(dd[:, a]); q = ii[g, a]; v = ct[g] - BP[q]; l = dd[g, a]; hit[g] |= (np.abs(l - BR[q]) < .10 * BR[q] + .004) & (np.abs((v * fn[g]).sum(1)) > .80 * l)
+        kp[w[hit]] = False; print('網から外した球の面', hit.sum(), '球', len(BP))
     I, K = I[kp], K[kp]; bed = np.array([O[j]['name'].startswith(('s6_seabed', 's1_bed', 's1_sh')) for j in ob]); vb = np.unique(I[bed[K]]); fz = np.load(f'{TMP}/floor.npz'); from scipy.spatial import cKDTree
     for nm_ in ('path', 'corr'): G = fz[nm_].reshape(-1, 3); dd, ii = cKDTree(G[:, [0, 2]]).query(P[vb][:, [0, 2]], distance_upper_bound=.13); w = np.isfinite(dd); q = vb[w]; P[q, 1] = np.minimum(P[q, 1], G[ii[w], 1] - .10); print('床の下へ下げた砂', nm_, w.sum())
     big = D[K, 1] == 0; b = np.flatnonzero(np.r_[True, np.diff(K) != 0, True]); kb = K[b[:-1]]; isb = D[kb, 1] == 0; W = P.copy(); vb = np.unique(I[big]); W[vb] = warp(P[vb]); A = np.c_[N, X, lit * .5]; dk = np.maximum(D[kb, 0], DMIN); FK, FC = [float(x) for x in os.environ.get('W2FAR', '2.0,6').split(',')]

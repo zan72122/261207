@@ -13,7 +13,7 @@ float glowAt(vec3 p){ float r = distance(p, uWave.xyz); float k = 1. - smoothste
 float ringAt(vec3 p){ float r = distance(p, uWave.xyz); return smoothstep(uWave.w-9., uWave.w-1.5, r)*(1.-smoothstep(uWave.w-1.5, uWave.w, r)); }
 float unp(vec4 v){ return dot(v, vec4(1., 1./255., 1./65025., 1./16581375.)); }
 float shadowAt(vec3 p){ if(uShK < .5) return 1.; vec4 q = uShM*vec4(p, 1.); vec3 s = q.xyz*.5+.5; if(s.x < .01 || s.y < .01 || s.x > .99 || s.y > .99) return 1.; float a = 0.; const float e = 1.6/512.; for(int i = 0; i < 4; i++){ vec2 o = vec2(i == 0 || i == 3 ? -.5 : .5, i < 2 ? -.5 : .5)*e*2.; a += step(s.z - .006, unp(texture2D(uSh, s.xy + o))); } a += step(s.z - .006, unp(texture2D(uSh, s.xy))); return a*.2; }
-float contactAt(vec3 p){ vec3 q = p - uPr; float r = length(q.xz), h = abs(q.y - .02); return 1. - .42*exp(-r*r*3.4)*exp(-h*h*9.); }
+float contactAt(vec3 p){ vec3 q = p - uPr; float r = length(q.xz), h = abs(q.y - .02); return 1. - (.30*exp(-r*r*3.4) + .30*(1. - smoothstep(.42, 1.22, r)))*exp(-h*h*9.); }
 vec3 waterCol(vec3 d, float g){ float h = clamp(d.y*.5+.5, 0., 1.); vec3 c = mix(uDeep, uShallow, smoothstep(.38, .80, h)); float s = max(dot(d, uSun), 0.); c += vec3(.20,.42,.46)*pow(s, 7.)*.55; return c*mix(vec3(.30,.26,.36), vec3(1.), g); }
 vec3 grade(vec3 c, float lit, vec3 p, float g, float cAmt, float d){
 #ifdef PSH
@@ -55,10 +55,10 @@ void main(){ vec3 v = vW - uCam; float d = length(v); v /= d;
  gl_FragColor = outc(fogit(o, v, d, g)); }`;
 export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, side: THREE.DoubleSide, defines: { PSH: 1, ...(map ? { TEX: 1 } : {}) } }); m.name = map ? 'baked-tex' : 'baked'; return m; }
 // 玉飾りの球：中心・半径・色は個体ごと。焼いた色へ、陽の向きの丸みだけを足す
-export function bead() { const m = new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: /* glsl */`attribute vec4 aQ; attribute vec4 aC; attribute vec4 aM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun;
-void main(){ vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
+export function bead(tQ, tC, tM) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, tQ: { value: tQ }, tC: { value: tC }, tM: { value: tM } }, vertexShader: /* glsl */`attribute float aI; uniform highp sampler2D tQ; uniform sampler2D tC; uniform sampler2D tM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun;
+void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = texelFetch(tQ, u, 0), aC = texelFetch(tC, u, 0), aM = texelFetch(tM, u, 0); vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
-export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}) },
+export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
   vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
   void main(){ vec3 p = position; vec3 n0 = normal; float sw = _param.z; if(sw > 0.){ float ph = position.y*5.5 + position.x*2.1; float a = sin(uT*1.35 - ph) + .4*sin(uT*2.7 - ph*1.9 + 1.); float q = sw*sw; float sp = min(length(uVel.xz), 4.);
   #ifdef HAIR
@@ -111,7 +111,7 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
   #endif
    
   #ifndef BLEND
-   if(fl < 0.) o *= .42;
+   if(fl < 0.) o *= mix(.42, .88, DYNK);
   #endif
    vec4 q = outc(fogit(o, v, d, g));
   #ifdef BLEND
