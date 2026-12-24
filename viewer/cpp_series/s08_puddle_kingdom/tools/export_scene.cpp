@@ -45,4 +45,9 @@ int main(int argc,char**argv){setvbuf(stdout,nullptr,_IOLBF,0);if(argc<4){puts("
   // sky (linear, clipped) for the background and the environment light
   {const int W=1024,H=512;FILE*t=fopen((std::string(argv[3])+".sky.ppm").c_str(),"wb");fprintf(t,"P6 %d %d 255\n",W,H);
     for(int j=0;j<H;j++)for(int i=0;i<W;i++){float th=(j+.5f)/H*PI,ph=(i+.5f)/W*2*PI;vec3 c=skyColor(S,{std::sin(th)*std::cos(ph),std::cos(th),std::sin(th)*std::sin(ph)});for(int k=0;k<3;k++)fputc(int(lin2srgb(c[k]*.55f)*255+.5f),t);}fclose(t);}
+  // rainbow film of the puddle (finer than the mesh): RGBA over x[-3.4,3.2] z[-.4,6.3]
+  for(auto&m:S.mats)if(m.name=="puddle"){const int W=2048,H=2048;std::vector<uint8_t> img((size_t)W*H*4);
+    pfor(H,[&](size_t j){for(int i=0;i<W;i++){vec3 p(mix(-3.4f,3.2f,(i+.5f)/W),0,mix(-.4f,6.3f,(j+.5f)/H));Hit h=mk(p,p,vec3(0,1,0),vec2(),vec4(),vec4());h.pix=.003f;Surf s;s.n=h.ns;m.eval(h,s);
+      vec3 c=s.film*s.filmA+s.emit*.8f;float a=sat(maxc(c));for(int k=0;k<3;k++)img[(j*W+i)*4+k]=uint8_t(lin2srgb(a>0?c[k]/a:0)*255+.5f);img[(j*W+i)*4+3]=uint8_t(a*255+.5f);}},8);
+    FILE*t=fopen((std::string(argv[3])+".water.rgba").c_str(),"wb");fwrite(img.data(),1,img.size(),t);fclose(t);}
   puts("done");return 0;}

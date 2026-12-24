@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>雨上がりの水たまり王国 — 3Dビューワー</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#2b2a3a;color:#f3eef8;font:13px/1.5 system-ui,sans-serif}
+  canvas{display:block;touch-action:none}
+  #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:auto;background:linear-gradient(transparent,#1d1b2acc)}
+  button{flex:none;font:inherit;color:inherit;background:#4a4562c0;border:1px solid #cfc6e066;border-radius:999px;padding:5px 12px;cursor:pointer}
+  button.on{background:#8a6fb0e0}
+  #top{position:fixed;left:10px;top:8px;right:10px;pointer-events:none;text-shadow:0 1px 4px #15121f}
+  #top small{display:block;opacity:.85}
+  #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="top"><b>雨上がりの水たまり王国</b><small>ドラッグ：回転 ／ ホイール・ピンチ：拡大縮小 ／ 右ドラッグ・2本指：移動</small></div>
+<div id="load">読み込み中…</div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Number(Q.get('dpr')) || Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = Number(Q.get('ex')) || 1.35;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;           // 場面は動かないので影は一度だけ焼く
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xd9bfc8, 0.012);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 400);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+controls.minDistance = 0.04; controls.maxDistance = 14; controls.zoomToCursor = true;
+controls.maxPolarAngle = Math.PI * 0.55;
+let dirty = 3; const redraw = (n = 2) => { dirty = Math.max(dirty, n); };
+controls.addEventListener('change', () => redraw());
+
+// 元の main.cpp の shots() と同じ画角。a は元画像の縦横比
+const V = {
+  full:     { n: '全景',       p: [.02, .50, 4.95],   t: [-.06, .32, 1.0],   f: 35.5, a: 16 / 9 },
+  princess: { n: 'プリンセス', p: [-.74, .66, 3.45],  t: [.46, .665, .20],   f: 34.5, a: .8 },
+  portrait: { n: '顔',         p: [-.42, 1.33, 1.68], t: [.525, 1.482, .12], f: 15.4, a: .8 },
+  eyes:     { n: '瞳',         p: [-.42, 1.33, 1.68], t: [.548, 1.476, .20], f: 3.7,  a: 1.5 },
+  ripple:   { n: '虹の波紋',   p: [1.50, .46, 2.05],  t: [.34, .085, .40],   f: 30,   a: 1.5 },
+  kingdom:  { n: '王国',       p: [-1.12, .21, 3.75], t: [-.86, .305, 2.0],  f: 37,   a: 1.5 },
+};
+let current = 'full';
+function fit() {
+  const w = innerWidth, h = innerHeight, v = V[current];
+  renderer.setSize(w, h); camera.aspect = w / h;
+  // 画面が元の絵より縦長なら、横が切れないように画角を広げる
+  const t = Math.tan(v.f * Math.PI / 360) * Math.max(1, Math.min(v.a, 1.25) / camera.aspect);
+  camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); redraw();
+}
+function go(k) {
+  current = k; const v = V[k];
+  camera.position.set(...v.p); controls.target.set(...v.t); controls.update(); fit();
+  for (const b of $('bar').children) b.classList.toggle('on', b.dataset.k === k);
+}
+for (const k in V) { const b = document.createElement('button'); b.textContent = V[k].n; b.dataset.k = k; b.onclick = () => go(k); $('bar').appendChild(b); }
+addEventListener('resize', fit);
+
+/* ---------- 光 ---------- */
+new THREE.TextureLoader().load('sky.jpg', t => {
+  t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  scene.background = t; scene.backgroundIntensity = 1.5;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; scene.environmentIntensity = 1.15; pm.dispose(); redraw();
+});
+function sunLight(color, I, dir, center, half, size) {
+  const l = new THREE.DirectionalLight(color, I);
+  l.position.copy(center).addScaledVector(dir, 8); l.target.position.copy(center);
+  l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.bias = -0.0002; l.shadow.normalBias = 0.004; l.shadow.radius = 3;
+  Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 16 });
+  scene.add(l, l.target); return l;
+}
+const C = new THREE.Vector3(0, .6, 1.2);
+// 雨上がりの低い太陽(奥・左上)と、手前左からの広場の照り返し
+sunLight(0xffd2a0, 3.4, new THREE.Vector3(-.47, .385, -.80).normalize(), C, 3.2, 2048);
+sunLight(0xffe9dc, 1.5, new THREE.Vector3(-2.9, 2.1, 3.5).normalize(), C, 2.6, 2048);
+scene.add(new THREE.HemisphereLight(0xcfdcff, 0xb98f80, 0.55));
+
+/* ---------- 水面：平面の鏡＋波紋の法線＋虹の膜 ---------- */
+function makeWater(mesh) {
+  const g = mesh.geometry.clone(); g.rotateX(Math.PI / 2);
+  const film = mesh.material.map;
+  const size = Math.min(2048, Math.round(Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2)));
+  const shader = {
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tFilm: { value: null } },
+    vertexShader: `uniform mat4 textureMatrix; attribute vec2 uv1f; varying vec4 vUv; varying vec2 vF; varying vec3 vW;
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      void main(){ vF=uv1f; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vUv=textureMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D tDiffuse, tFilm; varying vec4 vUv; varying vec2 vF; varying vec3 vW;
+      void main(){
+        vec2 d=vW.xz-vec2(.455,.425); float r=length(d);
+        float ph=6.28318/.030*log((.034+.030*r)/.034);
+        float env=(.80*exp(-r/.32)+.20*exp(-r/1.1))*smoothstep(.015,.06,r)*(1.-smoothstep(2.1,2.7,r));
+        float slope=-.0017*env*sin(ph-1.1)*6.28318/(.034+.030*r);
+        slope*=clamp(1.-fwidth(ph)/2.5,0.,1.);                 // 画素より細かい波は消す
+        vec3 n=normalize(vec3(-slope*d.x/max(r,1e-4),1.,-slope*d.y/max(r,1e-4)));
+        vec3 V=normalize(cameraPosition-vW);
+        vec2 uv=vUv.xy/vUv.w + n.xz*.16;
+        vec3 refl=texture2D(tDiffuse,uv).rgb;
+        float F=.02+.98*pow(1.-clamp(dot(n,V),0.,1.),5.);
+        float k=clamp(F+.32,0.,.92);                           // 元の作品と同じく反射を底上げ
+        vec4 f=texture2D(tFilm,vF);
+        vec3 c=refl*k*mix(vec3(1.),f.rgb*1.5,f.a*.6) + f.rgb*f.a*.55 + vec3(.010,.018,.022)*(1.-k);
+        float a=clamp(k+.30+f.a*.3,0.,1.);
+        gl_FragColor=vec4(c,a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        gl_FragColor.rgb*=1.; }`,
+  };
+  g.setAttribute('uv1f', g.getAttribute('uv'));
+  const water = new Reflector(g, { textureWidth: size, textureHeight: size, shader, multisample: 4, clipBias: 0.0005 });
+  water.material.uniforms.tFilm.value = film;
+  water.material.transparent = true; water.material.premultipliedAlpha = false;
+  water.material.blending = THREE.CustomBlending; water.material.blendSrc = THREE.OneFactor; water.material.blendDst = THREE.OneMinusSrcAlphaFactor;
+  water.rotation.x = -Math.PI / 2; water.name = 'water';
+  return water;
+}
+
+/* ---------- 読み込み ---------- */
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load('model.glb', gltf => {
+  let water = null;
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.material, name = m.name.split('_')[0];
+    if (name === 'puddle') { water = o; return; }
+    o.castShadow = !m.transparent; o.receiveShadow = true;
+    if (o.isInstancedMesh) { m.side = THREE.DoubleSide; o.computeBoundingSphere(); }
+    if (m.transparent) { m.depthWrite = false; o.castShadow = false; }
+    if (name === 'cornea' || name === 'shopglass') {            // 透明な膜：映り込みだけを足す
+      o.material = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .04, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: name === 'cornea' ? 2.2 : .6 });
+      o.castShadow = false;
+    }
+    if (name === 'hair') { m.roughness = .5; o.receiveShadow = false; }
+    if (name === 'skin') { m.roughness = .55; m.envMapIntensity = .9; o.receiveShadow = true; }
+    if (name === 'lash' || name === 'brow') o.castShadow = false;
+  });
+  if (water) { water.removeFromParent(); scene.add(makeWater(water)); }
+  scene.add(gltf.scene);
+  renderer.shadowMap.needsUpdate = true;
+  $('load').remove(); redraw(4);
+  const info = { meshes: 0, triangles: 0 };
+  gltf.scene.traverse(o => { if (o.isMesh) { info.meshes++; info.triangles += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); } });
+  window.__ready = info;
+}, e => { if ($('load')) $('load').textContent = `読み込み中… ${(e.loaded / 1048576).toFixed(1)} MB`; },
+e => { $('load').textContent = '読み込みに失敗しました: ' + (e.message || e); console.error(e); });
+
+go(V[Q.get('view')] ? Q.get('view') : 'full');
+renderer.setAnimationLoop(() => { controls.update(); if (dirty > 0) { dirty--; renderer.render(scene, camera); } });
+window.__view = { camera, controls };
+</script>
+</body>
+</html>
