@@ -90,8 +90,8 @@ add_mesh('sky', 'sky', P, np.array(F, np.uint32), UV=UV, mat=material('sky', 'sk
 # ---- 三角形の配分 ----
 # 姫の顔まわり(肌の顔・耳・首上部、目、まつ毛、眉)は削らない
 FACE_C, FACE_R = np.array([.043, 1.285, -.43]), .13
-BUDGET = dict(mountain=36000, fracture=14000, lacquer=50000, velvetSeat=22000, steel=14000, pierced=4352, gold=46000, noseLeather=14000,
-              harness=20000, bodiceSatin=24380, piping=16000, satin=30000, tulle=27000, velvet=60000, lace=12000, silver=16000,
+BUDGET = dict(mountain=30000, fracture=14000, lacquer=50000, velvetSeat=22000, steel=14000, pierced=4352, gold=46000, noseLeather=14000,
+              harness=20000, bodiceSatin=24380, piping=16000, satin=24000, tulle=22000, velvet=60000, lace=12000, silver=16000,
               furHide=12000, lining=14000, throwVelvet=14000, rein=8000, hide=66000, earIn=3000, foxEye=3600)
 by = {}
 for d in items:
@@ -123,10 +123,10 @@ for idx, d in enumerate(items):
     tgt = max(24, int(BUDGET.get(nm, len(F)) * len(F) / by[nm])) if nm in BUDGET else len(F)
     if nm in ('silver', 'gold', 'opal'): tgt = max(tgt, min(len(F), 160))
     if d['tex']:
-        if nm not in texmats:
-            img = rgba(nm)
-            if nm == 'pierced': texmats[nm] = material(nm, 'tex', tex=image(img, 'PNG'), alphaMode='MASK', alphaCutoff=.5, doubleSided=True)
-            else: texmats[nm] = material(nm, 'tex', tex=image(img.convert('RGB'), 'JPEG', quality=90), doubleSided=True)
+        if True:
+            img = rgba(f'{nm}_{idx}')
+            if nm == 'pierced': texmats[nm] = material(label, 'tex', tex=image(img, 'PNG'), alphaMode='MASK', alphaCutoff=.5, doubleSided=True)
+            else: texmats[nm] = material(label, 'tex', tex=image(img.convert('RGB'), 'JPEG', quality=90), doubleSided=True)
         F = simplify(P, F, tgt, err=.004)
         add_mesh(label, 'tex', P, F, UV=d['UV'], mat=texmats[nm]); continue
     F = simplify(P, F, tgt, sloppy=False)
@@ -168,9 +168,9 @@ def add_ribbons(label, p, o, col, mat, cls='strand'):
 
 strand_mat = material('strand', 'strand', doubleSided=True)
 hair_i = 0
-HAIR = [(8600, 10, .0019), (1650, 40, .0014), (1300, 16, .0014), (2370, 4, .001)]
+HAIR = [(8600, 10, .0030), (1650, 40, .0018), (1300, 16, .0014), (2370, 4, .001)]
 FUR = dict(fur=(42000, .0035), furTrim=None)
-furn = {1000000: 34000, 299968: 15000, 272007: 26000, 109952: 7000}
+furn = {1000000: 29000, 299968: 15000, 272007: 26000, 109952: 7000}
 for idx, d in enumerate(items):
     if d['type'] != 1: continue
     nm = d['name']; label = f'{nm}_{idx}'; ns = len(strands(d)[0])
