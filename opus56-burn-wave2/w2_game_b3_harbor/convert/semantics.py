@@ -85,8 +85,10 @@ for i,e in enumerate(S):
     if solid and e['kind']!='inst' and max(hs)>4: co['parts']=parts(e)
     if solid and n in OPEN: co['parts']=parts3(i,.6 if n=='anchor' else 1.2)
     E.append(dict(id=e['id'],type=t,position=[round(float(x),2) for x in e['c']],bounds=[round(float(x),2) for x in(hi[0]-lo[0],hz,hi[1]-lo[1])],movable=mv,interact=it,snow=sn,collision=co));cnt[t]+=1
+# 地面の4帯(B3 では core/assemble.py が組み立ての時に ground0〜ground3 の名で場面へ入れる)
+for i,z in enumerate(get('ground_zones.pkl')): lo,hi=z['V'].min(0).astype(float),z['V'].max(0).astype(float);c=((lo+hi)/2).round(2).tolist();w=[round(float(x),2) for x in(hi[0]-lo[0],hi[2]-lo[2],hi[1]-lo[1])];E.append(dict(id=f'ground{i}',type='ground',position=c,bounds=w,movable=None,interact=None,snow=None,collision=dict(shape='box',center=c,size=w,yaw=0.,solid=False)));cnt['ground']+=1
 # 1行1件で書く
 with open(ROOT+'/semantics.json','w') as f:
     f.write('{"unit":"m","axes":"x=東 y=北 z=上(B3 と同じ)","bounds":"[幅x, 高さz, 奥行y]","count":%d,"groups":%s,"entries":[\n'%(len(E),json.dumps([dict(name=a,scene=s,landmark=m) for a,s,m in TG],ensure_ascii=False)));f.write(',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in E));f.write('\n]}\n')
 print('件数',len(E),'重複',len(E)-len({x['id'] for x in E}),dict(cnt));print('interact',sum(x['interact'] is not None for x in E),collections.Counter(x['interact']['reaction'] for x in E if x['interact']),'snow',sum(x['snow'] is not None for x in E),'movable',collections.Counter(x['movable']['kind'] for x in E if x['movable']),'solid',sum(x['collision']['solid'] for x in E),round(time.time()-t0,1))
-save('sem.pkl',E)
+save('sem.pkl',E[:len(S)])   # 変換側は structs と同じ並びで読む
