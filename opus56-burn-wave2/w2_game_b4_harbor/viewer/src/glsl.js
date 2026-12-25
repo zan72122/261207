@@ -38,8 +38,8 @@ vec3 muffL(vec3 w,vec3 n,float wrap){vec3 d=uMg.xyz-w;float r2=dot(d,d);return u
 // lamplight that falls out of an open door on to the snow (idea 4): the middle of the door and how strong, which way it faces and how wide it is
 bool shafts(){return uSh[0].w+uSh[1].w>.004;}
 vec3 shaftL(vec3 w,vec3 n){float o=0.;for(int i=0;i<2;i++){if(uSh[i].w<.002)continue;vec3 d=w-uSh[i].xyz;vec2 q=uShO[i].xy;float z=dot(d.xz,q),x=abs(dot(d.xz,vec2(q.y,-q.x))),h=uShO[i].z*.5+max(z,0.)*.20;if(z<-.05||z>9.)continue;vec3 l=vec3(-q.x*.8,.35,-q.y*.8)-d;float r2=dot(l,l),k=(1.-smoothstep(h-.18-z*.05,h+.16+z*.10,x))*(1.-smoothstep(1.1+z*.10,1.6+z*.22,d.y))*max(0.,dot(n,l)/sqrt(r2)+.18)*(1.-smoothstep(3.,9.,z));o+=uSh[i].w*k*1.1/(1.+z*.35);}return uLampC*o;}
-// how brightly a light burns; g: the small swelling with the music (idea 11) or under a stroking finger (idea 12)
-float stateOf(float id){vec2 s=texelFetch(tState,ivec2(int(id+.5),0),0).rg;return s.r*(id<.5?1.:1.+.55*s.g);}
+// how brightly a light burns; g: the small swelling with the music (idea 11) or after a stroking finger (idea 12), b: how far it bows down under that finger, like a candle in a draught
+float stateOf(float id){vec3 s=texelFetch(tState,ivec2(int(id+.5),0),0).rgb;return s.r*(id<.5?1.:(1.+.55*s.g)*(1.-.92*s.b));}
 `;
 export const consts = { v3 };
 export function mat(o) { // ShaderMaterial with the shared uniforms

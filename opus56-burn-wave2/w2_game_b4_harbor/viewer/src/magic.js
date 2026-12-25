@@ -4,7 +4,7 @@ import { mat, U, consts } from './glsl.js';
 import { inst, S, SPIRAL } from './fx.js';
 import { oklch } from './color.js';
 const C = (l, c, h) => consts.v3(oklch(l, c, h)), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-export const MOTES = 260, CRYSTALS = 150, SUCK = 2.3, BEAT = .28, REL = SUCK + BEAT, BUSY = REL + 3.0, SNOW0 = REL + .7, SNOW1 = REL + 4.0; // seconds after the touch; MOTES and CRYSTALS are the upper limits of what is ever drawn
+export const MOTES = 260, CRYSTALS = 150, SUCK = 3.6, BEAT = .28, REL = SUCK + BEAT, BUSY = REL + 3.0, SNOW0 = REL + .7, SNOW1 = REL + 4.0; // seconds after the touch; MOTES and CRYSTALS are the upper limits of what is ever drawn
 const M = { uM: { value: new V3() }, uIn: { value: 0 }, uOut: { value: -1 } };
 const K = { uC: { value: new V3() }, uF: { value: new THREE.Vector2(0, -1) }, uG: { value: 0 }, uAway: { value: new V3() }, uT0: { value: 0 }, uGone: { value: 0 } };
 function motes() { // a little gold dust in the whirl; let go, it drifts out over the snow and sinks

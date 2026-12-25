@@ -54,6 +54,7 @@ function wheels() { // one spoked wheel, many times; a: x y z radius, b: car, si
 const SHADE = /* glsl */`in vec3 vN,vW;flat in vec3 vK;uniform float uWin[${CARS}];uniform vec4 uEnd[2];const vec3 PAL[14]=vec3[14](${PAL.join(',')});void main(){for(int i=0;i<2;i++)if(dot(vW.xz-uEnd[i].xy,uEnd[i].zw)>0.)discard;vec3 n=normalize(vN),V=normalize(cameraPosition-vW);if(dot(n,V)<0.)n=-n;int k=int(vK.x+.5);float w=uWin[int(vK.z+.5)];vec3 a=PAL[k],L=ambient(n)+uSunC*uSunK*max(0.,dot(n,uSun))/PI+uLampC*w*.05*sat(-n.y),c;float f=pow(1.-sat(dot(n,V)),3.);vec3 R=reflect(-V,n);
  if(k==9)c=mix(a*a*.08+envRef(R,3.)*.25,a*uLampC*.95,w);else if(k==10)c=a*(L*.6+uLampC*.9*w);else if(k==11)c=a*(L+vec3(.9,.2,.1)*w);else if(k==7)c=a*(envRef(R,3.)*.9+L*.45);else if(k==8)c=a*(L*1.02+.01);else c=a*L+envRef(R,3.)*(.03+.22*f)*(k==6?.6:1.);
  if(waving())c+=wave(vW)*a*.5;oC=vec4(haze(c,vW),1.);}`;
+const TOP = 11; // metres a second: a small steam train on a mountain line. It gathers speed by .8 and brakes by .75 m/s each second
 export class Train {
   static idea = 8;
   constructor(x) {
@@ -75,10 +76,10 @@ export class Train {
   puff(p, v, r) { const g = this.pf.geometry, i = this.pi++ % PUFFS; g.attributes.a.setXYZW(i, p.x, p.y, p.z, E8.uNow.value); g.attributes.b.setXYZW(i, v[0], v[1], v[2], r); g.attributes.a.needsUpdate = g.attributes.b.needsUpdate = true; this.pEnd = E8.uNow.value + 4.4; }
   step(dt0) {
     const { G, levels, sound } = this.x, dt = dt0 * Math.min(1, G.ts); E8.uNow.value += dt; this.pf.visible = E8.uNow.value < (this.pEnd || 0); const run = this.t >= 0, W = E8.uWin.value; if (run) this.t += dt;
-    for (let i = 0; i < CARS; i++) { const l = this.lights[i] || this.lights[0], on = Math.max(levels[l] || 0, run ? smooth(0, .5, this.t - .3 - i * .22) : 0); W[i] += (on - W[i]) * (1 - Math.exp(-3 * dt)); } if (!run || this.t < 1.8) return;
+    for (let i = 0; i < CARS; i++) { const l = this.lights[i] || this.lights[0], on = Math.max(levels[l] || 0, run ? smooth(0, .5, this.t - .3 - i * .22) : 0); W[i] += (on - W[i]) * (1 - Math.exp(-3 * dt)); } if (!run || this.t < .8) return;
     // away: slowly off, a steady run; home: it rolls out of the other tunnel and brakes
-    const left = this.home - this.s, want = this.back ? Math.min(15, Math.max(.4, left * .42)) : 15; this.v += clamp(want - this.v, -5 * dt, 2.6 * dt); if (this.back && this.v > want) this.v = want; this.s += this.v * dt; E8.uTurn.value += this.v * dt;
-    if (!this.back && this.s > this.far) { this.back = true; this.s = this.near; this.v = 12; this.whistle(.5); } else if (this.back && this.home - this.s < .06) { this.s = this.home; this.v = 0; this.t = -1; this.back = false; }
+    const left = this.home - this.s, want = this.back ? Math.min(TOP, Math.max(.25, Math.sqrt(1.5 * Math.max(0, left)))) : TOP; this.v += clamp(want - this.v, -5 * dt, .8 * dt); if (this.back && this.v > want) this.v = want; this.s += this.v * dt; E8.uTurn.value += this.v * dt;
+    if (!this.back && this.s > this.far) { this.back = true; this.s = this.near; this.v = TOP; this.whistle(.5); } else if (this.back && this.home - this.s < .06) { this.s = this.home; this.v = 0; this.t = -1; this.back = false; }
     A.set(0, 4.1, 3.05).applyMatrix4(E8.uCar.value[0]); if (!ENDS.some(e => (A.x - e.x) * e.z + (A.z - e.y) * e.w > -1) && Math.abs(this.s - (this.sp ?? -99)) > 1.5 + this.v * .17) { this.sp = this.s; this.puff(A, [(Math.random() - .5) * .6, 1.6 + .8 * Math.random(), (Math.random() - .5) * .6], .75 + .35 * Math.random()); if (this.v > 1) sound.rush([240, 420, 200], .16, .008, .2, .8); } this.place();
   }
 }

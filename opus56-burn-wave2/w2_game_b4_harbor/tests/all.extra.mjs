@@ -1,4 +1,5 @@
-// what all.mjs asks of every idea that is still in the game
+// what all.mjs asks of every idea that is in the game. Those that wait for the owner's answer (WORLDVIEW.yaml, 保留への回答) are not built in, and not asked for
+import { held } from '../viewer/held.mjs'; const out = process.env.HELD === undefined ? held() : process.env.HELD.split(',').filter(Boolean).map(Number), IDS = [2, 4, 5, 8, 9, 10, 11, 12, 14].filter(i => !out.includes(i)).join();
 export default J => [
   ['idea2', 'ideas.mjs flowers', t => { const q = J(t, 'flowers'); return q.touched === 'ground' && q.grew >= 1 && q.grew <= 3 && q.high < .3 && q.walked && !q.off && !q.under && q.many <= q.max && q.max <= 48 && !q.left && !q.pix; }, t => J(t, 'flowers').grew + ' snowdrops'],
   ['idea3', 'ideas.mjs thread', t => { const q = J(t, 'thread'); return q.found && !q.dark && q.n.every(v => v < .1) && q.lit > .1 && q.lit < .3 && q.later > 3 && q.full === 1; }],
@@ -6,9 +7,9 @@ export default J => [
   ['idea5', 'ideas.mjs whale', t => { const q = J(t, 'whale'); return q.tap === 'water' && q.ring && q.n >= 3 && q.again === 1 && q.seen && q.gap > 1 && q.far.every(v => v > 24 && v < 80) && !q.left.some(v => v) && q.ts === 1 && !q.pix; }, t => 'whale at ' + J(t, 'whale').far.join('/') + ' m, ' + J(t, 'whale').gap + ' m from every boat'],
   ['idea8', 'ideas.mjs train', t => { const q = J(t, 'train'); return q.tap === 'train' && q.runs === 1 && q.runs2 === 1 && q.secs > 15 && q.secs < 50 && q.up < .01 && q.home < .2 && q.win > .8 && !q.left[0] && q.left[1] < .02 && q.wait < 6 && !q.pix; }, t => 'train away for ' + J(t, 'train').secs + ' s'],
   ['idea9', 'ideas.mjs stars', t => { const q = J(t, 'stars'); return q.sky && q.k > .7 && !q.left && !q.town && !q.pix; }],
-  ['idea10', 'ideas.mjs clock', t => { const q = J(t, 'clock'); return q.tap === 'clock' && q.turning && q.bells === 1 && q.runs === 1 && q.secs < 5 && !q.ahead && q.pace === 1 && q.sky < .25 && (q.twelve < 1 || q.twelve > 719) && !q.pix; }],
+  ['idea10', 'ideas.mjs clock', t => { const q = J(t, 'clock'); return q.tap === 'clock' && q.turning && q.bells === 1 && q.runs === 1 && q.secs < 5 && q.old > 0 && q.on > 4 && q.on < 13 && q.most <= 715 && q.pace === 1 && q.sky < .25 && (q.twelve < 1 || q.twelve > 719) && !q.pix; }],
   ['idea11', 'ideas.mjs music', t => { const q = J(t, 'music'); return q.dark === 'box' && q.town.split(',').length >= 7 && !/trumpet|drum|marimba|wood|pizz|pad|tick/.test(q.town) && q.loud <= .04 && q.swell > .08 && q.swell < .3 && q.moving > 60 && !q.rest && q.fest > 5; }, t => J(t, 'music').town.split(',').length + ' soft voices, windows swell by ' + J(t, 'music').swell],
   ['idea12', 'ideas.mjs stroke', t => { const q = J(t, 'stroke'); return !q.dark && !q.lit && q.up > .6 && q.touched >= 4 && q.turned && q.after < .3 && !q.pix; }, t => J(t, 'stroke').touched + ' lamps under the finger'],
   ['idea14', 'ideas.mjs lanterns', t => { const q = J(t, 'lanterns'); return !q.before && q.count > 80 && q.count <= 110 && q.first < 1.5 && q.when < 1 && q.far < q.near && !q.on && !q.left[0] && !q.left[1] && q.left[2] === -1 && q.playAgain && !q.pix; }, t => J(t, 'lanterns').count + ' lanterns'],
-  ['calm', 'ideas.mjs calm', t => { const q = J(t, 'calm'); return q.ids === '2,4,5,8,9,10,11,12,14' && !q.wave && q.lift < .02 && !q.slow && q.loops === 1 && !q.stillThere.length; }],
-];
+  ['calm', 'ideas.mjs calm', t => { const q = J(t, 'calm'); return q.ids === IDS && q.water === 'water' && q.waterSound && q.dark && q.far + 3 < q.near && Math.abs(q.fade - (out.includes(14) ? 10.5 : 14)) < .3 && !q.wave && q.lift < .02 && !q.slow && q.loops === 1 && !q.stillThere.length; }, t => 'ideas ' + J(t, 'calm').ids + ', lights out in ' + J(t, 'calm').fade + ' s, far first'],
+].filter(t => !out.includes(+/^idea(\d+)$/.exec(t[0])?.[1]));

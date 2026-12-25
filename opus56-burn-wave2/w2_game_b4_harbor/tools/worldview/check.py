@@ -25,7 +25,7 @@ def folder(name, d):
     m = max(X, key=lambda k: X[k]['彩度C_最大']); say(X[m]['彩度C_最大'] <= C['画面のどの画素も'], f"彩度の最大 {X[m]['彩度C_最大']}（{m}）／上限 {C['画面のどの画素も']}"); n = sum(r['純白'] + r['純黒'] + r['灰'] for r in X.values()); say(n == R['純白と純黒と灰の画素'], f'純白・純黒・灰の画素 {n}')
     if not fixed: return
     m = max(fixed, key=lambda k: X[k]['自発光%']); say(X[m]['自発光%'] <= R['自発光']['面積比の上限%'], f"自発光の最大 {X[m]['自発光%']}%（{m}）／上限 {R['自発光']['面積比の上限%']}%")
-    m = max(fixed, key=lambda k: X[k]['緑から青緑%']); say(X[m]['緑から青緑%'] <= C['緑から青緑の面積_最大%'] + R['許すずれ']['緑から青緑%'], f"緑から青緑の最大 {X[m]['緑から青緑%']}%（{m}）"); lit = [k for k in fixed if k.endswith(('全灯', '祝祭'))]
+    m = max(fixed, key=lambda k: X[k]['緑から青緑%']); say(X[m]['緑から青緑%'] <= C['緑から青緑の面積_最大%'] + R['許すずれ']['緑から青緑%'], f"緑から青緑の最大 {X[m]['緑から青緑%']}%（{m}）／上限 {C['緑から青緑の面積_最大%']}＋許すずれ {R['許すずれ']['緑から青緑%']}"); lit = [k for k in fixed if k.endswith(('全灯', '祝祭'))]
     m = max(lit, key=lambda k: X[k]['濃い寒色%']); say(X[m]['濃い寒色%'] <= C['濃い寒色の面積_全灯と祝祭_最大%'] + .05, f"全灯と祝祭の濃い寒色の最大 {X[m]['濃い寒色%']}%（{m}）")
     for st, r in R['暖色と寒色の面積比の範囲'].items():
         ks = [k for k in fixed if k.endswith(st)]; o = [k for k in ks if not (inside(X[k]['暖色%'], [r['暖色'][0] - 2, r['暖色'][1] + 2]) and inside(X[k]['寒色%'], [r['寒色'][0] - 2, r['寒色'][1] + 2]))]; say(not o, f'{st}: 暖色と寒色の面積比の範囲 ' + '、'.join(o))

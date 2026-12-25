@@ -16,23 +16,20 @@ const LEVEL = { sleigh: .010, glock: .014, strings: .022, flute: .018, harp: .02
 export class Music {
   static idea = 11;
   constructor(x) {
-    this.x = x; this.group = new THREE.Group(); this.pos = 0; this.next = 0; this.q = []; this.t = 0; const n = x.levels.length || 2048; this.pulse = new Float32Array(n); this.want = new Float32Array(n); this.hold = new Float32Array(n); this.last = new Float32Array(n).fill(-9); this.fr = new Float32Array(x.groups.length); this.played = 0;
+    this.x = x; this.group = new THREE.Group(); this.pos = 0; this.next = 0; this.q = []; this.t = 0; this.last = new Float32Array(x.levels.length || 2048).fill(-9); this.fr = new Float32Array(x.groups.length); this.played = 0;
     this.units = x.groups.map((g, i) => { const U = x.units.filter(u => u.g === i).sort((a, b) => a.c.y - b.c.y || a.c.x - b.c.x); U.forEach((u, k) => u.rk = U.length > 1 ? k / (U.length - 1) : .5); return U; });
   }
   warm() { }
-  swell(id, v) { this.want[id] = Math.max(this.want[id], v); this.hold[id] = .35; } // a finger has passed over this light (idea 12)
   play(k, wait) { // everything that sounds on step k
     const { sound, groups } = this.x, b = Math.floor(k / 8) % 8, s = k % 8; this.played++; if (s === 0) sound.ins('box', BOX[b], 5, LEVEL.box, wait);
     for (let g = 0; g < groups.length; g++) { if (this.fr[g] < .45) continue; const part = PART[groups[g].id]; if (!part) continue; const e = part[1](b, s); if (!e) continue; sound.ins(part[0], e[0], e[1] / this.rate, LEVEL[part[0]] * e[2], wait); this.q.push([k, g, e[0], e[2]]); }
   }
   breathe(g, m, v) { // the windows that own this note
-    const U = this.units[g]; if (!U.length) return; const L = this.lo ||= {}, r = L[g] ||= [m, m]; r[0] = Math.min(r[0], m); r[1] = Math.max(r[1], m); const p = r[1] > r[0] ? (m - r[0]) / (r[1] - r[0]) : .5, w = U.length > 5 ? .24 : 2; for (const u of U) { if (Math.abs(u.rk - p) > w || this.t - this.last[u.id] < .5) continue; this.last[u.id] = this.t; this.want[u.id] = Math.max(this.want[u.id], .22 * v * (1 - .5 * Math.abs(u.rk - p) / w)); } }
+    const U = this.units[g]; if (!U.length) return; const L = this.lo ||= {}, r = L[g] ||= [m, m]; r[0] = Math.min(r[0], m); r[1] = Math.max(r[1], m); const p = r[1] > r[0] ? (m - r[0]) / (r[1] - r[0]) : .5, w = U.length > 5 ? .24 : 2; for (const u of U) { if (Math.abs(u.rk - p) > w || this.t - this.last[u.id] < .5) continue; this.last[u.id] = this.t; this.x.idea[12].swell(u.id, .22 * v * (1 - .5 * Math.abs(u.rk - p) / w), 0); } }
   step(dt0) {
-    const { G, sound, levels, stateTex, stateArr } = this.x, dt = dt0 * Math.min(1, G.ts); this.t += dt; const c = sound.ctx; let d = dt; if (c && c.state === 'running') { const n = c.currentTime; if (this.ct !== undefined && dt > 0 && G.ts >= 1) d = clamp(n - this.ct, 0, .12); this.ct = n; }
+    const { G, sound, levels } = this.x, dt = dt0 * Math.min(1, G.ts); this.t += dt; const c = sound.ctx; let d = dt; if (c && c.state === 'running') { const n = c.currentTime; if (this.ct !== undefined && dt > 0 && G.ts >= 1) d = clamp(n - this.ct, 0, .12); this.ct = n; }
     if ((this.fw = (this.fw || 0) - dt) < 0) { this.fw = .2; this.units.forEach((U, g) => { let s = 0; for (const u of U) s += levels[u.id] > .5 ? 1 : 0; this.fr[g] = U.length ? s / U.length : 0; }); }
     const rest = G.phase === 'hush' || G.phase === 'bells' && G.pt < 4 || sound.held; if (rest) { this.pos = this.next = 0; this.q.length = 0; } else { this.rate = BPM / 30; this.pos += d * this.rate; while (this.next < this.pos + .11 * this.rate) { if (this.next >= this.pos - 1.5) this.play(this.next, Math.max(0, (this.next - this.pos) / this.rate)); this.next++; } }
     while (this.q.length && this.q[0][0] <= this.pos) { const [, g, m, v] = this.q.shift(); this.breathe(g, m, v); }
-    // a slow breath in and a slower one out
-    const k0 = 1 - Math.exp(-7 * dt), k1 = Math.exp(-1.7 * dt), k2 = 1 - Math.exp(-2.6 * dt); let dirty = false; for (const u of this.x.units) { const i = u.id; let v = 0; if (levels[i] >= .02) { if (this.hold[i] > 0) this.hold[i] -= dt; else this.want[i] *= k1; this.pulse[i] += (this.want[i] - this.pulse[i]) * (this.want[i] > this.pulse[i] ? k0 : k2); v = Math.round(255 * clamp(this.pulse[i])); } else this.want[i] = this.pulse[i] = 0; if (stateArr[i * 4 + 1] !== v) { stateArr[i * 4 + 1] = v; dirty = true; } } if (dirty) stateTex.needsUpdate = true;
   }
 }
