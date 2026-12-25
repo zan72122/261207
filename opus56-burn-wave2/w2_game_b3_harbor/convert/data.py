@@ -29,6 +29,26 @@ o2=o.copy();o2[:,2]=g+1.7;b=np.zeros(len(i),bool);b|=rt.blocked(ss,o2,dn,np.full
 for zz in(.35,.9,1.45):
     for a in np.arange(12)*np.pi/6: d=np.broadcast_to([np.cos(a),np.sin(a),0],o.shape);o3=o.copy();o3[:,2]=g+zz;b|=rt.blocked(ss,o3,d,np.full(len(i),.40))
 hg=np.zeros(nx*ny);hg[i]=g;hg=hg.reshape(ny,nx);wk=np.zeros(nx*ny,bool);wk[i]=ok&~b;wk=wk.reshape(ny,nx)
+CO=[];wp=walk_points();KW2=cKDTree(wp[:,:2])
+for e in E:
+    c_=e['collision']
+    if not c_['solid']: continue
+    if c_.get('parts'):
+        CO+=[[0]+q['center']+[round(q['size'][0]/2,2),round(q['size'][2]/2,2),round(q['size'][1]/2,2),0] for q in c_['parts'] if KW2.query(q['center'][:2])[0]-max(q['size'][0],q['size'][2])/2<16];continue
+    r=c_['radius'] if c_['shape']=='cylinder' else np.hypot(c_['size'][0],c_['size'][2])/2
+    if KW2.query(c_['center'][:2])[0]-r>16: continue
+    CO.append([1]+c_['center']+[c_['radius'],c_['height']/2,0,0] if c_['shape']=='cylinder' else [0]+c_['center']+[round(c_['size'][0]/2,2),round(c_['size'][2]/2,2),round(c_['size'][1]/2,2),c_['yaw']])
+def sdf(P):   # 画面側の nav.js と同じ形
+    m=np.full(len(P),9.)
+    for t,x,y,z,a_,b_,c_,w in CO:
+        r=(a_ if t==1 else np.hypot(a_,b_))+.4;j=np.flatnonzero((np.abs(P[:,0]-x)<r)&(np.abs(P[:,1]-y)<r))
+        if not len(j): continue
+        q=P[j]-[x,y,z]
+        if t==1: D=np.stack([np.hypot(q[:,0],q[:,1])-a_,np.abs(q[:,2])-b_],1)
+        else: D=np.stack([np.abs(q[:,0]*np.cos(w)+q[:,1]*np.sin(w))-a_,np.abs(-q[:,0]*np.sin(w)+q[:,1]*np.cos(w))-b_,np.abs(q[:,2])-c_],1)
+        m[j]=np.minimum(m[j],np.minimum(D.max(1),0)+np.linalg.norm(np.maximum(D,0),axis=1))
+    return m
+j=np.flatnonzero(wk.ravel());P0=np.stack([XX.ravel()[j],YY.ravel()[j],hg.ravel()[j]],-1);bad=(sdf(P0+[0,0,.5])<.17)|(sdf(P0+[0,0,1.1])<.17);wk.ravel()[j[bad]]=False;log('当たりの形で閉じた升',int(bad.sum()),'/',len(j))
 sl=np.hypot(*np.gradient(np.where(wk,hg,np.nan),RES));wk&=~(np.nan_to_num(sl)>.75)
 hb=hg.copy();hb[~wk]=np.nan   # 高さをなめらかに(滑走)
 w_=ndimage.gaussian_filter(wk.astype(float),1.6);hs=ndimage.gaussian_filter(np.where(wk,hg,0),1.6)/np.maximum(w_,1e-6);lb,n=ndimage.label(wk);s0=lb[int((0-Y0)/RES),int((.62-X0)/RES)];wk=lb==s0;log('歩ける升',int(wk.sum()),'開始点の番号',s0,'y の端',yy[wk.any(1)].min(),yy[wk.any(1)].max(),'x',xx[wk.any(0)].min(),xx[wk.any(0)].max())
@@ -45,15 +65,6 @@ TY=['prop','building','lamp','church','ship','lighthouse','tree','snowman','char
 for k in I:
     if k in six: e=E[six[k]];s=S[six[k]];O.append([tg[six[k]],TY.index(e['type'])]+[round(float(x),2) for x in((s['lo'][0]+s['hi'][0])/2,(s['lo'][1]+s['hi'][1])/2,s['lo'][2],s['hi'][2]-s['lo'][2],max(s['hi'][0]-s['lo'][0],s['hi'][1]-s['lo'][1])/2)])
     else: O.append([-1,15,0,0,0,1,1])
-CO=[];wp=walk_points();KW2=cKDTree(wp[:,:2])
-for e in E:
-    c_=e['collision']
-    if not c_['solid']: continue
-    if c_.get('parts'):
-        CO+=[[0]+q['center']+[round(q['size'][0]/2,2),round(q['size'][2]/2,2),round(q['size'][1]/2,2),0] for q in c_['parts'] if KW2.query(q['center'][:2])[0]-max(q['size'][0],q['size'][2])/2<16];continue
-    r=c_['radius'] if c_['shape']=='cylinder' else np.hypot(c_['size'][0],c_['size'][2])/2
-    if KW2.query(c_['center'][:2])[0]-r>16: continue
-    CO.append([1]+c_['center']+[c_['radius'],c_['height']/2,0,0] if c_['shape']=='cylinder' else [0]+c_['center']+[round(c_['size'][0]/2,2),round(c_['size'][2]/2,2),round(c_['size'][1]/2,2),c_['yaw']])
 ch=[];mn=np.array(MT.NAMES+MT.EXTRA)[Z['mat']];brk=np.array([any(q in n for q in('brick','stone','stucco','ashlar','chim')) for n in MT.NAMES+MT.EXTRA])[Z['mat']];hv=np.flatnonzero(brk&(oi<G0)&(cap==0));to=np.full(G0,-1e9);np.maximum.at(to,oi[hv],V[hv,2])
 for j,k in enumerate(I):
     if k not in six: continue
@@ -81,5 +92,5 @@ ST=json.load(open(HERE+'/stands.json')) if os.path.exists(HERE+'/stands.json') e
 for i,t in enumerate(TGT):
     if ST: t['p']=ST['hints'][i]
 ST.pop('hints',None)
-json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-34.,202.4],-.56,.10,5.2,.19,50],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
+json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-11.1,198.1],[[-11.1,198.1],.12,.44,6.2,.17,50],[[-11.1,198.1],-.62,.10,5.4,.19,50]],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
 log('data.json',os.path.getsize(OUT+'/data.json')//1000,'KB 当たりの形',len(CO));print([os.path.getsize(f'{OUT}/{n}')//1000 for n in('sky.png','walk.png')])

@@ -17,7 +17,7 @@ export class Nav {
     if (!ok) return null; const P = []; for (let k = E; k >= 0; k = this.from[k]) P.push(this.pos(k)); P.reverse(); P[0] = s0; P[P.length - 1] = e0; const O = [P[0]]; let i = 0; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 160); while (j > i + 1 && !this.line(P[i], P[j])) j = i + Math.max(1, Math.floor((j - i) * .6)); O.push(P[j]); i = j; } return O;
   }
   sdf(x, y, z) { let m = 9; for (const c of this.col) { const dx = x - c.x, dy = y - c.y; if (Math.abs(dx) > c.r + m || Math.abs(dy) > c.r + m) continue; let d; if (c.cyl) { const q = Math.hypot(dx, dy) - c.a, w = Math.abs(z - c.z) - c.b; d = Math.min(Math.max(q, w), 0) + Math.hypot(Math.max(q, 0), Math.max(w, 0)); } else { const u = Math.abs(dx * c.cs + dy * c.sn) - c.a, v = Math.abs(-dx * c.sn + dy * c.cs) - c.b, w = Math.abs(z - c.z) - c.c; d = Math.min(Math.max(u, v, w), 0) + Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)); } if (d < m) m = d; } return m; }
-  cast(o, d, L, r = .32) { let t = .35; for (let i = 0; i < 48 && t < L; i++) { const s = this.sdf(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t); if (s < r) return Math.max(.35, t - .05); t += Math.max(s - r, .06) + .02; } return L; } // 球を飛ばして、ぶつかる手前までの距離
+  cast(o, d, L, r = .32) { let t = .12, k = 0; for (let i = 0; i < 64 && t < L; i++) { const s = this.sdf(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t), q = Math.min(r, .14 + t * .15); if (s < q) return Math.max(.12, k); k = t; t += Math.max(s - q, .03) + .02; } return L; } // 球を飛ばして、ぶつかる手前までの距離
 }
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const streetX = y => -8 * sst(14, 75, y) + 12 * sst(75, 150, y) - 4 * sst(150, 204, y);

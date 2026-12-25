@@ -18,6 +18,12 @@ def typ(e):
         if b.search(key(e)): return a
     return 'prop'
 SPD={}
+OPEN={'treadcrane','ironcrane','hoist','arch','anchor'};OB=lambda i:V[F[fo==i]]
+def parts3(i,s=1.2):   # くぐれる骨組み(起重機・門)は、1.2m の立体の升ごとの箱
+    t=OB(i).astype(float)
+    if not len(t): return []
+    n=int(np.clip(np.ceil(np.ptp(t,axis=1).max()/.6),1,16));u=(np.arange(n)+.5)/n;a,b=np.meshgrid(u,u);k=a+b<=1.0001;a,b=a[k],b[k];p=(t[:,None,0]*(1-a-b)[None,:,None]+t[:,None,1]*a[None,:,None]+t[:,None,2]*b[None,:,None]).reshape(-1,3);c=np.floor(p/s).astype(int);_,ix=np.unique(c,axis=0,return_inverse=True);ix=ix.ravel();o=np.argsort(ix,kind='stable');sp=np.split(p[o],np.flatnonzero(np.diff(ix[o]))+1)
+    return [dict(center=((q.min(0)+q.max(0))/2).round(2).tolist(),size=[round(float(max(x,.08)),2) for x in(np.ptp(q[:,0]),np.ptp(q[:,2]),np.ptp(q[:,1]))]) for q in sp]
 def parts(e):   # 長くて曲がった1枚物(塀・生け垣・岸壁など)は、1つの箱では道までふさぐので、4m の升ごとの箱に分ける
     from common import load
     V=np.asarray(load(e['dist'])['meshes'][e['name']]['V'],float) if e['kind']=='mesh' else np.zeros((0,3))
@@ -77,6 +83,7 @@ for i,e in enumerate(S):
         co=dict(shape='cylinder',center=cc.round(2).tolist(),radius=round(r_,2),height=round(float(hs[2]*2),2),solid=solid)
     else: co=dict(shape='box',center=cc.round(2).tolist(),size=[round(float(x)*2,2) for x in(hs[0],hs[2],hs[1])],yaw=round(yaw,4),solid=solid)
     if solid and e['kind']!='inst' and max(hs)>4: co['parts']=parts(e)
+    if solid and n in OPEN: co['parts']=parts3(i,.6 if n=='anchor' else 1.2)
     E.append(dict(id=e['id'],type=t,position=[round(float(x),2) for x in e['c']],bounds=[round(float(x),2) for x in(hi[0]-lo[0],hz,hi[1]-lo[1])],movable=mv,interact=it,snow=sn,collision=co));cnt[t]+=1
 # 1行1件で書く
 with open(ROOT+'/semantics.json','w') as f:

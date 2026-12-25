@@ -15,7 +15,7 @@ export function snowfall(n = 2400) {
 }
 const SNOWLIT = /* glsl */`vec3 snowlit(vec3 n,vec3 E,float ao){return vec3(.800,.862,.915)*((irr(n)*.75+irr(vec3(0.,0.,1.))*.22)*ao+E*(.55+.45*sat(n.z*.6+.5)))/PI;}`;
 export class Chunks { // はらった雪: 出た所から落ちる先まで放物線で飛び、着いたら縮んで小山に変わる
-  constructor(n = 1100) {
+  constructor(n = 1800) {
     this.n = n; this.k = 0; const g = inst(new THREE.IcosahedronGeometry(1, 0), n, { aA: 4, aB: 4, aC: 4 }); this.a = g.attributes.aA; this.b = g.attributes.aB; this.c = g.attributes.aC; for (let i = 0; i < n; i++) this.a.setW(i, -99);
     this.mesh = mesh(g, mat({ vs: ROT + /* glsl */`in vec4 aA,aB,aC;out vec3 vN,vP;out vec3 vE;void main(){float t=uTime-aA.w,T=aC.x;float u=clamp(t/T,0.,1.);vec3 p=mix(aA.xyz,aB.xyz,vec3(u,u,0.));float h=aA.z-aB.z,v=aC.y;p.z=aA.z+v*t-(h+v*T)*u*u;float s=aB.w*step(0.,t)*smoothstep(0.,.12,t)*(1.-smoothstep(T*.92,T+.35,t));mat3 m=rot(vec3(sin(aC.z*9.),cos(aC.z*7.),.4),t*(2.+fract(aC.z*5.)*4.));vec3 q=m*(position*(1.+.35*vec3(sin(aC.z*31.+position.x*3.),sin(aC.z*17.+position.y*4.),0.)))*s;vP=p+q;vN=m*normal;vE=vec3(1.5,.86,.36)*aC.w;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(s<=0.)gl_Position=vec4(2.,2.,2.,1.);}`, fs: SNOWLIT + `in vec3 vN,vP,vE;void main(){vec3 c=snowlit(normalize(vN),vE,1.);oC=vec4(haze(c,vP),1.);}` }));
   }
@@ -25,7 +25,7 @@ export class Chunks { // はらった雪: 出た所から落ちる先まで放�
 export class Mounds { // 落ちた雪が積もった小山
   constructor(n = 900) {
     this.n = n; this.k = 0; const g = inst(new THREE.IcosahedronGeometry(1, 1), n, { aA: 4, aB: 4 }); this.a = g.attributes.aA; this.b = g.attributes.aB; this.g = { value: 1 };
-    this.mesh = mesh(g, mat({ uniforms: { uKeep: this.g }, vs: /* glsl */`in vec4 aA,aB;uniform float uKeep;out vec3 vN,vP,vE;void main(){float t=uTime-aB.x;float s=aA.w*(1.-exp(-max(t,0.)*3.2))*step(.001,aA.w)*uKeep;float a=aB.y*20.;vec3 q=position;float w=1.+.22*sin(q.x*3.+a)+.18*sin(q.y*4.+a*1.7);q*=vec3(w*(1.+.4*fract(aB.y*3.)),w,.42+.16*fract(aB.y*7.));q.xy=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xy;vP=aA.xyz+q*s;vN=normalize(vec3(mat2(cos(a),-sin(a),sin(a),cos(a))*normal.xy*.7,normal.z+.25));vE=vec3(1.5,.86,.36)*aB.z;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(s<=.001)gl_Position=vec4(2.,2.,2.,1.);}`, fs: SNOWLIT + `in vec3 vN,vP,vE;void main(){vec3 n=normalize(vN+(texture(tNoise,vP.xy*2.+vP.z).rgb-.5)*.25);vec3 c=snowlit(n,vE,.55+.45*sat(n.z+.35));oC=vec4(haze(c,vP),1.);}` }));
+    this.mesh = mesh(g, mat({ uniforms: { uKeep: this.g }, vs: /* glsl */`in vec4 aA,aB;uniform float uKeep;out vec3 vN,vP,vE;void main(){float t=uTime-aB.x;float s=aA.w*(1.-exp(-max(t,0.)*3.2))*step(.001,aA.w)*uKeep;float a=aB.y*20.;vec3 q=position;float w=1.+.22*sin(q.x*3.+a)+.18*sin(q.y*4.+a*1.7);q*=vec3(w*(1.+.4*fract(aB.y*3.)),w,.42+.16*fract(aB.y*7.));q.xy=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xy;vP=aA.xyz+q*s;vN=normalize(vec3(mat2(cos(a),-sin(a),sin(a),cos(a))*normal.xy*.7,normal.z+.25));vE=vec3(1.5,.86,.36)*aB.z*(.09+.91*exp(-max(t,0.)*.45));gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(s<=.001)gl_Position=vec4(2.,2.,2.,1.);}`, fs: SNOWLIT + `in vec3 vN,vP,vE;void main(){vec3 n=normalize(vN+(texture(tNoise,vP.xy*2.+vP.z).rgb-.5)*.25);vec3 c=snowlit(n,vE,.55+.45*sat(n.z+.35));oC=vec4(haze(c,vP),1.);}` }));
   }
   add(x, y, z, s, delay, warm) { const i = this.k; this.k = (i + 1) % this.n; this.a.setXYZW(i, x, y, z - s * .10, s); this.b.setXYZW(i, U.uTime.value + delay, Math.random(), warm, 0); this.dirty = true; }
   clear() { for (let i = 0; i < this.n; i++) this.a.setW(i, 0); this.dirty = true; }

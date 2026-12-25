@@ -7,7 +7,7 @@ WALK=walk_points();S=get('structs.pkl');IDX={e['id']:i for i,e in enumerate(S)}
 GROUND={'road_a0','road_a1','road_a2','road_a3','road_a4','road_a5','road_a6','road_a7','road_b0','road_b1w','road_b1c','road_b1e','road_b2w','road_b2c','road_b2e','road_b3w','road_b3c','road_b3e','road_s6','cob19','cob20','cob21','bank'}   # 街路の路面: ground.py が真上から測って作り直す
 DROP={'street.worldpins','street.exbase','farshore.sea_minor_light','street.litter','street.crumb0','street.crumb1','street.crumb2','street.crumb3','street.crumb4'}
 LOCK=('retain','plaza','walls','plots','plaza_snow','plaza_walls','roads','stairs','furrows','trods','pave','wall','westshore','trails','haul','sledruts')
-HERO=dict(ship1=.03,ship2=.07,lighthouse_tower=.03,lighthouse_keeper=.06,church=.022,packet=.02,treadcrane=.03,lighthouse_mole=.06)   # 主役級は距離によらず細かく
+HERO=dict(ship1=.055,ship2=.09,lighthouse_tower=.07,lighthouse_keeper=.09,church=.026,packet=.035,treadcrane=.03,lighthouse_mole=.12)   # 主役級は距離によらず細かく
 CONI=('fir_','pine_','xtree_','cfir','fir4','sea_fir')
 def near_set(e):
     n=e['dist'];k=e['name']
@@ -36,7 +36,7 @@ def rule(e,D,size):
     if k.startswith('firbr'): return max(er,.03),70 if k<'firbr_2' else 24,''
     if k.startswith(('bare','fbare')): return min(er,.05),0 if D<120 else 60,'' if D<150 else 'none'
     if k.startswith('folk') or k.startswith('haul'): return max(min(er,.06),.014),0,''
-    C=dict(bush0=600,bush1=1200,fir4=1500,pfir=1000,pfir2=1300,wood2=1500,wood=1500,crateo=900,cratea=900,crateb=900,doorwreath=700,applebarrel=600,sacks=500,barrels=420,ftree=26000,bay=2000,h_bakery=26000,barrel=260,barrel2=260,lamp=2000,lampb=2000,pier=500,icef=70,nets=600,laundry=600,stall0=1500,stall1=1500,stall2=1500,crates=500,cart=1500,bollard=250,tug=6000,fish3=5000,fish0=1500,fish1=2500,plaza_snow=0)
+    C=dict(bush0=600,bush1=1200,fir4=1500,pfir=1000,pfir2=1300,wood2=1500,wood=1500,crateo=900,cratea=900,crateb=900,doorwreath=700,applebarrel=600,sacks=700,barrels=1900,ftree=26000,bay=2000,h_bakery=26000,barrel=260,barrel2=260,lamp=2000,lampb=2000,pier=500,icef=70,nets=600,laundry=600,stall0=1500,stall1=1500,stall2=1500,crates=1150,cart=1500,bollard=250,tug=6000,fish3=5000,fish0=1500,fish1=2500,plaza_snow=0)
     if k in C and C[k]: return er,int(C[k]*min(1.,(9./max(cam_d(D),9.))**.5)),''
     if 'lamp' in k and size<6: return min(er,.05),0,''
     return er,0,''
@@ -83,6 +83,7 @@ def tiles(m,i,ids,name,sp=None,emin=0.):
     u,inv=np.unique(g1,axis=0,return_inverse=True);inv=inv.ravel()
     for t in range(len(u)):
         k=inv==t;f=F[k];lo,hi=V[f].reshape(-1,3).min(0),V[f].reshape(-1,3).max(0);D=box_dist(lo,hi,WALK);e=max(K_ERR*cam_d(D),emin)
+        if name in('thinice','floes'): e*=4.0   # 平らな氷の板は輪郭だけ。少し粗くても見えない
         if name in('festoon','strings','eavewire','lines'): e=min(e,.05)
         q=simp(dict(V=V,N=m['N'],UV=m['UV'],F=f,M=m['M'][k],R=m['R'][k] if not (lock or name in('floes','thinice')) else np.full(k.sum(),.5)),e,lock=lock and big)
         if q is not None: O.append((q['V'],q['N'],q['UV'],q['F'],np.array(ids)[q['m']],q['r'],i))

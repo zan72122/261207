@@ -37,7 +37,7 @@ void main(){
  int kind=vK.y;if(uSee.w>0.&&uClip<.5&&kind!=7){float dv=distance(uCam,vP);if(dv<uSee.w){vec2 q=(gl_FragCoord.xy/uRes-uSee.xy)*vec2(uRes.x/uRes.y,1.);q.x*=1.7;float k=length(q)/uSee.z;if(k<1.){float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(b>smoothstep(.62,1.,k)*.95+.05)discard;}}}vec3 V=normalize(uCam-vP);vec3 N0=normalize(vN);float dist=distance(uCam,vP);
  if(kind==2){ // 灯った窓・炎・電球
   vec3 c=vL;vec3 off=vec3(.020,.032,.062)+.10*sky(reflect(-V,N0))*.35;if(vF.y<.5){float g=.80+.28*fbm(vUv*2.7+vA.z*31.).x;c*=g;}
-  c=min(c,vec3(26.));c=mix(off,c,sat(vF.x*1.4));c=mix(c,SNOW*irr(N0)/PI*.8,vS.r*.55*step(.02,vS.r));oC=vec4(haze(c,vP),1.);return;}
+  c*=min(1.,26./max(max(c.r,c.g),max(c.b,1e-3)));c=mix(off,c,sat(vF.x*1.4));c=mix(c,SNOW*irr(N0)/PI*.8,vS.r*.55*step(.02,vS.r));oC=vec4(haze(c,vP),1.);return;}
  vec4 a=M(0),b=M(1),m2=M(2),m3=M(3),m4=M(4),m5=M(5),m6=M(6),m7=M(7);vec3 n0=N0;if((kind==4||kind==5)&&dot(n0,V)<0.)n0=-n0;
  vec3 dpx=dFdx(vP0),dpy=dFdy(vP0);vec2 uv=vUv;vec2 dux=dFdx(uv),duy=dFdy(uv);bool world=abs(vUv.x)+abs(vUv.y)<1e-5&&kind!=7;vec3 tu,tv;
  if(world){vec3 an=abs(N0);if(an.z>.62){uv=vP0.xy;tu=vec3(1.,0.,0.);tv=vec3(0.,1.,0.);}else if(an.x>an.y){uv=vP0.yz;tu=vec3(0.,1.,0.);tv=vec3(0.,0.,1.);}else{uv=vP0.xz;tu=vec3(1.,0.,0.);tv=vec3(0.,0.,1.);}}
@@ -57,7 +57,7 @@ void main(){
  float up=N0.z;float dust=m3.y*(vO.w>0.?1.-.55*sat(1.-cover)*step(0.,vS.g-.02):1.);float td=sat((up+.30*w3+.22*w2-(1.02-.75*dust))/.22);float ds=dust>0.?td*td*(3.-2.*td):0.;
  float fr=cover*sat((kind==0||kind==3||kind==4||kind==5||kind==6?.86:0.)+.24*up+.34*w3+.18*w2);sn=max(sn,max(ds,fr));if(kind!=7||sn>.5)R=mix(R,SNOW*(.93+.06*w2+.03*nx),kind==7&&vK.z==GROUND1?0.:sn);
  float rough=mix(a.w,.75,sn),f0=mix(b.w,.018,sn),metal=m2.w*(1.-sn);
- if(kind==1&&vF.x>0.){float d=fbm(vP0.xy*3.1+vP0.z*2.).x*.5+.5;if(uGrow>.5){if(d*.9+.05<vF.x)discard;}else if(d*.75+.25<vF.x)discard;}
+ if(kind==1&&vF.x>0.){vec2 q=vP0.xy+vP0.z*.7;float d=.5+.36*fbm(q*3.3).x+.30*fbm(q*8.7+4.).x;if(uGrow>.5){if(d*.9+.05<vF.x)discard;}else if(d*.62+.06<vF.x)discard;}
  // --- 光: 空(遮蔽つき) + 焼いた灯り(向きつき)
  float ao=vA.x;vec3 Es=irr(n)*ao+irr(vec3(0.,0.,1.))*vA.y*.62;float dl=length(vD);vec3 ld=dl>.02?vD/dl:n0;float rt=max(dot(n,ld)+.02,0.)/max(dot(n0,ld)+.02,.18);vec3 El=vL*mix(1.,min(rt,2.2),min(dl,1.)*.9);
  vec3 hd=uHand.xyz-vP;float h2=dot(hd,hd);El+=uHandC*uHand.w*max(dot(n,hd/sqrt(h2+1e-4)),0.)/(h2+.12);El+=beam(vP,n);
@@ -67,11 +67,11 @@ void main(){
  vec3 hv=normalize(V+ld);float nh=sat(dot(n,hv)),dn=nh*nh*(al*al-1.)+1.;float D=al*al/(PI*dn*dn+1e-5);c+=El*min(dl,1.)*F0*min(D,28.)*.25*(metal>.5?1.6:1.);
  if(m3.z>0.)c+=m3.z*(1.-sn)*pow(1.-nv,4.)*(.3+.7*R)*(Es+El)/PI*.7;
  if(kind==3){vec3 q=vP-(vO.xyz+vec3(0.,0.,vO.w*.38));float rr=max(vO.w*.5,.06);float gk=exp(-dot(q,q)/(rr*rr)*1.5);vec3 inn=vec3(2.5,1.08,.22)*vS.g*gk*(.55+.45*fbm(uv*9.+uTime*.02).x+.5*nv);c=c*.55+vec3(.42,.52,.66)*Es/PI*.55+sky(vec3(r.xy,abs(r.z)))*(.10+.75*pow(1.-nv,4.))+inn*(1.-cover);}
- if(kind==4)c+=R*(Es*.35+vL*.6)/PI*vA.x;
+ if(kind==4){c+=R*(Es*.35+vL*.6)/PI*vA.x;float k=abs(float(vK.z)-uShipId.x)<.5?uShipQ.z:abs(float(vK.z)-uShipId.y)<.5?uShipQ.w:0.;c+=mix(R,vec3(.75,.62,.46),.6)*vec3(1.05,.62,.27)*k*(.75+.30*fbm(vP0.yz*.35).x)*(1.-.25*vA.w);} // 帆は甲板の灯りを受けて内から光る
  // 雪の煌めき
  if(sn>.6&&dist<26.){float lv=max(ceil(log2(max(fp*1.3,1e-5)/.004)),0.);float cs=.004*exp2(lv);vec2 gi=floor((world?uv:vP0.xy)/cs);float s=h21(gi+lv*17.);if(s>.984){vec2 q=h22(gi+3.)*6.283;vec3 mn=normalize(n0+.6*vec3(cos(q.x),sin(q.x),sin(q.y)));float k=pow(sat(dot(mn,normalize(V+ld*.8+vec3(0.,0.,.4)))),90.);c+=k*(Es*.8+vL*1.6)*1.6*smoothstep(26.,8.,dist);}}
  if(kind==6&&uCrack.w>.001){ // 凍った海のひびに走る光
-  vec2 q=vP.xy*.17;q+=.35*vec2(fbm(vP.xy*.5).x,fbm(vP.yx*.5+3.).x);vec2 i=floor(q),f=fract(q);float d1=9.,d2=9.;for(int k=0;k<9;k++){vec2 o=vec2(k%3-1,k/3-1);vec2 z=o+h22(i+o)-f;float d=dot(z,z);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}float e=(sqrt(d2)-sqrt(d1));float w=fwidth(e)+.018;float dd=distance(vP.xy,uCrack.xy);float fw=smoothstep(uCrack.z,uCrack.z-14.,dd);float hd2=exp(-pow((dd-uCrack.z+6.)/9.,2.));float ln=1.-smoothstep(w*.5,w*1.6,e);c+=(vec3(1.5,.98,.52)*(.8+2.2*hd2)*ln+vec3(.55,.50,.62)*exp(-e*9.)*.5)*fw*uCrack.w;}
+  vec2 q=vP.xy*.17;q+=.35*vec2(fbm(vP.xy*.5).x,fbm(vP.yx*.5+3.).x);vec2 i=floor(q),f=fract(q);float d1=9.,d2=9.;for(int k=0;k<9;k++){vec2 o=vec2(k%3-1,k/3-1);vec2 z=o+h22(i+o)-f;float d=dot(z,z);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}float e=(sqrt(d2)-sqrt(d1));float w=fwidth(e)*1.2+.026;float dd=distance(vP.xy,uCrack.xy);float fw=smoothstep(uCrack.z,uCrack.z-14.,dd);float hd2=exp(-pow((dd-uCrack.z+6.)/9.,2.));float ln=1.-smoothstep(w*.5,w*1.6,e);c+=(vec3(1.9,1.12,.50)*(1.1+2.6*hd2)*ln+vec3(.95,.60,.40)*exp(-e*7.)*(.45+.8*hd2))*fw*uCrack.w;}
  oC=vec4(haze(c,vP),1.);
 }`;
 export function worldMat(ow, g1) { const m = mat({ vs: `#define OW ${ow}\n` + WV, fs: `#define GROUND1 ${g1}\n` + WF, opts: { side: THREE.DoubleSide } }); return m; }

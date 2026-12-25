@@ -20,7 +20,7 @@ def add(V,F,C,tag):
     if len(F): P.append((V.astype(np.float32),F,C));cnt[tag]=cnt.get(tag,0)+len(F)
 def cone(e,s=5):   # 針葉樹: 5角錐
     a=np.arange(s)*2*np.pi/s;r=(e[1]-e[0])[:2].mean()*.40;lo,hi=e;b=lo[2]+.12*(hi[2]-lo[2]);V=np.r_[np.c_[np.cos(a)*r,np.sin(a)*r,np.full(s,b)],[[0,0,hi[2]]]];F=np.array([(i,(i+1)%s,s) for i in range(s)]);return V,F,np.tile([.16,.22,.26],(s+1,1))
-RULE=[('town_fir|castle_cfir|sea_fir',None),('_s[a-d]$|town_bare|clutter|_lamp|folk|trail|boulder|rockw|stack|_rack|lighthouse|floe|buoy|row[12]$|steamer_moor|fire',0),('^castle_castle$',(6500,.35)),('^castle_crag$',(1500,1.2)),('^landmarks_(church|chapel|hall|court|plaza|cape)',(420,.5)),('^harbor_(schooner|bark|steamer)$|sea_sailing',(260,.35)),('^harbor_(tug|cutter|trawler|barge)$|sea_yard',(110,.35)),('^sea_(isle|skerry)',(160,3.)),('^harbor_pier|quay|east|crane',(260,.6)),('town_roads',0),('^town_|boathouse|sea_ih',(34,.55))]
+RULE=[('town_fir|castle_cfir|sea_fir',None),('_s[a-d]$|town_bare|clutter|_lamp|folk|trail|boulder|rockw|stack|_rack|lighthouse|floe|buoy|row[12]$|steamer_moor|fire',0),('^castle_castle$',(4600,.45)),('^castle_crag$',(1500,1.2)),('^landmarks_(church|chapel|hall|court|plaza|cape)',(420,.5)),('^harbor_(schooner|bark|steamer)$|sea_sailing',(260,.35)),('^harbor_(tug|cutter|trawler|barge)$|sea_yard',(110,.35)),('^sea_(isle|skerry)',(160,3.)),('^harbor_pier|quay|east|crane',(260,.6)),('town_roads',0),('^town_|boathouse|sea_ih',(28,.8))]
 import re
 def rule(n):
     for a,b in RULE:
@@ -35,11 +35,11 @@ for n,pr in fs['protos'].items():
 for n,m in fs['meshes'].items():
     r=rule(n)
     if r: add(*red(m,*r),'fs_'+n)
-MR=dict(front_snow=(9000,4.),front_rock=(3500,8.),around_snow=(4500,10.),around_rock=(1500,14.),viaduct=(1300,.8),monastery=(500,1.),hamlet=(1500,.6),summit=(1200,6.),west_snow=(200,1.),outskirts=(700,.8),train=(150,.4))
+MR=dict(front_snow=(7600,8.),front_rock=(2600,9.),around_snow=(3000,12.),around_rock=(1500,14.),viaduct=(1300,1.6),monastery=(500,1.),hamlet=(1500,.6),summit=(1200,6.),west_snow=(200,1.),outskirts=(700,.8),train=(150,.4))
 for n,m in mt['meshes'].items():
     r=MR.get(n) or ((260,3.) if n.startswith('isle') else None)
-    if r: add(*red(m,*r),'mt_'+n)
-for i,(k,r) in {2:(lambda c:c[:,1]>=463,(9000,1.0)),3:(lambda c:~((c[:,1]<462)&(np.abs(c[:,0])<692)&(c[:,1]>-412)),(5500,3.))}.items():
+    if r: add(*red(m,*r),''+n)
+for i,(k,r) in {2:(lambda c:c[:,1]>=463,(5600,1.4)),3:(lambda c:~((c[:,1]<462)&(np.abs(c[:,0])<692)&(c[:,1]>-412)),(3400,4.))}.items():
     z=Z[i];F=z['F'].astype(int);c=z['V'][F].mean(1);j=k(c)&(z['V'][F][:,:,2].max(1)>-.6);add(*red(dict(z,F=F[j],M=z['M'][j]),*r),f'ground{i}')
 of=np.cumsum([0]+[len(p[0]) for p in P]);V=np.concatenate([p[0] for p in P]);F=np.concatenate([p[1]+a for p,a in zip(P,of)]);C=np.concatenate([p[2] for p in P]);log('三角',len(F),cnt)
 # 面の向きをそろえた法線(頂点は面ごとに分けない)、見えるか、空の見え方
