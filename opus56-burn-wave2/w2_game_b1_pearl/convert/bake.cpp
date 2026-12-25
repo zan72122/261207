@@ -8,7 +8,7 @@
 #include <map>
 #include <unordered_map>
 #include <fstream>
-static const vec3 RLO(-5.f,.8f,3.4f),RHI(5.f,3.6f,8.0f);static float distR(vec3 p){vec3 q=vmax(vec3(0),vmax(RLO-p,p-RHI));return length(q);}
+static const vec3 RLO(-5.f,.8f,3.4f),RHI(5.f,5.0f,8.4f);static float distR(vec3 p){vec3 q=vmax(vec3(0),vmax(RLO-p,p-RHI));return length(q);}
 static vec3 env(vec3 d){return duskEnv(d);}
 // long edges are divided so that the light can change along them
 static std::vector<vec3> gLamp;

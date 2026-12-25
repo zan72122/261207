@@ -35,7 +35,7 @@ rule Main {
   [ move(0,0,-11.35) Gate() ]
   for q=-1..1 step 2 { [ move(q*6.42,.02,-7.35) Planter((q+1)/2) ] [ move(q*6.42,.02,5.25) Planter((q+1)/2) ] }
   # the terrace before the gate: low kerbs, the head of a wide stair left open
-  for q=-1..1 step 2 { [ move(q*7.6,0,-14.55) bake("terrace_wall") { box(w=3.4,h=.52,d=.42,b=.04,mat="hall_stone") move(0,.52,0) box(w=3.5,h=.09,d=.52,b=.03,mat="hall_rib") } ] [ move(q*5.7,0,-14.55) bake("terrace_pier") { box(w=.62,h=.86,d=.62,b=.04,mat="hall_stone") move(0,.86,0) g_lamp(h=.72,power=3) } ]
+  for q=-1..1 step 2 { [ move(q*7.6,0,-14.55) bake("terrace_wall") { box(w=3.4,h=.52,d=.42,b=.04,mat="hall_stone") move(0,.52,0) box(w=3.5,h=.09,d=.52,b=.03,mat="hall_rib") } ] [ move(q*5.7,0,-14.55) bake("terrace_pier") { box(w=.62,h=.86,d=.62,b=.04,mat="hall_stone") move(0,.86,0) g_lamp(h=.72,power=7) } ]
     for b=0..3 { [ move(q*9.0,0,8.4-(b+.5)*BAY+(b==3)*.2) bake("side_wall") { box(w=.42,h=.52,d=6.0,b=.04,mat="hall_stone") move(0,.52,0) box(w=.52,h=.09,d=6.1,b=.03,mat="hall_rib") } ] } }
   [ at(0,-2.15,-18.95) roty(180) bake("great_stair") { steps(w=10.4,n=12,rise=.18,run=.36) for q=-1..1 step 2 { [ move(q*5.5,0,-2.16) box(w=.6,h=2.16,d=4.4,b=.03,mat="hall_stone") ] } } ]
   [ at(0,.02,-3.2) bake("clam_plinth") { lathe(n=480,rib=32,amp=.020,mat="hall_rib",smooth=5) { p(.01,0) p(.90,0) p(.955,.012) p(.965,.032) p(.945,.052) p(.90,.066) p(.86,.082) p(.80,.10) p(.01,.10) } [ move(0,.018,0) lathe(n=480,mat="g_gilt") { p(.985,-.018) p(1.02,-.018) p(1.02,.004) p(.985,.004) } ] } move(0,.075,0) clam(w=1.55,open=50) ] }

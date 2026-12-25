@@ -109,11 +109,11 @@ void main(){if(uPick>.5){oC=vec4(idCol(vId+1),1.);return;}if(uMirror>.5&&vW.y<.0
  float nv=sat(dot(n,V));if(m1.z>0.)c=film(c,m1.z,m1.w,nv,vPh);
  float ns=dot(n,uSun);float vis=0.;float ins=inS(vW);if(ins<1.)vis=sunBay(vW,ng,vL.w);if(ins>0.)vis=mix(vis,(uMirror>.5?pcf(tShadS,uShadS,vW+ng*.03,3.):soft(vW+ng*(.014+.016*(1.-sat(dot(ng,uSun)))),ng)),ins);if(vis>.01&&ins>0.)vis*=sunDyn(vW,ng);
  vec3 sun=vec3(0.);float fl=1.;if(vis>.004){fl=sunFlag(vW,ng);float wr=m6.x>.5?.25:0.;sun=SUNE*max(0.,(ns+wr)/(1.+wr))*vis*fl;if(m6.x>.5)sun+=SUNE*max(0.,-ns)*vis*fl*.25;}
- vec3 E=vL.rgb+clamLight(vW,n,.2);float fz=festAt(vW);if(fz>0.)E+=${lc(.095, 66, 1)}*lampPart(vL.rgb)*fz*.75;float oc=clamp(lum(vL.rgb)/(lum(irrAt(vW,ng))+.03),.10,1.15);vec3 R=reflect(-V,n);
+ vec3 E=vL.rgb+clamLight(vW,n,.2);float fz=festAt(vW);if(fz>0.)E+=${lc(.095, 66, 1)}*lampPart(vL.rgb)*fz*mix(.55,1.5,smoothstep(70.,100.,-vW.z));float oc=clamp(lum(vL.rgb)/(lum(irrAt(vW,ng))+.03),.10,1.15);vec3 R=reflect(-V,n);
  vec3 o=c*(1.-m0.w)*(E+sun)/PI;
  if(m0.w>.01){vec3 er=mirrorOf(vW,R,1.5+ro*7.);o+=c*m0.w*(er*oc*1.25+sunSpec(n,V,max(ro,.22))*vis*fl*6.+E*.06);}
  float coat=max(m1.x,.35*(1.-ro));if(coat>.02){float F=fres(nv);vec3 er=mirrorOf(vW,R,m1.y*9.+.6);o=o*(1.-F*coat)+coat*(er*oc*F+sunSpec(n,V,max(.12,m1.y))*vis*fl);}
- Rx r=react(vId);float gl=m2.x;if(gl>0.){float on=1.+1.6*wake(r.age)+fz*(.85+.25*sin(uTime*1.3+float(vId)*1.7));if(m2.y>.5)o+=m3.rgb*gl*1.12*room*on;else o+=m3.rgb*gl*on*(.97+.03*sin(uTime*1.7+float(vId)));}
+ Rx r=react(vId);float gl=m2.x;if(gl>0.){float on=1.+1.6*wake(r.age)+fz*(.85+.25*sin(uTime*1.3+float(vId)*1.7))*mix(1.,2.,smoothstep(70.,100.,-vW.z));if(m2.y>.5)o+=m3.rgb*gl*1.12*room*on;else o+=m3.rgb*gl*on*(.97+.03*sin(uTime*1.7+float(vId)));}
  o=sheen(o,vW,n,V,r,vSize);
  oC=vec4(water(o,vW),1.);}`;
 export const worldMat = () => mat({ vs: WORLD_VS, fs: WORLD_FS, opts: { side: THREE.DoubleSide } });
@@ -130,7 +130,7 @@ void main(){if(uPick>.5){oC=vec4(idCol(vId+1),1.);return;}
  float F0=.04+.96*pow(1.-nv,5.),kd=vW.y<-.004?.35:vW.y<.016?.18:1.,Fc=gold?0.:.8*F0*kd,Fb=gold?0.:F0*(1.-Fc)*kd,F=min(.95,Fc+Fb); // the clear coat and the polished stone under it, as in the path tracer
  vec3 o=gold?c*(mir*1.1+(E+sun)*.10+sunSpec(n,V,.3)*vis*ff*5.):c*(E+sun)/PI*(1.-Fc)*(1.-Fb*.9)+mir*Fc+mib*Fb+sunSpec(nn,V,.14)*vis*ff*.9;
  Rx r=react(vId);o=sheen(o,vW,n,V,r,.6);if(r.age>0.&&r.age<4.)o+=c*${lc(.06, 70, 1.6)}*wake(r.age)*(1.-F);
- if(uFest>0.){float d=length(vW.xz-uClamL.xz);float w=pow(.5+.5*sin(d*1.9-uTime*2.6+idr*.7),7.);o+=(c*1.5+.05)*mix(${lc(.06, 70, .75)},${lc(.055, 350, .75)},.5+.5*sin(idr*40.))*w*uFest*smoothstep(13.,2.,d);}
+ if(uFest>0.){float d=length(vW.xz-uClamL.xz);float w=pow(.5+.5*sin(d*1.9-uTime*2.6),5.);o+=(c*1.5+.05)*mix(${lc(.06, 70, .55)},${lc(.050, 20, .55)},.5+.5*sin(d*.6-uTime*.5))*w*uFest*smoothstep(13.,2.,d);}
  if(uHint.w>0.){float d=length(vW.xz-uHint.xy);float w=uHint.z;o+=${lc(.05, 80, .9)}*uHint.w*exp(-pow((d-w)*9.,2.));}
  oC=vec4(water(o,vW),1.);}`;
 export const floorMat = (base, base2) => mat({ vs: WORLD_VS, fs: FLOOR_FS, uniforms: { uBase: { value: base }, uBase2: { value: base2 } }, defines: { FLOOR: 1 }, opts: { side: THREE.DoubleSide } });

@@ -3,6 +3,7 @@ const YQ4 = -.95
 material g_quay like limestone { base=oklch(.66,.026,55) base2=oklch(.60,.030,40) silt=.12 algae=.1 rough=.75 }
 material g_trim4 like limestone { base=oklch(.87,.022,70) base2=oklch(.83,.026,55) silt=.04 algae=0 rough=.6 }
 material g_pane like glass_warm { base=oklch(.76,.105,72) base2=oklch(.68,.120,58) glow=.62 }
+material g_beacon like glass_warm { base=oklch(.86,.085,76) base2=oklch(.80,.100,64) glow=1.9 }
 material w2_timber like wood { base=oklch(.46,.050,45) base2=oklch(.40,.050,38) }
 material g_store like limestone { base=oklch(.72,.042,200) base2=oklch(.67,.046,208) silt=.06 algae=0 rough=.7 }
 material g_store2 like limestone { base=oklch(.80,.038,75) base2=oklch(.75,.042,62) silt=.06 algae=0 rough=.7 }
@@ -16,11 +17,11 @@ rule Store(w,h,wl,k) { d=7.5 bake("store_walls"+k) { [ move(0,-1.5,0) box(w=w+.3
 rule Bollard { bake("bollard") { cyl(r=.20,h=.62,r2=.16,mat="g_quay") move(0,.6,0) scale(1,.55,1) ball(r=.28,mat="g_gilt") } }
 rule ShellBoat(l,v,m,ms) { bake("shell_boat"+v) { w2_boat(l=l,sail=1,var=v,mat=m,mat_sail=ms) [ move(0,1.25,l*.42) g_lamp(h=.46,power=2) ] } }
 rule RowBoat(v) { bake("row_boat"+v) { w1_boat(l=3.4,var=v) } }
-rule Lamp4(h=3.1) { bake("quay_lamp") { cyl(r=.20,h=.22,r2=.15,mat="g_trim4") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=4) } }
+rule Lamp4(h=3.1) { bake("quay_lamp") { cyl(r=.20,h=.22,r2=.15,mat="g_trim4") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=20) } }
 rule Lighthouse { bake("lighthouse") { lathe(n=56,mat="g_quay") { p(3.2,-5) p(3.0,.2) p(2.9,.6) p(.01,.6) } for i=0..4 { a=2.0-.15*i b=2.0-.15*(i+1) [ move(0,.6+i*2.3,0) lathe(n=48,mat=sel(mod(i,2),"g_trim4","g_band")) { p(a,0) p(b,2.3) p(.01,2.3) } ] }
     [ move(0,12.0,0) cyl(r=1.75,h=.28,n=48,b=.04,mat="g_trim4") ring(n=16,r=1.62) { cyl(r=.03,h=.85,n=8,mat="g_gilt") } move(0,.85,0) torus(r=1.62,r2=.045,mat="g_gilt") ] [ move(0,14.35,0) cyl(r=1.3,h=.2,n=40,b=.03,mat="g_trim4") ] [ move(0,14.5,0) dome(r=1.25,h=1.3,style="scallop",n=12,mat="g_band") move(0,1.25,0) finial(h=.8,style="ball") ] }
-  [ move(0,12.28,0) bake("lighthouse_lamp") { cyl(r=.95,h=2.1,n=32,mat="g_pane") for q=0..7 { [ roty(q*45) move(0,0,1.0) cyl(r=.045,h=2.1,n=8,mat="g_gilt") ] } } ] [ move(0,13.3,0) light(r=.9,power=30,c=.10,h=66,glow=0) ]
-  [ move(0,.6,1.93) bake("lighthouse_door") { door(w=1.0,h=1.9,mat_leaf="g_wood4") } ] for i=0..1 { [ move(0,4.6+i*3.6,1.76-i*.24) window(w=.62,h=1.0,style="round",n=1,mat_glass="g_pane") ] } }
+  [ move(0,12.28,0) bake("lighthouse_lamp") { cyl(r=.95,h=2.1,n=32,mat="g_beacon") for q=0..7 { [ roty(q*45) move(0,0,1.0) cyl(r=.045,h=2.1,n=8,mat="g_gilt") ] } } ] [ move(0,13.3,0) light(r=.9,power=30,c=.10,h=66,glow=0) ]
+  [ move(0,.6,2.03) bake("lighthouse_door") { door(w=1.0,h=1.9,mat_leaf="g_wood4") } ] for i=0..1 { [ move(0,4.6+i*3.6,1.76-i*.24) window(w=.62,h=1.0,style="round",n=1,mat_glass="g_pane") ] } }
 rule Main {
   # the quay (its edge looks at the basin) and the mole
   at(30.9,YQ4-4.6,-44.5) bake("harbour_quay") { box(w=25.8,h=4.6,d=31,b=.05,mat="g_quay") } at(18.0,YQ4,-44.5) bake("quay_edge") { box(w=.7,h=.16,d=31,b=.03,mat="g_trim4") } at(30.9,YQ4,-29.0) bake("quay_edge2") { box(w=25.8,h=.16,d=.7,b=.03,mat="g_trim4") }

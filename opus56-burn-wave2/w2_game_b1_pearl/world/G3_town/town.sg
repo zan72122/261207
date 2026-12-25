@@ -26,12 +26,12 @@ rule Home(w=5.6,f=2,wl="g_peach",rf="g_tile1",shop=0,hr=2.7) { d=6.0 H=f*2.9+.35
   [ move(0,H+hr*.26,d/2+.03) WinT(.7,.95) ]
   for i=1..f-1 { for q=-1..1 step 2 { [ move(q*w*.23,.35+i*2.9+.62,d/2) WinT(1.0,1.5) ] } }
   if shop==0 { [ move(-w*.24,.35,d/2) bake("house_door") { door(w=1.15,h=2.2,mat_leaf="g_leafdoor") } ] [ move(w*.20,1.0,d/2) WinT(1.15,1.5) ] }
-  else { [ move(w*.29,.35,d/2) bake("shop_door") { door(w=1.15,h=2.2,mat_leaf="g_leafdoor") } ] [ move(-w*.17,.95,d/2) window(w=2.7,h=1.75,style="flat",n=2,mat_glass="g_pane") ]
+  else { [ move(w*.29,.35,d/2) bake("shop_door") { door(w=1.15,h=2.2,mat_leaf="g_leafdoor") } ] [ move(-w*.17,.95,d/2) window(w=2.7,h=1.75,style="flat",n=2,mat_glass="g_pane") ] [ move(-w*.17,1.75,d/2+.55) light(r=.30,power=3,c=.105,h=68,glow=0) ] # what the bright shop window throws on the street
     [ move(-w*.17,.72,d/2+.30) bake("shop_shelf") { box(w=2.9,h=.12,d=.62,b=.02,mat="g_wood3") } ] } }
 rule Table3 { bake("cafe_table") { cyl(r=.24,h=.05,mat="g_gilt") cyl(r=.04,h=.72,n=10,mat="g_gilt") move(0,.72,0) cyl(r=.48,h=.05,n=32,mat="g_trim3") } for q=0..1 { [ roty(q*180+30) move(.2,.78,.12) bake("tea_cup") { lathe(n=24,mat="pearl_white") { p(.03,0) p(.05,.01) p(.075,.09) p(.068,.09) p(.01,.02) } } ] [ roty(q*180) move(.86,0,0) bake("cafe_stool") { cyl(r=.20,h=.44,r2=.17,n=20,mat="g_wood3") move(0,.44,0) cyl(r=.23,h=.07,n=24,b=.02,mat="cloth_aqua") } ] } }
 rule Parasol { bake("shell_parasol") { cyl(r=.035,h=2.4,n=10,mat="g_gilt") move(0,2.15,0) lathe(n=64,rib=12,amp=.06,scallop=1,mat="shell_pink") { p(1.35,0) p(1.05,.24) p(.55,.44) p(.02,.54) p(.02,.50) p(.55,.38) p(1.05,.18) p(1.34,-.03) } } }
 rule Bracket { bake("sign_arm") { sweep(profile="round",r=.030,mat="g_gilt") { p(0,0,0) p(0,.05,.5) p(0,0,1.15) } sweep(profile="round",r=.022,mat="g_gilt") { p(0,-.55,0) p(0,-.22,.42) p(0,.02,.8) } } }
-rule Lamp3(h=3.1) { bake("street_lamp") { cyl(r=.20,h=.22,r2=.15,mat="g_trim3") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=4) } }
+rule Lamp3(h=3.1) { bake("street_lamp") { cyl(r=.20,h=.22,r2=.15,mat="g_trim3") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=18) } }
 rule ClockTower { bake("clock_tower") { [ move(0,-2.4,0) box(w=4.6,h=3.3,d=4.6,b=.05,mat="g_foot") ] [ move(0,.9,0) box(w=4.0,h=11.0,d=4.0,b=.04,mat="g_cream") ] for q=-1..1 step 2 { [ move(q*1.82,.9,2.0) pilaster(w=.36,h=11.0,d=.12,mat="g_trim3") ] } [ move(0,11.7,0) box(w=4.7,h=.4,d=4.7,b=.05,mat="g_trim3") ]
     [ move(0,12.1,0) for a=-1..1 step 2 { for b=-1..1 step 2 { [ move(a*1.55,0,b*1.55) box(w=.5,h=2.2,d=.5,b=.03,mat="g_cream") ] } } move(0,2.2,0) box(w=4.3,h=.35,d=4.3,b=.04,mat="g_trim3") ] }
   [ move(0,14.65,0) bake("clock_tower_roof") { w2_hip(w=4.2,d=4.2,h=4.4,over=.4,p=1.35,mat="g_tile2") } ] [ move(0,19.1,0) finial(h=.9,style="ball") ] [ move(0,12.75,0) bake("tower_bell") { bell(h=1.3) } ]

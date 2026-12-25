@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <fstream>
 #include <set>
-static const vec3 RLO(-5.f,.8f,3.4f),RHI(5.f,3.6f,8.0f);static float distR(vec3 p){vec3 q=vmax(vec3(0),vmax(RLO-p,p-RHI));return length(q);}
+static const vec3 RLO(-5.f,.8f,3.4f),RHI(5.f,5.0f,8.4f);static float distR(vec3 p){vec3 q=vmax(vec3(0),vmax(RLO-p,p-RHI));return length(q);}
 struct QV{uint16_t p[3],pad;int8_t n[3];uint8_t pad2;uint8_t c[4],l[4];int16_t uv[2];uint16_t m[2];};static_assert(sizeof(QV)==28,"28");
 struct Vx{vec3 p;QV q;};struct Bk{std::vector<Vx> V;std::vector<uint32_t> I;bool hall=false;};
 static uint8_t Q(float x,int lv){return (uint8_t)std::lround(lv*sat(x));}
