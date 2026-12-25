@@ -8,7 +8,7 @@ export const PADDOCK = [[-606, 88], [-604, 52], [-634, 45], [-668, 54], [-674, 8
 // 西の小道の端から、迷路の門・染め工房を通り、環状の街道（farhills ring_w）へ出る道
 export const DYE_ROAD = [[-259, -62], [-268, -34], [-281, -6], [-283.5, 26], [-276, 56], [-256, 60.5], [-245.4, 73], [-244.4, 98], [-249, 119], [-264, 133], [-284, 141]];
 export const LAKE_ROAD = [[-284, 141], [-300, 152], [-317, 167], [-327, 184], [-333, 193]];
-export const UP_LANE = [[-593, 151], [-622, 138], [-664, 124], [-700, 104], [-719, 94], [-729.5, 80], [-737, 69], [-745, 63]];
+export const UP_LANE = [[-593, 151], [-622, 138], [-664, 124], [-700, 104], [-719, 94], [-729.5, 80], [-737, 69], [-743, 62], [-746.8, 55.4]];
 export const TRACK = [[-613.5, 92.5], [-620, 89.5], [-632, 88], [-641, 76], [-637, 66], [-650, 60]];
 export function layoutWest(c) {
   const r = c.rng.fork('west');
@@ -17,9 +17,9 @@ export function layoutWest(c) {
   c.flat(-263, 74, 18, 30, { y: 11.6 }); c.flat(-263, 104, 16, 30, { y: 11.6 }); c.flat(...DYE, 20, 34, { y: 11.6 }); c.flat(...KNOLL, 5, 40, { dy: 4.6 }); c.flat(-505, 196, 10, 52, { dy: 4.5 });
   // 池：まわりの岸をそろえてから掘り、中の島を戻す
   c.flat(...LAKE, 33, 46, { y: 11.8 }); for (const [x, z, a] of [[-374, 204, 11], [-352, 187, 11], [-362, 196, 13]]) c.flat(x, z, a, a + 7.5, { y: 9.7 }); c.flat(...LAKE, 4.6, 8.2, { y: 11.7 }); c.flat(...LHOUSE, 7, 12, { y: 11.9 });
-  c.flat(...FARM, 6.5, 15, {}); c.flat(...BARN2, 6, 13, {}); c.flat(...DOVE, 5.5, 14, { dy: 0.8 }); c.flat(...CREST, 6, 13, {}); c.flat(...PLOT, 5.5, 12, {}); c.road([[-604, 162], [-590, 184], [-577, 199]], 1.6);
+  c.flat(...FARM, 6.5, 15, {}); c.flat(...BARN2, 6, 13, {}); c.flat(...DOVE, 5.5, 14, { dy: 0.8 }); c.flat(...CREST, 6, 13, {}); c.flat(...PLOT, 5.5, 12, {}); c.road([[-604, 162], [-590, 184], [-576, 195], [-566.8, 199.4], [-565.2, 203.6], [-564.8, 206.6]], 1.6);
   for (const [x, z] of along(UP_LANE, 3)) c.flat(x, z, 1.2, 3.8);
-  c.road(DYE_ROAD, 2.8); c.road(LAKE_ROAD, 2.2); c.road(UP_LANE, 2.4); c.road(TRACK, 0.9); c.road([[-283.5, 27], [-292, 28]], 2.6); c.road([[-259, 59.8], [-259.5, 67], [-258.6, 75], [-256.5, 82]], 1.8); c.road([[-442, 53], [-446, 78], [-438, 98], [-440, 108]], 1.3);
+  c.road(DYE_ROAD, 2.8); c.road(LAKE_ROAD, 2.2); c.road(UP_LANE, 2.4); c.road(TRACK, 0.9); c.road([[-283.5, 27], [-292, 28]], 2.6); c.road([[-259, 59.8], [-259.5, 67], [-258.6, 75], [-256.5, 82]], 1.8); c.road([[-458, 29], [-451, 37], [-444.5, 46], [-442, 55], [-446, 78], [-438, 98], [-440, 108]], 1.3);
   // 迷路の通路（段の平らな所を回る踏み跡）
   TIERS.slice(0, 4).forEach((t, k) => { const R = (t.R + TIERS[k + 1].R) / 2 + 0.7, a0 = t.gap, a1 = TIERS[k + 1].gap; let da = ((a1 - a0 + 540) % 360) - 180; if (Math.abs(da) < 60) da -= Math.sign(da || 1) * 360; const n = Math.max(4, Math.round(Math.abs(da) / 14)), P = []; for (let i = 0; i <= n; i++) { const a = ((a0 + (da * i) / n) * Math.PI) / 180; P.push([MAZE[0] + Math.cos(a) * R, MAZE[1] + Math.sin(a) * R]); } const e = (a, q) => [MAZE[0] + Math.cos((a * Math.PI) / 180) * q, MAZE[1] + Math.sin((a * Math.PI) / 180) * q]; c.road([e(a0, t.R + 2.6), ...P, e(a1, TIERS[k + 1].R - 1)], 1.5); });
   c.clearRound(...MAZE, 7.4); c.clear(-256, 90, 15, 30, 0.1); c.clearRound(...LAKE, 5.4); c.clearRound(...DOVE, 5.2);

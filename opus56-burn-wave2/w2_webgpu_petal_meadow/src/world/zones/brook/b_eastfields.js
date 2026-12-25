@@ -5,7 +5,7 @@ import { LANE, RIM, ARBOR, CROSS, zAt, xAt } from './plan.js';
 import { house, garland, PAL } from '../../grammar.js';
 import { eaves } from './details.js';
 export const GZ = { x: 60.5, z: -66.5, yaw: -1.05 };
-export function layoutB(c) { c.flat(GZ.x, GZ.z, 4.0, 7.6); c.clearRound(GZ.x, GZ.z, 4.6); c.flat(76, -85, 4.4, 9); c.clear(76, -84.6, 7.5, 6, 0); c.flat(97, -139, 7.5, 13); c.clear(97, -138, 19, 13); c.flat(160, -124.5, 5.5, 11); c.clear(160, -124, 9, 11); c.clear(77, -57, 5, 4); c.road([[97, -133.5], [98.5, -129.5], [99, -125.5]], 1.7); c.road([[160, -129], [159, -134], [157, -138.6]], 1.7); }
+export function layoutB(c) { c.flat(GZ.x, GZ.z, 4.0, 7.6); c.clearRound(GZ.x, GZ.z, 4.6); c.flat(76, -85, 4.4, 9); c.clear(76, -84.6, 7.5, 6, 0); c.flat(97, -139, 7.5, 13); c.clear(97, -138, 19, 13); c.flat(160, -124.5, 5.5, 11); c.clear(160, -124, 9, 11); c.clear(77, -57, 5, 4); c.road([[97.3, -135.4], [97, -133.5], [98.5, -129.5], [99, -125.5]], 1.7); c.road([[160.2, -118.6], [161.6, -116.5], [165, -117.2], [166.4, -124], [165, -130], [159.6, -133.6], [157, -138.6]], 1.6); }
 const COL = { rose: [0.80, 0.13, 0], lav: [0.74, 0.12, 305], gold: [0.90, 0.09, 92], pink: [0.86, 0.09, 350], blue: [0.72, 0.09, 240], white: [0.93, 0.025, 90] };
 export function buildB(c) {
   const r = c.rng.fork('B'), L = spline2(LANE, 10);

@@ -26,8 +26,17 @@ export class World {
     const t0 = Date.now(); this.prepare(); this.tTerrain = Date.now() - t0;
     for (const { z, c } of this._z) { const n0 = this.instances.length, s0 = this.structures.length, t = Date.now(); if (z.build) z.build(c); this.zoneStats[z.id] = { instances: this.instances.length - n0, structures: this.structures.length - s0, ms: Date.now() - t }; }
     this.F = bakeFields(this, this.T); // build 中に増えた空き地・道・畑を反映
+    this.treesOut = this.treesInHouses().filter((q) => !q.i.sid); if (this.treesOut.length) { const X = new Set(this.treesOut.map((q) => q.i)); this.instances = this.instances.filter((i) => !X.has(i)); } // まいた木が建物の中へ入ったら外す
     this.unifySem();
     return this;
+  }
+  // 建物の当たり判定の内側に立つ木を探す（建物の中から屋根を突き抜ける木を防ぐ）
+  treesInHouses() {
+    const L = this.kit.list, T = /tree|_round|poplar|_elm|_oak|willow|apple|cherry|_pear/, X = /swing|stair|bench|ladder|petal/, o = [], C = new Map(), key = (x, z) => Math.floor(x / 64) + ',' + Math.floor(z / 64);
+    for (const e of this.sem) if (['building', 'house', 'shop', 'tower'].includes(e.type)) for (const b of e.collision.parts || [e.collision]) { const r = Math.hypot(b.size[0], b.size[2]) / 2 + 1; for (let x = Math.floor((b.center[0] - r) / 64); x <= Math.floor((b.center[0] + r) / 64); x++) for (let z = Math.floor((b.center[2] - r) / 64); z <= Math.floor((b.center[2] + r) / 64); z++) { const k = x + ',' + z; (C.get(k) || C.set(k, []).get(k)).push([e, b]); } }
+    for (const i of this.instances) { const p = L[i.prefab]; if (!T.test(p.name) || X.test(p.name)) continue; const hh = (p.hi[1] - p.lo[1]) * i.scale[1]; if (hh < 2) continue;
+      for (const [e, b] of C.get(key(i.pos[0], i.pos[2])) || []) { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), dx = i.pos[0] - b.center[0], dz = i.pos[2] - b.center[2], lx = c * dx - s * dz, lz = s * dx + c * dz; if ((b.shape === 'cylinder' ? Math.hypot(dx, dz) < b.size[0] / 2 + 0.3 : Math.abs(lx) < b.size[0] / 2 + 0.3 && Math.abs(lz) < b.size[2] / 2 + 0.3) && i.pos[1] < b.center[1] + b.size[1] / 2 && i.pos[1] + hh > b.center[1] - b.size[1] / 2) { o.push({ i, name: p.name, id: e.id }); break; } } }
+    return o;
   }
   // 意味マップの書き方を統一する：基準点と軸はすべて世界座標、灯の反応点は光る部品の中心、地面の下の反応点は持ち上げる
   unifySem() {

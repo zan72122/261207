@@ -9,17 +9,19 @@ import { defineProps } from './parts_props.js';
 import { defineTrees } from './parts_tree.js';
 import { vhouse, defineShop } from './arch.js';
 import { guard } from './guard.js';
-import { buildHall, buildClock, buildPlaza, buildSites, framed, fenceRect } from './scenes.js';
+import { buildHall, buildClock, buildPlaza, buildRests, buildSites, framed, fenceRect } from './scenes.js';
 const F = PAL.flower;
 function layout(c) {
   const p = (c.plan = makePlan(c.rng.fork('plan'), R)), r = c.rng.fork('fields'), P = p.plaza, H = p.hall;
   for (const s of p.streets) c.road(s.raw, s.width, 'dirt', s.id === 'R' ? 4 : s.kind === 'alley' ? 6 : 9);
+  { const [x, z] = R.gates.north; c.road([[x, z], [x - 0.8, z - 2.6], [x - 2, z - 5]], R.streets.main * 0.85, 'dirt', 4); } // 北口：丘陵の道の始まりまで届かせる
+  for (const o of p.rests) { c.flat(o.x, o.z, 2, 4.5); c.clearRound(o.x, o.z, 2.1); }
   c.flat(P.x, P.z, P.r + 0.5, P.r + R.plaza.flatOut); c.flat(H.x, H.z, 10.5, 17.5); for (const h of p.lots) c.flat(h.x, h.z, 3.6, 8.2); c.flat(P.x, P.z, P.r + 0.5, P.r + 3.6); // 家の敷地を軽く均し、最後に広場を整え直す
   c.clearRound(P.x, P.z, P.r + 1); c.clear(H.x, H.z, 14, 24, H.yaw);
   for (const [n, o] of Object.entries(p.sites)) { if (n === 'mayp') c.clearRound(o.x, o.z, 5.6); else c.clear(o.x, o.z, o.w - 0.6, o.d - 0.6, o.yaw); }
   for (const y of p.yards) if (y.kind !== 'flower' && y.kind !== 'orchard') c.clear(y.x, y.z, y.w - 0.8, y.d - 0.8, y.yaw);
   // 空いた敷地を花の畝で埋める（規則：道と家から離れ、敷地台帳に空きがある所だけ）
-  const sp = [[5, 12], [9], [3], [4, 1], [14], [13, 5], [6], [7, 11], [2], [8]]; p.beds = []; for (let i = 0; i < 900 && p.beds.length < 38; i++) { const big = i < 420, w = big ? r.range(9, 16) : r.range(7, 12), d = big ? r.range(7, 11) : r.range(5.5, 8.5), b = R.bounds, st = big ? p.streets.find((s) => s.id === (i % 3 ? 'S' : 'R')) : r.pick(p.streets), q = along(st, r() * lengthOf(st)), sd = r() < 0.5 ? -1 : 1, off = st.width / 2 + d / 2 + r.range(0.8, big ? 44 : 14), o = { x: q.x + q.nor[0] * sd * off, z: q.z + q.nor[1] * sd * off, yaw: Math.atan2(-q.nor[0] * sd, -q.nor[1] * sd), w, d }; if (big && o.z < -400) continue; if (big && p.beds.length > 20) { i = 420; continue; } if (o.x < b.x[0] - 4 || o.x > b.x[1] + 4 || o.z < b.z[0] - 3 || o.z > b.z[1] + 9 || !p.occ.free(o, 0.7, 0.6)) continue; o.tag = 'bed'; o.sp = r.pick(sp); p.occ.add(o); p.beds.push(o); c.parcel(corners(o), { angle: -o.yaw, width: r.range(1.1, 1.8), species: o.sp, gap: r.range(0.12, 0.3) }); }
+  const ways = p.streets.filter((s) => !s.tie), sp = [[5, 12], [9], [3], [4, 1], [14], [13, 5], [6], [7, 11], [2], [8]]; p.beds = []; for (let i = 0; i < 900 && p.beds.length < 38; i++) { const big = i < 420, w = big ? r.range(9, 16) : r.range(7, 12), d = big ? r.range(7, 11) : r.range(5.5, 8.5), b = R.bounds, st = big ? p.streets.find((s) => s.id === (i % 3 ? 'S' : 'R')) : r.pick(ways), q = along(st, r() * lengthOf(st)), sd = r() < 0.5 ? -1 : 1, off = st.width / 2 + d / 2 + r.range(0.8, big ? 44 : 14), o = { x: q.x + q.nor[0] * sd * off, z: q.z + q.nor[1] * sd * off, yaw: Math.atan2(-q.nor[0] * sd, -q.nor[1] * sd), w, d }; if (big && o.z < -400) continue; if (big && p.beds.length > 20) { i = 420; continue; } if (o.x < b.x[0] - 4 || o.x > b.x[1] + 4 || o.z < b.z[0] - 3 || o.z > b.z[1] + 9 || !p.occ.free(o, 0.7, 0.6)) continue; o.tag = 'bed'; o.sp = r.pick(sp); p.occ.add(o); p.beds.push(o); c.parcel(corners(o), { angle: -o.yaw, width: r.range(1.1, 1.8), species: o.sp, gap: r.range(0.12, 0.3) }); }
 }
 // 舗装：広場は花弁文様の石畳、通りは帯状の石畳と縁石。地形の高さを拾って作る
 function paving(c, p) {
@@ -60,7 +62,7 @@ function build(c) {
   // 扉の正面の通り道：幅の半分 hw、奥行き len の中なら true。生垣・街灯・低木・木・置き家具はここを避ける（外階段の上の扉の前も空ける）
   const way = (h, u, v, fu, fv, n = 0) => { const a = h.group.toWorld([u, 0, v]), b = h.group.toWorld([u + fu, 0, v + fv]); return { a, f: [b[0] - a[0], b[2] - a[2]], n }; }, doors = houses.flatMap((h) => { const k = h.spec; return [way(h, h.doorX, k.d / 2, 0, 1, h.stepOut), ...(k.stair ? [way(h, k.stair * k.w / 2, k.stair > 0 ? -k.d / 2 + 0.95 : k.d / 2 - 0.95, k.stair, 0)] : [])]; });
   atDoor = c.atDoor = (x, z, hw, len = 3.4) => doors.some((o) => { const dx = x - o.a[0], dz = z - o.a[2], v = dx * o.f[0] + dz * o.f[1]; return v > -0.2 && v < Math.max(len, o.n + 0.4) && Math.abs(dx * o.f[1] - dz * o.f[0]) < hw; });
-  buildPlaza(c, p); buildSites(c, p);
+  buildPlaza(c, p); buildSites(c, p); buildRests(c, p);
   houses.forEach((h, i) => dressHouse(c, h, c.rng.fork('front' + i), free)); p.yards.forEach((y, i) => dressYard(c, y, c.rng.fork('yard' + i), i));
   // 南門と、両脇の低い石垣。ほかの口には道標と灯籠
   const S0 = p.streets.find((s) => s.id === 'S'), g0 = along(S0, 2.2), gy = Math.atan2(-g0.dir[0], -g0.dir[1]), gate = framed(c, { x: g0.x, z: g0.z, yaw: gy }), r = c.rng.fork('street'); gate.thing('gate', 'building', '花の南門', 'village_gate', 0, 0, [9.6, 7.4, 1.8], { act: 'pass' }); for (const s of [-1, 1]) { const q = c.group({ pos: [g0.x, c.h(g0.x, g0.z), g0.z], yaw: gy }), pw = q.toWorld([s * 3.9, 0, 0]); c.occupy(pw[0], pw[2], 1.8, 1.8, gy); const id = 'village_gate_lamp' + (s < 0 ? 1 : 2); q.place('village_lamp_wall', { pos: [s * 3.9, 2.5, 0.58], sid: id }); q.struct({ id, type: 'lamp', position: [s * 3.9, 2.4, 0.9], bounds: [0.3, 0.6, 0.45], interact: { point: [s * 3.9, 2.4, 1.2], name: 'light' } }); for (let k = 0; k < 8; k++) { const u = s * (5.8 + k * 2.0), v = -0.012 * u * u * 0.6 + 0.2; if (r() < 0.10 && k > 2) { gate.put('rock_a', u, v, { a: r() * 6, scale: 0.8 }); gate.put('rock_c', u + 0.4, v + 0.5, { a: r() * 6, scale: 0.6 }); continue; } gate.put('village_wall_stone_low', u, v, { a: -s * 0.014 * Math.abs(u) * 1.2, tintA: [0.80, 0.025, 76], dy: -0.06 }); if (k % 2 === 0) gate.put('village_bush_flower', u + 0.5, v - 0.8, { scale: r.range(1, 1.5), tintA: r.pick(F), dy: -0.05 }); } } gate.put('village_spill', 1.2, 1.4, { tintA: [0.84, 0.11, 5], scale: 1.6, dy: 0.06 }); gate.put('village_spill', -1.6, -0.9, { tintA: [0.92, 0.05, 40], scale: 1.4, a: 1, dy: 0.06 }); gate.put('village_signpost', 5.0, 2.0, { a: 0.3 }); gate.put('village_barrow', -5.2, 1.7, { a: 0.8, tintA: F[4] });

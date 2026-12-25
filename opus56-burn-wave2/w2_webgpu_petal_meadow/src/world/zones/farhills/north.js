@@ -2,7 +2,7 @@
 import { V, Q, TAU, clamp, lerp, spline } from '../../../core/math.js';
 import { PAL, garland } from '../../grammar.js';
 import { F } from './parts.js';
-import { ID, obj, put, band, level, climb, offset, along, resample, yawTo, tilt, roadD } from './util.js';
+import { ID, obj, put, swingAxis, band, level, climb, offset, along, resample, yawTo, tilt, roadD } from './util.js';
 import { LEAF, BLOOM, AUTUMN, FLW, fieldEnds, tree, grove, treeRow, hedge, stoneWall, hamlet, cottage, roadAt, landmarkTree } from './settle.js';
 import { CH, HL, ROADS } from './plan.js';
 export function chapel(c) {
@@ -43,7 +43,7 @@ export function buildNorth(c) {
   // 麓の集落
   hamlet(c, 'chapelfoot', '鐘の下の集落', 62, -738, 5, { sign: true, R: 40 }); grove(c, -20, -560, 5, 14, ['round', 'spread']); grove(c, 80, -540, 6, 16, ['round', 'spire_tree', 'round']);
   // 一本木の丘：ぶらんこ、置き忘れの本と毛布
-  const hy = c.h(HL.x, HL.z); landmarkTree(c, 'swing_tree', 'ぶらんこの一本木', 'round', HL.x, HL.z, 1.9, [0.72, 0.130, 120]); obj(c, F + 'swing', 'swing', 'prop', '一本木のぶらんこ', HL.x - 2.6, HL.z + 2.0, { yaw: Math.atan2(-2.6, 2.0), scale: 1.45, movable: { kind: 'swing', axis: [1, 0, 0], pivot: [HL.x - 2.6, hy + 4.5, HL.z + 2], angle: 40 } });
+  const hy = c.h(HL.x, HL.z); landmarkTree(c, 'swing_tree', 'ぶらんこの一本木', 'round', HL.x, HL.z, 1.9, [0.72, 0.130, 120]); obj(c, F + 'swing', 'swing', 'prop', '一本木のぶらんこ', HL.x - 2.6, HL.z + 2.0, { yaw: Math.atan2(-2.6, 2.0), scale: 1.45, movable: { kind: 'swing', axis: swingAxis(-2.6, 2.0), pivot: [HL.x - 2.6, hy + 4.5, HL.z + 2], angle: 40 } });
   c.clearRound(HL.x + 1, HL.z + 3, 6.5); put(c, F + 'picnic', HL.x + 3.4, HL.z + 4.2, { yaw: 0.5, tintA: [0.76, 0.10, 240] }); put(c, F + 'basket_fruit', HL.x + 4.6, HL.z + 4.6, {}); put(c, F + 'bench', HL.x - 5.5, HL.z + 5, { yaw: 0.2 });
   for (let i = 0; i < 7; i++) { const a = i * 0.9; put(c, F + 'mound', HL.x + Math.cos(a) * r.range(7, 12), HL.z + Math.sin(a) * r.range(7, 12), { scale: r.range(0.7, 1.2), yaw: a, tintA: r.pick(FLW) }); }
   // 羊飼いの小屋と石垣の囲い、開いたままの木戸

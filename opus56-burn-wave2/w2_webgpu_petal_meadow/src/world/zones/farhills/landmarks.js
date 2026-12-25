@@ -14,12 +14,23 @@ function slit(m, d, a, R, y, w, h) { m.in(Math.cos(a) * R, y, Math.sin(a) * R, {
 const cone = (m, d, R, h, y, col, n) => { m.set({ mat: 'tile', color: col }); m.lathe([[R * 1.16, y - 0.25], [R * 1.12, y], [R * 0.60, y + h * 0.42], [0.02, y + h]], n || seg(d, 7, 12, 20)); };
 // 遠くから読める尖頭の窓・扉（+z 向き、足元が原点）：石の枠＋中の色。遠LOD は面1枚。dep=枠が壁へ埋まる深さ
 function lite(m, d, x, y, z, w, h, { yaw = 0, lit = 0, col = null, mat = 'stone', trim = 0.28, dep = 0.6, sill = true } = {}) { const P = (k) => [[-w / 2 - k, 0], [w / 2 + k, 0], [w / 2 + k, h * 0.64], [w * 0.29 + k * 0.8, h * 0.87 + k * 0.6], [0, h + k * 1.2], [-w * 0.29 - k * 0.8, h * 0.87 + k * 0.6], [-w / 2 - k, h * 0.64]], pane = () => (lit ? m.set({ mat: 'lamp', color: [0.88, 0.10, 80], glow: 0.35 }) : m.set({ mat, color: col || [0.48, 0.055, 278], ao: 0.85 }));
-  m.in(x, y, z, { yaw }, () => { if (!d) { pane(); m.face(P(trim * 0.4).map(([a, b]) => [a, b, 0.2])); } else { m.set({ mat: 'stone', color: [0.95, 0.022, 80] }); m.in(0, 0, 0.16 - dep / 2, {}, () => m.extrude(P(trim), dep, { back: false })); if (sill) m.in(0, -0.2, 0.06, {}, () => m.box(w + trim * 3.4, 0.24, 0.7)); pane(); m.face(P(0).map(([a, b]) => [a, b, 0.24])); if (d === 2 && !lit) { m.set({ mat: 'stone', color: [0.90, 0.024, 80], ao: 1 }); m.in(0, 0, 0.26, {}, () => m.box(w * 0.07, h * 0.95, 0.08)); m.in(0, h * 0.45, 0.26, {}, () => m.box(w, w * 0.06, 0.08)); } } m.set({ glow: 0, ao: 1 }); }); }
+  m.in(x, y, z, { yaw }, () => { if (!d) { pane(); m.face(P(trim * 0.4).filter((_, i) => i !== 3 && i !== 5).map(([a, b]) => [a, b, 0.2])); } else { m.set({ mat: 'stone', color: [0.95, 0.022, 80] }); m.in(0, 0, 0.16 - dep / 2, {}, () => m.extrude(P(trim), dep, { back: false })); if (sill) m.in(0, -0.2, 0.06, {}, () => m.box(w + trim * 3.4, 0.24, 0.7)); pane(); m.face(P(0).map(([a, b]) => [a, b, 0.24])); if (d === 2 && !lit) { m.set({ mat: 'stone', color: [0.90, 0.024, 80], ao: 1 }); m.in(0, 0, 0.26, {}, () => m.box(w * 0.07, h * 0.95, 0.08)); m.in(0, h * 0.45, 0.26, {}, () => m.box(w, w * 0.06, 0.08)); } } m.set({ glow: 0, ao: 1 }); }); }
 // 塔の足元の扉と、地面まで下りる段。y=敷居の高さ R=そこでの壁の半径
 function towerDoor(m, d, R, y, w, h) { lite(m, d, 0, y, R - 0.1, w, h, { mat: 'wood', col: [0.56, 0.085, 48], trim: 0.36, dep: 1.3, sill: false }); m.set({ mat: 'stone', color: [0.86, 0.028, 78] }); for (let i = 0; i < seg(d, 1, 5, 5); i++) m.in(0, -3.4, R + 0.7 + i * 0.8, {}, () => m.box(w + 1.3 + i * 0.3, y + 3.36 - i * 0.55, 1.7 - Math.min(i, 1) * 0.5)); }
 const pennant = (m, d, y, L, col) => { m.set({ mat: 'wood', color: [0.86, 0.03, 80] }); m.tube([[0, y, 0], [0, y + L * 0.8, 0]], L * 0.018, 3 + d); m.set({ mat: 'cloth', color: col }); m.swFn = (p) => clamp((-p[0] / L) * 0.8, 0, 0.8); const n = seg(d, 2, 4, 10); m.grid(n, 1, (u, v) => [-u * L, y + L * 0.78 - v * L * 0.34 * (1 - u * 0.9) - u * L * 0.10, L * 0.06 * Math.sin(u * 5)]); m.swFn = null; m.set({ sway: 0 }); };
+// 歩いて通る物の当たり判定 [x,y,z,幅,高さ,奥行]（部品の座標）：門・アーチの足と上、橋の床と欄干、塔の胴と段
+const steps = (R, y, w) => [0, 1, 2, 3, 4].map((i) => [0, (y - 3.44 - i * 0.55) / 2, R + 0.7 + i * 0.8, w + 1.3 + i * 0.3, y + 3.36 - i * 0.55, 1.2]);
+export const HIT = {
+  gatehouse: [[-2.05, 0.9, 0, 1.4, 5.5, 1.3], [2.05, 0.9, 0, 1.4, 5.5, 1.3], [0, 5.0, 0, 5.5, 2.8, 1.5]],
+  great_gate: [[-3.7, 4, 0, 2.6, 11, 3], [3.7, 4, 0, 2.6, 11, 3], [-5.4, 5.8, 0.4, 4.6, 14.6, 4.6], [5.4, 3.9, 0.4, 4.6, 10.8, 4.6], [0, 8.6, 0, 4.8, 3.2, 3]],
+  arcade: [...[-8.1, -2.7, 2.7, 8.1].map((x) => [x, 2.5, 0, 1.75, 8, 1.3]), [-2.7, 7.9, 0, 10.8, 2.8, 1.1], [5.4, 7.2, 0, 5.4, 1.4, 1.1]],
+  arbor: [[-1.35, 1.1, 0, 0.5, 3.4, 1.0], [1.35, 1.1, 0, 0.5, 3.4, 1.0], [0, 3.0, 0, 2.6, 0.7, 1.0]],
+  stonebridge: [-5.12, -2.56, 0, 2.56, 5.12].flatMap((x) => { const y = 1.75 - 1.7 * (x / 6.4) ** 2; return [[x, y - 0.3, 0, 2.6, 0.6, 4.2], [x, y + 0.35, -1.95, 2.6, 0.8, 0.4], [x, y + 0.35, 1.95, 2.6, 0.8, 0.4]]; }),
+  watchtower: [[0, 9.6, 0, 8.4, 22.4, 8.4], [0, 27.5, 0, 9.8, 12, 9.8], ...steps(4.6, 1.2, 1.6)],
+  roof_tower: [[0, 9.6, 0, 7.6, 21.6, 7.6], [0, 25, 0, 8.4, 9.6, 8.4], ...steps(4.05, 0.7, 1.5)],
+};
 export function defineLandmarks(kit) {
-  const D = (n, fn, o) => kit.define(F + n, fn, o);
+  const D = (n, fn, o) => kit.define(F + n, fn, o); kit.hit = Object.fromEntries(Object.entries(HIT).map(([k, v]) => [F + k, v])); // obj() が部品名で引く
   // ===== 稜線の白い礼拝堂（+z が正面・塔。長さ約34m、尖塔の頂 38m）=====
   D('chapel', (m, d) => {
     const W = 9.6, L = 22, H = 8.6, bev = d === 2 ? 0.05 : 0, wall = { mat: 'plaster', color: WHITE, tint: 0 }, stn = { mat: 'stone', color: STONE };

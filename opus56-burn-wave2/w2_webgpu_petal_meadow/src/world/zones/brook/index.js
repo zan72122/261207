@@ -14,7 +14,7 @@ import { defineArch } from '../../grammar.js';
 import { defineDetails, resetWet, buildRipples } from './details.js';
 export const zone = { id: 'brook',
   layout(c) {
-    c.road(P.MAIN, 3.4); c.road(P.NORTH, 3.4); c.road(P.LANE, 2.5); c.road(P.RIM, 1.8); c.road(P.ARBOR, 1.9); c.road(P.CROSS, 2.0); c.road(P.SOUTHE, 2.0); c.road(P.SOUTHW, 2.0); c.road(P.NORTHE, 2.3); c.road(P.NORTHW, 1.9); c.road([[13, -140], [4, -141], [-5.5, -140]], 2.4);
+    c.road(P.MAIN, 3.4); c.road(P.NORTH, 3.4); c.road(P.LANE, 2.5); c.road(P.RIM, 1.8); c.road(P.ARBOR, 1.9); c.road(P.CROSS, 2.0); c.road(P.SOUTHE, 2.0); c.road(P.SOUTHW, 2.0); c.road(P.NORTHE, 2.3); c.road(P.NORTHW, 1.9); c.road(P.LOOP, 1.5); c.road(P.EASTS, 2.0); c.road(P.EASTN, 2.0); c.road([[13, -140], [4, -141], [-5.5, -140]], 2.4);
     for (const f of P.fields(c.rng.fork('fields'))) c.parcel(f.poly, f.o);
     layoutBridge(c); layoutMill(c); layoutA(c); layoutB(c); layoutC(c); layoutD(c);
   },

@@ -39,7 +39,21 @@ export function makePlan(rng, R) {
   const nAl = r.int(...S.alleys), aa = r() * TAU; for (let i = 0; i < nAl; i++) { const a = aa + ((i + 0.2 + r() * 0.6) / nAl) * TAU, da = Math.atan2(Math.sin(a - g0), Math.cos(a - g0)); if (Math.abs(da) < gap / 2 + 0.05) continue; const p = ring(a), L = rg(r, S.alleyLen); let q = [p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L * 0.8]; const b = R.bounds; q = [clamp(q[0], b.x[0] + 9, b.x[1] - 9), clamp(q[1], b.z[0] + 7, b.z[1] - 7)]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 9) continue; const m = [lerp(p[0], q[0], 0.5) + wob(0.4), lerp(p[1], q[1], 0.5) + wob(0.4)]; if (streets.some((s) => s.id !== 'R' && s.pts.some((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) < 11))) continue; add('A' + i, 'alley', [p, m, q], S.alley, 6); }
   for (const s of streets) occ.road(s.pts, s.width); occ.add({ x: plaza.x, z: plaza.z, w: plaza.r * 2, d: plaza.r * 2, round: plaza.r + 0.4, tag: 'plaza' }); occ.add({ ...hall, tag: 'hall' });
   const plan = { rng, R, plaza, hall, streets, occ, lots: [], yards: [], sites: {}, side };
-  publicSites(plan, rng.fork('site')); subdivide(plan, rng.fork('lot')); backyards(plan, rng.fork('yard')); return plan;
+  publicSites(plan, rng.fork('site')); subdivide(plan, rng.fork('lot')); backyards(plan, rng.fork('yard')); tieEnds(plan); return plan;
+}
+// 行き止まりをなくす：環の欠けた口どうし、路地の先を、空いた地面を通る細い小道で公共の場所や別の道へつなぐ。通せない時は小さな休み場で終える
+function tieEnds(plan) {
+  const { occ, streets, sites } = plan, ring = streets.find((s) => s.id === 'R'); plan.rests = []; let n = 0;
+  const clear = (x, z, w, skip) => occ.rects.every((q) => q === skip || (q.round ? Math.hypot(q.x - x, q.z - z) > q.round + w : rectDist(q, x, z) > w));
+  // a から b へ：まっすぐから左右へ少しずつ曲げ、家・庭・公共の場所に掛からない線を選ぶ
+  const route = (a, b, skip) => { const dx = b[0] - a[0], dz = b[1] - a[1]; for (const k of [0.05, -0.05, 0.16, -0.16, 0.28, -0.28, 0.42, -0.42, 0.58, -0.58]) { const raw = [a, [a[0] + dx * 0.3 - dz * k, a[1] + dz * 0.3 + dx * k], [a[0] + dx * 0.7 - dz * k * 0.9, a[1] + dz * 0.7 + dx * k * 0.9], b], pts = spline(raw, 7); if (pts.every(([x, z], i) => i < 2 || i > pts.length - 2 || clear(x, z, 1.25, skip))) return { raw, pts }; } return null; };
+  const tie = (a, b, skip) => { const w = route(a, b, skip); if (!w) return false; const s = { id: 'C' + n++, kind: 'alley', tie: true, width: 1.7, ...w }; streets.push(s); occ.road(s.pts, s.width); return true; };
+  const ends = [[ring.pts[0], ring], [ring.pts[ring.pts.length - 1], ring], ...streets.filter((s) => s.kind === 'alley').map((s) => [s.pts[s.pts.length - 1], s])]; let open = ends; if (Math.hypot(ends[0][0][0] - ends[1][0][0], ends[0][0][1] - ends[1][0][1]) < 34 && tie(ends[0][0], ends[1][0])) open = ends.slice(2);
+  for (const [e, st] of open) { const root = st === ring ? null : st.pts[0], C = [];
+    for (const k of ['look', 'well', 'mayp', 'green', 'garden', 'oven', 'wash']) { const o = sites[k]; if (!o) continue; const q = toWorld(o, 0, o.d / 2 + 0.3), L = Math.hypot(q[0] - e[0], q[1] - e[1]); if (L > 2 && L < 27) C.push([L - 5, q, o]); }
+    for (const s of streets) { if (s === st || s.tie) continue; let best = null; for (const p of s.pts) { const L = Math.hypot(p[0] - e[0], p[1] - e[1]); if (L < 30 && !(root && Math.hypot(p[0] - root[0], p[1] - root[1]) < 13) && (!best || L < best[0])) best = [L, p, null]; } if (best) C.push(best); }
+    if (C.sort((a, b) => a[0] - b[0]).some(([, q, o]) => tie(e, q, o))) continue;
+    const p = st.pts[st.pts.length - 3] || root, f = st === ring && e === ring.pts[0] ? ring.pts[2] : p, l = Math.hypot(e[0] - f[0], e[1] - f[1]) || 1, g = [(e[0] - f[0]) / l, (e[1] - f[1]) / l]; for (const [u, v] of [[2.2, 0], [1.8, 1.4], [1.8, -1.4], [1.0, 2.4], [1.0, -2.4]]) { const x = e[0] + g[0] * u - g[1] * v, z = e[1] + g[1] * u + g[0] * v; if (!clear(x, z, 1.9)) continue; const o = { x, z, yaw: Math.atan2(-g[0], -g[1]), w: 4, d: 4, tag: 'rest' }; occ.add(o); plan.rests.push(o); break; } }
 }
 // 道沿いの1点：弧長 s の位置と法線
 export function along(st, s) { const P = st.pts; let a = 0; for (let i = 0; i < P.length - 1; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if (a + l >= s || i === P.length - 2) { const t = l ? clamp((s - a) / l, 0, 1) : 0, d = [(P[i + 1][0] - P[i][0]) / (l || 1), (P[i + 1][1] - P[i][1]) / (l || 1)]; return { x: lerp(P[i][0], P[i + 1][0], t), z: lerp(P[i][1], P[i + 1][1], t), dir: d, nor: [-d[1], d[0]] }; } a += l; } }

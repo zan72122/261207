@@ -11,7 +11,8 @@ import { defineWestParts } from './parts_west.js';
 import { defineFarTrees } from './fartrees.js';
 import { layoutWest } from './plan_west.js';
 import { buildWestHills } from './area_west.js';
+import { flushDecor } from './lib.js';
 export const zone = {
   id: 'westvale', layout(c) { layout(c); layoutWest(c); },
-  build(c) { defineArch(c.kit); defineFarTrees(c.kit); defineParts(c.kit); defineRoofs(c.kit); defineWestParts(c.kit); buildSakura(c); buildHut(c); buildTerrace(c); buildVale(c); buildWestHills(c); },
+  build(c) { defineArch(c.kit); defineFarTrees(c.kit); defineParts(c.kit); defineRoofs(c.kit); defineWestParts(c.kit); c._late = []; c._sits = []; buildSakura(c); buildHut(c); buildTerrace(c); buildVale(c); buildWestHills(c); flushDecor(c); },
 };

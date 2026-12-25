@@ -29,7 +29,7 @@ fn princessShadow(p: vec3f) -> f32 { let a = (G.sh0 * vec4f(p, 1.0)).xyz; if (ma
 // ---- 草（中・遠）：曲がった1枚の葉（3頂点）
 @vertex fn grass1(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> FV {
   var o: FV; if (!alive(vi, ii)) { o.pos = cull(); return o; } let q = idx(vi, ii); let b = getOb(q.x); let c = q.y; let sw = sway(b.p, b.sh, b.r); let own = vec2f(cos(b.yaw + 1.2), sin(b.yaw + 1.2)) * (0.25 + 0.5 * b.r2); let t = select(select(0.0, 0.62, c == 1u), 1.0, c == 2u);
-  let side = vec3f(cos(b.yaw), 0.0, sin(b.yaw)); let p = bendPt(b.p, b.h, t, own + sw.xy) + side * select(-0.42, 0.95, c == 1u) * step(f32(c), 1.5) * max(b.w, 1.3 * G.misc.z * distance(b.p, G.eye.xyz) * step(distance(b.p, G.eye.xyz) * G.misc.w, 60.0)); /* 幅の広い所を葉の中ほどより上に置く：先の細りが短く、葉先が点線に切れない */ let n = normalize(b.n + 0.7 * vec3f(own.x, 0.0, own.y) + vec3f(sw.x, 0.0, sw.y) * 0.5);
+  let side = vec3f(cos(b.yaw), 0.0, sin(b.yaw)); let p = bendPt(b.p, b.h, t, own + sw.xy) + side * select(-0.34, 0.70, c == 1u) * step(f32(c), 1.5) * max(b.w, 1.3 * G.misc.z * distance(b.p, G.eye.xyz) * step(distance(b.p, G.eye.xyz) * G.misc.w, 60.0)); /* 幅の広い所を葉の中ほどより上に置く：先の細りが短く、葉先が点線に切れない */ let n = normalize(b.n + 0.7 * vec3f(own.x, 0.0, own.y) + vec3f(sw.x, 0.0, sw.y) * 0.5);
   let far = smoothstep(20.0, 140.0, distance(b.p, G.eye.xyz) * G.misc.w); let col = b.g * mix(mix(0.40, 0.72, far), 1.22, t) * (1.0 + 0.20 * sw.z); let sh = b.lit * cloudShade(b.p.xz); o.col = haze(lightPlant(col, n, p, sh, b.ao * mix(mix(0.45, 0.75, far), 1.0, t), 0.7), p); o.pos = G.viewProj * vec4f(p, 1.0); return o; }
 
 fn petalCol(S: Species, u: f32, r: f32) -> vec3f { let c = mix(S.cin.rgb, S.cout.rgb, smoothstep(0.05, 0.75, u)); return c * (0.84 + 0.30 * r); }
