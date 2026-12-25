@@ -119,17 +119,8 @@ def spline(P, n):
 PATH, PLEN = spline(PTS, 1024); off = np.array([[x, y, z] for x in (-.45, 0, .45) for y in (-.35, 0, .35) for z in (-.45, 0, .45)]); near = T[((T.max(1) > PATH.min(0) - 1) & (T.min(1) < PATH.max(0) + 1)).all(1)]; oc = fill(near, .2, PATH.min(0) - 1.4, tuple(((PATH.max(0) - PATH.min(0) + 2.8) / .2).astype(int)))
 g = np.floor(((PATH[:, None] + off).reshape(-1, 3) - PATH.min(0) + 1.4) / .2).astype(int); hit = oc[g[:, 0], g[:, 1], g[:, 2]].reshape(1024, -1).any(1); print(f'festival swim: {PLEN:.1f} m, places too near to something: {hit.sum()}', [r2(PATH[i]) for i in np.nonzero(hit)[0][::12]])
 ra = np.linspace(0, 2 * np.pi, 200); rg = np.stack([RING[0] + RING[3] * np.cos(ra), np.full(200, RING[1]), RING[2] + RING[3] * np.sin(ra)], 1); g = np.floor(((rg[:, None] + off).reshape(-1, 3) - PATH.min(0) + 1.4) / .2).astype(int); print('ring under the vault, places too near:', int(oc[g[:, 0], g[:, 1], g[:, 2]].reshape(200, -1).any(1).sum()))
-best = None # the great ring about the far palace: the widest free circle that the player can see through the gate
-for y in np.arange(34, 60, 2.):
-    for cx in np.arange(-24, 25, 4.):
-        for cz in np.arange(-228, -150, 6.):
-            for R in np.arange(24, 64, 3.):
-                if cz - R < -256: continue
-                P = np.stack([cx + R * np.cos(ra), np.full(200, y), cz + R * np.sin(ra)], 1); o = off * 3.6
-                if solid(P[:, None] + o).any(): continue
-                sc = R - .5 * abs(y - 46) - .3 * abs(cx) + .05 * (cz + 256)
-                if best is None or sc > best[0]: best = (sc, cx, y, cz, R)
-print('great ring', best); PR = [float(v) for v in best[1:]]
+# the great ring about the far palace: found by looking for the leaning circle that keeps 3.6 m from every triangle and is seen best from the place of the player (tools/ring.txt); [x, y, z, radius, how much the front leans down]
+PR = [0., 50., -166., 41., 15.]; rg = np.stack([PR[0] + PR[3] * np.cos(ra), PR[1] - PR[4] * np.sin(ra), PR[2] + PR[3] * np.sin(ra)], 1); print('great ring', PR, 'places too near', int(solid(rg[:, None] + off * 3.6).any(1).sum()))
 NP, NG = 220, 110
 for k in range(NP): game(f'game/parade_fish/{k:03d}', 'fish', [RING[0], RING[1], RING[2]], [.05, .09, .19], {'kind': 'swim', 'path': 'parade'}, 'dart', 'fish', {'shape': 'sphere', 'radius': .10})
 for k in range(NG): game(f'game/palace_fish/{k:03d}', 'fish', [PR[0], PR[1], PR[2]], [.7, 1.2, 2.6], {'kind': 'swim', 'path': 'palace_ring', 'radius': PR[3]}, 'dart', 'fish', {'shape': 'sphere', 'radius': 1.3})

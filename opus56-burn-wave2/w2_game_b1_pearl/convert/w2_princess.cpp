@@ -3,7 +3,8 @@
 #include "princess/princess.h"
 #include <functional>
 #include "w2_ov.h"
-void w2princess(Scene&S,const char*dirc){std::string dir=dirc;size_t g0=S.geos.size(),i0=S.insts.size();addPrincess(S);Xf X=princessPlace(),Y=xfInv(X);printf("[%.1fs] princess built\n",nowS());fflush(stdout);
+void w2emb(const char*);
+void w2princess(Scene&S,const char*dirc){std::string dir=dirc;w2emb((dir+"/emb.ppm").c_str());if(getenv("W2_EMBONLY"))return;size_t g0=S.geos.size(),i0=S.insts.size();addPrincess(S);Xf X=princessPlace(),Y=xfInv(X);printf("[%.1fs] princess built\n",nowS());fflush(stdout);
   struct Ob{size_t g;std::vector<vec3> P,N;vec4 a;};std::map<size_t,Ob> ob;for(size_t i=i0;i<S.insts.size();i++){auto&I=S.insts[i];for(auto&g:S.objs[I.obj].g){if(g->type)continue;Mesh m;m.append(g->mesh,I.x);auto q=std::make_shared<Geo>(*g);q->mesh=m;ob[S.geos.size()]={0,g->mesh.P,g->mesh.N,I.a};S.geos.push_back(q);}}
   FILE*f=fopen((dir+"/princess.raw").c_str(),"wb");uint32_t n=S.geos.size()-g0;fwrite(&n,4,1,f);
   for(size_t i=g0;i<S.geos.size();i++){auto&g=*S.geos[i];char name[64]={0};strncpy(name,S.mats[g.mat].name.c_str(),63);auto op=ob.find(i);bool in=op!=ob.end();

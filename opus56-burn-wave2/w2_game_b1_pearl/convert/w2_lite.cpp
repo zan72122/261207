@@ -34,7 +34,7 @@ static void layout(Scene&S,const std::string&fdir){{FILE*f=fopen((fdir+"/net.txt
 // the same layout for reference pictures by the path tracer: floor of the game as plain geometry, clam as the game places it (W2_NOCLAM=1: without it)
 void w2place(Scene&S,const char*dir){w2KeepClam=!getenv("W2_NOCLAM");layout(S,dir);for(auto&p:gFloor){Mesh m;for(auto&q:p.V){m.P.push_back(q.p);m.N.push_back(q.n);}for(size_t k=0;k<p.I.size();k+=3)m.F.push_back({p.I[k],p.I[k+1],p.I[k+2]});S.add(std::move(m),p.mat);}}
 void w2lite(Scene&S,const char*dirc){std::string dir=dirc;if(system(("mkdir -p "+dir).c_str())){}nowS();
-  const float K=ev("K",.0010f),FARK=ev("FARK",1.8f),FARD=ev("FARD",45),FOLK=ev("FOLK",1.5f),FOLF=ev("FOLF",2.2f);const double NR=ev("RAYS",48e6f);const float MINH=ev("MINH",4),CAPK=ev("CAPK",.55f),NEARF=ev("NEARF",14);
+  const float K=ev("K",.0010f),FARK=ev("FARK",1.35f),FARD=ev("FARD",45),FOLK=ev("FOLK",1.1f),FOLF=ev("FOLF",1.35f);const double NR=ev("RAYS",48e6f);const float MINH=ev("MINH",3),CAPK=ev("CAPK",1.3f),NEARF=ev("NEARF",14),MIDK=ev("MIDK",.72f);
   layout(S,dir);sortInstances(S);size_t nI=S.insts.size(),nO=S.objs.size();std::vector<vec3> lo(nO),hi(nO);std::vector<size_t> tr(nO);
   pfor(nO,[&](size_t i){vec3 a(INF),b(-INF);for(auto&g:S.objs[i].g){if(g->type==0){vec3 x,y;g->mesh.bounds(x,y);a=vmin(a,x);b=vmax(b,y);tr[i]+=g->mesh.F.size();}else for(auto&p:g->type==1?g->cur.P:g->sph.P){a=vmin(a,p.xyz()-vec3(p.w));b=vmax(b,p.xyz()+vec3(p.w));}}lo[i]=a;hi[i]=b;});
   std::vector<vec3> ilo(nI),ihi(nI);pfor(nI,[&](size_t i){auto&I=S.insts[i];vec3 a(INF),b(-INF);for(int k=0;k<8;k++){vec3 q=I.x.pt({k&1?hi[I.obj].x:lo[I.obj].x,k&2?hi[I.obj].y:lo[I.obj].y,k&4?hi[I.obj].z:lo[I.obj].z});a=vmin(a,q);b=vmax(b,q);}ilo[i]=a;ihi[i]=b;},256);
@@ -56,7 +56,7 @@ void w2lite(Scene&S,const char*dirc){std::string dir=dirc;if(system(("mkdir -p "
   pfor(nO,[&](size_t ob){auto&L=byObj[ob];auto&O=S.objs[ob];if(L.empty()||moverKind(O.name)||starts(O.name,"bubble"))return;
     std::map<int,std::vector<std::pair<uint32_t,bool>>> lev;float dg=length(hi[ob]-lo[ob]);
     for(uint32_t i:L){float d=distBox(ilo[i],ihi[i]);float sc=std::max(1e-6f,std::cbrt(std::fabs(dot(S.insts[i].x.c0,cross(S.insts[i].x.c1,S.insts[i].x.c2)))));bool u=use[i];if(!u){float s=length(ihi[i]-ilo[i]);vec3 c=(ilo[i]+ihi[i])*.5f;if(s<.5f||c.x<-60||c.x>60||c.z<-75||c.z>40||ihi[i].y<-6)continue;float e=std::max(.03f,.006f*d);if(e*6>s)continue;lev[levelOf(e/sc)+1000].push_back({i,false});continue;}
-      float e=K*std::max(d,3.4f);lev[levelOf(e/sc)].push_back({i,true});tin+=tr[ob];}
+      float e=K*std::max(d,3.4f)*mix(1.f,MIDK,smooth(9,18,d));lev[levelOf(e/sc)].push_back({i,true});tin+=tr[ob];}
     if(lev.empty())return;
     for(size_t gi=0;gi<O.g.size();gi++){auto&g=*O.g[gi];Mesh tb;const Mesh*mm=&g.mesh;if(g.type==1){tb=tubes(g.cur);mm=&tb;}else if(g.type==2){for(auto&s:g.sph.P)tb.append(ball12(s.xyz(),s.w));mm=&tb;}if(mm->F.empty())continue;auto&M=S.mats[g.mat];auto*sp=findMatSpec(M.name);bool fol=isFol(M.name,sp);if(sp&&sp->kind=="bubble")continue;Weld w=weld(*mm,std::max(1e-6f,dg*2e-6f));if(w.I.empty())continue;
       std::vector<uint32_t> cur=w.I;bool occS=false;for(auto&lv:lev){bool oc=lv.first>=1000;if(oc&&!occS){cur=w.I;occS=true;}float e0=errOf(oc?lv.first-1000:lv.first);uint32_t i0=lv.second[0].first;float d0=distBox(ilo[i0],ihi[i0]);float e=e0*(oc?1.f:kOf(d0,fol));simp(cur,w.P,e);if(cur.empty())break;std::vector<vec3> P=w.P;std::vector<uint32_t> I=cur,from;

@@ -17,6 +17,12 @@ sub('sectors/R0_life/life.sg', [
  ('  [ at(3.27,.93,-1.75) plume(', '  if 0>1 { at(3.27,.93,-1.75) plume('), ('dx=.22,dz=.05) tag("trace","pearl strings left by the plume") ]', 'dx=.22,dz=.05) tag("trace","pearl strings left by the plume") }'),
  ('  [ path W { p(1.75,.012,-1.45)', '  if 0>1 { path W { p(1.75,.012,-1.45)'), ('tag("trace","pearls dropped along her steps from the clam") ]', 'tag("trace","pearls dropped along her steps from the clam") }'),
  ('  [ at(2.55,.4,-1.9) size(3.4,1,3.4)', '  if 0>1 { at(2.55,.4,-1.9) size(3.4,1,3.4)'), ('tag("trace","fallen pearls round the clam") ] }', 'tag("trace","fallen pearls round the clam") } }')])
+EMB = r'''
+// ---- W2 export: the machine embroidery as a picture over the cloth (round the skirt x down its length)
+void w2emb(const char*fn){const int N=4096,M=1024;std::vector<uint8_t> o((size_t)N*M*3);pfor(M,[&](size_t j){for(int i=0;i<N;i++){vec3 s(0);for(int k=0;k<4;k++){vec2 uv((i+.25f+.5f*(k&1))/N,(j+.25f+.5f*(k>>1))/M);float c=0,r=0,d=0;vec2 g(0,0);if(embroidery().eval(uv,.0009f,c,g,r,d)&&c>.01f)s+=vec3(c*mix(.88f,1.f,d),clampf(g.x,-3,3)*c,clampf(g.y,-3,3)*c);}s=s*.25f;uint8_t*q=&o[((size_t)j*N+i)*3];q[0]=std::lround(255*sat(s.x));q[1]=std::lround(127.5f+42.f*s.y);q[2]=std::lround(127.5f+42.f*s.z);}});FILE*f=fopen(fn,"wb");fprintf(f,"P6\n%d %d\n255\n",N,M);fwrite(o.data(),1,o.size(),f);fclose(f);puts("embroidery written");}
+'''
+g = open(B + '/src/princess/gown.cpp').read()
+if 'w2emb' not in g: open(B + '/src/princess/gown.cpp', 'w').write(g + EMB)
 c = open(B + '/CMakeLists.txt').read()
 if 'W2 export' not in c:
     c += f'\n# ---- W2 export\nforeach(t engine)\n  target_include_directories(${{t}} PRIVATE {MO}/src)\nendforeach()\nforeach(t palace palace_base)\n  target_link_libraries(${{t}} {MO}/build/libmeshoptimizer.a)\nendforeach()\n'
