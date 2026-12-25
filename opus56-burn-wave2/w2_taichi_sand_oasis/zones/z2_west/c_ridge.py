@@ -22,7 +22,7 @@ def ruin(path, h0, t=.55, seed=0, mat='adobe', low=.15, gaps=()):
     for c in np.arange(1.5, s[-1], 3.4):
         i = int(np.searchsorted(s, c)); i = min(i, len(p) - 1)
         if g.random() < .75: n = f'rubble{int(g.integers(3))}'; Z.put(n, *(p[i] + g.normal(0, .5, 2)), yaw=g.uniform(0, 360), scale=g.uniform(.7, 1.2))
-        if g.random() < .30: j = min(i + 2, len(p) - 1); bank_up(p[i, 0] - .3, p[i, 1] - .1, deg(math.atan2(p[j, 1] - p[max(j - 4, 0), 1], p[j, 0] - p[max(j - 4, 0), 0])), g.uniform(5.5, 9.), g.uniform(.35, .75))
+        if g.random() < .30: j = min(i + 2, len(p) - 1); bank_up(p[i, 0] - .3, p[i, 1] - .1, deg(math.atan2(p[j, 1] - p[max(j - 4, 0), 1], p[j, 0] - p[max(j - 4, 0), 0])), g.uniform(5.5, 9.), g.uniform(.45, .95))
     return p
 [P(f'rubble{k}', Q.scatter_blocks(k, 26, 1.1, (.58, .5, .28), 'adobe')) for k in range(3)]
 aw = math.radians(20); box = [fv(u * 1., v * 1.) for u, v in ((-10, -9), (11, -10), (12, 8), (-9, 10), (-10, -9))]; ruin(np.array(box), 2.3, .6, 11, gaps=((10, 2.2), (47, 3.))); Z.mark('mid', 'c/崩れた日干し煉瓦の囲い', *box[1], None, 8); Z.mark('trace', 'c/崩れ落ちた煉瓦の山', *box[2], None, 4)

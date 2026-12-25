@@ -70,27 +70,27 @@ def ribbon(c, w, t, mat='salt', sh=0.):
 def lay(w, seed, cov=.5):
     """落ち口での筋の割れ方: (中心 x, 半幅) の列。幅も間もそろえない"""
     g = np.random.default_rng(seed); o = []; x = -w / 2 + g.uniform(.02, .10) * w
-    while x < w / 2 - .06: a = float(g.choice([.10, .2, .42, .75], p=[.28, .34, .26, .12]) * g.uniform(.8, 1.25)); a = min(a, w * .30, w / 2 - x); o.append((x + a / 2, a / 2)); x += a + a * (1 - cov) / cov * g.uniform(.35, 1.6) + .05
+    while x < w / 2 - .06: a = float(g.choice([.05, .09, .16, .28], p=[.30, .34, .24, .12]) * g.uniform(.8, 1.25)); a = min(a, w * .30, w / 2 - x); o.append((x + a / 2, a / 2)); x += a + (g.uniform(.02, .10) if g.random() < .72 else g.uniform(.25, .60))
     return o
 def dabs(P, r, seed=0, mat='salt'):
     """泡: 平たい小さな粒の集まり"""
-    g = np.random.default_rng(seed); return join([K.dome(float(r * g.uniform(.6, 1.35)), 'hemi', .55, 6, mat, rings=3).scale(float(g.uniform(.9, 1.7)), 1, 1).rot('z', float(g.uniform(-25, 25))).move(*map(float, q)) for q in P])
+    g = np.random.default_rng(seed); return join([K.dome(float(r * g.uniform(.5, 1.35)), 'hemi', .75, 5, mat, rings=3).scale(float(g.uniform(.9, 1.7)), 1, 1).rot('z', float(g.uniform(-25, 25))).move(*map(float, q)) for q in P])
 def falls(w, h, out=1., seed=0, L=None, mat='salt', foam=1., narrow=.35, sh=0.):
     """落ちる水: 落ち口で割れた筋の束。下へ細って乱れ、長いものは途中で切れて散る。落ち口と着水点に白い泡"""
     g = np.random.default_rng(seed + 50); o = []; L = L or lay(w, seed); long = h > 7; F0, F1 = [], []; path = lambda x, v, ph, k: np.stack([x * (1 - narrow * v) + k * v * np.sin(v * (9 if long else 4) + ph), -out * v ** .55, -h * v ** 1.6], -1)
     for x, a in L:
         ph = g.uniform(0, 6); k = min(.10 + .02 * h, .3) * g.uniform(.3, 1); e = 1. if not long else g.uniform(.86, 1.); SG = [(0., e)] if not long else [(0., g.uniform(.45, .62)), (g.uniform(.5, .66), e)]
         for v0, v1 in SG: v = np.linspace(v0, v1, 9 if long else 7); u = (v - v0) / (v1 - v0); W = a * (1 - .45 * v) * (1 + .22 * np.sin(v * 11 + ph)) * np.where(u > .8, 1 - .75 * (u - .8) / .2 * long, 1) * (np.minimum(1, .3 + u * 4) if v0 else 1); o.append(ribbon(path(x, v, ph, k), W, np.minimum(W * .5, .05 + .004 * h), mat, sh))
-        if a > .16: # 太い筋は途中から枝分かれする
+        if a > .07: # 太い筋は途中から枝分かれする
             v = np.linspace(g.uniform(.25, .45), 1., 6); sg = g.choice([-1, 1]); c = path(x + sg * a * .8, v, ph + 1, k); c[:, 0] += sg * (v - v[0]) * a * 1.1; o.append(ribbon(c, a * .28 * np.linspace(.4, 1, 6), 0 * v + .025, mat, sh))
-        F0.append((x, .02, .0)); F0 += [(x + g.uniform(-a, a), .05, .0)] * int(a > .16); e_ = path(x, np.array([1.]), ph, k)[0]; F1 += [(e_[0] + g.normal(0, a * .9 + .06), e_[1] + g.normal(0, .14), e_[2] + .02) for _ in range(2 + int(a * 8))]
+        F0.append((x, .02, .0)); F0 += [(x + g.uniform(-a, a), .05, .0)] * int(a > .07); e_ = path(x, np.array([1.]), ph, k)[0]; F1 += [(e_[0] + g.normal(0, a * .9 + .08), e_[1] + g.normal(0, .14), e_[2] + abs(g.normal(0, .10))) for _ in range(2 + int(a * 12))]; F1 += [(e_[0] + g.normal(0, .12 + a), e_[1] + g.normal(0, .22), e_[2] + g.uniform(.1, .14 * min(h, 9))) for _ in range(2 if long else 1)]
     if foam: o += [dabs(F0, .055 * foam + .015, seed), dabs(F1, .13 * foam, seed + 1)]
     return join(o)
 def sheet(w, h, out=1., seed=0, foam=1., mat='salt'): return falls(w, h, out, seed, mat=mat, foam=min(1., .35 + .3 * w) * max(foam, .4), sh=-.10)
 def cascade(w, run, rise, n=5, water=False):
     """水段: ぬれた石の段々。水は落ち口で細い筋に割れて次の段へ落ち、段の面では石のすき間を薄く流れる。上端 y=0。water=True は落ちる筋だけ"""
     o = []; st = rise / n; L = run / n; r = np.random.default_rng(int(run * 7)); wi_ = lambda i: w * (1 + .10 * (i % 2)); LY = [lay((wi_(i) - 1.5) * .96, 31 + i) for i in range(n + 1)]
-    if water: return join([falls(wi_(i) - 1.5, st + .02, .62, 5 + i, LY[i], 'ceramic_cream', 0., .12).move(0, -L * i - L * 1.02 + .22, rise - st * i + .50) for i in range(n)])
+    if water: return join([falls(wi_(i) - 1.5, st + .02, .62, 5 + i, LY[i], 'salt', 1., .12).move(0, -L * i - L * 1.02 + .22, rise - st * i + .50) for i in range(n)])
     for i in range(n + 1):
         z = rise - st * i; wi = wi_(i) * (1 + .5 * (i == n)); LL = L * (1.02 if i < n else 1.8); yc = -L * i - LL / 2 + .3; o += [K.box(wi, LL, st + 5, mat='rock_pale', z=-5 - st).move(0, yc, z)]; yf = yc - LL / 2; yb = yf + LL; q = wi - 1.
         for sg in (-1, 1): # 両脇のぬれた石積み
@@ -103,9 +103,9 @@ def cascade(w, run, rise, n=5, water=False):
             y += d
         g = np.random.default_rng(90 + i); IN = [(x * .88, a) for x, a in LY[i - 1]] if i else LY[0]; y0 = yb - .55 if i else yb - .1
         for x, a in LY[i]: # 敷石の上の薄い流れ: 着水点から次の落ち口へ寄る
-            x0 = min(IN, key=lambda k: abs(k[0] - x))[0]; t = np.linspace(0, 1, 9); c = np.stack([x0 + (x - x0) * t ** 1.4 + .16 * np.sin(t * 7 + i + x * 3) * np.sin(PI * t), y0 + (yf - .12 - y0) * t, 0 * t + z + .455], -1); o.append(ribbon(c, a * (1.15 + .5 * np.sin(t * 8 + x * 5) * np.sin(PI * t)) + .05, 0 * t + .03, 'pool', -.25))
-        if i: o.append(dabs([(x + g.normal(0, a + .10), yb - .62 + g.normal(0, .16), z + .43) for x, a in IN for _ in range(3 + int(a * 9))], .15, 7 + i)) # 着水点の泡
-        o.append(dabs([(x + g.uniform(-a, a), yf - .10 + g.uniform(-.05, .08), z + .45) for x, a in LY[i] for _ in range(1 + int(a * 6))], .07, 17 + i)); o.append(dabs([(sg * (q / 2 - g.uniform(.0, .12)), g.uniform(yf, yb), z + .42) for sg in (-1, 1) for _ in range(5)], .08, 27 + i))
+            x0 = min(IN, key=lambda k: abs(k[0] - x))[0]; t = np.linspace(0, 1, 9); c = np.stack([x0 + (x - x0) * t ** 1.4 + .16 * np.sin(t * 7 + i + x * 3) * np.sin(PI * t), y0 + (yf - .12 - y0) * t, 0 * t + z + .455], -1); o.append(ribbon(c, a * (1.15 + .5 * np.sin(t * 8 + x * 5) * np.sin(PI * t)) + .03, 0 * t + .02, 'pool', .25))
+        if i: o.append(dabs([(x + g.normal(0, a + .10), yb - .62 + g.normal(0, .20), z + .43 + abs(g.normal(0, .12))) for x, a in IN for _ in range(2 + int(a * 12))], .13, 7 + i)) # 着水点の泡
+        o.append(dabs([(x + g.uniform(-a, a), yf - .13 + g.uniform(-.07, .08), z + .44) for x, a in LY[i] for _ in range(1 + int(a * 10))], .075, 17 + i)); o.append(dabs([(sg * (q / 2 - g.uniform(.0, .12)), g.uniform(yf, yb), z + .42) for sg in (-1, 1) for _ in range(5)], .08, 27 + i))
         if i < n: o += [K.box(wi - .2, .3, st, mat='rock', z=z - st).move(0, yf - .02, 0).tint(-.75), masonry(q, st + .1, 60 + i, (.32, .5), (.5, 1.2), mat='rock', pop=(.02, .16)).tint(-.52).move(0, yf - .17, z - st)]
         if i % 2 == 0: o += [(K.box(.8, .8, 1.6, .08, 'plaster') + K.dome(.5, 'onion', 1, 10, 'copper', rings=7).move(0, 0, 1.6)).move(sg * (wi / 2 + .1), yf + .4, z) for sg in (-1, 1)]
     return join(o)

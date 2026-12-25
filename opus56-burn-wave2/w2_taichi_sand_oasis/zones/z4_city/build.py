@@ -161,7 +161,7 @@ def radius_at(m, z): q = m.P[np.abs(m.P[:, 2] - z) < 3.5]; return float(np.perce
 for k, (kind, jp, sx, sd, top, yw) in enumerate(PLAN):
     x, y = view(sx + R.normal(0, 1.), sd + R.normal(0, 1.)); a = np.linspace(0, TAU, 13); rr = {'moon': 14, 'spiral': 15, 'step': 11, 'books': 11, 'aqua': 14}.get(kind, 8.5); zb = float(np.median(rz(x + rr * np.cos(a), y + rr * np.sin(a)))); m = TW.BIG[kind](top - zb, seed=k + 1); hd = lambda q: math.hypot(q[0], q[1]); pid = 'tw_' + kind + ('' if 'tw_' + kind not in Z.protos else '2'); lo, hi = m.bounds(); Hh = float(hi[2])
     parts = [doorp('大扉', 0, -rr * .85, 0, 2.6, 4.4), lampp('頂の灯', 0, 0, Hh * .86, 2.), dict(name='露台の窓', type='window', pos=(0, -radius_at(m, Hh * .5), Hh * .5), size=(1.4, 2.8, .3), interact=dict(pos=(0, -radius_at(m, Hh * .5), Hh * .5), action='open'))]
-    Z.proto(pid, m, type='tower', parts=parts, coll='cylinder'); tn = {'twist': tint(.02, 1.3, 95), 'onion': tint(.02, 1.4, 60), 'spiral': tint(.05, 1.5, 70), 'wind': tint(.05, 1.3, 60), 'lotus': tint(.03, 1.3, 60), 'build': tint(.02, 1.2, 60)}.get(kind, (1, 1, 1)); put(pid, x, y, zb, out_yaw(math.atan2(y - CY, x - CX)) + yw * .3 if kind not in ('moon',) else -math.degrees(VA) - 8, tint=tn, label=jp); kind == 'aqua' and (Z.proto('aquaw', TW.aqua_falls(top - zb, k + 1), type=None), put('aquaw', x, y, zb, out_yaw(math.atan2(y - CY, x - CX)) + yw * .3, tint=tint(.06, 1.35, 215))); disc(x, y, rr + 3); TOW[jp] = (x, y, zb, Hh, m)
+    Z.proto(pid, m, type='tower', parts=parts, coll='cylinder'); tn = {'twist': tint(.02, 1.3, 95), 'onion': tint(.02, 1.4, 60), 'spiral': tint(.05, 1.5, 70), 'wind': tint(.05, 1.3, 60), 'lotus': tint(.03, 1.3, 60), 'build': tint(.02, 1.2, 60)}.get(kind, (1, 1, 1)); put(pid, x, y, zb, out_yaw(math.atan2(y - CY, x - CX)) + yw * .3 if kind not in ('moon',) else -math.degrees(VA) - 8, tint=tn, label=jp); kind == 'aqua' and (Z.proto('aquaw', TW.aqua_falls(top - zb, k + 1), type=None), put('aquaw', x, y, zb, out_yaw(math.atan2(y - CY, x - CX)) + yw * .3, tint=tint(.08, 1.4, 210))); disc(x, y, rr + 3); TOW[jp] = (x, y, zb, Hh, m)
 print('大塔', len(TOW), f'{time.time()-t0:.1f}s')
 def link(a, b, kind, f=.55, w=3.4, zz=None):
     """塔と塔の空中の橋。低い方の塔の高さ f の所へ、両端が胴に食い込むようにかける"""
@@ -184,7 +184,7 @@ GAR = []; RUTS_ = []
 # ================================================================ 4. 水段: 頂から下まで落ちる一本の水
 prev = None
 for k in (3, 2, 1, 0):
-    phi = az2phi(CA[3 - k]); r, ru, ri = slope_fit(k, phi, .62, 7); n = f'cas{k}'; Z.proto(n, H.cascade(6.5, ru, ri, 5 if k else 7), type='water'); x, y = pol(phi, r); put(n, x, y, LEV[k] - ri, out_yaw(phi), label=f'水の段{4-k}'); Z.proto(f'casw{k}', H.cascade(6.5, ru, ri, 5 if k else 7, True), type=None); put(f'casw{k}', x, y, LEV[k] - ri, out_yaw(phi), tint=tint(.03, 1.9, 188)); strip(pol(phi, r - 4), pol(phi, r + ru + 6), 11)
+    phi = az2phi(CA[3 - k]); r, ru, ri = slope_fit(k, phi, .62, 7); n = f'cas{k}'; Z.proto(n, H.cascade(6.5, ru, ri, 5 if k else 7), type='water'); x, y = pol(phi, r); put(n, x, y, LEV[k] - ri, out_yaw(phi), label=f'水の段{4-k}'); Z.proto(f'casw{k}', H.cascade(6.5, ru, ri, 5 if k else 7, True), type=None); put(f'casw{k}', x, y, LEV[k] - ri, out_yaw(phi), tint=tint(.05, 1.75, 192)); strip(pol(phi, r - 4), pol(phi, r + ru + 6), 11)
     if prev is not None: # 町なかの水路
         q = pol(phi, r - 1); d = np.subtract(q, prev); L = float(np.hypot(*d)); Z.proto(f'ch{k}', H.channel(L), type='water'); put(f'ch{k}', *prev, LEV[k] - .1, math.degrees(math.atan2(d[1], d[0])), label=f'水路{k}'); strip(prev, q, 5)
     prev = pol(phi, r + ru + 6)

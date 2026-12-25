@@ -8,16 +8,6 @@ from zones.z3_east.parts import *
 from render.shots import sight
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 31
 Z = Zone('z3_east', seed=SEED); r = np.random.default_rng(SEED); T = Z.T; H = lambda x, y: float(T.height(x, y)); sin, cos, rad, deg = math.sin, math.cos, math.radians, math.degrees
-def _near_cuts(x, y, z, _f=T.ground.cut):
-    """build の中だけの近道: 1点ずつ高さを聞く時は、近くにある切り盛りだけを調べる（結果は同じ）"""
-    g = T.ground
-    if x.size > 64: return _f(x, y, z)
-    g.build()
-    if len(g.cuts) != getattr(g, '_n', -1): g._n = len(g.cuts); q = np.array([c[:4] + c[7:8] for c in g.cuts]).reshape(-1, 5); g._c = (q[:, 0], q[:, 1], np.hypot(q[:, 2], q[:, 3]) / 2 + q[:, 4])
-    a = g.cuts; X, Y, R_ = g._c; g.cuts = [a[k] for k in np.nonzero((X + R_ > x.min()) & (X - R_ < x.max()) & (Y + R_ > y.min()) & (Y - R_ < y.max()))[0]]
-    try: return _f(x, y, z)
-    finally: g.cuts = a
-T.ground.cut = _near_cuts
 # ---------- 置き方の道具 ----------
 def euler(R): return (deg(math.atan2(R[2, 1], R[2, 2])), deg(-math.asin(np.clip(R[2, 0], -1, 1))), deg(math.atan2(R[1, 0], R[0, 0])))
 def lay(name, x, y, yaw=0., align=1., sink=0., z=None, e=.4, pre=None, **k):
@@ -103,7 +93,6 @@ for k in range(NB + 1): x_, y_, _ = J[k]; (hump(x_ - ra.uniform(.6, 3.0), y_ + r
 TR1, TR2 = FC(6.6, -3.9), (RS_[0] - 7.6, RS_[1] - 3.0); flat = [(*FC(7.9, -3.9), 4.4, 3.0, H(*FC(7.9, -3.9)), GY, 1.6), (RS_[0], RS_[1] + .1, 6.4, 3.6, H(*RS_) - .40, -8, 5.6), (TR2[0] + .9, TR2[1] + .55, 3.4, 2.4, H(TR2[0] + .9, TR2[1] + .55) - .20, 31.4, 3.6)]
 for q_ in SAND: Z.heap(*q_)
 for x_, y_, w_, d_, z_, a_, f_ in flat: Z.cut(x_, y_, w_, d_, z_, a_, f_, True)
-for x_, y_, w_, d_, z_, f_ in ((27.9, 42.4, 3.0, 5.0, 2.02, 2.6), (30.0, 34.0, 2.4, 3.6, 1.72, 1.8)): Z.cut(x_, y_, w_, d_, z_, 0, f_)   # 宿の西の細い道: 隊商の通る幅だけ、寄せた砂の急な縁をならす
 for i in range(8): Z.cut(WS[0] - (i + .5) * .46, WS[1], .46, 4.3, wz + .03 - .165 * i - .2, 0, .3)
 Z.cut(*L2W(0, I['D'] / 2), I['W'] - .8, I['D'] - .8, ZF - .15, GY, .4); print('地面への書き込み', {k: len(v) for k, v in T.ground.z['z3_east'].items()})
 # ---------- 人・らくだの原型 ----------

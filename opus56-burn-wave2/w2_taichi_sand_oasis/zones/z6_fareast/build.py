@@ -21,15 +21,15 @@ FOLK = dict(p_staff=('walk', 'cloth_cream', 'cloth_teal', dict(seed=1, woman=Fal
 for n, (ps, a, b, k) in FOLK.items(): P(n, person(ps, a, b, **k), 'character')
 for n, a in dict(c_walk=('walk', 1), c_walk2=('walk', 2), c_sit=('sit', 3), c_drink=('drink', 4)).items(): P(n, camel(*a), 'character')
 P('goat', goat(0), 'character'); P('sheep', sheep(0), 'character'); P('sheep_g', sheep(1, True), 'character'); P('goat_g', goat(1, True), 'character')
-FEET = {}
+FEET, SOLE = {}, {}
 def feet(n):
     """獣の四つの足の裏（原型の座標）"""
     if n not in FEET:
-        P_ = Z.protos[n]['mesh'].P; q = P_[P_[:, 2] < P_[:, 2].min() + .22]; my = (q[:, 1].min() + q[:, 1].max()) / 2; k = [q[((q[:, 0] > 0) == a) & ((q[:, 1] > my) == b)] for a in (0, 1) for b in (0, 1)]; hx = float(np.mean([np.abs(p[:, 0]).mean() for p in k if len(p)])); y0, y1 = [float(np.mean([p[:, 1].mean() for p in k[j::2] if len(p)])) for j in (0, 1)]; FEET[n] = np.array([[a * hx, b, 0.] for a in (-1, 1) for b in (y0, y1)])
+        P_ = Z.protos[n]['mesh'].P; q = P_[P_[:, 2] < P_[:, 2].min() + .22]; my = (q[:, 1].min() + q[:, 1].max()) / 2; k = [q[((q[:, 0] > 0) == a) & ((q[:, 1] > my) == b)] for a in (0, 1) for b in (0, 1)]; hx = float(np.mean([np.abs(p[:, 0]).mean() for p in k if len(p)])); y0, y1 = [float(np.mean([p[:, 1].mean() for p in k[j::2] if len(p)])) for j in (0, 1)]; FEET[n] = np.array([[a * hx, b, 0.] for a in (-1, 1) for b in (y0, y1)]); SOLE[n] = np.array([p[p[:, 2] < p[:, 2].min() + .03].mean(0) for p in k if len(p) and p[:, 2].min() < P_[:, 2].min() + .06])
     return FEET[n]
 def stand(n, x, y, yaw, s):
     """斜面に合わせた傾き。戻り値 (高さ, rx, ry, 足裏のずれ, 傾き)"""
-    q = feet(n) * s; a, b = rotv(q[:, 0], q[:, 1], yaw); h = Z.h(x + a, y + b) - q[:, 2]; c, *_ = np.linalg.lstsq(np.c_[np.ones(len(q)), q[:, :2]], h, rcond=None); return float(c[0]), math.degrees(math.atan(c[2])), -math.degrees(math.atan(c[1])), float(np.abs(np.c_[np.ones(len(q)), q[:, :2]] @ c - h).max()), math.degrees(math.atan(math.hypot(c[1], c[2])))
+    q = feet(n) * s; a, b = rotv(q[:, 0], q[:, 1], yaw); h = Z.h(x + a, y + b) - q[:, 2]; c, *_ = np.linalg.lstsq(np.c_[np.ones(len(q)), q[:, :2]], h, rcond=None); return float(c[0]), math.degrees(math.atan(c[2])), -math.degrees(math.atan(c[1])), (lambda p: (lambda g: float(np.abs(p[:, 2] + c[0] - .012 + p[:, :2] @ c[1:] - g).max()))(Z.h(*np.add((x, y), np.stack(rotv(p[:, 0], p[:, 1], yaw), -1)).T)))(SOLE[n] * s), math.degrees(math.atan(math.hypot(c[1], c[2])))
 def who(n, x, y, z=None, yaw=0., s=1., tn=True, roam=9.):
     s *= r.uniform(.96, 1.05); k = dict(scale=s, tint=hue(.05, .5) if tn else (1, 1, 1), interact=dict(pos=(0, -1., 1.), action='pet' if n[0] in 'cg' else 'greet'))
     if n[:2] == 'c_' or n[:4] in ('goat', 'shee'):
@@ -38,7 +38,7 @@ def who(n, x, y, z=None, yaw=0., s=1., tn=True, roam=9.):
         for i in range(60 if roam else 1):
             d = roam * math.sqrt(i / 60); a = i * 2.4; X, Y = x + d * math.cos(a), y + d * math.sin(a); yw = yaw + (0 if i % 3 == 0 else g.uniform(-60, 60) * (.2 if roam < 4 else 1)) * (i > 0)
             if i and any((X - q[0]) ** 2 + (Y - q[1]) ** 2 < (q[2] + .5) ** 2 and (abs(q[0] - x) + abs(q[1] - y)) > .02 for q in occ): continue
-            q = stand(n, X, Y, yw, s); sc = max(q[3] - .04, 0) * 30 + max(q[4] - lim, 0) + d * .02
+            q = stand(n, X, Y, yw, s); sc = max(q[3] - .055, 0) * 60 + max(q[4] - lim, 0) + d * .02
             if best is None or sc < best[0]: best = (sc, X, Y, yw, q)
             if best[0] < .02 + d * .02: break
         _, x, y, yaw, q = best; Z.put(n, x, y, z=q[0] - .012, rot=(q[1], q[2], yaw), **k); return
@@ -64,7 +64,7 @@ def caravan(p, s0, n, gap=5.2, people=3, area=None):
     for i in range(n + 1):
         s = s0 - i * gap; a, b = at(s), at(s + 2.); yw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 90
         if i == 0: who('p_lead', a[0], a[1], yaw=yw); continue
-        who(['c_walk', 'c_walk2'][i % 2], a[0], a[1], yaw=yw + r.normal(0, 4), roam=3.)
+        who(['c_walk', 'c_walk2'][i % 2], a[0], a[1], yaw=yw + r.normal(0, 4), roam=3.5)
         if i % 2 == 0 and k < people: ox, oy = rotv(1.6 * (-1) ** k, .6, yw); who(['p_staff', 'p_walk', 'p_jar'][k % 3], a[0] + ox, a[1] + oy, yaw=yw); k += 1
     return at(s0 - n * gap / 2)
 # ================= a: 砂に座礁した帆船 =================

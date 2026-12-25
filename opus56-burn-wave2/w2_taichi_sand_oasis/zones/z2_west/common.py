@@ -15,7 +15,7 @@ def cut(x, y, w, d, z, yaw=0., fade=1., level=False): NEW['cut'].append([round(f
 def heap(x, y, rx, ry, h, yaw=0.): NEW['heap'].append([round(float(q), 2) for q in (x, y, max(rx, 2.6 * h), max(ry, 2.6 * h), h, yaw)])
 def dune(x, y, L, w, h, yaw=196.):
     """風下（yaw）へ尾を引く吹きだまり。砂の面そのものを盛り上げる（中心の山と、風下の低い尾）"""
-    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); sl = min(.45, math.hypot(H(x + 2, y) - H(x - 2, y), H(x, y + 2) - H(x, y - 2)) / 4); h *= 1 - .9 * sl; L *= 1 + .8 * sl; w *= 1 + .8 * sl; heap(x + c * L * .10, y + s * L * .10, L * .56, w * .66, h, yaw); heap(x + c * L * .62, y + s * L * .62, L * .60, w * .46, h * .34, yaw)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); heap(x + c * L * .10, y + s * L * .10, L * .56, w * .66, h, yaw); heap(x + c * L * .62, y + s * L * .62, L * .60, w * .46, h * .34, yaw)
 def bank_up(x, y, along, L, h):
     """壁の線に沿って寄せた吹きだまり。along=壁の向き（度）"""
     heap(x, y, L * .5, max(1.7, 3.4 * h), h, along); a = math.radians(along); heap(x + .42 * L * math.cos(a), y + .42 * L * math.sin(a), L * .38, max(1.5, 3. * h), h * .45, along)

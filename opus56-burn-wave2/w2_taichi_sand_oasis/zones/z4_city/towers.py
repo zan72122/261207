@@ -184,6 +184,9 @@ def t_aqua(H=44, seed=19):
 def aqua_falls(H=44, seed=19):
     """水の塔の落ちる水だけ（色を変えられるよう別の原型）: 1か所につき4筋ほど、下へ細って切れ切れに散る"""
     z = 26 * H / 44.; o = []
-    for i in range(4): g = np.random.default_rng(seed + i); L = [(x + g.uniform(-.08, .08), a) for x, a in zip((-.82, -.30, .22, .80)[:4 - i % 2], g.permutation([.24, .11, .17, .08]))]; o.append((falls(2.2, z - 2.55, 2.7, seed + i, L, 'ceramic_cream', 0., .55) + dabs([(g.normal(0, .8), -.02 + g.normal(0, .08), .02) for _ in range(12)], .13, i, 'salt') + dabs([(g.normal(0, .7), -2.9 + g.normal(0, .55), -(z - 2.5)) for _ in range(26)], .26, i + 9, 'salt')).move(0, -9.5, z + 3.75).rot('z', 90 * i + 22))
+    for i in range(4):
+        g = np.random.default_rng(seed + i); L = [(x + g.uniform(-.07, .07), a) for x, a in zip((-.95, -.80, -.38, -.24, .20, .34, .88)[:7 - i % 2], g.permutation([.17, .05, .11, .04, .13, .06, .08]))]
+        D_ = [(g.normal(0, .5), -2.7 * v ** .55 + g.normal(0, .16), -(z - 2.6) * v ** 1.6) for v in g.uniform(.45, .98, 34)]  # 散る水玉
+        o.append((falls(2.2, z - 2.55, 2.7, seed + i, L, 'salt', 0., .5) + dabs([(x + g.normal(0, a), -.04 + g.normal(0, .08), .02) for x, a in L for _ in range(3)], .10, i) + dabs(D_, .055, i + 4) + dabs([(g.normal(0, .55), -2.75 + g.normal(0, .42), -(z - 2.5) + abs(g.normal(0, .15))) for _ in range(46)], .15, i + 9)).move(0, -9.5, z + 3.75).rot('z', 90 * i + 22))
     return join(o)
 BIG = dict(moon=t_moon, star=t_star, onion=t_onion, spiral=t_spiral, wind=t_wind, pierced=t_pierced, twinA=t_twinA, twinB=t_twinB, twist=t_twist, step=t_step, lotus=t_lotus, bell=t_bell, astro=t_astro, build=t_build, beacon=t_beacon, pigeon=t_pigeon, books=t_books, glass=t_glass, aqua=t_aqua)
