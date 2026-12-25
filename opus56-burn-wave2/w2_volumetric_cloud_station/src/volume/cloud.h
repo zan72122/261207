@@ -19,7 +19,7 @@ inline V4f h2v(const H4&h){__m128 f=_mm_cvtph_ps(_mm_loadl_epi64((const __m128i*
 inline H4 v2h(V4f v){H4 h;_mm_storel_epi64((__m128i*)&h,_mm_cvtps_ph(_mm_loadu_ps(&v.x),0));return h;}
 struct Puff{V3 c;float r;float a;}; // 蒸気の塊(中心・半径・濃さ)
 struct WakeCell{int16_t o[3];int16_t e;}; // 逆流写像の変位 ψ(x)-x（1/256 m）と蒸発量 e（1/4096）
-struct CloudParams{ float sigma=.19f; float A0=40,A05=25,A1=19,A2=6.6f,A3=2.1f,A4=.68f; float L0=640,L0b=397,L05=283,L1=168,L2=47,L3=12.1f,L4=3.4f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
+struct CloudParams{ float sigma=.19f; float A0=40,A05=25,A1=19,A2=6.6f,A3=2.9f,A4=.90f; float L0=640,L0b=397,L05=283,L1=168,L2=47,L3=12.1f,L4=3.4f; float g1=.83f,g2=-.18f,wf=.82f; int orders=10; float msGain=1; float dispMax=66; };
 struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; NoiseTex bil,per;
   Grid3<int16_t> far,near; // 基底の符号つき距離 [1/16 m] 正=雲の中
   std::vector<float> top2,thk2,puf2,trk2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
@@ -31,7 +31,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; 
   void buildWake(const std::string&cache); void buildPuffs();
   void solveLight(const std::vector<Light>&L,const std::string&cache);
   float map2(const std::vector<float>&m,float x,float z)const{float X=clampf((x-x2)/c2,0,n2-1.001f),Z=clampf((z-x2)/c2,0,n2-1.001f);int i=(int)X,j=(int)Z;float u=X-i,v=Z-j;const float*q=&m[(size_t)j*n2+i];return(q[0]*(1-u)+q[1]*u)*(1-v)+(q[n2]*(1-u)+q[n2+1]*u)*v;}
-  float base(V3 p)const{auto c=[](int16_t v){return v*(1/16.f);};if(near.in(p)&&p.y<near.lo.y+(near.ny-1)*near.cell.y&&p.y>near.lo.y)return near.tri(p,c);if(far.in(p))return far.tri(p,c);float t=map2(top2,p.x,p.z),h=map2(thk2,p.x,p.z)*.5f;return h-std::fabs(p.y-(t-h));}
+  float base(V3 p)const{auto c=[](int16_t v){return v*(1/16.f);};if(near.in(p)&&p.y<near.lo.y+(near.ny-1)*near.cell.y&&p.y>near.lo.y){float a=near.tri(p,c);float yt=near.lo.y+(near.ny-1)*near.cell.y;float ex=std::min(std::min(p.x-near.lo.x,near.lo.x+(near.nx-1)*near.cell.x-p.x),std::min(p.z-near.lo.z,near.lo.z+(near.nz-1)*near.cell.z-p.z));float k=std::max(smooth(yt-56,yt-4,p.y),1-smooth(4,90,ex)); /*格子の切り替えが水平な切れ込みにならないよう、上端と外周で遠景格子へ混ぜる*/return k>0?lerp(a,far.tri(p,c),k):a;}if(far.in(p))return far.tri(p,c);float t=map2(top2,p.x,p.z),h=map2(thk2,p.x,p.z)*.5f;return h-std::fabs(p.y-(t-h));}
   // D: 表面からの深さ(m, 正=中)。skip: D<0 のとき安全に進める距離の目安
   float D(V3 p,float fp,float&skip)const;
   std::vector<Spray> sprays;struct SprayG{Box3 bb;std::vector<Box3> b;std::vector<int> i;};std::vector<SprayG> sprayG;void setSprays(const std::vector<Spray>&s);float spray(V3 p,float&skip)const;float dens(V3 p,float fp,float&skip)const; float dens(V3 p,float fp)const{float s;return dens(p,fp,s);} // 消散係数 1/m（雲＋蒸気＋漂う霧）

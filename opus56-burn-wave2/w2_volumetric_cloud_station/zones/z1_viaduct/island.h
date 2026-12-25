@@ -42,10 +42,10 @@ inline IslKit islKit(Ctx&C){IslKit K;
   return K;}
 // 縁と崖の飾り: put(種類,配置)。側面の実際の位置 I.side() に座らせる
 template<class F>inline void rimDress(const Isl&I,Rng&R,float scale,F put){float per=TAU*(I.rx+I.rz)*.5f;int n=(int)(per/(.30f*scale));auto fr=[&](float a,float u,float in){V3 p=I.side(a,u);return T(p-V3(cosf(a),0,sinf(a))*in)*Ry(PI/2-a+R.g()*.3f);};
-  for(int i=0;i<n;i++){float a=TAU*(i+R.r(-.4f,.4f))/n;put(0,fr(a,R.r(0,.05f),.12f*scale)*Sc(scale*R.r(.8f,1.7f)));}
+  for(int i=0;i<n;i++){float a=TAU*(i+R.r(-.4f,.4f))/n;put(0,fr(a,R.r(0,.05f),.12f*scale)*Sc(scale*R.r(.8f,1.7f)));if(i%2==0)put(0,fr(a,0,(.30f+.25f*R.u())*scale)*Sc(scale*R.r(.7f,1.2f))); /*芝の縁そのものからも垂らし、裸の帯を残さない*/}
   for(int i=0;i<n/5;i++){float a=R.u()*TAU;if(gnoise2(cosf(a)*3+I.sd%13,sinf(a)*3,9)<-.05f)continue;put(2,fr(a,R.r(0,.04f),.04f)*Sc(scale*R.r(.7f,1.7f)));}
   for(int i=0;i<n;i++){float a=R.u()*TAU,u=.05f+.60f*powf(R.u(),1.5f);if(gnoise2(a*4,u*9+I.sd%17,5)<-.1f)continue;put(1,fr(a,u,.04f*scale)*Rx(R.r(.5f,1.3f))*Sc(scale*R.r(.6f,1.7f)));}
-  for(int i=0;i<n/4;i++){float a=R.u()*TAU,u=.04f+.45f*powf(R.u(),1.4f);put(R.p(.7f)?3:4,fr(a,u,.05f*scale)*Sc(scale*R.r(.5f,1.3f)));}}
+  for(int i=0;i<n/4;i++){float a=R.u()*TAU,u=.04f+.45f*powf(R.u(),1.4f);put(3,fr(a,u,.12f*scale)*Sc(scale*R.r(.5f,1.2f)));}}
 struct Cover{int pines=6,trees=2,rocks=10,tufts=260,flowers=20,roots=44,bushes=6;float hmin=5,hmax=10;float lean=0;V3 leanDir{0,0,-1};};
 inline void dressIsland(const Isl&I,const IslKit&K,const Cover&V,const char*base){Ctx&C=I.C;Scene&S=C.S;Rng R=C.R.fork(I.sd);const Props&P=props(S);std::string b=base;
   auto pick=[&](float mar,V2&o){for(int k=0;k<40;k++){float x=R.r(-I.rx,I.rx)*1.1f,z=R.r(-I.rz,I.rz)*1.1f;if(I.ok(x,z,mar)){o={x,z};return true;}}return false;};

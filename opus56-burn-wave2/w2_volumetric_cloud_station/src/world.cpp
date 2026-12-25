@@ -58,6 +58,7 @@ float World::deckThick(float x,float z)const{ float th=112+52*gnoise2(x/1700,z/1
   e=ellipse(wx,wz,{280,350},-50,210,105);g=std::max(g,1-smooth(.6f,1.15f,e));
   float f1,f2;uint32_t id;worley2(wx/1500+.4f,wz/1500,seed+19,f1,f2,id);float open=h2f(hash32(id+5));if(open<.62f){float R=.17f+.16f*h2f(id);float gg=1-smooth(R*.7f,R*1.35f,f1);g=std::max(g,gg);} 
   float cov=gnoise2(wx/2400,wz/2400,seed+20);g=std::max(g,smooth(.34f,.52f,cov));
+  if(g>.01f&&sqr(x+228)+sqr(z+548)>sqr(760)&&sqr(x-60)+sqr(z-100)>sqr(620)){float tm=terrainH(x,z);for(int k=0;k<6;k++)tm=std::max(tm,terrainH(x+230*cosf(k*TAU/6),z+230*sinf(k*TAU/6)));g*=1-smooth(-790,-640,tm);} /*散らばる窓は谷の上だけに開け、山裾の急斜面の上では雲で閉じる*/
   float dist=1e9;if(x*x+z*z<sqr(4500)){float s=track->nearest({x,0,z},&dist);float along=s-sStation;if(along>20){float w=lerp(23,28,smooth(300,900,along));g*=smooth(w*.7f,w*1.9f,dist);} float ds=sqrtf(x*x+sqr(z+3));g*=smooth(18,44,ds);} 
   float hT=terrainH(x,z);g*=1-smooth(-330,-120,hT);
   return lerp(th,-90.f,g); }

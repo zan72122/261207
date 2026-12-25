@@ -32,9 +32,9 @@ void CloudField::buildWake(const std::string&key){ const Spline&tr=*W->track;flo
     // 移流: 速度・蒸発量・逆流写像の変位 δ=ψ-x  （δ(x)=δ(x-uΔt) - uΔt）
     parFor(nz,[&](int z){for(int x=0;x<nx;x++)for(int y=0;y<ny;y++){size_t i=id(x,y,z);V3 v=u[i];float m=len(v);if(m>22)v=v*(22/m);V3 g=V3(x,y,z)-v*(dt/h);u2[i]=smp(u,g);e2[i]=smp(e,g);V3 q=smp(dl,g)-v*dt;q=q*(1-dt/42.f);float ql=len(q);if(ql>46)q=q*(46/ql);dl2[i]=q;}},2);std::swap(u,u2);std::swap(e,e2);std::swap(dl,dl2);} 
   // 溝が閉じる過程: 流体解の蒸発量 e は格子拡散で早く薄まるので、溝の輪郭だけは経過時間 t=(弧長-尾)/速度 の閉じた式で保つ。
-  // 幅 W(t): 先頭から開き、尾の約1.6秒後に最大、Tc 秒で閉じる。底は時間とともに湧き上がる。縁は左右交互の渦放出で波打ち、外側に跳ね上げの峰が立つ。
-  const float Tc=25;parFor(nz,[&](int z){for(int x=0;x<nx;x++)for(int y=0;y<ny;y++){size_t i=id(x,y,z);float s=cs[i],l=cl[i],a=std::fabs(l),H=cv[i];float sg=l>=0?1:-1;float th=(s-s0)/vT,tt=(s-s0-LT)/vT;if(th<-.5f||tt>Tc)continue;
-      float open=smooth(-.5f,9.9f,th),cl0=tt>1.6f?powf(1-(tt-1.6f)/(Tc-1.6f),.62f):1;float ph=TAU*(s-s0)/41+(sg>0?PI:0);float grow=smooth(0,9,tt);
+  // 幅 W(t): 先頭から開き、尾の約0.6秒後に最大、Tc 秒で閉じる。底は時間とともに湧き上がる。縁は左右交互の渦放出で波打ち、外側に跳ね上げの峰が立つ。
+  const float Tc=7.5f;parFor(nz,[&](int z){for(int x=0;x<nx;x++)for(int y=0;y<ny;y++){size_t i=id(x,y,z);float s=cs[i],l=cl[i],a=std::fabs(l),H=cv[i];float sg=l>=0?1:-1;float th=(s-s0)/vT,tt=(s-s0-LT)/vT;if(e[i]>0)e[i]*=1-smooth(Tc*.45f,Tc,tt); /*閉じた後は流体側の薄まりも残さない*/if(th<-.5f||tt>Tc)continue;
+      float open=smooth(-.5f,9.9f,th),cl0=tt>.6f?powf(1-(tt-.6f)/(Tc-.6f),.62f):1;float ph=TAU*(s-s0)/41+(sg>0?PI:0);float grow=smooth(0,5,tt);
       float W=lerp(5.6f,17.5f,open)*cl0;float lean=sat((H+13)/17);float hw=W*(.50f+.50f*lean)*(1+.30f*grow*sinf(ph-a*.07f));float flo=-14+15.5f*powf(sat(tt/Tc),1.35f);float right=sg>0?smooth(270,320,s-W_station):1;
       float g=smooth(hw+3.5f,hw-3.5f,a)*smooth(flo-4,flo+3,H)*smooth(16,9,H);float amp=tt<0?1.f:1.05f;float ev=std::max(e[i],g*amp);
       float c0=hw+6.5f+3*open;float lip=std::max(0.f,1-sqr((a-c0)/7.5f))*smooth(-14,-5,H)*smooth(0,3,th)*(tt>0?expf(-tt/15):1)*(.62f+.46f*sinf(ph*1.0f-a*.16f+.8f))*right;ev-=.46f*lip*(1-g);e[i]=clampf(ev,-.5f,1.1f);}},2);
