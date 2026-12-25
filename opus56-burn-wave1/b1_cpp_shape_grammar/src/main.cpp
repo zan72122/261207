@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <sstream>
 // main.cpp — world derivation (terrain -> erosion -> terraces -> structures -> dressing), plug-ins, CLI
 #include <malloc.h>
@@ -40,6 +41,7 @@ int main(int argc,char**argv){now();setvbuf(stdout,nullptr,_IOLBF,0);std::string
     else{printf("unknown option %s\n",a.c_str());return 1;}}
   mkdir("cache",0755);registerPalette();for(auto&p:plugs){void*h=dlopen(p[0]=='/'?p.c_str():("./"+p).c_str(),RTLD_NOW|RTLD_GLOBAL);if(!h){printf("plug-in: %s\n",dlerror());return 1;}}
   auto sh=shots();Shot S0;if(camSet){S0.c.pos={cv[0],cv[1],cv[2]};S0.c.at={cv[3],cv[4],cv[5]};S0.c.fov=cv.size()>6?cv[6]:45;S0.c.w=1600;S0.c.h=1000;S0.c.exposure=.80f;}else{if(!sh.count(shot)){printf("no shot %s\n",shot.c_str());return 1;}S0=sh[shot];}cam=S0.c;if(resSet){cam.w=rw;cam.h=rh;}if(ex>0)cam.exposure=ex;if(!dof)cam.aperture=0;if(ap>=0){cam.aperture=ap;}
+  {auto dir=std::filesystem::path(o.out).parent_path();std::error_code ec;if(!dir.empty())std::filesystem::create_directories(dir,ec);} // a fresh checkout has no output folder yet
   if(post){postProcess(o.out,cam.exposure,o.bloom,o.out+".png");return 0;}
   Scene S;Terrain T;T.init((uint32_t)(seed*2654435761ull>>7));sg::Grammar G(S,T,seed);
   bool ok=true;for(auto&f:ls(lib,".sg"))ok&=G.load(lib+"/"+f,"lib",true);if(!noR)for(auto&d:ls(root,""))if(only.empty()||d=="R0_world"||(","+only+",").find(","+d+",")!=std::string::npos)for(auto&f:ls(root+"/"+d,".sg"))ok&=G.load(root+"/"+d+"/"+f,d);for(auto&f:extra)ok&=G.load(f,"extra");if(!ok)return 2;for(auto&q:sets){size_t e=q.find('=');int hit=0;if(e!=std::string::npos)for(auto&m:G.mods)for(auto&c:m->consts)if(sg::str(c.first)==q.substr(0,e)){c.second=sg::Val((float)atof(q.c_str()+e+1));hit++;}if(!hit){printf("--set %s: no such const\n",q.c_str());return 1;}}G.link();if(G.err)return 2;
