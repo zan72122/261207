@@ -57,7 +57,7 @@ float sunDyn(vec3 p,vec3 n){return pcf(tShadD,uShadD,p+n*.012,1.6);}
 // the light that wells up out of the open clam
 // the light of the open clam, and in the festival that of the shining column of pearls over it: a line of light, seen in the picture
 vec3 clamLight(vec3 p,vec3 n,float wrap){vec3 d=uClamL.xyz-p;float r2=dot(d,d);vec3 o=${lc(.045, 72, 1)}*uClamL.w*max(0.,(dot(n,d)/sqrt(r2)+wrap)/(1.+wrap))/(r2+1.2);
- if(uFest>.002){vec3 e=vec3(uClamL.x,clamp(p.y,1.,5.2),uClamL.z)-p;float r=length(e)+1e-3;o+=${lc(.045, 72, 1)}*uFest*6.*max(0.,(dot(n,e)/r+wrap)/(1.+wrap))/(1.4+r+.22*r*r);}return o;}
+ if(uFest>.002){vec3 e=vec3(uClamL.x,clamp(p.y,1.,5.2),uClamL.z)-p;float r=length(e)+1e-3;o+=${lc(.045, 72, 1)}*uFest*4.*max(0.,(dot(n,e)/r+wrap)/(1.+wrap))/(1.4+r+.22*r*r);}return o;}
 vec3 film(vec3 c,float k,float fs,float co,float ph){float am=k*(.018+.075*smoothstep(.05,.9,1.-co));ph+=fs*(1.-co);float L=pow(max(lum(c),1e-4),.667)*3.*am;return max(c+L*(cos(ph)*vec3(1.9442,-.7477,-.0802)+sin(ph)*vec3(.7927,.0005,-2.1613)),vec3(.002));}
 float fres(float nv){float x=1.-nv;float y=x*x;return .04+.96*y*y*x;}
 // what a shiny thing sees: in the pavilion the picture taken there, outside the open water above and the lit sand below
@@ -109,7 +109,7 @@ void main(){if(uPick>.5){oC=vec4(idCol(vId+1),1.);return;}if(uMirror>.5&&vW.y<.0
  float nv=sat(dot(n,V));if(m1.z>0.)c=film(c,m1.z,m1.w,nv,vPh);
  float ns=dot(n,uSun);float vis=0.;float ins=inS(vW);if(ins<1.)vis=sunBay(vW,ng,vL.w);if(ins>0.)vis=mix(vis,(uMirror>.5?pcf(tShadS,uShadS,vW+ng*.03,3.):soft(vW+ng*(.014+.016*(1.-sat(dot(ng,uSun)))),ng)),ins);if(vis>.01&&ins>0.)vis*=sunDyn(vW,ng);
  vec3 sun=vec3(0.);float fl=1.;if(vis>.004){fl=sunFlag(vW,ng);float wr=m6.x>.5?.25:0.;sun=SUNE*max(0.,(ns+wr)/(1.+wr))*vis*fl;if(m6.x>.5)sun+=SUNE*max(0.,-ns)*vis*fl*.25;}
- vec3 E=vL.rgb+clamLight(vW,n,.2);float fz=festAt(vW);if(fz>0.)E+=${lc(.095, 66, 1)}*lampPart(vL.rgb)*fz*1.1;float oc=clamp(lum(vL.rgb)/(lum(irrAt(vW,ng))+.03),.10,1.15);vec3 R=reflect(-V,n);
+ vec3 E=vL.rgb+clamLight(vW,n,.2);float fz=festAt(vW);if(fz>0.)E+=${lc(.095, 66, 1)}*lampPart(vL.rgb)*fz*.75;float oc=clamp(lum(vL.rgb)/(lum(irrAt(vW,ng))+.03),.10,1.15);vec3 R=reflect(-V,n);
  vec3 o=c*(1.-m0.w)*(E+sun)/PI;
  if(m0.w>.01){vec3 er=mirrorOf(vW,R,1.5+ro*7.);o+=c*m0.w*(er*oc*1.25+sunSpec(n,V,max(ro,.22))*vis*fl*6.+E*.06);}
  float coat=max(m1.x,.35*(1.-ro));if(coat>.02){float F=fres(nv);vec3 er=mirrorOf(vW,R,m1.y*9.+.6);o=o*(1.-F*coat)+coat*(er*oc*F+sunSpec(n,V,max(.12,m1.y))*vis*fl);}
@@ -124,7 +124,7 @@ void main(){if(uPick>.5){oC=vec4(idCol(vId+1),1.);return;}
  vec4 m0=texelFetch(tMat,ivec2(0,vMt),0),m1=texelFetch(tMat,ivec2(1,vMt),0),m6=texelFetch(tMat,ivec2(6,vMt),0);vec3 V=normalize(cameraPosition-vW),n=normalize(vN),ng=n;float dist=length(cameraPosition-vW);vec3 c=vC;float idr=h1(float(vId)+3.);
  bool gold=m0.w>.5;if(!gold){vec3 q=vW*.8+vec3(idr*7.3,0.,idr*3.1);vec4 a=n4(q*.7+3.);vec3 w=q+a.xyz*1.1;float nn=n4(w).x*1.5;float px=fwidth(nn);float v=pow(1.-min(1.,abs(nn)),9.)*.8*(1.-smoothstep(.2,1.,px))+.25*sat(.5+n4(w*.4+9.).y);c=mix(uBase[int(m6.y+.5)],uBase2[int(m6.y+.5)],sat(v));c*=1.+.05*(idr-.5)+.04*a.w;if(m1.z>0.){float w=max(fwidth(vW.x),fwidth(vW.z))*14.;float k=1.-smoothstep(.25,1.1,w);vec3 vv=vor(vW.xz*14.);float ph=idr*9.+dot(vW.xz,vec2(.9,.7))+k*(vv.z*4.2+1.2*sin(uTime*.5+vv.z*30.));vec3 pk=film(mix(c,${ok(.86, .035, 350)},.55),.85,6.,sat(dot(n,V)),ph);c=mix(c,pk*(1.+k*.22*(vv.z-.5)),.50);}}
  vec2 uv=vec2((vW.x+7.2)/14.4,(vW.z+12.5)/25.);vec3 fl=texture(tFloorL,uv).rgb;vec3 amb=n.y>.5?fl*fl*16.:vL.rgb;if(vW.y<-.004)amb*=.72;vec2 hd=vW.xz-uHero.xy;amb*=1.-.62*exp(-dot(hd,hd)*1.6)*uHero.w;
- float vis=soft(vW+ng*.010,ng)*sunDyn(vW,ng);float ff=sunFlag(vW,ng);vec3 sun=SUNE*max(0.,dot(n,uSun))*vis*ff;vec3 E=amb+clamLight(vW,n,.1);E+=${lc(.095, 66, 1)}*lampPart(amb)*festAt(vW)*.8;
+ float vis=soft(vW+ng*.010,ng)*sunDyn(vW,ng);float ff=sunFlag(vW,ng);vec3 sun=SUNE*max(0.,dot(n,uSun))*vis*ff;vec3 E=amb+clamLight(vW,n,.1);E+=${lc(.095, 66, 1)}*lampPart(amb)*festAt(vW)*.45;
  vec4 g=n4(vW*3.1),g2=n4(vW*vec3(11.,1.,11.));vec3 nn=normalize(n+vec3(g.x*.0045+g2.x*.002,0.,g.y*.0045+g2.y*.002));float nv=sat(dot(nn,V));vec3 R=reflect(-V,nn);float lod=1.2+m1.y*14.;
  vec3 mir=envT(R,lod*.6),mib=mir;if(uReflK>0.&&vW.y>.0){vec2 s=gl_FragCoord.xy/uRes+nn.xz*vec2(.9,-.9)*1.2;mir=mix(mir,textureLod(tRefl,s,.4+m1.y*10.*sat(dist*.12)).rgb,uReflK);mib=mix(mib,mix(textureLod(tRefl,s,2.2).rgb,textureLod(tRefl,s,3.4).rgb,.4),uReflK);}
  float F0=.04+.96*pow(1.-nv,5.),kd=vW.y<-.004?.35:1.,Fc=gold?0.:.8*F0*kd,Fb=gold?0.:F0*(1.-Fc)*kd,F=min(.95,Fc+Fb); // the clear coat and the polished stone under it, as in the path tracer

@@ -41,7 +41,7 @@ LOOSE = ('bread_loaf', 'tea_cup', 'cafe_stool', 'flower_pail', 'cargo', 'pebble'
 NAMES = {'nursery': 'pearl_cradle', 'round_tree': 'coral_tree', 'mooring_rope': 'mooring_rope'}
 # the place a thing belongs to: what the place is for can be read from the list as well as from the picture
 def place(p): x, z = p[0], p[2]; return 'pavilion' if abs(x) < 10 and z > -19.2 else 'palace' if z < -92 and abs(x) < 32 else 'town' if -43 < x < -7 and -70 < z < -30 else 'harbor' if 8 < x < 45 and -66 < z < -27 else 'way' if abs(x) < 4 and -93 < z else 'sea'
-def clean(b): b = re.sub(r'^bake:(G\d_[a-z]+:)?', '', b); b = re.sub(r'g_.*$|[\d.].*$', '', b).strip('_') or b; return NAMES.get(b, b)
+def clean(b): b = re.sub(r'^bake:(G\d_[a-z]+:)?', '', b); b = re.sub(r'^e\d_', '', b); b = re.sub(r'g_.*$|[\d.].*$', '', b).strip('_') or b; return NAMES.get(b, b)
 PLANT = ('round_tree', 'coral_hedge', 'seagrass', 'fan', 'anemone', 'lettuce', 'staghorn', 'tuft', 'table', 'softtree', 'brain', 'hedge', 'kelp', 'Bommie', 'tubes', 'whip', 'wisteria', 'ivy', 'tubeworms', 'staghorn')
 E = []; cnt = collections.Counter(); thing = np.zeros((len(TH), 4)); KIND = collections.Counter()
 for t in TH:
