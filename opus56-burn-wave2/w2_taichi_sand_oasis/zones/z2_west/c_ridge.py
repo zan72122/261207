@@ -15,14 +15,14 @@ def tower():
     o += [K.cloth('banner', .7, .5, 2.6, m, .014, b % 3).scale(1, -1, 1).move(0, -1.62, VH + 2.35).rot('z', 90 * b + 45) for b, m in ((1, 'cloth_red'), (3, 'cloth_saffron'))]
     return K.join(o)
 P('watchtower', tower, 'tower', coll='cylinder', parts=[dict(name='beacon', type='lamp', pos=(0, 0, 13.7), size=(.5, .5, .8), interact=dict(pos=(0, -.9, 14.2), action='light')), dict(name='door', type='door', pos=(DR * math.cos(math.radians(DA)), DR * math.sin(math.radians(DA)), 1.1), size=(1.15, 2.15, .4), yaw=DA + 90, movable=dict(kind='door', axis_pos=(DR * math.cos(math.radians(DA)) - .5, DR * math.sin(math.radians(DA)) - .28, 0), axis_dir=(0, 0, 1), angle_deg=90), interact=dict(pos=((DR + 1.) * math.cos(math.radians(DA)), (DR + 1.) * math.sin(math.radians(DA)), 1.), action='open'))])
-VZ = Z.put('watchtower', VX, VY, yaw=VYAW, foot=4.2); Z.block(VX, VY, 6.); Z.mark('landmark', 'c/らせんの見張り塔', VX, VY, VZ + 8, 12, '外をめぐる段と頂の堂、のろしの灯'); fv = loc(VX, VY, VYAW); tt = 1.883; rr = float(Ro(tt)) - .38; man('stand_g', *fv(rr * math.cos(2 * math.pi * tt), rr * math.sin(2 * math.pi * tt)), 3, -61, z=VZ + math.floor(tt * pitch / .19) * .19); dune(VX - 4.2, VY - 1.6, 8, 7, 1.25); Z.mark('trace', 'c/塔の風下の吹きだまり', VX - 6, VY - 2, None, 6)
+VZ = Z.put('watchtower', VX, VY, yaw=VYAW, foot=4.2); Z.block(VX, VY, 6.); Z.mark('landmark', 'c/らせんの見張り塔', VX, VY, VZ + 8, 12, '外をめぐる段と頂の堂、のろしの灯'); fv = loc(VX, VY, VYAW); tt = 1.883; rr = float(Ro(tt)) - .38; man('stand_g', *fv(rr * math.cos(2 * math.pi * tt), rr * math.sin(2 * math.pi * tt)), 3, -61, z=VZ + math.floor(tt * pitch / .19) * .19); dune(VX - 4.4, VY - 1.6, 10, 8.5, 1.25); Z.mark('trace', 'c/塔の風下の吹きだまり', VX - 6, VY - 2, None, 6)
 def ruin(path, h0, t=.55, seed=0, mat='adobe', low=.15, gaps=()):
     """崩れかけの日干し煉瓦の壁: 高さは乱れた階段状に欠け、足元に崩れた煉瓦が積もる"""
     g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 4); f = lambda s: np.clip(.62 + .30 * np.sin(s * .42 + ph[0]) + .22 * np.sin(s * 1.13 + ph[1]) + .10 * np.sin(s * 3.1 + ph[2]), low, 1.); top = lambda s, x, y: base(x, y) + h0 * f(s) * np.prod([np.clip(np.abs(s - c) / w - .6, 0, 1) for c, w in gaps] + [np.ones_like(s)], 0); p = Q.resample(path, .5); world('ruin', Q.masonry(p, base, top, t, .44, .96, seed, mat, deep=.6, miss=.012, jit=.05)); s = Q.arclen(p)
     for c in np.arange(1.5, s[-1], 3.4):
         i = int(np.searchsorted(s, c)); i = min(i, len(p) - 1)
         if g.random() < .75: n = f'rubble{int(g.integers(3))}'; Z.put(n, *(p[i] + g.normal(0, .5, 2)), yaw=g.uniform(0, 360), scale=g.uniform(.7, 1.2))
-        if g.random() < .30: dune(p[i, 0] - .8, p[i, 1] - .2, g.uniform(3, 5), g.uniform(2.6, 4.2), g.uniform(.4, .9))
+        if g.random() < .30: j = min(i + 2, len(p) - 1); bank_up(p[i, 0] - .3, p[i, 1] - .1, deg(math.atan2(p[j, 1] - p[max(j - 4, 0), 1], p[j, 0] - p[max(j - 4, 0), 0])), g.uniform(5.5, 9.), g.uniform(.35, .75))
     return p
 [P(f'rubble{k}', Q.scatter_blocks(k, 26, 1.1, (.58, .5, .28), 'adobe')) for k in range(3)]
 aw = math.radians(20); box = [fv(u * 1., v * 1.) for u, v in ((-10, -9), (11, -10), (12, 8), (-9, 10), (-10, -9))]; ruin(np.array(box), 2.3, .6, 11, gaps=((10, 2.2), (47, 3.))); Z.mark('mid', 'c/崩れた日干し煉瓦の囲い', *box[1], None, 8); Z.mark('trace', 'c/崩れ落ちた煉瓦の山', *box[2], None, 4)

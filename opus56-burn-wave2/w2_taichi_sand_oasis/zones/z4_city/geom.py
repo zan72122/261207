@@ -168,7 +168,12 @@ def leafy(r=1., seed=0, n=10, mat='leaf_green', flower=None):
     if flower: o += [K.dome(r * .09, 'hemi', .9, 5, flower, rings=3).move(*(x * 1.12)) for x in c[:14]]
     return join(o)
 def vine(w, h, seed=0, mat='leaf_green', flower=None, n=9):
-    """壁から垂れるつる草（葉は1枚ずつ立体）。上端 z=0"""
-    m = leafy(1., seed, n, mat).warp(lambda P: np.c_[P[:, 0] * w / 2 * (1 - .35 * np.clip(P[:, 2], 0, 1)), P[:, 1] * .28, -P[:, 2] * h + .15]); m.F = m.F[:, ::-1]; r = np.random.default_rng(seed); o = [m]
-    if flower: o += [K.dome(.13, 'hemi', .8, 5, flower, rings=3).rot('x', 90).move(r.uniform(-.38, .38) * w, -.3, -r.uniform(.05, .75) * h) for _ in range(9)]
+    """壁から垂れるつる草: 長さの違う茎が何本も下がり、葉の束が茎に付く（葉は1枚ずつ立体）。上端 z=0、壁は +y 側"""
+    r = np.random.default_rng(seed); o = []; k = max(3, int(w * 2.4)); V, T, B = [], [], []; f = np.array([[0, 1, 3], [0, 3, 2], [1, 0, 4], [3, 1, 4], [2, 3, 4], [0, 2, 4]])
+    for i in range(k):
+        x = (i + .5 + r.uniform(-.4, .4)) / k - .5; H = h * (.35 + .65 * r.random() ** .8) * (1 - .5 * abs(2 * x) ** 2); t = np.linspace(0, 1, 7); ph = r.uniform(0, 6); c = np.stack([x * w + .14 * np.sin(t * 5 + ph) * t, -.10 - .05 * np.sin(t * 4 + ph), .12 - H * t], -1); o.append(K.tube(c, .022, 4, 'wood_dark')); m = max(5, int(H / .13)); q = np.sort(r.random(m)) ** .9
+        for v in q: # 葉: 壁から外へ反る小さなひし形
+            g = r.uniform(.11, .20) * (1.15 - .45 * v); p = np.array([np.interp(v, t, c[:, j]) for j in range(3)]) + [r.normal(0, .10), -abs(r.normal(.02, .06)), 0]; a = r.uniform(-1.1, 1.1); d = np.array([math.sin(a), -.35, -math.cos(a)]); s_ = np.array([math.cos(a), r.uniform(-.3, .3), math.sin(a)]); u = np.array([0, -.35, .1]); V.append([p - d * g * .5, p - s_ * g * .62 + u * g * .5, p + s_ * g * .62 + u * g * .5, p + d * g * 1.15, p + [0, .03, 0]]); T.append(r.uniform(-.28, .22) + .15 * v); B.append(p)
+    V = np.array(V).reshape(-1, 3); o.append(Mesh(V, (np.arange(len(T))[:, None, None] * 5 + f[None]).reshape(-1, 3), names=[mat], T=np.repeat(T, 5)))
+    if flower: o += [K.dome(.085, 'hemi', .8, 6, flower, rings=3).rot('x', 90).move(*(B[j] + [0, -.05, 0])) for j in r.choice(len(B), min(12, len(B)), replace=False)]
     return join(o)

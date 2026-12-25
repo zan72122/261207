@@ -85,6 +85,12 @@ def aq_pier(seed, top=-3.25, ragged=0., H=19.):
     m = [fill(r, -PW / 2, PW / 2, SP, top, 2.5, .44, .8, keep=kp, tumble=5.), fill(r, -PW / 2 - .10, PW / 2 + .10, -H, SP - .30, 2.7, .50, .95, keep=kp, tumble=5.)]
     if top > SP + ragged: m.append(fill(r, -PW / 2 - .26, PW / 2 + .26, SP - .30, SP, 3.0, .30, .9))
     return join(m)
+def backing(cx, zc, R0, top, hy, x0, x1, mat, n=40):
+    """輪石と上の石の間の裏込め: 輪石の外周の少し内から top(x) までを、石の面より少し奥の面でふさぐ（前後2面）"""
+    x = np.linspace(x0, x1, n); lo = zc + np.sqrt(np.maximum(R0 ** 2 - (x - cx) ** 2, 0)); hi = np.maximum(top(x), lo); o = []
+    for y, f in ((-hy, 0), (hy, 1)):
+        P = np.stack([np.stack([x, np.full(n, y), q], -1) for q in (lo, hi)], 1); m = grid(P, mat=mat); t = m.P[m.F]; ny = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 1].sum(); o.append(m if ny * y > 0 else grid(P, flip=True, mat=mat))
+    return join(o)
 def aq_span(seed, kind='ok', holes=.03):
     """径間1つ。kind: ok / chip（天端の欠け）/ notop（上段が片側だけ）/ bare（上段なし）/ crown（大アーチの頂が落ちた）/ horn（両脇の迫り出しだけ）/ patch（日干し煉瓦で繕った）"""
     r = np.random.default_rng(seed); sg = r.choice([-1, 1]); a, b, c = r.uniform(.6, 1.4), r.uniform(0, 6.28), r.uniform(-.4, .4); jag = lambda x: .42 * math.sin(x * 2.1 * a + b) + .25 * math.sin(x * 5.3 + b * 2); lost = {}
@@ -93,7 +99,7 @@ def aq_span(seed, kind='ok', holes=.03):
         if lost[q] and z > -3.2: return False
         if kind == 'ok' or kind == 'patch': return z < -.35 or math.sin(x * 1.7 + b) > -.75
         if kind == 'chip': return z < -.55 - max(0, .9 * math.sin(x * .9 * a + b) + .2 * jag(x))
-        if kind == 'notop': return z < -3.0 or (sg * x > c + jag(x) * .5 + max(0, z + 3) * .35 and not (z > -.7 and sg * x < c + 1.6))
+        if kind == 'notop': return z < -3.0 or (z < -2.1 and sg * x > c + jag(x) * .5) or (z >= -2.1 and sg * x > SX + .30 + .12 * jag(x) + max(0, z + 1.3) * .35 + (.45 if z > -.64 else 0))   # 拱は頂の手前で折れ、笠石の下は壁で詰まる
         if kind in ('bare', 'fillin'): return z < -3.05 + .3 * jag(x)
         if kind == 'crown': return abs(x - c) > 1.35 + (z - SP - RB) * .55 + .35 * jag(x + z) and z < -.6 + .4 * jag(x * 1.3)
         if kind == 'horn': return abs(x) > BAY / 2 - .9 - max(0, -(z + 3.4)) * .42 + .2 * jag(x + z * 2) and z < -4.3 + 1.1 * sg * np.sign(x) + .4 * jag(x)
@@ -105,6 +111,9 @@ def aq_span(seed, kind='ok', holes=.03):
         m.append(fill(r, -BAY / 2, BAY / 2, -.62, -.44, 1.95, .18, 1.0, (), keep))
         for s in (-1, 1): m.append(fill(r, -BAY / 2, BAY / 2, -.44, -.12, .36, .32, .9, (), keep, layers=1).move(0, s * .62, 0))
         m.append(fill(r, -BAY / 2, BAY / 2, -.12, .02, 1.75, .14, .8, (), lambda x, z: keep(x, -.1) and math.sin(x * 1.9 + b * 3) > -.2, layers=1))
+    if kind in ('ok', 'patch', 'notop'):
+        for s in (-1, 1):
+            if kind != 'notop' or s == sg: u = (SX + .66 if kind == 'notop' else SX - RS - .2, SX + RS + .2); m.append(backing(s * SX, zs, RS + .2, lambda x: np.full(np.shape(x), -.66), .71, *sorted((s * u[0], s * u[1])), 'rock_pale'))
     if kind == 'fillin': m.append(fill(r, -RB + .02, RB - .02, -17, SP + RB, 1.35, .38, .62, (), lambda x, z: abs(x) < math.sqrt(max(RB ** 2 - max(z - SP, 0) ** 2, 0)) - .2 and z < SP + RB - .5 - .5 * abs(math.sin(x * 1.3 + b)), 'rock_pale', .03, .012, layers=1))   # 後の世に石で塞いだ径間
     if kind == 'patch': m.append(fill(r, -RB + .02, RB - .02, -17, SP + 1.6, 1.3, .16, .34, [lambda z: [(-.75, .75)] if z < SP - .6 else []], lambda x, z: abs(x) < math.sqrt(max(RB ** 2 - max(z - SP, 0) ** 2, 0)) - .16, 'adobe_dark', .008, .006, layers=1))
     return join(m)
@@ -115,6 +124,7 @@ def bridge(r, zw=.95, ze=.95, rise=2.45, L=14., hw=1.35):
     top = lambda z: [(-99, X[dk(X) - .16 > z][0]), (X[dk(X) - .16 > z][-1], 99)] if (dk(X) - .16 > z).any() else [(-99, 99)]
     m += [ring(r, 0, zs, ri, ri + .40, 2 * hw + .10, 19, mat='rock_pale')] + [ring(r, s * 4.75, zs + .35, .62, .86, 2 * hw + .06, 9) for s in (-1, 1)]
     m.append(fill(r, -L / 2 - .3, L / 2 + .3, base - 2.7, base + rise, 2 * hw, .27, .62, [arch_hole(0, zs, ri + .38)] + [arch_hole(s * 4.75, zs + .35, .84) for s in (-1, 1)] + [lambda z: top(z + .14)], mat='adobe_pale', cham=.02, jit=.007))
+    m.append(backing(0, zs, ri + .30, lambda x: dk(x) - .15, hw - .03, -2.98, 2.98, 'adobe_pale'))
     C, S = [], []; run = .40
     for x in np.arange(-L / 2, L / 2, run):
         for k in range(3): w = 2 * hw / 3; C.append((x + run / 2, -hw + (k + .5) * w, dk(x + run / 2) - .09)); S.append((run + .05, w - .012, .19))

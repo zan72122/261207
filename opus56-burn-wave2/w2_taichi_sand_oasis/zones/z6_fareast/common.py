@@ -45,9 +45,16 @@ def basket(r=.35, seed=0, fill='dates'):
     g = np.random.default_rng(seed); o = [lathe([(1e-3, 0), (r * .75, 0), (r, r * .9), (r * 1.06, r * .95), (r * .93, r * .95), (r * .72, r * .12), (1e-3, r * .12)], 16, 'rope', ribs=16, rib=.05)]
     if fill: o.append(K.dome(r * .92, 'flat', n=14, rings=6, mat=fill).move(0, 0, r * .72)); o += [rock(r * .17, k % 4, 1, .1, 1., fill).move(*(g.normal(0, .3, 2) * r), r * (1.02 + g.uniform(-.05, .18))) for k in range(12)]
     return join(o)
+def flames(r=1., h=3., seed=0, n=7):
+    """炎: のろしの塔と同じ、ねじれながら先の割れる舌の束"""
+    g = np.random.default_rng(seed); o = []; t = np.linspace(0, 1, 7)
+    for i in range(n):
+        a = i * 2.4 + g.uniform(-.3, .3); q = r * .78 * math.sqrt(i / n); H = h * (1.12 - .72 * i / n) * g.uniform(.85, 1.1); s = g.uniform(.05, .10) * h; ph = g.uniform(0, 6); c = np.stack([q * math.cos(a) * (1 - .35 * t) + s * t ** 1.5 * np.sin(t * 5 + ph) + .10 * h * t ** 2, q * math.sin(a) * (1 - .35 * t) + s * t ** 1.5 * np.cos(t * 4.3 + ph), H * t], -1); w = r * (.34 - .10 * i / n) * np.clip(t * 5 + .45, 0, 1) * (1 - t) ** .85 + .004; o.append(tube(c, w, 7, 'flame'))
+        if i % 3 == 0: c2 = c[3:] + np.outer(np.linspace(0, 1, 4) ** 1.2, [.22 * h * math.cos(a + 1), .22 * h * math.sin(a + 1), -.04 * h]); o.append(tube(c2, w[3:] * np.linspace(.9, .4, 4), 5, 'flame'))
+    return join(o)
 def brazier(h=1.4, s=1.):
     o = [K.column(h, .14, 'rock_pale', 10), lathe([(.02, h), (.30, h + .05), (.46, h + .32), (.50, h + .34), (.42, h + .34), (.02, h + .16)], 14, 'copper')]; g = np.random.default_rng(3)
-    o += [K.dome(g.uniform(.10, .17), 'spire', g.uniform(.35, .7), 7, 'flame', rings=6).move(g.uniform(-.17, .17), g.uniform(-.17, .17), h + .26) for _ in range(6)]; return join(o).scale(s)
+    o += [bar([.3 * math.cos(a), .3 * math.sin(a), h + .24], [-.22 * math.cos(a), -.22 * math.sin(a), h + .36], .09, mat='wood_dark') for a in (.4, 1.5, 2.6)] + [flames(.42, .95, 3).move(0, 0, h + .24)]; return join(o).scale(s)
 def lamp_post(h=3.4, glow=.8):
     return cyl(.10, h, 8, .07, 'wood_dark', z=-.8 * 0) + bar([0, 0, h - .3], [.9, 0, h], .09, mat='wood_dark') + bar([0, 0, h - 1.0], [.6, 0, h - .1], .07, mat='wood_dark') + K.lantern(glow, 'copper').move(.85, 0, h - glow * 1.12) + rock(.28, 5, 1).move(0, 0, 0)
 def laundry(L=6., n=5, seed=0, h=2.6):
@@ -89,7 +96,7 @@ def cairn(h=1.6, seed=0, flag=None):
 def fire(seed=0):
     """たき火の跡と残り火"""
     r = np.random.default_rng(seed); o = [rock(.17, k, 1, .3, .8).move(.62 * math.cos(k * .7), .62 * math.sin(k * .7), .04) for k in range(9)] + [lathe([(1e-3, .05), (.30, .06), (.55, .0), (.75, -.03)], 14, 'shade')]
-    o += [bar([.4 * math.cos(a), .4 * math.sin(a), .04], [-.08 * math.cos(a), -.08 * math.sin(a), .28], .08, mat='wood_dark') for a in np.arange(5) * 1.26]; o += [K.dome(.07, 'spire', .6, 6, 'flame', rings=5).move(r.uniform(-.13, .13), r.uniform(-.13, .13), .08) for _ in range(5)]; o += [bar([s * .75, 0, 0], [s * .1, 0, 1.25], .05, mat='wood_dark') for s in (-1, 1)] + [K.pot(.42, 3, 'copper', 12).move(0, 0, .52), rope([0, 0, 1.2], [0, 0, .9], 0, .012, 3)]; return join(o)
+    o += [bar([.4 * math.cos(a), .4 * math.sin(a), .04], [-.08 * math.cos(a), -.08 * math.sin(a), .28], .08, mat='wood_dark') for a in np.arange(5) * 1.26]; o.append(flames(.24, .52, seed + 5).move(0, 0, .08)); o += [bar([s * .75, 0, 0], [s * .1, 0, 1.25], .05, mat='wood_dark') for s in (-1, 1)] + [K.pot(.42, 3, 'copper', 12).move(0, 0, .52), rope([0, 0, 1.2], [0, 0, .9], 0, .012, 3)]; return join(o)
 def footprints(n=6, seed=0, step=.62, big=1.):
     """足跡の列（へこみの縁の盛り上がりと暗い底）。+y へ進む"""
     r = np.random.default_rng(seed); o = []

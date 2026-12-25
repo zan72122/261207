@@ -3,7 +3,7 @@ import numpy as np, math
 import core.kit as K
 from core.kit import join
 from zones.z4_city.geom import *
-from zones.z4_city.stone import sheet, flames, ball
+from zones.z4_city.stone import sheet, falls, flames, fire, ball, dabs
 PI = math.pi
 def pat(s, w=1.3, h=2.6, z=1.5, every=2, drop=.25, shape='arch', frame=.0, bars=1, twin=0., phase=None, deep=.5, tall=0.):
     """窓の並べ方: every 枚おき、階ごとにずらし、ときどき抜き、ときどき背を高く"""
@@ -32,10 +32,13 @@ def t_moon(H=124, seed=1):
     s.gallery(7 * k, 6.4, 10, 1.6, 'pointed', .9); s.sec = ngon(20); s.cornice(.9, 1.0, 'roof'); s.R = 5.6
     s.shaft(15 * k, star(10, q=.86), 5.4, 4.1, 4, pat(s, .9, 2.4, .8, 5, .2, bars=0), twist=.5); s.sec = ngon(20); s.R = 4.0; s.cornice(1.5, 1.4, corb=14, cs=.35)
     p = np.array([(4.4, 0), (4.6, .8), (3.6, 1.8), (2.0, 2.8), (1.25, 4.4), (1.1, 6.), (1.7, 6.8), (1.9, 7.4), (1.3, 8.2), (.75, 9.2), (.9, 9.8), (.3, 10.4), (1e-3, 10.6)]) * [1, k]; s.o.append(K.lathe(K.spline(p, 24).clip(1e-3) + [0, s.z], 24, 'cloth_teal', 12, .05)); s.o.append(K.lathe([(1.12, s.z + 5.4 * k), (1.35, s.z + 5.7 * k), (1.35, s.z + 6.2 * k), (1.1, s.z + 6.4 * k)], 16, 'gold')); z = s.z + 9.6 * k; R = (H - z) / 1.62
-    a = np.linspace(-2.42, 2.42, 40); c = np.stack([R * np.sin(a), 0 * a, z + R * 1.0 - R * np.cos(a)], -1); w = .19 * R * np.cos(a / 2.5 * PI / 2) ** .75 + .02; s.o.append(K.tube(c, w, 12, 'gold', squash=.8))
-    s.o.append(K.lathe(K.spline([(1e-3, z + R * .52), (R * .30, z + R * .70), (R * .36, z + R * .95), (R * .22, z + R * 1.2), (1e-3, z + R * 1.36)], 16).clip(1e-3), 32, 'star_glow'))
-    for q in range(6): s.o.append(K.tube([(R * .38 * math.cos(q * PI / 3) * math.sin(t), R * .38 * math.sin(q * PI / 3) * math.sin(t), z + R * .95 - R * .47 * math.cos(t)) for t in np.linspace(.05, PI - .05, 9)], .022 * R, 5, 'gold'))
-    s.o.append(K.cyl(.07 * R, .5 * R, 8, mat='gold', z=z + .1 * R))
+    a = np.linspace(-2.42, 2.42, 90); w = .20 * R * np.cos(a / 2.5 * PI / 2) ** .75 + .03; q = np.array([(1, .42), (.70, 1), (-.70, 1), (-1, .42), (-1, -.42), (-.70, -1), (.70, -1), (1, -.42)]); u, v = w[:, None] * q[None, :, 0], .52 * w[:, None] * q[None, :, 1]; rr = R + u  # 三日月: 表裏は平ら、縁は45度の面取り
+    m = K.grid(np.stack([rr * np.sin(a)[:, None], v, z + R - rr * np.cos(a)[:, None]], -1), wrapv=True, mat='gold'); T = m.P[m.F] - m.P.mean(0); m.F = m.F if np.einsum('ij,ij->i', T[:, 0], np.cross(T[:, 1], T[:, 2])).sum() > 0 else m.F[:, ::-1]; s.o.append(m)
+    c0, rb = z + R * .95, lambda t: R * .40 * np.sin(t) ** .8; hb = lambda t: c0 - R * .50 * np.cos(t); t = np.linspace(.12, PI - .12, 15)  # 灯り: 骨の太い金の籠の中に、割れた炎の芯
+    for q in range(8): s.o.append(K.tube(np.stack([rb(t) * math.cos(q * PI / 4 + .2), rb(t) * math.sin(q * PI / 4 + .2), hb(t)], -1), .030 * R, 6, 'gold'))
+    for t1 in (.95, PI / 2, PI - .95): b = np.linspace(0, TAU, 33); s.o.append(K.tube(np.stack([rb(t1) * np.cos(b), rb(t1) * np.sin(b), 0 * b + hb(t1)], -1), .022 * R, 6, 'gold', caps=False))
+    s.o += [K.lathe([(1e-3, c0 - R * .53), (R * .16, c0 - R * .50), (R * .24, c0 - R * .36), (R * .20, c0 - R * .35), (1e-3, c0 - R * .42)], 20, 'gold'), K.lathe([(R * .13, c0 + R * .46), (R * .10, c0 + R * .52), (R * .03, c0 + R * .60), (1e-3, c0 + R * .70)], 16, 'gold'), flames(R * .27, R * .74, 5, 9).move(0, 0, c0 - R * .40), ball(R * .13).move(0, 0, c0 - R * .26)]
+    s.o.append(K.cyl(.07 * R, .42 * R, 8, mat='gold', z=z + .1 * R))
     for q in range(8): # 根もとの飛び梁
         a = np.linspace(0, 1, 9); P = np.stack([0 * a, -(20.5 - 9.8 * a ** .9), 4 + 26 * k * a ** .62 - 2], -1); s.o.append(K.sweep(P, [(-.55, -1.2), (.55, -1.2), (.55, .5), (-.55, .5)], mat='plaster').rot('z', q * 45 + 22.5)); s.o.append((K.box(2.6, 2.6, 13 + 19, .1, 'plaster', z=-19) + K.dome(1.35, 'spire', .8, 8, 'cloth_teal', rings=6).move(0, 0, 13)).move(0, -20.5, 0).rot('z', q * 45 + 22.5))
     return s.mesh()
@@ -176,6 +179,11 @@ def t_aqua(H=44, seed=19):
     s = Shell(seed, 'plaster', 'plaster_sky', 'cloth_teal', lit=.2); k = H / 44.; s.shaft(26 * k, ngon(8), 6.0, 4.8, 5, door(s, 2.2, 3.8, 0, pat(s, 1.1, 2.4, 1.2, 1, .5, 'pointed', .15)), plinth=12)
     s.o += [K.arcade(1, 5.4, 26 * k - 1.6, 1.0, 'pointed', 'plaster', 1.5, 4).move(-6.6, 0, 0).rot('z', 90 * i + 22) for i in range(4)]; z = s.z; s.o.append(K.lathe([(4.6, z - 1), (6.4, z + .4), (9.2, z + 1.4), (9.6, z + 3.4), (9.1, z + 3.4), (8.9, z + 1.9), (2.0, z + 1.6)], 32, 'cloth_teal')); s.o.append(K.lathe([(9.0, z + 3.0), (1e-3, z + 3.0)], 32, 'pool')); s.o.append(K.lathe([(9.25, z + 3.4), (9.75, z + 3.5), (9.75, z + 3.9), (9.2, z + 3.9), (9.0, z + 3.3)], 32, 'gold'))
     for i in range(4):
-        w = streams(2.6, z - 2.6, 2.7, seed + i).move(0, -9.5, z + 3.75); s.o.append((w + K.lathe([(3.6, -12), (3.6, 5), (4.0, 6.6), (3.5, 6.6), (3.3, 5.4), (1e-3, 5.4)], 14, 'plaster').move(0, -12.6, 0) + K.lathe([(3.45, 6.2), (1e-3, 6.2)], 14, 'pool').move(0, -12.6, 0)).rot('z', 90 * i + 22))
+        s.o.append((K.lathe([(3.6, -12), (3.6, 5), (4.0, 6.6), (3.5, 6.6), (3.3, 5.4), (1e-3, 5.4)], 14, 'plaster').move(0, -12.6, 0) + K.lathe([(3.45, 6.2), (1e-3, 6.2)], 14, 'pool').move(0, -12.6, 0)).rot('z', 90 * i + 22))
     s.z = z + 1.6; s.R = 2; s.gallery(6.5, 2.6, 8, 0, deep=.3); s.sec = ngon(16); s.cornice(.6, .5); s.dome(2.7, 'onion', max(.5, (H - s.z - 1.5) / 5.6), ribs=8, n=32); return s.mesh()
+def aqua_falls(H=44, seed=19):
+    """水の塔の落ちる水だけ（色を変えられるよう別の原型）: 1か所につき4筋ほど、下へ細って切れ切れに散る"""
+    z = 26 * H / 44.; o = []
+    for i in range(4): g = np.random.default_rng(seed + i); L = [(x + g.uniform(-.08, .08), a) for x, a in zip((-.82, -.30, .22, .80)[:4 - i % 2], g.permutation([.24, .11, .17, .08]))]; o.append((falls(2.2, z - 2.55, 2.7, seed + i, L, 'ceramic_cream', 0., .55) + dabs([(g.normal(0, .8), -.02 + g.normal(0, .08), .02) for _ in range(12)], .13, i, 'salt') + dabs([(g.normal(0, .7), -2.9 + g.normal(0, .55), -(z - 2.5)) for _ in range(26)], .26, i + 9, 'salt')).move(0, -9.5, z + 3.75).rot('z', 90 * i + 22))
+    return join(o)
 BIG = dict(moon=t_moon, star=t_star, onion=t_onion, spiral=t_spiral, wind=t_wind, pierced=t_pierced, twinA=t_twinA, twinB=t_twinB, twist=t_twist, step=t_step, lotus=t_lotus, bell=t_bell, astro=t_astro, build=t_build, beacon=t_beacon, pigeon=t_pigeon, books=t_books, glass=t_glass, aqua=t_aqua)

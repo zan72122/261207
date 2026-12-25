@@ -1,6 +1,7 @@
 """地面への書き込み: 区画が「踏み道・轍・足跡・湿りの輪・切り下げ」を宣言すると、共通の地形がそれを取り込む。
  物を砂の上に載せて跡に見せるのではなく、砂の側をへこませ、色と風紋を変える。zones/<区画>/out/ground.json"""
-import numpy as np, json, os
+import numpy as np, json, os, threading
+_LK = threading.RLock()
 from core.paths import ROOT
 def sm(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def resample(p, st):
@@ -21,9 +22,12 @@ class Ground:
     def reset(s, zone): s.z[zone] = dict(path=[], wet=[], cut=[], heap=[]); s.dirty = True
     def add(s, zone, kind, q): s.z.setdefault(zone, {}).setdefault(kind, []).append(q); s.dirty = True
     def build(s):
-        from scipy.spatial import cKDTree
         if not s.dirty: return
-        P, A, D = [], [], []; W, WA = [], []; s.cuts = []; s.heaps = []
+        with _LK:  # 地形の高さは4スレッドで引く。先に入った1本だけが組み立てる（以前は4重に組み立てられ、切り下げが4回掛かっていた）
+            if s.dirty: s._build()
+    def _build(s):
+        from scipy.spatial import cKDTree
+        P, A, D = [], [], []; W, WA = [], []; cuts = []; heaps = []
         for z in sorted(s.z):
             for k, q in enumerate(s.z[z]['path']):
                 p, t, L = resample(q['pts'], min(.35, q['w'] * .3)); T = np.gradient(p, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; f = np.minimum(sm(0, min(4., L * .25), t), sm(L, L - min(4., L * .25), t)) if q.get('fade', 1) else np.ones(len(t)); cart = q.get('tracks') == 'cart'
@@ -33,9 +37,9 @@ class Ground:
                     for ln in range(lanes):
                         st = (.62 if cam else .36) * r.uniform(.92, 1.08); n = int(L / st); u = (np.arange(n) + r.random()) * st + r.normal(0, .05, n); i = np.clip(np.searchsorted(t, u), 0, len(t) - 1); side = np.where(np.arange(n) % 2, 1, -1); lat = side * (.17 if cam else .095) + (r.uniform(-.38, .38) * q['w'] if lanes > 1 else 0) + r.normal(0, .025, n); nrm = np.stack([-T[i, 1], T[i, 0]], 1); c = p[i] + nrm * lat[:, None]; rev = r.random() < .4 and q['tracks'] == 'many'; an = np.arctan2(T[i, 1], T[i, 0]) + (np.pi if rev else 0) - side * .12 + r.normal(0, .09, n); D.append(np.c_[c, np.cos(an), np.sin(an), np.full(n, float(cam)), f[i] * r.uniform(.7, 1.1, n)])
             for q in s.z[z]['wet']: p, t, L = resample(np.r_[q['pts'], q['pts'][:1]], .35); W.append(p); WA.append(np.c_[np.full(len(p), q['band']), np.full(len(p), q['salt'])])
-            s.cuts += s.z[z]['cut']; s.heaps += s.z[z].get('heap', [])
+            cuts += s.z[z]['cut']; heaps += s.z[z].get('heap', [])
         mk = lambda a, b: (cKDTree(np.concatenate(a)), np.concatenate(b)) if a else None
-        s.P = mk(P, A); s.W = mk(W, WA); s.CA = np.array([[*q, np.hypot(q[2], q[3]) / 2 + q[7]] for q in s.cuts], float).reshape(-1, 10); s.HA = np.array([[*q, max(q[2], q[3])] for q in s.heaps], float).reshape(-1, 8); s.D = (cKDTree(np.concatenate(D)[:, :2]), np.concatenate(D)) if D else None; s.dirty = False
+        s.cuts = cuts; s.heaps = heaps; s.P = mk(P, A); s.W = mk(W, WA); s.CA = np.array([[*q, np.hypot(q[2], q[3]) / 2 + q[7]] for q in s.cuts], float).reshape(-1, 10); s.HA = np.array([[*q, max(q[2], q[3])] for q in s.heaps], float).reshape(-1, 8); s.D = (cKDTree(np.concatenate(D)[:, :2]), np.concatenate(D)) if D else None; s.dirty = False
     def _near(s, t, x, y, R):
         q = np.stack([x.ravel(), y.ravel()], -1); lo, hi = t.mins - R, t.maxes + R; ok = ((q > lo) & (q < hi)).all(1); d = np.full(len(q), np.inf); i = np.full(len(q), t.n)
         if ok.any(): d[ok], i[ok] = t.query(q[ok], distance_upper_bound=R, workers=3)

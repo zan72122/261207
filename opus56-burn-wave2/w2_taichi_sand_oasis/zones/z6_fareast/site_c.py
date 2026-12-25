@@ -28,7 +28,7 @@ def lake():
         a, b = r.uniform(x[0], x[-1]), r.uniform(y[0], y[-1]); yw = r.uniform(0, 180); cr = [np.add((a, b), rotv(sx_ * 10, sy_ * 5, yw)) for sx_ in (-1, 0, 1) for sy_ in (-1, 1)]; v = ins(*np.array(cr).T)
         if v.min() < .5 or wet(*np.array(cr).T).max() > 1. or not free(a, b, 8.5) or np.hypot(*(LK['dike'][0] - [a, b]).T).min() < 14: continue
         Z.put(f'ponds{got % 2}', a, b, z=zs + .02, yaw=yw, tint=hue(.02, .2)); Z.put(f'pink{got % 2}', a, b, z=zs + .02, yaw=yw, tint=(1.05, .50, .63)); take(a, b, 9.5); mark('mid', 'c', '塩田', a, b, zs + .6, 18, 'あぜで区切った塩田。青い水・桃色の濃い塩水・白い塩の順に干上がる'); got += 1
-    onpan = lambda a, b: np.maximum(np.where(ins(a, b) > -1.5, zs + .02, -1e9), Z.h(a, b)); cc = (*c, 0.)
+    onpan = lambda a, b: np.maximum(np.where(ins(a, b) > -2.4, zs + .01 - .60 * np.clip((.9 - ins(a, b)) / 3.4, 0, 1), -1e9), Z.h(a, b)); cc = (*c, 0.)
     for k in range(3): P(f'cone{k}', SA.saltcone(1.5 + .55 * k, k), 'prop')
     P('blocks', SA.saltblocks(11, 1), 'prop'); P('sledge', SA.sledge(), 'prop'); P('racks', SA.racks(), 'prop')
     def shore(name, label, n, lo, hi, foot=1., kind='small', **k):
@@ -39,7 +39,7 @@ def lake():
             a, b = r.uniform(x[0], x[-1]), r.uniform(y[0], y[-1]); v = float(ins(a, b))
             if not lo < v < hi or not free(a, b, foot): continue
             hh = float(onpan(a, b)); s = r.uniform(*k.get('sc', (.9, 1.15))); yw = r.uniform(0, 360) if 'yaw' not in k else k['yaw'] + r.normal(0, 8)
-            if 'who' in k: who(name, a, b, hh, yw, s)
+            if 'who' in k or name[:2] == 'c_' or name[:4] == 'goat': who(name, a, b, hh, yw, s)
             else: Z.put(name, a, b, z=hh - k.get('sink', .02), yaw=yw, scale=s, tint=hue(.02, .3), **({'rot': (*k['rot'], yw)} if 'rot' in k else {}))
             take(a, b, foot); got += 1
             if kind: mark(kind, 'c', label, a, b, hh + .6, k.get('rr', 4), k.get('note', ''))
@@ -138,7 +138,7 @@ def lonely():
         g = float(np.min(Z.h(a + 3 * np.cos(np.arange(8)), b + 3 * np.sin(np.arange(8))))); P('ruin', SA.ruintower(), 'tower', [dict(name='door', type='door', pos=(0, -2.8, 1.3), size=(1.6, 2.6, .8), interact=dict(pos=(0, -4, 1), action='open'))]); Z.put('ruin', a, b, z=g + .1, yaw=28); take(a, b, 7.5); q = spot(a, b, 11, 16, 4.); Z.put('well', *q, yaw=r.uniform(0, 360), foot=1.4); some(*q, ['goat', 'goat_g', 'goat', 'p_jar', 'basket'], 3.4, 6.5, .7); some(a, b, ['dead0', 'dead2', 'palm_b', 'shrub_a', 'rubble', 'barrel_b', 'tuft_a', 'tuft_a'], 9, 19); mark('mid', 'c', '崩れた塔と井戸', a, b, g + 5, 22, '壁の欠けた古い風の塔。羽根車の骨が壁にもたれ、そばの井戸だけは今も使われる'); return '崩れた塔と井戸'
     def fold(a, b):
         P('pen', SA.pen(Z, a, b), 'building'); Z.put('pen', a, b, z=float(Z.h(a, b))); 
-        for j in range(11): t, d = r.uniform(0, 6.28), 5.0 * math.sqrt(r.random()); x, y = a + d * math.cos(t), b + d * math.sin(t) * .85; (free(x, y, .62) and (who(['sheep', 'sheep_g'][j % 2], x, y, None, r.uniform(0, 360), r.uniform(.85, 1.1)), take(x, y, .62)))
+        for j in range(11): t, d = r.uniform(0, 6.28), 5.0 * math.sqrt(r.random()); x, y = a + d * math.cos(t), b + d * math.sin(t) * .85; (free(x, y, .62) and (who(['sheep', 'sheep_g'][j % 2], x, y, None, r.uniform(0, 360), r.uniform(.85, 1.1), roam=1.2), take(x, y, .62)))
         take(a, b, 8.6); who('p_staff', a + 1.2, b - 9.6, None, 160); who('sheep', a - 2.4, b - 10.4, None, 80); who('sheep_g', a + 4.2, b - 11.4, None, 230); who('p_kid', a - 4.6, b - 9.4, None, 60, .64); q = spot(a, b, 13, 25, 5.); Z.put('tent0', *q, yaw=100, foot=3.4, sink=-.08, tint=hue()); some(a, b, ['jar_big', 'dead1', 'shrub_a', 'shrub_b', 'tuft_b', 'fire', 'sacks1'], 10, 17); mark('mid', 'c', '石の囲いと羊', a, b, None, 16, '石を積んだ囲いに羊を入れ、羊飼いと子どもが見張る'); return '石の囲いと羊'
     def grove(a, b):
         some(a, b, ['dead0', 'dead1', 'dead2', 'dead1', 'dead0', 'dead2', 'dead1'], 0, 15, 1.6); some(a, b, ['ammo1', 'scal2', 'cairn', 'cairn2', 'stone0', 'stone1', 'stone2', 'tuft_a', 'tuft_a', 'shrub_a', 'boat'], 3, 17); mark('mid', 'c', '枯れ木の林', a, b, None, 18, '水が引いた窪地に残る枯れ木と、置き去りの舟'); return '枯れ木の林'

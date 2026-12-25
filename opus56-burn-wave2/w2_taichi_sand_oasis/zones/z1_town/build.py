@@ -230,15 +230,18 @@ def market():
         if i % 3 == 2: put('rolls', *world(x, y, yaw, 1.95, -.2), None, yaw, '巻いた絨毯', foot=.3)
     return st
 PIERS = []
-def trail(i, d):
-    """左の岸を歩いてきた、らくだ1頭と引く人の足跡。踏み固めた店先を外して水ぎわ寄りの新しい砂を通し、1歩ずつ砂を切り下げて刻む"""
-    g = np.random.default_rng(SEED + 641); j = np.arange(max(0, i - 24), i + 1, 2); e = np.clip((i - j) / 9., 0, 1); e = e * e * (3 - 2 * e); L = np.array([PROM[a] + np.array(out_dir(*PROM[a])) * .85 * b for a, b in zip(j, e)]); L[-1] = PROM[i] - d * 1.0; L = smooth_line(L, .1); t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = np.c_[-t[:, 1], t[:, 0]]; S = np.arange(len(L)) * .1; c = 0
-    Z.path(L[::8], w=1.5, s_=.16, fade=False)
-    for st_, sd, off, (w, l), dp, fd in ((.80, .21, 0., (.05, .09), .070, .17), (.56, .10, .62, (.03, .17), .050, .075)):  # らくだ, 人（店の側を歩く）
+def trail(L, side, sd):
+    """らくだ1頭と引く人の足跡。1歩ずつ砂を切り下げて刻む（遠目の網でも消えない）。side: 人が歩く側（+1 店の側、-1 水の側）"""
+    g = np.random.default_rng(SEED + sd); L = smooth_line(L, .1); t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = np.c_[-t[:, 1], t[:, 0]]; S = np.arange(len(L)) * .1; c = 0; Z.path(L[::8], w=1.5, s_=.16, fade=False)
+    for st_, hw, off, (w, l), dp, fd in ((.80, .21, 0., (.07, .10), .115, .13), (.56, .10, .60, (.02, .15), .075, .065)):  # らくだ, 人
         a = .2; k = 0
         while a < S[-1]:
-            m = int(np.searchsorted(S, a)); q = L[m] + n[m] * ((1 if k % 2 else -1) * sd - off * np.sign(n[m] @ out_dir(*L[m])) + g.normal(0, .025)); Z.cut(*q, w * g.uniform(.9, 1.15), l * g.uniform(.9, 1.15), float(hgt(*q)) - dp * g.uniform(.8, 1.15), face(*t[m]) + (1 if k % 2 else -1) * -7 + g.normal(0, 5), fade=fd); a += st_ * g.uniform(.88, 1.12); k += 1; c += 1
-    q = L[-45]; log('trace', 'らくだと人の足跡の列', *q, None, 4, '1歩ずつ砂に刻んだ、2列のへこみ', 'b'); print('足跡', c, '長さ', round(S[-1], 1), L[0].round(1), q.round(1), L[-1].round(1))
+            m = int(np.searchsorted(S, a)); sg = 1 if k % 2 else -1; q = L[m] + n[m] * (sg * hw - side * off * np.sign(n[m] @ out_dir(*L[m])) + g.normal(0, .025)); Z.cut(*q, w * g.uniform(.88, 1.15), l * g.uniform(.88, 1.15), float(hgt(*q)) - dp * g.uniform(.75, 1.15), face(*t[m]) - sg * 7 + g.normal(0, 5), fade=fd * g.uniform(.85, 1.3)); a += st_ * g.uniform(.88, 1.12); k += 1; c += 1
+    print('足跡', c, '長さ', round(S[-1], 1), L[0].round(1), L[-1].round(1)); return L
+def trails(i, d):
+    """店先の坂の下を歩いてきた今のらくだの列と、朝日の当たる水ぎわを石段へ向かった、少し前の列"""
+    j = np.arange(max(0, i - 24), i + 1, 2); e = np.clip((i - j) / 9., 0, 1); e = e * e * (3 - 2 * e); L = np.array([PROM[a] + np.array(out_dir(*PROM[a])) * .85 * b for a, b in zip(j, e)]); L[-1] = PROM[i] - d * 1.0; A_ = trail(L, 1, 641); log('trace', 'らくだと人の足跡の列', *A_[-45], None, 4, '1歩ずつ砂に刻んだ、2列のへこみ', 'b')
+    B = trail(contour(3.05, -121, -98, n=14), -1, 642); log('trace', '石段へ向かった隊商の足跡', *B[len(B) // 2], None, 5, '朝日が横から当たる水ぎわの砂に続く', 'b')
 def waterfront(zgate):
     # 扇形の石段（砂に潜る所で段を切り、捨て石で境を作る）
     q = FAN; qx, qy = q.x, q.y; Z.proto('quay', q.mesh(SEED), type='building'); Z.put('quay', qx, qy, 0., 0); log('mid', '石段の水辺', qx, qy - 2.4, .8, 6, '扇形に広がる段が水の中まで続く', 'b'); log('trace', '水ぎわで濡れて黒ずんだ段', qx + 1.4, qy - q.b(q.n - 4) + .3, .3, 3, '水面から20cmほどが濡れ、上端に塩が残る', 'b')
@@ -273,7 +276,7 @@ def waterfront(zgate):
         an = np.linspace(0, 2 * np.pi, 73); en = np.clip((.55, .30, .12)[k] + .85 * np.sin(gp * an + 1.3 + k * 2.1) + .25 * np.sin((gp + 2) * an + k), 0, 1); u = np.linspace(-1, 1, 9); rr = R_ + u[:, None] * w_ / 2 * (.55 + .45 * en); X, Y = mo[0] + rr * np.cos(an), mo[1] + rr * np.sin(an); W0 = np.array([[wl(p, q) for p, q in zip(i, j)] for i, j in zip(X, Y)]); H_ = h_ * np.cos(u * np.pi / 2)[:, None] ** 2 * en - .010 * (1 - en) ** 2 - .0010; o.append(K.grid(np.stack([X - mo[0], Y - mo[1], W0 - w0 + H_], -1), mat='pool').tint(-1.85))
     rip = join(o); v_ = rip.P[rip.F]; rip.F = rip.F if np.cross(v_[:, 1] - v_[:, 0], v_[:, 2] - v_[:, 0])[:, 2].mean() > 0 else rip.F[:, ::-1]; Z.proto('ripple', rip); Z.put('ripple', mo[0], mo[1], w0); log('small', '口先から広がる波紋', mo[0], mo[1], w0 + .1, 2)
     Z.path([PROM[int(np.argmin(np.hypot(*(PROM - p).T)))], p, c], w=1.0, s_=.6, tracks='camel', fade=False)
-    i = int(len(PROM) * .30); d = PROM[i + 2] - PROM[i]; d /= np.linalg.norm(d); yw = face(*d); m, z, _, dl, _ = plant(F.camel('walk', 1, res=.055), *PROM[i], yw); Z.proto('camel_market', m, type='character', parts=PET); put('camel_market', *PROM[i], z, yw, '荷を運ぶらくだ', R=5); put('leader', *(PROM[i] + d * 2.7), None, yw, 'らくだを引く人', sink=.03); trail(i, d)
+    i = int(len(PROM) * .30); d = PROM[i + 2] - PROM[i]; d /= np.linalg.norm(d); yw = face(*d); m, z, _, dl, _ = plant(F.camel('walk', 1, res=.055), *PROM[i], yw); Z.proto('camel_market', m, type='character', parts=PET); put('camel_market', *PROM[i], z, yw, '荷を運ぶらくだ', R=5); put('leader', *(PROM[i] + d * 2.7), None, yw, 'らくだを引く人', sink=.03); trails(i, d)
     put('camel_sit', *CSIT[:2], None, CSIT[2], '休むらくだ', R=4, sink=.03); i = int(len(PROM) * .74); fx, fy = out_dir(*PROM[i]); put('trough', *(PROM[i] + np.array([fx, fy]) * 2.75), None, face(fx, fy), 'らくだの水桶', foot=.5)
     put('sundial', *SUN, None, 0, '日時計', 'mid', 4, foot=1.2); put('child_a', GATE[0] + 3.4, GATE[1] - 3.6, None, 110, '駆ける子'); put('cart', *CART, None, 70, '瓜の荷車', 'mid', 4, foot=.6); put('elder', GATE[0] - 2.9, GATE[1] - 2.2, None, 60, None); put('guest', GATE[0] - 1.5, GATE[1] - 3.6, None, face(1.5, 3.6), '門へ向かう人')
 def patch_ground(name, x, y, R, mat, seed, up=.018, tn=0.):

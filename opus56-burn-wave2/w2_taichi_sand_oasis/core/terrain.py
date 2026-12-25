@@ -49,6 +49,7 @@ class Terrain:
     def height(s, x, y):
         x = np.asarray(x, np.float64); y = np.asarray(y, np.float64); sh = np.broadcast(x, y).shape; x, y = np.broadcast_to(x, sh).ravel(), np.broadcast_to(y, sh).ravel()
         if x.size < 200000: return s._h(x, y).reshape(sh)
+        if s.ground: s.ground.build()
         n = 24; ix = np.array_split(np.arange(x.size), n)
         with ThreadPoolExecutor(4) as e: r = list(e.map(lambda k: s._h(x[k[0]:k[-1] + 1], y[k[0]:k[-1] + 1]), ix))
         return np.concatenate(r).reshape(sh)

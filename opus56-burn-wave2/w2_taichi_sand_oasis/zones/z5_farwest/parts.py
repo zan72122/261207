@@ -28,11 +28,11 @@ def _faces():
     for c in range(8): add([3 * c, 3 * c + 1, 3 * c + 2])
     return np.array(f, np.int32)
 _BF = _faces()
-def blocks(C, S, rng, ch=.07, jit=.03, chip=.22, tint=.16, mat='rock_pale', yaw=None, tilt=.0):
+def blocks(C, S, rng, ch=.07, jit=.03, chip=.22, tint=.16, mat='rock_pale', yaw=None, tilt=.0, cmax=.85):
     """C 中心(n,3), S 大きさ(n,3), yaw 弧度(n)。角の欠け・ずれ・色むらつき。戻り値は1つの網"""
     C, S = np.atleast_2d(C).astype(float), np.atleast_2d(S).astype(float); n = len(C)
     if not n: return Mesh()
-    h = S / 2; c = np.minimum(ch * rng.uniform(.6, 1.5, (n, 8)), h.min(1)[:, None] * .5); k = rng.random((n, 8)) < chip; c = np.where(k, np.minimum(c * rng.uniform(2, 6, (n, 8)), h.min(1)[:, None] * .85), c); V = np.zeros((n, 24, 3))
+    h = S / 2; c = np.minimum(ch * rng.uniform(.6, 1.5, (n, 8)), h.min(1)[:, None] * .5); k = rng.random((n, 8)) < chip; c = np.where(k, np.minimum(c * rng.uniform(2, 6, (n, 8)), h.min(1)[:, None] * cmax), c); V = np.zeros((n, 24, 3))
     for q in range(8):
         for a in range(3): v = _S[q] * (h - c[:, q, None] * rng.uniform(.7, 1.3, (n, 3))); v[:, a] = _S[q][a] * h[:, a]; V[:, 3 * q + a] = v
     if tilt:
@@ -98,7 +98,7 @@ def column(rng, H=14., r=.95, part=1., cap=True, sink=2.):
     if cap and part >= 1: rr = r * .84; o += [lathe([(rr, z), (rr * 1.08, z + .1), (rr * 1.0, z + .2), (rr * 1.25, z + .8), (rr * 1.75, z + 1.25), (rr * 1.7, z + 1.35)], 24, 'rock_pale', ribs=12, rib=.05), box(rr * 3.5, rr * 3.5, .55, .07, 'rock_pale').move(0, 0, z + 1.33)]
     return join(o)
 def rubble(rng, w=2.2, d=1.7, h=1.3):
-    m = blocks([[0, 0, h / 2]], [[w, d, h]], rng, ch=.12, chip=.6, jit=0); return m
+    m = blocks([[0, 0, h / 2]], [[w, d, h]], rng, ch=.09, chip=.3, jit=0, cmax=.45); return m
 def rest(q):
     """下の段に載っていない石を落とす（重心の下と幅の半分に石がある物だけ残す）"""
     o = []; pv = None
@@ -215,10 +215,6 @@ def beast(kind='goat', pose='stand', seed=0):
     if kind == 'goat': m += [tube([hd + [s * .03, .04, .05], hd + [s * .05, .09, .15], hd + [s * .08, .18, .17]], [.016, .012, .004], 5, 'rock_pale') for s in (-1, 1)]
     return join(m).scale(S)
 # ---- 地形に沿う網 ----
-def heap(H, cx, cy, rx, ry, yaw, h, base=None, nr=9, nt=30, skew=.25, edge=.25):
-    """砂の吹きだまり: 地面（または base(x,y)）の上に盛り、縁は地面の下へ消える。局所座標の網と原点の高さを返す"""
-    t = np.linspace(0, 2 * PI, nt, endpoint=False); s = np.linspace(0.02, 1, nr)[:, None]; u, v = rx * s * np.cos(t) - skew * rx * (1 - s) , ry * s * np.sin(t) * (1 + .08 * np.sin(3 * t)); c, q = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); X, Y = cx + u * c - v * q, cy + u * q + v * c; g = H(X, Y); g = g if base is None else np.maximum(g, base(X, Y)); z = g + h * (1 - s ** 2) ** 1.5 - edge * s ** 5; z0 = float(H(cx, cy)); return grid(np.stack([X - cx, Y - cy, z - z0], -1), wrapv=True, flip=False, mat='sand_pile') + _cap(X, Y, z, cx, cy, z0), z0
-def _cap(X, Y, z, cx, cy, z0): n = X.shape[1]; P = np.c_[X[0] - cx, Y[0] - cy, z[0] - z0]; return Mesh(np.r_[P, P.mean(0)[None]], np.stack([np.arange(n), (np.arange(n) + 1) % n, np.full(n, n)], -1), names=['sand_pile'])
 def pond(Z, cx, cy, r, seed=0, nt=72):
     """池: 地面をなだらかな皿に彫り（Z.cut）、水位の等高線を岸にする。水面の網・水位・岸の半径関数・岸の点を返す"""
     g = np.random.default_rng(seed); H = Z.T.height; a = np.linspace(0, 2 * PI, 25)[:-1]; ring = np.concatenate([H(cx + r * k * np.cos(a), cy + r * k * np.sin(a)) for k in (.9, 1.2, 1.5)]); zw = float(np.percentile(ring, 4)) - .15
@@ -230,24 +226,24 @@ def spire(seed, r, H, down=26.):
     """岩の塔: 薄い地層を1枚ずつ積む。硬い層はひさしになり、柔らかい層はくぼむ。縦の割れ目が層を貫き、角の岩塊が欠け、裾は崖錐と落ち石"""
     g = np.random.default_rng(seed); o = []; LZ = [-3.]; 
     while LZ[-1] < H * 1.08: LZ.append(LZ[-1] + H * g.choice([.020, .038, .070, .13], p=[.3, .3, .22, .18]))
-    LZ = np.array(LZ); nl = len(LZ) - 1; hard = g.uniform(0, 1, nl); hard[1::2] = np.clip(hard[1::2] + .45, 0, 1); big = g.random(nl) < .24; big[:3] = False; MT = np.where(big, 2, np.where(g.random(nl) < .10, 0, 1)); TN = g.uniform(-.34, .0, nl); TN[MT == 2] = g.uniform(-.06, .14, int((MT == 2).sum())); k_ = np.r_[False, big[:-1]]; TN[k_ & (MT == 1)] -= .12; SB = 1.14 - np.r_[0, np.cumsum(np.where(big, g.uniform(.07, .15, nl), .012))][:nl]; SB = np.maximum(SB, .30)
+    LZ = np.array(LZ); nl = len(LZ) - 1; hard = g.uniform(0, 1, nl); hard[1::2] = np.clip(hard[1::2] + .45, 0, 1); big = g.random(nl) < .24; big[:3] = False; MT = np.where(big, 2, np.where(g.random(nl) < 0., 0, 1)); TN = g.uniform(-.34, .0, nl); TN[MT == 2] = g.uniform(-.06, .14, int((MT == 2).sum())); k_ = np.r_[False, big[:-1]]; TN[k_ & (MT == 1)] -= .12; SB = 1.14 - np.r_[0, np.cumsum(np.where(big, g.uniform(.07, .15, nl), .012))][:nl]; SB = np.maximum(SB, .30)
     nb = int(g.integers(3, 5)); ax = g.uniform(0, 6.28); xs = (np.arange(nb) - (nb - 1) / 2) * 1.12; hs = np.r_[1., np.sort(g.uniform(.26, .74, nb - 1))[::-1]]; hs = hs[np.argsort(np.abs(np.arange(nb) - g.integers(0, nb)))]; nt = 48; t = np.linspace(0, 2 * PI, nt, endpoint=False)
     for i in range(nb):
         h = H * hs[i]; rb = r * g.uniform(.66, .92) * (.75 + .35 * hs[i]); x0, y0 = r * xs[i], r * g.uniform(-.42, .42); a0, el = g.uniform(0, 6.28), g.uniform(.80, 1.2); n4 = g.uniform(2.2, 3.4)
-        sq = (np.abs(np.cos(t - a0)) ** n4 + np.abs(np.sin(t - a0) * el) ** n4) ** (-1 / n4); nc = int(g.integers(5, 8)); ca = np.sort(g.uniform(0, 2 * PI, nc)); cd = g.uniform(.10, .30, nc); cw = g.uniform(.045, .075, nc); sec = np.searchsorted(ca, t) % nc; stp = g.uniform(0, .30, nc); stp[g.integers(nc)] = 0
+        sq = (np.abs(np.cos(t - a0)) ** n4 + np.abs(np.sin(t - a0) * el) ** n4) ** (-1 / n4); nc = int(g.integers(5, 8)); ca = np.sort(g.uniform(0, 2 * PI, nc)); cd = g.uniform(.10, .30, nc); cw = g.uniform(.045, .075, nc); sec = np.searchsorted(ca, t) % nc; stp = g.uniform(0, .30, nc); stp[g.integers(nc)] = 0; so = g.uniform(-.24, .12, nc); pw = g.uniform(0, 6.28, 4); sq = sq * (1 + .11 * np.sin(2 * t + pw[0]) + .07 * np.sin(3 * t + pw[1])); lean = g.normal(0, .10, 2) * rb
         rows, M, T = [], [], []; bite = np.zeros(nc)
         for k in range(nl):
             z0, z1 = LZ[k], min(LZ[k + 1], h * 1.05); 
             if z0 > h: break
             u = max(z0, 0) / H; bite = np.clip(bite + (g.random(nc) < .16) * g.uniform(.03, .13, nc) - .008, 0, .30); fl = SB[k] + .10 * math.exp(-max(z0, 0) / (.07 * H)); cr = sum(d * np.exp(-((((t - c - .10 * math.sin(k * .7 + c * 5)) + PI) % (2 * PI) - PI) / w) ** 2) for c, d, w in zip(ca, cd, cw)); dead = (z0 > h * (1 - stp[sec]))
-            jit = g.normal(0, .010, nt) + .030 * np.abs(np.sin(6.5 * t + i + .05 * k)) + .012 * np.sin(23 * t + k); base = rb * sq * fl * (1 - cr - bite[sec] + jit); base = np.where(dead, base * .62, base); lip = (.050 + .035 * hard[k]) if big[k] else .004 + .014 * hard[k]; th = z1 - z0
-            for q, e in ((0., -.030 * (1 - hard[k]) * (k > 0 and big[k - 1]) - .008), (.34, lip * .55), (.97, lip)): R = base * (1 + e); rows.append(np.c_[x0 + R * np.cos(t), y0 + R * np.sin(t), z0 + th * q + .006 * H * np.sin(2 * t + a0) * min(max(z0, 0) / (.2 * H), 1)]); M.append(MT[k]); T.append(TN[k] + (.10 if q > .5 else -.10))
-        top = rows[-1]; c = np.array([x0, y0, 0]); rows += [np.c_[(top[:, :2] - c[:2]) * .82 + c[:2], top[:, 2] + .012 * H * g.uniform(.2, 1)], np.c_[(top[:, :2] - c[:2]) * .42 + c[:2] + g.uniform(-.1, .1, 2) * rb, top[:, 2] + .020 * H], np.c_[(top[:, :2] - c[:2]) * .001 + c[:2], np.full(nt, top[:, 2].mean() + .022 * H)]]; M += [1, 1, 1]; T += [-.05, 0, 0]
+            jit = g.normal(0, .010, nt) + .030 * np.abs(np.sin(6.5 * t + i + .05 * k)) + .012 * np.sin(23 * t + k); base = rb * sq * fl * (1 - cr - bite[sec] + jit + so[sec] * (.55 + .45 * math.sin(k * 1.3 + pw[2]))); base = np.where(dead, base * .62, base); lip = (.050 + .035 * hard[k]) if big[k] else .004 + .014 * hard[k]; th = z1 - z0
+            for q, e in ((0., -.030 * (1 - hard[k]) * (k > 0 and big[k - 1]) - .008), (.34, lip * .55), (.97, lip)): R = base * (1 + e); rows.append(np.c_[x0 + lean[0] * u * 2 + R * np.cos(t), y0 + lean[1] * u * 2 + R * np.sin(t), z0 + th * q + .006 * H * np.sin(2 * t + a0) * min(max(z0, 0) / (.2 * H), 1)]); M.append(MT[k]); T.append(TN[k] + (.10 if q > .5 else -.10))
+        top = rows[-1]; c = np.array([x0 + lean[0] * u * 2, y0 + lean[1] * u * 2, 0]); rows += [np.c_[(top[:, :2] - c[:2]) * .82 + c[:2], top[:, 2] + .012 * H * g.uniform(.2, 1)], np.c_[(top[:, :2] - c[:2]) * .42 + c[:2] + g.uniform(-.1, .1, 2) * rb, top[:, 2] + .020 * H], np.c_[(top[:, :2] - c[:2]) * .001 + c[:2], np.full(nt, top[:, 2].mean() + .022 * H)]]; M += [1, 1, 1]; T += [-.05, 0, 0]
         m = grid(np.stack(rows), wrapv=True, flip=True, mat='adobe_dark'); m.names = ['rock_red', 'adobe_dark', 'adobe']; q = (np.arange(len(m.F)) % (len(m.F) // 2)) // nt; m.M = np.array(M, 'i4')[np.minimum(q, len(M) - 1)].astype(m.M.dtype); m.T = np.repeat(np.array(T, 'f4'), nt); o.append(m)
     # 崖錐: 割れ目ごとに扇がふくらみ、上は急で下はゆるい。表に落ち石
     nq = 72; tq = np.linspace(0, 2 * PI, nq, endpoint=False); p = g.uniform(0, 6.28, 4); W = r * (nb * .56 + .35); E = lambda a: W * r / np.hypot(r * 1.0 * np.cos(a), W * np.sin(a)); fan = lambda a: 1 + .13 * np.abs(np.sin(3.5 * a + p[0])) + .06 * np.sin(8 * a + p[1]) + .03 * np.sin(19 * a + p[2]); zt = .20 * H; prof = [(-down, 3.1), (-down * .5, 2.62), (-.02 * H, 2.12), (.03 * H, 1.86), (.08 * H, 1.60), (.13 * H, 1.34), (.175 * H, 1.10), (zt, .86), (zt + .4, .001)]
-    m = grid(np.stack([np.c_[E(tq) * k * fan(tq) * np.cos(tq), E(tq) * k * fan(tq) * np.sin(tq), np.full(nq, z) + (.012 * H * np.sin(11 * tq + k * 9) if z > -down else 0)] for z, k in prof]), wrapv=True, flip=True, mat='adobe_dark'); m.names = ['adobe_dark', 'sand_pile', 'rock_red']; q = (np.arange(len(m.F)) % (len(m.F) // 2)) // nq; m.M = np.where(q <= 2, 1, np.where((q * 7 + np.arange(len(m.F)) % nq // 5) % 3 == 0, 2, 0)).astype(m.M.dtype); m.T = np.repeat(np.array([0, 0, -.05, -.12, -.06, -.15, -.1, -.1, 0], 'f4'), nq) + g.normal(0, .05, nq * len(prof)).astype('f4'); o.append(m)
-    for i in range(26): a = g.uniform(0, 6.28); k = g.uniform(1.05, 2.3); z = float(np.interp(k, [q[1] for q in prof[:8]][::-1], [q[0] for q in prof[:8]][::-1])); s = r * g.choice([.06, .10, .17, .26], p=[.4, .3, .2, .1]); o.append(K.rock(s, seed * 100 + i, 1, .5, .8, ['adobe_dark', 'adobe', 'rock_red'][i % 3]).tint(float(g.uniform(-.25, .1))).move(E(a) * k * float(fan(a)) * math.cos(a), E(a) * k * float(fan(a)) * math.sin(a), z + s * .15))
+    m = grid(np.stack([np.c_[E(tq) * k * fan(tq) * np.cos(tq), E(tq) * k * fan(tq) * np.sin(tq), np.full(nq, z) + (.012 * H * np.sin(11 * tq + k * 9) if z > -down else 0)] for z, k in prof]), wrapv=True, flip=True, mat='adobe_dark'); m.names = ['adobe_dark', 'sand_pile', 'adobe']; q = (np.arange(len(m.F)) % (len(m.F) // 2)) // nq; m.M = np.where(q <= 2, 1, np.where((q * 7 + np.arange(len(m.F)) % nq // 5) % 3 == 0, 2, 0)).astype(m.M.dtype); m.T = np.repeat(np.array([0, 0, -.05, -.12, -.06, -.15, -.1, -.1, 0], 'f4'), nq) + g.normal(0, .05, nq * len(prof)).astype('f4'); o.append(m)
+    for i in range(26): a = g.uniform(0, 6.28); k = g.uniform(1.05, 2.3); z = float(np.interp(k, [q[1] for q in prof[:8]][::-1], [q[0] for q in prof[:8]][::-1])); s = r * g.choice([.06, .10, .17, .26], p=[.4, .3, .2, .1]); o.append(K.rock(s, seed * 100 + i, 1, .5, .8, ['adobe_dark', 'adobe', 'adobe_dark'][i % 3]).tint(float(g.uniform(-.25, .1))).move(E(a) * k * float(fan(a)) * math.cos(a), E(a) * k * float(fan(a)) * math.sin(a), z + s * .15))
     return join(o)
 def flame(h=.8, r=.2, seed=0, n=3):
     """炎: ねじれた舌を数枚寄せる"""

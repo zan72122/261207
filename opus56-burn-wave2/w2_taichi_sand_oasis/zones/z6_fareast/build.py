@@ -8,19 +8,6 @@ from zones.z6_fareast import ship as SH, cliff as CL, salt as SA, site as ST
 from zones.z6_fareast.common import *
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 61
 Z = Zone('z6_fareast', seed=SEED); r = np.random.default_rng(SEED); cnt = {}; occ = []; T = Z.T
-def quick_cut(G):
-    """高さの問い合わせのたびに全区画の切り下げ（600件超）を回さず、近い物だけに絞る（結果は同じ。この処理の中だけ）"""
-    base = G.cut; memo = {}
-    def cut(x, y, z):
-        G.build(); full = G.cuts
-        if memo.get('k') is not full: memo.update(k=full, a=np.array([[q[0], q[1], np.hypot(q[2], q[3]) / 2 + q[7]] for q in full]).reshape(-1, 3))
-        a = memo['a']; near = np.flatnonzero((a[:, 0] + a[:, 2] > np.min(x)) & (a[:, 0] - a[:, 2] < np.max(x)) & (a[:, 1] + a[:, 2] > np.min(y)) & (a[:, 1] - a[:, 2] < np.max(y)))
-        if not len(near): return z
-        G.cuts = [full[i] for i in near]
-        try: return base(x, y, z)
-        finally: G.cuts = full
-    G.cut = cut
-quick_cut(T.ground)
 def mark(kind, area, label, x, y, z=None, rr=5., note=''):
     n = cnt[(area, label)] = cnt.get((area, label), 0) + 1; Z.mark(kind, f'{area}/{label}' + (f'{n}' if kind == 'small' or n > 1 else ''), x, y, z=z, r=rr, note=note)
 def hue(L=.03, C=.6): return tint(r.normal(0, L), 1 + r.uniform(0, C), r.uniform(20, 95))
@@ -34,7 +21,28 @@ FOLK = dict(p_staff=('walk', 'cloth_cream', 'cloth_teal', dict(seed=1, woman=Fal
 for n, (ps, a, b, k) in FOLK.items(): P(n, person(ps, a, b, **k), 'character')
 for n, a in dict(c_walk=('walk', 1), c_walk2=('walk', 2), c_sit=('sit', 3), c_drink=('drink', 4)).items(): P(n, camel(*a), 'character')
 P('goat', goat(0), 'character'); P('sheep', sheep(0), 'character'); P('sheep_g', sheep(1, True), 'character'); P('goat_g', goat(1, True), 'character')
-def who(n, x, y, z=None, yaw=0., s=1., tn=True): Z.put(n, x, y, z=z, yaw=yaw, scale=s * r.uniform(.96, 1.05), tint=hue(.05, .5) if tn else (1, 1, 1), interact=dict(pos=(0, -1., 1.), action='pet' if n[0] in 'cg' else 'greet'))
+FEET = {}
+def feet(n):
+    """獣の四つの足の裏（原型の座標）"""
+    if n not in FEET:
+        P_ = Z.protos[n]['mesh'].P; q = P_[P_[:, 2] < P_[:, 2].min() + .22]; my = (q[:, 1].min() + q[:, 1].max()) / 2; k = [q[((q[:, 0] > 0) == a) & ((q[:, 1] > my) == b)] for a in (0, 1) for b in (0, 1)]; hx = float(np.mean([np.abs(p[:, 0]).mean() for p in k if len(p)])); y0, y1 = [float(np.mean([p[:, 1].mean() for p in k[j::2] if len(p)])) for j in (0, 1)]; FEET[n] = np.array([[a * hx, b, 0.] for a in (-1, 1) for b in (y0, y1)])
+    return FEET[n]
+def stand(n, x, y, yaw, s):
+    """斜面に合わせた傾き。戻り値 (高さ, rx, ry, 足裏のずれ, 傾き)"""
+    q = feet(n) * s; a, b = rotv(q[:, 0], q[:, 1], yaw); h = Z.h(x + a, y + b) - q[:, 2]; c, *_ = np.linalg.lstsq(np.c_[np.ones(len(q)), q[:, :2]], h, rcond=None); return float(c[0]), math.degrees(math.atan(c[2])), -math.degrees(math.atan(c[1])), float(np.abs(np.c_[np.ones(len(q)), q[:, :2]] @ c - h).max()), math.degrees(math.atan(math.hypot(c[1], c[2])))
+def who(n, x, y, z=None, yaw=0., s=1., tn=True, roam=9.):
+    s *= r.uniform(.96, 1.05); k = dict(scale=s, tint=hue(.05, .5) if tn else (1, 1, 1), interact=dict(pos=(0, -1., 1.), action='pet' if n[0] in 'cg' else 'greet'))
+    if n[:2] == 'c_' or n[:4] in ('goat', 'shee'):
+        if z is not None and abs(z - float(Z.h(x, y))) > .04: Z.put(n, x, y, z=z, yaw=yaw, **k); return
+        lim = 7. if n[:2] == 'c_' else 9.; g = np.random.default_rng(int(abs(x * 97 + y * 31)) % 9973); best = None  # 平らな足場を近くで探し、体を斜面へ合わせる
+        for i in range(60 if roam else 1):
+            d = roam * math.sqrt(i / 60); a = i * 2.4; X, Y = x + d * math.cos(a), y + d * math.sin(a); yw = yaw + (0 if i % 3 == 0 else g.uniform(-60, 60) * (.2 if roam < 4 else 1)) * (i > 0)
+            if i and any((X - q[0]) ** 2 + (Y - q[1]) ** 2 < (q[2] + .5) ** 2 and (abs(q[0] - x) + abs(q[1] - y)) > .02 for q in occ): continue
+            q = stand(n, X, Y, yw, s); sc = max(q[3] - .04, 0) * 30 + max(q[4] - lim, 0) + d * .02
+            if best is None or sc < best[0]: best = (sc, X, Y, yw, q)
+            if best[0] < .02 + d * .02: break
+        _, x, y, yaw, q = best; Z.put(n, x, y, z=q[0] - .012, rot=(q[1], q[2], yaw), **k); return
+    Z.put(n, x, y, z=z, yaw=yaw, **k)
 for k in range(2): P(f'pots{k}', pots(4 + k, 11 + k), 'prop'); P(f'laundry{k}', laundry(6. + k, 5, 3 * k), 'prop'); P(f'sacks{k}', sacks(4 + k, k), 'prop')
 P('crate_d', crate(.9, 1, 'dates'), 'prop'); P('crate', crate(1., 2), 'prop'); P('barrel', barrel(1., 1), 'prop'); P('barrel_b', barrel(1., 3, True), 'prop'); P('basket', basket(.36), 'prop'); P('fire', fire(), 'lamp'); P('brazier', brazier(), 'lamp', [dict(name='fire', type='lamp', pos=(0, 0, 1.75), size=(.5, .7, .5), interact=dict(pos=(0, -1, 1), action='light'))]); P('post', lamp_post(), 'lamp', [dict(name='lantern', type='lamp', pos=(.85, 0, 2.9), size=(.5, .8, .5), interact=dict(pos=(.85, -1, 1), action='light'))]); P('rugset', join([jitter(box(2.2, 1.5, .04, mat='carpet'), .015, 2.), jitter(box(1.7, 1.2, .04, mat='cloth_stripe', z=.03), .01, 2.).rot('z', 24).move(1.6, .9, 0), K.pot(.34, 1, 'copper', 12).move(.3, .1, .05), basket(.22, 2).move(-.5, .3, .04)]), 'prop')
 P('jar_big', K.pot(1.15, 4, 'terracotta', 16), 'prop'); P('palm_a', K.palm(8.5, 3, lod=1), 'tree'); P('palm_b', K.palm(6.5, 8, lod=1), 'tree'); P('palm_c', K.palm(9.5, 12, lod=1), 'tree'); P('tuft_a', K.tuft(.55, 1, 20, .45, 'grass_dry', .016)); P('tuft_b', K.tuft(.8, 2, 24, .4, 'reed', .018)); P('shrub_a', K.shrub(.7, 1, 26, 'leaf_silver')); P('shrub_b', K.shrub(.6, 2, 24, 'leaf_green', 'flower_pink'))
@@ -56,7 +64,7 @@ def caravan(p, s0, n, gap=5.2, people=3, area=None):
     for i in range(n + 1):
         s = s0 - i * gap; a, b = at(s), at(s + 2.); yw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 90
         if i == 0: who('p_lead', a[0], a[1], yaw=yw); continue
-        who(['c_walk', 'c_walk2'][i % 2], a[0], a[1], yaw=yw + r.normal(0, 4))
+        who(['c_walk', 'c_walk2'][i % 2], a[0], a[1], yaw=yw + r.normal(0, 4), roam=3.)
         if i % 2 == 0 and k < people: ox, oy = rotv(1.6 * (-1) ** k, .6, yw); who(['p_staff', 'p_walk', 'p_jar'][k % 3], a[0] + ox, a[1] + oy, yaw=yw); k += 1
     return at(s0 - n * gap / 2)
 # ================= a: 砂に座礁した帆船 =================
@@ -65,14 +73,13 @@ def pick_ship(m=700):
     az, d, yw = r.uniform(18.0, 19.0, m), r.uniform(572, 600, m), r.uniform(-8, 6, m); x, y = TR.bearing(az, d); a = np.radians(yw); t = np.linspace(-20, 22, 9)[:, None]; X, Y = x + t * np.cos(a), y + t * np.sin(a); nd = ST.need(X, Y); h = Z.h(X, Y); c = np.abs(Z.h(x - 5 * np.sin(a), y + 5 * np.cos(a)) - Z.h(x + 5 * np.sin(a), y - 5 * np.cos(a))); s = nd.mean(0) * 1.3 + np.ptp(h, 0) * .5 + c * .35 + np.abs(az - 18.6) * .8; i = int(np.argmin(s)); return float(x[i]), float(y[i]), float(yw[i]), float(np.percentile(h[:, i], 45))
 sx, sy, syaw, sz = pick_ship(); W = lambda p: (sx + rotv(p[0], p[1], syaw)[0], sy + rotv(p[0], p[1], syaw)[1], sz + (p[2] if len(p) > 2 else 0)); inv = lambda x, y: rotv(x - sx, y - sy, -syaw); print('船', [round(q, 1) for q in (sx, sy, syaw, sz, *ST.azd(sx, sy))])
 q = W((30, 0)); Z.cut(q[0], q[1], 4, 7, float(Z.h(*q[:2])) - .5, syaw, 5.)  # 船首の風上: 風が掘った浅いくぼみ
-def heap(x, y):
-    """船のまわりの吹きだまりの高さ。風下（艫の側）へ尾を引く"""
-    X, Y = inv(np.asarray(x, float), np.asarray(y, float)); tail = sum(1.5 * smooth(27, 19, X) * smooth(-20, 8, X) * np.exp(-((Y - s * np.clip(1.6 + (26 - X) * .34, 1.6, 6.6)) / (1.7 + .035 * np.clip(26 - X, 0, 50))) ** 2) for s in (-1, 1)); u = (-X - 6) / 36.; v = Y / 17.; q = np.clip((1 - u * u - v * v) * 2.6, 0, 1); q = q * q * (3 - 2 * q); w = np.where(v < 0, .36, .46); return tail + 3.0 * q * (.30 + .70 * smooth(-.8, .45, u)) * (1 - .45 * smooth(.5, 1, u)) * np.exp(-(v / w) ** 2) * (1 + .10 * np.sin(X * .5 + Y * .3)) * np.where(v < 0, .72, 1.)
-surf = lambda x, y: Z.h(x, y) + np.maximum(heap(x, y) - .10, 0); gl = lambda x, y: surf(sx + rotv(1, 0, syaw)[0] * np.asarray(x) - rotv(1, 0, syaw)[1] * np.asarray(y), sy + rotv(1, 0, syaw)[1] * np.asarray(x) + rotv(1, 0, syaw)[0] * np.asarray(y)) - sz
+def drift(X, Y, rx, ry, h, a=0.): q = W((X, Y)); Z.heap(q[0], q[1], rx, ry, h, syaw + a)
+for q in ((-17, .5, 31, 10.5, 2.1), (-20, 5.5, 22, 8, 1.0), (-8, -3, 20, 7.5, .8), (11, 6.4, 19, 4.2, 1.35, 5), (12, -6.2, 18, 3.8, 1.25, -5), (31, -9, 4.2, 3., .55, 30)): drift(*q)  # 船の吹きだまり: 船腹に寄る山、艫から風下への尾、舳先で分かれた両舷の尾、錨の根もと
+surf = Z.h; gl = lambda x, y: Z.h(sx + rotv(1, 0, syaw)[0] * np.asarray(x) - rotv(1, 0, syaw)[1] * np.asarray(y), sy + rotv(1, 0, syaw)[1] * np.asarray(x) + rotv(1, 0, syaw)[0] * np.asarray(y)) - sz
 sm, tf, A = SH.ship(gl); pt = lambda n, ty, p, sz_, **k: dict(name=n, type=ty, pos=tuple(np.round(p, 2)), size=sz_, **k)
 P('ship', sm, 'building', [pt('door', 'door', A['door'] + [0, 0, 1.1], (.2, 2.1, 1.2), movable=dict(kind='door', axis_pos=tuple(A['door'] + [0, .6, 0]), axis_dir=(0, 0, 1), angle_deg=95), interact=dict(pos=tuple(A['door'] + [1, 0, 1]), action='open')), pt('bell', 'prop', A['bell'], (.9, .9, .9), movable=dict(kind='hinge', axis_pos=tuple(A['bell'] + [0, 0, .6]), axis_dir=(1, 0, 0), angle_deg=30), interact=dict(pos=tuple(A['bell'] + [0, 0, -.4]), action='ring')), pt('helm', 'prop', A['helm'] + [.9, 0, 1.2], (.3, 1.8, 1.8), movable=dict(kind='hinge', axis_pos=tuple(A['helm'] + [.9, 0, 1.2]), axis_dir=(1, 0, 0), angle_deg=360)), pt('nest', 'prop', A['nest'], (2.4, 1., 2.4)), pt('scaffold', 'bridge', A['plat'], (6.2, .3, 4.4)), pt('ropeladder', 'prop', (A['lad'] + tf(SH.S(.6, 1., -1))) / 2, (.7, 7., 1.6)), pt('hut', 'house', tf([4.8, 1.3, float(SH.deck_z(.62)) + 1.5]), (3.6, 3.2, 3.4)), pt('sternlamp', 'lamp', tf([SH.X0 + .4, 0, float(SH.deck_z(.1)) + 4.5]), (1., 1.1, 6.), interact=dict(pos=tuple(tf([SH.X0 + 1.6, 0, float(SH.deck_z(.1)) + 4.2])), action='light'))] + [pt(f'win{k}', 'window', tf([SH.X0 + .9, y, float(SH.deck_z(.1)) + 1.6]), (.3, 1.35, .86), interact=dict(pos=tuple(tf([SH.X0 + 1.8, y, float(SH.deck_z(.1)) + 1.2])), action='light')) for k, y in enumerate((-2.4, -1.2, 0, 1.2, 2.4))])
 Z.put('ship', sx, sy, z=sz, yaw=syaw); mark('landmark', 'a', '砂に座礁した帆船', sx, sy, sz + 8, 32, '全長約45m。鋲のとれた外板・大穴から見える肋骨・折れた主柱・破れ帆。住み着いた人の足場と小屋')
-dx, dy = sx - rotv(6, 0, syaw)[0], sy - rotv(6, 0, syaw)[1]; u, v = np.meshgrid(np.linspace(-1, 1, 96), np.linspace(-1, 1, 52), indexing='ij'); X, Y = rotv(u * 37.5, v * 17.8, syaw); hp = heap(dx + X, dy + Y); P('heap', K.grid(np.stack([X, Y, Z.h(dx + X, dy + Y) - Z.h(dx, dy) + hp - .10 - .25 * (hp < 1e-4)], -1), mat='sand_pile')); Z.put('heap', dx, dy); q = W((-26, 4)); mark('trace', 'a', '風下へ尾を引く吹きだまり', q[0], q[1], None, 16, '船の艫に砂が積もり、風下へ長くのびる'); q = W((16, -6)); mark('trace', 'a', '船首から流れる砂の尾', q[0], q[1], None, 9, '船首で分かれた風が両舷に砂の尾を引く')
+q = W((-26, 4)); mark('trace', 'a', '風下へ尾を引く吹きだまり', q[0], q[1], None, 16, '船の艫に砂が積もり、風下へ長くのびる'); q = W((16, -6)); mark('trace', 'a', '船首から流れる砂の尾', q[0], q[1], None, 9, '船首で分かれた風が両舷に砂の尾を引く')
 for t in np.linspace(-22, 24, 9): take(*W((t, 0))[:2], 6.5)
 q = W((-5.6, -7.6)); take(q[0], q[1], 5.5); q = W(A['camp']); take(q[0], q[1], 5.)
 def ring(name, label, n, lo, hi, side=None, foot=.8, area='a', z=surf, nd=3., sink=.03, sc=(.9, 1.15), rot=None, note='', kind='small', cx=None, slope=.35, rr=3.5):
@@ -82,7 +89,7 @@ def ring(name, label, n, lo, hi, side=None, foot=.8, area='a', z=surf, nd=3., si
     for x, y in zip(xs[ok].tolist(), ys[ok].tolist()):
         if got >= n: break
         if not free(x, y, foot): continue
-        s = r.uniform(*sc); yw = r.uniform(0, 360); Z.put(name, x, y, z=float(z(x, y)) - sink * s, yaw=yw, scale=s, tint=hue(), **({} if rot is None else dict(rot=(*rot, yw)))); take(x, y, foot); got += 1
+        s = r.uniform(*sc); yw = r.uniform(0, 360); (who(name, x, y, None, yw, s) if name[:2] == 'c_' else Z.put(name, x, y, z=float(z(x, y)) - sink * s, yaw=yw, scale=s, tint=hue(), **({} if rot is None else dict(rot=(*rot, yw))))); take(x, y, foot); got += 1
         if kind: mark(kind, area, label, x, y, float(z(x, y)) + .5, rr, note)
     return got
 P('anchor', SH.anchor(1.25), 'prop'); ax, ay, _ = W((31, -9)); Z.put('anchor', ax, ay, z=float(surf(ax, ay)) - .75, rot=(28, -24, syaw + 40), scale=1.25); mark('mid', 'a', '大きな錨', ax, ay, None, 6, '半分砂に沈んだ錨と鎖'); take(ax, ay, 2.5)
