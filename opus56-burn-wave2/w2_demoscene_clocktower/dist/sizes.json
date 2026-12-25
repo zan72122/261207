@@ -1,5 +1,5 @@
 {
- "00_core.js": 6012,
+ "00_core.js": 6005,
  "05_parts.js": 3856,
  "10_land.js": 2538,
  "20_house.js": 4458,
@@ -19,7 +19,7 @@
  "zones/r2w/zone.js": 2029,
  "COMMON": 1784,
  "GEOV": 471,
- "GEOF": 5576,
+ "GEOF": 5583,
  "LIGHTF": 2630,
  "POSTF": 523
 }
