@@ -33,14 +33,17 @@ static void c1Ground(World&W,Rng&r){Plan&P=gC1.plan;P.region=c1Region;Water&H=*W
   {std::vector<vec3> t;for(size_t k=0;k<gFl.cl.size()&&gFl.s[k]<gFl.front;k+=3)t.push_back(v3(xz(gFl.cl[k]),gy));if(t.size()>1)W.T.paint(t,.80f,2,.85f,.6f);}
   for(int i:rl){const Reach&q=H.R[i];std::vector<vec3> t;for(size_t k=0;k<q.c.size()&&q.s[k]<q.front;k+=4)t.push_back(q.c[k]);if(t.size()>1)W.T.paint(t,.75f,2,.55f,.7f);}
   auto ripple=[=](vec2 p){return gy+.012f+.012f*noise(vec3(p.x*1.9f,1,p.y*1.9f))+.006f*noise(vec3(p.x*7.f,2,p.y*7.f))-.05f*smooth(-.55f,-1.15f,c1Region(p));/* 縁は元の地面へ潜らせて継ぎ目を消す */};
-  groundSkin(W,x0,z0,x1,z1,.15f,[&](vec2 p){return c1Region(p)>-1.2f&&dR(p)>.30f&&P.d(p,8)>-.1f;},ripple);
-  Bin fl;discFloor(fl,W.K.cobble({.70f,.034f,72},.19f),[&](vec2 p){return P.d(p,1)<.26f&&dR(p)>.30f&&p.y<-13.0f;},x0,z0,x1,z1,.16f,gy+.026f);W.addStatic(std::move(fl)); // 歯車の座：小さな丸石を敷いた浅い座
+  // 床の縁：水路は縁石の下、円い盤は胴の下まで
+  std::vector<Cap> pd;for(auto&q:P.c)if(q.kind==1&&length(q.a-q.b)<1e-4f)pd.push_back(q);
+  auto edge=[&](vec2 p){float b=1e9f;if(P.d(p,2)>1.2f)return 1.f;for(int i:rl){const Reach&q=H.R[i];float d=1e9f;for(size_t k=0;k+1<q.c.size();k++)d=std::min(d,capD({xz(q.c[k]),xz(q.c[k+1]),0,1},p));b=std::min(b,d-(q.width*.5f+q.wall+.035f));}for(auto&q:pd)b=std::min(b,capD(q,p)+.04f);return b;};
+  groundSkin(W,x0,z0,x1,z1,.15f,[&](vec2 p){return c1Region(p)>-1.2f&&P.d(p,8)>-.1f;},ripple,edge);
+  Bin fl;discFloor(fl,W.K.cobble({.70f,.034f,72},.19f),[&](vec2 p){return P.d(p,1)<.26f&&p.y<-13.0f;},x0,z0,x1,z1,.16f,gy+.026f,edge);W.addStatic(std::move(fl)); // 歯車の座：小さな丸石を敷いた浅い座
   {SemScope sc(W,"parterre.kerbs","wall");kerbs(W,P,x0,z0,x1,z1,gy,.33f,r,[&](vec2 p){return dR(p)<.62f||p.y>-13.4f||P.d(p,12)<-.05f;});}
   Parterre o;o.topi=1.45f;o.dh=1.02f;compartments(W,P,x0,z0,x1,z1,o,r,"parterre",wetAt);
   // 水路。滝壺と受け盤の中は描かない
-  const Lch sc0{.82f,.030f,80};{SemScope sc(W,"parterre.rill","water");sc.s.react="splash";buildReach(W,trimReach(H.R[gRills.parterre],1.55f,1e9f),W.M.T,sc0);}
-  {SemScope sc(W,"pumphouse.rill","water");sc.s.react="splash";buildReach(W,trimReach(H.R[gC1.rillN],.55f,1e9f),W.M.T,sc0);}
-  for(auto&k:{std::make_pair("parterre.west-rill",gC1.rillW),std::make_pair("parterre.north-rill",gC1.rillX)}){SemScope sc(W,k.first,"water");sc.s.react="splash";buildReach(W,trimReach(H.R[k.second],.28f,1e9f),W.M.T,sc0,true);}
+  const Lch sc0{.82f,.030f,80};const float yC=gy+.034f;/* 縁石の天端：床より 1 cm 高く、花壇歯車の下端 (-2.36) より低い */{SemScope sc(W,"parterre.rill","water");sc.s.react="splash";Reach q=trimReach(H.R[gRills.parterre],1.55f,1e9f);buildReach(W,q,W.M.T,sc0,false);rillCoping(W,q,yC);}
+  {SemScope sc(W,"pumphouse.rill","water");sc.s.react="splash";Reach q=trimReach(H.R[gC1.rillN],.55f,1e9f);buildReach(W,q,W.M.T,sc0,false);rillCoping(W,q,yC,.62f,.40f);}
+  for(auto&k:{std::make_pair("parterre.west-rill",gC1.rillW),std::make_pair("parterre.north-rill",gC1.rillX)}){SemScope sc(W,k.first,"water");sc.s.react="splash";Reach q=trimReach(H.R[k.second],.28f,1e9f);buildReach(W,q,W.M.T,sc0,false);rillCoping(W,q,yC,.14f);}
   {/* 分かれ目の円い枡 */Bin b;vec3 c=H.R[gC1.rillN].c.back();b.add(W.K.marble(IV),lathe({{.30f,-.10f},{.30f,.36f},{.34f,.385f},{.42f,.385f},{.45f,.35f},{.45f,-.2f}},36),xfT(c));b.add(W.K.stoneWet(sc0),tagm(cyl({0,-.1f,0},{0,.0f,0},.30f,.30f,24),0,1),xfT(c));Mesh w=cyl({0,.0f,0},{0,.055f,0},.296f,.296f,28);w.UV.clear();w.A.assign(w.P.size(),vec4(.08f,.4f,0,0));b.add(W.K.water(),w,xfT(c));W.addStatic(std::move(b));}}
 static void c1Props(World&W,const std::vector<LRow>&L,Rng&r){Plan&P=gC1.plan;float gy=GARDEN_Y+.012f;auto free=[&](vec2 p,float q){return c1Region(p)>.3f&&P.d(p,15)>q;};
   // 灯柱・腰掛け・壺：道の縁（距離 .95 の線）に沿って間隔を空けて置く

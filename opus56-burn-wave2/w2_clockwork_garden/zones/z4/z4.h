@@ -15,6 +15,7 @@ Mesh wall2(const std::vector<vec2>&lo,const std::vector<vec2>&hi,float z0,float 
 Mesh ringBlocks(float ri,float ro,float a0,float a1,int n,float z0,float z1,float gap,float relief,float key); // 迫石の環
 Mesh helix(const std::vector<vec2>&prof,float ph0,float ph1,float y0,float y1,int n,bool closed=true); // (r,y) 断面を回しながら上げる
 Mesh bar(vec3 a,vec3 b,float w,float t,vec3 up,float bev=.0f);  // 角棒
+void seep(Bin&b,int dk,int lt,const std::vector<vec4>&face,float x,float w,float L,int seed); // 段をまたいで伝う染み
 Mesh drip(vec3 top,vec3 n,float len,float w,int seed);           // 壁を垂れる薄い膜（油・緑青・水垢）
 Mesh ribbon(const std::vector<vec3>&p,const std::vector<vec3>&n,float w,int seed);  // 面に沿う細い筋（先細り）
 void weep(Bin&b,int dark,int light,vec3 top,vec3 n,float len,float w,int seed);     // 平らな壁の水垢：長さの違う細い筋の束。縁がぼけて見える
