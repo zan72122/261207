@@ -31,7 +31,7 @@ const reach = [T => 60 * T + 32 * T * T, T => 22 * (1 - Math.exp(-T * .8))], LAS
 export class Magic {
   constructor(x) { // x: { hero, sparks, sound, G, view, cam, look() }
     this.x = x; this.t = -1; this.n = 0; this.charge = 0; this.flash = 0; this.lift = 0; this.squash = 0; this.wv = [{ t: -1, r: 0 }, { t: -1, r: 0 }]; this.gleam = 6; this.wind = new V3(); this.blow = 9; this.amber = oklch(.82, .12, 72); U.uMgC.value.copy(this.amber).multiplyScalar(1.1);
-    this.group = new THREE.Group(); this.motes = motes(); this.ball = ball(); this.crystals = crystals(); for (const m of [this.motes, this.ball, this.crystals]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 1; } this.ball.renderOrder = 7; this.group.add(this.crystals, this.motes, this.ball); }
+    this.group = new THREE.Group(); this.motes = motes(); this.ball = ball(); this.crystals = crystals(); this.motes.name = 'motes'; this.ball.name = 'muff light'; for (const m of [this.motes, this.ball, this.crystals]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 1; } this.ball.renderOrder = 7; this.group.add(this.crystals, this.motes, this.ball); }
   warm(on) { for (const m of [this.crystals, this.motes, this.ball]) m.visible = on; } // so that every shader is ready before the first touch
   get busy() { return this.t >= 0 && this.t < BUSY; } // no second spell while one is under way
   get calm() { return !this.busy && S.uSnowB.value < -.09; } // all the snow is back in the air
