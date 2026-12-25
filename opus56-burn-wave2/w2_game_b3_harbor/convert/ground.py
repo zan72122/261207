@@ -24,10 +24,10 @@ if __name__=='__main__':
     g=dict(V=np.stack([gx,gy,gz],-1).reshape(-1,3),N=N.reshape(-1,3),UV=np.stack([np.broadcast_to(uu[ix][None],gx.shape),gy],-1).reshape(-1,2),F=F);save('street_ground.pkl',g);print('街路の面',len(F))
     # ほかの雪面: 街路の帯の内側は除く
     O=[]
-    for i,z in enumerate(Z[1:],1):
+    for i,z in enumerate(Z):
         V=z['V'];F=z['F'].astype(np.int64);c=V[F].mean(1);k=np.ones(len(F),bool)
         if i<3: k&=~((np.abs(c[:,0]-T.street_x(c[:,1]))<HW-1.2)&(c[:,1]>Y0+1)&(c[:,1]<Y1-3))
         if i==2: k&=c[:,1]<470
         if i==3: k&=(c[:,1]<470)&(np.abs(c[:,0])<700)&(c[:,1]>-420)
-        q=tiles(dict(z,F=F[k],M=z['M'][k],R=z['R'][k]),0,[MT.IDS[a] for a in z['mats']],'ground','ground',emin=.03 if i==1 else .15);O.append(q)
+        q=tiles(dict(z,F=F[k],M=z['M'][k],R=z['R'][k]),0,[MT.IDS[a] for a in z['mats']],'ground','ground',emin=[.02,.03,.15,.15][i]);O.append(q)
     q=pack([(o['V'],o['N'],o['UV'],o['F'],o['mat'],o['r'],0) for o in O]);save('ground_rest.pkl',q);print('そのほかの雪面',len(q['F']),round(time.time()-t0,1))

@@ -36,10 +36,12 @@ ow=L['obj'][gi];G_=np.zeros((nl,3),np.uint8);G_[:,0]=L['slot'][gi];G_[:,1]=np.wh
 R2=dict(V=np.concatenate(gV).astype(np.float32),N=np.concatenate(gN),UV=np.concatenate(gU),mat=np.full(nl,MT.IDS['lampglow']),kind=np.full(nl,2),r=rng.integers(0,256,n)[gi],ao=np.ones(nl),skyb=np.zeros(nl),obj=np.where(ow<0,len(S)+2,ow),w=W_,g=G_,dir=np.zeros((nl,3)),sp=sp)
 F=np.concatenate([F,gF+len(V)]);R={k:np.concatenate([np.asarray(R[k]),np.asarray(R2[k])]) for k in R};V=R['V'];print('光る面',len(gF))
 # --- 縮みやすくする: 弱い群は捨て、群の番号順に並べ、向きと法線は距離に応じて粗い刻みにする
-lk=R['kind']!=2;w=R['w'].astype(int);g=R['g'].astype(int);w3=(w/255.)**3;z=(w3<.035*w3.sum(1,keepdims=True))|(w<9);z[~lk]=False;w[z]=0;g[z]=0;o=np.argsort(np.where(g==0,999,g),1,kind='stable');o[~lk]=[0,1,2];R['w']=np.where(lk[:,None],np.take_along_axis(w,o,1)//3*3,w);R['g']=np.take_along_axis(g,o,1)
-d=np.round(np.clip(R['dir'],-1,1)*15)/15;d[np.linalg.norm(d,axis=1)<.3]=0;R['dir']=d
-DV=KW.query(V)[0];st=np.where(DV<6,.03,np.where(DV<40,.06,.11))[:,None];R['N']=np.where(lk[:,None],np.round(R['N']/st)*st,R['N']);R['ao']=np.round(np.asarray(R['ao'],float)*64)/64;R['skyb']=np.round(np.asarray(R['skyb'],float)*32)/32
-ps=np.where(DV<6,.0012,np.where(DV<25,.003,np.where(DV<80,.01,.03)))[:,None];V=np.where(np.isin(R['kind'],[2])[:,None],V,np.round(V/ps)*ps);R['V']=V;us=np.where(DV<8,1/256.,np.where(DV<40,1/96.,1/32.))[:,None];R['UV']=np.round(R['UV']/us)*us
+lk=R['kind']!=2;w=R['w'].astype(int);g=R['g'].astype(int);w3=(w/255.)**3;z=(w3<.04*w3.sum(1,keepdims=True))|(w<9);z[~lk]=False;w[z]=0;g[z]=0;o=np.argsort(np.where(g==0,999,g),1,kind='stable');o[~lk]=[0,1,2];R['w']=np.where(lk[:,None],np.round(np.take_along_axis(w,o,1)/4.),w);R['g']=np.take_along_axis(g,o,1)
+DV=KW.query(V)[0];q=np.where(DV<7,1,np.where(DV<40,2,4))[:,None]
+d=np.round(np.clip(R['dir'],-1,1)*12/q)*q;d[np.linalg.norm(d,axis=1)<4]=0;R['dir']=d
+R['N']=np.round(nrm(R['N'])*32/q)*q;R['ao']=np.round(np.sqrt(np.clip(R['ao'],0,1))*63);R['skyb']=np.round(np.asarray(R['skyb'],float)*31)
+_t=MT.table();ISO=np.array([t['cw']==0 and t['ch']==0 and t['su']==t['sv'] and not t['warp'] for t in _t]);z=ISO[R['mat']]&~np.isin(R['kind'],[2,4,5,7]);R['UV'][z]=0;print('UV の要らない頂点',round(z.mean(),3))
+us=np.where(DV<8,1/256.,np.where(DV<40,1/96.,1/32.))[:,None];R['UV']=np.round(R['UV']/us)*us
 # --- 物の番号を詰める
 u,inv=np.unique(R['obj'],return_inverse=True);inv=inv.ravel();ids=[S[i]['id'] if i<len(S) else ('core.ground' if i<len(S)+2 else 'lights.free') for i in u];R['obj']=inv
 # 塊
@@ -52,7 +54,7 @@ for j in range(len(k)):
     f=F[ki==j];uu,i=np.unique(f,return_inverse=True);f=i.reshape(-1,3);q={a:R[a][uu] for a in R};uv=q['UV']-np.round(q['UV'].mean(0)/32)*32 if k[j][0] not in(30,) else q['UV']*[1,1]-[0,q['UV'][:,1].mean().round()]
     if len(uv) and np.abs(uv).max()>127: uv=np.clip(uv,-127,127)
     m=q['mat'].astype(int);n_={50:'ship1',51:'ship2',30:'street'}.get(int(k[j][0]),'glow' if 10<=k[j][0]<20 else 'w');nm=f"{n_}_{k[j][0]}_{k[j][1]}_{k[j][2]}"
-    at=dict(NORMAL=(np.round(nrm(q['N'])*127).astype(np.int8),True),TEXCOORD_0=(np.round(uv*256).astype(np.int16),False),_A=(np.stack([m&255,(m>>8)|(q['kind'].astype(int)<<2),q['r'],np.round(np.sqrt(np.clip(q['ao'],0,1))*255)],1).astype(np.uint8),False),_B=(np.stack([q['obj'],np.round(np.clip(q['skyb'],0,1)*255)],1).astype(np.uint16),False),_W=(np.c_[q['w'],q['sp']].astype(np.uint8),False),_G=(np.c_[q['g'],np.zeros(len(uu))].astype(np.uint8),False),_D=(np.c_[np.round(q['dir']*127),np.zeros(len(uu))].astype(np.int8),True))
-    G.mesh(nm,q['V'],f,at,dict(k=n_,lv=int(k[j][0])%10 if k[j][0]<30 else 0))
+    at=dict(_N=(q['N'].astype(np.int8),False),TEXCOORD_0=(np.round(uv*256).astype(np.int16),False),_A=(np.stack([m&255,(m>>8)|(q['kind'].astype(int)<<2),q['r'],q['ao']],1).astype(np.uint8),False),_B=(np.stack([q['obj'],q['skyb']],1).astype(np.uint16),False),_W=(np.c_[q['w'],q['sp']].astype(np.uint8),False),_G=(np.c_[q['g'],np.zeros(len(uu))].astype(np.uint8),False),_D=(np.c_[q['dir'],np.zeros(len(uu))].astype(np.int8),False))
+    stp={0:.0008,1:.003,2:.012}[int(k[j][0])%10] if k[j][0]<30 else .002;G.mesh(nm,q['V'],f,at,step=stp,extras=dict(k=n_,lv=int(k[j][0])%10 if k[j][0]<30 else 0))
 os.makedirs(OUT,exist_ok=True);sz=G.save(OUT+'/harbor.glb');json.dump(dict(ids=ids),open(f'{WORK}/obj_ids.json','w'))
 print('塊',len(k),'三角',G.tris,'頂点',len(V),'GLB',round(sz/1e6,2),'MB 展開',round(G.raw/1e6,1),'MB 物',len(ids),round(time.time()-t0,1))
