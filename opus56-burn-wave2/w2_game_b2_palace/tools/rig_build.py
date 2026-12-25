@@ -2,7 +2,7 @@
 脚・靴・ペチコートを足して $W2TMP/glb へ書き戻す（元は $W2TMP/pr0 に控えた物だけを読む。何度走らせても同じ結果）。骨の向きは基準の姿勢ですべて体の軸にそろえる（回転なし）"""
 import os, sys, json, pickle, time; import numpy as np; from scipy.spatial import cKDTree, ConvexHull
 TMP = os.environ.get('W2TMP', '/tmp/claude-0/s/082130935698/scratchpad/w2'); B2 = os.environ.get('B2ROOT', '/tmp/claude-0/s/082130935698/scratchpad/B'); sys.path[:0] = [B2 + '/forge', B2]; os.chdir(B2 + '/forge')
-import stance; from witness import base, catmull, tris; from kit import rot, normals, ss
+import stance; from witness import catmull, tris; from kit import rot, normals, ss
 t0 = time.time(); IN = f'{TMP}/pr0'; OUT = f'{TMP}/glb'; NA, NB = 24, 8; X_ = lambda a: rot([1, 0, 0], a)
 # ── 骨の名簿：元の 163 本 → 56 本
 def alias(k):
@@ -32,7 +32,8 @@ for k, l in w.items():
     if l and k in D['bones']: a = np.array(l); np.add.at(W[:, JI[alias(k)]], a[:, 0].astype(int), a[:, 1])
 W[W.sum(1) < 1e-6, 0] = 1; W /= W.sum(1, keepdims=True)
 J = {k: Jr[HEADJ[k]][0].copy() for k in JN}; J['hips'] = np.array([0, (J['thigh.L'][1] + J['thigh.R'][1]) / 2 + .012, J['thigh.L'][2]])
-_, F, G = base(); F = F[G == 'body']; u = np.unique(F); r = np.full(len(V), -1); r[u] = np.arange(len(u)); v0, f0 = V[u], r[F]; at = (A[u, :3].reshape(-1, 12), W[u]); v1, f1, A1, W1 = catmull(v0, f0, *at); v2, f2, A2, W2 = catmull(v1, f1, A1, W1); A2 = A2.reshape(-1, 3, 4); Q2 = np.einsum('nij,nj->ni', A2[:, :, :3], v2) + A2[:, :, 3]; W2 = np.maximum(W2, 0); print('密な体', len(v2), '姿勢あり', Q2.min(0).round(3), Q2.max(0).round(3))
+z_ = np.load(f'{IN}/base.npz'); F, G = z_['F'], z_['G']      # 基準人体（MakeHuman/MPFB2、CC0）の面。元の作業場が無くても動くよう控えた物
+F = F[G == 'body']; u = np.unique(F); r = np.full(len(V), -1); r[u] = np.arange(len(u)); v0, f0 = V[u], r[F]; at = (A[u, :3].reshape(-1, 12), W[u]); v1, f1, A1, W1 = catmull(v0, f0, *at); v2, f2, A2, W2 = catmull(v1, f1, A1, W1); A2 = A2.reshape(-1, 3, 4); Q2 = np.einsum('nij,nj->ni', A2[:, :, :3], v2) + A2[:, :, 3]; W2 = np.maximum(W2, 0); print('密な体', len(v2), '姿勢あり', Q2.min(0).round(3), Q2.max(0).round(3))
 # ── かかとのある靴に合わせて、基準の足を爪先立ちぎみに（足首の高さは変えない）
 HEEL = 24.
 def heel(P, Wt):
