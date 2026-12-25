@@ -99,7 +99,7 @@ fn cover(p: vec2f) -> Cover {
     else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * clr * mix(0.75, 1.0, o.sunv) * mix(1.0, smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y), smoothstep(940.0, 1000.0, e)); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = clr; }
   } else {
     let alt = smoothstep(130.0, 250.0, textureLoad(hB, clamp(vec2i((p + 8192.0) / 32.0), vec2i(0), vec2i(511)), 0).x + 60.0 * (tn(p / 90.0).z - 0.5)); o.road = 16.0; o.tint = tn(p / 40.0).x; o.allow = 1.0; o.wet = 0.0; o.ao = 1.0; o.shelter = 0.0; o.sunv = 1.0; var f = farParcel(p); let fe = min(f.w, e - 1014.0 - bn - 62.0 * smoothstep(0.25, 0.75, tn(p / 74.0 + 9.0).y)); f.y *= smoothstep(0.0, 4.0, fe); if (fe <= 0.0) { f.x = 0.0; }
-    let dr = select(1000.0, abs(p.y - rvZ(p.x)) - rvH(p.x), abs(p.x) < 3200.0); o.wet = 1.0 - smoothstep(0.0, 26.0, dr); o.allow = smoothstep(-0.6, 1.2, dr); let clr = smoothstep(0.30, 0.86, o.allow);
+    var dr = select(1000.0, abs(p.y - rvZ(p.x)) - rvH(p.x), abs(p.x) < 3200.0); if (dr < 60.0) { dr += 90.0 * smoothstep(1.2, 5.0, bsplB(p).z - 1.2 - 0.0042 * p.x + 2.0 * (tn(p / 21.0).x - 0.5)); } /* 川底が水面より高い所は川ではない：斜面へ砂地の帯を上げない */ o.wet = 1.0 - smoothstep(0.0, 26.0, dr); o.allow = smoothstep(-0.6, 1.2, dr); let clr = smoothstep(0.30, 0.86, o.allow);
     if (f.x > 0.5) { o.sp = u32(f.x); o.dens = f.y; o.parcel = 255.0; o.grass = 0.4; o.sp2 = o.sp; o.mix2 = 0.0; } else { let w = wild(p, o.wet); o.sp = u32(w.x); o.dens = w.y * smoothstep(0.25, 0.7, w.y + 0.25 * tn(p / 150.0).y); o.sp2 = u32(w.z); o.mix2 = w.w; o.grass = 1.0; } o.dens *= (1.0 - alt) * clr; o.grass *= clr;
   }
   return o;
@@ -117,15 +117,21 @@ fn windSpeed(p: vec2f) -> f32 { return G.wind.z * mix(1.0, gust(p) * 1.5, G.wind
 fn shadowTap(uv: vec2f, z: f32, l: i32, r: f32) -> f32 {
   var s = 0.0; let o = r / 2048.0; s += textureSampleCompareLevel(shT, smpS, uv + vec2f(-o, -o * 0.4), l, z); s += textureSampleCompareLevel(shT, smpS, uv + vec2f(o, -o * 0.7), l, z); s += textureSampleCompareLevel(shT, smpS, uv + vec2f(-o * 0.5, o), l, z); s += textureSampleCompareLevel(shT, smpS, uv + vec2f(o * 0.7, o * 0.6), l, z); return s * 0.25;
 }
-fn shadowAt(wp: vec3f, n: vec3f, lv: i32) -> f32 {
-  if (lv <= 0) { let a = (G.sh0 * vec4f(wp + n * 0.008, 1.0)).xyz; if (max(abs(a.x), abs(a.y)) < 0.98 && a.z > 0.0 && a.z < 1.0) { let u = a.xy * vec2f(0.5, -0.5) + 0.5; var s = 1.0; s = min(s, shadowTap(u, a.z + 0.0004, 0, 1.6)); let b1 = (G.sh1 * vec4f(wp + n * 0.10, 1.0)).xyz; if (max(abs(b1.x), abs(b1.y)) < 0.98) { s = min(s, shadowTap(b1.xy * vec2f(0.5, -0.5) + 0.5, b1.z + 0.0005, 1, 1.2)); } return s; } }
-  let b = (G.sh1 * vec4f(wp + n * 0.12, 1.0)).xyz; if (max(abs(b.x), abs(b.y)) < 0.98 && b.z > 0.0 && b.z < 1.0) { return shadowTap(b.xy * vec2f(0.5, -0.5) + 0.5, b.z + 0.0005, 1, 1.2); }
-  let c = (G.sh2 * vec4f(wp + n * 0.30, 1.0)).xyz; if (max(abs(c.x), abs(c.y)) < 0.98 && c.z > 0.0 && c.z < 1.0) { return shadowTap(c.xy * vec2f(0.5, -0.5) + 0.5, c.z + 0.0006, 2, 1.0); }
-  let w = (G.sh3 * vec4f(wp + n * 1.1, 1.0)).xyz; if (max(abs(w.x), abs(w.y)) < 0.98 && w.z > 0.0 && w.z < 1.0) { return shadowTap(w.xy * vec2f(0.5, -0.5) + 0.5, w.z + 0.0005, 3, 0.8); }
+fn shTx(m: mat4x4f) -> f32 { return 2.0 / (2048.0 * length(vec3f(m[0][0], m[1][0], m[2][0]))); } // 影の1画素の大きさ m
+fn shadowAt(wp: vec3f, n: vec3f, lv: i32) -> f32 { let x1 = shTx(G.sh1); let x2 = shTx(G.sh2); let x3 = shTx(G.sh3); /* ずらし量を影の1画素の大きさに合わせ、柱の根元に隙間を作らない */
+  if (lv <= 0) { let a = (G.sh0 * vec4f(wp + n * 0.008, 1.0)).xyz; if (max(abs(a.x), abs(a.y)) < 0.98 && a.z > 0.0 && a.z < 1.0) { let u = a.xy * vec2f(0.5, -0.5) + 0.5; var s = 1.0; s = min(s, shadowTap(u, a.z + 0.0004, 0, 1.6)); let b1 = (G.sh1 * vec4f(wp + n * (0.015 + 0.9 * x1), 1.0)).xyz; if (max(abs(b1.x), abs(b1.y)) < 0.98) { s = min(s, shadowTap(b1.xy * vec2f(0.5, -0.5) + 0.5, b1.z + (0.02 + 1.3 * x1) * 0.001, 1, 1.2)); } return s; } }
+  let b = (G.sh1 * vec4f(wp + n * (0.015 + 0.9 * x1), 1.0)).xyz; if (max(abs(b.x), abs(b.y)) < 0.98 && b.z > 0.0 && b.z < 1.0) { return shadowTap(b.xy * vec2f(0.5, -0.5) + 0.5, b.z + (0.02 + 1.3 * x1) * 0.001, 1, 1.2); }
+  let c = (G.sh2 * vec4f(wp + n * (0.02 + 0.9 * x2), 1.0)).xyz; if (max(abs(c.x), abs(c.y)) < 0.98 && c.z > 0.0 && c.z < 1.0) { return shadowTap(c.xy * vec2f(0.5, -0.5) + 0.5, c.z + (0.02 + 1.3 * x2) * 0.000556, 2, 1.0); }
+  let w = (G.sh3 * vec4f(wp + n * 0.8 * x3, 1.0)).xyz; if (max(abs(w.x), abs(w.y)) < 0.98 && w.z > 0.0 && w.z < 1.0) { return shadowTap(w.xy * vec2f(0.5, -0.5) + 0.5, w.z + 1.2 * x3 * 0.000294, 3, 0.8); }
   return 1.0;
 }
 fn cloudShade(p: vec2f) -> f32 { let n = tn((p + vec2f(G.scroll.w, G.scroll.w * 0.3)) / 330.0).z * 0.7 + tn((p + vec2f(G.scroll.w * 1.1, 0.0)) / 120.0 + 5.0).x * 0.3; return mix(0.62, 1.0, smoothstep(0.34, 0.56, n + 0.35 * exp(-dot(p, p) / 5000.0))); }
 fn ambient(n: vec3f, ao: f32) -> vec3f { let up = n.y * 0.5 + 0.5; let sky = mix(G.horCol.rgb, G.skyCol.rgb, sat(n.y)); return mix(G.gndCol.rgb, sky, smoothstep(0.05, 0.85, up)) * mix(G.gndCol.rgb * 0.28 + 0.12, vec3f(1.0), ao) * ao; }
+// 日陰の花：青い空の光だけだと橙と黄が茶と泥色に沈む。花びらどうしの照り返しとして、色味の無い光を足して彩度を保つ
+fn shadeAmb(a: vec3f, k: f32) -> vec3f { let l = dot(a, vec3f(0.30, 0.55, 0.15)); return mix(a, l * vec3f(1.62, 1.44, 1.40), k); }
+// 画素の大きさに合わせた粒：世界に固定した升目の乱数を、1.6画素前後の細かさで選ぶ。遠い草地をぼけた塗りにしない
+fn cellH(p: vec2f, l: f32) -> vec4f { let q = floor(rot2(p, 0.61) / exp2(l)); return hash4((u32(i32(q.x)) * 73856093u) ^ (u32(i32(q.y)) * 19349663u) ^ (u32(i32(l) + 64) * 83492791u)); }
+fn grain(p: vec2f, px: f32) -> vec4f { let l = log2(max(px * 1.5, 0.05)); let f = floor(l); let a = cellH(p, f); let b = cellH(p, f + 1.0); return select(a, b, b.w < smoothstep(0.2, 0.8, l - f)); }
 fn veil(sh: f32, ao: f32) -> vec3f { return SHV * (0.030 + 0.230 * (1.0 - sh)) * (0.35 + 0.65 * ao); } // 影の中は表面が青紫の空を映す
 fn skyDir(d: vec3f) -> vec3f { let u = atan2(d.z, d.x) / TAU + 0.5; let el = asin(clamp(d.y, -1.0, 1.0)); let v = clamp((el + 0.12) / 1.69, 0.002, 0.998); return textureSampleLevel(skyT, smpR, vec2f(u, 1.0 - v), 0.0).rgb; }
 // 霞（監査を通過するまで misc.x = 0）

@@ -1,4 +1,5 @@
 // 共有部品：全区画が使える樹木・茂み・岩・川。define は同名なら再登録しない
+import { farField } from './farfields.js';
 import { growTree, scatter } from './mesh.js';
 import { V, Q, RNG, TAU, clamp, lerp, vnoise, sstep } from '../core/math.js';
 import { riverY, riverZ, riverHalf } from './terrain.js';
@@ -30,4 +31,4 @@ export function defineShared(kit) {
 // 親が持つ共有区画：川と、遠い丘の林（区画担当の外側）
 export const sharedZone = { id: 'shared', build(c) { c.place('river_surface', { pos: [0, 0, 0], noShadow: true });
   const pick = ['tree_green_a', 'tree_green_b', 'tree_cherry_a', 'tree_gold', 'tree_cherry_b', 'tree_poplar']; const r = c.rng.fork('far');
-  for (const [x, z] of scatter(r, { x: 0, z: 0, w: 9000, d: 9000, n: 5200, min: 14, tries: 5, test: (x, z) => { const q = Math.max(Math.abs(x), Math.abs(z)); return q > 1000 && (Math.abs(x) > 3200 || Math.abs(z - riverZ(x)) > riverHalf(x) + 9) && vnoise(x / 260, z / 260, 5) + 0.5 * vnoise(x / 70, z / 70, 6) > 0.42; } })) { const k = Math.floor((vnoise(x / 420, z / 420, 9) * 0.5 + 0.5) * 5.99 + (r() - 0.5) * 1.4); c.place(pick[clamp(k, 0, 5)], { pos: [x, c.h(x, z) - 0.2, z], yaw: r() * TAU, scale: r.range(0.9, 1.7) }); } } };
+  for (const [x, z] of scatter(r, { x: 0, z: 0, w: 9000, d: 9000, n: 5200, min: 14, tries: 5, test: (x, z) => { const q = Math.max(Math.abs(x), Math.abs(z)); return q > 1000 && (Math.abs(x) > 3200 || Math.abs(z - riverZ(x)) > riverHalf(x) + 9) && farField(x, z) < 4 && vnoise(x / 260, z / 260, 5) + 0.5 * vnoise(x / 70, z / 70, 6) > 0.42; } })) { const k = Math.floor((vnoise(x / 420, z / 420, 9) * 0.5 + 0.5) * 5.99 + (r() - 0.5) * 1.4); c.place(pick[clamp(k, 0, 5)], { pos: [x, c.h(x, z) - 0.2, z], yaw: r() * TAU, scale: r.range(0.9, 1.7) }); } } };

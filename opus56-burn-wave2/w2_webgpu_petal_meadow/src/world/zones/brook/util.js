@@ -5,7 +5,7 @@ export const ID = (s) => 'brook_' + s;
 // 2点を結ぶ角材（幅 w・高さ h）
 export function bar(m, a, b, w, h, bevel = 0) { const dv = V.sub(b, a), l = V.len(dv); m.in(a[0], a[1], a[2], { quat: Q.look(dv) }, () => m.in(0, -h / 2, l / 2, {}, () => m.box(w, h, l, { bevel }))); }
 // 平面形（xz）を y0→y1 へ立ち上げる柱体。上面を k 倍にすぼめられる
-export function prism(m, P, y0, y1, k = 1, c = [0, 0]) { const T = P.map(([x, z]) => [c[0] + (x - c[0]) * k, y1, c[1] + (z - c[1]) * k]); for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; m.face([[P[i][0], y0, P[i][1]], [P[j][0], y0, P[j][1]], T[j], T[i]]); } if (k > 0.02) m.poly3(T, [0, 1, 0]); }
+export function prism(m, P, y0, y1, k = 1, c = [0, 0]) { let A = 0; P.forEach(([x, z], i) => { const q = P[(i + 1) % P.length]; A += x * q[1] - q[0] * z; }); if (A > 0) P = P.slice().reverse(); const T = P.map(([x, z]) => [c[0] + (x - c[0]) * k, y1, c[1] + (z - c[1]) * k]); for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; m.face([[P[i][0], y0, P[i][1]], [P[j][0], y0, P[j][1]], T[j], T[i]]); } if (k > 0.02) m.poly3(T, [0, 1, 0]); }
 // z 軸まわりの輪（水車・車輪の縁）。r0..r1、厚み t、中心 z
 export function ringZ(m, r0, r1, z, t, n) { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, p = (r, q, zz) => [Math.cos(q) * r, Math.sin(q) * r, zz]; const f = z + t / 2, k = z - t / 2; m.face([p(r0, a, f), p(r1, a, f), p(r1, b, f), p(r0, b, f)]); m.face([p(r0, b, k), p(r1, b, k), p(r1, a, k), p(r0, a, k)]); m.face([p(r1, a, f), p(r1, a, k), p(r1, b, k), p(r1, b, f)]); m.face([p(r0, b, f), p(r0, b, k), p(r0, a, k), p(r0, a, f)]); } }
 // 花と葉のかたまりを散らす。at(i)->[x,y,z] か null
@@ -38,3 +38,11 @@ const TREE = { tree_cherry_a: ['brook_cherry', [0.87, 0.075, 0], 1.02], tree_che
 export function tree(c, kind, x, z, o = {}) { const T = TREE[kind]; if (!T) return put(c, kind, x, z, o); const k = (o.scale || 1) * T[2]; put(c, T[0], x, z, { ...o, tintA: [T[1][0] + 0.03 * Math.sin(x), T[1][1], T[1][2] + 5 * Math.sin(z)], scale: [k, k * (kind === 'tree_green_b' ? 1.1 : 1), k] }); }
 // 道具を (tx,tz) の方向にある壁や藁山へ立てかける（ang：傾き）
 export function lean(c, name, x, z, tx, tz, ang, o = {}) { c.place(name, { pos: [x, c.h(x, z) - 0.02, z], quat: Q.mul(Q.yaw(Math.atan2(tx - x, tz - z)), Q.axis([1, 0, 0], ang)), ...o }); }
+// 玉石：なだらかに丸めた凸多面体（平面群の p ノルム）。凸なので面が折れ込まず、縁で法線が裏返らない。R=半径、頂はちょうど +R[1]
+export function boulder(m, R, su, sv, seed = 1, p = 7) {
+  const r = RNG(seed * 977 + 5), F = [[0, 1, 0, 0.86], [0, -1, 0, 0.92]], n = 11; for (let i = 0; i < n; i++) { const a = i * 2.39996 + r() * 0.7, y = 0.74 - 1.25 * ((i + 0.5) / n) + (r() - 0.5) * 0.2, q = Math.sqrt(1 - y * y); F.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.80 + r() * 0.20]); }
+  const at = (e) => { let s = 0; const g = [0, 0, 0]; for (const f of F) { const k = (f[0] * e[0] + f[1] * e[1] + f[2] * e[2]) / f[3]; if (k <= 0) continue; const w = Math.pow(k, p - 1); s += w * k; for (let i = 0; i < 3; i++) g[i] += (f[i] * w) / f[3]; } const t = Math.pow(s, -1 / p); return [e.map((v) => v * t), g]; };
+  const Y = R[1] / at([0, 1, 0])[0][1], K = []; for (let j = 0; j <= sv; j++) for (let i = 0; i <= su; i++) { const a = ((i % su) / su) * TAU, b = (j / sv) * Math.PI, sb = j === 0 || j === sv ? 0 : Math.sin(b), [q, g] = at([Math.cos(a) * sb, -Math.cos(b), Math.sin(a) * sb]); K.push([[q[0] * R[0], q[1] * Y, q[2] * R[2]], V.norm([g[0] / R[0], g[1] / Y, g[2] / R[2]]), clamp(0.86 + 0.22 * q[1], 0.7, 1)]); }
+  // 頂点の法線に面の法線を混ぜる（粗い段ほど強く）。輪郭の三角形が裏向きに塗られるのを防ぐ
+  const ao = m.ao, mix = clamp(3.2 / su, 0.12, 0.6); for (let j = 0; j < sv; j++) for (let i = 0; i < su; i++) { const a = j * (su + 1) + i, q = [K[a], K[a + su + 1], K[a + su + 2], K[a + 1]], fn = V.norm(V.cross(V.sub(q[2][0], q[0][0]), V.sub(q[3][0], q[1][0]))), k = q.map(([P, N, o]) => { m.ao = o; return m.v(P, V.norm(V.add(V.mul(N, 1 - mix), V.mul(fn, mix)))); }); if (j < sv - 1) m.t(k[0], k[1], k[2]); if (j > 0) m.t(k[0], k[2], k[3]); } m.ao = ao;
+}

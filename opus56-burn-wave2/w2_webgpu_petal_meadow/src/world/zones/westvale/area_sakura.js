@@ -4,6 +4,7 @@ import { V, Q, TAU, clamp, lerp } from '../../../core/math.js';
 import { garland, PAL } from '../../grammar.js';
 import { scatter } from '../../mesh.js';
 import { placeBigTree } from './bigtree.js';
+import { hillStairs } from './hillstairs.js';
 import { TREE, HILL_PATH, RIM_PATH, EAST_PATH } from './plan.js';
 export function buildSakura(c) {
   const r = c.rng.fork('A'), [tx, tz] = TREE, T = placeBigTree(c, tx, tz), P = (R, deg) => pol(tx, tz, R, deg), face = (x, z) => Math.atan2(tx - x, tz - z);
@@ -22,10 +23,10 @@ export function buildSakura(c) {
   const P0 = along(HILL_PATH, 1), gate = P0[Math.round(P0.length * 0.80)]; named(c, 'gate_hill', 'prop', '丘の道の花の門', ID + 'arch', { x: gate[0], z: gate[1], yaw: gate[2], tintA: [0.80, 0.11, 0], tintB: [0.92, 0.05, 50] }); for (const s of [-1, 1]) named(c, 'gate_lamp' + (s > 0 ? 1 : 2), 'lamp', '花の門の石灯籠', ID + 'stonelamp', { x: gate[0] + Math.cos(gate[2]) * 2.3 * s, z: gate[1] - Math.sin(gate[2]) * 2.3 * s, yaw: gate[2], act: 'light', round: true });
   const Pe = along(EAST_PATH, 1), ge = Pe[13]; named(c, 'gate_east', 'prop', '小川へ抜ける花の門', ID + 'arch', { x: ge[0], z: ge[1], yaw: ge[2], tintA: [0.72, 0.13, 305], tintB: [0.92, 0.04, 80] });
   named(c, 'chozu', 'water', '花手水の石鉢', ID + 'basin', { x: P(10.4, 24)[0], z: P(10.4, 24)[1], yaw: 2.4, act: 'touch', round: true }); named(c, 'windbell', 'prop', '風鐘の柱', ID + 'bellpost', { x: P(9.8, 296)[0], z: P(9.8, 296)[1], yaw: 0.8, act: 'ring', round: true, off: 0.95 }); named(c, 'tools_a', 'prop', '花守の道具掛け', ID + 'tools', { x: P(9.0, 344)[0], z: P(9.0, 344)[1], yaw: -1.1 });
-  // 坂道：土の段。踏み面を水平に作り、下りの縁を道と直角の丸太で留める。段の高さがそろうように踏み面の長さを勾配で変える
-  { const F = along(HILL_PATH, 0.1), H = F.map(([x, z]) => c.h(x, z)); let i = 30; while (i < F.length - 40) { const g = (H[i] - H[Math.min(F.length - 1, i + 12)]) / 1.2; if (g < 0.16) { i += 3; continue; } const L = clamp(0.27 / g, 0.72, 1.45), n = Math.round(L * 10), j = Math.min(F.length - 1, i + n), [x0, z0] = F[i], [x1, z1] = F[j], y = Math.max(H[i], H[j]) + 0.015; c.place(ID + 'earthstep', { pos: [x0, y, z0], yaw: Math.atan2(x1 - x0, z1 - z0), scale: [1, 1, Math.hypot(x1 - x0, z1 - z0)] }); i = j; } }
-  // 道の縁を草の株で終わらせる
-  along(HILL_PATH, 0.42).forEach(([x, z, a], i, A) => { if (i < 6 || i > A.length - 6) return; for (const s of [-1, 1]) { if (r() < 0.12) continue; const d = s * r.range(1.18, 1.75); put(c, ID + 'tuft', x + Math.cos(a) * d + r.range(-0.12, 0.12), z - Math.sin(a) * d + r.range(-0.12, 0.12), { yaw: r() * TAU, scale: [r.range(0.8, 1.35), r.range(0.7, 1.35), r.range(0.8, 1.35)], tintA: r.pick([PAL.flower[1], PAL.flower[3], [0.95, 0.03, 80], PAL.flower[4]]) }); } });
+  // 坂道：土の段（hillstairs.js）。踏み面を水平に作り、下りの縁を道と直角の丸太で留め、両側は肩で地面へ落とす
+  const ST = hillStairs(c, HILL_PATH), inFlight = (p) => ST.flights.some(([a, b]) => p > a - 4 && p < b + 4);
+  // 道の縁を草の株で終わらせる。段の脇は間を詰め、肩の上に植える
+  along(HILL_PATH, 0.21).forEach(([x, z, a], i, A) => { if (i < 12 || i > A.length - 12) return; const m = i * 0.21, f = inFlight(m * 10); if (i % 2 && !f) return; for (const s of [-1, 1]) { if (r() < (f ? 0.36 : 0.12)) continue; const o = f ? r.range(1.16, 1.62) : r.range(1.18, 1.75), d = s * o, ex = f ? 0 : r.range(-0.12, 0.12), tx = x + Math.cos(a) * d + ex, tz = z - Math.sin(a) * d; c.place(ID + 'tuft', { pos: [tx, f ? ST.y(m, s, o) - 0.02 : c.h(tx, tz), tz], yaw: r() * TAU, scale: [r.range(0.8, 1.35), r.range(0.7, f ? 1.15 : 1.35), r.range(0.8, 1.35)], tintA: r.pick([PAL.flower[1], PAL.flower[3], [0.95, 0.03, 80], PAL.flower[4]]) }); } });
   // 綱を渡した手すり杭
   const seg = c.kit.get('garland_seg').name; let last = null, n = 0; P0.forEach(([x, z, a], i) => { if (i < 3 || i > P0.length - 4) return; if (i % 4 === 0 && i < P0.length * 0.76) { const s = 1.42, px = x - Math.cos(a) * s, pz = z + Math.sin(a) * s, y = c.h(px, pz), h = 0.92; c.place(ID + 'post', { pos: [px, y - 0.18, pz], scale: [0.85, 0.92, 0.85], tintA: [0.70, 0.05, 62] }); const tp = [px, y + h - 0.06, pz]; if (last && V.dist(last, tp) < 6.5) { let q = last; for (let k = 1; k <= 4; k++) { const t = k / 4, e = V.lerp(last, tp, t); e[1] -= 0.55 * t * (1 - t); span(c, seg, q, e, { w: 2.0, ht: 2.0 }); q = e; } } last = tp; } });
   // 坂の途中の休み場

@@ -14,11 +14,12 @@ export function hullShape(m, d) {
   const nu = by(d, 6, 12, 26), nv = by(d, 4, 8, 14), L = HULL.L, ang = (v) => (v - 0.5) * Math.PI;
   // 水に濡れた線（水面の上 6〜8cm）で船殻を上下に分け、下は暗い濡れ色にする
   const wetA = (t) => { const yy = HULL.water + 0.07 + 0.012 * Math.sin(t * 9); let lo = 0, hi = Math.PI / 2; for (let i = 0; i < 20; i++) { const q = (lo + hi) / 2; if (hullAt(t, q)[1] < yy) lo = q; else hi = q; } return hi; };
-  m.set({ mat: 'wood', color: [0.92, 0.02, 80], tint: 2 }); for (const s of [-1, 1]) m.grid(nu, by(d, 2, 3, 5), (u, v) => { const t = u * 2 - 1; return hullAt(t, s > 0 ? lerp(wetA(t), Math.PI / 2, v) : lerp(-Math.PI / 2, -wetA(t), v)); }, { flip: true });
-  m.set({ color: [0.38, 0.05, 130], tint: 0 }); m.grid(nu, by(d, 2, 5, 9), (u, v) => { const t = u * 2 - 1; return hullAt(t, lerp(-wetA(t), wetA(t), v)); }, { flip: true });
+  m.set({ mat: 'wood', color: [0.92, 0.02, 80], tint: 2 }); for (const s of [-1, 1]) m.grid(nu, by(d, 3, 3, 5), (u, v) => { const t = u * 2 - 1; return hullAt(t, s > 0 ? lerp(wetA(t), Math.PI / 2, v) : lerp(-Math.PI / 2, -wetA(t), v)); }, { flip: true });
+  m.set({ color: [0.38, 0.05, 130], tint: 0 }); m.grid(nu, by(d, 4, 5, 9), (u, v) => { const t = u * 2 - 1; return hullAt(t, lerp(-wetA(t), wetA(t), v)); }, { flip: true });
   const ns = by(d, 4, 8, 14), S = Array.from({ length: ns + 1 }, (_, i) => hullAt(-1, ang(i / ns))); m.set({ color: [0.84, 0.03, 76], tint: 2 }); m.poly3(S, [0, 0, -1]); m.poly3(S.map(([x, y, z]) => [x * 0.96, y, z + 0.05]), [0, 0, 1]);
   if (d) { m.set({ color: [0.80, 0.03, 76] }); m.tube([[0, -0.06, L * 0.985], [0, 0.25, L * 1.0], [0, sheer(1) + 0.09, L * 1.02]], 0.035, by(d, 3, 4, 7)); }
   m.set({ mat: 'wood', color: [0.38, 0.05, 130], tint: 0 }); { const w0 = HULL.water + 0.07, x = halfAt(-1, w0); m.poly3([[-halfAt(-1, -0.08), -0.08], [halfAt(-1, -0.08), -0.08], [x, w0], [-x, w0]].map(([x, y]) => [x, y, -L - 0.006]), [0, 0, -1]); }
+  { const y = sheer(-1) + 0.005, x = wid(-1); m.set({ mat: 'wood', color: [0.93, 0.02, 80], tint: 1 }); bar(m, [-x, y, -L + 0.02], [x, y, -L + 0.02], 0.10, 0.045); } // 艫板の笠木
   // 内張りと床板
   m.set({ mat: 'wood', color: [0.74, 0.055, 72], tint: 0 }); m.grid(nu, nv, (u, v) => hullAt(u * 2 - 1, ang(v), 0.035));
   m.set({ mat: 'wood', color: [0.93, 0.02, 80], tint: 1 }); for (const s of [-1, 1]) m.tube(Array.from({ length: nu + 1 }, (_, i) => { const t = (i / nu) * 2 - 1; return [s * (wid(t) + 0.005), sheer(t) + 0.01, t * L]; }), 0.032, by(d, 3, 4, 7));
