@@ -127,7 +127,7 @@ void main(){if(uPick>.5){oC=vec4(idCol(vId+1),1.);return;}
  float vis=soft(vW+ng*.010,ng)*sunDyn(vW,ng);float ff=sunFlag(vW,ng);vec3 sun=SUNE*max(0.,dot(n,uSun))*vis*ff;vec3 E=amb+clamLight(vW,n,.1);E+=${lc(.095, 66, 1)}*lampPart(amb)*festAt(vW)*.45;
  vec4 g=n4(vW*3.1),g2=n4(vW*vec3(11.,1.,11.));vec3 nn=normalize(n+vec3(g.x*.0045+g2.x*.002,0.,g.y*.0045+g2.y*.002));float nv=sat(dot(nn,V));vec3 R=reflect(-V,nn);float lod=1.2+m1.y*14.;
  vec3 mir=envT(R,lod*.6),mib=mir;if(uReflK>0.&&vW.y>.0){vec2 s=gl_FragCoord.xy/uRes+nn.xz*vec2(.9,-.9)*1.2;mir=mix(mir,textureLod(tRefl,s,.4+m1.y*10.*sat(dist*.12)).rgb,uReflK);mib=mix(mib,mix(textureLod(tRefl,s,2.2).rgb,textureLod(tRefl,s,3.4).rgb,.4),uReflK);}
- float F0=.04+.96*pow(1.-nv,5.),kd=vW.y<-.004?.35:1.,Fc=gold?0.:.8*F0*kd,Fb=gold?0.:F0*(1.-Fc)*kd,F=min(.95,Fc+Fb); // the clear coat and the polished stone under it, as in the path tracer
+ float F0=.04+.96*pow(1.-nv,5.),kd=vW.y<-.004?.35:vW.y<.016?.18:1.,Fc=gold?0.:.8*F0*kd,Fb=gold?0.:F0*(1.-Fc)*kd,F=min(.95,Fc+Fb); // the clear coat and the polished stone under it, as in the path tracer
  vec3 o=gold?c*(mir*1.1+(E+sun)*.10+sunSpec(n,V,.3)*vis*ff*5.):c*(E+sun)/PI*(1.-Fc)*(1.-Fb*.9)+mir*Fc+mib*Fb+sunSpec(nn,V,.14)*vis*ff*.9;
  Rx r=react(vId);o=sheen(o,vW,n,V,r,.6);if(r.age>0.&&r.age<4.)o+=c*${lc(.06, 70, 1.6)}*wake(r.age)*(1.-F);
  if(uFest>0.){float d=length(vW.xz-uClamL.xz);float w=pow(.5+.5*sin(d*1.9-uTime*2.6+idr*.7),7.);o+=(c*1.5+.05)*mix(${lc(.06, 70, .75)},${lc(.055, 350, .75)},.5+.5*sin(idr*40.))*w*uFest*smoothstep(13.,2.,d);}

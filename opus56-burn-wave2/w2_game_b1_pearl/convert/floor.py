@@ -62,7 +62,7 @@ for i in range(12):
         if t.within(disc(R)): continue
         e = reg_id('floor_tile', c)
         lay('floor_a' if m == 0 else 'floor_d', e, t)
-g = reg_id('floor_joint', (0, 5)); lay('joint', g, box(-7.2, -12, 7.2, 12), Y - .012)
+g = reg_id('floor_joint', (0, 5)); pieces.append(('joint', g, box(-7.2, -12, 7.2, 12).difference(reg(HW + RIM * .5)), Y - .012))  # one whole bed under the stones: no thin slivers, no gaps
 mg = [reg_id('floor_edge', (s * 8.3, z)) for s in (1, -1) for z in (6, 0, -6, -12)]
 k = 0
 for s in (1, -1):
