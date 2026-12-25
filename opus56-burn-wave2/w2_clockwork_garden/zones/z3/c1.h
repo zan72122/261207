@@ -36,7 +36,9 @@ static void c1Ground(World&W,Rng&r){Plan&P=gC1.plan;P.region=c1Region;Water&H=*W
   // 床の縁：水路は縁石の下、円い盤は胴の下まで
   std::vector<Cap> pd;for(auto&q:P.c)if(q.kind==1&&length(q.a-q.b)<1e-4f)pd.push_back(q);
   auto edge=[&](vec2 p){float b=1e9f;if(P.d(p,2)>1.2f)return 1.f;for(int i:rl){const Reach&q=H.R[i];float d=1e9f;for(size_t k=0;k+1<q.c.size();k++)d=std::min(d,capD({xz(q.c[k]),xz(q.c[k+1]),0,1},p));b=std::min(b,d-(q.width*.5f+q.wall+.035f));}for(auto&q:pd)b=std::min(b,capD(q,p)+.04f);return b;};
-  groundSkin(W,x0,z0,x1,z1,.15f,[&](vec2 p){return c1Region(p)>-1.2f&&P.d(p,8)>-.1f;},ripple,edge);
+  /* 揚水ポンプの水路は区画の東端を越え、小屋の土台ぎわを通る：両岸 2.1 m は土台の下まで床を伸ばす */const Reach&rn=H.R[gC1.rillN];auto nearN=[&](vec2 p){if(p.x<14.5f)return 9.f;float d=1e9f;for(size_t k=0;k+1<rn.c.size();k++)d=std::min(d,capD({xz(rn.c[k]),xz(rn.c[k+1]),0,1},p));return d;};
+  auto ripN=[&](vec2 p){return gy+.012f+.012f*noise(vec3(p.x*1.9f,1,p.y*1.9f))+.006f*noise(vec3(p.x*7.f,2,p.y*7.f))-.05f*smooth(-.55f,-1.15f,std::max(c1Region(p),.95f-nearN(p)));};
+  groundSkin(W,x0,z0,x0+.15f*237,z1,.15f,[&](vec2 p){return (c1Region(p)>-1.2f&&P.d(p,8)>-.1f)||(nearN(p)<2.1f&&canalSide(p)>CANAL_W*.5f+1.f);},ripN,edge);
   Bin fl;discFloor(fl,W.K.cobble({.70f,.034f,72},.19f),[&](vec2 p){return P.d(p,1)<.26f&&p.y<-13.0f;},x0,z0,x1,z1,.16f,gy+.026f,edge);W.addStatic(std::move(fl)); // 歯車の座：小さな丸石を敷いた浅い座
   {SemScope sc(W,"parterre.kerbs","wall");kerbs(W,P,x0,z0,x1,z1,gy,.33f,r,[&](vec2 p){return dR(p)<.62f||p.y>-13.4f||P.d(p,12)<-.05f;});}
   Parterre o;o.topi=1.45f;o.dh=1.02f;compartments(W,P,x0,z0,x1,z1,o,r,"parterre",wetAt);
