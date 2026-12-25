@@ -83,6 +83,8 @@ for i,e in enumerate(S):
         co=dict(shape='cylinder',center=cc.round(2).tolist(),radius=round(r_,2),height=round(float(hs[2]*2),2),solid=solid)
     else: co=dict(shape='box',center=cc.round(2).tolist(),size=[round(float(x)*2,2) for x in(hs[0],hs[2],hs[1])],yaw=round(yaw,4),solid=solid)
     if solid and e['kind']!='inst' and max(hs)>4: co['parts']=parts(e)
+    if solid and 'stall' in n:   # 屋台: 胴の箱と、張り出した日よけの箱(床から 1.95m より上)
+        z0=float(c[2]-h[2]);z1=float(c[2]+h[2]);b=co.copy();co['parts']=[dict(center=b['center'],size=b['size'],yaw=b['yaw']),dict(center=[round(float(c[0]),2),round(float(c[1]),2),round((z0+1.95+z1)/2,2)],size=[round(float(h[0])*2,2),round(max(z1-z0-1.95,.1),2),round(float(h[1])*2,2)],yaw=round(yaw,4))]
     if solid and n in OPEN: co['parts']=parts3(i,.6 if n=='anchor' else 1.2)
     E.append(dict(id=e['id'],type=t,position=[round(float(x),2) for x in e['c']],bounds=[round(float(x),2) for x in(hi[0]-lo[0],hz,hi[1]-lo[1])],movable=mv,interact=it,snow=sn,collision=co));cnt[t]+=1
 # 地面の4帯(B3 では core/assemble.py が組み立ての時に ground0〜ground3 の名で場面へ入れる)

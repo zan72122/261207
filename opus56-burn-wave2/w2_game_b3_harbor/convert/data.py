@@ -34,7 +34,7 @@ for e in E:
     c_=e['collision']
     if not c_['solid']: continue
     if c_.get('parts'):
-        CO+=[[0]+q['center']+[round(q['size'][0]/2,2),round(q['size'][2]/2,2),round(q['size'][1]/2,2),0] for q in c_['parts'] if KW2.query(q['center'][:2])[0]-max(q['size'][0],q['size'][2])/2<16];continue
+        CO+=[[0]+q['center']+[round(q['size'][0]/2,2),round(q['size'][2]/2,2),round(q['size'][1]/2,2),q.get('yaw',0)] for q in c_['parts'] if KW2.query(q['center'][:2])[0]-max(q['size'][0],q['size'][2])/2<16];continue
     r=c_['radius'] if c_['shape']=='cylinder' else np.hypot(c_['size'][0],c_['size'][2])/2
     if KW2.query(c_['center'][:2])[0]-r>16: continue
     CO.append([1]+c_['center']+[c_['radius'],c_['height']/2,0,0] if c_['shape']=='cylinder' else [0]+c_['center']+[round(c_['size'][0]/2,2),round(c_['size'][2]/2,2),round(c_['size'][1]/2,2),c_['yaw']])
