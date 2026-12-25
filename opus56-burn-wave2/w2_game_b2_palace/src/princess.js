@@ -40,6 +40,8 @@ export class Princess {
   // 真珠の鎖：越える所だけ下ろし、通りすぎたら戻す
   gate(c) { const l = c.l, m = (l.e0 + l.e1) / 2, g = this.gates.find(g => g.k <= 0) || this.gates.reduce((a, b) => a.t > b.t ? a : b); g.t = 0; g.T = c.T + .1; g.k = Math.max(g.k, .001); g.u.set(c.a[0] + l.dx * m, l.hm, c.a[1] + l.dz * m, 0); }
   gateUp(dt) { for (const g of this.gates) { if (g.k <= 0) continue; g.t += dt; const k = sm(.0, .55, g.t) * (1 - sm(g.T, g.T + .9, g.t)); g.k = g.t > g.T + .9 ? 0 : Math.max(k, .001); g.u.w = g.k * (1 + .10 * Math.sin(g.t * 9) * Math.exp(-3 * Math.max(0, g.t - .5)) * sm(.4, .6, g.t) * -1); } }
+  // 行く手の、次に越える段と、そこまでの道のり
+  ahead() { let x = this.x, z = this.z, d = 0; for (const q of this.path) { const e = q.link ? q.a : q; d += Math.hypot(e[0] - x, e[1] - z); if (q.link) return { l: q.link, a: q.a, d }; [x, z] = e; } return null; }
   finish() { this.climb = null; }
   lookTo(x, z) { this.face = [x, z]; }
   twirl(n = 1) { this.spinV = Math.max(this.spinV, 5.2 + n * 2.1); this.left = Math.min((this.left || 0) + n * Math.PI * 2, Math.PI * 6); }
