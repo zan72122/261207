@@ -12,7 +12,7 @@
 - `tower_main_s0`〜`s6`・`tower_turretA/B`：塔の各段を単品で上から見た口。組み上がると上の段・露台・花がふさぐ。塔全体を1つに組んで測ると、見える裏側は約0.8m²（表に出ている面積の1%未満）で、主に鐘の段のアーチ越しに見える壁の内側。
 - `tower_gate`：門柱の天面。つぼみの飾りがかぶさる。
 - `tower_rosette`：壁に貼る薄い金の花。裏は壁。
-- `tower_pave_ring`・`tower_ruts_water`：下は地面。
+- `tower_pave_ring`：下は地面。
 - `tower_fountain`：水盤の縁の内側。水面との間に数cm見えるだけで、穴ではない。
 - `tower_barrow`：板金の荷台の内側。縁は付けた。
 - `tower_gallery`・`tower_arch`・`tower_urn` の LOD 2：遠景用の粗い形だけに出る。
