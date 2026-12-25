@@ -24,8 +24,8 @@ export class Princess {
   }
   go(x, z, cb, face) { const L = this.w.route(this.x, this.z, x, z); this.on = cb || null; this.face = face || null; if (!L) { this.path = []; if (cb) { this.on = null; cb(false); } return false; } this.path = L; this.arrived = false; return true; }
   lookTo(x, z) { this.face = [x, z]; }
-  twirl(n = 1) { this.spinV = Math.max(this.spinV, 5.2 + n * 2.1); this.spinN = (this.spinN || 0) + n; this.left = (this.left || 0) + n * Math.PI * 2; }
-  jump(v = 1.5) { this.hopV = Math.max(this.hopV, v); }
+  twirl(n = 1) { this.spinV = Math.max(this.spinV, 5.2 + n * 2.1); this.spinN = (this.spinN || 0) + n; this.left = Math.min((this.left || 0) + n * Math.PI * 2, Math.PI * 6); }
+  jump(v = 1.5) { if (this.hop < .1) this.hopV = Math.max(this.hopV, v); }      // 浮いている間は蹴り足さない（連打しても 0.55 m まで。天井を抜けない）
   get moving() { return this.path.length > 0; }
   update(dt, T) {
     let dx = 0, dz = 0, rem = 0; if (this.path.length) { const p = this.path[0]; dx = p[0] - this.x; dz = p[1] - this.z; const d = Math.hypot(dx, dz); rem = d; for (let i = 1; i < this.path.length; i++) rem += Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]); if (d < Math.max(.06, this.sp * dt * 1.2) || (this.path.length > 1 && d < .22)) { this.path.shift(); if (!this.path.length) { this.arrived = true; const f = this.on; this.on = null; if (f) f(true); } } if (d > 1e-4) { dx /= d; dz /= d; } }

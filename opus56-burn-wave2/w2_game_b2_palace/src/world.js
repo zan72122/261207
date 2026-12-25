@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export class World {
   constructor(items, nav, sight) {
-    this.S = []; for (const it of items) for (const c of [].concat(it.collision || [])) { const o = { id: it.id, cyl: c.shape === 'cylinder', x: c.center[0], y: c.center[1], z: c.center[2] }; if (o.cyl) { o.r = c.radius; o.h = c.height / 2; o.R = o.r; } else { o.a = c.size[0] / 2; o.h = c.size[1] / 2; o.b = c.size[2] / 2; const w = (c.yaw || 0) * Math.PI / 180; o.c = Math.cos(w); o.s = Math.sin(w); o.R = Math.hypot(o.a, o.b); } this.S.push(o); }
+    this.S = []; for (const it of items) for (const c of [].concat(it.collision || [])) { const o = { id: it.id, soft: it.type === 'coral' || it.type === 'plant' || it.type === 'water' || it.type === 'creature', cyl: c.shape === 'cylinder', x: c.center[0], y: c.center[1], z: c.center[2] }; if (o.cyl) { o.r = c.radius; o.h = c.height / 2; o.R = o.r; } else { o.a = c.size[0] / 2; o.h = c.size[1] / 2; o.b = c.size[2] / 2; const w = (c.yaw || 0) * Math.PI / 180; o.c = Math.cos(w); o.s = Math.sin(w); o.R = Math.hypot(o.a, o.b); } this.S.push(o); }
     this.G = 4; this.H = new Map(); for (const o of this.S) { const a = Math.floor((o.x - o.R - .7) / this.G), b = Math.floor((o.x + o.R + .7) / this.G), c = Math.floor((o.z - o.R - .7) / this.G), d = Math.floor((o.z + o.R + .7) / this.G); if ((b - a) * (d - c) > 900) continue; for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i * 4096 + j; let l = this.H.get(k); if (!l) this.H.set(k, l = []); l.push(o); } }
     this.x0 = nav.x0; this.z0 = nav.z0; this.st = nav.step; this.nx = nav.nx; this.nz = nav.nz; this.gr = nav.ground; this.cl = nav.clear; this.build(); this.see(sight);
   }
