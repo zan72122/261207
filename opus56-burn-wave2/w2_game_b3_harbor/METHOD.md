@@ -65,6 +65,19 @@ iPad Pro 2020 横画面（1194×834 点、2倍の密度）を既定の縮尺 0.7
 | `clip.mjs` | でたらめに歩き、回し、寄りつづけて、毎コマ、姫と視点が物の中や海の下に入っていないか |
 | `live.mjs` | 本物の時計で動かし、放置中も動くか。なぞる・2本指 |
 | `color.mjs` | 画素の色数え |
+| `guide.mjs` | 案内の手と矢印だけを押す子で、6つの画面の形それぞれお祝いまで行けるか。でたらめを混ぜる子も |
+| `hands.mjs` | 置いたままの親指、両手でぽん、なぞる、2本指、遠くからの矢印、お祝い中の連打 |
+| `tour.mjs` | 13組それぞれの立ち位置で案内をさわり、前後の絵を撮る |
+| `budget.py` | GLB の三角形とバイト数を数えて上限と比べる |
+| `load.mjs` | 配布物の量と、開いてから遊べるまで |
 | `compare.mjs` | 納品レンダと同じ画角で描く（並べ比べ用） |
 
+独立した検査役（サブエージェント）による重大欠陥チェックは2回。1回目は3件を見つけ、全て直した（記録は PROGRESS.md）。
+
 ヘッドレスは画面をソフトウェアで描くので、速さは測れない。**iPad 実機での速さは未検証。**
+
+## 6. 作り直し方
+1. 入力ブランチの `opus56-burn-wave1/b3_mitsuba_harbor/` を別の場所へ取り出し、そこで B3 の生成コードを走らせて `build/*.pkl` を作る（元のフォルダでは走らせない）。
+2. `B3`（取り出した場所）、`WORK`（途中結果の置き場）、`PY`（Mitsuba 3・meshoptimizer・OpenCV の入った Python）を環境変数で渡し、`convert/run_world.sh` を走らせる（約4分）。続けて `semantics.py`、`data.py`。姫は `princess.py`、遠景は `pano.py` → `panotex.py` → `farmesh.py`。
+3. `node viewer/build.mjs <three と esbuild の node_modules> dist` で index.html を作る。
+4. 立ち位置を選び直す時は `node tools/stands.mjs` → `convert/stands_pick.py` → `data.py`。
