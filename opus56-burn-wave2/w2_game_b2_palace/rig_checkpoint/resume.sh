@@ -8,7 +8,7 @@
 #   bash resume.sh check   … ひと通りの検査（約 8 分、並列。結果は作業場の log/）
 #   bash resume.sh save    … 作業場の結果を rig_checkpoint/ へ写す（このあと git commit と push、PROGRESS.md の「再開カード」を書き直す）
 #   bash resume.sh finish  … 完成したときだけ：rig_checkpoint/dist を dist/ へ写す
-# 作業場は W2WORK（既定 /tmp/w2_rig）。dist/（公開版と同じ旧版）には finish 以外では触らない。公開リポジトリには触らない。
+# 作業場は W2WORK（既定 /tmp/w2_rig）。dist/（完成した新版）には finish 以外では触らない。公開リポジトリには触らない。
 set -euo pipefail
 C="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; W="$(dirname "$C")"; R="$(git -C "$W" rev-parse --show-toplevel)"; K="${W2WORK:-/tmp/w2_rig}"; export W2TMP="$K/w2" B2ROOT="$K/B"; OUT="$K/out"; BR=claude/loving-allen-ccxw2w; SRC=opus56-burn-wave1/b2_tsumugi_shape_grammar
 setup() {
