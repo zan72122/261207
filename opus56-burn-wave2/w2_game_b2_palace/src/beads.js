@@ -13,7 +13,7 @@ export class Beads {
   update(cam) {
     const d = cam.getWorldDirection(this.d); if (this.at.distanceToSquared(cam.position) < .0036 && d.dot(this.f) > .9985 && Math.abs(cam.fov - this.fov) < .5 && this.ek === ECO.k) return this.tri; this.ek = ECO.k; this.at.copy(cam.position); this.f.copy(d); this.fov = cam.fov;
     const t = Math.tan(cam.fov * Math.PI / 360), K = .404 / t / PX * (1 - .5 * ECO.k), ca = Math.cos(Math.atan(t * Math.hypot(1, cam.aspect)) + .13), c = [0, 0, 0, 0, 0], A = this.L.map(e => e.geometry.attributes.aI.array), Q = this.Q, { x, y, z } = cam.position; let tri = 0;
-    for (let i = 0, j = 0; i < this.n; i++, j += 4) { const a = Q[j] - x, b = Q[j + 1] - y, e = Q[j + 2] - z, r = Q[j + 3], l = Math.sqrt(a * a + b * b + e * e), p = r * K / Math.max(l - r, .05); if (p < .9 || a * d.x + b * d.y + e * d.z < l * ca - r * 2) continue; const k = p > 60 ? 0 : p > 14 ? 1 : p > 5 ? 2 : p > 2.3 ? 3 : 4; A[k][c[k]++] = i; tri += TRI[k]; }
+    for (let i = 0, j = 0; i < this.n; i++, j += 4) { const a = Q[j] - x, b = Q[j + 1] - y, e = Q[j + 2] - z, r = Math.abs(Q[j + 3]), l = Math.sqrt(a * a + b * b + e * e), p = r * K / Math.max(l - r, .05); if (p < .9 || a * d.x + b * d.y + e * d.z < l * ca - r * 2) continue; const k = p > 60 ? 0 : p > 14 ? 1 : p > 5 ? 2 : p > 2.3 ? 3 : 4; A[k][c[k]++] = i; tri += TRI[k]; }
     this.L.forEach((e, k) => { const g = e.geometry, a = g.attributes.aI; g.instanceCount = c[k]; e.visible = c[k] > 0; a.clearUpdateRanges(); a.addUpdateRange(0, c[k]); a.needsUpdate = true; }); this.c = c; return this.tri = tri;
   }
 }

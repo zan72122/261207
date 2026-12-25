@@ -1,7 +1,7 @@
 // 光と水の見え方：色は全て B2 の光輸送器で焼いた値（頂点色・面の絵）。ここでは「揺らぐ光・水の深さ・集めた真珠ぶんの明るさ」だけを足す。
 import * as THREE from 'three';
 export const ECO = { k: 0 };      // 0＝いつもの細かさ、1＝いちばん軽く（実機が重い時だけ上がる：玉飾りの丸さと、髪の毛束の本数を減らす）
-export const U = {                                   // 全物質で共有する値
+export const U = { uGate: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] },                                   // 全物質で共有する値
   uT: { value: 0 }, uCaus: { value: null }, uSun: { value: new THREE.Vector3(-.45, .80, .40).normalize() }, uCam: { value: new THREE.Vector3() }, uFace: { value: new THREE.Vector3(0, 1.4, 0) },
   uG0: { value: 0 }, uG1: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 0, 1e5) },        // 明るさ：前の段・今の段、広がる輪（中心と半径）
   uDeep: { value: new THREE.Color(.012, .090, .222) }, uShallow: { value: new THREE.Color(.058, .392, .612) }, uFest: { value: 0 }, uPr: { value: new THREE.Vector3(0, 0, 0) },
@@ -76,35 +76,47 @@ export function farMat(T) { const m = baked(null), A = T.map(t => t && new THREE
 export function sandMat(map, e) { const m = baked(null); m.uniforms.tSd = { value: map }; m.uniforms.uSd = { value: new THREE.Vector4(...e.lo, ...e.hi) }; m.defines = { ...m.defines, SAND: 1 }; m.name = 'baked-sand'; return m; }
 export function baked(map) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...(map ? { map: { value: map } } : {}) }, vertexShader: WV, fragmentShader: WF, side: THREE.DoubleSide, defines: { PSH: 1, ...(map ? { TEX: 1 } : {}) } }); m.name = map ? 'baked-tex' : 'baked'; return m; }
 // 玉飾りの球：中心・半径・色は個体ごと。焼いた色へ、陽の向きの丸みだけを足す
-export function bead(tQ, tC, tM) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, tQ: { value: tQ }, tC: { value: tC }, tM: { value: tM } }, vertexShader: /* glsl */`attribute float aI; uniform highp sampler2D tQ; uniform sampler2D tC; uniform sampler2D tM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun;
-void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = texelFetch(tQ, u, 0), aC = texelFetch(tC, u, 0), aM = texelFetch(tM, u, 0); vN = position; vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); vec3 cap = vec3(1.); if(aM.z > 0.){ vec2 o = (vec2(aM.z, aM.w)*255. - 1.)/127. - 1.; vec3 ax = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y); if(ax.y < 0.) ax.xz = (1. - abs(ax.zx))*vec2(ax.x >= 0. ? 1. : -1., ax.z >= 0. ? 1. : -1.); ax = normalize(ax); float t = step(dot(position, ax), -.05); w.xyz -= ax*aQ.w*3.4*t; cap = mix(vec3(1.), vec3(.66,.36,.38), t); }      // 先の丸い細長い粒（珊瑚）：球を軸の方へ伸ばす
+export function bead(tQ, tC, tM) { const m = new THREE.ShaderMaterial({ uniforms: { ...U, tQ: { value: tQ }, tC: { value: tC }, tM: { value: tM } }, vertexShader: /* glsl */`attribute float aI; uniform highp sampler2D tQ; uniform sampler2D tC; uniform sampler2D tM; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uSun; uniform vec4 uGate[2];
+void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = texelFetch(tQ, u, 0), aC = texelFetch(tC, u, 0), aM = texelFetch(tM, u, 0); vN = position; if(aQ.w < 0.){ aQ.w = -aQ.w; for(int e = 0; e < 2; e++){ float q = uGate[e].w*(1. - smoothstep(.50, 1.30, distance(aQ.xz, uGate[e].xz))); aQ.y = mix(aQ.y, min(aQ.y, uGate[e].y + aQ.w), q); } }      // 真珠の鎖：姫が越えるあいだ、縁石まで下りて道をあける
+  vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); vec3 cap = vec3(1.); if(aM.z > 0.){ vec2 o = (vec2(aM.z, aM.w)*255. - 1.)/127. - 1.; vec3 ax = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y); if(ax.y < 0.) ax.xz = (1. - abs(ax.zx))*vec2(ax.x >= 0. ? 1. : -1., ax.z >= 0. ? 1. : -1.); ax = normalize(ax); float t = step(dot(position, ax), -.05); w.xyz -= ax*aQ.w*3.4*t; cap = mix(vec3(1.), vec3(.66,.36,.38), t); }      // 先の丸い細長い粒（珊瑚）：球を軸の方へ伸ばす
   float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*cap*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.z > 0. ? 0. : aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
-export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 }, uHw: { value: .0007 } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.rib ? { RIB: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
-  vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
+export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 }, uHw: { value: .0007 }, uJ: { value: new THREE.Vector3() } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.rib ? { RIB: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
+  vertexShader: /* glsl */`#include <skinning_pars_vertex>
+  attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
   #ifdef RIB
-  attribute vec4 aS; attribute vec4 aT; uniform float uHw; varying vec3 vS;
+  attribute vec4 aS; attribute vec4 aT; uniform float uHw; varying vec3 vS; uniform vec3 uJ;
+  #else
+  attribute vec3 aNb;
   #endif
   void main(){ vec3 p = position; vec3 n0 = normal; float sw = _param.z; if(sw > 0.){ float ph = position.y*5.5 + position.x*2.1; float a = sin(uT*1.35 - ph) + .4*sin(uT*2.7 - ph*1.9 + 1.); float q = sw*sw; float sp = min(length(uVel.xz), 4.);
   #ifdef HAIR
    p.x += a*q*.030*uSway; p.z += sin(uT*1.1 - ph*.8)*.026*q; p.xz -= uVel.xz*q*.095; p.y += sp*q*.040 - uVel.y*q*.05 + sin(uT*.9 + position.x*6.)*.012*q;
-  #else
-   float an = atan(position.x, position.z); float w2 = sin(an*5. + uT*1.7)*.35 + sin(an*3. - uT*1.15 + 2.)*.5; vec2 dir = normalize(position.xz + vec2(1e-4)); p.xz += dir*w2*q*.022*uSway; p.xz -= uVel.xz*q*.070*(.75 + .25*sin(uT*3.1 + an*2.)); p.y += (w2*.012 + sp*.016*max(-dot(dir, normalize(uVel.xz + vec2(1e-4))), 0.)*-1. - uVel.y*.06)*q; p.y = max(p.y, .015);
   #endif
-   float tw = -uSpin*q*.9; float c = cos(tw), s = sin(tw); p.xz = mat2(c,-s,s,c)*p.xz; p.xz *= 1. + min(abs(uSpin), 1.4)*q*.16; }
+  #ifdef HAIR
+   float tw = -uSpin*q*.9; float c = cos(tw), s = sin(tw); p.xz = mat2(c,-s,s,c)*p.xz; p.xz *= 1. + min(abs(uSpin), 1.4)*q*.16;
+  #endif
+   }
+   // 骨
   #ifdef RIB
-   p += aS.xyz*(aS.w*1.33*uHw); vS = mat3(modelMatrix)*aS.xyz;
+   float hh = smoothstep(1.17, 1.43, position.y), hc = (1. - hh)*smoothstep(.98, 1.16, position.y); mat4 S4 = getBoneMatrix(uJ.x)*hh + getBoneMatrix(uJ.y)*hc + getBoneMatrix(uJ.z)*(1. - hh - hc); vec3 nb0 = normal;
+  #else
+   mat4 S4 = getBoneMatrix(skinIndex.x)*skinWeight.x + getBoneMatrix(skinIndex.y)*skinWeight.y + getBoneMatrix(skinIndex.z)*skinWeight.z + getBoneMatrix(skinIndex.w)*skinWeight.w; vec3 nb0 = aNb;
+  #endif
+   p = (S4*vec4(p, 1.)).xyz; mat3 S3 = mat3(S4); n0 = normalize(S3*n0);
+  #ifdef RIB
+   vec3 as = S3*aS.xyz; p += as*(aS.w*1.33*uHw); vS = mat3(modelMatrix)*as;
   #endif
   #ifdef TEX
    vUv = uv; vC = vec4(1.);
   #else
    vUv = vec2(0.); vC = vec4(color.rgb*color.rgb, color.a);
   #endif
-   vP = _param; vT = mat3(modelMatrix)*(color.rgb*2.-1.);
+   vP = _param; vT = mat3(modelMatrix)*(S3*(color.rgb*2.-1.));
   #ifdef RIB
-   vT = mat3(modelMatrix)*aT.xyz;
+   vT = mat3(modelMatrix)*(S3*aT.xyz);
   #endif
-   vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*n0.x + s0*n0.z, n0.y, -s0*n0.x + c0*n0.z); gl_Position = projectionMatrix*viewMatrix*w; }`,
+   vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*nb0.x + s0*nb0.z, nb0.y, -s0*nb0.x + c0*nb0.z); gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform sampler2D map; ${COMMON}
   #ifdef RIB
   varying vec3 vS;
@@ -195,7 +207,8 @@ export function haloMat(o = {}) { return new THREE.ShaderMaterial({ transparent:
 
 // 貝：_param.z は上の殻の重み。uA は開いた姿からの回転（負＝閉じる）
 export function lidMat({ ax, pv }) { return new THREE.ShaderMaterial({ uniforms: { ...U, uAx: { value: ax.clone().normalize() }, uPv: { value: pv.clone() }, uA: { value: 0 }, uOp: { value: 1 }, uHas: { value: 0 }, uPc: { value: new THREE.Vector4(0, 0, 0, .1) } }, defines: { PSH: 1 },
-  vertexShader: /* glsl */`attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uAx; uniform vec3 uPv; uniform float uA;
+  vertexShader: /* glsl */`#include <skinning_pars_vertex>
+  attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform vec3 uAx; uniform vec3 uPv; uniform float uA;
   vec3 rot(vec3 v, float a){ float c = cos(a), s = sin(a); return v*c + cross(uAx, v)*s + uAx*dot(uAx, v)*(1.-c); }
   void main(){ vec4 w = modelMatrix*vec4(position,1.); vec3 n = mat3(modelMatrix)*normal; float a = -uA*_param.z; w.xyz = uPv + rot(w.xyz - uPv, a); n = rot(n, a); vC = vec4(color.rgb*color.rgb, color.a); vP = _param; vW = w.xyz; vN = n; gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec4 vP; uniform float uOp; uniform float uHas; uniform vec4 uPc; ${COMMON}
