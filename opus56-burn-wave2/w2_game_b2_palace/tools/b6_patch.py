@@ -3,6 +3,27 @@
 from a3_cull import *; from a5_bake import subdivide, compact
 from b1_beads import isball; from scipy.spatial import cKDTree
 SKIP = ('床', '宝の貝', 's1_clam', '円花', '大昆布', '草', '帯昆布', '羽藻', 's1_drip', 's1_bed', 's6_seabed', 's2_steps', 'topA', 'topB', 'topC', 'stone', 's3_pave', 's1_sprock', 'rho', 'ane', 'mos', 'dai')
+def wall(O, nm, kof, cam, off, i1, t1, n):
+    """庭の外がわの石積みの壁：手すりの外からだけ見えるので、最初の選別で株ごと落ちていた。見えた石とその隣を、表がわの面だけの軽い石で戻す"""
+    def remesh(q, n):
+        P, I = q['P'].astype(np.float32), q['I'].astype(np.uint32); sz = np.ptp(P, axis=0).max(); best = None
+        for e in np.geomspace(.004, .6, 26):
+            for sl in (0, 1):
+                J_, _r = simp([0, len(I)], I, P, q['N'].astype(np.float32), [.03] * 3, [e * sz], sloppy=sl)
+                if 12 <= len(J_) <= n: return np.unique(J_, return_inverse=True)
+                if len(J_) >= 12 and (best is None or len(J_) < len(best)): best = J_
+        print('石', len(I), '→', len(best)); return np.unique(best, return_inverse=True)
+    W, V = [], []; J = [j for j, o in enumerate(O) if o['name'].startswith('stone')]
+    for j in J:
+        p = O[j]['M'][:, :3, 3]; h = np.bincount(i1[(i1 >= off[j]) & (i1 < off[j + 1]) & (t1 > 0) & (t1 < 24)] - off[j], minlength=len(p)); V.append(p[h > 0]); W += [(j, i) for i in range(len(p)) if (j, i) not in kof]
+    T = cKDTree(np.concatenate(V)); PP, NN, II, MM, o_, c = [], [], [], [], 0, {}; cs = cam[cam[:, 1] > 11.5][:, 1:4]; cs = cs[::max(1, len(cs) // 300)]
+    for j, i in W:
+        o = O[j]; M = o['M'][i].astype(float); d, _ = T.query(M[:, 3])
+        if d > .75: continue
+        if j not in c: q = read(o['path']); g, f = remesh(q, n); c[j] = (q['P'][g].astype(float), q['N'][g].astype(float), f.reshape(-1, 3))
+        P, N, I = c[j]; P = P @ M[:, :3].T + M[:, 3]; N = N @ np.linalg.inv(M[:, :3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); fn = ntri(P, I); fn *= np.sign((fn * N[I].sum(1)).sum(1))[:, None]; fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12); ct = P[I].mean(1); v = cs[None] - ct[:, None]; l = np.linalg.norm(v, axis=2); k = (((v * fn[:, None]).sum(2) > .12 * l) & (l < 20)).sum(1) > 3; f = I[k]
+        if len(f): PP.append(P); NN.append(N); II.append(f + o_); MM.append(np.full(len(P), 0)); o_ += len(P)
+    return np.concatenate(PP), np.concatenate(NN), np.concatenate(II), len(PP)
 if __name__ == '__main__':
     t0 = time.time(); spp = int(sys.argv[1]); BT = int(sys.argv[2]); logs = sys.argv[3:]; O, m, L, tr = world2(); MK = list(m); off = np.r_[0, np.cumsum([len(o['M']) for o in O])]; rg = np.random.default_rng(11); N_, Q_ = 2400, 1500
     cam = np.concatenate([np.array(json.load(open(f))).reshape(-1, 8)[20:] for f in logs]); z = np.load(f'{TMP}/m0.npz'); P, N, M, I, K, D, nm = (z[k] for k in ('P', 'N', 'M', 'I', 'K', 'D', 'names')); kof = {tuple(a): k for k, a in enumerate(nm.tolist())}; w = np.load(f'{TMP}/out/world_base.npz' if os.path.exists(f'{TMP}/out/world_base.npz') else f'{TMP}/out/world.npz'); fn = f'{TMP}/b6.tsg'; write(fn, w['P'], w['N'], np.ones_like(w['P']), w['I'])
@@ -32,7 +53,7 @@ if __name__ == '__main__':
     for k, n in zip(*np.unique(K2, return_counts=True)): a = O[nm[k][0]]; a = f"s{a['sec']}/{a['name']}"; st[a] = st.get(a, 0) + int(n)
     print('視線の割合', cn[use].sum() / len(pp)); print(sorted(((b, a) for a, b in st.items()), reverse=True)[:40])
     if spp == 0: sys.exit()
-    V = np.zeros((len(P2), 1), np.float32); V[I2.ravel(), 0] = np.repeat(D[K2, 1], 3); from a3_cull import tube; P2, N2, _c, M2, V, I2, K2 = subdivide(P2, N2, np.ones_like(P2), M2, V, I2, K2, .16, .60); d_ = tube(P2).astype(np.float32); e_ = np.where(V[:, 0] > 0, V[:, 0], .0011 * d_); lf = np.maximum(.0028, 1.5 * e_); print('割ったあと', len(I2)); by = np.zeros(len(P2), np.int64); by[I2.ravel()] = np.repeat(K2, 3)
+    V = np.zeros((len(P2), 1), np.float32); V[I2.ravel(), 0] = np.repeat(D[K2, 1], 3); from a3_cull import tube; P2, N2, _c, M2, V, I2, K2 = subdivide(P2, N2, np.ones_like(P2), M2, V, I2, K2, .16, .60); d_ = tube(P2).astype(np.float32); e_ = np.where(V[:, 0] > 0, V[:, 0], .0011 * d_); lf = np.maximum(.0028, 1.5 * e_); hz = np.load(f'{TMP}/hole.npz'); wP, wN, wI, wn = wall(O, nm.tolist(), kof, cam, off, hz['i1'], hz['t1'], int(os.environ.get('W2WL', 30))); kt = next(k for k, (j, i) in enumerate(nm.tolist()) if O[j]['name'] == 's3_trim'); print('壁の石', wn, '三角', len(wI)); I2 = np.concatenate([I2, wI + len(P2)]); K2 = np.r_[K2, np.full(len(wI), kt, K2.dtype)]; P2, N2, M2, d_, lf = np.r_[P2, wP], np.r_[N2, wN], np.r_[M2, np.full(len(wP), MK.index('chalk'), M2.dtype)], np.r_[d_, tube(wP).astype(np.float32)], np.r_[lf, np.full(len(wP), .02, np.float32)]; print('割ったあと', len(I2)); by = np.zeros(len(P2), np.int64); by[I2.ravel()] = np.repeat(K2, 3)
     from a6_final import smooth_irr, lum
     q = bake(s1, P2, N2, spp, np.maximum(d_ * .002, .003), lf, lf * 3.2 + .004, 'b6'); ok = (q['k'] > 0) & (q['c'].sum(1) > 1e-3); print('当たらず', (~ok).mean(), '裏返した側', (~ok)[uq.size and np.arange(len(P2)) < len(uq)][(uq % 2) == 1].mean(), '表の側', (~ok)[:len(uq)][(uq % 2) == 0].mean()); c, sn = smooth_irr(I2, N2, q['c'], q['s'], q['a'], ok, 2); bd = ~np.isfinite(c).all(1) | (c.sum(1) < 1e-3); _, ii = cKDTree(P2[~bd]).query(P2[bd]); c[bd] = c[~bd][ii]; sn[bd] = sn[~bd][ii]
     np.savez(f'{TMP}/patch.npz', P=P2.astype(np.float32), N=N2.astype(np.float32), K=by, I=I2, c=c, lit=np.clip(lum(sn) / np.maximum(lum(c), 1e-5), 0, 1).astype(np.float32), mat=M2); tick(t0, 'done', len(P2), len(I2))
