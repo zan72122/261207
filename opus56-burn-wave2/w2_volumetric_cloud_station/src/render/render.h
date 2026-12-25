@@ -8,7 +8,7 @@
 struct Camera{std::string name;V3 eye,at;float hfov=60;float roll=0;float expo=1;float local=-1;int w=1920,h=1080;};
 struct Hit{bool ok=false;float t=1e30f;Surf s;int inst=-1;int meshId=-1;uint32_t prim=0;bool terrain=false;};
 struct Probe{V3 p;std::vector<V3> e;V3 sh[9];};
-struct RenderOpts{float relief=2.4f;float subLight=.24f;int spp=16;float timeLimit=0;int bounces=3;bool audit=false,noVol=false;int events=2;bool sss=true;int x0=0,y0=0,x1=0,y1=0;float sunBlurDeg=.5f;float farClip=5e4f;};
+struct RenderOpts{float relief=2.8f;float subLight=.36f;int spp=16;float timeLimit=0;int bounces=3;bool audit=false,noVol=false;int events=2;bool sss=true;int x0=0,y0=0,x1=0,y1=0;float sunBlurDeg=.5f;float farClip=5e4f;};
 struct March{int n=0;float t[640];float od[640];float T(float x)const;};
 struct Renderer{ const Scene*S=nullptr;const World*W=nullptr;CloudField*C=nullptr;const Sky*sky=nullptr;RTCDevice dev=nullptr;RTCScene top=nullptr;std::vector<RTCScene> ms;std::vector<std::vector<int>> instOf;std::vector<std::vector<float>> xfb;std::vector<M34> invm; uint32_t gTerrN=~0u,gTerrF=~0u;std::vector<uint8_t> hideSid;std::vector<V3> tvN,tvF;
   std::vector<Probe> probes; static constexpr int pw=96,ph=48; 

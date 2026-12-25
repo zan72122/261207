@@ -3,7 +3,7 @@
 std::vector<Camera> cameras(const World&W){std::vector<Camera> v;auto add=[&](const char*n,V3 e,V3 a,float f,int w=1920,int h=1080,float ex=1){Camera c;c.name=n;c.eye=e;c.at=a;c.hfov=f;c.w=w;c.h=h;c.expo=ex;v.push_back(c);};
   V3 E(4,9.2f,20.5f);auto dirc=[](float az,float el){float a=radians(az),e=radians(el);return V3(sinf(a)*cosf(e),sinf(e),-cosf(a)*cosf(e));};
   add("01_wide",E,E+dirc(-22.5f,-7.5f)*100,76);add("02_wide_noprincess",E,E+dirc(-22.5f,-7.5f)*100,76);
-  V3 pr(-12.6f,0,.55f);add("03_princess",pr+V3(-2.6f,1.35f,2.7f),pr+V3(.12f,.86f,0),38,1440,1800,.78f);v.back().local=.36f;add("04_face",pr+V3(-.80f,1.37f,.72f),pr+V3(-.035f,1.318f,.05f),23,1600,1600,.756f);v.back().local=.36f;
+  V3 pr(-12.6f,0,.55f);add("03_princess",pr+V3(-2.6f,1.35f,2.7f),pr+V3(.12f,.86f,0),38,1440,1800,.73f);v.back().local=.12f;add("04_face",pr+V3(-.80f,1.37f,.72f),pr+V3(-.035f,1.318f,.05f),23,1600,1600,.71f);v.back().local=.12f;
   add("05_mid_train",V3(-246,49,-196),V3(-143,-10,-167),56);
   add("06_far_tele",V3(6,12,10),W.tower+V3(60,322,0),19.5f);
   add("07_overhead",V3(60,640,190),V3(-130,-60,-190),62);
