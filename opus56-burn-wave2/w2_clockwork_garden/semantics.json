@@ -2927,6 +2927,6 @@
 {"id":"fields.flower-strips.34","type":"flowerbed","zone":0,"position":[-253.936,3.262,46.749],"bounds":[30.816,5.885,28.989],"movable":null,"interact":null,"collision":{"shape":"box","center":[-253.936,3.262,46.749],"size":[30.816,5.885,28.989]}},
 {"id":"fields.flower-strips.35","type":"flowerbed","zone":0,"position":[124.106,52.455,-366.163],"bounds":[33.948,1.090,29.799],"movable":null,"interact":null,"collision":{"shape":"box","center":[124.106,52.455,-366.163],"size":[33.948,1.090,29.799]}},
 {"id":"fields.pasture.25","type":"prop","zone":0,"position":[355.740,63.881,-327.721],"bounds":[12.882,7.346,21.579],"movable":null,"interact":null,"collision":{"shape":"box","center":[355.740,63.881,-327.721],"size":[12.882,7.346,21.579]}},
-{"id":"fields.meadow-grass","type":"prop","zone":0,"position":[11.120,33.524,-204.833],"bounds":[829.861,72.246,714.607],"movable":null,"interact":null,"collision":{"shape":"box","center":[11.120,33.524,-204.833],"size":[829.861,72.246,714.607]}},
+{"id":"fields.meadow-grass","type":"prop","zone":0,"position":[11.037,33.543,-204.833],"bounds":[830.490,72.285,714.607],"movable":null,"interact":null,"collision":{"shape":"box","center":[11.037,33.543,-204.833],"size":[830.490,72.285,714.607]}},
 {"id":"fields.hedgerows","type":"fence","zone":0,"position":[13.350,36.673,-201.887],"bounds":[824.291,77.626,706.041],"movable":null,"interact":null,"collision":{"shape":"box","center":[13.350,36.673,-201.887],"size":[824.291,77.626,706.041]}}
 ],"count":2930}
