@@ -3,17 +3,17 @@
  python -m sim.rock R|C  → cache/rock_<名>.npz（h=岩の絶対高さ, drift=砂の増減）"""
 import sys, time, math, numpy as np, taichi as ti
 from core.paths import cache
-from core.terrain import smooth, CITY, load
+from core.terrain import smooth, CITY, load, dip, strata
 from core.shade import shade
 from sim.dunes import Dunes, fractal
 @ti.data_oriented
 class Erode:
-    def __init__(s, h, base, dx, seed=0, per=17.):
-        s.n, s.m = h.shape; s.dx = dx; s.h = ti.field(ti.f32, h.shape); s.b = ti.field(ti.f32, h.shape); s.d = ti.field(ti.f32, h.shape); s.h.from_numpy(h.astype('f4')); s.b.from_numpy(base.astype('f4')); s.seed = seed; s.per = per
+    def __init__(s, h, base, dx, seed=0, per=17., off=None):
+        s.n, s.m = h.shape; s.dx = dx; s.h = ti.field(ti.f32, h.shape); s.b = ti.field(ti.f32, h.shape); s.d = ti.field(ti.f32, h.shape); s.h.from_numpy(h.astype('f4')); s.b.from_numpy(base.astype('f4')); s.seed = seed; s.per = per; s.o = ti.field(ti.f32, h.shape); s.o.from_numpy(off.astype('f4'))
         ij = np.argwhere(h > base + 1.).astype('i4'); s.k = len(ij); s.src = ti.Vector.field(2, ti.i32, max(s.k, 1)); s.src.from_numpy(ij)
     @ti.func
-    def hard(s, z):  # 地層の硬さ 0..1（硬い冠岩は崖に、軟らかい層は斜面になる）
-        t = z / s.per + .35 * ti.sin(z * .357 / s.per); f = t - ti.floor(t); return .25 + .75 * ti.math.smoothstep(.45, .60, f) * (1 - ti.math.smoothstep(.93, 1., f))
+    def hard(s, z, i, j):  # 地層の硬さ 0..1（硬い冠岩は崖に、軟らかい層は斜面になる）
+        q = z / s.per + s.o[i, j]; t = q + ti.sin(q * .357) + .5 * ti.sin(q * .83 + 1.); f = t - ti.floor(t); return .25 + .75 * ti.math.smoothstep(.45, .60, f) * (1 - ti.math.smoothstep(.93, 1., f))
     @ti.func
     def grad(s, x, y):
         i = ti.math.clamp(ti.floor(x, ti.i32), 1, s.n - 3); j = ti.math.clamp(ti.floor(y, ti.i32), 1, s.m - 3); u = x - i; v = y - j; a, b, c, d = s.h[i, j], s.h[i + 1, j], s.h[i, j + 1], s.h[i + 1, j + 1]
@@ -30,7 +30,7 @@ class Erode:
                 _, z2, _, _, _, _ = s.grad(X, Y); dz = z2 - z; c = ti.max(-dz / s.dx, .02) * v * w * cap * s.dx
                 wt = ti.Vector([(1 - u) * (1 - r), u * (1 - r), (1 - u) * r, u * r]); A = 0.
                 if dz > 0 or sed > c: A = ti.min(dz, sed) if dz > 0 else (sed - c) * kd
-                else: A = -ti.min((c - sed) * ke * (1.15 - s.hard(z)), -dz)
+                else: A = -ti.min((c - sed) * ke * (1.15 - s.hard(z, i, j)), -dz)
                 s.h[i, j] += A * wt[0]; s.h[i + 1, j] += A * wt[1]; s.h[i, j + 1] += A * wt[2]; s.h[i + 1, j + 1] += A * wt[3]; sed -= A
                 v = ti.sqrt(ti.max(v * v - dz * .25, .05)); v = ti.min(v, 6.); w *= .975; x = X; y = Y
     @ti.kernel
@@ -41,7 +41,7 @@ class Erode:
                 for a in range(-1, 2):
                     for b in range(-1, 2):
                         if a != 0 or b != 0:
-                            g = s.h[i + a, j + b]; L = s.dx * ti.sqrt(ti.cast(a * a + b * b, ti.f32)); H = s.hard(ti.max(g, h)); tn = .72 + 5.5 * H * H * H; e = ti.abs(g - h) - tn * L
+                            g = s.h[i + a, j + b]; L = s.dx * ti.sqrt(ti.cast(a * a + b * b, ti.f32)); H = s.hard(ti.max(g, h), i, j); tn = .72 + 5.5 * H * H * H; e = ti.abs(g - h) - tn * L
                             if e > 0: q += e if g > h else -e
             s.d[i, j] = q * k
         for i, j in s.h: s.h[i, j] = ti.max(s.h[i, j] + s.d[i, j], s.b[i, j] - 60)
@@ -50,6 +50,14 @@ class Erode:
             s.drops(N, life, ke, kd, cap)
             for _ in range(5): s.talus(.09)
         return s.h.to_numpy()
+def refine(R, base, drift, dx, per, off, seed):
+    """格子を2倍に細かくして、崖に縦の割れ溝と、地層どおりの鋭い段を彫り足す（溝は水平に掘り込む量×傾き）"""
+    from scipy import ndimage as nd
+    up = lambda a, o: nd.zoom(a, 2, order=o, grid_mode=False, mode='nearest'); n = R.shape[0]; H = up(np.maximum(R, base - 60), 1); B = up(base, 1); O = up(off, 1); D = up(drift, 1); d2 = dx * (n - 1) / (2 * n - 1); r = np.random.default_rng(seed); H = np.where(H > B - 30, nd.gaussian_filter(H, .8), H); g = np.hypot(*np.gradient(H, d2)); cl = smooth(.45, 1.1, nd.gaussian_filter(g, 1.2)) * (H > B - 4); de = 0.
+    for wl, a in ((62 / 10 * dx, .15), (27 / 10 * dx, .15), (13 / 10 * dx, .13)):
+        q = nd.gaussian_filter(r.normal(0, 1, H.shape), wl / d2 / 3.2); q /= q.std(); de = de + a * wl * (np.clip(1.15 - np.abs(q) * 1.5, 0, 1.15) ** 1.5 - .25)  # 尾根に折れ目のある溝
+    H = H - cl * np.minimum(g, 2.6) * de; u = H / per + O; t = strata(u); f = t - np.floor(t); f2 = np.where(f < .45, f * .50, .225 + (f - .45) * 1.409); dt = 1 + .357 * np.cos(u * .357) + .415 * np.cos(u * .83 + 1.); H = H + .85 * cl * (f2 - f) / dt * per
+    return H.astype('f4'), D.astype('f4'), d2
 def vnoise(ang, seed, oct=5, k0=3):  # 角度まわりの滑らかなゆらぎ
     r = np.random.default_rng(seed); z = 0
     for o in range(oct): k = k0 * 2 ** o; z = z + .62 ** o * (np.cos(k * ang + r.uniform(0, 6.28)) * r.uniform(.4, 1) + np.sin((k + 1) * ang + r.uniform(0, 6.28)) * r.uniform(.3, .8))
@@ -89,11 +97,14 @@ def field(which, seed=11):
 if __name__ == '__main__':
     w = sys.argv[1]; t0 = time.time(); x0, y0, dx, h, base, (rd, N, life), fade = field(w); t1 = time.time(); ti.init(arch=ti.cpu, cpu_max_num_threads=4, random_seed=5); h0 = h.copy(); top = None
     if w == 'C': X, Y = np.meshgrid(x0 + np.arange(h.shape[0]) * dx, y0 + np.arange(h.shape[1]) * dx, indexing='ij')
-    E = Erode(np.maximum(h, base - 30), base, dx, per=17. if w == 'R' else 6.5); R = E.run(rd, N, life); 
+    per = 17. if w == 'R' else 6.5; off = dip(*np.meshgrid(x0 + np.arange(h.shape[0]) * dx, y0 + np.arange(h.shape[1]) * dx, indexing='ij'), w == 'C'); E = Erode(np.maximum(h, base - 30), base, dx, per=per, off=off); R = E.run(rd, N, life); 
     if w == 'C': g = np.hypot(*np.gradient(h0, dx)); from scipy import ndimage as nd; flat = nd.gaussian_filter((nd.maximum_filter(g, 5) < .08).astype('f4') * (h0 > base + 8), 1.2); R = R * (1 - flat) + h0 * flat  # 街の敷地は平らに保つ
     t2 = time.time(); n = h.shape[0]; sand0 = np.maximum(base, np.minimum(R, base)); D = Dunes(n, dx, bed=np.minimum(R, 1e4)); D.h.from_numpy(np.maximum(R, base).astype('f4')); D.S.copy_from(D.h); D.run(48 if w == 'R' else 160, 40. if w == 'R' else 8., 2.2 if w == 'R' else .45, ((196, .6), (168, .25), (226, .15)), 5, cap=2.6, episode=24 if w == 'R' else 45, log=False)
     H = D.h.to_numpy(); full = np.maximum(R, base); from scipy import ndimage as nd2
     near = np.clip(nd2.gaussian_filter((R > base + 2).astype('f4'), (170. if w == 'R' else 26.) / dx) * 3.5, 0, 1); drift = nd2.gaussian_filter(np.clip(H - full, -8, 25), 2.2 if w == 'R' else 1.2) * near  # 岩のまわりだけ、砂丘の移動でなく吹き寄せだけを残す
     if w == 'R': XX, YY = np.meshgrid(x0 + np.arange(n) * dx, y0 + np.arange(h.shape[1]) * dx, indexing='ij'); drift *= smooth(1300, 1900, np.hypot(XX, YY)); R = np.where(np.hypot(XX, YY) < 480, -60., R)  # 泉のまわりに岩は無い（古い砂面が顔を出すのを防ぐ）
-    np.savez(cache(f'_rk_{w}.npz'), x0=x0, y0=y0, dx=dx, h=R.astype('f4'), top=H.astype('f4'), drift=drift.astype('f4'), fade=fade); import os; os.replace(cache(f'_rk_{w}.npz'), cache(f'rock_{w}.npz'))
-    print(f'岩 {w}: {h.shape} 準備 {t1-t0:.0f}s 浸食 {t2-t1:.0f}s 砂 {time.time()-t2:.0f}s 高さ {H.min():.0f}..{H.max():.0f} 岩の占有 {(R>base).mean():.3f}'); shade(H, dx, az=80, el=10.5, size=900, out=cache(f'rock_{w}.png'))
+    h2, dr2, d2 = refine(R.astype('f4'), base.astype('f4'), drift.astype('f4'), dx, per, off, 31)
+    if w == 'R': XX = np.hypot(*np.meshgrid(x0 + np.arange(h2.shape[0]) * d2, y0 + np.arange(h2.shape[1]) * d2, indexing='ij')); h2 = np.where(XX < 480, -60., h2).astype('f4')
+    else: from scipy import ndimage as nd3; fl = np.clip(nd3.zoom(flat, 2, order=1, mode='nearest'), 0, 1); h2 = (h2 * (1 - fl) + fl * nd3.zoom(R, 2, order=1, mode='nearest')).astype('f4')
+    np.savez(cache(f'_rk_{w}.npz'), x0=x0, y0=y0, dx=d2, h=h2, top=H.astype('f4'), drift=dr2, fade=fade); import os; os.replace(cache(f'_rk_{w}.npz'), cache(f'rock_{w}.npz'))
+    print(f'岩 {w}: {h.shape} 準備 {t1-t0:.0f}s 浸食 {t2-t1:.0f}s 砂 {time.time()-t2:.0f}s 高さ {H.min():.0f}..{H.max():.0f} 岩の占有 {(R>base).mean():.3f}'); shade(h2 if w == 'C' else np.maximum(h2, np.repeat(np.repeat(base, 2, 0), 2, 1)), d2, az=80, el=10.5, size=1500, out=cache(f'rock_{w}.png'))

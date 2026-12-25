@@ -6,3 +6,4 @@ export PYTHONPATH="$W2_ROOT"
 export TI_LOG_LEVEL=error
 mkdir -p "$W2_CACHE"
 py(){ "$W2_VENV/bin/python" "$@"; }
+export TI_SKIP_VERSION_CHECK=ON  # 起動時の版の問い合わせをしない

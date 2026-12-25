@@ -36,6 +36,13 @@ def _stripe(a, b, k=3., axis=0):
     def f(s):
         sp = s.n('SeparateXYZ'); s.l(s.n('TexCoord').outputs['Object'], sp.inputs[0]); w = s.math('SINE', s.math('MULTIPLY', sp.outputs[axis], k * 6.283)); return s.mix(s.ramp(w, -.12, .12), a, b)
     return f
+def _worn(a, b, under, chip=.55, k=9., low=None):
+    """古い釉薬・古い金: 2色のむら＋下地が出たはがれ。low=(z0, z1): 物の座標でその高さより下に砂がこびりつく"""
+    def f(s):
+        pos = s.n('TexCoord').outputs['Object']; o = s.mix(s.ramp(s.noise(pos, 3.2, 4, .6), .36, .64), a, b); o = s.mix(s.ramp(s.noise(pos, k, 6, .72), chip, chip + .03), o, under)
+        if low: sp = s.n('SeparateXYZ'); s.l(pos, sp.inputs[0]); z = s.math('ADD', sp.outputs[2], s.math('MULTIPLY', s.noise(pos, 5., 5, .7), .5)); o = s.mix(s.math('MULTIPLY', s.ramp(z, low[1] + .25, low[0] + .25), .92), o, col(.74, .085, 66))
+        return o
+    return f
 def _wood(a, b):
     def f(s): mp = s.n('Mapping'); s.l(s.n('TexCoord').outputs['Object'], mp.inputs[0]); mp.inputs['Scale'].default_value = (9, 9, .9); return s.mix(s.noise(mp.outputs[0], 2.5, 5, .7), a, b)
     return f
@@ -83,6 +90,8 @@ LIB = {
     'rope': lambda n: _pbr(n, col(.70, .060, 76), .9, bump=.004, bscale=80, var=.15),
     'terracotta': lambda n: _pbr(n, col(.60, .100, 42), .80, bump=.004, var=.15, scale=3, dust=.15),
     'glaze_blue': lambda n: _pbr(n, col(.47, .135, 258), .20, coat=.7, var=.10, dust=.25),
+    'glaze_old': lambda n: _pbr(n, _worn(col(.47, .090, 256), col(.56, .070, 236), col(.76, .045, 74), .56, 7., (-.22, .16)), .38, coat=.25, var=.16, bump=.004, bscale=22, dust=.35),
+    'gold_old': lambda n: _pbr(n, _worn(col(.74, .115, 82), col(.64, .100, 70), col(.72, .050, 74), .58, 8., (-.30, .06)), .42, .55, var=.14, bump=.003, bscale=18, dust=.3),
     'ceramic_blue': lambda n: _pbr(n, _tile(col(.55, .115, 250), col(.88, .025, 95), 9), .20, coat=.7, var=.08),
     'ceramic_cream': lambda n: _pbr(n, col(.88, .040, 85), .35, coat=.4, var=.10, scale=3),
     'rock': lambda n: _pbr(n, col(.63, .055, 58), .90, bump=.05, bscale=5, var=.24, scale=.9, dust=.55),

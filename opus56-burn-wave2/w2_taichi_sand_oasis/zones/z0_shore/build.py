@@ -64,9 +64,9 @@ Z.mark('mid', 'a/右手の椰子', *on_shore(-39, 6.5), r=8); Z.mark('mid', 'b/�
 def moonstone(R=.66, t=.20):
     """月の石碑: 欠けのある円い石の板。カメラに向く面に、金をはめた大きな三日月と星を彫る。下の3分の1は砂の中"""
     q = np.random.default_rng(3); a = np.linspace(0, 2 * np.pi, 97)[:-1]; e = R * (1 + .012 * np.sin(a * 7 + 1) + .008 * np.sin(a * 17) - .10 * np.exp(-((a - 1.02) / .10) ** 2) - .05 * np.exp(-((a - 2.5) / .06) ** 2)); m = K.extrude(np.stack([e * np.cos(a), e * np.sin(a)], 1), t, (), 'rock_pale').move(0, 0, -t / 2)
-    m = m + K.tube([(.93 * R * math.cos(x), .93 * R * math.sin(x), t / 2) for x in np.linspace(1.25, 7.0, 90)], .016, 6, 'rock_pale') + K.lathe([(0, 0), (.80 * R, 0), (.80 * R, .012), (0, .012)], 64, 'glaze_blue').move(0, 0, t / 2)
-    o = np.radians(np.linspace(58, 302, 60)); r0 = .62 * R; b = np.radians(np.linspace(296, 64, 56)); c = np.r_[np.stack([r0 * np.cos(o), r0 * np.sin(o)], 1), np.stack([.26 * R + .52 * R * np.cos(b), .52 * R * np.sin(b)], 1)]; m = m + K.extrude(c, .045, (), 'gold').rot('z', 62).move(0, 0, t / 2)
-    def star(rr, x, y): k = np.arange(10) * math.pi / 5 + .3; u = np.where(np.arange(10) % 2, .45, 1.) * rr; return K.extrude(np.stack([u * np.cos(k) + x, u * np.sin(k) + y], 1), .035, (), 'gold').move(0, 0, t / 2)
+    m = m + K.tube([(.93 * R * math.cos(x), .93 * R * math.sin(x), t / 2) for x in np.linspace(1.25, 7.0, 90)], .016, 6, 'rock_pale') + K.lathe([(0, 0), (.80 * R, 0), (.80 * R, .012), (0, .012)], 64, 'glaze_old').move(0, 0, t / 2)
+    o = np.radians(np.linspace(58, 302, 60)); r0 = .62 * R; b = np.radians(np.linspace(296, 64, 56)); c = np.r_[np.stack([r0 * np.cos(o), r0 * np.sin(o)], 1), np.stack([.26 * R + .52 * R * np.cos(b), .52 * R * np.sin(b)], 1)]; m = m + K.extrude(c, .045, (), 'gold_old').rot('z', 62).move(0, 0, t / 2)
+    def star(rr, x, y): k = np.arange(10) * math.pi / 5 + .3; u = np.where(np.arange(10) % 2, .45, 1.) * rr; return K.extrude(np.stack([u * np.cos(k) + x, u * np.sin(k) + y], 1), .035, (), 'gold_old').move(0, 0, t / 2)
     for rr, x, y in ((.085, .17, .13), (.050, .33, .27), (.045, .02, .33), (.038, .36, .02), (.034, -.02, .04)): m = m + star(rr, x, y)
     return m.rot('x', 90).rot('x', -14).rot('y', 9)
 def rubble(seed, n=9, R=.8): q = np.random.default_rng(seed); return sum((K.rock(q.uniform(.03, .13), int(q.integers(999)), 2, mat='rock_pale').move(q.normal(0, R * .45), q.normal(0, R * .45), q.uniform(-.02, .01)) for _ in range(n)), K.Mesh())

@@ -209,12 +209,19 @@ def pave():
 # ---- 水ぎわの市 ----
 SUN = (GATE[0] + 6.0, GATE[1] - 4.6); CART = (GATE[0] - 7.6, GATE[1] - 3.0); reserve(*SUN, 0, 1.6, 1.6); reserve(*CART, 70, .9, 1.7)
 def market():
-    c = contour(8.6, -150, -30, n=400); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; goods = ['bread', 'fruit', 'spice', 'jars', 'lamps', 'carpet', 'melon', 'cloth', 'plants']; jp = dict(fruit='果物屋', spice='香辛料屋', jars='壺屋', lamps='灯り屋', carpet='絨毯屋', melon='瓜屋', cloth='布屋', bread='パン焼き', plants='花屋', brass='真鍮屋'); k = 0; u = 1.; st = []
+    c = contour(8.6, -150, -30, n=400); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; goods = ['bread', 'fruit', 'spice', 'jars', 'lamps', 'carpet', 'melon', 'cloth', 'plants']; jp = dict(fruit='果物屋', spice='香辛料屋', jars='壺屋', lamps='灯り屋', carpet='絨毯屋', melon='瓜屋', cloth='布屋', bread='パン焼き', plants='花屋', brass='真鍮屋'); k = 0; u = 1.; st = []; rm = np.random.default_rng(SEED + 640); brk = []
     while u < s[-1] - 2 and k < 12:
         x, y = np.interp(u, s, c[:, 0]), np.interp(u, s, c[:, 1]); fx, fy = out_dir(x, y); yaw = face(fx, fy) + r.normal(0, 4); q = (x, y, yaw, 1.75, 1.35)
         if abs(x - GATE[0]) > 5.2 and not any(hit(q, b, .25) for b in RECT) and TR.shore(x, y) > 5:
-            g = goods[k % 9]; Z.cut(*world(x, y, yaw, 0, -.4), 3.3, 3.1, float(hgt(x, y)) - .10, yaw, fade=1.5, level=True); z = put('stall_' + g, x, y, None, yaw, jp[g], 'mid', 4, tint=(1, 1, 1) if k < 9 else tint(.02, 1.3, 40)); RECT.append(q); st.append((x, y, yaw, z, g)); k += 1; u += 4.1 + r.uniform(0, .7)
+            g = goods[k % 9]; zp = float(hgt(x, y)) - .10; fl = 'stall_' + g; tn = (1, 1, 1) if k < 9 else tint(.02, 1.3, 40)
+            if x < GATE[0]: brk.append((k, zp)); Z.cut(*world(x, y, yaw, rm.uniform(-.2, .2), -.4 + rm.uniform(-.25, .2)), 2.9 + rm.uniform(-.3, .3), 2.7 + rm.uniform(-.3, .2), zp, yaw + rm.uniform(-9, 9), fade=rm.uniform(2.0, 2.7), level=True); z = None  # 左の市は先に裾の広い坂をつくり、あとで店の床だけを平らにする
+            else: Z.cut(*world(x, y, yaw, 0, -.4), 3.3, 3.1, zp, yaw, fade=1.5, level=True); z = put(fl, x, y, None, yaw, jp[g], 'mid', 4, tint=tn)
+            RECT.append(q); st.append((x, y, yaw, z, g)); k += 1; u += 4.1 + r.uniform(0, .7)
         else: u += .5
+    for i, zp in brk: x, y, yaw, _, g = st[i]; Z.cut(*world(x, y, yaw, 0, -.1), 3.1, 2.6, zp, yaw, fade=.8, level=True)
+    for i, zp in brk:  # 前の坂を所々えぐって崩す。店の床には届かない
+        x, y, yaw, _, g = st[i]; q_ = world(x, y, yaw, rm.uniform(-1.4, 2.4), -2.75 - rm.uniform(0, .5)); Z.cut(*q_, rm.uniform(.5, 1.1), rm.uniform(.2, .5), float(hgt(*q_)) - rm.uniform(.05, .12), yaw + rm.uniform(-35, 35), fade=rm.uniform(.6, .9))
+    for i, zp in brk: x, y, yaw, _, g = st[i]; st[i] = (x, y, yaw, put('stall_' + g, x, y, None, yaw, jp[g], 'mid', 4), g)
     for i, (x, y, yaw, z, g) in enumerate(st):
         X, Y = world(x, y, yaw, r.uniform(-.5, .5), .45); pr = ['sitter', 'seller', 'sitter_b', 'seller_b'][i % 4]; (put(pr, X, Y, z + (.0 if 'seller' in pr else .02), yaw + r.uniform(-20, 20), None, tint=tint(r.uniform(-.05, .05), 1.5, r.uniform(0, 360))) if g not in ('carpet',) else None)
         if g == 'carpet': drape('rug_market', P.fringe_rug(1.3, 1.0, 'carpet', 2), *world(x, y, yaw, .5, -1.36), yaw + 6, jp='広げた絨毯')
@@ -223,6 +230,15 @@ def market():
         if i % 3 == 2: put('rolls', *world(x, y, yaw, 1.95, -.2), None, yaw, '巻いた絨毯', foot=.3)
     return st
 PIERS = []
+def trail(i, d):
+    """左の岸を歩いてきた、らくだ1頭と引く人の足跡。踏み固めた店先を外して水ぎわ寄りの新しい砂を通し、1歩ずつ砂を切り下げて刻む"""
+    g = np.random.default_rng(SEED + 641); j = np.arange(max(0, i - 24), i + 1, 2); e = np.clip((i - j) / 9., 0, 1); e = e * e * (3 - 2 * e); L = np.array([PROM[a] + np.array(out_dir(*PROM[a])) * .85 * b for a, b in zip(j, e)]); L[-1] = PROM[i] - d * 1.0; L = smooth_line(L, .1); t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = np.c_[-t[:, 1], t[:, 0]]; S = np.arange(len(L)) * .1; c = 0
+    Z.path(L[::8], w=1.5, s_=.16, fade=False)
+    for st_, sd, off, (w, l), dp, fd in ((.80, .21, 0., (.05, .09), .070, .17), (.56, .10, .62, (.03, .17), .050, .075)):  # らくだ, 人（店の側を歩く）
+        a = .2; k = 0
+        while a < S[-1]:
+            m = int(np.searchsorted(S, a)); q = L[m] + n[m] * ((1 if k % 2 else -1) * sd - off * np.sign(n[m] @ out_dir(*L[m])) + g.normal(0, .025)); Z.cut(*q, w * g.uniform(.9, 1.15), l * g.uniform(.9, 1.15), float(hgt(*q)) - dp * g.uniform(.8, 1.15), face(*t[m]) + (1 if k % 2 else -1) * -7 + g.normal(0, 5), fade=fd); a += st_ * g.uniform(.88, 1.12); k += 1; c += 1
+    q = L[-45]; log('trace', 'らくだと人の足跡の列', *q, None, 4, '1歩ずつ砂に刻んだ、2列のへこみ', 'b'); print('足跡', c, '長さ', round(S[-1], 1), L[0].round(1), q.round(1), L[-1].round(1))
 def waterfront(zgate):
     # 扇形の石段（砂に潜る所で段を切り、捨て石で境を作る）
     q = FAN; qx, qy = q.x, q.y; Z.proto('quay', q.mesh(SEED), type='building'); Z.put('quay', qx, qy, 0., 0); log('mid', '石段の水辺', qx, qy - 2.4, .8, 6, '扇形に広がる段が水の中まで続く', 'b'); log('trace', '水ぎわで濡れて黒ずんだ段', qx + 1.4, qy - q.b(q.n - 4) + .3, .3, 3, '水面から20cmほどが濡れ、上端に塩が残る', 'b')
@@ -257,7 +273,7 @@ def waterfront(zgate):
         an = np.linspace(0, 2 * np.pi, 73); en = np.clip((.55, .30, .12)[k] + .85 * np.sin(gp * an + 1.3 + k * 2.1) + .25 * np.sin((gp + 2) * an + k), 0, 1); u = np.linspace(-1, 1, 9); rr = R_ + u[:, None] * w_ / 2 * (.55 + .45 * en); X, Y = mo[0] + rr * np.cos(an), mo[1] + rr * np.sin(an); W0 = np.array([[wl(p, q) for p, q in zip(i, j)] for i, j in zip(X, Y)]); H_ = h_ * np.cos(u * np.pi / 2)[:, None] ** 2 * en - .010 * (1 - en) ** 2 - .0010; o.append(K.grid(np.stack([X - mo[0], Y - mo[1], W0 - w0 + H_], -1), mat='pool').tint(-1.85))
     rip = join(o); v_ = rip.P[rip.F]; rip.F = rip.F if np.cross(v_[:, 1] - v_[:, 0], v_[:, 2] - v_[:, 0])[:, 2].mean() > 0 else rip.F[:, ::-1]; Z.proto('ripple', rip); Z.put('ripple', mo[0], mo[1], w0); log('small', '口先から広がる波紋', mo[0], mo[1], w0 + .1, 2)
     Z.path([PROM[int(np.argmin(np.hypot(*(PROM - p).T)))], p, c], w=1.0, s_=.6, tracks='camel', fade=False)
-    i = int(len(PROM) * .30); d = PROM[i + 2] - PROM[i]; d /= np.linalg.norm(d); yw = face(*d); put('camel_walk', *PROM[i], None, yw, '荷を運ぶらくだ', R=5); put('leader', *(PROM[i] + d * 2.7), None, yw, 'らくだを引く人'); Z.path(PROM[max(0, i - 22):i + 1:3], w=.9, s_=.25, tracks='camel', fade=False); log('trace', 'らくだと人の足跡の列', *PROM[i - 5], None, 4, '砂をへこませた足跡', 'b')
+    i = int(len(PROM) * .30); d = PROM[i + 2] - PROM[i]; d /= np.linalg.norm(d); yw = face(*d); m, z, _, dl, _ = plant(F.camel('walk', 1, res=.055), *PROM[i], yw); Z.proto('camel_market', m, type='character', parts=PET); put('camel_market', *PROM[i], z, yw, '荷を運ぶらくだ', R=5); put('leader', *(PROM[i] + d * 2.7), None, yw, 'らくだを引く人', sink=.03); trail(i, d)
     put('camel_sit', *CSIT[:2], None, CSIT[2], '休むらくだ', R=4, sink=.03); i = int(len(PROM) * .74); fx, fy = out_dir(*PROM[i]); put('trough', *(PROM[i] + np.array([fx, fy]) * 2.75), None, face(fx, fy), 'らくだの水桶', foot=.5)
     put('sundial', *SUN, None, 0, '日時計', 'mid', 4, foot=1.2); put('child_a', GATE[0] + 3.4, GATE[1] - 3.6, None, 110, '駆ける子'); put('cart', *CART, None, 70, '瓜の荷車', 'mid', 4, foot=.6); put('elder', GATE[0] - 2.9, GATE[1] - 2.2, None, 60, None); put('guest', GATE[0] - 1.5, GATE[1] - 3.6, None, face(1.5, 3.6), '門へ向かう人')
 def patch_ground(name, x, y, R, mat, seed, up=.018, tn=0.):
@@ -305,7 +321,7 @@ def wall_north():
             if dip[i] < .02: m = m + K.crenel(.8, .42, .62, .3, .34, 'round', 'adobe').rot('z', deg(math.atan2(t[i, 1], t[i, 0]))).move(c[i, 0] - x0, c[i, 1] - y0, gs[i] + hh[i] + .02 - z0)
         Z.proto(nm, m, type='building'); Z.put(nm, x0, y0, z0); i = int(brk * len(c)); X, Y = c[i]; log('mid' if nm == 'wall_w' else 'trace', '北の土塀' if nm == 'wall_w' else '崩れて砂に埋もれた塀', X, Y, None, 6, '', 'c')
         for k in range(26): q = r.normal(0, 1.1, 2) + n[i] * r.uniform(.2, 1.4); Z.put(f'brick_{k % 2}', X + q[0], Y + q[1], rot=(r.uniform(-25, 25), r.uniform(-25, 25), r.uniform(0, 360)), sink=.0, scale=r.uniform(.8, 1.3))
-        for k in (-1, 0, 1): drape(f'drift_{nm}_{k + 1}', K.grid(_drift(), mat='sand_pile').scale(1.5, 1.4, 1.3), *(c[i + k * 3] - n[i] * (.9 + .2 * k) * (1 if nm == 'wall_w' else -1)), deg(math.atan2(t[i, 1], t[i, 0])) + 10 * k, up=-.05, type=None)  # 縁まで地面に沿わせる
+        for k in (-1, 0, 1): drape(f'drift_{nm}_{k + 1}', K.grid(_drift(), mat='sand_pile').scale(1.5, 1.4, 1.3), *(c[i + k * 3] - n[i] * (.9 + .2 * k) * (1 if nm == 'wall_w' else -1)), deg(math.atan2(t[i, 1], t[i, 0])) + 10 * k, up=-.09, type=None)  # 縁まで地面に沿わせる
 # ---- 植栽と細かな物 ----
 def green():
     c = T_PALMS; k = 0
@@ -394,13 +410,13 @@ traces()
 def near(x, y): k = int(np.argmin(np.hypot(ALL[:, 0] - x, ALL[:, 1] - y))); return ALL[k]
 def paths():
     """踏み道の網: 道・市の店先・井戸・戸口・門・石段・桟橋をつなぐ。風紋はここで消える"""
-    for L, w in ((MAIN, 2.6), (LA, 2.2), (LB, 2.0), (LC, 2.0), (PROM, 2.8), (LD, 1.8)): Z.path(L[::5], w=w, s_=1., tracks='many')
+    for L, w in ((MAIN, 2.6), (LA, 2.2), (LB, 2.0), (LC, 2.0), (PROM[int(len(PROM) * .30) + 1:], 2.8), (LD, 1.8)): Z.path(L[::5], w=w, s_=1., tracks='many')
     Z.path(FORE[::3], w=3.6, s_=1., tracks='many', fade=False); Z.path([(FAN.x - 3.2, FAN.y + FAN.back + .9), (FAN.x, FAN.y + FAN.back + 1.2), (FAN.x + 3.2, FAN.y + FAN.back + .9)], w=2.4, s_=.9, tracks='many')
     for sg in (-1, 1): q = PROM[PROM[:, 0] < 0] if sg < 0 else PROM[PROM[:, 0] > 5]; e = q[-1] if sg < 0 else q[0]; Z.path([(FAN.x + sg * 2.6, FAN.y + FAN.back + .8), tuple(e)], w=2.4, s_=.9, tracks='many', fade=False)
-    F2 = contour(7.0, -150, -30, n=60); [Z.path(q[::4], w=3.2, s_=.95, tracks='many') for q in (F2[F2[:, 0] < GATE[0] - 4.5], F2[F2[:, 0] > GATE[0] + 5]) if len(q) > 8]  # 店先
+    F2 = contour(7.0, -150, -30, n=60); [Z.path(q[::4], w=w, s_=.95, tracks='many') for q, w in ((F2[F2[:, 0] < GATE[0] - 4.5], 2.4), (F2[F2[:, 0] > GATE[0] + 5], 3.2)) if len(q) > 8]  # 店先
     def door(x, y, yaw, u, v, w=1.1, s_=.85): a = world(x, y, yaw, u, v + .3); b = world(x, y, yaw, u, v - 1.1); Z.path([a, b, tuple(near(*b))], w=w, s_=s_, tracks='foot', fade=False)
     for b in HOUSES: door(b.x, b.y, b.yaw, b.u, -b.d / 2)
-    for x, y, yaw, z, g in st: a, c = world(x, y, yaw, 0, .3), world(x, y, yaw, 0, -2.2); Z.path([a, c, tuple(PROM[int(np.argmin(np.hypot(*(PROM - c).T)))])], w=2.2, s_=.85, fade=False)
+    for x, y, yaw, z, g in st: a, c = world(x, y, yaw, 0, .3), world(x, y, yaw, 0, -2.2); Z.path([a, c] + ([] if x < GATE[0] else [tuple(PROM[int(np.argmin(np.hypot(*(PROM - c).T)))])]), w=2.2, s_=.85, fade=False)
     door(*TOWER, 0, 1.2, -5.6, 1.8); door(*BATH, 38, 0, -5.4, 2.2); door(*YARD, 0, 1.6, -3.7, 1.6); a = np.linspace(0, 2 * np.pi, 13); Z.path(np.c_[WELL[0] + 2.1 * np.cos(a), WELL[1] + 2.1 * np.sin(a)], w=3.0, s_=1., tracks='many', fade=False); Z.path([(SUN[0], SUN[1] - 1.9), (SUN[0] - 2.4, SUN[1] - .6), (FAN.x + .6, -6.)], w=1.2, s_=.7, tracks='foot'); Z.path([(NG[0] - 3.6, NG[1] - 3.2), (NG[0], NG[1] - 2.6), (NG[0] + 3.4, NG[1] - 2.8)], w=2.4, s_=.8, tracks='many')
     x, y = YARD; Z.path([(x + 1.6, y - 3.4), (x + 1.4, y - 2.2), (x - 1.2, y - 2.2)], w=2.4, s_=.9, tracks='many', fade=False); Z.path(np.c_[x + 2.3 * np.cos(a), y + 2.0 * np.sin(a)], w=1.8, s_=.8, fade=False)
     for p in PIERS + [contour(2.0, -40, -40, n=1)[0]]: Z.path([tuple(p), tuple(PROM[int(np.argmin(np.hypot(*(PROM - p).T)))])], w=1.5, s_=.8, tracks='many', fade=False)

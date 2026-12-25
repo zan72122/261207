@@ -30,6 +30,9 @@ class Zone:
     def cut(s, x, y, w, d, z, yaw=0., fade=1., level=False):
         """地面を高さ z まで切り下げる（level=True なら平らに均す）。中心 x,y、w×d m、yaw 度、fade m で周りへなじむ"""
         s.T.ground.add(s.name, 'cut', [float(x), float(y), float(w), float(d), float(z), math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), float(fade), int(level)])
+    def heap(s, x, y, rx, ry, h, yaw=0.):
+        """吹きだまり。中心 x,y、半径 rx×ry m、高さ h m、yaw 度。壁ぎわは中心を壁の線に置く（半分は壁の向こう）。物の砂山は使わない"""
+        s.T.ground.add(s.name, 'heap', [float(x), float(y), float(rx), float(ry), float(h), math.cos(math.radians(yaw)), math.sin(math.radians(yaw))])
     # --- 原型 ---
     def proto(s, name, mesh, type=None, parts=(), coll='box', lod_far=None):
         """原型を登録。type があれば置くたびに意味マップへ1件＋parts の件数が載る。

@@ -65,8 +65,8 @@ class Terrain:
                 if m.any(): a = p.ch[name]; k = p.h.shape[0] / a.shape[0]; z[m] = z[m] * (1 - w[m]) + w[m] * sample(a, (x[m] - p.x0) / (p.dx * k), (y[m] - p.y0) / (p.dx * k), cubic=False)
         if name == 'slide':  # 崩れ跡の刻印: 溜まった舌は新しい明るい砂、えぐれた所は下の暗い粒
             for (cx, cy, c, sn, R, ox, dx, D, g) in s.stamps:
-                m = (x - cx) ** 2 + (y - cy) ** 2 < R * R
-                if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = (a * c + b * sn) / dx + ox, (-a * sn + b * c) / dx + D.shape[1] / 2; ok = (u > 0) & (v > 0) & (u < D.shape[0] - 1) & (v < D.shape[1] - 1); q = np.zeros(a.shape, np.float32); q[ok] = sample(D, u[ok], v[ok], cubic=False) * g; z[m] = np.maximum(z[m] + 4. * q, np.minimum(z[m], .2))
+                m = (x - cx) ** 2 + (y - cy) ** 2 < 4 * R * R
+                if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = (a * c + b * sn) / (dx * 1.9) + ox, (-a * sn + b * c) / dx + D.shape[1] / 2; ok = (u > 0) & (v > 0) & (u < D.shape[0] - 1) & (v < D.shape[1] - 1); q = np.zeros(a.shape, np.float32); q[ok] = sample(D, u[ok], v[ok], cubic=False) * g; k = v * dx; q *= np.clip(.55 + .9 * np.sin(k * 2.3 / g + cx) * np.sin(k * .9 / g + cy), .1, 1.4); z[m] = np.maximum(z[m] + 3.2 * q, np.minimum(z[m], .2))  # 色は形より長く下へ引き、斜面に沿った筋に割る（遠目に楕円の斑に見せない）
         return s.ground.channel(name, x, y, z) if s.ground else z
 # ---- 泉の形: 大円から小円を引いた三日月 ----
 R0, C0 = 34.0, (0.0, 0.0); R1, C1 = 29.0, (0.0, 12.5)
@@ -103,6 +103,10 @@ def load(force=False):
         for q in d['S']: S.append((*q[:5], q[5], q[6], d[f'D{int(q[7])}'], q[8]))
     from core.ground import Ground
     _T = Terrain(base, P, R, S, Ground().load()); _T.bch = bch; return _T
+def dip(x, y, city):
+    """地層の傾き（層の厚さ per を1とした上下のずれ）。sim/rock.py の硬さと render/world.py の色が同じ式を使う"""
+    k = np.where(city, .55, 1.); return k * (1.15 * np.sin(x * .0019 + 1.3 * np.sin(y * .0013)) + .70 * np.sin(y * .0031 + x * .0023))
+def strata(u): return u + 1.0 * np.sin(u * .357) + .5 * np.sin(u * .83 + 1.)  # u=高さ/per → 層の番号（厚さは 0.56〜4 倍でばらつく。単調）
 def visible(x, y, z, cam=(3., -61., 9.6), n=220):
     """全景カメラ（または cam）からその点が地形に隠れず見えるか（建物による隠れは見ない）。x,y,z は配列可"""
     T = load(); x, y, z = [np.atleast_1d(np.asarray(q, float)) for q in np.broadcast_arrays(x, y, z)]; t = np.linspace(.0, .995, n)[1:] ** 1.35; X = cam[0] + (x[:, None] - cam[0]) * t; Y = cam[1] + (y[:, None] - cam[1]) * t; Z = cam[2] + (z[:, None] - cam[2]) * t; return (T.height(X, Y) < Z).all(1)

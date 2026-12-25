@@ -18,12 +18,12 @@ class Ground:
             f = os.path.join(d, z, 'out', 'ground.json')
             if not z.startswith('_') and os.path.exists(f): s.z[z] = json.load(open(f))
         s.dirty = True; return s
-    def reset(s, zone): s.z[zone] = dict(path=[], wet=[], cut=[]); s.dirty = True
-    def add(s, zone, kind, q): s.z.setdefault(zone, dict(path=[], wet=[], cut=[]))[kind].append(q); s.dirty = True
+    def reset(s, zone): s.z[zone] = dict(path=[], wet=[], cut=[], heap=[]); s.dirty = True
+    def add(s, zone, kind, q): s.z.setdefault(zone, {}).setdefault(kind, []).append(q); s.dirty = True
     def build(s):
         from scipy.spatial import cKDTree
         if not s.dirty: return
-        P, A, D = [], [], []; W, WA = [], []; s.cuts = []
+        P, A, D = [], [], []; W, WA = [], []; s.cuts = []; s.heaps = []
         for z in sorted(s.z):
             for k, q in enumerate(s.z[z]['path']):
                 p, t, L = resample(q['pts'], min(.35, q['w'] * .3)); T = np.gradient(p, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; f = np.minimum(sm(0, min(4., L * .25), t), sm(L, L - min(4., L * .25), t)) if q.get('fade', 1) else np.ones(len(t)); cart = q.get('tracks') == 'cart'
@@ -33,9 +33,9 @@ class Ground:
                     for ln in range(lanes):
                         st = (.62 if cam else .36) * r.uniform(.92, 1.08); n = int(L / st); u = (np.arange(n) + r.random()) * st + r.normal(0, .05, n); i = np.clip(np.searchsorted(t, u), 0, len(t) - 1); side = np.where(np.arange(n) % 2, 1, -1); lat = side * (.17 if cam else .095) + (r.uniform(-.38, .38) * q['w'] if lanes > 1 else 0) + r.normal(0, .025, n); nrm = np.stack([-T[i, 1], T[i, 0]], 1); c = p[i] + nrm * lat[:, None]; rev = r.random() < .4 and q['tracks'] == 'many'; an = np.arctan2(T[i, 1], T[i, 0]) + (np.pi if rev else 0) - side * .12 + r.normal(0, .09, n); D.append(np.c_[c, np.cos(an), np.sin(an), np.full(n, float(cam)), f[i] * r.uniform(.7, 1.1, n)])
             for q in s.z[z]['wet']: p, t, L = resample(np.r_[q['pts'], q['pts'][:1]], .35); W.append(p); WA.append(np.c_[np.full(len(p), q['band']), np.full(len(p), q['salt'])])
-            s.cuts += s.z[z]['cut']
+            s.cuts += s.z[z]['cut']; s.heaps += s.z[z].get('heap', [])
         mk = lambda a, b: (cKDTree(np.concatenate(a)), np.concatenate(b)) if a else None
-        s.P = mk(P, A); s.W = mk(W, WA); s.CA = np.array([[*q, np.hypot(q[2], q[3]) / 2 + q[7]] for q in s.cuts], float).reshape(-1, 10); s.D = (cKDTree(np.concatenate(D)[:, :2]), np.concatenate(D)) if D else None; s.dirty = False
+        s.P = mk(P, A); s.W = mk(W, WA); s.CA = np.array([[*q, np.hypot(q[2], q[3]) / 2 + q[7]] for q in s.cuts], float).reshape(-1, 10); s.HA = np.array([[*q, max(q[2], q[3])] for q in s.heaps], float).reshape(-1, 8); s.D = (cKDTree(np.concatenate(D)[:, :2]), np.concatenate(D)) if D else None; s.dirty = False
     def _near(s, t, x, y, R):
         q = np.stack([x.ravel(), y.ravel()], -1); lo, hi = t.mins - R, t.maxes + R; ok = ((q > lo) & (q < hi)).all(1); d = np.full(len(q), np.inf); i = np.full(len(q), t.n)
         if ok.any(): d[ok], i[ok] = t.query(q[ok], distance_upper_bound=R, workers=3)
@@ -53,11 +53,21 @@ class Ground:
         return z
     def cut(s, x, y, z):
         s.build()
-        if not len(s.cuts) or not x.size: return z
+        if not x.size: return z
+        if len(s.heaps): z = s.heap(x, y, z)
+        if not len(s.cuts): return z
         C = s.CA; k = (C[:, 0] > x.min() - C[:, 9]) & (C[:, 0] < x.max() + C[:, 9]) & (C[:, 1] > y.min() - C[:, 9]) & (C[:, 1] < y.max() + C[:, 9])  # 囲みの重なる物だけ（宣言の順は守る）
         for cx, cy, w, d, zc, c, sn, fd, md, _ in C[k]:
             R = np.hypot(w, d) / 2 + fd; m = (x - cx) ** 2 + (y - cy) ** 2 < R * R
             if m.any(): a, b = x[m] - cx, y[m] - cy; u, v = np.abs(a * c + b * sn) - w / 2, np.abs(-a * sn + b * c) - d / 2; g = sm(fd, 0, np.hypot(np.maximum(u, 0), np.maximum(v, 0))); z[m] = z[m] * (1 - g) + g * (np.minimum(z[m], zc) if md == 0 else zc)
+        return z
+    def heap(s, x, y, z):
+        """吹きだまり: 砂の面そのものを盛り上げる（裾は傾き0で周りの砂へ続き、風紋も材質も同じ）"""
+        A = s.HA; k = (A[:, 0] > x.min() - A[:, 7]) & (A[:, 0] < x.max() + A[:, 7]) & (A[:, 1] > y.min() - A[:, 7]) & (A[:, 1] < y.max() + A[:, 7])
+        for cx, cy, rx, ry, h, c, sn, R in A[k]:
+            m = (x - cx) ** 2 + (y - cy) ** 2 < R * R
+            if m.any():
+                a, b = x[m] - cx, y[m] - cy; u, v = (a * c + b * sn) / rx, (-a * sn + b * c) / ry; an = np.arctan2(v, u); r = np.hypot(u, v) * (1 + .09 * np.sin(2 * an + cx) + .06 * np.sin(5 * an + cy * 1.7)); z[m] = z[m] + h * np.clip(1 - r * r, 0, 1) ** 2
         return z
     def tracks(s, x, y):
         """足跡と轍のへこみ（m、負）。地形の網が十分に細かい所だけで使う"""
@@ -65,8 +75,8 @@ class Ground:
         if s.P:
             d, i, q = s._near(s.P[0], x, y, 1.6); m = np.isfinite(d)
             if m.any():
-                a = s.P[1][i[m]]; p = s.P[0].data[i[m]]; lat = np.abs((q[m, 0] - p[:, 0]) * -a[:, 3] + (q[m, 1] - p[:, 1]) * a[:, 2]); e = np.abs(lat - .62); o[m] += a[:, 4] * a[:, 5] * (-.050 * sm(.10, .03, e) + .016 * np.exp(-((e - .13) / .045) ** 2)) - .022 * np.clip(a[:, 1], 0, 1) * sm(a[:, 0] * .7, a[:, 0] * .2, d[m])
+                a = s.P[1][i[m]]; p = s.P[0].data[i[m]]; lat = np.abs((q[m, 0] - p[:, 0]) * -a[:, 3] + (q[m, 1] - p[:, 1]) * a[:, 2]); e = np.abs(lat - .62); o[m] += a[:, 4] * a[:, 5] * (-.065 * sm(.10, .03, e) + .022 * np.exp(-((e - .13) / .045) ** 2)) - .034 * np.clip(a[:, 1], 0, 1) * sm(a[:, 0] * .7, a[:, 0] * .2, d[m])
         if s.D:
             d, i, q = s._near(s.D[0], x, y, .30); m = np.isfinite(d)
-            if m.any(): a = s.D[1][i[m]]; X, Y = q[m, 0] - a[:, 0], q[m, 1] - a[:, 1]; u, v = X * a[:, 2] + Y * a[:, 3], -X * a[:, 3] + Y * a[:, 2]; cam = a[:, 4] > .5; r = np.where(cam, np.hypot(u / .125, v / .115), np.hypot(u / .135, (v + .012 * np.sin(u * 22)) / (.046 + .012 * np.clip(u / .1, -1, 1)))); o[m] += a[:, 5] * (np.where(cam, -.040, -.036) * sm(1.05, .55, r) + .007 * np.exp(-((r - 1.35) / .28) ** 2) + np.where(cam & (u > .02), .012 * np.exp(-(v / .016) ** 2), 0) * sm(1., .5, r))
+            if m.any(): a = s.D[1][i[m]]; X, Y = q[m, 0] - a[:, 0], q[m, 1] - a[:, 1]; u, v = X * a[:, 2] + Y * a[:, 3], -X * a[:, 3] + Y * a[:, 2]; cam = a[:, 4] > .5; r = np.where(cam, np.hypot(u / .155, v / .140), np.hypot(u / .135, (v + .012 * np.sin(u * 22)) / (.046 + .012 * np.clip(u / .1, -1, 1)))); o[m] += a[:, 5] * (np.where(cam, -.082, -.050) * sm(1.05, .55, r) + np.where(cam, .020, .011) * np.exp(-((r - 1.35) / .28) ** 2) + np.where(cam & (u > .02), .012 * np.exp(-(v / .016) ** 2), 0) * sm(1., .5, r))
         return o.reshape(x.shape)

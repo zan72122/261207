@@ -97,11 +97,14 @@ def stain(r, w=.16, h=1.3, mat='adobe_dark'):
     z = np.linspace(0, 1, 7); q = w / 2 * (1 - .75 * z ** 1.4) * (1 + r.normal(0, .16, 7)); x = r.normal(0, .010, 7); o = np.concatenate([np.c_[x - q, -z * h], np.c_[x + q, -z * h][::-1]]); return K.extrude(o, .005, (), mat).rot('x', 90).move(0, .003, 0).tint(-.10)
 def spout(r): return K.box(.13, .62, .05, 0, 'wood').move(0, -.16, 0) + K.box(.03, .62, .10, 0, 'wood').move(-.06, -.16, 0) + K.box(.03, .62, .10, 0, 'wood').move(.06, -.16, 0)
 def viga(L=.34, r=.065): return K.cyl(r, L + .15, 8, r * .92, 'wood', .012).rot('x', 90).move(0, .15, 0)
-def apron(p, T, x0, y0, yaw, zf, lee=(-.94, -.34), hi=.55, lo=.14, D=1.1, seed=0, skip=()):
-    """壁の裾に吹き寄せた砂。風下（西南西）の面ほど高い。実際の地面に沿う。返り値は家の局所座標"""
-    r = np.random.default_rng(seed); s = np.concatenate([np.linspace(a, b, max(3, int((b - a) / .35) + 1))[:-1] for a, b, _ in p.segs]); c, n = p.C(s), p.N(s); ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); W = lambda q: (x0 + q[..., 0] * ca - q[..., 1] * sa, y0 + q[..., 0] * sa + q[..., 1] * ca); nw = np.stack([n[:, 0] * ca - n[:, 1] * sa, n[:, 0] * sa + n[:, 1] * ca], -1); f = np.clip(nw @ np.array(lee), 0, 1) ** 1.2; A = lo + (hi - lo) * f; A = A * (1 + .45 * np.sin(s * 1.3 + r.uniform(0, 6)) + .25 * np.sin(s * 2.9 + r.uniform(0, 6)))
-    for a, b in skip: A = np.where((s > a) & (s < b), .02, A)
-    u = np.linspace(0, 1, 6); G = c[:, None] + n[:, None] * (-.04 + u[None, :, None] * D * (.6 + 1.0 * f[:, None, None])); X, Y = W(G); g = T.height(X, Y) - zf; Z = g + A[:, None] * (1 - u) ** 1.7 - .05 * u ** 3; return K.grid(np.concatenate([G, Z[..., None]], -1), wrapu=True, mat='sand_pile', flip=False)
+def apron(p, T, x0, y0, yaw, zf, lee=(-.94, -.34), hi=.55, lo=.14, D=1.1, seed=0, skip=(), ds=.16, nu=11):
+    """壁の裾に吹き寄せた砂。風下（西南西）の面ほど高い。細かく割って実際の地面に沿わせ、裾は地面の 15cm 下へ、戸口など skip の前では面ごと地面の下へ沈める。返り値は家の局所座標"""
+    r = np.random.default_rng(seed); s = np.concatenate([np.linspace(a, b, max(12 if cv else 3, int((b - a) / ds) + 1))[:-1] for a, b, cv in p.segs]); c, n = p.C(s), p.N(s); ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); L = p.L; sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    f = np.clip(np.stack([n[:, 0] * ca - n[:, 1] * sa, n[:, 0] * sa + n[:, 1] * ca], -1) @ np.array(lee), 0, 1) ** 1.2; w = np.gradient(np.unwrap(s, period=L)); q = np.abs(s[:, None] - s[None]); q = np.exp(-(np.minimum(q, L - q) / .45) ** 2) * w[None]; f = (q @ f) / q.sum(1)  # 角で急に変わらないよう、壁に沿ってならす
+    k = 2 * np.pi / L; A = (lo + (hi - lo) * f) * (1 + .30 * np.sin(k * round(1.3 / k) * s + r.uniform(0, 6)) + .16 * np.sin(k * round(2.9 / k) * s + r.uniform(0, 6))); g = np.ones(len(s))
+    for a, b in skip: e = np.min([np.maximum(a - .3 - s - m, s + m - b - .3) for m in (-L, 0, L)], 0); g *= sm(0., 1.15, e)
+    u = np.linspace(0, 1, nu) ** 1.15; wd = D * (.6 + 1.0 * f) * (.45 + .55 * g) * (1 + .10 * np.sin(k * round(4.1 / k) * s + r.uniform(0, 6))); G = c[:, None] + n[:, None] * (-.04 + u[None, :, None] * wd[:, None, None]); H = T.height(x0 + G[..., 0] * ca - G[..., 1] * sa, y0 + G[..., 0] * sa + G[..., 1] * ca) - zf
+    Z = H + (A * g)[:, None] * (.5 + .5 * np.cos(np.pi * u)) ** 1.15 - .16 * sm(.55, 1., u) - .16 * (1 - g)[:, None] * (1 - sm(.55, 1., u)); return K.grid(np.concatenate([G, Z[..., None]], -1), wrapu=True, mat='sand_pile', flip=False)
 def cloth(name, w=1., d=1., h=1., mat='cloth_saffron', var=0, step=2, thick=.014):
     """書棚の布を間引いて使う"""
     from core.paths import cache

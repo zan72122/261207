@@ -1,25 +1,25 @@
-"""石組み: 目地の浅い石（芯に詰め物）・扇形の石段・砂に埋まる敷石・すり減った敷居。水ぎわの石は濡れて黒ずみ、上端に薄い塩が残る"""
+"""石組み: 目地の浅い石（芯に詰め物）・扇形の石段・砂に埋まる敷石・すり減った敷居。水ぎわの石は濡れて黒ずみ、上端は段差なしで乾いた色へ移る"""
 import numpy as np, math
 import core.kit as K
 from core.kit import Mesh, join
-WET, DRY, SALT = 'ceramic_cream', 'rock_pale', 'salt'
+WET, DRY = 'ceramic_cream', 'rock_pale'
 def _strips(R, mats, T, flip=False):
     """R: (行, 列, 3) の点。行と行の間を帯にし、mats[行][列] の材質で張る。つぶれた面は捨てる"""
     a, b = R.shape[:2]; I = np.arange(a * b).reshape(a, b); Q = np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 4); M = np.repeat(np.asarray(mats).reshape(-1), 2); F = np.stack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 1).reshape(-1, 3); P = R.reshape(-1, 3); F = F[:, ::-1] if flip else F
     ar = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1); k = ar > 1e-7; o = []
-    for m, nm in enumerate((DRY, WET, SALT)):
+    for m, nm in enumerate((DRY, WET, DRY)):  # T[2] は行ごとの明暗（濡れから乾きへの移り目）
         q = k & (M == m)
-        if q.any(): u, i = np.unique(F[q], return_inverse=True); o.append(Mesh(P[u], i.reshape(-1, 3), names=[nm], T=np.full(len(u), T[m])))
+        if q.any(): u, i = np.unique(F[q], return_inverse=True); o.append(Mesh(P[u], i.reshape(-1, 3), names=[nm], T=np.full(len(u), T[m]) if np.isscalar(T[m]) else np.asarray(T[m], float)[u // b]))
     return join(o)
-def wetline(x, y): return .205 + .045 * np.sin(x * 2.3 + 1.1 * np.sin(y * 1.7)) + .030 * np.sin(x * 6.1 + y * 3.3) + .016 * np.sin(x * 15.7 - y * 9.1)
+def wetline(x, y): return .195 + .035 * np.sin(x * 1.7 + 1.1 * np.sin(y * 1.7)) + .014 * np.sin(x * 4.3 + y * 3.3)
 def block(O, I, z, zb, r, x0=0., y0=0., bev=.018):
     """1つの石。O: 外（手前）の縁, I: 奥の縁（同じ点数）, z: 天端, zb: 下端"""
     D = np.linalg.norm(I - O, axis=1); d = (I - O) / D[:, None]; W = wetline(O[:, 0] + x0, O[:, 1] + y0); e = z - bev; t0 = float(r.uniform(-.34, .20)); jz = r.normal(0, .0035, (4, len(O)))
-    w1 = np.clip(W, zb, e); w2 = np.clip(W + .024 + .012 * np.sin(O[:, 0] * 23 + z * 40), zb, e); q = np.clip((W - z + .035) / .07, 0, 1) * D; q1 = np.where(W > z - .03, np.maximum(q, bev), bev); q2 = np.where((q1 > bev) & (q1 < D), np.minimum(q1 + .035, D), q1)
+    w1 = np.clip(W, zb, e); w2 = np.clip(W + .075 + .02 * np.sin(O[:, 0] * 2.9 + z * 40), zb, e); q = np.clip((W - z + .035) / .07, 0, 1) * D; q1 = np.where(W > z - .03, np.maximum(q, bev), bev); q2 = np.where((q1 > bev) & (q1 < D), np.minimum(q1 + .10 + .03 * np.sin(O[:, 0] * 3.7 + z * 31), D), q1)
     row = lambda k, h: np.c_[O + d * np.broadcast_to(k, D.shape)[:, None], np.broadcast_to(h, D.shape)]; R = np.stack([row(0, zb), row(0, w1), row(0, w2), row(0, e), row(bev, z + jz[0]), row(q1, z + jz[1]), row(q2, z + jz[1]), row((q2 + D) / 2, z + jz[2]), row(D, z)])
     n = len(O) - 1; wt = (W[:-1] + W[1:]) / 2 > z - .02; m = np.zeros((8, n), int); m[0] = 1; m[1] = 2; m[2] = np.where(wt, 1, 0); m[3] = m[2]; m[4] = 1; m[5] = 2; m[6] = m[7] = 0
     if W.max() < zb: m[:] = 0
-    o = [_strips(R, m, (t0, -1.72 + t0 * .3, -.10))]; fl = 1 if z < .16 else 0
+    o = [_strips(R, m, (t0, -1.72 + t0 * .3, [0, -1.25, t0 + .06, 0, 0, -1.25, t0 + .06, 0, 0]))]; fl = 1 if z < .16 else 0
     for s, f in ((0, False), (-1, True)):  # 石の横（目地の壁）
         P = np.array([[*O[s], zb], [*O[s], e], [*(O[s] + d[s] * bev), z], [*I[s], z], [*I[s], zb]]); F = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4]]); o.append(Mesh(P, F[:, ::-1] if f else F, names=[WET if fl else DRY], T=np.full(5, -1.6 if fl else -.35)))
     return join(o)
@@ -36,13 +36,13 @@ def paving(L, wd, H, r, row=.58, gap=.035, dens=1., up=.012, keep=None, cell=.62
     """道の中心線 L に沿う敷石。長さ方向の列ごとに幅をずらして割り、隙間 gap を必ず残す。H(x,y)=地面。戻り値 (網, 石の数)。座標は L[0] を原点に、z は絶対値のまま"""
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); at = lambda a, u: np.array([np.interp(a, s, L[:, 0]) - u * np.interp(a, s, t[:, 1]), np.interp(a, s, L[:, 1]) + u * np.interp(a, s, t[:, 0])]); a = 0.; o = []; k = 0; x0, y0 = L[0]
     while a < s[-1] - row * .6:
-        h = row * r.uniform(.82, 1.18); u = -wd * r.uniform(.90, 1.06); k += 1
-        while u < wd * .9:
-            w = cell * r.uniform(.70, 1.30); w = min(w, wd * r.uniform(.96, 1.08) - u) if u + w > wd * .85 else w
+        h = row * r.uniform(.82, 1.18); u = u0 = -wd + r.uniform(-.14, .15); rl = wd + r.uniform(-.17, .13); k += 1  # 両の縁は列ごとに出入りさせる
+        while u < rl - .12:
+            w = cell * r.uniform(.70, 1.30); w = rl - u if u + w > rl - .24 else w; eg = -1 if u == u0 else 1 if u + w > rl - .01 else 0
             if w > .22 and r.random() < dens * (1 if abs(u + w / 2) < wd * .6 else .86):
                 g = gap / 2; q = np.array([at(a + g + r.uniform(0, g), u + w - g - r.uniform(0, g)), at(a + g + r.uniform(0, g), u + g + r.uniform(0, g)), at(a + h - g - r.uniform(0, g), u + g + r.uniform(0, g)), at(a + h - g - r.uniform(0, g), u + w - g - r.uniform(0, g))])
                 if keep is None or keep(*q.mean(0)):
-                    q = q if K._area(q) > 0 else q[::-1]; z = H(q[:, 0], q[:, 1]); A = np.c_[q - q.mean(0), np.ones(4)]; f = np.linalg.lstsq(A, z, rcond=None)[0]; p = corners(q, r); hp = H(p[:, 0], p[:, 1]); zt = np.clip(np.c_[p - q.mean(0), np.ones(len(p))] @ f + up + r.normal(0, .004), hp + .002, hp + .032); o.append(flag(p - [x0, y0], zt, tint=r.uniform(-.40, .15)))
+                    q = q if K._area(q) > 0 else q[::-1]; z = H(q[:, 0], q[:, 1]); A = np.c_[q - q.mean(0), np.ones(4)]; f = np.linalg.lstsq(A, z, rcond=None)[0]; p = corners(q, r); hp = H(p[:, 0], p[:, 1]); zt = np.clip(np.c_[p - q.mean(0), np.ones(len(p))] @ f + up + r.normal(0, .004), hp + .002, hp + .032); v = (p - q.mean(0)) @ (at(a, 1.) - at(a, 0.)) * eg / (w / 2); zt = zt - .055 * np.clip(v * r.uniform(.7, 1.2) + r.uniform(-.25, .45), 0, 1) * abs(eg); o.append(flag(p - [x0, y0], zt, tint=r.uniform(-.40, .15)))
             u += w
         a += h
     return join(o), len(o)
