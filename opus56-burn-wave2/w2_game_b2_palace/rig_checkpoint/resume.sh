@@ -5,7 +5,7 @@
 #   bash resume.sh glb     … tools/rig_build.py などモデルを直したあと：姫を作り直して GLB に詰め、HTML も作る（約 40 秒）
 #   bash resume.sh way     … 段・歩ける場所・歩き方を直したあと：段の橋を全部越えさせて選び直す（約 2 分）→ glb も詰め直す
 #   bash resume.sh clips   … 動きを直したあと：標準アニメ 4 本を録り直す（約 30 秒）→ glb も詰め直す
-#   bash resume.sh check   … ひと通りの検査（約 4 分、並列）
+#   bash resume.sh check   … ひと通りの検査（約 8 分、並列。結果は作業場の log/）
 #   bash resume.sh save    … 作業場の結果を rig_checkpoint/ へ写す（このあと git commit と push、PROGRESS.md の「再開カード」を書き直す）
 #   bash resume.sh finish  … 完成したときだけ：rig_checkpoint/dist を dist/ へ写す
 # 作業場は W2WORK（既定 /tmp/w2_rig）。dist/（公開版と同じ旧版）には finish 以外では触らない。公開リポジトリには触らない。
@@ -33,6 +33,7 @@ case "${1:-}" in
     node "$T/shells.mjs" "$OUT" > "$L/shells.txt" 2>&1 & node "$T/play.mjs" "$OUT" > "$L/play.txt" 2>&1 & node "$T/guide.mjs" "$OUT" 1 1194 834 > "$L/guide.txt" 2>&1 & wait
     for s in 11 22 33; do node "$T/move.mjs" "$OUT" 180 $s > "$L/move$s.txt" 2>&1 & done; wait
     node "$T/idle.mjs" "$OUT" > "$L/idle.txt" 2>&1 & node "$T/stats.mjs" "$OUT" > "$L/stats.txt" 2>&1 & node "$T/holes.mjs" "$OUT" "$L" 24 > "$L/holes.txt" 2>&1 & wait
+    node "$T/rig/gait.mjs" "$OUT" > "$L/gait.txt" 2>&1 & for i in 0 1; do node "$T/rig/poke.mjs" "$OUT" $i 6 > "$L/poke$i.txt" 2>&1 & done; wait
     for f in "$L"/*.txt; do echo "== $(basename "$f")"; tail -n 4 "$f" | cut -c1-420; done; (cd "$W/dist" && sha256sum index.html palace.glb | cut -c1-16,65-);;
   save) mkdir -p "$C/dist"; cp "$OUT"/{index.html,palace.glb,semantics.json} "$C/dist/"; js; (cd "$K/app" && node princess_glb.mjs "$C/dist/palace.glb" "$C/princess_rig.glb" | tail -1); tar -C "$K/w2/glb" --sort=name --mtime=@0 --owner=0 --group=0 -cf - clips.json way.json foot.json | xz -6 -c > "$C/materials/rig_data.tar.xz"; echo "写した。次は PROGRESS.md の再開カードを書き直して commit と push";;
   finish) cp "$C"/dist/{index.html,palace.glb,semantics.json} "$W/dist/"; echo "dist/ を新版にした。PROGRESS.md に STATUS: COMPLETED（リグ版）と書いて push";;
