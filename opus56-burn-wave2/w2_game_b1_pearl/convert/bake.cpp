@@ -1,18 +1,13 @@
 // bake.cpp DIR — (1) drops every triangle that no place of the camera can see, (2) works out the light of the water, the lamps and the bounce for the corners that are left, (3) writes baked.bin, caster.bin, floorlight.bin
 // The sun itself is not baked near the hall: the game draws its shadows with a shadow map; far away the share of sun is kept in the corner.
 #include "w2_ov.h"
-#include <embree4/rtcore.h>
+#include "w2_flat.h"
 #include "meshoptimizer.h"
 #include <algorithm>
 #include <map>
 #include <unordered_map>
 #include <fstream>
 static const vec3 RLO(-5.f,.8f,3.4f),RHI(5.f,3.6f,8.0f);static float distR(vec3 p){vec3 q=vmax(vec3(0),vmax(RLO-p,p-RHI));return length(q);}
-struct Flat{std::vector<uint32_t> tp,tl;std::vector<size_t> t0,v0;std::vector<vec3> P;std::vector<uint32_t> I;RTCScene sc=nullptr;
-  void build(const std::vector<const OPart*>&o){size_t nv=0,nt=0;for(auto*p:o){t0.push_back(nt);v0.push_back(nv);nv+=p->V.size();nt+=p->I.size()/3;}P.resize(nv+4);I.resize(nt*3);tp.resize(nt);tl.resize(nt);for(size_t k=0;k<o.size();k++){auto&p=*o[k];size_t v=v0[k],t=t0[k];for(size_t i=0;i<p.V.size();i++)P[v+i]=p.V[i].p;for(size_t i=0;i<p.I.size();i++)I[t*3+i]=p.I[i]+v;for(size_t i=0;i<p.I.size()/3;i++){tp[t+i]=k;tl[t+i]=i;}}
-    RTCDevice dev=rtcNewDevice(nullptr);sc=rtcNewScene(dev);rtcSetSceneFlags(sc,RTC_SCENE_FLAG_ROBUST);RTCGeometry g=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(g,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,P.data(),0,12,nv);rtcSetSharedGeometryBuffer(g,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,I.data(),0,12,nt);rtcCommitGeometry(g);rtcAttachGeometryByID(sc,g,0);rtcReleaseGeometry(g);rtcCommitScene(sc);}
-  bool hit(vec3 o,vec3 d,float tn,float tf,uint32_t&tri,float&t,float&u,float&v,vec3&ng)const{RTCRayHit q;q.ray={o.x,o.y,o.z,tn,d.x,d.y,d.z,0,tf,~0u,0,0};q.hit.geomID=q.hit.instID[0]=RTC_INVALID_GEOMETRY_ID;rtcIntersect1(sc,&q);if(q.hit.geomID==RTC_INVALID_GEOMETRY_ID)return false;tri=q.hit.primID;t=q.ray.tfar;u=q.hit.u;v=q.hit.v;ng=vec3(q.hit.Ng_x,q.hit.Ng_y,q.hit.Ng_z);return true;}
-  bool occ(vec3 o,vec3 d,float tn,float tf)const{RTCRay r={o.x,o.y,o.z,tn,d.x,d.y,d.z,0,tf,~0u,0,0};rtcOccluded1(sc,&r);return r.tfar<0;} };
 static vec3 env(vec3 d){static const vec3 top=lightcol(.060f,212,1.05f),hor=lightcol(.085f,228,.60f),low=lightcol(.070f,285,.20f),win=lightcol(.06f,95,1.3f),sd=normalize(vec3(-.55f,.78f,.28f));float y=d.y;vec3 k=y>0?mix(hor,top,std::pow(sat(y),.6f)):mix(hor,low,smooth(0,.35f,-y));if(y>.05f){vec2 q(d.x/y*3.1f,d.z/y*3.1f);float w=ridged(vec3(q.x,1.3f,q.y),4);float sn=std::pow(sat(dot(d,sd)),18.f);k=k*mix(1.f,.86f+.34f*w,smooth(.05f,.45f,y))+win*sn*(.5f+.7f*w)*smooth(.05f,.2f,y);}return k;}
 struct Lamp{vec3 p;float r;vec3 I;float l;};
 int main(int argc,char**argv){std::string dir=argv[1];const int NR=argc>2?atoi(argv[2]):128,NC=48;nowS();auto o=loadParts(dir+"/scene.bin"),oc=loadParts(dir+"/occ.bin");std::vector<std::string> mat;std::vector<float> glow;{std::ifstream f(dir+"/mats.tsv");std::string l;while(std::getline(f,l)){std::vector<std::string> c;size_t a=0;for(;;){size_t b=l.find('\t',a);c.push_back(l.substr(a,b-a));if(b==std::string::npos)break;a=b+1;}mat.push_back(c[1]);glow.push_back(atof(c[13].c_str()));}}
