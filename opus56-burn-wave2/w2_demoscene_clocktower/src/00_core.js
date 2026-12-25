@@ -85,7 +85,7 @@ const ell=(x,y,z,a,b,c,A,B,D)=>{x-=a;y-=b;z-=c;let k=hypot(x/A,y/B,z/D),g=hypot(
 // 材質 m: 数値=パレット番号, 配列=[材質型,L,C,H,ばらつき]
 let own=0, glow=0, base=0, hero=0;                            // 所属する構造物ID / 発光・模様の係数 / 建物の足元高さ
 const P=(k,m,x=0,y=0,z=0,X=1,Y=X,Z=X,ry,rx,rz)=>{let q=m.length?m:PAL[m],v=(rnd()-.5)*(q[4]||0);
-  inst[k==CN&&m==21?PN:k==BU&&X+Y>5?k=CR:k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),X+Y>3&&(k==BU||k==CR)||glow,base,hero])};
+  inst[k==CN&&m==21?PN:k==BU&&X+Y>5?k=CR:k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),X+Y>2&&q[0]==8||glow,base,hero])};
 // 箱（底面中心基準）。w,h,d=幅,高さ,奥行。最頻出なので短い名前にする
 const B=(x,y,z,w,h,d,m,ry,rx,rz)=>P(BB,m,x,y+h/2,z,w,h,d,ry,rx,rz);
 // 棒: a→b を結ぶ円柱（枝・索・手すり・梁）

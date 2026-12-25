@@ -40,7 +40,7 @@ void main(){
       r=1.;c=mix(vec3(.1,.1,.03),vec3(.05,.088,.012),f);vec3 l=(a<.3?vec3(.13,.12,.04):a<.75?vec3(.05,.088,.012):vec3(.08,.05,.04))*(.8+.35*sin((a>.5?p.x:p.y)*(.6+a))*sm(1.,.2,px))*(1.-.65*sm(.465,.48,max(t.x,t.y)));
       a=fb(vP*.012);c=mix(c,l*(.7+.6*f),z*sm(.62,.5,a));c=mix(c,vec3(.03,.05,.012)*(.8+.5*ns(vP*.35)),z*sm(.53,.6,a));
       c=mix(c*(.7+.9*ns(vP*3.)+1.3*ns(vP*13.)),vec3(.12,.10,.13),sm(80.,330.,vP.y+90.*(f-.5)));h=f*.12+ns(vP*.35)*.4*z*sm(.53,.6,a);}
-  }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012+vA*(ns(q*1.7)+.5*ns(q*4.)+.2*ns(q*9.))*.4;if(vA*ns(q*5.)>.3+1.5*abs(dot(N,normalize(vP-uE)))||g*ns(q*7.)>.57)discard;                   // g=1: 大きな樹冠。葉の1枚1枚を小葉に刻む
+  }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012+vA*(ns(q*1.7)+.5*ns(q*4.)+.2*ns(q*9.))*.4;if(vA*ns(q*5.)>.3+1.5*abs(dot(N,normalize(vP-uE)))||g*ns(q*7.)>.57)discard;                   // g=1: 大きく使った葉の部品。葉の1枚1枚を小葉に刻む
   }else if(k==9){if(g>0.)c=mix(c,vec3(.80,.70,.55),step(.5,fract(u.x*2.2)));c*=.8+.35*f;m=-3.;h=ns(q*vec3(9.,3.,9.))*.01;
   }else if(k==10){vec3 v=vP;float a=uT*90.+uD*2.;h=(ns(v*5.+a*vec3(.3,.7,.2))+.5*ns(v*12.-a))*.012*sm(1.,.1,px)+ns(v*vec3(.7,.7,2.2)+a*.2)*.03;r=.05;w=1.;
     c=mix(c*.25,vec3(.62,.70,.78),vA);if(vA>0.){r=.25;w=.35;e=vec3(.02,.03,.04);}if(D>(vA>0.?.2+.65*sm(.4,.75,ns(vec3(v.x*13.,v.y*1.4+uD*5.,v.z*13.))):.55)&&vP.y>-9.)discard;          // 幕は落ちる縦筋で切れ切れにする
@@ -59,7 +59,7 @@ void main(){
       l=min(l,length(vec2(max(d.x,0.)+max(-d.x-4.,0.),abs(d.y)+d.x*.18)));                                                        // 尖塔の輪郭
       if(i>0){vec2 A=uM[i-1].xy,E=M.xy-A;float z=clamp(dot(vP.xz-A,E)/dot(E,E),0.,1.);l=min(l,length(vP.xz-A-E*z)+.3*step(.6,fract(z*7.)));}                      // 先端の道筋(破線)
       c=mix(c,vec3(.80,.76,.80),sm(.10,.04,l)*sm(.2,.5,ns(vP*24.))*(1.-.6*a.x));}}
-  // 高さ勾配から法線を曲げる（Mikkelsen）
-  vec3 x=dFdx(vP),y=dFdy(vP),X=cross(y,N),Y=cross(N,x);float d=dot(x,X);N=normalize(abs(d)*N-sign(d)*(dFdx(h)*X+dFdy(h)*Y)*sm(.6,.03,px/(.2+abs(h)*9.)));
+  // 高さ勾配から法線を曲げる（Mikkelsen）。1e-12: 画面の縁の細い三角形で d=0 になり、法線が非数→白い点になるのを防ぐ
+  vec3 x=dFdx(vP),y=dFdy(vP),X=cross(y,N),Y=cross(N,x);float d=dot(x,X);N=normalize((abs(d)+1e-12)*N-sign(d)*(dFdx(h)*X+dFdy(h)*Y)*sm(.6,.03,px/(.2+abs(h)*9.)));
   if((k==8||k==9||k==12||k==14)&&dot(N,vP-uE)>0.)N=-N;
   o0=vec4(c,r);o1=vec4(N,m);o2=vec4(vP,1.+float(k));o3=vec4(e,w);}
