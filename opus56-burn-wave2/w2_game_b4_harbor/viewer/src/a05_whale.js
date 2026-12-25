@@ -34,7 +34,7 @@ export class Whale {
   static idea = 5;
   constructor(x) {
     this.x = x; this.group = new THREE.Group(); this.w = whale(); this.m = mist(); this.m.renderOrder = 5; this.group.add(this.w, this.m); for (const m of [this.w, this.m]) { m.frustumCulled = false; m.visible = false; } this.t = -1; this.r = -1; this.n = 0; this.v = new V3();
-    this.walls = x.sem.entries.filter(e => !e.parent && e.position[0] > 5 && e.position[0] < 190 && e.position[2] > -190 && e.position[2] < 130 && e.position[1] < 3 && e.position[1] + e.bounds[1] > -1.7 && !/light_string|harbour_light/.test(e.kind)).map(e => [e.position[0], e.position[2], Math.max(e.bounds[0], e.bounds[2]) / 2]);
+    this.walls = x.sem.entries.filter(e => !e.parent && e.position[0] > 5 && e.position[0] < 190 && e.position[2] > -190 && e.position[2] < 130 && e.position[1] < 3 && e.position[1] + e.bounds[1] > -1.7 && !/light_string|harbour_light|quay_wall/.test(e.kind)).map(e => [e.position[0], e.position[2], Math.max(e.bounds[0], e.bounds[2]) / 2]);
   }
   warm(on) { this.w.visible = this.m.visible = on; }
   touch(at) { // a finger on the water. `at`: the spot at sea level
