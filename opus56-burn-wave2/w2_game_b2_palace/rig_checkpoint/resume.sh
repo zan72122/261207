@@ -33,6 +33,7 @@ case "${1:-}" in
     node "$T/shells.mjs" "$OUT" > "$L/shells.txt" 2>&1 & node "$T/play.mjs" "$OUT" > "$L/play.txt" 2>&1 & node "$T/guide.mjs" "$OUT" 1 1194 834 > "$L/guide.txt" 2>&1 & wait
     for s in 11 22 33; do node "$T/move.mjs" "$OUT" 180 $s > "$L/move$s.txt" 2>&1 & done; wait
     node "$T/idle.mjs" "$OUT" > "$L/idle.txt" 2>&1 & node "$T/stats.mjs" "$OUT" > "$L/stats.txt" 2>&1 & node "$T/holes.mjs" "$OUT" "$L" 24 > "$L/holes.txt" 2>&1 & wait
+    node "$T/rig/knee.mjs" "$OUT" 5 100 > "$L/knee.txt" 2>&1 & for i in 5 6; do node "$T/rig/kneepix.mjs" "$OUT" $i > "$L/kneepix$i.txt" 2>&1 & done; wait
     node "$T/rig/gait.mjs" "$OUT" > "$L/gait.txt" 2>&1 & for i in 0 1; do node "$T/rig/poke.mjs" "$OUT" $i 6 > "$L/poke$i.txt" 2>&1 & done; wait
     for f in "$L"/*.txt; do echo "== $(basename "$f")"; tail -n 4 "$f" | cut -c1-420; done; (cd "$W/dist" && sha256sum index.html palace.glb | cut -c1-16,65-);;
   save) mkdir -p "$C/dist"; cp "$OUT"/{index.html,palace.glb,semantics.json} "$C/dist/"; js; (cd "$K/app" && node princess_glb.mjs "$C/dist/palace.glb" "$C/princess_rig.glb" | tail -1); tar -C "$K/w2/glb" --sort=name --mtime=@0 --owner=0 --group=0 -cf - clips.json way.json foot.json | xz -6 -c > "$C/materials/rig_data.tar.xz"; echo "写した。次は PROGRESS.md の再開カードを書き直して commit と push";;
