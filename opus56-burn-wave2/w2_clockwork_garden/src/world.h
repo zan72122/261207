@@ -49,6 +49,7 @@ struct Kit { World*W; std::map<std::string,int> memo;
   int leaf(Lch c); int petal(Lch c); // two-sided translucent. petal: uv.y 0 at the base .. 1 at the tip
   int water();                     // canal / channel / pond water: uv.x = metres along the flow, uv.y = -1..1 across; A.x = foam 0..1, A.y = flow speed m/s
   int foam();                      // white water, spray strands, splash
+  int fall();                      // a falling nappe (thin, partly transparent): uv = metres fallen / metres across, A = (age 0..1, speed, metres to the torn edge, seed)
   int stoneWet(Lch c);             // channel stone: A.x = wetness 0..1 (dark and glossy), A.y = silt / dry leaves litter 0..1
   int paving(Lch c,Lch joint,float r0=0); // plaza flags in rings around the local origin
   int plaster(Lch c,float d=0); int clapboard(Lch c,float d=0); int wood(Lch c,float d=0);
@@ -93,3 +94,4 @@ std::vector<LRow> readLayout(const std::string&path); extern int gSeed; // --see
 extern "C" { typedef void (*ZoneFn)(World&); }         // each zone exports: extern "C" void zone_build(World&W)
 struct ViewDef { const char*name; vec3 pos,at; float fov; int w,h; float exposure; bool hero; };
 int writeSemantics(World&W,const std::string&file,const std::string&list);
+extern std::vector<std::pair<std::vector<vec2>,float>> gLatePaths; // paths laid after the planting: {points (x,z), width}; prunePlants() clears them

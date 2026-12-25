@@ -13,7 +13,7 @@ struct Coils { Spring s; double q,L,TB=5.2,Ni=0,No=0,P=0,N=0;
 };
 static Mesh springStrip(const Coils&c,double phi0,float y0,float y1){ // 丸縁の帯。uv.x=長さ方向、uv.y=幅方向（縁の磨耗線が材質に出る）。丸縁が太陽を拾い、全ての巻きが同じ方位で光る
   Mesh m;int per=220;int n=(int)std::ceil(c.N*per);float h=c.s.h*.5f,e=.050f;struct V{float s,y,ns,ny,uv;};std::vector<V> pr;const int B=8;const float ry=h*.78f;
-  pr.push_back({h,y0,1,0,.10f});pr.push_back({h,y0+e,1,0,.16f});pr.push_back({h,y1-e-ry,1,0,.84f});for(int i=0;i<=B;i++){float a=PI*i/B;float u=std::fabs(i-B*.5f)/(B*.5f);pr.push_back({h*std::cos(a),y1-ry+ry*std::sin(a),std::cos(a)*ry,std::sin(a)*h,.092f-.062f*u});}pr.push_back({-h,y1-e-ry,-1,0,.84f});pr.push_back({-h,y0+e,-1,0,.16f});pr.push_back({-h,y0,-1,0,.10f});
+  pr.push_back({h,y0,1,0,.10f});pr.push_back({h,y0+e,1,0,.16f});pr.push_back({h,y1-e-ry,1,0,.84f});for(int i=0;i<=B;i++){float a=PI*i/B;float u=std::fabs(i-B*.5f)/(B*.5f);pr.push_back({h*std::cos(a),y1-ry+ry*std::sin(a),std::cos(a)*ry,std::sin(a)*h,.070f-.046f*u});}pr.push_back({-h,y1-e-ry,-1,0,.84f});pr.push_back({-h,y0+e,-1,0,.16f});pr.push_back({-h,y0,-1,0,.10f});
   for(auto&v:pr){float l=std::sqrt(v.ns*v.ns+v.ny*v.ny);v.ns/=l;v.ny/=l;}
   std::vector<double> sl(n+1,0);for(int i=1;i<=n;i++)sl[i]=sl[i-1]+c.r(c.N*(i-.5)/n);
   int K=pr.size();m.P.resize((size_t)(n+1)*K);m.N.resize(m.P.size());m.UV.resize(m.P.size());
@@ -21,18 +21,38 @@ static Mesh springStrip(const Coils&c,double phi0,float y0,float y1){ // 丸縁�
     for(int k=0;k<K;k++){const V&v=pr[k];vec2 p=er*(float)r+nn*v.s;size_t o=i*K+k;m.P[o]=vec3(p.x,v.y+wob,-p.y);m.N[o]=normalize(vec3(nn.x*v.ns,v.ny,-nn.y*v.ns));m.UV[o]=vec2((float)(sl[i]/sl[n]),v.uv);}});
   for(int i=0;i<n;i++)for(int k=0;k+1<K;k++){uint32_t a=(uint32_t)(i*K+k),b2=a+K;vec3 g=cross(m.P[b2]-m.P[a],m.P[a+1]-m.P[a]);if(dot(g,m.N[a]+m.N[a+1])>0)m.quad(a,b2,b2+1,a+1);else m.quad(a+1,b2+1,b2,a);}
   return m;}
-// 底板：共有材質 barrelFloor() と同じ「巻き跡」の規則を、解いた帯の間隔・束の位置・通し角（継ぎ目なし）で写す
-static int coilFloor(World&W,const Coils&co){static const float q=(float)co.q;static const float r1=(float)co.r(co.Ni),r2=(float)co.r(co.Ni+co.TB);Material M;M.name="z2.coilFloor";M.eval=[](const Hit&h,Surf&s){
-    float r=std::sqrt(h.po.x*h.po.x+h.po.z*h.po.z),a=std::atan2(h.po.z,h.po.x)/(2*PI);float n=noise(h.po*1.3f)*.5f+noise(h.po*5.f)*.25f;s.base=oklch(.91f,.072f,68)*(1+.07f*n);s.metal=.52f;s.rough=.25f+.06f*n;float tn=smooth(.05f,.75f,.35f+.9f*n);s.base*=mix(vec3(1),oklch(.74f,.050f,62)*1.55f,tn*.35f);
-    // 時計師のペルラージュ（輪に並べた小さな円い磨き目）。磨き目ごとに光の筋の向きが少しずつ違う
-    if(h.pix<.09f){const float w=.135f,rd=.104f;float k=1-smooth(.02f,.09f,h.pix),bl=1e9f,bu=0,bv=0;int ro0=(int)std::floor(r/w);for(int dr=1;dr>=-1&&bl>1e8f;dr--){int ro=ro0+dr;if(ro<3)continue;int nn=std::lround(2*PI*(ro+.5f));float tt=a*nn+.5f*(ro&1);int c0=(int)std::floor(tt);for(int dc=1;dc>=-1;dc--){float fu=(tt-(c0+dc)-.5f)*2*PI*r/nn,fv=r-(ro+.5f)*w,l=std::sqrt(fu*fu+fv*fv);if(l<rd){bl=l;bu=fu;bv=fv;break;}}}
-      if(bl<1e8f){float ph=2*(std::atan2(bv,bu)+a*2*PI);s.base*=1+k*(.13f*std::cos(ph)*smooth(0,.04f,bl)-.17f*smooth(rd-.012f,rd,bl));s.rough+=k*.04f*std::sin(ph);if(h.pix<.004f)s.base*=1+.05f*std::sin(bl*900);}}
-    float ph=(r-RA)/q-a;float k=std::floor(ph),f=std::fabs(ph-k-.5f)*2,t=k+a;float kk=1-smooth(q*.35f,q*1.1f,h.pix);float ln=mix(.42f,smooth(.40f,.80f,f),kk);float in=smooth(r1+.35f,r1-.5f,r),out=smooth(r2-.35f,r2+.1f,r);float str=.40f+.60f*std::max(in,out);float seg=smooth(-.30f,.30f,noise(vec3(t*5.3f,3,1))+.4f*noise(vec3(t*17.f,8,2)));
-    s.base=mix(s.base,oklch(.95f,.060f,92),ln*str*seg*.85f);s.rough=mix(s.rough,.14f,ln*str*seg);
-    // 帯が束から離れて滑った太い擦れ跡（渦に沿う）
-    float sk=smooth(.18f,.48f,noise(vec3(r*3.2f,std::cos(2*PI*a)*1.7f+r*.6f,std::sin(2*PI*a)*1.7f)));s.base=mix(s.base,oklch(.93f,.055f,88),sk*.40f);float ol=smooth(.20f,.55f,noise(vec3(std::cos(2*PI*a)*2.3f,r*.6f,std::sin(2*PI*a)*2.3f))+.45f*smooth(1.7f,.7f,r));s.base*=mix(vec3(1),oklch(.74f,.05f,68)*1.35f,ol*.6f);s.coat=ol*.85f;s.coatRough=.06f;
-    // 旋盤目
+// ---------------------------------------------------------------- 底板の巻き跡：帯の解をそのまま時間でさかのぼる
+// 香箱（底板）から見ると、留め金が外れてからの S 回転で、ほどけた巻きは外へ（真側の束は内へ）滑る。底板の点ごとに「最後に帯の縁が通った瞬間 s」を求め、
+//  ・新しく通った所ほど明るい地金の擦れ線（同じ縁の傷＝同じ弧長 σ が引く筋なので、σ の関数で濃淡を付けると筋は軌跡に沿う）
+//  ・s=0（巻き切って長く止まっていた位置）には帯の幅の曇りと、その両縁の細い光
+struct Rub{float q,r0,h,TB,S,phi0,N0;float Ni[33],P[33];
+  float R(float t,float ni,float p)const{float a=r0+q*std::min(t,ni);if(t<=ni)return a;float u=(t-ni)/TB,v=std::min(u,1.f);a+=q*TB*v+(p-q)*TB*(v*.5f-std::sin(2*PI*v)/(4*PI));return u<1?a:a+q*(t-ni-TB);}
+  float len(float t,float ni,float p)const{float a=std::min(t,ni),L=r0*a+q*a*a*.5f;if(t>ni){float u=(t-ni)/TB,v=std::min(u,1.f);L+=(r0+q*ni)*TB*v+TB*(q*TB*v*v*.5f+(p-q)*TB*(v*v*.25f+(std::cos(2*PI*v)-1)/(8*PI*PI)));if(u>1){float d=t-ni-TB;L+=R(ni+TB,ni,p)*d+q*d*d*.5f;}}return 2*PI*L;}
+  void get(float s,float&ni,float&p)const{float x=clampf(s/S,0,1)*31.999f;int i=(int)x;x-=i;ni=mix(Ni[i],Ni[i+1],x);p=mix(P[i],P[i+1],x);}
+  // 状態 s で半径 r のすぐ内側にある巻き t（無ければ負）
+  float below(float fr,float r,float ni,float p,float N)const{float t=fr+std::floor(std::min((r-r0)/q-fr,ni-fr));if(t<0)return -1;while(t+1<=N&&R(t+1,ni,p)<r)t+=1;return R(t,ni,p)<r?t:t-1;}};
+static std::shared_ptr<Rub> gRub;
+static int coilFloor(World&W){auto K=gRub;Material M;M.name="z2.coilFloor";M.eval=[K](const Hit&h,Surf&s){const Rub&k=*K;
+    float r=std::sqrt(h.po.x*h.po.x+h.po.z*h.po.z),al=-std::atan2(h.po.z,h.po.x),a=-al/(2*PI);float n=noise(h.po*1.3f)*.5f+noise(h.po*5.f)*.25f;
+    // 使い込んだ真鍮（少し曇った地）
+    s.base=oklch(.72f,.080f,72)*(1+.10f*n);s.metal=.50f;s.rough=.30f+.06f*n;s.base*=mix(vec3(1),oklch(.72f,.055f,60)*1.5f,.35f*smooth(.05f,.75f,.35f+.9f*n));
+    float ni,p;k.get(k.S,ni,p);float t0=(k.phi0-al)/(2*PI),x=t0-k.S,fr=x-std::floor(x),t=k.below(fr,r,ni,p,k.N0-k.S);float fresh=0,sg=0,age=1e9f;
+    // 候補は2本：すぐ内側の巻き（内へ通り過ぎた）と、すぐ外側の巻き（外へ通り過ぎた）。新しい方を採る
+    auto last=[&](float tc,float sgn){if(tc<0||tc>k.N0-k.S)return;auto f=[&](float s2){float a2,b2;k.get(s2,a2,b2);return sgn*(k.R(tc+k.S-s2,a2,b2)-r);};float lo=0,hi=k.S,fl=f(lo),fh=f(hi);if(fl<=0||fh>0)return;for(int i=0;i<9;i++){float m=i<3?.5f*(lo+hi):lo+(hi-lo)*clampf(fl/(fl-fh),.08f,.92f),v=f(m);if(v>0){lo=m;fl=v;}else{hi=m;fh=v;}}float sr=lo+(hi-lo)*fl/std::max(1e-9f,fl-fh);if(k.S-sr<age){age=k.S-sr;float a2,b2;k.get(sr,a2,b2);sg=k.len(tc+age,a2,b2);fresh=std::exp(-2.6f*age);}};
+    last(t,1);last(t<0?fr:t+1,-1);
+    // 時計師の輪状の磨き目：ごく弱く、擦れていない所にだけ残る
+    if(h.pix<.05f){const float w=.135f,rd=.104f;float kk=(1-smooth(.012f,.05f,h.pix))*(1-.85f*fresh);int ro=(int)std::floor(r/w);if(ro>=3){int nn=std::lround(2*PI*(ro+.5f));float tt=a*nn+.5f*(ro&1),fu=(tt-std::floor(tt)-.5f)*2*PI*r/nn,fv=r-(ro+.5f)*w,l=std::sqrt(fu*fu+fv*fv);s.base*=1+kk*(.035f*std::cos(2*(std::atan2(fv,fu)+a*2*PI))-.03f*smooth(rd*.62f,rd*.66f,l));}}
+    // 巻き切りの位置に残る曇りと、その縁
+    {float n0,p0;k.get(0,n0,p0);float f0=t0-std::floor(t0),tb=k.below(f0,r,n0,p0,k.N0),d=1e9f;if(tb>=0)d=r-k.R(tb,n0,p0);if(tb+1<=k.N0)d=std::min(d,k.R(tb+1<0?f0:tb+1,n0,p0)-r);float hw=k.h*.5f,px=std::max(.003f,h.pix*.7f);float band=1-smooth(hw-px,hw+px,std::fabs(d)),rim=std::exp(-sqr((std::fabs(d)-hw-.007f)/std::max(.0065f,h.pix*.8f)));float keep=1-.35f*fresh;s.base=mix(s.base,oklch(.36f,.050f,50)*(1+.15f*n),band*.85f*keep);s.rough=mix(s.rough,.46f,band*keep);s.metal=mix(s.metal,.35f,band*keep);s.base=mix(s.base,oklch(.95f,.055f,88),rim*.75f*keep);s.rough=mix(s.rough,.15f,rim*.7f);}
+    // 擦れ線：筋の束（粗い）と一本ずつの傷（細かい）。通ってから時間がたつほど曇って地に戻る
+    if(age<1e8f){float kf=1-smooth(.006f,.022f,h.pix),press=.55f+.45f*smooth(-.35f,.30f,noise(vec3(sg*.55f,age*5.f,2))),c1=smooth(-.12f,.32f,noise(vec3(sg*.62f,3,1))),c2=smooth(-.02f,.30f,noise(vec3(sg*2.3f,7,4))),c3=smooth(.05f,.38f,noise(vec3(sg*6.1f,1,8)));float ln=mix(.45f,sat(.34f*c1+.75f*c2*(.35f+.65f*c1)+.55f*c3),kf);float w=sat((.10f+1.05f*fresh)*press*(.16f+1.25f*ln));s.base=mix(s.base,oklch(.975f,.046f,87)*1.04f,w);s.rough=mix(s.rough,.22f,w);s.metal=mix(s.metal,.36f,w);}
+    // 底にたまった黒ずんだ油（重力は世界座標の下向き。香箱が右へ引きずるので右ほど高い）
+    {float xw=h.p.x-C.x,yw=h.p.y-C.y;if(yw<-3.2f){float lvl=4.22f-.24f*smooth(-.4f,2.6f,xw)+.22f*smooth(-.2f,-2.6f,xw)+.15f*noise(vec3(xw*1.3f,1,5))+.05f*noise(vec3(xw*5.5f,yw*2.f,3)),d=-yw-lvl;float film=smooth(0,.05f,d),deep=smooth(.02f,.55f,d),edge=std::exp(-sqr((d-.012f)/std::max(.016f,h.pix)));s.base*=mix(vec3(1),mix(vec3(.15f,.115f,.090f),vec3(.070f,.054f,.044f),deep),film);s.base*=1-.45f*edge;s.metal=mix(s.metal,.25f,film);s.coat=film*.95f;s.coatRough=.05f;}}
     if(h.pix<.012f)s.aniso=.3f;};return W.S.mat(M);}
+// 底板を伝う油の垂れ：帯の下端から落ち、回る底板の上を滑った跡（回転しながら下へ滑る粒の軌跡を解いて、今の向きへ回す）
+static Mesh floorDrips(){const Rub&k=*gRub;Mesh m;Rng r(97);float w=2*PI/BARREL_PERIOD,ni,p;k.get(k.S,ni,p);auto one=[&](float dx,float r0,float T,float v0,float hw){vec2 x(dx,-std::sqrt(std::max(.01f,r0*r0-dx*dx)));const int N=14;std::vector<vec2> c;for(int i=0;i<=N;i++){float tau=T*i/N;float g=w*(T-tau);c.push_back({x.x*std::cos(g)-x.y*std::sin(g),x.x*std::sin(g)+x.y*std::cos(g)});float dt=T/N,v=v0*std::exp(-2.4f*i/N);x=x+vec2(-w*x.y,w*x.x-v)*dt;}V3 C3,sd,nn;std::vector<float> ww,dn;for(int i=0;i<=N;i++){vec2 d=c[std::min(N,i+1)]-c[std::max(0,i-1)];d=d*(1/std::max(1e-6f,length(d)));float t=i/float(N);C3.push_back({c[i].x,FY+.0015f,-c[i].y});sd.push_back({-d.y,0,-d.x});nn.push_back({0,1,0});ww.push_back(hw*(t<.72f?mix(1.f,.50f,t/.72f):mix(.50f,1.05f,std::sin(PI*(t-.72f)/.28f))*(t>.97f?.6f:1)));dn.push_back(sat(.62f+.38f*t));}filmStrip(m,C3,sd,nn,ww,dn);};
+  float N=k.N0-k.S;for(int j=(int)std::floor(ni);j<=(int)N+1;j++)for(int e=0;e<(j<=ni+1?6:3);e++){float dx=r.f(-1.15f,1.15f);float a=-PI*.5f+dx/3.2f,f=(k.phi0-a)/(2*PI);f-=std::floor(f);float t=f+j;if(t<ni-.4f||t>N-1.6f)continue;float rr=k.R(t,ni,p);one(rr*std::sin(dx/3.2f),rr+k.h*.5f-.004f,r.f(2.5f,7.5f),r.f(.10f,.26f),r.f(.012f,.027f));}
+  return m;}
 static Mesh sawWheel(int z,double rf,double ra,float b){ // 角穴車：片面が切り立った鋸歯
   V2 o;for(int k=0;k<z;k++){double a=2*MPI*k/z,p=2*MPI/z;o.push_back(vec2(rf*std::cos(a),rf*std::sin(a)));o.push_back(vec2(ra*std::cos(a+.02*p),ra*std::sin(a+.02*p)));o.push_back(vec2(ra*std::cos(a+.16*p),ra*std::sin(a+.16*p)));for(double u:{.45,.75})o.push_back(vec2((ra+(rf-ra)*(u-.16)/.84)*std::cos(a+u*p),(ra+(rf-ra)*(u-.16)/.84)*std::sin(a+u*p)));}
   Mesh m;m.append(prism(o,-b*.5f,b*.5f),xfR({1,0,0},-PI/2));m.A.clear();for(size_t i=0;i<m.P.size();i++){float r=std::sqrt(sqr(m.P[i].x)+sqr(m.P[i].z));bool side=std::fabs(m.N[i].y)<.5f;m.A.push_back(vec4(side&&r>rf*1.02?1.f:0.f,1,side?0:1,(float)(r/ra)));}return m;}
@@ -49,7 +69,7 @@ static void barrel(World&W,const Coils&co,double th,double phi0){
      for(int i=0;i<12;i++){float a=2*PI*i/12;Mesh r=bbox({3.1f,-1.42f,0},{2.35f,.06f,.085f},.02f);b.add(cu,tg(r,2,.7f),xfR({0,1,0},a));for(float q:{1.4f,3.2f,5.0f})b.add(br,tg(ball({q,-1.49f,0},{.055f,.03f,.055f},10),4),xfR({0,1,0},a));}
      b.add(cu,tg(turn({{.62f,-1.60f},{1.02f,-1.60f},{1.06f,-1.56f},{1.06f,-1.37f}},64),4));put(W,std::move(b),B,vec4(.55f,.10f,.4f,.4f));}
    // 巻き跡の残る底板：材質の巻き間隔を実際の帯の間隔に合わせて拡大し、向きも反転して写す
-   {Bin b;b.add(coilFloor(W,co),turn({{RB,0},{4.2f,0},{3.2f,0},{2.2f,0},{1.4f,0},{.90f,0}},220));put(W,std::move(b),B*xfT({0,FY,0}));}
+   {Bin b;b.add(coilFloor(W),turn({{RB,0},{4.2f,0},{3.2f,0},{2.2f,0},{1.4f,0},{.90f,0}},220));put(W,std::move(b),B*xfT({0,FY,0}));Bin d;d.add(oilFilm(W),floorDrips());put(W,std::move(d),F);}
    {Bin b;b.add(br,tg(turn({{1.06f,FY-.01f},{1.04f,FY+.09f},{.92f,FY+.12f},{.90f,FY+.17f},{.76f,FY+.19f},{.60f,FY+.19f},{.585f,FY+.16f}},72),4));for(int i=0;i<8;i++){float a=2*PI*i/8;b.add(st,screw(.045f,.03f,1),xfT({.98f*std::cos(a),FY+.10f,-.98f*std::sin(a)})*xfR({0,1,0},i*2.3f));}put(W,std::move(b),B,vec4(.95f,.05f,.3f,.3f));}
    // 外側の掛け金：帯の端が掛かる鉤と鋲。香箱に固定（姿勢は帯の終端角から）
    {double ao=phi0-2*MPI*co.N;Bin b;Mesh hk=gridMesh(10,2,[&](float u,float v){float a=mix(-.015f,.085f,u);return vec3((RB-.075f)*std::cos(a),mix(-1.18f,-.06f,v),-(RB-.075f)*std::sin(a));});(void)hk;for(int s=0;s<3;s++){float a=.012f+.034f*s;b.add(br,tg(bbox({RB-.045f,-.42f,0},{.055f,.34f-.03f*s,.070f},.02f),2),xfR({0,1,0},a));}for(int j=0;j<5;j++)for(int s:{0,1})b.add(st,tg(ball({RB-.105f,-.70f+.14f*j,0},{.022f,.034f,.034f},10),4),xfR({0,1,0},.018f+.045f*s));put(W,std::move(b),F*xfR({0,1,0},ao),vec4(.6f,.1f,.5f,.5f));}
@@ -192,5 +212,6 @@ void buildSpring(World&W){Mech&M=W.M;Coils c;c.s.Rarbor=RA;c.s.Rbarrel=RB;c.s.h=
   c.windTo(1e9);double N0;{double a=.5,b=(RB-RA)/c.q;for(int i=0;i<50;i++){double m=(a+b)/2;c.balance(m);(c.No<.6?b:a)=m;}c.balance((a+b)/2);N0=c.N;}double turned=M.angle(M.pto["barrel"])/(2*MPI);double Nfull=N0;c.windTo(N0-turned);
   double Nfree;{Coils f=c;double a=.0,b=f.Ni;for(int i=0;i<50;i++){double m=(a+b)/2;f.balance(m);(f.Ni>.4?b:a)=m;}f.balance((a+b)/2);Nfree=f.N;}
   printf("mainspring: strip %.1f m, %.2f coils wound -> %.2f coils after %.3f turns (length error %.2e m), %.1f turns of reserve\n",c.L,Nfull,c.N,turned,c.len()-c.L,c.N-Nfree);
-  double phi0=1.15;barrel(W,c,M.angle(M.pto["barrel"]),phi0);arbor(W,phi0);frame(W);latchAndBearings(W);governor(W);yard(W);forecourt(W);}
+  double phi0=1.15;{gRub=std::make_shared<Rub>();Rub&k=*gRub;k.q=c.q;k.r0=RA+c.s.h*.5f;k.h=c.s.h;k.TB=c.TB;k.S=turned;k.phi0=phi0;k.N0=Nfull;for(int i=0;i<=32;i++){Coils f=c;f.windTo(Nfull-turned*i/32);k.Ni[i]=f.Ni;k.P[i]=f.P;}float n0,p0,n1,p1;k.get(0,n0,p0);k.get(k.S,n1,p1);printf("coil marks: free coils r %.2f-%.2f m wound -> %.2f-%.2f m now; strip %.2f / %.2f m from the closed form\n",k.R(n0,n0,p0),k.R(n0+k.TB,n0,p0),k.R(n1,n1,p1),k.R(n1+k.TB,n1,p1),k.len(k.N0,n0,p0),k.len(k.N0-k.S,n1,p1));}
+  barrel(W,c,M.angle(M.pto["barrel"]),phi0);arbor(W,phi0);frame(W);latchAndBearings(W);governor(W);yard(W);forecourt(W);}
 }

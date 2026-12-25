@@ -5,3 +5,4 @@ CrownFrame crownFrame(Human&H);
 extern const float VINE_TH; // direction of the melting vine
 vec3 vineTipLocal();
 vec3 palmPoint();
+void palmFrame(vec3&fd,vec3&pn); // finger direction and palm normal of the open left hand (world)

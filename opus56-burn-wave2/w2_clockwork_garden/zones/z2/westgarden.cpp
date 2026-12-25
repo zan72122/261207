@@ -72,7 +72,8 @@ void buildWestGarden(World&W){
   {SemScope sc(W,"westgarden.paths","prop");path(W,{{-20.2f,-51.1f},{-25,-51.1f},{-30,-50.3f},{-36,-49},{-47,-49},{-58.5f,-49.4f}},1.1f,true,2);path(W,{{-28.6f,-12.5f},{-28.9f,-24},{-29.2f,-38},{-30.2f,-48.6f},{-30.2f,-62},{-30.2f,-78},{-30.2f,-94}},1.0f,true,3);path(W,{{-30.2f,-72.3f},{-36,-72.2f},{-47,-72.4f},{-54.5f,-72.2f}},1.0f,true,4);path(W,{{-54.5f,-50},{-54.5f,-72},{-54.4f,-93.5f}},1.2f,true,5);path(W,{{-30.2f,-94},{-40,-94.6f},{-54.4f,-93.8f}},1.0f,true,6);path(W,{{-41.4f,-49},{-41.4f,-56.2f}},1.0f,false,7);path(W,{{-41.6f,-72.2f},{-41.7f,-77.2f}},1.0f,false,8);W.T.paintDisc({-41.8f,-83.475f},6.4f,0,1,.5f);W.T.paintDisc({-41.4f,-61.6f},6.0f,0,1,.5f);}
   // ---- 動力：伝動軸から西へ低く下る軸、塔・カム花・噴水へ
   float zs=-63.4f;double o1=offAtZ(W,l1,zs);vec3 a1=at(W,l1,o1);auto ln=M.line(l1,o1,{a1,{-24.0f,-.50f,zs},{-62.6f,-.55f,zs}},.040,20,"westgarden.shaft",.062f);int sw=ln.back();gWestShaft=sw;for(float x=-24;x>-62;x-=1.5f)block({x,zs},.9f);
-  {SemScope sc(W,"westgarden.shaft.piers","prop");for(double o:{2.4,7.7}){vec3 k=at(W,ln[0],o);bearing(W,ln[0],o,W.T.h(k.x,k.z),IV2,1);}for(double o:{1.2,4.3,7.2,11.8,22.3,29.0,36.2}){vec3 k=at(W,sw,o);bearing(W,sw,o,W.T.h(k.x,k.z),IV2,1);}}
+  const std::vector<double> piers={1.2,4.3,7.2,11.8,22.3,29.0,36.2};
+  {SemScope sc(W,"westgarden.shaft.piers","prop");for(double o:{2.4,7.7}){vec3 k=at(W,ln[0],o);bearing(W,ln[0],o,W.T.h(k.x,k.z),IV2,1);}for(double o:piers){vec3 k=at(W,sw,o);bearing(W,sw,o,W.T.h(k.x,k.z),IV2,1);}}
   musicTower(W,sw,15.25);
   // カム花の列：小径を高い軸でまたぎ、石の台の下をカム軸が通る
   {double o=(CX-M.S[sw].p.x)/M.S[sw].A.x;vec3 a=at(W,sw,o);float yk=GARDEN_Y+.50f;auto l=M.line(sw,o,{a,{CX,-.12f,-74.6f},{CX,yk,-74.6f},{CX,yk,-92.2f}},.036,20,"westgarden.camshaft",.05f);int cs=l.back();SemScope sc(W,"westgarden.cam-flowers","flowerbed");for(double q:{3.0,10.2}){vec3 k=at(W,l[0],q);bearing(W,l[0],q,W.T.h(k.x,k.z),IV2,1);}
@@ -89,6 +90,8 @@ void buildWestGarden(World&W){
    int tp[6];for(int k=0;k<6;k++)tp[k]=W.object(makeTopiary(W,100+k,k,(float[]){1.9f,2.3f,2.6f,2.2f,1.2f,2.4f}[k],1));int k=0;for(vec2 q:{vec2(-34.6f,-55.6f),vec2(-35.6f,-67.2f),vec2(-49.9f,-56.4f),vec2(-50.0f,-66.4f),vec2(-36.6f,-90.9f),vec2(-49.4f,-90.4f),vec2(-49.6f,-77.0f),vec2(-51.0f,-61.5f),vec2(-51.0f,-84.f),vec2(-46.2f,-54.0f),vec2(-36.8f,-54.0f)}){W.place(tp[k%6],xfT(G(W,q.x,q.y))*xfR({0,1,0},k*.9f)*xfS(r.f(.92f,1.15f)),vec4(r.f(-.2f,.2f),r.f(-.3f,.3f),0,0));block(q,1.0f);k++;}}
   // ---- 西縁の並木と北の林縁
   {SemScope sc(W,"westgarden.trees","tree");std::vector<int> t;static const TreeKind K[6]={ROUND,BLOSSOM,COLUMN,ROUND,UMBRELLA,WILLOW};for(int i=0;i<12;i++)t.push_back(W.object(safeTree(W,160+i,r.f(5.f,8.2f),K[i%6],1,K[i%6]==BLOSSOM?Lch{.85f,.08f,(float)std::fmod(r.f(340,380),360.f)}:Lch{r.f(.52f,.62f),r.f(.095f,.125f),r.f(112,142)})));auto P=poisson(-61.5f,-108,-20.5f,-11,4.2f,[&](float x,float z){if(z>-47.4f&&x>-59.8f&&x<-30)return 0.f;if(x>-58.4f&&z>-96.5f)return x>-53&&x<-34.5f&&z<-51&&!nearRoad({x,z},2.2f)?.12f:0.f;return .85f;},33);for(auto&p:P){if(nearRoad(p,1.6f)||blocked(p,1.6f))continue;if(p.x>-24&&p.y>-104&&p.y<-36)continue;if(p.x>-28&&p.y>-36)continue;block(p,1.5f);W.place(t[r.i(t.size())],xfT(G(W,p.x,p.y))*xfR({0,1,0},r.f(0,6.28f))*xfS(r.f(.8f,1.2f)),vec4(r.f(-.25f,.25f),r.f(-.4f,.4f),0,0));}}
+  addRoad(drape(W,SOUTH_ROAD),1.7f);addRoad(drape(W,SOUTH_LINK),1.4f);/* 道の塗りは slope.cpp。草を植える前に場所だけ登録する */
   {SemScope sc(W,"westgarden.grass","flowerbed");grassBand(W,-60,-98,-20.5f,-11,.78f,61,[&](float x,float z){if(z>-46.3f&&z<-14&&x>-59.f&&x<-30.6f)return 0.f;if(nearRoad({x,z},.1f)||blocked({x,z},.2f))return 0.f;return .62f+.4f*noise(vec3(x*.2f,1,z*.2f));},1);}
+  gardenTraces(W,sw,piers);
 }
 }
