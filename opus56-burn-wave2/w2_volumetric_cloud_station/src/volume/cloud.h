@@ -25,7 +25,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; 
   std::vector<float> top2,thk2,puf2,trk2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
   Grid3<H4> lfar,lnear; bool lit=false; std::vector<float> gl;int gn=0;float gx=0,gc=1; // 地上の明かりの面放射
   Grid3<WakeCell> wake; bool hasWake=false; std::vector<Puff> puffs; Box3 puffBB; std::vector<std::vector<uint16_t>> puffBin;V3 pbLo;float pbC=6;int pbx=0,pby=0,pbz=0;
-  bool mistOn=false, hazeOn=false; float mistAmt=1; float hazeB=2.6e-5f; Box3 mistBB; V3 bowP,bowD;
+  bool mistOn=false, hazeOn=false; float mistAmt=1, laneAmt=1; float hazeB=2.6e-5f; Box3 mistBB; V3 bowP,bowD;
   float yTop=1700,yBot=-420;
   void build(const World&,const Sky&,const std::string&cache,bool lite=false);
   void buildWake(const std::string&cache); void buildPuffs();
@@ -35,7 +35,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P; 
   // D: 表面からの深さ(m, 正=中)。skip: D<0 のとき安全に進める距離の目安
   float D(V3 p,float fp,float&skip)const;
   std::vector<Spray> sprays;struct SprayG{Box3 bb;std::vector<Box3> b;std::vector<int> i;};std::vector<SprayG> sprayG;void setSprays(const std::vector<Spray>&s);float spray(V3 p,float&skip)const;float dens(V3 p,float fp,float&skip)const; float dens(V3 p,float fp)const{float s;return dens(p,fp,s);} // 消散係数 1/m（雲＋蒸気＋漂う霧）
-  float mist(V3 p)const; float relief(V3 p,float fp)const; float haze(float y)const{return hazeOn?hazeB*(.35f+expf(-(y+60)/420.f)):0;}
+  float mist(V3 p)const; float lane(V3 p)const; Box3 laneBB; float relief(V3 p,float fp)const; float haze(float y)const{return hazeOn?hazeB*(.35f+expf(-(y+60)/420.f)):0;}
   float sunOD(V3 p,float fp,float jit,bool full=true)const; // 太陽までの光学的厚さ（近傍は細部つき行進＋格子）
   V4f grid(V3 p)const{ /*近景格子の端12%は遠景格子へなだらかに混ぜる（境目の段を作らない）*/
     if(lnear.in(p)&&p.y>lnear.lo.y&&p.y<lnear.lo.y+(lnear.ny-1)*lnear.cell.y){const float hx=(lnear.nx-1)*lnear.cell.x*.5f,top=lnear.lo.y+(lnear.ny-1)*lnear.cell.y;float e=std::max(std::fabs(p.x-(lnear.lo.x+hx)),std::fabs(p.z-(lnear.lo.z+hx)))/hx;float k=std::max(smooth(.86f,.99f,e),smooth(top-62,top-4,p.y));V4f a=lnear.tri(p,h2v);if(k<=0||!lfar.in(p))return a;V4f b=lfar.tri(p,h2v);return V4f{lerp(a.x,b.x,k),lerp(a.y,b.y,k),lerp(a.z,b.z,k),lerp(a.w,b.w,k)};}
