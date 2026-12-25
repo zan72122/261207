@@ -1,6 +1,6 @@
 """画面側が読む小さなデータ: data.json(材質表・灯り群・物の一覧・当たりの形・雪の落ちる先)、walk.png(歩ける升目と高さ)、sky.png(空)、street_n/c.webp(街路の細かい凹凸と色)"""
 from common import *
-import json, sys, time, cv2, rt, mats as MT
+import json, collections, sys, time, cv2, rt, mats as MT
 from groups import TG, TN
 from scipy.spatial import cKDTree
 from scipy import ndimage
@@ -49,6 +49,8 @@ CO=[];wp=walk_points();KW2=cKDTree(wp[:,:2])
 for e in E:
     c_=e['collision']
     if not c_['solid']: continue
+    if c_.get('parts'):
+        CO+=[[0]+q['center']+[round(q['size'][0]/2,2),round(q['size'][2]/2,2),round(q['size'][1]/2,2),0] for q in c_['parts'] if KW2.query(q['center'][:2])[0]-max(q['size'][0],q['size'][2])/2<16];continue
     r=c_['radius'] if c_['shape']=='cylinder' else np.hypot(c_['size'][0],c_['size'][2])/2
     if KW2.query(c_['center'][:2])[0]-r>16: continue
     CO.append([1]+c_['center']+[c_['radius'],c_['height']/2,0,0] if c_['shape']=='cylinder' else [0]+c_['center']+[round(c_['size'][0]/2,2),round(c_['size'][2]/2,2),round(c_['size'][1]/2,2),c_['yaw']])
@@ -63,10 +65,18 @@ ch=[c for _,c in sorted(ch,key=lambda c:c[0])];CH=[]
 for c in ch:
     if len(CH)<30 and all(np.hypot(c[0]-o[0],c[1]-o[1])>7 for o in CH): CH.append(c)
 log('煙突',len(ch),'→',len(CH))
+LP=[];j=np.flatnonzero(L['D']<11);j=j[(L['I'][j]@[.2126,.7152,.0722])>.02];cel=collections.defaultdict(list)   # 姫に当てる灯り: 1.6m の升ごとにまとめる
+for q in j: cel[(int(L['slot'][q]),)+tuple(np.floor(L['c'][q]/1.6).astype(int))].append(q)
+for k,q in cel.items():
+    w=L['I'][q]@[.2126,.7152,.0722];
+    if w.sum()>.10: LP.append([k[0]]+[round(float(x),2) for x in (L['c'][q]*w[:,None]).sum(0)/w.sum()]+[round(float(x),3) for x in L['I'][q].sum(0)])
+log('姫に当てる灯り',len(LP));AC=['','shake_snow','hop','glow','wobble','far_glow','lantern_up','sail_up','ring_bell'];act=lambda e:AC.index(e['interact']['reaction']) if e and e['interact'] else 0
+FARG=[dict(id=e['id'],p=e['interact']['point']) for e in E if e['interact'] and e['id'] not in set(I)]
 SL=[[int(s['t'])]+[round(float(x),4) for x in s['rgb']]+[round(float(s['y']),2)]+[round(float(x),1) for x in s['c']] for s in L['slots']]
 mt=[t['a']+[t['rough']]+t['b']+[t['f0']]+t['m']+[t['metal']]+[t['snow'],t['dust'],t['sheen'],t['sss'],t['cw'],t['ch'],t['off'],t['mortar'],t['jit'],t['celld'],t['lap'],t['swap'],t['su'],t['sv'],t['ncol'],t['nh'],t['stain'],t['glint'],t['warp'],0] for t in tb];GLN=[MT.IDS[g] for g in MT.GL]
 TGT=[]
 for n,s,m in TG:
     e=E[six[m]];j=[x for x in range(len(E)) if tg[x]==TN.index(n)];TGT.append(dict(n=n,s=s,lm=ix[six[m]],p=e['interact']['point'],c=np.median([E[x]['position'] for x in j],0).round(1).tolist(),num=len(j)))
-json.dump(dict(ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
+ST=json.load(open(HERE+'/stands.json')) if os.path.exists(HERE+'/stands.json') else {}
+json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-34.,202.4],-.56,.10,5.2],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
 log('data.json',os.path.getsize(OUT+'/data.json')//1000,'KB 当たりの形',len(CO));print([os.path.getsize(f'{OUT}/{n}')//1000 for n in('sky.png','walk.png')])

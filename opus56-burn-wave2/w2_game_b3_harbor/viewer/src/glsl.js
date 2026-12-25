@@ -5,7 +5,7 @@ export const U = {
   tSlots: { value: null }, tObj: { value: null }, tObjS: { value: null }, tMat: { value: null }, tNoise: { value: null }, tSN: { value: null }, tSC: { value: null }, tSky: { value: null }, uObjW: { value: 1 },
   uStreet: { value: new THREE.Vector3(-26, 204.4, 6.4) }, uShipId: { value: new THREE.Vector2(-1, -1) }, uShipM: { value: new THREE.Matrix4() }, uShipQ: { value: new THREE.Vector4(1, 1, 0, 0) }, // 出港の動き / 帆の張り具合(ship1, ship2)
   uCrack: { value: new THREE.Vector4(0, 0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 0, 0) }, // ひび: 中心xy, 広がり(m), 明るさ / 灯台の光: 根元xy, 向き(rad), 明るさ
-  uHand: { value: new THREE.Vector4(0, 0, 0, 0) }, uHandC: { value: new THREE.Vector3(1, .5, .1) }, uTouch: { value: new THREE.Vector4(0, 0, 0, -99) }, uFogC: { value: new THREE.Vector3(.10, .14, .25) }, uFogK: { value: .00042 },
+  uHand: { value: new THREE.Vector4(0, 0, 0, 0) }, uHandC: { value: new THREE.Vector3(.60, .37, .17) }, uTouch: { value: new THREE.Vector4(0, 0, 0, -99) }, uFogC: { value: new THREE.Vector3(.10, .14, .25) }, uFogK: { value: .00042 },
 };
 export const COMMON = /* glsl */`
 precision highp float;precision highp int;precision highp sampler2D;

@@ -50,7 +50,12 @@ def cullF(V,N,F,k=40,both=False,ring=True):
     return v
 OUTP=[]
 def emit(name,V,N,F,C,cl,tan=None,t=None,r=None,A=None,B=None,off=6e-4):
-    if A is None: A,B=ao(V,N,off=off)
+    if A is None:
+        A,B=ao(V,N,off=off)
+        if np.ndim(cl)==0 and cl in(CL['dress'],CL['cape']):   # 布は表裏のある1枚。外へ開けている側を表とする
+            A2,B2=ao(V,-N,off=off);e=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]];d=A2-A
+            for _ in range(6): s_=np.zeros(len(V));c_=np.zeros(len(V));q=d*(1);[np.add.at(s_,e[:,a],np.where((N[e[:,a]]*N[e[:,1-a]]).sum(1)>0,1,-1)*q[e[:,1-a]]) for a in(0,1)];[np.add.at(c_,e[:,a],1) for a in(0,1)];d=.5*d+.5*s_/np.maximum(c_,1)
+            f=d>0;N=np.where(f[:,None],-N,N);A=np.where(f,A2,A);B=np.where(f[:,None],B2,B);print(name,'裏返した点',round(float(f.mean()),3),'遮蔽の平均',round(float(A.mean()),3))
     n=len(V);OUTP.append(dict(name=name,V=V,N=N,F=F,C=C,cl=np.broadcast_to(cl,n),T=np.zeros((n,3)) if tan is None else tan,t=np.ones(n) if t is None else t,r=np.full(n,.5) if r is None else r,A=A,B=B));log(name,len(F))
 def smooth_part(name,m,names,e,rings=0,lock=None,wn=.3,cull=True,both=False,cl=None,cw=0.):
     V,N,UV,F,mt,R=group(m,names)

@@ -7,7 +7,7 @@ out vec3 vP,vN,vL,vD,vP0;out vec2 vUv;out vec4 vA;flat out ivec3 vK;flat out vec
 vec3 rotAt(vec3 p,vec3 c,vec3 ax,float a){vec3 q=p-c;return c+q*cos(a)+cross(ax,q)*sin(a)+ax*dot(ax,q)*(1.-cos(a));}
 void main(){
  vec3 P=(modelMatrix*vec4(position,1.)).xyz;vec3 N=_n;int hi=int(_a.y+.5),kind=hi>>2,mt=int(_a.x+.5)+((hi&3)<<8),id=int(_b.x+.5);ivec2 ic=ivec2(id%OW,id/OW);vec4 st=texelFetch(tObj,ic,0),os=texelFetch(tObjS,ic,0);int ty=int(st.a*255.+.5);
- vP0=P;vK=ivec3(mt,kind,id);vS=st;vO=os;vUv=uv;vF=vec2(0.);float h=sat((P.z-os.z)/max(os.w,.01)),sh=st.b*st.b;
+ vP0=P;vK=ivec3(mt,kind,id);vS=st;vO=os;vUv=uv/256.;vF=vec2(0.);float h=sat((P.z-os.z)/max(os.w,.01)),sh=st.b*st.b;
  vec3 L=vec3(0.),D=_d.xyz/12.;float sp=_w.w;
  if(kind==2){vec4 s=texelFetch(tSlots,ivec2(int(_g.x+.5),0),0);float pk=.02*exp2(16.*sp/255.);L=_w.xyz/255.;L*=L*pk*s.a;vF.x=s.a;vF.y=_g.y;}
  else{vec3 w=_w.xyz*4./255.;w=60.*w*w*w;L=w.x*texelFetch(tSlots,ivec2(int(_g.x+.5),0),0).rgb+w.y*texelFetch(tSlots,ivec2(int(_g.y+.5),0),0).rgb+w.z*texelFetch(tSlots,ivec2(int(_g.z+.5),0),0).rgb;}
@@ -52,7 +52,7 @@ void main(){
  vec3 R=mix(mix(a.rgb,b.rgb,sat(mx)),m2.rgb,mask);vec3 p=vP0;float w1=fbm(vec2(p.x+p.z*.37,p.y-p.z*.53)*.42).x,w2=fbm(vec2(p.x-p.z*.9,p.y+p.z*.7)*2.3+5.).x,w3=fbm(vec2(p.x*5.1+p.z,p.y*5.1)).x;R*=clamp(1.-m7.x*(.5+.8*w1)*(.6+.6*w2),.05,1.);
  float gl=length(g);g*=min(1.,1.2/max(gl,1e-6));vec3 n=normalize(n0-(g.x*tu+g.y*tv));
  float sn=m3.x,cover=vS.r;
- if(kind==7&&vK.z==GROUND1){vec3 s=streetUV(vUv);vec3 c=texture(tSC,s.xy).rgb;c*=c;vec3 q=texture(tSN,s.xy).rgb;R=c*(.94+.08*w2)*(.62+.76*q.b);vec2 d=(q.rg-.5)*2.;d=sign(d)*max(abs(d)-.004,0.);n=normalize(n0-vec3(d*1.1,0.)-vec3(g,0.)*.5);sn=smoothstep(.45,.62,c.g);}
+ if(kind==7&&vK.z==GROUND1){vec3 s=streetUV(vec2(vUv.x,vP0.y));vec3 c=texture(tSC,s.xy).rgb;c*=c;vec3 q=texture(tSN,s.xy).rgb;R=c*(.94+.08*w2)*(.62+.76*q.b);vec2 d=(q.rg-.5)*2.;d=sign(d)*max(abs(d)-.004,0.);n=normalize(n0-vec3(d*1.1,0.)-vec3(g,0.)*.5);sn=smoothstep(.45,.62,c.g);}
  // --- 上を向いた面の雪まぶし、まだ払っていない物の霜
  float up=N0.z;float dust=m3.y*(vO.w>0.?1.-.55*sat(1.-cover)*step(0.,vS.g-.02):1.);float td=sat((up+.30*w3+.22*w2-(1.02-.75*dust))/.22);float ds=dust>0.?td*td*(3.-2.*td):0.;
  float fr=cover*sat((kind==0||kind==3||kind==4||kind==5||kind==6?.70:0.)+.34*up+.42*w3+.22*w2);sn=max(sn,max(ds,fr));if(kind!=7||sn>.5)R=mix(R,SNOW*(.93+.06*w2+.03*nx),kind==7&&vK.z==GROUND1?0.:sn);
@@ -76,4 +76,4 @@ void main(){
 }`;
 export function worldMat(ow, g1) { const m = mat({ vs: `#define OW ${ow}\n` + WV, fs: `#define GROUND1 ${g1}\n` + WF, opts: { side: THREE.DoubleSide } }); return m; }
 // 指の下にある物の番号を読むための材質(番号と距離)
-export const pickMat = ow => mat({ vs: `#define OW ${ow}\n` + WV, fs: /* glsl */`in vec3 vP,vN,vL,vD,vP0;in vec2 vUv;in vec4 vA;flat in ivec3 vK;flat in vec4 vS;flat in vec4 vO;in vec2 vF;void main(){if(vK.y==1&&vF.x>.6)discard;oC=vec4(float(vK.z)+1.,distance(uCam,vP),0.,1.);}`, opts: { side: THREE.DoubleSide } });
+export const pickMat = ow => mat({ vs: `#define OW ${ow}\n` + WV, fs: /* glsl */`in vec3 vP,vN,vL,vD,vP0;in vec2 vUv;in vec4 vA;flat in ivec3 vK;flat in vec4 vS;flat in vec4 vO;in vec2 vF;void main(){if(vK.y==1&&vF.x>.6)discard;float a=float(vK.z)+1.,e=floor(sat(log2(distance(uCam,vP)+1.)/14.)*65535.);oC=vec4(floor(a/256.),mod(a,256.),floor(e/256.),mod(e,256.))/255.;}`, opts: { side: THREE.DoubleSide } });

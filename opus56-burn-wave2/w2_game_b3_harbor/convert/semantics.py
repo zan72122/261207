@@ -18,6 +18,21 @@ def typ(e):
         if b.search(key(e)): return a
     return 'prop'
 SPD={}
+def parts(e):   # 長くて曲がった1枚物(塀・生け垣・岸壁など)は、1つの箱では道までふさぐので、4m の升ごとの箱に分ける
+    from common import load
+    V=np.asarray(load(e['dist'])['meshes'][e['name']]['V'],float) if e['kind']=='mesh' else np.zeros((0,3))
+    F=np.asarray(load(e['dist'])['meshes'][e['name']]['F'],int) if e['kind']=='mesh' else np.zeros((0,3),int)
+    if not len(F): return []
+    t=V[F];n=np.clip(np.ceil(np.ptp(t[:,:,:2],axis=1).max(1)/1.5),1,24).astype(int);P=[]
+    for k in np.unique(n):   # 大きい面は細かく点を打つ
+        q=t[n==k];u=(np.arange(k)+.5)/k if k>1 else np.array([1/3]);a,b=np.meshgrid(u,u);ok=a+b<=1.0001;a,b=a[ok],b[ok];P.append((q[:,None,0]*(1-a-b)[None,:,None]+q[:,None,1]*a[None,:,None]+q[:,None,2]*b[None,:,None]).reshape(-1,3))
+    P=np.concatenate(P+[V[np.unique(F)]]);c=np.floor(P[:,:2]/4).astype(int);u,ix=np.unique(c,axis=0,return_inverse=True);ix=ix.ravel();O=[]
+    for k in range(len(u)):
+        p=P[ix==k];lo,hi=p.min(0),p.max(0)
+        if hi[2]-lo[2]<.25: continue
+        O.append(dict(center=((lo+hi)/2).round(2).tolist(),size=[round(float(max(x,.1)),2) for x in(hi[0]-lo[0],hi[2]-lo[2],hi[1]-lo[1])]))
+    return O
+
 for s,o,y in zip(L['spd'],L['obj'],L['I']@[.2126,.7152,.0722]): SPD.setdefault(int(o),collections.Counter())[str(s)]+=float(y)
 KN=dict(candle='ろうそくの橙',oil='油灯りの橙',window='窓明かりの琥珀',tungsten='電球の飴色',gas='ガス灯の淡い黄',lighthouse='灯台の金白',lantern_red='左舷灯の赤',lantern_green='右舷灯の緑')
 CO=dict(candle=(.80,.13,62),oil=(.80,.135,66),window=(.83,.13,74),tungsten=(.85,.12,80),gas=(.89,.09,90),lighthouse=(.93,.07,88),lantern_red=(.62,.20,26),lantern_green=(.76,.17,155))
@@ -61,6 +76,7 @@ for i,e in enumerate(S):
         if re.search(r'^st\.(lamp#|lampb|keylamp)',key(e)): p=np.asarray(e['M'],float)[:3,3];cc[:2]=p[:2]
         co=dict(shape='cylinder',center=cc.round(2).tolist(),radius=round(r_,2),height=round(float(hs[2]*2),2),solid=solid)
     else: co=dict(shape='box',center=cc.round(2).tolist(),size=[round(float(x)*2,2) for x in(hs[0],hs[2],hs[1])],yaw=round(yaw,4),solid=solid)
+    if solid and e['kind']!='inst' and max(hs)>4: co['parts']=parts(e)
     E.append(dict(id=e['id'],type=t,position=[round(float(x),2) for x in e['c']],bounds=[round(float(x),2) for x in(hi[0]-lo[0],hz,hi[1]-lo[1])],movable=mv,interact=it,snow=sn,collision=co));cnt[t]+=1
 # 1行1件で書く
 with open(ROOT+'/semantics.json','w') as f:

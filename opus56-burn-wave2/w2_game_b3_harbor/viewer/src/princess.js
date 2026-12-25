@@ -10,7 +10,7 @@ void main(){int k=int(_k.x+.5);vec3 q=(uLocal*vec4(position,1.)).xyz;vM=q;float 
  q+=o;vec4 w=modelMatrix*vec4(q,1.);mat3 R=mat3(modelMatrix);vP=w.xyz;vN=R*normal;vB=R*_b.xyz;vT=R*_t.xyz;vC=color;vR=vec2(_t.w,_b.w*.5+.5);vK=k;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS = /* glsl */`
 in vec3 vP,vN,vB,vT,vM;in vec4 vC;in vec2 vR;flat in int vK;uniform vec4 uPL[4];uniform vec3 uPC[4];uniform float uLan,uFill;uniform vec3 uLp;
-void main(){vec3 V=normalize(uCam-vP),N=normalize(vN);if(vK!=2&&vK!=3&&vK!=10&&vK!=8&&dot(N,V)<0.&&!gl_FrontFacing)N=-N;vec3 a=vC.rgb;a=mix(a/12.92,pow((a+.055)/1.055,vec3(2.4)),step(.04045,a));float ao=vC.a;vec3 B=length(vB)>.1?normalize(vB):N;int k=vK;
+void main(){vec3 V=normalize(uCam-vP),N=normalize(vN);bool fl=vK!=2&&vK!=3&&vK!=10&&vK!=8&&dot(N,V)<0.&&(vK==4||vK==5||!gl_FrontFacing);if(fl)N=-N;vec3 a=vC.rgb;a=mix(a/12.92,pow((a+.055)/1.055,vec3(2.4)),step(.04045,a));float ao=vC.a;vec3 B=length(vB)>.1?normalize(vB):N;if(fl&&(vK==4||vK==5))B=-B;int k=vK;
  if(k==9){vec3 f=mix(vec3(9.,4.0,.75),vec3(14.,8.2,2.6),sin(vR.x*3.14))*(.35+uLan)*(1.+.12*sin(uTime*11.+vR.x*3.)*sin(uTime*7.3));oC=vec4(f,1.);return;}
  float wr=k==0?.42:k==2||k==3||k==10?.45:.12;float rough=k==0?.46:k==1?.07:k==2?.36:k==4?.42:k==5?.8:k==6?.26:k==8?.05:.6;float metal=k==6?.75:0.;float f0=k==1?.035:k==8?.16:.04;
  if(k==3||k==10){a*=.80+.30*vR.x;N=normalize(N+B*.5);}if(k==2){N=normalize(N+B*.35);a*=.86+.22*vR.y;}

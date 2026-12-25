@@ -14,6 +14,13 @@ spare=np.zeros(len(V),np.uint8)
 # 帆: 上端からの距離(12m=255)
 i=np.flatnonzero((kind==4)[F].all(1)&np.isin(on[F[:,0]],['ship1','ship2']))
 lb=comps(V[:],F[i]);top=np.full(lb.max()+1,-1e9);np.maximum.at(top,lb,V[F[i]][:,:,2].max(1));spare[F[i].ravel()]=np.clip((np.repeat(top[lb],3)-V[F[i].ravel(),2])/12*255,0,255)
+# 焼き込みの外れ値(灯りのすぐそばの1点だけ極端に明るい)を、同じ灯りの隣の頂点と比べて抑える
+def despike(gw,gi,F,V):
+    _,w=np.unique(np.round(V*500).astype(np.int64)@np.array([1,2000003,4000037*1009],dtype=np.int64),return_inverse=True);w=w.ravel();P=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]],F[:,[1,0]],F[:,[2,1]],F[:,[0,2]]]);o=gw.copy();n=0
+    for k in range(3):
+        a=gi[P[:,0],k];b=np.where(gi[P[:,1]]==a[:,None],gw[P[:,1]],0).sum(1);m=np.zeros(w.max()+1);s=m.copy();c=m.copy();np.maximum.at(m,w[P[:,0]],b);np.add.at(s,w[P[:,0]],b);np.add.at(c,w[P[:,0]],1);lim=1.6*np.maximum(m,0)[w]+.05;bad=(gw[:,k]>2.2*m[w]+.10)&(c[w]>0);o[bad,k]=lim[bad];n+=int(bad.sum())
+    print('外れ値を抑えた',n,'/',gw.size);return o
+A['gw']=despike(np.asarray(A['gw'],float),A['gi'].astype(int),F,V)
 enc=lambda w:np.round(np.clip(w/60.,0,1)**(1/3)*255).astype(np.uint8)
 R=dict(V=V,N=A['N'],UV=A['UV'],mat=A['mat'].astype(np.int64),kind=kind,r=A['r'],ao=A['ao'],skyb=A['skyb'],obj=oi,w=enc(A['gw']),g=A['gi'],dir=A['dir'],sp=spare)
 # --- 光る窓と電球
