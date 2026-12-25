@@ -21,6 +21,7 @@ static void scan(const HouseAt&h,float m,const std::function<void(const string&,
   for(size_t i=0;i<std::min(upto,HS.size());i++){auto&o=HS[i];if(length(o.c-h.c)>40)continue;float g=gapBox(a,houseBox(o));if(g<(m<0?margin("house"):m))f("house",o.id,g);}
   for(auto&s:gW->M.S){vec3 p=(s.p+s.A*s.lo).f(),q=(s.p+s.A*s.hi).f();vec2 e(p.x,p.z),d(q.x-p.x,q.z-p.z);float t=sat(dot(a.c-e,d)/std::max(1e-6f,dot(d,d)));if(length(a.c-e-d*t)>R+2)continue;int n=std::max(1,(int)(length(q-p)/.25f));float g=1e9f;for(int i=0;i<=n;i++){vec3 w=mix(p,q,i/(float)n);if(w.y+s.r<h.y-.6f||w.y-s.r>h.y+h.h->h*h.sc+.3f)continue;g=std::min(g,boxDist(a,{w.x,w.z})-(float)s.r);}if(g<(m<0?margin("shaft"):m))f("shaft",s.name,g);}}
 string houseHit(const HouseAt&h){string o;scan(h,-1,[&](const string&,const string&n,float){if(o.empty())o=n;},HS.size());return o;}
+bool houseNear(vec2 p,float m){for(auto&h:HS)if(length(h.c-p)<16&&boxDist(houseBox(h),p)<m)return true;return false;}
 void keepHouse(const HouseAt&h){HS.push_back(h);}
 bool houseInPoly(const vector<vec2>&p){Keep k;k.shape=2;k.p=p;k.hw=0;bnd(k,0);for(auto&h:HS){if(h.c.x<k.x0-12||h.c.x>k.x1+12||h.c.y<k.z0-12||h.c.y>k.z1+12)continue;if(gapKeep(houseBox(h),k)<.05f)return true;}return false;}
 // a last look at every house of the zone, against everything that was built after it as well

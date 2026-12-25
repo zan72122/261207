@@ -45,7 +45,7 @@ struct Box2{vec2 c;float yaw,a,b;};                 // 向き付きの箱（a=�
 bool boxHit(const Box2&p,const Box2&q,float gap); Box2 protoBox(World&W,int obj,const Xf&X);   // 分離軸で調べる重なり
 Xf ride(World&W,float x,float z,vec3 dir,float*res=nullptr); // 荷車と馬を坂に乗せる：車輪2点と蹄4点の地面に平面を合わせる。res=残る隙間の最大
 bool onLane(float x,float z,float d); void clump(World&W,float x,float z,int n,float sc,Rng&r,const std::function<bool(float,float)>&ok); // 道の上か／低木の群れ
-void closeSlivers(World&W); int shrub(World&W,int k); int tuft(World&W,int k);
+int shrub(World&W,int k); int tuft(World&W,int k);
 void dumpMap(World&W);
 void prepPasture(World&W); void buildPasture(World&W); int fieldAt(float x,float z); // 牧草地の囲い（0=外）
 bool blocked(float x,float z,float r); void block(float x,float z,float r); // 物の占有円
