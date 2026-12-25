@@ -27,7 +27,8 @@ const way=(q,w,side,gap=12)=>{let L=0,p=spl(q,0),N;J(60,i=>{let c=spl(q,(i+1)/60
 // 縁石は全ての道が決まってから置く（交差する道の上は省く）
 const curbs=()=>edge.map(([x,z,r,l,q,e])=>hypot(x,z)<54||wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+.8)||P(BB,31,x,hy(x,z)-.07,z,.25,.5,hypot(l,e)+.03,r,atan2(e,l)));
 // 局所 (x,z) の真下の地面に原点を下ろして f を置く（斜面で小物を浮かせない）
-const dn=(x,z,f)=>{let[X,Y,Z]=W3(x,0,z);T(x,hy(X,Z)-Y,z,0,f)};
+const gd=(x,y,z)=>{let[X,Y,Z]=W3(x,y,z);return hy(X,Z)-Y},                         // gd: 局所点から見た地面の高さ（正なら地中）
+  dn=(x,z,f)=>T(x,gd(x,0,z),z,0,f);
 // 占有判定: 半径 r の円が既存の建物・道・川に当たらなければ true（当たらなければ登録）。q=0 道を無視 / q=道の番号 その道だけ無視し、同じ街路の隣家とは詰めてよい（t=道の向き。曲がる所は家の奥が寄るので、向きの差だけ間を空ける）
 // 街路の家は、その区画の道が全部決まってから（最初の free の時に）まとめて建てる
 const occ=[],todo=[];let lock=0;                                                // lock: todo の処理中（入れ子で走らせず、順番を守る）

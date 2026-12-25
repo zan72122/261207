@@ -11,8 +11,7 @@ const prog=(v,f)=>{let p=g.createProgram();[v,f].map((s,i)=>{let h=g.createShade
 const pgeo=prog(COMMON+GEOV,COMMON+GEOF),pdep=prog(COMMON+GEOV,'in float vA;out vec4 o;void main(){o=vec4(1);}'),
   plit=prog(FULL,COMMON+LIGHTF),pacc=prog(FULL,'uniform sampler2D g0,g1;uniform float uZ;out vec4 o;void main(){ivec2 I=ivec2(gl_FragCoord.xy);o=mix(texelFetch(g1,I,0),texelFetch(g0,I,0),uZ);}'),ppost=prog(FULL,COMMON+POSTF);
 // ---- 行列 ----
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{let l=hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
-  add=(a,b,s=1)=>a.map((v,i)=>v+b[i]*s),m4=(A,B)=>{let r=[];J(16,i=>{let s=0;J(4,k=>s+=A[k*4+i%4]*B[(i>>2)*4+k]);r.push(s)});return r};
+const m4=(A,B)=>{let r=[];J(16,i=>{let s=0;J(4,k=>s+=A[k*4+i%4]*B[(i>>2)*4+k]);r.push(s)});return r};
 const basis=d=>{let f=nrm(d),s=nrm(cross(f,abs(f[1])>.99?[0,0,1]:[0,1,0]));return[s,cross(s,f),f]};
 const view=(e,b)=>{let[s,u,f]=b;return[s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,e),-dot(u,e),dot(f,e),1]};
 const pers=(e,b,t,A,n,f,jx=0,jy=0)=>m4([1/t/A,0,0,0,0,1/t,0,0,jx,jy,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],view(e,b));

@@ -17,6 +17,10 @@ const J=(n,f)=>{for(let i=0;i<n;i++)f(i,n)};          // 回数ループ
 const mix=(a,b,t)=>a+(b-a)*t, clamp=(x,a=0,b=1)=>min(b,max(a,x));
 const ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)}; // smoothstep
 
+// ---- ベクトル ----
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{let l=hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  add=(a,b,s=1)=>a.map((v,i)=>v+b[i]*s);
+
 // ---- 2D値ノイズ / fbm（地形・配置密度） ----
 const h2=(x,z)=>{let n=sin(x*127.1+z*311.7)*43758.5453;return n-floor(n)};
 const n2=(x,z)=>{let i=floor(x),k=floor(z),u=ss(0,1,x-i),v=ss(0,1,z-k);
@@ -42,8 +46,7 @@ const reg=(V,I,b=0,sh=1)=>(inst.push([]),parts.push([V,I,b,sh])-1);
 // 三角形スープ（点 [x,y,z,a] の並び）→ 折れ角 cr より滑らかな所だけ法線を平均した索引メッシュ
 const mk=(S,cr=.6,b=0,sh=1)=>{let F=[],M=new Map,V=[],I=[],D=new Map,q=3e4/S.reduce((m,p)=>max(m,abs(p[0]),abs(p[1]),abs(p[2])),7),
   key=p=>((round(p[0]*q)+32768)*65536+round(p[1]*q)+32768)*65536+round(p[2]*q)+32768;  // 位置を48bitの数に詰めた鍵
-  for(let i=0;i<S.length;i+=3){let[p,q,r]=S.slice(i,i+3),a=q.map((v,j)=>v-p[j]),c=r.map((v,j)=>v-p[j]),
-    n=[a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]],l=hypot(...n)||1;n[3]=l;F.push(n);J(3,j=>n[j]/=l);
+  for(let i=0;i<S.length;i+=3){let[p,q,r]=S.slice(i,i+3),n=cross(add(q,p,-1),add(r,p,-1)),l=hypot(...n)||1;n[3]=l;F.push(n);J(3,j=>n[j]/=l);
     if(l>1e-12)J(3,j=>{let k=key(S[i+j]),m=M.get(k);m?m.push(n):M.set(k,[n])})}
   S.map((p,i)=>{let f=F[i/3|0],n=[0,0,0];if(f[3]<1e-12)return;M.get(key(p)).map(g=>{if(f[0]*g[0]+f[1]*g[1]+f[2]*g[2]>cr)J(3,j=>n[j]+=g[j]*g[3])});
     let l=hypot(...n)||1,k=key(p)*16+((p[3]||0)*15|0),o;if(cr>0)k+=''+n.map(v=>v/l*50|0);o=D.get(k);
@@ -56,10 +59,8 @@ const grid=(U,V,f)=>{let S=[],g=[];J(U+1,i=>J(V+1,j=>g.push(f(i/U,j/V))));
 const lathe=(p,n=16,cr=.6)=>mk(grid(p.length/2-1,n,(u,v)=>{let i=round(u*(p.length/2-1))*2;return[p[i]*sin(v*2*PI),p[i+1],p[i]*cos(v*2*PI),u]}),cr);
 // 曲線掃引: pt(u)->[x,y,z], rad(u,角)->半径
 const memo=f=>{let k,v;return u=>u===k?v:v=f(k=u)};   // 同じ u の再計算を省く
-const tube=(U,V,pt,rad)=>{let F=memo(u=>[pt(u),pt(u+.01)]);return grid(U,V,(u,v)=>{let[p,q]=F(u),d=q.map((x,i)=>x-p[i]),l=hypot(...d)||1;d=d.map(x=>x/l);
-  let a=abs(d[1])>.9?[1,0,0]:[0,1,0],s=[a[1]*d[2]-a[2]*d[1],a[2]*d[0]-a[0]*d[2],a[0]*d[1]-a[1]*d[0]],k=hypot(...s);s=s.map(x=>x/k);
-  let t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]],w=v*2*PI,r=rad(u,w),c=cos(w)*r,e=sin(w)*r;
-  return[p[0]+s[0]*c+t[0]*e,p[1]+s[1]*c+t[1]*e,p[2]+s[2]*c+t[2]*e,u]})};
+const tube=(U,V,pt,rad)=>{let F=memo(u=>[pt(u),pt(u+.01)]);return grid(U,V,(u,v)=>{let[p,q]=F(u),d=nrm(add(q,p,-1)),s=nrm(cross(abs(d[1])>.9?[1,0,0]:[0,1,0],d)),w=v*2*PI,r=rad(u,w),c=cos(w)*r,e=sin(w)*r;
+  return[...add(add(p,s,c),cross(d,s),e),u]})};
 // 陰関数（距離場）→メッシュ（Surface Nets, 4セル塊で空き領域を飛ばす）。有機形状（姫・彫像）専用。
 let mA=0;                                            // 距離関数が書く頂点マスク（唇など）
 const blob=(f,X,Y,Z,x,y,z,s)=>{let nx=ceil((x-X)/s)+1,ny=ceil((y-Y)/s)+1,nz=ceil((z-Z)/s)+1,F=new F32(nx*ny*nz).fill(1e9),
@@ -68,8 +69,8 @@ const blob=(f,X,Y,Z,x,y,z,s)=>{let nx=ceil((x-X)/s)+1,ny=ceil((y-Y)/s)+1,nz=ceil
     for(let k=K;k<min(K+4,nz-1);k++)for(let j=E;j<min(E+4,ny-1);j++)for(let i=B;i<min(B+4,nx-1);i++){
       let v=[],p=[0,0,0],n=0;J(8,q=>v[q]=val(i+(q&1),j+(q>>1&1),k+(q>>2)));
       J(8,q=>J(3,a=>{let r=q|1<<a;if(r>q&&v[q]<0!=v[r]<0){let t=v[q]/(v[q]-v[r]);J(3,b=>p[b]+=(q>>b&1)+(b==a?t:0));n++}}));
-      if(n){p=[X+(i+p[0]/n)*s,Y+(j+p[1]/n)*s,Z+(k+p[2]/n)*s];let g=[0,1,2].map(a=>{let q=[...p];q[a]+=s*.7;return f(...q)}),l=f(...p);g=g.map(v=>v-l);l=hypot(...g)||1;
-        c[at(i,j,k)]=V.push(...p,g[0]/l,g[1]/l,g[2]/l,mA)/7-1;A.push([i,j,k])}}
+      if(n){p=[X+(i+p[0]/n)*s,Y+(j+p[1]/n)*s,Z+(k+p[2]/n)*s];let g=[0,1,2].map(a=>{let q=[...p];q[a]+=s*.7;return f(...q)}),l=f(...p);
+        c[at(i,j,k)]=V.push(...p,...nrm(g.map(v=>v-l)),mA)/7-1;A.push([i,j,k])}}
   A.map(([i,j,k])=>[[1,0,0],[0,1,0],[0,0,1]].map((e,a)=>{let u=val(i,j,k)<0,w=val(i+e[0],j+e[1],k+e[2])<0;if(u!=w){
     let o=[[0,1,0,0,0,1],[0,0,1,1,0,0],[1,0,0,0,1,0]][a],q=(x,y)=>c[at(i-o[0]*x-o[3]*y,j-o[1]*x-o[4]*y,k-o[2]*x-o[5]*y)],h=[q(0,0),q(1,0),q(1,1),q(0,1)];
     if(!h.includes(undefined))I.push(h[0],h[u?1:3],h[2],h[0],h[2],h[u?3:1])}}));
@@ -88,8 +89,8 @@ const P=(k,m,x=0,y=0,z=0,X=1,Y=X,Z=X,ry,rx,rz)=>{let q=m.length?m:PAL[m],v=(rnd(
 // 箱（底面中心基準）。w,h,d=幅,高さ,奥行。最頻出なので短い名前にする
 const B=(x,y,z,w,h,d,m,ry,rx,rz)=>P(BB,m,x,y+h/2,z,w,h,d,ry,rx,rz);
 // 棒: a→b を結ぶ円柱（枝・索・手すり・梁）
-const rod=(a,b,r,m,k=CY)=>{let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=hypot(...d);
-  P(k,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r*2,l,r*2,atan2(d[0],d[2]),acos(clamp(d[1]/l,-1,1)))};
+const rod=(a,b,r,m,k=CY)=>{let d=add(b,a,-1),l=hypot(...d);
+  P(k,m,...add(a,d,.5),r*2,l,r*2,atan2(d[0],d[2]),acos(clamp(d[1]/l,-1,1)))};
 // たるんだ索: 各分割点で f(x,y,z,i) を呼べる（洗濯物・旗・電飾）
 const rope=(a,b,s,n,r,m,f)=>{let p=i=>[0,1,2].map(j=>mix(a[j],b[j],i/n)-(j==1)*s*4*(i/n)*(1-i/n));J(n,i=>{rod(p(i),p(i+1),r,m);f&&i&&f(...p(i),i)})};
 
