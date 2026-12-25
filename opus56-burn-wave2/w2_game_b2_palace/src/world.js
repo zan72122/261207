@@ -45,8 +45,11 @@ export class World {
     this.fl = new Float32Array(n); this.bk = new Uint8Array(n); for (let k = 0; k < n; k++) { this.bk[k] = B[k >> 3] >> (k & 7) & 1; const x = x0 + ((k / nz) | 0) * st, z = z0 + (k % nz) * st; let s = 0; for (const [a, b] of D) s += this.hf[this.fi(x + a, z + b)]; this.fl[k] = s / D.length; }
     this.links = new Map(); for (let i = 0; i < R.length; i += 10) { const k = R[i] | R[i + 1] << 8, a = R[i + 2] - 8, b = R[i + 3] - 8, q = k + a * nz + b, L = Math.hypot(a, b) * st; let l = this.links.get(k); if (!l) this.links.set(k, l = []); l.push({ to: q, c: (R[i + 4] | R[i + 5] << 8) / 100, dx: a * st / L, dz: b * st / L, L, h0: this.fl[k], h1: this.fl[q], hm: ((R[i + 6] | R[i + 7] << 8) - 1000) / 100, e0: R[i + 8] / 20, e1: R[i + 9] / 20 }); } this.flood();
   }
+  // はじまりの場所から行けて、しかも戻って来られる升だけを「歩ける」とする（下りたら戻れない所には行かない）
   flood() {
-    const { nx, nz } = this, n = nx * nz; this.ok = new Uint8Array(n); const s = this.idx(0, 0); this.bk[s] = 0; const Q = [s]; this.ok[s] = 1; while (Q.length) { const k = Q.pop(), i = (k / nz) | 0, j = k % nz; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const q = u * nz + v; if (!this.ok[q] && !this.bk[q] && Math.abs(this.fl[q] - this.fl[k]) < .20) { this.ok[q] = 1; Q.push(q); } } const L = this.links.get(k); if (L) for (const e of L) if (!this.ok[e.to]) { this.ok[e.to] = 1; Q.push(e.to); } }
+    const { nx, nz } = this, n = nx * nz, s = this.idx(0, 0), R = new Map(); this.bk[s] = 0; for (const [k, L] of this.links) for (const l of L) { let r = R.get(l.to); if (!r) R.set(l.to, r = []); r.push({ to: k }); }
+    const go = (lk, lim) => { const O = new Uint8Array(n), Q = [s]; O[s] = 1; while (Q.length) { const k = Q.pop(), i = (k / nz) | 0, j = k % nz; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const q = u * nz + v; if (!O[q] && !this.bk[q] && (!lim || lim[q]) && Math.abs(this.fl[q] - this.fl[k]) < .20) { O[q] = 1; Q.push(q); } } const L = lk.get(k); if (L) for (const e of L) if (!O[e.to] && (!lim || lim[e.to])) { O[e.to] = 1; Q.push(e.to); } } return O; };
+    this.ok = go(R, go(this.links));
   }
   // 段の橋：平らな升から平らな升へ、縁石や段を越える所。段の向きにまっすぐな物ほど安い
   link() {

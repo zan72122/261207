@@ -3,7 +3,8 @@ import { sm, mixf, wrap } from './body.js';
 export class Climb {
   constructor(l, a, P, body) {
     this.l = l; this.t = 0; this.a = a; this.x0 = P.x; this.z0 = P.z; this.y0 = P.y; this.yaw0 = P.yaw; this.yaw = Math.atan2(l.dx, l.dz); this.dy = wrap(this.yaw - this.yaw0); const w = l.e1 - l.e0, flat = l.hm - l.h1 < .10; this.up = l.hm - l.h0 > .21; this.r = l.hm - l.h0; this.sS = Math.max(0, l.e0 - .31);
-    this.K = l.e0 + Math.min(w, .22) / 2 - .045; this.sE = flat ? Math.max(l.e0 + .40, .5) : l.e1 + .30; this.flat = flat; this.done = 0; this.k = 0; this.lift = 0; this.hand = 0; this.act = {}; this.first = this.up ? 1 : (body.A[0].foot.p.x - P.x) * l.dx + (body.A[0].foot.p.z - P.z) * l.dz > 0 ? 1 : 0; this.T = this.up ? 2.45 : 1.72; this.go = this.up ? 2.12 : 1.42; this.ev = [];
+    this.K = l.e0 + Math.min(w, .22) / 2 - .045; this.sE = flat ? Math.max(l.e0 + .40, .5) : l.e1 + .30; for (let k = 0; k < 9; k++) { const q = this.sE + (k ? Math.ceil(k / 2) * .06 * (k % 2 ? 1 : -1) : 0); if (q < l.e1 + .2 && !flat) continue; if (P.w.free(a[0] + l.dx * q, a[1] + l.dz * q)) { this.sE = q; break; } }      // 着地は、立てる升の中に
+    this.flat = flat; this.done = 0; this.k = 0; this.lift = 0; this.hand = 0; this.act = {}; this.first = this.up ? 1 : (body.A[0].foot.p.x - P.x) * l.dx + (body.A[0].foot.p.z - P.z) * l.dz > 0 ? 1 : 0; this.T = this.up ? 2.45 : 1.72; this.go = this.up ? 2.12 : 1.42; this.ev = [];
   }
   at(s, side) { const { dx, dz } = this.l; return [this.a[0] + dx * s + dz * side, this.a[1] + dz * s - dx * side]; }
   foot(B, i, s, dur, y, clr) { const [x, z] = this.at(s, i ? -.062 : .062); const F = B.A[i].foot, top = Math.max(F.p.y, y ?? -9); B.stepTo(i, x, z, this.yaw, dur, y === undefined ? clr : Math.max(clr, this.l.hm + clr - top), y); }

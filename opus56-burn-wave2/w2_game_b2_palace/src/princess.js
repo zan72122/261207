@@ -42,7 +42,7 @@ export class Princess {
   gateUp(dt) { for (const g of this.gates) { if (g.k <= 0) continue; g.t += dt; const k = sm(.0, .55, g.t) * (1 - sm(g.T, g.T + .9, g.t)); g.k = g.t > g.T + .9 ? 0 : Math.max(k, .001); g.u.w = g.k * (1 + .10 * Math.sin(g.t * 9) * Math.exp(-3 * Math.max(0, g.t - .5)) * sm(.4, .6, g.t) * -1); } }
   // 行く手の、次に越える段と、そこまでの道のり
   ahead() { let x = this.x, z = this.z, d = 0; for (const q of this.path) { const e = q.link ? q.a : q; d += Math.hypot(e[0] - x, e[1] - z); if (q.link) return { l: q.link, a: q.a, d }; [x, z] = e; } return null; }
-  finish() { this.climb = null; }
+  finish() { this.climb = null; this.hm = null; }
   lookTo(x, z) { this.face = [x, z]; }
   twirl(n = 1) { this.spinV = Math.max(this.spinV, 5.2 + n * 2.1); this.left = Math.min((this.left || 0) + n * Math.PI * 2, Math.PI * 6); }
   jump(v = 1.5) { if (this.hop < .1 && !this.climb) this.hopV = Math.max(this.hopV, v); }      // 浮いている間は蹴り足さない
@@ -65,8 +65,10 @@ export class Princess {
     this.pose(dt, T, act, scripted);
   }
   reach() { this.arrived = true; const f = this.on; this.on = null; if (f) f(true); }
+  // 立てる升の外にいたら（段を越えた着地が升の端にかかった時など）、いちばん近い立てる所へ歩いて戻る
+  home(dt) { const W = this.w; if (W.free(this.x, this.z)) { this.hm = null; return false; } const h = this.hm ||= W.closest(this.x, this.z) || [0, 0]; let dx = h[0] - this.x, dz = h[1] - this.z; const d = Math.hypot(dx, dz) || 1e-6; this.sp = damp(this.sp, .9, 6, dt); const s = Math.min(1, this.sp * dt / d); this.vx = dx / d * this.sp; this.vz = dz / d * this.sp; this.x += dx * s; this.z += dz * s; this.y = damp(this.y, W.step(this.x, this.z), 12, dt); this.turnV = damp(this.turnV, clamp(wrap(Math.atan2(dx, dz) - this.yaw) * 5, -4.4, 4.4), 10, dt); this.yaw = wrap(this.yaw + this.turnV * dt); if (W.free(this.x, this.z) && this.path.length) { const e = this.path[this.path.length - 1], z = e.link ? e.b : e, q = W.route(this.x, this.z, z[0], z[1]); if (q) this.path = q; } return true; }
   walk(dt) {
-    const W = this.w; let dx = 0, dz = 0, rem = 0, lk = null; if (this.path.length) {
+    if (this.home(dt)) return; const W = this.w; let dx = 0, dz = 0, rem = 0, lk = null; if (this.path.length) {
       const tgt = e => e.link ? e.a : e; const p = tgt(this.path[0]); lk = this.path[0].link ? this.path[0] : null; dx = p[0] - this.x; dz = p[1] - this.z; const d = Math.hypot(dx, dz); rem = d; if (!lk) for (let i = 1; i < this.path.length; i++) { const q = tgt(this.path[i]), o = tgt(this.path[i - 1]); rem += Math.hypot(q[0] - o[0], q[1] - o[1]); if (this.path[i].link) break; }
       if (lk && d < .13) { this.path.shift(); const c = this.climb = new Climb(lk.link, lk.a, this, this.body); c.end = lk.b; this.gate(c); this.climbs++; this.sfx && this.sfx('grab', c); this.vx *= .5; this.vz *= .5; return; }
       if (!lk && (d < Math.max(.06, this.sp * dt * 1.2) || (this.path.length > 1 && d < .22))) { this.path.shift(); if (!this.path.length) this.reach(); } if (d > 1e-4) { dx /= d; dz /= d; }
