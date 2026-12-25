@@ -57,7 +57,7 @@ if __name__ == '__main__':
         kof[tuple(nm[k])] = k; u, r = np.unique(I[a_:b_], return_inverse=True); r = r.reshape(-1, 3); _, w = np.unique(np.round(P[u] / 4e-5).astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); e = np.concatenate([w[r[:, [0, 1]]], w[r[:, [1, 2]]]]); _, c_ = cc_(coo_((np.ones(len(e), np.int8), (e[:, 0], e[:, 1])), shape=(w.max() + 1,) * 2), directed=False); cv = c_[w]; n_ = cv.max() + 1; l_ = np.full((n_, 3), 1e9); h_ = -l_; np.minimum.at(l_, cv, P[u]); np.maximum.at(h_, cv, P[u]); ext = np.linalg.norm(h_ - l_, axis=1); dl[a_:b_] = (ext < .30 * ext.max())[cv[r[:, 0]]]
         sm = (ext < .30 * ext.max())[cv]
         if not sm.any() or sm.all(): continue
-        co = np.median(X[u[sm]], 0); bi = np.flatnonzero(~sm); q_ = X[u[bi]]; g_ = lum(q_) / max(np.median(lum(q_)), 1e-3); near_ = tuple(nm[k]) in pt; up_ = P[u[bi], 1] > np.percentile(P[u[sm], 1], 2); mx_ = (.45 if near_ else .85) * up_[:, None]; X[u[bi]] = np.clip(q_ * (1 - mx_) + co * np.clip(g_, .6, 1.25)[:, None] * (.62 if near_ else 1.) * mx_, 0, 1)
+        co = np.median(X[u[sm]], 0); bi = np.flatnonzero(~sm); q_ = X[u[bi]]; g_ = lum(q_) / max(np.median(lum(q_)), 1e-3); near_ = tuple(nm[k]) in pt; up_ = P[u[bi], 1] > np.percentile(P[u[sm], 1], 2); mx_ = (.80 if near_ else .85) * up_[:, None]; X[u[bi]] = np.clip(q_ * (1 - mx_) + co * np.clip(g_, .8, 1.25)[:, None] * (.86 if near_ else 1.) * mx_, 0, 1)
         if not near_: P[u[bi]] += N[u[bi]] * (.05 * up_[:, None])
     I, K = I[~dl], K[~dl]; print('外した花びらの面', dl.sum(), '株', len(kof), '/', len(pt))
     # 砂浜の絵（f2_sand.py）を貼る範囲の砂は、色を気にせず形だけで面を減らす
