@@ -3,7 +3,7 @@
 from common import *
 import sys, cv2, time
 sys.path.insert(0,B3) if 'B3' in globals() else None
-v,OUT=sys.argv[1:3];t0=time.time();P=[np.load(f'{WORK}/pano_{v}_{i}.npz') for i in range(12 if v=='a' else 10)]
+v,OUT=sys.argv[1:3];t0=time.time();P=[np.load(f'{WORK}/pano_{v}_{i}.npz') for i in range(12)]
 cat=lambda k:np.concatenate([p[k].astype(np.float32) for p in P],1)
 env,alb,nr,dep=cat('env'),cat('alb'),cat('nrm'),cat('depth');lamp=np.concatenate([p['lamp'].astype(np.float32) for p in P],2).sum(0);H,W=env.shape[:2]
 from render import post

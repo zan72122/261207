@@ -78,5 +78,8 @@ TGT=[]
 for n,s,m in TG:
     e=E[six[m]];j=[x for x in range(len(E)) if tg[x]==TN.index(n)];TGT.append(dict(n=n,s=s,lm=ix[six[m]],p=e['interact']['point'],c=np.median([E[x]['position'] for x in j],0).round(1).tolist(),num=len(j)))
 ST=json.load(open(HERE+'/stands.json')) if os.path.exists(HERE+'/stands.json') else {}
-json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-34.,202.4],-.56,.10,5.2],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
+for i,t in enumerate(TGT):
+    if ST: t['p']=ST['hints'][i]
+ST.pop('hints',None)
+json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-34.,202.4],-.56,.10,5.2,.19,50],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
 log('data.json',os.path.getsize(OUT+'/data.json')//1000,'KB 当たりの形',len(CO));print([os.path.getsize(f'{OUT}/{n}')//1000 for n in('sky.png','walk.png')])
