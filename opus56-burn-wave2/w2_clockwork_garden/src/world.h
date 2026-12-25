@@ -94,3 +94,4 @@ std::vector<LRow> readLayout(const std::string&path); extern int gSeed; // --see
 extern "C" { typedef void (*ZoneFn)(World&); }         // each zone exports: extern "C" void zone_build(World&W)
 struct ViewDef { const char*name; vec3 pos,at; float fov; int w,h; float exposure; bool hero; };
 int writeSemantics(World&W,const std::string&file,const std::string&list);
+extern std::vector<std::pair<std::vector<vec2>,float>> gLatePaths; // paths laid after the planting: {points (x,z), width}; prunePlants() clears them

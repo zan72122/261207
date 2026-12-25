@@ -233,8 +233,9 @@ near.rock -239 -199 -96 45 1
 near.rock 91 -199 239 45 1
 near.rock 239 -170 290 -96 .8
 # ---- last links between lanes that ended in the grass (width, points): laid after everything else stands; only the plants on them are taken away
-late.path 2.8  89.6 22.3  98.5 20.9  108 20  116.3 22.1
+late.path 2.8  89.6 22.3  98.5 20.9  108 20  116.3 22.1  124.5 25.1
 late.path 2.6  -113 -110.8  -113.5 -113.2  -114.6 -114.9
-late.path 1.6  -112.6 -104.4  -110 -105.7  -107.3 -105.9
+late.path 1.8  -112.6 -104.4  -110 -105.7  -107.6 -106  -105.7 -106
 late.path 2.0  -125.2 -172.2  -121.4 -170.3  -117.9 -167.4
 late.path 1.7  121.6 -56.1  123 -55.5  123.9 -54.5
+late.path 1.9  93.4 -60.2  91.4 -58.8  89.2 -57.4

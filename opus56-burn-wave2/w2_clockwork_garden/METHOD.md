@@ -38,14 +38,14 @@
 
 **結果（最終構成）**
 ```
-verify: spur 325 internal 12 bevel 143 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.0e-16 | centre error 2.1e-14 | body collisions 0 | shafts through bodies 0
-independent check: 337 spur/internal pairs x 13 times, overlapping pairs 0, smallest clearance 0.00002 m, largest closest-approach 0.001 modules, pitch-line speed error 5.2e-12, prime movers {'mainspring.barrel': 555}, shafts 555, gears 765
+verify: spur 324 internal 12 bevel 141 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.0e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0
+independent check: 336 spur/internal pairs x 13 times, overlapping pairs 0, smallest clearance 0.00002 m, largest closest-approach 0.001 modules, pitch-line speed error 5.2e-12, prime movers {'mainspring.barrel': 552}, shafts 552, gears 759
 ```
 いずれも自作の検査で、第三者の CAD や接触解析とは突き合わせていない（自己申告・未検証）。歯車の撓みや製造誤差は扱わない。
 
 **設計値**（表は `scripts/gear_table.py` が最終構成の出力から作る。1歯車組ごとの値は `critique/gears.csv`）
 
-噛み合い 480 組（平 325・内 12・かさ 143）、歯車 765 枚、軸 555 本、動力源 1（mainspring.barrel）
+噛み合い 477 組（平 324・内 12・かさ 141）、歯車 759 枚、軸 552 本、動力源 1（mainspring.barrel）
 
 | 系（名前の先頭） | 噛み合い | モジュール mm | 歯数 | 最小すきま（モジュール） | 最小かみ合い率 | 始動 秒 |
 |---|---|---|---|---|---|---|
@@ -63,7 +63,7 @@ independent check: 337 spur/internal pairs x 13 times, overlapping pairs 0, smal
 | plaza | 17 | 10〜110 | 18〜88 | 0.0010 | 1.52 | 4.1〜5.1 |
 | scoopwheel | 1 | 130〜130 | 16〜80 | 0.0014 | 1.56 | 7.5〜7.5 |
 | west-ridge | 3 | 85〜85 | 20〜20 | 0.0010 | 1.57 | 54.4〜60.3 |
-| fields | 31 | 50〜100 | 16〜60 | 0.0010 | 1.50 | 54.7〜60.8 |
+| fields | 28 | 50〜100 | 16〜60 | 0.0010 | 1.50 | 54.7〜61.7 |
 | east-ridge | 3 | 85〜85 | 20〜20 | 0.0010 | 1.54 | 54.8〜58.3 |
 | eastmills | 25 | 26〜170 | 14〜96 | 0.0010 | 1.50 | 100.5〜229.8 |
 | westmills | 12 | 75〜170 | 18〜94 | 0.0010 | 1.52 | 100.8〜236.7 |
@@ -92,29 +92,48 @@ independent check: 337 spur/internal pairs x 13 times, overlapping pairs 0, smal
 | palace.rose.ring.shaft | 15 | 17 | 0.533333 | 0.533333 | 107.2 | 0.482 |
 | westmills.crown-wheel.axle | 12 | 10 | 1.11628 | 1.11628 | 101.7 | 1.040 |
 | eastmills.lake-wheel.axle | 18 | 19 | 1.26316 | 1.26316 | 194.3 | 0.592 |
-| fields.clock-field.0.slewing-wheel.shaft | 11 | 15 | 0.585366 | 0.585366 | 60.8 | 0.665 |
+| fields.clock-field.0.slewing-wheel.shaft | 10 | 7 | -0.533333 | -0.533333 | 55.8 | 0.619 |
 
 ## 4. 増幅器（規則＋seed）
-手で置いたのは「場所の名前と数値」（各区画の `layout.txt`）だけで、形と数は次の増幅器が作る。画面に出る実体は約 13 万インスタンス、固有三角形 約 2,250 万（自己申告：起動時の出力の合計）。
+手で置いたのは「場所の名前と数値」（各区画の `layout.txt`）だけで、形と数は次の増幅器が作る。全区画の実体は約 19 万インスタンス、固有三角形 約 2,800 万（自己申告：起動時の出力の合計。姫を除く）。
 
 | 増幅器 | 規則 | 主な出力 |
 |---|---|---|
 | 歯車の成長 `grow / chain / goingTrain` | 既存の歯車・軸と干渉しない方向だけに、噛み合い条件を解きながら枝を伸ばす | 花壇の歯車列、対岸の約50枚、塔の時計の輪列 |
 | 地形 `terrain.cpp` | フラクタル隆起 → 水滴による浸食 → 熱的崩落（16 km 格子）、近くは 1 m 格子へ混合。道・花壇・畑は塗りマスク | 山、谷、湖、段丘 |
 | 植物の文法 `plants.cpp` | 枝分かれの再帰規則＋実体の葉。葉は1枚ずつ立体メッシュ。4段階の詳細度 | 樹木、刈り込み、生垣、花、草 |
-| 建築の文法 `arch.cpp` と各区画 | 多角形の平面 → 壁・蛇腹・窓・屋根・持ち送りへの分割規則 | 時計塔7基、宮殿、家 約180軒、城壁、橋 |
+| 建築の文法 `arch.cpp` と各区画 | 多角形の平面 → 壁・蛇腹・窓・屋根・持ち送りへの分割規則 | 時計塔7基、宮殿、家 約430軒（区画6の外周 263・稜線の町 94・運河沿い 61 ほか）、城壁、橋 |
 | スプライン掃引 | 断面 × 曲線。欄干・縁石・水路・管・綱・階段 | 運河、水路、欄干、道の縁 |
 | レイキャスト散布 `Caster` | 上から光線を落とし、当たった面の傾き・材質・占有で採否を決める（青色雑音の間引き） | 花びら、落ち葉、草、小物、水辺の草 |
 | 沿水の植生 | 植物ごとに「水が触れてからの秒数」を水路の解から読み、つぼみ〜満開の開き角にする | 水の先端の手前は満開、先はつぼみ |
-| 空き地の土地利用 `infill.cpp` | 全区画の占有を格子に落とし、残った空き地に (1) 稜線の伝動軸から枝軸を出して回転腕の「時計仕掛けの畑」(2) ボロノイ区画＋生垣で果樹園・干し草・花の縞・牧場・ぶどう棚・雑木林 | 畑9面、142区画、生垣 2,734 株、草 8,380 塊 |
+| 空き地の土地利用 `infill.cpp` | 全区画の占有を格子に落とし、残った空き地に (1) 稜線の伝動軸から枝軸を出して回転腕の「時計仕掛けの畑」(2) ボロノイ区画＋生垣で果樹園・干し草・花の縞・牧場・ぶどう棚・雑木林 | 時計仕掛けの畑6面、土地区画 153、生垣 2,812 株、草と野の花 8,961 塊 |
 
-**seed の仕様**：`--seed N` は幹線の歯数・折れ方と、各区画の `layout.txt` の `seed` 行へ加算される。seed 0〜5 の6通りで全区画を組み立て、噛み合いの重なり 0・本体衝突 0・軸の貫通 0、意味マップは宣言数と一致（2,870／2,857／2,825／2,849／2,818／2,846 件）。再現は `scripts/seeds.sh ./build/garden 0 1 2 3 4 5`（約1分）。seed 1〜5 は**機械検査だけで、絵としての確認はしていない**。
+| 最後の間引き `prunePlants` | 全区画の組み立て後に、樹冠・草花と「回る軸・歯車・時計への視線・建物・道」の重なりを計算して除く | 木 25,045 本のうち 47 本（軸と歯車 15・時計の前 3・建物 29）、道の上の草花 13 株 |
+
+**seed の仕様**：`--seed N` は幹線の歯数・折れ方と、各区画の `layout.txt` の `seed` 行へ加算される。再現は `scripts/seeds.sh ./build/garden 0 1 2 3 4 5`（約2分）。最終構成での結果：
+
+```
+seed 0 | spur 324 internal 12 bevel 141 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.0e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0 | semantics: 2930 entries written, 2930 structures announced by the generators
+seed 1 | spur 320 internal 12 bevel 139 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.3e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0 | semantics: 2940 entries written, 2940 structures announced by the generators
+z4: WARNING house 39 stands on a field wall at 16.5 -185.9
+z4: WARNING house 45 stands on a field wall at 31.6 -184.3
+z4: WARNING house 17 stands on a field wall at -27.0 -178.3
+seed 2 | spur 319 internal 12 bevel 139 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.1e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0 | semantics: 2871 entries written, 2871 structures announced by the generators
+z4: WARNING house 38 stands on a field wall at 33.8 -184.7
+seed 3 | spur 320 internal 12 bevel 139 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.0e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0 | semantics: 2904 entries written, 2904 structures announced by the generators
+seed 4 | spur 322 internal 12 bevel 141 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.1e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0 | semantics: 2889 entries written, 2889 structures announced by the generators
+z4: WARNING house 16 at -24.7 -178.3 stands in a lane
+z4: WARNING house 16 stands on a field wall at -27.0 -178.3
+seed 5 | spur 321 internal 12 bevel 141 meshes x 84 phases | overlapping pairs 0 | min clearance 0.0010 modules | worst loaded-flank gap 0.0034 modules | min contact ratio 1.415 | ratio error 2.2e-16 | centre error 1.9e-14 | body collisions 0 | shafts through bodies 0 | semantics: 2888 entries written, 2888 structures announced by the generators
+z4: WARNING house 40 stands on a field wall at 38.0 -185.5
+```
+seed 1〜5 は**機械検査だけで、絵としての確認はしていない**。
 
 ## 5. 色管理（OKLCH）
 - 全ての素材色と光を `oklch(L,C,H)`・`lightcol(C,H,強さ)` で書く（`src/core.h`）。計算は線形の三刺激値で行い、AgX 風の明暗曲線のあと OKLCH で最終の色付けをする（`src/post.cpp`）。
 - キーライト（太陽）は暖色 H=76、空の光（フィル）は寒色 H≈240〜255、地面からの照り返しは芝と石の色から決まる。環境光は空と地面で別々の色になる。
 - 影は H=272（青紫）へ寄せ、明度の床は L=0.115。接触影も黒ではなく暗い青紫になる。
-- 彩度には下限 C=0.0075 があり、下回る画素は寒色側へ寄せる。書き出しの値域は 3〜253 なので、純白・純黒は原理的に出ない。R=G=B は下の別スクリプトで数えて確認した。
+- 彩度には下限 C=0.0075 があり、下回る画素は寒色側へ寄せる。書き出しの値域は 3〜253 なので、純白・純黒は原理的に出ない。R=G=B の画素数は別スクリプト `scripts/audit_colors.py` で数える（**本番画像がまだ無いため未実施**）。
 
 ```
 （未計測）
@@ -128,11 +147,11 @@ independent check: 337 spur/internal pairs x 13 times, overlapping pairs 0, smal
 | (3) princess | 1600×2000 | 29.0° | 姫の胸 4.6 m → 1.20 mm |
 | (4) face | 1600×2000 | 13.0° | 顔 1.8 m → 0.21 mm |
 | (5) mid | 2400×1500 | 19.0° | 大ゼンマイの右縁と花壇 35.4 m → 7.91 mm |
-| (6) far | 2400×1500 | 14.0° | 歯車の橋 148.3 m → 2.4 cm／宮殿 382.8 m → 6.3 cm |
+| (6) far | 2400×1500 | 15.2° | 歯車の橋 148.3 m → 2.6 cm／宮殿 382.8 m → 6.8 cm |
 | (7) aerial | 2560×1440 | 46.0° | 橋 320.2 m → 18.9 cm／宮殿 528.1 m → 31.1 cm |
 | (8) material | 2000×1600 | 29.0° | ゼンマイ 13.1 m → 4.22 mm |
 
-値は「2・距離・tan(縦画角/2)／縦の画素数」で、`scripts/pixel_size.py` が `src/views.inc` から計算する。8枚は同一シーンで、画角ごとの造形の追加はない（詳細度は主カメラからの距離で決まる）。霧は監査の通過後に全画角へ薄く（`--haze .5`）、レンズのボケは姫の寄り2枚だけ。
+値は「2・距離・tan(縦画角/2)／縦の画素数」で、`scripts/pixel_size.py` が `src/views.inc` から計算する。8枚は同一シーンで、画角ごとの造形の追加はない（詳細度は主カメラからの距離で決まる）。霧（`--haze .5`）とレンズのボケ（姫の寄り2枚だけ）は監査の通過後の本番描画で使う設定。着地の時点で本番描画は未実施。
 
 ## 7. 再現手順
 ```bash
@@ -157,6 +176,8 @@ scripts/render_finals.sh 96 1150
 5. **空き地を占有マップで見つけて埋めた。** 俯瞰で空洞になりやすい外周は、残った空き地そのものを規則の入力にした。機構の題材に合わせ、一番目立つ空き地には回転腕の畑を置き、刈り跡の扇形の角度を「軸角の積分」にした。
 6. **旋盤目の異方性。** 遠くの真鍮が黄色い塗装に見えたので、軸まわりの細い筋に沿った異方性反射と、地金を濃くすることで金属に見えるようにした。
 7. **常駐の監査サーバ。** 場面の組み立て（十数秒）を1回だけにして、評価者は視点だけを渡して撮る。3人が同じ場面を見るので指摘が食い違わない。
+8. **評価者を分け、同じ角度で撮り直させた。** 1回目 S0 8・S1 18・S2 30件 → 2回目 S0 3・S1 3・S2 20件 → 3回目 S0 0・S1 0・S2 6件（重複を除く） → 最終 0件。実装者の自己確認で「問題なし」としていた所から、宙に浮いたクランクが見つかった。
+9. **最後に本体が全体を見て間引く。** 6区画がばらばらに植えた約 25,000 本の木のうち、回る軸や歯車に触れる 15 本・主カメラから時計の文字盤を隠す 3 本・建物を貫く 29 本だけを、組み立て後に計算で取り除いた。
 
 ## 9. 失敗と回避策
 | # | 失敗 | 原因 | 回避・対処 |
@@ -168,6 +189,32 @@ scripts/render_finals.sh 96 1150
 | 5 | 欄干が全景の手前に浮いた | 部品関数が柱を世界座標へ直接置くのに、局所座標で呼んでいた | 呼び出し側を修正し、全景で消えたことを確認 |
 | 6 | 滝が櫛の歯に見えた | 水筋の長さと始点がそろっていた | 始点と長さをばらつかせ、幕の裂け目を下半分だけにした |
 | 7 | 俯瞰で外周が空き地になった | 区画のすき間を誰も担当していなかった | 統合側に空き地専用の増幅器を作った |
+| 8 | 水車のクランクが軸なしで宙に浮いた（監査2回目で発見、1回目は評価者も見落とし） | 区画ごとに「組み立て→描画登録」と進むため、後の区画が延ばした軸が、先に登録済みの絵に反映されなかった。歯車検査は軸の数値だけを見ており、絵の側は見ていなかった | 登録済みの軸が後から延びたら、描いた実体と意味マップの両方を更新する。合計 26 本が直った |
+| 9 | 滝を何度直しても平たい短冊が残った | 共通の滝の上に、区画側が古い「水の筋」を重ねていた。直していた場所と見えている物が別だった | 区画を1つだけにして撮り、どのコードが出している形かを確かめてから直す |
+| 10 | 磨耗の光沢が全歯車で飽和した | 荷重 × すべり距離が区画間で2桁違うのに線形で割り当てた | 対数で配分（log10 で 2.3〜3.6 を 0〜1 に） |
+| 11 | 家どうしの軒の食い込みが中心距離の検査をすり抜けた | 向きの違う長方形を円で近似していた | 軒を含む四角形どうしの重なり判定（分離軸）に替えた |
+| 12 | 全区画の同時実行でメモリ不足 | 9人が 5 GB の場面を同時に組み立てた | 本体に順番待ちを入れた（全区画は同時2本、組み立ては1本ずつ） |
+| 13 | 道の上の花を消す後処理が、時計仕掛けの畑の花まで消した | 地面の塗り（砂利の濃さ）だけで「道の上」と判断したため、刈り跡の塗りに反応した。直すつもりの処理が別の場所を壊した | 評価者の撮り直しで見つけた。対象を「後から敷いた道の線から一定幅」に限り、833 株 → 13 株にした |
 
 ## 10. 強みと弱み・未検証
-（監査通過後に記入）
+**強み**
+- 1つの動力源から全ての歯車・水車・時計の針まで、計算した比と始動時刻でつながっている。形・磨耗・油・水の届き具合・花の開き・時計の時刻が同じ解から出る。
+- 遠景も実体の立体だけで埋めてあり、望遠で寄っても部品と人の営みが見える。背景だけの監査を最終確認まで最大7回くり返し、評価者3体とも指摘0件になった。
+- 規則と seed を変えると、動力の比と配置ごと別の庭園になり、同じ検査を通る。
+
+**弱み（分かっているもの）**
+- **着地の時点で、納品解像度の本番描画（8画角、96spp）は未実施。** `shots/preview/` は下見（10〜16spp、長辺 960〜1920）で、最後の小さな修正より前の版を含む。純白・純黒・R=G=B の画素数も、本番画像では未計測。
+- 主カメラからは運河の水面がほとんど見えない（花壇の陰になる）。運河の連続は中景・俯瞰・滝階段で読む形。
+- seed 1・2・4・5 では、運河上流の村で家が畑の石垣や小道に掛かる警告が1〜3件出る（既定の seed 0 は0件）。
+- 歯車の検査は輪郭どうしの幾何だけで、力・撓み・製造誤差・潤滑は計算していない。歯当たりの光沢は Archard の式の相対値で、絶対量の較正はしていない。
+- 水は Manning の式と体積の収支で解いた流量・水深・先端位置から形を作る。滝やしぶきの形は規則で作った近似で、流体計算ではない。
+- 円筒歯車は全て直歯。はすば歯車・ウォームは使っていない。かさ歯車の検査は背円錐の展開による近似。
+- 磨耗の光沢は、全景では色味の差として読める程度で、歯ごとの差は寄らないと分からない。
+- 主カメラから遠い外周の村と森は詳細度を落としてあり、俯瞰より近づくと粗い。
+- 姫の布と髪は形を計算して固定したもので、時刻に連動して動かない。
+
+**自己申告・未検証**
+- 三角形数・実体数・所要時間は、このプログラム自身の出力を書き写したもの。
+- 干渉検査の2系統はどちらも自作で、第三者の CAD・接触解析とは照合していない。
+- seed 1〜5 は検査の数値だけで、絵としての確認はしていない。
+- 監査の評価者は別の担当だが、同じ種類の AI であり、人による評価は受けていない。
