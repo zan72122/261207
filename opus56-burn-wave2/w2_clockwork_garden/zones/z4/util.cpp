@@ -25,4 +25,11 @@ static std::vector<vec3> occ;
 bool blocked(float x,float z,float r){for(auto&o:occ)if(sqr(o.x-x)+sqr(o.z-z)<sqr(r+o.y))return true;return false;}
 void block(float x,float z,float r){occ.push_back({x,r,z});}
 int lodAt(vec3 p){float d=length(p-vec3(EYE_X,EYE_Y,EYE_Z));return d<28?0:d<95?1:d<250?2:3;}
+// 段をまたいで伝う染み：面 (y1→y0, z, r>0 なら半径 r の柱) を上から順にたどる細い筋の束。縁は筋がまばらになって消える
+void seep(Bin&b,int dk,int lt,const std::vector<vec4>&face,float x,float w,float L,int sd){Rng g(sd*37+5);int N=std::max(5,(int)(w/.022f));float top=face[0].x;
+  for(int i=0;i<N;i++){float o=(i+g.f(.15f,.85f))/N-.5f,l=L*(1-1.2f*std::fabs(o))*g.f(.50f,1.f),ww=g.f(.006f,.015f),ph=g.f(0,6),am=g.f(.004f,.014f);if(l<.05f)continue;Mesh m;auto X=[&](float y){return x+o*w+am*std::sin((top-y)*5+ph);};auto W=[&](float y){float t=clampf((top-y)/l,0,1);return ww*(1-.75f*t*t);};
+    auto ring=[&](float y,float z,vec3 n){float c=X(y),h=W(y);for(int s:{-1,1}){m.P.push_back({c+s*h,y,z});m.N.push_back(n);m.UV.push_back({s*.5f+.5f,y});m.A.push_back(vec4(1,0,0,0));}};
+    auto Z=[&](const vec4&f,float y){if(f.w<=0)return f.z+.004f;float d=X(y)-x;return f.z+std::sqrt(std::max(.001f,f.w*f.w-d*d))+.005f;};float pz=0;bool first=true;
+    for(auto&f:face){if(top-f.x>l)break;float y0=std::max(f.y,top-l);uint32_t o0=(uint32_t)m.P.size();if(!first){ring(f.x+.004f,pz,{0,1,0});ring(f.x+.004f,Z(f,f.x),{0,1,0});}int K=std::max(1,(int)((f.x-y0)/.12f));for(int k=0;k<=K;k++){float y=f.x+(y0-f.x)*k/K;ring(y,Z(f,y),{0,0,1});}for(uint32_t a=o0;a+3<m.P.size();a+=2)m.quad(a+2,a+3,a+1,a);pz=Z(f,y0);first=false;}
+    b.add(g.f()<.3f?dk:lt,m);}}
 }
