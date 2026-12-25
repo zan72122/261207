@@ -76,7 +76,11 @@ if 'creatures' in what:
 if 'pano' in what:                                     # 遠景の絵：色と、投影の元からの距離（アルファ＝対数）。距離が立体と合う所だけに貼る
     for k in 'nsm':
         if not os.path.exists(f'{TMP}/pano_{k}.npz'): continue
-        z = load('pano_' + k); zz = z['z']; ok = z['ok'] & (zz > 1) & (np.abs(zz - 100.) > 1e-3); i = distance_transform_edt(~ok, return_distances=False, return_indices=True); C = z['c'].astype(np.float32)[tuple(i)]; dd = zz[tuple(i)]; A = np.clip(np.log(np.maximum(dd, 1.) / 15.) / np.log(100.), 0, 1); im = np.concatenate([np.clip(disp(C.reshape(-1, 3)).reshape(C.shape), 0, 1), (.3 + .7 * A)[..., None]], -1); f = f'{OUT}/pano_{k}.webp'; Image.fromarray((im * 255 + .5).astype(np.uint8), 'RGBA').save(f, 'WEBP', quality=int(os.environ.get('W2PQ', 84)), method=5, exact=True, alpha_quality=int(os.environ.get('W2PA', 70)))
+        z = load('pano_' + k); zz = z['z']; ok = z['ok'] & (zz > 1) & (np.abs(zz - 100.) > 1e-3); i = distance_transform_edt(~ok, return_distances=False, return_indices=True); C = z['c'].astype(np.float32)[tuple(i)]; dd = zz[tuple(i)]; A = np.clip(np.log(np.maximum(dd, 1.) / 15.) / np.log(100.), 0, 1)
+        from scipy.ndimage import maximum_filter, minimum_filter; ed = maximum_filter(dd, 3) / np.maximum(minimum_filter(dd, 3), 1e-3) > float(os.environ.get('W2PE', 1.3)); bd, bc = dd.copy(), C.copy()      # 手前の葉と奥の砂の境目：混ざった色・距離が「暗いふちどり」に見えるので、境目の 1 画素は貼らず、色は奥の側から借りる
+        for a_ in (-1, 0, 1):
+            for b_ in (-1, 0, 1): v = np.roll(dd, (a_, b_), (0, 1)); g = ed & (v > bd); bd[g] = v[g]; bc[g] = np.roll(C, (a_, b_), (0, 1))[g]
+        C = bc; A = np.where(ed, 0., A); print('境目', k, ed.mean().round(3)); im = np.concatenate([np.clip(disp(C.reshape(-1, 3)).reshape(C.shape), 0, 1), (.3 + .7 * A)[..., None]], -1); f = f'{OUT}/pano_{k}.webp'; Image.fromarray((im * 255 + .5).astype(np.uint8), 'RGBA').save(f, 'WEBP', quality=int(os.environ.get('W2PQ', 84)), method=5, exact=True, alpha_quality=int(os.environ.get('W2PA', 90)))
         put('pano_' + k, np.array([[0, -50, 0], [.01, -50, 0], [0, -50, .01]], np.float32), None, [[0, 1, 2]], uv=np.array([[0, 0], [1, 0], [0, 1.]]), tex=f'pano_{k}.webp', extra=dict(C=z['C'].tolist(), ang=z['ang'].tolist(), px=C.shape[1])); tick(t0, 'pano', k, os.path.getsize(f), ok.mean())
 if 'princess' in what:
     TX_ = {}

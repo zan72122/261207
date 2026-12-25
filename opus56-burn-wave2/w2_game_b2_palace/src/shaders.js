@@ -42,7 +42,7 @@ void main(){ vec4 w = modelMatrix*vec4(position,1.); float sw = _param.z; if(sw 
 const PANO = /* glsl */`
 #ifdef PANO
 uniform sampler2D pN; uniform sampler2D pS; uniform sampler2D pM; uniform vec3 cN; uniform vec3 cM; uniform vec4 aN; uniform vec4 aS; uniform vec4 aM;
-vec4 pan(sampler2D t, vec3 C, vec4 a, float s){ vec3 q = vW - C; float r = length(q); float az = s > 0. ? atan(q.x, -q.z) : atan(-q.x, q.z) + 3.14159265; vec2 u = vec2((az - a.x)/(a.y - a.x), (a.w - asin(clamp(q.y/r, -1., 1.)))/(a.w - a.z)); vec2 gx = dFdx(u)*.8, gy = dFdy(u)*.8; vec4 c = textureGrad(t, u, gx, gy); float z = 15.*exp((c.a - .3)/.7*4.60517); vec2 e = smoothstep(vec2(0.), vec2(.006), min(u, 1. - u)); return vec4(c.rgb*c.rgb, (1. - smoothstep(.07, .16, abs(z/r - 1.)))*e.x*e.y); }
+vec4 pan(sampler2D t, vec3 C, vec4 a, float s){ vec3 q = vW - C; float r = length(q); float az = s > 0. ? atan(q.x, -q.z) : atan(-q.x, q.z) + 3.14159265; vec2 u = vec2((az - a.x)/(a.y - a.x), (a.w - asin(clamp(q.y/r, -1., 1.)))/(a.w - a.z)); vec2 gx = dFdx(u)*.8, gy = dFdy(u)*.8; vec4 c = textureGrad(t, u, gx, gy); float z = 15.*exp((c.a - .3)/.7*4.60517); vec2 e = smoothstep(vec2(0.), vec2(.006), min(u, 1. - u)); float rl = abs(z/r - 1.), of = abs(z - r)*abs(dot(normalize(vN), q/r))/(.28 + .008*r)*.07; return vec4(c.rgb*c.rgb, (1. - smoothstep(.07, .16, min(rl, rl < .7 ? of : 1.)))*e.x*e.y); }      // of＝面に垂直なずれ：浅い角度で見る遠くの砂は、少しの高さの差で距離が大きくずれるため
 vec3 farCol(vec3 c){ vec4 m = pan(pM, cM, aM, 1.), n = pan(pN, cN, aN, 1.), s = pan(pS, cN, aS, -1.); vec4 q = n.a > s.a ? n : s; float k = step(distance(vW, cM)*1.3, distance(vW, cN)); vec4 a = mix(q, m, k), b = mix(m, q, k); return mix(mix(c, b.rgb, b.a), a.rgb, a.a); }
 #endif
 `;
