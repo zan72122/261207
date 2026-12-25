@@ -24,15 +24,15 @@ const hedgeSeg = (m, d, seed, H, W, flowers) => {
   // 芯は葉の陰の色。葉のすき間から見えても奥まって見える
   m.set({ mat: 'leaf', color: [0.41, 0.085, 139], ao: 0.78 }); m.grid(nu, nv, f, { flip: true }); for (const e of [-1, 1]) { m.grid(nv, d === 2 ? 4 : 2, cap(e), { flip: e < 0 }); m.grid(d === 2 ? 4 : 2, 1, (q, v) => V.lerp(cap(e)(0, q), cap(e)(1, q), v), { flip: e > 0 }); }
   m.grid(nu, 1, (u, v) => V.lerp(f(u, 0), f(u, 1), v), { flip: true });
-  // 断面に沿った長さで等間隔に点を取る（地面より下は飛ばす）
-  const T = []; let acc = 0, q0 = null; for (let i = 0; i <= 160; i++) { const v = i / 160, p = f(0.5, v); if (p[1] < -0.06) { q0 = null; continue; } if (q0) acc += Math.hypot(p[1] - q0[1], p[2] - q0[2]); q0 = p; T.push([acc, v]); } const at = (s) => { const t = s * acc; let i = 1; while (i < T.length - 1 && T[i][0] < t) i++; const [a, va] = T[i - 1], [b, vb] = T[i]; return lerp(va, vb, clamp((t - a) / (b - a || 1), 0, 1)); };
+  // 断面に沿った長さで等間隔に点を取る（斜面で裾がのぞく分だけ、地面より少し下まで）
+  const T = []; let acc = 0, q0 = null; for (let i = 0; i <= 160; i++) { const v = i / 160, p = f(0.5, v); if (p[1] < -0.36) { q0 = null; continue; } if (q0) acc += Math.hypot(p[1] - q0[1], p[2] - q0[2]); q0 = p; T.push([acc, v]); } const at = (s) => { const t = s * acc; let i = 1; while (i < T.length - 1 && T[i][0] < t) i++; const [a, va] = T[i - 1], [b, vb] = T[i]; return lerp(va, vb, clamp((t - a) / (b - a || 1), 0, 1)); };
   const nrm = (g, u, v, e) => { const p = g(u, v), a = V.sub(g(Math.min(1, u + e), v), g(Math.max(0, u - e), v)), b = V.sub(g(u, Math.min(1, v + e)), g(u, Math.max(0, v - e))), n = V.norm(V.cross(b, a)), o = V.sub(p, [clamp(p[0], -L / 2 + 0.3, L / 2 - 0.3), H * 0.45, 0]); return [p, V.dot(n, o) < 0 ? V.mul(n, -1) : n]; };
-  const len = d === 2 ? 0.215 : 0.44, fs = d === 2 ? 0.060 : 0.125, [NX, NS] = d === 2 ? [38, 36] : [18, 13];
+  const len = d === 2 ? 0.215 : 0.44, fs = d === 2 ? 0.060 : 0.125, [NX, NS] = d === 2 ? [37, 38] : [18, 14];
   for (let i = 0; i < NX; i++) for (let j = 0; j < NS; j++) { const [p, n] = nrm(f, (i + r()) / NX, at((j + r()) / NS), 0.012); leafOn(m, r, p, n, len * r.range(0.8, 1.15)); }
-  for (const e of [-1, 1]) for (let i = 0; i < (d === 2 ? 130 : 22); i++) { const v = at(r()), q = (1 - Math.sqrt(r())) * 0.97, p = cap(e)(v, q); leafOn(m, r, p, V.norm([e, 0.12 + (p[1] / H - 0.4) * 0.8 * (1 - q), (p[2] / W) * 1.2 * (1 - q)]), len * r.range(0.8, 1.15)); }
+  for (const e of [-1, 1]) for (let i = 0; i < (d === 2 ? 140 : 24); i++) { const v = at(r()), q = (1 - Math.sqrt(r())) * 0.97, p = cap(e)(v, q); leafOn(m, r, p, V.norm([e, 0.12 + (p[1] / H - 0.4) * 0.8 * (1 - q), (p[2] / W) * 1.2 * (1 - q)]), len * r.range(0.8, 1.15)); }
   // 花：天面に多く、脇と端にまばら
   const nf = flowers > 0.3 ? (d === 2 ? [205, 30, 9] : [44, 7, 3]) : d === 2 ? [8, 5, 1] : [2, 2, 0];
-  for (let i = 0; i < nf[0] + nf[1]; i++) { const top = i < nf[0], v = top ? at(r.range(0.29, 0.71)) : at(r() < 0.5 ? r.range(0.08, 0.30) : r.range(0.70, 0.92)), [p, n] = nrm(f, r(), v, 0.012); bloomOn(m, r, p, n, fs); }
+  for (let i = 0; i < nf[0] + nf[1]; i++) { const top = i < nf[0], v = top ? at(r.range(0.31, 0.69)) : at(r() < 0.5 ? r.range(0.14, 0.32) : r.range(0.68, 0.86)), [p, n] = nrm(f, r(), v, 0.012); bloomOn(m, r, p, n, fs); }
   for (const e of [-1, 1]) for (let i = 0; i < nf[2]; i++) { const p = cap(e)(at(r.range(0.2, 0.8)), 0.1 + r() * 0.6); bloomOn(m, r, p, [e, 0, 0], fs); }
   m.set({ tint: 0, sway: 0, ao: 1 });
 };

@@ -29,7 +29,7 @@ export function layout(c) {
   // 坂道は横方向を平らに均す（丘の頂の近くは触らない）
   for (const [p, w] of [[HILL_PATH, 1.3], [RIM_PATH, 1.4], [VALE_PATH.slice(0, 4), 1.2], [EAST_PATH, 1.2]]) for (const [x, z] of along(p, 1.8)) if (Math.hypot(x, z) > 30) c.flat(x, z, w, w + 2.2);
   // 道
-  c.road(HILL_PATH, 2.7); c.road(RIM_PATH, 2.0); c.road(VALE_PATH, 1.8); c.road(EAST_PATH, 1.9); c.road(WEST_LANE, 2.4); c.road(LONG_LANE, 2.1); c.road(MID_LANE, 1.9); c.road(WOOD_PATH, 1.4); c.road(RIM3_PATH, 1.4); c.road(CART_PATH, 1.0); for (const [x, z] of [[-3.1, 4.6], [-6.2, 3.0], [-6.5, 0.4]]) c.flat(SHED[0] + x * Math.cos(SHED_YAW) + z * Math.sin(SHED_YAW), SHED[1] - x * Math.sin(SHED_YAW) + z * Math.cos(SHED_YAW), 2.8, 4.6, { y: 18.0 });
+  c.road(HILL_PATH, 2.7); c.road(RIM_PATH, 2.0); c.road(VALE_PATH, 1.8); c.road(EAST_PATH, 1.9); c.road(WEST_LANE, 2.4); c.road(LONG_LANE, 2.1); c.road(MID_LANE, 1.9); c.road(WOOD_PATH, 1.4); c.road(RIM3_PATH, 1.4); c.road(CART_PATH, 1.2); c.clearRound(-60.2, -95.9, 2.4); for (const [x, z] of [[-3.1, 4.6], [-6.2, 3.0], [-6.5, 0.4]]) c.flat(SHED[0] + x * Math.cos(SHED_YAW) + z * Math.sin(SHED_YAW), SHED[1] - x * Math.sin(SHED_YAW) + z * Math.cos(SHED_YAW), 2.8, 4.6, { y: 18.0 });
   c.road([[-77.5, -112.5], [-81.5, -114.6]], 1.5); c.clear(-83.2, -115.2, 7, 2.2, COT_YAW); c.road([[-152.3, -87], [-160.5, -84.3], [-167.6, -83.4]], 1.6); c.road([[-216, -141], [-221, -150], [-225.6, -156.4]], 1.3); c.clearRound(-225.8, -156.8, 2.4); c.clearRound(-167.8, -83.4, 2.2); c.road([[-187, -104], [-178, -100], [-172, -96]], 0.7);
   // 空き地
   c.clearRound(...TREE, 6.2); c.clear(-91.5, -90, 15, 11, SHED_YAW); c.clearRound(...SHRINE, 3.4); c.clearRound(...WOODS, 4.2); c.clearRound(...POND, 6.4); c.clear(-187, -105, 5, 3, 0.2); c.clearRound(-16, -69.5, 2);
@@ -42,5 +42,5 @@ export function layout(c) {
   P(quad(r, -147.2, -143, -104, -76, 0.6), [2, 1], 1.7, 0.06); P(quad(r, -142.8, -112, -134, -112), [4, 8], 1.6, 1.4);
   P(quad(r, -251.4, -214, -99, -70), [14, 6], 1.7, 0.5); P(quad(r, -251.4, -214, -131, -102), [3], 2.0, 1.2);
   P(quad(r, -211, -156, -166, -144), [5, 13], 1.7, 1.45); P(quad(r, -206, -168, -192, -169), [10, 9], 1.9, 0.2); P(quad(r, -208, -165, -223, -195), [3, 7], 1.8, 1.3); P(quad(r, -257, -240, -188, -142), [1], 1.8, 0.05); P(quad(r, -257, -212, -223, -192), [12, 5], 1.8, 0.8);
-  P(quad(r, -50, -28, -178, -148), [6, 14], 1.6, 0.25); P(quad(r, -25, -7, -172, -146), [8, 1], 1.7, 1.2); P(quad(r, -56, -33, -219, -184), [3, 11], 1.7, 1.4); P(quad(r, -30, -7, -217, -178), [5, 12], 1.7, 0.1); P(quad(r, -142, -114, -161, -147), [7], 1.6, 1.5);
+  P(quad(r, -50, -28, -178, -148), [6, 14], 1.6, 0.25); P(quad(r, -25, -7, -172, -146), [8, 1], 1.7, 1.2); P(quad(r, -56, -33, -219, -184), [3, 11], 1.7, 1.4); P(quad(r, -30, -7, -217, -181.5), [5, 12], 1.7, 0.1); P(quad(r, -142, -114, -161, -147), [7], 1.6, 1.5);
 }

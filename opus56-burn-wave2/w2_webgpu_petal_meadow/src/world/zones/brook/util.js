@@ -46,3 +46,9 @@ export function boulder(m, R, su, sv, seed = 1, p = 7) {
   // 頂点の法線に面の法線を混ぜる（粗い段ほど強く）。輪郭の三角形が裏向きに塗られるのを防ぐ
   const ao = m.ao, mix = clamp(3.2 / su, 0.12, 0.6); for (let j = 0; j < sv; j++) for (let i = 0; i < su; i++) { const a = j * (su + 1) + i, q = [K[a], K[a + su + 1], K[a + su + 2], K[a + 1]], fn = V.norm(V.cross(V.sub(q[2][0], q[0][0]), V.sub(q[3][0], q[1][0]))), k = q.map(([P, N, o]) => { m.ao = o; return m.v(P, V.norm(V.add(V.mul(N, 1 - mix), V.mul(fn, mix)))); }); if (j < sv - 1) m.t(k[0], k[1], k[2]); if (j > 0) m.t(k[0], k[2], k[3]); } m.ao = ao;
 }
+// 葉を面に沿わせて貼る（芯を覆う）。surf() は [位置, 外向きの法線] を返す。上ほど明るく花が多い。花は tintA
+export function clad(m, r, n, s, surf, d, { fr = 0.2, top = 0.8, sway = 0.1 } = {}) {
+  for (let i = 0; i < n; i++) { const [p, N] = surf(), h = clamp(p[1] / top, 0, 1), f = r() < fr * (0.45 + 0.75 * h), t = [r() - 0.5, r() - 0.35, r() - 0.5], dir = V.norm(V.add(V.mul(N, 0.32), V.norm(V.sub(t, V.mul(N, V.dot(t, N)))))); m.set(f ? { mat: 'petal', color: [0.88 + r() * 0.1, 0.03, 0], tint: 1, ao: 1, sway } : { mat: 'leaf', color: [0.50 + r() * 0.12 + h * 0.08, 0.115, 124 + r() * 16], tint: 0, ao: 0.66 + 0.34 * h, sway });
+    if (f && d === 2) m.in(...V.mad(p, N, 0.02), { quat: Q.fromTo([0, 1, 0], V.norm(V.add(N, V.mul(t, 0.5)))) }, () => m.flower(s * 0.62, { n: 5, seg: 1, cup: 0.3, wid: 1.05, core: 0 })); else m.in(...V.mad(p, dir, -s * 0.4), { quat: Q.look(dir, N) }, () => m.leaf(s, s * (f ? 0.95 : 0.70), { seg: 1, bend: 0.25 })); }
+  m.set({ tint: 0, ao: 1, sway: 0 });
+}
