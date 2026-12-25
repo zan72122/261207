@@ -7,13 +7,13 @@ export const U = {
   tState: { value: null }, tMot: { value: null }, tSky: { value: null }, tRefD: { value: null }, tRefL: { value: null }, tFarD: { value: null }, tFarL: { value: null }, tStL: { value: null }, tStN: { value: null },
   uAmb: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.4, .4, .5)) }, uSun: { value: SUN }, uSunC: { value: lightcol(.085, 64, 2.02) }, uLampC: { value: new THREE.Vector3(1.654, .877, .294) },
   uWv: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uWvC: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uMg: { value: new THREE.Vector4(0, 0, 0, 0) }, uMgC: { value: new THREE.Vector3(1, .5, .5) }, uHold: { value: 0 },
-  uSh: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uShO: { value: [new THREE.Vector4(1, 0, 1, 0), new THREE.Vector4(1, 0, 1, 0)] }, uAur: { value: new THREE.Vector4(0, 0, 1, 0) }, uSp: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uSh: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uShO: { value: [new THREE.Vector4(1, 0, 1, 0), new THREE.Vector4(1, 0, 1, 0)] }, uStar: { value: new THREE.Vector4(0, 0, 1, 0) }, uSp: { value: new THREE.Vector4(0, 0, 0, 0) },
   uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) }
 };
 const v3 = c => `vec3(${c.x.toFixed(5)},${c.y.toFixed(5)},${c.z.toFixed(5)})`;
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uP,uDay,uSunK,uFest; uniform vec3 uSkyT,uSun,uSunC,uLampC,uAmb[6]; uniform sampler2D tState,tMot,tSky,tRefD,tRefL,tFarD,tFarL,tStL,tStN; uniform vec4 uHero;uniform vec4 uWv[2],uMg;uniform vec3 uWvC[2],uMgC;uniform float uHold;uniform vec4 uSh[2],uShO[2],uAur,uSp;
+uniform float uTime,uP,uDay,uSunK,uFest; uniform vec3 uSkyT,uSun,uSunC,uLampC,uAmb[6]; uniform sampler2D tState,tMot,tSky,tRefD,tRefL,tFarD,tFarL,tStL,tStN; uniform vec4 uHero;uniform vec4 uWv[2],uMg;uniform vec3 uWvC[2],uMgC;uniform float uHold;uniform vec4 uSh[2],uShO[2],uStar,uSp;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);} vec3 dec(vec3 c,float s){return pow(c,vec3(2.2))*s;}
 float hash1(float n){return fract(sin(n*127.1)*43758.5453);} float hash2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -112,10 +112,9 @@ export const farMat = () => mat({
 export const skyMat = () => mat({
   vs: `out vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww*vec4(1.,1.,.999999,1.);}`,
   fs: /* glsl */`in vec3 vD;void main(){vec3 d=normalize(vD);float v=(90.-asin(clamp(d.y,-1.,1.))*180./PI)/95.;float u=atan(d.x,-d.z)/(2.*PI);vec2 uv=vec2(u,clamp(v,.001,.995));vec2 gx=dFdx(uv),gy=dFdy(uv);if(abs(gx.x)>.4)gx.x=0.;if(abs(gy.x)>.4)gy.x=0.;vec3 c=dec(textureGrad(tSky,uv,gx,gy).rgb,2.5);float lm=dot(c,vec3(.2126,.7152,.0722));c*=uSkyT;
- // a faint natural aurora over the dark mountains (idea 9): uAur = strength, middle, half width, its own time
- if(uAur.x>.003&&d.y>.05){float el=asin(d.y),az=u*2.*PI,w=mod(az-uAur.y+PI,2.*PI)-PI;for(int i=0;i<2;i++){float f=float(i),T=uAur.w,b=.21+.10*f+.055*sin(az*1.6+f*2.4+T*.05)+.025*sin(az*4.1-T*.07+f),h=el-b,q=az+.05*sin(az*7.+T*.11+f*3.);float r=.55*vnoise(vec2(q*17.+f*31.,T*.13))+.30*vnoise(vec2(q*49.,T*.21+f*7.))+.15*vnoise(vec2(q*120.,T*.3));float a=smoothstep(-.035,.035,h)*exp(-max(h,0.)*mix(11.,4.2,r))*(.22+.95*r*r)*exp(-w*w/(uAur.z*uAur.z));c+=mix(${C(.70, .075, 168)},${C(.58, .080, 305)},smoothstep(.0,.26,h))*a*uAur.x*(1.-.45*f);}}
- // stars show while it is dusk
- {vec3 q=d*230.;vec3 g=floor(q);float h=hash3(g);if(h>.9905&&d.y>.05){vec3 p=g+.5+.3*(vec3(hash3(g+1.),hash3(g+2.),hash3(g+3.))-.5);float r=length(q-p);c+=vec3(.95,.97,1.1)*smoothstep(.34,.05,r)*(.35+.65*hash3(g+9.))*(1.-.9*uDay)*(.7+.3*sin(uTime*(1.+3.*hash3(g+4.))+h*700.))*smoothstep(1.2,.3,lm*(.4+uDay))*.8;}}
+ // stars show while it is dusk; uStar = where a finger wakes them (idea 9): azimuth, height, how wide, how much
+ float wk=0.;if(uStar.w>.003){float az=mod(u*2.*PI-uStar.x+PI,2.*PI)-PI,e=asin(d.y)-uStar.y;wk=uStar.w*exp(-(az*az+e*e)/(uStar.z*uStar.z));}
+ {vec3 q=d*230.;vec3 g=floor(q);float h=hash3(g);if(h>.9905-.010*wk&&d.y>.05){vec3 p=g+.5+.3*(vec3(hash3(g+1.),hash3(g+2.),hash3(g+3.))-.5);float r=length(q-p);c+=vec3(.95,.97,1.1)*smoothstep(.34+.05*wk,.05,r)*smoothstep(.9905-.010*wk-.0004,.9905-.010*wk+.0012,h)*(1.+1.6*wk*(.5+.5*sin(uTime*(2.+3.*hash3(g+7.))+h*900.)))*(.35+.65*hash3(g+9.))*(1.-.9*uDay)*(.7+.3*sin(uTime*(1.+3.*hash3(g+4.))+h*700.))*smoothstep(1.2,.3,lm*(.4+uDay))*.8;}}
  float cs=dot(d,uSun);c+=uSunC*uSunK*(smoothstep(.99945,.99965,cs)*22.+.35*pow(max(0.,cs),500.)+.08*pow(max(0.,cs),40.));
  {vec3 md=normalize(vec3(.70,.372,-1.));float g=acos(clamp(dot(d,md),-1.,1.))*180./PI;if(g<4.){vec3 uu=normalize(cross(vec3(0.,1.,0.),md)),vv=cross(md,uu);vec2 p=vec2(dot(d,uu),dot(d,vv))/sin(.95*PI/180.);float r=length(p);float mr=vnoise(p*2.1+4.)*.6+vnoise(p*5.+1.)*.4;vec3 m=mix(vec3(.93,.87,.74),vec3(.60,.56,.50),smoothstep(.35,.75,mr))*(1.5-.5*uDay)*(.86+.14*sqrt(max(0.,1.-r*r)));c=mix(c,m,smoothstep(1.03,.97,r)*(1.-.35*uDay));c+=vec3(.9,.8,.62)*.12*exp(-max(0.,g-.95)*1.4)*(1.-.5*uDay)*step(.97,r);}}
  oC=vec4(c,1.);}`, opts: { side: THREE.BackSide, depthWrite: false }

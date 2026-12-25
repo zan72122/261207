@@ -4,16 +4,16 @@ import { mat, U, consts } from './glsl.js';
 import { inst, S, SPIRAL } from './fx.js';
 import { oklch } from './color.js';
 const C = (l, c, h) => consts.v3(oklch(l, c, h)), V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-export const MOTES = 200, CRYSTALS = 150, SUCK = 2.3, BEAT = .28, REL = SUCK + BEAT, BUSY = REL + 3.0, SNOW0 = REL + .7, SNOW1 = REL + 4.0; // seconds after the touch; MOTES and CRYSTALS are the upper limits of what is ever drawn
+export const MOTES = 260, CRYSTALS = 150, SUCK = 2.3, BEAT = .28, REL = SUCK + BEAT, BUSY = REL + 3.0, SNOW0 = REL + .7, SNOW1 = REL + 4.0; // seconds after the touch; MOTES and CRYSTALS are the upper limits of what is ever drawn
 const M = { uM: { value: new V3() }, uIn: { value: 0 }, uOut: { value: -1 } };
 const K = { uC: { value: new V3() }, uF: { value: new THREE.Vector2(0, -1) }, uG: { value: 0 }, uAway: { value: new V3() }, uT0: { value: 0 }, uGone: { value: 0 } };
 function motes() { // a little gold dust in the whirl; let go, it drifts out over the snow and sinks
   const g = inst(new THREE.OctahedronGeometry(1, 0), MOTES, { seed: 4 }), a = g.attributes.seed.array; for (let i = 0; i < a.length; i++) a[i] = Math.random();
   return new THREE.Mesh(g, mat({ vs: /* glsl */`in vec4 seed;uniform vec3 uM;uniform float uIn,uOut;out vec3 vC;` + SPIRAL + /* glsl */`
 void main(){vec3 p;float s=0.;vC=vec3(0.);float an=seed.z*6.2832;
- if(uOut<0.){float t=(uIn-seed.x*.56)/.42;if(t>0.&&t<1.){float r=1.2+6.*seed.y*seed.y;vec3 q=vec3(cos(an)*r,(seed.w<.6?.04:seed.w*2.6)-uM.y,sin(an)*r);p=uM+spiral(q,t,.1+1.1*fract(seed.z*7.),normalize(uM.xz-cameraPosition.xz));s=(.004+.004*seed.w)*smoothstep(0.,.12,t)*(1.-smoothstep(.93,1.,t));vC=${C(.86, .09, 78)}*(.7+.6*t);}}
- else{float L=1.6+1.4*seed.x,k=uOut/L;if(k<1.){float r=(.7+4.6*seed.y)*(1.-exp(-uOut*1.3)),a=an+.4*(1.-exp(-uOut*1.2));p=uM+vec3(cos(a)*r,(.15+.7*seed.w)*(1.-exp(-uOut*2.))-.11*uOut*uOut+.04*sin(uOut*3.+an*9.),sin(a)*r);p.y=max(p.y,uM.y-.66);s=(.005+.006*seed.z)*smoothstep(0.,.10,uOut)*(1.-smoothstep(.45,1.,k));float tw=.5+.5*sin(uOut*(5.+4.*seed.x)+an*7.);vC=${C(.87, .10, 78)}*(.7+.9*tw*tw);}}
- if(s<=0.){gl_Position=vec4(0.,0.,-9.,1.);return;}s*=smoothstep(.35,1.2,distance(p,cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(p+position*s,1.);}`, fs: `in vec3 vC;void main(){oC=vec4(vC,1.);}`, uniforms: M }));
+ if(uOut<0.){float t=(uIn-seed.x*.56)/.42;if(t>0.&&t<1.){float r=1.2+6.*seed.y*seed.y;vec3 q=vec3(cos(an)*r,(seed.w<.6?.04:seed.w*2.6)-uM.y,sin(an)*r);p=uM+spiral(q,t,.1+1.1*fract(seed.z*7.),normalize(uM.xz-cameraPosition.xz));s=(.0065+.006*seed.w)*smoothstep(0.,.12,t)*(1.-smoothstep(.93,1.,t));vC=${C(.86, .09, 78)}*(.7+.6*t);}}
+ else{float L=1.6+1.4*seed.x,k=uOut/L;if(k<1.){float r=(.7+4.6*seed.y)*(1.-exp(-uOut*1.3)),a=an+.4*(1.-exp(-uOut*1.2));p=uM+vec3(cos(a)*r,(.15+.7*seed.w)*(1.-exp(-uOut*2.))-.11*uOut*uOut+.04*sin(uOut*3.+an*9.),sin(a)*r);p.y=max(p.y,uM.y-.66);s=(.0075+.007*seed.z)*smoothstep(0.,.10,uOut)*(1.-smoothstep(.45,1.,k));float tw=.5+.5*sin(uOut*(5.+4.*seed.x)+an*7.);vC=${C(.87, .10, 78)}*(.7+.9*tw*tw);}}
+ if(s<=0.){gl_Position=vec4(0.,0.,-9.,1.);return;}s*=min(1.,distance(p,cameraPosition)*.22)*smoothstep(.35,1.2,distance(p,cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(p+position*s,1.);}`, fs: `in vec3 vC;void main(){oC=vec4(vC,1.);}`, uniforms: M }));
 }
 function crystalGeo() { // one snow crystal: six arms with two twigs each, 120 triangles
   const pos = [], idx = []; const bar = (cx, cy, dx, dy, l, w, t) => { const n = pos.length / 3, L = Math.hypot(dx, dy); dx /= L; dy /= L; for (const [a, b, c] of [[l, 0, 0], [-l, 0, 0], [0, w, 0], [0, -w, 0], [0, 0, t], [0, 0, -t]]) pos.push(cx + dx * a - dy * b, cy + dy * a + dx * b, c); for (const [a, b, c] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) idx.push(n + a, n + b, n + c); };
