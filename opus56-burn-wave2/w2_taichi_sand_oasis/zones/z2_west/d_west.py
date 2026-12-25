@@ -8,16 +8,17 @@ _c, _a = (np.array(SHOTS['aerial'][k], float) for k in ('pos', 'at')); _f = (_a 
 def aer(x, y): v = np.array([x, y, H(x, y)]) - _c; d = v @ _f; return .5 + v @ _r / d / _t / 2, .5 - v @ _u / d / (_t * 2 / 1.5)  # 俯瞰の画面の中の位置（左上が 0,0）
 # ---------------------------------------------------------------- 道: らくだの列は一筋に歩かず、幾筋にも分かれてまた寄る
 RD = spline([(-196, 33), (-176, 27), (-152, 28), (-131, 33), (-113, 46), (-102, 61), (-93, 72), (CX - 8, CY - 3)], 160); RS = Q.arclen(RD); at = lambda s: np.array([np.interp(s, RS, RD[:, j]) for j in (0, 1)]); hd = lambda s: (lambda v: v / np.linalg.norm(v))(at(s + 1) - at(s - 1)); side = lambda s, o: at(s) + o * np.array([-hd(s)[1], hd(s)[0]])
-trail(RD, 'camel', 4.4, 1., lanes=6)
-for s0, s1, o, w, s_ in ((4, 62, 5.2, 1.9, .9), (30, 92, -5.6, 1.9, .9), (70, 118, 4.2, 1.7, .8)): S = np.linspace(s0, s1, 24); trail(np.array([side(s, o * math.sin(math.pi * (s - s0) / (s1 - s0)) ** .8) for s in S]), 'camel', w, s_, lanes=2)
-trail(np.array([side(s, 3.1 + .5 * math.sin(s * .21)) for s in np.arange(2, 120, 2.)]), 'foot', 1., .45)  # 引き手の足跡
+trail(RD, 'camel', 7.0, 1., lanes=9)
+for s0, s1, o in ((3, 66, 9.), (12, 50, 12.2), (30, 96, -9.2), (46, 84, -12.), (72, 118, 8.6)): S = np.linspace(s0, s1, 24); trail(np.array([side(s, o + math.copysign(1.6, o) * math.sin(math.pi * (s - s0) / (s1 - s0)) + .4 * math.sin(s * .31)) for s in S]), 'camel', 1.5, .6)  # 列を外れた一頭ずつの足跡。踏み荒れていない砂の上で一つずつ読める（本筋と重ねない）
 # 道しるべの立石: 道の両脇に互い違い。傾き、砂に埋まり、倒れた物もある
 WS = [P(f'waystone{k}', Q.waystone(k, (2.3, 1.9, 2.7, 1.5)[k]), 'prop') for k in range(4)]; nw = 0
 for k, s in enumerate(np.arange(6., RS[-1] - 34, 12.5)):
-    p = side(s + r.uniform(-1.5, 1.5), (4.6 if k % 2 else -4.9) + r.uniform(-.5, .5)); fall = k in (3, 7)
+    p = side(s + r.uniform(-1.5, 1.5), (5.9 if k % 2 else -6.0) + r.uniform(-.4, .6)); fall = k in (3, 7)
     if TR.shore(*p) < 4: continue
     Z.put(WS[k % 4], *p, sink=.15 if not fall else -.18, rot=(82, 0, r.uniform(0, 360)) if fall else (r.uniform(-9, 9), r.uniform(-11, 11), r.uniform(0, 360)), scale=r.uniform(1.25, 1.6)); dune(p[0] - 1.3, p[1] - .4, 4.6, 3.0, r.uniform(.40, .62)); nw += 1
-Z.mark('mid', 'b/西の道の道しるべの列', *side(56, 4.6), None, 9, f'立石{nw}本'); Z.mark('trace', 'b/道しるべの風下の吹きだまり', *side(43.5, 4.6), None, 4)
+for _ in range(330):  # 蹄にはじかれて道の縁へ寄った石
+    s = r.uniform(2, RS[-1] - 26); p = side(s, (1 if r.random() < .5 else -1) * abs(r.normal(4.6, .8))); TR.shore(*p) > 4 and Z.put(STONE[int(r.integers(2)) * 2 if r.random() < .75 else 1], *p, yaw=r.uniform(0, 360), scale=.45 + 1.1 * r.random() ** 3, sink=.05)
+Z.mark('mid', 'b/西の道の道しるべの列', *side(56, 5.9), None, 9, f'立石{nw}本'); Z.mark('trace', 'b/道しるべの風下の吹きだまり', *side(43.5, 5.9), None, 4)
 # ---------------------------------------------------------------- 石囲いの古井戸（俯瞰の左下、道の南）
 inside = lambda x, y, a, b, c, d: (lambda q: a < q[0] < b and c < q[1] < d)(aer(x, y)); away = lambda x, y: float(np.hypot(RD[:, 0] - x, RD[:, 1] - y).min())
 WX2, WY2 = pick(1200, (-140, 58, -106, 98), lambda x, y: -14 * tilt(x, y, 6) - .01 * abs(away(x, y) - 22), lambda x, y: inside(x, y, .15, .31, .68, .85) and away(x, y) > 14 and TR.shore(x, y) > 14); yw = face(WX2, WY2, *RD[int(np.hypot(RD[:, 0] - WX2, RD[:, 1] - WY2).argmin())]); fw = loc(WX2, WY2, yw); th = np.linspace(-math.pi / 2 + .24, 1.5 * math.pi - .24, 90)
@@ -44,7 +45,7 @@ for k, (u, v) in enumerate(((-6.4, 2.6), (-7.0, -1.8), (-4.4, -5.8), (.2, -7.4),
 put('cargo0', *fr(-4.0, 6.2), yr + 12, foot=.7); put('cargo1', *fr(4.2, 6.0), yr - 14, foot=.7); [small('b', '道中の荷の鞍', ('saddle', 'saddle2')[k % 2], *fr(-3.2 + 1.6 * k, -4.1 + .5 * (k % 2)), r.uniform(0, 360)) for k in range(4)]; small('b', '道中の水壺', POT[1], *fr(-2.9, 1.0)); small('b', '道中の籠', BASK[0], *fr(2.6, .6)); put('hay', *fr(3.2, -.9)); [put(FLAG[k], *fr(u, 6.6), 196) for k, u in ((0, -2.2), (1, 2.3))]
 Z.block(RX, RY, 9); Z.mark('mid', 'b/西の道で休む隊商', RX, RY, None, 9, 'らくだ7頭と日よけ'); # もう一筋の道: 西の尾根から、休む隊商と古井戸をたどって野営の道へ合わさる
 w_ = np.array([WX2 - RX, WY2 - RY]) / math.hypot(WX2 - RX, WY2 - RY); q_ = np.array([w_[1], -w_[0]]); e = np.array([RX, RY]) + q_ * 11.5; g_ = np.array(gate) + (np.array(gate) - [WX2, WY2]) / 6.4 * 3.; jn = RD[int(np.hypot(RD[:, 0] + 101, RD[:, 1] - 62).argmin())]
-R2 = spline([(RX - 88, RY + 9), (RX - 48, RY - 3), e - w_ * 17 + [0, 1.], e, .5 * (e + g_) + q_ * 3, g_, .45 * g_ + .55 * jn + [1.5, 1.5], jn], 120); trail(R2, 'camel', 3.8, 1., lanes=5); trail([e - w_ * 5, fr(1, -4.6), e + w_ * 6], 'many', 2.4, 1.); trail([g_ - w_ * 5, gate, fw(1.4, -3.4)], 'many', 2.2, 1.); trail(spline([gate, .5 * (np.array(gate) + RD[int(np.hypot(RD[:, 0] + 122, RD[:, 1] - 39).argmin())]) + [-3, 0], RD[int(np.hypot(RD[:, 0] + 122, RD[:, 1] - 39).argmin())]], 24), 'many', 1.9, .9)
+R2 = spline([(RX - 88, RY + 9), (RX - 48, RY - 3), e - w_ * 17 + [0, 1.], e, .5 * (e + g_) + q_ * 3, g_, .45 * g_ + .55 * jn + [1.5, 1.5], jn], 120); trail(R2, 'camel', 5.2, 1., lanes=7); trail([e - w_ * 5, fr(1, -4.6), e + w_ * 6], 'many', 2.4, 1.); trail([g_ - w_ * 5, gate, fw(1.4, -3.4)], 'many', 2.2, 1.); trail(spline([gate, .5 * (np.array(gate) + RD[int(np.hypot(RD[:, 0] + 122, RD[:, 1] - 39).argmin())]) + [-3, 0], RD[int(np.hypot(RD[:, 0] + 122, RD[:, 1] - 39).argmin())]], 24), 'many', 1.9, .9)
 S2 = Q.arclen(R2)
 for k, s in enumerate((9, 24, S2[-1] * .56, S2[-1] * .82)): p = np.array([np.interp(s, S2, R2[:, j]) for j in (0, 1)]); v = np.array([np.interp(s + 1, S2, R2[:, j]) for j in (0, 1)]) - p; p = p + np.array([-v[1], v[0]]) / np.linalg.norm(v) * (-4.4 if k % 2 else 4.4); (abs(p[0] - WX2) + abs(p[1] - WY2) > 11 and TR.shore(*p) > 5) and (Z.put(WS[(k + 2) % 4], *p, sink=.15, rot=(r.uniform(-9, 9), r.uniform(-11, 11), r.uniform(0, 360)), scale=r.uniform(1.25, 1.6)), dune(p[0] - 1.3, p[1] - .4, 4.6, 3.0, r.uniform(.4, .6)))
 Z.scatter(GRASS, 260, (-196, 8, -100, 124), density=lambda x, y: (np.sin(x * .13 + 1) * np.cos(y * .15) > .45) * .9, shore=(6, 1e9), slope=(0, 17), scale=(.6, 1.2)); Z.scatter(STONE, 200, (-196, 8, -100, 124), scale=(.2, 1.1), sink=.06, density=lambda x, y: (np.sin(x * .1 + 2) * np.cos(y * .12) > .1) * .9)

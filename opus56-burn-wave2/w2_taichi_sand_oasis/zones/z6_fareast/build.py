@@ -103,7 +103,11 @@ ring('boat', '砂に上がった小舟', 3, 18, 60, foot=2.8, kind='mid', nd=2, 
 for k, (L, m_) in enumerate(((3.4, 'wood_pale'), (2.6, 'wood'), (3.0, 'wood_dark'))): P(f'plank{k}', jitter(slab(np.stack([np.stack([np.full(3, x), np.array([-.2, 0, .2]) * (1 - .25 * (abs(x) > L * .45)), np.full(3, .05 * abs(x / L) ** 2 * 4)], -1) for x in np.linspace(-L / 2, L / 2, 7)]), .08, m_), .02, 1.2, k), 'prop')
 def lay(name, x, y, yaw, L, z=surf, sink=.0, s=1.):
     """長い物を砂の傾きに沿わせて寝かせる"""
-    a = math.radians(yaw); c, q = math.cos(a), math.sin(a); e = L / 2; h = [float(z(x + c * e, y + q * e)), float(z(x - c * e, y - q * e)), float(z(x - q * .3, y + c * .3)), float(z(x + q * .3, y - c * .3))]; Z.put(name, x, y, z=max((h[0] + h[1]) / 2, float(z(x, y))) + .03 - sink, rot=(math.degrees(math.atan2(h[2] - h[3], .6)), -math.degrees(math.atan2(h[0] - h[1], L)), yaw), scale=s, tint=hue())
+    g = np.random.default_rng(int(abs(x * 53 + y * 17) * 10) % 99991); u = np.array([(a, b) for a in np.linspace(-L / 2, L / 2, 7) for b in (-.2, .2)]); best = None
+    for i in range(40):  # 砂の面が平らで、端が浮かない向きと場所を選ぶ
+        X, Y, yw = (x, y, yaw) if i == 0 else (x + g.normal(0, .8), y + g.normal(0, .8), g.uniform(0, 360)); h = Z.h(*np.add((X, Y), np.stack(rotv(u[:, 0], u[:, 1], yw), -1)).T); c, *_ = np.linalg.lstsq(np.c_[np.ones(len(u)), u], h, rcond=None); e = float(np.abs(np.c_[np.ones(len(u)), u] @ c - h).max())
+        if best is None or e < best[0]: best = (e, X, Y, yw, c)
+    e, x, y, yaw, c = best; Z.put(name, x, y, z=float(c[0]) + .01 - sink, rot=(math.degrees(math.atan(c[2])), -math.degrees(math.atan(c[1])), yaw), scale=s, tint=hue())
 for _ in range(2000):  # 落ちた船板: 3〜4枚ずつ散らばる
     if sum(q['name'].startswith('a/落ちた船板') for q in Z.quota) >= 5: break
     a, d = r.uniform(0, 6.28), r.uniform(9.5, 28); x, y = np.add((sx, sy), rotv(d * math.cos(a) * 1.25, d * math.sin(a), syaw))

@@ -104,7 +104,7 @@ def cascade(w, run, rise, n=5, water=False):
         g = np.random.default_rng(90 + i); IN = [(x * .88, a) for x, a in LY[i - 1]] if i else LY[0]; y0 = yb - .55 if i else yb - .1
         for x, a in LY[i]: # 敷石の上の薄い流れ: 着水点から次の落ち口へ寄る
             x0 = min(IN, key=lambda k: abs(k[0] - x))[0]; t = np.linspace(0, 1, 9); c = np.stack([x0 + (x - x0) * t ** 1.4 + .16 * np.sin(t * 7 + i + x * 3) * np.sin(PI * t), y0 + (yf - .12 - y0) * t, 0 * t + z + .455], -1); o.append(ribbon(c, a * (1.15 + .5 * np.sin(t * 8 + x * 5) * np.sin(PI * t)) + .03, 0 * t + .02, 'pool', .25))
-        if i: o.append(dabs([(x + g.normal(0, a + .10), yb - .62 + g.normal(0, .20), z + .43 + abs(g.normal(0, .12))) for x, a in IN for _ in range(2 + int(a * 12))], .13, 7 + i)) # 着水点の泡
+        if i: o.append(dabs([(x + g.normal(0, a + .10), yb - .62 + g.normal(0, .20), z + .43 + abs(g.normal(0, .16))) for x, a in IN for _ in range(3 + int(a * 16))], .17, 7 + i)) # 着水点の泡
         o.append(dabs([(x + g.uniform(-a, a), yf - .13 + g.uniform(-.07, .08), z + .44) for x, a in LY[i] for _ in range(1 + int(a * 10))], .075, 17 + i)); o.append(dabs([(sg * (q / 2 - g.uniform(.0, .12)), g.uniform(yf, yb), z + .42) for sg in (-1, 1) for _ in range(5)], .08, 27 + i))
         if i < n: o += [K.box(wi - .2, .3, st, mat='rock', z=z - st).move(0, yf - .02, 0).tint(-.75), masonry(q, st + .1, 60 + i, (.32, .5), (.5, 1.2), mat='rock', pop=(.02, .16)).tint(-.52).move(0, yf - .17, z - st)]
         if i % 2 == 0: o += [(K.box(.8, .8, 1.6, .08, 'plaster') + K.dome(.5, 'onion', 1, 10, 'copper', rings=7).move(0, 0, 1.6)).move(sg * (wi / 2 + .1), yf + .4, z) for sg in (-1, 1)]
@@ -117,4 +117,4 @@ def flames(r=1., h=3., seed=0, n=9):
         if i % 3 == 0: c2 = c[4:] + np.outer(np.linspace(0, 1, 5) ** 1.2, [.22 * h * math.cos(a + 1), .22 * h * math.sin(a + 1), -.04 * h]); o.append(K.tube(c2, w[4:] * np.linspace(.9, .4, 5), 7, 'flame'))
     return join(o)
 def ball(r, mat='glass_warm', n=32): a = np.linspace(-PI / 2, PI / 2, n // 2 + 1); return K.lathe(np.c_[np.maximum(r * np.cos(a), 1e-3), r * np.sin(a)], n, mat)
-def fire(h): return flames(1.7, 4.4, 3, 8).scale(h / 4.6)  # のろしと同じ炎を h m に縮める
+def fire(h): return flames(2.1, 4.4, 3, 6).scale(h / 4.6)  # のろしと同じ炎を h m に縮める
