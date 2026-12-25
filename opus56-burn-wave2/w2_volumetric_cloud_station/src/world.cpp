@@ -40,9 +40,9 @@ float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqr
     float along=s-sStation; // 西(塔)方向が正
     float nz=.5f+.5f*gnoise2(s/60,3.3f,seed+21);
     if(along>34){t=std::min(t,lerp(q.y-10.f-8.f*nz,t,smooth(45,260,dist))); // 線路の両側は雲頂を軌道より下げ、橋が見えるようにする
-      float ridge=smooth(92,150,along+16*nz)*(1-smooth(560,720,along));float bank=smooth(283,325,along)*(1-smooth(560,720,along)); /*通過後の雲の層: 線路を覆い、列車が切り裂いた溝が後ろで閉じる*/float half=lerp(13,20,nz);V3 tg=track->tan(s);bool rs=dot(V3(x-q.x,0,z-q.z),norm(cross(tg,V3(0,1,0))))>0; // 右(裂け目側)は急に落として眺めを空ける
+      float ridge=smooth(92,150,along+16*nz)*(1-smooth(560,720,along));float bank=smooth(283,325,along)*(1-smooth(560,720,along)); /*通過後の雲の層: 線路を覆い、列車が切り裂いた溝が後ろで閉じる*/float tl=trainHead-sStation+112,wv=trainHead>0?smooth(tl+4,tl+24,along)*(1-smooth(tl+92,tl+150,along)):0; /*尾の後ろ約90m: 雲が線路より高く寄せ返し、溝が V 字に狭まって閉じる*/bank=std::max(bank,wv);float half=lerp(13,20,nz);V3 tg=track->tan(s);bool rs=dot(V3(x-q.x,0,z-q.z),norm(cross(tg,V3(0,1,0))))>0; // 右(裂け目側)は急に落として眺めを空ける
       float rf=rs?lerp(.42f,.62f,smooth(283,325,along)):1.f;
-      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;if(rs)up-=11.f*ridge*(1-bank)*smooth(-2.f,13.f,dist);up-=3.f*bank;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
+      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;if(rs)up-=11.f*ridge*(1-bank)*smooth(-2.f,13.f,dist);up-=3.f*bank;up+=(11.5f+2.5f*nz)*wv;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
       float fall=lerp(9.f,rs?lerp(40.f,26.f,bank):30.f,ridge)*powf(smooth(half,lerp(90.f,190.f*rf,ridge),dist),.8f);up-=fall;float k=1-smooth(lerp(40.f,150.f*rf,ridge),lerp(90.f,240.f*rf,ridge),dist);t=lerp(t,std::max(t,up),k);}
     else if(along<-60){float up=q.y-15+7*nz;float w=20+14*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
     float ds=sqrtf(sqr((x-1)/1.5f)+sqr(z+2));float k=1-smooth(7,30,ds);t=lerp(t,std::max(t,-19.f),k); }
@@ -94,7 +94,7 @@ void World::build(uint32_t sd,const std::string&cache){ seed=sd;Rng R(sd*7919+13
     saveF(key+"fh",far.h);saveF(key+"ff",far.flow);saveF(key+"nh",near.h);saveF(key+"nf",near.flow);} 
   for(auto&p:peaks){float b=-1e9;V3 bp;float st=p.ring==2?14.f:50.f;for(float dz=-p.r*.35f;dz<=p.r*.35f;dz+=st)for(float dx=-p.r*.35f;dx<=p.r*.35f;dx+=st){float h=terrainH(p.c.x+dx,p.c.y+dz);if(h>b){b=h;bp={p.c.x+dx,h,p.c.y+dz};}}p.top=bp;} 
   // 積雲の塔（雲塊）: 位置は規則＋乱数、形は volume 側の「上昇気塊の再帰」で作る
-  auto cu=[&](float az,float d,float h,float r){V3 c=dirAz(az+j(8),d,0);cumuli.push_back({{c.x,c.z},-110,h,r,R.next()});};
+  auto cu=[&](float az,float d,float h,float r){V3 c=dirAz(az+j(8),d,0);cumuli.push_back({{c.x,c.z},-110,h,r,R.next()});if(h<390)return;Rng Q((uint32_t)((az+400)*97)*2654435761u+seed*7919u); /*他の雲の乱数列は動かさない*/ /*大きな積雲は一枚の壁にせず、高さの違う塔(対流の泡)を周りに従える*/int n=7+Q.i(4);for(int i=0;i<n;i++){float a=TAU*(i+Q.r(-.35f,.35f))/n,q=r*Q.r(.55f,1.02f),hh=h*(i%3==0?Q.r(.62f,.86f):Q.r(.26f,.55f)),rr=r*Q.r(.26f,.44f)*(.7f+.4f*hh/h);cumuli.push_back({{c.x+cosf(a)*q,c.z+sinf(a)*q},-110,hh,rr,Q.next()});}};
   cu(-62,5000,820,560);cu(-55.5f,7400,430,520);cu(-39.5f,9300,1250,1000);cu(-28,9800,760,900);cu(-3.5f,9000,560,520);cu(-7.5f,7600,330,380);cu(10,7200,820,700);cu(24,8500,1200,900);cu(-50,2350,150,210);cu(-31,2500,120,190);cu(-9,1900,95,150);cu(-13,5200,300,380);cu(-26,5600,240,330);
   cu(60,6500,900,700);cu(95,8200,1300,1000);cu(135,7000,800,700);cu(170,8800,1200,950);cu(205,6600,700,600);cu(240,8600,1300,1000);cu(275,6000,600,500);
   auto farD=[&](V3 c){float m=1e9f,q;for(int i=0;i<2;i++){farTracks[i]->nearest({c.x,-40,c.z},&q);m=std::min(m,q);}return m;}; /*遠景の高架を雲塊で埋めない*/
