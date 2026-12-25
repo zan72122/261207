@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220">
+<rect width="300" height="220" fill="#1a2a5c"/>
+<circle cx="250" cy="40" r="22" fill="#fff6cf"/>
+<path d="M0 200 L150 150 L300 200 L300 220 L0 220Z" fill="#b8323a"/>
+<path d="M0 192 L150 142 L300 192 L300 200 L150 152 L0 200Z" fill="#ffffff"/>
+<rect x="95" y="110" width="110" height="110" fill="#b5503c"/>
+<rect x="120" y="110" width="60" height="110" fill="#2b1e1b"/>
+<rect x="88" y="100" width="124" height="14" rx="4" fill="#8d8a94"/>
+<rect x="88" y="94" width="124" height="8" rx="4" fill="#ffffff"/>
+<ellipse cx="136" cy="96" rx="22" ry="25" fill="#d9262f" stroke="#8f1520" stroke-width="3"/>
+<ellipse cx="164" cy="96" rx="22" ry="25" fill="#d9262f" stroke="#8f1520" stroke-width="3"/>
+<path d="M150 74 Q152 92 150 112" stroke="#a5141f" stroke-width="3" fill="none"/>
+<rect x="110" y="58" width="80" height="18" rx="9" fill="#fffaf3"/>
+<path d="M132 60 C134 36 152 26 172 34 Q160 40 168 60Z" fill="#d9262f"/>
+<circle cx="173" cy="34" r="7" fill="#ffffff"/>
+<rect x="126" y="54" width="48" height="10" rx="5" fill="#ffffff"/>
+<path d="M40 60 l5 10 11 1 -8 7 3 11 -11 -6 -10 6 3 -11 -8 -7 11 -1z" fill="#ffd23f"/>
+</svg>
