@@ -51,7 +51,7 @@ if 'floor' in what:
         if w.any(): w = binary_dilation(w, np.ones((7, 9))); i = distance_transform_edt(w, sampling=(1., 4.), return_distances=False, return_indices=True); C[:, sl] = C[:, sl][tuple(i)]; Sf[:, sl] = Sf[:, sl][tuple(i)]; print('くさびを埋めた', int(w.sum()))
     for q in range(4):      # 縁石の下や親柱の根もとの真っ黒な画素は、内がわの色で埋める
         sl = slice(q * W_, (q + 1) * W_); i = distance_transform_edt(~bad[:, sl] , return_distances=False, return_indices=True) if False else distance_transform_edt(bad[:, sl], sampling=(3., 1.), return_distances=False, return_indices=True); C[:, sl] = C[:, sl][tuple(i)]; Sf[:, sl] = Sf[:, sl][tuple(i)]
-    X = disp(C.reshape(-1, 3)).reshape(C.shape); l = lit_(C, Sf); t = webp('floor', X, .3 + .7 * l, 88); H, W4 = l.shape; W = W4 // 4
+    X = disp(C.reshape(-1, 3)).reshape(C.shape); l = lit_(C, Sf); t = webp('floor', X, .3 + .7 * l, int(os.environ.get('W2FQ', 84))); H, W4 = l.shape; W = W4 // 4
     for k, nm in enumerate(('path', 'corr')):
         G = z[nm]; ny, nu = G.shape[:2]
         for hf in (0, 1):
