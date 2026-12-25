@@ -25,20 +25,38 @@ enc=lambda w:np.round(np.clip(w/60.,0,1)**(1/3)*255).astype(np.uint8)
 R=dict(V=V,N=A['N'],UV=A['UV'],mat=A['mat'].astype(np.int64),kind=kind,r=A['r'],ao=A['ao'],skyb=A['skyb'],obj=oi,w=enc(A['gw']),g=A['gi'],dir=A['dir'],sp=spare)
 # --- 光る窓と電球
 L=get('lights.pkl');sc=rt.scene([(V,F[~(A['cap']>0)[F].any(1)])]);C=np.load(f'{WORK}/cams.npy');rng=np.random.default_rng(2);n=len(L['geo']);vis=np.zeros(n,bool)
-for _ in range(40):
-    i=np.flatnonzero(~vis);o=L['c'][i]+L['n'][i]*.05;d=C[rng.integers(0,len(C),len(i))]-o;l=np.linalg.norm(d,axis=1);d/=l[:,None];off=np.where(L['sph'][i],np.sqrt(L['area'][i])*.8+.05,.02);ok=(L['n'][i]*d).sum(1)>-.05;b=rt.blocked(sc,o+d*off[:,None],d,l-off);vis[i[ok&~b]]=True
+# 灯りの面から無作為に1点ずつ選び、カメラの来る場所から見えるか調べる(中心の1点だけだと、針の軸に隠れた時計盤などを捨ててしまう)
+fq=[];fn_=[];cnt_=np.ones(n,int)
+for i in range(n):
+    v,f=L['geo'][i]
+    if isinstance(f,np.ndarray): w=np.asarray(v,float)[f];cr=np.cross(w[:,1]-w[:,0],w[:,2]-w[:,0]);fq.append(w);fn_.append(nrm(cr));cnt_[i]=len(f)
+    else: fq.append(np.repeat(L['c'][i][None,None],3,1));fn_.append(np.zeros((1,3)))
+fq=np.concatenate(fq);fn_=np.concatenate(fn_);st_=np.r_[0,np.cumsum(cnt_)[:-1]]
+for _ in range(120):
+    i=np.flatnonzero(~vis);k=st_[i]+(rng.random(len(i))*cnt_[i]).astype(int);bc=rng.dirichlet([1,1,1],len(i));o=(fq[k]*bc[:,:,None]).sum(1)+fn_[k]*.012;d=C[rng.integers(0,len(C),len(i))]-o;l=np.linalg.norm(d,axis=1);d/=l[:,None];off=np.where(np.abs(fn_[k]).sum(1)>0,.004,np.sqrt(L['area'][i])*.8+.05);ok=(np.abs(fn_[k]).sum(1)==0)|((fn_[k]*d).sum(1)>.03);b=rt.blocked(sc,o+d*off[:,None],d,l-off-.02);vis[i[ok&~b]]=True
 print('見える灯り',int(vis.sum()),'/',n,round(time.time()-t0,1));oc=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1.]]);of=np.array([[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]])
 te=np.array([[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1.]])/3**.5;tf=np.array([[0,1,3],[0,2,1],[0,3,2],[1,2,3]]);gV=[];gN=[];gU=[];gF=[];gi=[];b=0
+gk=[]
+def put(v,f,nn,uv,i,k=1.):
+    global b
+    gV.append(v);gN.append(nn);gU.append(uv);gF.append(f+b);gi.append(np.full(len(v),i));gk.append(np.full(len(v),k));b+=len(v)
 for i in np.flatnonzero(vis):
-    v,f=L['geo'][i];D=L['D'][i];c=L['c'][i]
-    if L['sph'][i] and (not isinstance(f,np.ndarray) or D>14 or len(f)>60 and D>6):
-        r=float(f) if not isinstance(f,np.ndarray) else float(np.sqrt(L['area'][i]/np.pi));r=max(r,.0011*D);far=D>70;v=c+(te if far else oc)*r*(1.5 if far else 1.15);f=tf if far else of;nn=te if far else oc
-    else:
-        v=np.asarray(v,float);f=np.asarray(f);a=nrm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]));nn=nrm(v-c) if L['sph'][i] else np.tile(L['n'][i],(len(v),1))
-    if L['sph'][i]: uv=np.zeros((len(v),2))
-    else: ax=nrm(np.cross([0,0,1.],L['n'][i])) if abs(L['n'][i][2])<.95 else np.array([1.,0,0]);uv=np.c_[(v-v.min(0))@ax,v[:,2]-v[:,2].min()]
-    gV.append(v);gN.append(nn);gU.append(uv);gF.append(f+b);gi.append(np.full(len(v),i));b+=len(v)
-gi=np.concatenate(gi);le=L['Le'][gi];pk=le.max(1);nl=len(gi);W_=np.zeros((nl,3),np.uint8);W_[:]=np.round(np.sqrt(le/pk[:,None])*255);sp=np.round(np.clip(np.log2(np.maximum(pk,.02)/.02)/16,0,1)*255).astype(np.uint8)
+    v,f=L['geo'][i];D=L['D'][i];c=L['c'][i];ball=not isinstance(f,np.ndarray)
+    if L['sph'][i] and (ball or D>14 or len(f)>60 and D>6):
+        if ball: P=[(c,float(f))]
+        else:                                                # つながった電球の列は、1つぶずつの球にする
+            v=np.asarray(v,float);f=np.asarray(f);lb=comps(v,f);a=np.linalg.norm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]),axis=1)/2;P=[(v[np.unique(f[lb==q])].mean(0),np.sqrt(a[lb==q].sum()/4/np.pi)) for q in range(lb.max()+1)]
+        far=D>45
+        for c,r in P: r=max(r,.0011*D);nn=te if far else oc;put(c+nn*r*(1.5 if far else 1.15),tf if far else of,nn,np.zeros((len(nn),2)),i)
+        continue
+    v=np.asarray(v,float);f=np.asarray(f);k=1.
+    if L['sph'][i]: put(v,f,nrm(v-c),np.zeros((len(v),2)),i);continue
+    ax=nrm(np.cross([0,0,1.],L['n'][i])) if abs(L['n'][i][2])<.95 else np.array([1.,0,0]);ay=nrm(np.cross(L['n'][i],ax))
+    if D>45 and len(f)>2:                                    # 遠い窓: 桟で割れたガラスを1枚の四角にまとめ、明るさは面積の比で合わせる
+        x=(v-v[0])@ax;y=(v-v[0])@ay;ar=(x.max()-x.min())*(y.max()-y.min())
+        if ar<1.6*L['area'][i]: v=v[0]+np.array([[x.min(),y.min()],[x.max(),y.min()],[x.max(),y.max()],[x.min(),y.max()]])@np.array([ax,ay]);f=np.array([[0,1,2],[0,2,3]]);k=min(1.,L['area'][i]/ar)
+    put(v,f,np.tile(L['n'][i],(len(v),1)),np.c_[(v-v.min(0))@ax,v[:,2]-v[:,2].min()],i,k)
+gi=np.concatenate(gi);le=L['Le'][gi]*np.concatenate(gk)[:,None];pk=le.max(1);nl=len(gi);W_=np.zeros((nl,3),np.uint8);W_[:]=np.round(np.sqrt(le/pk[:,None])*255);sp=np.round(np.clip(np.log2(np.maximum(pk,.02)/.02)/16,0,1)*255).astype(np.uint8)
 ow=L['obj'][gi];G_=np.zeros((nl,3),np.uint8);G_[:,0]=L['slot'][gi];G_[:,1]=np.where(L['sph'][gi],255,0);gF=np.concatenate(gF)
 R2=dict(V=np.concatenate(gV).astype(np.float32),N=np.concatenate(gN),UV=np.concatenate(gU),mat=np.full(nl,MT.IDS['lampglow']),kind=np.full(nl,2),r=rng.integers(0,256,n)[gi],ao=np.ones(nl),skyb=np.zeros(nl),obj=np.where(ow<0,len(S)+2,ow),w=W_,g=G_,dir=np.zeros((nl,3)),sp=sp)
 F=np.concatenate([F,gF+len(V)]);R={k:np.concatenate([np.asarray(R[k]),np.asarray(R2[k])]) for k in R};V=R['V'];print('光る面',len(gF))

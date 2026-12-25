@@ -40,6 +40,15 @@ def rule(e,D,size):
     if k in C and C[k]: return er,int(C[k]*min(1.,(9./max(cam_d(D),9.))**.5)),''
     if 'lamp' in k and size<6: return min(er,.05),0,''
     return er,0,''
+CAGE={'keylamp','lamp','lampb'}   # 火屋が細い鉄の枠だけでできた街灯
+def caged(k,m,lights,er,cap):
+    """灯りのまわりの細い枠は細かく、柱や腕はふつうの粗さで軽くする(つながった部分ごとに分けるので継ぎ目は出ない)"""
+    V=np.asarray(m['V'],float);F=np.asarray(m['F']).astype(np.int64);c=np.mean([np.asarray(l['V']).mean(0) if l['kind']=='mesh' else l['c'] for l in lights],0);lb=comps(V,F);n=lb.max()+1;fc=V[F].mean(1);w=np.bincount(lb,minlength=n);g=np.stack([np.bincount(lb,fc[:,a],n)/w for a in range(3)],1);b=(np.abs(g-c)<[.35,.35,.40]).all(1)[lb];O=[]
+    for q,e in((b,min(er,.0045)),(~b,er)):
+        sub=dict(m,F=F[q],M=np.asarray(m['M'])[q],R=np.asarray(m['R'])[q]);x=simp(sub,e)
+        if x is not None and q is not b and cap and len(x['F'])>cap: x=simp(sub,1.,cnt=cap)
+        if x is not None: O.append(x)
+    off=np.cumsum([0]+[len(o['V']) for o in O]);return dict({a:np.concatenate([o[a] for o in O]) for a in('V','N','UV','m','r')},F=np.concatenate([o['F']+a for o,a in zip(O,off)]))
 def do_proto(a):
     n,k,jobs=a;p=PK['protos'][k];m=p['mesh'];ids=[MT.IDS[q] for q in m['mats']] if len(m['F']) else [];cache={};O=[]
     size=float(np.linalg.norm(m['V'].max(0)-m['V'].min(0))) if len(m['V']) else 1.
@@ -52,8 +61,9 @@ def do_proto(a):
             if len(m['F']):
                 if mode=='cone': q=cone_tree(m,5 if D<140 else 4,5 if D<80 else 4 if D<140 else 3,(MT.IDS['fir'],MT.IDS['snow_fine']))
                 else:
-                    q=simp(m,lev_err(l))
-                    if cap and q is not None and len(q['F'])>cap: q=simp(m,1.,cnt=cap)
+                    if k in CAGE and D<60: q=caged(k,m,p['lights'],lev_err(l),cap)
+                    else: q=simp(m,lev_err(l))
+                    if k not in CAGE and cap and q is not None and len(q['F'])>cap: q=simp(m,1.,cnt=cap)
                 if q is not None and mode!='cone': q['m']=np.array(ids)[q['m']]
             G=[q] if q is not None else []
             for g,sm in p['special'].items():

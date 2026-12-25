@@ -10,6 +10,15 @@ def gain(n,c,L):
     if n in('harbor','farshore','mountains'): return GF
     return GW if L<60 else GLA
 t0=time.time();S=get('structs.pkl');IDX={e['id']:i for i,e in enumerate(S)};WALK=walk_points();E=[]   # 要素: (V,F,spd,L,obj or -1,dist)
+def mesh(V,F,sp,L,o,n):
+    """向かい合う窓など、離れた平らな面が1つにまとまっている灯りは、面ごとに分ける(まとめたままだと向きが打ち消し合い、中心も家の中に来る)"""
+    a=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])/2
+    if np.linalg.norm(a.sum(0))<=.5*np.linalg.norm(a,axis=1).sum():
+        lb=comps(V,F);k=[np.flatnonzero(lb==c) for c in np.unique(lb)]
+        if 1<len(k)<=12 and all(np.linalg.norm(a[q].sum(0))>.9*np.linalg.norm(a[q],axis=1).sum() for q in k):
+            for q in k: u,iv=np.unique(F[q],return_inverse=True);E.append((V[u],iv.reshape(-1,3),sp,L,o,n))
+            return
+    E.append((V,F,sp,L,o,n))
 near=lambda n,k:n!='farshore' or k.startswith('lighthouse_')
 for n in('street','town','harbor','farshore'):
     d=load(n)
@@ -20,9 +29,10 @@ for n in('street','town','harbor','farshore'):
             for l in p['lights']:
                 gk=l['group'] or id(l)
                 if gk not in on: on[gk]=r.random()<l['p']*lit
-                if not on[gk]: continue
+                q=r.random()                                    # B3 は点く・点かないに関わらず、灯りごとに明るさの揺れを1回引く
+                if not on[gk] or lit<=0: continue
                 if l['kind']=='sphere': E.append((xf(l['c'][None],M),l['r'],str(l['spd']),float(l['L']),IDX[f'{n}.{k}#{i}'],n))
-                else: E.append((xf(l['V'],M),np.asarray(l['F'],int),str(l['spd']),float(l['L']),IDX[f'{n}.{k}#{i}'],n))
+                else: mesh(xf(l['V'],M),np.asarray(l['F'],int)[:,::-1] if np.linalg.det(np.asarray(M,float)[:3,:3])<0 else np.asarray(l['F'],int),str(l['spd']),float(l['L'])*(.72+.56*q),IDX[f'{n}.{k}#{i}'],n)
     for l in d['lights']:
         if l['kind']=='sphere':
             c=np.asarray(l['c'],float)[None]
