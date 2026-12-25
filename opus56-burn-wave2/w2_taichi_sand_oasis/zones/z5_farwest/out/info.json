@@ -3,9 +3,9 @@
   "zone": "z5_farwest",
   "seed": 5,
   "protos": 146,
-  "instances": 2820,
+  "instances": 3641,
   "unique_tris": 740039,
-  "total_tris": 6577999,
+  "total_tris": 6663087,
   "sem_expected": 1406,
   "sem": 1406,
   "quota": {
@@ -2309,9 +2309,9 @@
    "kind": "mid",
    "name": "c/二つ目の隊商",
    "pos": [
-    -218.78,
-    419.42,
-    26.13
+    -218.71,
+    419.45,
+    26.11
    ],
    "r": 20,
    "note": "村へ入る小さな隊商"

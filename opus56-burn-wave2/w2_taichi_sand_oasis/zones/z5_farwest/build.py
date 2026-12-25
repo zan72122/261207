@@ -113,7 +113,7 @@ def kerb(pts, w, dens=.7):
             t += q.uniform(.7, 1.9); a, b = P(t - .5), P(t + .5); l = np.hypot(*(b - a)) + 1e-9; X, Y = P(t) + sd * (w * .5 + .1 + q.normal(0, .14)) * np.array([-(b - a)[1], (b - a)[0]]) / l
             if q.random() > dens * (.55 + .45 * math.sin(t * .35 + sd)) + .12 or slope(X, Y) > 24 or any(math.hypot(X - u, Y - v) < 6. and -6.6 < Fr(u, v, yy).inv(X, Y)[0] < 6.9 and -8.4 < Fr(u, v, yy).inv(X, Y)[1] < 6.5 for u, v, yy in HS): continue
             if min(np.hypot(*(r_['pts'] - [X, Y]).T).min() - r_['w'] * .5 for r_ in ROADS if r_['w'] < 5) < -.3: continue # 交わる道をふさがない
-            Z.put(f'rock_{q.choice([0, 1, 2], p=[.45, .4, .15])}', float(X), float(Y), sink=.05, yaw=q.uniform(0, 360), scale=q.uniform(.8, 1.7), tint=tint(q.uniform(-.02, .12), 1.2, 60))
+            j = int(q.choice(3, p=[.45, .43, .12])); Z.put(f'rock_{j}', float(X), float(Y), sink=.08, yaw=q.uniform(0, 360), scale=q.uniform(.6, 1.15) * (.5 if j == 2 else 1), tint=tint(q.uniform(-.02, .12), 1.2, 60))
 def yard(x, y, r, s_=.85, tracks='many'):
     """人の集まる所の踏み固め"""
     a = g.uniform(0, PI); c, q = math.cos(a) * r * .55, math.sin(a) * r * .55; ROADS.append(dict(pts=np.array([(x - c, y - q), (x + q * .12, y - c * .12), (x + c, y + q)]), w=r * 1.5, s_=s_, tracks=tracks, lanes=1, fade=False))

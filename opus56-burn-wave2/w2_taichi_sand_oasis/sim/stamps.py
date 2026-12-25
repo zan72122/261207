@@ -29,6 +29,7 @@ if __name__ == '__main__':
         if r.random() < .22: continue
         j = int(r.integers(len(Ts))); D, dx = Ts[j]; dz = dx * .62 * k; S.append((x[i], y[i], dn[i, 0], dn[i, 1], float(np.hypot(max(60., D.shape[0] - 60.), D.shape[1] / 2)) * dz, 60., dz, j, .80 * k, k))
         if len(S) >= 170: break
+    S = [q for q in S if math.hypot(q[0] + 119, q[1] - 150) > 16]  # 影と日なたの境に1つだけ離れて乗り、俯瞰で明るい楕円に見えた物を除く（他の配置は変えない）
     asave('stamps.npz', S=np.array(S)[:, :9], **{f'D{j}': t[0].astype('f4') for j, t in enumerate(Ts)}); print('崩れ跡', len(S), names, '%.0fs' % (time.time() - t0)); T = TR.load(force=True); T.ground = None; T.patches = [p for p in T.patches if p.dx > .02]
     X, Y = np.meshgrid(PX0 + np.arange(PN) * PD, PY0 + np.arange(PM) * PD, indexing='ij'); H = T.height(X, Y).astype(np.float32); path = np.zeros_like(H); from sim.spring import spline
     W = spline(WAY, 4000); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))]; s0 = s[np.argmin(np.hypot(*(W - PRINCESS['xy']).T))]; tan = np.gradient(W, axis=0); tan /= np.linalg.norm(tan, axis=1)[:, None]; F = {k: tile('foot_' + k, .9) for k in ('wet', 'dry')}
