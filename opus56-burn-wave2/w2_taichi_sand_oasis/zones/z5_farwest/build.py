@@ -241,7 +241,7 @@ Z.proto('b_arch', great_arch(g, base=.6), 'building'); X, Y = B(0, 6.5); put('b'
 # 大階段: 砂の斜面を基壇まで上る。左は砂に埋もれる
 SW, run, rise = 23., .60, .42; C, S = [], []; n = 0; sz = lambda v: zp - np.ceil(np.maximum(-PD / 2 - v, 0) / run) * rise
 while n < 130:
-    v = -PD / 2 - (n + .5) * run; zt = zp - (n + 1) * rise; cu = np.linspace(-SW / 2, SW / 2, 6) + np.r_[0, g.uniform(-1.1, 1.1, 4), 0]; gz = Lh((cu[1:] + cu[:-1]) / 2, np.full(5, v))
+    v = -PD / 2 - (n + .5) * run; zt = zp - (n + 1) * rise; cu = np.linspace(-SW / 2 - .3, SW / 2 + .3, 6) + np.r_[0, g.uniform(-1.1, 1.1, 4), 0]; gz = Lh((cu[1:] + cu[:-1]) / 2, np.full(5, v))
     if (gz > zt + .4).all() and n > 12: break
     for a, b, q in zip(cu[:-1], cu[1:], gz):
         if q < zt + .3 and g.random() > .025: C.append(((a + b) / 2, v - .05, zt - zp - .28)); S.append((b - a - .03, run + .3, .56))
@@ -259,7 +259,7 @@ def rows_(uw, V, zf, fade, st=2.):
     return round(e, 3)
 sl_ = lambda v: zp - max(-PD / 2 - v, 0) * rise / run; v0, v1 = -PD / 2 - .28 * n * run, VE + 3
 q = lambda v: float(np.clip((v0 - v) / (v0 - v1), 0, 1)); fat = lambda v: (math.sin(PI * q(v)) ** .7 if 0 < q(v) < 1 else 0.) * (.72 + .28 * math.sin(q(v) * 11. + .6)) # 吹きだまりの太り方: 途中で一度くびれる
-print('石段の砂 のずれ', rows_(lambda v: (0, SW - 7), (v0 + 4, v1), lambda v: sl_(v) - .55, 3.), *[rows_(lambda v: (-12. + .5 * (.6 + wd * fat(v)), .6 + wd * fat(v)), (v0, v1), lambda v: sl_(v) - .55 + hh * fat(v), 2.6) for wd, hh in ((8.6, .75), (5.6, 1.4), (3., 2.05), (.9, 2.6))])
+print('石段の砂 のずれ', rows_(lambda v: (0, SW - 7), (v0 + 4, v1), lambda v: sl_(v) - .55, 3.), *[rows_(lambda v: (-12. + .5 * (.6 + wd * fat(v)), .6 + wd * fat(v)), (v0, v1), lambda v: sl_(v) - .55 + hh * fat(v), 2.6) for wd, hh in ((8.8, .42), (7.5, .84), (6.2, 1.25), (4.8, 1.65), (3.3, 2.03), (1.7, 2.35), (.4, 2.6))])
 Z.mark('trace', 'b/階段を埋める吹きだまり', *B(-8.6, -PD / 2 - .5 * n * run), z=sl_(-PD / 2 - .5 * n * run) + 1.5, r=13, note='左から流れ込んだ砂が石段をのみこむ'); dune('b', *B(9, VE + 1), 9, 5, B.yaw + 70, 1.3)
 Z.cut(B.x, B.y, PL - 10, PD - 9, zp - .15, B.yaw, fade=3., level=True) # 基壇の中は砂で満ちている（抜けた敷石の跡にも砂がたまる）
 for u, v, rx, ry, a, h in ((-19, 1.5, 7, 5, 0, 2.2), (17.5, 2, 5, 3.6, 15, 1.1), (-23.6, -3.6, 5.4, 5.2, 0, 2.)): dune('b', *B(u, v), rx, ry, B.yaw + a, h, slab=zp - .15)

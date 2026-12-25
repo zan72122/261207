@@ -3,9 +3,9 @@
   "zone": "z1_town",
   "seed": 22,
   "protos": 180,
-  "instances": 1244,
+  "instances": 1245,
   "unique_tris": 1649000,
-  "total_tris": 3049729,
+  "total_tris": 3049749,
   "sem_expected": 943,
   "sem": 943,
   "quota": {

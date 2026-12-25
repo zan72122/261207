@@ -88,8 +88,8 @@ def ring_gate(rng, R=7., w=2.6, d=2.4, n=22, miss=(7, 8)):
         for s in (-1, 1): o.append(lathe([(.62, 0), (.62, .12), (.42, .12), (.38, .04), (1e-4, .08)], 14, 'rock_pale' if i % 3 else 'tile_turq').rot('x', 90 if s < 0 else -90).move(Rm * math.cos(t), s * (d / 2 - .02), Rm * math.sin(t)))
     return join(o)
 def drum(rng, r, h, n=24, broken=False):
-    p = [(1e-4, 0), (r * .94, 0), (r, .06), (r * .985, h * .5), (r, h - .06), (r * .94, h), (1e-4, h)]; m = lathe(p, n, 'rock_pale', ribs=n // 2, rib=.055)
-    if broken: a, b = rng.uniform(0, 6.28), rng.uniform(.3, .7); m = m.warp(lambda P: np.c_[P[:, :2], np.where(P[:, 2] > h * .4, P[:, 2] - b * h * (1 + (P[:, 0] * math.cos(a) + P[:, 1] * math.sin(a)) / r) * .5 - .12 * h * np.abs(np.sin(P[:, 0] * 5 + P[:, 1] * 3)), P[:, 2])])
+    p = [(1e-4, 0), (r * .94, 0), (r, .06), (r * .985, h * .5), (r, h - .06), (r * .94, h)] + ([(r * .70, h), (r * .42, h), (r * .18, h)] if broken else []) + [(1e-4, h)]; m = lathe(p, n, 'rock_pale', ribs=n // 2, rib=.055)
+    if broken: a, b = rng.uniform(0, 6.28), rng.uniform(.3, .7); m = m.warp(lambda P: np.c_[P[:, :2], np.where(P[:, 2] > h * .4, P[:, 2] - b * h * (1 + (P[:, 0] * math.cos(a) + P[:, 1] * math.sin(a)) / r) * .5 - .07 * h * np.sin(P[:, 0] * 2.3 / r + a) * np.cos(P[:, 1] * 1.9 / r + 5 * b) - .03 * h * np.sin(P[:, 1] * 4.1 / r - P[:, 0] * 2. / r), P[:, 2])])
     return m.tint(float(rng.normal(0, .1)))
 def column(rng, H=14., r=.95, part=1., cap=True, sink=2.):
     """溝のある円柱を太鼓石で積む。part<1 は折れた柱"""

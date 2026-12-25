@@ -4,8 +4,8 @@
   "seed": 21,
   "protos": 171,
   "instances": 6055,
-  "unique_tris": 1670517,
-  "total_tris": 9405503,
+  "unique_tris": 1670033,
+  "total_tris": 9405019,
   "sem_expected": 632,
   "sem": 632,
   "quota": {
