@@ -81,7 +81,7 @@ void main(){ int i = int(aI + .5); ivec2 u = ivec2(i & 255, i >> 8); vec4 aQ = t
   vec4 w = vec4(aQ.xyz + position*aQ.w, 1.); vec3 cap = vec3(1.); if(aM.z > 0.){ vec2 o = (vec2(aM.z, aM.w)*255. - 1.)/127. - 1.; vec3 ax = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y); if(ax.y < 0.) ax.xz = (1. - abs(ax.zx))*vec2(ax.x >= 0. ? 1. : -1., ax.z >= 0. ? 1. : -1.); ax = normalize(ax); float t = step(dot(position, ax), -.05); w.xyz -= ax*aQ.w*3.4*t; cap = mix(vec3(1.), vec3(.66,.36,.38), t); }      // 先の丸い細長い粒（珊瑚）：球を軸の方へ伸ばす
   float h = smoothstep(-1., 1., dot(position, normalize(uSun + vec3(0.,.35,0.)))); vC = vec4(aC.rgb*aC.rgb*cap*mix(vec3(.50,.50,.60), vec3(1.30,1.26,1.18), h), aC.a*smoothstep(-.15, .35, dot(position, uSun))); vP = vec4(aM.xy, 0., aM.z > 0. ? 0. : aM.w); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: WF, defines: { PSH: 1 } }); m.name = 'bead'; return m; }
 // 姫：焼いた絵＋布と髪のゆれ＋世界の明るさ。陽の向きに合わせた弱い明暗だけ動的に足す
-export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 }, uHw: { value: .0007 }, uJ: { value: new THREE.Vector3() } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.rib ? { RIB: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.' },
+export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transparent: !!o.blend, depthWrite: !o.blend || !!o.depth, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...U, map: { value: map }, uSway: { value: 1 }, uSpin: { value: 0 }, uVel: { value: new THREE.Vector3() }, uYaw: { value: -36 * Math.PI / 180 }, uHw: { value: .0007 }, uJ: { value: new THREE.Vector3() } }, defines: { ...(map ? { TEX: 1 } : {}), ...(o.blend ? { BLEND: 1 } : {}), ...(o.eye ? { EYE: 1 } : {}), ...(o.hair ? { HAIR: 1 } : {}), ...(o.rib ? { RIB: 1 } : {}), ...(o.dyn ? { DYN: 1 } : {}), DYNK: o.dyn ? '1.' : '0.', ...(o.under ? { UNDER: o.under } : {}) },
   vertexShader: /* glsl */`#include <skinning_pars_vertex>
   attribute vec4 color; attribute vec4 _param; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform float uT; uniform float uSway; uniform float uSpin; uniform vec3 uVel; uniform float uYaw;
   #ifdef RIB
@@ -116,7 +116,12 @@ export function skinned(map, o = {}) { return new THREE.ShaderMaterial({ transpa
   #ifdef RIB
    vT = mat3(modelMatrix)*(S3*aT.xyz);
   #endif
-   vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*nb0.x + s0*nb0.z, nb0.y, -s0*nb0.x + c0*nb0.z); gl_Position = projectionMatrix*viewMatrix*w; }`,
+   vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = mat3(modelMatrix)*n0; float c0 = cos(-.6283), s0 = sin(-.6283); vNb = vec3(c0*nb0.x + s0*nb0.z, nb0.y, -s0*nb0.x + c0*nb0.z); gl_Position = projectionMatrix*viewMatrix*w;
+  // 服の下の物（ペチコート・ひざ上の脚）は、奥ゆきだけ少し遠くに置く：裾を持ち上げて布が折れ重なっても、上のスカートより手前には出ない
+  #ifdef UNDER
+   float ud = UNDER == 2 ? .30 : .30*smoothstep(.36, .52, position.y); vec4 uq = projectionMatrix*viewMatrix*vec4(w.xyz + normalize(w.xyz - cameraPosition)*ud, 1.); gl_Position.z = uq.z/uq.w*gl_Position.w;
+  #endif
+  }`,
   fragmentShader: /* glsl */`precision highp float; varying vec4 vC; varying vec3 vW; varying vec3 vN; varying vec3 vNb; varying vec3 vT; varying vec4 vP; varying vec2 vUv; uniform sampler2D map; ${COMMON}
   #ifdef RIB
   varying vec3 vS;
