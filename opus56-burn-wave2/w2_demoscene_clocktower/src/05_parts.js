@@ -45,6 +45,6 @@ const RG=mk(tube(16,4,u=>[sin(u*2*PI)*.5,0,cos(u*2*PI)*.5],()=>.05));           
 // 葉の集まり: 球面(半径 r..5, 縦 g 倍)に、外を向いて少し反った葉を n 枚。LF=花や野菜の小さな房 BU=樹冠・茂みの大きな塊
 const fol=(n,r,s,g)=>mk([...Array(n)].flatMap((_,i)=>{let a=h2(i,1)*6.3,b=h2(i,2)*2-1,q=mix(r,.5,h2(i,3)),c=sqrt(1-b*b),e=h2(i,4)*6.3,A=sin(a),C=cos(a),
   p=(u,v,w)=>{let x=u*cos(e)-v*sin(e),y=u*sin(e)+v*cos(e),z=q+w*s;return[(x*C-y*A*b)*s+A*c*z,(y*c*s+b*z)*g,(-x*A-y*C*b)*s+C*c*z]};return[p(-1,0,0),p(0,-.5,.3),p(1,0,-.4),p(-1,0,0),p(1,0,-.4),p(0,.5,.3)]}),.9);
-const LF=fol(26,.25,.12,.8),BU=fol(80,.36,.2,1),CR=fol(800,.3,.065,1);
-const WH=mk([...Array(70)].flatMap((_,i)=>{let a=h2(i,1)-.5,b=h2(i,2)-.5,c=h2(i,3)*.3-.15;return[[a-.03,0,b-.02],[a+.03,0,b+.02],[a+c,1-c*c*9,b+c*(i%3-1)]]}),-1);   // 1m角に立つ穂（麦・丈の高い草）
+const LF=fol(26,.25,.12,.8),BU=fol(80,.36,.2,1),CR=fol(600,.3,.075,1);
+const WH=mk([...Array(150)].flatMap((_,i)=>{let a=h2(i,1)-.5,b=h2(i,2)-.5,c=h2(i,3)*.3-.15;return[[a-.01,0,b-.01],[a+.01,0,b+.01],[a+c,1-c*c*9,b+c*(i%3-1)]]}),-1);   // 1m角に立つ穂（麦・丈の高い草）
 const OB=mk(grid(1,8,(u,v)=>[(u?.0:.5)*sin(v*2*PI),u,(u?0:.5)*cos(v*2*PI)]),-1);         // 八角尖塔(底面基準)
