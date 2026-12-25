@@ -25,6 +25,14 @@ if 'world' in what:
 if 'beads' in what:                                    # 玉飾り：中心・半径・色だけ。遊びの側で本物の球の網を並べる
     z = load('beads')
     if os.path.exists(f'{TMP}/polyps.npz'): q = load('polyps'); z = {**{k: np.concatenate([z[k], q[k]]) for k in ('P', 'r', 'c', 's', 'mat')}, 'names': z['names'], 'ax': np.concatenate([z['P'] * 0, q['ax']])}      # 丸い珊瑚の粒：軸の向きを 2 バイトに詰める
+    if os.path.exists(f'{TMP}/more.npz'): q = load('more'); z = {**{k: np.concatenate([z[k], q[k]]) for k in ('P', 'r', 'c', 's', 'mat', 'ax')}, 'names': z['names']}      # 足切りで落ちていた、道のそばの粒
+    from scipy.spatial import cKDTree as KT_; w_ = np.flatnonzero(np.array(z['names'])[z['mat']] == 's3_dew'); c_ = z['c'].astype(float).copy(); s_ = z['s'].astype(float).copy(); _, i_ = KT_(z['P'][w_]).query(z['P'][w_], k=16); lu = c_[w_] @ [.21, .72, .07]; L7 = np.percentile(lu[i_], 72, axis=1); bad = lu < .62 * L7; W_ = (lu[i_] > .8 * L7[:, None]).astype(float)[..., None]; c_[w_[bad]] = ((c_[w_][i_] * W_).sum(1) / W_.sum(1))[bad] * .66; s_[w_[bad]] = ((s_[w_][i_] * W_).sum(1) / W_.sum(1))[bad] * .5; z['c'], z['s'] = c_, s_; print('となりの玉にめりこんで黒く焼けた粒を直す', bad.sum(), '/', len(w_))
+    w_ = np.flatnonzero(np.linalg.norm(z['ax'], axis=1) > .5); _, i_ = KT_(z['P'][w_]).query(z['P'][w_], k=14); c_, s_ = z['c'].copy(), z['s'].copy(); q_ = np.sort(c_[w_][i_] @ [.21, .72, .07], axis=1)[:, 4:5]; W_ = (c_[w_][i_] @ [.21, .72, .07] >= q_).astype(float)[..., None]; c_[w_] = .34 * c_[w_] + .66 * (c_[w_][i_] * W_).sum(1) / W_.sum(1); s_[w_] = .34 * s_[w_] + .66 * (s_[w_][i_] * W_).sum(1) / W_.sum(1)      # 丸い刈り込み珊瑚：粒ごとの焼きむらを、となりの粒とならす
+    for k_ in np.unique(z['mat']):      # 物にめりこんで 1 粒だけ真っ黒に焼けた真珠は、近くの同じ物質の粒の色へ
+        w_ = np.flatnonzero(z['mat'] == k_)
+        if len(w_) < 12: continue
+        _, i_ = KT_(z['P'][w_]).query(z['P'][w_], k=9); lu = c_[w_] @ [.21, .72, .07]; md = np.median(lu[i_], axis=1); g_ = lu < .30 * md; W_ = (lu[i_] > .7 * md[:, None]).astype(float)[..., None]; c_[w_[g_]] = ((c_[w_][i_] * W_).sum(1) / np.maximum(W_.sum(1), 1))[g_] * .7; s_[w_[g_]] = ((s_[w_][i_] * W_).sum(1) / np.maximum(W_.sum(1), 1))[g_] * .5
+    z['c'], z['s'] = c_, s_
     if os.path.exists(f'{TMP}/rho.npz'): q = load('rho'); z = {**{k: np.concatenate([z[k], q[k]]) for k in ('P', 'r', 'c', 's', 'mat', 'ax')}, 'names': z['names']}      # 石灰藻の丸玉のこぶ
     X, l, pr, P, r = disp(z['c']), lit_(z['c'], z['s']), params(z['mat'], list(z['names'])), z['P'], z['r']; pr[:, 2] = 0;
     if os.path.exists(f'{TMP}/rho.npz'): g = np.arange(len(P) - len(load('rho')['P']), len(P)); v = X[g] ** 2; v = np.clip(lum(v)[:, None] + (v - lum(v)[:, None]) * 1.55, 0, 1) * .70; X[g] = np.sqrt(v); pr[g, 0] *= .4
