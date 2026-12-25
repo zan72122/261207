@@ -42,29 +42,25 @@ names = {}
 def reg_id(kind, c): i = tid(); names[i] = (kind, c); return i
 lay('floor_c', 0, disc(1.0)) if 0 else None
 star = reg_id('medallion_star', (0, 1.6)); 
-lay('gold', reg_id('medallion_ring', (0, R * .98)), ann(R * .965, R))
-g2 = reg_id('medallion_ring', (0, R * .85)); lay('gold', g2, ann(R * .845, R * .86)); lay('gold', reg_id('medallion_ring', (0, R * .5)), ann(R * .50, R * .515))
+lay('g_rim', reg_id('medallion_ring', (0, R * .98)), ann(R * .965, R))
+g2 = reg_id('medallion_ring', (0, R * .85)); lay('g_rim', g2, ann(R * .845, R * .86)); lay('g_rim', reg_id('medallion_ring', (0, R * .5)), ann(R * .50, R * .515))
 band = reg_id('medallion_band', (0, R * .955)); lay('floor_b', band, ann(R * .955, R * .965)); lay('floor_b', band, ann(R * .86, R * .955))
-for i in range(16):
-    e = reg_id('medallion_petal', on(22.5 * i, R * .69)); e = i and e or e
-    for k, m in ((2, 'pearl_pink'), (1, 'floor_c' if i % 2 == 0 else 'floor_b'), (0, 'gold')): lay(m, e, at(egg(k), -22.5 * i) if 0 else affinity.translate(affinity.rotate(egg(k), -22.5 * i, origin=(0, 0)), *C))
+for i in range(0, 16, 2):  # eight quiet petals (the original has sixteen, in gold, aqua and mother of pearl)
+    e = reg_id('medallion_petal', on(22.5 * i, R * .69))
+    for k, m in ((1, 'floor_d'), (0, 'floor_b')): lay(m, e, at(egg(k), -22.5 * i) if 0 else affinity.translate(affinity.rotate(egg(k), -22.5 * i, origin=(0, 0)), *C))
 for i in range(8):
     e = reg_id('medallion_ray', on(45 * i, R * .36))
-    for m, p in (('floor_c', [(-.02, .23), (0, .49), (.02, .23)]), ('floor_b', [(.035, .23), (.10, .40), (.075, .225)]), ('floor_b', [(-.035, .23), (-.075, .225), (-.10, .40)])): lay(m, e, affinity.translate(affinity.rotate(Polygon([(x * R, z * R) for x, z in p]), -45 * i, origin=(0, 0)), *C))
+    for m, p in (('floor_c', [(-.02, .23), (0, .49), (.02, .23)]),): lay(m, e, affinity.translate(affinity.rotate(Polygon([(x * R, z * R) for x, z in p]), -45 * i, origin=(0, 0)), *C))
 for k in range(16):  # the white ground of the medallion, a field for every petal so that each answers on its own
     a0, a1 = 22.5 * k - 11.25, 22.5 * k + 11.25; w = Polygon([C] + [on(a, R * 1.1) for a in np.linspace(a0, a1, 7)]).buffer(1e-6); lay('floor_a', reg_id('medallion_field', on(22.5 * k, R * .8)), w.intersection(disc(R)))
 for s in (1, -1):
     for z in range(23):  # side bands: rims in gold, the aqua ground that the channel leaves over
-        c = (s * 5.25, 10.5 - z - .5); i = reg_id('side_band', c); b = lambda x, w: box(s * x - w / 2, 10.5 - z - 1, s * x + w / 2, 10.5 - z); lay('gold', i, b(5.55, .10)); lay('gold', i, b(4.95, .10)); lay('floor_c', i, b(5.25, .34))
+        c = (s * 5.25, 10.5 - z - .5); i = reg_id('side_band', c); b = lambda x, w: box(s * x - w / 2, 10.5 - z - 1, s * x + w / 2, 10.5 - z); lay('floor_b', i, b(5.25, .56))
 for i in range(12):
     for j in range(20):
         c = (-6.6 + 1.2 * i, -11.4 + 1.2 * j); m = (i + j) % 2; t = box(c[0] - .591, c[1] - .591, c[0] + .591, c[1] + .591)
         if t.within(disc(R)): continue
         e = reg_id('floor_tile', c)
-        if m: lay('floor_b', e, affinity.rotate(box(c[0] - .18, c[1] - .18, c[0] + .18, c[1] + .18), 45))
-        else:
-            for sx in (-1, 1):
-                for sz in (-1, 1): lay('floor_c', e, box(c[0] + sx * .5 - .06, c[1] + sz * .5 - .06, c[0] + sx * .5 + .06, c[1] + sz * .5 + .06))
         lay('floor_a' if m == 0 else 'floor_d', e, t)
 g = reg_id('floor_joint', (0, 5)); lay('joint', g, box(-7.2, -12, 7.2, 12), Y - .012)
 mg = [reg_id('floor_edge', (s * 8.3, z)) for s in (1, -1) for z in (6, 0, -6, -12)]
@@ -110,7 +106,7 @@ def relief(mat, a, b, ya, yb):  # the band between two outlines; the height foll
             else: sub = int(LineString(paths[n]).project(Point(g), normalized=True) * 3.999)
             grooves.setdefault((mat, n, sub), []).extend([(c[q][0], h[q], c[q][1]) for q in range(3)])
 o = reg(HW + RIM); m1 = reg(HW + RIM - .007); m2 = reg(HW + .007)
-relief('gold', o, m1, Y, Y + .006); relief('gold', m1, m2, Y + .006, Y + .0061); relief('gold', m2, hole, Y + .006, Y - .003)
+relief('g_rim', o, m1, Y, Y + .006); relief('g_rim', m1, m2, Y + .006, Y + .0061); relief('g_rim', m2, hole, Y + .006, Y - .003)
 last = (hole, 0.003)
 for q, d in levels[1:]: relief('channel', last[0], q, Y - last[1], Y - d); last = (q, d)
 for p in polys(last[0]):

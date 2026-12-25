@@ -2,9 +2,9 @@
 # The two corner towers carry the stairs: one window over the other, to the front. The keep stands behind the hall and carries the light room and the great pearl. No house stands behind it.
 const ZF = -112
 const YP = 3.0
-material g_pearlwall like limestone { base=oklch(.83,.030,32) base2=oklch(.78,.034,20) silt=.06 algae=0 rough=.55 }
-material g_palacetrim like limestone { base=oklch(.88,.022,68) base2=oklch(.84,.026,50) silt=.04 algae=0 rough=.5 }
-material g_palaceroof like roof_rose { base=oklch(.58,.085,10) base2=oklch(.51,.090,2) silt=.06 }
+material g_pearlwall like limestone { base=oklch(.82,.052,28) base2=oklch(.77,.056,14) silt=.06 algae=0 rough=.55 }
+material g_palacetrim like limestone { base=oklch(.89,.034,72) base2=oklch(.85,.038,58) silt=.04 algae=0 rough=.5 }
+material g_palaceroof like roof_rose { base=oklch(.56,.110,12) base2=oklch(.49,.112,4) silt=.06 }
 material g_rockwall like limestone { base=oklch(.70,.026,45) base2=oklch(.63,.030,30) silt=.12 algae=.15 rough=.7 }
 material g_pane like glass_warm { base=oklch(.76,.105,72) base2=oklch(.68,.120,58) glow=.62 }
 material w2_timber like wood { base=oklch(.46,.050,45) base2=oklch(.40,.050,38) }
@@ -27,10 +27,11 @@ rule Front { # the main house: 26 m wide, two storeys, thirteen steps of rhythm
   # the gate house in the middle
   bake("palace_porch") { [ move(0,.9,7.3) box(w=6.6,h=11.2,d=1.4,b=.04,mat="g_pearlwall") ] [ move(0,.9,8.0) archband(ow=3.7,oh=5.3,t=.40,d=.5,style="round",mat="g_palacetrim") ] [ move(0,7.0,8.0) box(w=6.9,h=.26,d=.4,mat="g_palacetrim") ] [ move(0,12.1,7.3) box(w=7.1,h=.4,d=1.8,b=.04,mat="g_palacetrim") ] for q=-1..1 step 2 { [ move(q*3.1,.9,8.0) pilaster(w=.5,h=11.2,d=.2,mat="g_palacetrim") ] } }
   [ move(0,.9,7.9) bake("palace_door") { door(w=3.6,h=5.2,mat_leaf="g_palacedoor") } ] [ move(0,7.5,8.0) PWin(2.2,3.6) ] [ move(0,12.45,7.6) bake("palace_shell") { scallop(w=5.4,cup=.25,mat="shell_cream") move(0,1.0,.75) ball(r=.62,mat="pearl_white") } ]
+  for q=-1..1 step 2 { [ move(q*2.75,.9,8.75) bake("door_lamp") { box(w=.5,h=1.1,d=.5,b=.04,mat="g_palacetrim") move(0,1.1,0) g_lamp(h=1.0,power=9) } ] }
   for q=0..2 { [ move(0,0,8.6+q*.42) box(w=6.4+q*.9,h=.9-.3*q,d=.8,b=.02,mat="g_palacetrim") ] } }
 material g_palacedoor like marble_aqua { base=oklch(.46,.060,215) base2=oklch(.42,.060,225) silt=0 }
-rule Lamp(h=3.0,pw=4) { bake("way_lamp"+h) { cyl(r=.20,h=.22,r2=.16,mat="g_palacetrim") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) lantern(h=.66,style=1,hue=66,power=pw) } }
-material g_gilt like gold { rough=.34 }
+rule Lamp(h=3.0,pw=4) { bake("way_lamp"+h) { cyl(r=.20,h=.22,r2=.16,mat="g_palacetrim") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=pw) } }
+material g_gilt like gold { base=oklch(.76,.095,66) base2=oklch(.70,.095,58) rough=.36 }
 rule Hedge(l,k=0) { bake("coral_hedge"+l+"_"+k) { e1_hedge(l=l,h=.95,w=.9,kind=1,var=k,top=0) } }
 rule Main {
   at(0,YP,0)

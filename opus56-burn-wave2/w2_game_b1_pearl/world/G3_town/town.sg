@@ -13,7 +13,7 @@ material g_street like limestone { base=oklch(.68,.026,55) base2=oklch(.62,.030,
 material g_bread { base=oklch(.66,.105,62) base2=oklch(.54,.110,50) pattern="fbm" scale=6 rough=.6 }
 material g_leafdoor like marble_aqua { base=oklch(.45,.060,210) base2=oklch(.41,.060,220) silt=0 rough=.4 }
 material g_wood3 like wood { base=oklch(.48,.060,50) base2=oklch(.41,.060,42) }
-material g_gilt like gold { rough=.34 }
+material g_gilt like gold { base=oklch(.76,.095,66) base2=oklch(.70,.095,58) rough=.36 }
 material g_pane like glass_warm { base=oklch(.76,.105,72) base2=oklch(.68,.120,58) glow=.62 }
 material w2_timber like wood { base=oklch(.46,.050,45) base2=oklch(.40,.050,38) }
 rule WinT(w=.95,h=1.45) { window(w=w,h=h,style="round",n=1,mat_glass="g_pane") }
@@ -31,7 +31,7 @@ rule Home(w=5.6,f=2,wl="g_peach",rf="g_tile1",shop=0,hr=2.7) { d=6.0 H=f*2.9+.35
 rule Table3 { bake("cafe_table") { cyl(r=.24,h=.05,mat="g_gilt") cyl(r=.04,h=.72,n=10,mat="g_gilt") move(0,.72,0) cyl(r=.48,h=.05,n=32,mat="g_trim3") } for q=0..1 { [ roty(q*180+30) move(.2,.78,.12) bake("tea_cup") { lathe(n=24,mat="pearl_white") { p(.03,0) p(.05,.01) p(.075,.09) p(.068,.09) p(.01,.02) } } ] [ roty(q*180) move(.86,0,0) bake("cafe_stool") { cyl(r=.20,h=.44,r2=.17,n=20,mat="g_wood3") move(0,.44,0) cyl(r=.23,h=.07,n=24,b=.02,mat="cloth_aqua") } ] } }
 rule Parasol { bake("shell_parasol") { cyl(r=.035,h=2.4,n=10,mat="g_gilt") move(0,2.15,0) lathe(n=64,rib=12,amp=.06,scallop=1,mat="shell_pink") { p(1.35,0) p(1.05,.24) p(.55,.44) p(.02,.54) p(.02,.50) p(.55,.38) p(1.05,.18) p(1.34,-.03) } } }
 rule Bracket { bake("sign_arm") { sweep(profile="round",r=.030,mat="g_gilt") { p(0,0,0) p(0,.05,.5) p(0,0,1.15) } sweep(profile="round",r=.022,mat="g_gilt") { p(0,-.55,0) p(0,-.22,.42) p(0,.02,.8) } } }
-rule Lamp3(h=3.1) { bake("street_lamp") { cyl(r=.20,h=.22,r2=.15,mat="g_trim3") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) lantern(h=.66,style=1,hue=66,power=4) } }
+rule Lamp3(h=3.1) { bake("street_lamp") { cyl(r=.20,h=.22,r2=.15,mat="g_trim3") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=4) } }
 rule ClockTower { bake("clock_tower") { [ move(0,-2.4,0) box(w=4.6,h=3.3,d=4.6,b=.05,mat="g_foot") ] [ move(0,.9,0) box(w=4.0,h=11.0,d=4.0,b=.04,mat="g_cream") ] for q=-1..1 step 2 { [ move(q*1.82,.9,2.0) pilaster(w=.36,h=11.0,d=.12,mat="g_trim3") ] } [ move(0,11.7,0) box(w=4.7,h=.4,d=4.7,b=.05,mat="g_trim3") ]
     [ move(0,12.1,0) for a=-1..1 step 2 { for b=-1..1 step 2 { [ move(a*1.55,0,b*1.55) box(w=.5,h=2.2,d=.5,b=.03,mat="g_cream") ] } } move(0,2.2,0) box(w=4.3,h=.35,d=4.3,b=.04,mat="g_trim3") ] }
   [ move(0,14.65,0) bake("clock_tower_roof") { w2_hip(w=4.2,d=4.2,h=4.4,over=.4,p=1.35,mat="g_tile2") } ] [ move(0,19.1,0) finial(h=.9,style="ball") ] [ move(0,12.75,0) bake("tower_bell") { bell(h=1.3) } ]
@@ -39,9 +39,9 @@ rule ClockTower { bake("clock_tower") { [ move(0,-2.4,0) box(w=4.6,h=3.3,d=4.6,b
 rule Main {
   # the street, its sea wall and its lamps
   at(-24.6,YS3-.35,-41.5) bake("shore_street") { [ move(0,0,3.3) box(w=34,h=.35,d=6.8,b=.02,mat="g_street") ] }
-  at(-24.6,YS3-2.6,-34.7) bake("sea_wall") { box(w=34.2,h=2.6,d=.6,b=.04,mat="g_foot") move(0,2.6,0) box(w=34.4,h=.18,d=.85,b=.04,mat="g_trim3") }
+  at(-24.6,YS3-2.6,-34.7) bake("sea_wall") { box(w=34.2,h=2.6,d=.6,b=.04,mat="g_foot") [ move(-3.7,2.6,0) box(w=27.0,h=.18,d=.85,b=.04,mat="g_trim3") ] [ move(15.55,2.6,0) box(w=3.3,h=.18,d=.85,b=.04,mat="g_trim3") ] }
   at(-7.7,YS3-2.6,-45.5) bake("sea_wall_end") { box(w=.6,h=2.6,d=22,b=.04,mat="g_foot") move(0,2.6,0) box(w=.85,h=.18,d=22.2,b=.04,mat="g_trim3") }
-  at(-13.4,YS3-2.6,-33.4) roty(0) bake("sand_stair") { steps(w=3.0,n=14,rise=.186,run=.0929) }
+  at(-12.7,YS3-1.8,-31.15) bake("sand_stair") { steps(w=3.6,n=10,rise=.18,run=.33) for q=-1..1 step 2 { [ move(q*2.0,-.3,-1.65) box(w=.4,h=1.3,d=3.4,b=.03,mat="g_foot") ] } }
   for i=0..3 { [ at(-9.4-i*8.6,YS3,-35.9) Lamp3() ] }
   # the shops: florist, home, cafe, home, baker — then the clock tower at the corner of the street
   at(-13.4,YS3,ZR-3) Home(5.8,2,"g_peach","g_tile1",1)

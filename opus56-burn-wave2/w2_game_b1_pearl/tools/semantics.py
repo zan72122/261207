@@ -2,7 +2,7 @@
 """semantics.py DIR DIST — 場面の全ての物の一覧（semantics.json）と、遊びに使う数（pearl_data.json）と、泳ぐ物の並び（life.bin）を、変換の道具が書いた表から作る。
 DIR には things.tsv（pack が出した、GLB に入った物の全部）、movers.tsv（泳ぐ物）、mats.tsv、paths.json（溝）、tri.npy（見える三角形）がある。
 手で足す物は GAME の一覧だけ。件数の突き合わせは tools/check_semantics.py と tests/count.mjs がする。"""
-import sys, json, math, collections, base64
+import sys, json, math, collections, base64, re
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.sparse.csgraph import connected_components
@@ -15,10 +15,11 @@ def lin(L, C, H):
 # ---------------------------------------------------------------- materials: seven texels each (viewer/src/glsl.js reads them)
 PAT = {'brick': 11, 'scales': 12, 'mosaic': 13, 'stripes': 7, 'veins': 3}; SOFT = ('seagrass', 'weed', 'kelp', 'grass', 'anem', 'wist', 'ivy', 'bloom'); FLOOR = {}
 mats = []
-for m in MT:
+NWM = len(MT); KM = rd('kitspec.tsv') # the shapes that move come from the finished B1 and keep its list of materials; it follows the list of this world
+for m in MT + KM:
     f = [float(x) for x in m[3:15]]; nm, pat = m[1], m[2]; b1, b2, em = (lin(*map(float, m[k].split())) for k in (16, 17, 18)); avg = np.maximum((b1 + b2) / 2, 1e-3); em = em / max(1e-4, em @ np.array([.2126, .7152, .0722])); soft = 1. if any(k in nm for k in SOFT) else .55 if 'cloth' in nm or 'silk' in nm else .30 if 'coral_' in nm or 'coralA' in nm else 0.
     fm = 0
-    if nm.startswith('floor_') : fm = FLOOR.setdefault(nm, len(FLOOR))
+    if nm.startswith('floor_') and len(mats) < NWM: fm = FLOOR.setdefault(nm, len(FLOOR))
     mats.append([PAT.get(pat, 0), f[0], f[2], f[3], f[4], f[5], f[6], f[7], f[10], f[11], f[8], f[1], *em, 0, *(b1 / avg), 0, *(b2 / avg), 0, soft, fm, 0, 0])
 fmats = [None] * len(FLOOR)
 for m in MT:
@@ -36,19 +37,24 @@ def solid(P):
     g = np.floor((P - OL) / OS).astype(int); ok = ((g >= 0) & (g < ON)).all(-1); o = np.zeros(P.shape[:-1], bool); q = g[ok]; o[ok] = occ[q[:, 0], q[:, 1], q[:, 2]]; return o
 # ---------------------------------------------------------------- the things that stand still
 SOUND = lambda n, m: 'glass' if 'glass' in m or 'glow' in m or 'win' in n or 'amp' in n or 'antern' in n else 'pearl' if 'pearl' in m or 'nacre' in m or n == 'ball' else 'gold' if 'gold' in m and 'cloth' not in m and 'fish' not in m else 'soft' if any(k in m for k in SOFT) or 'cloth' in m or 'silk' in m else 'coral' if 'coral' in m or 'sponge' in m or 'hedge' in m else 'shell' if 'shell' in n.lower() or 'shell' in m or n in ('clam', 'conch', 'scallop', 'nautilus') else 'stone'
-LOOSE = {'pebble', 'ball', 'conch', 'starfish', 'urchin', 'w1_shell', 'nautilus', 'clam', 'scallop', 'w1_basket', 'unitsphere', 'c2_shell', 'itile'}; ROCK = {'lantern', 'urn', 'finial', 'vase', 'rosette', 'banner', 'w1_curtain', 'brlamp'}
-PLANT = ('seagrass', 'fan', 'anemone', 'lettuce', 'staghorn', 'tuft', 'table', 'softtree', 'brain', 'hedge', 'kelp', 'Bommie', 'tubes', 'whip', 'wisteria', 'ivy', 'tubeworms', 'staghorn')
+LOOSE = ('bread_loaf', 'tea_cup', 'cafe_stool', 'flower_pail', 'cargo', 'pebble'); HANG = ('baker_sign', 'cafe_sign', 'florist_sign', 'tower_bell'); ROCK = HANG + ('shell_parasol', 'mooring_rope'); FLOAT = ('shell_boat', 'row_boat')
+NAMES = {'nursery': 'pearl_cradle', 'round_tree': 'coral_tree', 'mooring_rope': 'mooring_rope'}
+# the place a thing belongs to: what the place is for can be read from the list as well as from the picture
+def place(p): x, z = p[0], p[2]; return 'pavilion' if abs(x) < 10 and z > -19.2 else 'palace' if z < -92 and abs(x) < 32 else 'town' if -43 < x < -7 and -70 < z < -30 else 'harbor' if 8 < x < 45 and -66 < z < -27 else 'way' if abs(x) < 4 and -93 < z else 'sea'
+def clean(b): b = re.sub(r'^bake:(G\d_[a-z]+:)?', '', b); b = re.sub(r'g_.*$|[\d.].*$', '', b).strip('_') or b; return NAMES.get(b, b)
+PLANT = ('round_tree', 'coral_hedge', 'seagrass', 'fan', 'anemone', 'lettuce', 'staghorn', 'tuft', 'table', 'softtree', 'brain', 'hedge', 'kelp', 'Bommie', 'tubes', 'whip', 'wisteria', 'ivy', 'tubeworms', 'staghorn')
 E = []; cnt = collections.Counter(); thing = np.zeros((len(TH), 4)); KIND = collections.Counter()
 for t in TH:
-    i, src, name, mat = int(t[0]), int(t[1]), t[2], t[3]; b = np.array(list(map(float, t[4].split()))); a, c = b[:3], b[3:]; w = c - a; mid = (a + c) / 2; base = name.split('|')[0]; r = math.hypot(mid[0], mid[2]); zone = 'hall' if abs(mid[0]) < 13 and -16 < mid[2] < 16 else 'near' if r < 60 else 'mid' if r < 160 else 'far'
-    ty = base.replace('bake:', '').replace(':', '_'); kind = 0; act = 'gleam'; col = 'box'
+    i, src, name, mat = int(t[0]), int(t[1]), t[2], t[3]; b = np.array(list(map(float, t[4].split()))); a, c = b[:3], b[3:]; w = c - a; mid = (a + c) / 2; base = name.split('|')[0]; r = math.hypot(mid[0], mid[2]); zone = place(mid)
+    ty = clean(base); kind = 0; act = 'gleam'; col = 'box'
     if src >= 2000000: ty = PA['things'][str(src - 2000000)]['type']; act = 'ring'; zone = 'floor'
-    elif src < 0: ty = 'sea_bed'
+    elif src < 0: ty = 'sea_bed'; zone = 'sea'
+    elif any(k in base for k in FLOAT): kind = 4; act = 'float'
+    elif any(k in base for k in LOOSE): kind = 2; act = 'hop'
+    elif any(k in base for k in ROCK): kind = 3; act = 'swing'
     elif any(k in base for k in PLANT): kind = 1; act = 'sway'
-    elif any(base.split(':')[-1].startswith(k) for k in LOOSE) and max(w) < .9: kind = 2; act = 'hop'
-    elif any(base.split(':')[-1].startswith(k) for k in ROCK) and max(w) < 2.5: kind = 3; act = 'swing'
-    if float(MT[[m[1] for m in MT].index(mat)][13]) > .5 if False else 'glow' in mat or 'glass' in mat: act = 'shine' if act == 'gleam' else act
-    KIND[act] += 1; cnt[zone, ty] += 1; size = max(.05, min(990., float(max(w)))); thing[i] = [mid[0], c[1] if kind == 3 and base == 'lantern' else a[1], mid[2], kind * 1000 + size]
+    if any(k in ty for k in ('window', 'lamp', 'light_room', 'terrace_pier')) or 'glow' in mat or 'glass' in mat: act = 'shine' if act == 'gleam' else act
+    KIND[act] += 1; cnt[zone, ty] += 1; size = max(.05, min(990., float(max(w)))); thing[i] = [mid[0], c[1] if kind == 3 and any(k in base for k in HANG) else a[1], mid[2], kind * 1000 + size]
     e = {'id': f'{zone}/{ty}/{cnt[zone, ty]:03d}', 'n': i, 'type': ty, 'material': mat, 'position': r2([mid[0], a[1], mid[2]]), 'bounds': r2(w), 'movable': {'kind': act} if kind else None, 'interact': {'point': r2(mid), 'action': act, 'sound': SOUND(base, mat)}}
     e['collision'] = {'shape': 'box', 'walkable': True} if src >= 2000000 or src < 0 else {'shape': 'cylinder', 'radius': round(float(max(.05, min(w[0], w[2]) * .5)), 2)} if kind else {'shape': 'box'}; E.append(e)
 print('things', len(E), dict(KIND))
@@ -107,30 +113,30 @@ for c in CR: # how high the nest of coral or shell under each spring of bubbles 
     q = T[(np.hypot(T[:, :, 0] - c[0], T[:, :, 2] - c[1]).min(1) < .22) & (T[:, :, 1].max(1) < 1.6)][:, :, 1]; c.append(round(float(np.percentile(q.max(1), 70)) if len(q) else .05, 3))
 print('cradle tops', [c[3] for c in CR])
 def game(id, ty, p, w, mov, act, snd, col): GAME.append({'id': id, 'type': ty, 'material': ty, 'position': r2(p), 'bounds': r2(w), 'movable': mov, 'interact': {'point': r2([p[0], p[1] + w[1] / 2, p[2]]), 'action': act, 'sound': snd}, 'collision': col})
-game('game/princess', 'princess', [-1.45, .022, .75], [.95, 1.69, 1.42], {'kind': 'glide', 'area': 'nav'}, 'twirl', 'pearl', {'shape': 'cylinder', 'radius': .42})
+game('game/princess', 'princess', [-1.95, .022, -1.0], [.95, 1.69, 1.42], {'kind': 'glide', 'area': 'nav'}, 'twirl', 'pearl', {'shape': 'cylinder', 'radius': .42})
 game('game/clam_lower', 'clam', [C[0], .09, C[1]], [2.05, .65, 1.4], None, 'ring', 'shell', {'shape': 'cylinder', 'radius': 1.02}); game('game/clam_upper', 'clam', [C[0], .6, C[1] - .5], [2.05, .65, 1.4], {'kind': 'hinge', 'hinge': r2([C[0], .09 + .33 * 1.55, C[1] - .33 * 1.55]), 'axis': [1, 0, 0], 'range': 1.05}, 'open', 'shell', {'shape': 'cylinder', 'radius': 1.02}); game('game/clam_soft', 'clam', [C[0], .3, C[1]], [1.9, .3, 1.2], None, 'glow', 'soft', {'shape': 'cylinder', 'radius': .95}); game('game/clam_pearl', 'pearl', [C[0], .37, C[1]], [.42, .42, .42], {'kind': 'glow'}, 'glow', 'pearl', {'shape': 'sphere', 'radius': .21})
 for k, (x, z, n, top) in enumerate(CR): game(f'game/bubbles/{k:02d}', 'bubble_cluster', [x, top, z], [.8, 1.5, .8], {'kind': 'rise'}, 'pearls', 'bubble', {'shape': 'cylinder', 'radius': .4})
 for k in range(64): game(f'game/pearl/{k:02d}', 'pearl', [C[0], .3, C[1]], [.19, .19, .19], {'kind': 'roll', 'path': 'channel'}, 'hop', 'pearl', {'shape': 'sphere', 'radius': .095})
 # the festival swim: the small fish leave their ring under the vault, wind down around the clam, fly out through the gate, turn over the garden and come back past the eye of the player
-RING = [C[0], 4.9, C[1], 3.7]; PTS = np.array([[3.7, 4.9, -3.2], [3.0, 3.9, -.7], [.6, 2.4, .3], [-2.3, 2.1, -1.0], [-2.6, 1.8, -4.6], [0, 1.9, -6.3], [2.7, 2.4, -4.6], [2.9, 3.0, -1.6], [.6, 3.3, .5], [-2.7, 3.3, -1.2], [-3.2, 3.4, -5], [-2.6, 3.7, -10], [-2.8, 4.6, -15], [-6.5, 6.5, -21], [-7, 8.3, -29], [0, 9, -35], [7, 8, -29], [6.5, 6, -21], [3, 4.4, -14.5], [2.8, 3.6, -9], [3.2, 3.2, -3.6], [2.6, 3.0, 1.0], [0, 2.95, 2.9], [-2.7, 3.1, 1.0], [-3.2, 3.6, -3.2], [-2.4, 4.3, -5.9], [0, 4.75, -6.9], [2.62, 4.9, -5.82], [3.7, 4.9, -3.2]])
+RING = [C[0], 6.9, C[1], 3.7]; PTS = np.array([[3.7, 6.9, -3.2], [3.2, 5.6, -.5], [.6, 3.2, .5], [-2.3, 2.1, -1.0], [-2.6, 1.8, -4.6], [0, 1.9, -6.3], [2.7, 2.4, -4.6], [2.9, 3.0, -1.6], [.6, 3.3, .5], [-2.7, 3.3, -1.2], [-3.2, 3.4, -5], [-2.6, 3.7, -10], [-2.8, 4.6, -15], [-6.5, 6.5, -21], [-7, 8.3, -29], [0, 9, -35], [7, 8, -29], [6.5, 6, -21], [3, 4.4, -14.5], [2.8, 3.6, -9], [3.2, 3.2, -3.6], [2.6, 3.0, 1.0], [0, 2.95, 2.9], [-2.7, 3.1, 1.0], [-3.2, 3.6, -3.2], [-2.6, 4.9, -5.9], [0, 6.2, -6.9], [2.62, 6.9, -5.82], [3.7, 6.9, -3.2]])
 def spline(P, n):
     k = np.linalg.norm(np.diff(P, axis=0), axis=1) ** .5; u = np.concatenate([[0], np.cumsum(k)]); from scipy.interpolate import CubicSpline
     x = np.linspace(0, u[-1], 6000); cs = CubicSpline(u, P, bc_type=((1, np.array([0, 0, 3.])), (1, np.array([0, 0, 3.])))); Q = cs(x); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); return np.stack([np.interp(np.linspace(0, s[-1], n), s, Q[:, j]) for j in range(3)], 1), s[-1]
 PATH, PLEN = spline(PTS, 1024); off = np.array([[x, y, z] for x in (-.45, 0, .45) for y in (-.35, 0, .35) for z in (-.45, 0, .45)]); near = T[((T.max(1) > PATH.min(0) - 1) & (T.min(1) < PATH.max(0) + 1)).all(1)]; oc = fill(near, .2, PATH.min(0) - 1.4, tuple(((PATH.max(0) - PATH.min(0) + 2.8) / .2).astype(int)))
 g = np.floor(((PATH[:, None] + off).reshape(-1, 3) - PATH.min(0) + 1.4) / .2).astype(int); hit = oc[g[:, 0], g[:, 1], g[:, 2]].reshape(1024, -1).any(1); print(f'festival swim: {PLEN:.1f} m, places too near to something: {hit.sum()}', [r2(PATH[i]) for i in np.nonzero(hit)[0][::12]])
 ra = np.linspace(0, 2 * np.pi, 200); rg = np.stack([RING[0] + RING[3] * np.cos(ra), np.full(200, RING[1]), RING[2] + RING[3] * np.sin(ra)], 1); g = np.floor(((rg[:, None] + off).reshape(-1, 3) - PATH.min(0) + 1.4) / .2).astype(int); print('ring under the vault, places too near:', int(oc[g[:, 0], g[:, 1], g[:, 2]].reshape(200, -1).any(1).sum()))
-# the great ring about the far palace: found by looking for the leaning circle that keeps 3.6 m from every triangle and is seen best from the place of the player (tools/ring.txt); [x, y, z, radius, how much the front leans down]
-PR = [0., 50., -166., 41., 15.]; rg = np.stack([PR[0] + PR[3] * np.cos(ra), PR[1] - PR[4] * np.sin(ra), PR[2] + PR[3] * np.sin(ra)], 1); print('great ring', PR, 'places too near', int(solid(rg[:, None] + off * 3.6).any(1).sum()))
-NP, NG = 220, 110
+# the great ring about the palace: a leaning circle, low before the front, high behind the towers; [x, y, z, radius, how much the front leans down]
+PR = [0., 21., -121., 27.5, 10.]; rg = np.stack([PR[0] + PR[3] * np.cos(ra), PR[1] - PR[4] * np.sin(ra), PR[2] + PR[3] * np.sin(ra)], 1); print('great ring', PR, 'places too near', int(solid(rg[:, None] + off * 3.6).any(1).sum()), [r2(rg[i]) for i in np.nonzero(solid(rg[:, None] + off * 3.6).any(1))[0][::9]])
+NP, NG = 160, 100
 for k in range(NP): game(f'game/parade_fish/{k:03d}', 'fish', [RING[0], RING[1], RING[2]], [.05, .09, .19], {'kind': 'swim', 'path': 'parade'}, 'dart', 'fish', {'shape': 'sphere', 'radius': .10})
-for k in range(NG): game(f'game/palace_fish/{k:03d}', 'fish', [PR[0], PR[1], PR[2]], [.7, 1.2, 2.6], {'kind': 'swim', 'path': 'palace_ring', 'radius': PR[3]}, 'dart', 'fish', {'shape': 'sphere', 'radius': 1.3})
+for k in range(NG): game(f'game/palace_fish/{k:03d}', 'fish', [PR[0], PR[1], PR[2]], [.35, .6, 1.3], {'kind': 'swim', 'path': 'palace_ring', 'radius': PR[3]}, 'dart', 'fish', {'shape': 'sphere', 'radius': .65})
 for e in GAME: e['n'] = len(E); E.append(e)
 # ---------------------------------------------------------------- where she can stand: squares of ten centimetres on the floor of the hall
 NL, NS, NN = np.array([-7.2, -12.5]), .1, (144, 250); m = (T[:, :, 1].max(1) > .10) & (T[:, :, 1].min(1) < 1.95) & (T[:, :, 0].max(1) > -8) & (T[:, :, 0].min(1) < 8) & (T[:, :, 2].max(1) > -13.5) & (T[:, :, 2].min(1) < 13.5); Q = T[m]; g = np.zeros((NN[0] + 20, NN[1] + 20), bool); o3 = fill(Q, .05, np.array([NL[0] - 1, .10, NL[1] - 1]), (328, 37, 540)).any(1); g = o3.reshape(164, 2, 270, 2).any((1, 3)); fl = np.zeros_like(g)
-F3 = T[(np.abs(T[:, :, 1] - .02).max(1) < .03)]; ff = fill(F3, .05, np.array([NL[0] - 1, -.03, NL[1] - 1]), (328, 2, 540)).any(1).reshape(164, 2, 270, 2).any((1, 3)); ff = binary_erosion(binary_dilation(ff, iterations=4), iterations=4); free = distance_transform_edt(~g) * NS; yy, xx = np.meshgrid(np.arange(270), np.arange(164)); wx, wz = NL[0] - 1 + (xx + .5) * NS, NL[1] - 1 + (yy + .5) * NS; dc = np.hypot(wx - C[0], wz - C[1]); walk = (free > .50) & (distance_transform_edt(ff) * NS > .45) & (dc > 1.55) & (np.abs(wx) < 6.6) & (wz < 4.6) & (wz > -11.6); lb, nl = label(walk); s0 = lb[int((-1.45 - NL[0] + 1) / NS), int((.75 - NL[1] + 1) / NS)]; print('nav: open', walk.sum(), 'connected', (lb == s0).sum(), 'of', nl, 'areas, start', s0); walk = lb == s0 if s0 else walk; walk = walk[10:154, 10:260]
+F3 = T[(np.abs(T[:, :, 1] - .02).max(1) < .03)]; ff = fill(F3, .05, np.array([NL[0] - 1, -.03, NL[1] - 1]), (328, 2, 540)).any(1).reshape(164, 2, 270, 2).any((1, 3)); ff = binary_erosion(binary_dilation(ff, iterations=4), iterations=4); free = distance_transform_edt(~g) * NS; yy, xx = np.meshgrid(np.arange(270), np.arange(164)); wx, wz = NL[0] - 1 + (xx + .5) * NS, NL[1] - 1 + (yy + .5) * NS; dc = np.hypot(wx - C[0], wz - C[1]); walk = (free > .50) & (distance_transform_edt(ff) * NS > .45) & (dc > 1.55) & (np.abs(wx) < 6.6) & (wz < 4.6) & (wz > -11.6); lb, nl = label(walk); s0 = lb[int((-1.95 - NL[0] + 1) / NS), int((-1.0 - NL[1] + 1) / NS)]; print('nav: open', walk.sum(), 'connected', (lb == s0).sum(), 'of', nl, 'areas, start', s0); walk = lb == s0 if s0 else walk; walk = walk[10:154, 10:260]
 if '-v' in sys.argv:
     for z in range(0, 250, 5): print(f'{NL[1] + z * NS:6.1f}', ''.join('.' if walk[x, z] else '#' if g[x + 10, z + 10] else ' ' if ff[x + 10, z + 10] else '~' for x in range(0, 144, 2)))
-data = {'mats': [[round(float(x), 4) for x in m] for m in mats], 'floor': fmats, 'things': len(TH), 'kinds': kinds, 'lifeStride': 12, 'cradles': CR, 'clam': [C[0], .09, C[1]], 'paths': {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in PA['paths'].items()}, 'hw': hw, 'depth': PA['depth'], 'ring': RING, 'palace': PR, 'parade': {'len': round(PLEN, 2), 'pts': [r2(p) for p in PATH]}, 'nav': {'lo': NL.tolist(), 'step': NS, 'n': NN, 'bits': base64.b64encode(np.packbits(walk.reshape(-1))).decode()}, 'counts': {'things': len(TH), 'swimmers': len(swim), 'game': len(GAME)}}
+data = {'kitMat': NWM, 'mats': [[round(float(x), 4) for x in m] for m in mats], 'floor': fmats, 'things': len(TH), 'kinds': kinds, 'lifeStride': 12, 'cradles': CR, 'clam': [C[0], .09, C[1]], 'paths': {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in PA['paths'].items()}, 'hw': hw, 'depth': PA['depth'], 'ring': RING, 'palace': PR, 'parade': {'len': round(PLEN, 2), 'pts': [r2(p) for p in PATH]}, 'nav': {'lo': NL.tolist(), 'step': NS, 'n': NN, 'bits': base64.b64encode(np.packbits(walk.reshape(-1))).decode()}, 'counts': {'things': len(TH), 'swimmers': len(swim), 'game': len(GAME)}}
 json.dump(data, open(OUT + '/pearl_data.json', 'w'), separators=(',', ':'))
 json.dump({'unit': 'metre, x right / y up / -z towards the palace', 'counts': data['counts'], 'entries': E}, open(OUT + '/semantics.json', 'w'), ensure_ascii=False, separators=(',', ':')); assert all(e['n'] == i for i, e in enumerate(E)); np.array(thing, np.float32).tofile(OUT + '/things.bin'); print('entries', len(E), data['counts'])
 import os; print({f: round(os.path.getsize(OUT + '/' + f) / 1e6, 2) for f in ('semantics.json', 'pearl_data.json', 'life.bin', 'things.bin')})
