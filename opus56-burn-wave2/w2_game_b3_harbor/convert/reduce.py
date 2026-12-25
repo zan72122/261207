@@ -35,8 +35,8 @@ def rule(e,D,size):
     if k.startswith('grove'): return er,0,'none'
     if k.startswith('firbr'): return max(er,.03),70 if k<'firbr_2' else 24,''
     if k.startswith(('bare','fbare')): return min(er,.05),0 if D<120 else 60,'' if D<150 else 'none'
-    if k.startswith('folk') or k.startswith('haul'): return max(min(er,.06),.006),0,''
-    C=dict(bush0=900,bush1=1600,fir4=2200,pfir=1500,pfir2=1900,wood2=1500,wood=1500,crateo=900,cratea=900,crateb=900,doorwreath=700,applebarrel=600,sacks=500,barrels=600,ftree=32000,bay=2600,nets=600,laundry=600,stall0=1500,stall1=1500,stall2=1500,crates=500,cart=1500,bollard=250,tug=6000,fish3=5000,fish0=1500,fish1=2500,plaza_snow=0)
+    if k.startswith('folk') or k.startswith('haul'): return max(min(er,.06),.014),0,''
+    C=dict(bush0=600,bush1=1200,fir4=1500,pfir=1000,pfir2=1300,wood2=1500,wood=1500,crateo=900,cratea=900,crateb=900,doorwreath=700,applebarrel=600,sacks=500,barrels=420,ftree=26000,bay=2000,h_bakery=26000,barrel=260,barrel2=260,lamp=2000,lampb=2000,pier=500,icef=70,nets=600,laundry=600,stall0=1500,stall1=1500,stall2=1500,crates=500,cart=1500,bollard=250,tug=6000,fish3=5000,fish0=1500,fish1=2500,plaza_snow=0)
     if k in C and C[k]: return er,int(C[k]*min(1.,(9./max(cam_d(D),9.))**.5)),''
     if 'lamp' in k and size<6: return min(er,.05),0,''
     return er,0,''

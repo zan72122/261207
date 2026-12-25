@@ -3,15 +3,12 @@
 from common import *
 import mats as MT, time, json
 from groups import target, TG, TN
-from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
 from scipy.spatial import cKDTree
 G=json.load(open(f'{B3}/render/gains.json'));WB=np.array(G['wb'])*G['exp'];_,GK,GLA,GW,GF=G['gain']
 def gain(n,c,L):
     if np.hypot(c[0]-.6,c[1])<7.5: return GK
     if n in('harbor','farshore','mountains'): return GF
     return GW if L<60 else GLA
-def comps(V,F):
-    _,w=np.unique(hash_rows(np.round(np.asarray(V,float)*1e3)),return_inverse=True);Q=w.ravel()[F];n=int(Q.max())+1;_,lab=cc(coo_matrix((np.ones(2*len(F)),(np.r_[Q[:,0],Q[:,1]],np.r_[Q[:,1],Q[:,2]])),shape=(n,n)),directed=False);return lab[Q[:,0]]
 t0=time.time();S=get('structs.pkl');IDX={e['id']:i for i,e in enumerate(S)};WALK=walk_points();E=[]   # 要素: (V,F,spd,L,obj or -1,dist)
 near=lambda n,k:n!='farshore' or k.startswith('lighthouse_')
 for n in('street','town','harbor','farshore'):

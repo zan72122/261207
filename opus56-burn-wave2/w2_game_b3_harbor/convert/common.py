@@ -26,8 +26,8 @@ def walk_points():
     for t in np.linspace(0,1,50): q=a+(b-a)*t;P.append((q[0],q[1],3.6))
     P+=[(x,y,16.) for x in(-18,-14,-10) for y in(94,99,103)];return np.array(P)
 def box_dist(lo,hi,P): d=np.maximum(np.maximum(lo-P,P-hi),0);return float(np.sqrt((d**2).sum(1)).min())
-K_ERR=.0025
-def cam_d(d): return max(d-4.,3.6)
+K_ERR=.0026
+def cam_d(d): return max(d-3.,5.)
 def level(e): return int(np.floor(np.log(max(e,.004)/.004)/np.log(1.45)+1e-6))
 def lev_err(l): return .004*1.45**l
 def hash_rows(A):
@@ -55,3 +55,7 @@ def simp(m,e,lock=False,prune=True,cnt=0):
         nn=np.where(flat[o,None],cn[o],N[bv[o]]);OUT.append(dict(V=pos[ci[o]],N=nn,UV=UV[bv[o]],F=inv.ravel().reshape(-1,3),m=np.full(len(o),q),r=r[wi[ci[o]]]))
     if not OUT: return None
     off=np.cumsum([0]+[len(o['V']) for o in OUT]);return dict(V=np.concatenate([o['V'] for o in OUT]),N=np.concatenate([o['N'] for o in OUT]),UV=np.concatenate([o['UV'] for o in OUT]),F=np.concatenate([o['F']+a for o,a in zip(OUT,off)]),m=np.concatenate([o['m'] for o in OUT]),r=np.concatenate([o['r'] for o in OUT]))
+def comps(V,F):
+    """位置でつながった部分ごとの番号(面ごと)"""
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
+    _,w=np.unique(hash_rows(np.round(np.asarray(V,float)*1e3)),return_inverse=True);Q=w.ravel()[F];n=int(Q.max())+1;_,lab=cc(coo_matrix((np.ones(2*len(F)),(np.r_[Q[:,0],Q[:,1]],np.r_[Q[:,1],Q[:,2]])),shape=(n,n)),directed=False);return lab[Q[:,0]]
