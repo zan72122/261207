@@ -21,6 +21,14 @@ FOLK = dict(p_staff=('walk', 'cloth_cream', 'cloth_teal', dict(seed=1, woman=Fal
 for n, (ps, a, b, k) in FOLK.items(): P(n, person(ps, a, b, **k), 'character')
 for n, a in dict(c_walk=('walk', 1), c_walk2=('walk', 2), c_sit=('sit', 3), c_drink=('drink', 4)).items(): P(n, camel(*a), 'character')
 P('goat', goat(0), 'character'); P('sheep', sheep(0), 'character'); P('sheep_g', sheep(1, True), 'character'); P('goat_g', goat(1, True), 'character')
+_put = Z.put
+def put(n, x, y, z=None, **k):
+    """敷物は砂の面の傾きに合わせ、砂に食われないだけ持ち上げる"""
+    if n == 'rugset' and 'rot' not in k and (z is None or abs(z - float(Z.h(x, y))) < .5):
+        s, yw = float(np.max(k.pop('scale', 1.))), k.pop('yaw', 0.); k.pop('foot', 0); k.pop('sink', 0); u = np.array([(a, b) for a in np.linspace(-1.15, 1.15, 9) for b in np.linspace(-.8, .8, 7)]) * s; h = Z.h(*np.add((x, y), np.stack(rotv(u[:, 0], u[:, 1], yw), -1)).T); C = np.c_[np.ones(len(u)), u]; c, *_ = np.linalg.lstsq(C, h, rcond=None)
+        return _put(n, x, y, z=float(c[0]) + max(0., float((h - C @ c).max()) - .012), rot=(math.degrees(math.atan(c[2])), -math.degrees(math.atan(c[1])), yw), scale=s, **k)
+    return _put(n, x, y, z=z, **k)
+Z.put = put
 FEET, SOLE = {}, {}
 def feet(n):
     """獣の四つの足の裏（原型の座標）"""

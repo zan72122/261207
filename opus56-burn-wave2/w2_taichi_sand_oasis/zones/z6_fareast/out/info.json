@@ -3,9 +3,9 @@
   "zone": "z6_fareast",
   "seed": 61,
   "protos": 139,
-  "instances": 2556,
+  "instances": 2562,
   "unique_tris": 966540,
-  "total_tris": 6079854,
+  "total_tris": 6080142,
   "sem_expected": 1626,
   "sem": 1626,
   "quota": {

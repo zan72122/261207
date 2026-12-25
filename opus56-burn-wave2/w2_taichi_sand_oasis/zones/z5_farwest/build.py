@@ -407,14 +407,18 @@ X, Y = S1[0]; f = Fr(X, Y, 40); [put('c', n, *f(u, v), nm, yaw=40 + a) for n, u,
 q = next((p for k, p in enumerate(S1) if k == 3), S1[-1]); Z.mark('trace', 'c/崩れ落ちた塔の石', *q, r=12, note='塔の足もとに散る石')
 # 岩の塔: 風と砂に削られた柱。二つ三つ寄り添う
 for k in range(4): Z.proto(f'spire_{k}', spire(50 + k, [13, 15, 11, 18][k], [62, 48, 74, 38][k]), None)
+DN = []
+def spz(name, x, y, foot, yaw, sc):
+    """岩の塔の置く高さ: 崖錐の裾の輪が、斜面の下手でも全周 1m 以上砂に入るまで下げる"""
+    a = np.linspace(0, 2 * PI, 9)[:-1]; z = float(H(x + foot * np.cos(a), y + foot * np.sin(a)).min()); P = Z.protos[name]['mesh'].P * np.asarray(sc, float); P = P[P[:, 2] < P[:, 2].min() + .02 * np.ptp(P[:, 2])]; X, Y = Fr(x, y, yaw)(P[:, 0], P[:, 1]); d = max(0., float((z + P[:, 2] - H(X, Y)).max()) + 1.); DN.append(d); return z - d
 x, y = throw(9000, (-33, -5.4), (1900, 3400)); zz = H(x, y); nd = need(x, y); az_, d_ = polar(x, y); s = np.where((nd < 48) & (Z.T.rock(x, y, zz) < .1), -.35 * nd + 4 * np.sin(az_ * 1.3), -np.inf); SP = [TR.bearing(a / 30, d / .1) for a, d in greedy(az_ * 30, d_ * .1, s, 7, 95)]; ks = 0
 for X, Y in SP:
     X, Y = float(X), float(Y)
     if any(math.hypot(X - u, Y - v) < 90 for u, v in S1 + S2): X, Y = X + 90, Y + 60
-    n0 = float(need(X, Y)[0]); j = int(g.integers(4)); H0 = [62, 48, 74, 38][j]; RT = tuple(g.uniform(.94, 1.0) * np.array([1., 1., 1.])); sz_ = max(.75, (n0 + g.uniform(26, 44)) / H0); put('c', f'spire_{j}', X, Y, None, foot=8, yaw=g.uniform(0, 360), scale=(min(sz_, 1.25) * .72, min(sz_, 1.25) * .72, sz_), tint=RT); Z.block(X, Y, 24); Z.mark('mid', f'c/岩の塔{ks or ""}', X, Y, z=H(X, Y) + H0 * sz_ * .5, r=50, note='層の縞が出た岩の柱'); ks += 1
-    for i in range(int(g.integers(1, 3))): a = g.uniform(0, 6.28); Z.put(f'spire_{int(g.integers(4))}', X + 27 * math.cos(a), Y + 27 * math.sin(a), foot=6, yaw=g.uniform(0, 360), scale=np.array([.6, .6, g.uniform(.4, .7)]) * min(sz_, 1.3), tint=RT)
+    n0 = float(need(X, Y)[0]); j = int(g.integers(4)); H0 = [62, 48, 74, 38][j]; RT = tuple(g.uniform(.94, 1.0) * np.array([1., 1., 1.])); sz_ = max(.75, (n0 + g.uniform(26, 44)) / H0); yw, sc_ = g.uniform(0, 360), (min(sz_, 1.25) * .72, min(sz_, 1.25) * .72, sz_); put('c', f'spire_{j}', X, Y, None, z=spz(f'spire_{j}', X, Y, 8, yw, sc_), yaw=yw, scale=sc_, tint=RT); Z.block(X, Y, 24); Z.mark('mid', f'c/岩の塔{ks or ""}', X, Y, z=H(X, Y) + H0 * sz_ * .5, r=50, note='層の縞が出た岩の柱'); ks += 1
+    for i in range(int(g.integers(1, 3))): a = g.uniform(0, 6.28) if i == 0 else a + g.uniform(1.6, 3.); j2, yw = int(g.integers(4)), g.uniform(0, 360); sc_ = np.array([.6, .6, g.uniform(.4, .7)]) * min(sz_, 1.3); q = X + 27 * math.cos(a), Y + 27 * math.sin(a); Z.put(f'spire_{j2}', *q, z=spz(f'spire_{j2}', *q, 6, yw, sc_), yaw=yw, scale=sc_, tint=RT)
     for i in range(9): a = g.uniform(0, 6.28); r = g.uniform(18, 42); Z.put(f'rockr_{int(g.integers(3))}', X + r * math.cos(a), Y + r * math.sin(a), yaw=g.uniform(0, 360), scale=g.uniform(.6, 1.6), sink=.4, tint=RT)
-print('岩の塔', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1])) for p in SP])
+print('岩の塔の裾を下げた量', [round(q, 1) for q in DN]); print('岩の塔', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1])) for p in SP])
 # 離れオアシス: 平らなくぼ地。椰子の頂が見える所を優先
 x, y = throw(5000, (-34, -5.5), (1200, 3300)); s = np.where((slope(x, y) < 6) & Z.free(x, y) & (Z.T.rock(x, y, H(x, y)) < .1), -relief(x, y, 8) * 1.2 - np.clip(need(x, y) - 7, 0, 25) * .12, -np.inf); s[(polar(x, y)[1] > 2000)] += 1.2; xo, yo = throw(9000, (-32, -8.5), (1150, 1900)); nO = need(xo, yo); O1 = greedy(xo, yo, np.where((slope(xo, yo) < 12) & Z.free(xo, yo) & (nO < 11.5), -2.4 * relief(xo, yo, 7) - .45 * nO, -np.inf), 2, 215, [(*FO, 150), (B.x, B.y, 200)] + [(X, Y, 55) for X, Y in S1 + S2] + [(X, Y, 34 if k == 0 else 15) for k, (X, Y) in enumerate(MI)]); OS = O1 + greedy(x, y, s, 6 - len(O1), 330, [(*FO, 200), (B.x, B.y, 260)] + [(X, Y, 330) for X, Y in O1] + [(X, Y, 55) for X, Y in S1 + S2] + [(X, Y, 34 if k == 0 else 15) for k, (X, Y) in enumerate(MI)]); print('離れオアシス', [(round(float(polar(*p)[0]), 1), int(polar(*p)[1]), round(float(need(*p)[0]), 1)) for p in OS])
 for k, (X, Y) in enumerate(OS):

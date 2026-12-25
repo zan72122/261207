@@ -70,7 +70,7 @@ def ropebridge(a, b, w=2.2):
     a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a); n = int(L / .62); t = np.linspace(0, 1, n + 1); sag = L * .075; c = a + (b - a) * t[:, None]; c[:, 2] -= sag * 4 * t * (1 - t); d = (b - a)[:2] / np.linalg.norm((b - a)[:2]); s = np.array([-d[1], d[0], 0]); o = []
     for i in range(n): m = (c[i] + c[i + 1]) / 2; e = (c[i + 1] - c[i]) * .42; o.append(slab(np.array([[m - e - s * w / 2, m - e + s * w / 2], [m + e - s * w / 2, m + e + s * w / 2]]), .10, 'wood_pale' if i % 4 else 'wood', .13 * ((i * 7) % 5 - 2)))
     for q in (-1, 1):
-        lo = c + s * q * w * .48; up = lo + [0, 0, 1.] * np.ones((n + 1, 1)) * (1.25 + 1.6 * (2 * t[:, None] - 1) ** 4); o += [tube(lo[::3], .09, 5, 'rope'), tube(up[::3], .10, 5, 'rope')] + [tube([lo[i], up[i]], .045, 3, 'rope') for i in range(0, n + 1, 3)] + [bar(p + s * q * w * .62 - [0, 0, 5.], p + s * q * w * .62 + [0, 0, 3.6], .42, mat='wood_dark') for p in (a, b)]
+        lo = c + s * q * w * .48; up = lo + [0, 0, 1.] * np.ones((n + 1, 1)) * (1.25 + 1.6 * (2 * t[:, None] - 1) ** 4); o += [tube(lo[::3], .09, 5, 'rope'), tube(up[::3], .10, 5, 'rope')] + [tube([lo[i], up[i]], .045, 3, 'rope') for i in range(0, n + 1, 3)] + [bar(p + s * q * w * .62 - [0, 0, .75], p + s * q * w * .62 + [0, 0, 3.6], .42, mat='wood_dark') for p in (a, b)]
     return join(o + [bar(p - s * w * .8 + [0, 0, 3.4], p + s * w * .8 + [0, 0, 3.4], .34, mat='wood_dark') for p in (a, b)] + [K.lantern(1.5, 'gold').move(*(p + [0, 0, 1.75])) for p in (a, b)])
 def crane(top, bot):
     """頂から村へ荷を下ろす腕木と籠"""

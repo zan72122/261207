@@ -47,10 +47,24 @@ def inhouse(x, y, z, pad=.5, front=2.0):
         a, b = rotv(x - hx, y - hy, -yw)
         if abs(a) < w / 2 + pad and -2.85 - front < b < 14 and hz - 1.5 < z < hz + ht: return True
     return False
-def prop(c, z, yaw):
+def through(a, h, z):
+    """柱（足の列 a、高さ h〜z）が、ある家の体や床下を突き抜けるか"""
+    for hx, hy, hz, hy_, fl in FACE:
+        if hz > z - 1 or math.hypot(hx - a[1, 0], hy - a[1, 1]) > 24: continue
+        for p in a:
+            u, v = rotv(p[0] - hx, p[1] - hy, -hy_)
+            for dz, y0, W in fl[:-1]:
+                if abs(u) < W / 2 + .25 and y0 - .25 < v < 15 and h < hz + dz + 3.4: return True
+    return False
+def prop(c, z, yaw, lim=17.):
     """岩が真下 1.5〜16m にあれば柱で支える"""
-    a = np.array([np.add(c, rotv(0, v, yaw)) for v in (-1.15, 0, 1.15)]); h = float(Z.h(*a.T).min()) - .5
-    if 1.5 < z - h < 17: Z.put('stilt', *c, z=h, yaw=yaw, scale=(1, 1, z - .3 - h))
+    c0 = np.asarray(c, float)[:2]; kept = None
+    for sh in (0, .7, -.7, 1.4, -1.4):  # 下の家を突き抜けない所へ、板の長さの内でずらす
+        c = np.add(c0, rotv(sh, 0, yaw)); a = np.array([np.add(c, rotv(0, v, yaw)) for v in (-1.15, 0, 1.15)]); h = float(Z.h(*a.T).min()) - .5
+        if not 1.5 < z - h < lim: continue
+        if not through(a, h, z): kept = (c, h); break
+        if lim > 20 and kept is None: kept = (c, h)
+    if kept: c, h = kept; Z.put('stilt', *c, z=h, yaw=yaw, scale=(1, 1, z - .3 - h))
 FACE = []
 def facev(P_, zmax=99., wx=99.):
     """正面の頂点: 横 1.2m・高さ 1m の枡ごとに、一番手前から 1m 以内"""
@@ -142,7 +156,7 @@ def terraces():
             D_, u, uy = min(c, key=lambda q: q[0]); o = np.array(rotv(0, -1.35 if D_ > 3 else 0, uy)); a, b = np.add(p, rotv(0, .85, yw)), u + o; e = b - a; L = float(np.hypot(*e)); cl = a + e * np.linspace(0, 1, 12)[:, None]
             if float((Z.h(*cl.T) - z1).max()) > .1 or any(inhouse(*q, z1, -.3, -.2) for q in cl[:-2]): no('階:踏み板'); continue
             Z.put('zig', *p, z=z0, yaw=yw, scale=(1, 1, dz / 15.6), tint=hue(.05, .4)); M_[6] = False; got.append(p); ns += 1
-            if L > .4: n = max(1, int(round(L / 4.2))); e_ = math.degrees(math.atan2(e[1], e[0])); [MOD.append([a + e * (j + .5) / n, z1 + .01, e_, L / n / 4.2 * 1.03, -1, False, False]) for j in range(n)]; [prop(a + e * (j + .5) / n, z1, e_) for j in range(n)]
+            if L > .4: n = max(1, int(round(L / 4.2))); e_ = math.degrees(math.atan2(e[1], e[0])); [MOD.append([a + e * (j + .5) / n, z1 + .01, e_, L / n / 4.2 * 1.03, -1, False, False]) for j in range(n)]; [prop(a + e * (j + .5) / n, z1, e_, 26.) for j in range(n)]
             if ns in (1, 3, 5): mark('mid', 'b', '折り返しの木の階段', *p, z0 + dz / 2, 14, '桟道の段と段をつなぐ櫓の階段')
     for c, z, yw, sx_, li, lamp, rail in MOD: Z.put('walk_o' if not rail else 'walk_l' if lamp else 'walk', *c, z=z, yaw=yw, scale=(sx_, 1, 1), tint=hue(.05, .4))
     gp = []  # 検算: 各階の壁の線（幅いっぱい・床から軒まで）から岩までの奥行き
