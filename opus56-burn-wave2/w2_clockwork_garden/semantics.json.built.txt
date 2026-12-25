@@ -328,6 +328,9 @@ westgarden.furniture
 westgarden.borders
 westgarden.trees
 westgarden.grass
+westgarden.trace.oil
+westgarden.trace.clippings
+westgarden.trace.petals
 westslope.greenhouse
 westslope.greenhouse.door
 westslope.roads
@@ -374,6 +377,9 @@ westslope.field.2
 westslope.field.3
 westslope.woods
 westslope.meadow
+westslope.trace.windfalls
+westslope.trace.lift
+westslope.trace.ruts
 spring.governor.wheel.1
 spring.governor.pinion.1
 spring.governor.wheel.2
@@ -1631,6 +1637,7 @@ ridge.kite.0
 ridge.kite.1
 ridge.kite.2
 palace.court
+ridge.gate.2
 tower0.feed.1.a
 tower0.feed.1.b
 tower0.facade-bevel.a
