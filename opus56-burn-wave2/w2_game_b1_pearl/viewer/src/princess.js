@@ -46,13 +46,13 @@ void main(){${PICK}vec3 V=normalize(cameraPosition-vW),n=normalize(vN),b=normali
  oC=vec4(water(c,vW),min(al,.97));}`, opts: { transparent: true, depthWrite: false } });
 export const hairMat = id => mk({ fs: LIGHT + /* glsl */`
 #define HERO ${id + 1}
-vec3 hairCol(float tone,float r,float t){vec3 c=mix(${ok(.375, .046, 63)},${ok(.625, .074, 75)},smoothstep(.05,.95,tone+.22*(r-.5)+.10*t));c=mix(${ok(.305, .036, 60)},c,smoothstep(0.,.14,t));return mix(c,${ok(.665, .070, 77)},.35*smoothstep(.65,1.,t));}
+vec3 hairCol(float tone,float r,float t){vec3 c=mix(${ok(.375, .046, 63)},${ok(.625, .074, 75)},smoothstep(.05,.95,tone+.22*(r-.5)+.10*t));c=mix(${ok(.345, .042, 60)},c,smoothstep(0.,.14,t));return mix(c,${ok(.665, .070, 77)},.35*smoothstep(.65,1.,t));}
 void main(){${PICK}vec3 V=normalize(cameraPosition-vW),n=normalize(vN),b=normalize(vB+n*.001),T=normalize(vT+1e-5);float ao=clamp(vA,.16,1.);
  if(vM==13){Lt t=lights(n,b,1.,.4);vec3 a=vC.rgb*vC.rgb;oC=vec4(water(a*(t.amb+t.sun)/PI,vW),1.);return;}
  float r=.5,tone=sat(vC.r),al=sat(vC.g),str=1.;if(vM==11){float a1=n4(vP*vec3(520.,60.,520.)).x*.5+.5,a2=n4(vP*vec3(150.,26.,150.)+5.).y*.5+.5;r=.3+.5*a1;str=.66+.26*a1+.18*a2;}else{r=sat(vUv.x);str=.84+.30*r;}
  float fw=length(fwidth(vP));float far=smoothstep(.0006,.0026,fw);r=mix(r,.5,far*.7);str=mix(str,1.,far*.7);
- Lt t=lights(n,b,ao,.45);float vis=sunNear(vW,n)*smoothstep(-.35,.4,dot(b,uSun)+ao-.7);vec3 a=hairCol(tone,r,al)*str;vec3 c=a*vec3(1.08,1.,.94)*(t.amb*.80+t.sun*.70+t.k)/PI*mix(.66,1.,ao);
- c+=kaj(T,n,V,-.10+.14*(r-.5),90.)*vis*.040+kaj(T,n,V,.12+.14*(r-.5),22.)*vis*a*.42;vec3 R=reflect(-V,normalize(n-T*dot(n,T)));c+=envT(R,5.)*ao*(a*.22+.014);c+=a*irrAt(vW,V)*pow(1.-sat(dot(n,V)),3.)*.20;
+ Lt t=lights(n,b,ao,.45);float vis=sunNear(vW,n)*smoothstep(-.35,.4,dot(b,uSun)+ao-.7);vec3 a=hairCol(tone,r,al)*str;vec3 c=a*vec3(1.08,1.,.94)*(t.amb*1.15+t.sun*.36+t.k)/PI*mix(.72,1.,ao);
+ c+=kaj(T,n,V,-.10+.14*(r-.5),70.)*vis*.022+kaj(T,n,V,.12+.14*(r-.5),16.)*vis*a*.20;vec3 R=reflect(-V,normalize(n-T*dot(n,T)));c+=envT(R,5.)*ao*(a*.22+.014);c+=a*irrAt(vW,V)*pow(1.-sat(dot(n,V)),3.)*.20;
  oC=vec4(water(c,vW),1.);}` });
 export const corneaMat = id => mk({ fs: LIGHT + /* glsl */`
 #define HERO ${id + 1}

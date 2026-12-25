@@ -55,7 +55,9 @@ float sunNear(vec3 p,vec3 n){return soft(p+n*.02,n);}
 float sunFast(vec3 p,vec3 n){return pcf(tShadS,uShadS,p+n*.02,3.);}
 float sunDyn(vec3 p,vec3 n){return pcf(tShadD,uShadD,p+n*.012,1.6);}
 // the light that wells up out of the open clam
-vec3 clamLight(vec3 p,vec3 n,float wrap){vec3 d=uClamL.xyz-p;float r2=dot(d,d);return ${lc(.045, 72, 1)}*uClamL.w*max(0.,(dot(n,d)/sqrt(r2)+wrap)/(1.+wrap))/(r2+1.2);}
+// the light of the open clam, and in the festival that of the shining column of pearls over it: a line of light, seen in the picture
+vec3 clamLight(vec3 p,vec3 n,float wrap){vec3 d=uClamL.xyz-p;float r2=dot(d,d);vec3 o=${lc(.045, 72, 1)}*uClamL.w*max(0.,(dot(n,d)/sqrt(r2)+wrap)/(1.+wrap))/(r2+1.2);
+ if(uFest>.002){vec3 e=vec3(uClamL.x,clamp(p.y,1.,5.2),uClamL.z)-p;float r=length(e)+1e-3;o+=${lc(.045, 72, 1)}*uFest*6.*max(0.,(dot(n,e)/r+wrap)/(1.+wrap))/(1.4+r+.22*r*r);}return o;}
 vec3 film(vec3 c,float k,float fs,float co,float ph){float am=k*(.018+.075*smoothstep(.05,.9,1.-co));ph+=fs*(1.-co);float L=pow(max(lum(c),1e-4),.667)*3.*am;return max(c+L*(cos(ph)*vec3(1.9442,-.7477,-.0802)+sin(ph)*vec3(.7927,.0005,-2.1613)),vec3(.002));}
 float fres(float nv){float x=1.-nv;float y=x*x;return .04+.96*y*y*x;}
 // what a shiny thing sees: in the pavilion the picture taken there, outside the open water above and the lit sand below
