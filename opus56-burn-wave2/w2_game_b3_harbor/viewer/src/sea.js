@@ -6,10 +6,10 @@ export const FU = { tPA: { value: null }, tPAL: { value: null }, tPB: { value: n
 export const farMat = () => mat({
   vs: /* glsl */`in vec3 _n;in vec4 color;in vec2 _s;out vec3 vP,vN;out vec4 vC;out vec2 vS;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=_n;vC=color;vS=_s;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fs: /* glsl */`in vec3 vP,vN;in vec4 vC;in vec2 vS;uniform sampler2D tPA,tPAL,tPB,tPBL;uniform vec3 uVA,uVB;uniform float uMixB,uFarL,uHasP;uniform vec4 uFire;
-vec2 puv(vec3 d){float a=degrees(atan(d.x,d.y)),e=degrees(asin(clamp(d.z,-1.,1.)));float u=a<-75.?.1-(-75.-a)/105.*.1:a>75.?.9+(a-75.)/105.*.1:.5+a/150.*.8;return vec2(u,1.-(e+13.)/38.);}
+vec2 puv(vec3 d,vec2 r){float a=degrees(atan(d.x,d.y)),e=degrees(asin(clamp(d.z,-1.,1.))),k=(360.-r.y+r.x)*.5;if(a>r.y+k)a-=360.;if(a<r.x-k)a+=360.;float u=a<r.x?.1-(r.x-a)/k*.1:a>r.y?.9+(a-r.y)/k*.1:.1+(a-r.x)/(r.y-r.x)*.8;return vec2(u,1.-(e+13.)/38.);}
 vec3 dec(sampler2D t,vec2 u,float l,float k){vec3 c=textureLod(t,u,l).rgb;return c*c*c*k;}
-void main(){if(uClip>.5&&vP.z<.02)discard;float fw=length(fwidth(vP));vec3 da=vP-uVA,db=vP-uVB;float la=log2(max(fw/length(da)*57.3*27.3,1.)),lb=log2(max(fw/length(db)*57.3*21.8,1.));vec2 ua=puv(normalize(da)),ub=puv(normalize(db));
- float wa=vS.x*vS.x*(1.-uMixB)+vS.x*.02,wb=vS.y*vS.y*uMixB+vS.y*.02;float s=wa+wb;vec3 n=normalize(vN);vec3 a=vC.rgb*vC.rgb;vec3 fb=a*irr(n)/PI*(.25+.75*vC.a)*.9;vec3 c=fb;
+void main(){if(uClip>.5&&vP.z<.02)discard;float fw=length(fwidth(vP));vec3 da=vP-uVA,db=vP-uVB;float la=log2(max(fw/length(da)*57.3*27.3,1.)),lb=log2(max(fw/length(db)*57.3*19.5,1.));vec2 ua=puv(normalize(da),vec2(-75.,75.)),ub=puv(normalize(db),vec2(-80.,130.));
+ float wa=vS.x*vS.x*(1.-uMixB)+vS.x*.02,wb=vS.y*vS.y*uMixB+vS.y*.02;float s=wa+wb;vec3 n=normalize(vN+vec3(0.,0.,1e-3));vec3 a=vC.rgb*vC.rgb;vec3 fb=a*irr(n)/PI*(.25+.75*vC.a)*.9;vec3 c=fb;
  if(uHasP>.5&&s>.001){vec3 ea=dec(tPA,ua,la,1.6),eb=dec(tPB,ub,lb,1.6),ga=dec(tPAL,ua,la*.8,14.),gb=dec(tPBL,ub,lb*.8,14.);vec3 p=(ea*wa+eb*wb)/s*uAmb,q=(ga*wa+gb*wb)/s;c=mix(fb,p,smoothstep(0.,.03,s));float tw=.92+.16*h31(floor(vP*.12))*sin(uTime*(1.+h31(floor(vP*.12)+4.)*2.)+vP.x);c+=q*uFarL*tw*smoothstep(0.,.05,s);}
  c+=beam(vP,n)*a/PI*1.3;vec2 k=vP.xy-uFire.xy;c+=vec3(1.4,.85,.4)*uFire.w*exp(-abs(length(k)-uFire.z)/60.)*a;oC=vec4(uHasP>.5?mix(c,uFogC*uAmb,.0):haze(c,vP),1.);}` });
 export class Sea {
