@@ -1,0 +1,82 @@
+diff --git a/opus56-burn-wave2/w2_volumetric_cloud_station/src/render/render.cpp b/opus56-burn-wave2/w2_volumetric_cloud_station/src/render/render.cpp
+index fe684ab..50ad9df 100644
+--- a/opus56-burn-wave2/w2_volumetric_cloud_station/src/render/render.cpp
++++ b/opus56-burn-wave2/w2_volumetric_cloud_station/src/render/render.cpp
+@@ -41,9 +41,9 @@ void Renderer::march(V3 o,V3 d,float tmax,float ang,Rng&r,March&m)const{m.n=0;fl
+ V3 Renderer::skyRad(V3 d,bool disc)const{V3 q=d;if(q.y<.0015f){q.y=.0015f;q=norm(q);}V3 b=sky->rad(q);b=sky->cirrusRad(q,b);if(disc){float c=dot(d,W->sunDir);const float cr=cosf(radians(.42f)),ce=cosf(radians(.36f));if(c>cr)b+=sky->sunE(0)*(smooth(cr,ce,c)*260);b+=sky->sunE(0)*(.018f*hg(c,.985f)+.05f*hg(c,.93f));}return b;}
+ V3 Renderer::inscatter(V3 o,V3 d,float tmax,float ang,Rng&r,const March&m,const RenderOpts&op,float*guide,bool primary)const{V3 L(0,0,0);if(m.n<2)return L;float Te=expf(-m.od[m.n-1]);float A=1-Te;V3 sd=W->sunDir;float cs=dot(d,sd);const auto&P=C->P;
+   if(A>1e-4f){int K=primary?op.events:1;float u0=r.u();V3 Ls(0,0,0);float g=0;for(int k=0;k<K;k++){float u=(k+u0)/K*A;float tau=-logf(std::max(1-u,1e-9f));int hi=(int)(std::lower_bound(m.od,m.od+m.n,tau)-m.od);hi=std::min(std::max(hi,1),m.n-1);float f=(tau-m.od[hi-1])/std::max(m.od[hi]-m.od[hi-1],1e-9f);float t=lerp(m.t[hi-1],m.t[hi],sat(f));V3 p=o+d*t;float fp=std::max(t*ang,.02f);float hz=C->haze(p.y);bool isHz=false;if(hz>0){float s=C->dens(p,fp);isHz=r.u()*(hz+s)<hz;}
+-      float od=C->sunOD(p,fp*1.2f,r.u());V3 E=sky->sunE(p.y);V3 sj,sk;onb(sd,sj,sk);float jr=.022f*sqrtf(r.u()),ja=r.u()*TAU; /*空中の光は半影約1.3°: 物の影線が硬い釣鐘形に切れないように*/bool vis=!occl(p,norm(sd+sj*(jr*cosf(ja))+sk*(jr*sinf(ja))),.5f,3e4f);V4f gv=C->grid(p);V3 J(gv.x,gv.y,gv.z);float rlf=1;if(!isHz&&primary&&fp<14){rlf=exp2f(op.relief*C->relief(p,fp));if(rlf<1)rlf=.30f+.70f*rlf; /*谷底も空の光を受ける*/J=rlf<1?J*V3(powf(rlf,.96f),powf(rlf,.74f),powf(rlf,.36f)):J*rlf;}
+-      if(!isHz&&primary&&op.subLight>0){ /*格子に載らない瘤の陰: 細かく辿った太陽光の光学的厚さと格子の値との差から、拡散透過 1/(1+k・τ) の比で多重散乱を補正する*/const float k=op.subLight;float q=(1+k*std::min(gv.w,40.f))/(1+k*std::min(od,40.f));q=clampf(q,.22f,1.8f);J=J*V3(powf(q,.84f),powf(q,.64f),powf(q,.34f)); /*陰では太陽の暖色が先に減り、空の青が残る*/}
+-      V3 S=J*P.msGain;if(vis){float T1=expf(-od);if(isHz){float ph=.75f*hg(cs,.72f)+.25f*(3/(16*PI))*(1+cs*cs);S+=E*V3(.92f,.97f,1.08f)*(ph*T1);S=S*V3(.86f,.95f,1.12f);}else{float T2=expf(-od*(1-P.g1));float ph=P.wf*hg(cs,P.g1)+(1-P.wf)*hg(cs,P.g2);float pb=.55f*hg(cs,.55f)+.45f*hg(cs,-.1f);S+=E*(ph*T1+pb*std::max(T2-T1,0.f)*rlf);}g+=.35f+.6f*expf(-od*.35f);}else g+=.35f;Ls+=S;}
++      float od=C->sunOD(p,fp*1.2f,r.u());V3 E=sky->sunE(p.y);V3 sj,sk;onb(sd,sj,sk);float jr=.022f*sqrtf(r.u()),ja=r.u()*TAU; /*空中の光は半影約1.3°: 物の影線が硬い釣鐘形に切れないように*/bool vis=!occl(p,norm(sd+sj*(jr*cosf(ja))+sk*(jr*sinf(ja))),.5f,3e4f);V4f gv=C->grid(p);V3 J(gv.x,gv.y,gv.z);float rlf=1;if(!isHz&&primary&&fp<14){rlf=exp2f(op.relief*C->relief(p,fp));if(rlf<1)rlf=.30f+.70f*rlf; /*谷底も空の光を受ける*/J=rlf<1?J*V3(powf(rlf,1.02f),powf(rlf,.70f),powf(rlf,.12f)):J*rlf;}
++      if(!isHz&&primary&&op.subLight>0){ /*格子に載らない瘤の陰: 細かく辿った太陽光の光学的厚さと格子の値との差から、拡散透過 1/(1+k・τ) の比で多重散乱を補正する*/const float k=op.subLight;float q=(1+k*std::min(gv.w,40.f))/(1+k*std::min(od,40.f));q=clampf(q,.22f,1.8f);J=J*V3(powf(q,.88f),powf(q,.62f),powf(q,.16f)); /*陰では太陽の暖色が先に減り、空の青が残る*/}
++      V3 S=J*P.msGain;if(vis){float T1=expf(-od);if(isHz){float ph=.75f*hg(cs,.72f)+.25f*(3/(16*PI))*(1+cs*cs);S+=E*V3(.92f,.97f,1.08f)*(ph*T1);S=S*V3(.68f,.88f,1.22f);}else{float T2=expf(-od*(1-P.g1));float ph=P.wf*hg(cs,P.g1)+(1-P.wf)*hg(cs,P.g2);float pb=.55f*hg(cs,.55f)+.45f*hg(cs,-.1f);S+=E*(ph*T1+pb*std::max(T2-T1,0.f)*rlf);}g+=.35f+.6f*expf(-od*.35f);}else g+=.35f;Ls+=S;}
+     L+=Ls*(A/K);if(guide)*guide=g/K;}
+   // 灯の光の柱: 等角サンプリング（1本の視線につき1灯を寄与の見積りで選ぶ）
+   if(!vlights.empty()&&m.t[0]<400){float te=std::min(tmax,m.t[m.n-1]);float tot=0;static thread_local std::vector<float> w;w.resize(vlights.size());for(size_t i=0;i<vlights.size();i++){const Light&l=S->lights[vlights[i]];V3 ol=l.p-o;float tc=dot(ol,d);float D=sqrtf(std::max(len2(ol)-tc*tc,.0004f));float a=atanf((0-tc)/D),b=atanf((te-tc)/D);float I=lum(l.col)*l.volK;float ww=I/D*(b-a);if(D>120)ww=0;if(l.cosO>-1){float hw=1;V3 cp=o+d*clampf(tc,0.f,te)-l.p;float cc=dot(norm(cp),l.dir);V3 cq=o+d*te-l.p;float c2=dot(norm(cq),l.dir),c3=dot(norm(-ol),l.dir);if(cc<l.cosO&&c2<l.cosO&&c3<l.cosO){ // 円錐と視線の粗い判定
+diff --git a/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.cpp b/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.cpp
+index 3a7cb2d..3c7e562 100644
+--- a/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.cpp
++++ b/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.cpp
+@@ -19,7 +19,7 @@ static void cumulus(const Cumulus&cu,std::vector<Sph>&o,bool fine=false){Rng R(c
+ inline V3 rotA(V3 p){return{p.x*.8f+p.z*.6f,p.y,-p.x*.6f+p.z*.8f};} inline V3 rotB(V3 p){return{p.x*.36f+p.y*.48f-p.z*.8f,-p.x*.8f+p.y*.6f,p.x*.48f+p.y*.64f+p.z*.6f};}
+ inline V3 rotC(V3 p){return{p.x*.6f-p.y*.8f,p.x*.8f+p.y*.6f,p.z};} 
+ void CloudField::build(const World&w,const Sky&s,const std::string&cache,bool lite){W=&w;sky=&s;if(lite){P.sigma=0;P.dispMax=0;n2=2;c2=1e5;x2=-5e4;top2.assign(4,-90);thk2.assign(4,-1e5f);puf2.assign(4,1);trk2.assign(4,1);far.init(8,8,8,{1e7f,-5000,1e7f},{1,1,1});near.init(8,8,8,{1e7f,-5000,1e7f},{1,1,1});return;}P.dispMax=.5f*(P.A0*1.25f*1.7f+P.A05+P.A1+P.A2+P.A3+P.A4)*1.02f;buildNoise(bil,per,cache);double t0=now();
+-  n2=2048;c2=36;x2=-c2*(n2-1)*.5f;std::string key=cache+"/cf_v37_s"+std::to_string(w.seed)+"_";top2.resize((size_t)n2*n2);thk2=top2;puf2=top2;trk2=top2;
++  n2=2048;c2=36;x2=-c2*(n2-1)*.5f;std::string key=cache+"/cf_v38_s"+std::to_string(w.seed)+"_";top2.resize((size_t)n2*n2);thk2=top2;puf2=top2;trk2=top2;
+   if(!(lodV(key+"t2",top2)&&lodV(key+"h2",thk2)&&lodV(key+"p2",puf2)&&lodV(key+"k2",trk2))){parFor(n2,[&](int z){for(int x=0;x<n2;x++){float X=x2+x*c2,Z=x2+z*c2;size_t i=(size_t)z*n2+x;top2[i]=w.deckTop(X,Z);thk2[i]=w.deckThick(X,Z);float pf=.62f+.75f*gnoise2(X/1900,Z/1900,w.seed+90)+.25f*gnoise2(X/600,Z/600,w.seed+91);pf=clampf(pf,.22f,1.25f);trk2[i]=1;if(X*X+Z*Z<sqr(4200)){float dd;w.track->nearest({X,0,Z},&dd);pf*=lerp(.16f,1.f,smooth(25,130,dd));trk2[i]=smooth(34,105,dd)*smooth(30,130,sqrtf(X*X+Z*Z));}{float cm=w.calm(X,Z);pf*=1-.62f*cm;trk2[i]*=1-.45f*cm;}puf2[i]=pf;}},8);savV(key+"t2",top2);savV(key+"h2",thk2);savV(key+"p2",puf2);savV(key+"k2",trk2);} 
+   far.init(1024,128,1024,{-28*1023*.5f,yBot,-28*1023*.5f},{28,16.6f,28});near.init(540,84,540,{-5*539*.5f,-262,-5*539*.5f},{5,4,5});
+   auto enc=[](float d){return(int16_t)clampf(lrintf(d*16),-32000,32000);};
+@@ -60,7 +60,7 @@ float CloudField::D(V3 p,float fp,float&skip)const{ float ev=0;const V3 p0=p;if(
+ // 副格子の開け具合: 光輸送格子(4〜5m)が解けない小さな凹凸の「谷=暗い・瘤=明るい」を、凹凸場そのものの高低から見積る（-1..1）
+ float CloudField::relief(V3 p,float fp)const{ const V3 p0=p;if(hasWake&&wake.in(p)&&p.y>wake.lo.y&&p.y<wake.lo.y+(wake.ny-1)*wake.cell.y){auto c=[](const WakeCell&w){return V4f{w.o[0]*(1/256.f),w.o[1]*(1/256.f),w.o[2]*(1/256.f),0};};V4f v=wake.tri(p,c);p+=V3(v.x,v.y,v.z);}
+   const V3 pd=p0+(p-p0)*.16f;float wob=(per.at(p*(1/2300.f))-.5f)*150;V3 q=p+V3(wob,wob*.15f,-wob*.7f);const float tw=smooth(-20,90,p.y),th=smooth(90,300,p.y);float r=.30f*(bil.at(rotA(q)*(1/P.L0))-.5f);if(tw>0)r+=(tw*.30f+th*.32f)*(bil.at(rotB(p)*(1/1650.f))-.5f)+(tw*.26f+th*.28f)*(bil.at(rotC(p)*(1/760.f))-.5f); /*大きな塔では 200m級・95m級の瘤の谷も暗くする*/if(fp<22)r+=.40f*(bil.at(rotA(rotB(q))*(1/P.L05))-.5f)*(1-smooth(14,22,fp));
+-  if(fp<14)r+=.42f*(bil.at(rotC(q)*(1/P.L1))-.5f)*(1-smooth(8,14,fp));if(fp<5)r+=.74f*(bil.at(rotA(rotC(pd))*(1/P.L2))-.5f)*(1-smooth(3,5,fp));if(fp<1.6f)r+=.74f*(bil.at(rotB(pd)*(1/P.L3))-.5f)*(1-smooth(.9f,1.6f,fp));if(fp<.45f)r+=.44f*(bil.at(rotC(rotB(pd))*(1/P.L4))-.5f)*(1-smooth(.25f,.45f,fp));return clampf(r*1.55f,-1,1);}
++  const float ng=lnear.in(p)?1-smooth(500,1200,std::fabs(p.x)+std::fabs(p.z)):0.f; /*近景格子(4〜5m)が解ける大きさの瘤には陰を二重に掛けない*/if(fp<14)r+=lerp(.42f,.16f,ng)*(bil.at(rotC(q)*(1/P.L1))-.5f)*(1-smooth(8,14,fp));if(fp<5)r+=lerp(.74f,.44f,ng)*(bil.at(rotA(rotC(pd))*(1/P.L2))-.5f)*(1-smooth(3,5,fp));if(fp<1.6f)r+=.74f*(bil.at(rotB(pd)*(1/P.L3))-.5f)*(1-smooth(.9f,1.6f,fp));if(fp<.45f)r+=.44f*(bil.at(rotC(rotB(pd))*(1/P.L4))-.5f)*(1-smooth(.25f,.45f,fp));return clampf(r*1.55f,-1,1);}
+ float CloudField::mist(V3 p)const{ // 駅まわりに漂う薄い雲（ホームへ這い上がる層＋ちぎれた帯）
+   if(p.x<mistBB.lo.x||p.y<mistBB.lo.y||p.z<mistBB.lo.z||p.x>mistBB.hi.x||p.y>mistBB.hi.y||p.z>mistBB.hi.z)return 0;
+   V3 e=(p-mistBB.lo)/(mistBB.hi-mistBB.lo);float ed=sat(std::min(std::min(e.x,1-e.x),std::min(e.z,1-e.z))*6);
+@@ -91,7 +91,7 @@ void CloudField::solveLight(const std::vector<Light>&L,const std::string&cache){
+   // 地上の明かり→面放射
+   gn=512;gc=56;gx=-gc*(gn-1)*.5f;gl.assign((size_t)gn*gn,0);uint32_t hs=0;for(auto&l:L)if(l.p.y<-500){int X=(int)((l.p.x-gx)/gc),Z=(int)((l.p.z-gx)/gc);if(X>0&&Z>0&&X<gn&&Z<gn)gl[(size_t)Z*gn+X]+=lum(l.col)*2.0f/(gc*gc);} for(int k=0;k<3;k++){auto o=gl;for(int z=1;z<gn-1;z++)for(int x=1;x<gn-1;x++){size_t i=(size_t)z*gn+x;gl[i]=(o[i]*4+o[i-1]*2+o[i+1]*2+o[i-gn]*2+o[i+gn]*2+o[i-gn-1]+o[i-gn+1]+o[i+gn-1]+o[i+gn+1])/16;}}
+   std::vector<Light> vl;for(auto&l:L){if(l.volumetric&&l.p.y>-200)vl.push_back(l);hs=hash2(hs,hash3((int)(l.p.x*8),(int)(l.p.y*8),(int)(l.p.z*8)));hs=hash2(hs,(uint32_t)(lum(l.col)*64));} hs=hash2(hs,(uint32_t)L.size());
+-  uint32_t pk=hash3((int)(P.sigma*1e5f),(int)(W->sunElevDeg*100),(int)(P.A0*10+P.A1*1000+P.A2*77+P.A3*13));pk=hash2(pk,hash3(P.orders,(int)(W->sunAzDeg*10),(int)puffs.size()));std::string kb=cache+"/lg_v37_s"+std::to_string(W->seed)+"_"+std::to_string(pk)+"_";
++  uint32_t pk=hash3((int)(P.sigma*1e5f),(int)(W->sunElevDeg*100),(int)(P.A0*10+P.A1*1000+P.A2*77+P.A3*13));pk=hash2(pk,hash3(P.orders,(int)(W->sunAzDeg*10),(int)puffs.size()));std::string kb=cache+"/lg_v38_s"+std::to_string(W->seed)+"_"+std::to_string(pk)+"_";
+   lfar.init(512,128,512,{far.lo.x+14,far.lo.y,far.lo.z+14},{56,16.6f,56});lnear.init(256,74,256,{-10*255*.5f,-256,-10*255*.5f},{10,6.2f,10});
+   const int ND=26;std::vector<V3> dir;for(int i=0;i<ND;i++){float z=1-2*(i+.5f)/ND,p=i*2.399963f+.3f,s=sqrtf(1-z*z);dir.push_back({s*cosf(p),z,s*sinf(p)});}
+   std::vector<V3> env;for(auto&d:dir){V3 e(0,0,0);if(d.y>-.05f){for(int k=0;k<8;k++){V3 q=norm(d+V3(cosf(k*2.4f),sinf(k*1.7f),sinf(k*2.4f))*.22f);q.y=std::max(q.y,.02f);e+=sky->rad(q)*.125f;}}env.push_back(e);}
+diff --git a/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.h b/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.h
+index 568978f..5965acf 100644
+--- a/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.h
++++ b/opus56-burn-wave2/w2_volumetric_cloud_station/src/volume/cloud.h
+@@ -25,7 +25,7 @@ struct CloudField{ const World*W=nullptr; const Sky*sky=nullptr; CloudParams P;
+   std::vector<float> top2,thk2,puf2,trk2;int n2=0;float x2=0,c2=1; // 広域2D（外周と一様性の変調）
+   Grid3<H4> lfar,lnear; bool lit=false; std::vector<float> gl;int gn=0;float gx=0,gc=1; // 地上の明かりの面放射
+   Grid3<WakeCell> wake; bool hasWake=false; std::vector<Puff> puffs; Box3 puffBB; std::vector<std::vector<uint16_t>> puffBin;V3 pbLo;float pbC=6;int pbx=0,pby=0,pbz=0;
+-  bool mistOn=false, hazeOn=false; float mistAmt=1, laneAmt=1; float hazeB=2.6e-5f; Box3 mistBB; V3 bowP,bowD;
++  bool mistOn=false, hazeOn=false; float mistAmt=1, laneAmt=1; float hazeB=1.9e-5f; Box3 mistBB; V3 bowP,bowD;
+   float yTop=1700,yBot=-420;
+   void build(const World&,const Sky&,const std::string&cache,bool lite=false);
+   void buildWake(const std::string&cache); void buildPuffs();
+diff --git a/opus56-burn-wave2/w2_volumetric_cloud_station/src/world.cpp b/opus56-burn-wave2/w2_volumetric_cloud_station/src/world.cpp
+index f163197..5e8afcb 100644
+--- a/opus56-burn-wave2/w2_volumetric_cloud_station/src/world.cpp
++++ b/opus56-burn-wave2/w2_volumetric_cloud_station/src/world.cpp
+@@ -42,7 +42,7 @@ float World::deckTop(float x,float z)const{ float t=deckTopFar(x,z);float d0=sqr
+     if(along>34){t=std::min(t,lerp(q.y-10.f-8.f*nz,t,smooth(45,260,dist))); // 線路の両側は雲頂を軌道より下げ、橋が見えるようにする
+       float ridge=smooth(92,150,along+16*nz)*(1-smooth(560,720,along));float bank=smooth(283,325,along)*(1-smooth(560,720,along)); /*通過後の雲の層: 線路を覆い、列車が切り裂いた溝が後ろで閉じる*/float tl=trainHead-sStation+112,wv=trainHead>0?smooth(tl+4,tl+24,along)*(1-smooth(tl+92,tl+150,along)):0; /*尾の後ろ約90m: 雲が線路より高く寄せ返し、溝が V 字に狭まって閉じる*/bank=std::max(bank,wv);float half=lerp(13,20,nz);V3 tg=track->tan(s);bool rs=dot(V3(x-q.x,0,z-q.z),norm(cross(tg,V3(0,1,0))))>0; // 右(裂け目側)は急に落として眺めを空ける
+       float rf=rs?lerp(.42f,.62f,smooth(283,325,along)):1.f;
+-      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;if(rs)up-=11.f*ridge*(1-bank)*smooth(-2.f,13.f,dist);up-=3.f*bank;up+=(10.6f+2.2f*nz)*wv;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
++      float up=q.y-17+13.6f*ridge+1.8f*nz-.9f;if(rs)up-=11.f*ridge*(1-bank)*smooth(-2.f,13.f,dist);up-=3.f*bank;up+=(10.6f+2.2f*nz+2.6f*smooth(tl+30,tl+55,along))*wv;up=lerp(up,-30.f,smooth(1500,2600,along)*.8f);up=lerp(-34.f,up,smooth(34,74,along));
+       float fall=lerp(9.f,rs?lerp(40.f,26.f,bank):30.f,ridge)*powf(smooth(half,lerp(90.f,190.f*rf,ridge),dist),.8f);up-=fall;float k=1-smooth(lerp(40.f,150.f*rf,ridge),lerp(90.f,240.f*rf,ridge),dist);t=lerp(t,std::max(t,up),k);}
+     else if(along<-60){float up=q.y-15+7*nz;float w=20+14*nz;float k=1-smooth(w*.4f,w*3.f,dist);t=lerp(t,std::max(t,up),k*(smooth(60,160,-along)));}
+     float ds=sqrtf(sqr((x-1)/1.5f)+sqr(z+2));float k=1-smooth(7,30,ds);t=lerp(t,std::max(t,-19.f),k); }
+@@ -59,6 +59,7 @@ float World::deckThick(float x,float z)const{ float th=112+52*gnoise2(x/1700,z/1
+   float f1,f2;uint32_t id;worley2(wx/1500+.4f,wz/1500,seed+19,f1,f2,id);float open=h2f(hash32(id+5));if(open<.62f){float R=.17f+.16f*h2f(id);float gg=1-smooth(R*.7f,R*1.35f,f1);g=std::max(g,gg);} 
+   float cov=gnoise2(wx/2400,wz/2400,seed+20);g=std::max(g,smooth(.34f,.52f,cov));
+   if(g>.01f&&sqr(x+228)+sqr(z+548)>sqr(760)&&sqr(x-60)+sqr(z-100)>sqr(620)){float tm=terrainH(x,z);for(int k=0;k<6;k++)tm=std::max(tm,terrainH(x+230*cosf(k*TAU/6),z+230*sinf(k*TAU/6)));g*=1-smooth(-790,-640,tm);} /*散らばる窓は谷の上だけに開け、山裾の急斜面の上では雲で閉じる*/
++  if(g>.01f)g*=1-smooth(1450,1850,sqrtf(sqr(x+822)+sqr(z+24))); /*街の灯が届かない所に黒い穴だけを開けない*/
+   float dist=1e9;if(x*x+z*z<sqr(4500)){float s=track->nearest({x,0,z},&dist);float along=s-sStation;if(along>20){float w=lerp(23,28,smooth(300,900,along));g*=smooth(w*.7f,w*1.9f,dist);} float ds=sqrtf(x*x+sqr(z+3));g*=smooth(18,44,ds);} 
+   float hT=terrainH(x,z);g*=1-smooth(-330,-120,hT);
+   return lerp(th,-90.f,g); }
