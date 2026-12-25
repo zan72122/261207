@@ -18,16 +18,16 @@ if __name__=='__main__':
     print('外れ',(~ok).mean(),'当たった元',{tag[k]:round(float((sh==k).mean()),3) for k in np.unique(sh)});H=np.where(np.isnan(H),np.broadcast_to(zt-3.2,X.shape),H).astype(np.float32)
     save('street_raster.pkl',dict(H=H,M=M.astype(np.uint16),sx=sx,yy=yy,res=RES,hw=HW));import collections;c=collections.Counter(M.ravel().tolist());print({(MT.NAMES+MT.EXTRA)[k]:round(v/M.size,3) for k,v in c.most_common(20)},round(time.time()-t0,1))
     # 20cm 格子
-    S=8;Hs=cv2.GaussianBlur(H,(0,0),2.2);iy=np.r_[np.arange(0,NY-1,S),NY-1];ix=np.r_[np.arange(0,W-1,S),W-1];gz=Hs[np.ix_(iy,ix)];gx=X[np.ix_(iy,ix)];gy=Y[np.ix_(iy,ix)];a,b=gz.shape;ex=np.r_[0,b-1];gz[:,ex]-=.05
+    S=9;Hs=cv2.GaussianBlur(H,(0,0),2.2);iy=np.r_[np.arange(0,int((62-Y0)/RES),9),np.arange(int((62-Y0)/RES),NY-1,12),NY-1];ix=np.r_[np.arange(0,W-1,S),W-1];gz=Hs[np.ix_(iy,ix)];gx=X[np.ix_(iy,ix)];gy=Y[np.ix_(iy,ix)];a,b=gz.shape;ex=np.r_[0,b-1];gz[:,ex]-=.05
     dzy,dzx=np.gradient(cv2.GaussianBlur(H,(0,0),4),RES);dsx=np.gradient(sx,RES)[:,None];N=nrm(np.stack([-dzx,-(dzy-dzx*dsx),np.ones_like(dzx)],-1))[np.ix_(iy,ix)]
     I=np.arange(a*b).reshape(a,b);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);dg=np.abs(gz.ravel()[q[:,0]]-gz.ravel()[q[:,2]])<np.abs(gz.ravel()[q[:,1]]-gz.ravel()[q[:,3]]);F=np.concatenate([q[dg][:,[0,1,2]],q[dg][:,[0,2,3]],q[~dg][:,[0,1,3]],q[~dg][:,[1,2,3]]])
     g=dict(V=np.stack([gx,gy,gz],-1).reshape(-1,3),N=N.reshape(-1,3),UV=np.stack([np.broadcast_to(uu[ix][None],gx.shape),gy],-1).reshape(-1,2),F=F);save('street_ground.pkl',g);print('街路の面',len(F))
     # ほかの雪面: 街路の帯の内側は除く
     O=[]
-    for i,z in enumerate(Z[1:],1):
+    for i,z in enumerate(Z):
         V=z['V'];F=z['F'].astype(np.int64);c=V[F].mean(1);k=np.ones(len(F),bool)
         if i<3: k&=~((np.abs(c[:,0]-T.street_x(c[:,1]))<HW-1.2)&(c[:,1]>Y0+1)&(c[:,1]<Y1-3))
         if i==2: k&=c[:,1]<470
         if i==3: k&=(c[:,1]<470)&(np.abs(c[:,0])<700)&(c[:,1]>-420)
-        q=tiles(dict(z,F=F[k],M=z['M'][k],R=z['R'][k]),0,[MT.IDS[a] for a in z['mats']],'ground','ground',emin=.03 if i==1 else .15);O.append(q)
+        q=tiles(dict(z,F=F[k],M=z['M'][k],R=z['R'][k]),0,[MT.IDS[a] for a in z['mats']],'ground','ground',emin=[.02,.03,.15,.15][i]);O.append(q)
     q=pack([(o['V'],o['N'],o['UV'],o['F'],o['mat'],o['r'],0) for o in O]);save('ground_rest.pkl',q);print('そのほかの雪面',len(q['F']),round(time.time()-t0,1))

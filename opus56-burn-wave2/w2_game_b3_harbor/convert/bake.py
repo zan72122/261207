@@ -8,8 +8,9 @@ Z=np.load(f'{WORK}/world.npz');A={k:Z[k] for k in Z.files};F=A.pop('F').astype(n
 # --- 長い辺を割る(灯りの広がりを頂点で受けるため)
 def subdivide(A,F,rounds=5):
     for _ in range(rounds):
-        V=A['V'];E=np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1);h=E[:,0]*len(V)+E[:,1];u,inv=np.unique(h,return_inverse=True);inv=inv.ravel();a,b=u//len(V),u%len(V);L=np.linalg.norm(V[a]-V[b],axis=1);mid=(V[a]+V[b])/2;D=KW.query(mid)[0];lim=np.clip(.085*np.maximum(D-3,0),.62,14.)
-        cut=L>lim
+        V=A['V'];E=np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1);h=E[:,0]*len(V)+E[:,1];u,inv=np.unique(h,return_inverse=True);inv=inv.ravel();a,b=u//len(V),u%len(V);L=np.linalg.norm(V[a]-V[b],axis=1);mid=(V[a]+V[b])/2;D=KW.query(mid)[0];lim=np.clip(.16*np.maximum(D-3,0),1.05,40.)
+        P=V[F];hgt=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1);hm=np.zeros(len(u));np.maximum.at(hm,inv,np.tile(hgt,3)/np.maximum(L[inv],1e-6))   # 細い棒や板の側面は割らない
+        cut=(L>lim)&(hm>.3*lim)
         if not cut.any(): break
         nid=np.full(len(u),-1);nid[cut]=len(V)+np.arange(cut.sum());a,b=a[cut],b[cut]
         N2=nrm(A['N'][a]+A['N'][b]);new=dict(V=mid[cut].astype(np.float32),N=N2,UV=(A['UV'][a]+A['UV'][b])/2,mat=A['mat'][a],r=A['r'][a],obj=A['obj'][a],cap=A['cap'][a]);A={k:np.concatenate([A[k],new[k]]).astype(A[k].dtype) for k in A}
@@ -26,7 +27,7 @@ def split(fn):
         i=np.flatnonzero(m)
         if len(i): fn(i,sc,ids)
 # --- 空の見え方と照り返しの当たり先
-KR=int(os.environ.get('RAYS','32'));KB=10;ao=np.zeros(nv,np.float32);HR=[];HC=[]
+KR=int(os.environ.get('RAYS','30'));KB=10;ao=np.zeros(nv,np.float32);HR=[];HC=[]
 def frame(n): s=np.where(n[:,2:]>=0,1,-1.);a=-1/(s+n[:,2:]);b=n[:,:1]*n[:,1:2]*a;return np.concatenate([1+s*n[:,:1]**2*a,s*b,-s*n[:,:1]],1),np.concatenate([b,s+n[:,1:2]**2*a,-n[:,1:2]],1)
 def sky(i,sc,ids):
     t,b=frame(N[i]);O=V[i]+N[i]*eps[i];ph=rng.random(len(i))*2*np.pi

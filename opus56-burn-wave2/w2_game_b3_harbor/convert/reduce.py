@@ -5,13 +5,13 @@ import mats as MT, sys, time
 from multiprocessing import Pool
 WALK=walk_points();S=get('structs.pkl');IDX={e['id']:i for i,e in enumerate(S)}
 GROUND={'road_a0','road_a1','road_a2','road_a3','road_a4','road_a5','road_a6','road_a7','road_b0','road_b1w','road_b1c','road_b1e','road_b2w','road_b2c','road_b2e','road_b3w','road_b3c','road_b3e','road_s6','cob19','cob20','cob21','bank'}   # 街路の路面: ground.py が真上から測って作り直す
-DROP={'street.worldpins','street.exbase','farshore.sea_minor_light'}
+DROP={'street.worldpins','street.exbase','farshore.sea_minor_light','street.litter','street.crumb0','street.crumb1','street.crumb2','street.crumb3','street.crumb4'}
 LOCK=('retain','plaza','walls','plots','plaza_snow','plaza_walls','roads','stairs','furrows','trods','pave','wall','westshore','trails','haul','sledruts')
 HERO=dict(ship1=.03,ship2=.07,lighthouse_tower=.03,lighthouse_keeper=.06,church=.022,packet=.02,treadcrane=.03,lighthouse_mole=.06)   # 主役級は距離によらず細かく
 CONI=('fir_','pine_','xtree_','cfir','fir4','sea_fir')
 def near_set(e):
     n=e['dist'];k=e['name']
-    if e['id'] in DROP or n in('mountains','snowfall','princess'): return False
+    if e['id'].split('#')[0] in DROP or n in('mountains','snowfall','princess'): return False
     if n=='farshore': return k.startswith('lighthouse_')
     return True
 def cone_tree(m,sides,tiers,mats):
@@ -35,8 +35,8 @@ def rule(e,D,size):
     if k.startswith('grove'): return er,0,'none'
     if k.startswith('firbr'): return max(er,.03),70 if k<'firbr_2' else 24,''
     if k.startswith(('bare','fbare')): return min(er,.05),0 if D<120 else 60,'' if D<150 else 'none'
-    if k.startswith('folk') or k.startswith('haul'): return max(min(er,.06),.006),0,''
-    C=dict(bush0=900,bush1=1600,fir4=2200,pfir=1500,pfir2=1900,wood2=1500,wood=1500,crateo=900,cratea=900,crateb=900,doorwreath=700,applebarrel=600,sacks=500,barrels=600,ftree=32000,bay=2600,nets=600,laundry=600,stall0=1500,stall1=1500,stall2=1500,crates=500,cart=1500,bollard=250,tug=6000,fish3=5000,fish0=1500,fish1=2500,plaza_snow=0)
+    if k.startswith('folk') or k.startswith('haul'): return max(min(er,.06),.014),0,''
+    C=dict(bush0=600,bush1=1200,fir4=1500,pfir=1000,pfir2=1300,wood2=1500,wood=1500,crateo=900,cratea=900,crateb=900,doorwreath=700,applebarrel=600,sacks=500,barrels=420,ftree=26000,bay=2000,h_bakery=26000,barrel=260,barrel2=260,lamp=2000,lampb=2000,pier=500,icef=70,nets=600,laundry=600,stall0=1500,stall1=1500,stall2=1500,crates=500,cart=1500,bollard=250,tug=6000,fish3=5000,fish0=1500,fish1=2500,plaza_snow=0)
     if k in C and C[k]: return er,int(C[k]*min(1.,(9./max(cam_d(D),9.))**.5)),''
     if 'lamp' in k and size<6: return min(er,.05),0,''
     return er,0,''
