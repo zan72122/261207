@@ -1,0 +1,19 @@
+# G5 — what grows and swims. Grown in groups with a reason (at the foot of walls and rock, on the hills behind the town and the harbour); the sand of the bay stays empty.
+rule Clump(k,s0=1) { f=mod(k,3) for q=0..5 { a=q*137.5+k*50 e=.75*sqrt(q)*s0 [ move(e*sin(a),0,e*cos(a)) ground(-.05,.4) if q==0 { rock(r=.75*s0,var=mod(k,8),flat=.2,crag=1,mat="rock_rose") } else { scale(s0*(1.15-.12*q)) if q<4 { staghorn(h=1.1,var=mod(q+k,6),mat=sel(f,"coral_pink","coral_purple","coral_orange")) } else { lettuce(r=.45,var=mod(q+k,4),mat=sel(f,"coral_magenta","coral_blue","coral_yellow")) } } ] } }
+rule Forest(x0,z0,rx,n,h) { at(x0,0,z0) for q=0..n-1 { a=q*137.5 e=rx*sqrt((q+.5)/n) [ move(e*sin(a),0,e*cos(a)*.8) ground(-.3,0) e1_kelp(h=9,var=mod(q,4),s=(.72+.5*hash(q,3))*h/9,mat=sel(mod(q,4),"kelp","kelp","kelp_gold","kelp")) ] } }
+rule Main {
+  # at the foot of the sea walls and of the rock
+  at(-9.5,0,-31.6) Clump(0,.9) at(-29,0,-32.6) Clump(1,1.1) at(-38.6,0,-31) Clump(2,1.2) at(-6.4,0,-58.5) Clump(1,.8)
+  for q=-1..1 step 2 { at(q*13.5,0,-99.5) Clump(1+q,1.5) at(q*22.5,0,-101) Clump(2,1.9) at(q*26.5,0,-112) Clump(0,2.2) }
+  at(9.6,0,-65.4) Clump(2,1.0)
+  # the hills: one kind, one colour, dark behind the lights
+  Forest(-54,-62,17,34,13) Forest(-62,-100,22,34,15) Forest(-56,-30,12,18,12) Forest(58,-60,17,32,13) Forest(66,-100,22,32,15) Forest(56,-28,11,16,12) }
+rule Dress { }
+# the living things
+rule Life {
+  path S1 { p(-26,9,-60) p(-12,10.5,-48) p(4,11,-44) p(18,10,-52) } swarm S1(n=130,r=1.5,rv=.8,jitter=.25,clump=.4,taper=.5) { fish(l=.34,style=1,var=irnd(0,3),mat="fish_silver") }
+  path S2 { p(26,5,-66) p(17,7.5,-70) p(8,9,-78) } swarm S2(n=70,r=1.3,rv=.8,jitter=.25,clump=.4,taper=.5) { fish(l=.42,style=0,var=irnd(0,3),mat="fish_gold") }
+  path S3 { p(-5,3.4,-24) p(-1,3.8,-28) p(4,4.0,-27) } swarm S3(n=26,r=.7,rv=.45,jitter=.25,clump=.4,taper=.5) { fish(l=.30,style=2,var=irnd(0,3),mat="fish_coral") }
+  for q=0..6 { [ at(sel(q,-31,-38,-22,31,38,24,-9),sel(q,9,13,12,10,14,13,15),sel(q,-54,-70,-74,-58,-74,-80,-86)) jellyfish(r=sel(q,.8,1.2,.9,.9,1.3,.8,.7),h=2.4,var=mod(q,3)) ] }
+  at(12,8.5,-36) roty(250) turtle(l=1.4) at(-20,22,-120) roty(110) manta(w=6) at(52,34,-210) roty(-100) e2_whale(l=17) }
+rule Patch { Life() }
