@@ -6,7 +6,7 @@ E = json.load(open(sys.argv[1]))['entries']; G = {}
 for e in E: e.get('kind') and G.setdefault(e['kind'], []).append(e['bounds']); # bounds = width x, height y, depth z of the model before it is turned
 def of(kind, what): # what: 高さ = y, 長さ = the longer side on the ground, 幅 = x
     b = np.array(G[kind], float); v = b[:, 1] if what == '高さ' else b[:, [0, 2]].max(1) if what == '長さ' else b[:, 0]
-    return {'個数': len(v), '最小': round(float(v.min()), 2), '中央': round(float(np.median(v)), 2), '最大': round(float(v.max()), 2)}
+    return {'個数': len(v), '最小': round(float(v.min()), 2), '5%': round(float(np.percentile(v, 5)), 2), '中央': round(float(np.median(v)), 2), '95%': round(float(np.percentile(v, 95)), 2), '最大': round(float(v.max()), 2)}
 R = {}
 L = {'町の人': ('townsperson', '高さ'), '港の人': ('harbour_folk', '高さ'), '雪だるま': ('snowman', '高さ'), '犬': ('dog', '高さ'), '馬': ('horse', '長さ'), 'かもめ': ('gull', '幅'), 'あざらし': ('seal', '長さ'), '白鳥': ('swan', '長さ'), '街灯': ('street_lamp', '高さ'), '雪のランタン': ('snowlantern', '高さ'), '氷のランタン': ('icelantern', '高さ'), '市の屋台': ('market_stall', '高さ'), '樽': ('barrel', '高さ'), 'ベンチ': ('bench', '長さ'), '鉢植えの樅': ('potted_fir', '高さ'), '町家': ('town_house', '高さ'), '商館': ('merchant_house', '高さ'), '丘の家': ('hill_house', '高さ'), '市庁舎(時計塔)': ('town_hall', '高さ'), '市場広間': ('market_hall', '高さ'), '教会': ('church', '高さ'), '広場の大ツリー': ('christmas_tree', '高さ'), '冬市のツリー': ('market_christmas_tree', '高さ'), '灯台': ('lighthouse', '高さ'), '大型帆船(長さ)': ('tall_ship', '長さ'), '大型帆船(高さ)': ('tall_ship', '高さ'), '漁船スマック(長さ)': ('smack', '長さ'), '手こぎ舟': ('rowing_boat', '長さ'), '客車・機関車(長さ)': ('train_car', '長さ'), '客車・機関車(高さ)': ('train_car', '高さ'), '陸橋の橋脚': ('viaduct_pier', '高さ'), '風車': ('windmill', '高さ')}
 for n, (k, w) in L.items(): R[n] = {'測った所': w, '種類名': k, **of(k, w)}
