@@ -1,4 +1,4 @@
-"""画面側が読む小さなデータ: data.json(材質表・灯り群・物の一覧・当たりの形・雪の落ちる先)、walk.png(歩ける升目と高さ)、sky.png(空)、street_n/c.webp(街路の細かい凹凸と色)"""
+"""画面側が読む小さなデータ: data.json(材質表・灯り群・物の一覧・当たりの形・雪の落ちる先)、walk.png(歩ける升目と高さ)、cam.png(視点だけが避ける地面と立体の升)、sky.png(空)、street_n/c.webp(街路の細かい凹凸と色)"""
 from common import *
 import json, collections, sys, time, cv2, rt, mats as MT
 from groups import TG, TN
@@ -53,6 +53,27 @@ sl=np.hypot(*np.gradient(np.where(wk,hg,np.nan),RES));wk&=~(np.nan_to_num(sl)>.7
 hb=hg.copy();hb[~wk]=np.nan   # 高さをなめらかに(滑走)
 w_=ndimage.gaussian_filter(wk.astype(float),1.6);hs=ndimage.gaussian_filter(np.where(wk,hg,0),1.6)/np.maximum(w_,1e-6);lb,n=ndimage.label(wk);s0=lb[int((0-Y0)/RES),int((.62-X0)/RES)];wk=lb==s0;log('歩ける升',int(wk.sum()),'開始点の番号',s0,'y の端',yy[wk.any(1)].min(),yy[wk.any(1)].max(),'x',xx[wk.any(0)].min(),xx[wk.any(0)].max())
 e=np.clip((hs+4)/48*65535,0,65535).round().astype(np.uint32)*wk;cv2.imwrite(OUT+'/walk.png',np.stack([wk*255,e&255,e>>8],-1).astype(np.uint8),[cv2.IMWRITE_PNG_COMPRESSION,9]);np.save(f'{WORK}/walk.npy',np.where(wk,hs,np.nan))
+# ---- 視点だけが避ける形: cam.png = [地面の高さ | 立体の升 下24段 | 上24段]。当たりの箱から外へ出ている壁・軒・石垣と、歩けない丘もここに入る
+CR=.3;cx0,cy0,cw_,ch_=-60.,-21.,340,800;VX,VY=np.meshgrid(cx0+(np.arange(cw_)+.5)*CR,cy0+(np.arange(ch_)+.5)*CR);qw=np.stack([VX.ravel(),VY.ravel()],-1);al=gn[fo]&(c[:,0]>cx0-9)&(c[:,0]<cx0+cw_*CR+9)&(c[:,1]>cy0-9)&(c[:,1]<cy0+ch_*CR+9)
+tt=rt.hit(rt.scene([(V,F[al])]),np.concatenate([qw,np.full((len(qw),1),70.)],1),np.broadcast_to([0,0,-1.],(len(qw),3)))[0];fl=np.where(np.isfinite(tt),70-tt,.35).clip(.35,60).reshape(ch_,cw_);base=np.floor(fl/CR).astype(int)-1
+kt=np.isin(types,['building','fence','church','lighthouse','rock','crane','pier','ship'])&~np.isin(names,['strings','eavewire','festoon','lines']);j=np.flatnonzero(kt[fo]&(KW2.query(c[:,:2],distance_upper_bound=16)[0]<16));tr=V[F[j]].astype(float);sz=np.ptp(tr,axis=1).max(1);nn_=np.clip(np.ceil(sz/.12),1,60).astype(int);bits=np.zeros((ch_,cw_),np.uint64);PK=[]
+for k in np.unique(nn_):
+    q=tr[nn_==k]
+    for q in np.array_split(q,max(1,len(q)*k*k//4000000+1)):
+        u=(np.arange(k)+.5)/k if k>1 else np.array([1/3]);a_,b_=np.meshgrid(u,u);m=a_+b_<=1.0001;a_,b_=a_[m],b_[m];p=(q[:,None,0]*(1-a_-b_)[None,:,None]+q[:,None,1]*a_[None,:,None]+q[:,None,2]*b_[None,:,None]).reshape(-1,3)
+        g3=np.floor((p-[cx0,cy0,0])/CR).astype(int);m=(g3[:,0]>=0)&(g3[:,0]<cw_)&(g3[:,1]>=0)&(g3[:,1]<ch_);p,g3=p[m],g3[m];lv=g3[:,2]-base[g3[:,1],g3[:,0]];m=(lv>=0)&(lv<48);p,g3,lv=p[m],g3[m],lv[m]
+        if len(p): h_=np.floor((p-[cx0,cy0,0])/.1).astype(np.int64);PK.append(np.concatenate([p,g3[:,:2],lv[:,None]],1)[np.unique((h_[:,0]*3000+h_[:,1])*2000+h_[:,2],return_index=True)[1]])
+PK=np.concatenate(PK);h_=np.floor((PK[:,:3]-[cx0,cy0,0])/.1).astype(np.int64);PK=PK[np.unique((h_[:,0]*3000+h_[:,1])*2000+h_[:,2],return_index=True)[1]];PK=PK[np.argsort(PK[:,1],kind='stable')];p=PK[:,:3];g3=PK[:,3:].astype(int)
+sd=np.full(len(p),9.)
+for t,x,y,z,a_,b_,c_,w in CO:   # sdf と同じ形。点を y の順に並べ、近い所だけ計算する
+    r=(a_ if t==1 else np.hypot(a_,b_))+.1;s0_,s1_=np.searchsorted(p[:,1],[y-r,y+r]);k=s0_+np.flatnonzero(np.abs(p[s0_:s1_,0]-x)<r)
+    if not len(k): continue
+    q=p[k]-[x,y,z]
+    if t==1: D=np.stack([np.hypot(q[:,0],q[:,1])-a_,np.abs(q[:,2])-b_],1)
+    else: D=np.stack([np.abs(q[:,0]*np.cos(w)+q[:,1]*np.sin(w))-a_,np.abs(-q[:,0]*np.sin(w)+q[:,1]*np.cos(w))-b_,np.abs(q[:,2])-c_],1)
+    sd[k]=np.minimum(sd[k],D.max(1))
+jw=np.flatnonzero(wk.ravel());d_,q=cKDTree(np.stack([XX.ravel()[jw],YY.ravel()[jw]],-1)).query(np.stack([cx0+(g3[:,0]+.5)*CR,cy0+(g3[:,1]+.5)*CR],-1));hz=hs.ravel()[jw][q];m=(sd>.03)&~((d_<.56)&(p[:,2]>hz-.3)&(p[:,2]<hz+1.75));g3=g3[m];np.bitwise_or.at(bits,(g3[:,1],g3[:,0]),np.uint64(1)<<g3[:,2].astype(np.uint64))
+pl=lambda s:((bits>>np.uint64(s))&np.uint64(255)).astype(np.uint8);e=np.clip((fl+4)/72*65535,0,65535).round().astype(np.uint32);e3=np.stack([e>>8,e&255,e*0],-1).astype(np.uint8);im=np.concatenate([e3,np.stack([pl(0),pl(8),pl(16)],-1),np.stack([pl(24),pl(32),pl(40)],-1)],1);cv2.imwrite(OUT+'/cam.png',im[...,::-1],[cv2.IMWRITE_PNG_COMPRESSION,9]);log('視点の升',int(sum(((bits>>np.uint64(k))&np.uint64(1)).sum() for k in range(48))),'個',os.path.getsize(OUT+'/cam.png')//1000,'KB')
 # ---- 雪の落ちる先: 冠の上の点 → 軒の外へ → 真下
 i=np.flatnonzero(fc&(fo<G0));a=np.linalg.norm(np.cross(V[F[i,1]]-V[F[i,0]],V[F[i,2]]-V[F[i,0]]),axis=1)/2;KW=cKDTree(walk_points());D=KW.query(c[i])[0];tg=np.array([TN.index(e['snow']['group']) if e['snow'] else -1 for e in E]);k=(tg[fo[i]]>=0)&(N[F[i]].mean(1)[:,2]>.15);i,a,D=i[k],a[k],D[k];tot=np.bincount(fo[i],a,G0);dm=np.full(G0,1e9);np.minimum.at(dm,fo[i],D)
 ns=np.where(dm<45,np.clip(np.round(tot*.55),1,16),np.where(dm<160,np.clip(np.round(tot*.05),1,3),1));ns[tot<.03]=0;ex=ns[fo[i]]*a/np.maximum(tot[fo[i]],1e-9);pick=np.repeat(i,rng.poisson(ex));rb=rng.random((len(pick),2));fl=rb.sum(1)>1;rb[fl]=1-rb[fl];p=V[F[pick,0]]*(1-rb.sum(1))[:,None]+V[F[pick,1]]*rb[:,:1]+V[F[pick,2]]*rb[:,1:];nn=N[F[pick]].mean(1);sl=nn[:,:2].astype(float);l=np.linalg.norm(sl,axis=1);r=rng.random(len(pick))*6.283;sl=np.where(l[:,None]>.22,sl/np.maximum(l,1e-6)[:,None],np.stack([np.cos(r),np.sin(r)],-1))
@@ -92,5 +113,5 @@ ST=json.load(open(HERE+'/stands.json')) if os.path.exists(HERE+'/stands.json') e
 for i,t in enumerate(TGT):
     if ST: t['p']=ST['hints'][i]
 ST.pop('hints',None)
-json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-11.1,198.1],[[-11.1,198.1],.12,.44,6.2,.17,50],[[-11.1,198.1],-.62,.10,5.4,.19,50]],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
+json.dump(dict(**ST,z0=float(T.street_z(0.)),view=dict(a=[0.,-2.,float(T.street_z(-2.))+2.2],b=[-14.,214.,6.2]),beam=[-164.99,480.,32.15],festView=[[-11.1,198.1],[[-11.1,198.1],.12,.44,6.2,.17,50],[[-11.1,198.1],-.62,.10,5.4,.19,50]],ids=I,types=TY,obj=O,slots=SL,mats=[[float('%.4g'%x) for x in r] for r in mt],glass=GLN,glow=MT.IDS['lampglow'],sh=np.round(SH,4).tolist(),sky=dict(rows=[0,.56]),targets=TGT,falls=P,chimneys=CH,lamps=LP,act=[act(E[six[k]] if k in six else None) for k in I],off=FARG,colliders=CO,walk=dict(x=X0,y=Y0,res=RES,nx=nx,ny=ny),cam=dict(x=cx0,y=cy0,res=CR,nx=cw_,ny=ch_),street=dict(y0=float(R['yy'][0]-R['res']/2),y1=float(R['yy'][-1]+R['res']/2),hw=R['hw'])),open(OUT+'/data.json','w'),ensure_ascii=False,separators=(',',':'),default=lambda x:x.item() if hasattr(x,'item') else x)
 log('data.json',os.path.getsize(OUT+'/data.json')//1000,'KB 当たりの形',len(CO));print([os.path.getsize(f'{OUT}/{n}')//1000 for n in('sky.png','walk.png')])

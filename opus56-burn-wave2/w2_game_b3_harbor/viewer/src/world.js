@@ -23,6 +23,7 @@ void main(){
  if(s1||s2){float open=s1?uShipQ.x:uShipQ.y;if(kind==4){float d=sp/255.*12.;P.z+=d*(1.-open)*.80;P.xy+=N.xy/32.*sin(sp/255.*3.14)*(.10+.22*sin(uTime*.8+P.x*.1))*open;}
   if(s1){P=(uShipM*vec4(P,1.)).xyz;N=mat3(uShipM)*N;}P.z+=sin(uTime*.55)*.10;}
  if(kind==5){float w=sin(uTime*3.1+dot(P,vec3(2.1,1.7,.6)))*.05;P.xy+=N.xy/32.*w;}
+ if(kind!=2&&(ty==2||ty==3))vF.y=1.;
  vP=P;vN=N;vL=L;vD=D;float ao=_a.w/63.;vA=vec4(ao*ao,_b.y/31.,_a.z/255.,h);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
 export const WF = /* glsl */`
@@ -34,7 +35,8 @@ const vec3 SNOW=vec3(.800,.862,.915);
 vec3 streetUV(vec2 u){float v=(u.y-uStreet.x)/(uStreet.y-uStreet.x)*4.;float c=clamp(floor(v),0.,3.);return vec3((c*512.+6.+(u.x+uStreet.z)/(2.*uStreet.z)*500.)/2048.,((v-c)*2240.+32.)/2304.,1.);}
 void main(){
  if(uClip>.5&&vP.z<.02)discard;
- int kind=vK.y;if(uSee.w>0.&&uClip<.5&&kind!=7){float dv=distance(uCam,vP);if(dv<uSee.w){vec2 q=(gl_FragCoord.xy/uRes-uSee.xy)*vec2(uRes.x/uRes.y,1.);q.x*=1.7;float k=length(q)/uSee.z;if(k<1.){float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(b>smoothstep(.62,1.,k)*.95+.05)discard;}}}vec3 V=normalize(uCam-vP);vec3 N0=normalize(vN);float dist=distance(uCam,vP);
+ int kind=vK.y;if(uClip<.5&&kind!=7){float dv=distance(uCam,vP);if(dv<1.){float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),f=kind!=2&&vF.y>.5?smoothstep(.50,1.,dv):smoothstep(.12,.30,dv);if(b>=f)discard;}} // 目の前に来た人や物は透かす
+ if(uSee.w>0.&&uClip<.5&&kind!=7){float dv=distance(uCam,vP);if(dv<uSee.w){vec2 q=(gl_FragCoord.xy/uRes-uSee.xy)*vec2(uRes.x/uRes.y,1.);q.x*=1.7;float k=length(q)/uSee.z;if(k<1.){float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(b>smoothstep(.62,1.,k)*.95+.05)discard;}}}vec3 V=normalize(uCam-vP);vec3 N0=normalize(vN);float dist=distance(uCam,vP);
  if(kind==2){ // 灯った窓・炎・電球
   vec3 c=vL;vec3 off=vec3(.020,.032,.062)+.10*sky(reflect(-V,N0))*.35;if(vF.y<.5){float g=.80+.28*fbm(vUv*2.7+vA.z*31.).x;c*=g;}
   c*=min(1.,26./max(max(c.r,c.g),max(c.b,1e-3)));c=mix(off,c,sat(vF.x*1.4));c=mix(c,SNOW*irr(N0)/PI*.8,vS.r*.55*step(.02,vS.r));oC=vec4(haze(c,vP),1.);return;}

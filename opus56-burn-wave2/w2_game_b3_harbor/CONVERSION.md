@@ -17,7 +17,7 @@
 | 姫・手灯り・子ぎつね（princess.glb） | 491,682 | 5.88 MB | |
 | 対岸と山（far.glb） | 66,684 | 0.66 MB | |
 | **GLB 合計** | **1,996,426** | **32.69 MB** | 200万以下・40MB以下 |
-| 画像・データ・index.html 込みの全体 | | 35.95 MB | |
+| 画像・データ・index.html 込みの全体 | | 36.17 MB | |
 
 圧縮は meshopt（KHR_meshopt_compression）と量子化（KHR_mesh_quantization）。
 

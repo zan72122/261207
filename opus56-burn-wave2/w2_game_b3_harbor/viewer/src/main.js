@@ -15,7 +15,7 @@ const G = window.__game = { G: { ready: false }, err: null };
 const cv = $('#c');
 async function boot() {
   const R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.autoClear = false; R.setPixelRatio(1); R.info.autoReset = false;
-  const A = await loadAll(p => { $('#ring').style.strokeDashoffset = 283 * (1 - p); }); const W = setup(A), D = W.D, nav = new Nav(D, pixels(A.walk));
+  const A = await loadAll(p => { $('#ring').style.strokeDashoffset = 283 * (1 - p); }); const W = setup(A), D = W.D, nav = new Nav(D, pixels(A.walk), pixels(A.camv));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(44, 1, .2, 9000); cam.up.set(0, 0, 1); cam.matrixAutoUpdate = true; scene.matrixAutoUpdate = false;
   const add = (o, refl) => { scene.add(o); if (refl) o.traverse(q => q.layers.enable(1)); return o; };
   // 町(動かない塊)と船。z 上のまま描く
@@ -44,9 +44,9 @@ async function boot() {
   // --- 操作: 1本指でなぞる=見まわす、さわる=はらう・すすむ、2本指=近づく
   const T = new Map(); let pinch = 0;
   // 置いたままの指(持つ手の親指など)は数えない。2本とも動いた時だけ寄り引き。動かずに離れた指は、ほかに指があっても「さわった」
-  cv.addEventListener('pointerdown', e => { snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch { /* 合成イベント */ } T.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, t0: performance.now(), multi: T.size > 0 }); T.forEach(t => { if (T.size > 1) t.multi = true; }); pinch = 0; g.down(); });
+  cv.addEventListener('pointerdown', e => { snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch { /* 合成イベント */ } T.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, t0: performance.now(), multi: T.size > 0, first: !T.size }); T.forEach(t => { if (T.size > 1) t.multi = true; }); pinch = 0; g.down(); });
   cv.addEventListener('pointermove', e => { const t = T.get(e.pointerId); if (!t) return; const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY; t.mv = Math.max(t.mv, Math.hypot(t.x - t.x0, t.y - t.y0)); const mv = [...T.values()].filter(q => q.mv > 10); if (mv.length > 1) { const [a, b] = mv, d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) g.zoom(pinch / d); pinch = d; g.drag(dx / vh * .5, dy / vh * .5); } else if (t.mv > 14) g.drag(dx / vh, dy / vh); });
-  const up = e => { const t = T.get(e.pointerId); if (!t) return; T.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && t.mv <= 14 && (!t.multi || performance.now() - t.t0 < 900)) g.tap(t.x0, t.y0); else g.release(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', () => { T.clear(); pinch = 0; });
+  const up = e => { const t = T.get(e.pointerId); if (!t) return; T.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && t.mv <= 14 && (!t.multi || !t.first || performance.now() - t.t0 < 900)) g.tap(t.x0, t.y0); else g.release(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', () => { T.clear(); pinch = 0; });
   cv.addEventListener('wheel', e => { e.preventDefault(); g.zoom(Math.exp(e.deltaY * .0012)); }, { passive: false }); addEventListener('contextmenu', e => e.preventDefault()); for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   $('#snd').addEventListener('click', () => { snd.unlock(); $('#snd').classList.toggle('off', snd.on); snd.mute(snd.on); }); $('#hint').addEventListener('pointerdown', e => { e.preventDefault(); snd.unlock(); g.turnToHint(); });
   let lost = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => location.reload());
