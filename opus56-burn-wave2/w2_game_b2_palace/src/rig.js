@@ -36,7 +36,11 @@ export class Rig {
       if (up(this.oy, this.op, true) < 1.35) { let m = 1e9; for (const p of [this.op, .45, .9]) for (let k = -12; k <= 12; k++) { const a = this.oy + k * .26, c = Math.abs(k) * .26 + Math.abs(p - this.op); if (c < m && up(a, p) > 1.7) { m = c; this.ny = a; this.np = p; } } if (m < 1e9) { const q = 1 - Math.exp(-9 * dt); this.oy += wrap(this.ny - this.oy) * q; this.op += (this.np - this.op) * q; } } this.yaw = this.tYaw = this.oy; this.pit = this.tPit = this.op; this.vy = this.vp = 0; } else { this.oy = this.yaw; this.op = this.pit; this.push = 0; }
     this.lift = damp(this.lift, this.lw, this.lw > this.lift ? 7 : 1.8, dt); const pp = this.pit + this.lift, d = this.side.set(Math.sin(this.yaw) * Math.cos(pp), Math.sin(pp), Math.cos(this.yaw) * Math.cos(pp)); let L = this.w.sweep(this.focus, d, this.dist, R); L = Math.max(L, .5); this.real = L < this.real ? damp(this.real, L, 18, dt) : damp(this.real, L, 2.4, dt); if (this.real > L + .4) this.real = L + .4;
     this.eye.copy(this.focus).addScaledVector(d, this.real); this.w.pushOut(this.eye, R * .8); const g = this.w.top(this.eye.x, this.eye.z) + .30; if (this.eye.y < g) this.eye.y = g;
-    this.cam.position.copy(this.eye); this.look.copy(this.focus); this.look.y -= .42 * clamp((2.6 - this.real) / 1.6, 0, 1); if (this.sh > .001) { this.sh *= Math.exp(-3 * dt); } this.cam.lookAt(this.look); this.cam.updateMatrixWorld();
+    this.cam.position.copy(this.eye); this.look.copy(this.focus); this.look.y -= .42 * clamp((2.6 - this.real) / 1.6, 0, 1);
+    // 壁を背にしていて姫の後ろへ回れない時は、案内中の貝のほうへ視線だけを少し振る（姫は画面に残す）
+    let pa = 0; const at = !s && want && want.at; const ex = this.look.x - this.eye.x, ez = this.look.z - this.eye.z; if (at && this.free > 1.2 && this.real > 2.4) { const h = Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect), a = wrap(Math.atan2(at.x - this.eye.x, at.z - this.eye.z) - Math.atan2(ex, ez)), m = Math.min(h * .76, Math.max(h - .096, 0)); if (Math.abs(a) > h * .85) pa = clamp(a - Math.sign(a) * h * .85, -m, m); }
+    this.pan = damp(this.pan || 0, pa, pa ? 1.6 : 3.2, dt); if (Math.abs(this.pan) > 1e-4) { const c = Math.cos(this.pan), q = Math.sin(this.pan); this.look.x = this.eye.x + ex * c + ez * q; this.look.z = this.eye.z + ez * c - ex * q; }
+    if (this.sh > .001) { this.sh *= Math.exp(-3 * dt); } this.cam.lookAt(this.look); this.cam.updateMatrixWorld();
   }
 }
 export { damp, clamp, wrap };
