@@ -22,7 +22,7 @@ void corbels(Ctx&c,const Poly&p,float y,float out,float h,float pitch);
 void balcony(Ctx&c,Bin&world,const Poly&p,float y,float out);   // 持ち送りの露台と欄干（上面 y）
 void quarterButtress(Ctx&c,vec3 foot,vec3 dir,float reach,float hPier,float hWall,float w); // 飛び梁：foot=外側の控え柱の足、dir=壁へ向かう水平方向
 void lucarne(Ctx&c,const Xf&S,float w,float h,int roofMat);     // 屋根窓
-int bellProto(World&W,float r); int doveProto(World&W,int pose); int villagerProto(World&W,int i); int pinnacleProto(World&W,float r,float h,Lch trim,Lch roof);
+int bellProto(World&W,float r); int doveProto(World&W,int pose); int villagerProto(World&W,int i); inline int walkerProto(World&W,int i){int k=((i%10)+10)%10;return villagerProto(W,k==8?5:k);} /* 8 番は腰かけた姿勢なので、道や広場には出さない */ int pinnacleProto(World&W,float r,float h,Lch trim,Lch roof);
 int gearRose(World&W,float r,int z,int style,int look);          // 飾り歯車（浮き彫り。動かない）
 Lch roofLch(int i);                                             // 桃・ミント・藤・空・薔薇・若草
 struct Occ{int nx,nz;float x0,z0;std::vector<uint8_t> g;Occ();void disc(float x,float z,float r,int v=1);void seg(vec2 a,vec2 b,float hw,int v=1);bool free(float x,float z,float r)const;int at(float x,float z)const;}; // 1 m 格子の占有
