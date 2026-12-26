@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><canvas id=c></canvas><script src=/engine.js></script><script>
+const gun=async u=>new Uint8Array(await new Response((await fetch(u)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+function unpack(b){const dv=new DataView(b.buffer);const n=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(b.subarray(8,8+n))),o={};for(const k in h)o[k]=b.subarray(8+n+h[k][0],8+n+h[k][0]+h[k][1]);return o;}
+const bmp=b=>createImageBitmap(new Blob([b],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+let E,W,pend;window.ready=(async()=>{const w=unpack(await gun('/world.pack.gz'));w.floorA=await bmp(w.floorA);w.floorN=await bmp(w.floorN);E=new Engine(document.getElementById('c'));E.setWorld(w);
+ const sc=await gun('/scene.bin.gz');const wasm=new Uint8Array(await(await fetch('/sort.wasm')).arrayBuffer());W=new Worker('/worker.js');const r=await new Promise((ok,ng)=>{W.onmessage=e=>e.data.t==='error'?ng(new Error(e.data.m)):ok(e.data);W.postMessage({t:'init',wasm,buf:sc.buffer},[sc.buffer]);});E.setScene(r);E.updObj();
+ const px=new Uint8Array(4);E.gl0=()=>E.g.readPixels(0,0,1,1,E.g.RGBA,E.g.UNSIGNED_BYTE,px);return{n:r.N,ms:r.ms};})();
+window.shot=async s=>{Object.assign(E.o,s.o||{});E.resize(s.w,s.h);if(s.open!==undefined)for(const o of E.obs)if(o.type>2)E.objD[o.i*20+12]=s.open;if(s.wet!==undefined)for(const o of E.obs)if(o.type==1||o.type==2){E.objD[o.i*20+12]=s.wet;E.objD[o.i*20+13]=s.wet;}E.updObj();E.time=s.time||2;const c=lookAt(s.e,s.t,s.f,s.w,s.h);const fl=new Uint8Array(E.nObj);if(s.open===0)for(const o of E.obs)if(o.type>2&&o.type<9)fl[o.i]=1;
+ const m=E.mirCam({...c,W:s.w,H:s.h});const r=await new Promise((ok,ng)=>{W.onmessage=e=>e.data.t==='error'?ng(new Error(e.data.m)):ok(e.data);W.postMessage({t:'sort',V:c.V,fx:c.fx,fy:c.fy,W:s.w,H:s.h,budget:s.budget||4e5,snap:1,time:1,flags:fl,mir:{V:m.V,fx:m.fx,fy:m.fy,W:m.W,H:m.H,ymax:3.2}});});E.setOrder(r);
+ const t0=performance.now();E.render(c);E.gl0();const ms=performance.now()-t0;const url=E.cv.toDataURL('image/png');return{url,n:r.n,nm:r.nm,T:r.T,ms,sort:r.ms};};
+</script>
+<script>
+// 塗り重ね：一画素に何枚のガウスの四角が重なるか
+window.overdraw=async s=>{await window.shot(s);const g=E.g;if(!E.odp)E.odp=E.prog(VS,`#version 300 es
+precision highp float; flat in vec4 vC; flat in vec3 vT; in vec2 vQ; out vec4 o; void main(){o=vec4(1.,dot(vQ,vQ)*vT.y<1.?1.:0.,0.,0.);}`);const keep=E.p.s;E.p.s=E.odp;const r=E.rt(s.w,s.h,true);const c=lookAt(s.e,s.t,s.f,s.w,s.h);const run=(m,ord,W,H,q)=>{g.bindFramebuffer(g.FRAMEBUFFER,q.f);g.viewport(0,0,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.disable(g.DEPTH_TEST);const bf=g.blendFunc.bind(g);g.blendFunc=()=>bf(g.ONE,g.ONE);E.splats(ord,0,ord.n,m);delete g.blendFunc;const d=new Float32Array(W*H*4);g.readPixels(0,0,W,H,g.RGBA,g.FLOAT,d);let a=0,b=0,mx=0;for(let i=0;i<W*H;i++){a+=d[i*4];b+=d[i*4+1];mx=Math.max(mx,d[i*4]);}return[a/W/H,b/W/H,mx];};
+ const A=run(c,E.ordA,s.w,s.h,r);const m=E.mirCam({...c,W:s.w,H:s.h});const q=E.rt(m.W,m.H,true);const B=run(m,E.ordM,m.W,m.H,q);E.p.s=keep;return{n:E.ordA.n,main:A,mir:B,mw:m.W};};
+</script>

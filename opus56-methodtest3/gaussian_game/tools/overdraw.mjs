@@ -1,0 +1,8 @@
+// 塗り重ねの実測：node tools/overdraw.mjs データ 画角,画角 幅x高 予算,予算
+import fs from 'fs';const src=fs.readFileSync(new URL('./shot.mjs',import.meta.url),'utf8');
+import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import http from 'http';import path from 'path';
+const here=path.dirname(new URL(import.meta.url).pathname);const [data,names,size,buds]=process.argv.slice(2);const VIEWS=JSON.parse(fs.readFileSync(path.join(here,'views.json')));
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const c=[u==='/'?path.join(here,'dev.html'):null,path.join(here,'../game',u),path.join(data,u)].filter(Boolean).find(f=>fs.existsSync(f)&&fs.statSync(f).isFile());if(!c){r.statusCode=404;return r.end();}r.setHeader('content-type',{'.html':'text/html','.js':'text/javascript'}[path.extname(c)]||'application/octet-stream');fs.createReadStream(c).pipe(r);});
+await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://localhost:${srv.address().port}/`);await p.evaluate(()=>window.ready);const [w,h]=size.split('x').map(Number);
+for(const nm of names.split(','))for(const bd of buds.split(',')){const r=await p.evaluate(s=>window.overdraw(s),{...VIEWS[nm],w,h,budget:+bd});console.log(nm,'予算',bd,'個数',r.n,'塗り重ね 平均',r.main[0].toFixed(1),'うち核の内',r.main[1].toFixed(1),'最大',r.main[2]|0,'／鏡像',r.mir[0].toFixed(1),'@'+r.mw);}
+await b.close();srv.close();

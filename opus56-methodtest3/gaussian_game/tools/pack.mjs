@@ -1,0 +1,3 @@
+// 小さな部品を一つのファイルへまとめる： pack.mjs 出力 名前=ファイル ...
+import fs from 'fs';import zlib from 'zlib';const [out,...it]=process.argv.slice(2);const h={},b=[];let o=0;for(const s of it){const [n,f]=s.split('=');const d=fs.readFileSync(f);h[n]=[o,d.length];b.push(d);const p=(8-d.length%8)%8;b.push(Buffer.alloc(p));o+=d.length+p;}
+const j=Buffer.from(JSON.stringify(h));const pad=Buffer.alloc((8-(j.length+8)%8)%8,32);const hd=Buffer.alloc(8);hd.writeUInt32LE(0x4b434150,0);hd.writeUInt32LE(j.length+pad.length,4);const z=zlib.gzipSync(Buffer.concat([hd,j,pad,...b]),{level:9});fs.writeFileSync(out,z);console.log(out,(z.length/1e6).toFixed(2)+' MB');
