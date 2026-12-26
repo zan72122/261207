@@ -135,7 +135,9 @@ if '--noao' not in sys.argv:
         if h.any():
             f=mesh.triangles[t[h]];nn=mesh.face_normals[t[h]];ds[h]=np.einsum('ij,ij->i',f[:,0]-o[h],nn)/np.where(np.abs(np.einsum('ij,ij->i',d[h],nn))<1e-6,1e-6,np.einsum('ij,ij->i',d[h],nn))
         ao+=np.clip(ds/.35,0,1)
-    ao/=ns;C[:,3]*=np.clip(ao*1.08,0,1)
+    ao/=ns;ao=np.clip(ao*1.08,0,1)
+    # 動く肩や腕のくぼみに、静止姿勢の濃い影を焼きつけない（傷のように見えるため）
+    lo=np.where(M==SKIN,.80*(1-ss(1.40,1.48,P[:,1])),0);ao=lo+(1-lo)*ao;C[:,3]*=ao
 face=dict(eyeL=list(eyes[0][0]),eyeR=list(eyes[1][0]),eyeR0=float(R0),mouth=list(V[idx('helper-upper-teeth')].mean(0)))
 def lipc():k=O.parts['skin'];q=O.P[0];m=lip>.6;return list(q[m].mean(0))+list(q[m].max(0)-q[m].min(0))
 face['lip']=lipc();nose=O.P[0][np.argmax(np.where((np.abs(O.P[0][:,0])<.01)&(O.P[0][:,1]>1.45)&(O.P[0][:,1]<1.53),O.P[0][:,2],-9))];face['nose']=list(nose)

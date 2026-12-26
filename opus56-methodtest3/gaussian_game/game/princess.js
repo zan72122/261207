@@ -98,7 +98,7 @@ class PrincessMesh{
     const V=c.V,d=-(V[2]*this.root[0]+V[6]*1+V[10]*this.root[2]+V[14]);this.depth=d;g.bindFramebuffer(g.FRAMEBUFFER,E.ms.f);g.viewport(0,0,E.W,E.H);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);if(d<-.8)return;g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);g.enable(g.BLEND);g.blendFuncSeparate(g.ONE,g.ZERO,g.ZERO,g.ZERO);this.shade(c);g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);
     g.bindFramebuffer(g.READ_FRAMEBUFFER,E.ms.f);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,E.pr.f);g.blitFramebuffer(0,0,E.W,E.H,0,0,E.W,E.H,g.COLOR_BUFFER_BIT,g.NEAREST);}
   mirror(E,m){if(!this.visible)return;const g=this.g;g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);g.depthFunc(g.LEQUAL);this.shade(m,1,true);}
-  far(){}
+  layer(E,c){this.near(E,c);}
   near(E,c){if(!this.visible||this.depth<-.8)return;const g=this.g;g.disable(g.DEPTH_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.SRC_ALPHA);const p=E.p.cp;g.useProgram(p.p);E.bindT(p.u,'S',E.pr.t,0);g.bindVertexArray(E.qv);g.drawArrays(g.TRIANGLE_STRIP,0,4);
     g.enable(g.DEPTH_TEST);g.depthMask(true);g.depthFunc(g.LEQUAL);g.disable(g.BLEND);g.colorMask(false,false,false,false);g.useProgram(this.pd.p);g.uniform1f(this.pd.u.cutA,1);this.geo(this.pd,{VP4:M4.mul(M4.proj(c),c.V)});g.colorMask(true,true,true,true);g.depthMask(false);}
 }
