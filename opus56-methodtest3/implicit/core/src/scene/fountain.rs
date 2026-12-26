@@ -4,23 +4,34 @@ pub const Y1: f32 = 0.455; pub const Y2: f32 = 1.435; pub const Y3: f32 = 2.075;
 pub const A0: f32 = 0.303; // 姫のフォークの真上に来る注ぎ口の角度（x→z）
 #[inline] fn rev(p: V3) -> (f32, f32) { ((p.x * p.x + p.z * p.z).sqrt(), p.z.atan2(p.x)) }
 fn lobes(a: f32, n: f32) -> f32 { ((a - A0) * n).cos() }
-/// 石の器：回転体の断面（折れ線）を丸め、溝と花びら縁を変位で足す
+/// 円筒面に彫る縦長の窪み（上下が半円）の2次元距離
+fn niche(r: f32, a: f32, y: f32, n: f32, y0: f32, y1: f32, hw: f32) -> (f32, f32) { let c = (a / (2. * PI) * n).rem_euclid(1.) - 0.5; let u = c * 2. * PI * r / n; let hy = (y1 - y0) * 0.5 - hw; let v = y - (y0 + y1) * 0.5; let e = v.abs() - hy; (if e < 0. { u.abs() - hw } else { u.hypot(e) - hw }, u) }
+/// 器の内側の高さ（液面の底が石を突き抜けないように、少しだけ石に沈める）
+fn inner2(r: f32) -> f32 { 1.262 + 0.02 * sat(r / 0.55) + 0.07 * sat((r - 0.55) / 0.21) + 0.085 * sat((r - 0.76) / 0.10) }
+fn inner3(r: f32) -> f32 { 1.918 + 0.01 * sat(r / 0.2) + 0.06 * sat((r - 0.2) / 0.18) + 0.095 * sat((r - 0.38) / 0.08) }
+fn beads(r: f32, a: f32, y: f32, n: f32, rc: f32, yc: f32, rb: f32) -> f32 { let c = (a / (2. * PI) * n).rem_euclid(1.) - 0.5; let u = c * 2. * PI * rc / n; (u * u + (r - rc).powi(2) + (y - yc).powi(2)).sqrt() - rb }
+/// 先のとがった葉を輪に並べた浮き彫り（盛り上がり量）
+fn leaves(r: f32, a: f32, y: f32, n: f32, y0: f32, y1: f32, h: f32) -> f32 { let mut m = 0f32; for k in 0..2 { let c = (a / (2. * PI) * n + 0.5 * k as f32).rem_euclid(1.) - 0.5; let u = (c * 2. * PI * r / n).abs(); let t = (y - y0) / ((y1 - y0) * if k == 0 { 1. } else { 0.72 }); if !(-0.2..1.1).contains(&t) { continue } let w = PI * r / n * 0.92 * (1. - t.max(0.).powf(2.2)).max(0.).powf(0.6); let e = smooth(0., 0.012, w - u); let vein = 0.35 * (-(u / 0.007).powi(2)).exp() + 0.18 * ((y * 210. - u * 150.).sin() * 0.5 + 0.5) * smooth(0., 0.02, w - u); m = m.max(e * (1. - vein) * if k == 0 { 1. } else { 0.75 } * (0.75 + 0.5 * t)) } m * h * smooth(y0 - 0.02, y0 + 0.01, y) }
+/// 石の器：回転体の断面（折れ線）を丸め、彫り・玉飾り・花びら縁を足す。硬い稜線は max と小さな k で残す
 pub fn stone(p: V3) -> f32 {
-    let (r, a) = rev(p); let y = p.y;
-    // 下の水盤
-    let fl = 1. - (a * 20.).sin().abs().powf(1.5) * 2.0; let wall = smooth(0.145, 0.19, y) * smooth(0.385, 0.34, y); let rr = r + 0.024 * fl * wall;
-    let mut d = poly2((rr, y), &[(0., -0.05), (1.50, -0.05), (1.50, 0.055), (1.43, 0.075), (1.40, 0.11), (1.32, 0.14), (1.31, 0.35), (1.35, 0.40), (1.42, 0.43), (1.44, 0.46), (1.44, 0.505), (1.40, 0.525), (1.30, 0.525), (1.27, 0.50), (1.25, 0.30), (0., 0.26)]) - 0.012;
+    let (r, a) = rev(p); let y = p.y; if r > 1.62 { return r - 1.56 }
+    // 下の水盤：台座・彫りの並ぶ壁・玉飾り・丸い縁
+    let mut d = 9f32; if y < 0.62 { d = poly2((r, y), &[(0., -0.05), (1.50, -0.05), (1.50, 0.050), (1.475, 0.062), (1.475, 0.078), (1.42, 0.092), (1.385, 0.125), (1.335, 0.140), (1.325, 0.375), (1.345, 0.385), (1.355, 0.41), (1.40, 0.425), (1.425, 0.445), (1.44, 0.47), (1.435, 0.505), (1.405, 0.525), (1.30, 0.525), (1.27, 0.50), (1.25, 0.30), (0., 0.26)]) - 0.009;
+        let (n, u) = niche(1.33, a, y, 26., 0.165, 0.352, 0.076); let dr = { let v = y - 0.225; let w = 0.030 * (1. - ((v / 0.085).max(0.)).powf(1.3)).max(0.) ; let q = if v < 0. { (u * u + v * v).sqrt() - 0.030 } else { (u.abs() - w) * 0.9 }; q }; let carve = 0.026 * smooth(0.004, -0.007, n) - 0.020 * smooth(0.004, -0.018, dr) * smooth(0.10, 0.06, y - 0.225); let rim = 0.007 * smooth(0.020, 0.013, n.abs() + 0.0); if y > 0.13 && y < 0.38 && r > 1.27 { d = (d + carve - rim * smooth(-0.004, 0.004, n)) * 0.8 }
+        d = smin(d, beads(r, a, y, 132., 1.350, 0.400, 0.0205), 0.006) }
     // 柱と中の器
-    let l8 = lobes(a, 8.); let g2 = (1. - 2. * (a * 16.).sin().abs().powf(1.4)) * -0.017 * smooth(1.05, 1.15, y) * smooth(1.44, 1.32, y) * smooth(0.12, 0.3, r);
-    let lip = smooth(0.70, 0.93, r); let y2 = y + 0.020 * l8 * lip; let r2 = r - 0.030 * l8 * lip - g2;
-    let col = poly2((r - 0.006 * (a * 12.).cos() * smooth(0.55, 0.6, y) * smooth(1.0, 0.9, y), y), &[(0., 0.1), (0.40, 0.1), (0.40, 0.42), (0.36, 0.47), (0.30, 0.50), (0.24, 0.53), (0.205, 0.60), (0.225, 0.74), (0.20, 0.86), (0.145, 0.95), (0.15, 1.00), (0.20, 1.03), (0.19, 1.07), (0.13, 1.10), (0.13, 1.18), (0., 1.18)]) - 0.012;
-    let b2 = poly2((r2, y2), &[(0., 1.10), (0.16, 1.10), (0.34, 1.135), (0.58, 1.21), (0.78, 1.31), (0.89, 1.41), (0.925, 1.455), (0.90, 1.47), (0.86, 1.455), (0.76, 1.37), (0.55, 1.30), (0., 1.28)]) - 0.009;
-    let l6 = lobes(a, 6.); let lp3 = smooth(0.36, 0.52, r); let y3 = y + 0.014 * l6 * lp3; let g3 = (1. - 2. * (a * 12.).sin().abs().powf(1.4)) * -0.012 * smooth(1.78, 1.86, y) * smooth(2.08, 2.0, y) * smooth(0.08, 0.2, r); let r3 = r - 0.02 * l6 * lp3 - g3;
-    let c2 = poly2((r, y), &[(0., 1.25), (0.20, 1.25), (0.19, 1.46), (0.15, 1.49), (0.105, 1.53), (0.095, 1.60), (0.11, 1.68), (0.085, 1.74), (0.09, 1.79), (0.0, 1.82)]) - 0.009;
-    let b3 = poly2((r3, y3), &[(0., 1.77), (0.10, 1.775), (0.26, 1.83), (0.40, 1.92), (0.49, 2.04), (0.51, 2.085), (0.49, 2.10), (0.46, 2.085), (0.38, 1.99), (0.2, 1.93), (0., 1.92)]) - 0.007;
-    let c3 = poly2((r, y), &[(0., 1.9), (0.10, 1.9), (0.085, 2.12), (0.05, 2.16), (0.042, 2.24), (0.055, 2.28), (0.13, 2.33), (0.155, 2.375), (0.14, 2.385), (0.10, 2.36), (0., 2.34)]) - 0.006;
-    d = smin(d, col, 0.05); d = smin(d, b2, 0.035); d = smin(d, c2, 0.04); d = smin(d, b3, 0.03); d = smin(d, c3, 0.03); let dir = v3(super::melt::AS.cos(), 0., super::melt::AS.sin()); let q = v3(p.x * dir.x + p.z * dir.z - 1.36, p.y - 0.565, -p.x * dir.z + p.z * dir.x); d = ssub(d, ell(q, sp(0.), v3(0.22, 0.128, 0.135)), 0.03); d + 0.0014 * fbm(p * 14., 2)
-}
+    let l8 = lobes(a, 8.); let lip = smooth(0.70, 0.93, r); let y2 = y + 0.020 * l8 * lip; let gad = (a * 12.).cos().abs().powf(0.55); let g2 = 0.020 * (gad - 0.65) * smooth(1.125, 1.17, y) * smooth(1.435, 1.37, y) * smooth(0.16, 0.34, r); let r2 = r - 0.030 * l8 * lip;
+    if y < 1.5 { let tw = (a * 10. + (y - 0.6) * 9.).cos().abs().powf(0.6); let fl = 0.010 * (tw - 0.6) * smooth(0.80, 0.84, y) * smooth(0.965, 0.93, y); let col = poly2((r - fl, y), &[(0., 0.1), (0.42, 0.1), (0.42, 0.425), (0.40, 0.45), (0.35, 0.47), (0.345, 0.50), (0.29, 0.515), (0.25, 0.545), (0.205, 0.60), (0.215, 0.66), (0.232, 0.74), (0.21, 0.83), (0.150, 0.955), (0.145, 0.975), (0.185, 0.99), (0.20, 1.015), (0.185, 1.04), (0.145, 1.055), (0.15, 1.10), (0.13, 1.18), (0., 1.18)]) - 0.008 - leaves(r, a, y, 9., 0.565, 0.80, 0.016);
+        d = smin(d, col, 0.022); d = smin(d, beads(r, a, y, 26., 0.352, 0.485, 0.020), 0.005);
+        if y > 1.0 { let b2 = poly2((r2, y2), &[(0., 1.10), (0.16, 1.10), (0.34, 1.135), (0.58, 1.21), (0.78, 1.31), (0.885, 1.40), (0.915, 1.415), (0.93, 1.44), (0.925, 1.465), (0.90, 1.473), (0.86, 1.455), (0.76, 1.37), (0.55, 1.30), (0., 1.28)]) - 0.007 - g2; d = smin(d, b2, 0.022) } }
+    if y > 1.2 { let l6 = lobes(a, 6.); let lp3 = smooth(0.36, 0.52, r); let y3 = y + 0.014 * l6 * lp3; let g3 = 0.014 * ((a * 9.).cos().abs().powf(0.55) - 0.65) * smooth(1.79, 1.82, y) * smooth(2.06, 2.0, y) * smooth(0.09, 0.2, r); let r3 = r - 0.02 * l6 * lp3;
+        let c2 = poly2((r, y), &[(0., 1.25), (0.215, 1.25), (0.21, 1.445), (0.19, 1.47), (0.155, 1.485), (0.125, 1.51), (0.098, 1.56), (0.105, 1.62), (0.112, 1.66), (0.080, 1.735), (0.105, 1.75), (0.105, 1.77), (0.075, 1.785), (0.075, 1.82), (0.0, 1.84)]) - 0.006 - leaves(r, a, y, 7., 1.525, 1.68, 0.010);
+        let b3 = poly2((r3, y3), &[(0., 1.77), (0.10, 1.775), (0.26, 1.83), (0.40, 1.92), (0.485, 2.03), (0.505, 2.045), (0.515, 2.065), (0.51, 2.09), (0.49, 2.10), (0.46, 2.085), (0.38, 1.99), (0.2, 1.93), (0., 1.92)]) - 0.006 - g3;
+        let c3 = poly2((r, y), &[(0., 1.9), (0.115, 1.9), (0.105, 2.10), (0.085, 2.125), (0.075, 2.15), (0.095, 2.175), (0.10, 2.195), (0., 2.20)]) - 0.006; d = smin(d, c2, 0.02); d = smin(d, b3, 0.018); d = smin(d, c3, 0.018) }
+    let dir = v3(super::melt::AS.cos(), 0., super::melt::AS.sin()); let q = v3(p.x * dir.x + p.z * dir.z - 1.36, p.y - 0.565, -p.x * dir.z + p.z * dir.x); ssub(d, ell(q, sp(0.), v3(0.22, 0.128, 0.135)), 0.012) }
+/// 頂きの大きな苺（とがった先が上）。半径約 0.115
+pub const TOP: V3 = v3(0., 2.345, 0.);
+pub fn top_berry(p: V3) -> f32 { let q = p - TOP; let r = q.x.hypot(q.z); let t = sat((0.165 - q.y) / 0.31); let prof = 0.122 * (t * 1.55).min(1.).powf(0.62) * (1. - 0.42 * smooth(0.62, 1.05, t)); let a = q.z.atan2(q.x); let mut d = smax((r - prof) * 0.72, q.y - 0.160, 0.02).max(-q.y - 0.150); let row = (0.16 - q.y) / 0.036; let k = row.floor(); let n = 13.; let fa = a / (2. * PI) * n + 0.5 * (k as i32 & 1) as f32; let da = (fa - fa.floor() - 0.5) * 2. * PI / n * r; let dy = (row - k - 0.5) * 0.036; let pit = (da * da + dy * dy * 0.6).sqrt(); if r > 0.04 { d += 0.0065 * (-(pit / 0.0085).powi(2)).exp() - 0.0040 * (-(pit / 0.0042).powi(2)).exp() } d }
 /// 注ぎ：幅と厚みが別々に変わる帯。縁で広く、落ちるほど細い紐になる
 #[derive(Clone)] pub struct Pour { pub c: Curve, pub hw: Vec<f32>, pub ht: Vec<f32>, pub side: V3, pub kind: u8, pub seed: f32, pub land: V3 }
 impl Pour {
@@ -41,11 +52,12 @@ impl Choco {
         let k3 = [0u8, 2, 1, 0, 3, 1]; for i in 0..6 { let a = A0 + i as f32 / 6. * 2. * PI; v.push(Pour::new(a, 0.51, Y3 + 0.008, Y2, 0.055, [0.12, 0.095, 0.13, 0.12, 0.09, 0.125][i], 0.017, k3[i], 20. + i as f32, 0.016 + 0.003 * (i % 2) as f32)) }
         let n = v.len(); Choco { pours: v, sel: (0..n as u16).collect(), pool: 7 } }
     fn pools(&self, p: V3) -> f32 {
-        let (r, a) = rev(p); let mut d = (r - 1.28).max(0.).hypot((p.y - 2.48).max(0.)).max((p.y - 0.53).min(((p.y - 1.55).abs() - 0.22).max(r - 1.1)).min(((p.y - 2.16).abs() - 0.33).max(r - 0.62)).max(0.05)); if self.pool & 1 != 0 && p.y < 0.75 { let mut rp = 0.; for q in &self.pours { if q.land.y < 1. { rp += ripple(p, q.land) } } let y = p.y - Y1 - rp - 0.0025 * (noise(p * 5.) + noise(p * 2.3)); d = d.min(smax(y, r - 1.268, 0.012).max(0.425 - p.y)); d = smin(d, (y.powi(2) + (r - 1.262).powi(2)).sqrt() - 0.010, 0.03) }
-        if self.pool & 2 != 0 && p.y > 1. && p.y < 1.75 { let l8 = lobes(a, 8.); let rl = 0.885 + 0.030 * l8; let mut rp = 0.; for q in &self.pours { if q.land.y > 1. { rp += ripple(p, q.land) } } let y = p.y - (Y2 + 0.005) - rp + 0.018 * (l8 * 0.5 + 0.5).powi(2) * smooth(0.72, 0.9, r); d = d.min(smax(y, r - rl, 0.02).max(1.400 - p.y)) }
-        if self.pool & 4 != 0 && p.y > 1.75 { let l6 = lobes(a, 6.); let rl = 0.475 + 0.020 * l6; let y = p.y - (Y3 + 0.004) + 0.012 * (l6 * 0.5 + 0.5).powi(2) * smooth(0.36, 0.48, r); let mut e = smax(y, r - rl, 0.018).max(2.045 - p.y);
-            // 頂きのわき出し：丸い盛り上がり→薄い幕→下の液面へ
-            let dome = ell(p, v3(0., 2.385, 0.), v3(0.165, 0.075, 0.165)); let rf = r + 0.006 * (a * 9. + 1.).sin() * smooth(2.36, 2.2, p.y) + 0.004 * (a * 23.).sin() * smooth(2.36, 2.2, p.y); let prof = |y: f32| { let t = sat((2.37 - y) / 0.29); 0.158 + 0.012 * (t * 9.).min(1.) - 0.055 * t.powf(1.4) }; let cur = ((rf - prof(p.y)).abs() * 0.95 - 0.0085).max(p.y - 2.375).max(2.03 - p.y); e = smin(e, smin(dome, cur, 0.030), 0.055); d = d.min(e) }
+        let (r, a) = rev(p); let mut d = (r - 1.28).max(0.).hypot((p.y - 2.56).max(0.)).max((p.y - 0.53).min(((p.y - 1.55).abs() - 0.22).max(r - 1.1)).min(((p.y - 2.20).abs() - 0.38).max(r - 0.62)).max(0.05)); if self.pool & 1 != 0 && p.y < 0.75 { let mut rp = 0.; for q in &self.pours { if q.land.y < 1. { rp += ripple(p, q.land) } } let y = p.y - Y1 - rp - 0.0025 * (noise(p * 5.) + noise(p * 2.3)); let y = y - 0.007 * smooth(1.225, 1.262, r); d = d.min(smax(y, r - 1.285, 0.004).max(0.425 - p.y)) }
+        if self.pool & 2 != 0 && p.y > 1. && p.y < 1.75 { let l8 = lobes(a, 8.); let rl = 0.885 + 0.030 * l8; let mut rp = 0.; for q in &self.pours { if q.land.y > 1. { rp += ripple(p, q.land) } } let y = p.y - (Y2 + 0.005) - rp + 0.018 * (l8 * 0.5 + 0.5).powi(2) * smooth(0.72, 0.9, r); d = d.min(smax(y, r - rl, 0.02).max(inner2(r) - p.y)) }
+        if self.pool & 4 != 0 && p.y > 1.75 { let l6 = lobes(a, 6.); let rl = 0.475 + 0.020 * l6; let y = p.y - (Y3 + 0.004) + 0.012 * (l6 * 0.5 + 0.5).powi(2) * smooth(0.36, 0.48, r); let mut e = smax(y, r - rl, 0.018).max(inner3(r) - p.y);
+            // 頂き：大きな苺を包む膜の下端が指のように伸び、細い流れになって器へ落ちる
+            let q = p - TOP; if r < 0.36 { let be = { let t = sat((0.165 - q.y) / 0.31); let prof = 0.122 * (t * 1.55).min(1.).powf(0.62) * (1. - 0.42 * smooth(0.62, 1.05, t)); smax((r - prof) * 0.72, q.y - 0.160, 0.02) }; let th = 0.0105 + 0.004 * smooth(0.10, 0.17, q.y); let mut cut = -9f32; let mut ee = 0.030 - q.y; for k in 0..9 { let ak = k as f32 / 9. * 2. * PI + 0.3 * (hash3(k, 3, 8) - 0.5); let mut da = a - ak; da -= (da / (2. * PI)).round() * 2. * PI; let x = da * r.max(0.05); let run = k % 3 == 0; let len = if run { 0.5 } else { 0.05 + 0.10 * hash3(k, 5, 1) }; let y = q.y.max(0.030 - len); ee = smin(ee, (x * x + (q.y - y).powi(2)).sqrt() - 0.021 - if run { 0.004 } else { 0.004 * hash3(k, 2, 2) }, 0.030) } cut = cut.max(ee); let shell = smax(smax(be - th, -(be + 0.012), 0.004), cut, 0.013).max(-0.122 - q.y);
+                let mut ru = 9f32; for k in 0..3 { let ak = (k * 3) as f32 / 9. * 2. * PI + 0.3 * (hash3(k * 3, 3, 8) - 0.5); let (c, s) = (ak.cos(), ak.sin()); let pt = |r: f32, y: f32| v3(c * r, y, s * r); ru = smin(ru, cone(p, pt(0.092, TOP.y - 0.10), pt(0.118, 2.17), 0.0145, 0.0115).min(cone(p, pt(0.118, 2.17), pt(0.128, 2.06), 0.0115, 0.014)), 0.012) } e = smin(e, smin(shell, ru, 0.022), 0.040) } d = d.min(e) }
         d }
     /// 0..=3 の種類（濃い・ミルク・ルビー・白）の色
     pub fn color(k: u8) -> V3 { match k { 0 => oklch(0.315, 0.060, 42.), 1 => oklch(0.500, 0.088, 52.), 2 => oklch(0.66, 0.115, 12.), _ => oklch(0.895, 0.045, 85.) } }
@@ -63,7 +75,9 @@ impl Field for Choco {
     fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let l = r + 0.12; let sel: Vec<u16> = self.sel.iter().cloned().filter(|&i| self.pours[i as usize].c.boxd(c) <= l + 0.06).collect(); Some(Box::new(Choco { pours: self.pours.clone(), sel, pool: self.pool })) }
 }
 pub fn parts() -> Vec<Part> {
-    let mut v = vec![]; let st = |p: V3| { let t = 0.5 + 0.5 * fbm(p * 6., 3); let c = cmix(oklch(0.80, 0.040, 75.), oklch(0.70, 0.045, 60.), t); cmix(c, oklch(0.55, 0.05, 50.), 0.5 * smooth(0.18, 0.0, p.y)) };
-    v.push(Part::new("fountain", "fountain_stone", Arc::new(Fun(stone)), v3(-1.6, -0.02, -1.6), v3(1.6, 2.5, 1.6), 0.0115, Box::new(move |p, _| at(st(p), 0.62).det(6))).ne(0.004).err(0.0012));
-    v
+    let mut v = vec![]; let st = |p: V3| { let t = 0.5 + 0.5 * fbm(p * 5., 3); let c = cmix(oklch(0.83, 0.034, 72.), oklch(0.75, 0.042, 55.), t); let c = cmix(c, oklch(0.60, 0.048, 40.), 0.35 * smooth(0.10, 0.0, p.y)); cmix(c, oklch(0.62, 0.05, 48.), 0.30 * smooth(0.35, 0.75, fbm(p * v3(9., 2.2, 9.), 2))) };
+    v.push(Part::new("fountain", "fountain_stone", Arc::new(Fun(stone)), v3(-1.56, -0.02, -1.56), v3(1.56, 2.24, 1.56), 0.0082, Box::new(move |p, _| at(st(p), 0.56).det(6))).ne(0.0022).err(0.0009).smooth(1).weights(0.5, 0.8));
+    let mut i = super::kit::Items::default(); i.add(TOP - v3(0.15, 0.16, 0.15), TOP + v3(0.15, 0.18, 0.15), top_berry, |p| { let q = p - TOP; let r = q.x.hypot(q.z); let _ = r; at(cmix(oklch(0.52, 0.205, 26.), oklch(0.66, 0.16, 38.), smooth(-0.06, -0.15, q.y)), 0.2).sss(0.4).det(10) });
+    i.add(v3(-0.23, 2.14, -0.23), v3(0.23, 2.27, 0.23), |p| { let (r, a) = rev(p); let mut d = 9f32; for k in 0..2 { let n = 8.; let c = (a / (2. * PI) * n + 0.5 * k as f32).rem_euclid(1.) - 0.5; let u = c * 2. * PI / n * r; let t = r / if k == 0 { 0.205 } else { 0.165 }; let w = 0.036 * (t * PI * 0.93).sin().max(0.).powf(0.7); let y = 2.186 + 0.012 * k as f32 + 0.030 * (t * 2.6).sin() - 0.075 * t * t * t + 0.35 * u.abs() * t; let e = smax((p.y - y).abs() * 0.8 - 0.0062, (u.abs() - w) * 0.8, 0.005).max(r - if k == 0 { 0.205 } else { 0.165 }); d = smin(d, e, 0.006) } d }, |p| { let (r, _) = rev(p); at(cmix(oklch(0.50, 0.12, 138.), oklch(0.66, 0.14, 125.), smooth(0.05, 0.2, r)), 0.42).sss(0.35) });
+    v.push(i.part("fountain", "top_berry", 0.0042).ne(0.0012).err(0.0005).weights(0.8, 1.6)); v
 }

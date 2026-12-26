@@ -22,7 +22,7 @@ impl Live {
             let li = capsule_flat(p, dir * 0.80 + v3(0., Y2 + 0.002, 0.), dir * 0.928 + v3(0., Y2 + 0.004, 0.), side, 0.066 * sf, 0.013); o[0] = smin(col, li, 0.022) }
         // 1: 苺を包む膜。流れの波が下へ走る
         if self.near[1] { let l = q.dot(self.ax); let r = (q - self.ax * l).len(); let wave = 0.0011 * (q.y * 330. + t * 8. + (q.x * 160.).fsin()).fsin(); let e = ((l + 0.004) / 0.040).powi(2) + (r / 0.0325).powi(2); let body = (e.sqrt() - 1.) * 0.031 - wave; let cap = l - 0.012 - 0.006 * ((q.x * 210. + 1.).fsin() + (q.z * 260.).fsin()); // 先側だけ包む（根もとは赤いまま）
-            let mut c = smax(body, cap, 0.007); c = smax(c, -(e.sqrt() - 0.90) * 0.031, 0.002); o[1] = c }
+            o[1] = smax(body, cap, 0.007) }
         // 2: 苺の下から液面へ：くびれが育って粒になり、また溶ける
         if self.near[2] { let y0 = b.y - 0.020; let u = sat((y0 - p.y) / (y0 - Y1)); let xo = 0.0030 * (t * 1.3 + p.y * 5.).fsin() * u; let c = b + self.ax * -0.004; let x = p.x - c.x - xo; let z = p.z - c.z; let r = (x * x + z * z).sqrt(); let fall = u.powf(0.62); let am = 0.0008 + 0.0072 * smooth(0.18, 0.80, u); let w = (fall * 26. - t * 6.4).fsin() + 0.35 * (fall * 41. - t * 10.1 + 1.).fsin(); let ra = (mix(0.0135, 0.0088, smooth(0., 0.25, u)) * sf + am * w).max(-0.004); o[2] = ((r - ra) * 0.72).max(p.y - y0 - 0.01);
             // 脇のしずく

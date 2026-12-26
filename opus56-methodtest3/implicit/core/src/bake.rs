@@ -1,9 +1,9 @@
 //! 光の焼き込み：抽出したメッシュの頂点ごとに、空・建物・石畳からのやわらかい光を集める（ラジオシティ風の2回反射）
 use crate::{bvh::*, part::*, vec::*}; use rayon::prelude::*;
 #[derive(Clone, Copy, Default)] pub struct Lit { pub e: V3, pub ao: f32, pub th: f32 }
-pub const SUN: V3 = v3(-0.72, 0.40, 0.60);
+pub const SUN: V3 = v3(-0.86, 0.41, 0.31);
 pub struct Look { pub sun: V3, pub zen: V3, pub mid: V3, pub hor_s: V3, pub hor_a: V3, pub belt: V3, pub gnd: V3, pub glow: V3 }
-pub fn look() -> Look { Look { sun: oklch(0.90, 0.095, 70.) * 3.6, zen: oklch(0.56, 0.105, 276.) * 0.80, mid: oklch(0.72, 0.085, 300.) * 0.82, hor_s: oklch(0.89, 0.105, 68.) * 1.35, hor_a: oklch(0.70, 0.075, 285.) * 0.82, belt: oklch(0.81, 0.090, 12.) * 0.95, gnd: oklch(0.45, 0.04, 40.) * 0.5, glow: oklch(0.92, 0.10, 72.) * 2.2 } }
+pub fn look() -> Look { Look { sun: oklch(0.92, 0.078, 72.) * 3.5, zen: oklch(0.56, 0.105, 276.) * 0.80, mid: oklch(0.72, 0.085, 300.) * 0.82, hor_s: oklch(0.89, 0.105, 68.) * 1.35, hor_a: oklch(0.70, 0.075, 285.) * 0.82, belt: oklch(0.81, 0.090, 12.) * 0.95, gnd: oklch(0.45, 0.04, 40.) * 0.5, glow: oklch(0.92, 0.10, 72.) * 2.2 } }
 /// 夕方の空（GLSL 側と同じ式）
 pub fn sky(l: &Look, d: V3) -> V3 {
     let s = SUN.norm(); let az = (d.x * s.x + d.z * s.z) / (d.x.hypot(d.z) * s.x.hypot(s.z)).max(1e-4); let a = 0.5 + 0.5 * az; let e = d.y.max(0.);
@@ -21,12 +21,12 @@ pub fn light(parts: &[Baked], rays: usize) -> Vec<Vec<Lit>> {
     let hitw = |h: &Hit| { let t = h.tri as usize * 3; (idx[t] as usize, idx[t + 1] as usize, idx[t + 2] as usize, 1. - h.u - h.v, h.u, h.v) };
     let mut e = vec![sp(0.); n]; let mut ao = vec![1f32; n]; let passes = 2;
     for ps in 0..passes { let prev = e.clone(); let nr = if ps == 0 { rays / 2 } else { rays }; let r: Vec<(V3, f32)> = (0..n).into_par_iter().map(|i| { let nn = nrm[i]; let o = pos[i] + nn * 0.0015; let mut rng = Rng::new((i as u64) * 31 + ps as u64); let (sa, sb) = (rng.f(), rng.f()); let mut s = sp(0.); let mut occ = 0f32;
-            for k in 0..nr { let a = (sa + k as f32 * 0.754877666).fract(); let b = (sb + k as f32 * 0.569840296).fract(); let d = cosd(nn, a, b); match bvh.trace(o, d, 1e9, false) { None => s += sky(&look, d), Some(h) => { occ += (-h.t / 0.45).exp(); if h.back { continue } let (a, b, c, wa, wb, wc) = hitw(&h); if at[a].det == 9 { let p = o + d * h.t; if !inlamp(p) { s += at[a].col * 1.5 } continue } let alb = at[a].col * wa + at[b].col * wb + at[c].col * wc; let el = (direct[a] + prev[a] + lampe[a]) * wa + (direct[b] + prev[b] + lampe[b]) * wb + (direct[c] + prev[c] + lampe[c]) * wc; s += alb * el * (1. - 0.6 * at[a].metal) } } }
+            for k in 0..nr { let a = (sa + k as f32 * 0.754877666).fract(); let b = (sb + k as f32 * 0.569840296).fract(); let d = cosd(nn, a, b); match bvh.trace(o, d, 1e9, false) { None => s += sky(&look, d), Some(h) => { occ += (-h.t / 0.45).exp(); if h.back { continue } let (a, b, c, wa, wb, wc) = hitw(&h); if at[a].det == 9 { let p = o + d * h.t; if !inlamp(p) { s += at[a].col * 1.5 } continue } let alb = at[a].col * wa + at[b].col * wb + at[c].col * wc; let el = (direct[a] + prev[a] + lampe[a]) * wa + (direct[b] + prev[b] + lampe[b]) * wb + (direct[c] + prev[c] + lampe[c]) * wc; s += alb * el * if at[a].det == 3 { 1. } else { 1. - 0.6 * at[a].metal } } } }
             (s / nr as f32, 1. - occ / nr as f32) }).collect(); for (i, (a, b)) in r.into_iter().enumerate() { e[i] = a; ao[i] = b } }
     for i in 0..n { e[i] += lampe[i] }
     // 粒を面に沿ってならす
     for _ in 0..3 { let mut s: Vec<(V3, f32, f32)> = (0..n).map(|i| (e[i] * 2., ao[i] * 2., 2.)).collect(); for t in idx.chunks(3) { for k in 0..3 { let (a, b) = (t[k] as usize, t[(k + 1) % 3] as usize); let w = nrm[a].dot(nrm[b]).max(0.).powi(4) / (1. + (pos[a] - pos[b]).len() * 12.); s[a].0 += e[b] * w; s[a].1 += ao[b] * w; s[a].2 += w; s[b].0 += e[a] * w; s[b].1 += ao[a] * w; s[b].2 += w } } for i in 0..n { e[i] = s[i].0 / s[i].2; ao[i] = s[i].1 / s[i].2 } }
     // 厚み（光が透ける所）
-    let th: Vec<f32> = (0..n).into_par_iter().map(|i| { if at[i].sss < 0.05 { return 0. } let o = pos[i] - nrm[i] * 0.0008; let mut rng = Rng::new(i as u64 + 5); let mut s = 0.; for _ in 0..8 { let d = cosd(-nrm[i], rng.f(), rng.f() * 0.5); let t = bvh.trace(o, d, 0.3, false).map_or(0.3, |h| h.t); s += (-t / 0.012).exp() } s / 8. }).collect();
+    let th: Vec<f32> = (0..n).into_par_iter().map(|i| { if at[i].sss < 0.05 || at[i].det == 3 { return 0. } let o = pos[i] - nrm[i] * 0.0008; let mut rng = Rng::new(i as u64 + 5); let mut s = 0.; for _ in 0..8 { let d = cosd(-nrm[i], rng.f(), rng.f() * 0.5); let t = bvh.trace(o, d, 0.3, false).map_or(0.3, |h| h.t); s += (-t / 0.012).exp() } s / 8. }).collect();
     parts.iter().zip(&off).map(|(b, &o)| (0..b.m.pos.len()).map(|i| Lit { e: e[o + i], ao: ao[o + i], th: th[o + i] }).collect()).collect()
 }
