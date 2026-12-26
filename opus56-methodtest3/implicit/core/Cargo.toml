@@ -1,0 +1,29 @@
+[package]
+name = "implicit"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "implicit"
+path = "src/lib.rs"
+
+[[bin]]
+name = "implicit"
+path = "src/main.rs"
+required-features = ["native"]
+
+[features]
+default = ["native"]
+native = ["dep:rayon", "dep:meshopt", "dep:png"]
+
+[dependencies]
+rayon = { version = "1", optional = true }
+meshopt = { version = "0.4", optional = true }
+png = { version = "0.17", optional = true }
+
+[profile.release]
+opt-level = 3
+debug = false
+lto = "thin"
+codegen-units = 16
+panic = "abort"

@@ -1,0 +1,50 @@
+# G2 — the palace: one building, one front. Behind the front lie the great hall and the rooms, so the windows are on the front in two rows on one line.
+# The two corner towers carry the stairs: one window over the other, to the front. The keep stands behind the hall and carries the light room and the great pearl. No house stands behind it.
+const ZF = -112
+const YP = 3.0
+material g_pearlwall like limestone { base=oklch(.82,.052,28) base2=oklch(.77,.056,14) silt=.06 algae=0 rough=.55 }
+material g_palacetrim like limestone { base=oklch(.89,.034,72) base2=oklch(.85,.038,58) silt=.04 algae=0 rough=.5 }
+material g_palaceroof like roof_rose { base=oklch(.56,.110,12) base2=oklch(.49,.112,4) silt=.06 }
+material g_rockwall like limestone { base=oklch(.70,.026,45) base2=oklch(.63,.030,30) silt=.12 algae=.15 rough=.7 }
+material g_pane like glass_warm { base=oklch(.76,.105,72) base2=oklch(.68,.120,58) glow=.62 }
+material w2_timber like wood { base=oklch(.46,.050,45) base2=oklch(.40,.050,38) }
+material g_way like limestone { base=oklch(.76,.024,60) base2=oklch(.71,.028,45) silt=.10 algae=0 rough=.6 }
+material g_way2 like limestone { base=oklch(.72,.030,38) base2=oklch(.67,.032,28) silt=.10 algae=0 rough=.6 }
+# the light rooms of the keep and of the lighthouse: the lamp itself behind clear glass, brighter than a window
+material g_beacon like glass_warm { base=oklch(.86,.085,76) base2=oklch(.80,.100,64) glow=1.9 }
+rule PWin(w,h) { window(w=w,h=h,style="round",n=1,mat_glass="g_pane") }
+rule Spire(r,h) { bake("palace_spire"+r+"_"+h) { spire(r=r,h=h,style="trumpet",mat="g_palaceroof") } [ move(0,h*.985,0) bake("spire_top"+r) { finial(h=r*.62,style="ball") } ] }
+rule StairTower(r,h,hr,n,turn=0) { # turn = degrees by which each window stands further round: the stair goes up inside
+  bake("palace_tower"+r+"_"+h) { [ lathe(n=56,mat="g_pearlwall") { p(r*1.14,0) p(r*1.14,.9) p(r*1.02,1.3) p(r,1.5) p(r*.985,h) p(.01,h) } ] [ move(0,h-.1,0) lathe(n=56,mat="g_palacetrim") { p(r*.98,-.5) p(r*1.16,.1) p(r*1.20,.5) p(r*1.20,.75) p(.01,.75) } ] [ move(0,h*.52,0) torus(r=r*1.0,r2=.10,mat="g_palacetrim") ] }
+  for i=0..n-1 { [ roty((i-(n-1)/2)*turn) move(0,h*(.20+.66*i/max(1,n-1))-.9,r*(1-.015*(.20+.66*i/max(1,n-1)))+.07) PWin(.95,1.9) ] }
+  [ move(0,h+.6,0) Spire(r*1.16,hr) ] }
+rule Keep { r=4.2 h=22.5
+  bake("palace_keep") { lathe(n=72,mat="g_pearlwall") { p(r,0) p(r*.96,h) p(.01,h) } [ move(0,h-.4,0) lathe(n=72,rib=24,amp=.03,scallop=1,mat="g_palacetrim") { p(r*.95,-.8) p(r*1.18,.2) p(r*1.22,.7) p(r*1.22,.95) p(.01,.95) } ] }
+  for i=0..3 { [ roty(-24+16*i) move(0,11.2+2.5*i,r*(1-.04*(11.2+2.5*i)/h)+.07) PWin(1.0,2.0) ] }
+  move(0,h+.5,0) [ bake("light_room") { cyl(r=r*.62,h=3.0,n=40,mat="g_beacon") [ ring(n=10,r=r*.80) { cyl(r=.17,h=3.0,n=14,mat="g_palacetrim") } ] [ move(0,2.95,0) cyl(r=r*.98,h=.45,n=56,b=.04,mat="g_palacetrim") ] } ] [ move(0,1.5,0) light(r=1.2,power=26,c=.10,h=64,glow=0) ]
+  move(0,3.4,0) [ for i=0..7 { [ roty(i*45) move(0,0,r*.34) rotx(20) bake("crown_petal") { c2_petal(w=2.3,h=2.9,bulge=.5,curl=.45,ribs=7,mat="shell_pink") } ] } ] [ move(0,2.55,0) bake("great_pearl") { ball(r=1.75,mat="pearl_white") } ] }
+rule Front { # the main house: 26 m wide, two storeys, thirteen steps of rhythm
+  bake("palace_house") { [ move(0,-.4,0) box(w=27,h=1.3,d=14.8,b=.05,mat="g_palacetrim") ] [ move(0,.9,0) box(w=26,h=10.2,d=14,b=.04,mat="g_pearlwall") ] [ move(0,6.05,7.0) box(w=26.2,h=.24,d=.34,mat="g_palacetrim") ] [ move(0,11.1,0) box(w=26.9,h=.55,d=14.9,b=.05,mat="g_palacetrim") ] }
+  [ move(0,11.65,0) bake("palace_roof") { w2_hip(w=26.4,d=14.4,h=4.6,over=.4,p=1.15,ridge=.5,mat="g_palaceroof") } ]
+  for q=-1..1 step 2 { for i=0..2 { x=q*(5.1+3.1*i) [ move(x,1.75,7.0) PWin(1.45,3.4) ] [ move(x,7.05,7.0) PWin(1.25,2.6) ] [ move(x+q*1.55,.9,7.0) pilaster(w=.44,h=10.2,d=.14,mat="g_palacetrim") ] } }
+  # the gate house in the middle
+  bake("palace_porch") { [ move(0,.9,7.3) box(w=6.6,h=11.2,d=1.4,b=.04,mat="g_pearlwall") ] [ move(0,.9,8.0) archband(ow=3.7,oh=5.3,t=.40,d=.5,style="round",mat="g_palacetrim") ] [ move(0,7.0,8.0) box(w=6.9,h=.26,d=.4,mat="g_palacetrim") ] [ move(0,12.1,7.3) box(w=7.1,h=.4,d=1.8,b=.04,mat="g_palacetrim") ] for q=-1..1 step 2 { [ move(q*3.1,.9,8.0) pilaster(w=.5,h=11.2,d=.2,mat="g_palacetrim") ] } }
+  [ move(0,.9,7.9) bake("palace_door") { door(w=3.6,h=5.2,mat_leaf="g_palacedoor") } ] [ move(0,7.5,8.0) PWin(2.2,3.6) ] [ move(0,12.45,7.6) bake("palace_shell") { scallop(w=5.4,cup=.25,mat="shell_cream") move(0,1.0,.75) ball(r=.62,mat="pearl_white") } ]
+  for q=-1..1 step 2 { [ move(q*2.75,.9,8.75) bake("door_lamp") { box(w=.5,h=1.1,d=.5,b=.04,mat="g_palacetrim") move(0,1.1,0) g_lamp(h=1.0,power=9) } ] }
+  for q=0..2 { [ move(0,0,8.6+q*.42) box(w=6.4+q*.9,h=.9-.3*q,d=.8,b=.02,mat="g_palacetrim") ] } }
+material g_palacedoor like marble_aqua { base=oklch(.46,.060,215) base2=oklch(.42,.060,225) silt=0 }
+rule Lamp(h=3.0,pw=20) { bake("way_lamp"+h) { cyl(r=.20,h=.22,r2=.16,mat="g_palacetrim") move(0,.2,0) cyl(r=.055,r2=.045,h=h-.7,n=14,mat="g_gilt") move(0,h-.72,0) g_lamp(h=.66,power=pw) } }
+material g_gilt like gold { base=oklch(.76,.095,66) base2=oklch(.70,.095,58) rough=.36 }
+rule Hedge(l,k=0) { bake("coral_hedge"+l+"_"+k) { e1_hedge(l=l,h=.95,w=.9,kind=1,var=k,top=0) } }
+rule Main {
+  at(0,YP,0)
+  # the rock is faced with a plain wall; one wide stair leads up from the way
+  bake("palace_terrace") { [ move(0,-7.4,-121) box(w=46,h=7.4,d=34,b=.05,mat="g_rockwall") ] [ move(0,-.32,-121) box(w=46.6,h=.36,d=34.6,b=.05,mat="g_palacetrim") ] }
+  for q=-1..1 step 2 { for i=0..2 { [ move(q*(8.2+6.0*i),-5.6,-103.95) bake("terrace_arch") { archband(ow=4.3,oh=3.7,t=.30,d=.34,style="round",mat="g_palacetrim") } ] } [ move(q*14.4,0,-104.4) bake("terrace_rail") { c2_rail(w=16.6,h=.95) } ] }
+  [ move(0,-5.22,-93.6) bake("palace_stair") { steps(w=9.6,n=29,rise=.18,run=.36) for q=-1..1 step 2 { [ move(q*5.15,0,-10.44) box(w=.7,h=.6,d=.2,mat="g_rockwall") sweep(profile="cornice",w=.62,h=.5,mat="g_palacetrim") { p(0,.35,10.9) p(0,5.4,0) } ] [ move(q*5.15,0,0) extrude(h=.02,mat="g_rockwall") { p(-.3,0) p(.3,0) p(.3,-10.4) p(-.3,-10.4) } ] } } ]
+  for q=-1..1 step 2 { [ move(q*5.6,0,-104.2) Lamp(3.0) ] [ move(q*5.6,-5.2,-92.9) Lamp(3.0) ]
+    [ move(q*12.2,0,-107.0) Hedge(9,0) ] [ move(q*19.6,0,-109.4) bake("round_tree") { e1_topiary(h=3.4,r=1.15,kind=1,form=3,var=0) } ] [ move(q*8.6,0,-109.8) bake("round_tree2") { e1_topiary(h=2.6,r=.9,kind=1,form=3,var=1) } ] }
+  [ move(0,0,ZF-7) Front() ] for q=-1..1 step 2 { [ move(q*14.4,0,ZF-1.2) StairTower(2.6,14.4,7.2,3) ] [ move(q*8.2,0,ZF-17.5) StairTower(2.1,18.6,7.4,1) ] }
+  [ move(0,0,ZF-18.5) Keep() ]
+  # the way of lamps over the sand, from the stair of the pavilion to the stair of the palace
+  at(0,-2.15,0) for i=0..12 { [ move(0,-.48,-21.6-i*5.62) bake("way_slab"+mod(i,2)) { box(w=5.2,h=.5,d=5.62,b=.004,mat=sel(mod(i,2),"g_way","g_way2")) } ] for q=-1..1 step 2 { [ move(q*2.75,-.3,-21.6-i*5.62) bake("way_kerb") { box(w=.34,h=.52,d=5.6,b=.03,mat="g_palacetrim") } ] if mod(i,2)==0 { [ move(q*2.75,.2,-21.6-i*5.62) Lamp(2.9) ] } } } }
