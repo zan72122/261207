@@ -1,7 +1,7 @@
 #include "human.h"
 #include <unistd.h>
 Pose P=thePose();
-LCH skinCol(V3 p){p.y=squash(p.y);float ax=std::fabs(p.x);V3 q(ax,p.y,p.z);LCH c{.835f,.056f,49};auto add=[&](LCH t,float w){c=lmix(c,t,sat(w));};
+LCH skinCol(V3 p){p.y=squash(p.y);float ax=std::fabs(p.x);V3 q(ax,p.y,p.z);LCH c{.825f,.063f,46};auto add=[&](LCH t,float w){c=lmix(c,t,sat(w));};
  add({.79f,.095f,28},br(q,{3.9f,-2.8f,8.0f},{1.45f,1.05f,2.2f},.60f));add({.79f,.085f,30},br(q,{0,-3.5f,11.0f},{.75f,.6f,.9f},.40f));add({.80f,.075f,32},br(q,{0,-10.0f,9.4f},{1.1f,.7f,1},.28f));
  add({.77f,.075f,25},br(q,{3.4f,.75f,8.4f},{1.2f,.42f,1.4f},.42f));add({.78f,.055f,355},br(q,{3.0f,-1.05f,8.6f},{1.0f,.30f,1.2f},.22f));add({.74f,.10f,28},br(q,{7.0f,-1.6f,-.2f},{1.0f,3,2},.45f));
  float n=fbm(p*1.1f,3),f=fbm(p*9.f,3);c.L+=.012f*n+.010f*f;c.h+=3*n;c.C+=.004f*f;
@@ -15,7 +15,7 @@ int main(int ac,char**av){if(ac>1&&chdir(av[1]))return 1;auto F=[](V3 p){return 
  run({-7.6f,-12.2f,4.0f},{7.6f,8.2f,12.2f},.31f,.16f,3,isFace);
  run({-8.5f,-13.0f,-10.5f},{8.5f,11.8f,9.5f},.31f,.5f,4,[&](V3 p){return !isFace(p)&&p.y>-12.2f;});
  // 目：白目・虹彩・瞳孔・角膜
- V3 gazeL=nrm(V3(-.11f,-.075f,1));
+ V3 gazeL=nrm(V3(-.19f,-.135f,1)); // 落ちる雫と手のひらへ
  for(int sd=-1;sd<=1;sd+=2){V3 c(sd*EY.cx,EY.cy,EY.cz);V3 g0=nrm(gazeL+V3(-sd*.045f,0,0));M3 E=frameZ(g0);const float ri=.700f,rp=.285f;Rng r(sd+9);
   auto put=[&](float th,float ph,float h){V3 d(std::sin(th)*std::cos(ph),std::sin(th)*std::sin(ph),std::cos(th));float rr=std::sin(th)*EY.R;V3 n=d;float R=EY.R;float iris=1-sstep(ri-.03f,ri+.03f,rr);R-=iris*.10f*(1-rr/ri*.5f);V3 p=c+E*(d*R);if(E.z.z*0+p.z<EY.cz+.1f)return;float ax=std::fabs(p.x);if(ax<EY.x0-.25f||ax>EY.x1+.25f||p.y>lidU(ax)+.25f||p.y<lidL(ax)-.25f)return;
    LCH col{.90f,.016f,75};float ed=std::exp(-sq((ax-EY.x0)/.45f));col=lmix(col,{.82f,.05f,28},.60f*ed+.10f*std::exp(-sq((ax-EY.x1)/.3f)));col.L-=.02f*sat(fbm(p*7.f,3)*2);

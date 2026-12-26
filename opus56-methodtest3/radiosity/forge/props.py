@@ -2,7 +2,7 @@
 from kit import *
 from arch import MARBLE, MARBLE2, TURQ, GOLD, UP, HX, HZ, BAY, YS, WOOD
 FC = np.array([-1.75, 0, -2.7]); AC = np.array([1.25, 0, -.62]); AW, AH = 1.18, 1.86   # 噴水の中心／アーチの中心、内側の半幅、直線部の高さ
-ROSE = lch(.50, .195, 22); ROSE_T = np.array(lch(.42, .165, 26)) * .85; LEAF = lch(.47, .085, 138); LEAF_T = lch(.42, .10, 125) * .55; SILK = lch(.47, .185, 22); SILK_T = np.array(lch(.44, .17, 25)) * .9
+ROSE = lch(.455, .178, 21); ROSE_T = np.array(lch(.40, .155, 25)) * .75; LEAF = lch(.47, .085, 138); LEAF_T = lch(.42, .10, 125) * .55; SILK = lch(.43, .165, 21); SILK_T = np.array(lch(.42, .16, 24)) * .8
 # ------------------------------------------------ 噴水
 def fountain(S):
     c = FC; m, mo = [], []; ap = 1.32  # 八角の水盤（内接半径）
@@ -48,7 +48,7 @@ def rose(n, op, seed, nu=5, nv=6):
         P_.append(P); C_.append((T, X))
     parts = []
     for P, (T, X) in zip(P_, C_):
-        L = .455 + .055 * T + .05 * X - .06 * (1 - X) ** 2; col = lchv(L, .190 + .012 * X, 21 + 5 * (1 - X)); parts.append(merge([Grid(P, away=[0, -.6, 0], col=col)]))
+        L = .415 + .050 * T + .05 * X - .06 * (1 - X) ** 2; col = lchv(L, .172 + .012 * X, 20 + 5 * (1 - X)); parts.append(merge([Grid(P, away=[0, -.6, 0], col=col)]))
     # 萼と子房
     q = np.linspace(0, np.pi, 6); O = merge([revolve((np.stack([np.sin(q) * .13, -.24 - .13 * np.cos(q)], 1), norm(np.stack([np.sin(q), -np.cos(q)], 1))), [0, 0, 0], 8, col=lch(.50, .09, 130))]); parts.append(O)
     for k in range(5): a = k * 1.2566 + .3; ss_ = np.linspace(0, 1, 5); r = .10 + .42 * ss_; y = -.18 + .10 * np.sin(ss_ * 3) - .22 * ss_ ** 2; w = .10 * (1 - ss_) ** .7 * (1 + ss_); d = np.array([np.sin(a), 0, np.cos(a)]); e = np.array([np.cos(a), 0, -np.sin(a)]); parts.append(merge([Grid(np.stack([d * r[:, None] + UP * y[:, None] + e * w[:, None] * s for s in (-1, 1)], 0), away=[0, 1, 0], col=lch(.48, .09, 132))]))
@@ -105,7 +105,7 @@ def rosearch(S, dens=1.):
     S.mesh('fallen', pet, ROSE, 'petal', h=.06, two=1, tau=ROSE_T, inst=np.array(M), icol=np.array(c))
 # ------------------------------------------------ カーテン
 def curtain(S, zs=(-3.6, -1.2, 1.2)):
-    parts, tr, rods = [], [], []; rng = np.random.default_rng(5); nu, nv = 200, 84
+    parts, tr, rods = [], [], []; rng = np.random.default_rng(5); nu, nv = 150, 56
     for zc in zs:
         for sg in (-1, 1):
             u = np.linspace(0, 1, nu); v = np.linspace(0, 1, nv); y = 3.12 * (1 - v) + .012 * v; tie = 1.28; ph = rng.uniform(0, 6.28); yy = y[None]

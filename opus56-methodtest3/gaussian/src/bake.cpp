@@ -61,8 +61,9 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
  buildFar(false);vector<V3> skyB(128*128);{
   #pragma omp parallel for schedule(dynamic,2)
   for(int y=0;y<128;y++)for(int x=0;x<128;x++){Rng r(y*128+x+77);V3 s(0);for(int k=0;k<8;k++){V3 d=nrm(farDir(clampf((x+.5f-1)/126.f,0,1),clampf((y+.5f-1)/126.f,0,1))+V3(r.n(),r.n(),r.n())*.008f);float t;int h=closest(V3(0,1.35f,.8f)+d*4.2f,d,.01f,t,r,60);s+=h<0?skyRad(d):gs[h].a*(V3(.45f)+SUNC*(.45f*std::fabs(dot(getR(gs[h]).z,SUN))));}skyB[y*128+x]=s/8.f;}}
+ auto hero=[&](const G&g){return g.p.x*g.p.x+g.p.z*g.p.z<.72f*.72f&&g.p.y<1.95f&&g.p.y>.012f;};auto mul=[&](const G&g){return !hero(g)?1.f:g.mat==SKIN?4.f:g.mat==FIBER?1.f:g.trans>0?1.5f:3.f;};
  auto isDyn=[&](const G&g){return g.mat==SHAFT||g.mat==EMIT;};
- auto tmin=[&](const G&g){return g.mat==FIBER?.0045f:((g.fl&F_LOD)?2.0f:1.3f)*max(g.s.x,g.s.y);};
+ auto tmin=[&](const G&g){return g.mat==FIBER?.0045f:g.mat==GLOSS&&(g.fl&F_NOSHADOW)?.0035f:((g.fl&F_LOD)?2.0f:1.3f)*max(g.s.x,g.s.y);};
  #pragma omp parallel for schedule(dynamic,2048)
  for(size_t i=0;i<N;i++){auto&g=gs[i];if(isDyn(g))continue;Rng r(i+1);if(isFar(g)){Sf[i]=V3(.9f);continue;}if(fr>0&&len(g.p-fc)>fr){Sf[i]=shadow(g.p,SUN,tmin(g));continue;}V3 T(0);uint32_t s1=r.next(),s2=r.next();for(int k=0;k<ns;k++){float a=TAU*vdc(k,s1),b=std::sqrt((k+(s2>>8)/16777216.f)/ns)*.011f;V3 d=nrm(onb(SUN,std::cos(a)*b,std::sin(a)*b,1));T+=shadow(g.p,d,tmin(g));}Sf[i]=T/float(ns);}
  makeBVH(false);printf("近景の遮蔽 %d\n",M);
@@ -71,12 +72,12 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
   if(g.mat==FIBER){float tl=dot(R.x,SUN);V3 e=ef+sf*std::sqrt(max(0.f,1-tl*tl))*.30f;a=g.a*e;b=fin?g.b:a;}
   else{float w=g.mat==SKIN?.18f:0.f;float cf=max((c+w)/(1+w),0.f),cb=max((-c+w)/(1+w),0.f);V3 F=ef+sf*(cf*.318f*3.0f),B=eb+sf*(cb*.318f*3.0f);a=g.a*(F*(1-g.trans*.55f)+B*g.trans);b=g.b*(B*(1-g.trans*.55f)+F*g.trans);}
   if(g.trans<=0&&g.mat!=FIBER)b=a;return std::make_pair(a,b);};
- vector<uint8_t> smp(N,1);{size_t c=0;for(size_t i=0;i<N;i++){auto&g=gs[i];Rng r(i*31+5);float p=g.mat==FIBER?.07f:g.mat==SKIN?.45f:.26f;p*=dens;if(fr>0&&len(g.p-fc)>fr)p*=.06f;smp[i]=(isDyn(g)||g.mat==GLASS)?0:r.f()<p;c+=smp[i];}printf("照度の標本 %zu\n",c);}
+ vector<uint8_t> smp(N,1);{size_t c=0;for(size_t i=0;i<N;i++){auto&g=gs[i];Rng r(i*31+5);float p=g.mat==FIBER?.07f:g.mat==SKIN?.45f:.26f;p*=dens;if(hero(g)&&g.mat!=FIBER)p=min(p*1.3f,1.f);if(fr>0&&len(g.p-fc)>fr)p*=.06f;smp[i]=(isDyn(g)||g.mat==GLASS)?0:r.f()<p;c+=smp[i];}printf("照度の標本 %zu\n",c);}
  for(int it=0;it<nb;it++){
   #pragma omp parallel for schedule(static)
   for(size_t i=0;i<N;i++){if(isDyn(gs[i])){Lo[i]=LoB[i]=gs[i].mat==EMIT?gs[i].a:V3(0);continue;}V3 e=it?Ef[i]:V3(.30f),b=it?Eb[i]:V3(.30f);auto c=compose(i,e,b,false);Lo[i]=c.first;LoB[i]=c.second;}
   int R0=(it==nb-1)?nr:max(nr/2,8);
-  auto gi=[&](size_t i,int it,int R0){auto&g=gs[i];Rng r(i*7+it+99);M3 R=getR(g);bool both=g.trans>0||g.mat==FIBER;int n=both?R0*2/3:R0;uint32_t s1=r.next(),s2=r.next();float tm=tmin(g);
+  auto gi=[&](size_t i,int it,int R0){auto&g=gs[i];Rng r(i*7+it+99);M3 R=getR(g);bool both=g.trans>0||g.mat==FIBER;int n=int((both?R0*2/3:R0)*(it==nb-1?mul(g):1.f));uint32_t s1=r.next(),s2=r.next();float tm=tmin(g);
    for(int side=0;side<(both?2:1);side++){V3 nrmv=side?-R.z:R.z;V3 S(0);float o=0;for(int k=0;k<n;k++){float a=TAU*vdc(k,s1),u=(k+(s2>>8)/16777216.f)/n;V3 d;if(g.mat==FIBER){float z=1-u;float q=std::sqrt(max(0.f,1-z*z));d=onb(nrmv,q*std::cos(a),q*std::sin(a),z);}else{float q=std::sqrt(u);d=onb(nrmv,q*std::cos(a),q*std::sin(a),std::sqrt(max(0.f,1-u)));}
      float tb;int h=closest(g.p,d,tm,tb,r);V3 L;if(h<0){L=farL(d)*.95f;o+=1;}else{M3 Q=getR(gs[h]);L=dot(Q.z,d)<0?Lo[h]:LoB[h];o+=sat(tb/1.2f);}S+=L;}
     S=S/float(n);if(side)Eb[i]=S;else Ef[i]=S;if(!side)occ[i]=o/n;else occ[i]=.5f*(occ[i]+o/n);}
