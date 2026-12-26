@@ -53,7 +53,7 @@ void main(){vec3 p=uLo+aP*uExt,n=oct(aN);vC=aC*aC;if(uCol.x>=0.)vC=uCol;vA=aA;
  deform(p,n,l0);
  vP=p;vN=n;vU=aU*uUV;vS=uSt+aS*(65535./1500.);
  int id=uL.x+(uInst>0?gl_InstanceID*uL.z:0)+(uStrand>0?int(aU.x*65535.+.5)+int(aU.y*65535.+.5)*65536:gl_VertexID);if(uL.x>=0){ivec2 k=ivec2(id&2047,id>>11);vH=mix(texelFetch(uVA,k,0).rgb,texelFetch(uVB,k,0).rgb,uMix);vV.x=texelFetch(uVS,k,0).r;if(uL.w>0){id+=uL.y;k=ivec2(id&2047,id>>11);vHb=mix(texelFetch(uVA,k,0).rgb,texelFetch(uVB,k,0).rgb,uMix);vV.y=texelFetch(uVS,k,0).r;}else{vHb=vH;vV.y=vV.x;}}
- gl_Position=uVP*vec4(p,1.);if(uMat==22&&uStrand>0){float w=clamp(uPix*gl_Position.w*.34-.00023,0.,.0011)*(1.-.8*smoothstep(.8,1.,aA.w));p+=n*w;vP=p;gl_Position=uVP*vec4(p,1.);}}`;
+ gl_Position=uVP*vec4(p,1.);if(uMat==22&&uStrand>0){float w=clamp(uPix*gl_Position.w*.45-.00023,0.,.0011)*(1.-.8*smoothstep(.8,1.,aA.w));p+=n*w;vP=p;gl_Position=uVP*vec4(p,1.);}}`;
 const FS=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 in vec3 vP,vN,vC,vH,vHb;in vec4 vA;in vec2 vU,vS,vV;out vec4 o;
@@ -159,7 +159,11 @@ if(innerWidth/innerHeight<.8)Object.assign(VIEWS.全景,{e:[.15,1.42,4.6],a:[1.2
 const cam={e:[0,0,0],a:[0,0,0],f:45,yaw:0,pit:0,d:5};let goal=null;
 function setCam(v){cam.e=v.e.slice();cam.a=v.a.slice();cam.f=v.f;const d=V.sub(v.e,v.a);cam.d=Math.hypot(...d);cam.yaw=Math.atan2(d[0],d[2]);cam.pit=Math.asin(d[1]/cam.d);}
 const HB=[5.55,8.4,6.75];
-function orbit(){let c=Math.cos(cam.pit),d=[Math.sin(cam.yaw)*c,Math.sin(cam.pit),Math.cos(cam.yaw)*c],k=cam.d;const inside=Math.abs(cam.a[0])<HB[0]&&Math.abs(cam.a[2])<HB[2],lim=inside?HB:[8.4,3.6,9.4];for(let i=0;i<3;i++){const hi=lim[i],lo=i===1?.16:-lim[i];if(d[i]>1e-6)k=Math.min(k,(hi-cam.a[i])/d[i]);if(d[i]<-1e-6)k=Math.min(k,(lo-cam.a[i])/d[i]);}cam.e=V.add(cam.a,V.mul(d,Math.max(.12,k)));}
+// 見下ろしは自由、見上げは人の近くだけ浅く止める
+const pmin=()=>Math.hypot(cam.a[0]-1.4,cam.a[2])<.8&&cam.a[1]<1.9?-.42:-1.1;
+function orbit(){let c=Math.cos(cam.pit),d=[Math.sin(cam.yaw)*c,Math.sin(cam.pit),Math.cos(cam.yaw)*c],k=cam.d;const inside=Math.abs(cam.a[0])<HB[0]&&Math.abs(cam.a[2])<HB[2],lim=inside?HB:[8.4,3.6,9.4];for(let i=0;i<3;i++){const hi=lim[i],lo=i===1?.16:-lim[i];if(d[i]>1e-6)k=Math.min(k,(hi-cam.a[i])/d[i]);if(d[i]<-1e-6)k=Math.min(k,(lo-cam.a[i])/d[i]);}cam.e=V.add(cam.a,V.mul(d,Math.max(.12,k)));clear();}
+// プリンセスのドレスの中へカメラを入れない：高さごとの太さを持つ円錐の外へ押し出す
+const HER=[1.40,0,0];function clear(){const e=cam.e,ax=e[0]-HER[0],az=e[2]-HER[2],y=e[1],r=Math.hypot(ax,az),R=y>1.75?0:y>1.0?.30:.30+(1.0-y)*.92;if(r<R){const k=R/Math.max(r,1e-4);cam.e=[HER[0]+(r>1e-3?ax*k:Math.sin(cam.yaw)*R),Math.max(y,.22),HER[2]+(r>1e-3?az*k:Math.cos(cam.yaw)*R)];}}
 // ---------- 描画先 ----------
 let W=0,H=0,FB=null;const lim=gl.getParameter(gl.MAX_SAMPLES);let scale=Math.min(+(Q.get('dpr')||devicePixelRatio||1),2),msaa=Math.min(lim,+(Q.get('aa')||4));
 function targets(){const w=Math.max(2,Math.round(cv.clientWidth*scale)),h=Math.max(2,Math.round(cv.clientHeight*scale));if(FB&&w===W&&h===H)return;W=cv.width=w;H=cv.height=h;if(FB){for(const t of FB.t)gl.deleteTexture(t);for(const f of FB.f)gl.deleteFramebuffer(f);for(const r of FB.r)gl.deleteRenderbuffer(r);}
@@ -200,10 +204,10 @@ const V0=Object.keys(VIEWS);const pv=mk('#views',V0.map(k=>[k,k]),k=>{goal={from
 const pb=mk('#bounce',[['s','直射だけ'],[0,'＋空'],[1,'1回'],[2,'2回'],[3,'4回'],[4,'収束']],k=>{UI.b=k;if(UI.m!=='l')UI.m='';apply();});
 const pm=mk('#modes',[['r','光が満ちるまで','直射だけの状態から、跳ね返りを1回ずつ足していく'],['g','色移りを消す','壁や花の色を抜いて解いた光と切り替える'],['l','光だけ','物の色を外す'],['p','パッチ','解くために分けた要素と、その答えをそのまま見る'],['c','雲がかかる','太陽だけを雲で隠す。空の光だけで解いておいた答えへ移る'],['h','計測','描画の速さと光の計算の記録']],k=>{if(k==='r'){play();return;}if(k==='h'){const h=$('#hud');h.style.display=h.style.display==='block'?'none':'block';hud();return;}const on=UI.m!==k;UI.m=on?k:'';if(on&&k!=='l')UI.b=4;apply(k==='c'?1.6:.7,on?k:'a');});
 const hold=()=>{if(intro){intro=null;UI.b=4;UI.m='';apply(.7,'a');tab('views');}pv('');};const ptr=new Map();let last=null,idle=performance.now();cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);goal=null;hold();last=null;idle=performance.now();});
-cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),n=[e.clientX,e.clientY];idle=performance.now();if(ptr.size===1){const s=.0052*Math.min(1,cam.f/45);if(e.shiftKey||e.buttons===2){pan(n[0]-o[0],n[1]-o[1]);}else{cam.yaw-=(n[0]-o[0])*s;cam.pit=Math.min(1.35,Math.max(-1.1,cam.pit+(n[1]-o[1])*s));}orbit();}ptr.set(e.pointerId,n);if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(last){cam.d=Math.min(14,Math.max(.35,cam.d*last.d/d));pan(c[0]-last.c[0],c[1]-last.c[1]);orbit();}last={d,c};}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),n=[e.clientX,e.clientY];idle=performance.now();if(ptr.size===1){const s=.0052*Math.min(1,cam.f/45);if(e.shiftKey||e.buttons===2){pan(n[0]-o[0],n[1]-o[1]);}else{cam.yaw-=(n[0]-o[0])*s;cam.pit=Math.min(1.35,Math.max(pmin(),cam.pit+(n[1]-o[1])*s));}orbit();}ptr.set(e.pointerId,n);if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(last){cam.d=Math.min(14,Math.max(.35,cam.d*last.d/d));pan(c[0]-last.c[0],c[1]-last.c[1]);orbit();}last={d,c};}});
 const pan=(dx,dy)=>{const f=V.norm(V.sub(cam.a,cam.e)),r=V.norm(V.cross(f,[0,1,0])),u=V.cross(r,f),k=cam.d*Math.tan(cam.f*Math.PI/360)*2/cv.clientHeight;cam.a=V.add(cam.a,V.add(V.mul(r,-dx*k),V.mul(u,dy*k)));cam.a=[Math.max(-8,Math.min(8,cam.a[0])),Math.max(.1,Math.min(8,cam.a[1])),Math.max(-9,Math.min(9,cam.a[2]))];};
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{ptr.delete(e.pointerId);last=null;});cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('wheel',e=>{e.preventDefault();goal=null;hold();idle=performance.now();cam.d=Math.min(14,Math.max(.35,cam.d*Math.exp(e.deltaY*.0011)));orbit();},{passive:false});
-addEventListener('keydown',e=>{const k={ArrowLeft:[.06,0],ArrowRight:[-.06,0],ArrowUp:[0,.04],ArrowDown:[0,-.04]}[e.key];if(k&&e.target===document.body){goal=null;hold();cam.yaw+=k[0];cam.pit=Math.min(1.35,Math.max(-1.1,cam.pit+k[1]));orbit();}});
+addEventListener('keydown',e=>{const k={ArrowLeft:[.06,0],ArrowRight:[-.06,0],ArrowUp:[0,.04],ArrowDown:[0,-.04]}[e.key];if(k&&e.target===document.body){goal=null;hold();cam.yaw+=k[0];cam.pit=Math.min(1.35,Math.max(pmin(),cam.pit+k[1]));orbit();}});
 // ---------- 回す ----------
 setCam(VIEWS[V0[0]]);orbit();pv(V0[0]);pb(4);pm('');const loadMs=Math.round(performance.now()-P0);prog(100);
 const fmt=n=>n.toLocaleString('ja-JP');let ft=[],t0=0,cpu=0;

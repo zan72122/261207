@@ -70,11 +70,36 @@ def bend_sample(X, R, m):
 def core(S, X, use, C, h=.0055):
     """髪の芯：毛の密な所を包む滑らかな面。毛のすき間から向こうの明るい壁が白い粒で抜けるのを塞ぐ"""
     from skimage.measure import marching_cubes; from scipy.spatial import cKDTree as KD
-    Y = X[use][:, 3:-5]; T_ = norm(np.gradient(X[use], axis=1))[:, 3:-5].reshape(-1, 3); Q = Y.reshape(-1, 3); lo = Q.min(0) - .04; n = np.ceil((Q.max(0) + .04 - lo) / h).astype(int); D = np.histogramdd(Q, n, [(lo[k], lo[k] + n[k] * h) for k in range(3)])[0]; D = gaussian_filter(D, 1.5); v, f, nn, _ = marching_cubes(D, np.percentile(D[D > .02], 74)); v = lo + (v + .5) * h
+    Y = X[use][:, 3:-5]; T_ = norm(np.gradient(X[use], axis=1))[:, 3:-5].reshape(-1, 3); Q = Y.reshape(-1, 3); lo = Q.min(0) - .04; n = np.ceil((Q.max(0) + .04 - lo) / h).astype(int); D = np.histogramdd(Q, n, [(lo[k], lo[k] + n[k] * h) for k in range(3)])[0]; D = gaussian_filter(D, 1.5)
+    th = np.percentile(D[D > .02], 74); nk = np.load(CACHE + '/posed.npz')['J_neck01'][0]; gx = np.stack(np.meshgrid(*[lo[k] + (np.arange(n[k]) + .5) * h for k in range(3)], indexing='ij'), -1) - nk  # 首のまわりは薄い所まで包む
+    D = gaussian_filter(D * (1 + (4 + 36 * (1 - ss(.010, .050, gx @ (RB @ [0, 0, 1.])))) * np.exp(-((gx[..., 0] ** 2 + gx[..., 2] ** 2) / .150 ** 2) ** 2 - ((gx[..., 1] - .02) / .122) ** 4)), .7); v, f, nn, _ = marching_cubes(D, th); v = lo + (v + .5) * h
     import scipy.sparse as sp; E = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); A = sp.csr_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (len(v),) * 2); A.data[:] = 1; d = np.asarray(A.sum(1)).ravel()[:, None]
-    lab = sp.csgraph.connected_components(A)[1] if hasattr(sp, 'csgraph') else __import__('scipy.sparse.csgraph', fromlist=['x']).connected_components(A)[1]; big = np.bincount(lab)[lab] > 300
+    lab = sp.csgraph.connected_components(A)[1] if hasattr(sp, 'csgraph') else __import__('scipy.sparse.csgraph', fromlist=['x']).connected_components(A)[1]; big = np.bincount(lab)[lab] > 2500
     for _ in range(6): v = v * .4 + .6 * (A @ v) / d
-    f = f[big[f].all(1)]; u, inv = np.unique(f, return_inverse=True); v = v[u]; f = inv.reshape(-1, 3); N = vnormals(v, f); vol = (np.cross(v[f[:, 0]], v[f[:, 1]]) * v[f[:, 2]]).sum(); f, N = (f, N) if vol > 0 else (f[:, ::-1], -N); v = v - N * .0085; k = KD(Q).query(v, 8)[1]; t = T_[k]; t = norm((t * np.sign((t * t[:, :1]).sum(-1, keepdims=True))).mean(1)); c = np.tile(np.array(lch(.40, .062, 57)), (len(v), 1)); print('髪の芯', len(v)); S.mesh('haircore', (v, N, f, c), lch(.40, .062, 57), 'hair', h=.03, attr=np.c_[t, np.full(len(v), -.5)], smooth=1)
+    f = f[big[f].all(1)]; u, inv = np.unique(f, return_inverse=True); v = v[u]; f = inv.reshape(-1, 3); N = vnormals(v, f); vol = (np.cross(v[f[:, 0]], v[f[:, 1]]) * v[f[:, 2]]).sum(); f, N = (f, N) if vol > 0 else (f[:, ::-1], -N); k = KD(Q).query(v, 48, workers=-1)[1]; sf = np.minimum(np.percentile(((Q[k] - v[:, None]) * N[:, None]).sum(-1), 14, axis=1), -.0085).clip(-.034); d = np.maximum(np.bincount(f.ravel(), minlength=len(v)), 1)  # 芯は近くの毛の八割より下に沈める
+    for _ in range(8): a_ = sf[f].mean(1); sf = np.bincount(f.ravel(), np.repeat(a_, 3), len(v)) / d
+    v = v + N * sf[:, None]; k = k[:, :8]; t = T_[k]; t = norm((t * np.sign((t * t[:, :1]).sum(-1, keepdims=True))).mean(1)); c = np.tile(np.array(lch(.40, .062, 57)), (len(v), 1)); print('髪の芯', len(v)); S.mesh('haircore', (v, N, f, c), lch(.40, .062, 57), 'hair', h=.03, attr=np.c_[t, np.full(len(v), -.5)], smooth=1)
+def off_cloth(S, X, lift=.0035):
+    """胴着・スカート・帯の内側へ入った毛を外へ出す。一本ずつでなく房ごと同じだけ動かし、房の厚みを保つ"""
+    from scipy.spatial import cKDTree as KD
+    G = [(KD(m['VNI'][0]), np.asarray(m['VNI'][0], float), norm(m['VNI'][1]), far) for m in S.m for nm, far in (('skirt', .22), ('bodice', .10), ('sash', .06)) if m['name'] == nm]; sh = X.shape; g = np.random.default_rng(3); n0 = 0
+    def need(q):
+        D = np.zeros_like(q)
+        for kd, V, N, far in G: r = q + D; d, k = kd.query(r, distance_upper_bound=far, workers=-1); ok = np.isfinite(d); k = np.where(ok, k, 0); D += N[k] * np.where(ok, np.clip(lift - ((r - V[k]) * N[k]).sum(1), 0, None), 0)[:, None]
+        return D
+    # 深く埋もれる毛（元は服の中を通っていた房）は、布へ入る所で切り上げて襟元に収める
+    d0 = np.linalg.norm(need(X.reshape(-1, 3)), axis=1).reshape(sh[:2]); deep = np.nonzero(d0.max(1) > .0095)[0]; t = np.linspace(0, 1, sh[1])
+    fw = RB @ [0, 0, 1.]; nk = np.load(CACHE + '/posed.npz')['J_neck01'][0]; deep = np.array([i for i in deep if (X[i, np.argmax(d0[i] > .0040)] - nk) @ fw > -.010])  # 背中の毛は切らずに押し出す
+    for i in deep:
+        k = max(int(np.argmax(d0[i] > .0040)), 4); q = X[i, :k + 1].copy(); u = np.linspace(0, 1, k + 1); X[i] = np.stack([np.interp(t, u, q[:, c]) for c in range(3)], 1)
+    print('襟元で切り上げた毛', len(deep))
+    for it in range(5):
+        Q = X.reshape(-1, 3); D = need(Q); l = np.linalg.norm(D, axis=1); n = int((l > 1e-5).sum()); n0 = n0 or n
+        if it < 3:
+            pick = g.choice(len(Q), 60000, replace=False); near = np.nonzero(KD(Q[l > 1e-4]).query(Q, distance_upper_bound=.03, workers=-1)[0] < .03)[0]; k = KD(Q[pick]).query(Q[near], 20, workers=-1)[1]; ln = l[pick][k]; o = np.argsort(ln, 1)[:, -6:]; W = np.take_along_axis(ln, o, 1).mean(1); dr = D[pick][k].sum(1); dr = dr / np.maximum(np.linalg.norm(dr, axis=1, keepdims=True), 1e-9); E = np.zeros_like(Q); E[near] = dr * W[:, None]; D = gf1(E.reshape(sh), 3., axis=1)
+        else: D = D.reshape(sh)
+        D[:, 0] = 0; X = X + D
+    print('布の内側の毛の点', n0, '→', int((np.linalg.norm(need(X.reshape(-1, 3)), axis=1) > .0036).sum())); return X
 def build(S):
-    K = np.load(CACHE + '/hair.npz'); X, R, C = K['X'].astype(float), K['R'].astype(float), K['C'].astype(float); m, n = X.shape[:2]; V, N, I, T, s = hairs(list(zip(X, R)), 3); S.mesh('hair', (V, N, I, np.repeat(C.reshape(-1, 3), 3, 0)), HAIR, 'hair', h=.07, cast=3, attr=np.c_[T, s], strands=[m, n, 3]); core(S, X, K['core'], C)
+    K = np.load(CACHE + '/hair.npz'); X, R, C = K['X'].astype(float), K['R'].astype(float), K['C'].astype(float); X = off_cloth(S, X); m, n = X.shape[:2]; V, N, I, T, s = hairs(list(zip(X, R)), 3); S.mesh('hair', (V, N, I, np.repeat(C.reshape(-1, 3), 3, 0)), HAIR, 'hair', h=.07, cast=3, attr=np.c_[T, s], strands=[m, n, 3]); core(S, X, K['core'], C)
 if __name__ == '__main__': make()

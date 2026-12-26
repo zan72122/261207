@@ -1,6 +1,6 @@
 #!/bin/bash
 # 焼き込み済み t.gsp を撮って横に並べる： v.sh 画角,画角 幅x高 [追加設定JSON]
-W=${GSW:-/tmp/claude-0/s/598453761992/scratchpad}; cd "$(dirname "$0")/.."; timeout 100 node tools/shot.mjs ${SC:-$W/t.gsp} $W/t_ $1 $2 "${3:-{\}}" 2>&1 | grep -v Driver
+W=${GSW:-$(cd "$(dirname "$0")/.." && pwd)/build}; cd "$(dirname "$0")/.."; timeout 100 node tools/shot.mjs ${SC:-$W/t.gsp} $W/t_ $1 $2 "${3:-{\}}" 2>&1 | grep -v Driver
 python3 - "$1" "$2" "$W" <<'P'
 import sys
 from PIL import Image
