@@ -34,9 +34,9 @@ pub const SH_R: V3 = v3(-14.2, 128.6, -1.0); pub const SH_L: V3 = v3(14.2, 128.2
 impl Body {
     pub fn new() -> Body {
         // 右手：親指・人さし指・中指の3本でフォークを軽くつまむ（筆を持つ形）。つまむ点が PINCH に来るように手首と肘を逆算する
-        let k = (FORK_TIP - PINCH).norm(); let kl = v3(-0.12, 0.69, -0.72).norm(); let pl = v3(2.32, 11.75, -5.15); let f = v3(-0.62, 0.24, 0.66).norm();
+        let k = (FORK_TIP - PINCH).norm(); let kl = v3(-0.12, 0.69, -0.72).norm(); let pl = v3(2.50, 11.60, -5.05); let f = v3(-0.42, 0.62, 0.60).norm();
         let y = k * kl.y + (f - k * f.dot(k)).norm() * (1. - kl.y * kl.y).sqrt(); let y = y.norm(); let a = (k - y * kl.y).norm(); let cl = kl.x.hypot(kl.z); let (cx, cz) = (kl.x / cl, kl.z / cl); let b = a.cross(y); let z = a * cz - b * cx; let m = M3 { x: y.cross(z), y, z }; let wr_r = PINCH - m.mul(v3(-pl.x, pl.y, pl.z)) * 0.98; let el_r = elbow(SH_R, wr_r, 26.5, 23.5, v3(0.10, -1., -0.45));
-        let hr = Hand::new(Xf { r: m, s: 0.98, t: wr_r }, -1., [[28., 40., 14.], [36., 48., 20.], [27., 36., 18.], [14., 24., 14.]], [2., 5., 0., -9.], [v3(3.6, 4.4, -1.8), v3(3.75, 7.6, -3.45), v3(2.78, 10.60, -4.55)]);
+        let hr = Hand::new(Xf { r: m, s: 0.98, t: wr_r }, -1., [[30., 44., 14.], [40., 52., 18.], [44., 54., 24.], [36., 50., 24.]], [2., 8., 2., -6.], [v3(3.9, 4.6, -2.1), v3(4.25, 8.2, -3.8), v3(3.25, 11.10, -4.75)]);
         let wr_l = v3(25.6, 91.0, 11.5); let el_l = v3(24.5, 109.0, -3.5); let y = (v3(0.18, -0.92, 0.30)).norm(); let up = v3(0.93, 0.18, 0.22); let z = (up - y * up.dot(y)).norm(); let x = y.cross(z);
         let hl = Hand::new(Xf { r: M3 { x, y, z }, s: 0.98, t: wr_l }, 1., [[14., 20., 10.], [22., 26., 14.], [28., 30., 16.], [26., 26., 14.]], [6., 1., -4., -10.], [v3(3.7, 4.4, -1.4), v3(4.0, 7.2, -2.3), v3(3.8, 9.3, -3.3)]);
         Body { head: Head::new(), hx: head_xf(), hr, hl, el_r, wr_r, el_l, wr_l }
@@ -112,37 +112,39 @@ pub fn neck_path(d: &Dress) -> Curve { let mut p = vec![]; for i in 0..=40 { let
 #[derive(Clone)] pub struct Lock { pub c: Arc<Curve>, pub n: Arc<Vec<V3>>, pub w: f32, pub tk: f32, pub gr: f32, pub id: f32, pub tw: f32, pub sp: (u16, u16) }
 impl Lock {
     /// (距離, 弧長比, 断面角, 区間)
-    #[inline] pub fn ev(&self, p: V3) -> (f32, f32, f32, usize, f32, f32) { let (_, r, s, i, h) = self.c.near_in(p, self.sp.0 as usize, self.sp.1 as usize); let c = self.c.p[i].mix(self.c.p[i + 1], h); let m = self.c.p.len() - 1; let tn = |k: usize| self.c.p[(k + 1).min(m)] - self.c.p[k.max(1) - 1]; let t = tn(i).norm().mix(tn(i + 1).norm(), h).norm(); let mut n = self.n[i].mix(self.n[i + 1], h); n = (n - t * n.dot(t)).norm(); let b = t.cross(n); let q = p - c; let (x, y, z) = (q.dot(b), q.dot(n), q.dot(t)); let (a, bb) = (r * self.w, r * self.tk);
+    #[inline] pub fn ev(&self, p: V3) -> (f32, f32, f32, usize, f32, f32) { let (_, r, s, i, h) = self.c.near_in(p, self.sp.0 as usize, self.sp.1 as usize); let m = self.c.p.len() - 1; let tn = |k: usize| self.c.p[(k + 1).min(m)] - self.c.p[k.max(1) - 1]; let (h2, h3) = (h * h, h * h * h); /* 中心は折れ線でなく曲線（エルミート補間）の上に取る。折れ線のままだと表面に横の段が出る */ let c = self.c.p[i] * (2. * h3 - 3. * h2 + 1.) + tn(i) * (0.5 * (h3 - 2. * h2 + h)) + self.c.p[i + 1] * (3. * h2 - 2. * h3) + tn(i + 1) * (0.5 * (h3 - h2)); let t = tn(i).norm().mix(tn(i + 1).norm(), h).norm(); let mut n = self.n[i].mix(self.n[i + 1], h); n = (n - t * n.dot(t)).norm(); let b = t.cross(n); let q = p - c; let (x, mut y, z) = (q.dot(b), q.dot(n), q.dot(t)); if !((i == 0 && h <= 0.) || (i + 1 == m && h >= 1.)) { y = (y * y + z * z * smooth(0., 0.3, y.abs())).sqrt() * y.signum() } let (a, bb) = (r * self.w, r * self.tk);
         let k0 = ((x / a).powi(2) + (y / bb).powi(2)).sqrt(); let k1 = ((x / (a * a)).powi(2) + (y / (bb * bb)).powi(2)).sqrt(); let mut d = if k1 < 1e-6 { -bb } else { k0 * (k0 - 1.) / k1 }; if (i == 0 && h <= 0.) || (i + 1 == m && h >= 1.) { d = (d.max(0.).powi(2) + z * z).sqrt() + d.min(0.) }
         let ph = (y / bb).atan2(x / a) + self.tw * s; let near = smooth(1.4, 0.2, d) * smooth(0.0, 0.35, r); if near > 0. { let m = self.id * 17.; let g = 0.50 * (ph * 5. + m + 0.5 * (s * 0.23).sin()).cos() + 0.32 * (ph * 11. + m * 2.3 + (s * 0.31).sin()).cos() + 0.18 * (ph * 19. + m * 1.7).cos(); d -= self.gr * g * near * r.min(1.) } { let (sa, ca) = (self.tw * s).sin_cos(); let (u, v) = (x / a, y / bb); (d, s / self.c.len, ph, i, u * ca - v * sa, u * sa + v * ca) } }
 }
-pub struct Hair { pub l: Vec<Lock>, pub cap: Option<Arc<Body>>, pub k: f32 }
+pub struct Hair { pub l: Vec<Lock>, pub cap: Option<Arc<Body>>, pub hx: Xf, pub k: f32 }
 pub fn hairline(h: V3) -> f32 { // >0 が生え際より上（髪の側）。頭の座標
     let x = h.x.abs(); let front = h.y - (7.0 - 0.050 * x * x - 0.0016 * x.powi(4) + 0.3 * (-((x - 0.) / 1.2).powi(2)).exp() * -1.0); let side = -(h.z - (3.6 + 0.35 * (h.y - 2.))); if h.z > 0. { smax(front, side, 0.8) } else { smax(front, side, 0.8).max(h.y + 6.5) } }
 impl Hair {
-    fn capd(&self, p: V3) -> f32 { match &self.cap { None => 1e3, Some(b) => { let h = b.hx.inv(p); let mut c = b.head.base(h) - 0.30; c = smax(c, -hairline(h), 0.5); c * b.hx.s } } }
-    pub fn dist(&self, p: V3) -> f32 { let mut d = self.capd(p); for l in &self.l { if l.c.boxd(p) * 1.0 < d + self.k + 3. { d = smin(d, l.ev(p).0, self.k) } } d }
+    fn capd(&self, p: V3) -> f32 { match &self.cap { None => 1e3, Some(b) => { let h = b.hx.inv(p); let mut c = b.head.base(h) - 0.30 - 0.85 * smooth(5.0, 9.5, h.y) * smooth(9.0, 6.0, h.z); c = smax(c, -hairline(h), 0.5); c * b.hx.s } } }
+    pub fn dist(&self, p: V3) -> f32 { let mut d = self.capd(p); for l in &self.l { if l.c.boxd(p) * 1.0 < d + self.k + 3. { d = smin(d, l.ev(p).0, self.k) } }
+        // 分け目：浅い溝を1本通し、左右の房の端をそろえる
+        if d < 1.5 && p.y > 150. { let h = self.hx.inv(p); if h.y > 6.5 { let x = h.x - (1.3 - 0.9 * clamp((7.4 - h.z) / 10.9, 0., 1.)); d += 0.17 * (-(x / 0.26).powi(2)).exp() * smooth(-4.6, -3.0, h.z) * smooth(6.5, 7.5, h.y) } } d }
     pub fn pick(&self, p: V3) -> Option<(usize, f32, f32, usize, f32, f32)> { let mut b = f32::MAX; let mut r = None; for (i, l) in self.l.iter().enumerate() { if l.c.boxd(p) < b + 1. { let e = l.ev(p); if e.0 < b { b = e.0; r = Some((i, e.1, e.2, e.3, e.4, e.5)) } } } r }
 }
 impl Field for Hair { fn d(&self, p: V3) -> f32 { self.dist(p) }
-    fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let u = self.l.iter().map(|q| q.ev(c).0).fold(self.capd(c), f32::min); let l = u + 2.4 * r + 2. * self.k + 0.5; Some(Box::new(Hair { l: self.l.iter().filter(|q| q.c.boxd(c) <= l + 1. && q.ev(c).0 <= l).map(|q| { let mut q = q.clone(); q.sp = q.c.span(c, r); q }).collect(), cap: if self.capd(c) <= l + 1. { self.cap.clone() } else { None }, k: self.k })) } }
+    fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let u = self.l.iter().map(|q| q.ev(c).0).fold(self.capd(c), f32::min); let l = u + 2.4 * r + 2. * self.k + 0.5; Some(Box::new(Hair { l: self.l.iter().filter(|q| q.c.boxd(c) <= l + 1. && q.ev(c).0 <= l).map(|q| { let mut q = q.clone(); q.sp = q.c.span(c, r); q }).collect(), cap: if self.capd(c) <= l + 1. { self.cap.clone() } else { None }, hx: self.hx, k: self.k })) } }
 pub fn hair(b: &Arc<Body>) -> Hair {
     let hx = b.hx; let mut rng = Rng::new(3); let mut l: Vec<Lock> = vec![];
     // 頭皮の上へ寄せる
     let on = |h: V3, off: f32| -> V3 { let mut q = h; for _ in 0..12 { let d = b.head.base(q) - off; let e = 0.05; let g = v3(b.head.base(q + v3(e, 0., 0.)) - b.head.base(q - v3(e, 0., 0.)), b.head.base(q + v3(0., e, 0.)) - b.head.base(q - v3(0., e, 0.)), b.head.base(q + v3(0., 0., e)) - b.head.base(q - v3(0., 0., e))).norm(); q -= g * d } hx.p(q) };
     let hc = hx.p(v3(0., 1., -1.5));
-    let mut add = |pts: Vec<V3>, rad: Vec<f32>, w: f32, tk: f32, gr: f32, tw: f32, wave: (f32, f32, f32, f32), rng: &mut Rng, l: &mut Vec<Lock>| { let mut c = catmull(&pts, &rad, 7); let (amp, fr, ph, st) = wave; if amp > 0. { let n = c.p.len(); let base = c.clone(); for i in 0..n { let t = (base.p[(i + 1).min(n - 1)] - base.p[i.max(1) - 1]).norm(); let o = (base.p[i] - v3(hc.x, base.p[i].y.min(hc.y), hc.z - 1.)).norm(); let sd = t.cross(o).norm(); let s = base.s[i] - st; let a = amp * smooth(0., 14., s); c.p[i] += sd * (a * (s * fr + ph).sin()) + o * (a * 0.75 * (s * fr + ph).cos()) } c = Curve::new(c.p, c.r) }
+    let mut add = |pts: Vec<V3>, rad: Vec<f32>, w: f32, tk: f32, gr: f32, tw: f32, wave: (f32, f32, f32, f32), rng: &mut Rng, l: &mut Vec<Lock>| { let mut c = catmull(&pts, &rad, 13); let (amp, fr, ph, st) = wave; if amp > 0. { let n = c.p.len(); let base = c.clone(); for i in 0..n { let t = (base.p[(i + 1).min(n - 1)] - base.p[i.max(1) - 1]).norm(); let o = (base.p[i] - v3(hc.x, base.p[i].y.min(hc.y), hc.z - 1.)).norm(); let sd = t.cross(o).norm(); let s = base.s[i] - st; let a = amp * smooth(0., 14., s); c.p[i] += sd * (a * (s * fr + ph).sin()) + o * (a * 0.75 * (s * fr + ph).cos()) } c = Curve::new(c.p, c.r) }
         let nn: Vec<V3> = c.p.iter().map(|q| { let ax = if q.y > hc.y { hc } else { v3(mix(hc.x, 0., smooth(hc.y, 135., q.y)), q.y, mix(hc.z, -2., smooth(hc.y, 135., q.y))) }; (*q - ax).norm() }).collect(); let m = c.p.len() - 1; l.push(Lock { c: Arc::new(c), n: Arc::new(nn), w, tk, gr, id: rng.f(), tw, sp: (0, m as u16) }) };
     // (1) 分け目から左右へ流れて後ろで集まる前髪〜横の髪
     let part = |t: f32| v3(1.3 - 0.9 * t, mix(7.7, 11.6, smooth(0., 0.6, t)), mix(7.4, -3.5, t));
-    for sd in [1f32, -1.] { let n = 9; for i in 0..n { let t = (i as f32 + 0.15) / n as f32; let a = part(t); let a = v3(a.x + sd * 0.12, a.y, a.z); let q1 = v3(sd * mix(4.6, 5.2, t), mix(6.9, 9.8, t), mix(5.6, -4.2, t)); let q2 = v3(sd * mix(7.0, 7.4, t), mix(3.6, 5.6, t), mix(2.2, -5.2, t)); let q3 = v3(sd * mix(7.0, 6.2, t), mix(0.4, 1.6, t), mix(-3.0, -7.2, t)); let q4 = v3(sd * mix(5.0, 3.0, t), mix(-2.6, -2.0, t), mix(-7.2, -8.8, t));
-        let o = 0.55 + 0.25 * (i % 2) as f32; let mut p = vec![on(a, 0.25), on(q1, o + 0.35), on(q2, o + 0.35), on(q3, o + 0.3), on(q4, o + 0.6)];
+    for sd in [1f32, -1.] { let n = 9; for i in 0..n { let t = (i as f32 + 0.15) / n as f32; let a = part(t); let a = v3(a.x + sd * 0.12, a.y, a.z); let q1 = v3(sd * mix(4.6, 4.9, t), mix(6.9, 9.8, t), mix(5.2, -6.0, t)); let q2 = v3(sd * mix(7.0, 7.4, t), mix(3.6, 5.6, t), mix(2.2, -5.2, t)); let q3 = v3(sd * mix(7.0, 6.2, t), mix(0.4, 1.6, t), mix(-3.0, -7.2, t)); let q4 = v3(sd * mix(5.0, 3.0, t), mix(-2.6, -2.0, t), mix(-7.2, -8.8, t));
+        let o = 0.55 + 0.25 * (i % 2) as f32; let mut p = vec![on(a, 0.25 + 0.55 * smooth(0.0, 0.25, t)), on(q1, o + 0.35), on(q2, o + 0.35), on(q3, o + 0.3), on(q4, o + 0.6)];
         // 首の後ろから背中・肩へ
         let e = p[4]; let xx = sd * mix(8.5, 2.0, t) + rng.r(-1., 1.); let bk = -11.0 - rng.r(0., 3.); p.push(v3(mix(e.x, xx, 0.5), 138., bk + 1.)); p.push(v3(xx, 128., bk)); p.push(v3(xx * 1.15, 116., bk - 0.5)); p.push(v3(xx * 1.2 + rng.r(-1., 1.), 102. + rng.r(-5., 7.), bk + 1.));
-        let r = vec![0.55, 1.35, 1.6, 1.6, 1.7, 1.9, 2.0, 1.6, 0.24]; add(p, r, 1.15, 0.62, 0.085, 0.02, (1.7, 0.30, rng.r(-0.6, 0.6) + if sd > 0. { 0. } else { 1.5 }, 24.), &mut rng, &mut l); } }
+        let r = vec![0.55 + 0.45 * smooth(0.0, 0.25, t), 1.35, 1.6, 1.6, 1.7, 1.9, 2.0, 1.6, 0.24]; add(p, r, 1.15, 0.62, 0.085, 0.02, (1.7, 0.30, rng.r(-0.6, 0.6) + if sd > 0. { 0. } else { 1.5 }, 24.), &mut rng, &mut l); } }
     // (2) 後頭部
-    for i in 0..11 { let u = i as f32 / 10. * 2. - 1.; let a = v3(u * 3.4 + 0.5, 11.2 - u * u * 1.2, -3.2 - 1.5 * (1. - u.abs())); let q1 = v3(u * 5.6, 7.6, -8.6 + 2.4 * u * u); let q2 = v3(u * 6.2, 1.5, -10.0 + 3. * u * u); let q3 = v3(u * 5.4, -4.0, -9.0 + 2.5 * u * u);
-        let mut p = vec![on(a, 0.2), on(q1, 0.7), on(q2, 0.9), on(q3, 1.3)]; let xx = u * 10.5; let bk = -12.8 + 1.5 * u * u; p.push(v3(xx * 0.8, 136., bk)); p.push(v3(xx, 124., bk - 1.2)); p.push(v3(xx * 1.05, 111., bk - 1.)); p.push(v3(xx * 0.9 + rng.r(-1.5, 1.5), 96. + rng.r(-5., 6.), bk + 1.)); add(p, vec![0.6, 1.7, 1.9, 2.0, 2.2, 2.3, 1.9, 0.24], 1.2, 0.66, 0.095, 0.02, (1.9, 0.29, rng.r(-0.5, 0.5), 22.), &mut rng, &mut l); }
+    for i in 0..11 { let u = i as f32 / 10. * 2. - 1.; let a = v3(u * 1.3 + 0.4, 11.4, -3.2 - 0.8 * (1. - u * u)); let q1 = v3(u * 5.6, 7.6, -8.6 + 2.4 * u * u); let q2 = v3(u * 6.2, 1.5, -10.0 + 3. * u * u); let q3 = v3(u * 5.4, -4.0, -9.0 + 2.5 * u * u);
+        let qh = v3(u * 3.7 + 0.1, 10.4, -6.4 + 1.2 * u * u); let mut p = vec![on(a, 0.55), on(qh, 0.95), on(q1, 1.05), on(q2, 1.0), on(q3, 1.3)]; let xx = u * 10.5; let bk = -12.8 + 1.5 * u * u; p.push(v3(xx * 0.8, 136., bk)); p.push(v3(xx, 124., bk - 1.2)); p.push(v3(xx * 1.05, 111., bk - 1.)); p.push(v3(xx * 0.9 + rng.r(-1.5, 1.5), 96. + rng.r(-5., 6.), bk + 1.)); add(p, vec![0.6, 1.25, 1.75, 1.9, 2.0, 2.2, 2.3, 1.9, 0.24], 1.2, 0.66, 0.095, 0.02, (1.9, 0.29, rng.r(-0.5, 0.5), 22.), &mut rng, &mut l); }
     // (3) 本人の左肩の前へ流す太い房（大きな波）
     for i in 0..13 { let t = i as f32 / 12.; let a = on(v3(6.6 - 0.6 * t, 2.6 - 1.6 * t, -2.0 - 3.2 * t), 0.9); let p = vec![a, on(v3(6.6, -2.2 - t, -3.2 - 1.6 * t), 1.5), v3(9.4 + 0.8 * t, 137.5, 0.4 - 2.6 * t), v3(10.2 + 3.0 * t, 130.5, 4.8 - 2.6 * t), v3(8.6 + 4.8 * t, 122.0, 9.6 - 3.0 * t), v3(7.6 + 5.0 * t, 112., 12.0 - 3.6 * t), v3(8.2 + 3.4 * t + rng.r(-1.2, 1.2), 97. + rng.r(-4., 6.), 13.0 - 3.0 * t)]; add(p, { let k = rng.r(0.62, 1.0); vec![0.6, 1.15 * k, 1.35 * k, 1.5 * k, 1.45 * k, 1.05 * k, 0.22] }, 1.15, 0.70, 0.10, 0.05, (rng.r(0.9, 1.6), rng.r(0.28, 0.36), rng.r(-0.4, 1.6), 12.), &mut rng, &mut l); }
     // 分け目をまたいで本人の右へ流れる前髪
@@ -152,13 +154,13 @@ pub fn hair(b: &Arc<Body>) -> Hair {
     // (4) 分け目から額の横を通って頬へ流れる前髪。毛先は外へはねる
     for sd in [1f32, -1.] { for i in 0..4 { let t = i as f32 / 3.; let a = v3(1.25 + sd * 0.35, 7.9 + 0.5 * t, 7.6 - 1.0 * t); let p = vec![on(a, 0.35), on(v3(sd * (3.3 + 0.2 * t) + 0.3, 6.7 + 0.7 * t, 7.0 - 0.9 * t), 0.75 + 0.15 * t), on(v3(sd * 6.1, 3.4 + 0.8 * t, 4.9 - 0.9 * t), 0.95 + 0.15 * t), hx.p(v3(sd * (7.45 + 0.25 * t), -0.8, 3.7 - 1.0 * t)), hx.p(v3(sd * (7.35 + 0.3 * t), -5.0, 3.6 - 1.0 * t)), hx.p(v3(sd * (7.0 + 0.5 * t), -9.0 - 0.8 * t, 4.0 - 0.8 * t)), hx.p(v3(sd * (8.3 + 0.5 * t), -12.2 - 1.8 * t, 4.4 - 0.6 * t))]; add(p, vec![0.35, 0.75, 0.80, 0.70, 0.62, 0.46, 0.22], 1.15, 0.70, 0.07, 0.06, (0.9, 0.44, 0.2 + 0.5 * t, 11.), &mut rng, &mut l); }
         for i in 0..2 { let t = i as f32; let a = on(v3(sd * (6.2 + 0.2 * t), 3.6 - 1.2 * t, 4.4 - 0.7 * t), 0.3); let p = vec![a, on(v3(sd * 6.9, 0.2, 4.0 - 0.8 * t), 0.5), hx.p(v3(sd * (6.9 - 0.3 * t), -4.6, 4.6 - 0.6 * t)), hx.p(v3(sd * (6.6 + 0.8 * t), -8.8 - 1.2 * t, 5.0 - 0.8 * t))]; add(p, vec![0.18, 0.30, 0.27, 0.16], 1.0, 0.85, 0.0, 0.05, (0.8, 0.55, 1.0 + 1.4 * t, 2.), &mut rng, &mut l); } }
-    Hair { l, cap: Some(b.clone()), k: 0.55 }
+    Hair { l, cap: Some(b.clone()), hx, k: 0.55 }
 }
 /// 髪の属性。metal/sheen には房の断面の座標（毛筋を画素で描くための目印）、sss には房の番号を入れる
 pub fn hair_attr(h: &Hair, p: V3) -> Attr { let i = h.pick(p).map_or(0, |x| x.0); hair_attr_of(h, p, i) }
 /// 決めた房 i の座標で測った属性。毛筋の座標（u,v）だけが房ごとに切り替わり、色と毛の向きは近い房どうしで溶け合う
 pub fn hair_attr_of(h: &Hair, p: V3, i: usize) -> Attr {
-    let (root, mid, tip) = (oklch(0.50, 0.072, 62.), oklch(0.64, 0.088, 72.), oklch(0.76, 0.088, 82.));
+    let (root, mid, tip) = (oklch(0.56, 0.078, 66.), oklch(0.65, 0.088, 73.), oklch(0.76, 0.088, 82.));
     let l = &h.l[i]; let (d0, _, _, _, u, vv) = l.ev(p); let (mut col, mut tan, mut ws) = (sp(0.), sp(0.), 0f32);
     for (k, q) in h.l.iter().enumerate() {
         if k != i && q.c.boxd(p) > d0 + 1.2 { continue }
@@ -172,7 +174,7 @@ pub fn parts(b: &Arc<Body>) -> Vec<Part> {
     v.push(Part::new("skin", "skin", Arc::new(Fun(move |p| b1.skin(p))), v3(-64., 80., -14.), v3(34., 166., 34.), 0.11, Box::new(move |p, _| b2.attr(p))).lip(1.6).ne(0.03).rig(1));
     let hx = b.hx; for mut q in head::parts() { if q.group == "head" { continue } q.xf = hx.mm(&q.xf); q.rig = if q.group == "eye" { 2 } else { 1 }; let f = q.attr; let l = if q.name.starts_with("lash") { 1. } else { 0. }; q.attr = Box::new(move |p, n| { let mut a = f(p, n); a.w0 = 1.; a.w1 = if l > 0. && p.y > 0.1 { 1. } else { 0. }; a }); v.push(q) }
     let d0 = Arc::new(Dress::new(b.clone())); let dark = oklch(0.305, 0.055, 42.); let cream = oklch(0.925, 0.032, 82.);
-    v.push(Part::new("dress", "glaze", Arc::new(DGlaze(Dress::new(b.clone()))), v3(-46., 24., -50.), v3(46., 127., 46.), 0.30, Box::new(move |_, _| at(dark, 0.17).det(5))).lip(1.6).one().rig(3));
+    v.push(Part::new("dress", "glaze", Arc::new(DGlaze(Dress::new(b.clone()))), v3(-56., 22., -64.), v3(56., 127., 54.), 0.30, Box::new(move |_, _| at(dark, 0.17).det(5))).lip(1.6).one().rig(3));
     let np = Arc::new(neck_path(&d0)); let n2 = np.clone(); v.push(Part::new("dress", "cream", Arc::new(Fun(move |p| piping(&n2, 34., 1.45, p))), v3(-20., 114., -14.), v3(20., 130., 16.), 0.10, Box::new(move |_, _| at(cream, 0.42).sss(0.7))).lip(1.8).rig(3));
     let h = Arc::new(hair(b)); let h2 = h.clone(); v.push(Part::new("hair", "hair", Arc::new(ArcF(h.clone())), v3(-24., 86., -26.), v3(26., 168., 20.), 0.115, Box::new(move |p, _| hair_attr(&h2, p))).seam({ let (a, b) = (h.clone(), h.clone()); Seam { id: Box::new(move |p| a.pick(p).map_or(0, |x| x.0 as u32)), at: Box::new(move |p, _, k| hair_attr_of(&b, p, k as usize)), own: None } }).lip(1.7).ne(0.04).one().rig(1).weights(0.20, 0.4));
     v
