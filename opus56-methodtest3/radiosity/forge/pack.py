@@ -3,7 +3,7 @@ pack.py <scene名> [出力html]"""
 import pickle, zlib, base64, struct
 from kit import *
 from light import light, EXPOSURE, SUN_DIR
-import scipy.ndimage as nd
+import scipy.ndimage as nd, scipy.sparse as sp
 NSET = 7
 from concurrent.futures import ThreadPoolExecutor
 LEVEL = int(os.environ.get('Z', 9)); _ex = ThreadPoolExecutor(4)
@@ -19,6 +19,13 @@ def delta(q, axis=-1): d = np.diff(q.astype(np.int32), axis=axis, prepend=0).ast
 def enc_light(H, step):
     """H(...,3) → 明るさは対数で刻み step、色味は 2 成分。(Y,Cr,Cb) の整数"""
     H = np.maximum(H, 1e-5); Y = H @ [.2126, .7152, .0722]; q = np.round(np.log2(Y / 2 ** -10).clip(0, 16) / step); r = H[..., 0] / (3 * Y); b = H[..., 2] / (6 * Y); return np.stack([q, np.round(np.clip(r, 0, 1.6) * 640), np.round(np.clip(b, 0, 2.5) * 400)], -1).astype(np.int32)
+def ratio(e, ref, k):
+    """補助の組 e を基準の組 ref（刻み k 倍細かい）との差で書く。ref=0（使わない所）は 0"""
+    d = np.stack([e[..., 0] - np.round(ref[..., 0] * k).astype(np.int32), np.round((e[..., 1] - ref[..., 1]) / 5).astype(np.int32), np.round((e[..., 2] - ref[..., 2]) / 5).astype(np.int32)], -1); return np.where((ref[..., :1] == 0) & (ref[..., 1:2] == 0), 0, d)
+# 光を分け合う細かさ（網の座標での升目）。小さい葉・花びら・柱頭などは、近くて同じ向きの頂点どうしで 1 つの光を使う
+LH = dict(leaf=.45, oleaf=.45, bleaf=.45, hleaf=.45, rose0=.30, rose1=.32, rose2=.36, brose0=.15, brose1=.16, hrose=.15, fallen=.5, petalfall=.5, capital=.042, baluster=.06, dentil=.05, cane=.05, trellis=.07, tassel=.03, rod=.06, drops=2., stream=.05, orange=.7, hememb_lf=.016, emb_lf=.007, hememb_st=.02, emb_st=.01, piping=.012, goldwire=.007, brows=.005, lashes=.004, hememb_pl=.9, emb_pl=.9, neckpearl=.9, crownpearl=.9, ruby=.35, stems=.012, wrap=.012)
+def groups(m):
+    V, N = m['V'], m['N']; h = LH[m['name']]; q = np.floor((V - V.min(0)) / h).astype(np.int64); a = np.abs(N); ax = a.argmax(1); d = ax * 2 + (N[np.arange(len(N)), ax] > 0); key = ((q[:, 0] * 4096 + q[:, 1]) * 4096 + q[:, 2]) * 8 + d; _, f, inv = np.unique(key, return_index=True, return_inverse=True); o = np.argsort(np.argsort(f)); g = o[inv.reshape(-1)]; return g, int(g.max()) + 1
 def smooth_lm(L, mask, it=2, k=.03):
     """粒だけを均す：隣との差が小さい所だけ混ぜる（区画の外へは出ない）"""
     w = mask.astype('f4')
@@ -49,9 +56,9 @@ def main(name, out):
     Lf = {}
     for s in range(NSET): X = L[..., s, :].copy(); X[~mask] = 0; X = fill(X, mask, 5); X = smooth_lm(X, mask | inch, 2); Lf[s] = X[:Ah]
     print('irradiance p50/p99/max', np.percentile(Lf[4][mask[:Ah]], [50, 99, 100]))
-    for s in range(NSET):
-        hi = s in (4,); st = .008 if hi else .03; e = enc_light(Lf[s], st); e[~(inch[:Ah])] = 0; q = 1 if hi else 2
-        if q == 2: m = (inch[:Ah] * 1.)[..., None]; r = lambda x: x.reshape(Ah // 2, 2, A // 2, 2, -1).sum((1, 3)); X = r(Lf[s] * m) / np.maximum(r(m), 1e-6); X = fill(X.copy(), r(m)[..., 0] > 0, 1); e = enc_light(X, st)
+    for s in [4] + [k for k in range(NSET) if k != 4]:
+        if s == 4: e = enc_light(Lf[s], .008); e[~(inch[:Ah])] = 0; E4 = (e.reshape(Ah // 2, 2, A // 2, 2, 3).sum((1, 3)) + 2) >> 2
+        else: m = (inch[:Ah] * 1.)[..., None]; r = lambda x: x.reshape(Ah // 2, 2, A // 2, 2, -1).sum((1, 3)); X = r(Lf[s] * m) / np.maximum(r(m), 1e-6); X = fill(X.copy(), r(m)[..., 0] > 0, 1); e = ratio(enc_light(X, .04), E4, .2)
         for c, nm in enumerate('YRB'): B.add(f'lm{s}{nm}', planes(delta(e[..., c], 1)))
     sun = np.fromfile(o + '/sun.u8', np.uint8).reshape(A * 2, A * 2)[:Ah * 2]; B.add('sun', sun)
     # ---- 頂点の光
@@ -60,7 +67,7 @@ def main(name, out):
     for m in ms:
         if m['kind'] != 'vtx': continue
         b, n, two = info[m['name']]; k = len(m['inst']) if m['inst'] is not None else 1; nv = len(m['V']); I = m['I']; E = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]])
-        import scipy.sparse as sp; Ad = sp.csr_matrix((np.ones(len(E), 'f4'), (E[:, 0], E[:, 1])), (nv, nv)); Ad.data[:] = 1; dg = lambda X: (Ad @ X.transpose(1, 0, 2).reshape(nv, -1)).reshape(nv, k, -1).transpose(1, 0, 2)
+        Ad = sp.csr_matrix((np.ones(len(E), 'f4'), (E[:, 0], E[:, 1])), (nv, nv)); Ad.data[:] = 1; dg = lambda X: (Ad @ X.transpose(1, 0, 2).reshape(nv, -1)).reshape(nv, k, -1).transpose(1, 0, 2)
         for side in range(two + 1):
             X = VL[b + side * n:b + side * n + n].reshape(k, nv, NSET * 3).copy(); W = (VB[b + side * n:b + side * n + n].reshape(k, nv) < .5) * 1.
             if W.min() < 1:
@@ -82,30 +89,50 @@ def main(name, out):
         else: k = (c[:, 1] < .05) & (n[:, 1] > .7); u, v = c[:, 0] / 12 + .5, c[:, 2] / 14.4 + .5
         k &= (u > 0) & (u < 1) & (v > 0) & (v < 1); H = np.histogram2d(v[k], u[k], (12, 16), ((0, 1), (0, 1)), weights=ar[k])[0]; G = np.stack([np.histogram2d(v[k], u[k], (12, 16), ((0, 1), (0, 1)), weights=ar[k] * Bv[k, q])[0] for q in range(3)], -1); G = fill(np.where(H[..., None] > 0, G / np.maximum(H, 1e-9)[..., None], 0).astype('f4'), H > 0, 6); F[:, f * 16:f * 16 + 16, :3] = G
     B.add('box', half(F))
+    # 髪は毛の芯の点ごとに 1 つの光（管の周 3 点の平均、毛に沿って 2 点に 1 つ）
+    LP, SP_, base = [], [], 0
+    for m in ms:
+        if m['kind'] != 'vtx': continue
+        b, n, two = info[m['name']]; q = n * (two + 1); X, sv = VL[b:b + q], VS[b:b + q]
+        if 'strands' in m['meta']:
+            a_, c_, k_ = m['meta']['strands']; X = X.reshape(a_, c_, k_, NSET, 3); w = (VB[b:b + q].reshape(a_, c_, k_) < .5) + 1e-3; w *= (np.arange(3)[None] == np.arange(a_ * c_)[:, None] % 3).reshape(a_, c_, 3); X = (X * w[..., None, None]).sum(2) / w.sum(2)[..., None, None]; sv = (sv.reshape(a_, c_, k_) * w).sum(2) / w.sum(2)
+            for _ in range(2): X = nd.convolve1d(X, [.25, .5, .25], axis=1, mode='nearest'); sv = nd.convolve1d(sv, [.25, .5, .25], axis=1, mode='nearest')
+            X = X.reshape(a_, c_ // 2, 2, NSET, 3).mean(2).reshape(-1, NSET, 3); sv = sv.reshape(a_, c_ // 2, 2).mean(2).ravel()
+        m['ln2'] = len(sv) if 'strands' in m['meta'] else n; m['nl'] = 0
+        if m['name'] in LH:
+            g, ng = groups(m); nv = len(m['V']); k = n // nv; w = (VB[b:b + q].reshape(two + 1, k, nv) < .5) + 1e-3; X = X.reshape(two + 1, k, nv, NSET * 3); G = sp.csr_matrix((np.ones(nv, 'f4'), (g, np.arange(nv))), (ng, nv)); f = lambda Y: (G @ Y.transpose(2, 0, 1, 3).reshape(nv, -1)).reshape(ng, two + 1, k, -1).transpose(1, 2, 0, 3); W_ = f(w[..., None]); X = (f(X * w[..., None]) / W_).reshape(-1, NSET, 3).astype('f4'); sv = (f((sv.reshape(two + 1, k, nv) * w)[..., None]) / W_).reshape(-1); m['g'] = g; m['nl'] = ng; m['ln2'] = ng * k
+        m['lb2'] = base; base += len(sv); LP.append(X); SP_.append(sv)
+    VL = np.concatenate(LP); VS = np.concatenate(SP_); nl = len(VS); print('頂点の光', nl)
     TW = 2048; vh = int(np.ceil(nl / TW)); pad = lambda x: np.concatenate([x, np.zeros((vh * TW - nl,) + x.shape[1:], x.dtype)])
-    for s in range(NSET):
-        e = enc_light(VL[:, s], .012 if s == 4 else .05); 
+    for s in [4] + [k for k in range(NSET) if k != 4]:
+        if s == 4: e = R4 = enc_light(VL[:, s], .015)
+        else: e = ratio(enc_light(VL[:, s], .06), R4, .25)
         for c, nm in enumerate('YRB'): B.add(f'vt{s}{nm}', planes(delta(pad(e)[:, c], 0)))
     B.add('vsun', pad(np.round(VS * 255).astype(np.uint8)))
     # ---- 形
     meshes = []
     for i, m in enumerate(ms):
         V, N, I = m['V'], m['N'], m['I']; lo, hi = V.min(0), V.max(0); ext = np.maximum(hi - lo, 1e-6); q = np.round((V - lo) / ext * 65535).astype(np.uint16); r = dict(name=m['name'], mat=m['mat'], kind=m['kind'], nv=len(V), ni=len(I) * 3, lo=lo.tolist(), ext=ext.tolist(), two=m['two'], tau=[float(x) for x in m['tau']], meta=m['meta'])
+        if 'strands' in m['meta']:  # 毛：芯の点・太さ・色だけを持ち、管はブラウザーが組み立てる
+            a_, c_, k_ = m['meta']['strands']; P = V.reshape(a_, c_, k_, 3); c0 = P.mean(2); rad = np.linalg.norm(P[:, :, 0] - c0, axis=-1); lo, hi = c0.min((0, 1)), c0.max((0, 1)); ext = hi - lo; q = np.round((c0 - lo) / ext * 65535).astype(np.uint16); r.update(lo=lo.tolist(), ext=ext.tolist(), rmax=float(rad.max()), lb=m['lb2'], ln=m['ln2'], nv=a_ * c_ * k_, ni=a_ * (c_ - 1) * k_ * 6)
+            for j in range(3): B.add(f'h{i}{"xyz"[j]}', planes(delta(q[..., j], 1)))
+            B.add(f'h{i}r', np.round(rad / rad.max() * 255).astype(np.uint8)); C = np.round(np.sqrt(np.clip(m['C'].reshape(a_, c_, k_, 3)[:, :, 0], 0, 1)) * 255).astype(np.int16); B.add(f'h{i}c', np.diff(C, axis=1, prepend=0).astype(np.uint8).transpose(2, 0, 1)); meshes.append(r); continue
         # 頂点の並べ替えはせず、差分で縮める
         B.add(f'p{i}', planes(delta(q.T, 1))); B.add(f'n{i}', planes(delta(octa(N).T, 1))); B.add(f'i{i}', delta32(I.ravel())); C = np.round(np.sqrt(np.clip(m['C'], 0, 1)) * 255).astype(np.uint8)
         if (C == C[0]).all(): r['col'] = m['C'][0].tolist()
         else: B.add(f'c{i}', (np.diff(C.astype(np.int16), axis=0, prepend=0).astype(np.uint8)).T)
         if m['kind'] == 'lm': B.add(f'u{i}', planes(delta(np.round(m['UV'] / A * 65535).astype(np.uint16).T, 1))); s0 = m['ST'].min(0); B.add(f's{i}', planes(delta(np.clip(np.round((m['ST'] - s0) * 1500), 0, 65535).astype(np.uint16).T, 1))); r['st'] = s0.tolist()
         else:
-            b, n, two = info[m['name']]; r['lb'] = b; r['ln'] = n
+            r['lb'] = m['lb2']; r['ln'] = m['ln2']
+            if m['nl']: r['nl'] = m['nl']; B.add(f'u{i}', planes(delta(np.stack([m['g'] & 65535, m['g'] >> 16]), 1)))
             if m.get('attr') is not None: a = np.asarray(m['attr'], float); a = np.concatenate([a, np.zeros((len(a), 4 - a.shape[1]))], 1); B.add(f'a{i}', half(a))
             if m['inst'] is not None:
-                T = m['inst']; k = len(T); s = np.cbrt(np.linalg.det(T[:, :3, :3])); Q = quat(T[:, :3, :3] / s[:, None, None]); ic = m['icol'] if m['icol'] is not None else np.ones((k, 3)); r['k'] = k; B.add(f't{i}', np.concatenate([T[:, :3, 3], s[:, None], Q, ic, np.zeros((k, 1))], 1).astype('f4'))
+                T = m['inst']; k = len(T); sc = np.linalg.norm(T[:, :3, :3], axis=1); Q = quat(T[:, :3, :3] / sc[:, None]); un = np.ptp(sc / sc[:, :1], axis=None) < 1e-3; r['un'] = bool(un); ic = m['icol'] if m['icol'] is not None else np.ones((k, 3)); r['k'] = k; B.add(f't{i}', np.concatenate([T[:, :3, 3], sc[:, :1], Q, ic, np.zeros((k, 1))] + ([] if un else [sc[:, 1:] / sc[:, :1], np.zeros((k, 2))]), 1).astype('f4'))
         meshes.append(r)
     B.done(); lt = {k: np.asarray(v, float).tolist() for k, v in Sc['light'].items()}
     meta = dict(atlas=[A, Ah], tw=TW, vh=vh, meshes=meshes, light=lt, exposure=EXPOSURE, stats=json.load(open(o + '/stats.json')), idx=B.idx); blob = b''.join(B.b); js = json.dumps(meta, separators=(',', ':'), ensure_ascii=False)
     sz = {}; [sz.__setitem__(k.rstrip('0123456789YRB') or k, sz.get(k.rstrip('0123456789YRB') or k, 0) + v['n']) for k, v in B.idx.items()]; print({k: round(v / 1e6, 2) for k, v in sz.items()}, 'total %.1f MB' % (len(blob) / 1e6))
-    t = open(ROOT + '/view/index.html', encoding='utf8').read(); app = open(ROOT + '/view/app.js', encoding='utf8').read(); t = t.replace('/*APP*/', app).replace('/*META*/', js.replace('</', '<\\/')).replace('/*DATA*/', base64.b85encode(blob).decode() if 0 else base64.b64encode(blob).decode()); os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'w', encoding='utf8').write(t); print(out, '%.1f MB' % (os.path.getsize(out) / 1e6))
+    t = open(ROOT + '/view/index.html', encoding='utf8').read(); app = open(ROOT + '/view/app.js', encoding='utf8').read().replace('/*HER*/', open(ROOT + '/view/her.js', encoding='utf8').read()); t = t.replace('/*APP*/', app).replace('/*META*/', js.replace('</', '<\\/')).replace('/*DATA*/', base64.b85encode(blob).decode() if 0 else base64.b64encode(blob).decode()); os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'w', encoding='utf8').write(t); print(out, '%.1f MB' % (os.path.getsize(out) / 1e6))
 def delta32(I):
     d = np.diff(I.astype(np.int64), prepend=0); z = ((d << 1) ^ (d >> 63)).astype(np.uint32); return np.concatenate([((z >> s) & 255).astype(np.uint8) for s in (0, 8, 16, 24)])
 if __name__ == '__main__': n = sys.argv[1]; main(n, sys.argv[2] if len(sys.argv) > 2 else f'{BUILD}/{n}/index.html')
