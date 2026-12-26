@@ -3,10 +3,18 @@
 const PVS=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec3 pos; layout(location=1) in vec4 nrm; layout(location=2) in vec4 tan; layout(location=3) in vec2 uv; layout(location=4) in vec4 col; layout(location=5) in uvec4 jnt; layout(location=6) in vec4 wgt; layout(location=7) in uint mat; layout(location=8) in vec3 rest;
-uniform sampler2D BONE; uniform mat4 V,VP4; uniform float flipY,puff;
+uniform sampler2D BONE; uniform mat4 V,VP4; uniform vec3 eye; uniform float flipY,puff,pxK;
 out vec3 vW,vN,vT,vR; out vec2 vUV; out vec4 vC; flat out uint vM;
 void main(){mat4x3 m=mat4x3(0.); for(int k=0;k<4;k++){float w=wgt[k];if(w<=0.)continue;int j=int(jnt[k]);vec4 a=texelFetch(BONE,ivec2(0,j),0),b=texelFetch(BONE,ivec2(1,j),0),c=texelFetch(BONE,ivec2(2,j),0);m+=w*mat4x3(vec3(a.x,b.x,c.x),vec3(a.y,b.y,c.y),vec3(a.z,b.z,c.z),vec3(a.w,b.w,c.w));}
- vec3 w=m*vec4(pos,1.);vW=w;vN=mat3(m)*nrm.xyz;vT=mat3(m)*tan.xyz;vUV=uv;vC=col;vM=mat;vR=rest;w.y*=flipY;gl_Position=VP4*vec4(w,1.);}`;
+ vec3 w=m*vec4(pos,1.);vN=mat3(m)*nrm.xyz;vT=mat3(m)*tan.xyz;vUV=uv;vC=col;vM=mat;
+ // 一画素より細い物は一画素ほどに太らせ、その分だけ薄くする（遠目の毛先・まつげ・眉・金細工の粒々を防ぐ）
+ if(pxK>0.){float px=pxK*distance(w,eye),h=1e3,k=.7;vec3 a=vec3(0.);float sg=uv.x*2.-1.;
+  if(mat==3u&&col.b<.5){h=.020*(.45+.55*smoothstep(0.,.18,uv.y))*(1.-.88*pow(smoothstep(.58,1.,uv.y),1.2));a=cross(vT,vN);k=.85;}
+  else if(mat==2u){a=vT;h=col.r>.5?.00044*pow(max(1.-uv.y,.02),.7):.00050;k=.55;}
+  else if(mat==9u){a=vec3(0.,1.,0.);sg=uv.y*2.-1.;h=.0040*(1.-.62*uv.x)*.55;k=.60;}
+  else if(mat==6u){a=vN;sg=1.;h=.0018;k=.50;}
+  if(dot(a,a)>0.&&h<k*px){w+=normalize(a)*sg*(k*px-h);vC.a=mat==2u&&col.r<.5?max(h/(k*px),.55):h/(k*px);}else vC.a=1.;}
+ vW=w;vR=rest;w.y*=flipY;gl_Position=VP4*vec4(w,1.);}`;
 const PFS=`#version 300 es
 ${GLSL_COM}${OKL}${NOISE}
 in vec3 vW,vN,vT,vR; in vec2 vUV; in vec4 vC; flat in uint vM; out vec4 o;
@@ -25,7 +33,7 @@ void main(){ vec3 N=normalize(vN); vec3 v=normalize(eye-vW); if(!gl_FrontFacing)
    float und=exp(-(pow(q.x/.020,2.)+pow((q.y+.013)/.005,2.)))*face; 
    float ear=smoothstep(.062,.072,abs(p.x))*smoothstep(1.47,1.50,p.y)*smoothstep(1.57,1.55,p.y); al0=mix(al0,lch(.78,.085,28.),ear*.5);
    float lp=smoothstep(.42,.70,vC.r)*face; vec3 lc=mix(lch(.745,.108,14.),lch(.715,.110,10.),vC.g); al0=mix(al0,lc,lp*.88);
-   float line=exp(-pow((p.y-lipP.y)/.0016,2.))*lp; al0*=1.-.35*line;
+   float line=exp(-pow((p.y-lipP.y)/max(.0016,.6*fwidth(p.y)),2.))*lp*min(1.,.0016/max(.6*fwidth(p.y),1e-5)+.35); al0*=1.-.35*line;
    al0*=1.+.02*vn(p*900.)+.03*fbm(p*60.,2,.5);
    vec3 w3=vec3(.36,.25,.21); vec3 dl=clamp((vec3(nl)+w3)/(1.+w3),0.,1.); dl*=dl*mix(vec3(1.),vec3(1.05,.95,.92),.5)+(1.-dl)*vec3(.40,.31,.28); float a1=max(ao,.05); vec3 aoC=pow(vec3(a1),vec3(.62,1.0,1.05))+vec3(.050,.012,.014);
    c=al0*(A0*aoC*1.22+S*.86*dl); float ro=mix(.46,.26,lp); float F=.028+.97*pow(1.-nv,5.);
@@ -41,13 +49,13 @@ void main(){ vec3 N=normalize(vN); vec3 v=normalize(eye-vW); if(!gl_FrontFacing)
    c=al1*(A0*1.15+S*.42*clamp(nl+.35,0.,1.))*lidS*cor*mix(1.,1.25,im); vec3 r3=reflect(-v,normalize(Z)); float F=.03+.97*pow(1.-nv,5.); c+=env(r3,.08)*F*1.6*lidS;
    vec2 g=e-vec2(-.17,.20)-vo*.05; float hi=smoothstep(.150,.105,length(g*vec2(1.,.85))); vec2 g2=e-vec2(.16,-.19)-vo*.03; float hi2=smoothstep(.075,.035,length(g2)); c=mix(c,vec3(1.35,1.30,1.22)*mix(.75,1.,sunK),hi*.95); c+=vec3(.55,.62,.62)*hi2*.7;
  } else if(m==2u){ // 睫毛
-   float up=vC.r; float u=vUV.x,vv=vUV.y; c=lch(.27,.045,40.)*(A0*.75+S*.25); 
+   c=lch(.27,.045,40.)*(A0*.75+S*.25); al=vC.a;
  } else if(m==9u){ // 眉：短い毛の流れ
-   float t=vUV.x,y=vUV.y*2.-1.; float st=vn(vec3(t*42.-y*5.,y*2.5,3.))*.5+.5; float st2=vn(vec3(t*90.-y*9.,y*3.,8.))*.5+.5; float ed=1.-smoothstep(.35,1.,abs(y)+.25*st); al=ed*smoothstep(0.,.10,t)*smoothstep(1.,.86,t)*(.62+.45*st2); c=lch(.52,.085,52.)*(A0*1.15+S*.35*clamp(nl+.3,0.,1.));
+   float t=vUV.x,y=vUV.y*2.-1.; float st=vn(vec3(t*42.-y*5.,y*2.5,3.))*.5+.5; float st2=vn(vec3(t*90.-y*9.,y*3.,8.))*.5+.5; float ed=1.-smoothstep(.35,1.,abs(y)+.25*st); {float q=smoothstep(.026,.009,fwidth(t));st2=mix(.5,st2,q);} al=mix(1.,vC.a,.5)*ed*smoothstep(0.,.10,t)*smoothstep(1.,.86,t)*(.62+.45*st2); c=lch(.52,.085,52.)*(A0*1.15+S*.35*clamp(nl+.3,0.,1.));
  } else if(m==3u){ // 髪：繊維に沿った二本の照り
    ao=mix(.40,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.06,1.,.98),.45);
    float sd=vC.g*61.; float u=vUV.x; float s1=vn(vec3(u*18.+sd,vUV.y*1.3,sd)),s2=vn(vec3(u*52.+sd*3.,vUV.y*2.2,sd+4.)),s3=vn(vec3(u*130.+sd*7.,vUV.y*3.,sd+9.)); float fw=fwidth(u); s1*=smoothstep(.10,.03,fw); s2*=smoothstep(.034,.010,fw); s3*=smoothstep(.014,.004,fw); float st=s1*.35+s2*.4+s3*.35;
-   float ed=1.-pow(abs(u*2.-1.),1.0); al=vC.b>.5?1.:smoothstep(.02,.34,ed+.26*(s2+.6*s3)+.10-smoothstep(.72,1.,vUV.y)*.50); al=vC.b>.5?1.:clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.);
+   float ed=1.-pow(abs(u*2.-1.),1.0); al=vC.b>.5?1.:smoothstep(.02,.34,ed+.26*(s2+.6*s3)+.10-smoothstep(.72,1.,vUV.y)*.50); al=vC.b>.5?1.:clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.)*mix(1.,sqrt(vC.a),.6);
    float dep=vC.r; vec3 base=mix(lch(.46,.092,44.),lch(.74,.118,68.),clamp(.16+.42*st+.62*smoothstep(.05,.80,vUV.y),0.,1.)); base*=mix(.62,1.08,dep); base=mix(base,lch(.76,.105,74.),.30*clamp(s1,0.,1.));
    vec3 t=normalize(T+N*(.22*st)); float tl=dot(t,L),tv=dot(t,v); float dif=sqrt(max(0.,1.-tl*tl)); float wrap=clamp((nl+.45)/1.45,0.,1.);
    vec3 rgb=base; c=rgb*(A0*ao*.98+S*dif*wrap*.62*(.35+.65*ao)); float th=dot(t,h); float k1=pow(max(1.-pow(th+.06+.10*s2,2.),0.),220.),k2=pow(max(1.-pow(th-.10+.12*s3,2.),0.),60.); float back=pow(max(dot(-v,L),0.),3.);
@@ -89,7 +97,7 @@ class PrincessMesh{
     const g=this.g;g.bindBuffer(g.ARRAY_BUFFER,this.pb);g.bufferSubData(g.ARRAY_BUFFER,0,c,0,this.mHi*3);
     const n=this.nc;let hi=0;n.set(this.n0);for(const m in this.mw){const w=Math.min(1,this.mw[m]);if(w<.02)continue;const{ni,nd}=this.mo[m];for(let q=0,l=ni.length;q<l;q++){const a=ni[q]*4,b=q*3;for(let k=0;k<3;k++)n[a+k]=Math.max(-127,Math.min(127,n[a+k]+nd[b+k]*w));}if(ni.length)hi=Math.max(hi,ni[ni.length-1]+1);}this.nHi=Math.max(hi,this.nHi||0);if(this.nHi){g.bindBuffer(g.ARRAY_BUFFER,this.nb0);g.bufferSubData(g.ARRAY_BUFFER,0,n,0,this.nHi*4);}}
   geo(p,c,flip){const g=this.g,u=p.u,E=this.E;g.useProgram(p.p);E.bindT(u,'BONE',this.bt,7);g.uniform1f(u.flipY,flip||1);if(c.VP4)g.uniformMatrix4fv(u.VP4,false,c.VP4);g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.ni,g.UNSIGNED_INT,0);}
-  shade(c,flip,simple){const g=this.g,E=this.E,P=simple?this.pf:this.p,u=E.common(P,c);E.bindT(u,'SHD',this.shadow.t,5);for(let i=0;i<4;i++)E.bindT(u,'PB'+i,E.prb[i],1+i,g.TEXTURE_3D);g.uniform3fv(u.pLo,E.pLo);g.uniform3fv(u.pHi,E.pHi);g.uniformMatrix4fv(u.SM,false,this.shadow.M);const f=this.h.face;g.uniform3fv(u.eyeL,f.eyeL);g.uniform3fv(u.eyeR,f.eyeR);g.uniform3fv(u.lipP,f.lip.slice(0,3));g.uniform4f(u.look,...this.look,0);g.uniform1f(u.blushK,this.blush);{const V=c.V,z=[V[2],V[6],V[10]],x=[V[0],V[4],V[8]];const d=[z[0]*.8+x[0]*.35,.55,z[2]*.8+x[2]*.35],l=Math.hypot(...d);g.uniform3f(u.fillD,d[0]/l,d[1]/l,d[2]/l);const k=E.o.fill===undefined?.30:E.o.fill;g.uniform3f(u.fillC,k*1.0,k*1.01,k*1.06);}if(u.simple)g.uniform1f(u.simple,simple?1:0);
+  shade(c,flip,simple){const g=this.g,E=this.E,P=simple?this.pf:this.p,u=E.common(P,c);E.bindT(u,'SHD',this.shadow.t,5);for(let i=0;i<4;i++)E.bindT(u,'PB'+i,E.prb[i],1+i,g.TEXTURE_3D);g.uniform3fv(u.pLo,E.pLo);g.uniform3fv(u.pHi,E.pHi);g.uniformMatrix4fv(u.SM,false,this.shadow.M);const f=this.h.face;g.uniform3fv(u.eyeL,f.eyeL);g.uniform3fv(u.eyeR,f.eyeR);g.uniform3fv(u.lipP,f.lip.slice(0,3));g.uniform4f(u.look,...this.look,0);if(u.pxK)g.uniform1f(u.pxK,2/(c.fy*c.H));g.uniform1f(u.blushK,this.blush);{const V=c.V,z=[V[2],V[6],V[10]],x=[V[0],V[4],V[8]];const d=[z[0]*.8+x[0]*.35,.55,z[2]*.8+x[2]*.35],l=Math.hypot(...d);g.uniform3f(u.fillD,d[0]/l,d[1]/l,d[2]/l);const k=E.o.fill===undefined?.30:E.o.fill;g.uniform3f(u.fillC,k*1.0,k*1.01,k*1.06);}if(u.simple)g.uniform1f(u.simple,simple?1:0);
     this.geo(P,{VP4:M4.mul(M4.proj(c),c.V)},flip);}
   prepare(E,c){const g=this.g;this.morph();if(!this.visible)return;
     // 影

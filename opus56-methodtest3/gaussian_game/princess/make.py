@@ -89,14 +89,14 @@ def crv(P,t):# 折れ線を弧長でなめらかに引く
 for s,off in(('l',0),('r',125)):
     c,r=eyes[0 if s=='l' else 1];sg=1 if s=='l' else -1
     for up in(1,0):
-        R,LU=rim(c,r,sg,up);n=46 if up else 18;P=[];f=[];C=[];src=[];uv=[];tip=[];ts=(np.arange(n)+.5)/n;ts=np.clip(ts+rng.uniform(-.3,.3,n)/n,0,1);
+        R,LU=rim(c,r,sg,up);n=46 if up else 18;P=[];f=[];C=[];src=[];uv=[];ac=[];tip=[];ts=(np.arange(n)+.5)/n;ts=np.clip(ts+rng.uniform(-.3,.3,n)/n,0,1);
         D0=np.r_[0,np.cumsum(np.linalg.norm(np.diff(R,axis=0),axis=1))];D0/=D0[-1];ip=lambda A,t:np.array([np.interp(t,D0,A[:,k]) for k in range(3)])
         from scipy.interpolate import CubicSpline
         cs=CubicSpline(D0,R)
         # 縁の線（細いアイライン）
         m=30;tt=np.linspace(0,1,m);base=cs(tt);o=nrm(base-c);a0=len(P)
         for q in range(m):
-            w=(.0011 if up else .0004)*(.35+.65*np.sin(np.pi*min(1,.15+.9*(1-tt[q]))));b0=base[q]+o[q]*.0002;P+=[b0-np.array([0,1,0])*(.0002),b0+(np.array([0,1.,0]) if up else np.array([0,-1.,0]))*w+o[q]*.0005];src+=[tt[q]]*2;tip+=[0,0];C+=[[0,1,0,1]]*2;uv+=[[0,0],[0,0]]
+            w=(.0011 if up else .0004)*(.35+.65*np.sin(np.pi*min(1,.15+.9*(1-tt[q]))));b0=base[q]+o[q]*.0002;P+=[b0-np.array([0,1,0])*(.0002),b0+(np.array([0,1.,0]) if up else np.array([0,-1.,0]))*w+o[q]*.0005];src+=[tt[q]]*2;tip+=[0,0];C+=[[0,1,0,1]]*2;uv+=[[0,0],[1,0]];ac+=[[0,1 if up else -1,0]]*2
             if q:k=a0+q*2;f+=[[k-2,k-1,k+1],[k-2,k+1,k]]
         for q in range(n):
             t=ts[q];b0=cs(t);o=nrm(b0-c);side=(1-t);# t=0 が目尻
@@ -104,7 +104,7 @@ for s,off in(('l',0),('r',125)):
             d=nrm(np.array([0,.30,0])*(1 if up else -1)+o*np.array([1,.5,1.])*.95+fan*.55+np.array([sg*cl*.10,0,0]));up1=np.array([0,1.,0])*(1 if up else -1);w=.00044 if up else .00030;sdv=nrm(np.cross(d,o));sdv=np.array([1.,0,0]) if np.linalg.norm(sdv)<.1 else sdv;a=len(P);K=5
             for k in range(K+1):
                 x=k/K;p=b0+d*L*x+up1*L*.62*x*x;ww=w*(1-x)**.7*(1 if k else 1.2)
-                P+=[p-sdv*ww,p+sdv*ww];src+=[t,t];tip+=[x*L,x*L];C+=[[1,1,0,1]]*2;uv+=[[0,x],[1,x]]
+                P+=[p-sdv*ww,p+sdv*ww];src+=[t,t];tip+=[x*L,x*L];C+=[[1,1,0,1]]*2;uv+=[[0,x],[1,x]];ac+=[sdv]*2
                 if k:e=a+k*2;f+=[[e-2,e-1,e+1],[e-2,e+1,e]]
         P=np.array(P);tip=np.array(tip);src=np.array(src);mm={}
         for m_,U_ in LU.items():
@@ -112,7 +112,7 @@ for s,off in(('l',0),('r',125)):
             if up and m_=='blink'+s.upper():d[:,1]-=tip*1.25;d[:,2]+=tip*.10
             if up and m_=='lookD':d[:,1]-=tip*.55
             mm[m_]=d
-        O.add(f'lash_{s}{up}',P,f,LASH,N=nrm(P-c),UV=uv,C=C,W=one('head'),mo=mm)
+        O.add(f'lash_{s}{up}',P,f,LASH,N=nrm(P-c),UV=uv,C=C,T=np.array(ac,float),W=one('head'),mo=mm)
 # ================= 眉 =================
 for s,sg in(('l',1),('r',-1)):
     c,r=eyes[0 if s=='l' else 1];n=26;P=[];UV=[]
