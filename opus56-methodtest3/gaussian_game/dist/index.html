@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:oklch(.80 .045 188);to
 <g id="d"><path d="M8 -6C40 4 78 4 112 -14C100 14 74 22 60 14C42 22 20 14 8 -6Z" fill="oklch(.60 .10 140)"/><path d="M12 -5C44 5 74 5 108 -12" fill="none" stroke="oklch(.74 .09 135)" stroke-width="2"/><g clip-path="url(#k)"><rect x="0" y="0" width="120" height="170" fill="oklch(.95 .02 200 / .55)"/><g id="w" style="transform:translateY(142px)"><path d="M-10 14C10 6 30 6 50 14S90 22 130 12V190H-10Z" fill="url(#g)"/></g><ellipse cx="42" cy="92" rx="8" ry="15" fill="oklch(.985 .012 90 / .75)" transform="rotate(18 42 92)"/></g><path d="M60 14C60 14 16 72 16 108a44 44 0 0 0 88 0C104 72 60 14 60 14Z" fill="none" stroke="oklch(.985 .012 200 / .8)" stroke-width="2.4"/></g></svg></div>
 <script>
 'use strict';
-window.OPT={size:{"world":2666715,"scene":17884395,"princess":3250932}};
+window.OPT={size:{"world":2666715,"scene":17953733,"princess":3250932}};
 // ==== actors.js ====
 // 動くものの名簿。ゲーム本体と semantics.json の両方が、この一つの表から作られる
 
@@ -844,7 +844,7 @@ class Play{
 // ==== main.js ====
 // 読み込み・一枚ごとの流れ・画質の自動調整
 
-const LEV=[{mp:.30,b:60e3,m:.24},{mp:.42,b:85e3,m:.26},{mp:.58,b:120e3,m:.30},{mp:.80,b:165e3,m:.32},{mp:1.10,b:220e3,m:.35},{mp:1.45,b:280e3,m:.38},{mp:1.95,b:350e3,m:.40},{mp:2.60,b:420e3,m:.42}];
+const LEV=[{mp:.30,b:95e3,m:.24},{mp:.42,b:125e3,m:.26},{mp:.58,b:165e3,m:.30},{mp:.80,b:220e3,m:.32},{mp:1.10,b:280e3,m:.35},{mp:1.45,b:340e3,m:.38},{mp:1.95,b:400e3,m:.40},{mp:2.60,b:480e3,m:.42}];
 function unpack(b){const dv=new DataView(b.buffer,b.byteOffset);const n=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(b.subarray(8,8+n))),o={};for(const k in h)o[k]=b.subarray(8+n+h[k][0],8+n+h[k][0]+h[k][1]);return o;}
 class Game{
   constructor(cv,opt={}){this.cv=cv;this.opt=opt;this.lv=opt.level===undefined?3:opt.level;this.top=LEV.length-1;this.ft=[];this.good=0;this.fps=0;this.busy=false;this.last=0;this.sorts=0;this.crawl=0;}

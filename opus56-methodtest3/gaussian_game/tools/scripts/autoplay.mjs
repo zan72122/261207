@@ -1,0 +1,6 @@
+// 端から端まで：雫に触れる → 溜める → 花壇に触れる をくりかえし、山場と巻き戻しまで
+export default async({shot,go,ev})=>{await ev(()=>G.size());const r=await ev(()=>{const g=G,P=g.play;const out=[];let hold=3;const T=[];
+ window.bot=(maxT,until)=>{while(P.t<maxT){g.step(1/60);if(until&&until())return true;if(P.phase!=='play'||P.q&&0)continue;if(P.mode==='free'&&P.water<hold&&!g.rig.goal&&P.still>1.2){const q=P.hintDrip();if(q)P.toDrip(q,true);}else if((P.mode==='catch'||P.mode==='free')&&P.water>=hold){const B=P.hintBed();if(B)P.toBed(B,g.rig.z);hold=3+(P.r()*4|0);}}return false;};return 1;});
+ const log=()=>ev(()=>JSON.stringify({t:+G.play.t.toFixed(1),ph:G.play.phase,m:G.play.mode,w:+G.play.water.toFixed(1),n:G.play.k*10,fly:G.play.fly.length,st:G.play.stat,lg:G.play.log.join(' ')}));
+ await ev(()=>bot(60));await shot('b1');console.log(await log());await ev(()=>bot(400,()=>G.play.k>=.5));await go(2);await shot('b2');console.log(await log());
+ await ev(()=>bot(600,()=>G.play.phase==='finale'));console.log(await log());await go(3.5);await shot('b3');await go(3);await shot('b4');await go(4);await shot('b5');await go(4);await shot('b6');await go(20);await shot('b7');await ev(()=>bot(900,()=>G.play.phase==='turn'));await go(5);await shot('b8');await go(12);await shot('b9');console.log(await log());}

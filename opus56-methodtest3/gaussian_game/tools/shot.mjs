@@ -1,9 +1,0 @@
-// 場面だけの下見：node tools/shot.mjs 出力接頭辞 画角[,画角] 幅x高 '{"budget":300000}'
-import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import http from 'http';import fs from 'fs';import path from 'path';
-const here=path.dirname(new URL(import.meta.url).pathname);const [data,out,names,size='960x600',extra='{}']=process.argv.slice(2);
-const VIEWS=JSON.parse(fs.readFileSync(path.join(here,'views.json')));const MT={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm'};
-const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const c=[u==='/'?path.join(here,'dev.html'):null,path.join(here,'../game',u),path.join(data,u)].filter(Boolean).find(f=>fs.existsSync(f)&&fs.statSync(f).isFile());if(!c){r.statusCode=404;return r.end();}r.setHeader('content-type',MT[path.extname(c)]||'application/octet-stream');fs.createReadStream(c).pipe(r);});
-await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message.slice(0,800)));p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.text().slice(0,600));});
-await p.goto(`http://localhost:${srv.address().port}/`);const info=await p.evaluate(()=>window.ready.catch(e=>({err:String(e.stack||e).slice(0,900)})));if(info.err){console.log(info.err);process.exit(1);}console.log('N',info.n,'復号',info.ms|0,'ms');const [w,h]=size.split('x').map(Number);const ex=JSON.parse(extra);
-for(const nm of names.split(',')){const v=VIEWS[nm]||JSON.parse(nm.replaceAll(';',','));const r=await p.evaluate(s=>window.shot(s),{...v,w,h,...ex});fs.writeFileSync(`${out}${VIEWS[nm]?nm:'x'}.png`,Buffer.from(r.url.split(',')[1],'base64'));console.log(nm,'個数',r.n,'鏡',r.nm,'T',r.T.toFixed(2),'描画',r.ms|0,'ms 並べ替え',r.sort.toFixed(1));}
-await b.close();srv.close();

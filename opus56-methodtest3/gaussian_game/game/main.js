@@ -1,6 +1,6 @@
 // 読み込み・一枚ごとの流れ・画質の自動調整
 'use strict';
-const LEV=[{mp:.30,b:60e3,m:.24},{mp:.42,b:85e3,m:.26},{mp:.58,b:120e3,m:.30},{mp:.80,b:165e3,m:.32},{mp:1.10,b:220e3,m:.35},{mp:1.45,b:280e3,m:.38},{mp:1.95,b:350e3,m:.40},{mp:2.60,b:420e3,m:.42}];
+const LEV=[{mp:.30,b:95e3,m:.24},{mp:.42,b:125e3,m:.26},{mp:.58,b:165e3,m:.30},{mp:.80,b:220e3,m:.32},{mp:1.10,b:280e3,m:.35},{mp:1.45,b:340e3,m:.38},{mp:1.95,b:400e3,m:.40},{mp:2.60,b:480e3,m:.42}];
 function unpack(b){const dv=new DataView(b.buffer,b.byteOffset);const n=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(b.subarray(8,8+n))),o={};for(const k in h)o[k]=b.subarray(8+n+h[k][0],8+n+h[k][0]+h[k][1]);return o;}
 class Game{
   constructor(cv,opt={}){this.cv=cv;this.opt=opt;this.lv=opt.level===undefined?3:opt.level;this.top=LEV.length-1;this.ft=[];this.good=0;this.fps=0;this.busy=false;this.last=0;this.sorts=0;this.crawl=0;}
