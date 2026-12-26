@@ -38,7 +38,7 @@ void main(){ sunC=sunC0*2.2;
   if(lodf){float f=mir?lodF*mirF:lodF; if(f<1.){ if(mt==2u){s.yz*=1./f;} else {s.xy*=1./sqrt(f);} }}
   float fade=1.; { uint sg=b.z>>29;
     if(sg==5u){ float ph=fract(time/3.4+float((b.z>>24)&31u)/31.); float q=clamp(ph/.13,0.,1.); p.y-=.300*q*q; p.xz+=vec2(-.0,.0); fade=ph<.13?1.:0.; if(motion<.5){fade=1.;p.y+=.300*q*q;} }
-    else if(sg==6u){ float w=float((b.z>>24)&31u)/31.; vec3 cen=p-R[1]*.10; float ph=fract(time/(2.6+w)+fract(cen.x*1.73+cen.z*2.39)); float rr=.004+.15*(1.-pow(1.-ph,1.7)); p=cen+R[1]*rr; s.x*=rr/.10; fade=pow(1.-ph,1.6); }
+    else if(sg==6u){ float w=float((b.z>>24)&31u)/31.; vec3 cen=p-R[1]*.10; float id=floor(w*31.+.5),ring=floor(id*.5),sl=id-2.*ring; float ph=fract(time/3.4+fract(cen.x*1.73+cen.z*2.39)); float rr=.17*(1.-pow(1.-ph,1.7))-ring*.030; p=vec3(cen.x,.0016,cen.z)+normalize(vec3(R[1].x,0.,R[1].z))*(rr+(sl-.5)*.0085); s.x*=max(rr,.004)/.10; fade=rr<.006?0.:pow(1.-ph,1.4)*(.45+.275*ring); }
     else p+=sway(p,b.z>>24,time)*motion; }
   vec3 ey=eye; if(mir){p.y=-p.y; ey.y=eye.y;}
   // 鏡像側では「鏡に映した目」から見た色を使う
@@ -75,11 +75,19 @@ void main(){ sunC=sunC0*2.2;
     vec3 r=reflect(-v,nn); float F=.02+.98*pow(1.-anv,5.);
     vec3 g=refract(-v,nn,1./1.33); g=normalize(mix(g,-nn,.55)); 
     vec3 h=normalize(v+sunD); float nh=max(dot(nn,h),0.);
-    c=cA*.35+env(g,ro)*(1.-F)*.85+env(r,ro*.5)*F; c+=sunC*sv*min(D_ggx(nh,.10)*.02,5.);
-    vec3 fw=normalize(-sunD); float ca=pow(max(dot(nn,fw),0.),6.); c+=sunC*sv*ca*.35;
+    if(sp>.9){ // 宝石・耳飾り
+      c=cA*.35+env(g,ro)*(1.-F)*.85+env(r,ro*.5)*F; c+=sunC*sv*min(D_ggx(nh,.10)*.02,5.);
+      vec3 fw=normalize(-sunD); float ca=pow(max(dot(nn,fw),0.),6.); c+=sunC*sv*ca*.35;
+    }else{ vec3 tl=normalize(-sunD+v*dot(v,sunD)+vec3(0.,-.25,0.)); float q=dot(nn,tl);
+      if(sp<.6){ // 葉や肌に乗った雫：下地の色が透ける。光の来る側は暗く、反対側に光が集まる
+        c=cA*(.55+.30*sunC*max(sv,.35))*mix(.34,1.25,smoothstep(-.75,.70,q)); c+=cA*sunC*max(sv,.35)*.75*pow(max(q,0.),4.);
+        c=mix(c,env(r,.10)*vec3(.80,.95,1.04),F*.85);
+      }else{ // 宙の雫：中は後ろの景色が透け、輪郭だけ暗い
+        float rim=smoothstep(.30,.95,1.-anv); c=env(g,.12)*vec3(.74,.94,1.04)*mix(.95,.22,rim)*mix(.7,1.35,smoothstep(-.6,.7,q)); c+=env(r,.05)*F*.7; c=mix(c,vec3(.80,1.,1.04)*dot(c,vec3(.3,.55,.15)),.65); te*=mix(.15,.9,rim*rim); }
+      c+=sunC*max(sv,.4)*smoothstep(.985,.994,nh)*.8; }
   }else if(mt==5u){ // 板ガラス・水膜
-    vec3 r=reflect(-v,nn); float F=.04+.96*pow(1.-anv,5.);
-    c+=env(r,ro)*F*sp/max(te,.03)*.5; float fs=pow(max(dot(-v,sunD),0.),24.); c+=sunC*sv*fs*.25;
+    vec3 r=reflect(-v,nn); float F=.05+.95*pow(1.-anv,3.4);
+    c+=env(r,ro)*vec3(.86,1.,1.03)*F*sp/max(te,.03)*.8; float fs=pow(max(dot(-v,sunD),0.),24.); c+=sunC*sv*fs*.25;
   }else if(mt==7u){ // 角膜：窓と太陽の映り込みだけを足す
     vec3 r=reflect(-v,nn); float F=.03+.97*pow(1.-anv,5.); c=env(r,.06)*F*1.9;
     vec3 h=normalize(v+normalize(sunD+vec3(.25,.0,.95))); float q=dot(nn,h); c+=sunC*(.62*smoothstep(.9905,.9955,q));
@@ -101,12 +109,16 @@ void main(){ sunC=sunC0*2.2;
   float coc=aperture*abs(1./focusD-iz)*P.y; float add=pxVar+coc*coc; A+=add; D+=add;
   float det=A*D-B*B; float ar=sqrt(d0/det); 
   // 覆う面積が増えたぶん厚みを薄める（光学的厚みの総量を保存）
-  // ただし不透明なものは厚みに上限を置く。細い桟が、ぼけたぶんだけ太って見えるのを防ぐ
-  if(mt!=3u) te=min(te,1.25/(1.-ar+.02))*ar; if(mt==7u)te=.62*min(ar,1.);
-  te*=fade; if(te<.004) return;
+  // ただし不透明なものは厚みに上限を置く。細い桟が、ぼけたぶんだけ太って見えるのを防ぐ。
+  // 上限を置くのは鉄の桟（揺れの組 7）。隙間なく敷いた面に置くと、遠景で裏側が透ける
+  uint sg=(b.z>>24)>>5; float cap=sg==7u?1.4:mt==2u?4.5:9.; if(mt!=3u) te=min(te,cap/(1.-ar+.02))*ar; if(mt==7u)te=.62*min(ar,1.);
+  te*=fade; if(te<.0006) return;
+  // 裾の打ち切りは厚みに比例させ、切ったぶん（2次元ガウスなら 切る高さ/頂点の割合）を厚みに戻す。
+  // 固定の高さで切ると、細かく敷いた所（目元・口元）ほど遠景で丸ごと消えて透ける
+  float cut=min(.008,.10*te); te/=1.-cut/te;
   float tr=.5*(A+D),di=sqrt(max(.25*(A-D)*(A-D)+B*B,0.)); float l1=tr+di,l2=max(tr-di,.02);
   vec2 e1=abs(B)>1e-6?normalize(vec2(B,l1-A)):(A>=D?vec2(1,0):vec2(0,1)); vec2 e2=vec2(-e1.y,e1.x);
-  float ext=sqrt(2.*log(max(te/.008,1.05))); ext=min(ext,mt==6u?2.8:3.9);
+  float ext=sqrt(2.*log(max(te/cut,1.05))); ext=min(ext,mt==6u?2.8:3.9);
   float m1=min(sqrt(l1)*ext,1400.),m2=min(sqrt(l2)*ext,1400.);
   vec2 ctr=vec2(P.x*pc.x*iz,P.y*pc.y*iz); vec2 lim=VP*.5+vec2(m1);
   if(any(greaterThan(abs(ctr),lim)))return;
@@ -115,12 +127,12 @@ void main(){ sunC=sunC0*2.2;
 }`;
 const FS=`#version 300 es
 precision highp float; flat in vec4 vC; flat in vec2 vT; in vec2 vQ; out vec4 o;
-void main(){float t=vT.x*exp(-.5*dot(vQ,vQ)); if(vC.w>.5){o=vec4(vC.rgb*t,0.);return;} float a=1.-exp(-t); if(a<.004)discard; o=vec4(vC.rgb*a,a);}`;
+void main(){float t=vT.x*exp(-.5*dot(vQ,vQ)); if(vC.w>.5){o=vec4(vC.rgb*t,0.);return;} float a=1.-exp(-t); if(a<1e-4)discard; o=vec4(vC.rgb*a,a);}`;
 const QV=`#version 300 es
 layout(location=0) in vec2 corner; out vec2 u; void main(){u=corner*.5+.5;gl_Position=vec4(corner,0,1);}`;
 const DOWN=`#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform sampler2D S; uniform vec2 px; uniform float first;
-void main(){vec3 c=vec3(0);float w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=vec2(x,y)-.5;float g=exp(-dot(d,d)*.45);vec3 s=texture(S,u+d*px).rgb; if(first>.5){float l=max(s.r,max(s.g,s.b)); s=min(s,vec3(24.))*smoothstep(.95,2.6,l);} c+=s*g;w+=g;}o=vec4(c/w,1);}`;
+void main(){vec3 c=vec3(0);float w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=vec2(x,y)-.5;float g=exp(-dot(d,d)*.45);vec3 s=texture(S,u+d*px).rgb; if(first>.5){float l=max(s.r,max(s.g,s.b)); s=min(s,vec3(24.))*smoothstep(1.7,4.2,l);} c+=s*g;w+=g;}o=vec4(c/w,1);}`;
 const UP=`#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform sampler2D S; uniform vec2 px; uniform float k;
 void main(){vec3 c=vec3(0);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){float g=exp(-float(x*x+y*y)*.6);c+=texture(S,u+vec2(x,y)*px*1.2).rgb*g;w+=g;}o=vec4(c/w*k,1);}`;
