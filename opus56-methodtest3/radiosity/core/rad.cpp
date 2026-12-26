@@ -117,6 +117,7 @@ static inline V3 cdir(int k,float ju,float jv){ V3 c=cosdirs[k]; float u=(c.x+ju
 static inline V3 toW(V3 l,V3 t,V3 b,V3 n){ return t*l.x+b*l.y+n*l.z; }
 // ---------- フォームファクタ行列（CSR） ----------
 static vector<u64> Fp; static vector<u32> Fj; static vector<float> Fw; static vector<float> Finv;
+static double stFF=0,stSolve=0; static int stIt=0,stRays=0;
 static void form_factors(int rays){ double t=now(); make_dirs(rays); size_t n=E.size(); vector<vector<pair<u32,u32>>> rows(n); Finv.assign(n,0); u32 SK=n; size_t tot=0;
   #pragma omp parallel for schedule(dynamic,256) reduction(+:tot)
   for(size_t e=0;e<n;e++){ Rng R(e*7919+13); vector<u32> ids; ids.reserve(CN); V3 o[16],d[16]; Hit h[16]; u32 bad=0; for(int k=0;k<CN;k+=16){ for(int q=0;q<16;q++){ Smp s=elem_sample(e,((k/16*5+q*(CN/16+1))%CN+R.f())/CN,R); V3 tt,bb; frame(s.n,tt,bb); d[q]=toW(cdir(k+q,R.f(),R.f()),tt,bb,s.n); o[q]=s.p+s.n*gEps; } trace16(o,d,16,h); for(int q=0;q<16;q++){ if(h[q].mesh<0) ids.push_back(SK+sky_id(d[q])); else { u32 j=hit_node(h[q]); if(j==~0u) bad++; else ids.push_back(j); } } }
@@ -124,7 +125,7 @@ static void form_factors(int rays){ double t=now(); make_dirs(rays); size_t n=E.
   Fp.assign(n+1,0); for(size_t e=0;e<n;e++)Fp[e+1]=Fp[e]+rows[e].size(); Fj.resize(Fp[n]); Fw.resize(Fp[n]);
   #pragma omp parallel for schedule(static)
   for(size_t e=0;e<n;e++){ u32 s=0; for(auto&p:rows[e])s+=p.second; float w=s?1.f/s:0; u64 k=Fp[e]; for(auto&p:rows[e]){ Fj[k]=p.first; Fw[k]=p.second*w; k++; } }
-  double dt=now()-t; double bad=0; for(float f:Finv)bad+=f; printf("form factors: %d rays x %zu elements = %.1fM rays, %.2fs (%.1fM rays/s), nonzeros %.1fM (%.2f%% of N^2), %.0f MB, inside-hits %.2f%%\n",CN,n,tot/1e6,dt,tot/1e6/dt,Fp[n]/1e6,100.*Fp[n]/((double)n*n),Fp[n]*8/1e6,100*bad/n); }
+  double dt=now()-t; stFF=dt; stRays=CN; double bad=0; for(float f:Finv)bad+=f; printf("form factors: %d rays x %zu elements = %.1fM rays, %.2fs (%.1fM rays/s), nonzeros %.1fM (%.2f%% of N^2), %.0f MB, inside-hits %.2f%%\n",CN,n,tot/1e6,dt,tot/1e6/dt,Fp[n]/1e6,100.*Fp[n]/((double)n*n),Fp[n]*8/1e6,100*bad/n); }
 static void reciprocity(){ // A_i F_ij = A_j F_ji の破れを面積加重で測る（大きい組だけ）
   unordered_map<u64,float> m; double s=0,d=0; size_t n=E.size(),c=0; for(size_t i=0;i<n;i+=max<size_t>(1,n/4000)){ for(u64 k=Fp[i];k<Fp[i+1];k++){ u32 j=Fj[k]; if(j>=n||Fw[k]<.01f) continue; float b=0; for(u64 q=Fp[j];q<Fp[j+1];q++) if(Fj[q]==i){b=Fw[q];break;} double x=E[i].area*Fw[k],y=E[j].area*b; s+=x+y; d+=fabs(x-y); c++; } } if(c) printf("reciprocity: %zu large pairs, |AiFij-AjFji|/(sum) = %.3f\n",c,d/s); }
 // ---------- 太陽 ----------
@@ -235,4 +236,5 @@ int main(int argc,char**argv){ setvbuf(stdout,nullptr,_IOLBF,0); if(argc>1&&stri
   // 焼く組： 0=空の直接光だけ 1=1回反射まで 2=2回 3=4回 4=収束 5=収束(空だけ) 6=収束(色を抜いた壁)
   SB={Vec(n),s.hist[0],s.hist[1],s.hist[2],s.B,k.B,g.B}; SK_={1,1,1,1,1,1,1}; final_gather((int)cf("final",256),(int)cf("vsun",32),out); sun_map((int)cf("sunscale",2),(int)cf("sunspp",32),out);
   { vector<float> x; for(size_t e=0;e<n;e++){ for(float v:{E[e].c.x,E[e].c.y,E[e].c.z,E[e].n.x,E[e].n.y,E[e].n.z,E[e].area,s.B[e].x,s.B[e].y,s.B[e].z}) x.push_back(v);} wr(out+"/elements.f32",x.data(),x.size()*4); wr(out+"/texnode.u32",texNode.data(),texNode.size()*4); }
+  { FILE*f=fopen((out+"/stats.json").c_str(),"w"); fprintf(f,"{\"elements\":%zu,\"rays\":%d,\"nonzeros\":%zu,\"ff_sec\":%.2f,\"iterations\":%zu,\"solve_sec\":%.2f,\"final_rays\":%d,\"total_sec\":%.1f}\n",E.size(),stRays,(size_t)Fp[n],stFF,s.res.size()+1,s.tm.empty()?0:s.tm.back(),CN,now()-t0); fclose(f); }
   printf("total %.2fs\n",now()-t0); }
