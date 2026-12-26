@@ -10,7 +10,7 @@ fn main() {
             let at = get("--at").map_or(v3(0., 0., 0.), v); let eyes: Vec<V3> = get("--eye").unwrap_or("0,0,80".into()).split('/').map(|s| v(s.to_string())).collect(); let n = eyes.len(); let mut img = vec![sp(0.); w * n * hh];
             for (k, e) in eyes.iter().enumerate() { let im = preview::render(&baked, &preview::Cam { eye: *e, at, fov, w, h: hh }, spp, sun, oklch(0.93, 0.07, 68.) * 2.1); for y in 0..hh { for x in 0..w { img[y * w * n + k * w + x] = im[y * w + x] } } }
             preview::save(&a[2], &img, w * n, hh, 0.62) }
-        "build" => { let rays = get("--rays").map_or(96, |x| x.parse().unwrap()); let t = mt::now(); let l = bake::light(&baked, rays); eprintln!("light {:.1}s", mt::now() - t); pack::pack(&baked, &l, "../out"); }
+        "build" => { let rays = get("--rays").map_or(96, |x| x.parse().unwrap()); let t = mt::now(); let l = bake::light(&baked, rays); eprintln!("light {:.1}s", mt::now() - t); pack::pack(&baked, &l, &get("--out").unwrap_or("../out".into())); }
         _ => {}
     }
     eprintln!("total {:.1}s", mt::now() - t0);

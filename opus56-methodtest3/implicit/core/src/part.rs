@@ -27,8 +27,8 @@ pub fn bake_part(p: &Part, q: f32) -> Baked {
     // 法線と色のずれも誤差に数えて間引く
     let t0 = now();
     let idx = if p.err > 0. { let bytes = unsafe { std::slice::from_raw_parts(m.pos.as_ptr() as *const u8, m.pos.len() * 12) }; let vd = meshopt::VertexDataAdapter::new(bytes, 12, 0).unwrap();
-        let av: Vec<f32> = m.nrm.iter().zip(&at0).flat_map(|(n, a)| { let c = to_oklab(a.col); [n.x, n.y, n.z, c.x, c.y, c.z, a.w0] }).collect(); let (nw, cw) = (p.nw / q, p.cw / q);
-        meshopt::simplify_with_attributes_and_locks(&m.idx, &vd, &av, &[nw, nw, nw, cw, cw, cw, cw], 28, &vec![false; m.pos.len()], 0, p.err / q, meshopt::SimplifyOptions::ErrorAbsolute, None) } else { m.idx.clone() };
+        let av: Vec<f32> = m.nrm.iter().zip(&at0).flat_map(|(n, a)| { let c = to_oklab(a.col); [n.x, n.y, n.z, c.x, c.y, c.z, a.w0, match a.det { 9 => 0.45, 11 => 0.3, 2 => 0.2, _ => 0. } + 0.2 * a.metal] }).collect(); let (nw, cw) = (p.nw / q, p.cw / q);
+        meshopt::simplify_with_attributes_and_locks(&m.idx, &vd, &av, &[nw, nw, nw, cw, cw, cw, cw, cw], 32, &vec![false; m.pos.len()], 0, p.err / q, meshopt::SimplifyOptions::ErrorAbsolute, None) } else { m.idx.clone() };
     let idx = if idx.is_empty() { idx } else { meshopt::optimize_vertex_cache(&idx, m.pos.len()) };
     let mut re = vec![u32::MAX; m.pos.len()]; let mut o = Mesh::default(); let mut at = vec![]; for i in idx { let i = i as usize; if re[i] == u32::MAX { re[i] = o.pos.len() as u32; o.pos.push(p.xf.p(m.pos[i])); o.nrm.push(p.xf.dir(m.nrm[i])); let mut a = at0[i]; a.tan = p.xf.dir(a.tan); at.push(a) } o.idx.push(re[i]) }
     st.t_simpl = now() - t0; st.tris_final = o.idx.len() / 3; st.verts_final = o.pos.len();
