@@ -31,6 +31,11 @@ pub fn light(parts: &[Baked], rays: usize) -> Vec<Vec<Lit>> {
     for i in 0..n { e[i] += lampe[i] }
     // 粒を面に沿ってならす
     for _ in 0..4 { let mut s: Vec<(V3, f32, f32, f32)> = (0..n).map(|i| { let w = 2. * ok[i]; (e[i] * w, ao[i] * w, w, 0.) }).collect(); for t in idx.chunks(3) { for k in 0..3 { let (a, b) = (rep[t[k] as usize] as usize, rep[t[(k + 1) % 3] as usize] as usize); let w = nrm[a].dot(nrm[b]).max(0.).powi(4) / (1. + (pos[a] - pos[b]).len() * 12.); let (wa, wb) = (w * ok[a], w * ok[b]); s[a].0 += e[b] * wb; s[a].1 += ao[b] * wb; s[a].2 += wb; s[a].3 = s[a].3.max(ok[b] * w); s[b].0 += e[a] * wa; s[b].1 += ao[a] * wa; s[b].2 += wa; s[b].3 = s[b].3.max(ok[a] * w) } } for i in 0..n { e[i] = s[i].0 / s[i].2; ao[i] = s[i].1 / s[i].2; if s[i].3 > 0.2 { ok[i] = 1. } } for i in 0..n { let j = rep[i] as usize; e[i] = e[j]; ao[i] = ao[j]; ok[i] = ok[j] } }
+    // まばたきで引き伸ばされるまぶたの縁は、まつ毛の影の粒をさらにならす（閉じたときの縦すじを防ぐ）
+    let lid = |i: usize| at[i].det == 1 && at[i].w1 > 0.02 && at[i].w0 > 0.9; let lt: Vec<[usize; 3]> = idx.chunks(3).map(|t| [rep[t[0] as usize] as usize, rep[t[1] as usize] as usize, rep[t[2] as usize] as usize]).filter(|t| t.iter().all(|&i| lid(i))).collect();
+    let mut lv: Vec<usize> = lt.iter().flatten().copied().collect(); lv.sort_unstable(); lv.dedup(); let mut acc = vec![(sp(0.), 0f32, 0f32); n];
+    for _ in 0..24 { for &i in &lv { acc[i] = (e[i] * 2., ao[i] * 2., 2.) } for t in &lt { for k in 0..3 { let (a, b) = (t[k], t[(k + 1) % 3]); acc[a].0 += e[b]; acc[a].1 += ao[b]; acc[a].2 += 1.; acc[b].0 += e[a]; acc[b].1 += ao[a]; acc[b].2 += 1. } } for &i in &lv { e[i] = acc[i].0 / acc[i].2; ao[i] = acc[i].1 / acc[i].2 } }
+    for i in 0..n { let j = rep[i] as usize; if lid(j) { e[i] = e[j]; ao[i] = ao[j] } }
     // 厚み（光が透ける所）
     let th: Vec<f32> = (0..n).into_par_iter().map(|i| { if at[i].sss < 0.05 || at[i].det == 3 { return 0. } let o = pos[i] - nrm[i] * 0.0008; let mut rng = Rng::new(rep[i] as u64 + 5); let mut s = 0.; for _ in 0..8 { let d = cosd(-nrm[i], rng.f(), rng.f() * 0.5); let t = bvh.trace(o, d, 0.3, false).map_or(0.3, |h| h.t); s += (-t / 0.012).exp() } s / 8. }).collect();
     parts.iter().zip(&off).map(|(b, &o)| (0..b.m.pos.len()).map(|i| Lit { e: e[o + i], ao: ao[o + i], th: th[o + i] }).collect()).collect()
