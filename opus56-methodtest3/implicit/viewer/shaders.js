@@ -59,18 +59,19 @@ void main(){
  if(det==9){ float lampG=step(2.6,v_p.y)*step(length(v_p.xz),6.6); vec3 e=col*(lampG>.5?mix(1.6,3.4,pow(sat(dot(N,V)),1.3)):1.35+.25*ns(p*3.)); o=vec4(e,1.); return; }
  float bump=0.; vec3 bg=vec3(0);
  if(det==1){ bg=ngrad(p*1500.)*.045*FADE(1500.)+ngrad(p*520.)*.018*FADE(520.); col*=1.+.030*ns(p*90.)+.02*ns(p*260.)*FADE(260.); }
- else if(det==4){ float f=2600.; bg=ngrad(p*vec3(f,f*.35,f))*.10*FADE(f)+ngrad(p*420.)*.05*FADE(420.); col*=1.+.05*ns(p*vec3(900.,120.,900.))*FADE(900.); }
- else if(det==6){ bg=ngrad(p*46.)*.030*FADE(46.)+ngrad(p*170.)*.045*FADE(170.)+ngrad(p*620.)*.05*FADE(620.); float q=ns(p*9.)*.5+ns(p*31.)*.3+ns(p*190.)*.2*FADE(190.); col*=1.+.16*q; }
+ else if(det==4){ float f=2600.; bg=ngrad(p*vec3(f,f*.35,f))*.07*FADE(f)+ngrad(p*420.)*.018*FADE(420.); col*=1.+.05*ns(p*vec3(900.,120.,900.))*FADE(900.); }
+ else if(det==6){ bg=ngrad(p*46.)*.030*FADE(46.)+ngrad(p*170.)*.032*FADE(170.)+ngrad(p*620.)*.030*FADE(620.); float q=ns(p*9.)*.5+ns(p*31.)*.3+ns(p*190.)*.2*FADE(190.); col*=1.+.16*q; }
  else if(det==7){ bg=ngrad(p*75.)*.20*FADE(75.)+ngrad(p*260.)*.20*FADE(260.)+ngrad(p*900.)*.10*FADE(900.); float q=ns(p*22.)*.4+ns(p*130.)*.35*FADE(130.)+ns(p*480.)*.3*FADE(480.); col*=1.+.24*q; rough=clamp(rough+.12*q,.2,.95); }
  else if(det==8){ bg=ngrad(p*vec3(160.,40.,160.))*.05*FADE(160.); col*=1.+.10*ns(p*vec3(90.,14.,90.)); }
+ else if(det==14){ float q=ns(p*1.7)*.5+ns(p*6.)*.35+ns(p*19.)*.4*FADE(19.); col*=1.+.28*q; bg=ngrad(p*5.)*.10+ngrad(p*17.)*.16*FADE(17.); }
  else if(det==10){ bg=ngrad(p*700.)*.03*FADE(700.); }
  else if(det==5){ bg=ngrad(p*24.)*.012+ngrad(p*7.)*.018*(1.-metal); // 液面の波紋
    if(u_rig_melt()){ if(N.y>.6){ for(int i=0;i<15;i++){ vec4 l=u_land[i]; if(abs(v_p.y-l.y)>.09)continue; vec2 q=v_p.xz-l.xz; float r=length(q); if(r>.5||r<.012)continue; float a=r*92.-u_time*7.+l.w; float A=.15*exp(-r*8.5)*smoothstep(.02,.055,r); bg.xz+=q/r*A*cos(a); } } } }
- else if(det==3&&dot(T,T)>.5){ float w=ns(p*22.)*.55+ns(p*7.)*.8; vec2 q=(hc.xz-.5)/.38; float fq=max(length(dFdx(q)),length(dFdy(q))); vec3 k=vec3(q,w*.10); float s0=ns(k*vec3(6.,6.,1.)+w*.25), s1=ns(k*vec3(17.,17.,2.3)+w*.4+9.), s2=ns(k*vec3(41.,41.,4.1)+w*.6+31.); bump=s0*.34*sat(1.3-fq*6.)+s1*.42*sat(1.3-fq*17.)+s2*.40*sat(1.3-fq*41.); col*=max(1.+.62*bump,.2); }
+ else if(det==3&&dot(T,T)>.5){ float w=ns(p*22.)*.55+ns(p*7.)*.8; vec2 q=(hc.xz-.5)/.38; float fq=max(length(dFdx(q)),length(dFdy(q))); vec3 k=vec3(q,w*.10); float s0=ns(k*vec3(7.,7.,1.)+w*.25), s1=ns(k*vec3(19.,19.,2.3)+w*.4+9.), s2=ns(k*vec3(52.,52.,4.1)+w*.6+31.), s3=ns(k*vec3(110.,110.,6.)+w*.7+53.); bump=s0*.22*sat(1.3-fq*7.)+s1*.36*sat(1.3-fq*19.)+s2*.46*sat(1.3-fq*52.)+s3*.40*sat(1.3-fq*110.); col*=max(1.+.50*bump,.25); }
  N=normalize(N-(bg-N*dot(bg,N)));
  float gN=length(fwidth(N)); rough=clamp(sqrt(rough*rough+min(gN*gN*.35,.10)),.05,1.); float a=max(rough*rough,.0025);
  float nv=max(dot(N,V),1e-3); float sh=shadow(v_p,normalize(v_n)); vec3 L=k_sundir; float nl=dot(N,L); vec3 H=normalize(L+V); float nh=sat(dot(N,H)),vh=sat(dot(V,H));
- vec3 c=vec3(0); vec3 occ=mix(u_cont,vec3(1),smoothstep(.0,.92,ao)); 
+ vec3 c=vec3(0); vec3 occ=mix(det==1?vec3(.58,.30,.25):u_cont,vec3(1),smoothstep(.0,.92,ao)); 
  if(det==2){ // 眼：くぼんだ虹彩の形の上に、角膜の球を解析的に重ねる
    vec3 q=v_p-u_eyeW; float ax=dot(q,u_gazeW); vec3 Cc=u_eyeW+u_gazeW*u_eyeS.x*.43; float rc=u_eyeS.x*.70; vec3 rd=-V; vec3 oc=u_eye-Cc; float b=dot(oc,rd); float dc=b*b-dot(oc,oc)+rc*rc; float rad=length(q-u_gazeW*ax); vec3 Nc=normalize(q); if(dc>0.){ vec3 h=u_eye+rd*(-b-sqrt(dc)); vec3 hq=h-u_eyeW; if(dot(hq,u_gazeW)>0.&&length(hq)>u_eyeS.x*.995)Nc=normalize(h-Cc); }
    float lid=smoothstep(.15,.85,ao); float hh=(v_p.y-u_eyeW.y)/u_eyeS.y; lid*=1.; vec3 e=(1.-.62*smoothstep(.15,1.0,hh))*G*occ+k_sun*sat(nl*.8+.2)*sh*.8; c=col*e; if(rad<u_eyeS.y){ float gl=pow(sat(dot(normalize(q-u_gazeW*ax+1e-5),-normalize(L-u_gazeW*dot(L,u_gazeW)))),2.)*smoothstep(.35,.9,rad/u_eyeS.y); c+=col*k_sun*gl*.55*sh; }
@@ -81,7 +82,7 @@ void main(){
    vec3 R=normalize(reflect(-V,normalize(N+T*(.1+sft)))); vec3 e=envl(R,.5); float te=dot(T,R); c+=diff*G*occ*1.10+e*(vec3(.03)+pow(diff,vec3(.7))*.16)*sqrt(max(1.-te*te,0.))*smoothstep(.2,.9,ao);
    for(int i=0;i<15;i++){ vec3 l=u_lamps[i]-v_p; float d2=dot(l,l); if(d2>49.)continue; l*=inversesqrt(d2); vec3 h=normalize(l+V); float th=dot(T1,h); c+=u_lampc*pow(max(1.-th*th,0.),40.)*sat(dot(N,l)+.3)/(d2+.3)*pow(diff,vec3(.6))*2.2*ao; }
  } else {
-   vec3 dl=vec3(sat(nl)); vec3 shc=vec3(sh); if(sss>.01){ vec3 w=vec3(.27,.17,.13)*sss; dl=clamp((nl+w)/(1.+w),0.,1.); dl*=dl*.35+.65; shc=mix(shc,pow(vec3(sh),vec3(.86,.97,1.0)),sss); vec3 tr=v_x.x*sss*exp(-vec3(.35,1.5,2.2)*(1.-v_x.x)*2.)*vec3(1.,.42,.28); dl+=tr*sat(dot(-normalize(v_n),L)*.6+.5)*.75; }
+   vec3 dl=vec3(sat(nl)); vec3 shc=vec3(sh); if(sss>.01){ vec3 w=vec3(.24,.17,.14)*sss; dl=clamp((nl+w)/(1.+w),0.,1.); dl*=dl*.35+.65; shc=mix(shc,pow(vec3(sh),vec3(.86,.97,1.0)),sss); vec3 tr=v_x.x*sss*exp(-vec3(.35,1.5,2.2)*(1.-v_x.x)*2.)*vec3(1.,.42,.28); dl+=tr*sat(dot(-normalize(v_n),L)*.6+.5)*(det==1?.22:.75); }
    if(det==12){ float w=sat(nl*.6+.45); vec3 e=k_sun*w*w*.55+mix(k_belt,k_zen,.5)*.75+k_hor_s*sat(-N.y)*.25; c=diff*e*(.55+.45*ao); float fo=1.-exp(-dist/230.); c=mix(c,sky(normalize(-V+vec3(0,.02,0)),0.),fo*.75); o=vec4(c,1.); return; }
    c+=diff*k_sun*dl*shc; c+=diff*G*occ*(sss>.4&&det==1?1.12:1.);
    if(sheen>.01){ float fz=pow(1.-nv,3.); c+=sheen*fz*(G*occ*.55+k_sun*sh*sat(nl+.3)*.35)*mix(vec3(1),pow(col,vec3(.5)),.8); if(dot(T,T)>.5){ vec3 b=normalize(cross(T,N)); float hb=dot(H,b),ht=dot(H,T); float sp=exp(-(ht*ht/(.22*.22)+hb*hb/(.42*.42)))*sat(nl)*sh; c+=k_sun*sp*sheen*pow(col,vec3(.55))*.42; } }
