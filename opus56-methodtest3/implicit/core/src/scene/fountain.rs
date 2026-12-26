@@ -30,7 +30,7 @@ pub fn basin(p: V3) -> f32 {
     let (n, u) = niche(1.33, a, y, 22., 0.172, 0.352, 0.070); let dr = { let v = y - 0.228; let w = 0.036 * (1. - ((v / 0.105).max(0.)).powf(1.2)).max(0.); if v < 0. { (u * u + v * v).sqrt() - 0.036 } else { (u.abs() - w) * 0.9 } };
     if y > 0.13 && y < 0.40 && r > 1.24 { let carve = 0.030 * smooth(0.010, -0.014, n) - 0.030 * smooth(0.008, -0.026, dr) * smooth(0.125, 0.09, y - 0.225); let rim = 0.009 * (-(n - 0.016).powi(2) / 0.00012).exp(); d = (d + carve - rim) * 0.8 }
     d = smin(d, beads(r, a, y, 110., 1.352, 0.404, 0.0235), 0.006);
-    let dir = v3(super::melt::AS.cos(), 0., super::melt::AS.sin()); let q = v3(p.x * dir.x + p.z * dir.z - 1.36, p.y - 0.565, -p.x * dir.z + p.z * dir.x); ssub(d, ell(q, sp(0.), v3(0.24, 0.128, 0.135)), 0.020) }
+    let dir = v3(super::melt::AS.cos(), 0., super::melt::AS.sin()); let q = v3(p.x * dir.x + p.z * dir.z - 1.36, p.y - 0.565, -p.x * dir.z + p.z * dir.x); let u = smax((q.z.abs() - 0.045).max(0.).hypot((0.507 - p.y).max(0.)) - 0.070, 1.02 - (q.x + 1.36), 0.05); ssub(d, u, 0.032) }
 /// 上の2つの器：外側の襞と、丸い花びら縁
 pub fn bowls(p: V3) -> f32 {
     let (r, a) = rev(p); let y = p.y; let (r2, y2) = lip2(r, a, y); let g2 = 0.022 * (flute(a * 12.) - 0.70) * smooth(1.125, 1.17, y2) * smooth(1.42, 1.36, y2) * smooth(0.16, 0.34, r) * smooth(0.012, -0.012, y2 - mid2(r2));
