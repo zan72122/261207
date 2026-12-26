@@ -3,7 +3,8 @@ use crate::{part::*, sdf::*, vec::*}; use std::sync::Arc; use super::figure::PI;
 pub const Y1: f32 = 0.455; pub const Y2: f32 = 1.435; pub const Y3: f32 = 2.075; pub const R1: f32 = 1.27;
 pub const A0: f32 = 0.303; // 姫のフォークの真上に来る注ぎ口の角度（x→z）
 #[inline] fn rev(p: V3) -> (f32, f32) { ((p.x * p.x + p.z * p.z).sqrt(), p.z.atan2(p.x)) }
-fn lobes(a: f32, n: f32) -> f32 { ((a - A0) * n).cos() }
+/// 注ぎ口だけ低い花びら縁（-1..1、+1 が注ぎ口）。山を細くして、液面と縁がほぼ平行に触れ合う範囲を減らす
+fn lobes(a: f32, n: f32) -> f32 { 2. * (0.5 + 0.5 * ((a - A0) * n).cos()).powi(3) - 1. }
 /// 円筒面に彫る縦長の窪み（上下が半円）の2次元距離
 fn niche(r: f32, a: f32, y: f32, n: f32, y0: f32, y1: f32, hw: f32) -> (f32, f32) { let c = (a / (2. * PI) * n).rem_euclid(1.) - 0.5; let u = c * 2. * PI * r / n; let hy = (y1 - y0) * 0.5 - hw; let v = y - (y0 + y1) * 0.5; let e = v.abs() - hy; (if e < 0. { u.abs() - hw } else { u.hypot(e) - hw }, u) }
 /// 器の内側の高さ（液面の底が石を突き抜けないように、少しだけ石に沈める）
@@ -76,8 +77,8 @@ impl Field for Choco {
 }
 pub fn parts() -> Vec<Part> {
     let mut v = vec![]; let st = |p: V3| { let t = 0.5 + 0.5 * fbm(p * 5., 3); let c = cmix(oklch(0.83, 0.034, 72.), oklch(0.75, 0.042, 55.), t); let c = cmix(c, oklch(0.60, 0.048, 40.), 0.35 * smooth(0.10, 0.0, p.y)); cmix(c, oklch(0.62, 0.05, 48.), 0.30 * smooth(0.35, 0.75, fbm(p * v3(9., 2.2, 9.), 2))) };
-    v.push(Part::new("fountain", "fountain_stone", Arc::new(Fun(stone)), v3(-1.56, -0.02, -1.56), v3(1.56, 2.24, 1.56), 0.0082, Box::new(move |p, _| at(st(p), 0.56).det(6))).ne(0.0022).err(0.0009).smooth(1).weights(0.5, 0.8));
+    v.push(Part::new("fountain", "fountain_stone", Arc::new(Fun(stone)), v3(-1.56, -0.02, -1.56), v3(1.56, 2.24, 1.56), 0.0082, Box::new(move |p, _| at(st(p), 0.56).det(6))).ne(0.0022).err(0.0009).smooth(1).weights(0.25, 0.15));
     let mut i = super::kit::Items::default(); i.add(TOP - v3(0.15, 0.16, 0.15), TOP + v3(0.15, 0.18, 0.15), top_berry, |p| { let q = p - TOP; let r = q.x.hypot(q.z); let _ = r; at(cmix(oklch(0.52, 0.205, 26.), oklch(0.66, 0.16, 38.), smooth(-0.06, -0.15, q.y)), 0.2).sss(0.4).det(10) });
     i.add(v3(-0.23, 2.14, -0.23), v3(0.23, 2.27, 0.23), |p| { let (r, a) = rev(p); let mut d = 9f32; for k in 0..2 { let n = 8.; let c = (a / (2. * PI) * n + 0.5 * k as f32).rem_euclid(1.) - 0.5; let u = c * 2. * PI / n * r; let t = r / if k == 0 { 0.205 } else { 0.165 }; let w = 0.036 * (t * PI * 0.93).sin().max(0.).powf(0.7); let y = 2.186 + 0.012 * k as f32 + 0.030 * (t * 2.6).sin() - 0.075 * t * t * t + 0.35 * u.abs() * t; let e = smax((p.y - y).abs() * 0.8 - 0.0062, (u.abs() - w) * 0.8, 0.005).max(r - if k == 0 { 0.205 } else { 0.165 }); d = smin(d, e, 0.006) } d }, |p| { let (r, _) = rev(p); at(cmix(oklch(0.50, 0.12, 138.), oklch(0.66, 0.14, 125.), smooth(0.05, 0.2, r)), 0.42).sss(0.35) });
-    v.push(i.part("fountain", "top_berry", 0.0042).ne(0.0012).err(0.0005).weights(0.8, 1.6)); v
+    v.push(i.part("fountain", "top_berry", 0.0042).ne(0.0012).err(0.0005).weights(0.25, 0.5)); v
 }
