@@ -25,6 +25,7 @@ const POSES={ // 手の位置は体の向きを基準にした座標（前が +z
  twirl:{Lx:.50,Ly:1.20,Lz:.10,Rx:-.50,Ry:1.20,Rz:.10,LNx:0,LNy:-.90,LNz:.25,RNx:0,RNy:-.90,RNz:.25,LFx:.92,LFy:.12,LFz:.30,RFx:-.92,RFy:.12,RFz:.30,Lc:.14,Rc:.14,Le:.2,Re:.2,sp:-.08,smile:1,open:.5,browUp:.6,squint:.3,py:.02},
  touch:{Rx:-.10,Ry:.98,Rz:.55,RNx:.15,RNy:-.35,RNz:.70,RFx:.12,RFy:.10,RFz:.98,Rc:.20,Re:.3,pp:.16,sp:.20,py:-.03,pz:-.03,smile:.7},
  smell:{Lx:.14,Ly:1.0,Lz:.45,Rx:-.14,Ry:1.0,Rz:.45,LNx:-.8,LNy:.35,LNz:.2,RNx:.8,RNy:.35,RNz:.2,LFx:-.1,LFy:.35,LFz:.9,RFx:.1,RFy:.35,RFz:.9,Lc:.3,Rc:.3,pp:.34,sp:.36,py:-.08,pz:-.06,smile:.8,squint:.7},
+ invite:{Rx:-.23,Ry:1.20,Rz:.43,RNx:.10,RNy:.95,RNz:-.05,RFx:-.22,RFy:.26,RFz:.92,Rc:.20,Re:.25,sp:-.02,smile:.95,open:.18,browUp:.45,lk:.9},
  curtsy:{Lx:.42,Ly:.86,Lz:.10,Rx:-.42,Ry:.86,Rz:.10,Lc:.9,Rc:.9,py:-.12,pp:.12,sp:.10,sr:.02,smile:.7,squint:.2},
 };
 class Rig{
@@ -76,8 +77,8 @@ class Rig{
     this.saccT-=dt;if(this.saccT<0){this.saccT=.7+Math.random()*2.2;this.sacc=[(Math.random()-.5)*.09,(Math.random()-.5)*.05];}
     const fwd=[Math.sin(yaw),0,Math.cos(yaw)];const G=this.gaze||v3.add(hp,v3.mad([0,-.03,0],fwd,2.5));this.gz=v3.mix(this.gz,G,this.fr?1:Math.min(1,dt*4.2));this.ez=v3.mix(this.ez,G,this.fr?1:Math.min(1,dt*13));
     const loc=(p,q,R)=>{const d=m3.v(m3.T(R),v3.sub(p,q));return[Math.atan2(d[0],d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))];};
-    const Rc=this.R[id.spine_03];let[ay,ap]=loc(this.gz,hp,ry);const lk=g('lk');ay=clamp(ay,-1.15,1.15)*lk*.86;ap=(ap>.30?.30+(Math.min(ap,1.1)-.30)*.38:Math.max(ap,-.62))*lk*.86;const RH=m3.mul(ry,m3.ypr(ay,-ap+g('hp')+.012*br2,-ay*.10+sh*.015+.012*ww*Math.sin(ph)));const RN=m3.mixN(this.R[id.neck_01],RH,.45);this.R[id.neck_01]=RN;this.P[id.head]=v3.add(this.P[id.neck_01],m3.v(RN,this.off[id.head]));this.R[id.head]=RH;
-    for(const s of'lr'){const i=id['eye_'+s];this.fk(i,m3.I());let[ey,ep]=loc(this.ez,this.P[i],RH);ey=clamp(ey+this.sacc[0]*.6,-.42,.42);ep=clamp(ep+this.sacc[1]*.6,-.34,.34);this.fk(i,m3.ypr(ey,-ep,0));if(s==='l'){this.eyeP=ep;this.PM.look=m3.v(this.R[i],[0,0,1]);}}
+    const Rc=this.R[id.spine_03];let[ay,ap]=loc(this.gz,hp,ry);const lk=g('lk');ay=clamp(ay,-1.15,1.15)*lk*.86;ap=(ap>.30?.30+(Math.min(ap,1.1)-.30)*.38:Math.max(ap*.60,-.36))*lk*.86;this.dn=(this.dn||0)+(clamp(-ap*2.4,0,1)-(this.dn||0))*Math.min(1,dt*6);const RH=m3.mul(ry,m3.ypr(ay,-ap+g('hp')+.012*br2,-ay*.10+sh*.015+.012*ww*Math.sin(ph)));const RN=m3.mixN(this.R[id.neck_01],RH,.45);this.R[id.neck_01]=RN;this.P[id.head]=v3.add(this.P[id.neck_01],m3.v(RN,this.off[id.head]));this.R[id.head]=RH;
+    for(const s of'lr'){const i=id['eye_'+s];this.fk(i,m3.I());let[ey,ep]=loc(this.ez,this.P[i],RH);ey=clamp(ey+this.sacc[0]*.6,-.42,.42);ep=clamp(ep+this.sacc[1]*.6,-.40,.34);this.fk(i,m3.ypr(ey,-ep,0));if(s==='l'){this.eyeP=ep;this.PM.look=m3.v(this.R[i],[0,0,1]);}}
     // 腕
     const toW=q=>v3.add([this.bx,0,this.bz],m3.v(ry,q));for(const s of'lr'){const a=this.arm[s],K=s==='l'?'L':'R',sg=a.sg;const sw_=ww*sp*Math.sin(ph+(s==='l'?Math.PI:0))*(this.carry>.5?.15:1);const amp=(this.act==='walk'||this.act==='idle')?1:.18;
       let q=[g(K+'x'),g(K+'y')+.004*br*(1-ww),g(K+'z')];q[2]+=(sw_*.135+(sw_>0?.02*sw_:0))*amp;q[1]+=(Math.abs(sw_)*.018+Math.max(0,sw_)*.045)*amp;q[0]-=sg*Math.max(0,sw_)*.045*amp;if(this.act==='wave'&&s==='r'){q[0]+=Math.sin(t*7.5)*.050;}
@@ -94,7 +95,7 @@ class Rig{
     this.cloth(dt);this.face_(dt,g);
     const M=this.M;for(let i=0;i<this.n;i++){const R=this.R[i],h=this.B[i].head,p=this.P[i],k=i*12;const tx=p[0]-(R[0]*h[0]+R[3]*h[1]+R[6]*h[2]),ty=p[1]-(R[1]*h[0]+R[4]*h[1]+R[7]*h[2]),tz=p[2]-(R[2]*h[0]+R[5]*h[1]+R[8]*h[2]);M[k]=R[0];M[k+1]=R[3];M[k+2]=R[6];M[k+3]=tx;M[k+4]=R[1];M[k+5]=R[4];M[k+6]=R[7];M[k+7]=ty;M[k+8]=R[2];M[k+9]=R[5];M[k+10]=R[8];M[k+11]=tz;}
     this.PM.setBones(M);this.PM.root=[this.bx,0,this.bz];this.fr=false;}
-  face_(dt,g){this.blinkT-=dt;if(this.blinkT<0){this.blinkT=1.8+Math.random()*3.6;this.blinkV=1;if(Math.random()<.18)this.blinkT=.28;}this.blinkV=Math.max(0,this.blinkV-dt*6.2);const b=Math.sin(Math.PI*Math.min(1,this.blinkV*1.0));const m=this.PM.mw,sq=g('squint'),lid=.12-this.eyeP*.38;m.blinkL=m.blinkR=clamp(Math.max(b,clamp(lid,0,.45))+sq*.30,0,1);m.smile=clamp(g('smile'),0,1.1);m.open=clamp(g('open')*.85,0,1);m.browUp=clamp(g('browUp')+Math.max(0,this.eyeP)*.4,0,1);m.squint=clamp(sq*.6,0,1);m.lookU=clamp(this.eyeP*1.6,0,.6);this.PM.blush=clamp(g('smile')-.3,0,.7);}
+  face_(dt,g){this.blinkT-=dt;if(this.blinkT<0){this.blinkT=1.8+Math.random()*3.6;this.blinkV=1;if(Math.random()<.18)this.blinkT=.28;}this.blinkV=Math.max(0,this.blinkV-dt*6.2);const b=Math.sin(Math.PI*Math.min(1,this.blinkV*1.0));const m=this.PM.mw,sq=g('squint'),lid=.12-this.eyeP*.38;m.blinkL=m.blinkR=clamp(Math.max(b,clamp(lid,0,.45))+sq*.30,0,1);this.joy=Math.max(0,(this.joy||0)-dt);const J=sstep(0,.35,this.joy);this.jo=(this.jo||0)+(J-(this.jo||0))*Math.min(1,dt*8);m.smile=clamp(Math.max(g('smile'),this.jo),0,1.1);m.open=clamp(g('open')*.85,0,1);m.browUp=clamp(Math.max(g('browUp'),this.jo*.5)+Math.max(0,this.eyeP)*.4+(this.dn||0)*.75,0,1);m.squint=clamp(sq*.6,0,1);m.lookU=clamp(this.eyeP*1.6,0,.6);this.PM.blush=clamp(g('smile')-.3,0,.7);}
   // ---- 裾と髪：軽い粒の鎖。形へ戻る力、慣性、脚と縁石と床へのぶつかり ----
   cloth(dt){const sub=2,h=dt/sub,id=this.id;const Rp=this.R[1],Pp=this.P[1],hp=this.B[1].head,ryw=this.R[0];const hang=m3.mixN(Rp,ryw,.80);const anchor=(q,R)=>v3.add(Pp,m3.v(R,v3.sub(q,hp)));
     const caps=[];for(const s of'lr'){const l=this.leg[s];caps.push([this.P[l.t],this.P[l.c],.085],[this.P[l.c],this.P[l.f],.062]);}

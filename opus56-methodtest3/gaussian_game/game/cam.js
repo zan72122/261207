@@ -14,7 +14,7 @@ class Cam{
   pan(dx,dy,H){const s=2*this.cd*Math.tan(this.fov*Math.PI/360)/H;const c=Math.cos(this.yaw),n=Math.sin(this.yaw);this.off[0]-=dx*s*c;this.off[2]+=dx*s*n;this.off[1]+=dy*s;const b=this.base;this.off[0]=clamp(b[0]+this.off[0],-2.2,2.2)-b[0];this.off[1]=clamp(b[1]+this.off[1],.25,3.4)-b[1];this.off[2]=clamp(b[2]+this.off[2],-7.8,5.2)-b[2];this.touch();}
   // ゆっくり誘う動き（触られたら、すぐに譲る）
   guide(o){this.cine={...o,t:0};}
-  update(dt,pr,walking,held){this.idle=held?0:this.idle+dt;const C=this.cine;if(C){C.t+=dt;this.ck=Math.min(1,this.ck+dt*.8);const k=1-Math.exp(-dt*(C.k||1.1)*this.ck);if(C.yaw!==undefined)this.yaw+=wrapA(C.yaw-this.yaw)*k;if(C.pitch!==undefined)this.pitch+=(C.pitch-this.pitch)*k;if(C.dist)this.td+=(C.dist-this.td)*k;if(C.dur&&C.t>C.dur)this.cine=null;}else this.ck=0;
+  update(dt,pr,walking,held){this.idle=held?0:this.idle+dt;const C=this.cine;if(C){C.t+=dt;this.ck=Math.min(1,this.ck+dt*.8);const k=1-Math.exp(-dt*(C.k||1.1)*this.ck);if(C.yaw!==undefined)this.yaw+=wrapA(C.yaw-this.yaw)*k;if(C.pitch!==undefined)this.pitch+=(C.pitch-this.pitch)*k;if(C.dist)this.td+=(C.dist-this.td)*k;if(C.home)for(let i=0;i<3;i++)this.off[i]*=1-k;if(C.dur&&C.t>C.dur)this.cine=null;}else this.ck=0;
     if(!held){this.yaw+=this.vy;this.pitch=clamp(this.pitch+this.vp,-.32,1.25);const f=Math.exp(-dt*5.5);this.vy*=f;this.vp*=f;}
     this.dist+=(this.td-this.dist)*(1-Math.exp(-dt*9));
     if(walking&&this.idle>.5){const f=Math.exp(-dt*1.5);for(let i=0;i<3;i++)this.off[i]*=f;}
