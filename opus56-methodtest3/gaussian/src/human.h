@@ -5,28 +5,28 @@
 inline float ell(V3 p,V3 c,V3 r){V3 q=p-c;float a=len(q/r),b=len(q/(r*r));return b<1e-9f?-min(r.x,min(r.y,r.z)):a*(a-1)/b;}
 inline float cone(V3 p,V3 a,V3 b,float ra,float rb){V3 d=b-a;float t=sat(dot(p-a,d)/dot(d,d));return len(p-a-d*t)-mix(ra,rb,t);}
 inline float br(V3 p,V3 c,V3 s,float a){V3 q=(p-c)/s;float d=dot(q,q);return d>18?0:a*std::exp(-.5f*d);}
-struct Eye{float cx=3.16f,cy=-.05f,cz=6.92f,R=1.34f; float x0=1.62f,y0=-.26f,x1=4.80f,y1=.17f;};
+struct Eye{float cx=3.04f,cy=-.05f,cz=6.72f,R=1.58f; float x0=1.52f,y0=-.24f,x1=4.56f,y1=.17f;};
 const Eye EY;
-inline float lidU(float x){float t=(x-EY.x0)/(EY.x1-EY.x0);if(t<=0||t>=1)return mix(EY.y0,EY.y1,sat(t));float s=std::pow(4*t*(1-t),.60f)*(1+.10f*(.5f-t));return mix(EY.y0,EY.y1,t)+.655f*s;}
-inline float lidL(float x){float t=(x-EY.x0)/(EY.x1-EY.x0);if(t<=0||t>=1)return mix(EY.y0,EY.y1,sat(t));float s=std::pow(4*t*(1-t),.85f)*(1+.22f*(t-.5f));return mix(EY.y0,EY.y1,t)-.45f*s;}
+inline float lidU(float x){float t=(x-EY.x0)/(EY.x1-EY.x0);if(t<=0||t>=1)return mix(EY.y0,EY.y1,sat(t));float s=std::pow(4*t*(1-t),.70f)*(1+.16f*(.5f-t));return mix(EY.y0,EY.y1,t)+.520f*s;}
+inline float lidL(float x){float t=(x-EY.x0)/(EY.x1-EY.x0);if(t<=0||t>=1)return mix(EY.y0,EY.y1,sat(t));float s=std::pow(4*t*(1-t),.85f)*(1+.22f*(t-.5f));return mix(EY.y0,EY.y1,t)-.44f*s;}
 // 口：上唇の山・合わせ目・下唇の縁（x は左右対称、口角はわずかに上がる）
-const float MW=2.28f;
+const float MW=2.12f;
 inline float squash(float y){return y<-1?-1+(y+1)/.925f:y;} // 顔の下半分を詰める（若い女性の比率）
-inline float lipM(float x){float t=x/MW;return -6.56f+.20f*t*t*t*t+.035f*std::cos(t*PI*1.6f)-.02f*0;}
-inline float lipU(float x){float t=min(x/MW,1.f);float b=-5.74f-.13f*gaus(x,.24f)-.03f*sq(x-.45f);return mix(b,-6.37f,std::pow(t,2.3f));}
-inline float lipLo(float x){float t=min(x/MW,1.f);return mix(-7.52f,-6.42f,std::pow(t,2.7f));}
+inline float lipM(float x){float t=x/MW;return -6.56f+.36f*t*t*t*t+.035f*std::cos(t*PI*1.6f)-.02f*0;}
+inline float lipU(float x){float t=min(x/MW,1.f);float b=-5.74f-.13f*gaus(x,.24f)-.03f*sq(x-.45f);return mix(b,-6.29f,std::pow(t,2.3f));}
+inline float lipLo(float x){float t=min(x/MW,1.f);return mix(-7.50f,-6.34f,std::pow(t,2.7f));}
 inline V3 NECKL{0,-17.f,-3.4f}; // 首の付け根（頭の局所座標）。姿勢から決める
 inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.0f;float ax=std::fabs(p.x);V3 q(ax,p.y,p.z);
- float d=ell(q,{0,3.3f,-.7f},{7.15f,7.75f,8.9f});
- d=smin(d,ell(q,{0,2.6f,2.3f},{6.45f,6.3f,6.75f}),1.6f);
- d=smin(d,ell(q,{0,-3.4f,3.3f},{5.42f,6.6f,5.95f}),1.8f);
- d=smin(d,cone(q,{3.75f,-5.0f,1.0f},{.95f,-9.70f,6.6f},1.15f,1.10f),2.2f);
- d=smin(d,ell(q,{0,-9.55f,6.95f},{1.35f,1.22f,1.62f}),2.1f);
+ float d=ell(q,{0,3.3f,-.7f},{7.0f,7.75f,8.9f});
+ d=smin(d,ell(q,{0,2.6f,2.3f},{6.15f,6.3f,6.75f}),1.6f);
+ d=smin(d,ell(q,{0,-2.7f,3.1f},{5.78f,7.3f,6.05f}),1.8f);
+ d=smin(d,cone(q,{3.70f,-4.7f,1.0f},{.80f,-9.62f,6.7f},1.10f,.95f),2.3f);
+ d=smin(d,ell(q,{0,-9.50f,6.70f},{1.30f,1.18f,1.60f}),2.4f);
  // 大きな面
- d-=br(q,{4.95f,-1.75f,6.1f},{1.5f,.95f,1.7f},.34f);     // 頬骨
- d-=br(q,{3.55f,-3.75f,8.1f},{1.35f,1.15f,1.3f},.34f);    // 頬の丸み
- d+=br(q,{5.0f,-5.6f,5.6f},{1.4f,1.6f,1.9f},.22f);       // 頬の下のくぼみ
- d+=br(q,{6.7f,2.2f,5.2f},{1.1f,1.8f,2.0f},.16f);         // こめかみ
+ d-=br(q,{4.95f,-1.75f,6.1f},{1.5f,1.25f,1.9f},.22f);     // 頬骨
+ d-=br(q,{3.30f,-3.45f,8.2f},{1.45f,1.25f,1.4f},.26f);    // 頬の丸み
+ d+=br(q,{4.6f,-6.5f,5.4f},{1.5f,1.6f,2.0f},.04f);       // 頬の下のくぼみ
+ d+=br(q,{6.7f,2.2f,5.2f},{1.1f,1.8f,2.0f},.04f);         // こめかみ
  d+=br(q,{3.10f,.62f,9.0f},{1.50f,.75f,1.5f},.56f);        // 眼窩
  d+=br(q,{1.50f,.25f,9.2f},{.50f,.70f,.9f},.36f);         // 目頭の奥
  d-=br(q,{2.7f,1.95f,8.7f},{1.7f,.60f,1.0f},.09f);        // 眉の丘
@@ -35,13 +35,13 @@ inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.0f;float ax=std::fabs(p
  d+=br(q,{0,.75f,9.2f},{.8f,.8f,1.0f},.10f);               // 鼻の付け根
  d-=br(q,{2.75f,-8.3f,6.9f},{1.1f,1.1f,1.2f},.16f);       // 顎の横をつなぐ
  // 鼻
- float n=cone(q,{0,.95f,8.28f},{0,-3.05f,10.36f},.44f,.46f);
+ float n=cone(q,{0,.95f,8.30f},{0,-2.80f,10.26f},.40f,.40f);
  d=smin(d,n,1.25f);
- d=smin(d,ell(q,{0,-3.40f,10.40f},{.74f,.66f,.72f}),.70f);
- d=smin(d,ell(q,{.86f,-3.86f,9.42f},{.40f,.52f,.80f}),.80f);
- d=smin(d,cone(q,{0,-3.92f,10.42f},{0,-4.60f,9.50f},.30f,.40f),.45f);
- d=smax(d,-ell(V3(q.x-.10f*(q.z-10.2f),q.y+.12f*(q.z-10.2f),q.z),{.42f,-4.62f,9.85f},{.19f,.26f,.40f}),.18f); // 鼻孔
- d+=br(q,{1.52f,-3.95f,9.45f},{.20f,.42f,.45f},.10f);     // 小鼻の溝
+ d=smin(d,ell(q,{0,-3.08f,10.34f},{.66f,.58f,.64f}),.75f);
+ d=smin(d,ell(q,{.76f,-3.50f,9.50f},{.42f,.46f,.80f}),.95f);
+ d=smin(d,cone(q,{0,-3.62f,10.36f},{0,-4.42f,9.50f},.27f,.36f),.40f);
+ d=smax(d,-ell(V3(q.x-.10f*(q.z-10.2f),q.y+.12f*(q.z-10.2f),q.z),{.44f,-4.22f,9.82f},{.20f,.34f,.38f}),.13f); // 鼻孔
+ d+=br(q,{1.46f,-3.62f,9.40f},{.22f,.40f,.45f},.07f);     // 小鼻の溝
  // 人中・唇
  d+=br(q,{0,-5.32f,10.2f},{.17f,.36f,.7f},.10f); d-=br(q,{.36f,-5.40f,10.2f},{.12f,.36f,.7f},.045f);
  {float x=ax,ym=lipM(x),yu=lipU(x),yl=lipLo(x);float t=sat(x/MW);float fall=1-t*t*t;if(p.z>6&&p.y>-9&&p.y<-4.5f&&x<3.4f){
@@ -56,12 +56,12 @@ inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.0f;float ax=std::fabs(p
  // 首
  d=smin(d,cone(V3(p.x,p.y,p.z),{0,-6.5f,-1.2f},NECKL,4.45f,4.75f),1.3f);
  // 耳：髪の下に少しだけのぞく
- {V3 e=q-V3(6.55f,-1.5f,-.3f);V3 a(e.x*.97f+e.z*.24f,e.y-.12f*e.z,-e.x*.24f+e.z*.97f);float o=ell(a,V3(0,0,-.35f),{.42f,2.75f,1.45f});o=max(o,-ell(a,V3(.62f,.15f,-.25f),{.42f,1.95f,.85f}));o=smin(o,ell(a,V3(.18f,-2.35f,.25f),{.42f,.75f,.62f}),.4f);d=smin(d,o,.35f);}
+ {V3 e=q-V3(6.55f,-1.5f,-.3f);V3 a(e.x*.97f+e.z*.24f,e.y-.12f*e.z,-e.x*.24f+e.z*.97f);float o=ell(a,V3(0,0,-.35f),{.36f,2.30f,1.25f});o=max(o,-ell(a,V3(.62f,.15f,-.25f),{.36f,1.62f,.72f}));o=smin(o,ell(a,V3(.14f,-2.0f,.22f),{.36f,.60f,.50f}),.4f);d=smin(d,o,.35f);}
  // まぶた：眼球より一回り大きい球の殻を、アーモンド形に開く
  {V3 c(EY.cx,EY.cy,EY.cz);float r=len(q-c);float lid=r-(EY.R+.135f);d=smin(d,lid,.55f);
   if(p.z>EY.cz-.3f&&ax>1.0f&&ax<5.6f){float yu=lidU(ax),yl=lidL(ax);
    d+=.085f*std::exp(-.5f*sq((p.y-yu-.36f-.05f*sat((ax-2.2f)/2))/.065f))*sstep(1.7f,2.3f,ax)*(1-sstep(4.7f,5.3f,ax)); // 二重の線
-   d-=.045f*std::exp(-.5f*sq((p.y-yl+.20f)/.13f))*sstep(1.9f,2.7f,ax)*(1-sstep(4.1f,4.8f,ax)); // 涙袋
+   d-=.022f*std::exp(-.5f*sq((p.y-yl+.20f)/.13f))*sstep(1.9f,2.7f,ax)*(1-sstep(4.1f,4.8f,ax)); // 涙袋
    float a=max(p.y-yu,yl-p.y);a=max(a,max(EY.x0-ax,ax-EY.x1));d=smax(d,-a*.92f,.085f);}}
  return d;}
 struct Pose{V3 hc{.0f,1.578f,.012f};M3 hr;V3 toW(V3 l)const{return hc+hr*(l*.01f);}V3 toL(V3 w)const{V3 d=(w-hc)*100.f;return{dot(d,hr.x),dot(d,hr.y),dot(d,hr.z)};}};
@@ -84,10 +84,10 @@ inline float handSDF(V3 p,const vector<Finger>&F){ // cm・手の局所座標
  const Finger&t=F[4];float h=1e9f;for(int k=0;k<3;k++)h=smin(h,cone(p,t.j[k],t.j[k+1],t.r[k],t.r[k+1]),.2f);return smin(d,h,.75f);}
 const Arm AR=armR(),AL=armL();const vector<Finger> FR=fingers(false),FL=fingers(true);const float HS=.0089f;
 inline V3 toHand(const Arm&A,V3 w){V3 d=(w-A.W)/HS;return{dot(d,A.H.x),dot(d,A.H.y),dot(d,A.H.z)};} inline V3 fromHand(const Arm&A,V3 l){return A.W+A.H*(l*HS);}
-inline float armSDF(V3 p,const Arm&A,const vector<Finger>&F){float d=cone(p,A.S,A.E,.0400f,.0300f);V3 m=mix(A.E,A.W,.28f);d=smin(d,cone(p,A.E,m,.0300f,.0330f),.03f);d=smin(d,cone(p,m,A.W,.0325f,.0205f),.03f);if(len(p-A.W)<.24f)d=smin(d,handSDF(toHand(A,p),F)*HS,.018f);return d;}
+inline float armSDF(V3 p,const Arm&A,const vector<Finger>&F){float d=cone(p,A.S,A.E,.0400f,.0300f);V3 m=mix(A.E,A.W,.28f);d=smin(d,cone(p,A.E,m,.0290f,.0305f),.04f);d=smin(d,cone(p,m,A.W,.0305f,.0205f),.03f);if(len(p-A.W)<.24f)d=smin(d,handSDF(toHand(A,p),F)*HS,.018f);return d;}
 inline float torsoSDF(V3 p){V3 q(std::fabs(p.x),p.y,p.z);float d=ell(q,{0,1.215f,-.012f},{.121f,.175f,.086f});
  d=smin(d,cone(q,{0,1.355f,-.018f},{.112f,1.366f,-.018f},.064f,.044f),.06f);d=smin(d,cone(q,{.022f,1.452f,-.040f},{.128f,1.388f,-.022f},.034f,.030f),.045f);
  d=smin(d,ell(q,{0,1.055f,-.004f},{.104f,.15f,.077f}),.05f);d=smin(d,ell(q,{0,.92f,-.012f},{.156f,.14f,.112f}),.06f);
  d=smin(d,ell(q,{.058f,1.238f,.040f},{.060f,.068f,.048f}),.050f);
- d=smin(d,cone(q,{.018f,1.402f,.036f},{.135f,1.400f,.008f},.0045f,.0060f),.026f);d+=br(q,{0,1.412f,.046f},{.013f,.014f,.02f},.009f);d+=br(q,{.075f,1.425f,.020f},{.035f,.010f,.02f},.008f);return d;}
+ d=smin(d,cone(q,{.020f,1.400f,.032f},{.130f,1.414f,.000f},.0002f,.0030f),.030f);d+=br(q,{0,1.412f,.046f},{.013f,.014f,.02f},.009f);d+=br(q,{.075f,1.425f,.020f},{.035f,.012f,.02f},.003f);return d;}
 inline float bodySDF(V3 p,const Pose&P){float d=torsoSDF(p);d=smin(d,armSDF(p,p.x<0?AR:AL,p.x<0?FR:FL),.030f);if(p.y>1.36f)d=smin(d,cone(p,P.toW({0,-6.5f,-1.2f}),NECKW,.0445f,.0475f),.036f);return d;}

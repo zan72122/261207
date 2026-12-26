@@ -8,4 +8,4 @@ inline V3 skyRad(V3 d){float up=d.y;float s=max(dot(d,SUN),0.f);V3 zen=oklch(.70
  V3 r=mix(c*1.05f,cw*1.35f,cl*.85f);r+=oklch(.95f,.07f,78)*(std::pow(s,8.f)*.9f+std::pow(s,90.f)*5.f);
  if(up<0){V3 g=mix(oklch(.60f,.085f,132),oklch(.42f,.07f,140),sat(-up*2))*.55f;r=mix(r,g,sstep(0,-.06f,up));}
  return r;}
-const V3 SUNC=oklch(.93f,.075f,74)*2.9f; // 濡れたガラスで和らいだ日差し（鍵：充填 ≒ 3.5：1）
+const V3 SUNC=oklch(.93f,.075f,74)*3.3f; // 濡れたガラスで和らいだ日差し（鍵：充填 ≒ 3.5：1）
