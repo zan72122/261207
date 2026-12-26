@@ -61,7 +61,7 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
  buildFar(false);vector<V3> skyB(128*128);{
   #pragma omp parallel for schedule(dynamic,2)
   for(int y=0;y<128;y++)for(int x=0;x<128;x++){Rng r(y*128+x+77);V3 s(0);for(int k=0;k<8;k++){V3 d=nrm(farDir(clampf((x+.5f-1)/126.f,0,1),clampf((y+.5f-1)/126.f,0,1))+V3(r.n(),r.n(),r.n())*.008f);float t;int h=closest(V3(0,1.35f,.8f)+d*4.2f,d,.01f,t,r,60);s+=h<0?skyRad(d):gs[h].a*(V3(.45f)+SUNC*(.45f*std::fabs(dot(getR(gs[h]).z,SUN))));}skyB[y*128+x]=s/8.f;}}
- auto hero=[&](const G&g){return g.p.x*g.p.x+g.p.z*g.p.z<.72f*.72f&&g.p.y<1.95f&&g.p.y>.012f;};auto mul=[&](const G&g){return !hero(g)?1.f:g.mat==SKIN?4.f:g.mat==FIBER?1.f:g.trans>0?1.5f:3.f;};
+ auto hero=[&](const G&){return false;}; /* 姫は場面に焼き込まない（動くので、光は下の「光の格子」から受ける） */auto mul=[&](const G&g){return !hero(g)?1.f:g.mat==SKIN?4.f:g.mat==FIBER?1.f:g.trans>0?1.5f:3.f;};
  auto isDyn=[&](const G&g){return g.mat==SHAFT||g.mat==EMIT;};
  auto tmin=[&](const G&g){return g.mat==FIBER?.0045f:g.mat==GLOSS&&(g.fl&F_NOSHADOW)?.0035f:((g.fl&F_LOD)?2.0f:1.3f)*max(g.s.x,g.s.y);};
  #pragma omp parallel for schedule(dynamic,2048)
@@ -123,30 +123,15 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
    #pragma omp parallel for schedule(dynamic,2)
    for(int y=0;y<128;y++)for(int x=0;x<128;x++){if(l==0){env[y*128+x]=base[y*128+x];continue;}V3 d=dir(UV(x),UV(y));V3 s(0);float w=0;int st=l<2?1:(l<3?2:3);for(int b=0;b<128;b+=st)for(int a=0;a<128;a+=st){V3 e=dir(UV(a),UV(b));float c=dot(d,e);if(c<0)continue;float v=std::exp((c-1)/(rg[l]*rg[l]));if(v<1e-4f)continue;s+=base[b*128+a]*v;w+=v;}env[l*16384+y*128+x]=s/w;}}}
  printf("環境図 %.1fs\n",now()-t0);t0=now();
- // 量子化：モートン順・256 個ごとの箱で位置 16bit
- Box B;for(auto&g:gs)B.add(g.p);vector<std::pair<uint64_t,int>> mo(N);auto sp=[](uint64_t v){v&=0x1fffff;v=(v|v<<32)&0x1f00000000ffffull;v=(v|v<<16)&0x1f0000ff0000ffull;v=(v|v<<8)&0x100f00f00f00f00full;v=(v|v<<4)&0x10c30c30c30c30c3ull;v=(v|v<<2)&0x1249249249249249ull;return v;};
- float ex=max(B.hi.x-B.lo.x,max(B.hi.y-B.lo.y,B.hi.z-B.lo.z));for(size_t i=0;i<N;i++){V3 q=(gs[i].p-B.lo)*(2097151.f/ex);mo[i]={sp((uint64_t)q.x)|sp((uint64_t)q.y)<<1|sp((uint64_t)q.z)<<2,(int)i};}std::sort(mo.begin(),mo.end());
- // 細い鉄の桟だけに印（揺れの組 7）を付ける。描画器はこの印のあるものだけ厚みに上限を置く
- auto thin=[&](const G&g){auto&f=fs[g.part];return f.find("iron")!=string::npos||f.find("arch")!=string::npos;};
- auto isPin=[&](const G&g){return g.mat==DROP||g.mat==GLASS||g.mat==SHAFT||g.mat==CORNEA||g.mat==EMIT||g.mat==WET||(g.mat!=SKIN&&fs[g.part].find("face")!=string::npos)||(g.mat!=FIBER&&g.mat!=MATTE&&fs[g.part].find("hair")!=string::npos);};
- auto write=[&](const string&out,vector<std::pair<uint64_t,int>> mo,float keep){
- if(keep<1){size_t k=0,l=0;for(auto&m:mo){bool pin=isPin(gs[m.second]);if(!pin){int c=l++&255,r=0;for(int b=0;b<8;b++)if(c>>b&1)r|=128>>b;if(r>=keep*256)continue;}mo[k++]=m;}mo.resize(k);}
- const size_t N=mo.size();
- uint32_t nc=(N+255)/256;vector<float> box(nc*6);enum{PX,PY,PZ,LXY,LZ,Q0,Q1,Q2,S0,S1,S2,TU,A0,A1,A2,MT,SP,RO,SW,NS};vector<vector<uint8_t>> ch(NS,vector<uint8_t>(N));vector<uint8_t> cb;size_t mir=0;
- // 色 23bit：最大成分の対数 9bit＋どの成分か 2bit＋残り2成分の比（平方根）6bit×2。端数は乱数で散らして縞を防ぐ
- auto col23=[&](V3 c,Rng&r){float m=max(c.x,max(c.y,c.z));if(!(m>2e-4f))return 0u;int k=c.x>=c.y&&c.x>=c.z?0:c.y>=c.z?1:2;float u=c[(k+1)%3]/m,v=c[(k+2)%3]/m;auto q=[&](float x,int n){return (uint32_t)clampf(std::floor(x*n+r.f()),0,n);};uint32_t e=q((std::log2(m)+12.3f)/17.f,511);return e|uint32_t(k)<<9|q(std::sqrt(max(u,0.f)),63)<<11|q(std::sqrt(max(v,0.f)),63)<<17;};
- for(uint32_t c=0;c<nc;c++){Box b;size_t e=min<size_t>(N,(c+1)*256ull);for(size_t i=c*256ull;i<e;i++)b.add(gs[mo[i].second].p);for(int a=0;a<3;a++){box[c*6+a]=b.lo[a];box[c*6+3+a]=max(b.hi[a]-b.lo[a],1e-9f);}
-  for(size_t i=c*256ull;i<e;i++){int id=mo[i].second;auto&g=gs[id];Rng r(id*13+7);uint32_t v[3];for(int a=0;a<3;a++)v[a]=uint32_t(clampf((g.p[a]-box[c*6+a])/box[c*6+3+a],0,1)*4095+.5f);ch[PX][i]=v[0]>>4;ch[PY][i]=v[1]>>4;ch[PZ][i]=v[2]>>4;ch[LXY][i]=(v[0]&15)|(v[1]&15)<<4;
-   int m=0;for(int a=1;a<4;a++)if(std::fabs(g.q[a])>std::fabs(g.q[m]))m=a;float sg=g.q[m]<0?-1:1;uint32_t Q=m;int k=0;for(int a=0;a<4;a++)if(a!=m){int w=int((g.q[a]*sg/0.70710678f*.5f+.5f)*127+.5f);Q|=uint32_t(std::clamp(w,0,127))<<(2+7*k++);}bool mr=(g.fl&F_MIRROR)&&g.p.y>0;mir+=mr;if(mr)Q|=1u<<23;for(int a=0;a<3;a++)ch[Q0+a][i]=Q>>(8*a);
-   V3 S=g.s;if(keep<1&&!isPin(g)){if(g.mat==FIBER){S.y/=keep;S.z/=keep;}else{S.x/=std::sqrt(keep);S.y/=std::sqrt(keep);}}
-   for(int a=0;a<3;a++)ch[S0+a][i]=int(clampf((std::log(max(S[a],1e-6f))+11.5f)*255/13.f+.5f,0,255));ch[TU][i]=int(clampf((std::log(max(g.tau,1e-4f))+6)*255/9.2f+.5f,0,255));
-   uint32_t A=col23(Lo[id],r);V3 d=LoB[id]-Lo[id];bool two=g.mat!=FIBER&&max(std::fabs(d.x),max(std::fabs(d.y),std::fabs(d.z)))>.04f*max(Lo[id].x,max(Lo[id].y,Lo[id].z));if(two){A|=1u<<23;uint32_t B=col23(LoB[id],r);for(int a=0;a<3;a++)cb.push_back(B>>(8*a));}for(int a=0;a<3;a++)ch[A0+a][i]=A>>(8*a);
-   float sv=dot(Sf[id],V3(.333f));float so=g.mat==WET||g.mat==DROP||g.mat==CORNEA?1:sstep(0.f,.55f,occ[id]);int mt=g.mat==SKIN?GLOSS:g.mat==EMIT?MATTE:g.mat;
-   bool pin=isPin(g);
-   ch[MT][i]=(mt&7)|(pin?0:8)|int(sat(sv)*15+.5f)<<4;ch[SP][i]=int(sat(g.spec*so)*63+.5f)*4;ch[RO][i]=int(sat(g.rough)*31+.5f)*8;ch[SW][i]=thin(g)&&g.sway==0?7<<5:g.sway;ch[LZ][i]=v[2]&15;}}
- {vector<uint8_t> z((N+1)/2);for(size_t i=0;i<N;i++)z[i/2]|=ch[LZ][i]<<(4*(i&1));ch[LZ]=z;}
- FILE*f=fopen(out.c_str(),"wb");uint32_t hd[16]={0x32505347u,(uint32_t)N,nc,(uint32_t)(cb.size()/3)};float*hf=(float*)hd;for(int a=0;a<3;a++){hf[4+a]=SUN[a];hf[7+a]=SUNC[a];}fwrite(hd,64,1,f);vector<uint32_t> ev(env.size());for(size_t i=0;i<env.size();i++)ev[i]=e5(env[i]);fwrite(ev.data(),4,ev.size(),f);fwrite(box.data(),4,box.size(),f);
- for(auto&c:ch)fwrite(c.data(),1,c.size(),f);fwrite(cb.data(),1,cb.size(),f);long fsz=ftell(f);fclose(f);
- printf("書き出し %s  %zu 個（鏡像候補 %zu・両面色 %zu）  %.1f MB  %.1fs\n",out.c_str(),N,mir,cb.size()/3,fsz/1e6,now()-t0);};
- write(out,mo,1);if(liteOut.size())write(liteOut,mo,liteF);
+ // 書き出し：焼き上がったガウス（間引きと梱包は prep.cpp）
+ {FILE*f=fopen(out.c_str(),"wb");uint64_t n=N;fwrite(&n,8,1,f);uint32_t np=fs.size();fwrite(&np,4,1,f);for(auto&x:fs){char b[32]={};snprintf(b,32,"%s",x.c_str());fwrite(b,32,1,f);}fwrite(gs.data(),sizeof(G),N,f);
+  for(size_t i=0;i<N;i++){Lo[i].x=max(Lo[i].x,0.f);}fwrite(Lo.data(),12,N,f);fwrite(LoB.data(),12,N,f);fwrite(Sf.data(),12,N,f);fwrite(Ef.data(),12,N,f);fwrite(occ.data(),4,N,f);fclose(f);}
+ {vector<uint32_t> ev(env.size());for(size_t i=0;i<env.size();i++)ev[i]=e5(env[i]);FILE*f=fopen((out+".env").c_str(),"wb");fwrite(ev.data(),4,ev.size(),f);fclose(f);}
+ // 光の格子：通路の空間の各点で、日差しの届き方（葉を通った色つき）と、全方向の明るさを一次の球面調和で測る。動く姫と蝶はこれで照らす
+ {const int NX=11,NY=8,NZ=50;const V3 lo(-1.6f,.06f,-7.6f),hi(1.6f,2.3f,5.6f);vector<float> pb(size_t(NX)*NY*NZ*15);
+  #pragma omp parallel for schedule(dynamic,8) collapse(2)
+  for(int k=0;k<NZ;k++)for(int j=0;j<NY;j++)for(int i=0;i<NX;i++){V3 p=lo+(hi-lo)*V3(i/(NX-1.f),j/(NY-1.f),k/(NZ-1.f));Rng r(k*7919+j*131+i+1);V3 sv(0);const int ns=40;for(int q=0;q<ns;q++){float a=r.f()*TAU,b=std::sqrt(r.f())*.02f;V3 o=p+V3(r.n(),r.n(),r.n())*.03f;sv+=shadow(o,nrm(onb(SUN,std::cos(a)*b,std::sin(a)*b,1)),.01f);}sv=sv/float(ns);
+   V3 a0(0),a1[3];const int nd=220;uint32_t s1=r.next(),s2=r.next();for(int q=0;q<nd;q++){float a=TAU*vdc(q,s1),z=1-2*(q+(s2>>8)/16777216.f)/nd,w=std::sqrt(max(0.f,1-z*z));V3 d(w*std::cos(a),z,w*std::sin(a));float tb;int h=closest(p+d*.02f,d,.01f,tb,r);V3 L;if(h<0)L=farL(d)*.60f;else{M3 Q=getR(gs[h]);L=dot(Q.z,d)<0?Lo[h]:LoB[h];}float m=max(L.x,max(L.y,L.z));if(m>4)L=L*(4/m);a0+=L;for(int c=0;c<3;c++)a1[c]+=L*d[c];}
+   float*o=&pb[(size_t(k)*NY*NX+j*NX+i)*15];auto w3=[&](int at,V3 v){o[at]=v.x;o[at+1]=v.y;o[at+2]=v.z;};w3(0,sv);w3(3,a0/float(nd));for(int c=0;c<3;c++)w3(6+3*c,a1[c]/float(nd));}
+  FILE*f=fopen((out+".probe").c_str(),"wb");int hd[3]={NX,NY,NZ};fwrite(hd,4,3,f);fwrite(&lo,12,1,f);fwrite(&hi,12,1,f);fwrite(pb.data(),4,pb.size(),f);fclose(f);printf("光の格子 %dx%dx%d  %.1fs\n",NX,NY,NZ,now()-t0);}
 }

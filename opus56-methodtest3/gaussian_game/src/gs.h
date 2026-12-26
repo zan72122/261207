@@ -10,6 +10,7 @@
 #include <functional>
 #include <algorithm>
 #include <unordered_map>
+#include <map>
 #include <omp.h>
 using std::vector; using std::string; using std::min; using std::max;
 constexpr float PI=3.14159265358979f, TAU=6.28318530717959f;
@@ -50,7 +51,7 @@ inline LCH lmix(LCH a,LCH b,float t){float k=PI/180,x=mix(a.C*std::cos(a.h*k),b.
 enum Mat:uint8_t{MATTE=0,GLOSS=1,FIBER=2,WET=3,DROP=4,GLASS=5,SHAFT=6,CORNEA=7,SKIN=8,EMIT=9};
 enum Sway:uint8_t{SW_NONE=0,SW_LEAF=1,SW_HAIR=2,SW_DRESS=3,SW_BREATH=4,SW_FALL=5,SW_RING=6};
 enum Fl:uint8_t{F_MIRROR=1,F_NOSHADOW=2,F_NOAO=4,F_LOD=8};
-struct G{V3 p,s;float q[4];V3 a,b;float tau=6,trans=0,spec=0,rough=.5f;uint8_t mat=0,sway=0,fl=F_MIRROR,part=0;float ao=1; };
+struct G{V3 p,s;float q[4];V3 a,b;float tau=6,trans=0,spec=0,rough=.5f;uint8_t mat=0,sway=0,fl=F_MIRROR,part=0;float ao=1;uint16_t obj=0;float ph=0; }; // obj: 動く単位の番号、ph: その中での開く順番 0..1
 inline void setQ(G&g,V3 x,V3 y,V3 z){float m00=x.x,m10=x.y,m20=x.z,m01=y.x,m11=y.y,m21=y.z,m02=z.x,m12=z.y,m22=z.z,t=m00+m11+m22,X,Y,Z,W;
  if(t>0){float s=std::sqrt(t+1)*2;W=.25f*s;X=(m21-m12)/s;Y=(m02-m20)/s;Z=(m10-m01)/s;}else if(m00>m11&&m00>m22){float s=std::sqrt(1+m00-m11-m22)*2;W=(m21-m12)/s;X=.25f*s;Y=(m01+m10)/s;Z=(m02+m20)/s;}
  else if(m11>m22){float s=std::sqrt(1+m11-m00-m22)*2;W=(m02-m20)/s;X=(m01+m10)/s;Y=.25f*s;Z=(m12+m21)/s;}else{float s=std::sqrt(1+m22-m00-m11)*2;W=(m10-m01)/s;X=(m02+m20)/s;Y=(m12+m21)/s;Z=.25f*s;}
