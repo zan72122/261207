@@ -5,7 +5,7 @@
 //!  4. 四面体ごとに 81 通り（−/0/＋の 3^4）の表を引いて三角形を出す
 use crate::sdf::Field; use crate::vec::*; use std::collections::HashMap;
 #[cfg(feature = "native")] use rayon::prelude::*;
-pub const B: i32 = 8; const N3: usize = 512; const NONE: u32 = u32::MAX;
+pub const B: i32 = if cfg!(feature = "native") { 8 } else { 4 }; const N3: usize = (B * B * B) as usize; const M3: usize = ((B + 1) * (B + 1) * (B + 1)) as usize; const NONE: u32 = u32::MAX;
 #[derive(Default, Clone)] pub struct Mesh { pub pos: Vec<V3>, pub nrm: Vec<V3>, pub idx: Vec<u32> }
 #[derive(Default, Clone, Copy, Debug)] pub struct Stats { pub blocks: usize, pub evals: usize, pub tris: usize, pub verts: usize, pub t_find: f64, pub t_eval: f64, pub t_tet: f64, pub t_refine: f64, pub t_simpl: f64, pub tris_final: usize, pub verts_final: usize }
 #[inline(always)] fn li(i: i32, j: i32, k: i32) -> usize { (i + B * (j + B * k)) as usize }
@@ -61,16 +61,17 @@ pub fn extract(f: &dyn Field, lo: V3, hi: V3, h: f32, lip: f32, st: &mut Stats) 
     let cs: Vec<[i32; 3]> = lists.into_iter().flatten().collect();
     let map: HashMap<[i32; 3], u32> = cs.iter().enumerate().map(|(i, c)| (*c, i as u32)).collect();
     let blk: Vec<Blk> = pmap!(cs.len(), |b: usize| { let c = cs[b]; let mut nb = [NONE; 27]; for k in 0..3 { for j in 0..3 { for i in 0..3 { if let Some(&q) = map.get(&[c[0] + i - 1, c[1] + j - 1, c[2] + k - 1]) { nb[(i + 3 * j + 9 * k) as usize] = q } } } } Blk { c, nb } });
-    let nb = blk.len(); st.blocks = nb; st.evals = nb * 1024; let t1 = now(); st.t_find = t1 - t0;
+    let nb = blk.len(); st.blocks = nb; st.evals = nb * 2 * N3; let t1 = now(); st.t_find = t1 - t0;
     // --- 評価 ---
     let bp = |b: usize| lo + v3((blk[b].c[0] * B) as f32, (blk[b].c[1] * B) as f32, (blk[b].c[2] * B) as f32) * h;
-    let val: Vec<Vec<f32>> = pmap!(nb, |b: usize| { let o = bp(b); let g = f.cull(o + sp(4. * h), 4. * h * 1.7321 + 0.6 * h); let q: &dyn Field = match &g { Some(x) => &**x, None => f };
-        let mut v = vec![0f32; 1024]; for ty in 0..2 { let s = if ty == 1 { 0.5 * h } else { 0. }; for k in 0..B { for j in 0..B { for i in 0..B { let mut d = q.d(o + v3(i as f32 * h + s, j as f32 * h + s, k as f32 * h + s)); if d == 0. { d = 1e-9 } v[ty * N3 + li(i, j, k)] = d } } } } v });
+    let val: Vec<Vec<f32>> = pmap!(nb, |b: usize| { let o = bp(b); let g = f.cull(o + sp(B as f32 * 0.5 * h), B as f32 * 0.5 * h * 1.7321 + 0.6 * h); let q: &dyn Field = match &g { Some(x) => &**x, None => f };
+        let mut v = vec![0f32; 2 * N3]; for ty in 0..2 { let s = if ty == 1 { 0.5 * h } else { 0. }; for k in 0..B { for j in 0..B { for i in 0..B { let mut d = q.d(o + v3(i as f32 * h + s, j as f32 * h + s, k as f32 * h + s)); if d == 0. { d = 1e-9 } v[ty * N3 + li(i, j, k)] = d } } } } v });
     let t2 = now(); st.t_eval = t2 - t1;
     let get = |b: usize, ty: usize, i: i32, j: i32, k: i32| -> f32 { let (q, l) = at(&blk[b].nb, i, j, k); if q == NONE { f32::NAN } else { val[q as usize][ty * N3 + l] } };
+    let far: Vec<bool> = pmap!(nb, |b: usize| val[b].iter().fold(f32::MAX, |m, x| m.min(x.abs())) > 1.7 * h * lip); let cutoff = 3.0 * h * lip;
     // --- 吸着 ---
     const AX: [[i32; 3]; 3] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    let snap: Vec<Vec<(u16, V3)>> = pmap!(nb, |b: usize| { let mut out = vec![]; let v = &val[b]; let o = bp(b);
+    let snap: Vec<Vec<(u16, V3)>> = pmap!(nb, |b: usize| { let mut out = vec![]; if far[b] { return out } let v = &val[b]; let o = bp(b);
         for ty in 0..2usize { let s = ty as f32 * 0.5; for k in 0..B { for j in 0..B { for i in 0..B { let l = ty * N3 + li(i, j, k); let a = v[l]; if a.abs() > 1.6 * h * lip { continue }
             let mut best = f32::MAX; let mut dir = sp(0.);
             let mut tryit = |u: f32, al: f32, dv: V3, len: f32| { if u.is_nan() || (u < 0.) == (a < 0.) { return } let t = a / (a - u); if t < al && t * len < best { best = t * len; dir = dv * t } };
@@ -83,23 +84,23 @@ pub fn extract(f: &dyn Field, lo: V3, hi: V3, h: f32, lip: f32, st: &mut Stats) 
     let get = |b: usize, ty: usize, i: i32, j: i32, k: i32| -> f32 { let (q, l) = at(&blk[b].nb, i, j, k); if q == NONE { f32::NAN } else { val[q as usize][ty * N3 + l] } };
     // --- 辺の交点 ---  key = node(10bit)<<4 | dir
     let cut = |a: f32, b: f32| a != 0. && b != 0. && !b.is_nan() && (a < 0.) != (b < 0.);
-    let edges: Vec<Vec<(u16, V3)>> = pmap!(nb, |b: usize| { let mut out = vec![]; let v = &val[b]; let o = bp(b);
-        for ty in 0..2usize { let s = ty as f32 * 0.5; for k in 0..B { for j in 0..B { for i in 0..B { let l = ty * N3 + li(i, j, k); let a = v[l]; if a == 0. { continue } let p = v3(i as f32 + s, j as f32 + s, k as f32 + s);
+    let edges: Vec<Vec<(u16, V3)>> = pmap!(nb, |b: usize| { let mut out = vec![]; if far[b] { return out } let v = &val[b]; let o = bp(b);
+        for ty in 0..2usize { let s = ty as f32 * 0.5; for k in 0..B { for j in 0..B { for i in 0..B { let l = ty * N3 + li(i, j, k); let a = v[l]; if a == 0. || a.abs() > cutoff { continue } let p = v3(i as f32 + s, j as f32 + s, k as f32 + s);
             for ax in 0..3 { let d = AX[ax]; let u = get(b, ty, i + d[0], j + d[1], k + d[2]); if cut(a, u) { out.push(((l << 4 | ax) as u16, o + (p + v3(d[0] as f32, d[1] as f32, d[2] as f32) * (a / (a - u))) * h)) } }
             if ty == 0 { for q in 0..8 { let (x, y, z) = (q & 1, (q >> 1) & 1, (q >> 2) & 1); let u = get(b, 1, i + x - 1, j + y - 1, k + z - 1); if cut(a, u) { out.push(((l << 4 | (3 + q as usize)) as u16, o + (p + v3(x as f32 - 0.5, y as f32 - 0.5, z as f32 - 0.5) * (a / (a - u))) * h)) } } }
         } } } } out });
     let mut nbase = vec![0u32; nb]; let mut ebase = vec![0u32; nb]; let mut n = 0u32; for b in 0..nb { nbase[b] = n; n += snap[b].len() as u32; } let nnode = n; for b in 0..nb { ebase[b] = n; n += edges[b].len() as u32; }
     let mut pos = Vec::with_capacity(n as usize); for s in &snap { pos.extend(s.iter().map(|q| q.1)) } for e in &edges { pos.extend(e.iter().map(|q| q.1)) }
-    let node_id = |b: usize, ty: usize, i, j, k| -> u32 { let (q, l) = at(&blk[b].nb, i, j, k); let q = q as usize; let key = (ty * N3 + l) as u16; nbase[q] + snap[q].binary_search_by_key(&key, |x| x.0).unwrap() as u32 };
+    let node_id = |b: usize, ty: usize, i, j, k| -> u32 { let (q, l) = at(&blk[b].nb, i, j, k); let q = q as usize; let key = (ty * N3 + l) as u16; snap[q].binary_search_by_key(&key, |x| x.0).map_or(NONE, |i| nbase[q] + i as u32) };
     let edge_id = |b: usize, mut a: (usize, i32, i32, i32), mut c: (usize, i32, i32, i32)| -> u32 {
         let dir; if a.0 == c.0 { if (c.1 - a.1) + (c.2 - a.2) + (c.3 - a.3) < 0 { std::mem::swap(&mut a, &mut c) } dir = if c.1 != a.1 { 0 } else if c.2 != a.2 { 1 } else { 2 } }
         else { if a.0 == 1 { std::mem::swap(&mut a, &mut c) } dir = 3 + ((c.1 - a.1 + 1) + 2 * (c.2 - a.2 + 1) + 4 * (c.3 - a.3 + 1)) as usize }
-        let (q, l) = at(&blk[b].nb, a.1, a.2, a.3); let q = q as usize; let key = ((a.0 * N3 + l) << 4 | dir) as u16; ebase[q] + edges[q].binary_search_by_key(&key, |x| x.0).unwrap() as u32 };
+        let (q, l) = at(&blk[b].nb, a.1, a.2, a.3); let q = q as usize; let key = ((a.0 * N3 + l) << 4 | dir) as u16; edges[q].binary_search_by_key(&key, |x| x.0).map_or(NONE, |i| ebase[q] + i as u32) };
     let tb = tables(); let pr = &pos;
-    let tris: Vec<Vec<[u32; 3]>> = pmap!(nb, |b: usize| { let mut out = vec![];
-        let mut cv = [0f32; 729]; let mut ce = [0f32; 729]; let ix = |i: i32, j: i32, k: i32| (i + 9 * (j + 9 * k)) as usize;
-        let (mut mn, mut mx) = (f32::MAX, f32::MIN); for k in 0..9 { for j in 0..9 { for i in 0..9 { let a = get(b, 0, i, j, k); let c = get(b, 1, i, j, k); cv[ix(i, j, k)] = a; ce[ix(i, j, k)] = c; mn = mn.min(a).min(c); mx = mx.max(a).max(c) } } } if mn > 0. || mx < 0. { return out }
-        for k in 0..B { for j in 0..B { for i in 0..B { let a0 = ce[ix(i, j, k)]; if a0.is_nan() { continue }
+    let tris: Vec<Vec<[u32; 3]>> = pmap!(nb, |b: usize| { let mut out = vec![]; if far[b] { return out }
+        let mut cv = [0f32; M3]; let mut ce = [0f32; M3]; let ix = |i: i32, j: i32, k: i32| (i + (B + 1) * (j + (B + 1) * k)) as usize;
+        let (mut mn, mut mx) = (f32::MAX, f32::MIN); for k in 0..=B { for j in 0..=B { for i in 0..=B { let a = get(b, 0, i, j, k); let c = get(b, 1, i, j, k); cv[ix(i, j, k)] = a; ce[ix(i, j, k)] = c; mn = mn.min(a).min(c); mx = mx.max(a).max(c) } } } if mn > 0. || mx < 0. { return out }
+        for k in 0..B { for j in 0..B { for i in 0..B { let a0 = ce[ix(i, j, k)]; if a0.is_nan() || a0.abs() > cutoff { continue }
             for ax in 0..3usize { let u = (ax + 1) % 3; let v = (ax + 2) % 3; let c1 = [i + AX[ax][0], j + AX[ax][1], k + AX[ax][2]]; let a1 = ce[ix(c1[0], c1[1], c1[2])]; if a1.is_nan() { continue }
                 let qd = |m: usize| -> [i32; 3] { let (du, dv) = [(0, 0), (1, 0), (1, 1), (0, 1)][m & 3]; [c1[0] + AX[u][0] * du + AX[v][0] * dv, c1[1] + AX[u][1] * du + AX[v][1] * dv, c1[2] + AX[u][2] * du + AX[v][2] * dv] };
                 let qs = [qd(0), qd(1), qd(2), qd(3)]; let qv = [cv[ix(qs[0][0], qs[0][1], qs[0][2])], cv[ix(qs[1][0], qs[1][1], qs[1][2])], cv[ix(qs[2][0], qs[2][1], qs[2][2])], cv[ix(qs[3][0], qs[3][1], qs[3][2])]];
@@ -108,9 +109,9 @@ pub fn extract(f: &dyn Field, lo: V3, hi: V3, h: f32, lip: f32, st: &mut Stats) 
                     let nd = [(1usize, i, j, k), (1, c1[0], c1[1], c1[2]), (0, qs[m][0], qs[m][1], qs[m][2]), (0, qs[m2][0], qs[m2][1], qs[m2][2])];
                     let id = |q: u8| -> u32 { if q < 4 { let n = nd[q as usize]; node_id(b, n.0, n.1, n.2, n.3) } else { let e = EDG[q as usize - 4]; edge_id(b, nd[e.0], nd[e.1]) } };
                     for t in &tb.tri[code] { out.push([id(t[0]), id(t[1]), id(t[2])]) }
-                    if let Some(q) = tb.quad[code] { let w = [id(q[0]), id(q[1]), id(q[2]), id(q[3])]; let p = |i: usize| pr[w[i] as usize]; if (p(0) - p(2)).len2() < (p(1) - p(3)).len2() { out.push([w[0], w[1], w[2]]); out.push([w[0], w[2], w[3]]) } else { out.push([w[0], w[1], w[3]]); out.push([w[1], w[2], w[3]]) } }
+                    if let Some(q) = tb.quad[code] { let w = [id(q[0]), id(q[1]), id(q[2]), id(q[3])]; if w.contains(&NONE) { continue } let p = |i: usize| pr[w[i] as usize]; if (p(0) - p(2)).len2() < (p(1) - p(3)).len2() { out.push([w[0], w[1], w[2]]); out.push([w[0], w[2], w[3]]) } else { out.push([w[0], w[1], w[3]]); out.push([w[1], w[2], w[3]]) } }
                 } } } } } out });
-    let mut tris: Vec<[u32; 3]> = tris.into_iter().flatten().collect();
+    let mut tris: Vec<[u32; 3]> = tris.into_iter().flatten().filter(|t| !t.contains(&NONE)).collect();
     // 両側から出た「厚み0の面」を打ち消す
     let mut cnt: HashMap<[u32; 3], i32> = HashMap::new(); let key = |t: &[u32; 3]| { let mut q = *t; q.sort(); q };
     for t in &tris { if t[0] < nnode && t[1] < nnode && t[2] < nnode { *cnt.entry(key(t)).or_insert(0) += 1 } }

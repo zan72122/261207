@@ -72,9 +72,13 @@ impl Curve {
         let len = *s.last().unwrap(); Curve { p, r, s, len, lo, hi, rmax }
     }
     /// 一番近い点：(中心線までの距離, 太さ, 弧長, 区間番号, 区間内 t)
-    #[inline] pub fn near(&self, p: V3) -> (f32, f32, f32, usize, f32) {
+    /// 球(c,r)の中から見て一番近くなりうる区間の範囲
+    pub fn span(&self, c: V3, r: f32) -> (u16, u16) { let v: Vec<f32> = (0..self.p.len() - 1).map(|i| cone(c, self.p[i], self.p[i + 1], self.r[i], self.r[i + 1])).collect(); let m = v.iter().cloned().fold(f32::MAX, f32::min); let l = m + 2.3 * r + 0.25 * self.rmax; let a = v.iter().position(|x| *x <= l).unwrap(); let b = v.iter().rposition(|x| *x <= l).unwrap(); (a as u16, b as u16 + 1) }
+    #[inline] pub fn near(&self, p: V3) -> (f32, f32, f32, usize, f32) { self.near_in(p, 0, self.p.len() - 1) }
+    #[inline] pub fn d_in(&self, p: V3, a: usize, z: usize) -> f32 { let mut b = f32::MAX; for i in a..z { b = b.min(cone(p, self.p[i], self.p[i + 1], self.r[i], self.r[i + 1])) } b }
+    #[inline] pub fn near_in(&self, p: V3, a: usize, z: usize) -> (f32, f32, f32, usize, f32) {
         let mut best = (f32::MAX, 0., 0., 0, 0.); let mut bv = f32::MAX;
-        for i in 0..self.p.len() - 1 { let (d, h) = seg(p, self.p[i], self.p[i + 1]); let r = mix(self.r[i], self.r[i + 1], h); if d - r < bv { bv = d - r; best = (d, r, mix(self.s[i], self.s[i + 1], h), i, h) } } best
+        for i in a..z { let (d, h) = seg(p, self.p[i], self.p[i + 1]); let r = mix(self.r[i], self.r[i + 1], h); if d - r < bv { bv = d - r; best = (d, r, mix(self.s[i], self.s[i + 1], h), i, h) } } best
     }
     #[inline] pub fn d(&self, p: V3) -> f32 { let mut b = f32::MAX; for i in 0..self.p.len() - 1 { b = b.min(cone(p, self.p[i], self.p[i + 1], self.r[i], self.r[i + 1])) } b }
     pub fn at(&self, t: f32) -> (V3, V3, f32) { let l = sat(t) * self.len; let mut i = 0; while i + 2 < self.p.len() && self.s[i + 1] < l { i += 1 } let h = sat((l - self.s[i]) / (self.s[i + 1] - self.s[i]).max(1e-9)); (self.p[i].mix(self.p[i + 1], h), (self.p[i + 1] - self.p[i]).norm(), mix(self.r[i], self.r[i + 1], h)) }
