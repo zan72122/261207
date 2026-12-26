@@ -142,9 +142,9 @@ const SKYF=`#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform vec3 sunD; uniform float cloud;
 ${NOISE}${OKL}
 void main(){vec2 p=(u*(514./512.)-1./512.)*2.-1.; vec3 d=vec3(p.x,1.-abs(p.x)-abs(p.y),p.y); if(d.y<0.){vec2 q=(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.);d.xz=q;} d=normalize(d); d.y=max(d.y,-.02);
- float up=d.y,s=max(dot(d,sunD),0.);vec3 zen=lch(.62,.135,248.),mid=lch(.81,.090,234.),hor=lch(.95,.040,85.),opp=lch(.80,.050,285.);
+ float up=d.y,s=max(dot(d,sunD),0.);vec3 zen=mix(lch(.55,.145,252.),lch(.62,.135,248.),cloud),mid=mix(lch(.70,.115,246.),lch(.81,.090,234.),cloud),hor=lch(.95,.040,85.),opp=lch(.80,.050,285.);
  float az=.5+.5*dot(normalize(vec3(d.x,0,d.z)+1e-5),normalize(vec3(sunD.x,0,sunD.z)));vec3 h=mix(opp,hor,smoothstep(.15,.9,az)),c=mix(h,mid,smoothstep(0.,.32,up));c=mix(c,zen,smoothstep(.25,.95,up));
- vec3 q=d/(max(up,0.)+.35);float n=fbm(vec3(q.x*1.25+3.1,q.z*1.25,.3),6,.55)*.5+.5;float cl=smoothstep(.49-.30*cloud,.70-.22*cloud,n)*smoothstep(-.02,.12,up);
+ vec3 q=d/(max(up,0.)+.35);float n=fbm(vec3(q.x*1.25+3.1,q.z*1.25,.3),6,.55)*.5+.5;float cl=smoothstep(.60-.41*cloud,.82-.34*cloud,n)*smoothstep(-.02,.12,up);
  float th=smoothstep(.55-.15*cloud,.9,n);vec3 cw=mix(lch(.965,.022,80.),lch(.70,.060,282.),th*.70);cw=mix(cw,lch(.97,.05,78.),pow(s,6.)*.8*(1.-.5*cloud));
  vec3 r=mix(c*1.05,cw*1.35*(1.-.22*cloud),cl*(.85+.1*cloud));r+=lch(.95,.07,78.)*(pow(s,8.)*.9+pow(s,90.)*5.)*(1.-.62*cloud); o=vec4(r,1);}`;
 const BOW=`vec4 rainbow(vec3 d){ vec3 ax=normalize(vec3(.13,-.035,-1.)); float a=acos(clamp(dot(d,ax),-1.,1.)); float x=(a-.545)/.088; if(x<-.35||x>1.35)return vec4(0); float h=x<.25?mix(306.,250.,smoothstep(-.1,.25,x)):x<.5?mix(250.,155.,(x-.25)*4.):x<.72?mix(155.,95.,(x-.5)/.22):mix(95.,22.,smoothstep(.72,1.05,x)); float w=smoothstep(-.28,.12,x)*smoothstep(1.28,.92,x); vec3 c=lch(.85,.115,h)*1.22; float a1=w*smoothstep(-.02,.16,d.y); 
@@ -171,7 +171,7 @@ ${GLSL_COM}
 in vec3 w; in vec2 q; flat in vec4 A; flat in vec3 tilt; out vec4 o; uniform sampler2D FILM,DROPS; uniform vec3 eye; uniform float bow;
 ${OKL}${BOW}
 void main(){vec3 v=normalize(eye-w);vec3 n=normalize(cross(dFdx(w),dFdy(w)));if(dot(n,v)<0.)n=-n;n=normalize(n+tilt*sign(dot(n,n)));float nv=max(dot(n,v),0.);
- vec4 f=texture(FILM,(A.xy+clamp(q,.0625,.9375)*vec2(8,16))/vec2(textureSize(FILM,0)));vec3 fc=f.rgb*f.rgb*1.5; float path=1./max(nv,.22); float fa=1.-pow(max(1.-f.a,1e-3),min(path,2.6)); fc*=fa/max(f.a,1e-3);
+ vec4 f=texture(FILM,(A.xy+clamp(q,.0625,.9375)*vec2(8,16))/vec2(textureSize(FILM,0)));f.a*=mix(1.05,.50,mood.a); vec3 fc=f.rgb*f.rgb*1.5*mix(1.05,.50,mood.a); float path=1./max(nv,.22); float fa=1.-pow(max(1.-f.a,1e-3),min(path,2.6)); fc*=fa/max(f.a,1e-3);
  vec2 dq=vec2(A.w>.5?1.-q.x:q.x,q.y); vec2 px=fwidth(dq)*vec2(192,384); vec4 d=textureGrad(DROPS,vec2((A.z+clamp(dq.x,.004,.996))/8.,dq.y),dFdx(dq)*vec2(.125,1),dFdy(dq)*vec2(.125,1));vec3 dc=d.rgb*d.rgb*2.2;
  float sunG=pow(max(dot(-v,sunD),0.),10.); vec3 lit=mix(mood.rgb,vec3(1.05,1.,.9)*sunK,.35+.4*sunG); fc*=lit*(.92+.55*sunG*sunK); dc*=lit;
  vec3 c=dc+fc*(1.-d.a);float a=d.a+fa*(1.-d.a); vec3 r=reflect(-v,n);float F=.05+.95*pow(1.-nv,3.4);c+=env(r,.18)*vec3(.86,1.,1.03)*F*.42;
@@ -810,7 +810,7 @@ class Play{
     // 水を持っているとき、待っている花壇のつぼみが、こくりと合図する
     this.bk=(this.bk||0)-dt;if(this.water>=3&&this.bk<0&&this.phase==='play'){this.bk=2.4;const B=this.hintBed();if(B){const z=clamp(this.rig.z,B.z1+.3,B.z0-.3);for(const f of B.fl)if(Math.abs(f.p[2]-z)<.8){f.bt=-Math.abs(f.p[2]-z)*.3-this.r()*.1;f.ba=.5;}}}}
   apply(dt){const E=this.E,O=E.objD,fl=this.flags||(this.flags=new Uint8Array(E.nObj));for(const o of E.obs){if(o.type>2&&o.type<9){o.bt+=dt;const i=o.i*20+12;O[i]=o.o;O[i+1]=o.bt>0&&o.bt<2?Math.exp(-o.bt*3.4)*Math.sin(o.bt*13)*o.ba:0;O[i+2]=o.hue||0;fl[o.i]=o.o<.55?1:0;}}for(const q of this.drips)if(q.v)O[q.v.i*20+13]=q.wob<2.4?Math.exp(-q.wob*1.9)*3.2:0;}
-  sky(dt){const o=this.E.o,k=this.kS,f=this.fin,r=this.rain;const l=(a,b)=>a+(b-a)*(1-Math.exp(-dt*1.2));o.sunK=l(o.sunK,.60+.32*k+.22*f-.30*r);o.clear=l(o.clear,clamp(.10+.55*k+.5*f-.4*r,0,1));o.shaft=l(o.shaft,.45+.55*k+1.35*f-.35*r);const m=[.965+.035*k+.03*f-.05*r,.985+.015*k+.01*f-.03*r,1.02-.02*k-.03*f+.0*r];for(let i=0;i<3;i++)o.mood[i]=l(o.mood[i],m[i]);o.warm=l(o.warm,.5*f);o.bow=l(o.bow,sstep(.25,.85,f)*(1-r));const w=this.water;this.E.blob.set([this.PM.root[0],this.PM.root[2],.42,.55,0,0,1,0,0,0,1,0]);}
+  sky(dt){const o=this.E.o,k=this.kS,f=this.fin,r=this.rain;const l=(a,b)=>a+(b-a)*(1-Math.exp(-dt*1.2));o.sunK=l(o.sunK,.60+.32*k+.22*f-.30*r);o.clear=l(o.clear,clamp(.08+.52*k+.75*f-.4*r,0,1));o.shaft=l(o.shaft,.45+.55*k+1.35*f-.35*r);const m=[.965+.035*k+.03*f-.05*r,.985+.015*k+.01*f-.03*r,1.02-.02*k-.03*f+.0*r];for(let i=0;i<3;i++)o.mood[i]=l(o.mood[i],m[i]);o.warm=l(o.warm,.5*f);o.bow=l(o.bow,sstep(.25,.85,f)*(1-r));const w=this.water;this.E.blob.set([this.PM.root[0],this.PM.root[2],.42,.55,0,0,1,0,0,0,1,0]);}
   // ---- 蝶 ----
   spot(){const c=[];for(const B of this.beds)if(B.full)for(const f of B.fl)if(f.o>.9&&(f.type!==T_.SMALL||this.r()<.3)&&!f.occ)c.push(f);for(const f of this.arch)if(f.o>.9&&this.r()<.12&&f.p[1]>.6)c.push(f);return c.length?c[this.r()*c.length|0]:null;}
   seat(f){const h=f.type===T_.SPIRE?f.r*.78:f.type===T_.LILY?f.r*.75:f.type===T_.WIST?f.r*.4:f.r*.95;const o=f.type===T_.SPIRE?.05:0;return[f.p[0]+f.ax[0]*h-Math.sign(f.p[0])*o,f.p[1]+f.ax[1]*h+.012,f.p[2]+f.ax[2]*h];}

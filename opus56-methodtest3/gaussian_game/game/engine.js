@@ -107,9 +107,9 @@ const SKYF=`#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform vec3 sunD; uniform float cloud;
 ${NOISE}${OKL}
 void main(){vec2 p=(u*(514./512.)-1./512.)*2.-1.; vec3 d=vec3(p.x,1.-abs(p.x)-abs(p.y),p.y); if(d.y<0.){vec2 q=(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.);d.xz=q;} d=normalize(d); d.y=max(d.y,-.02);
- float up=d.y,s=max(dot(d,sunD),0.);vec3 zen=lch(.62,.135,248.),mid=lch(.81,.090,234.),hor=lch(.95,.040,85.),opp=lch(.80,.050,285.);
+ float up=d.y,s=max(dot(d,sunD),0.);vec3 zen=mix(lch(.55,.145,252.),lch(.62,.135,248.),cloud),mid=mix(lch(.70,.115,246.),lch(.81,.090,234.),cloud),hor=lch(.95,.040,85.),opp=lch(.80,.050,285.);
  float az=.5+.5*dot(normalize(vec3(d.x,0,d.z)+1e-5),normalize(vec3(sunD.x,0,sunD.z)));vec3 h=mix(opp,hor,smoothstep(.15,.9,az)),c=mix(h,mid,smoothstep(0.,.32,up));c=mix(c,zen,smoothstep(.25,.95,up));
- vec3 q=d/(max(up,0.)+.35);float n=fbm(vec3(q.x*1.25+3.1,q.z*1.25,.3),6,.55)*.5+.5;float cl=smoothstep(.49-.30*cloud,.70-.22*cloud,n)*smoothstep(-.02,.12,up);
+ vec3 q=d/(max(up,0.)+.35);float n=fbm(vec3(q.x*1.25+3.1,q.z*1.25,.3),6,.55)*.5+.5;float cl=smoothstep(.60-.41*cloud,.82-.34*cloud,n)*smoothstep(-.02,.12,up);
  float th=smoothstep(.55-.15*cloud,.9,n);vec3 cw=mix(lch(.965,.022,80.),lch(.70,.060,282.),th*.70);cw=mix(cw,lch(.97,.05,78.),pow(s,6.)*.8*(1.-.5*cloud));
  vec3 r=mix(c*1.05,cw*1.35*(1.-.22*cloud),cl*(.85+.1*cloud));r+=lch(.95,.07,78.)*(pow(s,8.)*.9+pow(s,90.)*5.)*(1.-.62*cloud); o=vec4(r,1);}`;
 const BOW=`vec4 rainbow(vec3 d){ vec3 ax=normalize(vec3(.13,-.035,-1.)); float a=acos(clamp(dot(d,ax),-1.,1.)); float x=(a-.545)/.088; if(x<-.35||x>1.35)return vec4(0); float h=x<.25?mix(306.,250.,smoothstep(-.1,.25,x)):x<.5?mix(250.,155.,(x-.25)*4.):x<.72?mix(155.,95.,(x-.5)/.22):mix(95.,22.,smoothstep(.72,1.05,x)); float w=smoothstep(-.28,.12,x)*smoothstep(1.28,.92,x); vec3 c=lch(.85,.115,h)*1.22; float a1=w*smoothstep(-.02,.16,d.y); 
@@ -136,7 +136,7 @@ ${GLSL_COM}
 in vec3 w; in vec2 q; flat in vec4 A; flat in vec3 tilt; out vec4 o; uniform sampler2D FILM,DROPS; uniform vec3 eye; uniform float bow;
 ${OKL}${BOW}
 void main(){vec3 v=normalize(eye-w);vec3 n=normalize(cross(dFdx(w),dFdy(w)));if(dot(n,v)<0.)n=-n;n=normalize(n+tilt*sign(dot(n,n)));float nv=max(dot(n,v),0.);
- vec4 f=texture(FILM,(A.xy+clamp(q,.0625,.9375)*vec2(8,16))/vec2(textureSize(FILM,0)));vec3 fc=f.rgb*f.rgb*1.5; float path=1./max(nv,.22); float fa=1.-pow(max(1.-f.a,1e-3),min(path,2.6)); fc*=fa/max(f.a,1e-3);
+ vec4 f=texture(FILM,(A.xy+clamp(q,.0625,.9375)*vec2(8,16))/vec2(textureSize(FILM,0)));f.a*=mix(1.05,.50,mood.a); vec3 fc=f.rgb*f.rgb*1.5*mix(1.05,.50,mood.a); float path=1./max(nv,.22); float fa=1.-pow(max(1.-f.a,1e-3),min(path,2.6)); fc*=fa/max(f.a,1e-3);
  vec2 dq=vec2(A.w>.5?1.-q.x:q.x,q.y); vec2 px=fwidth(dq)*vec2(192,384); vec4 d=textureGrad(DROPS,vec2((A.z+clamp(dq.x,.004,.996))/8.,dq.y),dFdx(dq)*vec2(.125,1),dFdy(dq)*vec2(.125,1));vec3 dc=d.rgb*d.rgb*2.2;
  float sunG=pow(max(dot(-v,sunD),0.),10.); vec3 lit=mix(mood.rgb,vec3(1.05,1.,.9)*sunK,.35+.4*sunG); fc*=lit*(.92+.55*sunG*sunK); dc*=lit;
  vec3 c=dc+fc*(1.-d.a);float a=d.a+fa*(1.-d.a); vec3 r=reflect(-v,n);float F=.05+.95*pow(1.-nv,3.4);c+=env(r,.18)*vec3(.86,1.,1.03)*F*.42;
