@@ -6,7 +6,7 @@ Y = lambda a: rot([0, 1, 0], a)
 Z = lambda a: rot([0, 0, 1], a)
 RB = Y(YAW); tw = lambda p: np.asarray(p, float) @ RB.T + ORIGIN; tb = lambda p: (np.asarray(p, float) - ORIGIN) @ RB   # 体の座標（+Z 前、+X 本人の左）⇄ 世界
 LOOK = np.array([.15, 1.50, 5.2])   # 視線の先（既定の視点）
-FACE = {'eyes/@-eye-scale-incr': .66, 'eyes/@-eye-height2-incr': .62, 'eyes/@-eye-height1-incr': .22, 'eyes/@-eye-height3-incr': .26, 'eyes/@-eye-corner1-up': .20, 'eyes/@-eye-eyefold-down': .20, 'eyes/@-eye-eyefold-concave': .45, 'eyes/@-eye-bag-decr': .55,
+FACE = {'eyes/@-eye-scale-incr': .78, 'eyes/@-eye-height2-incr': .72, 'eyes/@-eye-height1-incr': .22, 'eyes/@-eye-height3-incr': .26, 'eyes/@-eye-corner1-up': .20, 'eyes/@-eye-eyefold-down': .20, 'eyes/@-eye-eyefold-concave': .45, 'eyes/@-eye-bag-decr': .55,
  'nose/nose-scale-horiz-decr': .40, 'nose/nose-width3-decr': .34, 'nose/nose-width2-decr': .22, 'nose/nose-point-up': .26, 'nose/nose-point-width-decr': .36, 'nose/nose-volume-decr': .28, 'nose/nose-scale-vert-decr': .16, 'nose/nose-base-up': .12, 'nose/nose-curve-concave': .12, 'nose/nose-flaring-decr': .28,
  'mouth/mouth-upperlip-volume-incr': .40, 'mouth/mouth-lowerlip-volume-incr': .36, 'mouth/mouth-cupidsbow-incr': .38, 'mouth/mouth-scale-horiz-decr': .20, 'mouth/mouth-angles-up': .16, 'mouth/mouth-trans-up': .08, 'mouth/mouth-philtrum-volume-incr': .15,
  'chin/chin-width-decr': .48, 'chin/chin-triangle': .28, 'chin/chin-jaw-drop-decr': .18, 'chin/chin-prominent-incr': .14, 'chin/chin-height-decr': .08, 'chin/chin-bones-decr': .25, 'head/head-oval': .40, 'head/head-scale-horiz-decr': .15, 'head/head-fat-incr': .06, 'head/head-age-decr': .06,
@@ -67,8 +67,8 @@ def build():
     for _ in range(2): v, f, a, rg = catmull(v, f, a, rg)
     I = quadtris(f); hy = E[1]; hands = np.array([B['J'][f'finger3-1.{s}'][0] * .1 for s in 'LR'])
     def want(X):
-        p = X[:, :3]; y = p[:, 1] - hy; w = np.full(len(p), .011); head = y > -.115; fr = ss(.035, .075, p[:, 2] - (E[2] - .075)) * head; w = np.where(y > -.26, .0075, w); w = np.where(head, .0062 - .0044 * fr, w); w = np.where((X[:, 15] > .2) | (X[:, 16] > .15), .00078, w); w = np.where((X[:, 17] > .4) & head, .0022, w)
-        for h in hands: w = np.minimum(w, .0021 + .012 * ss(.09, .22, np.linalg.norm(p - h, axis=1)))
+        p = X[:, :3]; y = p[:, 1] - hy; w = np.full(len(p), .011); head = y > -.115; fr = ss(.035, .075, p[:, 2] - (E[2] - .075)) * head; w = np.where(y > -.26, .0075, w); w = np.where(head, .0075 - .0050 * fr, w); w = np.where((X[:, 15] > .3) | (X[:, 16] > .25), .0010, w); w = np.where((X[:, 17] > .4) & head, .0022, w)
+        for h in hands: w = np.minimum(w, .0045 + .012 * ss(.09, .22, np.linalg.norm(p - h, axis=1)))
         return w
     P, I, a, rg = refine(v, I, want, (a, rg), 6); N = vnormals(P, I); fm = P[I[:, 0], 1] > hy - .12; m_ = {s: lids(P, I[fm], *ec[s]) for s in 'lr'}; print('顔と体', len(P), '頂点', len(I), '三角形')
     lip, lid, ear, nail, inm = rg.T; x, y, z = (P - E).T * 1e3; ax = np.abs(x); head = ss(-118, -95, y); front = ss(-55, -25, z) * head; g = lambda cx, cy, sx, sy: np.exp(-((ax - cx) / sx) ** 2 - ((y - cy) / sy) ** 2); lipm = ss(.42, .60, lip) * front; near = np.minimum(*[np.linalg.norm((P - ec[s][0]) * 1e3, axis=1) for s in 'lr'])
@@ -102,8 +102,13 @@ def build():
     tint(red, -.024, .024, 24); nm = ss(.45, .62, nail) * (1 - head); tint(np.exp(-((nail - .34) / .14) ** 2) * (1 - head), -.045, .022, 26); tint(nm, .02, .026, 14); inner = ss(.55, 1., lip); lipc = lchv(.660 - .05 * inner + .012 * n2, .098 + .020 * inner + .008 * n1, 18 + 3 * n1); col = lchv(np.clip(L, .2, .93), np.clip(C, .01, .2), h) * (1 - lipm[:, None]) + lipc * lipm[:, None]; mouth = ss(.3, .7, inm) * (1 - lipm) * head; col = col * (1 - mouth[:, None]) + lch(.42, .10, 20) * mouth[:, None]
     # 肌の描き分け：つや（唇・鼻・爪）と、肌の薄さ（耳・鼻・指）
     attr = np.stack([np.clip(.35 * front + .5 * lipm + .4 * nm + .12 * g(0, -20, 12, 30) * front, 0, 1), lipm, np.clip(ss(.3, .8, ear) * head + .6 * g(0, -42, 14, 10) * front + .35 * (1 - head) * 0, 0, 1), nm], 1)
+    # 瞬き：上瞼の縁から眉の下まで、眼球の中心まわりに下ろす重み（唇の値の負の側に相乗りさせる）
+    bl = np.zeros(len(P)); an = []
+    for s in 'lr':
+        c = ec[s][0]; up, lo = m_[s]; d = P1 - c; w_ = np.abs(d[:, 0]) < .024; ang = np.degrees(np.arctan2(d[:, 1], d[:, 2])); uu = up[np.argsort(up[:, 0])] - c; ll = lo[np.argsort(lo[:, 0])] - c; au = np.interp(d[:, 0], uu[:, 0], np.degrees(np.arctan2(uu[:, 1], uu[:, 2]))); al = np.interp(d[:, 0], ll[:, 0], np.degrees(np.arctan2(ll[:, 1], ll[:, 2]))); x0, x1 = uu[0, 0], uu[-1, 0]; side = ss(x0 - .0015, x0 + .006, d[:, 0]) * (1 - ss(x1 - .006, x1 + .0015, d[:, 0])); mx = np.degrees(np.arctan2(uu[:, 1], uu[:, 2]) - np.arctan2(np.interp(uu[:, 0], ll[:, 0], ll[:, 1]), np.interp(uu[:, 0], ll[:, 0], ll[:, 2]))).max(); an.append(mx); gap = np.clip((au - al) / mx, 0, 1); near_ = np.linalg.norm(d, axis=1) < ec[s][1] * 1.9; w = near_ * (d[:, 2] > 0) * side * gap * ss(-7, -1.0, ang - au) * (1 - ss(3, 26, ang - au)); bl = np.maximum(bl, w)
+    attr[:, 1] = np.where(bl > .002, -bl, attr[:, 1]); print('  瞬きの角度', np.round(an, 1))
     T = a.reshape(-1, 3, 4); Pw = (T[:, :, :3] @ P1[:, :, None])[:, :, 0] + T[:, :, 3]; H = B['M']['head'].copy(); H[:3, 3] *= .1; hd = P[:, 1] > hy - .16; idx = np.full(len(P), -1); idx[hd] = np.arange(hd.sum()); fI = idx[I]; fI = fI[(fI >= 0).all(1)]
-    np.savez(CACHE + '/body.npz', P=Pw, N=vnormals(Pw, I), I=I, C=col, attr=attr, head=(P[:, 1] - hy)); np.savez(CACHE + '/head.npz', P=P1[hd], N=vnormals(P1, I)[hd], I=fI, lip=lipm[hd], lid=lid[hd], ear=ear[hd], E=E, H=H, ecl=ec['l'][0], ecr=ec['r'][0], er=ec['l'][1], upl=m_['l'][0], lol=m_['l'][1], upr=m_['r'][0], lor=m_['r'][1])
+    np.savez(CACHE + '/body.npz', P=Pw, N=vnormals(Pw, I), I=I, C=col, attr=attr, head=(P[:, 1] - hy)); np.savez(CACHE + '/head.npz', P=P1[hd], N=vnormals(P1, I)[hd], I=fI, lip=lipm[hd], lid=lid[hd], ear=ear[hd], E=E, H=H, ecl=ec['l'][0], ecr=ec['r'][0], er=ec['l'][1], upl=m_['l'][0], lol=m_['l'][1], upr=m_['r'][0], lor=m_['r'][1], blink=np.radians(np.mean(an)))
     names = [k for k in B['J'] if k.split('.')[0].startswith(('neck', 'spine', 'upperarm', 'lowerarm', 'wrist', 'finger', 'root', 'foot', 'clavicle', 'head'))]; np.savez(CACHE + '/posed.npz', v=vq, I=Iq, arm=armw, **{'J_' + k.replace('.', '_').replace('-', '_'): np.stack([B['P'](k), B['P'](k, 1)]) for k in names}); print('  目の中点(世界)', np.round(H[:3, :3] @ E + H[:3, 3], 3), '身長', round(float(vq[:, 1].max()), 3))
 BROW = [[11.5, 15.0], [19, 18.0], [29, 20.6], [38, 20.6], [46, 16.8], [51, 12.6]]
 # ---------------------------------------------- 目・睫毛・眉
@@ -114,14 +119,14 @@ def eyes(S):
         c = tr(D['ec' + s]); z = norm(LOOK - c); fw = H[:3, 2] / np.linalg.norm(H[:3, 2]); z = norm(z * .92 + fw * .08); x = norm(np.cross(H[:3, 1], z)); y = np.cross(z, x); M = np.stack([x, y, z], 1); fr.append(dict(c=c.tolist(), x=x.tolist(), y=y.tolist(), z=z.tolist()))
         th = np.concatenate([np.linspace(0, TL * 1.05, 14), np.linspace(TL * 1.05, np.pi * .62, 22)[1:]]); a = np.linspace(0, 2 * np.pi, 57); Rc = r * .66; z0 = r * np.cos(TL) - np.sqrt(Rc ** 2 - (IR * 1.02) ** 2); q = np.where(th < TL * 1.06, 1, 0); ct = np.cos(th); cr = z0 * ct + np.sqrt(np.maximum(Rc ** 2 - (z0 * np.sin(th)) ** 2, 0)); rad = np.where(th < TL * 1.4, np.maximum(r, cr), r)
         loc = np.stack([np.sin(th)[None] * np.cos(a)[:, None] * rad, np.sin(th)[None] * np.sin(a)[:, None] * rad, np.broadcast_to(ct * rad, (57, len(th)))], -1); d = np.broadcast_to(th / TL, (57, len(th))); L = np.where(d < .36, .12, np.where(d < 1, .46, .86)); C = np.where(d < 1, .05, .016); hh = np.where(d < 1, 205., 60.); P, N, I, col = merge([Grid(c + loc @ M.T, away=c, col=lchv(L, C, hh))]); parts.append((P, N, I, col)); att.append(np.concatenate([loc.reshape(-1, 3) / r, np.full((loc.shape[0] * loc.shape[1], 1), k)], 1))
-    p = cat(parts); S.mesh('eyes', p, lch(.86, .016, 60), 'eye', h=.012, attr=np.concatenate(att), eyes=fr, r=r, ir=IR, pup=PUP)
+    p = cat(parts); S.mesh('eyes', p, lch(.86, .016, 60), 'eye', h=.012, attr=np.concatenate(att), eyes=fr, r=r, ir=IR, pup=PUP, ax=norm(H[:3, 0]).tolist(), fw=(RB @ [0, 0, 1.]).tolist(), blink=float(D['blink']))
 def hairs(items, k=3):
     """細い毛の束を k 角の管に。items: [(点列(n,3), 太さ(n))]。同じ点数の物をまとめて作る"""
     P = np.stack([p for p, _ in items]); R = np.stack([r for _, r in items]); m, n = P.shape[:2]; T = norm(np.gradient(P, axis=1)); u = norm(np.cross(T[:, 0], np.array([.3, .5, .81]))); U = np.empty_like(P)
     for i in range(n): u = norm(u - T[:, i] * (u * T[:, i]).sum(1, keepdims=True)); U[:, i] = u
     Wd = np.cross(T, U); a = np.arange(k) * 2 * np.pi / k; N = U[:, :, None] * np.cos(a)[None, None, :, None] + Wd[:, :, None] * np.sin(a)[None, None, :, None]; V = P[:, :, None] + N * R[:, :, None, None]; i = np.arange(n - 1)[:, None] * k + np.arange(k); j = np.arange(n - 1)[:, None] * k + (np.arange(k) + 1) % k; q = np.stack([np.stack([i, j, j + k], -1), np.stack([i, j + k, i + k], -1)], 2).reshape(-1, 3); I = (q[None] + (np.arange(m) * n * k)[:, None, None]).reshape(-1, 3); return V.reshape(-1, 3), N.reshape(-1, 3), I, np.repeat(T[:, :, None], k, 2).reshape(-1, 3), np.broadcast_to(np.linspace(0, 1, n)[None, :, None], (m, n, k)).reshape(-1)
 def facehair(S, seed=4):
-    D = np.load(CACHE + '/head.npz'); H, E, P, N = D['H'], D['E'], D['P'], D['N']; rg = np.random.default_rng(seed); tr = lambda p: np.asarray(p) @ H[:3, :3].T + H[:3, 3]; st = []; from scipy.spatial import cKDTree as KD
+    D = np.load(CACHE + '/head.npz'); H, E, P, N = D['H'], D['E'], D['P'], D['N']; rg = np.random.default_rng(seed); tr = lambda p: np.asarray(p) @ H[:3, :3].T + H[:3, 3]; st = []; fl = []; from scipy.spatial import cKDTree as KD
     for s in 'lr':
         c, up, lo = D['ec' + s], D['up' + s], D['lo' + s]; sg = 1 if s == 'l' else -1
         for q, n, L0, u_ in ((up, 104, .0094, 1), (lo, 40, .0040, 0)):
@@ -131,14 +136,14 @@ def facehair(S, seed=4):
                 b = np.array([np.interp(u, t, q[:, k]) for k in range(3)]); out = norm(b - c); b = b + out * (.0007 if u_ else .0004) + rg.normal(0, .00012, 3); lat = np.interp(u, [0, .35, 1], [-.35, .10, .95]) * sg; ln = L0 * np.interp(u, [0, .12, .45, .8, 1], [.45, .68, 1., 1.24, .95]) * gl[gi[i]] * rg.uniform(.78, 1.08); dv = (gc[gi[i]] - u) * .022 * sg / ln * .0112 + rg.normal(0, .001); w = np.linspace(0, 1, 8)[:, None]
                 if u_: d0 = norm(np.array([lat * .8, .12 + rg.normal(0, .05), 1.])); cu = np.array([lat * .46 + dv * 60, rg.normal(.90, .10), -.10])
                 else: d0 = norm(np.array([lat * .62 + rg.normal(0, .07), -.40 + rg.normal(0, .06), .9])); cu = np.array([lat * .42 + dv * 80, rg.normal(.10, .12), .10])
-                X = b + ln * (d0 * w + cu * w ** 2 * .52); st.append((tr(X), (.000095 if u_ else .000048) * rg.uniform(.75, 1.15) * (1 - .88 * np.linspace(0, 1, 8) ** 1.5)))
-    V, Nn, I, T, s_ = hairs(st); S.mesh('lashes', (V, Nn, I), lch(.20, .022, 45), 'lash', h=.02, cast=1, attr=np.c_[T, s_])
+                X = b + ln * (d0 * w + cu * w ** 2 * .52); fl.append(u_); st.append((tr(X), (.000125 if u_ else .000055) * rg.uniform(.75, 1.15) * (1 - .88 * np.linspace(0, 1, 8) ** 1.5)))
+    V, Nn, I, T, s_ = hairs(st); s_ = s_ + np.repeat(np.array(fl) * 2., 8 * 3); S.mesh('lashes', (V, Nn, I), lch(.20, .022, 45), 'lash', h=.02, cast=1, attr=np.c_[T, s_])
     f = (N[:, 2] > .15) & (P[:, 1] > E[1] - .13); PF, NF = P[f], N[f]; T2 = KD(PF[:, :2])
     def surf(xy): d, i = T2.query(xy, k=4); w = 1 / (d + 1e-6); w /= w.sum(-1, keepdims=True); return (PF[i] * w[..., None]).sum(-2), norm((NF[i] * w[..., None]).sum(-2))
     st = []; bx = spline(np.c_[np.array(BROW), np.zeros(len(BROW))], 100)[:, :2] * 1e-3; hw = np.interp(np.linspace(0, 1, 100), [0, .10, .35, .65, 1], [3., 3.7, 3.5, 2.6, .7]) * 1e-3
     for sg in (1, -1):
-        for i in range(400):
+        for i in range(560):
             u = rg.beta(1.15, 1.25) if i > 60 else rg.uniform(0, .25); k = u * 99; a = bx[int(k)]; v = np.clip(rg.normal(0, .48), -1, 1); tg = norm(bx[min(int(k) + 3, 99)] - bx[max(int(k) - 3, 0)]); nr = np.array([-tg[1], tg[0]]); b = a + nr * v * hw[int(k)]; an = np.radians(np.interp(u, [0, .12, .35, .7, 1], [78, 52, 24, 6, -4]) - v * np.interp(u, [0, .3, .7], [6, 26, 18]) + rg.normal(0, 7)); ln = np.interp(u, [0, .15, .6, 1], [5.5, 7.6, 7.4, 4.6]) * 1e-3 * rg.uniform(.7, 1.1); d = tg * np.cos(an) + nr * np.sin(an); w = np.linspace(0, 1, 6)[:, None]
-            p, n = surf(E[:2] + (b + ln * (d * w - nr * np.sign(v + .2) * .12 * w ** 2)) * [sg, 1]); Xh = p + n * (.00008 + .0005 * np.sin(np.pi * np.clip(w * .85, 0, 1))); Xh[0] = p[0] - n[0] * .0002; st.append((tr(Xh), .000058 * rg.uniform(.7, 1.15) * (1 - .8 * np.linspace(0, 1, 6) ** 1.6)))
-    V, Nn, I, T, s_ = hairs(st); S.mesh('brows', (V, Nn, I), lch(.36, .050, 50), 'lash', h=.02, cast=0, attr=np.c_[T, s_])
+            p, n = surf(E[:2] + (b + ln * (d * w - nr * np.sign(v + .2) * .12 * w ** 2)) * [sg, 1]); Xh = p + n * (.00008 + .0005 * np.sin(np.pi * np.clip(w * .85, 0, 1))); Xh[0] = p[0] - n[0] * .0002; st.append((tr(Xh), .000072 * rg.uniform(.7, 1.15) * (1 - .8 * np.linspace(0, 1, 6) ** 1.6)))
+    V, Nn, I, T, s_ = hairs(st); S.mesh('brows', (V, Nn, I), lch(.34, .045, 48), 'lash', h=.02, cast=0, attr=np.c_[T, s_])
 if __name__ == '__main__': build()

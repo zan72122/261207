@@ -144,6 +144,25 @@ pub fn refine(m: &mut Mesh, f: &dyn Field, h: f32, smooth: usize, ne: f32, st: &
     let p = &m.pos; m.nrm = par_local(p, cell, f, ne, |q, i| grad(q, p[i], ne).norm());
     st.t_refine = now() - t0;
 }
+/// 3×3 対称行列の固有分解（ヤコビ法）
+fn eig3(mut a: [[f32; 3]; 3]) -> ([f32; 3], [[f32; 3]; 3]) { let mut v = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]; for _ in 0..8 { for (p, q) in [(0, 1), (0, 2), (1, 2)] { if a[p][q].abs() < 1e-9 { continue } let th = (a[q][q] - a[p][p]) / (2. * a[p][q]); let t = th.signum() / (th.abs() + (th * th + 1.).sqrt()); let t = if th == 0. { 1. } else { t }; let c = 1. / (t * t + 1.).sqrt(); let s = t * c; for k in 0..3 { let (x, y) = (a[k][p], a[k][q]); a[k][p] = c * x - s * y; a[k][q] = s * x + c * y } for k in 0..3 { let (x, y) = (a[p][k], a[q][k]); a[p][k] = c * x - s * y; a[q][k] = s * x + c * y } for r in v.iter_mut() { let (x, y) = (r[p], r[q]); r[p] = c * x - s * y; r[q] = s * x + c * y } } } ([a[0][0], a[1][1], a[2][2]], v) }
+/// 硬い稜線の復元：隣の頂点と法線が大きく違う頂点を、まわりの接平面の交わる所（2次誤差の最小点）へ寄せる。
+/// 格子に斜めの角がギザギザになる、Marching 系の弱点への手当て
+pub fn sharpen(m: &mut Mesh, f: &dyn Field, h: f32, ne: f32, st: &mut Stats) {
+    let t0 = now(); let n = m.pos.len();
+    for pass in 0..2 {
+        let mut lo = vec![1f32; n]; for t in m.idx.chunks(3) { for k in 0..3 { let (a, b) = (t[k] as usize, t[(k + 1) % 3] as usize); let d = m.nrm[a].dot(m.nrm[b]); lo[a] = lo[a].min(d); lo[b] = lo[b].min(d) } }
+        let fl: Vec<u32> = (0..n as u32).filter(|&i| lo[i as usize] < 0.86).collect(); let mut slot = vec![u32::MAX; n]; for (k, &i) in fl.iter().enumerate() { slot[i as usize] = k as u32 }
+        let mut nb: Vec<Vec<u32>> = vec![vec![]; fl.len()]; for t in m.idx.chunks(3) { for k in 0..3 { let s = slot[t[k] as usize]; if s != u32::MAX { let l = &mut nb[s as usize]; for j in [t[(k + 1) % 3], t[(k + 2) % 3]] { if !l.contains(&j) { l.push(j) } } } } }
+        let tgt: Vec<(V3, V3)> = fl.iter().zip(&nb).map(|(&i, l)| { let i = i as usize; let mut c = m.pos[i]; let mut nn = m.nrm[i] * 0.4; for &j in l { c += m.pos[j as usize]; nn += m.nrm[j as usize] } c = c / (l.len() + 1) as f32; let mut a = [[0f32; 3]; 3]; let mut b = [0f32; 3]; let mut add = |p: V3, q: V3, w: f32| { let v = [q.x, q.y, q.z]; let d = q.dot(p - c); for r in 0..3 { for s in 0..3 { a[r][s] += w * v[r] * v[s] } b[r] += w * v[r] * d } }; add(m.pos[i], m.nrm[i], 0.4); for &j in l { add(m.pos[j as usize], m.nrm[j as usize], 1.) }
+            let (e, v) = eig3(a); let mx = e[0].max(e[1]).max(e[2]); let mut x = c; for k in 0..3 { if e[k] > 0.07 * mx { let q = v3(v[0][k], v[1][k], v[2][k]); x += q * (q.dot(v3(b[0], b[1], b[2])) / e[k]) } }
+            // 稜線に沿う向きには動かさない
+            let mut g = x - m.pos[i]; for k in 0..3 { if e[k] <= 0.07 * mx { let q = v3(v[0][k], v[1][k], v[2][k]); g -= q * g.dot(q) } } (if g.len() < 1.35 * h { m.pos[i] + g } else { m.pos[i] }, nn.norm()) }).collect();
+        let p: Vec<V3> = tgt.iter().map(|t| t.0).collect(); let r = par_local(&p, 10. * h, f, h, |q, i| { let x = p[i]; let d = q.d(x); if d.abs() > 0.45 * h { return (x, false) } let g = grad(q, x, 0.12 * h); (x - g * (d / g.len2().max(0.3)), true) });
+        for (k, (x, ok)) in r.into_iter().enumerate() { if ok { let i = fl[k] as usize; m.pos[i] = x; if pass == 1 { m.nrm[i] = tgt[k].1 } } }
+        if pass == 0 { let p = &m.pos; let r = par_local(p, 10. * h, f, ne, |q, i| if slot[i] != u32::MAX { grad(q, p[i], ne).norm() } else { m.nrm[i] }); m.nrm = r }
+    } st.t_refine += now() - t0;
+}
 #[cfg(feature = "native")]
 /// 誤差 err（長さの単位）以内で三角形を減らす。残る頂点は元の頂点の部分集合なので、必ず零面の上にある
 pub fn simplify(m: &mut Mesh, err: f32, nw: f32, target: usize, st: &mut Stats) {

@@ -22,7 +22,7 @@ pub fn attr(m: &Melt, p: V3, n: V3) -> Attr {
     let mut f = wet; if o[1] < o[0] + 0.05 && p.y < 0.5 { let (e, s) = m.spill.ev(p); if e < 0.02 && s < 0.8 { f.col = cmix(f.col, Choco::color(1), smooth(0.8, 0.5, s) * 0.7); f.w0 = s; f.w1 = smooth(0.12, 0.3, s) * smooth(0.75, 0.55, s); f.tan = v3(0., -1., 0.) } }
     let mut a = if o[0] < o[1] + 0.05 { m.choco.attr(p, n) } else { f }; if o[0] < o[1] + 0.05 && o[1] < o[0] + 0.05 { a = m.choco.attr(p, n).mix(&f, sw(o[0], o[1], 0.045)) } let w = sw(o[0].min(o[1]), o[2], Melt::kk(p) * 0.8); if w > 0. { a = a.mix(&sk, w) } a
 }
-pub fn parts(b: &Arc<Body>, fig: Xf) -> Vec<Part> { let m = Arc::new(Melt::new(b.clone(), fig)); let m2 = m.clone(); let mut v = vec![Part::new("melt", "melt_fountain_to_dress", Arc::new(ArcF(m)), v3(-1.36, -0.03, -1.36), v3(2.85, 2.56, 2.0), 0.0056, Box::new(move |p, n| attr(&m2, p, n))).lip(1.6).ne(0.0022).err(0.0005).rig(5).weights(0.9, 3.6)];
+pub fn parts(b: &Arc<Body>, fig: Xf) -> Vec<Part> { let m = Arc::new(Melt::new(b.clone(), fig)); let m2 = m.clone(); let mut v = vec![Part::new("melt", "melt_fountain_to_dress", Arc::new(ArcF(m)), v3(-1.36, -0.03, -1.36), v3(2.85, 2.56, 2.0), 0.0056, Box::new(move |p, n| attr(&m2, p, n))).lip(1.6).ne(0.0022).err(0.00030).rig(5).weights(0.32, 0.6)];
     let (lo, hi) = crate::live::bounds(); let ax = berry_axis(fig); v.push(Part::new("pour0", "pour_static", Arc::new(crate::live::Live::new(0.6, 1., 1., ax)), lo, hi, 0.0042, Box::new(|_, _| at(Choco::color(1), 0.12).det(5).sss(0.2))).lip(1.8).ne(0.0016).err(0.0003).rig(6)); v }
 /// 苺の軸（へた側＝フォークの柄の側が +）
 pub fn berry_axis(fig: Xf) -> V3 { fig.dir((PINCH - FORK_TIP).norm()) }
