@@ -64,13 +64,18 @@ float fres(float f0,float c){return f0+(1.-f0)*pow(1.-clamp(c,0.,1.),5.);}
 vec3 veins(vec2 s,vec3 a,float k){vec4 t=texture(uStone,s*.23),t2=texture(uStone,s*.071+.37);float v=t.g*.55+t2.g*.75;a*=1.+(t.r-.5)*.07*k+(t2.r-.5)*.09*k+(t.b-.5)*.025;return a*mix(vec3(1.),vec3(.70,.72,.79),clamp(v*.62*k,0.,.75))*mix(vec3(1.),vec3(1.03,.985,.93),t2.a*.5*k);}
 vec3 tile(vec2 p,vec3 a,out float gr){ // 床：0.6m の板。目地と、板ごとに違う石目
  vec2 c=floor(p/.6),f=fract(p/.6);float h=fract(sin(dot(c,vec2(12.98,78.2)))*43758.5);vec2 q=(h>.5?p.yx:p)+h*17.;gr=0.;vec2 e=min(f,1.-f)*.6;vec2 w=fwidth(p)*.75;float j=1.-min(smoothstep(.0012,.0012+w.x+.0012,e.x),smoothstep(.0012,.0012+w.y+.0012,e.y));gr=j*clamp(.004/max(w.x+w.y,.002),0.25,1.);a=veins(q,a,1.15)*(1.+(h-.5)*.05);return a*(1.-.42*gr);}
+#define BD(v,lo,hi) (smoothstep(lo-w,lo+w,v)-smoothstep(hi-w,hi+w,v))
+vec3 inlay(vec2 p){ // 床の象嵌：forge/arch.py の floor_color と同じ配置（色は lch(.925 .009 85) (.845 .018 65) (.72 .075 22) (.70 .045 195)）を、輪郭の立つ式で描く
+ vec3 a=vec3(0.8138,0.7898,0.7422),b=vec3(0.6634,0.5907,0.5285),r=vec3(0.6286,0.2884,0.2765),g=vec3(0.2085,0.3896,0.3864);float w=clamp((fwidth(p.x)+fwidth(p.y))*.5,.0006,.05);vec2 c=floor(p/.6);vec3 k=mix(a,b,mod(c.x+c.y,2.)*.55);vec2 q=abs(p);float ex=5.58-q.x,ey=6.78-q.y,e=min(ex,ey),s=ex<ey?p.y:p.x;
+ k=mix(k,r*.5+a*.5,BD(e,0.,.30));k=mix(k,a,BD(e,.03,.045)+BD(e,.255,.27));float z=abs(fract(s/.6)-.5)*.6+abs(e-.15);k=mix(k,g,1.-smoothstep(.075-w,.075+w,z));k=mix(k,a,1.-smoothstep(.030-w,.030+w,z));
+ vec2 o=p-vec2(-1.75,-2.7);float d=length(o);k=mix(k,a,BD(d,1.5,2.14));k=mix(k,g,BD(d,1.62,1.80));k=mix(k,r,BD(d,2.02,2.09));float n=28.,t=abs(fract(atan(o.y,o.x)/6.2831853*n)-.5)*6.2831853/n*d+abs(d-1.91)*1.25;k=mix(k,r,1.-smoothstep(.092-w,.092+w,t));k=mix(k,a,1.-smoothstep(.045-w,.045+w,t));return k;}
 void main(){if(vP.y<uClip)discard;
  vec3 V=normalize(uEye-vP),N=normalize(vN);bool bk=uTwo>0&&!gl_FrontFacing;vec3 H,Ht;float vis,vt;vec3 A=vC;
  if(uIsLM>0){H=mix(texture(uLA,vU).rgb,texture(uLB,vU).rgb,uMix);vis=texture(uSun,vU).r;Ht=H;vt=vis;}else{H=bk?vHb:vH;Ht=bk?vH:vHb;vis=bk?vV.y:vV.x;vt=bk?vV.x:vV.y;}
  H*=uHk;Ht*=uHk;if(bk)N=-N;if(uTwo==0&&dot(N,V)<0.&&uMat!=17)N=normalize(N-V*dot(N,V)*1.02);
  float ndl=dot(N,uSunD);vec3 S=uSunE*uSunK;float nv=max(dot(N,V),.001);float refl=0.,gl=0.,gr=0.;
  if(uMat==0||uMat==9){A=veins(vS,A,uMat==0?2.1:1.4);if(uJoint>0&&abs(N.y)<.3){vec2 q=vec2(abs(N.x)>.6?vP.z:vP.x,vP.y);float row=floor(q.y/.46);q.x+=mod(row,2.)*.6;vec2 e=vec2(abs(fract(q.x/1.2)-.5)*1.2,abs(fract(q.y/.46)-.5)*.46);vec2 w=fwidth(q)*.7+.0014;float j=1.-min(smoothstep(.001,.001+w.x,.6-e.x),smoothstep(.001,.001+w.y,.23-e.y));A*=1.-.30*j*clamp(.004/(w.x+w.y),.15,1.);A*=1.+.035*(fract(sin(dot(floor(vec2(q.x/1.2,q.y/.46)),vec2(12.98,78.2)))*43758.5)-.5);}}
- else if(uMat==1){A=tile(vP.xz,A,gr);}
+ else if(uMat==1){if(uJoint==2)A=inlay(vP.xz);A=tile(vP.xz,A,gr);}
  else if(uMat==2){vec4 t=texture(uStone,vS*.31);A*=1.+(t.r-.5)*.10+(t.b-.5)*.012;}
  else if(uMat==3)A*=.86+.4*texture(uStone,vS*1.7).b;
  else if(uMat==5){vec2 q=vS;float g=texture(uStone,vec2(q.x*2.2,q.y*.12)).r;A*=.72+.62*g;}
@@ -144,12 +149,12 @@ for(let i=0;i<M.meshes.length;i++){const m=M.meshes[i];if(m.meta.strands){await 
  if(R[4])vbo(inter(und(R[4],2),2),3,2,gl.UNSIGNED_SHORT,true);if(R[5])vbo(inter(und(R[5],2),2),4,2,gl.UNSIGNED_SHORT,true);if(R[6])vbo(new Uint16Array(R[6].buffer),5,4,gl.HALF_FLOAT,false);
  if(R[7]){const f=new Float32Array(R[7].buffer),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);geoBytes+=f.byteLength;const nj=m.un===false?4:3;for(let j=0;j<nj;j++){gl.enableVertexAttribArray(6+j);gl.vertexAttribPointer(6+j,4,gl.FLOAT,false,nj*16,j*16);gl.vertexAttribDivisor(6+j,1);}}
  const ix=und32(R[2]),e=gl.createBuffer(),s=m.nv<65536;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);const id=s?new Uint16Array(ix):ix;gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,id,gl.STATIC_DRAW);geoBytes+=id.byteLength;gl.bindVertexArray(null);tris+=m.ni/3*(m.k||1);
- meshes.push({...m,va,it:s?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,mt:MAT[m.mat],joint:['upper','inner'].includes(m.name)?1:0,mirror:!['floor','lfloor','fallen','drops','bars','tassel','lashes','brows','eyes','petalfall'].includes(m.name),blend:m.mat==='water',who:m.meta.who||0});if(i%6===0){prog(58+36*i/M.meshes.length);await tick();}}
+ meshes.push({...m,va,it:s?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,mt:MAT[m.mat],joint:['upper','inner'].includes(m.name)?1:m.name==='floor'?2:0,mirror:!['floor','lfloor','fallen','drops','bars','tassel','lashes','brows','eyes','petalfall'].includes(m.name),blend:m.mat==='water',who:m.meta.who||0});if(i%6===0){prog(58+36*i/M.meshes.length);await tick();}}
 meshes.sort((a,b)=>a.blend-b.blend);
 // ---------- 行列とカメラ ----------
 const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{const l=Math.hypot(...a);return[a[0]/l,a[1]/l,a[2]/l];}};
 const mul4=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
-const VIEWS=window.VIEWS_||{全景:{e:[-.95,1.45,4.75],a:[.78,1.52,-1.3],f:46},プリンセス:{e:[.55,1.38,2.75],a:[1.40,.92,-.05],f:42},表情:{e:[1.17,1.52,1.28],a:[1.462,1.455,.03],f:20},バラのアーチ:{e:[-.2,1.0,2.9],a:[1.25,1.72,-.6],f:50},カーテン:{e:[2.4,1.5,1.7],a:[6.2,1.7,-1.9],f:52},色移り:{e:[7.75,1.45,.55],a:[7.6,1.72,-3.6],f:62},噴水:{e:[-4.6,1.55,-.2],a:[-1.55,1.12,-2.75],f:46},回廊:{e:[7.4,1.6,4.6],a:[7.1,1.7,-2],f:58},見上げる:{e:[-2.5,1.1,4.2],a:[1.2,5.4,-4.2],f:66}};
+const VIEWS=window.VIEWS_||{全景:{e:[-.95,1.45,4.75],a:[.78,1.52,-1.3],f:46},プリンセス:{e:[.55,1.38,2.75],a:[1.40,.92,-.05],f:42},表情:{e:[1.17,1.52,1.28],a:[1.462,1.455,.03],f:20},バラのアーチ:{e:[-.2,1.0,2.9],a:[1.25,1.72,-.6],f:50},カーテン:{e:[2.4,1.5,1.7],a:[6.2,1.7,-1.9],f:52},色移り:{e:[7.75,1.45,.55],a:[7.6,1.72,-3.6],f:62},噴水:{e:[-3.35,1.42,.95],a:[-1.45,1.12,-2.75],f:46},回廊:{e:[7.4,1.6,4.6],a:[7.1,1.7,-2],f:58},見上げる:{e:[-2.5,1.1,4.2],a:[1.2,5.4,-4.2],f:66}};
 if(innerWidth/innerHeight<.8)Object.assign(VIEWS.全景,{e:[.15,1.42,4.6],a:[1.22,1.62,-.4],f:40}),Object.assign(VIEWS.プリンセス,{e:[.85,1.36,2.75],a:[1.42,.90,-.05],f:44}),Object.assign(VIEWS.表情,{f:17});
 const cam={e:[0,0,0],a:[0,0,0],f:45,yaw:0,pit:0,d:5};let goal=null;
 function setCam(v){cam.e=v.e.slice();cam.a=v.a.slice();cam.f=v.f;const d=V.sub(v.e,v.a);cam.d=Math.hypot(...d);cam.yaw=Math.atan2(d[0],d[2]);cam.pit=Math.asin(d[1]/cam.d);}
