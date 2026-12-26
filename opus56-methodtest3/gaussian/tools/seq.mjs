@@ -1,0 +1,7 @@
+// 連続フレーム：揺れ（時間）と回り込み（視点）で、ちらつき・飛びが無いか。 node tools/seq.mjs 場面.gsp 出力フォルダ 画角 幅x高 枚数 dt 度/枚
+import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import http from 'http';import fs from 'fs';import path from 'path';
+const here=path.dirname(new URL(import.meta.url).pathname);const [scene,out,name,size,n,dt,deg,t0='0']=process.argv.slice(2);const v=JSON.parse(fs.readFileSync(path.join(here,'views.json')))[name];
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(u==='/scene.gsp'?scene:path.join(here,'../viewer',u==='/'?'dev.html':u),(e,d)=>{if(e){r.statusCode=404;r.end();}else{if(u==='/')r.setHeader('content-type','text/html');r.end(d);}});});await new Promise(r=>srv.listen(0,r));
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://localhost:${srv.address().port}/`);await p.evaluate(()=>window.ready);const [w,h]=size.split('x').map(Number);
+for(let i=0;i<+n;i++){const a=+deg*i*Math.PI/180,d=[v.eye[0]-v.at[0],v.eye[2]-v.at[2]];const eye=[v.at[0]+d[0]*Math.cos(a)+d[1]*Math.sin(a),v.eye[1],v.at[2]-d[0]*Math.sin(a)+d[1]*Math.cos(a)];const r=await p.evaluate(s=>window.shot(s),{eye,at:v.at,fov:v.fov,ap:v.ap||0,w,h,t:+t0+i*dt});fs.writeFileSync(`${out}/f${String(i).padStart(3,'0')}.png`,Buffer.from(r.url.split(',')[1],'base64'));}
+await b.close();srv.close();

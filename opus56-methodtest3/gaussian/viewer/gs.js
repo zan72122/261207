@@ -138,7 +138,7 @@ void main(){ vec4 s=texture(S,u); vec3 c=s.rgb; c+=texture(BL,u).rgb*bloomK; c*=
  vec3 L=toLab(c); float C=length(L.yz); 
  float x=L.x; float t=x<.5?x*.95:.475+.55*(1.-exp(-(x-.5)*.95/.55)); t=min(t,1.); t=mix(t, t*t*(3.-2.*t), cont); // 肩は必ず単調に寝かせる（白の中が抜けない）
  float k=t/max(x,1e-4); L.yz*=mix(1.,k,.80)*1.08*(1.-.42*smoothstep(.70,1.02,t)); L.x=t;
- L.x=.055+L.x*.925; // 純黒・純白を作らない
+ L.x=.032+L.x*.958; // 純黒・純白を作らない
  float sh=1.-smoothstep(.10,.50,L.x), hi=smoothstep(.72,.98,L.x);
  L.yz+=sh*vec2(.010,-.022)+hi*vec2(.004,.012);
  float C2=length(L.yz); vec2 dir=C2>1e-4?L.yz/C2:vec2(.3,-.95); C2=max(C2,.008); L.yz=dir*C2;

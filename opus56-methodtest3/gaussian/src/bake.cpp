@@ -102,8 +102,8 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
    for(size_t q=0;q<ms.size();q++){int i=ms[q];gi(i,it,fr>0?4:max(nr/2,8));A[i]=Ef[i];B[i]=Eb[i];O[i]=occ[i];}
    Ef.swap(A);Eb.swap(B);occ.swap(O);if(it==0)Sf.swap(S);}
   printf("ならし %.1fs\n",now()-t0);t0=now();}
- // 主役への起こし：カメラ側の低い位置に置いた白い布の照り返し（写真のレフ板）。影側の顔が沈むのを防ぐ
- {const V3 Lf=nrm(V3(.38f,.05f,1)),Cf=oklch(.93f,.045f,62)*.21f;
+ // 主役への起こし：カメラ側に置いた淡い青の布の照り返し（写真のレフ板。鍵の暖色に対する寒色の充填）。影側の顔が沈むのを防ぐ
+ {const V3 Lf=nrm(V3(.38f,.05f,1)),Cf=oklch(.90f,.055f,262)*.25f;
   #pragma omp parallel for
   for(size_t i=0;i<N;i++){auto&g=gs[i];if(!hero(g)||g.p.y<.9f)continue;float k=sstep(.9f,1.25f,g.p.y);V3 n=getR(g).z;if(g.mat==FIBER){Ef[i]+=Cf*(.35f*k);Eb[i]=Ef[i];continue;}Ef[i]+=Cf*(k*max(dot(n,Lf)+.25f,0.f)/1.25f);Eb[i]+=Cf*(k*max(-dot(n,Lf)+.25f,0.f)/1.25f);}}
  // 肌の中の散乱：赤ほど遠くまで届く＝チャンネルごとに違う幅のガウス核
