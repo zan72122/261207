@@ -1,14 +1,14 @@
 //! プリンセスの頭部。単位 cm、原点＝両目の中点の高さで頭の中心、+z=顔の前、+x=本人の左
 use crate::{part::*, sdf::*, vec::*}; use std::sync::Arc;
-pub const EYE: V3 = v3(3.38, 0.0, 5.50); pub const ER: f32 = 2.04; pub const EYAW: f32 = 7.0;
+pub const EYE: V3 = v3(3.30, 0.0, 5.50); pub const ER: f32 = 2.04; pub const EYAW: f32 = 7.0;
 /// 目の開き：眼球の正面座標 (u,v) での上まぶた・下まぶたの縁の高さ。u は鼻側が −
 pub const U0: f32 = -1.86; pub const U1: f32 = 1.94;
-pub fn lid_line(u: f32) -> (f32, f32) { let s = clamp((u - U0) / (U1 - U0) * 2. - 1., -1., 1.); let c = mix(-0.32, 0.34, (s + 1.) * 0.5);
-    let su = s + 0.10 * (1. - s * s); let up = c + 0.93 * (1. - su.abs().powf(2.3)).max(0.).powf(0.78); let sl = s - 0.14 * (1. - s * s); let lo = c - 0.88 * (1. - sl.abs().powf(2.3)).max(0.).powf(0.86); (up, lo) }
+pub fn lid_line(u: f32) -> (f32, f32) { let s = clamp((u - U0) / (U1 - U0) * 2. - 1., -1., 1.); let c = mix(-0.36, 0.38, (s + 1.) * 0.5);
+    let su = s + 0.10 * (1. - s * s); let up = c + 0.84 * (1. - su.abs().powf(2.3)).max(0.).powf(0.78); let sl = s - 0.14 * (1. - s * s); let lo = c - 0.80 * (1. - sl.abs().powf(2.3)).max(0.).powf(0.86); (up, lo) }
 #[inline] pub fn eye_local(p: V3) -> V3 { let m = M3::ry(EYAW.to_radians()); m.tmul(p - EYE) }
 fn stroke(p: V3, c: V3, r: V3, a: f32) -> f32 { let q = (p - c) / r; let e = q.len2(); if e > 9. { 0. } else { a * (-e).exp() } }
 /// 口の合わせ目の線（x→ y,z）
-pub fn mouth(x: f32) -> (f32, f32) { let t = x / 2.10; let t2 = t * t; (-5.86 + 0.05 * (-t2 * 14.).exp() * -1.0 + 0.36 * t2 * t2.sqrt().max(0.0) , 8.72 - 0.165 * x * x - 0.04 * t2 * t2) }
+pub fn mouth(x: f32) -> (f32, f32) { let t = x / 2.10; let t2 = t * t; (-5.86 + 0.05 * (-t2 * 14.).exp() * -1.0 + 0.42 * t2 * t2.sqrt().max(0.0) , 8.72 - 0.165 * x * x - 0.04 * t2 * t2) }
 pub struct Lips { pub up: Curve, pub lo: Curve, pub seam: Curve }
 pub fn lips() -> Lips {
     let m = |x: f32, dy: f32, dz: f32| { let (y, z) = mouth(x); v3(x, y + dy, z + dz) };
@@ -25,9 +25,9 @@ impl Head {
     pub fn base(&self, p: V3) -> f32 {
         let q = v3(sabs(p.x, 0.25), p.y, p.z); let mut d = ell(p, v3(0., 2.7, -1.3), v3(7.15, 8.7, 9.2));
         d = smin(d, ell(p, v3(0., -2.0, 1.5), v3(6.0, 6.8, 6.6)), 4.0);
-        d = smin(d, cone(q, v3(3.95, -4.6, 0.8), v3(1.1, -7.85, 6.3), 1.45, 1.2), 3.6); // 下顎の線
+        d = smin(d, cone(q, v3(3.80, -4.5, 0.8), v3(0.75, -7.80, 6.3), 1.40, 1.05), 3.6); // 下顎の線
         d = smin(d, ell(q, v3(3.40, -2.5, 4.9), v3(2.35, 2.5, 2.45)), 3.2); // 頬
-        d = smin(d, ell(p, v3(0., -8.05, 7.35), v3(1.15, 1.08, 1.35)), 2.2); // あご先
+        d = smin(d, ell(p, v3(0., -7.95, 7.30), v3(1.0, 1.02, 1.28)), 2.2); // あご先
         d = smin(d, ell(p, v3(0., -5.6, 6.45), v3(2.45, 2.3, 2.25)), 1.8); // 口もとの丘
         d
     }
@@ -73,7 +73,7 @@ impl Head {
     pub fn lip_w(&self, p: V3) -> f32 { let q = v3(sabs(p.x, 0.04), p.y, p.z); let lp = self.l.up.d(q).min(self.l.lo.d(q)); 1. - smooth(-0.02, 0.10, lp) }
 }
 pub struct SkinPal { pub base: V3, pub warm: V3, pub blush: V3, pub lip: V3, pub lid: V3 }
-pub fn pal() -> SkinPal { SkinPal { base: oklch(0.815, 0.056, 52.), warm: oklch(0.76, 0.080, 42.), blush: oklch(0.71, 0.125, 22.), lip: oklch(0.575, 0.155, 16.), lid: oklch(0.69, 0.068, 36.) } }
+pub fn pal() -> SkinPal { SkinPal { base: oklch(0.755, 0.064, 54.), warm: oklch(0.72, 0.082, 44.), blush: oklch(0.68, 0.118, 26.), lip: oklch(0.575, 0.155, 16.), lid: oklch(0.67, 0.066, 46.) } }
 pub fn skin_attr(h: &Head, p: V3) -> Attr {
     let c = pal(); let q = v3(p.x.abs(), p.y, p.z); let mut col = c.base; let g = |c0: V3, r: V3| (-((q - c0) / r).len2()).exp();
     col = cmix(col, c.blush, 0.50 * g(v3(4.1, -2.9, 6.6), v3(2.1, 1.6, 2.6))); col = cmix(col, c.warm, 0.55 * g(v3(0., -2.7, 9.8), v3(1.3, 1.2, 1.2))); col = cmix(col, c.warm, 0.45 * g(v3(7.4, -1., -1.), v3(1.6, 3.4, 2.4))); col = cmix(col, c.warm, 0.25 * g(v3(0., -8.8, 8.), v3(2., 1.3, 2.)));
@@ -116,11 +116,11 @@ pub fn liner() -> Curve { let mut p = vec![]; let mut r = vec![]; for i in 0..=1
 /// 眉（+x 側、頭の座標）。顔の面 f の上に沿わせて生やす
 pub fn brows(f: &dyn Fn(V3) -> f32) -> Vec<Curve> {
     let mut r = Rng::new(21); let mut v = vec![]; let on = |x: f32, y: f32| { let mut z = 11.0; for _ in 0..60 { let d = f(v3(x, y, z)); z -= d.max(0.003) * 0.8; if d < 0.004 { break } } v3(x, y, z) };
-    let path = |t: f32| -> (f32, f32, f32) { let x = mix(1.55, 5.6, t); let y = 2.42 + 0.70 * (t * 1.35).min(1.0).powf(0.9) * (1. - 0.0 * t) - 1.35 * smooth(0.55, 1.15, t) * (t - 0.5).max(0.) * 1.6; let w = 0.34 * (1. - smooth(0.35, 1.02, t) * 0.85) * smooth(-0.12, 0.12, t); (x, y, w) };
+    let path = |t: f32| -> (f32, f32, f32) { let x = mix(1.55, 5.6, t); let y = 2.42 + 0.70 * (t * 1.35).min(1.0).powf(0.9) * (1. - 0.0 * t) - 1.35 * smooth(0.55, 1.15, t) * (t - 0.5).max(0.) * 1.6; let w = 0.27 * (1. - smooth(0.30, 1.02, t) * 0.85) * smooth(-0.12, 0.12, t); (x, y, w) };
     for i in 0..250 { let t = (i as f32 + r.f()) / 250.; let (x, y, w) = path(t); let o = r.r(-1., 1.); let y0 = y + o * w; let l = 0.55 * r.r(0.8, 1.15) * (1. - 0.25 * t); let (x2, y2, _) = path((t + 0.10).min(1.05)); let up = mix(0.75, 0.06, smooth(0.0, 0.32, t)) - 0.25 * o.max(0.); let dir = v3(x2 - x, y2 - y + up * 0.35, 0.).norm(); let a = on(x, y0); let b = on(x + dir.x * l * 0.5, y0 + dir.y * l * 0.5); let c = on(x + dir.x * l, y0 + dir.y * l - 0.02 * o);
         v.push(catmull(&[a - v3(0., 0., 0.02), b + v3(0., 0., 0.028), c + v3(0., 0., 0.022)], &[0.020, 0.027, 0.007], 3)); }
     // 毛の下の芯：眉の形を面としてつなぐ
-    for o in [-0.55f32, 0., 0.55] { let mut p = vec![]; let mut rr = vec![]; for k in 0..=14 { let t = 0.05 + 0.93 * k as f32 / 14.; let (x, y, w) = path(t); p.push(on(x, y + o * w) - v3(0., 0., 0.015)); rr.push(0.030 + 0.17 * w) } v.push(catmull(&p, &rr, 2)); }
+    for o in [-0.55f32, 0., 0.55] { let mut p = vec![]; let mut rr = vec![]; for k in 0..=14 { let t = 0.05 + 0.93 * k as f32 / 14.; let (x, y, w) = path(t); p.push(on(x, y + o * w) - v3(0., 0., 0.015)); rr.push(0.028 + 0.15 * w) } v.push(catmull(&p, &rr, 2)); }
     v
 }
 pub fn parts() -> Vec<Part> {
@@ -131,6 +131,6 @@ pub fn parts() -> Vec<Part> {
         let e = EYAW * s; let ex = Xf { r: M3::ry(e.to_radians()), s: 1., t: v3(EYE.x * s, EYE.y, EYE.z) }; let mut cs: Vec<Arc<Curve>> = lashes().into_iter().map(Arc::new).collect(); cs.push(Arc::new(liner())); let hf = Hairs { c: cs, k: 0.03 };
         v.push(Part::new("lash", if s < 0. { "lash_r" } else { "lash_l" }, Arc::new(Fun(move |p: V3| hf.d(v3(p.x * s, p.y, p.z)))), v3(-2.8, -2., -0.2), v3(2.8, 2.6, 3.4), 0.0185, Box::new(|_, _| at(oklch(0.22, 0.040, 40.), 0.45))).xf(ex).err(0.004).smooth(1));
         let h4 = h.clone(); let bs: Vec<Arc<Curve>> = brows(&|p| h4.skin(p)).into_iter().map(Arc::new).collect(); let bf = Arc::new(Hairs { c: bs, k: 0.05 }); let g = Fun(move |p: V3| bf.d(v3(p.x * s, p.y, p.z)));
-        v.push(Part::new("lash", if s < 0. { "brow_r" } else { "brow_l" }, Arc::new(g), if s > 0. { v3(0.8, 1.2, 4.) } else { v3(-6.2, 1.2, 4.) }, if s > 0. { v3(6.2, 4.2, 9.5) } else { v3(-0.8, 4.2, 9.5) }, 0.022, Box::new(|_, _| at(oklch(0.46, 0.070, 54.), 0.6))).err(0.004).smooth(1)); }
+        v.push(Part::new("lash", if s < 0. { "brow_r" } else { "brow_l" }, Arc::new(g), if s > 0. { v3(0.8, 1.2, 4.) } else { v3(-6.2, 1.2, 4.) }, if s > 0. { v3(6.2, 4.2, 9.5) } else { v3(-0.8, 4.2, 9.5) }, 0.022, Box::new(|_, _| at(oklch(0.50, 0.072, 58.), 0.7))).err(0.004).smooth(1)); }
     v
 }

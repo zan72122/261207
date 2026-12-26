@@ -11,7 +11,7 @@ pub fn height(x: f32, z: f32, detail: bool) -> f32 { let (d, id, u, v) = sett(x,
 pub fn sett_attr(p: V3, _n: V3) -> Attr { let (d, id, _, _) = sett(p.x, p.z); let id2 = (id * 57.).fract(); let r = (p.x * p.x + p.z * p.z).sqrt(); let base = if (3.92..4.34).contains(&r) { oklch(0.70, 0.032, 65.) } else { cmix(cmix(oklch(0.52, 0.034, 300.), oklch(0.62, 0.030, 50.), id), oklch(0.47, 0.04, 25.), 0.5 * smooth(0.75, 1.0, id2)) };
     let c = cmix(base, oklch(0.60, 0.035, 60.), 0.35 * (0.5 + 0.5 * fbm(p * 3., 2))); let g = smooth(-0.012, 0.004, d); at(cmix(c, oklch(0.36, 0.035, 330.), g * 0.85), mix(mix(0.42, 0.60, id2), 0.85, g)).det(7) }
 pub fn parts() -> Vec<Part> {
-    let mut v = vec![]; let f = |p: V3| { let r = (p.x * p.x + p.z * p.z).sqrt(); ((p.y - height(p.x, p.z, true)) * 0.62).max((1.40 - r) * 0.7).max(-0.10 - p.y) }; let near = move |p: V3| f(p).max((p.x * p.x + p.z * p.z).sqrt() - 4.343); let far = move |p: V3| f(p).max(4.337 - (p.x * p.x + p.z * p.z).sqrt());
+    let mut v = vec![]; let f = |p: V3| { let r = (p.x * p.x + p.z * p.z).sqrt(); ((p.y - height(p.x, p.z, true)) * 0.62).max((1.40 - r) * 0.7).max(-0.10 - p.y) }; let near = move |p: V3| f(p).max((p.x * p.x + p.z * p.z).sqrt() - 4.343); let far = move |p: V3| f(p).max(4.337 - (p.x * p.x + p.z * p.z).sqrt()).max(p.x.hypot(p.z) - 10.6);
     v.push(Part::new("floor", "setts_near", Arc::new(Fun(near)), v3(-4.5, -0.06, -4.5), v3(4.5, 0.05, 4.5), 0.0135, Box::new(sett_attr)).ne(0.004).err(0.0015).weights(0.12, 0.25).smooth(1));
-    v.push(Part::new("floor", "setts_far", Arc::new(Fun(far)), v3(-12., -0.06, -12.), v3(12., 0.05, 12.), 0.026, Box::new(sett_attr)).ne(0.007).err(0.0050).weights(0.035, 0.08).smooth(1)); v
+    v.push(Part::new("floor", "setts_far", Arc::new(Fun(far)), v3(-10.7, -0.06, -10.7), v3(10.7, 0.05, 10.7), 0.026, Box::new(sett_attr)).ne(0.007).err(0.0050).weights(0.035, 0.08).smooth(1)); v
 }

@@ -8,8 +8,10 @@ impl Items {
     pub fn curve(&mut self, c: Curve, a: Attr) -> &mut Self { let (lo, hi) = (c.lo, c.hi); self.add(lo, hi, move |p| c.d(p), move |_| a) }
     pub fn put(&mut self, o: &Items, x: Xf) -> &mut Self { for it in &o.0 { let (mut lo, mut hi) = (sp(f32::MAX), sp(f32::MIN)); for k in 0..8 { let q = x.p(v3(if k & 1 == 0 { it.lo.x } else { it.hi.x }, if k & 2 == 0 { it.lo.y } else { it.hi.y }, if k & 4 == 0 { it.lo.z } else { it.hi.z })); lo = lo.min(q); hi = hi.max(q) } let (f, a) = (it.f.clone(), it.a.clone()); self.0.push(Item { lo, hi, f: Arc::new(move |p| f(x.inv(p)) * x.s), a: Arc::new(move |p| { let mut t = a(x.inv(p)); t.tan = x.dir(t.tan); t }) }) } self }
     pub fn attr(&self, p: V3) -> Attr { let mut b = f32::MAX; let mut r = Attr::default(); for i in &self.0 { let bd = (i.lo - p).max(p - i.hi).max(sp(0.)).len(); if bd < b { let d = (i.f)(p); if d < b { b = d; r = (i.a)(p) } } } r }
+    /// p に最も近い品の番号（材質の継ぎ目を三角形の辺に合わせるために使う）
+    pub fn near(&self, p: V3) -> u32 { let mut b = f32::MAX; let mut r = 0; for (k, i) in self.0.iter().enumerate() { let bd = (i.lo - p).max(p - i.hi).max(sp(0.)).len(); if bd < b { let d = (i.f)(p); if d < b { b = d; r = k as u32 } } } r }
     pub fn bounds(&self) -> (V3, V3) { let (mut lo, mut hi) = (sp(f32::MAX), sp(f32::MIN)); for i in &self.0 { lo = lo.min(i.lo); hi = hi.max(i.hi) } (lo, hi) }
-    pub fn part(self, group: &'static str, name: &str, h: f32) -> Part { let (lo, hi) = self.bounds(); let a = Arc::new(self); let b = a.clone(); Part::new(group, name, Arc::new(super::figure::ArcF(a)), lo - sp(2. * h), hi + sp(2. * h), h, Box::new(move |p, _| b.attr(p))) }
+    pub fn part(self, group: &'static str, name: &str, h: f32) -> Part { let (lo, hi) = self.bounds(); let a = Arc::new(self); let (b, c, d) = (a.clone(), a.clone(), a.clone()); Part::new(group, name, Arc::new(super::figure::ArcF(a)), lo - sp(2. * h), hi + sp(2. * h), h, Box::new(move |p, _| b.attr(p))).seam(Seam { id: Box::new(move |p| c.near(p)), at: Box::new(move |p, _, k| (d.0[k as usize].a)(p)) }) }
 }
 impl Field for Items {
     fn d(&self, p: V3) -> f32 { let mut d = f32::MAX; for i in &self.0 { let b = (i.lo - p).max(p - i.hi).max(sp(0.)).len(); if b < d { let e = if b > 0.05 * (i.hi - i.lo).maxc() + 0.01 { b + 0.004 } else { (i.f)(p) }; d = d.min(e) } } d }
