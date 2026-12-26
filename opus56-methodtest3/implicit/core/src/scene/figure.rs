@@ -156,9 +156,17 @@ pub fn hair(b: &Arc<Body>) -> Hair {
 }
 /// 髪の属性。metal/sheen には房の断面の座標（毛筋を画素で描くための目印）、sss には房の番号を入れる
 pub fn hair_attr(h: &Hair, p: V3) -> Attr { let i = h.pick(p).map_or(0, |x| x.0); hair_attr_of(h, p, i) }
-/// 決めた房 i の座標で測った属性
-pub fn hair_attr_of(h: &Hair, p: V3, i: usize) -> Attr { let l = &h.l[i]; let (_, s, _, sg, u, vv) = l.ev(p); let m = l.c.p.len() - 1; let tn = |k: usize| (l.c.p[(k + 1).min(m)] - l.c.p[k.max(1) - 1]).norm(); let t = (tn(sg) + tn(sg + 1)).norm(); let root = oklch(0.50, 0.082, 60.); let mid = oklch(0.63, 0.105, 68.); let tip = oklch(0.74, 0.108, 78.);
-    let c = cmix(cmix(root, mid, smooth(0.0, 0.25, s)), tip, smooth(0.40, 1.0, s)); let v = l.id; let c = cmix(c, if v > 0.5 { oklch(0.76, 0.100, 80.) } else { oklch(0.47, 0.085, 54.) }, 0.30 * (v - 0.5).abs() * 2.); at(c, 0.42).tan(t).metal(0.5 + 0.38 * clamp(u, -1.3, 1.3)).sheen(0.5 + 0.38 * clamp(vv, -1.3, 1.3)).sss(v).det(3).w(smooth(131., 141., p.y), 0.) }
+/// 決めた房 i の座標で測った属性。毛筋の座標（u,v）だけが房ごとに切り替わり、色と毛の向きは近い房どうしで溶け合う
+pub fn hair_attr_of(h: &Hair, p: V3, i: usize) -> Attr {
+    let (root, mid, tip) = (oklch(0.50, 0.072, 62.), oklch(0.64, 0.088, 72.), oklch(0.76, 0.088, 82.));
+    let l = &h.l[i]; let (d0, _, _, _, u, vv) = l.ev(p); let (mut col, mut tan, mut ws) = (sp(0.), sp(0.), 0f32);
+    for (k, q) in h.l.iter().enumerate() {
+        if k != i && q.c.boxd(p) > d0 + 1.2 { continue }
+        let (d, s, _, sg, _, _) = q.ev(p); let w = if k == i { 1. } else { (-(d - d0).max(-0.3) / 0.22).exp() }; if w < 0.01 { continue }
+        let m = q.c.p.len() - 1; let tn = |k: usize| (q.c.p[(k + 1).min(m)] - q.c.p[k.max(1) - 1]).norm(); let t = (tn(sg) + tn(sg + 1)).norm();
+        let c = cmix(cmix(root, mid, smooth(0.0, 0.25, s)), tip, smooth(0.40, 1.0, s)); let c = cmix(c, if q.id > 0.5 { oklch(0.76, 0.100, 80.) } else { oklch(0.47, 0.085, 54.) }, 0.22 * (q.id - 0.5).abs() * 2.);
+        col += c * w; tan += t * w; ws += w }
+    at(col / ws, 0.42).tan(tan.norm()).metal(0.5 + 0.38 * clamp(u, -1.3, 1.3)).sheen(0.5 + 0.38 * clamp(vv, -1.3, 1.3)).sss(l.id).det(3).w(smooth(131., 141., p.y), 0.) }
 pub fn parts(b: &Arc<Body>) -> Vec<Part> {
     let mut v = vec![]; let (b1, b2) = (b.clone(), b.clone());
     v.push(Part::new("skin", "skin", Arc::new(Fun(move |p| b1.skin(p))), v3(-64., 80., -14.), v3(34., 166., 34.), 0.11, Box::new(move |p, _| b2.attr(p))).lip(1.6).ne(0.03).rig(1));

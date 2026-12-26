@@ -63,15 +63,35 @@ void curbs(){Set o;for(int sd=-1;sd<=1;sd+=2){ // 花壇の縁石
  // 土
  for(int sd=-1;sd<=1;sd+=2){auto P=[&](float u,float v){float x=mix(AW+.28f,HW,v),z=mix(ZB,ZF,u);return V3(sd*x,.29f+.05f*fbm(V3(x*4,z*4,sd),4)+.05f*v,z);};surface(o,P,440,56,[&](G&g,float,float,Rng&r){LCH c{.30f+.05f*fbm(g.p*20.f,3)+r.u(-.03f,.03f),.045f,58};g.a=g.b=c.lin();M3 q=getR(g);if(q.z.y<0)setQ(g,q.x,-q.y,-q.z);g.mat=GLOSS;g.spec=.2f;g.rough=.45f;return true;},.6f,.006f,7,81+sd);}
  for(auto&g:o.g)g.fl|=F_LOD;o.save("curbs.gs");}
-// ガラス：薄い水色の膜＋曇り＋垂れた筋＋雨粒。厚み τ が小さいので後ろが透ける
-void glass(){Set o;Rng r(5);auto pane=[&](V3 p,V3 n,V3 t,float su,float sv,float fog){LCH c{.86f,.040f,205};G g=disc(p,n,t,su,sv,.002f,c.lin()*(1.0f),.018f+.16f*fog);g.mat=GLASS;g.spec=.9f;g.rough=.03f;g.fl=F_NOSHADOW|F_MIRROR;o.add(g);};
- auto drop=[&](V3 p,V3 n,V3 dn,float rad,float el){ // 逆さに写る空：上が暗く下が明るい
-   V3 q=p-n*.002f;G a=disc(q-dn*(rad*.35f),n,dn,rad*.55f*el,rad*.60f,rad*.2f,oklch(.52f,.05f,200)*.55f,.85f);G b=disc(q+dn*(rad*.40f*el),n,dn,rad*.42f*el,rad*.46f,rad*.2f,oklch(.96f,.03f,95)*1.9f,1.1f);for(G*g:{&a,&b}){g->mat=GLASS;g->spec=.25f;g->rough=.1f;g->fl=F_NOSHADOW|F_LOD;o.add(*g);}};
- int nz=int((ZF-ZB)/.13f),ns=int(PL/.13f);for(int j=0;j<nz;j++)for(int i=0;i<ns;i++){float s=(i+.5f)/ns,z=mix(ZB,ZF,(j+.5f)/nz);V3 p=prof(s),q=prof(min(s+.002f,1.f)),q0=prof(max(s-.002f,0.f));V3 t=nrm(q-q0),n=nrm(cross(t,V3(0,0,1)));p.z=z;float lo=1-sstep(WY,WY+1.1f,p.y);float f=sat(.18f+.55f*lo+.55f*fbm(V3(s*22,z*1.6f,2),4));pane(p,n,t,.075f,.075f,f*.8f);}
- int nd=26000;for(int i=0;i<nd;i++){float s=r.f(),z=r.u(ZB,ZF);V3 p=prof(s),q=prof(min(s+.002f,1.f)),q0=prof(max(s-.002f,0.f));V3 t=nrm(q-q0);V3 n=nrm(cross(t,V3(0,0,1)));p.z=z;if(n.y>0||dot(n,V3(-p.x,.0f,0))<0)n=dot(n,V3(-p.x,-1.f,0))<0?-n:n;V3 dn=t.y>0?-t:t;float dens=fbm(V3(s*30,z*2.2f,6),3);if(dens<-.25f)continue;float rad=.0022f+.0052f*std::pow(r.f(),3.f);if(std::fabs(z)>5)rad*=1.4f;drop(p,n,dn,rad,1.1f+r.f()*.5f);
-  if(r.f()<.045f){float L=r.u(.08f,.42f);int m=int(L/.012f);float w=rad*.5f;for(int k=0;k<m;k++){V3 e=p-dn*(k*.012f);e.z+=.006f*fbm(V3(e.y*9,z*40,1),2);if(e.y>SY+TOP-.1f)break;G g=disc(e,n,dn,.008f,w*(1-.5f*k/m),.0006f,oklch(.93f,.03f,200)*1.15f,.42f*(1-.7f*k/m));g.mat=GLASS;g.spec=.8f;g.rough=.05f;g.fl=F_NOSHADOW;o.add(g);}}}
- for(int e=0;e<2;e++){float z=e?ZF:ZB;V3 n(0,0,e?-1:1);for(float x=-HW;x<HW;x+=.13f)for(float y=.1f;y<SY+TOP;y+=.13f){bool in=y<SY?(std::fabs(x)<.78f||y>WY):sq(x/HW)+sq((y-SY)/TOP)<1;if(!in)continue;pane(V3(x,y,z),n,V3(0,1,0),.075f,.075f,sat(.1f+.5f*(1-sstep(WY,2.f,y))+.5f*fbm(V3(x*2,y*2,z),4))*.7f);}
-  for(int i=0;i<3600;i++){float x=r.u(-HW,HW),y=r.u(.4f,SY+TOP);bool in=y<SY?(std::fabs(x)<.75f||y>WY):sq(x/HW)+sq((y-SY)/TOP)<.98f;if(in)drop(V3(x,y,z),n,V3(0,-1,0),.003f+.006f*std::pow(r.f(),3.f),1.2f);}}
+// ガラス：一枚ずつ性格の違う板。薄い膜の濃さ・傾き、桟ぎわの緑の厚み、下に溜まる曇りと水、拭った跡、垂れた筋、雨粒
+void glass(){Set o;Rng r(5);auto put=[&](G g,float sp,float ro){g.mat=GLASS;g.spec=sp;g.rough=ro;g.fl=F_NOSHADOW;o.add(g);return 0;};
+ auto drop=[&](V3 p,V3 n,V3 dn,float rad,float el){ // 小さなレンズ：景色が逆さに入るので、上が暗く下が明るい
+   V3 q=p-n*.002f;put(disc(q-dn*(rad*.30f),n,dn,rad*.52f*el,rad*.60f,rad*.2f,oklch(.46f,.055f,210)*.55f,.95f),.12f,.2f);put(disc(q+dn*(rad*.48f*el),n,dn,rad*.30f*el,rad*.46f,rad*.2f,oklch(.93f,.035f,190)*.92f,1.0f),.12f,.2f);if(rad>.0055f)put(disc(q-dn*(rad*.42f)+cross(n,dn)*(rad*.22f),n,dn,rad*.10f,rad*.10f,rad*.1f,oklch(.96f,.04f,90)*2.2f,2.f),.1f,.2f);};
+ // C(u,v)：v=0 が下の桟、1 が上の桟。su,sv は寸法 (m)
+ auto panel=[&](std::function<V3(float,float)> C,V3 nin,float su,float sv,int id,float det){float h1=h01(id,3,7),h2=h01(id,5,7),h3=h01(id,9,7),h4=h01(id,11,7);
+  auto fr=[&](float u,float v,V3&p,V3&n,V3&t){p=C(u,v);V3 a=C(min(u+.01f,1.f),v)-C(max(u-.01f,0.f),v);t=nrm(C(u,min(v+.01f,1.f))-C(u,max(v-.01f,0.f)));n=nrm(cross(a,t));if(dot(n,nin)<0)n=-n;};V3 p,n,t;
+  // 板の傾きのばらつき（映り込みの向きが一枚ごとに変わる）
+  V3 tilt((h1-.5f)*.16f,(h2-.5f)*.16f,(h3-.5f)*.16f);bool wiped=h4<.22f;float fogK=mix(.25f,1.f,h2*h2)*(h3<.15f?1.5f:1);
+  int nu=max(2,(int)ceilf(su/.075f)),nv=max(2,(int)ceilf(sv/.075f));for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){float u=(i+.5f)/nu,v=(j+.5f)/nv;fr(u,v,p,n,t);
+    float f=fogK*(std::exp(-v/.30f)*(1+.5f*fbm(V3(u*4+id,v*5,2),3))+.22f*sat(.4f+fbm(p*2.4f+V3(id*.0f),4)));float cor=std::exp(-min(u,1-u)*su/.05f);f+=.35f*fogK*cor*(1-v);
+    if(wiped){float d=std::fabs(std::sqrt(sq(u-.35f-.3f*h1)+sq((v-.05f)*sv/su))-.42f);f*=sstep(.04f,.13f,d);}
+    LCH c=lmix({.80f,.050f,mix(165.f,235.f,h1)},{.90f,.026f,205},sat(f*1.6f));put(disc(p,nrm(n+tilt),t,su/nu*.62f,sv/nv*.62f,.002f,c.lin()*(.80f+.25f*h3),.020f+.055f*h1*h1+.42f*f),.9f,.05f);}
+  // 桟ぎわ：ガラスの厚みの緑
+  for(int e=0;e<4;e++){float L=e<2?sv:su;int m=max(3,(int)(L/.045f));for(int i=0;i<m;i++){float k=(i+.5f)/m,in=.016f/(e<2?su:sv)+.012f;float u=e==0?in:e==1?1-in:k,v=e==2?in:e==3?1-in:k;fr(u,v,p,n,t);V3 T=e<2?t:cross(n,t);put(disc(p-n*.001f,n,T,L/m*.62f,.0052f,.0008f,oklch(.70f,.085f,168)*.85f,e==2?.75f:.45f),.6f,.1f);}}
+  // 下の桟に溜まった水
+  {int m=int(su/.022f*det);for(int i=0;i<m;i++){float u=(i+r.f())/m;fr(u,.016f/sv+.008f*r.f(),p,n,t);drop(p,n,-t,r.u(.0035f,.0072f),.75f);}}
+  // 垂れた筋：重い粒を先頭に、板の傾斜を下る。片側が暗く片側が明るい水の畝
+  int ns=r.f()<.72f*det?1+r.i(3):0;for(int s=0;s<ns;s++){float u=r.u(.08f,.92f),v1=r.u(.45f,1.f),v0=max(.03f,v1-r.u(.18f,.75f));float w=r.u(.0016f,.0034f);int m=max(6,(int)((v1-v0)*sv/.013f));float ph=r.f()*99;for(int k=0;k<m;k++){float q=k/(m-1.f),v=mix(v0,v1,q);float uu=u+(.020f*vnoise(V3(v*sv*7,ph,1))+.008f*vnoise(V3(v*sv*23,ph,4)))/su;fr(uu,v,p,n,t);V3 b=cross(n,t);float ww=w*(1.15f-.75f*q)*(1+.35f*vnoise(V3(v*sv*30,ph,7)));float al=(1-q*q)*.8f+.1f;
+     put(disc(p-n*.0015f+b*ww*.6f,n,t,.0095f,ww*.55f,.0005f,oklch(.45f,.055f,215)*.55f,.55f*al),.2f,.1f);put(disc(p-n*.0015f-b*ww*.6f,n,t,.0095f,ww*.50f,.0005f,oklch(.93f,.030f,195)*.95f,.70f*al),.2f,.1f);if(k==0)drop(p,n,-t,w*2.1f,1.35f);}}
+  // 雨粒
+  bool wall=std::fabs(C(.5f,1).y-C(.5f,0).y)>.93f*sv&&det>.4f;int nd=int(su*sv*mix(18.f,85.f,h4*h4)*det*(wall?2.2f:1.f));for(int i=0;i<nd;i++){float u=r.u(.04f,.96f),v=r.u(.05f,.97f);if(wiped&&r.f()<.6f)continue;fr(u,v,p,n,t);drop(p,n,-t,.0028f+.0078f*std::pow(r.f(),2.6f),1.05f+.35f*r.f());}
+  // 空の映り込み：板を斜めに横切る淡い帯（傾きの合った板だけ光る）
+  if(h3>.66f){float o0=r.u(.25f,.7f);for(int b=0;b<2;b++){float wd=b?.030f:.085f,of=o0+b*.20f;for(int k=0;k<7;k++){float v=(k+.5f)/7,u=of+(v-.5f)*.55f;if(u<.05f||u>.95f)continue;fr(u,v,p,n,t);V3 T=nrm(C(min(u+.055f,1.f),min(v+.1f,1.f))-C(max(u-.055f,0.f),max(v-.1f,0.f)));put(disc(p+n*.002f,n,T,sv/7*.75f,wd*su,.001f,oklch(.93f,.035f,215)*1.0f,.10f+.09f*h1),.3f,.3f);}}}};
+ const float ps[]={0.f,.075f,.155f,.235f,.32f,.41f,.5f,.59f,.68f,.765f,.845f,.925f,1.f};int id=0;
+ for(int k=0;k<12;k++)for(int j=0;j<30;j++){float z0=mix(ZB,ZF,j/30.f),z1=mix(ZB,ZF,(j+1)/30.f);bool L=k<6;float s0=L?ps[k]:ps[k+1],s1=L?ps[k+1]:ps[k];auto C=[=](float u,float v){V3 p=prof(mix(s0,s1,v));p.z=mix(z0,z1,u);return p;};V3 m=C(.5f,.5f);float zc=(z0+z1)*.5f;panel(C,V3(-m.x,SY-.4f-m.y,0),z1-z0,len(C(.5f,1)-C(.5f,0)),++id,zc>-5.5f&&zc<4.f?1.f:.5f);}
+ for(int e=0;e<2;e++){float z=e?ZF:ZB;V3 nin(0,0,e?-1:1);float det=e?.4f:.9f;const float ys[]={.72f,1.25f,1.8f,2.35f};
+  for(int i=0;i<10;i++)for(int k=-1;k<3;k++){float x0=mix(-HW,HW,i/10.f),x1=mix(-HW,HW,(i+1)/10.f);if(k<0&&std::fabs(x0+x1)*.5f>.78f)continue;float y0=k<0?.48f:ys[k],y1=k<0?.72f:ys[k+1];panel([=](float u,float v){return V3(mix(x0,x1,u),mix(y0,y1,v),z);},nin,x1-x0,y1-y0,++id,det);}
+  const float rs[]={.02f,.24f,.62f,1.f};for(int i=0;i<12;i++)for(int k=0;k<3;k++){if(k==0&&i%3)continue;float a0=PI*i/12,a1=PI*(i+(k==0?3:1))/12;float r0=rs[k],r1=rs[k+1];panel([=](float u,float v){float a=mix(a0,a1,u),q=mix(r0,r1,v);return V3(std::cos(a)*HW*q,SY+std::sin(a)*TOP*q,z);},nin,(a1-a0)*3.f*(r0+r1)*.5f,(r1-r0)*3.f,++id,det*.7f);}}
  o.save("glass.gs");}
 // 外：芝・生け垣・木立・空。濡れたガラス越しなので大きく柔らかいガウスで足りる
 void outside(){Set o;Rng r(21);const float D=46;int n=5200;for(int i=0;i<n;i++){float y=1-(i+.5f)/n*1.16f,a=i*2.399963f,q=std::sqrt(max(0.f,1-y*y));V3 d(q*std::cos(a),y,q*std::sin(a));G g=disc(d*D,-d,perp(d),1.62f,1.62f,.3f,V3(1),3.2f);g.a=g.b=skyRad(d);g.mat=EMIT;g.fl=F_NOSHADOW|F_MIRROR;o.add(g);}

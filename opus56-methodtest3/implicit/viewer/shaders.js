@@ -59,8 +59,8 @@ void main(){
  if(det==9){ float lampG=step(2.6,v_p.y)*step(length(v_p.xz),6.6); vec3 e=col*(lampG>.5?mix(1.6,3.4,pow(sat(dot(N,V)),1.3)):1.35+.25*ns(p*3.)); o=vec4(e,1.); return; }
  float bump=0.; vec3 bg=vec3(0);
  if(det==1){ bg=ngrad(p*1500.)*.045*FADE(1500.)+ngrad(p*520.)*.018*FADE(520.); col*=1.+.030*ns(p*90.)+.02*ns(p*260.)*FADE(260.); }
- else if(det==4){ float f=2600.; bg=ngrad(p*vec3(f,f*.35,f))*.10*FADE(f)+ngrad(p*420.)*.05*FADE(420.); col*=1.+.05*ns(p*vec3(900.,120.,900.))*FADE(900.); }
- else if(det==6){ bg=ngrad(p*46.)*.030*FADE(46.)+ngrad(p*170.)*.045*FADE(170.)+ngrad(p*620.)*.05*FADE(620.); float q=ns(p*9.)*.5+ns(p*31.)*.3+ns(p*190.)*.2*FADE(190.); col*=1.+.16*q; }
+ else if(det==4){ float f=2600.; bg=ngrad(p*vec3(f,f*.35,f))*.07*FADE(f)+ngrad(p*420.)*.018*FADE(420.); col*=1.+.05*ns(p*vec3(900.,120.,900.))*FADE(900.); }
+ else if(det==6){ bg=ngrad(p*46.)*.030*FADE(46.)+ngrad(p*170.)*.032*FADE(170.)+ngrad(p*620.)*.030*FADE(620.); float q=ns(p*9.)*.5+ns(p*31.)*.3+ns(p*190.)*.2*FADE(190.); col*=1.+.16*q; }
  else if(det==7){ bg=ngrad(p*75.)*.20*FADE(75.)+ngrad(p*260.)*.20*FADE(260.)+ngrad(p*900.)*.10*FADE(900.); float q=ns(p*22.)*.4+ns(p*130.)*.35*FADE(130.)+ns(p*480.)*.3*FADE(480.); col*=1.+.24*q; rough=clamp(rough+.12*q,.2,.95); }
  else if(det==8){ bg=ngrad(p*vec3(160.,40.,160.))*.05*FADE(160.); col*=1.+.10*ns(p*vec3(90.,14.,90.)); }
  else if(det==14){ float q=ns(p*1.7)*.5+ns(p*6.)*.35+ns(p*19.)*.4*FADE(19.); col*=1.+.28*q; bg=ngrad(p*5.)*.10+ngrad(p*17.)*.16*FADE(17.); }

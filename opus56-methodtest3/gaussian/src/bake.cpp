@@ -88,13 +88,13 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
   // 隣どうしで照度をならす（同じ部品・似た向き・似た大きさ）
   {vector<int> lv(N);std::unordered_map<uint64_t,std::pair<int,int>> cell;vector<std::pair<uint64_t,int>> ks(N);
    #pragma omp parallel for
-   for(size_t i=0;i<N;i++){float r=(gs[i].mat==SKIN?6.5f:7.5f)*std::sqrt(gs[i].s.x*gs[i].s.y);if(gs[i].mat==FIBER)r=.010f;int l=(int)ceilf(std::log2(r));lv[i]=l;float h=std::ldexp(1.f,l);V3 p=gs[i].p;uint64_t k=(uint64_t(int(floorf(p.x/h))+(1<<18))&0x7ffff)<<38|(uint64_t(int(floorf(p.y/h))+(1<<18))&0x7ffff)<<19|(uint64_t(int(floorf(p.z/h))+(1<<18))&0x7ffff);ks[i]={k^(uint64_t(l+40)<<57),(int)i};}
+   for(size_t i=0;i<N;i++){float r=(gs[i].mat==SKIN?6.5f:7.5f)*std::sqrt(gs[i].s.x*gs[i].s.y);if(gs[i].mat==FIBER)r=.021f;int l=(int)ceilf(std::log2(r));lv[i]=l;float h=std::ldexp(1.f,l);V3 p=gs[i].p;uint64_t k=(uint64_t(int(floorf(p.x/h))+(1<<18))&0x7ffff)<<38|(uint64_t(int(floorf(p.y/h))+(1<<18))&0x7ffff)<<19|(uint64_t(int(floorf(p.z/h))+(1<<18))&0x7ffff);ks[i]={k^(uint64_t(l+40)<<57),(int)i};}
    std::sort(ks.begin(),ks.end());cell.reserve(N/3);for(size_t i=0;i<N;){size_t j=i;while(j<N&&ks[j].first==ks[i].first)j++;cell[ks[i].first]={int(i),int(j)};i=j;}
    vector<V3> A(N),B(N),S(N);vector<float> O(N);vector<vector<int>> miss(omp_get_max_threads());
    #pragma omp parallel for schedule(dynamic,2048)
    for(size_t i=0;i<N;i++){auto&g=gs[i];A[i]=Ef[i];B[i]=Eb[i];S[i]=Sf[i];O[i]=occ[i];if(isDyn(g))continue;float h=std::ldexp(1.f,lv[i]);V3 n=getR(g).z;int cx=floorf(g.p.x/h),cy=floorf(g.p.y/h),cz=floorf(g.p.z/h);V3 a(0),b(0),s=Sf[i];float o=0,w=0,ws=1;if(smp[i]){a=Ef[i];b=Eb[i];o=occ[i];w=1;}V3 a2(0),b2(0);float o2=0,w2=0;
     for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){uint64_t k=(uint64_t(cx+x+(1<<18))&0x7ffff)<<38|(uint64_t(cy+y+(1<<18))&0x7ffff)<<19|(uint64_t(cz+z+(1<<18))&0x7ffff);auto it=cell.find(k^(uint64_t(lv[i]+40)<<57));if(it==cell.end())continue;int c=it->second.second-it->second.first,st=max(1,c/14);
-      for(int q=it->second.first;q<it->second.second;q+=st){int j=ks[q].second;if(j==(int)i||gs[j].part!=g.part||gs[j].mat!=g.mat)continue;float d2=dot(gs[j].p-g.p,gs[j].p-g.p)/(h*h);if(d2>1)continue;float nd=g.mat==FIBER?1:dot(n,getR(gs[j]).z);if(smp[j]){float v0=std::exp(-2.5f*d2)*(nd+1.05f)*.01f;a2+=Ef[j]*v0;b2+=Eb[j]*v0;o2+=occ[j]*v0;w2+=v0;}if(nd<.45f)continue;if(smp[j]){float v=std::exp(-3.0f*d2)*sq(sq(nd));a+=Ef[j]*v;b+=Eb[j]*v;o+=occ[j]*v;w+=v;}float v=0;(void)v;float v2=std::exp(-26.f*d2)*nd*nd;s+=Sf[j]*v2;ws+=v2;}}
+      for(int q=it->second.first;q<it->second.second;q+=st){int j=ks[q].second;if(j==(int)i||gs[j].part!=g.part||gs[j].mat!=g.mat)continue;float d2=dot(gs[j].p-g.p,gs[j].p-g.p)/(h*h);if(d2>1)continue;float nd=g.mat==FIBER?1:dot(n,getR(gs[j]).z);if(smp[j]){float v0=std::exp(-2.5f*d2)*(nd+1.05f)*.01f;a2+=Ef[j]*v0;b2+=Eb[j]*v0;o2+=occ[j]*v0;w2+=v0;}if(nd<.45f)continue;if(smp[j]){float v=std::exp(-3.0f*d2)*sq(sq(nd));a+=Ef[j]*v;b+=Eb[j]*v;o+=occ[j]*v;w+=v;}float v=0;(void)v;float v2=std::exp((g.mat==FIBER?-9.f:-26.f)*d2)*nd*nd;s+=Sf[j]*v2;ws+=v2;}}
     S[i]=s/ws;if(w<.02f){a+=a2;b+=b2;o+=o2;w+=w2;}if(w>1e-6f){A[i]=a/w;B[i]=b/w;O[i]=o/w;}else miss[omp_get_thread_num()].push_back(i);}
    // 近くに標本が無い孤立したガウスは直接測る
    vector<int> ms;for(auto&m:miss)ms.insert(ms.end(),m.begin(),m.end());
@@ -126,6 +126,8 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
  // 量子化：モートン順・256 個ごとの箱で位置 16bit
  Box B;for(auto&g:gs)B.add(g.p);vector<std::pair<uint64_t,int>> mo(N);auto sp=[](uint64_t v){v&=0x1fffff;v=(v|v<<32)&0x1f00000000ffffull;v=(v|v<<16)&0x1f0000ff0000ffull;v=(v|v<<8)&0x100f00f00f00f00full;v=(v|v<<4)&0x10c30c30c30c30c3ull;v=(v|v<<2)&0x1249249249249249ull;return v;};
  float ex=max(B.hi.x-B.lo.x,max(B.hi.y-B.lo.y,B.hi.z-B.lo.z));for(size_t i=0;i<N;i++){V3 q=(gs[i].p-B.lo)*(2097151.f/ex);mo[i]={sp((uint64_t)q.x)|sp((uint64_t)q.y)<<1|sp((uint64_t)q.z)<<2,(int)i};}std::sort(mo.begin(),mo.end());
+ // 細い鉄の桟だけに印（揺れの組 7）を付ける。描画器はこの印のあるものだけ厚みに上限を置く
+ auto thin=[&](const G&g){auto&f=fs[g.part];return f.find("iron")!=string::npos||f.find("arch")!=string::npos;};
  auto isPin=[&](const G&g){return g.mat==DROP||g.mat==GLASS||g.mat==SHAFT||g.mat==CORNEA||g.mat==EMIT||g.mat==WET||(g.mat!=SKIN&&fs[g.part].find("face")!=string::npos)||(g.mat!=FIBER&&g.mat!=MATTE&&fs[g.part].find("hair")!=string::npos);};
  auto write=[&](const string&out,vector<std::pair<uint64_t,int>> mo,float keep){
  if(keep<1){size_t k=0,l=0;for(auto&m:mo){bool pin=isPin(gs[m.second]);if(!pin){int c=l++&255,r=0;for(int b=0;b<8;b++)if(c>>b&1)r|=128>>b;if(r>=keep*256)continue;}mo[k++]=m;}mo.resize(k);}
@@ -141,7 +143,7 @@ int main(int ac,char**av){double t0=now();string out=av[1];int nr=16,ns=8,nb=2;b
    uint32_t A=col23(Lo[id],r);V3 d=LoB[id]-Lo[id];bool two=g.mat!=FIBER&&max(std::fabs(d.x),max(std::fabs(d.y),std::fabs(d.z)))>.04f*max(Lo[id].x,max(Lo[id].y,Lo[id].z));if(two){A|=1u<<23;uint32_t B=col23(LoB[id],r);for(int a=0;a<3;a++)cb.push_back(B>>(8*a));}for(int a=0;a<3;a++)ch[A0+a][i]=A>>(8*a);
    float sv=dot(Sf[id],V3(.333f));float so=g.mat==WET||g.mat==DROP||g.mat==CORNEA?1:sstep(0.f,.55f,occ[id]);int mt=g.mat==SKIN?GLOSS:g.mat==EMIT?MATTE:g.mat;
    bool pin=isPin(g);
-   ch[MT][i]=(mt&7)|(pin?0:8)|int(sat(sv)*15+.5f)<<4;ch[SP][i]=int(sat(g.spec*so)*63+.5f)*4;ch[RO][i]=int(sat(g.rough)*31+.5f)*8;ch[SW][i]=g.sway;ch[LZ][i]=v[2]&15;}}
+   ch[MT][i]=(mt&7)|(pin?0:8)|int(sat(sv)*15+.5f)<<4;ch[SP][i]=int(sat(g.spec*so)*63+.5f)*4;ch[RO][i]=int(sat(g.rough)*31+.5f)*8;ch[SW][i]=thin(g)&&g.sway==0?7<<5:g.sway;ch[LZ][i]=v[2]&15;}}
  {vector<uint8_t> z((N+1)/2);for(size_t i=0;i<N;i++)z[i/2]|=ch[LZ][i]<<(4*(i&1));ch[LZ]=z;}
  FILE*f=fopen(out.c_str(),"wb");uint32_t hd[16]={0x32505347u,(uint32_t)N,nc,(uint32_t)(cb.size()/3)};float*hf=(float*)hd;for(int a=0;a<3;a++){hf[4+a]=SUN[a];hf[7+a]=SUNC[a];}fwrite(hd,64,1,f);vector<uint32_t> ev(env.size());for(size_t i=0;i<env.size();i++)ev[i]=e5(env[i]);fwrite(ev.data(),4,ev.size(),f);fwrite(box.data(),4,box.size(),f);
  for(auto&c:ch)fwrite(c.data(),1,c.size(),f);fwrite(cb.data(),1,cb.size(),f);long fsz=ftell(f);fclose(f);
