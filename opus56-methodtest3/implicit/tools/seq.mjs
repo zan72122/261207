@@ -1,0 +1,5 @@
+// 連続コマ：node tools/seq.mjs 出力.png "?cam=…" 幅 高さ 開始時刻 間隔 枚数 [列]
+import { createRequire } from 'module'; import path from 'path'; import { execFileSync } from 'child_process'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const [, , out, q, w, h, t0, dt, n, col] = process.argv; const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('pageerror', (e) => console.log('ERR', String(e)));
+await p.goto('file://' + path.resolve(process.env.PAGE || 'dist') + '/index.html' + q + `&t=${t0}&shot=1&dpr=1&sm=2048`); await p.waitForFunction(() => window.__done, null, { timeout: 120000 }); await p.evaluate(() => document.querySelector('#load')?.remove()); const f = [];
+for (let i = 0; i < +n; i++) { await p.evaluate(async (t) => { await window.__v.step(t); }, +t0 + i * +dt); await p.waitForTimeout(120); const o = `out/seq_${i}.png`; await p.screenshot({ path: o }); f.push(o); } await b.close(); execFileSync('python3', ['tools/sheet.py', out, col || '4', w, ...f]);
