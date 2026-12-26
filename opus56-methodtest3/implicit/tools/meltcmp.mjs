@@ -1,0 +1,5 @@
+// 溶け具合を変えて撮り比べる：node tools/meltcmp.mjs 出力フォルダ [cam] [値,...]
+import { createRequire } from 'module'; import path from 'path'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const out = process.argv[2], cam = process.argv[3] || '1.00,.86,.33,-12,3,1.35,32', vals = (process.argv[4] || '0,.5,1,2.4').split(',');
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+await Promise.all([0, 1].map(async (w) => { for (let i = w; i < vals.length; i += 2) { const p = await b.newPage({ viewport: { width: 520, height: 800 } }); p.on('pageerror', (e) => console.log(String(e))); await p.goto('file://' + path.resolve(import.meta.dirname, '../dist/index.html') + `?cam=${cam}&t=${process.env.T || 1}&k=${vals[i]}&shot=${process.env.N || 3}&sm=2048&dpr=1`); await p.waitForFunction(() => window.__done, null, { timeout: 170000, polling: 200 }); await p.evaluate(() => { document.querySelector('#load')?.remove(); }); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/k_${vals[i]}.png` }); await p.close(); } })); await b.close();
