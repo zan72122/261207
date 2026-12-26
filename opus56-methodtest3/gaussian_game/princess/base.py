@@ -41,8 +41,8 @@ FACE={
 }
 MORPH=[ # 名前, 構成（表情の単位の足し合わせ）
  ('blinkL',{'eyeBlinkLeft':1.24}),('blinkR',{'eyeBlinkRight':1.24}),
- ('smile',{'mouthSmileLeft':.62,'mouthSmileRight':.62,'cheekSquintLeft':.45,'cheekSquintRight':.45,'mouthDimpleLeft':.15,'mouthDimpleRight':.15}),
- ('open',{'jawOpen':.42,'mouthLowerDownLeft':.12,'mouthLowerDownRight':.12}),('browUp',{'browInnerUp':.8,'browOuterUpLeft':.7,'browOuterUpRight':.7}),
+ ('smile',{'mouthSmileLeft':.62,'mouthSmileRight':.62,'cheekSquintLeft':.32,'cheekSquintRight':.32}),
+ ('open',{'jawOpen':.42,'mouthLowerDownLeft':.12,'mouthLowerDownRight':.12}),('browUp',{'browInnerUp':1.05,'browOuterUpLeft':.30,'browOuterUpRight':.30}),
  ('squint',{'eyeSquintLeft':.6,'eyeSquintRight':.6}),('wide',{'eyeWideLeft':.7,'eyeWideRight':.7}),
  ('lookD',{'eyeLookDownLeft':1.,'eyeLookDownRight':1.}),('lookU',{'eyeLookUpLeft':1.,'eyeLookUpRight':1.}),('pucker',{'mouthPucker':.6,'mouthFunnel':.2}),
 ]

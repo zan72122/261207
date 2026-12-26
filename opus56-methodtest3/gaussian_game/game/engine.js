@@ -126,8 +126,8 @@ vec3 outside(vec3 ro,vec3 rd){ // 手前から：生け垣 → 芝 → 木立 �
 `;
 const BGF=`#version 300 es
 ${GLSL_COM}${NOISE}${OKL}${OUTS}
-in vec2 u; out vec4 o; uniform mat4 V; uniform vec4 P; uniform vec2 VP; uniform vec3 eye;
-void main(){vec2 q=(u-.5)*VP;vec3 d=normalize(transpose(mat3(V))*vec3(q/P.xy,-1.)); o=vec4(outside(eye,d),1.);}`;
+in vec2 u; out vec4 o; uniform mat4 V; uniform vec4 P; uniform vec2 VP; uniform vec3 eye; uniform float rain;
+void main(){vec2 q=(u-.5)*VP;vec3 d=normalize(transpose(mat3(V))*vec3(q/P.xy,-1.)); vec3 c=outside(eye,d);if(rain>0.){vec3 g=vec3(dot(c,vec3(.25,.6,.15)));c=mix(c,mix(c,g,.35)*vec3(.38,.46,.54),rain);}o=vec4(c,1.);}`;
 const GLV=`#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec4 at; layout(location=3) in vec3 tl; uniform mat4 V; uniform vec4 P; uniform vec2 VP; out vec3 w; out vec2 q; flat out vec4 A; flat out vec3 tilt;
 void main(){w=p;q=uv;A=at;tilt=tl;vec3 c=(V*vec4(p,1)).xyz;const float F0=60.;gl_Position=vec4(c.xy*P.xy/(VP*.5),-c.z*(F0+P.z)/(F0-P.z)-2.*F0*P.z/(F0-P.z),-c.z);}`;
@@ -146,7 +146,7 @@ void main(){vec3 v=normalize(eye-w);vec3 n=normalize(cross(dFdx(w),dFdy(w)));if(
  float sunG=pow(max(dot(-v,sunD),0.),10.); vec3 lit=mix(mood.rgb,vec3(1.05,1.,.9)*sunK,.35+.4*sunG); fc*=lit*(.92+.55*sunG*sunK); dc*=lit;
  vec3 c=dc+fc*(1.-d.a);float a=d.a+fa*(1.-d.a); vec3 r=reflect(-v,n);float F=.05+.95*pow(1.-nv,3.4);c+=env(r,.18)*vec3(.86,1.,1.03)*F*.42;
  if(bow>0.){vec4 rb=rainbow(-v);float k=rb.a*bow*.80*(.90+.10*sin(time*.5+w.z*1.7+w.x*2.));c=rb.rgb*k+c*(1.-k*.8);a=k+a*(1.-k); float s=dot(w,normalize(vec3(.35,.55,.75)))*1.9+.25*sin(w.z*1.3);float x=fract(s);vec3 r2=lch(.84,.09,mix(310.,15.,x))*smoothstep(0.,.25,x)*smoothstep(1.,.75,x)*smoothstep(2.2,3.2,w.y);c+=r2*bow*.10*(.5+.5*sin(time*.35+s*2.));}
- if(rain>.01){float ro=rainOut(-v)*.34*rain;vec3 rc=lch(.93,.022,232.)*(.85+.5*sunK);c=rc*ro+c*(1.-ro*.55);a=ro+a*(1.-ro);vec2 g=rainGlass(w,n)*rain;float k=clamp(g.x*.42+g.y*.40,0.,.75);c=rc*1.08*k+c*(1.-k);a=k+a*(1.-k);c+=vec3(.70,.78,.84)*.10*rain;a=a+.16*rain*(1.-a);}
+ if(rain>.01){float ro=rainOut(-v)*.66*rain;vec3 rc=lch(.93,.022,232.)*(.85+.5*sunK);c=rc*ro+c*(1.-ro*.55);a=ro+a*(1.-ro);vec2 g=rainGlass(w,n)*rain;float k=clamp(g.x*.70+g.y*.62,0.,.85);c=rc*1.08*k+c*(1.-k);a=k+a*(1.-k);c*=1.-.25*rain*(1.-k)*(1.-ro);}
  o=vec4(c,a);}`;
 const FLV=`#version 300 es
 layout(location=0) in vec2 corner; uniform mat4 V; uniform vec4 P; uniform vec2 VP; out vec3 w;
