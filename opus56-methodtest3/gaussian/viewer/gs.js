@@ -101,7 +101,8 @@ void main(){ sunC=sunC0*2.2;
   float coc=aperture*abs(1./focusD-iz)*P.y; float add=pxVar+coc*coc; A+=add; D+=add;
   float det=A*D-B*B; float ar=sqrt(d0/det); 
   // 覆う面積が増えたぶん厚みを薄める（光学的厚みの総量を保存）
-  te*= mt==3u?1.:ar; if(mt!=3u) te=min(te,60.); if(mt==7u)te=.62*min(ar,1.);
+  // ただし不透明なものは厚みに上限を置く。細い桟が、ぼけたぶんだけ太って見えるのを防ぐ
+  if(mt!=3u) te=min(te,1.25/(1.-ar+.02))*ar; if(mt==7u)te=.62*min(ar,1.);
   te*=fade; if(te<.004) return;
   float tr=.5*(A+D),di=sqrt(max(.25*(A-D)*(A-D)+B*B,0.)); float l1=tr+di,l2=max(tr-di,.02);
   vec2 e1=abs(B)>1e-6?normalize(vec2(B,l1-A)):(A>=D?vec2(1,0):vec2(0,1)); vec2 e2=vec2(-e1.y,e1.x);
@@ -124,7 +125,7 @@ const UP=`#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform sampler2D S; uniform vec2 px; uniform float k;
 void main(){vec3 c=vec3(0);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){float g=exp(-float(x*x+y*y)*.6);c+=texture(S,u+vec2(x,y)*px*1.2).rgb*g;w+=g;}o=vec4(c/w*k,1);}`;
 const POST=`#version 300 es
-precision highp float; in vec2 u; out vec4 o; uniform sampler2D S,BL; uniform float expo,bloomK,seed,vig; uniform vec2 VP; uniform vec4 bg0;
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D S,BL; uniform float expo,bloomK,seed,vig,cont; uniform vec2 VP; uniform vec4 bg0;
 vec3 toLab(vec3 c){vec3 l=mat3(.4122214708,.2119034982,.0883024619,.5363325363,.6806995451,.2817188376,.0514459929,.1073969566,.6299787005)*c;l=pow(max(l,0.),vec3(1./3.));
  return mat3(.2104542553,1.9779984951,.0259040371,.7936177850,-2.4285922050,.7827717662,-.0040720468,.4505937099,-.8086757660)*l;}
 vec3 fromLab(vec3 L){vec3 l=mat3(1.,1.,1.,.3963377774,-.1055613458,-.0894841775,.2158037573,-.0638541728,-1.2914855480)*L;l=l*l*l;
@@ -135,8 +136,8 @@ void main(){ vec4 s=texture(S,u); vec3 c=s.rgb; c+=texture(BL,u).rgb*bloomK; c*=
  float q=length((u-.5)*vec2(1.,.85)); c*=1.-vig*smoothstep(.35,.95,q);
  // 明るさだけを曲線に通し、彩度は OKLab で面倒を見る（白飛びで色相が転ばない）
  vec3 L=toLab(c); float C=length(L.yz); 
- float x=L.x; float t=x*(1.+x*.12)/(1.+x*.255); t=mix(t, t*t*(3.-2.*t), .28);
- float k=t/max(x,1e-4); L.yz*=mix(1.,k,.75)*1.10; L.x=t;
+ float x=L.x; float t=x<.5?x*.95:.475+.55*(1.-exp(-(x-.5)*.95/.55)); t=min(t,1.); t=mix(t, t*t*(3.-2.*t), cont); // 肩は必ず単調に寝かせる（白の中が抜けない）
+ float k=t/max(x,1e-4); L.yz*=mix(1.,k,.80)*1.08*(1.-.42*smoothstep(.70,1.02,t)); L.x=t;
  L.x=.055+L.x*.925; // 純黒・純白を作らない
  float sh=1.-smoothstep(.10,.50,L.x), hi=smoothstep(.72,.98,L.x);
  L.yz+=sh*vec2(.010,-.022)+hi*vec2(.004,.012);
@@ -146,6 +147,14 @@ void main(){ vec4 s=texture(S,u); vec3 c=s.rgb; c+=texture(BL,u).rgb*bloomK; c*=
  ivec3 e=ivec3(r*255.+.5); if(e.r==e.g&&e.g==e.b) r.b+=1.6/255.;
  o=vec4(r,1);} `;
 
+const SORT_WASM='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';
+function makeWasmSorter(b64s){ // WebAssembly SIMD 版。使えない環境では makeSorter に戻る
+  const s=atob(b64s),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);const mod=new WebAssembly.Module(b);
+  let ex,mem,P,N,NM; return {init(pos,rank,mirror){N=rank.length;NM=mirror.length;const pad=(x)=>(x+63)&~63;const S=[N*4+16,N*4+16,N*4+16,N+16,NM*4+16,(N+NM)*4+16,(N+NM)*4+16,(N+NM)*4+16,64];const need=S.reduce((a,x)=>a+pad(x),0);
+     mem=new WebAssembly.Memory({initial:Math.ceil((need+1048576)/65536)});ex=new WebAssembly.Instance(mod,{env:{memory:mem}}).exports;let o=pad(ex.__heap_base.value);P=S.map(x=>{const r=o;o+=pad(x);return r;});
+     const x=new Float32Array(mem.buffer,P[0],N),y=new Float32Array(mem.buffer,P[1],N),z=new Float32Array(mem.buffer,P[2],N);for(let i=0,j=0;i<N;i++,j+=3){x[i]=pos[j];y[i]=pos[j+1];z[i]=pos[j+2];}new Uint8Array(mem.buffer,P[3],N).set(rank);new Uint32Array(mem.buffer,P[4],NM).set(mirror);this.bytes=mem.buffer.byteLength;},
+   sort(V,fx,fy,W,H,near,lod){new Float32Array(mem.buffer,P[8],16).set(V);const lr=lod>=1?256:Math.max(1,Math.ceil(lod*256)),lm=lod>=1?256:Math.max(1,Math.ceil(lod*64));
+     const n=ex.sort(P[0],P[1],P[2],P[3],N,P[4],NM,P[5],P[6],P[7],P[8],W*.5/fx*1.12,H*.5/fy*1.12,near,lr,lm);return new Uint32Array(mem.buffer,P[7],n>>>0).slice();}};}
 function makeSorter(){ // ワーカーと主スレッドの両方で使う深度ソート（16bit 計数ソート・視錐台の間引き付き）
   let pos,rank,mirror,N,counts=new Uint32Array(65536),keys,ids; 
   return {init(p,r,m){pos=p;rank=r;mirror=m;N=p.length/3;keys=new Uint16Array(N+m.length);ids=new Uint32Array(N+m.length);},
@@ -158,7 +167,7 @@ function makeSorter(){ // ワーカーと主スレッドの両方で使う深度
        const w=-(a*x+b*y+c*z+d); if(w<zmin)continue; const m=.35+.02*w;
        const X=x0*x+x1*y+x2*z+x3; if(X>w*tx+m||X<-w*tx-m)continue; const Y=y0*x+y1*y+y2*z+y3; if(Y>w*ty+m||Y<-w*ty-m)continue;
        const k=w>=zmax?65535:(Math.log(w/zmin)*lg)|0; keys[n]=k;ids[n]=i;cnt[k]++;n++;}
-     for(let q=0;q<mirror.length;q++){const i=mirror[q],j=i*3; if(rank[i]>=lr*.25)continue; const x=pos[j],y=-pos[j+1],z=pos[j+2];
+     for(let q=0;q<mirror.length;q++){const i=mirror[q],j=i*3; if(lod<1&&rank[i]>=lod*64)continue; const x=pos[j],y=-pos[j+1],z=pos[j+2];
        const w=-(a*x+b*y+c*z+d); if(w<zmin)continue; const m=.35+.02*w; const X=x0*x+x1*y+x2*z+x3; if(X>w*tx+m||X<-w*tx-m)continue; const Y=y0*x+y1*y+y2*z+y3; if(Y>w*ty+m||Y<-w*ty-m)continue;
        const k=w>=zmax?65535:(Math.log(w/zmin)*lg)|0; keys[n]=k;ids[n]=(i|0x80000000)>>>0;cnt[k]++;n++;}
      let acc=0; for(let k=65535;k>=0;k--){const t=cnt[k];cnt[k]=acc;acc+=t;}
@@ -173,7 +182,7 @@ class GS{
     this.ib=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.ib);g.enableVertexAttribArray(1);g.vertexAttribIPointer(1,1,g.UNSIGNED_INT,0,0);g.vertexAttribDivisor(1,1);
     this.qv=g.createVertexArray();g.bindVertexArray(this.qv);g.bindBuffer(g.ARRAY_BUFFER,q);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
     this.count=0;this.time=0;this.W=0;this.H=0;
-    this.o={aperture:0,focusD:4,expo:1,bloomK:.5,vig:.25,pxVar:.16,mirBlur:.02,lodScale:1,motion:1,lodF:1,mirF:.25,haze:.010,bg:[.5,.6,.8]};}
+    this.o={aperture:0,focusD:4,expo:1.12,cont:.80,bloomK:.5,vig:.32,pxVar:.16,mirBlur:.02,lodScale:1,motion:1,lodF:1,mirF:.25,haze:.006,bg:[.5,.6,.8]};}
   prog(v,f){const g=this.g,p=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]]){const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);
       if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(h));g.attachShader(p,h);}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(p));
     const u={};for(let i=0,n=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i<n;i++){const a=g.getActiveUniform(p,i);u[a.name]=g.getUniformLocation(p,a.name);}return{p,u};}
@@ -200,7 +209,7 @@ class GS{
     g.useProgram(this.pD.p);this.bl.forEach((r,i)=>{g.bindFramebuffer(g.FRAMEBUFFER,r.f);g.viewport(0,0,r.w,r.h);g.bindTexture(g.TEXTURE_2D,src.t);g.uniform1i(this.pD.u.S,0);g.uniform2f(this.pD.u.px,1/src.w,1/src.h);g.uniform1f(this.pD.u.first,i?0:1);g.drawArrays(g.TRIANGLE_STRIP,0,4);src=r;});
     g.useProgram(this.pU.p);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);for(let i=this.bl.length-1;i>0;i--){const r=this.bl[i-1],s=this.bl[i];g.bindFramebuffer(g.FRAMEBUFFER,r.f);g.viewport(0,0,r.w,r.h);g.bindTexture(g.TEXTURE_2D,s.t);g.uniform1i(this.pU.u.S,0);g.uniform2f(this.pU.u.px,1/s.w,1/s.h);g.uniform1f(this.pU.u.k,.72);g.drawArrays(g.TRIANGLE_STRIP,0,4);}g.disable(g.BLEND);
     g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,H);g.useProgram(this.pP.p);const q=this.pP.u;g.bindTexture(g.TEXTURE_2D,this.main.t);g.uniform1i(q.S,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.bl[0].t);g.uniform1i(q.BL,1);
-    g.uniform1f(q.expo,o.expo);g.uniform1f(q.bloomK,o.bloomK*.22);g.uniform1f(q.seed,(this.time*7)%10);g.uniform1f(q.vig,o.vig);g.drawArrays(g.TRIANGLE_STRIP,0,4);}
+    g.uniform1f(q.expo,o.expo);g.uniform1f(q.bloomK,o.bloomK*.22);g.uniform1f(q.seed,(this.time*7)%10);g.uniform1f(q.vig,o.vig);g.uniform1f(q.cont,o.cont);g.drawArrays(g.TRIANGLE_STRIP,0,4);}
 }
 // 詰めたファイル（.gsp）を GPU 用の並びへ戻す
 function decodeGSP(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x32505347)throw new Error('GSP2 の印がありません');
@@ -211,13 +220,14 @@ function decodeGSP(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x3
   const rows=Math.ceil(n/2048),tex=new Uint32Array(rows*4096*4),tf=new Float32Array(tex.buffer),pos=new Float32Array(n*3),rank=new Uint8Array(n);
   const ex=new Float32Array(512),sq=new Float32Array(64);for(let i=0;i<512;i++)ex[i]=2**(i/511*17-12.3);for(let i=0;i<64;i++)sq[i]=(i/63)**2;const c=[0,0,0];
   const e5=(u)=>{const m=ex[u&511];if((u&0x7fffff)===0)return 0;const k=(u>>9)&3;c[k]=m;c[(k+1)%3]=m*sq[(u>>11)&63];c[(k+2)%3]=m*sq[(u>>17)&63];let e=Math.floor(Math.log2(m))+1;if(e<-15)e=-15;const s=2**(9-e);return((Math.min(511,c[0]*s+.5|0))|(Math.min(511,c[1]*s+.5|0))<<9|(Math.min(511,c[2]*s+.5|0))<<18|(e+15)<<27)>>>0;};
-  const mir=new Uint32Array(n);let mk=0,bi=0;
+  const mir=new Uint32Array(n);let mk=0,bi=0,fix=0,lk=0;const RV=new Uint8Array(256);for(let i=0;i<256;i++){let r=0;for(let b=0;b<8;b++)if(i>>b&1)r|=128>>b;RV[i]=r;} // モートン順に並んだ列をビット反転で間引く＝空間に均等に残る
+  
   for(let i=0,t=0;i<n;i++,t+=8){const k=(i>>8)*6;const x=box[k]+((px[i]<<4|lxy[i]&15)/4095)*box[k+3],y=box[k+1]+((py[i]<<4|lxy[i]>>4)/4095)*box[k+4],z=box[k+2]+((pz[i]<<4|(lz[i>>1]>>(4*(i&1))&15))/4095)*box[k+5];
     tf[t]=pos[i*3]=x;tf[t+1]=pos[i*3+1]=y;tf[t+2]=pos[i*3+2]=z;const q=q0[i]|q1[i]<<8|q2[i]<<16;
     const u=(v)=>(v&127)*1023/127+.5|0;tex[t+3]=(u(q>>2)|u(q>>9)<<10|u(q>>16)<<20|(q&3)<<30)>>>0;const A=a0[i]|a1[i]<<8|a2[i]<<16;const ca=e5(A&0x7fffff);tex[t+4]=ca;
     let cB=ca;if(A>>23){cB=e5(cb[bi]|cb[bi+1]<<8|cb[bi+2]<<16);bi+=3;}tex[t+7]=cB;tex[t+5]=(s0[i]|s1[i]<<8|s2[i]<<16|tu[i]<<24)>>>0;tex[t+6]=(mt[i]|sp[i]<<8|ro[i]<<16|sw[i]<<24)>>>0;
-    const lod=(mt[i]>>3)&1;let h=Math.imul(i,0x9E3779B1);h^=h>>>15;h=Math.imul(h,0x85EBCA77);h^=h>>>13;const r=lod?(h>>>3)&255:0;rank[i]=r;if((q>>23)&1&&r<64)mir[mk++]=i;}
-  return{n,tex,pos,rank,mirror:mir.slice(0,mk),env,sunD,sunC,bytes:buf.byteLength};}
+    const lod=(mt[i]>>3)&1;fix+=1-lod;let r=0;if(lod){r=RV[lk++&255];}rank[i]=r;if((q>>23)&1&&r<64)mir[mk++]=i;}
+  return{n,fix,tex,pos,rank,mirror:mir.slice(0,mk),env,sunD,sunC,bytes:buf.byteLength};}
 function lookAt(e,t,fovy,W,H){const s=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],nz=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const z=nz(s(e,t)),x=nz(cr([0,1,0],z)),y=cr(z,x);const f=H*.5/Math.tan(fovy*Math.PI/360);
   return{V:new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dt(x,e),-dt(y,e),-dt(z,e),1]),eye:e,fx:f,fy:f,dist:Math.hypot(...s(e,t))};}

@@ -17,9 +17,9 @@ impl Live {
     fn bits(&self, p: V3) -> [f32; 5] {
         let t = self.t; let (dir, side, sf) = (self.dir, self.side, self.sf); let b = BERRY; let f = self.flow; let q = p - b; let mut o = [9f32; 5];
         // 0: 縁から苺へ：広い帯が細い紐へ
-        if self.near[0] { let y0 = Y2 + 0.012; let y1 = b.y + 0.030; let u = sat((y0 - p.y) / (y0 - y1)); let rad = 0.925 + 0.0794 * (1. - (1. - (u * 2.6).min(1.)).powi(2)).sqrt() - 0.13 * smooth(0.02, 0., u) * 0.; let c = dir * rad; let x = (p - c).dot(side); let z = (p - c).dot(dir); let sway = 0.0022 * (t * 1.7 + p.y * 7.).fsin() * u; let hw = mix(0.062, 0.0125, smooth(0.0, 0.42, u).powf(0.7)) * sf * (1. + 0.10 * (p.y * 46. + t * 9.5).fsin() * smooth(0.3, 0.7, u)); let ht = mix(0.015, 0.0112, u) * sf * (1. + 0.13 * ((x / 0.017) + 1.0).fsin() * (1. - u) + 0.10 * (p.y * 46. + t * 9.5).fsin() * u);
-            let (x, z) = (x - sway, z); let k0 = ((x / hw).powi(2) + (z / ht).powi(2)).sqrt(); let k1 = ((x / (hw * hw)).powi(2) + (z / (ht * ht)).powi(2)).sqrt(); let e = if k1 < 1e-6 { -ht } else { k0 * (k0 - 1.) / k1 }; let col = e.max(p.y - y0 + 0.012).max(y1 - 0.012 - p.y);
-            let li = capsule_flat(p, dir * 0.80 + v3(0., Y2 + 0.002, 0.), dir * 0.928 + v3(0., Y2 + 0.004, 0.), side, 0.066 * sf, 0.013); o[0] = smin(col, li, 0.022) }
+        if self.near[0] { let y0 = Y2 + 0.012; let y1 = b.y + 0.030; let u = sat((y0 - p.y) / (y0 - y1)); let rad = 0.925 + 0.0794 * (1. - (1. - (u * 2.6).min(1.)).powi(2)).sqrt() - 0.13 * smooth(0.02, 0., u) * 0.; let c = dir * rad; let x = (p - c).dot(side); let z = (p - c).dot(dir); let sway = 0.0022 * (t * 1.7 + p.y * 7.).fsin() * u; let hw = mix(0.062, 0.0125, smooth(0.0, 0.42, u).powf(0.7)) * sf * (1. + 0.10 * (p.y * 46. + t * 9.5).fsin() * smooth(0.3, 0.7, u)); let ht = mix(0.0115, 0.0112, u) * sf * (1. + 0.13 * ((x / 0.017) + 1.0).fsin() * (1. - u) + 0.10 * (p.y * 46. + t * 9.5).fsin() * u);
+            let (x, z) = (x - sway, z); let k0 = ((x / hw).powi(2) + (z / ht).powi(2)).sqrt(); let k1 = ((x / (hw * hw)).powi(2) + (z / (ht * ht)).powi(2)).sqrt(); let e = if k1 < 1e-6 { -ht } else { k0 * (k0 - 1.) / k1 }; let col = e.max(p.y - 1.388).max(y1 - 0.012 - p.y);
+            o[0] = col }
         // 1: 苺を包む膜。流れの波が下へ走る
         if self.near[1] { let l = q.dot(self.ax); let r = (q - self.ax * l).len(); let wave = 0.0011 * (q.y * 330. + t * 8. + (q.x * 160.).fsin()).fsin(); let e = ((l + 0.004) / 0.040).powi(2) + (r / 0.0325).powi(2); let body = (e.sqrt() - 1.) * 0.031 - wave; let cap = l - 0.012 - 0.006 * ((q.x * 210. + 1.).fsin() + (q.z * 260.).fsin()); // 先側だけ包む（根もとは赤いまま）
             o[1] = smax(body, cap, 0.007) }
@@ -33,9 +33,8 @@ impl Live {
         if self.near[4] { let c = b + self.ax * -0.004; let mut e = 9f32; for i in 0..3 { let fi = i as f32; let a0 = t * 5.2 + fi; let rr = 0.021 * (1.0 - 0.27 * fi); let q = v3(p.x - c.x, p.y - Y1 - 0.016 - 0.0082 * fi, p.z - c.z); let a = q.z.atan2(q.x); let th = 0.0062 * (0.82 + 0.18 * (a + a0).fsin()); e = smin(e, ((q.x.hypot(q.z) - rr).powi(2) + (q.y - 0.0022 * (a - a0).fsin()).powi(2)).sqrt() - th, 0.006) } o[4] = e }
         o }
 }
-fn capsule_flat(p: V3, a: V3, b: V3, side: V3, w: f32, t: f32) -> f32 { let q = p - a; let ba = b - a; let x = q.dot(side); let q2 = q - side * x; let h = sat(q2.dot(ba) / ba.len2()); let y = (q2 - ba * h).len(); let k0 = ((x / w).powi(2) + (y / t).powi(2)).sqrt(); let k1 = ((x / (w * w)).powi(2) + (y / (t * t)).powi(2)).sqrt(); if k1 < 1e-6 { -t } else { k0 * (k0 - 1.) / k1 } }
 impl Field for Live {
     fn d(&self, p: V3) -> f32 { let o = self.bits(p); let k = self.k; let mut d = smin(o[0], o[1], 0.013 * k); d = smin(d, o[2], 0.014 * k); smin(d, smin(o[3], o[4], 0.012 * k), 0.026 * k) }
-    fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let mut l = self.clone(); let m = r + 0.03; l.drops.retain(|d| (d.0 - c).len().min((d.1 - c).len()) < r + 0.05); let y = |a: f32, b: f32| c.y > a - m && c.y < b + m; l.near = [y(1.15, 1.47), y(1.08, 1.19), y(0.42, 1.13), y(0.42, 0.48), y(0.46, 0.50)]; Some(Box::new(l)) }
+    fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let mut l = self.clone(); let m = r + 0.03; l.drops.retain(|d| (d.0 - c).len().min((d.1 - c).len()) < r + 0.05); let y = |a: f32, b: f32| c.y > a - m && c.y < b + m; l.near = [y(1.15, 1.40), y(1.08, 1.19), y(0.42, 1.13), y(0.42, 0.48), y(0.46, 0.50)]; Some(Box::new(l)) }
 }
-pub fn bounds() -> (V3, V3) { (v3(0.735, Y1 - 0.0045, 0.155), v3(1.105, 1.465, 0.445)) }
+pub fn bounds() -> (V3, V3) { (v3(0.815, Y1 - 0.0045, 0.155), v3(1.105, 1.400, 0.445)) }

@@ -11,7 +11,7 @@ mat3 rotAxis(vec3 a,float t){float c=cos(t),s=sin(t);float k=1.-c;return mat3(c+
 vec3 octd(vec2 e){vec3 v=vec3(e,1.-abs(e.x)-abs(e.y));if(v.z<0.)v.xy=(1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.);return normalize(v);}
 void deform(inout vec3 p,inout vec3 n,inout vec3 t,float w0,float w1,int det){
   if(u_live>.5||u_rig==0)return;
-  if(u_rig==5){ if(w1>.01){ float s=w0; float a=6.2832*(s*8.-u_time*.95)+p.x*9.; float b=6.2832*(s*19.-u_time*2.1)+p.z*17.; float A=.0024*w1,B=.0011*w1; p+=n*(A*sin(a)+B*sin(b)); float dl=6.2832*(8.*A*cos(a)+19.*B*cos(b))/1.05; n=normalize(n+vec3(0,1,0)*dl); } }
+  if(u_rig==5){ if(w1>.01){ float s=w0; float a=6.2832*(s*2.6-u_time*.62)+p.x*7.; float b=6.2832*(s*6.1-u_time*1.25)+p.z*11.; float A=.0021*w1,B=.0007*w1; p+=n*(A*sin(a)+B*sin(b)); float dl=6.2832*(2.6*A*cos(a)+6.1*B*cos(b))/1.05; n=normalize(n+vec3(0,1,0)*dl); } }
   if(u_rig==5||u_rig==3){ vec2 q=p.xz-u_fig.xz; float r=length(q); float near=1.-smoothstep(.75,1.0,r); float y=p.y; float s=smoothstep(.03,.40,y)*(1.-smoothstep(.80,1.02,y))*near; float an=atan(q.x,q.y); vec2 dir=q/max(r,1e-3); p.xz+=dir*s*.0055*sin(u_time*1.05+an*2.)+vec2(.004,.0015)*s*sin(u_time*.7); }
   if(u_rig<=3){ vec3 d=p-u_chest; float g=exp(-dot(d,d)/(.13*.13)); float b=.5+.5*sin(u_time*1.35); p+=(u_figz*.0036+vec3(0,.0022,0))*b*g; }
   if(u_rig==2){ p=u_eyeC+u_gaze*(p-u_eyeC); n=u_gaze*n; }
@@ -65,7 +65,7 @@ void main(){
  else if(det==8){ bg=ngrad(p*vec3(160.,40.,160.))*.05*FADE(160.); col*=1.+.10*ns(p*vec3(90.,14.,90.)); }
  else if(det==10){ bg=ngrad(p*700.)*.03*FADE(700.); }
  else if(det==5){ bg=ngrad(p*24.)*.012+ngrad(p*7.)*.018*(1.-metal); // 液面の波紋
-   if(u_rig_melt()){ if(N.y>.6){ for(int i=0;i<15;i++){ vec4 l=u_land[i]; if(abs(v_p.y-l.y)>.09)continue; vec2 q=v_p.xz-l.xz; float r=length(q); if(r>.5||r<.012)continue; float a=r*92.-u_time*7.+l.w; float A=.30*exp(-r*8.5)*smoothstep(.02,.055,r); bg.xz+=q/r*A*cos(a); } } } }
+   if(u_rig_melt()){ if(N.y>.6){ for(int i=0;i<15;i++){ vec4 l=u_land[i]; if(abs(v_p.y-l.y)>.09)continue; vec2 q=v_p.xz-l.xz; float r=length(q); if(r>.5||r<.012)continue; float a=r*92.-u_time*7.+l.w; float A=.15*exp(-r*8.5)*smoothstep(.02,.055,r); bg.xz+=q/r*A*cos(a); } } } }
  else if(det==3&&dot(T,T)>.5){ float w=ns(p*22.)*.55+ns(p*7.)*.8; vec2 q=(hc.xz-.5)/.38; float fq=max(length(dFdx(q)),length(dFdy(q))); vec3 k=vec3(q,w*.10); float s0=ns(k*vec3(6.,6.,1.)+w*.25), s1=ns(k*vec3(17.,17.,2.3)+w*.4+9.), s2=ns(k*vec3(41.,41.,4.1)+w*.6+31.); bump=s0*.34*sat(1.3-fq*6.)+s1*.42*sat(1.3-fq*17.)+s2*.40*sat(1.3-fq*41.); col*=max(1.+.62*bump,.2); }
  N=normalize(N-(bg-N*dot(bg,N)));
  float gN=length(fwidth(N)); rough=clamp(sqrt(rough*rough+min(gN*gN*.35,.10)),.05,1.); float a=max(rough*rough,.0025);
