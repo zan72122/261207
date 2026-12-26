@@ -68,8 +68,8 @@ class Rig{
     const L=this.feet.l,Rf=this.feet.r;const br=Math.sin(t*1.55),br2=Math.sin(t*1.55-.6),sh=Math.sin(t*.43)*.5+Math.sin(t*.27+1)*.5;
     // 骨盤：足の間に乗り、歩みで上下左右に揺れる
     const mid=[(L.p[0]+Rf.p[0])/2,0,(L.p[2]+Rf.p[2])/2];const sup=L.sw>=0?Rf:Rf.sw>=0?L:null;let bx=lerp(this.x,mid[0],.35),bz=lerp(this.z,mid[2],.35);if(sup){const k=.16*Math.sin(Math.PI*(L.sw>=0?L.sw:Rf.sw));bx=lerp(bx,sup.p[0],k);bz=lerp(bz,sup.p[2],k);}this.bx=this.fr?bx:lerp(this.bx,bx,Math.min(1,dt*14));this.bz=this.fr?bz:lerp(this.bz,bz,Math.min(1,dt*14));
-    const bob=-.012*ww-.016*ww*Math.cos(ph*2)*Math.min(1,sp);const pel=v3.add([this.bx,this.B[1].head[1]-.012+g('py')+bob+.0025*br*(1-ww),this.bz],m3.v(ry,[g('px')+sh*.010*(1-ww),0,g('pz')+.012]));this.P[0]=[this.bx,0,this.bz];this.R[0]=ry;
-    const pyw=g('pyw')+.085*ww*Math.sin(ph)*sp,prl=g('pr')+.035*ww*Math.sin(ph)*sp-sh*.012*(1-ww);this.P[1]=pel;this.R[1]=m3.mul(ry,m3.ypr(pyw,g('pp')+.025*sp,prl));
+    const bob=-.014*ww-.023*ww*Math.cos(ph*2)*Math.min(1,sp);const pel=v3.add([this.bx,this.B[1].head[1]-.012+g('py')+bob+.0025*br*(1-ww),this.bz],m3.v(ry,[g('px')+sh*.010*(1-ww),0,g('pz')+.012]));this.P[0]=[this.bx,0,this.bz];this.R[0]=ry;
+    const pyw=g('pyw')+.12*ww*Math.sin(ph)*sp,prl=g('pr')+.048*ww*Math.sin(ph)*sp-sh*.012*(1-ww);this.P[1]=pel;this.R[1]=m3.mul(ry,m3.ypr(pyw,g('pp')+.025*sp,prl));
     const S=[['spine_01',.3],['spine_02',.33],['spine_03',.37]];for(const[k,f]of S)this.fk(id[k],m3.ypr(g('sy')*f-pyw*f*1.35,g('sp')*f+.010*br*f*1.5+.012*sp*ww*f,g('sr')*f-prl*f*1.1+sh*.010*f));
     // まなざし：目 → 頭 → 首 の順に追う
     const ns=m3.rot([1,0,0],-g('sp')*.30-g('pp')*.25);this.fk(id.neck_01,ns);this.P[id.head]=v3.add(this.P[id.neck_01],m3.v(this.R[id.neck_01],this.off[id.head]));const hp=v3.add(this.P[id.head],[0,.035,0]);
@@ -80,7 +80,7 @@ class Rig{
     for(const s of'lr'){const i=id['eye_'+s];this.fk(i,m3.I());let[ey,ep]=loc(this.ez,this.P[i],RH);ey=clamp(ey+this.sacc[0]*.6,-.42,.42);ep=clamp(ep+this.sacc[1]*.6,-.34,.34);this.fk(i,m3.ypr(ey,-ep,0));if(s==='l'){this.eyeP=ep;this.PM.look=m3.v(this.R[i],[0,0,1]);}}
     // 腕
     const toW=q=>v3.add([this.bx,0,this.bz],m3.v(ry,q));for(const s of'lr'){const a=this.arm[s],K=s==='l'?'L':'R',sg=a.sg;const sw_=ww*sp*Math.sin(ph+(s==='l'?Math.PI:0))*(this.carry>.5?.15:1);const amp=(this.act==='walk'||this.act==='idle')?1:.18;
-      let q=[g(K+'x'),g(K+'y')+.004*br*(1-ww),g(K+'z')];q[2]+=sw_*.055*amp;q[1]+=Math.abs(sw_)*.010*amp;if(this.act==='wave'&&s==='r'){q[0]+=Math.sin(t*7.5)*.050;}
+      let q=[g(K+'x'),g(K+'y')+.004*br*(1-ww),g(K+'z')];q[2]+=(sw_*.135+(sw_>0?.02*sw_:0))*amp;q[1]+=(Math.abs(sw_)*.018+Math.max(0,sw_)*.045)*amp;q[0]-=sg*Math.max(0,sw_)*.045*amp;if(this.act==='wave'&&s==='r'){q[0]+=Math.sin(t*7.5)*.050;}
       const cl=clamp((g(K+'y')-1.08)*.75,-.02,.42);this.fk(a.cl,m3.rot([0,0,1],sg*cl*.55));this.global(a.u,m3.I());const pole=m3.v(ry,v3.nrm([sg*(.35+g(K+'e')),-.75,-.55]));const T=toW(q);const r=this.two(a,a.u,a.f,a.lu,a.lf,a.Fu,a.Ff,T,pole);
       const pn=m3.v(ry,v3.nrm([g(K+'Nx'),g(K+'Ny'),g(K+'Nz')])),fd=m3.v(ry,v3.nrm([g(K+'Fx')+(this.act==='wave'&&s==='r'?Math.sin(t*7.5+.5)*.35:0),g(K+'Fy'),g(K+'Fz')]));const RHd=m3.mul(m3.frame(fd,pn),m3.T(a.Fh));
       // 手首のねじれの半分を前腕に分ける
@@ -99,7 +99,9 @@ class Rig{
   cloth(dt){const sub=2,h=dt/sub,id=this.id;const Rp=this.R[1],Pp=this.P[1],hp=this.B[1].head,ryw=this.R[0];const hang=m3.mixN(Rp,ryw,.80);const anchor=(q,R)=>v3.add(Pp,m3.v(R,v3.sub(q,hp)));
     const caps=[];for(const s of'lr'){const l=this.leg[s];caps.push([this.P[l.t],this.P[l.c],.085],[this.P[l.c],this.P[l.f],.062]);}
     const low=Math.max(0,-(Pp[1]-hp[1])-.02);
-    for(const c of this.sk){const tgt=c.rest.map((q,k)=>{const a=anchor(q,k===0?Rp:hang);if(k){const r=[q[0],0,q[2]-.04],o=m3.v(ryw,v3.nrm(r));a[0]+=o[0]*low*.55*k/3;a[2]+=o[2]*low*.55*k/3;a[1]=Math.max(a[1],.022);}return a;});
+    // 振り出す脚が、ひざの前の布を押し上げる
+    const kk=[];for(const s of'lr'){const f=this.feet[s];if(f.sw>=0){const u=Math.min(1,f.sw),a=Math.sin(Math.PI*Math.pow(u,.8))*Math.min(1,this.sp*1.1);kk.push([m3.v(ryw,v3.nrm([s==='l'?.32:-.32,0,1])),a]);}}
+    for(const c of this.sk){const tgt=c.rest.map((q,k)=>{const a=anchor(q,k===0?Rp:hang);if(k){const r=[q[0],0,q[2]-.04],o=m3.v(ryw,v3.nrm(r));a[0]+=o[0]*low*.55*k/3;a[2]+=o[2]*low*.55*k/3;for(const[d,am]of kk){const u=Math.max(0,v3.dot(o,d)),w=u*u*am*k/3;a[0]+=d[0]*w*.085;a[2]+=d[2]*w*.085;a[1]+=w*.075;}a[1]=Math.max(a[1],.022);}return a;});
       if(this.fr){for(let k=0;k<4;k++){c.p[k]=tgt[k].slice();c.o[k]=tgt[k].slice();}}
       c.p[0]=tgt[0];const st=[0,30,19,13.5];for(let n=0;n<sub;n++){for(let k=1;k<4;k++){const p=c.p[k],o=c.o[k],s=st[k]*st[k]*h*h,dp=Math.exp(-h*(k===3?3.4:4.6));const nx=[0,0,0];for(let a=0;a<3;a++){nx[a]=p[a]+(p[a]-o[a])*dp+(tgt[k][a]-p[a])*s;}c.o[k]=p;c.p[k]=nx;}
         for(let it=0;it<2;it++){for(let k=0;k<3;k++){const a=c.p[k],b=c.p[k+1],d=v3.sub(b,a),l=v3.len(d)||1,e=(l-c.len[k])/l;if(k===0){c.p[1]=v3.mad(b,d,-e*.9);}else{c.p[k]=v3.mad(a,d,e*.35);c.p[k+1]=v3.mad(b,d,-e*.55);}}

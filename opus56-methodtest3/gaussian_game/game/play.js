@@ -31,7 +31,7 @@ class Play{
     let bd=null,bs=1e9;for(const q of this.drips){const[a,s]=near(q.p);const l=near([q.p[0],q.p[1]+.35,q.p[2]]);const m=Math.min(a,l[0]+.08);if(m<Math.max(.17,px*s*46)&&s<bs){bs=s;bd=q;}}
     let bf=null,fs=1e9;for(const f of this.fly){const[a,s]=near(f.p);if(a<Math.max(.06,px*s*26)&&s<fs){fs=s;bf=f;}}
     // 姫：頭から裾までの太い棒
-    const R=this.rig,P=this.PM.root;let ps=1e9;for(let y=.15;y<1.65;y+=.12){const r=y>1.0?.17:.17+.30*(1-y);const[a,s]=near([P[0],y,P[2]]);if(a<r&&s<ps)ps=s;}
+    const R=this.rig,P=this.PM.root;let ps=1e9;for(let y=.15;y<1.65;y+=.12){const r=y>1.0?.18:.18+.38*(1-y);const[a,s]=near([P[0],y,P[2]]);if(a<r&&s<ps)ps=s;}
     const fl=d[1]<-1e-3?-o[1]/d[1]:1e9;const fx=o[0]+d[0]*fl,fz=o[2]+d[2]*fl;const okF=fl<1e8&&Math.abs(fx)<1.56&&fz<6.4&&fz>-8.8;
     // 花壇：縁石と草むらを含む箱
     let bt=1e9,bz=0,bb=null;for(const s of[-1,1]){const lo=[s>0?1.5:-3.65,0,-8.8],hi=[s>0?3.65:-1.5,.92,6.2];let a=0,b=1e9;for(let i=0;i<3;i++){const t0=(lo[i]-o[i])/(d[i]||1e-9),t1=(hi[i]-o[i])/(d[i]||1e-9);a=Math.max(a,Math.min(t0,t1));b=Math.min(b,Math.max(t0,t1));}if(a<b&&a<bt){let h=a+.05;const y=o[1]+d[1]*a;if(y>.5&&d[1]<0)h=Math.min(b,a+(y-.45)/-d[1]);bt=a;bz=o[2]+d[2]*h;const si=s>0?1:0;let i=0;while(i<4&&bz<BEDZ[si][i+1])i++;bb=this.beds[si*5+i];}}
