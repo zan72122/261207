@@ -110,7 +110,7 @@ static inline Smp elem_sample(size_t e,float z,Rng&R){ // 要素の面の上の�
 static inline u32 hit_node(const Hit&h){ // 当たった場所の要素番号。~0 は「閉じた物の内側」
   const Mesh&m=M[h.mesh]; u32 e; if(m.lm){ const u32*i=&m.I[h.prim*3]; float w=1-h.u-h.v; int X=(int)(m.UV[i[0]*2]*w+m.UV[i[1]*2]*h.u+m.UV[i[2]*2]*h.v),Y=(int)(m.UV[i[0]*2+1]*w+m.UV[i[1]*2+1]*h.u+m.UV[i[2]*2+1]*h.v); X=min(max(X,0),AW-1); Y=min(max(Y,0),AH-1); e=texNode[(size_t)Y*AW+X]; if(e==~0u) return e; } else e=m.triNode[h.prim]; if(h.back){ if(E[e].mate<0) return ~0u; return E[e].mate; } return e; }
 // ---------- 余弦分布の層別標本 ----------
-static vector<V3> cosdirs; static int CN=0;
+static vector<V3> cosdirs; static thread_local float PHU=-1,PHV=0; static int CN=0;
 static void make_dirs(int n){ // √n×√n の層を同心円写像で円盤へ、Malley 法。16 本ずつ近い向きが並ぶ順に置く
   int s=max(4,(int)lround(sqrt((double)n)/4)*4); CN=s*s; cosdirs.resize(CN); int k=0; for(int by=0;by<s;by+=4)for(int bx=0;bx<s;bx+=4)for(int y=0;y<4;y++)for(int x=0;x<4;x++) cosdirs[k++]=V3((bx+x),(by+y),s); }
 static inline V3 cdir(int k,float ju,float jv){ V3 c=cosdirs[k]; float u=(c.x+ju)/c.z,v=(c.y+jv)/c.z; float a=2*u-1,b=2*v-1,r,p; if(a==0&&b==0) return V3(0,0,1); if(a*a>b*b){ r=a; p=(float)(M_PI/4)*(b/a);} else { r=b; p=(float)(M_PI/2)-(float)(M_PI/4)*(a/b);} float x=r*cosf(p),y=r*sinf(p); return V3(x,y,sqrtf(max(0.f,1-r*r))); }
@@ -167,10 +167,11 @@ static void compare_solvers(const vector<V3>&rho,const vector<V3>&tau,const Vec&
 static void wr(const string&p,const void*d,size_t n){ FILE*f=fopen(p.c_str(),"wb"); fwrite(d,1,n,f); fclose(f); }
 static vector<Vec> SB; static vector<int> SK_; // 集め直しに使う解の組と、空の直接光を足すか
 // 受け手 1 点ぶん：半球の光線 → 当たった要素の B を全組まとめて足す
-template<class Org> static float gather_point(Org org,int rays0,Rng&R,vector<V3>&acc,const vector<float>&BB,int ns){ (void)rays0; V3 o[16],d[16]; Hit h[16]; int bad=0,ok=0; int st=(ns*3+15)/16*16; alignas(64) float A[96]; memset(A,0,sizeof A); V3 sk; float cu=R.f(),cv_=R.f();
-  for(int k=0;k<CN;k+=16){ for(int q=0;q<16;q++){ V3 p,n; org(k+q,R,p,n); V3 tt,bb; frame(n,tt,bb); float u=cu+R.f()*.5f,v=cv_+R.f()*.5f; u-=floorf(u); v-=floorf(v); d[q]=toW(cdir(k+q,u,v),tt,bb,n); o[q]=p+n*gEps; } trace16(o,d,16,h);
+template<class Org> static float gather_point(Org org,int rays0,Rng&R,vector<V3>&acc,const vector<float>&BB,int ns){ (void)rays0; V3 o[16],d[16]; Hit h[16]; int bad=0,ok=0; int st=(ns*3+15)/16*16; alignas(64) float A[96]; memset(A,0,sizeof A); V3 sk; float cu=R.f(),cv_=R.f(),jt=.5f; if(PHU>=0){ cu=PHU; cv_=PHV; jt=.12f; }
+  for(int k=0;k<CN;k+=16){ for(int q=0;q<16;q++){ V3 p,n; org(k+q,R,p,n); V3 tt,bb; frame(n,tt,bb); float u=cu+R.f()*jt,v=cv_+R.f()*jt; u-=floorf(u); v-=floorf(v); d[q]=toW(cdir(k+q,u,v),tt,bb,n); o[q]=p+n*gEps; } trace16(o,d,16,h);
     for(int q=0;q<16;q++){ if(h[q].mesh<0){ sk=sk+sky_dir(d[q]); ok++; } else { u32 j=hit_node(h[q]); if(j==~0u){ bad++; continue;} ok++; const float*b=&BB[(size_t)j*st]; for(int i=0;i<st;i++) A[i]+=b[i]; } } }
   float w=ok?1.f/ok:0; for(int s=0;s<ns;s++) acc[s]=V3(A[s*3],A[s*3+1],A[s*3+2])*w+(SK_[s]?sk*w:V3()); return (float)bad/CN; }
+static int FV=0; // 頂点の受け手の光線数（0 なら地図と同じ）
 static void final_gather(int rays,int sunspp,const string&out){ double t=now(); make_dirs(rays); int ns=SB.size(); size_t n=E.size(); int st=(ns*3+15)/16*16; vector<float> BB(n*st,0.f); for(size_t e=0;e<n;e++)for(int s=0;s<ns;s++){ BB[e*st+s*3]=SB[s][e].x; BB[e*st+s*3+1]=SB[s][e].y; BB[e*st+s*3+2]=SB[s][e].z; }
   // 基準アトラス
   size_t nt=(size_t)AW*AH; vector<float> L(nt*3*ns,0.f); vector<float> bad(nt,1.f); size_t cnt=0;
@@ -180,11 +181,12 @@ static void final_gather(int rays,int sunspp,const string&out){ double t=now(); 
   #pragma omp parallel for schedule(dynamic,8) reduction(+:cnt)
   for(int y=0;y<AH;y++){ vector<V3> a(ns); for(int x=0;x<AW;x++){ size_t k=(size_t)y*AW+x; const Texel&tx=T[k]; if(tx.mesh<0) continue; Rng R(k*31+5); int me=tx.mesh; auto jump=[&](int xx,int yy){ if(edge(xx,yy)) return true; const Texel&q=T[(size_t)yy*AW+xx]; return q.mesh!=me||len(q.p-tx.p)>3*(len(tx.du)+len(tx.dv)); };
       float ua=jump(x-1,y)?.12f:-.5f,ub=jump(x+1,y)?-.12f:.5f,va=jump(x,y-1)?.12f:-.5f,vb=jump(x,y+1)?-.12f:.5f; if(ua>ub)ua=ub=0; if(va>vb)va=vb=0; if(ua>0)ub=max(ub,ua+.3f); if(ub<0)ua=min(ua,ub-.3f); if(va>0)vb=max(vb,va+.3f); if(vb<0)va=min(va,vb-.3f);
-      bad[k]=gather_point([&](int,Rng&r,V3&p,V3&nn){ p=tx.p+tx.du*(ua+(ub-ua)*r.f())+tx.dv*(va+(vb-va)*r.f()); nn=tx.n; },rays,R,a,BB,ns); for(int s=0;s<ns;s++){ L[(k*ns+s)*3]=a[s].x; L[(k*ns+s)*3+1]=a[s].y; L[(k*ns+s)*3+2]=a[s].z; } cnt++; } }
+      { double a1=x*.7548776662+y*.5698402910,a2=x*.5698402910-y*.7548776662; PHU=a1-floor(a1); PHV=a2-floor(a2); } // 隣り合う点に散らし方の位相を配る（均すと粒が消えやすい）
+      bad[k]=gather_point([&](int,Rng&r,V3&p,V3&nn){ p=tx.p+tx.du*(ua+(ub-ua)*r.f())+tx.dv*(va+(vb-va)*r.f()); nn=tx.n; },rays,R,a,BB,ns); PHU=-1; for(int s=0;s<ns;s++){ L[(k*ns+s)*3]=a[s].x; L[(k*ns+s)*3+1]=a[s].y; L[(k*ns+s)*3+2]=a[s].z; } cnt++; } }
   double dt=now()-t; printf("gather lightmap: %zu texels x %d rays, %.2fs (%.1fM rays/s)\n",cnt,CN,dt,cnt*(double)CN/1e6/dt); wr(out+"/lm.f32",L.data(),L.size()*4); wr(out+"/lm_bad.f32",bad.data(),bad.size()*4);
   }
   // 頂点の受け手：頂点のまわりの三角形の上に、頂点に近いほど濃く出発点を散らす（線形要素の形関数で平均する）
-  t=now(); u32 base=0; for(auto&m:M){ if(m.lm) continue; m.lbase=base; base+=m.nv*(m.two?2:1); } vector<float> VL((size_t)base*3*ns,0.f); vector<float> VB(base,0.f); vector<float> VS(base,0.f); sun_dirs(sunspp); size_t rays_=0; ofstream idx(out+"/vtx.txt");
+  if(FV) make_dirs(FV); t=now(); u32 base=0; for(auto&m:M){ if(m.lm) continue; m.lbase=base; base+=m.nv*(m.two?2:1); } vector<float> VL((size_t)base*3*ns,0.f); vector<float> VB(base,0.f); vector<float> VS(base,0.f); sun_dirs(sunspp); size_t rays_=0; ofstream idx(out+"/vtx.txt");
   for(auto&m:M){ if(m.lm) continue; idx<<m.name<<" "<<m.lbase<<" "<<m.nv<<" "<<m.two<<"\n"; vector<u32> p(m.nv+1,0),q(m.nf*3); for(u32 i:m.I)p[i+1]++; for(u32 i=0;i<m.nv;i++)p[i+1]+=p[i]; vector<u32> w(p.begin(),p.end()-1); for(u32 f=0;f<m.nf;f++)for(int k=0;k<3;k++)q[w[m.I[f*3+k]]++]=f*3+k;
     #pragma omp parallel for schedule(dynamic,64) reduction(+:rays_)
     for(u32 v=0;v<m.nv;v++){ if(p[v+1]==p[v]) continue; if(m.cast==3&&v%3!=(v/3)%3) continue; /* 毛：芯の点ごとに1方向だけ集め、後で毛に沿って均す */ vector<V3> a(ns); int c=p[v+1]-p[v]; vector<float> cum(c); float s=0; for(int i=0;i<c;i++){ float A; tri_n(m,q[p[v]+i]/3,&A); s+=A+1e-12f; cum[i]=s; }
@@ -234,7 +236,7 @@ int main(int argc,char**argv){ setvbuf(stdout,nullptr,_IOLBF,0); if(argc>1&&stri
   if(cf("compare",0)){ Sol r=solve(rho,tau,true,true,400,1e-7,{},"reference"); compare_solvers(rho,tau,r.B,out); }
   Sol k=solve(rho,tau,false,true,mi,tol,{},"sky only"); Sol g=solve(gr,gt,true,true,mi,tol,{},"colourless walls");
   // 焼く組： 0=空の直接光だけ 1=1回反射まで 2=2回 3=4回 4=収束 5=収束(空だけ) 6=収束(色を抜いた壁)
-  SB={Vec(n),s.hist[0],s.hist[1],s.hist[2],s.B,k.B,g.B}; SK_={1,1,1,1,1,1,1}; final_gather((int)cf("final",256),(int)cf("vsun",32),out); sun_map((int)cf("sunscale",2),(int)cf("sunspp",32),out);
+  SB={Vec(n),s.hist[0],s.hist[1],s.hist[2],s.B,k.B,g.B}; SK_={1,1,1,1,1,1,1}; FV=(int)cf("fvert",0); final_gather((int)cf("final",256),(int)cf("vsun",32),out); sun_map((int)cf("sunscale",2),(int)cf("sunspp",32),out);
   { vector<float> x; for(size_t e=0;e<n;e++){ for(float v:{E[e].c.x,E[e].c.y,E[e].c.z,E[e].n.x,E[e].n.y,E[e].n.z,E[e].area,s.B[e].x,s.B[e].y,s.B[e].z}) x.push_back(v);} wr(out+"/elements.f32",x.data(),x.size()*4); wr(out+"/texnode.u32",texNode.data(),texNode.size()*4); }
   { FILE*f=fopen((out+"/stats.json").c_str(),"w"); fprintf(f,"{\"elements\":%zu,\"rays\":%d,\"nonzeros\":%zu,\"ff_sec\":%.2f,\"iterations\":%zu,\"solve_sec\":%.2f,\"final_rays\":%d,\"total_sec\":%.1f}\n",E.size(),stRays,(size_t)Fp[n],stFF,s.res.size()+1,s.tm.empty()?0:s.tm.back(),CN,now()-t0); fclose(f); }
   printf("total %.2fs\n",now()-t0); }

@@ -134,7 +134,7 @@ def build(S):
             if isdoor:
                 x0 = (i + .5) * BAY; w, hh = .62, 2.45
                 for (a, b, ya, yb) in ((xa, x0 - w, 0, 4.4), (x0 + w, xb, 0, 4.4), (x0 - w, x0 + w, hh, 4.4)): inner.append(rect(q + d * a + UP * ya, d * (b - a), UP * (yb - ya), n))
-                m, g, _ = window(q, d, n, x0, 0, w, hh, dep=.16); inner += m[:3] + m[4:]; door += g
+                m, g, _ = window(q, d, n, x0, 0, w, hh, dep=.16); inner += m[:3] + m[4:]; door += g; th = np.stack([np.stack([q + d * (x0 + s * w) + n * t for t in (-.17, .0)]) for s in (-1, 1)]).astype(float); lfloor.append(Grid(th, N=UP, toward=UP, st=th[..., [0, 2]]))
                 for sx in (-1, 1): # 扉の鏡板
                     for (ya, yb) in ((.18, .82), (1.0, 2.25)):
                         a, b = sorted((sx * .07, sx * .54)); pp = [(a, ya), (b, ya), (b, yb), (a, yb)]; 
@@ -166,7 +166,7 @@ def build(S):
     base = Prof(-.06, YU).line(-.02, YU).line(-.02, YU + .62).line(.02, YU + .62).line(.02, YU + .68).line(-.06, YU + .70); up += perimeter(base, T)
     # 床。中庭は細かい格子に色を置く
     nx, nz = 121, 145; X, Z = np.meshgrid(np.linspace(-HX - T, HX + T, nx), np.linspace(-HZ - T, HZ + T, nz), indexing='ij'); fc = floor_color(X, Z); fl = Grid(np.stack([X, 0 * X, Z], -1), N=UP, toward=UP, col=fc, st=np.stack([X, Z], -1), dens=1.45); S.lm('floor', [fl], FLOORA, 'floor', h=.14)
-    lf = []; 
+    lf = list(lfloor)
     for (x0, x1, z0, z1) in ((-HX - LOG, HX + LOG, -HZ - LOG, -HZ - T), (-HX - LOG, HX + LOG, HZ + T, HZ + LOG), (-HX - LOG, -HX - T, -HZ - T, HZ + T), (HX + T, HX + LOG, -HZ - T, HZ + T)): 
         a, b = np.meshgrid([x0, x1], [z0, z1], indexing='ij'); lf.append(Grid(np.stack([a, 0 * a, b], -1).astype(float), N=UP, toward=UP, st=np.stack([a, b], -1).astype(float)))
     S.lm('lfloor', lf, FLOORA * .97, 'floor', h=.20)
