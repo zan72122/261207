@@ -34,7 +34,7 @@ if (what === 'seq') {
 }
 
 if (what === 'ui') {
-  const [p, errs] = await open('?sm=2048&dpr=.6', 1100, 700);
+  const [p, errs] = await open('?sm=1024&dpr=.45', 1000, 640);
   const snap = (n) => p.screenshot({ path: out + '/' + n + '.png' });
   const melt = (k) => p.evaluate((k) => { const m = document.querySelector('#melt'); m.value = m[k]; m.dispatchEvent(new Event('input')); }, k);
   await p.waitForTimeout(2000); await snap('1_start');
@@ -52,7 +52,7 @@ if (what === 'ui') {
 
 if (what === 'phone') {
   for (const [n, w, h] of [['port', 390, 844], ['land', 844, 390]]) {
-    const [p, errs] = await open('?sm=2048&dpr=1', w, h, { hasTouch: true, isMobile: true });
+    const [p, errs] = await open('?sm=1024&dpr=.8', w, h, { hasTouch: true, isMobile: true });
     await p.waitForTimeout(3000); await p.screenshot({ path: out + '/' + n + '.png' }); console.log(n, errs); await p.close();
   }
 }

@@ -2,7 +2,7 @@
 座標：+x 右、+y 上、+z 手前。中庭は x=±6.0, z=±7.2 の柱列に囲まれる（奥と手前が 5 間、左右が 6 間、柱間 2.4m）。"""
 from kit import *
 BAY = 2.4; NX, NZ = 5, 6; HX, HZ = 6.0, 7.2; T = .23; LOG = 2.75; YS = 3.15; RA = .96; YE = 4.58; YU = 5.26; YC = 8.55; YT = 9.02
-MARBLE = lch(.930, .0075, 85); MARBLE2 = lch(.905, .010, 62); PORPH = lch(.66, .075, 20); FLOORA = lch(.905, .010, 82); GLASS = lch(.36, .045, 240); WOOD = lch(.46, .075, 52); GOLD = lch(.78, .125, 85); TURQ = lch(.66, .105, 205)
+MARBLE = lch(.930, .0020, 230); MARBLE2 = lch(.905, .007, 62); PORPH = lch(.66, .075, 20); FLOORA = lch(.905, .006, 200); GLASS = lch(.36, .045, 240); WOOD = lch(.46, .075, 52); GOLD = lch(.78, .125, 85); TURQ = lch(.66, .105, 205)
 SIDES = [  # 名, 原点(柱列の左端), 進む向き, 中庭へ向く法線, 間数
  ('back', [-HX, 0, -HZ], [1, 0, 0], [0, 0, 1], NX), ('front', [HX, 0, HZ], [-1, 0, 0], [0, 0, -1], NX), ('left', [-HX, 0, HZ], [0, 0, -1], [1, 0, 0], NZ), ('right', [HX, 0, -HZ], [0, 0, 1], [-1, 0, 0], NZ)]
 UP = np.array([0, 1., 0])
@@ -86,7 +86,7 @@ def capped(pr, a, b, n, d):
     return out
 def floor_color(x, z):
     """床の色：0.6m の大理石板を二色に、縁取りの帯と噴水のまわりの円環に淡い薔薇色と青緑の象嵌。ビューワーと同じ式"""
-    x, z = np.asarray(x, float), np.asarray(z, float); a, b, r, g = lch(.925, .009, 85), lch(.845, .018, 65), lch(.72, .075, 22), lch(.70, .045, 195); t = (np.floor(x / .6) + np.floor(z / .6)) % 2; c = a + (b - a) * t[..., None] * .55; ax, az = abs(x), abs(z); e = np.minimum(5.58 - ax, 6.78 - az); band = (e > .0) & (e < .30); c = np.where(band[..., None], r * .5 + a * .5, c); d = np.hypot(x + 1.75, z + 2.7); c = np.where(((d > 1.62) & (d < 1.80))[..., None], g, c); c = np.where(((d > 1.80) & (d < 2.02))[..., None], a, c); c = np.where(((d > 2.02) & (d < 2.09))[..., None], r, c); return c
+    x, z = np.asarray(x, float), np.asarray(z, float); a, b, r, g = lch(.925, .005, 230), lch(.850, .015, 65), lch(.72, .075, 22), lch(.70, .045, 195); t = (np.floor(x / .6) + np.floor(z / .6)) % 2; c = a + (b - a) * t[..., None] * .55; ax, az = abs(x), abs(z); e = np.minimum(5.58 - ax, 6.78 - az); band = (e > .0) & (e < .30); c = np.where(band[..., None], r * .5 + a * .5, c); d = np.hypot(x + 1.75, z + 2.7); c = np.where(((d > 1.62) & (d < 1.80))[..., None], g, c); c = np.where(((d > 1.80) & (d < 2.02))[..., None], a, c); c = np.where(((d > 2.02) & (d < 2.09))[..., None], r, c); return c
 def build(S):
     wall, sof, arv, med, cols, ent, up, glass, bars, vault, inner, door, lfloor = [], [], [], [], [], [], [], [], [], [], [], [], []; caps = []; bals = []; dent = []
     for nm, o, d, n, nb in SIDES:
@@ -101,7 +101,10 @@ def build(S):
             for (xa, xb, ya, yb) in ((-b, -w, YU, YC), (w, b, YU, YC), (-w, w, YU, y0), (-w, w, y0 + hh, YC)): up.append(rect(q + d * (x0 + xa) + UP * ya, d * (xb - xa), UP * (yb - ya), n))
             m, g, br = window(q, d, n, x0, y0, w, hh); up += m; glass += g; bars += br
         for i in range(nb + 1):
-            if 0 < i < nb: caps.append(xf(t=o + d * i * BAY + UP * 2.645)); cols += column_grids(o + d * i * BAY)
+            if 0 < i < nb:
+                caps.append(xf(t=o + d * i * BAY + UP * 2.645)); cols += column_grids(o + d * i * BAY); cc = o + d * i * BAY; imp = Prof(0, 3.144).line(1, 3.144).line(1, 3.206).arc(.022, .020, -.3, 5).line(1.022, 3.244).line(0, 3.244); ip, inn = imp.build(); cs = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]); hd, h0, h1 = .262, -.405, .285
+                for k_ in range(4):  # 台石（副柱頭）：アーチの付け根・天井の帯・壁の下端をまとめて受ける
+                    A_, B_ = cs[k_], cs[(k_ + 1) % 4]; pt = lambda c_, q_: cc + d * (c_[0] * (hd * np.minimum(q_, 1) + np.maximum(q_ - 1, 0)))[:, None] + n * (((h1 + h0) / 2) + c_[1] * ((h1 - h0) / 2 * np.minimum(q_, 1) + np.maximum(q_ - 1, 0)))[:, None]; m_ = (A_ + B_) / 2; nn_ = d * m_[0] + n * m_[1]; cols.append(Grid(np.stack([pt(A_, ip[:, 0]) + UP * ip[:, 1:], pt(B_, ip[:, 0]) + UP * ip[:, 1:]]), N=np.repeat((nn_ * inn[:, :1] + UP * inn[:, 1:])[None], 2, 0), toward=nn_))
             if 0 < i < nb:
                 c = o + d * i * BAY; R = np.stack([d, UP, n], 1) # 丸い飾り板
                 for s in (1, -1):
