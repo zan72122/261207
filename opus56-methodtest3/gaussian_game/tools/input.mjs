@@ -1,7 +1,7 @@
 // 本物の起動（自動の流れのまま）で、指とマウスの操作が効くことを確かめる
-// node tools/input.mjs dist 出力接頭辞 [幅x高] [a|b|c]   a=起動と自動画質 b=指とマウス c=触れて動かす（別々に並べて走らせられる）
+// node tools/input.mjs dist 出力接頭辞 [幅x高] [a|b|c|d]   a=起動と自動画質 b=なぞる・つまむ c=触れて動かす d=手のひらとホイール（描画の遅い環境では、別々に走らせる）
 import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import http from 'http';import fs from 'fs';import path from 'path';
-const [dir,out,size='1024x768',part='abc']=process.argv.slice(2);const [W,H]=size.split('x').map(Number);
+const [dir,out,size='1024x768',part='abcd']=process.argv.slice(2);const [W,H]=size.split('x').map(Number);
 const srv=http.createServer((q,r)=>{const f=path.join(dir,q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.statusCode=404;return r.end();}r.setHeader('content-type',{'.html':'text/html','.js':'text/javascript'}[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r);});await new Promise(r=>srv.listen(0,r));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const x=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:false});const p=await x.newPage();let bad=0;p.on('pageerror',e=>{bad++;console.log('ERR',e.message.slice(0,600));});p.on('console',m=>{if(m.type()==='error'){bad++;console.log('console',m.text().slice(0,400));}});
 const res=[];const ok=(n,c,s='')=>{res.push(c);console.log(c?'○':'×',n,s);};
@@ -18,6 +18,10 @@ a=await st();await T('touchStart',[[W/2,H/2]]);for(let i=1;i<=6;i++)await T('tou
 a=await st();await T('touchStart',[[W/2-60,H/2],[W/2+60,H/2]]);for(let i=1;i<=6;i++)await T('touchMove',[[W/2-60-i*18,H/2],[W/2+60+i*18,H/2]]);await T('touchEnd',[]);await p.waitForTimeout(500);c=await st();ok('二本で広げる＝近づく',c.td<a.td*.7,`距離 ${a.td.toFixed(2)}→${c.td.toFixed(2)}`);
 a=await st();await T('touchStart',[[W/2-150,H/2],[W/2+150,H/2]]);for(let i=1;i<=8;i++)await T('touchMove',[[W/2-150+i*16,H/2],[W/2+150-i*16,H/2]]);await T('touchEnd',[]);await p.waitForTimeout(500);c=await st();ok('二本でつまむ＝離れる',c.td>a.td*1.8,`距離 ${a.td.toFixed(2)}→${c.td.toFixed(2)}`);
 a=await st();await T('touchStart',[[W/2-60,H/2],[W/2+60,H/2]]);for(let i=1;i<=6;i++)await T('touchMove',[[W/2-60+i*15,H/2-i*10],[W/2+60+i*15,H/2-i*10]]);await T('touchEnd',[]);c=await st();ok('二本でずらす＝平行移動',Math.hypot(c.off[0]-a.off[0],c.off[1]-a.off[1],c.off[2]-a.off[2])>.08,c.off.map(v=>v.toFixed(2)).join(' '));
+}
+if(part.includes('d')){
+// 幕あけの目線の動きが結果に混ざらないように止める
+await p.evaluate(()=>{const c=window.G.cam;c.cine=null;c.touch();});
 // 手のひら（動かない指）を置いたまま、別の指で触れる・なぞる
 {const palm=[24,H-24],f=(k,x,y)=>cdp.send('Input.dispatchTouchEvent',{type:k,touchPoints:k==='touchEnd'?[{x,y,id:1}]:[{x:palm[0],y:palm[1],id:0},{x,y,id:1}]});await T('touchStart',[palm]);await p.waitForTimeout(1300);a=await st();/* 描画が遅い環境でも短い触れ方になるよう、続けて送る */const d1=f('touchStart',W/2,H*.8),d2=f('touchEnd',W/2,H*.8);await d1;await d2;await p.waitForTimeout(150);c=await st();ok('手のひらを置いたまま、別の指で触れる',c.taps===a.taps+1,`${a.taps}→${c.taps}`);
 a=await st();await f('touchStart',W/2,H/2);for(let i=1;i<=6;i++)await f('touchMove',W/2+i*22,H/2);await f('touchEnd',W/2+132,H/2);await p.waitForTimeout(300);c=await st();ok('手のひらを置いたまま、別の指で見回す',Math.abs(c.yaw-a.yaw)>.2&&Math.abs(c.td-a.td)<.3,`向き ${a.yaw.toFixed(2)}→${c.yaw.toFixed(2)}`);await T('touchEnd',[]);}
