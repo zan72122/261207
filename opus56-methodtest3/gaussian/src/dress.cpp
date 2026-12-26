@@ -4,7 +4,7 @@
 #include <mutex>
 Pose P=thePose();
 LCH grad(float v){ // 胸元=淡い薔薇色 → 藤色 → 裾=紫陽花の青
- const LCH k[5]={{.905f,.040f,20},{.885f,.055f,350},{.835f,.075f,318},{.780f,.090f,288},{.745f,.095f,262}};v=clampf(v,0,.9999f)*4;int i=(int)v;return lmix(k[i],k[i+1],v-i);}
+ const LCH k[5]={{.870f,.066f,14},{.860f,.075f,348},{.835f,.075f,318},{.780f,.090f,288},{.745f,.095f,262}};v=clampf(v,0,.9999f)*4;int i=(int)v;return lmix(k[i],k[i+1],v-i);}
 float bellR(float y,float a){float t=sat((1.02f-y)/1.02f);float r=.115f+.375f*std::pow(t,.78f);float f=std::sin(a); // a: z 方向が前
  r*=1+.06f*f*t;r+=.055f*gaus(y-.52f,.17f)*std::exp(-sq((a-1.32f)/.42f)); /* 踏み出した膝 */ return r;}
 struct Cloth{int nu,nv;vector<V3> x;V3 at(int i,int j)const{return x[j*nu+((i%nu)+nu)%nu];}
@@ -33,6 +33,13 @@ int main(int ac,char**av){if(ac>1&&chdir(av[1]))return 1;double t0=omp_get_wtime
  vector<Cloth> C(4);
  #pragma omp parallel for schedule(dynamic,1)
  for(int k=0;k<4;k++){const float ga[4]={1.15f,2.1f,2.5f,2.8f},tr[4]={.10f,.42f,.50f,.60f},ln[4]={1.055f,1.09f,1.10f,1.085f};C[k]=sim(k,k==0?150:210,64,ga[k],ln[k],tr[k],.004f+.010f*k,k>0,120,5+k);}
+ // 層の順を守らせる：内側の布は、すぐ外の布の面より gap だけ内に収める（突き抜けは半透明の重なりで穴に見える）
+ for(int k=2;k>=0;k--){Cloth&a=C[k];const Cloth&b=C[k+1];vector<V3> bn(b.x.size());for(int j=0;j<b.nv;j++)for(int i=0;i<b.nu;i++){V3 du=b.at(i+1,j)-b.at(i-1,j),dv=b.at(i,min(j+1,b.nv-1))-b.at(i,max(j-1,0));bn[j*b.nu+i]=nrm(cross(dv,du));}
+  {float s=0;for(size_t i=0;i<b.x.size();i++)s+=dot(bn[i],V3(b.x[i].x,0,b.x[i].z));if(s<0)for(auto&n:bn)n=-n;}
+  for(int rep=0;rep<4;rep++){const float gap=k==0?.010f:.0045f;vector<V3> x=a.x;
+   #pragma omp parallel for schedule(dynamic,64)
+   for(int q=a.nu;q<(int)a.x.size();q++){V3 p=a.x[q],mv(0);float w=0;for(size_t i=0;i<b.x.size();i++){V3 d=p-b.x[i];float d2=dot(d,d);if(d2>.0016f)continue;float s=dot(d,bn[i]);float v=std::exp(-d2/(2*.012f*.012f));w+=v;if(s>-gap)mv+=bn[i]*((-gap-s)*v);}if(w>1e-5f)x[q]=p+mv/w;}
+   a.x=x;if(rep<3)for(int j=1;j<a.nv;j++)for(int i=0;i<a.nu;i++){int id=j*a.nu+i;V3 m=(a.at(i-1,j)+a.at(i+1,j)+a.at(i,j-1)+a.at(i,min(j+1,a.nv-1)))*.25f;x[id]=mix(a.x[id],m,.22f);}a.x=x;}}
  printf("布 %.1fs\n",omp_get_wtime()-t0);
  // 0:裏のサテン 1..3:チュール
  {Set o;Cloth&c=C[0];int nu=470,nv=170;Rng r(1);for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){float u=(i+.5f*(j&1)+r.u(-.2f,.2f))/nu,v=(j+.5f)/nv;G g=clothG(c,u,v,1.f/nu,1.f/nv,.60f,.0006f);LCH l=grad(v*.92f+.05f);l.L-=.02f;l.C*=1.05f;l.L+=.012f*vnoise(g.p*160.f);g.a=g.b=l.lin();g.mat=GLOSS;g.spec=.50f;g.rough=.34f;g.tau=5;g.sway=(SW_DRESS<<5)|int(31*v*.55f);g.fl=F_MIRROR|F_LOD;o.add(g);}outs[0]=o;}
@@ -62,7 +69,7 @@ int main(int ac,char**av){if(ac>1&&chdir(av[1]))return 1;double t0=omp_get_wtime
    // 草花文の織り：螺旋の蔓を場で描く
    float m=0;{float x=u*26,y=v*26;float r1=std::sin(x*1.2f+1.6f*std::sin(y*.9f))*std::sin(y*1.1f+1.3f*std::cos(x*.8f));m=std::exp(-sq(r1/.13f));float fx=x*.36f-std::floor(x*.36f)-.5f,fy=y*.36f+.5f*(int(std::floor(x*.36f))&1);fy=fy-std::floor(fy)-.5f;float rr=std::sqrt(fx*fx+fy*fy),th=std::atan2(fy,fx);m=max(m,1-sstep(.15f,.21f,rr/(1+.35f*std::cos(5*th))));}
    float seam=0;for(float k:{.0f,.42f,-.42f,1.0f,-1.0f}){float ca=k*(1-.35f*sat((1.18f-v)/.16f)*.6f);seam=max(seam,std::exp(-sq((a-ca)*.1f/.0016f)));}
-   c=lmix(c,{.80f,.075f,335},m*.45f);c=lmix(c,{.93f,.045f,75},seam*.6f);float edge=std::exp(-sq((v-nk+.004f)/.004f));c=lmix(c,{.92f,.055f,80},edge*.7f);G g=disc(s.p,s.n,s.t,s.su*.62f,s.sv*.62f,.0004f,c.lin(),6);g.mat=GLOSS;g.spec=.45f+.4f*m+.3f*edge;g.rough=.36f-.12f*m;g.fl=F_MIRROR|F_LOD;o.add(g);}
+   c=lmix(c,{.70f,.105f,338},m*.60f);c=lmix(c,{.92f,.075f,78},seam*.75f);float edge=std::exp(-sq((v-nk+.004f)/.004f));c=lmix(c,{.92f,.055f,80},edge*.7f);G g=disc(s.p,s.n,s.t,s.su*.62f,s.sv*.62f,.0004f,c.lin(),6);g.mat=GLOSS;g.spec=.45f+.4f*m+.3f*edge;g.rough=.36f-.12f*m;g.fl=F_MIRROR|F_LOD;o.add(g);}
   // 襟ぐりの真珠と、ふわりと立つ薄絹のひだ
   for(int i=0;i<150;i++){float a=TAU*i/150.f;V3 d(std::sin(a),0,std::cos(a));V3 p(0,0,-.01f);p.y=neck(d);float t=.12f;for(int k=0;k<40;k++)t-=(torsoSDF(p+d*t)-.007f)*.7f;V3 q=p+d*t;if(std::fabs(q.x)>.150f)continue;for(int k=0;k<14;k++){float z=1-2*(k+.5f)/14,b=k*2.39996f,s=std::sqrt(1-z*z);V3 n(s*std::cos(b),z,s*std::sin(b));G g=disc(q+n*.0021f,n,perp(n),.0009f,.0009f,.0003f,oklch(.93f,.022f,60),4);g.mat=GLOSS;g.spec=1;g.rough=.2f;o.add(g);}}
   // 腰のサッシュ

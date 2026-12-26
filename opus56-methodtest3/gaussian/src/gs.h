@@ -103,4 +103,4 @@ template<class F,class R>inline vector<SurfPt> implicitPoints(F f,V3 lo,V3 hi,R 
 inline V3 crom(const vector<V3>&p,float t){int n=(int)p.size()-1;t=clampf(t,0,1)*n;int i=min((int)t,n-1);float f=t-i;V3 a=p[max(i-1,0)],b=p[i],c=p[i+1],d=p[min(i+2,n)];return (b*2+(c-a)*f+(a*2-b*5+c*4-d)*(f*f)+(b*3-a-c*3+d)*(f*f*f))*.5f;}
 inline float cromf(const vector<float>&p,float t){int n=(int)p.size()-1;t=clampf(t,0,1)*n;int i=min((int)t,n-1);float f=t-i;float a=p[max(i-1,0)],b=p[i],c=p[i+1],d=p[min(i+2,n)];return (b*2+(c-a)*f+(a*2-b*5+c*4-d)*(f*f)+(b*3-a-c*3+d)*(f*f*f))*.5f;}
 // ---- 場面の約束ごと ----
-const V3 SUN=nrm(V3(-.66f,.61f,-.44f)); // 太陽の方向（左奥・高さ約 38 度）
+const V3 SUN=nrm(V3(-.76f,.62f,-.20f)); // 太陽の方向（左やや奥・高さ約 38 度）。顔の手前側の頬へ斜めに当たる

@@ -38,7 +38,7 @@ inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.0f;float ax=std::fabs(p
  float n=cone(q,{0,.95f,8.30f},{0,-2.80f,10.26f},.40f,.40f);
  d=smin(d,n,1.25f);
  d=smin(d,ell(q,{0,-3.08f,10.34f},{.66f,.58f,.64f}),.75f);
- d=smin(d,ell(q,{.76f,-3.50f,9.50f},{.42f,.46f,.80f}),.95f);
+ d=smin(d,ell(q,{.70f,-3.50f,9.50f},{.40f,.44f,.78f}),.90f);
  d=smin(d,cone(q,{0,-3.62f,10.36f},{0,-4.42f,9.50f},.27f,.36f),.40f);
  d=smax(d,-ell(V3(q.x-.10f*(q.z-10.2f),q.y+.12f*(q.z-10.2f),q.z),{.44f,-4.22f,9.82f},{.20f,.34f,.38f}),.13f); // 鼻孔
  d+=br(q,{1.46f,-3.62f,9.40f},{.22f,.40f,.45f},.07f);     // 小鼻の溝
@@ -66,10 +66,10 @@ inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.0f;float ax=std::fabs(p
  return d;}
 struct Pose{V3 hc{.0f,1.578f,.012f};M3 hr;V3 toW(V3 l)const{return hc+hr*(l*.01f);}V3 toL(V3 w)const{V3 d=(w-hc)*100.f;return{dot(d,hr.x),dot(d,hr.y),dot(d,hr.z)};}};
 const V3 NECKW(0,1.432f,-.030f);
-inline Pose thePose(){Pose P;P.hr=euler(.05f,-.44f,.085f);NECKL=P.toL(NECKW);return P;}
+inline Pose thePose(){Pose P;P.hr=euler(.065f,-.49f,.095f);NECKL=P.toL(NECKW);return P;}
 // ---- 胴・腕・手（世界座標 m）----
 struct Arm{V3 S,E,W;M3 H;};  // H: x=親指側 y=指の向き z=手のひらの法線
-inline Arm armR(){Arm a{{-.144f,1.370f,-.012f},{-.246f,1.140f,.040f},{-.262f,1.232f,.268f},{}};V3 y=nrm(V3(-.10f,.10f,1.f)),z=nrm(V3(.16f,1.f,-.06f));z=nrm(z-y*dot(y,z));a.H={cross(y,z),y,z};return a;}
+inline Arm armR(){Arm a{{-.144f,1.370f,-.012f},{-.258f,1.142f,.030f},{-.318f,1.246f,.244f},{}};V3 y=nrm(V3(-.30f,.16f,1.f)),z=nrm(V3(.20f,1.f,-.06f));z=nrm(z-y*dot(y,z));a.H={cross(y,z),y,z};return a;}
 inline Arm armL(){Arm a{{.144f,1.370f,-.012f},{.278f,1.142f,-.050f},{.312f,.915f,.052f},{}};V3 y=nrm(V3(.02f,-.93f,.36f)),z=nrm(V3(-1.f,-.05f,-.10f));z=nrm(z-y*dot(y,z));V3 x=cross(y,z)*-1.f;a.H={x,y,z};return a;}
 struct Finger{V3 j[5];float r[4];};
 inline vector<Finger> fingers(bool left){vector<Finger> F;const float PIk=PI/180;
@@ -79,12 +79,12 @@ inline vector<Finger> fingers(bool left){vector<Finger> F;const float PIk=PI/180
  Finger t;if(left){t.j[0]={1.6f,1.6f,.6f};t.j[1]={3.3f,4.6f,2.2f};t.j[2]={3.7f,7.3f,3.6f};t.j[3]={3.4f,9.4f,4.8f};}else{t.j[0]={1.6f,1.6f,.4f};t.j[1]={3.9f,4.7f,1.0f};t.j[2]={5.2f,7.5f,1.5f};t.j[3]={5.9f,9.8f,2.2f};}t.j[4]=t.j[3];t.r[0]=1.18f;t.r[1]=.90f;t.r[2]=.80f;t.r[3]=.62f;F.push_back(t);return F;}
 inline float handSDF(V3 p,const vector<Finger>&F){ // cm・手の局所座標
  float palm=1e9f;for(int i=0;i<4;i++)palm=smin(palm,cone(p,F[i].j[0],F[i].j[1],1.22f,.90f),1.0f);palm=smin(palm,ell(p,{1.9f,3.5f,.75f},{1.25f,2.4f,1.05f}),.7f);palm=smin(palm,ell(p,{-1.9f,3.4f,.55f},{1.0f,2.6f,.95f}),.7f);
- palm=smin(palm,cone(p,{0,-3.f,-.05f},{0,1.8f,0},2.05f,1.9f),1.4f);palm+=br(p,{.3f,6.0f,1.4f},{1.5f,1.8f,.8f},.28f);float d=palm;
+ palm=smin(palm,cone(p,{0,-3.f,-.05f},{0,1.8f,0},1.78f,1.75f),1.4f);palm+=br(p,{.3f,6.0f,1.4f},{1.5f,1.8f,.8f},.28f);float d=palm;
  for(int i=0;i<4;i++){float f=1e9f;for(int k=1;k<4;k++)f=smin(f,cone(p,F[i].j[k],F[i].j[k+1],F[i].r[k-1],F[i].r[k]),.12f);for(int k=2;k<4;k++)f-=br(p,F[i].j[k],V3(.6f),.045f);d=smin(d,f,.42f);}
  const Finger&t=F[4];float h=1e9f;for(int k=0;k<3;k++)h=smin(h,cone(p,t.j[k],t.j[k+1],t.r[k],t.r[k+1]),.2f);return smin(d,h,.75f);}
-const Arm AR=armR(),AL=armL();const vector<Finger> FR=fingers(false),FL=fingers(true);const float HS=.0089f;
+const Arm AR=armR(),AL=armL();const vector<Finger> FR=fingers(false),FL=fingers(true);const float HS=.0095f;
 inline V3 toHand(const Arm&A,V3 w){V3 d=(w-A.W)/HS;return{dot(d,A.H.x),dot(d,A.H.y),dot(d,A.H.z)};} inline V3 fromHand(const Arm&A,V3 l){return A.W+A.H*(l*HS);}
-inline float armSDF(V3 p,const Arm&A,const vector<Finger>&F){float d=cone(p,A.S,A.E,.0400f,.0300f);V3 m=mix(A.E,A.W,.28f);d=smin(d,cone(p,A.E,m,.0290f,.0305f),.04f);d=smin(d,cone(p,m,A.W,.0305f,.0205f),.03f);if(len(p-A.W)<.24f)d=smin(d,handSDF(toHand(A,p),F)*HS,.018f);return d;}
+inline float armSDF(V3 p,const Arm&A,const vector<Finger>&F){float d=cone(p,A.S,A.E,.0368f,.0255f);V3 fa=nrm(A.W-A.E),ua=nrm(A.S-A.E),m=mix(A.E,A.W,.27f);float f=smin(cone(p,A.E,m,.0250f,.0278f),cone(p,m,A.W,.0278f,.0172f),.02f);d=smin(d,f,.016f);d=smin(d,len(p-(A.E-nrm(fa+ua)*.0105f))-.0165f,.012f);{V3 q=mix(A.E,A.W,.90f)-A.H.z*.010f+A.H.x*(dot(fa,A.H.y)>0?-.012f:-.012f);d=smin(d,len(p-q)-.0085f,.010f);}if(len(p-A.W)<.24f)d=smin(d,handSDF(toHand(A,p),F)*HS,.018f);return d;}
 inline float torsoSDF(V3 p){V3 q(std::fabs(p.x),p.y,p.z);float d=ell(q,{0,1.215f,-.012f},{.121f,.175f,.086f});
  d=smin(d,cone(q,{0,1.355f,-.018f},{.112f,1.366f,-.018f},.064f,.044f),.06f);d=smin(d,cone(q,{.022f,1.452f,-.040f},{.128f,1.388f,-.022f},.034f,.030f),.045f);
  d=smin(d,ell(q,{0,1.055f,-.004f},{.104f,.15f,.077f}),.05f);d=smin(d,ell(q,{0,.92f,-.012f},{.156f,.14f,.112f}),.06f);
