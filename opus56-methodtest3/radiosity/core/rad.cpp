@@ -231,7 +231,7 @@ int main(int argc,char**argv){ setvbuf(stdout,nullptr,_IOLBF,0); if(argc>1&&stri
   if(stage=="ref"){ render(out,"ref",camera(w,h),0,(int)cf("spp",64),0); return 0; } if(stage=="env"){ render(out,"env",camera(w,h),3,(int)cf("spp",4),0); return 0; }
   form_factors((int)cf("rays",512)); if(cf("recip",0)) reciprocity(); double tol=cf("tol",1e-3); int mi=(int)cf("maxit",64);
   Sol s=solve(rho,tau,true,true,mi,tol,{1,2,4},"sun+sky"); 
-  if(stage=="image"){ SB={s.B}; render(out,cs("tag","rad"),camera(w,h),(int)cf("mode",1),1,(int)cf("final",256)); printf("total %.2fs\n",now()-t0); return 0; }
+  if(stage=="image"){ if(cf("grey",0)) s=solve(gr,gt,true,true,mi,tol,{},"colourless walls"); SB={s.B}; render(out,cs("tag","rad"),camera(w,h),(int)cf("mode",1),1,(int)cf("final",256)); printf("total %.2fs\n",now()-t0); return 0; }
   { FILE*f=fopen((out+"/residual.csv").c_str(),"w"); fprintf(f,"iteration,residual,seconds\n"); for(size_t i=0;i<s.res.size();i++) fprintf(f,"%zu,%.6e,%.4f\n",i+2,s.res[i],s.tm[i]); fclose(f); }
   if(cf("compare",0)){ Sol r=solve(rho,tau,true,true,400,1e-7,{},"reference"); compare_solvers(rho,tau,r.B,out); }
   Sol k=solve(rho,tau,false,true,mi,tol,{},"sky only"); Sol g=solve(gr,gt,true,true,mi,tol,{},"colourless walls");
