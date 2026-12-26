@@ -1,0 +1,21 @@
+# The bay of the pearl palace, made anew for the game (the finished B1 is only the source of the parts, the materials and the colours).
+# Places, from the eye of the player: the pearl pavilion on the near shore (here) | a quiet bay of white sand with one straight way of lamps | the palace alone on its rock at the head of the bay
+#   left, across a small cove: the shore street of the town, its shops look at the bay | right: the harbour (quay, boats, the lighthouse at the end of the mole) | behind the palace nothing but water and far hills
+rule Hill(x,z,r,h,pw=2) { at(x,0,z) terrain_hill(r=r,h=h,pow=pw) }
+rule Terrain {
+  Hill(0,-40,170,-2.8,1.2)
+  Hill(-62,-86,52,17,1.7) Hill(-84,-30,46,15,1.8) Hill(-96,-120,60,20,1.7)
+  Hill(74,-78,50,15,1.7) Hill(84,-22,46,14,1.8) Hill(104,-126,60,20,1.7)
+  Hill(0,-126,40,5.0,1.1)
+  Hill(-150,-330,130,64,1.8) Hill(130,-400,150,74,1.8) Hill(-330,-240,150,74,1.7) Hill(330,-260,150,80,1.7) Hill(-30,-540,190,52,1.6)
+  Hill(0,170,130,50,1.6)
+  path RIM(closed=1) { for q=0..23 { a=q*15 r=560+26*sin(q*97) p(r*cos(a),0,r*sin(a)) } } terrain_ridge("RIM",w=96,h=54) }
+rule Terraces {
+  at(0,-2.7,-1) terrain_rect(w=30,d=38,blend=5)                    # under the pavilion
+  at(0,-2.45,-60) terrain_rect(w=15,d=80,blend=7)                  # the sand on both sides of the way
+  at(-26,-2.45,-28) terrain_rect(w=38,d=19,blend=5)                # the cove before the town
+  at(-25,-.95,-50.5) terrain_rect(w=35,d=22,blend=2.0)             # the shore street
+  at(-29.5,2.6,-65) terrain_rect(w=25,d=8,blend=5)                   # the upper lane
+  at(14.5,-5.4,-43) terrain_rect(w=11,d=26,blend=4)                # the basin of the harbour
+  at(33.5,-1.25,-45) terrain_rect(w=27,d=26,blend=1.2)               # the quay
+  at(0,2.4,-121) terrain_rect(w=48,d=32,blend=6) }                 # the rock of the palace
