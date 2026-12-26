@@ -2,6 +2,7 @@
 const DEFORM=`
 vec3 ra(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
 void deform(inout vec3 p,inout vec3 n,vec3 l){float t=uTime;
+ if(uMat==28){float i=float(gl_InstanceID),r=.055+.03*fract(i*.618),f=fract(t*r+i*.37),h=iT.y*2.;vec3 d=p-iT.xyz;float a=t*(1.1+fract(i*.71)*1.3)+i*2.1;vec3 k=normalize(vec3(sin(i),.5,cos(i*1.7)));d=ra(d,k,a);n=ra(n,k,a);p=iT.xyz+d+vec3(.16*sin(t*.9+i*1.9)+.05*sin(t*2.3+i),h*(.5-f*1.06)+.03*sin(t*1.8+i),.10*cos(t*.8+i*2.3));}
  if(uMat==21){int k=int(aA.w+.5);p=uEC[k]+uEF[k]*(aA.xyz*uER);n=uEF[k]*(transpose(uE0[k])*n);}
  float bw=uMat==20?max(0.,-aA.y):(uMat==25&&aA.w>1.5?1.:0.);if(bw>0.&&uBlink>0.){int k=distance(p,uEC[0])<distance(p,uEC[1])?0:1;float a=uBlink*bw;p=uEC[k]+ra(p-uEC[k],uEX,a)*(1.+.012*bw*uBlink);n=ra(n,uEX,a);}
  if(uMat==22){float s=aA.w,w=smoothstep(.35,1.,s);p.xz+=w*w*vec2(.0075*sin(t*.93+p.y*5.+p.x*9.)+.003*sin(t*2.1+p.z*21.),.0055*sin(t*.77+p.y*6.+p.x*13.));}
@@ -28,7 +29,7 @@ const MATS=`
  else if(uMat==23){ // 絹のサテン：広くなめらかな照り
   float ao=clamp(dot(H,vec3(.55)),.1,1.);sp=S*vis*(ggx(N,V,uSunD,.52)*.075+ggx(N,V,uSunD,.33)*.030)+proxy(vP,normalize(R+N*.25),2.)*fres(.045,nv)*ao*.75;}
  else if(uMat==24){vec3 q=refract(-V,N,.57),r2=reflect(q,normalize(N+vec3(.31,.52,-.23)));vec3 ca=vec3(.92,.045,.075);c=proxy(vP,r2,0.)*ca*1.1+S*vis*ca*(pow(max(dot(r2,uSunD),0.),18.)*2.2+.10)+H*ca*.16;sp=proxy(vP,R,0.)*fres(.085,nv)*1.1+S*vis*ggx(N,V,uSunD,.12)*.22;}
- else if(uMat==25){float tl=abs(dot(normalize(vA.xyz),uSunD));sp=S*vis*pow(1.-tl*tl,20.)*.03+H*.012;}
+ else if(uMat==25){float fa=smoothstep(.0011,.0045,fwidth(vP.x)+fwidth(vP.y));c=mix(c,vec3(.50,.27,.19)*(H+S*vis*.45),fa*.72);float tl=abs(dot(normalize(vA.xyz),uSunD));sp=S*vis*pow(1.-tl*tl,20.)*.03+H*.012;}
  else if(uMat==26){ // 緋色の絹
   sp=S*vis*(ggx(N,V,uSunD,.46)*.085)*vec3(1.,.80,.76)+proxy(vP,normalize(R+N*.3),2.)*fres(.05,nv)*clamp(dot(H,vec3(.55)),.1,1.)*.7;}
  else if(uMat==27){vec3 ir=mix(vec3(1.,.93,.95),vec3(.95,1.,.97),nv);c=A*ir*(H*.95+S*vis*max(ndl*.8+.2,0.)*.8);sp=(proxy(vP,R,0.)*fres(.07,nv)*1.2+S*vis*ggx(N,V,uSunD,.16)*.10)*ir;}
