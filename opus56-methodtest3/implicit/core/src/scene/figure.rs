@@ -77,13 +77,13 @@ pub struct Skirt { pub fold: Vec<(Arc<Curve>, u16, u16)> }
 impl Skirt {
     pub fn new() -> Skirt {
         let mut r = Rng::new(5); let n = 23; let mut fold = vec![];
-        for i in 0..n { let a0 = (i as f32 + r.r(-0.18, 0.18)) / n as f32 * 2. * PI; let aw = ((i / 2 * 2) as f32 + 0.5) / n as f32 * 2. * PI; let dr = r.r(-0.06, 0.06); let ph = r.r(0., 6.28); let big = r.r(0.8, 1.2);
+        for i in 0..n { let a0 = (i as f32 + r.r(-0.18, 0.18)) / n as f32 * 2. * PI; let aw = ((i / 2 * 2) as f32 + 0.5) / n as f32 * 2. * PI; let dr = r.r(-0.06, 0.06); let ph = r.r(0., 6.28); let big = r.r(0.60, 1.36);
             let mut p = vec![]; let mut rr = vec![]; for k in 0..=9 { let t = k as f32 / 9.; let y = mix(101., -1.5, t.powf(1.05)); let (rad, c) = skirt_r(y); let a = mix(aw, a0 + dr * t, smooth(0.0, 0.75, t)) + 0.030 * (t * 5. + ph).sin() * t; let w = mix(1.7, 6.6 * big, t.powf(0.9)); let back = smooth(0.2, 1.0, -a.cos()) * 14. * t * t; let rd = rad - w * 0.35 + back; p.push(c + v3(a.sin() * rd * 1.02, 0., a.cos() * rd)); rr.push(w) }
             let c = catmull(&p, &rr, 3); let n = c.p.len() as u16 - 1; fold.push((Arc::new(c), 0, n)); }
         Skirt { fold }
     }
     #[inline] fn core(p: V3) -> f32 { let (r, c) = skirt_r(p.y); let q = p - c; let a = q.z.atan2(q.x); let back = smooth(0.2, 1.0, -a.sin()) * 14. * sat((102. - p.y) / 102.).powi(2); ((q.x * q.x / 1.04 + q.z * q.z).sqrt() - (r + back) * 0.90) * 0.86 }
-    pub fn d(&self, p: V3) -> f32 { let mut d = Self::core(p); let k = 1.4 + 2.2 * smooth(20., 0., p.y) + 1.5 * smooth(60., 100., p.y); for (c, a, b) in &self.fold { if c.boxd(p) < d + k { d = smin(d, c.d_in(p, *a as usize, *b as usize), k) } } d.max(p.y - 103.5) }
+    pub fn d(&self, p: V3) -> f32 { let mut d = Self::core(p); let k = 2.3 + 1.6 * smooth(20., 0., p.y) + 1.5 * smooth(60., 100., p.y); for (c, a, b) in &self.fold { if c.boxd(p) < d + k { d = smin(d, c.d_in(p, *a as usize, *b as usize), k) } } d.max(p.y - 103.5) }
     pub fn cull(&self, c: V3, r: f32) -> Skirt { let u = self.fold.iter().map(|q| q.0.d(c)).fold(Self::core(c), f32::min); let l = u + 2.4 * r + 8.; Skirt { fold: self.fold.iter().filter(|q| q.0.boxd(c) <= l && q.0.d(c) <= l).map(|q| { let (a, b) = q.0.span(c, r); (q.0.clone(), a, b) }).collect() } }
 }
 pub struct Dress { pub sk: Skirt, pub b: Arc<Body>, pub drips: Arc<Vec<(f32, f32, f32)>> }
@@ -171,10 +171,10 @@ pub fn hair_attr_of(h: &Hair, p: V3, i: usize) -> Attr {
     at(col / ws, 0.42).tan(tan.norm()).metal(0.5 + 0.38 * clamp(u, -1.3, 1.3)).sheen(0.5 + 0.38 * clamp(vv, -1.3, 1.3)).sss(l.id).det(3).w(smooth(131., 141., p.y), 0.) }
 pub fn parts(b: &Arc<Body>) -> Vec<Part> {
     let mut v = vec![]; let (b1, b2) = (b.clone(), b.clone());
-    v.push(Part::new("skin", "skin", Arc::new(Fun(move |p| b1.skin(p))), v3(-64., 80., -14.), v3(34., 166., 34.), 0.11, Box::new(move |p, _| b2.attr(p))).lip(1.6).ne(0.03).rig(1));
+    v.push(Part::new("skin", "skin", Arc::new(Fun(move |p| b1.skin(p))), v3(-64., 67., -14.), v3(34., 166., 34.), 0.11, Box::new(move |p, _| b2.attr(p))).lip(3.0).ne(0.03).rig(1));
     let hx = b.hx; for mut q in head::parts() { if q.group == "head" { continue } q.xf = hx.mm(&q.xf); q.rig = if q.group == "eye" { 2 } else { 1 }; let f = q.attr; let l = if q.name.starts_with("lash") { 1. } else { 0. }; q.attr = Box::new(move |p, n| { let mut a = f(p, n); a.w0 = 1.; a.w1 = if l > 0. && p.y > 0.1 { 1. } else { 0. }; a }); v.push(q) }
     let d0 = Arc::new(Dress::new(b.clone())); let dark = oklch(0.305, 0.055, 42.); let cream = oklch(0.925, 0.032, 82.);
-    v.push(Part::new("dress", "glaze", Arc::new(DGlaze(Dress::new(b.clone()))), v3(-56., 22., -64.), v3(56., 127., 54.), 0.30, Box::new(move |_, _| at(dark, 0.17).det(5))).lip(1.6).one().rig(3));
+    v.push(Part::new("dress", "glaze", Arc::new(DGlaze(Dress::new(b.clone()))), v3(-56., 22., -64.), v3(56., 127., 54.), 0.30, Box::new(move |_, _| at(dark, 0.17).det(5))).lip(9.0).one().rig(3));
     let np = Arc::new(neck_path(&d0)); let n2 = np.clone(); v.push(Part::new("dress", "cream", Arc::new(Fun(move |p| piping(&n2, 34., 1.45, p))), v3(-20., 114., -14.), v3(20., 130., 16.), 0.10, Box::new(move |_, _| at(cream, 0.42).sss(0.7))).lip(1.8).rig(3));
     let h = Arc::new(hair(b)); let h2 = h.clone(); v.push(Part::new("hair", "hair", Arc::new(ArcF(h.clone())), v3(-24., 86., -26.), v3(26., 168., 20.), 0.115, Box::new(move |p, _| hair_attr(&h2, p))).seam({ let (a, b) = (h.clone(), h.clone()); Seam { id: Box::new(move |p| a.pick(p).map_or(0, |x| x.0 as u32)), at: Box::new(move |p, _, k| hair_attr_of(&b, p, k as usize)), own: None } }).lip(1.7).ne(0.04).one().rig(1).weights(0.20, 0.4));
     v

@@ -15,14 +15,14 @@ impl Field for Melt {
     fn d(&self, p: V3) -> f32 { let o = self.parts3(p); smin(smin(o[0], o[1], 0.045), o[2], Self::kk(p)) }
     fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let q = self.fig.inv(c); let rc = c.x.hypot(c.z); let m = r + 0.10; let on = [self.on[0] && rc < 1.35 + m, self.on[1] && c.y < 0.55 + m, self.on[2] && (c.x - self.fig.t.x).hypot(c.z - self.fig.t.z) < 0.95 + m && c.y < 1.06 + m]; let f = |b: &Box<dyn Field>, c, r| -> Box<dyn Field> { b.cull(c, r).unwrap() }; Some(Box::new(Melt { c: if on[0] { f(&self.c, c, r + 0.06) } else { Box::new(Fun(|_| 9.)) }, choco: self.choco.clone(), dr: if on[2] { f(&self.dr, q, (r + 0.14) * 100.) } else { Box::new(Fun(|_| 9.)) }, spill: self.spill.clone(), fig: self.fig, on })) }
 }
-pub fn satin() -> V3 { oklch(0.505, 0.090, 50.) }
+pub fn satin() -> V3 { oklch(0.475, 0.078, 48.) }
 pub fn attr(m: &Melt, p: V3, n: V3) -> Attr {
     let o = m.parts3(p); let wet = { let w = noise(p * 5.) * 0.6 + 0.4 * noise(p * 12.); let s = (p.x * 9. + p.z * 5. + 4. * w).sin(); let c = cmix(Choco::color(1), Choco::color(0), smooth(0.2, 0.95, s) * 0.75); at(cmix(c, Choco::color(3), smooth(0.80, 1.0, (p.x * 5. - p.z * 8. + 5. * w + 1.).sin()) * 0.55), 0.12).det(5).sss(0.2) };
-    let q = m.fig.inv(p); let y = q.y; let me = smooth(36., 5., y + 7. * noise(p * 6.)); let sk = at(cmix(cmix(satin(), oklch(0.56, 0.095, 52.), smooth(40., 75., y)), wet.col, me), mix(0.40, 0.12, me)).sheen(1. - me).det(if me > 0.93 { 5 } else { 4 }).tan(v3(0., -1., 0.));
+    let q = m.fig.inv(p); let y = q.y; let me = smooth(36., 5., y + 7. * noise(p * 6.)); let sk = at(cmix(cmix(satin(), oklch(0.525, 0.084, 50.), smooth(40., 75., y)), wet.col, me), mix(0.40, 0.12, me)).sheen(1. - me).det(if me > 0.93 { 5 } else { 4 }).tan(v3(0., -1., 0.));
     let mut f = wet; if o[1] < o[0] + 0.05 && p.y < 0.5 { let (e, s) = m.spill.ev(p); if e < 0.02 && s < 0.8 { f.col = cmix(f.col, Choco::color(1), smooth(0.8, 0.5, s) * 0.7); f.w0 = s; f.w1 = smooth(0.12, 0.3, s) * smooth(0.75, 0.55, s); f.tan = v3(0., -1., 0.) } }
     let mut a = if o[0] < o[1] + 0.05 { m.choco.attr(p, n) } else { f }; if o[0] < o[1] + 0.05 && o[1] < o[0] + 0.05 { a = m.choco.attr(p, n).mix(&f, sw(o[0], o[1], 0.045)) } let w = sw(o[0].min(o[1]), o[2], Melt::kk(p) * 0.8); if w > 0. { a = a.mix(&sk, w) } a
 }
-pub fn parts(b: &Arc<Body>, fig: Xf) -> Vec<Part> { let m = Arc::new(Melt::new(b.clone(), fig)); let m2 = m.clone(); let mut v = vec![Part::new("melt", "melt_fountain_to_dress", Arc::new(ArcF(m)), v3(-1.36, -0.03, -1.36), v3(2.85, 2.56, 2.0), 0.0056, Box::new(move |p, n| attr(&m2, p, n))).lip(1.6).ne(0.0022).err(0.00030).rig(5).weights(0.32, 0.6)];
+pub fn parts(b: &Arc<Body>, fig: Xf) -> Vec<Part> { let m = Arc::new(Melt::new(b.clone(), fig)); let m2 = m.clone(); let mut v = vec![Part::new("melt", "melt_fountain_to_dress", Arc::new(ArcF(m)), v3(-1.36, -0.03, -1.36), v3(2.85, 2.56, 2.0), 0.0056, Box::new(move |p, n| attr(&m2, p, n))).lip(3.6).ne(0.0022).err(0.00030).rig(5).weights(0.32, 1.1)];
     let (lo, hi) = crate::live::bounds(); let ax = berry_axis(fig); v.push(Part::new("pour0", "pour_static", Arc::new(crate::live::Live::new(0.6, 1., 1., ax)), lo, hi, 0.0042, Box::new(|_, _| at(Choco::color(1), 0.12).det(5).sss(0.2))).lip(1.8).ne(0.0016).err(0.0003).rig(6)); v }
 /// 苺の軸（へた側＝フォークの柄の側が +）
 pub fn berry_axis(fig: Xf) -> V3 { fig.dir((PINCH - FORK_TIP).norm()) }
