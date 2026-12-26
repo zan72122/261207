@@ -43,11 +43,21 @@ if (what === 'ui') {
   await melt('min'); await p.waitForTimeout(3000); await snap('3_hard');
   await melt('max'); await p.waitForTimeout(3000); await snap('4_soft');
   await p.mouse.click(550, 300); await p.waitForTimeout(2500); await snap('5_tap');
-  await p.click('#wire'); await p.waitForTimeout(2500); await snap('6_wire'); await p.click('#wire');
+  await p.click('#wire'); await p.waitForTimeout(4000); await snap('6_wire'); await p.click('#wire');
   await p.mouse.move(500, 300); await p.mouse.down(); await p.mouse.move(700, 260, { steps: 5 }); await p.mouse.up(); await p.mouse.wheel(0, 400);
   await p.waitForTimeout(3000); await snap('7_drag');
   await p.click('#info'); await p.waitForTimeout(1500); await snap('8_info');
   console.log('エラー', errs, await p.evaluate(() => [window.__v.err(), window.__v.ft(), document.querySelector('#ms').textContent]));
+}
+
+if (what === 'ui2') {
+  const [p, errs] = await open('?sm=512&dpr=.4', 900, 600);
+  const snap = (n) => p.screenshot({ path: out + '/' + n + '.png' });
+  await p.mouse.move(450, 300); await p.mouse.down(); await p.mouse.move(650, 260, { steps: 4 }); await p.mouse.up(); await p.mouse.wheel(0, 400);
+  await p.waitForTimeout(2500); await snap('7_drag');
+  await p.keyboard.press('3'); await p.waitForTimeout(4000); await snap('8_key3');
+  await p.click('#info'); await p.waitForTimeout(800); await p.click('#still'); await p.waitForTimeout(5000); await snap('9_info_still');
+  console.log('エラー', errs, await p.evaluate(() => [window.__v.err(), Math.round(window.__v.ft()), window.__v.st.q, window.__v.st.acc, document.querySelector('#ms').textContent]));
 }
 
 if (what === 'phone') {
