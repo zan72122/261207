@@ -11,8 +11,8 @@ int main(int ac,char**av){if(ac>1&&chdir(av[1]))return 1;Pose P=thePose();auto F
  auto head=[&](V3 p){return P.toL(p).y>-12.2f;};
  put(implicitPoints(F,V3(-.21f,1.19f,-.12f),V3(.21f,1.50f,.13f),rT,.0036f,5,.012f),[&](V3 p){return !head(p)&&std::fabs(p.x)<.2f&&(p.z<0?p.y>1.25f:p.y>1.272f);});
  auto notT=[&](V3 p){return !(p.y>1.19f&&std::fabs(p.x)<.2f&&p.z<.13f);};
- put(implicitPoints(F,V3(-.36f,1.08f,-.09f),V3(-.20f,1.40f,.46f),rA,.0030f,6,.006f),notT);
- put(implicitPoints(F,V3(.20f,.72f,-.12f),V3(.40f,1.40f,.20f),rA,.0030f,8,.006f),notT);
+ put(implicitPoints(F,V3(-.50f,1.08f,-.09f),V3(-.20f,1.42f,.52f),rA,.0030f,6,.006f),notT);
+ put(implicitPoints(F,V3(.20f,.70f,-.14f),V3(.44f,1.40f,.24f),rA,.0030f,8,.006f),notT);
  for(int a=0;a<2;a++){const Arm&A=a?AL:AR;const auto&Fg=a?FL:FR;for(int i=0;i<5;i++){int e=i<4?4:3;V3 d=nrm(Fg[i].j[e]-Fg[i].j[e-1]);V3 bk=i<4?nrm(V3(0,0,-1)-d*dot(V3(0,0,-1),d)):nrm(cross(d,V3(.35f,.2f,1))*(1.f));if(i==4&&dot(bk,V3(1,0,-.6f))<0)bk=-bk;V3 sd=cross(d,bk);float r=Fg[i].r[3];
-   for(float u=-1;u<=1.001f;u+=.10f)for(float v=-1;v<=1.001f;v+=.09f){if(std::pow(std::fabs(u),2.6f)+std::pow(std::fabs(v),2.6f)>1)continue;V3 l=Fg[i].j[e]+d*(v*r*.95f+.02f)+sd*(u*r*.74f);float h=r*std::sqrt(max(0.f,1-sq(u*.74f)))+.080f;float tip=sat(v);l+=bk*(h-.10f*tip*tip);for(int q=0;q<5;q++)l+=bk*((.045f-handSDF(l,Fg))*.8f);V3 n=nrm(bk+sd*(u*.75f)+d*(tip*.25f));LCH c=lmix({.80f,.085f,15},{.91f,.035f,40},sstep(.62f,.85f,v)*.8f);G g=disc(fromHand(A,l),A.H*n,A.H*d,r*.055f*HS,r*.05f*HS,.00006f,c.lin(),4);g.mat=GLOSS;g.spec=.45f;g.rough=.30f;g.fl=F_MIRROR|F_NOSHADOW;o.add(g);}}}
+   for(float u=-1;u<=1.001f;u+=.10f)for(float v=-1;v<=1.001f;v+=.09f){if(std::pow(std::fabs(u),2.6f)+std::pow(std::fabs(v),2.6f)>1)continue;V3 l=Fg[i].j[e]+d*(v*r*.95f+.02f)+sd*(u*r*.74f);float h=r*std::sqrt(max(0.f,1-sq(u*.74f)))+.080f;float tip=sat(v);l+=bk*(h-.10f*tip*tip);for(int q=0;q<5;q++)l+=bk*((.070f-handSDF(l,Fg))*.8f);V3 n=nrm(bk+sd*(u*.75f)+d*(tip*.25f));LCH c=lmix({.84f,.080f,12},{.93f,.030f,40},sstep(.62f,.85f,v)*.8f);G g=disc(fromHand(A,l),A.H*n,A.H*d,r*.075f*HS,r*.07f*HS,.00006f,c.lin(),6);g.mat=SKIN;g.spec=.60f;g.rough=.24f;g.fl=F_MIRROR|F_NOSHADOW;o.add(g);}}}
  o.save("body.gs");}

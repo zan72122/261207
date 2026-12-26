@@ -43,11 +43,11 @@ int main(int ac,char**av){if(ac>1&&chdir(av[1]))return 1;double t0=omp_get_wtime
  printf("布 %.1fs\n",omp_get_wtime()-t0);
  // 0:裏のサテン 1..3:チュール
  {Set o;Cloth&c=C[0];int nu=470,nv=170;Rng r(1);for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){float u=(i+.5f*(j&1)+r.u(-.2f,.2f))/nu,v=(j+.5f)/nv;G g=clothG(c,u,v,1.f/nu,1.f/nv,.60f,.0006f);LCH l=grad(v*.92f+.05f);l.L-=.02f;l.C*=1.05f;l.L+=.012f*vnoise(g.p*160.f);g.a=g.b=l.lin();g.mat=GLOSS;g.spec=.50f;g.rough=.34f;g.tau=5;g.sway=(SW_DRESS<<5)|int(31*v*.55f);g.fl=F_MIRROR|F_LOD;o.add(g);}outs[0]=o;}
- {Set o;Cloth&c=C[1];int nu=720,nv=240;Rng r(12);for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){float u=(i+.5f*(j&1)+r.u(-.2f,.2f))/nu,v=(j+.5f)/nv;G g=clothG(c,u,v,1.f/nu,1.f/nv,.60f,.0005f);LCH l=grad(v*.95f+.03f);l.L+=.02f*vnoise(g.p*200.f);g.a=g.b=l.lin();g.trans=.28f;g.mat=GLOSS;g.spec=.40f;g.rough=.34f;g.tau=2.8f;g.sway=(SW_DRESS<<5)|int(31*v*.75f);g.fl=F_MIRROR|F_LOD;o.add(g);}outs[1]=o;}
+ {Set o;Cloth&c=C[1];int nu=720,nv=240;Rng r(12);for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){float u=(i+.5f*(j&1)+r.u(-.2f,.2f))/nu,v=(j+.5f)/nv;G g=clothG(c,u,v,1.f/nu,1.f/nv,.60f,.0005f);LCH l=grad(v*.95f+.03f);l.L+=.02f*vnoise(g.p*200.f);g.a=g.b=l.lin();g.trans=.28f;g.mat=GLOSS;g.spec=.65f;g.rough=.30f;g.tau=3.2f;g.sway=(SW_DRESS<<5)|int(31*v*.75f);g.fl=F_MIRROR|F_LOD;o.add(g);}outs[1]=o;}
  #pragma omp parallel for
  for(int k=2;k<4;k++){Set o;Cloth&c=C[k];int nu=820,nv=215;Rng r(k+20);for(int j=0;j<nv;j++)for(int i=0;i<nu;i++){float u=(i+r.u(-.45f,.45f))/nu,v=(j+r.f())/nv;G g=clothG(c,u,v,1.f/nu,1.f/nv,.72f,.00035f);
    // チュール：縦糸に沿ってわずかに細長くし、濃さを糸目のように揺らす
-   LCH l=grad(v+.02f);l.L=min(.95f,l.L-.005f);l.C*=1.0f;float th=.72f+.55f*vnoise(V3(u*nu*.55f,v*46,k));g.a=l.lin();g.b=g.a;g.tau=.30f*max(th,.15f)*(1+.6f*sstep(.93f,1.f,v))*(k==3?.85f:1);g.trans=.50f;g.mat=GLOSS;g.spec=.10f+(r.f()<.02f?.8f:0);g.rough=.3f;g.sway=(SW_DRESS<<5)|int(31*v);g.fl=F_MIRROR|F_LOD;o.add(g);}
+   LCH l=grad(v+.02f);l.L=min(.95f,l.L-.005f);l.C*=1.0f;float th=.72f+.55f*vnoise(V3(u*nu*.55f,v*46,k));g.a=l.lin();g.b=g.a;g.tau=.24f*max(th,.15f)*(1+.6f*sstep(.93f,1.f,v))*(k==3?.85f:1);g.trans=.50f;g.mat=GLOSS;g.spec=.10f+(r.f()<.02f?.8f:0);g.rough=.3f;g.sway=(SW_DRESS<<5)|int(31*v);g.fl=F_MIRROR|F_LOD;o.add(g);}
   outs[k]=o;}
  // 裾の縁取り（細いサテン糸）
  {Set o;for(int k=1;k<4;k++){int m=2400;for(int i=0;i<m;i++){V3 a=C[k].P(i/(float)m,1),b=C[k].P((i+1)/(float)m,1);G g=needle(a,b,.0011f,grad(1).lin(),3,.55f);g.mat=GLOSS;g.spec=.6f;g.rough=.3f;g.sway=(SW_DRESS<<5)|31;o.add(g);}}
