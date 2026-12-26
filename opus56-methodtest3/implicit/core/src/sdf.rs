@@ -12,7 +12,7 @@ impl Field for Arc<dyn Field> { fn d(&self, p: V3) -> f32 { (**self).d(p) } fn c
 
 // ---- 合成 ----
 /// C2連続の smooth-min。|a-b|>=k で厳密に min に一致（＝遠い部品を安全に捨てられる）
-#[inline(always)] pub fn smin(a: f32, b: f32, k: f32) -> f32 { if k <= 0. { return a.min(b) } let h = (k - (a - b).abs()).max(0.) / k; a.min(b) - h * h * h * k * (1. / 6.) }
+#[inline(always)] pub fn smin(a: f32, b: f32, k: f32) -> f32 { if k <= 0. || cfg!(feature = "hardmin") { return a.min(b) } let h = (k - (a - b).abs()).max(0.) / k; a.min(b) - h * h * h * k * (1. / 6.) }
 #[inline(always)] pub fn smax(a: f32, b: f32, k: f32) -> f32 { -smin(-a, -b, k) }
 /// a から b を滑らかに彫る
 #[inline(always)] pub fn ssub(a: f32, b: f32, k: f32) -> f32 { smax(a, -b, k) }
