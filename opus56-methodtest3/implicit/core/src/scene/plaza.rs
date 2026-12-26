@@ -13,5 +13,5 @@ pub fn sett_attr(p: V3, _n: V3) -> Attr { let (d, id, _, _) = sett(p.x, p.z); le
 pub fn parts() -> Vec<Part> {
     let mut v = vec![]; let f = |p: V3| { let r = (p.x * p.x + p.z * p.z).sqrt(); ((p.y - height(p.x, p.z, true)) * 0.62).max((1.40 - r) * 0.7).max(-0.10 - p.y) }; let near = move |p: V3| f(p).max((p.x * p.x + p.z * p.z).sqrt() - 4.343); let far = move |p: V3| f(p).max(4.337 - (p.x * p.x + p.z * p.z).sqrt());
     v.push(Part::new("floor", "setts_near", Arc::new(Fun(near)), v3(-4.5, -0.06, -4.5), v3(4.5, 0.05, 4.5), 0.0135, Box::new(sett_attr)).ne(0.004).err(0.0015).weights(0.12, 0.25).smooth(1));
-    v.push(Part::new("floor", "setts_far", Arc::new(Fun(far)), v3(-12., -0.06, -12.), v3(12., 0.05, 12.), 0.026, Box::new(sett_attr)).ne(0.007).err(0.0044).weights(0.06, 0.13).smooth(1)); v
+    v.push(Part::new("floor", "setts_far", Arc::new(Fun(far)), v3(-12., -0.06, -12.), v3(12., 0.05, 12.), 0.026, Box::new(sett_attr)).ne(0.007).err(0.0050).weights(0.035, 0.08).smooth(1)); v
 }
