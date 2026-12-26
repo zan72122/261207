@@ -164,7 +164,7 @@ pub fn parts(b: &Arc<Body>) -> Vec<Part> {
     let d0 = Arc::new(Dress::new(b.clone())); let dark = oklch(0.305, 0.055, 42.); let cream = oklch(0.925, 0.032, 82.);
     v.push(Part::new("dress", "glaze", Arc::new(DGlaze(Dress::new(b.clone()))), v3(-46., 24., -50.), v3(46., 127., 46.), 0.30, Box::new(move |_, _| at(dark, 0.17).det(5))).lip(1.6).rig(3));
     let np = Arc::new(neck_path(&d0)); let n2 = np.clone(); v.push(Part::new("dress", "cream", Arc::new(Fun(move |p| piping(&n2, 34., 1.45, p))), v3(-20., 114., -14.), v3(20., 130., 16.), 0.10, Box::new(move |_, _| at(cream, 0.42).sss(0.7))).lip(1.8).rig(3));
-    let h = Arc::new(hair(b)); let h2 = h.clone(); v.push(Part::new("hair", "hair", Arc::new(ArcF(h.clone())), v3(-24., 86., -26.), v3(26., 168., 20.), 0.115, Box::new(move |p, _| hair_attr(&h2, p))).lip(1.7).ne(0.04).rig(1).weights(0.45, 1.2));
+    let h = Arc::new(hair(b)); let h2 = h.clone(); v.push(Part::new("hair", "hair", Arc::new(ArcF(h.clone())), v3(-24., 86., -26.), v3(26., 168., 20.), 0.115, Box::new(move |p, _| hair_attr(&h2, p))).lip(1.7).ne(0.04).rig(1).weights(0.20, 0.4));
     v
 }
 pub struct ArcF<T: Field>(pub Arc<T>); impl<T: Field> Field for ArcF<T> { fn d(&self, p: V3) -> f32 { self.0.d(p) } fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { self.0.cull(c, r) } }

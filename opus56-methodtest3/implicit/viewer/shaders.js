@@ -32,7 +32,7 @@ void main(){ vec3 p=u_lo+a_p.xyz*u_ext; vec3 n=octd(a_n); vec3 t=vec3(0); float 
 export const FSH = COMMON + `out vec4 o; void main(){o=vec4(1);}`;
 const SKY = `
 uniform vec3 k_sundir,k_sun,k_zen,k_mid,k_hor_s,k_hor_a,k_belt,k_gnd,k_glow;
-vec3 sky(vec3 d,float disk){ vec3 s=k_sundir; float az=(d.x*s.x+d.z*s.z)/max(length(d.xz)*length(s.xz),1e-4); float a=.5+.5*az; float e=max(d.y,0.);
+vec3 sky(vec3 d,float disk){ vec3 s=k_sundir; float az=(d.x*s.x+d.z*s.z)/max(length(d.xz)*length(s.xz),1e-4); float a=clamp(.5+.5*az,0.,1.); float e=max(d.y,0.);
  vec3 hor=mix(k_hor_a,k_hor_s,pow(a,2.2)), belt=mix(k_belt,k_hor_s,pow(a,2.5)); vec3 c=mix(hor,belt,smoothstep(0.,.13,e)); c=mix(c,k_mid,smoothstep(.10,.42,e)); c=mix(c,k_zen,smoothstep(.30,.95,e));
  float g=max(dot(d,s),0.); c+=k_glow*(.55*pow(g,40.)+.22*pow(g,6.)); c+=k_sun*disk*4.*smoothstep(.99935,.9997,g); if(d.y<0.)c=mix(c,k_gnd,smoothstep(0.,.10,-d.y)); return c; }
 `;
