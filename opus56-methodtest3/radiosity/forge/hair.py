@@ -1,0 +1,54 @@
+"""髪：頭皮の一点から一本ずつ育てる。櫛の流れ → 重み → 体への接触 → 房 → 大きな巻き → ほつれ。約1万本、全て太さのある三角断面の管。
+板（ヘアカード）は使わない。毛の一本一本が光を遮り、髪の奥の暗さもラジオシティが解く。"""
+from human import *
+from body import hairs, ORIGIN, RB, tw, tb
+HAIR = lch(.60, .085, 63)
+@nb.njit(parallel=True, cache=True)
+def comb(P0, D0, lay, L, n, g, o, h, up, wp, fr, free):
+    """経由点 wp まで頭の面に沿って梳き、そこから先は重みで落とす"""
+    m = len(P0); X = np.empty((m, n, 3))
+    for i in nb.prange(m):
+        p = P0[i].copy(); d = D0[i].copy(); st = L[i] / (n - 1); X[i, 0] = p; ph = 0; K = wp.shape[1]; since = 0.0
+        for k in range(1, n):
+            s = k * st; sd = samp(g, o, h, p[0], p[1], p[2]); gx, gy, gz = grad(g, o, h, p[0], p[1], p[2]); G = np.array([gx, gy, gz]); tgt = lay[i] * min(1.0, s / .065); w = min(1.0, st / .055)
+            if ph < K:
+                t = wp[i, ph] - p; r = np.sqrt(t @ t) + 1e-9
+                if r < .026 or t @ up > 0: ph += 1
+                t = t / r; tn = t @ G; t = t - G * tn * min(1.0, max(0.0, 1 - (sd - tgt) / .03)); d = d + t * (w * 1.7) + np.array([0., -1., 0.]) * (w * .10)
+            else: since += st; f = min(1.0, since / .10); d = d + np.array([0., -1., 0.]) * (w * (.35 + 1.5 * f)) + fr[i] * (w * .30 * (1 - f))
+            near = max(0.0, 1 - max(sd - tgt, 0.0) / .02); dn = d @ G
+            if dn < 0: d = d - G * dn * near
+            d = d / np.sqrt(d @ d); q = p + d * st; sd2 = samp(g, o, h, q[0], q[1], q[2])
+            if sd2 < tgt: gx, gy, gz = grad(g, o, h, q[0], q[1], q[2]); q = q + np.array([gx, gy, gz]) * (tgt - sd2) * (.9 if sd2 < tgt * .5 else .5)
+            elif ph == 0 and free[i] < .5 and sd2 < .09: gx, gy, gz = grad(g, o, h, q[0], q[1], q[2]); q = q - np.array([gx, gy, gz]) * (sd2 - tgt) * .16
+            dd = q - p; l = np.sqrt(dd @ dd) + 1e-12; d = d * .45 + dd / l * .55; d = d / np.sqrt(d @ d); p = p + dd / l * st; X[i, k] = p
+    return X
+def frames(T):
+    n = T.shape[1]; U = np.zeros_like(T); a = np.where(np.abs(T[:, 0, :1]) < .8, np.array([[1., 0, 0]]), np.array([[0, 0, 1.]])); u = norm(np.cross(T[:, 0], a)); U[:, 0] = u
+    for k in range(1, n): u = norm(u - T[:, k] * (u * T[:, k]).sum(-1, keepdims=True)); U[:, k] = u
+    return U, np.cross(T, U)
+HL = ([0, 14, 26, 38, 50, 62, 74, 86, 100, 120, 150, 180], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22, -52, -70, -72])   # 生え際（目の中点からの高さ mm、横の角度ごと）
+def make(n=11000, np_=44, seed=7):
+    from scipy.spatial import cKDTree as KD
+    D = np.load(CACHE + '/head.npz'); B = np.load(CACHE + '/posed.npz'); H, E = D['H'], D['E']; Rm = H[:3, :3]; rg = np.random.default_rng(seed); tr = lambda p: np.asarray(p) @ Rm.T + H[:3, 3]; hw = tr(E - [0, -.03, .08]); f = bake(B['v'], B['I'], hw - [.26, .80, .26], hw + [.26, .22, .26], .005); g, o, h = f['g'], f['o'], f['h']; P, N = D['P'], D['N']; q = (P - E) * 1e3; x, y, z = q.T
+    phi = np.degrees(np.arctan2(np.abs(x), z + 78)); hl = np.interp(phi, *HL) + 3 * fbm(P, 1 / .012, 3, 3); dn = ss(-2.5, 9, y - hl + 2.2 * fbm(P, 1 / .005, 2, 19)); ok = (y > hl - 2.5) & (D['ear'] < .3); I = D['I']; ar = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1); vm = np.zeros(len(P)); np.add.at(vm, I[:, 0], ar); w = vm * dn * ok * (1 + .8 * ss(-30, 20, z)); np.savez(CACHE + '/scalp.npz', dn=dn * ok)
+    idx = rg.choice(len(P), n, p=w / w.sum()); p0, n0 = P[idx] + rg.normal(0, .0008, (n, 3)), N[idx]; X0 = q[idx]; px = -9.  # 分け目は本人の右寄り
+    u1, u2 = rg.uniform(0, 1, n), rg.uniform(0, 1, n); lat = np.sign(X0[:, 0] - px) * ss(0, 10, np.abs(X0[:, 0] - px)); hi_ = ss(20, 75, X0[:, 1]); front = ss(-70, 0, X0[:, 2]); c = np.stack([lat * (.46 + .20 * hi_), .70 * front * hi_ - .30 * (1 - hi_), -(1.05 * front + .55)], 1); c = c - n0 * (c * n0).sum(1, keepdims=True); d0 = norm(norm(c) + n0 * (.26 + .16 * front * hi_ * (.4 + .6 * u2) * ss(4, 34, np.abs(X0[:, 0] - px)) + .12 * front * u2)[:, None])
+    fz = X0[:, 2]; sd_ = np.where(X0[:, 0] > px, 1., -1.); hi = ss(-10, 90, X0[:, 1]); fw = RB @ [0, 0, 1.]; JL, JR, NK = B['J_upperarm01_L'][0], B['J_upperarm01_R'][0], B['J_neck01'][0]; to = lambda q: hw + np.asarray(q) @ Rm.T
+    ax_ = sd_ * (.087 + .012 * hi + rg.normal(0, .004, n)); az = -.030 - .050 * (1 - ss(-95, -5, fz)) + rg.normal(0, .005, n) + .014 * hi * ss(-60, 0, fz); tc = (1 - ss(18, 60, np.abs(X0[:, 0]))) * ss(-120, -30, fz); A_ = np.stack([ax_ * np.interp(fz, [-175, -110], [.45, 1.]) * (1 - .10 * tc), -.036 - .012 * u1 + .040 * tc, np.interp(fz, [-190, -110], [-.100, 0]) + az - .052 * tc], 1); B_ = np.stack([np.clip(A_[:, 0] * .80, -.074, .074) + rg.normal(0, .005, n), -.125 - .02 * u1, np.minimum(A_[:, 2] - .022, -.050)], 1); wp = np.stack([to(A_), to(B_)], 1); fr = np.tile(-fw * .6, (n, 1)); low = X0[:, 1] < -14; wp[low, 0] = tr(p0[low]) + [0, -.008, 0]
+    gk = fbm(p0, 1 / .020, 2, 41)   # 肩の前へ落ちる房：両側とも一部だけ
+    for sg, J, th_ in ((1, JL, -.02), (-1, JR, -.10)): fl = (sd_ == sg) & (fz > -112) & (gk > th_ + .20 * ss(60, 110, X0[:, 1])); k = fl.sum(); wp[fl, 1] = NK + (J - NK) * .54 + [0, .060, 0] + fw * .030 + (J - NK) * rg.uniform(-.15, .13, k)[:, None] + rg.normal(0, .004, (k, 3)); fr[fl] = fw
+    sw = .5 + fbm(p0, 1 / .030, 2, 61); part = .30 + .70 * ss(4, 34, np.abs(X0[:, 0] - px)); lay = (.0022 + .023 * part * ss(-40, 95, X0[:, 1]) * (.25 + .75 * u2) * (.65 + .6 * sw)) + rg.uniform(0, .003, n) + .012 * u1 * ss(-60, 0, X0[:, 1]); L = np.maximum(rg.normal(.60, .045, n) * np.interp(X0[:, 1], [-70, 0, 90], [.72, .92, 1.10]), .2); base_h = X0[:, 1] - np.interp(phi[idx], *HL)
+    tm = (np.abs(X0[:, 0]) > 46) & (X0[:, 2] > -46) & (X0[:, 1] > 0) & (X0[:, 1] < 46) & (gk > -.05) & (rg.uniform(0, 1, n) < .16); tm |= (np.abs(X0[:, 0] - px) > 5) & (np.abs(X0[:, 0]) < 60) & (base_h < 15) & (X0[:, 2] > -50) & (fbm(p0, 1 / .011, 2, 77) > .10) & (rg.uniform(0, 1, n) < .45); L[tm] = rg.uniform(.17, .32, tm.sum()); sg = np.where(X0[tm, 0] > px, 1., -1.); k = tm.sum(); wp[tm, 0] = to(np.stack([sg * (.080 + rg.normal(0, .003, k)), 0 * sg + .012, 0 * sg + .014], 1)); wp[tm, 1] = to(np.stack([sg * .085, 0 * sg - .062, 0 * sg + .002], 1)); fr[tm] = 0; lay[tm] = rg.uniform(.004, .014, k); d0[tm] = norm(np.stack([sg, 0 * sg + .25, 0 * sg - .05], 1) + n0[tm] * .55)
+    bb = (base_h < 5.5) & (X0[:, 2] > -60) & (rg.uniform(0, 1, n) < .30) & ~tm; L[bb] = rg.uniform(.012, .050, bb.sum()); lay[bb] = rg.uniform(.001, .006, bb.sum())
+    n1 = 100; X = comb(tr(p0), d0 @ Rm.T, lay, L, n1, g, o, h, H[:3, 1].copy(), wp, fr, tm.astype(float)); s = np.linspace(0, 1, n1); arc = s[None] * L[:, None]; pf = lambda a, b: ss(a, b, arc); rr = np.random.default_rng(5)
+    def clump(X, k, amt, seed, prof): r = np.random.default_rng(seed); gi = r.choice(n, k, replace=False); key = np.concatenate([p0, X[:, n1 // 2] * .35, X[:, -1] * .15], 1); _, a = KD(key[gi]).query(key, workers=-1); return X + (X[gi][a] - X) * (amt * prof)[..., None], a
+    def coil(X, a, k, wl, amp, prof, hand=None, el=.8): T = norm(np.gradient(X, axis=1)); U, W_ = frames(T); ph = rr.uniform(0, 6.283, k)[a]; w_ = rr.uniform(*wl, k)[a]; am = rr.uniform(.8, 1.25, k)[a]; th = (1 if hand is None else hand[:, None]) * 2 * np.pi * arc / w_[:, None] + ph[:, None]; return X + (U * np.sin(th)[..., None] + W_ * (el * np.cos(th))[..., None]) * (amp * am[:, None] * prof)[..., None]
+    big = ~tm; X, a0 = clump(X, 24, .32, 9, pf(.20, .50)); X = coil(X, a0, 24, (.130, .175), .026 * big[:, None], pf(.16, .36) * (.8 + .35 * s[None]), np.where(X0[:, 0] > 0, 1., -1.), .85); X, a1 = clump(X, 120, .58, 1, pf(.12, .40)); X = coil(X, a1, 120, (.085, .125), np.where(tm, .0075, .0065)[:, None], np.where(tm[:, None], pf(.05, .13), pf(.10, .30)), None, .75); X, a2 = clump(X, 900, .70, 2, pf(.04, .26) * (1 - .30 * ss(.75, 1, s)[None])); X = coil(X, a2, 900, (.055, .075), .0018, pf(.05, .3))
+    nz = sum(a_ * np.sin(2 * np.pi * arc[..., None] / wv + rg.uniform(0, 6.28, (n, 1, 3))) for a_, wv in ((.0008, .11), (.0004, .047))); wild = np.where(rg.uniform(0, 1, n) < .05, rg.uniform(3, 8, n), 1.) * rg.uniform(.6, 1.2, n); X = X + nz * (wild[:, None] * pf(.012, .12))[..., None]; pushout(X, g, o, h, .0024); X[:, 0] = tr(p0 - n0 * .0010)
+    R = 2.4e-4 * rg.uniform(.75, 1.25, n)[:, None] * (1 - .72 * ss(.70, 1, s)[None]) * (.55 + .45 * ss(0, .02, arc)) * np.where(bb | (wild > 3), .55, 1)[:, None]; t = np.linspace(0, 1, np_) ; ix = np.clip(np.round(t * (n1 - 1)).astype(int), 0, n1 - 1); X, R = X[:, ix], R[:, ix]; s = t
+    lt = rr.normal(0, 1, 900)[a2] * .8 + rr.normal(0, 1, 120)[a1] * .55; L_ = .575 + .030 * lt[:, None] + .022 * rg.normal(0, 1, n)[:, None] + .075 * ss(.05, .9, s)[None] - .06 * (1 - ss(0, .10, s))[None]; C_ = .080 + .012 * ss(.1, .9, s)[None] + .004 * lt[:, None]; h_ = 60 + 9 * s[None] + 2 * rg.normal(0, 1, n)[:, None]; col = lchv(np.clip(L_, .25, .80), np.clip(C_, .03, .13), h_)
+    np.savez(CACHE + '/hair.npz', X=X.astype('f4'), R=R.astype('f4'), C=col.astype('f4')); print('髪', X.shape, '有限', np.isfinite(X).all(), '長さ', round(float(L.mean()), 2))
+def build(S):
+    K = np.load(CACHE + '/hair.npz'); X, R, C = K['X'].astype(float), K['R'].astype(float), K['C'].astype(float); m, n = X.shape[:2]; V, N, I, T, s = hairs(list(zip(X, R)), 3); S.mesh('hair', (V, N, I, np.repeat(C.reshape(-1, 3), 3, 0)), HAIR, 'hair', h=.07, cast=1, attr=np.c_[T, s], strands=[m, n, 3])
+if __name__ == '__main__': make()

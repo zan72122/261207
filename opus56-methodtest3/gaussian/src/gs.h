@@ -48,7 +48,7 @@ struct LCH{float L,C,h; V3 lin()const{return oklch(L,C,h);}};
 inline LCH lmix(LCH a,LCH b,float t){float k=PI/180,x=mix(a.C*std::cos(a.h*k),b.C*std::cos(b.h*k),t),y=mix(a.C*std::sin(a.h*k),b.C*std::sin(b.h*k),t);return{mix(a.L,b.L,t),std::sqrt(x*x+y*y),std::atan2(y,x)/k};} // 直交座標で混ぜる＝色相が他の色を経由しない
 // ---- ガウス ----
 enum Mat:uint8_t{MATTE=0,GLOSS=1,FIBER=2,WET=3,DROP=4,GLASS=5,SHAFT=6,CORNEA=7,SKIN=8,EMIT=9};
-enum Sway:uint8_t{SW_NONE=0,SW_LEAF=1,SW_HAIR=2,SW_DRESS=3,SW_BREATH=4};
+enum Sway:uint8_t{SW_NONE=0,SW_LEAF=1,SW_HAIR=2,SW_DRESS=3,SW_BREATH=4,SW_FALL=5,SW_RING=6};
 enum Fl:uint8_t{F_MIRROR=1,F_NOSHADOW=2,F_NOAO=4,F_LOD=8};
 struct G{V3 p,s;float q[4];V3 a,b;float tau=6,trans=0,spec=0,rough=.5f;uint8_t mat=0,sway=0,fl=F_MIRROR,part=0;float ao=1; };
 inline void setQ(G&g,V3 x,V3 y,V3 z){float m00=x.x,m10=x.y,m20=x.z,m01=y.x,m11=y.y,m21=y.z,m02=z.x,m12=z.y,m22=z.z,t=m00+m11+m22,X,Y,Z,W;
@@ -56,11 +56,11 @@ inline void setQ(G&g,V3 x,V3 y,V3 z){float m00=x.x,m10=x.y,m20=x.z,m01=y.x,m11=y
  else if(m11>m22){float s=std::sqrt(1+m11-m00-m22)*2;W=(m02-m20)/s;X=(m01+m10)/s;Y=.25f*s;Z=(m12+m21)/s;}else{float s=std::sqrt(1+m22-m00-m11)*2;W=(m10-m01)/s;X=(m02+m20)/s;Y=(m12+m21)/s;Z=.25f*s;}
  float l=std::sqrt(X*X+Y*Y+Z*Z+W*W);g.q[0]=X/l;g.q[1]=Y/l;g.q[2]=Z/l;g.q[3]=W/l;}
 inline M3 getR(const G&g){float x=g.q[0],y=g.q[1],z=g.q[2],w=g.q[3];return{{1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w)},{2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w)},{2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)}};}
-struct Set{vector<G> g; void add(const G&x){g.push_back(x);} size_t size()const{return g.size();}
+struct Set{vector<G> g; int bad=0; void add(const G&x){float z=x.p.x+x.p.y+x.p.z+x.s.x+x.s.y+x.s.z+x.q[0]+x.q[1]+x.q[2]+x.q[3];uint32_t u;memcpy(&u,&z,4);if((u&0x7f800000u)==0x7f800000u){bad++;return;}g.push_back(x);} size_t size()const{return g.size();}
  void append(const Set&o){g.insert(g.end(),o.g.begin(),o.g.end());}
  // 剛体＋一様拡大で複製
  void inst(const Set&o,V3 t,const M3&R,float k,const std::function<void(G&)>&f=nullptr){size_t s0=g.size();g.reserve(s0+o.g.size());for(G x:o.g){x.p=R*(x.p*k)+t;x.s=x.s*k;M3 r=getR(x);setQ(x,R*r.x,R*r.y,R*r.z);if(f)f(x);g.push_back(x);}}
- void save(const string&fn,float smoothR=0){FILE*f=fopen(fn.c_str(),"wb");uint64_t n=g.size();fwrite(&n,8,1,f);fwrite(&smoothR,4,1,f);fwrite(g.data(),sizeof(G),n,f);fclose(f);printf("%-26s %9zu\n",fn.c_str(),g.size());}};
+ void save(const string&fn,float smoothR=0){FILE*f=fopen(fn.c_str(),"wb");uint64_t n=g.size();fwrite(&n,8,1,f);fwrite(&smoothR,4,1,f);fwrite(g.data(),sizeof(G),n,f);fclose(f);printf("%-26s %9zu  壊れ %d\n",fn.c_str(),g.size(),bad);}};
 // 円盤：法線 n、接線 t に沿って su、直交方向に sv
 inline G disc(V3 p,V3 n,V3 t,float su,float sv,float sn,V3 col,float tau=6){G g;g.p=p;n=nrm(n);t=nrm(t-n*dot(t,n));g.s=V3(su,sv,sn);setQ(g,t,cross(n,t),n);g.a=g.b=col;g.tau=tau;return g;}
 inline G blob(V3 p,float r,V3 col,float tau=2){G g;g.p=p;g.s=V3(r);g.q[0]=g.q[1]=g.q[2]=0;g.q[3]=1;g.a=g.b=col;g.tau=tau;return g;}
@@ -70,7 +70,8 @@ inline G needle(V3 a,V3 b,float w,V3 col,float tau=4,float ov=.42f){V3 d=b-a;flo
 inline G patch(V3 p,V3 du,V3 dv,float k,float sn,V3 col,float tau){ // du,dv は格子1目ぶんの接ベクトル
  float A=dot(du,du),B=dot(du,dv),D=dot(dv,dv);float tr=.5f*(A+D),di=std::sqrt(max(sq(.5f*(A-D))+B*B,0.f));float l1=tr+di,l2=max(tr-di,1e-12f);
  // 接平面での共分散 = du duᵀ + dv dvᵀ（の主軸）
- V3 n=cross(du,dv);float ln=len(n);n=ln>1e-14f?n/ln:V3(0,1,0);V3 e=nrm(du),f=cross(n,e);float ax=dot(du,e),bx=dot(dv,e),by=dot(dv,f);
+ if(A<1e-14f&&D<1e-14f)du=V3(1e-6f,0,0),dv=V3(0,0,1e-6f);else if(A<1e-14f)du=perp(dv)*(std::sqrt(D)*.05f);else if(D<1e-14f)dv=perp(du)*(std::sqrt(A)*.05f);
+ V3 n=cross(du,dv);float ln=len(n);V3 e=nrm(du);n=ln>1e-5f*(A+D)*.5f?n/ln:perp(e);V3 f=cross(n,e);float ax=dot(du,e),bx=dot(dv,e),by=dot(dv,f);
  float XX=ax*ax+bx*bx,XY=bx*by,YY=by*by;float T=.5f*(XX+YY),Q=std::sqrt(max(sq(.5f*(XX-YY))+XY*XY,0.f));l1=T+Q;l2=max(T-Q,1e-12f);
  float th=.5f*std::atan2(2*XY,XX-YY);V3 t=e*std::cos(th)+f*std::sin(th);G g;g.p=p;g.s=V3(max(std::sqrt(l1)*k,sn),max(std::sqrt(l2)*k,sn),sn);setQ(g,t,cross(n,t),n);g.a=g.b=col;g.tau=tau;return g;}
 template<class F,class C>inline void surface(Set&o,F P,int nu,int nv,C fin,float k=.55f,float sn=.0004f,float tau=6,uint64_t seed=1,float jit=.25f){
@@ -102,4 +103,4 @@ template<class F,class R>inline vector<SurfPt> implicitPoints(F f,V3 lo,V3 hi,R 
 inline V3 crom(const vector<V3>&p,float t){int n=(int)p.size()-1;t=clampf(t,0,1)*n;int i=min((int)t,n-1);float f=t-i;V3 a=p[max(i-1,0)],b=p[i],c=p[i+1],d=p[min(i+2,n)];return (b*2+(c-a)*f+(a*2-b*5+c*4-d)*(f*f)+(b*3-a-c*3+d)*(f*f*f))*.5f;}
 inline float cromf(const vector<float>&p,float t){int n=(int)p.size()-1;t=clampf(t,0,1)*n;int i=min((int)t,n-1);float f=t-i;float a=p[max(i-1,0)],b=p[i],c=p[i+1],d=p[min(i+2,n)];return (b*2+(c-a)*f+(a*2-b*5+c*4-d)*(f*f)+(b*3-a-c*3+d)*(f*f*f))*.5f;}
 // ---- 場面の約束ごと ----
-const V3 SUN=nrm(V3(-.80f,.66f,-.10f)); // 太陽の方向（左やや奥）
+const V3 SUN=nrm(V3(-.66f,.61f,-.44f)); // 太陽の方向（左奥・高さ約 38 度）
