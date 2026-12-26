@@ -159,11 +159,14 @@ if(innerWidth/innerHeight<.8)Object.assign(VIEWS.全景,{e:[.15,1.42,4.6],a:[1.2
 const cam={e:[0,0,0],a:[0,0,0],f:45,yaw:0,pit:0,d:5};let goal=null;
 function setCam(v){cam.e=v.e.slice();cam.a=v.a.slice();cam.f=v.f;const d=V.sub(v.e,v.a);cam.d=Math.hypot(...d);cam.yaw=Math.atan2(d[0],d[2]);cam.pit=Math.asin(d[1]/cam.d);}
 const HB=[5.55,8.4,6.75];
-// 見下ろしは自由、見上げは人の近くだけ浅く止める
-const pmin=()=>Math.hypot(cam.a[0]-1.4,cam.a[2])<.8&&cam.a[1]<1.9?-.42:-1.1;
+// 見下ろしは自由、見上げは人と噴水の近くだけ浅く止める（水盤の石で画面がふさがらないように）
+const pmin=()=>Math.hypot(cam.a[0]-1.4,cam.a[2])<.8&&cam.a[1]<1.9?-.42:Math.hypot(cam.a[0]+1.75,cam.a[2]+2.7)<1.6?-.16:-1.1;
 function orbit(){let c=Math.cos(cam.pit),d=[Math.sin(cam.yaw)*c,Math.sin(cam.pit),Math.cos(cam.yaw)*c],k=cam.d;const inside=Math.abs(cam.a[0])<HB[0]&&Math.abs(cam.a[2])<HB[2],lim=inside?HB:[8.4,3.6,9.4];for(let i=0;i<3;i++){const hi=lim[i],lo=i===1?.16:-lim[i];if(d[i]>1e-6)k=Math.min(k,(hi-cam.a[i])/d[i]);if(d[i]<-1e-6)k=Math.min(k,(lo-cam.a[i])/d[i]);}cam.e=V.add(cam.a,V.mul(d,Math.max(.12,k)));clear();}
 // プリンセスのドレスの中へカメラを入れない：高さごとの太さを持つ円錐の外へ押し出す
-const HER=[1.40,0,0];function clear(){const e=cam.e,ax=e[0]-HER[0],az=e[2]-HER[2],y=e[1],r=Math.hypot(ax,az),R=y>1.75?0:y>1.0?.30:.30+(1.0-y)*.92;if(r<R){const k=R/Math.max(r,1e-4);cam.e=[HER[0]+(r>1e-3?ax*k:Math.sin(cam.yaw)*R),Math.max(y,.22),HER[2]+(r>1e-3?az*k:Math.cos(cam.yaw)*R)];}}
+// 噴水も同じ。水盤・中の皿・上の皿の太さを、高さに沿ってなめらかにつなぐ
+const FTN=[-1.75,0,-2.7],FY=[0,.62,.80,1.42,1.65,2.10,2.35],FR=[1.66,1.66,1.0,1.0,.62,.62,0];
+function clearF(){const e=cam.e,x=e[0]-FTN[0],z=e[2]-FTN[2],y=e[1],r=Math.hypot(x,z);if(y>=2.35)return;let i=0;while(y>FY[i+1])i++;const R=FR[i]+(FR[i+1]-FR[i])*(y-FY[i])/(FY[i+1]-FY[i]);if(r<R)cam.e=r>1e-3?[FTN[0]+x*R/r,y,FTN[2]+z*R/r]:[FTN[0]+Math.sin(cam.yaw)*R,y,FTN[2]+Math.cos(cam.yaw)*R];}
+const HER=[1.40,0,0];function clear(){clearF();const e=cam.e,ax=e[0]-HER[0],az=e[2]-HER[2],y=e[1],r=Math.hypot(ax,az),R=y>1.75?0:y>1.0?.30:.30+(1.0-y)*.92;if(r<R){const k=R/Math.max(r,1e-4);cam.e=[HER[0]+(r>1e-3?ax*k:Math.sin(cam.yaw)*R),Math.max(y,.22),HER[2]+(r>1e-3?az*k:Math.cos(cam.yaw)*R)];}}
 // ---------- 描画先 ----------
 let W=0,H=0,FB=null;const lim=gl.getParameter(gl.MAX_SAMPLES);let scale=Math.min(+(Q.get('dpr')||devicePixelRatio||1),2),msaa=Math.min(lim,+(Q.get('aa')||4));
 function targets(){const w=Math.max(2,Math.round(cv.clientWidth*scale)),h=Math.max(2,Math.round(cv.clientHeight*scale));if(FB&&w===W&&h===H)return;W=cv.width=w;H=cv.height=h;if(FB){for(const t of FB.t)gl.deleteTexture(t);for(const f of FB.f)gl.deleteFramebuffer(f);for(const r of FB.r)gl.deleteRenderbuffer(r);}
