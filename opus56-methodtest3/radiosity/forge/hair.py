@@ -1,6 +1,7 @@
 """髪：頭皮の一点から一本ずつ育てる。櫛の流れ → 重み → 体への接触 → 房 → 大きな巻き → ほつれ。約1万本、全て太さのある三角断面の管。
 板（ヘアカード）は使わない。毛の一本一本が光を遮り、髪の奥の暗さもラジオシティが解く。"""
 from human import *
+from scipy.ndimage import gaussian_filter1d as gf1, gaussian_filter
 from body import hairs, ORIGIN, RB, tw, tb
 HAIR = lch(.60, .085, 63)
 @nb.njit(parallel=True, cache=True)
@@ -45,10 +46,35 @@ def make(n=7800, np_=52, seed=7):
     def clump(X, k, amt, seed, prof): r = np.random.default_rng(seed); gi = r.choice(n, k, replace=False); key = np.concatenate([p0, X[:, n1 // 2] * .35, X[:, -1] * .15], 1); _, a = KD(key[gi]).query(key, workers=-1); return X + (X[gi][a] - X) * (amt * prof)[..., None], a
     def coil(X, a, k, wl, amp, prof, hand=None, el=.8): T = norm(np.gradient(X, axis=1)); U, W_ = frames(T); ph = rr.uniform(0, 6.283, k)[a]; w_ = rr.uniform(*wl, k)[a]; am = rr.uniform(.8, 1.25, k)[a]; th = (1 if hand is None else hand[:, None]) * 2 * np.pi * arc / w_[:, None] + ph[:, None]; return X + (U * np.sin(th)[..., None] + W_ * (el * np.cos(th))[..., None]) * (amp * am[:, None] * prof)[..., None]
     big = ~tm; X, a0 = clump(X, 24, .32, 9, pf(.20, .50)); X = coil(X, a0, 24, (.130, .175), .026 * big[:, None], pf(.16, .36) * (.8 + .35 * s[None]), np.where(X0[:, 0] > 0, 1., -1.), .85); X, a1 = clump(X, 120, .58, 1, pf(.12, .40)); X = coil(X, a1, 120, (.085, .125), np.where(tm, .0095, .0065)[:, None], np.where(tm[:, None], pf(.05, .13), pf(.10, .30)), None, .75); X, a2 = clump(X, 900, .70, 2, pf(.04, .26) * (1 - .30 * ss(.75, 1, s)[None])); X = coil(X, a2, 900, (.055, .075), .0018, pf(.05, .3))
-    nz = sum(a_ * np.sin(2 * np.pi * arc[..., None] / wv + rg.uniform(0, 6.28, (n, 1, 3))) for a_, wv in ((.0008, .11), (.0004, .047))); wild = np.where(rg.uniform(0, 1, n) < .05, rg.uniform(3, 8, n), 1.) * rg.uniform(.6, 1.2, n); X = X + nz * (wild[:, None] * pf(.012, .12))[..., None]; pushout(X, g, o, h, .0024); X[:, 0] = tr(p0 - n0 * .0010)
-    R = 2.7e-4 * rg.uniform(.75, 1.25, n)[:, None] * (1 - .72 * ss(.70, 1, s)[None]) * (.55 + .45 * ss(0, .02, arc)) * np.where(bb | (wild > 3), .55, 1)[:, None]; t = np.linspace(0, 1, np_) ; ix = np.clip(np.round(t * (n1 - 1)).astype(int), 0, n1 - 1); X, R = X[:, ix], R[:, ix]; s = t
+    nz = sum(a_ * np.sin(2 * np.pi * arc[..., None] / wv + rg.uniform(0, 6.28, (n, 1, 3))) for a_, wv in ((.0008, .11), (.0004, .047))); wild = np.where(rg.uniform(0, 1, n) < .05, rg.uniform(3, 8, n), 1.) * rg.uniform(.6, 1.2, n); X = X + nz * (wild[:, None] * pf(.012, .12))[..., None]; X = gf1(X, 1.9, axis=1, mode='nearest'); pushout(X, g, o, h, .0024); X[:, 0] = tr(p0 - n0 * .0010)
+    R = 2.3e-4 * rg.uniform(.75, 1.25, n)[:, None] * (1 - .72 * ss(.70, 1, s)[None]) * (.55 + .45 * ss(0, .02, arc)) * np.where(bb | (wild > 3), .55, 1)[:, None]; t = np.linspace(0, 1, np_) ; X, R = bend_sample(X, R, np_); s = t
     lt = rr.normal(0, 1, 900)[a2] * .8 + rr.normal(0, 1, 120)[a1] * .55; L_ = .575 + .030 * lt[:, None] + .022 * rg.normal(0, 1, n)[:, None] + .075 * ss(.05, .9, s)[None] - .06 * (1 - ss(0, .10, s))[None]; C_ = .080 + .012 * ss(.1, .9, s)[None] + .004 * lt[:, None]; h_ = 60 + 9 * s[None] + 2 * rg.normal(0, 1, n)[:, None]; col = lchv(np.clip(L_, .25, .80), np.clip(C_, .03, .13), h_)
-    np.savez(CACHE + '/hair.npz', X=X.astype('f4'), R=R.astype('f4'), C=col.astype('f4')); print('髪', X.shape, '有限', np.isfinite(X).all(), '長さ', round(float(L.mean()), 2))
+    np.savez(CACHE + '/hair.npz', X=X.astype('f4'), R=R.astype('f4'), C=col.astype('f4'), core=~(tm | bb) & (wild < 3)); print('髪', X.shape, '有限', np.isfinite(X).all(), '長さ', round(float(L.mean()), 2))
+@nb.njit(parallel=True, cache=True)
+def bend_sample(X, R, m):
+    """曲がりの強い所へ点を寄せて取り直す。少ない点でも巻き毛の角が目立たない"""
+    n, k = X.shape[:2]; Q = np.empty((n, m, 3)); r = np.empty((n, m))
+    for i in nb.prange(n):
+        c = np.zeros(k); bd = np.zeros(k)
+        for j in range(1, k - 1):
+            a = X[i, j] - X[i, j - 1]; b = X[i, j + 1] - X[i, j]; la = np.sqrt((a * a).sum()) + 1e-9; lb = np.sqrt((b * b).sum()) + 1e-9; bd[j] = np.arccos(min(1.0, max(-1.0, (a * b).sum() / la / lb))) / (.5 * (la + lb))
+        for j in range(1, k): d = X[i, j] - X[i, j - 1]; c[j] = c[j - 1] + np.sqrt((d * d).sum()) * (1 + .045 * min(.5 * (bd[j] + bd[j - 1]), 120.0))
+        j = 0
+        for q in range(m):
+            t = c[-1] * q / (m - 1)
+            while j < k - 2 and c[j + 1] < t: j += 1
+            f = min(1.0, max(0.0, (t - c[j]) / max(c[j + 1] - c[j], 1e-9)))
+            p0 = X[i, max(j - 1, 0)]; p1 = X[i, j]; p2 = X[i, j + 1]; p3 = X[i, min(j + 2, k - 1)]; f2 = f * f; f3 = f2 * f
+            Q[i, q] = .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 + (3 * p1 - p0 - 3 * p2 + p3) * f3); r[i, q] = R[i, j] * (1 - f) + R[i, j + 1] * f
+    return Q, r
+def core(S, X, use, C, h=.0055):
+    """髪の芯：毛の密な所を包む滑らかな面。毛のすき間から向こうの明るい壁が白い粒で抜けるのを塞ぐ"""
+    from skimage.measure import marching_cubes; from scipy.spatial import cKDTree as KD
+    Y = X[use][:, 3:-5]; T_ = norm(np.gradient(X[use], axis=1))[:, 3:-5].reshape(-1, 3); Q = Y.reshape(-1, 3); lo = Q.min(0) - .04; n = np.ceil((Q.max(0) + .04 - lo) / h).astype(int); D = np.histogramdd(Q, n, [(lo[k], lo[k] + n[k] * h) for k in range(3)])[0]; D = gaussian_filter(D, 1.5); v, f, nn, _ = marching_cubes(D, np.percentile(D[D > .02], 74)); v = lo + (v + .5) * h
+    import scipy.sparse as sp; E = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); A = sp.csr_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (len(v),) * 2); A.data[:] = 1; d = np.asarray(A.sum(1)).ravel()[:, None]
+    lab = sp.csgraph.connected_components(A)[1] if hasattr(sp, 'csgraph') else __import__('scipy.sparse.csgraph', fromlist=['x']).connected_components(A)[1]; big = np.bincount(lab)[lab] > 300
+    for _ in range(6): v = v * .4 + .6 * (A @ v) / d
+    f = f[big[f].all(1)]; u, inv = np.unique(f, return_inverse=True); v = v[u]; f = inv.reshape(-1, 3); N = vnormals(v, f); vol = (np.cross(v[f[:, 0]], v[f[:, 1]]) * v[f[:, 2]]).sum(); f, N = (f, N) if vol > 0 else (f[:, ::-1], -N); v = v - N * .0085; k = KD(Q).query(v, 8)[1]; t = T_[k]; t = norm((t * np.sign((t * t[:, :1]).sum(-1, keepdims=True))).mean(1)); c = np.tile(np.array(lch(.40, .062, 57)), (len(v), 1)); print('髪の芯', len(v)); S.mesh('haircore', (v, N, f, c), lch(.40, .062, 57), 'hair', h=.03, attr=np.c_[t, np.full(len(v), -.5)], smooth=1)
 def build(S):
-    K = np.load(CACHE + '/hair.npz'); X, R, C = K['X'].astype(float), K['R'].astype(float), K['C'].astype(float); m, n = X.shape[:2]; V, N, I, T, s = hairs(list(zip(X, R)), 3); S.mesh('hair', (V, N, I, np.repeat(C.reshape(-1, 3), 3, 0)), HAIR, 'hair', h=.07, cast=3, attr=np.c_[T, s], strands=[m, n, 3])
+    K = np.load(CACHE + '/hair.npz'); X, R, C = K['X'].astype(float), K['R'].astype(float), K['C'].astype(float); m, n = X.shape[:2]; V, N, I, T, s = hairs(list(zip(X, R)), 3); S.mesh('hair', (V, N, I, np.repeat(C.reshape(-1, 3), 3, 0)), HAIR, 'hair', h=.07, cast=3, attr=np.c_[T, s], strands=[m, n, 3]); core(S, X, K['core'], C)
 if __name__ == '__main__': make()

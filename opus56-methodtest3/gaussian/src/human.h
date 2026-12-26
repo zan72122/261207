@@ -5,7 +5,7 @@
 inline float ell(V3 p,V3 c,V3 r){V3 q=p-c;float a=len(q/r),b=len(q/(r*r));return b<1e-9f?-min(r.x,min(r.y,r.z)):a*(a-1)/b;}
 inline float cone(V3 p,V3 a,V3 b,float ra,float rb){V3 d=b-a;float t=sat(dot(p-a,d)/dot(d,d));return len(p-a-d*t)-mix(ra,rb,t);}
 inline float br(V3 p,V3 c,V3 s,float a){V3 q=(p-c)/s;float d=dot(q,q);return d>18?0:a*std::exp(-.5f*d);}
-struct Eye{float cx=3.07f,cy=-.05f,cz=6.62f,R=1.68f; float x0=1.43f,y0=-.26f,x1=4.70f,y1=.20f;};
+struct Eye{float cx=3.07f,cy=-.05f,cz=6.38f,R=1.92f; float x0=1.43f,y0=-.26f,x1=4.70f,y1=.20f;};
 const Eye EY;
 inline float lidU(float x){float t=(x-EY.x0)/(EY.x1-EY.x0);if(t<=0||t>=1)return mix(EY.y0,EY.y1,sat(t));float s=std::pow(4*t*(1-t),.70f)*(1+.16f*(.5f-t));return mix(EY.y0,EY.y1,t)+.575f*s;}
 inline float lidL(float x){float t=(x-EY.x0)/(EY.x1-EY.x0);if(t<=0||t>=1)return mix(EY.y0,EY.y1,sat(t));float s=std::pow(4*t*(1-t),.85f)*(1+.22f*(t-.5f));return mix(EY.y0,EY.y1,t)-.510f*s;}
@@ -37,11 +37,11 @@ inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.483f;float ax=std::fabs
  // 鼻
  float n=cone(q,{0,.95f,8.30f},{0,-2.80f,10.26f},.40f,.40f);
  d=smin(d,n,1.25f);
- d=smin(d,ell(q,{0,-3.08f,10.34f},{.66f,.58f,.64f}),.75f);
- d=smin(d,ell(q,{.70f,-3.50f,9.50f},{.40f,.44f,.78f}),.90f);
- d=smin(d,cone(q,{0,-3.62f,10.36f},{0,-4.42f,9.50f},.27f,.36f),.40f);
- d=smax(d,-ell(V3(q.x-.10f*(q.z-10.2f),q.y+.12f*(q.z-10.2f),q.z),{.44f,-4.22f,9.82f},{.20f,.34f,.38f}),.13f); // 鼻孔
- d+=br(q,{1.46f,-3.62f,9.40f},{.22f,.40f,.45f},.07f);     // 小鼻の溝
+ d=smin(d,ell(q,{0,-3.02f,10.26f},{.72f,.58f,.64f}),.70f);
+ d=smin(d,cone(q,{.34f,-3.02f,10.02f},{1.02f,-3.52f,9.05f},.40f,.42f),.62f);
+ d=smin(d,cone(q,{0,-3.35f,10.22f},{0,-3.98f,9.20f},.24f,.30f),.45f);
+ d=smax(d,-ell(V3(q.x+.22f*(q.z-9.7f),q.y-.25f*(q.z-9.7f),q.z),{.50f,-3.84f,9.66f},{.23f,.34f,.46f}),.12f); // 鼻孔
+ d+=br(q,{1.52f,-3.45f,9.15f},{.22f,.46f,.50f},.12f);     // 小鼻の溝
  // 人中・唇
  d+=br(q,{0,-5.32f,10.2f},{.17f,.36f,.7f},.10f); d-=br(q,{.36f,-5.40f,10.2f},{.12f,.36f,.7f},.045f);
  {float x=ax,ym=lipM(x),yu=lipU(x),yl=lipLo(x);float t=sat(x/MW);float fall=1-t*t*t;if(p.z>6&&p.y>-9&&p.y<-4.5f&&x<3.4f){
@@ -49,9 +49,9 @@ inline float headSDF(V3 p){p.y=p.y>-13?squash(p.y):p.y-1.483f;float ax=std::fabs
    float u=(p.y-ym)/hu,l=(ym-p.y)/hl;
    float U=u>-.3f&&u<1.7f?std::exp(-.5f*sq((u-.44f)/.36f)):0,Lw=l>-.3f&&l<1.8f?std::exp(-.5f*sq((l-.50f)/.36f)):0;
    d-=(.30f+.06f*gaus(x,.35f))*U*fall*(.55f+.45f*fall); d-=(.36f-.03f*gaus(x,.25f))*Lw*fall;
-   d-=.030f*std::exp(-.5f*sq((p.y-yu-.02f)/.055f))*fall;   // 唇の縁の細い光の土手
-   float in=x<MW+.12f?1:std::exp(-sq((x-MW-.12f)/.12f)); d+=.30f*std::exp(-.5f*sq((p.y-ym)/.055f))*in*(.45f+.55f*fall); d+=.12f*std::exp(-.5f*sq((p.y-ym)/.16f))*in*fall;}
-  d+=br(q,{MW+.10f,-6.38f,8.7f},{.24f,.26f,.6f},.11f); d-=br(q,{MW+.62f,-6.5f,8.3f},{.34f,.6f,.7f},.08f);}
+   d-=.030f*std::exp(-.5f*sq((p.y-yu-.02f)/.070f))*fall*(1-sstep(.55f,.9f,t));   // 唇の縁の細い光の土手
+   float in=x<MW+.12f?1:std::exp(-sq((x-MW-.12f)/.12f)); in*=1-sstep(.80f,1.04f,t);d+=.25f*std::exp(-.5f*sq((p.y-ym)/.075f))*in*(.35f+.65f*fall); d+=.12f*std::exp(-.5f*sq((p.y-ym)/.16f))*in*fall;}
+  d+=br(q,{MW+.10f,-6.38f,8.7f},{.30f,.30f,.6f},.10f); d-=br(q,{MW+.62f,-6.5f,8.3f},{.34f,.6f,.7f},.08f);}
  d+=br(q,{0,-8.35f,9.6f},{1.35f,.42f,.75f},.17f);          // 下唇の下
  // 首
  d=smin(d,cone(V3(p.x,p.y,p.z),{0,-6.5f,-1.2f},NECKL,4.45f,4.75f),1.3f);

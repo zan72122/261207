@@ -40,11 +40,12 @@ def fountain(S):
 # ------------------------------------------------ バラ
 def rose(n, op, seed, nu=5, nv=6):
     """渦を巻く花びらを内から外へ。op=開き具合 0..1。半径およそ 1 の花"""
-    g = np.random.default_rng(seed); P_, C_ = [], []; u = np.sin(np.linspace(-1, 1, nu) * np.pi / 2); v = np.linspace(0, 1, nv); U, V = np.meshgrid(u, v, indexing='ij'); phi = g.uniform(0, 6.28)
+    g = np.random.default_rng(seed); P_, C_ = [], []; u = np.linspace(-1, 1, nu); v = 1 - (1 - np.linspace(0, 1, nv)) ** 1.55; U, V = np.meshgrid(u, v, indexing='ij'); phi = g.uniform(0, 6.28)
     for k in range(n):
-        t = k / (n - 1); phi += 2.39996 + g.normal(0, .12); T = t ** .9; a0 = np.radians(-14 + 34 * T * (.4 + op)); a1 = np.radians(-16 + (30 + 85 * op) * T ** 1.5) ; L = 1.0 + .10 * g.normal() - .12 * T + .25 * op * T; w0 = np.radians(118 - 66 * T); rb = .055 + .16 * T; curl = (.25 + 1.0 * op) * T ** 1.2
-        ln = L * (.60 + .40 * np.sqrt(np.clip(1 - np.abs(U) ** 2.6, 0, 1)) + (.035 * np.exp(-(U / .22) ** 2) + .022 * np.sin(U * 4.3 + g.uniform(0, 6)) * (1 - U ** 2)) * T); s = np.linspace(0, 1, 24); al = a0 + (a1 - a0) * s ** 1.3 + curl * np.clip((s - .74) / .26, 0, 1) ** 1.6; dr = np.concatenate([[0], np.cumsum(np.sin((al[1:] + al[:-1]) / 2)) / 23]); dy = np.concatenate([[0], np.cumsum(np.cos((al[1:] + al[:-1]) / 2)) / 23]); X = V * ln / L
-        r = rb + np.interp(X.ravel(), s, dr).reshape(X.shape) * L + .02 * T * np.sin(U * 5 + g.uniform(0, 6)) * V; y = np.interp(X.ravel(), s, dy).reshape(X.shape) * L - .12 * T; r = np.maximum(r, .035 + .02 * T); W = w0 * (.42 + .72 * np.sin(np.clip(V, 0, 1) * 2.0) ** .8) * (.92 if t < .3 else 1); th = phi + U * W * (.55 if t > .3 else .8); back = (.10 * T * U ** 2 * V) * (1 + op); P = np.stack([np.sin(th) * (r + back), y, np.cos(th) * (r + back)], -1)
+        t = k / (n - 1); phi += 2.39996 + g.normal(0, .12); T = t ** .9; a0 = np.radians(-14 + 34 * T ** 1.3 * (.4 + op)); a1 = np.radians(-16 + (30 + 85 * op) * T ** 2.0) ; L = 1.0 + .10 * g.normal() - .12 * T + .25 * op * T; w0 = np.radians(118 - 66 * T); rb = .055 + .16 * T; curl = (.25 + 1.0 * op) * T ** 1.2
+        rnd = np.sqrt(np.clip(1 - np.clip((V - .46) / .54, 0, 1) ** 2.8, .004, 1)); Q = U * rnd; ln = L * (1 + (.035 * np.exp(-(Q / .30) ** 2) + .022 * np.sin(Q * 3.7 + g.uniform(0, 6))) * T * V ** 2);  # 先へ向かって丸く閉じる輪郭
+        s = np.linspace(0, 1, 24); al = a0 + (a1 - a0) * s ** 1.3 + curl * np.clip((s - .74) / .26, 0, 1) ** 1.6; dr = np.concatenate([[0], np.cumsum(np.sin((al[1:] + al[:-1]) / 2)) / 23]); dy = np.concatenate([[0], np.cumsum(np.cos((al[1:] + al[:-1]) / 2)) / 23]); X = V * ln / L
+        r = rb + np.interp(X.ravel(), s, dr).reshape(X.shape) * L + .02 * T * np.sin(Q * 5 + g.uniform(0, 6)) * V; y = np.interp(X.ravel(), s, dy).reshape(X.shape) * L - .12 * T; r = np.maximum(r, .035 + .02 * T); W = w0 * 1.10 * rnd * (.42 + .72 * np.sin(np.clip(V, 0, 1) * 2.0) ** .8) * (.92 if t < .3 else 1); th = phi + U * W * np.interp(t, [0, .25, .5, 1], [.95, .85, .74, .66]); back = (.10 * T * Q ** 2 * V + .045 * T * np.abs(Q) ** 5 * V) * (1 + op); P = np.stack([np.sin(th) * (r + back), y, np.cos(th) * (r + back)], -1)
         P_.append(P); C_.append((T, X))
     parts = []
     for P, (T, X) in zip(P_, C_):
@@ -80,7 +81,7 @@ def rosearch(S, dens=1.):
             R = np.stack([x, nn, d], 1) @ rot([0, 1, 0], a) @ rot([1, 0, 0], rng.normal(-6, 14)) @ rot([0, 0, 1], rng.normal(0, 12)); M.append(xf(R, p + d * sz * tt, sz * l)); col.append(c * rng.uniform(.92, 1.08))
     S.mesh('leaf', leaflet(), LEAF, 'leaf', h=.14, two=1, tau=LEAF_T, inst=np.array(M), icol=np.array(col))
     # 花：外側と上に多く、数輪ずつ寄り合う
-    kinds = [(rose(24, 1.0, 1), [], []), (rose(18, .55, 2), [], []), (rose(11, .12, 3), [], [])]; pts = []; tries = 0; want = int(300 * dens)
+    kinds = [(rose(24, 1.0, 1, 7, 7), [], []), (rose(18, .55, 2, 7, 7), [], []), (rose(11, .12, 3), [], [])]; pts = []; tries = 0; want = int(300 * dens)
     while len(pts) < want and tries < 20000:
         tries += 1; q = rng.uniform(.03, .97) if rng.uniform() < .55 else np.clip(rng.normal(.5, .15), .2, .8); P, N = arch_path(np.array([q])); P, N = P[0], N[0]; a = rng.uniform(-1.25, 1.25) if rng.uniform() < .9 else rng.uniform(1.5, 4.7); a = a + (.35 if rng.uniform() < .5 else 0); nn = N * np.cos(a) + np.array([0, 0, 1.]) * np.sin(a); rr = .20 + rng.uniform(-.02, .07); p = P + N * np.cos(a) * rr * .95 + np.array([0, 0, 1.]) * np.sin(a) * (rr + .17); 
         if p[1] < .40: continue
