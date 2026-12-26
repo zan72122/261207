@@ -20,6 +20,7 @@ layout(location=0) in vec2 corner; layout(location=1) in uint aIdx;
 uniform usampler2D T; uniform sampler2D OBJ;
 uniform mat4 V; uniform vec4 P; uniform vec2 VP; uniform vec3 eye;
 uniform float pxVar, motion, haze, shaftK, mirB; uniform vec4 calm; // calm = 姫の近くで草をよける
+uniform vec4 seeA, seeB; // 姫の頭上と裾（目から見た傾き x,y と奥行き）、w は「目のすぐ前」とみなす距離
 flat out vec4 vC; flat out vec3 vT; out vec2 vQ;
 const float R2=7.3;
 vec3 e5(uint c){float e=exp2(float(c>>27)-24.);return vec3(float(c&511u),float((c>>9)&511u),float((c>>18)&511u))*e;}
@@ -63,6 +64,11 @@ void main(){ vec3 sunC=sunC0*2.2*sunK;
   { vec2 d=p.xz-calm.xy; float l=length(d); if(l<calm.w&&p.y<1.2&&swG==1u)p.xz+=d/max(l,.02)*(calm.w-l)*.35*swW; }
   p+=sway(p,swG,swW,time)*motion;
   vec3 pc=(V*vec4(p,1.)).xyz; float z=-pc.z; if(z<P.z)return;
+  // 姫を隠す手前の草木と、目のすぐ前の草木は透かす（縁石と壁は残す）
+  float see=1.;
+  if(seeA.z>0.&&mt!=6u&&mt!=4u&&(swG>0u||p.y>.40)){ float ds=length(pc); see=smoothstep(seeA.w*.42,seeA.w,ds);
+    vec2 q=pc.xy/z,ab=seeB.xy-seeA.xy; float h=clamp(dot(q-seeA.xy,ab)/max(dot(ab,ab),1e-4),0.,1.),D=mix(seeA.z,seeB.z,h); float r=mix(.30,.64,smoothstep(.12,1.,h))/D;
+    see*=mix(1.,smoothstep(r,r*1.45,length(q-seeA.xy-ab*h)),smoothstep(D-.42,D-.85,z)); if(see<.02)return; see*=see*see; }
   vec3 v=normalize(eye-p); float smin=min(s.x,min(s.y,s.z));
   vec3 n=R[2]; float nv=dot(n,v); vec3 c=mt==2u?cA:mix(cB,cA,smoothstep(-.12,.12,nv)); vec3 nn=nv<0.?-n:n; float anv=abs(nv);
   c*=mix(mood.rgb,vec3(1.04,1.,.93)*sunK,sv*.68);
@@ -77,7 +83,7 @@ void main(){ vec3 sunC=sunC0*2.2*sunK;
   vec3 j0=vec3(f.x,0.,f.x*pc.x*iz), j1=vec3(0.,f.y,f.y*pc.y*iz); vec3 r0=j0*C, r1=j1*C;
   float A=dot(r0,r0),B=dot(r0,r1),D=dot(r1,r1); float d0=max(A*D-B*B,1e-7);
   A+=pxVar; D+=pxVar; if(mirB>0.){float h=max(p.y,0.)*mirB*f.y;D+=h*h;A+=h*h*.08;}
-  float det=A*D-B*B; float ar=sqrt(d0/det); float cap=thin?1.4:9.; te=min(te,cap/(1.-ar+.02))*ar*fw; if(te<.003)return;
+  float det=A*D-B*B; float ar=sqrt(d0/det); float cap=thin?1.4:9.; te=min(te,cap/(1.-ar+.02))*ar*fw*see; if(te<.003)return;
   // 裾の短い核 (1-r²/7.3)³ を使う：四角の面積がガウスの 6 割で済む。覆いの量が合うよう少しだけ太らせる
   float tr=.5*(A+D),di=sqrt(max(.25*(A-D)*(A-D)+B*B,0.)); float l1=tr+di,l2=max(tr-di,.02);
   vec2 e1=abs(B)>1e-6?normalize(vec2(B,l1-A)):(A>=D?vec2(1,0):vec2(0,1)); vec2 e2=vec2(-e1.y,e1.x);
@@ -240,6 +246,7 @@ class Engine{
   bindT(u,n,t,i,tg){const g=this.g;if(u[n]===undefined)return;g.activeTexture(g.TEXTURE0+i);g.bindTexture(tg||g.TEXTURE_2D,t);g.uniform1i(u[n],i);}
   common(p,c){const g=this.g,u=p.u,o=this.o;g.useProgram(p.p);this.bindT(u,'ENV',this.env,0,g.TEXTURE_2D_ARRAY);if(u.V)g.uniformMatrix4fv(u.V,false,c.V);if(u.P)g.uniform4f(u.P,c.fx,c.fy,.06,60);if(u.VP)g.uniform2f(u.VP,c.W,c.H);if(u.eye)g.uniform3fv(u.eye,c.eye);if(u.sunD)g.uniform3fv(u.sunD,SUN);if(u.sunC0)g.uniform3fv(u.sunC0,SUNC);if(u.time)g.uniform1f(u.time,this.time);if(u.sunK)g.uniform1f(u.sunK,o.sunK);if(u.mood)g.uniform4f(u.mood,...o.mood,o.clear);if(u.haze)g.uniform1f(u.haze,o.haze);if(u.bow)g.uniform1f(u.bow,o.bow);if(u.rain)g.uniform1f(u.rain,o.rain||0);return u;}
   splats(ord,a,b,c,mirror){if(b<=a)return;const g=this.g,o=this.o,u=this.common(this.p.s,c);this.bindT(u,'T',this.tex,1);this.bindT(u,'OBJ',this.obT,2);g.uniform1f(u.pxVar,mirror?.3:o.pxVar);g.uniform1f(u.motion,o.motion);g.uniform1f(u.mirB,mirror?.05:0);g.uniform1f(u.shaftK,o.shaft);g.uniform4fv(u.calm,o.calm);
+    const pr=mirror?null:o.pr;if(pr){const V=c.V,f=(y,w)=>{const a=k=>V[k]*pr[0]+V[4+k]*y+V[8+k]*pr[1]+V[12+k],z=-a(2);return z>.2?[a(0)/z,a(1)/z,z,w]:[0,0,0,0];};const A=f(1.98,o.near||1),B=f(.10,0);if(!B[2])A[2]=0;g.uniform4fv(u.seeA,A);g.uniform4fv(u.seeB,B);}else{g.uniform4f(u.seeA,0,0,0,0);g.uniform4f(u.seeB,0,0,0,0);}
     const V=c.V;const s=[0,1,2].map(i=>V[i]*SUN[0]+V[4+i]*SUN[1]+V[8+i]*SUN[2]);g.uniform3fv(u.sunV,s);g.uniform3fv(u.sunL,SUNC.map(v=>v*o.sunK));g.bindVertexArray(ord.v);
     if(a){g.bindBuffer(g.ARRAY_BUFFER,ord.b);g.vertexAttribIPointer(1,1,g.UNSIGNED_INT,0,a*4);}g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.enable(g.DEPTH_TEST);g.depthMask(false);g.depthFunc(g.LEQUAL);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,b-a);if(a)g.vertexAttribIPointer(1,1,g.UNSIGNED_INT,0,0);}
   outsideU(u){this.bindT(u,'SKY0',this.t.SKY0,1);this.bindT(u,'SKY1',this.t.SKY1,2);this.bindT(u,'TREES',this.t.TREES,3);this.bindT(u,'HEDL',this.t.HEDL,4);this.bindT(u,'HEDR',this.t.HEDR,5);}
