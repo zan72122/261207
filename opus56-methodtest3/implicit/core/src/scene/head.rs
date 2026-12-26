@@ -127,8 +127,8 @@ pub fn parts() -> Vec<Part> {
     for s in [-1f32, 1.] { let r = M3::ry((s * 1.5).to_radians()); let xf = Xf { r, s: 1., t: v3(EYE.x * s, EYE.y, EYE.z) };
         v.push(Part::new("eye", if s < 0. { "eye_r" } else { "eye_l" }, Arc::new(Fun(eyeball)), sp(-2.1), sp(2.1), 0.05, Box::new(eye_attr)).xf(xf)); 
         let e = EYAW * s; let ex = Xf { r: M3::ry(e.to_radians()), s: 1., t: v3(EYE.x * s, EYE.y, EYE.z) }; let mut cs: Vec<Arc<Curve>> = lashes().into_iter().map(Arc::new).collect(); cs.push(Arc::new(liner())); let hf = Hairs { c: cs, k: 0.03 };
-        v.push(Part::new("lash", "lash", Arc::new(Fun(move |p: V3| hf.d(v3(p.x * s, p.y, p.z)))), v3(-2.8, -2., -0.2), v3(2.8, 2.6, 3.4), 0.022, Box::new(|_, _| at(oklch(0.27, 0.045, 40.), 0.5))).xf(ex).err(0.004).smooth(1));
+        v.push(Part::new("lash", if s < 0. { "lash_r" } else { "lash_l" }, Arc::new(Fun(move |p: V3| hf.d(v3(p.x * s, p.y, p.z)))), v3(-2.8, -2., -0.2), v3(2.8, 2.6, 3.4), 0.022, Box::new(|_, _| at(oklch(0.27, 0.045, 40.), 0.5))).xf(ex).err(0.004).smooth(1));
         let h4 = h.clone(); let bs: Vec<Arc<Curve>> = brows(&|p| h4.skin(p)).into_iter().map(Arc::new).collect(); let bf = Arc::new(Hairs { c: bs, k: 0.025 }); let g = Fun(move |p: V3| bf.d(v3(p.x * s, p.y, p.z)));
-        v.push(Part::new("lash", "brow", Arc::new(g), if s > 0. { v3(0.8, 1.2, 4.) } else { v3(-6.2, 1.2, 4.) }, if s > 0. { v3(6.2, 4.2, 9.5) } else { v3(-0.8, 4.2, 9.5) }, 0.022, Box::new(|_, _| at(oklch(0.56, 0.075, 58.), 0.6))).err(0.004).smooth(1)); }
+        v.push(Part::new("lash", if s < 0. { "brow_r" } else { "brow_l" }, Arc::new(g), if s > 0. { v3(0.8, 1.2, 4.) } else { v3(-6.2, 1.2, 4.) }, if s > 0. { v3(6.2, 4.2, 9.5) } else { v3(-0.8, 4.2, 9.5) }, 0.022, Box::new(|_, _| at(oklch(0.56, 0.075, 58.), 0.6))).err(0.004).smooth(1)); }
     v
 }
