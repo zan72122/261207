@@ -1,5 +1,5 @@
 """実測：(1) 要素の細かさと質と時間  (2) 経路追跡・環境マップ方式との見え方の違い  (3) 色移りの量。
-python3 study/measure.py ref|res|solver|probe|fig   （どれも C++ の核を何度も走らせる。同時に流さないこと）"""
+python3 study/measure.py ref|res|solver|probe|table|fig   （どれも C++ の核を何度も走らせる。同時に流さないこと）"""
 import sys, os, subprocess, json, re, time; import numpy as np
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/forge')
 from light import *
@@ -32,6 +32,19 @@ def main(what):
                     if md == 4: r[f'{v}4'] = err(box(im(f'{O}/{t}/rad.f32')), box(im(f'{O}/ref_{v}/ref.f32')))
             rows.append(r); print(json.dumps(r, ensure_ascii=False), flush=True); json.dump(rows, open(O + '/res.json', 'w'), ensure_ascii=False, indent=1)
     if what == 'solver': rad('solver', 'stage=bake', 'rays=256', 'final=16', 'fvert=16', 'sunspp=16', 'vsun=16', 'compare=1', 'recip=1'); print(open(O + '/solver.log').read())
+    if what == 'table':  # 保存した画から、3×3 画素の平均で比べ直す（輪郭のギザギザの差を除く）
+        rows = json.load(open(O + '/res.json')); smooth = lambda v: im(f'{O}/ref_{v}/ref.f32')
+        for r in rows:
+            for v in ('全景', '色移り'):
+                R_ = smooth(v)
+                for md in (1, 4): r[f'{v}{md}b'] = err(box(im(f"{O}/res_{r['h']}_{v}_{md}/rad.f32")), box(R_))
+            print(f"| {r['h']} | {r['n']:,} | {1e4 * r['area'] / r['n'] / 1e0:.0f} cm² | {r['nz']:.0f} 百万 | {r['mb']:.0f} MB | {r['ff']:.1f} 秒 | {r['it']} 回・{r['sol']:.2f} 秒 | {r['全景4b']:.1f}% / {r['色移り4b']:.1f}% | {r['全景1b']:.1f}% / {r['色移り1b']:.1f}% |")
+        from PIL import Image, ImageDraw, ImageFont
+        fnt = ImageFont.truetype(os.environ.get('FONT', '/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf'), 18); hs = (6.0, 2.5, 1.0, 0.5); S = Image.new('RGB', (W * 4, (H + 28) * 2), (240, 233, 224)); d = ImageDraw.Draw(S)
+        for i, h in enumerate(hs):
+            n = [r['n'] for r in rows if r['h'] == h][0]
+            for j, (md, l) in enumerate(((4, '要素の値そのまま'), (1, '集め直した後'))): S.paste(Image.fromarray((develop(im(f'{O}/res_{h}_色移り_{md}/rad.f32')) * 255 + .5).clip(0, 255).astype(np.uint8)), (i * W, j * (H + 28) + 28)); d.text((i * W + 6, j * (H + 28) + 5), f'{n:,} 要素：{l}', font=fnt, fill=(60, 50, 90))
+        S.save(R + '/study/fig_resolution.jpg', quality=90)
     if what == 'fig':
         from PIL import Image, ImageDraw, ImageFont
         fnt = ImageFont.truetype(os.environ.get('FONT', '/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf'), 20); T = [('ref', '経路追跡（正解とみなす）'), ('rad', 'ラジオシティ（この作品）'), ('grey', 'ラジオシティ・色を抜いた解'), ('env', '環境マップ方式の模擬')]; S = Image.new('RGB', (W * 4, (H + 30) * len(VIEW)), (240, 233, 224)); d = ImageDraw.Draw(S)
