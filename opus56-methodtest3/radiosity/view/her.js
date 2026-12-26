@@ -26,7 +26,7 @@ const MATS=`
  else if(uMat==22){ // 髪：毛の向きに沿う二つのつや（表面と、中を通って色づいた物）＋逆光の透け
   vec3 X=normalize(vA.xyz);float tl=dot(X,uSunD),tv=dot(X,V),cl=sqrt(max(1.-tl*tl,0.)),cv=sqrt(max(1.-tv*tv,1e-4));float cp=clamp(dot(uSunD-X*tl,V-X*tv)/max(cl*cv,1e-3),-1.,1.),m=tl+tv;float f1=exp(-(m+.09)*(m+.09)/.0125)*sqrt(max(.5+.5*cp,0.)),f2=exp(-(m-.16)*(m-.16)/.055)*pow(max(.5+.5*cp,1e-4),1.5),ft=exp(-m*m/.05)*pow(clamp(-cp,0.,1.),3.);vec3 a2=sqrt(A);
   c=A*(H*1.06+S*vis*cl*(.30+.20*cp));sp=S*vis*(vec3(.16)*f1+a2*.40*f2+a2*A*1.8*ft);vec3 n2=normalize(V-X*tv),r=reflect(-V,normalize(n2+X*.09));float ao=clamp(dot(H,vec3(.62))-.05,.0,1.);sp+=proxy(vP,r,1.)*(.045+.05*a2)*ao*1.3;sp*=1.-.45*smoothstep(.0007,.0028,length(fwidth(vP)));
-  if(vA.w<0.){vec3 Y=normalize(cross(X,N));float k=dot(vP,Y),l=dot(vP,X),k1=texture(uStone,vec2(k*9.,l*.35)).b,k2=texture(uStone,vec2(k*31.+.3,l*.8+.2)).b,k3=smoothstep(.30,.72,k1*.5+k2*.5);c*=.30+.75*k3*k3;sp*=.30*k3*k3;}}
+  if(vA.w<0.){vec3 Y=normalize(cross(X,N));vec3 pc=vP-vec3(1.42,1.40,-.02);float k=dot(pc,Y),l=dot(pc,X),k1=texture(uStone,vec2(k*9.,l*.35)).b,k2=texture(uStone,vec2(k*31.+.3,l*.8+.2)).b,k3=smoothstep(.30,.72,k1*.5+k2*.5);c*=.30+.75*k3*k3;sp*=.30*k3*k3;}}
  else if(uMat==23){ // 絹のサテン：広くなめらかな照り
   float ao=clamp(dot(H,vec3(.55)),.1,1.);sp=S*vis*(ggx(N,V,uSunD,.52)*.075+ggx(N,V,uSunD,.33)*.030)+proxy(vP,normalize(R+N*.25),2.)*fres(.045,nv)*ao*.75;}
  else if(uMat==24){vec3 q=refract(-V,N,.57),r2=reflect(q,normalize(N+vec3(.31,.52,-.23)));vec3 ca=vec3(.92,.045,.075);c=proxy(vP,r2,0.)*ca*1.1+S*vis*ca*(pow(max(dot(r2,uSunD),0.),18.)*2.2+.10)+H*ca*.16;sp=proxy(vP,R,0.)*fres(.085,nv)*1.1+S*vis*ggx(N,V,uSunD,.12)*.22;}
