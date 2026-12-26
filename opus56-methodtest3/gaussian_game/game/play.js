@@ -3,6 +3,7 @@
 const BEDZ=[[6.2,3.10,1.35,-.25,-2.0,-8.8],[6.2,2.10,.50,-1.30,-3.3,-8.8]];
 const DRIPS=[[-.46,2.10,.62],[.62,2.16,1.78],[-.60,2.08,3.22],[.52,2.12,-1.42],[-.56,2.18,-2.62],[.46,2.10,-4.12],[-.42,2.16,-5.62],[-.74,2.14,-.34],[.76,2.18,-.44]];
 const T_={BED:1,SOIL:2,HEAD:3,SPIRE:4,LILY:5,ROSE:6,WIST:7,SMALL:8,VINE:9};
+const BASKETS=[[-2.071,3.271,-5.984],[2.031,3.308,-2.994],[-2.054,3.269,-.03],[2.024,3.318,3.011]];
 const CAP=12,DROP=.205,LINK=.36; // 受けられる雫の数、一滴のうるおい、咲いたとき隣へ渡るうるおい
 const WING=[[[.94,.030,305],[.68,.105,298]],[[.88,.085,78],[.62,.115,48]],[[.86,.060,238],[.56,.100,266]],[[.91,.050,12],[.68,.115,8]],[[.92,.065,102],[.66,.090,82]],[[.88,.055,165],[.58,.075,190]]].map(p=>p.map(c=>oklch(...c)));
 const PET=[[[.88,.07,8],[.80,.09,355]],[[.86,.065,300],[.76,.09,290]],[[.93,.05,80],[.87,.075,60]],[[.86,.06,250],[.77,.085,262]]].map(p=>p.map(c=>oklch(...c)));
@@ -41,6 +42,8 @@ class Play{
     // 花そのものに触れたら、ゆれて花びらがこぼれる
     let bo=null,os=1e9;for(const f of this.E.obs){if(f.type<3||f.type>8)continue;const c=f.type===4?v3.mad(f.p,f.ax,f.r*.65):f.p;const[a,s]=near(c);if(a<(f.type===4?.12:Math.max(.045,f.r*1.1))&&s<os&&s<Math.min(okF?fl:1e9)+.02){os=s;bo=f;}}
     if(bo){this.nod(bo,1);if(bo.bed<0){this.snd.bell(5+(bo.th*6|0),.10,0,this.hzp(bo.p));return'flower';}}
+    // つり籠：花びらがこぼれ、近くの蝶が寄っていく
+    for(const b of BASKETS){const[a,s]=near(b);if(a<.42&&s<(okF?fl:1e9)){const c=b[0]<0?2:0;for(let i=0;i<9;i++){const w=this.r()*6.28,r=.14+.16*this.r();this.petal([b[0]+Math.cos(w)*r,b[1]+.02-.12*this.r(),b[2]+Math.sin(w)*r],c,[Math.cos(w)*.25,.15,Math.sin(w)*.25]);}for(let i=0;i<3;i++)this.snd.bell(4+i*2,.07,i*.09,this.hzp(b));let n=0;for(const f of this.fly)if(!f.guide&&n<3&&v3.len(v3.sub(f.p,b))<4){n++;f.fl=null;f.st='roam';f.t=1.5;f.v=v3.mul(v3.sub(b,f.p),.6);}return'basket';}}
     if(okF&&fl<bt){this.ripple(fx,fz,.7);this.snd.drip(.05,this.hzp([fx,0,fz]));this.walkTo(fx,fz);return'floor';}
     if(bb){this.toBed(bb,bz);return'bed';}
     // 屋根やガラス：いちばん近いつるが揺れて、雫が早く落ちる

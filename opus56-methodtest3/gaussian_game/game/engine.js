@@ -140,7 +140,7 @@ void main(){vec3 v=normalize(eye-w);vec3 n=normalize(cross(dFdx(w),dFdy(w)));if(
  vec2 dq=vec2(A.w>.5?1.-q.x:q.x,q.y); vec2 px=fwidth(dq)*vec2(192,384); vec4 d=textureGrad(DROPS,vec2((A.z+clamp(dq.x,.004,.996))/8.,dq.y),dFdx(dq)*vec2(.125,1),dFdy(dq)*vec2(.125,1));vec3 dc=d.rgb*d.rgb*2.2;
  float sunG=pow(max(dot(-v,sunD),0.),10.); vec3 lit=mix(mood.rgb,vec3(1.05,1.,.9)*sunK,.35+.4*sunG); fc*=lit*(.92+.55*sunG*sunK); dc*=lit;
  vec3 c=dc+fc*(1.-d.a);float a=d.a+fa*(1.-d.a); vec3 r=reflect(-v,n);float F=.05+.95*pow(1.-nv,3.4);c+=env(r,.18)*vec3(.86,1.,1.03)*F*.42;
- if(bow>0.){vec4 rb=rainbow(-v);float k=rb.a*bow*.66*(.90+.10*sin(time*.5+w.z*1.7+w.x*2.));c=rb.rgb*k+c*(1.-k*.8);a=k+a*(1.-k); float s=dot(w,normalize(vec3(.35,.55,.75)))*1.9+.25*sin(w.z*1.3);float x=fract(s);vec3 r2=lch(.84,.09,mix(310.,15.,x))*smoothstep(0.,.25,x)*smoothstep(1.,.75,x)*smoothstep(2.2,3.2,w.y);c+=r2*bow*.10*(.5+.5*sin(time*.35+s*2.));}
+ if(bow>0.){vec4 rb=rainbow(-v);float k=rb.a*bow*.80*(.90+.10*sin(time*.5+w.z*1.7+w.x*2.));c=rb.rgb*k+c*(1.-k*.8);a=k+a*(1.-k); float s=dot(w,normalize(vec3(.35,.55,.75)))*1.9+.25*sin(w.z*1.3);float x=fract(s);vec3 r2=lch(.84,.09,mix(310.,15.,x))*smoothstep(0.,.25,x)*smoothstep(1.,.75,x)*smoothstep(2.2,3.2,w.y);c+=r2*bow*.10*(.5+.5*sin(time*.35+s*2.));}
  o=vec4(c,a);}`;
 const FLV=`#version 300 es
 layout(location=0) in vec2 corner; uniform mat4 V; uniform vec4 P; uniform vec2 VP; out vec3 w;

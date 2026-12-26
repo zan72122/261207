@@ -60,7 +60,7 @@ for side in(-1,1):
             P,m=strand(side,b0,ga,layer,ln,(1.3*side+ga*2.6+.5*layer+rng.uniform(-.5,.5),rng.uniform(.010,.019)),front);ribbon(P,rng.uniform(.0155,.0235)*(1.25 if layer==0 else 1.),(sd*37%61)/61,[.50,.70,.88,1.][layer],0.,rng.uniform(-.25,.25));sd+=1
 for side in(-1,1):
     for i in range(20):
-        f=(i+.5)/20;m=12;t=np.linspace(0,1,m);aa=np.interp(f,[0,.45,1],[.06,.62,1.22]);ee=np.interp(f,[0,.25,.55,.8,1],[.585,.535,.345,.10,-.10]);s0=nrm(np.array([side*np.sin(aa)*np.cos(ee),np.sin(ee),np.cos(aa)*np.cos(ee)]));s1=nrm(np.array([side*1.0,.30-.55*f,-.25-.35*(1-f)]));D=nrm(s0*(1-t)[:,None]+s1*t[:,None]+np.array([side*.1,.42,0])*(t*(1-t))[:,None]);P=surf(D,.0005+.0085*ss(0,.7,t)+.003*t);ribbon(P,rng.uniform(.011,.015),(sd*37%61)/61,.72,0.,0.);sd+=1
+        f=(i+.5)/20;m=12;t=np.linspace(0,1,m);aa=np.interp(f,[0,.45,1],[.06,.62,1.22]);ee=np.interp(f,[0,.25,.55,.8,1],[.70,.635,.385,.11,-.10]);s0=nrm(np.array([side*np.sin(aa)*np.cos(ee),np.sin(ee),np.cos(aa)*np.cos(ee)]));s1=nrm(np.array([side*1.0,.30-.55*f,-.25-.35*(1-f)]));D=nrm(s0*(1-t)[:,None]+s1*t[:,None]+np.array([side*.1,.42,0])*(t*(1-t))[:,None]);P=surf(D,-.0045+.0050*ss(0,.16,t)+.0085*ss(0,.7,t)+.003*t);ribbon(P,rng.uniform(.011,.015),(sd*37%61)/61,.72,0.,0.);sd+=1
 # 顔まわりの房：分け目からこめかみへ流れ、頬に沿って胸へ落ちる
 for side in(-1,1):
     for i in range(9):
