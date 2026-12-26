@@ -28,11 +28,11 @@ def unit(name,n):
 # 顔立ちの台本：大きめの目、小さい鼻、やわらかい頬、細い顎。左右は同時に
 FACE={
  'eyes/@-eye-scale-incr':1.75,'eyes/@-eye-height2-incr':.62,'eyes/@-eye-height1-incr':.25,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.45,'eyes/@-eye-eyefold-down':.10,'eyes/@-eye-eyefold-concave':.20,'eyes/@-eye-bag-decr':.8,'eyes/@-eye-trans-down':.25,'eyes/@-eye-trans-out':.12,
- 'nose/nose-scale-horiz-decr':.45,'nose/nose-width3-decr':.40,'nose/nose-width2-decr':.10,'nose/nose-point-up':.42,'nose/nose-volume-decr':.55,'nose/nose-scale-vert-decr':.50,'nose/nose-base-up':.08,'nose/nose-curve-concave':.30,'nose/nose-flaring-decr':.40,'nose/nose-scale-depth-decr':.35,
- 'mouth/mouth-upperlip-volume-decr':.20,'mouth/mouth-lowerlip-volume-decr':.12,'mouth/mouth-scale-vert-decr':.42,'mouth/mouth-upperlip-height-decr':.30,'mouth/mouth-cupidsbow-incr':.10,'mouth/mouth-scale-horiz-decr':.20,'mouth/mouth-angles-up':.35,'mouth/mouth-trans-up':.25,
- 'chin/chin-width-decr':.70,'chin/chin-triangle':.35,'chin/chin-jaw-drop-decr':.35,'chin/chin-prominent-incr':.10,'chin/chin-height-decr':.40,'chin/chin-bones-decr':.55,
- 'head/head-oval':.55,'head/head-scale-horiz-decr':.06,'head/head-fat-incr':.18,'head/head-age-decr':.45,
- 'cheek/@-cheek-volume-incr':.36,'cheek/@-cheek-trans-up':.15,
+ 'nose/nose-scale-horiz-decr':.62,'nose/nose-width3-decr':.40,'nose/nose-width2-decr':.10,'nose/nose-point-up':.42,'nose/nose-volume-decr':.55,'nose/nose-scale-vert-decr':.66,'nose/nose-base-up':.08,'nose/nose-curve-concave':.30,'nose/nose-flaring-decr':.40,'nose/nose-scale-depth-decr':.35,
+ 'mouth/mouth-upperlip-volume-decr':.20,'mouth/mouth-lowerlip-volume-decr':.12,'mouth/mouth-scale-vert-decr':.42,'mouth/mouth-upperlip-height-decr':.30,'mouth/mouth-cupidsbow-incr':.40,'mouth/mouth-scale-horiz-decr':.34,'mouth/mouth-angles-up':.35,'mouth/mouth-trans-up':.25,
+ 'chin/chin-width-decr':.85,'chin/chin-triangle':.35,'chin/chin-jaw-drop-decr':.35,'chin/chin-prominent-incr':.10,'chin/chin-height-decr':.58,'chin/chin-bones-decr':.55,
+ 'head/head-oval':.60,'head/head-scale-horiz-decr':.30,'head/head-fat-incr':.04,'head/head-age-decr':.45,
+ 'cheek/@-cheek-volume-incr':.26,'cheek/@-cheek-trans-up':.15,
  'eyebrows/eyebrows-trans-up':.35,'eyebrows/eyebrows-angle-up':.05,'forehead/forehead-trans-backward':.10,
  'neck/neck-scale-horiz-decr':.60,'neck/neck-scale-depth-decr':.45,'neck/neck-scale-vert-incr':.25,
  'ears/@-ear-scale-decr':.6,'ears/@-ear-wing-decr':.6,
@@ -46,7 +46,7 @@ MORPH=[ # 名前, 構成（表情の単位の足し合わせ）
  ('squint',{'eyeSquintLeft':.6,'eyeSquintRight':.6}),('wide',{'eyeWideLeft':.7,'eyeWideRight':.7}),
  ('lookD',{'eyeLookDownLeft':1.,'eyeLookDownRight':1.}),('lookU',{'eyeLookUpLeft':1.,'eyeLookUpRight':1.}),('pucker',{'mouthPucker':.6,'mouthFunnel':.2}),
 ]
-REST=dict(mouthSmileLeft=.22,mouthSmileRight=.22,cheekSquintLeft=.04,cheekSquintRight=.04,mouthDimpleLeft=.06,mouthDimpleRight=.06,browInnerUp=.10)
+REST=dict(mouthSmileLeft=.30,mouthSmileRight=.30,cheekSquintLeft=.04,cheekSquintRight=.04,mouthDimpleLeft=.06,mouthDimpleRight=.06,browInnerUp=.10)
 def cc_matrix(F,n):
     """カトマル・クラーク細分の一段を行列で返す（形にも変形量にも同じ行列を掛けられる）"""
     F=np.array(F);nf=len(F);E={};ef=[]
@@ -104,7 +104,7 @@ def build():
     W=json.load(open(MP+'rigs/standard/weights.game_engine.json'))['weights']
     # 目をもう一回り大きく：目の中心からなめらかに広げる（鼻筋では 0 になる）
     for q in 'lr':
-        e=V[idx(f'helper-{q}-eye')];c=(e.max(0)+e.min(0))/2;d=np.linalg.norm((V-c)*[1,1,.8],axis=1);t=np.clip((d-.17)/(.36-.17),0,1);w=1-t*t*(3-2*t);k=.17*w;V+=(V-c)*k[:,None]
+        e=V[idx(f'helper-{q}-eye')];c=(e.max(0)+e.min(0))/2;d=np.linalg.norm((V-c)*[1,1,.8],axis=1);t=np.clip((d-.17)/(.40-.17),0,1);w=1-t*t*(3-2*t);k=.25*w;V+=(V-c)*k[:,None]
         for m in U:U[m]=U[m]*(1+k)[:,None]
     # 鼻先の角をならす
     bf=np.array([f for f,g in zip(F,G) if g=='body']);tip=np.argmax(np.where(np.abs(V[:13380,0])<.05,V[:13380,2],-9)*(1+0*V[:13380,1]) if False else np.where((np.abs(V[:13380,0])<.05)&(V[:13380,1]>V[idx('helper-upper-teeth'),1].mean())&(V[:13380,1]<e[:,1].mean()),V[:13380,2],-9));nw=np.exp(-(np.linalg.norm(V[:13380]-V[tip],axis=1)/.17)**2)*.55
@@ -112,6 +112,17 @@ def build():
     for k in range(4):A[bf[:,k],bf[:,(k+1)%4]]=1;A[bf[:,(k+1)%4],bf[:,k]]=1
     A=A.tocsr();dg=np.maximum(np.asarray(A.sum(1)).ravel(),1)
     for _ in range(3):V[:13380]+=(A@V[:13380]/dg[:,None]-V[:13380])*nw[:,None]
+    # 目のまわりの段差（たるみ・深い二重）をならす。瞼の縁は残す
+    wr=np.zeros(13380);S1=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+    for q in 'lr':
+        e=V[idx(f'helper-{q}-eye')];c=(e.max(0)+e.min(0))/2;d=V[:13380]-c;rho=np.sqrt((d[:,0]/.20)**2+(d[:,1]/.105)**2)
+        wr=np.maximum(wr,S1(1.02,1.40,rho)*(1-S1(2.6,3.6,rho))*np.where(d[:,1]<0,1.,.55)*(d[:,2]>-.35))
+    for _ in range(26):V[:13380]+=(A@V[:13380]/dg[:,None]-V[:13380])*(wr*.6)[:,None]
+    # 頬から鼻のわき、口もとの影もやわらげる
+    nz=V[tip];d=V[:13380]-nz;wc=np.exp(-((np.abs(d[:,0])-.33)/.20)**2-((d[:,1]+.02)/.26)**2)*(d[:,2]>-.6)*.5
+    for _ in range(10):V[:13380]+=(A@V[:13380]/dg[:,None]-V[:13380])*wc[:,None]
+    # 鼻を少し小さく
+    ncen=nz+np.array([0,.02,-.20]);wn=np.exp(-(np.linalg.norm((V[:13380]-ncen)*[1.2,.9,1],axis=1)/.26)**4);V[:13380]+=(V[:13380]-ncen)*(-.13*wn)[:,None]
     # 頭を少し大きく（やわらかい絵本の頭身）
     hj=V[idx('joint-head')].mean(0);hw=np.zeros(n)
     for i,w in W['head']:hw[i]=w

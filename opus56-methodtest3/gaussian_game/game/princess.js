@@ -21,10 +21,10 @@ void main(){ vec3 N=normalize(vN); vec3 v=normalize(eye-vW); if(!gl_FrontFacing)
    float face=smoothstep(1.44,1.47,p.y)*smoothstep(.06,.10,p.z);
    float ch=exp(-(pow((q.x*side-.012)/.021,2.)+pow((q.y+.036)/.016,2.)))*face; al0=mix(al0,lch(.76,.105,22.),ch*(.42+.35*blushK));
    float nz=exp(-pow(length((p-vec3(0,lipP.y+.031,p.z)).xy/vec2(.014,.011)),2.))*face; al0=mix(al0,lch(.79,.085,30.),nz*.35);
-   float lidc=exp(-(pow(q.x/.024,2.)+pow((q.y-.013)/.010,2.)))*face; al0=mix(al0,lch(.74,.075,12.),lidc*.42);
-   float und=exp(-(pow(q.x/.020,2.)+pow((q.y+.013)/.005,2.)))*face; al0=mix(al0,lch(.80,.065,30.),und*.15);
+   float lidc=exp(-(pow(q.x/.024,2.)+pow((q.y-.013)/.010,2.)))*face; al0=mix(al0,lch(.79,.062,20.),lidc*.34);
+   float und=exp(-(pow(q.x/.020,2.)+pow((q.y+.013)/.005,2.)))*face; 
    float ear=smoothstep(.062,.072,abs(p.x))*smoothstep(1.47,1.50,p.y)*smoothstep(1.57,1.55,p.y); al0=mix(al0,lch(.78,.085,28.),ear*.5);
-   float lp=smoothstep(.42,.70,vC.r)*face; vec3 lc=mix(lch(.70,.120,14.),lch(.665,.118,10.),vC.g); al0=mix(al0,lc,lp*.88);
+   float lp=smoothstep(.42,.70,vC.r)*face; vec3 lc=mix(lch(.745,.108,14.),lch(.715,.110,10.),vC.g); al0=mix(al0,lc,lp*.88);
    float line=exp(-pow((p.y-lipP.y)/.0016,2.))*lp; al0*=1.-.35*line;
    al0*=1.+.02*vn(p*900.)+.03*fbm(p*60.,2,.5);
    vec3 w3=vec3(.36,.25,.21); vec3 dl=clamp((vec3(nl)+w3)/(1.+w3),0.,1.); dl*=dl*mix(vec3(1.),vec3(1.05,.95,.92),.5)+(1.-dl)*vec3(.40,.31,.28); float a1=max(ao,.05); vec3 aoC=pow(vec3(a1),vec3(.62,1.0,1.05))+vec3(.050,.012,.014);
@@ -35,7 +35,7 @@ void main(){ vec3 N=normalize(vN); vec3 v=normalize(eye-vW); if(!gl_FrontFacing)
    // 角膜の奥の虹彩：見る角度で少しずれる
    vec3 Z=normalize(vN); vec3 X=normalize(cross(vec3(0,1,0),look.xyz)),Y=cross(look.xyz,X); vec2 vo=vec2(dot(v,X),dot(v,Y)); vec2 ie=e-vo*.085*smoothstep(R,0.,r); float ir=length(ie)/R; float an=atan(ie.y,ie.x);
    vec3 sc=mix(lch(.945,.012,70.),lch(.86,.045,28.),smoothstep(.62,1.,r)*.55); float fib=.5+.5*sin(an*34.+3.*vn(vec3(ie*22.,2.)))*vn(vec3(an*7.,ir*5.,1.)); float lim=smoothstep(.76,.99,ir);
-   vec3 ic=mix(lch(.70,.135,150.),lch(.50,.115,168.),smoothstep(.35,.95,ir)); ic=mix(ic,lch(.80,.12,115.),smoothstep(.62,.40,ir)*.55); ic*=.72+.55*fib; ic=mix(ic,lch(.26,.05,190.),lim*.85); ic*=mix(1.55,.55,smoothstep(-.7,.8,ie.y/R)); 
+   vec3 ic=mix(lch(.70,.100,155.),lch(.50,.085,172.),smoothstep(.35,.95,ir)); ic=mix(ic,lch(.80,.09,115.),smoothstep(.62,.40,ir)*.55); ic*=.72+.55*fib; ic=mix(ic,lch(.26,.05,190.),lim*.85); ic*=mix(1.55,.55,smoothstep(-.7,.8,ie.y/R)); 
    float pu=smoothstep(.455,.405,ir); ic=mix(ic,lch(.15,.03,250.),pu); float im=smoothstep(1.03,.95,ir); vec3 al1=mix(sc,ic,im);
    float lidS=smoothstep(.95,.25,e.y+.12*abs(e.x))*.62+.38; float cor=1.-.35*smoothstep(.5,1.,abs(e.x));
    c=al1*(A0*1.15+S*.42*clamp(nl+.35,0.,1.))*lidS*cor*mix(1.,1.25,im); vec3 r3=reflect(-v,normalize(Z)); float F=.03+.97*pow(1.-nv,5.); c+=env(r3,.08)*F*1.6*lidS;
@@ -45,14 +45,15 @@ void main(){ vec3 N=normalize(vN); vec3 v=normalize(eye-vW); if(!gl_FrontFacing)
  } else if(m==9u){ // 眉：短い毛の流れ
    float t=vUV.x,y=vUV.y*2.-1.; float st=vn(vec3(t*42.-y*5.,y*2.5,3.))*.5+.5; float st2=vn(vec3(t*90.-y*9.,y*3.,8.))*.5+.5; float ed=1.-smoothstep(.35,1.,abs(y)+.25*st); al=ed*smoothstep(0.,.10,t)*smoothstep(1.,.86,t)*(.62+.45*st2); c=lch(.52,.085,52.)*(A0*1.15+S*.35*clamp(nl+.3,0.,1.));
  } else if(m==3u){ // 髪：繊維に沿った二本の照り
+   ao=mix(.40,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.06,1.,.98),.45);
    float sd=vC.g*61.; float u=vUV.x; float s1=vn(vec3(u*18.+sd,vUV.y*1.3,sd)),s2=vn(vec3(u*52.+sd*3.,vUV.y*2.2,sd+4.)),s3=vn(vec3(u*130.+sd*7.,vUV.y*3.,sd+9.)); float st=s1*.35+s2*.4+s3*.35;
    float ed=1.-pow(abs(u*2.-1.),1.0); al=vC.b>.5?1.:smoothstep(.02,.34,ed+.26*(s2+.6*s3)+.10-smoothstep(.72,1.,vUV.y)*.50);
-   float dep=vC.r; vec3 base=mix(lch(.47,.090,46.),lch(.68,.108,64.),clamp(.38+.50*st+.35*smoothstep(.05,.75,vUV.y),0.,1.)); base*=mix(.52,1.08,dep); base=mix(base,lch(.76,.105,74.),.30*clamp(s1,0.,1.));
+   float dep=vC.r; vec3 base=mix(lch(.46,.092,44.),lch(.74,.118,68.),clamp(.16+.42*st+.62*smoothstep(.05,.80,vUV.y),0.,1.)); base*=mix(.62,1.08,dep); base=mix(base,lch(.76,.105,74.),.30*clamp(s1,0.,1.));
    vec3 t=normalize(T+N*(.22*st)); float tl=dot(t,L),tv=dot(t,v); float dif=sqrt(max(0.,1.-tl*tl)); float wrap=clamp((nl+.45)/1.45,0.,1.);
    vec3 rgb=base; c=rgb*(A0*ao*.98+S*dif*wrap*.62*(.35+.65*ao)); float th=dot(t,h); float k1=pow(max(1.-pow(th+.06+.10*s2,2.),0.),220.),k2=pow(max(1.-pow(th-.10+.12*s3,2.),0.),60.); float back=pow(max(dot(-v,L),0.),3.);
    c+=S*(vec3(.30,.27,.22)*k1*.30+rgb*k2*.85)*wrap*ao; c+=rgb*S*back*.75*(1.-ao*.3)*(.5+.5*st); vec3 r=reflect(-v,normalize(N+t*.0)); float ta=dot(t,normalize(v+vec3(0,1,0)));float ks=pow(max(1.-pow(ta+.08*s2,2.),0.),26.); c+=A0*ks*.13*ao*(.6+.6*st); c+=rgb*A0*pow(1.-nv,3.)*.4*ao;
  } else if(m==4u||m==10u){ // 布：色は頂点、織りと折りは画素で
-   ao=mix(.42,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.05,1.,1.05),.65)*1.30; vec3 al0=vC.rgb*vC.rgb; float wv=1.+.035*sin(vUV.x*2600.)*sin(vUV.y*2600.)*smoothstep(1.6,.6,length(eye-vW)); al0*=wv;
+   ao=mix(.42,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.05,1.,1.05),.65)*1.30; vec3 al0=vC.rgb*vC.rgb; float wv=1.+.035*sin(vUV.x*2600.)*sin(vUV.y*2600.)*smoothstep(1.6,.6,length(eye-vW)); al0*=wv; al0=max(mix(vec3(dot(al0,vec3(.25,.6,.15))),al0,1.22),.01); A0*=1.16;
    float tr=.55; float f1=clamp((nl+.22)/1.22,0.,1.),b1=clamp((-nl+.10)/1.10,0.,1.); c=al0*(A0*ao*1.02+S*.95*(f1*(1.-tr*.45)+b1*tr)); float sheen=pow(1.-nv,2.6); c+=mix(al0,vec3(dot(al0,vec3(.33))),.25)*(A0*ao+S*.25*f1)*sheen*.62; c+=S*D_ggx(nh,.30)*.018*max(nl,0.); c+=env(reflect(-v,N),.7)*(.03+.25*pow(1.-nv,5.))*ao*.5;
  } else if(m==5u){ // 小花の飾り
    A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.05,1.,1.05),.5)*1.3; vec3 al0=vC.rgb*vC.rgb; float f1=clamp((nl+.3)/1.3,0.,1.),b1=clamp((-nl+.2)/1.2,0.,1.); c=al0*(A0*(.55+.45*ao)*1.05+S*.9*(f1*.75+b1*.4)); c+=al0*A0*pow(1.-nv,3.)*.4;

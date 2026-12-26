@@ -20,7 +20,7 @@ class Cam{
     if(walking&&this.idle>.5){const f=Math.exp(-dt*1.5);for(let i=0;i<3;i++)this.off[i]*=f;}
     const D=this.dist,w=sstep(4.4,7.6,D),n=sstep(2.9,.75,D);const f=this.first?1:1-Math.exp(-dt*(3.2+4*n));for(let i=0;i<3;i++)this.fol[i]+=(pr[i]-this.fol[i])*f;
     const cy=lerp(1.02,1.45,n);const up=C&&C.up?C.up*this.ck:0;let b=[lerp(this.fol[0],0,w*.8),lerp(cy+up,1.35,w),lerp(this.fol[2],-1.2,w*.85)];this.base=b;let T=[b[0]+this.off[0]*(1-w*.5),b[1]+this.off[1],b[2]+this.off[2]];
-    T[1]=clamp(T[1],.2,3.4);this.t=this.first?T.slice():v3.mix(this.t,T,1-Math.exp(-dt*14));this.fov=lerp(lerp(41,30,n),52,w);
+    T[1]=clamp(T[1],.2,3.4);this.t=this.first?T.slice():v3.mix(this.t,T,1-Math.exp(-dt*14));this.fov=lerp(lerp(41,30,n),52,w)+(this.xf=(this.xf||0)+((C&&C.fov||0)-(this.xf||0))*(1-Math.exp(-dt*.9)));
     const dirOf=(y,p)=>{const cp=Math.cos(p);return[Math.sin(y)*cp,Math.sin(p),Math.cos(y)*cp];};
     const free=(y,p,L)=>{const d=dirOf(y,p),t=this.t;let a=Math.min(.30,L);for(let i=1;i<=30;i++){const s=L*i/30;if(s<.30)continue;if(room(t[0]+d[0]*s,t[1]+d[1]*s,t[2]+d[2]*s)<.02){let lo=a,hi=s;for(let q=0;q<7;q++){const m=(lo+hi)/2;if(room(t[0]+d[0]*m,t[1]+d[1]*m,t[2]+d[2]*m)<.02)hi=m;else lo=m;}return lo;}a=s;}return L;};
     // 壁ぎわで詰まったら、開けている方へそっと回りこむ

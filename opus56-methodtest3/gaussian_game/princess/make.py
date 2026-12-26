@@ -118,7 +118,7 @@ for s,sg in(('l',1),('r',-1)):
     c,r=eyes[0 if s=='l' else 1];n=26;P=[];UV=[]
     for j in range(3):
         for i in range(n):
-            t=i/(n-1);x=c[0]*sg*-1*0+(c[0]-sg*.0165)+sg*.0455*t;y=c[1]+.0245+.0062*np.sin(np.pi*min(t/.72,1)*.5)*1.-.0085*ss(.60,1.,t);w=.0034*(1-.60*t)*ss(-.12,.18,t)+.0004;P.append([x,y+(j-1)*w,c[2]+.05]);UV.append([t,j/2])
+            t=i/(n-1);x=c[0]*sg*-1*0+(c[0]-sg*.0165)+sg*.0455*t;y=c[1]+.0238+.0060*np.sin(np.pi*min(t/.72,1)*.5)*1.-.0085*ss(.60,1.,t);w=.0040*(1-.62*t)*ss(-.12,.18,t)+.0004;P.append([x,y+(j-1)*w,c[2]+.05]);UV.append([t,j/2])
     # 眉は額の面へ落として貼る
     P=np.array(P);loc,ir,_=head.ray.intersects_location(P,np.tile([0,0,-1.],(len(P),1)),multiple_hits=False);Q=P.copy();Q[ir]=loc;cl,nn,ww,mm=bind(Q);O.add('brow_'+s,cl+nn*.0007,grid(n,3),BROW,N=nn,UV=UV,W=np.pad(ww,((0,0),(0,len(names)-ww.shape[1]))),T=np.tile([sg,.25,0],(len(P),1)),mo=mm)
 for f_ in(['dress.py'] if '--nodress' not in sys.argv else [])+(['hair.py'] if '--nohair' not in sys.argv else []):exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f_)).read(),f_,'exec'))
