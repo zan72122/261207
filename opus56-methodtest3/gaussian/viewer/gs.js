@@ -1,0 +1,214 @@
+// 体積ガウスのスプラッティング描画器（WebGL2・外部ライブラリなし）
+// 1 スプラット = 位置・回転・3軸の標準偏差・光学的厚み τ・両面の色・質感。
+// α = 1 - exp(-τ·g)。τ は「密度ガウスを視線に沿って積分した量」なので、縁から見た薄布は自然に濃くなる。
+'use strict';
+const VS=`#version 300 es
+precision highp float; precision highp int; precision highp usampler2D; precision highp sampler2DArray;
+layout(location=0) in vec2 corner; layout(location=1) in uint aIdx;
+uniform usampler2D T; uniform sampler2DArray ENV;
+uniform mat4 V; uniform vec4 P;            // P = fx,fy(px), near, far
+uniform vec2 VP; uniform vec3 eye; uniform vec3 sunD; uniform vec3 sunC0;
+uniform float time, focusD, aperture, lodScale, pxVar, mirBlur, motion, lodF, mirF;
+flat out vec4 vC; flat out vec2 vT; out vec2 vQ;
+const float PI=3.14159265;
+vec3 e5(uint c){float e=exp2(float(c>>27)-24.);return vec3(float(c&511u),float((c>>9)&511u),float((c>>18)&511u))*e;}
+vec4 quat(uint q){uint m=q>>30; vec3 v=(vec3(float(q&1023u),float((q>>10)&1023u),float((q>>20)&1023u))/1023.*2.-1.)*0.70710678;
+  float w=sqrt(max(0.,1.-dot(v,v))); return m==0u?vec4(w,v):m==1u?vec4(v.x,w,v.yz):m==2u?vec4(v.xy,w,v.z):vec4(v,w);} // (x,y,z,w)
+mat3 rot(vec4 q){float x=q.x,y=q.y,z=q.z,w=q.w;
+  return mat3(1.-2.*(y*y+z*z),2.*(x*y+z*w),2.*(x*z-y*w), 2.*(x*y-z*w),1.-2.*(x*x+z*z),2.*(y*z+x*w), 2.*(x*z+y*w),2.*(y*z-x*w),1.-2.*(x*x+y*y));}
+vec2 oct(vec3 d){d/=abs(d.x)+abs(d.y)+abs(d.z); vec2 p=d.xz; if(d.y<0.)p=(1.-abs(p.yx))*vec2(p.x>=0.?1.:-1.,p.y>=0.?1.:-1.); return p*.5+.5;}
+vec3 env(vec3 d,float r){float l=clamp(r,0.,1.)*4.;float a=floor(l);vec2 u=oct(d)*(126./128.)+1./128.;
+  return mix(textureLod(ENV,vec3(u,a),0.).rgb,textureLod(ENV,vec3(u,min(a+1.,4.)),0.).rgb,l-a);}
+float D_ggx(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
+vec3 sway(vec3 p,uint sw,float tt){uint g=sw>>5; float w=float(sw&31u)/31.; if(g==0u||w==0.)return vec3(0);
+  if(g==1u){float a=tt*.9+p.x*1.7+p.z*1.3; return vec3(sin(a)+.4*sin(a*2.3+1.),.25*sin(a*1.4),cos(a*.8+.5))*w*w*.022;}
+  if(g==2u){float a=tt*1.15+p.y*3.2; return vec3(sin(a)*.8+.35*sin(a*2.1+p.x*9.),0.,cos(a*.83+1.))*w*w*.020;}
+  if(g==3u){float th=atan(p.z,p.x); float a=tt*1.05+p.y*1.6; return vec3(sin(a+th)*.8,.10*sin(a*1.3+th*3.),cos(a*.9+th))*w*w*.022;}
+  if(g==4u){float a=tt*1.5; return vec3(0.,.0022,.0016)*sin(a)*w;}
+  return vec3(0);}
+vec3 sunC;
+void main(){ sunC=sunC0*2.2;
+  uint id=aIdx&0x7fffffffu; bool mir=(aIdx>>31)==1u;
+  ivec2 uv=ivec2(int(id&2047u)*2,int(id>>11));
+  uvec4 a=texelFetch(T,uv,0),b=texelFetch(T,uv+ivec2(1,0),0);
+  vec3 p=uintBitsToFloat(a.xyz); mat3 R=rot(quat(a.w));
+  vec3 s=exp(vec3(float(b.y&255u),float((b.y>>8)&255u),float((b.y>>16)&255u))*(13./255.)-11.5);
+  float tau=exp(float(b.y>>24)*(9.2/255.)-6.0);
+  uint mt=b.z&7u; bool lodf=((b.z>>3)&1u)==1u; float sv=float((b.z>>4)&15u)/15.; float sp=float((b.z>>8)&255u)/255.; float ro=float((b.z>>16)&255u)/255.;
+  if(lodf){float f=mir?lodF*mirF:lodF; if(f<1.){ if(mt==2u){s.yz*=1./f;} else {s.xy*=1./sqrt(f);} }}
+  p+=sway(p,b.z>>24,time)*motion;
+  vec3 ey=eye; if(mir){p.y=-p.y; ey.y=eye.y;}
+  // 鏡像側では「鏡に映した目」から見た色を使う
+  vec3 pw=mir?vec3(p.x,-p.y,p.z):p; vec3 ew=mir?vec3(eye.x,-eye.y,eye.z):eye;
+  vec3 v=normalize(ew-pw);
+  int k=s.x<s.y?(s.x<s.z?0:2):(s.y<s.z?1:2); float smin=min(s.x,min(s.y,s.z)); float smax=max(s.x,max(s.y,s.z));
+  vec3 n=R[2]; // 生成側で 3 番目の軸を法線に固定
+  float nv=dot(n,v); 
+  vec3 cA=e5(b.x),cB=e5(b.w); float side=smoothstep(-.12,.12,nv); vec3 c=mix(cB,cA,side);
+  vec3 nn=nv<0.?-n:n; float anv=abs(nv);
+  // 視線に沿った光学的厚み
+  vec3 l=(transpose(R)*v)/s; float ratio=1./(smin*length(l));
+  float te=tau*min(ratio,8.);
+  if(mt==1u){ // 艶のある面
+    float a2=max(ro*ro,.02); vec3 r=reflect(-v,nn); float F=.04+.96*pow(1.-anv,5.);
+    c+=env(r,ro)*F*sp*1.2;
+    vec3 h=normalize(v+sunD); float nl=max(dot(nn,sunD),0.),nh=max(dot(nn,h),0.); 
+    c+=sunC*sv*sp*min(D_ggx(nh,a2)*.25*F/.04*.04*nl/max(anv,.15)*4.*.25,6.);
+  }else if(mt==2u){ // 毛（長軸が接線＝1番目の軸）
+    vec3 t=R[0]; float tv=dot(t,v),tl=dot(t,sunD); float sh=.10*(ro-.5);
+    float th1=asin(clamp(tv,-1.,1.))+asin(clamp(tl,-1.,1.));
+    float lR=exp(-pow((th1-.07-sh)/.11,2.)), lT=exp(-pow((th1+.09-sh)/.20,2.));
+    float cp=dot(normalize(v-t*tv),normalize(sunD-t*tl)); 
+    float lTT=exp(-pow(th1/.22,2.))*pow(max(-cp,0.),2.5);
+    c+=sunC*sv*sp*(lR*.10*(.45+.55*max(cp,0.))+ (lT*.50+lTT*2.2)*pow(cB,vec3(.8)));
+    vec3 q=normalize(cross(t,cross(v,t))); vec3 rr=normalize(reflect(-v,q)); c+=env(rr,.75)*sp*.035;
+  }else if(mt==3u){ // 濡れた床：反射率ぶんだけ透けて、下の鏡像世界が見える
+    float F=clamp(.050+.95*pow(1.-anv,4.2),0.,.97);
+    float t0=max(F*sp,.004); te=tau*(-log(t0));
+    vec3 r=reflect(-v,nn); vec3 h=normalize(v+sunD); float a2=max(ro*ro,.03);
+    c+=sunC*sv*min(D_ggx(max(dot(nn,h),0.),a2)*.02,3.)*(1.-t0);
+    c+=env(r,max(ro,.5))*F*(1.-sp)*.6;
+  }else if(mt==4u){ // 水滴：球レンズ＝倒立像
+    vec3 r=reflect(-v,nn); float F=.02+.98*pow(1.-anv,5.);
+    vec3 g=refract(-v,nn,1./1.33); g=normalize(mix(g,-nn,.55)); 
+    vec3 h=normalize(v+sunD); float nh=max(dot(nn,h),0.);
+    c=cA*.35+env(g,ro)*(1.-F)*.85+env(r,ro*.5)*F; c+=sunC*sv*min(D_ggx(nh,.10)*.02,5.);
+    vec3 fw=normalize(-sunD); float ca=pow(max(dot(nn,fw),0.),6.); c+=sunC*sv*ca*.35;
+  }else if(mt==5u){ // 板ガラス・水膜
+    vec3 r=reflect(-v,nn); float F=.04+.96*pow(1.-anv,5.);
+    c+=env(r,ro)*F*sp/max(te,.03)*.5; float fs=pow(max(dot(-v,sunD),0.),24.); c+=sunC*sv*fs*.25;
+  }else if(mt==7u){ // 角膜
+    vec3 r=reflect(-v,nn); float F=.03+.97*pow(1.-anv,5.); c+=env(r,.05)*F*sp*1.6;
+    vec3 h=normalize(v+sunD); c+=sunC*sv*sp*min(D_ggx(max(dot(nn,h),0.),.12)*.02,6.);
+  }
+  if(mt==6u){ float g=.72; float cs=dot(-v,sunD); float ph=(1.-g*g)/pow(1.+g*g-2.*g*cs,1.5)*.25+.12; c*=ph; }
+  vec3 pc=(V*vec4(p,1.)).xyz; float z=-pc.z;
+  gl_Position=vec4(0,0,2,1); vC=vec4(0); vT=vec2(0); vQ=vec2(0);
+  if(z<P.z) return;
+  mat3 W=mat3(V); mat3 M=mat3(R[0]*s.x,R[1]*s.y,R[2]*s.z)*lodScale; if(mir)M=mat3(vec3(M[0].x,-M[0].y,M[0].z),vec3(M[1].x,-M[1].y,M[1].z),vec3(M[2].x,-M[2].y,M[2].z));
+  mat3 C=W*M; float iz=1./z; vec2 f=P.xy*iz;
+  // 射影のヤコビアン（カメラは -z を見る）
+  vec3 j0=vec3(f.x,0.,f.x*pc.x*iz), j1=vec3(0.,f.y,f.y*pc.y*iz);
+  vec3 r0=j0*C, r1=j1*C; 
+  float A=dot(r0,r0),B=dot(r0,r1),D=dot(r1,r1); float d0=max(A*D-B*B,1e-7);
+  if(mir){ float h=max(pw.y,0.)*mirBlur; vec3 w0=j0*W,w1=j1*W; vec3 q=vec3(h*.35,h*1.5,h*.35); vec3 q0=w0*q,q1=w1*q; A+=dot(q0,q0);B+=dot(q0,q1);D+=dot(q1,q1);} 
+  float coc=aperture*abs(1./focusD-iz)*P.y; float add=pxVar+coc*coc; A+=add; D+=add;
+  float det=A*D-B*B; float ar=sqrt(d0/det); 
+  // 覆う面積が増えたぶん厚みを薄める（光学的厚みの総量を保存）
+  te*= mt==3u?1.:ar; if(mt!=3u) te=min(te,60.);
+  if(te<.004) return;
+  float tr=.5*(A+D),di=sqrt(max(.25*(A-D)*(A-D)+B*B,0.)); float l1=tr+di,l2=max(tr-di,.02);
+  vec2 e1=abs(B)>1e-6?normalize(vec2(B,l1-A)):(A>=D?vec2(1,0):vec2(0,1)); vec2 e2=vec2(-e1.y,e1.x);
+  float ext=sqrt(2.*log(max(te/.008,1.05))); ext=min(ext,mt==6u?2.8:3.9);
+  float m1=min(sqrt(l1)*ext,1400.),m2=min(sqrt(l2)*ext,1400.);
+  vec2 ctr=vec2(P.x*pc.x*iz,P.y*pc.y*iz); vec2 lim=VP*.5+vec2(m1);
+  if(any(greaterThan(abs(ctr),lim)))return;
+  vec2 o=corner.x*m1*e1+corner.y*m2*e2;
+  gl_Position=vec4((ctr+o)/(VP*.5),0.,1.); vQ=corner*ext; vC=vec4(c,mt==6u?1.:0.); vT=vec2(te,0.);
+}`;
+const FS=`#version 300 es
+precision highp float; flat in vec4 vC; flat in vec2 vT; in vec2 vQ; out vec4 o;
+void main(){float t=vT.x*exp(-.5*dot(vQ,vQ)); if(vC.w>.5){o=vec4(vC.rgb*t,0.);return;} float a=1.-exp(-t); if(a<.004)discard; o=vec4(vC.rgb*a,a);}`;
+const QV=`#version 300 es
+layout(location=0) in vec2 corner; out vec2 u; void main(){u=corner*.5+.5;gl_Position=vec4(corner,0,1);}`;
+const DOWN=`#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D S; uniform vec2 px; uniform float first;
+void main(){vec3 c=vec3(0);float w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=vec2(x,y)-.5;float g=exp(-dot(d,d)*.45);vec3 s=texture(S,u+d*px).rgb; if(first>.5){float l=max(s.r,max(s.g,s.b)); s=min(s,vec3(24.))*smoothstep(.95,2.6,l);} c+=s*g;w+=g;}o=vec4(c/w,1);}`;
+const UP=`#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D S; uniform vec2 px; uniform float k;
+void main(){vec3 c=vec3(0);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){float g=exp(-float(x*x+y*y)*.6);c+=texture(S,u+vec2(x,y)*px*1.2).rgb*g;w+=g;}o=vec4(c/w*k,1);}`;
+const POST=`#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D S,BL; uniform float expo,bloomK,seed,vig; uniform vec2 VP; uniform vec4 bg0;
+vec3 toLab(vec3 c){vec3 l=mat3(.4122214708,.2119034982,.0883024619,.5363325363,.6806995451,.2817188376,.0514459929,.1073969566,.6299787005)*c;l=pow(max(l,0.),vec3(1./3.));
+ return mat3(.2104542553,1.9779984951,.0259040371,.7936177850,-2.4285922050,.7827717662,-.0040720468,.4505937099,-.8086757660)*l;}
+vec3 fromLab(vec3 L){vec3 l=mat3(1.,1.,1.,.3963377774,-.1055613458,-.0894841775,.2158037573,-.0638541728,-1.2914855480)*L;l=l*l*l;
+ return mat3(4.0767416621,-1.2684380046,-.0041960863,-3.3077115913,2.6097574011,-.7034186147,.2309699292,-.3413193965,1.7076147010)*l;}
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
+vec3 gam(vec3 c){return mix(1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));}
+void main(){ vec4 s=texture(S,u); vec3 c=s.rgb; c+=texture(BL,u).rgb*bloomK; c*=expo;
+ float q=length((u-.5)*vec2(1.,.85)); c*=1.-vig*smoothstep(.35,.95,q);
+ // 明るさだけを曲線に通し、彩度は OKLab で面倒を見る（白飛びで色相が転ばない）
+ vec3 L=toLab(c); float C=length(L.yz); 
+ float x=L.x; float t=x*(1.+x*.12)/(1.+x*.255); t=mix(t, t*t*(3.-2.*t), .28);
+ float k=t/max(x,1e-4); L.yz*=mix(1.,k,.75)*1.10; L.x=t;
+ L.x=.055+L.x*.925; // 純黒・純白を作らない
+ float sh=1.-smoothstep(.10,.50,L.x), hi=smoothstep(.72,.98,L.x);
+ L.yz+=sh*vec2(.010,-.022)+hi*vec2(.004,.012);
+ float C2=length(L.yz); vec2 dir=C2>1e-4?L.yz/C2:vec2(.3,-.95); C2=max(C2,.008); L.yz=dir*C2;
+ vec3 r=fromLab(L); for(int i=0;i<5;i++){ if(max(r.r,max(r.g,r.b))>1.||min(r.r,min(r.g,r.b))<0.){L.yz*=.88; r=fromLab(L);} }
+ r=gam(clamp(r,.0004,.985)); r+=(h(gl_FragCoord.xy)-.5)/255.; 
+ ivec3 e=ivec3(r*255.+.5); if(e.r==e.g&&e.g==e.b) r.b+=1.6/255.;
+ o=vec4(r,1);} `;
+
+function makeSorter(){ // ワーカーと主スレッドの両方で使う深度ソート（16bit 計数ソート・視錐台の間引き付き）
+  let pos,rank,mirror,N,counts=new Uint32Array(65536),keys,ids; 
+  return {init(p,r,m){pos=p;rank=r;mirror=m;N=p.length/3;keys=new Uint16Array(N+m.length);ids=new Uint32Array(N+m.length);},
+   sort(V,fx,fy,W,H,near,lod){ // V 列優先
+     const a=V[2],b=V[6],c=V[10],d=V[14],x0=V[0],x1=V[4],x2=V[8],x3=V[12],y0=V[1],y1=V[5],y2=V[9],y3=V[13];
+     const tx=(W*.5/fx)*1.12, ty=(H*.5/fy)*1.12; let n=0; const zmin=near,zmax=60; const lg=65535/Math.log(zmax/zmin);
+     const lr=lod>=1?256:lod*256;
+     const cnt=counts; cnt.fill(0);
+     for(let i=0,j=0;i<N;i++,j+=3){ if(rank[i]>=lr)continue; const x=pos[j],y=pos[j+1],z=pos[j+2];
+       const w=-(a*x+b*y+c*z+d); if(w<zmin)continue; const m=.35+.02*w;
+       const X=x0*x+x1*y+x2*z+x3; if(X>w*tx+m||X<-w*tx-m)continue; const Y=y0*x+y1*y+y2*z+y3; if(Y>w*ty+m||Y<-w*ty-m)continue;
+       const k=w>=zmax?65535:(Math.log(w/zmin)*lg)|0; keys[n]=k;ids[n]=i;cnt[k]++;n++;}
+     for(let q=0;q<mirror.length;q++){const i=mirror[q],j=i*3; if(rank[i]>=lr*.25)continue; const x=pos[j],y=-pos[j+1],z=pos[j+2];
+       const w=-(a*x+b*y+c*z+d); if(w<zmin)continue; const m=.35+.02*w; const X=x0*x+x1*y+x2*z+x3; if(X>w*tx+m||X<-w*tx-m)continue; const Y=y0*x+y1*y+y2*z+y3; if(Y>w*ty+m||Y<-w*ty-m)continue;
+       const k=w>=zmax?65535:(Math.log(w/zmin)*lg)|0; keys[n]=k;ids[n]=(i|0x80000000)>>>0;cnt[k]++;n++;}
+     let acc=0; for(let k=65535;k>=0;k--){const t=cnt[k];cnt[k]=acc;acc+=t;}
+     const out=new Uint32Array(n); for(let i=0;i<n;i++)out[cnt[keys[i]]++]=ids[i]; return out; }};
+}
+class GS{
+  constructor(cv){this.cv=cv; const g=this.g=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+    if(!g)throw new Error('WebGL2 が使えません'); this.hdr=!!g.getExtension('EXT_color_buffer_float')||!!g.getExtension('EXT_color_buffer_half_float');
+    this.pS=this.prog(VS,FS);this.pD=this.prog(QV,DOWN);this.pU=this.prog(QV,UP);this.pP=this.prog(QV,POST);
+    this.vao=g.createVertexArray();g.bindVertexArray(this.vao);const q=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,q);
+    g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+    this.ib=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.ib);g.enableVertexAttribArray(1);g.vertexAttribIPointer(1,1,g.UNSIGNED_INT,0,0);g.vertexAttribDivisor(1,1);
+    this.qv=g.createVertexArray();g.bindVertexArray(this.qv);g.bindBuffer(g.ARRAY_BUFFER,q);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+    this.count=0;this.time=0;this.W=0;this.H=0;
+    this.o={aperture:0,focusD:4,expo:1,bloomK:.5,vig:.25,pxVar:.16,mirBlur:.02,lodScale:1,motion:1,lodF:1,mirF:.25,bg:[.5,.6,.8]};}
+  prog(v,f){const g=this.g,p=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]]){const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);
+      if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(h));g.attachShader(p,h);}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(p));
+    const u={};for(let i=0,n=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i<n;i++){const a=g.getActiveUniform(p,i);u[a.name]=g.getUniformLocation(p,a.name);}return{p,u};}
+  setData(d){const g=this.g;this.d=d;this.tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.tex);const rows=Math.ceil(d.n/2048);
+    g.texStorage2D(g.TEXTURE_2D,1,g.RGBA32UI,4096,rows);const full=Math.floor(d.n/2048);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4096,rows,g.RGBA_INTEGER,g.UNSIGNED_INT,d.tex);
+    for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.NEAREST],[g.TEXTURE_MAG_FILTER,g.NEAREST]])g.texParameteri(g.TEXTURE_2D,a,b);
+    this.env=g.createTexture();g.bindTexture(g.TEXTURE_2D_ARRAY,this.env);g.texImage3D(g.TEXTURE_2D_ARRAY,0,g.RGB9_E5,128,128,5,0,g.RGB,g.UNSIGNED_INT_5_9_9_9_REV,d.env);
+    for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D_ARRAY,a,b);
+    this.sunD=d.sunD;this.sunC=d.sunC;}
+  setOrder(ix){const g=this.g;g.bindBuffer(g.ARRAY_BUFFER,this.ib);g.bufferData(g.ARRAY_BUFFER,ix,g.DYNAMIC_DRAW);this.count=ix.length;}
+  rt(w,h,hdr){const g=this.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
+    if(hdr)g.texImage2D(g.TEXTURE_2D,0,g.RGBA16F,w,h,0,g.RGBA,g.HALF_FLOAT,null);else g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);
+    for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);
+    const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);return{t,f,w,h};}
+  resize(w,h){if(w===this.W&&h===this.H)return;const g=this.g;for(const r of this.rts||[]){g.deleteTexture(r.t);g.deleteFramebuffer(r.f);}
+    this.W=w;this.H=h;this.cv.width=w;this.cv.height=h;this.main=this.rt(w,h,this.hdr);this.bl=[];let a=w,b=h;for(let i=0;i<6;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);this.bl.push(this.rt(a,b,this.hdr));}this.rts=[this.main,...this.bl];}
+  render(cam){const g=this.g,o=this.o,{W,H}=this;
+    g.bindFramebuffer(g.FRAMEBUFFER,this.main.f);g.viewport(0,0,W,H);g.disable(g.DEPTH_TEST);g.clearColor(o.bg[0],o.bg[1],o.bg[2],1);g.clear(g.COLOR_BUFFER_BIT);
+    g.useProgram(this.pS.p);const u=this.pS.u;g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.tex);g.uniform1i(u.T,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D_ARRAY,this.env);g.uniform1i(u.ENV,1);
+    g.uniformMatrix4fv(u.V,false,cam.V);g.uniform4f(u.P,cam.fx,cam.fy,.08,100);g.uniform2f(u.VP,W,H);g.uniform3fv(u.eye,cam.eye);g.uniform3fv(u.sunD,this.sunD);g.uniform3fv(u.sunC0,this.sunC);
+    g.uniform1f(u.time,this.time);for(const k of['focusD','aperture','lodScale','pxVar','mirBlur','motion','lodF','mirF'])g.uniform1f(u[k],o[k]);
+    g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.bindVertexArray(this.vao);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,this.count);g.disable(g.BLEND);
+    g.bindVertexArray(this.qv);g.activeTexture(g.TEXTURE0);let src=this.main;
+    g.useProgram(this.pD.p);this.bl.forEach((r,i)=>{g.bindFramebuffer(g.FRAMEBUFFER,r.f);g.viewport(0,0,r.w,r.h);g.bindTexture(g.TEXTURE_2D,src.t);g.uniform1i(this.pD.u.S,0);g.uniform2f(this.pD.u.px,1/src.w,1/src.h);g.uniform1f(this.pD.u.first,i?0:1);g.drawArrays(g.TRIANGLE_STRIP,0,4);src=r;});
+    g.useProgram(this.pU.p);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);for(let i=this.bl.length-1;i>0;i--){const r=this.bl[i-1],s=this.bl[i];g.bindFramebuffer(g.FRAMEBUFFER,r.f);g.viewport(0,0,r.w,r.h);g.bindTexture(g.TEXTURE_2D,s.t);g.uniform1i(this.pU.u.S,0);g.uniform2f(this.pU.u.px,1/s.w,1/s.h);g.uniform1f(this.pU.u.k,.72);g.drawArrays(g.TRIANGLE_STRIP,0,4);}g.disable(g.BLEND);
+    g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,H);g.useProgram(this.pP.p);const q=this.pP.u;g.bindTexture(g.TEXTURE_2D,this.main.t);g.uniform1i(q.S,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.bl[0].t);g.uniform1i(q.BL,1);
+    g.uniform1f(q.expo,o.expo);g.uniform1f(q.bloomK,o.bloomK*.22);g.uniform1f(q.seed,(this.time*7)%10);g.uniform1f(q.vig,o.vig);g.drawArrays(g.TRIANGLE_STRIP,0,4);}
+}
+// 詰めたファイル（.gsp）を GPU 用の並びへ戻す
+function decodeGSP(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31505347)throw new Error('GSP の印がありません');
+  const n=dv.getUint32(4,true),nc=dv.getUint32(8,true);const f=(o)=>dv.getFloat32(o,true);const sunD=[f(16),f(20),f(24)],sunC=[f(28),f(32),f(36)];let o=64;
+  const env=new Uint32Array(buf.slice(o,o+128*128*5*4));o+=128*128*5*4;const box=new Float32Array(buf.slice(o,o+nc*24));o+=nc*24;
+  const u8=(k)=>{const r=new Uint8Array(buf,o,k);o+=k;return r;};
+  // 位置は 16bit を上位・下位バイトに分けて格納（圧縮が効く）
+  const ph=[u8(n),u8(n),u8(n)],pl=[u8(n),u8(n),u8(n)],q=[u8(n),u8(n),u8(n),u8(n)],sc=[u8(n),u8(n),u8(n),u8(n)],cA=[u8(n),u8(n),u8(n),u8(n)],cB=[u8(n),u8(n),u8(n),u8(n)],m=[u8(n),u8(n),u8(n),u8(n)],rk=u8(n);
+  const rows=Math.ceil(n/2048),tex=new Uint32Array(rows*4096*4),tf=new Float32Array(tex.buffer),pos=new Float32Array(n*3),rank=new Uint8Array(n);let mir=0;for(let i=0;i<n;i++)if((rk[i]&1)&&(rk[i]&254)<64)mir++;
+  const mirror=new Uint32Array(mir);let mk=0;
+  for(let i=0,t=0;i<n;i++,t+=8){const c=(i>>8)*6;for(let a=0;a<3;a++){const v=box[c+a]+((ph[a][i]<<8|pl[a][i])/65535)*box[c+3+a];tf[t+a]=v;pos[i*3+a]=v;}
+    tex[t+3]=(q[0][i]|q[1][i]<<8|q[2][i]<<16|q[3][i]<<24)>>>0;tex[t+4]=(cA[0][i]|cA[1][i]<<8|cA[2][i]<<16|cA[3][i]<<24)>>>0;tex[t+5]=(sc[0][i]|sc[1][i]<<8|sc[2][i]<<16|sc[3][i]<<24)>>>0;
+    tex[t+6]=(m[0][i]|m[1][i]<<8|m[2][i]<<16|m[3][i]<<24)>>>0;tex[t+7]=(cB[0][i]|cB[1][i]<<8|cB[2][i]<<16|cB[3][i]<<24)>>>0;rank[i]=rk[i]&254;if((rk[i]&1)&&(rk[i]&254)<64)mirror[mk++]=i;}
+  return{n,tex,pos,rank,mirror,env,sunD,sunC};}
+function lookAt(e,t,fovy,W,H){const s=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],nz=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const z=nz(s(e,t)),x=nz(cr([0,1,0],z)),y=cr(z,x);const f=H*.5/Math.tan(fovy*Math.PI/360);
+  return{V:new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dt(x,e),-dt(y,e),-dt(z,e),1]),eye:e,fx:f,fy:f,dist:Math.hypot(...s(e,t))};}

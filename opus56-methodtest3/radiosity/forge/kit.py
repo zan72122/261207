@@ -144,15 +144,13 @@ class Scene:
             out.append(rec)
         f.close(); open(d + '/scene.txt', 'w').write('\n'.join(t) + '\n'); import pickle; pickle.dump(dict(meshes=out, light=s.light, atlas=atlas), open(d + '/scene.pkl', 'wb'), 4); return out
 def pack(rects, W):
-    """棚積み。高い順に、入る棚のうち無駄の少ない所へ"""
+    """棚積み。高い順に、入る棚のうち無駄の少ない所へ。区画は偶数の位置に置き、2 目盛りのすき間を空ける（半分の細かさの地図でも隣と混ざらない）"""
     for g in rects: g.rot = g.h > g.w
-    dim = lambda g: (g.h, g.w) if g.rot else (g.w, g.h)
-    shelves = []; y = 0; G = 1
+    ev = lambda x: (x + 1) // 2 * 2 + 2; dim = lambda g: (ev(g.h), ev(g.w)) if g.rot else (ev(g.w), ev(g.h)); shelves = []; y = 0
     for g in sorted(rects, key=lambda g: (-dim(g)[1], -dim(g)[0])):
         w, h = dim(g); best = None
         for s in shelves:
             if s[1] >= h and s[2] + w <= W and (best is None or s[1] < best[1]): best = s
-        if best is None or best[1] > h * 1.6 + 2:
-            n = [y, h, 0]; y += h + G; shelves.append(n); best = n
-        g.x, g.y = best[2], best[0]; best[2] += w + G
+        if best is None or best[1] > h * 1.6 + 2: n = [y, h, 0]; y += h; shelves.append(n); best = n
+        g.x, g.y = best[2], best[0]; best[2] += w
     return y
