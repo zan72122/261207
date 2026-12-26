@@ -16,14 +16,14 @@ void deform(inout vec3 p,inout vec3 n,inout vec3 t,float w0,float w1,int det){
   if(u_rig<=3){ vec3 d=p-u_chest; float g=exp(-dot(d,d)/(.13*.13)); float b=.5+.5*sin(u_time*1.35); p+=(u_figz*.0036+vec3(0,.0022,0))*b*g; }
   if(u_rig==2){ p=u_eyeC+u_gaze*(p-u_eyeC); n=u_gaze*n; }
   if(u_rig==1){
-    if(w1>.004&&det!=3){ bool L=dot(p-u_head,u_hx)>0.; vec3 c=L?u_eyeL:u_eyeR; vec3 ax=L?u_lidLx:u_lidRx; mat3 R=rotAxis(ax,u_blink*w1); p=c+R*(p-c); n=R*n; }
+    if(w1>.004&&det!=3){ bool L=dot(p-u_head,u_hx)>0.; vec3 c=L?u_eyeL:u_eyeR; vec3 ax=L?u_lidLx:u_lidRx; mat3 R=rotAxis(ax,u_blink*w1); p=c+R*(p-c); n=normalize(mix(R*n,normalize(p-c),smoothstep(.10,.75,u_blink)*smoothstep(.05,.5,w1)*(det==1?.92:0.))); }
     if(det==3){ float f=(1.-w0)*smoothstep(1.36,1.0,p.y); vec3 o=vec3(sin(u_time*1.1+p.y*5.+p.x*7.),0.,cos(u_time*.9+p.y*4.+p.x*5.)); p+=o*.0050*f; } }
   if(u_rig==1||u_rig==2){ float w=u_rig==2?1.:w0; vec3 q=u_neck+u_headR*(p-u_neck); p=mix(p,q,w); n=normalize(mix(n,u_headR*n,w)); t=mix(t,u_headR*t,w); }
 }
 `;
 export const VS = COMMON + DEFORM + `
 layout(location=0) in vec4 a_p; layout(location=1) in vec2 a_n; layout(location=2) in vec4 a_c; layout(location=3) in vec4 a_m; layout(location=4) in vec4 a_g; layout(location=5) in vec2 a_t; layout(location=6) in vec2 a_d; layout(location=7) in float a_th;
-uniform mat4 u_vp; uniform vec2 u_jit; out vec3 v_p,v_n,v_t,v_o; out vec4 v_c,v_m; out vec3 v_g; out vec4 v_x; flat out int v_det; flat out float v_id;
+uniform mat4 u_vp; uniform vec2 u_jit; out vec3 v_p,v_o; centroid out vec3 v_n,v_t; centroid out vec4 v_c,v_m; centroid out vec3 v_g; centroid out vec4 v_x; flat out int v_det; flat out float v_id;
 void main(){ vec3 p=u_lo+a_p.xyz*u_ext; vec3 n=octd(a_n); vec3 t=dot(a_t,a_t)>1e-4?octd(a_t):vec3(0); int det=int(a_d.x+.5); float w0=a_p.w,w1=a_d.y/255.; v_o=p; if(u_live>.5){w0=0.;w1=0.;} deform(p,n,t,w0,w1,det);
  v_p=p;v_n=n;v_t=t; v_c=vec4(pow((a_c.rgb+.055)/1.055,vec3(2.4)),a_c.a); v_m=a_m; float m=a_g.a*a_g.a*6.; v_g=a_g.rgb*a_g.rgb*m; v_x=vec4(a_th,w0,w1,0.); v_det=det; v_id=a_m.z; gl_Position=u_vp*vec4(p,1.); gl_Position.xy+=u_jit*gl_Position.w; }`;
 export const VSH = COMMON + DEFORM + `
@@ -39,7 +39,7 @@ vec3 sky(vec3 d,float disk){ vec3 s=k_sundir; float az=(d.x*s.x+d.z*s.z)/max(len
 export const VSKY = COMMON + `out vec3 v_d; uniform mat4 u_ivp; void main(){ vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.; vec4 a=u_ivp*vec4(q,1.,1.),b=u_ivp*vec4(q,-1.,1.); v_d=a.xyz/a.w-b.xyz/b.w; gl_Position=vec4(q,.99999,1.); }`;
 export const FSKY = COMMON + SKY + `in vec3 v_d; out vec4 o; uniform float u_disk; void main(){ o=vec4(sky(normalize(v_d),u_disk),1.); }`;
 export const FS = COMMON + SKY + `
-in vec3 v_p,v_n,v_t,v_o; in vec4 v_c,v_m; in vec3 v_g; in vec4 v_x; flat in int v_det; flat in float v_id; out vec4 o;
+in vec3 v_p,v_o; centroid in vec3 v_n,v_t; centroid in vec4 v_c,v_m; centroid in vec3 v_g; centroid in vec4 v_x; flat in int v_det; flat in float v_id; out vec4 o;
 uniform vec3 u_eye; uniform float u_time; uniform samplerCube u_env; uniform float u_envOn; uniform sampler2DShadow u_sh0,u_sh1; uniform highp sampler2D u_sd0; uniform mat4 u_sm0,u_sm1; uniform vec4 u_shp; // 影の幅
 uniform vec3 u_lamps[15]; uniform vec3 u_lampc; uniform vec3 u_cont; uniform vec4 u_land[15]; uniform vec3 u_eyeW,u_gazeW; uniform vec2 u_eyeS; uniform float u_seed; uniform float u_clip; uniform vec3 u_wire;
 float h31(vec3 p){ uvec3 q=uvec3(ivec3(p)); uint h=q.x*0x8da6b343u^q.y*0xd8163841u^q.z*0xcb1ab31fu; h=(h^(h>>15))*0x2c1b3c6du; h=(h^(h>>12))*0x297a2d39u; h^=h>>15; return float(h&0xffffffu)/16777216.; }
@@ -47,12 +47,13 @@ float ns(vec3 p){ vec3 i=floor(p),f=p-i; f=f*f*f*(f*(f*6.-15.)+10.); return mix(
 vec3 ngrad(vec3 p){ const float e=.35; float a=ns(p+vec3(e,-e,-e)),b=ns(p+vec3(-e,-e,e)),c=ns(p+vec3(-e,e,-e)),d=ns(p+e); return vec3(a-b-c+d,-a-b+c+d,-a+b-c+d)/(4.*e); }
 const vec2 PD[16]=vec2[](vec2(-.94201624,-.39906216),vec2(.94558609,-.76890725),vec2(-.094184101,-.92938870),vec2(.34495938,.29387760),vec2(-.91588581,.45771432),vec2(-.81544232,-.87912464),vec2(-.38277543,.27676845),vec2(.97484398,.75648379),vec2(.44323325,-.97511554),vec2(.53742981,-.47373420),vec2(-.26496911,-.41893023),vec2(.79197514,.19090188),vec2(-.24188840,.99706507),vec2(-.81409955,.91437590),vec2(.19984126,.78641367),vec2(.14383161,-.14100790));
 float shadow(vec3 p,vec3 n){ float nd=max(dot(n,k_sundir),0.); float rot=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy+u_seed*17.,vec2(.06711056,.00583715)))); mat2 R=mat2(cos(rot),sin(rot),-sin(rot),cos(rot));
- vec4 q=u_sm0*vec4(p+n*.0045*(1.2-nd),1.); vec3 c=q.xyz*.5+.5; if(all(greaterThan(c,vec3(.004)))&&all(lessThan(c,vec3(.996)))){ float bz=0.,bn=0.; for(int i=0;i<8;i++){ float z=textureLod(u_sd0,c.xy+R*PD[i*2]*u_shp.x*9.,0.).r; if(z<c.z-.0006){bz+=z;bn++;} } if(bn<.5)return 1.; float w=clamp((c.z-bz/bn)*u_shp.z,1.2,14.)*u_shp.x; float s=0.; for(int i=0;i<16;i++)s+=texture(u_sh0,vec3(c.xy+R*PD[i]*w,c.z-.00035)); return s/16.; }
+ vec4 q=u_sm0*vec4(p+n*.0045*(1.2-nd),1.); vec3 c=q.xyz*.5+.5; if(all(greaterThan(c,vec3(.004)))&&all(lessThan(c,vec3(.996)))){ float bz=0.,bn=0.; for(int i=0;i<8;i++){ float z=textureLod(u_sd0,c.xy+R*PD[i*2]*u_shp.x*9.,0.).r; if(z<c.z-.0006){bz+=z;bn++;} } if(bn<.5){ float s=0.; for(int i=0;i<4;i++)s+=texture(u_sh0,vec3(c.xy+R*PD[i*4+3]*u_shp.x*1.4,c.z-.0006)); return s/4.; } float w=clamp((c.z-bz/bn)*u_shp.z,1.2,14.)*u_shp.x; float s=0.; for(int i=0;i<16;i++)s+=texture(u_sh0,vec3(c.xy+R*PD[i]*w,c.z-.00035)); return s/16.; }
  q=u_sm1*vec4(p+n*.02,1.); c=q.xyz*.5+.5; if(any(lessThan(c,vec3(0)))||any(greaterThan(c,vec3(1))))return 1.; float s=0.; for(int i=0;i<12;i++)s+=texture(u_sh1,vec3(c.xy+R*PD[i]*u_shp.y*2.2,c.z-.0012)); return s/12.; }
 float D(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);} float Vs(float nl,float nv,float a){float k=a*.5+.0001;return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
-vec3 envl(vec3 r,float rough){ if(u_envOn<.5)return sky(r,0.); return textureLod(u_env,r,rough*(1.7-.7*rough)*7.).rgb; }
+float g_lod=1.; // 画面の1画素が反射で覆う広さに見合う段（1段目＝512で撮った写しを半分にならしたもの）
+vec3 envl(vec3 r,float rough){ if(u_envOn<.5)return sky(r,0.); return textureLod(u_env,r,max(g_lod,1.+rough*(1.7-.7*rough)*7.)).rgb; }
 void main(){
- if(u_clip>.5){} vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 V=normalize(u_eye-v_p); float dist=length(u_eye-v_p); vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a); float rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; vec3 hc=vec3(0); if(v_det==3){ hc=vec3(v_m.y,v_id,v_m.w); metal=0.;sss=0.;sheen=0.; } vec3 p=v_o; float px=max(length(dFdx(p)),length(dFdy(p))); int det=v_det; vec3 F0=mix(vec3(.04),col,metal); vec3 T=dot(v_t,v_t)>.05?normalize(v_t):vec3(0);
+ if(u_clip>.5){} vec3 N=normalize(v_n); { vec3 dn=max(abs(dFdx(N)),abs(dFdy(N))); g_lod=clamp(log2(length(dn)*2.*326.+1e-4),1.,6.); } if(!gl_FrontFacing)N=-N; vec3 V=normalize(u_eye-v_p); float dist=length(u_eye-v_p); vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a); float rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; vec3 hc=vec3(0); if(v_det==3){ hc=vec3(v_m.y,v_id,v_m.w); metal=0.;sss=0.;sheen=0.; } vec3 p=v_o; float px=max(length(dFdx(p)),length(dFdy(p))); int det=v_det; vec3 F0=mix(vec3(.04),col,metal); vec3 T=dot(v_t,v_t)>.05?normalize(v_t):vec3(0);
  if(u_wire.x>.5){ vec3 g=normalize(cross(dFdx(v_p),dFdy(v_p))); if(dot(g,V)<0.)g=-g; N=g; }
  vec3 G=max(v_g,vec3(0)); float emis=0.;
  #define FADE(f) sat(1.35-px*(f)*1.4)
