@@ -33,7 +33,7 @@ const mix=(a,b,k)=>a+(b-a)*k;
 let seed=7821;
 const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 world.background=new T.Color(0xffedc9);
-world.fog=new T.FogExp2(0xffefd6,.012);
+world.fog=new T.FogExp2(0xffefd6,.0086);
 
 function put(parent,object,x,y,z){
   object.position.set(x,y,z);
@@ -113,11 +113,14 @@ softbox(-5,4,1,3,5,3.1);
 softbox(1,3,-5,7,2,3);
 softbox(5,1,4,3,6,1.7);
 const pm=new T.PMREMGenerator(renderer);
-world.environment=pm.fromScene(studio,.04).texture;
+const probe=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType});
+new T.CubeCamera(.2,20,probe).update(renderer,studio);
+world.environment=pm.fromCubemap(probe.texture).texture;
+probe.dispose();
 pm.dispose();
 
 // A single run. Each base is a hinge in the tangent frame of its own surface.
-const COUNT=217, PITCH=1, W=.79, H=1.46, D=.28, R=9/PI, DECK=4.2;
+const COUNT=217, PITCH=1, W=.79, H=1.42, D=.26, R=9/PI, DECK=4.2;
 const back=2-4*R, slope=Math.atan(DECK/12), nodes=[];
 function node(x,y,z,yaw,grade=0){
   const frame=Q().setFromAxisAngle(Y,yaw).multiply(Q().setFromAxisAngle(X,-grade));
@@ -166,7 +169,7 @@ resin.onBeforeCompile=s=>{
       return v;
     }
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec2 uvp=vec2(pos.x*sign(face.z),abs(pos.y)-.365);
+    vec2 uvp=vec2(pos.x*sign(face.z),abs(pos.y)-.355);
     float n=floor((pos.y>0.?numbers.x:numbers.y)+.5);
     float u=dots(uvp,n);
     float aa=clamp(fwidth(u)*.72,.002,.052);
@@ -202,6 +205,7 @@ function tilt(i){
   const t=nodes[i], ang=t.angle;
   const q=Q().copy(t.frame).multiply(Q().setFromAxisAngle(X,ang));
   const p=V(0,H/2,-D/2).applyQuaternion(q).add(t.base).addScaledVector(t.forward,D/2);
+  if(i===45)p.y+=D/2*Math.tan(slope)*smooth(ang/.38);
   place(i,p,q);
 }
 for(let i=0;i<COUNT;i++){
@@ -226,16 +230,22 @@ function shade(x,z,radius,weight){
   }
 }
 function stamp(pos,side,weight){
-  for(let j=-1;j<=1;j++)shade(pos.x+side.x*.29*j,pos.z+side.z*.29*j,.48,.48*weight);
+  for(let j=-1;j<=1;j++)shade(pos.x+side.x*.29*j,pos.z+side.z*.29*j,.53,.62*weight);
 }
 function contacts(){
   field.fill(255);
+  shade(bellBase.position.x,end.z,2,.93);
+  for(const x of [-15.5,15.5,8])shade(x,-8.04,1.2,.7);
+  for(let i=-5;i<3;i++)shade(12.16-i*.6,-1.21+i*.8,1.77,.66);
   for(const t of nodes){
     if(t.status==='lifted'||t.status==='beside')continue;
     stamp(t.base,t.right,1);
     if(t.angle>1.05)stamp(t.base.clone().addScaledVector(t.forward,.83),t.right,.62);
   }
-  if(state.removed!==null&&lift.height<1)stamp(lift.foot,lift.axis,1-lift.height);
+  if(state.removed!==null&&lift.height<1){
+    stamp(lift.foot,lift.axis,1-lift.height);
+    if(state.dragged)shade(lift.foot.x,lift.foot.z,.95,.65*(1-lift.height));
+  }
   occlusion.needsUpdate=true;
 }
 const oak=new T.MeshStandardMaterial({color:0xffffff,roughness:.53});
@@ -258,11 +268,21 @@ oak.onBeforeCompile=s=>{
     vec2 p=wp.xz+wp.y*vec2(.125,1.);
     float k=noise2(p*vec2(.25,1.8));
     float grain=noise2(vec2(p.x*.55,p.y*33.+k*4.));
+    float growth=sin(77.*p.y+13.*k+2.*grain)*.018;
     float thin=noise2(vec2(p.x*2.,p.y*151.+grain*4.));
-    diffuseColor.rgb*=.78+.23*grain+.13*thin+.10*k;
+    diffuseColor.rgb*=.75+.26*grain+.15*thin+.10*k+growth;
   `).replace('#include <opaque_fragment>',`
     float ao=texture2D(aoField,clamp((wp.xz+vec2(32.,48.))/64.,.001,.999)).r;
-    if(wp.y<.01 && wp.z<-6.7)ao=1.;
+    if(wp.y<.01 && wp.z<-8.5)ao=1.;
+    if(wp.y<.01){
+      float dark=smoothstep(-14.,-7.,wp.z);
+      outgoingLight*=.63+.37*dark;
+    }
+    vec2 roomUV=vec2(wp.x-wp.y*.6667,wp.z-wp.y*.4074);
+    float bands=abs(fract((roomUV.x+roomUV.y*.67+1.)/13.)-.5)*13.;
+    float rail=abs(fract((roomUV.y-roomUV.x*.54-1.9)/14.)-.5)*14.;
+    float pane=smoothstep(.24,1.18,bands)*smoothstep(.27,1.64,rail);
+    outgoingLight*=mix(vec3(.59,.64,.74),vec3(1.10,1.04,.94),pane);
     outgoingLight*=mix(vec3(.095,.068,.121),vec3(1.),ao);
     #include <opaque_fragment>`);
 };
@@ -309,9 +329,178 @@ for(const side of [-1,1]){
 box(room,0,9,-45,76,20,.5,0x91bbb5);
 for(const sign of [-1,1])box(room,sign*29,9,-10,.5,20,72,0xa8cfc3);
 
+// Painted skirting, picture rails and a high window around the work table.
+const pine=0xf4c780, mint=0x63c8b4, marine=0x164866, cherry=0xd93723;
+function panelling(x,z,w,rot){
+  const wall=group(room,x,0,z);
+  wall.rotation.y=rot;
+  box(wall,0,3,0,w,6,.26,0x397d7e);
+  for(let i=-w/2;i<w/2;i+=3)box(wall,i,3,.16,.11,5.9,.14,0x488889);
+  for(const [h,d,c] of [[.42,.6,marine],[5.58,.24,0x499594],[6,.48,cream],[6.25,.18,pine]])
+    box(wall,0,h,.21,w,d,.4,c,.055);
+}
+panelling(0,-44.56,58,0);
+panelling(-28.55,-13,64,PI/2);
+panelling(28.55,-13,64,-PI/2);
+box(room,0,9,18.6,58,20,.5,0x94c4be);
+panelling(0,18.25,58,PI);
+const glass=new T.MeshStandardMaterial({color:0xffefce,emissive:0xfff2d2,emissiveIntensity:2});
+for(let x=-12;x<=12;x+=12){
+  box(room,x,12,-44.4,11.6,10,.52,glass);
+  for(const dx of [-5.75,0,5.75])box(room,x+dx,12,-43.94,.39,10,.46,cream,.06);
+  for(const y of [7.1,12,17])box(room,x,y,-43.94,12,.39,.42,cream,.055);
+}
+board(room,0,6.9,-43.7,36.8,.33,1.86,pine,.1);
+
+// A wooden locomotive with brass hubs and a little coal tender.
+const train=group(room,12.16,0,-1.21);
+train.rotation.y=-.64;
+const navy=0x124565;
+function pair(z,r){
+  for(const side of [-1,1]){
+    const axle=group(train,side*.92,r,z);
+    axle.rotation.z=-side*PI/2;
+    cyl(axle,0,0,0,r,.24,navy);
+    cyl(axle,0,.14,0,r*.82,.08,red);
+    cyl(axle,0,.21,0,r*.29,.15,gold);
+    ring(axle,0,.19,0,r*.65,.029,pine).rotation.x=PI/2;
+  }
+}
+pair(1.32,.48);pair(.27,.48);pair(-1.11,.73);
+box(train,0,.81,0,1.87,.46,4.67,cherry,.095);
+box(train,0,1.04,0,1.87,.11,4.62,pine,.05);
+cyl(train,0,1.64,.66,.72,2.66,sea).rotation.x=PI/2;
+for(const z of [.14,1.74,2.01])cyl(train,0,1.64,z,.74,.105,gold).rotation.x=PI/2;
+cyl(train,0,1.64,2.1,.58,.16,marine).rotation.x=PI/2;
+sphere(train,0,1.64,2.19,.3,.14,.3,gold).rotation.x=PI/2;
+cyl(train,0,2.52,1.41,.38,.69,marine,.27);
+cyl(train,0,2.89,1.41,.45,.18,cherry);
+cyl(train,0,2.99,1.41,.31,.04,ink);
+sphere(train,0,2.39,.33,.28,.37,.28,gold);
+box(train,0,1.45,-1.32,1.8,.85,1.79,cherry,.07);
+for(const side of [-1,1])for(const z of [-2.02,-.62])
+  box(train,.76*side,2.23,z,.24,1.3,.25,cherry,.04);
+box(train,0,2.83,-1.34,2.14,.21,2.15,pine,.08);
+box(train,0,2.99,-1.34,2.21,.24,2.22,marine,.1);
+box(train,0,.58,-2.66,.35,.24,1.32,gold);
+pair(-3.6,.46);pair(-5.34,.46);
+box(train,0,.77,-4.44,1.96,.37,2.94,navy,.1);
+for(let i=0;i<3;i++){
+  const hue=[pine,cream,0xfbab29][i];
+  for(const dx of [-.88,.88])box(train,dx,1.05+.22*i,-4.44,.19,.2,2.94,hue,.036);
+  for(const dz of [-3.1,-5.78])box(train,0,1.05+.22*i,dz,1.64,.2,.2,hue,.036);
+}
+for(let i=0;i<3;i++)sphere(train,(i%2-.5)*.59,1.58,-3.67-i*.73,.54,.54,.54,[red,mint,sea][i]);
+
+// A stack of nursery blocks and a woven round play mat at the edge of the room.
+const blocks=group(room,-12.6,0,-6.6);
+blocks.rotation.y=.29;
+function block(x,y,z,c){
+  box(blocks,x,y+.83,z,1.65,1.65,1.65,c,.095);
+  for(const side of [-1,1]){
+    cyl(blocks,x+side*.835,y+.83,z,.47,.035,pine).rotation.z=PI/2;
+    cyl(blocks,x,y+.83,z+side*.835,.47,.035,cream).rotation.x=PI/2;
+  }
+}
+block(-.87,0,0,sea);
+block(.87,0,0,cherry);
+block(0,1.65,0,0xffaf1c);
+cyl(blocks,0,3.96,0,0,1.4,red,1.15,4).rotation.y=PI/4;
+cyl(blocks,0,.58,2.28,.82,1.16,honey);
+sphere(blocks,0,1.9,2.28,.73,.73,.73,mint);
+const rug=group(room,-17,0,-3.1);
+cyl(rug,0,.033,0,7.42,.064,0x397779,7.44,80);
+for(const [radius,band,c] of [[7.36,.084,sea],[7,.10,pine],[6.73,.04,cream],[5,.11,0x408888],[3.9,.1,pine],[3.59,.06,cream]])
+  ring(rug,0,.066,0,radius,band,c).rotation.x=PI/2;
+for(let i=0;i<48;i++){
+  const a=i*TAU/48;
+  box(rug,6.29*sin(a),.073,6.29*cos(a),.36,.028,.096,cream).rotation.y=a;
+}
+function plant(x,y,z,s){
+  const pot=group(room,x,y,z);
+  pot.scale.setScalar(s);
+  cyl(pot,0,1.27,0,1.51,2.54,0xc25432,1.13);
+  cyl(pot,0,2.27,0,1.6,.49,0xe37c4c);
+  cyl(pot,0,2.53,0,1.39,.09,0x5b3022);
+  for(let i=0;i<15;i++){
+    const leaf=group(pot,0,2.5,0);
+    leaf.rotation.y=i*2.4;
+    const g=group(leaf);
+    g.rotation.x=.15+.97*(i/14);
+    const h=2.5+random()*1.94;
+    sphere(g,0,h*.6,0,.63,h*.59,.20,[0x398969,0x82ae52,0x468a4f,0x0a6959][i%4]);
+    sphere(g,0,h*.53,-.176,.023,.44*h,.031,0xc1d47b);
+  }
+}
+plant(21,0,-13,1.63);
+plant(-22,0,-29,1.8);
+plant(21,0,-35,1.7);
+
+plant(-15,DECK,-40.24,.69);
+plant(14.81,DECK,-40.39,.78);
+
+// A few pencils and a pile of clothbound books beyond the last turn.
+function books(x,z,rotation){
+  const stack=group(room,x,0,z);
+  stack.rotation.y=rotation;
+  for(let i=0;i<5;i++){
+    const b=group(stack,0,i*1.05,0);
+    b.rotation.y=.21*sin(i*4);
+    const col=[marine,cherry,0xf3af24,sea,marine][i];
+    box(b,0,.52,0,5.3,.85,7.52,cream,.06);
+    box(b,-2.62,.52,0,.43,1,7.77,col,.19);
+    for(const h of [.065,.985])box(b,0,h,0,5.61,.13,7.77,col,.045);
+    for(const dz of [-2.66,2.66])box(b,-2.84,.52,dz,.03,.7,.16,gold);
+  }
+}
+books(19.96,-3.68,-.31);
+books(-21.3,-16.1,.13);
+const pencils=group(room,-15.03,DECK,-15.18);
+cyl(pencils,0,1.41,0,1.09,2.82,sea,.92);
+cyl(pencils,0,2.79,0,1.1,.14,gold);
+cyl(pencils,0,2.87,0,.99,.04,ink);
+for(let i=0;i<7;i++){
+  const a=i*TAU/7, l=4.62+.8*cos(i*11);
+  const pivot=group(pencils,0,0,0);
+  pivot.rotation.y=a;
+  const pen=group(pivot);
+  pen.rotation.z=.214+.05*sin(i);
+  cyl(pen,0,l/2,0,.18,l,colors[i],.18,6);
+  cyl(pen,0,l+.21,0,.053,.45,pine,.18,6);
+  cyl(pen,0,l+.47,0,0,.15,colors[i],.065,6);
+}
+
+// Batch static geometry by material. The hinge meshes and the bell remain independent.
+function bake(root){
+  const sets=new Map();
+  root.updateMatrixWorld(true);
+  root.traverse(m=>{
+    if(!m.isMesh)return;
+    if(!sets.has(m.material))sets.set(m.material,[]);
+    sets.get(m.material).push(m);
+  });
+  root.clear();
+  for(const [material,parts] of sets){
+    const pos=[],normal=[],idx=[];
+    for(const m of parts){
+      const g=m.geometry.clone().applyMatrix4(m.matrixWorld), start=pos.length/3;
+      pos.push(...g.attributes.position.array);
+      normal.push(...g.attributes.normal.array);
+      for(const n of g.index.array)idx.push(start+n);
+      g.dispose();
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
+    g.setIndex(idx);
+    mesh(root,g,material,0,0,0);
+  }
+}
+bake(room);
+
 // Terminal bell. Only a real impact from the last tile can release its hammer.
 const end=nodes[COUNT-1].base;
-const bellBase=group(room,end.x-2.45,end.y,end.z);
+const bellBase=group(world,end.x-(H+D/2+1.3),end.y,end.z);
 cyl(bellBase,0,.11,0,1.18,.22,ink,1.3);
 cyl(bellBase,0,.25,0,1.22,.11,gold);
 const bell=group(bellBase,0,.35,0);
@@ -331,12 +520,14 @@ function startFall(i){
   a.status='falling';
   a.speed=i?4.45:1.9;
   state.front=i;
+  state.frontAt=state.elapsed;
   state.standing--;
 }
 function reset(){
   Object.assign(state,{phase:'opening',outcome:null,round:state.round+1,removed:null,
     front:-1,fallen:0,standing:COUNT,quiet:0,bell:false,dragged:false,age:0,
-    released:false,miss:false,impacts:0,elapsed:0,side:-1,orbit:0,pitchOffset:0,wide:false});
+    released:false,miss:false,impacts:0,elapsed:0,side:-1,orbit:0,pitchOffset:0,wide:false,
+    bellAge:0,ended:0,landing:0,placement:null,lastSound:null,frontAt:0});
   input=null;
   for(const [i,t] of nodes.entries()){
     Object.assign(t,{status:'standing',speed:0,angle:0,hit:false});
@@ -355,7 +546,9 @@ function unlock(){
 }
 // Short, inharmonic resonances of a resin edge and wood. No audio runs during the hold.
 function strike(kind,i=0){
-  if(!audio||audio.state!=='running'||state.phase==='silence')return;
+  if(state.phase==='silence')return;
+  state.lastSound={kind,i,at:state.elapsed};
+  if(!audio||audio.state!=='running')return;
   const now=audio.currentTime;
   const chime=kind==='bell', heavy=kind==='landing';
   const base=chime?1170:heavy?389:870+(i*37%9-4)*36;
@@ -378,9 +571,11 @@ function select(i){
   if(t.status!=='standing'||state.removed!==null||state.miss)return;
   t.status='lifted';
   state.standing--;
-  const side=camera.position.clone().sub(t.base).dot(t.right)>0?1:-1;
+  let side=camera.position.clone().sub(t.base).dot(t.right)>0?1:-1;
+  // Keep the camera on the open side of the ramp and the cross-beam.
+  if(i>=45&&i<=57)side=-1;
   Object.assign(state,{phase:'lifting',removed:i,wide:false,age:0,side,orbit:0,pitchOffset:0});
-  Object.assign(lift,{height:0,distance:0,lean:0,dx:0,dy:0,progress:0});
+  Object.assign(lift,{height:0,dx:0,dy:0,releaseAt:0});
   lift.foot.copy(t.base);
   lift.axis.copy(t.right);
 }
@@ -388,27 +583,35 @@ function movePiece(dt){
   const i=state.removed,t=nodes[i];
   state.age+=dt;
   if(t.status==='beside')return;
-  const rise=smooth(state.age/.32);
-  const reach=state.released?smooth((state.age-.12)/.51):smooth(state.age/.45)*clamp(.1+abs(lift.dx)/210,0,.75);
-  const set=state.released?smooth((state.age-.49)/.39):0;
-  const up=rise*(1-set)*(1.52+clamp(-lift.dy/140,-.45,.9));
-  const sideways=-state.side*reach*(state.dragged?1.62:1.43);
+  const rise=smooth(state.age/.31);
+  // The finger can hold the piece for any length of time. Its height, offset
+  // and rotation at release carry into the arc towards the side of the row.
+  const travel=state.released?max(0,state.age-max(lift.releaseAt,.11)):0;
+  const fly=smooth(travel/.48), set=smooth((travel-.38)/.39);
+  const reach=mix(rise*clamp(.10+abs(lift.dx)/240,0,.74),1,fly);
+  const up=rise*(1-set)*(1.54+clamp(-lift.dy/150,-.48,.79));
+  const sideways=-state.side*reach*(state.dragged?1.55:1.42);
+  const slide=(1-fly)*rise*clamp(lift.dx/131,-.9,.9)*-state.side;
   lift.height=up;
-  lift.foot.copy(t.base).addScaledVector(t.right,sideways);
-  const flat=state.dragged?reach:0;
+  lift.foot.copy(t.base).addScaledVector(t.right,sideways).addScaledVector(t.forward,slide);
+  const flat=state.dragged?mix(.18*rise,1,fly):0;
+  t.angle=-PI/2*flat;
   const q=t.frame.clone().multiply(Q().setFromAxisAngle(Y,-.7*state.side*reach))
-    .multiply(Q().setFromAxisAngle(X,-PI/2*flat));
+    .multiply(Q().setFromAxisAngle(X,t.angle));
   lift.axis.copy(X).applyQuaternion(q);
   const h=H/2*cos(PI/2*flat)+D/2*sin(PI/2*flat);
   const p=lift.foot.clone().addScaledVector(t.up,h+up);
-  if(!state.released)p.addScaledVector(t.forward,clamp(lift.dx/135,-.9,.9)*-state.side);
   place(i,p,q);
   if(state.phase==='lifting'&&rise>.8)state.phase='running';
-  if(set===1)t.status='beside';
+  if(set===1){
+    t.status='beside';
+    state.placement=state.dragged?'face-up':'upright';
+  }
 }
 function settle(id){
   state.phase='result';
   state.outcome=id;
+  state.ended=state.elapsed;
   if(state.miss){ledger.bells++;return}
   ledger.saved+=state.standing;
   ledger.collection.push({i:state.removed,color:nodes[state.removed].color,flat:state.dragged});
@@ -424,7 +627,9 @@ function chain(dt){
     if(a.status!=='falling')continue;
     const b=nodes[i+1], empty=i+1===endIndex;
     const contact=Math.asin(((i>=45&&i<57?1/cos(slope):PITCH)-D)/H);
-    const waiting=(!active&&i===HOLD)||(empty&&gap!==null&&(!state.released||state.age<.84));
+    // A raised piece cannot transmit a collision. Its predecessor waits on
+    // the edge until the finger releases and the picked piece clears the gap.
+    const waiting=(!active&&i===HOLD)||(empty&&gap!==null&&b.status!=='beside');
     if(waiting&&a.angle>=contact-.045){
       if(!active)state.phase='ready';
       continue;
@@ -442,22 +647,24 @@ function chain(dt){
       }
     }
     const support=empty?PI/2:b.angle+Math.asin(clamp((PITCH*cos(b.angle)-D)/H));
-    const limit=empty?PI/2:min(Math.acos(D/PITCH),support);
+    const limit=empty?PI/2-(i===45?slope:0):min(Math.acos(D/PITCH),support);
     if(a.angle>=limit){
       a.angle=limit;
-      if(!empty&&b.angle<Math.acos(D/PITCH)-.001){tilt(i);continue}
+      // At the foot of the ramp the last resting angle is shallower.
+      // Test the support's state as well as its angle.
+      if(!empty&&b.status!=='fallen'&&b.angle<Math.acos(D/PITCH)-.001){tilt(i);continue}
       a.speed=0;
       a.status='fallen';
       state.fallen++;
       ledger.fallen++;
       if(empty){
         if(gap!==null){
-          strike('landing');
-          state.phase='silence';
+          strike('landing',i);
+          state.phase='landing';
           state.quiet=0;
         }else{
           state.bell=true;
-          strike('bell');
+          strike('bell',i);
           settle('BELL');
         }
       }
@@ -469,7 +676,10 @@ function simulate(dt){
   state.elapsed+=dt;
   if(state.phase==='result')return;
   if(state.removed!==null)movePiece(dt);
-  if(state.phase==='silence'){
+  if(state.phase==='landing'){
+    state.landing+=dt;
+    if(state.landing>=.08)state.phase='silence';
+  }else if(state.phase==='silence'){
     state.quiet+=dt;
     if(state.quiet>=STILL&&nodes[state.removed].status==='beside')
       settle(state.dragged?'STOP_FLAT':'STOP_STAND');
@@ -497,8 +707,35 @@ for(let i=0;i<4;i++){
   box(arm,9,13,5,12,4.4,4.4,ink,2);
   box(arm,13,9,5,4.4,12,4.4,ink,2);
 }
+// A brief, silent gesture on the first idle turn. No special "correct" tile.
+const glove=group(controls);
+const ivory=paint(0xfff5dd,.39);
+box(glove,4,-55,3,58,48,27,ivory,13);
+for(let j=0;j<4;j++){
+  const tall=[56,31,26,19][j];
+  box(glove,-17+15*j,-43+tall/2,3,16,tall,21,ivory,7.9);
+}
+box(glove,-28,-50,3,19,39,22,ivory,9).rotation.z=.59;
+box(glove,6,-79,3,56,15,29,sea,6);
+box(glove,6,-86,3,51,5,26,gold,2);
+sphere(glove,23,-79,17,3.5,3.5,2,gold);
+glove.rotation.z=.47;
+function teach(){
+  const idle=state.elapsed-2.15, t=idle%6;
+  glove.visible=state.round===1&&!state.orbit&&!state.pitchOffset&&state.phase==='ready'&&!input&&!state.wide&&idle>0&&t<2.24;
+  if(!glove.visible)return;
+  const p=project([8,11,6][Math.floor(idle/6)%3]);
+  const scale=.96*smooth(t/.35)*smooth((2.24-t)/.39);
+  glove.scale.setScalar(scale);
+  const lift=48*smooth((t-.86)/.76);
+  glove.position.set(p.x-width/2+22,height/2-p.y-34+lift-23*cos(t*3.6),0);
+}
+
 function refreshShelf(){
   shelf.clear();
+  // A brass bead for every hundred standing pieces preserved over replays.
+  const beads=min(10,Math.floor(ledger.saved/100));
+  for(let j=0;j<beads;j++)sphere(shelf,j*15,-26,0,5,5,5,gold);
   ledger.collection.slice(-6).reverse().forEach(({color,flat},j)=>{
     const g=group(shelf,26*j,0,0);
     box(g,0,0,0,18,32,7,color,2.7);
@@ -506,10 +743,10 @@ function refreshShelf(){
     g.rotation.z=flat?-.65:.14;
   });
 }
-let width,height;
+let width,height,needsDraw=true;
 function resize(){
-  width=innerWidth;height=innerHeight;
-  renderer.setPixelRatio(min(devicePixelRatio,1.5));
+  width=innerWidth;height=innerHeight;needsDraw=true;
+  renderer.setPixelRatio(min(devicePixelRatio,1.25));
   renderer.setSize(width,height,false);
   camera.aspect=hudCam.aspect=width/height;
   camera.updateProjectionMatrix();
@@ -527,29 +764,42 @@ function frame(dt){
   const i=state.removed;
   if(state.wide){
     to.set(0,2,-15);
-    from.set(-3,40,16);
+    from.set(-3,44,18);
   }else if(i!==null){
     const t=nodes[i], u=smooth((state.age-.03)/1.05);
     const side=state.side;
-    to.copy(t.base).addScaledVector(t.forward,.37).addScaledVector(t.up,.78);
-    from.copy(to).addScaledVector(t.right,side*mix(7,3.45,u))
-      .addScaledVector(t.forward,-mix(1.1,4.72,u)).addScaledVector(t.up,mix(5.1,2.88,u));
+    to.copy(t.base).addScaledVector(t.forward,.20).addScaledVector(t.up,.62);
+    from.copy(to).addScaledVector(t.right,side*mix(7.7,4.4,u))
+      .addScaledVector(t.forward,-mix(1.7,3.6,u)).addScaledVector(t.up,mix(5.7,3.86,u));
+    // Long runs stay in view while the wave is far from the gap. As the
+    // distance closes, the view orbits into the tangent frame of the gap.
+    const left=i-state.front;
+    if(left>6){
+      const extent=smooth((left-6)/26);
+      const a=nodes[state.front].base;
+      const mid=t.base.clone().lerp(a,.46);
+      const high=mid.clone().add(V(-2.7,13+t.base.distanceTo(a)*.95,8));
+      to.lerp(mid,extent);
+      from.lerp(high,extent);
+    }
   }else if(state.miss){
     const t=nodes[state.front];
-    to.copy(t.base).addScaledVector(t.up,.7);
-    from.copy(to).add(V(-5,8,11));
-    if(state.bell){
-      to.copy(bellBase.position).add(V(.87,.35,0));
-      from.copy(to).add(V(4,3,5));
+    to.set(0,t.base.y,t.base.z-2);
+    from.copy(to).add(V(-4,20,17));
+    if(state.front>COUNT-17){
+      const k=smooth(1-(COUNT-1-state.front)/16);
+      const b=bellBase.position.clone().add(V(.87,.35,0));
+      to.lerp(b,k);
+      from.lerp(b.add(V(4,3,5)),k);
     }
   }else{
-    to.set(-.85,.74,-2.35);
-    from.set(-8.15+.21*sin(clock*.35),8.75,11.2);
+    to.set(-.40,.74,-2.36);
+    from.set(-7.74+.22*sin(clock*.35),8.94,11.9);
   }
   const offset=from.sub(to);
   const polar=new T.Spherical().setFromVector3(offset);
   polar.theta+=state.orbit;
-  polar.phi=clamp(polar.phi+state.pitchOffset,.14,1.32);
+  polar.phi=clamp(polar.phi+state.pitchOffset,.14,state.wide?.94:1.26);
   from.setFromSpherical(polar).add(to);
   const k=cameraInit?1-exp(-dt*(state.miss?3.4:6)):1;
   focus.lerp(to,k);
@@ -560,7 +810,8 @@ function frame(dt){
   camera.updateMatrixWorld();
   key.target.position.copy(focus);
   key.position.copy(focus).add(V(-18,27,-11));
-  arrows.rotation.y=state.wide?PI:0;
+  arrows.scale.setScalar(state.wide?.72:1);
+  arrows.rotation.z=state.wide?PI/4:0;
   if(state.bell)bell.rotation.z=.23*sin(state.elapsed*38)*exp(-state.bellAge*3);
 }
 function project(i){
@@ -612,18 +863,19 @@ function drag(e){
 function release(e){
   if(!input||input.id!==e.pointerId)return;
   const cancelled=e.type!=='pointerup';
-  if(!cancelled)drag(e);
+  if(!cancelled){unlock();drag(e)}
   const a=input;
   input=null;
   if(a.tile!==null){
     state.released=true;
-    state.age=min(state.age,.24);
+    lift.releaseAt=state.age;
   }else if(!a.moved&&!cancelled){
     if(a.control==='restart')reset();
     else if(a.control==='overview'){
       state.wide=!state.wide;
       state.orbit=state.pitchOffset=0;
     }else if(ready()){
+      state.orbit=state.pitchOffset=0;
       state.miss=true;
       state.phase='running';
       state.bellAge=0;
@@ -634,11 +886,15 @@ canvas.addEventListener('pointermove',drag);
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
-window.__c78={state,nodes,project,pick,camera};
+window.__c78={state,nodes,project,pick,camera,
+  config:{total:COUNT,firstAfterHold:HOLD+1,last:COUNT-1,ramp:[45,57],drag:DRAG,quiet:STILL}};
 reset();
 renderer.autoClear=false;
 let last=0,remainder=0;
 function render(ms){
+  // Ease off on battery use while waiting for a hand or displaying a still result.
+  requestAnimationFrame(render);
+  if(!needsDraw&&!input&&state.phase==='ready'&&ms-last<30)return;
   const dt=last?min((ms-last)*.001,.12):0;
   last=ms;
   clock+=dt;
@@ -651,13 +907,22 @@ function render(ms){
   if(busy)contacts();
   if(state.bell)state.bellAge+=dt;
   frame(dt);
+  if(!needsDraw&&!input&&state.phase==='result'&&state.elapsed-state.ended>2.5&&
+    eye.distanceToSquared(from)<1e-7&&focus.distanceToSquared(to)<1e-7)return;
+  needsDraw=false;
+  teach();
   renderer.clear();
   renderer.render(world,camera);
   renderer.clearDepth();
   renderer.render(controls,hudCam);
-  requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
+
+/* 入力トレース（1194×834、初期視点、ready、添字は0始まり）
+ (766,534) タップ → pick===10 && !moved → STOP_STAND。10個転倒、脇に直立、206個残る。
+ (639,572)→(727,482) → pick===8 && hypot(88,-90)>=34 → STOP_FLAT。8個転倒、脇で表を上に寝る、208個残る。
+ (1010,760) タップ → pick===null && !control && !moved → BELL。217個転倒、ベル作動、手動で再開。
+*/
 </script>
 </body>
 </html>
