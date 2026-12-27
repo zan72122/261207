@@ -1,0 +1,1578 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffdeb7">
+<title>おし以外、ぺたんこ。</title>
+<link rel="icon" href="data:,">
+<style>
+* { margin:0; padding:0; touch-action:none; user-select:none; -webkit-user-select:none;
+    -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent }
+html, body, canvas { width:100%; height:100%; overflow:hidden; display:block; background:#ffdeb7 }
+canvas { cursor:grab }
+canvas:active { cursor:grabbing }
+</style>
+</head>
+<body>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+
+const PI = Math.PI,
+  TAU = PI * 2,
+  { sin, cos, pow, abs, min, max, sqrt } = Math;
+const clamp = (x, lo = 0, hi = 1) => max(lo, min(x, hi));
+const mix = (a, b, k) => a + (b - a) * k;
+const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+let seed = 843;
+const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+const scene = new T.Scene();
+scene.background = new T.Color(0xffe6c6);
+scene.fog = new T.FogExp2(0xffe6d6, 0.01);
+const cam = new T.PerspectiveCamera(30, 1, 0.15, 62);
+const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+const canvas = renderer.domElement;
+document.body.appendChild(canvas);
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.035;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const sky = new T.HemisphereLight(0xfffaf7, 0xffe4e5, 1.216);
+scene.add(sky);
+function sun(x, y, z, c, i) {
+  const l = new T.DirectionalLight(c, i);
+  l.position.set(x, y, z);
+  scene.add(l);
+  return l;
+}
+const key = sun(-5, 10, 6, 0xffefdd, 2.18);
+key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -8, right: 8, top: 7, bottom: -6, near: 1, far: 27 });
+key.shadow.mapSize.set(1536, 1536);
+key.shadow.normalBias = 0.028;
+key.shadow.bias = -0.00025;
+sun(3, 5, -5, 0xffeddb, 2.01);
+sun(5, 2, 4, 0xd7efff, 0.245);
+
+function group(parent, x = 0, y = 0, z = 0) {
+  const g = new T.Group();
+  parent.add(g);
+  g.position.set(x, y, z);
+  return g;
+}
+const finishes = new Map();
+function paint(color, roughness = 0.47, metalness = 0.03) {
+  if (color.isMaterial) return color;
+  const id = [color, roughness, metalness].join();
+  if (!finishes.has(id)) finishes.set(id, new T.MeshStandardMaterial({ color, roughness, metalness }));
+  return finishes.get(id);
+}
+// Flecks and nap are generated in place. The weave follows the toy when it bends.
+const grain = new Uint8Array(256 * 256 * 4);
+for (let i = 0; i < grain.length; i += 4) {
+  grain[i] = grain[i + 1] = grain[i + 2] = random() * 255;
+  grain[i + 3] = 255;
+}
+const fibers = new T.DataTexture(grain, 256, 256, T.RGBAFormat);
+fibers.wrapS = fibers.wrapT = T.RepeatWrapping;
+fibers.minFilter = T.LinearMipMapLinearFilter;
+fibers.magFilter = T.LinearFilter;
+fibers.generateMipmaps = true;
+fibers.needsUpdate = true;
+const felts = new Map();
+function plush(color) {
+  if (felts.has(color)) return felts.get(color);
+  const m = new T.MeshStandardMaterial({ color, roughness: 0.95 });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.fibers = { value: fibers };
+    shader.vertexShader =
+      'varying vec3 vNap;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        mat4 fabric = modelMatrix;
+        #ifdef USE_INSTANCING
+          fabric = fabric * instanceMatrix;
+        #endif
+        vNap=position*vec3(length(fabric[0].xyz),length(fabric[1].xyz),length(fabric[2].xyz));`
+      );
+    shader.fragmentShader =
+      'varying vec3 vNap; uniform sampler2D fibers;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+        #include <color_fragment>
+        vec2 uvNap = vNap.xy + vNap.z * vec2(.34,.43);
+        float tuft = texture2D(fibers,(vNap.zy+vNap.x*vec2(.58,-.51))*.23).r-.5;
+        float lint = texture2D(fibers,uvNap*.65).r-.5;
+        diffuseColor.rgb *= 1.+.263*tuft+.454*lint;
+      `
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+        float rim = pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5);
+        float occlusion=smoothstep(-.88,.47,normal.y);
+        outgoingLight *= .736+.264*occlusion;
+        outgoingLight += (.055+diffuseColor.rgb)*rim*(.57+lint*.65);
+        #include <opaque_fragment>
+      `
+        );
+  };
+  felts.set(color, m);
+  return m;
+}
+function mesh(p, geo, mat, x = 0, y = 0, z = 0, shadow = true) {
+  const o = new T.Mesh(geo, paint(mat));
+  o.position.set(x, y, z);
+  o.castShadow = shadow;
+  o.receiveShadow = true;
+  p.add(o);
+  return o;
+}
+const shapes = new Map();
+function shapeFor(id, create) {
+  if (!shapes.has(id)) shapes.set(id, create());
+  return shapes.get(id);
+}
+const pinGeo = new T.SphereGeometry(1, 9, 6);
+const orbGeo = new T.SphereGeometry(1, 24, 16);
+const dotGeo = new T.SphereGeometry(1, 14, 10);
+const bigGeo = new T.SphereGeometry(1, 52, 36);
+function oval(p, c, x, y, z, w, h = w, d = w, geo) {
+  const radius = max(w, h, d);
+  const o = mesh(
+    p,
+    geo || (radius < 0.06 ? pinGeo : radius < 0.222 ? dotGeo : radius > 1.23 ? bigGeo : orbGeo),
+    c,
+    x,
+    y,
+    z,
+    radius > 0.09
+  );
+  o.scale.set(w, h, d);
+  return o;
+}
+function rod(p, c, x, y, z, r, h, axis = 'y', segments = 32) {
+  const o = mesh(
+    p,
+    shapeFor('rod' + [r, h, segments], () => new T.CylinderGeometry(r, r, h, segments)),
+    c,
+    x,
+    y,
+    z
+  );
+  if (axis === 'z') o.rotation.x = PI / 2;
+  if (axis === 'x') o.rotation.z = PI / 2;
+  return o;
+}
+function ring(p, c, x, y, z, r, t, axis = 'z') {
+  const o = mesh(
+    p,
+    shapeFor('ring' + [r, t], () => new T.TorusGeometry(r, t, 8, r < 0.37 ? 26 : 44)),
+    c,
+    x,
+    y,
+    z,
+    t > 0.04
+  );
+  if (axis === 'y') o.rotation.x = PI / 2;
+  if (axis === 'x') o.rotation.y = PI / 2;
+  return o;
+}
+function pipe(p, c, points, r, n = 20) {
+  const path = new T.CatmullRomCurve3(points.map((v) => vec(...v)));
+  return mesh(
+    p,
+    new T.TubeGeometry(path, r > 0.16 ? 64 : n, r, r > 0.16 ? 16 : 8, false),
+    c,
+    0,
+    0,
+    0,
+    r > 0.04
+  );
+}
+function extrude(p, c, s, x, y, z, d, e) {
+  const geo = new T.ExtrudeGeometry(s, {
+    depth: d,
+    bevelSize: e,
+    bevelThickness: e,
+    bevelSegments: 4,
+    curveSegments: 6,
+  });
+  geo.translate(0, 0, -d / 2);
+  return mesh(p, geo, c, x, y, z);
+}
+function box(p, c, x, y, z, w, h, d, r = 0.05) {
+  if (!r)
+    return mesh(
+      p,
+      shapeFor('brick' + [w, h, d], () => new T.BoxGeometry(w, h, d)),
+      c,
+      x,
+      y,
+      z
+    );
+  const id = 'box' + [w, h, d, r];
+  if (shapes.has(id)) return mesh(p, shapes.get(id), c, x, y, z);
+  r = min(r, w * 0.49, h * 0.49, d * 0.49);
+  const a = w / 2 - r,
+    b = h / 2 - r,
+    k = min(r, a * 0.98, b * 0.98);
+  const s = new T.Shape();
+  s.moveTo(-a + k, -b);
+  s.lineTo(a - k, -b);
+  s.quadraticCurveTo(a, -b, a, -b + k);
+  s.lineTo(a, b - k);
+  s.quadraticCurveTo(a, b, a - k, b);
+  s.lineTo(-a + k, b);
+  s.quadraticCurveTo(-a, b, -a, b - k);
+  s.lineTo(-a, -b + k);
+  s.quadraticCurveTo(-a, -b, -a + k, -b);
+  const o = extrude(p, c, s, x, y, z, d - 2 * r, r);
+  shapes.set(id, o.geometry);
+  return o;
+}
+function heart(p, c, x, y, z, r) {
+  const s = new T.Shape();
+  s.moveTo(0, -0.78);
+  s.bezierCurveTo(-0.25, -0.6, -0.92, -0.13, -0.85, 0.37);
+  s.bezierCurveTo(-0.78, 0.87, -0.24, 0.85, 0, 0.5);
+  s.bezierCurveTo(0.24, 0.85, 0.78, 0.87, 0.85, 0.37);
+  s.bezierCurveTo(0.92, -0.13, 0.25, -0.6, 0, -0.78);
+  const o = extrude(p, c, s, x, y, z, 0.18, 0.118);
+  o.scale.setScalar(r);
+  return o;
+}
+function star(p, c, x, y, z, r, points = 5) {
+  const s = new T.Shape();
+  for (let i = 0; i < 2 * points; i++) {
+    const a = (i * PI) / points,
+      b = i % 2 ? 0.46 : 0.84;
+    if (i === 0) s.moveTo(0, b);
+    else s.lineTo(sin(a) * b, cos(a) * b);
+  }
+  s.closePath();
+  const o = extrude(p, c, s, x, y, z, 0.12, 0.108);
+  o.scale.setScalar(r);
+  return o;
+}
+const cocoa = 0x4b2331,
+  cream = 0xffefce,
+  icing = 0xfffaf0,
+  pink = 0xff74a8,
+  rose = 0xe83267,
+  mint = 0x39c2be,
+  jade = 0x108489,
+  teal = 0x1d6473,
+  gold = paint(0xffb52d, 0.3, 0.3),
+  candy = paint(0xf32a65, 0.34),
+  bead = paint(0x3c2028, 0.19, 0.06),
+  white = new T.MeshBasicMaterial({ color: 0xfffefa });
+const sides = [-1, 1];
+// Transparent, tapered contact shadows lie on the actual supporting surfaces.
+const shadeGeo = new T.CircleGeometry(1, 40);
+function shade(p, x, y, z, w, d, opacity = 0.32) {
+  const m = new T.ShaderMaterial({
+    uniforms: { opacity: { value: opacity } },
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec2 pt;
+      void main(){pt=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 pt; uniform float opacity;
+      void main(){gl_FragColor=vec4(.17,.052,.11,opacity*pow(max(0.,1.-dot(pt,pt)),2.6));}`,
+  });
+  const o = mesh(p, shadeGeo, m, x, y, z, false);
+  o.rotation.x = -PI / 2;
+  o.scale.set(w, d, 1);
+  return o;
+}
+function flower(p, x, y, z, r) {
+  const g = group(p, x, y, z);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * TAU) / 6;
+    oval(g, plush(icing), 0.55 * sin(a), 0.55 * cos(a), 0, 0.34, 0.47, 0.24).rotation.z = -a;
+  }
+  oval(g, gold, 0, 0, 0.19, 0.46, 0.46, 0.28);
+  g.scale.setScalar(r);
+  return g;
+}
+function bow(p, x, y, z, r, mat, button) {
+  const g = group(p, x, y, z);
+  for (const s of sides) {
+    const loop = oval(g, mat, s * 0.53, 0.03, 0, 0.51, 0.38, 0.23);
+    loop.rotation.z = s * 0.23;
+    const tail = box(g, mat, s * 0.34, -0.34, -0.08, 0.36, 0.57, 0.13, 0.06);
+    tail.rotation.z = s * 0.52;
+    oval(g, plush(0xc62252), s * 0.48, 0.02, 0.218, 0.21, 0.045, 0.025).rotation.z = s * 0.18;
+  }
+  oval(g, mat, 0, 0, 0.12, 0.35, 0.36, 0.26);
+  if (button) {
+    ring(g, gold, 0, 0, 0.335, 0.266, 0.057);
+    oval(g, 0xffdb68, 0, 0, 0.355, 0.246, 0.246, 0.09);
+    heart(g, candy, 0, 0, 0.458, 0.17);
+  }
+  g.scale.setScalar(r);
+  return g;
+}
+
+// A rounded cushion with a little extra stuffing below the eyes.
+const cushion = new T.SphereGeometry(1, 44, 30);
+{
+  const pos = cushion.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i),
+      w = 1 - 0.115 * y;
+    pos.setXYZ(i, pos.getX(i) * w, Math.sign(y) * pow(abs(y), 0.91), pos.getZ(i) * (1 - 0.06 * y));
+  }
+  cushion.computeVertexNormals();
+}
+// Short, directionally lit tufts break up the silhouettes. One geometry is
+// shared between toys so that the entire nap is one draw per cushion.
+function napGeometry(count) {
+  const points = [],
+    normals = [],
+    shades = [];
+  const n = vec(),
+    along = vec(),
+    across = vec();
+  for (let i = 0; i < count; i++) {
+    const y = random() * 2 - 1,
+      radius = sqrt(1 - y * y),
+      angle = random() * TAU;
+    const x = radius * sin(angle),
+      z = radius * cos(angle);
+    const p = vec(x * (1 - 0.115 * y), Math.sign(y) * pow(abs(y), 0.91), z * (1 - 0.06 * y));
+    n.copy(p).normalize();
+    across
+      .set(random() - 0.5, random() - 0.5, random() - 0.5)
+      .cross(n)
+      .normalize();
+    along.copy(n).cross(across);
+    const size = 0.004 + random() * 0.006;
+    const root = p.clone().addScaledVector(n, -0.004);
+    const tip = p
+      .clone()
+      .addScaledVector(n, 0.009 + 0.019 * random())
+      .addScaledVector(along, 0.011);
+    const c = 0.85 + random() * 0.28;
+    for (const v of [root.clone().addScaledVector(across, -size), root.addScaledVector(across, size), tip]) {
+      points.push(v.x, v.y, v.z);
+      normals.push(n.x, n.y, n.z);
+      shades.push(c);
+    }
+  }
+  const shape = new T.BufferGeometry();
+  shape.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  shape.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+  shape.setAttribute('shade', new T.Float32BufferAttribute(shades, 1));
+  return shape;
+}
+const nap = napGeometry(6710),
+  fluff = napGeometry(20480);
+function brush(object, main = false) {
+  const material = new T.ShaderMaterial({
+    uniforms: { tint: { value: object.material.color } },
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+    vertexShader: `attribute float shade; varying float hue; varying float rim; varying float lighting;
+      void main(){
+        vec4 v=modelViewMatrix*vec4(position,1.);
+        vec3 n=normalize(normalMatrix*normal);
+        rim=pow(max(0.,1.-abs(dot(n,normalize(v.xyz)))),2.);
+        lighting=.4+.63*max(0., dot(n,normalize(vec3(-.5,.68,.51))))+
+                    .5*max(0.,dot(n,normalize(vec3(.35,.55,-.5))));
+        hue=shade;
+        gl_Position=projectionMatrix*v;
+      }`,
+    fragmentShader: `uniform vec3 tint; varying float hue; varying float rim; varying float lighting;
+      void main(){
+        gl_FragColor=vec4((tint*(lighting+rim*.48)+vec3(.085*rim))*hue,.19+.5*rim);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const hairs = mesh(object, main ? fluff : nap, material, 0, 0, 0, false);
+  hairs.renderOrder = 1;
+}
+function faceSurface(x, y) {
+  const t = Math.sign(y) * pow(abs(y / 0.79), 1 / 0.91);
+  return 0.78 * (1 - 0.06 * t) * sqrt(max(0, 1 - (x / (1 - 0.115 * t)) ** 2 - t * t));
+}
+function face(p, kind, fur, accent) {
+  const bunny = kind === 'bunny',
+    cat = kind === 'cat',
+    bird = kind === 'chick' || kind === 'penguin';
+  const face = group(p);
+  const skull = oval(face, fur, 0, 0, 0, 1, 0.79, 0.78, cushion);
+  brush(skull, bunny);
+  const ears = [],
+    eyes = [];
+  if (kind === 'penguin') {
+    for (const s of sides)
+      oval(face, plush(icing), s * 0.26, -0.1, 0.47, 0.497, 0.55, 0.335).rotation.z = -s * 0.17;
+  }
+  if (kind === 'sheep') {
+    for (let i = 0; i < 15; i++) {
+      const a = (i / 15) * TAU;
+      oval(face, plush(icing), sin(a) * 0.855, cos(a) * 0.68, 0.08, 0.268, 0.263, 0.38);
+    }
+    for (let i = -1; i <= 1; i++)
+      oval(face, plush(icing), i * 0.27, 0.565 - 0.09 * abs(i), 0.49, 0.242, 0.219, 0.22);
+  }
+  for (const s of sides) {
+    const ear = group(face);
+    ears.push(ear);
+    if (bunny) {
+      ear.position.set(s * 0.412, 0.48, -0.07);
+      oval(ear, fur, 0, 0.53, 0, 0.29, 0.744, 0.255);
+      oval(ear, plush(0xff4983), 0, 0.58, 0.146, 0.186, 0.565, 0.135);
+      oval(ear, plush(0xff96ac), 0, 0.57, 0.193, 0.136, 0.454, 0.102);
+      ear.rotation.z = -s * (s > 0 ? 0.27 : 0.155);
+      if (s > 0) {
+        const daisy = flower(ear, 0.165, 0.206, 0.337, 0.22);
+        daisy.rotation.y = 0.14;
+      }
+    } else if (cat) {
+      ear.position.set(s * 0.59, 0.45, -0.04);
+      const shape = new T.Shape();
+      shape.moveTo(-0.29, -0.1);
+      shape.lineTo(-0.09, 0.388);
+      shape.quadraticCurveTo(0, 0.53, 0.1, 0.388);
+      shape.lineTo(0.29, -0.1);
+      shape.closePath();
+      extrude(ear, fur, shape, 0, 0, 0, 0.24, 0.126);
+      extrude(ear, plush(0xff8b86), shape, 0, 0.048, 0.237, 0.08, 0.055).scale.setScalar(0.61);
+      ear.rotation.z = -s * 0.38;
+      oval(face, accent, s * 0.18, 0.606, 0.475, 0.068, 0.168, 0.05).rotation.x = -0.6;
+    } else if (kind === 'puppy' || kind === 'sheep') {
+      ear.position.set(s * 0.815, 0.38, 0.06);
+      oval(ear, accent, s * 0.09, -0.277, 0, 0.265, kind === 'puppy' ? 0.554 : 0.38, 0.292);
+      ear.rotation.z = s * 0.22;
+    } else if (kind === 'chick' || kind === 'penguin') {
+      ear.position.set(0, 0.68, 0);
+      oval(ear, accent, s * 0.11, 0.085, 0, 0.105, 0.225, 0.097).rotation.z = -s * 0.63;
+    } else {
+      const size = kind === 'mouse' ? 0.41 : kind === 'koala' ? 0.38 : 0.294;
+      ear.position.set(s * (kind === 'koala' ? 0.798 : 0.665), kind === 'koala' ? 0.35 : 0.547, -0.045);
+      oval(ear, fur, 0, 0, 0, size, size, size * 0.7);
+      oval(
+        ear,
+        kind === 'koala' ? plush(icing) : accent,
+        0,
+        0,
+        size * 0.5,
+        size * 0.69,
+        size * 0.69,
+        size * 0.285
+      );
+    }
+    ear.userData.rest = ear.rotation.z;
+    const ex = s * (bunny ? 0.351 : 0.36),
+      ey = -0.035;
+    const eye = group(face, ex, ey, kind === 'penguin' ? 0.795 : faceSurface(ex, ey));
+    eye.rotation.y = s * 0.262;
+    if (kind === 'puppy' && s < 0) oval(eye, accent, 0, 0.028, -0.072, 0.255, 0.286, 0.108);
+    const open = group(eye);
+    const closed = group(eye);
+    const radius = bunny ? 0.083 : 0.079;
+    oval(open, bead, 0, 0, 0.033, radius, radius * 1.24, radius * 0.68);
+    oval(open, white, -0.018, 0.031, 0.083, 0.023, 0.024, 0.011);
+    if (bunny) oval(open, white, 0.023, -0.033, 0.079, 0.01);
+    pipe(
+      closed,
+      cocoa,
+      [
+        [-0.078, -0.014, 0.045],
+        [0, 0.044, 0.046],
+        [0.078, -0.014, 0.045],
+      ],
+      0.02,
+      10
+    );
+    closed.visible = false;
+    eyes.push({ open, closed });
+    const cheek = group(face, s * 0.535, -0.183, kind === 'penguin' ? 0.727 : faceSurface(0.535, -0.183));
+    cheek.rotation.y = s * 0.46;
+    cheek.rotation.x = 0.164;
+    oval(cheek, plush(bunny ? 0xff4279 : 0xff827c), 0, 0, 0.004, bunny ? 0.149 : 0.134, 0.076, 0.033);
+    if (bunny || cat) {
+      for (const d of sides)
+        oval(cheek, 0xffb8b2, d * 0.032, 0.002, 0.037, 0.01, 0.031, 0.007).rotation.z = -0.37;
+    }
+  }
+  if (kind === 'bear' || kind === 'puppy' || kind === 'cat' || kind === 'mouse')
+    oval(face, plush(cream), 0, -0.19, 0.736, 0.3, 0.213, 0.089);
+  const nose = group(
+    face,
+    0,
+    -0.105,
+    bird ? 0.823 : kind === 'koala' || bunny || kind === 'sheep' ? 0.785 : 0.826
+  );
+  if (bird) {
+    oval(nose, 0xff9733, 0, -0.072, -0.033, 0.132, 0.072, 0.109);
+    oval(nose, 0xffae24, 0, -0.014, -0.012, 0.164, 0.076, 0.128);
+  } else {
+    if (kind === 'koala') oval(nose, bead, 0, 0.015, 0.034, 0.126, 0.164, 0.091);
+    else if (bunny) heart(nose, 0xa6254a, 0, 0, 0.022, 0.063);
+    else oval(nose, bead, 0, 0.006, 0.016, 0.082, 0.054, 0.045);
+    const lip = group(nose, 0, kind === 'koala' ? -0.102 : -0.002, 0);
+    if (kind !== 'koala')
+      pipe(
+        lip,
+        cocoa,
+        [
+          [0, 0, 0.018],
+          [0, -0.046, 0.017],
+          [0, -0.07, 0.015],
+        ],
+        0.012,
+        6
+      );
+    for (const s of sides)
+      pipe(
+        lip,
+        cocoa,
+        [
+          [0, -0.067, 0.015],
+          [s * 0.052, -0.113, 0.008],
+          [s * 0.106, -0.111, -0.001],
+          [s * 0.148, -0.065, -0.002],
+        ],
+        bunny ? 0.014 : 0.017,
+        12
+      );
+  }
+  if (kind === 'mouse') flower(face, -0.7, 0.52, 0.38, 0.218);
+  if (kind === 'bear') star(face, gold, 0.65, 0.42, 0.469, 0.152).rotation.z = 0.23;
+  return { face, skull, eyes, ears };
+}
+
+const BELT = 4.24,
+  TOYS_PER_SIDE = 4,
+  TOTAL = TOYS_PER_SIDE * 2,
+  COTTON = 7;
+const hero = group(scene);
+const furPink = plush(pink);
+const tummy = group(hero);
+const belly = oval(tummy, furPink, 0, 0, 0, 1, 1, 1, cushion);
+brush(belly, true);
+const bib = oval(tummy, plush(0xffdbcd), 0, -0.14, 0.785, 0.645, 0.656, 0.237, bigGeo);
+const stitching = group(tummy);
+for (let i = 0; i < 36; i++) {
+  const a = (i / 36) * TAU;
+  oval(stitching, 0xf79598, 0.568 * sin(a), -0.14 + 0.569 * cos(a), 0.898, 0.028, 0.009, 0.01).rotation.z = -a;
+}
+heart(tummy, plush(0xff849b), 0, -0.32, 1.022, 0.112);
+const head = face(hero, 'bunny', furPink, plush(rose));
+const bowtie = bow(hero, 0, 0, 0, 0.68, candy, true);
+const feet = [],
+  arms = [];
+for (const s of sides) {
+  const foot = group(hero);
+  feet.push(foot);
+  oval(foot, furPink, 0, 0, 0, 0.42, 0.45, 0.472);
+  oval(foot, plush(0xffbfd0), 0, -0.04, 0.337, 0.298, 0.334, 0.16);
+  heart(foot, plush(0xff71a0), 0, -0.095, 0.494, 0.123);
+  for (let i = -1; i <= 1; i++)
+    oval(
+      foot,
+      plush(0xff79a4),
+      i * 0.105,
+      0.09 + 0.04 * (1 - abs(i)),
+      0.474 - 0.012 * abs(i),
+      0.042,
+      0.054,
+      0.024
+    );
+  const arm = group(hero);
+  arms.push(arm);
+  oval(arm, furPink, 0, -0.22, 0, 0.311, 0.493, 0.325);
+}
+const heroShade = shade(scene, 0, 0.016, 0, 1.85, 1.35, 0.74);
+const footShades = sides.map(() => shade(scene, 0, 0.024, 0, 0.68, 0.574, 0.54));
+function poseHero(size, rest = 0, bounce = 0, clock = 0) {
+  const f = size / TOTAL,
+    breath = sin(clock * 2.67);
+  const happy = sin(PI * pat) * rest;
+  const w = BELT * (0.25 + 0.5 * f) * (1 + 0.092 * bounce);
+  const h = (1.0 + 0.68 * f) * (1 + 0.036 * bounce + 0.014 * breath);
+  const d = (0.91 + 0.98 * f) * (1 + 0.215 * bounce);
+  tummy.position.set(0, h * 0.917, 0);
+  tummy.scale.set(w, h, d);
+  const headW = 1.453 + 0.62 * f + rest * 1.02;
+  const chin = 2.59 + 1.02 * f - 0.795 * rest + 0.029 * breath + 0.092 * bounce;
+  head.face.position.set(0, chin, 0.11 + rest * 1.1);
+  head.face.scale.set(headW, 1.42 + 0.42 * f + 0.12 * rest, 1.35 + 0.387 * f);
+  head.face.rotation.x = -0.13 - 0.064 * rest;
+  head.face.rotation.z =
+    0.026 * sin(clock * 1.6) * (1 - rest) - 0.037 * anticipation + 0.052 * happy * snuggleSide;
+  head.face.rotation.y = 0.134 * anticipation;
+  head.ears.forEach((g, i) => {
+    g.rotation.z =
+      g.userData.rest +
+      (i ? 1 : -1) *
+        (0.039 * sin(clock * 2.4 + i) -
+          0.28 * rest +
+          0.13 * bounce -
+          0.072 * abs(anticipation) -
+          0.139 * happy);
+  });
+  bowtie.position.set(0, 1.59 + 0.72 * f - 0.74 * rest + 0.041 * breath, d * 0.85 + 0.19 + 0.68 * rest);
+  bowtie.rotation.x = -0.23;
+  bowtie.rotation.z = 0.046 * sin(clock * 1.6);
+  bowtie.scale.setScalar((0.62 + 0.082 * f) * (1 + 0.19 * bounce + 0.118 * click + 0.053 * pump));
+  for (let i = 0; i < 2; i++) {
+    const s = sides[i],
+      foot = feet[i],
+      arm = arms[i];
+    foot.position.set(s * (w * 0.617 - 0.7 * rest), 0.345 + 0.08 * f, d * 0.89 + 0.386 * rest);
+    footShades[i].position.set(foot.position.x, 0.023, foot.position.z);
+    foot.rotation.set(-0.38, 0.12 * s, -s * 0.205);
+    foot.scale.setScalar(1 + 0.26 * f);
+    arm.position.set(s * (w * 0.85 + 0.067 - 1.08 * rest), h * 1.47 - 1.08 * rest, d * 0.632 + 0.899 * rest);
+    arm.scale.setScalar(1 + 0.26 * f);
+    arm.rotation.set(
+      -0.44 - 0.22 * rest,
+      s * 0.32,
+      s * (0.36 + 0.093 * breath + 0.78 * bounce - 0.24 * rest + 0.27 * abs(anticipation))
+    );
+  }
+  heroShade.scale.set(w * 1.51, d * 1.73, 1);
+}
+const design = [
+  ['bear', 0xde8750, 0xffb0a3],
+  ['koala', 0x9b95e6, 0xd1b6ff],
+  ['puppy', 0xffdb9a, 0xb46542],
+  ['chick', 0xffc324, 0xff8f1e],
+  ['penguin', 0x53b4ee, 0x1f87c9],
+  ['cat', 0xff9853, 0xdd5d25],
+  ['sheep', 0xffceaa, 0xf5958d],
+  ['mouse', 0xc18be5, 0xff9cbd],
+];
+const toys = [];
+for (let i = 0; i < TOTAL; i++) {
+  const [kind, primary, secondary] = design[i],
+    fur = plush(primary),
+    accent = plush(secondary);
+  const side = i < TOYS_PER_SIDE ? -1 : 1,
+    index = i % TOYS_PER_SIDE,
+    back = index < 2,
+    outer = index % 2 === 1;
+  const root = group(scene, side * [2.58, 4.704, 2.14, 4.116][index], back ? 0.79 : 0, back ? -1.715 : 1.44);
+  const body = group(root);
+  oval(body, fur, 0, 0.594, 0, 0.667, 0.687, 0.562);
+  oval(body, plush(cream), 0, 0.564, 0.352, 0.496, 0.489, 0.24);
+  const { face: head, eyes, ears } = face(root, kind, fur, accent);
+  head.position.set(0, 1.306, 0.017);
+  head.scale.setScalar(0.906);
+  head.rotation.x = -0.17;
+  const flippers = [];
+  for (const s of sides) {
+    const foot = oval(
+      body,
+      kind === 'penguin' || kind === 'chick' ? plush(0xff9623) : fur,
+      s * 0.445,
+      0.235,
+      0.36,
+      0.251,
+      0.239,
+      0.307
+    );
+    foot.rotation.z = s * 0.43;
+    const arm = oval(body, fur, s * 0.59, 0.593, 0.149, 0.215, 0.339, 0.232);
+    arm.rotation.z = s * 0.43;
+    flippers.push(arm);
+  }
+  const bib = group(body, 0, 0.675, 0.555);
+  oval(bib, jade, 0, 0, 0, 0.226, 0.215, 0.104);
+  ring(bib, gold, 0, 0, 0.074, 0.164, 0.036);
+  oval(bib, cream, 0, 0, 0.09, 0.132, 0.132, 0.069);
+  heart(bib, rose, 0, 0, 0.155, 0.075);
+  const shadow = shade(scene, root.position.x, root.position.y + 0.012, root.position.z, 1.37, 1.024, 0.68);
+  const home = root.position.clone();
+  root.rotation.y = -side * (outer ? 0.284 : 0.18);
+  toys.push({
+    i,
+    kind,
+    root,
+    body,
+    head,
+    ears,
+    eyes,
+    flippers,
+    bib,
+    home,
+    side,
+    slot: index,
+    shadow,
+    yaw: root.rotation.y,
+    state: 'FULL',
+    phase: i * 1.57 + 0.8,
+  });
+}
+
+// One continuous belt, with padded aprons for the two rows of soft toys.
+const workshop = group(scene);
+// Details belong to the machinery, so they share its perspective and lighting.
+const lamps = [],
+  gears = [],
+  tanks = [],
+  seams = [];
+const lampOff = paint(0xffedbc, 0.28);
+const lampOn = new T.MeshStandardMaterial({ color: 0xff7d64, emissive: 0xff284d, emissiveIntensity: 0.56 });
+const glint = new T.MeshBasicMaterial({ color: 0xf5ffff, transparent: true, opacity: 0.55, depthWrite: false });
+const lemon = 0xffbb3c;
+const enamel = paint(0xfff3cf, 0.23);
+function wheel(p, x, y, z, r, s) {
+  const g = group(p, x, y, z);
+  g.scale.setScalar(r);
+  rod(g, lemon, 0, 0, 0, 0.81, 0.21, 'z');
+  for (let i = 0; i < 10; i++) {
+    const a = (i * TAU) / 10;
+    box(g, lemon, 0.86 * sin(a), 0.86 * cos(a), 0, 0.292, 0.344, 0.177, 0.048).rotation.z = -a;
+  }
+  rod(g, 0xff973d, 0, 0, 0.105, 0.65, 0.122, 'z');
+  rod(g, enamel, 0, 0, 0.155, 0.523, 0.122, 'z');
+  rod(g, gold, 0, 0, 0.215, 0.272, 0.126, 'z');
+  box(g, 0xd36435, 0, 0, 0.278, 0.292, 0.084, 0.065, 0.02);
+  g.userData.direction = s;
+  gears.push(g);
+}
+function workshopDetail(s) {
+  const x = s * 4.94;
+  // Hoppers with a visible glass rim, a transparent wall and a curved reflection.
+  for (const y of [1.627, 3.946]) ring(workshop, 0xffe190, x, y, -4.18, 1.044, 0.054, 'y');
+  for (const y of [4.281, 1.427]) ring(workshop, 0xffde89, x, y, -4.18, 1.122, 0.043, 'y');
+  rod(workshop, 0xff9841, x, 4.588, -4.18, 0.55, 0.254);
+  ring(workshop, gold, x, 4.664, -4.18, 0.529, 0.046, 'y');
+  for (const [angle, y, h, w] of [
+    [-0.76, 3.274, 0.983, 0.072],
+    [-0.76, 2.61, 0.17, 0.077],
+    [0.87, 2.64, 1.49, 0.031],
+  ]) {
+    const o = oval(workshop, glint, x + sin(angle) * 1.019, y, -4.18 + cos(angle) * 1.019, w, h / 2, 0.028);
+    o.castShadow = false;
+    o.rotation.y = angle;
+    o.renderOrder = 2;
+  }
+  for (let i = -2; i <= 2; i++) {
+    const a = i * 0.45;
+    oval(workshop, enamel, x + 1.15 * sin(a), 4.112, -4.18 + 1.15 * cos(a), 0.054);
+  }
+  for (let i = 0; i < 2; i++) {
+    const y = 2.04 + i * 1.97;
+    rod(workshop, 0xffcb41, s * 6.615, y, -4, 0.362, 0.369);
+    for (const d of sides) ring(workshop, cream, s * 6.615, y + d * 0.12, -4, 0.36, 0.032, 'y');
+  }
+  for (let j = 0; j < TOYS_PER_SIDE; j++) {
+    const xx = s * (0.653 + j * 0.334);
+    rod(workshop, 0xffb052, xx, 4.66, -4.106, 0.124, 0.092, 'z');
+    const light = oval(workshop, lampOff, xx, 4.66, -4.041, 0.089, 0.089, 0.056);
+    lamps.push(light);
+  }
+  for (let i = 0; i < 4; i++)
+    oval(workshop, 0x88ede2, s * 3.391, 1.74 + i * 0.785, -5.082, 0.091, 0.091, 0.057);
+  // Stitched edging along the aprons of the line.
+  for (let i = 0; i < 16; i++) {
+    const xx = s * (2.611 + i * 0.238);
+    box(workshop, 0xf5c58d, xx, 0.004, 2.785, 0.142, 0.012, 0.039, 0);
+    box(workshop, 0xffc577, xx, 0.794, -0.76, 0.142, 0.011, 0.035, 0);
+  }
+  for (let i = 0; i < 22; i++) {
+    const dash = box(workshop, 0xc6f7dc, s * 1.944, 0.012, 0, 0.043, 0.014, 0.231, 0);
+    dash.userData.index = i;
+    seams.push(dash);
+  }
+  wheel(workshop, s * 3.754, 3.71, -4.321, 0.423, s);
+  wheel(workshop, s * 5.99, 1.866, -3.851, 0.53, -s);
+  for (const i of [0, 1, 2]) {
+    box(workshop, 0xffaf5c, s * (3.05 + i * 1.26), 0.204, -0.354, 0.962, 0.215, 0.134, 0.065);
+    box(workshop, 0xffdb8a, s * (3.05 + i * 1.26), 0.205, -0.273, 0.83, 0.106, 0.061, 0.027);
+  }
+}
+
+const belt = group(workshop);
+const slats = [];
+box(belt, teal, 0, -0.483, -1.1, 4.9, 0.94, 8.6, 0.19);
+box(belt, 0x269e9b, 0, -0.244, -1.022, BELT, 0.415, 8.81, 0.14);
+rod(belt, jade, 0, -0.465, 3.197, 0.462, BELT, 'x', 48);
+for (let i = 0; i < 14; i++) {
+  const panel = box(
+    belt,
+    i % 2 === 0 ? 0x2cc1b6 : 0x42cbbd,
+    0,
+    -0.062,
+    2.88 - i * 0.64,
+    BELT,
+    0.122,
+    0.636,
+    0.054
+  );
+  slats.push(panel);
+}
+box(workshop, 0xffa455, 0, -0.71, -0.85, 15.8, 1.1, 7.76, 0.24);
+box(workshop, 0xffce72, 0, -1.48, -0.5, 15.24, 1.17, 6.73, 0.15);
+for (const s of sides) {
+  const side = group(workshop);
+  box(side, cream, s * 5.24, -0.225, -0.798, 6.09, 0.45, 7.84, 0.18);
+  box(side, 0xffbe77, s * 5.24, 0.302, -2.35, 6.09, 0.858, 3.96, 0.18);
+  box(side, 0xffe8ab, s * 5.24, 0.66, -2.35, 6.09, 0.26, 3.86, 0.115);
+  box(side, 0xffbd50, s * 2.19, -0.06, -1.12, 0.188, 0.24, 8.602, 0.08);
+  box(side, 0xf58336, s * 2.249, -0.439, 3.218, 0.34, 0.957, 1.02, 0.146);
+  rod(side, cream, s * 2.242, -0.48, 3.719, 0.266, 0.13, 'z');
+  rod(side, gold, s * 2.242, -0.48, 3.797, 0.142, 0.096, 'z');
+  box(side, 0xe26430, s * 2.242, -0.48, 3.848, 0.14, 0.036, 0.024, 0.009).rotation.z = 0.6;
+
+  for (let j = 0; j < 5; j++) {
+    const x = s * (2.84 + j * 0.62);
+    rod(side, jade, x, -0.623, 3.035, 0.232, 0.079, 'z');
+    rod(side, mint, x, -0.623, 3.088, 0.172, 0.048, 'z');
+    rod(side, cream, x, -0.623, 3.12, 0.079, 0.041, 'z');
+  }
+}
+box(workshop, 0x79cbbf, 0, -2.23, -1, 28, 0.21, 27);
+box(workshop, 0xffdb9e, 0, 3.2, -6.19, 34, 14, 1, 0);
+box(workshop, 0x37aeab, 0, 1.5, -5.52, 7.1, 7, 0.91, 0.44);
+box(workshop, 0x16838d, 0, 1.42, -5.13, 6.6, 6.64, 0.65, 0.318);
+for (let i = 0; i < 13; i++)
+  box(workshop, i % 2 === 0 ? 0x7ad7cf : 0x8bdfce, 0, i * 0.42, -4.846, 6.125, 0.418, 0.146, 0.071);
+box(workshop, 0xffa341, 0, 4.66, -4.586, 4.2, 1.31, 0.64, 0.32);
+box(workshop, 0xffdf81, 0, 4.66, -4.316, 3.96, 1.065, 0.33, 0.16);
+heart(workshop, candy, 0, 4.66, -4.05, 0.382);
+for (const s of sides) {
+  workshopDetail(s);
+  const x = 4.94 * s;
+  box(workshop, 0x24aaac, x, 0, -4.24, 2.5, 2.57, 2.633, 0.34);
+  rod(workshop, teal, x, 1.239, -4.18, 1.068, 0.42);
+  rod(workshop, 0xffa63a, x, 1.51, -4.18, 1.177, 0.255);
+  const glass = new T.MeshStandardMaterial({
+    color: 0xa9ffff,
+    roughness: 0.19,
+    transparent: true,
+    opacity: 0.185,
+    depthWrite: false,
+  });
+  rod(workshop, glass, x, 2.85, -4.18, 1.004, 2.47).castShadow = false;
+  const vat = group(workshop, x, 0, -4.18);
+  tanks.push(vat);
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4;
+    oval(
+      vat,
+      plush(i % 3 === 2 ? 0xffebe6 : icing),
+      0.59 * sin(a),
+      1.757 + i * 0.078 + random() * 0.21,
+      0.59 * cos(a),
+      0.311 + 0.11 * random()
+    );
+  }
+  rod(workshop, 0xffac3d, x, 4.124, -4.18, 1.143, 0.383);
+  oval(workshop, mint, x, 4.255, -4.18, 1.077, 0.507, 1.077);
+  pipe(
+    workshop,
+    jade,
+    [
+      [x, 4.45, -4.18],
+      [x, 5.34, -4.18],
+      [s * 5.312, 5.76, -4.18],
+      [s * 8, 5.76, -4.18],
+      [s * 17, 5.76, -4.18],
+    ],
+    0.271
+  );
+  pipe(
+    workshop,
+    0xff9852,
+    [
+      [x + s * 0.75, 1, -4],
+      [x + s * 1.36, 1.14, -4],
+      [x + s * 1.68, 1.8, -4],
+      [x + s * 1.68, 7, -4],
+    ],
+    0.28
+  );
+}
+function view(angle, tilt, dist, target) {
+  cam.position.set(dist * sin(angle) * cos(tilt), target + dist * sin(tilt), dist * cos(angle) * cos(tilt));
+  cam.lookAt(0, target, 0);
+  cam.updateMatrixWorld();
+}
+function resize() {
+  const w = innerWidth,
+    h = innerHeight;
+  const pixels = min(devicePixelRatio, 2, sqrt(2080000 / (w * h)));
+  renderer.setPixelRatio(pixels);
+  renderer.setSize(w, h, false);
+  cam.aspect = w / h;
+  cam.fov = (360 / PI) * Math.atan(max(3.87, 5.854 / cam.aspect) / 15.7);
+  cam.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Positions are chosen by projection only. A touch belongs to exactly one toy
+// until that finger lifts, even if the camera moves under the finger.
+const piles = { '-1': [], 1: [] };
+const queue = [];
+// The slop radius is in CSS pixels, not physical Retina pixels.
+const STROKE = 9;
+let hand = null,
+  job = null,
+  hint = toys[2],
+  filled = 0,
+  result = 'READY';
+let look = 0,
+  tilt = 0.377,
+  distance = 15.7,
+  height = 1.76;
+let elapsed = 0,
+  growth = 0,
+  rest = 0,
+  boing = 0,
+  spring = 0,
+  lift = 1,
+  pat = 0;
+let snuggleSide = 1,
+  beltTravel = 0,
+  anticipation = 0,
+  click = 0,
+  pump = 0;
+function nearest(x, y) {
+  scene.updateMatrixWorld(true);
+  let minDist = Infinity,
+    best = null;
+  for (const item of toys) {
+    if (item.state !== 'FULL') continue;
+    const v = item.root.localToWorld(vec(0, 1.15, 0.18)).project(cam);
+    const d = (x - ((v.x + 1) * innerWidth) / 2) ** 2 + (y - ((1 - v.y) * innerHeight) / 2) ** 2;
+    if (d < minDist) {
+      minDist = d;
+      best = item;
+    }
+  }
+  return best;
+}
+function touch(e) {
+  if (hand || !e.isPrimary || e.button !== 0) return;
+  e.preventDefault();
+  unlockSound();
+  const item = nearest(e.clientX, e.clientY);
+  if (!item && (filled < TOTAL || job)) return;
+  canvas.setPointerCapture(e.pointerId);
+  hand = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    dx: 0,
+    dy: 0,
+    reach: 0,
+    item,
+    accepted: false,
+    sign: item?.side || 1,
+  };
+  if (item) {
+    hint = item;
+    if (!job) lift = 0;
+    item.wiggle = 1;
+  }
+}
+function stroke(e) {
+  if (hand?.id !== e.pointerId) return;
+  const g = hand;
+  g.dx = e.clientX - g.x;
+  g.dy = e.clientY - g.y;
+  const reach = Math.hypot(g.dx, g.dy);
+  g.reach = max(reach, g.reach);
+  if (reach < STROKE || g.accepted) return;
+  g.accepted = true;
+  g.sign = abs(g.dx) > abs(g.dy) ? Math.sign(g.dx) : Math.sign(g.dy);
+  if (!g.item) {
+    // Once all eight have landed, sweeping a cheek rocks the whole pile.
+    pat = 1;
+    snuggleSide = g.sign;
+    spring = 5.5;
+    burst(head.face.position.clone().add(vec(g.sign * 1.3, 0.2, 1.05)), g.sign, 7);
+    sound('puff');
+    return;
+  }
+  g.item.state = 'RESERVED';
+  queue.push(g);
+  if (!job) takeNext();
+}
+function release(e) {
+  if (hand?.id !== e.pointerId) return;
+  if (e.type === 'pointerup') stroke(e);
+  if (hand.item && !hand.accepted && !job) {
+    result = 'PERCHED';
+    hint = hand.item;
+    hint.wiggle = 1;
+    sound('tap');
+  }
+  hand = null;
+}
+canvas.addEventListener('pointerdown', touch);
+canvas.addEventListener('pointermove', stroke);
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, release);
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('blur', () => {
+  hand = null;
+});
+
+// Short mechanical and air sounds, synthesized only after a touch.
+let audio;
+function unlockSound() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    if (!audio) audio = new Audio();
+  } catch {
+    return;
+  }
+  if (audio.state === 'suspended') audio.resume();
+}
+function sound(type) {
+  if (!audio || audio.state !== 'running') return;
+  const [start, end, length, volume] = {
+    lock: [1120, 410, 0.063, 0.054],
+    tap: [390, 570, 0.075, 0.041],
+    puff: [260 + 60 * random(), 630, 0.096, 0.04],
+    land: [225, 97, 0.105, 0.063],
+    splat: [159, 52, 0.236, 0.15],
+  }[type];
+  const t = audio.currentTime,
+    osc = audio.createOscillator(),
+    env = audio.createGain();
+  osc.type = type === 'lock' ? 'triangle' : 'sine';
+  osc.frequency.setValueAtTime(start, t);
+  osc.frequency.exponentialRampToValueAtTime(end, t + length);
+  env.gain.setValueAtTime(0.001, t);
+  env.gain.exponentialRampToValueAtTime(volume, t + 0.008);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(env).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + length + 0.01);
+}
+
+// Use the same physical tube when perked, stretching and connected. Its cross
+// sections stay perpendicular to the instantaneous tangent of the 3D spline.
+const hose = group(scene);
+const tubePath = new T.CatmullRomCurve3(Array.from({ length: 6 }, () => vec()));
+tubePath.arcLengthDivisions = 78;
+const STEPS = 52,
+  AROUND = 16,
+  tubeGeo = new T.BufferGeometry();
+const positions = new T.BufferAttribute(new Float32Array((STEPS + 1) * AROUND * 3), 3).setUsage(
+  T.DynamicDrawUsage
+);
+const normals = new T.BufferAttribute(new Float32Array(positions.array.length), 3).setUsage(T.DynamicDrawUsage);
+const faces = [];
+for (let i = 0; i < STEPS; i++)
+  for (let k = 0; k < AROUND; k++) {
+    const a = i * AROUND + k,
+      b = i * AROUND + ((k + 1) % AROUND);
+    faces.push(a, b, a + AROUND, a + AROUND, b, b + AROUND);
+  }
+tubeGeo.setIndex(faces);
+tubeGeo.setAttribute('position', positions);
+tubeGeo.setAttribute('normal', normals);
+const clearTube = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  vertexShader: `varying vec3 n; varying vec3 eye;
+    void main(){
+      vec4 point=modelViewMatrix*vec4(position,1.);
+      eye=-point.xyz; n=normalMatrix*normal;
+      gl_Position=projectionMatrix*point;
+    }`,
+  fragmentShader: `varying vec3 n; varying vec3 eye;
+    void main(){
+      vec3 N=normalize(n), V=normalize(eye);
+      float rim=pow(1.-clamp(dot(N,V),0.,1.),1.4);
+      float line=pow(max(dot(reflect(-V,N),normalize(vec3(-.34,.86,.44))),0.),8.);
+      float band=smoothstep(.59,.75,N.y)*.50;
+      gl_FragColor=vec4(mix(vec3(.042,.71,.81),vec3(.97,1.,1.),line+band),.10+.84*rim+.69*line);
+    }`,
+});
+const tubing = mesh(hose, tubeGeo, clearTube, 0, 0, 0, false);
+tubing.frustumCulled = false;
+tubing.renderOrder = 4;
+const plug = group(hose);
+rod(plug, jade, 0, 0, -0.132, 0.186, 0.28, 'z');
+ring(plug, cream, 0, 0, -0.202, 0.178, 0.025);
+ring(plug, gold, 0, 0, -0.258, 0.173, 0.031);
+ring(plug, gold, 0, 0, -0.083, 0.189, 0.047);
+rod(plug, candy, 0, 0, -0.037, 0.196, 0.094, 'z');
+oval(plug, 0xffe18d, 0, 0, 0.008, 0.143, 0.143, 0.054);
+const sleeve = group(hose);
+ring(sleeve, gold, 0, 0, 0, 0.166, 0.034);
+ring(sleeve, jade, 0, 0, 0.045, 0.154, 0.033);
+const snow = new T.MeshStandardMaterial({
+  color: 0xffffff,
+  emissive: 0xb9d5ff,
+  emissiveIntensity: 1.44,
+  roughness: 1,
+});
+const cotton = [];
+for (let i = 0; i < COTTON; i++) {
+  const puff = group(hose);
+  oval(puff, snow, 0, 0, 0, 0.129);
+  for (let j = 0; j < 5; j++) {
+    const a = (j / 5) * TAU;
+    oval(puff, snow, 0.082 * sin(a), 0.069 * cos(a), 0.042 * sin(2 * a), 0.081);
+  }
+  puff.traverse((o) => {
+    o.castShadow = false;
+  });
+  puff.visible = false;
+  cotton.push(puff);
+}
+const sparks = [];
+function burst(at, side, count, aroundFace = false) {
+  for (let i = 0; i < count; i++) {
+    const obj =
+      i % 4 === 0 ? heart(scene, 0xff689a, 0, 0, 0, 0.1) : star(scene, i % 2 ? gold : icing, 0, 0, 0, 0.13, 4);
+    obj.castShadow = false;
+    obj.position.copy(at);
+    const force = 1.2 + random() * 2;
+    const v = vec((random() - 0.5) * 4.1 + side * 0.82, force, random() * 1.47 + 0.45);
+    obj.position.x += (i % 2 ? 1 : -1) * (0.374 + random() * 0.358);
+    if (aroundFace) {
+      const outward = i % 2 ? 1 : -1;
+      obj.position.x += outward * 0.36;
+      obj.position.y += 0.21;
+      v.x = outward * (0.61 + abs(v.x) * 0.47);
+    }
+    obj.position.z += 0.168;
+    sparks.push({ obj, v, life: 0.72 + random() * 0.36, size: 0.093 + random() * 0.088 });
+  }
+}
+function tickSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.v.y -= 4.22 * dt;
+    p.obj.position.addScaledVector(p.v, dt);
+    p.obj.rotation.y = 0.77 * sin(p.life * 8);
+    p.obj.rotation.z += dt * 2.1;
+    p.life -= dt;
+    p.obj.scale.setScalar(p.size * smooth(p.life / 0.44));
+    if (p.life <= 0) {
+      scene.remove(p.obj);
+      p.obj.geometry.dispose();
+      sparks.splice(i, 1);
+    }
+  }
+}
+const forward = vec(0, 0, 1),
+  up = vec(0, 1, 0);
+function sweep(radius) {
+  const a = vec(),
+    tangent = vec(),
+    normal = vec(),
+    b = vec(),
+    radial = vec();
+  let length = 0;
+  for (let i = 0; i <= STEPS; i++) {
+    const pt = tubePath.getPoint(i / STEPS);
+    if (i > 0) length += pt.distanceTo(a);
+    a.copy(pt);
+    tubePath.getTangent(i / STEPS, tangent);
+    if (!i) normal.crossVectors(tangent, up).normalize();
+    b.crossVectors(tangent, normal).normalize();
+    normal.crossVectors(b, tangent).normalize();
+    for (let j = 0; j < AROUND; j++) {
+      const angle = (TAU * j) / AROUND;
+      radial.copy(normal).multiplyScalar(cos(angle)).addScaledVector(b, sin(angle));
+      const index = i * AROUND + j;
+      normals.setXYZ(index, radial.x, radial.y, radial.z);
+      positions.setXYZ(index, pt.x + radius * radial.x, pt.y + radius * radial.y, pt.z + radius * radial.z);
+    }
+  }
+  positions.needsUpdate = normals.needsUpdate = true;
+  return length;
+}
+function fitHose(toy, amount, g) {
+  const s = toy.side;
+  const start = toy.bib.localToWorld(vec(0, 0, 0.127));
+  const end = bowtie.localToWorld(vec(0, 0, 0.48));
+  const bob = sin(4 * elapsed);
+  const path = tubePath.points;
+  path[0].copy(start);
+  const wave = clamp(((g?.dx || 0) / innerWidth) * 3, -1, 1);
+  const curl = clamp(((g?.dy || 0) / innerHeight) * 3, -1, 1);
+  const u = 1 - amount;
+  const reach = lift * ((result === 'PERCHED' ? 1.16 : 0.93) + 0.043 * bob);
+  const bridge = max(2.97, start.z + 0.64, end.z + 0.97);
+  const yDip = 0.67 + (0.16 * growth) / TOTAL - 0.212 * curl;
+  const off = (abs(start.x) > 3.66 ? -s : s) * (0.79 + 0.113 * bob);
+  const raised = vec(start.x + off * reach, start.y + reach * 0.69, start.z + 0.43);
+  const rear = start.z < 0.14;
+  path[1].copy(start).add(vec(-s * (rear ? 0.361 : 0.11) * amount, rear ? 0.239 * amount : 0, 0.354));
+  path[2]
+    .set(start.x + off * 0.65 * reach, start.y + 0.067, start.z + 0.53)
+    .lerp(
+      rear
+        ? vec(start.x - s * 0.852, 2.56 - 0.093 * curl, 1.085)
+        : vec(start.x * 0.882 + wave * 0.143, start.y + 0.019, bridge - 0.207),
+      amount
+    );
+  path[3]
+    .set(raised.x, raised.y - 0.284, raised.z + 0.101)
+    .lerp(
+      rear
+        ? vec(start.x * 0.57 + wave * 0.191, 2.37 - 0.171 * curl, bridge - 0.311)
+        : vec(start.x * 0.6 + wave * 0.212, yDip, bridge + 0.14),
+      amount
+    );
+  path[4]
+    .set(raised.x, raised.y - 0.153, raised.z)
+    .lerp(vec(s * 0.483 + wave * 0.12, end.y + (rear ? 0.117 : -0.265), end.z + 0.655), amount);
+  path[5].copy(raised).lerp(end, amount);
+  path[5].y += amount * u * 0.9;
+  tubePath.needsUpdate = true;
+  const length = sweep(0.131 + amount * 0.047);
+  plug.position.copy(path[5]);
+  plug.quaternion.setFromUnitVectors(forward, tubePath.getTangent(1));
+  sleeve.position.copy(path[0]);
+  sleeve.quaternion.setFromUnitVectors(forward, tubePath.getTangent(0));
+  return length;
+}
+function takeNext() {
+  const g = queue.shift();
+  if (!g) return;
+  const item = g.item;
+  job = { g, item, stage: 'EXTEND', stretch: 0, travel: 0, arrived: 0, flat: 0 };
+  item.state = 'EXTEND';
+  result = 'PULLING';
+  lift = 1;
+}
+function fill(dt) {
+  const j = job;
+  if (!j) return;
+  const { item, g } = j;
+  const pull = clamp((g.reach / innerWidth) * 3);
+  j.stretch = min(1, j.stretch + dt * (2.19 + 1.785 * pull));
+  const length = fitHose(item, smooth(j.stretch), g);
+  if (j.stage === 'EXTEND' && j.stretch === 1) {
+    j.stage = item.state = 'CONNECTED';
+    j.gap = clamp(length * 0.132, 0.465, 0.69);
+    j.speed = (length + j.gap * (COTTON - 1)) / (1.7 - 0.38 * pull);
+    burst(plug.position, 0, 4);
+    click = 1;
+    sound('lock');
+  }
+  if (j.stage !== 'CONNECTED') return;
+  j.travel += dt * j.speed;
+  tubePath.updateArcLengths();
+  for (let i = 0; i < COTTON; i++) {
+    const p = cotton[i],
+      s = (j.travel - i * j.gap) / length;
+    p.visible = i >= j.arrived && s > 0 && s < 1;
+    if (p.visible) {
+      tubePath.getPointAt(s, p.position);
+      p.rotation.set(i, elapsed * 6 + i, elapsed * 4);
+      p.scale.setScalar(0.916 + 0.075 * sin(12 * s + i));
+    }
+    if (i === j.arrived && s >= 1) {
+      j.arrived++;
+      pump = 1;
+      sound('puff');
+      if (j.arrived === COTTON) impact(j);
+    }
+  }
+}
+// One event changes both bodies. Neither can move to the next stage on a timer.
+function impact(j) {
+  const a = j.item;
+  a.root.position.copy(a.home);
+  j.stage = a.state = 'SQUASH';
+  j.flat = 0.49;
+  j.origin = a.root.position.clone();
+  j.slot = piles[a.side].length;
+  a.twist = j.g.sign;
+  lamps[(a.side < 0 ? 0 : TOYS_PER_SIDE) + j.slot].material = lampOn;
+  filled++;
+  growth = filled - 0.29;
+  boing = 0.92;
+  spring = 4.3;
+  sound('splat');
+  burst(a.root.position.clone().add(vec(0, 0.47, 0.59)), a.side, 7, true);
+  burst(bowtie.position.clone().add(vec(0, 0, 0.68)), 0, 5);
+  hose.visible = false;
+}
+
+function pilePoint(item, level) {
+  const w = growth / TOTAL;
+  return vec(
+    item.side * (2.178 + 1.003 * w) + 0.044 * item.twist,
+    level * 0.518,
+    1.677 + 0.244 * w + 0.04 * item.twist
+  );
+}
+// Free a spot on the apron only AFTER the flat toy lifts clear.
+// The three remaining friends keep their old places wherever possible.
+function freeSpace(departing) {
+  const others = toys.filter(
+    (a) => a.side === departing.side && (a.state === 'FULL' || a.state === 'RESERVED')
+  );
+  const inner = others.find((a) => a.slot === 2);
+  const moving =
+    inner ||
+    (others.length === 1
+      ? others[0]
+      : others.length === 2 && departing.slot === 3
+        ? others.find((a) => a.slot === 0)
+        : null);
+  if (moving) {
+    moving.slot = inner ? departing.slot : 3;
+    moving.move = { from: moving.home.clone(), t: 0 };
+  }
+}
+function slotPoint(item) {
+  const f = growth / TOTAL;
+  const s = item.side,
+    row = item.slot;
+  const x = [2.58 + 0.884 * f, 4.704 + 0.702 * f, 2.14 + 1.16 * f, 4.116 + 1.165 * f][row];
+  return vec(s * x, row < 2 ? 0.79 : 0, row < 2 ? -1.715 : 1.44);
+}
+function posing(toy, t, k = 0, roll = 0) {
+  const full = 1 - k;
+  const breathe = sin(t * 2.52 + toy.phase),
+    perk = toy.wiggle || 0;
+  const waiting = result === 'PERCHED' && toy === hint;
+  const tilt = full * (0.033 * sin(t * 1.84 + toy.phase) + 0.147 * perk + (waiting ? 0.117 * toy.side : 0));
+  toy.root.rotation.set(0, toy.yaw * full + (0.144 * (toy.twist || 0) - toy.side * 0.05) * k, roll);
+  toy.body.scale.set(1 - 0.407 * k, 1 - 0.749 * k + 0.021 * breathe * full, 1);
+  toy.body.position.set(0, 0, -0.402 * k);
+  toy.head.position.set(0, mix(1.306 + 0.021 * breathe + perk * 0.094, 0.217, k), 0.023);
+  toy.head.rotation.set(-0.17 - 0.188 * k, 0, tilt);
+  toy.head.scale.set(0.883 + 0.137 * k, 0.888 - 0.489 * k, 0.885 - 0.112 * k);
+  const squeeze = toy.state === 'CONNECTED' ? 0.362 * abs(sin((6 * PI * job.travel) / job.speed)) : 0;
+  for (const arm of toy.flippers)
+    arm.rotation.z = Math.sign(arm.position.x) * (0.43 + 0.145 * perk + 0.063 * breathe + squeeze);
+  for (const ear of toy.ears) ear.rotation.z = ear.userData.rest + tilt * 0.8;
+  toy.shadow.position.set(toy.root.position.x, toy.home.y + 0.013, toy.root.position.z);
+}
+function fly(j, dt) {
+  const a = j.item;
+  if (j.stage === 'SQUASH') {
+    posing(a, elapsed, j.flat);
+    j.flat = 1 - (1 - j.flat) * Math.exp(-24 * dt);
+    if (j.flat >= 0.994) {
+      freeSpace(a);
+      j.stage = a.state = 'FLOAT';
+      const target = pilePoint(a, j.slot);
+      j.hang = 0.635 + 0.055 * abs(j.origin.z - target.z);
+      j.lift = 2.22 + 0.28 * j.slot + (j.origin.z < 0 ? 0.48 : 0);
+      j.time = 0;
+    }
+    return;
+  }
+  const target = pilePoint(a, j.slot);
+  j.time += dt;
+  const u = clamp(j.time / j.hang);
+  const rise = 4 * u * (1 - u);
+  a.root.position.lerpVectors(j.origin, target, smooth(u));
+  a.root.position.y += j.lift * rise;
+  a.root.position.z += 0.668 * rise;
+  a.root.position.x += a.twist * 0.371 * sin(u * TAU);
+  posing(a, elapsed, 1, -a.twist * 0.314 * sin(TAU * u));
+  a.shadow.material.uniforms.opacity.value = 0.62 * (1 - rise);
+  if (u === 1) {
+    piles[a.side].push(a);
+    a.state = 'STACKED';
+    a.squish = 1;
+    sound('land');
+    result = 'STACK_' + (a.side < 0 ? 'L_' : 'R_') + a.kind.toUpperCase() + (a.twist < 0 ? '_CCW' : '_CW');
+    job = null;
+    lift = 0;
+    hint = hand?.item?.state === 'FULL' ? hand.item : nearest(j.g.x + j.g.dx, j.g.y + j.g.dy);
+    if (filled === TOTAL) snuggleSide = a.side;
+    takeNext();
+  }
+}
+function blink(model, closed) {
+  for (const { open, closed: shut } of model.eyes) {
+    open.visible = !closed;
+    shut.visible = closed;
+  }
+}
+function animateToys(dt) {
+  const follow = 1 - Math.exp(-dt * 6.5);
+  for (const a of toys) {
+    a.wiggle = max(0, (a.wiggle || 0) - dt * 2);
+    if (a.state === 'STACKED') {
+      const level = piles[a.side].indexOf(a);
+      a.root.position.copy(pilePoint(a, level));
+      a.squish = max(0, a.squish - 3.6 * dt);
+      const press = rest * max(0, -a.side * snuggleSide) * sin(pat * PI);
+      const land = 0.082 * sin(a.squish * TAU) * a.squish - 0.034 * press;
+      a.root.position.y -= press * 0.016 * level;
+      a.root.scale.set(1 - land, 1 + land, 1);
+      posing(a, elapsed, 1, -a.twist * 0.031);
+      a.shadow.position.y = 0.012 + level * 0.518;
+      a.shadow.material.uniforms.opacity.value = level === 0 ? 0.782 : 0.238;
+      blink(a, false);
+    } else if (
+      a.state === 'FULL' ||
+      a.state === 'RESERVED' ||
+      a.state === 'EXTEND' ||
+      a.state === 'CONNECTED'
+    ) {
+      const focus = a === job?.item;
+      const jump = focus ? 0.075 : a.state === 'RESERVED' ? 0.081 : 0;
+      if (a.move) {
+        // Hop onto/off the raised stool after the outgoing toy clears it.
+        const m = a.move,
+          target = slotPoint(a);
+        m.t = min(1, m.t + dt * 1.65);
+        const u = smooth(m.t);
+        a.home.lerpVectors(m.from, target, u);
+        const height = abs(target.y - m.from.y) > 0.1 ? 0.825 : 0.235;
+        a.home.y += 4 * height * u * (1 - u);
+        if (m.t === 1) a.move = null;
+      } else if (!focus) a.home.lerp(slotPoint(a), follow);
+      a.root.position.copy(a.home);
+      a.root.position.y += jump + 0.062 * a.wiggle;
+      posing(a, elapsed);
+      blink(a, !focus && (elapsed + a.phase) % (4.2 + a.i * 0.14) < 0.124);
+    }
+  }
+}
+function cameraStep(dt) {
+  const g = hand || job?.g;
+  const focus = job && (job.stage === 'EXTEND' || job.stage === 'CONNECTED');
+  const x = g ? clamp((g.dx / innerWidth) * 2.6, -1, 1) : 0;
+  const y = g ? clamp((g.dy / innerHeight) * 2.4, -1, 1) : 0;
+  const side = focus ? job.item.side : 0;
+  const pan = focus ? 0.195 * side + 0.116 * x + 0.033 * side * sin(job.stretch * PI) : 0.173 * x;
+  const z = clamp(growth / 5);
+  const targetTilt = 0.377 - rest * 0.133 + y * 0.046;
+  const targetDist = 15.7 + 2.026 * z - rest * 1.306 + (focus ? 0.339 : 0);
+  const k = 1 - Math.exp(-dt * 5.45);
+  look = mix(look, pan, k);
+  tilt = mix(tilt, targetTilt, k);
+  distance = mix(distance, targetDist, k);
+  height = mix(height, 1.76 + 0.535 * z - 0.158 * rest + 0.414 * smooth((growth - 4) / 3) * (1 - rest), k);
+  view(look, tilt, distance, height);
+}
+function update(dt) {
+  elapsed += dt;
+  const feeding = job && (job.stage === 'EXTEND' || job.stage === 'CONNECTED');
+  anticipation = mix(anticipation, feeding ? job.item.side : 0, 1 - Math.exp(-dt * 6));
+  click = max(0, click - 4.3 * dt);
+  pump = max(0, pump - 7.5 * dt);
+  growth = mix(growth, filled, 1 - Math.exp(-dt * 21));
+  if (abs(growth - filled) < 0.00001) growth = filled;
+  if (filled === TOTAL && !job) {
+    const previous = rest;
+    rest = min(1, rest + dt * 1.03);
+    // The shoulders settle first. Then both stacks give under the cheeks.
+    if (previous < 0.8 && rest >= 0.8) {
+      for (const side of sides) {
+        burst(vec(side * 3.15, 2.33, 2.01), side, 12);
+        for (const pancake of piles[side]) pancake.squish = 1;
+      }
+      pat = 1;
+      sound('land');
+    }
+  }
+  spring -= dt * (boing * 196 + spring * 12.7);
+  boing += dt * spring;
+  pat = max(0, pat - dt * 1.7);
+  lift = mix(lift, 1, 1 - Math.exp(-dt * 12));
+  tickSparks(dt);
+  animateToys(dt);
+  poseHero(growth, smooth(rest), boing, elapsed);
+  blink(head, elapsed % 4.8 > 4.68 || boing > 0.47 || pat > 0.34 || (rest === 1 && elapsed % 6 > 4.92));
+  if (job) {
+    hose.visible = job.stage === 'EXTEND' || job.stage === 'CONNECTED';
+    if (hose.visible) {
+      fill(dt);
+      if (job.stage === 'SQUASH') {
+        poseHero(growth, 0, boing, elapsed);
+        posing(job.item, elapsed, job.flat);
+      }
+    } else fly(job, dt);
+  } else {
+    hose.visible = Boolean(hint);
+    if (hint) fitHose(hint, 0);
+  }
+  const engaged = job?.stage === 'CONNECTED';
+  const drive = dt * (engaged ? 1.6 : 0.173);
+  for (const gear of gears) gear.rotation.z += gear.userData.direction * drive;
+  for (const [i, vat] of tanks.entries()) {
+    vat.rotation.y += sides[i] * drive * 0.41;
+    vat.position.y = (engaged ? 0.054 : 0.017) * sin(elapsed * 3 + i);
+  }
+  beltTravel += drive * 0.573;
+  for (const dash of seams)
+    dash.position.z = 3.185 - ((dash.userData.index * 0.405 - (beltTravel % 8.91) + 8.91) % 8.91);
+  for (let i = 0; i < slats.length; i++) {
+    const panel = slats[i];
+    const z = 3.52 - ((i * 0.64 - (beltTravel % 8.96) + 8.96) % 8.96);
+    // Fold each slat around the front roller as it leaves the work surface.
+    const a = max(0, z - 3.06) / 0.446;
+    panel.rotation.x = a;
+    panel.position.z = a ? 3.06 + 0.446 * sin(a) : z;
+    panel.position.y = -0.062 - 0.446 * (1 - cos(a));
+  }
+  cameraStep(dt);
+}
+// Keep the individual transforms for articulation, but render repeated shapes
+// together. Hidden eyelids and cotton outside the hose skip their instances.
+function instanceParts() {
+  const candidates = new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh || o.material.transparent || lamps.includes(o)) return;
+    const id = [o.geometry.id, o.material.id, o.castShadow].join();
+    if (!candidates.has(id)) candidates.set(id, []);
+    candidates.get(id).push(o);
+  });
+  const batches = [];
+  for (const parts of candidates.values()) {
+    if (parts.length < 2) continue;
+    const first = parts[0];
+    const batch = new T.InstancedMesh(first.geometry, first.material, parts.length);
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    batch.castShadow = first.castShadow;
+    batch.receiveShadow = true;
+    batch.frustumCulled = false;
+    scene.add(batch);
+    batches.push(batch);
+    for (const o of parts) {
+      o.layers.set(1);
+      o.userData.batch = batch;
+    }
+  }
+  scene.onBeforeRender = () => {
+    for (const b of batches) b.count = 0;
+    scene.traverseVisible((o) => {
+      const b = o.userData.batch;
+      if (b) b.setMatrixAt(b.count++, o.matrixWorld);
+    });
+    for (const b of batches) b.instanceMatrix.needsUpdate = true;
+  };
+}
+instanceParts();
+
+update(0);
+let last = performance.now();
+function frame(now) {
+  const dt = clamp((now - last) * 0.001, 0, 0.1);
+  last = now;
+  // Use short substeps for the springs, even after a slow frame.
+  const steps = max(1, Math.ceil(dt * 60));
+  for (let i = 0; i < steps; i++) update(dt / steps);
+  renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
