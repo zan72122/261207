@@ -2,11 +2,10 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 const http=require('node:http');
-const path=require('node:path');
 const {randomInt}=require('node:crypto');
 process.chdir(__dirname);
 const html=fs.readFileSync('index.html','utf8');
-const output=html.includes('THREE.WebGLRenderer')?'results/final':'results/prototype';
+const output=html.includes('WebGLRenderer')?'results/final':'results/prototype';
 fs.mkdirSync(output,{recursive:true});
 const server=http.createServer((req,res)=>{
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'});
@@ -106,12 +105,24 @@ function locks(run,extra=[]){
 async function runAll(browser){
   const width=512,height=384;
   const page=await browser.newPage({viewport:{width,height},hasTouch:true});
+  // In the virtual-time sweeps, hold only display refresh. Physics, its timer,
+  // DOM listeners, pointer capture and the observer are unchanged. Set
+  // RENDER=1 to present every intermediate frame on a GPU.
+  const cdn=html.match(/<script src="(https:[^"]+three.min.js)"/)?.[1];
+  if(cdn){
+    const bytes=require('node:child_process').execFileSync('curl',['-fsSL','--retry','3',cdn]);
+    if(require('node:crypto').createHash('sha256').update(bytes).digest('hex')!=='170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa')
+      throw Error('Unexpected Three.js build');
+    await page.route(cdn,r=>r.fulfill({body:bytes,contentType:'application/javascript'}));
+  }
   const start=new Date('2026-01-01T12:00:00Z');
   await page.clock.install({time:start});
   await page.clock.pauseAt(new Date(+start+2000));
   page.on('pageerror',e=>{failures.push(String(e));console.error(e);});
   // Reset the browser PRNG before every new document. Timing uses the browser clock.
-  let nextSeed=seed;
+  if(cdn&&process.env.RENDER!=='1')await page.addInitScript(()=>{
+    window.requestAnimationFrame=()=>0;
+  });
   await page.addInitScript(()=>{
     let s=Number(location.hash.slice(1));
     Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
@@ -136,8 +147,7 @@ async function runAll(browser){
     }
   }
   async function trial(label,actions,end=4500,s=seed,bot=false){
-    nextSeed=s;
-    await page.goto(url+'?trial='+runs.length+'#'+nextSeed);
+    await page.goto(url+'?trial='+runs.length+'#'+s);
     at=0;
     if(bot){
       for(let t=250;t<end-160;t+=500){
@@ -163,6 +173,10 @@ async function runAll(browser){
   line('# '+output+'　ブラウザ入力の比較');
   line();
   line('Chromium '+browser.version()+' / Playwright '+require('playwright/package.json').version+' / seed '+seed+' / 比較幅 0.01。末尾の runs.json に全入力・状態・出来事を収録。');
+  line();
+  line('仮想時計・ブラウザの実入力。'+(cdn&&process.env.RENDER!=='1'?'大量比較中は画面更新のみ保留。描画ありのタッチ試験は touch.json に収録。':'描画あり。'));
+  line();
+  line('HTML SHA-256 `'+require('node:crypto').createHash('sha256').update(html).digest('hex')+'`');
   line();
   line('## G0–G8　代表値と反復');
   line();
@@ -211,6 +225,8 @@ async function runAll(browser){
     line('|'+[key,arr.length,diff,arr.filter(a=>different(a,noInput)).length,unique,check(diff>=count&&unique>=min,'P1 '+key)].join('|')+'|');
   }
   const lock=locks(base,silent);
+  const changed=moved.filter(r=>r.state.flowers!==base.state.flowers).length;
+  line();line('うち桜の実体数まで変わった時刻は '+changed+' / 10。');
   line();line('## P2　入力停止');line();
   line('基準プレイ '+fmt(duration)+' 秒。差がない時間区間 '+silent.length+' 個を含む和集合（秒） '+JSON.stringify(lock.merged.map(p=>p.map(fmt)))+'。');
   line();
