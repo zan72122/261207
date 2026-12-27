@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>湯けむりの蝶あそび</title>
+<style>
+* { margin:0; padding:0; touch-action:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none }
+html,body,canvas {width:100%; height:100%; overflow:hidden; overscroll-behavior:none; display:block}
+body {background:#ecd9a7}
+</style>
+</head>
+<body><canvas></canvas>
+<script>
+'use strict';
+const surface=document.querySelector('canvas');
+const clamp=(x,l,h)=>Math.max(l,Math.min(x,h));
+const step=1/120, limit=5, radius=1.04, hub=.70, spread=1.13;
+const log=[], entities=new Map(), results=[];
+let time=0,round=0,phase,phaseStart,shot,hand,petals,golds,stand,branch,pink,fans;
+let pointer=null, lastAim=0, locked=false, endedAt=null;
+function entity(name,x,y,z,owner) {
+  const obj={name,x,y,z,rx:0,ry:0,rz:0,owner,count:0};
+  entities.set(name,obj);
+  return obj;
+}
+function record(type,...names) {
+  log.push({time:+time.toFixed(5),type,names,round});
+}
+function enter(next) {
+  phase=next;
+  phaseStart=time;
+}
+function lock(value) {
+  if (locked===value) return;
+  locked=value;
+  record(value?'input_lock_start':'input_lock_end','hand');
+}
+function roost(i) {
+  return [-3.6+i*1.02, 2.65+.16*Math.sin(i*1.6),-2.35];
+}
+function bud(i) {
+  return [-4.44+i*.364,3.04+.15*Math.sin(i*.52)+(i%2)*.23,-2.64];
+}
+function restPink(){
+  Object.assign(pink,{x:stand.x,y:1.14,z:0,rx:0,ry:0,rz:0,owner:'stand'});
+  stand.count=1;
+}
+function ready(){
+  hand=fans[results.length];
+  Object.assign(hand,{x:0,y:.18,z:3.82,owner:'hand'});
+  restPink();
+  enter('ready');
+  lastAim=time;
+}
+function reset(){
+  entities.clear();
+  results.length=0;
+  round++;
+  endedAt=null;
+  shot=null;
+  petals=0;
+  golds=0;
+  stand=entity('stand',0,0,0,'tatami');
+  entity('tatami',0,0,0,'room');
+  pink=entity('pink',0,1.14,0,'stand');
+  branch=entity('branch',0,3,-2.7,'window');
+  fans=[0,-1.45,1.45,-2.73,2.73].map((x,i)=>entity('fan'+(i+1),x,.08,3.92,'rack'));
+  ready();
+  record('round_start','hand','stand');
+}
+function blossom(n) {
+  for (let k=0;k<n;k++){
+    const flower=entity('flower'+(petals+1),...bud(petals),'branch');
+    petals++;
+    branch.count=petals;
+    record('bloom',flower.name,'branch');
+    if(petals%3===0) {
+      const gold=entity('gold'+(golds+1),...roost(golds),'window');
+      golds++;
+      record('hatch',flower.name,gold.name);
+    }
+  }
+}
+function settle(kind) {
+  const f=shot.fan;
+  const value=kind==='nest'?5:kind==='rim'?3:1;
+  lock(true);
+  enter('rest');
+  f.owner='tatami';
+  if(kind==='apart') {
+    pink.owner='tatami';
+    record('dropped_clear',pink.name,'tatami');
+  } else if(kind!=='wide') {
+    pink.owner=f.name;
+    f.count=1;
+    record('caught_'+kind,pink.name,f.name);
+  }
+  results.push({kind,value,fan:{...f},pink:{...pink},height:shot.peak});
+  blossom(value);
+  record('throw_end',f.name,pink.name);
+}
+function launch(p) {
+  const f=hand;
+  const force=clamp(p.v-p.endV,.02,.75);
+  const side=p.endU-p.u;
+  for(const old of fans) {
+    if(old.owner==='tatami') {old.owner='spent'; old.count=0;}
+  }
+  f.owner='air';
+  f.z=3.58+.82*(p.v-.5);
+  shot={fan:f,force,side,start:time,startZ:f.z,
+    speed:(f.z-.4)/(.72-force*.35),aim:f.x,steer:null,peak:pink.y};
+  hand=null;
+  enter('flight');
+  record('throw',f.name);
+}
+function place(u,v) {
+  hand.x=clamp(6*(u-.5),-2.9,2.9);
+  hand.z=3.58+.82*(v-.5);
+  lastAim=time;
+}
+function steer(u) {
+  shot.steer=clamp(6*(u-.5),-2.85,2.85);
+}
+function contact(f) {
+  const s=shot;
+  s.dx=f.x-stand.x;
+  s.recoil=1.04+1.12*s.force;
+  s.contactZ=f.z;
+  s.contactY=f.y;
+  s.contactX=f.x;
+  s.vy=4.62+s.force*.95-.47*Math.abs(s.dx);
+  s.drift=-.40*s.dx;
+  pink.owner='air';
+  stand.count=0;
+  enter('float');
+  record('interact:fan:pink',f.name,pink.name);
+}
+function ground(f) {
+  if(f.owner!=='tatami'){
+    f.owner='tatami';
+    record('interact:fan:tatami',f.name,'tatami');
+  }
+  f.y=.092;
+}
+// Signed clearance of the butterfly's centre from the paper sector.
+function clearance(f,b) {
+  const dx=Math.abs(b.x-f.x), forward=f.z+hub-b.z;
+  const r=Math.hypot(dx,forward);
+  return Math.min(radius-r,r-.32,Math.sin(spread)*forward-Math.cos(spread)*dx);
+}
+function touchDown(f){
+  const margin=clearance(f,pink);
+  if(margin<-.20) {
+    if(pink.y>.038) return;
+    pink.y=.038;
+    record('interact:pink:tatami',pink.name,'tatami');
+    settle('apart');
+  } else {
+    pink.y=.158;
+    shot.kind=margin>=.215?'nest':'rim';
+    shot.vy=1.11;
+    pink.owner='bounce';
+    lock(true);
+    enter('bounce');
+    record('interact:pink:fan',pink.name,f.name);
+  }
+}
+function tick() {
+  time+=step;
+  if(phase==='ready'||phase==='done') return;
+  const s=shot, f=s.fan, age=time-phaseStart;
+  if(phase==='rest'){
+    if(age>=.225) {
+      lock(false);
+      if(results.length===limit) {
+        endedAt=time;
+        enter('finale');
+        for(let i=1;i<=golds;i++) entities.get('gold'+i).owner='air';
+        record('round_end','branch',f.name);
+      } else {
+        ready();
+        record('next_fan',hand.name);
+      }
+    }
+    return;
+  }
+  if(phase==='finale'){
+    if(age>=2.65) {
+      enter('done');
+      for(let i=1;i<=golds;i++) entities.get('gold'+i).owner='window';
+      record('return','branch');
+    }
+    return;
+  }
+  if(phase==='bounce'){
+    const dt=step*.56;
+    s.vy-=11.5*dt;
+    pink.y+=s.vy*dt;
+    if(pink.y<=.158){
+      pink.y=.158;
+      settle(s.kind);
+    }
+    return;
+  }
+  if(s.steer!==null) {
+    f.x+=clamp(s.steer-f.x,-4.65*step,4.65*step);
+  }
+  if(phase==='flight'){
+    f.z-=s.speed*step;
+    const t=clamp((s.startZ-f.z)/(s.startZ-.4),0,1);
+    if(s.steer===null) f.x=clamp(s.aim+s.side*1.55*t,-3.15,3.15);
+    f.y=.18+.88*t+(.40+s.force*.23)*4*t*(1-t);
+    const d=f.x-stand.x;
+    if(Math.abs(d)<=radius*Math.sin(spread) && f.z+hub-Math.sqrt(radius*radius-d*d)<=.06 && f.z>-.66) {
+      contact(f);
+    } else if(f.z<=-.66) {
+      enter('pass');
+      record('rim_missed',f.name,pink.name);
+    }
+  } else if(phase==='pass'){
+    f.z-=step*s.speed*Math.max(0,1-age/.35);
+    f.y-=age*step*10;
+    if(f.y<=.092) {
+      ground(f);
+      settle('wide');
+    }
+  } else if(phase==='float'){
+    const t=clamp(age/.77,0,1);
+    f.z=s.contactZ+(s.recoil-s.contactZ)*(1-(1-t)**2);
+    f.y=Math.max(.092,s.contactY-4.35*age*age);
+    if(f.y<=.092) ground(f);
+    const dt=step*(s.vy<0 && pink.y<.54?.58:1);
+    s.vy-=8.1*dt;
+    pink.y+=s.vy*dt;
+    s.peak=Math.max(s.peak,pink.y);
+    const progress=clamp(age/1.18,0,1);
+    pink.x=stand.x+s.drift*progress;
+    pink.z=1.264*progress;
+    pink.rx=-Math.PI*.5*progress;
+    if(pink.y<=.158) touchDown(f);
+  }
+}
+let last=performance.now(), remainder=0;
+function sync(){
+  const now=performance.now();
+  if(!document.hidden) remainder+=(now-last)*.001;
+  last=now;
+  while(remainder+1e-10>=step) {tick();remainder-=step;}
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();pointer=null;});
+function input(e) {
+  e.preventDefault();
+  sync();
+  const u=clamp(e.clientX/innerWidth,0,1), v=clamp(e.clientY/innerHeight,0,1);
+  if(e.type==='pointerdown'){
+    if(pointer||locked||phase==='finale'||e.button!==0) return;
+    if(phase==='done') {reset();return;}
+    surface.setPointerCapture(e.pointerId);
+    pointer={id:e.pointerId,u,v,mode:hand?'aim':'push'};
+    record('input',hand?hand.name:shot.fan.name);
+  }
+  if(!pointer||pointer.id!==e.pointerId) return;
+  if(e.type==='pointercancel') {pointer=null;return;}
+  const p=pointer;
+  p.endU=u; p.endV=v;
+  if(!locked&&p.mode==='aim'&&hand){
+    place(u,v);
+    if(e.type==='pointerup') {
+      if(p.v-v>=.02) launch(p);
+      else record('place',hand.name);
+    }
+  } else if(!locked&&p.mode==='push'&&['flight','float','pass'].includes(phase)){
+    steer(u);
+    if(e.type==='pointerdown') record('push',shot.fan.name);
+  }
+  if(e.type==='pointerup') pointer=null;
+}
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])surface.addEventListener(type,input,{passive:false});
+surface.addEventListener('contextmenu',e=>e.preventDefault());
+reset();
+const copy=value=>JSON.parse(JSON.stringify(value));
+window.__probe={
+  events:()=>copy(log),
+  state:()=>copy({time,round,phase,locked,endedAt,remaining:limit-results.length-(hand||phase==='rest'||endedAt!==null?0:1),
+    ready:!!hand,targetU:.5,flowers:petals,gold:golds,objects:[...entities.values()],results})
+};
+
+const ctx=surface.getContext('2d');
+function draw(){
+  if(surface.width!==innerWidth||surface.height!==innerHeight){
+    surface.width=innerWidth;surface.height=innerHeight;
+  }
+  const w=surface.width,h=surface.height;
+  ctx.clearRect(0,0,w,h);
+  for(const o of entities.values()){
+    if(o.owner==='spent'||['branch','tatami'].includes(o.name))continue;
+    const x=(o.x/10+.5)*w,y=(.47+o.z*.09-o.y*.085)*h;
+    if(o.name==='stand'||o.name.startsWith('fan')){
+      ctx.fillStyle=o.name==='stand'?'#96674e':o===hand?'#e56a46':'#1d908a';
+      ctx.fillRect(x-50,y-30,100,34);
+    }else{
+      ctx.fillStyle=o.name.startsWith('gold')?'#d6990c':'#ee5284';
+      ctx.beginPath();ctx.arc(x,y,o.name==='pink'?30:12,0,Math.PI*2);ctx.fill();
+    }
+  }
+}
+function frame(){sync();draw();requestAnimationFrame(frame);}
+frame();
+</script>
+</body></html>
