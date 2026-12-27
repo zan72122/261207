@@ -1,0 +1,11 @@
+// 塗り重ねの実測：1 画素あたり何回ガウスの断片を塗るか（GPU の種類によらない負荷の指標）。
+// node tools/overdraw.mjs 場面.gsp 画角,画角 幅x高 比率,比率…
+import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import http from 'http';import fs from 'fs';import path from 'path';
+const here=path.dirname(new URL(import.meta.url).pathname);const [scene,names,size='640x400',lods='1']=process.argv.slice(2);const V=JSON.parse(fs.readFileSync(path.join(here,'views.json')));
+let src=fs.readFileSync(path.join(here,'../viewer/gs.js'),'utf8');const i=src.indexOf('void main(){float t=vT.x*exp('),j=src.indexOf('}`;',i);if(i<0||j<0)throw new Error('描画器の形が変わった');
+src=src.slice(0,i)+'void main(){float t=vT.x*exp(-.5*dot(vQ,vQ)); o=vec4(1.,t>.01?1.:0.,0.,0.);'+src.slice(j);
+src=src.replace("g.RGBA16F,w,h,0,g.RGBA,g.HALF_FLOAT","g.RGBA32F,w,h,0,g.RGBA,g.FLOAT").replace("g.getExtension('EXT_color_buffer_float')","(g.getExtension('EXT_float_blend'),g.getExtension('OES_texture_float_linear'),g.getExtension('EXT_color_buffer_float'))");
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/gs.js')return r.end(src);fs.readFile(u==='/scene.gsp'?scene:path.join(here,'../viewer',u==='/'?'dev.html':u),(e,d)=>{if(e){r.statusCode=404;r.end();}else{if(u==='/')r.setHeader('content-type','text/html');r.end(d);}});});await new Promise(r=>srv.listen(0,r));
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://localhost:${srv.address().port}/`);await p.evaluate(()=>window.ready);const [w,h]=size.split('x').map(Number);
+for(const nm of names.split(','))for(const l of lods.split(',').map(Number)){const v=V[nm];const r=await p.evaluate(s=>{const r=window.shot(s);const g=gs.g;g.bindFramebuffer(g.FRAMEBUFFER,gs.main.f);const a=new Float32Array(s.w*s.h*4);g.readPixels(0,0,s.w,s.h,g.RGBA,g.FLOAT,a);let t=0,k=0,m=0;for(let i=0;i<a.length;i+=4){t+=a[i];k+=a[i+1];m=Math.max(m,a[i]);}return{n:r.n,mean:t/(s.w*s.h),vis:k/(s.w*s.h),max:m};},{eye:v.eye,at:v.at,fov:v.fov,ap:v.ap||0,w,h,lod:l,nourl:true,o:{bg:[0,0,0]}});console.log(JSON.stringify({view:nm,lod:l,refs:r.n,per_pixel:+r.mean.toFixed(1),visible:+r.vis.toFixed(1),max:Math.round(r.max)}));}
+await b.close();srv.close();

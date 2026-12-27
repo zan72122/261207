@@ -1,0 +1,13 @@
+scene: 73 meshes, 5433270 triangles, atlas 2048x2048
+bvh: 1.31s
+texels: 2702602 used (64% of atlas)
+elements: 422352 (lightmap 161076, mesh 190993, back sides 70283), surface 2280 m2, 0.42s
+sun on elements: 0.52s
+form factors: 576 rays x 422352 elements = 243.3M rays, 34.35s (7.1M rays/s), nonzeros 119.3M (0.07% of N^2), 954 MB, inside-hits 10.21%
+solve[sun+sky]: Jacobi 20 iterations, residual 7.61e-04, 1.12s, total/first-bounce = 2.42
+solve[sky only]: Jacobi 19 iterations, residual 9.08e-04, 1.00s, total/first-bounce = 2.32
+solve[colourless walls]: Jacobi 20 iterations, residual 7.29e-04, 1.11s, total/first-bounce = 2.41
+gather lightmap: 2702602 texels x 400 rays, 91.98s (11.8M rays/s)
+gather vertices: 3707559 light vertices x 256 rays, 254.32s (2.9M rays/s)
+sun map: 4096x4096, 64 disc samples, 4.92s
+total 392.35s
