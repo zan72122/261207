@@ -1,0 +1,91 @@
+{
+  "html": "6b459c696e8c1cee864a15b91b56d2810c8cb87de1906f02240231d62c617573",
+  "ledger": [
+    {
+      "build": "prototype",
+      "runs": 156,
+      "matchingClasses": 30
+    },
+    {
+      "build": "final",
+      "runs": 156,
+      "matchingClasses": 30
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "results": [
+        "nest",
+        "nest",
+        "nest",
+        "nest",
+        "nest"
+      ],
+      "flowers": 25,
+      "gold": 8
+    },
+    {
+      "round": 2,
+      "results": [
+        "nest",
+        "rim",
+        "apart",
+        "wide",
+        "nest"
+      ],
+      "flowers": 15,
+      "gold": 5
+    }
+  ],
+  "shots": [
+    {
+      "file": "shots/01-room.jpg",
+      "sha256": "a7ed1bf2764d6e220dfafddbe3952b5655df47d1bdadd6b960941e9cbefd58b3"
+    },
+    {
+      "file": "shots/02-aim.jpg",
+      "sha256": "e01ddd1bbb903f6e350977e91067e9b12682acf467a27fcc560810ba88990548"
+    },
+    {
+      "file": "shots/03-flight.jpg",
+      "sha256": "f3b2643162f4d7dbb80e15785855d1c2276b2f13bf87a2be637e331d8ab5c615"
+    },
+    {
+      "file": "shots/03b-bounce.jpg",
+      "sha256": "7df5dedc7c48d364bfa7fcfb28dfc8cca571ab3c3fa9819aa261319ca47d29c2"
+    },
+    {
+      "file": "shots/04-catch.jpg",
+      "sha256": "9b647ec06f4e1b8d7a73451969c0b399ab87747fffd458ea23dc841dc3d1da76"
+    },
+    {
+      "file": "shots/05-last-fan.jpg",
+      "sha256": "93b2e09c42b544011d61477e936f3f080e16d59de807725c1e50db314580429c"
+    },
+    {
+      "file": "shots/06-bloom.jpg",
+      "sha256": "13268a45a63c351b57cd4fa47430ded21fcdf2c35ac1128c5b123986d8f1b962"
+    },
+    {
+      "file": "shots/07-gold.jpg",
+      "sha256": "1c68dd3d75d1a1f4eb3f14cf1db61f523c3d64986d3ecb837a69997e6a30c957"
+    },
+    {
+      "file": "shots/08-replay.jpg",
+      "sha256": "7aff5cbc23f1c32ac4281d1e4adf64882704ee2af779a6371a8b14241dcdcaaf"
+    },
+    {
+      "file": "shots/09-rim-aim.jpg",
+      "sha256": "abbb14f26491b111e872b528cf06aaac3c8d4231cc3c6fb9aafb7ada25767eb3"
+    },
+    {
+      "file": "shots/10-apart-aim.jpg",
+      "sha256": "2c7da02f0800250616f1238c5a227657dabce6e581177f72c01ee30f923d669c"
+    },
+    {
+      "file": "shots/11-wide-aim.jpg",
+      "sha256": "e5b5d5e30e870023b2ba462173e7ad04eb9733562986bfae7529312fd4e14a1f"
+    }
+  ]
+}
