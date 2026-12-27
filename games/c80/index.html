@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#93d9ce">
+<link rel="icon" href="data:,">
+<title>パンの まんなかだけ たべる</title>
+<!-- c80 ／ 核の指示文「パンの まんなかだけ たべる」Astra 作 -->
+<style>
+  * { margin:0; touch-action:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none }
+  html,body,canvas { width:100%; height:100%; overflow:hidden; display:block; background:#93d9ce; overscroll-behavior:none }
+  canvas { cursor:grab; -webkit-touch-callout:none }
+  canvas:active { cursor:grabbing }
+</style>
+</head>
+<body>
+<canvas aria-label="パンの まんなかだけ たべる"></canvas>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+// 一勤務分。長さはシーン内の単位、時間は秒、指の距離は 1194 × 834 換算。
+const LINE = Object.freeze({
+  loaves:18, hamSlices:18, belts:2, length:24, outlet:11.36, pitch:3.39, station:2.65,
+  halfBread:1.46, halfHole:1.12, hamRadius:.97, beltCenter:1.305, beltWidth:.31,
+  advance:2.26, dwell:1.52, release:.48, starDrag:112, stages:[0,3,7],
+});
+const PI=Math.PI, TAU=PI*2, sin=Math.sin, cos=Math.cos, V=T.Vector3, C=T.Color;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=x=>(x=clamp(x),x*x*(3-2*x));
+function randomStream(seed) {
+  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+}
+const random=randomStream(80);
+const canvas=document.querySelector('canvas');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFShadowMap;
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.2,72);
+scene.background=new C(0xa4dcd2);
+scene.fog=new T.FogExp2(0xffefce,.009);
+const eye=new V(-2.5,11.65,12.35), target=new V(0,.32,0);
+camera.position.copy(eye);
+camera.lookAt(target);
+let width,height,unit;
+function resize() {
+  width=innerWidth; height=innerHeight; unit=Math.min(width/1194,height/834);
+  renderer.setPixelRatio(Math.min(1.45,devicePixelRatio,Math.sqrt(2050000/(width*height))));
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;
+  camera.fov=2*Math.atan(Math.tan(16.72*PI/180)*height/(834*unit))*180/PI;
+  camera.updateProjectionMatrix();
+}
+resize();
+scene.add(new T.HemisphereLight(0xfffafa,0xffcfaa,1.31));
+const sun=new T.DirectionalLight(0xffeed2,2.69);
+sun.position.set(-6,12,6);
+sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:9,bottom:-9,near:1,far:35});
+sun.shadow.mapSize.set(1536,1536);
+sun.shadow.normalBias=.023;
+sun.shadow.bias=-.00024;
+sun.shadow.radius=3.45;
+scene.add(sun);
+const rim=new T.DirectionalLight(0xfff3df,1.37);
+rim.position.set(-1,4,-8);
+scene.add(rim);
+
+// All surfaces, including the floor, are geometry. Share primitive and paint caches.
+const paints=new Map(), shapes=new Map();
+const paint=(color,roughness=.48,metalness=.02,options={})=>
+  new T.MeshStandardMaterial({color,roughness,metalness,...options});
+function enamel(color) {
+  if(color.isMaterial) return color;
+  if(!paints.has(color)) paints.set(color,paint(color));
+  return paints.get(color);
+}
+function cached(id,make) {
+  if(!shapes.has(id)) shapes.set(id,make());
+  return shapes.get(id);
+}
+function put(parent,obj,x,y,z) {
+  parent.add(obj); obj.position.set(x,y,z); return obj;
+}
+function group(parent,x=0,y=0,z=0) { return put(parent,new T.Group(),x,y,z) }
+function mesh(parent,geometry,mat,x=0,y=0,z=0,shadow=true) {
+  const m=new T.Mesh(geometry,enamel(mat));
+  m.castShadow=shadow; m.receiveShadow=true;
+  return put(parent,m,x,y,z);
+}
+function rounded(w,h,d,r) {
+  if(!r) return new T.BoxGeometry(w,h,d);
+  r=Math.min(r,w/2,h/2,d/2);
+  // Map each corner of a subdivided cube to a spherical fillet.
+  const n=r>.17?6:r>.074?4:2, geo=new T.BoxGeometry(2,2,2,n+1,n+1,n+1);
+  const {position:p,normal:no}=geo.attributes, a=new V(), b=new V();
+  for(let i=0;i<p.count;i++){
+    a.fromBufferAttribute(p,i);
+    b.set(Math.sign(a.x)*(w/2-r),Math.sign(a.y)*(h/2-r),Math.sign(a.z)*(d/2-r));
+    const offset=1/(n+1);
+    a.set(a.x-Math.sign(a.x)*offset,a.y-Math.sign(a.y)*offset,a.z-Math.sign(a.z)*offset).normalize();
+    no.setXYZ(i,a.x,a.y,a.z);
+    a.multiplyScalar(r).add(b);
+    p.setXYZ(i,a.x,a.y,a.z);
+  }
+  return geo;
+}
+function box(parent,mat,x,y,z,w,h,d,r=0,shadow=true){
+  return mesh(parent,cached('b'+[w,h,d,r],()=>rounded(w,h,d,r)),mat,x,y,z,shadow);
+}
+const sphere=new T.SphereGeometry(1,20,14);
+function ball(parent,mat,x,y,z,w,h=w,d=w,shadow=true){
+  const o=mesh(parent,sphere,mat,x,y,z,shadow);
+  o.scale.set(w,h,d); return o;
+}
+function cylinder(parent,mat,x,y,z,r,h,axis='y',bottom=r,n=r<.32?20:40) {
+  const g=cached('c'+[r,bottom,h,n],()=>new T.CylinderGeometry(r,bottom,h,n));
+  const o=mesh(parent,g,mat,x,y,z);
+  if(axis==='z') o.rotation.x=PI/2;
+  if(axis==='x') o.rotation.z=PI/2;
+  return o;
+}
+function hoop(parent,mat,x,y,z,r,tube,axis='z',arc=TAU){
+  const o=mesh(parent,cached('o'+[r,tube,arc],()=>new T.TorusGeometry(r,tube,10,48,arc)),mat,x,y,z);
+  if(axis==='y') o.rotation.x=PI/2;
+  if(axis==='x') o.rotation.y=PI/2;
+  return o;
+}
+function tube(parent,mat,points,r,n=20){
+  const curve=new T.CatmullRomCurve3(points.map(p=>new V(...p)));
+  return mesh(parent,new T.TubeGeometry(curve,n,r,10),mat);
+}
+function star(parent,mat,x,y,z,r) {
+  const shape=new T.Shape();
+  for(let i=0;i<10;i++){
+    const theta=PI/2+PI*i/5,rad=i%2 ? .56 : 1;
+    shape[i?'lineTo':'moveTo'](cos(theta)*rad,sin(theta)*rad);
+  }
+  shape.closePath();
+  const g=cached('star',()=>new T.ExtrudeGeometry(shape,{depth:.25,bevelThickness:.12,bevelSize:.065,bevelSegments:3}).center());
+  const o=mesh(parent,g,mat,x,y,z);
+  o.scale.setScalar(r);return o;
+}
+const ivory=0xfff3d7, vanilla=0xffe1a1, navy=0x204852, teal=0x159e9a, mint=0x7fddd0,
+  ink=paint(0x391d24,.24), blush=0xff8275, red=paint(0xe33226,.29), darkRed=0xa72123,
+  gold=paint(0xffae23,.32,.22), butter=0xffca39, steel=paint(0xb9d9d7,.3,.52),
+  brass=paint(0xe59431,.31,.4), dark=0x115d63;
+function bolt(parent,x,y,z,r=.079){
+  cylinder(parent,steel,x,y,z,r,.045,'z',r,10);
+  box(parent,navy,x,y,z+.024,r*1.36,.022,.012).rotation.z=.73;
+}
+function eyes(parent,x,y,z,size) {
+  const face=group(parent,x,y,z), lids=[];
+  face.scale.setScalar(size);
+  for(const sign of [-1,1]){
+    const lid=group(face,sign*.39,0,0);
+    lids.push(lid);
+    ball(lid,ink,0,0,0,.083,.119,.05,false);
+    ball(lid,0xffffff,-.021,.041,.044,.023,.023,.011,false);
+    ball(face,blush,sign*.59,-.12,-.009,.117,.057,.026,false);
+  }
+  tube(face,ink,[[-.121,-.035,0],[-.073,-.092,.011],[0,-.117,.014],[.073,-.092,.011],[.121,-.035,0]],.028,16);
+  return lids;
+}
+
+// Grain, tiny pores and marbling generated once as tiling material data.
+function grain(ham) {
+  const n=256, map=new Uint8Array(n*n*4), rand=randomStream(ham?804:805);
+  for(let i=0;i<map.length;i+=4){
+    const v=(ham?212:239)+Math.floor((rand()-.5)*(ham?12:30));
+    map[i]=map[i+1]=map[i+2]=v;map[i+3]=255;
+  }
+  for(let i=0;i<(ham?293:1230);i++){
+    const x=rand()*n,y=rand()*n,r=.42+rand()**3*(ham?5:2.35),k=rand()*.55+.52;
+    for(let a=-6;a<=6;a++) for(let b=-6;b<=6;b++){
+      const l=Math.hypot((a+x%1)*k,b+y%1)/r;
+      if(l>1.32) continue;
+      const j=(((Math.floor(y)+b+n)%n)*n+(Math.floor(x)+a+n)%n)*4;
+      const v=ham?60*clamp(1.4-l):l>1?12:-(1-l*l)*81;
+      for(let c=0;c<3;c++) map[j+c]=clamp(map[j+c]+v,0,255);
+    }
+  }
+  const t=new T.DataTexture(map,n,n);
+  t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.generateMipmaps=true;t.minFilter=T.LinearMipMapLinearFilter;t.magFilter=T.LinearFilter;
+  t.needsUpdate=true;
+  return t;
+}
+const pores=grain(false), marbling=grain(true);
+const sponge=paint(0xffffff,.92,0,{vertexColors:true,map:pores,bumpMap:pores,bumpScale:.032});
+const hamPink=paint(0xfc6082,.44,0,{map:marbling,bumpMap:marbling,bumpScale:.011});
+const hamRind=paint(0xe64a61,.42);
+function ham(parent) {
+  const disk=group(parent), r=LINE.hamRadius;
+  cylinder(disk,hamRind,0,0,0,r,.093,'y',r,56);
+  cylinder(disk,hamPink,0,.047,0,r-.052,.018,'y',r-.035,56);
+  hoop(disk,0xffafae,0,.052,0,r-.069,.015,'y');
+  return disk;
+}
+
+// Follow a rounded square all the way round the inside wall, toasted lip,
+// sides and underside. There is no cap over the hole.
+const N=96, hole=LINE.halfHole;
+const crustProfile=[
+  [hole,.048,0xf4c182],[hole,.31,0xffdfa4],[hole,.388,0xffedbe],
+  [hole+.018,.426,0xffedc6],[hole+.072,.446,0xffdf9b],[1.263,.449,0xffb33c],
+  [1.366,.444,0xea8b2a],[1.425,.419,0xbf5013],[LINE.halfBread,.357,0xa7410c],
+  [1.468,.32,0xb64d14],[1.47,.165,0xcb6018],[1.45,.075,0xa6420d],
+  [1.401,.017,0x913111],[1.28,.013,0xcc6215],[hole,.048,0xf4c182]
+];
+const crumbProfile=[];
+for(let i=0;i<=18;i++){
+  const t=i/18;
+  crumbProfile.push([.0001+t*(hole+.003),.432+.106*(1-t*t),i<17?0xfff8df:0xfff1ca]);
+}
+crumbProfile.push([hole+.006,.415,0xffebbc],[hole+.003,.336,0xfff0c3],
+  [hole+.002,.076,0xffefc7],[hole-.04,.037,0xffda93],[.0001,.037,0xffe9bc]);
+function loafSurface(profile,seed,inner) {
+  const g=new T.BufferGeometry(), vertices=[], uv=[], colors=[], indices=[];
+  for(const [j,[size,y,tint]] of profile.entries()){
+    for(let i=0;i<N;i++){
+      const a=i*TAU/N,c=cos(a),s=sin(a), edge=clamp((size-hole)/.34);
+      const p=9-2*edge;
+      const k=size/Math.pow(Math.abs(c)**p+Math.abs(s)**p,1/p);
+      const irregular=.009*sin(a*7+seed)+.005*cos(a*15+seed)+.003*sin(a*29);
+      const x=k*c*(1+irregular), z=k*s*(1+irregular)-edge*.072*Math.max(0,-s)**3*(1+cos(7*a+.3));
+      const h=y+(.009*sin(5*x+seed)*cos(z*6)+.012*sin(a*8+seed)*size+.006*cos(26*a)*edge)*y;
+      vertices.push(x,h,z);
+      const baked=new C(tint).multiplyScalar(1+(inner ? .022 : .091)*sin(6*a+seed)*cos(y*9));
+      colors.push(baked.r,baked.g,baked.b);
+      uv.push(x*.46+seed*.2+.49*h,z*.46+seed*.12+.63*h);
+      if(j){
+        const start=(j-1)*N, u=start+i,v=start+(i+1)%N;
+        indices.push(u,v,u+N,v,v+N,u+N);
+      }
+    }
+  }
+  g.setIndex(indices);
+  for(const [key,data,size] of [['position',vertices,3],['color',colors,3],['uv',uv,2]])
+    g.setAttribute(key,new T.Float32BufferAttribute(data,size));
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+const crusts=[1,3,5].map(n=>loafSurface(crustProfile,n,false));
+const whites=[1,3,5].map(n=>loafSurface(crumbProfile,n,true));
+
+const factory=group(scene);
+const treadGroups=[];
+function conveyor() {
+  const len=LINE.length;
+  for(let i=0;i<LINE.belts;i++){
+    const sign=i*2-1, z=sign*LINE.beltCenter;
+    box(factory,navy,0,-.165,z,len,.294,LINE.beltWidth,.06);
+    box(factory,navy,0,-.69,z,len,.16,LINE.beltWidth,.05);
+    const tracks=group(scene,0,0,z);
+    treadGroups.push(tracks);
+    for(let j=-32;j<=32;j++)
+      box(tracks,0x378184,j*LINE.pitch/9,-.015,0,.339,.04,.306,.017,false);
+    box(factory,teal,0,-.458,z,len,.385,.174,.034);
+    for(let j=-7;j<=7;j++){
+      const x=j*1.43;
+      cylinder(factory,steel,x,-.403,z,.265,.36,'z');
+      if(sign<0){
+        cylinder(factory,dark,x,-.403,z+.203,.192,.052,'z');
+        cylinder(factory,brass,x,-.403,z+.241,.11,.044,'z');
+      }
+      cylinder(factory,dark,x,-.403,z+sign*.19,.218,.052,'z');
+      cylinder(factory,gold,x,-.403,z+sign*.23,.111,.051,'z');
+    }
+    box(factory,ivory,0,-.612,z+sign*.31,len,.39,.21,.075);
+    box(factory,teal,0,-.863,z+sign*.293,len,.225,.26,.062);
+    box(factory,gold,0,-.394,z+sign*.29,len,.089,.224,.036);
+    for(let j=-3;j<=3;j++){
+      const x=j===1?4.73:j*3.4-.6;
+      box(factory,dark,x,-1.85,z,.51,1.86,.53,.081);
+      box(factory,teal,x,-1.76,z+.026,.43,1.43,.57,.079);
+      box(factory,brass,x,-1.085,z,.59,.145,.613,.046);
+      box(factory,navy,x,-2.63,z,.74,.26,.73,.071);
+      bolt(factory,x,-.616,z+sign*.43);
+      for(let k=0;k<3;k++){
+        const cx=x+1.38+k*.227;
+        for(const angle of [-1,1])
+          box(factory,0xe09236,cx,-.6+angle*.043,z+sign*.42,.151,.056,.025,.012,false).rotation.z=-angle*.72;
+      }
+    }
+  }
+}
+conveyor();
+
+// Porcelain tiles, copper plumbing and the bakery behind the line.
+// A cooler tile glaze under the belt, with contact shading where the
+// frame and the spring base meet the floor. Applied on the tile geometry.
+function floorGlaze(color){
+  const m=paint(color,.68);
+  m.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 vFloor;\n'+shader.vertexShader.replace(
+      '#include <worldpos_vertex>',`#include <worldpos_vertex>
+      vec4 tile=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        tile=instanceMatrix*tile;
+      #endif
+      vFloor=(modelMatrix*tile).xyz;`);
+    shader.fragmentShader='varying vec3 vFloor;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+      float rail=1.-smoothstep(1.2,3.52,abs(vFloor.z));
+      float leg=vFloor.x>1.1&&vFloor.x<5.47?vFloor.x-4.73:mod(vFloor.x+2.3,3.4)-1.7;
+      float foot=1.-smoothstep(.31,.86,length(vec2(leg,abs(vFloor.z)-1.305)));
+      float bowl=1.-smoothstep(1.52,2.09,length(vFloor.xz-vec2(${mx},${trayZ})));
+      diffuseColor.rgb*=vec3(1.)-vec3(.49,.34,.32)*rail-vec3(.26,.25,.22)*foot-vec3(.48,.41,.36)*bowl;`);
+  };
+  return m;
+}
+function bakery(){
+  box(factory,0x92c6bf,0,-2.91,0,46,.28,33);
+  const tile=[0x83d0cb,0x7dc6c5,0x90dbcc,0xa1dfce].map(floorGlaze);
+  for(let i=-8;i<=8;i++) for(let j=-4;j<=5;j++)
+    box(factory,tile[Math.floor(random()*4)],i*1.62,-2.793,j*1.62,1.604,.101,1.604,.038,false);
+  box(factory,0xc6ede1,0,2.3,-6.7,40,10,.36);
+  for(let i=-9;i<=9;i++) for(let j=0;j<8;j++)
+    box(factory,j<3?0x58b4ae:0x90d9ca,1.46*i+.73*(j%2),-2.31+.86*j,-6.491,1.435,.837,.123,.059,false);
+  box(factory,teal,0,-2.29,-6.22,30,.68,.51,.12);
+  box(factory,ivory,0,-1.94,-6.16,30,.14,.57,.054);
+  box(factory,teal,0,-.01,-6.34,30,.23,.33,.061);
+  box(factory,vanilla,0,.13,-6.36,30,.12,.37,.042);
+  for(const x of [-7.6,-2.58,6.32]){
+    cylinder(factory,brass,x,.6,-6.09,.131,7);
+    for(const y of [-1.71,.53,2.42]) cylinder(factory,gold,x,y,-6.09,.191,.18);
+  }
+  for(const x of [-5.1,.58,9.5]){
+    const win=group(factory,x,2.07,-6.35);
+    box(win,teal,0,0,0,4.29,3.46,.39,.19);
+    box(win,vanilla,0,0,.13,4.08,3.33,.46,.22);
+    const glass=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    const pane=box(win,glass,0,0,.38,3.69,2.96,.11,.05,false);
+    const pos=pane.geometry.attributes.position, sky=[];
+    for(let j=0;j<pos.count;j++){
+      const c=new C(0xfff6cd).lerp(new C(0x57cdff),clamp(.57+pos.getY(j)*.411));
+      sky.push(c.r,c.g,c.b);
+    }
+    pane.geometry.setAttribute('color',new T.Float32BufferAttribute(sky,3));
+    for(let i=0;i<2;i++){
+      const cloud=group(win,i?1.12:-.95,i ? .63 : -.38,.43);
+      for(const [dx,r] of [[-.42,.31],[0,.536],[.42,.32]])
+        ball(cloud,0xffffff,dx,0,0,r,r*.84,.168,false);
+    }
+    box(win,ivory,0,0,.58,.097,2.99,.104,.037);
+    box(win,ivory,0,.04,.58,3.7,.092,.104,.036);
+    box(win,ivory,0,-1.65,.27,4.42,.24,.86,.087);
+  }
+  // Cooling rack with a row of freshly baked loaves.
+  const stand=group(factory,-3.34,-.42,-4.29);
+  box(stand,dark,0,-1.18,0,5.97,2.13,1.41,.18);
+  box(stand,teal,0,-1.13,.16,5.85,1.95,1.28,.16);
+  box(stand,0xbb6329,0,-.134,0,6.22,.29,1.72,.116);
+  box(stand,0xffbb63,0,-.04,0,6.28,.199,1.77,.087);
+  // A folded, striped linen underneath the row of loaves.
+  box(stand,ivory,.287,.093,.027,4.516,.119,1.574,.054);
+  for(let j=0;j<17;j++){
+    const x=.287+(j-8)*.258;
+    box(stand,0xf25b43,x,.146,.03,.127,.023,1.569,.011,false);
+    box(stand,j%2===0?ivory:0xfff0cf,x,.031,.819,.259,.238,.047,.022,false);
+    box(stand,0xf26247,x,.031,.844,.127,.235,.016,.008,false);
+  }
+  const baked=paint(0xffffff,.72,0,{vertexColors:true,map:pores,bumpMap:pores,bumpScale:.019});
+  const bun=sphere.clone(), gradient=[];
+  for(let i=0;i<bun.attributes.position.count;i++){
+    const c=new C(0xf7982d).lerp(new C(0xa0340a),clamp(bun.attributes.position.getY(i))**1.9);
+    gradient.push(c.r,c.g,c.b);
+  }
+  bun.setAttribute('color',new T.Float32BufferAttribute(gradient,3));
+  for(let i=0;i<3;i++){
+    const loaf=group(stand,i*1.47-1.18,.161,0);
+    loaf.rotation.y=.035*sin(i*7.68+4);
+    loaf.scale.y=1+.049*sin(i*4.17);
+    box(loaf,0xb74c13,0,.456,0,1.28,.914,1.29,.285);
+    box(loaf,0xf08b23,0,.415,.025,1.29,.712,1.32,.207);
+    for(let j=-1;j<=1;j++)
+      mesh(loaf,bun,baked,0,.82,j*.393).scale.set(.688,.471,.355);
+    for(let j=0;j<12;j++){
+      const t=random()*2.04-1;
+      ball(loaf,vanilla,.683*sin(t),.82+.468*cos(t),.396*(j%3-1)+.093*random(),
+        .023,.021,.053,false).rotation.y=random()*3;
+    }
+  }
+  for(let j=-1;j<=1;j++){
+    box(stand,dark,j*1.86,-1.006,.791,1.673,1.27,.105,.049);
+    box(stand,0x59bfb1,j*1.86,-1,.81,1.598,1.182,.16,.064);
+    box(stand,ivory,j*1.86,-.785,.933,.62,.118,.134,.058);
+  }
+  const pot=group(stand,-2.487,.055,0);
+  cylinder(pot,red,0,.345,0,.45,.676,'y',.333);
+  cylinder(pot,ivory,0,.624,0,.474,.14);
+  cylinder(pot,0x713a25,0,.704,0,.418,.056);
+  for(let j=0;j<9;j++){
+    const leaf=group(pot,0,.67,0);
+    leaf.rotation.y=j*2.4;
+    const stem=group(leaf);
+    stem.rotation.z=.36+random()*.923;
+    ball(stem,[0x4cb458,0x88c836,0x259457][j%3],0,.542,0,.21,.589,.117);
+  }
+}
+const mx=LINE.station, trayZ=3.206;
+bakery();
+
+function makeDispenser(){
+  const body=group(factory,mx,0,0);
+  box(body,navy,0,-2.56,-2.52,2.25,.42,1.63,.17);
+  box(body,teal,0,-.15,-2.51,1.58,4.88,1.14,.21);
+  box(body,dark,0,1.05,-1.92,1.12,2.56,.17,.077);
+  for(const s of [-1,1]) cylinder(body,steel,.445*s,1.02,-1.78,.091,2.51);
+  box(body,darkRed,0,2.923,-1.538,1.98,1.19,2.91,.207);
+  box(body,red,0,3.048,-.34,3.02,1.55,2.17,.41);
+  box(body,darkRed,0,2.416,-.32,2.751,.34,1.87,.133);
+  box(body,gold,0,2.344,-.294,2.66,.16,1.86,.067);
+  box(body,darkRed,0,3.051,.716,2.51,1.121,.202,.1);
+  box(body,ivory,0,3.057,.778,2.428,1.011,.218,.108);
+  const lids=eyes(body,0,3.08,.892,1.15);
+  for(const sign of [-1,1]){
+    cylinder(body,darkRed,sign*1.493,3.013,-.28,.471,.173,'x');
+    cylinder(body,gold,sign*1.611,3.013,-.28,.396,.149,'x');
+    cylinder(body,vanilla,sign*1.702,3.013,-.28,.281,.051,'x');
+    for(let j=-1;j<=1;j++)
+      box(body,darkRed,sign*1.046,3.807,-.391+j*.227,.402,.067,.101,.032);
+    bolt(body,sign*1.065,3.071,.894,.057);
+  }
+  cylinder(body,navy,0,3.85,-.315,.432,.146);
+  cylinder(body,gold,0,3.95,-.315,.383,.113);
+  const lamp=paint(0xff9924,.18,.1,{emissive:0xff5916,emissiveIntensity:.38});
+  ball(body,lamp,0,4.067,-.315,.319,.38,.319);
+  const ram=group(scene,mx,0,0);
+  cylinder(ram,steel,0,2.16,0,.557,1.102);
+  cylinder(ram,dark,0,1.841,0,1.027,.173);
+  cylinder(ram,gold,0,1.785,0,1.072,.103);
+  cylinder(ram,ivory,0,1.699,0,1.025,.104);
+  const supply=Array.from({length:3},(_,i)=>
+    cylinder(ram,i%2?hamRind:hamPink,0,1.603-i*.091,0,.971,.089));
+  return {ram,lamp,lids,supply};
+}
+const machine=makeDispenser();
+
+// The return chute is open underneath the two narrow belts. A sprung plate
+// sinks with each slice so the top of the pile stays clear of the chute.
+function chute() {
+  const ramp=group(factory,mx,-1.236,.735);
+  ramp.rotation.x=.128;
+  box(ramp,0x68c7c6,0,0,0,2.4,.127,2.76,.051);
+  for(const sign of [-1,1]){
+    box(ramp,dark,sign*1.216,.102,0,.129,.379,2.832,.056);
+    box(ramp,steel,sign*1.216,.304,0,.14,.086,2.871,.037);
+  }
+  const base=group(factory,mx,-2.74,trayZ);
+  cylinder(base,navy,0,.116,0,1.566,.225);
+  cylinder(base,teal,0,.24,0,1.481,.201);
+  hoop(base,ivory,0,.342,0,1.33,.068,'y');
+  const plate=group(scene,mx,-2.071,trayZ);
+  cylinder(plate,ivory,0,-.14,0,1.386,.207,'y',1.122);
+  cylinder(plate,0xffdda3,0,-.045,0,1.291,.067);
+  hoop(plate,ivory,0,.02,0,1.283,.117,'y');
+  hoop(plate,gold,0,.097,0,1.303,.043,'y');
+  return plate;
+}
+const plate=chute();
+
+// Little baker. The cap and brass badge are awarded by the bread counter.
+function makeBaker(){
+  const base=group(scene,-4.67,-.05,3.15);
+  base.rotation.order='YXZ';
+  base.rotation.y=.32; base.rotation.x=-.665;
+  const mouse=group(base);
+  for(const s of [-1,1]){
+    ball(mouse,0xf2bb7d,s*.668,.554,-.097,.402,.44,.197);
+    ball(mouse,0xff9080,s*.668,.554,.055,.282,.311,.102);
+    ball(mouse,0xffb29b,s*.668,.554,.122,.222,.232,.061);
+  }
+  ball(mouse,0xf5c183,0,-.911,0,.719,.781,.546);
+  hoop(mouse,red,0,-.555,.01,.507,.156,'y');
+  ball(mouse,red,.467,-.686,.342,.174,.303,.142).rotation.z=.519;
+  ball(mouse,ivory,0,0,0,.842,.733,.622);
+  const mouth=ball(mouse,0x632f28,0,-.228,.586,.11,.044,.037);
+  for(const s of [-1,1]){
+    ball(mouse,0xf9b58c,s*.739,-.607,.404,.174,.208,.152);
+    ball(mouse,blush,s*.504,-.09,.488,.153,.075,.048).rotation.y=s*.632;
+    ball(mouse,ivory,s*.117,-.117,.589,.148,.116,.077);
+  }
+  const eyes=[];
+  for(const s of [-1,1]){
+    const e=group(mouse,s*.312,.058,.577);
+    ball(e,ink,0,0,0,.066,.1,.047);
+    ball(e,0xffffff,-.019,.04,.041,.019);
+    eyes.push(e);
+  }
+  ball(mouse,0x542b20,0,-.055,.687,.078,.052,.045);
+  const hat=group(mouse,-.051,.624,-.052);
+  hat.rotation.z=.13;
+  cylinder(hat,ivory,0,.154,0,.425,.354,'y',.347);
+  cylinder(hat,red,0,.063,0,.387,.107);
+  for(let j=-1;j<=1;j++) ball(hat,0xfffbef,j*.293,.416,0,.289,j ? .244 : .343,.364);
+  const badge=group(hat,0,.169,.432);
+  star(badge,gold,0,0,0,.217);
+  for(const s of [-1,1]) star(badge,butter,.285*s,-.044,-.134,.126).rotation.y=s*.516;
+  hat.visible=badge.visible=false;
+  return {base,mouse,mouth,eyes,hat,badge};
+}
+const baker=makeBaker();
+
+function worktop(){
+  const table=group(factory,-4.227,-.53,5.298);
+  box(table,0xb5602d,0,0,0,9.59,.29,2.704,.131);
+  for(let i=0;i<5;i++)
+    box(table,i%2?0xeb9a4a:0xf6ac55,0,.126,i*.532-1.064,9.613,.151,.524,.046);
+  // A few sweeps in the wood. These are inlaid strips with rounded ends.
+  for(let j=0;j<27;j++){
+    const x=random()*6.7-3.1,z=(random()-.5)*2.53;
+    box(table,j%3?0xd88945:0xffcc78,x,.201,z,.327+random()*1.166,.009,.017, .004,false);
+  }
+}
+worktop();
+const crumbs=Array.from({length:LINE.loaves},(_,i)=>{
+  const bit=group(scene,-3.14+(i%6)*.448+random()*.202,-.319,4.103+Math.floor(i/6)*.175+random()*.132);
+  const chip=box(bit,ivory,0,.051,0,.182,.136,.159,.052);
+  chip.rotation.set(random()*.76,random(),random()*.42);
+  box(bit,vanilla,.141,.029,.073,.068,.052,.086,.019).rotation.y=i;
+  bit.visible=false;
+  return bit;
+});
+
+// Enamel front panel with 18 recessed sockets for the bonus biscuits.
+const rack=group(factory,-1.255,-1.532,1.63);
+rack.rotation.x=-.38;
+box(rack,dark,0,0,0,4.29,1.253,.366,.178);
+box(rack,teal,0,0,.094,4.213,1.164,.342,.161);
+box(rack,navy,0,0,.217,3.962,.954,.159,.079);
+const sockets=[];
+for(let j=0;j<LINE.loaves;j++){
+  const slot=group(rack,(j%9-4)*.417,.215-Math.floor(j/9)*.43,.31);
+  star(slot,0x33717a,0,0,0,.172);
+  sockets.push(slot);
+}
+for(const s of [-1,1]) bolt(rack,1.978*s,0,.246,.065);
+
+function makeBread(id) {
+  const root=group(scene);
+  mesh(root,crusts[id%3],sponge);
+  const white=mesh(root,whites[id%3].clone(),sponge);
+  return {id,root,white};
+}
+
+// Collapse repeated static parts into instanced draws. Keep every moving mesh independent.
+function batch(parent) {
+  parent.updateWorldMatrix(true,true);
+  const inv=new T.Matrix4().copy(parent.matrixWorld).invert(), batches=new Map();
+  parent.traverse(obj=>{
+    if(!obj.isMesh || obj.isInstancedMesh || obj.children.length || machine.lids.includes(obj.parent)) return;
+    const key=[obj.geometry.id,obj.material.id,obj.castShadow].join('|');
+    if(!batches.has(key)) batches.set(key,[]);
+    batches.get(key).push(obj);
+  });
+  for(const list of batches.values()){
+    if(list.length<2) continue;
+    const m=list[0], instances=new T.InstancedMesh(m.geometry,m.material,list.length);
+    instances.castShadow=m.castShadow;instances.receiveShadow=m.receiveShadow;
+    list.forEach((o,i)=>{
+      instances.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));
+      o.removeFromParent();
+    });
+    parent.add(instances);
+  }
+}
+// No cue can change a loaf's state. Two gold chevrons show the long pull
+// on a waiting slice, until the first bonus is discovered.
+const hint=group(scene);
+for(let j=0;j<2;j++){
+  const chevron=group(hint,0,j*.228,0);
+  for(const side of [-1,1]){
+    box(chevron,brass,side*.096,-.021,-.014,.287,.117,.082,.04,false).rotation.z=-side*.626;
+    box(chevron,butter,side*.096,0,.025,.281,.109,.071,.035,false).rotation.z=-side*.626;
+  }
+}
+hint.rotation.x=-.717;
+const recoil=group(scene);
+for(const s of [-1,1]) for(let i=0;i<2;i++){
+  box(recoil,i?gold:ivory,s*(1.28+i*.134),.827-i*.323,0,.317,.081,.092,.039,false).rotation.z=s*(.67-.407*i);
+}
+function hints(){
+  const last=state.time-state.lastMiss;
+  recoil.visible=last<.38;
+  if(recoil.visible){
+    const k=last/.38;
+    recoil.position.x=state.breads[state.lateLoaf].x;
+    recoil.scale.setScalar((.77+.397*k)*(1-smooth((k-.73)/.27)));
+  }
+  const cycleTime=state.time%cycle, next=state.breads[state.machine.index+1];
+  hint.visible=!state.hand && state.stars===0 && next?.center==='WHOLE' &&
+    cycleTime>.25 && cycleTime<1.51 && (state.eaten===0||state.machine.index%3===0);
+  if(hint.visible){
+    const p=(cycleTime-.25)/1.26;
+    hint.position.set(next.x,.742+.318*sin(PI*p),.129);
+    hint.scale.setScalar(smooth(p*4)*smooth((1-p)*4));
+  }
+}
+batch(factory);
+treadGroups.forEach(batch);
+
+// Short foley from pressure pulses and filtered noise. No audio download.
+let audio,noise;
+function unlock(){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio) return;
+  if(!audio){
+    try { audio=new Audio() } catch { return }
+    noise=audio.createBuffer(1,audio.sampleRate*.28,audio.sampleRate);
+    const data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+  }
+  if(audio.state==='suspended'||audio.state==='interrupted') audio.resume().catch(()=>{});
+}
+function sound(from,to,duration,volume,air=false) {
+  if(!audio || audio.state!=='running') return;
+  const t=audio.currentTime, gain=audio.createGain();
+  const source=air?audio.createBufferSource():audio.createOscillator();
+  let node=source;
+  if(air){
+    source.buffer=noise;
+    node=audio.createBiquadFilter();
+    node.type='bandpass';
+    source.connect(node);
+  }
+  node.frequency.setValueAtTime(from,t);
+  node.frequency.exponentialRampToValueAtTime(to,t+duration);
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.exponentialRampToValueAtTime(volume,t+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  node.connect(gain).connect(audio.destination);
+  source.start(t);source.stop(t+duration);
+}
+
+// The per-loaf state is deliberately serializable for inspection during play.
+// Result, centre and ham are separate. A late press must never re-open a served loaf.
+const state=window.__c80={config:LINE};
+const models=Array.from({length:LINE.loaves},(_,id)=>{
+  const b=makeBread(id);
+  b.disk=ham(scene);
+  b.prize=star(scene,gold,0,0,0,.2);
+  return b;
+});
+const cycle=LINE.dwell+LINE.advance;
+const bites=[], particles=[];
+const replay=group(scene,0,.7,0);
+cylinder(replay,darkRed,0,0,0,1.035,.276,'z');
+cylinder(replay,red,0,0,.146,1,.159,'z');
+hoop(replay,ivory,0,0,.23,.907,.041);
+hoop(replay,ivory,0,0,.273,.489,.092,'z',PI*1.56).rotation.z=.661;
+const tip=new T.Shape();
+tip.moveTo(.188,.242);
+tip.lineTo(.646,.445);
+tip.lineTo(.591,-.052);
+tip.closePath();
+mesh(replay,new T.ExtrudeGeometry(tip,{depth:.106,bevelSize:.019,bevelThickness:.028,bevelSegments:3}),
+  ivory,0,0,.25);
+replay.lookAt(eye);
+
+function reset(){
+  Object.assign(state,{
+    phase:'RUN',time:0,stage:1,eaten:0,stars:0,dropped:0,served:0,misses:0,
+    chomp:0,lastMiss:-1,lateLoaf:null,stageAt:-1,finishedAt:null,
+    belt:0,hand:null,last:null,log:[],machine:{index:0,phase:'READY',remaining:LINE.hamSlices},
+    breads:models.map(({id})=>({
+      id,x:mx-id*LINE.pitch,center:'WHOLE',ham:'WAITING',result:'READY',drag:0,
+      lift:0,dx:0,dy:0,prize:'NONE',bounce:0
+    }))
+  });
+  for(const m of models) {
+    m.white.visible=true;
+    m.white.position.set(0,0,0);
+    m.white.rotation.set(0,0,0);
+    m.white.scale.setScalar(1);
+    m.root.add(m.white);
+    m.disk.visible=m.prize.visible=false;
+    m.disk.rotation.set(0,0,0);
+    m.disk.scale.setScalar(1);
+    m.root.position.x=mx-m.id*LINE.pitch;
+    m.root.visible=Math.abs(m.root.position.x)<LINE.outlet;
+    stretch(m,state.breads[m.id],0);
+  }
+  for(const p of particles) p.mesh.removeFromParent();
+  bites.length=particles.length=0;
+  replay.visible=false;
+  crumbs.forEach(c=>c.visible=false);
+}
+function mark(b,result) {
+  b.result=result;
+  state.last=result;
+  state.log.push({t:+state.time.toFixed(3),id:b.id,result,drag:Math.round(b.drag)});
+}
+function choose(b,drag){
+  if(b.ham!=='WAITING') return 'LATE_MISS';
+  return drag>=LINE.starDrag?'STAR_PULL':'BITE';
+}
+function miss(b) {
+  state.lastMiss=state.time;
+  state.lateLoaf=b.id;
+  if(b.result!=='LATE_MISS') {
+    mark(b,'LATE_MISS');
+    state.misses++;
+  }
+  b.center='WHOLE';
+  b.bounce=.32;
+  b.prize='NONE';
+  models[b.id].prize.visible=false;
+  sound(174,63,.179,.075);
+}
+function pointOnBread(e){
+  const v=new V(2*e.clientX/width-1,1-2*e.clientY/height,.5).unproject(camera);
+  const dir=v.sub(camera.position);
+  const at=dir.multiplyScalar((.394-camera.position.y)/dir.y).add(camera.position);
+  if(Math.abs(at.z)>LINE.halfBread+.57) return null;
+  let best=null, dist=LINE.halfBread+.4;
+  for(const b of state.breads){
+    const d=Math.abs(b.x-at.x);
+    if(d<dist && models[b.id].root.visible){ dist=d;best=b }
+  }
+  return best;
+}
+function drag(e){
+  const h=state.hand;
+  if(!h||e.pointerId!==h.pointer) return;
+  const b=state.breads[h.id];
+  b.dx=(e.clientX-h.x)/unit; b.dy=(e.clientY-h.y)/unit;
+  b.drag=Math.hypot(b.dx,b.dy);
+  const prize=choose(b,b.drag)==='STAR_PULL';
+  if(prize&&b.prize==='NONE') sound(526,1316,.16,.034);
+  b.prize=prize?'PREVIEW':'NONE';
+  models[b.id].prize.visible=prize;
+}
+function press(e){
+  if(state.hand||e.button!==0) return;
+  unlock();
+  if(state.phase==='FINISHED'){
+    const p=replay.position.clone().project(camera);
+    if(Math.hypot(e.clientX-(p.x+1)*width/2,e.clientY-(1-p.y)*height/2)<158*unit)
+      reset();
+    return;
+  }
+  const b=pointOnBread(e);
+  if(!b||b.center!=='WHOLE') return;
+  if(choose(b,0)==='LATE_MISS'){miss(b);return}
+  canvas.setPointerCapture(e.pointerId);
+  state.hand={pointer:e.pointerId,id:b.id,x:e.clientX,y:e.clientY};
+  b.center='PINCHED';
+  b.dx=b.dy=b.drag=0;
+  sound(195,532,.126,.056);
+}
+function release(e) {
+  const h=state.hand;
+  if(!h||e.pointerId!==h.pointer) return;
+  const b=state.breads[h.id];
+  if(e.type==='pointerup') drag(e);
+  state.hand=null;
+  if(e.type!=='pointerup'){
+    b.center='WHOLE'; b.prize='NONE'; models[b.id].prize.visible=false;
+    return;
+  }
+  const decision=choose(b,b.drag);
+  if(decision==='LATE_MISS'){ miss(b);return }
+  mark(b,decision);
+  // Short taps still stretch the soft centre before the seal gives way.
+  b.center='LIFTING';
+  b.popAt=state.time+.155-.092*clamp(b.lift);
+  if(decision==='STAR_PULL') b.prize='FREED';
+  sound(277,671,.139,.088);
+}
+canvas.addEventListener('pointerdown',press);
+canvas.addEventListener('pointermove',drag);
+for(const key of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(key,release);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+function burst(pos,count,bright=false){
+  for(let i=0;i<count;i++){
+    const r=bright ? .07+random()*.095 : .026+random()*.06;
+    const m=bright?star(scene,i%2?butter:ivory,0,0,0,r):
+      mesh(scene,cached('bit',()=>rounded(1,.72,.94,.27)),i%4?ivory:vanilla);
+    const a=i*2.4;
+    m.position.copy(pos);
+    m.scale.setScalar(r); m.rotation.set(-.707,.634*sin(a),a); m.castShadow=false;
+    particles.push({mesh:m,r,life:.32+random()*.29,age:0,v:new V(cos(a)*3,random()*4.17,sin(a)*2.5)});
+  }
+}
+function animateCrumbs(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i],m=p.mesh;
+    p.age+=dt;
+    if(p.age>=p.life){m.removeFromParent();particles.splice(i,1);continue}
+    p.v.y-=11.25*dt;
+    m.position.addScaledVector(p.v,dt);
+    m.rotation.z+=dt*4;
+    m.scale.setScalar(p.r*(1-smooth(p.age/p.life)));
+  }
+}
+function stretch(m,b,amount) {
+  const base=whites[b.id%3].attributes.position.array;
+  const p=m.white.geometry.attributes.position;
+  const dx=clamp(b.dx/245,-1,1), dz=clamp(b.dy/255,-1,1);
+  for(let i=0;i<p.count;i++){
+    const x=base[i*3],y=base[i*3+1],z=base[i*3+2];
+    const u=Math.exp(-2.81*(x*x+z*z));
+    const k=amount*(.127+.8*u+.371*y);
+    p.setXYZ(i,x+(.77*dx-.159*x)*k,y+k,z+(.675*dz-.195*z)*k);
+  }
+  p.needsUpdate=true;
+  m.white.geometry.computeVertexNormals();
+}
+function pop(b,m){
+  b.center='FLYING';
+  scene.attach(m.white);
+  const start=m.white.position.clone();
+  const toward=new V();
+  bites.push({b,m,start,toward,t:0,bitten:false});
+  burst(start.clone().add(new V(0,.483,0)),12);
+  sound(382,1321,.095,.057);
+}
+// Three adjoining scallops in the actual front edge. The top, bottom and
+// vertical cut face move together, even in the close-up.
+function biteEdge(b,m,amount) {
+  const p=m.white.geometry.attributes.position;
+  const base=whites[b.id%3].attributes.position.array;
+  for(let i=0;i<p.count;i++){
+    const x=base[3*i], y=base[3*i+1], z=base[3*i+2];
+    let cut=0;
+    for(let j=-1;j<=1;j++){
+      const r=j===0 ? .572 : .445;
+      const q=(x-.575*j-.082)/r;
+      if(Math.abs(q)<1) cut=Math.max(cut,r*Math.sqrt(1-q*q));
+    }
+    const w=amount*(cut+.088)*clamp((z+hole)/(2*hole))**1.65;
+    p.setXYZ(i,x,y-.072*w,z-w);
+  }
+  p.needsUpdate=true;
+  m.white.geometry.computeVertexNormals();
+}
+function biteFlight(dt) {
+  for(let i=bites.length-1;i>=0;i--){
+    const f=bites[i],{b,m,start,toward}=f;
+    const u=clamp((f.t+=dt)/.728), k=smooth(u*1.604);
+    toward.set(-.637,-.614,-6.89).applyMatrix4(camera.matrixWorld);
+    const white=m.white;
+    white.position.lerpVectors(start,toward,k);
+    const near=smooth((start.x-mx+2.123)/1.321);
+    white.position.z+=near*sin(PI*k)*1.246;
+    white.position.y+=sin(PI*k)*(1.665-1.998*near);
+    white.rotation.set(.492*k,.2*sin(PI*k),k*(.24+clamp(b.dx/664,-.32,.32)));
+    const chew=smooth((u-.791)/.209);
+    white.scale.set(1-chew,1-.751*chew,1-chew);
+    if(u<.36) stretch(m,b,b.lift*(1-smooth(u/.314)));
+    if(u>.549&&u<.73) biteEdge(b,m,smooth((u-.55)/.081));
+    if(!f.bitten&&u>.585){
+      f.bitten=true;
+      state.chomp=.374;
+      burst(white.localToWorld(new V(0,.27,.69)),19);
+      sound(2600,530,.182,.22,true);
+      sound(313,71,.144,.057);
+    }
+    if(u>=1){
+      b.center='EATEN';b.lift=0;white.visible=false;
+      state.chomp=.265;
+      sound(1943,524,.152,.17,true);
+      crumbs[state.eaten].visible=true;
+      state.eaten++;
+      if(state.eaten===LINE.stages[state.stage]){
+        state.stage++;
+        state.stageAt=state.time;
+        burst(baker.hat.getWorldPosition(new V()),8,true);
+      }
+      if(b.prize==='FREED'){
+        b.prize='TRAVELLING';
+        b.slot=state.stars++;
+        b.starAt=state.time;
+        b.starFrom=m.prize.position.toArray();
+      }
+      bites.splice(i,1);
+    }
+  }
+}
+
+// Dwell at each pitch. The press is clocked by the conveyor alone. It never
+// checks the filling of a loaf. Only the falling slice checks its support.
+const bottom=-1.016;
+const stackPitch=n=>Math.min(.109,.864/Math.max(n,1));
+function pressCycle() {
+  const index=Math.floor(state.time/cycle);
+  const local=state.time-index*cycle;
+  const u=clamp((local-LINE.dwell)/LINE.advance);
+  const travel=u-sin(TAU*u)*.104;
+  state.belt=(index+travel)*LINE.pitch;
+  for(const tracks of treadGroups) tracks.position.x=state.belt%(LINE.pitch/9);
+  const b=state.breads[index];
+  const piston=b?smooth(local/.438)-smooth((local-LINE.release)/.267):0;
+  machine.ram.position.y=.525-.833*piston;
+  machine.lamp.emissiveIntensity=.24+piston*2.35;
+  for(const lid of machine.lids) lid.scale.y=.106+.894*smooth(Math.abs(local-.426)/.108);
+  state.machine.index=index;
+  state.machine.phase=!b?'EMPTY':local<LINE.release?'LOWER':local<LINE.release+.267?'RAISE':local<LINE.dwell?'PAUSE':'ADVANCE';
+  if(b && state.machine.remaining && b.ham==='WAITING' && local>=LINE.release) {
+    state.machine.remaining--;
+    b.ham='FALLING';
+    b.hamAt=index*cycle+LINE.release;
+    if(b.center==='PINCHED') {state.hand=null;miss(b)}
+    sound(133,68,.121,.094);
+    sound(956,369,.135,.041,true);
+  }
+  machine.supply.forEach((piece,i)=>{piece.visible=i<state.machine.remaining});
+}
+function updateHam(b,m){
+  const disk=m.disk;
+  if(b.ham==='WAITING'){disk.visible=false;return}
+  disk.visible=true;
+  const t=state.time-b.hamAt;
+  const y=1.016-.245*t-3.74*t*t;
+  if(b.ham==='FALLING'){
+    disk.position.set(mx,y,0);
+    if(y<=.578){
+      if(b.center==='WHOLE'){
+        b.ham='ON_BREAD';
+        state.served++;
+        if(b.result!=='LATE_MISS') mark(b,'SERVED');
+        b.bounce=.279;
+        sound(192,92,.104,.057);
+      } else {
+        b.ham='THROUGH';
+        mark(b,b.result==='STAR_PULL'?'STAR_THROUGH':'EAT_THROUGH');
+      }
+    }
+  }
+  if(b.ham==='ON_BREAD'){
+    const skew=b.result==='LATE_MISS' ? .133 : 0;
+    disk.position.set(b.x+skew,.589+.242*b.bounce*Math.abs(sin(b.bounce*43)),skew*.62);
+    disk.visible=m.root.visible;
+    disk.scale.y=1-b.bounce*.46;
+  }
+  if(b.ham==='THROUGH'){
+    disk.position.set(mx,y,0);
+    if(y<=bottom) {
+      b.ham='CHUTE';
+      b.slideAt=state.time;
+      sound(382,115,.107,.052);
+    }
+  }
+  if(b.ham==='CHUTE'){
+    const p=clamp((state.time-b.slideAt)/.796);
+    const z=trayZ*p*p*(2-p);
+    const next=plate.position.y+.062+state.dropped*stackPitch(state.dropped);
+    const end=smooth((p-.67)/.33);
+    disk.position.set(mx,lerp(bottom-.129*z,next,end)+.032*sin(end*PI),z);
+    disk.rotation.x=.128*smooth(p*9)*(1-end);
+    if(p===1){
+      b.ham='STACK';
+      b.layer=state.dropped++;
+      b.landAt=state.time;
+      sound(268,76,.134,.062);
+    }
+  }
+  if(b.ham==='STACK'){
+    const bounce=Math.max(0,1-(state.time-b.landAt)/.268);
+    const gap=stackPitch(state.dropped);
+    disk.scale.y=gap/.109;
+    disk.position.set(mx+.058*sin(b.id*9.74),plate.position.y+gap*(.51+b.layer)+.218*bounce*sin(PI*bounce),
+      trayZ+.042*cos(b.id*3.54));
+    disk.rotation.y=b.id*.941;
+  }
+  b.hamY=disk.position.y;
+}
+function prize(b,m){
+  if(b.prize==='NONE') return;
+  const coin=m.prize;
+  if(b.prize==='PREVIEW'||b.prize==='FREED'){
+    const growth=b.prize==='FREED'?clamp((state.time-b.popAt)*4):0;
+    const near=smooth((b.x-mx+2.263)/1.561);
+    coin.position.set(b.x+.63+clamp(b.dx/433,-.534,.534)-1.44*near,
+      1.43+.58*b.lift+.42*growth,.456+near*1.213);
+    coin.rotation.set(-.732,-.194,.098*sin(state.time*4.64));
+    coin.rotateY(sin(state.time*7)*.694);
+    coin.scale.setScalar(.338+.031*sin(state.time*14));
+  } else if(b.prize==='TRAVELLING'){
+    const u=smooth((state.time-b.starAt)/.546);
+    const end=sockets[b.slot].localToWorld(new V(0,0,.094));
+    coin.position.fromArray(b.starFrom).lerp(end,u);
+    coin.position.y+=sin(PI*u)*1.15;
+    coin.rotation.set(lerp(-.79,-.38,u),TAU*u,0);
+    coin.scale.setScalar(.331-.155*u);
+    if(u===1){
+      b.prize='BANKED';
+      burst(coin.position,4,true);
+      sound(1353,1791,.169,.023);
+    }
+  }
+}
+function step(dt){
+  state.time+=dt;
+  if(state.phase==='RUN') pressCycle();
+  plate.position.y+=(-2.071-.009*state.dropped-plate.position.y)*(1-Math.exp(-dt*14));
+  for(const b of state.breads){
+    const m=models[b.id];
+    b.x=mx+state.belt-b.id*LINE.pitch;
+    m.root.position.x=b.x;
+    m.root.visible=Math.abs(b.x)<LINE.outlet;
+    b.bounce=Math.max(0,b.bounce-dt);
+    m.root.scale.y=1+b.bounce*.289*sin(b.bounce*42);
+    if(b.center==='PINCHED'||b.center==='LIFTING'||b.lift>.001&&b.center==='WHOLE'){
+      const clearance=clamp((mx-b.x-1.11)/1.62);
+      const to=b.center==='WHOLE'?0:Math.min(.648+clamp(b.drag/229)*.686,.324+clearance*1.11);
+      b.lift+=(to-b.lift)*(1-Math.exp(-dt*(b.center==='PINCHED'?13:24)));
+      stretch(m,b,b.lift);
+      if(b.center==='LIFTING'&&state.time>=b.popAt) pop(b,m);
+    }
+    updateHam(b,m);
+    prize(b,m);
+  }
+  biteFlight(dt);
+  animateCrumbs(dt);
+  if(state.phase==='RUN' && state.breads[LINE.loaves-1].x>=LINE.outlet) {
+    state.phase='FINISHED';
+    state.machine.phase='EMPTY';
+    state.finishedAt=state.time;
+    replay.visible=true;
+  }
+  if(replay.visible){
+    const p=clamp((state.time-state.finishedAt)/.61);
+    replay.scale.setScalar(smooth(p)+.175*sin(PI*p));
+    replay.position.y=.732+.107*sin(state.time*3.24);
+  }
+  state.chomp=Math.max(0,(state.chomp||0)-dt);
+  baker.mouth.scale.y=.044+.107*sin(PI*state.chomp/.374);
+  baker.mouse.position.y=.025*sin(state.time*3.59)+.175*sin(PI*state.chomp/.374);
+  baker.mouse.rotation.z=.051*sin(state.time*1.83);
+  for(const e of baker.eyes) e.scale.y=.065+.935*smooth((state.time%3.946)/.137);
+  const applause=sin(PI*clamp((state.time-state.stageAt)/.67));
+  baker.hat.position.y=.624+applause*.305;
+  baker.hat.rotation.z=.136+applause*.267;
+  baker.hat.visible=state.stage>=2;
+  baker.badge.visible=state.stage>=3;
+  hints();
+}
+const view={zoom:0,x:0,angle:0};
+const gaze=new V();
+function cameraMotion(dt){
+  const h=state.hand;
+  const b=h?state.breads[h.id]:state.breads.find(item=>item.center==='LIFTING');
+  const gain=1-Math.exp(-dt*(b?9.1:6.31));
+  // Keep the drop opening on screen even when reaching for the far left.
+  const framing=b ? clamp((b.x+6.9)/3.55,.56,1) : 1;
+  view.zoom+=((b ? framing*(.197+clamp(b.drag/338)*.083) : 0)-view.zoom)*gain;
+  if(b) {
+    view.x+=((b.x+clamp(b.dx/270,-1,1))-view.x)*gain;
+    view.angle+=(clamp(b.dx/915,-.174,.174)-view.angle)*gain;
+  }
+  gaze.copy(target);
+  gaze.x+=clamp(view.zoom*2.62*view.x,-1.383,1.406);
+  gaze.y+=view.zoom*1.65;
+  camera.position.copy(eye).sub(target).applyAxisAngle(new V(0,1,0),view.zoom*(view.angle-.205));
+  camera.position.multiplyScalar(1-view.zoom).add(gaze);
+  camera.lookAt(gaze);
+  camera.updateMatrixWorld();
+}
+reset();
+let previous;
+function draw(now){
+  // Resize the drawing buffer immediately before painting it. This avoids
+  // clearing an already displayed frame when Safari's toolbars move.
+  if(width!==innerWidth || height!==innerHeight) resize();
+  const dt=previous===undefined?0:clamp((now-previous)*.001,0,.1);
+  previous=now;
+  let left=dt;
+  do {
+    const part=Math.min(left,1/60);
+    step(part);
+    left-=part;
+  } while(left>1e-6);
+  cameraMotion(dt);
+  renderer.render(scene,camera);
+  const {calls,triangles}=renderer.info.render;
+  state.view={position:camera.position.toArray(),focus:gaze.toArray(),fov:camera.fov,
+    size:[canvas.width,canvas.height],calls,triangles};
+  requestAnimationFrame(draw);
+}
+document.addEventListener('visibilitychange',()=>{previous=undefined});
+requestAnimationFrame(draw);
+
+/*
+  操作の対照試験（1194 × 834、毎回リロード、b = window.__c80.breads[1]、判定時刻 6.10 秒）
+  1. 0.80 秒 (530,420) タップ → WAITING && 0 < 112 → EAT_THROUGH。耳だけが進み、皿にハム。
+  2. 0.80 秒 (530,420) → 1.20 秒 (530,260) で離す → WAITING && 160 >= 112
+     → STAR_THROUGH。耳だけが進み、皿にハム、手前の枠に金の星が1個残る。
+  3. 4.80 秒 (804,385) タップ → ON_BREAD !== WAITING → LATE_MISS。
+     白い部分もハムもパンに残り、同じパンはくり抜けない。詳細は TRACE.md。
+*/
+</script>
+</body>
+</html>
