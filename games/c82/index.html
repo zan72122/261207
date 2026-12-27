@@ -1,0 +1,2426 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f4e9bd" />
+    <link rel="icon" href="data:," />
+    <title>せんぷうきを まるあらいする</title>
+    <style>
+      html,
+      body,
+      canvas {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      body {
+        background: #f4e9bd;
+      }
+      canvas {
+        display: block;
+        -webkit-tap-highlight-color: transparent;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+      // 夏の昼下がり
+      const N = {
+        parts: 7,
+        blades: 4,
+        screws: 4,
+        spokes: 64,
+        clips: 4,
+        coils: 12,
+        turns: 9,
+        lint: 84,
+        films: 10,
+        locks: 9,
+        hairs: 7,
+        drops: 76,
+        finds: 3,
+      };
+      const { sin, cos, PI, abs, pow, sqrt } = Math,
+        TAU = PI * 2;
+      const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+        C = (c) => new T.Color(c);
+      const sat = (t) => Math.min(1, Math.max(0, t)),
+        mix = (a, b, t) => a + (b - a) * t;
+      const smooth = (t) => sat(t) ** 2 * (3 - 2 * sat(t)),
+        ease = (t, a, b) => smooth((t - a) / (b - a));
+      let seed = 8207;
+      function rand() {
+        seed = (1664525 * seed + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+      const range = (a, b) => mix(a, b, rand()),
+        pick = (a) => a[Math.floor(rand() * a.length)];
+      const scene = new T.Scene(),
+        camera = new T.PerspectiveCamera(33, 1, 0.025, 65);
+      const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      const canvas = renderer.domElement;
+      document.body.append(canvas);
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.916;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      scene.background = C(0x92d7fa);
+      scene.fog = new T.FogExp2(0xfff1ce, 0.019);
+      const nativeScale = () => Math.min(devicePixelRatio, 1.34, Math.sqrt(2050000 / (innerWidth * innerHeight)));
+      function resize() {
+        const w = innerWidth,
+          h = innerHeight;
+        renderer.setPixelRatio(nativeScale());
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.fov = (2 * Math.atan(0.296 * Math.max(1, 1.4 / camera.aspect)) * 180) / PI;
+        camera.updateProjectionMatrix();
+      }
+      resize();
+      addEventListener('resize', resize);
+      const sun = new T.DirectionalLight(0xffecd1, 2.53);
+      sun.position.set(-5, 8, -3);
+      scene.add(sun, sun.target);
+      sun.castShadow = true;
+      Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.3, far: 24 });
+      sun.shadow.mapSize.set(1536, 1536);
+      sun.shadow.bias = -0.00016;
+      sun.shadow.normalBias = 0.009;
+      const sky = new T.HemisphereLight(0xfff9ee, 0xffdfbb, 0.66);
+      scene.add(sky);
+      const rim = new T.DirectionalLight(0xddeeff, 1.08);
+      rim.position.set(2, 4, 5);
+      scene.add(rim);
+      // The shoji and open veranda are also represented in the reflection field.
+      {
+        const w = 256,
+          h = 128,
+          p = new Float32Array(w * h * 4);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++) {
+            const lat = (y / h - 0.5) * PI,
+              phi = (x / w) * TAU;
+            const a = sin(lat),
+              b = cos(lat) * cos(phi),
+              d = cos(lat) * sin(phi);
+            const window = a > -0.1 && a < 0.72 && (d < -0.68 || b > 0.84) && x % 12 > 0 && y % 8 > 0;
+            const f = window ? 2.18 : a < -0.04 ? 0.25 : 0.25 + 0.56 * Math.max(a, 0);
+            p.set([f * (a < 0 ? 1.3 : 0.96), f, f * (a < 0 ? 0.59 : 1.05), 1], 4 * (y * w + x));
+          }
+        const map = new T.DataTexture(p, w, h, T.RGBAFormat, T.FloatType);
+        map.mapping = T.EquirectangularReflectionMapping;
+        map.needsUpdate = true;
+        const gen = new T.PMREMGenerator(renderer);
+        scene.environment = gen.fromEquirectangular(map).texture;
+        gen.dispose();
+        map.dispose();
+      }
+      const mat = (color, roughness = 0.5, metalness = 0, opt = {}) =>
+        new T.MeshStandardMaterial({ color, roughness, metalness, ...opt });
+      const basic = (color, opt = {}) => new T.MeshBasicMaterial({ color, ...opt });
+      function put(parent, obj, x = 0, y = 0, z = 0) {
+        parent.add(obj);
+        obj.position.set(x, y, z);
+        return obj;
+      }
+      function group(parent, x, y, z) {
+        return put(parent, new T.Group(), x, y, z);
+      }
+      function mesh(parent, geo, m, x, y, z) {
+        const o = put(parent, new T.Mesh(geo, m), x, y, z);
+        o.castShadow = !m.transparent && !m.isMeshBasicMaterial;
+        o.receiveShadow = !m.isMeshBasicMaterial;
+        return o;
+      }
+      const ballGeo = new T.SphereGeometry(1, 28, 18),
+        littleGeo = new T.SphereGeometry(1, 10, 7);
+      function ball(p, m, x, y, z, a, b = a, c = a, low = false) {
+        const o = mesh(p, low ? littleGeo : ballGeo, m, x, y, z);
+        o.scale.set(a, b, c);
+        return o;
+      }
+      function box(p, m, x, y, z, a, b, c) {
+        return mesh(p, new T.BoxGeometry(a, b, c), m, x, y, z);
+      }
+      function rounded(p, m, x, y, z, w, h, d, r) {
+        const g = new T.BoxGeometry(w, h, d, 5, 5, 5),
+          v = g.attributes.position;
+        const a = V(w / 2 - r, h / 2 - r, d / 2 - r),
+          b = a.clone().negate(),
+          pt = V();
+        for (let i = 0; i < v.count; i++) {
+          const pos = pt.fromBufferAttribute(v, i),
+            center = pos.clone().clamp(b, a);
+          pos.sub(center).setLength(r).add(center);
+          v.setXYZ(i, ...pos);
+        }
+        g.computeVertexNormals();
+        return mesh(p, g, m, x, y, z);
+      }
+      function cyl(p, m, x, y, z, r, h, rt = r, n = 48) {
+        return mesh(p, new T.CylinderGeometry(rt, r, h, n), m, x, y, z);
+      }
+      function disc(p, m, x, y, z, r, h, rt = r, n) {
+        const o = cyl(p, m, x, y, z, r, h, rt, n);
+        o.rotation.x = PI / 2;
+        return o;
+      }
+      function ring(p, m, x, y, z, r, t, vertical = true, n = 80, s = 8) {
+        const o = mesh(p, new T.TorusGeometry(r, t, s, n), m, x, y, z);
+        if (!vertical) o.rotation.x = -PI / 2;
+        return o;
+      }
+      function lathe(p, m, x, y, z, points, horizontal = false, n = 80) {
+        const o = mesh(
+          p,
+          new T.LatheGeometry(
+            points.map(([r, y]) => new T.Vector2(r, y)),
+            n,
+          ),
+          m,
+          x,
+          y,
+          z,
+        );
+        if (horizontal) o.rotation.x = PI / 2;
+        return o;
+      }
+      function tube(p, m, pts, r, segments = 16, sides = 6) {
+        const path = new T.CatmullRomCurve3(pts.map((pt) => (Array.isArray(pt) ? V(...pt) : pt)));
+        return mesh(p, new T.TubeGeometry(path, segments, r, sides, false), m);
+      }
+      function grid(w, h, fn) {
+        const pos = [],
+          uv = [],
+          ix = [];
+        for (let j = 0; j <= h; j++)
+          for (let i = 0; i <= w; i++) {
+            pos.push(...fn(i / w, j / h));
+            uv.push(i / w, j / h);
+            let a = i + (w + 1) * j,
+              b = a + w + 1;
+            if (i < w && j < h) ix.push(a, a + 1, b, b, a + 1, b + 1);
+          }
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        g.setIndex(ix);
+        g.computeVertexNormals();
+        return g;
+      }
+      // Merge rigid meshes locally. Each movable part, strand and joint retains its own transform.
+      function batch(root) {
+        const buckets = new Map();
+        root.updateWorldMatrix(true, true);
+        const inv = root.matrixWorld.clone().invert();
+        root.traverse((o) => {
+          if (!o.isMesh || o.material.transparent) return;
+          if (!buckets.has(o.material)) buckets.set(o.material, []);
+          buckets.get(o.material).push(o);
+        });
+        for (const [m, items] of buckets) {
+          if (items.length < 2) continue;
+          let np = 0,
+            ni = 0;
+          for (const { geometry: g } of items) {
+            np += g.attributes.position.count;
+            ni += g.index ? g.index.count : g.attributes.position.count;
+          }
+          const P = new Float32Array(np * 3),
+            Q = new Float32Array(np * 3),
+            U = new Float32Array(np * 2);
+          const I = np > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+          let off = 0,
+            k = 0;
+          for (const o of items) {
+            const g = o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)),
+              a = g.attributes;
+            P.set(a.position.array, off * 3);
+            Q.set(a.normal.array, off * 3);
+            if (a.uv) U.set(a.uv.array, off * 2);
+            if (g.index) {
+              for (const i of g.index.array) I[k++] = i + off;
+            } else for (let i = 0; i < a.position.count; i++) I[k++] = i + off;
+            off += a.position.count;
+            o.removeFromParent();
+            g.dispose();
+          }
+          const g = new T.BufferGeometry();
+          g.setIndex(new T.BufferAttribute(I, 1));
+          for (const [name, data, n] of [
+            ['position', P, 3],
+            ['normal', Q, 3],
+            ['uv', U, 2],
+          ])
+            g.setAttribute(name, new T.BufferAttribute(data, n));
+          mesh(root, g, m);
+        }
+        return root;
+      }
+      function texture(w, h, pixel) {
+        const buffer = new Uint8Array(w * h * 4);
+        for (let j = 0; j < h; j++)
+          for (let i = 0; i < w; i++) {
+            const [r, g, b, a = 255] = pixel(i, j, i / w, j / h);
+            buffer.set([Math.min(255, r), Math.min(255, g), Math.min(255, b), Math.min(255, a)], (j * w + i) * 4);
+          }
+        const t = new T.DataTexture(buffer, w, h);
+        t.colorSpace = T.SRGBColorSpace;
+        t.needsUpdate = true;
+        t.generateMipmaps = true;
+        t.wrapS = t.wrapT = T.RepeatWrapping;
+        t.magFilter = T.LinearFilter;
+        t.minFilter = T.LinearMipmapLinearFilter;
+        t.anisotropy = 2;
+        return t;
+      }
+      const aoMap = texture(128, 128, (i, j, u, v) => [
+        255,
+        255,
+        255,
+        255 * pow(sat(1 - 4 * ((u - 0.5) ** 2 + (v - 0.5) ** 2)), 2.6),
+      ]);
+      function contact(p, x, y, z, w, d, a = 0.4) {
+        const o = mesh(
+          p,
+          new T.PlaneGeometry(w, d),
+          basic(0x4d280e, { transparent: true, opacity: a, map: aoMap, depthWrite: false }),
+          x,
+          y,
+          z,
+        );
+        o.rotation.x = -PI / 2;
+        return o;
+      }
+      const ivory = mat(0xffefd1, 0.32),
+        porcelain = mat(0xfff6dd, 0.28),
+        butter = mat(0xe4c792, 0.41);
+      const enamel = mat(0x117477, 0.24, 0.18),
+        mint = mat(0x67c6bf, 0.3, 0.08),
+        deep = mat(0x063e47, 0.33, 0.3);
+      const gold = mat(0xf1ab47, 0.24, 0.68),
+        brass = mat(0xb67333, 0.29, 0.72),
+        silver = mat(0xd1d8d6, 0.24, 0.84);
+      const steel = mat(0x677c80, 0.32, 0.74),
+        dark = mat(0x24323c, 0.58, 0.43),
+        rubber = mat(0x2b2c2d, 0.81);
+      const coral = mat(0xf3572b, 0.27),
+        amber = mat(0xffb029, 0.26);
+      const paper = mat(0xffebba, 0.9, 0, { emissive: 0xffe5bc, emissiveIntensity: 0.17 });
+      const wood = mat(0x764123, 0.6),
+        cedar = mat(0x472719, 0.56),
+        honey = mat(0xb77742, 0.45);
+      // Grain, soft contact shading and the shaft of sunlight reaching in from the veranda.
+      const grain = texture(256, 256, (x, y, u, v) => {
+        const k = v * TAU,
+          streak = sin(29 * k + sin(3 * k + u * 6)) + cos(11 * k + sin(u * 7));
+        const a = 221 + range(-7, 7) + 12 * streak + 11 * cos(6 * k + cos(u * 7));
+        return [a, a - 3, a - 4];
+      });
+      wood.map = grain;
+      cedar.map = grain;
+      honey.map = grain;
+      const washi = texture(256, 256, (x, y, u, v) => {
+        const f = 226 + range(-8, 8) + sin(v * 44 + cos(u * 36)) * 0.6;
+        return [f + 8, f + 6, f];
+      });
+      paper.map = washi;
+      function shadeSurface(m, body) {
+        m.onBeforeCompile = (shader) => {
+          shader.vertexShader =
+            'varying vec3 place;\n' +
+            shader.vertexShader.replace(
+              '#include <worldpos_vertex>',
+              '#include <worldpos_vertex>\nplace=(modelMatrix*vec4(transformed,1.)).xyz;',
+            );
+          shader.fragmentShader =
+            'varying vec3 place;\n' +
+            shader.fragmentShader.replace('#include <opaque_fragment>', body + '\n#include <opaque_fragment>');
+        };
+        m.customProgramCacheKey = () => body;
+      }
+      const sunPatch = `
+  float x=place.x+.377*place.z, z=place.z-.27*place.x;
+  float door=smoothstep(-.72,-.54,x)*(1.-smoothstep(3.88,4.01,x))*(1.-smoothstep(2.72,2.94,z));
+  float beam=.23+.77*door;
+  float soft=1.-smoothstep(-3.,-1.27,place.z);
+  float slats=1.-.23*smoothstep(.95,.998,cos(x*4.82))*door;
+  float speck=sin(8.*z+cos(5.*x))*sin(12.*x+3.*sin(9.*z))+sin(13.*(x+z));
+  float leaves=1.-.38*smoothstep(.31,1.09,speck)*smoothstep(1.,3.,x);
+  vec2 c=(place.xz-vec2(1.98,.65))*vec2(.61,.84);
+  float shadow=1.-.56*exp(-dot(c,c));
+  c=(place.xz-vec2(-1.37,-.32))*.882;
+  shadow*=1.-.59*exp(-dot(c,c));
+  outgoingLight*=mix(vec3(.39,.46,.55),vec3(1.47,1.29,1.01),beam)*slats*shadow*leaves*(1.-.56*soft);
+`;
+      shadeSurface(
+        paper,
+        `
+  float x=place.x, y=place.y;
+  float weave=sin(7.*y+cos(8.*x))*sin(6.*x+3.*cos(3.*y))+sin(9.*(x+y));
+  float occlusion=smoothstep(.48,1.16,weave)*smoothstep(.6,2.8,y);
+  outgoingLight*=mix(vec3(.51,.45,.43),vec3(1.19,1.06,.97),smoothstep(-.22,3.12,y))*(1.-.15*occlusion);
+`,
+      );
+
+      const room = group(scene);
+      function house() {
+        const straw = texture(512, 512, (i, j, u, v) => {
+          const k = Math.floor(i / 16),
+            y = j + sin(i * 0.04) * 1.1;
+          const a = (i % 16) / 16,
+            f = (y / 6.4 + 0.5 * (k % 2)) % 1;
+          const g = range(-8, 8) + sin(k * 76) * 4 + sin(u * TAU * 3) * 3 + cos(u * TAU * 13) * 2;
+          const t = g + 8 * sin(PI * a) - 13 * (a < 0.08) - 18 * pow(abs(2 * f - 1), 3) + 6 * cos(f * PI);
+          return [189 + t, 178 + t, 116 + t * 0.87];
+        });
+        straw.repeat.set(3, 5);
+        const tatami = mat(0xffffff, 0.94, 0, { map: straw, bumpMap: straw, bumpScale: 0.026 });
+        const brocade = texture(64, 128, (i, j, u, v) => {
+          const x = abs(2 * u - 1),
+            y = abs(2 * v - 1);
+          const f = (x + y < 1 && abs(x + y - 0.76) < 0.065) || (x + y < 0.5 && abs(x - y) < 0.08) || x > 0.93;
+          const a = range(-6, 6) + (f ? 40 : 0) + 5 * sin(j * PI * 0.5);
+          return [26 + a, 65 + a, 63 + a];
+        });
+        brocade.repeat.set(1, 28);
+        const trim = mat(0xffffff, 0.82, 0, { map: brocade });
+        shadeSurface(tatami, sunPatch);
+        shadeSurface(trim, sunPatch);
+        for (let i = -4; i <= 4; i++)
+          for (let j = 0; j <= 2; j++) {
+            const x = i * 3.75 + 0.05,
+              z = j * 7.5 + 0.55;
+            box(room, tatami, x, -0.054, z, 3.745, 0.108, 7.495);
+            for (const s of [-1, 1]) box(room, trim, x + s * 1.807, 0.002, z, 0.126, 0.014, 7.49);
+          }
+        for (let i = 0; i < 9; i++) box(room, i % 2 ? wood : honey, 0, -0.105, -3.38 - i * 0.36, 22, 0.19, 0.353);
+        for (let i = 0; i < 3; i++)
+          box(room, i === 1 ? honey : cedar, 0, 0.018, -3.1 + 0.079 * i, 24, 0.062, 0.077);
+        function shoji(x, w) {
+          box(room, paper, x, 3, -3.25, w, 6, 0.075);
+          for (let k = 0; k <= 5; k++)
+            box(room, k % 5 ? wood : cedar, x - w / 2 + (w * k) / 5, 3, -3.18, k % 5 ? 0.045 : 0.105, 6, 0.098);
+          for (let i = 1; i < 12; i++) box(room, wood, x, i * 0.55, -3.17, w, 0.04, 0.075);
+          box(room, cedar, x, 0.265, -3.13, w, 0.47, 0.09);
+          box(room, wood, x, 0.27, -3.072, w - 0.2, 0.335, 0.055);
+        }
+        for (const x of [-15.3, -12.2, -9.1, -6, -2.9, 5.7, 8.8, 11.9, 15]) shoji(x, 3.1);
+        for (const x of [-1.32, 4.1]) {
+          box(room, cedar, x, 3, -3, 0.23, 6, 0.28);
+          box(room, wood, x - 0.044, 3, -2.856, 0.126, 6, 0.012);
+        }
+        for (let s of [-1, 1]) box(room, wood, s * 14.65, 3, 4, 0.15, 6, 26);
+        box(room, cedar, 0, 3, 16.84, 30, 6, 0.2);
+        for (let i = -6; i <= 6; i++) box(room, cedar, i * 1.27, 0.45, -6, 0.085, 1, 0.085);
+        box(room, wood, 0, 0.95, -6, 20, 0.09, 0.14);
+        const azures = texture(4, 256, (i, j, u, v) => [167 - 138 * v, 227 - 61 * v, 252 - 7 * v]);
+        box(room, basic(0xffffff, { map: azures, toneMapped: false }), 0, 4, -13, 39, 13, 0.1);
+        // 庭の生垣と青もみじ。遠景の葉も、一枚ずつ折り目のあるメッシュ。
+        const greens = [0x325b36, 0x4c7935, 0x719b3a, 0x8fb83e, 0xaccc54, 0xd5e674].map((c) =>
+          mat(c, 0.86, 0, { side: T.DoubleSide }),
+        );
+        function leaf(p, m, x, y, z, a, sz, tilt) {
+          const g = grid(2, 3, (u, v) => {
+            const w = sin(PI * v) * 0.264;
+            return [(u - 0.5) * 2 * w * sz, v * sz, (0.154 * sin(PI * v) + abs(u - 0.5) * w) * sz];
+          });
+          const o = mesh(p, g, m, x, y, z);
+          o.rotation.set(tilt, range(-0.725, 0.725), a, 'ZXY');
+        }
+        box(room, greens[0], 0, -0.045, -8.67, 23, 2.743, 1.6);
+        for (let i = -10; i <= 10; i++) {
+          ball(room, greens[(i + 21) % 3], i * 0.785, 0.66 + 0.28 * cos(i * 2.1), -7.04, 1.024, 0.875, 0.838, true);
+        }
+        const mist = basic(0xfffcf1, { toneMapped: false });
+        for (let i = 0; i < 22; i++) {
+          const r = range(0.371, 0.833),
+            x = range(-7.8, 5.3);
+          ball(
+            room,
+            mist,
+            x,
+            3.02 + 0.52 * sin(x * 1.46) + range(-0.16, 0.16),
+            -11.92,
+            r * 1.44,
+            r * 0.695,
+            r,
+            true,
+          );
+        }
+        for (let i = 0; i < 52; i++) {
+          const x = range(-6, 8),
+            y = 0.635 + rand() * 0.983 + 0.614 * sin(0.962 * x),
+            z = range(-9.136, -7.69);
+          const r = range(0.51, 1.061);
+          ball(room, greens[(i % 3) + 1], x, y, z, r * 1.19, r * 0.814, r, true);
+          for (let j = 0; j < 55; j++) {
+            const a = range(-0.12, PI + 0.1),
+              b = range(0, PI),
+              h = sin(b) * sin(a);
+            leaf(
+              room,
+              greens[Math.min(5, 1 + Math.round(2.51 * h + rand()))],
+              x + 1.185 * r * cos(a) * sin(b),
+              y + 0.794 * r * h,
+              z + abs(cos(b)) * r,
+              1.31 * cos(a),
+              range(0.132, 0.314),
+              range(-1, 1),
+            );
+          }
+        }
+        const limbs = [
+          [
+            [5.14, 0.01, -5.09],
+            [4.46, 1.83, -5.2],
+            [4.2, 3.511, -5.04],
+            [3.892, 4.877, -5.01],
+          ],
+          [
+            [4.416, 2.51, -5.164],
+            [3.37, 3.594, -4.97],
+            [2.286, 3.917, -4.627],
+            [1.12, 5.37, -4.383],
+          ],
+          [
+            [3.455, 3.581, -4.96],
+            [3.262, 4.387, -4.931],
+            [3.51, 5.023, -5.018],
+          ],
+          [
+            [4.3, 3.021, -5.12],
+            [3.821, 3.018, -4.748],
+            [3.206, 3.193, -4.309],
+            [2.624, 3.053, -4.138],
+          ],
+        ];
+        for (const [j, path] of limbs.entries()) {
+          tube(room, cedar, path, [0.145, 0.061, 0.048, 0.036][j], 25, 7);
+          const branch = new T.CatmullRomCurve3(path.map((a) => V(...a)));
+          for (let i = 0; i < 16; i++) {
+            const u = range(j === 0 ? 0.613 : 0.22, 1),
+              pt = branch.getPoint(u);
+            const q = pt.clone().add(V(range(-0.634, 0.54), range(-0.422, 0.626), range(-0.314, 0.4)));
+            tube(room, wood, [pt, q], 0.011, 2, 4);
+            for (let k = 0; k < 4; k++) {
+              const v = q.clone().add(V(range(-0.19, 0.19), range(-0.13, 0.13), range(-0.15, 0.15)));
+              const m = pick(greens.slice(1, 6)),
+                a = range(-0.59, 0.59) + PI;
+              for (let t = -2; t <= 2; t++)
+                leaf(room, m, ...v, a + t * 0.616, range(0.112, 0.227), range(-0.96, 0.82));
+            }
+          }
+        }
+        // A pot of hydrangeas on the veranda
+        function hydrangea(x, z) {
+          lathe(room, enamel, x, 0, z, [
+            [0, 0.02],
+            [0.31, 0.02],
+            [0.42, 0.57],
+            [0.444, 0.59],
+            [0.444, 0.67],
+            [0.39, 0.68],
+            [0.38, 0.55],
+            [0, 0.55],
+          ]);
+          for (let y of [0.12, 0.51, 0.58]) ring(room, porcelain, x, y, z, 0.31 + y * 0.2, 0.015, false);
+          for (let i = 0; i < 22; i++) {
+            const a = i * 2.4,
+              r = range(0.2, 0.64);
+            const o = ball(
+              room,
+              pick(greens),
+              x + cos(a) * r,
+              0.82 + sin(i) * 0.24,
+              z + sin(a) * r,
+              0.42,
+              0.071,
+              0.18,
+              true,
+            );
+            o.rotation.order = 'YXZ';
+            o.rotation.y = -a;
+            o.rotation.z = sin(i) * 0.54;
+          }
+          const petals = [0x819fff, 0x759adb, 0xa092dc, 0xb9c5ff, 0x5e81c0].map((c) => mat(c, 0.65));
+          for (let i = 0; i < 5; i++) {
+            const p = group(room, x + cos(i * 2.4) * 0.45, 1.28 + 0.21 * sin(i * 3.9), z + 0.34 * sin(i * 2.4));
+            const r = 0.27 + 0.07 * rand();
+            ball(p, petals[4], 0, 0, 0, r * 0.9, r * 0.9, r * 0.9, true);
+            for (let k = 0; k < 33; k++) {
+              let y = k / 21 - 0.54,
+                s = sqrt(1 - y * y),
+                a = k * 2.4;
+              const o = ball(p, pick(petals), r * s * cos(a), r * y, r * s * sin(a), 0.093, 0.082, 0.087, true);
+              o.rotation.z = a;
+            }
+          }
+        }
+        hydrangea(3.21, -3.69);
+        batch(room);
+        room.traverse((o) => (o.castShadow = false));
+      }
+      house();
+      // 縁側のガラス風鈴
+      const chime = group(scene, 1.103, 3.798, -2.24);
+      const glass = mat(0x78d6df, 0.095, 0.14, {
+        side: T.DoubleSide,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+      });
+      const cord = mat(0x522e21, 0.59);
+      cyl(chime, cord, 0, 0.91, 0, 0.008, 1.481, 0.008, 8);
+      lathe(chime, glass, 0, 0, 0, [
+        [0.184, -0.16],
+        [0.233, -0.046],
+        [0.241, 0.034],
+        [0.207, 0.139],
+        [0.131, 0.214],
+        [0.062, 0.237],
+        [0.023, 0.239],
+      ]);
+      ring(chime, enamel, 0, -0.159, 0, 0.188, 0.013, false);
+      ring(chime, coral, 0, 0.235, 0, 0.05, 0.021, false, 28);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4,
+          y = 0.103 * sin(i * 1.733);
+        ball(chime, i % 3 ? porcelain : coral, 0.225 * cos(a), y, 0.225 * sin(a), 0.021, 0.021, 0.021, true);
+      }
+      const fish = group(chime, 0, 0, 0.226);
+      ball(fish, coral, 0.026, 0, 0, 0.087, 0.052, 0.022);
+      for (let s of [-1, 1]) ball(fish, coral, -0.074, 0.023 * s, 0, 0.059, 0.024, 0.014).rotation.z = 0.51 * s;
+      ball(fish, cord, 0.066, 0.011, 0.02, 0.01);
+      tube(
+        chime,
+        porcelain,
+        [
+          [-0.179, 0.017, 0.156],
+          [-0.148, 0.121, 0.158],
+          [-0.099, 0.162, 0.146],
+        ],
+        0.011,
+        10,
+      );
+      const strip = group(chime, 0, 0.207, 0);
+      cyl(strip, coral, 0, -0.322, 0, 0.009, 0.614, 0.009, 9);
+      ball(strip, coral, 0, -0.336, 0, 0.057);
+      const slip = group(strip, 0, -0.589, 0);
+      const slipGeo = grid(5, 20, (u, v) => [(u - 0.5) * 0.199, -v * 0.61, 0.044 * sin(PI * v)]);
+      mesh(slip, slipGeo, mat(0x2196a4, 0.57, 0, { side: T.DoubleSide }));
+      for (let k = 0; k < 5; k++) {
+        const a = (TAU * k) / 5;
+        ball(
+          slip,
+          porcelain,
+          0.047 * cos(a),
+          -0.454 + 0.047 * sin(a),
+          0.038,
+          0.037,
+          0.019,
+          0.008,
+          true,
+        ).rotation.z = a;
+      }
+      ball(slip, amber, 0, -0.453, 0.041, 0.019);
+
+      // みかん。目とひげと頬、しっぽにはそれぞれ別の関節を持たせる。
+      const cat = group(scene, 1.83, 0, 0.55);
+      const fur = mat(0xfff1d6, 0.86),
+        orange = mat(0xf39439, 0.84),
+        tabby = mat(0xb9541e, 0.9);
+      const pink = mat(0xef9080, 0.61),
+        tea = mat(0x43241d, 0.55),
+        iris = mat(0x361e13, 0.21),
+        red = mat(0xca2c19, 0.45);
+      const head = group(cat, -0.48, 0.942, 0.34),
+        torso = group(cat, 0, -0.035),
+        tail = group(cat, 0.75, 0.46, 0.36);
+      const eyes = [],
+        cheeks = [],
+        ears = [],
+        whiskers = [];
+      function kitten() {
+        const pillowMap = texture(128, 128, (i, j, u, v) => {
+          const x = 2 * u - 1,
+            y = 2 * v - 1;
+          const mark = [0, PI / 3, -PI / 3].some(
+            (a) =>
+              abs(Math.hypot(x + cos(a), y + sin(a)) - 1) < 0.021 ||
+              abs(Math.hypot(x - cos(a), y - sin(a)) - 1) < 0.021,
+          );
+          const a = range(-6, 6) + (mark ? 52 : 0);
+          return [39 + a, 96 + a, 132 + a];
+        });
+        pillowMap.repeat.set(7, 5);
+        const cushion = mat(0xffffff, 0.89, 0, { map: pillowMap });
+        const pillow = group(cat, 0.24, 0, 0.01);
+        pillow.rotation.y = -0.16;
+        function pillowPoint(u, v, side = 1) {
+          const f = pow(Math.max(0.0001, (1 - u * u) * (1 - v * v)), 0.52);
+          return [
+            u * (1.37 - 0.095 * (1 - v * v)),
+            0.175 + side * (0.022 + 0.179 * f) + 0.033 * u * u * v * v + 0.018 * sin(9 * u + 9 * v),
+            v * (1 - 0.06 * (1 - u * u)),
+          ];
+        }
+        cushion.side = T.DoubleSide;
+        for (const s of [-1, 1])
+          mesh(
+            pillow,
+            grid(40, 32, (u, v) => pillowPoint(2 * u - 1, 2 * v - 1, s)),
+            cushion,
+          );
+        for (const s of [-1, 1]) {
+          for (const swap of [true, false]) {
+            let pts = [];
+            for (let i = -12; i <= 12; i++) pts.push(swap ? pillowPoint(s, i / 12, 0) : pillowPoint(i / 12, s, 0));
+            tube(pillow, ivory, pts, 0.023, 30);
+          }
+          for (const t of [-1, 1]) {
+            const a = pillowPoint(s, t, 0);
+            ball(pillow, gold, ...a, 0.056, 0.061, 0.056, true);
+            for (let k = -2; k <= 2; k++)
+              tube(
+                pillow,
+                butter,
+                [
+                  a,
+                  [a[0] + s * 0.08, a[1] - 0.03, a[2] + 0.055 * t],
+                  [a[0] + s * 0.16, 0.042, a[2] + 0.12 * t + k * 0.034],
+                ],
+                0.022,
+                5,
+              );
+          }
+        }
+        batch(pillow);
+        contact(pillow, 0, 0.015, 0, 4.1, 3.18, 0.5);
+        contact(cat, 0.14, 0.359, 0.05, 3.4, 1.87, 0.49);
+        ball(torso, orange, 0.36, 0.739, -0.145, 0.987, 0.57, 0.69);
+        ball(torso, fur, -0.36, 0.668, 0.272, 0.42, 0.378, 0.461);
+        ball(torso, fur, 0.095, 0.592, 0.15, 0.776, 0.363, 0.595);
+        ball(torso, orange, 0.866, 0.602, 0.22, 0.434, 0.36, 0.425);
+        ball(torso, fur, 0.806, 0.457, 0.574, 0.328, 0.179, 0.21);
+        for (let k = 0; k < 5; k++) {
+          let x = k * 0.23 - 0.084,
+            pts = [];
+          for (let j = 0; j <= 10; j++) {
+            let a = mix(-0.95, 0.78 - k * 0.07, j / 10),
+              r = sqrt(1 - ((x - 0.36) / 0.987) ** 2);
+            pts.push([x + 0.035 * sin(6 * a), 0.725 + 0.57 * cos(a) * r, -0.145 + 0.69 * sin(a) * r]);
+          }
+          tube(torso, tabby, pts, 0.057, 16, 8);
+        }
+        batch(torso);
+        const paws = group(cat);
+        for (let i = 0; i < 2; i++) {
+          let x = -0.812 + i * 0.625,
+            z = 0.842 + i * 0.099;
+          ball(paws, fur, x, 0.445, z - 0.172, 0.224, 0.172, 0.367).rotation.x = 0.125;
+          ball(paws, fur, x, 0.38, z, 0.243, 0.157, 0.254);
+          for (const dx of [-0.063, 0.063])
+            tube(
+              paws,
+              butter,
+              [
+                [x + dx, 0.343, z + 0.228],
+                [x + dx, 0.407, z + 0.238],
+                [x + dx, 0.46, z + 0.19],
+              ],
+              0.009,
+              6,
+            );
+        }
+        batch(paws);
+        const tailPts = [
+          V(0.46, 0.18, -0.45),
+          V(0.65, 0.12, -0.21),
+          V(0.674, 0.04, 0.19),
+          V(0.47, 0.024, 0.469),
+          V(0.114, 0.018, 0.59),
+          V(-0.19, 0.032, 0.564),
+          V(-0.4, 0.08, 0.47),
+        ];
+        const curve = new T.CatmullRomCurve3(tailPts);
+        for (let k = 0; k < 11; k++) {
+          let pts = [];
+          for (let j = 0; j <= 6; j++) pts.push(curve.getPointAt((k + j / 6) / 11));
+          tube(tail, k > 8 ? fur : k % 2 ? tabby : orange, pts, 0.145, 8, 14);
+        }
+        ball(tail, fur, ...tailPts[tailPts.length - 1], 0.146);
+        batch(tail);
+        const face = group(head);
+        // A single continuous bicolour head, with a rising white blaze between the eyes.
+        const coat = texture(512, 256, (i, j, u, v) => {
+          const x = -cos(u * TAU) * sin(v * PI),
+            y = -cos(v * PI),
+            z = sin(u * TAU) * sin(v * PI);
+          let edge = -0.11 + 0.77 * Math.exp(-x * x * 9) * sat(z * 2) + 0.018 * cos(22 * x);
+          const stripe = y > 0.47 + 0.12 * cos(14 * x) && abs(x) < 0.56 && cos(26 * x - 1.7 * y) > 0.43 && z > 0.1;
+          const color = y < edge ? [255, 242, 215] : stripe ? [181, 78, 22] : [247, 152, 51];
+          let a = range(-6, 5);
+          return color.map((v) => Math.min(255, v + a));
+        });
+        const headMat = mat(0xffffff, 0.78, 0, { map: coat });
+        ball(face, headMat, 0, 0, 0, 0.746, 0.62, 0.61);
+        ring(face, red, 0, -0.413, 0, 0.475, 0.072, false).scale.x = 1.09;
+        ring(face, gold, 0, -0.483, 0.517, 0.054, 0.015);
+        ball(face, gold, 0, -0.548, 0.542, 0.106);
+        ring(face, brass, 0, -0.55, 0.542, 0.105, 0.009, false, 32);
+        ball(face, tea, 0, -0.59, 0.635, 0.024);
+        for (let s of [-1, 1]) {
+          const ear = group(head, s * 0.46, 0.344, -0.06);
+          ear.rotation.z = -s * 0.37;
+          ears.push(ear);
+          function earShape(scale, m, z) {
+            const o = mesh(
+              ear,
+              grid(30, 18, (u, v) => {
+                const a = u * TAU,
+                  w = 0.275 * pow(1 - v, 0.66);
+                return [w * cos(a) * scale, 0.014 + 0.552 * v * scale, z - w * 0.65 * sin(a) * scale + 0.025 * v];
+              }),
+              m,
+            );
+            o.material.side = T.DoubleSide;
+          }
+          earShape(1, orange, 0);
+          earShape(0.74, pink, 0.073);
+          batch(ear);
+          const fluff = group(head, s * 0.44, -0.117, 0.252);
+          cheeks.push(fluff);
+          ball(fluff, fur, 0, 0, 0, 0.285, 0.22, 0.225);
+          for (let k = 0; k < 3; k++) {
+            const o = ball(
+              fluff,
+              fur,
+              s * (0.18 + k * 0.027),
+              0.086 - k * 0.096,
+              -0.062,
+              0.184 - k * 0.022,
+              0.071,
+              0.117,
+            );
+            o.rotation.z = s * (0.23 - k * 0.14);
+          }
+          ball(fluff, pink, s * 0.01, -0.014, 0.212, 0.102, 0.042, 0.026);
+          batch(fluff);
+          const eye = group(head, s * 0.287, 0.042, 0.557);
+          eye.rotation.y = s * 0.31;
+          const open = group(eye);
+          ball(open, iris, 0, 0, 0, 0.071, 0.102, 0.043);
+          ball(open, porcelain, -0.02, 0.033, 0.04, 0.021, 0.024, 0.009, true);
+          ball(open, butter, 0.017, -0.062, 0.031, 0.01, 0.009, 0.009, true);
+          const shut = tube(
+            eye,
+            tea,
+            [
+              [-0.111, 0, 0],
+              [-0.054, 0.03, 0.014],
+              [0, 0.038, 0.02],
+              [0.065, 0.021, 0.009],
+              [0.112, -0.007, 0],
+            ],
+            0.017,
+            16,
+            8,
+          );
+          shut.visible = false;
+          eyes.push({ open, shut });
+          ball(face, fur, s * 0.113, -0.15, 0.545, 0.166, 0.117, 0.087);
+          tube(
+            face,
+            tea,
+            [
+              [0, -0.145, 0.635],
+              [s * 0.035, -0.189, 0.632],
+              [s * 0.087, -0.191, 0.63],
+              [s * 0.132, -0.166, 0.629],
+            ],
+            0.009,
+            10,
+          );
+          for (let k = 0; k < 3; k++) {
+            let x = s * (0.225 + k * 0.042),
+              y = -0.122 - k * 0.027;
+            ball(face, tea, x, y, 0.58 - 0.037 * k, 0.009, 0.009, 0.009, true);
+            const w = group(head, x, y, 0.577 - 0.037 * k);
+            whiskers.push({ w, s, k });
+            tube(
+              w,
+              ivory,
+              [
+                [0, 0, 0],
+                [s * 0.266, 0.065 - 0.053 * k, 0.059],
+                [s * 0.548, 0.108 - 0.11 * k, 0.074],
+                [s * 0.704, 0.069 - 0.122 * k, 0.085],
+              ],
+              0.0068,
+              14,
+              5,
+            );
+          }
+        }
+        ball(face, tea, 0, -0.104, 0.632, 0.071, 0.045, 0.036);
+        ball(face, pink, 0, -0.101, 0.663, 0.041, 0.023, 0.009, true);
+        batch(face);
+      }
+      kitten();
+
+      // 昭和の卓上扇。正面を +Z、軸の中心をローカル原点にする。
+      const fan = group(scene, -1.37, 0, -0.48),
+        Y = 2.53;
+      const swivel = group(fan, 0, Y, 0),
+        motor = group(swivel),
+        stand = group(fan);
+      const turn = group(swivel);
+      const HOME = 0.42;
+      swivel.rotation.y = HOME;
+      stand.rotation.y = 0.18;
+      const basePlate = group(stand, 0, 0, 0.15),
+        buttons = [];
+      lathe(basePlate, deep, 0, 0, 0, [
+        [0, 0.036],
+        [0.92, 0.036],
+        [1.05, 0.059],
+        [1.057, 0.105],
+        [1.04, 0.127],
+        [0, 0.127],
+      ]);
+      lathe(basePlate, ivory, 0, 0, 0, [
+        [0, 0.1],
+        [1.042, 0.1],
+        [1.062, 0.129],
+        [1.063, 0.163],
+        [1.039, 0.186],
+        [0.998, 0.241],
+        [0.96, 0.262],
+        [0.85, 0.284],
+        [0.55, 0.303],
+        [0, 0.31],
+      ]);
+      ring(basePlate, gold, 0, 0.167, 0, 1.048, 0.013, false);
+      basePlate.scale.set(1, 1, 0.89);
+      rounded(stand, butter, 0, 0.28, 0.694, 1.095, 0.086, 0.359, 0.04);
+      rounded(stand, deep, 0, 0.316, 0.695, 1.038, 0.047, 0.295, 0.021);
+      for (let i = 0; i < 4; i++) {
+        const key = group(fan, (i - 1.5) * 0.237, 0.337, 0.69);
+
+        key.position.applyAxisAngle(V(0, 1, 0), stand.rotation.y);
+        key.rotation.set(-0.07, stand.rotation.y, 0, 'YXZ');
+        rounded(key, [coral, porcelain, mint, enamel][i], 0, 0.017, 0, 0.216, 0.112, 0.25, 0.039);
+        buttons.push(key);
+      }
+      for (let i = 0; i < 7; i++)
+        disc(stand, i === 1 ? coral : gold, (i - 3) * 0.096, 0.206, 1.028, 0.016, 0.016).rotation.x = 1.26;
+      lathe(stand, ivory, 0, 0, -0.086, [
+        [0.49, 0.281],
+        [0.461, 0.335],
+        [0.35, 0.42],
+        [0.315, 0.51],
+        [0.258, 0.821],
+        [0.21, 1.385],
+        [0.21, 1.65],
+        [0.244, 1.683],
+        [0.244, 1.74],
+        [0, 1.74],
+      ]);
+      ring(stand, mint, 0, 0.418, -0.086, 0.349, 0.026, false);
+      cyl(stand, enamel, 0, 1.35, -0.086, 0.234, 0.65, 0.213);
+      ring(stand, gold, 0, 1.056, -0.086, 0.234, 0.016, false);
+      for (let i = 0; i < 3; i++) ring(stand, deep, 0, 1.529 + i * 0.047, -0.086, 0.213, 0.009, false);
+      ball(stand, enamel, 0, 1.764, -0.259, 0.29, 0.246, 0.241);
+      for (const s of [-1, 1]) {
+        cyl(stand, gold, s * 0.272, 1.749, -0.27, 0.142, 0.065).rotation.z = PI / 2;
+        cyl(stand, deep, s * 0.302, 1.749, -0.27, 0.094, 0.022).rotation.z = PI / 2;
+      }
+      tube(
+        stand,
+        rubber,
+        [
+          [-0.18, 0.12, -0.55],
+          [-0.65, 0.041, -1.13],
+          [-1.62, 0.04, -1.46],
+          [-2.68, 0.04, -1.42],
+          [-4, 0.04, -1.88],
+          [-6, 0.04, -1.8],
+        ],
+        0.033,
+        48,
+      );
+      batch(stand);
+      contact(fan, 0, 0.017, 0.15, 3.39, 2.99, 0.62);
+      contact(fan, 0, 0.018, 0.15, 2.56, 2.46, 0.57);
+      const copper = mat(0xd96227, 0.26, 0.68),
+        copperHi = mat(0xff9b49, 0.26, 0.63);
+      lathe(
+        motor,
+        enamel,
+        0,
+        0,
+        0,
+        [
+          [0, -1.085],
+          [0.276, -1.085],
+          [0.49, -1.016],
+          [0.6, -0.918],
+          [0.644, -0.8],
+          [0.652, -0.71],
+          [0.655, -0.19],
+          [0.646, -0.106],
+          [0.616, -0.08],
+          [0.566, -0.08],
+          [0.55, -0.18],
+          [0.55, -0.75],
+          [0, -0.75],
+        ],
+        true,
+      );
+      for (let i = 0; i < 5; i++) ring(motor, deep, 0, 0, -0.82 + i * 0.045, 0.646, 0.012);
+      ring(motor, gold, 0, 0, -0.115, 0.642, 0.013);
+      const oscillationPin = group(swivel);
+      cyl(oscillationPin, silver, 0, 0.696, -0.837, 0.066, 0.261);
+      cyl(oscillationPin, ivory, 0, 0.793, -0.837, 0.108, 0.1, 0.11);
+      ring(oscillationPin, gold, 0, 0.826, -0.837, 0.102, 0.014, false);
+      batch(motor);
+      const coils = group(swivel);
+      disc(coils, dark, 0, 0, -0.33, 0.57, 0.32);
+      disc(coils, steel, 0, 0, -0.175, 0.286, 0.23);
+      ring(coils, silver, 0, 0, -0.058, 0.259, 0.012);
+      disc(coils, dark, 0, 0, -0.07, 0.197, 0.082);
+      ring(coils, brass, 0, 0, -0.036, 0.144, 0.031);
+      disc(coils, brass, 0, 0, -0.045, 0.133, 0.036);
+      disc(coils, rubber, 0, 0, -0.023, 0.089, 0.016);
+      for (let k = 0; k < N.coils; k++) {
+        const a = (k * TAU) / N.coils,
+          g = group(coils);
+        g.rotation.z = a;
+        box(g, steel, 0, 0.405, -0.23, 0.132, 0.244, 0.237);
+        box(g, dark, 0, 0.292, -0.194, 0.124, 0.043, 0.186);
+        for (let i = 0; i < N.turns; i++) {
+          const o = ring(
+            g,
+            (k + i) % 4 === 0 ? copperHi : copper,
+            0,
+            0.316 + 0.021 * i,
+            -0.202,
+            0.091 + i * 0.0019,
+            0.0125,
+            false,
+            28,
+            6,
+          );
+          o.scale.set(1, 1.37, 1);
+        }
+        tube(
+          g,
+          copper,
+          [
+            [0, 0.51, -0.142],
+            [0.049, 0.551, -0.148],
+            [0.156, 0.518, -0.168],
+            [0.206, 0.442, -0.118],
+          ],
+          0.013,
+          10,
+        );
+        for (let j = 0; j < 4; j++)
+          box(g, j % 2 ? steel : dark, 0.052 * j - 0.078, 0.22, -0.05, 0.032, 0.045, 0.008);
+      }
+      batch(coils);
+      const parts = [],
+        names = ['guard', 'spinner', 'blade', 'nut', 'rear', 'plate', 'shaft'];
+      function part(id, spinning = false) {
+        const base = spinning ? turn : swivel;
+        const node = group(base),
+          solid = group(node),
+          dirt = group(node);
+        const p = { id, base, node, solid, dirt, index: parts.length, films: [], locks: [], screws: [] };
+        parts.push(p);
+        return p;
+      }
+      const guard = part('guard'),
+        spinner = part('spinner', true),
+        blade = part('blade', true),
+        nut = part('nut'),
+        rear = part('rear'),
+        plate = part('plate'),
+        shaft = part('shaft', true);
+      const grille = mat(0xfff4d8, 0.35, 0.25);
+      function cage(p, front) {
+        const g = p.solid,
+          side = front ? 1 : -1,
+          z = front ? 0.493 : 0.46,
+          depth = front ? 0.555 : 0.36;
+        const wirePoint = (t, a) => {
+          const r = (front ? 0.337 : 0.549) + (front ? 1.256 : 1.045) * t;
+          const h = z + side * depth * (1 - Math.pow(t, 3.25)) ** 0.64;
+          a += 0.094 * sin(PI * t);
+          return V(cos(a) * r, sin(a) * r, h);
+        };
+        p.wirePoint = wirePoint;
+        for (let i = 0; i < N.spokes; i++) {
+          const a = (TAU * (i + (front ? 0 : 0.5))) / N.spokes,
+            pts = [];
+          for (let j = 0; j <= 13; j++) pts.push(wirePoint(1 - (1 - j / 13) ** 1.65, a));
+          tube(g, grille, pts, front ? 0.0135 : 0.012, 22, 6);
+        }
+        for (let t of [0, 0.29, 0.65, 0.92]) {
+          const q = wirePoint(t, 0);
+          ring(g, grille, 0, 0, q.z - side * 0.012, Math.hypot(q.x, q.y), t === 0 ? 0.024 : 0.012);
+        }
+        ring(g, front ? enamel : ivory, 0, 0, z, 1.59, front ? 0.042 : 0.035, true, 120);
+        ring(g, front ? gold : enamel, 0, 0, z + side * 0.046, 1.589, 0.013, true, 120);
+        if (front) {
+          for (let i = 0; i < N.clips; i++) {
+            const clip = group(g);
+            clip.rotation.z = ((i + 0.5) * TAU) / N.clips;
+            rounded(clip, ivory, 0, 1.599, z, 0.134, 0.099, 0.22, 0.028);
+            rounded(clip, gold, 0, 1.597, z + 0.109, 0.08, 0.061, 0.021, 0.01);
+          }
+          lathe(
+            g,
+            ivory,
+            0,
+            0,
+            0,
+            [
+              [0, 0.993],
+              [0.343, 0.993],
+              [0.377, 1.016],
+              [0.381, 1.064],
+              [0.356, 1.103],
+              [0, 1.104],
+            ],
+            true,
+          );
+          ring(g, gold, 0, 0, 1.105, 0.335, 0.016);
+          disc(g, enamel, 0, 0, 1.102, 0.32, 0.031);
+          ring(g, mint, 0, 0, 1.118, 0.282, 0.004);
+          // Small raised brass pinwheel badge, without lettering.
+          for (let i = 0; i < 3; i++) {
+            let a = (i * TAU) / 3;
+            const b = ball(g, gold, 0.128 * sin(a), 0.128 * cos(a), 1.124, 0.054, 0.117, 0.024);
+            b.rotation.z = -a - 0.52;
+          }
+          ball(g, ivory, 0, 0, 1.134, 0.046, 0.046, 0.027);
+        } else {
+          disc(g, deep, 0, 0, 0.081, 0.589, 0.074);
+          ring(g, gold, 0, 0, 0.127, 0.55, 0.013);
+          disc(g, ivory, 0, 0, 0.132, 0.352, 0.043);
+          for (let i = 0; i < 16; i++) {
+            const v = group(g);
+            v.rotation.z = (i * TAU) / 16;
+            rounded(v, steel, 0, 0.439, 0.122, 0.047, 0.147, 0.024, 0.01);
+          }
+          tube(
+            g,
+            ivory,
+            [
+              [-0.36, 1.09, 0.175],
+              [-0.35, 1.21, -0.022],
+              [-0.27, 1.228, -0.104],
+              [0.27, 1.228, -0.104],
+              [0.35, 1.21, -0.022],
+              [0.36, 1.09, 0.175],
+            ],
+            0.046,
+          );
+        }
+        batch(g);
+      }
+      cage(guard, true);
+      cage(rear, false);
+      function fluted(g, m, z, r, d, n) {
+        disc(g, m, 0, 0, z, r, d, r * 0.95);
+        for (let i = 0; i < n; i++) {
+          const a = (TAU * i) / n;
+          const b = ball(g, m, (r - 0.015) * cos(a), (r - 0.015) * sin(a), z, 0.033, 0.051, d * 0.46, true);
+          b.rotation.z = a;
+        }
+        ring(g, gold, 0, 0, z + d * 0.48, r * 0.86, 0.01);
+      }
+      fluted(spinner.solid, ivory, 0.803, 0.252, 0.185, 20);
+      disc(spinner.solid, mint, 0, 0, 0.893, 0.176, 0.026);
+      ring(spinner.solid, enamel, 0, 0, 0.907, 0.142, 0.01);
+      ball(spinner.solid, enamel, 0, 0, 0.905, 0.116, 0.116, 0.027);
+      batch(spinner.solid);
+      fluted(nut.solid, ivory, 0.202, 0.304, 0.106, 24);
+      ring(nut.solid, brass, 0, 0, 0.26, 0.158, 0.023);
+      disc(nut.solid, steel, 0, 0, 0.244, 0.141, 0.026);
+      disc(nut.solid, dark, 0, 0, 0.258, 0.098, 0.014);
+      batch(nut.solid);
+
+      // A cupped airfoil. The leading edge, rounded tip and pitched back share one rim.
+      const turquoise = mat(0x1bbebd, 0.215, 0.12, { side: T.DoubleSide }),
+        edgeMat = mat(0x007f89, 0.22, 0.15);
+      const bladeCoat = turquoise.clone(),
+        fanBlue = C(0x04b7c7),
+        stain = C(0x288887);
+      const bladeDust = { value: 1 };
+      bladeCoat.map = texture(512, 512, (i, j, u, v) => {
+        const streak = 0.12 * sin(34 * u + 1.6 * sin(5 * v)) + 0.089 * sin(302 * u + v * 4);
+        const noise = range(-0.161, 0.19);
+        const edge = sat(pow(1 - u, 11) + pow(v, 13) + pow(u, 16));
+        const n = sat((0.39 + streak + noise + edge * 0.78) * (1 - 0.42 * sin(v * PI)));
+        return [167, 162, 148, 250 * n];
+      });
+      bladeCoat.onBeforeCompile = (shader) => {
+        shader.uniforms.soil = bladeDust;
+        shader.fragmentShader =
+          'uniform float soil;\n' +
+          shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `
+    vec4 patina=texture2D(map,vMapUv);
+    float sweep=.77+.22*sin(vMapUv.y*2.91);
+    diffuseColor.rgb=mix(diffuseColor.rgb*sweep,patina.rgb,patina.a*soil);
+  `,
+          );
+      };
+      bladeCoat.color.copy(stain);
+      function foil(u, v, side = 1) {
+        const q = 2 * u - 1,
+          r = 0.224 + v * (1.211 - 0.11 * q * q - 0.2 * q ** 8);
+        const a = 0.39 + 0.59 * v + q * (0.795 - 0.258 * v + 0.105 * sin(PI * v));
+        return V(r * cos(a), r * sin(a), 0.497 + q * (0.075 + v * 0.109) + 0.098 * (1 - q * q) + side * 0.019);
+      }
+      for (let i = 0; i < N.blades; i++) {
+        let g = group(blade.solid);
+        g.rotation.z = (i * TAU) / N.blades;
+        for (let s of [-1, 1])
+          mesh(
+            g,
+            grid(28, 19, (u, v) => foil(u, v, s)),
+            bladeCoat,
+          );
+        for (let t of [0, 1])
+          for (let swap of [true, false]) {
+            const path = (u) => (swap ? foil(t, u, 0) : foil(u, t, 0));
+            const pts = Array.from({ length: 31 }, (_, j) => path(j / 30));
+            tube(g, edgeMat, pts, 0.0195, 34, 8);
+          }
+        const pts = Array.from({ length: 21 }, (_, j) => foil(0.033 + j * 0.047, 0.967, 1));
+        tube(g, mint, pts, 0.009, 24);
+      }
+      lathe(
+        blade.solid,
+        turquoise,
+        0,
+        0,
+        0,
+        [
+          [0.105, 0.297],
+          [0.255, 0.297],
+          [0.34, 0.38],
+          [0.357, 0.495],
+          [0.345, 0.644],
+          [0.301, 0.691],
+          [0.15, 0.708],
+          [0.091, 0.699],
+          [0.091, 0.3],
+        ],
+        true,
+      );
+      ring(blade.solid, edgeMat, 0, 0, 0.69, 0.29, 0.012);
+      ring(blade.solid, brass, 0, 0, 0.708, 0.106, 0.018);
+      batch(blade.solid);
+      const escutcheon = plate.solid;
+      lathe(
+        escutcheon,
+        ivory,
+        0,
+        0,
+        0,
+        [
+          [0.102, -0.096],
+          [0.609, -0.096],
+          [0.645, -0.081],
+          [0.65, -0.048],
+          [0.624, -0.02],
+          [0.572, -0.017],
+          [0.553, -0.058],
+          [0.112, -0.058],
+          [0.102, -0.096],
+        ],
+        true,
+      );
+      ring(escutcheon, enamel, 0, 0, -0.016, 0.607, 0.015);
+      disc(escutcheon, steel, 0, 0, -0.032, 0.54, 0.045);
+      disc(escutcheon, enamel, 0, 0, 0.006, 0.303, 0.077);
+      ring(escutcheon, silver, 0, 0, 0.043, 0.288, 0.017);
+      ring(escutcheon, steel, 0, 0, 0.046, 0.207, 0.007);
+      disc(escutcheon, gold, 0, 0, 0.046, 0.186, 0.082);
+      ring(escutcheon, brass, 0, 0, 0.087, 0.162, 0.014);
+      ring(escutcheon, dark, 0, 0, 0.084, 0.1, 0.021);
+      for (let i = 0; i < 24; i++) {
+        const g = group(escutcheon);
+        g.rotation.z = (i * TAU) / 24;
+        rounded(g, dark, 0, 0.427, -0.009, 0.058, 0.148, 0.018, 0.008).rotation.z = 0.27;
+      }
+      for (let i = 0; i < N.screws; i++) {
+        const a = (TAU * (i + 0.5)) / N.screws,
+          x = 0.444 * sin(a),
+          y = 0.444 * cos(a);
+        disc(escutcheon, ivory, x, y, 0.005, 0.102, 0.048);
+        disc(escutcheon, dark, x, y, 0.031, 0.075, 0.008);
+        const o = group(plate.node, x, y, 0);
+        disc(o, steel, 0, 0, -0.022, 0.035, 0.158);
+        ring(o, steel, 0, 0, 0.038, 0.069, 0.009, true, 32);
+        disc(o, silver, 0, 0, 0.052, 0.064, 0.033, 0.061);
+        // Four quadrants leave a recessed cross for a driver.
+        for (let j = 0; j < 4; j++) {
+          const q = group(o);
+          q.rotation.z = (PI * j) / 2;
+          mesh(
+            q,
+            grid(8, 3, (u, v) => [
+              0.009 + v * 0.049 * cos((u * PI) / 2),
+              0.009 + v * 0.049 * sin((u * PI) / 2),
+              0.081 - 0.009 * v * v,
+            ]),
+            silver,
+          );
+        }
+        for (let j = 0; j < 2; j++) box(o, dark, 0, 0, 0.069, 0.09, 0.016, 0.003).rotation.z = (PI * j) / 2;
+        plate.screws.push(batch(o));
+      }
+      batch(escutcheon);
+      // Removable axle, thrust washer, pin, cut thread and screwdriver slot
+      const axle = shaft.solid;
+      disc(axle, silver, 0, 0, 0.314, 0.077, 0.82);
+      disc(axle, steel, 0, 0, 0.755, 0.069, 0.185);
+      disc(axle, silver, 0, 0, 0.849, 0.067, 0.015, 0.061);
+      box(axle, dark, 0, 0, 0.857, 0.114, 0.016, 0.003).rotation.z = -0.25;
+      disc(axle, steel, 0, 0, 0.096, 0.117, 0.047);
+      ring(axle, brass, 0, 0, 0.119, 0.101, 0.011);
+      const cross = group(axle, 0, 0, 0.552);
+      cross.rotation.z = 0.715;
+      cyl(cross, silver, 0, 0, 0, 0.026, 0.397, 0.026, 24).rotation.z = PI / 2;
+      for (let s of [-1, 1]) ball(cross, steel, 0.199 * s, 0, 0, 0.012, 0.026, 0.026, true);
+      const helix = [];
+      for (let j = 0; j <= 240; j++)
+        helix.push([0.069 * cos((TAU * j) / 20), 0.069 * sin((TAU * j) / 20), 0.692 + j * 0.000632]);
+      tube(axle, silver, helix, 0.0057, 270, 7);
+      batch(axle);
+      const lintColors = [0x8d806f, 0x89877e, 0x998e80, 0x756d60, 0xb4a18c].map((c) => mat(c, 1));
+      const fiberColors = [0x4a3026, 0x734025, 0xb9773e, 0x5b4134, 0xddac72, 0x3e3430].map((c) => mat(c, 0.87));
+      const flakes = texture(128, 128, (i, j, u, v) => {
+        let edge = Math.min(u, v, 1 - u, 1 - v);
+        const f = range(-39, 35) + 18 * cos(54 * v + sin(u * 17)) + 10 * sin(u * 22 + v * 31);
+        return [156 + f, 152 + f, 143 + f, 211 * sat(10 * edge + range(-0.5, 0.38) + 0.15 * sin(u * 42 + v * 17))];
+      });
+      function gather(p) {
+        for (let i = 0; i < N.lint; i++) {
+          const a = range(-0.19, 0.29) + (TAU * (i % 6)) / 6,
+            r = range(0.03, 0.99),
+            pos = p.wirePoint(r, a);
+          const b = range(0.009, 0.029);
+          const o = ball(p.dirt, pick(lintColors), ...pos, b * 2.29, b * 0.87, b * 0.66, true);
+          o.rotation.z = a + 0.3;
+          if (i % 2 === 0) {
+            let pts = [];
+            for (let j = 0; j < 9; j++) pts.push(p.wirePoint(Math.min(1, r + j * 0.016), a + 0.032 * sin(j)));
+            tube(p.dirt, pick(lintColors), pts, 0.0045, 9, 4);
+          }
+        }
+        batch(p.dirt);
+        for (let i = 0; i < N.films; i++) {
+          const a = (TAU * i) / N.films,
+            r0 = range(0.04, 0.54),
+            r1 = range(0.85, 1);
+          const m = mat(0xffffff, 0.98, 0, {
+            map: flakes,
+            transparent: true,
+            opacity: 0.68,
+            side: T.DoubleSide,
+            depthWrite: false,
+          });
+          function patch(u, v, peel = 0) {
+            const r = mix(r0, r1, v) + 0.019 * sin(17 * u + v * 8),
+              b = a + u * 0.51 + 0.048 * sin(9 * v);
+            const q = p.wirePoint(Math.min(1, r), b);
+            const f = sat(peel * 1.45 - 0.45 * v),
+              d = f * f;
+            q.z +=
+              (p === guard ? 1 : -1) *
+              (0.022 + 0.016 * sin(14 * v) * sin(14 * u) + d * (0.39 + 0.31 * sin(v * 5 + peel * 6)));
+            q.y -= d * (0.41 + peel * 0.78);
+            q.x += f * 0.22 * sin(v * 6 + a);
+            return q;
+          }
+          const o = mesh(p.dirt, grid(14, 14, patch), m);
+          p.films.push({ o, patch });
+        }
+      }
+      gather(guard);
+      gather(rear);
+      for (let i = 0; i < N.blades; i++) {
+        const g = group(blade.dirt);
+        g.rotation.z = (TAU * i) / N.blades;
+        for (let j = 0; j < 31; j++) {
+          const pt = foil(j < 20 ? 0.012 : rand(), range(0.26, 1));
+          ball(g, pick(lintColors), ...pt, range(0.004, 0.012), range(0.006, 0.017), 0.007, true);
+        }
+      }
+      batch(blade.dirt);
+      for (const p of [spinner, nut, plate]) {
+        const d = p === spinner ? 0.905 : p === plate ? 0.023 : 0.259;
+        for (let j = 0; j < 36; j++) {
+          const a = TAU * rand(),
+            r = (p === plate ? 0.43 : 0.21) * range(0.7, 1.16);
+          ball(p.dirt, pick(lintColors), r * cos(a), r * sin(a), d, 0.012, 0.007, 0.005, true);
+        }
+        batch(p.dirt);
+      }
+      // Each lock has a wound section and a loose end. It is drawn out by decreasing
+      // its remaining turn count; the free length is carried into the lint ball.
+      for (let k = 0; k < N.locks; k++) {
+        const o = group(shaft.dirt, 0, 0, 0.162 + 0.036 * k);
+        const n = range(2.97, 4.42),
+          a = TAU * rand(),
+          r = 0.092 + 0.048 * sin((PI * k) / N.locks);
+        for (let i = 0; i < N.hairs; i++) {
+          const points = [],
+            phase = a + range(-0.711, 0.711),
+            s = range(0.91, 1.18);
+          for (let j = 0; j <= 66; j++) {
+            const u = j / 66,
+              v = sat((u - 0.79) / 0.21),
+              w = phase + n * TAU * (u - 0.128 * v * v);
+            const rad = r * s + 0.011 * sin(5 * w + k) + v * v * (0.115 + 0.071 * sin(k * 3.34 + i));
+            points.push([
+              rad * cos(w) + 0.019 * sin(11 * u),
+              rad * sin(w) - 0.14 * v * v,
+              0.054 * (u - 0.5) + 0.022 * cos(w * 0.72) + v * 0.084 * sin(k + i * 0.2),
+            ]);
+          }
+          tube(o, pick(fiberColors), points, i < 2 ? 0.0054 : 0.00265, 100, 4);
+        }
+        batch(o);
+        shaft.locks.push({ o, n, a });
+      }
+
+      // 洗い場と、取り外した順に置く麻の敷物
+      const linenMap = texture(256, 256, (i, j, u, v) => {
+        const a = range(-6, 6) + sin(i * 1.57) * 4 + sin(j * 1.57) * 4;
+        return [239 + a, 226 + a, 196 + a];
+      });
+      linenMap.repeat.set(7, 4);
+      const linen = mat(0xffffff, 0.92, 0, { map: linenMap, bumpMap: linenMap, bumpScale: 0.021 });
+      const cloth = group(scene, 0, 0.038, 4.01);
+      const indigo = mat(0x266887, 0.81),
+        seam = mat(0x749d9c, 0.73);
+      rounded(cloth, linen, 0, 0, 0, 10.3, 0.04, 4.94, 0.019);
+      for (let s of [-1, 1]) {
+        for (const [x, w, m] of [
+          [4.849, 0.08, indigo],
+          [4.941, 0.029, seam],
+          [4.747, 0.023, indigo],
+        ]) {
+          box(cloth, m, s * x, 0.021, 0, w, 0.005, 4.93);
+        }
+        for (let i = 0; i < 86; i++) {
+          const z = i * 0.057 - 2.43;
+          tube(
+            cloth,
+            i % 3 ? ivory : butter,
+            [
+              [s * 5.14, 0, z],
+              [s * 5.19, 0.007, z + 0.006],
+              [s * range(5.22, 5.29), -0.009, z + range(-0.018, 0.018)],
+            ],
+            0.012,
+            4,
+            4,
+          );
+        }
+      }
+      batch(cloth);
+      cloth.visible = false;
+      const X = -6.77,
+        Z = 1.14,
+        tub = group(scene, X, 0, Z),
+        bowl = group(scene, -3.43, 0.069, 5.674);
+      const waterMat = mat(0x74dbdf, 0.11, 0.14, { transparent: true, opacity: 0.77, side: T.DoubleSide });
+      const soap = mat(0xebfffc, 0.17, 0.04),
+        waterGlass = mat(0x9beaff, 0.13, 0.12, { transparent: true, opacity: 0.59, depthWrite: false });
+      const tubBody = group(tub);
+      lathe(tubBody, porcelain, 0, 0, 0, [
+        [0, 0.04],
+        [1.571, 0.04],
+        [1.655, 0.075],
+        [1.728, 0.195],
+        [1.988, 0.882],
+        [1.99, 0.952],
+        [1.945, 0.985],
+        [1.898, 0.94],
+        [1.646, 0.233],
+        [1.56, 0.171],
+        [0, 0.171],
+      ]);
+      ring(tubBody, indigo, 0, 0.958, 0, 1.951, 0.058, false, 108);
+      ring(tubBody, seam, 0, 0.824, 0, 1.966, 0.017, false, 96);
+      ring(tubBody, enamel, 0, 0.19, 0, 1.705, 0.032, false, 96);
+      for (const s of [-1, 1]) {
+        tube(
+          tubBody,
+          indigo,
+          [
+            [s * 1.91, 0.849, -0.29],
+            [s * 2.21, 0.915, -0.25],
+            [s * 2.22, 0.915, 0.25],
+            [s * 1.91, 0.849, 0.29],
+          ],
+          0.052,
+          25,
+          9,
+        );
+      }
+      const bamboo = mat(0xcb9b48, 0.39),
+        joint = mat(0x966429, 0.52);
+      cyl(tubBody, bamboo, -1.85, 1.965, -1.49, 0.096, 3.895, 0.093);
+      for (let y of [0.26, 1.18, 2.06, 2.94, 3.81]) {
+        ring(tubBody, joint, -1.85, y, -1.49, 0.096, 0.017, false, 30);
+      }
+      const spout = group(tubBody, -1.85, 3.61, -1.49);
+      spout.rotation.set(0, -0.72, -0.18, 'YXZ');
+      cyl(spout, bamboo, 1.01, 0, 0, 0.139, 2.29, 0.144).rotation.z = PI / 2;
+      for (let x of [0.44, 1.32, 2.06]) ring(spout, joint, x, 0, 0, 0.141, 0.015).rotation.y = PI / 2;
+      cyl(spout, tea, 2.159, 0, 0, 0.119, 0.01).rotation.z = PI / 2;
+      const mouth = spout.localToWorld(V(2.172, 0, 0)).sub(tub.position);
+      batch(tubBody);
+      contact(tub, 0, 0.023, 0, 5.16, 4.87, 0.55);
+      const water = cyl(tub, waterMat, 0, 0.714, 0, 1.795, 0.028, 1.818, 96);
+      const reflections = group(tub);
+      const glint = basic(0xf3ffff, { transparent: true, opacity: 0.738, depthWrite: false });
+      for (let i = 0; i < 23; i++) {
+        const a = i * 2.4,
+          ar = 0.097 + 0.13 * sin(19 * i),
+          r = 1.481 + 0.214 * cos(11 * i);
+        const pts = [];
+        for (let j = 0; j <= 7; j++) {
+          const b = a + (j * ar) / 7;
+          pts.push([r * cos(b), 0.747, r * sin(b)]);
+        }
+        tube(reflections, glint, pts, 0.009, 9, 4);
+      }
+      const jet = group(tub),
+        spray = group(tub),
+        waves = [],
+        foam = [];
+      for (let i = 0; i < 5; i++) {
+        const line = group(jet);
+        const a = (i * TAU) / 5;
+        const pts = [];
+        for (let j = 0; j <= 16; j++) {
+          const f = j / 16;
+          pts.push([
+            mouth.x + 0.48 * f ** 0.57 + 0.043 * cos(a + 9 * f),
+            mix(mouth.y, 0.71, f),
+            mouth.z + 0.55 * sqrt(f) + 0.054 * sin(a + 9 * f),
+          ]);
+        }
+        tube(line, i === 0 ? soap : waterGlass, pts, i === 0 ? 0.039 : 0.061, 20, 8);
+      }
+      for (let i = 0; i < 4; i++) waves.push(ring(tub, waterGlass, 0, 0.74 + i * 0.002, 0, 1, 0.015, false, 60));
+      const droplets = new T.InstancedMesh(littleGeo, waterGlass, N.drops);
+      droplets.frustumCulled = false;
+      spray.add(droplets);
+      const dropData = Array.from({ length: N.drops }, () => [
+        rand(),
+        TAU * rand(),
+        range(0.46, 1.66),
+        range(0.012, 0.048),
+      ]);
+      const dummy = new T.Object3D();
+      for (let i = 0; i < 36; i++) {
+        const a = TAU * rand(),
+          r = range(1.38, 1.76),
+          size = range(0.029, 0.093);
+        const o = ball(
+          tub,
+          i % 3 ? soap : waterGlass,
+          cos(a) * r,
+          0.733,
+          sin(a) * r,
+          size,
+          size * 0.73,
+          size,
+          true,
+        );
+        foam.push(o);
+      }
+      tub.visible = false;
+      lathe(bowl, porcelain, 0, 0, 0, [
+        [0, 0],
+        [0.36, 0],
+        [0.447, 0.068],
+        [0.53, 0.212],
+        [0.529, 0.239],
+        [0.494, 0.249],
+        [0.406, 0.133],
+        [0.35, 0.081],
+        [0, 0.081],
+      ]);
+      ring(bowl, indigo, 0, 0.236, 0, 0.517, 0.019, false);
+      for (let i = 0; i < 12; i++) {
+        const a = (i * TAU) / 12;
+        ball(bowl, indigo, cos(a) * 0.48, 0.222, sin(a) * 0.48, 0.028, 0.013, 0.028, true);
+      }
+      batch(bowl);
+      contact(bowl, 0, 0.006, 0, 1.58, 1.58, 0.49);
+      bowl.visible = false;
+      const treasures = [];
+      function find(p, id, x, z, m) {
+        const o = group(scene);
+        if (id === 'bell') {
+          ball(o, gold, 0, 0, 0, 0.156);
+          ring(o, brass, 0, 0.004, 0, 0.155, 0.014, false, 32);
+          ring(o, gold, 0, 0.184, 0, 0.057, 0.019, true, 24);
+          for (let s of [-1, 1]) ball(o, dark, s * 0.061, -0.065, 0.13, 0.024);
+          tube(
+            o,
+            dark,
+            [
+              [-0.06, -0.064, 0.128],
+              [0, -0.096, 0.128],
+              [0.06, -0.064, 0.128],
+            ],
+            0.009,
+            9,
+          );
+        } else if (id === 'marble') {
+          ball(o, m, 0, 0, 0, 0.149);
+          const stripe = [];
+          for (let i = 0; i <= 32; i++)
+            stripe.push([
+              sin((i * PI) / 32) * 0.136 * cos(i * 0.21),
+              0.137 * cos((i * PI) / 32),
+              sin((i * PI) / 32) * 0.136 * sin(i * 0.21),
+            ]);
+          tube(o, porcelain, stripe, 0.017, 38);
+          ball(o, soap, -0.054, 0.09, 0.102, 0.029);
+        } else {
+          for (let i = 0; i < 5; i++) {
+            const a = (i * TAU) / 5;
+            const petal = ball(o, m, cos(a) * 0.099, 0.001, sin(a) * 0.099, 0.099, 0.043, 0.064);
+            petal.rotation.y = -a;
+          }
+          ball(o, amber, 0, 0.039, 0, 0.067, 0.044, 0.067);
+        }
+        batch(o);
+        o.visible = false;
+        const dest = V(bowl.position.x + x, 0.306, bowl.position.z + z);
+        p.find = { id, o, dest, dropped: false };
+        treasures.push(p.find);
+      }
+      find(guard, 'bell', -0.16, -0.09, gold);
+      find(blade, 'marble', 0.17, -0.075, mat(0x087bb9, 0.11, 0.37));
+      find(rear, 'flower', -0.011, 0.211, coral);
+      const waste = group(scene, -2.026, 0.157, 5.69);
+      lathe(
+        waste,
+        steel,
+        0,
+        -0.082,
+        0,
+        [
+          [0, 0],
+          [0.337, 0],
+          [0.435, 0.063],
+          [0.466, 0.132],
+          [0.436, 0.133],
+          [0.354, 0.04],
+          [0, 0.04],
+        ],
+        false,
+        40,
+      );
+      ring(waste, silver, 0, 0.056, 0, 0.451, 0.016, false, 48);
+      const debris = [];
+      for (let j = 0; j < 22; j++) {
+        const o = group(waste);
+        const a = j * 2.4,
+          r = range(0.02, 0.35);
+        o.position.set(cos(a) * r, range(0.01, 0.11), sin(a) * r * 0.73);
+        if (j < 15) {
+          for (let i = 0; i < 4; i++)
+            ball(
+              o,
+              pick(lintColors),
+              range(-0.09, 0.09),
+              range(-0.04, 0.04),
+              range(-0.07, 0.07),
+              0.109,
+              0.073,
+              0.081,
+              true,
+            );
+        } else {
+          for (let i = 0; i < 5; i++) {
+            const pts = Array.from({ length: 24 }, (_, k) => [
+              0.141 * cos(k * 0.58 + i),
+              0.083 * sin(k * 0.74 + i),
+              0.126 * sin(k * 0.58 + i),
+            ]);
+            tube(o, pick(fiberColors), pts, 0.009, 26, 5);
+          }
+        }
+        batch(o);
+        o.visible = false;
+        debris.push(o);
+      }
+      contact(waste, 0, -0.092, 0, 1.46, 1.14, 0.39);
+      waste.visible = false;
+      const flat = new T.Quaternion().setFromEuler(new T.Euler(-PI / 2, 0, 0));
+      const sideQ = new T.Quaternion().setFromEuler(new T.Euler(0, PI / 2, 0));
+      const dock = [
+        [-3.26, 0.127, 3.44, 0.48],
+        [-1.579, 0.128, 4.99, 0.69],
+        [0, 0.236, 3.44, 0.308],
+        [1.595, 0.103, 4.99, 0.142],
+        [3.26, 0.13, 3.44, -0.123],
+        [3.481, 0.148, 5.696, -0.1],
+        [2.124, 0.174, 5.616, 0.383],
+      ];
+      const mids = [0.777, 0.8, 0.495, 0.2, 0.195, -0.01, 0.383],
+        radii = [1.65, 0.295, 1.47, 0.34, 1.65, 0.655, 0.55];
+      for (const p of parts) {
+        const [x, y, z, base] = dock[p.index];
+        p.mid = mids[p.index];
+        p.radius = radii[p.index];
+        p.q = p === shaft ? sideQ : flat;
+        p.place = V(x, p === shaft ? y : y + p.mid - base, z);
+        p.shadow = contact(scene, x, 0.066, z, p.radius * 2.95, p.radius * (p === shaft ? 1.1 : 2.95), 0.45);
+        p.shadow.visible = false;
+      }
+
+      // 操作と状態。組み立て済みの機構だけが回転に追随する。
+      // All quantities, choices and branch outcomes are inspectable without in-game text.
+      const S = (window.__c82 = {
+        phase: 'strip',
+        id: 'ASSEMBLED',
+        busy: false,
+        counts: N,
+        removed: [],
+        washed: [],
+        treasures: [],
+        parts: Object.fromEntries(names.map((id) => [id, { status: 'mounted', soil: 1 }])),
+        dust: 0,
+        locks: 0,
+        turbidity: 0,
+        rinsed: 0,
+        active: null,
+        wind: 0,
+        rpm: 0,
+        airOnCat: false,
+        cat: 'rest',
+        aim: 'idle',
+        camera: {},
+        input: null,
+        goal: false,
+        oscillating: false,
+      });
+      const xyz = (p, v = V()) => p.localToWorld(v);
+      const origin = () => xyz(swivel, V(0, 0, 0));
+      const polar = (az, el, r) => V(sin(az) * cos(el), sin(el), cos(az) * cos(el)).multiplyScalar(r);
+      const frame = (target, yaw, pitch, r) => ({ target, yaw, pitch, r });
+      const home = () => frame(V(0.213, 1.865, 0.18), 0.156, 0.19, 9.44);
+      const layout = () => frame(V(0, 0.618, 2.319), 0.005, 1.237, 16.07);
+      function closeWash() {
+        const small = S.active === 'shaft',
+          p = parts.find((o) => o.id === S.active);
+        return frame(
+          V(X, small ? 1.568 : 1.45, Z),
+          0.153,
+          small ? 0.35 : 0.54,
+          small ? 3.75 : p.radius < 1 ? 5.213 : 7.293,
+        );
+      }
+      function detail(n) {
+        if (n === 0) return home();
+        const [z, yaw, pitch, r] = [
+          [],
+          [0.57, 0.66, 0.125, 5.9],
+          [0.53, 0.784, 0.105, 5.28],
+          [0.425, 1.525, 0.285, 2.12],
+          [0.307, 1.27, 0.283, 2.91],
+          [0.25, 1.098, 0.217, 2.544],
+          [0.16, 1.062, 0.145, 2.34],
+          [-0.07, 0.762, 0.126, 2.922],
+        ][n];
+        return frame(xyz(swivel, V(0, 0, z)), yaw, pitch, r);
+      }
+      let view = home(),
+        yawOffset = 0,
+        pitchOffset = 0,
+        drag = null,
+        queued = null,
+        action = null;
+      let time = 0,
+        pet = 0,
+        trialTime = 0;
+      const look = () => {
+        const yaw = view.yaw + yawOffset;
+        const pitch = Math.min(1.475, Math.max(view.r > 10 ? 0.774 : -0.21, view.pitch + pitchOffset));
+        camera.position.copy(view.target).add(polar(yaw, pitch, view.r));
+        if (camera.position.y < 0.33) camera.position.y = 0.33;
+        camera.position.z = Math.max(-2.65, camera.position.z);
+        camera.lookAt(view.target);
+        camera.updateMatrixWorld();
+        Object.assign(S.camera, {
+          yaw,
+          pitch,
+          r: view.r,
+          position: camera.position.toArray(),
+          target: view.target.toArray(),
+        });
+      };
+      function moveCamera(to) {
+        const start = frame(view.target.clone(), view.yaw + yawOffset, view.pitch + pitchOffset, view.r);
+        yawOffset = pitchOffset = 0;
+        return (t, arc = 0) => {
+          view = frame(
+            start.target.clone().lerp(to.target, t),
+            mix(start.yaw, to.yaw, t),
+            mix(start.pitch, to.pitch, t),
+            mix(start.r, to.r, t) + arc,
+          );
+        };
+      }
+      function begin(id, duration, step, done) {
+        S.id = id;
+        S.busy = true;
+        action = { elapsed: 0, duration, step, done };
+      }
+      function waitForTap(phase, id) {
+        S.phase = phase;
+        S.id = id;
+        S.busy = false;
+        S.active = null;
+        action = null;
+      }
+      function movePart(p, center, q) {
+        p.node.quaternion.copy(q);
+        p.node.position.copy(center).sub(V(0, 0, p.mid).applyQuaternion(q));
+      }
+      const startPos = (p) => xyz(p.node, V(0, 0, p.mid));
+      const startQ = (p) => p.node.getWorldQuaternion(new T.Quaternion());
+      function arc(a, b, t, dy) {
+        return a
+          .clone()
+          .lerp(b, t)
+          .add(V(0, dy * sin(PI * t), 0));
+      }
+      function slideScrews(t) {
+        for (let i = 0; i < N.screws; i++) {
+          const v = ease(t, i * 0.093, 0.63 + i * 0.093),
+            o = plate.screws[i];
+          o.rotation.z = -v * TAU * 2.56 + i * 0.237;
+          o.position.z = v * 0.138;
+        }
+      }
+      slideScrews(0);
+      function removeNext() {
+        const p = parts[S.removed.length],
+          i = p.index;
+        const start = startPos(p),
+          q0 = startQ(p),
+          track = moveCamera(detail(i + 1));
+        const state = S.parts[p.id];
+        const dir = V(0, 0, 1).applyQuaternion(q0),
+          away = start.clone().addScaledVector(dir, p === blade ? 1.23 : 1.09);
+        const latch = p === plate ? 0.38 : p === spinner || p === nut ? 0.28 : 0;
+        scene.attach(p.node);
+        state.status = 'loose';
+        S.active = p.id;
+        if (i === 0) {
+          cloth.visible = true;
+          bowl.visible = true;
+        }
+        begin(
+          'RELEASE_' + p.id.toUpperCase(),
+          p === blade ? 1.84 : p === plate ? 1.57 : 1.2,
+          (t) => {
+            if (i === 0) cloth.scale.z = 0.01 + 0.99 * ease(t, 0.36, 0.95);
+            if (p === plate) slideScrews(ease(t, 0, 0.46));
+            const pull = ease(t, latch, latch + 0.28),
+              fly = ease(t, latch + 0.221, 0.93);
+            const pickup = start.clone().lerp(away, pull);
+            const center = arc(pickup, p.place, fly, 0.44);
+            center.x -= (p === blade ? 2.21 : 0.64) * sin(PI * fly);
+            const q = q0.clone();
+            if (p === spinner || p === nut)
+              q.multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -TAU * 2 * ease(t, 0, 0.436)));
+            if (p === blade) q.multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), 0.38 * pull));
+            movePart(p, center, q.slerp(p.q, fly));
+            if (state.status === 'loose' && pull > 0.85) state.status = 'released';
+            p.shadow.visible = fly > 0.7;
+            p.shadow.material.opacity = 0.45 * ease(fly, 0.7, 1);
+            track(ease(t, latch + 0.135, p === blade ? 0.811 : 1));
+          },
+          () => {
+            state.status = 'laid';
+            S.removed.push(p.id);
+            if (S.removed.length === N.parts) waitForTap('exposed', 'COPPER');
+            else waitForTap('strip', p === blade ? 'HAIR_REVEAL' : 'EXPOSED_' + names[i + 1].toUpperCase());
+          },
+        );
+      }
+      function overview() {
+        const track = moveCamera(layout());
+        begin(
+          'LOOK_DOWN',
+          1.23,
+          (t) => track(smooth(t), 1.44 * sin(PI * t)),
+          () => {
+            waitForTap('sort', 'DIRTY_PARTS');
+          },
+        );
+      }
+      function project(world) {
+        const v = world.clone().project(camera);
+        return { x: (v.x + 1) * 0.5 * innerWidth, y: (1 - v.y) * 0.5 * innerHeight, z: v.z };
+      }
+      function choosePart(x, y) {
+        let best,
+          dist = Infinity;
+        for (const p of parts) {
+          if (S.parts[p.id].status !== 'laid') continue;
+          const position = project(p.place);
+          const r = Math.max(58, (p.radius * innerHeight) / (2 * view.r * Math.tan((camera.fov * PI) / 360)));
+          const d = Math.hypot(position.x - x, position.y - y) / r;
+          if (d < dist) {
+            dist = d;
+            best = p;
+          }
+        }
+        // Small parts have generous hit areas. A tap in a gap washes the next dirty item.
+        return dist < 1.67 ? best : parts.find((p) => S.parts[p.id].status === 'laid');
+      }
+      // Peel from the free end. Sample the length along each tube, leaving untouched
+      // vertices wound around the pin until tension reaches them.
+      function drawOut(lock, i, f) {
+        const { o, n, a } = lock;
+        if (f === 0 || f === 1) {
+          o.visible = f === 0;
+          return;
+        }
+        const fall = ease(f, 0.63, 1);
+        o.visible = true;
+        o.position.z = 0.162 + 0.036 * i + 0.21 * smooth(f) + 0.731 * fall;
+        o.position.y = -0.725 * fall * fall;
+        o.rotation.z = -TAU * n * f * (1 - f) * 0.37;
+        o.scale.setScalar(1 - 0.74 * fall);
+        for (const m of o.children) {
+          const g = m.geometry,
+            buf = g.attributes.position;
+          if (!m.userData.start) m.userData.start = buf.array.slice();
+          const rest = m.userData.start;
+          const uv = g.attributes.uv;
+          for (let j = 0; j < buf.count; j++) {
+            const t = uv.getX(j);
+            const pulled = sat((f * 1.43 + t - 1) * 1.2);
+            const k = smooth(pulled),
+              b = j * 3;
+            const angle = n * TAU * t;
+            const x = rest[b],
+              y = rest[b + 1],
+              z = rest[b + 2];
+            const arc = 0.144 * sin(angle + a) * (0.27 + 0.31 * f);
+            buf.setXYZ(
+              j,
+              mix(x, 0.09 * x + arc + 0.043 * pullingSign, k),
+              mix(y, 0.12 * y + 0.071 * sin(10 * t + i) - 0.254 * pow(pulled, 2), k),
+              z + pullingSign * 0.576 * pow(pulled, 1.38),
+            );
+          }
+          buf.needsUpdate = true;
+        }
+      }
+      let pullingSign = 1;
+
+      function updateDirt(p, soil) {
+        const clean = 1 - soil;
+        p.dirt.visible = soil > 0.008;
+        for (const o of p.dirt.children) {
+          if (!o.material || (o.material.transparent && !o.userData.stain)) continue;
+          if (!o.userData.stain) {
+            o.material = o.material.clone();
+            o.userData.stain = true;
+          }
+          o.material.transparent = true;
+          o.material.opacity = 1 - ease(clean, 0.25, 1);
+        }
+        if (p === blade) {
+          bladeDust.value = soil;
+          bladeCoat.color.copy(stain).lerp(fanBlue, clean);
+          bladeCoat.roughness = mix(0.65, 0.19, clean);
+        }
+        for (let i = 0; i < p.films.length; i++) {
+          const { o, patch } = p.films[i],
+            v = ease(clean, i * 0.034, 0.667 + i * 0.034);
+          const pos = o.geometry.attributes.position;
+          for (let j = 0; j < pos.count; j++) pos.setXYZ(j, ...patch((j % 15) / 14, Math.floor(j / 15) / 14, v));
+          pos.needsUpdate = true;
+          o.geometry.computeVertexNormals();
+          o.material.opacity = 0.68 * (1 - ease(v, 0.47, 0.976));
+        }
+        for (let i = 0; i < p.locks.length; i++) {
+          drawOut(p.locks[i], i, ease(clean, (0.544 * i) / N.locks, (0.544 * i) / N.locks + 0.504));
+        }
+      }
+      for (const p of parts) updateDirt(p, 1);
+      const mud = C(0x79694f),
+        clear = C(0x50dbe6);
+      function rinseWater(t, strength, level) {
+        const dirty = S.turbidity;
+        reflections.rotation.y = 0.12 * sin(3.44 * t);
+        glint.opacity = (0.66 - 0.38 * dirty) * (0.79 + 0.205 * sin(8 * t));
+        water.scale.y = 1 + 0.128 * sin(t * 8.3);
+        waterMat.color.copy(clear).lerp(mud, dirty);
+        waterMat.opacity = 0.694 + 0.282 * dirty;
+        jet.visible = strength > 0.003;
+        spray.visible = jet.visible;
+        for (const [i, o] of jet.children.entries()) {
+          o.position.x = 0.043 * sin(12 * t + i);
+          o.position.z = 0.029 * cos(10 * t + i);
+          o.scale.x = 0.87 + 0.13 * strength;
+        }
+        for (const [i, o] of waves.entries()) {
+          const k = (i * 0.25 + t * 0.94) % 1;
+          o.scale.setScalar(0.38 + k * 1.34);
+          o.visible = jet.visible;
+        }
+        for (const [i, o] of foam.entries()) {
+          o.position.y = 0.732 + 0.029 * sin(6.2 * t + i);
+          o.visible = i < 34 * (1 - 0.63 * dirty) * strength + 3;
+        }
+        for (let i = 0; i < N.drops; i++) {
+          const [start, a, speed, r] = dropData[i],
+            u = (start + t * 1.64) % 1;
+          dummy.position.set(
+            cos(a) * speed * u,
+            mix(level, 0.744, u) + sin(PI * u) * speed * 0.618,
+            sin(a) * speed * u,
+          );
+          dummy.scale.set(r, r * (1 + abs(cos(PI * u)) * 1.56), r).multiplyScalar(strength * (1 - 0.66 * u));
+          dummy.rotation.set(u * PI, a, 0);
+          dummy.updateMatrix();
+          droplets.setMatrixAt(i, dummy.matrix);
+        }
+        droplets.instanceMatrix.needsUpdate = true;
+      }
+      function dropFind(p, progress) {
+        const tr = p.find;
+        if (!tr) return;
+        if (S.parts[p.id].soil < 0.568 && !tr.dropped) {
+          tr.dropped = true;
+          tr.o.visible = true;
+          tr.start = startPos(p).add(V(0.51, 0.268, 0.44));
+          S.treasures.push(tr.id);
+        }
+        if (!tr.dropped) return;
+        const t = ease(progress, 0.389, 0.749),
+          f = ease(progress, 0.76, 0.984);
+        const bounce = V(X + 1.06, 0.938, Z + 0.746);
+        tr.o.position.copy(arc(tr.start, bounce, t, 0.517));
+        if (f > 0) tr.o.position.copy(arc(bounce, tr.dest, f, 1.356));
+        tr.o.rotation.set(2 * PI * t + 0.22, 5 * t, TAU * f + 0.31);
+      }
+      function settleWaste() {
+        waste.visible = S.dust + S.locks > 0;
+        debris.forEach((o, i) => {
+          o.visible = i < 15 ? i < (S.dust / (2 * N.lint)) * 15 : i - 15 < (S.locks / N.locks) * 7;
+        });
+      }
+      function wash(p, input) {
+        sun.position.set(X - 5, 8, Z - 3);
+        sun.target.position.set(X, 0, Z);
+        const state = S.parts[p.id],
+          sign = input.x < innerWidth * 0.5 ? -1 : 1;
+        pullingSign = sign;
+        S.active = p.id;
+        S.phase = 'wash';
+        state.status = 'washing';
+        const track = moveCamera(closeWash()),
+          back = layout();
+        const center = V(X, p.radius > 1 ? 1.49 : 1.556, Z);
+        const bathQ = new T.Quaternion().setFromEuler(new T.Euler(-0.895, 0.243, 0, 'YXZ'));
+        if (p === shaft) bathQ.multiply(sideQ);
+        const restore = frame(closeWash().target.clone(), closeWash().yaw, closeWash().pitch, closeWash().r);
+        tub.visible = true;
+        p.shadow.visible = false;
+        const dt = p === blade || p === shaft ? 3.9 : p.radius > 1 ? 3.24 : 2.72;
+        begin(
+          'WASH_' + p.id.toUpperCase(),
+          dt,
+          (t) => {
+            const f = ease(t, 0, 0.235),
+              homeward = ease(t, 0.775, 1);
+            track(f, 1.34 * sin(PI * f));
+            if (homeward > 0)
+              view = frame(
+                restore.target.clone().lerp(back.target, homeward),
+                mix(restore.yaw, back.yaw, homeward),
+                mix(restore.pitch, back.pitch, homeward),
+                mix(restore.r, back.r, homeward) + 1.34 * sin(PI * homeward),
+              );
+            const w = ease(t, 0.232, 0.671),
+              active = ease(t, 0.19, 0.283) * (1 - ease(t, 0.693, 0.762));
+            const q = p.q.clone().slerp(bathQ, f);
+            if (p === blade)
+              q.multiply(
+                new T.Quaternion().setFromAxisAngle(
+                  V(0, 1, 0),
+                  sign * PI * (ease(w, 0.25, 0.565) + ease(w, 0.78, 1)),
+                ),
+              );
+            else if (p === shaft) q.multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), 0.58 * sin(w * TAU)));
+            else
+              q.multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), sign * TAU * w * (p.radius < 1 ? 2 : 1)));
+            const pos = arc(p.place, center, f, 1.28);
+            pos.x += sin(w * TAU) * 0.21 * active;
+            pos.y += sin(PI * w) * 0.247;
+            if (p === blade) pos.y += 0.514 * (sin(PI * ease(w, 0.25, 0.565)) + sin(PI * ease(w, 0.78, 1)));
+            movePart(p, arc(pos, p.place, homeward, 1.16), q.slerp(p.q, homeward));
+            state.soil = 1 - w;
+            updateDirt(p, state.soil);
+            // Detached fibres muddy the water. A supply of fresh water displaces the suspension.
+            const load = p === shaft ? 0.85 : p.radius > 1 ? 0.914 : 0.61;
+            S.turbidity = load * ease(w, 0.006, 0.334) * (1 - ease(t, 0.463, 0.695));
+            rinseWater(time, active, pos.y + 0.138);
+            if (p.find) dropFind(p, t);
+            if (p === shaft) S.locks = Math.floor(w * N.locks);
+            if (p === guard || p === rear)
+              S.dust =
+                [guard, rear].filter((o) => S.parts[o.id].status === 'clean').length * N.lint +
+                Math.floor(w * N.lint);
+            settleWaste();
+            p.shadow.visible = homeward > 0.78;
+          },
+          () => {
+            sun.position.set(-5, 8, -3);
+            sun.target.position.set(0, 0, 0);
+            state.status = 'clean';
+            S.washed.push(p.id);
+            S.rinsed++;
+            tub.visible = false;
+            if (S.rinsed === N.parts) waitForTap('ready', 'ALL_CLEAN');
+            else waitForTap('sort', 'CHOOSE_PART');
+          },
+        );
+      }
+
+      // 試運転。風の当たる方向を決めるのはタップ。ドラッグはいつでも視点移動。
+      const forward = V(0, 0, 1);
+      const airflow = group(swivel),
+        ribbons = [];
+      for (let i = 0; i < 3; i++) {
+        const m = mat([0xffe6b2, 0x9ce9ed, 0xf8fbef][i], 0.42, 0.04, {
+          side: T.DoubleSide,
+          transparent: true,
+          opacity: 0.53,
+          depthWrite: false,
+        });
+        const o = mesh(
+          airflow,
+          grid(24, 2, (u, v) => [u, v, 0]),
+          m,
+        );
+        o.frustumCulled = false;
+        ribbons.push(o);
+      }
+      airflow.visible = false;
+      function trialMode(x, width) {
+        if (x < width * 0.33) return 'MISS';
+        if (x < width * 0.66) return 'SWEEP';
+        return 'CAT_BREEZE';
+      }
+      // Reference inputs at 1194 × 834. The very same predicates handle pointer events.
+      function checkTrialBranches() {
+        const inputs = [
+          [120, 417, 'MISS'],
+          [597, 417, 'SWEEP'],
+          [1074, 417, 'CAT_BREEZE'],
+        ];
+        for (const [x, y, expected] of inputs) {
+          console.assert(trialMode(x, 1194) === expected, 'trial', x, y, expected);
+        }
+      }
+      checkTrialBranches();
+      function directWind(id) {
+        S.aim = id;
+        S.id = id;
+        trialTime = 0;
+        S.oscillating = id === 'SWEEP';
+        S.goal = false;
+        oscillationPin.position.y = S.oscillating ? -0.075 : 0.058;
+        buttons.forEach(
+          (o, i) => (o.position.y = i === ['idle', 'MISS', 'SWEEP', 'CAT_BREEZE'].indexOf(id) ? 0.263 : 0.337),
+        );
+      }
+      function assemble() {
+        const track = moveCamera(home()),
+          fromBowl = bowl.position.clone();
+        const toBowl = V(-0.328, 0.019, 1.21);
+        for (const tr of treasures) bowl.attach(tr.o);
+        S.phase = 'assemble';
+        const joins = parts.map((p) => {
+          const q = p.base.getWorldQuaternion(new T.Quaternion());
+          return { q, pos: xyz(p.base, V(0, 0, p.mid)), front: xyz(p.base, V(0, 0, p.mid + 1.034)) };
+        });
+        begin(
+          'REBUILD',
+          3.64,
+          (t) => {
+            track(ease(t, 0, 0.93), 1.317 * sin(PI * t));
+            for (const p of parts) {
+              const i = p.index,
+                v = ease(t, (N.parts - 1 - i) * 0.099, 0.376 + (N.parts - 1 - i) * 0.099);
+              const { q, pos, front } = joins[i],
+                lift = ease(v, 0, 0.788),
+                lock = ease(v, 0.696, 1);
+              if (p.node.parent !== scene) continue;
+              p.shadow.visible = v < 0.075;
+              movePart(p, arc(p.place, front, lift, 0.604).lerp(pos, lock), p.q.clone().slerp(q, lift));
+              if (p === plate) slideScrews(1 - lock);
+              if (lock === 1) {
+                p.base.add(p.node);
+                p.node.position.set(0, 0, 0);
+                p.node.quaternion.identity();
+                S.parts[p.id].status = 'mounted';
+              }
+            }
+            if (t > 0.65) {
+              const v = ease(t, 0.65, 0.98);
+              bowl.position.copy(arc(fromBowl, toBowl, v, 0.634));
+              cloth.scale.z = 1 - 0.99 * v;
+              waste.scale.setScalar(1 - v);
+            }
+          },
+          () => {
+            cloth.visible = false;
+            waste.visible = false;
+            waitForTap('trial', 'CAT_BREEZE');
+            directWind('CAT_BREEZE');
+            airflow.visible = true;
+          },
+        );
+      }
+      function spin(dt) {
+        trialTime += dt;
+        const swing = S.oscillating ? 0.36 + 0.87 * sin(2.07 * trialTime) : S.aim === 'MISS' ? -0.667 : 1.074;
+        swivel.rotation.order = 'YXZ';
+        swivel.rotation.y = mix(swivel.rotation.y, swing, 1 - Math.exp(-dt * 5.1));
+        swivel.rotation.x = mix(swivel.rotation.x, S.aim === 'MISS' ? 0.194 : 0.404, 1 - Math.exp(-dt * 4.5));
+        const free = S.parts.shaft.status === 'mounted' && S.locks === N.locks;
+        const flowing = free && S.parts.blade.status === 'mounted' && S.parts.guard.status === 'mounted';
+        const rpm = flowing ? (S.oscillating ? 274 : S.aim === 'MISS' ? 195 : 357) : 0;
+        S.rpm = mix(S.rpm, rpm, 1 - Math.exp(-2.37 * dt));
+        turn.rotation.z -= (dt * S.rpm * TAU) / 60;
+        const direction = forward.clone().applyQuaternion(swivel.quaternion);
+        const aim = xyz(head).sub(origin()).normalize();
+        const overlap = ease(direction.dot(aim), 0.826, 0.984);
+        S.wind = (overlap * S.rpm) / 357;
+        S.airOnCat = S.wind > 0.25;
+        S.goal = S.aim === 'CAT_BREEZE' && S.airOnCat;
+        S.cat = S.airOnCat ? 'squint' : S.oscillating ? 'follow' : 'watch';
+        for (const [j, o] of ribbons.entries()) {
+          const pos = o.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const u = (i % 25) / 24,
+              v = (Math.floor(i / 25) - 1) * 0.043;
+            const w = 7 * u - 10 * time + j;
+            const r = u * (S.rpm / 357) * 2.058;
+            const x = sin(w) * (0.039 + 0.07 * u) + (j - 1) * 0.52;
+            pos.setXYZ(i, x, 0.05 + (j - 1) * 0.442 + cos(w) * 0.113 + v * sin(PI * u), 1.017 + r);
+          }
+          pos.needsUpdate = true;
+          o.geometry.computeVertexNormals();
+          o.material.opacity = (0.37 * S.rpm) / 357;
+        }
+      }
+      let squint = 0;
+      function breathe(dt) {
+        pet = Math.max(0, pet - dt);
+        strip.rotation.z = 0.136 * sin(1.68 * time) + 0.081 * sin(2.1 * time);
+        slip.rotation.y = 0.31 + 0.453 * sin(1.82 * time);
+        slip.rotation.z = 0.16 * sin(2.4 * time + 0.68);
+        const f = S.wind,
+          t = time,
+          s = sin(t * 2.19),
+          blink = 1 - ease(abs(((t + 1.7) % 5.63) - 2.814), 0.025, 0.13);
+        const close = pet > 0 || S.airOnCat ? 1 : blink;
+        squint = mix(squint, close, 1 - Math.exp(-dt * 16));
+        torso.scale.y = 1 + 0.015 * s;
+        head.position.y = 0.955 + 0.014 * s + 0.087 * f + 0.067 * Math.sin(PI * pet);
+        head.rotation.set(
+          -0.062 - 0.252 * f - 0.09 * pet,
+          -0.291 - 0.08 * sin(t * 0.54) - 0.26 * f + (S.aim === 'MISS' ? 0.52 : 0),
+          -0.093 + 0.064 * f + 0.063 * pet,
+        );
+        for (let i = 0; i < 2; i++) {
+          const { open, shut } = eyes[i];
+          open.visible = squint < 0.711;
+          if (open.visible) open.scale.y = 1 - squint * 0.88;
+          shut.visible = !open.visible;
+          const s = i * 2 - 1;
+          ears[i].rotation.z = -s * (0.37 + 0.112 * f) + 0.056 * f * sin(t * 21 + i * 3) + 0.052 * pet * s;
+          const c = cheeks[i];
+          c.rotation.y = f * (0.412 + 0.17 * sin(36 * t + i));
+          c.rotation.z = f * (0.29 * sin(23 * t + i) + 0.17);
+          c.position.x = s * 0.44 + f * (0.029 + 0.034 * sin(t * 27 + i));
+        }
+        for (const { w, k, s } of whiskers) {
+          w.rotation.z = f * (0.13 + 0.18 * sin(t * 27 + k + s));
+          w.rotation.y = f * (-0.37 * s + 0.16 * sin(t * 32 + k + s));
+        }
+        tail.rotation.y = 0.097 * sin(t * 1.42) + pet * 0.17 + 0.16 * f * sin(3.7 * t);
+        tail.rotation.z = -0.043 * pet - 0.035 * sin(2.2 * t);
+      }
+      function tap(x, y) {
+        const u = x / innerWidth,
+          v = y / innerHeight;
+        S.input = { x, y, u, v, gesture: 'tap' };
+        if (S.busy) {
+          // Do not let a double-tap carry the camera straight past the reveal.
+          if (![blade.id, shaft.id].includes(S.active) && action.elapsed / action.duration > 0.57)
+            queued = { x, y };
+          return;
+        }
+        if (S.phase === 'strip') {
+          const q = project(xyz(head)),
+            center = project(origin());
+          if (
+            S.removed.length === 0 &&
+            x > center.x + 0.29 * innerHeight &&
+            Math.hypot(x - q.x, y - q.y) < 0.27 * innerHeight
+          ) {
+            pet = 1;
+            S.id = 'PET';
+            return;
+          }
+          removeNext();
+        } else if (S.phase === 'exposed') overview();
+        else if (S.phase === 'sort') wash(choosePart(x, y), S.input);
+        else if (S.phase === 'ready') assemble();
+        else if (S.phase === 'trial') directWind(trialMode(x, innerWidth));
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (drag || e.button !== 0) return;
+        canvas.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: yawOffset, b: pitchOffset, moved: false };
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const x = e.clientX - drag.x,
+          y = e.clientY - drag.y;
+        if (Math.hypot(x, y) < 10 && !drag.moved) return;
+        drag.moved = true;
+        yawOffset = T.MathUtils.clamp(drag.a - (x * 3.65) / innerWidth, -1.52, 1.52);
+        pitchOffset = T.MathUtils.clamp(drag.b + (y * 2.51) / innerHeight, -0.68, 0.82);
+        S.input = { x: e.clientX, y: e.clientY, dx: x, dy: y, gesture: 'drag' };
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        if (!drag.moved) tap(e.clientX, e.clientY);
+        drag = null;
+      });
+      for (const kind of ['lostpointercapture', 'pointercancel'])
+        canvas.addEventListener(kind, () => {
+          drag = null;
+        });
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      function update(dt) {
+        time += dt;
+        if (action) {
+          action.elapsed += dt;
+          const progress = sat(action.elapsed / action.duration);
+          action.step(progress);
+          if (progress === 1) {
+            action.done();
+            if (queued && !S.busy) {
+              const { x, y } = queued;
+              queued = null;
+              if (S.phase === 'strip' || S.phase === 'sort') tap(x, y);
+            }
+          }
+        }
+        if (S.phase === 'trial') spin(dt);
+        breathe(dt);
+        look();
+      }
+      // Fixed detail for still views. Lower the pixel workload during motion if rendering falls behind.
+      let last,
+        lastShadow,
+        slowFrames = 0,
+        fastFrames = 0,
+        slow = false;
+
+      function budget(dt) {
+        if (dt > 0.064) {
+          slowFrames += dt > 0.3 ? 3 : 1;
+          fastFrames = 0;
+        } else if (dt > 0 && dt < 0.032) {
+          fastFrames++;
+          slowFrames = 0;
+        }
+        if (slowFrames >= 3) slow = true;
+        if (fastFrames >= 100) slow = false;
+        const ratio = slow
+          ? Math.min(nativeScale(), S.busy || drag || S.phase === 'trial' ? 0.68 : 1)
+          : nativeScale();
+        if (Math.abs(renderer.getPixelRatio() - ratio) > 0.005) renderer.setPixelRatio(ratio);
+      }
+      // Skip sealed internal surfaces until their covers lift.
+      function exposure() {
+        const isOff = (p) => S.parts[p.id].status !== 'mounted';
+        coils.visible = isOff(plate);
+        plate.node.visible = isOff(blade);
+        nut.node.visible = isOff(blade);
+        shaft.node.visible = isOff(spinner);
+        shaft.dirt.visible = shaft.node.visible && S.parts.shaft.soil > 0.008;
+      }
+
+      function draw(now) {
+        const elapsed = last === undefined ? 0 : (now - last) * 0.001;
+        budget(elapsed);
+        const dt = Math.min(slow ? 0.34 : 0.125, elapsed);
+        last = now;
+        if (lastShadow === undefined || S.busy || (S.phase === 'trial' && time - lastShadow > 0.089))
+          renderer.shadowMap.needsUpdate = true;
+        if (renderer.shadowMap.needsUpdate) lastShadow = time;
+        update(dt);
+        exposure();
+        renderer.render(scene, camera);
+        requestAnimationFrame(draw);
+      }
+      document.addEventListener('visibilitychange', () => {
+        last = undefined;
+      });
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>
