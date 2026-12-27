@@ -89,6 +89,10 @@ async function touchRun(browser){
   const examples=[[.5,'nest'],[.59,'rim'],[.65,'apart'],[.86,'wide'],[.59,'nest']];
   for(const [i,[x,expected]] of examples.entries()){
     await toss(x,['','09-rim-aim','10-apart-aim','11-wide-aim',''][i],i===0?.04:.2);
+    if(i===3){
+      const {objects}=record.at(-1).state;
+      assert.ok(objects.find(o=>o.owner==='hand').z-objects.find(o=>o.owner==='rack').z>1.4);
+    }
     if(i===4){
       await advance(940);
       await touch('touchStart',.5,.55);

@@ -33,6 +33,7 @@ for(const build of ['prototype','final']){
   assert.equal(count('P1 grid'),9);
   assert.equal(count('P3'),10);
   assert.equal(count('P5'),60);
+  if(build==='final')assert.ok(runs.filter(r=>r.label.startsWith('P5 ')).every(r=>r.state.round===1));
   for(const {state,events} of runs){
     assert.equal(state.gold,Math.floor(state.flowers/3));
     assert.equal(state.objects.filter(o=>o.name.startsWith('flower')).length,state.flowers);

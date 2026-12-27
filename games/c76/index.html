@@ -118,12 +118,23 @@ function launch(p) {
   shot={fan:f,force,side,start:time,startZ:f.z,
     speed:(f.z-.4)/(.72-force*.35),aim:f.x,steer:null,peak:pink.y};
   hand=null;
+  spreadRack();
   enter('flight');
   record('throw',f.name);
+}
+// Keep every remaining fan countable when the large fan crosses the rack.
+function spreadRack(){
+  for(const f of fans){
+    if(f.owner!=='rack')continue;
+    const home=3.72-.095*Math.abs(f.x);
+    const near=hand?clamp((1.48-Math.abs(f.x-hand.x))/.91,0,1):0;
+    f.z=home-(home-(hand?hand.z-1.56:home))*near*near*(3-2*near);
+  }
 }
 function place(u,v) {
   hand.x=clamp(6*(u-.5),-2.9,2.9);
   hand.z=3.58+.82*(v-.5);
+  spreadRack();
   lastAim=time;
 }
 function steer(u) {
@@ -1122,7 +1133,7 @@ function stage(t){
     const rackX=rack?f.x:[0,-1.48,1.48,-2.68,2.68][i];
     const rackZ=3.72-.095*Math.abs(rackX);
     const x=rack?rackX:selected?lerp(rackX,f.x,take):f.x;
-    const z=rack?rackZ:selected?lerp(rackZ,f.z,take):f.z;
+    const z=rack?f.z:selected?lerp(rackZ,f.z,take):f.z;
     const lift=selected?.034*sin(t*2.9)+.086:0;
     pivot.position.set(x,f.y+lift,z);
     pivot.scale.setScalar(size*(selected?.58+.42*take:1));

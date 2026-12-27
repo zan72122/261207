@@ -163,6 +163,18 @@ async function runAll(browser){
           if(actions.length===5)break;
         }
       }
+    }else if(label.startsWith('P5 ')){
+      // A random touch after the procession would start a new game and erase
+      // the score. Stop feeding input after the first result, including when
+      // an advance crosses the end of the fifth turn.
+      const planned=actions;
+      actions=[];
+      for(const p of planned){
+        await advance(p.at);
+        if(await page.evaluate(()=>window.__probe.state().endedAt!==null))break;
+        await send(p);
+        actions.push(p);
+      }
     }else for(const p of actions)await send(p);
     await advance(end);
     const snapshot=await page.evaluate(()=>({state:window.__probe.state(),events:window.__probe.events()}));
@@ -274,6 +286,7 @@ async function runAll(browser){
         }
       }
       const r=await trial('P5 '+who+' '+i,actions,22000,s,who==='表示を読む');
+      check(r.state.round===1 && r.events.filter(e=>e.type==='round_end').length<=1,r.label+' exceeded one round');
       const kind=last(r)?.kind||'untouched';
       scores.push(r.state.flowers);
       m[kind]=(m[kind]||0)+1;
