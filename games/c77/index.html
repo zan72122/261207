@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#201651">
+<link rel="icon" href="data:,">
+<title>くるくる地球のぬりえ</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; background:#201651 }
+body {
+  background:
+    radial-gradient(ellipse at 50% 112%, #aa6cd868 0, transparent 44%),
+    radial-gradient(ellipse at 50% 40%, #4088cb 0, #35439a 34%, transparent 69%),
+    radial-gradient(ellipse at 50% 115%, #8553ac 0, #462780 38%, transparent 72%),
+    linear-gradient(155deg,#131437,#191347 55%,#291748);
+}
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab }
+canvas:active { cursor:grabbing }
+</style>
+</head>
+<body>
+<canvas></canvas>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js';
+
+const canvas = document.querySelector('canvas');
+const renderer = new T.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:'high-performance' });
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(32, 1, .1, 30);
+const globe = new T.Group();
+scene.add(globe);
+camera.position.z = 5.6;
+const V = T.Vector3, PI = Math.PI, TAU = PI*2, deg = PI/180;
+const clamp = (x,a=0,b=1) => Math.min(Math.max(x,a),b);
+function ease(x){
+  x=clamp(x);
+  return x*x*(3-2*x);
+}
+const lerp = (a,b,t) => a+(b-a)*t;
+function rgb(hex) {
+  return new V(hex>>16, (hex>>8)&255, hex&255).divideScalar(255);
+}
+function mesh(parent,geometry,material) {
+  const m = new T.Mesh(geometry,material);
+  parent.add(m);
+  return m;
+}
+function shader(values, vertexShader, fragmentShader, options={}) {
+  const uniforms = {};
+  for (const [k,value] of Object.entries(values)) uniforms[k] = {value};
+  return new T.ShaderMaterial({uniforms, vertexShader, fragmentShader,...options});
+}
+let seed=7717;
+function random(){
+  seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed / 4294967296;
+}
+
+// Geographic control points, in degrees. Adjacent pieces share their dividing curves.
+const reverse = a => [...a].reverse();
+const canada = [[-125,49],[-113,49],[-96,49],[-88,47],[-82,44],[-79,43],[-72,46],[-67,46]];
+const africa = [[10,-2],[18,0],[24,-2],[31,1],[38,0],[44,-1]];
+const urals = [[55,69],[62,64],[57,56],[60,50]];
+const caucasus = [[60,50],[49,45],[41,43],[37,44]];
+const northAsia = [[60,50],[71,54],[84,50],[89,49]];
+const siberia = [[89,49],[101,52],[116,50],[124,54],[135,49],[140,49]];
+const centralAsia = [[89,49],[84,42],[78,40],[75,34]];
+const himalaya = [[75,34],[83,30],[90,30],[96,27],[99,22],[105,23],[108,21]];
+const lands = [
+  [ // Canada and Alaska
+    [...canada, [-57,50],[-62,53],[-58,56],[-64,62],[-73,63],[-78,59],[-78,53],[-86,55],[-93,60],[-89,65],[-96,69],[-107,68],[-123,71],[-136,69],[-153,72],[-166,69],[-165,66],[-171,64],[-165,60],[-159,58],[-163,55],[-152,58],[-146,61],[-138,59],[-132,53]],
+    [[-79,65],[-69,64],[-63,68],[-71,71],[-80,74],[-86,72],[-82,69]],
+    [[-102,75],[-91,75],[-82,77],[-71,79],[-69,83],[-88,82],[-99,79]],
+    [[-123,76],[-110,78],[-104,73],[-115,71]],
+    [[-59,47],[-54,46],[-52,50],[-56,51]]
+  ],
+  [ // North and Central America
+    [...reverse(canada), [-124,42],[-123,36],[-117,32],[-114,27],[-109,23],[-111,29],[-107,25],[-105,20],[-97,16],[-92,15],[-86,11],[-83,8],[-79,8],[-78,10],[-83,12],[-84,16],[-90,17],[-86,22],[-91,22],[-95,19],[-98,24],[-96,29],[-91,30],[-88,29],[-83,30],[-81,25],[-79,26],[-80,32],[-75,36],[-74,40],[-69,42]],
+    [[-85,23],[-80,24],[-74,21],[-77,20],[-82,22]],
+    [[-74,19],[-71,20],[-68,19],[-70,17]],
+    [[-158,22],[-155,21],[-154,18],[-157,19]]
+  ],
+  [ // Greenland and Iceland
+    [[-53,60],[-45,59],[-39,64],[-28,68],[-21,71],[-19,77],[-13,81],[-23,84],[-46,84],[-61,82],[-65,77],[-58,74],[-52,70],[-55,66]],
+    [[-25,65],[-21,67],[-15,67],[-12,64],[-18,63],[-24,63]]
+  ],
+  [ // South America
+    [[-79,9],[-73,12],[-68,11],[-63,12],[-58,7],[-51,4],[-49,0],[-44,-2],[-35,-5],[-34,-10],[-38,-15],[-40,-22],[-47,-25],[-52,-31],[-54,-36],[-60,-39],[-63,-44],[-66,-49],[-65,-54],[-69,-56],[-74,-53],[-76,-45],[-73,-35],[-71,-27],[-71,-19],[-76,-14],[-82,-6],[-80,0],[-81,5]],
+    [[-62,-52],[-57,-50],[-58,-54]]
+  ],
+  [ // Europe
+    [...urals,...caucasus.slice(1),[33,46],[29,45],[26,41],[21,40],[24,36],[20,36],[16,43],[12,45],[14,42],[18,40],[16,37],[11,40],[8,44],[3,43],[0,38],[-6,36],[-10,37],[-10,43],[-2,44],[-5,48],[1,49],[5,52],[9,55],[10,58],[14,56],[18,54],[25,56],[29,60],[26,64],[22,64],[18,59],[15,56],[11,59],[6,58],[4,62],[9,65],[16,69],[24,71],[32,70],[41,67],[39,64],[46,67]],
+    [[-6,50],[1,51],[2,54],[-2,56],[-1,59],[-6,59],[-7,56],[-4,54],[-6,53]],
+    [[-11,52],[-9,56],[-6,55],[-7,51]],
+    [[8,39],[8,42],[11,42],[11,39]],
+    [[12,76],[19,80],[28,79],[24,76],[15,75]]
+  ],
+  [ // Northern Africa
+    [...africa,[49,5],[52,12],[44,10],[39,16],[36,23],[32,31],[26,32],[21,33],[16,31],[11,34],[10,37],[3,37],[-6,36],[-11,31],[-13,27],[-17,22],[-18,14],[-15,10],[-9,5],[-3,4],[3,6],[9,4]],
+    [[-26,16],[-23,18],[-22,15],[-25,14]]
+  ],
+  [ // Southern Africa
+    [...reverse(africa),[12,-6],[12,-12],[11,-17],[15,-23],[17,-31],[20,-35],[27,-34],[32,-28],[34,-23],[35,-19],[41,-15],[40,-8]],
+    [[44,-16],[49,-12],[51,-16],[49,-22],[46,-26],[43,-24],[43,-20]]
+  ],
+  [ // Western Asia
+    [...reverse(caucasus), ...northAsia.slice(1),...centralAsia.slice(1),[70,28],[68,24],[61,25],[57,27],[53,27],[56,23],[59,24],[58,19],[52,16],[44,12],[40,18],[38,24],[34,30],[35,36],[29,36],[26,40],[31,42],[36,41]]
+  ],
+  [ // Siberia
+    [...northAsia, ...siberia.slice(1),[140,55],[151,59],[159,60],[157,54],[161,51],[164,58],[169,62],[178,65],[188,65],[183,69],[164,70],[150,73],[136,71],[124,74],[110,73],[104,77],[90,76],[83,72],[76,73],[70,67],[67,72],[60,72],...urals],
+    [[53,72],[57,76],[66,77],[68,75],[59,74],[56,71]]
+  ],
+  [ // East Asia
+    [...reverse(siberia), ...centralAsia.slice(1),...himalaya.slice(1),[114,22],[121,26],[122,31],[119,35],[123,39],[127,39],[129,34],[131,36],[130,42],[135,43]],
+    [[130,32],[133,35],[138,36],[141,41],[143,38],[140,34],[135,33],[132,30]],
+    [[140,43],[142,46],[146,44],[144,42]],
+    [[121,25],[123,24],[121,21],[120,22]]
+  ],
+  [ // India, Southeast Asia and islands
+    [...himalaya,[109,17],[108,11],[104,9],[103,14],[100,13],[101,8],[104,3],[102,1],[98,7],[97,14],[93,19],[90,22],[85,20],[80,15],[78,7],[74,10],[71,17],[67,23],[70,28]],
+    [[79,9],[82,8],[82,5],[79,5]],
+    [[95,5],[100,4],[106,-4],[105,-7],[100,-4]],
+    [[107,-6],[114,-7],[119,-9],[115,-10],[108,-9]],
+    [[108,2],[115,6],[119,4],[118,-3],[114,-5],[109,-3]],
+    [[121,1],[126,2],[124,-2],[124,-6],[120,-4]],
+    [[119,18],[123,19],[124,13],[127,9],[125,5],[122,9],[121,13]]
+  ],
+  [ // Oceania
+    [[113,-22],[121,-17],[126,-13],[131,-15],[133,-11],[137,-12],[140,-17],[143,-10],[146,-15],[148,-19],[153,-24],[154,-29],[151,-34],[147,-38],[142,-38],[136,-35],[133,-32],[125,-33],[117,-36],[113,-32]],
+    [[144,-40],[149,-40],[147,-44],[144,-43]],
+    [[131,-2],[135,-1],[140,-3],[145,-4],[151,-10],[145,-9],[141,-7],[137,-5],[135,-6]],
+    [[172,-34],[177,-37],[179,-39],[175,-42],[173,-39]],
+    [[173,-41],[172,-45],[167,-47],[166,-45]],
+    [[164,-20],[168,-21],[167,-24],[164,-22]],
+    [[177,-16],[181,-18],[179,-20],[176,-19]],
+    [[-152,-16],[-148,-17],[-149,-20],[-152,-19]]
+  ]
+];
+
+// Round the corners of each coastline, keeping shared endpoints fixed.
+function coast(pts) {
+  const n=pts.length, out=[];
+  for (let i=0;i<n;i++) {
+    const p=pts[i], a=pts[(i+n-1)%n], b=pts[(i+1)%n];
+    const m= Math.min(.4, 3 / Math.max(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1])));
+    const shared = [canada,africa,urals,caucasus,northAsia,siberia,centralAsia,himalaya]
+      .some(edge=>edge[0]===p || edge[edge.length-1]===p);
+    if (shared) {out.push(p); continue;}
+    for(let k=0;k<=5;k++) {
+      const t=k/5, u=m*(1-t)**2, v=m*t*t;
+      out.push([p[0]+(a[0]-p[0])*u+(b[0]-p[0])*v, p[1]+(a[1]-p[1])*u+(b[1]-p[1])*v]);
+    }
+  }
+  return out;
+}
+const outlines = lands.map(region=>region.map(coast));
+
+// Build actual curved solid pieces. On each latitude row, find the interior
+// intervals and their distance from the closest coast. Clip the outer triangles
+// at the waterline and raise the inside to give the tiles rounded shoulders.
+function relief(polygons) {
+  const points=[],indices=[],edge=[],normals=[],coords=[];
+  const step=.64, lip=.29, bevel=1.55;
+  for (const loop of polygons) {
+    const xs=loop.map(v=>v[0]), ys=loop.map(v=>v[1]);
+    const l=Math.floor(Math.min(...xs)/step)-2, b=Math.floor(Math.min(...ys)/step)-2;
+    const w=Math.ceil(Math.max(...xs)/step)-l+3, h=Math.ceil(Math.max(...ys)/step)-b+3;
+    const field=new Float32Array(w*h).fill(-2), verts=new Int32Array(w*h).fill(-1);
+    const X=i=>(l+i%w)*step, Y=i=>(b+Math.floor(i/w))*step;
+    for(let row=0;row<h;row++) {
+      const y=(row+b)*step, scale=Math.cos(y*deg);
+      const cuts=[], near=[];
+      let p=loop[loop.length-1];
+      for(const q of loop) {
+        if((p[1]>y)!=(q[1]>y)) cuts.push(p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]));
+        if(y>=Math.min(p[1],q[1])-3 && y<=Math.max(p[1],q[1])+3){
+          const dx=(q[0]-p[0])*scale, dy=q[1]-p[1], dd=dx*dx+dy*dy;
+          if(dd>1e-9) near.push([p[0],p[1],dx,dy,1/dd]);
+        }
+        p=q;
+      }
+      cuts.sort((a,b)=>a-b);
+      let j=0;
+      for(let col=0;col<w;col++) {
+        const x=(col+l)*step;
+        while(j<cuts.length && x>=cuts[j]) j++;
+        let d2=9;
+        for(let k=0;k<near.length;k++) {
+          const seg=near[k], tx=(x-seg[0])*scale, ty=y-seg[1];
+          const u=clamp((tx*seg[2]+ty*seg[3])*seg[4]);
+          const dx=tx-seg[2]*u,dy=ty-seg[3]*u;
+          d2=Math.min(d2, dx*dx+dy*dy);
+        }
+        field[row*w+col]= (j%2 ? 1:-1)*Math.sqrt(d2)-lip;
+      }
+    }
+    // Derive smooth normals from the geographic slope, including clipped vertices.
+    function add(i,j=i,t=0) {
+      const x=lerp(X(i),X(j),t), y=lerp(Y(i),Y(j),t);
+      const d=i===j ? field[i] : 0;
+      const dx=lerp(field[i+1]-field[i-1],field[j+1]-field[j-1],t)/(2*step*Math.cos(y*deg));
+      const dy=lerp(field[i+w]-field[i-w],field[j+w]-field[j-w],t)/(2*step);
+      const height=Math.sqrt(1-(1-clamp(d/bevel))**2);
+      const r=.998+.037*height+.002*clamp(d/2.6), c=r*Math.cos(y*deg);
+      const sx=Math.sin(x*deg),cx=Math.cos(x*deg),sy=Math.sin(y*deg),cy=Math.cos(y*deg);
+      points.push(c*sx,r*sy,c*cx);
+      coords.push(x/360+.5,y/180+.5);
+      const f=(1-clamp(d/bevel))*1.13;
+      const k=1/Math.max(.001,Math.hypot(height,f*dx,f*dy));
+      normals.push((height*cy*sx-f*(cx*dx-sy*sx*dy))*k,
+        (height*sy-f*cy*dy)*k,(height*cy*cx+f*(sx*dx+sy*cx*dy))*k);
+      edge.push(height);
+      return edge.length-1;
+    }
+    function vertex(i) {
+      if(verts[i]===-1) verts[i]=add(i);
+      return verts[i];
+    }
+    const junctions = new Map();
+    function cross(i,j) {
+      const key=Math.min(i,j)*field.length+Math.max(i,j);
+      if (!junctions.has(key)) {
+        const t=field[i]/(field[i]-field[j]);
+        junctions.set(key,add(i,j,t));
+      }
+      return junctions.get(key);
+    }
+    function triangle(a,b,c) {
+      const A=field[a]>0,B=field[b]>0,C=field[c]>0;
+      if(A && B && C) { indices.push(vertex(a),vertex(b),vertex(c)); return; }
+      if(!A && !B && !C) return;
+      if(B!==C) [a,b,c]=A===C ? [b,c,a] : [c,a,b];
+      const u=cross(a,b),v=cross(c,a);
+      if(field[a]>0) indices.push(vertex(a),u,v);
+      else indices.push(u,vertex(b),vertex(c),u,vertex(c),v);
+    }
+    for(let row=0;row<h-1;row++) for(let col=0;col<w-1;col++) {
+      const i=row*w+col;
+      triangle(i,i+1,i+w+1);
+      triangle(i,i+w+1,i+w);
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+  g.setAttribute('rim',new T.Float32BufferAttribute(edge,1));
+  g.setIndex(indices);
+  g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+  g.computeBoundingSphere();
+  return g;
+}
+
+// Engrave wavelets and shallows in a texture for the water sphere.
+function waterMap(){
+  const map=document.createElement('canvas');
+  map.width=2048; map.height=1024;
+  const ctx=map.getContext('2d');
+  ctx.fillStyle='black'; ctx.fillRect(0,0,2048,1024);
+  ctx.scale(2048/360,-2048/360);ctx.translate(180,-90);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  for(const poly of outlines.flat()) {
+    for(const shift of [0,-360]) {
+      ctx.beginPath();
+      for(const [x,y] of poly) ctx.lineTo(x+shift,y);
+      ctx.closePath();
+      for(const [w,opacity] of [[9,.055],[6,.08],[4,.28],[2.8,.25],[1.15,.55]]) {
+        ctx.strokeStyle='rgba(255,0,0,'+opacity+')';
+        ctx.lineWidth=w;ctx.stroke();
+      }
+      ctx.fillStyle='#ff0000';ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation='lighter';
+  for (let i=0;i<1150;i++) {
+    const x=random()*360-180,y=random()*152-76,s=random();
+    ctx.save();ctx.translate(x,y);ctx.scale(1/Math.cos(y*deg),1);
+    ctx.strokeStyle='rgba(0,255,0,'+(.32+random()*.66)+')';
+    ctx.lineWidth=.24+random()*.23;
+    if(s<.22){
+      ctx.beginPath();ctx.moveTo(-1.7,0);
+      ctx.quadraticCurveTo(-.8,-.85,0,0);ctx.quadraticCurveTo(.8,-.85,1.7,0);ctx.stroke();
+    }else{
+      ctx.beginPath();ctx.moveTo(-s,0);ctx.lineTo(s,0);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Flecks of mica for the glaze, in the unused blue channel.
+  for(let i=0;i<1050;i++){
+    const y=random()*154-77;
+    ctx.save();
+    ctx.translate(random()*360-180,y);
+    ctx.scale(1/Math.cos(y*deg),1);
+    ctx.fillStyle='rgba(0,0,255,'+(.25+random()*.7)+')';
+    ctx.beginPath();
+    if(i%4===0){
+      const r=1.15+random()*.6;
+      ctx.moveTo(r,0);
+      ctx.quadraticCurveTo(.2,.2,0,r);
+      ctx.quadraticCurveTo(-.2,.2,-r,0);
+      ctx.quadraticCurveTo(-.2,-.2,0,-r);
+      ctx.quadraticCurveTo(.2,-.2,r,0);
+    } else ctx.arc(0,0,.19+random()*.31,0,TAU);
+    ctx.fill();ctx.restore();
+  }
+  const tex=new T.CanvasTexture(map);
+  tex.wrapS=T.RepeatWrapping;
+  return tex;
+}
+
+const sea = mesh(globe,new T.SphereGeometry(1,128,88),shader({chart:waterMap(),time:0},`
+  varying vec2 st; varying vec3 n,v;
+  void main(){
+    st=uv+vec2(.25,0.);
+    n=normalMatrix*normal;
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    v=-p.xyz;
+    gl_Position=projectionMatrix*p;
+  }`,`
+  uniform sampler2D chart;
+  uniform float time;
+  varying vec2 st; varying vec3 n,v;
+  void main(){
+    vec3 L=normalize(vec3(-.52,.8,.46)),N=normalize(n),V=normalize(v);
+    vec2 wave=texture2D(chart,st).rg;
+    float f=clamp(dot(N,V),0.,1.);
+    float light=dot(L,N);
+    vec3 col=mix(vec3(.075,.135,.65),vec3(.025,.79,.99),smoothstep(-.61,1.14,light));
+    col=mix(col,vec3(.035,.96,1.),.74*wave.r);
+    col+=vec3(.25,.28,.09)*wave.g*(.66+.34*sin(st.y*73.+st.x*40.+time*2.));
+    float spec=max(0.,dot(normalize(vec3(-.38,.51,.76)),N));
+    col+=vec3(.23,.2,.12)*pow(spec,13.)+vec3(.24,.13,.07)*pow(spec,96.);
+    col+=.08*smoothstep(.16,.22,wave.r)*(1.-smoothstep(.37,.42,wave.r));
+    col*=1.-.21*smoothstep(.47,.82,wave.r);
+    col+=vec3(.14,.12,.16)*pow(1.-smoothstep(.05,.28,abs(f-.27)),2.)*.4;
+    col+=vec3(.04,.21,.27)*pow(1.-f,2.);
+    col=mix(col,vec3(.53,.98,1.),.86*pow(1.-f,6.));
+    gl_FragColor=vec4(col,1.);
+  }`));
+
+const white=rgb(0xfff9f5);
+const palette=[0xff4374,0xff8b31,0xffd529,0x31d590,0x546dff,0xc45af4].map(rgb);
+const landVertex=`
+  uniform float pop;
+  attribute float rim;
+  varying vec3 local,n,v;
+  varying float lip;
+  varying vec2 geo;
+  void main(){
+    local=normalize(position);
+    n=normalMatrix*normal;
+    lip=rim; geo=uv;
+    vec4 p=modelViewMatrix*vec4(position+local*pop*rim,1.);
+    v=-p.xyz;
+    gl_Position=projectionMatrix*p;
+  }`;
+const landFragment=`
+  uniform vec3 oldTint,tint,origin;
+  uniform sampler2D chart;
+  uniform float time;
+  uniform float front;
+  varying vec3 local,n,v;
+  varying float lip;
+  varying vec2 geo;
+  void main(){
+    vec3 P=normalize(local), V=normalize(v), N=normalize(n);
+    float f=clamp(dot(V,N),0.,1.);
+    vec3 L=normalize(vec3(-.44,.74,.66));
+    float d=length(P-origin)-front;
+    float wet=1.-smoothstep(.001,.058,abs(d));
+    vec3 paint=mix(oldTint,tint,1.-smoothstep(-.012,.005,d));
+    float light=dot(N,L);
+    vec3 shadow=mix(vec3(.41,.44,.74),vec3(.995,.997,1.),smoothstep(-.92,.66,light));
+    vec3 col=paint*shadow*(.74+.26*lip);
+    col+=vec3(.09,.14,.19)*(1.-lip);
+    col+=.11*pow(1.-f,3.)*vec3(.42,.8,1.);
+    float shine=max(dot(N,normalize(V+L)),0.);
+    float enamel=smoothstep(.06,.43,length(paint-vec3(1.)));
+    col+=mix(.23,1.,enamel)*(.17*pow(shine,17.)+.24*pow(shine,82.));
+    float fleck=texture2D(chart,geo).b;
+    float sweep=pow(.5+.5*sin(7.*P.x+P.y*5.+time*2.6),3.);
+    col=mix(col,vec3(.87,.84,.98),.13*(1.-enamel)*(1.-light));
+    col+=mix(vec3(-.105,-.082,-.018),vec3(.54,.51,.45),enamel)*fleck*(.45+.55*sweep);
+    col=mix(col,vec3(.98,1.,1.),.21*smoothstep(.95,.99,shine)*enamel);
+    col+=vec3(.12,.16,.16)*smoothstep(.32,.98,light)*pow(1.-f,1.6);
+    col+=vec3(.15,.17,.3)*pow(max(0.,dot(N,normalize(vec3(.34,-1.,.05)))),8.);
+    col=mix(col,vec3(.9,.96,1.),.18*(1.-smoothstep(.02,.18,f)));
+    col+=.09*smoothstep(.7,1.,light)*(1.-smoothstep(.81,.98,lip));
+    col=mix(col,vec3(1.,1.,.95),.72*wet);
+    col+=vec3(.046,.022,.04)*smoothstep(.72,.9,lip)*(1.-smoothstep(.9,1.,lip));
+    gl_FragColor=vec4(col,1.);
+  }`;
+const pieces = outlines.map((loops,index)=>{
+  const tile=mesh(globe,relief(loops),shader({
+    chart:sea.material.uniforms.chart.value,time:0,
+    oldTint:white,tint:white,origin:new V(0,0,1),front:3,pop:0
+  },landVertex,landFragment));
+  tile.userData={index,color:-1,order:-1,start:-10,duration:0};
+  return tile;
+});
+
+// Polished, translucent-looking paint drops. The small beads use the same finish.
+const dropVertex=`
+  varying vec3 n,v;
+  void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    n=normalMatrix*normal;
+    v=-p.xyz;
+    gl_Position=projectionMatrix*p;
+  }`;
+const dropFragment=`
+  uniform vec3 tint;
+  uniform float bead;
+  varying vec3 n,v;
+  void main(){
+    vec3 V=normalize(v),N=normalize(n);
+    vec3 X=normalize(cross(vec3(0.,1.,0.),V)),Y=cross(V,X);
+    vec2 p=vec2(dot(N,X),dot(N,Y));
+    float f=max(0.,dot(N,V));
+    float a=dot(vec3(-.32,.8,.52),N);
+    vec3 dark=tint*tint*vec3(.77,.65,.87)+.06*vec3(.59,.34,.84);
+    vec3 col=mix(dark,tint,smoothstep(-.8,.7,a));
+    col=mix(col,vec3(1.),.24*smoothstep(.45,1.,a));
+    col+=vec3(.35,.25,.24)*pow(max(0.,dot(vec3(.35,-.91,.19),N)),7.);
+    col+=vec3(.11,.11,.23)*smoothstep(.45,.94,-p.x);
+    col+=vec3(.09,.05,.05)*pow(max(0.,dot(N,vec3(.69,.66,.26))),6.);
+    col=mix(col,tint*1.24+.22,.46*pow(1.-f,1.65));
+    col+=vec3(.32,.38,.46)*pow(1.-f,5.);
+    vec2 q=p-vec2(-.36,.51);
+    q=mat2(.85,-.526,.526,.85)*q;
+    float spec=length(q*vec2(1.,1.83));
+    col=mix(col,vec3(1.),.91*(1.-smoothstep(.194,.233+.13*bead,spec)));
+    col+=vec3(.28)*exp(-spec*spec*6.);
+    col=mix(col,vec3(1.),.87*(1.-smoothstep(.047,.076,length(p-vec2(-.075,.698)))));
+    col+=.32*smoothstep(.76,.98,p.y);
+    col+=.57*(1.-smoothstep(.012,.039,length(p-vec2(.58,-.52))));
+    col+=.26*(1.-smoothstep(.002,.035,abs(length(p)-.91)))*smoothstep(.05,.36,p.y);
+    col+=.16*(1.-smoothstep(.01,.052,abs(length(p)-.83)))*smoothstep(.16,.68,-p.y);
+    gl_FragColor=vec4(col,1.);
+  }`;
+const paintGeo=new T.SphereGeometry(1,64,44);
+const paints=palette.map(tint=>mesh(scene,paintGeo,shader({tint,bead:0},dropVertex,dropFragment)));
+
+const flatVertex=`
+  varying vec2 pos;
+  void main(){
+    pos=uv*2.-1.;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`;
+const plane = new T.PlaneGeometry(2,2);
+function shade(){
+  return mesh(scene,plane,shader({strength:1},flatVertex,`
+    varying vec2 pos;
+    uniform float strength;
+    void main(){
+      float f=max(0.,1.-length(pos));
+      gl_FragColor=vec4(.07,.02,.24,strength*f*f*(3.-2.*f));
+    }`,{transparent:true,depthWrite:false}));
+}
+const shadows=paints.map(shade);
+const reflections=palette.map(tint=>mesh(scene,plane,shader({tint},flatVertex,`
+  varying vec2 pos;
+  uniform vec3 tint;
+  void main(){
+    gl_FragColor=vec4(tint,.48*pow(1.-smoothstep(.01,1.,length(pos)),2.));
+  }`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending})));
+const glow=mesh(scene,plane,shader({burst:0},flatVertex,`
+  varying vec2 pos;
+  uniform float burst;
+  void main(){
+    float d=length(pos);
+    vec3 c=mix(vec3(.22,.55,1.),vec3(.96,.43,.8),burst);
+    float falloff=pow(1.-smoothstep(.28,.985,d),3.);
+    gl_FragColor=vec4(c,falloff*(.86+burst));
+  }`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+glow.position.z=-1.16;
+glow.scale.setScalar(2.24);
+glow.renderOrder=-4;
+const halo=mesh(scene,plane,shader({tint:palette[0]},flatVertex,`
+  uniform vec3 tint;
+  varying vec2 pos;
+  void main(){
+    float d=length(pos);
+    float rim=1.-smoothstep(.009,.027,abs(d-.698));
+    gl_FragColor=vec4(mix(tint,vec3(1.),rim),.91*rim+.59*(1.-smoothstep(.4,1.,d)));
+  }`,{transparent:true,depthWrite:false}));
+
+// A quiet, speckled sky behind the toy.
+const stars=new T.BufferGeometry();
+{
+  const xyz=[], phases=[];
+  for(let j=0;j<510;j++) {
+    const x=(random()-.5)*10, y=(random()-.5)*6;
+    const radius=.003+.008*random()**3+(j<42 ? .035 : 0);
+    const ph=random()*TAU;
+    for(let k=0;k<8;k++){
+      xyz.push(x,y,0);
+      for(let i=k;i<=k+1;i++){
+        const r=radius*(i%2 ? (j<42 ? .29 : .95) : 1);
+        xyz.push(x+r*Math.cos(i*PI/4)*.86,y+r*Math.sin(i*PI/4),0);
+      }
+      phases.push(ph,ph,ph);
+    }
+  }
+  stars.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  stars.setAttribute('phase',new T.Float32BufferAttribute(phases,1));
+}
+const sky=mesh(scene,stars,shader({time:0},`
+  attribute float phase; varying float brightness;
+  uniform float time;
+  void main(){
+    brightness=.49+.26*sin(time*1.75+phase);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`,`
+  varying float brightness;
+  void main(){gl_FragColor=vec4(1.,.93,1.,brightness);}
+`,{transparent:true,depthWrite:false}));
+sky.position.z=-2.5;
+sky.renderOrder=-3;
+
+let width,height,worldH,center,radius,stepSize;
+let selected=0;
+const lifts=paints.map((p,i)=>i===selected?1:0);
+const paintZ=1.66;
+function onScreen(x,y,z) {
+  const scale=(1-z/camera.position.z)*worldH/height;
+  return new V((x-width*.5)*scale,(center-y)*scale,z);
+}
+function resize(){
+  width=canvas.clientWidth; height=canvas.clientHeight;
+  center=height*.398;
+  worldH=Math.max(3.21,3.48*height/width);
+  radius=height/worldH;
+  camera.aspect=width/height;
+  camera.fov=Math.atan(worldH/(camera.position.z*2))*2/deg;
+  camera.setViewOffset(width,height,0,height*.5-center,width,height);
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(2800000/(width*height))));
+  renderer.setSize(width,height,false);
+  stepSize=Math.min(height*.162,width*.145);
+}
+function arrange(t,dt){
+  const z=paintZ, unit=worldH/height, r=stepSize*.36;
+  paints.forEach((ball,i)=>{
+    const on=selected===i;
+    const u=lifts[i]=lerp(lifts[i],+on,1-Math.exp(-dt*13));
+    const x=width*.5+(i-2.5)*stepSize;
+    const y=height*.896-u*(height*.043+Math.sin(t*2.8)*height*.005);
+    const size=r*(1+.08*u);
+    ball.position.copy(onScreen(x,y,z));
+    ball.scale.setScalar(size*unit*(1-z/camera.position.z));
+    const shine=reflections[i];
+    shine.position.copy(onScreen(x,height*.896+r*.95,-.06));
+    shine.scale.set(r*unit*1.96,r*unit*.92,1);
+    const shadow=shadows[i];
+    shadow.position.copy(onScreen(x,height*.896+r*.92,0));
+    shadow.scale.set(r*unit*1.33,r*unit*.29,1);
+    shadow.material.uniforms.strength.value=.71-.43*u;
+    if(on) {
+      halo.position.copy(onScreen(x,y,z-.22));
+      halo.scale.setScalar(size*unit*(1-(z-.22)/camera.position.z)*1.66);
+      halo.material.uniforms.tint.value=palette[i];
+    }
+  });
+}
+resize();
+window.addEventListener('resize',resize);
+
+// Each band owns four permanent triplets in first-paint order.
+const beadGeo=new T.SphereGeometry(1,28,20);
+const filled=[];
+const tracks=[];
+const beads=[];
+const flight=.78, gap=.082, beadRadius=.049;
+const opening=.58, fanTime=1.14, lapTime=8.5;
+let lastPaint=null, finale=Infinity, yaw=12*deg, pitch=16*deg;
+
+const arcSteps=192;
+for(let i=0;i<3;i++) {
+  const geo=new T.BufferGeometry();
+  const positions=new T.BufferAttribute(new Float32Array((arcSteps+1)*6),3);
+  const coords=[],indices=[];
+  for(let j=0;j<=arcSteps;j++) {
+    const k=2*j;
+    if(j>0) indices.push(k-2,k-1,k,k,k-1,k+1);
+    coords.push(0,0,1,0);
+  }
+  geo.setAttribute('position',positions.setUsage(T.DynamicDrawUsage));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+  geo.setIndex(indices);
+  const band=mesh(scene,geo,shader({flash:0},flatVertex,`
+    varying vec2 pos;
+    uniform float flash;
+    void main(){
+      float d=abs(pos.x);
+      vec3 c=mix(vec3(1.,.57,.34),vec3(1.,.97,.78),1.-smoothstep(.01,.22,d));
+      float alpha=.32*pow(1.-d,2.)+.73*(1.-smoothstep(.14,.34,d));
+      gl_FragColor=vec4(c+.28*flash,alpha+flash*.25*(1.-d));
+    }`,{side:T.DoubleSide,transparent:true,depthWrite:false}));
+  band.frustumCulled=false;
+  tracks.push({band,positions,closed:Infinity,rotation:0,dir:i%2===0?-1:1});
+}
+function addTriplet(tile,point,start){
+  const state=tile.userData;
+  const order=state.order=filled.length;
+  filled.push(tile);
+  for(let j=0;j<3;j++) {
+    const ball=mesh(scene,beadGeo,shader({tint:palette[state.color],bead:1},dropVertex,dropFragment));
+    ball.visible=false;
+    beads.push({ball,point,start:start+gap*j,tile});
+  }
+  if(filled.length%4===0){
+    const close=start+2*gap+flight;
+    tracks[Math.floor(order/4)].closed=close;
+    if(filled.length===12) finale=close;
+  }
+}
+
+function paint(hit,t){
+  const tile=hit.object, state=tile.userData;
+  const u=tile.material.uniforms;
+  const touch=globe.worldToLocal(hit.point.clone()).normalize();
+  u.oldTint.value=state.color<0 ? white : palette[state.color];
+  u.tint.value=palette[selected];
+  u.origin.value.copy(touch);
+  const box=tile.geometry.boundingSphere;
+  const reach=Math.min(2.08,touch.distanceTo(box.center)+box.radius);
+  state.duration=.22+.13*reach;
+  state.speed=(reach+.08)/state.duration;
+  state.color=selected;
+  state.start=t;
+  state.point=hit.point;
+  lastPaint=state;
+  if(state.order<0) addTriplet(tile,hit.point,t+state.duration*.68);
+}
+
+const trackPoint=new V(), tangent=new V(), middle=new V();
+let two=0,three=0;
+function orbit(i,a,bloom,out){
+  // Fan the three loops apart around the finished globe.
+  const phi=lerp((i===0 ? .105 : i===1 ? -.09 : 0),(1-i)*PI/3,bloom);
+  const c=Math.cos(phi),s=Math.sin(phi);
+  const x=Math.cos(a), y=Math.sin(a)*lerp(1,.65,bloom);
+  const rx=lerp(1.40+i*.183,1.78,bloom);
+  const ry=lerp(1.123-.061*two-.089*three+i*.119,1.205,bloom);
+  const z=lerp((i-1)*.016-.055*y,-.72*y,bloom);
+  return out.set((x*c-y*s)*rx,(x*s+y*c)*ry,z);
+}
+function bands(t,bloom) {
+  for(let i=0;i<3;i++) {
+    const {band,positions,closed,dir}=tracks[i], elapsed=t-closed;
+    const first=12*i, count=clamp(beads.length-first,0,12);
+    if(!count) { band.visible=false; continue; }
+    const speed=.34-i*.045;
+    tracks[i].rotation=dir*Math.max(0,elapsed)*speed;
+    let end=0;
+    for(let j=0;j<count;j++){
+      const b=beads[first+j], age=t-b.start;
+      end=Math.max(end,j*ease((age-flight+.22)/.22));
+    }
+    if(elapsed>0) end+=ease(elapsed/.24);
+    band.visible=end>0;
+    band.material.uniforms.flash.value=elapsed<0?0:1-ease(elapsed/.85);
+    const len=Math.ceil(arcSteps*end/12);
+    band.geometry.setDrawRange(0,len*6);
+    for(let j=0;j<=len;j++){
+      const a=slot(i,Math.min(end,12*j/arcSteps));
+      orbit(i,a,bloom,middle);
+      orbit(i,a+.002,bloom,tangent).sub(middle).normalize();
+      const r=.021+(elapsed<0?0:.007*(1-ease(elapsed/.85)));
+      positions.setXYZ(j*2,middle.x+tangent.y*r,middle.y-tangent.x*r,middle.z);
+      positions.setXYZ(j*2+1,middle.x-tangent.y*r,middle.y+tangent.x*r,middle.z);
+    }
+    positions.needsUpdate=true;
+  }
+}
+function slot(i,j){
+  const {rotation,dir}=tracks[i];
+  return [PI*7/6,-PI/6,PI*1.23][i]+rotation+dir*j*TAU/12;
+}
+function jewels(t,bloom){
+  for(let k=0;k<beads.length;k++) {
+    const {ball,start,point,tile}=beads[k], age=t-start;
+    ball.visible=age>=0;
+    if(!ball.visible) continue;
+    const i=Math.floor(k/12), j=k%3;
+    const a=slot(i,k%12);
+    orbit(i,a,bloom,trackPoint);
+    const s=clamp(age/flight);
+    if(s<1) {
+      const h=Math.sin(PI*s);
+      ball.position.lerpVectors(point,trackPoint,ease(s));
+      ball.position.x+=h*(j-1)*.31;
+      ball.position.y+=h*(.34-.15*Math.abs(j-1));
+      ball.position.z+=h*1.26;
+    } else ball.position.copy(trackPoint);
+    const state=tile.userData;
+    const dye=ease((t-state.start-j*.043)/.2);
+    const m=ball.material.uniforms.tint;
+    if(m.value===palette[state.color] || dye>=1) m.value=palette[state.color];
+    else m.value=tile.material.uniforms.oldTint.value.clone().lerp(palette[state.color],dye);
+    const arrival=Math.sin(PI*clamp((age-flight)/.25));
+    const pulse=Math.sin(PI*dye);
+    ball.scale.setScalar(beadRadius*ease(s*6)*(1+.32*arrival+.45*pulse+.28*Math.sin(PI*s)));
+  }
+}
+
+function animate(t){
+  for(const tile of filled){
+    const state=tile.userData,u=tile.material.uniforms;
+    u.time.value=t;
+    const age=t-state.start;
+    u.front.value=age>=state.duration ? 3 : .035+Math.max(0,age)*state.speed;
+    const p=clamp((age-state.duration*.59)/.46);
+    u.pop.value=.087*Math.sin(PI*p)*Math.pow(1-p,.69);
+  }
+  const age=t-finale;
+  const bloom=ease((age-opening)/fanTime);
+  glow.material.uniforms.burst.value=bloom*(.62-.36*ease((age-3)/6));
+  const spin=TAU*ease((age-opening-fanTime)/lapTime);
+  two=filled.length>4?ease((t-beads[12].start)/.8):0;
+  three=filled.length>8?ease((t-beads[24].start)/.8):0;
+  const first=filled.length>0?ease((t-beads[0].start)/.8):0;
+  globe.scale.setScalar(1.031-.031*first-.068*two-.08*three-.063*bloom);
+  globe.rotation.set(pitch,yaw+spin,0);
+  bands(t,bloom);
+  jewels(t,bloom);
+}
+
+// Four-point reflections, cut from a single small mesh.
+const sparkGeometry=new T.BufferGeometry();
+{
+  const g=[0,0,0],ix=[];
+  for(let i=0;i<4;i++){
+    const a=i*PI*.5;
+    for(let j=0;j<6;j++){
+      const t=j/6,x=(1-t)**3,y=t**3;
+      g.push(Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y,0);
+      const k=i*6+j+1;
+      ix.push(0,k,k%24+1);
+    }
+  }
+  sparkGeometry.setAttribute('position',new T.Float32BufferAttribute(g,3));
+  sparkGeometry.setIndex(ix);
+}
+const sparkleMat=new T.MeshBasicMaterial({color:0xfff9d6});
+const sparkles=Array.from({length:36},()=>mesh(scene,sparkGeometry,sparkleMat));
+function glints(t){
+  const ball=paints[selected];
+  for(let i=0;i<2;i++) {
+    const m=sparkles[i], s=ball.scale.x;
+    const a=i===0 ? .69 : 1.08;
+    m.position.copy(ball.position);
+    m.position.x+=Math.cos(a)*s*1.28;
+    m.position.y+=Math.sin(a)*s*1.28;
+    m.position.z+=.01;
+    m.rotation.z=Math.sin(t*2)*.16;
+    const b=.73+.27*Math.sin(t*4+i*PI);
+    m.scale.setScalar((i===0 ? .33 : .19)*s*b);
+  }
+  const age=t-finale;
+  const active=lastPaint;
+  const start=active ? t-active.start : -1;
+  for(let i=2;i<sparkles.length;i++){
+    const m=sparkles[i];
+    m.visible=false;
+    if(age>=opening && age<10){
+      // A spreading ring of glints followed by slower, scattered flashes.
+      const p=clamp((age-opening-(i%6)*.064)/1.46);
+      const a=i*2.4-.15*age;
+      const r=.78+.96*(1-(1-p)**3);
+      const scale=p<1?Math.sin(PI*p):.55*ease(age-1.6)*ease((10-age)/1.7)*Math.max(0,Math.sin(i*3.7+3*age))**6;
+      m.position.set(r*Math.cos(a),.69*r*Math.sin(a),.015);
+      m.scale.setScalar((.034+.054*(i%5)/4)*scale);
+      m.rotation.z=a+p;
+      m.visible=scale>.015;
+    } else if(active && i<11 && start>.19 && start<1.02){
+      const p=clamp((start-.19-(i%3)*.069)/.59);
+      const r=.069+.24*Math.sqrt(p);
+      const a=i*TAU/9+.42;
+      m.position.copy(active.point);
+      m.position.x+=r*Math.cos(a);
+      m.position.y+=r*Math.sin(a);
+      m.position.z+=.16;
+      m.scale.setScalar(.049*Math.sin(p*PI));
+      m.rotation.z=p*.55;
+      m.visible=p>0 && p<1;
+    }
+  }
+}
+
+// A finger may start anywhere on the globe. Only a short motion counts as paint.
+const ray=new T.Raycaster();
+let pointer=null;
+function pick(x,y) {
+  ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},camera);
+  return ray.intersectObjects(surfaces,false)[0];
+}
+const surfaces=[...pieces,sea];
+canvas.addEventListener('pointerdown',e=>{
+  if(pointer || e.button!==0) return;
+  const x=e.clientX,y=e.clientY;
+  const paint=paints.findIndex(ball=>{
+    const p=ball.position.clone().project(camera);
+    return Math.hypot(x-(p.x+1)*width/2,y-(1-p.y)*height/2)<stepSize*.49;
+  });
+  if(paint<0 && Math.hypot(x-width/2,y-center)>radius*1.19) return;
+  canvas.setPointerCapture(e.pointerId);
+  pointer={id:e.pointerId,x,y,paint,yaw,pitch,moved:false};
+});
+function drag(e) {
+  if(!pointer || pointer.id!==e.pointerId) return;
+  const dx=e.clientX-pointer.x, dy=e.clientY-pointer.y;
+  if(Math.hypot(dx,dy)>Math.max(10,.019*height)) pointer.moved=true;
+  if(pointer.paint<0 && pointer.moved){
+    yaw=pointer.yaw+dx*1.28/radius;
+    pitch=clamp(pointer.pitch+dy*1.18/radius,-1.42,1.42);
+  }
+}
+canvas.addEventListener('pointermove',drag);
+canvas.addEventListener('pointerup',e=>{
+  if(!pointer || pointer.id!==e.pointerId) return;
+  drag(e);
+  if(!pointer.moved){
+    if(pointer.paint>=0) selected=pointer.paint;
+    else {
+      const hit=pick(e.clientX,e.clientY);
+      if(hit && hit.object!==sea) paint(hit,performance.now()/1000);
+    }
+  }
+  pointer=null;
+});
+function release(e){
+  if(pointer?.id===e.pointerId) pointer=null;
+}
+canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('lostpointercapture',release);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+function draw(t,dt){
+  animate(t);
+  sea.material.uniforms.time.value=sky.material.uniforms.time.value=t;
+  arrange(t,dt);
+  glints(t);
+  renderer.render(scene,camera);
+}
+let last=performance.now()/1000;
+function frame() {
+  const now=performance.now()/1000;
+  draw(now,Math.max(0,now-last));
+  last=now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
