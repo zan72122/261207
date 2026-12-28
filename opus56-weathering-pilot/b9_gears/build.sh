@@ -18,7 +18,7 @@ echo "== コンパイル"
 cmake -G Ninja -S . -B build >/dev/null; ninja -C build | tail -1
 for l in zones data; do ln -sfn "$H/cache/b9/$l" work/run/$l; done; ln -sfn "$H/build" work/run/build
 echo "== 形状の一致・焼き込み・書き出し（$RES²）"
-(cd work/run && ./build/pilot --res "$RES" --check ../../data/geometry_check.txt --save-sets cache/sets_$RES.bin --tex ../tex --viewer ../viewer) | tee work/bake.log | grep -E "^set|pieces|geometry|written|viewer" || true
+(cd work/run && ./build/pilot --res "$RES" --check ../../data/geometry_check.txt --save-sets ../../cache/sets_$RES.bin --tex ../tex --viewer ../viewer) | tee work/bake.log | grep -E "^set|pieces|geometry|written|viewer" || true
 if [ "${1:-}" = shots ]; then scripts/shots.sh "$RES"; fi
 echo "== dist/"
 NODE_PATH=third_party/node_modules third_party/esbuild viewer/main.js --bundle --minify --legal-comments=eof --format=iife --outfile=dist/viewer.js --log-level=warning

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B9 歯車群 — 静止画の比較</title>
+<style>
+:root{--ink:oklch(.93 .018 82);--dim:oklch(.77 .030 80);--bg:oklch(.20 .035 285);--pane:oklch(.26 .040 285);--line:oklch(.42 .045 285);--on:oklch(.80 .115 74);--onink:oklch(.22 .045 60)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 72px}h1{font-size:24px;line-height:1.4;margin:0 0 6px;text-wrap:balance}h2{font-size:18px;margin:44px 0 6px}p{margin:0 0 14px;max-width:44em}a{color:var(--on)}
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:var(--pane);touch-action:pan-y;user-select:none;-webkit-user-select:none}.cmp img{display:block;width:100%;height:auto;pointer-events:none}.cmp .b{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp i{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:var(--ink)}.cmp i::after{content:"◂ ▸";position:absolute;top:50%;left:-20px;width:42px;height:42px;margin-top:-21px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-style:normal;background:var(--ink);color:var(--onink)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.cmp:focus-within{outline:2px solid var(--on);outline-offset:3px}.cmp span{position:absolute;top:10px;padding:2px 10px;border-radius:4px;background:oklch(.23 .040 285 / .85);font-size:13px;font-weight:600}.cmp .l{left:10px}.cmp .r{right:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:6px}figcaption{font-size:13.5px;color:var(--dim);margin-top:5px;line-height:1.6}figcaption b{color:var(--ink)}
+</style></head><body><main>
+<h1>B9「時計仕掛けの庭園」歯車群 — ウェザリング前後の静止画</h1>
+<p>B9の原版と同じレンダラー、同じカメラ、同じ光で描きました。形状も同じデータです。線をつかんで左右に動かしてください。<a href="index.html">3Dビューワーを開く</a></p>
+<h2 style="margin-top:28px">前後の比較</h2>
+<h2>正面</h2><p>遠目では真鍮の色むらと歯の谷の汚れが効き、のっぺりした金色ではなくなります。</p><div class="cmp"><img src="shots/after_01_front.webp" width="1000" height="700" alt="正面 After"><div class="b"><img src="shots/before_01_front.webp" width="1000" height="700" alt="正面 Before"></div><i></i><span class="l">Before</span><span class="r">After</span><input type="range" min="0" max="100" value="50" step="0.2" aria-label="正面：境目の位置"></div>
+<h2>最も弱い角度：裏側</h2><p>日陰で、面が広く、部品の情報が少ない側です。Beforeの単調さがいちばん目立ちます。</p><div class="cmp"><img src="shots/after_06_weakest_rear.webp" width="1000" height="700" alt="最も弱い角度：裏側 After"><div class="b"><img src="shots/before_06_weakest_rear.webp" width="1000" height="700" alt="最も弱い角度：裏側 Before"></div><i></i><span class="l">Before</span><span class="r">After</span><input type="range" min="0" max="100" value="50" step="0.2" aria-label="最も弱い角度：裏側：境目の位置"></div>
+
+</main><script>document.querySelectorAll('.cmp input').forEach(r=>{const f=()=>r.parentElement.style.setProperty('--x',r.value+'%');r.addEventListener('input',f);f();});</script></body></html>
