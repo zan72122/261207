@@ -26,5 +26,6 @@ foreach(z 1 2 3 4 5 6)
   target_link_libraries(z${z} pilot)
 endforeach()
 add_library(layers MODULE src/layers.cpp)
+target_link_options(layers PRIVATE -Wl,-Bsymbolic) # 本体の同名関数に吸われないようにする
 target_include_directories(layers PRIVATE "${B9}/src" src)
 target_link_libraries(layers pilot)
