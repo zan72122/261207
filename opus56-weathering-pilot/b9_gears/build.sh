@@ -13,7 +13,11 @@ if [ ! -e third_party/oidn/lib/libOpenImageDenoise.so ]; then curl -fsSL -o thir
 if [ ! -x third_party/esbuild ]; then T=$(mktemp -d); (cd "$T"; npm pack three@0.188.0 @esbuild/linux-x64@0.25.0 --silent >/dev/null; mkdir t e; tar xzf three-*.tgz -C t; tar xzf esbuild-*.tgz -C e); mkdir -p third_party/node_modules; rm -rf third_party/node_modules/three; cp -r "$T/t/package" third_party/node_modules/three; cp "$T/e/package/bin/esbuild" third_party/esbuild; rm -rf "$T"; fi
 python3 -c "import numpy,PIL.features as f;assert f.check('avif')" 2>/dev/null || pip install -q numpy 'pillow>=11.3'
 echo "== B9 の取り出し（$REV。原版は読むだけ）"
-if [ ! -e cache/b9/src/main.cpp ]; then git cat-file -e "$REV" 2>/dev/null || git fetch -q origin claude/kind-ride-fl794g; mkdir -p cache/b9; git -C "$(git rev-parse --show-toplevel)" archive "$REV" "$SRC" | tar x -C cache/b9 --strip-components=2; fi
+if [ ! -e cache/b9/src/main.cpp ]; then
+  mkdir -p cache/b9; G="$(git rev-parse --show-toplevel)"
+  if ! git -C "$G" cat-file -e "$REV:$SRC" 2>/dev/null; then  # 手元に無ければ、別フォルダへ必要な分だけ取る（作業中のリポジトリには触れない）
+    [ -d cache/b9repo ] || git clone -q --filter=blob:none --no-checkout --single-branch --branch claude/kind-ride-fl794g "$(git remote get-url origin)" cache/b9repo; G=$H/cache/b9repo; fi
+  git -C "$G" archive "$REV" "$SRC" | tar x -C cache/b9 --strip-components=2; fi
 echo "== コンパイル"
 cmake -G Ninja -S . -B build >/dev/null; ninja -C build | tail -1
 for l in zones data; do ln -sfn "$H/cache/b9/$l" work/run/$l; done; ln -sfn "$H/build" work/run/build
