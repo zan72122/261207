@@ -12,7 +12,7 @@ void selectPieces(Pilot&K){World&W=K.W;Scene&S=W.S;Mech&M=W.M;
   grp("static",-1);int gB=grp("barrel",M.G[gTrunk.barrelGear].shaft);
   auto gearId=[&](const std::string&n){for(auto&g:M.G)if(g.name==n)return g.id;printf("gear not found: %s\n",n.c_str());exit(1);};
   std::map<int,int> sg;sg[M.G[gTrunk.barrelGear].shaft]=gB;auto groupOf=[&](int shaft){auto i=sg.find(shaft);if(i!=sg.end())return i->second;return sg[shaft]=grp(M.S[shaft].name.c_str(),shaft);};
-  K.T.resize(4);K.T[0].name="wheel";K.T[3].name="shafts";K.T[1].name="drive";K.T[2].name="governor";
+  K.T.resize(5);K.T[4].name="focus";/* 近くで見る段付きの軸まわりと塗装した軸受 */K.T[0].name="wheel";K.T[3].name="shafts";K.T[1].name="drive";K.T[2].name="governor";
   auto add=[&](const std::string&nm,int inst,int slot,std::shared_ptr<Geo> g,const Xf&X,vec4 ia,int set,int group,float sc,float dens,float secR=0,std::shared_ptr<Geo> orig=nullptr){int c=clsOf(S.mats[g->mat].name);if(c<0)return;Piece p;p.name=nm;p.geo=g;p.src=orig?orig:g;p.hash0=geoHash(*p.src);p.inst=inst;p.slot=slot;p.X=X;p.inv=xfInv(X);p.S=vec3(length(X.c0),length(X.c1),length(X.c2));p.Xc[0]=X.c0/p.S.x;p.Xc[1]=X.c1/p.S.y;p.Xc[2]=X.c2/p.S.z;p.ia=ia;p.origMat=g->mat;p.cls=(Cls)c;p.set=set;p.group=group;p.sc=sc;p.dens=dens;p.sectorR=secR;K.P.push_back(std::move(p));};
   // 実体（歯車・軸・一点物）は形を複製して専用の材質を与える（B9 は同じ形の歯車を共有しているため。頂点と三角形は同一の写し）
   auto addInst=[&](const std::string&nm,int i,int set,int group,float sc,float dens,float secR=0){auto&I=S.insts[i];auto src=S.objs[I.obj].g;std::vector<std::shared_ptr<Geo>> g;for(auto&q:src)g.push_back(std::make_shared<Geo>(*q));int o=S.object(g);S.insts[i].obj=o;for(size_t k=0;k<g.size();k++)if(g[k]->type==0){/* 部品の中の細かい材（ねじ・鋲）は、ひとかたまりの大きさに合わせて摩耗の幅を細くする */float s2=sc;if(set==0&&nm.rfind("spring.barrel",0)==0){auto&n=S.mats[g[k]->mat].name;if(n.rfind("gear_1",0)==0||n.rfind("gold",0)==0)s2=sc*.32f;}add(nm,i,k,g[k],S.insts[i].x,S.insts[i].a,set,group,s2,dens,secR,src[k]);}};
@@ -22,7 +22,7 @@ void selectPieces(Pilot&K){World&W=K.W;Scene&S=W.S;Mech&M=W.M;
   wantGear("mainspring.barrel-wheel",0,1.f,1.f,1.6f);
   // 軸線上の一点物：香箱（回る）・ハブ輪・角穴車・真・巻き鍵
   vec3 C(SPRING_X,SPRING_Y,SPRING_Z);int nth=0;for(size_t i=0;i<S.insts.size();i++){auto&I=S.insts[i];if(!near3(I.x.t,C,.02f))continue;auto&g=S.objs[I.obj].g;if(g.empty()||g[0]->type!=0)continue;bool skip=false,arb=false;vec3 lo(INF),hi(-INF);for(auto&q:g){if(q->type!=0){skip=true;break;}const std::string&m=S.mats[q->mat].name;if(m.rfind("z2.",0)==0||m.rfind("spring",0)==0)skip=true;arb|=q->mesh.P.size()==2190;vec3 a,b;box(*q,I.x,a,b);lo=vmin(lo,a);hi=vmax(hi,b);}if(skip)continue;float w=hi.x-lo.x;if(getenv("LISTP"))printf("AX %zu geos %zu w %.3f y1 %.2f arb %d\n",i,g.size(),w,hi.y,arb);
-    if(w>9)addInst("spring.barrel",i,0,gB,.8f,1.f,1.6f);else if(std::fabs(w-2.12f)<.05f)addInst("spring.barrel-hub",i,0,gB,.5f,1.6f);else if(g.size()==2&&w<.6f&&hi.y>8)addInst("spring.outer-hook",i,0,gB,.4f,1.f);else if(arb)addInst("spring.arbor",i,1,0,.4f,.8f);else if(std::fabs(w-2.537f)<.05f)addInst("spring.ratchet",i,1,0,.5f,2.2f);else if(g.size()==3)addInst("spring.winding-key",i,1,0,.5f,1.7f);nth++;}
+    if(w>9)addInst("spring.barrel",i,0,gB,.8f,1.f,1.6f);else if(std::fabs(w-2.12f)<.05f)addInst("spring.barrel-hub",i,0,gB,.5f,1.6f);else if(g.size()==2&&w<.6f&&hi.y>8)addInst("spring.outer-hook",i,0,gB,.4f,1.f);else if(arb)addInst("spring.arbor",i,4,0,.4f,1.f);else if(std::fabs(w-2.537f)<.05f)addInst("spring.ratchet",i,4,0,.5f,1.f);else if(g.size()==3)addInst("spring.winding-key",i,1,0,.5f,1.7f);nth++;}
   wantGear("trunk.first-pinion",1,1.f,1.25f,1.3f);wantGear("trunk.parterre-bevel.a",1,.6f,1.5f,0);wantGear("trunk.parterre-bevel.b",1,.6f,1.5f,0);
   int s1=M.G[gTrunk.p1].shaft,v1=M.G[gearId("trunk.parterre-bevel.b")].shaft;wantShaft(s1,3,.5f,1.f);wantShaft(v1,3,.5f,1.f);
   for(auto n:{"spring.governor.wheel.1","spring.governor.pinion.1","spring.governor.wheel.2","spring.governor.pinion.2"})wantGear(n,2,.35f,1.f,0);
@@ -36,7 +36,7 @@ void selectPieces(Pilot&K){World&W=K.W;Scene&S=W.S;Mech&M=W.M;
     if(in(-22.6f,-13.6f,2.6f,6.6f,-28.f,-27.f)&&m.x>-22){add("spring.arm-and-pawl",-1,0,g,Xf(),vec4(),1,0,.55f,d.x>3?1.5f:1.7f);}
     else if(in(-16.f,-13.f,3.5f,5.9f,-31.4f,-29.5f))add("spring.rear-bearing",-1,0,g,Xf(),vec4(),1,0,c==BLUED?.2f:.5f,1.2f);
     else if(in(-9.f,-7.f,2.6f,7.6f,-31.f,-28.f))add("spring.release-latch",-1,0,g,Xf(),vec4(),1,0,.45f,1.3f);
-    else if(c==PAINTED&&std::fabs(m.x+7.88f)<.05f&&in(-9,-6.5f,-1.f,1.f,-34.5f,-26.5f))add("spring.bearing",-1,0,g,Xf(),vec4(),2,0,.55f,1.f);
+    else if(c==PAINTED&&std::fabs(m.x+7.88f)<.05f&&in(-9,-6.5f,-1.f,1.f,-34.5f,-26.5f))add("spring.bearing",-1,0,g,Xf(),vec4(),4,0,.55f,1.15f);
     else if(c==PAINTED&&g->mesh.F.size()==140&&d.x>.42f&&in(-14.6f,-7.2f,-1.f,1.f,-60.f,-35.f))add("bridge.bearing",-1,0,g,Xf(),vec4(),2,0,.45f,.8f);
     else if(c==GILT&&g->mesh.F.size()==400&&in(-14.6f,-7.2f,0.f,1.f,-60.f,-35.f))add("bridge.oil-cup",-1,0,g,Xf(),vec4(),2,0,.25f,.8f);
     else if(c==BRASS&&in(-9.5f,-6.4f,-1.6f,1.7f,-27.5f,-24.f))add("spring.yoke",-1,0,g,Xf(),vec4(),1,0,.45f,1.7f);

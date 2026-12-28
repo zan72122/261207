@@ -68,7 +68,7 @@ void composeTexel(const TexIn&t,TexOut&o,unsigned Lm){
   // ---- (c) 上向き面の埃：空が見える所に薄くかぶり、隅と遮られた所に厚く寄る。角・噛み合い面・触る所では落ちる
   if(Lm&L_DUST){float up=sm(.18f,.90f,t.nw.y)*sm(.05f,.36f,t.up);float mv=p.group==0?1.f:.85f;if(reg==5&&p.group)mv=shaft?.55f:.40f;float nook=1-sm(0,.075f*sc,t.cave),shel=sm(.10f,.55f,1-aoL);float wipe=face?noise(vec3(std::atan2(t.po.z,t.po.x)*1.7f,r/sc*7.f,sd.z)):noise(vec3(s2.x/sc*.8f,s2.y/sc*5.f,sd.z));
     float f=up*(.22f+.66f*nook+.38f*shel+.10f*n0+.13f*n1+.10f*n2+.10f*n3+.13f*wipe)*mv;f*=(1-.9f*pol)*(1-.80f*sm(.016f*sc,.002f*sc,t.edge))*(1-.6f*sat(oil));float veil=.09f*sm(-.35f,.6f,t.nw.y+.3f*n1)*sm(.1f,.5f,t.up)*mv;
-    float k=sat(.92f*(1-std::exp(-1.05f*sqr(std::max(0.f,f))*2.4f))+veil);vec3 du=mix(oklch(.655f,.034f,74),oklch(.765f,.030f,90),sat(.45f+.5f*n2+.5f*n3+.3f*(1-nook)));base=mix(base,du,k);metal*=1-sm(0,.75f,k);rough=mix(rough,.92f,sat(k*1.5f));h+=.0016f*sc*sm(.35f,.9f,k)*(.7f+.5f*n3);crust=std::max(crust,sm(.08f,.55f,k));o.m[2]=k;}
+    float k=sat(.92f*(1-std::exp(-1.05f*sqr(std::max(0.f,f))*2.4f))+veil);vec3 du=mix(oklch(.655f,.034f,74),oklch(.765f,.030f,90),sat(.45f+.5f*n2+.5f*n3+.3f*(1-nook)));base=mix(base,du,k);metal*=1-sm(0,.75f,k);rough=mix(rough,.92f,sat(k*1.5f));h+=.0006f*sc*sm(.25f,.95f,k)*(.7f+.4f*n3);crust=std::max(crust,.34f*sm(.08f,.70f,k));/* 埃は粉：下の面の凹凸を隠すだけで、岩のようには盛り上げない */o.m[2]=k;}
   // 仕上げ：純白・純黒・無彩色にしない（OKLCH で L と C を枠に収める）
   {vec3 l=lin2oklab(vmax(base,vec3(1e-5f)));float C=std::sqrt(l.y*l.y+l.z*l.z),H=C>1e-5f?std::atan2(l.z,l.y)*180/PI:285.f;base=oklch(clampf(l.x,.17f,.945f),std::max(C,.014f),H);}
   o.base=base;o.rough=clampf(rough,.10f,.96f);o.metal=sat(metal);o.h=h;o.crust=crust;}

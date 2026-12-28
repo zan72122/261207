@@ -9,12 +9,13 @@ def lab(a):
     c = a.astype(np.float32) / 255; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
     l = np.cbrt(c @ np.array([.4122214708, .5363325363, .0514459929], np.float32)); m = np.cbrt(c @ np.array([.2119034982, .6806995451, .1073969566], np.float32)); s = np.cbrt(c @ np.array([.0883024619, .2817188376, .6299787005], np.float32))
     return np.stack([.2104542553*l+.7936177850*m-.0040720468*s, 1.9779984951*l-2.4285922050*m+.4505937099*s, .0259040371*l+.7827717662*m-.8086757660*s], -1)
-def audit(p, step=1):
-    a = np.asarray(Image.open(p).convert('RGB'))[::step, ::step].reshape(-1, 3); q = lab(a); C = np.hypot(q[:, 1], q[:, 2])
-    return dict(pixels=len(a), white=int((a.min(1) >= 255).sum()), black=int((a.max(1) <= 0).sum()), exact_gray=int(((a[:, 0] == a[:, 1]) & (a[:, 1] == a[:, 2])).sum()), Lmin=round(float(q[:, 0].min()), 3), Lmax=round(float(q[:, 0].max()), 3), Cmin=round(float(C.min()), 4), C_p01=round(float(np.percentile(C, .1)), 4))
+def audit(p, _=1):
+    a = np.asarray(Image.open(p).convert('RGB')).reshape(-1, 3); w = int((a.min(1) >= 255).sum()); b = int((a.max(1) <= 0).sum()); g = int(((a[:, 0] == a[:, 1]) & (a[:, 1] == a[:, 2])).sum()); n = len(a)  # 純白・純黒・無彩色は全画素で数える
+    a = a[::7]; q = lab(a); C = np.hypot(q[:, 1], q[:, 2])  # 明度と彩度の範囲は 1/7 の抽出
+    return dict(pixels=n, white=w, black=b, exact_gray=g, Lmin=round(float(q[:, 0].min()), 3), Lmax=round(float(q[:, 0].max()), 3), Cmin=round(float(C.min()), 4), C_p01=round(float(np.percentile(C, .1)), 4))
 R = {}
-for p in sorted(glob.glob(f'{H}/work/tex/*_after_albedo.png')): R['texture ' + os.path.basename(p)] = audit(p, 4)
-for p in sorted(glob.glob(f'{H}/shots/*.png')): R['shot ' + os.path.basename(p)] = audit(p, 2)
+for p in sorted(glob.glob(f'{H}/work/tex/*_after_albedo.png')): R['texture ' + os.path.basename(p)] = audit(p, 1)
+for p in sorted(glob.glob(f'{H}/shots/*.png')): R['shot ' + os.path.basename(p)] = audit(p, 1)
 D = {}
 for b in sorted(glob.glob(f'{H}/shots/before_*.png')):
     a = b.replace('before_', 'after_')

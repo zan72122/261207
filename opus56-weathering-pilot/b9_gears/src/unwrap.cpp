@@ -21,7 +21,7 @@ void unwrap(Pilot&K,int res){
       // 見えにくい裏側は粗く（正面は +z、上は +y）。香箱の裏板は 163 m2 あるため
       if(p.set==3){float y0=INF,y1=-INF;for(int i:c.tri)for(int k=0;k<3;k++){float y=m.P[m.F[i][k]].y;y0=std::min(y0,y);y1=std::max(y1,y);}if(y1-y0>10&&std::fabs(n.y)<.5f){c.strip=true;setAx(vec3(0,1,0));/* 帯の窓は機構にいちばん近い所を真ん中に置く */float cy=dot(vec3(-8,0,-30)-p.X.t,p.Xc[1])*(1);c.lo.x=cy*(c.u.y>0?1:-1)-K.stripPeriod*.5f;}}
       vec3 nw=normalize(toW(p,n));float k=1;vec3 cw=p.X.t+toW(p,A>0?g/A:fc[c.tri[0]]);if(p.set==0){if(nw.z<-.5f)k=.34f;/*裏板の外周は横からも見える*/if(p.name=="spring.barrel"&&std::fabs(nw.z)<.5f&&cw.z<-28.2f)k=.5f;if(p.name=="spring.barrel"&&nw.z>.5f&&cw.z<-28.4f)k=.3f;/*ばねに隠れる内側*/}
-      if(p.name=="spring.arbor")k=cw.z>-27.4f?1.2f:.3f;c.dens=p.dens*k;}
+      if(p.name=="spring.ratchet"&&nw.z<-.5f)k=.3f;if(p.name=="spring.arbor")k=cw.z>-27.4f?1.2f:.3f;c.dens=p.dens*k;}
   });
   for(size_t i=0;i<K.P.size();i++){auto&p=K.P[i];p.uv.assign(p.geo->mesh.F.size(),{});p.tu.assign(p.geo->mesh.F.size(),vec3(1,0,0));for(auto&c:per[i])K.T[p.set].charts.push_back(std::move(c));}
   for(auto&t:K.T){const int G=3;auto pack=[&](float tx){for(auto&c:t.charts){float s=c.dens/tx;if(c.strip){c.w=res;c.h=std::max(1,(int)std::ceil((c.hi.y-c.lo.y)*s))+2*G+1;continue;}c.w=std::max(1,(int)std::ceil((c.hi.x-c.lo.x)*s))+2*G+1;c.h=std::max(1,(int)std::ceil((c.hi.y-c.lo.y)*s))+2*G+1;if(c.w>res)return false;}std::vector<int> o(t.charts.size());std::iota(o.begin(),o.end(),0);std::stable_sort(o.begin(),o.end(),[&](int a,int b){return t.charts[a].h>t.charts[b].h;});

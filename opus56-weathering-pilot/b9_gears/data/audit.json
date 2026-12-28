@@ -1,0 +1,244 @@
+{
+ "colour": {
+  "texture coat_after_albedo.png": {
+   "pixels": 65536,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.655,
+   "Lmax": 0.723,
+   "Cmin": 0.0189,
+   "C_p01": 0.019
+  },
+  "texture crust_after_albedo.png": {
+   "pixels": 65536,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.597,
+   "Lmax": 0.796,
+   "Cmin": 0.0194,
+   "C_p01": 0.0195
+  },
+  "texture drive_after_albedo.png": {
+   "pixels": 1048576,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 3,
+   "Lmin": 0.223,
+   "Lmax": 0.914,
+   "Cmin": 0.0,
+   "C_p01": 0.0058
+  },
+  "texture governor_after_albedo.png": {
+   "pixels": 1048576,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.222,
+   "Lmax": 0.915,
+   "Cmin": 0.0012,
+   "C_p01": 0.0102
+  },
+  "texture shafts_after_albedo.png": {
+   "pixels": 1048576,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.251,
+   "Lmax": 0.793,
+   "Cmin": 0.0056,
+   "C_p01": 0.0118
+  },
+  "texture turned_after_albedo.png": {
+   "pixels": 65536,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.641,
+   "Lmax": 0.745,
+   "Cmin": 0.0189,
+   "C_p01": 0.019
+  },
+  "texture wheel_after_albedo.png": {
+   "pixels": 1048576,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.218,
+   "Lmax": 0.912,
+   "Cmin": 0.002,
+   "C_p01": 0.0134
+  },
+  "shot after_01_front.png": {
+   "pixels": 700000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.12,
+   "Lmax": 0.953,
+   "Cmin": 0.0055,
+   "C_p01": 0.0064
+  },
+  "shot after_02_material.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.957,
+   "Cmin": 0.0046,
+   "C_p01": 0.0067
+  },
+  "shot after_03_closeup.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.113,
+   "Lmax": 0.963,
+   "Cmin": 0.0055,
+   "C_p01": 0.007
+  },
+  "shot after_04_bevel.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.118,
+   "Lmax": 0.958,
+   "Cmin": 0.0052,
+   "C_p01": 0.0074
+  },
+  "shot after_05_bearing.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.138,
+   "Lmax": 0.957,
+   "Cmin": 0.0049,
+   "C_p01": 0.0064
+  },
+  "shot after_06_weakest_rear.png": {
+   "pixels": 700000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.121,
+   "Lmax": 0.955,
+   "Cmin": 0.0052,
+   "C_p01": 0.0063
+  },
+  "shot after_07_hub.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.117,
+   "Lmax": 0.962,
+   "Cmin": 0.0051,
+   "C_p01": 0.0065
+  },
+  "shot before_01_front.png": {
+   "pixels": 700000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.12,
+   "Lmax": 0.963,
+   "Cmin": 0.0051,
+   "C_p01": 0.0064
+  },
+  "shot before_02_material.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.959,
+   "Cmin": 0.0052,
+   "C_p01": 0.0068
+  },
+  "shot before_03_closeup.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.113,
+   "Lmax": 0.963,
+   "Cmin": 0.0056,
+   "C_p01": 0.0071
+  },
+  "shot before_04_bevel.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.111,
+   "Lmax": 0.949,
+   "Cmin": 0.0055,
+   "C_p01": 0.0081
+  },
+  "shot before_05_bearing.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.137,
+   "Lmax": 0.915,
+   "Cmin": 0.0051,
+   "C_p01": 0.0068
+  },
+  "shot before_06_weakest_rear.png": {
+   "pixels": 700000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.121,
+   "Lmax": 0.96,
+   "Cmin": 0.0048,
+   "C_p01": 0.0063
+  },
+  "shot before_07_hub.png": {
+   "pixels": 800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.117,
+   "Lmax": 0.962,
+   "Cmin": 0.005,
+   "C_p01": 0.0067
+  }
+ },
+ "before_after": {
+  "01_front": {
+   "mean_dE_oklab": 0.0146,
+   "changed_ratio": 0.183
+  },
+  "02_material": {
+   "mean_dE_oklab": 0.028,
+   "changed_ratio": 0.348
+  },
+  "03_closeup": {
+   "mean_dE_oklab": 0.0577,
+   "changed_ratio": 0.696
+  },
+  "04_bevel": {
+   "mean_dE_oklab": 0.069,
+   "changed_ratio": 0.77
+  },
+  "05_bearing": {
+   "mean_dE_oklab": 0.0463,
+   "changed_ratio": 0.597
+  },
+  "06_weakest_rear": {
+   "mean_dE_oklab": 0.0199,
+   "changed_ratio": 0.284
+  },
+  "07_hub": {
+   "mean_dE_oklab": 0.0214,
+   "changed_ratio": 0.285
+  }
+ }
+}

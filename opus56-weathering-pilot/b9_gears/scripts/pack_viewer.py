@@ -27,7 +27,7 @@ with ThreadPoolExecutor(4) as ex:
         jobs.append(ex.submit(gz, kind, b''.join(env)))
     jobs.append(ex.submit(img, 'coilfloor', f'{src}/coilfloor.png', 80, 1024))
     for n in ('meta.json', 'mech.bin', 'ctx.bin'): jobs.append(ex.submit(gz, n.split('.')[0], open(f'{src}/{n}', 'rb').read()))
-    for s in ('wheel', 'drive', 'governor', 'shafts'):
+    for s in json.load(open(f'{src}/meta.json'))['sets']:
         for m, q in (('albedo', 82), ('normal', 84), ('orm', 80)):
             jobs.append(ex.submit(img, f'{s}_after_{m}', f'{tex}/{s}_after_{m}.png', q, res, f'{tex}/{s}_after_crust.png' if m == 'normal' else None)); jobs.append(ex.submit(img, f'{s}_before_{m}', f'{src}/{s}_before_{m}.png', q - 6, res))
     for s in ('turned', 'coat', 'crust'):
