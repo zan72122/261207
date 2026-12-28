@@ -3895,10 +3895,10 @@ const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,4/3,.12,155);
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 const canvas=renderer.domElement;
 document.body.appendChild(canvas);
-let W,H;
+let W,H,quality=1;
 function resize(){
   W=innerWidth; H=innerHeight;
-  renderer.setPixelRatio(min(window.devicePixelRatio||1, 2, sqrt(2850000/(W*H))));
+  renderer.setPixelRatio(quality*min(window.devicePixelRatio||1, 2, sqrt(2520000/(W*H))));
   renderer.setSize(W,H,false);
   camera.aspect=W/H;
   camera.fov=360/PI*atan(tan(21*PI/180)*max(1,1.33/camera.aspect));
@@ -3946,6 +3946,8 @@ void main(){
   c+=shine*(.28*pearl+.6*glint);
   c+=rim*(.12+.21*max(0.,sky))*(.6+shine*.5);
   c+=vec3(1.,.87,.74)*pow(max(0.,dot(n,mat3(viewMatrix)*vec3(.51,.77,-.38))),8.)*.13;
+  // Roll off white highlights so snow, mochi and the glossy enamel stay distinct.
+  c-=.57*max(vec3(0.),c-.928);
   c=mix(c,base,unlit)*C;
   float d=length(P);
   float fog=.84*haze*smoothstep(10.,72.,d);
@@ -3966,7 +3968,7 @@ function mesh(p,geo,m,x=0,y=0,z=0){
   const o=new T.Mesh(geo,typeof m==='number'?paint(m):m);
   o.position.set(x,y,z);p.add(o);return o;
 }
-const sphere=new T.SphereGeometry(1,24,16), pea=new T.SphereGeometry(1,12,9);
+const sphere=new T.SphereGeometry(1,20,14), pea=new T.SphereGeometry(1,11,8);
 function oval(p,m,x,y,z,w,h=w,d=w,geo=sphere){
   const o=mesh(p,geo,m,x,y,z);o.scale.set(w,h,d);return o;
 }
@@ -3992,8 +3994,9 @@ function batch(parent){
   });
   parent.clear();
   for(const [m,list] of sets){
+    const indexed=list.every(item=>item.geo.index);
     const geos=list.map(({geo,matrix})=>{
-      const g=geo.index?geo.toNonIndexed():geo.clone();
+      const g=geo.index&&!indexed?geo.toNonIndexed():geo.clone();
       return g.applyMatrix4(matrix);
     });
     mesh(parent,T.mergeGeometries(geos),m);
@@ -4017,7 +4020,7 @@ const sky=mesh(scene,new T.SphereGeometry(112,40,24),new T.ShaderMaterial({
       gl_FragColor=vec4(c+vec3(.24,.135,.02)*glow,1.);
     }`
 }));
-sky.renderOrder=-100;
+sky.renderOrder=100;
 let clock=0;
 const homePos=V(3.46,3.78,11.38),homeAim=V(0,1,0);
 function look(pos,aim,bank=0){
@@ -4028,8 +4031,8 @@ look(homePos,homeAim);
 
 // Soft intersections on the banks of whipped clouds. Bake each puff's
 // occlusion against its neighbours once, without a shadow-map texture.
-const puffMat=paint(0xfffcff,.03,.91);
-const softPuff=new T.SphereGeometry(1,23,16), farPuff=new T.SphereGeometry(1,11,8);
+const puffMat=paint(0xfffcff,.03,.956);
+const softPuff=new T.SphereGeometry(1,20,15), farPuff=new T.SphereGeometry(1,11,8);
 function puffs(p,items,near=true,material=puffMat){
   const parts=[],src=near?softPuff:farPuff;
   for(const a of items){
@@ -4056,27 +4059,27 @@ function cloud(p,x,y,z,s,near=false,n=7){
   const g=group(p,x,y,z);
   const bits=[[0,0,0,1.45,.59,1.02],[-.22,.4,-.13,.89,.79,.83]];
   for(let i=0;i<n;i++){
-    const a=i/n*TAU,r=.47+.36*rnd();
+    const a=i/n*TAU,r=.514+.34*rnd();
     bits.push([1.18*cos(a),.045+rnd()*.21,.72*sin(a),r,r*(.74+rnd()*.27),r]);
   }
   puffs(g,bits,near);
   g.scale.setScalar(s);return g;
 }
-const banks=group();
-for(let j=0;j<6;j++){
+const banks=group();banks.renderOrder=8;
+for(let j=3;j<6;j++){
   const z=1-10*j;
   for(let i=-3;i<=3;i++){
     const x=i*9+(rnd()-.5)*4,edge=abs(x)>(9+.38*max(0,-z));
     const y=edge?-7.0+rnd()*3.6:-20.3+rnd()*2.6;
-    if(j<3 || (abs(x)<15+.5*abs(z)&&edge) || (j===3&&i%2))continue;
+    if(edge || (j===3&&i%2))continue;
     cloud(banks,x,y,z+rnd()*3,3.3+rnd()*2.2,false,6);
   }
 }
 for(let i=0;i<14;i++)cloud(banks,-49+8*i,-22.4+rnd()*4,-58+rnd()*5,5.75+rnd()*3.74,false,5);
-for(const [x,y,z,s] of [[-10,1.26,-12,1.3],[14,1,-12,1.9],[8.8,-3.81,-7,.87],
- [-7.2,-2.67,-13,.72],[-5.6,7.39,-26,1.06],[13.8,6.3,-32,1.52],[17,6,-31,2],
- [9,-3,-5,1.32],[6.4,-4.34,1.4,1.12],[-16.8,4.32,-23,1.31],[-3.2,-5.51,-14,.64],[11,-2.7,-22,.83],[-4,-3.7,-24,.94],[-17,-1.6,-27,1.89],[.98,-3.4,-21,.57],[10.45,-.8,-29,1.32]])cloud(banks,x,y,z,s);
-for(let i=-4;i<4;i++)cloud(banks,i*8.5,-26+rnd()*3,-20+rnd()*3,4.7+rnd(),false,5);
+for(const [x,y,z,s] of [[-10,1.26,-12,1.3],[14,1,-12,1.9],[10.9,-3.81,-7,.87],
+ [-9.5,-2.67,-13,.72],[-5.6,7.39,-26,1.06],[13.8,6.3,-32,1.52],[17,6,-31,2],
+ [9,-3,-5,1.32],[6.4,-4.34,1.4,1.12],[-16.8,4.32,-23,1.31],[-5.2,-5.1,-36,.92],[15,-2.7,-22,.83],[-6,-3.7,-35,.94],[-19,-1.6,-27,1.89],[.4,-5.4,-34,.74],[13.33,-.8,-34,1.56]])cloud(banks,x,y,z,s);
+for(let i=-3;i<=2;i++)cloud(banks,i*9,-26+rnd()*3,-21+rnd()*3,5.17+rnd(),false,4);
 batch(banks);
 function leaf(p,x,y,z,l,m,angle){
   const o=group(p,x,y,z);
@@ -4111,7 +4114,7 @@ for(const side of [-1,1]){
   cloud(edges,x+side*1.5,-3.3,2.4,1.42,true);
   bouquet(edges,x-side*.75,side>0?-1.91:-3.09,3,1.09);
 }
-batch(edges);
+batch(edges);edges.renderOrder=-3;
 
 // The slide is a ridged, curved ribbon set into its cloud base.
 const slide=group();
@@ -4165,7 +4168,7 @@ froth.push([-1.93,.78,.39,.78,.53,1.25],[-1.95,.48,1.55,.57,.61,.57],
  [-2.51,.04,1.37,.58,.47,.63],[-3.45,.52,.95,1,.89,1.17]);
 puffs(slide,froth);
 bouquet(slide,-3.96,1.15,2.32,.91);
-batch(slide);
+batch(slide);slide.renderOrder=-2;
 const shadowMat=paint(0x8a5269,0,0,1,.128);
 const contact=group();
 for(let i=0;i<6;i++)oval(contact,shadowMat,0,.002*i,0,.92-i*.093,.027,.61-i*.06);
@@ -4217,7 +4220,7 @@ rainbow(scene,-26.5,-2.32,-27,2.32,.27);
 // One stretchy rice cake. All facial features, limbs, decoration and prizes live
 // in the same squashing basis. No screen-aligned face, even during the turn.
 const hero=group(), body=group(hero), face=group(body);
-const rice=paint(0xfffcf5,.11,.45), cocoa=paint(0x422639,.36,.4,.12);
+const rice=paint(0xfffaf3,.14,.45), cocoa=paint(0x422639,.36,.4,.12);
 const dough=new T.SphereGeometry(1,56,36);
 {
   const a=dough.attributes.position;
@@ -4226,6 +4229,18 @@ const dough=new T.SphereGeometry(1,56,36);
     a.setXYZ(i,a.getX(i)*r,y<-.63?-.63+(y+.63)*.72:y,a.getZ(i)*r*.948);
   }
   dough.computeVertexNormals();
+  // Warm reflection under the cherry and faint soft shadows around the limbs.
+  const powder=new Float32Array(a.count*3);
+  for(let i=0;i<a.count;i++){
+    const x=abs(a.getX(i)),y=a.getY(i),z=a.getZ(i);
+    const hat=exp(-(x*x+z*z)*8.5)*smooth(y);
+    const hand=exp(-((x-1.065)**2+(y+.29)**2+(z-.202)**2)*8.1);
+    const heel=exp(-((x-.542)**2+(y+.74)**2+(z-.375)**2)*9.2);
+    const ao=.129*(hand+heel);
+    const warmth=exp(-((x-.64)**2+(y+.174)**2+(z-.844)**2)*7.5);
+    powder.set([1-ao-.038*hat+.032*warmth,1-ao-.176*hat-.092*warmth,1-ao*.46-.122*hat-.029*warmth],3*i);
+  }
+  dough.setAttribute('tint',new T.BufferAttribute(powder,3));
 }
 mesh(body,dough,rice);
 const eyes=[],arms=[],feet=[];
@@ -4274,17 +4289,42 @@ body.rotation.y=.61;
 body.rotation.x=-.055;
 contact.position.set(rest.x,track(rest.x)+.04,rest.z);
 function emote(expression,bend,lift,wave){
-  const tight=expression==='squish', joy=expression==='glee', gasp=expression==='oh';
+  const oops=expression==='oops';
+  fluster.visible=oops;
+  if(oops)fluster.position.y=.068*sin(clock*5.8);
+  const tight=oops||expression==='squish', joy=expression==='glee', gasp=expression==='oh';
   happy.visible=!(gasp||tight);oh.visible=gasp;squeezed.visible=tight;
   const blink=1-.94*max(0,1-abs((clock+.46)%3.35-.13)/.104);
   for(const {open,closed} of eyes){
     open.visible=!(tight||joy);closed.visible=!open.visible;
+    closed.rotation.z=oops?Math.sign(closed.parent.position.x)*1.34:0;
     open.scale.y=blink;
   }
   for(const {arm,side} of arms)arm.rotation.z=side*(lift+side*wave);
   for(const {foot,side} of feet)foot.position.y=-.72+.063*side*wave;
   cap.rotation.z=bend; cap.rotation.x=.13*sin(clock*3);
 }
+
+// A sheepish sideways wince and two glossy beads of sweat for a missed arc.
+const fluster=group(hero);
+fluster.rotation.y=.28;
+fluster.visible=false;
+const dropShape=new T.SphereGeometry(1,16,12);
+{
+  const a=dropShape.attributes.position;
+  for(let i=0;i<a.count;i++){
+    const y=a.getY(i),d=1-.522*y;
+    a.setXYZ(i,a.getX(i)*d,y*1.67,a.getZ(i)*d);
+  }
+  dropShape.computeVertexNormals();
+}
+for(const [x,y,r,turn] of [[1.04,.567,.13,.495],[1.352,.73,.078,.86]]){
+  const d=group(fluster,x,y,.43);
+  d.rotation.z=turn;d.scale.setScalar(r);
+  mesh(d,dropShape,paint(0x4acffb,.78,.24));
+  oval(d,white,-.48,.21,.694,.168,.344,.099,pea).rotation.z=-.22;
+}
+batch(fluster);
 // A rounded contour swept through convex rings. Normals vary continuously
 // across the centre and bevel. The rim catches light as each star turns.
 function starGeometry(){
@@ -4389,8 +4429,12 @@ function floatWorld(){
   }
   for(const [idx,t] of targets.entries()){
     if(t.taken)continue;
+    // Clear passed stars from the path of the chase camera. They never score.
+    const passed=smooth((t.pos.z-hero.position.z-2.08)/3.37);
+    t.star.visible=passed<1;
+    t.star.scale.setScalar((t.far?1.03:.864)*(1-passed));
     const a=clock*2+idx*1.16;
-    t.star.position.y=t.pos.y+.103*sin(a);
+    t.star.position.y=t.pos.y+.103*sin(a)+passed*2.4;
     t.star.rotation.set(-.05,.26*sin(a*.71)+.23,.113*sin(a));
     for(const {wing,side} of t.flaps)wing.rotation.z=side*(.14+.35*sin(clock*8+idx));
   }
@@ -4450,10 +4494,12 @@ function newCord(index){
     oval(end,tone,0,0,0,.212);
     const ring=mesh(end,ringShape,cream,0,0,-.13*side);
     ring.scale.setScalar(.82);
-    oval(end,accent,0,0,side*.179,.106,.106,.069);
+    oval(end,accent,0,0,side*.179,.106,.106,.069,pea);
+    const stripe=mesh(end,ringShape,light,0,0,side*.059);
+    stripe.scale.set(1.109,1.109,.578);
     return end;
   });
-  return {p,knobs,tubeMesh,points:[],anchor:V(),sag:0,velocity:0,light};
+  return {p,knobs,tubeMesh,points:[],anchor:V(),sag:0,velocity:0,stowed:1};
 }
 // A fixed-size tube is updated in place. The midpoint is measured along the
 // stroke, so folds and unevenly spaced touch events keep their original shape.
@@ -4506,6 +4552,11 @@ function shapeCord(cord,sag){
 }
 function parkCord(cord){
   shapeCord(cord,0);
+  let rx=0,ry=0;
+  for(const p of cord.points){
+    rx=max(rx,abs(p.dot(across)));ry=max(ry,abs(p.y));
+  }
+  cord.stowed=min(.433,1.313/max(.1,rx),.539/max(.1,ry));
   heldCords.push(cord);
   if(heldCords.length>12){
     const old=heldCords.shift();scene.remove(old.p); old.tubeMesh.geometry.dispose();
@@ -4513,24 +4564,28 @@ function parkCord(cord){
 }
 function driftCords(){
   for(let i=0;i<heldCords.length;i++){
-    const c=heldCords[heldCords.length-1-i],side=i%2?-1:1,row=floor(i/2);
-    const y=-1.58-row*.6+.16*sin(clock*1.18+i);
-    const loc=V(side*(3.71+.28*row)-1.18,y,-3.7-row*1.5);
-    const s=.34/(1+row*.14);
-    c.p.position.copy(loc);c.p.scale.setScalar(s);
+    const c=heldCords[heldCords.length-1-i],left=i%2,row=floor(i/2);
+    // Two galleries in open sky, progressively further behind the launch plane.
+    const depth=1.26+row*.073;
+    const h=(left?.731+.034*row:.58+.052*row)+.007*sin(clock*1.18+i);
+    const x=(left?.163:.816)+.039*sin(1.14*i);
+    const where=onSurface({x:W*x,y:H*h});
+    c.p.position.lerpVectors(homePos,where,depth);
+    c.p.scale.setScalar(depth*c.stowed/(1+row*.105));
   }
 }
 
 // Star stickers ride on the changing surface. Keep the newest twelve.
 const badges=[];
 const badgeSlots=[
- [-.563,.482,.713], [.573,.458,.703], [.082,.74,.674], [-.26,-.56,.87],
- [.49,-.5,.78],[-.581,.723,.376],[.58,.725,.388],[-.83,-.44,.56],
- [.88,-.389,.51],[-.191,.387,.905],[-.066,-.71,.67],[.217,.337,.915]
+ [-.548,.518],[.548,.518],[0,.719],[-.35,-.536],[.35,-.536],
+ [-.83,.245],[.83,.245],[-.745,-.462],[.745,-.462],
+ [-.17,.37],[0,-.676],[.17,.37]
 ];
 function badgeSlot(i){
-  const [x,y,z]=badgeSlots[i];
-  return V(x*(1-.108*y)*1.14,y,z*(1-.108*y)*1.08);
+  const [x,y]=badgeSlots[i],z=sqrt(1-x*x-y*y);
+  const r=(1-.108*y)*1.15;
+  return V(x*r,y*1.033,z*r*.948);
 }
 function wearStar(t){
   if(badges.length>=badgeSlots.length){
@@ -4686,6 +4741,67 @@ function suggest(){
     bead.scale.setScalar(size);
   }
 }
+// Short-lived geometry left in the air: little puffs and starlight peel
+// away from the two feet, keeping the path readable as the camera overtakes it.
+const wake=group(), motes=[];
+for(let i=0;i<32;i++){
+  const m=i%4===0?lemon:i%3===1?cream:white;
+  const puff=mesh(wake,i%3===1?tinyBall:sparkGeo,m);
+  puff.visible=false;motes.push({puff,life:0,speed:V()});
+}
+let wakeTime=0;
+const swish=group();
+for(const side of [-1,1]){
+  for(let i=-1;i<=1;i++){
+    const q=group(swish,side*2.38,.02,0);
+    q.rotation.z=side*.55*i;
+    pill(q,i===0?lemon:white,[side*.11,0,0],[side*(i?.394:.626),0,0],.053);
+  }
+}
+batch(swish);
+const speedRings=[];
+for(let i=0;i<2;i++){
+  const r=mesh(scene,new T.TorusGeometry(1,.018+i*.01,7,48),i?white:lemon);
+  r.rotation.x=PI*.49;
+  r.visible=false;speedRings.push(r);
+}
+function animationAccents(dt){
+  const flying=airborne();
+  const loaded=mode==='SNAP'||mode==='SINK';
+  swish.visible=loaded&&cord.sag>.644;
+  if(swish.visible){
+    swish.position.copy(hero.position);swish.rotation.y=.307;
+    swish.scale.setScalar(.71+.33*smooth((cord.sag-.644)/.42));
+  }
+  speedRings.forEach((r,i)=>{
+    const f=clamp((elapsed-i*.048)/.392);
+    r.visible=flying&&f>0&&f<1;
+    if(!r.visible)return;
+    r.position.set(0,cordHeight+f*.69,-f*1.24);
+    const s=1.3+f*1.87;
+    r.scale.set(s,s,1-f);
+    r.rotation.x=PI*.5+.29*f;
+  });
+  if(flying&&elapsed>wakeTime){
+    for(const side of [-1,1]){
+      const m=motes.find(a=>a.life<=0);
+      if(!m)break;
+      m.life=m.max=.22+.23*rnd();
+      m.size=.075+.097*rnd();
+      m.puff.position.copy(hero.position).add(V(.61*side,-.57,.17));
+      m.speed.set((.915+rnd()*1.21)*side,rnd()*.766-.84,1.28);
+    }
+    wakeTime=elapsed+.039;
+  }else if(!flying)wakeTime=0;
+  for(const m of motes){
+    if(m.life<=0)continue;
+    m.life-=dt;
+    m.puff.visible=m.life>0;
+    m.puff.position.addScaledVector(m.speed,dt);
+    m.puff.scale.setScalar(max(0,m.size*m.life/m.max));
+    m.puff.rotation.z+=dt*3.1;
+  }
+}
 
 // Input → elastic → projectile → actual sphere contacts → persistent trophies.
 // Length is a fraction of the entire screen width, independent of device DPR.
@@ -4711,6 +4827,7 @@ let mode='WAIT',elapsed=0,pen=null,stroke=[],plan=null,cord=null;
 let attempt=0,hit=null,flight=V(),pendingPickup=null,roundResult=null;
 let slideTime=0,alignment=0,position0=V(),roll=0;
 const results=['BLOOM','RAINBOW','TUMBLE'];
+const airborne=()=>mode==='FLY_LEFT'||mode==='FLY_RIGHT'||mode==='FLY_CENTER';
 const resultCamera=V(),resultAim=V();
 function enter(next){mode=next;elapsed=0}
 function getPoint(e){return {x:clamp(e.clientX,0,W),y:clamp(e.clientY,0,H)}}
@@ -4769,7 +4886,7 @@ function idle(){
   hero.position.copy(rest);hero.position.y+=.035*b;
   body.rotation.set(-.069,.61,-.136+.062*sin(clock*3),'YXZ');
   emote('ready',.16*b,.08,.4+.2*b);
-  contact.visible=true;contact.scale.setScalar(1);contact.position.set(rest.x,track(rest.x)+.123,rest.z);
+  contact.visible=true;contact.rotation.z=-.416;contact.scale.setScalar(1);contact.position.set(rest.x,track(rest.x)+.123,rest.z);
   look(homePos,homeAim);
 }
 function rollDown(dt){
@@ -4779,10 +4896,13 @@ function rollDown(dt){
   const f=slideTime/.59,k=f*f;
   const x=lerp(rest.x,-1.32,k);
   hero.position.set(x,track(x)+1.004,trackZ(x));
-  body.scale.set(1,1,1);
-  roll=-.136-k*1.29;
+  const teeter=k*.06*sin(clock*5.2);
+  body.scale.set(1-teeter*.36,1+teeter*.74,1-teeter*.36);
+  roll=-.136-k*1.29+teeter;
+  hero.position.y+=teeter*.415;
   body.rotation.set(-.07,.61,roll,'YXZ');
   contact.position.set(x,track(x)+.115,hero.position.z);
+  contact.rotation.z=atan(-.16+.226*(x+1.55));
   contact.scale.setScalar(1-.56*k);contact.visible=true;
   emote(f>.64?'oh':'ready',.28*sin(f*PI),.52,.21);
   if(drawing)return;
@@ -4829,7 +4949,9 @@ function loadSpring(dt){
     flight.copy(plan.v);
     hit=null;roundResult=null;
     pendingPickup=null;
-    enter('FLY');
+    if(plan.gradient>.06)enter('FLY_RIGHT');
+    else if(plan.gradient<-.06)enter('FLY_LEFT');
+    else enter('FLY_CENTER');
   }
 }
 function ringDown(dt){
@@ -4859,13 +4981,14 @@ function fly(dt){
   const stretch=1+.158*exp(-13*airTime)+.702*bell(airTime/.48)+.16*bell(progress);
   body.scale.set(1/sqrt(stretch),stretch,1/sqrt(stretch));
   const lean=-plan.steer*.86*bell(progress);
+  const wave=mode==='FLY_RIGHT'?.38:mode==='FLY_LEFT'?-.38:0;
   body.rotation.set(-.025-.285*bell(progress),.34+.27*plan.steer,lean,'YXZ');
-  emote(hit?'glee':progress>.82?'oh':'ready',.32*sin(elapsed*8),1.09,.33*sin(7*elapsed));
-  if(!hit&&mode==='FLY'){
+  emote(hit?'glee':progress>.82?'oh':'ready',.32*sin(elapsed*8),1.09,wave+.33*sin(7*elapsed));
+  if(!hit&&airborne()){
     const target=targets.find(t=>overlaps(q,t));
     if(target)grab(target);
   }
-  if(flight.y<0&&q.y<=landingY&&mode==='FLY'){
+  if(flight.y<0&&q.y<=landingY&&airborne()){
     if(hit){
       q.y=landingY;
       finish(goalId(hit));
@@ -4892,7 +5015,8 @@ function settle(){
   body.scale.set(1/sqrt(height),height,1/sqrt(height));
   hero.position.copy(position0);hero.position.y+=hop+.86*(height-1);
   body.rotation.set(-.16,.282,miss?-.35+.19*sin(u*6)*exp(-u):.13*sin(clock*4),'YXZ');
-  emote(miss||squash>.2?'squish':u<1.43?'glee':'ready',-.24*sin(clock*4),
+  const expression=miss?(u>.24?'oops':'squish'):(squash>.2?'squish':u<1.43?'glee':'ready');
+  emote(expression,-.24*sin(clock*4),
     miss?-.61:.74+.32*sin(clock*8),.06);
   replay.visible=u>.38;
   const rr=2*tan(camera.fov*PI/360)*6;
@@ -4970,7 +5094,7 @@ function follow(){
     const u=mode==='FALL'?smooth(elapsed/.534):1;
     eyeAt.lerpVectors(homePos,springCam,u);
     toward.lerpVectors(homeAim,springLook,u);
-  }else if(mode==='FLY'||mode==='MISS'){
+  }else if(airborne()||mode==='MISS'){
     const a=plan.steer;
     const u=smooth((-q.z/plan.distance)*2.07);
     const p=clamp(-q.z/plan.distance);
@@ -5000,16 +5124,33 @@ function step(dt){
   else if(mode==='RETURN')back();
   else{
     ringDown(dt);
-    if(mode==='FLY'||mode==='MISS')fly(dt);
+    if(airborne()||mode==='MISS')fly(dt);
     if(results.includes(mode))settle();
   }
   scatter(dt);driftCords();prizes();follow();
   if(guide.visible)hintMotion();
+  animationAccents(dt);
   suggest();
 }
-let last=0,acc=0;
+// Reduce fill cost only after a sustained frame-time problem. Physics and
+// touch coordinates always use CSS pixels and 120 Hz substeps.
+let last=0,acc=0,frames=0,slow=0,fast=0;
+function adapt(seconds){
+  if(seconds>.65)return;
+  frames++;
+  if(seconds>.039)slow++;
+  if(seconds<.019)fast++;
+  if(frames<42)return;
+  const before=quality;
+  if(slow>24)quality=max(.66,quality-.17);
+  else if(fast>39&&mode==='WAIT')quality=min(1,quality+.085);
+  if(before!==quality)resize();
+  frames=slow=fast=0;
+}
 function tick(ms){
-  const dt=last?clamp((ms-last)*.001,0,.084):clockStep;
+  const seconds=last?(ms-last)*.001:clockStep;
+  adapt(seconds);
+  const dt=clamp(seconds,0,.112);
   last=ms;acc+=dt;
   while(acc>=clockStep-1e-9){
     step(clockStep);acc-=clockStep;
@@ -5018,6 +5159,49 @@ function tick(ms){
 }
 document.addEventListener('visibilitychange',()=>{last=0;cancelPen()});
 idle();requestAnimationFrame(tick);
+
+// 動作確認。単位は横1194 × 縦834のCSSピクセル。Yは下向き。
+// おもち1個、手前の金星3個と奥の羽星3個。衝突時は1個だけ移し、次の試行で補充。
+// WAIT → DRAW → ALIGN → FALL → SINK → SNAP → 飛行 → 着地。戻るタップで再挑戦。
+// ばねの速度反転でおもちが伸び、ひもが元の高さを横切ると射出。
+// 接触した星がバッジになり、金星は花11輪を、羽星は翼2枚と6色の虹を開く。
+// ひもは毎回、星は獲得時だけ、各12個を上限に古いものから入れ替えて残す。
+//
+// L = 折れ線長 / 1194、勾配 m = 右端の高さの増分 / 横幅、D = 奥行き。
+// 判定は毎秒120回。接触条件は |おもち位置 - 星位置|² < 半径和² で、半径和は金1.82、羽1.97。
+// ① (555,562)→(632,560)   L≈0.065, |m|≤0.06, D≈5.15
+//    全星に非接触 && vy<0 && y≤-2.2 → MISS。補正なしで y≤-7.95 → TUMBLE。
+//    下層に落下。無地の雲だけが現れ、星・花・翼は増えない。
+// ② (400,586)→(799,586)   L≈0.334, |m|≤0.06, D≈11.22
+//    中央の金星に接触 && !hit.far && 着地 → BLOOM。金星が付いて花畑が開く。
+// ③ (142,335)→(1018,670)  L≈0.785, m≈0.382 > 0.06, D≈21.37
+//    右奥の羽星に接触 && hit.far && 着地 → RAINBOW。桃色の星が付き、翼と虹が開く。
+// ④ (104,674)→(1005,312)  m≈-0.402 < -0.06 → 左奥の羽星。始終点を逆にしても同じ傾き。
+function verifyThrows(){
+  const examples=[
+    [555,562,632,560,'TUMBLE',null],
+    [400,586,799,586,'BLOOM',0],
+    [142,335,1018,670,'RAINBOW',1],
+    [104,674,1005,312,'RAINBOW',-1],
+    [1005,312,104,674,'RAINBOW',-1]
+  ];
+  const outcomes=new Set();
+  for(const [x,y,X,Y,id,lane] of examples){
+    const path=measure([{x,y},{x:X,y:Y}],1194);
+    const at=V();
+    let contact=null;
+    for(let i=1;i*clockStep<=path.time+clockStep;i++){
+      trajectory(path,i*clockStep/path.time,at);
+      contact=targets.find(t=>overlaps(at,t));
+      if(contact)break;
+    }
+    const result=goalId(contact);
+    console.assert(result===id && (contact?.lane??null)===lane,'Unexpected landing',path,id);
+    outcomes.add(result);
+  }
+  console.assert(outcomes.size===3,'Missing landing type');
+}
+verifyThrows();
 
 })();
 </script>
