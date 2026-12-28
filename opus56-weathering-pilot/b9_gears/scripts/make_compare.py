@@ -28,4 +28,12 @@ for k, t, s in LAY:
         im = Image.open(p).convert('RGB'); im.thumbnail((900, 900), Image.LANCZOS); im.save(f'{H}/dist/shots/ablation_{k}.webp', quality=88, method=5); v = M.get(k); s = s or (f'画面の差（OKLab、平均） {v:.4f}' if v is not None else '')
         ab.append(f'<figure><a href="shots/ablation_{k}.webp"><img src="shots/ablation_{k}.webp" width="{im.width}" height="{im.height}" loading="lazy" alt="{t}"></a><figcaption><b>{t}</b><br>{s}</figcaption></figure>')
 abl = ('<h2>1層ずつ外した画</h2><p>差が大きい層ほど、その層が見た目に効いています。</p><div class="grid">' + ''.join(ab) + '</div>') if ab else ''
+import re
+LIMITS = ''
+if os.path.exists(f'{H}/METHOD.md'):  # METHOD.md の「既知の制限」をそのまま載せる
+    m = re.search(r'\n## [0-9. ]*既知の制限[^\n]*\n(.*?)(?=\n## |\Z)', open(f'{H}/METHOD.md').read(), re.S)
+    if m:
+        li = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', html.escape(l[2:].strip())).replace('`', '') for l in m.group(1).split('\n') if l.startswith('- ')]
+        LIMITS = '<h2>既知の制限</h2><ul class="lim">' + ''.join(f'<li>{l}</li>' for l in li) + '</ul>'
+abl += LIMITS
 t = open(f'{H}/viewer/compare.html').read().replace('<!--SHOTS-->', '\n'.join(out)).replace('<!--ABLATION-->', abl); open(f'{H}/dist/compare.html', 'w').write(t); print('compare.html', len(out) - 1, 'pairs')

@@ -77,7 +77,7 @@ async function build() {
 }
 // ---- 画角（静止画と同じ位置から始まる）
 const VIEWS = { front: [[-13, 4.4, -12], [-13.2, 3.2, -28], 48], mat: [[-8.6, 3.1, -16.5], [-11.5, 2.6, -28], 29], tooth: [[-8.2, 2.2, -24.2], [-9.2, 2.5, -28], 24], mesh: [[-7.2, 1.6, -22.5], [-8.6, 1.2, -28.3], 30], bear: [[-5.6, 1.3, -29.6], [-7.6, .1, -31], 34], hub: [[-11.6, 4.4, -22], [-13.2, 4.2, -28], 30] };
-function go(n) { const v = VIEWS[n]; cam.position.set(...v[0]); ctl.target.set(...v[1]); const as = innerWidth / innerHeight; cam.fov = as < 1.2 ? Math.min(75, v[2] * Math.min(1.7, 1.2 / as)) : v[2]; cam.updateProjectionMatrix(); ctl.update(); document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === n)); dirty = 3; }
+function go(n) { const v = VIEWS[n]; cam.position.set(...v[0]); ctl.target.set(...v[1]); const as = innerWidth / innerHeight; cam.fov = as < 1.2 ? Math.min(75, v[2] * Math.min(1.7, 1.2 / as)) : v[2]; cam.updateProjectionMatrix(); ctl.update(); /* 境目は、その画角の主役を半分に割る位置から始める */st.wipe = { hub: .26, bear: .42 }[n] || .5; $('#wipe').style.left = st.wipe * 100 + '%'; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === n)); dirty = 3; }
 const q0 = new THREE.Quaternion(); function pose() { for (const m of meshes) if (m.spin) { const s = m.spin; q0.setFromAxisAngle(s.a, s.w * st.t); m.quaternion.copy(q0); m.position.copy(s.o).sub(s.c).applyQuaternion(q0).add(s.c); } }
 const use = k => { for (const m of meshes) m.material = m.mats[k]; };
 let last = 0; function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.1, (t - last) / 1000); last = t; if (ctl.update()) dirty = 3; if (st.speed > 0) { st.t += dt * st.speed; dirty = Math.max(dirty, 1); } if (dirty <= 0) return; dirty--; draw(); }
