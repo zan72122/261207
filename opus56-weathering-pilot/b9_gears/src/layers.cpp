@@ -18,7 +18,7 @@ void composeTexel(const TexIn&t,TexOut&o,unsigned Lm){
   static const vec3 met[8]={oklch(.81f,.124f,76),oklch(.55f,.062f,256),oklch(.755f,.100f,44),oklch(.56f,.070f,190),oklch(.68f,.082f,72),oklch(.885f,.036f,84),oklch(.85f,.115f,86),oklch(.78f,.020f,240)};
   static const vec3 fresh[8]={oklch(.915f,.095f,90),oklch(.80f,.018f,245),oklch(.87f,.082f,52),oklch(.70f,.020f,240),oklch(.84f,.075f,80),oklch(.42f,.030f,48),oklch(.80f,.095f,62),oklch(.86f,.014f,235)};
   vec3 base=met[c];float rough,metal=coated?0.f:1.f,h=0,crust=0;for(float&m:o.m)m=0;
-  rough=c==BLUED?(reg==5?.36f:.30f):c==STEEL?.20f:c==PAINTED?.40f:c==ENAMEL?.26f:c==GILT?.24f:.33f;
+  rough=c==BLUED?(reg==5?.36f:.30f):c==STEEL?.20f:c==PAINTED?.40f:c==ENAMEL?.20f:c==GILT?.24f:.33f;
   if(c==BRASS)base=base*mix(vec3(1.f),oklch(.815f,.142f,60)/oklch(.81f,.124f,76),sm(.5f,.95f,std::fabs(t.nw.y))); // B9 と同じ：水平面は赤みの合金
   // 加工の跡（どの材質でも After の地。鋳肌と旋盤目）
   const bool cast=(reg==2||reg==3)&&!coated;if(cast){h+=.00075f*sc*(.6f*fbm(q*22.f,3)+.5f*n3);rough+=.07f;}
