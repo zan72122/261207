@@ -1,7 +1,7 @@
 #!/bin/bash
 # build.sh — 依存の用意 → B9 の取り出し（固定コミット）→ コンパイル → 焼き込み → dist/ の作成
 #   ./build.sh            : 3D ビューワーと静止画比較ページまで（shots/ は既存の PNG を使う）
-#   ./build.sh shots      : shots/ の Before／After も描き直す（4コアで約25分）
+#   ./build.sh shots      : shots/ の Before／After も描き直す（4コアで約60分）
 #   RES=2048 ./build.sh   : 小さく試す
 set -euo pipefail
 cd "$(dirname "$0")"; H=$PWD; RES=${RES:-4096}; REV=d24b8736fb7b6b07ce4f7c5d7c5a404ce5b5aae8; SRC=opus56-burn-wave2/w2_clockwork_garden
@@ -22,7 +22,8 @@ echo "== コンパイル"
 cmake -G Ninja -S . -B build >/dev/null; ninja -C build | tail -1
 for l in zones data; do ln -sfn "$H/cache/b9/$l" work/run/$l; done; ln -sfn "$H/build" work/run/build
 echo "== 形状の一致・焼き込み・書き出し（$RES²）"
-(cd work/run && ./build/pilot --res "$RES" --check ../../data/geometry_check.txt --save-sets ../../cache/sets_$RES.bin --tex ../tex --viewer ../viewer) | tee work/bake.log | grep -E "^set|pieces|geometry|written|viewer" || true
+(cd work/run && ./build/pilot --res "$RES" --check ../../data/geometry_check.txt --save-sets ../../cache/sets_$RES.bin --tex ../tex --viewer ../viewer) > work/bake.log 2>&1 || { tail -5 work/bake.log; echo "焼き込みに失敗しました（work/bake.log）"; exit 1; }
+grep -E "^set |written" work/bake.log; tail -1 data/geometry_check.txt; tail -1 data/geometry_check.txt | grep -q "不一致 0" || { echo "形状が Before と一致しません"; exit 1; }
 if [ "${1:-}" = shots ]; then scripts/shots.sh "$RES"; fi
 echo "== dist/"
 NODE_PATH=third_party/node_modules third_party/esbuild viewer/main.js --bundle --minify --legal-comments=eof --format=iife --outfile=dist/viewer.js --log-level=warning
