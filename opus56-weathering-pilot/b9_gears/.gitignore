@@ -1,0 +1,7 @@
+cache/
+build/
+work/
+third_party/
+node_modules/
+*.raw
+__pycache__/
