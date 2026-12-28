@@ -63,7 +63,7 @@ spring.release-latch              6308    6308    12612   12612  fd961dad4b2a3d8
 spring.release-latch               120     120      168     168  d37afe793d5def15 d37afe793d5def15  一致
 spring.winding-key               25564   25564    15616   15616  34f42da1362f6b23 34f42da1362f6b23  一致
 spring.winding-key                4320    4320     8640    8640  29f9280eec544357 29f9280eec544357  一致
-spring.winding-key               49058   49058    96050   96050  30861c6ae0b86284 30861c6ae0b86284  一致
+spring.winding-key               49058   49058    96050   96050  26b12a3061611a84 26b12a3061611a84  一致
 spring.yoke                       1800    1800     2684    2684  8199301247fe3aa4 8199301247fe3aa4  一致
 trunk.first-pinion               10246   10246     6816    6816  b2b72c7722d2bbef b2b72c7722d2bbef  一致
 trunk.first-pinion.shaft           614     614      576     576  6e01256518a98fac 6e01256518a98fac  一致
