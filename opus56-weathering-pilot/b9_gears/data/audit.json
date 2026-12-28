@@ -1,207 +1,287 @@
 {
  "colour": {
   "texture coat_after_albedo.png": {
-   "pixels": 65536,
+   "pixels": 1048576,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.655,
-   "Lmax": 0.723,
+   "Lmax": 0.729,
    "Cmin": 0.0189,
    "C_p01": 0.019
   },
   "texture crust_after_albedo.png": {
-   "pixels": 65536,
+   "pixels": 1048576,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
-   "Lmin": 0.597,
-   "Lmax": 0.796,
+   "Lmin": 0.572,
+   "Lmax": 0.798,
    "Cmin": 0.0194,
    "C_p01": 0.0195
   },
   "texture drive_after_albedo.png": {
-   "pixels": 1048576,
+   "pixels": 16777216,
    "white": 0,
    "black": 0,
-   "exact_gray": 3,
+   "exact_gray": 0,
    "Lmin": 0.223,
    "Lmax": 0.914,
-   "Cmin": 0.0,
-   "C_p01": 0.0058
+   "Cmin": 0.0038,
+   "C_p01": 0.0078
+  },
+  "texture focus_after_albedo.png": {
+   "pixels": 16777216,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.235,
+   "Lmax": 0.912,
+   "Cmin": 0.0037,
+   "C_p01": 0.005
   },
   "texture governor_after_albedo.png": {
-   "pixels": 1048576,
+   "pixels": 16777216,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.222,
    "Lmax": 0.915,
-   "Cmin": 0.0012,
-   "C_p01": 0.0102
+   "Cmin": 0.0038,
+   "C_p01": 0.012
   },
   "texture shafts_after_albedo.png": {
-   "pixels": 1048576,
+   "pixels": 16777216,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.251,
    "Lmax": 0.793,
-   "Cmin": 0.0056,
+   "Cmin": 0.0055,
    "C_p01": 0.0118
   },
   "texture turned_after_albedo.png": {
-   "pixels": 65536,
+   "pixels": 1048576,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
-   "Lmin": 0.641,
+   "Lmin": 0.638,
    "Lmax": 0.745,
    "Cmin": 0.0189,
    "C_p01": 0.019
   },
   "texture wheel_after_albedo.png": {
-   "pixels": 1048576,
+   "pixels": 16777216,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.218,
    "Lmax": 0.912,
-   "Cmin": 0.002,
-   "C_p01": 0.0134
+   "Cmin": 0.0037,
+   "C_p01": 0.0133
   },
-  "shot after_01_front.png": {
-   "pixels": 700000,
-   "white": 0,
-   "black": 0,
-   "exact_gray": 0,
-   "Lmin": 0.12,
-   "Lmax": 0.953,
-   "Cmin": 0.0055,
-   "C_p01": 0.0064
-  },
-  "shot after_02_material.png": {
-   "pixels": 800000,
+  "shot ablation_a.png": {
+   "pixels": 1296000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.119,
-   "Lmax": 0.957,
-   "Cmin": 0.0046,
-   "C_p01": 0.0067
-  },
-  "shot after_03_closeup.png": {
-   "pixels": 800000,
-   "white": 0,
-   "black": 0,
-   "exact_gray": 0,
-   "Lmin": 0.113,
-   "Lmax": 0.963,
+   "Lmax": 0.962,
    "Cmin": 0.0055,
-   "C_p01": 0.007
+   "C_p01": 0.0066
   },
-  "shot after_04_bevel.png": {
-   "pixels": 800000,
+  "shot ablation_all.png": {
+   "pixels": 1296000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
-   "Lmin": 0.118,
-   "Lmax": 0.958,
-   "Cmin": 0.0052,
-   "C_p01": 0.0074
-  },
-  "shot after_05_bearing.png": {
-   "pixels": 800000,
-   "white": 0,
-   "black": 0,
-   "exact_gray": 0,
-   "Lmin": 0.138,
-   "Lmax": 0.957,
-   "Cmin": 0.0049,
-   "C_p01": 0.0064
-  },
-  "shot after_06_weakest_rear.png": {
-   "pixels": 700000,
-   "white": 0,
-   "black": 0,
-   "exact_gray": 0,
-   "Lmin": 0.121,
-   "Lmax": 0.955,
-   "Cmin": 0.0052,
-   "C_p01": 0.0063
-  },
-  "shot after_07_hub.png": {
-   "pixels": 800000,
-   "white": 0,
-   "black": 0,
-   "exact_gray": 0,
-   "Lmin": 0.117,
+   "Lmin": 0.119,
    "Lmax": 0.962,
    "Cmin": 0.0051,
-   "C_p01": 0.0065
+   "C_p01": 0.0066
   },
-  "shot before_01_front.png": {
-   "pixels": 700000,
+  "shot ablation_b.png": {
+   "pixels": 1296000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.962,
+   "Cmin": 0.0055,
+   "C_p01": 0.0066
+  },
+  "shot ablation_c.png": {
+   "pixels": 1296000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.964,
+   "Cmin": 0.0056,
+   "C_p01": 0.0067
+  },
+  "shot ablation_d.png": {
+   "pixels": 1296000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.963,
+   "Cmin": 0.0054,
+   "C_p01": 0.0069
+  },
+  "shot ablation_e.png": {
+   "pixels": 1296000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.964,
+   "Cmin": 0.0055,
+   "C_p01": 0.0068
+  },
+  "shot ablation_f.png": {
+   "pixels": 1296000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.962,
+   "Cmin": 0.0053,
+   "C_p01": 0.0066
+  },
+  "shot after_01_front.png": {
+   "pixels": 2800000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.12,
-   "Lmax": 0.963,
+   "Lmax": 0.955,
+   "Cmin": 0.0051,
+   "C_p01": 0.0064
+  },
+  "shot after_02_material.png": {
+   "pixels": 3200000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.958,
+   "Cmin": 0.0049,
+   "C_p01": 0.0068
+  },
+  "shot after_03_closeup.png": {
+   "pixels": 3200000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.112,
+   "Lmax": 0.962,
+   "Cmin": 0.0055,
+   "C_p01": 0.007
+  },
+  "shot after_04_bevel.png": {
+   "pixels": 3200000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.118,
+   "Lmax": 0.956,
+   "Cmin": 0.0053,
+   "C_p01": 0.0073
+  },
+  "shot after_05_bearing.png": {
+   "pixels": 3200000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.142,
+   "Lmax": 0.953,
+   "Cmin": 0.005,
+   "C_p01": 0.0064
+  },
+  "shot after_06_weakest_rear.png": {
+   "pixels": 2800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.121,
+   "Lmax": 0.954,
+   "Cmin": 0.0049,
+   "C_p01": 0.0062
+  },
+  "shot after_07_hub.png": {
+   "pixels": 3200000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.119,
+   "Lmax": 0.961,
+   "Cmin": 0.0048,
+   "C_p01": 0.0068
+  },
+  "shot before_01_front.png": {
+   "pixels": 2800000,
+   "white": 0,
+   "black": 0,
+   "exact_gray": 0,
+   "Lmin": 0.12,
+   "Lmax": 0.958,
    "Cmin": 0.0051,
    "C_p01": 0.0064
   },
   "shot before_02_material.png": {
-   "pixels": 800000,
+   "pixels": 3200000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.119,
    "Lmax": 0.959,
-   "Cmin": 0.0052,
+   "Cmin": 0.0044,
    "C_p01": 0.0068
   },
   "shot before_03_closeup.png": {
-   "pixels": 800000,
+   "pixels": 3200000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
-   "Lmin": 0.113,
-   "Lmax": 0.963,
-   "Cmin": 0.0056,
+   "Lmin": 0.112,
+   "Lmax": 0.965,
+   "Cmin": 0.0054,
    "C_p01": 0.0071
   },
   "shot before_04_bevel.png": {
-   "pixels": 800000,
+   "pixels": 3200000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
-   "Lmin": 0.111,
+   "Lmin": 0.112,
    "Lmax": 0.949,
    "Cmin": 0.0055,
-   "C_p01": 0.0081
+   "C_p01": 0.008
   },
   "shot before_05_bearing.png": {
-   "pixels": 800000,
+   "pixels": 3200000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
-   "Lmin": 0.137,
-   "Lmax": 0.915,
+   "Lmin": 0.144,
+   "Lmax": 0.916,
    "Cmin": 0.0051,
    "C_p01": 0.0068
   },
   "shot before_06_weakest_rear.png": {
-   "pixels": 700000,
+   "pixels": 2800000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
    "Lmin": 0.121,
    "Lmax": 0.96,
-   "Cmin": 0.0048,
+   "Cmin": 0.0055,
    "C_p01": 0.0063
   },
   "shot before_07_hub.png": {
-   "pixels": 800000,
+   "pixels": 3200000,
    "white": 0,
    "black": 0,
    "exact_gray": 0,
@@ -218,27 +298,192 @@
   },
   "02_material": {
    "mean_dE_oklab": 0.028,
-   "changed_ratio": 0.348
+   "changed_ratio": 0.35
   },
   "03_closeup": {
-   "mean_dE_oklab": 0.0577,
+   "mean_dE_oklab": 0.057,
    "changed_ratio": 0.696
   },
   "04_bevel": {
    "mean_dE_oklab": 0.069,
-   "changed_ratio": 0.77
+   "changed_ratio": 0.771
   },
   "05_bearing": {
-   "mean_dE_oklab": 0.0463,
-   "changed_ratio": 0.597
+   "mean_dE_oklab": 0.0471,
+   "changed_ratio": 0.598
   },
   "06_weakest_rear": {
-   "mean_dE_oklab": 0.0199,
+   "mean_dE_oklab": 0.02,
    "changed_ratio": 0.284
   },
   "07_hub": {
-   "mean_dE_oklab": 0.0214,
-   "changed_ratio": 0.285
+   "mean_dE_oklab": 0.0222,
+   "changed_ratio": 0.288
+  }
+ },
+ "ablation": {
+  "a": {
+   "mean": 0.01016,
+   "wheel": 0.0095,
+   "bearing": 0.0109,
+   "changed_ratio": 0.089,
+   "mean_in_changed": 0.093,
+   "patches": {
+    "brass": {
+     "L": 0.617,
+     "C": 0.126,
+     "h": 59.1
+    },
+    "copper": {
+     "L": 0.646,
+     "C": 0.138,
+     "h": 48.4
+    },
+    "blued_shaft": {
+     "L": 0.422,
+     "C": 0.01,
+     "h": 257.5
+    }
+   }
+  },
+  "b": {
+   "mean": 0.00599,
+   "wheel": 0.0099,
+   "bearing": 0.0021,
+   "changed_ratio": 0.058,
+   "mean_in_changed": 0.081,
+   "patches": {
+    "brass": {
+     "L": 0.62,
+     "C": 0.126,
+     "h": 59.6
+    },
+    "copper": {
+     "L": 0.648,
+     "C": 0.138,
+     "h": 48.5
+    },
+    "blued_shaft": {
+     "L": 0.422,
+     "C": 0.01,
+     "h": 258.9
+    }
+   }
+  },
+  "c": {
+   "mean": 0.00906,
+   "wheel": 0.004,
+   "bearing": 0.0141,
+   "changed_ratio": 0.128,
+   "mean_in_changed": 0.043,
+   "patches": {
+    "brass": {
+     "L": 0.621,
+     "C": 0.127,
+     "h": 59.2
+    },
+    "copper": {
+     "L": 0.651,
+     "C": 0.139,
+     "h": 48.3
+    },
+    "blued_shaft": {
+     "L": 0.403,
+     "C": 0.022,
+     "h": 256.9
+    }
+   }
+  },
+  "d": {
+   "mean": 0.01004,
+   "wheel": 0.011,
+   "bearing": 0.0091,
+   "changed_ratio": 0.164,
+   "mean_in_changed": 0.036,
+   "patches": {
+    "brass": {
+     "L": 0.622,
+     "C": 0.126,
+     "h": 59.7
+    },
+    "copper": {
+     "L": 0.679,
+     "C": 0.142,
+     "h": 48.7
+    },
+    "blued_shaft": {
+     "L": 0.404,
+     "C": 0.031,
+     "h": 261.0
+    }
+   }
+  },
+  "e": {
+   "mean": 0.03343,
+   "wheel": 0.05,
+   "bearing": 0.0169,
+   "changed_ratio": 0.449,
+   "mean_in_changed": 0.067,
+   "patches": {
+    "brass": {
+     "L": 0.756,
+     "C": 0.13,
+     "h": 68.1
+    },
+    "copper": {
+     "L": 0.805,
+     "C": 0.12,
+     "h": 52.7
+    },
+    "blued_shaft": {
+     "L": 0.414,
+     "C": 0.047,
+     "h": 258.1
+    }
+   }
+  },
+  "f": {
+   "mean": 0.00959,
+   "wheel": 0.0132,
+   "bearing": 0.0059,
+   "changed_ratio": 0.112,
+   "mean_in_changed": 0.07,
+   "patches": {
+    "brass": {
+     "L": 0.66,
+     "C": 0.128,
+     "h": 61.8
+    },
+    "copper": {
+     "L": 0.648,
+     "C": 0.138,
+     "h": 48.5
+    },
+    "blued_shaft": {
+     "L": 0.423,
+     "C": 0.01,
+     "h": 258.2
+    }
+   }
+  },
+  "all": {
+   "patches": {
+    "brass": {
+     "L": 0.62,
+     "C": 0.125,
+     "h": 59.5
+    },
+    "copper": {
+     "L": 0.648,
+     "C": 0.138,
+     "h": 48.5
+    },
+    "blued_shaft": {
+     "L": 0.422,
+     "C": 0.01,
+     "h": 259.0
+    }
+   }
   }
  }
 }

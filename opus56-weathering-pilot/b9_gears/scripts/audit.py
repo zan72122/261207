@@ -21,14 +21,19 @@ for b in sorted(glob.glob(f'{H}/shots/before_*.png')):
     a = b.replace('before_', 'after_')
     if os.path.exists(a):
         x, y = [np.asarray(Image.open(p).convert('RGB').resize((1000, int(1000 * Image.open(p).height / Image.open(p).width)), Image.BOX)) for p in (b, a)]; d = np.linalg.norm(lab(x) - lab(y), axis=-1); D[os.path.basename(b)[7:-4]] = dict(mean_dE_oklab=round(float(d.mean()), 4), changed_ratio=round(float((d > .02).mean()), 3))
-AB = {}
+AB = {}; DT = {}
+PATCH = {'brass': (470, 300, 560, 420), 'copper': (330, 300, 370, 360), 'blued_shaft': (960, 380, 1060, 460)}  # shots/ablation_*.png の中の、真鍮・赤銅・青焼きの軸の平らな所
+def patch(im, b): q = lab(np.asarray(im.crop(b)).reshape(-1, 3)).mean(0); return dict(L=round(float(q[0]), 3), C=round(float(np.hypot(q[1], q[2])), 3), h=round(float(np.degrees(np.arctan2(q[2], q[1])) % 360), 1))
 p0 = f'{H}/shots/ablation_all.png'
 if os.path.exists(p0):
     base = lab(np.asarray(Image.open(p0).convert('RGB')))
     for k in 'abcdef':
         p = f'{H}/shots/ablation_{k}.png'
-        if os.path.exists(p): AB[k] = round(float(np.linalg.norm(lab(np.asarray(Image.open(p).convert('RGB'))) - base, axis=-1).mean()), 5)
-os.makedirs(f'{H}/data', exist_ok=True); json.dump(dict(colour=R, before_after=D), open(f'{H}/data/audit.json', 'w'), indent=1, ensure_ascii=False)
+        if not os.path.exists(p): continue
+        im = Image.open(p).convert('RGB'); d = np.linalg.norm(lab(np.asarray(im)) - base, axis=-1); w = d.shape[1] // 2; m = d > .02; AB[k] = round(float(d.mean()), 5)
+        DT[k] = dict(mean=AB[k], wheel=round(float(d[:, :w].mean()), 4), bearing=round(float(d[:, w:].mean()), 4), changed_ratio=round(float(m.mean()), 3), mean_in_changed=round(float(d[m].mean()), 3), patches={n: patch(im, b) for n, b in PATCH.items()})
+    DT['all'] = dict(patches={n: patch(Image.open(p0).convert('RGB'), b) for n, b in PATCH.items()})
+os.makedirs(f'{H}/data', exist_ok=True); json.dump(dict(colour=R, before_after=D, ablation=DT), open(f'{H}/data/audit.json', 'w'), indent=1, ensure_ascii=False)
 if AB: json.dump(AB, open(f'{H}/data/ablation.json', 'w'), indent=1)
 bad = {k: v for k, v in R.items() if v['white'] or v['black'] or v['exact_gray']}
 for k, v in R.items(): print(k, v)
