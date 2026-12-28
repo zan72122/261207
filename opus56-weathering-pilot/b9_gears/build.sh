@@ -15,7 +15,7 @@ python3 -c "import numpy,PIL.features as f;assert f.check('avif')" 2>/dev/null |
 echo "== B9 の取り出し（$REV。原版は読むだけ）"
 if [ ! -e cache/b9/src/main.cpp ]; then
   mkdir -p cache/b9; G="$(git rev-parse --show-toplevel)"
-  if ! git -C "$G" cat-file -e "$REV:$SRC" 2>/dev/null; then  # 手元に無ければ、別フォルダへ必要な分だけ取る（作業中のリポジトリには触れない）
+  if ! GIT_NO_LAZY_FETCH=1 git -C "$G" cat-file -e "$REV:$SRC" 2>/dev/null; then  # 手元に無ければ、別フォルダへ必要な分だけ取る（作業中のリポジトリには触れない）
     [ -d cache/b9repo ] || git clone -q --filter=blob:none --no-checkout --single-branch --branch claude/kind-ride-fl794g "$(git remote get-url origin)" cache/b9repo; G=$H/cache/b9repo; fi
   git -C "$G" archive "$REV" "$SRC" | tar x -C cache/b9 --strip-components=2; fi
 echo "== コンパイル"
