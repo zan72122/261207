@@ -1,5 +1,6 @@
 cache/
 build/
+build2/
 work/
 third_party/
 node_modules/
