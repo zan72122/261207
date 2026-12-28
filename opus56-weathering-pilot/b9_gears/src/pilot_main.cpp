@@ -16,7 +16,7 @@
 namespace fs=std::filesystem;
 extern bool gKeepRenderer;
 Pilot*gP=nullptr;
-static void dumpTextures(Pilot&K,const std::string&dir,const std::string&tag){fs::create_directories(dir);for(auto&t:K.T){int R=t.res;for(auto e:{std::make_pair("albedo",&t.alb),std::make_pair("normal",&t.nrm),std::make_pair("orm",&t.orm)}){std::vector<uint8_t> o((size_t)R*R*3);auto&m=e.second->mip[0];for(size_t i=0;i<m.size();i++){o[3*i]=m[i];o[3*i+1]=m[i]>>8;o[3*i+2]=m[i]>>16;}writePNG8(dir+"/"+t.name+"_"+tag+"_"+e.first+".png",R,R,3,o);}}}
+static void dumpTextures(Pilot&K,const std::string&dir,const std::string&tag){fs::create_directories(dir);std::vector<TexSet*> all;for(auto&t:K.T)all.push_back(&t);for(auto&t:K.D)all.push_back(&t);for(auto*tp:all){auto&t=*tp;int R=t.res;for(auto e:{std::make_pair("albedo",&t.alb),std::make_pair("normal",&t.nrm),std::make_pair("orm",&t.orm)}){std::vector<uint8_t> o((size_t)R*R*3);auto&m=e.second->mip[0];for(size_t i=0;i<m.size();i++){o[3*i]=m[i];o[3*i+1]=m[i]>>8;o[3*i+2]=m[i]>>16;}writePNG8(dir+"/"+t.name+"_"+tag+"_"+e.first+".png",R,R,3,o);}}}
 void exportViewer(Pilot&K,const std::string&dir);
 int main(int argc,char**argv){
   std::string zones="2",serve="",tex="",viewer="",tag="after";int res=2048;unsigned layers=L_ALL;bool terrain=false;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};if(a=="--res")res=atoi(nx().c_str());else if(a=="--serve")serve=nx();else if(a=="--tex")tex=nx();else if(a=="--viewer")viewer=nx();else if(a=="--layers")layers=atoi(nx().c_str());else if(a=="--zones")zones=nx();else if(a=="--terrain")terrain=true;else if(a=="--tag")tag=nx();}
@@ -27,7 +27,8 @@ int main(int argc,char**argv){
   W.T.build();W.H=std::make_shared<Water>();buildTrunk(W);buildRills(W);
   for(char z:zones){if(z<'1'||z>'6')continue;std::string fn=std::string("./build/z")+z+".so";void*h=dlopen(fn.c_str(),RTLD_NOW|RTLD_LOCAL);if(!h){printf("%s\n",dlerror());continue;}auto f=(ZoneFn)dlsym(h,"zone_build");W.curZone=z-'0';W.M.prefix=std::string("z")+z;f(W);W.M.emit(W);W.curZone=0;}
   W.M.emit(W);if(terrain)buildTerrainMeshes(W);printf("world %.1fs\n",el());
-  selectPieces(K);unwrap(K,res);printf("unwrap %.1fs\n",el());fflush(stdout);bakeMasks(K,"cache");printf("masks %.1fs\n",el());fflush(stdout);composeSets(K,layers,composeTexel);printf("compose %.1fs\n",el());installMaterials(K);
+  selectPieces(K);unwrap(K,res);printf("unwrap %.1fs\n",el());fflush(stdout);bakeMasks(K,"cache");printf("masks %.1fs\n",el());fflush(stdout);composeSets(K,layers,composeTexel);printf("compose %.1fs\n",el());buildDetail(K,1024);printf("detail %.1fs\n",el());installMaterials(K);
+  if(getenv("STRETCH"))checkDetailStretch(K);
   if(tex.size()){dumpTextures(K,tex,tag);printf("textures written %.1fs\n",el());}
   if(viewer.size())exportViewer(K,viewer);
   fflush(stdout);if(serve.empty())_exit(0);
@@ -36,5 +37,5 @@ int main(int argc,char**argv){
     if(fs::exists(serve+"/recompose")){std::string so="./work_layers_"+std::to_string(getpid())+"_"+std::to_string(gen++)+".so";fs::copy_file("./build/liblayers.so",so,fs::copy_options::overwrite_existing);void*h=dlopen((fs::current_path()/so).c_str(),RTLD_NOW|RTLD_LOCAL);fs::remove(so);if(h)fn=(void(*)(const TexIn&,TexOut&,unsigned))dlsym(h,"compose_texel");else printf("%s\n",dlerror());double a=el();cur=L_ALL;composeSets(K,cur,fn);printf("recomposed %.1fs\n",el()-a);fs::remove(serve+"/recompose");fflush(stdout);}
     fs::path best;for(auto&e:fs::directory_iterator(serve))if(e.path().extension()==".job"&&(best.empty()||e.path().filename()<best.filename()))best=e.path();
     if(best.empty()){usleep(150000);continue;}std::ifstream f(best);int mode=1;unsigned ly=L_ALL;float v[11]={0,0,0,0,0,0,30,1000,800,16,1.3f};f>>mode>>ly;int n=0;while(n<11&&f>>v[n])n++;f.close();std::string b=(best.parent_path()/best.stem()).string();
-    if(mode==1&&ly!=cur){composeSets(K,ly,fn);cur=ly;}K.mode=mode;Camera cm;cm.pos={v[0],v[1],v[2]};cm.at={v[3],v[4],v[5]};cm.fov=v[6];cm.w=v[7];cm.h=v[8];cm.exposure=v[10];RenderOpts o;o.bloom=.045f;o.clamp=8;o.scale=1;o.spp=v[9];o.out=b+".tmp";double a=el();renderScene(W.S,cm,o);for(auto x:{".raw",".alb.raw",".nrm.raw"})fs::remove(b+".tmp"+x);fs::rename(b+".tmp.png",b+".png");fs::rename(best,b+".done");printf("JOB %s %.1fs\n",b.c_str(),el()-a);fflush(stdout);}
+    if(mode&&ly!=cur){composeSets(K,ly,fn);cur=ly;}K.mode=mode?1:0;K.detail=mode!=3;Camera cm;cm.pos={v[0],v[1],v[2]};cm.at={v[3],v[4],v[5]};cm.fov=v[6];cm.w=v[7];cm.h=v[8];cm.exposure=v[10];RenderOpts o;o.bloom=.045f;o.clamp=8;o.scale=1;o.spp=v[9];o.out=b+".tmp";double a=el();renderScene(W.S,cm,o);for(auto x:{".raw",".alb.raw",".nrm.raw"})fs::remove(b+".tmp"+x);fs::rename(b+".tmp.png",b+".png");fs::rename(best,b+".done");printf("JOB %s %.1fs\n",b.c_str(),el()-a);fflush(stdout);}
   _exit(0);}
