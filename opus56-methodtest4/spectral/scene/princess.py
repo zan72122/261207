@@ -128,7 +128,7 @@ class FaceSurf:
     def __call__(s,xy): xy=np.asarray(xy)[...,:2];z=s.f(xy);z=np.where(np.isnan(z),np.nanmean(z) if np.isfinite(z).any() else 0,z);return np.concatenate([xy,z[...,None]],-1)
 def skin_material(s): s.mat('skin',type='skin',vcol=1,rough=0.52,f0=0.028,epi=0.006,sat=0.78,musscale=1.0)
 def eye_materials(s):
-    s.mat('sclera',type='princ',lch=(1,0,0),vcol=1,rough=0.16,f0=0.035);s.mat('cornea',type='diel',clear=1);s.L[-1]+=' ';s.mat('iris',type='princ',lch=(1,0,0),vcol=1,rough=0.6,f0=0.02);s.mat('pupil',type='princ',lch=(0.10,0.02,290),rough=0.5,f0=0.0)
+    s.mat('sclera',type='princ',vcol=1,rough=0.16,f0=0.035);s.mat('cornea',type='diel',clear=1);s.L[-1]+=' ';s.mat('iris',type='princ',vcol=1,rough=0.6,f0=0.02);s.mat('pupil',type='princ',lch=(0.10,0.02,290),rough=0.5,f0=0.0)
     s.mat('lash',type='hair',eum=7.5,phe=0.3,bm=0.3,bn=0.35);s.mat('brow',type='hair',eum=0.80,phe=0.4,bm=0.35,bn=0.4)
 def build_head_preview(s):
     b=Body(FACE);V=b.V;F,FT=b.G['body'];A=skin_attr(b);P,Fq,UV,A2=subdivide(V,F,b.T,FT,A,2);m=quadmesh(P,Fq,UV,A2);skin_material(s);eye_materials(s);s.mesh('pf_body',m,'skin')

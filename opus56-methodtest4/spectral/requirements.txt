@@ -1,0 +1,7 @@
+numpy
+scipy
+opencv-python-headless
+Pillow
+pyoidn
+colour-science
+# bpy は scene/build_dress.py で布を再計算するときだけ必要(計算済みの布は scene/cache/ に同梱)
