@@ -4132,14 +4132,15 @@ G.leafH=bladeGeo(6,8,beta(.3,.85,.5,.1),{thick:.02,tip:u=>0});
  b.push({geo:new T3.SphereGeometry(.13,6,4),m:new T3.Matrix4().makeTranslation(0,.0,0),c:.2});
  G.flo4=mergeBlades(a);G.flo6=mergeBlades(b);}
 // 種のならぶ花芯（ひまわり・マーガレット）
-G.disc=(()=>{const g=new T3.SphereGeometry(1,40,16,0,TAU,0,PI*.56),p=g.attributes.position,uv=g.attributes.uv,s=[];
-  for(let i=0;i<120;i++){const r=sqrt((i+.5)/120)*1.02,a=i*2.39996;s.push([r*cos(a),r*sin(a)]);}
+const discGeo=(a,b,M,K)=>{const g=new T3.SphereGeometry(1,a,b,0,TAU,0,PI*.56),p=g.attributes.position,uv=g.attributes.uv,s=[];
+  for(let i=0;i<M;i++){const r=sqrt((i+.5)/M)*1.02,a=i*2.39996;s.push([r*cos(a),r*sin(a)]);}
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=hypot(x,z);let b=0;
-    for(const q of s){const d=(x-q[0])**2+(z-q[1])**2;if(d<.02)b=max(b,exp(-d*230));}
+    for(const q of s){const d=(x-q[0])**2+(z-q[1])**2;if(d<.06)b=max(b,exp(-d*K));}
     const h=1+.1*b;p.setXYZ(i,x*h,y*h,z*h);uv.setXY(i,0,clamp(r*.75+b*.35));
   }
-  g.computeVertexNormals();return g;})();
+  g.computeVertexNormals();return g;};
+G.disc=discGeo(40,16,120,230);G.disk=discGeo(18,8,34,70);
 G.ball=new T3.SphereGeometry(1,14,10);
 G.drop=new T3.SphereGeometry(1,8,6);
 G.giant=bladeGeo(8,14,beta(.62,.62,.5,.14),{thick:.026});
@@ -4148,7 +4149,7 @@ const Q={
   round:new Pool(G.round,MP,900),strap:new Pool(G.strap,MP,1900),thread:new Pool(G.thread,MP,3300),point:new Pool(G.point,MP,1200),
   notch:new Pool(G.notch,MP,1000),wedge:new Pool(G.wedge,MP,620),flo4:new Pool(G.flo4,MP,1500),flo6:new Pool(G.flo6,MP,1500),
   leafO:new Pool(G.leafO,ML,900),leafL:new Pool(G.leafL,ML,900),leafH:new Pool(G.leafH,ML,420),
-  disc:new Pool(G.disc,MB,220),ball:new Pool(G.ball,MB,1100),giant:new Pool(G.giant,MG,130),
+  disc:new Pool(G.disc,MB,60),disk:new Pool(G.disk,MB,240),ball:new Pool(G.ball,MB,1100),giant:new Pool(G.giant,MG,130),
   drop:new Pool(G.drop,MB,420,{shadow:false}),
   fly:new Pool(bladeGeo(4,4,beta(.6,.5,.5,.1),{thick:.03}),MP,420,{shadow:false})
 };
@@ -4213,7 +4214,7 @@ function blob(pool,lx,ly,lz,rx,ry,rz,tip,base,glow=0){
    ===================================================================== */
 const GREEN={a:ok(.74,.17,130),b:ok(.53,.13,140),stem:ok(.6,.14,134),dark:ok(.45,.1,150),pale:ok(.85,.13,122),blue:ok(.66,.09,160)};
 const C3=(t,b,c)=>({tip:ok(...t),base:ok(...b),cen:ok(...(c||[.86,.17,88]))});
-const RAIN=[25,52,92,142,215,262,312].map(h=>({tip:ok(h===92?.88:h===142?.8:.74,h===215?.13:.17,h),base:ok(h===92?.8:.62,.17,h-14)}));
+const RAIN=[[.66,.215,22],[.76,.18,52],[.88,.18,94],[.78,.19,142],[.75,.135,222],[.6,.2,268],[.64,.21,312]].map(([l,c,h])=>({tip:ok(l,c,h),base:ok(l-.1,c*1.02,h-12)}));
 const rainAt=u=>{u=(u%1+1)%1*7;const i=floor(u),f=u-i,a=RAIN[i%7],b=RAIN[(i+1)%7];return {tip:cmix(a.tip,b.tip,f),base:cmix(a.base,b.base,f)};};
 const YEL=[.87,.17,90];
 
@@ -4226,7 +4227,7 @@ const SP=[
   pal:[C3([.66,.23,27],[.8,.17,75]),C3([.88,.17,92],[.78,.17,68]),C3([.78,.15,355],[.93,.05,60]),C3([.62,.19,318],[.85,.08,330]),C3([.95,.03,80],[.86,.12,125]),C3([.76,.18,48],[.87,.16,85])],
   extra(o,s,p){if(o>.15){blob(Q.ball,0,.12,0,.035,.12,.035,GREEN.pale,GREEN.a);for(let i=0;i<5;i++){const a=i*TAU/5;blob(Q.ball,.075*cos(a),.15,.075*sin(a),.018,.05,.018,ok(.5,.08,70),ok(.5,.08,70));}}}},
 
- {id:'sunflower',h:1.34,size:1.18,tilt:.95,r:.046,seed:ok(.42,.04,70),cloth:ok(.84,.15,88),
+ {id:'sunflower',h:1.16,size:1.08,tilt:.95,r:.046,seed:ok(.42,.04,70),cloth:ok(.84,.15,88),
   heads:[[0,0,1,1]],
   leaves:[['leafH',.2,.3,.5,.5,1.1,-.5,.5],['leafH',.3,2.9,.5,.5,1.1,-.5,.5],['leafH',.5,1.3,.42,.42,1.05,-.5,.5],['leafH',.6,3.9,.36,.36,1,-.5,.5]],
   layers:[{g:'point',n:15,len:.4,wid:.2,r0:.2,h0:-.01,th:[.12,1.5],k:[1.35,-.2],cup:[.6,.4],lc:.82,rc:.8,split:.35},
@@ -4234,19 +4235,19 @@ const SP=[
   pal:[C3([.88,.18,90],[.76,.18,62]),C3([.8,.18,68],[.66,.19,45]),C3([.93,.13,102],[.86,.17,88]),C3([.68,.17,42],[.5,.15,30])],
   extra(o,s){const r=.17+.09*o;blob(Q.disc,0,.0,0,r,.1,r,ok(.6,.12,62),ok(.3,.06,45));}},
 
- {id:'marguerite',h:.86,size:.86,tilt:.62,r:.02,seed:ok(.78,.05,90),cloth:ok(.9,.05,95),
+ {id:'marguerite',h:.92,size:.94,tilt:.62,r:.02,seed:ok(.78,.05,90),cloth:ok(.9,.05,95),
   heads:[[0,.04,1,1],[-.27,.0,.78,.86],[.28,.1,.7,.84]],
   leaves:[['leafO',.05,.2,.34,.13,1.0,-.3,0],['leafO',.05,2.2,.34,.13,1.0,-.3,0],['leafO',.05,4.1,.3,.13,1.0,-.3,0],['leafO',.35,3.4,.26,.1,.8,-.3,0],['leafO',.45,5.9,.26,.1,.8,-.3,0]],
   layers:[{g:'strap',n:15,len:.34,wid:.115,r0:.09,h0:0,th:[.1,1.46],k:[1.0,-.12],cup:[.4,.3],lc:.8,rc:.7,split:.2}],
   pal:[C3([.96,.02,95],[.9,.06,100]),C3([.84,.11,350],[.95,.03,40]),C3([.8,.1,300],[.94,.03,320]),C3([.92,.11,100],[.84,.16,82])],
-  extra(o){const r=.08+.045*o;blob(Q.disc,0,.01,0,r,.075,r,ok(.89,.17,95),ok(.72,.17,68));}},
+  extra(o){const r=.08+.045*o;blob(Q.disk,0,.01,0,r,.075,r,ok(.89,.17,95),ok(.72,.17,68));}},
 
- {id:'cosmos',h:1.16,size:.98,tilt:.62,r:.017,seed:ok(.5,.06,45),cloth:ok(.8,.11,350),
+ {id:'cosmos',h:1.08,size:.98,tilt:.62,r:.017,seed:ok(.5,.06,45),cloth:ok(.8,.11,350),
   heads:[[0,.03,1,1],[-.32,.06,.8,.86],[.3,.02,.72,.8]],
   leaves:[.12,.26,.4,.55].flatMap((t,i)=>[['strap',t,i*1.9,.32,.035,.85,.5,0],['strap',t,i*1.9+.5,.26,.03,1.1,.4,0],['strap',t,i*1.9+PI,.32,.035,.85,.5,0],['strap',t,i*1.9+PI+.5,.26,.03,1.1,.4,0]]),
   layers:[{g:'notch',n:8,len:.35,wid:.27,r0:.045,h0:0,th:[.22,1.42],k:[1.25,-.18],cup:[1.0,.35],lc:.72,wc:.8,split:.3,roll:.1}],
   pal:[C3([.8,.14,350],[.64,.2,355]),C3([.64,.22,352],[.5,.19,355]),C3([.95,.025,350],[.86,.08,350]),C3([.78,.17,55],[.68,.19,40]),C3([.74,.14,322],[.58,.18,325])],
-  extra(o){const r=.05+.03*o;blob(Q.disc,0,.012,0,r,.05,r,ok(.88,.17,92),ok(.68,.16,62));}},
+  extra(o){const r=.05+.03*o;blob(Q.disk,0,.012,0,r,.05,r,ok(.88,.17,92),ok(.68,.16,62));}},
 
  {id:'rose',h:.92,size:1,tilt:.55,r:.032,seed:ok(.6,.1,35),cloth:ok(.68,.17,12),
   heads:[[0,.02,1,1],[-.3,.05,.76,.78],[.3,.1,.7,.72]],
@@ -4256,9 +4257,9 @@ const SP=[
           {g:'round',n:5,len:.36,wid:.4,r0:.03,h0:.02,th:[.38,.72],k:[1.05,.78],cup:[1.6,1.2],lc:.84,off:.6,roll:.26},
           {g:'round',n:5,len:.42,wid:.46,r0:.03,h0:0,th:[.42,1.05],k:[1.1,.42],cup:[1.4,.8],lc:.78,off:.15,roll:.22},
           {g:'round',n:6,len:.44,wid:.48,r0:.03,h0:-.02,th:[.46,1.42],k:[1.12,.05],cup:[1.3,.5],lc:.76,off:.5,roll:.2}],
-  pal:[C3([.6,.22,20],[.45,.18,18]),C3([.8,.13,0],[.7,.17,8]),C3([.86,.1,55],[.8,.14,35]),C3([.94,.06,92],[.88,.1,80]),C3([.68,.16,330],[.52,.17,335])]},
+  pal:[C3([.6,.22,20],[.45,.18,18]),C3([.8,.13,0],[.7,.17,8]),C3([.84,.13,42],[.76,.17,28]),C3([.94,.1,98],[.88,.15,85]),C3([.68,.16,330],[.52,.17,335])]},
 
- {id:'hydrangea',h:.78,size:1.06,tilt:.35,r:.036,seed:ok(.6,.08,150),cloth:ok(.74,.1,265),
+ {id:'hydrangea',h:.84,size:1.16,tilt:.35,r:.036,seed:ok(.6,.08,150),cloth:ok(.74,.1,265),
   heads:[[0,0,1,1]],
   leaves:[['leafO',.15,.1,.5,.36,1.15,-.5,.4],['leafO',.15,2.2,.5,.36,1.15,-.5,.4],['leafO',.15,4.2,.5,.36,1.15,-.5,.4],['leafO',.5,1.2,.44,.32,1.1,-.6,.4],['leafO',.5,3.2,.44,.32,1.1,-.6,.4],['leafO',.5,5.3,.44,.32,1.1,-.6,.4]],
   pal:[C3([.7,.13,262],[.84,.07,270]),C3([.7,.14,305],[.85,.07,310]),C3([.79,.13,355],[.9,.06,350]),C3([.8,.1,225],[.92,.05,200]),C3([.92,.06,125],[.86,.1,125])],
@@ -4280,7 +4281,7 @@ const SP=[
   pal:[C3([.55,.2,275],[.95,.03,280]),C3([.6,.2,318],[.95,.03,320]),C3([.7,.13,235],[.96,.02,230]),C3([.66,.2,358],[.96,.03,350])],
   extra(o){if(o>.3)blob(Q.ball,0,.12,0,.022,.06,.022,ok(.95,.07,100),ok(.9,.1,95));}},
 
- {id:'dandelion',h:.6,size:.92,tilt:.55,r:.022,seed:ok(.7,.05,75),cloth:ok(.88,.12,105),
+ {id:'dandelion',h:.74,size:1,tilt:.55,r:.022,seed:ok(.7,.05,75),cloth:ok(.88,.12,105),
   heads:[[0,.03,1,1],[.28,.08,.7,.8]],
   leaves:[0,1,2,3,4,5,6].map(i=>['leafL',.01,i*TAU/7+.3,.46,.16,1.16,-.35,.8]),
   layers:[{g:'thread',n:16,len:.3,wid:.06,r0:.02,h0:0,th:[.14,1.5],k:[.5,-.1],cup:[0,0],lc:.8},
@@ -4289,7 +4290,7 @@ const SP=[
           {g:'thread',n:7,len:.16,wid:.05,r0:.01,h0:.06,th:[.04,.34],k:[.2,.3],cup:[0,0],lc:1.1,off:.6}],
   pal:[C3([.9,.18,98],[.8,.18,76]),C3([.86,.18,86],[.74,.18,60]),C3([.96,.04,98],[.9,.12,98])]},
 
- {id:'pansy',h:.56,size:1.04,tilt:.98,r:.022,seed:ok(.72,.09,80),cloth:ok(.62,.15,305),
+ {id:'pansy',h:.74,size:1.08,tilt:.98,r:.022,seed:ok(.72,.09,80),cloth:ok(.62,.15,305),
   heads:[[0,.08,1,1],[-.3,.02,.86,.9],[.29,.04,.74,.9],[.02,.27,.5,.84]],
   leaves:[0,1,2,3,4,5].map(i=>['leafO',.04+.05*(i%3),i*TAU/6,.3,.17,1.05,-.4,.3]),
   pal:[{tip:ok(.55,.2,300),base:ok(.24,.09,300),cen:ok(...YEL),up:ok(.42,.17,298)},{tip:ok(.9,.17,95),base:ok(.3,.08,40),cen:ok(.8,.18,60),up:ok(.5,.18,305)},
@@ -4400,11 +4401,11 @@ function drawPlant(c,t){
    庭のけしき
    ===================================================================== */
 U.gust=0;
-const COLS=7,ROWS=4,GX=1.3,GZ=1.14;
-const rowZ=r=>1.72-GZ*r,rowY=r=>.24+.5*r;
+const COLS=7,ROWS=4,GX=1.3,GZ=1.2,RISE=.43;
+const rowZ=r=>1.76-GZ*r,rowY=r=>.24+RISE*r;
 const GIANT={x:0,z:-4.9};
 function ground(x,z){
-  let y=1.9*smooth(2.5,-2.4,z);
+  let y=1.66*smooth(2.6,-2.6,z);
   y-=.42*smooth(5.35,4.9,abs(x))*smooth(2.75,2.3,z)*smooth(-2.6,-2.15,z);   // 花壇の下は少しくぼませる
   y+=.75*exp(-(x*x/3.4+(z-GIANT.z)**2/1.9));
   y-=1.1*smooth(-6.4,-10,z);
@@ -4451,8 +4452,8 @@ const soilI=(()=>{
   const w=new T3.InstancedBufferAttribute(new Float32Array(N*2),2);w.setUsage(T3.DynamicDrawUsage);g.setAttribute('iWet',w);
   mat.onBeforeCompile=s=>{
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 iWet;varying vec2 vW;varying vec3 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=iWet;vL=position;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;varying vec3 vL;')
-      .replace('#include <color_fragment>',`{float n=sin(vL.x*31.)*sin(vL.z*27.+vL.x*9.)*.5+.5;
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;varying vec3 vL;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}')
+      .replace('#include <color_fragment>',`{vec2 sp=vL.xz*vec2(5.6,4.6)+vL.y*2.;float n=ns(sp)*.5+ns(sp*2.6+3.)*.32+ns(sp*6.1)*.18;n=smoothstep(.25,.75,n);
         vec3 dry=mix(vec3(${ok(.55,.08,52)}),vec3(${ok(.62,.08,60)}),n*.6+clamp(vL.y,0.,1.)*.35),wet=mix(vec3(${ok(.36,.065,42)}),vec3(${ok(.42,.07,46)}),n);
         diffuseColor.rgb=mix(dry,wet,vW.x)*(.62+.38*smoothstep(-.5,.7,vL.y));}`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.96,.5,vW.x);')
@@ -4464,10 +4465,10 @@ const soilI=(()=>{
 
 const cloudsG=[];
 function cloudMesh(seed,n,face){
-  const b=new Build(),a=ok(.97,.018,230),d=ok(.88,.045,255);
+  const b=new Build(),a=ok(.98,.012,90),d=ok(.9,.04,255);
   for(let i=0;i<n;i++){const u=(i+.5)/n*2-1,r=(.62+.5*hash(i,seed))*(1-.45*u*u);
     b.add(SPH,a,{at:[u*n*.36,r*.42+(hash(i,seed+3)-.5)*.18,(hash(i,seed+7)-.5)*.5],s:[r*1.08,r*.92,r],fn:(x,y,z,t)=>cmix(d,a,smooth(.05,.62,t))});}
-  const m=b.mesh({roughness:1,emissive:col(.8,.03,250),emissiveIntensity:.16},false,false);
+  const m=b.mesh({roughness:1,emissive:col(.8,.03,250),emissiveIntensity:.34},false,false);
   if(face){const f=new Build(),e=ok(.36,.04,270),p=ok(.84,.1,10);
     for(const s of [-1,1]){f.add(SPHL,e,{at:[s*.3,.42,.98],s:[.065,.09,.04]});f.add(SPHL,ok(.97,.01,90),{at:[s*.3+.02,.455,1.015],s:.022});f.add(SPHL,p,{at:[s*.52,.27,.93],s:[.11,.07,.03]});}
     f.add(tube([[-.11,.3,1.01],[0,.23,1.04],[.11,.3,1.01]],.02,10,6),e);
@@ -4478,12 +4479,12 @@ function cloudMesh(seed,n,face){
   const sky=new T3.Mesh(new T3.SphereGeometry(90,32,24),new T3.ShaderMaterial({side:T3.BackSide,depthWrite:false,fog:false,
     uniforms:{uM:U.mood,a:{value:col(.93,.05,95)},b:{value:col(.78,.11,235)},c:{value:col(.62,.13,300)},d:{value:col(.82,.12,20)}},
     vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec3 a,b,c,d;uniform float uM;varying vec3 p;void main(){float y=normalize(p).y;float t=smoothstep(-.02,.3,y);
-      vec3 k=mix(mix(a,b,t),mix(d,c,smoothstep(-.05,.26,y)),uM*.75);gl_FragColor=vec4(k,1.);#include <tonemapping_fragment>
+    fragmentShader:`uniform vec3 a,b,c,d;uniform float uM;varying vec3 p;void main(){float y=normalize(p).y;float t=smoothstep(-.05,.12,y);
+      vec3 k=mix(mix(a,b,t),mix(d,c,smoothstep(-.06,.16,y)),uM*.75);gl_FragColor=vec4(k,1.);#include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`.replace('1.);#include','1.);\n#include')}));
   scene.add(sky);
-  for(let i=0;i<5;i++){const m=cloudMesh(i+2,4+i%3,false);m.position.set(-24+i*12.5,8.2+2.2*hash(i,9),-34-6*hash(i,4));m.scale.setScalar(1.9+hash(i,1));scene.add(m);cloudsG.push(m);}
+  for(let i=0;i<5;i++){const m=cloudMesh(i+2,4+i%3,false);m.position.set(-26+i*12.5,4.6+2.4*hash(i,9),-40-6*hash(i,4));m.scale.setScalar(1.7+.9*hash(i,1));scene.add(m);cloudsG.push(m);}
 }
 { // 遠くの丘・木・家・風車
   const h=new Build(),hill=(x,y,z,rx,ry,rz,c)=>h.add(SPH,c,{at:[x,y,z],s:[rx,ry,rz],fn:(a,b)=>cmix(cmix(c,ok(.62,.12,150),.35),c,smooth(-.1,.9,b))});
@@ -4502,7 +4503,7 @@ function cloudMesh(seed,n,face){
   };
   const spots=[[-7.6,-4.6,1.05],[-9.3,-6,1.3],[-6.4,-6.7,1],[7.7,-4.9,1.15],[9.4,-6.4,1.25],[6.3,-7,1],[-11.5,-4,1.3],[11.6,-4.3,1.3],[-4.2,-8.2,.9],[4.4,-8.6,.95],[-8.6,-1.9,1.1],[8.8,-1.6,1.05]];
   spots.forEach((q,i)=>tree(q[0],ground(q[0],q[1])-.1,q[1],q[2],i));
-  [[-14,1.6,-15,1.5],[-5.2,1.7,-14.5,1.2],[4.6,1.8,-14.5,1.2],[14,1.9,-15,1.6],[-18,2.6,-20,1.8],[18.5,2.8,-21,1.8],[0,4.2,-26,1.5],[3,4.3,-26,1.3]].forEach((q,i)=>tree(...q,i+1));
+  [[-14,1.6,-15,1.5],[-5.2,1.7,-14.5,1.2],[4.6,1.8,-14.5,1.2],[14,1.9,-15,1.6],[-18,2.6,-20,1.8],[18.5,2.8,-21,1.8]].forEach((q,i)=>tree(...q,i+1));
   scene.add(t.mesh({roughness:.95}));
   // 家
   const c=new Build(),hx=-11.2,hy=1.9,hz=-13.2;
@@ -4525,7 +4526,7 @@ function cloudMesh(seed,n,face){
 const SLOTS=28;
 const garland={flower:[],bug:[]};
 {
-  const b=new Build(),wood=ok(.93,.035,80),zz=-3.35;
+  const b=new Build(),wood=ok(.93,.035,80),zz=-3.45;
   const X0=2.5,X1=6.25;
   for(const s of [-1,1]){
     for(const [x,h] of [[X0,2.75],[X1,2.95]]){
@@ -4542,16 +4543,16 @@ const garland={flower:[],bug:[]};
   }
   garland.flower.sort((a,b)=>a.x-b.x);garland.bug.sort((a,b)=>a.x-b.x);
   // 白い低いさく
-  for(let i=0;i<36;i++){const x=-6.6+i*13.2/35;if(abs(x)<1.75)continue;const z=-2.95,y=ground(x,z);
+  for(let i=0;i<36;i++){const x=-6.6+i*13.2/35;if(abs(x)<1.75)continue;const z=-3.05,y=ground(x,z);
     b.add(PIL5,ok(.95,.02,85),{at:[x,y+.34,z],s:[.1,.4,.045],shade:.14});}
-  for(const s of [-1,1])for(const h of [.22,.52]){const a=s*1.75,e=s*6.65;b.add(PIL5,ok(.93,.025,85),{at:[(a+e)/2,ground(0,-2.95)-.06+h,-2.98],s:[abs(e-a)/2,.05,.03]});}
+  for(const s of [-1,1])for(const h of [.22,.52]){const a=s*1.75,e=s*6.65;b.add(PIL5,ok(.93,.025,85),{at:[(a+e)/2,ground(3,-3.05)+h,-3.08],s:[abs(e-a)/2,.05,.03]});}
   scene.add(b.mesh({roughness:.7}));
 }
 /* 小さな花の飾り（ひも・まわりの野原で共用） */
 function tokenGeo(){
-  const petalG=bladeGeo(3,4,beta(.6,.42,.5,.12),{thick:.09}),parts=[];
+  const petalG=bladeGeo(2,3,beta(.6,.42,.5,.12),{thick:.09}),parts=[];
   for(let i=0;i<5;i++)parts.push({geo:petalG,m:basis(i*TAU/5,1.38,.95,.86),c:1});
-  parts.push({geo:new T3.SphereGeometry(.3,10,7),m:new T3.Matrix4().makeScale(1,.6,1).setPosition(0,.08,0),c:0});
+  parts.push({geo:new T3.SphereGeometry(.3,8,5),m:new T3.Matrix4().makeScale(1,.6,1).setPosition(0,.08,0),c:0});
   return mergeBlades(parts);
 }
 function tokenMat(){
@@ -4576,19 +4577,20 @@ const wild={m:new T3.InstancedMesh(tokenGeo(),tokenMat(),WILD+SLOTS),list:[],n:0
     if(hypot(x-GIANT.x,(z-GIANT.z)*1.2)<1.15)continue;
     if(abs(x)<6.8&&z>-3.6&&z<-3)continue;
     wild.list.push({x,y:ground(x,z)+.1,z,s:0,t:.085+.075*hash(guard,5),on:false,rx:.55+.3*hash(guard,6),ry:hash(guard,7)*TAU});
-    setInst(m,i,x,-9,z,0,0,0,.0001);m.setColorAt(i,_c.setRGB(1,1,1));i++;
+    setInst(m,SLOTS+i,x,-9,z,0,0,0,.0001);m.setColorAt(SLOTS+i,_c.setRGB(1,1,1));i++;
   }
-  for(let k=0;k<SLOTS;k++){const g=garland.flower[k];setInst(m,WILD+k,g.x,g.y-.06,g.z,PI/2,0,0,.05);m.setColorAt(WILD+k,_c.setRGB(...ok(.9,.03,85)));}
+  for(let k=0;k<SLOTS;k++){const g=garland.flower[k];setInst(m,k,g.x,g.y-.06,g.z,PI/2,0,0,.05);m.setColorAt(k,_c.setRGB(...ok(.9,.03,85)));}
 }
 const wildAnim=new Set();
 function growWild(n,color){ // 野原に小花がふえる
-  for(let k=0;k<n&&wild.n<WILD;k++){const i=wild.n++,w=wild.list[i];w.delay=k*.09;w.v=0;w.on=true;wild.m.setColorAt(i,_c.setRGB(...color));wildAnim.add(i);}
+  for(let k=0;k<n&&wild.n<WILD;k++){const i=wild.n++,w=wild.list[i];w.delay=k*.09;w.v=0;w.on=true;wild.m.setColorAt(SLOTS+i,_c.setRGB(...color));wildAnim.add(i);}
   wild.m.instanceColor.needsUpdate=true;
 }
 function updateWild(dt){
+  wild.m.count=SLOTS+wild.n;
   if(!wildAnim.size)return;
   for(const i of wildAnim){const w=wild.list[i];if((w.delay-=dt)>0)continue;w.k=min(1,(w.k||0)+dt*1.7);
-    setInst(wild.m,i,w.x,w.y,w.z,w.rx,0,w.ry*.1,max(.0001,w.t*outBack(w.k)*(w.big||1)));if(w.k>=1)wildAnim.delete(i);}
+    setInst(wild.m,SLOTS+i,w.x,w.y,w.z,w.rx,0,w.ry*.1,max(.0001,w.t*outBack(w.k)*(w.big||1)));if(w.k>=1)wildAnim.delete(i);}
   wild.m.instanceMatrix.needsUpdate=true;
 }
 { // 草
@@ -4672,7 +4674,7 @@ const can=(()=>{
 })();
 
 const chick=(()=>{
-  const g=new T3.Group(),b=new Build(),Y=ok(.9,.16,95),Yd=ok(.8,.16,78),O=ok(.74,.17,55),K=ok(.3,.04,50);
+  const g=new T3.Group(),b=new Build(),Y=ok(.93,.165,98),Yd=ok(.87,.165,88),O=ok(.74,.17,55),K=ok(.3,.04,50);
   b.add(SPH,Y,{at:[0,.27,0],s:[.255,.25,.24],fn:(x,y)=>cmix(Yd,Y,smooth(-1,.2,y))});b.add(SPH,Y,{at:[0,.48,.015],s:[.2,.19,.19]});
   for(const s of [-1,1]){b.add(SPHL,K,{at:[s*.088,.515,.178],s:[.026,.034,.018]});b.add(SPHL,ok(.98,.01,90),{at:[s*.088+.009,.528,.194],s:.009});b.add(SPHL,ok(.8,.13,20),{at:[s*.135,.452,.158],s:[.034,.022,.014]});}
   b.add(new T3.CylinderGeometry(0,.05,.09,10),O,{at:[0,.468,.225],rot:[PI/2,0,0],s:[1.25,1,.7]});
@@ -4684,23 +4686,22 @@ const chick=(()=>{
   const body=b.mesh({roughness:.85});g.add(body);
   const wing=s=>{const w=new Build();w.add(SPH,Yd,{at:[s*.03,-.08,0],s:[.05,.12,.1]});const m=w.mesh({roughness:.85});m.position.set(s*.235,.36,0);g.add(m);return m;};
   const foot=s=>{const w=new Build();w.add(SPHL,O,{at:[0,.02,.03],s:[.05,.022,.075]});const m=w.mesh();m.position.set(s*.09,0,0);g.add(m);return m;};
-  const o={g,body,wl:wing(-1),wr:wing(1),fl:foot(-1),fr:foot(1),x:-1.6,z:2.72,tx:-1.6,yaw:.2,hop:0,v:0,walk:0,joy:0,wait:2,look:0};
+  const o={g,body,wl:wing(-1),wr:wing(1),fl:foot(-1),fr:foot(1),x:-5.6,z:1.5,path:[],yaw:.4,hop:0,v:0,walk:0,joy:0,wait:2,look:0};
   g.scale.setScalar(.94);scene.add(g);return o;
 })();
 
 /* ---------- ちょう・みつばち ---------- */
 const BUGMAX=52;
-const wingTex=(()=>{
-  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
-  const base=(ox)=>{ // 上半分=前ばね / 下半分=後ろばね（u:付け根→先, v:後→前）
-    const g=x.createRadialGradient(0,ox+90,8,20,ox+64,235);g.addColorStop(0,'#fff7e4');g.addColorStop(.42,'#ffffff');g.addColorStop(.72,'#d9cfe0');g.addColorStop(.86,'#6a5873');g.addColorStop(1,'#4c3d58');
-    x.fillStyle=g;x.fillRect(0,ox,256,128);
-    x.strokeStyle='rgba(90,70,110,.28)';x.lineWidth=3;for(let i=0;i<6;i++){x.beginPath();x.moveTo(0,ox+90);x.quadraticCurveTo(110,ox+80-(i-2)*18,235,ox+10+i*24);x.stroke();}
-    x.fillStyle='#fffaf0';for(let i=0;i<6;i++){x.beginPath();x.ellipse(214+8*sin(i*1.3),ox+16+i*20,8,6,0,0,TAU);x.fill();}
-    x.fillStyle='rgba(80,60,95,.75)';x.beginPath();x.ellipse(120,ox+52,15,12,0,0,TAU);x.fill();x.fillStyle='#fffaf0';x.beginPath();x.arc(117,ox+49,6,0,TAU);x.fill();
-  };
-  base(0);base(128);
-  const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=4;return t;
+const wingTex=(()=>{ // R=ふち G=白い点 B=内側の明るさ（色は個体ごとにシェーダで付ける）
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,256);x.globalCompositeOperation='lighter';
+  for(const o of [0,128]){
+    x.save();x.beginPath();x.rect(0,o,256,128);x.clip();
+    let g=x.createRadialGradient(0,o+88,150,10,o+70,250);g.addColorStop(0,'#000');g.addColorStop(.36,'#200000');g.addColorStop(.5,'#e00000');g.addColorStop(1,'#ff0000');x.fillStyle=g;x.fillRect(0,o,256,128);
+    g=x.createRadialGradient(20,o+84,4,20,o+84,150);g.addColorStop(0,'#0000ff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,o,256,128);
+    x.fillStyle='#00ff00';for(let i=0;i<5;i++){x.beginPath();x.ellipse(214+7*sin(i*1.3),o+20+i*23,9,7,0,0,TAU);x.fill();}
+    x.fillStyle='#00b000';x.beginPath();x.ellipse(118,o+58,17,14,0,0,TAU);x.fill();x.restore();
+  }
+  const t=new T3.CanvasTexture(c);t.anisotropy=4;return t;
 })();
 function wingGeo(pts,v0){
   const s=new T3.Shape();s.moveTo(0,0);for(const p of pts)s.bezierCurveTo(...p);
@@ -4711,11 +4712,16 @@ function wingGeo(pts,v0){
 }
 const BW1=wingGeo([[.12,.42,.42,.72,.72,.66],[.98,.6,.86,.2,.62,.05],[.42,-.06,.16,-.04,0,0]],.5);
 const BW2=wingGeo([[.2,.06,.5,.02,.6,-.16],[.7,-.4,.5,-.66,.3,-.6],[.12,-.54,.02,-.24,0,0]],0);
-const bugMat=(o)=>new T3.MeshStandardMaterial({roughness:.6,side:T3.DoubleSide,...o});
+const bugMat=(o)=>new T3.MeshStandardMaterial({roughness:.6,...o});
+const wingMat=()=>{const m=new T3.MeshStandardMaterial({roughness:.55,side:T3.DoubleSide,map:wingTex});
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 k=diffuseColor.rgb,q=texture2D(map,vMapUv).rgb;k=mix(k,min(vec3(1.),k*1.2+.16),q.b);k=mix(k,k*vec3(.5,.36,.58)+vec3(.03,.0,.05),q.r);k=mix(k,vec3(1.,.96,.86),q.g*.92);diffuseColor.rgb=k;}`)
+    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.3;');};
+  m.customProgramCacheKey=()=>'wing';return m;};
 const inst=(g,m,n,sh=true)=>{const i=new T3.InstancedMesh(g,m,n);i.frustumCulled=false;i.castShadow=sh;i.count=0;i.instanceMatrix.setUsage(T3.DynamicDrawUsage);scene.add(i);return i;};
 const BI={
-  w1:inst(BW1,bugMat({map:wingTex,emissiveMap:wingTex,emissive:col(.75,.02,60),emissiveIntensity:.24}),BUGMAX*2),
-  w2:inst(BW2,bugMat({map:wingTex,emissiveMap:wingTex,emissive:col(.75,.02,60),emissiveIntensity:.24}),BUGMAX*2),
+  w1:inst(BW1,wingMat(),BUGMAX*2),
+  w2:inst(BW2,wingMat(),BUGMAX*2),
   body:inst((()=>{const b=new Build(),k=ok(.42,.05,310),l=ok(.6,.08,320);
     b.add(SPHL,k,{at:[0,0,.05],s:[.05,.05,.16]});b.add(SPHL,k,{at:[0,.0,-.16],s:[.034,.034,.16]});b.add(SPHL,l,{at:[0,.02,.23],s:.068});
     for(const s of [-1,1]){b.add(tube([[s*.02,.06,.27],[s*.06,.16,.34],[s*.13,.21,.36]],.009,8,5),k);b.add(SPHL,ok(.84,.15,60),{at:[s*.13,.21,.36],s:.02});b.add(SPHL,ok(.24,.03,300),{at:[s*.035,.04,.285],s:[.016,.02,.012]});}
@@ -4730,11 +4736,11 @@ const BI={
 // かざりひもの虫（ちょう形の紙かざり）
 const orn=(()=>{
   const s=(a)=>{const g=a.clone();return g;};
-  const mk=(g)=>{const m=inst(g,bugMat({map:wingTex,emissiveMap:wingTex,emissive:col(.75,.02,60),emissiveIntensity:.22}),SLOTS*2,false);m.count=SLOTS*2;return m;};
+  const mk=(g)=>{const m=inst(g,wingMat(),SLOTS*2,false);m.count=SLOTS*2;return m;};
   const a=mk(s(BW1)),b=mk(s(BW2));for(let i=0;i<SLOTS*2;i++){a.setColorAt(i,_c.setRGB(...ok(.9,.03,85)));b.setColorAt(i,_c);}
   const bee=inst(BI.bee.geometry,bugMat({vertexColors:true}),SLOTS,false);bee.count=SLOTS;return {a,b,bee};
 })();
-const BHUE=[[.8,.16,55],[.8,.13,235],[.82,.14,350],[.9,.15,98],[.74,.15,305],[.84,.13,165],[.78,.16,25],[.92,.05,80]];
+const BHUE=[[.79,.17,55],[.74,.14,240],[.78,.17,352],[.89,.17,95],[.7,.18,305],[.82,.13,195],[.72,.19,22],[.95,.05,95]];
 
 const bugs=[];
 const _bx=new T3.Matrix4(),_bw=new T3.Matrix4(),_t1=new T3.Matrix4();
@@ -4774,8 +4780,8 @@ const pts=(()=>{
     fragmentShader:`varying vec4 c;varying vec2 d;void main(){vec2 p=gl_PointCoord*2.-1.;float cs=cos(d.y),sn=sin(d.y);p=mat2(cs,-sn,sn,cs)*p;float r=length(p),a;
       if(d.x<.5)a=pow(max(0.,1.-r),1.5);
       else if(d.x<1.5){vec2 q=abs(p);float s=pow(max(0.,1.-pow(pow(q.x,.55)+pow(q.y,.55),1.82)),.8);a=s+.6*pow(max(0.,1.-r*1.5),2.);}
-      else a=smoothstep(1.,.86,r)*(.35+.65*smoothstep(.5,.95,r));
-      a=clamp(a,0.,1.)*c.a;gl_FragColor=vec4(c.rgb*a,a*(d.x<1.5?.45:.8));
+      else a=smoothstep(1.,.8,r)*smoothstep(.25,.9,r);
+      a=clamp(a,0.,1.)*c.a;gl_FragColor=vec4(c.rgb*a,a*(d.x<.5?.72:d.x<1.5?.6:.8));
       #include <colorspace_fragment>
       }`});
   const m=new T3.Points(g,mat);m.frustumCulled=false;m.renderOrder=5;scene.add(m);
@@ -4942,7 +4948,7 @@ function bloom(c,by){
   c.vq=5.5;sfxBloom(c);
   const t=c.pal.tip;
   after(.16,()=>{burst(c.hx,c.hy,c.hz,16,cmix(t,[1,.95,.7],.35),1.9);for(let i=0;i<7;i++)flutter(c.hx,c.hy,c.hz,c.pal.rb?rainAt(i/7).tip:t,{vx:rr(-1.3,1.3),vy:rr(1,2.2),vz:rr(-.2,1.2)});
-    spark(c.hx,c.hy,c.hz,{k:2,s:1.5,life:.5,c:cmix(t,[1,1,.9],.5),a:.55,dr:0});});
+    spark(c.hx,c.hy,c.hz,{k:2,s:1.35,life:.42,c:t,a:.34,dr:0});});
   for(const d of cells){const l=hypot(d.x-c.x,d.z-c.z);if(d!==c&&l<1.7&&d.st>=GROW)after(.1+l*.07,()=>kick(d,(d.x-c.x)*1.1,(d.z-c.z)*.7,.8));}
   // 花かざりへとんでいく印
   const slot=garland.flower.find(g=>!g.on&&!g.res);
@@ -4972,7 +4978,7 @@ function retarget(b){
   if(list.length&&rnd()<.93){
     list.sort((p,q)=>hypot(p.x-b.p[0],p.z-b.p[2])-hypot(q.x-b.p[0],q.z-b.p[2]));
     b.target=list[floor(pow(rnd(),1.8)*min(list.length,7))];b.free=null;
-  }else{b.target=null;b.free=giant.open>5&&rnd()<.5?[rr(-1.5,1.5),giant.hy+rr(-.6,1),giant.hz+1.1]:[rr(-6,6),rr(2,4),rr(-2.6,2)];}
+  }else{b.target=null;b.free=giant.open>5&&rnd()<.22?[rr(-1.5,1.5),giant.hy+rr(-.6,1),giant.hz+1.1]:[rr(-6,6),rr(2,4),rr(-2.6,2)];}
   b.mode='fly';b.off=[rr(-.1,.1),0,rr(-.05,.1)];b.t=rr(3,6);
 }
 function updateBug(b,dt,i){
@@ -5010,16 +5016,16 @@ function updateBug(b,dt,i){
 }
 
 /* --- 大きなつぼみ／虹の花 --- */
-const giant={grow:0,open:0,L:Array.from({length:7},()=>({o:0,on:false})),hx:0,hy:3,hz:GIANT.z,by:ground(0,GIANT.z)-.05,rise:0,q:0,vq:0,glow:0,sx:0,vx:0,spin:0,full:0,minis:[]};
-const GL=[[13,1.78,1.6,-.22],[12,1.6,1.42,-.14],[11,1.4,1.24,-.02],[10,1.18,1.04,.12],[8,.95,.82,.3],[7,.72,.6,.42],[5,.52,.38,.5]];
+const giant={grow:0,open:0,L:Array.from({length:7},()=>({o:0,on:false})),hx:0,hy:3,hz:GIANT.z,by:ground(0,GIANT.z)-.05,rise:0,q:0,vq:0,glow:0,sx:0,vx:0,big:0,full:0,minis:[]};
+const GL=[[13,1.98,1.58,-.2],[12,1.7,1.42,-.14],[11,1.44,1.24,-.02],[10,1.19,1.04,.12],[8,.94,.82,.3],[7,.71,.6,.42],[5,.5,.38,.5]];
 function drawGiant(t){
   const G0=giant,g=G0.grow,by=G0.by,sw=sin(t*.9)*.03+G0.sx,q=1+G0.q;
-  const H=mix(.35,1.05,g)*q+G0.rise*.55,bz=GIANT.z,op=G0.open/7,tl=mix(.12,1.02,inOut(clamp(G0.full)));
-  const dx=sw*H,dz=.1+op*.35,k=mix(.34,1,outCubic(g))*(1+G0.q*.5);
+  const H=mix(.42,1.0,g)*q+G0.rise*.55,bz=GIANT.z,op=G0.open/7,tl=mix(.12,1.02,inOut(clamp(G0.full)));
+  const dx=sw*H,dz=.1+op*.35,k=mix(.62,mix(1.32,1,op),outCubic(g))*(1+G0.q*.5)*(1+.26*G0.big);
   stem.push(0,by,bz,.13*mix(.55,1.15,g),dx,H,dz,GREEN.stem);
   G0.hx=dx;G0.hy=by+H;G0.hz=bz+dz;
   frame(0,by,bz,sw,1,.05,1);
-  for(let i=0;i<7;i++){const a=i*TAU/7+.25,l=mix(.55,1.5,g)*(i%2?1:.82);petal(Q.leafL,a,mix(.8,1.12,g)+.04*sin(t*1.1+i),.08,.02,l,l*.32,-.55,.8,GREEN.a,GREEN.b);}
+  for(let i=0;i<7;i++){const a=i*TAU/7+.25,l=mix(.85,1.55,g)*(i%2?1:.82);petal(Q.leafL,a,mix(.8,1.12,g)+.04*sin(t*1.1+i),.08,.02,l,l*.32,-.55,.8,GREEN.a,GREEN.b);}
   for(let i=0;i<4;i++){const f=.3+.16*i;if(g<f*.7)continue;const e=outBack(clamp((g-f*.7)*4));frame(dx*f*f,by+H*f,bz+dz*f*f,sw,1,0,1);petal(Q.leafO,i*2.3+.4,1.05+.05*sin(t*1.3+i),.1,0,.72*e,.42*e,-.5,.6,LEAFTIP[2],GREEN.b);}
   frame(dx,by+H,bz+dz,sw*1.5,cos(tl),sin(tl),k,0);
   // がく
@@ -5029,8 +5035,8 @@ function drawGiant(t){
     const [n,len,th,bd]=GL[li],q0=G0.L[li].o,e=G0.L[li].on?outBack(q0):q0*q0,R=RAIN[li],R2=RAIN[(li+1)%7];
     // つぼみのうちは先っぽだけ虹がのぞく
     for(let i=0;i<n;i++){
-      const h=rainAt(i/n+t*.03),a=(i+(li%2)*.5)*TAU/n+G0.spin*(li%2?-1:1)*.0,j=hash(i,li);
-      const tip=cmix(cmix(GREEN.pale,h.tip,col0),R.tip,clamp(q0*1.5)),base=cmix(cmix(GREEN.b,h.base,col0*.55),cmix(R.base,R2.tip,.25),clamp(q0*1.5));
+      const h=rainAt(i/n+t*.03),a=(i+(li%2)*.5)*TAU/n  ,j=hash(i,li);
+      const tip=cmix(cmix(GREEN.pale,h.tip,col0),R.tip,clamp(q0*3.2)),base=cmix(cmix(GREEN.b,h.base,col0*.55),cmix(R.base,R2.tip,.25),clamp(q0*3.2));
       const L=mix(.98-.07*li,len,e)*(.96+.08*j)*(1+.02*sin(t*1.6+li*.7+i));
       petal(Q.giant,a,mix(.34-.03*li,th,e)+(j-.5)*.1*q0+.03*q0*sin(t*1.2+i*1.7+li),mix(.05,.1,e)*(1-li*.1),.02*li,L,L*mix(.5,.56-.012*li,q0),mix(1.08,bd,e),mix(1.1,.45,q0),tip,base,G0.glow*(.35+.5*q0)+.05*g);
     }
@@ -5062,8 +5068,8 @@ function startClimax(){
 function openLayer(i){
   const L=giant.L[i];L.on=true;giant.open=i+1;giant.vq=2.6;const R=RAIN[i],t=now();
   note(SCALE[i]+12,t,{v:.15,d:1.8,type:'bell',wet:.8});note(SCALE[i],t,{v:.13,d:1.3});note(SCALE[i]-12+(i===3?0:0),t,{v:.09,d:1.1,type:'bass'});
-  burst(giant.hx,giant.hy,giant.hz+.5,26,R.tip,3.4,{s:.34,life:1.3});
-  spark(giant.hx,giant.hy,giant.hz+.6,{k:2,s:3.6+i*.5,life:.8,c:R.tip,a:.6,dr:0});
+  for(let k=0;k<30;k++){const a=k/30*TAU+rnd()*.15,r=rr(1.5,2.1),v=rr(1.6,3);spark(giant.hx+cos(a)*r,giant.hy+sin(a)*r*.86,giant.hz+.75,{vx:cos(a)*v,vy:sin(a)*v,vz:rr(0,1.2),dr:1.7,life:rr(.8,1.5),s:rr(.2,.38),c:R.tip,k:k%3?1:0});}
+  spark(giant.hx,giant.hy,giant.hz+.9,{k:2,s:5.4+i*.25,life:.75,c:R.tip,a:.5,dr:0});
   for(let k=0;k<9;k++)flutter(giant.hx+rr(-.8,.8),giant.hy+rr(-.5,.5),giant.hz+.7,R.tip,{vx:rr(-2.4,2.4),vy:rr(.6,2.6),vz:rr(.4,2.6),s:rr(.12,.22),life:rr(3,5)});
   for(const c of cells)after(hypot(c.x,c.z+5)*.06,()=>{if(c.st>=GROW){kick(c,0,.5,1.7);if(rnd()<.35)burst(c.hx,c.hy,c.hz,2,R.tip,.9);}});
 }
@@ -5072,10 +5078,10 @@ function finale(){
   [48,60,64,67,72,76,79,84].forEach((m,i)=>note(m,t+i*.055,{v:i?.085:.13,d:3.2,type:i?'bell':'bass',wet:.8}));
   [84,86,88,91,96].forEach((m,i)=>note(m,t+.7+i*.11,{v:.045,d:1.6,type:'bell',wet:.8}));
   for(let k=0;k<70;k++)after(rnd()*3.4,()=>flutter(rr(-6.5,6.5),rr(5.5,8),rr(-4,4),RAIN[k%7].tip,{vy:0,vx:rr(-.4,.4),s:rr(.13,.23),life:rr(4,7),fall:.95}));
-  burst(giant.hx,giant.hy,giant.hz+.7,60,[1,.92,.6],5,{s:.4,life:1.8});
+  for(let k=0;k<70;k++){const a=k/70*TAU,v=rr(2.6,5.4);spark(giant.hx+cos(a)*2,giant.hy+sin(a)*1.7,giant.hz+.8,{vx:cos(a)*v,vy:sin(a)*v,vz:rr(0,2),dr:1.5,life:rr(1,2),s:rr(.22,.46),c:RAIN[k%7].tip});}
   for(const b of bugs)after(.1+rnd()*.8,()=>{b.v=[rr(-5,5),rr(1,4),rr(1,5)];retarget(b);});
   chick.joy=6;growWild(40,[1,.8,.4]);
-  for(let i=wild.n-40;i<wild.n;i++)if(i>=0)wild.m.setColorAt(i,_c.setRGB(...RAIN[(i%7+7)%7].tip));
+  for(let i=wild.n-40;i<wild.n;i++)if(i>=0)wild.m.setColorAt(SLOTS+i,_c.setRGB(...RAIN[(i%7+7)%7].tip));
 }
 function release(c){ // 花がふわっと飛んで、野原に植わる。マスは空く
   if(c.st!==BLOOM)return;
@@ -5094,9 +5100,9 @@ function updateGiant(dt){
   if(game.round||game.phase!=='play')want=1;else want=.06+.94*min(1,cells.reduce((s,c)=>s+(c.st===BLOOM?1:c.st===BUD?.25:c.st===GROW?.1:0),0)/N);
   G0.grow=damp(G0.grow,want,1.6,dt);
   G0.vq+=(-G0.q*150-G0.vq*9)*dt;G0.q+=G0.vq*dt*.35;G0.vx+=(-G0.sx*60-G0.vx*4)*dt;G0.sx+=G0.vx*dt*.3;
-  G0.rise=damp(G0.rise,G0.open?1:game.phase==='gather'?.5:0,1.8,dt);
+  G0.big=damp(G0.big,game.phase==='open'||game.phase==='joy'?1:0,1.4,dt);G0.rise=damp(G0.rise,G0.open?1:game.phase==='gather'?.5:0,1.8,dt);
   let sum=0;for(const L of G0.L){L.o=L.on?min(1,L.o+dt/1.15):max(0,L.o-dt/.7);sum+=L.o;}G0.full=damp(G0.full,min(1,sum/2.2),3,dt);
-  const ph=game.phase;G0.glow=damp(G0.glow,ph==='gather'?.5+.3*sin(game.time*5):ph==='open'?.75:ph==='joy'?.6:G0.open?.18:.12*G0.grow,2.5,dt);
+  const ph=game.phase;G0.glow=damp(G0.glow,ph==='gather'?.5+.3*sin(game.time*5):ph==='open'?.34:ph==='joy'?.3:G0.open?.12:.12*G0.grow,2.5,dt);
   for(const m of G0.minis)m.t=min(1,m.t+dt*.7);
   if(ph==='gather'&&rnd()<dt*14){const a=rnd()*TAU,r=rr(2,3.4);spark(G0.hx+cos(a)*r,G0.hy+rr(-.6,2),G0.hz+sin(a)*r*.5,{vx:-cos(a)*r*1.2,vz:-sin(a)*r*.6,dr:.4,life:.85,s:.22,c:pick(RAIN).tip});}
   if(G0.open>=7&&ph==='play'&&rnd()<dt*2.4)spark(G0.hx+rr(-1.6,1.6),G0.hy+rr(-1,1.3),G0.hz+.6,{vy:-.25,vx:rr(-.2,.2),dr:.2,life:1.7,s:.17,c:pick(RAIN).tip});
@@ -5150,7 +5156,7 @@ function autoPlay(dt){ // しばらくさわらないと、風と雨がすこし
   else if(e.length&&game.busy<=0){const c=pick(e),s=rnd()<.5?-1:1;sow(c,floor(rnd()*SP.length),[s*7.5,4.6,c.z-1],{fluff:true,dur:rr(3.2,4.2),h:.6});game.autoT=1.5;U.gustT=1;}
   else game.autoT=1;
 }
-const fieldY=z=>clamp(.24+.5*(1.72+GZ/2-z)/GZ,.12,1.85)+.06;
+const fieldY=z=>clamp(.24+RISE*(1.76-z)/GZ,.12,.24+RISE*3.2)+.12;
 
 /* --- じょうろ --- */
 function updateCan(dt){
@@ -5174,17 +5180,21 @@ function updateCan(dt){
   }
 }
 /* --- ひよこ：つぎにすることのそばへ行く --- */
-function updateChick(dt){
+function updateChick(dt){ // 花壇の両わきの芝生で過ごし、前の通路を歩いて行き来する
   const c=chick;c.wait-=dt;
   if(c.joy>0){c.joy-=dt;if(c.hop<=0)c.v=2.5+rnd();}
-  else if(c.wait<=0){c.wait=rr(2.5,5);const h=nextStep();c.tx=clamp(h?h.x+rr(-.5,.5):rr(-4.5,4),-4.7,3.3);if(rnd()<.4&&c.hop<=0)c.v=1.8;}
-  const d=c.tx-c.x,go=abs(d)>.08&&c.joy<=0;
-  if(go){c.x+=sign(d)*min(abs(d),1.25*dt);c.walk+=dt*13;}
-  const ty=go?sign(d)*1.15:c.look;let a=ty-c.yaw;c.yaw+=a*min(1,dt*7);
+  else if(c.wait<=0){
+    c.wait=rr(3,6);const h=nextStep(),s=h?(h.k==='water'?1:h.k==='seed'?-1:h.x>0?1:-1):rnd()<.5?1:-1;
+    const z=h&&h.k==='bud'?clamp(h.c.z,-1.4,1.7):rr(.6,1.9),x=s*rr(5.45,5.95);
+    c.path=sign(c.x)===s?[[x,z]]:[[sign(c.x)*5.3,2.78],[s*5.2,2.78],[x,z]];if(rnd()<.4&&c.hop<=0)c.v=1.8;
+  }
+  let go=false,ty=c.x>0?-.45:.45;
+  if(c.path.length&&c.joy<=0){const [x,z]=c.path[0],dx=x-c.x,dz=z-c.z,l=hypot(dx,dz);if(l<.09)c.path.shift();else{const s=min(l,1.7*dt);c.x+=dx/l*s;c.z+=dz/l*s;c.walk+=dt*15;go=true;ty=atan2(dx,dz);}}
+  let a=ty-c.yaw;a=atan2(sin(a),cos(a));c.yaw+=a*min(1,dt*8);
   c.v-=13*dt;c.hop+=c.v*dt;if(c.hop<=0){c.hop=0;if(c.v<-1)c.sq=.16;c.v=0;}c.sq=damp(c.sq||0,0,10,dt);
-  const w=go?abs(sin(c.walk))*.045:0;
+  const w=go?abs(sin(c.walk))*.05:0,S=1.12;
   c.g.position.set(c.x,ground(c.x,c.z)+.02+c.hop+w,c.z);c.g.rotation.set(0,c.yaw,go?sin(c.walk)*.09:sin(game.time*1.7)*.02);
-  c.g.scale.set(.94*(1+c.sq),.94*(1-c.sq+.015*sin(game.time*3)),.94*(1+c.sq));
+  c.g.scale.set(S*(1+c.sq),S*(1-c.sq+.015*sin(game.time*3)),S*(1+c.sq));
   const f=c.hop>0?.9+.5*sin(game.time*38):.12+.06*sin(game.time*2);c.wl.rotation.z=-f;c.wr.rotation.z=f;
   c.fl.position.z=go?sin(c.walk)*.06:0;c.fr.position.z=go?-sin(c.walk)*.06:0;
 }
@@ -5226,7 +5236,7 @@ function drawCells(t){
    カメラ・ゆび・ヒントの手・メインループ
    ===================================================================== */
 const view={w:1,h:1,px:1};
-const shotA={p:[0,6.9,12.4],pitch:0,fov:44},shotB={p:[0,4.7,4.9],t:[0,4.0,-5]};
+const shotA={p:[0,7.7,12.3],pitch:0,fov:44},shotB={p:[0,4.75,3.7],t:[0,4.3,-5]};
 function frameShot(){
   const a=view.w/view.h,K=.575;
   shotA.fov=max(2*Math.atan(K/a),.69);
@@ -5338,12 +5348,12 @@ const hand=(()=>{
 function updateFlights(dt){
   for(let i=seeds.length;i-->0;){const s=seeds[i];s.t+=dt;if(s.t>=s.d){seeds.splice(i,1);landSeed(s);}}
   for(let i=tokens.length;i-->0;){const k=tokens[i];k.t+=dt;if(k.t<0)continue;const u=min(1,k.t/k.d),e=inOut(u),a=k.a,b=k.slot;
-    k.p=[mix(a[0],b.x,e),mix(a[1],b.y,e)+sin(u*PI)*.7,mix(a[2],b.z,e)];if(rnd()<dt*26)spark(...k.p,{s:.13,life:.55,c:k.c,vy:-.2});
+    k.p=[mix(a[0],b.x,e),mix(a[1],b.y,e)+sin(u*PI)*.7,mix(a[2],b.z,e)];if(rnd()<dt*18)spark(...k.p,{s:.12,life:.5,c:k.c,vy:-.2,a:.8});
     if(u>=1){tokens.splice(i,1);b.on=true;b.v=8;burst(b.x,b.y,b.z+.1,8,k.c,1);note(84+PENT[i%5],0,{v:.03,d:.6,type:'bell',wet:.8});
-      if(garland.flower.includes(b)){b.c=k.c;wild.m.setColorAt(WILD+garland.flower.indexOf(b),_c.setRGB(...k.c));wild.m.instanceColor.needsUpdate=true;}
+      if(garland.flower.includes(b)){b.c=k.c;wild.m.setColorAt(garland.flower.indexOf(b),_c.setRGB(...k.c));wild.m.instanceColor.needsUpdate=true;}
       else{const j=garland.bug.indexOf(b);for(let q=0;q<2;q++){orn.a.setColorAt(j*2+q,_c.setRGB(...b.c));orn.b.setColorAt(j*2+q,_c.setRGB(...b.c2));}orn.a.instanceColor.needsUpdate=orn.b.instanceColor.needsUpdate=true;}}}
   for(let i=flyers.length;i-->0;){const f=flyers[i];f.t+=dt;if(rnd()<dt*12&&f.p)spark(...f.p,{s:.13,life:.8,c:f.pal.tip,vy:-.2});
-    if(f.t>=f.d){flyers.splice(i,1);wild.m.setColorAt(f.k,_c.setRGB(...f.pal.tip));wild.m.instanceColor.needsUpdate=true;const w=wild.list[f.k];w.delay=0;w.k=0;wildAnim.add(f.k);burst(w.x,w.y+.2,w.z,6,f.pal.tip,1);}}
+    if(f.t>=f.d){flyers.splice(i,1);wild.m.setColorAt(SLOTS+f.k,_c.setRGB(...f.pal.tip));wild.m.instanceColor.needsUpdate=true;const w=wild.list[f.k];w.delay=0;w.k=0;wildAnim.add(f.k);burst(w.x,w.y+.2,w.z,6,f.pal.tip,1);}}
 }
 function drawFlights(t){
   for(const s of seeds){if(s.t<0)continue;const u=s.t/s.d,c=s.c,a=s.a,e=s.k?inOut(u):u,w=s.k?sin(t*2+s.s)*.35*(1-u):0;
@@ -5354,30 +5364,35 @@ function drawFlights(t){
   for(const f of flyers){const u=f.t/f.d,e=inOut(u),y=mix(f.a[1],f.b[1],e)+sin(u*PI)*2.5;f.p=[mix(f.a[0],f.b[0],e)+sin(u*PI*2)*f.x,y,mix(f.a[2],f.b[2],e)];
     frame(...f.p,sin(t*2+f.x)*.35,1,.75,f.s*mix(1,.34,smooth(.35,1,u)),t*1.5*f.x);drawHead(f.sp,f.pal,1,1,f.seed*TAU,.08);}
 }
-function drawProps(t,dt){
+function updateProps(dt){
+  for(const s of sacks){s.lift=damp(s.lift,game.sel===s.i?1:0,8,dt);s.vq+=(-s.q*190-s.vq*9)*dt;s.q+=s.vq*dt*.45;}
+  for(const l of [garland.flower,garland.bug])for(const g of l){g.v+=(-(g.s-(g.on?1:.42))*160-g.v*10)*dt;g.s+=g.v*dt;}
+  cloudsG.forEach((c,i)=>{c.position.x+=dt*(.12+.05*i);if(c.position.x>34)c.position.x=-34;});
+  const ph=game.phase,ha=halo.material.uniforms.a,k=arc.material.uniforms;
+  ha.value=damp(ha.value,ph==='gather'?.5:ph==='open'?.7:ph==='joy'?.65:giant.open>=7?.14:giant.grow>.3?.1*giant.grow:0,2,dt);
+  if(arc.visible){k.k.value=min(1,k.k.value+dt/2.4);k.a.value=damp(k.a.value,ph==='joy'?.9:.5,1.4,dt);}
+}
+function drawProps(t){
   for(const s of sacks){ // 種ぶくろ：口に種、胸にその花
-    const on=game.sel===s.i;s.lift=damp(s.lift,on?1:0,8,dt);
-    s.vq+=(-s.q*190-s.vq*9)*dt;s.q+=s.vq*dt*.45;const q=s.q,h=s.lift*(.05+.03*sin(t*4)),y=s.y+h,k=1+s.lift*.06;
+    const q=s.q,h=s.lift*(.05+.03*sin(t*4)),y=s.y+h,k=1+s.lift*.06;
     setInst(s.m,s.i,s.x,y,s.z,0,sin(t*1.1+s.i)*.03,s.lift*sin(t*3)*.03,1.12*k*(1-q*.4),1.1*k*(1+q*.7),1.12*k*(1-q*.4));
     frame(s.x,y+.46*k*(1+q*.6),s.z,0,1,0,k);const sp=SP[s.i];
     for(let i=0;i<7;i++){const a=i*TAU/6+s.i,r=i<6?.135:0,j=hash(i,s.i);blob(Q.ball,r*cos(a),(i<6?.0:.055)+.02*j+max(0,q)*.25*j,r*sin(a),.07,.052,.078,cmix(sp.seed,[1,.95,.8],.3),sp.seed,.05+s.lift*.08);}
-    frame(s.x,y+.215*k*(1+q*.5),s.z+.375*k,0,.42,.9,(sp.id==='hyacinth'?.54:sp.id==='tulip'?.5:sp.id==='sunflower'?.44:sp.id==='asagao'?.5:.56)*k*(1+s.lift*.12));
-    if(sp.id==='hyacinth')frame(s.x,y+.28*k,s.z+.375*k,0,1,.18,.56*k);else if(sp.id==='tulip')frame(s.x,y+.1*k,s.z+.37*k,0,1,.3,.42*k);
-    drawHead(sp,sp.pal[0],sp.id==='tulip'?.55:1,1,PI/2,.04+s.lift*.08);
+    frame(s.x,y+.25*k*(1+q*.5),s.z+.37*k,0,.5,.86,(sp.id==='hyacinth'?.54:sp.id==='tulip'?.5:sp.id==='sunflower'?.44:sp.id==='asagao'?.5:.56)*k*(1+s.lift*.12));
+    if(sp.id==='hyacinth')frame(s.x,y+.28*k,s.z+.375*k,0,1,.18,.56*k);else if(sp.id==='tulip')frame(s.x,y+.09*k,s.z+.39*k,0,1,.22,.5*k);
+    drawHead(sp,sp.pal[0],sp.id==='tulip'?.3:1,1,PI/2,.04+s.lift*.08);
   }
   sacks[0].m.instanceMatrix.needsUpdate=true;
-  let dirty=false;
-  garland.flower.forEach((g,i)=>{const T=g.on?1:.42;if(abs(g.s-T)<.002&&abs(g.v)<.01&&!g.on)return;g.v+=(-(g.s-T)*160-g.v*10)*dt;g.s+=g.v*dt;setInst(wild.m,WILD+i,g.x,g.y-.07,g.z,PI/2*.92,0,sin(t*1.6+g.x*1.3)*.12,.0001+.215*max(0,g.s));dirty=true;});
-  if(dirty)wild.m.instanceMatrix.needsUpdate=true;
-  garland.bug.forEach((g,i)=>{const T=g.on?1:.42;g.v+=(-(g.s-T)*160-g.v*10)*dt;g.s+=g.v*dt;const s=.3*max(.001,g.s),sw=sin(t*1.5+g.x*1.7)*.12,bee=g.on&&g.kind==='bee',f=.28+(g.on?.22*sin(t*2.6+i):0);
+  garland.flower.forEach((g,i)=>setInst(wild.m,i,g.x,g.y-.07,g.z,PI/2*.92,0,sin(t*1.6+g.x*1.3)*.12,.0001+.215*max(0,g.s)));
+  wild.m.instanceMatrix.needsUpdate=true;
+  garland.bug.forEach((g,i)=>{const s=.3*max(.001,g.s),sw=sin(t*1.5+g.x*1.7)*.12,bee=g.on&&g.kind==='bee',f=.28+(g.on?.22*sin(t*2.6+i):0);
     _e.set(PI/2*.86,0,sw,'YXZ');_q.setFromEuler(_e);_bx.compose(_v.set(g.x,g.y-.16,g.z),_q,_w.set(s,s,s));
     for(const d of [-1,1]){const k=bee?0:1,c=cos(f)*d*k;_bw.set(c,0,0,0,sin(f)*k,k||.0001,0,0,0,0,k||.0001,.05,0,0,0,1);_t1.multiplyMatrices(_bx,_bw);orn.a.setMatrixAt(i*2+(d>0),_t1);orn.b.setMatrixAt(i*2+(d>0),_t1);}
     setInst(orn.bee,i,g.x,g.y-.15,g.z+.05,-.25,sw*2,sw,bee?.82*g.s:.0001);});
   orn.a.instanceMatrix.needsUpdate=orn.b.instanceMatrix.needsUpdate=orn.bee.instanceMatrix.needsUpdate=true;
   world.mill.rotation.z=-t*.5;
-  cloudsG.forEach((c,i)=>{c.position.x+=dt*(.12+.05*i);if(c.position.x>34)c.position.x=-34;});
-  halo.position.set(giant.hx,giant.hy,giant.hz-.5);halo.quaternion.copy(camera.quaternion);const ha=halo.material.uniforms.a;ha.value=damp(ha.value,game.phase==='gather'?.55:game.phase==='open'?.75+.04*giant.open:game.phase==='joy'?.7:giant.open>=7?.16:.1*giant.grow*(giant.grow>.3?1:0),2,dt);halo.visible=ha.value>.01;
-  const au1=arc.material.uniforms;if(arc.visible){au1.k.value=min(1,au1.k.value+dt/2.6);au1.a.value=damp(au1.a.value,game.phase==='joy'?.85:.5,.8,dt);}
+  halo.position.set(giant.hx,giant.hy+.1,giant.hz-2.2);halo.quaternion.copy(camera.quaternion);halo.visible=halo.material.uniforms.a.value>.01;
+  {const k=inOut(clamp(game.camK));arc.scale.set(mix(11.4,12.5,k),mix(8.3,11.2,k),1);}
 }
 const DAY={sun:sun.color.clone(),hemi:hemi.color.clone(),fog:col(.88,.055,215)},EVE={sun:col(.9,.09,60),hemi:col(.7,.11,300),fog:col(.76,.09,330)};
 
@@ -5388,13 +5403,13 @@ function update(dt){
   for(let i=0;i<later.length;){if(later[i].t<=0){const f=later[i].f;later.splice(i,1);f();}else i++;}
   for(const c of cells)updateCell(c,dt);
   for(let i=0;i<bugs.length;i++)updateBug(bugs[i],dt,i);
-  updatePhase(dt);updateGiant(dt);updateCloud(dt);updateCan(dt);updateChick(dt);updateFlights(dt);updateBits(dt);updateWild(dt);autoPlay(dt);
+  updatePhase(dt);updateGiant(dt);updateCloud(dt);updateCan(dt);updateChick(dt);updateFlights(dt);updateBits(dt);updateWild(dt);updateProps(dt);autoPlay(dt);
   au.ratio=damp(au.ratio,max(game.round?.65:0,count(BLOOM)/N),1,dt);
 }
 let lastDraw=0;
 function draw(dt=1/60){
   const t=game.time,m=U.mood.value;
-  updateCamera(dt);drawCells(t);drawGiant(t);drawFlights(t);drawProps(t,dt);drawBugs(t);drawBits();
+  updateCamera(dt);drawCells(t);drawGiant(t);drawFlights(t);drawProps(t);drawBugs(t);drawBits();
   for(const p of pools)p.flush();stem.flush();
   sun.color.copy(DAY.sun).lerp(EVE.sun,m);sun.intensity=mix(3.1,1.9,m);hemi.color.copy(DAY.hemi).lerp(EVE.hemi,m);hemi.intensity=mix(1.15,.8,m);
   scene.fog.color.copy(DAY.fog).lerp(EVE.fog,m);scene.environmentIntensity=mix(.42,.28,m);
