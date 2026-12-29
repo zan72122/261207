@@ -14,20 +14,19 @@ def fb(p,f,o=3,s=0):
     return r/n*2
 def posed(verbose=True):
     V=shape(); root=np.eye(4); yaw=Y(YAW); root[:3,:3]=yaw; r=Rig(V,root); pel=r.J['root'][0]; root[:3,3]=SEAT-yaw@pel; r.clear(); f=yaw@[0,0,1.]; l=yaw@[1.,0,0]
-    # 背骨：前へ傾き、右（水の側）へ少し倒し、胸で起こす
-    for k,m in {'root':X(4)@Z(5)@Y(4),'spine05':X(3)@Z(2),'spine04':X(3)@Z(2)@Y(-2),'spine03':X(5)@Z(3)@Y(-3),'spine02':X(6)@Z(2)@Y(-4),'spine01':X(3)@Y(-2),'clavicle.R':Z(5)@Y(12),'shoulder01.R':Z(3)@Y(6),'clavicle.L':Z(-4),'neck01':X(2)@Z(-4)@Y(4),'neck02':X(-1)@Z(-4)@Y(3),'neck03':Z(-3)@Y(2)}.items(): r.set(k,m)
+    # 背骨：左前（水の側）へ身を傾け、胸と首で起こす
+    for k,m in {'root':X(6)@Z(-9)@Y(5),'spine05':X(4)@Z(-6),'spine04':X(3)@Z(-4)@Y(3),'spine03':X(4)@Z(-3)@Y(4),'spine02':X(4)@Z(-1)@Y(4),'spine01':X(2)@Z(1)@Y(2),'clavicle.L':Z(-7)@Y(-14),'shoulder01.L':Z(-4)@Y(-8),'clavicle.R':Z(1)@Y(6),'neck01':X(0)@Z(3)@Y(-3),'neck02':X(-2)@Z(4)@Y(-3),'neck03':X(-1)@Z(3)}.items(): r.set(k,m)
     # 頭：視線の先へ。ただし首で受け持つのは一部で、残りは目が動く
     E0=(eyeball(V,'l')[0]+eyeball(V,'r')[0])/2; P=r.world('neck03')[:3,:3]; Hw=(r.world('head')@np.append(E0,1))[:3]; g=nrm(GAZE-Hw); g2=nrm(g*[1,.62,1]+np.array([.10,0,.12])); z=g2; up=nrm(np.array([-.10,1,.02])); x=nrm(np.cross(up,z)); y=np.cross(z,x); r.set('head',P.T@np.stack([x,y,z],1))
     # 脚：横座り。腿は縁石に沿って左へ、すねは後ろ（姫の左）へ畳む
-    hy=RIM_Y+.075
-    for s,kn,an in (('R',(.70,hy-.005,-1.35),(1.02,hy-.03,-1.60)),('L',(.76,hy+.065,-1.27),(1.12,hy+.02,-1.52))):
+    for s,kn,an in (('R',SEAT+[-.36,-.03,.02],SEAT+[-.04,-.055,-.20]),('L',SEAT+[-.30,.035,.12],SEAT+[.06,-.005,-.12])):
         H=r.pos(f'upperleg01.{s}'); kn=np.array(kn); an=np.array(an); lu=np.linalg.norm(r.J[f'lowerleg01.{s}'][0]-r.J[f'upperleg01.{s}'][0]); kn=H+nrm(kn-H)*lu; q=r.limb([f'upperleg01.{s}',f'upperleg02.{s}'],[f'lowerleg01.{s}',f'lowerleg02.{s}'],f'foot.{s}',an,kn-(H+an)/2); r.set(f'foot.{s}',X(48))
     def arm(sd,wr,pole,**h): a=r.limb([f'upperarm01.{sd}',f'upperarm02.{sd}'],[f'lowerarm01.{sd}',f'lowerarm02.{sd}'],f'wrist.{sd}',wr,pole); t=r.hand(sd,**h); return a,t
-    tip=np.array([FINGER[0],-.007,FINGER[1]]); wr=tip+np.array([.085,.150,-.045])
-    for _ in range(6): # 中指の先が水に触れるまで手首を動かす
-        a=arm('R',wr,(.55,.15,-1.0),point=(-.40,-.88,.24),back=(-.62,.42,.55),curl=[(6,8,10),(4,6,5),(8,10,8),(12,14,10),(15,17,12)],spread=[16,-5,0,4,8]); t=r.pos('finger3-3.R',1); wr=wr+(tip-t)
-    b=arm('L',(1.235,RIM_Y+.090,-1.215),(.9,.0,-.55),point=(-.35,-.42,.84),back=(.10,.92,.38),curl=[(4,6,6),(8,16,12),(10,18,12),(12,20,14),(15,22,16)],spread=[24,-7,0,6,13])
-    if verbose: print('右腕の伸び %.2f 指先'%a[0][0],np.round(r.pos('finger3-3.R',1),3),'左腕 %.2f'%b[0][0],'左手',np.round(r.pos('finger3-1.L'),3),'目',np.round(Hw,3))
+    tip=np.array([FINGER[0],-.007,FINGER[1]]); wr=tip+np.array([.06,.150,-.06])
+    for _ in range(8): # 左の人差し指の先が水に触れるまで手首を動かす
+        a=arm('L',wr,(.95,.10,-.35),point=(-.42,-.84,.34),back=(.10,.42,.90),curl=[(10,10,10),(2,5,4),(9,12,9),(16,18,12),(20,22,14)],spread=[9,-3,0,2,5]); t=r.pos('finger2-3.L',1); wr=wr+(tip-t)*(1 if a[0][0]<1 else .5)
+    b=arm('R',SEAT+[-.33,.145,.10],(-.35,-.25,-.75),point=(-.25,-.42,.87),back=(-.30,.90,.35),curl=[(4,8,8),(12,16,12),(15,19,12),(17,22,14),(19,24,16)],spread=[12,-3,0,3,6])
+    if verbose: print('左腕の伸び %.2f 指先'%a[0][0],np.round(r.pos('finger2-3.L',1),3),'右腕 %.2f'%b[0][0],'右手',np.round(r.pos('finger3-1.R'),3),'目',np.round(Hw,3))
     return V,r
 def build():
     V,r=posed(); Vw,A=r.skin(); _,F,b,reg=base(); F=F[b]; f,u,v,a,rg=compact(F,V,A[:,:3,:].reshape(-1,12),reg); np.savez(C_+'/coarse.npz',v=Vw[u],f=f,rest=v)

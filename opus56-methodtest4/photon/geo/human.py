@@ -33,16 +33,16 @@ def grp(n):
     if _g is None: _g=json.load(open(W+'/mesh_metadata/basemesh_vertex_groups.json'))
     return np.concatenate([np.arange(a,b+1) for a,b in _g[n]])
 FACE={ # 顔立ちの台本。値を一つ変えれば一箇所だけ動く
- 'eyes/@-eye-scale-incr':.56,'eyes/@-eye-height2-incr':.52,'eyes/@-eye-height1-incr':.30,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.10,'eyes/@-eye-corner2-up':.16,'eyes/@-eye-eyefold-concave':.35,'eyes/@-eye-eyefold-up':.10,'eyes/@-eye-bag-decr':.6,'eyes/@-eye-trans-out':.10,
- 'nose/nose-scale-horiz-decr':.42,'nose/nose-width3-decr':.34,'nose/nose-width2-decr':.30,'nose/nose-point-up':.26,'nose/nose-point-width-decr':.18,'nose/nose-volume-decr':.34,'nose/nose-scale-vert-decr':.20,'nose/nose-curve-concave':.16,'nose/nose-flaring-decr':.30,'nose/nose-hump-decr':.3,
+ 'eyes/@-eye-scale-incr':.44,'eyes/@-eye-height2-incr':.52,'eyes/@-eye-height1-incr':.30,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.10,'eyes/@-eye-corner2-up':.16,'eyes/@-eye-eyefold-concave':.35,'eyes/@-eye-eyefold-up':.10,'eyes/@-eye-bag-decr':.6,'eyes/@-eye-trans-out':.10,
+ 'nose/nose-scale-horiz-decr':.54,'nose/nose-width3-decr':.34,'nose/nose-width2-decr':.30,'nose/nose-point-up':.26,'nose/nose-point-width-decr':.18,'nose/nose-volume-decr':.34,'nose/nose-scale-vert-decr':.20,'nose/nose-curve-concave':.16,'nose/nose-flaring-decr':.30,'nose/nose-hump-decr':.3,
  'mouth/mouth-upperlip-volume-incr':.18,'mouth/mouth-lowerlip-volume-incr':.24,'mouth/mouth-trans-backward':.22,'mouth/mouth-cupidsbow-incr':.30,'mouth/mouth-scale-horiz-decr':.16,'mouth/mouth-angles-up':.16,'mouth/mouth-trans-up':.10,
  'chin/chin-width-decr':.42,'chin/chin-triangle':.18,'chin/chin-jaw-drop-decr':.22,'chin/chin-prominent-incr':.16,'chin/chin-height-decr':.20,'chin/chin-bones-decr':.30,
  'head/head-oval':.40,'head/head-scale-horiz-decr':.10,'head/head-fat-incr':.10,'head/head-age-decr':.10,
  'cheek/@-cheek-bones-incr':.22,'cheek/@-cheek-volume-incr':.26,'cheek/@-cheek-trans-up':.20,'cheek/@-cheek-inner-incr':.10,
- 'eyebrows/eyebrows-trans-up':.18,'eyebrows/eyebrows-angle-up':.05,'eyebrows/eyebrows-trans-backward':.18,'forehead/forehead-trans-backward':.14,'forehead/forehead-scale-vert-decr':.16,
+ 'eyebrows/eyebrows-trans-up':.18,'eyebrows/eyebrows-angle-up':.05,'eyebrows/eyebrows-trans-backward':.18,'forehead/forehead-trans-backward':.14,'forehead/forehead-scale-vert-decr':.30,
  'neck/neck-scale-horiz-decr':.26,'neck/neck-scale-depth-decr':.24,'neck/neck-scale-vert-incr':.06,'ears/@-ear-scale-decr':.35,'ears/@-ear-wing-decr':.45,
  'hands/@-hand-fingers-diameter-decr':.34,'hands/@-hand-fingers-length-incr':.24,'hands/@-hand-scale-decr':.12}
-EXPR=dict(mouthSmileLeft=.40,mouthSmileRight=.36,cheekSquintLeft=.22,cheekSquintRight=.20,mouthDimpleLeft=.10,mouthDimpleRight=.08,browInnerUp=.16,eyeLookDownLeft=.30,eyeLookDownRight=.30,jawOpen=.012)
+EXPR=dict(mouthSmileLeft=.40,mouthSmileRight=.36,cheekSquintLeft=.22,cheekSquintRight=.20,mouthDimpleLeft=.10,mouthDimpleRight=.08,browInnerUp=.16,eyeLookDownLeft=.52,eyeLookDownRight=.52,eyeBlinkLeft=.10,eyeBlinkRight=.10,jawOpen=.012)
 def shape(face=FACE,expr=EXPR):
     V,F,b,reg=base()
     for r,w in (('caucasian',.62),('asian',.38)): add(V,f'macrodetails/{r}-female-young',w)

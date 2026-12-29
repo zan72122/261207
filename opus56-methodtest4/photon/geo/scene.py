@@ -1,6 +1,21 @@
 """場面の台本：物質・光・カメラを書き出す。色はすべて OKLCH。"""
 from kit import *; from layout import *; import sys,glass
 def v(a): return ','.join(f'{x:.5f}' for x in a)
+def person_lines():
+    has=lambda f:os.path.exists(os.path.join(G,f)); L=[]; a=L.append
+    a("mat skin skin rough=.40 vcol=1 lch=.99,.001,60 ior=1.42 spec=.85 tex=8 ts=1 bump=.45 bumpS=2600 sss=.00155,.00072,.00045 sheen=.86,.03,50 sw=.10 sheenR=.4")
+    a("mat sclera diff vcol=1 lch=.99,.001,80 rough=.18"); a("mat iris diff vcol=1 lch=.99,.001,80 rough=.35"); a("mat cornea glass ior=1.376 disp=.0031 prio=4 att=.95,.01,200 attd=1")
+    def m(f,k,c='mesh'):
+        if has(f): a(f'{c} {f} {k}')
+    m('body.msh','skin'); m('eye_sclera.msh','sclera'); m('eye_iris.msh','iris'); m('eye_cornea.msh','cornea')
+    a("mat silk diff lch=.715,.138,22 rough=.36 spec=1.3 sheen=.93,.05,62 sw=.28 sheenR=.32 trans=.74,.16,24 tw=.10 tex=6 ts=1 bump=.12 bumpS=1500")
+    a("mat sash diff lch=.640,.150,18 rough=.33 spec=1.4 sheen=.93,.05,62 sw=.3 sheenR=.3 tex=6 ts=1 bump=.12 bumpS=1500"); a("mat chiffon diff lch=.835,.085,20 rough=.5 spec=.6 sheen=.95,.04,66 sw=.35 sheenR=.35 trans=.84,.10,22 tw=.45 opac=.78")
+    m('skirt.msh','silk'); m('bodice.msh','silk'); m('sleeves.msh','chiffon'); m('sash.msh','sash')
+    a("mat hair hair lch=.52,.085,52 sheenR=.24 rough=.32 var=.16"); a("mat brow hair lch=.40,.060,50 sheenR=.35 rough=.4 var=.1"); a("mat lash hair lch=.22,.030,40 sheenR=.3 rough=.35")
+    m('hair.crv','hair','curve'); m('loose.crv','hair','curve'); m('brows.crv','brow','curve'); m('lashes.crv','lash','curve')
+    d=np.load(ROOT+'/work/cache/eyes.npz')
+    for s in 'lr': a(f"emit eye{s} c={v(d['c'+s])} r=.0165 w=.015")
+    return '\n'.join(L)
 def build(name='scene',extra=''):
     has=lambda f:os.path.exists(os.path.join(G,f)); L=[]; a=L.append
     a(f"sun dir={v(SUN_DIR)} lch=.955,.055,76 e=11 r=.2665 cs=3")
@@ -18,7 +33,7 @@ def build(name='scene',extra=''):
     m('fountain.msh','glass');m('gold_rings.msh','gold');m('bowlwater.msh','water');m('streams.msh','water');m('cutbowl.msh','crystal');m('cutbowl_water.msh','water');m('goblet.msh','crystal');m('goblet_wine.msh','rosewater');m('vase.msh','glass');m('vase_water.msh','water')
     if has('ground.msh'): m('ground.msh','lawn')
     else: m('ground0.msh','lawn')
-    a(extra)
+    a(person_lines()); a(extra)
     a("cam wide eye=.05,1.62,4.75 at=.08,.42,-1.0 fov=37 w=2400 h=1500"); a("cam floor eye=.30,1.45,.95 at=.52,-.25,-.62 fov=36 w=2000 h=1400"); a(f"cam vessel eye=-.32,.62,2.42 at=-.86,.12,1.36 fov=26 w=2000 h=1400"); a(f"cam fount eye=-.1,.95,1.9 at={FOUNT[0]},.52,{FOUNT[1]} fov=38 w=1600 h=2000")
     e=lambda n,c,r,w,**k:a(f"emit {n} c={v(c)} r={r} w={w}")
     a(f"emit pool c=0,0,0 a={PX},0,0 b=0,0,{PZ} w=.62"); e('fount1',(FOUNT[0],.05,FOUNT[1]),.30,.03); e('fount2',(FOUNT[0],.45,FOUNT[1]),.44,.10); e('fount3',(FOUNT[0],.95,FOUNT[1]),.30,.05)

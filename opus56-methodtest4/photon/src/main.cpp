@@ -2,7 +2,7 @@
 // 使い方: hikari 場面.txt cam=名前 [w= h= passes= spp= photons=(1巡の本数) mode=photon|brute out=接頭辞 ...]
 #include "photon.h"
 struct Out{ V3 A,B,C,alb,nrm; float z; };
-struct Render{ const Scene&S; const PhotonMap&PM; bool brute=false; float clampI=30; bool camWaterDisp=true; int maxDep=40;
+struct Render{ const Scene&S; const PhotonMap&PM; bool brute=false; float clampI=8; bool camWaterDisp=true; int maxDep=40;
   Render(const Scene&s,const PhotonMap&p):S(s),PM(p){}
   V3 sunDisk(Rng&R)const{Frame f(S.sunDir);float r=sinf(S.sunR)*sqrtf(R.f()),p=2*PI*R.f();return norm(f.t*(r*cosf(p))+f.b*(r*sinf(p))+f.n*sqrtf(1-r*r));}
   bool inSun(V3 d,float sc)const{return dot(d,S.sunDir)>cosf(S.sunR*sc);} V3 sunL(float sc)const{return S.sunE/(PI*sqr(sinf(S.sunR*sc)));}
@@ -14,7 +14,7 @@ struct Render{ const Scene&S; const PhotonMap&PM; bool brute=false; float clampI
         V3 tr=vexp(st*-D); float pd=dot(pc,st*tr); if(pd<=0)return false; t=t*ss*tr/pd; o=o+d*D; d=uniSphere(R.f(),R.f()); if(i>6){float q2=min(1.f,maxc(t));if(q2<.3f){if(R.f()>q2/.3f)return false;t=t*(.3f/q2);}} if(len2(o-h.p)>.0016f)return false; }
     return false; }
   void path(V3 o,V3 d,Rng&R,float ulam,Out&out)const{ V3 T(1); Med md; bool camSpec=true,mis=false; float bpdf=0; int nd=0; bool lamOn=false; bool specAfter=false; float segHair=0; out.A=out.B=out.C=V3(0);out.alb=V3(0);out.nrm=V3(0);out.z=0; bool aov=false; V3 aT(1); float fogT=1;
-    auto add=[&](V3 v){ if(!finite3(v))return; if(nd>=2){float l=maxc(v);if(l>clampI)v*=clampI/l;} out.A+=v; };
+    auto add=[&](V3 v){ if(!finite3(v))return; if(nd>=1){float l=maxc(v),k=nd>=2?clampI:clampI*2.5f;if(l>k)v*=k/l;} out.A+=v; };
     for(int dep=0;dep<maxDep;dep++){ Hit h; bool hit=S.trace(o,d,h); int cm=md.cur(S.mats); if(hit&&cm>=0&&maxc(S.mats[cm].sig)>0)T*=vexp(S.mats[cm].sig*-h.t);
       if(dep==0){ out.z=hit?h.t:200; if(S.fog>0){float dist=min(out.z,120.f);fogT=expf(-dist*S.fog);out.A+=S.fogCol*(1-fogT);T*=fogT;} }
       if(!hit){ V3 L=S.sky(d); if(mis){float pl=S.skyPdf(d);L=L*(bpdf/(bpdf+pl));} add(T*L); if(camSpec&&nd==0&&dep>0){if(inSun(d,S.sunCamScale))out.A+=vmin(T*sunL(S.sunCamScale),V3(clampI*20));} else if(brute&&specAfter&&inSun(d,1)){V3 v=T*sunL(1);if(finite3(v))(nd==1?out.C:out.B)+=v;} if(!aov){out.alb=V3(.7f)*aT;out.nrm=-d;} return; }
@@ -22,7 +22,7 @@ struct Render{ const Scene&S; const PhotonMap&PM; bool brute=false; float clampI
       if(m.type==M_GLASS){ V3 ns=dielBump(m,h); if(m.disp>0&&!lamOn&&(m.prio>2||camWaterDisp)){lamOn=true;T*=SPEC.rgb(ulam);} Dielec D=dielectric(S,h,ns,d,md,lamOn?ulam:-1); if(D.pass){md=D.in;o=offs(h.p,h.ng,d);continue;} float pr=D.F>=1?1:clamp(D.F,dep<3?.10f:.0f,.95f); if(D.F<=0)pr=0; if(R.f()<pr){T*=D.F/pr;d=D.refl;}else{T*=(1-D.F)/((1-pr)*D.eta*D.eta);d=D.refr;md=D.in;} /* 輝度は屈折で 1/η² 倍（水中の面は外から見ると n² だけ暗い） */ o=offs(h.p,h.ng,d); mis=false; if(nd>0)specAfter=true; if(!aov&&dep>10){aov=true;out.alb=V3(.7f);out.nrm=h.ns;} float q=maxc(T); if(dep>8&&q<.2f){if(R.f()>q/.2f)return;T*=.2f/q;} continue; }
       if(m.opac<1&&R.f()>=m.opac){o=h.p+d*2e-5f;continue;}
       specAfter=false; V3 wo=-d;
-      if(m.type==M_HAIR){ float bn=m.sheenR,bm=m.rough; hair::Bsdf b(h.tang,h.ng,h.h,vmin(m.col*(m.vcol?h.col:V3(1)),V3(.97f)),bm,bn,2.5f,wo); if(!aov){aov=true;out.alb=m.col*h.col;out.nrm=h.ng;} auto ev=[&](V3 w,float&p){return b.eval(w,p);}; add(T*direct(h.p,h.ng,ev,R,true)); V3 w;float p;V3 wi; if(!b.sample(R,wi,w,p))return; T*=w; d=wi;o=h.p+d*4e-5f;mis=true;bpdf=p;camSpec=false; segHair++; if(segHair==1)nd++; float q=min(.98f,maxc(T)); if(segHair>5){if(R.f()>q)return;T*=1/q;} if(segHair>32)return; continue; }
+      if(m.type==M_HAIR){ float bn=m.sheenR,bm=m.rough; if(nd>=1){bn=max(bn,.5f);bm=max(bm,.45f);} /* 間接では毛の鋭い艶を丸める（火の粉よけ） */ hair::Bsdf b(h.tang,h.ng,h.h,vmin(m.col*(m.vcol?h.col:V3(1)),V3(.97f)),bm,bn,2.5f,wo); if(!aov){aov=true;out.alb=m.col*h.col;out.nrm=h.ng;} auto ev=[&](V3 w,float&p){return b.eval(w,p);}; add(T*direct(h.p,h.ng,ev,R,true)); V3 w;float p;V3 wi; if(!b.sample(R,wi,w,p))return; T*=w; d=wi;o=h.p+d*4e-5f;mis=true;bpdf=p;camSpec=false; segHair++; if(segHair==1)nd++; float q=min(.98f,maxc(T)); if(segHair>5){if(R.f()>q)return;T*=1/q;} if(segHair>32)return; continue; }
       Surf s; surface(S,h,m,wo,s); if(!aov){aov=true;out.alb=vmin(s.col+s.trans*.5f,V3(1))*aT;out.nrm=s.n;}
       if(m.type==M_SKIN){ // 表面の艶（二層）と、体内の散乱
         V3 alb=s.col; Surf q=s; q.col=V3(0);q.trans=V3(0);q.sheen=V3(0); bool wide=R.f()<.45f; if(wide){q.ax=q.ay=min(.6f,s.ax*2.4f);} Bsdf b(q,wo); auto ev=[&](V3 w,float&p){return b.eval(w,p);}; add(T*direct(h.p,s.ng,ev,R)); float F=avg(b.Fo),ps=clamp(F*2,.12f,.6f); if(R.f()<ps){V3 wi,w;float p;if(!b.sample(R,wi,w,p))return;T*=w/ps;d=wi;o=offs(h.p,s.ng,d);mis=true;bpdf=p;camSpec=false;nd++;continue;}
@@ -34,7 +34,7 @@ struct Render{ const Scene&S; const PhotonMap&PM; bool brute=false; float clampI
 static void savePFM(const string&f,const vector<V3>&b,int w,int h,float k){ FILE*o=fopen(f.c_str(),"wb"); fprintf(o,"PF\n%d %d\n-1.0\n",w,h); vector<V3> r(w); for(int y=h-1;y>=0;y--){for(int x=0;x<w;x++)r[x]=b[y*w+x]*k;fwrite(r.data(),12,w,o);} fclose(o); }
 int main(int c,char**v){ setvbuf(stderr,0,_IONBF,0); std::map<string,string> o; for(int i=2;i<c;i++){string s=v[i];auto e=s.find('=');if(e!=string::npos)o[s.substr(0,e)]=s.substr(e+1);} auto F=[&](const char*n,double d){return o.count(n)?atof(o[n].c_str()):d;};
   Scene S; S.load(v[1]); if(o.count("sunr"))S.sunR=F("sunr",.27)*PI/180; Cam C=S.cams.count(o["cam"])?S.cams[o["cam"]]:S.cams.begin()->second; int W=F("w",C.w),H=F("h",C.h); if(o.count("scale")){W=C.w*F("scale",1);H=C.h*F("scale",1);} int x0=0,y0=0,x1=W,y1=H; if(o.count("crop")){sscanf(o["crop"].c_str(),"%d,%d,%d,%d",&x0,&y0,&x1,&y1);} int passes=F("passes",4),spp=F("spp",4); size_t np=F("photons",2e6); string out=o.count("out")?o["out"]:"out"; int p0=F("p0",0); double tlim=F("time",0);
-  PhotonMap PM; Render Rn(S,PM); Rn.brute=o["mode"]=="brute"; bool noPh=Rn.brute||o["mode"]=="nee"; Rn.clampI=F("clamp",30); Rn.camWaterDisp=F("cwd",0)>0; if(o.count("rscale"))S.radius0*=F("rscale",1); float kPen=F("kpen",.75);
+  PhotonMap PM; Render Rn(S,PM); Rn.brute=o["mode"]=="brute"; bool noPh=Rn.brute||o["mode"]=="nee"; Rn.clampI=F("clamp",8); Rn.camWaterDisp=F("cwd",0)>0; if(o.count("rscale"))S.radius0*=F("rscale",1); float kPen=F("kpen",.75);
   vector<float> wt; for(auto&e:S.emits){float w=e.w; if(o.count("w_"+e.name))w=F(("w_"+e.name).c_str(),w); if(e.w<0)w=o.count("w_"+e.name)?w:0; wt.push_back(max(0.f,w));}
   int N=(x1-x0)*(y1-y0),w=x1-x0,h=y1-y0; vector<V3> A(N,V3(0)),B(N,V3(0)),K(N,V3(0)),al(N,V3(0)),nr(N,V3(0)); vector<float> var(N,0);
   V3 f=norm(C.at-C.eye),r=norm(cross(f,C.up)),u=cross(r,f); float th=tanf(C.fov*PI/360); double tS=0,tB=0,tR=0; size_t emitted=0,stored=0; int done=0; double T0=now();
