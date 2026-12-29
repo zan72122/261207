@@ -75,7 +75,7 @@ float dC=texture2D(uField,fuv).r*inb1;
 vec2 gr=vec2(texture2D(uField,fuv+vec2(px.x,0.)).r-texture2D(uField,fuv-vec2(px.x,0.)).r,texture2D(uField,fuv+vec2(0.,px.y)).r-texture2D(uField,fuv-vec2(0.,px.y)).r)*inb1/(2.*${(FSX / FW).toFixed(5)});
 vec3 wn=normalize(vBaseN); wn=normalize(wn/max(wn.y,.2)-vec3(gr.x,0.,gr.y));
 vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz); vec3 nonPerturbedNormal=normal; float faceDirection=1.;
-diffuseColor.rgb*=1.-.16*smoothstep(0.,-.3,dC);
+diffuseColor.rgb*=1.-vec3(.17,.11,.05)*smoothstep(0.,-.3,dC);
 #else
 #include <normal_fragment_begin>
 #endif`)

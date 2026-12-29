@@ -25,7 +25,7 @@ const look = new V3(0, 0, 4), camFlat = new V3(0, 0, 18);
 
 // ---- 画面 ----
 function resize() {
-  W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); const dpr = Math.min(devicePixelRatio || 1, 2) * quality, w = Math.round(W * Math.min(dpr, 2100 / W)), h = Math.round(w * H / W);
+  W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); const dpr = Math.min(devicePixelRatio || 1, 2) * quality, w = Math.round(W * Math.min(dpr, 1920 * quality / W)), h = Math.round(w * H / W);
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); camera.aspect = W / H; camera.fov = clamp(2 * Math.atan(Math.tan(17 * PI / 180) * Math.max(1, 1.36 / camera.aspect)) * 180 / PI, 20, 80); camera.updateProjectionMatrix(); px = h / (2 * Math.tan(camera.fov * PI / 360)); fx.u.uPx.value = world.fallU.uPx.value = px; if (tray.length) layTray();
 }
 function project(v) { const q = tmpV.copy(v).applyMatrix4(camera.matrixWorldInverse), d = -q.z; q.applyMatrix4(camera.projectionMatrix); return { x: (q.x * .5 + .5) * W, y: (.5 - q.y * .5) * H, ppu: H / (2 * Math.tan(camera.fov * PI / 360)) / Math.max(.1, d), d }; }
@@ -50,7 +50,7 @@ const env = {
   step(a, side) { if (a.air > .2) return; const r = .1 * a.size + .03, x = a.p.x + Math.cos(a.yaw) * side * .11 * a.size, z = a.p.z - Math.sin(a.yaw) * side * .11 * a.size; field.carve(x, z, r + .05, .05 + .035 * a.size, .015); if (a.vel > 1.5 && Math.random() < .4) fx.puff(x, field.height(x, z) + .08, z, 0, .4, 0, .35 * a.size, .5, .35); },
   land(a) { const y = field.height(a.p.x, a.p.z); field.carve(a.p.x, a.p.z, .3 * a.size, .09, .03); for (let i = 0; i < 5; i++) { const q = Math.random() * TAU; fx.puff(a.p.x, y + .08, a.p.z, Math.cos(q) * 1.3, .5, Math.sin(q) * 1.3, .5 * a.size, .6, .4); } },
   arrived(a) { onArrive(a); },
-  wander(a, g) { if (G.stage === 'gather' || G.stage === 'party') return g.set((a.i % 2 ? 1 : -1) * (6.9 + Math.random() * 1.3), 0, -3.6 + Math.random() * 5.6); for (let i = 0; i < 12; i++) { const q = Math.random() * TAU, r = G.stage === 'roll' ? 1 : .8; g.set(Math.sin(q) * 7.4 * r * (.72 + Math.random() * .28), 0, -.6 + Math.cos(q) * 4.8 * r); if (g.z < 3.4 && !env.solids().some(s => Math.hypot(s.x - g.x, s.z - g.z) < s.r + a.size * .5 + .3) && !actors.some(b => b !== a && b.state === 'play' && Math.hypot(b.p.x - g.x, b.p.z - g.z) < 1.1)) return g; } return g; },
+  wander(a, g) { if (G.phase === 2 && (G.stage === 'toDeco' || G.stage === 'deco' || G.stage === 'wake')) return g.set((a.i % 2 ? 1 : -1) * (man.R + 1.2 + Math.random() * (6.2 - man.R)), 0, -4.6 + Math.random() * 2.2); if (G.stage === 'gather' || G.stage === 'party') return g.set((a.i % 2 ? 1 : -1) * (6.9 + Math.random() * 1.3), 0, -3.6 + Math.random() * 5.6); for (let i = 0; i < 12; i++) { const q = Math.random() * TAU, r = G.stage === 'roll' ? 1 : .8; g.set(Math.sin(q) * 7.4 * r * (.72 + Math.random() * .28), 0, -.6 + Math.cos(q) * 4.8 * r); if (g.z < 3.4 && !env.solids().some(s => Math.hypot(s.x - g.x, s.z - g.z) < s.r + a.size * .5 + .3) && !actors.some(b => b !== a && b.state === 'play' && Math.hypot(b.p.x - g.x, b.p.z - g.z) < 1.1)) return g; } return g; },
   friend(a) { const l = actors.filter(b => b !== a && b.state === 'play' && !b.flyer && Math.hypot(b.p.x - a.p.x, b.p.z - a.p.z) < 6); return l[Math.random() * l.length | 0]; },
   toss(a, m) { const x = a.p.x, z = a.p.z, y = field.height(x, z) + a.size * .8, tx = m ? m.p.x : x + Math.sin(a.yaw) * 3, tz = m ? m.p.z : z + Math.cos(a.yaw) * 3, t = .75, ty = m ? field.height(tx, tz) + m.size * .7 : 0; throws.push({ p: new V3(x, y, z), v: new V3((tx - x) / t, (ty - y) / t + 8.5 * t / 2, (tz - z) / t), t, m }); },
 };
@@ -63,7 +63,8 @@ function newBall(x, z, r = .36) { ball = new Ball(scene, ballMat); ball.p.set(x,
 const ptr = { id: null, x: 0, y: 0, down: false, moved: 0, t: 0, item: null }; let lastTap = 0;
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); G.idle = 0; if (ptr.down) { tap(e.clientX, e.clientY); return; } try { canvas.setPointerCapture(e.pointerId); } catch { } Object.assign(ptr, { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, down: true, moved: 0, t: G.time, item: null, onSeed: false }); press(); }, { passive: false });
 addEventListener('pointermove', e => { if (!ptr.down || e.pointerId !== ptr.id) return; ptr.moved += Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y); ptr.x = e.clientX; ptr.y = e.clientY; G.idle = 0; drag(); });
-const release = e => { if (e.pointerId !== ptr.id) return; const was = ptr.down; ptr.down = false; ptr.id = null; if (was) lift(e.type === 'pointercancel'); };
+const release = e => { if (e.pointerId !== ptr.id) return; const was = ptr.down; ptr.down = false; ptr.id = null; if (was) { sound.start(); lift(e.type === 'pointercancel'); } };
+document.addEventListener('touchend', () => sound.start()); // iPadは指を離した時にだけ音を許す
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { sound.ctx?.suspend?.(); ptr.down = false; ptr.id = null; } else { sound.ctx?.resume?.(); last = performance.now(); } });
@@ -114,7 +115,7 @@ const amountOf = () => G.phase === 0 ? sat((ball.r - .36) / (MAXB - .36)) * .62 
 const crowd = a => clamp(8 + Math.floor((a - .3) / .7 * 9.35), 8, 17);
 function invite(a) { // 雪玉が育つたびに、1匹ずつ茂みから顔を出す
   const n = a < .3 ? Math.floor(a / .3 * 8) : crowd(a);
-  while (G.invited < n && G.invited < actors.length) { const i = G.invited++, k = actors[i]; if (k.state === 'hidden') { k.peek(); setTimeoutG(() => { sound.pop(i % 6); sound.voice(k.def.voice, clamp(k.p.x / 9, -.7, .7), .7); }, .05); const y = k.spot.y + .8; fx.burst(k.p.x, y, k.p.z + .3, 9, 1.2, .6); } else { k.cheer = 1; k.bounce(3); } world.light(i, .38); }
+  while (G.invited < n && G.invited < actors.length) { const i = G.invited++, k = actors[i]; if (k.state === 'hidden') { k.peek(); setTimeoutG(() => { sound.pop(i % 6); sound.voice(k.def.voice, clamp(k.p.x / 9, -.7, .7), .7); }, .05); const y = k.spot.y + .8; fx.burst(k.p.x, y, k.p.z + .3, 9, 1.2, .6); } else { k.cheer = 1; k.bounce(3); } world.light(i, .24); }
 }
 function rollUpdate(dt) {
   const maxR = G.phase ? man.R * HEADK : MAXB, minR = G.phase ? man.R * .5 : MINB, f = field, y0 = f.height(ball.p.x, ball.p.z);
@@ -149,7 +150,7 @@ function seatUpdate(dt) {
   ball.m.position.lerpVectors(G.from, to, e); ball.m.position.y += Math.sin(u * PI) * (G.phase ? 1.7 : .5); const s = 1 + .1 * Math.sin(u * PI); ball.m.scale.set(ball.r / s, ball.r * s, ball.r / s);
   if (u < 1) return; const b = ball; ball = null; scene.remove(b.m); G.t = 0;
   if (G.phase === 0) { man = new Snowman(scene, b, furMat, HOME.clone()); field.mound(HOME.x, HOME.z, man.R * 1.08, .16); sound.thud(1); fx.burst(HOME.x, y + .2, HOME.z, 26, 3, 1.1); man.kick(1); cam.shake = .5; G.phase = 1; G.stage = 'roll'; const a = Math.random() < .5 ? -1 : 1; setTimeoutG(() => { newBall(a * 2.6, 3.0, .34); sound.pop(0); G.lock = .3; }, .7); G.lock = 1; }
-  else { man.putHead(b); sound.thud(.8); sound.tada(); fx.burst(HOME.x, y + man.R * 1.8, HOME.z, 22, 2.4, .9); man.kick(1.4); cam.shake = .4; G.phase = 2; G.stage = 'toDeco'; }
+  else { man.putHead(b); sound.thud(.8); sound.tada(); fx.burst(HOME.x, y + man.R * 1.8, HOME.z, 22, 2.4, .9); man.kick(1.4); cam.shake = .4; G.phase = 2; G.stage = 'toDeco'; for (const a of actors) if (a.state === 'play') { a.act = 'go'; env.wander(a, a.goal); a.fast = 1.7; a.at = 9; } }
   actors.forEach(a => { if (a.state === 'peek') a.cheer = 1; });
 }
 
@@ -300,7 +301,7 @@ let last = 0, slow = 0, frames = 0, auto = true;
 function loop(now) {
   requestAnimationFrame(loop); if (!auto || document.hidden) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = clamp(raw, .001, .05);
   // 重い端末では描画の細かさを自動で下げる
-  if (G.time > 2) { frames++; slow += Math.min(raw, .1); if (frames >= 45) { const a = slow / frames; if (a > .0235 && quality > .5) { quality = Math.max(.5, quality * .86); resize(); } frames = 0; slow = 0; } }
+  if (G.time > 2) { frames++; slow += Math.min(raw, .1); if (frames >= 45 || slow > 1.6) { const a = slow / frames; if (a > .0235 && quality > .5) { quality = Math.max(.5, quality * .86); resize(); } frames = 0; slow = 0; } }
   tick(dt); draw();
 }
 

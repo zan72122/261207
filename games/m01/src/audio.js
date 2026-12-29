@@ -19,11 +19,11 @@ export class Sound {
     const c = this.ctx = ctx || new AC();
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -16; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .22; lim.knee.value = 12;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7200; lp.Q.value = .3;
-    this.out = c.createGain(); this.out.gain.value = .62; this.out.connect(lp); lp.connect(lim); lim.connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = .85; this.out.connect(lp); lp.connect(lim); lim.connect(c.destination);
     const len = c.sampleRate * 2.4 | 0, ir = c.createBuffer(2, len, c.sampleRate); // 雪の森の、短くやわらかな残響
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < len; i++) { const t = i / len; y += ((Math.random() * 2 - 1) - y) * mix(.5, .08, t); d[i] = y * Math.pow(1 - t, 3.2); } }
     const rv = c.createConvolver(); rv.buffer = ir; this.wet = c.createGain(); this.wet.gain.value = .5; this.wet.connect(rv); rv.connect(this.out);
-    this.music = c.createGain(); this.music.gain.value = .5; this.music.connect(this.out); this.sfx = c.createGain(); this.sfx.gain.value = .8; this.sfx.connect(this.out);
+    this.music = c.createGain(); this.music.gain.value = .62; this.music.connect(this.out); this.sfx = c.createGain(); this.sfx.gain.value = .8; this.sfx.connect(this.out);
     const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // 雪を転がす「ぎゅっぎゅっ」
     const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const b1 = c.createBiquadFilter(); b1.type = 'bandpass'; b1.frequency.value = 620; b1.Q.value = .8; const b2 = c.createBiquadFilter(); b2.type = 'lowpass'; b2.frequency.value = 1700;
@@ -31,7 +31,7 @@ export class Sound {
     // 遠い風
     const w = c.createBufferSource(); w.buffer = nb; w.loop = true; w.playbackRate.value = .4; const wf = c.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 260; const wg = c.createGain(); wg.gain.value = .05; w.connect(wf); wf.connect(wg); wg.connect(this.out); w.start();
     const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .09; lg.gain.value = .025; lfo.connect(lg); lg.connect(wg.gain); lfo.start();
-    c.resume?.(); this.t0 = c.currentTime + .12; this.beat0 = this.free; this.step = Math.ceil(this.free * 4);
+    if (c.state === 'suspended' && !ctx) c.resume?.(); this.t0 = c.currentTime + .12; this.beat0 = this.free; this.step = Math.ceil(this.free * 4);
   }
   get now() { return this.ctx.currentTime; }
   // 1音。type: 波形、a: 立ち上がり、d: 減衰、fm: きらめき成分

@@ -9,7 +9,7 @@ const V3 = THREE.Vector3, col = (...a) => new THREE.Color(...lch(...a)), mul = (
 
 // 時刻ごとの光：昼 → 夕方 → 青い夜。0..2 の連続値でつなぐ。
 const PAL = [
-  { sun: [-8.2, 6.6, 6.2], sunC: mul(col(.95, .075, 76), 3.9), sky: mul(col(.78, .095, 248), 1.1), gnd: mul(col(.84, .04, 235), .62), fog: col(.87, .035, 232), top: col(.7, .1, 243), hor: col(.93, .035, 215), glow: col(.93, .08, 80), rim: col(.95, .03, 230), scat: mul(col(.74, .07, 250), .1), aur: 0, star: 0, spark: 9, exp: .96 },
+  { sun: [-8.2, 6.6, 6.2], sunC: mul(col(.95, .075, 76), 3.9), sky: mul(col(.78, .095, 248), 1.1), gnd: mul(col(.84, .04, 235), .62), fog: col(.87, .035, 232), top: col(.7, .1, 243), hor: col(.93, .035, 215), glow: col(.93, .08, 80), rim: col(.95, .03, 230), scat: mul(col(.74, .07, 250), .1), aur: 0, star: 0, spark: 9, exp: 1.07 },
   { sun: [-10, 5.2, 4.8], sunC: mul(col(.88, .115, 62), 3.5), sky: mul(col(.7, .095, 272), 1.1), gnd: mul(col(.8, .05, 40), .7), fog: col(.8, .065, 35), top: col(.62, .1, 275), hor: col(.88, .1, 62), glow: col(.85, .15, 55), rim: col(.9, .09, 60), scat: mul(col(.66, .1, 285), .11), aur: 0, star: .1, spark: 8, exp: .95 },
   { sun: [-5.5, 10, 5.5], sunC: mul(col(.8, .085, 245), 1.2), sky: mul(col(.56, .12, 260), 1.05), gnd: mul(col(.5, .1, 280), .6), fog: col(.33, .085, 268), top: col(.17, .075, 275), hor: col(.4, .1, 258), glow: col(.5, .1, 200), rim: col(.72, .11, 235), scat: mul(col(.5, .13, 268), .08), aur: 1, star: 1, spark: 6, exp: 1.0 },
 ];
@@ -63,7 +63,7 @@ void main(){
  for(int k=0;k<2;k++){ float fk=float(k); float x=az*(4.2-fk*1.1)+fk*13.+5.; float m=(.066-.022*fk)*(.3+f1(x*.9)+.42*f1(x*2.3)+.12*f1(x*6.)+.03*f1(x*17.));
   float e=.012; float m2=(.066-.022*fk)*(.3+f1((x+e*9.)*.9)+.42*f1((x+e*9.)*2.3)+.12*f1((x+e*9.)*6.)+.03*f1((x+e*9.)*17.));
   float in1=smoothstep(m+.0022,m,h); float sh=smoothstep(-.006,.006,m2-m+.006*(vn3(vec3(x*5.,h*60.,2.))-.5));
-  vec3 lit=mix(uHor,vec3(1.),.42*(1.-uAur*.75))*1.02, dk=mix(uTop,uHor,.45)*.9; vec3 mc=mix(dk,lit,sh*.85); mc=mix(mc,uFog,.35+.35*smoothstep(m,0.,h)-.1*fk); c=mix(c,mc,in1); }
+  vec3 lit=mix(uHor,vec3(1.),.42*(1.-uAur*.75))*1.02, dk=mix(uTop,uHor,.45)*.9; vec3 mc=mix(dk,lit,sh*.85*(1.-uAur*.75)); mc=mix(mc,uFog,.35+.35*smoothstep(m,0.,h)-.1*fk); c=mix(c,mc,in1); }
  float tr=.012+.010*f1(az*9.)+.013*abs(fract(az*34.+f1(az*12.))-.5)*2.*(.4+f1(az*60.));
  c=mix(c,mix(uFog*.62,uFog,.45),smoothstep(tr+.002,tr,h));
  c=mix(c,uFog,smoothstep(.012,-.02,h));
@@ -180,7 +180,7 @@ void main(){
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLit; varying float vLit; varying vec3 vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit=aLit; vC=instanceColor;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; varying vec3 vC;')
         .replace('#include <color_fragment>', 'diffuseColor.rgb=mix(vC*.38+vec3(.24,.26,.3),vC,vLit);')
-        .replace('#include <opaque_fragment>', 'float cf=max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=vLit*mix(vC,vec3(1.,.93,.75),.05+.6*pow(cf,4.))*(.75+1.5*pow(cf,2.));\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', 'float cf=max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=pow(vLit,1.7)*mix(vC,vec3(1.,.93,.75),.05+.6*pow(cf,4.))*(.75+1.5*pow(cf,2.));\n#include <opaque_fragment>');
     };
     this.glass = new THREE.InstancedMesh(glass, mG, 17); this.caps = new THREE.InstancedMesh(top, new THREE.MeshStandardMaterial({ color: col(.55, .07, 75), roughness: .45, metalness: .3 }), 17);
     this.litAttr = new THREE.InstancedBufferAttribute(new Float32Array(17), 1); this.litAttr.setUsage(THREE.DynamicDrawUsage); glass.setAttribute('aLit', this.litAttr);
