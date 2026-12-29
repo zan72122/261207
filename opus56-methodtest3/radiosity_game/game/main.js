@@ -19,9 +19,10 @@ window.shot=(o={},w=innerWidth,h=innerHeight)=>{cv.width=w;cv.height=h;const t=T
 window.pose=(o={})=>{PL.greet=0;PL.pk=null;RG.place(o.x||0,o.z||0,o.yaw||0);RG.sp=0;RG.goal=null;RG.face=null;RG.walkW=0;RG.gaze=o.gaze||null;RG.set(o.pose||'idle',o.ov);RG.v.set(RG.tg);RG.vv.fill(0);if(o.walk){const s=Math.sin(o.yaw||0),c=Math.cos(o.yaw||0);RG.place((o.x||0)-s*o.walk*1.05,(o.z||0)-c*o.walk*1.05,o.yaw||0);RG.go((o.x||0)+s*3,(o.z||0)+c*3);}for(let i=0;i<Math.round((o.walk||1.2)*60);i++)RG.update(1/60);RG.blinkV=0;RG.blinkT=9;RG.update(1/60);};
 if(Q.has('shot')){ld.remove();window.READY=1;return;}
 setTimeout(()=>{ld.classList.add('off');setTimeout(()=>ld.remove(),1500);},120);
-let last=performance.now(),slow=0,fast=0,vis=true;document.addEventListener('visibilitychange',()=>{vis=!document.hidden;last=performance.now();if(!vis&&S.ok)S.c.suspend();else if(S.ok)S.c.resume();});
+/* 検査用：絵を間引いて、触れ方の判定だけを速く回す */const lazy=+Q.get('lazy')||0;let lazyT=0;let last=performance.now(),slow=0,fast=0,vis=true;document.addEventListener('visibilitychange',()=>{vis=!document.hidden;last=performance.now();if(!vis&&S.ok)S.c.suspend();else if(S.ok)S.c.resume();});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),400);});
 const loop=now=>{requestAnimationFrame(loop);if(!vis)return;const real=now-last;last=now;const dt=Math.min(real/1000,.05);D.ms+=(real-D.ms)*.06;D.n++;D.hist.push(real);if(D.hist.length>600)D.hist.shift();
   // 24 ミリ秒を越え続けたら一段下げ、十分に余れば一段上げる（上げるのは一度だけ試す）
+  if(!D.lock&&D.n>6&&real>140){if(++D.jam>=3&&D.tier<TIER.length-1){D.tier=Math.min(TIER.length-1,D.tier+2);D.jam=0;D.n=0;D.ms=18;}}else D.jam=0;
   if(!D.lock&&D.n>50){if(D.ms>24){slow+=real;fast=0;}else{slow=Math.max(0,slow-real);if(D.ms<17.6)fast+=real;}if(slow>900&&D.tier<TIER.length-1){D.tier++;slow=0;fast=-1e9;D.n=20;D.ms=18;}else if(fast>9000&&D.tier>0&&!D.up){D.tier--;D.up=1;fast=0;D.n=20;}}
-  let r=dt;while(r>1e-4){const h=Math.min(r,1/40);step(h);r-=h;}draw(dt);};requestAnimationFrame(loop);window.READY=1;})().catch(e=>{console.error(e);window.ERR=String(e.stack||e);});
+  let r=dt;while(r>1e-4){const h=Math.min(r,1/40);step(h);r-=h;}if(lazy&&now-lazyT<lazy){const[w,h]=size(),c=CM.get(w,h);W.view(c,w,h);return;}lazyT=performance.now();draw(dt);if(lazy)lazyT=performance.now();};requestAnimationFrame(loop);window.READY=1;})().catch(e=>{console.error(e);window.ERR=String(e.stack||e);});

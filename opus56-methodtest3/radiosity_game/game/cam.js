@@ -10,7 +10,7 @@ function room(x,y,z){const a=Math.min(x+4.42,4.66-x,z+4.42,4.66-z,y-.16,10-y),b=
 class Cam{
   constructor(){this.yaw=.10;this.pitch=.13;this.dist=5.6;this.off=[0,0,0];this.vy=0;this.vp=0;this.td=5.6;this.cd=5.6;this.fol=[0,0,0];this.t=[0,1,0];this.e=[0,1.5,4];this.fov=42;this.idle=9;this.cine=null;this.ck=0;this.first=true;this.lean=[0,0];this.MIN=.60;this.MAX=12.6;}
   touch(){this.idle=0;if(this.cine&&!this.cine.lock){this.cine=null;}}
-  orbit(dx,dy){this.yaw-=dx*.0052;this.pitch=clamp(this.pitch+dy*.0042,-.32,1.25);this.vy=-dx*.0052;this.vp=dy*.0042;this.touch();}
+  orbit(dx,dy){this.yaw-=dx*.0052;this.pitch=clamp(this.pitch+dy*.0042,-.32,1.25);this.vy=clamp(-dx*.0052,-.05,.05);this.vp=clamp(dy*.0042,-.04,.04);this.touch();}
   zoom(k){this.td=clamp(this.td*k,this.MIN,this.MAX);this.touch();}
   pan(dx,dy,H){const s=2*this.cd*Math.tan(this.fov*Math.PI/360)/H;const c=Math.cos(this.yaw),n=Math.sin(this.yaw);this.off[0]-=dx*s*c;this.off[2]+=dx*s*n;this.off[1]+=dy*s;const b=this.base;this.off[0]=clamp(b[0]+this.off[0],-4.2,4.2)-b[0];this.off[1]=clamp(b[1]+this.off[1],.25,6.2)-b[1];this.off[2]=clamp(b[2]+this.off[2],-4.2,4.2)-b[2];this.touch();}
   // ゆっくり誘う動き（触られたら、すぐに譲る）
