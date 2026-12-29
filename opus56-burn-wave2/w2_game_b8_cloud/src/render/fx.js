@@ -2,7 +2,7 @@
 import { gl, Program, buffer } from '../base/gl.js'; import { COMMON, SKY, LIGHT, VEIL } from './glsl.js';
 const MAXP = 900;
 export class Fx {
-  constructor(lights) { this.L = lights; this.P = []; this.n = 0; this.data = new Float32Array(MAXP * 12); }
+  constructor(lights, skip) { this.L = lights.filter((l) => !skip.has(l[7])); this.P = []; this.n = 0; this.data = new Float32Array(MAXP * 12); }
   init() {
     const n = this.L.length, a = new Float32Array(n * 8); this.L.forEach((l, i) => a.set([l[0], l[1], l[2], l[6], l[3], l[4], l[5], l[7]], i * 8)); const b = buffer(a); this.lv = gl.createVertexArray(); gl.bindVertexArray(this.lv); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let k = 0; k < 2; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, k * 16); gl.vertexAttribDivisor(k, 1); }
     this.pb = buffer(this.data.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); this.pv = gl.createVertexArray(); gl.bindVertexArray(this.pv); gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(k, 1); } gl.bindVertexArray(null);
