@@ -1,0 +1,8 @@
+// 開発用の撮影：node tools/look.mjs <出力の頭> <幅x高> '<JS で書いた配列：[名前, 目線, 前処理]>'
+import http from 'http';import fs from 'fs';import path from 'path';import{createRequire}from'module';const require=createRequire(import.meta.url);const{chromium}=require('playwright');
+const R=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'),[,,pre,size,js]=process.argv,[w,h]=size.split('x').map(Number);
+const srv=http.createServer((q,s)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{s.writeHead(e?404:200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});s.end(b);});}).listen(0);const port=srv.address().port;
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:w,height:h}});p.on('console',m=>{if(m.type()==='error'||m.type()==='warning'&&!/GPU stall|software/i.test(m.text()))console.log('[console]',m.text().slice(0,1200));});p.on('pageerror',e=>{console.log('[pageerror]',e.message);process.exit(1);});
+await p.goto(`http://localhost:${port}/build/dev.html?shot`);await p.waitForFunction('window.READY||window.ERR',null,{timeout:100000,polling:200});const er=await p.evaluate('window.ERR');if(er){console.log(er);await b.close();srv.close();process.exit(1);}
+const L=eval(js);for(const[n,c,f]of L){const t=Date.now();const u=await p.evaluate(async([c,f,w,h])=>{if(f)await(new Function('return (async()=>{'+f+'})()'))();return window.shot(c,w,h);},[c,f,w,h]);fs.writeFileSync(`${pre}${n}.png`,Buffer.from(u.split(',')[1],'base64'));console.log(n,Date.now()-t,'ms');}
+await b.close();srv.close();

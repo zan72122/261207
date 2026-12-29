@@ -27,3 +27,9 @@ uniform sampler2D uSky;uniform float uTime;
 vec3 sky(vec3 d,float lod){float a=atan(d.x,d.z)*.15915494;vec2 u=vec2(a+.5,clamp(d.y*.5+.5,.002,.998));vec4 s=textureLod(uSky,u,lod);return s.rgb*s.rgb*4.;}
 `;
 const G_ENV=`uniform samplerCube uEnv;vec3 env(vec3 r,float rough){vec3 c=textureLod(uEnv,r,rough*5.5).rgb;return c*c*4.;}`;
+// 動くものへの光：場の格子（6 方向）を滑らかに引く
+const G_AMB=`uniform sampler3D uPrb;uniform float uPrY[8];
+vec3 amb(vec3 p,vec3 n){float y=p.y,j=0.;for(int i=0;i<5;i++)if(y>uPrY[i])j=float(i)+clamp((y-uPrY[i])/(uPrY[i+1]-uPrY[i]),0.,1.);vec3 u=vec3((clamp((p.x+4.7)/9.4,0.,1.)*8.+.5)/9.,(j+.5)/6.,clamp((p.z+4.7)/9.4,0.,1.)*8.+.5);vec3 w=n*n;
+ #define PB(d) texture(uPrb,vec3(u.xy,(u.z+float(d)*9.)/54.)).rgb
+ return PB(n.x>0.?0:1)*w.x+PB(n.y>0.?2:3)*w.y+PB(n.z>0.?4:5)*w.z;}
+`;
