@@ -5359,6 +5359,36 @@ function buildStarSong() {
 function lightStar(S) { const i = starSong.i; starSong.i = (i + 1) % starSong.n; starSong.s.array[i * 2] = S; starSong.s.needsUpdate = true; }
 
 /* ══════════════════════════════════════════════════════════════════════
+   9.5 おひろめ(第2世代で加えた仕組み。第1世代との違いはこれだけ)
+   新しく加わった子の最初の二小節は、みんなが一歩さがって耳をかたむける。
+   そのあと全員の音がふわっと戻り、「自分がこの音を重ねた」とわかる。
+   ══════════════════════════════════════════════════════════════════════ */
+const debut = {
+  a: null, t: 0, len: 4.2, k: 0,
+  /* もともと小さい楽器ほど、おひろめの間だけ前に出す */
+  boost: { drum: 2.3, clarinet: 2.6, cello: 1.7, glock: 2.0, harp: 1.35, horn: 2.4, accordion: 3.2, piano: 1.4, violin: 1.3, marimba: 1.3, bass: 1.25, flute: 1.3 },
+  build() {
+    this.lamp = new THREE.PointLight(0xfff0cc, 0, 6, 1.2); scene.add(this.lamp);
+    this.u = { c: { value: new THREE.Color() }, k: { value: 0 }, uTime: U.uTime };
+    this.cone = new THREE.Mesh(new THREE.CylinderGeometry(.22, 1.15, 8, 40, 1, true).translate(0, 4, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: this.u,
+      vertexShader: 'varying vec2 v; varying float f; void main(){ v=uv; vec4 p=modelViewMatrix*vec4(position,1.); f=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*p; }',
+      fragmentShader: 'varying vec2 v; varying float f; uniform vec3 c; uniform float k,uTime; void main(){ float a=pow(f,2.4)*smoothstep(0.,.10,v.y)*(1.-smoothstep(.45,1.,v.y))*(.92+.08*sin(uTime*3.)); gl_FragColor=vec4(c*a*k*.62,1.); }' }));
+    this.cone.renderOrder = 5; this.cone.visible = false; scene.add(this.cone);
+  },
+  start(a, len) { if (st.n > 1) { this.a = a; this.t = a.from; this.len = len; } },
+  update(dt) {
+    const a = this.a, on = a && a.state === 'play' && !list.some(b => b !== a && b.focus > .4) && st.phase !== 'hush' && st.phase !== 'climax' ? smooth(this.t - .12, this.t + .06, S) * (1 - smooth(this.t + this.len, this.t + this.len + .5, S)) : 0;
+    this.k = damp(this.k, on, on > this.k ? 16 : 5, dt); if (a && S > this.t + this.len + 3) this.a = null; this.cone.visible = this.k > .01; this.lamp.intensity = 0;
+    if (a && this.k > .01) { const R = a.root.position; this.u.c.value.set(HUE[a.id]).lerp(_bc.set('#ffeec2'), .78); this.u.k.value = this.k; this.cone.position.set(R.x, R.y - .1, R.z); this.cone.scale.set(a.s * 1.05, 1, a.s * 1.05); this.lamp.position.set(R.x, R.y + a.height + .9, R.z + 1.7); this.lamp.intensity = this.k * 6.5; }
+    post.out.uniforms.expo.value *= 1 - .24 * this.k;
+  },
+  gain(a) { return a === this.a ? 1 + (this.boost[a.id] - 1) * this.k : 1 - .66 * this.k; },
+  tone(a) { return a === this.a ? 1 : 1 - .55 * this.k; },
+  notes(a) { return this.k < .3 ? 1 : a === this.a ? 9 : .2; },
+  look(a) { if (!this.a || a === this.a || this.k < .05) return 0; const p = this.a.root.position, q = a.root.position; let y = atan2(p.x - q.x, p.z - q.z) - a.yaw; while (y > PI) y -= TAU; while (y < -PI) y += TAU; const m = a.id === 'flute' || a.id === 'violin' || a.id === 'horn' || a.id === 'clarinet' ? .3 : .7; return clamp(y, -m, m) * this.k; }
+};
+
+/* ══════════════════════════════════════════════════════════════════════
    10. ゲーム
    ══════════════════════════════════════════════════════════════════════ */
 const E8 = .3, BEAT = .6, BAR = 2.4;            /* ♩=100 */
@@ -5444,12 +5474,12 @@ function seated(a) {
   if (!song.on) { startSong(S + .55); a.from = song.t0; } else a.from = max(beatAfter(S + .42), song.t0);
   audio.fx('pop', { v: .8, pan: x / 6, rate: .9 + .1 * (INST.indexOf(a.id) % 4) }); sparkle(x, y + 1.2 * a.s, z + .7, HUE[a.id], 18, 2.4, .32);
   bit({ type: P_RING, x, y: y + 1.0 * a.s, z: z + .6, s: .8, grow: 3.2, life: .7, col: HUE[a.id], al: .7 });
-  bands[a.id].tgt = 1; bands[a.id].on = 1; bands[a.id].m.dir.value = x < 0 ? 1 : -1; a.seat.on = 1; owl.glance = 1.6; owl.joy = 1.6;
+  debut.start(a, 4.2); bands[a.id].tgt = 1; bands[a.id].on = 1; bands[a.id].m.dir.value = x < 0 ? 1 : -1; a.seat.on = 1; owl.glance = 1.6; owl.joy = 1.6;
   if (list.every(q => q === owl || q.state === 'play') && !st.climaxes) { st.allIn = S; for (const q of list) q.cheer = .8; }
 }
 function toggleRest(a) {
   if (a.state === 'play') { a.state = 'rest'; bands[a.id].on = 0; a.seat.on = .25; audio.fx('snore', { v: .35, pan: a.root.position.x / 7, when: audio.now + .5 }); }
-  else if (a.state === 'rest') { a.state = 'play'; a.from = beatAfter(S + .3); a.instT = 0; a.joy = 2; a.jump = .7; bands[a.id].on = 1; a.seat.on = 1; hello(a.id, 2, .7); audio.fx('pop', { v: .5, pan: a.root.position.x / 7 }); sparkle(a.root.position.x, a.root.position.y + a.s, a.root.position.z + .7, HUE[a.id], 10); }
+  else if (a.state === 'rest') { a.state = 'play'; a.from = beatAfter(S + .3); debut.start(a, 2.4); a.instT = 0; a.joy = 2; a.jump = .7; bands[a.id].on = 1; a.seat.on = 1; hello(a.id, 2, .7); audio.fx('pop', { v: .5, pan: a.root.position.x / 7 }); sparkle(a.root.position.x, a.root.position.y + a.s, a.root.position.z + .7, HUE[a.id], 10); }
 }
 function solo(a) { a.joy = 2.2; a.jump = 1; a.cheer = .6; hello(a.id, 4, .75); const p = a.root.position; sparkle(p.x, p.y + a.s * 1.2, p.z + .7, HUE[a.id], 12); for (let i = 0; i < 4; i++) spawnNote(a, .15 * i); }
 
@@ -5497,7 +5527,7 @@ function act(a, dt) {
   a.body.position.y = -sleep * .05 - bob * .02; a.body.scale.set(1 + sleep * .05, 1 - sleep * .10 + .018 * a.wind, 1 + sleep * .05 + .02 * a.wind);
   /* 頭 */
   const hx = (playing ? { flute: .02, clarinet: .10, horn: -.02, drum: .08, marimba: .16, glock: .14, piano: .18, bass: .02 }[a.id] || .04 : 0) + bob * .10 * (playing ? 1 : .7) + sleep * .40 - (a.cheer > .3 ? .16 : 0), hz = -sway * .13 * big * (a.id === 'violin' ? .5 : 1) + (a.id === 'violin' && playing ? -.13 : 0) + sleep * .20;
-  a.lookY = damp(a.lookY || 0, (a.lookT || 0), 7, dt); a.head.rotation.x = damp(a.head.rotation.x, hx, 12, dt); a.head.rotation.z = damp(a.head.rotation.z, hz, 12, dt); if (!isOwl) a.head.rotation.y = a.lookY + (playing ? sin(beat * PI / 4 + a.seed) * .10 : idle * .05);
+  a.lookY = damp(a.lookY || 0, (a.lookT || 0) + debut.look(a), 7, dt); a.head.rotation.x = damp(a.head.rotation.x, hx, 12, dt); a.head.rotation.z = damp(a.head.rotation.z, hz, 12, dt); if (!isOwl) a.head.rotation.y = a.lookY + (playing ? sin(beat * PI / 4 + a.seed) * .10 : idle * .05);
   /* 耳・しっぽ・足 */
   const vy = (a.head.rotation.x - (a.phx || 0)) / max(dt, .004); a.phx = a.head.rotation.x; a.earA += (-a.earA * 130 - a.earV * 9 + clamp(vy, -4, 4) * 26 + (air ? -stretch * 160 : 0)) * dt; a.earA = clamp(a.earA, -.9, .9); a.earV += a.earA * dt; a.earV = clamp(a.earV, -1, 1); a.ears.forEach((e, i) => { e.rotation.x = clamp(a.earA * .5 + a.earV * .6, -.8, .8) - .05; e.rotation.z = e.userData.rz * (1 + bob * .8 + sleep * 5) + .03 * sin(U.uTime.value * 2.3 + i * 2 + a.seed); });
   if (a.tail) { a.tail.rotation.y = (sin(beat * PI + .6) * groove * .30 + sin(U.uTime.value * (a.joy ? 14 : 2) + a.seed) * (a.joy ? .28 : .08)) * (1 - sleep); a.tail.rotation.x = bob * .10; }
@@ -5524,7 +5554,7 @@ function act(a, dt) {
   }
   a.wave = max(0, (a.wave || 0) - dt); solveArms(a);
   /* 音が出た瞬間 */
-  if (playing) for (const e of a.ev) if (!e.seen && e.t <= Sv) { e.seen = true; if (e.on && Sv - e.t < .3) { if (e.first) { bandPulse(a.id, e.v * (e.dur > .5 ? 1 : .75)); if (R0() < (st.n < 4 ? .85 : e.dur > .4 ? .6 : .26) + a.focus * .3) spawnNote(a); if (e.mel && st.phase === 'climax') lightStar(starSong.m.uniforms.S.value); } } }
+  if (playing) for (const e of a.ev) if (!e.seen && e.t <= Sv) { e.seen = true; if (e.on && Sv - e.t < .3) { if (e.first) { bandPulse(a.id, e.v * (e.dur > .5 ? 1 : .75)); if (R0() < ((st.n < 4 ? .85 : e.dur > .4 ? .6 : .26) + a.focus * .3) * debut.notes(a)) spawnNote(a); if (e.mel && st.phase === 'climax') lightStar(starSong.m.uniforms.S.value); } } }
   /* 影と席 */
   const gy = a.path || a.state === 'carry' ? standY(R.x, R.z) + (a.state === 'go' && a.path && a.path.t / (a.path.n * a.path.dur) > .8 ? .14 : 0) : R.y, hgt = max(0, R.y - gy) + a.hop.position.y; a.blob.position.set(R.x, gy + .025, R.z); a.blob.scale.setScalar(max(.01, a.s * .78 * (1 - clamp(hgt / 5) * .6)));
   if (a.seat) { const s = a.seat; const tease = !st.climaxes && !s.on ? .10 + .05 * sin(U.uTime.value * 1.5 + s.x) + (a.state === 'carry' ? .9 + .4 * sin(U.uTime.value * 8) : a.state === 'go' ? .7 : 0) : 0; s.k = damp(s.k, s.on ? s.on * (.50 + hit * .75 + a.focus * .6) * lerp(.55, 1.1, U.uNight.value) : tease, 12, dt); s.disc.material.uniforms.k.value = s.k; s.caps.scale.setScalar(1 + hit * .14); s.mat.color.copy(s.c0).multiplyScalar(s.on ? 1 : .42); }
@@ -5602,7 +5632,7 @@ function conduct(dt) {
   let any = 0, tx = 0, ty = 0; for (const a of list) a.focusT = 0;
   for (const p of ptr.values()) { p.near = false; any = 1; tx = p.x; ty = p.y; if (p.mode === 'carry' || !p.moved) continue; for (const a of list) { if (a.state !== 'play') continue; const R = a.root.position; toScreen(_r.set(R.x, R.y + a.height * .55, R.z), _c); const d = hypot(p.x - _c.x, p.y - _c.y), k = 1 - smooth(CH * .07, CH * .20, d); if (k > .2) p.near = true; a.focusT = max(a.focusT, k); a.lean = damp(a.lean || 0, clamp((_c.x - p.x) / 160, -1, 1) * k, 8, dt); a.lookT = clamp((p.x - _c.x) / 300, -.6, .6); } }
   const T = U.uTouch.value; if (any) { atZ(tx, ty, 2.2, _r); T.x = damp(T.x, _r.x, 14, dt); T.y = damp(T.y, max(.5, _r.y), 14, dt); T.z = damp(T.z, 2.2, 14, dt); } T.w = damp(T.w, any, any ? 5 : 1.2, dt); let top = 0; for (const a of list) { top = max(top, a.focusT); if (!any) { a.lean = damp(a.lean || 0, 0, 5, dt); a.lookT = 0; } }
-  if (audio.ctx && (conduct.t = (conduct.t || 0) + dt) > .06) { conduct.t = 0; const comp = lerp(1.35, .80, sqrt(st.n / 12)); audio.set(audio.music.gain, comp * (st.phase === 'hush' ? .85 : 1), .4); audio.set(audio.musicSend.gain, comp, .4); for (const id of INST) { const a = animals[id], c = audio.chan[id]; audio.set(c.v.gain, 1 + a.focus * .85 - top * .28 * (1 - a.focus), .08); audio.set(c.f.frequency, 6400 + 4600 * a.focus + 1200 * st.dance, .1); } if (audio.windG) audio.set(audio.windG.gain, .055 - .02 * st.n / 12, 1); if (audio.cricketsG) audio.set(audio.cricketsG.gain, .012 * U.uNight.value * (1 - st.dance * .7), 1); }
+  if (audio.ctx && (conduct.t = (conduct.t || 0) + dt) > .06) { conduct.t = 0; const comp = lerp(1.35, .80, sqrt(st.n / 12)); audio.set(audio.music.gain, comp * (st.phase === 'hush' ? .85 : 1), .4); audio.set(audio.musicSend.gain, comp, .4); for (const id of INST) { const a = animals[id], c = audio.chan[id]; audio.set(c.v.gain, (1 + a.focus * .85 - top * .28 * (1 - a.focus)) * debut.gain(a), .08); audio.set(c.f.frequency, (6400 + 4600 * a.focus + 1200 * st.dance) * debut.tone(a), .1); } if (audio.windG) audio.set(audio.windG.gain, .055 - .02 * st.n / 12, 1); if (audio.cricketsG) audio.set(audio.cricketsG.gain, .012 * U.uNight.value * (1 - st.dance * .7), 1); }
 }
 /* 迷っているとき:いちばん近い子が手をふり、ふくろうが指揮棒でさす */
 function hints(dt) {
@@ -5638,7 +5668,7 @@ function tick(dt) {
   if (audio.running) { const c = audio.ctx.currentTime; if (audio.last !== 'running') { audio.off = S - c; audio.last = 'running'; } const er = c + audio.off - S; if (abs(er) > .12) S += er; else S += er * .08; } else audio.last = '';
   Sv = S - (audio.running ? clamp(audio.ctx.outputLatency || audio.ctx.baseLatency || 0, 0, .14) : 0);
   U.uTime.value += dt; U.uBeat.value = song.on ? (Sv - song.t0) / BEAT : U.uTime.value / BEAT * .5;
-  conduct(dt); runSong(); world(dt); hints(dt); for (const a of list) act(a, dt); updateBands(dt); updateBits(dt); updateFlowers(dt);
+  conduct(dt); runSong(); world(dt); debut.update(dt); hints(dt); for (const a of list) act(a, dt); updateBands(dt); updateBits(dt); updateFlowers(dt);
 }
 let prev = 0;
 function frame(t) { requestAnimationFrame(frame); const ms = t - prev; prev = t; tick(clamp(ms / 1000, .001, .05)); post.render(); pace(ms); }
@@ -5647,7 +5677,7 @@ function frame(t) { requestAnimationFrame(frame); const ms = t - prev; prev = t;
 (async () => {
   audio.prepare(['marimba', 'flute', 'violin', 'bass', 'piano', 'drum', 'clarinet', 'cello', 'glock', 'harp', 'horn', 'accordion']);
   const rest = () => new Promise(r => setTimeout(r, 0)); st.intro = 0; try { audio.open(); } catch (e) { /* 音が使えなくても遊べる */ }
-  for (const f of [buildEnv, buildSky, buildGround, buildStage, buildTrees, buildBushes, () => buildGrass(11000), buildFlowers, buildShrooms, buildBands, () => buildFlies(900), buildRays, buildBits, buildStarSong, buildCast]) { f(); await rest(); }
+  for (const f of [buildEnv, buildSky, buildGround, buildStage, buildTrees, buildBushes, () => buildGrass(11000), buildFlowers, buildShrooms, buildBands, () => buildFlies(900), buildRays, buildBits, buildStarSong, () => debut.build(), buildCast]) { f(); await rest(); }
   resize(); addEventListener('resize', resize); bindInput(); tick(.016); post.render(); await rest();
   document.getElementById('load').classList.add('off'); setTimeout(() => document.getElementById('load').remove(), 1400);
   let f = 0; const fade = () => { f = min(1, f + .02); post.out.uniforms.fade.value = smooth(0, 1, f); if (f < 1) requestAnimationFrame(fade); }; fade(); prev = performance.now(); requestAnimationFrame(frame);
