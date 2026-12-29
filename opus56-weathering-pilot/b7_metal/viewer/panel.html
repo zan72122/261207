@@ -1,0 +1,18 @@
+<style>
+#wx{position:fixed;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;max-width:min(300px,calc(100vw - 24px));font:14px/1.5 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;color:oklch(.94 .018 82)}
+#wx>div{display:flex;flex-wrap:wrap;gap:6px}#wx button{width:auto;height:auto;min-height:40px;padding:0 12px;border:0;border-radius:8px;font:inherit;color:inherit;background:oklch(.28 .045 292/.88);cursor:pointer}
+#wx button[aria-pressed=true]{background:oklch(.80 .115 74);color:oklch(.22 .045 60)}#wx button:focus-visible{outline:2px solid oklch(.80 .115 74);outline-offset:2px}
+#wx details{background:oklch(.28 .045 292/.88);border-radius:8px;padding:0 12px}#wx summary{min-height:40px;line-height:40px;cursor:pointer}#wx details>div{display:flex;flex-direction:column;padding-bottom:10px}#wx label{display:flex;gap:8px;align-items:center;min-height:32px}#wx label input{flex:none;width:18px;height:18px}
+nav button{display:none}nav::before{content:"時刻";color:oklch(.94 .018 82);font:14px/40px system-ui,sans-serif}
+@media(max-width:600px){#wx{right:12px;max-width:none}#wx .cams{flex-wrap:nowrap;overflow-x:auto}#wx .cams button{flex:none}}
+</style>
+<div id=wx><div class=ab><button data-o=0>原版</button><button data-o=1 aria-pressed=true>ウェザリング後</button></div><div class=cams></div>
+<details><summary>層を選ぶ</summary><div class=ly></div></details></div>
+<script type=module>
+const C=/*CAMS*/[],L=['辺・角の摩耗','凹部の汚れ','上向き面の埃','光沢のムラ','色のムラ','錆・緑青'],$=s=>document.querySelector(s),press=(p,b)=>p.querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e==b));
+let y=63;const s=document.querySelector('nav input');s.setAttribute('aria-label','時刻');s.value=.9;s.dispatchEvent(new Event('input'));
+C.forEach(([n,c],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{app.cam(c);press($('.cams'),b)};$('.cams').append(b);if(!i)b.click()});
+document.querySelectorAll('.ab button').forEach(b=>b.onclick=()=>{app.on(+b.dataset.o);app.redo();press($('.ab'),b)});
+L.forEach((n,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.onchange=()=>{y^=1<<i;app.wear.b(y);app.redo()};l.append(c,n);$('.ly').append(l)});
+onkeydown=null;
+</script>
