@@ -213,9 +213,9 @@ void main(){ if(v_fd>0.){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec
  o=tone(fog(c,V,dist),gl_FragCoord.xy); }`;
 // 石畳：石の並びを画素側の式で作る（輪の幅と石の数を半径から決める）
 const FFLOOR = (def) => GH + def + GFS + `
-uniform vec3 u_st[5]; uniform vec3 u_grout;
+uniform vec3 u_st[5]; uniform vec3 u_grout; uniform sampler2D u_lm,u_la; uniform float u_lk; uniform vec2 u_lh; // 床に落ちる光の絵（まわりの光と遮蔽）
 float h21(vec2 p){ uvec2 q=uvec2(ivec2(p)+4096); uint h=q.x*0x8da6b343u^q.y*0xd8163841u; h=(h^(h>>15))*0x2c1b3c6du; h=(h^(h>>12))*0x297a2d39u; h^=h>>15; return float(h&0xffffffu)/16777216.; }
-void main(){ vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; float ao=sat(v_c.a); vec3 G=max(v_g,vec3(0)); vec2 q=v_p.xz; float r=length(q); vec4 n1=nz(vec3(q.x*2.3,3.1,q.y*2.3)),n2=nz(vec3(q.x*26.,7.7,q.y*26.)),n3=nz(vec3(q.x*110.,1.3,q.y*110.));
+void main(){ vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; float ao=sat(v_c.a); vec3 G=max(v_g,vec3(0)); vec2 q=v_p.xz; float r=length(q); if(u_lk>0.){ vec2 u=q/(2.*u_lh.x)+.5; float k=u_lk*smoothstep(u_lh.x-.05,u_lh.x-.45,r); vec3 l=texture(u_lm,u).rgb; float a=texture(u_la,u).r; G=mix(G,l*l*u_lh.y,k); ao=mix(ao,a,k); } vec4 n1=nz(vec3(q.x*2.3,3.1,q.y*2.3)),n2=nz(vec3(q.x*26.,7.7,q.y*26.)),n3=nz(vec3(q.x*110.,1.3,q.y*110.));
  float px=max(length(dFdx(v_p.xz)),length(dFdy(v_p.xz)))*.6; const float W=.150; float rr=r+n1.a*.007; float ri=floor(rr/W); float rc=(ri+.5)*W; float nn=max(floor(6.28318*rc/(.150+.045*h21(vec2(ri,3.)))),8.); float an=atan(q.y,q.x)/6.28318+h21(vec2(ri,1.)); float k=fract(an)*nn; float ki=floor(k); vec2 id=vec2(ri,ki); float jw=(h21(id+.5)-.5)*.12;
  float arc=6.28318*rc/nn; vec2 l=vec2(rr-rc,(k-ki-.5)*arc); vec2 hb=vec2(W*.5-.0058,arc*.5-.0058)-abs(vec2(h21(id+9.)-.5,h21(id+17.)-.5))*.006; const float rd=.026; vec2 b=abs(l)-hb+rd; float d=length(max(b,0.))+min(max(b.x,b.y),0.)-rd; d+=n2.a*.0022;
  float cover=1.-smoothstep(-px-.0015,px+.0015,d); float far=smoothstep(.010,.055,px); cover=mix(cover,.86,far);

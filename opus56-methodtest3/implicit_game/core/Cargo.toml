@@ -14,12 +14,13 @@ required-features = ["native"]
 
 [features]
 default = ["native"]
-native = ["dep:rayon", "dep:meshopt", "dep:png"]
+native = ["dep:rayon", "dep:meshopt", "dep:png", "dep:jpeg-encoder"]
 
 [dependencies]
 rayon = { version = "1", optional = true }
 meshopt = { version = "0.4", optional = true }
 png = { version = "0.17", optional = true }
+jpeg-encoder = { version = "0.6", optional = true }
 
 [profile.release]
 opt-level = 3
