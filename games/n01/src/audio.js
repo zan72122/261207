@@ -61,7 +61,7 @@ export class Sound {
   // ---- 山場の音（凧ごと） ----
   whale(k = 0) { this.tone(k ? 260 : 150, 0, { v: .09, a: .25, sus: .3, d: 1.1, glide: 1.5, h: [[1, 1, 1], [2, .3, .8], [3, .08, .6]], wet: .9 }); this.tone(k ? 330 : 196, .5, { v: .04, a: .3, sus: .2, d: 1, glide: .8, wet: .9 }); }
   baby(k = 0) { if (!this.ctx) return; const t = this.now, f = hz(PENTA[clamp(5 + k % 6, 0, 13)]); this.tone(f, t + .05, { v: .07, a: .02, d: .16, glide: 1.4, wet: .4 }); this.tone(f * 1.5, t + .2, { v: .06, a: .02, d: .22, glide: 1.25, wet: .4 }); }
-  star(k = 0) { if (!this.ctx) return; const t = this.now, i = [0, 2, 4, 5, 7, 9, 10, 12][k % 8]; this.box(hz(PENTA[clamp(i, 0, 13)]) * 2, t, .075); this.box(hz(PENTA[clamp(i + 1, 0, 13)]) * 2, t + .1, .035); }
+  star(k = 0) { if (!this.ctx) return; const t = this.now, i = [0, 2, 4, 5, 6, 7, 8, 10][k % 8]; this.box(hz(PENTA[clamp(i, 0, 13)]) * 2, t, .075); this.box(hz(PENTA[clamp(i + 1, 0, 13)]) * 2, t + .1, .035); }
   gong() { this.tone(98, 0, { v: .13, a: .02, d: 2.4, h: [[1, 1, 1], [2.01, .4, .8], [2.76, .2, .6], [4.1, .08, .4]], wet: .8 }); }
   piyo() { if (!this.ctx) return; const t = this.now; for (const d of [0, .14]) this.tone(1900, t + d, { v: .045, a: .012, d: .09, glide: 1.35, wet: .4 }); }
   hyu() { this.tone(520, 0, { v: .022, a: .1, sus: .3, d: .25, glide: 2.1, wet: .6 }); }

@@ -36,10 +36,10 @@
     }
   });
 
-  // ../../../../../../home/user/261207/games/n01/src/main.js
+  // main.js
   var THREE16 = __toESM(require_three());
 
-  // ../../../../../../home/user/261207/games/n01/src/util.js
+  // util.js
   var PI = Math.PI;
   var TAU = Math.PI * 2;
   var clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -121,7 +121,7 @@ float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 `
   );
 
-  // ../../../../../../home/user/261207/games/n01/src/sky.js
+  // sky.js
   var THREE2 = __toESM(require_three());
   var k = (a, s = 1) => a.map((v) => v * s);
   var PAL = [
@@ -230,32 +230,35 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/land.js
+  // land.js
   var THREE5 = __toESM(require_three());
 
-  // ../../../../../../home/user/261207/games/n01/src/store.js
+  // store.js
   var THREE3 = __toESM(require_three());
   var S = globalThis.N01 ||= {};
   var clouds = () => S.clouds || null;
-  var CH = [];
-  for (let c = 35; CH.length < 256; c++) if (c !== 92 && (c < 127 || c > 160) && c !== 173) CH.push(c);
-  var back = null;
-  var byte = (c) => back[c];
-  function read(s, o, n, k2, w) {
-    if (!back) {
-      back = new Uint8Array(CH[255] + 1);
-      CH.forEach((c, i) => {
-        back[c] = i;
-      });
+  var bytes = null;
+  async function ready() {
+    const h = S.shapes;
+    if (!h) return;
+    try {
+      const t = atob(h.data), z = new Uint8Array(t.length);
+      for (let i = 0; i < t.length; i++) z[i] = t.charCodeAt(i);
+      h.data = null;
+      bytes = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    } catch {
+      S.shapes = null;
     }
+  }
+  function read(s, o, n, k2, w) {
     const N2 = n * k2, out = new Uint32Array(N2);
     for (let c = 0; c < k2; c++) {
       let v = 0;
       for (let i = 0; i < n; i++) {
         const j = o + c * n + i;
-        let d = byte(s.charCodeAt(j));
-        if (w > 1) d |= byte(s.charCodeAt(j + N2)) << 8;
-        if (w > 2) d |= byte(s.charCodeAt(j + 2 * N2)) << 16;
+        let d = s[j];
+        if (w > 1) d |= s[j + N2] << 8;
+        if (w > 2) d |= s[j + 2 * N2] << 16;
         v += d & 1 ? -(d + 1 >> 1) : d >> 1;
         out[i * k2 + c] = v;
       }
@@ -264,7 +267,7 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
   }
   var FINE = { position: [6e3, 2], aPart: [4e3, 2], normal: [255, 2], color: [255, 2, 1], aMat: [127, 1], skinWeight: [127, 1], skinIndex: [0, 1] };
   function unpack(h) {
-    const g = new THREE3.BufferGeometry(), s = S.shapes.data;
+    const g = new THREE3.BufferGeometry(), s = bytes;
     for (const [name, k2, o, w, m, lo, sc] of h.a) {
       const q = read(s, o, h.n, k2, w);
       if (!m) {
@@ -283,14 +286,14 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
     return g;
   }
   function baked(key, make) {
-    const h = S.shapes?.list[key];
+    const h = bytes && S.shapes?.list[key];
     if (h) return unpack(h);
     const g = make();
     if (globalThis.__bake) globalThis.__bake[key] = g;
     return g;
   }
 
-  // ../../../../../../home/user/261207/games/n01/src/sdf.js
+  // sdf.js
   function rotInv(e) {
     const [x, y, z] = e, a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), f = Math.cos(z), g = Math.sin(z);
     return [c * f, a * g + b * f * d, b * g - a * f * d, -c * g, a * f - b * g * d, b * f + a * g * d, d, -b * c, a * c];
@@ -600,7 +603,7 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
   };
   var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  // ../../../../../../home/user/261207/games/n01/src/kit.js
+  // kit.js
   var THREE4 = __toESM(require_three());
   function toGeo(P) {
     P.fix();
@@ -685,7 +688,7 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
     return m;
   }
 
-  // ../../../../../../home/user/261207/games/n01/src/land.js
+  // land.js
   var V3 = THREE5.Vector3;
   var X0 = -256;
   var Z0 = -400;
@@ -1263,10 +1266,10 @@ attribute vec4 aI; attribute vec3 aV; varying vec3 vG; uniform float uTime,uWind
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/clouds.js
+  // clouds.js
   var THREE7 = __toESM(require_three());
 
-  // ../../../../../../home/user/261207/games/n01/src/cloudbake.js
+  // cloudbake.js
   var THREE6 = __toESM(require_three());
   var HX = 1.6;
   var HY = 1;
@@ -1442,7 +1445,7 @@ void main(){ float al=0.; vec3 c=vec3(0.); const int N=${q.steps}; float K=1.-po
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/clouds.js
+  // clouds.js
   var CLOUD = { small: 0, wide: 1, tall: 2, long: 3, heap: 4, puff: 5, whale: 6, rabbit: 7, heart: 8, duck: 9, elephant: 10, dino: 11, fish: 12, star: 13, bear: 14, butterfly: 15 };
   var CloudAtlas = class {
     constructor(renderer2) {
@@ -1581,7 +1584,7 @@ void main(){ vec4 a=texture2D(tA,vU); if(a.a*vA*uAll<.004) discard; vec4 b=textu
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/post.js
+  // post.js
   var THREE8 = __toESM(require_three());
   var VS = "varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }";
   var Post = class {
@@ -1677,7 +1680,7 @@ void main(){
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/kite.js
+  // kite.js
   var THREE9 = __toESM(require_three());
   var V32 = THREE9.Vector3;
   var U = 1.75;
@@ -2376,13 +2379,13 @@ void main(){
     }));
   });
 
-  // ../../../../../../home/user/261207/games/n01/src/flock.js
+  // flock.js
   var THREE12 = __toESM(require_three());
 
-  // ../../../../../../home/user/261207/games/n01/src/shows.js
+  // shows.js
   var THREE10 = __toESM(require_three());
 
-  // ../../../../../../home/user/261207/games/n01/src/props.js
+  // props.js
   var INK2 = lch(0.2, 0.03, 40);
   var WHITE2 = lch(0.98, 8e-3, 90);
   var BLUSH2 = lch(0.74, 0.14, 15);
@@ -2403,10 +2406,10 @@ void main(){
     const p = at(), n = grad(pr, ...p);
     return { p, n, on: (k2) => p.map((v, i) => v + n[i] * k2) };
   }
-  function eye(P, h, r, { white: white2 = 0, up = [0, 1, 0] } = {}) {
+  function eye(P, h, r, { white = 0, up = [0, 1, 0] } = {}) {
     void up;
     const n = h.n, X = [n[2], 0, -n[0]], l = Math.hypot(...X) || 1, x = X.map((v) => v / l), y = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]], at = (a, b, k2) => h.p.map((v, i) => v + x[i] * a * r + y[i] * b * r + n[i] * k2 * r);
-    if (white2) P.ball(at(0, 0, -0.05), [r * white2, r * white2 * 1.08, r * 0.28], WHITE2, 0, { n, gloss: 0.6, seg: 18 });
+    if (white) P.ball(at(0, 0, -0.05), [r * white, r * white * 1.08, r * 0.28], WHITE2, 0, { n, gloss: 0.6, seg: 18 });
     P.ball(at(0, 0, 0.06), [r, r * 1.18, r * 0.42], INK2, 0, { n, gloss: 1, seg: 18 });
     P.ball(at(-0.3, 0.46, 0.42), [r * 0.36, r * 0.4, r * 0.16], HI, 0, { n, gloss: 0.5, seg: 10 });
     P.ball(at(0.36, -0.44, 0.4), [r * 0.17, r * 0.17, r * 0.12], [1.1, 1.1, 1.15], 0, { n, gloss: 0.5, seg: 8 });
@@ -2541,7 +2544,7 @@ void main(){
     return toGeo(P);
   });
 
-  // ../../../../../../home/user/261207/games/n01/src/shows.js
+  // shows.js
   var V33 = THREE10.Vector3;
   var Qt = THREE10.Quaternion;
   var M4 = THREE10.Matrix4;
@@ -2641,12 +2644,6 @@ void main(){
     m.customProgramCacheKey = () => "fill" + fill + rim;
     return m;
   };
-  var white = (g) => {
-    const n = g.attributes.position.count;
-    g.setAttribute("color", new THREE10.Float32BufferAttribute(new Array(n * 3).fill(1), 3));
-    g.setAttribute("aMat", new THREE10.Float32BufferAttribute(new Array(n * 2).fill(0.6), 2));
-    return g;
-  };
   var look = (fx2, fy, fz, o = new Qt(), up = UP) => {
     const F = new V33(fx2, fy, fz).normalize(), X = new V33().crossVectors(up, F).normalize(), Y = new V33().crossVectors(F, X);
     return o.setFromRotationMatrix(m4.makeBasis(X, Y, F));
@@ -2676,7 +2673,7 @@ void main(){
       this.head = new Pool(scene2, dragonHeadGeo(), F(0.4), 1);
       this.tuft = new Pool(scene2, tuftGeo(), F(0.42), 48);
       this.leg = new Pool(scene2, legGeo(), F(0.36), 4);
-      this.pearl = new Pool(scene2, white(new THREE10.SphereGeometry(0.46, 24, 16)), F(0.62, 5), 12);
+      this.pearl = new Pool(scene2, new THREE10.SphereGeometry(0.46, 24, 16), new THREE10.ShaderMaterial({ vertexShader: "varying vec3 n; void main(){ n=normalize(mat3(viewMatrix)*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }", fragmentShader: "varying vec3 n; void main(){ vec3 m=normalize(n); float l=smoothstep(-.7,.9,m.y*.75-m.x*.3+m.z*.25); vec3 c=mix(vec3(.86,.2,.13),vec3(1.,.44,.12),smoothstep(0.,.45,l)); c=mix(c,vec3(1.12,.68,.3),smoothstep(.4,1.,l)); c+=vec3(.8,.18,.35)*pow(1.-m.z,2.5)*.6; c+=vec3(1.4)*smoothstep(.93,.965,dot(m,normalize(vec3(-.42,.55,.72)))); gl_FragColor=vec4(c,1.); }" }), 12);
       const lg = new THREE10.PlaneGeometry(1, 1);
       this.link = new Pool(scene2, lg, new THREE10.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE10.CustomBlending, blendSrc: THREE10.OneFactor, blendDst: THREE10.OneMinusSrcAlphaFactor, blendEquation: THREE10.AddEquation, side: THREE10.DoubleSide, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; void main(){ float y=abs(u.y*2.-1.); float a=pow(1.-y,2.5)*.9; gl_FragColor=vec4(vec3(1.7,1.35,.6)*a,a*.75); }" }), 18, 6);
       this.bub = this.bubbles(scene2, 34);
@@ -3368,7 +3365,7 @@ void main(){ float r=length(u); if(r>1.||vQ.y<.01) discard; float z=sqrt(max(0.,
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/birds.js
+  // birds.js
   var THREE11 = __toESM(require_three());
   var INK3 = lch(0.2, 0.03, 40);
   var W = lch(0.97, 0.01, 90);
@@ -3545,7 +3542,7 @@ varying vec2 vMat; varying vec3 vBi; uniform vec3 uRim,uSunCol;${GLSL_NOISE}`).r
     return m;
   }
 
-  // ../../../../../../home/user/261207/games/n01/src/flock.js
+  // flock.js
   var V34 = THREE12.Vector3;
   var MEET = [["sparrow"], ["sparrow", "mejiro"], ["mejiro", "bluebird"], ["swallow", "swallow"], ["dove", "bluebird"], ["dove", "gull"], ["duck", "gull"], ["duck", "parrot"], ["parrot", "swallow"], ["flamingo", "crane"], ["crane", "flamingo", "sparrow"], ["swan", "eagle", "mejiro"]];
   var TOTAL = MEET.reduce((s, a) => s + a.length, 0);
@@ -3853,7 +3850,7 @@ varying vec2 vMat; varying vec3 vBi; uniform vec3 uRim,uSunCol;${GLSL_NOISE}`).r
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/fx.js
+  // fx.js
   var THREE13 = __toESM(require_three());
   var blend = { transparent: true, depthWrite: false, blending: THREE13.CustomBlending, blendSrc: THREE13.OneFactor, blendDst: THREE13.OneMinusSrcAlphaFactor, blendEquation: THREE13.AddEquation };
   var FX = class {
@@ -4053,10 +4050,10 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float c=cos(vS.y),s=sin(vS.y); p=mat2(c
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/friends.js
+  // friends.js
   var THREE15 = __toESM(require_three());
 
-  // ../../../../../../home/user/261207/games/n01/src/animals.js
+  // animals.js
   var THREE14 = __toESM(require_three());
   var B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, earL: 7, earR: 8, tail: 9, tail2: 10, eyes: 11 };
   var PARENT = [-1, 0, 1, 1, 1, 0, 0, 2, 2, 1, 9, 2];
@@ -4321,7 +4318,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     return { mesh, b, rest };
   }
 
-  // ../../../../../../home/user/261207/games/n01/src/friends.js
+  // friends.js
   var V35 = THREE15.Vector3;
   var CAST = [
     { sp: "rabbit", v: 0, size: 1.7, x: 0, z: 0, yaw: 0, voice: 0, flyer: true },
@@ -4484,14 +4481,14 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     return m;
   }
 
-  // ../../../../../../home/user/261207/games/n01/src/audio.js
+  // audio.js
   var N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   var hz = (n) => {
     const m = /^([A-G])([#b]?)(\d)$/.exec(n);
     return 440 * Math.pow(2, (N[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (+m[3] - 4) * 12 - 9) / 12);
   };
   var BPM = 132;
-  var CH2 = ["D2 F#3 A3 D4", "C#2 E3 A3 C#4", "B1 F#3 B3 D4", "F#2 F#3 A3 C#4", "G2 G3 B3 D4", "F#2 F#3 A3 D4", "E2 G3 B3 E4", "A2 G3 A3 C#4", "D2 F#3 A3 D4", "C#2 E3 A3 C#4", "B1 F#3 B3 D4", "A2 F#3 A3 D4", "G2 G3 B3 D4", "A2 G3 C#4 E4", "D2 F#3 A3 D4", "D2 F#3 A3 D4"].map((s) => s.split(" "));
+  var CH = ["D2 F#3 A3 D4", "C#2 E3 A3 C#4", "B1 F#3 B3 D4", "F#2 F#3 A3 C#4", "G2 G3 B3 D4", "F#2 F#3 A3 D4", "E2 G3 B3 E4", "A2 G3 A3 C#4", "D2 F#3 A3 D4", "C#2 E3 A3 C#4", "B1 F#3 B3 D4", "A2 F#3 A3 D4", "G2 G3 B3 D4", "A2 G3 C#4 E4", "D2 F#3 A3 D4", "D2 F#3 A3 D4"].map((s) => s.split(" "));
   var MEL = ["D5 . A5 . . .", "G5 . E5 . . .", "F#5 . D5 . B4 .", "C#5 . . A4 . .", "B4 . D5 . G5 .", "F#5 . . A5 . .", "G5 . F#5 . E5 .", "E5 . . . . A4", "D5 . A5 . . .", "C#6 . B5 . A5 .", "B5 . F#5 . D5 .", "A5 . . F#5 . .", "B5 . A5 . G5 .", "E5 . F#5 . G5 .", "F#5 . D5 . . .", "D5 . . . . ."].map((s) => s.split(" "));
   var HAR = ["F#4 . D5 . . .", "E5 . C#5 . . .", "D5 . B4 . F#4 .", "A4 . . F#4 . .", "G4 . B4 . D5 .", "D5 . . F#5 . .", "E5 . D5 . B4 .", "C#5 . . . . E4", "F#4 . D5 . . .", "A5 . G5 . E5 .", "F#5 . D5 . B4 .", "F#5 . . D5 . .", "G5 . D5 . B4 .", "C#5 . D5 . E5 .", "D5 . A4 . . .", "F#4 . . . . ."].map((s) => s.split(" "));
   var STEP = ["D4", "E4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5", "A5", "D6"];
@@ -4738,7 +4735,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
     star(k2 = 0) {
       if (!this.ctx) return;
-      const t = this.now, i = [0, 2, 4, 5, 7, 9, 10, 12][k2 % 8];
+      const t = this.now, i = [0, 2, 4, 5, 6, 7, 8, 10][k2 % 8];
       this.box(hz(PENTA[clamp(i, 0, 13)]) * 2, t, 0.075);
       this.box(hz(PENTA[clamp(i + 1, 0, 13)]) * 2, t + 0.1, 0.035);
     }
@@ -4873,7 +4870,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       }
     }
     play8(s, t) {
-      const bar = Math.floor(s / 6) % 16, e = s % 6, ch = CH2[bar], M = this.music, n = this.birds, al = this.alt, o = (p, x) => ({ to: M, pan: p, ...x }), mel = MEL[bar][e], har = HAR[bar][e], L = 60 / BPM, is = (m) => m && m !== ".";
+      const bar = Math.floor(s / 6) % 16, e = s % 6, ch = CH[bar], M = this.music, n = this.birds, al = this.alt, o = (p, x) => ({ to: M, pan: p, ...x }), mel = MEL[bar][e], har = HAR[bar][e], L = 60 / BPM, is = (m) => m && m !== ".";
       if (this.mode === "ground") {
         if (e === 0) this.harp(hz(ch[0]) * 2, t, 0.06, o(0));
         if (e === 2 || e === 4) for (const k2 of [1, 2, 3]) this.harp(hz(ch[k2]), t, 0.022, o(-0.2));
@@ -4930,7 +4927,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
   };
 
-  // ../../../../../../home/user/261207/games/n01/src/main.js
+  // main.js
   var V36 = THREE16.Vector3;
   var D2R = PI / 180;
   var MAX = 12;
@@ -5386,7 +5383,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       const a = i / 22 * TAU;
       fx.add(p.x, p.y, p.z, Math.cos(a) * 5, Math.sin(a) * 5, 0, 0.95, 1.5, c, 1, 1, -0.8, 1.7);
     }
-    fx.drift(p, 8, 2.4, 0.42, [[1, 1, 1], c.map((v) => v * 0.7)], 4, 3);
+    fx.drift(p, 8, 2.4, 0.42, [[1, 1, 1], c.map((v) => 0.62 + v * 0.26)], 4, 3);
     sound.spark(Math.random() * 6 | 0);
   }
   function flyUpdate(dt) {
@@ -5948,6 +5945,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     };
     resize();
     const mat = softMat(shared), soft = mat;
+    await ready();
     await go(() => land.plan());
     await go(() => land.paint());
     await go(() => land.terrain());

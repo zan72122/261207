@@ -4,30 +4,30 @@ import * as THREE from 'three';
 const S = globalThis.N01 ||= {};
 export const clouds = () => S.clouds || null;
 
-// 1バイトを1文字に。よく出る小さい数が1バイト文字になる並びにして、制御文字・引用符・円記号をさける。
-const CH = []; for (let c = 0x23; CH.length < 256; c++) if (c !== 0x5c && (c < 0x7f || c > 0xa0) && c !== 0xad) CH.push(c);
-let back = null; const byte = c => back[c];
+// 形のデータは圧縮して文字にしてある。古い Safari などでほどけない時は、その場で計算する方に切りかわる。
+let bytes = null;
+export async function ready() {
+  const h = S.shapes; if (!h) return; try { const t = atob(h.data), z = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) z[i] = t.charCodeAt(i); h.data = null; bytes = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); } catch { S.shapes = null; }
+}
 // 差分（ジグザグ）を下位・上位・最上位の面に分けて置く。w = 面の数
 function read(s, o, n, k, w) {
-  if (!back) { back = new Uint8Array(CH[255] + 1); CH.forEach((c, i) => { back[c] = i; }); }
-  const N = n * k, out = new Uint32Array(N); for (let c = 0; c < k; c++) { let v = 0; for (let i = 0; i < n; i++) { const j = o + c * n + i; let d = byte(s.charCodeAt(j)); if (w > 1) d |= byte(s.charCodeAt(j + N)) << 8; if (w > 2) d |= byte(s.charCodeAt(j + 2 * N)) << 16; v += d & 1 ? -((d + 1) >> 1) : d >> 1; out[i * k + c] = v; } } return out;
+  const N = n * k, out = new Uint32Array(N); for (let c = 0; c < k; c++) { let v = 0; for (let i = 0; i < n; i++) { const j = o + c * n + i; let d = s[j]; if (w > 1) d |= s[j + N] << 8; if (w > 2) d |= s[j + 2 * N] << 16; v += d & 1 ? -((d + 1) >> 1) : d >> 1; out[i * k + c] = v; } } return out;
 }
 function write(v, n, k, w) {
-  const N = n * k, out = new Uint8Array(N * w); for (let c = 0; c < k; c++) { let p = 0; for (let i = 0; i < n; i++) { const x = v[i * k + c], d = x - p, z = d < 0 ? -d * 2 - 1 : d * 2, j = c * n + i; p = x; out[j] = z & 255; if (w > 1) out[j + N] = z >> 8 & 255; if (w > 2) out[j + 2 * N] = z >> 16 & 255; } } let s = ''; for (let i = 0; i < out.length; i++) s += String.fromCharCode(CH[out[i]]); return s;
+  const N = n * k, out = new Uint8Array(N * w); for (let c = 0; c < k; c++) { let p = 0; for (let i = 0; i < n; i++) { const x = v[i * k + c], d = x - p, z = d < 0 ? -d * 2 - 1 : d * 2, j = c * n + i; p = x; out[j] = z & 255; if (w > 1) out[j + N] = z >> 8 & 255; if (w > 2) out[j + 2 * N] = z >> 16 & 255; } } return out;
 }
 // 名前ごとの細かさ：段数と、暗い所を細かくする曲げ（色）
 const FINE = { position: [6000, 2], aPart: [4000, 2], normal: [255, 2], color: [255, 2, 1], aMat: [127, 1], skinWeight: [127, 1], skinIndex: [0, 1] };
 function unpack(h) {
-  const g = new THREE.BufferGeometry(), s = S.shapes.data; for (const [name, k, o, w, m, lo, sc] of h.a) {
+  const g = new THREE.BufferGeometry(), s = bytes; for (const [name, k, o, w, m, lo, sc] of h.a) {
     const q = read(s, o, h.n, k, w); if (!m) { g.setAttribute(name, new THREE.BufferAttribute(new Uint8Array(q), k)); continue; }
     const f = new Float32Array(q.length), pw = FINE[name][2]; for (let i = 0; i < f.length; i++) { const t = q[i] / m; f[i] = lo[i % k] + (pw ? t * t : t) * sc[i % k]; } g.setAttribute(name, new THREE.BufferAttribute(f, k));
   }
   const ix = read(s, h.i[0], h.i[1], 1, h.i[2]); g.setIndex(new THREE.BufferAttribute(h.n < 65536 ? new Uint16Array(ix) : ix, 1)); return g;
 }
-// 書き出しの時だけ __bake に集める。fine は書き出し用のこまかさ（その場で計算する時は粗め）
-export const fine = () => globalThis.__bake ? 1 : 0;
+// 書き出しの時だけ __bake に集める
 export function baked(key, make) {
-  const h = S.shapes?.list[key]; if (h) return unpack(h); const g = make(); if (globalThis.__bake) globalThis.__bake[key] = g; return g;
+  const h = bytes && S.shapes?.list[key]; if (h) return unpack(h); const g = make(); if (globalThis.__bake) globalThis.__bake[key] = g; return g;
 }
 export function pack(all) {
   const list = {}, parts = []; let at = 0; const put = s => { const o = at; parts.push(s); at += s.length; return o; };
@@ -39,5 +39,5 @@ export function pack(all) {
     }
     const ix = g.index.array, w = n < 32768 ? 2 : 3; list[key] = { n, i: [put(write(ix, ix.length, 1, w)), ix.length, w], a };
   }
-  return { list, data: parts.join('') };
+  const out = new Uint8Array(at); let o = 0, t = ''; for (const p of parts) { out.set(p, o); o += p.length; } for (let i = 0; i < at; i += 8190) t += btoa(String.fromCharCode(...out.subarray(i, i + 8190))); return { list, data: t };
 }

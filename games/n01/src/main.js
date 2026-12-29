@@ -14,6 +14,7 @@ import { softMat } from './kit.js';
 import { Sound } from './audio.js';
 import { DUSK, RING, Shows, ringAt } from './shows.js';
 import { blinkGeo } from './props.js';
+import { ready } from './store.js';
 
 const V3 = THREE.Vector3, D2R = PI / 180, MAX = 12;
 // 糸の長さは12段。段ごとに凧がとどく高さ
@@ -113,7 +114,7 @@ function tap(x, y) {
 }
 function bird(b) { if (b.state === 'roam') flock.join(b); else env.chirp(b, 1); flock.greet(b); fx.spark(b.at, 7, 2, .4, [1.6, 1.3, .8]); }
 function tapKite() { if (G.stage === 'fly' && G.step === 0) { kite.set(kite.i + 1); fx.puff(kite.p, 12, 2.4, 1.2); fx.spark(kite.p, 18, 3.2, .5); sound.pop(kite.i * 2); sound.spark(kite.i); } else { kite.spinT = TAU; fx.spark(kite.p, 16, 3.4, .5); sound.boing(2); sound.whoosh(.06); } }
-function bloomAt(p) { const c = RAIN[Math.random() * 12 | 0].map(v => v * 1.5); fx.ring(p, 5, c, .9); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; fx.add(p.x, p.y, p.z, Math.cos(a) * 5, Math.sin(a) * 5, 0, .95, 1.5, c, 1, 1, -.8, 1.7); } fx.drift(p, 8, 2.4, .42, [[1, 1, 1], c.map(v => v * .7)], 4, 3); sound.spark(Math.random() * 6 | 0); }
+function bloomAt(p) { const c = RAIN[Math.random() * 12 | 0].map(v => v * 1.5); fx.ring(p, 5, c, .9); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; fx.add(p.x, p.y, p.z, Math.cos(a) * 5, Math.sin(a) * 5, 0, .95, 1.5, c, 1, 1, -.8, 1.7); } fx.drift(p, 8, 2.4, .42, [[1, 1, 1], c.map(v => .62 + v * .26)], 4, 3); sound.spark(Math.random() * 6 | 0); }
 
 // ---- 段階1・2：上がる ----
 function flyUpdate(dt) {
@@ -220,7 +221,7 @@ function loop(now) {
 
 // ---- 起動 ----
 async function boot() {
-  const el = document.getElementById('load'), gap = () => new Promise(r => setTimeout(r, 0)); let n = 0; const step = async (k = 1) => { n += k; el.style.setProperty('--p', Math.min(1, n / 18)); await gap(); }, go = async f => { f(); await step(); }; resize(); const mat = softMat(shared), soft = mat;
+  const el = document.getElementById('load'), gap = () => new Promise(r => setTimeout(r, 0)); let n = 0; const step = async (k = 1) => { n += k; el.style.setProperty('--p', Math.min(1, n / 18)); await gap(); }, go = async f => { f(); await step(); }; resize(); const mat = softMat(shared), soft = mat; await ready();
   await go(() => land.plan()); await go(() => land.paint()); await go(() => land.terrain()); await go(() => land.props()); await go(() => land.meadow()); await go(() => land.hilltop()); const atlas = new CloudAtlas(renderer); await atlas.load(step);
   await go(() => { skyscape(atlas); mistFloor(); hideouts(); }); env.perches = land.perches; env.lawn = [[-5.6, 3.2], [5.6, 3.6], [-7.2, 1.2], [7.8, 1.6], [4.4, 5.4], [-4.2, 5.6]].map(([x, z]) => new V3(x, height(x, z), z)); await go(() => { flock = new Flock(scene, shared, env); });
   shared.fur = animalMaterial(shared); for (const c of CAST) await go(() => { const f = new Friend(c, shared.fur, height(c.x, c.z)); scene.add(f.mesh); friends.push(f); });
