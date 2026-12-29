@@ -23,7 +23,8 @@ material p_gold type=nacre lch=0.72,0.085,82 dnm=345 rough=0.11 nrough=0.31 jit=
 material p_dark type=nacre lch=0.33,0.022,170 dnm=330 rough=0.11 nrough=0.31 jit=0.055 nlay=140 dvar=0.09 gs=0.007
 material concha type=nacre lch=0.6,0.014,230 dnm=378 rough=0.24 nrough=0.46 jit=0.018 nlay=220 dvar=0.18 gs=0.08
 material shell type=nacre lch=0.46,0.022,215 dnm=376 rough=0.2 nrough=0.36 jit=0.02 nlay=240 dvar=0.03 gs=0.009
-material egg type=opal lch=0.21,0.026,262 dnm=292 rough=0.055 tilt=0.3 dvar=0.07 gs=0.034 sub=0.45 dep=0.0025 mos=0.13 mub=0.005 rods=0.35 lam=0.0013 lamt=0.035
+material shell_in type=nacre lch=0.7,0.012,220 dnm=376 rough=0.16 nrough=0.33 jit=0.02 nlay=240 dvar=0.04 gs=0.01 tex=data/shell_t.tex
+material egg type=opal lch=0.145,0.022,262 dnm=292 rough=0.055 tilt=0.3 dvar=0.07 gs=0.034 sub=0.45 dep=0.0025 mos=0.13 mub=0.005 rods=0.35 lam=0.0013 lamt=0.035
 material o_black type=opal lch=0.17,0.02,265 dnm=302 rough=0.055 tilt=0.3 dvar=0.05 gs=0.004 sub=0.35 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00018 lamt=0.035
 material o_white type=opal lch=0.5,0.02,85 dnm=300 rough=0.055 tilt=0.22 dvar=0.085 gs=0.0078 sub=0.3 dep=0.0003 mos=0.16 mub=0.002 rods=0.6 lam=0.001 lamt=0.07
 material o_sea type=opal lch=0.2,0.03,240 dnm=238 rough=0.055 tilt=0.3 dvar=0.05 gs=0.005 sub=0.35 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00018 lamt=0.035
@@ -112,16 +113,24 @@ mesh tr_op5 file=data/tr_op5.msh mat=o_black
 mesh tr_op6 file=data/tr_op6.msh mat=o_harl
 mesh tr_cl file=data/tr_cl.msh mat=goldp
 mesh tr_str file=data/tr_str.msh mat=p_white
-material crust type=princ lch=0.27,0.03,60 rough=0.55 f0=0.045
-material crust2 type=princ lch=0.25,0.022,330 rough=0.3 f0=0.05
-mesh sh_lo_in file=data/sh_lo_in.msh mat=shell
+material crust type=princ lch=0.3,0.036,85 rough=0.62 f0=0.04
+material crust2 type=princ lch=0.215,0.026,200 rough=0.26 f0=0.055
+material crust3 type=princ lch=0.43,0.045,82 rough=0.6 f0=0.04
+mesh sh_lo_in file=data/sh_lo_in.msh mat=shell_in
 mesh sh_lo_lip file=data/sh_lo_lip.msh mat=crust2
 mesh sh_lo_out file=data/sh_lo_out.msh mat=crust
-mesh sh_lo_rim file=data/sh_lo_rim.msh mat=crust
-mesh sh_up_in file=data/sh_up_in.msh mat=shell
+mesh sh_lo_rim file=data/sh_lo_rim.msh mat=crust2
+mesh sh_lo_fr0 file=data/sh_lo_fr0.msh mat=crust3
+mesh sh_lo_fr1 file=data/sh_lo_fr1.msh mat=crust
+mesh sh_lo_fr2 file=data/sh_lo_fr2.msh mat=crust3
+mesh sh_up_in file=data/sh_up_in.msh mat=shell_in
 mesh sh_up_lip file=data/sh_up_lip.msh mat=crust2
 mesh sh_up_out file=data/sh_up_out.msh mat=crust
-mesh sh_up_rim file=data/sh_up_rim.msh mat=crust
+mesh sh_up_rim file=data/sh_up_rim.msh mat=crust2
+mesh sh_up_fr0 file=data/sh_up_fr0.msh mat=crust3
+mesh sh_up_fr1 file=data/sh_up_fr1.msh mat=crust
+mesh sh_up_fr2 file=data/sh_up_fr2.msh mat=crust3
+mesh sh_lig file=data/sh_lig.msh mat=crust2
 mesh sh_p0 file=data/sh_p0.msh mat=p_dark
 mesh sh_p1 file=data/sh_p1.msh mat=p_white
 mesh sh_p2 file=data/sh_p2.msh mat=p_gold
@@ -264,7 +273,7 @@ camera main p=0.10,1.42,3.45 at=0.085,1.145,-0.4 fov=37.4 w=2400 h=1500 lens=0.0
 camera egg p=-0.24000,1.40200,-0.32000 at=-0.40000,1.29200,-1.18000 fov=22 w=1300 h=1400 lens=0.0025 fp=-0.40000,1.30200,-1.09000
 camera pearls p=-0.95539,0.70000,0.07891 at=-1.12039,0.38500,-0.44109 fov=27 w=1500 h=1000 lens=0.0022 fp=-1.11539,0.41000,-0.41109
 camera tray p=1.35000,1.01500,0.08500 at=1.42400,0.82000,-0.14600 fov=32.5 w=1500 h=1050 lens=0.0014 fp=1.42500,0.83000,-0.13000
-camera shell p=1.47000,0.98000,-0.02500 at=1.52500,0.86000,-0.38000 fov=30 w=1400 h=1000 lens=0.0018 fp=1.52500,0.84200,-0.36500
+camera shell p=1.47000,0.98000,-0.02500 at=1.52500,0.86700,-0.38000 fov=32 w=1400 h=1000 lens=0.0018 fp=1.52500,0.84200,-0.36500
 camera hand p=0.08029,1.42414,0.17353 at=0.21029,1.17914,-0.24647 fov=26 w=1300 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647
 camera h2 p=-0.15971,1.28414,-0.02647 at=0.21029,1.17914,-0.24647 fov=26 w=1100 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647
 camera h3 p=0.18029,1.63414,-0.19647 at=0.18029,1.18414,-0.24647 fov=26 w=1100 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647

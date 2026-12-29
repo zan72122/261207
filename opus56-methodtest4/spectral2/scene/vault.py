@@ -81,11 +81,20 @@ def spheres(P,R,nu,nv,sq=None,seed=0,dnm=None,dv=.045):
     for p,r in zip(P,R): e=q.normal(size=3)*(.012 if sq is None else sq);m=Mesh(b.P*(1+e)*r+p,b.F,nrm(b.N/(1+e)));m.C=None if dnm is None else np.full((len(b.P),3),dnm*(1+dv*np.clip(q.normal(),-2,2)));out.append(m)
     return join(out)
 def strand(path,r,gap=1.02,rj=.03,seed=0):
-    """糸に通した珠: 曲線上に珠の直径ごとに並べる"""
-    p=np.asarray(path,float);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];t=np.arange(r,L[-1],2*r*gap);return np.stack([np.interp(t,L,p[:,k]) for k in range(3)],1),r*(1+rj*np.random.default_rng(seed).normal(size=len(t)))
+    """糸に通した珠: 曲線に沿って、隣の珠との直線距離が珠の直径になる所へ順に置く(曲がり角でも食い込まない)"""
+    p=np.asarray(path,float);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];t=np.linspace(0,L[-1],int(L[-1]/r*40)+2);q=np.stack([np.interp(t,L,p[:,k]) for k in range(3)],1);d=2*r*gap;i=0;C=[q[0]]
+    while True:
+        w=np.linalg.norm(q[i:i+400]-q[i],axis=1)>=d
+        if not w.any(): break
+        i+=int(w.argmax());C.append(q[i])
+    return np.array(C),r*(1+np.clip(rj*np.random.default_rng(seed).normal(size=len(C)),-1.2*rj,gap-1))
 # ---------- 材質 ----------
 def nacre(s,n,lch,dnm,**k): s.mat(n,**{**dict(type='nacre',lch=lch,dnm=dnm,rough=.18,nrough=.40,jit=.055,nlay=140,dvar=.030,gs=.0050),**k})
 def opal(s,n,lch,dnm,**k): s.mat(n,**{**dict(type='opal',lch=lch,dnm=dnm,rough=.055,tilt=.30,dvar=.05,gs=.0040,sub=.35,dep=.0003,mos=.11,mub=.008,rods=.35,lam=.00018,lamt=.035),**k})
+def shell_tex(n,h=512,w=1024):
+    """黒蝶貝の内側の地: 中央は銀白、縁へ向かって緑がかった黒へ。境目は放射状に乱れる"""
+    q=np.random.default_rng(5);u=np.linspace(0,1,w,endpoint=False);V=np.linspace(0,1,h)[:,None];f=lambda ks,a:sum(a/np.sqrt(k)*np.sin(2*np.pi*k*u+q.uniform(0,6.28)) for k in ks);e=V+(f((2,3,5,8,13),.05)+f((29,47,71,113),.09))*V**2;t=np.clip((e-.34)/.62,0,1);t=t*t*(3-2*t)
+    write_img(oklch(np.clip(.715-.050*np.sin(9*V+f((1,2),1.))*V-.36*t,.2,.9),.014+.022*t,225-40*t+0*u),n)
 def materials(s):
     m=s.mat;t,b=ashlar('ashlar',(.50,.012,250),rows=10,mort=.0045);m('stone',type='princ',tex=t,bump=b,bumph=.0060,rough=.72,f0=.03);t,b=ashlar('ashlar2',(.70,.012,95),rows=4,seed=9,mort=.003);m('dress_stone',type='princ',tex=t,bump=b,bumph=.0030,rough=.55,f0=.035)
     t,b,r=marble_floor('mfloor');m('floor',type='princ',tex=t,bump=b,bumph=.00025,rtex=r,rough=.36,f0=.045);t,b=star_tile('stars');m('stars',type='princ',tex=t,bump=b,bumph=.0008,rough=.52,f0=.025)
@@ -94,8 +103,8 @@ def materials(s):
     m('wax',type='sss',lch=(.93,.035,85),mfp=.0022,rough=.42,f0=.035);m('wick',type='princ',lch=(.16,.01,50),rough=.9,f0=0);m('flame',type='emit',emit='flame',lum=1500,photon=1,vcol=1);m('marble',type='princ',tex='data/mwhite.tex',rough=.26,f0=.045)
     n=1024;v=vein(n,41,1.5);g=noise(n,n,1.7,44);write_img(oklch(np.clip(.80+.05*(g-.5)-.16*np.clip(v,0,1),0,1),.014+.010*np.clip(v,0,1),75+0*v),'mwhite')
     Q=dict(rough=.11,nrough=.31);nacre(s,'p_white',(.835,.024,85),385,**Q);nacre(s,'p_rose',(.81,.034,40),398,**Q);nacre(s,'p_green',(.80,.024,110),318,**Q);nacre(s,'p_gold',(.72,.085,82),345,**Q);nacre(s,'p_dark',(.33,.022,170),330,dvar=.09,gs=.007,**Q)
-    nacre(s,'concha',(.60,.014,230),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.24,nrough=.46);nacre(s,'shell',(.46,.022,215),376,jit=.020,nlay=240,dvar=.030,gs=.009,rough=.20,nrough=.36)
-    opal(s,'egg',(.21,.026,262),292,gs=.034,sub=.45,dep=.0025,lam=.0013,tilt=.30,dvar=.07,mub=.005,mos=.13)
+    nacre(s,'concha',(.60,.014,230),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.24,nrough=.46);nacre(s,'shell',(.46,.022,215),376,jit=.020,nlay=240,dvar=.030,gs=.009,rough=.20,nrough=.36);shell_tex('shell_t');nacre(s,'shell_in',(.7,.012,220),376,jit=.020,nlay=240,dvar=.040,gs=.010,rough=.16,nrough=.33,tex='data/shell_t.tex')
+    opal(s,'egg',(.145,.022,262),292,gs=.034,sub=.45,dep=.0025,lam=.0013,tilt=.30,dvar=.07,mub=.005,mos=.13)
     opal(s,'o_black',(.17,.020,265),302);opal(s,'o_white',(.50,.020,85),300,gs=.0078,sub=.30,mub=.002,tilt=.22,mos=.16,dvar=.085,lam=.0010,lamt=.07,rods=.6);opal(s,'o_sea',(.20,.030,240),238,gs=.0050);opal(s,'o_harl',(.18,.018,270),318,gs=.0058,sub=.08,lam=.00028);opal(s,'o_pin',(.60,.024,95),282,gs=.0014,sub=.2,dep=.0004);opal(s,'o_hand',(.15,.018,262),304,gs=.0078,sub=.40,lam=.00032,dep=.0006,tilt=.32,dvar=.06)
 # ---------- 部屋 ----------
 def shell_room(s):

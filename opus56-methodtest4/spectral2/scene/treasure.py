@@ -125,23 +125,26 @@ def cushion_tray(s,I):
     for i,(n,p,r,rt,(a,b)) in enumerate(ST):
         g=cabochon(a,b,.46);q=np.random.default_rng(40+i);tl=rotm([1,0,0],q.uniform(6,14))@rotm([0,0,1],q.uniform(-5,5))@rotm([0,1,0],rt);v=g.P*r@tl.T;lo=v[v[:,1]<0];y=np.max(H(lo[:,0]+p[0],lo[:,2]+p[1])-lo[:,1])-.0006*1;y=min(y,H(np.array(p[0]),np.array(p[1]))+r*.26)   # 座布団に少し沈める
         s.mesh(f'tr_op{i}',axisC(g.xf(scale=[r]*3).xf(M=M0@tl,t=c+M0@np.array([p[0],.012+y,p[1]])),M0@tl@np.array([0,1,0])),n)
-    pth=spline([(-.105,0,.075),(-.085,0,.052),(-.090,0,.010),(-.108,0,-.020),(-.092,0,-.062),(-.040,0,-.072),(.0,0,-.078),(.050,0,-.064),(.098,0,-.066),(.106,0,-.020),(.094,0,.020),(.104,0,.060),(.070,0,.074),(.040,0,.070)],1200);r=.0036;pth[:,1]=.012+H(pth[:,0],pth[:,2])+r*.72;C_,Rs=strand(pth,r,1.02,.02,9);clasp(s,'tr_cl',C_,r,lambda p:p@M0.T+c);s.mesh('tr_str',spheres(C_@M0.T+c,Rs,40,24,seed=9,dnm=DN['p_white']),'p_white')
-def valve(R,H,seed,o=0.,v0=0.,v1=1.,nu=300,nv=110):
-    """二枚貝の殻1枚。殻頂(蝶番のそば)から縁へ広がる成長線にそった曲面。C に真珠層の板厚(nm)"""
-    q=np.random.default_rng(seed);ph=q.uniform(0,6.28,6);st=np.interp(np.linspace(0,1,2401),np.linspace(0,1,241),np.r_[(z:=q.normal(size=240)),z[:1]])
-    st=np.convolve(np.r_[st[-60:],st,st[:60]],np.ones(41)/41,'same')[60:-60]
+    pth=spline([(-.104,0,.076),(-.099,0,.046),(-.096,0,.010),(-.097,0,-.026),(-.086,0,-.057),(-.052,0,-.074),(.0,0,-.079),(.050,0,-.075),(.086,0,-.058),(.099,0,-.026),(.097,0,.010),(.100,0,.042),(.088,0,.068),(.060,0,.076),(.034,0,.068)],1200);r=.0036;pth[:,1]=.012+H(pth[:,0],pth[:,2])+r*.72;C_,Rs=strand(pth,r,1.02,.02,9);clasp(s,'tr_cl',C_,r,lambda p:p@M0.T+c);s.mesh('tr_str',spheres(C_@M0.T+c,Rs,40,24,seed=9,dnm=DN['p_white']),'p_white')
+def valve(R,H,seed,o=0.,v0=0.,v1=1.,nu=360,nv=110,rag=0.):
+    """二枚貝の殻1枚(黒蝶貝の形): まっすぐな蝶番の線、その両端の耳、片側のくびれ、丸い腹。殻頂から縁へ広がる成長線にそった曲面。C に真珠層の板厚(nm)"""
+    q=np.random.default_rng(seed);ph=q.uniform(0,6.28,6);cir=lambda n,k:np.convolve(np.tile(np.interp(np.linspace(0,1,2401),np.linspace(0,1,n+1),np.r_[(z:=q.normal(size=n)),z[:1]])[:-1],3),np.ones(k)/k,'same')[2400:4801];st=cir(240,41);rg=(np.abs(cir(70,45))*.9+np.abs(cir(26,121))*1.6+.25*np.abs(cir(260,7)))*rag;off=o if callable(o) else (lambda V:o)
     def f(U,V):
-        V=v0+(v1-v0)*V;a=2*np.pi*U;e=1+.055*np.exp(-((np.abs(np.angle(np.exp(1j*a)))-.95)/.30)**2)+.012*np.sin(3*a+ph[0])+.008*np.sin(7*a+ph[1])+.0045*np.sin(17*a+ph[2])*V**4+.003*np.sin(31*a+ph[3])*V**6
-        x=R*V*np.sin(a)*e;z=.84*R*V-R*V*np.cos(a)*e;z0=-.105*R;z=z0+np.logaddexp(0,(z-z0)/(.012*R))*(.012*R)
-        s=np.interp(U%1,np.linspace(0,1,2401),st);y=-H*(1-V**2.1)+.00055*s*V+.0016*np.sin(9*a+ph[4]+3*V)*V**7+.0011*np.sin(3*a+ph[5])*V**3;return np.stack([x,y-o,z],-1)
-    m=grid(nu,nv,f);U,V=m.UV[:,0],v0+(v1-v0)*m.UV[:,1];s=np.interp(U,np.linspace(0,1,2401),st);d=372*(1+.030*s*V+.050*np.sin(5.2*V+1.3*np.sin(2*np.pi*U)+seed)+.075*V**5);m.C=np.repeat(d[:,None],3,1);return m
+        V=v0+(v1-v0)*V;a=2*np.pi*U;w=np.angle(np.exp(1j*a));g=lambda c,s:np.exp(-((w-c)/s)**2);s,k=np.interp(U%1,np.linspace(0,1,2401),st),np.interp(U%1,np.linspace(0,1,2401),rg)
+        e=1+.085*(g(.70,.15)+g(-.70,.15))-.050*g(1.14,.17)-.022*g(-1.20,.20)+.035*np.cos(a-np.pi)**8*(np.cos(a)<0)+.010*np.sin(3*a+ph[0])+.007*np.sin(7*a+ph[1])+.004*np.sin(17*a+ph[2])*V**4+.003*np.sin(31*a+ph[3])*V**6+k*V**8
+        x=R*V*np.sin(a)*e;z=.70*R*V-R*V*np.cos(a)*e;z0=-.10*R;z=z0+np.logaddexp(0,(z-z0)/(.012*R))*(.012*R);b=ss(z0,z0+.60*R,z)**.75
+        y=-H*(1-V**2.3)*b+(.00045*s*V+.0016*np.sin(9*a+ph[4]+3*V)*V**7+.0012*np.sin(3*a+ph[5])*V**3)*ss(z0,z0+.25*R,z);return np.stack([x,y-off(V),z],-1)
+    m=grid(nu,nv,f);U,V=m.UV[:,0],v0+(v1-v0)*m.UV[:,1];s=np.interp(U,np.linspace(0,1,2401),st);d=372*(1+.034*s*V+.050*np.sin(5.2*V+1.3*np.sin(2*np.pi*U)+seed)+.085*V**5);m.C=np.repeat(d[:,None],3,1);return m
 def big_shell(s,I):
-    """開いた黒蝶貝: 蝶番でつながった2枚の殻。内側は真珠層、縁の帯は真珠層のない暗い角質"""
+    """開いた黒蝶貝: まっすぐな蝶番でつながった2枚の殻。内側は銀白の真珠層、縁は暗い角質、その外に成長の層が重なってはみ出す"""
     from scipy.interpolate import LinearNDInterpolator as LI
-    R=.071;H=.021;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);b0=valve(R,H,3,.0032,0,1.).xf(M=rotm([1,0,0],-5));yb=-b0.P[:,1].min()-.0004;s.mat('crust',type='princ',lch=(.27,.030,60),rough=.55,f0=.045);s.mat('crust2',type='princ',lch=(.25,.022,330),rough=.30,f0=.05)
-    lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0]);hz=-.105*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-82)).xf(t=[0,.004,hz-.002]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0])
+    R=.071;H=.020;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);out=lambda V:.0030-.0014*V**6;b0=valve(R,H,3,out).xf(M=rotm([1,0,0],-5));yb=-b0.P[:,1].min()-.0004;m=s.mat;m('crust',type='princ',lch=(.30,.036,85),rough=.62,f0=.04);m('crust2',type='princ',lch=(.215,.026,200),rough=.26,f0=.055);m('crust3',type='princ',lch=(.43,.045,82),rough=.60,f0=.04)
+    lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0]);hz=-.10*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-80)).xf(t=[0,.0012,hz-.0006]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0])
     for n,T,sd in (('lo',lo,3),('up',up,8)):
-        s.mesh(f'sh_{n}_in',T(valve(R,H,sd,0,0,.90)),'shell');b=valve(R,H,sd,0,.90,1.,300,16);b.C=None;s.mesh(f'sh_{n}_lip',T(b),'crust2');g=valve(R,H,sd,.0032,0,1.);g.C=None;q=g.UV[:,1];s.mesh(f'sh_{n}_out',T(g),'crust');e=valve(R,H,sd,.0016,.999,1.,300,1).P[1::2];s.mesh(f'sh_{n}_rim',T(tube(np.concatenate([e,e[1:3]]),.0021,10,cap=False)),'crust')
+        def put(k,mt,mat,C=False): mt.C=mt.C if C else None;s.mesh(f'sh_{n}_{k}',T(mt),mat)
+        put('in',valve(R,H,sd,0,0,.93),'shell_in',True);put('lip',valve(R,H,sd,0,.93,1.,360,12),'crust2');put('out',valve(R,H,sd,out),'crust');e=valve(R,H,sd,.0008,.999,1.,360,1).P[1::2];put('rim',tube(np.concatenate([e,e[1:3]]),.0009,10,cap=False),'crust2')
+        for j,(k,mt) in enumerate(((1.004,'crust3'),(1.014,'crust'),(1.024,'crust3'))): put(f'fr{j}',valve(R*k,H,sd,.0014+.0010*j,.80,1.,900,10,rag=.040+.010*j),mt)
+    t=np.linspace(-1,1,60);q=np.random.default_rng(4);s.mesh('sh_lig',lo(tube(np.stack([t*R*.60,.0004+0*t,hz-.0004+0*t],1),.0026*(1-.55*np.abs(t)**3)*(1+.06*np.convolve(q.normal(size=60),np.ones(5)/5,'same')),14)),'crust2')
     W=lo(valve(R,H,3)).P;F=LI(W[:,[0,2]],W[:,1]);G=lambda x,z:float(F(x,z)) if np.isfinite(F(x,z)) else 9.;pp=Pile(G,lambda a,b,r:G(a,b)<5,rmax=.010);q0=c+Y@np.array([0,0,.055]);[pp.drop(q0[0]+x,q0[2]+z,r) for x,z,r in ((.004,.000,.0092),(-.020,.004,.0068),(.024,.010,.0060),(-.006,.022,.0056),(.012,.024,.0050))];K=['p_dark','p_white','p_gold','p_rose','p_green']
     for i,(p,r) in enumerate(zip(pp.P,pp.R)): s.mesh(f'sh_p{i}',spheres([np.array(p)],[r],72,46,dnm=DN[K[i]]),K[i])
     I['shell']=c+[0,.03,0]

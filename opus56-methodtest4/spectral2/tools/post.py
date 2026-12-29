@@ -9,7 +9,7 @@ def contact(o):
     import cv2
     L=o[...,0];C=np.hypot(o[...,1],o[...,2]);h,w=L.shape;b=open(CT,'rb').read();W,H=np.frombuffer(b[:8],'<i4');m=np.frombuffer(b[8:],'u1').reshape(H,W).astype(np.float32)/255
     if (H,W)!=(h,w): m=cv2.resize(m,(w,h),interpolation=cv2.INTER_AREA if W>w else cv2.INTER_LINEAR)
-    m=cv2.GaussianBlur(m,(0,0),max(1.,h/700));k=ss(.08,.42,m)*(1-ss(.52,.84,L))*(1-ss(.08,.15,C))*.80;q=np.radians(288);o[...,1]=o[...,1]*(1-k)+.042*np.cos(q)*k;o[...,2]=o[...,2]*(1-k)+.042*np.sin(q)*k;o[...,0]=L*(1-.27*k);return o
+    m=cv2.GaussianBlur(m,(0,0),max(1.,h/700));k=ss(.08,.42,m)*(1-ss(.40,.68,L))*(1-ss(.08,.15,C))*.80;q=np.radians(288);o[...,1]=o[...,1]*(1-k)+.042*np.cos(q)*k;o[...,2]=o[...,2]*(1-k)+.042*np.sin(q)*k;o[...,0]=L*(1-.27*k);return o
 def grade(r,Lmin=0.135,Lmax=0.985):
     """影の底を暗い青紫へ。第1題材は彩度を最大0.020足すだけで、暖色の木床に負けた。ここでは影の深さに応じて色そのものを青紫へ寄せる"""
     o=post.lin2lab(np.clip(r,0,1));o=contact(o) if CT else o;L=o[...,0];t=np.clip(1-L/0.36,0,1);t=t*t*(3-2*t);h=np.radians(288);C=np.hypot(o[...,1],o[...,2]);w=t*np.clip(1-(C-0.05)/0.06,0,1)*0.92   # 鮮やかな暗部(オパールの赤など)は守る

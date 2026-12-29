@@ -14,9 +14,9 @@ pose.fingers=_fing
 _B={}
 pose.build=lambda b,targets=None:_B.update(b=b) or _b(b,targets=(('R',tuple(pose.WR.T@np.array(pose.HAND['palm']))),('L',(-0.80,-0.42,-0.40))))
 # ---------- 肩の前の髪: 太さ・波・長さの違う房に分け、房と房のあいだに隙間を作る ----------
-LK=dict(len=0.46,n=13,s=[0,.07,.14,.21,.28,.35,.46],x=[0,0,.006,.014,.014,.010,.004],z=[0,.010,.026,.045,.056,.060,.060],A=[1,.92,.86,.88,.92,.92,.86],B=[1,1.05,1.15,1.2,1.2,1.15,1.0],tw=[0,8,20,34,46,54,58],g=[0,.12,.38,.58,.68,.75,.93],w=[0,.003,.008,.013,.016,.017,.016])
+LK=dict(len=0.47,n=17,s=[0,.07,.14,.21,.28,.35,.46],x=[0,0,.006,.014,.014,.010,.004],z=[0,.010,.026,.045,.056,.060,.060],A=[1,.92,.84,.82,.82,.80,.70],B=[1,1.05,1.12,1.15,1.12,1.05,.90],tw=[0,8,20,34,46,54,58],g=[0,.05,.14,.24,.34,.48,.86],w=[0,.002,.006,.010,.013,.014,.013])
 def front_lock(S,fwd,earY,tree,CP,CN,rng):
-    K,n,_=S.shape;idx=np.where(fwd)[0];Q=S[:,idx];y0=earY+0.062-0.040*rng.random(len(idx));below=Q[...,1]<y0;k0=np.where(below.any(0),below.argmax(0),K-1);ok=k0<K-20;idx,Q,k0=idx[ok],Q[:,ok],k0[ok];m=len(idx);J=np.arange(m)
+    K,n,_=S.shape;idx=np.where(fwd)[0];Q=S[:,idx];y0=earY+0.082-0.070*rng.random(len(idx));below=Q[...,1]<y0;k0=np.where(below.any(0),below.argmax(0),K-1);ok=k0<K-20;idx,Q,k0=idx[ok],Q[:,ok],k0[ok];m=len(idx);J=np.arange(m)
     p0=Q[k0,J];cx,cz=np.median(p0[:,0]),np.median(p0[:,2]);A0=1.9*p0[:,2].std();B0=1.9*p0[:,0].std();sq=lambda x:1.25*np.tanh(x/1.25);a=sq((p0[:,2]-cz)/A0);b=sq((p0[:,0]-cx)/B0)
     # 房の中心: 断面の中でなるべく離れた点を選ぶ。太さは房ごとに変える
     X_=np.column_stack([a,b*.8]);c=[int(rng.integers(m))]
@@ -24,13 +24,25 @@ def front_lock(S,fwd,earY,tree,CP,CN,rng):
     wt=rng.uniform(.75,1.35,LK['n']);D_=np.linalg.norm((X_+rng.normal(0,.02,X_.shape))[:,None]-X_[c][None],axis=2)/wt;l=D_.argmin(1);ac=np.array([a[l==k].mean() if (l==k).any() else 0 for k in range(LK['n'])]);bc=np.array([b[l==k].mean() if (l==k).any() else 0 for k in range(LK['n'])])
     seg=np.linalg.norm(np.diff(Q,axis=0),axis=2);al=np.concatenate([np.zeros((1,m)),np.cumsum(seg,0)]);s_=np.maximum(al-al[k0,J],0)
     Tl=LK['len']*rng.uniform(.74,1.06,LK['n']);T=Tl[l]*(1-.13*rng.random(m)**2);s_=s_*(T/np.maximum(s_[-1],1e-3))[None];u=s_/T[None]
-    f=lambda k:np.interp(s_,LK['s'],LK[k]);A=A0*f('A');B=B0*f('B');ph=-np.radians(f('tw'));g=np.maximum(f('g'),.95*ss(.80,1.0,u));lam=rng.uniform(.125,.185,LK['n'])[l];p1=rng.uniform(0,6.28,LK['n'])[l];am=f('w')*rng.uniform(.7,1.25,LK['n'])[l];spin=2*np.pi*s_/lam*rng.choice([-1,1],LK['n'])[l]*.55
-    da,db=(a-ac[l])*(1-g),(b-bc[l])*(1-g);dA=da*A*np.cos(spin)-db*B*np.sin(spin);dB=da*A*np.sin(spin)+db*B*np.cos(spin);sprd=1+.22*ss(.10,.30,s_);AA=ac[l]*A*sprd+dA;BB=bc[l]*B*sprd+dB
-    w1=2*np.pi*s_/lam+p1;X=cx+f('x')+AA*np.sin(ph)+BB*np.cos(ph)+am*np.sin(w1);Z=cz+f('z')+AA*np.cos(ph)-BB*np.sin(ph)+.55*am*np.cos(w1);e0=1-ss(0,.14,s_);X=X+(p0[:,0]-X[k0,J])*e0;Z=Z+(p0[:,2]-Z[k0,J])*e0
+    f=lambda k:np.interp(s_,LK['s'],LK[k]);A=A0*f('A');B=B0*f('B');ph=-np.radians(f('tw'));g=np.maximum(f('g'),.95*ss(.80,1.0,u));lam=rng.uniform(.148,.172,LK['n'])[l];p1=(1.0*ac+.6*bc+rng.normal(0,.45,LK['n']))[l];am=f('w')*rng.uniform(.7,1.25,LK['n'])[l];spin=2*np.pi*s_/lam*rng.uniform(.10,.34,LK['n'])[l]
+    da,db=(a-ac[l])*(1-g),(b-bc[l])*(1-g);dA=da*A*np.cos(spin)-db*B*np.sin(spin);dB=da*A*np.sin(spin)+db*B*np.cos(spin);sprd=1+.10*ss(.10,.30,s_);AA=ac[l]*A*sprd+dA;BB=bc[l]*B*sprd+dB
+    w1=2*np.pi*s_/lam+p1;X=cx+f('x')+AA*np.sin(ph)+BB*np.cos(ph)+am*np.sin(w1);Z=cz+f('z')+AA*np.cos(ph)-BB*np.sin(ph)+.55*am*np.cos(w1);e0=1-ss(0,.17,s_);X=X+(p0[:,0]-X[k0,J])*e0;Z=Z+(p0[:,2]-Z[k0,J])*e0
     ds=np.diff(s_,axis=0);dy=-np.sqrt(np.maximum(ds**2-np.diff(X,axis=0)**2-np.diff(Z,axis=0)**2,(.35*ds)**2));Y=np.concatenate([np.zeros((1,m)),np.cumsum(dy,0)]);Y=p0[:,1]+Y-Y[k0,J];N=np.stack([X,Y,Z],-1);D=np.zeros((K,m,3))
     for k in range(K): dist,i=tree.query(N[k],k=4,workers=4);q=CP[i].mean(1);nq=nrm(CN[i].sum(1));sd=((N[k]-q)*nq).sum(1);D[k]=nq*np.where(dist[:,0]<.06,np.maximum(.003+np.maximum(BB[k]+1.1*B[k],0)*.75*ss(.02,.14,s_[k])-sd,0),0)[:,None]
-    N=N+g1(D,7.0,axis=0,mode='nearest');t=np.clip(s_/.110,0,1);t=(t*t*(3-2*t))*(np.arange(K)[:,None]>=k0[None]);S=S.copy();S[:,idx]=Q*(1-t[...,None])+N*t[...,None];return S,(idx,a,b,t,s_)
+    N=N+g1(D,7.0,axis=0,mode='nearest');t=np.clip(s_/.150,0,1);t=(t*t*(3-2*t))*(np.arange(K)[:,None]>=k0[None]);S=S.copy();S[:,idx]=Q*(1-t[...,None])+N*t[...,None];return S,(idx,a,b,t,s_)
 hair.front_lock=front_lock
+_groom=hair.groom
+def groom(info,coll,**k):
+    """髪の仕上げ: 分け目を左右の毛で狭める、頭頂に細い毛束の起伏を付ける、耳の高さの折れをならす"""
+    S=_groom(info,coll,**k);Hm=info['b'].M['head'];Rh=Hm[:3,:3];q=np.random.default_rng(31);fw=info['hair_fwd'];rt=(S[:,0]-Hm[:3,3])@Rh;h=np.linalg.norm(np.diff(S,axis=1),axis=2).mean(1)[:,None];arc=np.arange(S.shape[1])[None]*h;hc=Rh@np.array([0,1.592,.018])+Hm[:3,3];cap=lambda a,b,c,d:(ss(a,b,arc)*(1-ss(c,d,arc)))[...,None]
+    # 毛束: 近い根元どうしを代表の1本へ寄せ、束ごとに高さを変える
+    sd=np.where(rt[:,0]>.012,1.,-1.);c=q.choice(len(S),620,replace=False);K=np.column_stack([rt+q.normal(0,.0012,rt.shape),sd*.05]);i=cKDTree(np.column_stack([rt[c],sd[c]*.05])).query(K)[1];S=S+(S[c][i]-S)*cap(.02,.07,.16,.26)*.42;S=S+nrm(S-hc)*(np.clip(q.normal(0,.0013,620),-.0016,.0030)[i])[:,None,None]*cap(.015,.06,.18,.30)
+    # 折れ: 房へ移る高さだけ、毛に沿ってならす
+    G=g1(S,5.0,axis=1,mode='nearest');y=S[...,1]-(Rh@np.array([0,1.545,.02])+Hm[:3,3])[1];w=(ss(-.07,-.01,y)*(1-ss(.07,.11,y))*fw[:,None]*ss(.03,.07,arc))[...,None];S=S+(G-S)*w
+    # 分け目: すぐ脇の毛の写しを、根元だけ分け目の線へ寄せる
+    xp=.012+.003*np.sin(rt[:,2]*70);d=np.abs(rt[:,0]-xp);m=np.where((d<.016)&(rt[:,1]>1.612))[0];m=q.choice(m,7000,p=(lambda v:v/v.sum())(1+1.5*(rt[m,2]>.085)));sh=(-sd[m]*(d[m]-q.uniform(.0004,.0030,len(m))))[:,None]*Rh[:,0][None];e=(1-ss(.0,.045,arc[m]))[...,None];N=S[m]+sh[:,None]*e-nrm(S[m]-hc)*e*.0005;N=N+q.normal(0,.0006,(len(m),1,3))*(1-e)
+    print('分け目に足した毛',len(m));info['hair_fwd']=np.r_[fw,fw[m]];return np.concatenate([S,N])
+hair.groom=groom
 # ---------- 肌: 血色・色素のむら、うすいそばかす、頬の赤み、掌のしわ(細分後の頂点に塗る) ----------
 _lips=princess.lips
 def _noise(R,s0,seed,k=14): q=np.random.default_rng(seed);return sum(np.sin(R@(nrm(q.normal(size=3))*2*np.pi/(s0*q.uniform(.7,1.4)))+q.uniform(0,6.28)) for _ in range(k))/np.sqrt(k/2)

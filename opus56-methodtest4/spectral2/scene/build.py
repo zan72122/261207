@@ -14,7 +14,7 @@ s.raw(f"camera main p=0.10,1.42,3.45 at=0.085,1.145,-0.4 fov=37.4 w=2400 h=1500 
 s.raw(f"camera egg p={f(egg+[.16,.10,.86])} at={f(egg+[0,-.010,0])} fov=22 w=1300 h=1400 lens=0.0025 fp={f(egg+[0,.0,.09])}")
 c=tow([.02,.40,.10]);s.raw(f"camera pearls p={f(c+[.16,.30,.52])} at={f(c+[-.005,-.015,0])} fov=27 w=1500 h=1000 lens=0.0022 fp={f(c+[0,.01,.03])}")
 c=I['tray'];s.raw(f"camera tray p={f(c+[-.075,.215,.235])} at={f(c+[-.001,.020,.004])} fov=32.5 w=1500 h=1050 lens=0.0014 fp={f(c+[0,.03,.02])}")
-c=I['shell'];s.raw(f"camera shell p={f(c+[-.055,.150,.36])} at={f(c+[.0,.030,.005])} fov=30 w=1400 h=1000 lens=0.0018 fp={f(c+[0,.012,.02])}")
+c=I['shell'];s.raw(f"camera shell p={f(c+[-.055,.150,.36])} at={f(c+[.0,.037,.005])} fov=32 w=1400 h=1000 lens=0.0018 fp={f(c+[0,.012,.02])}")
 s.raw(f"camera hand p={f(hand+[-.10,.24,.42])} at={f(hand+[.03,-.005,0])} fov=26 w=1300 h=1100 lens=0.0022 fp={f(hand+[0,.01,.01])}")
 s.raw(f"camera h2 p={f(hand+[-.34,.10,.22])} at={f(hand+[.03,-.005,0])} fov=26 w=1100 h=1100 lens=0.0022 fp={f(hand+[0,.01,.01])}")
 s.raw(f"camera h3 p={f(hand+[.0,.45,.05])} at={f(hand)} fov=26 w=1100 h=1100 lens=0.0022 fp={f(hand+[0,.01,.01])}")
