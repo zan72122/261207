@@ -5,7 +5,7 @@ export const persp = (fy, a, n, f) => { const t = 1 / Math.tan(fy / 2); return [
 export const MIN_D = 1.15, MAX_D = 95; export const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const minPitch = (D) => lerp(-0.32, 0.07, sstep(16, 70, D));
 export class Camera {
-  constructor() { this.yaw = this.tyaw = 0; this.pitch = this.tpitch = 0.2; this.dist = this.tdist = 6; this.pan = [0, 0]; this.tgt = [0, 1, 0]; this.d = 6; this.eye = [0, 2, 6]; this.fov = 0.82; this.cine = null; this.ck = 0; this.fy = this.fov; this.w = 4; this.h = 3; this.far = 30000; this.ep = undefined; }
+  constructor() { this.yaw = this.tyaw = 0; this.pitch = this.tpitch = 0.2; this.dist = this.tdist = 6; this.pan = [0, 0]; this.tgt = [0, 1, 0]; this.d = 6; this.eye = [0, 2, 6]; this.fov = 0.82; this.cine = null; this.ck = 0; this.fy = this.fov; this.VP = null; this.w = 4; this.h = 3; this.far = 30000; this.ep = undefined; }
   update(dt, p, snap) {
     const k = snap ? 1 : 1 - Math.exp(-dt * 9); this.yaw += (this.tyaw - this.yaw) * k; this.pitch += (this.tpitch - this.pitch) * k; this.dist *= Math.pow(this.tdist / this.dist, k);
     const c = this.cine, m = c ? this.ck * this.ck * this.ck * (this.ck * (this.ck * 6 - 15) + 10) : 0; let yaw = this.yaw, pit = this.pitch, D = this.dist; if (m > 0) { yaw += wrapA(c.yaw - yaw) * m; pit = lerp(pit, c.pitch, m); D *= Math.pow(c.dist / D, m); } this.ey = yaw; this.D = D;
@@ -27,7 +27,7 @@ export class Camera {
   matrices(w, h) { this.w = w; this.h = h; const a = w / h, fy = a < 1 ? 2 * Math.atan(Math.tan(this.fov / 2) * Math.min(1.45, 1 / a) ** 0.72) : this.fov, dd = Math.max(0.4, V.dist(this.eye, this.tgt)), n = clamp(dd * 0.05, 0.05, 0.8); this.fy = fy; this.near = n; this.P = persp(fy, a, n, this.far); this.V = M4.lookAt(this.eye, this.tgt); this.VP = M4.mul(this.P, this.V); this.iVP = M4.inv(this.VP); this.px = (2 * Math.tan(fy / 2)) / h; this.pl = planes(this.VP); return this; }
   box(lo, hi) { return inBox(this.pl, lo, hi); }
   sphere(x, y, z, r) { for (const p of this.pl) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * p[4]) return false; return true; }
-  project(p) { const m = this.VP, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= 0) return null; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5, 0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5, w]; }
+  project(p) { const m = this.VP; if (!m) return null; const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= 0) return null; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5, 0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5, w]; }
   ray(u, v) { const f = V.norm(V.sub(this.tgt, this.eye)), r = V.norm(V.cross(f, [0, 1, 0])), up = V.cross(r, f), t = Math.tan(this.fy / 2), x = (u * 2 - 1) * t * (this.w / this.h), y = (1 - v * 2) * t; return V.norm([f[0] + r[0] * x + up[0] * y, f[1] + r[1] * x + up[1] * y, f[2] + r[2] * x + up[2] * y]); }
 }
 export const planes = (m) => { const r = (i, s) => { const p = [m[3] + s * m[i], m[7] + s * m[4 + i], m[11] + s * m[8 + i], m[15] + s * m[12 + i]]; p.push(Math.hypot(p[0], p[1], p[2])); return p; }; return [r(0, 1), r(0, -1), r(1, 1), r(1, -1), r(2, 1)]; };

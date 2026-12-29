@@ -41,7 +41,7 @@ ${near ? ` vec4 dy=texture(dynT,p/DYNW+0.5);dynw=dy.x;float lap=1.0-smoothstep(0
  // 風紋：波長 8.5cm の本物の計算から。斜面と湿りで弱まる
  float rip=(1.0-smoothstep(0.30,0.60,slope))*(1.0-smoothstep(0.30,0.80,wet))*(1.0-rock)*(1.0-0.85*pathw);
 ${near ? ` vec4 tk=vec4(0.5);vec2 tq=(p-prn.xz)/TRW;float tin=(1.0-smoothstep(0.40,0.49,max(abs(tq.x),abs(tq.y))));if(tin>0.0)tk=mix(vec4(0.5,0.5,0.0,0.5),texture(trT,p/TRW),tin);else tk=vec4(0.5,0.5,0.0,0.5);rip*=1.0-tk.z;` : ''}
- if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip;N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.10*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
+ if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.10,0.62,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
 ${near ? ` {vec2 r=(tk.xy-0.5)*2.6;N=normalize(N+vec3(-r.x,0.0,-r.y));c*=mix(1.0,0.86,tk.z*0.8);}` : ''}
  if(gk>0.0){vec4 q=tn(p*160.0+7.0);N=normalize(N+vec3(q.x-0.5,0.0,q.y-0.5)*0.34*gk*(1.0-0.7*wk));}
  vec3 L=KD.xyz;float nl=dot(N,L),sh=near_ShadowHere*contact(wp)*mix(1.0,svis,KD.w);

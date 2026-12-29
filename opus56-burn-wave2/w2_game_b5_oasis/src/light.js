@@ -2,7 +2,8 @@
 import { oklch, mixLch } from './base/oklch.js'; import { V, clamp, lerp, sstep } from './base/math.js'; import { gl, tex2D } from './gl.js';
 const D = Math.PI / 180, dir = (az, el) => [Math.sin(az * D) * Math.cos(el * D), Math.sin(el * D), -Math.cos(az * D) * Math.cos(el * D)];
 export const SUN = dir(80, 10.5);
-export const moonDir = (t) => dir(lerp(17, 9, t), lerp(3, 25, t));
+export const moonDir = (t) => dir(lerp(17, 9, t), lerp(3, 25, t)); // 影と照明の向き
+export const moonDisc = (t) => dir(lerp(9.5, 4.2, t), lerp(-2.5, 13.2, t)); // 目に見える月（都の真上。水に映って見える高さ）
 const P = [0, 0.15, 0.29, 0.46, 0.71, 1];
 // 空の階段（away＝光の反対側, tow＝光の側）。sqrt(高さ) の位置に置く
 const K = [

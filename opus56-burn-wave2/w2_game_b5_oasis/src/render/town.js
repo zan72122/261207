@@ -21,11 +21,12 @@ void mot(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0
  if(k==1||k==3){if(d.z!=0.0)rotAx(p,n,a.xyz,b.xyz,d.z);return;}
  if(k==2){p+=b.xyz*d.z;return;}
  vec4 c=gst(2,g);float t=eye.w-d.x,H=max(c.x,0.05);
- if(k==5&&d.z!=0.0)rotAx(p,n,a.xyz,vec3(0.0,1.0,0.0),d.z);
+ if(k==5&&d.z!=0.0)rotAx(p,n,a.xyz,vec3(0.0,1.0,0.0),d.z);if(k==7)p.y+=d.z;
  if(d.y<=0.0||t<0.0||t>7.0)return;vec3 q=p-a.xyz;float h=clamp(q.y/H,0.0,1.3),A=d.y;
  if(k==4){float e=exp(-t*0.75)*A,w=6.2832*b.w;p.xz+=b.xz*sin(t*w)*e*H*0.075*h*sqrt(h)*(0.4+0.6*smoothstep(0.0,0.25,t));p.y-=abs(sin(t*w))*e*0.02*h*H;}
  else if(k==5){float e=smoothstep(0.0,0.45,t)*(1.0-smoothstep(1.1,1.9,t))*A;vec3 f=vec3(-b.z,0.0,b.x);float s=sin(d.z),co=cos(d.z);f=vec3(f.x*co+f.z*s,0.0,-f.x*s+f.z*co);rotAx(p,n,a.xyz+vec3(0.0,H*c.w,0.0)*step(c.w,h),f,e*b.w*smoothstep(c.w-0.12,c.w+0.12,h));float u=max(0.0,t-2.0);p.y+=abs(sin(u*7.5))*exp(-u*2.6)*step(0.0,t-2.0)*0.05*A;}
  else if(k==6){float w=sqrt(4.9/max(b.w,0.02))*0.5,u=t*w*2.0,m=floor(u/1.0),z=exp2(-1.6*m),f=fract(u);if(m<4.0)p.y+=4.0*f*(1.0-f)*b.w*z*A;float r=sin(t*13.0)*exp(-t*2.6)*0.20*A;rotAx(p,n,a.xyz,normalize(vec3(b.x,0.0,b.z)),r);}
+ else if(k==9){float z=min(0.014,0.10/H)*A;p.y+=q.y*z*sin(t*15.0)*exp(-t*3.2);p.xz+=q.xz*-0.5*z*sin(t*15.0)*exp(-t*3.2);}
  else if(k==7){float r=sin(t*6.2832*c.w)*exp(-t*0.9)*b.w*A;rotAx(p,n,a.xyz,normalize(vec3(b.x,0.0,b.z)),r);}
  else if(k==8){rotAx(p,n,a.xyz,b.xyz,sin(t*6.2832*b.w)*exp(-t*0.8)*0.22*A);}
 }

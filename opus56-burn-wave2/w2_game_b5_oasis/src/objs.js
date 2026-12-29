@@ -7,10 +7,10 @@ export function motionOf(t, k, s) {
   const big = Math.max(s[0], s[2]), h = s[1];
   if (t === 'character') return has(k, 'camel', 'donkey') ? [7, 0.035, 0.45] : has(k, 'sheep', 'lamb', 'dog', 'fennec') && !has(k, 'lambboy') ? [6, 0.16, 0] : has(k, 'cat') ? [6, 0.10, 0] : has(k, 'heron', 'duck') ? [6, 0.22, 0] : has(k, 'climber') ? [7, 0.05, 0.7] : [5, has(k, 'sit', 'grandma', 'elder') ? 0.30 : 0.42, has(k, 'sit', 'grandma') ? 0.22 : 0.52];
   if (t === 'tree') return [4, has(k, 'palm') ? 0.42 : 0.7, 0];
-  if (t === 'scatter') { if (has(k, 'grass', 'reed', 'bush', 'tuft', 'crop', 'sprout', 'shrub', 'string', 'flower', 'rose', 'weed', 'frond')) return [4, 1.1, 0]; if (has(k, 'dove', 'bird')) return [6, 0.4, 0]; if (has(k, 'w_', 'paving', 'pave', 'ripple', 'rug', 'spill', 'wall', 'drift', 'ash', 'water', 'step_', 'field', 'path', 'road') || big > 2.6) return [0, 0, 0]; return [6, 0.09, 0]; }
+  if (t === 'scatter') { if (has(k, 'grass', 'reed', 'bush', 'tuft', 'crop', 'sprout', 'shrub', 'string', 'flower', 'rose', 'weed', 'frond')) return [4, 1.1, 0]; if (has(k, 'dove', 'bird')) return [6, 0.4, 0]; if (has(k, 'w_', 'paving', 'pave', 'ripple', 'rug', 'spill', 'wall', 'drift', 'ash', 'water', 'step_', 'field', 'path', 'road') || big > 2.6) return has(k, 'rock', 'crag', 'frame', 'wall') && h > 0.8 ? [9, 1, 0] : [0, 0, 0]; return [6, 0.09, 0]; }
   if (t === 'lamp') return has(k, 'hang') ? [8, 0.8, 0] : has(k, 'post', 'lamppost', 'lamp_post', 'tower', 'light') || h > 2 ? [4, 0.9, 0] : [7, 0.10, 1.3];
-  if (t === 'prop') { if (has(k, 'boat')) return [7, 0.075, 0.42]; if (has(k, 'cart', 'saddle', 'cargo', 'tripod', 'loom', 'rack', 'net', 'shaduf', 'scaffold')) return [7, 0.03, 0.9]; if (has(k, 'laundry', 'flag', 'shade', 'awn')) return [7, 0.05, 0.6]; if (has(k, 'rug', 'pier', 'garden', 'scaffold', 'noria', 'col_base', 'dry_basin')) return [0, 0, 0]; if (has(k, 'planter', 'plant')) return [4, 1.0, 0]; if (has(k, 'pot', 'jar', 'jars', 'amphora')) return [7, 0.13, 1.4]; return big > 2.4 || h > 2.2 ? [7, 0.02, 1.1] : [6, 0.12, 0]; }
-  return [0, 0, 0];
+  if (t === 'prop') { if (has(k, 'boat')) return [7, 0.075, 0.42]; if (has(k, 'cart', 'saddle', 'cargo', 'tripod', 'loom', 'rack', 'net', 'shaduf', 'scaffold')) return [7, 0.03, 0.9]; if (has(k, 'laundry', 'flag', 'shade', 'awn')) return [7, 0.05, 0.6]; if (has(k, 'rug', 'garden')) return [0, 0, 0]; if (has(k, 'pier', 'scaffold', 'noria', 'col_base', 'dry_basin')) return [9, 1, 0]; if (has(k, 'planter', 'plant')) return [4, 1.0, 0]; if (has(k, 'pot', 'jar', 'jars', 'amphora')) return [7, 0.13, 1.4]; return big > 2.4 || h > 2.2 ? [7, 0.02, 1.1] : [6, 0.12, 0]; }
+  return t === 'water' ? [0, 0, 0] : [9, 1, 0];
 }
 export class Objs {
   constructor(P) {
