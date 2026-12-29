@@ -4466,7 +4466,7 @@ uniform float uTime; uniform sampler2D uCaus; uniform vec3 uWTop, uWMid, uWBot, 
 varying vec3 vWP;
 vec3 waterCol(float y){
   float d = clamp(-y / 10.5, 0., 1.);
-  vec3 c = mix(uWTop, uWMid, smoothstep(0., .42, d));
+  vec3 c = mix(uWTop, uWMid, smoothstep(0., .40, d));
   return mix(c, uWBot, smoothstep(.28, 1., d)) * (1. - uDim * .45);
 }
 float caustic(vec3 p){
@@ -4481,10 +4481,11 @@ vec3 underWater(vec3 c, vec3 wp, vec3 n){
   float ca = caustic(wp);
   float up = clamp(n.y * .75 + .35, 0., 1.);
   c *= mix(vec3(1.), vec3(.60, .86, .92), smoothstep(0., 9., depth));
-  c *= 1. + ca * up * uCausAmt * 2.5 * exp(-depth * .045);
-  float dist = max(0., 5. - wp.z);
-  vec3 T = exp(-dist * vec3(.066, .046, .040));
-  return c * T + waterCol(wp.y) * (1. - T);
+  c *= .84 + ca * up * uCausAmt * 4.6 * exp(-depth * .05);
+  /* 霞みの色は視線の高さで決める：奥の壁・水底・魚が、同じ水の色へなめらかに溶ける */
+  float dist = max(0., 1.6 - wp.z), ys = 1.3 + (wp.y - 1.3) * 34. / (34. - wp.z);
+  vec3 T = exp(-dist * vec3(.082, .055, .047));
+  return c * T + waterCol(ys * 1.12 + .2) * (1. - T);
 }
 `;
 /* 標準マテリアルに「水中」を差し込む。opt で揺れや魚の泳ぎを足す */
@@ -4665,7 +4666,7 @@ function buildFishGeo(sp) {
   const yTop = x => { const t = T(x); return yc(t) + top(t) * cap(t); }, yBot = x => { const t = T(x); return yc(t) - bot(t) * cap(t); }, zW = x => { const t = T(x); return wid(t) * cap(t); };
   const uvOf = (x, y) => [.5 - x, (y + ry) / (2 * ry)];
   /* 体 */
-  { const N = sp.N || 34, M = 22, rows = [];
+  { const N = sp.N || 28, M = sp.cls > 1 ? 22 : 18, rows = [];
     for (let i = 0; i <= N; i++) {
       const t = Math.pow(i / N, 1.6), x = .5 - t * bl, k = Math.max(cap(t), .004), r = [];
       for (let j = 0; j < M; j++) {
@@ -4681,7 +4682,7 @@ function buildFishGeo(sp) {
   { const [ex, ey, er] = sp.eye, iris = col(sp.iris || '#ffb347');
     for (const s of [1, -1]) {
       const o = V3(sp.eyeFwd ?? .28, .10, s).normalize(), ax = V3(1, 0, 0).addScaledVector(o, -o.x).normalize(), ay = V3().crossVectors(o, ax).multiplyScalar(s); if (ay.y < 0) ay.negate();
-      const cz = s * (zW(ex) - er * (sp.eyeIn ?? .32)), R = 9, Q = 18, rows = [];
+      const cz = s * (zW(ex) - er * (sp.eyeIn ?? .32)), R = 7, Q = 16, rows = [];
       for (let i = 0; i <= R; i++) { const th = i / R * PI * .62, r = []; for (let j = 0; j < Q; j++) { const f = j / Q * TAU, a = Math.sin(th) * Math.cos(f), b = Math.sin(th) * Math.sin(f), c = Math.cos(th); r.push(B.v(ex + (ax.x * a + ay.x * b + o.x * c) * er, ey + (ax.y * a + ay.y * b + o.y * c) * er, cz + (ax.z * a + ay.z * b + o.z * c) * er, i / R * .62 * 2 * Math.cos(f), i / R * .62 * 2 * Math.sin(f), iris, 1)); } rows.push(r); }
       for (let i = 0; i < R; i++) for (let j = 0; j < Q; j++) { const a = rows[i][j], b = rows[i][(j + 1) % Q], c = rows[i + 1][(j + 1) % Q], d = rows[i + 1][j]; if (s > 0) B.q(d, c, b, a); else B.q(a, b, c, d); }
     } }
@@ -4783,10 +4784,10 @@ function koiFinish(P, light = 'rgba(255,255,255,.34)', dark = 'rgba(120,30,20,.1
 const GOLD = { id: 'gold', cls: 3, size: 6.0, bl: .76, tn: .20, ring: .040, tex: 1024, ry: .25, eye: [.375, .036, .034], iris: '#ffffff', eyeIn: .12, scale: [11, 5.5], N: 48, gold: 1,
   top: [[0, .080], [.2, .128], [.42, .142], [.75, .080], [1, .042]], bot: [[0, .066], [.2, .112], [.45, .124], [.78, .070], [1, .038]], wid: [[0, .082], [.2, .114], [.42, .112], [.78, .056], [1, .022]],
   whisk: [{ p: [[.455, -.045, .055], [.46, -.09, .10], [.40, -.14, .13], [.33, -.15, .16]], r: .008, c: '#ffd257' }],
-  tail: { len: .46, spread: .80, fork: .46, fp: 1, c0: '#ffb81e', c1: '#fff2b0', flap: .12, wob: .03 },
+  tail: { len: .46, spread: .80, fork: .46, fp: 1, c0: '#ff9d0c', c1: '#ffe27a', flap: .12, wob: .03 },
   dorsal: [{ x0: .18, x1: -.14, h: [[0, .07], [.22, .20], [1, .07]], sweep: .8, c0: '#ffb41a', c1: '#fff0a6', flap: .05 }, { under: 1, x0: -.08, x1: -.18, h: [[0, .08], [.4, .17], [1, .04]], sweep: .9, c0: '#ffb41a', c1: '#fff0a6', flap: .05 }],
   pec: [{ x: .24, y: -.065, a0: -.10, a1: -.95, len: .26, out: .13, c0: '#ffbe2c', c1: '#fff4bc', flap: .10 }, { x: -.02, y: -.095, a0: -.4, a1: -1.0, len: .16, out: .07, c0: '#ffbe2c', c1: '#fff4bc' }],
-  paint: P => { P.grad([[0, '#ff9e0a'], [.4, '#ffc62a'], [.7, '#ffe27a'], [1, '#fff6cf']], .14, -.14); P.scales(.24, .032, 'rgba(255,255,220,.65)', 'rgba(190,84,0,.38)'); P.face({ cheek: [.395, -.02, .034], gill: [.27, 0, .07], smile: [[.499, -.028], [.468, -.046], [.432, -.034]], w: .0055, dark: 'rgba(130,50,10,.8)' }); } };
+  paint: P => { P.grad([[0, '#f58a00'], [.4, '#ffb414'], [.7, '#ffd04a'], [1, '#ffeeb0']], .14, -.14); P.scales(.24, .032, 'rgba(255,250,200,.75)', 'rgba(160,60,0,.55)'); P.face({ cheek: [.395, -.02, .034], gill: [.27, 0, .07], smile: [[.499, -.028], [.468, -.046], [.432, -.034]], w: .0055, dark: 'rgba(130,50,10,.8)' }); } };
 /* 群れでやってくる大きな鯉の色ちがい */
 const KOI_ALT = [
   P => { P.grad([[0, '#ff7a1c'], [.5, '#ff9c34'], [1, '#ffe3b4']], .13, -.13); koiFinish(P, 'rgba(255,236,170,.42)', 'rgba(170,50,0,.20)'); },
@@ -4814,25 +4815,25 @@ const FISH_FMAP = /* glsl */`
      vec3 e = mix(vec3(.012,.014,.045), vc, smoothstep(.56,.63,d)); e = mix(e, vec3(.03,.03,.07), smoothstep(.74,.78,d)*(1.-smoothstep(.80,.84,d))); e = mix(e, vec3(.93,.95,.97), smoothstep(.80,.85,d));
      e += vec3(.05,.09,.2)*smoothstep(.5,.0,length(vFuv-vec2(-.05,-.28)))*step(d,.6);
      diffuseColor.rgb = e; }
-   else if (vK.x < 2.5) diffuseColor.rgb = vec3(.93,.95,.98);
+   else if (vK.x < 2.5) diffuseColor.rgb = vec3(.80,.83,.88);
    else diffuseColor.rgb = vc; }`;
 function fishBodyMat(sp, tex) {
   const n = TEX.scaleN.clone(); n.repeat.set(...sp.scale); n.needsUpdate = true;
   const m = new THREE.MeshPhysicalMaterial({ map: tex, vertexColors: true, normalMap: n, normalScale: new THREE.Vector2(1, 1).multiplyScalar(sp.sk ?? .55), roughness: sp.gold ? .30 : .40, metalness: 0, clearcoat: sp.gold ? .7 : .45, clearcoatRoughness: .22, envMap: TEX.envWater, envMapIntensity: 1 });
   return patch(m, { key: 'fishB' + (sp.gold ? 'g' : ''), vPars: FISH_VPARS, vNormal: FISH_VN, vPos: FISH_VP, fPars: 'varying vec3 vK; varying vec4 vTn; varying vec2 vFuv; varying float vS;', fMap: FISH_FMAP,
     fRough: 'if (vK.x > .5) roughnessFactor = vK.x < 1.5 ? .08 : vK.x < 2.5 ? .16 : .5;',
-    fMetal: `if (vK.x > 1.5 && vK.x < 2.5) metalnessFactor = 1.; ${sp.gold ? 'if (vK.x < .5) metalnessFactor = .62;' : ''}`,
+    fMetal: `if (vK.x > 1.5 && vK.x < 2.5) metalnessFactor = 1.; ${sp.gold ? 'if (vK.x < .5) metalnessFactor = .80;' : ''}`,
     fNormal: 'vec3 nBase = normal; if (vK.x < .5) {\n#include <normal_fragment_maps>\n normal = normalize(mix(nBase, normal, smoothstep(.16,.32,vS))); }',
     fEmis: `if (vK.x > .5 && vK.x < 1.5) { totalEmissiveRadiance += vec3(1.5)*smoothstep(.20,.13,length(vFuv-vec2(.20,.27))) + vec3(.7)*smoothstep(.10,.05,length(vFuv-vec2(-.20,-.18))); }
-      totalEmissiveRadiance += diffuseColor.rgb*(.07 + uNight*.32) + vec3(1.,.68,.16)*max(vTn.w,0.)*(.35 + .65*diffuseColor.rgb);${sp.gold ? 'if (vK.x < .5) totalEmissiveRadiance += diffuseColor.rgb*vec3(.42,.30,.10);' : ''}`,
+      totalEmissiveRadiance += diffuseColor.rgb*(.07 + uNight*.32) + vec3(1.,.62,.12)*max(vTn.w,0.)*(.14 + .42*diffuseColor.rgb);${sp.gold ? 'if (vK.x < .5) totalEmissiveRadiance += diffuseColor.rgb*vec3(.10,.055,.0);' : ''}`,
     fPre: `{ float fr = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += (vWP.y < 0. ? uWTop : vec3(.8,.9,1.)) * fr * (.25 + .5*max(normal.y,0.)) * .6; }`,
     fEnd: 'if (vTn.w < 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.055,.20,.30), -vTn.w);' });
 }
 function fishFinMat(sp) {
   const m = new THREE.MeshStandardMaterial({ map: TEX.fin, vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .42, metalness: 0, envMap: TEX.envWater, envMapIntensity: .6 });
   return patch(m, { key: 'fishF' + (sp.gold ? 'g' : ''), vPars: FISH_VPARS, vNormal: FISH_VN, vPos: FISH_VP, fPars: 'varying vec3 vK; varying vec4 vTn; varying vec2 vFuv; varying float vS;',
-    fMap: 'diffuseColor.rgb *= vTn.rgb;', fEmis: `totalEmissiveRadiance += diffuseColor.rgb*(${sp.gold ? '.55' : '.22'} + uNight*.35) + vec3(1.,.68,.16)*max(vTn.w,0.)*.6;`,
-    fEnd: 'if (vTn.w < 0.) { gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.055,.20,.30), -vTn.w); gl_FragColor.a = mix(gl_FragColor.a, step(.3,gl_FragColor.a), -vTn.w); }' });
+    fMap: 'diffuseColor.rgb *= vTn.rgb;', fEmis: `totalEmissiveRadiance += diffuseColor.rgb*(${sp.gold ? '.28' : '.20'} + uNight*.35) + vec3(1.,.62,.12)*max(vTn.w,0.)*.28;`,
+    fEnd: 'if (vTn.w < 0.) { gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.055,.20,.30), -vTn.w); gl_FragColor.a = mix(gl_FragColor.a, smoothstep(.12,.42,gl_FragColor.a), -vTn.w); }' });
 }
 /* ---- インスタンス描画：魚はどこに居ても同じ仕組みで描く ---- */
 const KINDS = [];                                    // 描画の種類（8種＋金＋鯉の色ちがい3）
@@ -4933,7 +4934,7 @@ function buildWorld() {
   bank.renderOrder = -19; scene.add(bank);
   /* 水中の奥の壁：水の色そのもの。奥から光がにじむ */
   const back = new THREE.Mesh(quad(-46, -60, 60, -26, 0.0), new THREE.ShaderMaterial({ uniforms: fullU(), depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 vP;\n#define vWP vP\n${WATER_GLSL.replace('varying vec3 vWP;', '')} uniform sampler2D uNoise; void main(){ float y = vP.y * .62; vec3 c = waterCol(y); float n = texture2D(uNoise, vP.xy * .012 + uTime * .002).r; c *= .93 + n * .14; c += uSun * .10 * exp(-length((vP.xy - vec2(-14., 2.)) * vec2(.06, .10))); gl_FragColor = vec4(c, 1.); }` }));
+    fragmentShader: `varying vec3 vP;\n#define vWP vP\n${WATER_GLSL.replace('varying vec3 vWP;', '')} uniform sampler2D uNoise; void main(){ float y = 1.3 + (vP.y - 1.3) * 34. / (34. - vP.z); vec3 c = waterCol(y * 1.12 + .2); float n = texture2D(uNoise, vP.xy * .012 + uTime * .002).r; c *= .93 + n * .14; c += uSun * .10 * exp(-length((vP.xy - vec2(-14., 2.)) * vec2(.06, .10))); gl_FragColor = vec4(c, 1.); }` }));
   back.renderOrder = -18; scene.add(back);
   buildFloor(); buildSurface(); buildRays(); buildPlants(); buildPier();
 }
@@ -4941,7 +4942,7 @@ function buildWorld() {
 const floorH = (x, z) => FLOOR + .32 * Math.sin(x * .23 + 1.3) * Math.cos(z * .19) + .14 * Math.sin(x * .7 + z * .5) + Math.max(0, -z - 6) * .055 + Math.pow(Math.max(0, Math.abs(x) - 8) * .16, 2) * .9;
 function buildFloor() {
   const g = new THREE.PlaneGeometry(76, 56, 150, 90); g.rotateX(-PI / 2); g.translate(0, 0, -16); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, floorH(p.getX(i), p.getZ(i))); g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ color: '#efd9ac', roughness: .95, metalness: 0, normalMap: TEX.grainN, normalScale: new THREE.Vector2(.55, .55) });
+  const m = new THREE.MeshStandardMaterial({ color: '#ffe6b4', roughness: .95, metalness: 0, normalMap: TEX.grainN, normalScale: new THREE.Vector2(.55, .55) });
   TEX.grainN.repeat.set(1, 1);
   patch(m, { key: 'floor', uniforms: {}, fPars: 'uniform sampler2D uNoise;', fMap: `{ vec2 q = vWP.xz; float a = texture2D(uNoise, q*.045).r, b = texture2D(uNoise, q*.21).g, c = texture2D(uNoise, q*.9).b; diffuseColor.rgb *= mix(vec3(.80,.78,.70), vec3(1.10,1.05,.96), a*.7+b*.3) * (.90 + c*.2); float rp = sin(q.y*3.4 + sin(q.x*.55)*1.7 + a*7.); diffuseColor.rgb *= 1. + rp*.055; float pb = smoothstep(.78,.86, texture2D(uNoise, q*.55+.2).a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.58,.52), pb*.35); }`,
     fNormal: 'normal = normalize(normal + (texture2D(normalMap, vWP.xz*.35).xyz*2.-1.).xzy*vec3(.35,0.,.35) + vec3(0.,0.,cos(vWP.z*3.4 + sin(vWP.x*.55)*1.7)*.10));' });
@@ -4984,10 +4985,10 @@ function buildSurface() {
 }
 /* ---- 光のすじ ---- */
 function buildRays() {
-  W.rays = []; for (const [z, k, ro, s] of [[-11, .34, -3, 0], [-3.5, .20, 7, 4.7], [3.8, .10, 41, 9.1]]) {
+  W.rays = []; for (const [z, k, ro, s] of [[-11, .36, -3, 0], [-3.5, .17, 7, 4.7], [3.8, .055, 41, 9.1]]) {
     const g = new THREE.PlaneGeometry(56, 12); g.translate(0, -5.9, z);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: fullU({ k: { value: k }, s: { value: s } }), vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec3 vP; uniform float uTime, k, s, uGold, uNight; uniform vec3 uSun, uWTop; uniform sampler2D uNoise; void main(){ float d = -vP.y; float x = vP.x - d*.42 + s; float spread = 1. + d*.05; float u = x/spread; float r = texture2D(uNoise, vec2(u*.052 + uTime*.0035, .13 + uTime*.0022)).r * texture2D(uNoise, vec2(u*.13 - uTime*.005, .61)).r; r = smoothstep(.20, .52, r); float f = smoothstep(-.1, .9, d) * exp(-d*.17) * (1.-smoothstep(9., 11.5, d)); vec3 c = mix(uSun, uWTop, .45 - uGold*.35); gl_FragColor = vec4(c * r * f * k * (1.35 + uGold*1.9) * (1. - uNight*.35), 1.); }` });
+      fragmentShader: `varying vec3 vP; uniform float uTime, k, s, uGold, uNight; uniform vec3 uSun, uWTop; uniform sampler2D uNoise; void main(){ float d = -vP.y; float x = vP.x - d*.42 + s; float spread = 1. + d*.05; float u = x/spread; float r = texture2D(uNoise, vec2(u*.052 + uTime*.0035, .13 + uTime*.0022)).r * texture2D(uNoise, vec2(u*.13 - uTime*.005, .61)).r; r = smoothstep(.20, .52, r); float f = smoothstep(-.1, .9, d) * exp(-d*.17) * (1.-smoothstep(9., 11.5, d)); vec3 c = mix(uSun, uWTop, .45 - uGold*.35); gl_FragColor = vec4(c * r * f * k * (1.2 + uGold*.9) * (1. - uNight*.35), 1.); }` });
     const q = new THREE.Mesh(g, m); q.renderOrder = ro; q.frustumCulled = false; scene.add(q); W.rays.push(q);
   }
 }
@@ -5023,7 +5024,7 @@ function buildPlants() {
   { const lg = new THREE.PlaneGeometry(1, 1, 2, 4), p = lg.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) + .5, x = p.getX(i) * 2; p.setXYZ(i, x * .34 * Math.sin(Math.pow(v, .75) * PI) + .0, v, -.22 * v * v + Math.abs(x) * .06); } lg.computeVertexNormals(); 
     const N = 760, k = new Float32Array(N), hA = new Float32Array(N), mm = new THREE.InstancedMesh(lg, patchedStd({ side: THREE.DoubleSide, roughness: .45, envMap: TEX.envWater }, { key: 'leaf', vPars: 'attribute float iH; attribute float iK;', vWorld: SWAY.replace('aH*aH', 'iH*iH'), fEmis: 'totalEmissiveRadiance += diffuseColor.rgb*.20;' }), N), d = new THREE.Object3D(), c = new THREE.Color(); let n = 0;
     const cl = [[-5.2, 1.4, 1.9, 5, 0], [-9.1, 3.0, 2.6, 5, 0], [7.9, 2.6, 2.2, 5, 1], [4.6, -1.6, 2.6, 6, 0], [-1.4, -5.2, 2.6, 5, 1], [9.9, 2.8, 3.2, 5, 0], [-6.8, 2.8, 1.5, 4, 1]];
-    for (const [x, z, H, st, ty] of cl) for (let s = 0; s < st; s++) { const px = x + srange(-.7, .7), pz = z + srange(-.5, .5), hh = H * srange(.6, 1), y0 = floorH(px, pz), L = Math.round(hh * 9); for (let i = 0; i < L && n < N; i++) { const v = (i + 1) / L, a = i * 2.4 + s; d.position.set(px + Math.sin(v * 2 + s) * .08, y0 + v * hh, pz); d.rotation.set(0, 0, 0); d.rotation.order = 'YXZ'; d.rotation.y = a; d.rotation.x = lerp(1.15, .45, v); const q = lerp(.52, .30, v) * (ty ? .85 : 1); d.scale.set(ty ? q * 1.5 : q, q, q); d.updateMatrix(); mm.setMatrixAt(n, d.matrix); if (ty) c.setHSL(lerp(.36, .27, v), .55, lerp(.24, .50, v)); else c.setHSL(lerp(.97, .03, v), lerp(.5, .75, v), lerp(.26, .58, v)); mm.setColorAt(n, c); hA[n] = v; k[n++] = H * .45; } }
+    for (const [x, z, H, st, ty] of cl) for (let s = 0; s < st; s++) { const px = x + srange(-.7, .7), pz = z + srange(-.5, .5), hh = H * srange(.6, 1), y0 = floorH(px, pz), L = Math.round(hh * 9); for (let i = 0; i < L && n < N; i++) { const v = (i + 1) / L, a = i * 2.4 + s; d.position.set(px + Math.sin(v * 2 + s) * .08, y0 + v * hh, pz); d.rotation.set(0, 0, 0); d.rotation.order = 'YXZ'; d.rotation.y = a; d.rotation.x = lerp(1.15, .45, v); const q = lerp(.52, .30, v) * (ty ? .85 : 1); d.scale.set(ty ? q * 1.5 : q, q, q); d.updateMatrix(); mm.setMatrixAt(n, d.matrix); if (ty) c.setHSL(lerp(.36, .27, v), .55, lerp(.24, .50, v)); else c.setHSL((.955 + .075 * v) % 1, lerp(.52, .78, v), lerp(.26, .60, v)); mm.setColorAt(n, c); hA[n] = v; k[n++] = H * .45; } }
     mm.count = n; lg.setAttribute('iK', new THREE.InstancedBufferAttribute(k, 1)); lg.setAttribute('iH', new THREE.InstancedBufferAttribute(hA, 1)); mm.frustumCulled = false; scene.add(mm); }
   /* すいれん：水面の葉と花 */
   { const pg = new THREE.CircleGeometry(1, 40, .22, TAU - .44), p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setXYZ(i, x, Math.pow(r, 6) * .07, y); } pg.computeVertexNormals();
@@ -5034,7 +5035,7 @@ function buildPlants() {
     for (const [x, z, s, f] of L) { const q = new THREE.Group(); q.position.set(x, .06, z); const pd = new THREE.Mesh(pg, pm); pd.scale.setScalar(s); pd.rotation.y = srnd() * TAU; q.add(pd); if (f) { const im = new THREE.InstancedMesh(petal, fm, 26), d = new THREE.Object3D(); let n = 0; for (const [ct, tilt, sz] of [[10, 1.12, .72], [9, .72, .66], [7, .34, .55]]) for (let i = 0; i < ct; i++) { d.rotation.set(0, 0, 0); d.rotation.order = 'YXZ'; d.rotation.y = i / ct * TAU + tilt; d.rotation.x = tilt; d.position.set(0, .03, 0); d.scale.setScalar(sz); d.updateMatrix(); im.setMatrixAt(n++, d.matrix); } const ye = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), patchedStd({ color: '#ffc93a' }, {})); ye.position.y = .18; q.add(im, ye); } scene.add(q); W.pads.push(q); } }
   /* 沈んだ素焼きのつぼ */
   { const pr = [[.0, 0], [.42, .02], [.72, .30], [.82, .70], [.70, 1.10], [.46, 1.36], [.40, 1.50], [.52, 1.60], [.56, 1.62], [.50, 1.58], [.36, 1.48], [.30, 1.3], [.0, 1.1]].map(a => new THREE.Vector2(...a)); const m = new THREE.Mesh(new THREE.LatheGeometry(pr, 40), patchedStd({ color: '#d9835a', roughness: .8, side: THREE.DoubleSide, envMap: TEX.envWater, normalMap: TEX.grainN, normalScale: new THREE.Vector2(.4, .4) }, { key: 'pot', vPars: 'varying vec3 vL;', vPos: 'vL = position;', fPars: 'varying vec3 vL;', fMap: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.82,.62), smoothstep(.02,.0,abs(vL.y-.86)-.05) + smoothstep(.01,.0,abs(vL.y-1.02)-.015)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10,.05,.05), smoothstep(1.52,1.2,vL.y)*step(length(vL.xz),.47)*step(1.05,vL.y));' }));
-    m.position.set(-3.1, floorH(-3.1, .2) + .52, .2); m.rotation.set(.35, .4, 1.22); m.scale.setScalar(1.25); scene.add(m); W.pot = m; }
+    m.position.set(-4.35, floorH(-3.6, .6) + .55, .5); m.rotation.set(.62, .15, -1.16); m.scale.setScalar(1.2); scene.add(m); W.pot = m; }
 }
 /* ---- 桟橋 ---- */
 const PIER = { x0: 2.05, top: .60, z0: -2.0, z1: 2.0 };
@@ -5049,7 +5050,7 @@ function buildPier() {
   const pm = patchedStd({ map: TEX.wood, color: '#d8ae82', roughness: .9 }, { key: 'post', fPars: 'uniform sampler2D uNoise;', fMap: 'float gk = smoothstep(.25,-1.2, vWP.y + texture2D(uNoise, vWP.xy*.3).g*1.4 - .7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24,.42,.22)*(.6+texture2D(uNoise, vWP.xy*.8).b), gk*.78);' });
   const cg = new THREE.CylinderGeometry(.21, .25, 1, 20, 1), cap = new THREE.SphereGeometry(.215, 20, 10, 0, TAU, 0, PI / 2); cap.scale(1, .5, 1);
   const rope = patchedStd({ color: '#f1dfb8', roughness: .9 }, {});
-  for (const [px, pz, tp] of [[PIER.x0 + .35, 1.55, 1.05], [PIER.x0 + .35, -1.6, 3.98], [8.9, 1.55, .35], [8.9, -1.6, .35], [5.6, -1.6, .35], [12, 1.55, 1.0], [12, -1.6, .3]]) { const h = tp - FLOOR + .6, m = new THREE.Mesh(cg, pm); m.scale.set(tp > 2 ? .62 : 1, h, tp > 2 ? .62 : 1); m.position.set(px, tp - h / 2, pz); m.castShadow = m.receiveShadow = true; g.add(m); if (tp > .9) { const c = new THREE.Mesh(cap, pm); c.scale.setScalar(tp > 2 ? .62 : 1); c.position.set(px, tp, pz); g.add(c); if (tp < 2) for (let k = 0; k < 4; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(.235, .042, 8, 24), rope); t.rotation.x = PI / 2 + .05; t.position.set(px, tp - .17 - k * .075, pz); t.castShadow = true; g.add(t); } } }
+  for (const [px, pz, tp] of [[PIER.x0 + .35, 1.55, 1.05], [PIER.x0 + .35, -1.6, 3.98], [8.9, -1.6, .35], [12, 1.55, 1.0], [12, -1.6, .3]]) { const h = tp < 2 && pz > 0 && px < 9 ? 1.2 : tp - FLOOR + .6, m = new THREE.Mesh(cg, pm); m.scale.set(tp > 2 ? .62 : 1, h, tp > 2 ? .62 : 1); m.position.set(px, tp - h / 2, pz); m.castShadow = m.receiveShadow = true; g.add(m); if (tp > .9) { const c = new THREE.Mesh(cap, pm); c.scale.setScalar(tp > 2 ? .62 : 1); c.position.set(px, tp, pz); g.add(c); if (tp < 2) for (let k = 0; k < 4; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(.235, .042, 8, 24), rope); t.rotation.x = PI / 2 + .05; t.position.set(px, tp - .17 - k * .075, pz); t.castShadow = true; g.add(t); } } }
   W.poleTop = V3(PIER.x0 + .35, 3.9, -1.6);
 }
 /* ============================================================ 道具：ガラスの浮き玉の図鑑・すけたバケツ・磁石・さお・糸 */
@@ -5070,14 +5071,14 @@ function buildGarland() {
     fragmentShader: `varying vec4 vF; varying vec3 vN, vP, vL; uniform float back, uTime, uNight; ${GLASS_FN}
     void main(){ vec3 V = normalize(cameraPosition - vP), n = normalize(vN) * (back > .5 ? -1. : 1.); float nv = max(dot(n, V), 0.), fr = pow(1. - nv, 2.4); vec3 r = reflect(-V, n);
       vec3 tint = mix(vec3(.62,.90,.86), vec3(1.,.82,.36), vF.z); vec3 c; float al;
-      if (back > .5) { c = mix(vec3(.88,.97,.97), tint, .35); c = mix(c, tint*1.15, vF.x*.55); al = mix(.62, .50, vF.x) ; float w = smoothstep(.02,-.02, vL.y + .02*sin(vL.x*9.+uTime*2.) - .12); c = mix(c, mix(vec3(.30,.80,.86), vec3(1.,.80,.30), vF.z), w*vF.x*.75); al = mix(al, .85, w*vF.x); c += vF.y*vec3(1.,.86,.5)*.8; }
-      else { vec3 e = envGlass(r); c = e; al = clamp(fr*.75 + max(max(e.r,e.g),e.b)*.0 + smoothstep(1.0,1.6,e.r)*.75, 0., 1.); c = mix(c, tint, fr*.45); al = max(al, .06); c += vF.y*vec3(1.,.80,.36)*(.4+fr); al = min(1., al + vF.y*.22); }
+      if (back > .5) { c = mix(vec3(.86,.97,.96), tint, .45); c = mix(c, tint*1.15, vF.x*.55); al = mix(.62, .72, vF.x); float w = smoothstep(.02,-.02, vL.y + .02*sin(vL.x*9.+uTime*2.) - .12); c = mix(c, mix(vec3(.16,.66,.80), vec3(.10,.46,.62), vF.z), w*vF.x*.92); al = mix(al, .95, w*vF.x); c += vF.y*vec3(1.,.86,.5)*.8; }
+      else { vec3 e = envGlass(r); c = e; al = clamp(fr*.95 + max(max(e.r,e.g),e.b)*.0 + smoothstep(1.0,1.6,e.r)*.75, 0., 1.); c = mix(c, tint*vec3(.50,.78,.78), fr*.75); al = max(al, .03); c += vF.y*vec3(1.,.80,.36)*(.4+fr); al = min(1., al + vF.y*.22); }
       gl_FragColor = vec4(c*(1. - uNight*.35*(1.-vF.x)), al); }` });
   W.gF = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); g.setAttribute('iF', W.gF);
   W.gB = new THREE.InstancedMesh(g, mat(THREE.BackSide), N); W.gA = new THREE.InstancedMesh(g, mat(THREE.FrontSide), N); W.gA.instanceMatrix = W.gB.instanceMatrix; W.gB.renderOrder = 2; W.gA.renderOrder = 9; W.gA.frustumCulled = W.gB.frustumCulled = false; scene.add(W.gB, W.gA);
   /* 縄のあみ */
   const B = [], tor = (r, tube, m) => { const t = new THREE.TorusGeometry(r, tube, 6, 44); t.applyMatrix4(m); B.push(t); }; const M = new THREE.Matrix4();
-  tor(1.012, .034, M.makeRotationX(PI / 2)); for (const k of [0, 1, 2]) tor(1.012, .030, new THREE.Matrix4().makeRotationY(k * PI / 3 + .35)); const tp = new THREE.TorusGeometry(.22, .05, 6, 20); tp.rotateX(PI / 2); tp.translate(0, .98, 0); B.push(tp); const kn = new THREE.SphereGeometry(.12, 12, 8); kn.translate(0, 1.08, 0); B.push(kn); const cd = new THREE.CylinderGeometry(.04, .04, .3, 6); cd.translate(0, 1.2, 0); B.push(cd);
+  tor(1.01, .034, new THREE.Matrix4()); for (const y of [.66, -.66]) { const r = Math.sqrt(1.012 * 1.012 - y * y); tor(r, .032, new THREE.Matrix4().makeRotationX(PI / 2).setPosition(0, y, 0)); } const a0 = Math.asin(.66); for (const s of [0, PI]) for (const k of [1, 2]) { const t = new THREE.TorusGeometry(1.012, .030, 6, 16, PI - 2 * a0); t.rotateZ(a0 + s); t.rotateY(k * PI / 3); B.push(t); } const tp = new THREE.TorusGeometry(.22, .05, 6, 20); tp.rotateX(PI / 2); tp.translate(0, .98, 0); B.push(tp); const kn = new THREE.SphereGeometry(.12, 12, 8); kn.translate(0, 1.08, 0); B.push(kn); const cd = new THREE.CylinderGeometry(.04, .04, .3, 6); cd.translate(0, 1.2, 0); B.push(cd);
   W.gN = new THREE.InstancedMesh(mergeGeo(B), patchedStd({ color: '#ead6ab', roughness: .95 }, {}), N); W.gN.instanceMatrix = W.gB.instanceMatrix; W.gN.frustumCulled = false; scene.add(W.gN);
 }
 function mergeGeo(list) { const p = [], n = [], u = [], id = []; let o = 0; for (const g of list) { const P = g.attributes.position, N = g.attributes.normal, Uv = g.attributes.uv; p.push(...P.array); n.push(...N.array); u.push(...Uv.array); if (g.index) for (const i of g.index.array) id.push(i + o); else for (let i = 0; i < P.count; i++) id.push(i + o); o += P.count; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); return g; }
@@ -5092,7 +5093,7 @@ function buildBucket() {
     fragmentShader: `varying vec3 vN, vP, vL; uniform float back, uGold; ${GLASS_FN} void main(){ vec3 V = normalize(cameraPosition - vP), n = normalize(vN)*(back > .5 ? -1. : 1.); float nv = max(dot(n,V),0.), fr = pow(1.-nv, 2.2); float th = atan(vL.x, vL.z);
       if (back > .5) { gl_FragColor = vec4(mix(vec3(.80,.94,.98), vec3(.55,.80,.90), fr), .34 + fr*.3); return; }
       float hl = smoothstep(.05,.0,abs(th+.62)-.09)*smoothstep(1.93,1.75,vL.y)*smoothstep(.16,.40,vL.y); hl += .5*smoothstep(.02,.0,abs(th+.38)-.02)*smoothstep(1.93,1.75,vL.y)*smoothstep(.16,.40,vL.y); hl += .35*smoothstep(.04,.0,abs(th-.95)-.05)*smoothstep(1.93,1.75,vL.y)*smoothstep(.3,.5,vL.y);
-      gl_FragColor = vec4(mix(vec3(.72,.92,1.), vec3(1.), clamp(hl,0.,1.)), clamp(fr*.62 + hl*.62 + .04, 0., .92)); }` });
+      gl_FragColor = vec4(mix(vec3(.72,.92,1.), vec3(1.), clamp(hl,0.,1.)), clamp(fr*.62 + hl*.40 + .03, 0., .92)); }` });
   const gb = new THREE.Mesh(cg, glass(1)), gf = new THREE.Mesh(cg, glass(0)); gb.renderOrder = 1; gf.renderOrder = 10; g.add(gb, gf);
   const red = patch(new THREE.MeshPhysicalMaterial({ color: '#f2543d', roughness: .32, clearcoat: .8, clearcoatRoughness: .15, envMap: TEX.envSky, envMapIntensity: .7 }), {}), steel = patchedStd({ color: '#dfe7ee', metalness: 1, roughness: .22, envMapIntensity: 1.1 }, {});
   const rim = new THREE.Mesh(new THREE.TorusGeometry(BUCKET.r1 + .01, .072, 12, 72), red); rim.rotation.x = PI / 2; rim.position.y = BUCKET.h; const base = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.94, 0], [1.02, .05], [1.03, .20], [.975, .235], [.93, .20], [.9, .08], [0, .08]].map(a => new THREE.Vector2(...a)), 64), red);
@@ -5295,9 +5296,9 @@ function sndTick(dt, swish) {
    school  : バケツがいっぱい → 大きな鯉の群れが磁石のまわりを回る
    gold    : 金色の大きな魚（goldIn → goldWait → goldLift → goldLeap）
    after   : 池はそのまま。バケツにさわると、魚たちが池へ帰る（pour）→ play */
-const CAP = 20, VOL = [1, 1.7, 2.7], POND = [18, 11, 7], BSC = [.60, .74, 1.16];
+const CAP = 20, VOL = [1, 1.7, 2.7], POND = [18, 11, 7], BSC = [.74, .90, 1.34];
 const G = { phase: 'play', pt: 0, t: 0, round: 0, vol: 0, shownVol: 0, idle: 2.2, touched: false, auto: 0, lure: 0, caught: 0, seen: new Array(9).fill(0), hook: new Array(5).fill(null), slow: 1, strain: 0, joy: 0, jig: 0, tilt: 0, bGlow: 0, relT: 0, touchedKoi: 0, goldAmt: 0, dim: 0, rainbow: 0, lift: 0, pourI: 0, palT: 0, palA: 0, palB: 0, golds: 0 };
-const M = { p: V3(.6, 1.0, 0), v: V3(), t: V3(-1.2, -2.4, 0), ang: 0, av: 0, held: false, finger: V3(), speed: 0 };
+const M = { w: V3(), p: V3(.6, 1.0, 0), v: V3(), t: V3(-1.2, -2.4, 0), ang: 0, av: 0, held: false, finger: V3(), speed: 0 };
 const SLOTS = [{ x: -.41, y: -1.10, z: .10, a: -.10 }, { x: .41, y: -1.10, z: .10, a: .10 }, { x: -.50, y: -1.02, z: -.18, a: -.72 }, { x: .50, y: -1.02, z: -.18, a: .72 }, { x: .0, y: -1.12, z: .34, a: 0 }];
 const fish = []; let gold = null;
 const hw = () => clamp(VIEW.W / 2, 9.1, 12.4);
@@ -5341,7 +5342,7 @@ const _qx2 = new THREE.Quaternion(), _Xx = V3(1, 0, 0);
 const beat = (f, sp, dt) => { f.ph += dt * (3.2 + sp * 4.6 + f.wig * 13) / Math.pow(f.scale, .38); f.amp = damp(f.amp, .035 + Math.min(.05, sp * .022) + f.wig * .045, 5, dt); f.wig = Math.max(0, f.wig - dt * .9); f.glow = Math.max(0, f.glow - dt * .55); f.puff = damp(f.puff, f.puffT > 0 ? (f.sp.puff || 0) : 0, 7, dt); f.puffT = Math.max(0, (f.puffT || 0) - dt); };
 function swim(f, dt) {
   f.tt -= dt; const quiet = G.phase !== 'play' && G.phase !== 'after' && G.phase !== 'pour'; let tx = f.tg.x, ty = f.tg.y, tz = f.tg.z, sp = f.sp0 * (f.dash > 0 ? 3.0 : 1); f.dash = Math.max(0, (f.dash || 0) - dt);
-  if (quiet) { const s = Math.sign(f.seed - 50); if (G.phase === 'goldLift' && f.cls === 0 && gold) { const a = f.seed + G.t * .7; tx = gold.belly.x + Math.cos(a) * 1.9; ty = gold.belly.y - 1.0 - (f.seed % 3) * .45 + Math.sin(a * 1.7) * .2; tz = Math.sin(a) * 1.4; sp = 4.5; } else { tz = Math.min(tz, -4 - (f.seed % 5)); tx = clamp(tx, -9, 9) * 1.1 + s * 2.5; ty = Math.min(ty, -3 - (f.seed % 4)); } }
+  if (quiet) { const s = Math.sign(f.seed - 50); if (G.phase === 'goldLift' && f.cls === 0 && gold) { const a = f.seed + G.t * .7; tx = gold.belly.x + Math.cos(a) * 1.9; ty = gold.belly.y - 1.0 - (f.seed % 3) * .45 + Math.sin(a * 1.7) * .2; tz = Math.sin(a) * 1.4; sp = 4.5; } else { tz = -9 - (f.seed % 6); tx = clamp(tx, -9, 9) * 1.2 + s * 3.5; ty = Math.min(ty, -3 - (f.seed % 4)); sp *= 1.7; } }
   else if (f.cls < 2 && f.called !== 2 && (f.cls === 0 || f.called)) {       // 磁石が気になる
     const dx = pole.x - f.pos.x, dy = pole.y - f.pos.y, d = Math.hypot(dx, dy); if (d < 3.6 && d > 1.2 && Math.sin(f.seed + G.t * .35) > (G.idle > 5 ? -.6 : -.05)) { const a = f.seed + G.t * .5; tx = pole.x + Math.cos(a) * 1.7; ty = Math.min(-.9, pole.y + Math.sin(a * 1.3) * 1.1); tz = .4; sp *= 1.15; } }
   const L = steer(f, tx, ty, tz, sp, dt, 1.7); if (!quiet && (L < 1 || f.tt < 0)) newTarget(f);
@@ -5351,7 +5352,7 @@ function swim(f, dt) {
 }
 /* ---- くっつく ---- */
 const ringWorld = (f, o) => o.set(.5 + f.sp.ring * 1.5, f.sp.ringY || 0, 0).multiplyScalar(f.scale).applyQuaternion(f.q).add(f.pos);
-const slotWorld = (i, o) => { const s = SLOTS[i], c = Math.cos(M.ang), e = Math.sin(M.ang); return o.set(M.p.x + s.x * c - s.y * e, M.p.y + s.x * e + s.y * c, M.p.z + s.z); };
+const slotWorld = (i, o) => { const s = SLOTS[i], c = Math.cos(M.ang), e = Math.sin(M.ang); return o.set(M.w.x + s.x * c - s.y * e, M.w.y + s.x * e + s.y * c, M.w.z + s.z); };
 const hooked = () => { let n = 0; for (const h of G.hook) if (h) n++; return n; };
 function tryAttract(dt) {
   let best = null, field = 0; const canCatch = (G.phase === 'play' || G.phase === 'after') && G.relT <= 0 && M.p.y < .6 && (M.held || G.idle < 3 || (G.idle > 3.6 && G.auto < 2 && !hooked()));
@@ -5359,7 +5360,7 @@ function tryAttract(dt) {
     if (!canCatch || bd > R) { f.att = Math.max(0, f.att - dt * .5); continue; }
     field = Math.max(field, 1 - bd / R * .6); if (f.pos.z < -3.4) { f.att += dt * (f.cls === 2 ? .8 : 1.2); f.tg.set(pole.x, pole.y, 0); f.lane = 0; f.tt = 3; f.dash = .3; f.glow = Math.max(f.glow, .25); if (f.pos.z < -2.5) continue; }
     const s = bd / R; if (!best || s < best.s) best = { f, s }; }
-  M.fieldT = canCatch ? field : 0; if (!best) return; const free = G.hook.findIndex(h => !h), w = G.hook.reduce((a, h) => a + (h ? VOL[Math.min(2, h.cls)] : 0), 0); if (free < 0 || (w > 0 && w + VOL[best.f.cls] > 6.2)) { best.f.wig = Math.max(best.f.wig, .4); return; }
+  M.fieldT = canCatch ? field : 0; if (!best) return; const free = G.hook.findIndex(h => !h), w = G.hook.reduce((a, h) => a + (h ? VOL[Math.min(2, h.cls)] : 0), 0); const inb = fish.reduce((a, q) => a + (q.state === 'fly' && q.end === land ? VOL[q.cls] : 0), G.vol + w); if (free < 0 || (w > 0 && w + VOL[best.f.cls] > 6.2) || (G.phase === 'play' && inb >= CAP)) { best.f.wig = Math.max(best.f.wig, .4); return; }
   const f = best.f; f.state = 'pull'; f.slot = free; f.pt = 0; G.hook[free] = f; f.face = Math.cos(f.yaw) >= 0 ? 1 : -1; sfx('tug'); if (G.idle > 3 && !M.held) G.auto++;
 }
 function hookPose(f, dt, qOut, pOut) { const s = SLOTS[f.slot], th = f.phi + PI / 2; _qz.setFromAxisAngle(_Z, th); qOut.copy(_qz); if (f.face < 0) qOut.multiply(_qx); slotWorld(f.slot, _p); _f.set(.5 + f.sp.ring * 1.55, f.sp.ringY || 0, 0).multiplyScalar(f.scale).applyQuaternion(qOut); pOut.copy(_p).sub(_f); }
@@ -5387,7 +5388,7 @@ function toBucket(f, delay) {
   launch(f, () => tgt.set(BUCKET.x, BUCKET.y + bLevel(), BUCKET.z), 1.0 + f.cls * .08, Math.max(3.55, f.pos.y + 2), { delay, s1: sc, flips: f.cls === 2 ? 0 : 1, z: 2.4, end: land }); f.follow = hang; f.slotKeep = f.slot;
 }
 function land(f) {
-  G.hook = G.hook.map(h => h === f ? null : h); f.state = 'bucket'; f.ba = rnd(TAU); f.br = rnd(.25, .62); f.by = rnd(.35, bLevel() - .35); f.bs = (Math.random() < .5 ? -1 : 1) * rnd(.45, .8); f.lp = V3(0, bLevel() - .15, 0); f.lv = V3(rnd(-1, 1), -2.2, rnd(-1, 1)); f.byaw = rnd(TAU); f.bt = 0; G.vol += VOL[f.cls]; G.caught++; G.jig = 1; G.joy = 1.5; G.slosh = 1;
+  G.hook = G.hook.map(h => h === f ? null : h); f.state = 'bucket'; f.ba = rnd(TAU); f.br = rnd(.42, .80); f.by = .2 + 1.35 * ((G.caught * .618) % 1); f.bs = (Math.random() < .5 ? -1 : 1) * rnd(.45, .8); f.lp = V3(0, bLevel() - .15, 0); f.lv = V3(rnd(-1, 1), -2.2, rnd(-1, 1)); f.byaw = rnd(TAU); f.bt = 0; G.vol += VOL[f.cls]; G.caught++; G.jig = 1; G.joy = 1.5; G.slosh = 1;
   const y = BUCKET.y + bLevel(); for (let i = 0; i < 16; i++) fx({ kind: K_DROP, x: BUCKET.x + rnd(-.5, .5), y, z: BUCKET.z + rnd(-.3, .6), vx: rnd(-1.6, 1.6), vy: rnd(1.6, 3.6), vz: rnd(0, 1), g: 8, life: .8, size: rnd(.05, .12), col: [.76, .95, 1], fo: .8 }); sfx('plop', G.caught % 10); if (Math.random() < .5) sfx('otter');
   const z = ZUKAN.find(z => z.kind === f.kind), first = !G.seen[f.kind]; G.seen[f.kind]++; z.count++;
   for (let i = 0; i < (first ? 14 : 5); i++) homing(BUCKET.x, y, BUCKET.z, 2 + rnd(-1.5, 1.5), 3.6 + rnd(-.4, .4), () => z.pos, { life: .75 + i * .04, size: first ? .42 - i * .02 : .22, kind: i % 2 ? K_STAR : K_GLOW, end: i ? null : () => { z.glow = first ? 1.6 : .7; z.av += first ? 4 : 1.5; if (first) { z.found = 1; z.spin = 1; sfx('found', f.kind); sparkle(z.pos.x, z.pos.y, z.pos.z, 16, C_WARM, 2.4, .4); ringFx(z.pos.x, z.pos.y, z.pos.z, 1.6); } else sfx('chime', f.kind); } });
@@ -5398,7 +5399,7 @@ function land(f) {
 function inBucket(f, dt) {
   f.bt += dt; const lv = bLevel(), R = buckR(f.lp.y) - .12 - f.scale * .16, spd = f.bs * (1 + G.jig * 2.4); f.ba += spd * dt * (.8 + .3 * Math.sin(f.seed + G.t * .5)); if (Math.sin(f.seed * 3 + G.t * .22) > .995) f.bs *= -1;
   const rr = Math.min(R, f.br * (1 + .25 * Math.sin(G.t * .6 + f.seed))), tx = Math.cos(f.ba) * rr, tz = Math.sin(f.ba) * rr, top = lv - .10 - f.scale * .22, ty = clamp(f.by / 1.6 * lv + .10 * Math.sin(G.t * .9 + f.seed) + G.jig * .4 * Math.abs(Math.sin(G.t * 8 + f.seed)), .22 + f.scale * .20, top);
-  f.lv.x += (tx - f.lp.x) * 9 * dt; f.lv.y += (ty - f.lp.y) * 8 * dt; f.lv.z += (tz - f.lp.z) * 9 * dt; f.lv.multiplyScalar(Math.exp(-4.2 * dt)); for (const o of fish) if (o !== f && o.state === 'bucket') { const dx = f.lp.x - o.lp.x, dy = (f.lp.y - o.lp.y) * 1.5, dz = f.lp.z - o.lp.z, q = dx * dx + dy * dy + dz * dz, r = (f.scale + o.scale) * .30; if (q < r * r && q > 1e-5) { const e = (r - Math.sqrt(q)) * 5 * dt / Math.sqrt(q); f.lv.x += dx * e; f.lv.y += dy * e * .7; f.lv.z += dz * e; } }
+  f.lv.x += (tx - f.lp.x) * 9 * dt; f.lv.y += (ty - f.lp.y) * 8 * dt; f.lv.z += (tz - f.lp.z) * 9 * dt; f.lv.multiplyScalar(Math.exp(-4.2 * dt)); for (const o of fish) if (o !== f && o.state === 'bucket') { const dx = f.lp.x - o.lp.x, dy = (f.lp.y - o.lp.y) * 1.5, dz = f.lp.z - o.lp.z, q = dx * dx + dy * dy + dz * dz, r = (f.scale + o.scale) * .36; if (q < r * r && q > 1e-5) { const e = (r - Math.sqrt(q)) * 14 * dt / Math.sqrt(q); f.lv.x += dx * e; f.lv.y += dy * e * .7; f.lv.z += dz * e; } }
   f.lp.addScaledVector(f.lv, dt); const l = Math.hypot(f.lp.x, f.lp.z); if (l > R) { f.lp.x *= R / l; f.lp.z *= R / l; } f.lp.y = clamp(f.lp.y, .18 + f.scale * .16, Math.max(.3, top)); const dir = Math.sign(spd), ty2 = Math.atan2(-(Math.cos(f.ba) * dir), -Math.sin(f.ba) * dir); f.byaw += angDiff(f.byaw, ty2) * (1 - Math.exp(-5 * dt)); _qy.setFromAxisAngle(_Y, f.byaw); _qz.setFromAxisAngle(_Z, clamp(f.lv.y * .5, -.5, .5) + (G.jig > .2 ? Math.sin(G.t * 9 + f.seed) * .3 * G.jig : 0)); _qt.copy(_qy).multiply(_qz); if (G.tilt) _qt.premultiply(W.bucket.quaternion); f.q.slerp(_qt, 1 - Math.exp(-10 * dt)); bWorld(f.lp, f.pos); f.bend = damp(f.bend, dir * .38, 4, dt); f.wig = Math.max(f.wig, G.jig * .6); beat(f, .7, dt);
 }
 function freeOne(f, delay = 0) {                       // バケツから池へ、ぴょん
@@ -5417,29 +5418,29 @@ const cen = V3(0, -4.6, 0);
 function schoolSwim(f, dt) {
   const i = f.idx, n = 14; let tx, ty, tz, sp = 5.2, turn = 2.6; const ph = G.phase;
   if (ph === 'school' || (ph === 'after' && G.pt < 9)) { const w = ph === 'after' ? .42 : .62, a = i / n * TAU - G.t * w; tx = cen.x + Math.cos(a) * 6.6; tz = -1.6 + Math.sin(a) * 4.4; ty = cen.y + Math.sin(a * 2 + i) * .9 + Math.sin(a) * -1.1 + ((i % 3) - 1) * .7; const wait = G.pt - i * .32; if (ph === 'school' && wait < 0) { tx = f.pos.x + 2; ty = f.pos.y; tz = f.pos.z; sp = .6; } }
-  else if (ph === 'goldIn' || ph === 'goldWait') { const s = i % 2 ? 1 : -1, k = i >> 1; tx = s * (6.4 + (k % 3) * 1.2); tz = 1.2 - k * 2.6; ty = -2.4 - (k * 1.7 % 5.4) + Math.sin(G.t + i) * .25; sp = 4; }
+  else if (ph === 'goldIn' || ph === 'goldWait') { const s = i % 2 ? 1 : -1, k = i >> 1; tx = s * (7.2 + (k % 3) * 1.5); tz = .4 - k * 2.4; ty = -2.6 - (k * 1.9 % 5.0) + Math.sin(G.t + i) * .25; sp = 4; }
   else if (ph === 'goldLift' && gold) { const a = (i - 6.5) / 14 * 5.0; tx = gold.belly.x + a * 1.25; ty = gold.belly.y - 1.7 - Math.abs(a) * .5 + Math.sin(G.t * 5 + i * 1.3) * .28; tz = (i % 3 - 1) * 1.7; sp = 6; turn = 3.4; }
   else if (ph === 'goldLeap') { const a = i / n * TAU + G.t * .9; tx = Math.cos(a) * 6; ty = -5.4 + Math.sin(a * 2) * .8; tz = -1 + Math.sin(a) * 4; }
   else { f.leave = 1; tx = (i % 2 ? 1 : -1) * 26; ty = -5.5; tz = -13; sp = 3.4; }
   steer(f, tx, ty, tz, sp, dt, turn); f.pos.y = clamp(f.pos.y, floorH(f.pos.x, f.pos.z) + 1.0, -1.1); if (ph === 'goldLift' && f.pos.distanceTo(gold ? gold.belly : f.pos) < 4.5) { f.vel.x += (gold.belly.x - f.pos.x) * dt * .3; f.wig = Math.max(f.wig, .4); }
   orient(f, dt, 4); beat(f, f.vel.length() * .5, dt);
-  if (ph === 'school' || ph === 'goldIn' || ph === 'after') { const d = Math.hypot(scrX(f.pos) - pole.x, scrY(f.pos) - pole.y); if (d < 1.5 && !f.kissed && f.pos.z > -4) { f.kissed = 1; f.glow = 1.6; f.wig = 1; f.spin = 1; G.touchedKoi++; sfx('chime', G.touchedKoi + 2); sparkle(f.pos.x, f.pos.y, f.pos.z + .5, 18, C_GOLD, 3, .5); ringFx(f.pos.x, f.pos.y, f.pos.z + .5, 2.2, C_GOLD); } }
+  if (ph === 'school' || ph === 'goldIn' || ph === 'after') { const d = Math.hypot(scrX(f.pos) - pole.x, scrY(f.pos) - pole.y); if (d < 1.5 && !f.kissed && f.pos.z > -4) { f.kissed = 1; f.glow = 1.0; f.wig = 1; f.spin = 1; G.touchedKoi++; sfx('chime', G.touchedKoi + 2); sparkle(f.pos.x, f.pos.y, f.pos.z + .5, 18, C_GOLD, 3, .5); ringFx(f.pos.x, f.pos.y, f.pos.z + .5, 2.2, C_GOLD); } }
   if (f.kissed) { f.glow = Math.max(f.glow, .28 + .1 * Math.sin(G.t * 3 + i)); if (Math.random() < dt * 5) fx({ kind: K_STAR, x: f.pos.x + rnd(-1, 1), y: f.pos.y + rnd(-.3, .3), z: f.pos.z + .4, life: 1.1, size: rnd(.14, .34), col: C_GOLD, vy: -.2 }); } if (f.leave && Math.abs(f.pos.x) > hw() * 1.5 + 5) f.dead = 1;
 }
 function startGold() { setPhase('goldIn'); SND.mood = 'gold'; sfx('goldCome'); gold = mkFish(KIND_GOLD, { state: 'gold', gold: 1, scale: 6.1, ind: 1, tint: [1, 1, 1] }); gold.belly = V3(); gold.pos.set(-11, -7.4, -34); gold.vel.set(4, 0, 2); gold.yaw = 0; const p = [[-11, -7.4, -34], [-1, -6.2, -22], [7.5, -5.4, -12], [9.4, -4.8, -4.5], [6.2, -4.7, .2]].map(a => V3(...a)); gold.path = new THREE.CatmullRomCurve3(p); gold.face = -1; }
 function goldTrail(dt, n = 16) { if (Math.random() < dt * n) { const s = gold.scale; fx({ kind: Math.random() < .5 ? K_STAR : K_SCALE, x: gold.pos.x + rnd(-.45, .45) * s, y: gold.pos.y + rnd(-.16, .16) * s, z: gold.pos.z + rnd(-.3, .8), vx: rnd(-.3, .3), vy: rnd(-.7, -.1), life: rnd(1.2, 2.4), size: rnd(.12, .3), col: C_GOLD, spin: rnd(-4, 4) }); } }
 function goldUpdate(f, dt) {
   const ph = G.phase; f.wig = 0;
-  if (ph === 'goldIn') { const u = sat(G.pt / 6.6), e = u * u * (3 - 2 * u) * .55 + u * .45; f.path.getPoint(e, _p); f.vel.copy(_p).sub(f.pos).divideScalar(Math.max(dt, 1e-3)); f.pos.copy(_p); if (u > .86) f.vel.x = -Math.abs(f.vel.x) - 1; orient(f, dt, 2.6); beat(f, 2.2, dt); f.glow = .30; goldTrail(dt); if (u >= 1) { setPhase('goldWait'); f.vel.set(-1, 0, 0); } }
-  else if (ph === 'goldWait') { const s = pole.x < f.pos.x ? -1 : 1, L = f.scale * .56; const ex = clamp(pole.x - s * (L + 1.5), -hw() + 1, hw() - 1), ey = clamp(pole.y, -7, -2.2); steer(f, ex, ey, .3, 2.0, dt, 1.4); const lk = f.vel.clone(); f.vel.set(s * (Math.abs(f.vel.x) + .8), f.vel.y * .5, 0); orient(f, dt, 2.2); f.vel.copy(lk); beat(f, 1.1, dt); f.glow = .28 + .12 * Math.sin(G.t * 4); goldTrail(dt); ringWorld(f, _f); const d = Math.hypot(_f.x - pole.x, _f.y - pole.y); M.fieldT = Math.max(M.fieldT || 0, 1 - sat((d - 1) / 4)); f.face = Math.cos(f.yaw) >= 0 ? 1 : -1;
+  if (ph === 'goldIn') { const u = sat(G.pt / 6.6), e = u * u * (3 - 2 * u) * .55 + u * .45; f.path.getPoint(e, _p); f.vel.copy(_p).sub(f.pos).divideScalar(Math.max(dt, 1e-3)); f.pos.copy(_p); if (u > .86) f.vel.x = -Math.abs(f.vel.x) - 1; orient(f, dt, 2.6); beat(f, 2.2, dt); f.glow = .16; goldTrail(dt); if (u >= 1) { setPhase('goldWait'); f.vel.set(-1, 0, 0); } }
+  else if (ph === 'goldWait') { const s = pole.x < f.pos.x ? -1 : 1, L = f.scale * .56; const ex = clamp(pole.x - s * (L + 1.5), -hw() + 1, hw() - 1), ey = clamp(pole.y, -7, -2.2); steer(f, ex, ey, .3, 2.0, dt, 1.4); const lk = f.vel.clone(); f.vel.set(s * (Math.abs(f.vel.x) + .8), f.vel.y * .5, 0); orient(f, dt, 2.2); f.vel.copy(lk); beat(f, 1.1, dt); f.glow = .16 + .10 * Math.sin(G.t * 4); goldTrail(dt); ringWorld(f, _f); const d = Math.hypot(_f.x - pole.x, _f.y - pole.y); M.fieldT = Math.max(M.fieldT || 0, 1 - sat((d - 1) / 4)); f.face = Math.cos(f.yaw) >= 0 ? 1 : -1;
     if ((G.pt > .5 && d < 1.9) || G.pt > 6.5) { G.hook = [null, null, null, null, f]; f.slot = 4; f.phi = angDiff(PI / 2, Math.atan2(Math.sin(f.pitch), Math.cos(f.yaw) >= 0 ? 1 : -1)); f.om = 0; f.qb = 0; f.q0 = f.q.clone(); f.p0 = f.pos.clone(); setPhase('goldLift'); G.slowT = .9; W.magGlow.value = 3; sfx('goldClink'); slotWorld(4, _p); sparkle(_p.x, _p.y, _p.z, 40, C_GOLD, 5, .6); ringFx(_p.x, _p.y, _p.z, 3.4, C_GOLD, 1.0); ringFx(_p.x, _p.y, _p.z, 6, C_GOLD, 1.5, .5); G.joy = 2; f.y0 = M.p.y; } }
-  else if (ph === 'goldLift') { f.qb = Math.min(1, f.qb + dt * 1.4); const lift = sat((M.p.y + 5) / 6), aim = f.face * lerp(-1.02, -.62, lift) - M.v.x * .05 + Math.sin(G.t * 2.4) * .05; f.om += (angDiff(f.phi, aim) * 9 - f.om * 4) * dt; f.phi += f.om * dt; hookPose(f, dt, _qt, f.pos); f.q.copy(f.q0).slerp(_qt, smooth(0, 1, f.qb)); f.pos.lerpVectors(f.p0, f.pos, smooth(0, 1, f.qb)); beat(f, 1.6 + Math.sin(G.t * 1.6) * .6, dt); f.bend = damp(f.bend, .12 * Math.sin(G.t * 2), 3, dt); f.glow = .35; goldTrail(dt, 24); if (Math.random() < dt * 9) bubbles(f.pos.x + rnd(-2, 2), f.pos.y - .6, .5, 1, .12); if (M.p.y > .80) goldLeap(f); }
+  else if (ph === 'goldLift') { f.qb = Math.min(1, f.qb + dt * 1.4); const lift = sat((M.p.y + 5) / 6), aim = f.face * lerp(-1.02, -.62, lift) - M.v.x * .05 + Math.sin(G.t * 2.4) * .05; f.om += (angDiff(f.phi, aim) * 9 - f.om * 4) * dt; f.phi += f.om * dt; hookPose(f, dt, _qt, f.pos); f.q.copy(f.q0).slerp(_qt, smooth(0, 1, f.qb)); f.pos.lerpVectors(f.p0, f.pos, smooth(0, 1, f.qb)); beat(f, 1.6 + Math.sin(G.t * 1.6) * .6, dt); f.bend = damp(f.bend, .12 * Math.sin(G.t * 2), 3, dt); f.glow = .16; goldTrail(dt, 24); if (Math.random() < dt * 9) bubbles(f.pos.x + rnd(-2, 2), f.pos.y - .6, .5, 1, .12); if (M.p.y > .80) goldLeap(f); }
   else if (ph === 'goldLeap') leap(f, dt);
   else { /* 池の仲間として、奥をゆったり泳ぐ */ const a = G.t * .17 + f.seed; steer(f, Math.sin(a) * 9, -5.4 + Math.sin(a * 2.3) * 1.2, -5.6 + Math.cos(a) * 2.6, 1.7, dt, 1.2); orient(f, dt, 2); beat(f, 1.3, dt); f.glow = Math.max(.12, f.glow); goldTrail(dt, 5); f.scale = damp(f.scale, 4.4, .5, dt); }
   f.belly.copy(f.pos); }
-function goldLeap(f) { setPhase('goldLeap'); G.hook.fill(null); f.lt = 0; f.a = f.pos.clone(); f.dir = f.pos.x > 0 ? -1 : 1; f.q0 = f.q.clone(); G.joy = 7; bigSplash(M.p.x, 1, 3); sfx('splash', 2.6); sfx('fanfare'); const z = ZUKAN.find(z => z.kind === KIND_GOLD); z.found = 1; z.count++; z.glow = 2.5; z.spin = 1; z.av += 5; G.seen[8]++; G.golds++; splashAt(M.p.x, 11, 1.6); G.leapFx = 0; G.splash2 = 0; }
+function goldLeap(f) { setPhase('goldLeap'); G.hook.fill(null); M.t.set(-1, -2.4, 0); f.lt = 0; f.a = f.pos.clone(); f.dir = f.pos.x > 0 ? -1 : 1; f.q0 = f.q.clone(); G.joy = 7; bigSplash(M.p.x, 1, 3); sfx('splash', 2.6); sfx('fanfare'); const z = ZUKAN.find(z => z.kind === KIND_GOLD); z.found = 1; z.count++; z.glow = 2.5; z.spin = 1; z.av += 5; G.seen[8]++; G.golds++; splashAt(M.p.x, 11, 1.6); G.leapFx = 0; G.splash2 = 0; }
 function leap(f, dt) {
-  f.lt += dt; const D = 3.1, u = sat(f.lt / D), x0 = f.a.x, x1 = clamp(x0 + f.dir * 11, -7.4, 7.4), k = 1 - u, ax = lerp(x0, x1, .48), cy = 2 * 6.0 - (f.a.y - 4.2) / 2; const X = v => (1 - v) * (1 - v) * x0 + 2 * v * (1 - v) * ax + v * v * x1, Yy = v => (1 - v) * (1 - v) * f.a.y + 2 * v * (1 - v) * cy + v * v * -4.2; f.pos.set(X(u), Yy(u), Math.sin(u * PI) * 3.2); const vx = X(Math.min(1, u + .01)) - X(u - .01), vy = Yy(Math.min(1, u + .01)) - Yy(u - .01), th = Math.atan2(vy, vx); _qz.setFromAxisAngle(_Z, th); _qt.copy(_qz); if (f.dir < 0) _qt.multiply(_qx); f.q.slerp(_qt, 1 - Math.exp(-7 * dt)); f.bend = damp(f.bend, .55 * Math.sin(u * 9), 5, dt); beat(f, 1.6, dt); f.glow = .55;
+  f.lt += dt; const D = 3.1, u = sat(f.lt / D), x0 = f.a.x, x1 = clamp(x0 + f.dir * 11, -7.4, 7.4), k = 1 - u, ax = lerp(x0, x1, .48), cy = 2 * 6.0 - (f.a.y - 4.2) / 2; const X = v => (1 - v) * (1 - v) * x0 + 2 * v * (1 - v) * ax + v * v * x1, Yy = v => (1 - v) * (1 - v) * f.a.y + 2 * v * (1 - v) * cy + v * v * -4.2; f.pos.set(X(u), Yy(u), Math.sin(u * PI) * 3.2); const vx = X(Math.min(1, u + .01)) - X(u - .01), vy = Yy(Math.min(1, u + .01)) - Yy(u - .01), th = Math.atan2(vy, vx); _qz.setFromAxisAngle(_Z, th); _qt.copy(_qz); if (f.dir < 0) _qt.multiply(_qx); f.q.slerp(_qt, 1 - Math.exp(-7 * dt)); f.bend = damp(f.bend, .55 * Math.sin(u * 9), 5, dt); beat(f, 1.6, dt); f.glow = .10;
   G.slow = u > .3 && u < .66 ? .55 : 1; if (f.pos.y > .5) { for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) fx({ kind: K_SCALE, x: f.pos.x + rnd(-2.4, 2.4), y: f.pos.y + rnd(-.8, .8), z: f.pos.z + rnd(-1, 1), vx: rnd(-1.6, 1.6), vy: rnd(-.5, 2.2), g: 1.5, drag: 1.1, life: rnd(2.6, 5), size: rnd(.12, .27), col: C_GOLD, spin: rnd(-7, 7), fo: .85 }); if (Math.random() < dt * 40) fx({ kind: K_DROP, x: f.pos.x + rnd(-2.5, 2.5), y: f.pos.y - .5, z: f.pos.z, vx: rnd(-.5, .5), vy: rnd(-.5, .5), g: 7, life: 2.4, size: rnd(.07, .17), col: [.8, .96, 1], sink: 1 }); }
   if (!G.splash2 && u > .5 && f.pos.y < .6) { G.splash2 = 1; bigSplash(f.pos.x, 2, 3); splashAt(f.pos.x, 10, 1.7); sfx('splash', 2.8); sfx('gliss', 1); } if (u >= 1 && G.phase === 'goldLeap' && f.lt > D) { f.vel.set(f.dir * 3, -2, -1.5); f.yaw = f.dir > 0 ? 0 : PI; G.slow = 1; setPhase('after'); SND.mood = 'calm'; G.kdone = 0; G.invite = 0; f.state = 'gold'; for (const s of school) s.hop = 1.0 + s.idx * .34; }
 }
@@ -5465,6 +5466,8 @@ function update(dt) {
   else { const ax = (M.t.x - M.p.x) * w0 * w0 - M.v.x * 2 * w0 * .92, ay = (ty - M.p.y) * w0 * w0 - M.v.y * 2 * w0 * .92; M.v.x += ax * dt; M.v.y += ay * dt; const s = Math.hypot(M.v.x, M.v.y); if (s > sp) { M.v.x *= sp / s; M.v.y *= sp / s; } }
   const py = M.p.y; M.p.x += M.v.x * dt; M.p.y += M.v.y * dt; if (!M.held && !nh) { M.p.x += Math.sin(G.t * 1.1) * .0035; M.p.y += Math.sin(G.t * 1.7) * .003; } M.speed = Math.hypot(M.v.x, M.v.y);
   M.av += (-M.ang * 42 - M.av * 5.5 + clamp(-M.v.x * 5.2, -20, 20)) * dt; M.ang = clamp(M.ang + M.av * dt, -.75, .75); pole.set(M.p.x + 1.08 * Math.sin(M.ang), M.p.y - 1.08 * Math.cos(M.ang), 0);
+  /* 桟橋のそばでは手前へ出て、板の前を通る（画面上の位置は指のまま） */
+  { const z = 2.9 * smooth(.9, 2.2, M.p.x) * smooth(-2.6, -1.2, M.p.y), k = 1 / persp(z); M.w.set(VIEW.camX + (M.p.x - VIEW.camX) * k, VIEW.camY + (M.p.y - VIEW.camY) * k, z); }
   { const wy = -.55; if ((py + wy) * (M.p.y + wy) < 0 && M.speed > .8) { splashAt(M.p.x, clamp(M.speed * .5, .8, 4), .35); sfx('splash', .25); for (let i = 0; i < 6; i++) fx({ kind: K_DROP, x: M.p.x + rnd(-.3, .3), y: .05, z: .3, vx: rnd(-1.2, 1.2), vy: rnd(1.4, 3), g: 7.5, life: 1, size: rnd(.05, .10), col: [.76, .95, 1], sink: 1 }); } if (Math.abs(M.p.y) < 1.2) splashAt(M.p.x, clamp(M.v.x * .02, -.1, .1), .3); if (M.p.y < -.6 && Math.random() < dt * M.speed * 1.1) bubbles(pole.x, pole.y + .4, .1, 1, .07, .2); if (M.p.y < FLOOR + 1.95 && M.speed > 1.5 && Math.random() < dt * 20) fx({ kind: K_FOAM, x: pole.x + rnd(-.4, .4), y: floorH(pole.x, 0) + .1, z: .4, vx: rnd(-.5, .5), vy: rnd(.2, .6), drag: 1, life: 1.6, size: .6, grow: 1.4, col: [.90, .80, .58], a: .28 }); }
   /* 水から上げたら、つれた魚はバケツへ */
   if (nh && ph !== 'goldLift' && M.p.y > .72) { let i = 0; for (const f of G.hook) if (f && f.state === 'hook') toBucket(f, .06 + i++ * .16); if (i) { G.relT = .5; sfx('splash', .5); } }
@@ -5508,10 +5511,10 @@ function tapZone(z) {
 }
 /* ============================================================ 描画と起動 */
 const PAL = [
-  { st: '#58aef0', sh: '#d9f2fb', su: '#fff0cf', wt: '#6fe8dc', wm: '#1fa9ba', wb: '#0d5a84', tr: '#ffffff', L: 2.6, H: 1.15, lc: '#fff0d2', hc: '#d6f1ff', n: 0 },
-  { st: '#8a86d8', sh: '#ffc896', su: '#ffbf78', wt: '#a8e6cf', wm: '#2f93ac', wb: '#26407f', tr: '#ffc4a0', L: 2.4, H: 1.0, lc: '#ffc48a', hc: '#ffd9d0', n: .12 },
+  { st: '#58aef0', sh: '#d9f2fb', su: '#fff0cf', wt: '#6fe8dc', wm: '#1fa9ba', wb: '#0d5a84', tr: '#ffffff', L: 2.25, H: .98, lc: '#fff0d2', hc: '#d6f1ff', n: 0 },
+  { st: '#8a86d8', sh: '#ffc896', su: '#ffbf78', wt: '#a8e6cf', wm: '#2f93ac', wb: '#26407f', tr: '#ffc4a0', L: 2.1, H: .90, lc: '#ffc48a', hc: '#ffd9d0', n: .12 },
   { st: '#182a66', sh: '#5f7fc4', su: '#cfe2ff', wt: '#52b8d0', wm: '#1c639e', wb: '#122c66', tr: '#5c78b4', L: 1.5, H: .85, lc: '#bcd2ff', hc: '#90b4f2', n: 1 }];
-const PGOLD = { st: '#ff9f5a', sh: '#ffeaa6', su: '#ffd98a', wt: '#ffeb9c', wm: '#5fc3a0', wb: '#136f78', tr: '#ffdf9a', L: 3.0, H: 1.15, lc: '#ffdf9a', hc: '#fff0c8', n: 0 };
+const PGOLD = { st: '#2f6fd0', sh: '#ffdf9e', su: '#ffcf72', wt: '#ffe9a0', wm: '#2faeb0', wb: '#0c4f78', tr: '#ffe6b4', L: 2.3, H: .92, lc: '#ffdca0', hc: '#e8ecff', n: 0 };
 for (const p of [...PAL, PGOLD]) for (const k of ['st', 'sh', 'su', 'wt', 'wm', 'wb', 'tr', 'lc', 'hc']) p[k] = col(p[k]);
 const _c1 = new THREE.Color();
 function applyPalette() {
@@ -5526,13 +5529,13 @@ function syncView(dt) {
   for (const f of L) { if (f.scale < .05) continue; fishDraw(f.kind, f.pos, f.q, f.scale, f.ph, f.amp, f.bend, f.wig * .6, f.tint, f.glow, f.puff); if (ns < 96 && f.pos.y < 0 && f.state !== 'bucket') { const fy = floorH(f.pos.x, f.pos.z), h = f.pos.y - fy; const s = f.scale * (1 + h * .10); _pe.set(0, f.yaw, 0); _pq.setFromEuler(_pe); _s3.set(s * 1.15, 1, s * .55); _pp.set(f.pos.x + h * .25, fy + .03, f.pos.z - h * .1); _dm.compose(_pp, _pq, _s3); W.sh.setMatrixAt(ns, _dm); sa[ns++] = .55 * Math.exp(-h * .30); } }
   /* 浮き玉と、中の魚 */
   for (let i = 0; i < 9; i++) { const z = ZUKAN[i], cr = Math.cos(z.ang * .5), r = z.r; _pe.set(0, 0, z.ang * .55); _pq.setFromEuler(_pe); const px = z.rope.x + Math.sin(z.ang * .55) * (r + .13), py = z.rope.y - cr * (r + .13); z.pos.set(px, py, z.rope.z); _s3.setScalar(r * (1 + z.glow * .07)); _dm.compose(z.pos, _pq, _s3); W.gB.setMatrixAt(i, _dm); const a = W.gF.array; a[i * 4] = damp(a[i * 4], z.found, 5, dt); a[i * 4 + 1] = Math.min(1.2, z.glow); a[i * 4 + 2] = z.kind === KIND_GOLD ? 1 : 0;
-    const sp = KINDS[z.kind].sp, sc = r * 1.62 / sp.fit; z.ph += dt * (z.found ? 4.5 : .0); _pe.set(0, PI + (z.found ? Math.sin(G.t * .7 + i) * .42 + smooth(0, 1, z.spin) * TAU : 0) , z.ang * .4 + (z.found ? Math.sin(G.t * 1.3 + i) * .06 : 0)); _pq.setFromEuler(_pe); _pp.copy(z.pos); _pp.x -= sp.cx * sc * 1; _pp.y += (z.found ? Math.sin(G.t * 1.1 + i * 2) * .025 : 0) - sp.cy * sc; fishDraw(z.kind, _pp, _pq, sc, z.ph, z.found ? .055 : .0, 0, 0, WT, z.found ? z.glow * .5 : -1 + a[i * 4]); }
+    const sp = KINDS[z.kind].sp, sc = r * 1.80 / sp.fit; z.ph += dt * (z.found ? 4.5 : .0); _pe.set(0, PI + (z.found ? Math.sin(G.t * .7 + i) * .42 + smooth(0, 1, z.spin) * TAU : 0) , z.ang * .4 + (z.found ? Math.sin(G.t * 1.3 + i) * .06 : 0)); _pq.setFromEuler(_pe); _pp.copy(z.pos); _pp.x -= sp.cx * sc * 1; _pp.y += (z.found ? Math.sin(G.t * 1.1 + i * 2) * .025 : 0) - sp.cy * sc; fishDraw(z.kind, _pp, _pq, sc, z.ph, z.found ? .055 : .0, 0, 0, WT, z.found ? z.glow * .5 : -1 + a[i * 4]); }
   W.gB.instanceMatrix.needsUpdate = true; W.gF.needsUpdate = true; fishEnd(); W.sh.count = ns; W.sh.instanceMatrix.needsUpdate = true; W.shA.needsUpdate = true;
   /* 磁石・さお・糸 */
-  W.magnet.position.copy(M.p); W.magnet.rotation.z = M.ang; W.fieldMesh.visible = W.field.value > .01;
+  W.magnet.position.copy(M.w); W.magnet.rotation.z = M.ang; W.fieldMesh.visible = W.field.value > .01;
   const flyer = fish.find(f => f.state === 'fly' && f.ft > 0); const lk = gold && G.phase !== 'play' && G.phase !== 'after' && G.phase !== 'pour' ? gold.pos : flyer ? flyer.pos : M.p; updateOtter(dt, lk, G.joy > 0 ? 1 : 0, G.strain);
   const tip = _tipV, tx = clamp(M.p.x * .66 - .4, -5.4, 1.4), st = G.strain; tip.set(damp(tip.x || tx, tx, 7, dt), 2.28 - st * .75 + Math.sin(G.t * 1.2) * .02 + G.lift * .0, .9); const hx = HAND.x, hy = HAND.y, hz = HAND.z, dx = tip.x - hx, dy = tip.y - hy, dl = Math.hypot(dx, dy), bow = .55 + st * .9; const a0x = hx - dx / dl * .75, a0y = hy - .32; const rodP = (v, o) => { const k = 1 - v; return o.set(k * k * a0x + 2 * k * v * lerp(hx, tip.x, .5) + v * v * tip.x, k * k * a0y + 2 * k * v * (lerp(hy, tip.y, .5) + bow) + v * v * tip.y, k * k * (hz + .05) + 2 * k * v * lerp(hz, tip.z, .5) + v * v * tip.z); };
-  W.rod.set(rodP, v => lerp(.082, .024, Math.pow(v, .8))); const ax = M.p.x - Math.sin(M.ang) * .10, ay = M.p.y + .13; const slack = clamp((1 - st) * .35 + M.speed * .02, .05, .7); W.str.set((v, o) => { const k = 1 - v; return o.set(k * k * tip.x + 2 * k * v * (lerp(tip.x, ax, .5) - M.v.x * .10 + (tip.x - ax) * .18) + v * v * ax, k * k * tip.y + 2 * k * v * (lerp(tip.y, ay, .5) - slack) + v * v * ay, k * k * tip.z + 2 * k * v * .3 + v * v * M.p.z); }, () => .021);
+  W.rod.set(rodP, v => lerp(.082, .024, Math.pow(v, .8))); const ax = M.w.x - Math.sin(M.ang) * .10, ay = M.w.y + .13; const slack = clamp((1 - st) * .35 + M.speed * .02, .05, .7); W.str.set((v, o) => { const k = 1 - v; return o.set(k * k * tip.x + 2 * k * v * (lerp(tip.x, ax, .5) - M.v.x * .10 + (tip.x - ax) * .18) + v * v * ax, k * k * tip.y + 2 * k * v * (lerp(tip.y, ay, .5) - slack) + v * v * ay, k * k * tip.z + 2 * k * v * .3 + v * v * M.w.z); }, () => .021);
   for (let i = 0; i < W.pads.length; i++) { const p = W.pads[i]; p.position.y = .05 + waveAt(p.position.x, p.position.z, U.uTime.value) * .8; p.rotation.z = Math.sin(U.uTime.value * .8 + i) * .035; }
 }
 /* ---- 仕上げ：にじむ光と色 ---- */
@@ -5544,7 +5547,7 @@ function buildPost() {
   POST.down = sm(`varying vec2 v; uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c = min(texture2D(t, v+o*px).rgb, vec3(8.)); if (first > .5) { float l = max(c.r,max(c.g,c.b)); c *= smoothstep(.85, 1.9, l); } return c; } void main(){ gl_FragColor = vec4((s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.19 + s(vec2(0.))*.24, 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   POST.up = sm(`varying vec2 v; uniform sampler2D t, b; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i=0;i<8;i++){ float a = float(i)*.7854; c += texture2D(t, v+vec2(cos(a),sin(a))*px*1.5).rgb; } gl_FragColor = vec4(c*.125*.85 + texture2D(b, v).rgb, 1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() } });
   POST.fin = sm(`varying vec2 v; uniform sampler2D t, b; uniform float uTime, uGold, uNight, wl; vec3 neutral(vec3 c){ float s = .8 - .04, d = .15; float x = min(c.r,min(c.g,c.b)); float o = x < .08 ? x - 6.25*x*x : .04; c -= o; float p = max(c.r,max(c.g,c.b)); if (p < s) return c; float e = 1. - s; float np = 1. - e*e/(p + e - s); c *= np/p; float g = 1. - 1./(d*(p-np)+1.); return mix(c, vec3(np), g); }
-    void main(){ vec2 u = v; float uw = smoothstep(wl+.005, wl-.05, v.y); u.x += sin(v.y*26. + uTime*1.1)*.00045*uw; u.y += sin(v.x*21. + uTime*.9)*.0005*uw; vec3 c = texture2D(t, u).rgb + texture2D(b, u).rgb*.42; c *= 1.04; c = neutral(c); vec2 q = (v-.5)*vec2(1.05,.95); c *= 1. - dot(q,q)*.34; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, 1.07); c = mix(12.92*c, 1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055, step(vec3(.0031308),c)); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453); gl_FragColor = vec4(c + (n-.5)/255., 1.); }`, { t: { value: null }, b: { value: null }, uTime: U.uTime, uGold: U.uGold, uNight: U.uNight, wl: { value: .7 } });
+    void main(){ vec2 u = v; float uw = smoothstep(wl+.005, wl-.05, v.y); u.x += sin(v.y*26. + uTime*1.1)*.00045*uw; u.y += sin(v.x*21. + uTime*.9)*.0005*uw; vec3 c = texture2D(t, u).rgb + texture2D(b, u).rgb*.42; c *= 1.04; c = neutral(c); vec2 q = (v-.5)*vec2(1.05,.95); c *= 1. - dot(q,q)*.34; float l = dot(c, vec3(.2126,.7152,.0722)); c = max(mix(vec3(l), c, 1.14), 0.); c = mix(12.92*c, 1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055, step(vec3(.0031308),c)); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453); gl_FragColor = vec4(c + (n-.5)/255., 1.); }`, { t: { value: null }, b: { value: null }, uTime: U.uTime, uGold: U.uGold, uNight: U.uNight, wl: { value: .7 } });
   POST.rts = [];
 }
 const Q = { pr: 1.6, ft: 16, n: 0, level: 0 };
