@@ -19,7 +19,7 @@ void main(){float d=distance(vP,eye.xyz),px=d*misc.x;vec3 V=normalize(eye.xyz-vP
  else if(m==14)emi=c*WARM*1.2;else if(m==15){vec4 s=tnm(vL.xz*1.1+vL.y*0.7);c*=0.66+0.55*s.x;c=mix(c,MOSS*(0.7+0.6*s.y),smoothstep(0.45,0.85,n.y*0.7+s.z*0.5)*0.75);n=normalize(n+(s.xyz-0.5)*0.5);}
  else c*=0.92+0.16*nz.x;
  vec3 N0=normalize(vN);if(dot(N0,V)<0.0)N0=-N0;float sh=cloudShade(vP.xz)*shadowAt(vP,N0),nl=dot(n,SUN),dif=sat((nl+wrap)/(1.0+wrap)),bk=sat(-nl)*tr*0.7+pow(sat(dot(-V,SUN)),4.0)*tr*0.4;float lf=1.0-smoothstep(0.1,0.4,tr),lit=sh*mix(1.0,smoothstep(-0.05,0.22,nl),lf);float ct=contact(vP);
- vec3 r=c*(SUNC*sh*(dif+bk)+ambient(n,ao)*mix(vec3(1.0),mix(vec3(1.05,0.99,1.04),vec3(1.10,0.92,1.18),lf),1.0-lit)*ct)+veil(lit,ao)*mix(0.50,0.66,lf)+emi+SUNC*sh*spec*pow(sat(dot(n,normalize(V+SUN))),glo)*step(0.0,nl);o=vec4(display(haze(r,vP)),1.0);}`;
+ vec3 r=c*(SUNC*sh*(dif+bk)+ambient(n,ao)*mix(vec3(1.0),mix(vec3(1.05,0.99,1.04),vec3(1.07,0.95,1.10),lf),1.0-lit)*ct)+veil(lit,ao)*mix(0.50,0.66,lf)+emi+SUNC*sh*spec*pow(sat(dot(n,normalize(V+SUN))),glo)*step(0.0,nl);o=vec4(display(haze(r,vP)),1.0);}`;
 let P = null; const ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 export const solidProgram = () => P || (P = new Program('solid', VS, FS));
 let PS = null; export const solidShadow = () => PS || (PS = new Program('solidSh', VS, 'out vec4 o;void main(){o=vec4(1.0);}'));
