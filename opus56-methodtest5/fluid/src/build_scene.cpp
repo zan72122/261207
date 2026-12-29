@@ -121,7 +121,7 @@ static void tree(Mesh&bark,Mesh&lf,uint32_t seed,float H,float spread,int depth,
 static void orient(Mesh&m){for(size_t t=0;t+2<m.i.size();t+=3){Vx&a=m.v[m.i[t]],&b=m.v[m.i[t+1]],&c=m.v[m.i[t+2]];if(dot(cross(b.p-a.p,c.p-a.p),a.n+b.n+c.n)<0)swap(m.i[t+1],m.i[t+2]);}}
 // 髪：折れ線の束（.crv）を三角断面の細い管にする。頂点の「法線」には毛の向きを入れる
 static bool loadCrv(Mesh&m,const string&f,int step,float rs){FILE*o=fopen(f.c_str(),"rb");if(!o)return false;uint32_t h[4];if(fread(h,4,4,o)!=4){fclose(o);return false;}size_t ns=h[1],np=h[2];vector<float> X(ns*np*4),C(ns*3,.3f);bool ok=fread(X.data(),4,X.size(),o)==X.size();if(h[3]&2)ok&=fread(C.data(),4,C.size(),o)==C.size();fclose(o);if(!ok)return false;
-  for(size_t s=0;s<ns;s++){const float*p=&X[s*np*4];auto P=[&](int i){return V3(p[i*4],p[i*4+1],p[i*4+2]);};vector<int> ix;int a=1,b=(int)np-2;for(int i=a;i<b;i+=step)ix.push_back(i);ix.push_back(b);V3 c(C[s*3],C[s*3+1],C[s*3+2]);V3 u;uint32_t v0=m.v.size();for(size_t k=0;k<ix.size();k++){int i=ix[k];V3 t=norm(P(min(i+1,b))-P(max(i-1,a)));if(k==0)u=norm(cross(t,fabs(t.y)<.9f?V3(0,1,0):V3(1,0,0)));u=norm(u-t*dot(u,t));V3 w=cross(t,u);float r=p[i*4+3]*rs;for(int e=0;e<3;e++){float q=2.0943951f*e;m.add(P(i)+(u*cosf(q)+w*sinf(q))*r,t,c,k/(float)(ix.size()-1),(float)s,(float)i);}}for(size_t k=0;k+1<ix.size();k++)for(int e=0;e<3;e++){uint32_t q=v0+k*3+e,r=v0+k*3+(e+1)%3;m.quad(q,r,r+3,q+3);}}return true;}
+  for(size_t s=0;s<ns;s++){const float*p=&X[s*np*4];auto P=[&](int i){return V3(p[i*4],p[i*4+1],p[i*4+2]);};vector<int> ix;int a=1,b=(int)np-2;/* 弦の外れが tol を超える所だけ点を残す */{const float tol=.00055f*step;vector<pair<int,int>> st{{a,b}};vector<char> kp(np,0);kp[a]=kp[b]=1;while(!st.empty()){auto [l,h]=st.back();st.pop_back();if(h-l<2)continue;V3 A=P(l),D=P(h)-A;float L=max(1e-9f,dot(D,D)),mx=-1;int mi=l;for(int i=l+1;i<h;i++){V3 q=P(i)-A;V3 e=q-D*clampf(dot(q,D)/L,0,1);float d=dot(e,e);if(d>mx){mx=d;mi=i;}}if(mx>tol*tol){kp[mi]=1;st.push_back({l,mi});st.push_back({mi,h});}}for(int i=a;i<=b;i++)if(kp[i])ix.push_back(i);}V3 c(C[s*3],C[s*3+1],C[s*3+2]);V3 u;uint32_t v0=m.v.size();for(size_t k=0;k<ix.size();k++){int i=ix[k];V3 t=norm(P(min(i+1,b))-P(max(i-1,a)));if(k==0)u=norm(cross(t,fabs(t.y)<.9f?V3(0,1,0):V3(1,0,0)));u=norm(u-t*dot(u,t));V3 w=cross(t,u);float r=p[i*4+3]*rs;for(int e=0;e<3;e++){float q=2.0943951f*e;m.add(P(i)+(u*cosf(q)+w*sinf(q))*r,t,c,k/(float)(ix.size()-1),(float)s,(float)i);}}for(size_t k=0;k+1<ix.size();k++)for(int e=0;e<3;e++){uint32_t q=v0+k*3+e,r=v0+k*3+(e+1)%3;m.quad(q,r,r+3,q+3);}}return true;}
 static float groundTop(float x,float z,V3*n=nullptr,int*mat=nullptr,float from=4.6f,int*rid=nullptr){float y=from;for(int i=0;i<200&&y>-1.6f;i++){float d=G.eval({x,y,z});if(d<.004f)break;y-=max(.004f,d*.75f);}if(n){V3 p{x,y,z};float e=.03f;*n=norm(V3(G.eval(p+V3(e,0,0))-G.eval(p-V3(e,0,0)),G.eval(p+V3(0,e,0))-G.eval(p-V3(0,e,0)),G.eval(p+V3(0,0,e))-G.eval(p-V3(0,0,e))));}if(mat)G.eval({x,y,z},mat,rid);return y;}
 static bool inMill(float x,float z,float m=.25f){return x>MX0-m&&x<MX1+m&&z<MWZ+m&&z>-6.7f-m;}
 static void put(const string&n,V3 p,V3 up,float yaw,float s,V3 t){Inst i;i.p=p;quatY(i.q,up,yaw);i.s=s;i.tint=t;PR[n].in.push_back(i);}
@@ -156,7 +156,7 @@ static void plants(int q){Rng r(5);
   for(auto w:{V3(1.02f,2.62f-.46f+.09f,.26f),V3(3.62f,2.05f-.49f+.09f,.28f)})for(int k=0;k<46;k++)put(k%3?"pink":(k%2?"daisy":"blue"),{w.x+r.r(-w.z,w.z),w.y-.03f,MWZ+.145f+r.r(-.05f,.05f)},norm(V3(r.r(-.4f,.4f),1,r.r(0,.7f))),r.r(0,6.28f),r.r(.8f,1.4f),V3(1));}
 // ---- 空：焼き込みと画面で同じ式を使う（OKLCH で色を決める）
 static V3 sky(V3 d){static const V3 zen=oklch(.60f,.095f,252)*1.15f,hor=oklch(.86f,.035f,225)*1.35f,glow=oklch(.90f,.07f,80)*1.5f,gnd=oklch(.42f,.05f,110)*.45f;if(d.y<0)return mix(hor*.6f,gnd,ss(0,-.15f,d.y));float t=pow(clampf(d.y,0,1),.55f);V3 c=mix(hor,zen,t);float s=max(0.f,dot(d,SUN));c+=glow*(.20f*pow(s,6.f)+.35f*pow(s,40.f));float cl=ss(.02f,.32f,fbm(V3(d.x/(d.y+.18f),2.3f,d.z/(d.y+.18f))*1.35f,5));c=mix(c,oklch(.93f,.02f,80)*1.55f,cl*.75f*ss(.02f,.2f,d.y));return c;}
-static const V3 SUNE=oklch(.95f,.045f,80)*6.2f; // 太陽の照度（線形）
+static const V3 SUNE=oklch(.95f,.038f,82)*6.2f; // 太陽の照度（線形）
 struct Out{vector<uint8_t> b;void put(const void*p,size_t n){const uint8_t*q=(const uint8_t*)p;b.insert(b.end(),q,q+n);while(b.size()&3)b.push_back(0);}};
 struct PV{uint16_t p[4];int16_t n[2];uint8_t c[4];uint16_t uv[2];uint8_t e[4];int8_t d[4];};static_assert(sizeof(PV)==28);
 static uint16_t half(float f){uint32_t x;memcpy(&x,&f,4);uint32_t s=(x>>16)&0x8000;int e=((x>>23)&255)-112;uint32_t m=(x>>13)&1023;if(e<=0)return s;if(e>30)return s|0x7bff;return s|e<<10|m;}
@@ -169,7 +169,8 @@ int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++)
   mill();flume();wheel();spout();plants(Q);
   // 姫（衣装がそろった時だけ場面に入れる）
   if(FILE*dq=fopen((PD+"/dress.msh").c_str(),"rb")){fclose(dq);struct P{const char*f;int mat;};for(P p:{P{"body",M_SKIN},{"dress",M_SILK},{"trim",M_METAL},{"gem",M_PEARL},{"flower",M_PETAL},{"eye_sclera",M_SCLERA},{"eye_iris",M_IRIS},{"eye_cornea",M_CORNEA}}){Mesh m;if(loadMsh(m,PD+"/"+p.f+".msh")){m.name=string("p_")+p.f;m.mat=p.mat;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}
-    struct H{const char*f;int st;float rs;};for(H p:{H{"hair",2,1.f},{"hair_fine",2,1.f},{"brow_lash",1,1.f}}){Mesh m;if(loadCrv(m,PD+"/"+p.f+".crv",Q?p.st:p.st*2,p.rs)){m.name=string("p_")+p.f;m.mat=M_HAIR;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}}
+    for(auto&m:M)if(m.name=="p_dress")for(auto&v:m.v){V3 k(.96f,.90f,1.14f);v.c=V3(v.c.x*k.x,v.c.y*k.y,v.c.z*k.z);}  // 暖かい日の下で朱に寄らないよう、薔薇色へ少し戻す
+    struct H{const char*f;int st;float rs;};for(H p:{H{"hair",2,1.f},{"hair_fine",2,1.f},{"brow_lash",1,1.f}}){Mesh m;if(loadCrv(m,PD+"/"+p.f+".crv",Q?1:2,p.rs)){m.name=string("p_")+p.f;m.mat=M_HAIR;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}}
   for(auto&m:M)if(m.mat!=M_TERRAIN&&m.mat!=M_HAIR)orient(m);for(auto&p:PR)orient(p.second.m);
   fprintf(stderr,"形 %.1fs\n",omp_get_wtime()-T0);
   // ---- 焼き込み：全部の三角形（複製した木の葉も広げる）を木に入れる
@@ -188,6 +189,8 @@ int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++)
       PAR(omp parallel for schedule(dynamic,256))
       for(size_t i=0;i<m.v.size();i++){Vx&x=m.v[i];int s2=sp;if(m.name=="terrain_far")s2=max(16,sp/4);bake(x.p+of,x.n,s2,i*7+pass*3,pass,ni[i],nd[i],m.mat==M_SKIN||m.mat==M_SILK?.0015f:.004f);}
       for(size_t i=0;i<m.v.size();i++){m.v[i].irr=ni[i];m.v[i].dir=nd[i];}nv+=m.v.size();
+      // 肌と絹：点ごとの標本のばらつきを、網のつながりに沿ってならす
+      if(m.mat==M_SKIN||m.mat==M_SILK){size_t n=m.v.size();vector<V3> a(n),b(n);vector<float> w(n);for(int it=0;it<(m.mat==M_SKIN?10:5);it++){for(size_t i=0;i<n;i++){a[i]=m.v[i].irr;b[i]=m.v[i].dir;w[i]=1;}for(size_t t=0;t<m.i.size();t+=3)for(int e=0;e<3;e++){uint32_t p=m.i[t+e],q=m.i[t+(e+1)%3];float k=max(0.f,dot(m.v[p].n,m.v[q].n));k*=k*k;a[p]+=m.v[q].irr*k;b[p]+=m.v[q].dir*k;w[p]+=k;a[q]+=m.v[p].irr*k;b[q]+=m.v[p].dir*k;w[q]+=k;}for(size_t i=0;i<n;i++){m.v[i].irr=a[i]/w[i];m.v[i].dir=b[i]/w[i];}}}
       // 水車は回るので、一周ぶんを輪の対称でならす代わりに、面ごとの平均へ寄せる
       if(m.dyn){V3 av;for(auto&x:m.v)av+=x.irr;av=av/max<size_t>(1,m.v.size());for(auto&x:m.v){x.irr=mix(x.irr,av,.55f);x.dir=V3(0,.35f,.25f);}}}
     fprintf(stderr,"焼き込み %d 回目 %.1fs\n",pass+1,omp_get_wtime()-T0);}

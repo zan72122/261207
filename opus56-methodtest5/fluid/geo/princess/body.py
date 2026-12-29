@@ -55,7 +55,7 @@ def simplify(P,N,C,A,I,R,target,wn=.0016,wc=.0045):
     """領域ごとに三角形を間引く。法線と色の差も誤差に数える。頂点は元の物を選ぶだけなので、細かな肌理の法線はそのまま残る"""
     import subprocess; f=C_+f'/sp_{os.getpid()}'; at=np.concatenate([N*wn,C*wc,(A*wn*.3)[:,None]],1).astype(np.float32)
     with open(f+'.in','wb') as h: h.write(struct.pack('<4I',len(P),len(I),7,len(target))); h.write(np.ascontiguousarray(P,np.float32).tobytes()); h.write(at.tobytes()); h.write(np.ascontiguousarray(I,np.uint32).tobytes()); h.write(R.astype(np.uint8).tobytes()); h.write(np.array(target,np.uint32).tobytes())
-    subprocess.run([BIN+'/simp',f+'.in',f+'.out'],check=True); b=open(f+'.out','rb').read(); os.remove(f+'.in'); os.remove(f+'.out'); J=np.frombuffer(b,np.uint32,offset=4).reshape(-1,3).astype(np.int64); u,J2=np.unique(J,return_inverse=True); return u,J2.reshape(-1,3)
+    subprocess.run([BIN+'/simp',f+'.in',f+'.out'],check=True); b=open(f+'.out','rb').read(); os.remove(f+'.in'); os.remove(f+'.out'); J=np.frombuffer(b,np.uint32,offset=4).reshape(-1,3).astype(np.int64); fl=(np.cross(P[J[:,1]]-P[J[:,0]],P[J[:,2]]-P[J[:,0]])*N[J].sum(1)).sum(1)<0; J=np.where(fl[:,None],J[:,[0,2,1]],J); print('  裏返りを直した面',int(fl.sum())); u,J2=np.unique(J,return_inverse=True); return u,J2.reshape(-1,3)
 # 肌の間引きの目標（三角形数）：0 胴と脚、1 顔の前、2 頭の残り、3 左手、4 右手、5 首・肩・腕、6 足
 TARGET=[16000,62000,9000,22000,16000,16000,8000]
 def build(levels=3):

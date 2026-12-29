@@ -54,6 +54,18 @@ def grid_part(X,L0,L1,target,seed=5):
     P,I=put('',X); N=vnormals(P,I); C=silk_color(P,X,L0,L1,seed)
     if target<len(I): u,J=simplify(P,N,C,np.zeros(len(P)),I,np.zeros(len(I),int),[target],wn=.004,wc=.003); return P[u],J,N[u],C[u],np.zeros(len(u))
     return P,I,N,C,np.zeros(len(P))
+def sprigs(X,gap=.074,lift=.0007,seed=9):
+    """裾へ散らした小枝の刺繍：三枚の葉と花芯。糸の盛り上がりを面で作り、布に沿わせる。上へ行くほど疎らに小さく"""
+    from scipy.ndimage import map_coordinates as mc; n,m=X.shape[:2]; r=np.random.default_rng(seed); N=vnormals(X.reshape(-1,3),grid_faces(n,m,True)).reshape(n,m,3); N=N*np.sign(N[...,1].mean()); rl=np.linalg.norm(np.diff(X,axis=1),axis=2).cumsum(1).mean(0); W=lambda A:np.pad(A,((2,2),(0,0),(0,0)),mode='wrap'); Xw,Nw=W(X),W(N); L=rl[-1]; c=[]; k=0; d=.085
+    while d<L*.80: # 裾からの距離 d ごとの段
+        j=int(np.searchsorted(rl,L-d)); ring=X[:,j]; cl=np.r_[0,np.cumsum(np.linalg.norm(np.roll(ring,-1,0)-ring,axis=1))]; g=gap*(1+.9*d/L); q=max(int(cl[-1]/g),5); u=((np.arange(q)+.5*(k%2)+r.normal(0,.06,q))/q*cl[-1])%cl[-1]; c.append(np.c_[np.interp(u,cl,np.arange(n+1)),np.full(q,j)+r.normal(0,1.5,q),np.full(q,1-.35*d/L),np.full(q,cl[-1]/n),np.full(q,L/(m-1))]); d+=g*.86; k+=1
+    c=np.concatenate(c); T=np.array([0,.30,.65,1.]); w=np.array([0,1.,.70,0]); P,Q=[],[]
+    for an,ln,wd,ox,oy in ((90,.0125,.0026,0,0),(28,.0105,.0024,0,.002),(152,.0105,.0024,0,.002),(-90,.0100,.0008,0,0),(-52,.0058,.0018,0,-.006)):
+        a=np.radians(an)+r.normal(0,.09,len(c)); ux,uy=np.cos(a),np.sin(a); pp=[]
+        for sg,h in ((-1,.0001),(0,.0010),(1,.0001)):
+            x=ox*c[:,2:3]+(ux[:,None]*T*ln-uy[:,None]*sg*w*wd)*c[:,2:3]; y=oy*c[:,2:3]+(uy[:,None]*T*ln+ux[:,None]*sg*w*wd)*c[:,2:3]; iu=c[:,:1]+x/c[:,3:4]+2; iv=np.clip(c[:,1:2]-y/c[:,4:5],0,m-1); g_=lambda A:np.stack([mc(A[...,e],[iu,iv],order=1,mode='nearest') for e in range(3)],-1); nn=nrm(g_(Nw)); pp.append(g_(Xw)+nn*(lift+h))
+        P.append(np.stack(pp,2).reshape(-1,3))
+    P=np.concatenate(P); f=grid_faces(4,3); I=(f[None]+(np.arange(len(P)//12)*12)[:,None,None]).reshape(-1,3); p=P[I]; ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1); I=I[ar>1e-9]; print('小枝',len(c)); C=np.broadcast_to(oklch(.885,.045,62),P.shape); return P,I,vnormals(P,I),C,np.full(len(P),.5)
 def hidden():
     """衣装に隠れた肌の頂点（体の間引きの前の網に対する印）。外向きのすぐ先に布がある所"""
     z=np.load(C_+'/skin_full.npz'); P,N=z['P'],z['N']; rest=z['rest']; cl=[]
@@ -64,10 +76,10 @@ def hidden():
     bare=KD(P[~h][::2]); h[cand]&=bare.query(P[cand],distance_upper_bound=.014,workers=2)[0]>.014   # 見える肌から 14 mm 以内は残す
     return h,rest
 def build():
-    R=rock(); X=np.load(C_+'/skirt.npz')['X']; tp=np.load(C_+'/top.npz'); sl=np.load(C_+'/sleeves.npy'); parts=[grid_part(X,(.735,.118,15),(.790,.092,30),104000)]; parts.append(grid_part(tp['X'],(.725,.120,14),(.765,.105,20),22000,7)); parts.append(grid_part(tp['sash'],(.660,.135,12),(.660,.135,12),9000,8))
-    for x in sl: parts.append(grid_part(x,(.790,.092,24),(.790,.092,24),15000,9))
+    R=rock(); X=np.load(C_+'/skirt.npz')['X']; tp=np.load(C_+'/top.npz'); sl=np.load(C_+'/sleeves.npy'); parts=[grid_part(X,(.715,.122,13),(.825,.080,42),104000)]; parts.append(grid_part(tp['X'],(.665,.138,12),(.725,.120,17),22000,7)); parts.append(grid_part(tp['sash'],(.600,.145,10),(.600,.145,10),9000,8)); parts.append(sprigs(X))
+    for x in sl: parts.append(grid_part(x,(.725,.118,14),(.810,.086,36),15000,9))
     cu=[np.load(C_+f'/cuff{q}.npy') for q in 'LR']
-    for x in cu: parts.append(grid_part(x,(.660,.135,12),(.660,.135,12),2600,8))
+    for x in cu: parts.append(grid_part(x,(.600,.145,10),(.600,.145,10),2600,8))
     Y=hem_band(X,R); np.save(C_+'/hem.npy',Y); a=lace(Y,.040); parts.append(a[:5]); print('裾まわり %.2f m レースの目 %d'%a[5:])
     B=tp['X'][:,:-2]; o=nrm(B[:,-1]-B[:,-1].mean(0)); Y=hem_band(B,None,w=.0150,inside=.004,m=8,ruf=.0014,per=.018,under=-.0010); Y=Y+o[:,None]*(.0016*np.linspace(0,1,8))[None,:,None]; a=lace(Y,.0165); parts.append(a[:5])
     for x in cu: Y=hem_band(x,None,w=.0150,inside=.002,m=8,ruf=.0016,per=.020,under=0); Y=Y+nrm(Y[:,:1]-Y[:,:1].mean(0))*(.0008+.0030*np.linspace(0,1,8))[None,:,None]; a=lace(Y,.0165); parts.append(a[:5])

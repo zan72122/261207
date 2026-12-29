@@ -117,7 +117,7 @@ def brows(n=330,m=8):
         t=rng.random(n)**.85; w=np.interp(t,[0,.12,.55,1],[2.4,3.5,2.7,.6]); v=rng.uniform(-1,1,n); cx=np.interp(t,[0,.35,.68,1],[12.5,25,38.5,50.]); cy=np.interp(t,np.linspace(0,1,9),gf(np.interp(np.linspace(0,1,9),[0,.35,.66,1],[17.6,21.6,23.6,18.8]),.6)); ang=np.radians(np.interp(t,[0,.15,.6,1],[64,30,2,-27])-v*16+rng.normal(0,8,n)); l=np.interp(t,[0,.2,.7,1],[4.6,6.8,6.4,4.2])*rng.uniform(.7,1.15,n); s=np.linspace(0,1,m); X=np.zeros((n,m,4))
         for k in range(m): a=ang-np.radians(22)*s[k]; x=cx+np.cos(ang-.2*s[k])*l*s[k]; y=cy+v*w+np.sin(a)*l*s[k]; i=kd.query(np.stack([sx*x,y],1))[1]; X[:,k,:3]=Pf[i]+Nf[i]*(.00012+.0009*np.sin(s[k]*2.6)*rng.uniform(.6,1.2,(n,1)))
         X[...,:3]=gf(X[...,:3],.9,axis=1); X[...,3]=.000052*(1-.72*s**2); out.append(X)
-    X=np.concatenate(out); X[...,:3]=h2w(X[...,:3]); N=len(X); return X,oklch(np.clip(.47+rng.normal(0,.03,N),.3,.6),.068+0*rng.random(N),56+rng.normal(0,4,N))
+    X=np.concatenate(out); X[...,:3]=h2w(X[...,:3]); N=len(X); return X,oklch(np.clip(.415+rng.normal(0,.03,N),.3,.55),.048+0*rng.random(N),58+rng.normal(0,4,N))
 def lashes(m=8):
     """上は外ほど長く反る。下は短く疎ら。二、三本ずつ先が寄る"""
     out=[]
@@ -128,7 +128,7 @@ def lashes(m=8):
             for k in range(n):
                 t=(k+rng.uniform(.1,.9))/n; a=(t*.90+.05)*np.pi*(1 if up else -1); f=(a+np.pi)/(2*np.pi)*nb-.5; i=int(np.floor(f))%nb; p=L[i]*(1-f%1)+L[(i+1)%nb]*(f%1); o=nrm((p-c)*[1,1,0]); l_=ln*1e-3*(.50+.62*np.sin(np.pi*min(1,t*.62+.36)) if up else .8)*rng.uniform(.82,1.1); fan=np.array([sx*(.75*(1-t)-.42*t)+cl[k//3]+(k%3-1)*-.06,0,0]); d0=nrm(np.array([0,-.30 if up else -.35,1.])+fan*.8+np.array([0,o[1]*.25,0])+rng.normal(0,.05,3)); d1=nrm(np.array([0,.95 if up else -.55,.55])+fan*.9); s=np.linspace(0,1,m); q=[p+np.array([0,0,.0002])]
                 for j in range(1,m): q.append(q[-1]+nrm(d0*(1-s[j])**1.2+d1*s[j]**.9)*l_/(m-1))
-                out.append(np.c_[np.array(q),(.000095 if up else .000055)*(1-.80*s**1.5)])
+                out.append(np.c_[np.array(q),(.000120 if up else .000062)*(1-.80*s**1.5)])
     X=np.stack(out); X[...,:3]=h2w(X[...,:3]); return X,np.broadcast_to(oklch(.24,.030,45),(len(X),3))
 def shuffle(X,C): i=np.random.default_rng(5).permutation(len(X)); return X[i],np.asarray(C)[i]
 if __name__=='__main__':

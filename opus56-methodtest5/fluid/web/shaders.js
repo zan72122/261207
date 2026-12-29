@@ -95,7 +95,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  #elif MAT==9
  {tcol=al*.6;trans=.6;ro=.45;float t=clamp(vA,0.,1.);al*=mix(.7,1.,t);}
  #elif MAT==10
- {vec4 a=texture(uDet,vL.xy*21.+vL.z*17.),b=texture(uDet,vL.zy*47.+vL.x*23.);float lip=smoothstep(1.2,1.9,vA),por=1.-clamp(vA,0.,1.);vec3 T=normalize(cross(G,vec3(.3,.9,.1))),B=cross(G,T);N=normalize(N+(T*(a.r+b.r-1.)+B*(a.g+b.g-1.))*.16*por);al*=.96+.08*a.a;ro=mix(.44,.24,lip);{float wh=1.-smoothstep(.05,.13,length(vP-vec3(.39,.80,.73)));ro=mix(ro,.17,wh);al*=1.-.12*wh;}f0=vec3(.032);}
+ {vec4 a=texture(uDet,vL.xy*21.+vL.z*17.),b=texture(uDet,vL.zy*47.+vL.x*23.);float lip=smoothstep(1.2,1.9,vA),por=1.-clamp(vA,0.,1.);vec3 T=normalize(cross(G,vec3(.3,.9,.1))),B=cross(G,T);N=normalize(N+(T*(a.r+b.r-1.)+B*(a.g+b.g-1.))*.05*por);dirK=.25;al*=.96+.08*a.a;ro=mix(.44,.24,lip);{float wh=1.-smoothstep(.05,.13,length(vP-vec3(.39,.80,.73)));ro=mix(ro,.17,wh);al*=1.-.12*wh;}f0=vec3(.032);}
  #elif MAT==11
  {float lace=clamp(vA,0.,1.);vec2 u=vU*vec2(260.,260.);float wv=texture(uDet2,vU*vec2(9.,2.)).b;al*=.93+.12*wv;ro=mix(.36,.75,lace);f0=mix(vec3(.055)+al*.10,vec3(.03),lace);tcol=al*.5;trans=mix(.10,.4,lace);}
  #elif MAT==13
@@ -117,8 +117,11 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  vec3 hc=al;vec3 dif=hc*sl*(.55+.45*cphi)*.32*PI/PI;vec3 L=uSunE*sh*(dif+vec3(1.,.93,.82)*s1*.12*smoothstep(-.2,.6,cphi)+hc*s2*.85+pow(hc,vec3(.6))*pow(max(0.,-cphi),3.)*.35*sl);
  vec3 amb=hc*vE*(.75+.35*dot(N,vD));vec3 eR=env(vP,reflect(-V,N),.6);L+=amb+hc*eR*.16;oC=vec4(L,1);return;
  #else
- float nl=dot(N,uSun),nv=max(dot(N,V),.02);float sh=shadow(vP+G*.004,dot(G,uSun)>0.?G:-G,MAT==10?3.2:1.6);
+ float nl=dot(N,uSun),nv=max(dot(N,V),.02);float sh=shadow(vP+G*.004,dot(G,uSun)>0.?G:-G,MAT==10?6.:1.6);
  vec3 sun=uSunE*sh*un;vec3 kd=vec3(0);
+ #if MAT==10
+ sun*=vec3(pow(max(sh,1e-4),-.38),pow(max(sh,1e-4),-.08),1.);
+ #endif
  #if MAT==10
  // 皮膚：赤い光ほど遠くまで回り込む（体内散乱の近似）
  {vec3 wr=vec3(.42,.17,.10);vec3 d=clamp((nl+wr)/(1.+wr),0.,1.);d*=d*(3.-2.*d)*.35+.65;kd=d/PI*sun;}

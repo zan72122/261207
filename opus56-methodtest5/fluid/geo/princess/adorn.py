@@ -19,9 +19,9 @@ class Sheet:
         def K(i): # 行ごとに単調な表を引く
             c=row(i); j=np.clip((d[...,None]>=c).sum(-1)-1,0,s.m-2); a=np.take_along_axis(c,j[...,None],-1)[...,0]; b=np.take_along_axis(c,j[...,None]+1,-1)[...,0]; return j+np.clip((d-a)/np.maximum(b-a,1e-9),0,1)
         v=s.m-1-(K(i)*(1-fu)+K(i+1)*fu); w=lambda A:np.stack([mc(np.pad(A[...,c],((2,2),(0,0)),mode='wrap'),[u+2,v],order=1,mode='nearest') for c in range(3)],-1); return w(s.X)+nrm(w(s.N))*(s.lift+lift)
-def cord(X,r,tw=.006,k=5,step=7):
+def cord(X,r,tw=.006,k=4,step=4):
     """二本撚りの組紐。X は線 (m,3)"""
-    X=np.asarray(X,float); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; n=int(l[-1]/(tw/step)); t=np.linspace(0,l[-1],n); X=np.stack([np.interp(t,l,X[:,c]) for c in range(3)],1); T=nrm(np.gradient(X,axis=0)); u=nrm(np.cross(T,[.3,.8,.5])); v=np.cross(T,u)
+    tw*=1.2; k,step=min(k,4),4; X=np.asarray(X,float); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; n=int(l[-1]/(tw/step)); t=np.linspace(0,l[-1],n); X=np.stack([np.interp(t,l,X[:,c]) for c in range(3)],1); T=nrm(np.gradient(X,axis=0)); u=nrm(np.cross(T,[.3,.8,.5])); v=np.cross(T,u)
     for p in (0,np.pi): a=2*np.pi*t/tw+p; G_P.append(tubes((X+(u*np.cos(a)[:,None]+v*np.sin(a)[:,None])*r*.55)[None],r*.62,k))
 def ring(X): return np.concatenate([X,X[:1]])
 def leaf(S,x,d,an,L,W):
@@ -45,13 +45,13 @@ def flower(c,up,R,seed,hue,kind=0):
     for ring_,(m,k,op) in enumerate(((5,1.,.42),) if kind==0 else ((5,1.,.30),(5,.74,.75))):
         for q in range(m):
             a=a0+q*2*np.pi/m+r.normal(0,.07)+ring_*.6; o=op+r.normal(0,.08); d=nrm(np.cos(a)*x+np.sin(a)*y); Yd=nrm(d*np.cos(o)+up*np.sin(o)); Zd=nrm(up*np.cos(o)-d*np.sin(o)); Xd=np.cross(Yd,Zd); p,i=petal(R*k*r.uniform(.92,1.08),R*k*.52,rs=r.uniform(0,6),cup=r.uniform(.15,.40)); t=np.repeat(np.linspace(0,1,7),6); col=oklch(.905-.075*(1-t)**1.5+r.normal(0,.008),.045+.055*(1-t)**1.3,hue+8*(1-t)); out.append((c+p@np.stack([Xd,Yd,Zd])+up*.0004,i,col,np.zeros(len(p))))
-    th=r.uniform(0,6.28,9); rr=R*.16*np.sqrt(r.random(9)); q=c+(np.cos(th)*rr)[:,None]*x+(np.sin(th)*rr)[:,None]*y+up*(R*.14*r.uniform(.6,1.2,9))[:,None]; p,i=balls(q,R*.045,6,4); out.append((p,i,np.broadcast_to(oklch(.80,.13,86),p.shape),np.full(len(p),2.))); return out
+    th=r.uniform(0,6.28,9); rr=R*.16*np.sqrt(r.random(9)); q=c+(np.cos(th)*rr)[:,None]*x+(np.sin(th)*rr)[:,None]*y+up*(R*.14*r.uniform(.6,1.2,9))[:,None]; p,i=balls(q,R*.045,5,4); out.append((p,i,np.broadcast_to(oklch(.80,.13,86),p.shape),np.full(len(p),2.))); return out
 def leaves(c,up,R,n,seed):
     r=np.random.default_rng(seed); up=nrm(up); x=nrm(np.cross(up,[.3,.9,.2])); y=np.cross(up,x); out=[]
     for q in range(n): a=r.uniform(0,6.28); d=np.cos(a)*x+np.sin(a)*y; o=r.uniform(-.25,.35); Yd=nrm(d*np.cos(o)+up*np.sin(o)); Zd=nrm(up*np.cos(o)-d*np.sin(o)); p,i=petal(R*r.uniform(1.0,1.5),R*.34,7,5,cup=-.25,wave=.03,rs=q,tip=-.05); t=np.repeat(np.linspace(0,1,7),5); s=np.tile(np.abs(np.linspace(-1,1,5)),7); out.append((c+p@np.stack([np.cross(Yd,Zd),Yd,Zd])-up*.001,i,oklch(.52+.06*(1-s)+r.normal(0,.02),.095,130+6*t),np.ones(len(p))))
     return out
 def build():
-    t=time.time(); FL=[]; sk=np.load(C_+'/skirt.npz')['X']; S=Sheet(sk,lift=.0007); xs=np.linspace(0,S.len,int(S.len/.0050)); G_P.append(tubes(S(xs,.0010*np.ones_like(xs))[None],.00125,4)); xs2=np.linspace(0,S.len,int(S.len/.0070))
+    t=time.time(); FL=[]; sk=np.load(C_+'/skirt.npz')['X']; S=Sheet(sk,lift=.0007); xs=np.linspace(0,S.len,int(S.len/.0066)); G_P.append(tubes(S(xs,.0010*np.ones_like(xs))[None],.00125,4)); xs2=np.linspace(0,S.len,int(S.len/.0084))
     for d,r in ((.0062,.00055),(.0520,.00050)): G_P.append(tubes(S(xs2,d*np.ones_like(xs2))[None],r,3))
     vine(S,1.25,.098,.0295)
     tp=np.load(C_+'/top.npz'); B=tp['X'][:,:-2]; o=lambda X:X-X.mean(0,keepdims=True); S2=Sheet(B,lift=.0004,out=o); xs=np.linspace(0,S2.len,700); cord(S2(xs,.0002*np.ones_like(xs),.0004),.0010,.0062,4,5); vine(S2,.62,.050,.0150,.003); q=np.arange(0,S2.len,.0068); P_P.append(balls(S2(q,.0048+0*q,.0004),.0013,8,6))
