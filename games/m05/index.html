@@ -4135,7 +4135,7 @@ function groundColor(x, z, y, out = new T.Color()) {
   const t = new T.Color();
   out.lerp(t.copy(PAL.hillA).lerp(PAL.hillB, sstep(.3, .7, n)), 1 - sstep(32, 40, r));
   out.lerp(t.copy(PAL.forestA).lerp(PAL.forestB, sstep(.25, .7, n)), wForest(ph) * sstep(31, 40, r));
-  out.lerp(t.copy(PAL.sandA).lerp(PAL.sandB, sstep(.2, .8, n)), max(wSand(ph, r, y), 1 - sstep(-.45, -.1, y)));
+  out.lerp(t.copy(PAL.sandA).lerp(PAL.sandB, sstep(.2, .8, n)), max(wSand(ph, r, y), 1 - sstep(-.62, -.1, y)));
   out.lerp(t.copy(PAL.snowA).lerp(PAL.snowB, sstep(.3, .8, n)), max(wSnow(ph, r), sstep(9, 12, y) * sstep(60, 70, r)));
   if (y < WATER) out.lerp(PAL.bed, sstep(0, 1.2, WATER - y));
   return out.multiplyScalar(.96 + n2 * .08);
@@ -4206,7 +4206,7 @@ const RAILTOP = .24;
 {
   const bed = sweep([[-1.15, -.12], [-.86, .1], [.86, .1], [1.15, -.12]], 0xdcc7a4, { rough: .95, step: .9, fn: (x, y, z) => (hash2(floor(x * 2.2), floor(z * 2.2)) > .5 ? 0xe0ccaa : 0xd5bd98) }).mesh(M.prop, false, true); scene.add(bed);
   const kr = new Kit(); for (const z of [-.42, .42]) { const k = sweep([[z - .05, .1], [z - .05, RAILTOP], [z + .05, RAILTOP], [z + .05, .1]], 0xb9c2cf, { rough: .28, metal: .75, step: .5 }); kr.pos.push(...k.pos.slice(0, 0)); scene.add(k.mesh(M.toy, false, true)); }
-  const n = floor((RailPath.L + 36) / .66), im = new T.InstancedMesh(new Kit().add(rbox(.24, .1, 1.35, .03, 1), 0x9a6a44, { rough: .8 }).geo(), M.prop, n), m = new T.Matrix4(), c = new T.Color();
+  const n = floor((RailPath.L + 36) / .66), im = new T.InstancedMesh(new Kit().add(box(), 0x9a6a44, { s: [.24, .1, 1.35], rough: .8 }).geo(), M.prop, n), m = new T.Matrix4(), c = new T.Color();
   for (let i = 0; i < n; i++) { const s = -36 + i * .66; trackFrame(max(s, .5), m, false); if (s < .5) m.setPosition(RailPath.at(s)); m.elements[13] += .1; im.setMatrixAt(i, m); c.setHSL(.07, .3, .78 + hash2(i, 3) * .22); im.setColorAt(i, c); }
   im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
 }
@@ -4224,10 +4224,14 @@ const Trees = {
   flower: (p, c, big = 1, lo = false) => { const k = new Kit(); k.add(cyl(5), 0x5fb04a, { p: [0, .24, 0], s: [.035, .5, .035], rough: .8 }); k.add(sph(5, 3), 0x6cc152, { p: [.12, .16, 0], s: [.13, .03, .06], r: [0, 0, .5] }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.add(lo ? sph(5, 3) : sph(6, 5), p, { p: [cos(a) * .19 * big, .53, sin(a) * .19 * big], s: [.17 * big, .06, .13 * big], r: [0, -a, .28], o: 'YXZ', rough: .6, fuzz: .5, glow: .35 }); } k.add(lo ? sph(6, 4) : sph(7, 5), c, { p: [0, .56, 0], s: [.11 * big, .08, .11 * big], rough: .6, glow: .35 }); return k; },
 };
 const mTmp = new T.Matrix4(), qTmp = new T.Quaternion(), eTmp = new T.Euler(), cTmp = new T.Color();
-function scatter(kit, list, mat = M.sway, cast = true, tint = .12) { // list: [x,z,scale,(y),(tiltDir)]
-  if (!list.length) return null; const im = new T.InstancedMesh(kit.geo(), mat, list.length);
-  list.forEach((q, i) => { eTmp.set(0, hash2(q[0], q[1]) * TAU, 0); mTmp.compose(V(q[0], (q[3] ?? groundY(q[0], q[1])) - .04, q[1]), qTmp.setFromEuler(eTmp), V(q[2], q[2] * (.9 + hash2(q[1], q[0]) * .22), q[2])); im.setMatrixAt(i, mTmp); const h = 1 - tint + hash2(q[0] * 3, q[1]) * tint * 1.4; cTmp.setRGB(h, h, h * (1 - tint * .4)); im.setColorAt(i, cTmp); });
-  im.castShadow = cast; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im;
+function scatter(kit, list, mat = M.sway, cast = true, tint = .12) { // list: [x,z,scale,(y)]。区画ごとに分けて、画面の外は描かない
+  if (!list.length) return; const g = kit.geo(), sec = new Map();
+  for (const q of list) { const key = floor(phiOf(q[0], q[1]) / 45) + (radOf(q[0], q[1]) > 62 ? 8 : 0); (sec.get(key) || sec.set(key, []).get(key)).push(q); }
+  for (const l of sec.values()) {
+    const im = new T.InstancedMesh(g, mat, l.length);
+    l.forEach((q, i) => { eTmp.set(0, hash2(q[0], q[1]) * TAU, 0); mTmp.compose(V(q[0], (q[3] ?? groundY(q[0], q[1])) - .04, q[1]), qTmp.setFromEuler(eTmp), V(q[2], q[2] * (.9 + hash2(q[1], q[0]) * .22), q[2])); im.setMatrixAt(i, mTmp); const h = 1 - tint + hash2(q[0] * 3, q[1]) * tint * 1.4; cTmp.setRGB(h, h, h * (1 - tint * .4)); im.setColorAt(i, cTmp); });
+    im.castShadow = cast; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+  }
 }
 const keepOut = []; // [x,z,r]
 function place(n, seed, f, clear = 2.6) { // f(rand)=>[x,z,scale] を置けるだけ置く
@@ -4294,11 +4298,11 @@ const signal = (() => {
 {
   const g = stationGroup(STOP.st[0]), k = new Kit(); platform(k, 13.5, 3, 0xf3dcae, 0xffffff, DECK); k.add(rbox(12.6, .42, .95, .08), 0xe9c98f, { p: [0, DECK + .26, -3.28] });
   for (let i = 0; i < 22; i++) k.add(box(), 0xdcbd85, { p: [-6.5 + i * .62, DECK + .065, -2.74], s: [.03, .02, 2.9] });
-  for (const x of [-4.6, 0, 4.6]) for (const z of [-3.8]) k.add(cyl(10), 0xffffff, { p: [x, 1.6, z], s: [.09, 2.2, .09] });
+  for (const x of [-4.6, 0, 4.6]) for (const z of [-3.8]) k.add(cyl(10), 0xffffff, { p: [x, 2.35, z - .55], s: [.09, 3.1, .09] });
   const roof = extrude(polyShape([[-1.5, 0], [-1.35, -.12], [0, .42], [1.2, -.12], [1.35, 0], [0, .62]]), .72, .02, 1); // しましま屋根
-  for (let i = 0; i < 14; i++) k.add(roof, i % 2 ? 0xffffff : 0x45b7e0, { p: [-5.3 + i * .76, 2.68, -3.7], r: [0, PI / 2, 0], rough: .55 });
-  for (let i = 0; i < 28; i++) k.add(sph(6, 5), i % 2 ? 0xffd34d : 0xff8fa3, { p: [-5.2 + i * .385, 2.6 - abs(sin(i / 28 * PI * 4)) * .18, -2.32], s: .07, glow: .8 });
-  for (const x of [-3, 3]) { k.add(torus(.42, .13, 10, 24), 0xffffff, { p: [x, 1.65, -3.68] }); for (let i = 0; i < 4; i++) k.add(torus(.42, .135, 10, 6, .5), 0xf2584d, { p: [x, 1.65, -3.68], r: [0, 0, i * PI / 2] }); }
+  for (let i = 0; i < 14; i++) k.add(roof, i % 2 ? 0xffffff : 0x45b7e0, { p: [-5.3 + i * .76, 3.72, -4.5], r: [0, PI / 2, 0], rough: .55 });
+  for (let i = 0; i < 28; i++) k.add(sph(6, 5), i % 2 ? 0xffd34d : 0xff8fa3, { p: [-5.2 + i * .385, 3.62 - abs(sin(i / 28 * PI * 4)) * .2, -3.12], s: .07, glow: .8 });
+  for (const x of [-3, 3]) { k.add(torus(.42, .13, 10, 24), 0xffffff, { p: [x, 2.75, -4.3] }); for (let i = 0; i < 4; i++) k.add(torus(.42, .135, 10, 6, .5), 0xf2584d, { p: [x, 2.75, -4.3], r: [0, 0, i * PI / 2] }); }
   lamp3(k, -6.3, DECK, -3.8); lamp3(k, 6.3, DECK, -3.8);
   // 灯台
   k.at(-10.5, 0, -7.2); k.add(rcyl(2, 1.7, .9, .2, 20), 0xd9cdb8, { p: [0, -.7, 0], rough: .9 }); for (let i = 0; i < 5; i++) k.add(rcyl(1.15 - i * .13, 1.02 - i * .13, 1.25, .03, 24), i % 2 ? 0xffffff : 0xf2584d, { p: [0, .1 + i * 1.22, 0] }); k.add(rcyl(.85, .85, .16, .05, 20), 0x3c5a78, { p: [0, 6.2, 0] }); k.add(cyl(16), 0xfff0a8, { p: [0, 6.75, 0], s: [.42, .85, .42], glow: 2, rough: .2 }); halo(k, 0, 6.75, .3, 6); k.add(lathe([[.66, 0], [.62, .1], [.2, .7], [0, .8]], 20), 0xf2584d, { p: [0, 7.15, 0] }); k.add(sph(8, 6), 0xffcf4a, { p: [0, 8, 0], s: .12 }); door3(k, 0, 0, 1.12, .7, 1.2, 0x3f8fc4); window3(k, 0, 3, .88, .34, .44);
@@ -4386,6 +4390,9 @@ STOP.st.forEach((s, i) => { const f = trackFrame(s), p = V(); for (const [x, z, 
   scatter(Trees.palm(), near(12, 71, (ph) => ph > 50 && ph < 112, [.85, 1.15], (R) => [R() * 360, 41.6 + R() * 5.2]));
   scatter(Trees.bush(0x5fae4a, 0xa9dd66), place(90, 81, (R) => { const ph = R() * 360, r = R() < .5 ? 40 + R() * 6 : 53 + R() * 14; if (isS(ph)) return null; const [x, z] = polar(ph, r); return [x, z, .7 + R() * .8]; }, 1.2));
   scatter(Trees.bush(0xe3effa, 0xffffff), place(34, 91, (R) => { const [x, z] = polar(224 + R() * 58, R() < .5 ? 41 + R() * 5 : 53 + R() * 14); return [x, z, .7 + R() * .8]; }, 1.2));
+  // 丘の斜面の低い茂み
+  scatter(Trees.bush(0x5fae4a, 0xa9dd66), place(46, 85, (R) => { const ph = R() * 360, r = 16 + R() * 22, [x, z] = polar(ph, r); return [x, z, .55 + R() * .6]; }, 1.8));
+  scatter(Trees.bush(0xff9db4, 0xffd9e2), place(16, 87, (R) => { const ph = R() * 360, r = 17 + R() * 20, [x, z] = polar(ph, r); return [x, z, .5 + R() * .4]; }, 1.8));
   // 車庫のまわり
   scatter(Trees.puff(0x5fb24a, 0xa5dc62), [[-12.6, -11.5, 1.05], [-15.6, -8.2, 1.2], [13.2, -12.8, 1.05], [-18, -14, 1.3], [20.2, 1.4, 1.2], [-17.6, 1.5, 1.1]]);
   scatter(Trees.round(0xff9db4, 0xffd0dc), [[-14.2, -13.4, 1], [10.4, -14.6, 1.05], [16, -11.2, .9], [-15.2, 5.6, .95]]);
@@ -4401,7 +4408,7 @@ const hillFlowers = (() => {
   const cols = [0xff6f9c, 0xffd34d, 0xffffff, 0xb884f0, 0xff9145, 0x5fb8ff], R = rng(77), lists = cols.map(() => []);
   let t = 0, n = 0; while (n < 1500 && t++ < 14000) { const top = R() < .27, r = top ? 3.6 + R() * 13 : 14.5 + pow(R(), .8) * 22, ph = R() * 360, [x, z] = polar(ph, r), q = RailPath.near(x, z); if (q.d < 1.55 || (hypot((x - PARTY_C[0]) / 1.35, (z - PARTY_C[1]) / .8) < 4.6 && R() < .93)) continue; const list = lists[floor(noise2(x * .22 + 4, z * .22) * 2.6 + R() * 3.4) % cols.length]; if (list.some((p) => hypot(p[0] - x, p[1] - z) < .42)) continue; list.push([x, z, .95 + R() * .75, r, top || q.d > 9 ? -1 : q.s + q.d * .5]); n++; }
   const out = V(), q = new T.Quaternion(), q2 = new T.Quaternion();
-  lists.forEach((l, ci) => { const g = Trees.flower(cols[ci], ci === 1 ? 0xff9a3d : 0xffd34d, 1.3, true).geo(), ab = new Float32Array(l.length * 2), im = new T.InstancedMesh(g, M.bloom, l.length); l.forEach((p, i) => { out.set(p[0] - C.x, 0, p[1] - C.z).normalize(); q.setFromAxisAngle(V(out.z, 0, -out.x), .42 + R() * .2); q2.setFromAxisAngle(UP, R() * TAU); q.multiply(q2); mTmp.compose(V(p[0], groundY(p[0], p[1]) - .03, p[1]), q, V(p[2], p[2], p[2])); im.setMatrixAt(i, mTmp); ab[i * 2] = p[4]; ab[i * 2 + 1] = p[3] * .1; }); g.setAttribute('aBloom', new T.InstancedBufferAttribute(ab, 2)); im.receiveShadow = true; im.frustumCulled = false; scene.add(im); });
+  lists.forEach((all, ci) => { const base = Trees.flower(cols[ci], ci === 1 ? 0xff9a3d : 0xffd34d, 1.3, true).geo(); for (let sc = 0; sc < 4; sc++) { const l = all.filter((p) => floor(phiOf(p[0], p[1]) / 90) === sc); if (!l.length) continue; const g = base.clone(), ab = new Float32Array(l.length * 2), im = new T.InstancedMesh(g, M.bloom, l.length); l.forEach((p, i) => { out.set(p[0] - C.x, 0, p[1] - C.z).normalize(); q.setFromAxisAngle(V(out.z, 0, -out.x), .42 + R() * .2); q2.setFromAxisAngle(UP, R() * TAU); q.multiply(q2); mTmp.compose(V(p[0], groundY(p[0], p[1]) - .03, p[1]), q, V(p[2], p[2], p[2])); im.setMatrixAt(i, mTmp); ab[i * 2] = p[4]; ab[i * 2 + 1] = p[3] * .1; }); g.setAttribute('aBloom', new T.InstancedBufferAttribute(ab, 2)); im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); } });
   // つぼみの緑
   const st = place(420, 171, (R) => { const [x, z] = polar(R() * 360, 15 + R() * 20); return [x, z, .8 + R() * .7]; }, .4); scatter(Trees.tuft(), st, M.sway, false);
   scatter(Trees.puff(0xffa3ba, 0xffdbe4), [polar(292, 8), polar(84, 8.6), polar(190, 7.8)].map((p, i) => [p[0], p[1], .82 + i * .04]));
@@ -4447,6 +4454,9 @@ const rainbow = (() => {
     }` })); m.scale.set(47, 23.5, 1); m.position.y = 11.75; g.add(m); g.position.set(C.x, 10.5, C.z); m.renderOrder = 2; g.visible = false; scene.add(g); return { g, m, u: m.material.uniforms };
 })();
 
+/* ---- おみやげの風車：1周するたびに車庫の手前に1本ふえる ---- */
+const gifts = (() => { const list = [], blade = extrude(polyShape([[0, 0], [.34, .1], [.3, .4], [0, .34]]), .02, .012, 1); return { list, add() { const i = list.length; if (i >= 14) return null; const g = new T.Group(), k = new Kit(), w = new Kit(), n = 6; k.add(cyl(8), 0xffffff, { p: [0, .55, 0], s: [.035, 1.1, .035] }); k.add(dome(12, 6), 0x7cc45a, { s: [.2, .1, .2] }); for (let j = 0; j < n; j++) w.add(blade, RAINBOW[(i + j) % 7], { r: [0, .25, j / n * TAU], o: 'ZYX', rough: .4, glow: .25 }); w.add(sph(12, 9), 0xffd34d, { p: [0, 0, .04], s: [.1, .1, .07], glow: .3 }); const wm = w.mesh(M.toy); wm.position.set(0, 1.12, .08); g.add(k.mesh(M.toy), wm); const x = -6.5 + (i % 2 ? -1 : 1) * ceil(i / 2) * 1.15 + 6.6; g.position.set(x, groundY(x, 8.1), 8.1 + (i % 3) * .22); g.rotation.x = -.12; g.scale.setScalar(.01); scene.add(g); const o = { g, wm, t: 0 }; list.push(o); return o; }, update(dt) { for (const o of list) { o.t = min(1, o.t + dt * 1.6); g_scale(o.g, easeOutBack(o.t) * 1.15); o.wm.rotation.z -= dt * (1.4 + 6 * (1 - o.t)); } } }; })();
+function g_scale(g, s) { g.scale.setScalar(max(.01, s)); }
 /* ---- 夜の灯り（やわらかい光の玉） ---- */
 const halos = (() => {
   const n = haloSpots.length + 3, g = new T.PlaneGeometry(1, 1), a = new Float32Array(n * 4), c = new Float32Array(n * 3); g.setAttribute('aP', new T.InstancedBufferAttribute(a, 4)); g.setAttribute('aC', new T.InstancedBufferAttribute(c, 3)); haloSpots.forEach(([p, s, col], i) => { a.set([p.x, p.y, p.z, s], i * 4); cTmp.set(col); c.set([cTmp.r, cTmp.g, cTmp.b], i * 3); }); for (let i = haloSpots.length; i < n; i++) c.set([1, .8, .42], i * 3);
@@ -4639,7 +4649,7 @@ class Pool {
   update(dt) { let top = 0; for (let i = 0; i < this.n; i++) { const q = this.p[i]; if (q.life <= 0) { if (i < this.im.count) { mTmp.makeScale(0, 0, 0); this.im.setMatrixAt(i, mTmp); } continue; } q.life -= dt; const u = 1 - max(0, q.life) / q.max; q.v.y -= q.g * dt; q.v.multiplyScalar(exp(-q.drag * dt)); q.p.addScaledVector(q.v, dt); if (q.fl) { q.p.x += sin(U.uTime.value * 2.2 + i) * q.fl * dt; q.p.z += cos(U.uTime.value * 1.7 + i * 2) * q.fl * dt; } q.r.addScaledVector(q.w, dt); const s = q.s * sstep(0, q.grow, u) * (1 - sstep(.62, 1, u)); eTmp.set(q.r.x, q.r.y, q.r.z); mTmp.compose(q.p, qTmp.setFromEuler(eTmp), fA.set(s, s, s)); this.im.setMatrixAt(i, mTmp); top = i + 1; } this.im.count = max(top, 0); this.im.instanceMatrix.needsUpdate = true; }
 }
 const FX = {
-  puff: new Pool(new Kit().add(sph(12, 9), 0xffffff, { rough: .95, glow: .9, fuzz: .5 }).geo(), M.prop, 260, true),
+  puff: new Pool(new Kit().add(sph(12, 9), 0xffffff, { rough: .95, glow: .42, fuzz: .5 }).geo(), M.prop, 260, true),
   star: new Pool(new Kit().add(starGeo(1, .5, .3), 0xffffff, { rough: .35, glow: 1.6 }).geo(), M.prop, 150),
   petal: new Pool(new Kit().add(sph(6, 4), 0xffffff, { s: [1, .16, .62], rough: .7, glow: .5 }).geo(), M.prop, 300),
   bubble: new Pool(new T.SphereGeometry(1, 12, 9), new T.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .45, roughness: .05, envMapIntensity: 2 }), 60),
@@ -4660,7 +4670,7 @@ const tapFlowers = (() => { const cols = [0xff6f9c, 0xffd34d, 0xffffff, 0xb884f0
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26], midi = (n) => 440 * pow(2, (n - 69) / 12), carFreq = (n) => midi(60 + PENTA[n % 12]);
 function makeSound(ac) {
   const o = {}, master = ac.createGain(), comp = ac.createDynamicsCompressor(), lp = ac.createBiquadFilter(), music = ac.createGain(), sfx = ac.createGain(), send = ac.createGain(), conv = ac.createConvolver();
-  master.gain.value = .62; comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; lp.type = 'lowpass'; lp.frequency.value = 7200; lp.Q.value = .3; music.gain.value = .5; sfx.gain.value = .8; send.gain.value = .22;
+  master.gain.value = .72; comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; lp.type = 'lowpass'; lp.frequency.value = 7200; lp.Q.value = .3; music.gain.value = .5; sfx.gain.value = .8; send.gain.value = .22;
   const L = floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < L; i++) { y += ((random() * 2 - 1) - y) * .32; d[i] = y * pow(1 - i / L, 3) * .55; } } conv.buffer = ir;
   music.connect(lp); sfx.connect(lp); music.connect(send); sfx.connect(send); send.connect(conv); conv.connect(lp); lp.connect(comp); comp.connect(master); master.connect(ac.destination);
   const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; }
@@ -4679,12 +4689,12 @@ function makeSound(ac) {
   o.ac = ac; o.voice = (v, n, g = .5, t = ac.currentTime, oct = 0, bus = sfx) => VO[v](carFreq(n) * pow(2, oct), t, g, bus);
   o.note = (v, m, g, t, bus = music) => VO[v](midi(m), t, g, bus);
   o.whistle = (long = 1, t = ac.currentTime, g = .1) => { const w = (t0, d) => { for (const [f, a] of [[523.25, 1], [659.25, .8], [783.99, .55]]) for (const q of [-2.5, 2.5]) { const os = ac.createOscillator(), gn = ac.createGain(), lf = ac.createOscillator(), lg = ac.createGain(); os.type = 'triangle'; os.frequency.setValueAtTime(f * .965, t0); os.frequency.linearRampToValueAtTime(f, t0 + .07); os.detune.value = q * 2; lf.frequency.value = 5.2; lg.gain.value = f * .004; lf.connect(lg); lg.connect(os.frequency); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(g * a * .5, t0 + .06); gn.gain.setValueAtTime(g * a * .5, t0 + d - .1); gn.gain.linearRampToValueAtTime(0, t0 + d); os.connect(gn); gn.connect(sfx); os.start(t0); lf.start(t0); os.stop(t0 + d + .05); lf.stop(t0 + d + .05); } noise(t0, d, g * .28, 1500, .7, sfx, 'bandpass', .05); }; w(t, .2); w(t + .27, .25 + long * .5); };
-  o.chuff = (g = .05, hi = 0) => noise(ac.currentTime, .16, g, 420 + hi * 160, .9, sfx, 'bandpass', .012);
+  o.chuff = (g = .05, hi = 0) => noise(ac.currentTime, .16, g * 5, 420 + hi * 160, .9, sfx, 'bandpass', .012);
   o.clack = (g = .05) => { const t = ac.currentTime; osc('sine', 150, t, .09, g, sfx, .003, .6, .06); osc('sine', 128, t + .11, .09, g * .8, sfx, .003, .6, .06); };
   o.couple = (n, v) => { const t = ac.currentTime; osc('sine', 230, t, .14, .34, sfx, .003, .5, .09); osc('triangle', 520, t, .07, .12, sfx, .002); noise(t, .05, .08, 1800, 1, sfx); VO[v](carFreq(n), t + .07, .5, sfx); VO.glock(carFreq(n + 2), t + .19, .3, sfx); };
   o.pick = () => { osc('sine', 420, ac.currentTime, .16, .2, sfx, .01, 1.7, .1); };
   o.drop = () => { osc('sine', 330, ac.currentTime, .2, .22, sfx, .008, .55, .14); };
-  o.hop = (i = 0) => { const t = ac.currentTime; osc('sine', midi(67 + PENTA[i % 10] * .5), t, .2, .16, sfx, .01, 1.8, .16); };
+  o.hop = (i = 0) => { const t = ac.currentTime; osc('sine', midi(67 + PENTA[i % 10] * .5), t, .22, .3, sfx, .01, 1.8, .16); };
   o.board = (i) => { const t = ac.currentTime, m = 60 + PENTA[min(11, i % 12)]; VO.marimba(midi(m + 12), t, .42, sfx); VO.glock(midi(m + 12), t + .06, .22, sfx); };
   o.voiceAnimal = (idx) => { const t = ac.currentTime, f = [880, 330, 700, 420, 460, 640, 240, 300, 1040, 380, 260, 560][idx % 12]; osc('triangle', f, t, .16, .16, sfx, .02, 1.22, .08); osc('triangle', f * 1.18, t + .14, .18, .14, sfx, .02, .86, .14); };
   o.sprout = () => { const t = ac.currentTime; osc('sine', 520, t, .16, .14, sfx, .01, 1.9, .12); VO.glock(midi(72 + pick([0, 2, 4, 7, 9])), t + .08, .16, sfx); };
@@ -4803,7 +4813,7 @@ function toot(long = 1) { Snd.whistle(long); G.toot = .9; loco.kick(1.4); puffSm
 
 /* ---- 出発・駅・乗客 ---- */
 function depart() {
-  if (G.state !== 'yard' || !G.train.length || G.v > .2) return; for (const d of drags.values()) if (d.car) dropCar(d); G.train.forEach((c, i) => { c.off = offOf(i); c.join = 1; }); G.state = 'run'; G.leg = 0; G.t = 0; G.full = false; toot(1); Snd.sweep(); G.first = false;
+  if (G.state !== 'yard' || !G.train.length) return; if (G.v > .2) { G.wantGo = true; return; } G.wantGo = false; for (const d of drags.values()) if (d.car) dropCar(d); G.train.forEach((c, i) => { c.off = offOf(i); c.join = 1; }); G.state = 'run'; G.leg = 0; G.t = 0; G.full = false; toot(1); Snd.sweep(); G.first = false;
   const N = G.train.length, seats = []; G.train.forEach((c, i) => { c.wantThree = N === 1; for (let j = 0; j < (N === 1 ? 3 : 2); j++) seats.push({ c, i, j }); });
   // 電車が長いほど、駅で待つ乗客がふえる（1両で1人ずつ → 12両で8人ずつ）
   const P = seats.length, base = floor(P / 3), cnt = [base, base, base]; for (let q = 0; q < P % 3; q++) cnt[2 - q]++; const order = shuffle([...animals.keys()]); let k = 0; G.legs = cnt.map((n) => { const l = seats.slice(k, k + n).map((s, q) => ({ ...s, a: animals[order[k + q]] })); k += n; return l; }); G.boarded = 0;
@@ -4814,7 +4824,7 @@ function setupLeg() { // 次の駅に乗客をならべる
   const l = G.legs[G.leg]; G.stopS = l.stop; G.legFrom = G.s; G.wait = l.map((s, q) => { const sx = l.stop - offOf(s.i) + s.c.def.seats[s.j][0] * 1.25, m = trackFrame(sx), row = q % 2, p = V(0, DECK + .07 + row * .41, -(1.78 + row * 1.5)).applyMatrix4(m), f = V().setFromMatrixColumn(m, 2); s.a.place(p, atan2(f.x, f.z) + (random() - .5) * .3, 'wait'); return s; });
 }
 function board(s) { G.wait.splice(G.wait.indexOf(s), 1); const seat = s.c.def.seats[s.j], w = V(), a = s.a; a.leap(() => { s.c.art.updateWorldMatrix(true, false); return w.set(...seat).applyMatrix4(s.c.art.matrixWorld); }, .62, 1.0, () => { s.c.art.add(a.g); a.g.position.set(...seat); a.g.rotation.set(0, .35, 0); a.g.scale.setScalar(.98); a.mode = 'ride'; a.look = 0; a.cheer(0); a.hopV = 0; s.c.riders[s.j] = a; Hud.pops.set(a, 0); s.c.kick(-1.3); G.boarded++; Snd.board(G.boarded - 1); a.g.getWorldPosition(pA); pA.y += .6; burst(pA, 7, [0xffe27a, 0xffffff, 0xff9fbe], 2, .1); }); Snd.hop(G.boarded); }
-const PARTY = (() => { const o = []; const R = rng(12); for (let i = 0; i < 400 && o.length < 24; i++) { const [px, pz] = PARTY_C, a = R() * TAU, r = sqrt(R()) * 4.3, x = px + cos(a) * r * 1.35, z = pz + sin(a) * r * .8; if (o.some((p) => hypot(p.x - x, (p.z - z) * 1.25) < 1.22) || RailPath.near(x, z).d < 1.7) continue; o.push(V(x, groundY(x, z) + .02, z)); } while (o.length < 24) { const [x, z] = polar(20 + o.length * 7, 9.6); o.push(V(x, HILL, z)); } return o.sort((a, b) => b.z - a.z); })();
+const PARTY = (() => { const o = []; const R = rng(12); for (let i = 0; i < 400 && o.length < 24; i++) { const [px, pz] = PARTY_C, a = R() * TAU, r = sqrt(R()) * 4.8, x = px + cos(a) * r * 1.42, z = pz + sin(a) * r * .8; if (o.some((p) => hypot(p.x - x, (p.z - z) * 1.25) < 1.22) || RailPath.near(x, z).d < 1.7) continue; o.push(V(x, groundY(x, z) + .02, z)); } while (o.length < 24) { const [x, z] = polar(20 + o.length * 7, 9.6); o.push(V(x, HILL, z)); } return o.sort((a, b) => b.z - a.z); })();
 
 /* ---- カメラ ---- */
 const camAt = V(0, 3, 0), camPos = V(0, 20, 30), cgA = V(), cgP = V(), frA = V(), frP = V(), cd = V(), cf = V(), cr = V(); let camBlend = 1, camDur = 1.6, camMode = '';
@@ -4824,11 +4834,11 @@ function follow(a, p, d, o, h, f, dt, k = 1.5) { cp.a = damp(cp.a, a, k, dt); cp
 const wideK = () => clamp(1.4 / cam.aspect, .8, 1.6);
 function camGoal(dt) {
   const n = G.train.length, st = G.state; let mode = 'follow', fov = 30;
-  if (st === 'yard' || st === 'arrive') { mode = 'yard'; const f = 30, w = 21.6 + sstep(3, 9, n) * 1.2, d = fitDist(w, 14, f), P = 37 * DEG; cgA.set(-.45, .5, -1.0); cd.set(sin(userYaw * DEG * .5) * cos(P), sin(P), cos(P)).normalize(); cgP.copy(cgA).addScaledVector(cd, d); fov = f; if (G.intro > 0) { const u = 1 - sstep(0, 1, clamp(G.intro / 3.6)); cgA.lerp(pA.set(C.x, 15, C.z), 1 - u); cgP.lerp(pB.set(7, 13, 2), 1 - u); } cp.a = 0; cp.p = 30; cp.d = 26; cp.o = 5; cp.f = 32; }
+  if (st === 'yard' || st === 'arrive') { mode = 'yard'; const f = 30, w = 21.6 + sstep(4, 10, n) * 1.9, d = fitDist(w, 14, f), P = 37 * DEG; cgA.set(-.45, .5, -1.0); cd.set(sin(userYaw * DEG * .5) * cos(P), sin(P), cos(P)).normalize(); cgP.copy(cgA).addScaledVector(cd, d); fov = f; if (G.intro > 0) { const u = 1 - sstep(0, 1, clamp(G.intro / 3.6)); cgA.lerp(pA.set(C.x, 15, C.z), 1 - u); cgP.lerp(pB.set(7, 13, 2), 1 - u); } cp.a = 0; cp.p = 30; cp.d = 26; cp.o = 5; cp.f = 32; }
   else if (st === 'run' || st === 'station') {
     const u = clamp((G.s - G.legFrom) / max(1, G.stopS - G.legFrom)), l = G.legs[G.leg], mid = STOP.st[G.leg], big = sstep(1, 12, n);
     const T1 = [[[0, 8, 30, 24], [.3, 44, 17, 17 + big * 9], [.62, 34, 15, 18 + big * 9], [.85, 14, 19, 17], [1, 0, 27, 16.5]], [[0, 0, 26, 16.5], [.2, 36, 15, 17 + big * 8], [.42, 6, 17, 21 + big * 5], [.66, 40, 14, 18 + big * 8], [.86, 14, 20, 17], [1, 0, 27, 16.5]], [[0, 0, 26, 16.5], [.22, 30, 13, 18 + big * 8], [.5, 20, 13, 22 + big * 4], [.75, 38, 15, 18 + big * 6], [.9, 12, 20, 17], [1, 0, 27, 16.5]]][G.leg]; const [a, p, d] = keyed(T1, u), near = sstep(.8, .99, u);
-    follow(a, p, d, mix(2.5 + n * .55, l.stop - mid, near), mix(1.9, 2.75, near), 32, dt, st === 'station' ? 2.4 : 2); fov = cp.f; void mid;
+    follow(a, p, d, mix(2.5 + n * .55, l.stop - mid, near), mix(1.9, 3.35, near), 32, dt, st === 'station' ? 2.4 : 2); fov = cp.f; void mid;
   } else if (st === 'climb') { const u = clamp((G.s - G.legFrom) / (STOP.flower - G.legFrom)), big = sstep(1, 12, n), [a, p, d, h] = keyed([[0, 0, 26, 16.5, 2.3], [.1, 44, 14, 20 + big * 5, 2], [.28, 30, 19, 23 + big * 4, 2.2], [.55, 16, 16, 25 + big * 4, 3], [.8, 28, 13, 24 + big * 4, 3], [1, 10, 17, 24, 2.5]], u); follow(a, p, d, 2.6 + n * .46, h, 34, dt, 1.4); fov = cp.f; }
   else { mode = 'flower'; const sw = sin(U.uTime.value * .16) * 7, f = 36, w = 22.5, d = fitDist(w, 17, f), P = 15 * DEG, A = (4 + sw * .8 + userYaw * .7) * DEG; cgA.set(C.x + .9, HILL + 4.5, C.z + 7); cd.set(sin(A) * cos(P), sin(P), cos(A) * cos(P)); cgP.copy(cgA).addScaledVector(cd, d); fov = f; }
   if (mode !== camMode) { if (camMode) { camBlend = 0; frA.copy(camAt); frP.copy(camPos); camDur = mode === 'flower' ? 3 : mode === 'yard' ? .01 : 2.4; } camMode = mode; }
@@ -4845,9 +4855,9 @@ const tmpS = {}; const pxPer = (p) => { const d = cam.position.distanceTo(p); re
 function nearest(list, x, y, get, rad) { let b = null, bd = 1e9; for (const q of list) { get(q, pC); toScreen(pC, tmpS); if (tmpS.z > 1) continue; const d = hypot(tmpS.x - x, (tmpS.y - y) * .9), r = max(46, rad * pxPer(pC)); if (d < r && d < bd) { bd = d; b = q; } } return b; }
 const mid = (h) => (c, o) => { c.g.getWorldPosition(o); o.y += h; }, mids = { car: mid(.95), an: mid(.6), loco: (c, o) => { o.copy(locoArt.g.position); o.y += 1.3; } };
 function down(e) {
-  e.preventDefault(); const x = e.clientX, y = e.clientY; G.idle = 0; G.auto = 0; G.touched = true; const d = { id: e.pointerId, x, y, x0: x, y0: y, t: 0, car: null, an: null, moved: 0, kind: '' }; drags.set(e.pointerId, d); const st = G.state;
+  e.preventDefault(); const x = e.clientX, y = e.clientY; G.idle = 0; G.auto = 0; G.touched = true; if (G.intro > .8) G.intro = .8; const d = { id: e.pointerId, x, y, x0: x, y0: y, t: 0, car: null, an: null, moved: 0, kind: '' }; drags.set(e.pointerId, d); const st = G.state;
   if (st === 'yard') { const c = nearest(G.pool.filter((q) => q.state === 'pool' && !q.held), x, y, mids.car, 1.25), tr = nearest(G.train, x, y, mids.car, 1.15), lo = nearest([1], x, y, mids.loco, 1.75); if (c) { d.kind = 'pool'; grab(d, c); return; } if (lo) { d.kind = 'loco'; loco.kick(); return; } if (tr) { d.kind = 'train'; d.tc = tr; tr.kick(); return; } if (nearest([1], x, y, (_, o) => o.copy(signal.g.position).setY(2.6), 1.1)) { d.kind = 'loco'; return; } }
-  else { const w = st === 'station' ? nearest(G.wait, x, y, (s, o) => mids.an(s.a, o), .62) : null; if (w) { d.kind = 'wait'; board(w); w.a.cheer(); Snd.voiceAnimal(w.a.idx); return; } if (st === 'flower' || st === 'leave') { const a = nearest(animals.filter((q) => q.mode === 'dance'), x, y, mids.an, .75); if (a) { d.kind = 'an'; a.cheer(1.4); Snd.voiceAnimal(a.idx); a.g.getWorldPosition(pA); pA.y += 1.2; burst(pA, 10); return; } } if (nearest([1], x, y, mids.loco, 1.7)) { d.kind = 'loco'; tapLoco(); return; } const c = nearest(G.train, x, y, mids.car, 1.15); if (c) { d.kind = 'ride'; tapCar(c); return; } if (st === 'run') { const w2 = nearest(G.wait, x, y, (s, o) => mids.an(s.a, o), .7); if (w2) { w2.a.cheer(); Snd.voiceAnimal(w2.a.idx); return; } } }
+  else { const w = st === 'station' ? nearest(G.wait, x, y, (s, o) => mids.an(s.a, o), .62) : null; if (w) { d.kind = 'wait'; G.taught = true; G.boardT = max(G.boardT, .7); board(w); w.a.cheer(); Snd.voiceAnimal(w.a.idx); return; } if (st === 'flower' || st === 'leave') { const a = nearest(animals.filter((q) => q.mode === 'dance'), x, y, mids.an, .75); if (a) { d.kind = 'an'; a.cheer(1.4); Snd.voiceAnimal(a.idx); a.g.getWorldPosition(pA); pA.y += 1.2; burst(pA, 10); return; } } if (nearest([1], x, y, mids.loco, 1.7)) { d.kind = 'loco'; tapLoco(); return; } const c = nearest(G.train, x, y, mids.car, 1.15); if (c) { d.kind = 'ride'; tapCar(c); return; } if (st === 'run') { const w2 = nearest(G.wait, x, y, (s, o) => mids.an(s.a, o), .7); if (w2) { w2.a.cheer(); Snd.voiceAnimal(w2.a.idx); return; } } }
   d.kind = 'ground'; tapWorld(x, y);
 }
 function tapLoco() { if (G.state === 'flower' && G.t > 3.4) { leave(); return; } if (G.toot <= .3) toot(.4); G.boost = 1.6; if (G.state === 'station' && !G.wait.length && G.t > .4) G.goNow = true; }
@@ -4870,7 +4880,7 @@ function dropCar(d) {
   if (q.d < 3.3) { connect(c, q.i); return; } G.preview = -1; Snd.drop(); toPool(c);
 }
 function up(e) { const d = drags.get(e.pointerId); if (!d) return; drags.delete(e.pointerId); G.idle = 0; if (d.car) { dropCar(d); return; } if ((d.kind === 'loco' || d.kind === 'train') && G.state === 'yard' && d.moved < 40) { if (G.train.length) depart(); else { toot(.2); const c = pick(G.pool); if (c) c.hopV = 4.6; G.idle = 3.5; } } }
-cv.addEventListener('pointerdown', down, { passive: false }); addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+cv.addEventListener('pointerdown', down, { passive: false }); addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', (e) => { const d = drags.get(e.pointerId); if (d) d.kind = d.car ? d.kind : 'none'; up(e); });
 for (const ev of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 
 /* ---- 山場 ---- */
@@ -4891,14 +4901,14 @@ function update(dt) {
   G.time += dt; G.t += dt; G.idle += dt; U.uTime.value += dt; G.toot = max(0, G.toot - dt); G.boost = max(0, G.boost - dt); if (G.intro > 0) G.intro -= dt; for (const d of drags.values()) d.t += dt; const st = G.state, vb = 1 + (G.boost > 0 ? .28 : 0), sPrev = G.s;
   Snd.update(dt); const beat = Snd.beatV;
   if (st === 'yard') yardUpdate(dt);
-  else if (st === 'run') { if (drive(dt, G.stopS, 10.6 * vb)) { G.state = 'station'; G.t = 0; G.boardT = .55; G.goNow = false; Snd.clack(.08); G.train.forEach((c) => c.jolt(.25)); } const near = G.stopS - G.s; if (near < 24 && G.train.length) G.wait.forEach((s, i) => { if (random() < dt * .9) s.a.cheer(random()); s.a.excite = max(s.a.excite, .3); void i; }); }
+  else if (st === 'run') { if (drive(dt, G.stopS, 10.6 * vb)) { G.state = 'station'; G.t = 0; G.boardT = 1.5; G.taught = G.taught ?? false; G.goNow = false; Snd.clack(.08); G.train.forEach((c) => c.jolt(.25)); } const near = G.stopS - G.s; if (near < 24 && G.train.length) G.wait.forEach((s, i) => { if (random() < dt * .9) s.a.cheer(random()); s.a.excite = max(s.a.excite, .3); void i; }); }
   else if (st === 'station') {
-    G.boardT -= dt; if (G.wait.length && G.boardT <= 0) { board(G.wait[0]); G.boardT = G.wait.length > 5 ? .5 : .62; }
+    G.boardT -= dt; if (G.wait.length && G.boardT <= 0) { board(G.wait[0]); G.boardT = G.wait.length > 5 ? .62 : .8; }
     const flying = animals.some((a) => a.mode === 'jump'); if (!G.wait.length && !flying) { G.doneT = (G.doneT ?? 0) + dt; if (G.leg === 2) { if (!G.full) { G.full = true; G.fullT = 0; Snd.fanfare(); } else fullShow(dt); } else if (G.doneT > 1.0 || G.goNow) { G.doneT = 0; G.leg++; setupLeg(); G.state = 'run'; G.t = 0; toot(.7); Snd.mode('run', carNotes()); } } else G.doneT = 0;
   } else if (st === 'climb') { drive(dt, STOP.flower, 9 * vb); U.uBloom.value = G.s - 1.5; if (random() < dt * 5) { RailPath.at(G.s - random() * trainLen(), pA); pA.y += 3.4; petals(pA, 1, 2.4); } if (G.v === 0) arriveFlower(); }
   else if (st === 'flower') flowerUpdate(dt);
   else if (st === 'leave') { G.v = min(8.5, G.v + 4 * dt); G.s += G.v * dt; if (G.t > 2.3 && iris.goal === 1 && !iris.cb) iris.close(backToYard); }
-  else if (st === 'arrive') { if (drive(dt, STOP.yard, 11, 5)) { G.unq = (G.unq ?? 0) - dt; if (G.t > .5 && G.unq <= 0) { if (G.train.length) { uncouple(); G.unq = .17; } else if (!cars.some((c) => c.state === 'fly')) { G.state = 'yard'; G.t = 0; G.idle = 0; G.auto = 0; G.pool = G.next.slice(); G.pool.forEach((c) => { c.state = 'pool'; const ci = CARS.indexOf(c.def); if (ci >= 12 && !c.seen) { c.seen = true; c.hopV = 6; c.g.getWorldPosition(pA); pA.y += 1.5; burst(pA, 16, RAINBOW, 3.4, .16); Snd.sweep(); } }); } } } }
+  else if (st === 'arrive') { if (drive(dt, STOP.yard, 11, 5)) { G.unq = (G.unq ?? 0) - dt; if (G.t > .5 && G.unq <= 0) { if (G.train.length) { uncouple(); G.unq = .17; } else if (!cars.some((c) => c.state === 'fly')) { G.state = 'yard'; G.t = 0; G.idle = 0; G.auto = 0; G.pool = G.next.slice(); { const o = gifts.add(); if (o) { pA.copy(o.g.position); pA.y += 1.2; burst(pA, 12, RAINBOW, 2.6, .13); Snd.board(G.lap + 4); } } G.pool.forEach((c) => { c.state = 'pool'; const ci = CARS.indexOf(c.def); if (ci >= 12 && !c.seen) { c.seen = true; c.hopV = 6; c.g.getWorldPosition(pA); pA.y += 1.5; burst(pA, 16, RAINBOW, 3.4, .16); Snd.sweep(); } }); } } } }
   // 機関車
   const ds = G.s - sPrev; G.wheel += ds / .37; setOnTrack(locoArt.g, G.s, .8); locoArt.g.updateMatrixWorld(true); locoAnim(dt, beat, ds);
   // つながっている車両
@@ -4918,7 +4928,7 @@ function update(dt) {
   if (G.train.some((c) => c.def.id === 'tub') && random() < dt * 2.5) { const c = G.train.find((q) => q.def.id === 'tub'); pA.set((random() - .5) * 1.2, 1.5, (random() - .5) * .8).applyMatrix4(c.g.matrixWorld); FX.bubble.emit({ p: pA, v: fv.set((random() - .5) * .5, .9, (random() - .5) * .5), life: 2.4, s: .1 + random() * .1, c: 0xffffff, fl: .4 }); }
   locoArt.g.updateMatrixWorld(); [-.42, .42].forEach((z, i) => { pA.set(1.5, .82, z).applyMatrix4(locoArt.g.matrixWorld); halos.set(i, pA, 2.2); }); pA.set(-.92, 1.7, .1).applyMatrix4(locoArt.g.matrixWorld); halos.set(2, pA, 1.6);
   if (TIMES[G.timeA].star && random() < dt * 7) { pA.copy(camAt).add(fv.set((random() - .5) * 26, random() * 5 - 1, (random() - .5) * 16)); pA.y = max(pA.y, groundY(pA.x, pA.z) + .5); FX.star.emit({ p: pA, v: fv.set((random() - .5) * .7, .25, (random() - .5) * .7), life: 3.4, s: .1, c: pick([0xfff3a0, 0xd8ff9a]), fl: .8, spin: 1, grow: .3 }); }
-  for (const f of Object.values(FX)) f.update(dt); tapFlowers.update(dt); if (![...drags.values()].some((d) => d.kind === 'ground')) { userYaw = damp(userYaw, 0, .9, dt); userPit = damp(userPit, 0, .9, dt); }
+  for (const f of Object.values(FX)) f.update(dt); tapFlowers.update(dt); gifts.update(dt); if (![...drags.values()].some((d) => d.kind === 'ground')) { userYaw = damp(userYaw, 0, .9, dt); userPit = damp(userPit, 0, .9, dt); }
   camGoal(dt); iris.update(dt); hints(dt); const size = st === 'yard' || st === 'arrive' ? 16 : st === 'climb' ? 28 : st === 'flower' || st === 'leave' ? 28 : 24; aimSun(camAt, size); drawAxles(cars); Hud.draw(dt, G.train, G.full, G.state === 'arrive' || G.state === 'leave' || (G.state === 'flower' && G.t > 2.2));
 }
 function locoAnim(dt, beat, ds) {
@@ -4931,7 +4941,7 @@ function heldUpdate(c, dt) {
   pA.copy(c.pos); c.pos.x = damp(c.pos.x, pB.x, 20, dt); c.pos.y = damp(c.pos.y, pB.y, 14, dt); c.pos.z = damp(c.pos.z, pB.z, 20, dt); c.g.position.copy(c.pos); c.hq.slerp(qB, 1 - exp(-10 * dt)); c.g.quaternion.copy(c.hq); c.pitV += -(c.pos.x - pA.x) * 1.6; c.tiltV += (c.pos.z - pA.z) * 1.6; c.roll += dt * 3; c.spring(dt); if (random() < dt * 9 && on) { RailPath.at(G.s - offOf(G.preview) + 1.1, pC); pC.y += .7; FX.star.emit({ p: pC, v: fv.set((random() - .5) * 1.4, 1 + random(), (random() - .5) * 1.4), life: .6, s: .1, c: 0xffe27a, spin: 6 }); }
 }
 function yardUpdate(dt) {
-  if (drive(dt, STOP.yard, 9.5, 5) && G.first && !G.hello) { G.hello = true; toot(.5); } if (![...drags.values()].some((d) => d.car)) G.preview = -1;
+  if (drive(dt, STOP.yard, 9.5, 5) && G.first && !G.hello) { G.hello = true; toot(.5); } if (G.wantGo && G.v === 0) depart(); if (G.state !== 'yard') return; if (![...drags.values()].some((d) => d.car)) G.preview = -1;
   if (G.allT > 0) { G.allT -= dt; if (G.allT <= 0) { Snd.sweep(); loco.kick(2); G.train.forEach((c, i) => setTimeout(() => c.kick(1.4), i * 55)); puffSmoke(8, 1.3); } }
   if (G.idle > 5 && random() < dt * .5 && G.pool.length) { const c = pick(G.pool); if (c.state === 'pool' && c.hop === 0) c.hopV = 2.8; }
   // しばらく触らなければ、電車がひとりでに遊んで見せる
@@ -4953,6 +4963,7 @@ const hA = {}, hB = {};
 function hints() {
   const st = G.state; let f = null; const busy = drags.size > 0;
   if (st === 'yard' && !busy && G.v === 0 && G.intro <= .2) { const wait = G.first && !G.touched ? 1.2 : 5; if (G.idle > wait) { const n = G.train.length, tapMode = n > 0 && (n >= 12 || floor((G.idle - wait) / 3.4) % 2 === 1 || G.pool.length === 0); if (tapMode) f = (t) => { toScreen(mids.loco(0, pA) ?? pA, hA); const u = (t % 1.1) / 1.1, k = u < .35 ? sstep(0, .35, u) : 1 - sstep(.45, .8, u); return { x: hA.x + 6 + (1 - k) * 26, y: hA.y + 4 + (1 - k) * 34, s: 1 - k * .12 }; }; else if (G.pool.length) { const c = G.pool.find((q) => q.slot === 1) ?? G.pool.find((q) => q.slot < 4) ?? G.pool[0]; f = (t) => { const u = (t % 3.2) / 3.2, k = sstep(.2, .72, u); pA.copy(c.g.position); pA.y += .8; toScreen(pA, hA); RailPath.at(G.s - offOf(G.train.length), pB); pB.y += .8; toScreen(pB, hB); return { x: mix(hA.x, hB.x, k) + 4, y: mix(hA.y, hB.y, k) + 6 - sin(k * PI) * 26, s: 1.12 - .16 * (sstep(.08, .18, u) - sstep(.76, .84, u)), o: sstep(0, .08, u) * (1 - sstep(.86, .97, u)) }; }; } } }
+  else if (st === 'station' && G.lap === 0 && !G.taught && !busy && G.wait.length) f = (t) => { const w = G.wait[min(1, G.wait.length - 1)]; if (!w) return null; mids.an(w.a, pA); toScreen(pA, hA); const u = (t % .9) / .9, k = u < .35 ? sstep(0, .35, u) : 1 - sstep(.45, .8, u); return { x: hA.x + 6 + (1 - k) * 22, y: hA.y + 4 + (1 - k) * 28, s: 1 - k * .12 }; };
   else if (st === 'flower' && G.t > 11 && !busy) f = (t) => { toScreen(mids.loco(0, pA) ?? pA, hA); const u = (t % 1.1) / 1.1, k = u < .35 ? sstep(0, .35, u) : 1 - sstep(.45, .8, u); return { x: hA.x + 6 + (1 - k) * 26, y: hA.y + 4 + (1 - k) * 34, s: 1 - k * .12 }; };
   Hand.set(f); Hand.update(1 / 60);
 }
