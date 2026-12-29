@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ガラスの泉と午後のプリンセス — フォトンマッピング</title>
 <style>
 :root{--bg:oklch(.235 .034 232);--panel:oklch(.285 .038 230);--line:oklch(.42 .045 225);--ink:oklch(.935 .022 82);--soft:oklch(.78 .035 80);--gold:oklch(.82 .105 82);--rose:oklch(.76 .12 22);--aqua:oklch(.82 .085 205)}
@@ -26,18 +26,25 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .bar::before{content:"";position:absolute;z-index:1;top:50%;left:50%;width:16px;height:10px;margin:-5px -8px;background:linear-gradient(to right,var(--bg) 2px,transparent 2px 6px,var(--bg) 6px 8px,transparent 8px 12px,var(--bg) 12px 14px,transparent 14px)}
 .tag{position:absolute;top:14px;padding:3px 12px;border-radius:99px;background:oklch(.235 .034 232/.78);font-size:13px;pointer-events:none}.tag.l{left:14px}.tag.r{right:14px}
 .solo .bar,.solo .top,.solo .tag.r{display:none}
-input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.solo input[type=range]{display:none}
+input[type=range]{position:absolute;left:0;right:0;bottom:0;width:100%;height:24px;margin:0;opacity:0;pointer-events:none}.stage:has(input:focus-visible){outline:3px solid var(--aqua);outline-offset:3px}.solo input[type=range]{display:none}.frame:not(.solo){cursor:ew-resize}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
 .ctl button,.ctl a{border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;padding:6px 16px;border-radius:99px;cursor:pointer;text-decoration:none}
 .ctl button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:oklch(.27 .04 60)}
-.ctl a{margin-left:auto;color:var(--soft)}
+.ctl .big{margin-left:auto;border-color:var(--gold);color:var(--gold)}
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:oklch(.17 .03 235);color:var(--ink);overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+dialog canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}
+.hud{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom));pointer-events:none}
+.hud button,.x{pointer-events:auto;min-height:44px;min-width:44px;padding:6px 17px;border:1px solid var(--line);border-radius:99px;background:oklch(.235 .034 232/.86);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+.hud button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:oklch(.27 .04 60)}
+.x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}
+.st{position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));margin:0;padding:8px 16px;border-radius:14px;background:oklch(.235 .034 232/.86);font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums;pointer-events:none}.st span{display:block;color:var(--soft)}
 .cap{max-width:50em;margin:8px 0 0}.num{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 h2{font:600 26px/1.5 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;margin:72px 0 8px}
 section>p{max-width:46em;margin:0 0 20px;color:var(--soft)}
 .row{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:12px}.row figure{margin:0}.row img{display:block;width:100%;border-radius:8px}
 figcaption{font-size:14px;line-height:1.65;margin-top:7px;color:var(--soft)}figcaption b{color:var(--ink);font-weight:600;display:block}
 .tw{overflow-x:auto}table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;min-width:620px}th,td{text-align:left;padding:9px 22px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:500}
-@media(max-width:720px){header{padding-top:32px}.row{grid-template-columns:1fr}.ctl a{margin-left:0}}
+@media(max-width:720px){header{padding-top:32px}.row{grid-template-columns:1fr}.ctl .big{margin-left:0}}
 </style>
 </head>
 <body>
@@ -46,21 +53,56 @@ figcaption{font-size:14px;line-height:1.65;margin-top:7px;color:var(--soft)}figc
 <main>
 <nav class="pick" id="pick" aria-label="画を選ぶ"></nav>
 <div class="stage" id="stage"><div class="frame" id="frame"><img id="off" alt=""><img id="on" class="top" alt=""><div class="bar"></div><span class="tag l" id="tl"></span><span class="tag r" id="tr"></span><input type="range" min="0" max="100" step=".1" value="50" id="rng" aria-label="比較の境目"></div></div>
-<div class="ctl" role="group" aria-label="表示"><button data-m="cmp">見比べる</button><button data-m="on">フォトンあり</button><button data-m="off">フォトン無し</button><button data-m="c">集光だけ</button><a id="full" target="_blank" rel="noopener">原寸で開く</a></div>
-<p class="cap" id="cap"></p><p class="num" id="num"></p>
+<div class="ctl" role="group" aria-label="表示"><button data-m="cmp">見比べる</button><button data-m="on">フォトンあり</button><button data-m="off">フォトン無し</button><button data-m="c">集光だけ</button><button class="big" id="big">拡大して見る</button></div>
+<p class="cap" id="cap"></p><p class="num" id="num"></p><p class="num" id="org"></p>
 <!--SECTIONS-->
 </main>
+<dialog id="dlg" aria-label="拡大して見る"><canvas id="cv" tabindex="0" aria-label="指で広げると拡大、なぞると移動。矢印キーで境目、＋と−で拡大縮小"></canvas><p class="st"><b id="zn"></b><span id="zs" role="status"></span></p><button class="x" id="zx">閉じる</button>
+<div class="hud" role="group" aria-label="表示"><button data-m="cmp">見比べる</button><button data-m="on">あり</button><button data-m="off">無し</button><button data-m="c">集光だけ</button><button id="z1" aria-label="縮小">−</button><button id="z2" aria-label="拡大">＋</button><button id="zf">全体</button></div></dialog>
 <script>
 const D=/*DATA*/[];
-const $=i=>document.getElementById(i);let cur=0,mode='cmp';
-const src=(s,k)=>`img/${s.id}${k==='on'?'':'_'+k}.jpg`;
+const $=i=>document.getElementById(i);let cur=0,mode='cmp',split=50;
+const TAG={on:'フォトンあり',off:'フォトン無し',c:'集光だけ（C 層）'};
+const src=(s,k)=>`img/${s.id}${k==='on'?'':'_'+k}.jpg`,org=(s,k)=>`full/${s.id}${k==='on'?'':'_'+k}.webp`,mb=n=>(n/1e6).toFixed(1)+' MB';
 D.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<img src="img/${s.id}_s.jpg" alt="" loading="lazy">${s.name}`;b.onclick=()=>show(i);$('pick').append(b)});
 function fit(){const s=D[cur],w=$('stage').clientWidth,h=Math.max(360,innerHeight*.86);const k=Math.min(w/s.w,h/s.h);$('frame').style.width=s.w*k+'px';$('frame').style.height=s.h*k+'px'}
-function show(i){cur=i;const s=D[i];[...$('pick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('cap').textContent=s.cap;$('num').textContent=s.num;fit();draw()}
+function show(i){cur=i;const s=D[i];[...$('pick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('cap').textContent=s.cap;$('num').textContent=s.num;
+$('org').innerHTML='劣化なしの原画　'+['on','off'].filter(k=>s.org[k]).map(k=>`<a href="${org(s,k)}" target="_blank" rel="noopener" style="color:inherit">${TAG[k]}（${mb(s.org[k])}）</a>`).join('　');$('org').hidden=!s.org.on;fit();draw()}
 function draw(){const s=D[cur],solo=mode!=='cmp';$('frame').classList.toggle('solo',solo);const k=solo?mode:'off';$('off').src=src(s,k);$('off').alt=s.name;if(!solo){$('on').src=src(s,'on');$('on').alt=s.name+'（フォトンあり）'}
-$('tl').textContent=solo?{on:'フォトンあり',off:'フォトン無し',c:'集光だけ（C 層）'}[mode]:'フォトンあり';$('tr').textContent='フォトン無し';$('full').href=src(s,solo?mode:'on');document.querySelectorAll('.ctl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
-$('rng').oninput=e=>$('frame').style.setProperty('--x',e.target.value+'%');
-document.querySelectorAll('.ctl button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});addEventListener('resize',fit);show(0);
+$('tl').textContent=solo?TAG[mode]:TAG.on;$('tr').textContent=TAG.off;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
+function cut(v){split=Math.min(100,Math.max(0,v));$('frame').style.setProperty('--x',split+'%');$('rng').value=split}
+$('rng').oninput=e=>cut(+e.target.value);
+{const f=$('frame'),at=e=>{const r=f.getBoundingClientRect();cut((e.clientX-r.left)/r.width*100)};let on=false;
+f.onpointerdown=e=>{if(mode!=='cmp'||!e.isPrimary||e.button)return;on=true;f.setPointerCapture(e.pointerId);if(e.pointerType==='mouse')at(e)};f.onpointermove=e=>{if(on)at(e)};f.onpointerup=f.onpointercancel=()=>on=false;f.ondblclick=()=>zoom()}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw();if($('dlg').open){need();paint()}});addEventListener('resize',()=>{fit();if($('dlg').open){size();clamp();paint()}});
+
+// ---- 全画面の拡大。k＝画の1画素が画面の何 CSS px か。先に JPG を映し、劣化なしの原画が届いたら差し替える
+const cv=$('cv'),cx=cv.getContext('2d',{alpha:false});let W=0,H=0,R=1,k=1,x=0,y=0,cutX=0,pics={},busy=0,raf=0;
+const base=()=>Math.min(W/D[cur].w,H/D[cur].h),kmax=()=>10/R;
+function size(){const w=W;W=innerWidth;H=innerHeight;R=Math.min(3,devicePixelRatio||1);cv.width=Math.round(W*R);cv.height=Math.round(H*R);cutX=w?cutX*W/w:W/2}
+function whole(){k=base();x=(W-D[cur].w*k)/2;y=(H-D[cur].h*k)/2;paint()}
+function clamp(){const s=D[cur];k=Math.min(kmax(),Math.max(base(),k));const w=s.w*k,h=s.h*k;x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,x));y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,y));cutX=Math.min(W-8,Math.max(8,cutX))}
+function scale(f,px,py){const o=k;k=Math.min(kmax(),Math.max(base(),k*f));x=px-(px-x)*k/o;y=py-(py-y)*k/o;clamp();paint()}
+function need(){const s=D[cur],id=s.id;for(const q of mode==='cmp'?['on','off']:[mode]){if(pics[q])continue;const p=pics[q]={},lo=new Image;lo.onload=()=>{if(!p.im){p.im=lo;paint()}};lo.src=src(s,q);
+if(!s.org[q])continue;busy++;const hi=new Image;hi.src=org(s,q);hi.decode().then(()=>{if(D[cur].id===id){p.im=hi;p.hi=1}}).catch(()=>{p.no=1}).finally(()=>{busy--;paint()})}}
+function zoom(){const o=$('dlg');pics={};W=0;o.showModal();document.documentElement.style.overflow='hidden';size();whole();cutX=x+D[cur].w*k*split/100;need();cv.focus({preventScroll:true})}
+$('dlg').onclose=()=>{document.documentElement.style.overflow='';if(mode==='cmp')cut((cutX-x)/(D[cur].w*k)*100);pics={};cv.width=cv.height=1};
+function paint(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;if($('dlg').open)frame()})}
+function label(t,l,r,yy){cx.font='14px "Hiragino Sans","Noto Sans JP",sans-serif';const w=cx.measureText(t).width+24,X=l!=null?l:r-w;if(X<4||X+w>W-4)return;cx.fillStyle='oklch(.235 .034 232/.82)';cx.beginPath();if(cx.roundRect)cx.roundRect(X,yy,w,30,15);else cx.rect(X,yy,w,30);cx.fill();cx.fillStyle='oklch(.935 .022 82)';cx.textBaseline='middle';cx.fillText(t,X+12,yy+16)}
+function frame(){const s=D[cur],w=s.w*k,h=s.h*k;cx.setTransform(R,0,0,R,0,0);cx.fillStyle='oklch(.17 .03 235)';cx.fillRect(0,0,W,H);cx.imageSmoothingEnabled=k*R<8;cx.imageSmoothingQuality='high';
+const put=q=>{const p=pics[q];if(p&&p.im)cx.drawImage(p.im,x,y,w,h)};
+if(mode!=='cmp')put(mode);else{put('off');cx.save();cx.beginPath();cx.rect(0,0,cutX,H);cx.clip();put('on');cx.restore();
+const y0=Math.max(0,y),y1=Math.min(H,y+h),hy=(y0+y1)/2,ly=Math.min(y1-44,hy+34);cx.fillStyle='oklch(.935 .022 82)';cx.fillRect(cutX-1,y0,2,y1-y0);cx.beginPath();cx.arc(cutX,hy,21,0,7);cx.fill();cx.strokeStyle='oklch(.235 .034 232)';cx.lineWidth=2;cx.beginPath();for(const d of[-1,1]){cx.moveTo(cutX+d*5,hy-6);cx.lineTo(cutX+d*11,hy);cx.lineTo(cutX+d*5,hy+6)}cx.stroke();
+label(TAG.on,null,cutX-14,ly);label(TAG.off,cutX+14,null,ly)}
+const v=(mode==='cmp'?['on','off']:[mode]).map(q=>pics[q]||{});$('zn').textContent=`${s.name}　原画の ${Math.round(k*R*100)}%`;$('zs').textContent=v.some(p=>p.no)?'原画を読み込めないため JPG を表示':v.every(p=>p.hi)?'劣化なしの原画':busy?`原画を読み込み中（${mb((mode==='cmp'?['on','off']:[mode]).reduce((a,q)=>a+(s.org[q]||0),0))}）`:'JPG'}
+{const P=new Map;let grab=0,tap=null,mv=0;const mid=()=>{const a=[...P.values()];return a.length>1?[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)]:[a[0].x,a[0].y,0]};
+cv.onpointerdown=e=>{if(e.button)return;cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===1){grab=mode==='cmp'&&Math.abs(e.clientX-cutX)<(e.pointerType==='mouse'?16:30);mv=0}else{grab=0;mv=99}};
+cv.onpointermove=e=>{const p=P.get(e.pointerId);if(!p){cv.style.cursor=mode==='cmp'&&Math.abs(e.clientX-cutX)<16?'ew-resize':'grab';return}const a=mid();p.x=e.clientX;p.y=e.clientY;const b=mid();mv+=Math.hypot(b[0]-a[0],b[1]-a[1]);
+if(grab)cutX+=b[0]-a[0];else{x+=b[0]-a[0];y+=b[1]-a[1];if(P.size>1&&a[2]>0){scale(b[2]/a[2],b[0],b[1]);return}}clamp();paint()};
+cv.onpointerup=cv.onpointercancel=e=>{if(!P.delete(e.pointerId)||P.size||mv>10||e.type!=='pointerup'){if(mv>10)tap=null;return}const t=e.timeStamp;if(tap&&t-tap.t<330&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){tap=null;if(k>base()*1.05)whole();else scale(Math.max(2.4,2/R/k),e.clientX,e.clientY)}else tap={t,x:e.clientX,y:e.clientY}};
+cv.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
+cv.onkeydown=e=>{const q=e.key;if(q==='+'||q===';'||q==='=')scale(1.4,W/2,H/2);else if(q==='-')scale(1/1.4,W/2,H/2);else if(q==='0')whole();else if(q==='ArrowLeft'||q==='ArrowRight'){cutX+=q==='ArrowLeft'?-W/60:W/60;clamp();paint()}else return;e.preventDefault()}}
+$('big').onclick=zoom;$('zx').onclick=()=>$('dlg').close();$('z1').onclick=()=>scale(1/1.5,W/2,H/2);$('z2').onclick=()=>scale(1.5,W/2,H/2);$('zf').onclick=whole;show(0);
 </script>
 </body>
 </html>
