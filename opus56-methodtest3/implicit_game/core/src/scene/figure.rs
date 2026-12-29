@@ -149,7 +149,7 @@ impl Hair {
     pub fn dist(&self, p: V3) -> f32 { let mut d = self.capd(p); for l in &self.l { if l.c.boxd(p) * 1.0 < d + self.k + 3. { d = smin(d, l.ev(p).0, self.k) } }
         // 分け目：浅い溝を1本通し、左右の房の端をそろえる
         if d < 1.5 && p.y > 151. { let h = self.hx.inv(p); if h.y > 6.5 { let x = h.x - (1.3 - 0.9 * clamp((7.4 - h.z) / 10.9, 0., 1.)); d += 0.17 * (-(x / 0.26).powi(2)).exp() * smooth(-4.6, -3.0, h.z) * smooth(6.5, 7.5, h.y) } } d }
-    pub fn pick(&self, p: V3) -> Option<(usize, f32, f32, usize, f32, f32)> { let mut b = f32::MAX; let mut r = None; for (i, l) in self.l.iter().enumerate() { if l.c.boxd(p) < b + 1. { let e = l.ev(p); if e.0 < b { b = e.0; r = Some((i, e.1, e.2, e.3, e.4, e.5)) } } } if self.capd(p) < b - 0.05 { r = Some((self.l.len(), 0., 0., 0, 0., 0.)) } r }
+    pub fn pick(&self, p: V3) -> Option<(usize, f32, f32, usize, f32, f32)> { let mut b = f32::MAX; let mut r = None; for (i, l) in self.l.iter().enumerate() { if l.c.boxd(p) < b + 1. { let e = l.ev(p); if e.0 < b { b = e.0; r = Some((i, e.1, e.2, e.3, e.4, e.5)) } } } if self.hx.inv(p).y < 4.2 && self.capd(p) < b - 0.05 { r = Some((self.l.len(), 0., 0., 0, 0., 0.)) } r }
 }
 impl Field for Hair { fn d(&self, p: V3) -> f32 { self.dist(p) }
     fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let u = self.l.iter().map(|q| q.ev(c).0).fold(self.capd(c), f32::min); let l = u + 2.4 * r + 2. * self.k + 0.5; Some(Box::new(Hair { l: self.l.iter().filter(|q| q.c.boxd(c) <= l + 1. && q.ev(c).0 <= l).map(|q| { let mut q = q.clone(); q.sp = q.c.span(c, r); q }).collect(), cap: if self.capd(c) <= l + 1. { self.cap.clone() } else { None }, hx: self.hx, k: self.k })) } }
