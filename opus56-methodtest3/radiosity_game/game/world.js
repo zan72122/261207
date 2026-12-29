@@ -77,7 +77,7 @@ void main(){if(vP.y<uClip)discard;vec3 V=normalize(uEye-vP),N=normalize(vN);vec3
  vec3 sp=vec3(0.),R=reflect(-V,N);
  if(vM==0||vM==5||vM==2)sp=S*ggx(N,V,uSunD,.36)*.040+env(R,.55)*fres(.03,nv)*.30*clamp(dot(H,vec3(.8)),.1,1.);
  else if(vM==3)sp=H*fres(.02,nv)*.2;
- else if(vM==1){float F=fres(.045,nv);if(uMirK>0.){vec2 u=gl_FragCoord.xy/uRes;vec2 j=(texture(uStone,vP.xz*.9).ra-.5)*.006;vec3 g=textureLod(uMir,u+j,1.6).rgb,g2=textureLod(uMir,u+j,3.).rgb;g=g*g*4.*.65+g2*g2*4.*.35;sp=g*F*(1.-.8*gr)*.95;}else sp=env(R,.25)*F*.7;sp+=S*ggx(N,V,uSunD,.26)*F*2.;c*=1.-F*.7;}
+ else if(vM==1){float F=fres(.045,nv);if(uMirK>0.){vec2 u=gl_FragCoord.xy/uRes;vec2 j=(texture(uStone,vP.xz*.9).ra-.5)*.006;vec3 g=textureLod(uMir,u+j,1.6).rgb,g2=textureLod(uMir,u+j,3.).rgb;g=g*g*4.*.65+g2*g2*4.*.35;sp=g*F*(1.-.8*gr)*.95;}else sp=env(R,.25)*F*.7;sp+=S*(S/max(max(S.r,max(S.g,S.b)),1e-3))*ggx(N,V,uSunD,.26)*F*.62;c*=1.-F*.7;}
  else if(vM==4)sp=S*ggx(N,V,uSunD,.4)*.045+H*fres(.03,nv)*.35;
  else if(vM==6)sp=env(R,.1)*fres(.04,nv)*.7;
  else if(vM==7)sp=S*ggx(N,V,uSunD,.55)*.04+H*fres(.03,nv)*.3;

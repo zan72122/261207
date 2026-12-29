@@ -6,34 +6,35 @@ const SILKC=[[.715,.118,22],[.800,.092,58],[.875,.092,90],[.825,.080,134],[.815,
 const SKVS=`layout(location=0)in vec2 aG;uniform sampler2D uCl;uniform int uRow;uniform vec4 uPl;uniform mat4 uVP;uniform float uTime;out vec3 vP,vN;out vec2 vU;out float vZ;
 vec3 gp(int i,int j){return texelFetch(uCl,ivec2(clamp(i,0,${SX-1}),uRow+clamp(j,0,${SY-1})),0).xyz;}
 void wt(float t,out vec4 w,out vec4 d){float a=t*t,b=a*t;w=.5*vec4(-t+2.*a-b,2.-5.*a+3.*b,t+4.*a-3.*b,-a+b);d=.5*vec4(-1.+4.*t-3.*a,-10.*t+9.*a,1.+8.*t-9.*a,-2.*t+3.*a);}
+// 一本ごとに深さも間隔も違うひだ。上の留めから下へ、少しずつ流れる
+float fold(float u,float v){float p=uPl.z,a=uPl.x*(.42+.78*smoothstep(0.,.40,v)),k=6.2831853*uPl.y;float w=u+.034*sin(u*8.3+p*2.)+.020*sin(v*2.4+u*4.4+p)+.012*sin(u*19.+p*4.);float en=.60+.40*sin(u*5.7+p*5.+v*.9),q=k*w+p+.8*sin(v*1.9+p*3.);return a*(en*(sin(q)+.20*sin(2.*q+1.1+p))+.42*(1.-en)*sin(q*1.71+p*7.));}
 void main(){vec2 g=aG*vec2(${SX-1}.,${SY-1}.);vec2 c=min(floor(g),vec2(${SX-2}.,${SY-2}.)),f=g-c;vec4 wu,du,wv,dv;wt(f.x,wu,du);wt(f.y,wv,dv);vec3 P=vec3(0.),U=P,W=P;for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec3 q=gp(int(c.x)+i-1,int(c.y)+j-1);P+=q*wu[i]*wv[j];U+=q*du[i]*wv[j];W+=q*wu[i]*dv[j];}
  U*=${SX-1}.;W*=${SY-1}.;vec3 n=cross(W,U);n/=max(length(n),1e-6);
  // ひだ：上は細かく寄り、下へ行くほどゆったり開く
- float u=aG.x,v=aG.y,a=uPl.x*(.45+.75*smoothstep(0.,.35,v)),k=6.2831853*uPl.y;float q1=k*u+uPl.z+1.1*sin(v*2.3+uPl.z*3.),q2=k*1.62*u+uPl.z*5.+.7*sin(v*4.1+uPl.z);float e=smoothstep(0.,.05,u)*smoothstep(1.,.95,u);
- float d=a*(sin(q1)+.34*sin(q2)),dd=a*k*(cos(q1)+.55*cos(q2)),dw=a*(1.1*2.3*cos(v*2.3+uPl.z*3.)*cos(q1)+.34*.7*4.1*cos(v*4.1+uPl.z)*cos(q2));
+ float u=aG.x,v=aG.y;const float h1=.004;float d=fold(u,v),dd=(fold(u+h1,v)-fold(u-h1,v))/(2.*h1),dw=(fold(u,v+h1)-fold(u,v-h1))/(2.*h1);
  // 床や腕の上では、くしゃりと寄ったしわ
  float r=uPl.w;d+=r*(sin(u*9.+v*13.+uPl.z)*.5+sin(u*21.-v*17.+uPl.z*2.)*.34+sin(v*37.+u*5.)*.16);dd+=r*(4.5*cos(u*9.+v*13.+uPl.z)+6.3*cos(u*21.-v*17.+uPl.z*2.)+1.1*cos(v*37.+u*5.));dw+=r*(6.5*cos(u*9.+v*13.+uPl.z)-5.1*cos(u*21.-v*17.+uPl.z*2.)+8.1*cos(v*37.+u*5.));
  P+=n*(d+r*.9);U+=n*dd;W+=n*dw;n=cross(W,U);vN=n/max(length(n),1e-6);vP=P;vU=aG;vec4 h=uVP*vec4(P,1.);vZ=h.z/h.w*.5+.5;gl_Position=h;}`;
 const G_WEAVE=`
 // 織り：縁の折り返し、金糸のほそい縁取り、小花の浮き織り
-vec3 weave(vec2 u,vec2 sz){vec2 p=u*sz,e=min(p,sz-p);float w=max(fwidth(p.x),fwidth(p.y));float ed=min(e.x,e.y);float hem=1.-smoothstep(.030-w,.030+w,ed);float gd=(smoothstep(.036-w,.036+w,ed)-smoothstep(.043-w,.043+w,ed))*clamp(.007/w,0.,1.);
- vec2 c=p/.17;c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c)-.5;float a=atan(f.y,f.x),r=length(f);float fl=1.-smoothstep(0.,w*7.+.03,r-(.135+.055*cos(a*5.)));float dt=1.-smoothstep(0.,w*7.+.03,abs(r-.05)-.012);fl=max(fl*(1.-dt*.6),0.)*clamp(.06/w-.6,0.,1.);return vec3(hem,gd,fl);}
+vec3 weave(vec2 u,vec2 sz,float fy){vec2 p=u*sz,e=min(p,sz-p);float w=max(fwidth(p.x),fwidth(p.y));float ed=min(e.x,e.y);float hem=1.-smoothstep(.030-w,.030+w,ed);float gd=(smoothstep(.036-w,.036+w,ed)-smoothstep(.043-w,.043+w,ed))*clamp(.007/w,0.,1.);
+ vec2 c=vec2(p.x,fy)/.17;c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c)-.5;float a=atan(f.y,f.x),r=length(f);float fl=1.-smoothstep(0.,w*7.+.03,r-(.135+.055*cos(a*5.)));float dt=1.-smoothstep(0.,w*7.+.03,abs(r-.05)-.012);fl=max(fl*(1.-dt*.6),0.)*clamp(.06/w-.6,0.,1.);return vec3(hem,gd,fl);}
 `;
 const SKFS=`in vec3 vP,vN;in vec2 vU;in float vZ;out vec4 o;uniform vec3 uEye,uC,uOutL;uniform vec2 uSz;uniform float uOut,uAl,uHung,uGlow;uniform vec3 uSN;${G_COL}${G_NOISE}${G_SUN}${G_AMB}${G_ENV}${G_WEAVE}
-void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),.02),nl=dot(N,uSunD);vec3 wv=weave(vU,uSz);
- float pa=1./max(nv,.34);float th=(.80+.20*pa)*(1.+.9*wv.x+.45*wv.z);vec3 ct=pow(uC,vec3(.55+.55*th));
+void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),.02),nl=dot(N,uSunD);vec3 wv=weave(vU,uSz,mix(vU.y*uSz.y,8.-vP.y,uHung));
+ float pa=1./sqrt(nv*nv+.20);float th=(.80+.20*pa)*(1.+.9*wv.x+.45*wv.z);vec3 ct=pow(uC,vec3(.55+.55*th));
  float od=uHung*smoothstep(-.35,.35,dot(N,uSN)),oe=uHung-od;vec3 Af=mix(amb(vP,N),uOutL*.8,oe*.8),Ab=mix(amb(vP,-N),uOutL,od);vec3 S=uSunC*statVis(vP,N)*mix(silkT(vP),vec3(1.),uHung);S*=herVis(vP,N);
  vec3 cr=mix(uC,sqrt(uC),.25);float f1=clamp(nl,0.,1.),b1=clamp(-nl,0.,1.);
  float mu=max(dot(-V,uSunD),0.);vec3 c=cr*(Af+S*f1)*.50+ct*(Ab*.62+S*(b1*.62+.10))*uGlow+ct*S*pow(mu,10.)*.55*step(nl,0.);
  vec3 h=normalize(V+uSunD);float sh=pow(1.-nv,2.2);c+=mix(cr,vec3(dot(cr,vec3(.33))),.35)*Af*sh*.38;vec3 T=normalize(cross(N,vec3(0.,1.,.02)));float th2=dot(normalize(cross(N,T)),h);c+=S*pow(max(1.-th2*th2,0.),22.)*f1*mix(cr,vec3(1.),.4)*.16;
  vec3 gold=vec3(.86,.62,.30);c=mix(c,gold*(env(reflect(-V,N),.5)*.7+Af*.35+S*.25),wv.y*.75);
  float al=1.-pow(1.-uAl,.6+.5*th);al=max(al,wv.y*.8);vec3 r=uOut>.5?sqrt(min(c,4.)*.25):develop(c);o=vec4(r*al,al);}`;
-const SKTF=`in vec3 vP,vN;in vec2 vU;in float vZ;out vec4 o;uniform vec3 uC,uSunD;uniform vec2 uSz;uniform float uAl;${G_WEAVE}void main(){vec3 N=normalize(vN);vec3 w=weave(vU,uSz);float p=(.72+.28/max(abs(dot(N,uSunD)),.25))*(1.+.9*w.x+.6*w.z);o=vec4(pow(uC,vec3(p))*mix(1.,.94,uAl)*mix(vec3(1.),vec3(.7,.6,.45),w.y),vZ);}`;
+const SKTF=`in vec3 vP,vN;in vec2 vU;in float vZ;out vec4 o;uniform vec3 uC,uSunD;uniform vec2 uSz;uniform float uAl;${G_WEAVE}void main(){vec3 N=normalize(vN);vec3 w=weave(vU,uSz,vU.y*uSz.y);float ns=dot(N,uSunD);float p=(.72+.28/sqrt(ns*ns+.12))*(1.+.9*w.x+.6*w.z);o=vec4(pow(uC,vec3(p))*mix(1.,.94,uAl)*mix(vec3(1.),vec3(.7,.6,.45),w.y),vZ);}`;
 const SKDF=`void main(){}`;
 const _s=x=>Math.sin(x);
 class Silks{
   constructor(W){this.W=W;const G=W.G,g=W.g;this.p=G.prog(SKVS,SKFS);this.pt=G.prog(SKVS,SKTF);this.pd=G.prog(SKVS,SKDF);const U=72,V=96,vb=new Float32Array((U+1)*(V+1)*2),ix=new Uint16Array(U*V*6);let k=0;for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){vb[k++]=i/U;vb[k++]=j/V;}k=0;for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i;ix.set([a,a+1,a+U+1,a+1,a+U+2,a+U+1],k);k+=6;}this.n=ix.length;this.v=g.createVertexArray();g.bindVertexArray(this.v);G.attr(0,G.buf(vb),2,g.FLOAT,false);G.buf(ix,g.ELEMENT_ARRAY_BUFFER);g.bindVertexArray(null);
-    this.d=new Float32Array(SX*SY*SN*4);this.t=G.tex(SX,SY*SN,g.RGBA32F,g.RGBA,g.FLOAT,this.d,{near:1});this.time=0;this.wind=.6;this.gust=0;this.puff=new Float32Array(8);this.s=SILKC.map((c,i)=>({i,c:lch(...c),mode:'floor',slot:-1,z:0,hung:0,P:new Float32Array(SP*3),Q:new Float32Array(SP*3),pin:new Float32Array(SX*3),pinRow:-1,pinK:new Float32Array(SX),ph:i*1.7+.4,sleep:0,rum:1,calm:0,w:.62,l:1.45,go:null}));
+    this.d=new Float32Array(SX*SY*SN*4);this.t=G.tex(SX,SY*SN,g.RGBA32F,g.RGBA,g.FLOAT,this.d,{near:1});this.time=0;this.wind=.6;this.gust=0;this.puff=new Float32Array(8);this.s=SILKC.map((c,i)=>({i,c:lch(...c),mode:'floor',slot:-1,z:0,hung:0,P:new Float32Array(SP*3),Q:new Float32Array(SP*3),pin:new Float32Array(SX*3),pinRow:-1,pinK:new Float32Array(SX),tc:through(lch(...c)),ph:i*1.7+.4,sleep:0,rum:1,calm:0,w:.62,l:1.45,go:null}));
     this.her=null;this.body=(P,q,l)=>{const R=this.her;if(!R)return;const y=P[q+1];if(y>1.30)return;const dx=P[q]-R.bx,dz=P[q+2]-R.bz,r=Math.hypot(dx,dz),t=clamp((1.012+R.v[PI_.py]-y)/.988,0,1),m=y>1.0?.155:.145+.42*(Math.pow(t,.56)*.93+.07*t)+.022+.010*l;if(r<m){const f=m/Math.max(r,.02);P[q]=R.bx+dx*f;P[q+2]=R.bz+dz*f;}};}
   // 開口 k での寸法。b: 下端
   size(k){const s=this.W.slot[k];return{s,b:k<4?s.y0+.045:.10,hw:y=>k<4?s.r*.995:lerp(.875,s.r*.97,sstep(4.55,5.35,y)),n:k<4?.12:.02};}
@@ -90,7 +91,7 @@ class Silks{
     const g=this.W.g;g.bindTexture(g.TEXTURE_2D,this.t.t);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,0,SX,SY*SN,g.RGBA,g.FLOAT,this.d);}
   un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010,c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2,c.slot>3?5.3:6.2,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung,uSN:c.slot>=0?this.W.slot[c.slot].n:[0,1,0]};}
   go(P,c,VP,...u){this.W.G.use(P,this.un(c),{uVP:VP},...u);const g=this.W.g;g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}
-  tint(W,M,m){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.c:v3.mul(c.c,c.g)});}
+  tint(W,M,m){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.tc:v3.mul(c.tc,c.g)});}
   // 床や腕の上の絹は畳まれて濃いので、物として描く。掛かった絹は奥から順に重ねる
   solid(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);for(const c of this.s)if(!c.hide&&c.z<.25)this.go(this.p,c,VP);g.disable(g.BLEND);}
   thin(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);const L=this.s.filter(c=>!c.hide&&c.z>=.25).map(c=>{const p=this.center(c.i);return[v3.len(v3.sub(p,e)),c];}).sort((a,b)=>b[0]-a[0]);for(const[,c]of L)this.go(this.p,c,VP);g.depthMask(true);g.disable(g.BLEND);}
@@ -101,4 +102,6 @@ class Silks{
 const OUTL=[.98,.97,.96];
 const SILK_BOX=[[4.30,0,.24,.80,.505],[.25,4.30,.80,.24,.505],[-5.0,0,.43,5.2,.505]]; // 腰掛けと窓台
 // 絹 c を開口に掛けた時の、日と空の通り方
-function silkLight(W,c){const Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,sat=(p,k)=>{const q=c.map(x=>Math.pow(x,p)),f=k*Math.pow(Y(c),1.1)/Y(q);return q.map(x=>x*f);};const E=W.sunE,sk=W.skyT,a=sat(1.9,1.02),e=sat(1.6,1);return{A:a,E:e.map((x,i)=>x*(E[i]*.15+OUTL[i]*.34)),K:e.map((x,i)=>x*sk[i]*.34)};}
+// 冷たい色の絹は、暖かい日差しの中でも染まって見えるように、通す光の色だけを補う（布そのものの色は変えない）
+function through(c){const k=clamp((c[2]-c[0])*1.6,0,1)*.85,w=[1/1.17,1/.98,1/.77],q=c.map((x,i)=>Math.pow(x,1+.75*k)*Math.pow(w[i],k)),Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,f=Y(c)/Y(q)*(1-.24*k),m=Math.max(...q)*f;return q.map(x=>x*f/Math.max(1,m));}
+function silkLight(W,c0){const c=through(c0);const Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,sat=(p,k)=>{const q=c.map(x=>Math.pow(x,p)),f=k*Math.pow(Y(c),1.1)/Y(q);return q.map(x=>x*f);};const E=W.sunE,sk=W.skyT,a=sat(1.9,1.02),e=sat(1.6,1);return{A:a,E:e.map((x,i)=>x*(E[i]*.15+OUTL[i]*.34)),K:e.map((x,i)=>x*sk[i]*.34)};}

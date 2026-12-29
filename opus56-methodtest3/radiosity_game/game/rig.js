@@ -35,7 +35,7 @@ const POSES={ // 手の位置は体の向きを基準にした座標（前が +z
  ready:{Lx:.170,Ly:.93,Lz:.330,Rx:-.170,Ry:.93,Rz:.330,LNx:-.10,LNy:.97,LNz:.10,RNx:.10,RNy:.97,RNz:.10,LFx:-.20,LFy:.05,LFz:.97,RFx:.20,RFy:.05,RFz:.97,Lc:.30,Rc:.30,Le:.6,Re:.6,sp:.10,pp:.04,py:-.045,smile:.5,browUp:.3,lk:1},
  toss:{Lx:.250,Ly:1.80,Lz:.330,Rx:-.250,Ry:1.80,Rz:.330,LNx:-.10,LNy:.35,LNz:.93,RNx:.10,RNy:.35,RNz:.93,LFx:.12,LFy:.95,LFz:.22,RFx:-.12,RFy:.95,RFz:.22,Lc:.08,Rc:.08,Le:.25,Re:.25,sp:-.17,pp:-.03,py:.022,smile:.9,open:.30,browUp:.75,hp:-.12},
  // 鳩に手をさしのべる
- perch:{Rx:-.265,Ry:1.300,Rz:.400,RNx:.30,RNy:.93,RNz:-.10,RFx:.52,RFy:.10,RFz:.84,Rc:.16,Re:.30,Lx:.10,Ly:1.10,Lz:.235,LNx:-.90,LNy:.10,LNz:-.30,LFx:-.50,LFy:.72,LFz:.40,Lc:.25,Le:.6,sp:-.02,smile:.95,open:.10,browUp:.5,squint:.15,lk:1},
+ perch:{Rx:-.335,Ry:1.120,Rz:.390,RNx:.30,RNy:.93,RNz:-.10,RFx:.52,RFy:.10,RFz:.84,Rc:.16,Re:.30,Lx:.10,Ly:1.10,Lz:.235,LNx:-.90,LNy:.10,LNz:-.30,LFx:-.50,LFy:.72,LFz:.40,Lc:.25,Le:.6,sp:-.02,smile:.95,open:.10,browUp:.5,squint:.15,lk:1},
  // 手をかざして光に透かす
  light:{Rx:-.20,Ry:1.46,Rz:.420,RNx:.10,RNy:.55,RNz:-.80,RFx:.05,RFy:.86,RFz:.45,Rc:.10,Re:.30,sp:-.06,smile:.7,browUp:.4,lk:1},
  delight:{Lx:.075,Ly:1.17,Lz:.20,Rx:-.075,Ry:1.17,Rz:.20,LNx:-.95,LNy:.05,LNz:.05,RNx:.95,RNy:.05,RNz:.05,LFx:-.12,LFy:.92,LFz:.25,RFx:.12,RFy:.92,RFz:.25,Lc:.12,Rc:.12,Le:.9,Re:.9,sp:-.03,smile:.95,open:.35,browUp:.6,squint:.25,py:.01},
@@ -59,7 +59,7 @@ class Rig{
     this.sk=[];for(let c=0;c<16;c++){const q=[];for(let k=0;k<3;k++)q.push(id[`skirt_${String(c).padStart(2,'0')}_${k}`]);const nd=[B[q[0]].head,B[q[1]].head,B[q[2]].head,B[q[2]].tail];this.sk.push({b:q,rest:nd,p:nd.map(x=>x.slice()),o:nd.map(x=>x.slice()),len:[0,1,2].map(i=>v3.len(v3.sub(nd[i+1],nd[i]))),F:[0,1,2].map(i=>m3.frame(v3.sub(nd[i+1],nd[i]),[nd[i][0],0,nd[i][2]-.04]))});}
     this.hr=[];for(const nm of['hairB0','hairB1','hairB2','hairB3','hairB4','hairFL','hairFR']){const q=[0,1,2,3].map(k=>id[nm+'_'+k]);const nd=[...q.map(i=>B[i].head),B[q[3]].tail];this.hr.push({b:q,front:nm[4]==='F',rest:nd,p:nd.map(x=>x.slice()),o:nd.map(x=>x.slice()),len:[0,1,2,3].map(i=>v3.len(v3.sub(nd[i+1],nd[i]))),F:[0,1,2,3].map(i=>m3.frame(v3.sub(nd[i+1],nd[i]),[0,0,1]))});}
     this.v=new Float32Array(PK.length);this.vv=new Float32Array(PK.length);this.tg=new Float32Array(PK.length);this.set('idle');this.v.set(this.tg);this.w=7;
-    this.x=0;this.z=0;this.yaw=0;this.vx=0;this.vz=0;this.sp=0;this.ph=0;this.feet={l:{p:[.065,0,.0],a:0,y:0,sw:-1},r:{p:[-.065,0,0],a:0,y:0,sw:-1}};this.goal=null;this.face=null;this.gaze=null;this.gz=[0,1.45,3];this.ez=[0,1.45,3];this.t=0;this.blinkT=2;this.blinkV=0;this.sacc=[0,0];this.saccT=0;this.act='idle';this.fr=true;this.stepN=0;this.onStep=null;this.kick=0;this.spin=0;this.walkW=0;this.carry=0;}
+    this.x=0;this.z=0;this.yaw=0;this.vx=0;this.vz=0;this.sp=0;this.ph=0;this.feet={l:{p:[.065,0,.0],a:0,y:0,sw:-1},r:{p:[-.065,0,0],a:0,y:0,sw:-1}};this.goal=null;this.face=null;this.gaze=null;this.gz=[0,1.45,3];this.ez=[0,1.45,3];this.t=0;this.blinkT=3.7;this.blinkV=0;this.sacc=[0,0];this.saccT=0;this.act='idle';this.fr=true;this.stepN=0;this.onStep=null;this.kick=0;this.spin=0;this.walkW=0;this.carry=0;}
   set(name,ov){this.act=name;const p={...BASE,...POSES[name],...ov};for(let i=0;i<PK.length;i++)this.tg[i]=p[PK[i]]||0;}
   go(x,z,face,cb,fast){const q=NAV.free(x,z),w=NAV.path([this.x,this.z],q);this.goal={x:w[0][0],z:w[0][1],w,cb,fast};this.face=face===undefined?null:face;}
   stop(){this.goal=null;}

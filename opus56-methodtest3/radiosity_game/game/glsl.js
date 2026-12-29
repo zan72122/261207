@@ -7,7 +7,7 @@ vec3 lch(float L,float C,float h){h*=.01745329252;return max(lab2lin(vec3(L,C*co
 uniform float uExp;
 vec3 curve(vec3 x){const float m=.20,l0=.304,S1=.504,C2=1./(1.-S1);x=max(x,vec3(0.));vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x),w2=step(vec3(m+l0),x),w1=1.-w0-w2;return m*pow(x/m,vec3(1.28))*w0+x*w1+(1.-(1.-S1)*exp(-C2*(x-m-l0)))*w2;}
 // 元の作品と同じ現像：S 字、影は暗い青紫へ、明部はわずかに暖かく。純白・純黒・彩度 0 を作らない
-vec3 develop(vec3 c){c=max(c,vec3(0.))*uExp;float y=dot(c,vec3(.2126,.7152,.0722));c=curve(c+(y-c)*.045);vec3 o=lin2lab(clamp(c,0.,1.));float L=o.x,sh=clamp((.90-L)/.62,0.,1.);sh*=.75+.25*sh;o.y+=.010*sh;o.z-=.024*sh;float hi=smoothstep(.80,1.,L);o.z+=.007*hi;o.y+=.001*hi;float C=length(o.yz);if(C<.006)o.yz=C<1e-5?vec2(.004,.0045):o.yz*(.006/C);L=.085+.900*pow(clamp(L,0.,1.),1.02);vec3 r=clamp(lab2lin(vec3(L,o.yz)),0.,1.);return mix(r*12.92,1.055*pow(max(r,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,r));}
+vec3 develop(vec3 c){c=max(c,vec3(0.))*uExp;float y=dot(c,vec3(.2126,.7152,.0722));c=curve(c+(y-c)*.045);vec3 o=lin2lab(clamp(c,0.,1.));float L=o.x,sh=clamp((.90-L)/.62,0.,1.);sh*=.75+.25*sh;o.y+=.010*sh;o.z-=.024*sh;float hi=smoothstep(.80,1.,L);o.z+=.007*hi;o.y+=.001*hi;float C=length(o.yz);if(C<.006)o.yz=C<1e-5?vec2(.004,.0045):o.yz*(.006/C);L=clamp(L,0.,1.);L+=.95*L*(1.-L)*(L-.64);L=.085+.900*L;vec3 r=clamp(lab2lin(vec3(L,o.yz)),0.,1.);return mix(r*12.92,1.055*pow(max(r,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,r));}
 `;
 const G_NOISE=`
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}

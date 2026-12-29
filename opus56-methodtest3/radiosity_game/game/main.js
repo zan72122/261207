@@ -6,7 +6,7 @@ const inflate=async b=>b[0]===0x78?new Uint8Array(await new Response(new Blob([b
 const T0=performance.now(),W=window.W=new World(cv);await W.load(await bytes('world','/build/world.bin'),p=>ld.style.setProperty('--p',p*.7));
 const PM=window.PM=new PrincessMesh(W,await inflate(await bytes('princess','/assets/princess.bin'))),RG=window.RG=new Rig(PM);RG.update(1/60);ld.style.setProperty('--p',.85);
 const SK=window.SK=new Silks(W),BD=window.BD=new Birds(W),WA=new Water(W),S=window.S=new Snd(),CM=window.CM=new Cam();W.actors.push(PM,new Mark(W,()=>window.PL),BD,WA,SK);const PL=window.PL=new Play(W,RG,SK,BD,WA,CM,S);
-window.hangAll=l=>{l.forEach(([i,k])=>{SK.hang(i,k);PL.at[k]=i;PL.shine(k,1,1);});PL.hung=PL.at.filter(x=>x>=0).length;for(let q=0;q<150;q++)SK.update(1/60);W.exp=EXP0*(1+.20*PL.hung/8);};
+window.hangAll=l=>{l.forEach(([i,k])=>{SK.hang(i,k);PL.at[k]=i;PL.shine(k,1,1);});PL.hung=PL.at.filter(x=>x>=0).length;for(let q=0;q<150;q++)SK.update(1/60);W.exp=EXP0*(1+.16*PL.hung/8);};
 // 画質の段：[描く画素の上限(百万), MSAA, 映り込みの倍率, 光の筋]
 const TIER=[[2.4,4,.5,4],[1.7,4,.5,4],[1.25,4,.4,6],[.95,2,.33,6],[.70,2,0,0],[.50,1,0,0]];const D=window.D={tier:Q.has('tier')?+Q.get('tier'):1,ms:16,n:0,hist:[],lock:Q.has('tier')||Q.has('shot')};
 const size=()=>{const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio||1,2),t=TIER[D.tier];let k=r;if(w*h*k*k>t[0]*1e6)k=Math.sqrt(t[0]*1e6/(w*h));const a=Math.max(2,Math.round(w*k)),b=Math.max(2,Math.round(h*k));if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b;}W.q.ms=t[1];W.q.mir=t[2];W.q.sh=t[3];return[a,b];};

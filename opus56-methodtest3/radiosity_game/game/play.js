@@ -62,7 +62,7 @@ class Play{
     // 白いバラ：染まった光が届くと開く
     TUB.forEach((p,i)=>{let v=.12;for(let k=0;k<8;k++)if(this.at[k]>=0){const s=W.slot[k],d=v3.sub(s.fb,s.fa),t=clamp(v3.dot(v3.sub([p[0],0,p[1]],s.fa),d)/v3.dot(d,d),0,1),D=v3.len(v3.sub([p[0],0,p[1]],v3.mad(s.fa,d,t)));v+=.55*Math.exp(-D*D/2.6)*sstep(1,6,s.t);}v+=this.hung*.035;if(this.phase==='fin'&&this.ft>9)v=1.2;v=Math.min(1,v);W.bud[i]+=(v-W.bud[i])*(1-Math.exp(-dt*(v>W.bud[i]?.55:.10)));});
     // 露出：絹が増えて暗くなる分だけ、瞳が慣れるようにそっと補う
-    const e=EXP0*(1+.20*this.hung/8);W.exp+=(e-W.exp)*(1-Math.exp(-dt*.5));W.sunK+=(this.sunK-W.sunK)*(1-Math.exp(-dt*1.1));if(Math.abs(W.sunK-this.sunK)<.002)W.sunK=this.sunK;
+    const e=EXP0*(1+.16*this.hung/8);W.exp+=(e-W.exp)*(1-Math.exp(-dt*.5));W.sunK+=(this.sunK-W.sunK)*(1-Math.exp(-dt*1.1));if(Math.abs(W.sunK-this.sunK)<.002)W.sunK=this.sunK;
     if(this.mark){this.mark[2]+=dt;if(this.mark[2]>1)this.mark=null;}for(const c of S.s)if(c.nod>0){c.nod=Math.max(0,c.nod-dt*1.1);c.hint=c.mode==='floor'?Math.sin(Math.PI*c.nod)*.9:0;}
     for(const c of S.s){const g=c.gt===undefined?1:c.gt;c.g=(c.g===undefined?1:c.g)+(g-(c.g===undefined?1:c.g))*(1-Math.exp(-dt*2.2));}
     this.S.update(dt,S.s.map(c=>c.mode==='hung'),this.phase==='fin'&&this.ft>3?1:0);}
@@ -99,24 +99,25 @@ class Play{
   // ---- 山場 ----
   enter(){this.phase='fin';this.ft=0;this.job=null;this.q=[];this.plays++;this.note('finale',this.plays);const R=this.RG,q=NAV.free(-1.55,.55);R.go(q[0],q[1],.75);this.fk=0;for(let k=0;k<8;k++){this.SK.s[this.at[k]].gt=.40;this.shine(k,.40);}this.sunK=.92;this.SK.wind=.25;}
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
+    if(this.dl&&this.dl.length)this.dl=this.dl.filter(q=>t<q[0]||(q[1](),false));
     if(R.goal)this.pose('walk');
     const cam=t<10.8?{yaw:.80,pitch:.13,dist:10.8,fov:4}:t<20.8?{yaw:.80+.22*_s((t-10.8)*.45),pitch:.09,dist:8.6,up:.6}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==(t<10.8?0:t<20.8?1:2)))C.guide({...cam,home:true,k:t<20.8?.8:.9,st:t<10.8?0:t<20.8?1:2});if(C.cine&&t>=10.8&&t<20.8)C.cine.yaw=cam.yaw;
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
-    for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.10);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
-    if(on(3.2)){this.sunK=1.20;S.wind=.6;}
+    for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.04);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
+    if(on(3.2)){this.sunK=1.10;S.wind=.6;}
     if(!R.goal&&t<10.5){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:.75;}
     if(on(10.4)){// 白い鳩が中庭をひとめぐり
       const L=[];const n=11;for(let i=0;i<=n;i++){const a=2.6-i/n*2*Math.PI*1.06,r=3.35+.25*_s(i*1.7);L.push([-.35+Math.sin(a)*r,2.5+1.1*_s(i*.62-.4)+.35*_s(i*1.9),-.35+Math.cos(a)*r]);}L.push([.4,2.5,1.6]);b.glide=true;b.even=true;b.tame=true;this.loop=L;B.fly(b,[...L,()=>0].slice(0,-1),10.2,null);b.end=()=>{b.mode='fly';};R.joy=3;}
-    if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);setTimeout(()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;},i*260);});
+    if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);(this.dl=this.dl||[]).push([t+i*.26,()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;}]);});
     if(t>10.5&&t<20.6){this.gz=v3.add(b.p,[0,.05,0]);this.pose(t<12?'delight':t<17.4?'twirl':'perch');const a=Math.atan2(b.p[0]-R.x,b.p[2]-R.z);if(t<18){const d=wrapA(a-R.yaw);R.face=null;R.spin+=(clamp(d*1.1,-1.5,1.5)-R.spin)*Math.min(1,dt*3);}else{R.spin=0;if(on(18)||!R.face)R.face=.62;}
       for(let k=0;k<8;k++){const p=this.slotP(k,b.p[1],.5);if(Math.hypot(p[0]-b.p[0],p[2]-b.p[2])<.9)S.puff[k]=Math.max(S.puff[k],.8);}}
     if(on(20.0)){const h=this.hand().p;B.fly(b,[v3.mix(b.p,h,.55).map((x,i)=>x+(i===1?.25:0)),v3.add(h,[.10,.16,.12]),h],1.25,()=>{b.mode='hand';b.t=0;b.nt=1;this.S.coo(0);});}
     if(b.mode==='fly'&&t>20&&b.path){b.path[b.path.length-1]=this.hand().p;}
     if(t>=20.6){R.spin=0;this.pose('perch');this.gz=t<24.8?v3.add(b.p,[0,.10,0]):C.e;if(on(22.4)||on(25.2))R.joy=2.2;if(on(24.4))this.S.coo(0);}
-    if(on(27.2)){const i=B.spot(b,(s,i)=>i===2||i===14?0:9);b.tame=false;B.to(b,i===null?0:i);this.phase='after';this.aT=0;this.nextLoose=9;this.sunK=1.06;this.pose('wave');this.CM.cine&&(this.CM.cine=null);this.CM.idle>3&&this.CM.guide({yaw:YAW0,pitch:.13,dist:5.6,home:true,dur:5,k:.6});this.idle=0;this.calm=0;this.note('after',1);}}
+    if(on(27.2)){const i=B.spot(b,(s,i)=>i===2||i===14?0:9);b.tame=false;B.to(b,i===null?0:i);this.phase='after';this.aT=0;this.nextLoose=9;this.sunK=1.0;this.pose('wave');this.CM.cine&&(this.CM.cine=null);this.CM.idle>3&&this.CM.guide({yaw:YAW0,pitch:.13,dist:5.6,home:true,dur:5,k:.6});this.idle=0;this.calm=0;this.note('after',1);}}
   hand(){const R=this.RG,h=R.P[R.arm.r.h],k=R.P[R.id.middle_01_r]||h,y=R.yaw;return{p:[lerp(h[0],k[0],.95),Math.max(h[1],k[1])+.028,lerp(h[2],k[2],.95)],yaw:y-1.15};}
   // ---- 余韻：風が一枚ずつ絹をほどく ----
   after(dt){this.aT+=dt;if(this.aT>this.nextLoose){this.nextLoose=this.aT+5.5+Math.random()*3.5;const L=this.SK.s.filter(c=>c.mode==='hung');if(L.length){const c=L[Math.random()*L.length|0];this.SK.puff[c.slot]=1.5;const k=c.slot;setTimeout(()=>{if(c.mode==='hung'&&c.slot===k){this.free_(c,this.place());this.look=v3.add(this.slotP(k,3,.6),[0,0,0]);this.lookT=2.5;}},900);}
       if(8-L.length>=6||!L.length){this.phase='play';this.sunK=1;this.seen={};this.note('again',1);}}}
 }
-const W_s=(W,k)=>W.slot[k],TUB=[[4.35,-1.25],[4.35,3.75],[-1.25,4.35],[2.85,4.35],[-4.42,-4.42]],EXP0=.385,YAW0=.10;
+const W_s=(W,k)=>W.slot[k],TUB=[[4.35,-1.25],[4.35,3.75],[-1.25,4.35],[2.85,4.35],[-4.42,-4.42]],EXP0=.455,YAW0=.10;
