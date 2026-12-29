@@ -19,10 +19,10 @@ const G_WEAVE=`
 vec3 weave(vec2 u,vec2 sz){vec2 p=u*sz,e=min(p,sz-p);float w=max(fwidth(p.x),fwidth(p.y));float ed=min(e.x,e.y);float hem=1.-smoothstep(.030-w,.030+w,ed);float gd=(smoothstep(.036-w,.036+w,ed)-smoothstep(.043-w,.043+w,ed))*clamp(.007/w,0.,1.);
  vec2 c=p/.17;c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c)-.5;float a=atan(f.y,f.x),r=length(f);float fl=1.-smoothstep(0.,w*7.+.03,r-(.135+.055*cos(a*5.)));float dt=1.-smoothstep(0.,w*7.+.03,abs(r-.05)-.012);fl=max(fl*(1.-dt*.6),0.)*clamp(.06/w-.6,0.,1.);return vec3(hem,gd,fl);}
 `;
-const SKFS=`in vec3 vP,vN;in vec2 vU;in float vZ;out vec4 o;uniform vec3 uEye,uC,uOutL;uniform vec2 uSz;uniform float uOut,uAl,uHung,uGlow;${G_COL}${G_NOISE}${G_SUN}${G_AMB}${G_ENV}${G_WEAVE}
+const SKFS=`in vec3 vP,vN;in vec2 vU;in float vZ;out vec4 o;uniform vec3 uEye,uC,uOutL;uniform vec2 uSz;uniform float uOut,uAl,uHung,uGlow;uniform vec3 uSN;${G_COL}${G_NOISE}${G_SUN}${G_AMB}${G_ENV}${G_WEAVE}
 void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),.02),nl=dot(N,uSunD);vec3 wv=weave(vU,uSz);
  float pa=1./max(nv,.22);float th=(.75+.25*pa)*(1.+.9*wv.x+.45*wv.z);vec3 ct=pow(uC,vec3(.55+.55*th));
- vec3 Af=amb(vP,N),Ab=mix(amb(vP,-N),uOutL,uHung*step(0.,dot(N,vec3(.7,0.,.7))));vec3 S=uSunC*statVis(vP,N)*mix(silkT(vP),vec3(1.),uHung);S*=herVis(vP,N);
+ float od=uHung*smoothstep(-.35,.35,dot(N,uSN)),oe=uHung-od;vec3 Af=mix(amb(vP,N),uOutL*.8,oe*.8),Ab=mix(amb(vP,-N),uOutL,od);vec3 S=uSunC*statVis(vP,N)*mix(silkT(vP),vec3(1.),uHung);S*=herVis(vP,N);
  vec3 cr=mix(uC,sqrt(uC),.25);float f1=clamp(nl,0.,1.),b1=clamp(-nl,0.,1.);
  float mu=max(dot(-V,uSunD),0.);vec3 c=cr*(Af+S*f1)*.50+ct*(Ab*.62+S*(b1*.62+.10))*uGlow+ct*S*pow(mu,10.)*.55*step(nl,0.);
  vec3 h=normalize(V+uSunD);float sh=pow(1.-nv,2.2);c+=mix(cr,vec3(dot(cr,vec3(.33))),.35)*Af*sh*.38;vec3 T=normalize(cross(N,vec3(0.,1.,.02)));float th2=dot(normalize(cross(N,T)),h);c+=S*pow(max(1.-th2*th2,0.),22.)*f1*mix(cr,vec3(1.),.4)*.16;
@@ -33,8 +33,8 @@ const SKDF=`void main(){}`;
 const _s=x=>Math.sin(x);
 class Silks{
   constructor(W){this.W=W;const G=W.G,g=W.g;this.p=G.prog(SKVS,SKFS);this.pt=G.prog(SKVS,SKTF);this.pd=G.prog(SKVS,SKDF);const U=44,V=104,vb=new Float32Array((U+1)*(V+1)*2),ix=new Uint16Array(U*V*6);let k=0;for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){vb[k++]=i/U;vb[k++]=j/V;}k=0;for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i;ix.set([a,a+1,a+U+1,a+1,a+U+2,a+U+1],k);k+=6;}this.n=ix.length;this.v=g.createVertexArray();g.bindVertexArray(this.v);G.attr(0,G.buf(vb),2,g.FLOAT,false);G.buf(ix,g.ELEMENT_ARRAY_BUFFER);g.bindVertexArray(null);
-    this.d=new Float32Array(SX*SY*SN*4);this.t=G.tex(SX,SY*SN,g.RGBA32F,g.RGBA,g.FLOAT,this.d,{near:1});this.time=0;this.wind=.6;this.gust=0;this.s=SILKC.map((c,i)=>({i,c:lch(...c),mode:'floor',slot:-1,z:0,hung:0,P:new Float32Array(SP*3),Q:new Float32Array(SP*3),pin:new Float32Array(SX*3),pinRow:-1,pinK:new Float32Array(SX),ph:i*1.7+.4,sleep:0,rum:1,calm:0,w:.62,l:1.45,go:null}));
-    this.herR=null;this.her=null;}
+    this.d=new Float32Array(SX*SY*SN*4);this.t=G.tex(SX,SY*SN,g.RGBA32F,g.RGBA,g.FLOAT,this.d,{near:1});this.time=0;this.wind=.6;this.gust=0;this.puff=new Float32Array(8);this.s=SILKC.map((c,i)=>({i,c:lch(...c),mode:'floor',slot:-1,z:0,hung:0,P:new Float32Array(SP*3),Q:new Float32Array(SP*3),pin:new Float32Array(SX*3),pinRow:-1,pinK:new Float32Array(SX),ph:i*1.7+.4,sleep:0,rum:1,calm:0,w:.62,l:1.45,go:null}));
+    this.her=null;this.body=(P,q,l)=>{const R=this.her;if(!R)return;const y=P[q+1];if(y>1.30)return;const dx=P[q]-R.bx,dz=P[q+2]-R.bz,r=Math.hypot(dx,dz),t=clamp((1.012+R.v[PI_.py]-y)/.988,0,1),m=y>1.0?.155:.145+.42*(Math.pow(t,.56)*.93+.07*t)+.022+.010*l;if(r<m){const f=m/Math.max(r,.02);P[q]=R.bx+dx*f;P[q+2]=R.bz+dz*f;}};}
   // 開口 k での寸法。b: 下端
   size(k){const s=this.W.slot[k];return{s,b:k<4?s.y0+.045:.10,hw:y=>k<4?s.r*.955:lerp(.755,s.r*.94,sstep(4.55,5.35,y)),n:k<4?.12:.02};}
   archPin(k,o){const{s,n}=this.size(k),R=s.r*.95;for(let i=0;i<SX;i++){const x=-R+2*R*i/(SX-1),y=s.ys+Math.sqrt(Math.max(0,R*R-x*x))-.012;for(let c=0;c<3;c++)o[i*3+c]=s.c[c]+s.d[c]*x+s.n[c]*n+(c===1?y:0);}return o;}
@@ -48,32 +48,47 @@ class Silks{
     {const dx=x-1.875,dz=z-1.25,r=Math.hypot(dx,dz);if(r<1.135&&y<.525){if(r>1.05||y<.34){const k=1.135/Math.max(r,.01);x=1.875+dx*k;z=1.25+dz*k;}else y=.525;hit=1;}}
     if(hit){const k=fr;Q[q]+=(x-Q[q])*k;Q[q+1]=y;Q[q+2]+=(z-Q[q+2])*k;}
     P[q]=x;P[q+1]=y;P[q+2]=z;}
-  step(c,dt,T){const P=c.P,Q=c.Q,k=c.slot,full=c.z,n=SP;const hung=c.mode==='hung';const Z=k>=0?this.size(k):null,s=Z&&Z.s;
-    // 休みの長さ：小さく畳んだ姿 → 開口いっぱい
-    const lv=new Float32Array(SX),lh=new Float32Array(SY);for(let x=0;x<SX;x++){let L=c.l;if(Z){const R=s.r*.95,u=-R+2*R*x/(SX-1);L=lerp(c.l,s.ys+Math.sqrt(Math.max(0,R*R-u*u))-Z.b,full);}lv[x]=L/(SY-1);}for(let j=0;j<SY;j++){let w=c.w;if(Z){const y=lerp(s.ys+s.r*.6,Z.b,j/(SY-1));w=lerp(c.w,2*Math.min(Z.hw(y),s.r*.95),full);}lh[j]=w/(SX-1);}
-    const dmp=hung?.985:c.mode==='floor'?.90:c.mode==='fall'?.965:.972,gr=c.mode==='fall'?-1.5:hung?-7.5:-7.,wx=this.wx,wz=this.wz;
+  // つなぎの表。休みの長さは、畳んだ小さな布と、開口いっぱいに掛かった布の、二つの理想の形から作る
+  links(){const I=[],K=[];const id=(x,j)=>j*SX+x;for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){if(x<SX-1){I.push(id(x,j),id(x+1,j));K.push(.8,.8);}if(j<SY-1){I.push(id(x,j),id(x,j+1));K.push(1,1);}if(x<SX-1&&j<SY-1){I.push(id(x,j),id(x+1,j+1),id(x+1,j),id(x,j+1));K.push(.22,.22,.22,.22);}if(j<SY-2){I.push(id(x,j),id(x,j+2));K.push(.12,.10);}if(x<SX-2){I.push(id(x,j),id(x+2,j));K.push(.14,.26);}}
+    this.li=new Uint16Array(I);this.lk=new Float32Array(K);const n=this.li.length/2;const len=f=>{const o=new Float32Array(n);for(let i=0;i<n;i++){const a=I[i*2],b=I[i*2+1],p=f(a%SX,a/SX|0),q=f(b%SX,b/SX|0);o[i]=Math.hypot(p[0]-q[0],p[1]-q[1]);}return o;};this.l0=len((x,j)=>[x/(SX-1)*.62,j/(SY-1)*1.45]);this.l1=[0,4].map(k=>len((x,j)=>this.ideal(k,x,j)));}
+  ideal(k,x,j){const{s,b,hw}=this.size(k),R=s.r*.95,u=x/(SX-1)*2-1,y0=s.ys+Math.sqrt(Math.max(0,R*R-u*u*R*R))-.012,y=lerp(y0,b,j/(SY-1));return[u*Math.min(hw(y),R),y];}
+  step(c,dt,T){const P=c.P,Q=c.Q,k=c.slot,n=SP,hung=c.mode==='hung',Z=k>=0?this.size(k):null,s=Z&&Z.s;if(!this.li)this.links();
+    if(c.zL!==c.z){c.zL=c.z;c.len=c.len||new Float32Array(this.l0.length);const l1=this.l1[k>3?1:0],z=k>=0?c.z:0;for(let i=0;i<c.len.length;i++)c.len[i]=lerp(this.l0[i],l1[i],z);}
+    const dmp=hung?.985:c.mode==='floor'?.90:c.mode==='fall'?.968:.972,gr=c.mode==='fall'?-1.35:hung?-7.5:c.mode==='fly'?-3.2:-7.,hint=c.hint||0,puff=k>=0?this.puff[k]:0;
     for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3;const px=P[q],py=P[q+1],pz=P[q+2];let ax=0,ay=gr,az=0;
-      if(hung){const v=j/(SY-1),g=this.gustAt(k,T-v*.8),t=_s(T*1.7+x*.55+v*4.+c.ph)*.5+_s(T*2.9-x*.8+v*7.+c.ph*2)*.3,f=(g*1.05+t*.45*this.wind)*v*v;ax+=s.n[0]*f+s.d[0]*t*.22*v;az+=s.n[2]*f+s.d[2]*t*.22*v;}
-      else if(c.mode==='fall'){const a=1.9*_s(T*1.9+j*.33+c.ph)+1.1*_s(T*3.1+x*.7);ax+=a*.8+(c.go?(c.go[0]-px)*.55:0);az+=1.4*_s(T*1.5+j*.27+c.ph*2)+(c.go?(c.go[2]-pz)*.55:0);ay+=.9*_s(T*2.3+j*.5+x*.4);}
-      else if(c.mode==='fly'){ax+=wx*1.2+_s(T*3.+j*.4+c.ph)*2.;az+=wz*1.2+_s(T*2.6+j*.5+x)*2.;ay+=3.2;}
+      if(hung){const v=j/(SY-1),g=this.gustAt(k,T-v*.8)+puff*(1.2+.6*_s(T*5.+x*.5-v*5.)),t=_s(T*1.7+x*.55+v*4.+c.ph)*.5+_s(T*2.9-x*.8+v*7.+c.ph*2)*.3,f=(g*1.15+t*.5*this.wind)*v*v;ax+=s.n[0]*f+s.d[0]*t*.16*v;az+=s.n[2]*f+s.d[2]*t*.16*v;}
+      else if(c.mode==='fall'){const a=1.9*_s(T*1.9+j*.33+c.ph)+1.1*_s(T*3.1+x*.7);ax+=a*.7+(c.go?clamp((c.go[0]-px)*.62,-2,2):0);az+=1.3*_s(T*1.5+j*.27+c.ph*2)+(c.go?clamp((c.go[1]-pz)*.62,-2,2):0);ay+=.9*_s(T*2.3+j*.5+x*.4);}
+      else if(c.mode==='fly'){ax+=_s(T*3.+j*.4+c.ph)*1.6;az+=_s(T*2.6+j*.5+x)*1.6;ay+=1.6*_s(T*2.2+j*.3);if(s){ax+=s.n[0]*1.3;az+=s.n[2]*1.3;}}
       else if(c.mode==='carry'){ax+=_s(T*1.6+j*.5+c.ph)*.16;az+=_s(T*1.3+j*.4)*.16;}
-      let vx=(px-Q[q])*dmp,vy=(py-Q[q+1])*dmp,vz=(pz-Q[q+2])*dmp;const m=Math.hypot(vx,vy,vz),M=c.mode==='carry'?.05:.12;if(m>M){const f=M/m;vx*=f;vy*=f;vz*=f;}Q[q]=px;Q[q+1]=py;Q[q+2]=pz;P[q]=px+vx+ax*dt*dt;P[q+1]=py+vy+ay*dt*dt;P[q+2]=pz+vz+az*dt*dt;}
-    const pr=c.pinRow,pinned=(j,x)=>j===pr&&c.pinK[x]>0;
-    const con=(a,b,L,k,wa,wb,only)=>{const dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],l=Math.hypot(dx,dy,dz)||1e-6;if(only&&l<L)return;const w=wa+wb;if(!w)return;const f=(l-L)/l*k/w;P[a]+=dx*f*wa;P[a+1]+=dy*f*wa;P[a+2]+=dz*f*wa;P[b]-=dx*f*wb;P[b+1]-=dy*f*wb;P[b+2]-=dz*f*wb;};
-    const pin=()=>{if(pr<0)return;for(let x=0;x<SX;x++){const w=c.pinK[x];if(w<=0)continue;const q=(pr*SX+x)*3;for(let a=0;a<3;a++){P[q+a]+=(c.pin[x*3+a]-P[q+a])*w;if(w>=1)Q[q+a]=P[q+a];}}};
-    pin();const IT=hung?5:4;for(let it=0;it<IT;it++){
-      for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const a=(j*SX+x)*3,wa=pinned(j,x)?0:1;if(x<SX-1)con(a,a+3,lh[j],.8,wa,pinned(j,x+1)?0:1);if(j<SY-1)con(a,a+SX*3,lv[x],1,wa,pinned(j+1,x)?0:1);if(x<SX-1&&j<SY-1){const L=Math.hypot(lh[j],lv[x]);con(a,a+SX*3+3,L,.25,wa,1);con(a+3,a+SX*3,L,.25,1,1);}if(j<SY-2)con(a,a+SX*6,lv[x]*2,hung?.10:.12,wa,1);if(x<SX-2)con(a,a+6,lh[j]*2,hung?.3:.15,wa,1);}
+      if(hint>0){const e=Math.max(0,1-Math.abs(j/(SY-1)-.12-.1*_s(T*.9))*4.5);ay+=hint*e*(9.5+3*_s(T*3.1+x*.8));ax+=hint*e*1.2*_s(T*2.3+x);az+=hint*e*1.2*_s(T*1.9);}
+      let vx=(px-Q[q])*dmp,vy=(py-Q[q+1])*dmp,vz=(pz-Q[q+2])*dmp;const m=Math.hypot(vx,vy,vz),M=c.mode==='carry'?.05:c.mode==='fall'?.045:.12;if(m>M){const f=M/m;vx*=f;vy*=f;vz*=f;}Q[q]=px;Q[q+1]=py;Q[q+2]=pz;P[q]=px+vx+ax*dt*dt;P[q+1]=py+vy+ay*dt*dt;P[q+2]=pz+vz+az*dt*dt;}
+    const pr=c.pinRow,w=this.w||(this.w=new Float32Array(SP));w.fill(1);if(pr>=0)for(let x=0;x<SX;x++)if(c.pinK[x]>=1)w[pr*SX+x]=0;
+    const pin=()=>{if(pr<0)return;for(let x=0;x<SX;x++){const f=c.pinK[x];if(f<=0)continue;const q=(pr*SX+x)*3;for(let a=0;a<3;a++){P[q+a]+=(c.pin[x*3+a]-P[q+a])*f;if(f>=1)Q[q+a]=P[q+a];}}};
+    pin();const li=this.li,lk=this.lk,L=c.len,N=L.length,h1=hung?1:0,IT=hung?5:4;for(let it=0;it<IT;it++){for(let i=0;i<N;i++){const ia=li[i*2],ib=li[i*2+1],wa=w[ia],wb=w[ib],W=wa+wb;if(W===0)continue;const a=ia*3,b=ib*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,f=(l-L[i])/l*lk[i*2+h1]/W;P[a]+=dx*f*wa;P[a+1]+=dy*f*wa;P[a+2]+=dz*f*wa;P[b]-=dx*f*wb;P[b+1]-=dy*f*wb;P[b+2]-=dz*f*wb;}
       pin();
-      if(hung){for(let j=1;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,rx=P[q]-s.c[0],rz=P[q+2]-s.c[2];let u=rx*s.d[0]+rz*s.d[2],m=Z.hw(P[q+1])+.02;const off=rx*s.n[0]+rz*s.n[2];if(off<.36&&off>-.6&&Math.abs(u)>m){const f=(Math.sign(u)*m-u);P[q]+=s.d[0]*f;P[q+2]+=s.d[2]*f;}if(P[q+1]<Z.b-.05)P[q+1]=Z.b-.05;if(off<-.30){P[q]+=s.n[0]*(-.30-off);P[q+2]+=s.n[2]*(-.30-off);}}}
-      else{const fr=c.mode==='floor'?.55:.25;for(let q=0;q<SP*3;q+=3)this.collide(c,q,P,Q,fr);if((c.mode==='carry'||c.mode==='fly')&&this.body)for(let q=0;q<SP*3;q+=3)this.body(P,q);}}
+      if(hung){for(let j=1;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,rx=P[q]-s.c[0],rz=P[q+2]-s.c[2];const u=rx*s.d[0]+rz*s.d[2],m=Z.hw(P[q+1])+.03,off=rx*s.n[0]+rz*s.n[2];if(off<.34&&Math.abs(u)>m){const f=(Math.sign(u)*m-u)*.5;P[q]+=s.d[0]*f;P[q+2]+=s.d[2]*f;}if(P[q+1]<Z.b-.05)P[q+1]=Z.b-.05;if(off<-.22){P[q]+=s.n[0]*(-.22-off);P[q+2]+=s.n[2]*(-.22-off);}}}
+      else{const fr=c.mode==='floor'?.55:.25;for(let q=0;q<SP*3;q+=3)this.collide(c,q,P,Q,fr);if((c.mode==='carry')&&this.body)for(let q=0;q<SP*3;q+=3)this.body(P,q,c.layer||0);}}
     let m=0;for(let q=0;q<SP*3;q+=7)m=Math.max(m,Math.abs(P[q]-Q[q]));c.mv=m;}
   gustAt(k,t){return this.wind*(.55+.45*_s(t*.43+k*.7)+.40*_s(t*.97+k*1.9)+.22*_s(t*1.71+k*2.7))+this.gust*(.8+.4*_s(t*2.1+k));}
-  update(dt){this.time+=dt;const T=this.time;this.wx=.5;this.wz=.6;this.acc=Math.min((this.acc||0)+dt,.05);const h=1/60;let up=false;while(this.acc>=h-1e-5){this.acc-=h;for(const c of this.s){if(c.mode==='floor'){if(c.mv!==undefined&&c.mv<.0006)c.sleep+=h;else c.sleep=0;if(c.sleep>.7)continue;}this.step(c,h,T-this.acc);up=true;}}
-    for(const c of this.s){const a=c.mode==='hung'?1:0;c.hung+=(a-c.hung)*(1-Math.exp(-dt*3));const r=c.mode==='floor'?1:c.mode==='carry'?.55:0;c.rum+=(r-c.rum)*(1-Math.exp(-dt*3));const o=c.i*SP*4;for(let k=0;k<SP;k++){this.d[o+k*4]=c.P[k*3];this.d[o+k*4+1]=c.P[k*3+1];this.d[o+k*4+2]=c.P[k*3+2];}}
+  // 腕に掛ける：前腕の上を横切る線へ、列の途中を留める
+  take(c,layer){c.mode='carry';c.layer=layer;c.slot=-1;c.z=0;c.pinRow=6;c.pinK.fill(.02);c.t=0;c.hint=0;c.sleep=0;}
+  // 放り上げる：上の縁が、弧を描いてアーチへ届く
+  fly(c,k){c.mode='fly';c.slot=k;c.t=0;c.from=c.P.slice(0,SX*3);c.pinRow=0;c.pinK.fill(1);c.pin.set(c.from);c.to=this.archPin(k,new Float32Array(SX*3));c.lit=false;}
+  // 風にほどけて落ちる。go: 落ちて行く床の場所
+  drop(c,go){c.mode='fall';c.t=0;c.go=go;c.pinRow=0;c.pinK.fill(1);c.sleep=0;}
+  arms(c){const R=this.her;if(!R)return;const a=R.P[R.arm.l.h],b=R.P[R.arm.r.h],e=R.P[R.arm.l.f],f=R.P[R.arm.r.f],k=.42,A=v3.mix(a,e,k),B=v3.mix(b,f,k),m=v3.mix(A,B,.5),yaw=R.yaw,fw=[Math.sin(yaw),0,Math.cos(yaw)],rt=[Math.cos(yaw),0,-Math.sin(yaw)],h=v3.dot(v3.sub(A,m),rt),l=c.layer;for(let x=0;x<SX;x++){const u=(x/(SX-1)-.5)*c.w*.98,o=Math.max(0,Math.abs(u)-Math.max(h,.10)-.035),y=lerp(B[1],A[1],clamp(u/Math.max(2*h,.05)+.5,0,1))+.047+.020*l-o*1.1;for(let i=0;i<3;i++)c.pin[x*3+i]=i===1?y:m[i]+rt[i]*(u*(1-.10*o))+fw[i]*(.006*l+.012*_s(x*1.7+l*2));}}
+  update(dt){this.time+=dt;const T=this.time;this.acc=Math.min((this.acc||0)+dt,.05);const h=1/60;
+    for(let k=0;k<8;k++)this.puff[k]*=Math.exp(-dt*.9);
+    for(const c of this.s){c.t=(c.t||0)+dt;
+      if(c.mode==='carry'){this.arms(c);const k=Math.min(1,.02+Math.pow(c.t/.75,2));c.pinK.fill(k);}
+      else if(c.mode==='fly'){const n=this.W.slot[c.slot].n;for(let x=0;x<SX;x++){const t=clamp((c.t-.05-.32*x/(SX-1))/1.75,0,1),e=1-Math.pow(1-t,2.6),b=Math.sin(Math.PI*Math.min(1,e*1.02));for(let i=0;i<3;i++)c.pin[x*3+i]=lerp(c.from[x*3+i],c.to[x*3+i],e)+n[i]*b*.42+(i===1?b*.30:0);}c.z=sstep(.15,1.9,c.t);if(c.t>1.35&&!c.lit){c.lit=true;this.onLit&&this.onLit(c);}if(c.t>2.2){c.mode='hung';c.z=1;}}
+      else if(c.mode==='fall'){for(let x=0;x<SX;x++)c.pinK[x]=c.t>.15+.13*x?0:1;c.z=1-sstep(.5,3.6,c.t);if(c.t>3.7){c.z=0;c.slot=-1;const p=this.center(c.i);if(p[1]<.22||c.t>14){c.mode='floor';c.pinRow=-1;c.go=null;this.onLand&&this.onLand(c);}}}}
+    while(this.acc>=h-1e-5){this.acc-=h;for(const c of this.s){if(c.mode==='floor'){if(c.mv!==undefined&&c.mv<.0006&&!(c.hint>0))c.sleep+=h;else c.sleep=0;if(c.sleep>.7)continue;}this.step(c,h,T-this.acc);}}
+    for(const c of this.s){const a=c.mode==='hung'||c.mode==='fly'?1:0;c.hung+=(a*c.z-c.hung)*(1-Math.exp(-dt*4));const r=c.mode==='floor'?1:c.mode==='carry'?.6:0;c.rum+=(r-c.rum)*(1-Math.exp(-dt*3));const o=c.i*SP*4;for(let k=0;k<SP;k++){this.d[o+k*4]=c.P[k*3];this.d[o+k*4+1]=c.P[k*3+1];this.d[o+k*4+2]=c.P[k*3+2];}}
     const g=this.W.g;g.bindTexture(g.TEXTURE_2D,this.t.t);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,0,SX,SY*SN,g.RGBA,g.FLOAT,this.d);}
-  un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010,c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2,c.slot>3?6.5:7.5,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung};}
+  un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010,c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2,c.slot>3?6.5:7.5,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung,uSN:c.slot>=0?this.W.slot[c.slot].n:[0,1,0]};}
   go(P,c,VP,...u){this.W.G.use(P,this.un(c),{uVP:VP},...u);const g=this.W.g;g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}
-  tint(W,M){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide)this.go(this.pt,c,M,{uSunD:W.sunD});}
+  tint(W,M){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide)this.go(this.pt,c,M,{uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.c:v3.mul(c.c,c.g)});}
   // 床や腕の上の絹は畳まれて濃いので、物として描く。掛かった絹は奥から順に重ねる
   solid(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);for(const c of this.s)if(!c.hide&&c.z<.25)this.go(this.p,c,VP);g.disable(g.BLEND);}
   thin(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);const L=this.s.filter(c=>!c.hide&&c.z>=.25).map(c=>{const p=this.center(c.i);return[v3.len(v3.sub(p,e)),c];}).sort((a,b)=>b[0]-a[0]);for(const[,c]of L)this.go(this.p,c,VP);g.depthMask(true);g.disable(g.BLEND);}
