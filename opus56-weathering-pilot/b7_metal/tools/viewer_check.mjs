@@ -1,0 +1,15 @@
+// viewer_check.mjs desktop|phone|art — dist を普通に開いて（#shot なしで）、操作が効くことを確かめる
+import {createRequire} from 'module';import path from 'path';import fs from 'fs';import {execSync} from 'child_process';import {fileURLToPath} from 'url';
+const H=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),{chromium,devices}=createRequire(execSync('npm root -g').toString().trim()+'/')('playwright'),M=process.argv[2]||'desktop';
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog','--js-flags=--max-old-space-size=6000']});
+const c=await b.newContext(M=='phone'?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:900,height:600}}),p=await c.newPage(),er=[];p.setDefaultTimeout(3e5);
+p.on('pageerror',e=>er.push(e.message));p.on('console',m=>/error|INVALID/i.test(m.text())&&er.push(m.text().slice(0,160)));
+const T=Date.now();await p.goto('file://'+H+(M=='art'?'/dist/index.html':'/dist/viewer.html'),{timeout:6e5});
+const fr=n=>p.evaluate(n=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r(1);f()}),n),snap=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=document.querySelector('canvas'),d=document.createElement('canvas');d.width=60;d.height=40;const x=d.getContext('2d');x.drawImage(s,0,0,60,40);r(Array.from(x.getImageData(0,0,60,40).data))}))));
+const diff=(a,b)=>(a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/a.length).toFixed(2);await fr(3);console.log(M,'開いて描画まで',Date.now()-T,'ms');
+if(M=='art'){const s=p.locator('nav input');const a=await snap();await s.evaluate(e=>{e.value=.9;e.dispatchEvent(new Event('input'))});await fr(3);const b2=await snap();console.log('時刻の帯で画が変わる差',diff(a,b2));await p.evaluate(()=>app.cam([[-24.2,24.7,7.6],[-25,25.5,5],50,2.6]));await fr(6)}
+else{const L=await p.locator('#wx .cams button').allTextContents();console.log('画角',L.join('・'));await p.locator('#wx .cams button').nth(3).click();await fr(5);const a=await snap();await p.locator('.ab button').nth(0).click();await fr(5);const o=await snap();await p.locator('.ab button').nth(1).click();await fr(5);const a2=await snap();console.log('前後の切り替え: 差',diff(a,o),' 戻した時の差',diff(a,a2),' 押下状態',await p.locator('.ab button').nth(1).getAttribute('aria-pressed'));
+  await p.locator('#wx summary').click();await p.locator('.ly input').nth(4).click();await fr(4);console.log('色のムラを切る: 差',diff(a2,await snap()));await p.locator('.ly input').nth(4).click();await p.locator('#wx summary').click();
+  const box=await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,...[...document.querySelectorAll('#wx button')].map(e=>e.getBoundingClientRect().height>=40)]);console.log('横はみ出し無し・ボタン高40px以上',box.every(Boolean));
+  if(M=='desktop'){await p.mouse.move(450,350);await p.mouse.down();await p.mouse.move(560,350,{steps:3});await p.mouse.up();await fr(4);console.log('ドラッグで回る: 差',diff(a2,await snap()))}await fr(4)}
+fs.mkdirSync(H+'/work/chk',{recursive:true});await p.screenshot({path:H+`/work/chk/${M}.png`,timeout:3e5});console.log('エラー',JSON.stringify(er));await b.close();

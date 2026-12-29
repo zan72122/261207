@@ -1,0 +1,3 @@
+['work/q/zn_01_front.png', 'work/q/zo_01_front.png'] 最大差 0 差のある画素 0.0 % 平均 0.0
+['work/q/zn_04_bell.png', 'work/q/zo_04_bell.png'] 最大差 0 差のある画素 0.0 % 平均 0.0
+['work/q/zn_06_lamp.png', 'work/q/zo_06_lamp.png'] 最大差 0 差のある画素 0.0 % 平均 0.0
