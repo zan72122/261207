@@ -6,19 +6,19 @@ float fb(vec2 u,float n){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*vn(u*n,n);n*=
 void main(){vec2 u=uv;float a=fb(u,4.),b=fb(u+.31,6.);vec2 w=u+vec2(fb(u+.17,3.)-.5,fb(u+.71,3.)-.5)*.34;float r1=abs(2.*fb(w,3.)-1.),r2=abs(2.*fb(w+.43,5.)-1.);float v=pow(1.-min(r1*3.4,1.),5.)*smoothstep(.38,.66,b)+.45*pow(1.-min(r2*4.,1.),6.)*smoothstep(.42,.66,a);o=vec4(a,v,fb(u+.11,64.),smoothstep(.4,.75,b));}`;
 // 空と遠くの庭を一枚の円筒に描く：午後の空、柔らかな雲、霞んだ丘、糸杉、刈り込みの生垣
 const PANOF=`in vec2 uv;out vec4 o;uniform vec3 uSunD,uSunE,uZ,uH,uG;${G_COL}${G_NOISE}
-void main(){float az=(uv.x-.5)*6.2831853,y=uv.y*2.-1.;float r=sqrt(max(1.-y*y,0.));vec3 d=vec3(sin(az)*r,y,cos(az)*r);float m=max(dot(d,uSunD),0.),e=max(y,0.);
- vec3 c=mix(uZ,uH,pow(1.-e,3.2))+uG*(pow(m,6.)*.35+pow(m,48.)*.55);
+void main(){float az=(uv.x-.5)*6.2831853,y=uv.y*2.-1.;y=sign(y)*pow(abs(y),1./.6);float r=sqrt(max(1.-y*y,0.));vec3 d=vec3(sin(az)*r,y,cos(az)*r);float m=max(dot(d,uSunD),0.),e=max(y,0.);
+ vec3 c=mix(uZ,uH,pow(1.-e,3.6)*.62+.38*pow(1.-e,14.))+uG*(pow(m,6.)*.35+pow(m,48.)*.55);
  {vec2 p=d.xz/(e+.16);float n=fbm(vec3(p*1.15,2.))+.32*(fbm(vec3(p*4.7,5.))-.5);float k=smoothstep(.50,.78,n)*smoothstep(.02,.26,e);float s=fbm(vec3(p*1.15+uSunD.xz*.16,2.));vec3 cl=mix(uH*.86,uSunE*.34+uH*.42,clamp(.55+(n-s)*2.6,0.,1.));c=mix(c,cl,k*.80);}
  vec3 hz=mix(uH*.92,uSunE*.26+uH*.30,pow(m,2.)*.8);
  #define A(f,s) (fbm(vec3(sin(az)*f+s,cos(az)*f,s))-.5)
  float h1=.050+.085*A(2.2,3.)+.018*A(9.,1.),h2=.022+.070*A(3.1,8.)+.012*A(17.,2.);float w=.0012;
  c=mix(c,mix(lch(.70,.045,245.),hz,.62),smoothstep(h1+w,h1-w,y));c=mix(c,mix(lch(.62,.055,170.),hz,.44)*(1.+.25*A(60.,4.)),smoothstep(h2+w,h2-w,y));
  // 中景：木立
- float t3=-.004+.030*abs(A(14.,5.))*2.+.018*A(46.,6.);float tx=fbm(vec3(az*60.,y*90.,3.));c=mix(c,mix(lch(.60,.080,130.),hz,.24)*(.66+.75*tx),smoothstep(t3+w,t3-w,y));
+ float t3=-.004+.030*abs(A(14.,5.))*2.+.018*A(46.,6.);float tx=fbm(vec3(az*60.,y*90.,3.));c=mix(c,mix(lch(.60,.092,130.),hz,.20)*(.62+.95*tx),smoothstep(t3+w,t3-w,y));
  // 糸杉：細い炎のかたち
  for(int L=0;L<2;L++){float N=L==0?46.:27.,u=(uv.x+float(L)*.013)*N,id=floor(u);float h=h13(vec3(id,float(L),4.)),h_=h13(vec3(id,float(L),9.));if(h_<(L==0?.45:.40))continue;float x=(fract(u)-.5-(h-.5)*.5)/N*6.2831;float H=(L==0?.085:.17)*(.65+.6*h),b=L==0?-.03:-.10,q=(y-b)/(H-b);float wd=(L==0?.0085:.019)*pow(max(sin(pow(clamp(q,0.,1.),.62)*3.1416),0.),.7)*(1.+.35*(fbm(vec3(az*90.,y*70.,h*9.))-.5));float a=smoothstep(wd+.0008,wd-.0012,abs(x))*step(0.,q)*step(q,1.);float lit=clamp(.5+x/max(wd,.001)*-sign(sin(az-atan(uSunD.x,uSunD.z)))*.42,0.,1.);vec3 g=mix(lch(.44,.055,150.),lch(.64,.088,124.),lit*(.4+.6*fbm(vec3(az*130.,y*110.,2.))));c=mix(c,mix(g,hz,L==0?.30:.14),a);}
  // 手前の庭：芝と生垣と白い小径
- {float g=-y;if(g>.02){vec2 p=vec2(sin(az),cos(az))*(.9/g);float hd=smoothstep(.035,.055,g);vec3 gr=lch(.74,.092,122.)*(.80+.40*fbm(vec3(p*3.,1.)))*(.9+.2*fbm(vec3(p*21.,4.)));float sq=max(abs(fract(p.x/6.)-.5),abs(fract(p.y/6.)-.5));gr=mix(gr,lch(.54,.078,136.)*(.8+.5*fbm(vec3(p*9.,2.))),smoothstep(.36,.38,sq)*smoothstep(.45,.43,sq));gr=mix(gr,lch(.88,.025,80.),smoothstep(.46,.47,sq));c=mix(c,mix(gr*1.1,hz,.10+.25*exp(-g*9.)),hd);}}
+ {float g=-y;if(g>.02){vec2 p=vec2(sin(az),cos(az))*(.9/g);float hd=smoothstep(.035,.055,g);vec3 gr=lch(.78,.104,122.)*(.84+.44*fbm(vec3(p*3.,1.)))*(.9+.2*fbm(vec3(p*21.,4.)));float sq=max(abs(fract(p.x/6.)-.5),abs(fract(p.y/6.)-.5));gr=mix(gr,lch(.54,.078,136.)*(.8+.5*fbm(vec3(p*9.,2.))),smoothstep(.36,.38,sq)*smoothstep(.45,.43,sq));gr=mix(gr,lch(.88,.025,80.),smoothstep(.46,.47,sq));c=mix(c,mix(gr*1.1,hz,.10+.25*exp(-g*9.)),hd);}}
  o=vec4(sqrt(clamp(c,0.,4.)*.25),1.);}`;
 const COMPF=`in vec2 uv;out vec4 o;uniform sampler2D uPos,uBase;uniform sampler2DArray uSl;uniform vec4 uSm;uniform vec3 uLo,uHi,uSunE;uniform vec3 uA0[8],uA1[8],uE0[8],uE1[8],uK0[8],uK1[8],uFa[8],uFb[8];uniform float uTm[8];uniform float uSunK;${G_NOISE}
 float seg(vec3 p,vec3 a,vec3 b){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t);}
@@ -87,7 +87,7 @@ void main(){if(vP.y<uClip)discard;vec3 V=normalize(uEye-vP),N=normalize(vN);vec3
  c=max(c+sp,vec3(0.));o=vec4(uOut>.5?sqrt(min(c,4.)*.25):develop(c),1.);}`;
 const DEPF=`void main(){}`;
 const SKYVS='uniform mat4 uInv;out vec3 vD;void main(){vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;vec4 a=uInv*vec4(q,1.,1.),b=uInv*vec4(q,-1.,1.);vD=a.xyz/a.w-b.xyz/b.w;gl_Position=vec4(q,.99999,1.);}';
-const SKYFS=`in vec3 vD;out vec4 o;uniform float uOut;uniform vec3 uSunD,uSunC;${G_COL}${G_SKY}void main(){vec3 d=normalize(vD);float a=atan(d.x,d.z)*.15915494+.5;vec2 u=vec2(a,clamp(d.y*.5+.5,.002,.998));vec4 s=textureGrad(uSky,u,vec2(.0004,0.),vec2(0.,.0004));vec3 c=s.rgb*s.rgb*4.;float m=dot(d,uSunD);c+=uSunC*(smoothstep(.99985,.99994,m)*8.+pow(max(m,0.),900.)*.8);o=vec4(uOut>.5?sqrt(min(c,4.)*.25):develop(c),1.);}`;
+const SKYFS=`in vec3 vD;out vec4 o;uniform float uOut;uniform vec3 uSunD,uSunC;${G_COL}${G_SKY}void main(){vec3 d=normalize(vD);float a=atan(d.x,d.z)*.15915494+.5;vec2 u=vec2(a,skyV(d.y));vec4 s=textureGrad(uSky,u,vec2(.00022,0.),vec2(0.,.0007));vec3 c=s.rgb*s.rgb*4.;float m=dot(d,uSunD);c+=uSunC*(smoothstep(.99985,.99994,m)*8.+pow(max(m,0.),900.)*.8);o=vec4(uOut>.5?sqrt(min(c,4.)*.25):develop(c),1.);}`;
 // 空気に浮かぶ光の筋：中庭の箱の中だけを短く歩く
 const SHAFTF=`in vec2 uv;out vec4 o;uniform sampler2D uDep;uniform mat4 uInv;uniform vec3 uEye;uniform float uSeed,uShK;${G_NOISE}${G_SUN}
 void main(){float z=textureLod(uDep,uv,0.).r;vec4 h=uInv*vec4(uv*2.-1.,z*2.-1.,1.);vec3 p=h.xyz/h.w,d=p-uEye;float L=length(d);d/=L;vec3 a=(vec3(-5.,0.,-5.)-uEye)/d,b=(vec3(5.,7.,5.)-uEye)/d;vec3 lo=min(a,b),hi=max(a,b);float t0=max(max(lo.x,lo.y),max(lo.z,0.)),t1=min(min(hi.x,hi.y),min(hi.z,L));if(t1<=t0){o=vec4(0.);return;}
@@ -118,7 +118,7 @@ class World{
     this.tStat=G.tex(2048,2048,g.DEPTH_COMPONENT24,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null,{cmp:1});this.fStat=G.fbo(null,this.tStat);this.tHer=G.tex(1024,1024,g.DEPTH_COMPONENT24,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null,{cmp:1});this.fHer=G.fbo(null,this.tHer);this.herM=M4.ortho(-1,1,-1,1,-1,1);
     this.tSilk=G.tex(1024,1024,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,null,{mip:1});this.fSilk=G.fbo(this.tSilk);this.tSilkM=G.tex(1536,1536,g.RGBA16F,g.RGBA,g.HALF_FLOAT,null,{near:1});this.fSilkM=G.fbo(this.tSilkM);
     this.tStone=G.tex(1024,1024,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,null,{rep:1,mip:1,aniso:8});this.quad(this.pr.stone,G.fbo(this.tStone),1024,1024,{});g.bindTexture(g.TEXTURE_2D,this.tStone.t);g.generateMipmap(g.TEXTURE_2D);
-    this.tSky=G.tex(2048,1024,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,null,{mip:1,repS:1});this.quad(this.pr.pano,G.fbo(this.tSky),2048,1024,{uSunD:this.sunD,uSunE:this.sunE,uZ:v3.mul(lch(.66,.092,248),1.42),uH:v3.mul(lch(.90,.036,218),1.34),uG:L.sky_glow,uExp:1});g.bindTexture(g.TEXTURE_2D,this.tSky.t);g.generateMipmap(g.TEXTURE_2D);
+    this.tSky=G.tex(4096,1024,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,null,{mip:1,repS:1});this.quad(this.pr.pano,G.fbo(this.tSky),4096,1024,{uSunD:this.sunD,uSunE:this.sunE,uZ:v3.mul(lch(.66,.098,246),1.62),uH:v3.mul(lch(.93,.026,150),1.66),uG:L.sky_glow,uExp:1});g.bindTexture(g.TEXTURE_2D,this.tSky.t);g.generateMipmap(g.TEXTURE_2D);
     // 映り込みの箱
     {const t=g.createTexture(),k=g.TEXTURE_CUBE_MAP;g.bindTexture(k,t);for(let i=0;i<6;i++)g.texImage2D(g.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,g.RGBA8,128,128,0,g.RGBA,g.UNSIGNED_BYTE,null);g.texParameteri(k,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(k,g.TEXTURE_MAG_FILTER,g.LINEAR);g.generateMipmap(k);this.tEnv={t,k};this.fEnv=[];const d=G.depth(128,128);for(let i=0;i<6;i++){const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_CUBE_MAP_POSITIVE_X+i,t,0);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,d.rb);this.fEnv.push(f);}}
     // 動くものを照らす場の格子：6 方向を奥行きに積む

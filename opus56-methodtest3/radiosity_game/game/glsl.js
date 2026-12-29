@@ -27,7 +27,8 @@ vec3 silkT(vec3 p){vec2 q=(uSunM*vec4(p,1.)).xy*.5+.5;float t=min((p.x+4.9)/-uSu
 `;
 const G_SKY=`
 uniform sampler2D uSky;uniform float uTime;
-vec3 sky(vec3 d,float lod){float a=atan(d.x,d.z)*.15915494;vec2 u=vec2(a+.5,clamp(d.y*.5+.5,.002,.998));vec4 s=textureLod(uSky,u,lod);return s.rgb*s.rgb*4.;}
+/* 地平の近くほど細かく持つ */float skyV(float y){return clamp(.5+.5*sign(y)*pow(abs(y),.6),.002,.998);}
+vec3 sky(vec3 d,float lod){float a=atan(d.x,d.z)*.15915494;vec2 u=vec2(a+.5,skyV(d.y));vec4 s=textureLod(uSky,u,lod);return s.rgb*s.rgb*4.;}
 `;
 const G_ENV=`uniform samplerCube uEnv;vec3 env(vec3 r,float rough){vec3 c=textureLod(uEnv,r,rough*5.5).rgb;return c*c*4.;}`;
 // 動くものへの光：場の格子（6 方向）を滑らかに引く

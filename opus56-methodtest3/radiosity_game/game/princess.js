@@ -53,7 +53,7 @@ void main(){vec3 N=normalize(vN),v=normalize(uEye-vW);if(!gl_FrontFacing)N=-N;ui
  } else if(m==9u){ // 眉：短い毛の流れ
    float t=vUV.x,y=vUV.y*2.-1.; float st=vn(vec3(t*42.-y*5.,y*2.5,3.))*.5+.5; float st2=vn(vec3(t*90.-y*9.,y*3.,8.))*.5+.5; float ed=1.-smoothstep(.35,1.,abs(y)+.25*st); {float q=smoothstep(.026,.009,fwidth(t));st2=mix(.5,st2,q);} al=mix(1.,vC.a,.5)*ed*smoothstep(0.,.10,t)*smoothstep(1.,.86,t)*(.50+.42*st2); c=lch(.43,.055,54.)*(A0*1.15+S*.35*clamp(nl+.3,0.,1.));
  } else if(m==3u){ // 髪：繊維に沿った二本の照り
-   ao=mix(.40,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.06,1.,.98),.45);
+   S=mix(S,vec3(dot(S,vec3(.30,.50,.20))),.42);ao=mix(.40,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.06,1.,.98),.45);
    float sd=vC.g*61.; float u=vUV.x; float s1=vn(vec3(u*18.+sd,vUV.y*1.3,sd)),s2=vn(vec3(u*52.+sd*3.,vUV.y*2.2,sd+4.)),s3=vn(vec3(u*130.+sd*7.,vUV.y*3.,sd+9.)); float fw=fwidth(u); s1*=smoothstep(.10,.03,fw); s2*=smoothstep(.034,.010,fw); s3*=smoothstep(.014,.004,fw); float st=s1*.35+s2*.4+s3*.35;
    float ed=1.-pow(abs(u*2.-1.),1.0); al=vC.b>.5?1.:smoothstep(.02,.34,ed+.26*(s2+.6*s3)+.10-smoothstep(.62,1.,vUV.y)*.62); al=vC.b>.5?1.:clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.)*mix(1.,sqrt(vC.a),.6);
    float dep=vC.r; vec3 base=mix(lch(.350,.048,58.),lch(.590,.080,68.),clamp(.10+.50*st+.40*smoothstep(.05,.80,vUV.y),0.,1.)); base*=mix(.40,1.22,dep); base=mix(base,lch(.66,.086,74.),.26*clamp(s1,0.,1.));
