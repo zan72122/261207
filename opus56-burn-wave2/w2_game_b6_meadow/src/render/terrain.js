@@ -29,7 +29,7 @@ void main(){vec2 p=vP.xz;vec3 n=normalize(vN);float d=distance(vP,eye.xyz),px=d*
  float steep=smoothstep(0.80,0.62,n.y)*(0.5+0.5*n2.x);c=mix(c,mix(SOIL[3],SOIL[0],n2.w),steep*0.6);
  vec2 e=vec2(0.35,0.0);n=normalize(n+vec3(n1.y-tnm((p+e.xy)*0.9).y,0.0,n1.y-tnm((p+e.yx)*0.9).y)*0.5*fine);
  float sh=cloudShade(p)*shadowAt(vP,vN),nl=dot(n,SUN),dif=mix(sat(nl),sat(nl*0.6+0.4),mix(0.5,0.2,farK)*(1.0-rk));float ao=mix(0.64,1.0,max(farK,rk))*mix(0.35,1.0,smoothstep(1.4,3.2,rt));float ct=contact(vP);
- float sf=sat(cov)*(1.0-sh);vec3 r=c*(SUNC*dif*sh*mix(0.55,1.0,ct)+shadeAmb(ambient(n,ao),max(0.85*sf,0.46*(1.0-sh)))*(1.0+0.75*(1.0-sh))*mix(1.0,ct,0.75))+veil(sh*ct,ao)*(1.0-max(0.72*sf,0.45*(1.0-sh)));r=mix(r,r*vec3(0.80,0.74,1.02),1.0-ct);
+ float sf=sat(cov)*(1.0-sh);vec3 r=c*(SUNC*dif*sh*mix(0.55,1.0,ct)+shadeAmb(ambient(n,ao),max(0.85*sf,0.46*(1.0-sh)))*(1.0+1.25*(1.0-sh))*mix(1.0,ct,0.62))+veil(sh*ct,ao)*(1.0-max(0.72*sf,0.45*(1.0-sh)));r=mix(r,r*vec3(0.86,0.80,1.04),1.0-ct);
  o=vec4(display(haze(r,vP)),1.0);}`;
 const FARFS = COMMON + LIGHTING + MEADOW + FAR + `
 in vec3 vP;in vec3 vN;out vec4 o;uniform sampler2D vA0,vA1,vA2,vB0,vB1,vB2;uniform vec3 vExt;
