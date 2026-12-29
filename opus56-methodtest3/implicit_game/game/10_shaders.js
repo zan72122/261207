@@ -196,8 +196,15 @@ void main(){ vec3 N=normalize(v_n);
  #ifdef LIVE
  col=v_c.rgb; rough=.12;
  #else
- acc=v_m.y; float hil=0.; if(u_ey.w>0.&&p.z>.06){ /* 目・鼻・口：像の座標の式で画素ごとに描く */ vec2 q=vec2(abs(p.x)-u_ey.x,p.y-u_ey.y); float e=length(q/u_ey.zw),we=fwidth(e); acc=max(acc,.56*(1.-smoothstep(1.26-we,1.26+we,e))); acc=max(acc,1.-smoothstep(1.-we,1.+we,e)); vec2 h=vec2(p.x-sign(p.x)*u_ey.x+u_ey.z*.34,p.y-u_ey.y-u_ey.w*.40)/u_ey.z; hil=1.-smoothstep(.26-we,.26+we,length(h)); vec2 n=vec2(p.x,p.y-u_no.x); n.x*=1.+.35*sat(-n.y/u_no.z); float f=length(n/u_no.yz),wf=fwidth(f); acc=max(acc,1.-smoothstep(1.-wf,1.+wf,f)); vec2 k=vec2(abs(p.x)-u_no.w,p.y-(u_no.x-u_no.z*1.9)); float b=abs(length(k)-u_no.w),wb=fwidth(b); b=k.y<0.?b:min(length(k-vec2(u_no.w,0.)),length(k+vec2(u_no.w,0.))); if(p.z>.09)acc=max(acc,1.-smoothstep(.0016-wb*.5,.0016+wb*.7,b)); }
- { float aw=max(fwidth(acc),.02); col=mix(col,u_cacc,smoothstep(.36-aw,.36+aw,acc)*.94*u_acs); col=mix(col,u_ceye,smoothstep(.78-aw,.78+aw,acc)*u_acs); } rough=mix(.10,mix(.27,.14,step(.75,acc)),u_set); col=mix(col,vec3(.90,.80,.68),hil*u_acs); vec4 f=nz(p*70.); bg=f.xyz*.030*u_set; col*=1.+.05*f.a*u_set; wet=1.-u_set;
+ acc=v_m.y; float hil=0.; { float aw=max(fwidth(acc),.02); col=mix(col,u_cacc,smoothstep(.36-aw,.36+aw,acc)*.94*u_acs); }
+ if(u_ey.w>0.&&p.z>.06){ /* 目・鼻・口：像の座標の式で画素ごとに描く。濃いチョコの時は鼻と口をホワイトチョコの線に */
+  bool dk=u_cacc.g>.3; vec3 rimc=dk?mix(u_cacc,vec3(.40,.18,.075),.55):u_cacc,lnc=dk?u_cacc*.90:u_ceye;
+  vec2 q=vec2(abs(p.x)-u_ey.x,p.y-u_ey.y); float e=length(q/u_ey.zw),we=fwidth(e),rk=dk?1.17:1.26; float rim=1.-smoothstep(rk-we,rk+we,e),eye=1.-smoothstep(1.-we,1.+we,e);
+  vec2 h=vec2(p.x-sign(p.x)*u_ey.x+u_ey.z*.34,p.y-u_ey.y-u_ey.w*.40)/u_ey.z; hil=1.-smoothstep(.26-we,.26+we,length(h));
+  vec2 n=vec2(p.x,p.y-u_no.x); n.x*=1.+.35*sat(-n.y/u_no.z); float f=length(n/u_no.yz),wf=fwidth(f),ln=1.-smoothstep(1.-wf,1.+wf,f);
+  vec2 k=vec2(abs(p.x)-u_no.w,p.y-(u_no.x-u_no.z*1.9)); float b=k.y<0.?abs(length(k)-u_no.w):min(length(k-vec2(u_no.w,0.)),length(k+vec2(u_no.w,0.))),wb=fwidth(length(k)); if(p.z>.09)ln=max(ln,1.-smoothstep(.0016-wb*.5,.0016+wb*.7,b));
+  col=mix(col,rimc,rim*u_acs); col=mix(col,u_ceye,eye*u_acs); col=mix(col,lnc,ln*u_acs); acc=max(acc,max(eye,ln)); }
+ rough=mix(.10,mix(.27,.14,step(.75,acc)),u_set); col=mix(col,vec3(.90,.80,.68),hil*u_acs); vec4 f=nz(p*70.); bg=f.xyz*.030*u_set; col*=1.+.05*f.a*u_set; wet=1.-u_set;
  #endif
 #endif
  float g=smoothstep(.10,-.10,(u_goldy-v_p.y+.05*nz(v_p*6.).a)*(u_gold<0.?-1.:1.))*abs(u_gold); 
