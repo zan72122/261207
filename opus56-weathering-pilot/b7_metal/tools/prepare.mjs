@@ -1,0 +1,18 @@
+// prepare.mjs [--check] — B7 の原版（固定コミット）を work/tree へ写し、ウェザリングの差し込みだけを文字列の置き換えで当てる。原版は読むだけ
+import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
+const H=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),O=H+'/cache/w2_demoscene_clocktower',T=H+'/work/tree';
+fs.rmSync(T,{recursive:true,force:true});fs.mkdirSync(T+'/dist',{recursive:true});for(const d of ['src','tools'])fs.cpSync(`${O}/${d}`,`${T}/${d}`,{recursive:true});fs.symlinkSync(O+'/node_modules',T+'/node_modules');
+const ed=(f,L)=>{let s=fs.readFileSync(`${T}/${f}`,'utf8');for(const[a,b]of L){const n=s.split(a).length-1;if(n!=1)throw Error(`${f}: 差し込み先が ${n} か所: ${a.slice(0,60)}`);s=s.replace(a,()=>b)}fs.writeFileSync(`${T}/${f}`,s)};
+fs.copyFileSync(H+'/src/weather.js',T+'/src/95_weather.js');for(const f of ['weather','atlas'])fs.copyFileSync(`${H}/src/${f}.glsl`,`${T}/src/shaders/${f}.glsl`);
+ed('tools/build.mjs',[["POSTF:rd('shaders/post.frag.glsl')}","POSTF:rd('shaders/post.frag.glsl'),ATL:rd('shaders/atlas.glsl'),BAKEF:rd('shaders/weather.glsl')}"]]);
+ed('src/shaders/geo.vert.glsl',[["uniform mat4 uV;uniform float uB;","uniform mat4 uV;uniform float uB,uK,uAT,uF;uniform sampler2D uTw;out vec3 vp;flat out vec3 vL;flat out mat3 vR;"],
+  ["gl_Position=uV*vec4(vP,1);}","gl_Position=uV*vec4(vP,1);\n  vp=p;vL=l;vR=r;if(uK>.5){bool R=fract(-iE.z)>.3;vec4 z=texelFetch(uTw,ivec2(int(uF),int(-iE.z)),0);vec2 q=(z.xy+z.zw*ct(p,int(uF),R))/uAT*2.-1.;gl_Position=z.z>0.?vec4(q,0,1):vec4(9,9,9,1);}}"]]);
+ed('src/shaders/geo.frag.glsl',[["in vec3 vP,vQ,vN,vn,vV;","in vec3 vp;flat in vec3 vL;flat in mat3 vR;uniform sampler2D uTw,uW0,uW1;uniform float uAT,uAD,uWx;in vec3 vP,vQ,vN,vn,vV;"],
+  ["}else if(k==5){m=1.;","}else if(k==5&&g<-.5&&uWx>0.){                                                          // 時計塔の金属: 焼いた albedo+roughness / normal+metal を引く\n    bool R=fract(-g)>.3;int F=fc(vp,vn,R);vec4 z=texelFetch(uTw,ivec2(F,int(-g)),0);vec2 t=(z.xy+z.zw*ct(vp,F,R))/uAT;float l=clamp(log2(px/uAD)-.3,0.,2.);vec4 a=textureLod(uW0,t,l),b=textureLod(uW1,t,l);\n    vec3 T,B;tb(N,vR,vp,F,R,T,B);vec2 y=b.xy*2.-1.;y=abs(y)*step(.006,abs(y))*sign(y);N=normalize(T*y.x+B*y.y+N*sqrt(max(.05,1.-dot(y,y))));c=a.rgb*a.rgb;r=a.a;m=max(0.,b.z*2.-1.);h=(ns(q*170.)+ns(q*390.)*.5)*.00022*sm(.2,.5,r);\n  }else if(k==5){m=1.;"]]);
+ed('src/90_render.js',[["const pgeo=prog(COMMON+GEOV,COMMON+GEOF),pdep=prog(COMMON+GEOV,","const pgeo=prog(COMMON+ATL+GEOV,COMMON+ATL+GEOF),pbake=prog(COMMON+ATL+GEOV,COMMON+ATL+BAKEF),pdep=prog(COMMON+ATL+GEOV,"],
+  ["while(o.length<inst.length)o.push([]);dd=up_(inst);","while(o.length<inst.length)o.push([]);{let i=NW;inst.map((L,k)=>i=tag(L,k,i));DY=inst.slice()}dd=up_(inst);"],
+  ["const geo=(b,M,o)=>{on(b);","const geo=(b,M,o)=>{on(b);WM&&(bindT([TW,...WM.t]),o={...o,uTw:0,uW0:1,uW1:2,uAT:AT,uAD:AD,uWx:WXON});"]]);
+ed('src/99_main.js',[["plaza();fountain();tower();","plaza();fountain();let n0=inst.map(l=>[l.length]);tower();inst.map((l,k)=>{n0[k]=[n0[k]?.[0]||0,l.length];NW=tag(l.slice(n0[k][0]),k,NW)});"],
+  ["draws=up_(inst);setT(t);settle();draws=up_(inst);","draws=up_(inst);setT(t);while(n0.length<inst.length)n0.push([0,0]);{let T1=Date.now();wear(n0);g.getParameter(7936);wear.ms=Date.now()-T1}settle();draws=up_(inst);"],
+  ["window.app={SEM,","window.app={wear,AT:()=>[AT,WM,WA,g],on:v=>WXON=v,SEM,"]]);
+fs.writeFileSync(T+'/src/89_flag.js','let WXON=1;\n');console.log('work/tree を用意しました');
