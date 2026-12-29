@@ -30,6 +30,8 @@ float hash1(float n){return fract(sin(n)*43758.5453);} float hash2(vec2 p){vec3 
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // 書き込み: 明るさを 0..1 に畳んでから平方根。8bit でも階調が割れないよう揺らぎを足す
 vec4 encC(vec3 c,vec2 px){c=max(c*uHazeC.w,0.);c=sqrt(c/(1.+c));return vec4(c+(ign(px)-.5)/255.,1.);}
+// 目が暗さに慣れるほど（露出が開くほど）灯そのものは控えめに。電球が白く飛ばず、灯の色が残る
+float eK(float p){return pow(.385/max(uHazeC.w,.385),p);}
 vec3 decC(vec3 e){e=e*e;return e/max(1.-e,vec3(.004));}
 `;
 export const SKY = `
