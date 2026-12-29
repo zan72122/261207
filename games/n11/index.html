@@ -4967,7 +4967,7 @@ function clayMat(o = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.17,vGl);')
       .replace('#include <opaque_fragment>', `{ vec3 vv=normalize(vViewPosition); float rm=pow(1.-saturate(dot(normal,vv)),2.6);
         outgoingLight+=uRim*rm*(.12+diffuseColor.rgb)*(1.-.5*vGl); outgoingLight+=diffuseColor.rgb*rideLight(-vViewPosition,normal); outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.62)*uGlow; }
-        ${o.bow ? `{ vec2 bp=vOb.xy${o.legs ? `-vec2(0.,${FW.y.toFixed(2)})` : ''}; float br=length(bp), u=clamp((br-.60)/${o.bow},0.,.9999), f=fract(u+uSw*atan(bp.y,bp.x)/6.28318+uSh)*7.; vec3 bc=uC7[int(clamp(6.-floor(f),0.,6.))]; outgoingLight=mix(outgoingLight,bc*(.80+.45*saturate(normal.z)),${o.legs ? '.70*ss(4.75,4.35,br)' : '.86'}*ss(uBow*1.2,uBow*1.2-.12,u)*ss(0.,.10,uBow)*step(.62,br)); }` : ''}
+        ${o.bow ? `{ vec2 bp=vOb.xy${o.legs ? `-vec2(0.,${FW.y.toFixed(2)})` : ''}; float br=length(bp), u=clamp((br-.60)/${o.bow},0.,.9999), f=fract(u+uSw*atan(bp.y,bp.x)/6.28318+uSh)*7.; vec3 bc=uC7[int(clamp(6.-floor(f),0.,6.))]; outgoingLight=mix(outgoingLight,bc*(.80+.28*sin(fract(f)*3.14159))*(.90+.18*saturate(normal.z)),${o.legs ? '.80*ss(4.75,4.35,br)' : '.95'}*ss(uBow*1.2,uBow*1.2-.12,u)*ss(0.,.10,uBow)*step(.62,br)); }` : ''}
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'clayN' + (o.rig ? 'r' : '') + (o.inst ? 'i' : '') + (o.bow ? o.legs ? 'bl' : 'b' : '');
@@ -5105,7 +5105,7 @@ class Ride {
 // ── 1. かんらんしゃ ──
 const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
 {
-  const r = new Ride('kanran', FW.x, FW.z, { cap: 8, need: 3, entry: [0, -4.35], light: [0, 4.2, 2.6], lc: [1, .70, .40], starAt: [0, 0, .86], starS: .78 });
+  const r = new Ride('kanran', FW.x, FW.z, { cap: 8, need: 3, entry: [0, -4.35], light: [0, 4.2, 2.6], lc: [1, .70, .40], starAt: [0, 0, .86], starS: .62 });
   const L = [], q = 1.0, leg = ok(.86, .05, 330);
   for (const s of [1, -1]) { L.push(rod([-2.7, 0, s * (q + .5)], [0, FW.y, s * q], .15, leg, .25, 10, .11), rod([2.7, 0, s * (q + .5)], [0, FW.y, s * q], .15, leg, .25, 10, .11), rod([-1.55, 2.9, s * (q + .28)], [1.55, 2.9, s * (q + .28)], .075, leg, .25, 7)); for (const t of [-2.7, 2.7]) L.push(put(cyl(.34, .26, .3, CREAM, .1, 14), t, .15, s * (q + .5))); }
   L.push(put(cyl(.2, .2, 2.5, GOLD, .5, 14), 0, FW.y, 0, Math.PI / 2));
@@ -5116,8 +5116,8 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
   for (const s of [1, -1]) { P.push(put(ring(FW.R, .085, rm, .3, 72, 7), 0, 0, s * .5), put(ring(2.55, .05, sp, .3, 48, 6), 0, 0, s * .5)); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), n = Math.sin(a); P.push(rod([c * .3, n * .3, s * .5], [c * FW.R, n * FW.R, s * .5], i % 2 ? .032 : .055, i % 2 ? rm : sp, .3, 6)); } P.push(put(cyl(.62, .62, .12, rm, .4, 28), 0, 0, s * .52, Math.PI / 2)); }
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; P.push(rod([Math.cos(a) * FW.R, Math.sin(a) * FW.R, -.56], [Math.cos(a) * FW.R, Math.sin(a) * FW.R, .56], .075, GOLD, .5, 8)); }
   { const m = r.mesh(P, w), u = r.mat.userData.u; m.material = clayMat({ rough: .5, felt: .015, bow: (FW.R - .60).toFixed(2) }); m.material.userData.u.uDull = u.uDull; m.material.userData.u.uGlow = u.uGlow; } // 山場では 骨組みも虹色に
-  const gs = r.gon = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 2; const o = node(r.g, 0, 0, 0); o.userData = { a, sw: 0, sv: 0 }; gs.push(o); r.seat(o, 0, -1.93 * 1.3, .04, { rim: .77, big: 1.27 }); }
-  const GS = 1.3, cup = lathe([[0, -1.98], [.40, -1.98], [.63, -1.80], [.73, -1.52], [.76, -1.42], [.80, -1.38], [.76, -1.34], [.68, -1.40], [.60, -1.72], [0, -1.90]], 28, j => j < 3 ? I1 : j < 6 ? WHT : I2, .25);
+  const gs = r.gon = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 2; const o = node(r.g, 0, 0, 0); o.userData = { a, sw: 0, sv: 0 }; gs.push(o); r.seat(o, 0, -1.93 * 1.2, .04, { rim: .71, big: 1.17 }); }
+  const GS = 1.2, cup = lathe([[0, -1.98], [.40, -1.98], [.63, -1.80], [.73, -1.52], [.76, -1.42], [.80, -1.38], [.76, -1.34], [.68, -1.40], [.60, -1.72], [0, -1.90]], 28, j => j < 3 ? I1 : j < 6 ? WHT : I2, .25);
   const can = lathe([[0, -.10], [.30, -.13], [.62, -.25], [.84, -.44], [.80, -.47], [0, -.30]], 24, (j, u) => j > 3 ? I2 : Math.floor(u * 8) % 2 ? I1 : WHT, .25);
   r.inst(merge([cup, can, put(ball(.10, GOLD, .6, 1, 1, 1, 10), 0, -.06, 0), rod([-.68, -1.4, -.12], [-.66, -.36, -.12], .035, WHT, .4, 6), rod([.68, -1.4, -.12], [.66, -.36, -.12], .035, WHT, .4, 6), put(slab(starPts(.15), .05, WHT, .3), 0, -1.62, .70, -.3)]).scale(GS, GS, GS), gs, CANDY);
   for (let k = 0; k < 8; k++) { for (let s = 0; s < 2; s++) { const a = (k * 2 + s + .5) / 16 * TAU + Math.PI / 2; for (let j = 0; j < 7; j++) { const R = .92 + j * .535; r.bulb(w, Math.cos(a) * R, Math.sin(a) * R, .60, j % 2 ? [1, .80, .46] : [1, .60, .50], .060, { j }); } } for (let s = 0; s < 4; s++) { const a = (k * 4 + s + .5) / 32 * TAU + Math.PI / 2; r.bulb(w, Math.cos(a) * FW.R, Math.sin(a) * FW.R, .62, [1, .74, .36], .075, { j: 6 }); } }
@@ -5426,8 +5426,8 @@ function stepLights(dt) {
   for (let i = 0; i < NB; i++) { const b = ALLB[i], r = b.ride; if (b.on && b.wait > 0) { b.wait -= dt; if (b.wait <= 0) b.fl = 1; } else if (b.on) { b.a = damp(b.a, 1, 9, dt); litCount++; } b.fl = (b.fl || 0) * Math.exp(-3.5 * dt);
     if (b.to) _bp.set(b.x, b.y, b.z).applyMatrix4(b.to.matrixWorld); else _bp.set(b.x, b.y, b.z); const s = b.s * (1 + b.fl * .9); bulbI.setMatrixAt(i, _m4.makeScale(s, s, s).setPosition(_bp));
     // にぎやかなほど、流れるようにまたたく（ゆっくり）
-    const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c, off = OFFC; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); const in_ = clamp((G.bow * 1.2 - b.j / 6) * 6); c = mixc(b.c, q, in_); off = mixc(OFFC, [q[0] * .86, q[1] * .86, q[2] * .86], in_); }
-    const e = 1.28 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, off[0] * u + c[0] * e + .12 * b.a, off[1] * u + c[1] * e + .10 * b.a, off[2] * u + c[2] * e + .06 * b.a);
+    const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c, off = OFFC, wm = b.a; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); const in_ = clamp((G.bow * 1.2 - b.j / 6) * 6); c = mixc(b.c, q, in_); off = mixc(OFFC, [q[0] * .86, q[1] * .86, q[2] * .86], in_); wm *= 1 - in_; }
+    const e = 1.28 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, off[0] * u + c[0] * e + .12 * wm, off[1] * u + c[1] * e + .10 * wm, off[2] * u + c[2] * e + .06 * wm);
     if (b.a > .02) { const k = (.34 + .42 * night) * tw + b.fl * .6; glow.add(_bp.x, _bp.y, _bp.z, b.s * (4.4 + 1.6 * r.live) * (1 + b.fl * .5), c[0] * k, c[1] * k, c[2] * k); } }
   for (const o of starNodes) o.updateWorldMatrix(true, false); starI.sync();
   RIDES.forEach((r, i) => { r.starA = damp(r.starA, r.star, 5, dt); const a = r.starA, p = 1 + .12 * Math.sin(t * 2.2 + i) * a, o = starNodes[i], e = o.matrixWorld.elements; o.rotation.y = r.star ? Math.sin(t * .9 + i) * .45 + (r.starSpin = (r.starSpin || 0) * Math.exp(-1.5 * dt)) : 0; starI.m.instanceColor.setXYZ(i, lerp(.50, 1.9, a) * p, lerp(.50, 1.16, a) * p, lerp(.60, .24, a) * p); if (a > .02) glow.add(e[12], e[13], e[14] + .2, (r.starS || .4) * 3.6, .85 * a * p, .52 * a * p, .16 * a * p);
@@ -5441,7 +5441,7 @@ const _c = new THREE.Color();
 function bowAt(u, x, y) { const a = Math.atan2(y, x) / TAU; const f = u + G.uSwirl.value * a + G.uShift.value; return BOWC[clamp(6 - Math.floor((f - Math.floor(f)) * 7), 0, 6)]; }
 const bowDisc = new THREE.Mesh(new THREE.RingGeometry(.55, FW.R + .30, 72, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uBow: G.uBow, uSw: G.uSwirl, uSh: G.uShift, uT: G.uT, uB: { value: BOWC.map(c => new THREE.Vector3(...c)) } },
   vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SS_GLSL + `varying vec2 v;uniform float uBow,uSw,uSh,uT;uniform vec3 uB[7];void main(){ float r=length(v),u=clamp((r-.60)/${(FW.R - .60).toFixed(2)},0.,.9999),a=atan(v.y,v.x)/6.28318; float f=fract(u+uSw*a+uSh)*7.; int i=int(clamp(6.-floor(f),0.,6.)); vec3 c=uB[i]; float e=fract(f); float g=.80+.28*sin(e*3.14159); float sp=.92+.08*cos(a*6.28318*16.-uT*1.3);
-    float al=ss(.55,.75,r)*ss(${(FW.R + .30).toFixed(2)},${(FW.R + .05).toFixed(2)},r); al*=ss(uBow*1.2,uBow*1.2-.12,u); gl_FragColor=vec4(c*g*sp*1.06,al*.80*ss(0.,.10,uBow));
+    float al=ss(.55,.75,r)*ss(${(FW.R + .30).toFixed(2)},${(FW.R + .05).toFixed(2)},r); al*=ss(uBow*1.2,uBow*1.2-.12,u); gl_FragColor=vec4(c*g*sp*1.06,al*mix(.50,.96,ss(.75,.98,uBow))*ss(0.,.10,uBow));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }` })); bowDisc.position.set(FW.x, FW.y, FW.z - .62); bowDisc.visible = false; bowDisc.renderOrder = 2; scene.add(bowDisc);
