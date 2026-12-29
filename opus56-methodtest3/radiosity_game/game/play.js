@@ -94,7 +94,7 @@ class Play{
     else if(it>1.2&&!this.gz){const b=this.BD.lead,d=v3.len(v3.sub(b.p,[R.x,1,R.z]));const u=(this.time*.11)%1;if(u<.34)this.gz=C.e;else if(u>.62&&u<.86&&d<5)this.gz=v3.add(b.p,[0,.1,0]);}
     if(it>3.2&&s>=0&&this.wait!==s){this.wait=s;const p=this.slotP(s,0,1.75),n=this.W.slot[s].n;if(Math.hypot(p[0]-R.x,p[2]-R.z)>.9)R.go(p[0],p[2],Math.atan2(-n[0],-n[2]),()=>{});}
     if(R.goal){this.pose(carry?'hold':'walk');}
-    if((it>(this.auto?3.6:12)||this.lag>13&&it>2.4||this.lag>18&&it>.6)&&this.phase!=='after'){// 見ているだけの人のために、姫が自分で続ける
+    if((it>(this.auto?3.6:12)||this.lag>10&&it>2.4||this.lag>14&&it>.6)&&this.phase!=='after'){// 見ているだけの人のために、姫が自分で続ける
       if(c>=0&&this.arm.length<1)this.begin({k:'pick',v:c});else if(s>=0)this.begin({k:'slot',v:s});if(this.job)this.auto=1;}
     if(carry&&it>40&&s<0){/* 掛ける所が無い */}}
   beam(){const p=[this.RG.bx,1.1,this.RG.bz],d=this.W.sunD,tx=(-5-p[0])/d[0],tz=(-5-p[2])/d[2],t=Math.min(tx,tz);if(!(t>0))return-1;const y=p[1]+d[1]*t;if(y>6.3||y<.6)return-1;const k=tx<tz?clamp(Math.floor((5-(p[2]+d[2]*t))/2.5),0,3):4+clamp(Math.floor((p[0]+d[0]*t+5)/2.5),0,3);const s=this.W.slot[k],u=tx<tz?(p[2]+d[2]*t)-s.c[2]:(p[0]+d[0]*t)-s.c[0];return this.at[k]>=0&&Math.abs(u)<.8?k:-1;}
