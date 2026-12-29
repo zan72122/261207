@@ -94,7 +94,10 @@ vec3 bumpN(vec3 N,vec3 g){ return normalize(N-(g-N*dot(g,N))); }
 `;
 const FGEN = (def) => GH + def + GFS + `
 uniform float u_near;
-void main(){ if(u_near>.5){ float dn=length(u_eye-v_p); if(dn<1.9){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.55,1.9,dn)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o;
+void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o;
+#ifdef DYN
+ metal*=.62;
+#endif
 #ifdef DYN
  vec3 G=amb(N);
 #else
@@ -124,7 +127,7 @@ uniform vec3 u_st[5]; uniform vec3 u_grout;
 float h21(vec2 p){ uvec2 q=uvec2(ivec2(p)+4096); uint h=q.x*0x8da6b343u^q.y*0xd8163841u; h=(h^(h>>15))*0x2c1b3c6du; h=(h^(h>>12))*0x297a2d39u; h^=h>>15; return float(h&0xffffffu)/16777216.; }
 void main(){ vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; float ao=sat(v_c.a); vec3 G=max(v_g,vec3(0)); vec2 q=v_p.xz; float r=length(q); vec4 n1=nz(vec3(q.x*2.3,3.1,q.y*2.3)),n2=nz(vec3(q.x*26.,7.7,q.y*26.)),n3=nz(vec3(q.x*110.,1.3,q.y*110.));
  float px=max(length(dFdx(v_p.xz)),length(dFdy(v_p.xz)))*.6; const float W=.150; float rr=r+n1.a*.007; float ri=floor(rr/W); float rc=(ri+.5)*W; float nn=max(floor(6.28318*rc/(.150+.045*h21(vec2(ri,3.)))),8.); float an=atan(q.y,q.x)/6.28318+h21(vec2(ri,1.)); float k=fract(an)*nn; float ki=floor(k); vec2 id=vec2(ri,ki); float jw=(h21(id+.5)-.5)*.12;
- float arc=6.28318*rc/nn; vec2 l=vec2(rr-rc,(k-ki-.5)*arc); vec2 hb=vec2(W*.5-.0072,arc*.5-.0072)-abs(vec2(h21(id+9.)-.5,h21(id+17.)-.5))*.006; const float rd=.024; vec2 b=abs(l)-hb+rd; float d=length(max(b,0.))+min(max(b.x,b.y),0.)-rd; d+=n2.a*.0022;
+ float arc=6.28318*rc/nn; vec2 l=vec2(rr-rc,(k-ki-.5)*arc); vec2 hb=vec2(W*.5-.0058,arc*.5-.0058)-abs(vec2(h21(id+9.)-.5,h21(id+17.)-.5))*.006; const float rd=.026; vec2 b=abs(l)-hb+rd; float d=length(max(b,0.))+min(max(b.x,b.y),0.)-rd; d+=n2.a*.0022;
  float cover=1.-smoothstep(-px-.0015,px+.0015,d); float far=smoothstep(.010,.055,px); cover=mix(cover,.86,far);
  vec2 g=max(b,0.); float gln=length(g); vec2 gd=gln>1e-4?g/gln*sign(l):(b.x>b.y?vec2(sign(l.x),0.):vec2(0.,sign(l.y))); float bev=smoothstep(-.020,.0,d)*.62*(1.-smoothstep(.004,.018,px)); vec2 er=q/max(r,1e-3),et=vec2(-er.y,er.x); vec2 til=(vec2(h21(id+31.),h21(id+37.))-.5)*.075*(1.-far); vec2 nx=(er*gd.x+et*gd.y)*bev*cover+er*til.x+et*til.y+(n2.xz*.055+n3.xz*.045)*(1.-.6*far);
  vec3 N=normalize(vec3(nx.x,1.,nx.y)); float hs=h21(id+3.); vec3 st=hs<.30?u_st[0]:hs<.56?u_st[1]:hs<.78?u_st[2]:hs<.93?u_st[3]:u_st[4]; vec3 av=(u_st[0]*.30+u_st[1]*.26+u_st[2]*.22+u_st[3]*.15+u_st[4]*.07); st=mix(st*(.90+.20*h21(id+23.)),av,far); st*=1.+.10*n1.a+.10*n2.a+.09*n3.a; vec3 col=mix(u_grout*(1.+.3*n3.a),st,cover); ao*=mix(.62,1.,cover);
