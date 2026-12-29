@@ -6,10 +6,10 @@ export class Skirt {
     this.NU = NU; this.NV = NV; this.len = len; const n = this.n = NU * NV; this.p = new Float64Array(n * 3); this.q = new Float64Array(n * 3); this.ds = len / (NV - 1); this.ring = ring; this.r = new Float64Array(NV); this.r0 = 0;
     for (let u = 0; u < NU; u++) { const a = ring[u], b = ring[(u + 1) % NU]; this.r0 += Math.hypot(a[0] - b[0], a[2] - b[2]); } this.r0 /= Math.PI * 2;
     for (let v = 0; v < NV; v++) { const s = v / (NV - 1); this.r[v] = this.r0 * (1 + .55 * Math.min(1, s * 5)) + flare * s ** .92; }     // 段ごとの布の円周（ギャザーで早めに広がる）
-    this.du = Array.from(this.r, r => 2 * r * Math.sin(Math.PI / NU)); this.pin = new Float64Array(NU * 3); this.pinP = null; this.cap = []; this.capP = []; this.ax = null; this.wind = [0, 0, 0];
+    this.lf = Float64Array.from({ length: NU }, (_, u) => 1 - .06 * Math.max(0, Math.cos((u + .5) / NU * Math.PI * 2)) ** 1.5); this.du = Array.from(this.r, r => 2 * r * Math.sin(Math.PI / NU)); this.pin = new Float64Array(NU * 3); this.pinP = null; this.cap = []; this.capP = []; this.ax = null; this.wind = [0, 0, 0];
   }
   // 初期形：釣鐘＋ひだ
-  reset(M) { const { NU, NV, p, q } = this, e = M.elements; this.setPin(M); for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++) { const s = v / (NV - 1), w = this.ring[u], a = u / NU * Math.PI * 2, R = Math.hypot(w[0] - .0, w[2]), k = 1 + (s * .23 / R) * (1 + .13 * Math.cos(a * 14 + s) * s), x = w[0] * k, y = w[1] - s * this.len * .97, z = w[2] * k, i = (v * NU + u) * 3; p[i] = q[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[i + 1] = q[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[i + 2] = q[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } this.pinP = null; this.capP = []; }
+  reset(M) { const { NU, NV, p, q } = this, e = M.elements; this.setPin(M); for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++) { const s = v / (NV - 1), w = this.ring[u], a = u / NU * Math.PI * 2, R = Math.hypot(w[0] - .0, w[2]), k = 1 + (s * .23 / R) * (1 + .13 * Math.cos(a * 14 + s) * s), x = w[0] * k, y = w[1] - s * this.len * this.lf[u] * .97, z = w[2] * k, i = (v * NU + u) * 3; p[i] = q[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[i + 1] = q[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[i + 2] = q[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } this.pinP = null; this.capP = []; }
   setPin(M) { const e = M.elements, { NU, pin } = this; for (let u = 0; u < NU; u++) { const [x, y, z] = this.ring[u]; pin[u * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pin[u * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pin[u * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
   // cap: [ax,ay,az,ra,bx,by,bz,rb]  dt は1描画分、sub 分割
   step(M, cap, dt, sub = 2, iters = 7) {
@@ -23,7 +23,7 @@ export class Skirt {
   }
   solve() {
     const { NU, NV, p, ds, du } = this; const con = (a, b, L, k, wa) => { a *= 3; b *= 3; const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], l = Math.sqrt(x * x + y * y + z * z) || 1e-9, m = (l - L) / l * k, ka = wa ? 0 : .5, kb = wa ? 1 : .5; p[a] += x * m * ka; p[a + 1] += y * m * ka; p[a + 2] += z * m * ka; p[b] -= x * m * kb; p[b + 1] -= y * m * kb; p[b + 2] -= z * m * kb; };
-    for (let v = 1; v < NV; v++) { const o = v * NU, L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU; con(o - NU + u, o + u, ds, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .10); if (v > 1) con(o - 2 * NU + u, o + u, ds * 2, .10, v === 2); } }
+    for (let v = 1; v < NV; v++) { const o = v * NU, L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU, dv = ds * this.lf[u]; con(o - NU + u, o + u, dv, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .10); if (v > 1) con(o - 2 * NU + u, o + u, dv * 2, .10, v === 2); } }
   }
   collide(cap, last) {
     const { NU, NV, p, q, ax } = this;

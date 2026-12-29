@@ -90,7 +90,7 @@ def put(name, F, Q, N, W, col=None, morphs=None, extra=None):
 MO = {k: cv(D2[:, 3 + nb + 3 * i:6 + nb + 3 * i]) for i, k in enumerate(mk)}
 # 肌：頭・首・えり元・手首から先。胴と腕は服の型だけ持つ
 SH = om['joints']['neck01'][0][1]; print('首の付け根 y', SH, 'joints', {k: om['joints'][k][0] for k in ('spine05', 'spine03', 'spine01', 'neck01', 'head', 'shoulder01.R', 'upperarm01.R', 'lowerarm01.R', 'wrist.R', 'upperleg01.R', 'foot.R')})
-keepv = np.isin(rgn, [0, 1, 6]) | ((rgn == 2) & (Q[:, 1] > SH - .115)) | (rgn == 5) & (np.abs(Q[:, 2]) > np.abs(om['joints']['lowerarm02.R'][0][2]))
+keepv = np.isin(rgn, [0, 1, 6]) | (np.isin(rgn, [2, 4]) & (Q[:, 1] > SH - .135) & (np.abs(Q[:, 2]) < .128)) | (rgn == 5) & (np.abs(Q[:, 2]) > np.abs(om['joints']['lowerarm02.R'][0][2]))
 put('skin', F2[keepv[F2].all(1)], Q, N, W2, col, MO, dict(rgn=rgn.astype(np.uint8)))
 # 服の型：胴＋腕を均し、凹みを埋めて外へ膨らませる
 gv = np.isin(rgn, [2, 3, 4, 5]) | ((rgn == 7) & (Q[:, 1] > om['joints']['upperleg01.R'][0][1] - .06)); GF = F2[gv[F2].all(1)]; G = Q.copy(); e = np.concatenate([GF[:, [0, 1]], GF[:, [1, 2]], GF[:, [2, 3]], GF[:, [3, 0]]]); e = np.concatenate([e, e[:, ::-1]]); deg = np.bincount(e[:, 0], minlength=len(G))
