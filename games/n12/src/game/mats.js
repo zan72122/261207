@@ -32,7 +32,7 @@ vec3 fogged(vec3 c,vec3 wp){vec3 d=wp-cameraPosition;float L=length(d);float f=1
 // night sky, also used to find the stars again in a calm sea (fragment only)
 export const STARS = /* glsl */`
 vec3 stars(vec3 d){float up=smoothstep(.015,.25,d.y); float mw=exp(-pow((d.x*.55+d.y*.35+d.z*.25-.10)*3.2,2.)); vec3 q3=vec3(0.);
-  for(int k=0;k<2;k++){float sc=k==0?26.:52.; vec2 q=vec2(atan(d.x,-d.z)*sc,asin(clamp(d.y,-1.,1.))*sc*1.15),i=floor(q); float h=hash21(i+float(k)*31.); vec2 o=vec2(hash21(i+7.),hash21(i+13.))*.7+.15; float r=length(fract(q)-o); float th=k==0?.74:.80-.35*mw; float a=step(th,h)*(.5+.5*sin(uTime*(.8+h*2.)+h*50.)*.7+.15); vec3 sc3=mix(vec3(1.,.86,.72),vec3(.74,.86,1.),hash21(i+3.)); q3+=a*sc3*(smoothstep(k==0?.10:.075,.0,r)*(k==0?1.6:.8)+(k==0?exp(-r*r*60.)*.25:0.));}
+  for(int k=0;k<2;k++){float sc=k==0?26.:52.; vec2 q=vec2(atan(d.x,-d.z)*(k==0?82.:163.)*.31830989,asin(clamp(d.y,-1.,1.))*sc*1.15),i=floor(q); float h=hash21(i+float(k)*31.); vec2 o=vec2(hash21(i+7.),hash21(i+13.))*.7+.15; float r=length(fract(q)-o); float th=k==0?.74:.80-.35*mw; float a=step(th,h)*(.5+.5*sin(uTime*(.8+h*2.)+h*50.)*.7+.15); vec3 sc3=mix(vec3(1.,.86,.72),vec3(.74,.86,1.),hash21(i+3.)); q3+=a*sc3*(smoothstep(k==0?.10:.075,.0,r)*(k==0?1.6:.8)+(k==0?exp(-r*r*60.)*.25:0.));}
   float n=(texture2D(tN,d.xy*.5+.1,1.).b+texture2D(tN,d.zy*.5+.4,1.).b)*.35+texture2D(tN,d.xz*1.1,1.).b*.3; return q3*up*uStar+mw*up*uStar*vec3(.20,.16,.42)*(.25+n*n*1.5)*.55;}
 `;
 export function patch(m, { pars = '', vpars = '', vert = '', frag = {}, uni = {}, key }) {
