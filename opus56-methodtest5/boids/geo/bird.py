@@ -30,7 +30,7 @@ def beak(m,lod):
             P,F,N=ball(.0025,[14,6][lod],[9,5][lod]);m.add(P*[.62,1,1]+[s*.0108,.0100,.0725],F,N=N,U=[0,s,0,EYE])
 def feather(m,root,tip,w,side_n,J,num,mat,seg=8,camb=.10,tipw=.35,asym=.34,bend=0.,lift=0.,z2=None):
     """羽一枚：羽軸に沿って反り、左右の弁の幅が違う薄い殻。side_n は面の向き（上）"""
-    d=tip-root;L=np.linalg.norm(d);d=d/L;n=nrm(side_n-d*np.dot(side_n,d));b=np.cross(n,d);t=np.linspace(0,1,seg+1);prof=ss(-.10,.22,t)*(1-(np.clip((t-.62)/.38,0,1))**2.2*(1-tipw*0))*1.;prof=np.maximum(prof,.02);prof[-1]=.05
+    d=tip-root;L=np.linalg.norm(d);d=d/L;n=nrm(side_n-d*np.dot(side_n,d));b=np.cross(n,d);t=np.linspace(0,1,seg+1);tk=.70 if num<9 and mat==WING else .80 if mat==WING else .62;prof=ss(-.10,.22,t)*np.sqrt(np.maximum(1-(np.clip((t-tk)/(1-tk),0,1))**(2.2 if tk>.62 else 2.),0)) if tk>.62 else ss(-.10,.22,t)*(1-(np.clip((t-tk)/(1-tk),0,1))**2.2);prof=np.maximum(prof,.02);prof[-1]=.30 if tk>.75 else .14 if tk>.65 else .05
     x=np.array([-1.,-.45,0,.45,1.]) if seg>=6 else np.array([-1.,0,1.]);wl=np.where(x<0,asym*2,(1-asym)*2)*w*.5
     P=root+d*(t*L)[:,None,None].reshape(-1,1,1)+b*(x*wl)[None,:,None]*prof[:,None,None]+n*(-camb*w*(x**2)[None,:,None]*prof[:,None,None]+(lift*L*t**1.0+bend*L*t**2)[:,None,None])+n*(.02*w*(1-np.abs(x)))[None,:,None]
     k=len(x);U=np.stack([np.repeat(t,k),np.tile(x,seg+1),np.full(k*(seg+1),num),np.full(k*(seg+1),mat)],1);F=grid(k,seg+1);Pf=P.reshape(-1,3);N=normals(Pf,F)
@@ -40,9 +40,9 @@ def remiges():
     """風切羽の根と先（右の翼を広げた形）。P1..P9 初列、S1..S9 次列、T1..T3 三列"""
     L=[]
     for i in range(9):# 初列：i=0 が内側。外ほど翼の先へ向く
-        q=i/8;r=W+(H-W)*q**.9+np.array([0,-.0004*i,-.002]);ang=np.radians(np.interp(q,[0,.25,.5,.75,1],[78,65,50,36,23]));ln=np.interp(q,[0,.3,.6,.85,1],[.066,.076,.0905,.0985,.0960]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0150-.0030*q,(0,0,1,0),i))
+        q=i/8;r=W+(H-W)*q**.9+np.array([0,-.0004*i,-.002]);ang=np.radians(np.interp(q,[0,.25,.5,.75,1],[82,72.5,62.5,53,45]));ln=np.interp(q,[0,.3,.6,.85,1],[.0655,.0745,.0880,.0985,.0990]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0165-.0035*q,(0,0,1,0),i))
     for i in range(9):# 次列：手首→肘
-        q=i/8;r=W+(E-W)*q*.93+np.array([0,.0002*i,-.003]);ang=np.radians(np.interp(q,[0,1],[84,97]));ln=np.interp(q,[0,1],[.0640,.0560]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0150,(0,1,0,0),9+i))
+        q=i/8;r=W+(E-W)*q*.93+np.array([0,.0002*i,-.003]);ang=np.radians(np.interp(q,[0,1],[84,97]));ln=np.interp(q,[0,1],[.0640,.0560]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0168,(0,1,0,0),9+i))
     for i in range(3):
         q=i/2;r=E+(S-E)*(.15+.6*q)+np.array([0,.0015+.0004*i,-.004]);ang=np.radians(99+4*i);ln=.052-.006*i;tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0165,(.8,.2,0,0),18+i))
     return L

@@ -29,7 +29,9 @@ export class World{
       float fine=1.-smoothstep(.02,.12,px);float n1=vn(vP.xz*vec2(7.,7.)),n2=fbm(vP.xz*1.7);
       float wild=vA.a;al*=mix(1.,.62+.65*n2,(1.-smoothstep(.2,1.2,px)));vec3 under=mix(${V(.36,.050,95)},${V(.46,.070,105)},n1);float nr=wild*(1.-smoothstep(26.,60.,d));al=mix(al,under,nr*.75);
       // 道：踏み固めた土。轍と小石
-      float pd=vA.g*8.;float w=smoothstep(1.25,.45,pd+(n2-.5)*1.1+(vn(vP.xz*4.)-.5)*.35)*step(r,260.);float f2=1.-smoothstep(.004,.022,px),f3=1.-smoothstep(.0015,.008,px);float p1=smoothstep(.62,.78,vn(vP.xz*41.))*f2,p2=(vn(vP.xz*113.)-.5)*f3;float rut=exp(-pow((abs(pd-.02)-.52)/.17,2.));vec3 soil=mix(${V(.60,.052,66)},${V(.735,.048,78)},n2*.8+.2*vn(vP.xz*3.1))*(1.+p1*.26*(vn(vP.xz*29.+7.)-.25)+p2*.38)*(1.+.13*rut);al=mix(al,soil,w);
+      float pd=vA.g*8.;float w=smoothstep(1.25,.45,pd+(n2-.5)*1.1+(vn(vP.xz*4.)-.5)*.35)*step(r,260.);float f2=1.-smoothstep(.004,.022,px),f3=1.-smoothstep(.0015,.008,px);float p1=smoothstep(.62,.78,vn(vP.xz*41.))*f2,p2=(vn(vP.xz*113.)-.5)*f3;float rut=exp(-pow((pd-.61)/.15,2.)),mid=smoothstep(.34,.10,pd);float cl1=fbm(vP.xz*vec2(5.1,4.7)+3.);vec3 soil=mix(${V(.56,.050,62)},${V(.735,.046,78)},n2*.7+.3*cl1)*(1.+p1*.30*(vn(vP.xz*29.+7.)-.25)+p2*.42);
+      soil=mix(soil,soil*vec3(.80,.77,.74),rut*(.55+.45*n1));soil=mix(soil,mix(${V(.50,.060,88)},${V(.60,.062,96)},cl1),(mid*.65+smoothstep(.72,1.05,pd)*.55)*smoothstep(.38,.62,vn(vP.xz*6.3)*.6+cl1*.5));al=mix(al,soil,w);
+      if(w>.01&&px<.03){float e1=.011,hb=fbm(vP.xz*21.),ha=fbm((vP.xz+vec2(e1,0.))*21.),hc=fbm((vP.xz+vec2(0.,e1))*21.);n=normalize(n-vec3(ha-hb,0.,hc-hb)/e1*.012*w*(1.-smoothstep(.006,.03,px))*(1.-.6*rut));}
       float ao=vA.r;float sv=sunVis(vP,n,gl_FragCoord.xy);
       // 遠い草地は、近くの葉の平均の光り方に合わせる：太陽の方を向くと透けて明るい
       n=normalize(n+rowN);float nl=max(dot(n,uSun),0.);vec2 vh=normalize(-v.xz),sh=normalize(uSun.xz);float bk=.5+.5*dot(vh,sh);float gw=(1.-w)*(1.-far*.6);vec3 tr=al*vec3(1.35,1.18,.45);vec3 dif=al/PI*uSunC*nl;vec3 fuz=mix(al,tr,bk)/PI*uSunC*(.30+.42*nl);vec3 c=mix(dif,fuz,gw)*sv+al*amb(vP,n,n,ao);
@@ -75,6 +77,8 @@ export class World{
         else if(k<1.5){al=mix(${V(.60,.225,30)},${V(.66,.215,36)},rn);al*=mix(.22,1.,smoothstep(.02,.24,vU.z))*(.9+.1*sin(vU.y*21.));tr=al*vec3(1.5,1.05,.8);gl=.03;}
         else if(k<2.5){al=mix(${V(.54,.190,268)},${V(.60,.175,280)},rn);tr=al*1.1;}
         else{al=mix(${V(.60,.140,300)},${V(.52,.150,292)},rn);tr=al*.6;}}
+      else if(vU.w>7.5){al=mix(${V(.62,.055,78)},${V(.76,.070,84)},rn)*(.8+.3*h11(vU.z*7.+rn*51.));tr=al*.5;ao=.85;}
+      else if(vU.w>6.5){float m3=vn3(vec3(vU.y*3.,vH*60.,rn*40.));al=mix(${V(.60,.028,68)},${V(.80,.020,84)},ds)*(.78+.40*m3);al=mix(al,${V(.58,.055,50)},step(.86,rn)*.5);tr=vec3(0.);g=n;ao=mix(.45,1.,smoothstep(.2,.75,t));}
       else{al=vI.z<.5?${V(.80,.165,88)}:${V(.30,.04,300)};tr=al*.2;ao=1.;}
       float sv=sunVis(vP,g*.6,gl_FragCoord.xy);if(uPhoto<.5)sv*=mix(.45,1.,smoothstep(.1,.8,t));vec3 c=leafL(al,tr,n,g,vP,v,sv,ao,gl);o=vec4(fog(c,vP),1.);}`;
     this.her={value:new T.Vector4(0,0,.75,0)};const I=plants.meta;
@@ -83,6 +87,7 @@ export class World{
     const mk=(name,kind,cast,lods)=>{const arr=plants['i_'+name];if(!arr)return;const b=new T.InstancedInterleavedBuffer(arr,8,1);const uK={uK:{value:kind},uHer:this.her};const mat=shader({vert:pv,frag:pf,uniforms:uK}),dep=shader({vert:pv,frag:'in vec3 vP,vN;in vec4 vU;flat in vec3 vI;in float vH;'+depthFrag,uniforms:uK,light:false});
       for(const[s,n,x,y,z,r]of I['c_'+name]){const i0=new T.InterleavedBufferAttribute(b,4,s*8),i1=new T.InterleavedBufferAttribute(b,4,s*8+4);const gs=lods.map(([m])=>{const q=bm(m),g=new T.InstancedBufferGeometry();g.setAttribute('position',q.p);g.setAttribute('aN',q.n);g.setAttribute('aU',q.u);g.setIndex(q.i);g.setAttribute('i0',i0);g.setAttribute('i1',i1);g.instanceCount=n;return g});const m=new T.Mesh(gs[0],mat);const it=eng.add(m,{dep,cast});const c={it,gs,n,s:new T.Sphere(new T.Vector3(x,y,z),r+.6),lods};it.skip=i=>i===0?c.s.center.distanceTo(eng.focus)>c.s.radius+eng.fr[0]:i===3?c.s.center.distanceTo(eng.skyC||eng.focus)>c.s.radius+(eng.skyR||eng.fr[0]*1.6):c.s.center.distanceTo(eng.cam.position)> (u.uPhoto.value?26:15)+c.s.radius;const lg=gs[gs.length-1],mg=gs[Math.min(1,gs.length-1)];it.sg=i=>{const p=u.uPhoto.value,g=p?mg:lg;g.instanceCount=p?n:Math.ceil(n*.4);return g};this.ch.push(c)}};
     mk('g0',0,0b1011,[['g0',3.5,.72],['g1',9,.8],['g1',22,.55],['g2',1e9,.30]]);mk('g1',0,0b1010,[['g1',12,.85],['g1',26,.5],['g2',1e9,.45]]);mk('g2',0,0,[['g2',1e9,.7]]);mk('s0',0,0b1011,[['s0',4,1],['s1',14,.9],['s1',1e9,.5]]);mk('s1',0,0b0010,[['s1',14,.9],['s1',1e9,.45]]);
+    mk('ps',0,0b1001,[['r0',5,1],['r1',1e9,.8]]);mk('pl',0,0b0010,[['r0',6,1],['r1',30,.9],['r1',1e9,.5]]);mk('pd',0,0b1001,[['d0',9,1],['d0',1e9,.45]]);mk('eg',0,0b1011,[['g0',4,1],['g1',1e9,.8]]);mk('el',0,0b0010,[['g1',26,.9],['g2',1e9,.6]]);
     for(let k=0;k<4;k++){mk('f'+k,k,0b1011,[['f'+k,4.5,1],['f'+k+'l',1e9,.95]]);mk('f'+k+'l',k,0b0010,[['f'+k+'l',22,.9],['f'+k+'l',1e9,.6]])}
     // ---- 木 ----
     const t=land.tree,nt=t.length/8,cell={};for(let i=0;i<nt;i++){const x=t[i*8],z=t[i*8+2],r=Math.hypot(x,z+40)*(t[i*8+7]>.5?2.5:1),k=t[i*8+5],l=r<150?0:r<330?1:r<600?2:3,q=l===0?`${Math.floor(x/60)},${Math.floor(z/60)}`:Math.floor((Math.atan2(x,z+40)/Math.PI+1)*(l===1?12:20));const c=cell[`${l+k*4}:${q}`]||(cell[`${l+k*4}:${q}`]={k:l+k*4,a:[]});c.a.push(...t.subarray(i*8,i*8+8))}
