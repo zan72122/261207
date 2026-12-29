@@ -18,11 +18,16 @@ static Buf bMain,bCaus,bHaze,bAlb,bNrm,bM2;
 struct Aov{V3 alb{0,0,0},nrm{0,0,0};bool set=false;float depth=0;};
 static inline f8 laneMask(){f8 r=F8(0);for(int i=0;i<W.n;i++)r[i]=1;return r;}
 // ---- 表面 ----
+// 肌の肌理: 空間の値ノイズの勾配で法線を揺らす(約1.3mm と 0.5mm の二段)。表面反射にだけ効く
+static V3 noiseGrad(V3 p,float f){p=p*f;int xi=(int)floorf(p.x),yi=(int)floorf(p.y),zi=(int)floorf(p.z);float x=p.x-xi,y=p.y-yi,z=p.z-zi;float c[8];for(int k=0;k<8;k++)c[k]=(hash32((uint32_t)(xi+(k&1))*73856093u^(uint32_t)(yi+((k>>1)&1))*19349663u^(uint32_t)(zi+(k>>2))*83492791u)&0xffff)/32767.5f-1;
+  auto s=[](float t){return t*t*(3-2*t);};auto ds=[](float t){return 6*t*(1-t);};float u=s(x),v=s(y),w=s(z);float a00=c[0]+(c[1]-c[0])*u,a10=c[2]+(c[3]-c[2])*u,a01=c[4]+(c[5]-c[4])*u,a11=c[6]+(c[7]-c[6])*u,b0=a00+(a10-a00)*v,b1=a01+(a11-a01)*v;
+  float gx=(((c[1]-c[0])*(1-v)+(c[3]-c[2])*v)*(1-w)+((c[5]-c[4])*(1-v)+(c[7]-c[6])*v)*w)*ds(x),gy=((a10-a00)*(1-w)+(a11-a01)*w)*ds(y),gz=(b1-b0)*ds(z);return {gx,gy,gz};}
 static void makeSurf(const Isect&is,Surf&s,V3&rgb){const Geom&g=S.geo[is.g];const Mat&m=S.mats[g.mat];s.m=&m;s.type=m.type;s.p=is.p;V3 wo=-is.d;V3 ng=is.ng,ns=is.ns;if(dot(ng,wo)<0)ng=-ng;if(dot(ns,ng)<0)ns=-ns;s.ng=ng;V3 tan{0,0,0};
   if(g.hasUV&&(m.bump>=0||m.ry!=m.rough||m.weave)){int a0=g.I[is.prim*3],a1=g.I[is.prim*3+1],a2=g.I[is.prim*3+2];V3 e1=g.P[a1]-g.P[a0],e2=g.P[a2]-g.P[a0];float du1=g.UV[a1*2]-g.UV[a0*2],dv1=g.UV[a1*2+1]-g.UV[a0*2+1],du2=g.UV[a2*2]-g.UV[a0*2],dv2=g.UV[a2*2+1]-g.UV[a0*2+1];float det=du1*dv2-dv1*du2;if(fabsf(det)>1e-14f){V3 Pu=(e1*dv2-e2*dv1)*(1/det),Pv=(e2*du1-e1*du2)*(1/det);tan=Pu;
       if(m.bump>=0){const Img&b=S.imgs[m.bump];float eu=0.7f/b.w,ev=0.7f/b.h;float h0=b.f(is.uv[0],is.uv[1]);float hu=(b.f(is.uv[0]+eu,is.uv[1])-h0)/eu*m.bumpH,hv=(b.f(is.uv[0],is.uv[1]+ev)-h0)/ev*m.bumpH;V3 a=Pu+ns*hu,bb=Pv+ns*hv;V3 n=norm(cross(a,bb));if(dot(n,ns)<0)n=-n;ns=n;}
       if(m.weave){float su=is.uv[0]*m.weaveScale,sv=is.uv[1]*m.weaveScale;float th=su-floorf(su);uint32_t id=hash32((uint32_t)(int)floorf(su)*7919u+(uint32_t)(int)floorf(sv*0.11f+(hash32((uint32_t)(int)floorf(su))&1023)*0.001f*1.f));float jit=((id>>8)&0xffff)/65535.f-0.5f;V3 T=norm(Pu);ns=norm(ns+T*((th-0.5f)*0.35f+jit*0.10f)+norm(Pv)*(jit*0.05f));}
   }}
+  if(m.pore>0){V3 q=noiseGrad(is.p,780.f)*0.6f+noiseGrad(is.p+V3{3.1f,1.7f,5.3f},2000.f)*0.4f;q=q-ns*dot(q,ns);ns=norm(ns-q*m.pore);}
   if(dot(ns,wo)<0.02f){ns=norm(ns+wo*(0.02f-dot(ns,wo)+0.02f));} s.fr=dot(tan,tan)>0?Frame(ns,tan):Frame(ns);s.wo=s.fr.to(wo);s.wo.z=std::max(s.wo.z,1e-3f);
   rgb=m.rgb;s.base=m.sBase;if(m.tex>=0){rgb=S.imgs[m.tex].at(is.uv[0],is.uv[1]);if(m.vcol)rgb=rgb*is.col;s.base=reflSpec(rgb);}else if(m.vcol){rgb=m.rgb*is.col;s.base=reflSpec(rgb);}
   s.spec=m.sSpec;s.sheen=m.sSheen;s.trans=m.sTrans;float r=m.rough,ry=m.ry;if(m.rtex>=0){float k=S.imgs[m.rtex].f(is.uv[0],is.uv[1]);r*=k;ry*=k;}if(m.type==M_SKIN&&m.vcol){r*=is.col.z;ry*=is.col.z;}s.ax=std::max(0.001f,r*r);s.ay=std::max(0.001f,ry*ry);s.F0=m.f0;

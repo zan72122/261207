@@ -83,6 +83,9 @@ def wood(name,base,n=1024,planks=4,seed=1,seam=0.55,stretch=20):
         g,po,p2=grain(n,w,seed*17+i,stretch);t=r.uniform(-1,1);sl=slice(i*w,(i+1)*w if i<planks-1 else n);k=(sl.stop-sl.start);g,po,p2=[cv2.resize(q,(k,n)) for q in (g,po,p2)]
         L[:,sl]=L0*(1+0.07*t)*(1-0.11*g)*(0.90+0.20*po)*(0.95+0.10*p2);C[:,sl]=C0*(1+0.10*g);Hh[:,sl]=H0+3*t-4*g;bp[:,sl]=0.6+0.25*(po-.5)-0.05*g
     e=np.minimum(np.mod(x*planks,1),1-np.mod(x*planks,1));q=np.exp(-(e/0.010)**2);write_img(oklch(L*(1-seam*q),C,Hh),name);write_img(np.clip(bp-0.45*q,0,1),name+'_b');return f'data/{name}.tex',f'data/{name}_b.tex'
+def velvet(name,base,n=2048):
+    """ビロード: 毛足の向きのむら(指でなでた跡)と細かな毛羽。色と起伏の2枚"""
+    nap=noise(n,n,1.9,31,1.0,2.2);f=np.random.default_rng(32).normal(size=(n,n)).astype(np.float32);f=cv2.GaussianBlur(f,(0,0),0.9,sigmaY=1.8);f/=f.std();L=base[0]*(1+0.55*(nap-0.5))*(1+0.13*f);img=oklch(np.clip(L,0.03,0.9),np.full_like(L,base[1])*(1+0.25*(nap-0.5)),np.full_like(L,base[2]));write_img(img,name);write_img(np.clip(0.5+0.16*f+0.5*(nap-0.5),0,1),name+'_b');return f'data/{name}.tex',f'data/{name}_b.tex'
 def tabletop(name,n=2048,m=16):
     """放射状に杢を合わせた天板 + 淡色の象嵌線。UV 中心 0.5、半径 0.5 で縁"""
     y,x=(np.mgrid[0:n,0:n]+.5)/n*2-1;r=np.hypot(x,y);a=np.mod(np.arctan2(y,x)/(2*np.pi)*m,m);i=np.floor(a).astype(int);f=a-i;f=np.where(i%2==0,f,1-f);g,po,p2=grain(1024,512,77,9.0);U=(np.clip(f,0,1)*511).astype(np.float32);V=(np.clip(1-r,0,1)*1023).astype(np.float32);S=lambda q:cv2.remap(q.astype(np.float32),U,V,cv2.INTER_LINEAR);g,po,p2=S(g),S(po),S(p2)

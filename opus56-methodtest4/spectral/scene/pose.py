@@ -39,7 +39,7 @@ def fingers(b,sd,curl,spread=0,thumb=(8,10,8)):
 def princess_pose(b):
     p=Poser(b)
     # 背骨: わずかに S 字、胸を開く
-    ex={'spine04':rotm([1,0,0],-2),'spine02':rotm([0,1,0],-6)@rotm([0,0,1],-1.5),'spine01':rotm([1,0,0],1.5),'neck01':rotm([1,0,0],5)@rotm([0,1,0],-6),'neck02':rotm([0,1,0],-7)@rotm([1,0,0],3),'head':rotm([0,1,0],-12)@rotm([1,0,0],8)@rotm([0,0,1],5)}
+    ex={'spine04':rotm([1,0,0],-2),'spine02':rotm([0,1,0],-6)@rotm([0,0,1],-1.5),'spine01':rotm([1,0,0],1.5),'neck01':rotm([1,0,0],6)@rotm([0,1,0],-7),'neck02':rotm([0,1,0],-7)@rotm([1,0,0],3),'head':rotm([0,1,0],-16)@rotm([1,0,0],12)@rotm([0,0,1],5)}
     # 右腕(-x): 上腕は下げて少し前へ、前腕は前方・やや外側へ水平より少し上げる
     p.aim('upperarm01.R','lowerarm01.R',[-0.36,-0.86,0.34],twist=0)
     p.aim('lowerarm01.R','wrist.R',[-0.40,0.30,0.87],twist=0)

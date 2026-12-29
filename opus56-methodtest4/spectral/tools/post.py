@@ -37,17 +37,17 @@ def gamut(rgb):
     for _ in range(14):
         m=(lo+hi)/2;t=lab2lin(np.column_stack([q[:,0],q[:,1]*m,q[:,2]*m]));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
     q[:,1]*=lo;q[:,2]*=lo;lab[bad]=q;return np.clip(lab2lin(lab),0,1)
-def gamut2(rgb,L0=0.60):
-    """純色用: 明度も一緒に下げて彩度を残す(無彩色軸上の L0 へ向けて縮める)"""
-    lab=lin2lab(rgb);bad=((rgb<-1e-4)|(rgb>1.0001)).any(-1);q=lab[bad];lo=np.zeros(len(q));hi=np.ones(len(q));f=lambda t:np.column_stack([L0+(q[:,0]-L0)*t,q[:,1]*t,q[:,2]*t])
+def gamut2(rgb,Lm=0.66):
+    """純色用: 明度も一緒に下げて彩度を残す(無彩色軸上の L0 へ向けて縮める。L0 より暗い画素は明度を保つ)"""
+    lab=lin2lab(rgb);bad=((rgb<-1e-4)|(rgb>1.0001)).any(-1);q=lab[bad];lo=np.zeros(len(q));hi=np.ones(len(q));L0=np.minimum(q[:,0],Lm);f=lambda t:np.column_stack([L0+(q[:,0]-L0)*t,q[:,1]*t,q[:,2]*t])
     for _ in range(14):
         m=(lo+hi)/2;t=lab2lin(f(m));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
     lab[bad]=f(lo);return np.clip(lab2lin(lab),0,1)
 def pure(x2020,r,share,k0=0.62,k1=0.98,sat=1.0):
     """分光色(sRGB の外側に近い純色)は、チャンネル別の階調曲線だと橙→鮭色のように転ぶ。
     そこだけ、輝度に対してだけ階調をかけて色度を保った版へ、純度と「日射の光子が占める割合」に応じて滑らかに寄せる"""
-    s=np.asarray(x2020,float)@M_20202X.T@M_X2S.T;mx=s.max(-1);pu=1-s.min(-1)/np.maximum(mx,1e-6);w=np.clip((pu-k0)/(k1-k0),0,1);w=w*w*(3-2*w)*np.clip(mx/0.02,0,1)*np.clip((share-0.25)/0.35,0,1)
-    o=lin2lab(s);Lr=lin2lab(r)[...,0];q=o*(Lr/np.maximum(o[...,0],1e-4))[...,None];q[...,0]=Lr*0.93;v=gamut2(lab2lin(q));return r*(1-w[...,None])+v*w[...,None]
+    s=np.asarray(x2020,float)@M_20202X.T@M_X2S.T;mx=s.max(-1);pu=1-s.min(-1)/np.maximum(mx,1e-6);w=np.clip((pu-k0)/(k1-k0),0,1);w=w*w*(3-2*w)*np.clip(mx/0.02,0,1)*np.clip((share-0.06)/0.34,0,1)
+    o=lin2lab(s);Lr=lin2lab(r)[...,0];q=o*(Lr/np.maximum(o[...,0],1e-4))[...,None];q[...,0]=Lr*(1-0.07*np.clip((Lr-0.6)/0.2,0,1));v=gamut2(lab2lin(q));return r*(1-w[...,None])+v*w[...,None]
 def grade(r,Lmin=0.040,Lmax=0.985):
     """色の約束: 影の底は純黒にせず暗い青紫へ、明部の頂は純白にせずわずかな暖色へ寄せる(OKLCH で)"""
     o=lin2lab(np.clip(r,0,1));L=o[...,0];t=np.clip(1-L/0.34,0,1);t=t*t*(3-2*t);h=np.radians(285);o[...,1]+=t*0.020*np.cos(h);o[...,2]+=t*0.020*np.sin(h);o[...,0]=Lmin+(Lmax-Lmin)*L

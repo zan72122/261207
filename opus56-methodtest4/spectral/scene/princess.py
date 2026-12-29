@@ -44,6 +44,8 @@ def skin_attr(b,smile=0):
                 if nme in b.w: a=np.array(b.w[nme]);bl[a[:,0].astype(int)]+=s*a[:,1]
     # 肌むら: 数mm〜2cm の濃淡(毛細血管とメラニンの局所差)。唇は艶を出すため粗さ係数を下げる
     q=np.random.default_rng(9);R=b.V;f=lambda s0,k:sum(np.sin(R@(q.normal(size=3)*2*np.pi/s0)+q.uniform(0,6.28)) for _ in range(k))/np.sqrt(k/2);face=np.clip((R[:,1]-1.25)/0.1,0,1);bl=bl*(1+face*(0.055*f(0.011,9)+0.05*f(0.026,7))*(1-lp)+0.05*lp*f(0.006,8));mel=mel*(1+face*0.055*f(0.013,9))
+    from hair import scalp_mask,ss as _s
+    sc=_s(0.003,0.010,scalp_mask(R))*(R[:,1]>1.56);mel=mel+0.030*sc;bl=bl+0.010*sc      # 髪の生えた地肌は毛根の影で暗い
     ro=1-0.50*lp-0.16*m['nose']*(1-lp)-0.10*m['lid']*(1-lp)
     return np.stack([mel,bl,ro],1)
 def eyeball(c,gaze,R,iris=(0.5,0.12,265),seed=1):
@@ -126,7 +128,7 @@ class FaceSurf:
         from scipy.interpolate import LinearNDInterpolator
         q=P[P[:,2]>zmin];s.f=LinearNDInterpolator(q[:,:2],q[:,2])
     def __call__(s,xy): xy=np.asarray(xy)[...,:2];z=s.f(xy);z=np.where(np.isnan(z),np.nanmean(z) if np.isfinite(z).any() else 0,z);return np.concatenate([xy,z[...,None]],-1)
-def skin_material(s): s.mat('skin',type='skin',vcol=1,rough=0.52,f0=0.028,epi=0.006,sat=0.78,musscale=1.0)
+def skin_material(s): s.mat('skin',type='skin',vcol=1,rough=0.50,f0=0.030,pore=0.16,epi=0.006,sat=0.78,musscale=1.0)
 def eye_materials(s):
     s.mat('sclera',type='princ',vcol=1,rough=0.16,f0=0.035);s.mat('cornea',type='diel',clear=1);s.L[-1]+=' ';s.mat('iris',type='princ',vcol=1,rough=0.6,f0=0.02);s.mat('pupil',type='princ',lch=(0.10,0.02,290),rough=0.5,f0=0.0)
     s.mat('lash',type='hair',eum=7.5,phe=0.3,bm=0.3,bn=0.35);s.mat('brow',type='hair',eum=0.60,phe=0.4,bm=0.35,bn=0.4)

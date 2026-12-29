@@ -11,7 +11,7 @@ struct Img{int w=0,h=0,c=0;std::vector<float> d;
     return (g(x,y)*(1-fx)+g(x+1,y)*fx)*(1-fy)+(g(x,y+1)*(1-fx)+g(x+1,y+1)*fx)*fy;}
   float f(float u,float v)const{u=(u-floorf(u))*w-0.5f;v=(v-floorf(v))*h-0.5f;int x=(int)floorf(u),y=(int)floorf(v);float fx=u-x,fy=v-y;auto g=[&](int i,int j){i=(i%w+w)%w;j=(j%h+h)%h;return d[(size_t)(j*w+i)*c];};return (g(x,y)*(1-fx)+g(x+1,y)*fx)*(1-fy)+(g(x,y+1)*(1-fx)+g(x+1,y+1)*fx)*fy;}
 };
-struct Mat{ std::string name; MT type=M_PRINC; V3 rgb{0.5f,0.5f,0.5f},specRGB{1,1,1},sheenRGB{0,0,0},transRGB{0,0,0}; int tex=-1,bump=-1,rtex=-1; float bumpH=0; int vcol=0; // vcol=1:頂点色を乗算
+struct Mat{ std::string name; MT type=M_PRINC; V3 rgb{0.5f,0.5f,0.5f},specRGB{1,1,1},sheenRGB{0,0,0},transRGB{0,0,0}; int tex=-1,bump=-1,rtex=-1; float bumpH=0,pore=0; int vcol=0; // vcol=1:頂点色を乗算
   float rough=0.5f,ry=-1,f0=0.04f,sheen=0,sheenR=0.3f,trans=0,alpha=1,coat=0; const float*nT=nullptr,*kT=nullptr,*aT=nullptr;float aS=0;float cn=1.5f; const float*eT=nullptr;float lum=0;bool photon=false;
   int caster=-1; bool clearShadow=false; float filmN=0,filmMin=0,filmMax=0; const float*n3T=nullptr; const float*fT=nullptr;
   float mel=0.02f,blood=0.02f,sat=0.7f,mfp=0.001f,musScale=1,epi=0.006f; float eum=1.3f,phe=0.2f,bm=0.3f,bn=0.3f,hairAlpha=2.f,hvar=0.2f,hcoat=0;
@@ -32,7 +32,7 @@ struct Scene{ RTCDevice dev; RTCScene sc; std::string dir; std::vector<Mat> mats
   void material(const std::string&n,std::map<std::string,std::string>&k){ Mat m;m.name=n;auto has=[&](const char*q){return k.count(q)>0;};auto F=[&](const char*q,float&d){if(has(q))d=strtof(k[q].c_str(),nullptr);};
     std::string t=k["type"];std::map<std::string,MT> ty={{"princ",M_PRINC},{"cond",M_COND},{"diel",M_DIEL},{"shell",M_SHELL},{"filmw",M_FILMW},{"skin",M_SKIN},{"sss",M_SSS},{"hair",M_HAIR},{"emit",M_EMIT}};if(!ty.count(t)){fprintf(stderr,"材質型 %s\n",t.c_str());exit(1);}m.type=ty[t];
     if(has("lch"))m.rgb=lch(k["lch"]);if(has("spec"))m.specRGB=lch(k["spec"]);if(has("sheenlch"))m.sheenRGB=lch(k["sheenlch"]);if(has("translch"))m.transRGB=lch(k["translch"]);else m.transRGB=m.rgb;
-    if(has("tex"))m.tex=img(k["tex"]);if(has("bump"))m.bump=img(k["bump"]);if(has("rtex"))m.rtex=img(k["rtex"]);F("bumph",m.bumpH);{float q=0;F("vcol",q);m.vcol=(int)q;}if(m.vcol&&!has("lch"))m.rgb={1,1,1};
+    if(has("tex"))m.tex=img(k["tex"]);if(has("bump"))m.bump=img(k["bump"]);if(has("rtex"))m.rtex=img(k["rtex"]);F("bumph",m.bumpH);F("pore",m.pore);{float q=0;F("vcol",q);m.vcol=(int)q;}if(m.vcol&&!has("lch"))m.rgb={1,1,1};
     F("rough",m.rough);F("ry",m.ry);if(m.ry<0)m.ry=m.rough;F("f0",m.f0);F("sheen",m.sheen);F("sheenr",m.sheenR);F("trans",m.trans);F("alpha",m.alpha);F("coat",m.coat);
     if(has("n"))m.nT=table(k["n"]);if(has("k"))m.kT=table(k["k"]);if(has("abs"))m.aT=table(k["abs"]);F("absscale",m.aS);if(has("emit"))m.eT=table(k["emit"]);F("lum",m.lum);{float q=0;F("photon",q);m.photon=q>0;}{float q=-1;F("caster",q);m.caster=(int)q;}{float q=0;F("clear",q);m.clearShadow=q>0;}
     if(has("film"))m.fT=table(k["film"]);if(has("n3"))m.n3T=table(k["n3"]);F("mel",m.mel);F("blood",m.blood);F("sat",m.sat);F("mfp",m.mfp);F("musscale",m.musScale);F("epi",m.epi);F("eum",m.eum);F("phe",m.phe);F("bm",m.bm);F("bn",m.bn);F("ha",m.hairAlpha);F("hvar",m.hvar);F("glint",m.glint);F("glintscale",m.glintScale);{float q=0;F("weave",q);m.weave=(int)q;}F("weavescale",m.weaveScale);

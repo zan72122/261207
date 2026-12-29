@@ -1,4 +1,4 @@
-haze 0.105 g=0.55
+haze 0.088 g=0.55
 material wall type=princ tex=data/damask.tex bump=data/damask_b.tex bumph=0.0006 rough=0.52 f0=0.04 sheen=0.1 sheenlch=0.7,0.05,250 sheenr=0.4
 material screen type=princ lch=0.7,0.016,85 rough=0.8 f0=0.02
 material panel type=princ tex=data/woodpanel.tex bump=data/woodpanel_b.tex bumph=0.0006 rough=0.36 f0=0.045
@@ -21,7 +21,7 @@ material amethyst type=diel n=quartz caster=6 abs=a_amethyst absscale=0.65
 material aqua type=diel n=beryl caster=7 abs=a_aqua absscale=0.55
 material topaz type=diel n=spinel caster=8 abs=a_topaz absscale=0.4
 material crystal type=diel n=bk7 caster=10
-material velvet type=princ lch=0.2,0.07,288 rough=0.9 f0=0 sheen=0.3 sheenlch=0.45,0.1,290 sheenr=0.3
+material velvet type=princ tex=data/velvet.tex bump=data/velvet_b.tex bumph=6e-05 rough=0.9 f0=0 sheen=0.3 sheenlch=0.45,0.1,290 sheenr=0.3
 material curtain type=princ lch=0.34,0.105,12 rough=0.9 f0=0 sheen=0.45 sheenlch=0.6,0.12,15 sheenr=0.35
 material wax type=sss lch=0.93,0.035,85 mfp=0.0022 rough=0.42 f0=0.035
 material wick type=princ lch=0.16,0.01,50 rough=0.9 f0=0
@@ -56,7 +56,7 @@ mesh tray_rim file=data/tray_rim.msh mat=goldp
 mesh tray_base file=data/tray_base.msh mat=goldp
 material melee type=diel n=diamond clear=1
 mesh melee file=data/melee.msh mat=melee
-material pearlp type=princ lch=0.9,0.02,70 rough=0.09 f0=0.085 sheen=0.12 sheenlch=0.9,0.04,330
+material pearlp type=princ lch=0.82,0.022,72 rough=0.075 f0=0.17 sheen=0.12 sheenlch=0.9,0.04,330
 mesh pearls file=data/pearls.msh mat=pearlp
 mesh gem_diamond file=data/gem_diamond.msh mat=diamond
 mesh gem_sapphire file=data/gem_sapphire.msh mat=sapphire
@@ -194,7 +194,7 @@ mesh shut_rod file=data/shut_rod.msh mat=goldp
 material leak type=emit emit=sun lum=1.6
 mesh shut_glow file=data/shut_glow.msh mat=leak
 material hole type=emit emit=sun lum=60
-aperture sunA c=-1.690821,2.007888,-0.264000 u=-0.006128,-0.005142,0.000000 v=0,0,0.06 E=400 spd=sun frac=3 glint=0.02
+aperture sunA c=-1.690821,2.007888,-0.264000 u=-0.006128,-0.005142,0.000000 v=0,0,0.06 E=520 spd=sun frac=3 glint=0.02
 mesh hole_sunA file=data/hole_sunA.msh mat=hole
 mesh holef_sunA file=data/holef_sunA.msh mat=brass
 aperture sunB c=-1.819286,2.288399,0.390000 u=-0.009576,-0.008035,0.000000 v=0,0,0.0125 E=190 spd=sun frac=2 glint=0.02
@@ -244,7 +244,7 @@ caster 5 s=-0.52200,0.78889,0.36400,0.01313
 caster 6 s=-0.56200,0.78794,0.34600,0.01050
 caster 7 s=-0.46400,0.78857,0.36000,0.01260
 caster 8 s=-0.46900,0.78759,0.42000,0.00997
-material skin type=skin vcol=1 rough=0.52 f0=0.028 epi=0.006 sat=0.78 musscale=1.0
+material skin type=skin vcol=1 rough=0.5 f0=0.03 pore=0.16 epi=0.006 sat=0.78 musscale=1.0
 material sclera type=princ vcol=1 rough=0.16 f0=0.035
 material cornea type=diel clear=1 
 material iris type=princ vcol=1 rough=0.6 f0=0.02
@@ -299,8 +299,8 @@ mesh j_skirt_diaj file=data/j_skirt_diaj.msh mat=diaj
 mesh j_thread file=data/j_thread.msh mat=thread
 mesh j_pearl file=data/j_pearl.msh mat=pearl
 camera main p=0.12,1.42,3.45 at=0.115,1.195,-0.4 fov=37.4 w=2400 h=1500 lens=0.004 fp=0.30000,1.30000,-0.40000
-camera face p=-0.12189,1.60123,0.78810 at=0.49811,1.50623,-0.46190 fov=19 w=1000 h=1200 lens=0.006 fp=0.47811,1.55123,-0.40190
-camera dress p=-0.10,1.42,1.75 at=0.40,1.10,-0.45 fov=41 w=1200 h=1500 lens=0.004 fp=0.49811,1.35123,-0.41190
+camera face p=-0.12866,1.59401,0.78493 at=0.49134,1.49901,-0.46507 fov=19 w=1250 h=1500 lens=0.006 fp=0.47134,1.54401,-0.40507
+camera dress p=-0.10,1.42,1.75 at=0.40,1.10,-0.45 fov=41 w=1200 h=1500 lens=0.004 fp=0.49134,1.34401,-0.41507
 camera prism p=-0.35000,1.14500,0.53600 at=-0.63500,0.92700,-0.26400 fov=26 w=1400 h=900 lens=0.0018 fp=-0.75000,0.90500,-0.21400
 camera wall p=0.53486,1.70000,0.48891 at=1.68486,1.82000,-0.26109 fov=42 w=1400 h=900 lens=0.003 fp=1.68486,1.80000,-0.26109
 camera dia p=-0.53200,0.88202,0.48200 at=-0.56000,0.78902,0.39000 fov=19 w=1200 h=1000 lens=0.0010 fp=-0.56200,0.79602,0.39400
