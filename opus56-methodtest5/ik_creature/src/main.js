@@ -29,7 +29,7 @@ export async function boot({ fur = 1, q = 1, sh: [sn, sf] = [2048, 4096], clear 
   // 静止画：n 回積算（画素内ずらし＋レンズ上の位置ずらし＋影の回転）
   G.begin = (exp = 1) => { sh.render(sc, 1, G.center.clone().add(V(0, -.2, 0)), G.nearR, 14); post.P.fin.uExp.value = exp; };
   G.sample = (i, n, ap = 0, fd = 5) => { const w = post.w, h = post.h, P0 = cam.position.clone(); U.uJit.value.set(0, 0, n > 1 ? halton(5, i + 1) : 0, n > 1 ? 1 : 0); if (n > 1) cam.setViewOffset(w, h, halton(2, i + 1) - .5, halton(3, i + 1) - .5, w, h); else cam.updateProjectionMatrix();
-    if (ap > 0 && n > 1) { const a = halton(7, i + 1) * Math.PI * 2, q = Math.sqrt((i + .5) / n) * ap, dx = Math.cos(a) * q, dy = Math.sin(a) * q, e = cam.matrixWorld.elements, m = cam.projectionMatrix.elements; cam.position.add(V(e[0], e[1], e[2]).multiplyScalar(dx)).add(V(e[4], e[5], e[6]).multiplyScalar(dy)); m[8] -= m[0] * dx / fd; m[9] -= m[5] * dy / fd; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); }
+    if (ap > 0 && n > 1) { const a = i * 2.399963, q = Math.sqrt((i + .5) / n) * ap, dx = Math.cos(a) * q, dy = Math.sin(a) * q, e = cam.matrixWorld.elements, m = cam.projectionMatrix.elements; cam.position.add(V(e[0], e[1], e[2]).multiplyScalar(dx)).add(V(e[4], e[5], e[6]).multiplyScalar(dy)); m[8] -= m[0] * dx / fd; m[9] -= m[5] * dy / fd; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); }
     post.accumulate(sc, cam, i); cam.position.copy(P0); cam.updateMatrixWorld(); };
   G.still = (n = 1, exp = 1, ap = 0, fd = 5) => { G.begin(exp); for (let i = 0; i < n; i++) G.sample(i, n, ap, fd); cam.clearViewOffset(); post.finish(n); };
   window.G = G; return G;
