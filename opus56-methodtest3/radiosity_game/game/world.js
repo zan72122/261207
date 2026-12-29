@@ -46,7 +46,7 @@ void main(){vec3 p=uGlo+aP*uGex,n=oct(aN);vC=aC.rgb*aC.rgb;vM=int(aC.a*255.+.5);
  vU=aU*(65535./32.)*uLMs;vS=aS*80.-40.;
 #endif
  vP=p;vN=n;gl_Position=uVP*vec4(p,1.);}`;
-const WFS=`in vec3 vP,vN,vC,vH,vHb;in vec2 vU,vS;flat in int vM;out vec4 o;uniform highp sampler2D uLM;uniform sampler2D uSunT,uStone,uMir;uniform vec3 uEye,uTau;uniform float uOut,uClip,uMirK;uniform vec2 uRes;uniform int uTwoS;${G_COL}${G_NOISE}${G_SUN}${G_ENV}
+const WFS=`in vec3 vP,vN,vC,vH,vHb;in vec2 vU,vS;flat in int vM;out vec4 o;uniform highp sampler2D uLM;uniform sampler2D uSunT,uStone,uMir;uniform vec2 uSunUV;uniform vec3 uEye,uTau;uniform float uOut,uClip,uMirK;uniform vec2 uRes;uniform int uTwoS;${G_COL}${G_NOISE}${G_SUN}${G_ENV}
 float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=max(dot(n,h),0.),nv=max(dot(n,v),.05),nl=max(dot(n,l),0.),d=nh*nh*(a2-1.)+1.;float D=a2/(d*d),k=a*.5;return D*nl/(4.*(nv*(1.-k)+k)*(nl*(1.-k)+k));}
 float fres(float f0,float c){return f0+(1.-f0)*pow(1.-clamp(c,0.,1.),5.);}
 vec3 veins(vec2 s,vec3 a,float k){vec4 t=texture(uStone,s*.23),t2=texture(uStone,s*.071+.37);float v=t.g*.55+t2.g*.75;a*=1.+(t.r-.5)*.07*k+(t2.r-.5)*.09*k+(t.b-.5)*.025;return a*mix(vec3(1.),vec3(.70,.72,.79),clamp(v*.62*k,0.,.75))*mix(vec3(1.),vec3(1.03,.985,.93),t2.a*.5*k);}
@@ -58,7 +58,7 @@ void main(){if(vP.y<uClip)discard;vec3 V=normalize(uEye-vP),N=normalize(vN);vec3
 #ifdef INST
  bk=uTwoS>0&&!gl_FrontFacing;if(bk)N=-N;if(uTwoS>0){H=dot(N,vN)>=0.?vH:vHb;Ht=dot(N,vN)>=0.?vHb:vH;}else{H=vH;Ht=vHb;}vis=statVis(vP,N);
 #else
- H=texture(uLM,vU).rgb;Ht=H;vis=texture(uSunT,vU).r;
+ H=texture(uLM,vU).rgb;Ht=H;vis=texture(uSunT,vU*uSunUV).r;
 #endif
  if(uTwoS==0&&dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
  float ndl=dot(N,uSunD),nv=max(dot(N,V),.001),gr=0.;vec3 S=uSunC*vis;

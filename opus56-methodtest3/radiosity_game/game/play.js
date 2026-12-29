@@ -88,18 +88,18 @@ class Play{
     if(carry&&it>40&&s<0){/* 掛ける所が無い */}}
   beam(){const p=[this.RG.bx,1.1,this.RG.bz],d=this.W.sunD,tx=(-5-p[0])/d[0],tz=(-5-p[2])/d[2],t=Math.min(tx,tz);if(!(t>0))return-1;const y=p[1]+d[1]*t;if(y>6.3||y<.6)return-1;const k=tx<tz?clamp(Math.floor((5-(p[2]+d[2]*t))/2.5),0,3):4+clamp(Math.floor((p[0]+d[0]*t+5)/2.5),0,3);const s=this.W.slot[k],u=tx<tz?(p[2]+d[2]*t)-s.c[2]:(p[0]+d[0]*t)-s.c[0];return this.at[k]>=0&&Math.abs(u)<.8?k:-1;}
   // ---- 山場 ----
-  enter(){this.phase='fin';this.ft=0;this.job=null;this.next=null;this.plays++;this.note('finale',this.plays);const R=this.RG,q=NAV.free(-.6,-.1);R.go(q[0],q[1],YAW0);this.fk=0;for(let k=0;k<8;k++){this.SK.s[this.at[k]].gt=.40;this.shine(k,.40);}this.sunK=.92;this.SK.wind=.25;}
+  enter(){this.phase='fin';this.ft=0;this.job=null;this.next=null;this.plays++;this.note('finale',this.plays);const R=this.RG,q=NAV.free(-1.55,.55);R.go(q[0],q[1],.75);this.fk=0;for(let k=0;k<8;k++){this.SK.s[this.at[k]].gt=.40;this.shine(k,.40);}this.sunK=.92;this.SK.wind=.25;}
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
     if(R.goal)this.pose('walk');
-    const cam=t<10.8?{yaw:YAW0,pitch:.20,dist:9.6}:t<20.8?{yaw:YAW0+.12+.30*_s((t-10.8)*.42),pitch:.10,dist:7.4,up:.5}:{yaw:YAW0+.12,pitch:.05,dist:3.0};if(C.idle>3&&(!C.cine||C.cine.st!==(t<10.8?0:t<20.8?1:2)))C.guide({...cam,home:true,k:t<20.8?.8:.9,st:t<10.8?0:t<20.8?1:2});if(C.cine&&t>=10.8&&t<20.8)C.cine.yaw=cam.yaw;
+    const cam=t<10.8?{yaw:.80,pitch:.13,dist:10.8,fov:4}:t<20.8?{yaw:.80+.22*_s((t-10.8)*.45),pitch:.09,dist:8.6,up:.6}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==(t<10.8?0:t<20.8?1:2)))C.guide({...cam,home:true,k:t<20.8?.8:.9,st:t<10.8?0:t<20.8?1:2});if(C.cine&&t>=10.8&&t<20.8)C.cine.yaw=cam.yaw;
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
     for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.10);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
     if(on(3.2)){this.sunK=1.20;S.wind=.6;}
-    if(!R.goal&&t<10.5){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:YAW0;}
+    if(!R.goal&&t<10.5){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:.75;}
     if(on(10.4)){// 白い鳩が中庭をひとめぐり
       const L=[];const n=11;for(let i=0;i<=n;i++){const a=2.6-i/n*2*Math.PI*1.06,r=3.35+.25*_s(i*1.7);L.push([-.35+Math.sin(a)*r,2.5+1.1*_s(i*.62-.4)+.35*_s(i*1.9),-.35+Math.cos(a)*r]);}L.push([.4,2.5,1.6]);b.glide=true;b.even=true;b.tame=true;this.loop=L;B.fly(b,[...L,()=>0].slice(0,-1),10.2,null);b.end=()=>{b.mode='fly';};R.joy=3;}
     if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);setTimeout(()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;},i*260);});
-    if(t>10.5&&t<20.6){this.gz=v3.add(b.p,[0,.05,0]);this.pose(t<12?'delight':t<17.4?'twirl':'perch');const a=Math.atan2(b.p[0]-R.x,b.p[2]-R.z);if(t<18){const d=wrapA(a-R.yaw);R.face=null;R.spin+=(clamp(d*1.1,-1.5,1.5)-R.spin)*Math.min(1,dt*3);}else{R.spin=0;if(on(18)||!R.face)R.face=YAW0;}
+    if(t>10.5&&t<20.6){this.gz=v3.add(b.p,[0,.05,0]);this.pose(t<12?'delight':t<17.4?'twirl':'perch');const a=Math.atan2(b.p[0]-R.x,b.p[2]-R.z);if(t<18){const d=wrapA(a-R.yaw);R.face=null;R.spin+=(clamp(d*1.1,-1.5,1.5)-R.spin)*Math.min(1,dt*3);}else{R.spin=0;if(on(18)||!R.face)R.face=.62;}
       for(let k=0;k<8;k++){const p=this.slotP(k,b.p[1],.5);if(Math.hypot(p[0]-b.p[0],p[2]-b.p[2])<.9)S.puff[k]=Math.max(S.puff[k],.8);}}
     if(on(20.0)){const h=this.hand().p;B.fly(b,[v3.mix(b.p,h,.55).map((x,i)=>x+(i===1?.25:0)),v3.add(h,[.10,.16,.12]),h],1.25,()=>{b.mode='hand';b.t=0;b.nt=1;this.S.coo(0);});}
     if(b.mode==='fly'&&t>20&&b.path){b.path[b.path.length-1]=this.hand().p;}
