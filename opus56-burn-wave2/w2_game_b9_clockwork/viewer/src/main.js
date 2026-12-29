@@ -9,11 +9,11 @@ r.setClearColor(new THREE.Color(.35, .38, .46), 1);
 const post = new Post(r), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(43, 1, .12, 4000); scene.matrixWorldAutoUpdate = true;
 const F = new Fetcher('assets/'); const G = window.__g = { THREE, U, r, cam, scene, post, F, ready: false };
 // 画質の段：描く細かさ・縁の滑らかさ・草花の量・歯車の影の更新間隔
-const TIER = [{ d: 1.0, ms: 2, veg: .55, mv: 0, pr: 0 }, { d: 1.25, ms: 4, veg: .8, mv: 24, pr: 1 }, { d: 1.55, ms: 4, veg: 1, mv: 12, pr: 2 }, { d: 2.0, ms: 4, veg: 1.15, mv: 8, pr: 2 }];
+const TIER = [{ d: 1.0, ms: 2, veg: .55, mv: 0, pr: 0, px: 3, thin: 2 }, { d: 1.25, ms: 4, veg: .8, mv: 24, pr: 1, px: 2, thin: 1 }, { d: 1.55, ms: 4, veg: 1, mv: 12, pr: 2, px: 1.4, thin: 0 }, { d: 2.0, ms: 4, veg: 1.15, mv: 8, pr: 2, px: 1.2, thin: 0 }];
 G.tier = Q.has('q') ? +Q.get('q') : 2; const load = loading(document.getElementById('load')); F.onProgress = load.set;
 async function boot() {
-  const tb = new TexBaker(r), dec = new TextDecoder(), json = async n => JSON.parse(dec.decode(await F.bytes(n))); F.want = 74e6;
-  const near = F.bytes('near.bin'), mid = F.bytes('mid.bin'), far = F.bytes('far.bin'), nv = F.bytes('nav.bin'), vx = F.bytes('vox.bin'), vb = F.bytes('veg.bin'), prP = loadPrincess('assets/princess/').catch(e => { console.error('princess', e); return null; });
+  const tb = new TexBaker(r), dec = new TextDecoder(), json = async n => JSON.parse(dec.decode(await F.bytes(n))); F.want = __TOTAL__;
+  const near = F.gz('near.bin'), mid = F.gz('mid.bin'), far = F.gz('far.bin'), nv = F.gz('nav.bin'), vx = F.gz('vox.bin'), vb = F.gz('veg.bin'), prP = loadPrincess('assets/princess/').catch(e => { console.error('princess', e); return null; });
   const [W, M, sem] = await Promise.all([json('world.json'), json('mech.json'), json('../semantics.json')]); const tex = { pages: [], far: [] }; const aniso = 4;
   const T = async (n, o) => tb.make(await F.image(n), o); let bytes = 0;
   tex.sky = await T('sky.webp', { repeatS: true, mips: true, levels: 5 }); U.uEnv.value = await T('env.webp', { compress: false, repeatS: true }); U.uLeaf.value = await T('leaf.webp', { compress: false, levels: 7, aniso }); U.uTexN.value = noiseTex();
@@ -27,7 +27,7 @@ async function boot() {
 }
 function start() { load.off(); G.t0 = performance.now(); G.running = true; requestAnimationFrame(loop); }
 G.start = start;
-function size() { const w = innerWidth, h = innerHeight, q = TIER[G.tier], d = Math.min(devicePixelRatio || 1, q.d); r.setPixelRatio(d); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.floor(w * d), Math.floor(h * d), q.ms); if (G.veg) { G.veg.q = q.veg; G.veg.last.set(1e9, 0, 0); } G.pr?.setQuality(q.pr); }
+function size() { const w = innerWidth, h = innerHeight, q = TIER[G.tier], d = Math.min(devicePixelRatio || 1, q.d); r.setPixelRatio(d); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.floor(w * d), Math.floor(h * d), q.ms); if (G.world) { G.world.lodPx = q.px; G.world.thin = q.thin; } if (G.veg) { G.veg.q = q.veg; G.veg.last.set(1e9, 0, 0); } G.pr?.setQuality(q.pr); }
 addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250)); size();
 // ---- 影や「指の下の番号」のための描き分け
 function show(v) { G.sky.visible = G.fx.group.visible = v; }
@@ -40,15 +40,15 @@ function drawFor(c, what) {
 function drawId(c) { const g = G.game, pr = G.pr, w = G.world, sp = G.spring.mesh, m = sp.material; show(false); g.group.visible = false; if (pr) pr.group.visible = false; w.setPass('id', c); G.veg.setPass('id'); sp.material = G.spring.id; r.render(scene, c); sp.material = m; G.veg.setPass('main'); g.group.visible = true; if (pr) pr.group.visible = true; show(true); }
 let fc = 0;
 G.draw = () => {
-  cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld); G.world.flush(); G.veg.update(cam.position); const g = G.game, q = TIER[G.tier]; r.info.reset(); fc++;
+  cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld); G.world.flush(); G.veg.update(cam); const g = G.game, q = TIER[G.tier]; r.info.reset(); fc++;
   if (q.mv && g.power.sp > .01 && fc % q.mv === 0) G.shad.movers(drawFor);
   const noon = g.phase === 'noon'; G.shad.people(noon ? new THREE.Vector3(0, .5, 0) : new THREE.Vector3(g.pos.x, g.pos.y + .6, g.pos.z), noon ? 10.5 : 7.5, drawFor);
-  G.veg.setPass('main'); G.tris = G.world.setPass('main', cam); G.sky.userData.update(cam); post.begin(); r.clear(); r.render(scene, cam); post.end();
+  G.world.lodK = post.rt.height / (2 * Math.tan(cam.fov * Math.PI / 360)); G.veg.setPass('main'); G.tris = G.world.setPass('main', cam); G.sky.userData.update(cam); post.begin(); r.clear(); r.render(scene, cam); post.end();
 };
 G.view = (p, t, fov = 43) => { cam.position.set(...p); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...t); G.draw(); r.getContext().finish(); return { calls: r.info.render.calls, tris: G.tris }; };
 // 一コマ進める（撮影と試験もここを使う）
 const tgt = new THREE.Vector3();
-G.step = dt => { U.uTime.value += dt; const g = G.game; g.update(dt); const u = G.spring.u; G.wind0 = (G.wind0 ?? .92); const run = g.power.g[0].v / g.power.g[0].full; G.wind0 += ((g.phase === 'back' ? .92 : .92 - .30 * Math.min(1, run)) - G.wind0) * Math.min(1, dt * .12); u.uW.value = G.wind0; u.uSpin.value = g.power.g[0].tau * .0314; u.uJig.value = G.touch.jig || 0; u.uGlow.value = (G.touch.jig || 0) * .6; G.fx.update(dt, U.uTime.value); tgt.set(g.pos.x, g.pos.y + 1.05, g.pos.z); let wy = g.path ? g.yaw : null; const h = g.hintS; if (wy === null && h && !g.wind && !g.goal && G.rig.idle > 2.4 && G.rig.w < .3) wy = Math.atan2(h.center.x - g.pos.x, h.center.z - g.pos.z); /* 手を休めたら、次に光る歯車の方へそっと向く */ G.rig.update(dt, U.uTime.value, tgt, wy); };
+G.step = dt => { U.uTime.value += dt; const g = G.game; g.update(dt); const u = G.spring.u; G.wind0 = (G.wind0 ?? .95); const run = g.power.g[0].v / g.power.g[0].full; G.wind0 += ((g.phase === 'back' ? .95 : .95 - .13 * Math.min(1, run)) - G.wind0) * Math.min(1, dt * .12); u.uW.value = G.wind0; u.uSpin.value = g.power.g[0].tau * .0314; u.uJig.value = G.touch.jig || 0; u.uGlow.value = (G.touch.jig || 0) * .6; G.fx.update(dt, U.uTime.value); tgt.set(g.pos.x, g.pos.y + 1.05, g.pos.z); let wy = g.path ? g.yaw : null; const h = g.hintS; if (wy === null && h && !g.wind && !g.goal && G.rig.idle > 2.4 && G.rig.w < .3) wy = Math.atan2(h.center.x - g.pos.x, h.center.z - g.pos.z); /* 手を休めたら、次に光る歯車の方へそっと向く */ G.rig.update(dt, U.uTime.value, tgt, wy); };
 function loop(now) {
   if (!G.running) return; requestAnimationFrame(loop); const raw = (now - (G.tp ?? now)) / 1e3; G.tp = now; const dt = Math.min(.05, Math.max(.001, raw)); G.step(dt); const f = post.final.uniforms; f.fade.value = Math.min(1, (now - G.t0 - 300) / 1800) ; if (f.fade.value < 1) { f.fade.value = Math.max(0, f.fade.value); f.iris.value.set(.5, .5, f.fade.value * 1.3); } else if (G.game.phase === 'intro') { G.game.phase = 'play'; } G.draw(); adapt(raw);
 }

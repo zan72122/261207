@@ -7,7 +7,7 @@ const SCALE = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88, 91];
 export class Sound {
   constructor() { this.level = 0; this.on = false; this.want = 0; this.next = 0; this.beat = 0; this.gear = 0; }
   start() {
-    if (this.c) { this.c.resume?.(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(); this.on = true; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.connect(c.destination); this.out = c.createGain(); this.out.gain.value = .85; this.out.connect(cp);
+    if (this.c) { this.c.resume?.(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(); this.on = true; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 1.5; this.out.connect(cp);
     const L = c.sampleRate * 2.6 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .4 * t); d[i] = lp * Math.pow(1 - t, 3.2) * .55; } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg); rg.connect(cp);
     this.mus = c.createGain(); this.mus.gain.value = .0; this.mus.connect(this.out); this.mus.connect(this.rev); this.lay = Array.from({ length: 7 }, () => { const g = c.createGain(); g.gain.value = 0; g.connect(this.mus); return g; });
     const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -15,7 +15,7 @@ export class Sound {
     this.next = c.currentTime + .1; if (c.state === 'suspended') c.resume();
   }
   set(k, v, t = .8) { if (!this.c) return; this[k].g.gain.setTargetAtTime(v, this.c.currentTime, t); }
-  music(level, vol = .55) { this.level = level; if (!this.c) return; const t = this.c.currentTime; this.mus.gain.setTargetAtTime(level > 0 ? vol : 0, t, 1); this.lay.forEach((g, i) => g.gain.setTargetAtTime(i < level ? 1 : 0, t, .9)); }
+  music(level, vol = .55) { this.level = level; if (!this.c) return; const t = this.c.currentTime; this.mus.gain.setTargetAtTime(level > 0 ? vol * 1.35 : 0, t, 1); this.lay.forEach((g, i) => g.gain.setTargetAtTime(i < level ? 1 : 0, t, .9)); }
   env(g, t, a, d, v) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   tone(f, t, v, d, to, type = 'sine', a = .004, det = 0) { const c = this.c, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; o.detune.value = det; this.env(g, t, a, d, v); o.connect(g); g.connect(to); o.start(t); o.stop(t + a + d + .05); }
   box(m, t, v, to) { const f = N(m); this.tone(f, t, v, 1.5, to); this.tone(f * 3.01, t, v * .28, .5, to); this.tone(f * 6.2, t, v * .10, .16, to); }

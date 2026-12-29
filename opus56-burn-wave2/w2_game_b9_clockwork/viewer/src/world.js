@@ -43,7 +43,7 @@ const G = {
     vs: `in vec2 aU;in vec4 aN;out vec2 vU;out vec3 vP,vN;flat out vec2 vC;${OUT_ID}
 void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);vId=id;vU=aU;vP=p;vN=n;vC=vec2(aN.z,gl);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `uniform sampler2D uTex;in vec2 vU;in vec3 vP,vN;flat in vec2 vC;${IN_ID}
-void main(){vec3 c=decE(texture(uTex,vU,-.35).rgb);vec3 n=normalize(vN);c=shadeDyn(c,vP,n);float k=vC.x;if(k>1.5&&k<2.5||k>14.5&&k<15.5){vec3 v=normalize(uCam-vP);vec3 r=reflect(-v,n);float f=pow(1.-max(dot(n,v),0.),3.);vec3 tint=c/max(.02,dot(c,vec3(.4,.4,.2)));c=c*(.80-.2*f)+envRad(r,.42)*tint*(.13+.30*f);}
+void main(){vec3 c=decE(texture(uTex,vU,-.35).rgb);vec3 n=normalize(vN);{float D=distance(uCam,vP),f=smoothstep(15.,2.5,D);if(f>0.&&vC.x<18.5){bool gd=vC.x>3.5&&vC.x<4.5||vC.x>17.5;vec4 t=tri(vP,n,gd?.9:2.1),t2=tri(vP,n,gd?3.7:7.3);float q=(t.r-.5)*.55+(t2.g-.5)*.6;c*=1.+q*f*(gd?1.05:vC.x<1.5?.34:.5);}}c=shadeDyn(c,vP,n);float k=vC.x;if(k>1.5&&k<2.5||k>14.5&&k<15.5){vec3 v=normalize(uCam-vP);vec3 r=reflect(-v,n);float f=pow(1.-max(dot(n,v),0.),3.);vec3 tint=c/max(.02,dot(c,vec3(.4,.4,.2)));c=c*(.80-.2*f)+envRad(r,.42)*tint*(.13+.30*f);}
  if(k>12.5&&k<13.5){vec3 v=normalize(uCam-vP);float f=pow(1.-max(dot(n,v),0.),4.);c=mix(c,envRad(reflect(-v,n),.05),.12+.5*f);c+=vec3(1.9,1.15,.42)*uLamp*(.55+.45*sin(float(vId.x)*7.))*.8;}
  c+=(c*1.5+vec3(.10,.065,.025))*vC.y;c+=ringLight(vP,c);put(c,vP);}`,
   },
@@ -96,7 +96,7 @@ export class World {
     const ov = new Map(M.over.map(o => [o[0] + '_' + o[1], o[2]])); const np = W.parts.length, hp = Math.ceil(np / 256), pa = new Float32Array(256 * hp * 4); W.parts.forEach(([s, h], i) => { pa.set([s, ov.get(s + '_' + h) ?? h, 0, 0], i * 4); }); U.uPart.value = this.data(pa, hp); this.partA = pa;
     // 構造物：支点と触れた時の状態
     const n = W.sems.length * 2, h = Math.ceil(n / 256); this.seA = new Float32Array(256 * h * 4); this.box = W.sems.map(s => s[4]); W.sems.forEach((s, i) => { const b = s[4]; this.seA.set([(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2, 0, 0, 0, 0, 0], i * 8); }); this.seT = this.data(this.seA, h); U.uSem.value = this.seT; this.seDirty = true;
-    this.shaftDirty = true; this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
+    this.shaftDirty = true; this.lodK = 1000; this.lodPx = 1.2; this.thin = 0; this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
   }
   data(a, h) { const t = new THREE.DataTexture(a, 256, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
   matFor(g, pass, pg) {
@@ -106,10 +106,13 @@ export class World {
   }
   async addChunk(c, buf) {
     const g = await decodeChunk(c, buf); const m = new THREE.Mesh(g, this.matFor(c.g, 'main', c.pg)); m.frustumCulled = false; m.matrixAutoUpdate = false; const s = c.s / 65535, pg = c.pg; m.matrix.makeScale(s, s, s).setPosition(...c.o); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false;
-    m.renderOrder = c.g === 'card' ? 3 : c.g === 'water' ? 4 : c.g === 'far' || c.g === 'tree' ? 5 : c.d < 14 ? 0 : 1; const e = { m, c, box: g.boundingBox.clone(), g: c.g, pg }; if (c.g === 'mover' || c.g === 'mleaf') e.box.expandByScalar(c.d < 60 ? 2.5 : 12); else e.box.expandByScalar(.2); this.chunks.push(e); this.group.add(m); this.tris += c.ni / 3;
+    m.renderOrder = c.g === 'card' ? 3 : c.g === 'water' ? 4 : c.g === 'far' || c.g === 'tree' ? 5 : c.d < 14 ? 0 : 1; const e = { m, c, box: g.boundingBox.clone(), g: c.g, pg, lod: g.userData.lod }; if (c.g === 'mover' || c.g === 'mleaf') e.box.expandByScalar(c.d < 60 ? 2.5 : 12); else e.box.expandByScalar(.2); this.chunks.push(e); this.group.add(m); this.tris += c.ni / 3;
   }
-  // どの塊を描くか。pass を変えると材質も入れ替わる
-  setPass(pass, cam, filter) { this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.m4); let n = 0; for (const e of this.chunks) { const v = this.fr.intersectsBox(e.box) && (!filter || filter(e)); e.m.visible = v; if (v) { e.m.material = this.matFor(e.g, pass, e.pg); n += e.c.ni / 3; } } return n; }
+  // どの塊を、どの細かさで描くか。形の誤差が画面で px 画素を超えない一番粗い並びを選ぶ
+  setPass(pass, cam, filter) {
+    this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.m4); let n = 0; const k = this.lodK, px = this.lodPx, p = cam.position, fixed = pass === 'depth' ? .03 : 0;
+    for (const e of this.chunks) { const v = this.fr.intersectsBox(e.box) && (!filter || filter(e)); e.m.visible = v; if (!v) continue; e.m.material = this.matFor(e.g, pass, e.pg); const L = e.lod; let l = L[0]; if (L.length > 1) { const d = Math.max(.5, e.box.distanceToPoint(p)); if (e.g === 'card') { const f = pass === 'depth' ? 0 : this.thin; if (f && d > 9) l = L[Math.min(2, f)]; } else for (let i = 1; i < L.length; i++) if (fixed ? L[i][2] <= fixed : L[i][2] * k / d < px) l = L[i]; } e.m.geometry.setDrawRange(l[0], l[1]); n += l[1] / 3; } return n;
+  }
   setAngle(i, a) { this.shA[i * 8 + 3] = a; this.shaftDirty = true; }
   setSem(i, glow, stretch, tilt, dir, aux) { const o = i * 8; const a = this.seA; a[o + 3] = glow; a[o + 4] = stretch; a[o + 5] = tilt; a[o + 6] = dir; if (aux != null) a[o + 7] = aux; this.seDirty = true; }
   flush() { if (this.shaftDirty) { this.shT.needsUpdate = true; this.shaftDirty = false; } if (this.seDirty) { this.seT.needsUpdate = true; this.seDirty = false; } }
