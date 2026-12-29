@@ -926,6 +926,7 @@ function drawMoon(){
     if(yw>.25){g.beginPath();g.moveTo(x-11,-6-yw*3);g.quadraticCurveTo(x,3+yw*2,x+11,-6-yw*3);g.stroke();}
     else if(lg>.5){g.beginPath();g.arc(x,1,12,PI*1.12,PI*1.88);g.stroke();}
     else if(op<.35&&m.oh<.3){g.beginPath();g.arc(x,-9,11,PI*.14,PI*.86);g.stroke();}
+    else if(op<.9&&m.oh<.3){const y=-13+(1-op)*13,lid=()=>{g.moveTo(x-11,y+7);g.quadraticCurveTo(x,y-7,x+11,y+7);};g.save();g.beginPath();lid();g.lineTo(x+14,40);g.lineTo(x-14,40);g.closePath();g.clip();g.beginPath();g.ellipse(x,-4,8.2,10.5,0,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x+2.8,-.4,1.6,0,TAU);g.fill();g.restore();g.fillStyle='#7a4a3c';g.lineWidth=5;g.beginPath();lid();g.stroke();}
     else{const h=10.5*op*(1+m.oh*.28);g.beginPath();g.ellipse(x,-4,8.2*(1+m.oh*.2),Math.max(2,h),0,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x-2.6,-7.6,2.9,0,TAU);g.arc(x+2.8,-.4,1.4,0,TAU);g.fill();g.fillStyle='#7a4a3c';}}
   if(yw>.12){g.fillStyle='#b4454f';g.beginPath();g.ellipse(0,32,8+yw*8,3+yw*21,0,0,TAU);g.lineWidth=5;g.stroke();g.fill();g.save();g.clip();g.fillStyle='#ff9d9d';g.beginPath();g.ellipse(0,32+yw*20,12,yw*10,0,0,TAU);g.fill();g.restore();}
   else if(m.tickle){g.lineWidth=5;g.beginPath();g.moveTo(-24,22);for(let i=1;i<=8;i++)g.lineTo(-24+i*6,22+Math.sin(i*1.6+t*26)*3.2);g.stroke();}
