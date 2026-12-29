@@ -12,6 +12,8 @@ void main(){vec2 p=vP.xz;vec3 n=normalize(vN);float d=distance(vP,eye.xyz),px=d*
  vec4 gm=texture(gmT,p/144.0+0.5);float road=gm.x*10.2-1.0,fd=gm.y*12.75-6.0;int fi=int(texelFetch(gmT,clamp(ivec2((p/144.0+0.5)*384.0),ivec2(0),ivec2(383)),0).z*255.0+0.5);if(max(abs(p.x),abs(p.y))>70.0){road=9.0;fd=-6.0;}
  vec4 n1=tnm(p*0.9),n2=tnm(rot2(p,0.9)*0.23),nf=tnm(p*4.7);float fine=1.0-smoothstep(0.004,0.03,px),farK=smoothstep(8.0,70.0,d);vec4 nm=tnm(rot2(p,1.7)*1.9),nb=tnm(rot2(p,0.5)*13.0);
  vec3 g=meadow(p)*mix(0.50,0.86,farK)*(0.84+0.30*n2.x+0.34*(n1.y-0.5)+0.34*(nm.x-0.5)+0.46*(nf.x-0.5)+0.60*(nb.y-0.5));g*=1.0+0.20*gust(p)*wind.w*wind.z/9.0*farK;
+ // 手前の地面：葉のあいだに見える短い草の筋
+ float kg=1.0-smoothstep(0.003,0.022,px);if(kg>0.0){float s1=tnm(rot2(p,0.35)*vec2(88.0,17.0)).x,s2=tnm(rot2(p,1.75)*vec2(73.0,15.0)+7.0).y,s3=tnm(rot2(p,2.6)*vec2(110.0,24.0)+3.0).z,bl9=max(s1,max(s2,s3));g*=mix(1.0,mix(0.50,1.42,smoothstep(0.42,0.80,bl9)),kg);g=mix(g,g*vec3(1.10,1.04,0.72),kg*0.6*smoothstep(0.62,0.85,s1));}
  // 花畑の土台：耕した土に若葉の筋
  float inF=smoothstep(-0.25,0.35,fd+0.5*(n1.x-0.5));vec3 soil=mix(SOIL[0],SOIL[1],n2.z*0.7+0.3*n1.x)*(0.86+0.28*n1.y);
  g=mix(g,mix(soil*0.62,g*0.92,0.42+0.4*smoothstep(0.35,0.65,n1.z)+0.18*farK),inF*0.75);
@@ -23,7 +25,7 @@ void main(){vec2 p=vP.xz;vec3 n=normalize(vN);float d=distance(vP,eye.xyz),px=d*
  // 開いた畑のまわりに散る小花。遠くから見た丘で、一輪ずつの点として見せる（近くでは本物の花が立つ）
  float wc=bl*(1.0-inF)*exp(-max(0.0,-fd)*0.10)*smoothstep(26.0,58.0,d)*smoothstep(0.38,0.66,n2.x*0.5+n1.y*0.5);if(wc>0.01){for(int k=0;k<2;k++){float s9=k==0?0.36:0.25;vec2 q=rot2(p,0.7+1.4*float(k))/s9,ic=floor(q);vec4 h=hash4((uint(int(ic.x)+40000)*73856093u)^(uint(int(ic.y)+40000)*19349663u)^uint(k*131+7));if(h.w>wc*0.80)continue;float r=0.13+0.10*h.z,aa=clamp(px/s9,0.06,0.9),m=smoothstep(r+aa*0.6,r-aa*0.6,length(q-ic-0.32-0.36*h.xy))*min(1.0,r*1.8/aa);vec3 fc=h.z<0.5?FC[fi].rgb:mix(PETC[0],PETC[3],step(0.75,h.z));c=mix(c,fc,m*0.9);}}
  // 小道
- float rd=road+(n2.w-0.5)*0.7+(n1.w-0.5)*0.35+(nf.z-0.5)*0.5+(nb.w-0.5)*0.35;float rk=1.0-smoothstep(0.05,0.30,rd);if(rk>0.0){float pb=smoothstep(0.54,0.70,nf.y*0.6+n1.z*0.4)*fine;soil=mix(soil,SOIL[2],pb*0.30);float k9=1.0-smoothstep(22.0,42.0,d);if(k9>0.0){vec3 gv=gravel(p,px);soil=mix(soil*mix(1.0,gv.y,k9),mix(SOIL[2],SOIL[3],gv.z)*gv.y,gv.x*k9*0.85);}c=mix(c,soil,rk);}
+ float kn=1.0-smoothstep(0.004,0.016,px),rd=road+(n2.w-0.5)*0.7+(n1.w-0.5)*0.35+(nf.z-0.5)*0.42+(nb.w-0.5)*0.42;if(kn>0.0){vec4 n9=tnm(rot2(p,0.8)*31.0),n8=tnm(rot2(p,2.1)*83.0);rd+=((n9.x-0.5)*0.42+(n8.y-0.5)*0.30)*kn;}float rk=1.0-smoothstep(0.05,mix(0.30,0.16,kn),rd);c=mix(c,(c*0.45+soil*0.34)*(0.62+0.5*nb.x),kn*0.85*(1.0-smoothstep(0.10,0.55,rd)));if(rk>0.0){float pb=smoothstep(0.54,0.70,nf.y*0.6+n1.z*0.4)*fine;soil=mix(soil,SOIL[2],pb*0.30);float k9=1.0-smoothstep(22.0,42.0,d);if(k9>0.0){vec3 gv=gravel(p,px);soil=mix(soil*mix(1.0,gv.y,k9),mix(SOIL[2],SOIL[3],gv.z)*gv.y,gv.x*k9*0.85);}c=mix(c,soil,rk);}
  // 大樹の根もとは苔と短い草
  float rt=length(p-tree.xy);c=mix(c,mix(${col(0.50, 0.085, 126)},${col(0.44, 0.05, 80)},smoothstep(0.35,0.7,n1.x))*(0.7+0.5*n1.y),(1.0-smoothstep(1.6,4.4,rt+2.0*(n2.x-0.5)))*0.8);
  // 満開のあと、木の下に積もる花びら
@@ -42,6 +44,7 @@ void main(){vec2 p=vP.xz;vec3 n=normalize(vN);float d=distance(vP,eye.xyz),e=max
  vec4 n1=tnm(p*0.9),n2=tnm(rot2(p,0.9)*0.23);float gr=(n1.x-0.5)*(1.0-smoothstep(90.0,320.0,d))+(n2.y-0.5)*(1.0-smoothstep(250.0,1200.0,d));
  // 谷の開花：輪が地平線へ走る。輪の先はひときわ明るい
  float r=length(p),w=smoothstep(0.0,60.0+r*0.10,misc.z-r+40.0*(n2.x-0.5)),rim=w*(1.0-w)*4.0;float cov=B.a*mix(0.46,1.0,w);cov=sat(cov+(gr*0.9)*cov*(1.0-cov)*2.6);vec3 fl=mix(mix(B.rgb,vec3(dot(B.rgb,vec3(0.3,0.5,0.2)))*vec3(0.98,1.02,0.86),0.30),B.rgb*1.06,w);
+ float k7=1.0-smoothstep(150.0,320.0,d);if(k7>0.0&&cov>0.02){float m7=0.0,px7=d*misc.x*1.6;for(int k=0;k<2;k++){float s9=k==0?1.25:0.80;vec2 q=rot2(p,0.6+1.3*float(k))/s9,ic=floor(q);vec4 h=hash4((uint(int(ic.x)+40000)*73856093u)^(uint(int(ic.y)+40000)*19349663u)^uint(k*131+7));if(h.w>cov*1.15)continue;float r=0.24+0.16*h.z,aa=clamp(px7/s9,0.06,0.9);m7=max(m7,smoothstep(r+aa*0.6,r-aa*0.6,length((q-ic-0.32-0.36*h.xy)*vec2(1.0,1.0+0.4*h.x)))*min(1.0,r*1.8/aa));}cov=mix(cov,sat(cov*0.42+m7*0.75),k7);}
  vec3 c=mix(A.rgb*(1.0+0.55*gr),fl*(1.0+0.30*gr),cov);c*=1.0+0.35*rim*step(1.0,misc.z);float ml=smoothstep(120.0,330.0,vP.y);
  if(vP.y>100.0){vec2 pw=p+(tnm(p/230.0).xy-0.5)*130.0;float h0=rdg(pw),gx=rdg(pw+vec2(34.0,0.0))-h0,gz=rdg(pw+vec2(0.0,34.0))-h0;n=normalize(n+vec3(-gx,0.0,-gz)*1.7*ml);}
  c*=1.0+0.14*gust(p)*wind.w*(1.0-smoothstep(300.0,900.0,d));

@@ -27,7 +27,7 @@ const VM = COMMON + BONES + `layout(location=0) in vec3 aP;layout(location=1) in
 void main(){vec3 l=uC.xyz+aP*uC.w;vL=l;vec4 q,e;bone(aB,aW,q,e);l=lid(l,aE.w,uK);vP=qr(q,l)+qt(q,e);vN=qr(q,octDec(aN));vA=aA;vB=aE;if(uPass>0.5){gl_Position=uVP*vec4(vP-normalize(vN)*0.0015,1.0);return;}gl_Position=VP*vec4(vP,1.0);}`;
 const SHF = 'out vec4 o;void main(){o=vec4(1.0);}';
 const FSK = LIT + `centroid in vec3 vP;centroid in vec3 vN;centroid in vec4 vA;centroid in vec4 vB;in vec3 vL;out vec4 o;
-void main(){vec3 V=normalize(eye.xyz-vP),n=normalize(vN),L=SUN,lp=vL;float ao=vB.z,lip=smoothstep(0.25,0.75,vA.x),px=distance(vP,eye.xyz)*misc.x,fine=1.0-smoothstep(0.0003,0.0012,px);
+void main(){vec3 V=normalize(eye.xyz-vP),n=normalize(vN),L=SUN,lp=vL;float ao=mix(max(vB.z,0.58),vB.z,smoothstep(1.40,1.46,vL.y)),lip=smoothstep(0.25,0.75,vA.x),px=distance(vP,eye.xyz)*misc.x,fine=1.0-smoothstep(0.0003,0.0012,px);
  vec4 n1=tn(lp.xy*55.0+lp.z*31.0),n2=tn(lp.xy*420.0+lp.z*170.0);n2=mix(vec4(0.5),n2,fine);vec3 c=mix(SKN[0],SKN[1],smoothstep(0.35,0.65,n1.x));c=mix(c,SKN[2],0.22*smoothstep(0.52,0.80,n2.x));c=mix(c,SKN[4],0.22*vB.x);c=mix(c,SKN[5],0.62*vA.y);c=mix(c,SKN[6],0.50*vA.z);c=mix(c,SKN[10],smoothstep(0.25,0.8,vB.y));c=mix(c,SKN[7],0.85*vA.w);
  float ln=mix(0.5,tn(vec2(lp.x*1500.0,lp.y*160.0)).x,fine);c=mix(c,mix(SKN[8],SKN[9],0.32+0.45*smoothstep(0.15,0.85,ln)),lip);
  n=normalize(n+(n2.yzw-0.5)*0.05*(1.0-lip)+vec3(ln-0.5,0.0,0.0)*0.10*lip);
@@ -128,7 +128,7 @@ export class Princess {
     this.eva = gl.createVertexArray();
   }
   update(dt, wind) {
-    const r = this.rig, B = r.B, vx = Math.sin(r.yaw) * r.v, vz = Math.cos(r.yaw) * r.v, air = [wind[0] - vx, wind[1] - vz]; this.skirt.step(dt, [air[0] * 0.55, air[1] * 0.55]); this.hair.step(dt, air); gl.bindTexture(gl.TEXTURE_2D, this.skT.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NU, NV + 2, gl.RGBA, gl.FLOAT, this.skirt.data); gl.bindTexture(gl.TEXTURE_2D, this.hdT.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RGBA, gl.FLOAT, this.hair.data);
+    const r = this.rig, B = r.B, vx = Math.sin(r.yaw) * r.v, vz = Math.cos(r.yaw) * r.v, air = [wind[0] - vx, wind[1] - vz]; if (this.bp) { const c = V.add(this.bp, Q.rot(this.bq, [0, -0.295, 0])), pv = r.T[B.pelvis]; c[0] += vx * dt; c[2] += vz * dt; const ux = pv[0] - c[0], uz = pv[2] - c[2], l = Math.hypot(ux, uz) || 1; this.skirt.basket = { c, r: 0.178, h: 0.115, u: [ux / l, uz / l] }; } this.skirt.step(dt, [air[0] * 0.55, air[1] * 0.55]); this.hair.step(dt, air); gl.bindTexture(gl.TEXTURE_2D, this.skT.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NU, NV + 2, gl.RGBA, gl.FLOAT, this.skirt.data); gl.bindTexture(gl.TEXTURE_2D, this.hdT.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RGBA, gl.FLOAT, this.hair.data);
     // まばたき
     this.nextBlink -= dt; if (this.nextBlink < 0) { this.bt = 0; this.nextBlink = 2.2 + Math.random() * 3.6; } if (this.bt !== undefined) { this.bt += dt / 0.17; this.blink = this.bt >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, this.bt)) ** 0.7; if (this.bt >= 1) this.bt = undefined; } const k = 1 - Math.exp(-dt * 14); for (let i = 0; i < 2; i++) this.gaze[i] += (this.gazeT[i] - this.gaze[i]) * k;
     // 籠：左の前腕に掛かり、振り子のように少し遅れて揺れる

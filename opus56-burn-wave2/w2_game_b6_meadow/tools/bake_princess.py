@@ -111,6 +111,12 @@ def resamp(S, m):
     for i, q in enumerate(S): d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; u = np.linspace(0, 1, m) ** 1.15 * d[-1]; o[i] = np.stack([np.interp(u, d, q[:, k]) for k in range(3)], 1)
     return o
 A_ = resamp(H, m2); sm = resamp(rel(A_, a), m2)
+# 生え際から後ろへ流れる毛が頭の丸みの内側へもぐらないよう、皮膚の表面から少し浮かせる（耳のまわりは除く）
+hk = (npz["skin_p"][:, 1] > 1.46) & ~((np.abs(npz["skin_p"][:, 0]) > .064) & (npz["skin_p"][:, 1] < 1.556) & (npz["skin_p"][:, 2] < .040)); hp, hn = npz["skin_p"][hk], npz["skin_n"][hk]; ht = cKDTree(hp); sk_ = np.linspace(0, 1, m2)[None]; up_ = np.random.default_rng(3).random(len(sm))[:, None]
+for it in range(5):
+    d_, i_ = ht.query(sm.reshape(-1, 3), k=4); w_ = 1 / (d_ + 1e-4); w_ /= w_.sum(1, keepdims=True); n_ = unit((hn[i_] * w_[..., None]).sum(1)); sd = ((sm.reshape(-1, 3) - (hp[i_] * w_[..., None]).sum(1)) * n_).sum(1).reshape(sm.shape[:2])
+    lf = .0010 + (.0065 + .0060 * up_) * ss(0, .22, sk_); on = ss(1.468, 1.492, sm[..., 1]) * ss(.13, .04, d_[:, 0].reshape(sm.shape[:2])); on[:, 0] = 0; ps = np.maximum(lf - sd, 0) * on; sm = sm + n_.reshape(sm.shape) * ps[..., None]
+    if it < 4: sm[:, 2:-1] = .6 * sm[:, 2:-1] + .2 * (sm[:, 1:-2] + sm[:, 3:])
 npz["hairA"], npz["hairB"], npz["hair_a"] = A_.astype(np.float32), sm.astype(np.float32), a.astype(np.float32); print("髪B 範囲", sm.min((0, 1)), sm.max((0, 1)))
 # ---------------- 腰の輪（スカートの付け根。基本姿勢）
 Q = npz["bodice_p"]; k = np.abs(Q[:, 1] - 1.075) < .014; q = Q[k]; c = q.mean(0); an = np.arctan2(q[:, 0] - c[0], q[:, 2] - c[2]); r = np.hypot(q[:, 0] - c[0], q[:, 2] - c[2]); t = np.arange(64) / 64 * 2 * np.pi; R = np.array([np.max(r[np.abs(np.angle(np.exp(1j * (an - x)))) < .14]) for x in t])
