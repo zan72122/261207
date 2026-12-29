@@ -10,12 +10,12 @@
 <script>
 // 造形ずみの形を先に取りに行く（間に合わない・開けないときは、ゲームがその場で造形する）
 window.__shapes = Promise.race([new Promise(r => setTimeout(r, 9000, null)), (async () => {
-  try { const r = await fetch('assets/shapes.bin?v=8e39004d'); if (!r.ok) return null; const b = await r.arrayBuffer(), u = new Uint8Array(b); if (u[0] !== 31 || u[1] !== 139) return b;
+  try { const r = await fetch('assets/shapes.bin?v=8d81fb18'); if (!r.ok) return null; const b = await r.arrayBuffer(), u = new Uint8Array(b); if (u[0] !== 31 || u[1] !== 139) return b;
     return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (e) { return null; }
 })()]);
 </script>
 <script defer src="js/three.min.js?v=5f7e6c91"></script>
-<script defer src="js/game.js?v=73b2a513"></script>
+<script defer src="js/game.js?v=a4619a81"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:#a9b4e6;overscroll-behavior:none}
