@@ -4,6 +4,7 @@
 import sys, os, json, zlib, math, numpy as np; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import mo
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
+from scipy.sparse import coo_matrix
 from skimage.measure import marching_cubes
 D, OUT = sys.argv[1], sys.argv[2]; L = lambda n: np.load(f'{D}/{n}.npy'); J = json.load(open(f'{D}/manifest.json')); JJ = {k: np.array(v) for k, v in J['J'].items()}
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -60,8 +61,12 @@ for s in 'LR':
     a, e, w0 = Jz[f'upperarm01.{s}'], Jz[f'lowerarm01.{s}'], Jz[f'wrist.{s}']; d1, t1 = seg(G, a, e); d2, _ = seg(G, e, w0); m1 = d1 < am; am = np.where(m1, d1, am); tt = np.where(m1, t1, tt); d3, _ = seg(G, w0, w0 + (w0 - e)); far = np.abs(G[..., 0]) > .135; E = np.where((np.minimum(d2, d3) < np.minimum(d1, .11) * .80) & far, 1., E)
 neck = Jz['neck01']; rn = np.hypot(G[..., 0] - neck[0], (G[..., 1] - neck[1] + .004) * .95); z = G[..., 2]; WZ = .985; onarm = (am < .075) & (np.abs(G[..., 0]) > .118) & (tt > .02); cut = np.where(onarm, (tt - .44) * .28, -.12)
 top = z.max(); bod = np.maximum.reduce([E - .0095, cut, WZ - .022 - z, np.where(z > 1.17, .074 - rn, -.12), z - 1.315]); yoke = np.maximum.reduce([E - .0160, np.abs(rn - .110) - .046, 1.15 - z, z - 1.305, np.where(onarm, (tt - .25) * .28, -.12)])
+def even(W, F, n=9):  # 腕と胴の境の重みを網に沿ってならし、腕を上げた時の伸びを広く分け合う
+    a, b = np.r_[F[:, 0], F[:, 1], F[:, 2]], np.r_[F[:, 1], F[:, 2], F[:, 0]]; A = coo_matrix((np.ones(len(a) * 2), (np.r_[a, b], np.r_[b, a])), shape=(len(W),) * 2).tocsr(); A.data[:] = 1; d = np.maximum(np.asarray(A.sum(1)).ravel(), 1)[:, None]
+    for _ in range(n): W = .4 * W + .6 * (A @ W) / d
+    return W / W.sum(1, keepdims=True)
 def dress(k, f, target, mat, lo=lo, h=h, W=None, err=.004):
-    V, Fc = iso(f, lo, h); Fs, e = simp(V, Fc, target, err, normals(V, Fc) * .5, [.4] * 3); Fs, V = compact(Fs, V); P = Yi(V); N = normals(P, Fs); W = weights(P, 6) if W is None else W(P); put(k, P, N, Fs, np.zeros((len(P), 3)) + mat / 16, np.c_[np.ones(len(P)), np.zeros((len(P), 3))], W); return P, N, Fs
+    V, Fc = iso(f, lo, h); Fs, e = simp(V, Fc, target, err, normals(V, Fc) * .5, [.4] * 3); Fs, V = compact(Fs, V); P = Yi(V); N = normals(P, Fs); W = even(weights(P, 6), Fs) if W is None else W(P); put(k, P, N, Fs, np.zeros((len(P), 3)) + mat / 16, np.c_[np.ones(len(P)), np.zeros((len(P), 3))], W); return P, N, Fs
 dress('bodice', bod, 5200, 1); YP = dress('yoke', yoke, 5200, 2, err=.002)[0]
 # ---------------- 腰の輪（スカートの付け根）と、上腕の袖口の輪
 def ring(zt, pts, n=64): c = pts.mean(0); a = np.arctan2(pts[:, 0] - c[0], pts[:, 2] - c[2]); r = np.hypot(pts[:, 0] - c[0], pts[:, 2] - c[2]); t = np.arange(n) / n * 2 * np.pi; R_ = np.array([np.max(r[np.abs(np.angle(np.exp(1j * (a - x)))) < .16]) for x in t]); [R_.__setitem__(slice(None), (np.roll(R_, 1) + 2 * R_ + np.roll(R_, -1)) / 4) for _ in range(6)]; return c, R_

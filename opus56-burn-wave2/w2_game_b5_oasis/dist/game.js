@@ -1,6 +1,6 @@
 (() => {
   // <define:SIZES>
-  var define_SIZES_default = { dune: 1634646, far: 5205264, fine: 15890140, fox: 90412, ground: 3029467, near: 21519858, objs: 662660, princess: 1028747, tex: 1958446 };
+  var define_SIZES_default = { dune: 1634646, far: 5205264, fine: 15890140, fox: 90412, ground: 3029467, near: 21519858, objs: 662660, princess: 1031007, tex: 1958446 };
 
   // src/gl.js
   var gl = null;
