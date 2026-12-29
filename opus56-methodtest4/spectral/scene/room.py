@@ -2,7 +2,8 @@
 import numpy as np
 from geolib import *
 import gems
-SUN_EL=50.0; Z0=-0.264; PR=np.array([-0.75,0.905,Z0])     # プリズム中心
+SUN_EL=50.0; Z0=-0.193; PR=np.array([-0.75,0.905,-0.2460])     # プリズム中心
+ZB=-0.3305                                # 奥の細い光(姫の手が受ける)の中心。手前の光は Z0 を通って壁へ抜ける
 SUND=np.array([np.cos(np.radians(SUN_EL)),-np.sin(np.radians(SUN_EL)),0.0])
 rs=np.random.default_rng(5)
 from ornament import ss,noise
@@ -90,7 +91,7 @@ def film_loop(s,I,c=(-0.165,0.945,0.02),R=0.056,cam=(0.12,1.42,3.45),win=(-1.95,
     s.mesh('loopring',join([Mesh(b.P,b.F,b.N) for b in B]),'brass')
 def prism_rig(s):
     """SF11 正三角プリズムを真鍮の軛で支える。頂点は下向き(基底が上)で屈折光は上へ跳ねる"""
-    side=0.060;L=0.150;ang=-16.0;r=side/np.sqrt(3);a=np.radians([270,30,150]);ch=0.0011   # 稜線の面取り
+    side=0.060;L=0.220;ang=-16.0;r=side/np.sqrt(3);a=np.radians([270,30,150]);ch=0.0011   # 稜線の面取り
     Q=[]
     for t in a:
         for d in (-1,1): u=np.array([np.cos(t),np.sin(t)]);v=np.array([-u[1],u[0]]);Q.append(u*(r-ch)+v*d*ch*0.75)
@@ -116,23 +117,30 @@ def gem_tray(s,c):
         for n,p,r,k,rt,_ in G: e=np.hypot(X-p[0],Z-p[1]);h=h-0.0045*np.exp(-(e/r)**2)+0.0008*np.exp(-((e-r*1.7)/(r*0.7))**2)
         for p,r in ME: e=np.hypot(X-p[0],Z-p[1]);h=h-0.0010*np.exp(-(e/(r*1.2))**2)
         return h
-    m=grid(420,300,lambda U,V:np.stack([(U*2-1)*w*0.95,H((U*2-1)*w*0.95,(V*2-1)*d*0.95),(V*2-1)*d*0.95],-1))
-    if m.N[:,1].mean()<0: m.F=m.F[:,::-1];m.N=-m.N
-    c=np.array(c,float);s.mesh('cushion',m.xf(t=c+[0,0.010,0]),'velvet');P=[]
-    for t in np.linspace(0,2*np.pi,161): x=np.cos(t);z=np.sin(t);k=(np.abs(x)**8+np.abs(z)**8)**(-1/8);P.append([x*k*w,0.016,z*k*d])
-    s.mesh('tray_rim',tube(P,0.0055,14,cap=False).xf(t=c),'goldp');s.mesh('tray_base',rounded_box(c+[0,0.006,0],[w,0.006,d],0.004),'goldp')
-    br=gems.brilliant(ng=32);lo=-br.P[:,1].min();M=[]
-    for k,(p,r) in enumerate(ME):
-        tl=rotm([1,0,0],q.uniform(-38,38))@rotm([0,0,1],q.uniform(-38,38))@rotm([0,1,0],q.uniform(0,90))
-        if k==8: tl=rotm([1,0,0],-14)@rotm([0,0,1],19)      # 窓の鏡面反射がカメラへ直に入る石だけ向きを変える
-        M.append(br.flat().xf(M=tl,scale=[r]*3,t=c+[p[0],0.010+H(p[0],p[1])+lo*r*0.72,p[1]]))
-    s.mat('melee',type='diel',n='diamond',clear=1);s.mesh('melee',join([Mesh(a.P,a.F) for a in M]),'melee',flat=True);s.mat('pearlp',type='princ',lch=(0.82,0.022,72),rough=0.075,f0=0.17,sheen=0.12,sheenlch=(0.9,0.04,330));s.mesh('pearls',join([sphere(c+[p[0],0.010+H(p[0],p[1])+pr*0.80,p[1]],pr,22,14) for p in PL]),'pearlp')
+    c=np.array(c,float);GX,GZ=1501,1101;xs=np.linspace(-1,1,GX)*w*0.95;zs=np.linspace(-1,1,GZ)*d*0.95;HF=H(*np.meshgrid(xs,zs));GAP=0.00018
+    def rest(v,p,sink):
+        """石を布に置く: 石の下面と布の間隔の最小値が -sink になる高さまで下ろし、触れる所の布を石の形に隙間 GAP を残してくぼませる。返り値は石の中心の高さ"""
+        t=v[:,[0,1,2]];n=nrm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]));q=(n*t[:,0]).sum(1);n,q=(n*np.where(q<0,-1,1)[:,None],np.abs(q));k=n[:,1]<-1e-3;n,q=n[k],q[k];R=np.abs(t).max()+0.0006
+        i0,i1=np.searchsorted(xs,[p[0]-R,p[0]+R]);j0,j1=np.searchsorted(zs,[p[1]-R,p[1]+R]);X,Z=np.meshgrid(xs[i0:i1]-p[0],zs[j0:j1]-p[1]);n,j=np.unique(np.round(np.column_stack([n,q]),6),axis=0),0;q=n[:,3];n=n[:,:3]
+        low=np.max([((qq)-nn[0]*X-nn[2]*Z)/nn[1] for nn,qq in zip(n,q)],0);lowg=np.max([((qq+GAP)-nn[0]*X-nn[2]*Z)/nn[1] for nn,qq in zip(n,q)],0);S=HF[j0:j1,i0:i1]
+        ins=low<0.0;y=(S-low)[ins].max()-sink;HF[j0:j1,i0:i1]=np.minimum(S,y+lowg);return y
+    br=gems.brilliant(ng=32).flat();bt=br.P[br.F];M=[]
     info={}
-    for n,p,r,k,rt,_ in G:
-        g={'br':lambda:gems.brilliant(),'ov':lambda:gems.brilliant(sx=1.0,sy=0.78,table=0.56),'cu':lambda:gems.brilliant(table=0.58,sx=1.0,sy=0.92,ng=16),'st':lambda:gems.step()}[k]();lo=g.P[:,1].min()*r
+    for n,p,r,k,rt,_ in G:      # 大粒: 尖った底が布に沈み、布がそれに沿ってくぼむ
+        g={'br':lambda:gems.brilliant(),'ov':lambda:gems.brilliant(sx=1.0,sy=0.78,table=0.56),'cu':lambda:gems.brilliant(table=0.58,sx=1.0,sy=0.92,ng=16),'st':lambda:gems.step()}[k]()
         tx,tz=rs.uniform(8,16),rs.uniform(-9,9)
         if n=='diamond': tx,tz,rt=10.0,-8.0,30.0      # 主反射が姫に当たらない向き
-        tilt=rotm([1,0,0],tx)@rotm([0,0,1],tz)@rotm([0,1,0],rt);y=c[1]+0.010+0.0205-0.0045-lo*0.80;q_=np.array([c[0]+p[0],y,c[2]+p[1]]);s.mesh('gem_'+n,g.xf(M=tilt,scale=[r]*3,t=q_),n,flat=True);info[n]=(q_,r)
+        tilt=rotm([1,0,0],tx)@rotm([0,0,1],tz)@rotm([0,1,0],rt);v=(g.P[g.F]*r)@tilt.T;y=rest(v,p,0.0052*r/0.0125);q_=c+[p[0],0.010+y,p[1]];s.mesh('gem_'+n,g.xf(M=tilt,scale=[r]*3,t=q_),n,flat=True);info[n]=(q_,r)
+    for k,(p,r) in enumerate(ME):      # 小粒: 半分強は底を毛足に沈めて上を向き、残りは底の斜面とガードルで布に寝る(軸の傾き約41度)
+        if q.random()<0.58: tl=rotm([1,0,0],q.uniform(-9,9))@rotm([0,0,1],q.uniform(-9,9))@rotm([0,1,0],q.uniform(0,90));sk=0.42*r
+        else: a=q.uniform(-1.25,1.25);tl=rotm([np.cos(a),0,np.sin(a)],q.uniform(37,41))@rotm([0,1,0],q.uniform(0,90));sk=0.07*r
+        y=rest((bt*r)@tl.T,p,sk);M.append(br.xf(M=tl,scale=[r]*3,t=c+[p[0],0.010+y,p[1]]))
+    m=grid(GX-1,GZ-1,lambda U,V:np.stack([(U*2-1)*w*0.95,HF[np.rint(V*(GZ-1)).astype(int),np.rint(U*(GX-1)).astype(int)],(V*2-1)*d*0.95],-1))
+    if m.N[:,1].mean()<0: m.F=m.F[:,::-1];m.N=-m.N
+    s.mesh('cushion',m.xf(t=c+[0,0.010,0]),'velvet');P=[]
+    for t in np.linspace(0,2*np.pi,161): x=np.cos(t);z=np.sin(t);k=(np.abs(x)**8+np.abs(z)**8)**(-1/8);P.append([x*k*w,0.016,z*k*d])
+    s.mesh('tray_rim',tube(P,0.0055,14,cap=False).xf(t=c),'goldp');s.mesh('tray_base',rounded_box(c+[0,0.006,0],[w,0.006,d],0.004),'goldp')
+    s.mat('melee',type='diel',n='diamond');s.mesh('melee',join([Mesh(a.P,a.F) for a in M]),'melee',flat=True);s.mat('pearlp',type='princ',lch=(0.82,0.022,72),rough=0.075,f0=0.17,sheen=0.12,sheenlch=(0.9,0.04,330));s.mesh('pearls',join([sphere(c+[p[0],0.010+H(p[0],p[1])+pr*0.80,p[1]],pr,22,14) for p in PL]),'pearlp')
     return info
 def build(s):
     materials(s);I={}
@@ -189,11 +197,11 @@ def build(s):
     fm+= [rounded_box([0,hh+0.055,0.02],[0.56,0.050,0.034],0.010),rounded_box([0,hh+0.115,0.03],[0.60,0.018,0.050],0.008),rounded_box([0,-hh-0.055,0.03],[0.57,0.028,0.055],0.010)]
     j=join([Mesh(q.P,q.F,q.N) for q in fm+sl]);j.UV=np.stack([j.P[:,0]*1.2,j.P[:,1]*0.9],1);s.mesh('shutter',loc(j),'panel');g=Mesh([[-0.45,-hh+.05,0.003],[0.45,-hh+.05,0.003],[0.45,hh-.05,0.003],[-0.45,hh-.05,0.003]],[[0,1,2],[0,2,3]]);drape(s,'shut',lambda m:loc(Mesh(m.P,m.F[:,::-1] if np.linalg.det(Wm)<0 else m.F,m.N,m.UV)),0.50,hh+0.20,yc,tie=-0.72,sides=(-1,1),w0=0.27);s.mat('leak',type='emit',emit='sun',lum=1.6);s.mesh('shut_glow',loc(g).flat(),'leak',flat=True)
     # 太陽の開口: 絵として板の表面(室内側)に置く
-    def ap(name,target,hw,hz,E,frac):
-        x=apx(target[2])+0.060;t=(target[0]-x)/SUND[0];c=np.array(target)-SUND*t;v=np.cross(SUND,[0,0,1.]);s.raw(f"aperture {name} c={','.join('%.6f'%q for q in c)} u={','.join('%.6f'%q for q in v*hw)} v=0,0,{hz} E={E} spd=sun frac={frac} glint=0.02");I[name]=c
+    def ap(name,target,hw,hz,E,frac,haze=1):
+        x=apx(target[2])+0.060;t=(target[0]-x)/SUND[0];c=np.array(target)-SUND*t;v=np.cross(SUND,[0,0,1.]);s.raw(f"aperture {name} c={','.join('%.6f'%q for q in c)} u={','.join('%.6f'%q for q in v*hw)} v=0,0,{hz} E={E} spd=sun frac={frac} glint=0.02 haze={haze}");I[name]=c
         q=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]);P=np.array([c+v*hw*a_+np.array([0,0,1])*hz*b_-SUND*0.004 for a_,b_ in q]);s.mesh('hole_'+name,Mesh(P,[[0,1,2],[0,2,3]]).flat(),'hole',flat=True);fr=np.vstack([P*1.0,P[:1]]);s.mesh('holef_'+name,tube(np.array([c+(p-c)*1.12 for p in fr])-SUND*0.004,0.006,8,cap=False),'brass')
     s.mat('hole',type='emit',emit='sun',lum=60)
-    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,520,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,190,2)
+    cp=np.array([PR[0]-0.0195*np.cos(np.radians(-16)),PR[1]+0.004,0]);ap('sunA',cp+[0,0,Z0],0.0080,0.045,300,3);ap('sunH',cp+[0,0,ZB],0.0080,0.0115,300,1);d=I['gems']['diamond'][0];ap('sunB',d+[0,0,0.0068],0.0125,0.0078,190,2,haze=0.5)
     s.raw(f"sundir sun d={','.join('%.6f'%q for q in SUND)}")
     # シャボン玉
     for k,(c,r) in enumerate([((-0.12,1.86,-0.10),0.062),((0.20,2.12,-0.55),0.045),((1.28,1.86,-0.30),0.070),((1.02,1.30,0.42),0.048),((-0.42,1.45,0.30),0.030),((-1.15,1.75,-0.75),0.055)]): bubble(s,f'bub{k}',c,r,30+k,t0=[220,300,180,260,340,240][k],t1=[640,780,560,700,860,620][k])
@@ -222,7 +230,7 @@ def build(s):
         e=np.array([q(-hw-d,-hv-d,z),q(hw+d,-hv-d,z),q(hw+d,hv+d,z),q(-hw-d,hv+d,z),q(-hw-d,-hv-d,z)]);fr+=[tube([e[i],e[i+1]],rr,12) for i in range(4)]
     s.mesh('silk_f',join(fr),'goldp');I['silk']=c
     for i,n in enumerate(['prism','diamond','sapphire','ruby','emerald','amethyst','aqua','topaz']):
-        if n=='prism': c,r=PR,0.075
+        if n=='prism': c,r=PR,0.118
         else: c,r=I['gems'][n]; r=r*1.05
         s.raw(f"caster {1+i} s={c[0]:.5f},{c[1]:.5f},{c[2]:.5f},{r:.5f}")
     return I

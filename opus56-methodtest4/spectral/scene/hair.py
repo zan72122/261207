@@ -10,7 +10,7 @@ def sample_scalp(P,F,R,n,rng):
     m=scalp_mask(R);k=(m[F].max(1)>-0.004)&(R[F][:,:,1].min(1)>1.49)&(np.abs(R[F][:,:,0]).max(1)<0.092);T=F[k];a=np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1);c=np.cumsum(a);i=np.searchsorted(c,rng.uniform(0,c[-1],n*4));u=np.sqrt(rng.random(len(i)));v=rng.random(len(i));w=np.stack([1-u,u*(1-v),u*v],1);t=T[i];r=(R[t]*w[...,None]).sum(1);p=(P[t]*w[...,None]).sum(1);mm=scalp_mask(r)
     ear=(np.abs(r[:,0])>0.066)&(r[:,1]<1.598)&(r[:,2]<0.035)&(r[:,2]>-0.010)   # 耳介は除外
     ok=(mm>rng.exponential(0.0026,len(mm))-0.0012)&~ear;p,r,mm=p[ok],r[ok],mm[ok];xp=0.012+0.003*np.sin(r[:,2]*70);dens=np.where((r[:,1]>1.60),1+2.6*np.exp(-((r[:,0]-xp)/0.0055)**2),1.0);sel=rng.random(len(p))<dens/3.6*1.6;return p[sel][:n],r[sel][:n],mm[sel][:n]
-def groom(info,coll,n=45000,seed=11,steps=78,h=0.0085,nclump=620,nlock=64):
+def groom(info,coll,n=45000,seed=11,steps=78,h=0.0085,nclump=1500,nlock=96):
     rng=np.random.default_rng(seed);P,F,R=info['skinP'],info['skinF'],info['skinR'];Hm=info['b'].M['head'];Rh=Hm[:3,:3];fn=Mesh(P,F).smooth().N
     p0,r0,mm=sample_scalp(P,F,R,n,rng);n=len(p0);print('髪の本数',n)
     earv=(np.abs(R[:,0])>0.0645)&(R[:,1]>1.485)&(R[:,1]<1.598)&(R[:,2]<0.040)&(R[:,2]>-0.030)     # 耳介は衝突から外し、髪で覆う
@@ -47,11 +47,14 @@ def groom(info,coll,n=45000,seed=11,steps=78,h=0.0085,nclump=620,nlock=64):
         ci=rng.choice(n,m,replace=False);key=lambda q,s_,f:np.column_stack([q,s_*0.03,f*0.05]);return ci,cKDTree(key(r0[ci],side[ci],fwd[ci]|0)).query(key(r0+rng.normal(0,jit,(n,3)),side,fwd|0))[1]
     ci,cid=assign(nclump,0.0012);li,lid=assign(nlock,0.004);lid=lid[ci][cid];fly=rng.random(n)<0.03
     # 太い房(波の位相を共有) → 細い房 の二段で束ねる
-    G=S[:,ci][:,cid];GL=S[:,li][:,lid];cs=(ss(0.02,0.22,sk)[:,None]*(0.62+0.22*rng.random(n))[None])*np.where(fly,0.2,1);fr_=np.arange(steps+1)/steps;tip=ss(0.72,1.0,fr_)[:,None];cs=cs+(np.where(fly,0.35,0.93)[None]-cs)*tip*np.where(cs>0,1,0);cl=(ss(0.16,0.50,sk)*0.42+0.42*ss(0.80,1.0,fr_))[:,None]*np.where(fly,0.3,1)
+    G=S[:,ci][:,cid];GL=S[:,li][:,lid];cs=(ss(0.02,0.22,sk)[:,None]*(0.62+0.22*rng.random(n))[None])*np.where(fly,0.2,1);fr_=np.arange(steps+1)/steps;tip=ss(0.72,1.0,fr_)[:,None];cs=cs+(np.where(fly,0.35,0.93)[None]-cs)*tip*np.where(cs>0,1,0);cl=(ss(0.16,0.46,sk)*0.58+0.30*ss(0.78,1.0,fr_))[:,None]*np.where(fly,0.3,1)
     T=nrm(np.gradient(GL,axis=0));base=G+(GL-G)*cl[...,None];S=S+(base-S)*cs[...,None]
-    e1=nrm(np.cross(T,np.array([0.05,0.02,1.0])));e2=np.cross(T,e1);lam=rng.uniform(0.125,0.165,nlock)[lid];pz=rng.uniform(0,2*np.pi,nlock)[lid]+rng.normal(0,0.30,nclump)[cid]+rng.normal(0,0.10,n);am=rng.uniform(0.85,1.25,nlock)[lid]
-    A=(0.0018*ss(0.03,0.12,sk)+0.0235*ss(0.12,0.36,sk))[:,None]*am[None];phz=2*np.pi*sk[:,None]/lam[None]*(1+0.45*ss(0.38,0.66,sk))[:,None]+pz[None];S=S+(e1*np.cos(phz)[...,None]+e2*(np.sin(phz)*0.85)[...,None])*A[...,None]
+    # 波: 振れ幅を波長に対して小さく取り(毛の向きと房の向きのずれは最大25度ほど)、隣り合う房の位相をなめらかにつなげて、面として波打たせる
+    e1=nrm(np.cross(T,np.array([0.05,0.02,1.0])));e2=np.cross(T,e1);lam=rng.uniform(0.160,0.200,nlock)[lid];pl=(2.2*np.sin(r0[li,2]*38+1.0)+1.5*side[li]+rng.normal(0,0.42,nlock))[lid];pz=pl+rng.normal(0,0.16,nclump)[cid]+rng.normal(0,0.05,n);am=rng.uniform(0.75,1.25,nlock)[lid]
+    A=(0.0012*ss(0.03,0.12,sk)+0.0132*ss(0.13,0.42,sk)*(1-0.25*ss(0.80,1.0,fr_)))[:,None]*am[None];phz=2*np.pi*sk[:,None]/lam[None]*(1+0.30*ss(0.38,0.66,sk))[:,None]+pz[None];S=S+(e1*np.cos(phz)[...,None]+e2*(np.sin(phz)*0.45)[...,None])*A[...,None]
     fr=np.cumsum(rng.normal(0,1,(steps+1,n,3)),0);fr-=np.linspace(0,1,steps+1)[:,None,None]*fr[-1];S=S+fr*(0.00012+0.0005*fly[None,:,None])*ss(0.02,0.2,sk)[:,None,None]
     for k in range(3,steps+1):
         dist,i=tree.query(S[k],k=1,workers=4);sd=((S[k]-CP[i])*CN[i]).sum(1);S[k]+=CN[i]*np.where((dist<0.04)&(sd<0.0022),0.0022-sd,0)[:,None]
-    S[0]=p0-n0*0.001;info['hair_fwd']=fwd;return S.transpose(1,0,2)
+    S[0]=p0-n0*0.001
+    # 後ろへ流す側から肩の前へこぼれた毛は抜く(後れ毛は顔まわりだけ)
+    bad=(~fwd)&(~tend)&((S[...,0]<-0.045)&(S[...,1]<earY-0.085)&(S[...,2]>-0.004)).any(0);print('前へこぼれた毛',int(bad.sum()));keep=~bad;info['hair_fwd']=fwd[keep];return S.transpose(1,0,2)[keep]

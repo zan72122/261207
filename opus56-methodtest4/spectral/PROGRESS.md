@@ -16,4 +16,6 @@ CORE_COMPLETE
 
 以後は監査と仕上げ。
 
+- 2026-12-29 21:19 JST 監査1は70点、S1が6件。全件を直し、監査2に出す g5 をレンダ中(詳細は AUDIT.md)
+
 STATUS: IN PROGRESS (仕上げ中)

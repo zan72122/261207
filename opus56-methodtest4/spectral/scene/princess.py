@@ -35,7 +35,14 @@ def skin_attr(b,smile=0):
     """頂点属性: x=メラニン体積率, y=血液体積率, z=予備"""
     n=len(b.V);m=masks(n);mel=np.full(n,0.0105);bl=np.full(n,0.0150)
     bl+=0.018*m['cheek']**1.3+0.010*m['nose']+0.012*m['ear']+0.006*m['chin']+0.005*m['lid']; 
-    lp=np.clip((m['lip']-0.25)/0.35,0,1);lp=lp*lp*(3-2*lp); bl=bl*(1-lp)+0.13*lp; mel=mel*(1-lp)+0.012*lp
+    lp=np.clip((m['lip']-0.25)/0.35,0,1);lp=lp*lp*(3-2*lp)
+    # 唇の輪郭(赤唇縁)を口角まで引く。体積モーフの重みだけだと口角の手前7mmで色が切れる
+    X=np.abs(b.V[:,0])*1e3;Y=b.V[:,1]*1e3-1500;Z=b.V[:,2]*1e3;st=lambda e,w:np.clip(e/w+0.5,0,1)
+    up=np.interp(X,[0,3,6.6,11,15,19,22.5,25.2],[9.9,10.6,11.4,11.0,10.2,8.0,5.6,4.0]);dn=np.interp(X,[0,6,12,16,20,23,25.2],[-12.8,-12.2,-10.0,-7.0,-2.6,1.2,3.4])
+    reg=(Z>120)&(X<27)&(np.abs(Y)<20);ins=st(up-Y,1.6)*st(Y-dn,1.6)*st(25.6-X,1.6)*reg;lp=np.maximum(lp,ins*(0.94-0.10*np.clip((X-16)/9,0,1)))
+    bl=bl*(1-lp)+0.13*lp; mel=mel*(1-lp)+0.012*lp
+    inn=reg*(X<24.5)*st(up-0.8-Y,1.6)*st(Y-dn-0.8,1.6)*np.clip((131.6-0.08*np.maximum(X-18,0)-Z)/2.0,0,1);cor=np.exp(-((X-24.8)**2+(Y-3.8)**2)/(2*1.1**2))*(Z>120);dk=np.maximum(inn,0.75*cor);bl=bl*(1-dk)+0.17*dk;mel=mel*(1-dk)+0.045*dk      # 口の中と口角の奥
+
     # 指先・関節は血色を少し上げる
     for k in range(1,6):
         for sd in 'LR':

@@ -37,21 +37,33 @@ def gamut(rgb):
     for _ in range(14):
         m=(lo+hi)/2;t=lab2lin(np.column_stack([q[:,0],q[:,1]*m,q[:,2]*m]));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
     q[:,1]*=lo;q[:,2]*=lo;lab[bad]=q;return np.clip(lab2lin(lab),0,1)
-def gamut2(rgb,Lm=0.66):
-    """純色用: 明度も一緒に下げて彩度を残す(無彩色軸上の L0 へ向けて縮める。L0 より暗い画素は明度を保つ)"""
-    lab=lin2lab(rgb);bad=((rgb<-1e-4)|(rgb>1.0001)).any(-1);q=lab[bad];lo=np.zeros(len(q));hi=np.ones(len(q));L0=np.minimum(q[:,0],Lm);f=lambda t:np.column_stack([L0+(q[:,0]-L0)*t,q[:,1]*t,q[:,2]*t])
-    for _ in range(14):
-        m=(lo+hi)/2;t=lab2lin(f(m));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
-    lab[bad]=f(lo);return np.clip(lab2lin(lab),0,1)
+def _cusp():
+    """sRGB で各色相がいちばん鮮やかになる明度(OKLCH)。立方体の6本の稜線をなぞって表にする"""
+    t=np.linspace(0,1,200)[:,None];K=np.array([[1,0,0],[1,1,0],[0,1,0],[0,1,1],[0,0,1],[1,0,1],[1,0,0]],float);q=lin2lab(np.concatenate([K[i]+(K[i+1]-K[i])*t for i in range(6)]));h=np.degrees(np.arctan2(q[:,2],q[:,1]))%360;i=np.argsort(h);return h[i],q[i,0]
+CUSP=_cusp()
+def gamut2(rgb,keep=0.12):
+    """純色用: sRGB の外へ出る色は、彩度を捨てて白っぽくする代わりに、その色相が最も鮮やかに出る明度へ寄せてから収める。
+    寄せる量は、はみ出しの度合いに応じて連続に変える(境目を作らない)"""
+    lab=lin2lab(rgb);L,C=lab[...,0],np.hypot(lab[...,1],lab[...,2]);h=np.degrees(np.arctan2(lab[...,2],lab[...,1]))%360;u=lab[...,1:]/np.maximum(C,1e-9)[...,None]
+    def cmax(L):
+        lo=np.zeros(L.shape);hi=np.full(L.shape,0.45)
+        for _ in range(14):
+            m=(lo+hi)/2;t=lab2lin(np.concatenate([L[...,None],u*m[...,None]],-1));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
+        return lo
+    L=np.clip(L,0,0.999);Lc=np.interp(h,*CUSP,period=360);x=np.clip((C/np.maximum(cmax(L),1e-4)-0.75)/0.75,0,1);x=x*x*(3-2*x);kp=keep+0.28*np.exp(-((h-266)/34)**2);L1=np.where(L>Lc,L-(L-Lc)*(1-kp)*x,L);C1=np.minimum(C,cmax(L1));return np.clip(lab2lin(np.concatenate([L1[...,None],u*C1[...,None]],-1)),0,1)
 def pure(x2020,r,share,k0=0.62,k1=0.98,sat=1.0):
     """分光色(sRGB の外側に近い純色)は、チャンネル別の階調曲線だと橙→鮭色のように転ぶ。
     そこだけ、輝度に対してだけ階調をかけて色度を保った版へ、純度と「日射の光子が占める割合」に応じて滑らかに寄せる"""
-    s=np.asarray(x2020,float)@M_20202X.T@M_X2S.T;mx=s.max(-1);pu=1-s.min(-1)/np.maximum(mx,1e-6);w=np.clip((pu-k0)/(k1-k0),0,1);w=w*w*(3-2*w)*np.clip(mx/0.02,0,1)*np.clip((share-0.06)/0.34,0,1)
-    o=lin2lab(s);Lr=lin2lab(r)[...,0];q=o*(Lr/np.maximum(o[...,0],1e-4))[...,None];q[...,0]=Lr*(1-0.07*np.clip((Lr-0.6)/0.2,0,1));v=gamut2(lab2lin(q));return r*(1-w[...,None])+v*w[...,None]
-def grade(r,Lmin=0.040,Lmax=0.985):
+    s=np.asarray(x2020,float)@M_20202X.T@M_X2S.T;mx=s.max(-1);pu=1-s.min(-1)/np.maximum(mx,1e-6);w=np.clip((pu-k0)/(k1-k0),0,1);sh=np.clip((share-0.05)/0.70,0,1);w=w*w*(3-2*w)*np.clip(mx/0.02,0,1)*sh*sh*(3-2*sh)
+    o=lin2lab(s);Lr=lin2lab(r)[...,0];q=o*(Lr/np.maximum(o[...,0],1e-4))[...,None];q[...,0]=Lr;k=w>0;v=np.array(r);v[k]=gamut2(lab2lin(q[k]));return r*(1-w[...,None])+v*w[...,None]
+def grade(r,Lmin=0.135,Lmax=0.985):
     """色の約束: 影の底は純黒にせず暗い青紫へ、明部の頂は純白にせずわずかな暖色へ寄せる(OKLCH で)"""
-    o=lin2lab(np.clip(r,0,1));L=o[...,0];t=np.clip(1-L/0.34,0,1);t=t*t*(3-2*t);h=np.radians(285);o[...,1]+=t*0.020*np.cos(h);o[...,2]+=t*0.020*np.sin(h);o[...,0]=Lmin+(Lmax-Lmin)*L
+    o=lin2lab(np.clip(r,0,1));L=o[...,0];t=np.clip(1-L/0.34,0,1);t=t*t*(3-2*t);h=np.radians(285);o[...,1]+=t*0.020*np.cos(h);o[...,2]+=t*0.020*np.sin(h);o[...,0]=(L**3+Lmin**3)**(1/3)*Lmax
     k=np.clip((L-0.93)/0.07,0,1);h=np.radians(80);o[...,1]+=k*0.008*np.cos(h);o[...,2]+=k*0.008*np.sin(h);return gamut(lab2lin(o))
+def hairmask(alb):
+    """髪の画素(ガイド用アルベドの比が髪専用の値)を見分ける。髪は除去を弱めて毛の細い明暗を残す"""
+    import cv2
+    q=np.maximum(alb,1e-4);e=np.abs(np.log(q[...,0]/q[...,1])-np.log(.62/.45))+np.abs(np.log(q[...,1]/q[...,2])-np.log(.45/.30));return cv2.GaussianBlur(np.clip(1-e/0.12,0,1).astype(np.float32),(0,0),0.8)
 def srgb(x): return np.where(x<=0.0031308,12.92*x,1.055*np.maximum(x,1e-9)**(1/2.4)-0.055)
 def cat(xyz,T):
     """Bradford 順応: 光源色温度 T(昼光軌跡近似) -> D65"""
@@ -68,10 +80,14 @@ def bloom(x,amt,H):
         o+=w*cv2.GaussianBlur(x,(0,0),max(0.6,s*H),borderType=cv2.BORDER_REPLICATE);ws+=w
     return x*(1-amt)+o/ws*amt
 def main():
-    p=argparse.ArgumentParser();p.add_argument('out');p.add_argument('raw',nargs='+');p.add_argument('--ev',type=float,default=0);p.add_argument('--wb',type=float,default=4400);p.add_argument('--nodn',action='store_true');p.add_argument('--nograde',action='store_true');p.add_argument('--nopure',action='store_true');p.add_argument('--sat',type=float,default=1.12);p.add_argument('--con',type=float,default=1.12);p.add_argument('--bloom',type=float,default=0.06);p.add_argument('--blend',type=float,default=1.0,help='ノイズ除去の混合率');p.add_argument('--scale',type=float,default=1);p.add_argument('--dncaus',type=int,default=1);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('out');p.add_argument('raw',nargs='+');p.add_argument('--ev',type=float,default=0);p.add_argument('--wb',type=float,default=4400);p.add_argument('--nodn',action='store_true');p.add_argument('--nograde',action='store_true');p.add_argument('--hairraw',type=float,default=0.0,help='髪だけノイズ除去を弱める割合');p.add_argument('--nopure',action='store_true');p.add_argument('--sat',type=float,default=1.12);p.add_argument('--con',type=float,default=1.12);p.add_argument('--bloom',type=float,default=0.06);p.add_argument('--blend',type=float,default=1.0,help='ノイズ除去の混合率');p.add_argument('--scale',type=float,default=1);p.add_argument('--dncaus',type=int,default=1);a=p.parse_args()
     A,N=load(a.raw);main_,caus,haze,alb,nrm,m2=A
     c=np.maximum(main_@M_X22020.T,0)
-    if not a.nodn: d=denoise(c,alb,nrm);c=c*(1-a.blend)+d*a.blend
+    if not a.nodn:
+        d=denoise(c,alb,nrm);hm=hairmask(alb)*a.hairraw;b=(a.blend*(1-hm))[...,None]
+        if a.hairraw>0:   # 髪に残す生の画素は、除去後の値の2.2倍で頭打ちにし、明るさの比だけを使う(色の粒を出さない)
+            yd=np.maximum(d.mean(-1,keepdims=True),1e-6);r=np.clip(c.mean(-1,keepdims=True)/yd,0.35,2.2);c=np.where(hm[...,None]>0.01,d*r,c)
+        c=c*(1-b)+d*b
     cc=caus@M_X22020.T;hz=haze@M_X22020.T
     if not a.nodn:
         for q in (0,1):
@@ -79,7 +95,7 @@ def main():
             src=(caus,haze)[q];v=denoise(np.maximum(src,0),alb,nrm) if (a.dncaus and q==0) else (denoise(np.maximum(src,0),np.ones_like(alb),np.zeros_like(nrm)) if q==1 else src)
             if q==0: cc=v@M_X22020.T
             else: hz=v@M_X22020.T
-    Yv=M_20202X[1];share=np.maximum((cc+hz)@Yv,0)/np.maximum((c+cc+hz)@Yv,1e-6)   # 光子(分散を通った日射)が占める割合
+    ph=np.abs(cc+hz).max(-1);share=ph/np.maximum(ph+c.max(-1),1e-6)   # 光子(分散を通った日射)が占める割合。輝度で測ると紫が過小評価されるため、いちばん強い成分で測る
     x=(c+cc+hz)@M_20202X.T; x=cat(x,a.wb)@M_X22020.T*2.0**a.ev; x=bloom(x.astype(np.float32),a.bloom,x.shape[0])
     y=agx(x); y=(0.5+(y-0.5)*a.con) if False else y
     y=np.clip(y,0,1); g=0.42; y=np.where(y<g,g*(np.maximum(y,0)/g)**a.con,1-(1-g)*((1-y)/(1-g))**a.con)   # 肩と足を保ったコントラスト

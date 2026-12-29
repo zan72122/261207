@@ -19,7 +19,7 @@ struct Mat{ std::string name; MT type=M_PRINC; V3 rgb{0.5f,0.5f,0.5f},specRGB{1,
   // イテレーション毎
   f8 sBase,sSpec,sSheen,sTrans,eta,sigA,cN,cK,emit,mus,muBase,muMel,muO,muD,hE,hP,nF,n3; V3 cBase; };
 struct Geom{ bool curve=false; int mat=0; int obj=0; int nv=0,nt=0; std::vector<V3> P,N,C; std::vector<float> UV; std::vector<int> I; std::vector<float> CV; std::vector<int> S,SID; std::vector<float> T; bool hasN=false,hasUV=false,hasC=false; std::string name; float seed=0; };
-struct SunAp{V3 c,u,v; float cone=0.00465f; float E=0; const float*spd=nullptr; int n=0; int shape=0; float glintCone=0.0f,glintL=0;};
+struct SunAp{V3 c,u,v; float cone=0.00465f; float E=0; const float*spd=nullptr; int n=0; int shape=0; float glintCone=0.0f,glintL=0,hz=1;};
 struct Cam{V3 p,at,up{0,1,0};float fov=35,lens=0,focus=0;int w=960,h=600;float ev=0;};
 struct Sphere{V3 c;float r;};
 struct TriLight{int g,t;float area;V3 a,e1,e2,n;float lumi;};
@@ -59,7 +59,7 @@ void Scene::load(const std::string&file){ std::ifstream f(file);if(!f){fprintf(s
     if(cmd=="material")material(name,k);
     else if(cmd=="mesh"||cmd=="curves"){Geom g=loadMesh(k["file"]);g.name=name;if(!mid.count(k["mat"])){fprintf(stderr,"材質無し %s\n",k["mat"].c_str());exit(1);}g.mat=mid[k["mat"]];g.obj=(int)geo.size();g.seed=(hash32(g.obj*77+5)>>8)/16777216.f;geo.push_back(std::move(g));}
     else if(cmd=="sundir")sunDir=norm(v3(k["d"]));
-    else if(cmd=="aperture"){SunAp a;a.c=v3(k["c"]);a.u=v3(k["u"]);a.v=v3(k["v"]);a.E=strtof(k["E"].c_str(),0);a.spd=table(k["spd"]);if(k.count("cone"))a.cone=strtof(k["cone"].c_str(),0);if(k.count("shape"))a.shape=atoi(k["shape"].c_str());a.n=k.count("frac")?atoi(k["frac"].c_str()):1;if(k.count("glint"))a.glintCone=strtof(k["glint"].c_str(),0);aps.push_back(a);}
+    else if(cmd=="aperture"){SunAp a;a.c=v3(k["c"]);a.u=v3(k["u"]);a.v=v3(k["v"]);a.E=strtof(k["E"].c_str(),0);a.spd=table(k["spd"]);if(k.count("cone"))a.cone=strtof(k["cone"].c_str(),0);if(k.count("shape"))a.shape=atoi(k["shape"].c_str());a.n=k.count("frac")?atoi(k["frac"].c_str()):1;if(k.count("glint"))a.glintCone=strtof(k["glint"].c_str(),0);if(k.count("haze"))a.hz=strtof(k["haze"].c_str(),0);aps.push_back(a);}
     else if(cmd=="camera"){Cam c;c.p=v3(k["p"]);c.at=v3(k["at"]);if(k.count("up"))c.up=v3(k["up"]);if(k.count("fov"))c.fov=strtof(k["fov"].c_str(),0);if(k.count("lens"))c.lens=strtof(k["lens"].c_str(),0);if(k.count("focus"))c.focus=strtof(k["focus"].c_str(),0);else if(k.count("fp"))c.focus=len(v3(k["fp"])-c.p);if(k.count("w"))c.w=atoi(k["w"].c_str());if(k.count("h"))c.h=atoi(k["h"].c_str());cams[name]=c;}
     else if(cmd=="caster"){auto n=nums(k["s"]);casters[atoi(name.c_str())]={{n[0],n[1],n[2]},n[3]};}
     else if(cmd=="haze"){haze=strtof(name.c_str(),0);if(k.count("g"))hazeG=strtof(k["g"].c_str(),0);}

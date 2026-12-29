@@ -36,16 +36,20 @@ def fingers(b,sd,curl,spread=0,thumb=(8,10,8)):
     for j,a in enumerate(thumb):
         n=f'finger1-{j+1}.{sd}';d=nrm(J(n,'tail')-J(n));ax=nrm(np.cross(d,nrm(m-w)));r[n]=rotm(ax,a)
     return r,pn
+WR=rotm([0,1,0],-12.0);WT=np.array([0.565,0.012,-0.560])      # 姫の座標 -> 部屋の座標(build.py と共有)
+HAND=dict(knuckle=(0.122,1.219,-0.333),up=(-0.33,0.94,-0.06),palm=(-0.72,-0.16,0.68))   # 部屋の座標: 中指の付け根、指の向き、掌の向き
+OFF=np.zeros(3)      # 背骨・鎖骨の動きの分だけ目標をずらす補正(build で反復)
 def princess_pose(b):
     p=Poser(b)
     # 背骨: わずかに S 字、胸を開く
-    ex={'spine04':rotm([1,0,0],-2),'spine02':rotm([0,1,0],-6)@rotm([0,0,1],-1.5),'spine01':rotm([1,0,0],1.5),'neck01':rotm([1,0,0],6)@rotm([0,1,0],-7),'neck02':rotm([0,1,0],-7)@rotm([1,0,0],3),'head':rotm([0,1,0],-16)@rotm([1,0,0],12)@rotm([0,0,1],5)}
-    # 右腕(-x): 上腕は下げて少し前へ、前腕は前方・やや外側へ水平より少し上げる
-    p.aim('upperarm01.R','lowerarm01.R',[-0.36,-0.86,0.34],twist=0)
-    p.aim('lowerarm01.R','wrist.R',[-0.40,0.30,0.87],twist=0)
+    ex={'spine04':rotm([1,0,0],-2),'spine02':rotm([0,1,0],-6)@rotm([0,0,1],-1.5),'spine01':rotm([1,0,0],1.5),'neck01':rotm([1,0,0],6)@rotm([0,1,0],-7),'neck02':rotm([0,1,0],-7)@rotm([1,0,0],3),'head':rotm([0,1,0],-20)@rotm([1,0,0],11)@rotm([0,0,1],5)}
+    # 右腕(-x): 手首の位置を決めて肘を解く(2リンク)。手は指を上へ立て、掌をプリズムへ向けて光の帯を丸ごと受ける
+    c=lambda q:WR.T@(np.array(q,float)-WT);S=p.J('upperarm01.R');E=p.J('lowerarm01.R');H=p.J('wrist.R');l1=np.linalg.norm(E-S);l2=np.linalg.norm(H-E);S=S+np.array([0,-0.004,0.004])
+    u=nrm(HAND['up']);wr=c(np.array(HAND['knuckle'])+OFF-0.090*u);d=wr-S;D=np.linalg.norm(d);d=d/D;ca=(l1*l1+D*D-l2*l2)/(2*l1*D);h=WR.T@nrm([-0.10,-1.0,-0.10]);h=nrm(h-d*(h@d));el=S+d*l1*ca+h*l1*np.sqrt(1-ca*ca)
+    p.aim('upperarm01.R','lowerarm01.R',el-S);p.aim('lowerarm01.R','wrist.R',wr-el);p.aim('wrist.R','finger3-1.R',WR.T@u);print('前腕の傾き',(WR@nrm(wr-el)).round(2),'手首の反り',round(float(np.degrees(np.arccos(np.clip(nrm(wr-el)@(WR.T@u),-1,1)))),1))
     p.aim('upperarm01.L','lowerarm01.L',[0.40,-0.91,-0.02],twist=0)
     p.aim('lowerarm01.L','wrist.L',[0.26,-0.83,0.49],twist=0)
-    r1,_=fingers(b,'R',[(6,10,8),(9,14,10),(12,18,12),(14,20,14)],spread=5,thumb=(0,-4,-6))
+    r1,_=fingers(b,'R',[(4,9,7),(3,8,7),(5,11,9),(8,15,12)],spread=-4,thumb=(0,-4,-6))
     r2,_=fingers(b,'L',[(8,14,8),(12,20,12),(17,25,14),(22,28,16)],spread=-4,thumb=(4,8,8));ex.update(r1);ex.update(r2)
     ex['clavicle.R']=rotm([0,0,1],-3);return p,ex
 def palm(b,V,sd):
@@ -53,7 +57,12 @@ def palm(b,V,sd):
     R=b.V;f=lambda A,n,e='head':A[b.joints[b.bones[n+'.'+sd][e]]].mean(0)
     def nn(A): return nrm(np.cross(f(A,'finger2-1')-f(A,'finger5-1'),f(A,'finger3-1')-f(A,'wrist')))
     n=nn(R);tip=sum(f(R,f'finger{k}-3','tail')-f(R,f'finger{k}-1') for k in (2,3,4,5));return nn(V)*np.sign(tip@n)
-def build(b,targets=(('R',(0.10,0.97,0.15)),('L',(-0.80,-0.42,-0.40)))):
+def build(b,targets=(('R',tuple(WR.T@np.array(HAND['palm']))),('L',(-0.80,-0.42,-0.40)))):
+    global OFF
+    for _ in range(4):
+        r=build1(b,targets);k=WR@b.pose(r[0])[b.joints[b.bones['finger3-1.R']['head']]].mean(0)+WT;OFF=OFF+np.array(HAND['knuckle'])-k
+    print('手の位置の残差(mm)',round(float(np.linalg.norm(np.array(HAND['knuckle'])-k))*1000,2));return r
+def build1(b,targets):
     p,ex=princess_pose(b);rot,W=p.solve(ex);V=b.pose(rot)
     for sd,t in targets:
         n=palm(b,V,sd);ax=nrm(W[f'wrist.{sd}']@(p.J(f'finger3-1.{sd}')-p.J(f'wrist.{sd}')));t=np.array(t,float);t=nrm(t-ax*(t@ax));n=nrm(n-ax*(n@ax));ang=np.degrees(np.arctan2(np.cross(n,t)@ax,n@t));print('掌の回外',sd,round(float(ang),1))
