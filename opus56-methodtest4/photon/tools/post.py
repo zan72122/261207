@@ -8,10 +8,13 @@ def unlab(l): return (l@np.linalg.inv(M2).T)**3@np.linalg.inv(M1).T
 def dn(img,alb,nr):
     import pyoidn; r=np.empty_like(img)
     out=pyoidn.denoise(np.ascontiguousarray(img),albedo=np.ascontiguousarray(alb),normal=np.ascontiguousarray(nr),hdr=True); return np.asarray(out)
+def pits(x,k=.7): # 暗く抜けた一粒：分散のある硝子を抜けた線は波長を一つ背負い、青緑の波長は sRGB の赤が負になる。平均すれば正しいが、まれな重い線が一粒で残る。周り 8 画素のどれよりも 3 割以上暗い画素だけを、隣の中央値で埋める
+    e=np.pad(x,((1,1),(1,1),(0,0)),mode='edge'); N=np.stack([np.roll(np.roll(e,i,0),j,1)[1:-1,1:-1] for i in (-1,0,1) for j in (-1,0,1) if i or j]); m=((x<k*N.min(0))|(x<-.02)).any(2,keepdims=True)
+    return np.where(m,np.maximum(np.median(N,0),0),x)
 def comp(pre,layers='ABC',denoise=True,cdn=0.0,gdn=.8):
     a=np.clip(load(pre+'_alb.pfm'),0,1); n=load(pre+'_nrm.pfm'); s=0
     for k in layers:
-        x=np.maximum(load(f'{pre}_{k}.pfm'),0) if k!='C' else load(f'{pre}_C.pfm')
+        x=np.maximum(pits(load(f'{pre}_{k}.pfm')),0) if k!='C' else load(f'{pre}_C.pfm')
         if denoise and k=='A': d=dn(x,a,n); x=d+.15*np.clip(x-d,-.35*d-.01,.35*d+.01)  # 粒均しで消えた細かな質感を少しだけ戻す（飛び抜けた粒は戻さない）
         elif denoise and k=='B': x=dn(x,a,n)
         elif denoise and k=='C': # 集光は生のまま。硝子ごしに見える所だけは粒を均す（msk＝分散のある硝子を通った割合）
