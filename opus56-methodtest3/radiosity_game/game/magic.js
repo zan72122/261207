@@ -39,7 +39,7 @@ Object.assign(Play.prototype,{
       const c=j.c0,A=R.cup||[R.x,1.1,R.z],hi=to==='stone'||to==='slot'||to==='tree'&&0,t0=to==='her'?.75:.55;
       if(to==='her'){if(t<2.1){this.pose('shower');this.gz=t<1.0?[R.x+Math.sin(R.yaw)*.4,2.4,R.z+Math.cos(R.yaw)*.4]:null;}else{this.pose('twirl');R.face=null;R.spin=2.7*Math.sin(Math.PI*clamp((t-2.1)/2.6,0,1));this.gz=null;}}
       else{this.pose(t<t0-.1?'cup':t<2.0?hi?'give':'pour':this.base());this.gz=t<2.6?j.p:null;}
-      if(on(t0)){L.flow(A,j.p,c,{dur:to==='her'?1.5:1.25,h:to==='her'?.02:hi?.55:to==='tree'?.55:to==='water'?.34:.10,R0:to==='her'?.10:.035,R1:to==='her'?.60:to==='floor'?.22:to==='stone'?.30:.13});this.glow=null;S.pour(this.pan(j.p));R.joy=2.6;}
+      if(on(t0)){if(to==='her'){L.flow(A,j.p,c,{dur:2.1,h:0,R0:.09,R1:.70,w:3.2,tw:.55});L.petals([A[0],A[1]+.05,A[2]],c,22,.75,.75,{r:.14,delay:.9});}else L.flow(A,j.p,c,{dur:1.25,h:to==='her'?.02:hi?.55:to==='tree'?.55:to==='water'?.34:.10,R0:to==='her'?.10:.035,R1:to==='her'?.60:to==='floor'?.22:to==='stone'?.30:.13});this.glow=null;S.pour(this.pan(j.p));R.joy=2.6;}
       {const f=L.flows[L.flows.length-1];if(f&&t>t0&&t<t0+.5&&f.A)f.A=A;}
       if(on(t0+.72))this.give(to,j.v,c,j.p);
       if(t>(to==='her'?4.8:this.q.length?2.1:3.1)){R.spin=0;this.end();}}
