@@ -6,7 +6,7 @@
   const maxS = () => Math.min(window.devicePixelRatio || 1, 1.6);
   const fit = () => { const w = innerWidth, h = innerHeight; S.resize(w, h); Render.resize(w, h, sc); };
   if (!Render.init(cv)) { document.body.style.background = '#1b2440'; return; }
-  S.newNight(0, +qs.get('seed') || (test ? 7 : (Date.now() % 2147483647))); sc = qs.get('scale') ? +qs.get('scale') : maxS(); fit(); addEventListener('resize', () => { fit(); });
+  const seed = +qs.get('seed') || (test ? 7 : (Date.now() % 2147483647)); S.newNight(qs.get('seed') || test ? 0 : seed % 2, seed); sc = qs.get('scale') ? +qs.get('scale') : maxS(); fit(); addEventListener('resize', () => { fit(); });
 
   // 造形は裏方（Worker）で。使えない環境では、すこしずつ表で作る
   const got = (k, m) => { Render.setMesh(k, m); ready++; }; let left = World.meshList.slice(), workerOk = false;
@@ -19,6 +19,8 @@
   cv.addEventListener('pointermove', e => { if (pt.has(e.pointerId)) S.move(e.pointerId, e.clientX, e.clientY); }, opt);
   const end = e => { if (pt.delete(e.pointerId)) S.up(e.pointerId); Sound.start(); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, end, opt);
   for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => e.preventDefault(), opt);
+
+  for (const n of ['touchend', 'click', 'keydown']) document.addEventListener(n, () => Sound.start(), { passive: true }); // iOS の音の解錠
 
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame); const raw = now - last; last = now; const dt = Math.min(.05, Math.max(.001, raw / 1000)); S.update(dt); Render.draw();

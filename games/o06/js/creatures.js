@@ -162,7 +162,7 @@ const Creatures = (() => {
     const nk = d.neck, head = chain(body, M4.about(nk[0], nk[1], nk[2], a.hp + front0 * .9, a.hy, a.hr || 0));
     set(1, head);
     if (d.legs) {
-      const f = d.front, h = d.hind, A = .42 * w, sit = a.sit, hr = -(1.28 * sit - front0);
+      const f = d.front, h = d.hind, A = .42 * w, sit = d.sitter ? a.sit : 0, hr = -(1.28 * sit - front0);
       set(2, chain(body, M4.about(f[0], f[1], f[2], front0 + A * Math.sin(ph), 0, 0))); set(3, chain(body, M4.about(-f[0], f[1], f[2], front0 - A * Math.sin(ph), 0, 0)));
       set(4, chain(body, M4.about(h[0], h[1], h[2], hr - A * Math.sin(ph), 0, .10 * sit))); set(5, chain(body, M4.about(-h[0], h[1], h[2], hr + A * Math.sin(ph), 0, -.10 * sit)));
     } else if (d.hop) {
@@ -171,7 +171,7 @@ const Creatures = (() => {
       for (const [i, q] of [[4, 1], [5, -1]]) set(i, chain(body, M4.about(.16 * q, .18, -.16, .75 * h, 0, 0)));
     } else if (d.flyer) {
       const f = d.wing, op = a.fly, fl = Math.sin(a.flap) * .55 * op;
-      for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, q * (1.35 * op + fl), 1 + op * .2, 1 + op * 1.0, 1 + op * .5)));
+      for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, q * (1.35 * op + fl), 1 + op * .3, 1 + op * .75, 1 + op * .9)));
       set(4, body); set(5, body);
     } else if (d.slide) { const q = .5 * Math.sin(ph) * w + (a.clap || 0); set(2, chain(body, M4.about(.22, .16, .1, 0, q, .25 * (a.clap || 0)))); set(3, chain(body, M4.about(-.22, .16, .1, 0, -q, -.25 * (a.clap || 0)))); set(4, body); set(5, body); }
     else for (let i = 2; i < 6; i++) set(i, body);

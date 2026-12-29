@@ -70,8 +70,8 @@ const World = (() => {
       return polygonise(ps, [-1.65, -.12, -.35], [1.98, 3.42, .5], .042, (x, y, z, nx, ny) => ny > .28 ? snow : null, (x, y, z) => 0);
     },
     stump() {
-      const ps = [rc([0, -.1, 0], [.02, 1.55, 0], .40, .30, 0, bark, .03), rc([.02, 1.5, 0], [.03, 1.66, -.02], .31, .27, 0, snow, .02), rc([.28, 1.0, .05], [.62, 1.28, .12], .10, .06, 0, bark, .06), rc([.25, .05, .2], [.5, -.05, .38], .13, .07, 0, bark, .1), rc([-.25, .05, .2], [-.48, -.05, .34], .13, .07, 0, bark, .1)];
-      return polygonise(ps, [-.7, -.12, -.5], [.8, 1.98, .6], .042, (x, y, z, nx, ny, nz) => ny > .45 ? snow : Math.hypot(x - .02, y - .95) < .15 && nz > .4 ? oklch(.2, .02, 50) : null, (x, y, z) => .02 * Math.sin(Math.atan2(z, x) * 9 + y * 2));
+      const ps = [rc([0, -.1, 0], [.02, 1.55, 0], .40, .30, 0, bark, .03), el([.02, 1.62, 0], [.40, .20, .39], 0, snow, .03), rc([.28, 1.0, .05], [.62, 1.28, .12], .10, .06, 0, bark, .06), rc([.25, .05, .2], [.5, -.05, .38], .13, .07, 0, bark, .1), rc([-.25, .05, .2], [-.48, -.05, .34], .13, .07, 0, bark, .1)];
+      return polygonise(ps, [-.7, -.12, -.5], [.8, 1.98, .6], .042, (x, y, z, nx, ny, nz) => ny > .45 || y > 1.52 + .05 * Math.sin(Math.atan2(z, x) * 5) ? snow : Math.hypot(x - .02, y - .95) < .15 && nz > .4 ? oklch(.2, .02, 50) : null, (x, y, z) => y < 1.4 ? .02 * Math.sin(Math.atan2(z, x) * 9 + y * 2) : 0);
     },
     // 灯ろう：色チャンネルに「玉の中心」、mat に生まれる順番を入れる
     lamp0() { const M = new Mesh(); let o = 0; const ring = (n, R, y, r, ph) => { for (let i = 0; i < n; i++) { const a = TAU * i / n + ph; ballc(M, [Math.cos(a) * R, y, Math.sin(a) * R], [r, r * .96, r], o++); } }; ring(8, .315, .11, .128, 0); ring(7, .245, .295, .118, .2); ring(5, .160, .465, .110, .5); ring(3, .075, .615, .098, .2); ballc(M, [0, .745, 0], [.088, .085, .088], o++); return M; },
@@ -83,7 +83,7 @@ const World = (() => {
     const ps = [rc([0, -.1, 0], [0, .6, 0], .13, .12, 0, bark, 0)];
     for (const [y, R, h] of tiers) ps.push(cn(y, h, R, R * .16, 0, leaf, .07, .055));
     const top = tiers[tiers.length - 1], H = top[0] + top[2], B = tiers[0][1];
-    return polygonise(ps, [-B - .2, -.1, -B - .2], [B + .2, H + .2, B + .2], .066, (x, y, z, nx, ny, nz) => { const s = ny * .8 + .55 * vnoise(x * 5 + sd, z * 5 + y * 4); return ny > -.1 && s > .02 ? snow : leaf; },
+    return polygonise(ps, [-B - .2, -.1, -B - .2], [B + .2, H + .2, B + .2], .078, (x, y, z, nx, ny, nz) => { const s = ny * .8 + .55 * vnoise(x * 5 + sd, z * 5 + y * 4); return ny > -.1 && s > .02 ? snow : leaf; },
       (x, y, z) => { const a = Math.atan2(z, x), R = Math.hypot(x, z), q = Math.floor(y * 1.5); return Math.min(1, R * 1.6) * (.050 * Math.sin(a * 7 + q * 2.1 + sd) + .030 * Math.sin(a * 13 - q * 1.3) + .045 * vnoise(x * 4 + sd, z * 4 + y * 3)); });
   }
   w.build = build; w.ground = ground; w.pondR = pondR; w.make = mk; w.raw = raw;

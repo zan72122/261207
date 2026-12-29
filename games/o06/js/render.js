@@ -104,7 +104,7 @@ const Render = (() => {
     for (let i = 0; i < S.lamps.length; i++) { const l = S.lamps[i]; if (!(l.I > .005)) continue; const o = n * 12; lampBuf[o] = l.x; lampBuf[o + 1] = l.gy + l.h; lampBuf[o + 2] = l.z; lampBuf[o + 3] = l.I * 1.05; lampBuf.set(l.col, o + 4); lampBuf[o + 7] = l.kind === 0 ? l.b : 0; lampBuf[o + 8] = (i % ATC + .5) / ATC; lampBuf[o + 9] = ((i / ATC | 0) + .5) / ATR; lampBuf[o + 10] = .5 / ATC; lampBuf[o + 11] = .5 / ATR; n++; }
     if (n) { use('light'); f1('uR', LR); tex('uGN', 0, T.gn); tex('uSh', 1, T.sh); setInst('light', lampBuf, n * 12); gl.bindVertexArray(B.light); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     let b = 0; const bl = (x, z, r, s) => { if (b < 90) { blobBuf[b * 4] = x; blobBuf[b * 4 + 1] = z; blobBuf[b * 4 + 2] = r; blobBuf[b * 4 + 3] = s; b++; } };
-    for (const p of World.props) bl(p.x, p.z, p.kind[0] === 'f' ? 1.9 * p.s : p.kind === 'bush' ? 1.35 * p.s : .8, p.kind[0] === 'f' ? 1.0 : .75); for (const a of S.animals) { const d = Creatures.D[a.sp], h = Math.max(0, a.y - World.ground(a.x, a.z)); if (a.perch) continue; bl(a.x, a.z, (a.sp === 'bear' ? 1.9 : a.sp === 'deer' ? .95 : .62 * d.scale) * (1 + h), .8 / (1 + h * 3)); } for (const l of S.lamps) if (l.kind !== 2) bl(l.x, l.z, .75, .55 * l.b);
+    for (const p of World.props) bl(p.x, p.z, p.kind[0] === 'f' ? 1.9 * p.s : p.kind === 'bush' ? 1.35 * p.s : .8, p.kind[0] === 'f' ? 1.0 : .75); for (const a of S.animals) { const d = Creatures.D[a.sp], h = Math.max(0, a.y - World.ground(a.x, a.z)); if (a.perch) continue; bl(a.x, a.z, (a.sp === 'bear' ? 1.9 : a.sp === 'deer' ? .95 : .62 * d.scale) * (1 + h), .8 / (1 + h * 3) * (1 - .8 * a.dark)); } for (const l of S.lamps) if (l.kind !== 2) bl(l.x, l.z, .75, .55 * l.b);
     if (b) { use('blob'); setInst('blob', blobBuf, b * 4); gl.bindVertexArray(B.blob); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b); } gl.disable(gl.BLEND);
   }
   function stamps() { if (!S.clearTrace && !S.newStamps.length) return; gl.bindFramebuffer(gl.FRAMEBUFFER, F.tr); gl.viewport(0, 0, 2048, 2048); let list = S.newStamps; if (S.clearTrace) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); list = S.stamps; S.clearTrace = false; } gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); use('stamp'); gl.bindVertexArray(B.stamp); for (let i = 0; i < list.length; i += 512) { const c = Math.min(512, list.length - i), d = new Float32Array(c * 6); for (let k = 0; k < c; k++) d.set(list[i + k], k * 6); setInst('stamp', d, c * 6); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c); } gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); S.newStamps = []; }
@@ -114,6 +114,8 @@ const Render = (() => {
 
   let sn = 0; function spr(x, y, z, bias, w, h, type, rot, col, a) { if (sn >= 320 || a < .002) return; const o = sn++ * 12; sprBuf[o] = x; sprBuf[o + 1] = y; sprBuf[o + 2] = z; sprBuf[o + 3] = bias; sprBuf[o + 4] = w; sprBuf[o + 5] = h; sprBuf[o + 6] = type; sprBuf[o + 7] = rot; sprBuf[o + 8] = col[0]; sprBuf[o + 9] = col[1]; sprBuf[o + 10] = col[2]; sprBuf[o + 11] = a; }
 
+  function objU(mL) { camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uNz', 2, T.noise); tex('uCur', 4, T.cur); v3('uTint', [1, 1, 1]); f1('uVeil', 0); f1('uEG', 0); }
+  function animal(a, m, v) { nearL(a.x, a.y + .6, a.z); m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); f1('uEG', a.eye * (1 - a.lid)); f1('uVeil', v); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
   function draw() {
     if (!gl || gl.isContextLost() || !W) return; const c = S.cam; if (S.worldDirty) { uploadWorld(); S.worldDirty = false; for (const l of S.lamps) l.dirty = 3; }
     gl.disable(gl.CULL_FACE); gl.bindTexture(gl.TEXTURE_2D, T.cur); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.CN, 2, gl.RGBA, gl.FLOAT, S.curtain.tex);
@@ -125,20 +127,22 @@ const Render = (() => {
     bindF(F.ms, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL);
     let nl = 0; for (const l of S.lamps) if (l.I > .01) { LP[nl * 4] = l.x; LP[nl * 4 + 1] = l.gy + l.h; LP[nl * 4 + 2] = l.z; LP[nl * 4 + 3] = l.I; LC.set(l.col, nl * 3); nl++; }
     use('ground'); camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uTr', 1, T.tr); tex('uNz', 2, T.noise); tex('uSky', 3, T.sky); tex('uCur', 4, T.cur); const pd = World.pond, se = S.animals.find(a => a.sp === 'seal'); f4('uPond', pd.x, pd.z, pd.rx, pd.rz); f4('uHole', se ? se.home.x : 0, se ? se.home.z : 0, .92, 1); i1('uNL', nl); if (nl) { v4('uLP', LP); v3('uLC', LC); } gl.bindVertexArray(B.ground); gl.drawElements(gl.TRIANGLES, B.gN, gl.UNSIGNED_SHORT, 0);
-    use('obj'); camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uNz', 2, T.noise); tex('uCur', 4, T.cur); v3('uTint', [1, 1, 1]);
+    use('obj'); objU(mL);
     f1('uEG', 0); f1('uSoft', .55); for (const p of World.props) { const m = meshes[p.kind]; if (!m) continue; nearL(p.x, p.y + 1, p.z); m4('uM', propM(p.M)); f1('uSway', p.kind[0] === 'f' ? 1 : 0); f1('uGy', p.y); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
     f1('uSway', 0); const be = S.animals.find(a => a.sp === 'bear'); if (be && be.mound > 0 && meshes.mound) { const s = 1.18, k = be.mound; nearL(be.x, be.y + 1, be.z); m4('uM', propM(M4.about(0, 0, 0, 0, be.th, 0, s * (1.25 - .25 * k), s * k * 1.04, s * (1.2 - .2 * k), be.x, be.y - .06, be.z))); f1('uGy', be.y); gl.bindVertexArray(meshes.mound.v); gl.drawElements(gl.TRIANGLES, meshes.mound.n, meshes.mound.t, 0); }
-    f1('uSoft', 1); for (const a of S.animals) { const m = meshes[a.sp]; if (!m) continue; if (a.sp === 'bear' && a.mound > .97) continue; nearL(a.x, a.y + .6, a.z); m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); f1('uEG', a.eye * (1 - a.lid)); { const k = 1 - .72 * a.dark; v3('uTint', [k, k, k]); } gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
+    f1('uSoft', 1); const veil = []; for (const a of S.animals) { const m = meshes[a.sp]; if (!m || (a.sp === 'bear' && a.mound > .97)) continue; if (a.dark > .02) { veil.push([a, m]); continue; } animal(a, m, 0); }
     // 灯ろう
     use('lamp'); camU(); tex('uLM', 0, T.lm); tex('uNz', 2, T.noise); for (const l of S.lamps) { const m = meshes['lamp' + l.kind]; if (!m || l.b < .02) continue; const k = l.kind === 2 ? 1 : LAMP_S; m4('uW', M4.about(0, 0, 0, 0, l.order * 1.7, l.kind === 2 ? .05 * Math.sin(S.t * .7 + l.fl) : 0, k, k, k, l.x, l.kind === 2 ? l.gy + l.h : l.gy - .02, l.z)); f1('uB', l.b); v3('uCol', l.col); f1('uI', l.I * sstep(.25, 1, l.b)); f1('uK', l.kind); f1('uFh', l.kind === 0 ? .26 : l.kind === 1 ? .30 : 0); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
     // 背景（奥から隠れていない所だけ）
     gl.depthMask(false); use('back'); camU(); v3('uMoonD', md); tex('uSky', 0, T.sky); tex('uNz', 1, T.noise); tex('uCur', 2, T.cur); f1('uMoon', S.moon); f1('uAsk', S.moonAsk); fsq();
+    if (veil.length) { // まだ夜に溶けている動物：先に奥行きだけ描き、うっすら重ねる
+      use('obj'); objU(mL); f1('uSway', 0); f1('uSoft', 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const [a, m] of veil) { gl.colorMask(false, false, false, false); gl.depthMask(true); animal(a, m, 1); gl.colorMask(true, true, true, true); gl.depthMask(false); animal(a, m, a.dark * .955); } }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); drawStars(md); sprites(); drawSnow(nl); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, F.rs); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     // にじみ
     use('down'); let src = T.rs, sw = W, sh = H; for (let i = 0; i < 6; i++) { const [a, b] = T.bs[i]; bindF(F.bl[i], a, b); tex('uS', 0, src); f2('uD', 1 / sw, 1 / sh); fsq(); src = T.bl[i]; sw = a; sh = b; }
     use('up'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = 5; i > 0; i--) { const [a, b] = T.bs[i - 1]; bindF(F.bl[i - 1], a, b); tex('uS', 0, T.bl[i]); f2('uD', .5 / T.bs[i][0], .5 / T.bs[i][1]); f1('uW', .62); fsq(); } gl.disable(gl.BLEND);
-    bindF(null, W, H); use('out'); tex('uS', 0, T.rs); tex('uBl', 1, T.bl[0]); f1('uFade', S.fade); f1('uT', S.t); f1('uEx', 2.05); fsq();
+    bindF(null, W, H); use('out'); tex('uS', 0, T.rs); tex('uBl', 1, T.bl[0]); f1('uFade', S.fade); f1('uT', S.t); f1('uEx', 2.05 - .30 * S.cov * (.4 + .6 * S.aur)); fsq();
   }
   function drawStars(md) {
     const px = H / 834, lit = S.lamps.filter(l => l.lit).length, dim = 1 - .35 * S.aur; let n = 0, m = 0; const put = (az, el, b, r, c, w) => { if (n >= 520) return; const o = n++ * 8; starBuf[o] = az; starBuf[o + 1] = el; starBuf[o + 2] = b * dim; starBuf[o + 3] = r; starBuf[o + 4] = c[0]; starBuf[o + 5] = c[1]; starBuf[o + 6] = c[2]; starBuf[o + 7] = w; };
@@ -153,7 +157,7 @@ const Render = (() => {
   }
   function sprites() {
     sn = 0; const E = S.cam.eye; for (const l of S.lamps) {
-      const y = l.gy + l.h; if (l.st === 'ember') { const k = l.ember * (.75 + .25 * Math.sin(S.t * 5 + l.fl)); spr(l.x, l.gy + (l.kind === 2 ? l.h : .13), l.z, .3, .34, .34, 0, 0, l.col, .55 * k); spr(l.x, l.gy + (l.kind === 2 ? l.h : .13), l.z, .3, .09, .09, 0, 0, [1, .85, .6], 1.3 * k); }
+      const y = l.gy + l.h; if (l.st === 'ember') { const k = l.ember * (.75 + .25 * Math.sin(S.t * 3 + l.fl)) * (1 + .8 * l.pulse); spr(l.x, l.gy + (l.kind === 2 ? l.h : .13), l.z, .3, .34, .34, 0, 0, l.col, .55 * k); spr(l.x, l.gy + (l.kind === 2 ? l.h : .13), l.z, .3, .09, .09, 0, 0, [1, .85, .6], 1.3 * k); }
       else { const g = l.I || 0, r = l.kind === 2 ? 1.0 : 1.25; spr(l.x, l.gy + (l.kind === 2 ? l.h : .52), l.z, .8, r * 1.35, r * 1.35, 0, 0, l.col, .105 * g); if (l.held || l.b < .8) { const o = 1 - sstep(.2, .8, l.b); spr(l.x, y, l.z, .3, .42, .42, 0, 0, l.col, .9 * g * o); spr(l.x, y, l.z, .32, .15, .15, 0, 0, [1.2, 1, .75], 2.2 * g * o); } }
       if (l.thread >= 0 && l.thread < 2) { const u = l.thread, h = u * u * 17, a = sstep(0, .12, u) * sstep(1.35, .8, u); spr(l.x + .25 * Math.sin(u * 5 + l.fl), y + h, l.z - u * 3, 0, .16, .7 + 2.6 * Math.min(u, 1), 2, 0, l.col, .85 * a); spr(l.x + .25 * Math.sin(u * 5 + l.fl), y + h + .35 + u, l.z - u * 3, 0, .22, .22, 0, 0, [1, .95, .85], 1.1 * a); }
     }
