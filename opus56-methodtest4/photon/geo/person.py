@@ -69,7 +69,7 @@ def build():
     n1,n2,n3=fb(P,1/.020,3,21),fb(P,1/.0042,3,22),fb(P,1/.0016,2,23); L=.838+.010*n1+.012*n2+.010*n3; C=.049+.006*n1+.006*n2+.005*n3; H=47+4*n1-4*n2
     def tint(w,dL,dC,th):
         nonlocal L,C,H; L=L+dL*w; C=C+dC*w; H=H+(th-H)*np.clip(w,0,1)*.8
-    tint(g(35,-29,19,14)*front,-.022,.030,22); tint(g(24,-25,13,10)*front,-.008,.010,26); tint(g(0,-42,10,8)*front,-.028,.024,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.014,30); tint((1-ss(15,26,near))*front,-.026,.012,24); tint(np.clip(lid,0,1)*front,-.040,.022,20); tint(g(0,-52,24,7)*front*.5,0,.008,36)
+    tint(g(30,-13,17,6.5)*front,.050,-.016,55); tint(g(35,-29,19,14)*front,-.022,.030,22); tint(g(24,-25,13,10)*front,-.008,.010,26); tint(g(0,-42,10,8)*front,-.028,.024,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.014,30); tint((1-ss(15,26,near))*front,-.026,.012,24); tint(np.clip(lid,0,1)*front,-.040,.022,20); tint(g(0,-52,24,7)*front*.5,0,.008,36)
     for s in 'lr':
         d=KD(lids[s]).query(P)[0]*1e3; up=P[:,1]>ec[s][0][1]; tint(np.exp(-(d/1.25)**2)*front*up,-.36,.0,36); tint(np.exp(-(d/2.8)**2)*front*up,-.05,.014,30); tint(np.exp(-(d/.6)**2)*front*~up,-.07,.022,24)
     inner=ss(.55,1.,lip); lc=np.stack([.690-.055*inner+.02*n2,.098+.024*inner+.008*n1,15+4*n1],1)
