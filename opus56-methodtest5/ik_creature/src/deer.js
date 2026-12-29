@@ -68,13 +68,14 @@ export class Deer {
     }
     this.furMesh = {};
     for (const [key, seg] of [['s', 2], ['l', 6]]) {
-      const D = sets[key], n = D.length, g = strandGeo(seg), at = (nm, o, d, T = Float32Array, norm = false, k = 1) => { const a = new T(n * d); for (let i = 0; i < n; i++) for (let c = 0; c < d; c++) a[i * d + c] = D[i][o + c] * k; g.setAttribute(nm, new THREE.InstancedBufferAttribute(a, d, norm)); };
+      const D = sets[key], n = D.length; for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), q = D[i]; D[i] = D[j]; D[j] = q; } const   // 並びを混ぜ、途中で打ち切っても全身から均等に減るようにする
+        g = strandGeo(seg), at = (nm, o, d, T = Float32Array, norm = false, k = 1) => { const a = new T(n * d); for (let i = 0; i < n; i++) for (let c = 0; c < d; c++) a[i * d + c] = D[i][o + c] * k; g.setAttribute(nm, new THREE.InstancedBufferAttribute(a, d, norm)); };
       at('iP', 0, 3); at('iN', 3, 3, Int8Array, true); at('iF', 6, 3, Int8Array, true); at('iB', 9, 4, Uint8Array); at('iW', 13, 4, Uint8Array, true); at('iQ', 17, 4); at('iC', 21, 3); g.instanceCount = n;
-      const vertPars = `${SKIN_GLSL} attribute vec3 iP,iN,iF,iC;attribute vec4 iB,iW,iQ;varying vec3 vC,vTan,vSk;varying float vH,vM;vec3 fW; `;
+      const vertPars = `${SKIN_GLSL} uniform vec2 uLW; attribute vec3 iP,iN,iF,iC;attribute vec4 iB,iW,iQ;varying vec3 vC,vTan,vSk;varying float vH,vM;vec3 fW; `;
       const pre = `mat4 S=bM(iB.x)*iW.x+bM(iB.y)*iW.y+bM(iB.z)*iW.z+bM(iB.w)*iW.w; mat3 S3=mat3(S); vec3 rt=(S*vec4(iP,1.)).xyz, n0=normalize(S3*normalize(iN)), f0=S3*normalize(iF); f0=normalize(f0-n0*dot(f0,n0)); float rA=iQ.z*6.2831,y=position.y,ln=iQ.x; vec3 sd=normalize(cross(n0,f0)); f0=normalize(f0+sd*(sin(rA*7.)*.30)); sd=normalize(cross(n0,f0));
  float lf=mix(${key === 'l' ? '.50,.30' : '.34,.20'},fract(iQ.z*13.)); vec3 wd=vec3(uWind.x,0.,uWind.y)*uWind.z; float gust=sin(uTime*1.7+rt.x*1.3+rt.z*.9)*.5+sin(uTime*2.9+rt.x*4.+rA)*.25;
  vec3 dr=f0*(y*cos(lf*.7))+n0*(sin(lf)*(y-.62*y*y)); ${key === 'l' ? 'dr+=vec3(0.,-1.,0.)*y*y*.42; dr+=sd*sin(y*5.+rA)*.10*y; dr+=wd*gust*.045*y*y; vec3 cl=n0*(cos(rA*3.)*.05)*y; dr+=cl;' : 'dr+=wd*gust*.012*y;'}
- vec3 tn=normalize(f0*cos(lf*.7)+n0*sin(lf)*(1.-1.24*y)${key === 'l' ? '+vec3(0.,-.84*y,0.)' : ''}); float roll=(fract(iQ.z*29.)-.5)*1.7; vec3 wv=normalize(sd*cos(roll)+n0*sin(roll)); fW=rt+dr*ln+wv*position.x*iQ.y*(1.-.25*y);`;
+ vec3 tn=normalize(f0*cos(lf*.7)+n0*sin(lf)*(1.-1.24*y)${key === 'l' ? '+vec3(0.,-.84*y,0.)' : ''}); float roll=(fract(iQ.z*29.)-.5)*1.7; vec3 wv=normalize(sd*cos(roll)+n0*sin(roll)); fW=rt+dr*ln+wv*position.x*iQ.y*uLW.x*(1.-.25*y);`;
       const o = { uniforms: this.bu, vertPars, vertNormal: `${pre} objectNormal=normalize(n0*.86+tn*.12+sd*(position.x*.6+(fract(iQ.z*61.)-.5)*.75)); vC=iC; vTan=tn; vSk=n0; vH=y; vM=iQ.w;`, world: 'wP_=vec4(fW,1.);', depthPre: pre, fragPars: 'varying vec3 vC,vTan,vSk;varying float vH,vM;',
         color: 'diffuseColor.rgb=vC*mix(.55,1.14,smoothstep(0.,.8,vH));', normal: 'normal=normalize(vNormal);', shN: 'normalize(vSk)', ao: `mix(.60,1.,smoothstep(0.,.7,vH))`,
         // Kajiya-Kay の鏡面＋逆光の透け

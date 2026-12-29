@@ -12,7 +12,7 @@ export class Skirt {
   reset(M) { const { NU, NV, p, q } = this, e = M.elements; this.setPin(M); for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++) { const s = v / (NV - 1), w = this.ring[u], a = u / NU * Math.PI * 2, R = Math.hypot(w[0] - .0, w[2]), k = 1 + (s * .23 / R) * (1 + .13 * Math.cos(a * 14 + s) * s), x = w[0] * k, y = w[1] - s * this.len * this.lf[u] * .97, z = w[2] * k, i = (v * NU + u) * 3; p[i] = q[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[i + 1] = q[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[i + 2] = q[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } this.pinP = null; this.capP = []; }
   setPin(M) { const e = M.elements, { NU, pin } = this; for (let u = 0; u < NU; u++) { const [x, y, z] = this.ring[u]; pin[u * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pin[u * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pin[u * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
   // cap: [ax,ay,az,ra,bx,by,bz,rb]  dt は1描画分、sub 分割
-  step(M, cap, dt, sub = 2, iters = 7) {
+  step(M, cap, dt, sub = 2, iters = this.it || 7) {
     const { NU, NV, p, q, n } = this; this.setPin(M); const P1 = Float64Array.from(this.pin), P0 = this.pinP || P1, C0 = this.capP.length === cap.length ? this.capP : cap, h = dt / sub, g = 9.81 * h * h, dr = Math.exp(-1.5 * h), dw = 1 - dr;
     for (let s = 1; s <= sub; s++) {
       const f = s / sub; for (let i = NU * 3; i < n * 3; i += 3) { for (let c = 0; c < 3; c++) { const v = p[i + c] - q[i + c]; q[i + c] = p[i + c]; p[i + c] += v * dr + this.wind[c] * dw * h; } p[i + 1] -= g; }
@@ -23,7 +23,7 @@ export class Skirt {
   }
   solve() {
     const { NU, NV, p, ds, du } = this; const con = (a, b, L, k, wa) => { a *= 3; b *= 3; const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], l = Math.sqrt(x * x + y * y + z * z) || 1e-9, m = (l - L) / l * k, ka = wa ? 0 : .5, kb = wa ? 1 : .5; p[a] += x * m * ka; p[a + 1] += y * m * ka; p[a + 2] += z * m * ka; p[b] -= x * m * kb; p[b + 1] -= y * m * kb; p[b + 2] -= z * m * kb; };
-    for (let v = 1; v < NV; v++) { const o = v * NU, L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU, dv = ds * this.lf[u]; con(o - NU + u, o + u, dv, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .10); if (v > 1) con(o - 2 * NU + u, o + u, dv * 2, .10, v === 2); } }
+    for (let v = 1; v < NV; v++) { const o = v * NU, L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU, dv = ds * this.lf[u]; con(o - NU + u, o + u, dv, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .22); if (v > 1) con(o - 2 * NU + u, o + u, dv * 2, .24, v === 2); } }
   }
   collide(cap, last) {
     const { NU, NV, p, q, ax } = this;
@@ -33,5 +33,5 @@ export class Skirt {
       if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z), m = this.petti(s); if (r < m && r > 1e-5) { const k = .30 * (m / r - 1); x += X * k; z += Z * k; } }
       if (v > NV - 7) { const h = solidH(x, z) + .012; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
   }
-  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .165 * s; }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
+  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .205 * s; }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
 }

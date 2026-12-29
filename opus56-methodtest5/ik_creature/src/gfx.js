@@ -6,7 +6,7 @@ export const U = {
   uSun: { value: new THREE.Vector3(.5, .5, .5) }, uSunCol: { value: Pv('sun', 12.5) }, uTime: { value: 0 }, uJit: { value: new THREE.Vector4(0, 0, 0, 0) },
   uNear: { value: null }, uNearM: { value: new THREE.Matrix4() }, uFar: { value: null }, uFarM: { value: new THREE.Matrix4() }, uShT: { value: new THREE.Vector4(1 / 2048, 1 / 2048, .0012, .003) },
   uCapA: { value: Array.from({ length: NCAP }, () => new THREE.Vector4(0, -99, 0, .01)) }, uCapB: { value: Array.from({ length: NCAP }, () => new THREE.Vector4(0, -99, 0, .01)) },
-  uFogC: { value: Pv('fog', 1.15) }, uFogD: { value: Pv('fogDeep', .34) }, uFogP: { value: new THREE.Vector4(.0135, .10, 1.2, 0) }, uAmb: { value: new THREE.Vector4(.72, 1, 1, 1) }, uWind: { value: new THREE.Vector4(.8, .3, 1, 0) },
+  uFogC: { value: Pv('fog', 1.15) }, uFogD: { value: Pv('fogDeep', .34) }, uFogP: { value: new THREE.Vector4(.0135, .10, 1.2, 0) }, uAmb: { value: new THREE.Vector4(.72, 1, 1, 1) }, uLW: { value: new THREE.Vector2(1, 1) }, uWind: { value: new THREE.Vector4(.8, .3, 1, 0) },
 };
 export const GLSL_LIGHT = /* glsl */`
 uniform vec3 uSun,uSunCol; uniform mat4 uNearM,uFarM; uniform highp sampler2DShadow uNear,uFar; uniform vec4 uShT,uJit,uFogP,uAmb; uniform vec3 uFogC,uFogD; uniform vec4 uCapA[${NCAP}],uCapB[${NCAP}];
