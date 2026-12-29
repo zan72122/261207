@@ -1,6 +1,6 @@
 // 流れ星：列車の旅の間に流れ、触ると姫のもとへ飛んできて星の器にたまる。帰ると駅の木に宿り、次の周にも残る
 import { add, sub, mul, mad, mix3, norm, cross, dist, len, clamp, lerp, smooth, ease, rng } from '../base/math.js';
-const COL = [[1, 0.78, 0.38], [1, 0.56, 0.52], [0.62, 0.82, 1], [0.78, 0.66, 1], [0.60, 1, 0.78]], KEY = 'cloud-station-stars';
+const COL = [[1, 0.78, 0.38], [1, 0.56, 0.52], [0.62, 0.82, 1], [0.78, 0.66, 1], [0.58, 0.90, 0.90]], KEY = 'cloud-station-stars';
 const toW = (F, p) => [F.o[0] + F.c * p[0] + F.s * p[2], F.o[1] + p[1], F.o[2] - F.s * p[0] + F.c * p[2]], toL = (F, w) => { const x = w[0] - F.o[0], z = w[2] - F.o[2]; return [F.c * x - F.s * z, w[1] - F.o[1], F.s * x + F.c * z]; };
 export const starWorld = toW;
 export class Stars {
@@ -20,13 +20,13 @@ export class Stars {
   // 器の星を駅の木へ
   hang(from) { let k = 0; const L = this.globe; this.globe = []; for (const g of L) { const i = this.tree.length + k; if (i >= this.slots.length) { const old = this.tree[(i * 7) % this.tree.length]; if (old) old.b = 2.4; k++; continue; } this.mv.push({ a: from, b: this.slots[i], p: from, t: -k * 0.34, T: 1.5, k: g.k }); k++; } return k; }
   // 立体の星（starmesh.js）として描くぶん
-  meshes(time, F, globeAt, eye) { const L = []; for (const s of this.fly) { const w = toW(F, s.p), d = dist(w, eye), inA = s.st === 0 ? smooth(0, 0.10, s.t / s.T) * smooth(1, 0.90, s.t / s.T) : 1; L.push({ p: w, size: s.vis = Math.min(s.size, d * (s.st ? 0.050 : 0.042)) * inA * (1 + 0.07 * Math.sin(time * 6 + s.rot)), col: COL[s.k], b: 1.15, yaw: s.rot * (s.st ? 1.6 : 0.9), tilt: 0.25 * Math.sin(time * 1.3 + s.k), roll: s.rot * 0.3 }); }
+  meshes(time, F, globeAt, eye) { const L = []; for (const s of this.fly) { const w = toW(F, s.p), d = dist(w, eye), inA = s.st === 0 ? smooth(0, 0.10, s.t / s.T) * smooth(1, 0.90, s.t / s.T) : 1; L.push({ p: w, size: s.vis = Math.min(s.size, d * (s.st ? 0.050 : 0.042)) * inA * (1 + 0.07 * Math.sin(time * 6 + s.rot)), col: COL[s.k], b: 1.15, yaw: s.st ? s.rot * 1.6 : Math.atan2(eye[0] - w[0], eye[2] - w[2]) + 0.75 * Math.sin(time * 1.2 + s.k * 1.7), /* 漂う星は顔を向けたまま揺れる */ tilt: 0.25 * Math.sin(time * 1.3 + s.k), roll: s.rot * 0.3 }); }
     if (globeAt) for (const g of this.globe) L.push({ p: globeAt(this.inGlobe(g)), size: 0.062 * Math.min(g.b, 1.5), col: COL[g.k], b: 0.8 + 0.25 * g.b, yaw: g.a * 1.3, tilt: 0.3, roll: g.h * 6 });
     for (const m of this.mv) if (m.t > 0) L.push({ p: m.p, size: 0.20, col: COL[m.k], b: 1.3, yaw: time * 4, roll: time });
     this.tree.forEach((s, i) => L.push({ p: s.p, size: 0.225 * (0.75 + 0.25 * Math.min(2, s.b)), col: COL[s.k], b: (0.75 + 0.15 * Math.sin(time * 1.7 + i * 2.1)) * (0.6 + 0.4 * s.b), yaw: Math.sin(time * 0.5 + i) * 0.5 + i, tilt: 0.1, roll: Math.sin(time * 0.6 + i) * 0.2 })); return L; }
   inGlobe(g) { const r = 0.06 + 0.13 * g.h; return [Math.cos(g.a) * r, Math.sin(g.a * 0.7 + g.h * 6) * 0.15, Math.sin(g.a) * r]; }
   // 星のまわりの光と尾
-  sprites(out, time, F, globeAt, K) { const G = (p, s, c, a, kind, rot = 0) => out.push({ p, size: s, col: c, a, kind, rot, t: 0 }); for (const s of this.fly) { const c = COL[s.k], w = toW(F, s.p), z = s.vis ?? s.size, inA = s.st === 0 ? smooth(0, 0.08, s.t / s.T) * smooth(1, 0.92, s.t / s.T) : 1; G(w, z * 3.4, c, 0.55 * inA * K, 0); s.tr.forEach((q, i) => { if (i) G(toW(F, q), z * (0.95 - i * 0.05), c, 0.42 * (1 - i / 16) * inA * K, 0); }); }
-    if (globeAt) for (const g of this.globe) G(globeAt(this.inGlobe(g)), 0.17 * g.b, COL[g.k], 0.40 * K, 0);
-    for (const m of this.mv) if (m.t > 0) G(m.p, 0.55, COL[m.k], 0.5 * K, 0); this.tree.forEach((s, i) => { const tw = 0.8 + 0.2 * Math.sin(time * 1.7 + i * 2.1); G(s.p, 0.55 * s.b, COL[s.k], 0.26 * tw * s.b * K, 0); }); void len; }
+  sprites(out, time, F, globeAt, K, eye) { const G = (p, s, c, a, kind, rot = 0) => out.push({ p, size: s, col: c, a, kind, rot, t: 0 }), B = (p, r) => { if (!eye) return p; const v = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]], k = 1 + r / (Math.hypot(...v) || 1); return [eye[0] + v[0] * k, eye[1] + v[1] * k, eye[2] + v[2] * k]; }; /* 後光は立体の星の真うしろに置く（食い込むと割れて見える） */ for (const s of this.fly) { const c = COL[s.k], w = toW(F, s.p), z = s.vis ?? s.size, inA = s.st === 0 ? smooth(0, 0.08, s.t / s.T) * smooth(1, 0.92, s.t / s.T) : 1; G(B(w, z * 1.1), z * 3.2, c, 0.34 * inA * K, 0); s.tr.forEach((q, i) => { if (i) G(toW(F, q), z * (0.62 - i * 0.034), c, 0.40 * (1 - i / 16) * inA * K, 0); }); }
+    if (globeAt) for (const g of this.globe) G(B(globeAt(this.inGlobe(g)), 0.07), 0.15 * g.b, COL[g.k], 0.22 * K, 0);
+    for (const m of this.mv) if (m.t > 0) G(B(m.p, 0.22), 0.58, COL[m.k], 0.16 * K, 0); this.tree.forEach((s, i) => { const tw = 0.8 + 0.2 * Math.sin(time * 1.7 + i * 2.1); G(B(s.p, 0.24), 0.52 * s.b, COL[s.k], 0.15 * tw * s.b * K, 0); }); void len; }
 }

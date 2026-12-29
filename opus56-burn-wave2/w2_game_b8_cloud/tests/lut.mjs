@@ -1,0 +1,5 @@
+// 階調の表の検査: 明るい所で色相が飛ばないか（暖色が黄緑へ転ぶと、光の粒が地図のような縁取りになる）
+import { gradeLUT } from '../src/render/post.js'; import { lin2ok } from '../src/base/oklch.js';
+const n = 33, d = gradeLUT(n), at = (r, g, b) => { const o = ((b * n + g) * n + r) * 4; return [d[o], d[o + 1], d[o + 2]]; }, L = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; let bad = 0, wn = 0, dark = 0, step = 0;
+for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) { const c = at(r, g, b), q = lin2ok(...c.map(L)); if (c[0] === 255 && c[1] === 255 && c[2] === 255) wn++; if (!c[0] && !c[1] && !c[2]) dark++; if (r >= g && g >= b && r > 22 && c[1] > c[0] + 3) bad++; for (const [x, y, z] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) if (Math.min(r, g, b) > 20 && r + x < n && g + y < n && b + z < n) { const e = lin2ok(...at(r + x, g + y, b + z).map(L)); step = Math.max(step, Math.hypot(e[0] - q[0], e[1] - q[1], e[2] - q[2])); } }
+console.log(JSON.stringify({ 暖色なのに緑が勝つ格子: bad, 純白: wn, 純黒: dark, 明るい所の隣どうしの最大差: +step.toFixed(3) })); process.exit(bad || wn || dark ? 1 : 0);

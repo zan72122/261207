@@ -1,0 +1,4 @@
+// 光の絵（案内・明滅・火花・星の後光）と粒に、数にならない値が混じっていないか（混じるとその光だけ黙って消える）
+import { page } from '../tools/pw.mjs'; const { p, close } = await page('?manual&q=0', { viewport: { width: 320, height: 240 } }); await p.waitForFunction('window.ready||window.fail', null, { timeout: 60000 });
+const R = await p.evaluate(() => { const g = G, fx = g.fx, o = { コマ: 0, 数にならない値: 0, 場面ごとの光の最多: {} }; for (let i = 0; i < 1500; i++) { if (g.act === 'open') g.go('lamps'); if (g.act === 'lamps' && i % 6 === 0) { const l = g.nextLamp(); if (l) g.askLamp(l); } for (let k = 0; k < 3; k++) STEP(1 / 30, k === 2 && i % 15 === 0); if (i % 15) continue; o.コマ++; const n = [...fx.P, ...g.spr].length; for (let k = 0; k < Math.min(n, 900) * 12; k++) if (!Number.isFinite(fx.data[k])) o.数にならない値++; o.場面ごとの光の最多[g.act] = Math.max(o.場面ごとの光の最多[g.act] || 0, g.spr.length); } return o; });
+console.log(JSON.stringify(R)); await close(); process.exit(R.数にならない値 ? 1 : 0);
