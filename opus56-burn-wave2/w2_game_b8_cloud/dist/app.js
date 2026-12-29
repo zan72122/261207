@@ -534,7 +534,7 @@ void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vP=w.xyz;vN=mat3(uM)*nrm;int c=in
  vQ=loc;
 #endif
  vA=vec4(aC.rgb*aC.rgb,aM.x/255.);vK.xy=aUV*uUS*m3.xy;float h=mix(aH.x,aH.y,uKeyE.w)*32.-6.;vK.z=smoothstep(h-1.3,h+1.3,uKey.w);vK.w=m3.z;
- float around=s0.w;vL=vec3(1.,.503,.146)*(aC.a*aC.a*16.*around);
+ float around=s0.w,le=aC.a*aC.a*16.*around;vL=vec3(1.,.503,.146)*(le/(1.+le*uHazeC.w*.32));
 #ifdef NEAR
  vec4 a=aL0*aL0,b=aL1*aL1;vL+=vec3(1.,.503,.146)*16.*(dot(a,uLamp[0])+dot(b,uLamp[1]));
 #endif
@@ -549,9 +549,9 @@ void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vP=w.xyz;vN=mat3(uM)*nrm;int c=in
 out mediump vec3 vC;out vec4 vW;out float vT;flat out float vI;
 void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vec3 q=w.xyz-uEye.xyz;float t=length(q);vec3 d=q/t,N=normalize(mat3(uM)*nrm);if(dot(N,d)>0.)N=-N;int k=int(aM.y+.5);vec4 m0=texelFetch(tMat,ivec2(0,k),0),m1=texelFetch(tMat,ivec2(1,k),0),m3=texelFetch(tMat,ivec2(3,k),0);
  vec3 alb=aC.rgb*aC.rgb;float ao=aM.x/255.,h=mix(aH.x,aH.y,uKeyE.w)*32.-6.,vis=smoothstep(h-1.3,h+1.3,uKey.w),lit=s0.x;vec3 em=vec3(0);int ek=int(m1.y+.5);if(ek==1){em=vec3(1.,.60,.25)*m1.z*lit*.42;alb*=mix(.6,1.,lit);}else if(ek==3)em=vec3(1.,.80,.50)*m1.z*lit;
- vec3 vL=vec3(1.,.503,.146)*(aC.a*aC.a*16.*s0.w)*eK(.42)+s1.rgb;float nl=dot(N,uKey.xyz),tr=m1.x;vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,w.y));float ao2=ao*ao*.35+ao*.65;vec3 kd=alb*(1.-m0.w*.7);
- vec3 c=kd*(E*(max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18)*vis/PI+ambC(N)*ao2/PI+vL/PI);float fr=pow(1.-sat(-dot(N,d)),5.);c+=ambC(reflect(d,N))/PI*(.04+.5*fr*(1.-m0.z))*ao2*.6;c+=em*eK(.62)*mix(.30,1.,smoothstep(-420.,-150.,w.y))+ringGlow(w.xyz)*(kd+.06)*1.6;
- float f=1.-exp(-t*uDeck.w);vC=mix(c,hazeCol(d),f);vT=t;vI=float(sid);vW=vec4(aUV*uUS*m3.xy,ek==2?m1.z*(1.-f)*eK(.62):0.,lit*m1.w);gl_Position=uVP*w;}`;
+ float le=aC.a*aC.a*16.*s0.w;vec3 vL=vec3(1.,.503,.146)*(le/(1.+le*uHazeC.w*.55))*eK(.42)+s1.rgb;float nl=dot(N,uKey.xyz),tr=m1.x;vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,w.y));float ao2=ao*ao*.35+ao*.65;vec3 kd=alb*(1.-m0.w*.7);
+ vec3 c=kd*(E*(max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18)*vis/PI+ambC(N)*ao2/PI+vL/PI);float fr=pow(1.-sat(-dot(N,d)),5.);c+=ambC(reflect(d,N))/PI*(.04+.5*fr*(1.-m0.z))*ao2*.6;c+=em*eK(.62)*mix(ek==1?vec3(.15,.105,.07)/(1.+m1.z*.22):vec3(.2),vec3(1.),smoothstep(-420.,-150.,w.y))+ringGlow(w.xyz)*(kd+.06)*1.6;
+ float f=1.-exp(-t*uDeck.w);vC=mix(c,hazeCol(d),f);vT=t;vI=float(sid);vW=vec4(aUV*uUS*m3.xy,ek==2?m1.z*(1.-f)*eK(.62)*mix(1.,.62,sat(uHazeC.w-.6))*mix(.075,1.,smoothstep(-420.,-150.,w.y)):0.,lit*m1.w);gl_Position=uVP*w;}`;
   var FFAR = COMMON + `uniform sampler2D tCloudA,tCloudB;` + VEIL.slice(VEIL.indexOf("vec3 veil"), VEIL.indexOf("vec3 hazeCol")) + `
 in mediump vec3 vC;in vec4 vW;in float vT;flat in float vI;out vec4 o;
 void main(){vec3 col=vC;if(vW.z>0.){vec2 w=vW.xy;vec2 c=floor(w);float h=hash2(c+vI*1.7);float on=smoothstep(h*.92,h*.92+.06,vW.w*1.25);vec2 f=fract(w)-.5;float g=exp(-2.2*(f.x*f.x+(f.y-.2)*(f.y-.2)));col+=vec3(1.,.56,.20)*vW.z*(.40+.95*g)*(.7+.6*hash2(c+9.))*on;}if(uMisc.z>.5)col=veil(col,vT,gl_FragCoord.xy);o=encC(col,gl_FragCoord.xy);}`;
@@ -562,7 +562,7 @@ in vec3 vQ;
 #else
 #define vQ vP
 #endif
-uniform sampler3D tN3;uniform highp sampler2DArray tPat;uniform vec4 uGl;uniform vec2 uPM[7];
+uniform sampler3D tN3;uniform highp sampler2DArray tPat;uniform vec4 uGl;uniform vec2 uPM[7];uniform vec4 uLd,uLs;
 vec3 specGGX(vec3 n,vec3 v,vec3 l,float r,vec3 F0){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=sat(dot(n,h)),nl=sat(dot(n,l)),nv=sat(dot(n,v))+.02,vh=sat(dot(v,h));float d=nh*nh*(a2-1.)+1.;float D=a2/(PI*d*d);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);return (F0+(1.-F0)*pow(1.-vh,5.))*D*G*nl;}
 void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,mc),0),m1=texelFetch(tMat,ivec2(1,mc),0),m2=texelFetch(tMat,ivec2(2,mc),0);vec3 vV=vP-uEye.xyz;vec3 N=normalize(vN);float t=length(vV);vec3 d=vV/t,V=-d;if(!gl_FrontFacing)N=-N;if(dot(N,V)<0.)N=normalize(N-d*(dot(N,d)+.02));vec3 Ng=N;vec3 alb=vA.rgb;float ao=vA.a,rough=m0.z,metal=m0.w;float wear=m1.w;vec3 em=vec3(0);float ck=1.;int pat=int(m0.x+.5);float fp=t*uFwd.w;
 #ifndef FAR
@@ -590,10 +590,15 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
  if(vis>0.&&nl>-.3)vis*=shadowAt(vP,Ng,gl_FragCoord.xy);
 #endif
  vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,vP.y));float tr=m1.x;float dif=max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18;
+ vec3 vl=vL;
+#if defined(NEAR)||defined(CAR)
+ // 姫の足もとの影: 接地のにじみと、いちばん強い灯から伸びる柔らかい影
+ if(uLd.w>.01&&Ng.y>.5){vec3 q=vP-uLd.xyz;float h=smoothstep(.34,.06,abs(q.y));if(h>0.&&dot(q.xz,q.xz)<6.){float b=exp(-dot(q.xz,q.xz)/.11),a=clamp(dot(q.xz,uLs.xy)/uLs.w,0.,1.);vec2 z=q.xz-uLs.xy*a*uLs.w;float w=mix(.24,.46,a),sm=exp(-dot(z,z)/(w*w))*(1.-a*.85)*uLs.z;ao*=1.-.62*b*h;vl*=1.-max(.60*b,sm)*h;}}
+#endif
  vec3 F0=mix(vec3(rough<.08&&Ng.y>.95?.26:.04),alb,metal);vec3 kd=alb*(1.-metal);float ao2=ao*ao*.35+ao*.65;
- vec3 c=kd*(E*(dif*vis/PI)+ambC(N)*ao2/PI+vL/PI);
+ vec3 c=kd*(E*(dif*vis/PI)+ambC(N)*ao2/PI+vl/PI);
  c+=specGGX(N,V,uKey.xyz,max(rough,.09),F0)*E*vis;
- vec3 R=reflect(d,N);float fr=pow(1.-sat(dot(N,V)),5.);vec3 Fr=F0+(max(vec3(1.-rough),F0)-F0)*fr;vec3 env=R.y>-.05?skyBase(normalize(vec3(R.x,max(R.y,.0)+.02+rough*.3,R.z))):uDeck.rgb;env=mix(env,ambC(R)/PI,sat(rough*1.4));c+=env*Fr*mix(1.,.25,rough*(1.-metal))*ao2;c+=vL*Fr*.12*(1.-rough);
+ vec3 R=reflect(d,N);float fr=pow(1.-sat(dot(N,V)),5.);vec3 Fr=F0+(max(vec3(1.-rough),F0)-F0)*fr;vec3 env=R.y>-.05?skyBase(normalize(vec3(R.x,max(R.y,.0)+.02+rough*.3,R.z))):uDeck.rgb;env=mix(env,ambC(R)/PI,sat(rough*1.4));c+=env*Fr*mix(1.,.25,rough*(1.-metal))*ao2;c+=vl*Fr*.12*(1.-rough);
  c+=em+ringGlow(vP)*(kd+.06)*1.6;
  c=aerial(c,t,d);
 #ifdef GLASS
@@ -691,8 +696,9 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, this.sr, gl.RGBA, gl.FLOAT, this.S);
     }
     // cars: [{k:形の番号, m:行列, po:部品番号のずれ, s:走った距離}]
-    cull(fr, eye, near) {
+    cull(fr, eye, near, px = 0) {
       this.fr = fr;
+      this.px = px;
       const L = this.vis || (this.vis = [[], [], [], [], []]);
       L.forEach((x) => x.length = 0);
       for (const c of this.chunks) {
@@ -705,13 +711,21 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
       void near;
       return L;
     }
+    // 距離に応じて、画素より小さい三角形の段を省いた個数（塊は大きい三角形から順に並んでいる）
+    ni(c) {
+      const q = c.q;
+      if (!q || !(this.px > 0) || !(c.d > 0)) return c.ni;
+      const z = c.d * this.px;
+      for (let k = 0; k < 8; k += 2) if (q[k + 1] < z) return q[k];
+      return c.ni;
+    }
     one(u, c, extra) {
       gl.uniform4f(u.uB, c.b[0], c.b[1], c.b[2], c.s);
       gl.uniform1f(u.uUS, c.u);
-      void extra;
       gl.bindVertexArray(c.vao);
-      gl.drawElements(gl.TRIANGLES, c.ni, gl.UNSIGNED_SHORT, 0);
-      this.tris += c.ni / 3;
+      const n = extra === 1 ? c.ni : this.ni(c);
+      gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0);
+      this.tris += n / 3;
       this.calls++;
     }
     static(u) {
@@ -720,6 +734,10 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
       gl.uniform1i(u.uPO, 0);
       if (u.uRail) gl.uniform2f(u.uRail, this.rail[0], this.rail[1]);
       if (u.uWh) gl.uniform3f(u.uWh, 0, 1, 0);
+      if (u.uLd && this.ladyP) {
+        gl.uniform4fv(u.uLd, this.ladyP);
+        gl.uniform4fv(u.uLs, this.ladyS);
+      }
     }
     carIn(r) {
       return !this.fr || boxIn(this.fr, [r.m[12], r.m[13] + 1.8, r.m[14]], [9, 5, 9]);
@@ -774,7 +792,7 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
         if (!q.vao || q.g > 1 || q.t) continue;
         if (Math.hypot(q.b[0] - c[0], q.b[2] - c[2]) - q.r > R * 1.25) continue;
         if (q.g === 1 && q.r > 60) continue;
-        this.one(u, q);
+        this.one(u, q, 1);
       }
       for (const r of this.cars) if (r.show && Math.hypot(r.m[12] - c[0], r.m[14] - c[2]) < R + 12) this.car(u, r, 0);
     }
@@ -798,7 +816,7 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
       const u = this.pi.use({ tPid: this.tPid, tSt: this.tSt, tMat: this.tMat });
       gl.uniformMatrix4fv(u.uSM, false, PM);
       this.static(u);
-      for (const c2 of this.chunks) if (c2.vao && c2.g !== 3 && boxIn(fr, c2.b, c2.h)) this.one(u, c2);
+      for (const c2 of this.chunks) if (c2.vao && c2.g !== 3 && boxIn(fr, c2.b, c2.h)) this.one(u, c2, 1);
       for (const r of this.cars) if (r.show) {
         this.car(u, r, 0);
         this.car(u, r, 1);
@@ -1124,8 +1142,9 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
         let n = 0;
         for (const p of L) {
           if (n >= MAXP) break;
-          const u = p.life ? p.t / p.life : 0, fade = p.life ? Math.min(1, u * (p.fin || 8)) * (p.kind === 1 ? (1 - u) ** 1.3 : 1 - u * u) : 1;
-          this.data.set([p.p[0], p.p[1], p.p[2], p.size + p.grow * p.t, p.col[0], p.col[1], p.col[2], p.a * fade, p.rot, p.kind, p.asp || 1, p.sun ?? 1], n++ * 12);
+          const u = p.life ? p.t / p.life : 0, fade = p.life ? Math.min(1, u * (p.fin || 8)) * (p.kind === 1 ? (1 - u) ** 1.3 : 1 - u * u) : 1, ap = (p.size + p.grow * p.t || p.size) / Math.sqrt(p.d + 1e-4), nf = p.kind === 1 ? clamp((1.5 - ap) / 0.9) : clamp((0.13 - ap) / 0.07);
+          if (nf <= 0) continue;
+          this.data.set([p.p[0], p.p[1], p.p[2], p.size + p.grow * p.t, p.col[0], p.col[1], p.col[2], p.a * fade * nf, p.rot, p.kind, p.asp || 1, p.sun ?? 1], n++ * 12);
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, this.pb);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data.subarray(0, n * 12));
@@ -1511,11 +1530,11 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
 
   // src/render/renderer.js
   var TIERS = [
-    { name: "0", scale: 0.5, msaa: 2, cloud: 0.36, steps: 64, relax: 1, vol: 1, sh: 1024, keep: 0.86 },
-    { name: "1", scale: 0.6, msaa: 4, cloud: 0.4, steps: 76, relax: 0.95, vol: 2, sh: 1536, keep: 0.86 },
-    { name: "2", scale: 0.72, msaa: 4, cloud: 0.45, steps: 88, relax: 0.9, vol: 2, sh: 2048, keep: 0.86 },
-    { name: "3", scale: 0.86, msaa: 4, cloud: 0.5, steps: 100, relax: 0.9, vol: 3, sh: 2048, keep: 0.86 },
-    { name: "4", scale: 1, msaa: 4, cloud: 0.5, steps: 120, relax: 0.85, vol: 4, sh: 2048, keep: 0.86 }
+    { name: "0", lod: 1, scale: 0.5, msaa: 2, cloud: 0.36, steps: 64, relax: 1, vol: 1, sh: 1024, keep: 0.86 },
+    { name: "1", lod: 0.8, scale: 0.6, msaa: 4, cloud: 0.4, steps: 76, relax: 0.95, vol: 2, sh: 1536, keep: 0.86 },
+    { name: "2", lod: 0.65, scale: 0.72, msaa: 4, cloud: 0.45, steps: 88, relax: 0.9, vol: 2, sh: 2048, keep: 0.86 },
+    { name: "3", lod: 0.6, scale: 0.86, msaa: 4, cloud: 0.5, steps: 100, relax: 0.9, vol: 3, sh: 2048, keep: 0.86 },
+    { name: "4", lod: 0.55, scale: 1, msaa: 4, cloud: 0.5, steps: 120, relax: 0.85, vol: 4, sh: 2048, keep: 0.86 }
   ];
   var Renderer = class {
     constructor(canvas) {
@@ -1694,7 +1713,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       gl.depthMask(true);
       gl.enable(gl.DEPTH_TEST);
       if (lady) lady.draw(tex, st.self || [1, 0, 0, 0]);
-      world.cull(this.fr, this.eye);
+      world.cull(this.fr, this.eye, 0, 2 * this.ty / this.h * (this.tier.lod || 0.6));
       world.opaque(tex);
       terrain.draw(tex, this.fr);
       if (st.extra) st.extra(tex);
@@ -4055,6 +4074,24 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       const a = this.nav.near.at(p);
       return Math.min(a < 90 ? a : this.nav.far.at(p), this.train ? this.trainD(p) : 99);
     }
+    // 目への道すじ: 注視点から d の向きへ何 m 進めるか。柱のように細い物（左右がすぐ開けている物）は越えてよい
+    reach(o, d, L, pad, t = 0.9) {
+      t = Math.min(t, L);
+      const sx = d[2], sz = -d[0], q = Math.hypot(sx, sz) || 1;
+      for (let i = 0; i < 90 && t < L; i++) {
+        const p = add(o, mul(d, t)), r = this.clear(p);
+        if (r < pad && t > 1) {
+          const w = 0.62, a = this.clear([p[0] + sx / q * w, p[1], p[2] + sz / q * w]), b = this.clear([p[0] - sx / q * w, p[1], p[2] - sz / q * w]);
+          if (Math.max(r, 0) < pad && a > 0.2 && b > 0.2 && t + 0.5 < L) {
+            t += 0.3;
+            continue;
+          }
+          return t;
+        }
+        t += Math.max(0.12, (r - pad) * 0.85);
+      }
+      return L;
+    }
     // 追う点 p, 車両の向き base（列車に乗っている間、視点も一緒に回る）
     update(dt, p, base = 0, moving = false) {
       this.touch += dt;
@@ -4076,14 +4113,8 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       for (let i = 0; i < 3; i++) this.tgt[i] = lerp(this.tgt[i], c[i], s);
       if (moving) this.tgt = c;
       const pad0 = clamp(this.dist * 0.05, 0.22, 0.9), ray = (pt) => {
-        const cq = Math.cos(pt), d2 = [Math.sin(this.yaw) * cq, Math.sin(pt), Math.cos(this.yaw) * cq];
-        let t = Math.min(0.9, this.dist);
-        for (let i = 0; i < 60 && t < this.dist; i++) {
-          const r = this.clear(add(this.tgt, mul(d2, t)));
-          if (r < pad0 && t > 1) return t;
-          t += Math.max(0.14, (r - pad0) * 0.85);
-        }
-        return this.dist;
+        const cq = Math.cos(pt);
+        return this.reach(this.tgt, [Math.sin(this.yaw) * cq, Math.sin(pt), Math.cos(this.yaw) * cq], this.dist, pad0);
       };
       let ex = 0;
       if (this.train && !moving && !(this.shot && !this.shot.done) && ray(this.pitch) < this.dist * 0.98) {
@@ -4103,19 +4134,8 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.d0 = d;
       let ok = this.dist, pad = clamp(this.dist * 0.05, 0.22, 0.9);
       {
-        let t = Math.min(0.9, this.dist);
-        const start2 = this.clear(add(this.tgt, mul(d, t)));
-        if (start2 < pad) t = Math.min(this.dist, 1.3);
-        let hit = false;
-        for (let i = 0; i < 70 && t < this.dist; i++) {
-          const q = add(this.tgt, mul(d, t)), r = this.clear(q);
-          if (r < pad) {
-            hit = true;
-            break;
-          }
-          t += Math.max(0.12, (r - pad) * 0.85);
-        }
-        ok = hit ? Math.max(1.2, t - 0.1) : this.dist;
+        const t0 = Math.min(0.9, this.dist), t = this.reach(this.tgt, d, this.dist, pad, this.clear(add(this.tgt, mul(d, t0))) < pad ? 1.3 : t0);
+        ok = t < this.dist ? Math.max(1.2, t - 0.1) : this.dist;
       }
       this.blocked = ok < this.dist * 0.98;
       const solid = !moving && this.clear(add(this.tgt, mul(d, this.d))) < 0.25;
@@ -4526,7 +4546,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.slots = [];
       const c = [(tree.lo[0] + tree.hi[0]) / 2, 0, (tree.lo[2] + tree.hi[2]) / 2], R = rng(31);
       for (let i = 0; i < 48; i++) {
-        const a = R() * 6.283, h = R(), y = lerp(1, 4.35, h), rr = Math.sin(lerp(0.75, 2.6, h)) * 2.75 * (0.86 + 0.24 * R());
+        const a = R() * 6.283, h = R(), y = lerp(1, 4.35, h), rr = Math.sin(lerp(0.75, 2.6, h)) * 2.75 * (0.98 + 0.22 * R());
         this.slots.push([c[0] + Math.sin(a) * rr, y, c[2] + Math.cos(a) * rr]);
       }
       this.slots.sort((a, b) => b[2] - a[2]);
@@ -4552,7 +4572,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       const f = cam.fwd, x = norm(cross(f, [0, 1, 0])), y = cross(x, f), ty = Math.tan((cam.fovN || 0.86) / 2), tx = ty * (this.asp || 1.6), ray = (sx, sy, R2) => toL(F, mad(cam.eye, norm(add(add(f, mul(x, (sx * 2 - 1) * tx)), mul(y, (1 - 2 * sy) * ty))), R2));
       const side = this.r() < 0.5 ? -1 : 1, R = near ? 24 : lerp(56, 84, this.r());
       const p0 = ray(0.5 + side * lerp(0.36, 0.46, this.r()), near ? 0.1 : lerp(0.03, 0.1, this.r()), R), p1 = near ? ray(0.5 + side * 0.1, 0.3, 15) : ray(0.5 - side * lerp(0.04, 0.24, this.r()), lerp(0.26, 0.42, this.r()), R * 0.9);
-      this.fly.push({ p0, p1, p: p0, t: 0, T: near ? 8 : lerp(5.6, 7.6, this.r()), k: this.n++ % COL.length, size: near ? 0.8 : R * 0.034, near, st: 0, tr: [], rot: this.r() * 6 });
+      this.fly.push({ p0, p1, p: p0, t: 0, T: near ? 6.5 : lerp(5.6, 7.6, this.r()), k: this.n++ % COL.length, size: near ? 0.8 : R * 0.034, near, st: 0, tr: [], rot: this.r() * 6 });
       return this.fly[this.fly.length - 1];
     }
     update(dt, S) {
@@ -4561,7 +4581,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
         this.next -= dt;
         this.sinceCatch += dt;
         if (this.next < 0 && this.fly.filter((s) => s.st === 0).length < 3) {
-          this.spawn(S.cam, F, this.sinceCatch > 11 && !this.fly.some((s) => s.near));
+          this.spawn(S.cam, F, this.sinceCatch > 4 && !this.fly.some((s) => s.near));
           this.next = lerp(1.5, 2.9, this.r());
         }
       }
@@ -4665,7 +4685,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       }
       if (globeAt) for (const g of this.globe) L.push({ p: globeAt(this.inGlobe(g)), size: 0.062 * Math.min(g.b, 1.5), col: COL[g.k], b: 0.8 + 0.25 * g.b, yaw: g.a * 1.3, tilt: 0.3, roll: g.h * 6 });
       for (const m of this.mv) if (m.t > 0) L.push({ p: m.p, size: 0.2, col: COL[m.k], b: 1.3, yaw: time * 4, roll: time });
-      this.tree.forEach((s, i) => L.push({ p: s.p, size: 0.185 * (0.75 + 0.25 * Math.min(2, s.b)), col: COL[s.k], b: (0.75 + 0.15 * Math.sin(time * 1.7 + i * 2.1)) * (0.6 + 0.4 * s.b), yaw: Math.sin(time * 0.5 + i) * 0.5 + i, tilt: 0.1, roll: Math.sin(time * 0.6 + i) * 0.2 }));
+      this.tree.forEach((s, i) => L.push({ p: s.p, size: 0.225 * (0.75 + 0.25 * Math.min(2, s.b)), col: COL[s.k], b: (0.75 + 0.15 * Math.sin(time * 1.7 + i * 2.1)) * (0.6 + 0.4 * s.b), yaw: Math.sin(time * 0.5 + i) * 0.5 + i, tilt: 0.1, roll: Math.sin(time * 0.6 + i) * 0.2 }));
       return L;
     }
     inGlobe(g) {
@@ -4731,7 +4751,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
         const sid = id.get(n), L = W2.lights.filter((l) => l[8] === k);
         const p = k === 7 ? [6.4, 2.4, -5.5] : [0, 1, 2].map((c) => L.reduce((a, l) => a + l[c], 0) / Math.max(1, L.length));
         this.F.lampP[k] = [p[0], p[1], p[2], L.length ? L.reduce((a, l) => a + l[6], 0) : 10];
-        const stand = k < 3 ? [p[0] + 0.15, -1.75] : k === 7 ? [6.4, -2.15] : [p[0] + 0.1, -0.95];
+        const stand = k === 1 ? [-5.75, -1.72] : k < 3 ? [p[0] + 0.15, -1.75] : k === 7 ? [6.4, -2.15] : [p[0] + 0.1, -0.95];
         return { k, sid, p, stand, aim: k === 7 ? [6.4, 1.7, -3.4] : p, on: 0, v: 0, T: 0, ask: false };
       });
       this.re.keep = new Set(this.lamps.map((l) => l.sid));
@@ -5098,6 +5118,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
     }
     // ---- 帰ってくる
     in_home() {
+      this.finT = 0;
       this.hd = STOP;
       this.setHead(STOP, 0.016, true);
       this.au.steam(1.6, 0.09);
@@ -5141,8 +5162,21 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
         this.ps.look = [-8.3, 3, -7.2];
         this.ps.gesture("cheer");
       }
-      if (this.at > 7.2 && this.off === 2 && !this.stars.mv.length) {
+      if (this.hung && !this.finT && this.at > 2.6 && !this.stars.mv.length) {
+        this.finT = this.at;
+        const T2 = this.st[this.id.get("station_tree")], p = [(T2.lo[0] + T2.hi[0]) / 2, T2.hi[1] - 1.6, (T2.lo[2] + T2.hi[2]) / 2];
+        this.au.grand();
+        this.treeB = 1.6;
+        this.re.ring(p, 16, [2.4, 1.5, 0.7], 2.2, 2);
+        for (let i = 0; i < 90; i++) {
+          const a = Math.random() * 6.28, h = Math.random() * 2 - 1, r = Math.sqrt(1 - h * h) * 2.4, q = [Math.sin(a) * r, h * 1.7, Math.cos(a) * r];
+          this.fx.emit({ p: add(p, q), v: mul(q, 0.5 + Math.random() * 0.7), life: 1.6 + Math.random() * 1.6, size: 0.035 + Math.random() * 0.07, col: i % 3 ? [1, 0.8, 0.45] : [1, 0.62, 0.72], a: 1, kind: i % 5 ? 0 : 3, drag: 0.9, g: -0.25, spin: 2, wind: 0.2 });
+        }
+        if (this.off === 2) this.ps.gesture("twirl");
+      }
+      if (this.finT && this.at > Math.max(7.2, this.finT + 2.2) && this.off === 2) {
         this.ch = 0;
+        this.finT = 0;
         this.go("day");
       }
     }
@@ -5250,6 +5284,48 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
     }
     zoom(k) {
       this.cam.zoom(k);
+    }
+    // 看板や屋根が姫を隠すとき・目が近づきすぎるときは、よく見える側へそっと回り込む。行き先でも見えるように先回りする。
+    // 指で回した向き（prefY）を覚えておき、見えるならそこへ戻る
+    seeLady(dt) {
+      const c = this.cam;
+      if (c.touch < 1.6 || this.prefY === void 0 || c.shot && !c.shot.done) {
+        this.prefY = c.ty;
+        this.seeY = null;
+        return;
+      }
+      if ((this.seeN = (this.seeN || 0) + dt) > 0.25) {
+        this.seeN = 0;
+        const pt = c.pitch, cp = Math.cos(pt), sp = Math.sin(pt), D2 = c.dist, pad = clamp(D2 * 0.05, 0.22, 0.9), here = this.ps.p, to = this.cur ? [this.cur.stand[0], 0, this.cur.stand[1]] : here;
+        const open = (p, y) => {
+          const dir = [Math.sin(y) * cp, sp, Math.cos(y) * cp], o = [p[0], p[1] + 1.05, p[2]];
+          const m = c.reach(o, dir, D2, pad);
+          if (m < D2) return m / D2 * 0.5;
+          const e = add(o, mul(dir, D2));
+          for (const h of [0.8, 1.45]) {
+            const q = [p[0], p[1] + h, p[2]], L = dist(q, e), v = mul(sub(e, q), 1 / L);
+            let n = 0;
+            for (let t = 0.45; t < Math.min(L, 6); t += 0.1) if (c.clear(add(q, mul(v, t))) < 0.09) n++;
+            if (n) return 0.6;
+          }
+          return 1;
+        };
+        const sc = (y) => Math.min(open(to, y), 0.35 + 0.65 * open(here, y)) - 0.1 * Math.abs(wrap(y - this.prefY));
+        const now = sc(c.ty);
+        let b = now + 0.12, by = null;
+        for (let k = -11; k <= 11; k++) {
+          const y = this.prefY + k * 0.13, v = sc(y) - 0.02 * Math.abs(wrap(y - c.ty));
+          if (v > b) {
+            b = v;
+            by = y;
+          }
+        }
+        if (by !== null) this.seeY = by;
+      }
+      const w = this.seeY === null || this.seeY === void 0 ? 0 : clamp(wrap(this.seeY - c.ty) * 1.8, -0.75, 0.75);
+      this.seeV = lerp(this.seeV || 0, w, 1 - Math.exp(-dt * 3));
+      c.ty += this.seeV * dt;
+      if (this.seeY != null && Math.abs(wrap(this.seeY - c.ty)) < 0.01) this.seeY = null;
     }
     org() {
       const m = this.train.deck.m, y = this.based ? this.cam.base + (this.autoY || 0) : 0;
@@ -5494,11 +5570,21 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.stars.update(dt, this.SS);
       this.re.update(dt, this.r.eye || [0, 5, 10]);
       this.re.ringData(this.F.rings);
+      {
+        const o = this.id.get("station_tree") * 8, b = this.id.get("station_tree") * 3, S = this.world.S;
+        this.treeB = (this.treeB || 0) * Math.exp(-dt * 0.9);
+        const k = (0.035 + 0.03 * this.night) * Math.sqrt(this.stars.tree.length) * (1 + 0.12 * Math.sin(this.t * 1.7)) + this.treeB * 0.6;
+        S[o + 4] = this.re.g[b] + k;
+        S[o + 5] = this.re.g[b + 1] + k * 0.72;
+        S[o + 6] = this.re.g[b + 2] + k * 0.34;
+      }
       this.smoke(dt);
       this.fx.update(dt, [this.F.wind[0] * 1.1, this.F.wind[1] * 1.1]);
       const base = this.based ? this.train.yaw(this.train.deck) : 0;
       c.lift = this.based ? 0.35 : 0;
       c.train = this.train.show && !this.based ? this.train : null;
+      if (!this.based && !this.aboard && this.act !== "home") this.seeLady(dt);
+      else this.prefY = void 0;
       {
         const y0 = c.yaw, b0 = c.base;
         c.update(dt, ps.world, base, this.based);
@@ -5611,6 +5697,30 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       E2.lady.lod = dist(c.eye, this.ps.world) > 16 ? 1 : 0;
       const m = this.train.deck.m, f = this.based ? [m[12], m[13] + 1.2, m[14]] : [0, 0, -2];
       E2.world.deckLight = 2.6 * this.re.lit[this.id.get("observation_lamps")] * smooth(3, -4, this.el);
+      {
+        const w2 = this.ps.world, q = E2.world.ladyP = E2.world.ladyP || new Float32Array(4), z = E2.world.ladyS = E2.world.ladyS || new Float32Array(4);
+        q.set([w2[0], w2[1], w2[2], 1]);
+        let b = 0, dx = 0, dz = 1, sum = 0, hh = 2;
+        this.lamps.forEach((l, i) => {
+          const v = this.F.lamps[i];
+          if (v < 0.02) return;
+          const L = this.F.lampP[i], x = w2[0] - L[0], y = w2[1] + 1 - L[1], u = w2[2] - L[2], e = v * L[3] / (x * x + y * y + u * u + 0.3);
+          sum += e;
+          if (e > b) {
+            b = e;
+            dx = x;
+            dz = u;
+            hh = Math.max(0.8, L[1] - w2[1] - 0.9);
+          }
+        });
+        const n = Math.hypot(dx, dz) || 1, len1 = clamp(n / hh * 1.3, 0.35, 1.9);
+        this.lsd = this.lsd || [0, 1];
+        const k = 0.12;
+        this.lsd[0] += (dx / n - this.lsd[0]) * k;
+        this.lsd[1] += (dz / n - this.lsd[1]) * k;
+        const m2 = Math.hypot(...this.lsd) || 1;
+        z.set([this.lsd[0] / m2, this.lsd[1] / m2, sum > 0 ? 0.72 * (b / sum) : 0, len1]);
+      }
       E2.world.rail = this.train.show && this.act === "ride" ? [this.hd + 150 * smooth(0, 6, this.at), this.hd - 260] : [-1e4, -1e4];
       const dl = this.ps.on ? 0.1 * smooth(2, -6, this.el) : 0;
       R.frame(this.env, { time: this.t % 3600, focus: f, sR: this.based ? 13 : 24, lady: add(this.ps.world, [0, 0.7, 0]), ...this.F, busy: this.train.show && this.train.v > 0.5, sprites: this.sprites(), extra: (tex) => E2.starMesh.draw(tex, this.stars.meshes(this.t, this.org(), this.train.show ? (q) => this.globeP(q) : null, R.eye)), cut, self: [1, dl, dl * 0.52, dl * 0.18] });
@@ -6286,7 +6396,8 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.back = 20;
       this.up = 0;
       this.fixed = null;
-      this.hz = 60;
+      this.cap = 1 / 60;
+      this.was = null;
       this.hist = [];
     }
     // dt: 秒。変えたら true
@@ -6302,13 +6413,23 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.hold -= dt;
       if (this.up > 0) this.up -= dt;
       if (this.d.length < 30 || this.wait > 0) return false;
-      const s = [...this.d].sort((a, b) => a - b), med = s[s.length >> 1], p80 = s[Math.floor(s.length * 0.8)];
-      const hz2 = med < 0.0105 ? 120 : 60;
-      this.hz = hz2;
+      const s = [...this.d].sort((a, b) => a - b), med = s[s.length >> 1], p20 = s[Math.floor(s.length * 0.2)], p80 = s[Math.floor(s.length * 0.8)];
       this.med = med;
-      const bad = med > 0.0215 || p80 > 0.027, good = med < 0.0178 && p80 < 0.0195;
+      const at30 = Math.abs(med - 1 / 30) < 12e-4 && p80 - p20 < 4e-3;
+      if (this.cap < 0.02 && at30 && this.was && this.was.n >= 2) {
+        this.cap = 1 / 30;
+        const k = this.was.k;
+        this.was = null;
+        this.hold = 0;
+        this.set(k);
+        return true;
+      }
+      if (this.cap > 0.02 && med < 0.024) this.cap = 1 / 60;
+      const C2 = this.cap, bad = med > C2 * 1.29 || p80 > C2 * 1.62, good = med < C2 * 1.068 && p80 < C2 * 1.17;
       if (bad && this.k > 0) {
-        const big = med > 0.036 ? 2 : 1;
+        if (at30) this.was = this.was ? { k: this.was.k, n: this.was.n + 1 } : { k: this.k, n: 1 };
+        else this.was = null;
+        const big = med > C2 * 2.16 ? 2 : 1;
         if (this.up > 0) {
           this.hold = this.back;
           this.back = Math.min(300, this.back * 2.5);
@@ -6316,6 +6437,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
         this.set(Math.max(0, this.k - big));
         return true;
       }
+      if (!bad) this.was = null;
       if (good && !busy && this.k < this.n - 1 && this.hold <= 0) {
         this.set(this.k + 1);
         this.up = 6;
@@ -6384,6 +6506,13 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
   var E = null;
   var G = null;
   var dead = false;
+  var mem = (s, k, v) => {
+    try {
+      return v === void 0 ? s.getItem(k) : s.setItem(k, v);
+    } catch {
+      return null;
+    }
+  };
   var reload = () => location.reload();
   function fail(e) {
     console.error(e && (e.stack || e));
@@ -6424,7 +6553,12 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       return devShot(E, cv);
     }
     G = window.G = new Game(E, audio);
-    const q = window.QL = new Quality(TIERS.length, 2);
+    const q = window.QL = new Quality(TIERS.length, Math.min(3, +(mem(localStorage, "cloud-station-tier") ?? 2) || 0));
+    const lost = +(mem(sessionStorage, "cloud-station-lost") || 0);
+    if (lost) {
+      q.k = 0;
+      q.n = 2;
+    }
     if (Q.has("q")) {
       q.fixed = +Q.get("q");
       q.k = q.fixed;
@@ -6438,7 +6572,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
     void inp;
     let last = 0, cut = 2, acc = 0;
     const size = () => {
-      const D2 = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, W2 = Math.max(64, Math.round(w * D2)), H2 = Math.max(64, Math.round(h * D2));
+      const D2 = Math.min(lost ? 1.25 : 2, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, W2 = Math.max(64, Math.round(w * D2)), H2 = Math.max(64, Math.round(h * D2));
       if (cv.width !== W2 || cv.height !== H2) {
         cv.width = W2;
         cv.height = H2;
@@ -6477,6 +6611,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       } else if (on) load.frame(t, 1);
       if (!on && q.tick(dt, E.up.length > 0)) {
         E.r.tier = TIERS[q.k];
+        mem(localStorage, "cloud-station-tier", q.k);
       }
       acc += dt;
       E.pump(acc < 3 ? 5 : 3);
@@ -6485,7 +6620,12 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
     requestAnimationFrame(frame2);
     cv.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
-      reload();
+      dead = true;
+      const n = +(mem(sessionStorage, "cloud-station-lost") || 0) + 1;
+      mem(sessionStorage, "cloud-station-lost", n);
+      if (n > 3) return fail(new Error("context-lost"));
+      if (document.hidden) document.addEventListener("visibilitychange", reload, { once: true });
+      else setTimeout(reload, 300);
     });
     document.addEventListener("visibilitychange", () => {
       last = 0;

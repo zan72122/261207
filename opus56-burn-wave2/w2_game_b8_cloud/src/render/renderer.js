@@ -3,11 +3,11 @@ import { gl, cap, Program, tex2D, target, fbo, fullscreen, FSQ, programs } from 
 import { mmul, view, persp, ortho, frustum, inv4, cross, norm, add, mul, sub, dot, len, xf } from '../base/math.js';
 // 画質の段階: 解像度, 重ね取り, 雲の歩数, 雲の細かさ, 影
 export const TIERS = [
-  { name: '0', scale: 0.50, msaa: 2, cloud: 0.36, steps: 64, relax: 1.0, vol: 1, sh: 1024, keep: 0.86 },
-  { name: '1', scale: 0.60, msaa: 4, cloud: 0.40, steps: 76, relax: 0.95, vol: 2, sh: 1536, keep: 0.86 },
-  { name: '2', scale: 0.72, msaa: 4, cloud: 0.45, steps: 88, relax: 0.9, vol: 2, sh: 2048, keep: 0.86 },
-  { name: '3', scale: 0.86, msaa: 4, cloud: 0.50, steps: 100, relax: 0.9, vol: 3, sh: 2048, keep: 0.86 },
-  { name: '4', scale: 1.00, msaa: 4, cloud: 0.50, steps: 120, relax: 0.85, vol: 4, sh: 2048, keep: 0.86 },
+  { name: '0', lod: 1.0, scale: 0.50, msaa: 2, cloud: 0.36, steps: 64, relax: 1.0, vol: 1, sh: 1024, keep: 0.86 },
+  { name: '1', lod: 0.8, scale: 0.60, msaa: 4, cloud: 0.40, steps: 76, relax: 0.95, vol: 2, sh: 1536, keep: 0.86 },
+  { name: '2', lod: 0.65, scale: 0.72, msaa: 4, cloud: 0.45, steps: 88, relax: 0.9, vol: 2, sh: 2048, keep: 0.86 },
+  { name: '3', lod: 0.6, scale: 0.86, msaa: 4, cloud: 0.50, steps: 100, relax: 0.9, vol: 3, sh: 2048, keep: 0.86 },
+  { name: '4', lod: 0.55, scale: 1.00, msaa: 4, cloud: 0.50, steps: 120, relax: 0.85, vol: 4, sh: 2048, keep: 0.86 },
 ];
 export class Renderer {
   constructor(canvas) { this.cv = canvas; this.ub = new Float32Array(16 * 3 + 4 * 60); this.prevVP = null; this.tier = TIERS[2]; this.f = 0; this.fov = 0.9; this.near = 0.12; this.shAge = 99; }
@@ -33,7 +33,7 @@ export class Renderer {
     gl.disable(gl.DEPTH_TEST); if (clouds.ready) clouds.draw({ tex: this.tex, prevVP: this.prevVP || this.VP, cut: st.cut || !this.prevVP, resH: this.h }, T);
     const cl = clouds.ready && clouds.out ? { tCloudA: clouds.out.tex[0], tCloudB: clouds.out.tex[1] } : { tCloudA: this.black, tCloudB: this.far }; const tex = { ...this.tex, ...cl, tSt: world.tSt };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms); gl.viewport(0, 0, this.w, this.h); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthMask(false); this.pb.use(tex); fullscreen(); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
-    if (lady) lady.draw(tex, st.self || [1, 0, 0, 0]); world.cull(this.fr, this.eye); world.opaque(tex); terrain.draw(tex, this.fr); if (st.extra) st.extra(tex);
+    if (lady) lady.draw(tex, st.self || [1, 0, 0, 0]); world.cull(this.fr, this.eye, 0, (2 * this.ty / this.h) * (this.tier.lod || 0.6)); world.opaque(tex); terrain.draw(tex, this.fr); if (st.extra) st.extra(tex);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); world.glass(); gl.depthMask(true); gl.disable(gl.BLEND); fx.draw(tex, this.eye, st.sprites || []);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.col.f); gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.w, this.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); gl.disable(gl.DEPTH_TEST); this.post.run(this.col.tex[0], this.cw, this.ch, { sharp: 0.10 + 0.25 * (1 - T.scale), bloom: 0.045, vig: 0.22, gain: st.gain, local: st.local });
     this.prevVP = this.VP; this.f++; void cap; void inv4; void sub; void len; void programs;

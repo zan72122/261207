@@ -28,7 +28,7 @@ void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vP=w.xyz;vN=mat3(uM)*nrm;int c=in
  vQ=loc;
 #endif
  vA=vec4(aC.rgb*aC.rgb,aM.x/255.);vK.xy=aUV*uUS*m3.xy;float h=mix(aH.x,aH.y,uKeyE.w)*32.-6.;vK.z=smoothstep(h-1.3,h+1.3,uKey.w);vK.w=m3.z;
- float around=s0.w;vL=vec3(1.,.503,.146)*(aC.a*aC.a*16.*around);
+ float around=s0.w,le=aC.a*aC.a*16.*around;vL=vec3(1.,.503,.146)*(le/(1.+le*uHazeC.w*.32));
 #ifdef NEAR
  vec4 a=aL0*aL0,b=aL1*aL1;vL+=vec3(1.,.503,.146)*16.*(dot(a,uLamp[0])+dot(b,uLamp[1]));
 #endif
@@ -44,9 +44,9 @@ const VFAR = COMMON + SKY + LIGHT + `vec3 hazeCol(vec3 d){return skyLut(normaliz
 out mediump vec3 vC;out vec4 vW;out float vT;flat out float vI;
 void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vec3 q=w.xyz-uEye.xyz;float t=length(q);vec3 d=q/t,N=normalize(mat3(uM)*nrm);if(dot(N,d)>0.)N=-N;int k=int(aM.y+.5);vec4 m0=texelFetch(tMat,ivec2(0,k),0),m1=texelFetch(tMat,ivec2(1,k),0),m3=texelFetch(tMat,ivec2(3,k),0);
  vec3 alb=aC.rgb*aC.rgb;float ao=aM.x/255.,h=mix(aH.x,aH.y,uKeyE.w)*32.-6.,vis=smoothstep(h-1.3,h+1.3,uKey.w),lit=s0.x;vec3 em=vec3(0);int ek=int(m1.y+.5);if(ek==1){em=vec3(1.,.60,.25)*m1.z*lit*.42;alb*=mix(.6,1.,lit);}else if(ek==3)em=vec3(1.,.80,.50)*m1.z*lit;
- vec3 vL=vec3(1.,.503,.146)*(aC.a*aC.a*16.*s0.w)*eK(.42)+s1.rgb;float nl=dot(N,uKey.xyz),tr=m1.x;vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,w.y));float ao2=ao*ao*.35+ao*.65;vec3 kd=alb*(1.-m0.w*.7);
- vec3 c=kd*(E*(max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18)*vis/PI+ambC(N)*ao2/PI+vL/PI);float fr=pow(1.-sat(-dot(N,d)),5.);c+=ambC(reflect(d,N))/PI*(.04+.5*fr*(1.-m0.z))*ao2*.6;c+=em*eK(.62)*mix(.30,1.,smoothstep(-420.,-150.,w.y))+ringGlow(w.xyz)*(kd+.06)*1.6;
- float f=1.-exp(-t*uDeck.w);vC=mix(c,hazeCol(d),f);vT=t;vI=float(sid);vW=vec4(aUV*uUS*m3.xy,ek==2?m1.z*(1.-f)*eK(.62):0.,lit*m1.w);gl_Position=uVP*w;}`;
+ float le=aC.a*aC.a*16.*s0.w;vec3 vL=vec3(1.,.503,.146)*(le/(1.+le*uHazeC.w*.55))*eK(.42)+s1.rgb;float nl=dot(N,uKey.xyz),tr=m1.x;vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,w.y));float ao2=ao*ao*.35+ao*.65;vec3 kd=alb*(1.-m0.w*.7);
+ vec3 c=kd*(E*(max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18)*vis/PI+ambC(N)*ao2/PI+vL/PI);float fr=pow(1.-sat(-dot(N,d)),5.);c+=ambC(reflect(d,N))/PI*(.04+.5*fr*(1.-m0.z))*ao2*.6;c+=em*eK(.62)*mix(ek==1?vec3(.15,.105,.07)/(1.+m1.z*.22):vec3(.2),vec3(1.),smoothstep(-420.,-150.,w.y))+ringGlow(w.xyz)*(kd+.06)*1.6;
+ float f=1.-exp(-t*uDeck.w);vC=mix(c,hazeCol(d),f);vT=t;vI=float(sid);vW=vec4(aUV*uUS*m3.xy,ek==2?m1.z*(1.-f)*eK(.62)*mix(1.,.62,sat(uHazeC.w-.6))*mix(.075,1.,smoothstep(-420.,-150.,w.y)):0.,lit*m1.w);gl_Position=uVP*w;}`;
 const FFAR = COMMON + `uniform sampler2D tCloudA,tCloudB;` + VEIL.slice(VEIL.indexOf('vec3 veil'), VEIL.indexOf('vec3 hazeCol')) + `
 in mediump vec3 vC;in vec4 vW;in float vT;flat in float vI;out vec4 o;
 void main(){vec3 col=vC;if(vW.z>0.){vec2 w=vW.xy;vec2 c=floor(w);float h=hash2(c+vI*1.7);float on=smoothstep(h*.92,h*.92+.06,vW.w*1.25);vec2 f=fract(w)-.5;float g=exp(-2.2*(f.x*f.x+(f.y-.2)*(f.y-.2)));col+=vec3(1.,.56,.20)*vW.z*(.40+.95*g)*(.7+.6*hash2(c+9.))*on;}if(uMisc.z>.5)col=veil(col,vT,gl_FragCoord.xy);o=encC(col,gl_FragCoord.xy);}`;
@@ -57,7 +57,7 @@ in vec3 vQ;
 #else
 #define vQ vP
 #endif
-uniform sampler3D tN3;uniform highp sampler2DArray tPat;uniform vec4 uGl;uniform vec2 uPM[7];
+uniform sampler3D tN3;uniform highp sampler2DArray tPat;uniform vec4 uGl;uniform vec2 uPM[7];uniform vec4 uLd,uLs;
 vec3 specGGX(vec3 n,vec3 v,vec3 l,float r,vec3 F0){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=sat(dot(n,h)),nl=sat(dot(n,l)),nv=sat(dot(n,v))+.02,vh=sat(dot(v,h));float d=nh*nh*(a2-1.)+1.;float D=a2/(PI*d*d);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);return (F0+(1.-F0)*pow(1.-vh,5.))*D*G*nl;}
 void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,mc),0),m1=texelFetch(tMat,ivec2(1,mc),0),m2=texelFetch(tMat,ivec2(2,mc),0);vec3 vV=vP-uEye.xyz;vec3 N=normalize(vN);float t=length(vV);vec3 d=vV/t,V=-d;if(!gl_FrontFacing)N=-N;if(dot(N,V)<0.)N=normalize(N-d*(dot(N,d)+.02));vec3 Ng=N;vec3 alb=vA.rgb;float ao=vA.a,rough=m0.z,metal=m0.w;float wear=m1.w;vec3 em=vec3(0);float ck=1.;int pat=int(m0.x+.5);float fp=t*uFwd.w;
 #ifndef FAR
@@ -85,10 +85,15 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
  if(vis>0.&&nl>-.3)vis*=shadowAt(vP,Ng,gl_FragCoord.xy);
 #endif
  vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,vP.y));float tr=m1.x;float dif=max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18;
+ vec3 vl=vL;
+#if defined(NEAR)||defined(CAR)
+ // 姫の足もとの影: 接地のにじみと、いちばん強い灯から伸びる柔らかい影
+ if(uLd.w>.01&&Ng.y>.5){vec3 q=vP-uLd.xyz;float h=smoothstep(.34,.06,abs(q.y));if(h>0.&&dot(q.xz,q.xz)<6.){float b=exp(-dot(q.xz,q.xz)/.11),a=clamp(dot(q.xz,uLs.xy)/uLs.w,0.,1.);vec2 z=q.xz-uLs.xy*a*uLs.w;float w=mix(.24,.46,a),sm=exp(-dot(z,z)/(w*w))*(1.-a*.85)*uLs.z;ao*=1.-.62*b*h;vl*=1.-max(.60*b,sm)*h;}}
+#endif
  vec3 F0=mix(vec3(rough<.08&&Ng.y>.95?.26:.04),alb,metal);vec3 kd=alb*(1.-metal);float ao2=ao*ao*.35+ao*.65;
- vec3 c=kd*(E*(dif*vis/PI)+ambC(N)*ao2/PI+vL/PI);
+ vec3 c=kd*(E*(dif*vis/PI)+ambC(N)*ao2/PI+vl/PI);
  c+=specGGX(N,V,uKey.xyz,max(rough,.09),F0)*E*vis;
- vec3 R=reflect(d,N);float fr=pow(1.-sat(dot(N,V)),5.);vec3 Fr=F0+(max(vec3(1.-rough),F0)-F0)*fr;vec3 env=R.y>-.05?skyBase(normalize(vec3(R.x,max(R.y,.0)+.02+rough*.3,R.z))):uDeck.rgb;env=mix(env,ambC(R)/PI,sat(rough*1.4));c+=env*Fr*mix(1.,.25,rough*(1.-metal))*ao2;c+=vL*Fr*.12*(1.-rough);
+ vec3 R=reflect(d,N);float fr=pow(1.-sat(dot(N,V)),5.);vec3 Fr=F0+(max(vec3(1.-rough),F0)-F0)*fr;vec3 env=R.y>-.05?skyBase(normalize(vec3(R.x,max(R.y,.0)+.02+rough*.3,R.z))):uDeck.rgb;env=mix(env,ambC(R)/PI,sat(rough*1.4));c+=env*Fr*mix(1.,.25,rough*(1.-metal))*ao2;c+=vl*Fr*.12*(1.-rough);
  c+=em+ringGlow(vP)*(kd+.06)*1.6;
  c=aerial(c,t,d);
 #ifdef GLASS
@@ -116,16 +121,18 @@ export class World {
     const P = d.vb.buffer ? new Uint16Array(d.vb.buffer, d.vb.byteOffset, d.vb.byteLength >> 1) : new Uint16Array(d.vb), K = (c.pn = new Map()); let q = -1, m = 0; for (let i = 3; i < P.length; i += S >> 1) { if (P[i] !== q) { if (m) K.set(q, (K.get(q) || 0) + m); q = P[i]; m = 0; } m++; } if (m) K.set(q, (K.get(q) || 0) + m); if (c.g !== 3) for (const k of K.keys()) { const p = this.m.pids[k]; if (p && p[1] === 3) { for (let a = 0; a < 3; a++) c.h[a] += Math.abs(p[5 + a] * p[8]) * 0.55; c.r = Math.hypot(...c.h); c.mv = true; } } }
   syncState() { gl.bindTexture(gl.TEXTURE_2D, this.tSt.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, this.sr, gl.RGBA, gl.FLOAT, this.S); }
   // cars: [{k:形の番号, m:行列, po:部品番号のずれ, s:走った距離}]
-  cull(fr, eye, near) { this.fr = fr; const L = this.vis || (this.vis = [[], [], [], [], []]); L.forEach((x) => (x.length = 0)); for (const c of this.chunks) { if (!c.vao || c.g === 3) continue; if (!boxIn(fr, c.b, c.h)) continue; c.d = Math.hypot(c.b[0] - eye[0], c.b[1] - eye[1], c.b[2] - eye[2]) - c.r; (c.t ? L[3] : c.g === 1 && !c.mv && c.d > 420 ? L[2] : L[c.g]).push(c); } for (const l of L) l.sort((a, b) => a.d - b.d); void near; return L; }
-  one(u, c, extra) { gl.uniform4f(u.uB, c.b[0], c.b[1], c.b[2], c.s); gl.uniform1f(u.uUS, c.u); void extra; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.ni, gl.UNSIGNED_SHORT, 0); this.tris += c.ni / 3; this.calls++; }
-  static(u) { if (u.uPM) gl.uniform2fv(u.uPM, this.pm); gl.uniformMatrix4fv(u.uM, false, this.ident); gl.uniform1i(u.uPO, 0); if (u.uRail) gl.uniform2f(u.uRail, this.rail[0], this.rail[1]); if (u.uWh) gl.uniform3f(u.uWh, 0, 1, 0); }
+  cull(fr, eye, near, px = 0) { this.fr = fr; this.px = px; const L = this.vis || (this.vis = [[], [], [], [], []]); L.forEach((x) => (x.length = 0)); for (const c of this.chunks) { if (!c.vao || c.g === 3) continue; if (!boxIn(fr, c.b, c.h)) continue; c.d = Math.hypot(c.b[0] - eye[0], c.b[1] - eye[1], c.b[2] - eye[2]) - c.r; (c.t ? L[3] : c.g === 1 && !c.mv && c.d > 420 ? L[2] : L[c.g]).push(c); } for (const l of L) l.sort((a, b) => a.d - b.d); void near; return L; }
+  // 距離に応じて、画素より小さい三角形の段を省いた個数（塊は大きい三角形から順に並んでいる）
+  ni(c) { const q = c.q; if (!q || !(this.px > 0) || !(c.d > 0)) return c.ni; const z = c.d * this.px; for (let k = 0; k < 8; k += 2) if (q[k + 1] < z) return q[k]; return c.ni; }
+  one(u, c, extra) { gl.uniform4f(u.uB, c.b[0], c.b[1], c.b[2], c.s); gl.uniform1f(u.uUS, c.u); gl.bindVertexArray(c.vao); const n = extra === 1 ? c.ni : this.ni(c); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0); this.tris += n / 3; this.calls++; }
+  static(u) { if (u.uPM) gl.uniform2fv(u.uPM, this.pm); gl.uniformMatrix4fv(u.uM, false, this.ident); gl.uniform1i(u.uPO, 0); if (u.uRail) gl.uniform2f(u.uRail, this.rail[0], this.rail[1]); if (u.uWh) gl.uniform3f(u.uWh, 0, 1, 0); if (u.uLd && this.ladyP) { gl.uniform4fv(u.uLd, this.ladyP); gl.uniform4fv(u.uLs, this.ladyS); } }
   carIn(r) { return !this.fr || boxIn(this.fr, [r.m[12], r.m[13] + 1.8, r.m[14]], [9, 5, 9]); }
   // 車両の中の灯（局所座標と強さ）: 機関車は火室と前照灯、展望車は灯6つ、客車は天井灯
   carL(k) { const o = this.cl || (this.cl = new Float32Array(24)), e = this.deckLight; o.fill(0); const L = k === 0 ? [[0, 1.7, -2.4, 0.9], [0, 2.9, -3.6, 0.5], [0, 3.0, 6.3, 0.5], [-2.1, 1.2, 1.5, 0.22], [2.1, 1.2, 1.5, 0.22]] : k === 1 ? [[0, 3.6, 3.4, 0.5]] : k === 2 ? [[0, 3.62, 7.38, 1], [0, 3.62, -7.38, 1], [-1.37, 3.0, 2.9, 1], [1.37, 3.0, 2.9, 1], [-1.37, 3.0, -2.9, 1], [1.37, 3.0, -2.9, 1]] : [[0, 3.0, -6.6, 0.8], [0, 3.0, -4, 0.8], [0, 3.0, -1.3, 0.8], [0, 3.0, 1.3, 0.8], [0, 3.0, 4, 0.8], [0, 3.0, 6.6, 0.8]]; L.forEach((l, i) => { o.set(l, i * 4); o[i * 4 + 3] *= e; }); return o; }
   car(u, r, t, f) { gl.uniformMatrix4fv(u.uM, false, r.m); gl.uniform1i(u.uPO, r.po); if (u.uCL) gl.uniform4fv(u.uCL, this.carL(r.k)); if (u.uWh) gl.uniform3f(u.uWh, r.s, r.rw || 0.8, 0); for (const c of this.chunks) if (c.g === 3 && c.c === r.k && c.t === t && c.vao && (!f || f(c))) this.one(u, c); }
   opaque(tex) { this.tris = this.calls = 0; const T = { ...tex, tPid: this.tPid, tSt: this.tSt, tMat: this.tMat }; this.T = T; [this.p0, this.p1, this.p2].forEach((p, k) => { const u = p.use(T); this.static(u); const t0 = this.tris; for (const c of this.vis[k]) this.one(u, c); (this.gt = this.gt || [])[k] = this.tris - t0; }); if (this.cars.some((r) => r.show)) { const u = this.pc.use(T); this.static(u); for (const r of this.cars) if (r.show && this.carIn(r)) this.car(u, r, 0); } }
   glass() { const u = this.pg.use(this.T); this.static(u); gl.uniform4f(u.uGl, 0.30, 0, 0, 0); for (const c of this.vis[3]) this.one(u, c); for (const r of this.cars) if (r.show && this.carIn(r)) this.car(u, r, 1); }
-  shadow(M, c, R) { const u = this.ps.use({ tPid: this.tPid, tSt: this.tSt, tMat: this.tMat }); gl.uniformMatrix4fv(u.uSM, false, M); this.static(u); for (const q of this.chunks) { if (!q.vao || q.g > 1 || q.t) continue; if (Math.hypot(q.b[0] - c[0], q.b[2] - c[2]) - q.r > R * 1.25) continue; if (q.g === 1 && q.r > 60) continue; this.one(u, q); } for (const r of this.cars) if (r.show && Math.hypot(r.m[12] - c[0], r.m[14] - c[2]) < R + 12) this.car(u, r, 0); }
+  shadow(M, c, R) { const u = this.ps.use({ tPid: this.tPid, tSt: this.tSt, tMat: this.tMat }); gl.uniformMatrix4fv(u.uSM, false, M); this.static(u); for (const q of this.chunks) { if (!q.vao || q.g > 1 || q.t) continue; if (Math.hypot(q.b[0] - c[0], q.b[2] - c[2]) - q.r > R * 1.25) continue; if (q.g === 1 && q.r > 60) continue; this.one(u, q, 1); } for (const r of this.cars) if (r.show && Math.hypot(r.m[12] - c[0], r.m[14] - c[2]) < R + 12) this.car(u, r, 0); }
   // 指の下の構造物: 数画素だけを番号で描いて読む
-  pick(PM, fr) { if (!this.pk) { this.pk = tex2D({ w: 5, h: 5, min: gl.NEAREST, mag: gl.NEAREST }); this.pkd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.pkd); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, 5, 5); this.pkf = fbo([this.pk]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.pkd); } gl.bindFramebuffer(gl.FRAMEBUFFER, this.pkf); gl.viewport(0, 0, 5, 5); gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE); const u = this.pi.use({ tPid: this.tPid, tSt: this.tSt, tMat: this.tMat }); gl.uniformMatrix4fv(u.uSM, false, PM); this.static(u); for (const c of this.chunks) if (c.vao && c.g !== 3 && boxIn(fr, c.b, c.h)) this.one(u, c); for (const r of this.cars) if (r.show) { this.car(u, r, 0); this.car(u, r, 1); } if (this.land) this.land.pick(PM, fr); const px = new Uint8Array(100); gl.readPixels(0, 0, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const at = (i) => ({ sid: px[i * 4] + px[i * 4 + 1] * 256 - 1, t: Math.pow(2, ((px[i * 4 + 2] + px[i * 4 + 3] * 256) / 65535) * 16) - 1 }); const c = at(12); if (c.sid >= 0) return c; let best = null; for (let i = 0; i < 25; i++) { const q = at(i); if (q.sid >= 0 && (!best || q.t < best.t)) best = q; } return best; }
+  pick(PM, fr) { if (!this.pk) { this.pk = tex2D({ w: 5, h: 5, min: gl.NEAREST, mag: gl.NEAREST }); this.pkd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.pkd); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, 5, 5); this.pkf = fbo([this.pk]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.pkd); } gl.bindFramebuffer(gl.FRAMEBUFFER, this.pkf); gl.viewport(0, 0, 5, 5); gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE); const u = this.pi.use({ tPid: this.tPid, tSt: this.tSt, tMat: this.tMat }); gl.uniformMatrix4fv(u.uSM, false, PM); this.static(u); for (const c of this.chunks) if (c.vao && c.g !== 3 && boxIn(fr, c.b, c.h)) this.one(u, c, 1); for (const r of this.cars) if (r.show) { this.car(u, r, 0); this.car(u, r, 1); } if (this.land) this.land.pick(PM, fr); const px = new Uint8Array(100); gl.readPixels(0, 0, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const at = (i) => ({ sid: px[i * 4] + px[i * 4 + 1] * 256 - 1, t: Math.pow(2, ((px[i * 4 + 2] + px[i * 4 + 3] * 256) / 65535) * 16) - 1 }); const c = at(12); if (c.sid >= 0) return c; let best = null; for (let i = 0; i < 25; i++) { const q = at(i); if (q.sid >= 0 && (!best || q.t < best.t)) best = q; } return best; }
 }
