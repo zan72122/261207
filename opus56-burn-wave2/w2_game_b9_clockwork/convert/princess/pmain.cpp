@@ -11,7 +11,7 @@ int main(int argc,char**argv){setenv("BIND","1",1);string out=argc>1?argv[1]:"ou
   tbb::global_control gc(tbb::global_control::max_allowed_parallelism,th);gCache="cache_rt"+std::to_string((int)(gDetail*10));gData="data";if(system(("mkdir -p "+gCache+" "+out).c_str())){}
   static World W;buildHero(W);Human&H=princess().H;setupBones();loadMorphs();Writer wr(out+"/raw");gW=&wr;
   buildBodyMeshes();poseBody();buildGown(out);buildTiara();buildKey();buildNecklace();buildShoes();cullFeet(gBody);tuckTorso(gBody);
-  gatherStrands();buildChains();buildHull();bakeHairTex(out,(int)envF("HSZ",1536));buildCards();buildBraids();
+  gatherStrands();buildChains();buildHull();bakeHairTex(out,(int)envF("HSZ",2048));buildCards();buildBraids();
   // 頭と体の境の点は動かさない
   {std::set<std::array<int,3>> s;auto k=[](vec3 p){return std::array<int,3>{(int)std::lround(p.x*2e5f),(int)std::lround(p.y*2e5f),(int)std::lround(p.z*2e5f)};};for(auto&p:gBody.P)s.insert(k(p));vector<unsigned char> l1(gHead.nv(),0),l2(gBody.nv(),0);std::set<std::array<int,3>> c;for(size_t i=0;i<gHead.nv();i++)if(s.count(k(gHead.P[i]))){l1[i]=1;c.insert(k(gHead.P[i]));}for(size_t i=0;i<gBody.nv();i++)if(c.count(k(gBody.P[i])))l2[i]=1;printf("neck seam verts %zu\n",c.size());
    // 首の境の法線を両側で同じに

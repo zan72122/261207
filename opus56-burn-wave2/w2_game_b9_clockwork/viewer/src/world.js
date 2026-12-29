@@ -60,7 +60,7 @@ void main(){vec4 t=texture(uLeaf,vU);vec2 g=fwidth(vU)*vec2(2048.,1536.);float l
 void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);p+=ripple(p,.22);vL=aN.z<4.5?1.:0.;if(aN.z>4.5&&aN.z<5.5){float op=bloomAt(p.xz);vR=mix(aC.rgb*vec3(.66,.78,.62),aC.rgb,op);}else vR=aC.rgb;vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `uniform sampler2D uMass;in vec3 vP,vR,vN;in float vG;flat in float vL;${IN_ID}
 vec3 mass(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;return texture(uMass,p.zy*s).rgb*w.x+texture(uMass,p.xz*s+.37).rgb*w.y+texture(uMass,p.xy*s+.71).rgb*w.z;}
-void main(){vec3 n=normalize(vN);vec3 c=decE(vR);if(vL>.5){float D=distance(uCam,vP);vec3 m=mass(vP,n,1.18)*2.;float f=smoothstep(9.,30.,D);if(f>0.)m*=mix(vec3(1.),mass(vP,n,.37)*2.,f*.8);m=mix(m,m*m*.92,.62);float q=tri(vP,n,.33).r;c*=m*(.74+.52*q);}else{vec4 t=tri(vP,n,5.);c*=.86+.28*t.r;}c=shadeDyn(c,vP,n);c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
+void main(){vec3 n=normalize(vN);vec3 c=decE(vR);if(vL>.5){float D=distance(uCam,vP);vec3 m=mass(vP,n,2.1)*2.;float f=smoothstep(7.,24.,D);if(f>0.)m*=mix(vec3(1.),mass(vP,n,.83)*2.,f*.62);m=mix(m,m*m*.92,.45*(1.-.5*f));float q=tri(vP,n,.33).r;c*=m*(.74+.52*q);}else{vec4 t=tri(vP,n,5.);c*=.86+.28*t.r;}c=shadeDyn(c,vP,n);c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
   },
   mover: {
     vs: `in vec2 aN;in vec4 aC,aR;in vec2 aU;out vec3 vP,vN,vA,vQ,vM;out vec4 vK,vD;out float vG;${OUT_ID}
@@ -73,7 +73,7 @@ void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float
     vs: `out vec3 vP,vQ;out float vG;${OUT_ID}
 void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,n=vec3(0.,1.,0.);vQ=p;vId=ivec2(fetch(uPart,int(aP.w)).xy);float aux;poke(vId.x,p,n,vG,aux);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `uniform sampler2D uFar0,uFar1;uniform vec3 uFarC;in vec3 vP,vQ;in float vG;${IN_ID}
-void main(){vec3 d=vQ-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;c=decE(c);c+=(c*1.6+vec3(.13,.085,.035))*vG+ringLight(vP,c)*.6;put(c,vP);}`, two: true,
+void main(){vec3 d=vQ-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;c=decE(c);c+=(c*1.6+vec3(.13,.085,.035))*vG+ringLight(vP,c)*.6;putFar(c,vP);}`, two: true,
   },
   water: {
     vs: `in vec4 aN,aC,aR;in vec2 aU;out vec3 vP,vN,vB,vR;out vec2 vU;out float vF,vG;flat out vec2 vK;${OUT_ID}

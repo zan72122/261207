@@ -1,0 +1,17 @@
+# 元作品の CMakeLists.txt の末尾へ足す：姫の書き出し pexport（build.sh が使う）
+# --- princess exporter (real-time) ---
+file(GLOB CORE CONFIGURE_DEPENDS src/*.cpp)
+list(FILTER CORE EXCLUDE REGEX "main.cpp$")
+add_library(gcore STATIC ${CORE})
+target_include_directories(gcore PUBLIC "${OIDN_ROOT}/include" src)
+target_compile_definitions(gcore PUBLIC HAVE_OIDN)
+target_compile_options(gcore PRIVATE -O2)
+set(PX "$ENV{B9_CONVERT}" CACHE PATH "convert フォルダ")
+file(GLOB PXS CONFIGURE_DEPENDS ${PX}/princess/*.cpp)
+file(GLOB HEROS CONFIGURE_DEPENDS src/hero/*.cpp)
+file(GLOB MO CONFIGURE_DEPENDS ${PX}/third_party/*.cpp)
+add_executable(pexport ${PXS} ${HEROS} ${MO})
+target_include_directories(pexport PRIVATE src src/hero ${PX}/third_party)
+target_compile_options(pexport PRIVATE -O2)
+target_link_libraries(pexport gcore "${OIDN_ROOT}/lib/libOpenImageDenoise.so" embree TBB::tbb ZLIB::ZLIB dl)
+set_target_properties(pexport PROPERTIES BUILD_RPATH "${OIDN_ROOT}/lib")

@@ -104,10 +104,12 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);
   // 口がほとんど閉じているあいだ、歯は唇の陰。開くと明るく
   if(teeth>.5){float op=smoothstep(.06,.24,uMo[2]);A=mix(${c(0.34, 0.075, 22)},${c(0.88, 0.022, 80)},op);ao*=mix(.35,.9,op);G=.7;teeth=op;}
   #endif
+  // 裏向きの面は縁のごく細いすき間からしか見えない：そこも肌に見せる
+  if(!gl_FrontFacing){N-=2.*min(dot(N,V),0.)*V;A=${c(0.80, 0.055, 45)};ao=.9;lips=0.;teeth=0.;}
   float nl=dot(N,uSunDir),nv=max(dot(N,V),.03);float s=vis(N,.004);
   // 皮膚の下で光が回る：赤ほど深く回り込み、影の縁は赤く、陰は灰色にしない
   vec3 wr=vec3(.46,.26,.17);vec3 df=max((nl+wr)/(1.+wr),0.);df=df*df*(3.-2.*df)*.35+df*.65;vec3 sh=pow(vec3(s),vec3(.55,.95,1.1));
-  vec3 occ=pow(vec3(clamp(ao*.9+.1,.02,1.)),vec3(.62,.86,.98));vec3 L=A*.31831*uSunE*df*sh;vec3 am=ambient(N);am=mix(am,vec3(dot(am,vec3(.3,.45,.25)))*vec3(1.13,.99,.90),.45);
+  vec3 occ=pow(vec3(clamp(ao*.9+.1,.02,1.)),vec3(.62,.86,.98));vec3 L=A*.31831*uSunE*df*sh;vec3 am=ambient(N);am=mix(am,vec3(dot(am,vec3(.3,.45,.25)))*vec3(1.17,.99,.88),.62)*1.14;
   L+=A*am*occ;L+=A*vec3(.20,.085,.075)*occ*(1.-ao*.4)*sat1(.55-N.y*.6)*.55;
   // 耳や鼻先の透け
   L+=A*vec3(.75,.16,.07)*.31831*uSunE*pow(sat1(dot(-uSunDir,V)*.5+.5),3.)*sat1(-nl*.6+.25)*.10*s;
@@ -128,7 +130,7 @@ void main(){vec3 p=vL/uR;vec3 V=normalize(vV);vec3 S=normalize(vS);const float r
   // 虹彩：角膜で折れた視線を奥の皿へ当てる
   vec3 rd=refract(-V,nc,1./1.336);float dz=(p.z-(zl-.075))/max(-rd.z,.15);vec2 q=(p.xy+rd.xy*max(dz,0.)*.85)/ri;float t=length(q),a=atan(q.y,q.x);
   float fb=vn2(vec2(a*9.55,t*3.))*.55+vn2(vec2(a*22.3+5.,t*4.))*.45,fb2=vn2(vec2(a*47.7,t*5.+9.));fb=(fb-.5)*2.;fb2=(fb2-.5)*2.;const float pu=.40;
-  float cl=smoothstep(pu-.02,pu+.24,t+.07*fb+.03*fb2);vec3 I=mix(${c(0.56, 0.058, 135)},${c(0.545, 0.066, 205)}*(1.+.36*fb+.24*fb2),cl);I=mix(I,${c(0.27, 0.056, 240)},smoothstep(.70,1.,t+.05*fb));
+  float cl=smoothstep(pu-.02,pu+.24,t+.07*fb+.03*fb2);vec3 I=mix(${c(0.52, 0.054, 135)},${c(0.495, 0.056, 208)}*(1.+.36*fb+.24*fb2),cl);I=mix(I,${c(0.27, 0.056, 240)},smoothstep(.70,1.,t+.05*fb));
   // 皿の奥ほど暗く、光の反対側に光がたまる
   float ca=.72+.55*sat1(dot(normalize(vec3(q*.9,.55)),normalize(vec3(-S.xy,.8))));I*=ca*.92;I=mix(${c(0.13, 0.025, 285)},I,smoothstep(pu-.018,pu+.022,t+.01*fb));
   vec3 W=mix(${c(0.865, 0.014, 70)},${c(0.80, 0.044, 30)},smoothstep(.62,1.02,r));W=mix(${c(0.60, 0.035, 240)},W,smoothstep(ri*.98,ri*1.10,r));
@@ -146,16 +148,16 @@ void main(){vec3 p=vL/uR;vec3 V=normalize(vV);vec3 S=normalize(vS);const float r
 const HAIRF = /* glsl */`
 uniform sampler2D tS;
 #ifdef HULL
-uniform sampler2D tHA,tHB;
+uniform sampler2D tHA,tHB,tHC;
 #endif
-void main(){vec3 T=normalize(vT),N=normalize(vN),V=normalize(uCam-vW),N0=N;
+void main(){vec3 T=normalize(vT),N=normalize(vN),V=normalize(uCam-vW),N0=N;float hc=.5;
   #ifdef CARD
   if(!gl_FrontFacing)N=-N;
   #endif
   float tone=vC.y,t=vC.z,ao=vC.x;
   #ifdef HULL
 // 元作品の毛十万本を焼いた画：明るさ・奥まり・向き・束の丸み・覆い
-  vec4 S=vec4(.5,1.,.5,1.);vec4 h0=texture(tHA,vU),h1=texture(tHB,vU);{N=normalize(N);vec3 Tp=normalize(T-N*dot(T,N)),B=cross(Tp,N);float an=(h0.b-.5)*3.14159;T=Tp*cos(an)+B*sin(an);vec2 q=(h1.rg*2.-1.)*.85;N=normalize(B*q.x+Tp*q.y+N*sqrt(max(.08,1.-dot(q,q))));}
+  vec4 S=vec4(.5,1.,.5,1.);hc=texture(tHC,vU).r;vec4 h0=vec4(hc,texture(tHA,vU).rg,0.),h1=texture(tHB,vU);{N=normalize(N);vec3 Tp=normalize(T-N*dot(T,N)),B=cross(Tp,N);float an=(h0.b-.5)*3.14159;T=Tp*cos(an)+B*sin(an);vec2 q=(h1.rg*2.-1.)*.66;N=normalize(B*q.x+Tp*q.y+N*sqrt(max(.08,1.-dot(q,q))));}
   #else
   vec4 S=texture(tS,vec2(vU.x,vU.y*1.35));
   #endif
@@ -176,21 +178,24 @@ void main(){vec3 T=normalize(vT),N=normalize(vN),V=normalize(uCam-vW),N0=N;
   #ifdef HULL
   al*=smoothstep(.0,.20,abs(dot(N0,V))+(h0.r-.5)*.30);mx=h0.r;k=h0.g;tone=h0.r;ao*=mix(.45,1.,h0.g);
   #endif
-  vec3 A=mix(${c(0.205, 0.035, 48)},${c(0.345, 0.050, 50)},mx);A=mix(${c(0.185, 0.030, 46)},A,smoothstep(0.,.12,t));A=mix(A,${c(0.42, 0.060, 56)},.45*smoothstep(.45,1.,t)*(.5+k));
+  vec3 A=mix(${c(0.205, 0.035, 48)},${c(0.345, 0.050, 50)},mx);A=mix(${c(0.200, 0.034, 47)},A,smoothstep(-.12,.10,t));A=mix(A,${c(0.42, 0.060, 56)},.45*smoothstep(.45,1.,t)*(.5+k));
   
   #ifndef HULL
   N=normalize(N+cross(T,N)*(S.b-.5)*.65);
   #endif
   float tl=dot(T,uSunDir),nl=dot(N,uSunDir);float s=vis(N,.028);
-  float df=mix(sqrt(max(0.,1.-tl*tl)),1.,.25)*sat1((nl+.38)/1.38);vec3 am=ambient(N);am=mix(am,vec3(dot(am,vec3(.3,.45,.25)))*vec3(1.10,.99,.90),.45);
+  float df=mix(sqrt(max(0.,1.-tl*tl)),1.,.42)*sat1((nl+.38)/1.38);vec3 am=ambient(N);am=mix(am,vec3(dot(am,vec3(.3,.45,.25)))*vec3(1.10,.99,.90),.45);
   float dp=mix(.55,1.10,k);
+  #ifdef HULL
+  dp*=mix(.52,1.50,smoothstep(.15,.95,hc));
+  #endif
   #ifdef CARD
   dp=1.25;
   #endif
   vec3 L=A*.31831*uSunE*df*s*1.05*dp+A*am*mix(.30,1.32,ao)*dp;
   // 毛の方向に沿う照り：表面で返る白い帯と、毛の中を通った色の帯。筋ごとにずれる
-  vec3 H=normalize(uSunDir+V);float sh=(k-.5)*.20+(tone-.5)*.10;float th1=dot(normalize(T+N*(.08+sh)),H),th2=dot(normalize(T-N*(.12-sh)),H);float s1=pow(sqrt(max(0.,1.-th1*th1)),110.),s2=pow(sqrt(max(0.,1.-th2*th2)),22.);float at=smoothstep(-.12,.45,nl)*s;
-  vec3 Ac=mix(vec3(dot(A,vec3(.33,.5,.17))),A,.80);L+=uSunE*at*(vec3(.88,.72,.55)*s1*.050+Ac*s2*.42)*(.42+.62*k);
+  vec3 H=normalize(uSunDir+V);float sh=(k-.5)*.10+(tone-.5)*.26;float th1=dot(normalize(T+N*(.08+sh)),H),th2=dot(normalize(T-N*(.12-sh)),H);float s1=pow(sqrt(max(0.,1.-th1*th1)),110.),s2=pow(sqrt(max(0.,1.-th2*th2)),13.);float at=smoothstep(-.12,.45,nl)*s;
+  vec3 Ac=mix(vec3(dot(A,vec3(.33,.5,.17))),A,.80);L+=uSunE*at*(vec3(.88,.72,.55)*s1*.050+Ac*s2*.33)*(.42+.62*k)*mix(.70,1.30,tone);
   vec3 K=normalize(V+vec3(0.,1.15,0.));float th3=dot(normalize(T+N*sh),K);float s3=pow(sqrt(max(0.,1.-th3*th3)),30.);L+=ambient(vec3(0.,1.,0.))*(vec3(.085,.075,.066)+A*.9)*s3*.24*ao*sat1(N.y*.6+.6)*(.2+1.3*k);
   float rim=pow(1.-max(dot(N,V),0.),3.);L+=A*uSunE*pow(sat1(dot(-uSunDir,V)*.55+.45),3.)*rim*1.1*s+A*am*rim*.5;
   put(L,vW);
@@ -201,8 +206,8 @@ void main(){vec3 T=normalize(vT),N=normalize(vN),V=normalize(uCam-vW),N0=N;
 `;
 const CLOTH = /* glsl */`
 // 布の共通の光：回り込み, 透け, 繻子の広い照り, 縁の毛羽
-vec3 cloth(vec3 A,vec3 N,vec3 V,vec3 T,float ao,float s,float sheen,float tr,float gloss){float nl=dot(N,uSunDir),nv=max(dot(N,V),.04);vec3 oc=pow(vec3(clamp(ao,.03,1.)),vec3(.62,.95,.86));vec3 am=ambient(N);am=mix(am,vec3(dot(am,vec3(.3,.45,.25)))*vec3(1.10,.985,.965),.40);
-  float w=.22;vec3 L=A*.31831*uSunE*(max(nl+w,0.)/(1.+w))*s+A*.31831*uSunE*max(-nl,0.)*tr*s*vec3(1.1,.80,.78);L+=A*am*oc*1.02;L+=A*A*am*(1.-oc)*.75; // ひだの中で跳ね返る桃色の光
+vec3 cloth(vec3 A,vec3 N,vec3 V,vec3 T,float ao,float s,float sheen,float tr,float gloss){float nl=dot(N,uSunDir),nv=max(dot(N,V),.04);float a0=clamp(ao,.05,1.);vec3 oc=a0/(1.-min(A*1.05,vec3(.93))*(1.-a0));vec3 am=ambient(N);am=mix(am,vec3(dot(am,vec3(.3,.45,.25)))*vec3(1.10,.985,.965),.40);{float fl=dot(N,normalize(vec3(-uSunDir.z,.25,uSunDir.x)));am*=1.+.28*fl;} // 日陰でもひだの丸みが読めるよう、空の明るい側を片寄せる
+  float w=.22;vec3 L=A*.31831*uSunE*(max(nl+w,0.)/(1.+w))*s+A*.31831*uSunE*max(-nl,0.)*tr*s*vec3(1.1,.80,.78);L+=A*am*oc*1.02;L+=A*A*uSunE*.31831*(1.-a0)*vec3(.075,.050,.050); // ひだの中で跳ね返る桃色の光
   vec3 H=normalize(V+uSunDir);float nh=max(dot(N,H),0.),th=dot(T,H);float a1=.40,d=nh*nh+th*th*.0;float hl=ggx(nh,a1)*.7+pow(sqrt(max(0.,1.-th*th)),42.)*sat1(nl*1.4)*.55;L+=vec3(1.,.86,.84)*uSunE*max(nl,0.)*s*hl*.052*gloss*(1.+3.*pow(1.-nv,4.));
   L+=envRad(reflect(-V,N),.50)*(.035+.30*pow(1.-nv,4.))*oc*vec3(1.,.90,.90)*gloss;L+=(A*.5+.5)*vec3(1.,.90,.90)*am*pow(1.-nv,2.6)*sheen*oc+A*uSunE*.31831*pow(1.-nv,3.)*sheen*s*sat1(nl+.5);return L;}
 `;
@@ -210,7 +215,7 @@ const SATINF = CLOTH + /* glsl */`
 uniform sampler2D tN;uniform float uDark;
 void main(){vec4 q=texture(tN,vec2(vU.x,clamp(vU.y,.002,.998)));vec3 V=normalize(uCam-vW);float k=clamp(1.35-.35*vSt-.55*max(0.,vSt-1.),.15,1.15);vec3 l=vec3((q.r*2.-1.)*k,0.,(q.g*2.-1.));l.y=sqrt(max(.04,1.-dot(l,l)));vec3 T=normalize(vCT),B=normalize(vCB),C=normalize(vCN);vec3 N=normalize(T*l.x+C*l.y+B*l.z);float ao=mix(1.,q.b,k*.85);
   #ifdef SHEER
-  float gz=abs(dot(N,V));vec2 w=vec2(vU.x*2600.,vU.y*940.);float px=max(length(dFdx(vW)),length(dFdy(vW)));float al=.17+.05*smoothstep(.2,1.,vU.y);al=1.-pow(1.-al,1./max(.20,gz));vec3 A=mix(${c(0.935, 0.034, 28)},${c(0.865, 0.088, 6)},smoothstep(.1,1.,vU.y));float s=vis(C,.006);vec3 L=cloth(A,N,V,B,ao,s,.55,.55,.7);
+  float gz=abs(dot(N,V));vec2 w=vec2(vU.x*2600.,vU.y*940.);float px=max(length(dFdx(vW)),length(dFdy(vW)));float al=.17+.05*smoothstep(.2,1.,vU.y);al=1.-pow(1.-al,1./max(.20,gz));vec3 A=mix(${c(0.935, 0.034, 28)},${c(0.865, 0.088, 6)},smoothstep(.1,1.,vU.y));float cs=dot(C,uSunDir),s=cs>-.08?vis(C,.007/clamp(cs,.10,1.))*smoothstep(-.08,.20,cs):0.;vec3 L=cloth(A,N,V,B,ao,s,.55,.55,.7);
   // 小さなきらめき
   vec2 g=vec2(vU.x*300.,vU.y*108.);vec2 id=floor(g);vec3 h=nz(id);if(h.x<.10+.25*vU.y){vec2 cc=id+.25+.5*h.yz;vec2 dd=(g-cc)*vec2(.0091*mix(.35,1.,vU.y),.0088)*1000.;float rr=length(dd);float d=1.-smoothstep(.65,1.1,rr);if(d>0.){vec3 nn=normalize(N+(nz(id+7.)*2.-1.)*.55);vec3 R=reflect(-V,nn);float sp=pow(max(dot(R,uSunDir),0.),60.)*s;L=mix(L,${c(0.955, 0.03, 350)}*.7*ambient(nn)+envRad(R,.15)*.7+uSunE*sp*2.2,d*.8);al=max(al,d*.85);}}
   al*=smoothstep(.0,.03,vU.y);put(L,vW);outC.a=sat1(al);
@@ -219,7 +224,8 @@ void main(){vec4 q=texture(tN,vec2(vU.x,clamp(vU.y,.002,.998)));vec3 V=normalize
   #ifdef PETTI
   A=mix(${c(0.90, 0.038, 24)},${c(0.86, 0.066, 12)},fract(v*3.));
   #endif
-  if(back){N=-N;C=-C;}float s=vis(back?-C:C,.006);if(back){float dp=smoothstep(.2,1.,v);ao*=mix(.22,.72,dp);s*=dp;A*=vec3(1.,.90,.90);}
+  if(back){N=-N;C=-C;}vec3 Cs=back?-C:C;float cs=dot(Cs,uSunDir),s=cs>-.08?vis(Cs,.007/clamp(cs,.10,1.))*smoothstep(-.08,.20,cs):0.;/* 日の裏へ回った面は、影の画の粗さで斑にならないよう自分の向きで暗くする */if(back){float dp=smoothstep(.2,1.,v);float ins=smoothstep(.12,-.12,dot(normalize(vCN),V)); // 外から見える裏＝折り返しの奥。内側（下から）だけ深く暗く
+    ao*=mix(.62,mix(.22,.72,dp),ins);s*=mix(.55,dp,ins);A*=mix(vec3(1.),vec3(1.,.90,.90),ins);}
   vec3 L=cloth(A,N,V,B,ao*uDark,s,.30,.24,1.);
   put(L,vW);
   #endif
@@ -233,10 +239,10 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);bool back=!gl_FrontFacing;
   float px=max(length(dFdx(vW)),length(dFdy(vW)));float st=(1.-smoothstep(.0004,.0012,px))*exp(-.5*sq((d-.10)/.0065))*smoothstep(.45,.8,.5+.5*sin(y*100.*6.2832/2.2));
   // 胴着ぜんたいに薄いレース：五弁の花と網目を、同じ桃色の濃淡で
   vec2 lq=vec2(a*115.,y*100.);vec2 lc=lq/13.;lc.x+=.5*mod(floor(lc.y),2.);vec2 lf=(fract(lc)-.5)*13.;float lr=length(lf),la=atan(lf.y,lf.x),fd=1.-smoothstep(.0008,.0030,px);float lz=1.-smoothstep(.25,.75,abs(lr-(3.6+1.1*cos(5.*la+floor(lc.y)*2.))));lz=max(lz,1.-smoothstep(.7,1.2,lr));float nt=min(abs(fract((lq.x+lq.y)/2.6)-.5),abs(fract((lq.x-lq.y)/2.6)-.5));lz=max(lz,.45*(1.-smoothstep(.05,.13+px*300.,nt)))*fd+.30*(1.-fd);
-  vec3 A=mix(${c(0.845, 0.085, 6)},${c(0.915, 0.050, 12)},lz)*(1.-.10*exp(-.5*sq(d/.012)))*(1.+.12*st);A*=1.+.04*(vn2(vec2(a*8.,y*10.))*2.-1.);
+  vec3 A=mix(${c(0.845, 0.085, 6)},${c(0.915, 0.050, 12)},lz)*(1.-.10*exp(-.5*sq(d/.012)))*(1.+.12*st);A*=1.+.04*(vn2(vec2(a*8.,y*10.))*2.-1.);ao=mix(ao,1.,.5);
   #else
   // 袖：口へ向かって色が濃くなる
-  vec3 A=mix(${c(0.905, 0.040, 32)},${c(0.800, 0.105, 6)},smoothstep(.05,1.,vU.y)*.85);A*=1.+.03*(vn2(vec2(vU.x*30.,vU.y*6.))*2.-1.);
+  vec3 A=mix(${c(0.905, 0.040, 32)},${c(0.800, 0.105, 6)},smoothstep(.05,1.,vU.y)*.85);A*=1.+.03*(vn2(vec2(vU.x*30.,vU.y*6.))*2.-1.);ao=mix(ao,1.,.5); // 焼いた奥まりは腕を下ろした姿勢のもの。上げても汚れて見えないよう半分に
   #endif
   if(back)ao*=.45;float s=vis(N,.006);put(cloth(A,N,V,up,ao,s,.32,.22,1.),vW);}
 `;
@@ -291,7 +297,7 @@ void main(){float r=length(vQ),fw=max(fwidth(r),1e-4);float a=1.-smoothstep(1.-f
   vec3 L=A*(am*mix(.72,1.05,N.y*.5+.5)+uSunE*.31831*max((dot(N,uSunDir)+.25)/1.25,0.)*s);vec3 R=reflect(-V,N);L+=envRad(R,.10)*(.05+.6*pow(f,3.));vec3 H=normalize(V+uSunDir);float d=max(dot(N,H),0.);L+=uSunE*s*(pow(d,240.)*.55+pow(d,24.)*.035);if(vK>1.5)L=L*.8+envRad(R,.05)*.35;put(L,p);outC.a=a;}
 `;
 // 影の描き込み：同じ頂点の式で奥行きだけ
-const DEPTHF = /* glsl */`precision highp float;in vec3 vW;out vec4 o;void main(){o=vec4(1.);}`;
+const DEPTHF = /* glsl */`precision highp float;centroid in vec3 vW;out vec4 o;void main(){o=vec4(1.);}`;
 function strands() { // 毛筋の画布：r 明暗, g 抜ける順（毛の無い所は 0）, b 一本の丸みによる傾き
   const W = 256, H = 512, d = new Uint8Array(W * H * 4), z = new Float32Array(W * H).fill(-1); let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < W * H; i++) { d[i * 4] = 40; d[i * 4 + 2] = 128; d[i * 4 + 3] = 255; }
@@ -307,13 +313,13 @@ export function buildLook(data, S) { // S = { tP, tM, uMo, bones… }
   make('head', 'head', SKINF, { side: DS, defines: { FACE: 1 }, uniforms: { tA: { value: tex.head }, tG: { value: tex.headG }, tFA: { value: tex.face }, tFG: { value: tex.faceG }, uCrop: { value: new THREE.Vector4(0.77, 0.37, 0.96, 0.57) } } });
   make('body', 'body', SKINF, { side: DS, uniforms: { tA: { value: tex.body }, tG: { value: tex.headG } } });
   make('lash', 'lash', LASHF, { side: DS, noShadow: true });
-  make('hull', 'hull', HAIRF, { defines: { HULL: 1 }, uniforms: { tS: st, tHA: { value: tex.hair }, tHB: { value: tex.hairN } }, a2c: true }); make('cards', 'cards', HAIRF, { defines: { CARD: 1 }, uniforms: { tS: st }, side: DS, a2c: true, noShadow: true }); make('braid', 'braid', HAIRF, { uniforms: { tS: st }, noShadow: true });
+  make('hull', 'hull', HAIRF, { defines: { HULL: 1 }, uniforms: { tS: st, tHA: { value: tex.hair }, tHB: { value: tex.hairN }, tHC: { value: tex.hairC } }, a2c: true }); make('cards', 'cards', HAIRF, { defines: { CARD: 1 }, uniforms: { tS: st }, side: DS, a2c: true, noShadow: true }); make('braid', 'braid', HAIRF, { uniforms: { tS: st }, noShadow: true });
   make('bodice', 'bodice', GOWNF, { defines: { BODICE: 1 }, side: DS }); make('sleeve', 'sleeve', GOWNF, { side: DS }); make('lace', 'lace', LACEF, { side: DS, a2c: true, noShadow: true }); make('bloomB', 'bloomB', BLOOMF, { side: DS, noShadow: true, a2c: true });
   make('trim', 'trim', JEWELF, { noShadow: true }); make('jewel', 'jewel', JEWELF, { side: DS }); make('key', 'key', JEWELF, { bone: S.keyBone, side: DS }); make('shoe', 'shoe', SHOEF, { side: DS });
   make('petti', 'petti', SATINF, { defines: { PETTI: 1, LAYER: 1 }, lift: -0.03, uniforms: { tN: { value: tex.satin }, uDark: { value: 0.8 } }, side: DS, noShadow: true }); make('satin', 'satin', SATINF, { defines: { LAYER: 1 }, uniforms: { tN: { value: tex.satin }, uDark: one }, side: DS });
   make('hem', 'hem', JEWELF, { defines: { LAYER: 1 }, noShadow: true }); make('bloom', 'bloom', BLOOMF, { side: DS, noShadow: true, a2c: true }); make('tulle', 'tulle', SATINF, { defines: { LAYER: 1, SHEER: 1 }, lift: 0.02, uniforms: { tN: { value: tex.tulle }, uDark: one }, transparent: true, depthWrite: false, order: 5, noShadow: true });
   // 目
-  { const eg = new THREE.SphereGeometry(1, 32, 20), g = new THREE.BufferGeometry(); g.setAttribute('position', eg.attributes.position); g.setIndex(eg.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); S.eyes.forEach((c, i) => { const u = { tP: S.tP, uR: { value: S.eyeR }, uCt: { value: new THREE.Vector3(...c) }, uBone: { value: S.eyeBones[i] }, uHead: { value: S.headBone }, uBlink: { value: 0 }, uSd: { value: i ? -1 : 1 } }; const vs = `uniform highp sampler2D tP;uniform vec3 uCt;uniform float uR,uBone,uHead,uSd;uniform vec3 uSunDir;in vec3 position;out vec3 vW,vN,vL,vV,vS;centroid out vec2 vU;centroid out vec4 vC;void main(){int J=int(uBone+.5),K=int(uHead+.5);vec4 a=texelFetch(tP,ivec2(J,0),0),b=texelFetch(tP,ivec2(J,1),0),d=texelFetch(tP,ivec2(J,2),0);vec3 l=position*uR;vec4 q=vec4(l+uCt,1.);vW=vec3(dot(a,q),dot(b,q),dot(d,q));mat3 M=mat3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z);vN=M*position;vL=l;vV=(uCam-vW)*M;vS=uSunDir*M;vec3 ce=vec3(dot(a,vec4(uCt,1.)),dot(b,vec4(uCt,1.)),dot(d,vec4(uCt,1.)));vec3 h0=texelFetch(tP,ivec2(K,0),0).xyz,h1=texelFetch(tP,ivec2(K,1),0).xyz,h2=texelFetch(tP,ivec2(K,2),0).xyz;mat3 Hm=mat3(h0.x,h1.x,h2.x,h0.y,h1.y,h2.y,h0.z,h1.z,h2.z);vec3 e=(vW-ce)*Hm/uR;vC=vec4(1.,e.y,e.x*uSd,0.);vU=vec2(0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`; const M = mat({ vs, fs: FH + EYEF, uniforms: u }); const mesh = new THREE.Mesh(g, M); mesh.name = 'princess.eye' + i; mesh.frustumCulled = false; out.push({ mesh, depthMaterial: null, name: 'eye' + i }); }); }
+  { const eg = new THREE.SphereGeometry(1, 32, 20), g = new THREE.BufferGeometry(); g.setAttribute('position', eg.attributes.position); g.setIndex(eg.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); S.eyes.forEach((c, i) => { const u = { tP: S.tP, uR: { value: S.eyeR }, uCt: { value: new THREE.Vector3(...c) }, uBone: { value: S.eyeBones[i] }, uHead: { value: S.headBone }, uBlink: { value: 0 }, uSd: { value: i ? -1 : 1 } }; const vs = `uniform highp sampler2D tP;uniform vec3 uCt;uniform float uR,uBone,uHead,uSd;uniform vec3 uSunDir;in vec3 position;centroid out vec3 vW,vN;centroid out vec3 vL;out vec3 vV,vS;centroid out vec2 vU;centroid out vec4 vC;void main(){int J=int(uBone+.5),K=int(uHead+.5);vec4 a=texelFetch(tP,ivec2(J,0),0),b=texelFetch(tP,ivec2(J,1),0),d=texelFetch(tP,ivec2(J,2),0);vec3 l=position*uR;vec4 q=vec4(l+uCt,1.);vW=vec3(dot(a,q),dot(b,q),dot(d,q));mat3 M=mat3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z);vN=M*position;vL=l;vV=(uCam-vW)*M;vS=uSunDir*M;vec3 ce=vec3(dot(a,vec4(uCt,1.)),dot(b,vec4(uCt,1.)),dot(d,vec4(uCt,1.)));vec3 h0=texelFetch(tP,ivec2(K,0),0).xyz,h1=texelFetch(tP,ivec2(K,1),0).xyz,h2=texelFetch(tP,ivec2(K,2),0).xyz;mat3 Hm=mat3(h0.x,h1.x,h2.x,h0.y,h1.y,h2.y,h0.z,h1.z,h2.z);vec3 e=(vW-ce)*Hm/uR;vC=vec4(1.,e.y,e.x*uSd,0.);vU=vec2(0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`; const M = mat({ vs, fs: FH + EYEF, uniforms: u }); const mesh = new THREE.Mesh(g, M); mesh.name = 'princess.eye' + i; mesh.frustumCulled = false; out.push({ mesh, depthMaterial: null, name: 'eye' + i }); }); }
   // 真珠
   { const e = G.beads, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k of ['aP', 'aC', 'aJ', 'aW']) { const a = e.g.attributes[k]; g.setAttribute(k, new THREE.InstancedBufferAttribute(a.array, a.itemSize, a.normalized)); } g.instanceCount = e.m.nv; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const M = mat({ vs: BEADV, fs: BEADF, uniforms: { tP: S.tP, uC: { value: new THREE.Vector3(...e.m.c) }, uE: { value: new THREE.Vector3(...e.m.e) } }, a2c: true }); const mesh = new THREE.Mesh(g, M); mesh.name = 'princess.beads'; mesh.frustumCulled = false; out.push({ mesh, depthMaterial: null, name: 'beads' }); }
   return out;

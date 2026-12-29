@@ -16,12 +16,12 @@ def cell(kind, v):
     def put(P, val, tint, vein=None):
         q = [(float(x), float(n - y)) for x, y in P]; c = tuple(int(np.clip(val * t, 0, 255)) for t in tint); d.polygon(q, fill=c); a.polygon(q, fill=255)
         if vein is not None: d.line([(float(x), float(n - y)) for x, y in vein], fill=tuple(int(min(255, k * 1.16)) for k in c), width=max(2, n // 340))
-    if kind == 0:  # 葉の房：奥（暗い）→手前（明るい）
-        K = 46
+    if kind == 0:  # 葉の房：奥（暗い）→手前（明るい）。いくつかの小枝に分けて、縁をでこぼこにする
+        K = 74; tw = [np.array([.5 + .17 * np.cos(q * 1.257 + v), .5 + .17 * np.sin(q * 1.257 + v)]) * n + r.normal(0, .035 * n, 2) for q in range(5)]
         for i in range(K):
-            f = i / K; ang = r.uniform(0, 2 * np.pi); rad = np.sqrt(r.random()) * .36 * n; c = np.array([.5 * n + rad * np.cos(ang), .5 * n + rad * np.sin(ang)]); L = r.uniform(.17, .25) * n; W = L * r.uniform(.19, .27); th = ang - np.pi / 2 + r.normal(0, .8); P = rot(leaf(L, W), th) + c - rot(np.array([[0, L * .5]]), th); up = (c[1] / n - .5)
-            val = 82 + 52 * f + 26 * up + r.normal(0, 9); tint = (1 + r.normal(0, .05), 1.0, 1 - .12 * f + r.normal(0, .04)); P = np.clip(P, 6, n - 6); half = P[len(P) // 2:]
-            put(P, val * .93, tint); put(np.concatenate([P[:15][:, :] * .5 + P[15:][::-1] * .5, P[15:]]), val * 1.10, tint, (P[:15] + P[15:][::-1]) * .5)
+            f = i / K; t0 = tw[i % 5]; ang = r.uniform(0, 2 * np.pi); rad = np.sqrt(r.random()) * .185 * n; c = t0 + rad * np.array([np.cos(ang), np.sin(ang)]); o2 = c - .5 * n; ang = np.arctan2(o2[1], o2[0]); L = r.uniform(.125, .20) * n; W = L * r.uniform(.21, .30); th = ang - np.pi / 2 + r.normal(0, .75); P = rot(leaf(L, W), th) + c - rot(np.array([[0, L * .4]]), th); up = (c[1] / n - .5)
+            val = 40 + 112 * f ** 1.15 + 44 * up + r.normal(0, 13); tint = (1 + r.normal(0, .06), 1.0, 1 - .14 * f + r.normal(0, .04)); P = np.clip(P, 6, n - 6); half = P[len(P) // 2:]
+            put(P, val * .90, tint); put(np.concatenate([P[:15][:, :] * .5 + P[15:][::-1] * .5, P[15:]]), val * 1.13, tint, (P[:15] + P[15:][::-1]) * .5)
     elif kind == 1:  # 花の房：五弁の花を重ねる
         K = 13
         for i in range(K):
@@ -38,6 +38,7 @@ def cell(kind, v):
             for i in range(5): x, y, R = r.uniform(.15, .85) * n, r.uniform(.6, .9) * n, r.uniform(.02, .033) * n; d.ellipse([x - R, n - y - R, x + R, n - y + R], fill=(176, 162, 150)); a.ellipse([x - R, n - y - R, x + R, n - y + R], fill=255)
     im = im.resize((C, C), Image.LANCZOS); al = al.resize((C, C), Image.LANCZOS)
     A = np.asarray(al).astype(float) / 255; I = np.asarray(im).astype(float)
+    if kind == 0: I = I * (112. / max(1, (I.mean(2) * A).sum() / A.sum()))  # 明るさの平均をそろえる
     # 透明な所へ色をにじませる（縮小で縁が黒ずまない）
     acc = I * A[..., None]; w = A.copy(); out = np.where(A[..., None] > .5, I, 0); known = A > .5
     for k in (2, 4, 8, 16, 32):
