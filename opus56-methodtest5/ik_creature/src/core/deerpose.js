@@ -12,10 +12,10 @@ const FF_PAS = V(...J.fFet).sub(V(...J.fToe)).sub(COFFIN).setZ(0), HF_PAS = V(..
 
 // 歩容（側対歩型の常歩）：左後→左前→右後→右前、接地率 0.64
 export const FEET = [
-  { name: 'HL', phase: 0, duty: .635, fwd: -.505, lat: -.105, yaw: .07, clear: .070, hind: true, side: 'L', register: 1 },
-  { name: 'FL', phase: .245, duty: .645, fwd: .475, lat: -.110, yaw: .09, clear: .085, hind: false, side: 'L' },
-  { name: 'HR', phase: .5, duty: .635, fwd: -.505, lat: .105, yaw: .07, clear: .070, hind: true, side: 'R', register: 3 },
-  { name: 'FR', phase: .745, duty: .645, fwd: .475, lat: .110, yaw: .09, clear: .085, hind: false, side: 'R' },
+  { name: 'HL', phase: 0, duty: .635, fwd: -.505, lat: -.105, yaw: .07, clear: .056, hind: true, side: 'L', register: 1 },
+  { name: 'FL', phase: .245, duty: .645, fwd: .475, lat: -.110, yaw: .09, clear: .058, hind: false, side: 'L' },
+  { name: 'HR', phase: .5, duty: .635, fwd: -.505, lat: .105, yaw: .07, clear: .056, hind: true, side: 'R', register: 3 },
+  { name: 'FR', phase: .745, duty: .645, fwd: .475, lat: .110, yaw: .09, clear: .058, hind: false, side: 'R' },
 ];
 export const STRIDE = 1.5;
 
@@ -39,7 +39,7 @@ export const FORE_MAX = foreD(0, 0).D, HIND_MAX = hindD(0).D;
 // 蹄の角度（0=接地 +で踵が上がる）
 export const heelSched = t => .62 * smooth((t - .80) / .20) ** 1.35;                 // 立脚末期の踵離れ
 function hoofSwing(t, hind) {
-  const pk = hind ? 1.15 : 1.42;
+  const pk = hind ? 1.02 : 1.12;
   if (t < .30) return lerp(.62, pk, Math.sin(t / .30 * Math.PI / 2));
   if (t < .84) return lerp(pk, -.13, smooth((t - .30) / .54));
   return lerp(-.13, 0, smooth((t - .84) / .16));
@@ -131,7 +131,7 @@ export class DeerPose {
       L.toe.set(lerp(a.x, b.x, h), lerp(a.y, b.y, h), lerp(a.z, b.z, h));
       // 蹄先の高さ：前半に山（手根・飛節の折れ）、着地直前に小さな二山目
       const clr = f.clear * amp, w = f.hind ? .30 : .29;
-      let y = clr * Math.sin(Math.PI * Math.pow(t, .72)) ** 1.15 + clr * .30 * bump(t, .80, .13) * smooth((1 - t) / .16) * smooth(t / .2);
+      let y = clr * Math.sin(Math.PI * Math.pow(t, .64)) ** 1.0 + clr * .30 * bump(t, .80, .13) * smooth((1 - t) / .16) * smooth(t / .2);
       if (st.arc.need > .004) { const c = clamp(st.arc.at, .25, .75); const u = h < c ? h / c : (1 - h) / (1 - c); y = Math.max(y, 0) + (st.arc.need + .02) * smoother(clamp(u * 1.35, 0, 1)); }
       L.toe.y += y; L.n.set(...a.n).lerp(V(...b.n), smooth(t)).normalize();
       let dy = b.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); L.yaw = a.yaw + dy * smooth(t);

@@ -22,7 +22,7 @@ for (const mode of ['ik', 'slide']) {
     }
   });
   const len = []; for (const p of prints) for (let i = 1; i < p.length; i++) len.push(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
-  const reg = []; if (mode === 'ik') for (const [h, f] of [[0, 1], [2, 3]]) for (const p of prints[h]) reg.push(Math.min(...prints[f].map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))));
+  const reg = []; if (mode === 'ik') for (const [h, f] of [[0, 1], [2, 3]]) for (const p of prints[h].slice(1, -1)) reg.push(Math.min(...prints[f].map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))));
   res[mode] = { strideLength_m: stat(len), supportDrift_mm: stat(drift.map(x => x * 1000)), penetration_mm: stat(pen.map(x => x * 1000)), floatInSupport_mm: stat(floatMax.map(x => x * 1000)), absGapInSupport_mm: stat(floatMid.map(x => x * 1000)), skidPerStride_mm: stat(skid.map(x => x * 1000)), skidSpeed_mps: stat(skidV), swingClearance_mm: stat(swingClr.map(x => x * 1000)), ...(mode === 'ik' ? { hindOnForeRegister_mm: stat(reg.map(x => x * 1000)), reachRatio: stat(reach) } : {}) };
 }
 res.meta = { strides, samplesPerStride: N, period_s: pose.period, speed_mps: pose.plan.stride / pose.period, plannedStride_m: pose.plan.stride, duty: FEET.map(f => f.duty), phase: FEET.map(f => f.phase), hipHeight_m: 1.17, soleVerts: soles.map(s => s.o.length) };
