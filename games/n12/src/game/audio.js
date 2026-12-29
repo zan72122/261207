@@ -60,6 +60,7 @@ export class Audio {
   buoy(i) { this.v(hz(PENT[i % 5] + 12 * floor(i / 5)), { g: .09, d: .8, kind: 1 }); this.v(hz(PENT[i % 5] + 12 * floor(i / 5) + 12), { t: .03, g: .04, d: 1.1, wet: .7 }); }
   tap(f = 0) { this.v(hz(f), { g: .06, d: .3, kind: 1 }); }
   plip(x = .5) { this.v(hz(PENT[floor(x * 9.9) % 5] + 12 * floor(x * 1.99)), { g: .05, d: .5, kind: 0, wet: .6 }); this.puff(900, .025, .14, 0, .8, 400); }
+  isle(id, x) { const n = floor(clamp(x, 0, .999) * 8), f = hz(SCALE[n]); if (id === 'palm') { this.v(f, { g: .09, d: .5, kind: 1 }); this.v(f * 1.5, { t: .09, g: .05, d: .5, kind: 1 }); } else if (id === 'snow') { [12, 19, 24].forEach((s, i) => this.v(f * pow(2, s / 12), { t: i * .09, g: .032, d: 1.4, kind: 3, wet: .8 })); } else if (id === 'mead') { this.v(f * 2, { g: .045, d: .35, a: .03, kind: 4 }); this.v(f * 3, { t: .15, g: .035, d: .4, a: .03, kind: 4 }); this.puff(900, .02, .7, 0, .5, 1600); } else if (id === 'mush') { this.v(f, { g: .08, d: .7 }); this.v(f * 2, { t: .1, g: .045, d: .7, kind: 1 }); } else if (id === 'volc') { this.v(hz(-12), { g: .10, d: .5, kind: 1 }); this.puff(260, .07, .6, 0, .5, 520, 'lowpass'); this.v(f, { t: .08, g: .05, d: .8 }); } else { this.v(f, { g: .06, d: .9 }); this.v(f * 2, { t: .05, g: .03, d: 1.1, kind: 3, wet: .7 }); } }
   splash(k = 1) { this.puff(1500, .05 * k, .42, 0, .5, 420); }
   // --- climax
   hush() { this.mode = 'hush'; this.pad([-12, -5, 2], 0, 6, .030); }

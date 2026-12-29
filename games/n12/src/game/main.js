@@ -11,7 +11,7 @@ import { Climax } from './climax.js';
 import { Audio } from './audio.js';
 import { V3, toy } from './kit.js';
 import { Play } from './play.js';
-import { KINDS, ISLES, byId } from './shared.js';
+import { KINDS, ISLES, byId, isleH } from './shared.js';
 import { clamp, lerp, ss, sin, cos, exp, PI, TAU, max, min, abs, hypot, floor, atan2 } from './util.js';
 import { POSES } from './poses.js';
 const DBG = /[#&]dbg/.test(location.hash), KEY = 'n12-fune';
@@ -51,6 +51,6 @@ class Game {
 }
 let g; const boot = () => {
   g = new Game; const pl = document.getElementById('p'); if (pl) { pl.className = 'o'; setTimeout(() => pl.remove(), 1200); } window.__game = { state: () => ({ t: +g.time.toFixed(2), ...g.play.state(), cam: g.cam.n, q: +g.qs.toFixed(2), draws: g.r.info.render.calls, tris: g.r.info.render.triangles }) };
-  if (DBG) { window.__g = g; window.__THREE = THREE; window.__H = { G, KINDS, ISLES, byId, POSES, GEO, toy, V3, Rider }; window.__step = (s, d = 1 / 30) => { for (let i = 0; i < Math.round(s / d); i++) g.update(d); g.render(); return window.__game.state(); }; g.render(); return; }
+  if (DBG) { window.__g = g; window.__THREE = THREE; window.__H = { isleH, G, KINDS, ISLES, byId, POSES, GEO, toy, V3, Rider }; window.__step = (s, d = 1 / 30) => { for (let i = 0; i < Math.round(s / d); i++) g.update(d); g.render(); return window.__game.state(); }; g.render(); return; }
   const loop = n => { requestAnimationFrame(loop); g.frame(n); }; requestAnimationFrame(loop);
 }; requestAnimationFrame(() => setTimeout(boot, 30));

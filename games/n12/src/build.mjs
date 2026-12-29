@@ -21,13 +21,13 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 canvas{display:block;width:100%;height:100%}
 #p{position:fixed;inset:0;background:linear-gradient(#46a6f2,#a4dcff 55%,#fff0d8);transition:opacity .9s;pointer-events:none}
 #p.o{opacity:0}
-#p i{position:absolute;left:50%;top:50%;width:15vh;height:15vh;margin:-7.5vh;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 9%,#fff3ee 22%,#ffd3e6 48%,#cbb4ff 74%,#8fd0ff 100%);box-shadow:0 0 9vh #ffe6f3aa;animation:b 1.5s ease-in-out infinite alternate}
-@keyframes b{from{transform:scale(.88);opacity:.75}to{transform:scale(1.06);opacity:1}}
+#p svg{position:absolute;left:50%;top:50%;width:26vh;height:26vh;margin:-13vh;animation:b 1.6s ease-in-out infinite alternate;transform-origin:50% 78%}
+@keyframes b{from{transform:rotate(-7deg) translateY(1vh)}to{transform:rotate(7deg) translateY(-1vh)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="p"><i></i></div>
+<div id="p"><svg viewBox="0 0 100 100"><path d="M49 12v60" stroke="#a8693a" stroke-width="3.4" stroke-linecap="round"/><path d="M46 16v46H14Q36 44 46 16z" fill="#fff"/><path d="M46 50v12H14q8-6 14-12z" fill="#ff6a5e"/><path d="M54 24v38h28Q66 46 54 24z" fill="#5fc8e6"/><path d="M10 68q40 7 82-3-5 25-28 25H34Q16 90 10 68z" fill="#fff6e6"/><path d="M16 80q34 5 71-1-7 11-23 11H34q-12 0-18-10z" fill="#ff5f58"/></svg></div>
 <!--
 three.js
 ${lic}
