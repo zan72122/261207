@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 // azimuth 0 looks from the front (-y), positive to the right; [az deg, el deg, dist, tx,ty,tz, fov]
-export const PRESETS={wide:[-13,11,8.8,.05,.35,1.35,36],princess:[-24,7,3.0,1.25,-1.35,.92,30],face:[-32,4,1.25,1.30,-1.285,1.17,24],fall:[-6,6,4.6,-.75,1.6,1.25,34],wheel:[-42,8,4.6,1.4,.8,1.35,34],water:[-16,20,2.4,-.1,-1.2,.2,34],feet:[-30,20,1.7,.75,-1.7,.3,30]};
+export const PRESETS={side:[40,10,6.5,.4,.3,1.2,38],wide:[-13,11,8.8,.05,.35,1.35,36],princess:[-24,7,3.0,1.25,-1.35,.92,30],face:[-32,4,1.25,1.30,-1.285,1.17,24],fall:[-6,6,4.6,-.75,1.6,1.25,34],wheel:[-42,8,4.6,1.4,.8,1.35,34],water:[-16,20,2.4,-.1,-1.2,.2,34],feet:[-30,20,1.7,.75,-1.7,.3,30]};
 export class Orbit{constructor(cam,el){this.cam=cam;this.c=[...PRESETS.wide];this.g=[...this.c];this.v=[0,0];this.asp=1;const P=new Map();let pd=0,mid=null;el.style.touchAction='none';
   el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);pd=0;mid=null;this.user=true;});
   const up=e=>{P.delete(e.pointerId);pd=0;mid=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
