@@ -3524,10 +3524,16 @@ void main(){
   var FSRC = COMMON + LIGHTING + `
 in vec3 vP,vN,vL;in vec4 vC;flat in uint vM;flat in vec4 vT,vS,vI;uniform highp sampler2D mT;out vec4 o;
 const vec3 DUST=${col(0.76, 0.085, 70)},STAIN=${col(0.52, 0.06, 52)},OPEN=${col(0.84, 0.125, 66)};
+#ifdef FADE
+uniform vec4 uT;
+#endif
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec3 wp=vP;
 #ifdef MIRROR
 if(wp.y<pool.x)discard;
+#endif
+#ifdef FADE
+{vec3 e=wp-eye.xyz,ax=uT.xyz-eye.xyz;float l=length(ax),t=dot(e,ax)/l,rr=0.30+0.75*sat(t/l),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-1.7,l-0.9,t));f=min(f,smoothstep(1.2,2.5,length(e)));if(f<0.996&&f<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))*0.99+0.005)discard;}
 #endif
 int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u=texelFetch(mT,ivec2(m,2),0),r0=texelFetch(mT,ivec2(m,3),0),r1=texelFetch(mT,ivec2(m,4),0),r2=texelFetch(mT,ivec2(m,5),0);
  vec3 V=eye.xyz-wp;float dist=length(V);V/=dist;float px=dist*misc.x;vec3 N=normalize(vN);float sf=floor(r2.w/10.0),co=r2.w-sf*10.0,axs=floor(r2.z/100.0),sc=r2.z-axs*100.0;if(!gl_FrontFacing)N=-N;
@@ -3539,9 +3545,9 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
  else if(p==3){vec2 g=vec2(dot(lq,vec2(1.0,0.0)),lq.y*0.1);vec4 k=tnm(vec2(g.x*22.0,g.y*22.0)*1.6);c=mix(a.rgb,b.rgb,smoothstep(0.25,0.75,k.x*0.7+k.y*0.3));}
  else if(p==4){c=mix(a.rgb,b.rgb,smoothstep(0.36,0.64,tnm(lq*6.4).x));float k=tnm(lq*b.w*2.0).y*0.65+tnm(lq*b.w*6.0).z*0.35,h=smoothstep(u.w,u.w+0.05,k);c=mix(c,u.rgb,h);rough=mix(rough,0.9,h);metal*=1.0-h;co*=1.0-h;}
  float k=1.0-r2.y+r2.y*(1.3*n1.x+0.7*n2.y);c*=k*vC.z*vT.rgb;
- float up=N.y;if(r0.z>0.0)c=mix(c,DUST,smoothstep(0.50,0.95,up)*smoothstep(0.25,0.60,n2.x)*r0.z);if(r0.w>0.0){float s=tnm(vec2(q.x*3.1,q.y*0.31)*2.0).z;c=mix(c,STAIN,smoothstep(0.50,0.74,s)*r0.w*(1.0-an.y));}
+ float up=N.y;if(r0.z>0.0)c=mix(c,DUST,smoothstep(0.50,0.95,up)*(0.45+0.55*smoothstep(0.30,0.70,n1.y))*r0.z);if(r0.w>0.0){float s=tnm(vec2(q.x*3.1,q.y*0.31)*2.0).z;c=mix(c,STAIN,smoothstep(0.50,0.74,s)*r0.w*(1.0-an.y));}
  if(p==9&&px<0.012){float s=tnm(q*52.0).x;c*=1.0+(s-0.5)*0.22;}
- if(r1.z>0.0){float f=px*r1.w*1.4,A=r1.z*(1.0-smoothstep(0.3,1.6,f));if(A>0.01){vec4 k1=tn(q*r1.w*2.0),k2=tn(q*r1.w*5.3+3.0);vec2 g=(k1.xy-0.5)*0.75+(k2.zw-0.5)*0.4;vec3 t=an.y>max(an.x,an.z)?vec3(g.x,0.0,g.y):an.x>an.z?vec3(0.0,g.y,g.x):vec3(g.x,g.y,0.0);N=normalize(N+(t-N*dot(t,N))*A);}}
+ if(r1.z>0.0){float f=px*r1.w*1.4,A=r1.z*(1.0-smoothstep(0.3,1.6,f))*mix(0.22,1.0,smoothstep(0.06,0.42,abs(dot(N,KD.xyz))));if(A>0.01){vec4 k1=tn(q*r1.w*2.0),k2=tn(q*r1.w*5.3+3.0);vec2 g=(k1.xy-0.5)*0.75+(k2.zw-0.5)*0.4;vec3 t=an.y>max(an.x,an.z)?vec3(g.x,0.0,g.y):an.x>an.z?vec3(0.0,g.y,g.x):vec3(g.x,g.y,0.0);N=normalize(N+(t-N*dot(t,N))*A);}}
  vec3 L=KD.xyz;float nl=dot(N,L),nv=max(dot(N,V),0.02),ao=vC.x,sh=mix(1.0,min(shStat(wp,N),shDyn(wp,N)),KD.w)*vC.w*contact(wp);
  float tr=r1.x,df=sat(nl)*(1.0-tr*0.35)+tr*sat(-nl)*0.95;if(sf>0.5&&sf<1.5)df=mix(df,sat(nl*0.5+0.5)*0.62,0.35);
  vec3 am=ambient(N,ao);if(tr>0.0)am=mix(am,ambient(-N,ao),tr*0.4);float lon=lampAt(wp.xz);vec3 lamp=LAMPC*vC.y*lon*2.2;
@@ -3564,6 +3570,7 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
   function makeTown(tx, P2, objs) {
     const mk = (n, near, def, fs) => new Program(n, def + VSRC(near), fs), T = {}, MR = "#define MIRROR\n";
     T.near = mk("town", true, "", FSRC);
+    T.nc = mk("townFade", true, "#define FADE\n", "#define FADE\n" + FSRC);
     T.far = mk("townFar", false, "", FSRC);
     T.nm = mk("townM", true, MR, MR + FSRC);
     T.fm = mk("townFarM", false, MR, MR + FSRC);
@@ -3601,17 +3608,15 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
       sph[i * 4 + 2] = inst[o + 2] + c2[2];
       sph[i * 4 + 3] = p.r * Math.max(...s.map(Math.abs)) * 1.08 + 0.15;
     }
-    const tmp = [0, 1, 2, 3, 4].map(() => new Uint16Array(ni)), ids = new Uint16Array(ni), cnt = [0, 0, 0, 0, 0], list = [0, 1, 2, 3].map(() => []), lvOf = (p, k) => {
+    const tmp = [0, 1, 2, 3, 4, 5].map(() => new Uint16Array(ni)), ids = new Uint16Array(ni), cnt = [0, 0, 0, 0, 0, 0], list = [0, 1, 2, 3].map(() => []), lvOf = (p, k) => {
       for (let j = k; j <= 4; j++) if (p.lv[j]) return j;
       for (let j = k; j >= 0; j--) if (p.lv[j]) return j;
       return -1;
     };
     let hide = null;
     const blocks = (e, x, y, z, r) => {
-      const dx = hide[0] - e[0], dy = hide[1] - e[1], dz = hide[2] - e[2], l = Math.hypot(dx, dy, dz) || 1, t = ((x - e[0]) * dx + (y - e[1]) * dy + (z - e[2]) * dz) / l;
-      if (t < 0 || t > l * 0.75) return false;
-      const qx3 = e[0] + dx / l * t - x, qy3 = e[1] + dy / l * t - y, qz3 = e[2] + dz / l * t - z;
-      return Math.hypot(qx3, qy3, qz3) < Math.min(r, 0.55 + t * 0.2) + 0.25;
+      const dx = hide[0] - e[0], dy = hide[1] - e[1], dz = hide[2] - e[2], l2 = dx * dx + dy * dy + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - e[0]) * dx + (y - e[1]) * dy + (z - e[2]) * dz) / l2));
+      return Math.hypot(e[0] + dx * t - x, e[1] + dy * t - y, e[2] + dz * t - z) < r + 1.05;
     };
     const gather = (mode, cam, eye, q, bias = 0, cut = 11e-4, from = 0, to = pr.length) => {
       const pl2 = cam && cam.pl, L = list[mode];
@@ -3635,23 +3640,27 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
           }
           const d = Math.hypot(x - eye[0], y - eye[1], z - eye[2]) - r;
           if (r < cut * d) continue;
-          if (mode === 0 && d < 1.6 && r < 2.4 && hide && blocks(eye, x, y, z, r)) continue;
+          if (mode === 0 && hide && d < 9 && (d < 2.5 || blocks(eye, x, y, z, r))) {
+            tmp[5][cnt[5]++] = i;
+            continue;
+          }
           let k = bias;
           while (k < 4 && d * q > TH[k + 1]) k++;
           if (k === 0 && !fine) k = 1;
           tmp[k][cnt[k]++] = i;
         }
-        for (let k = 0; k < 5; k++) if (cnt[k]) {
+        for (let u = 0; u < 6; u++) if (cnt[u]) {
+          const k = u === 5 ? fine ? 0 : 1 : u;
           let m = k === 0 && p.fine ? p.fine : null, src = m ? 1 : 0;
           if (!m) {
             const j = lvOf(p, Math.max(k, p.lv[0] ? k : Math.max(1, k)));
             if (j < 0) continue;
             m = p.lv[j];
           }
-          ids.set(tmp[k].subarray(0, cnt[k]), n);
-          L.push(p, src, m[0], m[1], n, cnt[k]);
-          n += cnt[k];
-          tris += m[1] / 3 * cnt[k];
+          ids.set(tmp[u].subarray(0, cnt[u]), n);
+          L.push(p, src, m[0], m[1], n, cnt[u], u === 5 ? 1 : 0);
+          n += cnt[u];
+          tris += m[1] / 3 * cnt[u];
         }
       }
       if (n) {
@@ -3660,13 +3669,13 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
       }
       return tris;
     };
-    const flush = (mode, pg, L) => {
+    const flush = (mode, pg, L, fd = 0) => {
       const A = list[mode];
       for (let s = 0; s < 2; s++) {
         if (s && !fine) break;
         let bound = false;
-        for (let i = 0; i < A.length; i += 6) {
-          if (A[i + 1] !== s) continue;
+        for (let i = 0; i < A.length; i += 7) {
+          if (A[i + 1] !== s || A[i + 6] !== fd) continue;
           if (!bound) {
             gl.bindVertexArray(s ? fine.vaos[mode] : vaos[mode]);
             gl.bindBuffer(gl.ARRAY_BUFFER, idb[mode]);
@@ -3694,7 +3703,12 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
         gl.disable(gl.CULL_FACE);
         let L = T.near.use(tx);
         flush(0, T.near, L);
-        R3.draws = list[0].length / 6;
+        if (hide) {
+          L = T.nc.use(tx);
+          gl.uniform4f(L.uT, hide[0], hide[1], hide[2], 1);
+          flush(0, T.nc, L, 1);
+        }
+        R3.draws = list[0].length / 7;
         L = T.far.use(tx);
         for (const c2 of far) {
           if (!inBox(cam.pl, c2.lo, c2.hi)) continue;
@@ -3907,7 +3921,7 @@ void main(){vec2 p=vP.xz;float gh=hAt(p),dep=pool.x-gh;if(dep<-0.01||p.y<-70.0)d
  vec3 ln=max(display((AU.rgb*1.2+KC.rgb*0.35)*0.75)-b0,0.0);float a=F*edge;o=vec4(r*a+e*edge+ln*lip*0.28,a);}`;
   var VT = COMMON + `layout(location=0) in vec4 aP;layout(location=1) in vec3 aQ;out vec3 vP;out vec3 vQ;void main(){vP=aP.xyz;vQ=vec3(aP.w,aQ.xy);gl_Position=VP*vec4(vP,1.0);}`;
   var FT = COMMON + LIGHTING + `in vec3 vP,vQ;out vec4 o;uniform vec4 uF;
-const vec3 WC=${col(0.42, 0.07, 205)};
+const vec3 WC=${col(0.5, 0.092, 208)};
 // 浅い流れ：下の砂が透けて見え、空の色を薄く映し、縁にだけ細い泡。流れの向きへ伸びた波が滑っていく
 float fl(vec2 q){return tnm(q).x*0.55+tnm(rot2(q,0.6)*2.13+7.0).y*0.30+tnm(rot2(q,-0.4)*4.7+3.0).z*0.15;}
 void main(){float s=vQ.x,v=vQ.y,len=vQ.z,t=eye.w,sd=uF.w*9.0;float head=uF.x,tail=uF.y;
@@ -3915,7 +3929,7 @@ void main(){float s=vQ.x,v=vQ.y,len=vQ.z,t=eye.w,sd=uF.w*9.0;float head=uF.x,tai
  float hd=smoothstep(0.0,1.1,head-s-abs(q)*0.5+nz*0.5)*smoothstep(0.0,2.2,s-tail),e=1.0-abs(q)+nz*0.45,a=smoothstep(0.0,0.16,e)*hd*smoothstep(pool.x-0.16,pool.x+0.02,vP.y);if(a<0.01)discard;
  vec2 u=vec2(s*1.6-t*1.9,v*3.4+sd);float n0=fl(u),nx=fl(u+vec2(0.12,0.0))-n0,ny=fl(u+vec2(0.0,0.12))-n0;vec3 V=normalize(eye.xyz-vP),N=normalize(vec3(nx*1.5,1.0,ny*1.5));
  float nv=max(dot(N,V),0.03),F=0.06+0.94*pow(1.0-nv,3.2);vec3 R=reflect(-V,N);R.y=abs(R.y)+0.03;vec3 L=KD.xyz,H=normalize(L+V);float sh=shadowAt(vP,vec3(0.0,1.0,0.0)),dp=smoothstep(0.0,0.75,e);
- vec3 lt=AU.rgb*0.75+KC.rgb*sh*max(L.y,0.1)*1.3+LAMPC*lampAt(vP.xz)*0.10;vec3 c=WC*lt*0.75*dp*0.42;float al=0.42*dp;c+=skyCol(R)*F*0.85;al=max(al,F*0.75);c+=KC.rgb*sh*min(ggx(sat(dot(N,H)),0.16),20.0)*0.030;
+ vec3 lt=AU.rgb*0.75+KC.rgb*sh*max(L.y,0.1)*1.3+LAMPC*lampAt(vP.xz)*0.10;vec3 c=WC*lt*0.8*dp*0.54;float al=0.54*dp;c+=skyCol(R)*F*0.85;al=max(al,F*0.75);c+=KC.rgb*sh*min(ggx(sat(dot(N,H)),0.16),20.0)*0.030;
  float cr=smoothstep(0.052,0.0,abs(n0-0.5))*smoothstep(0.35,0.75,tnm(vec2(s*0.7-t*0.9,v+sd)).z),ed=smoothstep(0.30,0.06,e)*smoothstep(0.30,0.62,n0+nz*0.4),fr=smoothstep(1.0,0.15,head-s-abs(q)*0.5)*step(head,len+0.5)*smoothstep(0.38,0.62,n0);float fo=max(cr*0.30,max(ed*0.42,fr*0.65));
  c=mix(c,vec3(0.90,0.92,0.90)*(AU.rgb*0.85+KC.rgb*sh*0.55+LAMPC*lampAt(vP.xz)*0.10),fo);al=mix(al,0.92,fo);vec3 k=display(haze(c/max(al,0.02),vP));o=vec4(k*al*a,al*a);}`;
   function makeWater(tx) {
@@ -4185,7 +4199,7 @@ void main(){int k=int(vK.x+0.5);vec3 N=normalize(vN),V=normalize(eye.xyz-vP);if(
   // src/render/glow.js
   var VS7 = COMMON + `layout(location=0) in vec4 aP;layout(location=1) in vec4 aK;uniform highp sampler2D gD;uniform vec2 uA;out vec2 vQ;out vec4 vC;
 void main(){int v=gl_VertexID;vec2 q=vec2(float(v&1)*2.0-1.0,float((v>>1)&1)*2.0-1.0);vQ=q;vec3 p=aP.xyz;float d=distance(p,eye.xyz);int g=int(aK.x);float lit=max(lampAt(p.xz),g>0?texelFetch(gD,ivec2((g-1)&255,(g-1)>>8),0).w:0.0);float on=lit*mix(0.25,1.0,misc.w);float px=d*misc.x,R=max(aP.w,px*aK.z);float k=min(1.0,aP.w*aP.w/(R*R)*3.0+0.25);
- vec4 c=VP*vec4(p,1.0);vec3 w=eye.xyz-p;c.z-=0.0;c.xy+=q*R*vec2(uA.x,uA.y);float tw=0.88+0.12*sin(eye.w*(1.3+aK.y*2.0)+aK.y*50.0);float hz=exp(-max(0.0,d-HZ.w)*HZ.x*0.8);vC=vec4(aK.y,on*tw*hz*(aK.w)*mix(k,1.0,step(200.0,d)),d,0.0);if(on<0.01)c=vec4(0.0,0.0,-2.0,1.0);gl_Position=c;gl_Position.z-=0.0006*c.w*0.0+min(0.5,d*0.004)*0.02;void(w);}`.replace("void(w);", "");
+ vec4 c=VP*vec4(p,1.0);vec3 w=eye.xyz-p;c.z-=0.0;c.xy+=q*R*vec2(uA.x,uA.y);float tw=0.88+0.12*sin(eye.w*(1.3+aK.y*2.0)+aK.y*50.0);float hz=exp(-max(0.0,d-HZ.w)*HZ.x*0.8);vC=vec4(aK.y,on*tw*hz*smoothstep(1.6,3.4,d)*(aK.w)*mix(k,1.0,step(200.0,d)),d,0.0);if(on<0.01)c=vec4(0.0,0.0,-2.0,1.0);gl_Position=c;gl_Position.z-=0.0006*c.w*0.0+min(0.5,d*0.004)*0.02;void(w);}`.replace("void(w);", "");
   var FS6 = COMMON + `in vec2 vQ;in vec4 vC;out vec4 o;const vec3 A=${col(0.84, 0.125, 66)},B=${col(0.88, 0.1, 82)},C=${col(0.8, 0.1, 35)};void main(){float r=length(vQ);if(r>1.0)discard;float a=exp(-r*r*5.0)-0.0067;vec3 c=vC.x<0.6?A:vC.x<0.88?B:C;o=vec4(sqrt(c)*a*vC.y,a*vC.y*0.7);}`;
   function makeGlow(tx, objs) {
     const pr = new Program("glow", VS7, FS6), d = [];
