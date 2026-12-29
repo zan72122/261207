@@ -20,7 +20,7 @@ void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFa
   float wob=(vn(vec2(p.x*700.,p.y*300.))-.5)*.0008*fd;float inF=step(.118,p.z)*step(1.455,p.y)*step(p.y,1.505);float lp=smoothstep(-.0010,.0008,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0222,.0260,ax))*inF;float seam=exp(-pow((p.y-ml)/.0014,2.))*lp;
   vec3 lc=mix(${V(.62,.120,18)},${V(.47,.115,18)},clamp(.30*vn(vec2(p.x*1100.,p.y*160.))*fd+seam*.75,0.,1.));lc*=mix(vec3(1.),vec3(1.20,1.15,1.12),gs(p,vec3(0.,lo+.0045,.14),vec3(.012,.0038,.05))*.8);al=mix(al,lc,lp*.86);
   float nail=smoothstep(.4,.7,vM.y);al=mix(al,${V(.80,.066,20)},nail*.8);al*=1.-vec3(.16,.30,.32)*min(1.,vM.w)*fm*.9;
-  al=mix(${V(.36,.045,60)},al,smoothstep(.15,1.,vA));
+  al=mix(${V(.42,.050,60)},al,smoothstep(.12,1.,vA));
   // きめ：毛穴・唇の縦じわ
   float h=((vn(p.xy*2300.+p.z*900.)-.5)*.00002+(fbm(p.xy*620.+p.z*300.)-.5)*.00007)*(1.-lp)*(1.-nail)+lp*(-.00007*pow(abs(sin(p.x*2100.+3.*vn(p.xy*260.))),6.));n=bmp(vP,n,h*fd*2.2-vM.w*.00022*fm);
   float tz=gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));float ro=mix(.50,.40,tz*face)+.05*mot;ro=mix(ro,.32,lp);ro=mix(ro,.22,nail);

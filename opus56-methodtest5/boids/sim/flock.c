@@ -115,7 +115,8 @@ EX(step) void step(f dt){
         if(P[W_AIR]>0){f k=6.2831853f/P[AIR_L];f X=px[i]*k,Z=pz[i]*k,Y=py[i]*k;f s1=T*.23f,s2=T*.17f;
           f ax=cs(Z+1.7f*sn(Y*.9f+s2)+s1)-.7f*sn(X*1.6f-Z*.9f+s2*1.9f),az=-cs(X-1.3f*sn(Y*1.1f-s1)-s2)+.7f*sn(Z*1.5f+X*.8f-s1*1.7f),ay=sn(X*.8f+Z*1.1f+s1*1.3f)*.8f;f w=P[W_AIR]*ext;Fx+=ax*w;Fz+=az*w;Fy+=ay*w*.55f;}
         f dy=(P[FOCY]+(seed[i]-.5f)*6.f)-py[i];Fy+=(cl(dy*.09f,-1.f,1.f)-vy[i]*.10f)*P[W_VERT]*ext;
-        if(P[CALL]>0&&rnd()<P[CALL]*dt*.6f){f a=px[i]-P[CX],c=pz[i]-P[CZ];if(a*a+c*c<45.f*45.f)role[i]=1;}
+        if(P[CALL]>0&&seed[i]<.20f&&rnd()<P[CALL]*dt*.6f){ // 呼びかけに応えるのは二割ほど。残りは上で舞い続ける
+          f a=px[i]-P[CX],c=pz[i]-P[CZ];if(a*a+c*c<45.f*45.f)role[i]=1;}
       }else{ // 姫のまわりの渦：上から回りながら降り、手もとを過ぎて外側を昇って帰る
         f a=px[i]-P[CX],c=pz[i]-P[CZ];f d=sq(a*a+c*c)+1e-3f,h=py[i]-P[CY];f nx=a/d,nz=c/d;f rt=(role[i]==1?2.3f+.42f*mx(h,0):4.2f+.62f*mx(h,0))*(.8f+.5f*seed[i]);
         f vs=P[V0]*.86f;f wx=-nz*vs+nx*cl((rt-d)*1.7f,-6,6),wz=nx*vs+nz*cl((rt-d)*1.7f,-6,6),wy=role[i]==1?-cl(h*.32f+.5f,.6f,4.4f):2.4f+.10f*h;

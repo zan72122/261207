@@ -4,22 +4,31 @@ const A=(a,n,norm=false)=>new T.BufferAttribute(a,n,norm);
 export const LEAFL=`
 // 葉の光：表は拡散、裏は透けた黄緑。どちらも両面
 vec3 leafL(vec3 al,vec3 tr,vec3 n,vec3 g,vec3 p,vec3 v,float sv,float ao,float gloss){float nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv*ao+tr/PI*uSunC*max(-nl,0.)*sv*(.35+.65*ao);c+=al*amb(p,g,g,ao);float h=pow(max(dot(n,normalize(v+uSun)),0.),38.);c+=uSunC*gloss*h*sv*ao;return c;}`;
-export const GCOL=`uniform sampler2D uGround;vec3 gcol(vec2 p){vec3 a=texture(uGround,p/2400.+.5).rgb;return a*a;}`;
+export const GCOL=`uniform sampler2D uGround;vec3 gcol(vec2 p){vec3 a=texture(uGround,p/2400.+.5).rgb;return a*a;}
+uniform sampler2D uField;`;
 export class World{
-  constructor(eng,land,mill,plants,groundTex,{density=1}={}){this.eng=eng;this.density=density;this.land=land;const uG={uGround:{value:groundTex}};this.uG=uG;
+  constructor(eng,land,mill,plants,groundTex,fieldTex,{density=1}={}){this.eng=eng;this.density=density;this.land=land;const uG={uGround:{value:groundTex},uField:{value:fieldTex}};this.uG=uG;
     const h=land.h;this.H=(x,z)=>{let a=x+256,b=z+256;a=Math.min(510.9,Math.max(0,a));b=Math.min(510.9,Math.max(0,b));const i=a|0,j=b|0;a-=i;b-=j;const k=j*513+i;return(h[k]*(1-a)+h[k+1]*a)*(1-b)+(h[k+513]*(1-a)+h[k+514]*a)*b};
     // ---- 地面 ----
     const g=new T.BufferGeometry();g.setAttribute('position',A(land.p,3));g.setAttribute('aN',A(land.n,4,true));g.setAttribute('aA',A(land.a,4,true));g.setIndex(A(land.i,1));
     const gv='in vec4 aN,aA;out vec3 vP,vN;out vec4 vA;void main(){vP=position;vN=aN.xyz;vA=aA;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}';
     const gm=shader({vert:gv,uniforms:uG,frag:GCOL+`in vec3 vP,vN;in vec4 vA;void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;float r=length(vP.xz);
       vec3 al=gcol(vP.xz);float far=smoothstep(900.,1180.,max(abs(vP.x),abs(vP.z)));vec3 fc=mix(${V(.52,.085,122)},${V(.36,.06,138)},smoothstep(.46,.56,fbm(vP.xz/230.)));fc=mix(fc,${V(.70,.085,92)},smoothstep(.56,.62,vn(vP.xz/120.))*.7);al=mix(al,fc,far);
-      float px=d*uPix;float fine=1.-smoothstep(.02,.12,px);float n1=vn(vP.xz*vec2(7.,7.)),n2=fbm(vP.xz*1.7);
+      float px=d*uPix;
+      // 畑の筋：区画ごとの向き・作物。麦＝条播きの筋＋車の通り道、ラベンダー＝丸い畝、刈り跡＝刈り幅
+      float crop=0.,edge=20.;vec3 rowN=vec3(0.);if(r<1150.&&vA.a<.98){vec2 uv=vP.xz/2400.+.5;vec4 F0=texture(uField,(floor(uv*1200.)+.5)/1200.);edge=texture(uField,uv).b*21.25;crop=(1.-vA.a)*smoothstep(.9,2.2,edge);float an=F0.r*2.4-.4,ty=floor(F0.g*255./40.);vec2 rd=vec2(cos(an),sin(an));float s=dot(vP.xz,rd)+(fbm(vP.xz/21.)-.5)*1.6,hw=(vn(vP.xz*.9)-.5);
+        float P=ty==3.?1.9:ty==4.?4.2:ty==0.?7.:1.05,A=ty==3.?1.:ty==4.?.34:ty==0.?.16:.30;float ph=s/P*6.2831853,fd=1.-smoothstep(.22,.62,px/P);float cr=.5+.5*cos(ph);float K=A*fd*crop;
+        vec3 gap=ty==3.?mix(${V(.52,.060,80)},${V(.50,.080,125)},.4+hw):al*.62;al=mix(al,mix(gap,al*(ty==3.?1.22:1.10),smoothstep(.22,.62,cr+hw*.35)),K);rowN=vec3(rd.x,0.,rd.y)*sin(ph)*K*(ty==3.?.85:.35);
+        // 車の通り道：12 m おきの二本筋
+        if(ty==1.||ty==2.||ty==5.){float q=abs(mod(s,13.)-6.5),tw=max(.22,px*.6);float tr=smoothstep(tw+.16,tw-.05,abs(q-.92))*min(1.,.44/px);al=mix(al,al*vec3(.66,.60,.55),tr*crop*.75);}
+        al*=mix(1.,.86+.30*fbm(vP.xz*vec2(.23,.31)),crop);}
+      float fine=1.-smoothstep(.02,.12,px);float n1=vn(vP.xz*vec2(7.,7.)),n2=fbm(vP.xz*1.7);
       float wild=vA.a;al*=mix(1.,.62+.65*n2,(1.-smoothstep(.2,1.2,px)));vec3 under=mix(${V(.36,.050,95)},${V(.46,.070,105)},n1);float nr=wild*(1.-smoothstep(26.,60.,d));al=mix(al,under,nr*.75);
       // 道：踏み固めた土。轍と小石
       float pd=vA.g*8.;float w=smoothstep(1.25,.45,pd+(n2-.5)*1.1+(vn(vP.xz*4.)-.5)*.35)*step(r,260.);float f2=1.-smoothstep(.004,.022,px),f3=1.-smoothstep(.0015,.008,px);float p1=smoothstep(.62,.78,vn(vP.xz*41.))*f2,p2=(vn(vP.xz*113.)-.5)*f3;float rut=exp(-pow((abs(pd-.02)-.52)/.17,2.));vec3 soil=mix(${V(.60,.052,66)},${V(.735,.048,78)},n2*.8+.2*vn(vP.xz*3.1))*(1.+p1*.26*(vn(vP.xz*29.+7.)-.25)+p2*.38)*(1.+.13*rut);al=mix(al,soil,w);
       float ao=vA.r;float sv=sunVis(vP,n,gl_FragCoord.xy);
       // 遠い草地は、近くの葉の平均の光り方に合わせる：太陽の方を向くと透けて明るい
-      float nl=max(dot(n,uSun),0.);vec2 vh=normalize(-v.xz),sh=normalize(uSun.xz);float bk=.5+.5*dot(vh,sh);float gw=(1.-w)*(1.-far*.6);vec3 tr=al*vec3(1.35,1.18,.45);vec3 dif=al/PI*uSunC*nl;vec3 fuz=mix(al,tr,bk)/PI*uSunC*(.30+.42*nl);vec3 c=mix(dif,fuz,gw)*sv+al*amb(vP,n,n,ao);
+      n=normalize(n+rowN);float nl=max(dot(n,uSun),0.);vec2 vh=normalize(-v.xz),sh=normalize(uSun.xz);float bk=.5+.5*dot(vh,sh);float gw=(1.-w)*(1.-far*.6);vec3 tr=al*vec3(1.35,1.18,.45);vec3 dif=al/PI*uSunC*nl;vec3 fuz=mix(al,tr,bk)/PI*uSunC*(.30+.42*nl);vec3 c=mix(dif,fuz,gw)*sv+al*amb(vP,n,n,ao);
       // 川：空を映す
       float rd=vA.b*60.;float wt=smoothstep(13.6,12.4,rd)*step(rd,59.);if(wt>0.){float wl=1.-smoothstep(.15,1.6,px);vec2 wq=vP.xz;vec2 sl=vec2(fbm(wq*vec2(.22,.30)+uTime*.16)-.47,fbm(wq.yx*vec2(.26,.21)-uTime*.13)-.47)*.10+vec2(vn(wq*1.3+uTime*.7)-.5,vn(wq.yx*1.5-uTime*.6)-.5)*.05*wl;vec3 wn=normalize(vec3(sl.x,1.,sl.y));float fr=.03+.97*pow(1.-max(dot(wn,v),0.),5.);vec3 R=reflect(-v,wn);R.y=abs(R.y)+.02;vec3 wc=mix(${V(.36,.055,190)}*.55,textureLod(uSky,R*vec3(-1,1,1),2.2).rgb,clamp(fr*1.1+.06,0.,1.))+spec(wn,v,uSun,vec3(.03),.24)*uSunC*sv;float bank=smoothstep(12.2,11.2,rd);wc=mix(al*.5*sv,wc,bank);c=mix(c,wc,wt);}
       o=vec4(fog(c,vP),1.);}`});
@@ -72,13 +81,14 @@ export class World{
     mk('g0',0,0b1011,[['g0',3.5,.72],['g1',9,.8],['g1',22,.55],['g2',1e9,.30]]);mk('g1',0,0b1010,[['g1',12,.85],['g1',26,.5],['g2',1e9,.45]]);mk('g2',0,0,[['g2',1e9,.7]]);mk('s0',0,0b1011,[['s0',4,1],['s1',14,.9],['s1',1e9,.5]]);mk('s1',0,0b0010,[['s1',14,.9],['s1',1e9,.45]]);
     for(let k=0;k<4;k++){mk('f'+k,k,0b1011,[['f'+k,4.5,1],['f'+k+'l',1e9,.95]]);mk('f'+k+'l',k,0b0010,[['f'+k+'l',22,.9],['f'+k+'l',1e9,.6]])}
     // ---- 木 ----
-    const t=land.tree,nt=t.length/8,cell={};for(let i=0;i<nt;i++){const x=t[i*8],z=t[i*8+2],r=Math.hypot(x,z+40),k=t[i*8+5],l=r<75?0:r<210?1:2,q=l===0?`${Math.floor(x/60)},${Math.floor(z/60)}`:Math.floor((Math.atan2(x,z+40)/Math.PI+1)*(l===1?12:20));const c=cell[`${l+k*3}:${q}`]||(cell[`${l+k*3}:${q}`]={k:l+k*3,a:[]});c.a.push(...t.subarray(i*8,i*8+8))}
+    const t=land.tree,nt=t.length/8,cell={};for(let i=0;i<nt;i++){const x=t[i*8],z=t[i*8+2],r=Math.hypot(x,z+40)*(t[i*8+7]>.5?1.75:1),k=t[i*8+5],l=r<150?0:r<330?1:r<600?2:3,q=l===0?`${Math.floor(x/60)},${Math.floor(z/60)}`:Math.floor((Math.atan2(x,z+40)/Math.PI+1)*(l===1?12:20));const c=cell[`${l+k*4}:${q}`]||(cell[`${l+k*4}:${q}`]={k:l+k*4,a:[]});c.a.push(...t.subarray(i*8,i*8+8))}
     const tv='in vec4 aN,aU,i0,i1;out vec3 vP,vN,vL;out vec4 vU;flat out float vR;void main(){float c=cos(i1.x),s=sin(i1.x);mat3 R=mat3(c,0,-s,0,1,0,s,0,c);vec3 p=R*position*i0.w;vec3 w=gust(i0.xz,uTime)*.05*max(position.y-1.,0.)*.4;vP=i0.xyz+p+w;vN=R*aN.xyz;vL=position;vU=aU;vR=i1.z;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}';
-    const tf=LEAFL+`in vec3 vP,vN,vL;in vec4 vU;flat in float vR;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 n=normalize(vN);float px=d*uPix;float f=1.-smoothstep(.10,.6,px);vec3 q=vL*3.1+vR*20.;vec3 b=vec3(vn3(q),vn3(q+11.),vn3(q+23.))-.5;vec3 b2=vec3(vn3(q*3.),vn3(q*3.+7.),vn3(q*3.+19.))-.5;n=normalize(n+(b*1.1+b2*1.2)*f);float hole=vn3(q*1.3+3.);vec3 al=mix(${V(.40,.080,134)},${V(.53,.095,116)},vR*.7+hole*.35)*(1.-.45*smoothstep(.55,.2,hole)*f);float ao=mix(.35,1.,vU.x)*mix(.5,1.,vU.y);if(vU.w>5.5)al=${V(.38,.04,60)};
-      float sv=sunVis(vP,normalize(vN)*2.,gl_FragCoord.xy);vec3 c=leafL(al,al*vec3(1.3,1.15,.4)*.8,n,normalize(vN),vP,v,sv,ao,.02);o=vec4(fog(c,vP),1.);}`;
+    const tf=LEAFL+`in vec3 vP,vN,vL;in vec4 vU;flat in float vR;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 g=normalize(vN),n=g;float lf=vn3(vL*1.7+vR*20.);
+      vec3 al=mix(${V(.40,.075,136)},${V(.55,.095,114)},clamp(vR*.55+lf*.25+vU.z*.35,0.,1.));float ao=mix(.42,1.,smoothstep(0.,.75,vU.x))*vU.y*vU.y;if(vU.w>5.5){al=${V(.40,.035,62)};ao=.6;}
+      float sv=sunVis(vP,g*1.2,gl_FragCoord.xy)*mix(.35,1.,smoothstep(.3,.75,vU.y));vec3 c=leafL(al,vU.w>5.5?vec3(0.):al*vec3(1.45,1.25,.35),n,g,vP,v,sv,ao,.03);o=vec4(fog(c,vP),1.);}`;
     const tm=shader({vert:tv,frag:tf}),td=shader({vert:tv,frag:'in vec3 vP,vN,vL;in vec4 vU;flat in float vR;'+depthFrag,light:false});this.trees=[];
-    const tb=['t0','t0l','t0f','t1','t1l','t1f'].map(m=>({p:A(plants[m+'_p'],3),n:A(plants[m+'_n'],4,true),u:A(plants[m+'_u'],4),i:A(plants[m+'_i'],1)}));this.tc=[];
-    for(const q in cell){const{k,a}=cell[q],m=tb[k],f=new Float32Array(a),n=f.length/8,b=new T.InstancedInterleavedBuffer(f,8,1),g=new T.InstancedBufferGeometry();g.setAttribute('position',m.p);g.setAttribute('aN',m.n);g.setAttribute('aU',m.u);g.setIndex(m.i);g.setAttribute('i0',new T.InterleavedBufferAttribute(b,4,0));g.setAttribute('i1',new T.InterleavedBufferAttribute(b,4,4));g.instanceCount=n;const bx=new T.Box3();for(let i=0;i<n;i++)bx.expandByPoint(new T.Vector3(f[i*8],f[i*8+1]+3,f[i*8+2]));const s=bx.getBoundingSphere(new T.Sphere());s.radius+=9;const it=eng.add(new T.Mesh(g,tm),{dep:td,cast:k%3<2?0b0100:0});this.trees.push(it);this.tc.push({it,s})}
+    const tb=['t0','t0l','t0f','t0d','t1','t1l','t1f','t1d'].map(m=>({p:A(plants[m+'_p'],3),n:A(plants[m+'_n'],4,true),u:A(plants[m+'_u'],4),i:A(plants[m+'_i'],1)}));this.tc=[];
+    for(const q in cell){const{k,a}=cell[q],m=tb[k],f=new Float32Array(a),n=f.length/8,b=new T.InstancedInterleavedBuffer(f,8,1),g=new T.InstancedBufferGeometry();g.setAttribute('position',m.p);g.setAttribute('aN',m.n);g.setAttribute('aU',m.u);g.setIndex(m.i);g.setAttribute('i0',new T.InterleavedBufferAttribute(b,4,0));g.setAttribute('i1',new T.InterleavedBufferAttribute(b,4,4));g.instanceCount=n;const bx=new T.Box3();for(let i=0;i<n;i++)bx.expandByPoint(new T.Vector3(f[i*8],f[i*8+1]+3,f[i*8+2]));const s=bx.getBoundingSphere(new T.Sphere());s.radius+=9;const it=eng.add(new T.Mesh(g,tm),{dep:td,cast:k%4<2?0b0100:0});this.trees.push(it);this.tc.push({it,s})}
   }
   obstacles(){const l=[];for(const m of this.mills){l.push([m.x,m.z,m.y,m.y+11.8,4.0,0]);l.push([m.hub.x,m.hub.z,m.hub.y-6.6,m.hub.y+6.8,3.6,0])}return l}
   update(t){const c=this.eng.cam;const fr=this.fr||(this.fr=new T.Frustum());c.updateMatrixWorld(true);fr.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));const ph=u.uPhoto.value||this.photo;

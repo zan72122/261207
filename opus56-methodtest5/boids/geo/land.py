@@ -47,7 +47,7 @@ def ground_color(x,z):
     i,e=field(x,z);c=FCOL[TYPE[i]]*(.86+.28*TV[i])[...,None];a=TANG[i];s=np.cos(a)*x+np.sin(a)*z;tp=TYPE[i]
     rowp=np.where(tp==3,2.6,np.where(tp==1,9.,np.where(tp==4,6.,5.)));rowa=np.where(tp==3,.62,np.where(tp==0,.04,.12));lx=.5+.5*np.sin(s*6.2831853/rowp);soil=lch(.52,.055,75)
     c=c*(1-(rowa*lx)[...,None])+np.where((tp==3)[...,None],lch(.50,.060,120),soil)*(rowa*lx)[...,None]
-    n=fbm(x/17,z/17,4,2);c=c*(.80+.42*n)[...,None];hd=ss(4.5,1.2,e);c=c*(1-hd[...,None])+lch(.36,.070,132)*hd[...,None]                      # 生け垣
+    n=fbm(x/17,z/17,4,2);c=c*(.80+.42*n)[...,None];hd=ss(2.6,.7,e)*.8;c=c*(1-hd[...,None])+lch(.36,.070,132)*hd[...,None]                      # 生け垣
     d=dist(_tr,x,z);wild=ss(78,46,d+(fbm(x/30,z/30,3,1)-.5)*40)                                    # 丘の上は野の草原
     m=fbm(x/9,z/9,4,3);w=lch(.560,.098,116)*(1-m[...,None])+lch(.700,.092,96)*m[...,None];c=c*(1-wild[...,None])+w*wild[...,None]
     r=np.hypot(x,z);fo=ss(.50,.60,fbm(x/210+2,z/210+8,4,5))*ss(330,900,r);c=c*(1-fo[...,None])+lch(.37,.062,135)*(.8+.4*n)[...,None]*fo[...,None]
@@ -79,6 +79,16 @@ if __name__=='__main__':
             for j in tr.query_ball_point([cx[k],cz[k]],3.6+r[k]*.0035):
                 if j>k:ok[j]=False
     cx,cz=cx[ok],cz[ok];s=q.uniform(.7,1.35,len(cx));kind=(q.random(len(cx))<np.where(dist(_tv,cx,cz)<34,.6,.12)).astype(float);T=np.stack([cx,H(cx,cz)-.3,cz,s,q.uniform(0,6.283,len(cx)),kind,q.random(len(cx)),0*cx],1)
+    # ---- 生け垣：丘のふもとの畑の境に沿って低い茂み（木と同じ形を縮めて埋める） ----
+    bx=q.uniform(-330,330,260000);bz=q.uniform(-330,330,260000);_,be=field(bx,bz);br=np.hypot(bx,bz);k=(be<.75)&(dist(_tr,bx,bz)>70)&(dist(_tv,bx,bz)>15)&(br<330)&(fbm(bx/38+4,bz/38+1,3,8)>.36);bx,bz=bx[k],bz[k];ok=np.ones(len(bx),bool);tr=cKDTree(np.stack([bx,bz],1))
+    for i in range(len(bx)):
+        if ok[i]:
+            for j in tr.query_ball_point([bx[i],bz[i]],1.75):
+                if j>i:ok[j]=False
+    bx,bz=bx[ok],bz[ok];s=q.uniform(.30,.50,len(bx));B=np.stack([bx,H(bx,bz)-s*2.35,bz,s,q.uniform(0,6.283,len(bx)),0*bx,q.random(len(bx)),0*bx+1],1);print('生け垣',len(B));T=np.r_[T,B]
     print('網',len(P),len(F),'木',len(T),'高さ',Y.min().round(1),Y.max().round(1),'かげり',ao.min().round(2))
     mill=[[x,float(H(x,z)),z,s,p] for x,z,s,p in MILLS]
     save('work/land.bin',dict(p=(P,'f4'),n=(np.round(np.c_[N.reshape(-1,3),np.zeros(len(P))]*127),'i1'),a=(np.round(np.clip(att,0,1)*255),'u1'),i=(F.reshape(-1),'u4'),h=(HT.ravel(),'f4'),tree=(T,'f4'),path=(PATH[::3],'f4')),dict(mills=mill))
+    # ---- 畝の向き・作物・境までの距離（描画側が筋を描くための表。2 m 目、可逆） ----
+    q=(np.arange(1200)+.5)*2-1200;gx,gz=np.meshgrid(q,q);i,e=field(gx,gz);from PIL import Image
+    Image.fromarray(np.stack([np.round((TANG[i]+.4)/2.4*255),TYPE[i]*40+20,np.clip(e*12,0,255)],-1).astype(np.uint8)).save('work/fields.webp',lossless=True,quality=100,method=6)

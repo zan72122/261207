@@ -12,7 +12,7 @@ const VIEWS={
   指の一羽:{p:[-1.02,1.62,.36],t:[-.42,1.49,.05],fov:24,o:[-.42,1.49,.05]},
   群れの中:{ride:true,fov:62},
   谷:{p:[2,14,14],t:[10,2,-80],fov:50,o:[4,3,-20]}};
-build(cv,{msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].density}).then(S=>{const{eng,F,W,P,B,show}=S;
+build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].density}).then(S=>{const{eng,F,W,P,B,show}=S;
   if(Q.has('bench'))return bench(S);
   let scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8),paused=false,speed=1,acc=0,last=0,photo=false,ui=true;
   const fit=()=>eng.resize(innerWidth,innerHeight,scale);fit();addEventListener('resize',()=>{fit();stopPhoto()});
@@ -44,7 +44,7 @@ build(cv,{msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].density}).then
   addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body){e.preventDefault();pb.click()}if(e.key==='h')document.body.classList.toggle('bare')});
   // ---- 写真：今の一瞬を止め、光と画素の位置をずらして積み重ねる ----
   let pn=0,PN=96;const ph=$('#photo'),save=$('#save');function stopPhoto(){if(!photo)return;photo=false;W.photo=false;ph.textContent='写真を撮る';save.hidden=true;fit()}
-  ph.onclick=()=>{if(photo){stopPhoto();return}photo=true;pn=0;W.photo=true;const s=Math.min(devicePixelRatio||1,2);eng.resize(innerWidth,innerHeight,s);S.update()};save.onclick=()=>cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='princess-murmuration.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)});
+  ph.onclick=()=>{if(photo){stopPhoto();return}photo=true;pn=0;W.photo=true;const s=Math.min(devicePixelRatio||1,2);eng.resize(innerWidth,innerHeight,s);S.update()};save.onclick=()=>{eng.post(eng.acc[0]);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='princess-murmuration.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)})};
   // ---- 毎枚 ----
   let ft=33,cool=0,busy=false;const info=$('#info');let it=0;
   const tick=async now=>{requestAnimationFrame(tick);if(busy)return;const dt=Math.min(.1,(now-last)/1000||.016);last=now;
