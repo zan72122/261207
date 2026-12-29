@@ -82,10 +82,8 @@ impl Choco {
     pub fn attr(&self, p: V3, n: V3) -> Attr {
         // 注ぎの色と、液面のマーブル（着地点から渦を巻いて広がる）を距離の重みで溶かす
         let (r, a) = rev(p); let mut wsum = 1e-5; let mut c = v3(0., 0., 0.); let mut best = (f32::MAX, 0f32, V3::default()); let mut bi = 0; for (qi, q) in self.pours.iter().enumerate() { let (d, s) = q.ev(p); if d < best.0 { best = (d, s, v3(0., -1., 0.)); bi = qi } let w = (-(d.max(0.) / 0.022)).exp(); let k = to_oklab(Self::color(q.kind)); c += k * w; wsum += w }
-        let (lvl, rm) = if p.y < 0.9 { (0, 1.05) } else if p.y < 1.75 { (1, 0.6) } else { (2, 0.3) }; let base = if lvl == 2 { Self::color(0) } else {
-            let mut m = Self::color(if lvl == 0 { 1 } else { 0 }); let warp = 0.55 * noise(p * 4.5) + 0.28 * noise(p * 11.); for q in &self.pours { if (q.land.y < 1.) != (lvl == 0) || q.land.y < 0. { continue } let la = q.land.z.atan2(q.land.x); let lr = (q.land.x.powi(2) + q.land.z.powi(2)).sqrt(); let mut da = a - la; if da < 0. { da += 2. * PI } // 流れは一方向に回る
-                let trail = da; let rc = lr - 0.085 * trail - 0.03 * (trail * 4.).sin() + 0.09 * warp; let w = 0.030 + 0.016 * trail; let e = (r - rc).abs() / w; let s = smooth(1.0, 0.35, e) * (-(trail * 0.55)).exp(); m = cmix(m, Self::color(q.kind), s); let e2 = (r - rc + 0.075 + 0.02 * trail).abs() / (w * 0.35); m = cmix(m, Self::color(q.kind), smooth(1., 0.3, e2) * (-(trail * 0.8)).exp() * 0.8) } let _ = rm; m };
-        let wb = 0.45; let bl = to_oklab(base); let q = (c + bl * wb * (1. - smooth(0.05, 0.6, wsum)).max(0.02)) / (wsum + wb * (1. - smooth(0.05, 0.6, wsum)).max(0.02)); let flow = smooth(0.6, 0.2, n.y.abs()); at(oklab(q.x, q.y, q.z), 0.13).tan(v3(0., -1., 0.)).det(5).w(sat(best.1), flow * smooth(0.03, 0.0, best.0) * smooth(1.0, 0.85, best.1)).sss(0.25).metal(if bi < 8 && best.0 < 0.03 { (bi + 1) as f32 / 16. } else { 0. })
+        let lvl = if p.y < 0.9 { 0 } else if p.y < 1.75 { 1 } else { 2 }; let base = Self::color(if lvl == 0 { 1 } else { 0 });
+        let wb = 0.45 * (1. - smooth(0.05, 0.6, wsum)).max(0.02); let bl = to_oklab(base); let q = (c + bl * wb) / (wsum + wb); let share = if lvl == 2 { 0. } else { wb / (wsum + wb) }; let flow = smooth(0.6, 0.2, n.y.abs()); at(oklab(q.x, q.y, q.z), share).tan(v3(0., -1., 0.)).det(5).w(sat(best.1), flow * smooth(0.03, 0.0, best.0) * smooth(1.0, 0.85, best.1)).sss(0.25).metal(if bi < 8 && best.0 < 0.03 { (bi + 1) as f32 / 16. } else { 0. })
     }
 }
 impl Field for Choco {

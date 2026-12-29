@@ -53,7 +53,7 @@ pub struct Rise { pub k: usize, pub t: f32 }
 pub fn grow(t: f32) -> (f32, f32) { let s = 0.03 + 0.97 * smooth(0.02, 0.92, t); (s, 1.0 + 0.22 * (1. - smooth(0.1, 0.9, t))) }
 impl Field for Rise { fn d(&self, p: V3) -> f32 { let t = self.t; let lv = TOP - 0.007; if t >= 1. { return sculpt(self.k, p) }
     let (sy, sx) = grow(t); let q = v3(p.x / sx, TOP + (p.y - TOP) / sy, p.z / sx); let full = sculpt(self.k, q) * sy.min(1.0).max(0.25);
-    let h = 0.40; let core = { let y = sat((q.y - TOP) / h); let r = 0.135 * (1. - 0.55 * y * y); smax(q.x.hypot(q.z) - r, q.y - TOP - h, 0.10) * sy.max(0.25) }; let u = smooth(0.25, 0.92, t); let s = mix(core, full, u) + 0.06 * (1. - smooth(0.0, 0.16, t));
+    let h = 0.40; let core = { let y = sat((q.y - TOP) / h); /* つるりとした一粒のしずく */ let yy = (q.y - TOP) / h; let r = 0.150 * (1. - y * y).max(0.).sqrt() * (1. - 0.18 * y) + 0.018 * (1. - y).powi(4); ((q.x.hypot(q.z) - r) * 0.72).max((yy - 1.) * h * sy.max(0.25)) }; let u = smooth(0.40, 0.90, t); let s = mix(core, full, u) + 0.06 * (1. - smooth(0.0, 0.16, t));
     let sl = smax(sil(self.k, p.x, p.z) + 0.34 * smooth(0.06, 0.95, t), p.y - lv, 0.010).max(TOP - 0.032 - p.y); let w = 0.004 * (1. - t) * smooth(0., 0.2, t) * noise(p * 16.); smin(sl, s + w, 0.012 + 0.10 * smooth(0., 0.2, t) * (1. - smooth(0.3, 1.0, t))) } }
 // ---- 鳥 ----
 /// 前が +z。翼は左右に開いた姿勢。骨：0 胴 1 首・頭 2 尾 3-5 左翼 6-8 右翼（本人の左が +x）
