@@ -39,18 +39,18 @@ export class Snowman {
     const dirOn = (x, y, z, rad, cy, push = 0) => { const d = new V3(x, y, z).normalize(); return { p: new V3(0, cy, 0).addScaledVector(d, rad * (1 - .012 + push)), q: new THREE.Quaternion().setFromUnitVectors(Zp, d) }; };
     const face = (x, y, z, s, push) => ({ par: this.head, ...dirOn(x, y, z, r, hc, push), s: s * r });
     switch (it.id) {
-      case 'eyeL': return face(-.36, .16, .92, 1.12);
-      case 'eyeR': return face(.36, .16, .92, 1.12);
+      case 'eyeL': return face(-.36, .16, .92, 1.12, .02);
+      case 'eyeR': return face(.36, .16, .92, 1.12, .02);
       case 'nose': return face(0, -.03, 1, 1.12, -.02);
-      case 'mouth': return face(0, -.33, .94, 1.12, .015);
-      case 'cheekL': return face(-.62, -.17, .77, 1.12);
-      case 'cheekR': return face(.62, -.17, .77, 1.12);
+      case 'mouth': return face(0, -.33, .94, 1.12, .03);
+      case 'cheekL': return face(-.62, -.17, .77, 1.12, .03);
+      case 'cheekR': return face(.62, -.17, .77, 1.12, .03);
       case 'hat': return { par: this.head, p: new V3(.05 * r, hc + r * .62, -.03 * r), q: q.setFromEuler(new THREE.Euler(-.06, .12, -.1)), s: r * .98 };
       case 'scarf': return { par: this.body, p: new V3(0, this.headY + .1 * r, 0), q: q.setFromEuler(new THREE.Euler(.05, 0, 0)), s: r * .98 };
       case 'bell': { const y = this.headY - .13 * r - .1 * R, zz = Math.sqrt(Math.max(.05, R * R - (y - bc) ** 2)); return { par: this.body, p: new V3(-.16 * r, y - .12 * r, Math.max(zz * 1.0, r * .82) + .07 * r), q: q.setFromEuler(new THREE.Euler(-.42, 0, 0)), s: r * .92 }; }
       case 'armL': return { par: this.body, p: new V3(-R * .86, bc + R * .4, .05), q, s: Math.max(R, r) * .98 };
       case 'armR': return { par: this.body, p: new V3(R * .86, bc + R * .4, .05), q, s: Math.max(R, r) * .98 };
-      default: { const i = it.s, a = dirOn(0, [.3, -.06, -.42][i], [.95, 1, .91][i], R, bc); return { par: this.body, ...a, s: R * .78 }; }
+      default: { const i = it.s, a = dirOn(0, [.13, -.15, -.43][i], [.99, .99, .9][i], R, bc, .035); return { par: this.body, ...a, s: R * .78 }; }
     }
   }
   attach(it, mesh, variant) { const s = this.slot(it); s.par.add(mesh); mesh.position.copy(s.p); mesh.quaternion.copy(s.q); mesh.scale.setScalar(s.s); this.on[it.id] = { it, mesh, v: variant, s, pop: 1 }; this.kick(.5); }
@@ -59,7 +59,7 @@ export class Snowman {
   kick(v) { this.sqv -= v * 5; }
   jump(v = 4) { if (this.hop <= .01) { this.hv = v; this.sqv += 3; } }
   // 頭や腕の先（小鳥のとまる所）
-  perch(k) { this.g.updateMatrixWorld(true); const v = new V3(); if (k === 2) { const hat = this.on.hat, hh = [1.0, 1.0, .98, .32][hat ? hat.v : 3]; return v.set(.05 * this.r, this.r * (.82 + .62 + hh * .98), 0).applyMatrix4(this.head.matrixWorld); } const a = this.on[k ? 'armR' : 'armL']; if (!a) return v.set(k ? this.R : -this.R, this.R * 2, 0).applyMatrix4(this.body.matrixWorld); return v.set((k ? 1 : -1) * .5, .165, .05).applyMatrix4(a.mesh.matrixWorld); }
+  perch(k) { this.g.updateMatrixWorld(true); const v = new V3(); if (k === 2) { const hat = this.on.hat, hh = [.95, .97, .98, .1][hat ? hat.v : 3]; return v.set(.05 * this.r, this.r * (.82 + .62 + hh * .98), 0).applyMatrix4(this.head.matrixWorld); } const a = this.on[k ? 'armR' : 'armL']; if (!a) return v.set(k ? this.R : -this.R, this.R * 2, 0).applyMatrix4(this.body.matrixWorld); return v.set((k ? 1 : -1) * .5, .165, .05).applyMatrix4(a.mesh.matrixWorld); }
   update(dt, ground) {
     this.t += dt; const al = this.alive;
     this.sqv += (-this.sq * 190 - this.sqv * 9) * dt; this.sq += this.sqv * dt; this.sq = clamp(this.sq, -.3, .3);

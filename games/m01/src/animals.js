@@ -339,6 +339,7 @@ diffuseColor.rgb *= mix(1., .8+.36*furN, sat1(vMat.y));`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(vec3(an(vBind*70.),an(vBind*70.+9.),an(vBind*70.+21.))-.5)*.34*sat1(vMat.y));')
       .replace('#include <opaque_fragment>', `
 float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);
+outgoingLight += diffuseColor.rgb*uGlowUp;
 outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*clamp(normal.y+.35,0.,1.));
 #include <opaque_fragment>`);
   };

@@ -4155,7 +4155,7 @@ vWp=(modelMatrix*wpp).xyz;`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
 ${GLSL_NOISE}
 varying vec3 vSn; varying vec3 vWp; varying float vSnowy;
-uniform vec3 uSunV,uSunW,uScatter,uRim; uniform float uSpark,uLampOn; uniform vec4 uLamps[17]; uniform vec3 uLampC[17]; uniform mat3 normalMatrix;
+uniform vec3 uSunV,uSunW,uScatter,uRim; uniform float uSpark,uLampOn,uGlowUp; uniform vec4 uLamps[17]; uniform vec3 uLampC[17]; uniform mat3 normalMatrix;
 #ifdef K_GROUND
 uniform sampler2D uField; varying vec3 vBaseN; uniform vec4 uPad; uniform float uTime2;
 #endif`).replace("#include <color_fragment>", `#include <color_fragment>
@@ -4166,7 +4166,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.56*vn3(vSn*vec3(26.,9.,26.))),vec3(.
 #else
 diffuseColor.rgb=vec3(.86,.9,.96);
 #endif
-diffuseColor.rgb*=1.-snowy*.09*vn3(vSn*2.3);`).replace("#include <normal_fragment_begin>", `
+#ifndef K_BALL
+diffuseColor.rgb*=1.-snowy*.08*vn3(vSn*2.3);
+#endif`).replace("#include <normal_fragment_begin>", `
 #ifdef K_GROUND
 vec2 fuv=vec2((vWp.x-(${FX.toFixed(1)}))/${FSX.toFixed(1)},(vWp.z-(${FZ.toFixed(1)}))/${FSZ.toFixed(1)}), px=vec2(1./${FW}.,1./${FH}.);
 vec2 inb=step(px*2.,fuv)*step(fuv,1.-px*2.); float inb1=inb.x*inb.y;
@@ -4181,11 +4183,18 @@ diffuseColor.rgb*=1.-.16*smoothstep(0.,-.3,dC);
 float near=smoothstep(34.,8.,vViewPosition.z);
 vec3 pn=vec3(vn3(vSn*6.),vn3(vSn*6.+17.),vn3(vSn*6.+31.))-.5;
 vec3 pf=vec3(vn3(vSn*31.),vn3(vSn*31.+17.),vn3(vSn*31.+31.))-.5;
-normal=normalize(normal+(pn*.2+pf*.24*near)*snowy);`).replace("#include <opaque_fragment>", `
+#ifdef K_BALL
+normal=normalize(normal+pn*.11+pf*.17*near);
+#else
+normal=normalize(normal+(pn*.2+pf*.24*near)*snowy);
+#endif`).replace("#include <opaque_fragment>", `
 vec3 V=normalize(vViewPosition);
 float wrap=clamp(dot(normal,uSunV)*.5+.5,0.,1.);
 float lit=dot(reflectedLight.directDiffuse,vec3(.3,.5,.2));
 outgoingLight+=snowy*uScatter*(.35+.65*wrap*wrap);
+#ifdef K_BALL
+outgoingLight+=uScatter*(.5+.5*wrap)+diffuseColor.rgb*vec3(.8,.86,1.)*uGlowUp*.55*(.55+.45*normal.y);
+#endif
 float fr=pow(1.-clamp(dot(normal,V),0.,1.),3.);
 outgoingLight+=uRim*fr*mix(.05,.13,snowy);
 // 結晶のきらめき
@@ -4518,9 +4527,9 @@ outgoingLight=mix(outgoingLight,vec3(1.35,.78,.25),clamp(uPad.w*ring*.62,0.,.75)
   var col = (...a) => new THREE4.Color(...lch(...a));
   var mul = (c, k) => c.multiplyScalar(k);
   var PAL = [
-    { sun: [-7.5, 8.2, 6.5], sunC: mul(col(0.95, 0.07, 78), 3.7), sky: mul(col(0.78, 0.095, 248), 1.1), gnd: mul(col(0.84, 0.04, 235), 0.62), fog: col(0.87, 0.035, 232), top: col(0.7, 0.1, 243), hor: col(0.93, 0.035, 215), glow: col(0.93, 0.08, 80), rim: col(0.95, 0.03, 230), scat: mul(col(0.74, 0.07, 250), 0.1), aur: 0, star: 0, spark: 9, exp: 1 },
+    { sun: [-8.2, 6.6, 6.2], sunC: mul(col(0.95, 0.075, 76), 3.9), sky: mul(col(0.78, 0.095, 248), 1.1), gnd: mul(col(0.84, 0.04, 235), 0.62), fog: col(0.87, 0.035, 232), top: col(0.7, 0.1, 243), hor: col(0.93, 0.035, 215), glow: col(0.93, 0.08, 80), rim: col(0.95, 0.03, 230), scat: mul(col(0.74, 0.07, 250), 0.1), aur: 0, star: 0, spark: 9, exp: 0.96 },
     { sun: [-10, 5.2, 4.8], sunC: mul(col(0.88, 0.115, 62), 3.5), sky: mul(col(0.7, 0.095, 272), 1.1), gnd: mul(col(0.8, 0.05, 40), 0.7), fog: col(0.8, 0.065, 35), top: col(0.62, 0.1, 275), hor: col(0.88, 0.1, 62), glow: col(0.85, 0.15, 55), rim: col(0.9, 0.09, 60), scat: mul(col(0.66, 0.1, 285), 0.11), aur: 0, star: 0.1, spark: 8, exp: 0.95 },
-    { sun: [-5.5, 10, 5.5], sunC: mul(col(0.8, 0.07, 255), 1.15), sky: mul(col(0.56, 0.12, 268), 1), gnd: mul(col(0.5, 0.1, 280), 0.6), fog: col(0.33, 0.085, 268), top: col(0.17, 0.075, 275), hor: col(0.4, 0.1, 258), glow: col(0.5, 0.1, 200), rim: col(0.72, 0.11, 235), scat: mul(col(0.5, 0.13, 268), 0.08), aur: 1, star: 1, spark: 6, exp: 1 }
+    { sun: [-5.5, 10, 5.5], sunC: mul(col(0.8, 0.085, 245), 1.2), sky: mul(col(0.56, 0.12, 260), 1.05), gnd: mul(col(0.5, 0.1, 280), 0.6), fog: col(0.33, 0.085, 268), top: col(0.17, 0.075, 275), hor: col(0.4, 0.1, 258), glow: col(0.5, 0.1, 200), rim: col(0.72, 0.11, 235), scat: mul(col(0.5, 0.13, 268), 0.08), aur: 1, star: 1, spark: 6, exp: 1 }
   ];
   var World = class {
     constructor(scene2, field3) {
@@ -4547,7 +4556,7 @@ outgoingLight=mix(outgoingLight,vec3(1.35,.78,.25),clamp(uPad.w*ring*.62,0.,.75)
       this.sun.castShadow = true;
       const sc = this.sun.shadow;
       sc.mapSize.set(2048, 2048);
-      Object.assign(sc.camera, { left: -12.5, right: 12.5, top: 11, bottom: -10, near: 1, far: 48 });
+      Object.assign(sc.camera, { left: -12.5, right: 12.5, top: 13, bottom: -10, near: 1, far: 52 });
       sc.normalBias = 0.035;
       sc.bias = -4e-4;
       sc.radius = 3.2;
@@ -4588,12 +4597,13 @@ void main(){
   c+=uStar*step(.965,r)*smoothstep(.34,.0,length(fract(q)-.5))*tw*vec3(1.,.95,.85)*1.3*smoothstep(.04,.2,h); }
  // オーロラ：薄い膜を高さ方向に積み重ねる
  if(uAur>.01&&h>.015){ vec3 a=vec3(0.); 
-  for(int i=0;i<18;i++){ float t=float(i)/17.; float hh=1.+t*.75; vec2 p=d.xz/(h+.1)*hh*.36; p.x+=sin(p.y*1.7+uTime*.11)*.5;
-   float n=vn3(vec3(p.x*1.15+uTime*.03,p.y*.55-uTime*.022,uTime*.035)); float b=pow(1.-abs(n-.5)*2.,13.);
+  float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  for(int i=0;i<24;i++){ float t=(float(i)+jt)/24.; float hh=1.+t*.75; vec2 p=d.xz/(h+.1)*hh*.36; p.x+=sin(p.y*1.7+uTime*.11)*.5;
+   float n=vn3(vec3(p.x*1.15+uTime*.03,p.y*.55-uTime*.022,uTime*.035)); float b=pow(1.-abs(n-.5)*2.,17.);
    float ray=.55+.45*vn3(vec3(p*vec2(7.,2.2),uTime*.16));
    vec3 k=mix(vec3(.12,.95,.55),mix(vec3(.2,.55,1.),vec3(1.,.36,.85),smoothstep(.45,1.,t)),smoothstep(.1,.6,t));
    a+=k*b*ray*(1.-t*.72)*exp(-t*1.1); }
-  c+=a*.3*uAur*(1.+uBurst*.9)*smoothstep(.015,.12,h); }
+  c+=a*.17*uAur*(1.+uBurst*.35)*smoothstep(.015,.12,h); }
  // 雪山と遠い森
  for(int k=0;k<2;k++){ float fk=float(k); float x=az*(4.2-fk*1.1)+fk*13.+5.; float m=(.066-.022*fk)*(.3+f1(x*.9)+.42*f1(x*2.3)+.12*f1(x*6.)+.03*f1(x*17.));
   float e=.012; float m2=(.066-.022*fk)*(.3+f1((x+e*9.)*.9)+.42*f1((x+e*9.)*2.3)+.12*f1((x+e*9.)*6.)+.03*f1((x+e*9.)*17.));
@@ -4699,7 +4709,7 @@ void main(){
     }
     makeTrees() {
       const r = rng(21), spots = [];
-      const fixed = [[-2.9, -8.1, 1.42], [2.9, -8.3, 1.36], [-11.2, -4.6, 1.38], [11.2, -4.6, 1.4], [-5.6, -8, 1.12], [6.2, -7.7, 1.08], [-8.8, -6.4, 1.25], [9, -6.6, 1.2], [-11.4, -0.9, 1.16], [11.5, -0.8, 1.2], [-11.6, 3, 1.3], [11.7, 3.2, 1.25], [0.1, -10.2, 1.2]];
+      const fixed = [[-2.9, -8.1, 1.42], [2.9, -8.3, 1.36], [-11.2, -4.6, 1.38], [11.2, -4.6, 1.4], [-5.6, -8, 1.12], [6.2, -7.7, 1.08], [-8.8, -6.4, 1.25], [9, -6.6, 1.2], [-11.4, -0.9, 1.16], [11.5, -0.8, 1.2], [-11.6, 3, 1.3], [11.7, 3.2, 1.25], [0.1, -10.2, 1.2], [-13.9, 8.4, 1.3], [-16.2, 4.6, 1.45]];
       for (const [x, z, s] of fixed) spots.push({ x, z, s, near: 1 });
       for (let i = 0; i < 2600 && spots.length < 104; i++) {
         const a = r() * TAU, q2 = mix(1.28, 4.3, Math.pow(r(), 0.7)), x = Math.cos(a) * q2 * 10.4, z = Math.sin(a) * q2 * 8 - 0.4;
@@ -4780,7 +4790,7 @@ void main(){
     // 枝から枝へ渡したランタン。集まった動物の数だけ灯る。
     makeLanterns() {
       const span = (a, b, sag, t) => new V3(mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t));
-      const L = [[-10.9, 5.9, -4.5], [-2.8, 6.5, -7.4]], Rr = [[2.8, 6.4, -7.5], [10.9, 5.9, -4.5]];
+      const L = [[-10.9, 5.5, -4.5], [-2.8, 6.2, -7.4]], Rr = [[2.8, 6.1, -7.5], [10.9, 5.5, -4.5]];
       this.ropeAt = (side, t) => side < 0 ? span(L[0], L[1], 1.25, t) : span(Rr[0], Rr[1], 1.25, t);
       const P = new Parts();
       for (const s of [-1, 1]) {
@@ -4796,7 +4806,7 @@ void main(){
       rope.castShadow = true;
       this.scene.add(rope);
       const glass = new THREE4.SphereGeometry(0.23, 20, 16);
-      glass.scale(1, 1.12, 1);
+      glass.scale(1.08, 1.2, 1.08);
       glass.translate(0, -0.36, 0);
       const top = new THREE4.CylinderGeometry(0.07, 0.1, 0.12, 12);
       top.translate(0, -0.08, 0);
@@ -4806,7 +4816,7 @@ void main(){
       const mG = new THREE4.MeshStandardMaterial({ roughness: 0.22, metalness: 0 });
       mG.onBeforeCompile = (s) => {
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aLit; varying float vLit; varying vec3 vC;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLit=aLit; vC=instanceColor;");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vLit; varying vec3 vC;").replace("#include <color_fragment>", "diffuseColor.rgb=mix(vC*.38+vec3(.24,.26,.3),vC,vLit);").replace("#include <opaque_fragment>", "float cf=max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=vLit*mix(vC,vec3(1.,.93,.75),.35+.5*pow(cf,3.))*(1.1+3.4*pow(cf,2.));\n#include <opaque_fragment>");
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vLit; varying vec3 vC;").replace("#include <color_fragment>", "diffuseColor.rgb=mix(vC*.38+vec3(.24,.26,.3),vC,vLit);").replace("#include <opaque_fragment>", "float cf=max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=vLit*mix(vC,vec3(1.,.93,.75),.05+.6*pow(cf,4.))*(.75+1.5*pow(cf,2.));\n#include <opaque_fragment>");
       };
       this.glass = new THREE4.InstancedMesh(glass, mG, 17);
       this.caps = new THREE4.InstancedMesh(top, new THREE4.MeshStandardMaterial({ color: col(0.55, 0.07, 75), roughness: 0.45, metalness: 0.3 }), 17);
@@ -4814,7 +4824,7 @@ void main(){
       this.litAttr.setUsage(THREE4.DynamicDrawUsage);
       glass.setAttribute("aLit", this.litAttr);
       for (let i = 0; i < 17; i++) {
-        const s = i % 2 ? 1 : -1, k = i >> 1, n = s < 0 ? 9 : 8, t = (k + 0.75) / (n + 0.5), p = this.ropeAt(s, s < 0 ? t : 1 - t), c = col(0.86, 0.15, hues[i % 9]);
+        const s = i % 2 ? 1 : -1, k = i >> 1, n = s < 0 ? 9 : 8, t = (n - k - 0.25) / (n + 0.5), p = this.ropeAt(s, s < 0 ? t : 1 - t), c = col(0.86, 0.15, hues[i % 9]);
         this.lanterns.push({ p, c, lit: 0, to: 0, pop: 0, seed: i * 1.7 });
         this.glass.setColorAt(i, c);
         this.shared.uLampC.value[i].copy(c).lerp(col(0.85, 0.13, 65), 0.45);
@@ -4946,7 +4956,8 @@ void main(){ float sp=.55+aR.x*.75; vec3 p=position; p.y=fract(p.y-uTime*sp*.075
       });
       this.glass.instanceMatrix.needsUpdate = this.caps.instanceMatrix.needsUpdate = this.litAttr.needsUpdate = true;
       S2.uLampOn.value = any * mix(0.1, 1, this.night);
-      this.fill.intensity = (9 + on * 1.5) * this.night;
+      this.fill.intensity = (4.5 + on * 0.55) * this.night;
+      S2.uGlowUp.value = 0.42 * this.night;
       for (const list of [this.trees, this.bushes]) for (const t of list) {
         if (t.shake <= 0 && t.snow >= 1) continue;
         if (t.drop) {
@@ -5983,6 +5994,7 @@ float an(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 float furN = an(vBind*vec3(95.,42.,95.))*.6+an(vBind*vec3(210.,90.,210.))*.4;
 diffuseColor.rgb *= mix(1., .8+.36*furN, sat1(vMat.y));`).replace("void main() {", "float sat1(float x){return clamp(x,0.,1.);}\nvoid main() {").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,vMat.x);").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=normalize(normal+(vec3(an(vBind*70.),an(vBind*70.+9.),an(vBind*70.+21.))-.5)*.34*sat1(vMat.y));").replace("#include <opaque_fragment>", `
 float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);
+outgoingLight += diffuseColor.rgb*uGlowUp;
 outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*clamp(normal.y+.35,0.,1.));
 #include <opaque_fragment>`);
     };
@@ -6461,17 +6473,17 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       const face2 = (x, y, z, s, push) => ({ par: this.head, ...dirOn(x, y, z, r, hc, push), s: s * r });
       switch (it.id) {
         case "eyeL":
-          return face2(-0.36, 0.16, 0.92, 1.12);
+          return face2(-0.36, 0.16, 0.92, 1.12, 0.02);
         case "eyeR":
-          return face2(0.36, 0.16, 0.92, 1.12);
+          return face2(0.36, 0.16, 0.92, 1.12, 0.02);
         case "nose":
           return face2(0, -0.03, 1, 1.12, -0.02);
         case "mouth":
-          return face2(0, -0.33, 0.94, 1.12, 0.015);
+          return face2(0, -0.33, 0.94, 1.12, 0.03);
         case "cheekL":
-          return face2(-0.62, -0.17, 0.77, 1.12);
+          return face2(-0.62, -0.17, 0.77, 1.12, 0.03);
         case "cheekR":
-          return face2(0.62, -0.17, 0.77, 1.12);
+          return face2(0.62, -0.17, 0.77, 1.12, 0.03);
         case "hat":
           return { par: this.head, p: new V32(0.05 * r, hc + r * 0.62, -0.03 * r), q: q.setFromEuler(new THREE9.Euler(-0.06, 0.12, -0.1)), s: r * 0.98 };
         case "scarf":
@@ -6485,7 +6497,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         case "armR":
           return { par: this.body, p: new V32(R2 * 0.86, bc + R2 * 0.4, 0.05), q, s: Math.max(R2, r) * 0.98 };
         default: {
-          const i = it.s, a = dirOn(0, [0.3, -0.06, -0.42][i], [0.95, 1, 0.91][i], R2, bc);
+          const i = it.s, a = dirOn(0, [0.13, -0.15, -0.43][i], [0.99, 0.99, 0.9][i], R2, bc, 0.035);
           return { par: this.body, ...a, s: R2 * 0.78 };
         }
       }
@@ -6528,7 +6540,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       this.g.updateMatrixWorld(true);
       const v = new V32();
       if (k === 2) {
-        const hat = this.on.hat, hh = [1, 1, 0.98, 0.32][hat ? hat.v : 3];
+        const hat = this.on.hat, hh = [0.95, 0.97, 0.98, 0.1][hat ? hat.v : 3];
         return v.set(0.05 * this.r, this.r * (0.82 + 0.62 + hh * 0.98), 0).applyMatrix4(this.head.matrixWorld);
       }
       const a = this.on[k ? "armR" : "armL"];
@@ -6770,7 +6782,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
           this.mesh.scale.setScalar(sz * Math.min(1, this.up * 1.05));
         }
         if (this.cheer) {
-          o.al = o.ar = 1.9 * sat(this.cheer * 3) + 0.3 * S(T * 16);
+          o.al = o.ar = 1.35 * sat(this.cheer * 3) + 0.3 * S(T * 16);
         }
       } else if (this.state === "travel" || this.state === "play" && this.act === "go") {
         moving = true;
@@ -6819,8 +6831,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       }
       const { b, mesh } = this, ch = sat(this.cheer * 2.5);
       if (ch && this.state !== "peek") {
-        o.al = mix(o.al, 2.2 + 0.3 * S(T * 15), ch);
-        o.ar = mix(o.ar, 2.2 - 0.3 * S(T * 15), ch);
+        o.al = mix(o.al, 1.5 + 0.28 * S(T * 15), ch);
+        o.ar = mix(o.ar, 1.5 - 0.28 * S(T * 15), ch);
       }
       const f = this.flyer ? S(T * 26) * sat(this.air * 2) : 0;
       if (this.flyer && this.air > 0.08) {
@@ -6959,8 +6971,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         o.hx = -0.08;
       } else if (m === 1) {
         o.jy = boun * 0.11;
-        o.al = 1.5 + 0.75 * L;
-        o.ar = 1.5 - 0.75 * L;
+        o.al = 1 + 0.7 * L;
+        o.ar = 1 - 0.7 * L;
         o.bz = -L * 0.17;
         o.hz += L * 0.2;
         o.ll = L > 0 ? L * 0.5 : 0;
@@ -6968,7 +6980,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       } else if (m === 2) {
         const w = (bt % 4 / 4 - (a + PI) / TAU + 1) % 1, j = w < 0.3 ? S(w / 0.3 * PI) : 0;
         o.jy = j * 0.85;
-        o.al = o.ar = 0.4 + j * 2;
+        o.al = o.ar = 0.4 + j * 1.2;
         o.ll = -j * 0.5;
         o.lr = j * 0.5;
         o.vy = w < 0.3 ? Cc(w / 0.3 * PI) * 4 : 0;
@@ -6982,7 +6994,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         o.tail = 0.5;
       } else {
         const cl = Math.pow(boun, 0.6);
-        o.al = o.ar = 2.05 + 0.18 * L;
+        o.al = 1.38 + 0.3 * L;
+        o.ar = 1.38 - 0.3 * L;
         o.bz = L * 0.2;
         o.hz += L * 0.16;
         o.jy = boun * 0.14;
@@ -7044,8 +7057,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         }
       } else if (k === "catch") {
         o.hx = -0.42;
-        o.al = 1.7 + 0.25 * S(T * 5);
-        o.ar = 1.7 - 0.25 * S(T * 5);
+        o.al = 1.4 + 0.25 * S(T * 5);
+        o.ar = 1.4 - 0.25 * S(T * 5);
         o.hz = 0.14 * S(T * 2);
         this.yaw += dt * 0.55;
         if (this.at <= 0) {
@@ -7088,6 +7101,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
   var canvas = document.getElementById("c");
   var renderer = new THREE11.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE11.PCFSoftShadowMap;
   renderer.toneMapping = THREE11.NoToneMapping;
   renderer.outputColorSpace = THREE11.LinearSRGBColorSpace;
@@ -7155,7 +7169,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       const p = world.ropeAt(s, t);
       return { p, y: p.y, lift: 0, rope: 1 };
     };
-    const spots = [mk(0, 0.1), rope(-1, 0.62), mk(9, 0, 0.52), mk(7, -0.2, 0.62), mk(1, 0, 0.58), rope(1, 0.38), mk(10, 0), mk(2, 0, 0.45), mk(8, 0.1, 0.3), rope(-1, 0.78), mk(3, 0, 0.3), mk(6, 0.1, 0.3), mk(4, 0.1, 0.12), rope(1, 0.22), mk(7, 0.55, 0.3), mk(1, -0.6, 0.5), mk(5, 0, 0)];
+    const spots = [mk(3, -0.35), rope(-1, 0.6), mk(7, -0.35, 0.5), mk(6, -0.45, 0.62), mk(2, -0.3, 0.5), rope(1, 0.4), mk(8, -0.3, 0.42), mk(4, -0.35, 0.42), mk(9, 0, 0.3), rope(-1, 0.8), mk(1, 0, 0.3), mk(7, 0.6, 0.25), mk(3, 0.6, 0.3), rope(1, 0.2), mk(8, 0.65, 0.25), mk(2, 0.6, 0.45), mk(6, 0.55, -0.1)];
     return spots;
   };
   var slotTmp = new V34();
@@ -7176,7 +7190,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         o.dir = 0;
         return o;
       }
-      const n = ring.n, b = sound.beat % 32, k = b < 4 ? -ease(b / 4) : b < 8 ? -1 + ease((b - 4) / 4) : 0, dir = b < 4 ? -1 : b < 8 ? 1 : 0, a = s.a + k * 0.62, rx = ring.rx, rz = ring.rz;
+      const n = ring.n, b = sound.beat % 32, k = b < 4 ? -ease(b / 4) : b < 8 ? -1 + ease((b - 4) / 4) : 0, dir = b < 4 ? -1 : b < 8 ? 1 : 0, s0 = s.a + k * 0.55, a = s0 - 0.2 * Math.sin(2 * s0), rx = ring.rx, rz = ring.rz;
       o.set(HOME.x + Math.sin(a) * rx, 0, HOME.z + 0.35 + Math.cos(a) * rz);
       o.tx = Math.cos(a) * rx;
       o.tz = -Math.sin(a) * rz;
@@ -7204,6 +7218,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       onArrive(a);
     },
     wander(a, g) {
+      if (G.stage === "gather" || G.stage === "party") return g.set((a.i % 2 ? 1 : -1) * (6.9 + Math.random() * 1.3), 0, -3.6 + Math.random() * 5.6);
       for (let i = 0; i < 12; i++) {
         const q = Math.random() * TAU, r = G.stage === "roll" ? 1 : 0.8;
         g.set(Math.sin(q) * 7.4 * r * (0.72 + Math.random() * 0.28), 0, -0.6 + Math.cos(q) * 4.8 * r);
@@ -7438,7 +7453,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
   var later = [];
   var setTimeoutG = (f, t) => later.push({ f, t: G.time + t });
   var amountOf = () => G.phase === 0 ? sat((ball.r - 0.36) / (MAXB - 0.36)) * 0.62 : G.phase === 1 ? 0.62 * sat((man.R - 0.36) / (MAXB - 0.36)) + 0.38 * sat((ball.r - 0.34) / (MAXB * HEADK - 0.34)) : G.amount;
-  var crowd = (a) => clamp(8 + Math.floor((a - 0.3) / 0.7 * 9.35), 0, 17);
+  var crowd = (a) => clamp(8 + Math.floor((a - 0.3) / 0.7 * 9.35), 8, 17);
   function invite(a) {
     const n = a < 0.3 ? Math.floor(a / 0.3 * 8) : crowd(a);
     while (G.invited < n && G.invited < actors.length) {
@@ -7559,6 +7574,12 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     ball.place(ball.y);
     G.amount = amountOf();
     invite(G.amount);
+    if (sp > 1) {
+      for (const b of world.bushes) if (b.snow > 0.6 && Math.hypot(b.x - nx, b.z - nz) < ball.r + 0.95) {
+        world.shakeTree(b);
+        sound.soft(0.08);
+      }
+    }
     look.set(ball.p.x, 0, ball.p.z);
     G.ready = ready;
     G.lock = Math.max(0, (G.lock || 0) - dt);
@@ -7782,7 +7803,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     man.dance = 1;
     const who = actors.slice(0, n), walkers = who.filter((a) => !a.isBird);
     who.filter((a) => a.isBird).forEach((a, i) => birds.push([a, i]));
-    const m = walkers.length, sorted = [...walkers].sort((a, b) => b.size - a.size), slots = Array.from({ length: m }, (_, i) => (i + 0.5) / m * TAU).sort((a, b) => Math.cos(a) - Math.cos(b));
+    const m = walkers.length, sorted = [...walkers].sort((a, b) => b.size - a.size), rx0 = Math.max(man.R + 1.9, 2.2 + m * 0.245), gapB = Math.asin(sat((man.R + 0.95) / rx0)) * 1.15, slots = Array.from({ length: m }, (_, i) => ((i + 0.5) / m * 2 - 1) * (PI - gapB)).sort((a, b) => Math.cos(a) - Math.cos(b));
     ring.n = m;
     ring.rx = Math.max(man.R + 1.9, 2.2 + m * 0.245);
     ring.rz = Math.max(man.R + 1.15, 1.75 + m * 0.115);
@@ -7855,7 +7876,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       seed = { t: 0 };
       man.wave = 1;
       man.kick(0.8);
-      newBall(0, 4.9, 0.4);
+      newBall(0, mix(3.9, 4.9, sat((man.h - 2) / 2.7)), 0.4);
       ball.m.visible = true;
       seed.from = man.g.position.clone().add(new V34(man.R, man.R * 2, 0.5));
       sound.boing();
@@ -7975,7 +7996,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     hint.visible = false;
     hint.scale.setScalar(0);
     scene.add(hint);
-    const gm = new THREE11.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uTime: world.shared.uTime }, vertexShader: "varying vec3 vN,vV; varying float vY; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }", fragmentShader: "varying vec3 vN,vV; varying float vY; uniform float uA,uTime; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float s=.7+.3*sin(vY*9.-uTime*3.); gl_FragColor=vec4(vec3(1.5,.82,.24),clamp(f*s*uA*1.15+.05*uA,0.,.92)); }" });
+    const gm = new THREE11.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uTime: world.shared.uTime }, vertexShader: "varying vec3 vN,vV; varying float vY; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }", fragmentShader: "varying vec3 vN,vV; varying float vY; uniform float uA,uTime; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float s=.7+.3*sin(vY*9.-uTime*3.); gl_FragColor=vec4(vec3(1.25,.62,.12),clamp((f*1.5+.16)*s*uA,0.,.95)); }" });
     ghost = new THREE11.Group();
     const sp = new THREE11.SphereGeometry(1, 40, 28);
     ghost.b = new THREE11.Mesh(sp, gm);
@@ -8009,7 +8030,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         }
       }
       if (G.stage === "deco") {
-        const t = tray.find((t2) => t2.st === "tray");
+        const t = tray.filter((t2) => t2.st === "tray").sort((a2, b) => Math.abs(a2.p.x + 1) - Math.abs(b.p.x + 1))[0];
         if (t) {
           const c = Math.sin(u * 4.2);
           show(t.p.x + 0.15, t.p.y + 1.35 * t.s + Math.max(0, c) * 0.4, t.p.z + 0.55, 0.95);
@@ -8017,7 +8038,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       }
       if (G.stage === "party" && seed && ball && G.idle > 9) {
         const c = u % 3.2, k = ease(c / 1.7);
-        if (c < 2.3) show(ball.p.x + k * 2.4, 1.3 + 0.4, ball.p.z + 0.5);
+        if (c < 2.3) show(ball.p.x + 0.5 + k * 2.2, 1, ball.p.z + 0.75, 0.8);
       }
     } else G.hintT = 0;
     const s = damp(hint.scale.x, on, 9, dt);
@@ -8032,9 +8053,9 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       ghost.b.position.y = y + ghost.b.scale.x * 0.88;
       ghost.h.position.y = y + R2 * 1.68 + ghost.h.scale.x * 0.82;
       ghost.b.visible = G.phase === 0;
-      a = G.ready ? 1 + 0.35 * Math.sin(G.time * 3.4) : 0.42;
+      a = G.ready ? 1 + 0.3 * Math.sin(G.time * 3.4) : 0.8;
       const P = world.shared.uPad.value;
-      P.set(HOME.x, HOME.z, R2 * 1.25, damp(P.w, G.phase === 0 ? G.ready ? 0.75 : 0.2 : 0, 4, dt));
+      P.set(HOME.x, HOME.z, R2 * 1.25, damp(P.w, G.phase === 0 ? G.ready ? 1.1 : 0.45 : 0, 4, dt));
       if (G.ready && Math.random() < dt * 14) {
         const k = Math.random();
         fx.add(mix(ball.p.x, HOME.x, k), y + ball.r * 1.2 + Math.sin(k * PI) * 1.3, mix(ball.p.z, HOME.z, k), (HOME.x - ball.p.x) * 0.4, 0.2, (HOME.z - ball.p.z) * 0.4, 0.42, 1, 1.7, 1.25, 0.6, 1, 1, 0, 0.4);
@@ -8048,18 +8069,18 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     ghost.visible = ghost.a > 0.01;
   }
   function view(n) {
-    const h = man ? man.h : 3;
+    const h = man ? man.h : 3, z = sat((h - 2) / 2.7);
     switch (n) {
       case "deco":
-        return { p: new V34(0, 6 + h * 0.12, 15.4 + h * 0.22), l: new V34(0, 0.1 + h * 0.12, 0.2) };
+        return { p: new V34(0, 5.2 + h * 0.28, 12.6 + h * 0.82), l: new V34(0, 0.1 + h * 0.12, 0.2) };
       case "wake":
         return { p: new V34(0, 2.6 + h * 0.3, 9.5 + h * 1.1), l: new V34(0, h * 0.52, HOME.z) };
       case "gather":
-        return { p: new V34(0, 5.4, 17.4), l: new V34(0, 2.5, -0.4) };
+        return { p: new V34(0, mix(4.6, 5.4, z), mix(14, 17.4, z)), l: new V34(0, mix(1.9, 2.5, z), -0.4) };
       case "party":
-        return { p: new V34(Math.sin(G.time * 0.11) * 2.6, 4.4 + 0.5 * Math.sin(G.time * 0.17), 17.6), l: new V34(0, 3.15, -0.4) };
+        return G.t < 6 ? { p: new V34(0, mix(2.9, 3.7, z), mix(12, 15.2, z)), l: new V34(0, mix(2.5, 3.35, z), -0.4) } : { p: new V34(Math.sin(G.time * 0.11) * 2.6, mix(4.4, 5, z) + 0.5 * Math.sin(G.time * 0.17), mix(14.4, 17.4, z)), l: new V34(0, mix(2.2, 3, z), -0.4) };
       default:
-        return { p: new V34(0, 11.2, 17.6), l: new V34(0, 0.35, -0.75) };
+        return { p: new V34(0, 11.2, 17.6), l: new V34(0, 0.35, -0.95) };
     }
   }
   function cameraUpdate(dt) {
@@ -8162,8 +8183,10 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       fx.add(c.x, c.y, c.z, 0.1, 0.65, 0, 1, 4.2, 0.9, 0.92, 0.97, 0.3, 0, 0.05, 0.15);
     }
   }
+  var shadowTick = 0;
   function draw() {
     renderer.info.reset();
+    renderer.shadowMap.needsUpdate = shadowTick++ % 2 === 0;
     const f = camera.position.distanceTo(tmpV.set(0, 1.5, G.stage === "roll" ? 0.5 : HOME.z + 0.6));
     post.render(scene, camera, { exposure: world.exposure, focus: f, range: G.stage === "roll" || G.stage === "deco" ? 9.5 : 7.2, night: world.night, bloom: mix(0.075, 0.13, world.night), time: G.time % 7 });
   }
@@ -8257,6 +8280,9 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     camera,
     get man() {
       return man;
+    },
+    get ball() {
+      return ball;
     },
     renderer
   };

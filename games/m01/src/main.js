@@ -14,7 +14,7 @@ import { Actor } from './actor.js';
 
 const V3 = THREE.Vector3, HOME = new V3(0, 0, -1.5), MINB = .8, MAXB = 1.62, HEADK = .74;
 const canvas = document.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
+renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1.33, 1, 260), post = new Post(renderer), sound = new Sound(), field = new SnowField(), world = new World(scene, field);
 const ballMat = snowMaterial(world.shared, 'ball'), furMat = animalMaterial(world.shared), fx = new FX(scene, (x, z) => field.height(x, z), ballMat);
 
@@ -35,7 +35,7 @@ function ground(x, y, h = 0) { ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1
 // ---- 準備 ----
 const peekSpots = () => {
   const b = world.bushSpots, mk = (i, dx, lift = .42) => { const [x, z, s] = b[i], l = Math.hypot(x, z + .5); return { p: new V3(x + dx + x / l * .32, 0, z + (z + .5) / l * .45 - .28), y: field.height(x, z), lift: lift * s }; }, rope = (s, t) => { const p = world.ropeAt(s, t); return { p, y: p.y, lift: 0, rope: 1 }; };
-  const spots = [mk(0, .1), rope(-1, .62), mk(9, 0, .52), mk(7, -.2, .62), mk(1, 0, .58), rope(1, .38), mk(10, 0), mk(2, 0, .45), mk(8, .1, .3), rope(-1, .78), mk(3, 0, .3), mk(6, .1, .3), mk(4, .1, .12), rope(1, .22), mk(7, .55, .3), mk(1, -.6, .5), mk(5, 0, .0)];
+  const spots = [mk(3, -.35), rope(-1, .6), mk(7, -.35, .5), mk(6, -.45, .62), mk(2, -.3, .5), rope(1, .4), mk(8, -.3, .42), mk(4, -.35, .42), mk(9, 0, .3), rope(-1, .8), mk(1, 0, .3), mk(7, .6, .25), mk(3, .6, .3), rope(1, .2), mk(8, .65, .25), mk(2, .6, .45), mk(6, .55, -.1)];
   return spots;
 };
 const slotTmp = new V3();
@@ -44,13 +44,13 @@ const env = {
   solids: () => { const a = family.map(m => ({ x: m.g.position.x, z: m.g.position.z, r: m.R * m.g.scale.x })); if (man) a.push({ x: HOME.x, z: HOME.z, r: man.R }); if (ball && G.stage === 'roll') a.push({ x: ball.p.x, z: ball.p.z, r: ball.r }); return a; },
   slotPos(s, o) {
     if (s.perch !== undefined) { if (man) o.copy(man.perch(s.perch)); o.dir = 0; return o; }
-    const n = ring.n, b = sound.beat % 32, k = b < 4 ? -ease(b / 4) : b < 8 ? -1 + ease((b - 4) / 4) : 0, dir = b < 4 ? -1 : b < 8 ? 1 : 0, a = s.a + k * .62, rx = ring.rx, rz = ring.rz;
+    const n = ring.n, b = sound.beat % 32, k = b < 4 ? -ease(b / 4) : b < 8 ? -1 + ease((b - 4) / 4) : 0, dir = b < 4 ? -1 : b < 8 ? 1 : 0, s0 = s.a + k * .55, a = s0 - .2 * Math.sin(2 * s0), rx = ring.rx, rz = ring.rz;
     o.set(HOME.x + Math.sin(a) * rx, 0, HOME.z + .35 + Math.cos(a) * rz); o.tx = Math.cos(a) * rx; o.tz = -Math.sin(a) * rz; const l = Math.hypot(o.tx, o.tz); o.tx /= l; o.tz /= l; o.dir = dir; return o;
   },
   step(a, side) { if (a.air > .2) return; const r = .1 * a.size + .03, x = a.p.x + Math.cos(a.yaw) * side * .11 * a.size, z = a.p.z - Math.sin(a.yaw) * side * .11 * a.size; field.carve(x, z, r + .05, .05 + .035 * a.size, .015); if (a.vel > 1.5 && Math.random() < .4) fx.puff(x, field.height(x, z) + .08, z, 0, .4, 0, .35 * a.size, .5, .35); },
   land(a) { const y = field.height(a.p.x, a.p.z); field.carve(a.p.x, a.p.z, .3 * a.size, .09, .03); for (let i = 0; i < 5; i++) { const q = Math.random() * TAU; fx.puff(a.p.x, y + .08, a.p.z, Math.cos(q) * 1.3, .5, Math.sin(q) * 1.3, .5 * a.size, .6, .4); } },
   arrived(a) { onArrive(a); },
-  wander(a, g) { for (let i = 0; i < 12; i++) { const q = Math.random() * TAU, r = G.stage === 'roll' ? 1 : .8; g.set(Math.sin(q) * 7.4 * r * (.72 + Math.random() * .28), 0, -.6 + Math.cos(q) * 4.8 * r); if (g.z < 3.4 && !env.solids().some(s => Math.hypot(s.x - g.x, s.z - g.z) < s.r + a.size * .5 + .3) && !actors.some(b => b !== a && b.state === 'play' && Math.hypot(b.p.x - g.x, b.p.z - g.z) < 1.1)) return g; } return g; },
+  wander(a, g) { if (G.stage === 'gather' || G.stage === 'party') return g.set((a.i % 2 ? 1 : -1) * (6.9 + Math.random() * 1.3), 0, -3.6 + Math.random() * 5.6); for (let i = 0; i < 12; i++) { const q = Math.random() * TAU, r = G.stage === 'roll' ? 1 : .8; g.set(Math.sin(q) * 7.4 * r * (.72 + Math.random() * .28), 0, -.6 + Math.cos(q) * 4.8 * r); if (g.z < 3.4 && !env.solids().some(s => Math.hypot(s.x - g.x, s.z - g.z) < s.r + a.size * .5 + .3) && !actors.some(b => b !== a && b.state === 'play' && Math.hypot(b.p.x - g.x, b.p.z - g.z) < 1.1)) return g; } return g; },
   friend(a) { const l = actors.filter(b => b !== a && b.state === 'play' && !b.flyer && Math.hypot(b.p.x - a.p.x, b.p.z - a.p.z) < 6); return l[Math.random() * l.length | 0]; },
   toss(a, m) { const x = a.p.x, z = a.p.z, y = field.height(x, z) + a.size * .8, tx = m ? m.p.x : x + Math.sin(a.yaw) * 3, tz = m ? m.p.z : z + Math.cos(a.yaw) * 3, t = .75, ty = m ? field.height(tx, tz) + m.size * .7 : 0; throws.push({ p: new V3(x, y, z), v: new V3((tx - x) / t, (ty - y) / t + 8.5 * t / 2, (tz - z) / t), t, m }); },
 };
@@ -111,7 +111,7 @@ const later = []; const setTimeoutG = (f, t) => later.push({ f, t: G.time + t })
 // ---- 段階1：雪玉ころがし ----
 const amountOf = () => G.phase === 0 ? sat((ball.r - .36) / (MAXB - .36)) * .62 : G.phase === 1 ? .62 * sat((man.R - .36) / (MAXB - .36)) + .38 * sat((ball.r - .34) / (MAXB * HEADK - .34)) : G.amount;
 // 小さくても8匹。いっぱい育てると17匹まで。
-const crowd = a => clamp(8 + Math.floor((a - .3) / .7 * 9.35), 0, 17);
+const crowd = a => clamp(8 + Math.floor((a - .3) / .7 * 9.35), 8, 17);
 function invite(a) { // 雪玉が育つたびに、1匹ずつ茂みから顔を出す
   const n = a < .3 ? Math.floor(a / .3 * 8) : crowd(a);
   while (G.invited < n && G.invited < actors.length) { const i = G.invited++, k = actors[i]; if (k.state === 'hidden') { k.peek(); setTimeoutG(() => { sound.pop(i % 6); sound.voice(k.def.voice, clamp(k.p.x / 9, -.7, .7), .7); }, .05); const y = k.spot.y + .8; fx.burst(k.p.x, y, k.p.z + .3, 9, 1.2, .6); } else { k.cheer = 1; k.bounce(3); } world.light(i, .38); }
@@ -136,6 +136,7 @@ function rollUpdate(dt) {
   }
   sound.roll(sp, ball.r, dt); ball.pop = Math.max(0, ball.pop - dt * 2); if (ball.hop > 0 || ball.hv) { ball.hv = (ball.hv || 0) - 14 * dt; ball.hop = Math.max(0, ball.hop + ball.hv * dt); if (ball.hop === 0) { if (ball.hv < -2) { fx.burst(ball.p.x, y0 + .1, ball.p.z, 8, 1.4, .5); } ball.hv = 0; } }
   let gy = f.height(ball.p.x, ball.p.z); ball.y = damp(ball.y ?? gy, gy, 18, dt); ball.place(ball.y); G.amount = amountOf(); invite(G.amount);
+  if (sp > 1) for (const b of world.bushes) if (b.snow > .6 && Math.hypot(b.x - nx, b.z - nz) < ball.r + .95) { world.shakeTree(b); sound.soft(.08); }
   look.set(ball.p.x, 0, ball.p.z); G.ready = ready; G.lock = Math.max(0, (G.lock || 0) - dt);
   // 輪に入ったら体になる（通りすぎるだけのときは吸わない）
   if (ready && G.phase === 0) { G.dwell = hd < .75 + ball.r * .35 ? (G.dwell || 0) + dt * (tx === null || !ptr.down ? 3 : 1) : 0; if (G.dwell > .55) seat(); }
@@ -196,7 +197,7 @@ function startGather() {
   const n = crowd(G.amount), birds = []; G.stage = 'gather'; sound.mode = 'dance'; sound.parts = 0; G.joined = 0; G.target = n; man.dance = 1;
   const who = actors.slice(0, n), walkers = who.filter(a => !a.isBird); who.filter(a => a.isBird).forEach((a, i) => birds.push([a, i]));
   // 大きい子ほど奥、小さい子は手前。輪の右左に振り分ける。
-  const m = walkers.length, sorted = [...walkers].sort((a, b) => b.size - a.size), slots = Array.from({ length: m }, (_, i) => (i + .5) / m * TAU).sort((a, b) => Math.cos(a) - Math.cos(b)); ring.n = m; ring.rx = Math.max(man.R + 1.9, 2.2 + m * .245); ring.rz = Math.max(man.R + 1.15, 1.75 + m * .115);
+  const m = walkers.length, sorted = [...walkers].sort((a, b) => b.size - a.size), rx0 = Math.max(man.R + 1.9, 2.2 + m * .245), gapB = Math.asin(sat((man.R + .95) / rx0)) * 1.15, slots = Array.from({ length: m }, (_, i) => ((i + .5) / m * 2 - 1) * (PI - gapB)).sort((a, b) => Math.cos(a) - Math.cos(b)); ring.n = m; ring.rx = Math.max(man.R + 1.9, 2.2 + m * .245); ring.rz = Math.max(man.R + 1.15, 1.75 + m * .115);
   sorted.forEach((a, i) => { a.nextSlot = { a: slots[i] }; }); birds.forEach(([a, i]) => { a.nextSlot = { perch: i }; }); queue = who; joinT = .5;
   for (const a of actors) if (!who.includes(a) && a.state !== 'hidden') a.state === 'play' || (a.state = a.state);
 }
@@ -215,7 +216,7 @@ function skyFlower(x, y, z) { const c = [[1.7, 1.2, .6], [.8, 1.4, 1.8], [1.7, .
 function partyUpdate(dt) {
   G.t += dt; G.burst = Math.max(0, G.burst - dt * .12);
   if (G.t > 7 && !seed) { // 雪だるまが新しい雪玉をぽんと手前に投げてくれる
-    seed = { t: 0 }; man.wave = 1; man.kick(.8); newBall(0, 4.9, .4); ball.m.visible = true; seed.from = man.g.position.clone().add(new V3(man.R, man.R * 2, .5)); sound.boing();
+    seed = { t: 0 }; man.wave = 1; man.kick(.8); newBall(0, mix(3.9, 4.9, sat((man.h - 2) / 2.7)), .4); ball.m.visible = true; seed.from = man.g.position.clone().add(new V3(man.R, man.R * 2, .5)); sound.boing();
   }
   if (Math.random() < dt * .16) skyFlower((Math.random() - .5) * 15, 6.4 + Math.random() * 2, -6 - Math.random() * 2);
   if (seed && ball) { seed.t += dt; const u = sat(seed.t / .9), y = field.height(ball.p.x, ball.p.z); ball.pop = Math.max(0, ball.pop - dt * 2); ball.place(y); if (u < 1) { ball.m.position.lerpVectors(seed.from, ball.m.position.clone(), u); ball.m.position.y += Math.sin(u * PI) * 1.6; } else { if (!seed.l) { seed.l = 1; ball.pop = 1; fx.burst(ball.p.x, y + .1, ball.p.z, 14, 1.8, .6); field.carve(ball.p.x, ball.p.z, .45, .12, .05); sound.thud(.4); } const w = Math.max(0, Math.sin(G.time * 1.6)) ** 10; ball.m.position.y += w * .3; if (Math.random() < dt * 5) { const a = Math.random() * TAU; fx.add(ball.p.x + Math.cos(a) * .7, y + .1 + Math.random() * .8, ball.p.z + Math.sin(a) * .7, 0, .5, 0, .4, 1.2, 1.6, 1.4, .8, 1, 1, 0, 1); } } }
@@ -240,7 +241,7 @@ function familyUpdate(dt) {
 // ---- 手がかり：てぶくろの手と、光る「雪だるまの影」 ----
 function makeHints() {
   hint = new THREE.Mesh(itemGeo({ k: 'mitten' }, 0), furMat); hint.castShadow = true; hint.visible = false; hint.scale.setScalar(0); scene.add(hint);
-  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uTime: world.shared.uTime }, vertexShader: 'varying vec3 vN,vV; varying float vY; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }', fragmentShader: 'varying vec3 vN,vV; varying float vY; uniform float uA,uTime; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float s=.7+.3*sin(vY*9.-uTime*3.); gl_FragColor=vec4(vec3(1.5,.82,.24),clamp(f*s*uA*1.15+.05*uA,0.,.92)); }' });
+  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uTime: world.shared.uTime }, vertexShader: 'varying vec3 vN,vV; varying float vY; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }', fragmentShader: 'varying vec3 vN,vV; varying float vY; uniform float uA,uTime; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float s=.7+.3*sin(vY*9.-uTime*3.); gl_FragColor=vec4(vec3(1.25,.62,.12),clamp((f*1.5+.16)*s*uA,0.,.95)); }' });
   ghost = new THREE.Group(); const sp = new THREE.SphereGeometry(1, 40, 28); ghost.b = new THREE.Mesh(sp, gm); ghost.h = new THREE.Mesh(sp, gm); ghost.mat = gm; ghost.add(ghost.b, ghost.h); ghost.position.copy(HOME); scene.add(ghost); ghost.a = 0;
 }
 function hintUpdate(dt) {
@@ -248,23 +249,23 @@ function hintUpdate(dt) {
   const show = (x, y, z, s = 1.15) => { on = s; if (hint.scale.x < .05) p.set(x, y, z); p.x = damp(p.x, x, 10, dt); p.y = damp(p.y, y, 10, dt); p.z = damp(p.z, z, 10, dt); };
   if (G.idle > (G.cycle || G.amount > .06 ? 5 : 1.6)) {
     if (G.stage === 'roll' && ball) { const c = u % 3.2, k = ease(c / 1.7), y = field.height(ball.p.x, ball.p.z) + ball.r; if (G.ready) { const x = mix(ball.p.x, HOME.x, k * .8), z = mix(ball.p.z, HOME.z, k * .8); if (c < 2.3) show(x + .35, y + ball.r * .7 + .5, z + ball.r + .3); } else { const d = ball.p.x > 0 ? -1 : 1; if (c < 2.3) show(ball.p.x + d * k * 3.1, y + ball.r * .6 + .55 + Math.sin(k * PI) * -.12, ball.p.z + ball.r * .7 + .2); } }
-    if (G.stage === 'deco') { const t = tray.find(t => t.st === 'tray'); if (t) { const c = Math.sin(u * 4.2); show(t.p.x + .15, t.p.y + 1.35 * t.s + Math.max(0, c) * .4, t.p.z + .55, .95); } }
-    if (G.stage === 'party' && seed && ball && G.idle > 9) { const c = u % 3.2, k = ease(c / 1.7); if (c < 2.3) show(ball.p.x + k * 2.4, 1.3 + .4, ball.p.z + .5); }
+    if (G.stage === 'deco') { const t = tray.filter(t => t.st === 'tray').sort((a, b) => Math.abs(a.p.x + 1) - Math.abs(b.p.x + 1))[0]; if (t) { const c = Math.sin(u * 4.2); show(t.p.x + .15, t.p.y + 1.35 * t.s + Math.max(0, c) * .4, t.p.z + .55, .95); } }
+    if (G.stage === 'party' && seed && ball && G.idle > 9) { const c = u % 3.2, k = ease(c / 1.7); if (c < 2.3) show(ball.p.x + .5 + k * 2.2, 1.0, ball.p.z + .75, .8); }
   } else G.hintT = 0;
   const s = damp(hint.scale.x, on, 9, dt); hint.scale.setScalar(s); hint.visible = s > .02; hint.rotation.set(-1.0, .15, -.18); 
   // 影は「いまの雪玉ならこの大きさ」を見せる
-  let a = 0; if (G.stage === 'roll' && ball) { const R = G.phase ? man.R : Math.max(MINB, ball.r), y = field.height(HOME.x, HOME.z), hr = G.phase ? Math.max(man.R * .5, ball.r) : R * .72; ghost.b.scale.setScalar(damp(ghost.b.scale.x, R, 6, dt)); ghost.h.scale.setScalar(damp(ghost.h.scale.x, hr, 6, dt)); ghost.b.position.y = y + ghost.b.scale.x * .88; ghost.h.position.y = y + R * 1.68 + ghost.h.scale.x * .82; ghost.b.visible = G.phase === 0; a = G.ready ? 1 + .35 * Math.sin(G.time * 3.4) : .42; const P = world.shared.uPad.value; P.set(HOME.x, HOME.z, R * 1.25, damp(P.w, G.phase === 0 ? (G.ready ? .75 : .2) : 0, 4, dt)); if (G.ready && Math.random() < dt * 14) { const k = Math.random(); fx.add(mix(ball.p.x, HOME.x, k), y + ball.r * 1.2 + Math.sin(k * PI) * 1.3, mix(ball.p.z, HOME.z, k), (HOME.x - ball.p.x) * .4, .2, (HOME.z - ball.p.z) * .4, .42, 1, 1.7, 1.25, .6, 1, 1, 0, .4); } } else { const P = world.shared.uPad.value; P.w = damp(P.w, 0, 5, dt); }
+  let a = 0; if (G.stage === 'roll' && ball) { const R = G.phase ? man.R : Math.max(MINB, ball.r), y = field.height(HOME.x, HOME.z), hr = G.phase ? Math.max(man.R * .5, ball.r) : R * .72; ghost.b.scale.setScalar(damp(ghost.b.scale.x, R, 6, dt)); ghost.h.scale.setScalar(damp(ghost.h.scale.x, hr, 6, dt)); ghost.b.position.y = y + ghost.b.scale.x * .88; ghost.h.position.y = y + R * 1.68 + ghost.h.scale.x * .82; ghost.b.visible = G.phase === 0; a = G.ready ? 1 + .3 * Math.sin(G.time * 3.4) : .8; const P = world.shared.uPad.value; P.set(HOME.x, HOME.z, R * 1.25, damp(P.w, G.phase === 0 ? (G.ready ? 1.1 : .45) : 0, 4, dt)); if (G.ready && Math.random() < dt * 14) { const k = Math.random(); fx.add(mix(ball.p.x, HOME.x, k), y + ball.r * 1.2 + Math.sin(k * PI) * 1.3, mix(ball.p.z, HOME.z, k), (HOME.x - ball.p.x) * .4, .2, (HOME.z - ball.p.z) * .4, .42, 1, 1.7, 1.25, .6, 1, 1, 0, .4); } } else { const P = world.shared.uPad.value; P.w = damp(P.w, 0, 5, dt); }
   ghost.a = damp(ghost.a, a, 5, dt); ghost.mat.uniforms.uA.value = ghost.a; ghost.visible = ghost.a > .01;
 }
 
 // ---- カメラ ----
 function view(n) {
-  const h = man ? man.h : 3; switch (n) {
-    case 'deco': return { p: new V3(0, 6.0 + h * .12, 15.4 + h * .22), l: new V3(0, .1 + h * .12, .2) };
+  const h = man ? man.h : 3, z = sat((h - 2) / 2.7); switch (n) {
+    case 'deco': return { p: new V3(0, 5.2 + h * .28, 12.6 + h * .82), l: new V3(0, .1 + h * .12, .2) };
     case 'wake': return { p: new V3(0, 2.6 + h * .3, 9.5 + h * 1.1), l: new V3(0, h * .52, HOME.z) };
-    case 'gather': return { p: new V3(0, 5.4, 17.4), l: new V3(0, 2.5, -.4) };
-    case 'party': return { p: new V3(Math.sin(G.time * .11) * 2.6, 4.4 + .5 * Math.sin(G.time * .17), 17.6), l: new V3(0, 3.15, -.4) };
-    default: return { p: new V3(0, 11.2, 17.6), l: new V3(0, .35, -.75) };
+    case 'gather': return { p: new V3(0, mix(4.6, 5.4, z), mix(14, 17.4, z)), l: new V3(0, mix(1.9, 2.5, z), -.4) };
+    case 'party': return G.t < 6 ? { p: new V3(0, mix(2.9, 3.7, z), mix(12, 15.2, z)), l: new V3(0, mix(2.5, 3.35, z), -.4) } : { p: new V3(Math.sin(G.time * .11) * 2.6, mix(4.4, 5.0, z) + .5 * Math.sin(G.time * .17), mix(14.4, 17.4, z)), l: new V3(0, mix(2.2, 3.0, z), -.4) };
+    default: return { p: new V3(0, 11.2, 17.6), l: new V3(0, .35, -.95) };
   }
 }
 function cameraUpdate(dt) {
@@ -293,7 +294,8 @@ function tick(dt) {
   hintUpdate(dt); field.update(dt); cameraUpdate(dt); world.update(dt, camera, fx); fx.u.uTint.value.set(1, 1, 1).lerp(new THREE.Color(.62, .68, .95), world.night * .75); fx.update(dt); world.skyU.uBurst.value = G.burst || 0;
   G.smoke = (G.smoke || 0) + dt; if (G.smoke > .5) { G.smoke = 0; const c = world.chimney; fx.add(c.x, c.y, c.z, .1, .65, 0, 1.0, 4.2, .9, .92, .97, .3, 0, .05, .15); }
 }
-function draw() { renderer.info.reset(); const f = camera.position.distanceTo(tmpV.set(0, 1.5, G.stage === 'roll' ? .5 : HOME.z + .6)); post.render(scene, camera, { exposure: world.exposure, focus: f, range: G.stage === 'roll' || G.stage === 'deco' ? 9.5 : 7.2, night: world.night, bloom: mix(.075, .13, world.night), time: G.time % 7 }); }
+let shadowTick = 0;
+function draw() { renderer.info.reset(); renderer.shadowMap.needsUpdate = shadowTick++ % 2 === 0; const f = camera.position.distanceTo(tmpV.set(0, 1.5, G.stage === 'roll' ? .5 : HOME.z + .6)); post.render(scene, camera, { exposure: world.exposure, focus: f, range: G.stage === 'roll' || G.stage === 'deco' ? 9.5 : 7.2, night: world.night, bloom: mix(.075, .13, world.night), time: G.time % 7 }); }
 let last = 0, slow = 0, frames = 0, auto = true;
 function loop(now) {
   requestAnimationFrame(loop); if (!auto || document.hidden) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = clamp(raw, .001, .05);
@@ -315,6 +317,6 @@ addEventListener('resize', resize);
 window.__game = {
   state: () => ({ stage: G.stage, phase: G.phase, r: ball?.r ?? null, ball: ball ? ball.p.toArray() : null, bodyR: man?.R ?? null, headR: man?.r ?? null, amount: G.amount, invited: G.invited, joined: G.joined, target: G.target ?? 0, dancing: actors.filter(a => a.state === 'dance').length, playing: actors.filter(a => a.state === 'play').length, visible: actors.filter(a => a.mesh.visible).length, tray: tray.map(t => ({ id: t.it.id, st: t.st })), on: man ? Object.keys(man.on).length : 0, seed: !!(seed && seed.t > 1), family: family.length, cycle: G.cycle, hour: world.hour, time: G.time, lit: world.lanterns.filter(l => l.to > .9).length, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, quality }),
   step: (dt, n = 1, d = true) => { for (let i = 0; i < n; i++) tick(dt); if (d) draw(); }, manual: v => { auto = !v; last = performance.now(); },
-  at: (x, y, z) => project(new V3(x, y, z)), item: id => { const t = tray.find(t => t.it.id === id); return t && project(t.m.position); }, who: i => { const m = actors[i].mesh.position; return project(new V3(m.x, m.y + actors[i].size * .6, m.z)); }, G, sound, world, actors, field, cam, camera, get man() { return man; }, renderer,
+  at: (x, y, z) => project(new V3(x, y, z)), item: id => { const t = tray.find(t => t.it.id === id); return t && project(t.m.position); }, who: i => { const m = actors[i].mesh.position; return project(new V3(m.x, m.y + actors[i].size * .6, m.z)); }, G, sound, world, actors, field, cam, camera, get man() { return man; }, get ball() { return ball; }, renderer,
 };
 boot();

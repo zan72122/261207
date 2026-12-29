@@ -52,7 +52,7 @@ vWp=(modelMatrix*wpp).xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 ${GLSL_NOISE}
 varying vec3 vSn; varying vec3 vWp; varying float vSnowy;
-uniform vec3 uSunV,uSunW,uScatter,uRim; uniform float uSpark,uLampOn; uniform vec4 uLamps[17]; uniform vec3 uLampC[17]; uniform mat3 normalMatrix;
+uniform vec3 uSunV,uSunW,uScatter,uRim; uniform float uSpark,uLampOn,uGlowUp; uniform vec4 uLamps[17]; uniform vec3 uLampC[17]; uniform mat3 normalMatrix;
 #ifdef K_GROUND
 uniform sampler2D uField; varying vec3 vBaseN; uniform vec4 uPad; uniform float uTime2;
 #endif`)
@@ -64,7 +64,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.56*vn3(vSn*vec3(26.,9.,26.))),vec3(.
 #else
 diffuseColor.rgb=vec3(.86,.9,.96);
 #endif
-diffuseColor.rgb*=1.-snowy*.09*vn3(vSn*2.3);`)
+#ifndef K_BALL
+diffuseColor.rgb*=1.-snowy*.08*vn3(vSn*2.3);
+#endif`)
       .replace('#include <normal_fragment_begin>', `
 #ifdef K_GROUND
 vec2 fuv=vec2((vWp.x-(${FX.toFixed(1)}))/${FSX.toFixed(1)},(vWp.z-(${FZ.toFixed(1)}))/${FSZ.toFixed(1)}), px=vec2(1./${FW}.,1./${FH}.);
@@ -81,12 +83,19 @@ diffuseColor.rgb*=1.-.16*smoothstep(0.,-.3,dC);
 float near=smoothstep(34.,8.,vViewPosition.z);
 vec3 pn=vec3(vn3(vSn*6.),vn3(vSn*6.+17.),vn3(vSn*6.+31.))-.5;
 vec3 pf=vec3(vn3(vSn*31.),vn3(vSn*31.+17.),vn3(vSn*31.+31.))-.5;
-normal=normalize(normal+(pn*.2+pf*.24*near)*snowy);`)
+#ifdef K_BALL
+normal=normalize(normal+pn*.11+pf*.17*near);
+#else
+normal=normalize(normal+(pn*.2+pf*.24*near)*snowy);
+#endif`)
       .replace('#include <opaque_fragment>', `
 vec3 V=normalize(vViewPosition);
 float wrap=clamp(dot(normal,uSunV)*.5+.5,0.,1.);
 float lit=dot(reflectedLight.directDiffuse,vec3(.3,.5,.2));
 outgoingLight+=snowy*uScatter*(.35+.65*wrap*wrap);
+#ifdef K_BALL
+outgoingLight+=uScatter*(.5+.5*wrap)+diffuseColor.rgb*vec3(.8,.86,1.)*uGlowUp*.55*(.55+.45*normal.y);
+#endif
 float fr=pow(1.-clamp(dot(normal,V),0.,1.),3.);
 outgoingLight+=uRim*fr*mix(.05,.13,snowy);
 // 結晶のきらめき

@@ -43,7 +43,7 @@ export class Actor {
       const sp = this.spot; this.p.x = sp.p.x; this.p.z = sp.p.z; const duck = S(T * .37) > .82 && this.t > 3 && !this.cheer ? 1 : 0; this.up = damp(this.up, duck ? .25 : 1, this.t < 1 ? 7 : 5, dt);
       gy = sp.y - (sp.rope ? 0 : (1 - this.up) * 1.15 * sz) + sp.lift * this.up; this.yaw = dampAngle(this.yaw, Math.atan2(e.look.x - this.p.x, e.look.z - this.p.z) * .8, 3, dt); o.hz += .16 * S(T * .8); o.bz = .07 * S(T * .8); o.hy = .2 * S(T * .53);
       if (sp.rope) { gy = sp.y + .03 * S(T * 1.3); this.mesh.scale.setScalar(sz * Math.min(1, this.up * 1.05)); }
-      if (this.cheer) { o.al = o.ar = 1.9 * sat(this.cheer * 3) + .3 * S(T * 16); }
+      if (this.cheer) { o.al = o.ar = 1.35 * sat(this.cheer * 3) + .3 * S(T * 16); }
     } else if (this.state === 'travel' || (this.state === 'play' && this.act === 'go')) {
       moving = true; let gx, gz, spd = (this.fast || 1) * { hop: 3.5, run: 4.0, waddle: 3.1, skip: 3.9, roll: 4.1, fly: 4.6 }[this.def.gait] * (this.state === 'travel' ? 1.12 : .62);
       if (this.state === 'travel') { const s = e.slotPos(this.slot, tmp); gx = s.x; gz = s.z; } else { gx = this.goal.x; gz = this.goal.z; }
@@ -60,7 +60,7 @@ export class Actor {
 
     // ---- 体に反映 ----
     const { b, mesh } = this, ch = sat(this.cheer * 2.5);
-    if (ch && this.state !== 'peek') { o.al = mix(o.al, 2.2 + .3 * S(T * 15), ch); o.ar = mix(o.ar, 2.2 - .3 * S(T * 15), ch); }
+    if (ch && this.state !== 'peek') { o.al = mix(o.al, 1.5 + .28 * S(T * 15), ch); o.ar = mix(o.ar, 1.5 - .28 * S(T * 15), ch); }
     const f = this.flyer ? S(T * 26) * sat(this.air * 2) : 0; if (this.flyer && this.air > .08) { o.al = 1.25 + f * .95; o.ar = 1.25 + f * .95; o.ll = o.lr = .7; }
     mesh.position.set(this.p.x, gy + this.air + this.jy + o.jy * sz, this.p.z); mesh.rotation.set(0, this.yaw + this.spin + o.by, 0);
     const q = this.sq; mesh.scale.set(sz * (1 - q * .55), sz * (1 + q), sz * (1 - q * .55)); if (this.state === 'peek' && this.spot.rope) mesh.scale.multiplyScalar(Math.min(1, this.up * 1.05));
@@ -94,10 +94,10 @@ export class Actor {
     if (this.isBird) { o.jy = boun * .16; o.al = o.ar = .25 + (sec % 4 === 2 ? 1.1 + S(bt * TAU * 2) * .5 : boun * .7); o.hz = L * .3; o.hy = S(half * PI) * .4; o.tailx = boun * .4; return; }
     const m = [0, 0, 1, 1, 2, 3, 4, 4][sec];
     if (m === 0) { o.jy = boun * .13; o.ll = L * .65; o.lr = -L * .65; o.alf = -L * .75; o.arf = L * .75; o.al = o.ar = .55; o.bz = L * .1; o.hz += -L * .16; o.hx = -.08; }
-    else if (m === 1) { o.jy = boun * .11; o.al = 1.5 + .75 * L; o.ar = 1.5 - .75 * L; o.bz = -L * .17; o.hz += L * .2; o.ll = L > 0 ? L * .5 : 0; o.lr = L < 0 ? -L * .5 : 0; }
-    else if (m === 2) { const w = ((bt % 4) / 4 - (a + PI) / TAU + 1) % 1, j = w < .3 ? S(w / .3 * PI) : 0; o.jy = j * .85; o.al = o.ar = .4 + j * 2.0; o.ll = -j * .5; o.lr = j * .5; o.vy = w < .3 ? Cc(w / .3 * PI) * 4 : 0; o.hx = -j * .25; o.bz = L * .05 * (1 - j); }
+    else if (m === 1) { o.jy = boun * .11; o.al = 1.0 + .7 * L; o.ar = 1.0 - .7 * L; o.bz = -L * .17; o.hz += L * .2; o.ll = L > 0 ? L * .5 : 0; o.lr = L < 0 ? -L * .5 : 0; }
+    else if (m === 2) { const w = ((bt % 4) / 4 - (a + PI) / TAU + 1) % 1, j = w < .3 ? S(w / .3 * PI) : 0; o.jy = j * .85; o.al = o.ar = .4 + j * 1.2; o.ll = -j * .5; o.lr = j * .5; o.vy = w < .3 ? Cc(w / .3 * PI) * 4 : 0; o.hx = -j * .25; o.bz = L * .05 * (1 - j); }
     else if (m === 3) { const g = ((bt % 4) / 4), z = ease(sat(g * 1.6 - (this.i % 2) * .5)); o.by = z * TAU * tw; o.al = o.ar = 1.25 + .2 * S(bt * TAU); o.jy = boun * .1; o.tail = .5; }
-    else { const cl = Math.pow(boun, .6); o.al = o.ar = 2.05 + .18 * L; o.bz = L * .2; o.hz += L * .16; o.jy = boun * .14; o.hx = -.15; o.ll = Math.max(0, L) * .35; o.lr = Math.max(0, -L) * .35; }
+    else { const cl = Math.pow(boun, .6); o.al = 1.38 + .3 * L; o.ar = 1.38 - .3 * L; o.bz = L * .2; o.hz += L * .16; o.jy = boun * .14; o.hx = -.15; o.ll = Math.max(0, L) * .35; o.lr = Math.max(0, -L) * .35; }
     o.ear += .1 * boun; o.tail += .35 * L; for (const k of ['jy', 'al', 'ar', 'bz', 'by', 'll', 'lr', 'alf', 'arf']) o[k] *= s;
   }
 
@@ -111,7 +111,7 @@ export class Actor {
       else if (r < .8) { this.act = 'catch'; this.at = 3.2; } else if (r < .9) { this.act = 'roll'; this.at = 3.4; } else { this.act = 'hop'; this.at = 2.2; }
     }
     if (k === 'throw') { const m = this.mate; if (m) this.yaw = dampAngle(this.yaw, Math.atan2(m.p.x - this.p.x, m.p.z - this.p.z), 7, dt); const u = 1.5 - this.at; if (u < .6) { o.bx = .35 * sat(u * 4); o.arf = 1.0 * sat(u * 4); o.ar = -.2; } else { const w = sat((u - .6) / .16); o.ar = mix(2.3, .5, w); o.arf = mix(-.2, 1.3, w); o.bx = mix(-.15, .15, w); if (w > .5 && !this.thrown) { this.thrown = true; e.toss(this, m); } } if (this.at <= 0) { this.act = 'idle'; this.at = .8 + Math.random() * 2; } }
-    else if (k === 'catch') { o.hx = -.42; o.al = 1.7 + .25 * S(T * 5); o.ar = 1.7 - .25 * S(T * 5); o.hz = .14 * S(T * 2); this.yaw += dt * .55; if (this.at <= 0) { this.act = 'idle'; this.at = 1; } }
+    else if (k === 'catch') { o.hx = -.42; o.al = 1.4 + .25 * S(T * 5); o.ar = 1.4 - .25 * S(T * 5); o.hz = .14 * S(T * 2); this.yaw += dt * .55; if (this.at <= 0) { this.act = 'idle'; this.at = 1; } }
     else if (k === 'roll') { const u = sat((3.4 - this.at) * 2.2) * sat(this.at * 2.2); o.rx = -1.25 * u; o.al = o.ar = u * (1.4 + .7 * S(T * 5.5)); o.ll = u * .5 * S(T * 5.5); o.lr = -o.ll; if (this.at <= 0) { this.act = 'idle'; this.at = .6; this.bounce(2.6); } }
     else if (k === 'hop') { if (this.jy <= .001 && this.at > .4) this.bounce(3); o.al = o.ar = 1.4 + .4 * S(T * 9); if (this.at <= 0) { this.act = 'idle'; this.at = 1.2; } }
     else { o.hy = .5 * S(T * .6); o.hz += .1 * S(T * 1.1); const lx = e.look; if (S(T * .21) > .2) this.yaw = dampAngle(this.yaw, Math.atan2(lx.x - this.p.x, lx.z - this.p.z), 2, dt); }

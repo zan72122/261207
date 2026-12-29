@@ -9,9 +9,9 @@ const V3 = THREE.Vector3, col = (...a) => new THREE.Color(...lch(...a)), mul = (
 
 // 時刻ごとの光：昼 → 夕方 → 青い夜。0..2 の連続値でつなぐ。
 const PAL = [
-  { sun: [-7.5, 8.2, 6.5], sunC: mul(col(.95, .07, 78), 3.7), sky: mul(col(.78, .095, 248), 1.1), gnd: mul(col(.84, .04, 235), .62), fog: col(.87, .035, 232), top: col(.7, .1, 243), hor: col(.93, .035, 215), glow: col(.93, .08, 80), rim: col(.95, .03, 230), scat: mul(col(.74, .07, 250), .1), aur: 0, star: 0, spark: 9, exp: 1.0 },
+  { sun: [-8.2, 6.6, 6.2], sunC: mul(col(.95, .075, 76), 3.9), sky: mul(col(.78, .095, 248), 1.1), gnd: mul(col(.84, .04, 235), .62), fog: col(.87, .035, 232), top: col(.7, .1, 243), hor: col(.93, .035, 215), glow: col(.93, .08, 80), rim: col(.95, .03, 230), scat: mul(col(.74, .07, 250), .1), aur: 0, star: 0, spark: 9, exp: .96 },
   { sun: [-10, 5.2, 4.8], sunC: mul(col(.88, .115, 62), 3.5), sky: mul(col(.7, .095, 272), 1.1), gnd: mul(col(.8, .05, 40), .7), fog: col(.8, .065, 35), top: col(.62, .1, 275), hor: col(.88, .1, 62), glow: col(.85, .15, 55), rim: col(.9, .09, 60), scat: mul(col(.66, .1, 285), .11), aur: 0, star: .1, spark: 8, exp: .95 },
-  { sun: [-5.5, 10, 5.5], sunC: mul(col(.8, .07, 255), 1.15), sky: mul(col(.56, .12, 268), 1.0), gnd: mul(col(.5, .1, 280), .6), fog: col(.33, .085, 268), top: col(.17, .075, 275), hor: col(.4, .1, 258), glow: col(.5, .1, 200), rim: col(.72, .11, 235), scat: mul(col(.5, .13, 268), .08), aur: 1, star: 1, spark: 6, exp: 1.0 },
+  { sun: [-5.5, 10, 5.5], sunC: mul(col(.8, .085, 245), 1.2), sky: mul(col(.56, .12, 260), 1.05), gnd: mul(col(.5, .1, 280), .6), fog: col(.33, .085, 268), top: col(.17, .075, 275), hor: col(.4, .1, 258), glow: col(.5, .1, 200), rim: col(.72, .11, 235), scat: mul(col(.5, .13, 268), .08), aur: 1, star: 1, spark: 6, exp: 1.0 },
 ];
 
 export class World {
@@ -22,7 +22,7 @@ export class World {
       uSpark: { value: 8 }, uLampOn: { value: 0 }, uLamps: { value: Array.from({ length: 17 }, () => new THREE.Vector4()) }, uLampC: { value: Array.from({ length: 17 }, () => new THREE.Color()) }, uPad: { value: new THREE.Vector4(0, -1.4, 1.4, 0) }, uGlowUp: { value: 0 },
     };
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true;
-    const sc = this.sun.shadow; sc.mapSize.set(2048, 2048); Object.assign(sc.camera, { left: -12.5, right: 12.5, top: 11, bottom: -10, near: 1, far: 48 }); sc.normalBias = .035; sc.bias = -.0004; sc.radius = 3.2;
+    const sc = this.sun.shadow; sc.mapSize.set(2048, 2048); Object.assign(sc.camera, { left: -12.5, right: 12.5, top: 13, bottom: -10, near: 1, far: 52 }); sc.normalBias = .035; sc.bias = -.0004; sc.radius = 3.2;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
     this.fill = new THREE.PointLight(col(.86, .1, 65), 0, 26, 1.5); this.fill.position.set(-1.5, 5.5, 5.2);
     scene.add(this.sun, this.sun.target, this.hemi, this.fill);
@@ -52,12 +52,13 @@ void main(){
   c+=uStar*step(.965,r)*smoothstep(.34,.0,length(fract(q)-.5))*tw*vec3(1.,.95,.85)*1.3*smoothstep(.04,.2,h); }
  // オーロラ：薄い膜を高さ方向に積み重ねる
  if(uAur>.01&&h>.015){ vec3 a=vec3(0.); 
-  for(int i=0;i<18;i++){ float t=float(i)/17.; float hh=1.+t*.75; vec2 p=d.xz/(h+.1)*hh*.36; p.x+=sin(p.y*1.7+uTime*.11)*.5;
-   float n=vn3(vec3(p.x*1.15+uTime*.03,p.y*.55-uTime*.022,uTime*.035)); float b=pow(1.-abs(n-.5)*2.,13.);
+  float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  for(int i=0;i<24;i++){ float t=(float(i)+jt)/24.; float hh=1.+t*.75; vec2 p=d.xz/(h+.1)*hh*.36; p.x+=sin(p.y*1.7+uTime*.11)*.5;
+   float n=vn3(vec3(p.x*1.15+uTime*.03,p.y*.55-uTime*.022,uTime*.035)); float b=pow(1.-abs(n-.5)*2.,17.);
    float ray=.55+.45*vn3(vec3(p*vec2(7.,2.2),uTime*.16));
    vec3 k=mix(vec3(.12,.95,.55),mix(vec3(.2,.55,1.),vec3(1.,.36,.85),smoothstep(.45,1.,t)),smoothstep(.1,.6,t));
    a+=k*b*ray*(1.-t*.72)*exp(-t*1.1); }
-  c+=a*.3*uAur*(1.+uBurst*.9)*smoothstep(.015,.12,h); }
+  c+=a*.17*uAur*(1.+uBurst*.35)*smoothstep(.015,.12,h); }
  // 雪山と遠い森
  for(int k=0;k<2;k++){ float fk=float(k); float x=az*(4.2-fk*1.1)+fk*13.+5.; float m=(.066-.022*fk)*(.3+f1(x*.9)+.42*f1(x*2.3)+.12*f1(x*6.)+.03*f1(x*17.));
   float e=.012; float m2=(.066-.022*fk)*(.3+f1((x+e*9.)*.9)+.42*f1((x+e*9.)*2.3)+.12*f1((x+e*9.)*6.)+.03*f1((x+e*9.)*17.));
@@ -113,7 +114,7 @@ void main(){
   }
   makeTrees() {
     const r = rng(21), spots = [];
-    const fixed = [[-2.9, -8.1, 1.42], [2.9, -8.3, 1.36], [-11.2, -4.6, 1.38], [11.2, -4.6, 1.4], [-5.6, -8.0, 1.12], [6.2, -7.7, 1.08], [-8.8, -6.4, 1.25], [9.0, -6.6, 1.2], [-11.4, -.9, 1.16], [11.5, -.8, 1.2], [-11.6, 3.0, 1.3], [11.7, 3.2, 1.25], [0.1, -10.2, 1.2]];
+    const fixed = [[-2.9, -8.1, 1.42], [2.9, -8.3, 1.36], [-11.2, -4.6, 1.38], [11.2, -4.6, 1.4], [-5.6, -8.0, 1.12], [6.2, -7.7, 1.08], [-8.8, -6.4, 1.25], [9.0, -6.6, 1.2], [-11.4, -.9, 1.16], [11.5, -.8, 1.2], [-11.6, 3.0, 1.3], [11.7, 3.2, 1.25], [0.1, -10.2, 1.2], [-13.9, 8.4, 1.3], [-16.2, 4.6, 1.45]];
     for (const [x, z, s] of fixed) spots.push({ x, z, s, near: 1 });
     for (let i = 0; i < 2600 && spots.length < 104; i++) {
       const a = r() * TAU, q = mix(1.28, 4.3, Math.pow(r(), .7)), x = Math.cos(a) * q * 10.4, z = Math.sin(a) * q * 8 - .4;
@@ -162,14 +163,14 @@ void main(){
   // 枝から枝へ渡したランタン。集まった動物の数だけ灯る。
   makeLanterns() {
     const span = (a, b, sag, t) => new V3(mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t));
-    const L = [[-10.9, 5.9, -4.5], [-2.8, 6.5, -7.4]], Rr = [[2.8, 6.4, -7.5], [10.9, 5.9, -4.5]];
+    const L = [[-10.9, 5.5, -4.5], [-2.8, 6.2, -7.4]], Rr = [[2.8, 6.1, -7.5], [10.9, 5.5, -4.5]];
     this.ropeAt = (side, t) => side < 0 ? span(L[0], L[1], 1.25, t) : span(Rr[0], Rr[1], 1.25, t);
     const P = new Parts();
     for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 30; i++) pts.push(this.ropeAt(s, i / 30).toArray()); P.tube(pts, .022, lch(.36, .04, 55), 0, { seg: 6 }); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.nor, 3)); g.setIndex(P.idx);
     const rope = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col(.4, .04, 55), roughness: .9 })); rope.castShadow = true; this.scene.add(rope);
     // ガラスの丸い実＋金具
-    const glass = new THREE.SphereGeometry(.23, 20, 16); glass.scale(1, 1.12, 1); glass.translate(0, -.36, 0);
+    const glass = new THREE.SphereGeometry(.23, 20, 16); glass.scale(1.08, 1.2, 1.08); glass.translate(0, -.36, 0);
     const top = new THREE.CylinderGeometry(.07, .1, .12, 12); top.translate(0, -.08, 0);
     const hues = [70, 25, 350, 145, 85, 230, 40, 320, 100];
     this.lanterns = [];
@@ -179,12 +180,12 @@ void main(){
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLit; varying float vLit; varying vec3 vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit=aLit; vC=instanceColor;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; varying vec3 vC;')
         .replace('#include <color_fragment>', 'diffuseColor.rgb=mix(vC*.38+vec3(.24,.26,.3),vC,vLit);')
-        .replace('#include <opaque_fragment>', 'float cf=max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=vLit*mix(vC,vec3(1.,.93,.75),.35+.5*pow(cf,3.))*(1.1+3.4*pow(cf,2.));\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', 'float cf=max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=vLit*mix(vC,vec3(1.,.93,.75),.05+.6*pow(cf,4.))*(.75+1.5*pow(cf,2.));\n#include <opaque_fragment>');
     };
     this.glass = new THREE.InstancedMesh(glass, mG, 17); this.caps = new THREE.InstancedMesh(top, new THREE.MeshStandardMaterial({ color: col(.55, .07, 75), roughness: .45, metalness: .3 }), 17);
     this.litAttr = new THREE.InstancedBufferAttribute(new Float32Array(17), 1); this.litAttr.setUsage(THREE.DynamicDrawUsage); glass.setAttribute('aLit', this.litAttr);
     for (let i = 0; i < 17; i++) {
-      const s = i % 2 ? 1 : -1, k = i >> 1, n = s < 0 ? 9 : 8, t = (k + .75) / (n + .5), p = this.ropeAt(s, s < 0 ? t : 1 - t), c = col(.86, .15, hues[i % 9]);
+      const s = i % 2 ? 1 : -1, k = i >> 1, n = s < 0 ? 9 : 8, t = (n - k - .25) / (n + .5), p = this.ropeAt(s, s < 0 ? t : 1 - t), c = col(.86, .15, hues[i % 9]);
       this.lanterns.push({ p, c, lit: 0, to: 0, pop: 0, seed: i * 1.7 }); this.glass.setColorAt(i, c); this.shared.uLampC.value[i].copy(c).lerp(col(.85, .13, 65), .45);
     }
     this.glass.frustumCulled = this.caps.frustumCulled = false; this.glass.castShadow = true; this.scene.add(this.glass, this.caps);
@@ -251,7 +252,7 @@ void main(){ float sp=.55+aR.x*.75; vec3 p=position; p.y=fract(p.y-uTime*sp*.075
       S.uLamps.value[i].set(l.p.x * .8, l.p.y - 1.4, l.p.z + 1.2, l.lit * fl * (.5 + l.pop * 1.4));
     });
     this.glass.instanceMatrix.needsUpdate = this.caps.instanceMatrix.needsUpdate = this.litAttr.needsUpdate = true;
-    S.uLampOn.value = any * mix(.1, 1.0, this.night); this.fill.intensity = (9 + on * 1.5) * this.night;
+    S.uLampOn.value = any * mix(.1, 1.0, this.night); this.fill.intensity = (4.5 + on * .55) * this.night; S.uGlowUp.value = .42 * this.night;
     // 揺れた木から雪が落ち、また積もる
     for (const list of [this.trees, this.bushes]) for (const t of list) {
       if (t.shake <= 0 && t.snow >= 1) continue;
