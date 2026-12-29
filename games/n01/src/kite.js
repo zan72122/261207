@@ -1,5 +1,6 @@
 // 凧・しっぽ・糸・旗
 import * as THREE from 'three';
+import { baked } from './store.js';
 import { clamp, damp, easeOutBack, lch, mix, noise3, sat, PI, TAU } from './util.js';
 import { air, parts, toGeo } from './kit.js';
 
@@ -146,7 +147,7 @@ export class Flags {
 }
 
 // 次の1段をまきとった毛糸玉。ここをタップすると糸がのびる。
-export function yarnGeo() {
+export const yarnGeo = () => baked('yarn', () => {
   return toGeo(parts(P => { P.ball([0, 0, 0], [.36, .36, .36], [.86, .86, .86], 0, { seg: 22 }); for (let k = 0; k < 5; k++) { const ax = new V3(Math.sin(k * 2.4), Math.cos(k * 1.7), Math.sin(k * 1.1 + 1)).normalize(), u = new V3(0, 0, 1).cross(ax).normalize(), w = new V3().crossVectors(ax, u); for (const o of [-.17, -.057, .057, .17]) { const pts = []; for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU, r = Math.sqrt(.375 * .375 - o * o); pts.push([ax.x * o + (u.x * Math.cos(a) + w.x * Math.sin(a)) * r, ax.y * o + (u.y * Math.cos(a) + w.y * Math.sin(a)) * r, ax.z * o + (u.z * Math.cos(a) + w.z * Math.sin(a)) * r]); } P.tube(pts, .05, k % 2 ? [1, 1, 1] : [1.12, 1.12, 1.12], 0, { seg: 5, fuzz: .5 }); } } }));
-}
+});
 export { sat };

@@ -1,5 +1,6 @@
 // 大地。丘・畑・村・風車・海。上から見おろした時にいちばん美しくなるように、畑や道を絵として描いてから地形に貼る。
 import * as THREE from 'three';
+import { baked } from './store.js';
 import { E, C, Q, skin, Parts } from './sdf.js';
 import { GLSL_NOISE, clamp, fbm, lch, mix, noise3, rng, sat, smooth, PI, TAU } from './util.js';
 import { AIR, AIR_U, air, box, lathe, merge, parts, softMat, toGeo } from './kit.js';
@@ -102,15 +103,16 @@ void main(){ vec3 v=vW-cameraPosition; float D=length(v); v/=D; float l=clamp(40
   // ---- 3. 木・家・風車 ----
   props() {
     const sh = this.shared, matT = softMat(sh, { sway: .011 }), mat = this.mat = softMat(sh), M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), up = new V3(0, 1, 0), r = rng(77);
-    const wood = lch(.5, .06, 55), canopy = (seed, a, b, cell) => { const q = rng(seed), p = [C([0, 0, 0], [0, 1.1, 0], .17, .1, wood, 0, { k: .06 })]; for (let i = 0; i < 9; i++) { const t = i / 9 * TAU, y = i < 6 ? 1.35 + q() * .3 : 2 + q() * .35, d = i < 6 ? .55 : .24; p.push(E([Math.cos(t) * d, y, Math.sin(t) * d], [.52 + q() * .14, .46 + q() * .12, .52 + q() * .14], i % 3 ? a : b, 0, { k: .12, kc: .3 })); } return toGeo(new Parts().addSkin(skin(p, [{ col: b, f: (x, y, z, n) => y > 1 ? sat(n[1]) * .75 : 0 }], .205))); };
-    const near = t => Math.hypot(t.x, t.z) < 46, geos = [.19, .3].flatMap(c => [canopy(3, lch(.63, .135, 138), lch(.78, .15, 122), c), canopy(9, lch(.8, .1, 355), lch(.92, .055, 350), c), canopy(15, lch(.55, .11, 146), lch(.68, .135, 134), c)]); // 遠くの木は粗い形で、影は地面の絵にまかせる
+    const wood = lch(.5, .06, 55), canopy = (seed, a, b, cell) => baked(`tree-${seed}-${cell}`, () => { const q = rng(seed), p = [C([0, 0, 0], [0, 1.1, 0], .17, .1, wood, 0, { k: .06 })]; for (let i = 0; i < 9; i++) { const t = i / 9 * TAU, y = i < 6 ? 1.35 + q() * .3 : 2 + q() * .35, d = i < 6 ? .55 : .24; p.push(E([Math.cos(t) * d, y, Math.sin(t) * d], [.52 + q() * .14, .46 + q() * .12, .52 + q() * .14], i % 3 ? a : b, 0, { k: .12, kc: .3 })); } return toGeo(new Parts().addSkin(skin(p, [{ col: b, f: (x, y, z, n) => y > 1 ? sat(n[1]) * .75 : 0 }], cell))); });
+    const near = t => Math.hypot(t.x, t.z) < 46, geos = [.115, .24].flatMap(c => [canopy(3, lch(.63, .135, 138), lch(.78, .15, 122), c), canopy(9, lch(.8, .1, 355), lch(.92, .055, 350), c), canopy(15, lch(.55, .11, 146), lch(.68, .135, 134), c)]); // 遠くの木は粗い形で、影は地面の絵にまかせる
     this.treeMesh = geos.map((g, q) => { const k = q % 3, L = this.trees.filter(t => t.k === k && near(t) === q < 3), m = new THREE.InstancedMesh(g, matT, L.length); L.forEach((t, i) => { m.setMatrixAt(i, M.compose(new V3(t.x, t.y, t.z), Qt.setFromAxisAngle(up, r() * TAU), new V3(t.s, t.s * (.9 + r() * .3), t.s))); const v = .88 + r() * .24; m.setColorAt(i, new THREE.Color(v, v, v)); }); m.castShadow = q < 3; m.receiveShadow = true; m.frustumCulled = false; this.g.add(m); return m; });
     // 家：4色の屋根
     const wall = lch(.95, .025, 85), roofs = [lch(.62, .17, 32), lch(.7, .15, 55), lch(.6, .1, 245), lch(.66, .13, 155)];
     roofs.forEach((rc, k) => {
-      const p = [Q([0, .42, 0], [.52, .44, .66], .06, wall, 0), Q([0, .84, 0], [.36, .36, .64], .05, wall, 0, { rot: [0, 0, PI / 4] })]; for (const s of [1, -1]) p.push(Q([s * .33, 1.03, 0], [.5, .07, .8], .05, rc, 0, { rot: [0, 0, -s * .8], k: .01, kc: .005 })); p.push(Q([.26, 1.3, -.25], [.09, .24, .09], .02, lch(.7, .08, 40), 0, { k: .01 }));
+      const g = baked('house-' + k, () => { const p = [Q([0, .42, 0], [.52, .44, .66], .06, wall, 0), Q([0, .84, 0], [.36, .36, .64], .05, wall, 0, { rot: [0, 0, PI / 4] })]; for (const s of [1, -1]) p.push(Q([s * .33, 1.03, 0], [.5, .07, .8], .05, rc, 0, { rot: [0, 0, -s * .8], k: .01, kc: .005 })); p.push(Q([.26, 1.3, -.25], [.09, .24, .09], .02, lch(.7, .08, 40), 0, { k: .01 }));
       const P = new Parts().addSkin(skin(p, [], .085)), win = lch(.45, .07, 240), fr = lch(.99, .01, 90); for (const s of [1, -1]) { box(P, [0, .92, s * .675], [.11, .11, .02], win, { gloss: .7 }); box(P, [s * .535, .46, .25], [.02, .13, .11], win, { gloss: .7 }); box(P, [s * .535, .46, -.25], [.02, .13, .11], win, { gloss: .7 }); } box(P, [0, .28, .675], [.13, .24, .025], lch(.55, .1, 45)); box(P, [-.3, .46, .675], [.09, .11, .02], win, { gloss: .7 }); box(P, [.3, .46, .675], [.09, .11, .02], win, { gloss: .7 }); void fr;
-      const L = this.houses.filter(h => h.k === k), m = new THREE.InstancedMesh(toGeo(P), mat, L.length); L.forEach((h, i) => m.setMatrixAt(i, M.compose(new V3(h.x, h.y - .1, h.z), Qt.setFromAxisAngle(up, h.a), new V3(h.s, h.s, h.s)))); m.receiveShadow = true; m.frustumCulled = false; this.g.add(m);
+      return toGeo(P); });
+      const L = this.houses.filter(h => h.k === k), m = new THREE.InstancedMesh(g, mat, L.length); L.forEach((h, i) => m.setMatrixAt(i, M.compose(new V3(h.x, h.y - .1, h.z), Qt.setFromAxisAngle(up, h.a), new V3(h.s, h.s, h.s)))); m.receiveShadow = true; m.frustumCulled = false; this.g.add(m);
     });
     // 風車
     const tower = parts(P => {
@@ -155,10 +157,11 @@ void main(){ vec3 v=vW-cameraPosition; float D=length(v); v/=D; float l=clamp(40
   hilltop() {
     const r = rng(31), sh = this.shared, wood = lch(.55, .06, 50), pale = lch(.9, .035, 80), tx = -7.4, tz = -4.6, ty = height(tx, tz) - .15; this.perches = [];
     const blobs = [[0, 4.5, 0, 1.55], [-1.7, 3.9, .3, 1.15], [1.75, 3.95, .2, 1.2], [-.8, 5.5, -.2, 1.15], [.95, 5.45, .1, 1.1], [.2, 3.7, 1.0, 1.05], [0, 3.8, -1.1, 1.1], [-2.5, 3.3, .1, .75], [2.6, 3.4, 0, .75]], p1 = lch(.79, .105, 356), p2 = lch(.93, .05, 350);
-    const P = new Parts().addSkin(skin([C([0, 0, 0], [.1, 2.2, 0], .42, .3, wood, 0, { k: .2 }), C([.1, 2, 0], [-1.5, 3.7, .2], .2, .12, wood, 0, { k: .1 }), C([.1, 2, 0], [1.6, 3.8, .1], .2, .12, wood, 0, { k: .1 }), C([0, .1, 0], [-.6, -.1, .3], .22, .08, wood, 0, { k: .2 }), C([0, .1, 0], [.6, -.1, .35], .22, .08, wood, 0, { k: .2 }), ...blobs.map(b => E([b[0], b[1], b[2]], [b[3], b[3] * .82, b[3]], p1, 0, { k: .3, kc: .1 }))], [{ col: p2, f: (x, y, z, n) => y > 2.8 ? sat(n[1] * .9 + .1) : 0 }], .2));
+    const sg = baked('sakura', () => { const P = new Parts().addSkin(skin([C([0, 0, 0], [.1, 2.2, 0], .42, .3, wood, 0, { k: .2 }), C([.1, 2, 0], [-1.5, 3.7, .2], .2, .12, wood, 0, { k: .1 }), C([.1, 2, 0], [1.6, 3.8, .1], .2, .12, wood, 0, { k: .1 }), C([0, .1, 0], [-.6, -.1, .3], .22, .08, wood, 0, { k: .2 }), C([0, .1, 0], [.6, -.1, .35], .22, .08, wood, 0, { k: .2 }), ...blobs.map(b => E([b[0], b[1], b[2]], [b[3], b[3] * .82, b[3]], p1, 0, { k: .3, kc: .1 }))], [{ col: p2, f: (x, y, z, n) => y > 2.8 ? sat(n[1] * .9 + .1) : 0 }], .2));
     // 花びらのふさ
     for (let i = 0; i < 3800; i++) { const b = blobs[r() * blobs.length | 0], u = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - u * u), n = [Math.cos(a) * s, u, Math.sin(a) * s], q = [b[0] + n[0] * b[3] * 1.02, b[1] + n[1] * b[3] * .84, b[2] + n[2] * b[3] * 1.02]; if (blobs.some(o => o !== b && Math.hypot(q[0] - o[0], (q[1] - o[1]) / .82, q[2] - o[2]) < o[3] * .96)) continue; const w = .12 + r() * .15, k = sat(.4 + n[1] * .5 + (r() - .5) * .8); tuft(P, q, n, w, p1.map((v, j) => mix(v * .92, p2[j], k)), r); }
-    const tree = new THREE.Mesh(toGeo(P), softMat(sh, { side: THREE.DoubleSide })); tree.position.set(tx, ty, tz); tree.castShadow = tree.receiveShadow = true; this.g.add(tree); this.sakura = tree; this.sakuraTop = new V3(tx, ty + 4.4, tz);
+    return toGeo(P); });
+    const tree = new THREE.Mesh(sg, softMat(sh, { side: THREE.DoubleSide })); tree.position.set(tx, ty, tz); tree.castShadow = tree.receiveShadow = true; this.g.add(tree); this.sakura = tree; this.sakuraTop = new V3(tx, ty + 4.4, tz);
     for (const [bx, by, bz, br] of blobs) for (const a of [0, -1, 1, -.5, .5]) { if (this.perches.length > 17) break; const q = [bx + Math.sin(a) * br * .75, by + Math.cos(a) * br * .8, bz + br * .35]; if (blobs.some(o => Math.hypot(q[0] - o[0], (q[1] - o[1]) / .82, q[2] - o[2]) < o[3] * .92)) continue; if (this.perches.every(o => Math.hypot(o.x - tx - q[0], o.y - ty - q[1]) > .72)) this.perches.push(new V3(tx + q[0], ty + q[1] + .02, tz + q[2])); }
     // 柵
     const F = new Parts(), post = []; for (let i = 0; i <= 9; i++) { const x = -4.6 + i * 1.28, z = -3.6 - .035 * (x - 1) * (x - 1) * .6; post.push([x, height(x, z), z]); }

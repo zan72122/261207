@@ -208,8 +208,8 @@ function loop(now) {
 
 // ---- 起動 ----
 async function boot() {
-  const el = document.getElementById('load'), gap = () => new Promise(r => setTimeout(r, 0)); let n = 0; const go = async f => { f(); el.style.setProperty('--p', ++n / 28); await gap(); }; resize(); const mat = softMat(shared), soft = mat;
-  await go(() => land.plan()); await go(() => land.paint()); await go(() => land.terrain()); await go(() => land.props()); await go(() => land.meadow()); await go(() => land.hilltop()); let atlas; await go(() => { atlas = new CloudAtlas(renderer); }); for (let i = 0; i < atlas.n; i++) await go(() => atlas.bake(i));
+  const el = document.getElementById('load'), gap = () => new Promise(r => setTimeout(r, 0)); let n = 0; const step = async (k = 1) => { n += k; el.style.setProperty('--p', Math.min(1, n / 18)); await gap(); }, go = async f => { f(); await step(); }; resize(); const mat = softMat(shared), soft = mat;
+  await go(() => land.plan()); await go(() => land.paint()); await go(() => land.terrain()); await go(() => land.props()); await go(() => land.meadow()); await go(() => land.hilltop()); const atlas = new CloudAtlas(renderer); await atlas.load(step);
   await go(() => { skyscape(atlas); mistFloor(); hideouts(); }); env.perches = land.perches; env.lawn = [[-5.6, 3.2], [5.6, 3.6], [-7.2, 1.2], [7.8, 1.6], [4.4, 5.4], [-4.2, 5.6]].map(([x, z]) => new V3(x, height(x, z), z)); await go(() => { flock = new Flock(scene, shared, env); });
   shared.fur = animalMaterial(shared); for (const c of CAST) await go(() => { const f = new Friend(c, shared.fur, height(c.x, c.z)); scene.add(f.mesh); friends.push(f); });
   await go(() => { const L = (h, c = .16, l = .72) => lch(l, c, h); balloons = [new Balloon(scene, shared, soft, [L(28, .18, .66), L(88, .16, .87), lch(.97, .02, 90)], { sp: 'bear', v: 1 }, new V3(-11.5, 23, zAt(23) - 21)), new Balloon(scene, shared, soft, [L(245, .14, .68), L(195, .1, .82), lch(.97, .02, 90)], { sp: 'mouse', v: 0 }, new V3(13, 51, zAt(51) - 24)), new Balloon(scene, shared, soft, [L(350, .14, .74), L(60, .15, .8), L(320, .13, .7)], { sp: 'rabbit', v: 1 }, new V3(-12.5, 76, zAt(76) - 24))]; });

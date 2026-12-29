@@ -1,5 +1,6 @@
 // 丘の動物たち・糸まき・気球・お手本の手
 import * as THREE from 'three';
+import { baked } from './store.js';
 import { E, C, skin, Parts } from './sdf.js';
 import { buildAnimal, rig } from './animals.js';
 import { clamp, damp, lch, mix, sat, wrapPi, PI, TAU } from './util.js';
@@ -29,11 +30,11 @@ export function reelGeo() { return toGeo(parts(P => { const wd = lch(.72, .1, 68
 // ---- 気球 ----
 export class Balloon {
   constructor(scene, shared, mat, cols, who, pos) {
-    this.g = new THREE.Group(); this.base = pos.clone(); this.t = Math.random() * 9; this.lift = 0; this.lv = 0; const body = parts(P => {
+    this.g = new THREE.Group(); this.base = pos.clone(); this.t = Math.random() * 9; this.lift = 0; this.lv = 0; const body = () => parts(P => {
       const prof = []; for (let i = 0; i <= 22; i++) { const a = i / 22, y = -Math.cos(a * PI) * 2.5, r = Math.sin(a * PI) * 2.35 * (y < 0 ? 1 - .16 * (y / 2.5) ** 2 * 1.7 : 1); prof.push([Math.max(.02, i === 0 ? .62 : r + (i < 5 ? .5 * (1 - i / 5) : 0)), y + 5.2]); }
       lathe(P, prof, 0, { seg: 48, tint: (t, u) => { const k = Math.floor(t / TAU * 12 + .001) % cols.length, band = u > .42 && u < .56; return band ? lch(.97, .02, 90) : cols[k]; } }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P.ball([Math.sin(a) * 2.42, 5.2, Math.cos(a) * 2.42], [.17, .17, .05], cols[(i + 1) % cols.length], 0, { n: [Math.sin(a), 0, Math.cos(a)], seg: 10 }); }
       for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) P.tube([[x * .48, .55, z * .48], [x * .5, 2.95, z * .5]], .025, lch(.6, .06, 60), 0, { seg: 5 }); lathe(P, [[.5, -.35], [.62, -.3], [.7, .5], [.76, .52], [.76, .62], [.62, .62], [.58, .1], [.02, .05]], 0, { seg: 22, tint: (t, u, p) => p[1] > .5 ? lch(.6, .1, 45) : lch(.74 + .05 * (Math.floor(t * 7) % 2), .09, 72) });
-    }); const m = new THREE.Mesh(toGeo(body), mat); this.g.add(m); this.fl = new THREE.Mesh(toGeo(parts(P => { P.ball([0, 0, 0], [.16, .42, .16], [3.2, 1.7, .5], 0, { n: [0, 0, 1], seg: 12 }); })), new THREE.MeshBasicMaterial({ vertexColors: true })); this.fl.position.y = 1.9; this.g.add(this.fl); this.f = new Friend({ ...who, x: 0, z: 0, yaw: 0, size: .95 }, shared.fur, -.05, true); this.g.add(this.f.mesh); this.g.scale.setScalar(1.25); scene.add(this.g); this.flame = 0;
+    }); const m = new THREE.Mesh(baked('balloon-' + who.sp, () => toGeo(body())), mat); this.g.add(m); this.fl = new THREE.Mesh(toGeo(parts(P => { P.ball([0, 0, 0], [.16, .42, .16], [3.2, 1.7, .5], 0, { n: [0, 0, 1], seg: 12 }); })), new THREE.MeshBasicMaterial({ vertexColors: true })); this.fl.position.y = 1.9; this.g.add(this.fl); this.f = new Friend({ ...who, x: 0, z: 0, yaw: 0, size: .95 }, shared.fur, -.05, true); this.g.add(this.f.mesh); this.g.scale.setScalar(1.25); scene.add(this.g); this.flame = 0;
   }
   tap() { this.flame = 1.2; this.lv += 3.2; this.f.cheer(.4); }
   update(dt, kp, wind) { this.t += dt; const y = this.base.y, d = kp.y - y; this.near = Math.abs(d) < 26; this.g.visible = this.near; if (!this.near) return; this.flame = Math.max(0, this.flame - dt); this.lv += (-this.lift * 1.4 - this.lv * .8) * dt; this.lift += this.lv * dt; this.g.position.set(this.base.x + Math.sin(this.t * .23) * 1.6, y + clamp(d, -12, 12) * .45 + this.lift + Math.sin(this.t * .7) * .3, this.base.z + clamp(d, -12, 12) * .5); this.g.rotation.set(Math.sin(this.t * .6) * .03, Math.sin(this.t * .17) * .3, Math.sin(this.t * .8) * .04); const a = .35 + .1 * Math.sin(this.t * 17) + sat(this.flame) * 1.5 + (Math.sin(this.t * .5) > .8 ? .5 : 0); this.fl.scale.set(.8 + a * .3, a, .8 + a * .3); this.f.update(dt, new V3(kp.x - this.g.position.x, kp.y - this.g.position.y, kp.z - this.g.position.z), wind); this.at = this.g.position; }
@@ -41,6 +42,6 @@ export class Balloon {
 
 // ---- お手本の手（白い手袋） ----
 export function gloveMesh(shared) {
-  const w = lch(.985, .008, 80), P = new Parts().addSkin(skin([E([0, -.5, 0], [.33, .34, .2], w, 0), C([-.13, -.3, .02], [-.15, .36, .06], .115, .1, w, 0, { k: .06 }), C([.05, -.28, .08], [.05, -.12, .17], .11, .1, w, 0, { k: .05 }), C([.21, -.34, .07], [.21, -.2, .15], .1, .092, w, 0, { k: .05 }), C([-.3, -.5, .04], [-.44, -.2, .1], .105, .09, w, 0, { k: .07 })], [], .035)); const c = lch(.66, .19, 28); lathe(P, [[.26, -.98], [.31, -.96], [.3, -.8], [.25, -.78]], c, { seg: 24 }); const m = new THREE.Mesh(toGeo(P), softMat(shared)); m.material.depthTest = true; m.scale.setScalar(0); m.visible = false; return m;
+  const geo = baked('glove', () => { const w = lch(.985, .008, 80), P = new Parts().addSkin(skin([E([0, -.5, 0], [.33, .34, .2], w, 0), C([-.13, -.3, .02], [-.15, .36, .06], .115, .1, w, 0, { k: .06 }), C([.05, -.28, .08], [.05, -.12, .17], .11, .1, w, 0, { k: .05 }), C([.21, -.34, .07], [.21, -.2, .15], .1, .092, w, 0, { k: .05 }), C([-.3, -.5, .04], [-.44, -.2, .1], .105, .09, w, 0, { k: .07 })], [], .035)); const c = lch(.66, .19, 28); lathe(P, [[.26, -.98], [.31, -.96], [.3, -.8], [.25, -.78]], c, { seg: 24 }); return toGeo(P); }), m = new THREE.Mesh(geo, softMat(shared)); m.material.depthTest = true; m.scale.setScalar(0); m.visible = false; return m;
 }
 export { mix };

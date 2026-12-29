@@ -1,5 +1,6 @@
 // 鳥。胴と頭は距離場から起こし、羽は1枚ずつの羽根の形をした板。羽ばたき・たたみ・首の動きは頂点で動かす。
 import * as THREE from 'three';
+import { baked } from './store.js';
 import { E, C, skin, field, grad, Parts } from './sdf.js';
 import { GLSL_NOISE, lch, mix, sat, smooth, PI, TAU } from './util.js';
 import { air } from './kit.js';
@@ -22,7 +23,8 @@ export const SPECIES = [
   { id: 'eagle', n: 1, size: 1.5, b: [.28, .27, .54], h: [.14, .48, .235], col: lch(.46, .075, 50), belly: lch(.5, .075, 52), beak: ['hook', .24, lch(.84, .16, 85)], wing: { L: 1.6, c: .62, shape: 'broad', col: [lch(.48, .08, 50), lch(.4, .06, 50), lch(.33, .04, 50)] }, tail: [.52, .36, 0, W], leg: .18, legCol: lch(.84, .16, 85), brow: 1, flap: 2.6, paint: [{ col: W, f: (x, y, z) => sp(z + y * .25, .36, .42) }], v: 11 },
 ];
 
-export function birdGeo(s) {
+export const birdGeo = s => baked('bird-' + s.id, () => makeBird(s));
+function makeBird(s) {
   const [bw, bh, bl] = s.b, [hy, hz, hr] = s.h, pr = [E([0, 0, 0], [bw, bh, bl], s.col, 0, { k: .06 }), E([0, .0, -bl * .72], [bw * .55, bh * .5, bl * .5], s.col, 0, { k: .1 })];
   if (s.neck) { pr.push(C([0, .02, bl * .7], [0, hy * .7, hz * .82], s.neck * 1.5, s.neck, s.col, 0, { k: .12 }), C([0, hy * .7, hz * .82], [0, hy, hz], s.neck, s.neck, s.col, 0, { k: .06 })); } pr.push(E([0, hy, hz], [hr, hr * .95, hr], s.col, 0, { k: s.neck ? .05 : .14 }));
   const paints = [{ col: s.belly, f: (x, y, z) => sp(-y + Math.max(0, z) * .28 + (s.neck ? 0 : .02), .03, .11) }, ...(s.paint || []), { col: BLUSH, f: (x, y, z) => .6 * sp(Math.hypot(Math.abs(x) - hr * .86, y - hy + hr * .32, z - hz - hr * .42), hr * .42, hr * .2) }], P = new Parts().addSkin(skin(pr, paints, .034)), part = [], fill = (t, a, b) => { while (part.length < P.pos.length / 3 * 3) { const v = part.length / 3; part.push(t, a ? a(v) : 0, b ? b(v) : 0); } }, headW = v => { const y = P.pos[v * 3 + 1], z = P.pos[v * 3 + 2]; void y; return s.neck ? smooth(bl * .55, hz * .8, z) : smooth(hz - hr * 1.5, hz - hr * .3, z); }, hw2 = v => s.neck ? smooth(hz * .72, hz * .92, P.pos[v * 3 + 2]) : 1;

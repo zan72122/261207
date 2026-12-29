@@ -1,5 +1,6 @@
 // 丘の動物たち。形はすべて距離場（SDF）から起こす。
 import * as THREE from 'three';
+import { baked } from './store.js';
 import { E, C, R, front, skin, grad, field, Parts } from './sdf.js';
 import { lch, rng, sat, smooth, PI, TAU } from './util.js';
 
@@ -192,6 +193,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
 
 export function buildAnimal(r, cellK = 1) {
   const m = SPECIES[r.sp](r.v), cell = .0215 / Math.pow(r.size, .45) * cellK;
+  const g = baked(`animal-${r.sp}-${r.v}-${r.size}`, () => {
   const s = skin(m.p, m.paints, cell), P = new Parts().addSkin(s);
   for (const f of m.extra) f(P); P.fix();
   const g = new THREE.BufferGeometry();
@@ -201,9 +203,9 @@ export function buildAnimal(r, cellK = 1) {
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(P.mat, 2));
   g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(P.si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(P.sw, 4));
-  g.setIndex(P.idx);
+  g.setIndex(P.idx); return g; });
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .6, 0), 2);
-  return { geo: g, piv: m.piv, top: m.hy + .25, tris: P.idx.length / 3 };
+  return { geo: g, piv: m.piv, top: m.hy + .25, tris: g.index.count / 3 };
 }
 
 export function rig(built, mat) {
