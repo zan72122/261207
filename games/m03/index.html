@@ -13,9 +13,15 @@
 html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(#5db6f0,#a9dcf8 55%,#fdf3dc)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
 canvas.on{opacity:1}
+/* 読みこみ中：ふくらむ風船 */
+#l{position:absolute;left:50%;top:50%;width:120px;height:146px;margin:-90px 0 0 -60px;border-radius:50% 50% 50% 50%/46% 46% 54% 54%;background:radial-gradient(circle at 34% 28%,#fff 0 5%,#ff9db0 13%,#ff5f78 52%,#e8405c);transform-origin:50% 100%;animation:p 1.5s ease-in-out infinite alternate;transition:opacity .8s}
+#l:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom:12px solid #e8405c}
+#l.off{opacity:0}
+@keyframes p{from{transform:scale(.45)}to{transform:scale(1)}}
 </style>
 </head>
 <body>
+<div id="l"></div>
 <canvas id="c"></canvas>
 <!--
 three.js r169 (MIT License, Copyright 2010-2024 three.js authors) を同梱。
@@ -3901,7 +3907,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1.43, .3, 520);
-const quality = { max: Math.min(window.devicePixelRatio || 1, 2), dpr: 1, acc: 0, n: 0, cool: 0 };
+const quality = { max: Math.min(window.devicePixelRatio || 1, 2), dpr: 1, acc: 0, n: 0, cool: 0, half: false, up: false };
 quality.dpr = quality.max;
 let W = 1, H = 1;
 function resize() {
@@ -3918,8 +3924,9 @@ function tuneQuality(dt) {
   quality.acc += dt; quality.n++;
   if (quality.n < 50) return;
   const avg = quality.acc / quality.n; quality.acc = 0; quality.n = 0;
-  if (avg > .0215 && quality.dpr > 1) { quality.dpr = Math.max(1, quality.dpr - .25); quality.cool = 14; resize(); }
-  else if (avg < .0172 && quality.dpr < quality.max && --quality.cool < 0) { quality.dpr = Math.min(quality.max, quality.dpr + .25); quality.cool = 40; resize(); }
+  if (avg > .0215) { // まず影を1こま おきに、それでも重ければ細かさを下げる
+    if (!quality.half) quality.half = true; else if (quality.dpr > 1) { if (quality.up) { quality.max = quality.dpr - .25; quality.up = false; } quality.dpr = Math.max(1, quality.dpr - .25); quality.cool = 20; resize(); }
+  } else if (avg < .0174 && quality.dpr < quality.max && --quality.cool < 0) { quality.dpr = Math.min(quality.max, quality.dpr + .25); quality.up = true; quality.cool = 30; resize(); }
 }
 if (params.has('q')) quality.dpr = +params.get('q') || 1;
 canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
@@ -4665,7 +4672,7 @@ const Snd = {
   start() { // 最初にさわった時に始まる
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC({ latencyHint: 'interactive' });
-    const out = this.master = c.createGain(); out.gain.value = 0; out.gain.linearRampToValueAtTime(.62, c.currentTime + 1.2);
+    const out = this.master = c.createGain(); out.gain.value = 0; out.gain.linearRampToValueAtTime(.8, c.currentTime + 1.2);
     const soft = c.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 5200; soft.Q.value = .3; // 鋭い高音を丸める
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 14; lim.ratio.value = 8; lim.attack.value = .004; lim.release.value = .22; out.connect(soft); soft.connect(lim); lim.connect(c.destination);
     const len = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * lerp(.5, .08, t); d[i] = lp * Math.pow(1 - t, 2.6) * (i < 300 ? i / 300 : 1); } }
@@ -4687,7 +4694,7 @@ const Snd = {
   hiss(t, f0, f1, d, v, q = 1) { if (!this.ready) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .3); g.gain.linearRampToValueAtTime(0, t + d); s.connect(b); b.connect(g); g.connect(this.sfx); s.start(t, Math.random()); s.stop(t + d + .02); },
   // ── できごとの音 ──
   puff(p) { if (!this.ready) return; const t = this.t; this.hiss(t, 380 + p * 260, 620 + p * 420, .24, .15, .9); this.tone(150 + p * 130, t, { to: 190 + p * 190, d: .2, v: .07 }); },
-  blowing(on, p) { if (!this.ready) return; const t = this.t; this.breath.g.gain.setTargetAtTime(on ? .075 : 0, t, on ? .06 : .09); this.breath.b.frequency.setTargetAtTime(420 + p * 520, t, .1); this.humG.gain.setTargetAtTime(on ? .035 : 0, t, .08); this.hum.frequency.setTargetAtTime(170 + p * 190, t, .08); },
+  blowing(on, p) { if (!this.ready || (on === this._on && Math.abs(p - this._p) < .025) || (!on && !this._on)) return; this._on = on; this._p = p; const t = this.t; this.breath.g.gain.setTargetAtTime(on ? .075 : 0, t, on ? .06 : .09); this.breath.b.frequency.setTargetAtTime(420 + p * 520, t, .1); this.humG.gain.setTargetAtTime(on ? .035 : 0, t, .08); this.hum.frequency.setTargetAtTime(170 + p * 190, t, .08); },
   stage(s) { if (!this.ready) return; const t = this.t, n = [60, 64, 67, 72, 76, 79, 84]; this.tone(190 + s * 30, t, { to: 330 + s * 70, d: .32, v: .13, gl: .16, vib: [17, 14] }); for (let i = 0; i <= s; i++) this.tone(mtof(n[Math.min(6, s - 1 + i)]), t + .05 + i * .075, { bell: 1, d: .9, v: .085 }); if (s >= 4) for (let i = 0; i < 6; i++) this.tone(mtof([84, 88, 91, 96, 91, 96][i]), t + .4 + i * .07, { d: .7, v: .03 }); },
   pluck(m = 72, v = .08, dt = 0) { if (this.ready) this.tone(mtof(m), this.t + dt, { bell: 1, d: .9, v }); },
   boing() { if (this.ready) this.tone(260, this.t, { to: 380, d: .3, v: .09, gl: .1, vib: [15, 18] }); },
@@ -4705,8 +4712,8 @@ const Snd = {
   harp(i) { if (this.ready) this.tone(mtof([60, 62, 64, 67, 69, 72, 76][i]), this.t, { bell: 1, d: 2, v: .1 }); },
   splash() { if (this.ready) { const t = this.t; this.hiss(t, 420, 240, 1.5, .10, .4); this.tone(196, t + .05, { to: 294, d: 1.8, gl: 1.3, v: .05, a: .3, vib: [4.5, 5] }); } },
   poof() { if (this.ready) { this.hiss(this.t, 500, 260, .4, .08, .6); this.tone(mtof(pick([76, 79, 81, 84])), this.t + .02, { d: .8, v: .04 }); } },
-  gliss(up = 1, n = 14, v = .05) { if (!this.ready) return; const S = [60, 62, 64, 67, 69]; for (let i = 0; i < n; i++) { const k = up ? i : n - 1 - i; this.tone(mtof(S[k % 5] + 12 * Math.floor(k / 5)), this.t + i * .07, { bell: 1, d: 1.6, v: v * (.6 + .4 * i / n) }); } },
-  wind(a) { if (this.ready) { this.windN.g.gain.setTargetAtTime(a * .16, this.t, .5); this.windN.b.frequency.setTargetAtTime(260 + a * 420, this.t, .6); } },
+  gliss(up = 1, n = 14, v = .05) { if (!this.ready) return; const S = [60, 62, 64, 67, 69]; for (let i = 0; i < n; i++) { let k = up ? i : n - 1 - i; if (k > 12) k = 24 - k; k = Math.abs(k); this.tone(mtof(S[k % 5] + 12 * Math.floor(k / 5)), this.t + i * .07, { bell: 1, d: 1.6, v: v * (.6 + .4 * i / n) }); } },
+  wind(a) { if (this.ready && Math.abs(a - (this._w ?? 0)) > .03) { this._w = a; this.windN.g.gain.setTargetAtTime(a * .16, this.t, .5); this.windN.b.frequency.setTargetAtTime(260 + a * 420, this.t, .6); } },
   // ── 音楽：3拍子のメリーゴーラウンド。浮いた動物がふえるほど旋律の音がそろっていく ──
   tick() {
     if (!this.ready || this.ctx.state !== 'running') return; const c = this.ctx; if (this.next < c.currentTime - .4) this.next = c.currentTime + .08;
@@ -4750,7 +4757,7 @@ function nextSpecies() { const busy = new Set([...Game.waiting, ...Game.floaters
 function freeSpot() { const u = new Set(Game.waiting.map((a) => a.spot)); for (let i = 0; i < SPOTS.length; i++) if (!u.has(i)) return i; return -1; }
 function spawnAnimal(near) { const spot = freeSpot(); if (spot < 0) return null; const a = new Animal(nextSpecies(), actors), [x, z] = SPOTS[spot]; a.spot = spot; a.tx = x + rr(-.15, .15); a.tz = z; const e = Math.max(7.6, viewHalfW() + 1.4); a.pos.set(near ? a.tx : e, 0, near ? z : rr(1.6, 2.6)); a.yaw = a.yawT = near ? -.25 : -1.3; a.state = near ? 'wait' : 'walk'; Game.waiting.push(a); addShadow(a); return a; }
 function addShadow(a) { const m = new THREE.Mesh(blobG, blobM(0x27502c, .34)); m.renderOrder = 1; a.blob = m; world.add(m); }
-function removeAnimal(a) { for (const b of a.balloons) b.dispose(); a.balloons = []; if (a.blob) world.remove(a.blob); a.dispose(); }
+function removeAnimal(a) { for (const b of a.balloons) b.dispose(); a.balloons = []; if (a.blob) { world.remove(a.blob); a.blob.material.dispose(); } a.dispose(); }
 const viewHalfW = () => Math.tan(camera.fov * Math.PI / 360) * camera.aspect * Math.abs(camera.position.z);
 
 function stageUp(b, s) {
@@ -4952,7 +4959,7 @@ function pickAt(x, y) { // 小さな指でも当たるよう、画面上の近�
   L.sort((p, q) => p.d - q.d); return L[0] || null;
 }
 function react(a) { a.setMood('joy', 1.4); Snd.voice(a.voice[0], a.voice[1]); if (a.state === 'float') { a.spinV = (rnd() < .5 ? -1 : 1) * 8; a.holdV.y += 1; a.balloons.forEach((b) => b.poke(.7)); } else { a.jump(3); if (a.state === 'wait') a.spinV = 7; } fx.burst(V3(a.pos.x, a.pos.y + 1.3 * a.s, a.pos.z + .4), 6, { types: [2, 1], colors: [0xff9ec4, 0xffe08a, 0xffffff], v: 1.3 }); }
-function beginDrag(x, y) { const b = Game.cur; if (!b || !Game.ready) return false; const p = toWorld(x, y, 1.5); Game.cur = null; Game.ready = false; Game.pT = 0; Game.drag = { b, to: V3(p.x, p.y + .25, 1.5), hold: 0 }; b.v.set(0, 0, 0); Snd.pluck(74, .06); elephant.joy = .6; b.poke(.5); return true; }
+function beginDrag(x, y) { const b = Game.cur; if (!b || !Game.ready || Game.phase !== 'ground') return false; const p = toWorld(x, y, 1.5); Game.cur = null; Game.ready = false; Game.pT = 0; Game.drag = { b, to: V3(p.x, p.y + .25, 1.5), hold: 0 }; b.v.set(0, 0, 0); Snd.pluck(74, .06); elephant.joy = .6; b.poke(.5); return true; }
 function moveDrag(x, y) { const d = Game.drag; if (!d) return; const p = toWorld(x, y, 1.5), w = viewHalfW() - .4; d.to.set(clamp(p.x, -w, w), clamp(p.y + .25, .9, 7.6), 1.5); }
 function endDrag(force) {
   const d = Game.drag; if (!d) return; const b = d.b; Game.drag = null; const a = nearestAnimal(b.pos); Game.near = null;
@@ -4968,8 +4975,8 @@ function down(id, x, y) {
     if (g.cur && g.ready) { p.mode = 'blow'; g.blowId = id; g.puffT = .4; blow(.05); elephant.puffOnce(1); Snd.puff(g.pT); if (g.cur.stage >= 4) { g.cur.poke(.9); g.cur.glow = .7; } }
     else { elephant.joy = .8; elephant.sq.v += 1.5; Snd.voice('pao', 1); } return;
   }
-  if (h.kind === 'slot') { if (g.fetch) { g.want = h.o; return; } const a = nearestWaiting(); if (g.cur && g.cur.stage >= 1 && a) { giveTo(g.cur, a); g.want = h.o; g.fetchAt = .05; } else if (!g.cur || g.cur.stage < 1) startFetch(h.o); Snd.pluck(79, .06); g.slots[h.o] && g.slots[h.o].poke(1); return; }
-  if (h.kind === 'animal') { const a = h.o; if (g.cur && g.ready && g.cur.stage >= 1 && g.blowId === null && (a.state === 'wait' || a.state === 'walk')) giveTo(g.cur, a); else react(a); return; }
+  if (h.kind === 'slot') { if (g.fetch || g.phase !== 'ground') { g.want = h.o; return; } const a = nearestWaiting(); if (g.cur && g.cur.stage >= 1 && a) { giveTo(g.cur, a); g.want = h.o; g.fetchAt = .05; } else if (!g.cur || g.cur.stage < 1) startFetch(h.o); Snd.pluck(79, .06); g.slots[h.o] && g.slots[h.o].poke(1); return; }
+  if (h.kind === 'animal') { const a = h.o; if (g.phase === 'ground' && g.cur && g.ready && g.cur.stage >= 1 && g.blowId === null && (a.state === 'wait' || a.state === 'walk')) giveTo(g.cur, a); else react(a); return; }
   if (h.kind === 'floater' || h.kind === 'friend') { react(h.o); return; } if (h.kind === 'bunch') { ringBunch(); return; }
   if (h.kind === 'wagon') { wagon.userData.k = 1; badges.forEach((b, i) => { if (b.o) { b.s.v += 4; setTimeoutG(() => Snd.pluck([72, 74, 76, 79, 81, 84, 86, 88, 91, 96][i] - 12, .05), i * .07); } }); elephant.joy = 1; elephant.sq.v += 2; Snd.boing(); }
 }
@@ -5000,7 +5007,7 @@ for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesture
 const demo = { on: false, st: 0, t: 0, a: 0, p: V3(), from: V3(), press: 0, n: 0 };
 function demoStop() { if (!demo.on) return; demo.on = false; if (Game.blowId === 'demo') Game.blowId = null; if (demo.st === 3) endDrag(); }
 function updateDemo(dt, time) {
-  const g = Game, d = demo, b = g.cur; if (!pointers.size) g.idle += dt; const wait = g.touched ? 9 : (d.n ? 3.2 : 2.4);
+  const g = Game, d = demo, b = g.cur; if (!pointers.size) g.idle += dt; const wait = g.touched ? (b && b.stage >= 3 ? 5.5 : 9) : (d.n ? 3.2 : 2.4);
   if (!d.on && g.phase === 'ground' && !g.goT && !pointers.size && g.idle > wait && b && g.ready && g.waiting.some((a) => a.state === 'wait')) { d.on = true; d.st = 0; d.t = 0; d.goal = b.stage >= 4 ? 4 : Math.max(b.stage, d.n === 0 ? 2 : pick([1, 2, 3, 3, 4])); d.p.set(b.pos.x + 1.9, b.pos.y - 1.5, 2); d.n++; }
   if (d.on && (g.phase !== 'ground' || g.goT)) { d.on = false; if (g.blowId === 'demo') g.blowId = null; }
   let press = 0; d.t += dt;
@@ -5021,14 +5028,15 @@ function update(dt) {
   strings.begin(); updatePhase(dt, time); updateCurrent(dt, time); updateDrag(dt, time); updateAnimals(dt, time); updateBunch(dt, time); strings.end();
   Snd.layer = Game.floaters.length; Snd.tick(); updateFlowers(dt); updateDrift(dt); updateAmbient(dt, time); updateDemo(dt, time); updateCamera(dt, time); applyPal(); fx.update(dt, time);
 }
-function frame(now) { requestAnimationFrame(frame); if (manual) return; const raw = (now - last) / 1000; last = now; if (document.hidden) return; tuneQuality(raw); let dt = clamp(raw, .001, .1); while (dt > 0) { const h = Math.min(dt, .034); update(h); dt -= h; } renderer.render(scene, camera); }
+function frame(now) { requestAnimationFrame(frame); if (manual) return; const raw = (now - last) / 1000; last = now; if (document.hidden) return; tuneQuality(raw); let dt = clamp(raw, .001, .1); while (dt > 0) { const h = Math.min(dt, .034); update(h); dt -= h; } drawFrame(); }
+let frameN = 0; function drawFrame() { const s = renderer.shadowMap; s.autoUpdate = !quality.half; if (quality.half) s.needsUpdate = (++frameN & 1) === 0; renderer.render(scene, camera); }
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 async function boot() {
   resize(); applyPal(); const steps = [buildGround, buildGrass, buildFlowers, buildTrees, buildVillage, buildWagon, buildStand, buildClouds, buildWhale, buildButterflies, () => { rainbow = rainbowMesh(RB.r0, RB.r1, .92, false); rainbow2 = rainbowMesh(RB.r1 + 1.6, RB.r1 + 4.8, .32, true); }];
   for (const s of steps) { s(); await breathe(); } for (const k of SP_KEYS) { buildSpecies(k); await breathe(); } for (const k of KINDS) { kindGeo(k); await breathe(); }
   for (let i = 0; i < 3; i++) fillSlot(i); for (let i = 0; i < 3; i++) spawnAnimal(true); heaven.visible = passGroup.visible = false; updateCamera(10, 0); cam.p.set(.15, 3, 15.3 * Math.max(1, 1.432 / camera.aspect)); cam.l.set(.15, 3.12, 0);
   heaven.visible = passGroup.visible = true; update(.016); heaven.visible = passGroup.visible = veil.visible = true; renderer.compile(scene, camera); renderer.render(scene, camera); for (let i = 0; i < 3; i++) update(.016);
-  started = true; canvas.classList.add('on'); last = performance.now(); if (manual) renderer.render(scene, camera); requestAnimationFrame(frame);
+  started = true; canvas.classList.add('on'); const ld = document.getElementById('l'); ld.classList.add('off'); setTimeout(() => ld.remove(), 1200); last = performance.now(); if (manual) renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 // 動作確認用（読むだけの状態と、こま送り）。遊びには関わらない
 window.__game = {
