@@ -18,7 +18,7 @@ void main(){vec2 p=vP.xz;vec3 n=normalize(vN);float d=distance(vP,eye.xyz),px=d*
  float rw=length(p)/0.95,rf=abs(fract(rw)-0.5)*2.0,row=1.0-smoothstep(0.52,0.78,rf);vec3 lf=g; // 等高線に沿った畝。咲くと若葉が畝間まで茂る
  g=mix(g,soil*0.70*(0.8+0.4*nf.z),inF*(1.0-row)*0.62);
  // 咲いた花の色：遠いほど個体が粗くなるぶん、地面にも花色をのせる
- float jj=n1.w,bl=bloomAt(fi,p,jj);g=mix(g,lf*vec3(0.92,1.06,0.90)*(0.72+0.5*nb.x),bl*inF*0.80);float cov=bl*inF*mix(0.30,0.95,row)*mix(0.10,1.0,smoothstep(4.0,32.0,d))*(0.62+0.6*smoothstep(0.35,0.62,nf.x*0.6+nm.y*0.4))*smoothstep(-0.1,1.2,fd);
+ float jj=n1.w,bl=bloomAt(fi,p,jj);g=mix(g,lf*vec3(0.80,1.0,0.80)*(0.58+0.5*nb.x),bl*inF*0.96);float cov=bl*inF*mix(0.30,0.95,row)*mix(0.10,1.0,smoothstep(4.0,32.0,d))*(0.62+0.6*smoothstep(0.35,0.62,nf.x*0.6+nm.y*0.4))*smoothstep(-0.1,1.2,fd);
  vec3 c=mix(g,mix(FC[fi].rgb,mix(vec3(0.9,0.86,0.80),FC[fi].rgb,0.55),0.55*step(1.0,mod(floor(rw),2.0)))*(0.84+0.26*n1.z)*(1.0+0.7*(nf.y-0.5)),sat(cov));
  // 開いた畑のまわりに散る小花。遠くから見た丘で、一輪ずつの点として見せる（近くでは本物の花が立つ）
  float wc=bl*(1.0-inF)*exp(-max(0.0,-fd)*0.10)*smoothstep(26.0,58.0,d)*smoothstep(0.38,0.66,n2.x*0.5+n1.y*0.5);if(wc>0.01){for(int k=0;k<2;k++){float s9=k==0?0.36:0.25;vec2 q=rot2(p,0.7+1.4*float(k))/s9,ic=floor(q);vec4 h=hash4((uint(int(ic.x)+40000)*73856093u)^(uint(int(ic.y)+40000)*19349663u)^uint(k*131+7));if(h.w>wc*0.80)continue;float r=0.13+0.10*h.z,aa=clamp(px/s9,0.06,0.9),m=smoothstep(r+aa*0.6,r-aa*0.6,length(q-ic-0.32-0.36*h.xy))*min(1.0,r*1.8/aa);vec3 fc=h.z<0.5?FC[fi].rgb:mix(PETC[0],PETC[3],step(0.75,h.z));c=mix(c,fc,m*0.9);}}
