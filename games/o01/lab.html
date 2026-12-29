@@ -1,0 +1,15 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>音の試作室</title>
+<style>body{font:16px/1.6 sans-serif;background:#1d2b2a;color:#f3ecd8;margin:0;padding:20px}button{font:inherit;padding:14px 18px;margin:5px;border:0;border-radius:14px;background:#3f6b5c;color:#fff}button.on{background:#e8a23c;color:#222}p{max-width:46em}</style>
+<h1>音の試作室（開発用・ゲーム本編ではありません）</h1>
+<p>絵を作る前に、音だけで「重なると気持ちいいか」を確かめるためのページです。動物の名前を好きなリズムで何度かたたくと、そのリズムを覚えて輪に加わります。</p>
+<div id="a"></div><p>重ね方の規則（たたき直さずに聞き比べ）</p><div id="r"></div><p>気分</p><div id="m"></div><p>山場</p><div id="f"></div><pre id="o"></pre>
+<script type="module">
+import { Music } from './src/music.js'; import { TRACKS, ROLE } from './src/score.js';
+let m, ctx; const N = { wood: 'キツツキ', leaf: 'おちば', frog: 'カエル', acorn: 'どんぐり', drop: 'しずく', bird: 'ことり', bell: 'すずらん', owl: 'フクロウ' };
+const on = () => { if (!m) { ctx = new AudioContext(); m = new Music(ctx); m.start(ctx.currentTime + .1); setInterval(() => { m.tick(); for (const e of m.drain(ctx.currentTime)) { if (e.type === 'after') m.encore(); if (['join', 'hush', 'await', 'section', 'solo', 'fermata', 'finish'].includes(e.type)) o.textContent = e.type + ' ' + (e.track || e.name || '') + '\n' + o.textContent.slice(0, 400); } }, 25); } ctx.resume(); return m; };
+const b = (p, t, f, g) => { const x = document.createElement('button'); x.textContent = t; x.onpointerdown = e => { on(); f(x, e); if (g) { for (const y of p.children) y.classList.toggle('on', y === x); } }; p.append(x); return x; };
+for (const k of TRACKS) b(a, N[k], (x, e) => { m.tap(k, Math.min(ROLE[k].lanes.length - 1, (e.offsetX / x.offsetWidth * ROLE[k].lanes.length) | 0)); x.classList.add('on'); });
+b(r, '採用：強拍＝和音／弱拍＝経過音', () => m.rule = 'mix', 1); b(r, '固定ペンタトニック', () => m.rule = 'penta', 1); b(r, '規則なし（比較用）', () => m.rule = 'chroma', 1);
+['朝', '夕やけ', '星の夜'].forEach((t, i) => b(document.getElementById('m'), t, () => m.setMood(i), 1));
+b(f, '全員そろえて山場へ', () => { for (const k of TRACKS) if (!m.pat.has(k)) m.join(k, ctx.currentTime, true); m.scene = 'walk'; m.hushAt = m.stepN + 1; }); b(f, '合図（せーの／じゃん！）', () => m.cue());
+</script></html>
