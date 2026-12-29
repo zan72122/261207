@@ -110,7 +110,7 @@ const pan = (x) => clamp((x - view.x) / 7, -1, 1);
 let time = 0, phase = 'door', phaseT = 0;
 const G = {
   trip: 0, fill: 0, cap: 8, order: [], first: null, last: null, air: 0, combo: 0, comboT: 0,
-  splits: 0, stretches: 0, bigs: 0, chords: 0, bursts2: 0, helped: 0, duoT: 99, idle: 0, noHold: 9, showerT: 0,
+  splits: 0, stretches: 0, bigs: 0, lifts: 0, chords: 0, bursts2: 0, helped: 0, duoT: 99, idle: 0, noHold: 9, showerT: 0,
 };
 const goods = [], pairs = [], friends = [];
 const ptr = new Map();
@@ -425,7 +425,7 @@ function kickPile(v) {
   bump.v -= v * 0.7;
 }
 function runBasket(dt) {
-  const bk = W.bk, hasBig = goods.some((g) => g.big && g.state === 'in');
+  const bk = W.bk, hasBig = goods.some((g) => g.big && (g.state === 'in' || g.state === 'lift'));
   // The more it holds, the wider it grows: an overflowing pile stays in.
   let tx = bk.x, ts = max(hasBig ? 0.92 : 0, clamp((G.order.length + (hasBig ? 3 : 0) - 10) * 0.13, 0, 1.7)), k = 0, vmax = 30;
   if (hold.length === 2) {
@@ -505,6 +505,7 @@ function enter(g) {
   }
   b.air = false;
   bump.v -= g.big ? 5 : 1.9;
+  if (g.big) { G.bigs++; bigIn(W.bk.x); }
   if (G.fill >= G.cap && phase === 'shop') basketFull();
 }
 function hopIn(g) {
@@ -611,19 +612,90 @@ function setBig() {
   g.state = 'top';
   g.mesh.position.set(0, TOP_Y + (name === 'cake' ? 0.95 : 0.97), 0.25);
   if (name === 'donut') g.mesh.rotation.x = -0.12;
-  big = { g, gave: false, wob: new Spring(0, 90, 4), t: 0 };
+  big = { g, gave: false, wob: new Spring(0, 90, 4), hands: [], lifts: 0 };
   g.size = 0.01;
   tween(0.6, (k) => (g.size = k * 0.94), { ease: outBack, delay: 0.3 });
 }
 function pokeBig() {
   big.wob.v += rnd(1.6, 2.2) * (Math.random() < 0.5 ? -1 : 1);
   S.wobble(0);
-  G.wantStretch = 1;
-  if (!big.gave) {
+  G.wantLift = 1;
+  if (!big.gave && big.g.state === 'top') {
     // Alone you still get something: a small one shakes loose.
     big.gave = true;
     after(0.35, () => { if (phase === 'shop') spawnFrom(big.g.def.mini, big.g.mesh.position, 0); });
   }
+}
+// Too big for one: it only wobbles. With a hand from each of you it lifts off,
+// tilts with whoever is higher, and drops the moment one lets go.
+const bigFree = () => big && (big.g.state === 'top' || big.g.state === 'free' || big.g.state === 'lift');
+function grabBig(p) {
+  p.used = true;
+  const h = big.hands;
+  if (h.length >= 2) return;
+  p.kind = 'big';
+  h.push(p);
+  if (h.length === 1) { pokeBig(); if (big.g.b) big.g.b.vx += (big.g.b.x > worldAt(p.x, p.y, HOLD_Z).x ? 1 : -1) * 1.6; return; }
+  const g = big.g, a = worldAt(h[0].x, h[0].y, HOLD_Z).clone(), b = worldAt(h[1].x, h[1].y, HOLD_Z).clone();
+  if (g.state === 'top') g.mesh.rotation.z = 0;
+  const body = g.body();
+  body.held = true;
+  body.out = true;
+  body.vx = body.vy = body.vz = 0;
+  g.state = 'lift';
+  big.off = V(g.mesh.position.x - (a.x + b.x) / 2, g.mesh.position.y - (a.y + b.y) / 2, 0);
+  big.lifts++;
+  G.lifts++;
+  hideMits();
+  S.boing(pan(body.x));
+  friends.forEach((f) => f.c.cheer(2));
+  puppy.cheer(2);
+  fx.stars(body.x, body.y, HOLD_Z + 0.6, 8);
+}
+function carryBig(dt) {
+  const { g, hands: [p, q], off } = big, b = g.b;
+  const a = worldAt(p.x, p.y, HOLD_Z).clone(), c = worldAt(q.x, q.y, HOLD_Z).clone();
+  off.multiplyScalar(Math.exp(-4 * dt));
+  const tx = clamp((a.x + c.x) / 2 + off.x, -5.4, 5.4);
+  let ty = clamp((a.y + c.y) / 2 + off.y + 0.15, 1.0, 8);
+  if (abs(tx - W.bk.x) < BK.hw + W.bk.d + 0.4) ty = max(ty, BK.rim + 1.25);
+  // Heavy: it follows a little late.
+  b.vx = clamp((tx - b.x) * 11, -20, 20); b.vy = clamp((ty - b.y) * 11, -20, 20); b.vz = (HOLD_Z - b.z) * 9;
+  const lean = a.x < c.x ? atan2(c.y - a.y, max(0.6, c.x - a.x)) : atan2(a.y - c.y, max(0.6, a.x - c.x));
+  qa.setFromEuler(eu.set(0, 0, clamp(lean, -0.9, 0.9) + sin(time * 9) * 0.03));
+  qb.set(b.qx, b.qy, b.qz, b.qw).slerp(qa, 1 - Math.exp(-9 * dt));
+  b.qx = qb.x; b.qy = qb.y; b.qz = qb.z; b.qw = qb.w;
+  b.wx = b.wy = b.wz = 0;
+}
+function leaveBig(p) {
+  const i = big.hands.indexOf(p);
+  if (i < 0) return;
+  big.hands.splice(i, 1);
+  const g = big.g;
+  if (g.state !== 'lift') return;
+  const b = g.b;
+  g.state = 'free';
+  b.held = false;
+  b.air = true;
+  b.gs = 1;
+  b.vx = clamp(b.vx, -6, 6); b.vy = clamp(b.vy, -4, 5); b.vz = 0;
+  // Dropped towards the hand that is still holding on.
+  b.wz = i === 0 ? -2 : 2;
+  big.hands.length = 0;
+  S.toss(pan(b.x));
+}
+function bigIn(x) {
+  stretch.v += 5;
+  kickPile(4.2);
+  view.shake = 1.4;
+  S.bigLand();
+  fx.dust(x - 1.6, 0.1, LANE + 1, 8, 1.8);
+  fx.dust(x + 1.6, 0.1, LANE + 1, 8, 1.8);
+  fx.stars(x, BK.rim + 1.2, LANE + 1, 14, 0, 7);
+  fx.hearts(x, BK.rim + 1.4, LANE + 1, 6);
+  friends.forEach((f) => f.c.cheer(2));
+  puppy.cheer(2);
+  for (const q of goods) if (q.state === 'free' && q.b && !q.b.held) { q.b.vy += rnd(3, 5); q.b.vx += rnd(-1.5, 1.5); }
 }
 function spawnFrom(name, at, x) {
   const g = new Good(name), b0 = g.mesh.position;
@@ -646,8 +718,9 @@ function spawnFrom(name, at, x) {
 }
 function onStretch() {
   if (phase !== 'shop') return;
-  if (stretchHeld < 90) { stretchHeld = 100; G.stretches++; G.wantStretch = 0; hideMits(); }
+  if (stretchHeld < 90) { stretchHeld = 100; G.stretches++; hideMits(); }
   if (big && big.g.state === 'top') bigJump();
+  else if (big && big.g.state === 'free') hopIn(big.g);
   if (time - G.showerT > 7 && friends.length) {
     G.showerT = time;
     friends.forEach((f, i) => after(0.25 + i * 0.13, () => { if (phase === 'shop') friendToss(f, true); }));
@@ -656,7 +729,7 @@ function onStretch() {
 function bigJump() {
   const g = big.g, m = g.mesh, x0 = m.position.x, y0 = m.position.y, z0 = m.position.z;
   g.state = 'fly';
-  G.bigs++;
+  big.hands.length = 0;
   friends.forEach((f) => f.c.cheer(2));
   puppy.cheer(2);
   S.roll();
@@ -673,14 +746,6 @@ function bigJump() {
       b.air = true;
       b.vy = -5;
       enter(g);
-      stretch.v += 5;
-      kickPile(4.2);
-      view.shake = 1.4;
-      S.bigLand();
-      fx.dust(W.bk.x - 1.6, 0.1, LANE + 1, 8, 1.8);
-      fx.dust(W.bk.x + 1.6, 0.1, LANE + 1, 8, 1.8);
-      fx.stars(W.bk.x, BK.rim + 1.2, LANE + 1, 14, 0, 7);
-      for (const q of goods) if (q.state === 'free' && q.b && !q.b.held) { q.b.vy += rnd(3, 5); q.b.vx += rnd(-1.5, 1.5); }
     },
   });
 }
@@ -1079,7 +1144,7 @@ function parade() {
   friends.forEach((f, i) => after(i * 0.16, () => { f.c.cheer(2.5); friendToss(f, false); fx.confetti(f.c.root.position.x, TOP_Y + 1, 1.6, 14, 4); }));
 }
 function newTrip() {
-  Object.assign(G, { fill: 0, cap: min(14, 8 + G.trip * 2 + floor(friends.length * 0.3)), order: [], first: null, last: null, air: 0, combo: 0, paid: false, dogRope: null, scanN: 0, wantStretch: 0 });
+  Object.assign(G, { fill: 0, cap: min(14, 8 + G.trip * 2 + floor(friends.length * 0.3)), order: [], first: null, last: null, air: 0, combo: 0, paid: false, dogRope: null, scanN: 0, wantLift: 0 });
   Object.assign(W.bk, { x: 0, vx: 0, ax: 0, d: 0, vd: 0 });
   stretch.x = stretch.v = stretch.to = 0;
   basket.g.visible = true;
@@ -1100,7 +1165,7 @@ function openDoor(i, by) {
   const o = doors[1 - i];
   if (o.open && time - o.at < 0.6 && by !== 'dog') { G.duoT = 0; S.chime(true); fx.confetti(0, 5, 7, 90, 8); fx.rainbow(0, 4.5, 7); }
   else S.chime(false);
-  tween(1.0, (k) => (d.position.x = d.side * 11.5 * k), { ease: (t) => t * t * (3 - 2 * t), done: () => { d.visible = false; } });
+  tween(1.0, (k) => (d.position.x = d.side * 11.5 * k), { ease: (t) => t * t * (3 - 2 * t), done: () => { d.removeFromParent(); d.visible = false; } });
   hosts[i].cheer(2);
   if (o.open) {
     tween(1.5, (k) => (view.zoom = mix(1.3, 1, k)), { delay: 0.15, ease: smooth });
@@ -1187,17 +1252,18 @@ function downShop(p, u) {
   // 1. Something the other person is holding: tug of war.
   const h = near(x, y, goods, (g) => g.state === 'held' && !g.half && !g.big && g.ptr !== p && g.b, 1.0 * u);
   if (h) { p.used = true; startPair(h, h.ptr, p); return; }
-  // 2. Something loose in the air or on the floor.
-  const l = near(x, y, goods, (g) => g.state === 'free' && g.b && !g.b.inB && g.b, 0.78 * u);
+  // 2. The big one, wherever it is.
+  if (bigFree()) { const m = big.g.mesh.position, c = toScreen(m.x, m.y, m.z); if (hypot(c.x - x, c.y - y) < 1.12 * u) { grabBig(p); return; } }
+  // 3. Something loose in the air or on the floor.
+  const l = near(x, y, goods, (g) => g.state === 'free' && !g.big && g.b && !g.b.inB && g.b, 0.78 * u);
   if (l) { p.used = true; pickUp(l, p); l.moved = true; l.scooped = false; return; }
-  // 3. The basket, with generous edges around both grips.
+  // 4. The basket, with generous edges around both grips.
   const w = worldAt(x, y, LANE + 1), bk = W.bk;
   if (abs(w.x - bk.x) < BK.hw + bk.d + 0.95 && w.y < BK.rim + 0.75 && w.y > -0.7) { p.used = true; grabBasket(p); return; }
-  // 4. Friends and the big one on top.
-  if (big && big.g.state === 'top') { const m = big.g.mesh.position, s = toScreen(m.x, m.y, m.z); if (hypot(s.x - x, s.y - y) < 1.05 * u) { p.used = true; pokeBig(); return; } }
+  // 5. Friends on top.
   const f = near(x, y, friends, (q) => ({ x: q.c.root.position.x, y: TOP_Y + 0.6, z: q.c.root.position.z }), 0.6 * u);
   if (f) { p.used = true; if (f.cool <= 0) friendToss(f); else { f.c.hop(1); f.c.cheer(0.6); S.friend(2, pan(x)); } return; }
-  // 5. The shelf: the nearest thing within reach of the finger.
+  // 6. The shelf: the nearest thing within reach of the finger.
   const g = near(x, y, slots, (s) => s.front && s.front.ready && s.front.state === 'shelf' && s.front.home, 1.2 * u);
   if (g) { p.used = true; pickUp(g.front, p); return; }
   pokePeople(p, u);
@@ -1222,6 +1288,7 @@ function letPointer(p, cancelled) {
   if (p.kind === 'item' && p.obj.state === 'held' && p.obj.ptr === p) letGo(p.obj, p, cancelled);
   else if (p.kind === 'pair') { const q = p.obj; if (pairs.includes(q)) { const other = q.a === p ? q.b : q.a; if (cancelled) { endPair(q); q.g.state = 'free'; q.g.glow(false); q.g.b.held = false; q.g.b.air = true; q.g.b.out = true; other.kind = 'none'; } else endPair(q, other); } }
   else if (p.kind === 'basket') dropBasket(p);
+  else if (p.kind === 'big') leaveBig(p);
   else if (p.kind === 'rope' && p.t < 0.3 && phase === 'ball') { pull[p.obj].v += 6; if (++PB.tries >= 5 && G.dogRope === null) { PB.solo = 9; dogToRope(p.obj ? 0 : 1); G.keep = p.obj; } }
   p.kind = 'none';
   p.obj = null;
@@ -1283,6 +1350,12 @@ function runHints(dt) {
       if (t > 0.72 && !hint.did) { hint.did = true; if (s.front && s.front.ready && s.front.state === 'shelf') toss(s.front); }
       if (t > 1.0 && t <= 2.7) { hint.pushX = s.x; hint.push = true; }
       if (t > 2.7) { hint.push = false; hideMits(); hint.cool = 9; }
+    } else if (hint.kind === 'lift') {
+      // One mitten on each side of the big one, lifting together.
+      if (big.g.state !== 'top' || t > 4.6) { hideMits(); hint.cool = 5; return; }
+      const k = (t * 0.65) % 1, m0 = big.g.mesh.position, up = smooth(k * 1.6 - 0.4) * 0.55, sc = max(0.001, smooth(min(k * 7, (1 - k) * 7)) * 1.2);
+      mits.forEach((m, i) => { const s = i ? 1 : -1; m.visible = true; m.position.set(m0.x + s * 1.12, m0.y - 0.45 + up, 1.7); m.rotation.set(-0.1, 0, -s * 0.5); m.scale.setScalar(sc); });
+      big.lift = up;
     } else if (hint.kind === 'wide') {
       if (hold.length) { hideMits(); hint.cool = 12; return; }
       const k = (t * 0.55) % 1, e = smooth(k * 1.5 - 0.25), sc = max(0.001, smooth(min(k * 7, (1 - k) * 7)) * 1.25);
@@ -1292,11 +1365,12 @@ function runHints(dt) {
     }
     return;
   }
+  if (G.wantLift && !active && big && big.g.state === 'top' && G.lifts < 3) { G.wantLift = 0; hint.kind = 'lift'; hint.t = 0; return; }
   if (hint.cool > 0) return;
   const start = (k) => { hint.kind = k; hint.t = 0; hint.did = false; };
   if (!active && G.idle > 3.2 && G.fill < 2) { hint.slot = pick(slots.filter((s) => s.front && abs(s.x) > 1 && abs(s.x) < 4)); if (hint.slot) start('play'); }
   else if (!active && G.idle > 7) { hint.slot = pick(slots.filter((s) => s.front && abs(s.x) < 4)); if (hint.slot) start('play'); }
-  else if (big && big.g.state === 'top' && G.stretches < 3 && hold.length === 0 && phaseT > (G.stretches ? 24 : 9) && (duo() || G.wantStretch || G.trip > 0)) { G.wantStretch = 0; start('wide'); }
+  else if (big && big.g.state === 'top' && G.stretches < 3 && hold.length === 0 && phaseT > (G.stretches ? 24 : 9) && (duo() || G.trip > 0)) start(G.lifts <= G.stretches && G.trip ? 'lift' : 'wide');
 }
 
 /* ================= per frame ================= */
@@ -1330,6 +1404,7 @@ function update(dt) {
     for (const s of slots) if (!s.front && (s.wait -= dt) <= 0) refill(s);
     for (const g of goods) if (g.state === 'held') carry(g, dt);
     for (const q of [...pairs]) runPair(q, dt);
+    if (big && big.g.state === 'lift') carryBig(dt);
     runBasket(dt);
     W.step(dt);
     afterBasket(dt);
@@ -1341,6 +1416,9 @@ function update(dt) {
     const w = big.wob.step(dt), m = big.g.mesh;
     m.rotation.z = w * 0.22 + sin(time * 1.1) * 0.02;
     m.position.x = w * 0.1;
+    big.y0 ??= m.position.y;
+    big.lift = damp(big.lift || 0, 0, 6, dt);
+    m.position.y = big.y0 + big.lift * 0.3;
   }
   for (const f of friends) { f.cool -= dt; f.c.update(dt); }
   runDog(dt);
@@ -1421,7 +1499,7 @@ ball.g.visible = false;
 ball.ropes.forEach((r) => (r.visible = false));
 placeCam();
 if (/[?&]debug/.test(location.search)) {
-  window.__o05 = { G, W, goods, slots, friends, hold, pairs, ptr, view, S, PB, pull, get caps() { return caps; }, get belts() { return belts; }, get big() { return big; }, get phase() { return phase; }, basket, puppy, down, move, up, update, toScreen: (x, y, z) => { const s = toScreen(x, y, z); return [s.x, s.y]; }, render: () => gl.render(scene, cam), info: gl.info, GRIP, REG, LANE };
+  window.__o05 = { G, W, goods, slots, friends, hold, pairs, ptr, view, S, PB, pull, get caps() { return caps; }, get belts() { return belts; }, get big() { return big; }, get hint() { return hint; }, get phase() { return phase; }, basket, puppy, down, move, up, update, toScreen: (x, y, z) => { const s = toScreen(x, y, z); return [s.x, s.y]; }, render: () => gl.render(scene, cam), info: gl.info, GRIP, REG, LANE };
 }
 if (!/[?&]debug=step/.test(location.search)) requestAnimationFrame(loop);
 else { update(1 / 60); while (later.length) warm(); gl.render(scene, cam); }

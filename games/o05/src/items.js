@@ -60,7 +60,7 @@ function berryK(half) {
     for (let i = 0; i < n; i++) {
       const a = ((i + (j % 2) * 0.5) / n) * TAU;
       if (half && cos(a) > -0.05) continue;
-      k.add(ball(6), 0xffdf6e, { p: [sin(a) * r, y, cos(a) * r], r: [0.3, a, 0], s: [0.026, 0.042, 0.018], rough: 0.4 });
+      k.add(ball(6), 0xffdf6e, { p: [sin(a) * r, y, cos(a) * r], r: [0.3, a, 0], s: [0.028, 0.044, 0.02], rough: 0.4 });
     }
   });
   for (let i = 0; i < 7; i++) {
@@ -320,7 +320,7 @@ export function bigGeo(name) {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * TAU;
         k.add(ball(10), 0xffffff, { p: [sin(a) * r, y + h / 2 - 0.02, cos(a) * r], s: 0.085, rough: 0.5 });
-        if (i % 3 === 0) k.join(berryK(false), { p: [sin(a) * (r - 0.03), y + h / 2 + 0.12, cos(a) * (r - 0.03)], r: [PI, 0, 0], s: 0.2 });
+        if (i % 3 === 0) { k.add(turned(berryPr, 12), 0xf72c4d, { p: [sin(a) * (r - 0.03), y + h / 2 + 0.12, cos(a) * (r - 0.03)], r: [PI, 0, 0], s: 0.2, rough: 0.3 }); }
         k.add(ball(8), 0xfff1f6, { p: [sin(a) * (r + 0.02), y - h / 2 + 0.05, cos(a) * (r + 0.02)], s: 0.065, rough: 0.5 });
       }
     });

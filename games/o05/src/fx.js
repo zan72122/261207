@@ -54,7 +54,7 @@ export class FX {
     const basic = (o = {}) => new MeshBasicMaterial({ color: 0xffffff, ...o });
     const conf = new BoxGeometry(1, 0.62, 0.06);
     this.conf = new Pool(scene, conf, basic(), 340);
-    this.star = new Pool(scene, puff(star(1), 0.3, 0.12, 2, 2), basic(), 110);
+    this.star = new Pool(scene, puff(star(1), 0.3, 0.12, 1, 1), basic(), 100);
     this.heart = new Pool(scene, puff(heart(0.8), 0.35, 0.14, 2, 5), basic(), 40);
     this.puff = new Pool(scene, new SphereGeometry(1, 10, 8), new MeshLambertMaterial({ color: 0xffffff, emissive: 0x999999 }), 70);
     this.ring = new Pool(scene, new TorusGeometry(1, 0.045, 8, 44), basic({ transparent: true, opacity: 0.8, depthTest: false }), 32);

@@ -15,7 +15,15 @@ const quad = new PlaneGeometry(1, 1);
 const flat = (k, x, y, z, w, h, c, o = {}) => k.add(quad, c, { p: [x, y, z], s: [w, h, 1], rough: 0.9, ...o });
 
 export function buildShop(scene) {
-  const k = new Kit();
+  // Four merged pieces: room (never casts a shadow), shop, checkout, awnings.
+  // Whatever the camera is not looking at is culled as a whole.
+  const room = new Kit();
+  let k = room;
+  const put = (kit, o) => {
+    const m = kit.mesh({ ao: 0, ...o });
+    scene.add(m);
+    return m;
+  };
   // Floor tiles over the whole street from shop to checkout.
   for (let i = -8; i < 26; i++) for (let j = 0; j < 7; j++) {
     const odd = (i + j) & 1;
@@ -29,6 +37,9 @@ export function buildShop(scene) {
   }
   k.add(box(52, 1.5, 0.12, 0.04, 1), 0xfff8f0, { p: [13, 0.75, -1.4], rough: 0.5 });
   k.add(box(52, 0.14, 0.2, 0.05, 2), 0xffffff, { p: [13, 1.52, -1.36], rough: 0.4 });
+
+  put(room, { cast: false });
+  k = new Kit();
 
   /* ----- shelves ----- */
   const W = 12.3;
@@ -45,7 +56,7 @@ export function buildShop(scene) {
   for (const y of [SHELF_Y[0], SHELF_Y[1], TOP_Y]) {
     k.add(box(W + 0.16, 0.2, 2.5, 0.08, 2), WOOD, { p: [0, y - 0.1, 0.02], rough: 0.5 });
     // Scalloped lace edge with little price hearts.
-    for (let i = 0; i < 27; i++) k.add(ball(12), 0xffffff, { p: [-6.03 + i * 0.4638, y - 0.2, 1.27], s: [0.235, 0.17, 0.045], rough: 0.5 });
+    for (let i = 0; i < 27; i++) k.add(ball(10), 0xffffff, { p: [-6.03 + i * 0.4638, y - 0.2, 1.27], s: [0.235, 0.17, 0.045], rough: 0.5 });
     k.add(box(W + 0.2, 0.12, 0.1, 0.05, 2), 0xff8fb2, { p: [0, y - 0.07, 1.28], rough: 0.35 });
   }
   for (const s of [-1, 1]) {
@@ -58,12 +69,18 @@ export function buildShop(scene) {
     k.add(ball(20), [0xffb3cb, 0xbfe3ff, 0xffe59a, 0xc8f0b8, 0xdcc8ff][n], { p: [x, TOP_Y + 0.05, z], s: [0.44, 0.075, 0.4], rough: 0.85, grain: 0.15 });
   }
   /* ----- awning: a row of striped scallops across the top ----- */
-  const aw = new Kit(); // its own mesh, so it does not throw a hard shadow over the wall
+  // Awnings cast nothing: a hard shadow would grey the whole wall.
+  let aw = new Kit();
   awning(aw, 0, 9.36, 2.1, 17, 0.98, [0xff86ab, 0xfffaf4]);
   // Side corners for wide windows: plants, balloons.
   for (const s of [-1, 1]) plant(k, s * 7.7, 0, 1.2, 1.25);
   lamp(k, -8.2, 6.8, 0.6, 0xffd66b);
   windowBay(k, -9.6, 4.4);
+
+  put(aw, { cast: false });
+  put(k);
+  k = new Kit();
+  aw = new Kit();
 
   /* ----- street between ----- */
   windowBay(k, 11.6, 4.5);
@@ -92,9 +109,8 @@ export function buildShop(scene) {
   }
   windowBay(k, X, 5.3, 1.05);
   for (const s of [-1, 1]) plant(k, X + s * 8.1, 0, 1.2, 1.25);
-  const m = k.mesh({ ao: 0, cast: true });
-  m.frustumCulled = false;
-  scene.add(m, aw.mesh({ ao: 0, cast: false }));
+  put(k);
+  put(aw, { cast: false });
 
   const ridge = new Kit();
   for (let i = 0; i < 38; i++) ridge.add(box(0.05, 0.03, 2.5, 0.012, 1), 0x6d83ad, { p: [-7.4 + i * 0.4, 2.075, 2.36], rough: 0.5 });
@@ -108,7 +124,7 @@ function awning(k, x, y, z, n, w, cols) {
   for (let i = 0; i < n; i++) {
     const c = cols[i & 1], px = x + (i - (n - 1) / 2) * w;
     k.add(box(w, 0.1, 1.9, 0.04, 1), c, { p: [px, y + 0.02, z - 0.72], r: [0.42, 0, 0], rough: 0.7 });
-    k.add(puff(poly([[-w / 2, 0.3], [-w / 2, -0.1], [-w * 0.3, -0.34], [w * 0.3, -0.34], [w / 2, -0.1], [w / 2, 0.3]], 0.3), 0.08, 0.03, 2, 5), c, { p: [px, y - 0.45, z + 0.14], rough: 0.7 });
+    k.add(puff(poly([[-w / 2, 0.3], [-w / 2, -0.1], [-w * 0.3, -0.34], [w * 0.3, -0.34], [w / 2, -0.1], [w / 2, 0.3]], 0.3), 0.08, 0.03, 1, 3), c, { p: [px, y - 0.45, z + 0.14], rough: 0.7 });
   }
 }
 function plant(k, x, y, z, s) {
