@@ -791,8 +791,7 @@ function audioInit() {
   const out = c.createGain(); out.gain.value = 0; out.gain.linearRampToValueAtTime(.85, c.currentTime + 1.2);
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .3; const cp = c.createDynamicsCompressor(); cp.threshold.value = -20; cp.ratio.value = 5; cp.attack.value = .008; cp.release.value = .25;
   out.connect(lp); lp.connect(cp); cp.connect(c.destination); AU.out = out;
-  if (c.sampleRate !== PRE_SR) { PRE_SR = c.sampleRate; WAVE = {}; } // 前もって作った波形と、機械の周波数がちがうときだけ作り直す
-  const ir = c.createBuffer(2, PRE_SR * 2.8 | 0, PRE_SR); for (let k = 0; k < 2; k++) ir.copyToChannel(wave('ir' + k), k);
+  const sr = c.sampleRate, ir = c.createBuffer(2, sr * 2.8 | 0, sr); for (let k = 0; k < 2; k++) { const w = wave('ir' + k), d = ir.getChannelData(k), q = PRE_SR / sr; if (q === 1) d.set(w.subarray(0, d.length)); else for (let i = 0; i < d.length; i++) { const u = i * q, j = u | 0; d[i] = w[j] + ((w[j + 1] || 0) - w[j]) * (u - j); } } // ひびきだけは、機械の周波数に合わせる
   const rv = c.createConvolver(); rv.buffer = ir; const rg = c.createGain(); rg.gain.value = .9; rv.connect(rg); rg.connect(out); AU.rv = rv;
   const nb = c.createBuffer(1, PRE_SR * 4, PRE_SR), N = PRE_SR * 4; nb.copyToChannel(wave('noise'), 0); AU.noise = nb;
   const ws = c.createBufferSource(); ws.buffer = nb; ws.loop = true; ws.loopStart = 4000 / PRE_SR; ws.loopEnd = 4; const wf = c.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 340; const wg = c.createGain(); wg.gain.value = .016; ws.connect(wf); wf.connect(wg); wg.connect(out); ws.start(); AU.wf = wf; AU.wg = wg;
@@ -804,7 +803,7 @@ function tone(f, t, dur, g, o) { // ひとつの音
   a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + at); a.gain.setTargetAtTime(0, t + at + (o.hold || 0), dur / 4); s.connect(a); const p = pan(o.x); let e = a; if (p) { a.connect(p); e = p; } e.connect(AU.out); if (o.rv) { const r = c.createGain(); r.gain.value = o.rv; e.connect(r); r.connect(AU.rv); } s.start(t); s.stop(t + at + (o.hold || 0) + dur * 1.6); AU.nv++; s.onended = () => { AU.nv--; };
 }
 // 楽器の音・ひびき・風は、起動したあとのひまな時間に波形を作っておく（はじめの指で、ひっかからないように）
-let PRE_SR = 48000, WAVE = {};
+const PRE_SR = 48000, WAVE = {};
 const mk = (sec, f, norm) => { const sr = PRE_SR, n = sr * sec | 0, d = new Float32Array(n); f(d, n, sr); if (norm) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (sr * .08)) / m; } return d; };
 const irWave = () => mk(2.8, (d, L) => { let y = 0; for (let i = 0; i < L; i++) { const t = i / L, w = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2); y += (w - y) * lerp(.55, .10, t); d[i] = y * smooth(0, 300, i); } });
 const F = 523.25, WAVES = {
@@ -933,11 +932,11 @@ function place() { // 毎フレーム、物と光を並べる
   // 大きな木
   if (S.treeUp > .01) { const y = 12.6 - (1 - S.treeUp) * 26; put(SCN.tree, 19.6, y, -45, 1, W1, LG[3].reduce((a, l) => a + l.v + l.glow * .3, 0) / 30, 0, .004 * Math.sin(t * .6), 0, 1); LG[3].forEach((l, i) => { const p = lpos(l), b = l.v * .9 * flick(l, i) + l.glow * .45, c = [[1, .36, .07], [1, .15, .08], [1, .54, .12], [1, .22, .22]][(i + l.gen) % 4]; put(SCN.mi, p[0], p[1], p[2] + .6, .56 * (1 + .14 * sat(l.glow)), V.mix([.22, .28, .40], c, sat(l.v * 1.4)), b, 0, .06 * Math.sin(t * 1.1 + l.ph), 0, .8); if (b > .03) sp('U', p[0], p[1], p[2] + 1.4, 1.35 + l.glow * .5, c, .13 * b + l.glow * .16, 0); }); }
   // 岸の豆あかり
-  const BC = [[1, .48, .13], [1, .20, .30], [.16, .55, 1], [.20, .90, .28], [.50, .24, 1]]; BEANS.forEach((b, i) => { const c = b.st ? BC[(b.st - 1) % 5] : [.20, .24, .36]; put(SCN.bean, b.x, b.y, BANK + .12, 1 + .5 * sat(b.glow), c, (b.on2 || 0) * (.85 + .15 * Math.sin(t * 2.2 + i * 1.9)) + b.glow * .5); if (b.glow > .05) sp('U', b.x, b.y, BANK + .3, .5 + b.glow * .22, c, b.glow * .30, 0); });
+  const BC = [[1, .48, .13], [1, .20, .30], [.16, .55, 1], [.20, .90, .28], [.50, .24, 1]]; BEANS.forEach((b, i) => { const c = b.st ? BC[(b.st - 1) % 5] : [.07, .085, .15]; b.sz = damp(b.sz == null ? (b.st ? 1 : .62) : b.sz, b.st ? 1 : .62, 5, 1 / 60); put(SCN.bean, b.x, b.y, BANK + .12, b.sz + .5 * sat(b.glow), c, (b.on2 || 0) * (.85 + .15 * Math.sin(t * 2.2 + i * 1.9)) + b.glow * .5); if (b.glow > .05) sp('U', b.x, b.y, BANK + .3, .5 + b.glow * .22, c, b.glow * .30, 0); });
   // 舟
   const by = S.fgY, bb = .018 * Math.sin(t * .9), bc = .018 * Math.sin(t * .9 + 1.7); put(SCN.boat, -4.42, by + bb, 5.0, 1, W1, 1, -.02, .010 * Math.sin(t * .9)); put(SCN.boat, 4.42, by + bc, 5.0, 1, W1, 1, PI + .02, .010 * Math.sin(t * .9 + 1.7)); for (const s of [-1, 1]) { const q = [s * -1.82, by + .98 + (s > 0 ? bb : bc), 5.05]; put(SCN.lan[0], q[0], q[1], q[2], .36, [1, .74, .36], .95 * flick(0, s), 0, .06 * Math.sin(t * 1.5 + s)); sp('B', q[0], q[1], q[2] + .2, .62, GOLD, .20, 0); }
   // 星の川（1発＝星ひとつ）
-  for (let i = 0; i < S.stars.length; i++) { const s = S.stars[i]; if (!s) continue; const p = starPos(i), w = unp(p[0], p[1], FWZ), tw = .80 + .20 * Math.sin(t * (1.2 + (i % 5) * .3) + i * 2.4), z = (s.n ? 8.8 : 7.6) * (.84 + .32 * ((i * .7548) % 1)) * u * kf; sp('A', w[0], w[1], FWZ, z * (1 + .8 * s.g), V.mix(s.c, W1, .12), (.62 + s.g) * tw, 1, 1.2 * Math.sin(i * 7.7), 1, s.n ? 1.2 : 0); if (s.g > .05) sp('A', w[0], w[1], FWZ, z * 3.4, s.c, s.g * .30, 0); }
+  for (let i = 0; i < S.stars.length; i++) { const s = S.stars[i]; if (!s) continue; const p = starPos(i), w = unp(p[0], p[1], FWZ), tw = .80 + .20 * Math.sin(t * (1.2 + (i % 5) * .3) + i * 2.4), z = (s.n ? 8.8 : 7.6) * (.84 + .32 * ((i * .7548) % 1)) * u * kf; sp('B', w[0], w[1], FWZ, z * (1 + .8 * s.g), V.mix(s.c, W1, .12), (.62 + s.g) * tw, 1, 1.2 * Math.sin(i * 7.7), 1, s.n ? 1.2 : 0); if (s.g > .05) sp('B', w[0], w[1], FWZ, z * 3.4, s.c, s.g * .30, 0); }
   for (const f of S.fly) if (f.px) { const w = unp(f.px[0], f.px[1], FWZ); sp('A', w[0], w[1], FWZ, 10 * u * kf, f.c, 1.2, 1, t * 3); sp('A', w[0], w[1], FWZ, 26 * u * kf, f.c, .30, 0); }
   // 空へのぼった灯りの群れ
   S.flock.forEach((f, i) => { if (f.t < 0) return; const e = easeIO(sat(f.t / 3.4)), s0 = scr(f.a), j = f.k % 116, x1 = ((j * .618034 + t * .0006 * (1 + j % 3)) % 1) * C.w, y1 = (16 + (j * 7.31 % 1) * 6 + (j % 4) * 9) * u + 5 * u * Math.sin(t * .5 + f.ph), px = lerp(s0[0], x1, e * e) + Math.sin(f.t * 1.3 + f.ph) * 14 * u * Math.sin(e * PI), py = lerp(s0[1], y1, e), w = unp(px, py, FWZ), z = lerp(17, 5.2, e) * u * kf; sp('A', w[0], w[1], FWZ, z * 2.0, f.c, .34, 0); sp('A', w[0], w[1], FWZ, z, V.mix(f.c, W1, .3), 1.1, 4); });
