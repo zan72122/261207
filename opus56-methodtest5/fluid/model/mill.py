@@ -88,7 +88,13 @@ def house():
     # window facing the front gable, warm light inside, shutters and flower box
     for (cu,ct,n,wd) in ((um-.02,t0,(0,-1,0),.62),(u0,.85,(-1,0,0),.46)):
         n=np.array(n,float); ax=np.cross([0,0,1],n); p=np.array([cu,ct,1.98]); R=np.stack([ax,-n,[0,0,1]],1); bx=lambda q,h,pn,s=0:o.append((boxm(p+R@np.array(q),h,R,.2),pn,s))
-        bx((0,-.045,0),(wd/2,.02,.30),'glow'); 
+        gx,gz=np.meshgrid(np.linspace(-wd/2,wd/2,15),np.linspace(-.31,.31,15),indexing='ij'); id=np.arange(225).reshape(15,15); q4=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4); T2=lambda q:np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); put=lambda v,f,pn,s=0:o.append((M(p+np.asarray(v)@R.T,f),pn,s))
+        put(np.stack([gx,0*gx-.0615,gz],-1).reshape(-1,3),T2(q4),'glow')
+        for s in (-1,1): # linen curtains, tied back, lit from the room
+            u=np.linspace(0,1,25); w=np.linspace(0,1,14); U,Wv=np.meshgrid(u,w,indexing='ij'); wdt=np.interp(Wv,[0,.45,1],[.12,.075,.15]); X=s*(wd/2-U*wdt); Yv=-.0705-.006*np.cos(U*2*np.pi*4); id=np.arange(25*14).reshape(25,14); q5=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4); q5=q5 if s<0 else q5[:,::-1]; put(np.stack([X,Yv,-.31+.62*Wv],-1).reshape(-1,3),T2(q5),'curtain',s+2)
+        for x,h,r_,k in ((-.05,.13,.034,0),(.045,.09,.040,1),(.11,.16,.020,2)): # jug, bowl and bottle on the sill
+            z=np.linspace(0,1,9); rr=r_*np.array([[.55,.9,1.,1.,.85,.62,.55,.62,.70],[.45,.7,.86,.95,1.,1.,.98,.96,.96],[.9,1.,1.,1.,.9,.55,.36,.34,.38]][k]); m=tube(np.stack([0*z+x,0*z,-.285+h*z],1),rr,10); v=np.array(m['v']); v[:,1]=v[:,1]*.18-.0705; put(v,m['f'],'woodDark',30+k)
+
         for s in (-1,1): bx((s*wd/2,-.085,0),(.032,.045,.34),'woodDark',s+3); bx((0,-.085,s*.32),(wd/2+.05,.05,.035),'woodDark',s+6)
         bx((0,-.08,0),(.016,.022,.30),'woodDark',11); bx((0,-.08,.02),(wd/2,.022,.014),'woodDark',12)
         for s in (-1,1):

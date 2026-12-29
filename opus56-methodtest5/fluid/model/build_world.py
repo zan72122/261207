@@ -7,7 +7,8 @@ def boards(lst,name,mat,extra=None):
     v=[];f=[];c=[];mk=[];tg=[];o=0
     for m,pn,s in lst:
         r=np.random.default_rng(int(s)+17); L,C,H=PAL[pn]; col=srgb(oklch(L*(1+r.normal()*.055),C*(1+r.normal()*.12),H+r.normal()*4)); rough={'iron':.45,'glow':.2,'plaster':.92}.get(pn,.82); vv=m['v'][m['f']].reshape(-1,3); fn=np.cross(vv[1::3]-vv[0::3],vv[2::3]-vv[0::3]); 
-        q=m['v']-m['v'].mean(0); ax=np.linalg.eigh(q.T@q)[1][:,2]; tg.append(np.tile(ax,(len(q),1))); v.append(m['v']);f.append(m['f']+o);o+=len(m['v']); c.append(np.tile([*col,rough],(len(m['v']),1))); mk.append(np.stack([0*q[:,0],(ss(.9,.1,m['v'][:,2])*.75 if mat=='rock' else 0*q[:,0]),0*q[:,0]+(1.0 if pn=='glow' else 0),0*q[:,0]+r.random()],1))
+        q=m['v']-m['v'].mean(0); ax=np.linalg.eigh(q.T@q)[1][:,2]; tg.append(np.tile(ax,(len(q),1))); v.append(m['v']);f.append(m['f']+o);o+=len(m['v']); c.append(np.tile([*col,rough],(len(m['v']),1))); mk.append(np.stack([0*q[:,0],(ss(.9,.1,m['v'][:,2])*.75 if mat=='rock' else 0*q[:,0]),0*q[:,0]+({'glow':1.,'curtain':.92}.get(pn,0.)),0*q[:,0]+r.random()],1)); 
+        if pn in('glow','curtain'): b=np.linalg.norm(m['v']-m['v'].mean(0),axis=1); mk[-1][:,1]=(.16+.84*np.exp(-(((m['v'][:,2]-m['v'][:,2].mean()+.02)/.20)**2+(b/.26)**2)) if pn=='glow' else np.repeat(.20+.13*np.cos(np.linspace(0,1,25)*2*np.pi*4),14)*np.tile(np.interp(np.linspace(0,1,14),[0,.45,1],[.8,1.5,1.]),25))
     v,f,c,mk=np.concatenate(v),np.concatenate(f),np.concatenate(c),np.concatenate(mk); n=normals(M(v,f)); tg=np.concatenate(tg); P.add(name,mat,v,f,n,c,mk,hemi(n),extra=extra,more={'aTan':(np.concatenate([np.round(tg*127),0*tg[:,:1]],1).astype(np.int8),4)}); print(name,len(f))
 TREES=[(-4.7,4.6,3.4,1.7,.35,-.5,330),(-2.7,6.4,3.9,1.9,.2,-.5,330),(.6,7.4,3.9,1.9,-.2,-.4,300),(4.6,6.8,4.8,2.1,0,-.4,300),(-6.3,1.0,3.7,1.8,.5,-.2,260),(6.4,3.2,4.2,1.9,-.3,-.3,240)]
 SIMP=dict(cliff=[.0045,.30],stones=[.0022,.28],pebbles=[.0016,.22])
