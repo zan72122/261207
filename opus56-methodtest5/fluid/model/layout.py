@@ -5,8 +5,7 @@ WHEEL=dict(c=np.array([1.72,0.95,1.74]),R=1.25,Ri=0.97,W=0.60,th=0.04,n=20,tilt=
 FLUME_Z=3.17            # inner floor height above wheel top
 LIP=dict(x0=-1.85,x1=-0.25,y=2.95,z=3.20)
 DOMAIN=(-3.4,-5.6,-1.1,3.4,4.3,3.9)
-SEAT=np.array([1.50,-1.30,0.62])   # princess hip point
-FEET=np.array([0.82,-1.72,0.05])
+SEAT=np.array([1.20,-1.32,0.50])   # princess hip point (top of the rock)
 # stream centre line x(y), half width w(y), bed z(y)
 Y=np.array([-7.0,-5.6,-4.6,-3.6,-2.6,-1.7,-0.9,-0.2,0.4])
 CX=np.array([-1.9,-1.45,-1.05,-0.62,-0.22,0.02,-0.02,-0.25,-0.45])

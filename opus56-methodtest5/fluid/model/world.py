@@ -16,7 +16,7 @@ def bed(x,y):
     ch=np.stack([x-1.0,y-.05],-1)@np.array([[.93,-.36],[.36,.93]]).T; link=.12+.8*ss(.36,.9,np.abs(ch[...,1])+n2*.08)+.8*ss(1.05,1.5,np.abs(ch[...,0]))
     h=smin(smin(st,pool,.18),smin(tr,link,.12),.12)
     # hill behind and to the sides
-    back=3.05*ss(2.75,3.45,y+n1*.35-.25*ss(1.2,2.4,x))*(1-.15*ss(-2,-4.5,x))+n1*.12*ss(3,4,y); up=np.where(y>3.2,1,0)
+    back=3.05*ss(2.75,3.45,y+n1*.35-.25*ss(1.2,2.4,x))*(1-.15*ss(-2,-4.5,x))+n1*.12*ss(3,4,y); back=np.where(y>2.3-.0*x,back,-9.)
     chn=np.maximum(np.abs(x-(LIP['x0']+LIP['x1'])/2)-(LIP['x1']-LIP['x0'])/2,0); chan=3.08+.5*ss(0,.4,chn)
     h=np.maximum(h,back); h=np.where((y>2.9)&(chn<.5),np.minimum(h,chan),h)+.30*ss(3.3,5.5,y)*(chn>.3)
     return h
@@ -26,19 +26,38 @@ def closed(m,id,zb):
     v,f=m['v'],m['f']; per=np.concatenate([id[:,0],id[-1,1:],id[-2::-1,-1],id[0,-2:0:-1]]); k=len(per); o=len(v); b=v[per].copy(); b[:,2]=zb; c=v.mean(0)[None].copy();c[0,2]=zb; j=np.roll(np.arange(k),-1); i=np.arange(k); return M(np.concatenate([v,b,c]),np.concatenate([f,np.stack([per[i],o+i,o+j],1),np.stack([per[i],o+j,per[j]],1),np.stack([o+i,np.full(k,o+k),o+j],1)]))
 objs=[] # (name, group, mesh, collide)
 def add(name,grp,m,col=True): objs.append((name,grp,m,col))
-ter,tid=terrain(-3.6,3.6,-7,4.5,.05); add('terrain_col','collision_only',closed(ter,tid,-2.2))
+ter,tid=terrain(-3.6,3.6,-7,4.5,.045); add('terrain_col','collision_only',closed(ter,tid,-2.2))
 bz=lambda x,y: float(bed(np.array([x]),np.array([y]))[0])
-# --- cliff: stacked ledges. (x,y,z, sx,sy,sz, box, strata)
-L=[(-1.05,3.35,2.62,1.15,.62,.50,.85,.5),(-2.65,3.15,2.45,.75,.70,.85,.7,.5),(-1.45,2.88,1.75,.80,.55,.52,.8,.5),(-.45,3.05,1.75,.62,.50,.60,.75,.5),(-1.75,2.45,.85,.60,.55,.42,.8,.5),(-.55,2.88,.60,.95,.50,.72,.75,.5),(-2.75,2.60,1.05,.72,.75,.85,.7,.5),(-2.95,1.75,.65,.55,.60,.55,.6,.4),(.42,3.12,1.35,.62,.62,1.00,.75,.5),(1.15,3.20,.85,.60,.55,.95,.7,.5),(.45,2.55,.45,.50,.45,.50,.6,.4),(-3.5,3.3,1.6,.8,.9,1.5,.7,.5),(.62,3.55,2.35,.55,.50,.62,.7,.5)]
-for i,(x,y,z,a,b,c,bx,st) in enumerate(L): add(f'cliff{i}','cliff',rock((x,y,z),(a,b,c),100+i,5,bx,10,.09,st*.5,rz=rng.uniform(-.28,.28),tilt=.09,smooth=.02,cut=(.72,.92)))
-# splitters on the lip and small ledge stones
-for i,(x,y,z,s) in enumerate([(-1.22,3.02,3.18,.17),(-.62,2.98,3.16,.12),(-1.95,3.05,3.35,.30),(-.27,3.10,3.32,.22),(-1.02,2.42,1.30,.20),(-1.95,2.62,2.28,.24),(-.95,2.62,2.22,.16),(-1.15,2.05,.42,.30),(-.25,2.18,.35,.34),(-2.3,1.95,.45,.36)]): add(f'ledge{i}','cliff',rock((x,y,z),(s,s*.85,s*.75),140+i,4,.35,8,.10,.2))
+# --- cliff: one continuous jointed rock face swept along a stepped profile (lip, ledge 1, ledge 2, pool)
+def cliff():
+    xs=np.arange(-4.3,2.05,.027); fall=ss(-2.12,-1.90,xs)*ss(.02,-.20,xs); right=ss(.0,.45,xs); left=ss(-2.0,-2.7,xs); L2=ss(-.62,-.92,xs)*ss(-2.35,-2.05,xs)
+    top=LIP['z']-.13+ (1-fall)*(.16+.24*left-.16*right)+.10*np.sin(xs*2.7)*(1-fall); by=.16*right-.45*left-.45*ss(-2.9,-4.0,xs)
+    Z1=2.24+.05*np.sin(xs*3.1); Z2=1.22+.05*np.sin(xs*4.3+1)
+    prof=[(4.3+0*xs,top+.05),(3.35+by,top+.02),(2.93+by,top-.015),(2.86+by,top-.12),(2.80+by,Z1+.10),(2.72+by,Z1+.01),(2.50+by-.02*fall+.12*(1-fall),Z1-.02),(2.43+by+.12*(1-fall),Z1-.14),(2.34+by+.08*(1-fall),Z2+.10),(2.28+by-.02*L2,Z2),(2.24+by-.36*L2,Z2-.03),(2.17+by-.32*L2,Z2-.15),(2.10+by-.26*L2,.55+0*xs),(2.02+by-.24*L2,.05+0*xs),(1.96+by-.24*L2,-.45+0*xs)]
+    PY=np.stack([q[0] for q in prof],1);PZ=np.stack([q[1] for q in prof],1); mid=len(xs)//2; d=np.concatenate([[0],np.cumsum(np.hypot(np.diff(PY[mid]),np.diff(PZ[mid])))]); t=np.arange(0,d[-1],.026); Yp=np.stack([np.interp(t,d,PY[i]) for i in range(len(xs))]);Zp=np.stack([np.interp(t,d,PZ[i]) for i in range(len(xs))])
+    B=np.stack([np.repeat(xs[:,None],len(t),1),Yp,Zp],-1); T=np.gradient(B,axis=1); n=np.stack([0*Yp,T[...,2],-T[...,1]],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9; n=np.where((n[...,1:2]>0),-n,n)
+    for _ in range(3): n[:,1:-1]=(n[:,:-2]+2*n[:,1:-1]+n[:,2:])/4
+    wp=B+np.stack([fbm(B*1.6+k*9,3,60+k) for k in range(3)],-1)*.16; wp[...,2]+=wp[...,0]*.10
+    c1,e1=worley_id(wp*np.array([1.15,1.0,1.9]),11); c2,e2=worley_id(wp*np.array([2.7,2.4,4.3]),12); c3,e3=worley_id(wp*np.array([6.5,6.,10.]),13)
+    damp=1-.55*fall[:,None]*(n[...,2]>.6); D=(c1[...,0]-.5)*.30*damp+(c2[...,0]-.5)*.115*damp+(c3[...,0]-.5)*.030-.075*(1-ss(.0,.10,e1))-.034*(1-ss(.0,.13,e2))-.010*(1-ss(0,.16,e3))+fbm(B*3.1,4,71)*.05+(ridged(B*7.,3,72)-.5)*.022
+    tilt=((c1[...,1:2]-.5)*(B-np.floor(B*1.1)/1.1)[...,0:1])*.22; D=D+tilt[...,0]*damp; lipk=fall[:,None]*np.exp(-((Zp-top[:,None])/.10)**2); D=D*(1-.8*lipk); P=B+n*D[...,None]; P[...,0]+=(c1[...,2]-.5)*.05
+    nx,nt=P.shape[:2]; bk=P.copy(); bk[...,1]=np.maximum(P[...,1]+.4,4.6); V=np.concatenate([P.reshape(-1,3),bk.reshape(-1,3)]); id=np.arange(nx*nt).reshape(nx,nt); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); o=nx*nt; per=np.concatenate([id[:,0],id[-1,1:],id[-2::-1,-1],id[0,-2:0:-1]]); j=np.roll(per,-1); side=np.concatenate([np.stack([per,j,j+o],1),np.stack([per,j+o,per+o],1)]); full=M(V,np.concatenate([f,f[:,::-1]+o,side])); 
+    # orientation: front face should look towards -y
+    vis=M(P.reshape(-1,3),f); nn=np.cross(vis['v'][f[:,1]]-vis['v'][f[:,0]],vis['v'][f[:,2]]-vis['v'][f[:,0]]); 
+    if nn[:,1].sum()>0: vis['f']=f[:,::-1]
+    return full,vis
+_full,_vis=cliff(); add('cliff_col','collision_only',_full); add('cliff_face','cliff',_vis,False)
+for i,(x,y,z,a,b,c) in enumerate([(-2.42,3.25,3.22,.46,.42,.34),(-2.95,3.05,2.95,.5,.5,.5),(.12,3.42,3.18,.30,.36,.30),(1.45,3.35,2.75,.55,.45,.42),(-3.65,1.95,1.05,.66,.6,.80),(-2.80,1.72,.58,.52,.46,.52),(.62,2.52,.34,.40,.34,.40),(-3.5,2.6,2.35,.55,.5,.5),(-2.35,2.05,.95,.36,.32,.36),(1.35,2.75,.75,.45,.40,.62)]): add(f'cap{i}','cliff',rock((x,y,z),(a,b,c),600+i,5,.62,11,.09,.18,smooth=.018,cut=(.68,.93)))
+for i,(x,y,z,s_) in enumerate([(-1.30,2.98,3.16,.15),(-.70,2.96,3.13,.11),(-2.02,3.02,3.27,.24),(-.12,2.98,3.24,.19),(-1.02,2.20,1.36,.17),(-1.72,2.40,2.36,.17),(-.62,2.44,2.32,.13),(-1.28,1.72,.36,.27),(-.28,2.02,.32,.30),(-2.2,1.72,.40,.33),(-.85,1.98,.62,.20)]): add(f'ledge{i}','cliff',rock((x,y,z),(s_,s_*.85,s_*.75),640+i,4,.45,9,.10,.12,smooth=.02))
 # --- stream stones
 S=[(-.95,.12,.30),(-.42,-.02,.25),(.35,.02,.27),(-1.35,-.15,.38),(.78,-.28,.33),(-.12,-.42,.20),(-.62,-1.05,.24),(.30,-1.22,.17),(-.95,-1.75,.36),(.15,-2.25,.28),(-.42,-2.95,.22),(-1.42,-3.05,.40),(.42,-3.25,.34),(-.72,-3.75,.24),(-1.75,-4.25,.38),(-.2,-4.35,.36),(-1.15,-4.75,.26),(-1.9,-5.35,.34),(-.62,-5.45,.30),(1.18,-2.62,.42),(.98,-.95,.25),(-1.52,-.98,.40),(-2.5,.55,.42),(-2.85,1.05,.36),(-1.95,-2.35,.46),(.92,-3.9,.5)]
 for i,(x,y,s) in enumerate(S):
-    r=np.random.default_rng(i+50); f=r.uniform(.55,.8); add(f'stone{i}','stone',rock((x,y,bz(x,y)+s*f*.42),(s,s*r.uniform(.7,.95),s*f),200+i,5 if s>.3 else 4,r.uniform(0,.35),7,.09,0,smooth=.05,cut=(.7,.95)))
+    r=np.random.default_rng(i+50); f=r.uniform(.55,.8); add(f'stone{i}','stone',rock((x,y,bz(x,y)+s*f*.42),(s,s*r.uniform(.7,.95),s*f),200+i,5 if s>.3 else 4,r.uniform(.15,.6),10,.075,.05,smooth=.022,cut=(.66,.95)))
 # princess seat: flat rock
 add('seat','stone',rock((SEAT[0]+.12,SEAT[1]+.05,SEAT[2]-.36),(.52,.46,.34),77,5,.75,7,.06,.15,rz=.5,tilt=.04,smooth=.05,cut=(.8,.95)))
+if os.path.exists(out+'/legs.pkl'):
+    import pickle
+    for i,m in enumerate(pickle.load(open(out+'/legs.pkl','rb'))): add(f'leg{i}','collision_only',m)
 # pebbles large enough to matter for the flow
 for i in range(150):
     y=rng.uniform(-5.4,1.9); x=(fcx(min(y,.4))+rng.uniform(-1.05,1.05)*fhw(min(y,.4))) if y<.4 else rng.uniform(-2.4,.8); s=rng.uniform(.05,.13); add(f'peb{i}','pebble',rock((x,y,bz(x,y)+s*.2),(s,s*rng.uniform(.7,1),s*rng.uniform(.45,.7)),400+i,3,.1,4,.07,0,smooth=.1))

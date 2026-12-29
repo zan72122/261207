@@ -94,3 +94,11 @@ def write_tri(path,ms):
     with open(path,'wb') as g:
         g.write(np.int32(len(ms)).tobytes())
         for m in ms: g.write(np.int32(len(m['f'])).tobytes()); g.write(m['v'][m['f']].astype('<f4').tobytes())
+def worley_id(p,seed=0):
+    """nearest-cell random value (0..1, three channels) and border distance f2-f1"""
+    p=np.asarray(p,float); i=np.floor(p).astype(np.int64); f1=np.full(p.shape[:-1],9.);f2=f1.copy(); H=np.zeros(p.shape[:-1],np.int64)
+    for a in (-1,0,1):
+        for b in (-1,0,1):
+            for c in (-1,0,1):
+                h=_h(i[...,0]+a,i[...,1]+b,i[...,2]+c,seed); q=np.stack([(h&1023)/1023,((h>>10)&1023)/1023,((h>>20)&1023)/1023],-1)*.86+.07+i+np.array([a,b,c]); d=np.sqrt(((q-p)**2).sum(-1)); n=d<f1; f2=np.where(n,f1,np.minimum(f2,d)); H=np.where(n,_h(h,h>>7,h>>13,seed+1),H); f1=np.where(n,d,f1)
+    return np.stack([(H&1023)/1023,((H>>10)&1023)/1023,((H>>20)&1023)/1023],-1),f2-f1
