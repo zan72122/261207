@@ -2,7 +2,7 @@ haze 0.150 g=0.55
 material stone type=princ tex=data/ashlar.tex bump=data/ashlar_b.tex bumph=0.006 rough=0.72 f0=0.03
 material dress_stone type=princ tex=data/ashlar2.tex bump=data/ashlar2_b.tex bumph=0.003 rough=0.55 f0=0.035
 material floor type=princ tex=data/mfloor.tex bump=data/mfloor_b.tex bumph=0.00025 rtex=data/mfloor_r.tex rough=0.36 f0=0.045
-material stars type=princ tex=data/stars.tex bump=data/stars_b.tex bumph=0.0008 rough=0.4 f0=0.04
+material stars type=princ tex=data/stars.tex bump=data/stars_b.tex bumph=0.0008 rough=0.52 f0=0.025
 material brass type=cond n=n_brass k=k_brass rough=0.26
 material goldp type=cond n=n_au k=k_au rough=0.24
 material goldr type=cond n=n_au k=k_au rough=0.36
@@ -21,7 +21,7 @@ material p_rose type=nacre lch=0.8,0.03,40 dnm=398 rough=0.18 nrough=0.4 jit=0.0
 material p_green type=nacre lch=0.79,0.02,110 dnm=318 rough=0.18 nrough=0.4 jit=0.055 nlay=140 dvar=0.03 gs=0.005
 material p_gold type=nacre lch=0.72,0.085,82 dnm=345 rough=0.18 nrough=0.4 jit=0.055 nlay=140 dvar=0.03 gs=0.005
 material p_dark type=nacre lch=0.33,0.022,170 dnm=330 rough=0.18 nrough=0.4 jit=0.055 nlay=140 dvar=0.09 gs=0.007
-material concha type=nacre lch=0.5,0.016,80 dnm=378 rough=0.22 nrough=0.4 jit=0.018 nlay=220 dvar=0.18 gs=0.08
+material concha type=nacre lch=0.6,0.014,230 dnm=378 rough=0.24 nrough=0.46 jit=0.018 nlay=220 dvar=0.18 gs=0.08
 material shell type=nacre lch=0.46,0.022,215 dnm=376 rough=0.2 nrough=0.36 jit=0.02 nlay=240 dvar=0.03 gs=0.009
 material egg type=opal lch=0.21,0.026,262 dnm=292 rough=0.055 tilt=0.3 dvar=0.07 gs=0.034 sub=0.45 dep=0.0025 mos=0.13 mub=0.005 rods=0.35 lam=0.0013 lamt=0.035
 material o_black type=opal lch=0.17,0.02,265 dnm=302 rough=0.055 tilt=0.3 dvar=0.05 gs=0.004 sub=0.35 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00018 lamt=0.035
@@ -84,7 +84,7 @@ mesh wk_frame file=data/wk_frame.msh mat=dress_stone
 mesh ws_glass file=data/ws_glass.msh mat=skyl
 mesh ws_bar file=data/ws_bar.msh mat=iron
 mesh ws_frame file=data/ws_frame.msh mat=dress_stone
-material rose type=emit emit=curtain lum=9
+material rose type=emit emit=curtain lum=6
 mesh rose_g file=data/rose_g.msh mat=rose
 mesh rose_b file=data/rose_b.msh mat=iron
 mesh L_top file=data/L_top.msh mat=skyb
@@ -123,15 +123,7 @@ mesh sh_p1 file=data/sh_p1.msh mat=p_white
 mesh sh_p2 file=data/sh_p2.msh mat=p_gold
 mesh sh_p3 file=data/sh_p3.msh mat=p_rose
 mesh sh_p4 file=data/sh_p4.msh mat=p_green
-mesh lid_in0 file=data/lid_in0.msh mat=lining
-mesh lid_in1 file=data/lid_in1.msh mat=lining
-mesh lid_in2 file=data/lid_in2.msh mat=lining
-mesh lid_in3 file=data/lid_in3.msh mat=lining
-mesh lid_in4 file=data/lid_in4.msh mat=lining
-mesh lid_in5 file=data/lid_in5.msh mat=lining
-mesh lid_in6 file=data/lid_in6.msh mat=lining
-mesh lid_in7 file=data/lid_in7.msh mat=lining
-mesh lid_in8 file=data/lid_in8.msh mat=lining
+mesh lid_li file=data/lid_li.msh mat=lining
 mesh cs_wood file=data/cs_wood.msh mat=oak
 mesh cs_lid file=data/cs_lid.msh mat=oak
 mesh cs_brass file=data/cs_brass.msh mat=brass
@@ -232,7 +224,7 @@ material hair type=hair eum=0.3 phe=0.09 bm=0.22 bn=0.3 hvar=0.3
 curves p_hair file=data/p_hair.crv mat=hair
 material goldj type=cond n=n_au k=k_au rough=0.13
 material diaj type=diel n=diamond clear=1
-material sapj type=opal lch=0.18,0.022,265 dnm=300 rough=0.055 tilt=0.3 dvar=0.06 gs=0.0038 sub=0.3 dep=0.0003 mos=0.13 mub=0.006 rods=0.35 lam=0.0002 lamt=0.03
+material sapj type=opal lch=0.18,0.022,265 dnm=286 rough=0.055 tilt=0.3 dvar=0.1 gs=0.0024 sub=0.25 dep=0.0002 mos=0.13 mub=0.006 rods=0.35 lam=0.0002 lamt=0.03
 material pearl type=nacre lch=0.815,0.02,85 dnm=385 rough=0.18 nrough=0.4 jit=0.055 nlay=140 dvar=0.03 gs=0.005
 material thread type=cond n=n_au k=k_au rough=0.34
 material sash type=princ lch=0.8,0.036,82 rough=0.46 ry=0.28 f0=0.06 spec=0.96,0.02,85 sheen=0.15 sheenlch=0.9,0.03,85
@@ -258,16 +250,16 @@ mesh jn_sapj file=data/jn_sapj.msh mat=sapj
 mesh hand_op file=data/hand_op.msh mat=o_hand
 sundir sun d=0.64279,-0.76604,0.00000
 aperture sunE c=-1.81413,3.01730,-1.18000 u=-0.05745,-0.04821,0.00000 v=0,0,0.09 E=170 spd=sun frac=4 glint=0.02 haze=0.4
-aperture sunH c=-1.24241,2.88649,-0.24070 u=-0.02605,-0.02185,0.00000 v=0,0,0.038 E=20 spd=sun frac=2 glint=0.02 haze=2.6
+aperture sunH c=-1.23384,2.87744,-0.24647 u=-0.01992,-0.01671,0.00000 v=0,0,0.024 E=13 spd=sun frac=2 glint=0.02 haze=5.0
 aperture sunC c=-2.55300,2.11530,-0.48524 u=-0.05745,-0.04821,0.00000 v=0,0,0.1 E=60 spd=sun frac=3 glint=0.02 haze=0.5
 camera main p=0.10,1.42,3.45 at=0.085,1.145,-0.4 fov=37.4 w=2400 h=1500 lens=0.004 fp=0.3,1.3,-0.5
 camera egg p=-0.24000,1.40200,-0.32000 at=-0.40000,1.29200,-1.18000 fov=22 w=1300 h=1400 lens=0.0025 fp=-0.40000,1.30200,-1.09000
 camera pearls p=-0.95539,0.70000,0.07891 at=-1.12039,0.38500,-0.44109 fov=27 w=1500 h=1000 lens=0.0022 fp=-1.11539,0.41000,-0.41109
 camera tray p=1.33500,1.03500,0.10500 at=1.42300,0.82200,-0.15000 fov=30 w=1500 h=1050 lens=0.0014 fp=1.42500,0.83000,-0.13000
 camera shell p=1.47000,0.98000,-0.02500 at=1.52500,0.86000,-0.38000 fov=30 w=1400 h=1000 lens=0.0018 fp=1.52500,0.84200,-0.36500
-camera hand p=0.07172,1.43119,0.17930 at=0.20172,1.18619,-0.24070 fov=26 w=1300 h=1100 lens=0.0022 fp=0.17172,1.20119,-0.23070
-camera h2 p=-0.16828,1.29119,-0.02070 at=0.20172,1.18619,-0.24070 fov=26 w=1100 h=1100 lens=0.0022 fp=0.17172,1.20119,-0.23070
-camera h3 p=0.17172,1.64119,-0.19070 at=0.17172,1.19119,-0.24070 fov=26 w=1100 h=1100 lens=0.0022 fp=0.17172,1.20119,-0.23070
+camera hand p=0.08029,1.42414,0.17353 at=0.21029,1.17914,-0.24647 fov=26 w=1300 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647
+camera h2 p=-0.15971,1.28414,-0.02647 at=0.21029,1.17914,-0.24647 fov=26 w=1100 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647
+camera h3 p=0.18029,1.63414,-0.19647 at=0.18029,1.18414,-0.24647 fov=26 w=1100 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647
 camera face p=-0.10001,1.58389,0.81792 at=0.51999,1.48889,-0.43208 fov=19 w=1250 h=1500 lens=0.006 fp=0.49999,1.53389,-0.37208
 camera dress p=-0.10,1.46,1.75 at=0.34,1.14,-0.45 fov=41 w=1200 h=1500 lens=0.004 fp=0.51999,1.33389,-0.38208
 camera chest p=-0.43000,0.95000,1.13000 at=-1.16000,0.30000,-0.47000 fov=33 w=1500 h=1100 lens=0.003 fp=-1.13000,0.35000,-0.32000

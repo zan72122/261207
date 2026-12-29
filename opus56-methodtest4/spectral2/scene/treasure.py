@@ -25,7 +25,8 @@ def chest(s):
     for k in range(ns):
         a0,a1=np.pi*k/ns+.006,np.pi*(k+1)/ns-.006
         def pl(U,V): a=a0+(a1-a0)*U;q=np.where(V<.25,V*4,np.where(V<.5,1,np.where(V<.75,1-(V-.5)*4,0)));r=np.where((V>.125)&(V<.625),rr,rr-.020);return np.stack([(w)*(2*np.clip(q,0,1)-1),r*np.sin(a)*ys,r*np.cos(a)],-1)
-        g=grid(5,1,lambda U,V:np.stack([w*(2*V-1),rr*ys*np.sin(a0+(a1-a0)*U),rr*np.cos(a0+(a1-a0)*U)],-1));g2=grid(5,1,lambda U,V:np.stack([w*(2*V-1),(rr-.020)*ys*np.sin(a0+(a1-a0)*U),(rr-.020)*np.cos(a0+(a1-a0)*U)],-1));g.UV=np.stack([g.UV[:,1]*2*w*.8,g.UV[:,0]*.07+k*.11],1);LW.append(g);g2.UV=None;s.mesh(f'lid_in{k}',P(H(g2)),'lining')
+        g=grid(5,1,lambda U,V:np.stack([w*(2*V-1),rr*ys*np.sin(a0+(a1-a0)*U),rr*np.cos(a0+(a1-a0)*U)],-1));g2=grid(5,1,lambda U,V:np.stack([w*(2*V-1),(rr-.020)*ys*np.sin(a0+(a1-a0)*U),(rr-.020)*np.cos(a0+(a1-a0)*U)],-1));g.UV=np.stack([g.UV[:,1]*2*w*.8,g.UV[:,0]*.07+k*.11],1);LW.append(g);
+    li=grid(180,300,lambda U,V:np.stack([(w-.012)*(2*V-1),((rr-.025)+.0035*(np.abs(np.cos(U*np.pi*6)*np.cos((2*V-1)*np.pi*6))**.5))*ys*np.sin(np.pi*U),((rr-.025)+.0035*(np.abs(np.cos(U*np.pi*6)*np.cos((2*V-1)*np.pi*6))**.5))*np.cos(np.pi*U)],-1));li.UV=None;s.mesh('lid_li',P(H(li)),'lining')
     for sg in (-1,1): m=grid(24,1,lambda U,V:np.stack([0*U+sg*(w-.004),rr*ys*np.sin(np.pi*U)*V,rr*np.cos(np.pi*U)],-1));m.UV=m.P[:,[2,1]]*.8;LW.append(m);m=grid(24,1,lambda U,V:np.stack([0*U+sg*(w-.016),(rr-.02)*ys*np.sin(np.pi*U)*V,(rr-.02)*np.cos(np.pi*U)],-1));m.UV=m.P[:,[2,1]]*.8;LW.append(m)
     t=np.linspace(0,np.pi,41);arc=np.stack([0*t,rr*ys*np.sin(t),rr*np.cos(t)],1)
     for x in (-w+.045,-.15,.15,w-.045):
@@ -136,5 +137,5 @@ def big_shell(s,I):
     I['shell']=c+[0,.03,0]
 def build(s):
     materials(s);I={};shell_room(s);windows(s);shelves(s);pedestal(s,I);cushion_tray(s,I);big_shell(s,I);I['ch']=chest(s)
-    candelabra(s,'cbL',[NX-.62,0,ZB+.42],5,1.42,R=.15,cl=.12);candelabra(s,'cbR',[NX+.66,0,ZB+.34],5,1.42,R=.15,cl=.12);candelabra(s,'cbP',PL+[.180,.80,.060],3,.24,R=.085,cl=.085,wax=.0095)
+    candelabra(s,'cbL',[NX-.50,.124,ZB+.02],5,.56,R=.125,cl=.11,dim=.55);candelabra(s,'cbR',[NX+.50,.124,ZB+.02],5,.56,R=.125,cl=.11,dim=.55);candelabra(s,'cbP',PL+[.180,.80,.060],3,.24,R=.085,cl=.085,wax=.0095)
     return I

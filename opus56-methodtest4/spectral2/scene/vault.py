@@ -16,7 +16,7 @@ def ashlar(name,base,n=2048,rows=8,seed=2,mort=0.010):
     r=np.random.default_rng(seed);y,x=np.mgrid[0:n,0:n]/n;L=np.zeros((n,n));C=np.zeros((n,n));H=np.zeros((n,n));E=np.zeros((n,n));k=n//rows;wx=(noise(n,n,1.2,seed+1)-.5)*0.004;wy=(noise(n,n,1.2,seed+2)-.5)*0.004
     for j in range(rows):
         m=r.integers(3,5);c=np.sort((np.arange(m)+r.uniform(-.18,.18,m)+(j%2)*.5)/m%1);sl=slice(j*k,(j+1)*k);X=(x[sl]+wx[sl])%1;Y=(y[sl]+wy[sl]-j/rows)*rows;i=np.searchsorted(c,X)%m;d=np.min(np.abs((X[...,None]-c+.5)%1-.5),-1)*rows;d=np.minimum(d,np.minimum(Y,1-Y));t=r.normal(size=(m,3));L[sl]=t[i,0];C[sl]=t[i,1];H[sl]=t[i,2];E[sl]=d
-    f=noise(n,n,.55,seed+3);g=noise(n,n,1.7,seed+4);e=E+0.030*(f-.5);gap=1-ss(mort*rows*.35,mort*rows*.9,e);img=oklch(np.clip(base[0]*(1+0.055*L)*(0.80+0.24*f+0.17*g)*(1-0.30*gap),.05,.95),base[1]*(1+0.18*C),base[2]+5*H);write_img(img,name)
+    f=noise(n,n,.55,seed+3);g=noise(n,n,1.7,seed+4);e=E+0.030*(f-.5);gap=1-ss(mort*rows*.35,mort*rows*.9,e);img=oklch(np.clip(base[0]*(1+0.055*L)*(0.80+0.24*f+0.17*g)*(1-0.20*gap),.05,.95),base[1]*(1+0.18*C),base[2]+5*H);write_img(img,name)
     write_img(np.clip(0.5+0.40*ss(0,.10,e)-0.35*gap+0.10*(f-.5)+0.14*(g-.5)-0.22*ss(.70,.80,noise(n,n,.8,seed+6)),0,1),name+'_b');return f'data/{name}.tex',f'data/{name}_b.tex'
 def vein(n,seed,s=1.0):
     a=noise(n,n,1.5,seed)-.5;b=noise(n,n,1.9,seed+1)-.5;return np.exp(-(np.abs(a+.55*b)/(.012*s))**.8)+.55*np.exp(-(np.abs(b+.35*(noise(n,n,1.1,seed+2)-.5))/(.007*s))**.8)
@@ -87,14 +87,14 @@ def strand(path,r,gap=1.02,rj=.03,seed=0):
 def nacre(s,n,lch,dnm,**k): s.mat(n,**{**dict(type='nacre',lch=lch,dnm=dnm,rough=.18,nrough=.40,jit=.055,nlay=140,dvar=.030,gs=.0050),**k})
 def opal(s,n,lch,dnm,**k): s.mat(n,**{**dict(type='opal',lch=lch,dnm=dnm,rough=.055,tilt=.30,dvar=.05,gs=.0040,sub=.35,dep=.0003,mos=.11,mub=.008,rods=.35,lam=.00018,lamt=.035),**k})
 def materials(s):
-    m=s.mat;t,b=ashlar('ashlar',(.60,.016,82),rows=10,mort=.0045);m('stone',type='princ',tex=t,bump=b,bumph=.0060,rough=.72,f0=.03);t,b=ashlar('ashlar2',(.67,.014,88),rows=4,seed=9,mort=.003);m('dress_stone',type='princ',tex=t,bump=b,bumph=.0030,rough=.55,f0=.035)
-    t,b,r=marble_floor('mfloor');m('floor',type='princ',tex=t,bump=b,bumph=.00025,rtex=r,rough=.36,f0=.045);t,b=star_tile('stars');m('stars',type='princ',tex=t,bump=b,bumph=.0008,rough=.40,f0=.04)
+    m=s.mat;t,b=ashlar('ashlar',(.50,.012,250),rows=10,mort=.0045);m('stone',type='princ',tex=t,bump=b,bumph=.0060,rough=.72,f0=.03);t,b=ashlar('ashlar2',(.70,.012,95),rows=4,seed=9,mort=.003);m('dress_stone',type='princ',tex=t,bump=b,bumph=.0030,rough=.55,f0=.035)
+    t,b,r=marble_floor('mfloor');m('floor',type='princ',tex=t,bump=b,bumph=.00025,rtex=r,rough=.36,f0=.045);t,b=star_tile('stars');m('stars',type='princ',tex=t,bump=b,bumph=.0008,rough=.52,f0=.025)
     m('brass',type='cond',n='n_brass',k='k_brass',rough=.26);m('goldp',type='cond',n='n_au',k='k_au',rough=.24);m('goldr',type='cond',n='n_au',k='k_au',rough=.36);m('silver',type='cond',n='n_ag',k='k_ag',rough=.20);m('iron',type='princ',lch=(.27,.012,265),rough=.42,f0=.22,spec=(.75,.015,260));m('coin',type='cond',n='n_au',k='k_au',rough=.30,bump=coin_bump('coinb'),bumph=.0010)
     t,b=orn.wood('oak',(.330,.060,50),planks=5,seed=4,seam=.75);m('oak',type='princ',tex=t,bump=b,bumph=.0012,rough=.42,f0=.045);t,b=orn.velvet('velvet',(.200,.070,292));m('velvet',type='princ',tex=t,bump=b,bumph=.00006,rough=.9,f0=0,sheen=.32,sheenlch=(.50,.10,295),sheenr=.30);m('lining',type='princ',lch=(.30,.105,18),rough=.9,f0=0,sheen=.4,sheenlch=(.6,.12,18),sheenr=.35)
     m('wax',type='sss',lch=(.93,.035,85),mfp=.0022,rough=.42,f0=.035);m('wick',type='princ',lch=(.16,.01,50),rough=.9,f0=0);m('flame',type='emit',emit='flame',lum=1500,photon=1,vcol=1);m('marble',type='princ',tex='data/mwhite.tex',rough=.26,f0=.045)
     n=1024;v=vein(n,41,1.5);g=noise(n,n,1.7,44);write_img(oklch(np.clip(.80+.05*(g-.5)-.16*np.clip(v,0,1),0,1),.014+.010*np.clip(v,0,1),75+0*v),'mwhite')
     nacre(s,'p_white',(.815,.020,85),385);nacre(s,'p_rose',(.80,.030,40),398);nacre(s,'p_green',(.79,.020,110),318);nacre(s,'p_gold',(.72,.085,82),345);nacre(s,'p_dark',(.33,.022,170),330,dvar=.09,gs=.007)
-    nacre(s,'concha',(.50,.016,80),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.22,nrough=.40);nacre(s,'shell',(.46,.022,215),376,jit=.020,nlay=240,dvar=.030,gs=.009,rough=.20,nrough=.36)
+    nacre(s,'concha',(.60,.014,230),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.24,nrough=.46);nacre(s,'shell',(.46,.022,215),376,jit=.020,nlay=240,dvar=.030,gs=.009,rough=.20,nrough=.36)
     opal(s,'egg',(.21,.026,262),292,gs=.034,sub=.45,dep=.0025,lam=.0013,tilt=.30,dvar=.07,mub=.005,mos=.13)
     opal(s,'o_black',(.17,.020,265),302);opal(s,'o_white',(.56,.020,85),296,gs=.0085,sub=.55,mub=.003,tilt=.26,mos=.15,dvar=.075,lam=.0006);opal(s,'o_sea',(.20,.030,240),238,gs=.0050);opal(s,'o_harl',(.18,.018,270),312,gs=.0058,sub=.08,lam=.00028);opal(s,'o_pin',(.60,.024,95),282,gs=.0014,sub=.2,dep=.0004);opal(s,'o_hand',(.15,.018,262),304,gs=.0078,sub=.40,lam=.00032,dep=.0006,tilt=.32,dvar=.06)
 # ---------- 部屋 ----------
@@ -152,7 +152,7 @@ def windows(s):
     win('wk',(-W2,ZF),(-W2,ZB),1.95,1.05,.95,1.85,'key');win('ws',(W2,ZB),(W2,ZF),3.65,1.10,.80,2.0,'skyl');rose_window(s);s.mesh('L_top',quad([.55,4.28,-.95],[.45,0,-.9],.50,.34),'skyb',flat=True)
 def rose_window(s):
     """手前の壁(カメラの後ろ)の丸い薔薇窓。弱いが広いので、正面を向いた石の斑を光らせる"""
-    c=np.array([-.35,2.75,ZF-.02]);R=.80;s.mat('rose',type='emit',emit='curtain',lum=9);t=np.linspace(0,2*np.pi,49);s.mesh('rose_g',Mesh(np.vstack([[c],np.stack([c[0]+R*np.cos(t),c[1]+R*np.sin(t),0*t+c[2]],1)]),[[0,k+2,k+1] for k in range(48)]),'rose',flat=True)
+    c=np.array([-.35,2.75,ZF-.02]);R=.80;s.mat('rose',type='emit',emit='curtain',lum=6);t=np.linspace(0,2*np.pi,49);s.mesh('rose_g',Mesh(np.vstack([[c],np.stack([c[0]+R*np.cos(t),c[1]+R*np.sin(t),0*t+c[2]],1)]),[[0,k+2,k+1] for k in range(48)]),'rose',flat=True)
     s.mesh('rose_b',flatjoin([tube([c+[.14*np.cos(a),.14*np.sin(a),-.03],c+[R*np.cos(a),R*np.sin(a),-.03]],.018,8) for a in np.linspace(0,2*np.pi,12,endpoint=False)]+[tube(np.stack([c[0]+r*np.cos(t),c[1]+r*np.sin(t),0*t+c[2]-.03],1),.022,8,cap=False) for r in (.14,.50,R)]),'iron')
 def candelabra(s,n,c,arms,h,R=.105,cl=.10,dim=1.0,wax=.011):
     """腕の付いた燭台(第1題材では room.build の中に埋まっていて呼べず、書き直した)"""

@@ -1,6 +1,6 @@
 """姫: 第1題材の姫(体・顔・髪・衣装・装身具)をそのまま呼び、数値と差し替え関数だけを渡す"""
 from common import *
-import types,make_princess,pose,hair,jewel,gems,dress
+import types,make_princess,pose,hair,jewel,gems,dress,princess
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d as g1
 ss=hair.ss
@@ -11,7 +11,8 @@ _f,_b=pose.fingers,pose.build
 CURL=[(-6,-4,-2),(-3,0,0),(1,4,2),(5,8,4)];THUMB=(0,4,6)
 def _fing(b,sd,curl,spread=0,thumb=(8,10,8),abd=0): return _f(b,sd,CURL,spread=-3,thumb=THUMB,abd=pose.ABD) if sd=='R' else _f(b,sd,curl,spread=spread,thumb=thumb,abd=abd)
 pose.fingers=_fing
-pose.build=lambda b,targets=None:_b(b,targets=(('R',tuple(pose.WR.T@np.array(pose.HAND['palm']))),('L',(-0.80,-0.42,-0.40))))
+_B={}
+pose.build=lambda b,targets=None:_B.update(b=b) or _b(b,targets=(('R',tuple(pose.WR.T@np.array(pose.HAND['palm']))),('L',(-0.80,-0.42,-0.40))))
 # ---------- 肩の前の髪: 太さ・波・長さの違う房に分け、房と房のあいだに隙間を作る ----------
 LK=dict(len=0.46,n=13,s=[0,.07,.14,.21,.28,.35,.46],x=[0,0,.006,.014,.014,.010,.004],z=[0,.010,.026,.045,.056,.060,.060],A=[1,.92,.86,.88,.92,.92,.86],B=[1,1.05,1.15,1.2,1.2,1.15,1.0],tw=[0,8,20,34,46,54,58],g=[0,.12,.38,.58,.68,.75,.93],w=[0,.003,.008,.013,.016,.017,.016])
 def front_lock(S,fwd,earY,tree,CP,CN,rng):
@@ -30,6 +31,27 @@ def front_lock(S,fwd,earY,tree,CP,CN,rng):
     for k in range(K): dist,i=tree.query(N[k],k=4,workers=4);q=CP[i].mean(1);nq=nrm(CN[i].sum(1));sd=((N[k]-q)*nq).sum(1);D[k]=nq*np.where(dist[:,0]<.06,np.maximum(.003+np.maximum(BB[k]+1.1*B[k],0)*.75*ss(.02,.14,s_[k])-sd,0),0)[:,None]
     N=N+g1(D,7.0,axis=0,mode='nearest');t=np.clip(s_/.110,0,1);t=(t*t*(3-2*t))*(np.arange(K)[:,None]>=k0[None]);S=S.copy();S[:,idx]=Q*(1-t[...,None])+N*t[...,None];return S,(idx,a,b,t,s_)
 hair.front_lock=front_lock
+# ---------- 肌: 血色・色素のむら、うすいそばかす、頬の赤み、掌のしわ(細分後の頂点に塗る) ----------
+_lips=princess.lips
+def _noise(R,s0,seed,k=14): q=np.random.default_rng(seed);return sum(np.sin(R@(nrm(q.normal(size=3))*2*np.pi/(s0*q.uniform(.7,1.4)))+q.uniform(0,6.28)) for _ in range(k))/np.sqrt(k/2)
+def lips(A,Rr):
+    A=np.array(A,float);X=Rr[:,0]*1e3;Y=Rr[:,1]*1e3-1500;Z=Rr[:,2]*1e3;ax=np.abs(X);face=ss(-60,-30,Y)*ss(40,70,Z);up=ss(-420,-330,Y)
+    A[:,1]*=1+face*(.13*_noise(Rr,.0042,1)+.11*_noise(Rr,.011,2))+(1-face)*(.10*_noise(Rr,.007,3)+.09*_noise(Rr,.022,4));A[:,0]*=1+.13*_noise(Rr,.006,5)+.08*_noise(Rr,.019,6)
+    A[:,1]+=face*(.0085*np.exp(-((ax-37)/13)**2-((Y-34)/12)**2)+.006*np.exp(-(X/9)**2-((Y-31)/7)**2)*(Z>120)+.0035*np.exp(-(X/12)**2-((Y+27)/8)**2))
+    q=np.random.default_rng(21);c=[];
+    while len(c)<230:
+        p=q.normal(size=2)*[24,9]+[0,43]
+        if abs(p[0])<58: c.append(p)
+    c=np.array(c);k=np.where((face>.5)&(Z>75)&(Y>8)&(Y<75))[0];d,i=cKDTree(c).query(np.column_stack([X[k],Y[k]]));rr=q.uniform(.45,.95,len(c));A[k,0]+=(q.uniform(.004,.014,len(c)))[i]*np.exp(-(d/rr[i])**2)
+    A[:,2]*=1-face*(.12*np.exp(-(X/16)**2)*ss(20,34,Y)+.05*np.exp(-((ax-37)/13)**2-((Y-44)/9)**2))+.05*_noise(Rr,.009,7)
+    b=_B['b'];J=lambda n,e='head':b.V[b.joints[b.bones[n+'.R'][e]]].mean(0);k2,k5,w=J('finger2-1'),J('finger5-1'),J('wrist');u=nrm((k2+k5)/2-w);v=nrm((k2-k5)-u*((k2-k5)@u));n=np.cross(u,v);n=n*np.sign(-n[1]);L=np.linalg.norm((k2+k5)/2-w);Wd=(k2-k5)@v;D=Rr-w;h=D@n;m=np.where((np.linalg.norm(Rr-J('finger3-1'),axis=1)<.13)&(Rr[:,0]*k2[0]>0))[0]
+    P2=np.column_stack([D[m]@u/L,((Rr[m]-k5)@v)/Wd]);pal=h[m]>-.004;cr=np.zeros(len(m))
+    for pts,wd,st in (([(.74,-.22),(.80,.05),(.88,.35),(1.00,.66)],.75,1),([(.80,1.10),(.77,.80),(.68,.45),(.55,.10)],.70,.9),([(.80,1.12),(.70,.84),(.53,.62),(.33,.50),(.10,.46)],.85,1.),([(.42,.05),(.52,.22),(.60,.30)],.5,.45),([(-.01,-.2),(.0,.4),(-.01,1.0)],.7,.7)):
+        s_=spline([(a,b_,0) for a,b_ in pts],200)[:,:2]*[L*1e3,Wd*1e3];d=cKDTree(s_).query(P2*[L*1e3,Wd*1e3])[0];cr=np.maximum(cr,st*np.exp(-(d/wd)**2)*pal)
+    for f in range(2,6):
+        for j in (1,2,3): p0=J(f'finger{f}-{j}');dr=nrm(J(f'finger{f}-{j}','tail')-p0);q_=Rr[m]-p0-(dr*(.010 if j==1 else 0));t=q_@dr;rad=np.linalg.norm(q_-t[:,None]*dr,axis=1);cr=np.maximum(cr,.8*np.exp(-(t*1e3/.65)**2)*(rad<.0125)*((q_@n)>.001))
+    A[m,1]+=.040*cr;A[m,0]+=.010*cr;pb=pal*ss(.0,.012,h[m]+.006);A[m,1]+=.006*pb*(1+.35*_noise(Rr[m],.006,9));O=_lips(A,Rr);lp=(O[:,2]<.9*A[:,2])&(Y>-20)&(Y<20);O[lp,2]*=.80;return O
+princess.lips=lips
 # ---------- 装身具: カット石 → オパールのカボションと真珠 ----------
 def drop_pearl(*a): return lathe(spline([(.0005,1.9),(.10,1.75),(.30,1.35),(.72,.72),(1.0,.0),(.88,-.52),(.50,-.88),(.0005,-1.0)],60),48)
 jewel.gems=types.SimpleNamespace(brilliant=lambda **k:cabochon(1.0*k['sx'],1.0,.52) if k.get('sx')==.80 else gems.brilliant(**k),rose_drop=drop_pearl)
@@ -41,6 +63,14 @@ class LadyW:
     """メッシュの書き出しに割り込む: 首飾りは作り直すので捨て、丸い石は面取りを消してなめらかな法線に戻す"""
     def __init__(s,w): s.w=w
     def __getattr__(s,k): return getattr(s.w,k)
+    def curves(s,n,st,mat,radius,taper=.35):
+        if n=='p_lash':      # まつ毛: 3〜5本ずつ先が寄る束、長さのばらつき
+            q=np.random.default_rng(6);o=[];i=0
+            while i<len(st):
+                g=[np.asarray(a,float) for a in st[i:i+int(q.integers(3,6))]];i+=len(g);tip=np.mean([a[-1] for a in g],0)
+                for a in g: t=np.linspace(0,1,len(a))[:,None];a=a[0]+(a-a[0])*q.uniform(.70,1.08);o.append(a+(tip-a[-1])*t**2*q.uniform(.35,.70) if np.linalg.norm(tip-a[-1])<.004 else a)
+            st=o;radius=.000058
+        s.w.curves(n,st,mat,radius,taper)
     def mesh(s,n,m,mat,flat=False):
         if n.startswith(SKIP): return
         if mat=='sapj': u,i=np.unique(np.round(m.P,6),axis=0,return_inverse=True);F=i.ravel()[m.F];F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])];m=Mesh(u,F).smooth();flat=False;mat='pearl' if n=='j_ear_sapj' else mat
@@ -55,9 +85,12 @@ def necklace(s,info,put):
     for k in range(18): b=2*np.pi*k/18;K.gold.append(sphere(q[0]+n0*.003+M[:,0]*np.cos(b)*.0106+M[:,2]*np.sin(b)*.0128,.00135,12,8))
     K.gold.append(tube(np.array([q[0]+[0,.0165,.0045],q[0]+[0,.0125,.0040]]),.0011,8));K.flush(s,put,'jn');info['pendant']=info['w'](q[0])
 def palm_opal(s,info):
-    """掌のオパール: 皮膚の面まで下ろし、いちばん沈む点で 0.4 mm だけ触れさせる"""
-    S=info['w'](info['skinP']);c=info['palm'];n=nrm(np.array(pose.HAND['palm']));u=nrm(np.array(pose.HAND['up']));u=nrm(u-n*(u@n));v=np.cross(n,u);r=.0235;g=cabochon(1.0,.76,.50,base=.20);M=np.stack([nrm(u*.92+v*.38),n,np.cross(nrm(u*.92+v*.38),n)],1);c0=c-u*.026+v*.002;V=g.P*r@M.T;T=S[np.linalg.norm(S-c0,axis=1)<.07];q=np.column_stack([(T-c0)@u,(T-c0)@v]);h=(T-c0)@n;lo=V[g.P[:,1]<.02];lh=lo@n;lq=np.column_stack([lo@u,lo@v]);d,i=cKDTree(q[h>-.05]).query(lq);H=h[h>-.05][i];lift=max(np.max(H-lh)-.0030,np.quantile(H-lh,.97));t=c0+n*lift;print('掌の石: 持ち上げ(mm)',round(lift*1e3,1))
+    """掌のオパール: 掌の皮膚に平面を当てはめ、その向きに寝かせて、柔らかい皮膚へ最大 1.5 mm だけ沈める"""
+    S=info['w'](info['skinP']);N=Mesh(info['skinP'],info['skinF']).smooth().N@pose.WR.T;c=info['palm'];n=nrm(np.array(pose.HAND['palm']));u=nrm(np.array(pose.HAND['up']));u=nrm(u-n*(u@n));c0=c-u*.030
+    for _ in range(4):
+        v=np.cross(n,u);k=(np.linalg.norm(S-c0,axis=1)<.045)&(N@n>.35);T=S[k]-c0;a,b,h=T@u,T@v,T@n;m=(np.abs(a)<.026)&(np.abs(b)<.020);m&=h<np.median(h[m])+.010;q=np.linalg.lstsq(np.column_stack([a[m],b[m],np.ones(m.sum())]),h[m],rcond=None)[0];n=nrm(n-u*q[0]-v*q[1]);u=nrm(u-n*(u@n));c0=c0+n*(((T[m]@n).mean())-0)
+    v=np.cross(n,u);r=.0235;M=np.stack([nrm(u*.92+v*.38),n,np.cross(nrm(u*.92+v*.38),n)],1);g=cabochon(1.0,.76,.50,base=.20);V=g.P*r@M.T;k=(np.linalg.norm(S-c0,axis=1)<.06)&(N@n>.1);T=S[k]-c0;tr_=cKDTree(np.column_stack([T@u,T@v]));lo=V[g.P[:,1]<.02];d,i=tr_.query(np.column_stack([lo@u,lo@v]),k=3);H=(T@n)[i].mean(1);H=H[d[:,0]<.003];lh=(lo@n)[d[:,0]<.003];lift=np.max(H-lh)-.0015;t=c0+n*lift;gap=lh+lift-H;print('掌の向き',np.round(n,2),'石と皮膚のすきま(mm) 最小 %.1f 中央 %.1f'%(gap.min()*1e3,np.median(gap)*1e3))
     ax=nrm(np.array([-.30,.80,.52]));s.mesh('hand_op',axisC(g.xf(scale=[r]*3).xf(M=M,t=t),ax),'o_hand');return t
 def build(s,I,q,nh):
     import ornament;ornament.velvet('velvet_t',(.33,.070,206))
-    w=LadyW(s);P=make_princess.build(w,(pose.WR,pose.WT),skirt=q,hair=nh);put=lambda m:m.xf(M=pose.WR,t=pose.WT);necklace(w,P,put);I['hand']=palm_opal(s,P);return P
+    w=LadyW(s);P=make_princess.build(w,(pose.WR,pose.WT),skirt='lo',hair=nh);put=lambda m:m.xf(M=pose.WR,t=pose.WT);necklace(w,P,put);I['hand']=palm_opal(s,P);return P
