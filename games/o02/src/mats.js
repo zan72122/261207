@@ -1,4 +1,4 @@
-import { MeshStandardMaterial, MeshBasicMaterial, Color, DoubleSide, FrontSide, CanvasTexture, SRGBColorSpace, Vector3, Vector4, PMREMGenerator, Scene, Mesh, SphereGeometry, ShaderMaterial, BackSide, PlaneGeometry } from 'three';
+import { CustomBlending, OneFactor, ZeroFactor, MeshStandardMaterial, MeshBasicMaterial, Color, DoubleSide, FrontSide, CanvasTexture, SRGBColorSpace, Vector3, Vector4, PMREMGenerator, Scene, Mesh, SphereGeometry, ShaderMaterial, BackSide, PlaneGeometry } from 'three';
 
 export const U = { t: { value: 0 }, rim: { value: new Color(0xbfe0ff) }, wind: { value: 1 }, push: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 0)) } };
 
@@ -36,12 +36,12 @@ export const soft = (o = {}) => inject(new MeshStandardMaterial({ vertexColors: 
 
 export function fur({ len = 0.1, dens = 40, shell = false, thick = 0.6, id = 0 }) {
   const uni = { uLen: { value: len }, uDens: { value: dens }, uSway: { value: new Vector3() } };
-  const m = inject(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), 'fur' + shell + thick, {
+  const m = inject(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, ...(shell ? { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor } : {}) }), 'fur' + shell + thick, {
     vh: /*glsl*/`attribute float aFur;varying vec3 vB;varying float vF;uniform float uLen;uniform vec3 uSway;` + (shell ? 'attribute float aLayer;varying float vL;' : ''),
     vb: /*glsl*/`vB=position;vF=aFur;` + (shell ? /*glsl*/`vL=aLayer;{float k=uLen*aFur*aLayer;transformed+=normal*k+(vec3(0.,-.5,0.)+uSway)*k*aLayer;}` : ''),
-    fh: 'varying vec3 vB;varying float vF;uniform float uDens;' + (shell ? 'varying float vL;' : ''),
-    f0: shell ? /*glsl*/`{vec3 g=vB*uDens,c=floor(g),h=h33(c);float r=length(g-c-.5-(h-.5)*.75);if(vF<.04||r>${thick.toFixed(2)}*(1.-vL*(.62+.36*h.x)))discard;}` : '',
-    fc: shell ? 'diffuseColor.rgb*=mix(.74,1.1,vL);' : 'diffuseColor.rgb*=mix(1.,.72,vF);',
+    fh: 'varying vec3 vB;varying float vF;uniform float uDens;' + (shell ? 'varying float vL;float furA=1.;' : ''),
+    f0: shell ? /*glsl*/`{vec3 g=vB*uDens,c=floor(g),h=h33(c);float r=length(g-c-.5-(h-.5)*.75);if(vF<.04)discard;furA=clamp((${thick.toFixed(2)}*(1.-vL*(.62+.36*h.x))-r)/max(.12,length(fwidth(g))*.55)+.5,0.,1.);if(furA<.12)discard;}` : '',
+    fc: shell ? 'diffuseColor.a=furA;diffuseColor.rgb*=mix(.74,1.1,vL);' : 'diffuseColor.rgb*=mix(1.,.72,vF);',
     fo: /*glsl*/`{float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=(uRim*.6+.4)*diffuseColor.rgb*pow(fr,2.5)*${shell ? '(.2+.5*vL)' : '.2'};}`, uni });
   m.userData = uni; return m;
 }
@@ -161,3 +161,6 @@ export function makeEnv(renderer) {
   const g = new PMREMGenerator(renderer), t = g.fromScene(s, 0.025).texture; g.dispose(); return t;
 }
 export { FrontSide, DoubleSide };
+
+// 巣の「あと何個」：すきとおった たまごの形
+export const ghostMat = () => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 n,v;varying float y;void main(){vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalMatrix*mat3(instanceMatrix)*normal;v=-p.xyz;y=position.y;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v;varying float y;uniform float k;void main(){float f=1.-clamp(dot(normalize(n),normalize(v)),0.,1.);float a=mix(.2,.34,k)+mix(.6,.75,k)*smoothstep(.35,.95,f);gl_FragColor=vec4(mix(vec3(1.,.97,.88),vec3(1.,.93,.6),k*.6),a);}' });

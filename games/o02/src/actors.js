@@ -34,7 +34,7 @@ export class Hen {
     this.lg = new Group(); const B = new Builder(); for (const s of [-1, 1]) { B.add(new CylinderGeometry(0.05, 0.045, 0.42, 8), trs([s * 0.25, 0.22, 0.05]), 0xf59a2b); for (let i = 0; i < 3; i++) B.add(new SphereGeometry(1, 10, 6), trs([s * 0.25 + (i - 1) * 0.1, 0.045, 0.17 - Math.abs(i - 1) * 0.03], [0, (i - 1) * 0.5, 0], [0.05, 0.045, 0.16]), 0xffa62b); } const lm = new Mesh(B.geo(), soft()); lm.castShadow = true; this.lg.add(lm); this.g.add(this.lg);
     this.x = -5.15; this.z = -0.35; this.y = 0; this.vy = 0; this.yaw = 0.75; this.yt = 0.75; this.hy = 0; this.hp = 0; this.sq = new Spring(0, 190, 11); this.tilt = new Spring(0, 90, 9); this.flap = 0; this.flapT = 0; this.wing = new Spring(0.05, 110, 11); this.cheek = 0; this.open = new Spring(0, 260, 20); this.eye = EYE.open; this.mouthT = 0; this.act = null; this.at = 0; this.look = V3(0, 1, 0); this.worry = 0; this.blink = 2; this.t = 0; this.warm = 0; this.home = [this.x, this.z]; this.walk = null; this.eyeT = 0;
   }
-  do(n, o = {}) { this.act = n; this.at = 0; this.o = o; }
+  do(n, o = {}) { this.sq.t = 0; this.tilt.t = 0; this.open.t = 0; this.wing.t = 0.05; this.act = n; this.at = 0; this.o = o; }
   setEye(e, t) { this.eye = e; this.eyeT = t; }
   jump(v) { if (this.y <= 0.02) { this.vy = v; this.y = 0.03; this.sq.kick(4); } }
   go(x, z, f, sp = 2.6) { this.walk = { x, z, f, sp }; }
