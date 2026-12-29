@@ -16,4 +16,5 @@ SUN_DIR=np.array([-np.cos(_e)*np.sin(_z),np.sin(_e),np.cos(_e)*np.cos(_z)])   # 
 
 # 姫：縁石に横座り
 SEAT=np.array([.90,RIM_Y+.105,-1.41]); YAW=-46.   # 骨盤の位置と体の向き（+Z から）
-GAZE=np.array([.05,.0,.05])       # 視線の先：光の輪の向こう
+GAZE=np.array([.05,.0,.05])       # 顔の向く先
+EYES=np.array([.20,.0,.10])       # 視線の先：指先から広がる輪と光の網

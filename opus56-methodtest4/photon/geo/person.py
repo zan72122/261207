@@ -22,10 +22,11 @@ def posed(verbose=True):
     for s,kn,an in (('R',SEAT+[-.36,-.03,.02],SEAT+[-.04,-.055,-.20]),('L',SEAT+[-.30,.035,.12],SEAT+[.06,-.005,-.12])):
         H=r.pos(f'upperleg01.{s}'); kn=np.array(kn); an=np.array(an); lu=np.linalg.norm(r.J[f'lowerleg01.{s}'][0]-r.J[f'upperleg01.{s}'][0]); kn=H+nrm(kn-H)*lu; q=r.limb([f'upperleg01.{s}',f'upperleg02.{s}'],[f'lowerleg01.{s}',f'lowerleg02.{s}'],f'foot.{s}',an,kn-(H+an)/2); r.set(f'foot.{s}',X(48))
     def arm(sd,wr,pole,**h): a=r.limb([f'upperarm01.{sd}',f'upperarm02.{sd}'],[f'lowerarm01.{sd}',f'lowerarm02.{sd}'],f'wrist.{sd}',wr,pole); t=r.hand(sd,**h); return a,t
-    tip=np.array([FINGER[0],-.0028,FINGER[1]]); wr=tip+np.array([.06,.150,-.06])
+    tip=np.array([FINGER[0],-.0013,FINGER[1]]); wr=tip+np.array([.06,.150,-.06])
     for _ in range(8): # 左の人差し指の先が水に触れるまで手首を動かす
         a=arm('L',wr,(.95,.10,-.35),point=(-.42,-.84,.34),back=(.10,.42,.90),curl=[(10,10,10),(2,5,4),(9,12,9),(16,18,12),(20,22,14)],spread=[9,-3,0,2,5]); t=r.pos('finger2-3.L',1); wr=wr+(tip-t)*(1 if a[0][0]<1 else .5)
-    b=arm('R',SEAT+[-.33,.145,.10],(-.35,-.25,-.75),point=(-.25,-.42,.87),back=(-.30,.90,.35),curl=[(4,8,8),(12,16,12),(15,19,12),(17,22,14),(19,24,16)],spread=[12,-3,0,3,6])
+    # 右手は縁石（布ごし）について体を支える。布の高さに手の関節を沿わせる最適化（tools/lapfit.py）で値を求めた。手首の反りは約 68 度
+    b=arm('R',np.array([.6653,.155,-1.2066]),(-.55,.0,-.75),point=(-.9243,-.27,.2709),back=(.15,1,.05),curl=[(-18,14,8),(-6,3,8),(-19,3,8),(-17,3,8),(-6,4,8)],spread=[14,-5,-1,3,7])
     if verbose: print('左腕の伸び %.2f 指先'%a[0][0],np.round(r.pos('finger2-3.L',1),3),'右腕 %.2f'%b[0][0],'右手',np.round(r.pos('finger3-1.R'),3),'目',np.round(Hw,3))
     return V,r
 def hairline(p):
@@ -103,10 +104,16 @@ def eyes(ec,R,H4,lids):
     Rc=R*.62; z0=R*1.004*np.cos(tl*1.02)-np.sqrt(Rc**2-(R*1.004*np.sin(tl*1.02))**2)
     def cor(A,S):
         th=np.pi*.62*S; o=R*1.004; p1=np.stack([np.sin(th)*np.cos(A),np.sin(th)*np.sin(A),np.cos(th)],-1); rho=np.sin(th)*o; zc=z0+np.sqrt(np.maximum(Rc**2-rho**2,0)); zs=np.cos(th)*o; k=ss(tl*1.22,tl*.86,th); zz=np.where(th<tl*1.3,zs+(np.maximum(zc,zs)-zs)*k,zs); return np.stack([rho*np.cos(A),rho*np.sin(A),zz],-1),np.ones(A.shape+(3,))
-    H=H4[:3,:3]; g=GAZE
+    H=H4[:3,:3]; g=EYES
     for s in 'lr':
         c=ec[s][0]; cw=H@c+H4[:3,3]; z=nrm(H.T@nrm(g-cw)); z=nrm(z); x=nrm(np.cross([0,1,0],z)); y=np.cross(z,x); M=H@np.stack([x,y,z],1); print('視線',s,np.round(z,3))
-        for n,(nr,fz) in dict(sclera=(120,scl),iris=(110,iri),cornea=(160,cor)).items(): p,i,cc=polar(nr,fz); parts[n].append((p@M.T+cw,i,cc))
+        lw=(lids[s]@H.T+H4[:3,3]-cw)@M; nb=len(lw); az=-np.pi+2*np.pi*(np.arange(nb)+.5)/nb; U=lw[(az>.12)&(az<np.pi-.12)]; D_=lw[(az<-.12)&(az>.12-np.pi)]   # 瞼の縁（視線の座標）
+        for n,(nr,fz) in dict(sclera=(120,scl),iris=(110,iri),cornea=(160,cor)).items():
+            p,i,cc=polar(nr,fz)
+            if n!='cornea': # 上瞼と睫毛が落とす柔らかな影（青紫へ）
+                k=KD(U[:,:2]); d,j=k.query(p[:,:2]); d=np.where(p[:,1]>U[j,1],0,d)*1e3; w=.52*np.exp(-(d/2.3)**1.6)+.20*np.exp(-(KD(D_[:,:2]).query(p[:,:2])[0]*1e3/.9)**2); cc=cc*(1-w[:,None]*np.array([1.,.97,.80]))
+            parts[n].append((p@M.T+cw,i,cc))
+        q=lids[s][0]*.5+lids[s][-1]*.5; sx=1 if s=='l' else -1; a_,b_=np.meshgrid(np.linspace(0,np.pi,24),np.linspace(0,2*np.pi,33),indexing='ij'); B=np.stack([np.sin(a_)*np.cos(b_)*2.0,np.cos(a_)*1.1,np.sin(a_)*np.sin(b_)*1.4],-1)*1e-3+q+np.array([sx*.0002,-.0010,-.0021]); B=B.reshape(-1,3)@H.T+H4[:3,3]; parts['sclera'].append((B,grid_faces(24,33,False),np.broadcast_to(oklch(.60,.062,30),B.shape)))   # 目頭の肉
         p,i,cc=polar(4,pp); parts['iris'].append((p@M.T+cw,i,cc))
     for n,l in parts.items(): P,I=merge([(a,b) for a,b,_ in l]); N=vnormals(P,I); ctr=np.repeat([(H@ec[s][0]+H4[:3,3]) for s in 'lr'],len(P)//2,0) if n!='iris' else None; 
     for n,l in parts.items():

@@ -60,10 +60,10 @@ def tendrils(B=None):
     spec=[(1,58,.150,.0062),(1,67,.215,.0095),(-1,57,.150,.0068),(-1,66,.235,.0100),(-1,71,.120,.0060)]; M=90; roots=[]
     for sd,th,L,am in spec: a=np.degrees(np.arctan2(p[:,0]*sd,p[:,2]+78)); i=np.argmin(np.abs(a-th)*1.5+np.abs(hl-2)); roots.append(i)
     Y=np.zeros((len(spec),M,3)); im=np.ones((len(spec),M)); sg=np.zeros((len(spec),M-1))
-    for q,(sd,th,L,am) in enumerate(spec): n0=HN[roots[q]]; t=np.linspace(0,L,M); w0=h2w(HP[roots[q]]+n0*.003); o=HM[:3,:3]@nrm(n0+np.array([0,.25,.1])); dn=np.array([0,-1.,0]); Y[q]=w0+o*(.016*(1-np.exp(-t/.016)))[:,None]+dn*(np.maximum(t-.010,0))[:,None]; im[q,:4]=0; sg[q]=L/(M-1)
+    for q,(sd,th,L,am) in enumerate(spec): n0=HN[roots[q]]; t=np.linspace(0,L,M); w0=h2w(HP[roots[q]]+n0*.003); o=HM[:3,:3]@nrm(n0+np.array([0,.25,.1])); dn=np.array([0,-1.,0]); Y[q]=w0+o*(.010*(1-np.exp(-t/.012)))[:,None]+dn*(np.maximum(t-.010,0))[:,None]; im[q,:4]=0; sg[q]=L/(M-1)
     hS=head_world(); Y=simulate(Y,im,np.full((len(spec),M),-1.),sg,[S1,S2],1.2,dt=1/1500,th=.003,thb=.0065,mu=.3,damp=.994,closed=False,rim=False,stiff=(1e-10,1,2e-6,1))
     for q,(sd,th,L,am) in enumerate(spec):
-        n=int(30+30*rng.random()); m=72; t=np.linspace(0,1,m); C=np.stack([np.interp(t,np.linspace(0,1,M),Y[q][:,c]) for c in range(3)],1); T=nrm(np.gradient(C,axis=0)); a=nrm(np.cross(T,HM[:3,:3]@[0,0,1.])); b=np.cross(T,a); s=t*L; h=1 if sd>0 else -1; near=np.linalg.norm(HP-HP[roots[q]],axis=1); c=np.where((near<.0050)&(hl>-1.5))[0]; ri=rng.choice(c,n); w0=h2w(HP[ri]); wl=.062+.022*rng.random(); ph=rng.normal(0,.28,n)[:,None]+rng.uniform(0,6); g=am*ss(.02,.12,s)*(.55+.65*t)*rng.normal(1,.10,n)[:,None]; A=ph+2*np.pi*s/wl; X=C[None]+a*(np.cos(A)*g)[...,None]+b*(np.sin(A)*g*h)[...,None]; X=X-(np.cos(ph)*g)[...,None]*0+(w0[:,None]-X[:,:1])*np.exp(-(s/.020)**2)[None,:,None]; X=X+rng.normal(0,.0014,(n,3))[:,None]*(ss(.01,.05,s)*(.6+1.1*t))[None,:,None]+np.stack([gf(rng.normal(0,1,(n,m)),8,axis=1)*3 for _ in range(3)],-1)*(.0016*ss(.01,.08,s))[None,:,None]; ct=rng.uniform(.78,1,n); qf=t[None]*ct[:,None]*(m-1); f=np.minimum(qf.astype(int),m-2); u=(qf-f)[...,None]; ar=np.arange(n)[:,None]; X=X[ar,f]*(1-u)+X[ar,f+1]*u; r_=np.broadcast_to(.000044*(1-.7*t**3),(n,m)); out.append(np.concatenate([X,r_[...,None]],-1))
+        n=int(30+30*rng.random()); m=72; t=np.linspace(0,1,m); C=np.stack([np.interp(t,np.linspace(0,1,M),Y[q][:,c]) for c in range(3)],1); T=nrm(np.gradient(C,axis=0)); a=nrm(np.cross(T,HM[:3,:3]@[0,0,1.])); b=np.cross(T,a); s=t*L; h=1 if sd>0 else -1; near=np.linalg.norm(HP-HP[roots[q]],axis=1); c=np.where((near<.0050)&(hl>-1.5))[0]; ri=rng.choice(c,n); w0=h2w(HP[ri]); wl=.062+.022*rng.random(); ph=rng.normal(0,.28,n)[:,None]+rng.uniform(0,6); g=am*ss(.02,.12,s)*(.55+.65*t)*rng.normal(1,.10,n)[:,None]; A=ph+2*np.pi*s/wl; X=C[None]+a*(np.cos(A)*g)[...,None]+b*(np.sin(A)*g*h)[...,None]; X=X-(np.cos(ph)*g)[...,None]*0+(w0[:,None]-X[:,:1])*np.exp(-(s/.020)**2)[None,:,None]; X=X+rng.normal(0,.0014,(n,3))[:,None]*(ss(.01,.05,s)*(.6+1.1*t))[None,:,None]+np.stack([gf(rng.normal(0,1,(n,m)),8,axis=1)*3 for _ in range(3)],-1)*(.0016*ss(.01,.08,s))[None,:,None]; ct=rng.uniform(.78,1,n); qf=t[None]*ct[:,None]*(m-1); f=np.minimum(qf.astype(int),m-2); u=(qf-f)[...,None]; ar=np.arange(n)[:,None]; X=X[ar,f]*(1-u)+X[ar,f+1]*u; r_=np.broadcast_to(.000044*(1-.7*t**3)*(.25+.75*ss(.002,.028,s)),(n,m)); out.append(np.concatenate([X,r_[...,None]],-1))
     return np.concatenate(out)
 def head_world(): return None
 def brows():
@@ -82,12 +82,12 @@ def lashes():
         for up,n,ln in ((1,210,9.6),(0,90,4.6)):
             for k in range(n):
                 t=(k+rng.uniform(.1,.9))/n; a=(t*.90+.05)*np.pi*(1 if up else -1); f=(a+np.pi)/(2*np.pi)*nb-.5; i=int(np.floor(f))%nb; p=L[i]*(1-f%1)+L[(i+1)%nb]*(f%1); o=(p-c)*[1,1,0]; o=nrm(o); outer=1-t if up else 1-t   # t=0 が外側
-                lo_=ln*1e-3*(.55+.55*np.sin(np.pi*min(1,(1-t)*.62+.36)) if up else .8)*rng.uniform(.82,1.1); fan=np.array([sx*(.75*(1-t)-.42*t),0,0]); d0=nrm(np.array([0,-.30 if up else -.35,1.])+fan*.8+np.array([0,o[1]*.25,0])+rng.normal(0,.05,3)); d1=nrm(np.array([0,.95 if up else -.55,.55])+fan*.9); m=8; s=np.linspace(0,1,m); q=[p+np.array([0,0,.0002])]
+                lo_=ln*1e-3*(.52+.60*np.sin(np.pi*min(1,t*.62+.36)) if up else .8)*rng.uniform(.82,1.1); fan=np.array([sx*(.75*(1-t)-.42*t),0,0]); d0=nrm(np.array([0,-.30 if up else -.35,1.])+fan*.8+np.array([0,o[1]*.25,0])+rng.normal(0,.05,3)); d1=nrm(np.array([0,.95 if up else -.55,.55])+fan*.9); m=8; s=np.linspace(0,1,m); q=[p+np.array([0,0,.0002])]
                 for j in range(1,m): q.append(q[-1]+nrm(d0*(1-s[j])**1.2+d1*s[j]**.9)*lo_/(m-1))
                 out.append(np.c_[np.array(q),(.000078 if up else .000048)*(1-.80*s**1.5)])
     X=np.stack(out); X[...,:3]=h2w(X[...,:3]); return X
 if __name__=='__main__':
     t=time.time(); what=sys.argv[1:] or ['hair','loose','face']
     if 'hair' in what: X,col=build(); write_curves('hair.crv',X,col); print('髪',X.shape,'%.1fs'%(time.time()-t))
-    if 'loose' in what: X=tendrils(); write_curves('loose.crv',X); print('後れ毛',X.shape,'%.1fs'%(time.time()-t))
+    if 'loose' in what: X=tendrils(); q=rng.normal(0,1,(len(X),2)); write_curves('loose.crv',X,np.stack([.80+.10*q[:,0],.76+.09*q[:,0]-.03*q[:,1],.72+.08*q[:,0]-.06*q[:,1]],1).clip(.5,1.2)); print('後れ毛',X.shape,'%.1fs'%(time.time()-t))
     if 'face' in what: write_curves('brows.crv',brows()); write_curves('lashes.crv',lashes()); print('眉・睫毛 %.1fs'%(time.time()-t))

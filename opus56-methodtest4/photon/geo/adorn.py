@@ -65,8 +65,8 @@ def build():
     p,i_=drop(.012,.0062,8,3); q=np.stack([p[:,0],p[:,1]+.006,p[:,2]*.6],1)@np.stack([sd,up,no])+c+no*.0035; C_P.append((q,i_)); sl=np.load(C_+'/sleeves.npy')
     for x in sl: cord(ring(x[:,-1]),.0010,.006); cord(ring(x[:,1]),.0009,.006); S3=Sheet(x,lift=.0004); q=np.arange(0,S3.len,.0085); P_P.append(balls(S3(q,.004+0*q,.0004),.0011,8,6))
     # 宝冠
-    F=Field(head_sdf()); c0=E+np.array([0,.018,-.060]); fw=nrm([0,.62,.40]); ph=np.radians(np.linspace(-76,76,240)); D=np.sin(ph)[:,None]*np.array([1.,0,0])+np.cos(ph)[:,None]*fw; r=np.full(240,.20)
-    for _ in range(60): r-= .8*(F.d(c0+D*r[:,None])-.0185)
+    F=Field(head_sdf()); c0=E+np.array([0,.018,-.060]); fw=nrm([0,.62,.40]); ph=np.radians(np.linspace(-98,98,240)); of_=.0185-.0215*ss(70,96,np.abs(np.degrees(ph))); D=np.sin(ph)[:,None]*np.array([1.,0,0])+np.cos(ph)[:,None]*fw; r=np.full(240,.20)
+    for _ in range(60): r-= .8*(F.d(c0+D*r[:,None])-of_)
     r=gf(r,6); X=c0+D*r[:,None]; N0=gf(F.n(X),4,axis=0); T0=nrm(np.gradient(X,axis=0)); U0=nrm(np.array([0,1.,.02])+.35*N0); U0=nrm(U0-T0*(U0*T0).sum(1)[:,None]); R_=HM[:3,:3]; W=h2w(X); Uw=U0@R_.T; Tw=T0@R_.T; Fw=np.cross(Tw,Uw); Fw*=np.sign((Fw@(R_@[0,.2,1.])).mean()); cord(W,.0013,.007); cord(W+Uw*.0050,.0009,.006); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(W,axis=0),axis=1))]; at=lambda s,A:np.array([np.interp(s,l,A[:,c]) for c in range(3)]); q=np.arange(.004,l[-1]-.004,.0052); P_P.append(balls(np.array([at(s,W)+at(s,Uw)*.0026+at(s,Fw)*.0012 for s in q]),.0014,12,8)); mid=l[-1]/2
     for k in range(-5,6): # 百合形の透かし
         s0=mid+k*.0165; h=.034*np.exp(-(k/3.6)**2)+.006; w=.0076; o,u,tt,f=at(s0,W),nrm(at(s0,Uw)),nrm(at(s0,Tw)),nrm(at(s0,Fw)); o=o+u*.006; v=np.linspace(0,1,36)

@@ -19,6 +19,8 @@ def comp(pre,layers='ABC',denoise=True,cdn=0.0,gdn=.8):
             if os.path.exists(pre+'_msk.pfm'): w=np.maximum(w,gdn*np.clip(load(pre+'_msk.pfm')[...,:1],0,1))
             if w.max()>0: x=(1-w)*x+w*dn(np.maximum(x,0),a,n)
         s=s+x
+    if 'A' in layers and os.path.exists(pre+'_G.pfm'): # 太陽の鋭い照り返し：一粒だけの当たりは捨て、隣とそろう輝きだけを残す
+        g=np.maximum(load(pre+'_G.pfm'),0); e=np.pad(g,((1,1),(1,1),(0,0)),mode='edge'); nb=sum(np.roll(np.roll(e,i,0),j,1) for i in (-1,0,1) for j in (-1,0,1))[1:-1,1:-1]-g; s=s+np.minimum(g,nb/8*3.5)
     return np.maximum(s,0)
 def tone(x,ev=0.,bloom=.035,sat=1.06,con=1.0,vig=.10):
     x=x*2.0**ev; h,w=x.shape[:2]
@@ -30,7 +32,7 @@ def tone(x,ev=0.,bloom=.035,sat=1.06,con=1.0,vig=.10):
     L2=.095+(.985-.095)*np.clip(L2,0,1)**1.04
     c=np.hypot(l[...,1],l[...,2]); hue=np.arctan2(l[...,2],l[...,1]); r=L2/np.maximum(L,1e-4); c2=c*np.clip(r,0,1.6)*sat
     c2*=1-.55*np.clip((L-1.02)/.9,0,1); c2=.33*np.tanh(c2/.33); c2=np.maximum(c2,.007)
-    a,b=c2*np.cos(hue),c2*np.sin(hue); sh=np.clip((.42-L2)/.35,0,1)**1.2; a=a+.010*sh; b=b-.020*sh  # 影は青紫へ
+    a,b=c2*np.cos(hue),c2*np.sin(hue); sh=np.clip((.66-L2)/.50,0,1)**1.1; a=a+.012*sh; b=b-.034*sh  # 影は青紫へ
     a2=np.hypot(a,b); m=np.maximum(.0075/np.maximum(a2,1e-6),1); a,b=a*m,b*m
     for _ in range(6): # 色域の外は明るさと色相を保って彩度を縮める
         rgb=unlab(np.stack([L2,a,b],-1)); bad=(rgb.min(-1)<.0004)|(rgb.max(-1)>.995); 

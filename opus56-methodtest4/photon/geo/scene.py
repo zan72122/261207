@@ -3,7 +3,7 @@ from kit import *; from layout import *; import sys,glass
 def v(a): return ','.join(f'{x:.5f}' for x in a)
 def person_lines():
     has=lambda f:os.path.exists(os.path.join(G,f)); L=[]; a=L.append
-    a("mat skin skin rough=.40 vcol=1 lch=.955,.010,48 ior=1.42 spec=.85 tex=8 ts=1 bump=.45 bumpS=2600 sss=.00155,.00072,.00045 sheen=.86,.03,50 sw=.10 sheenR=.4")
+    a("mat skin skin rough=.36 vcol=1 lch=.915,.018,50 ior=1.42 spec=.85 tex=8 ts=1 bump=.45 bumpS=2600 sss=.00155,.00072,.00045 sheen=.86,.03,50 sw=.10 sheenR=.4")
     a("mat sclera diff vcol=1 lch=.99,.001,80 rough=.18"); a("mat iris diff vcol=1 lch=.99,.001,80 rough=.35"); a("mat cornea glass glint=.035 ior=1.376 disp=.0031 prio=4 att=.95,.01,200 attd=1")
     def m(f,k,c='mesh'):
         if has(f): a(f'{c} {f} {k}')
@@ -22,11 +22,11 @@ def person_lines():
 def build(name='scene',extra=''):
     has=lambda f:os.path.exists(os.path.join(G,f)); L=[]; a=L.append
     a(f"sun dir={v(SUN_DIR)} lch=.955,.055,76 e=11 r=.2665 cs=3")
-    a("sky zen=.64,.120,252 hor=.885,.045,215 gnd=.50,.055,112 glow=.90,.075,74 i=1.50 cl=.85 spot=-26,17,14,3.2")
+    a("sky zen=.64,.120,252 hor=.86,.060,238 gnd=.46,.050,100 glow=.90,.075,74 i=1.15 cl=.85 spot=-26,17,14,2.6")
     a("fog lch=.86,.045,235 i=1.0 d=.0045"); a("radius .0014")
     a(f"mat mosaic diff lch=.9,.02,90 rough=.3 tex=3 ts=.021 sss={FOUNT[0]},{PX},{FOUNT[1]} sheenR={PZ}")
-    a("mat marble diff lch=.835,.030,74 rough=.26 tex=1 ts=1.6 bump=.035 bumpS=260"); a("mat paving diff lch=.80,.040,74 rough=.55 tex=2 ts=.62 bump=.25 bumpS=90")
-    a("mat plaster diff lch=.86,.050,68 rough=.9 spec=.4 tex=4 bump=.10 bumpS=88"); a("mat stone diff lch=.865,.030,76 rough=.55 tex=1 ts=1.1 bump=.07 bumpS=160")
+    a("mat marble diff lch=.745,.034,72 rough=.26 tex=1 ts=1.6 bump=.035 bumpS=260"); a("mat paving diff lch=.73,.045,72 rough=.55 tex=2 ts=.62 bump=.25 bumpS=90")
+    a("mat plaster diff lch=.80,.060,66 rough=.9 spec=.4 tex=4 bump=.10 bumpS=88"); a("mat stone diff lch=.80,.036,74 rough=.55 tex=1 ts=1.1 bump=.07 bumpS=160")
     a("mat lawn diff lch=.55,.10,128 rough=.9 spec=.3 tex=7")
     a("mat water glass ior=1.3334 disp=.0031 prio=1 att=.84,.045,215 attd=2.6"); a("hfield water.hgt"); a("mat pool glass ior=1.3334 disp=.0031 prio=1 att=.84,.045,215 attd=2.6 tex=9"); a("mat glass glass ior=1.523 disp=.0046 prio=6 att=.86,.035,195 attd=.45"); a("mat crystal glass ior=1.560 disp=.0064 prio=6 att=.90,.02,200 attd=.6"); a("mat rosewater glass ior=1.344 disp=.0032 prio=2 att=.70,.17,12 attd=.045")
     a("mat gem2 glass ior=1.62 disp=.0095 prio=6 att=.95,.02,220 attd=.5"); a("mat gold metal lch=.80,.115,84 rough=.22")
@@ -46,7 +46,7 @@ def build(name='scene',extra=''):
     c=Ec-.030*hu-.02*hf; a(f"cam face eye={v(c+hf*1.05-hr*.34+hu*.02)} at={v(c+hu*.022)} fov=19 ap=.006 w=1800 h=2100"); a(f"cam hand eye={v(np.array([FINGER[0]-.42,.40,FINGER[1]+.62]))} at={v(np.array([FINGER[0]+.01,-.03,FINGER[1]+.02]))} fov=26 w=2000 h=1500"); a(f"cam lady eye=-.55,.98,1.55 at=.66,.20,-1.10 fov=35 w=2100 h=1500"); a(f"cam bust eye={v(np.array([.02,.86,.62]))} at={v(Ec+[-.05,-.17,.0])} fov=26 w=1800 h=2200")
     e=lambda n,c,r,w,**k:a(f"emit {n} c={v(c)} r={r} w={w}")
     a(f"emit pool c=0,0,0 a={PX},0,0 b=0,0,{PZ} w=.62"); e('fount1',(FOUNT[0],.05,FOUNT[1]),.30,.03); e('fount2',(FOUNT[0],.45,FOUNT[1]),.44,.10); e('fount3',(FOUNT[0],.95,FOUNT[1]),.30,.05)
-    a(f"emit nearhand c={FINGER[0]-.02},0,{FINGER[1]+.17} a=.42,0,0 b=0,0,.30 w=0"); a(f"emit nearfloor c=.35,0,-.35 a=.95,0,0 b=0,0,.80 w=0"); a(f"emit head c={v(Ec+np.array([0,.05,-.04]))} r=.14 w=.02")
+    a(f"emit nearhand c={FINGER[0]-.02},0,{FINGER[1]+.17} a=.62,0,0 b=0,0,.42 w=0"); a(f"emit nearfloor c=.35,0,-.35 a=.95,0,0 b=0,0,.80 w=0"); a(f"emit head c={v(Ec+np.array([0,.05,-.04]))} r=.14 w=.02")
     b=glass.V_BOWL; e('cut',(b[0],b[1]+.05,b[2]),.105,.09); b=glass.V_GOB; e('gob',(b[0],b[1]+.1,b[2]),.108,.07); b=glass.V_EGG; e('egg',(b[0],b[1]+.03,b[2]),.036,.03); b=glass.V_VASE; e('vase',(b[0],b[1]+.075,b[2]),.095,.05)
     open(f'{G}/{name}.txt','w').write('\n'.join(L)+'\n')
 if __name__=='__main__': build()
