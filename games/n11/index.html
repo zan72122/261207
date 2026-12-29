@@ -5267,7 +5267,7 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
   for (let i = 0; i < 45; i++) { const k = (i * 2) % 45; fr((k + .5) / 45); r.bulb(r.g, _p.x + _b.x * .40 * (_b.z > 0 ? 1 : -1), _p.y + .06, _p.z + Math.abs(_b.z) * .40, i % 3 === 0 ? [1, .66, .4] : i % 3 === 1 ? [1, .86, .45] : [.8, 1, .55], .078, { ord: Math.floor(i / 9) }); }
   for (let i = 0; i < 10; i++) r.bulb(r.g, -6.55 + i * .32, .57, -4.22, [1, .8, .5], .055, { ord: i >> 1 });
   r.starTo = r.g; r.starAt = [-7.0, 2.86, -4.85]; r.starS = .40; r.roost = [r.g, -7.0, 2.45, -4.95, 1.2]; r.hit = [[-5.2, 1, -5.4, 1.5], [-7.4, 1.2, -6.2, 1.3], [-10, 1.8, -7.4, 1.2], [-12.8, 3.4, -9.6, 1.4], [-11, 5.2, -11.4, 1.3], [-6.3, 5.0, -11.4, 1.2], [12.4, 4.8, -10.8, 1.5], [9.0, 4.4, -11.4, 1.2]]; r.s = LEN * .13; r.v = 0;
-  r.update = function (dt) { const u = (this.s / LEN) % 1; cv.getPointAt(((this.s - 3.6) / LEN % 1 + 1) % 1, _p); let v = this.spd * (2.6 + 1.9 * Math.sqrt(Math.max(0, 6.0 - _p.y))); if (_p.y > 1.4 && _p.x < 0 && _p.z > -11.8) v = this.spd * 3.4; if (_p.x > -4.6 && _p.x < 7.6 && _p.z < -8.6) v *= 1.6; // うら側は はやくかけぬける
+  r.update = function (dt) { const u = (this.s / LEN) % 1; cv.getPointAt(((this.s - 3.6) / LEN % 1 + 1) % 1, _p); let v = this.spd * (2.6 + 1.9 * Math.sqrt(Math.max(0, 6.0 - _p.y))); if (_p.y > 1.4 && _p.x < 0 && _p.z > -11.8) v = this.spd * 3.4; if (_p.x > -4.6 && _p.x < 7.6 && _p.z < -8.6) v *= 1.95; // うら側は はやくかけぬける
     if (this.wait > 0 && this.free) { const k = this.seats.find(s => !s.occ), e = k.n.matrixWorld.elements, d = Math.hypot(e[12] + 4.9, e[14] + 5.65); if (d < 4.5 && _p.y < 1.5) v *= clamp((d - .8) / 3.2, .06, 1); }
     this.v = damp(this.v, v, 4, dt); this.s = (this.s + this.v * dt) % LEN; vs.forEach((o, i) => { const q = (this.s - i * 1.46 - (i ? .04 : 0)) / LEN; fr(q); o.position.copy(_p); o.position.y += .06; o.lookAt(_v.copy(_p).add(_t).setY(_p.y + .06 + _t.y)); o.position.y += Math.max(0, Math.sin(this.s * 2.6 - i * 1.1)) * .05; }); };
   r.ready = s => { const e = s.n.matrixWorld.elements; return e[13] < 1.7 && Math.hypot(e[12] + 4.9, e[14] + 5.65) < 2.0; };
@@ -5470,13 +5470,13 @@ const smokeAt = (x, y, z, s) => smoke.add({ x, y, z, vy: .8, vx: rnd(-.1, .1), l
 // ── 花火 ──
 const FB = 16, FP = 150, fwT = Array.from({ length: FB }, () => new THREE.Vector4(0, 0, 0, 99)), fwP = Array.from({ length: FB }, () => new THREE.Vector4(2, 1, 1, 0));
 const fwD = new THREE.InstancedBufferAttribute(new Float32Array(FB * FP * 4), 4), fwC = new THREE.InstancedBufferAttribute(new Float32Array(FB * FP * 4), 4);
-const fwM = (() => { for (let i = 0; i < FB * FP; i++) fwC.setW(i, Math.floor(i / FP)); const m = new THREE.Mesh(instQuad(FB * FP, { ad: fwD, ac: fwC }), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uB: { value: fwT }, uP: { value: fwP } },
+const fwM = (() => { for (let i = 0; i < FB * FP; i++) fwC.setW(i, Math.floor(i / FP)); const m = new THREE.Mesh(instQuad(FB * FP, { ad: fwD, ac: fwC }), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { uNight: G.uNight, uB: { value: fwT }, uP: { value: fwP } },
   vertexShader: SS_GLSL + `attribute vec4 ad,ac;uniform vec4 uB[${FB}],uP[${FB}];varying vec2 q;varying vec4 c;
   vec3 at(vec3 D,float t,float g){ t=max(t,0.); return D*(1.-exp(-3.1*t))+vec3(0.,-g*t*t*.5,0.); }
   void main(){ q=position.xy; int i=int(ac.w+.5); vec4 b=uB[i],p=uP[i]; float t=b.w-ad.w*.35; float life=p.x; float gone=step(life,t)+step(t,0.);
     vec3 a=at(ad.xyz,t,p.y),z=at(ad.xyz,t-.10-p.z*(.20+.34*t),p.y); vec4 A=viewMatrix*vec4(b.xyz+a,1.),Z=viewMatrix*vec4(b.xyz+z,1.); vec2 d=A.xy-Z.xy; float L=length(d); d=L>.001?d/L:vec2(0.,1.); float w=.19*(1.-.45*t/life);
     vec4 P=mix(Z,A,q.y*.5+.5); P.xy+=d*q.y*w+vec2(d.y,-d.x)*q.x*w; float f=mix(.13,1.,ss(.02,.60,t))*ss(life,life*.45,t); f*=mix(1.,.62+.38*sin(t*9.+float(gl_InstanceID)*2.4),ss(life*.35,life*.7,t)); c=vec4(ac.rgb*f*p.w,.55+.45*ss(.0,.5,t)); gl_Position=gone>.5?vec4(2.,2.,2.,1.):projectionMatrix*P; }`,
-  fragmentShader: SS_GLSL + 'varying vec2 q;varying vec4 c;void main(){ float a=exp(-q.x*q.x*3.4)*ss(-1.,.75,q.y)*ss(1.,.72,q.y); float h=exp(-q.x*q.x*14.)*ss(.0,.8,q.y)*ss(1.,.8,q.y); gl_FragColor=vec4(c.rgb*a*1.5+vec3(h)*dot(c.rgb,vec3(.33))*.8,1.);\n#include <colorspace_fragment>\n}' }));
+  fragmentShader: SS_GLSL + 'varying vec2 q;varying vec4 c;uniform float uNight;void main(){ float a=exp(-q.x*q.x*3.4)*ss(-1.,.75,q.y)*ss(1.,.72,q.y); float h=exp(-q.x*q.x*14.)*ss(.0,.8,q.y)*ss(1.,.8,q.y); float nk=ss(.45,.95,uNight); /* 明るい空では 下地をかくして色を出す */ gl_FragColor=vec4(c.rgb*a*mix(1.15,1.45,nk)+vec3(h)*dot(c.rgb,vec3(.33))*mix(.18,.55,nk),clamp(a*1.7*max(c.r,max(c.g,c.b)),0.,1.)*(1.-.30*nk));\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; m.renderOrder = -4; scene.add(m); return m; })();
 const FC = [ok(.72, .20, 22), ok(.82, .16, 62), ok(.92, .16, 100), ok(.82, .19, 145), ok(.84, .13, 205), ok(.68, .18, 262), ok(.74, .20, 320)];
 const circ = (n, cx, cy, r, c, ry = r) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [cx + Math.cos(a) * r, cy + Math.sin(a) * ry, 0, c]; });
@@ -5509,7 +5509,7 @@ class Sound {
     this.c = ctx; const c = ctx;
     this.out = c.createGain(); this.out.gain.value = .0001; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6800; lp.Q.value = .3;
     const cp = c.createDynamicsCompressor(); cp.threshold.value = -20; cp.knee.value = 18; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .22;
-    this.out.connect(lp); lp.connect(cp); cp.connect(c.destination); this.out.gain.setTargetAtTime(1.15, c.currentTime, .6);
+    this.out.connect(lp); lp.connect(cp); cp.connect(c.destination); this.out.gain.setTargetAtTime(.98, c.currentTime, .6);
     // やわらかい残響
     const n = Math.floor(c.sampleRate * 1.9), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * .32; d[i] = l * Math.pow(1 - i / n, 2.8); } }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .42; this.rev.connect(rg); rg.connect(this.out);
@@ -5550,8 +5550,8 @@ class Sound {
   star(k) { const t = this.c.currentTime, r = [60, 62, 64, 65, 67, 69, 71, 72][Math.min(7, k)]; [0, 4, 7, 12, 16].forEach((d, i) => this.box(r + 12 + d, t + i * .09, .055, 1.6, (i - 2) * .25)); this.bass(r - 12, t, .10); }
   gliss() { const S = [60, 64, 67, 72, 74, 76, 79, 84, 86, 88, 91], t = this.c.currentTime; S.forEach((m, i) => this.box(m, t + i * .09, .05, 1.8, (i / 10 - .5) * 1.2)); }
   boom(k, pan) { // 花火：とおくの やわらかい「どん」と、ぱらぱら
-    k = clamp(k, .2, 1.3); const c = this.c, t = c.currentTime + .10, o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 260; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.17 * k, t + .025); g.gain.exponentialRampToValueAtTime(.0001, t + .75); o.connect(l); l.connect(g); g.connect(this.dry); g.connect(this.rev); o.start(t); o.stop(t + .85);
-    this.noise(t, 420, 160, .05 * k, .5, .5, 'lowpass', pan); for (let i = 0; i < 9; i++) this.box(pick([84, 86, 88, 91, 93, 96]), t + .35 + i * .085 + rnd(.05), .009 * k, .4, clamp(pan + rnd(-.4, .4), -.9, .9)); }
+    k = clamp(k, .2, 1.3); const c = this.c, t = c.currentTime + .10, o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 260; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.085 * k, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + .75); o.connect(l); l.connect(g); g.connect(this.dry); g.connect(this.rev); o.start(t); o.stop(t + .85);
+    this.noise(t, 420, 160, .030 * k, .5, .5, 'lowpass', pan); for (let i = 0; i < 9; i++) this.box(pick([84, 86, 88, 91, 93, 96]), t + .35 + i * .085 + rnd(.05), .009 * k, .4, clamp(pan + rnd(-.4, .4), -.9, .9)); }
   whistle(pan) { this.blip(520, 980, this.c.currentTime, .85, .012, 'sine', pan); }
   // ── 園内の音楽：ワルツ。動いた乗り物が1台ふえるごとに、楽器が1つふえる ──
   tick(on, party) {
@@ -5631,6 +5631,7 @@ Ride.prototype.tap = function (x, y, z, auto) { // さわった！
   this.kick(2.4); this.flash = 1; const pan = panOf(this.x); if (!this.on) this.turnOn(auto); else { this.boost = Math.min(1.3, this.boost + .55); sfx('cheer', pan); for (const s of this.seats) if (s.occ && s.occ.state === 'ride') { s.occ.joy = 1; s.occ.kick(1.8); s.occ.face('happy'); } if (!auto) call(this, false); }
   if (x !== undefined) { twinkle(x, y, z, 8); }
 };
+const MINPLAY = 33; // 早くそろっても、虹の輪がひろがりきるまで待つ（秒）
 Ride.prototype.turnOn = function (auto) { this.on = true; this.run = Math.max(this.run, .25); this.since = 0; sfx('start', this.idx, panOf(this.x)); game.lastStart = G.uT.value; game.log.push({ t: G.uT.value, ev: 'on', r: this.key, auto: !!auto }); confetti(this.x + this.light[0], this.light[1] + .6, this.z + this.light[2], 14, 2.8, 1.8); call(this, false); const f = Math.floor(game.stars / 3); for (let i = 0; i < f; i++) this.callQ = (this.callQ || 0) + 1; };
 
 // ── 動物1匹ずつ ──
@@ -5677,8 +5678,9 @@ function stepRide(r, dt) {
 const PROG = (() => { const P = []; const A = ['kiku', 'botan', 'dosei', 'heart', 'hoshi', 'hana', 'usagi', 'neko', 'kuma', 'niji', 'yanagi']; return A; })();
 function startShow() { game.phase = 'show'; game.pt = 0; game.fw = 0; game.fwT = 1.5; game.shows++; game.sinceShow = 0; game.sw = (game.shows - 1) % 3; G.uSwirl.value = [0, 1, -1][game.sw]; G.uShift.value = 0; sfx('gliss'); game.log.push({ t: G.uT.value, ev: 'show' }); for (const r of RIDES) { const q = starNodes[r.idx].matrixWorld.elements; for (let i = 0; i < 9; i++) { const u = i * .09; glints.add({ x: q[12], y: q[13], z: q[14], vx: (FW.x - q[12]) / (1.1 + u), vy: (FW.y - q[13]) / (1.1 + u) + .7, vz: (FW.z + 1 - q[14]) / (1.1 + u), g: 1.2, life: 1.2 + u, s: .42 - i * .025, c: [BOWC[i % 7][0] * 1.4 + .3, BOWC[i % 7][1] * 1.4 + .3, BOWC[i % 7][2] * 1.4 + .3] }); } } }
 function stepShow(dt) {
-  if (game.phase !== 'show') { const all = RIDES.every(r => r.on); if (all && !game.pre) { game.pre = 1; game.preT = .9; sfx('gliss'); game.log.push({ t: G.uT.value, ev: 'all' }); } if (game.preT > 0 && (game.preT -= dt) <= 0) { game.pres = 1; rocket(-9.5, 17, -25, 5.6, 'niji', 0, 1); sfx('whistle', -.4); game.log.push({ t: G.uT.value, ev: 'pre' }); } G.bow = damp(G.bow, game.shows ? .55 : all ? .17 + .55 * game.stars / 8 : 0, game.shows ? .8 : 1.8, dt); // 8台とも動いたら まん中から虹がともり、星がふえるほど外へひろがる
-    G.uShift.value -= dt * .05; return; }
+  if (game.first === undefined && RIDES.some(r => r.on)) game.first = G.uT.value;
+  if (game.phase !== 'show') { const all = RIDES.every(r => r.on); if (all && !game.pre) { game.pre = 1; game.preT = .9; sfx('gliss'); game.log.push({ t: G.uT.value, ev: 'all' }); } if (game.preT > 0 && (game.preT -= dt) <= 0) { game.pres = 1; rocket(-10.8, 11.9, -25, 4.3, 'niji', 0, 1.1); sfx('whistle', -.4); game.log.push({ t: G.uT.value, ev: 'pre' }); } G.bow = damp(G.bow, game.shows ? .55 : all ? .17 + .55 * Math.min(game.stars / 8, (G.uT.value - game.first) / MINPLAY) : 0, game.shows ? .8 : 1.8, dt); // 8台とも動いたら まん中から虹がともり、星がふえるほど外へひろがる
+    if (game.shows) G.uShift.value -= dt * .05; return; }
   const p = game.pt += dt; G.bow = damp(G.bow, p > .75 ? 1 : 0, 2.6, dt); if (p > 13) G.uShift.value -= dt * .10; if (p > 3.2 && !game.rel) { game.rel = 1; releaseBalloons(); }
   game.fwT -= dt; if (p < SHOWLEN - 5.5 && game.fwT <= 0) { const i = game.fw++, fin = p > SHOWLEN - 10; const sh = i < 11 ? PROG[(i * 3 + game.shows * 2 - 2) % 11] : pick(PROG); const SX = [-12, 11, -4.5, 16.5, 4.5, -17, 8.5, -9]; const x = SX[i % 8] + rnd(-1, 1), y = Math.abs(x) < 7 ? rnd(18, 20) : rnd(14.5, 18.5); const R = sh === 'yanagi' ? 6.4 : /kiku|botan/.test(sh) ? rnd(5.2, 6.8) : rnd(4.3, 5.2); fwLook = [x * .8, y, -24]; rocket(x, y, -25, R, sh, i % 7, 1); if (i % 2 === 0) sfx('whistle', panOf(x * .6)); game.fwT = fin ? .42 : i < 3 ? 1.05 : .70; }
   if (p > SHOWLEN) { game.phase = 'play'; game.rel = 0; for (const r of RIDES) r.since = rnd(2); game.log.push({ t: G.uT.value, ev: 'end' }); }
@@ -5743,8 +5745,8 @@ function update(dt) {
   G.uT.value += dt; game.t += dt; for (const r of RIDES) stepRide(r, dt); for (const a of game.act) stepAnimal(a, dt);
   // 園がにぎやかになるほど、お客さんもふえる
   game.spawnT -= dt; const need = 6 + Math.min(4, game.stars), free = strollers().length; if (game.spawnT <= 0 && game.pool.length && (free < need || RIDES.some(r => r.want > 0)) && game.t > 2) { game.spawnT = 1.75; spawn(false); }
-  if (game.phase === 'play') { if (!game.shows ? game.stars === 8 : game.sinceShow >= ENCORE) { game.allOn += dt; if (game.allOn > .55) { game.allOn = 0; startShow(); } } }
-  stepShow(dt); stepIdle(dt); stepLights(dt); stepBalloons(dt); stepFire(dt); const nt = game.phase === 'show' ? 1 : game.shows ? .93 : .04 + .066 * game.stars; game.night = damp(game.night, nt, game.phase === 'show' ? 1.0 : .45, dt); applyMood(clamp(game.night));
+  if (game.phase === 'play') { if (!game.shows ? game.stars === 8 && G.uT.value - game.first > MINPLAY : game.sinceShow >= ENCORE) { game.allOn += dt; if (game.allOn > .55) { game.allOn = 0; startShow(); } } }
+  stepShow(dt); stepIdle(dt); stepLights(dt); stepBalloons(dt); stepFire(dt); const nt = game.phase === 'show' ? 1 : game.shows ? .93 : (game.pre ? .56 + .035 * game.stars : .04 + .066 * game.stars); game.night = damp(game.night, nt, game.phase === 'show' || game.pre && game.night < .5 ? 1.0 : .45, dt); applyMood(clamp(game.night));
   G.uBow.value = G.bow; bowDisc.visible = G.bow > .01;
   for (const r of G.uRip.value) if (r.w > 0) { r.z += dt; if (r.z > 4) r.w = 0; }
   W.ducks.forEach((d, i) => { const u = d.userData; u.a += dt * u.sp * (1 + (u.sp2 || 0) * 5); u.sp2 = (u.sp2 || 0) * Math.exp(-1.2 * dt); u.hv -= 9 * dt; u.hy += u.hv * dt; if (u.hy < 0) { if (u.hv < -1) ripple(d.position.x, d.position.z, .35); u.hy = 0; u.hv = 0; } const k = u.a + i * 2.09; d.position.set(LAKE.x + Math.sin(k) * LAKE.rx * u.r, u.hy + .02 + Math.sin(G.uT.value * 2 + i) * .012, LAKE.z - Math.cos(k) * LAKE.rz * u.r); d.rotation.y = Math.atan2(Math.cos(k) * LAKE.rx, Math.sin(k) * LAKE.rz); d.updateMatrixWorld(); }); W.duckI.sync();
