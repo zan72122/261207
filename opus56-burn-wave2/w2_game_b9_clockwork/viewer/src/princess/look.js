@@ -7,7 +7,7 @@ const VS = /* glsl */`
 uniform highp sampler2D tP;uniform vec3 uC,uE;uniform vec4 uUV;
 in vec4 aP;in vec4 aN;
 #ifdef HAS_T
-in vec4 aT;out vec3 vT;
+in vec4 aT;centroid out vec3 vT;
 #endif
 #ifdef HAS_U
 in vec2 aU;
@@ -22,12 +22,12 @@ in vec4 aJ;in vec4 aW;
 uniform float uBone;
 #endif
 #ifdef CAGE
-in vec2 aR;uniform vec4 uRR;uniform vec3 uCage;out vec3 vCT,vCB,vCN;out float vSt;
+in vec2 aR;uniform vec4 uRR;uniform vec3 uCage;centroid out vec3 vCT,vCB,vCN;centroid out float vSt;
 #endif
 #ifdef MORPH
 uniform highp sampler2D tM;uniform float uMo[6];uniform float uMR;
 #endif
-out vec3 vW,vN;out vec2 vU;out vec4 vC;out vec3 vL;
+centroid out vec3 vW,vN;centroid out vec2 vU;centroid out vec4 vC;centroid out vec3 vL;
 vec4 bt(int b,int r){return texelFetch(tP,ivec2(b,r),0);}
 #ifdef CAGE
 vec3 gS;vec3 gT,gN,gB;float gSt;
@@ -74,12 +74,12 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}
 `;
 const FH = /* glsl */`
-in vec3 vW,vN;in vec2 vU;in vec4 vC;in vec3 vL;
+centroid in vec3 vW,vN;centroid in vec2 vU;centroid in vec4 vC;centroid in vec3 vL;
 #ifdef HAS_T
-in vec3 vT;
+centroid in vec3 vT;
 #endif
 #ifdef CAGE
-in vec3 vCT,vCB,vCN;in float vSt;
+centroid in vec3 vCT,vCB,vCN;centroid in float vSt;
 #endif
 float sq(float x){return x*x;}
 float sat1(float x){return clamp(x,0.,1.);}
@@ -187,7 +187,7 @@ void main(){vec3 T=normalize(vT),N=normalize(vN),V=normalize(uCam-vW),N0=N;
   #ifdef CARD
   dp=1.25;
   #endif
-  vec3 L=A*.31831*uSunE*df*s*1.05*dp+A*am*mix(.22,1.05,ao)*dp;
+  vec3 L=A*.31831*uSunE*df*s*1.05*dp+A*am*mix(.30,1.32,ao)*dp;
   // 毛の方向に沿う照り：表面で返る白い帯と、毛の中を通った色の帯。筋ごとにずれる
   vec3 H=normalize(uSunDir+V);float sh=(k-.5)*.20+(tone-.5)*.10;float th1=dot(normalize(T+N*(.08+sh)),H),th2=dot(normalize(T-N*(.12-sh)),H);float s1=pow(sqrt(max(0.,1.-th1*th1)),110.),s2=pow(sqrt(max(0.,1.-th2*th2)),22.);float at=smoothstep(-.12,.45,nl)*s;
   vec3 Ac=mix(vec3(dot(A,vec3(.33,.5,.17))),A,.80);L+=uSunE*at*(vec3(.88,.72,.55)*s1*.050+Ac*s2*.42)*(.42+.62*k);
@@ -251,12 +251,12 @@ const BLOOMF = CLOTH + /* glsl */`
 void main(){float t=vU.x,x=vU.y*2.-1.;
   // 花びらの輪郭：根元が細く、先は丸く、まん中に小さな切れ込み
   float w=mix(.16,.97,smoothstep(.0,.62,t))*sqrt(max(0.,1.-sq(max(0.,t-.58)/.42)));float d=min((w-abs(x))*.6,(1.-.13*exp(-sq(x/.13))-t));float fw=max(fwidth(x)*.6,fwidth(t));float al=sat1(d/max(fw,.004)+.5);if(al<.08)discard;
-  vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;float j=vC.y;vec3 A=mix(${c(0.910, 0.066, 6)},${c(0.965, 0.030, 40)},j);A=mix(${c(0.77, 0.125, 8)},A,smoothstep(.0,.50,t+.10*(1.-abs(x))));A=mix(${c(0.88, 0.110, 84)},A,smoothstep(.10,.17,t));A*=1.-.07*smoothstep(.55,1.,abs(sin(x*7.)))*smoothstep(.9,.3,t);
+  vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;float j=vC.y;vec3 A=mix(${c(0.910, 0.066, 6)},${c(0.955, 0.038, 26)},j);A=mix(${c(0.77, 0.125, 8)},A,smoothstep(.0,.50,t+.10*(1.-abs(x))));A=mix(${c(0.88, 0.110, 84)},A,smoothstep(.10,.17,t));A*=1.-.07*smoothstep(.55,1.,abs(sin(x*7.)))*smoothstep(.9,.3,t);
   float s=vis(N,.006);// 薄い花びらは下の布の明るさを透かす
   #ifdef CAGE
   N=normalize(N+normalize(vCN)*.9);
   #endif
-  vec3 L=cloth(A,N,V,normalize(cross(N,vec3(0.,1.,.01))),mix(.72,1.,smoothstep(.0,.45,t)),s,.55,.55,.8)*vec3(1.12,1.06,1.03);put(L,vW);outC.a=al;}
+  vec3 L=cloth(A,N,V,normalize(cross(N,vec3(0.,1.,.01))),mix(.72,1.,smoothstep(.0,.45,t)),s,.55,.55,.8)*vec3(1.04,.98,.97);put(L,vW);outC.a=al;}
 `;
 const SHOEF = CLOTH + /* glsl */`
 uniform vec3 uX;
@@ -313,7 +313,7 @@ export function buildLook(data, S) { // S = { tP, tM, uMo, bones… }
   make('petti', 'petti', SATINF, { defines: { PETTI: 1, LAYER: 1 }, lift: -0.03, uniforms: { tN: { value: tex.satin }, uDark: { value: 0.8 } }, side: DS, noShadow: true }); make('satin', 'satin', SATINF, { defines: { LAYER: 1 }, uniforms: { tN: { value: tex.satin }, uDark: one }, side: DS });
   make('hem', 'hem', JEWELF, { defines: { LAYER: 1 }, noShadow: true }); make('bloom', 'bloom', BLOOMF, { side: DS, noShadow: true, a2c: true }); make('tulle', 'tulle', SATINF, { defines: { LAYER: 1, SHEER: 1 }, lift: 0.02, uniforms: { tN: { value: tex.tulle }, uDark: one }, transparent: true, depthWrite: false, order: 5, noShadow: true });
   // 目
-  { const eg = new THREE.SphereGeometry(1, 32, 20), g = new THREE.BufferGeometry(); g.setAttribute('position', eg.attributes.position); g.setIndex(eg.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); S.eyes.forEach((c, i) => { const u = { tP: S.tP, uR: { value: S.eyeR }, uCt: { value: new THREE.Vector3(...c) }, uBone: { value: S.eyeBones[i] }, uHead: { value: S.headBone }, uBlink: { value: 0 }, uSd: { value: i ? -1 : 1 } }; const vs = `uniform highp sampler2D tP;uniform vec3 uCt;uniform float uR,uBone,uHead,uSd;uniform vec3 uSunDir;in vec3 position;out vec3 vW,vN,vL,vV,vS;out vec2 vU;out vec4 vC;void main(){int J=int(uBone+.5),K=int(uHead+.5);vec4 a=texelFetch(tP,ivec2(J,0),0),b=texelFetch(tP,ivec2(J,1),0),d=texelFetch(tP,ivec2(J,2),0);vec3 l=position*uR;vec4 q=vec4(l+uCt,1.);vW=vec3(dot(a,q),dot(b,q),dot(d,q));mat3 M=mat3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z);vN=M*position;vL=l;vV=(uCam-vW)*M;vS=uSunDir*M;vec3 ce=vec3(dot(a,vec4(uCt,1.)),dot(b,vec4(uCt,1.)),dot(d,vec4(uCt,1.)));vec3 h0=texelFetch(tP,ivec2(K,0),0).xyz,h1=texelFetch(tP,ivec2(K,1),0).xyz,h2=texelFetch(tP,ivec2(K,2),0).xyz;mat3 Hm=mat3(h0.x,h1.x,h2.x,h0.y,h1.y,h2.y,h0.z,h1.z,h2.z);vec3 e=(vW-ce)*Hm/uR;vC=vec4(1.,e.y,e.x*uSd,0.);vU=vec2(0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`; const M = mat({ vs, fs: FH + EYEF, uniforms: u }); const mesh = new THREE.Mesh(g, M); mesh.name = 'princess.eye' + i; mesh.frustumCulled = false; out.push({ mesh, depthMaterial: null, name: 'eye' + i }); }); }
+  { const eg = new THREE.SphereGeometry(1, 32, 20), g = new THREE.BufferGeometry(); g.setAttribute('position', eg.attributes.position); g.setIndex(eg.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); S.eyes.forEach((c, i) => { const u = { tP: S.tP, uR: { value: S.eyeR }, uCt: { value: new THREE.Vector3(...c) }, uBone: { value: S.eyeBones[i] }, uHead: { value: S.headBone }, uBlink: { value: 0 }, uSd: { value: i ? -1 : 1 } }; const vs = `uniform highp sampler2D tP;uniform vec3 uCt;uniform float uR,uBone,uHead,uSd;uniform vec3 uSunDir;in vec3 position;out vec3 vW,vN,vL,vV,vS;centroid out vec2 vU;centroid out vec4 vC;void main(){int J=int(uBone+.5),K=int(uHead+.5);vec4 a=texelFetch(tP,ivec2(J,0),0),b=texelFetch(tP,ivec2(J,1),0),d=texelFetch(tP,ivec2(J,2),0);vec3 l=position*uR;vec4 q=vec4(l+uCt,1.);vW=vec3(dot(a,q),dot(b,q),dot(d,q));mat3 M=mat3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z);vN=M*position;vL=l;vV=(uCam-vW)*M;vS=uSunDir*M;vec3 ce=vec3(dot(a,vec4(uCt,1.)),dot(b,vec4(uCt,1.)),dot(d,vec4(uCt,1.)));vec3 h0=texelFetch(tP,ivec2(K,0),0).xyz,h1=texelFetch(tP,ivec2(K,1),0).xyz,h2=texelFetch(tP,ivec2(K,2),0).xyz;mat3 Hm=mat3(h0.x,h1.x,h2.x,h0.y,h1.y,h2.y,h0.z,h1.z,h2.z);vec3 e=(vW-ce)*Hm/uR;vC=vec4(1.,e.y,e.x*uSd,0.);vU=vec2(0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`; const M = mat({ vs, fs: FH + EYEF, uniforms: u }); const mesh = new THREE.Mesh(g, M); mesh.name = 'princess.eye' + i; mesh.frustumCulled = false; out.push({ mesh, depthMaterial: null, name: 'eye' + i }); }); }
   // 真珠
   { const e = G.beads, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k of ['aP', 'aC', 'aJ', 'aW']) { const a = e.g.attributes[k]; g.setAttribute(k, new THREE.InstancedBufferAttribute(a.array, a.itemSize, a.normalized)); } g.instanceCount = e.m.nv; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const M = mat({ vs: BEADV, fs: BEADF, uniforms: { tP: S.tP, uC: { value: new THREE.Vector3(...e.m.c) }, uE: { value: new THREE.Vector3(...e.m.e) } }, a2c: true }); const mesh = new THREE.Mesh(g, M); mesh.name = 'princess.beads'; mesh.frustumCulled = false; out.push({ mesh, depthMaterial: null, name: 'beads' }); }
   return out;

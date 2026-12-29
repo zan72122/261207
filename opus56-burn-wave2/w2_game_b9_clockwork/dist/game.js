@@ -35018,36 +35018,43 @@ function makeSpring() {
     for (let i2 = 0; i2 <= NS; i2++) {
       const s = cum[M2] * i2 / NS;
       while (j < M2 - 1 && cum[j + 1] < s) j++;
-      const t = (j + (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j])) * d;
-      T2.push([c2.r(t), t]);
+      const t = (j + (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j])) * d, r2 = c2.r(t);
+      T2.push([r2, t, Math.max(0.02, (t + 1 <= c2.N ? c2.r(t + 1) - H / 2 : RB + 0.02) - r2 - H / 2), Math.max(0.02, r2 - H / 2 - (t >= 1 ? c2.r(t - 1) + H / 2 : RA - 0.05))]);
     }
     tab.push(T2);
   }
-  const n = (NS + 1) * K, kr = new Float32Array(n * 4), ka = new Float32Array(n * 4), pf = new Float32Array(n * 4), at = new Float32Array(n * 2), ix = [];
-  for (let i2 = 0; i2 <= NS; i2++) for (let k = 0; k < K; k++) {
-    const o = i2 * K + k;
+  const KK = K + 2, n = (NS + 1) * KK, kr = new Float32Array(n * 4), ka = new Float32Array(n * 4), kg = new Float32Array(n * 4), pf = new Float32Array(n * 4), at = new Float32Array(n * 2), ix = [];
+  for (let i2 = 0; i2 <= NS; i2++) for (let k = 0; k < KK; k++) {
+    const o = i2 * KK + k, fl2 = k >= K, side = fl2 ? 2 : pr[k][2] < -0.1 ? 3 : 2;
     for (let q = 0; q < 4; q++) {
       kr[o * 4 + q] = tab[q][i2][0];
       ka[o * 4 + q] = tab[q][i2][1];
+      kg[o * 4 + q] = tab[q][i2][side];
     }
-    pf.set(pr[k].slice(0, 4), o * 4);
+    pf.set(fl2 ? [H * 0.5, FY + 0.045, 0, 1] : pr[k].slice(0, 4), o * 4);
     at[o * 2] = i2 / NS;
-    at[o * 2 + 1] = pr[k][4];
-    if (i2 < NS && k < K - 1) ix.push(o, o + K, o + K + 1, o, o + K + 1, o + 1);
+    at[o * 2 + 1] = fl2 ? 2 + (k - K) : pr[k][4];
+    if (i2 < NS && k < KK - 1 && k !== K - 1) ix.push(o, o + KK, o + KK + 1, o, o + KK + 1, o + 1);
   }
   const g = new BufferGeometry();
   g.setAttribute("aKr", new BufferAttribute(kr, 4));
   g.setAttribute("aKa", new BufferAttribute(ka, 4));
+  g.setAttribute("aKg", new BufferAttribute(kg, 4));
   g.setAttribute("aPf", new BufferAttribute(pf, 4));
   g.setAttribute("aAt", new BufferAttribute(at, 2));
   g.setIndex(ix);
   const u = { uW: { value: 0.1 }, uSpin: { value: 0 }, uJig: { value: 0 }, uGlow: { value: 0 } };
-  const VS4 = `in vec4 aKr,aKa,aPf;in vec2 aAt;uniform float uW,uSpin,uJig;out vec3 vP,vN;out vec2 vA;
+  const VS4 = `in vec4 aKr,aKa,aKg,aPf;in vec2 aAt;uniform float uW,uSpin,uJig;out vec3 vP,vN;out vec2 vA;out vec3 vG;
 float pick(vec4 k,float w){float x=clamp(w,0.,1.)*3.;return x<1.?mix(k.x,k.y,x):x<2.?mix(k.y,k.z,x-1.):mix(k.z,k.w,x-2.);}
-void main(){float r=pick(aKr,uW),t=pick(aKa,uW);r+=sin(t*6.2831853*2.-uTime*9.)*uJig*.05*smoothstep(.55,1.6,r)*smoothstep(5.2,4.4,r);float a=1.15-6.2831853*t+uSpin;vec2 e=vec2(cos(a),sin(a));vec2 p=e*(r+aPf.x);vec3 q=vec3(p.x,p.y,aPf.y);vP=vec3(-14.6,4.7,-28.)+q;vN=normalize(vec3(e*aPf.z,aPf.w));vA=aAt;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
-  const FS2 = LIT_F + `in vec3 vP,vN;in vec2 vA;uniform float uGlow;vec3 lab(float L,float C,float h){h=radians(h);vec3 k=vec3(L,C*cos(h),C*sin(h));vec3 l=vec3(k.x+.3963377774*k.y+.2158037573*k.z,k.x-.1055613458*k.y-.0638541728*k.z,k.x-.0894841775*k.y-1.291485548*k.z);l=l*l*l;return max(vec3(dot(l,vec3(4.0767416621,-3.3077115913,.2309699292)),dot(l,vec3(-1.2684380046,2.6097574011,-.3413193965)),dot(l,vec3(-.0041960863,-.7034186147,1.7076147010))),vec3(0.));}
-void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x;vec3 a=x<.22?mix(lab(.76,.085,84.),lab(.56,.105,28.),smoothstep(.02,.22,x)):x<.42?mix(lab(.56,.105,28.),lab(.45,.115,312.),smoothstep(.22,.42,x)):mix(lab(.45,.115,312.),lab(.50,.115,258.),smoothstep(.42,.70,x));a*=1.45;float rub=smoothstep(.10,.03,vA.y);a=mix(a,lab(.86,.03,85.),rub*.85);float ro=mix(.24,.14,rub);
- vec2 q=vP.xy-vec2(-14.6,4.7);float r=length(q);float depth=clamp((-28.045-vP.z)/.72,0.,1.);float wall=mix(.75,.16,depth);vec3 amb=ambient(vec3(0.,.25,.97))*wall;float s=min(sunStatic(vP+vec3(0.,0.,.1),n),1.)*smoothstep(.55,.0,depth);vec3 c=pbr(a,ro,1.,n,v,amb,s);c+=(c*1.2+vec3(.35,.22,.08))*uGlow;c+=ringLight(vP,c);put(c,vP);}`;
+void main(){float r=pick(aKr,uW),t=pick(aKa,uW);r+=sin(t*6.2831853*2.-uTime*9.)*uJig*.05*smoothstep(.55,1.6,r)*smoothstep(5.2,4.4,r);float a=1.15-6.2831853*t+uSpin;vec2 e=vec2(cos(a),sin(a));float gp=pick(aKg,uW);vG=vec3(gp,t,r);vec2 p=e*(r+aPf.x+(aAt.y>2.5?gp:0.));vec3 q=vec3(p.x,p.y,aPf.y);vP=vec3(-14.6,4.7,-28.)+q;vN=normalize(vec3(e*aPf.z,aPf.w));vA=aAt;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
+  const FS2 = LIT_F + `in vec3 vP,vN,vG;in vec2 vA;uniform float uGlow;vec3 lab(float L,float C,float h){h=radians(h);vec3 k=vec3(L,C*cos(h),C*sin(h));vec3 l=vec3(k.x+.3963377774*k.y+.2158037573*k.z,k.x-.1055613458*k.y-.0638541728*k.z,k.x-.0894841775*k.y-1.291485548*k.z);l=l*l*l;return max(vec3(dot(l,vec3(4.0767416621,-3.3077115913,.2309699292)),dot(l,vec3(-1.2684380046,2.6097574011,-.3413193965)),dot(l,vec3(-.0041960863,-.7034186147,1.7076147010))),vec3(0.));}
+void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x,gap=vG.x;vec3 a=x<.22?mix(lab(.74,.080,84.),lab(.56,.100,40.),smoothstep(.02,.22,x)):x<.46?mix(lab(.56,.100,40.),lab(.42,.085,318.),smoothstep(.22,.46,x)):mix(lab(.42,.085,318.),lab(.42,.075,266.),smoothstep(.46,.80,x));a*=1.25;
+ float dep=max(0.,-28.045-vP.z);vec2 q=vP.xy-vec2(-14.6,4.7);vec3 c;vec4 st=texture(uTexN,vec2(vG.y*2.6,vG.z*.05)),s2=texture(uTexN,vec2(vG.y*9.,vG.z*.11+.3));float sk=.62+.55*st.r+.35*(s2.g-.5);
+ vec3 warm=lab(.62,.085,66.),dusk=lab(.34,.045,40.);
+ if(vA.y>1.5){float k=vA.y-2.,o=sqrt(1.+(.76/gap)*(.76/gap))-.76/gap;float e=smoothstep(0.,.35,k)*smoothstep(1.,.65,k);vec3 w=lab(.60,.075,68.);c=w*(ambient(vec3(0.,.25,.97))*o*(.55+.6*e)+uSunE*.055*smoothstep(.12,.95,gap)*(.35+.65*k))*sk;}
+ else{float rub=smoothstep(.10,.03,vA.y);a=mix(a,lab(.84,.03,85.),rub*.85);float open=exp(-dep/max(.07,gap)*.95);open=mix(open,1.,rub);float ro=mix(.26,.14,rub);vec3 amb=ambient(vec3(0.,.25,.97))*mix(.10,.8,open);float s=min(sunStatic(vP+vec3(0.,0.,.1),n),1.)*smoothstep(gap*.8+.03,0.,dep);c=pbr(a,ro,1.,n,v,amb,s)*mix(.10,1.,open);
+  float f=pow(1.-max(dot(n,v),0.),2.);vec3 it=mix(dusk*.55,warm,smoothstep(.10,.9,gap)*exp(-dep*.9));c+=(1.-open)*it*mix(a*2.2,vec3(1.),.35+.4*f)*(ambient(vec3(0.,.3,.95))*.42+uSunE*.050*smoothstep(.10,.8,gap))*sk;}
+ c+=(c*1.2+vec3(.35,.22,.08))*uGlow;c+=ringLight(vP,c);put(c,vP);}`;
   const m = new Mesh(g, mat({ vs: VS4, fs: FS2, uniforms: u, side: DoubleSide }));
   m.frustumCulled = true;
   g.boundingSphere = new Sphere(new Vector3(-14.6, 4.7, -28.4), 5.4);
@@ -38700,7 +38707,7 @@ var VS3 = (
 uniform highp sampler2D tP;uniform vec3 uC,uE;uniform vec4 uUV;
 in vec4 aP;in vec4 aN;
 #ifdef HAS_T
-in vec4 aT;out vec3 vT;
+in vec4 aT;centroid out vec3 vT;
 #endif
 #ifdef HAS_U
 in vec2 aU;
@@ -38715,12 +38722,12 @@ in vec4 aJ;in vec4 aW;
 uniform float uBone;
 #endif
 #ifdef CAGE
-in vec2 aR;uniform vec4 uRR;uniform vec3 uCage;out vec3 vCT,vCB,vCN;out float vSt;
+in vec2 aR;uniform vec4 uRR;uniform vec3 uCage;centroid out vec3 vCT,vCB,vCN;centroid out float vSt;
 #endif
 #ifdef MORPH
 uniform highp sampler2D tM;uniform float uMo[6];uniform float uMR;
 #endif
-out vec3 vW,vN;out vec2 vU;out vec4 vC;out vec3 vL;
+centroid out vec3 vW,vN;centroid out vec2 vU;centroid out vec4 vC;centroid out vec3 vL;
 vec4 bt(int b,int r){return texelFetch(tP,ivec2(b,r),0);}
 #ifdef CAGE
 vec3 gS;vec3 gT,gN,gB;float gSt;
@@ -38770,12 +38777,12 @@ void main(){
 var FH = (
   /* glsl */
   `
-in vec3 vW,vN;in vec2 vU;in vec4 vC;in vec3 vL;
+centroid in vec3 vW,vN;centroid in vec2 vU;centroid in vec4 vC;centroid in vec3 vL;
 #ifdef HAS_T
-in vec3 vT;
+centroid in vec3 vT;
 #endif
 #ifdef CAGE
-in vec3 vCT,vCB,vCN;in float vSt;
+centroid in vec3 vCT,vCB,vCN;centroid in float vSt;
 #endif
 float sq(float x){return x*x;}
 float sat1(float x){return clamp(x,0.,1.);}
@@ -38892,7 +38899,7 @@ void main(){vec3 T=normalize(vT),N=normalize(vN),V=normalize(uCam-vW),N0=N;
   #ifdef CARD
   dp=1.25;
   #endif
-  vec3 L=A*.31831*uSunE*df*s*1.05*dp+A*am*mix(.22,1.05,ao)*dp;
+  vec3 L=A*.31831*uSunE*df*s*1.05*dp+A*am*mix(.30,1.32,ao)*dp;
   // \u6BDB\u306E\u65B9\u5411\u306B\u6CBF\u3046\u7167\u308A\uFF1A\u8868\u9762\u3067\u8FD4\u308B\u767D\u3044\u5E2F\u3068\u3001\u6BDB\u306E\u4E2D\u3092\u901A\u3063\u305F\u8272\u306E\u5E2F\u3002\u7B4B\u3054\u3068\u306B\u305A\u308C\u308B
   vec3 H=normalize(uSunDir+V);float sh=(k-.5)*.20+(tone-.5)*.10;float th1=dot(normalize(T+N*(.08+sh)),H),th2=dot(normalize(T-N*(.12-sh)),H);float s1=pow(sqrt(max(0.,1.-th1*th1)),110.),s2=pow(sqrt(max(0.,1.-th2*th2)),22.);float at=smoothstep(-.12,.45,nl)*s;
   vec3 Ac=mix(vec3(dot(A,vec3(.33,.5,.17))),A,.80);L+=uSunE*at*(vec3(.88,.72,.55)*s1*.050+Ac*s2*.42)*(.42+.62*k);
@@ -38942,7 +38949,9 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);bool back=!gl_FrontFacing;
   // \u80F4\u7740\uFF1A\u7E2B\u3044\u76EE\u3068\u9AA8\u306E\u5165\u3063\u305F\u7B4B
   float a=vU.x,y=vU.y,ax=abs(a);float bs=1e9,sg=1.;float o=.10*sin((y-1.5)*1.1);float sa[5]=float[5](0.,.52,1.05,1.75,2.45);for(int i=0;i<5;i++){float v=ax-sa[i]-(sa[i]>.1?o:0.);if(abs(v)<abs(bs))bs=v;}float d=abs(bs)*.95;float g=(-exp(-.5*sq(d/.013))*(-d/.000169)*-.0011+exp(-.5*sq((d-.055)/.022))*(-(d-.055)/.000484)*.0009)*10.;vec3 sd=normalize(cross(up,N));N=normalize(N-sd*clamp(g,-.7,.7)*sign(bs)*sign(a)*.6);
   float px=max(length(dFdx(vW)),length(dFdy(vW)));float st=(1.-smoothstep(.0004,.0012,px))*exp(-.5*sq((d-.10)/.0065))*smoothstep(.45,.8,.5+.5*sin(y*100.*6.2832/2.2));
-  vec3 A=${c(0.885, 0.05, 24)}*(1.-.10*exp(-.5*sq(d/.012)))*(1.+.12*st);A*=1.+.04*(vn2(vec2(a*8.,y*10.))*2.-1.);
+  // \u80F4\u7740\u305C\u3093\u305F\u3044\u306B\u8584\u3044\u30EC\u30FC\u30B9\uFF1A\u4E94\u5F01\u306E\u82B1\u3068\u7DB2\u76EE\u3092\u3001\u540C\u3058\u6843\u8272\u306E\u6FC3\u6DE1\u3067
+  vec2 lq=vec2(a*115.,y*100.);vec2 lc=lq/13.;lc.x+=.5*mod(floor(lc.y),2.);vec2 lf=(fract(lc)-.5)*13.;float lr=length(lf),la=atan(lf.y,lf.x),fd=1.-smoothstep(.0008,.0030,px);float lz=1.-smoothstep(.25,.75,abs(lr-(3.6+1.1*cos(5.*la+floor(lc.y)*2.))));lz=max(lz,1.-smoothstep(.7,1.2,lr));float nt=min(abs(fract((lq.x+lq.y)/2.6)-.5),abs(fract((lq.x-lq.y)/2.6)-.5));lz=max(lz,.45*(1.-smoothstep(.05,.13+px*300.,nt)))*fd+.30*(1.-fd);
+  vec3 A=mix(${c(0.845, 0.085, 6)},${c(0.915, 0.05, 12)},lz)*(1.-.10*exp(-.5*sq(d/.012)))*(1.+.12*st);A*=1.+.04*(vn2(vec2(a*8.,y*10.))*2.-1.);
   #else
   // \u8896\uFF1A\u53E3\u3078\u5411\u304B\u3063\u3066\u8272\u304C\u6FC3\u304F\u306A\u308B
   vec3 A=mix(${c(0.905, 0.04, 32)},${c(0.8, 0.105, 6)},smoothstep(.05,1.,vU.y)*.85);A*=1.+.03*(vn2(vec2(vU.x*30.,vU.y*6.))*2.-1.);
@@ -38962,12 +38971,12 @@ var BLOOMF = CLOTH + /* glsl */
 void main(){float t=vU.x,x=vU.y*2.-1.;
   // \u82B1\u3073\u3089\u306E\u8F2A\u90ED\uFF1A\u6839\u5143\u304C\u7D30\u304F\u3001\u5148\u306F\u4E38\u304F\u3001\u307E\u3093\u4E2D\u306B\u5C0F\u3055\u306A\u5207\u308C\u8FBC\u307F
   float w=mix(.16,.97,smoothstep(.0,.62,t))*sqrt(max(0.,1.-sq(max(0.,t-.58)/.42)));float d=min((w-abs(x))*.6,(1.-.13*exp(-sq(x/.13))-t));float fw=max(fwidth(x)*.6,fwidth(t));float al=sat1(d/max(fw,.004)+.5);if(al<.08)discard;
-  vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;float j=vC.y;vec3 A=mix(${c(0.91, 0.066, 6)},${c(0.965, 0.03, 40)},j);A=mix(${c(0.77, 0.125, 8)},A,smoothstep(.0,.50,t+.10*(1.-abs(x))));A=mix(${c(0.88, 0.11, 84)},A,smoothstep(.10,.17,t));A*=1.-.07*smoothstep(.55,1.,abs(sin(x*7.)))*smoothstep(.9,.3,t);
+  vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;float j=vC.y;vec3 A=mix(${c(0.91, 0.066, 6)},${c(0.955, 0.038, 26)},j);A=mix(${c(0.77, 0.125, 8)},A,smoothstep(.0,.50,t+.10*(1.-abs(x))));A=mix(${c(0.88, 0.11, 84)},A,smoothstep(.10,.17,t));A*=1.-.07*smoothstep(.55,1.,abs(sin(x*7.)))*smoothstep(.9,.3,t);
   float s=vis(N,.006);// \u8584\u3044\u82B1\u3073\u3089\u306F\u4E0B\u306E\u5E03\u306E\u660E\u308B\u3055\u3092\u900F\u304B\u3059
   #ifdef CAGE
   N=normalize(N+normalize(vCN)*.9);
   #endif
-  vec3 L=cloth(A,N,V,normalize(cross(N,vec3(0.,1.,.01))),mix(.72,1.,smoothstep(.0,.45,t)),s,.55,.55,.8)*vec3(1.12,1.06,1.03);put(L,vW);outC.a=al;}
+  vec3 L=cloth(A,N,V,normalize(cross(N,vec3(0.,1.,.01))),mix(.72,1.,smoothstep(.0,.45,t)),s,.55,.55,.8)*vec3(1.04,.98,.97);put(L,vW);outC.a=al;}
 `;
 var SHOEF = CLOTH + /* glsl */
 `
@@ -39116,7 +39125,7 @@ function buildLook(data, S) {
     g.boundingSphere = new Sphere(new Vector3(), 1e6);
     S.eyes.forEach((c2, i2) => {
       const u = { tP: S.tP, uR: { value: S.eyeR }, uCt: { value: new Vector3(...c2) }, uBone: { value: S.eyeBones[i2] }, uHead: { value: S.headBone }, uBlink: { value: 0 }, uSd: { value: i2 ? -1 : 1 } };
-      const vs = `uniform highp sampler2D tP;uniform vec3 uCt;uniform float uR,uBone,uHead,uSd;uniform vec3 uSunDir;in vec3 position;out vec3 vW,vN,vL,vV,vS;out vec2 vU;out vec4 vC;void main(){int J=int(uBone+.5),K=int(uHead+.5);vec4 a=texelFetch(tP,ivec2(J,0),0),b=texelFetch(tP,ivec2(J,1),0),d=texelFetch(tP,ivec2(J,2),0);vec3 l=position*uR;vec4 q=vec4(l+uCt,1.);vW=vec3(dot(a,q),dot(b,q),dot(d,q));mat3 M=mat3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z);vN=M*position;vL=l;vV=(uCam-vW)*M;vS=uSunDir*M;vec3 ce=vec3(dot(a,vec4(uCt,1.)),dot(b,vec4(uCt,1.)),dot(d,vec4(uCt,1.)));vec3 h0=texelFetch(tP,ivec2(K,0),0).xyz,h1=texelFetch(tP,ivec2(K,1),0).xyz,h2=texelFetch(tP,ivec2(K,2),0).xyz;mat3 Hm=mat3(h0.x,h1.x,h2.x,h0.y,h1.y,h2.y,h0.z,h1.z,h2.z);vec3 e=(vW-ce)*Hm/uR;vC=vec4(1.,e.y,e.x*uSd,0.);vU=vec2(0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
+      const vs = `uniform highp sampler2D tP;uniform vec3 uCt;uniform float uR,uBone,uHead,uSd;uniform vec3 uSunDir;in vec3 position;out vec3 vW,vN,vL,vV,vS;centroid out vec2 vU;centroid out vec4 vC;void main(){int J=int(uBone+.5),K=int(uHead+.5);vec4 a=texelFetch(tP,ivec2(J,0),0),b=texelFetch(tP,ivec2(J,1),0),d=texelFetch(tP,ivec2(J,2),0);vec3 l=position*uR;vec4 q=vec4(l+uCt,1.);vW=vec3(dot(a,q),dot(b,q),dot(d,q));mat3 M=mat3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z);vN=M*position;vL=l;vV=(uCam-vW)*M;vS=uSunDir*M;vec3 ce=vec3(dot(a,vec4(uCt,1.)),dot(b,vec4(uCt,1.)),dot(d,vec4(uCt,1.)));vec3 h0=texelFetch(tP,ivec2(K,0),0).xyz,h1=texelFetch(tP,ivec2(K,1),0).xyz,h2=texelFetch(tP,ivec2(K,2),0).xyz;mat3 Hm=mat3(h0.x,h1.x,h2.x,h0.y,h1.y,h2.y,h0.z,h1.z,h2.z);vec3 e=(vW-ce)*Hm/uR;vC=vec4(1.,e.y,e.x*uSd,0.);vU=vec2(0.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
       const M2 = mat({ vs, fs: FH + EYEF, uniforms: u });
       const mesh = new Mesh(g, M2);
       mesh.name = "princess.eye" + i2;
@@ -39623,7 +39632,7 @@ var load = loading2(document.getElementById("load"));
 F.onProgress = load.set;
 async function boot() {
   const tb = new TexBaker(r), dec = new TextDecoder(), json = async (n) => JSON.parse(dec.decode(await F.bytes(n)));
-  F.want = 61956614;
+  F.want = 60279044;
   const near2 = F.gz("near.bin"), mid = F.gz("mid.bin"), far = F.gz("far.bin"), nv = F.gz("nav.bin"), vx = F.gz("vox.bin"), vb = F.gz("veg.bin"), prP = loadPrincess("assets/princess/").catch((e) => {
     console.error("princess", e);
     return null;

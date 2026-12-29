@@ -25,6 +25,7 @@ Infl top4(const vector<float>&w); // 密な重み → 4 本
 inline Xf blendM(const Infl&b){Xf r;r.c0=r.c1=r.c2=r.t=vec3(0);for(int k=0;k<NINF;k++){if(b.w[k]<=0)continue;const Xf&m=kM[b.j[k]];r.c0+=m.c0*b.w[k];r.c1+=m.c1*b.w[k];r.c2+=m.c2*b.w[k];r.t+=m.t*b.w[k];}return r;}
 inline void unpose(OM&m){for(size_t i=0;i<m.P.size();i++){Xf q=xfInv(blendM(m.B[i]));m.P[i]=q.pt(m.P[i]);if(m.N.size())m.N[i]=normalize(q.vec(m.N[i]));if(m.T.size())m.T[i]=normalize(q.vec(m.T[i]));}}
 struct Occ{ RTCDevice dv;RTCScene sc; Occ(); void add(const Mesh&m); void add(const vector<vec3>&P,const vector<uint32_t>&I); void done(); float ao(vec3 p,vec3 n,int rays,float dist,uint32_t seed)const; bool hit(vec3 o,vec3 d,float tmax)const; float tnear(vec3 o,vec3 d,float tmax,int*prim=nullptr,float*u=nullptr,float*v=nullptr)const; };
+void flipCaps(OM&m,float lim);
 void simplify(OM&m,size_t targetTris,float err,float wN,float wUV,float wC,const vector<unsigned char>*lock=nullptr);
 void compact(OM&m); void normalsOf(const vector<vec3>&P,const vector<uint32_t>&I,vector<vec3>&N,bool weld=true);
 struct Writer{ FILE*f; string js; size_t off=0; bool first=true; Writer(const string&base); string base; void mesh(const OM&m); void raw(const string&name,const float*d,size_t n,int comp); void meta(const string&k,const string&v); void close(); };
