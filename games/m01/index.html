@@ -3928,10 +3928,10 @@ three/build/three.module.js:
     }
   });
 
-  // main.js
+  // games/m01/src/main.js
   var THREE11 = __toESM(require_three());
 
-  // util.js
+  // games/m01/src/util.js
   var PI = Math.PI;
   var TAU = Math.PI * 2;
   var clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -4014,7 +4014,7 @@ float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 `
   );
 
-  // snowfield.js
+  // games/m01/src/snowfield.js
   var THREE2 = __toESM(require_three());
   var FW = 288;
   var FH = 216;
@@ -4107,7 +4107,7 @@ float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
     }
   };
 
-  // snowmat.js
+  // games/m01/src/snowmat.js
   var THREE3 = __toESM(require_three());
   function snowMaterial(shared, kind, fieldTex) {
     const m = new THREE3.MeshStandardMaterial({ color: 16777215, roughness: 0.88, metalness: 0, vertexColors: kind === "mixed" });
@@ -4218,10 +4218,10 @@ outgoingLight=mix(outgoingLight,vec3(1.35,.78,.25),clamp(uPad.w*ring*.62,0.,.75)
     return m;
   }
 
-  // world.js
+  // games/m01/src/world.js
   var THREE4 = __toESM(require_three());
 
-  // sdf.js
+  // games/m01/src/sdf.js
   function rotInv(e) {
     const [x, y, z] = e, a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), f = Math.cos(z), g = Math.sin(z);
     return [c * f, a * g + b * f * d, b * g - a * f * d, -c * g, a * f - b * g * d, b * f + a * g * d, d, -b * c, a * c];
@@ -4531,7 +4531,7 @@ outgoingLight=mix(outgoingLight,vec3(1.35,.78,.25),clamp(uPad.w*ring*.62,0.,.75)
   };
   var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  // world.js
+  // games/m01/src/world.js
   var V3 = THREE4.Vector3;
   var col = (...a) => new THREE4.Color(...lch(...a));
   var mul = (c, k) => c.multiplyScalar(k);
@@ -4990,7 +4990,7 @@ void main(){ float sp=.55+aR.x*.75; vec3 p=position; p.y=fract(p.y-uTime*sp*.075
     }
   };
 
-  // fx.js
+  // games/m01/src/fx.js
   var THREE5 = __toESM(require_three());
   var FX2 = class {
     constructor(scene2, ground2, ballMat2) {
@@ -5129,7 +5129,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float c=cos(vS.y),s=sin(vS.y); p=mat2(c
     }
   };
 
-  // post.js
+  // games/m01/src/post.js
   var THREE6 = __toESM(require_three());
   var VS = "varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }";
   var Post = class {
@@ -5225,7 +5225,7 @@ void main(){
     }
   };
 
-  // audio.js
+  // games/m01/src/audio.js
   var N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   var hz = (n) => {
     const m = /^([A-G])([#b]?)(\d)$/.exec(n);
@@ -5585,7 +5585,7 @@ void main(){
     }
   };
 
-  // animals.js
+  // games/m01/src/animals.js
   var THREE7 = __toESM(require_three());
   var B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, earL: 7, earR: 8, tail: 9, tail2: 10, eyes: 11 };
   var PARENT = [-1, 0, 1, 1, 1, 0, 0, 2, 2, 1, 9, 2];
@@ -6054,7 +6054,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     return { mesh, b, rest };
   }
 
-  // decor.js
+  // games/m01/src/decor.js
   var THREE8 = __toESM(require_three());
   var INK2 = lch(0.2, 0.025, 40);
   var COAL = lch(0.24, 0.02, 270);
@@ -6385,7 +6385,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     return g;
   }
 
-  // snowman.js
+  // games/m01/src/snowman.js
   var THREE9 = __toESM(require_three());
   var V32 = THREE9.Vector3;
   var Zp = new V32(0, 0, 1);
@@ -6626,7 +6626,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
   };
 
-  // actor.js
+  // games/m01/src/actor.js
   var THREE10 = __toESM(require_three());
   var V33 = THREE10.Vector3;
   var tmp = new V33();
@@ -7105,7 +7105,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
   };
 
-  // main.js
+  // games/m01/src/main.js
   var V34 = THREE11.Vector3;
   var HOME = new V34(0, 0, -1.5);
   var MINB = 0.8;
