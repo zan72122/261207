@@ -8,7 +8,7 @@ export class Music {
   constructor(ctx, opt = {}) {
     this.ctx = ctx; this.opt = opt; this.now = opt.now || (() => ctx.currentTime);
     this.bufs = new Map(); this.events = []; this.rule = opt.rule || 'mix';
-    this.where = opt.where || (() => ({ pan: 0, gain: 1 })); // 音の出どころ（絵から教わる）
+    this.ct = opt.toCtx || (x => x); this.where = opt.where || (() => ({ pan: 0, gain: 1 })); // 音の出どころ（絵から教わる）
     const c = ctx, g = v => { const n = c.createGain(); n.gain.value = v; return n; };
     this.out = g(1); this.bus = g(.66); this.wet = g(.5);
     const comp = c.createDynamicsCompressor(); Object.entries({ threshold: -15, knee: 12, ratio: 3, attack: .006, release: .16 }).forEach(([k, v]) => comp[k].value = v);
@@ -64,7 +64,7 @@ export class Music {
     s.buffer = this.buf(name); s.playbackRate.value = rate * (track === 'near' || track === 'amb' || track === 'bear' ? 1 : Math.pow(2, this.mood.key / 12));
     g.gain.value = vel * (level ?? T.level); s.connect(g);
     if (pan !== null) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p).connect(T.inp); } else g.connect(T.inp);
-    t = Math.max(t, this.opt.now ? 0 : c.currentTime); s.start(t);
+    t = Math.max(this.ct(t), c.currentTime); s.start(t);
     if (stop) { g.gain.setValueAtTime(vel * (level ?? T.level), t + stop); g.gain.linearRampToValueAtTime(0, t + stop + .06); s.stop(t + stop + .08); }
     return s;
   }
@@ -88,17 +88,17 @@ export class Music {
 
   // ── 1段階目：さわる＝鳴る＝覚える
   tap(track, lane, pan = 0, vel = 1) {
-    const t = this.now(), p = this.pos(t), chord = this.chordAt(this.stepN - 1);
+    let hit = -1; const t = this.now(), p = this.pos(t), chord = this.chordAt(this.stepN - 1);
     const s0 = Math.round(p) % 16;
     if (!this.pat.has(track)) {
       let r = this.rec.get(track); if (!r) this.rec.set(track, r = { notes: new Map(), t0: t, taps: 0 });
-      r.taps++; r.last = t; const s = snapStep(track, p % 16, r.notes); if (r.notes.size < ROLE[track].max) r.notes.set(s, lane);
+      r.taps++; r.last = t; const s = hit = snapStep(track, p % 16, r.notes); if (r.notes.size < ROLE[track].max) r.notes.set(s, lane);
       this.idle.delete(track);
     } else {                                                 // なかまになった後も、たたけば曲が変わる
-      const P = this.pat.get(track); const s = snapStep(track, p % 16); P.delete(s); P.set(s, lane);
+      const P = this.pat.get(track); const s = hit = snapStep(track, p % 16); P.delete(s); P.set(s, lane);
       while (P.size > ROLE[track].max) { for (const k of P.keys()) if (k !== s && !(ROLE[track].must || []).includes(k)) { P.delete(k); break; } }
     }
-    this.voice(track, lane, chord, s0, t, 1.15 * vel, 2, pan); this.emit(t, 'tap', { track, lane });
+    this.voice(track, lane, chord, s0, t, 1.15 * vel, 2, pan); this.emit(t, 'tap', { track, lane, s: hit }); return hit;
   }
   voice(track, lane, chord, sl, t, vel, len, pan = null, low = false) {
     const R = ROLE[track]; let m = pitch(track, lane, chord, sl, this.rule); const rate = Math.pow(2, this.lift / 12);
@@ -114,7 +114,7 @@ export class Music {
     if (!quiet) { this.solo = { track, until: this.stepN + 16 }; this.duck(track, t, 16); this.emit(t, 'join', { track, n: this.order.length });
       const c = this.chordAt(this.stepN); [0, 1, 2, 3].forEach(i => this.play('fx', `bell:${snap(79 + i * 5, c)}`, t + i * .07, .1 + i * .02)); }
   }
-  duck(track, t, steps, lv = .42) { for (const k of TRACKS) { const g = this.tr[k].duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k === track ? 1.22 : lv, t, .03); g.setTargetAtTime(1, t + steps * this.beat / 2, .25); } }
+  duck(track, t0, steps, lv = .42) { const t = this.ct(t0); for (const k of TRACKS) { const g = this.tr[k].duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k === track ? 1.22 : lv, t, .03); g.setTargetAtTime(1, t + steps * this.beat / 2, .25); } }
 
   onStep(s, t) {
     const sib = s % 8, sl = s % 16, bar = s >> 3;
@@ -148,14 +148,14 @@ export class Music {
       if (only && tr !== only) continue; const lane = P.get(sl); if (lane === undefined) { if (tr === 'leaf') this.play('leaf', 'leaf:0', t, sl % 2 ? .22 : .34); continue; }
       let len = 1; while (len < 8 && !P.has((sl + len) % 16)) len++;
       const acc = sl % 8 === 0 ? 1 : sl % 4 === 0 ? .92 : sl % 2 === 0 ? .82 : .72;
-      this.voice(tr, lane, chord, sl, t + jit(), acc * k, len, null, low); this.emit(t, 'note', { track: tr, lane });
+      this.voice(tr, lane, chord, sl, t + jit(), acc * k, len, null, low); this.emit(t, 'note', { track: tr, lane, s: sl });
     }
   }
   pad(chord, t, vow, v, up = 0) { const rate = Math.pow(2, this.lift / 12), L = new Set([52, 57, 60, 64].map(m => snap(m + up, chord))); for (const m of L) this.play('pad', `choir:${m}:${vow}`, t - (vow === 'u' ? .05 : 0), v, { rate, stop: this.beat * 4 + .02 }); }
 
   // ── 3段階目へ：しずけさ → めざめ → あつまる → まつ
   hush(t) {
-    this.scene = 'hush'; this.bus.gain.setTargetAtTime(1.02, t + 3, .8); for (const k of [...TRACKS, 'pad', 'hum']) { const g = this.tr[k].duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, .05); }
+    this.scene = 'hush'; this.bus.gain.setTargetAtTime(1.02, this.ct(t + 3), .8); for (const k of [...TRACKS, 'pad', 'hum']) { const g = this.tr[k].duck.gain; const u = this.ct(t); g.cancelScheduledValues(u); g.setTargetAtTime(1, u, .05); }
     this.emit(t, 'hush', {}); const B = this.beat;
     this.play('bear', 'snore:0', t + B * 1.2, .2, { stop: .55 }); this.emit(t + B * 1.2, 'snore', { k: 0 }); this.emit(t + B * 3, 'wake', {}); this.play('bear', 'yawn', t + B * 3.4, .34);
     const a = t + B * 8, c = this.mood.prog[0], st = this.stepN; this.emit(a, 'gather', {});
@@ -228,7 +228,9 @@ export class Music {
     [['bird', 1], ['frog', 1.7], ['owl', 2.3], ['drop', 2.8]].forEach(([k, d]) => this.play(k, 'call:' + k, t + d, .5));
     this.emit(t + 6, 'after', {}); this.lift0 = t + 5.5;
   }
-  encore(t = this.now() + .1) { this.lift = 0; this.bus.gain.setTargetAtTime(.74, t, .6); this.scene = 'encore'; this.stepN = Math.ceil((this.stepN + 1) / 16) * 16; this.nextT = Math.max(this.nextT, t); this.times = []; }
+  encore(t = this.now() + .1) { this.lift = 0; this.bus.gain.setTargetAtTime(.74, this.ct(t), .6); this.scene = 'encore'; this.stepN = Math.ceil((this.stepN + 1) / 16) * 16; this.nextT = Math.max(this.nextT, t); this.times = []; }
+  // 次の朝：曲は空に残り、森はまた静かになる
+  reset(mood) { this.setMood(mood); this.pat.clear(); this.order = []; this.rec.clear(); this.idle = new Set(TRACKS); this.scene = 'walk'; this.solo = null; this.hushAt = 0; this.lift = 0; this.stepHook = null; this.stepN = Math.ceil((this.stepN + 1) / 16) * 16; this.times = []; this.bus.gain.setTargetAtTime(.66, this.ct(this.now()), .5); }
   // 山場のあいだの指：動物をさわる→その子が前に出る／空をなでる→きらきらの音階
   cheer(track) { if (this.scene === 'finale') this.pick = track; this.fills.push({ track }); }
   playFill({ track }, s, t) { const c = this.chordAt(s), n = ROLE[track].lanes.length, d = this.beat / 4; for (let i = 0; i < 3; i++) { this.voice(track, Math.min(n - 1, (n > 3 ? 1 : 0) + i), c, 0, t + i * d, 1.1 + i * .1, 1); this.emit(t + i * d, 'note', { track, lane: i, fill: 1 }); } }
