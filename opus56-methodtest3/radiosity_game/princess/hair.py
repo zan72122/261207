@@ -15,7 +15,7 @@ clo=np.concatenate([np.asarray(p) for p,m in zip(O.P,O.M) if m[0] in(SKIN,CLOTH,
 def push(P,gap):
     d,k=ct.query(P,k=6);w=1/(d+.003);w/=w.sum(1,keepdims=True);n=nrm((cln[k]*w[...,None]).sum(1));c=(clo[k]*w[...,None]).sum(1);h=((P-c)*n).sum(1);near=d[:,0]<.10;P=P+n*(np.clip(gap-h,0,.06)*near)[:,None];return P
 slerp=lambda a,b,t:nrm(a*(1-t)[:,None]+b*t[:,None])
-AF=lambda f:np.interp(f,[0,.40,.70,1],[.0,.60,1.02,1.30]);EF=lambda f:np.interp(f,[0,.22,.45,.70,.85,1],[.610,.590,.485,.250,.05,-.20])
+AF=lambda f:np.interp(f,[0,.40,.70,1],[.0,.60,1.02,1.30]);EF=lambda f:np.interp(f,[0,.22,.45,.70,.85,1],[.500,.490,.415,.215,.045,-.20])
 hl=lambda side,f:np.array([side*np.sin(AF(f))*np.cos(EF(f)),np.sin(EF(f)),np.cos(AF(f))*np.cos(EF(f))])
 WV=[]
 def strand(side,f,ga,layer,length,wave,front,s0=None):

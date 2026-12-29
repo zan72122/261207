@@ -3,7 +3,7 @@
 const SN=8,SX=9,SY=24,SP=SX*SY;
 // 穏やかな八色（透ける色）。午後の庭の、花と果実と空の色
 const SILKC=[[.715,.118,22],[.800,.092,58],[.875,.092,90],[.825,.080,134],[.815,.058,206],[.735,.070,252],[.725,.084,304],[.795,.086,354]];
-const SKVS=`layout(location=0)in vec2 aG;uniform sampler2D uCl;uniform int uRow;uniform vec4 uPl;uniform mat4 uVP;uniform float uTime;out vec3 vP,vN;out vec2 vU;out float vZ;
+const SKVS=`layout(location=0)in vec2 aG;uniform sampler2D uCl;uniform int uRow;uniform vec4 uPl;uniform mat4 uVP;uniform float uTime,uLy;uniform vec3 uEy;out vec3 vP,vN;out vec2 vU;out float vZ;
 vec3 gp(int i,int j){return texelFetch(uCl,ivec2(clamp(i,0,${SX-1}),uRow+clamp(j,0,${SY-1})),0).xyz;}
 void wt(float t,out vec4 w,out vec4 d){float a=t*t,b=a*t;w=.5*vec4(-t+2.*a-b,2.-5.*a+3.*b,t+4.*a-3.*b,-a+b);d=.5*vec4(-1.+4.*t-3.*a,-10.*t+9.*a,1.+8.*t-9.*a,-2.*t+3.*a);}
 // 一本ごとに深さも間隔も違うひだ。上の留めから下へ、少しずつ流れる
@@ -14,7 +14,7 @@ void main(){vec2 g=aG*vec2(${SX-1}.,${SY-1}.);vec2 c=min(floor(g),vec2(${SX-2}.,
  float u=aG.x,v=aG.y;const float h1=.004;float d=fold(u,v),dd=(fold(u+h1,v)-fold(u-h1,v))/(2.*h1),dw=(fold(u,v+h1)-fold(u,v-h1))/(2.*h1);
  // 床や腕の上では、くしゃりと寄ったしわ
  float r=uPl.w;d+=r*(sin(u*9.+v*13.+uPl.z)*.5+sin(u*21.-v*17.+uPl.z*2.)*.34+sin(v*37.+u*5.)*.16);dd+=r*(4.5*cos(u*9.+v*13.+uPl.z)+6.3*cos(u*21.-v*17.+uPl.z*2.)+1.1*cos(v*37.+u*5.));dw+=r*(6.5*cos(u*9.+v*13.+uPl.z)-5.1*cos(u*21.-v*17.+uPl.z*2.)+8.1*cos(v*37.+u*5.));
- P+=n*(d+r*.9);U+=n*dd;W+=n*dw;n=cross(W,U);vN=n/max(length(n),1e-6);vP=P;vU=aG;vec4 h=uVP*vec4(P,1.);vZ=h.z/h.w*.5+.5;gl_Position=h;}`;
+ P+=n*(d+r*.9);U+=n*dd;W+=n*dw;n=cross(W,U);vN=n/max(length(n),1e-6);vP=P;vU=aG;vec4 h=uVP*vec4(P,1.);vZ=h.z/h.w*.5+.5;if(uLy!=0.){vec4 h2=uVP*vec4(P+normalize(uEy-P)*uLy,1.);h.z=h2.z/h2.w*h.w;}gl_Position=h;}`;
 const G_WEAVE=`
 // 織り：縁の折り返し、金糸のほそい縁取り、小花の浮き織り
 vec3 weave(vec2 u,vec2 sz,float fy){vec2 p=u*sz,e=min(p,sz-p);float w=max(fwidth(p.x),fwidth(p.y));float ed=min(e.x,e.y);float hem=1.-smoothstep(.030-w,.030+w,ed);float gd=(smoothstep(.036-w,.036+w,ed)-smoothstep(.043-w,.043+w,ed))*clamp(.007/w,0.,1.);
@@ -79,7 +79,7 @@ class Silks{
   fly(c,k){c.mode='fly';c.slot=k;c.t=0;c.from=c.P.slice(0,SX*3);c.pinRow=0;c.pinK.fill(1);c.pin.set(c.from);c.to=this.archPin(k,new Float32Array(SX*3));c.lit=false;}
   // 風にほどけて落ちる。go: 落ちて行く床の場所
   drop(c,go){c.mode='fall';c.t=0;c.go=go;c.pinRow=0;c.pinK.fill(1);c.sleep=0;}
-  arms(c){const R=this.her;if(!R)return;const a=R.P[R.arm.l.h],b=R.P[R.arm.r.h],e=R.P[R.arm.l.f],f=R.P[R.arm.r.f],k=.42,A=v3.mix(a,e,k),B=v3.mix(b,f,k),m=v3.mix(A,B,.5),yaw=R.yaw,fw=[Math.sin(yaw),0,Math.cos(yaw)],rt=[Math.cos(yaw),0,-Math.sin(yaw)],h=v3.dot(v3.sub(A,m),rt),l=c.layer;for(let x=0;x<SX;x++){const u=(x/(SX-1)-.5)*c.w*.98,o=Math.max(0,Math.abs(u)-Math.max(h,.10)-.035),y=lerp(B[1],A[1],clamp(u/Math.max(2*h,.05)+.5,0,1))+.047+.020*l-o*1.1;for(let i=0;i<3;i++)c.pin[x*3+i]=i===1?y:m[i]+rt[i]*(u*(1-.10*o))+fw[i]*(.006*l+.012*_s(x*1.7+l*2));}}
+  arms(c){const R=this.her;if(!R)return;const a=R.P[R.arm.l.h],b=R.P[R.arm.r.h],e=R.P[R.arm.l.f],f=R.P[R.arm.r.f],k=.42,A=v3.mix(a,e,k),B=v3.mix(b,f,k),m=v3.mix(A,B,.5),yaw=R.yaw,fw=[Math.sin(yaw),0,Math.cos(yaw)],rt=[Math.cos(yaw),0,-Math.sin(yaw)],h=v3.dot(v3.sub(A,m),rt),l=c.layer,nL=this.s.reduce((a,q)=>a+(q.mode==='carry'?1:0),0),tx=(l-(nL-1)/2)*(nL>1?Math.min(.105,.27/(nL-1)):0);c.lx=c.lx===undefined?tx:c.lx+(tx-c.lx)*.06;for(let x=0;x<SX;x++){const u=c.lx+(x/(SX-1)-.5)*c.w*(nL>1?.66:.80),o=Math.max(0,Math.abs(u)-Math.max(h,.10)-.035),y=lerp(B[1],A[1],clamp(u/Math.max(2*h,.05)+.5,0,1))+.047+.020*l-o*1.1;for(let i=0;i<3;i++)c.pin[x*3+i]=i===1?y:m[i]+rt[i]*(u*(1-.10*o))+fw[i]*(.006*l+.012*_s(x*1.7+l*2));}}
   update(dt){this.time+=dt;const T=this.time;this.acc=Math.min((this.acc||0)+dt,.05);const h=1/60;
     for(let k=0;k<8;k++)this.puff[k]*=Math.exp(-dt*.9);
     for(const c of this.s){c.t=(c.t||0)+dt;{const g=c.mode==='floor'||c.mode==='fall'&&c.t>2?1:0,q=c.gth||0;if(Math.abs(g-q)>.004)c.gth=q+(g-q)*(1-Math.exp(-dt*2.5));else c.gth=g;}
@@ -87,14 +87,14 @@ class Silks{
       else if(c.mode==='fly'){const n=this.W.slot[c.slot].n;for(let x=0;x<SX;x++){const t=clamp((c.t-.05-.32*x/(SX-1))/1.75,0,1),e=1-Math.pow(1-t,2.6),b=Math.sin(Math.PI*Math.min(1,e*1.02));for(let i=0;i<3;i++)c.pin[x*3+i]=lerp(c.from[x*3+i],c.to[x*3+i],e)+n[i]*b*.42+(i===1?b*.30:0);}c.z=sstep(.15,1.9,c.t);if(c.t>1.35&&!c.lit){c.lit=true;this.onLit&&this.onLit(c);}if(c.t>2.2){c.mode='hung';c.z=1;}}
       else if(c.mode==='fall'){for(let x=0;x<SX;x++)c.pinK[x]=c.t>.15+.13*x?0:1;c.z=1-sstep(.5,3.6,c.t);if(c.t>3.7){c.z=0;c.slot=-1;const p=this.center(c.i);if(p[1]<.22||c.t>14){c.mode='floor';c.pinRow=-1;c.go=null;this.onLand&&this.onLand(c);}}}}
     while(this.acc>=h-1e-5){this.acc-=h;for(const c of this.s){if(c.mode==='floor'){if(c.mv!==undefined&&c.mv<.0006&&!(c.hint>0))c.sleep+=h;else c.sleep=0;if(c.sleep>.7)continue;}this.step(c,h,T-this.acc);}}
-    for(const c of this.s){const a=c.mode==='hung'||c.mode==='fly'?1:0;c.hung+=(a*c.z-c.hung)*(1-Math.exp(-dt*4));const r=c.mode==='floor'?1:c.mode==='carry'?.6:0;c.rum+=(r-c.rum)*(1-Math.exp(-dt*3));const o=c.i*SP*4;for(let k=0;k<SP;k++){this.d[o+k*4]=c.P[k*3];this.d[o+k*4+1]=c.P[k*3+1];this.d[o+k*4+2]=c.P[k*3+2];}}
+    for(const c of this.s){const a=c.mode==='hung'||c.mode==='fly'?1:0;c.hung+=(a*c.z-c.hung)*(1-Math.exp(-dt*4));c.cy=(c.cy||0)+((c.mode==='carry'?1:0)-(c.cy||0))*(1-Math.exp(-dt*4));const r=c.mode==='floor'?1:c.mode==='carry'?.45:0;c.rum+=(r-c.rum)*(1-Math.exp(-dt*3));const o=c.i*SP*4;for(let k=0;k<SP;k++){this.d[o+k*4]=c.P[k*3];this.d[o+k*4+1]=c.P[k*3+1];this.d[o+k*4+2]=c.P[k*3+2];}}
     const g=this.W.g;g.bindTexture(g.TEXTURE_2D,this.t.t);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,0,SX,SY*SN,g.RGBA,g.FLOAT,this.d);}
-  un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010,c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2,c.slot>3?5.3:6.2,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung,uSN:c.slot>=0?this.W.slot[c.slot].n:[0,1,0]};}
+  un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010+.011*(c.cy||0),c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2+1.5*(c.cy||0),c.slot>3?5.3:6.2,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung,uSN:c.slot>=0?this.W.slot[c.slot].n:[0,1,0]};}
   go(P,c,VP,...u){this.W.G.use(P,this.un(c),{uVP:VP},...u);const g=this.W.g;g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}
-  tint(W,M,m){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.tc:v3.mul(c.tc,c.g)});}
+  tint(W,M,m){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uLy:0,uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.tc:v3.mul(c.tc,c.g)});}
   // 床や腕の上の絹は畳まれて濃いので、物として描く。掛かった絹は奥から順に重ねる
-  solid(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);for(const c of this.s)if(!c.hide&&c.z<.25)this.go(this.p,c,VP);g.disable(g.BLEND);}
-  thin(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);const L=this.s.filter(c=>!c.hide&&c.z>=.25).map(c=>{const p=this.center(c.i);return[v3.len(v3.sub(p,e)),c];}).sort((a,b)=>b[0]-a[0]);for(const[,c]of L)this.go(this.p,c,VP);g.depthMask(true);g.disable(g.BLEND);}
+  solid(W,VP,e,out){const L=this.s.filter(c=>!c.hide&&c.z<.25).sort((a,b)=>(a.mode==='carry'?a.layer+1:0)-(b.mode==='carry'?b.layer+1:0));const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);for(const c of L)this.go(this.p,c,VP,{uLy:c.mode==='carry'?.075*c.layer+.004:0,uEy:e});g.disable(g.BLEND);}
+  thin(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);const L=this.s.filter(c=>!c.hide&&c.z>=.25).map(c=>{const p=this.center(c.i);return[v3.len(v3.sub(p,e)),c];}).sort((a,b)=>b[0]-a[0]);for(const[,c]of L)this.go(this.p,c,VP,{uLy:0,uEy:e});g.depthMask(true);g.disable(g.BLEND);}
   after(W,VP,cam){this.solid(W,VP,cam.e,0);this.thin(W,VP,cam.e,0);}
   mirror(W,VP,e){this.solid(W,VP,e,1);this.thin(W,VP,e,1);}
   envDraw(W,VP,e){this.thin(W,VP,e,1);}

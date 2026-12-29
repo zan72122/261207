@@ -4,13 +4,15 @@ const BVS=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(loca
 mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
 void main(){vec3 p=aP,n=aN;vL=aP;int k=int(aA.x+.5);
  if(k==1||k==2){float sg=k==1?1.:-1.,s=aA.y,c=aA.z;float f=uB.x,fo=uB.y;float a1=f*(.75+.25*s),a2=f*1.15-uB.z*.8;vec3 q=vec3(p.x,p.y,p.z);float el=.42;vec3 e=vec3(el*.36,0.,0.);vec3 w=q;w.x-=.030;mat3 A=rz(a1),B=rz(a2);float o=smoothstep(.30,.62,s);vec3 inn=A*w,out_=A*vec3(.36*.36,0.,0.)+B*(w-vec3(.36*.36,0.,0.));w=mix(inn,out_,o);w.x+=.030;n=mix(A*n,B*n,o);w.z-=.05*o*abs(f)*.6;
-  vec3 g=vec3(.050+.012*sin(s*3.)-.010*c-.030*s*s,.030-.060*c+.012*s+.004*sin(s*20.),.058-.215*s-.030*c);vec3 gn=normalize(vec3(1.,.45-.5*c,-.05));p=mix(w,g,fo);n=normalize(mix(n,gn,fo));p.x*=sg;n.x*=sg;p.y+=.018;}
+  // たたんだ翼：胴の丸みに沿わせ、先は尾の上で重ねる
+  float gz=.076-.232*s,rb=max(.0555*sqrt(clamp(1.-pow((gz+.004)/.130,2.),0.,1.)),.019)+.0035+.0030*(1.-c)*smoothstep(0.,.12,s),wd=pow(max(0.,1.-pow(s,3.2)),.6),lo=mix(1.72,.86,smoothstep(.05,1.,s))+.30*sin(s*3.1)*(1.-s),th=mix(lo,.30,c*wd+(1.-wd)*.35);
+  vec3 g=vec3(sin(th)*rb,mix(-.006,.010,smoothstep(.02,.076,gz))+.006*smoothstep(-.09,-.15,gz)+cos(th)*rb*.88-.018,gz-.020*sin(c*3.14)*(1.-s)-.012*c);vec3 gn=normalize(vec3(sin(th),cos(th),.12*(1.-s)));p=mix(w,g,fo);n=normalize(mix(n,gn,fo));p.x*=sg;n.x*=sg;p.y+=.018;}
  else if(k==3){float s=uB.w;p.x*=mix(.32,1.35,s);p=rx(-.10+.25*s)*(p-vec3(0.,0.,-.10))+vec3(0.,0.,-.10);}
  else if(k==4){vec3 o=vec3(0.,.040,.085);p-=o;p=ry(uH.y)*rx(uH.x)*p;n=ry(uH.y)*rx(uH.x)*n;p+=o+vec3(0.,uH.z,uH.w);}
  else if(k==5){float t=1.-uB.y;p.y=mix(p.y,-.055+(p.y+.055)*.25,t);p.z-=.05*t;}
- vec4 w=uM*vec4(p,1.);vP=w.xyz;vN=mat3(uM)*n;vA=aA;gl_Position=uVP*w;}`;
+ vec4 w=uM*vec4(p,1.);vP=w.xyz;vN=mat3(uM)*n;vA=aA;if(k==1||k==2)vA.w=uB.y;gl_Position=uVP*w;}`;
 const BFS=`in vec3 vP,vN,vL;in vec4 vA;out vec4 o;uniform vec3 uEye;uniform float uOut;${G_COL}${G_NOISE}${G_SUN}${G_AMB}void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;int k=int(vA.x+.5);vec3 A=lch(.93,.010,85.);float ao=1.;
- if(k==1||k==2){float s=vA.y,c=vA.z;float f=abs(fract(s*13.+c*.35)-.5)*2.;float w=fwidth(s*13.);A*=1.-.16*smoothstep(.72,1.,f)*smoothstep(.30,.55,c)*clamp(1.5-w*2.,0.,1.);A*=1.-.10*smoothstep(.28,.33,c)*(1.-smoothstep(.33,.42,c));A*=mix(1.,.92,c);}
+ if(k==1||k==2){float s=vA.y,c=vA.z;float f=abs(fract(s*13.+c*.35)-.5)*2.;float w=fwidth(s*13.);A*=1.-.16*smoothstep(.72,1.,f)*smoothstep(.30,.55,c)*clamp(1.5-w*2.,0.,1.);A*=1.-.10*smoothstep(.28,.33,c)*(1.-smoothstep(.33,.42,c));A*=mix(1.,.92,c);if(vA.w>.5){float q=c*6.+s*2.2,h=abs(fract(q)-.5)*2.,hw=fwidth(q);A=lch(.93,.010,85.)*(1.-.17*smoothstep(.70,1.,h)*smoothstep(.32,.60,s)*clamp(1.4-hw*1.6,0.,1.))*(1.-.10*smoothstep(.0,.10,c)*(1.-smoothstep(.10,.22,c))*0.)*(1.-.16*(1.-smoothstep(.0,.07,c)));}}
  else if(k==3){float f=abs(fract(vA.y*7.)-.5)*2.;A*=1.-.18*smoothstep(.7,1.,f);}
  else if(k==4){if(vA.w>1.5)A=lch(.74,.075,35.);else if(vA.w>.5)A=lch(.20,.03,30.);}
  else if(k==5)A=lch(.62,.11,25.);else ao=.72+.28*smoothstep(-.05,.03,vL.y);

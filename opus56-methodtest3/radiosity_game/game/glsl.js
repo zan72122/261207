@@ -22,7 +22,8 @@ float herVis(vec3 p,vec3 n){vec3 s=(uHerM*vec4(p+n*.012,1.)).xyz*.5+.5;if(min(mi
 // 絹を通った日の色。掛かった絹（窓と柱間の面）は離れるほど縁がにじむ。動く絹は奥行きを比べる
 uniform sampler2D uSilkM;
 vec3 silkT(vec3 p){vec2 q=(uSunM*vec4(p,1.)).xy*.5+.5;float t=min((p.x+4.9)/-uSunD.x,(p.z+4.98)/-uSunD.z);vec3 T=vec3(1.);if(t>.06){float r=min(.0012+t*.00075,.0075),l=clamp(log2(r*1024.)-.4,0.,2.6);T=(textureLod(uSilk,q+vec2(r,.4*r),l).rgb+textureLod(uSilk,q+vec2(-.4*r,r),l).rgb+textureLod(uSilk,q+vec2(-r,-.4*r),l).rgb+textureLod(uSilk,q+vec2(.4*r,-r),l).rgb)*.25;T=mix(vec3(1.),T,smoothstep(.06,.30,t));}
- vec4 m=textureLod(uSilkM,q,.6);float z=(uSunM*vec4(p,1.)).z*.5+.5;return T*mix(vec3(1.),m.rgb,smoothstep(.0012,.0045,z-m.a));}
+ // 動く絹：四つの点それぞれで奥行きを比べてから、なめらかにつなぐ
+ float z=(uSunM*vec4(p,1.)).z*.5+.5;ivec2 n=textureSize(uSilkM,0);vec2 g=q*vec2(n)-.5,f=fract(g);ivec2 i=ivec2(floor(g));vec3 M=vec3(0.);for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1);vec4 m=texelFetch(uSilkM,clamp(i+o,ivec2(0),n-1),0);vec2 w=mix(1.-f,f,vec2(o));M+=w.x*w.y*mix(vec3(1.),m.rgb,smoothstep(.0007,.0017,z-m.a));}return T*M;}
 `;
 const G_SKY=`
 uniform sampler2D uSky;uniform float uTime;

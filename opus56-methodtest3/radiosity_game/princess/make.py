@@ -52,6 +52,9 @@ def field(name,sc=1.):
     i,d=tgt(MP+'targets/'+name+'.target.gz');o=np.zeros(nb+6000);o[i]=np.linalg.norm(d,axis=1);return M1@o[:nb][used]
 lipU=field('mouth/mouth-upperlip-volume-incr');lipL=field('mouth/mouth-lowerlip-volume-incr')
 lip=np.clip(np.maximum(lipU/lipU.max(),lipL/lipL.max())*2.0,0,1)
+# 口角：唇の色を、口の切れ目の端まで細く届かせる
+_q=lip>.55;_x=np.abs(Vs[_q,0]).max();_c=Vs[_q][np.abs(Vs[_q,0])>_x-.0025].mean(0);_e=((np.abs(Vs[:,0])-(_x+.0022))/.0068)**2+((Vs[:,1]-(_c[1]+.0012))/.0030)**2+((Vs[:,2]-_c[2])/.014)**2
+lip=np.maximum(lip,np.where(Vs[:,2]>_c[2]-.02,np.clip(1.25-_e*.75,0,1)*.57,0));print('口角',_x,_c)
 print('肌',len(Vs),'頂点',len(F1)*2,'三角')
 O.add('skin',Vs,tri(F1),SKIN,C=np.stack([lip,lipU/(lipU.max()+1e-9),np.zeros(len(Vs)),np.ones(len(Vs))],1),W=np.pad(Ws,((0,0),(0,len(names)-Ws.shape[1]))),mo=mo)
 skinN=O.N[0];head=trimesh.Trimesh(Vs,tri(F1),process=False)

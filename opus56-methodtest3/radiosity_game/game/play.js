@@ -33,7 +33,7 @@ class Play{
     // 手を振る・香りをかぐ等は、大事な用の合間に。床に触れたら、すぐそちらへ
     if(J&&(J.lock||main(J)&&k!=='floor')){if(J.lock&&k==='floor')this.q=[j];else if(!this.q.length&&k!=='her')this.q.push(j);return;}
     if(k==='floor')this.q=[];this.begin(j);}
-  begin(j){const R=this.RG;this.wait=-1;this.job=j;j.t=0;j.st='go';const S=this.SK;this.greet=0;
+  begin(j){const R=this.RG;this.wait=-1;if(j.k==='pick'||j.k==='slot')this.lag=0;this.job=j;j.t=0;j.st='go';const S=this.SK;this.greet=0;
     if(j.k==='pick'){const c=S.s[j.v];if(c.mode!=='floor'&&c.mode!=='fall'){this.job=null;return;}if(this.arm.length>=4){// 腕がいっぱい：先に一枚掛けてから
         const k=this.nearSlot();if(k>=0){this.q.unshift(j);this.begin({k:'slot',v:k});return;}}
       const p=S.center(j.v),g=c.go?[c.go[0],0,c.go[1]]:p;const d=[R.x-g[0],R.z-g[2]],l=Math.hypot(...d)||1,r=p[1]>.3?.50:.60;let q=NAV.free(g[0]+d[0]/l*r,g[2]+d[1]/l*r);if(p[1]>.3){const f=NAV.free(g[0],g[2]);q=f;}j.p=p;R.go(q[0],q[1],Math.atan2(g[0]-q[0],g[2]-q[1]),()=>{j.st='do';j.t=0;j.lock=true;});}
@@ -54,7 +54,7 @@ class Play{
   free_(c,go){const k=c.slot;if(k<0||this.at[k]!==c.i)return;this.at[k]=-1;this.SK.drop(c,go);this.shine(k);this.hung=this.at.filter(x=>x>=0).length;this.S.whoosh(this.pan(this.slotP(k)));this.note('loose',[k,c.i]);}
   place(){const used=this.SK.s.map(c=>c.go?c.go:c.mode==='floor'?[this.SK.center(c.i)[0],this.SK.center(c.i)[2]]:null).filter(Boolean);let b=DROP[0],bs=-1;for(const p of DROP){const m=Math.min(9,...used.map(u=>Math.hypot(u[0]-p[0],u[1]-p[1])),1.2*Math.hypot(this.RG.x-p[0],this.RG.z-p[1]))+Math.random()*.4;if(m>bs){bs=m;b=p;}}return b;}
   guide(o){if(this.CM.idle>2.2)this.CM.guide(o);}
-  update(dt){this.time+=dt;this.idle+=dt;const R=this.RG,S=this.SK,C=this.CM,W=this.W;const carry=this.arm.length>0;R.carry=carry?1:0;let gz=null;this.lookT=Math.max(0,(this.lookT||0)-dt);if(this.lookT>0&&this.look)gz=this.look;this.litT=(this.litT===undefined?99:this.litT)+dt;
+  update(dt){this.time+=dt;if(this.dl&&this.dl.length){const q=this.dl.filter(a=>this.time>=a[0]);this.dl=this.dl.filter(a=>this.time<a[0]);for(const a of q)a[1]();}this.idle+=dt;const R=this.RG,S=this.SK,C=this.CM,W=this.W;const carry=this.arm.length>0;R.carry=carry?1:0;let gz=null;this.lookT=Math.max(0,(this.lookT||0)-dt);if(this.lookT>0&&this.look)gz=this.look;this.litT=(this.litT===undefined?99:this.litT)+dt;
     const j=this.job;if(j){j.t+=dt;if(this.phase!=='fin')this[j.st==='go'?'going':'doing'](j,dt);}
     if(!this.job&&this.phase!=='fin'){this.rest(dt);}else if(this.phase!=='fin')this.calm=0;
     if(this.phase==='fin')this.finale(dt);else if(this.phase==='after')this.after(dt);else if(this.hung===8&&!this.job&&this.litT>4.6)this.enter();
@@ -81,8 +81,9 @@ class Play{
     else if(j.k==='her'){this.gz=this.CM.e;const n=this.tapN=j.n||(j.n=1+((this.tapN||0)%3));if(this.arm.length){if(on(dt))R.joy=2;if(t>1.8)this.end();}else if(n===1){this.pose('wave');if(t>1.9)this.end();}else if(n===2){this.pose('curtsy');if(t>1.8)this.end();}else{this.pose('twirl');R.face=null;R.spin=t<2.3?2.9*Math.sin(Math.PI*clamp(t/2.3,0,1)):0;if(on(.1))this.S.cloth(1.2,0);if(t>2.5){R.spin=0;this.end();}}}
     else if(j.k==='rose'){const p=TUB[j.v];this.gz=[p[0],.72,p[1]];this.pose(this.arm.length?'hold':'smell');if(on(.6))this.S.harp(24,.04,0,0,1.4);if(t>2.6)this.end();}
     else if(j.k==='water'){this.gz=[1.875,.42,1.25];this.pose(this.arm.length?'hold':'touch');if(on(.7)){this.S.noise(0,.5,900,2200,1.2,.06,0,.6);this.S.harp(19,.04,.1,0,1.2);}if(t>2.4)this.end();}}
+  later(d,f){(this.dl=this.dl||[]).push([this.time+d,f]);}
   // ---- 手持ちぶさたの時 ----
-  rest(dt){const R=this.RG,C=this.CM;this.calm=(this.calm||0)+dt;const carry=this.arm.length>0;const it=Math.min(this.idle,this.calm);if(it<.2)this.wait=-1;this.pose(carry?'hold':'idle');
+  rest(dt){this.lag=(this.lag||0)+dt;const R=this.RG,C=this.CM;this.calm=(this.calm||0)+dt;const carry=this.arm.length>0;const it=Math.min(this.idle,this.calm);if(it<.2)this.wait=-1;this.pose(carry?'hold':'idle');
     if(this.greet>0){this.greet-=dt*.25;if(this.time>1.0&&this.time<3.4){this.pose('wave');this.gz=C.e;}else if(this.time<1)this.gz=C.e;}
     // 色の日差しへ入ったら、自分の袖が染まるのに気づく
     const k=this.beam();if(k!==this.bk){this.bk=k;if(k>=0&&!this.seen?.[k]&&it>.4){(this.seen=this.seen||{})[k]=1;this.dye=2.4;R.joy=2;}}if(this.dye>0){this.dye-=dt;if(!carry)this.pose('light');this.gz=this.dye>1.2&&R.hR?R.hR:null;return;}
@@ -92,14 +93,13 @@ class Play{
     else if(it>1.2&&!this.gz){const b=this.BD.lead,d=v3.len(v3.sub(b.p,[R.x,1,R.z]));const u=(this.time*.11)%1;if(u<.34)this.gz=C.e;else if(u>.62&&u<.86&&d<5)this.gz=v3.add(b.p,[0,.1,0]);}
     if(it>3.2&&s>=0&&this.wait!==s){this.wait=s;const p=this.slotP(s,0,1.75),n=this.W.slot[s].n;if(Math.hypot(p[0]-R.x,p[2]-R.z)>.9)R.go(p[0],p[2],Math.atan2(-n[0],-n[2]),()=>{});}
     if(R.goal){this.pose(carry?'hold':'walk');}
-    if(it>(this.auto?3.6:14)&&this.phase!=='after'){// 見ているだけの人のために、姫が自分で続ける
+    if((it>(this.auto?3.6:12)||this.lag>13&&it>2.4)&&this.phase!=='after'){// 見ているだけの人のために、姫が自分で続ける
       if(c>=0&&this.arm.length<1)this.begin({k:'pick',v:c});else if(s>=0)this.begin({k:'slot',v:s});if(this.job)this.auto=1;}
     if(carry&&it>40&&s<0){/* 掛ける所が無い */}}
   beam(){const p=[this.RG.bx,1.1,this.RG.bz],d=this.W.sunD,tx=(-5-p[0])/d[0],tz=(-5-p[2])/d[2],t=Math.min(tx,tz);if(!(t>0))return-1;const y=p[1]+d[1]*t;if(y>6.3||y<.6)return-1;const k=tx<tz?clamp(Math.floor((5-(p[2]+d[2]*t))/2.5),0,3):4+clamp(Math.floor((p[0]+d[0]*t+5)/2.5),0,3);const s=this.W.slot[k],u=tx<tz?(p[2]+d[2]*t)-s.c[2]:(p[0]+d[0]*t)-s.c[0];return this.at[k]>=0&&Math.abs(u)<.8?k:-1;}
   // ---- 山場 ----
   enter(){this.phase='fin';this.ft=0;this.job=null;this.q=[];this.plays++;this.note('finale',this.plays);const R=this.RG,q=NAV.free(-1.55,.55);R.go(q[0],q[1],.75);this.fk=0;for(let k=0;k<8;k++){this.SK.s[this.at[k]].gt=.40;this.shine(k,.40);}this.sunK=.92;this.SK.wind=.25;}
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
-    if(this.dl&&this.dl.length)this.dl=this.dl.filter(q=>t<q[0]||(q[1](),false));
     if(R.goal)this.pose('walk');
     const cam=t<10.8?{yaw:.80,pitch:.13,dist:10.8,fov:4}:t<20.8?{yaw:.80+.22*_s((t-10.8)*.45),pitch:.09,dist:8.6,up:.6}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==(t<10.8?0:t<20.8?1:2)))C.guide({...cam,home:true,k:t<20.8?.8:.9,st:t<10.8?0:t<20.8?1:2});if(C.cine&&t>=10.8&&t<20.8)C.cine.yaw=cam.yaw;
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
@@ -108,7 +108,7 @@ class Play{
     if(!R.goal&&t<10.5){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:.75;}
     if(on(10.4)){// 白い鳩が中庭をひとめぐり
       const L=[];const n=11;for(let i=0;i<=n;i++){const a=2.6-i/n*2*Math.PI*1.06,r=3.35+.25*_s(i*1.7);L.push([-.35+Math.sin(a)*r,2.5+1.1*_s(i*.62-.4)+.35*_s(i*1.9),-.35+Math.cos(a)*r]);}L.push([.4,2.5,1.6]);b.glide=true;b.even=true;b.tame=true;this.loop=L;B.fly(b,[...L,()=>0].slice(0,-1),10.2,null);b.end=()=>{b.mode='fly';};R.joy=3;}
-    if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);(this.dl=this.dl||[]).push([t+i*.26,()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;}]);});
+    if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);this.later(i*.26,()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;});});
     if(t>10.5&&t<20.6){this.gz=v3.add(b.p,[0,.05,0]);this.pose(t<12?'delight':t<17.4?'twirl':'perch');const a=Math.atan2(b.p[0]-R.x,b.p[2]-R.z);if(t<18){const d=wrapA(a-R.yaw);R.face=null;R.spin+=(clamp(d*1.1,-1.5,1.5)-R.spin)*Math.min(1,dt*3);}else{R.spin=0;if(on(18)||!R.face)R.face=.62;}
       for(let k=0;k<8;k++){const p=this.slotP(k,b.p[1],.5);if(Math.hypot(p[0]-b.p[0],p[2]-b.p[2])<.9)S.puff[k]=Math.max(S.puff[k],.8);}}
     if(on(20.0)){const h=this.hand().p;B.fly(b,[v3.mix(b.p,h,.55).map((x,i)=>x+(i===1?.25:0)),v3.add(h,[.10,.16,.12]),h],1.25,()=>{b.mode='hand';b.t=0;b.nt=1;this.S.coo(0);});}
@@ -117,7 +117,7 @@ class Play{
     if(on(27.2)){const i=B.spot(b,(s,i)=>i===2||i===14?0:9);b.tame=false;B.to(b,i===null?0:i);this.phase='after';this.aT=0;this.nextLoose=9;this.sunK=1.0;this.pose('wave');this.CM.cine&&(this.CM.cine=null);this.CM.idle>3&&this.CM.guide({yaw:YAW0,pitch:.13,dist:5.6,home:true,dur:5,k:.6});this.idle=0;this.calm=0;this.note('after',1);}}
   hand(){const R=this.RG,h=R.P[R.arm.r.h],k=R.P[R.id.middle_01_r]||h,y=R.yaw;return{p:[lerp(h[0],k[0],.95),Math.max(h[1],k[1])+.028,lerp(h[2],k[2],.95)],yaw:y-1.15};}
   // ---- 余韻：風が一枚ずつ絹をほどく ----
-  after(dt){this.aT+=dt;if(this.aT>this.nextLoose){this.nextLoose=this.aT+5.5+Math.random()*3.5;const L=this.SK.s.filter(c=>c.mode==='hung');if(L.length){const c=L[Math.random()*L.length|0];this.SK.puff[c.slot]=1.5;const k=c.slot;setTimeout(()=>{if(c.mode==='hung'&&c.slot===k){this.free_(c,this.place());this.look=v3.add(this.slotP(k,3,.6),[0,0,0]);this.lookT=2.5;}},900);}
-      if(8-L.length>=6||!L.length){this.phase='play';this.sunK=1;this.seen={};this.note('again',1);}}}
+  after(dt){this.aT+=dt;if(this.aT>this.nextLoose){this.nextLoose=this.aT+5.5+Math.random()*3.5;const L=this.SK.s.filter(c=>c.mode==='hung');if(L.length){const c=L[Math.random()*L.length|0];this.SK.puff[c.slot]=1.5;const k=c.slot;this.later(.9,()=>{if(c.mode==='hung'&&c.slot===k){this.free_(c,this.place());this.look=v3.add(this.slotP(k,3,.6),[0,0,0]);this.lookT=2.5;}});}
+      if(8-L.length>=6||!L.length||this.aT>75){this.phase='play';this.sunK=1;this.seen={};this.note('again',1);}}}
 }
 const W_s=(W,k)=>W.slot[k],TUB=[[4.35,-1.25],[4.35,3.75],[-1.25,4.35],[2.85,4.35],[-4.42,-4.42]],EXP0=.455,YAW0=.10;
