@@ -50,7 +50,7 @@ def skirt(B,Sr):
     g=lambda a,w:np.exp(-((((az-np.radians(a)+np.pi)%(2*np.pi))-np.pi)/np.radians(w))**2)
     Lb=.76+.10*g(180,45)-.03*g(0,40)+.02*g(-120,40); d=np.maximum(-(PZ-.038)-W0[:,2],.02)/np.maximum(np.sin(az),.02); Lw=d+.275; L=-np.log(np.exp(-Lb*22)+np.exp(-Lw*22))/22; L=gf(L,4,mode='wrap'); print('裾丈',np.round([L.min(),L.max()],2),'腰',np.round(c,2))
     s=np.linspace(0,1,m)**1.0; circ0=2*np.pi*rw.mean(); rng=np.random.default_rng(3); ph=np.cumsum(rng.uniform(.6,1.4,n)); ph=ph/ph[-1]*2*np.pi*34
-    Lu=np.stack([(circ0*1.9+2*np.pi*(1.14+.80*s_)*s_*L)/n for s_ in s],1); Lv=(np.diff(s)[None,:]*L[:,None]); S=s[None,:]*L[:,None]
+    Lu=np.stack([(circ0*1.9+2*np.pi*(1.12+.42*s_)*s_*L)/n for s_ in s],1); Lv=(np.diff(s)[None,:]*L[:,None]); S=s[None,:]*L[:,None]
     amp=.010+.045*s[None]; X=W0[:,None]+out[:,None]*S[...,None]*.66+up*((.012*np.sin(ph)[:,None]*ss(0,.04,S)+.02*ss(0,.05,S)+amp*np.cos(ph+.6*np.sin(ph*.21))[:,None]*ss(0,.1,s)[None]))[...,None]; im=np.ones((n,m)); im[:,0]=0
     return X,im,Lu,Lv,L
 def uncrumple(X,it=14):
@@ -83,7 +83,7 @@ def separate(X,Lv,gap=.0042,it=7):
         if k in (0,it-1): print('層の突き抜け %.4f 最大 %.1fmm'%((need>.0008).mean(),need.max()*1e3))
         if need.max()<.0006: break
         X[...,1]+=np.minimum(D,.012)
-    return X
+    w=ss(.15,.35,np.linspace(0,1,m))[None,:,None]; return X*(1-w)+w*g2(X,2.2,1.6)  # 縁のぎざぎざを取る
 def pleats(X,Lv):
     """落ち着いた布の上に、不揃いな放射状のひだを載せる。布が自分に重なる所と短い水ぎわは浅くする"""
     n,m=X.shape[:2]; s=np.linspace(0,1,m)[None]; R_=np.random.default_rng(21); g2=lambda a,p,q:gf(gf(a,p,axis=0,mode='wrap'),q,axis=1)
