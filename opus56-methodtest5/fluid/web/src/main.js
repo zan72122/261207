@@ -29,10 +29,12 @@ function probe(){ // one-time environment capture above the pool. cube faces use
 let tracks=null;
 async function setWater(m){if(m==='particles'&&!tracks){tracks=await Tracks.load(U);dropS.add(tracks.mesh);}S.water=m;if(tracks)tracks.mesh.visible=m==='particles';water.mesh.visible=water.mapMesh.visible=m==='sph';fake.mesh.visible=fake.mapMesh.visible=m==='fake';drops.mesh.visible=m==='sph';}
 let shDirty=2,envDone=false;const hairs=[],HEAD_=V([1.16,-1.4,1.2]);
+// small plants far from the camera are thinned out (their order is random, so the thinning is even)
+function plantLod(){const k0=1-Math.min(1,(1-S.q)*2.0);for(const g of insts){const u=g.userData;if(!u.drop)continue;const d=cam.position.distanceTo(g.boundingSphere.center)*Math.tan(cam.fov*Math.PI/360)/.325;const k=1-Math.min(1,Math.max(0,(d-4.5)/6))*.85;const n=Math.max(1,Math.round(u.n*(1-u.drop*(1-k*k0))));g.instanceCount=n;}}
 function hairLod(){const d=cam.position.distanceTo(HEAD_)*Math.tan(cam.fov*Math.PI/360)/.268;const k=Math.min(1,Math.max(0,(5.2-d)/3.2));const tot=.34+.66*k;for(const h of hairs){if(h.b)h.g.setDrawRange(0,Math.floor(h.n*k/h.s)*h.s);h.u.uHW.value=.00042*(Math.pow(1/tot,.85)-1)*(1+.5*(1-k));}}
 function frame(dt){const t=S.t;U.uTime.value=t;R.info.reset();
   if(S.water==='particles')tracks.update(t,water.T);if(S.water!=='fake'){water.update(t);for(const w of wheel)w.rotation.z=water.wheelAngle;}else{const a=water.meta.frames[0].a+(water.meta.wheelTurn||0)/water.T*t;for(const w of wheel)w.rotation.z=a;}
-  drops.update(t,water.T);orbit.update(dt);camU();hairLod();mats&&mats.update&&mats.update(t);
+  drops.update(t,water.T);orbit.update(dt);camU();hairLod();plantLod();mats&&mats.update&&mats.update(t);
   // everything but the wheel is static in the shadow map: draw it once, then copy depth and add the wheel
   if(shDirty){R.setRenderTarget(rtS0);R.clear();R.render(shadowS,sc);R.setRenderTarget(rtSh);R.clear();shDirty=0;}
   {const gl=R.getContext(),a=R.properties.get(rtS0).__webglFramebuffer,b=R.properties.get(rtSh).__webglFramebuffer;R.setRenderTarget(null);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);gl.blitFramebuffer(0,0,SM,SM,0,0,SM,SM,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);R.state.reset();R.setRenderTarget(rtSh);R.render(shadowD,sc);}
