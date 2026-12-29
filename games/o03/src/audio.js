@@ -105,6 +105,7 @@ export class Audio {
       case 'boing': { S.note('boing', S.tone(S.bar, 1 + a), t, 1.1, .5, F); break; }
       case 'join': { S.note('bell', S.tone(S.bar, 3), t, 1, .4, F); S.note('bell', S.tone(S.bar, 4), t + .08, 1, .4, F); S.note('bell', S.tone(S.bar, 5), t + .16, 1.1, .4, F); S.note('glock', S.tone(S.bar, 6), t + .24, 1, .4, F); break; }
       case 'voice': { const [inst, m] = VOICE[a] || VOICE.cake; for (const [o, i, len] of m) { let n = S.tone(S.bar, i); if (inst === 'tuba') n -= 12; if (inst === 'uke') n = 60; S.note(inst, n, t + o * .3, 1.5, len || .5, F); } break; }
+      case 'munch': { S.noise(t, .05, .2, 'bandpass', 900 + a * 160, 1.6, F, 500); const e = S.env(t, .002, .2, .07, F); S.osc('sine', 300 + a * 40, t, .07, e, 190); break; }
       case 'note': { S.note('bell', S.tone(S.bar, 2 + a), t, 1.6, .5, F); S.note('glock', S.tone(S.bar, 2 + a), t, .7, .5, F); break; }
       case 'giggle': { const p = 420 + a * 38; for (let i = 0; i < 4; i++) { const q = t + i * .095, e = S.env(q, .012, .2, .065, F), b1 = S.filt('bandpass', 950, 4, e), b2 = S.filt('bandpass', 2600, 6, e), o = S.osc('sawtooth', p * (1.16 - i * .05), q, .075, b1, p * (1.02 - i * .05)); o.connect(b2); } break; }
       case 'magic': { for (let i = 0; i < 10; i++) S.note('glock', S.tone(S.bar, i), t + i * .035, .55, .4, F); S.noise(t, .5, .05, 'bandpass', 3000, 2, F, 9000); break; }

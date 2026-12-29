@@ -5,7 +5,7 @@ import { GLYPH } from './title.js';
 import { face } from './buddies.js';
 
 export const KIND = ['#ff4d6d', '#ffcf2e', '#4fc3f5', '#7ed957', '#a97bf5', '#ff5fa2', '#ff9b3d'];           // sweets
-export const PAINT = ['#ff9fbb', '#ffe58a', '#9be0ff', '#b4ea9c', '#cdb0ff', '#ff86b4', '#ffc07f'];          // the castle wall colour each one leaves
+export const PAINT = ['#ff9fbb', '#ffec6e', '#9be0ff', '#b4ea9c', '#cdb0ff', '#ff86b4', '#ff9c74'];          // the castle wall colour each one leaves
 export const ROOF = ['#f23d63', '#ffb81f', '#2f9fe0', '#54b948', '#8450e0', '#e83e8c', '#f57c1f'];
 const cream = '#fff7ec', gold = '#ffc62e';
 
@@ -15,10 +15,10 @@ export function sweets() {
   g = new Geo(); g.add(lathe([[0, -.19], [.07, -.15], [.15, .0], [.16, .07], [.1, .14], [0, .15]], 14, 2), (x, y) => mix('#f0203f', '#ff7a7a', clamp(y * 3 + .3)), { rough: .2 }); for (let k = 0; k < 5; k++) g.add(sph(.03, .012, .07, 6, 4), '#58bd5c', { at: [Math.sin(k * 1.257) * .055, .15, Math.cos(k * 1.257) * .055], rot: [.4, k * 1.257, 0] }); for (let k = 0; k < 9; k++) g.add(sph(.01, .016, .008, 5, 4), '#ffe08a', { at: [Math.sin(k * 2.4) * (.12 + (k % 3) * .018), -.05 + (k % 3) * .05, Math.cos(k * 2.4) * (.12 + (k % 3) * .018)] }); G.push(g);
   g = new Geo(); g.add(star(.21, .55, .58), KIND[1], { rough: .25, glow: .1 }); G.push(g);
   g = new Geo(); g.add(sph(.165, .165, .165, 20, 14), (x, y, z) => { const a = Math.atan2(y, x) + Math.hypot(x, y) * 9; return mix('#3fb8f0', '#ffffff', clamp(Math.sin(a * 3) * 3)); }, { rough: .12 }); G.push(g);
-  g = new Geo(); g.add(lathe([[0, -.15], [.16, -.15], [.175, -.1], [.12, .1], [.07, .16], [0, .17]], 18, 3), (x, y) => mix('#58c03e', '#c2f59a', clamp(y * 3 + .5)), { rough: .5, glow: .1 }); G.push(g);
+  g = new Geo(); for (const q of [-1, 1]) { g.add(lathe(q > 0 ? [[.17, .035], [.185, .06], [.165, .1], [.09, .15], [0, .165]] : [[0, -.165], [.09, -.15], [.165, -.1], [.185, -.06], [.17, -.035]], 20, 3), (x, y) => mix('#6fd05a', '#c6f59c', clamp(y * 3 + .45)), { rough: .45, glow: .08 }); for (let k = 0; k < 14; k++) g.add(sph(.03, .024, .03, 6, 4), '#a5e886', { at: [Math.sin(k / 14 * TAU) * .17, q * .042, Math.cos(k / 14 * TAU) * .17], rough: .6 }); } g.add(lathe([[0, -.035], [.155, -.035], [.165, 0], [.155, .035], [0, .035]], 18, 2), '#fff6e6', { rough: .5 }); G.push(g);
   g = new Geo(); g.add(sph(.14, .13, .13, 18, 12), KIND[4], { rough: .14 }); for (const q of [-1, 1]) { const f = grid(16, 2, (u, v) => { const w = (u - .5) * 2; return [q * (.11 + v * .15), w * (.03 + v * .12), Math.sin(u * TAU * 2.5) * .03 * v]; }); g.add(f, '#e4d2ff', { rough: .3 }).add(flip(f), '#d2b8ff', { rough: .3 }); } G.push(g);
   g = new Geo(); g.add(heart(.33, .3), KIND[5], { rough: .15, glow: .06 }); G.push(g);
-  g = new Geo(); g.add(sph(.165, .16, .165, 18, 12), (x, y, z) => mix('#ff8a1f', '#ffc45a', clamp(y * 3 + .5)), { rough: .3 }); g.add(sph(.05, .012, .1, 8, 4), '#58bd5c', { at: [.03, .165, .04], rot: [.2, .7, 0] }); G.push(g);
+  g = new Geo(); g.add(sph(.185, .185, .06, 28, 16), (x, y) => mix('#ff8a1f', '#fff1d8', clamp(Math.sin(Math.atan2(y, x) * 2 + Math.hypot(x, y) * 34) * 3)), { rough: .16 }); g.add(tube(t => [0, -.17 - t * .24, 0], 1, .02, 7), '#fffaf2', { rough: .4 }); G.push(g);
   return G.map(q => q.build());
 }
 export const noteGeo = [0, 1].map(two => () => { const g = new Geo(), W = '#ffffff', o = { rough: .2, glow: .25 }; const b = (x) => { g.add(sph(.15, .11, .09, 14, 10), W, { at: [x, -.22, 0], rot: [0, 0, .35], ...o }); g.add(tube(t => [x + .125, -.2 + t * .5, 0], 1, .032, 7), W, o); }; b(two ? -.2 : 0); if (two) { b(.2); g.add(rbox(.47, .1, .07, .03, 2), W, { at: [.125, .3, 0], ...o }); } else g.add(tube(t => [.125 + Math.sin(t * 2.2) * .16, .3 - t * .24, 0], 8, t => .05 * (1 - t * .7), 7), W, o); return g.build(); });
@@ -73,24 +73,24 @@ export function makeWagon() {
 // ---- castle -------------------------------------------------------------
 const FLAV = { cookie: ['#eeb56b', '#d58d43', '#7a4022', '#5c2c14'], straw: ['#ffe3ec', '#f3bfd0', '#c74a72', '#9a2f56'], choco: ['#a8683f', '#83492a', '#4e2613', '#371809'], cream: ['#fff0d2', '#ecd09c', '#c98a4a', '#9c6330'] };
 export function makeCastle(flavor = 'cookie') {
-  const [w1, w2, r1, r2] = FLAV[flavor], root = new Group(), wall = new Geo(), roof = new Geo(), trim = new Geo(); // wall & roof can be painted; trim cannot
+  const [w1, w2, r1, r2] = FLAV[flavor], root = new Group(), wall = new Geo(), roof = new Geo(), trim = new Geo(), wp = [], rp = [], tag = (g, a, id) => { while (a.length < g.p.length / 3) a.push(id); }; let ti = 0; // wall & roof can be painted; trim cannot
   const wc = (x, y) => mix(w2, w1, clamp(y * .22 + .25)), W = { rough: .82 };
   const win = (x, y, z, s = 1, ry = 0) => { const a = new Shape(); a.moveTo(-.34 * s, -.5 * s); a.lineTo(-.34 * s, .22 * s); a.absarc(0, .22 * s, .34 * s, Math.PI, 0, true); a.lineTo(.34 * s, -.5 * s); a.closePath(); trim.add(extrude(a, .1, .1 * s, 10), cream, { at: [x, y, z], rot: [0, ry, 0], rough: .5 }); const nx = Math.sin(ry), nz = Math.cos(ry); trim.add(extrude(a, .06, .01, 10, 1), '#ffd95e', { at: [x + nx * .16, y, z + nz * .16], rot: [0, ry, 0], scale: .86, glow: .75, rough: .3 }); trim.add(rbox(.06 * s, 1.0 * s, .06, .02, 1), cream, { at: [x + nx * .2, y, z + nz * .2], rot: [0, ry, 0] }); trim.add(rbox(.6 * s, .06 * s, .06, .02, 1), cream, { at: [x + nx * .2, y + .05 * s, z + nz * .2], rot: [0, ry, 0] }); };
   const tw = (x, z, r, h, rh, seed) => { const at = [x, 0, z];
-    wall.add(grid(46, Math.round(h / .3), (u, v) => { const f = u * TAU, y = v * h, q = r * (1.06 - .06 * ss(0, h * .25, y)); return [Math.sin(f) * q, y, Math.cos(f) * q]; }, true), wc, { at, ...W });
+    wall.add(grid(46, Math.round(h / .3), (u, v) => { const f = u * TAU, y = v * h, q = r * (1.06 - .06 * ss(0, h * .25, y)); return [Math.sin(f) * q, y, Math.cos(f) * q]; }, true), wc, { at, ...W }); tag(wall, wp, ti);
     for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; trim.add(sph(r * .27, .24, r * .27, 14, 10), cream, { at: [x + Math.sin(a) * r * 1.03, h - .02, z + Math.cos(a) * r * 1.03], rough: .45 }); }
-    roof.add(lathe([[r * 1.24, h + .12], [r * 1.1, h + .5], [r * .72, h + rh * .42], [r * .34, h + rh * .74], [.06, h + rh], [0, h + rh]], 40, 5), (X, y) => mix(r2, r1, clamp((y - h) / rh + .15)), { at, rough: .3 });
+    roof.add(lathe([[r * 1.24, h + .12], [r * 1.1, h + .5], [r * .72, h + rh * .42], [r * .34, h + rh * .74], [.06, h + rh], [0, h + rh]], 40, 5), (X, y) => mix(r2, r1, clamp((y - h) / rh + .15)), { at, rough: .3 }); tag(roof, rp, 5 + ti++);
     const S = seeded(seed), p = [S() * 6, S() * 6]; trim.add(lathe([[0, h + rh + .04], [.12, h + rh - .06], [r * .4, h + rh * .72], [r * .62, h + rh * .53], [r * .66, h + rh * .5], [r * .58, h + rh * .5]], 56, 3, (f, v, q, y) => { const k = clamp((v - .4) / .5), d = ((.5 + .5 * Math.sin(f * 5 + p[0])) * .65 + (.5 + .5 * Math.sin(f * 7 + p[1])) * .35) * k * rh * .2; return [q + .035 + d * r / rh * .62, y - d]; }), cream, { at, rough: .4 });
     trim.add(lathe([[r * 1.27, h + .16], [r * 1.3, h + .06], [r * 1.05, h]], 36, 1), cream, { at, rough: .5 });
     trim.add(star(.42, .4), gold, { at: [x, h + rh + .34, z], rough: .2, glow: .3 }); };
   tw(-5.7, -.6, 1.15, 5.7, 3.1, 3); tw(5.7, -.6, 1.15, 5.7, 3.1, 4); tw(-3.2, -2.1, 1.3, 8.0, 3.6, 5); tw(3.2, -2.1, 1.3, 8.0, 3.6, 6); tw(0, -2.6, 1.75, 9.9, 4.4, 7);
-  for (const g of [-1, 1]) wall.add(rbox(3.7, 4.1, 2.4, .2, 3, .3), wc, { at: [g * 3.55, 2.02, -1], ...W }); wall.add(rbox(4, 4.4, 1, .1, 2, .4), wc, { at: [0, 2.2, -2.2], ...W });
+  for (const g of [-1, 1]) wall.add(rbox(3.7, 4.1, 2.4, .2, 3, .3), wc, { at: [g * 3.55, 2.02, -1], ...W }), tag(wall, wp, g < 0 ? 10 : 11); wall.add(rbox(4, 4.4, 1, .1, 2, .4), wc, { at: [0, 2.2, -2.2], ...W });
   for (let k = 0; k < 9; k++) for (const g of [-1, 1]) trim.add(sph(.27, .25, .3, 14, 10), cream, { at: [g * (2.35 + k * .36), 4.12, .12], rough: .45 });
   // icing swags and gumdrop studs
   for (const g of [-1, 1]) { for (let k = 0; k < 2; k++) trim.add(tube(t => [g * (2.6 + k * 1.05 + t * 1.0), 3.55 - Math.sin(t * Math.PI) * .32, .24], 16, .07, 7), cream, { rough: .4 }); for (let k = 0; k < 7; k++) trim.add(lathe([[0, .34], [.12, .3], [.21, .05], [.2, 0]], 14, 3), KIND[(k + (g > 0 ? 3 : 0)) % 7], { at: [g * (2.5 + k * .43), 0, .55], rough: .3, glow: .08 }); }
   // gatehouse with a real opening
   const out = new Shape(); out.moveTo(-2.15, 0); out.lineTo(-2.15, 3.0); out.absarc(0, 3.0, 2.15, Math.PI, 0, true); out.lineTo(2.15, 0); out.closePath(); const hole = new Path(); hole.moveTo(-1.45, 0); hole.lineTo(-1.45, 2.75); hole.absarc(0, 2.75, 1.45, Math.PI, 0, true); hole.lineTo(1.45, 0); hole.closePath(); out.holes.push(hole);
-  wall.add(extrude(out, 1.9, .06, 28, 2), wc, { at: [0, 0, .75], ...W });
+  wall.add(extrude(out, 1.9, .06, 28, 2), wc, { at: [0, 0, .75], ...W }); tag(wall, wp, 12);
   for (let k = 0; k <= 16; k++) { const a = Math.PI - k / 16 * Math.PI; trim.add(sph(.2, .2, .18, 14, 10), cream, { at: [Math.cos(a) * 2.18, 3.0 + Math.sin(a) * 2.18, 1.72], rough: .45 }); } for (let k = 0; k < 7; k++) for (const g of [-1, 1]) trim.add(sph(.2, .2, .18, 14, 10), cream, { at: [g * 2.18, 2.62 - k * .42, 1.72], rough: .45 });
   trim.add(heart(1.05, .22), '#ff5f8f', { at: [0, 4.98, 1.85], rough: .16, glow: .1 }); 
   win(-3.05, 2.15, .24, 1); win(-4.35, 2.15, .24, 1); win(3.05, 2.15, .24, 1); win(4.35, 2.15, .24, 1); for (const g of [-1, 1]) { win(g * 5.7, 4.3, .62, .9, 0); win(g * 3.2, 5.6, -.74, 1.05, 0); win(g * 3.2, 7.1, -.74, .7, 0); } win(0, 7.1, -.78, 1.35, 0); trim.add(star(.5, .3), gold, { at: [0, 8.9, -.72], rough: .2, glow: .3 });
@@ -101,23 +101,30 @@ export function makeCastle(flavor = 'cookie') {
     for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) d.add(rbox(.52, .68, .06, .05, 2), '#b06a3c', { at: [.4 + k * .62, .55 + j * .85, .09], rough: .28 }); d.add(heart(.62, .22), '#ff5f8f', { at: [.72, 1.75, .17], rough: .15, glow: .12 }); d.add(sph(.1, .1, .1, 14, 10), gold, { at: [1.2, 1.25, .16], rough: .15, glow: .15 });
     const m = d.mesh(), p = new Group(); m.scale.x = 1; if (g > 0) { m.scale.x = -1; } p.position.set(g * 1.42, 0, 1.5); p.add(m); return p; });
   const wallM = wall.mesh(), roofM = roof.mesh(), trimM = trim.mesh(), roomM = room.mesh(candy, false, false); root.add(wallM, roofM, trimM, roomM, ...doors);
-  for (const m of [wallM, roofM]) m.userData.base = m.geometry.attributes.color.array.slice();
+  wallM.userData.part = Uint8Array.from(wp); roofM.userData.part = Uint8Array.from(rp);
   return { root, wall: wallM, roof: roofM, trim: trimM, room: roomM, doors, h: 14.5 };
 }
 export function plazaMesh() { const g = new Geo(); g.add(lathe([[0, .1], [8.6, .1], [9.3, .1], [9.6, .06], [9.7, -.1]], 72, 1), (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(x, z); return r > 8.6 ? '#fff4ea' : r > 6.3 ? (Math.sin(a * 18) > 0 ? '#ffc0d8' : '#ffd6e4') : r > 5.9 ? '#fff4ea' : '#ffd0e0'; }, { rough: .55 }); g.add(lathe([[0, .115], [5.9, .115]], 72, 1), '#ffe0ea', { rough: .55 }); g.add(heart(4.6, .01), '#ffb2cf', { at: [0, .1, .3], rot: [-Math.PI / 2, 0, 0], scale: [1, 1, .035], rough: .55 }); for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; g.add(sph(.22, .17, .22, 12, 8), k % 2 ? '#fff7ee' : KIND[k / 2 % 7 | 0], { at: [Math.sin(a) * 9.15, .12, Math.cos(a) * 9.15], rough: .3 }); }
   g.add(rbox(3.0, .06, 6.5, .03, 2), '#ff86ae', { at: [0, .13, -4.6], rough: .7 }); return g.mesh(candy, false, true); }
 
-// ---- the great cake (a stage to ride on, never eaten) -------------------
+// ---- the great cake: every tier is four quarters, served one by one -----
+function quarter(r, H, c, c2, kinds, t, q) {
+  const g = new Geo(), A = TAU / 4, a0 = -TAU / 8 + q * A, am = a0 + A / 2, C = [Math.sin(am) * r * .5, H * .5, Math.cos(am) * r * .5], at = [-C[0], -C[1], -C[2]], on = (f, R, y) => [Math.sin(f) * R + at[0], y + at[1], Math.cos(f) * R + at[2]];
+  g.add(grid(14, 1, (u, v) => { const f = a0 + u * A; return [Math.sin(f) * r, v * H, Math.cos(f) * r]; }), (x, y) => mix(c, '#ffffff', clamp(y * .35)), { at, rough: .45 });
+  const pr = f => { const d = (.5 + .5 * Math.sin(f * 12 + t)) * .17; return [[r, H - .18 - d], [r + .055, H - .15 - d], [r + .05, H - .07], [r - .02, H + .015], [r * .8, H + .035], [0, H + .035]]; };
+  g.add(grid(26, 5, (u, v) => { const f = a0 + u * A, p = pr(f)[Math.round(v * 5)]; return [Math.sin(f) * p[0], p[1], Math.cos(f) * p[0]]; }), cream, { at, rough: .4 });
+  for (const f of [a0, a0 + A]) for (const [y0, y1, k] of [[0, .2, '#ffdf98'], [.2, .27, cream], [.27, .33, '#ff6f9c'], [.33, H - .05, '#ffdf98'], [H - .05, H + .03, cream]]) { const w = grid(1, 1, (u, v) => { const y = lerp(y0, y1, v); return [Math.sin(f) * u * r, y, Math.cos(f) * u * r]; }); g.add(w, k, { at, rough: .8 }).add(flip(w), k, { at, rough: .8 }); }
+  const inside = f => { const d = ((f - a0) % TAU + TAU) % TAU; return d < A - 1e-4; }, n = Math.round(r * 13), m = Math.round(r * 8);
+  for (let k = 0; k < n; k++) { const f = k / n * TAU; if (inside(f)) g.add(sph(.1, .09, .1, 10, 8), cream, { at: on(f, r + .02, .05), rough: .45 }); }
+  for (let k = 0; k < m; k++) { const f = (k + .5 * (t % 2)) / m * TAU; if (!inside(f)) continue; if (k % 2) g.add(heart(.24, .25), c2, { at: on(f, r + .03, .28), rot: [0, f, 0], rough: .2 }); else g.add(sph(.085, .085, .06, 12, 8), KIND[kinds[(t + k) % kinds.length]], { at: on(f, r + .03, .28), rot: [0, f, 0], rough: .15 }); }
+  return { m: g.mesh(), C };
+}
 export function makeCake(tiers, kinds) {
-  const root = new Group(), g = new Geo(), Rr = [1.28, 1.0, .74, .5], H = .62; let y = .12; const tops = [];
-  g.add(lathe([[0, .12], [1.42, .12], [1.5, .06], [1.42, 0]], 48, 1), '#fff6dd', { rough: .3 }); for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; g.add(sph(.07, .07, .07, 8, 6), gold, { at: [Math.sin(a) * 1.44, .06, Math.cos(a) * 1.44], rough: .2, glow: .2 }); }
-  for (let t = 0; t < tiers; t++) { const r = Rr[t], c = PAINT[kinds[t % kinds.length]], c2 = ROOF[kinds[t % kinds.length]]; g.add(lathe([[r, 0], [r, H - .1], [r - .1, H], [0, H]], 48, 2), (x, Y) => mix(c, '#ffffff', clamp(Y * .35)), { at: [0, y, 0], rough: .45 });
-    g.add(lathe([[0, H + .03], [r * .8, H + .03], [r + .02, H - .02], [r + .05, H - .14], [r + .0, H - .18]], 72, 2, (f, v, q, Y) => { const k = clamp((v - .55) / .45), d = (.5 + .5 * Math.sin(f * 11 + t)) * .2 * k; return [q, Y - d]; }), cream, { at: [0, y, 0], rough: .4 });
-    const n = Math.round(r * 13); for (let k = 0; k < n; k++) { const a = k / n * TAU; g.add(sph(.1, .09, .1, 10, 8), cream, { at: [Math.sin(a) * (r + .02), y + .05, Math.cos(a) * (r + .02)], rough: .45 }); } const m = Math.round(r * 8); for (let k = 0; k < m; k++) { const a = (k + .5 * (t % 2)) / m * TAU; const at = [Math.sin(a) * (r + .03), y + .28, Math.cos(a) * (r + .03)]; k % 2 ? g.add(heart(.24, .25), c2, { at, rot: [0, a, 0], rough: .2 }) : g.add(sph(.085, .085, .06, 12, 8), KIND[kinds[(t + k) % kinds.length]], { at, rot: [0, a, 0], rough: .15 }); }
-    y += H; tops.push(y); }
-  const cakeM = g.mesh(); root.add(cakeM);
-  const candles = [-1, 0, 1].map(k => { const c = new Geo(), hh = .5; c.add(tube(t => [0, t * hh, 0], 14, .055, 10), (x, Y) => (Math.sin(Y * 30 + Math.atan2(x, .05)) > 0 ? ['#7fd0ff', '#ff8fc0', '#ffd84d'][k + 1] : '#ffffff'), { rough: .3 }); c.add(tube(t => [0, hh + t * .07, 0], 1, .012, 5), '#5a2a1a'); const m = c.mesh(), f = new Geo().add(lathe([[0, 0], [.06, .05], [.07, .12], [.03, .24], [0, .3]], 12, 3), (x, Y) => mix('#ff8a1f', '#fff3a0', clamp(1 - Y * 3)), { glow: 2.2 }).mesh(candy, false, false); f.position.y = hh + .05; m.add(f); const rr = tiers > 1 ? Rr[tiers - 1] * .55 : .6; m.position.set(k * rr, y - .02, k === 0 ? -.08 : .1); root.add(m); return { m, f, lit: true, r: .3 }; });
-  return { root, body: cakeM, candles, top: y, tops, Rr, h: y + .8 };
+  const root = new Group(), g = new Geo(), Rr = [1.28, 1.0, .74, .5], H = .62; let y = .12; const parts = [];
+  g.add(lathe([[0, .12], [1.42, .12], [1.5, .06], [1.42, 0]], 48, 1), '#fff6dd', { rough: .3 }); for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; g.add(sph(.07, .07, .07, 8, 6), gold, { at: [Math.sin(a) * 1.44, .06, Math.cos(a) * 1.44], rough: .2, glow: .2 }); } root.add(g.mesh());
+  for (let t = 0; t < tiers; t++) { for (const q of [0, 1, 3, 2]) { const { m, C } = quarter(Rr[t], H, PAINT[kinds[t % kinds.length]], ROOF[kinds[t % kinds.length]], kinds, t, q); m.position.set(C[0], y + C[1], C[2]); root.add(m); parts.push({ m, home: m.position.clone(), t, on: true, g: 1 }); } y += H; }
+  const candles = [-1, 0, 1].map(k => { const c = new Geo(), hh = .5; c.add(tube(t => [0, t * hh, 0], 14, .055, 10), (x, Y) => (Math.sin(Y * 30 + Math.atan2(x, .05)) > 0 ? ['#7fd0ff', '#ff8fc0', '#ffd84d'][k + 1] : '#ffffff'), { rough: .3 }); c.add(tube(t => [0, hh + t * .07, 0], 1, .012, 5), '#5a2a1a'); const m = c.mesh(), f = new Geo().add(lathe([[0, 0], [.06, .05], [.07, .12], [.03, .24], [0, .3]], 12, 3), (x, Y) => mix('#ff6a1a', '#ffd95a', clamp(1 - Y * 3.4)), { glow: 1.1 }).mesh(candy, false, false); f.position.y = hh + .03; m.add(f); m.scale.setScalar(1.25); const rr = tiers > 1 ? Rr[tiers - 1] * .62 : .6; m.position.set(k * rr, y - .02, k === 0 ? -.08 : .1); root.add(m); return { m, f, lit: true, r: .3 }; });
+  return { root, parts, tiers, candles, top: y, h: y + .8 };
 }
 
 // ---- misc ---------------------------------------------------------------
