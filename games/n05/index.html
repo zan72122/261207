@@ -4197,17 +4197,17 @@ const SEA_Y = 122;
 const cloudArt = { ok: false, k: 0, done: null }, cloudTex = [0, 1].map(() => { const t = new T.Texture(); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 2; return t; });
 cloudArt.done = Promise.all(['a', 'b'].map((n, i) => new Promise((ok, ng) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { cloudTex[i].image = im; cloudTex[i].needsUpdate = true; ok(); }; im.onerror = ng; im.src = `img/cloud_${n}.webp`; }))).then(() => { cloudArt.ok = true; });
 const artMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...UA, tA: { value: cloudTex[0] }, tB: { value: cloudTex[1] }, op: { value: 0 } },
-  vertexShader: `attribute vec4 iv; varying vec2 vU; varying vec3 vW,vL; varying float vO,vB; uniform vec3 aSun; uniform float uTime;
+  vertexShader: `attribute vec4 iv; varying vec2 vU; const vec4 BB[6] = vec4[6](vec4(0.079,0.911,0.051,0.745),vec4(0.113,0.865,0.051,0.815),vec4(0.109,0.863,0.051,0.897),vec4(0.150,0.852,0.051,0.971),vec4(0.055,0.932,0.051,0.789),vec4(0.089,0.882,0.064,0.519)); varying vec3 vW,vL; varying float vO,vB; uniform vec3 aSun; uniform float uTime;
     void main(){ vec4 c = modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.); float sx = length(instanceMatrix[0].xyz), sy = length(instanceMatrix[1].xyz);
       vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = normalize(mix(vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),vec3(0.,1.,0.),.6)), F = normalize(cross(R,U));
-      float br = 1.+.012*sin(uTime*.5+iv.z*40.); vec3 w = c.xyz + R*position.x*sx*br + U*position.y*sy*br; vW = w; vec2 u = uv; if(iv.y>.5) u.x = 1.-u.x; vB = uv.y;
+      float br = 1.+.012*sin(uTime*.5+iv.z*40.); vec4 bb = BB[int(iv.x+.5)]; if(iv.w<0.) bb.z = max(bb.z,.2); vec2 u = mix(bb.xz,bb.yw,uv); if(iv.y>.5) u.x = 1.-u.x; /* 絵のある所だけを塗る */ vec3 w = c.xyz + R*(u.x-.5)*sx*br + U*(u.y-.5)*sy*br; vW = w; if(iv.y>.5) u.x = 1.-u.x; vB = u.y;
       vU = (vec2(mod(iv.x,2.), 2.-floor(iv.x*.5+.01)) + mix(vec2(.004),vec2(.996),u))/vec2(2.,3.); vL = vec3(dot(aSun,R)*(iv.y>.5?-1.:1.), dot(aSun,U), dot(aSun,F)); vO = iv.w; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }`,
   fragmentShader: `uniform sampler2D tA,tB; uniform float op; varying vec2 vU; varying vec3 vW,vL; varying float vO,vB; ${CLOUD_FN}
-    void main(){ vec3 b = texture2D(tB,vU).rgb; float al = b.b; if(al<.006) discard; vec3 a = texture2D(tA,vU).rgb; vec3 l = normalize(vL), q = l*l;
+    void main(){ vec3 b = texture2D(tB,vU).rgb; float al = b.b; if(al<.05) discard; vec3 a = texture2D(tA,vU).rgb; vec3 l = normalize(vL), q = l*l;
       float lit = (l.x>0.?a.r:a.g)*q.x + (l.y>0.?a.b:(1.-a.b)*.6)*q.y + (l.z>0.?b.g:b.r)*q.z; float sk = a.b*.72+b.g*.28;
       vec3 vv = cameraPosition-vW; float dist = length(vv); vec3 v = vv/dist; vec3 c = mix(aShade, aSky, smoothstep(.10,.80,sk)); c = mix(c, aLit*1.04, smoothstep(.16,.86,lit));
       float bk = pow(clamp(dot(-v,aSun),0.,1.),2.); c += (aGlow*.5+aSunC*.25)*pow(b.r,1.6)*(bk*.95+.06)*aBack; c = cloudFog(c, vW, v, dist);
-      float o = vO<0. ? -vO*smoothstep(.02,.30,vB) : vO; gl_FragColor = vec4(c, smoothstep(.0,.96,al)*op*o*smoothstep(5.,16.,dist));
+      float o = vO<0. ? -vO*smoothstep(.20,.50,vB) : vO; gl_FragColor = vec4(c, smoothstep(.05,.96,al)*op*o*smoothstep(5.,16.,dist));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -4231,16 +4231,18 @@ let seaH = null; const seaTex = (() => {
   seaH = (x, z) => { const u = x * N, v = z * N, i = floor(u), j = floor(v), a = (q) => ((q % N) + N) % N, f = u - i, g = v - j, h = (p, q) => A[a(q) * N + a(p)] / mx; return mix(mix(h(i, j), h(i + 1, j), f), mix(h(i, j + 1), h(i + 1, j + 1), f), g); };
   const t = new T.DataTexture(px, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 })();
+// amp：雲の絵を並べて雲海にするときは、下の面をなだらかにする
+const seaAmp = { value: 1 };
 const sea = (() => {
   const nx = 170, nz = 190, P = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx * 2 - 1, w = j / nz, z = 40 - pow(w, 2.1) * 760, x = sign(u) * pow(abs(u), 1.35) * (46 + w * w * 640); P.push(x, 0, z); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(a, b, c, b, d, c); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I);
-  const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...UA, tx: { value: seaTex }, off: { value: new T.Vector2() } },
-    vertexShader: `uniform sampler2D tx; uniform vec2 off; varying vec3 vW; varying vec2 vP; varying float vD;
-      void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xz+off; float a = textureLod(tx,vP/118.,0.).r, b = textureLod(tx,vP/37.+.3,0.).r; float d = length(w.xz-cameraPosition.xz); vD = smoothstep(500.,120.,d); w.y += (a*13. + b*3.4*(.4+a))*mix(.75,1.,vD) - d*d*.00006; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform sampler2D tx; varying vec3 vW; varying vec2 vP; varying float vD; ${CLOUD_FN}
+  const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...UA, amp: seaAmp, tx: { value: seaTex }, off: { value: new T.Vector2() } },
+    vertexShader: `uniform sampler2D tx; uniform vec2 off; uniform float amp; varying vec3 vW; varying vec2 vP; varying float vD;
+      void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xz+off; float a = textureLod(tx,vP/118.,0.).r, b = textureLod(tx,vP/37.+.3,0.).r; float d = length(w.xz-cameraPosition.xz); vD = smoothstep(500.,120.,d); w.y += (a*13. + b*3.4*(.4+a))*mix(.75,1.,vD)*amp - d*d*.00006; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D tx; uniform float amp; varying vec3 vW; varying vec2 vP; varying float vD; ${CLOUD_FN}
       void main(){ vec4 a = texture2D(tx,vP/118.), b = texture2D(tx,vP/37.+.3), c = texture2D(tx,vP/11.+.6);
-        vec2 s = (a.gb-.5)*24./118.*13. + (b.gb-.5)*24./37.*3.4*(.4+a.r) + (c.gb-.5)*24./11.*.13*vD; s *= mix(.55,.9,vD); vec3 n = normalize(vec3(-s.x,1.,-s.y)); float ao = clamp(a.a*.62+b.a*.38+(a.r-.45)*.75, 0., 1.);
+        vec2 s = (a.gb-.5)*24./118.*13. + (b.gb-.5)*24./37.*3.4*(.4+a.r) + (c.gb-.5)*24./11.*.13*vD; s *= mix(.55,.9,vD)*mix(.1,1.,amp); vec3 n = normalize(vec3(-s.x,1.,-s.y)); float ao = clamp(a.a*.62+b.a*.38+(a.r-.45)*.75, 0., 1.);
         vec3 vv = cameraPosition-vW; float dist = length(vv); vec3 v = vv/dist; vec3 col = cloudLight(n, v, ao, vec3(1.)); col = mix(col, col*mix(aShade*1.15,vec3(1.),.35), (1.-ao)*.55);
         col = cloudFog(col, vW, v, dist); gl_FragColor = vec4(col,1.);
         #include <tonemapping_fragment>
@@ -4249,14 +4251,14 @@ const sea = (() => {
 })();
 
 // 雲海からぽこぽこ顔を出す、丸い雲（奥から手前へゆっくり流れて、くり返す）
-const seaPuffs = (() => { const g = new T.Group(), R = rng(31), N = 132, art = new ArtClouds(N), w1 = (v) => v - floor(v); g.add(art.im); g.visible = false; scene.add(g); let sets = null;
-  const SX = [150, 300, 620], SZ = [118, 210, 300], Z0 = [-100, -190, -360], L = Array.from({ length: N }, (_, i) => { const t = i < 40 ? 0 : i < 84 ? 1 : 2, wisp = R() < .22; return { t, x: R(), z: (i * .618) % 1, s: [13 + R() * 13, 24 + R() * 22, 46 + R() * 44][t] * (wisp ? 1.15 : 1), k: wisp ? 5 : [0, 1, 2, 3, 4][floor(R() * 5)], f: R() < .5 ? 1 : 0, tl: .85 + R() * .3, r: R() * 6 }; }), Q = L.map(() => ({ x: 0, y: 0, z: 0, w: 0, o: 0, q: null }));
-  const surf = (x, z, ox, oz) => { const h1 = seaH((x + ox) / 118, (z + oz) / 118), h2 = seaH((x + ox) / 37 + .3, (z + oz) / 37 + .3), d2 = x * x + z * z; return SEA_Y + (h1 * 13 + h2 * 3.4 * (.4 + h1)) * mix(1, .8, sstep(120, 500, sqrt(d2))) - d2 * .00006; };
+const seaPuffs = (() => { const g = new T.Group(), R = rng(31), N = 220, art = new ArtClouds(N), w1 = (v) => v - floor(v); g.add(art.im); g.visible = false; scene.add(g); let sets = null;
+  const SX = [150, 300, 640], SZ = [118, 190, 260], Z0 = [-100, -230, -400], L = Array.from({ length: N }, (_, i) => { const t = i < 88 ? 0 : i < 164 ? 1 : 2, wisp = R() < .12; return { t, x: R(), z: (i * .618) % 1, s: [15 + R() * 15, 30 + R() * 24, 56 + R() * 50][t] * (wisp ? 1.15 : 1), k: wisp ? 5 : [0, 1, 2, 3, 4][floor(R() * 5)], f: R() < .5 ? 1 : 0, tl: .85 + R() * .3, r: R() * 6 }; }), Q = L.map(() => ({ x: 0, y: 0, z: 0, w: 0, o: 0, q: null }));
+  const surf = (x, z, ox, oz) => { const h1 = seaH((x + ox) / 118, (z + oz) / 118), h2 = seaH((x + ox) / 37 + .3, (z + oz) / 37 + .3), d2 = x * x + z * z; return SEA_Y + (h1 * 13 + h2 * 3.4 * (.4 + h1)) * mix(1, .8, sstep(120, 500, sqrt(d2))) * seaAmp.value - d2 * .00006; };
   const mesh = () => { const mat = cloudMat(); g.remove(art.im); sets = [0, 1, 2].map((k) => { const im = new T.InstancedMesh(cloudGeo(500 + k * 11, 1.9, 1.45, 1.4, .205, 11), mat, 30); im.frustumCulled = false; g.add(im); return { im, L: Array.from({ length: 30 }, (_, i) => { const nr = i < 13; return { nr, x: R(), z: (i + R()) / (nr ? 13 : 17), s: nr ? 2.6 + R() * 3.2 : 6 + R() * 8, r: R() * 6 }; }) }; }); };
   return { g, mesh, update(ox, oz) {
     if (sets) { for (const { im, L } of sets) { L.forEach((q, i) => { const X = q.nr ? 190 : 560, Z = q.nr ? 125 : 300, u = w1(q.x - ox / X), v = w1(q.z - oz / Z), x = (u - .5) * X, z = v * Z - (q.nr ? 108 : 330), e = sstep(0, .1, u) * sstep(1, .9, u) * sstep(0, .14, v) * sstep(1, .88, v), clear = q.nr ? sstep(5, 17, hypot(x - .5, z * .5 - 2)) : 1, s = max(.001, q.s * e * clear); mTmp.compose(fA.set(x, surf(x, z, ox, oz) + s * .16, z), qTmp.setFromEuler(eTmp.set(0, q.r, 0)), fB.set(s, s * .86, s)); im.setMatrixAt(i, mTmp); }); im.instanceMatrix.needsUpdate = true; } return; }
     L.forEach((q, i) => { const X = SX[q.t], Z = SZ[q.t], u = w1(q.x - ox / X), v = w1(q.z - oz / Z), p = Q[i]; p.x = (u - .5) * X; p.z = v * Z + Z0[q.t]; p.o = sstep(0, .1, u) * sstep(1, .9, u) * sstep(0, .12, v) * sstep(1, .86, v) * sstep(5, 15, hypot(p.x - .5, p.z * .6 - 1)); p.w = q.s; p.y = surf(p.x, p.z, ox, oz) + q.s * .5 * q.tl * .20; p.q = q; }); Q.sort((a, b) => a.z - b.z); let n = 0; for (const p of Q) if (p.o > .01) art.put(n++, p.x, p.y, p.z, p.w, p.q.k, p.q.f, -p.o, p.q.tl); art.end(n); } }; })();
-cloudArt.done.catch(() => { farMesh(); seaPuffs.mesh(); });
+cloudArt.done.then(() => { seaAmp.value = .42; }, () => { farMesh(); seaPuffs.mesh(); });
 
 /* ---- もや：雲をつきぬけるとき、画面をやわらかく包む ---- */
 const mist = (() => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { k: { value: 0 }, y: { value: 0 }, as: { value: 1.4 }, c: { value: hex(0xffffff) }, c2: { value: hex(0xffffff) } }, vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
@@ -4787,7 +4789,7 @@ function makeSound(ac) {
 const SET = {
   sleep: { q: .66, st: { sleep: [24, .80] } },
   sky: { q: .52, st: { sky_a: [48, .80], sky_b: [96, .72], sky_c: [48, .66], sky_d: [96, .40], sky_e: [48, .80], sky_f: [48, .50], sky_g: [96, .62], sky_h: [48, .42] } },
-  rise: { q: .66, once: 1, st: { rise: [99, .80] } }, top: { q: .58, st: { top: [48, .74] } }, party: { q: .42, once: 1, st: { party: [99, .74] } }, night: { q: .56, once: 1, st: { night: [99, .70] } },
+  rise: { q: .66, once: 1, st: { rise: [99, 1.05] } }, top: { q: .58, st: { top: [48, 1.08] } }, party: { q: .42, once: 1, st: { party: [99, .98] } }, night: { q: .56, once: 1, st: { night: [99, .70] } },
 };
 const LAYER = ['sky_a', 'sky_b', 'sky_c', 'sky_d', 'sky_e', 'sky_f', 'sky_g', 'sky_h'], layerGain = (i, lv) => (i === 0 ? 1 : i === 1 ? (lv >= 1 ? 1 : .55) : lv >= i - 1 ? 1 : 0);
 const NOTE_P = [66, 72, 78, 84], CHB = [[65, 69, 72], [64, 67, 72], [62, 65, 69], [64, 69, 72], [62, 65, 70], [65, 69, 72], [62, 67, 70], [64, 67, 70], [65, 69, 72], [64, 67, 72], [62, 65, 69], [64, 69, 72], [62, 65, 70], [64, 67, 70], [65, 69, 72], [64, 67, 70]];
@@ -4812,7 +4814,7 @@ const Snd = (() => {
   // 録音の受けとり：遊びはじめに要る順に、少しずつ。届かなくても遊べる
   const LIST = ['notes', 'sleep', 'cue_wake', 'cue_lift', 'sky_a', 'sky_b', 'cue_deco', 'sky_c', 'sky_d', 'sky_e', 'sky_f', 'sky_g', 'sky_h', 'rise', 'top', 'party', 'night'], raw = {}; let li = 0, busy = false;
   const decode = async () => { if (!ac || busy) return; busy = true; for (const n of LIST) if (raw[n]) { const d = raw[n]; delete raw[n]; try { R.B[n] = await ac.decodeAudioData(d); } catch (e) { /* この曲だけ合成で代わりをする */ } } busy = false; if (LIST.some((n) => raw[n])) decode(); };
-  const pull = async () => { while (li < LIST.length) { const n = LIST[li++]; for (let k = 0; k < 3; k++) { try { const r = await fetch(`snd/${n}.mp3`); if (!r.ok) break; raw[n] = await r.arrayBuffer(); decode(); break; } catch (e) { await new Promise((z) => setTimeout(z, 1500 * (k + 1))); } } } };
+  const pull = async () => { let ng = 0; while (li < LIST.length && ng < 3) { const n = LIST[li++]; for (let k = 0; k < 3; k++) { try { const r = await fetch(`snd/${n}.mp3`); if (!r.ok) break; raw[n] = await r.arrayBuffer(); decode(); break; } catch (e) { ng++; await new Promise((z) => setTimeout(z, 1500 * (k + 1))); } } } };
   const unlock = () => { try { if (!ac) { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ac = new (window.AudioContext || window.webkitAudioContext)(); S = makeSound(ac); R = makeRec(ac, S.comp); decode(); } if (ac.state !== 'running') ac.resume(); } catch (e) { /* 音が出せない端末でも遊べる */ } };
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(e, unlock, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
