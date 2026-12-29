@@ -40,7 +40,7 @@ if __name__=='__main__':
         if k=='fine': # a quarter of the strands is enough for the shadow
             h=len(f)//(20*6); w=np.arange(len(f)); S=nstr=len(v)//63; st=(f[:,0]//63); sel=(st%4==0)
             # strands are stored in random order, so the viewer can draw any fraction of them (fewer and wider when far away)
-            pm=np.random.default_rng(8).permutation(nstr); ps=len(f)//nstr; fs_=f.reshape(nstr,ps,3); cen=v.reshape(-1,3,3).mean(1,keepdims=True); v=(cen+(v.reshape(-1,3,3)-cen)*1.22).reshape(-1,3)
+            pm=np.random.default_rng(8).permutation(nstr); ps=len(f)//nstr; f=f[np.argsort(f[:,0]//63,kind='stable')]; fs_=f.reshape(nstr,ps,3); assert (fs_//63==np.arange(nstr)[:,None,None]).all(); cen=v.reshape(-1,3,3).mean(1,keepdims=True); v=(cen+(v.reshape(-1,3,3)-cen)*1.22).reshape(-1,3)
             for ids_,tag in ((pm[:nstr//4],'A'),(pm[nstr//4:nstr*3//4],'B')):
                 u=(ids_[:,None]*63+np.arange(63)).ravel(); ff=(fs_[ids_]-(ids_*63)[:,None,None]+(np.arange(len(ids_))*63)[:,None,None]).reshape(-1,3); P.add('p_hair'+tag,b,v[u],ff,n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,strand=ps,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)},keepOrder=True); print('p_hair'+tag,len(ff))
             continue
