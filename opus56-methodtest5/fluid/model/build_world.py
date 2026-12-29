@@ -29,6 +29,7 @@ if __name__=='__main__':
     tm=L.trees(P,W,r_,TREES,hm); n=normals(tm); q=np.tile([*srgb(oklch(.36,.03,62)),.95],(len(n),1)); P.add('bark','bark',tm['v'],tm['f'],n,q,np.tile([0,.35,0,.4],(len(n),1)),hemi(n),more={'aTan':(np.tile(np.array([0,0,127,0],np.int8),(len(n),1)),4)})
     hs,hp=L.hills(r_,W.bed); n=normals(hs); P.add('hills','ground',hs['v'],hs['f'],n,np.tile([*srgb(pal('grassDark')*.6),.95],(len(n),1)),np.tile([0,1.,0,0],(len(n),1)),hemi(n),extra=dict(noShadow=1,noBake=1,noOcc=1)); az=r_.uniform(0,6.28,len(hp)); dq=np.hypot(hp[:,0],hp[:,1]); w=np.where(dq<19,0,np.where(r_.random(len(hp))<.55,2,1))
     for i in range(3): e=w==i; kk=int(e.sum()); P.addInst(f'crown{i}','far',L.conifer(3) if i==2 else L.crown(i,3 if i==0 else 2),hp[e],L.quat(L.basis(np.tile([0,0,1.],(kk,1)),az[e])),1+r_.normal(0,.12,(kk,1))+r_.normal(0,.05,(kk,3)),0.,False,None); print('far',i,kk)
+    e=w==0; cp,cn,_=L.clumps_on(hp[e],az[e],L.crown(0,3),r_); P.addInst('leafc','leaf',L.leafclump(5),cp,L.quat(L.basis(cn,r_.uniform(0,6.28,len(cp)),1.)),np.clip(1.0+r_.normal(0,.10,(len(cp),1))+r_.normal(0,.04,(len(cp),3)),.5,1.4),.35,False,.2); print('leaf tufts',len(cp))
     # princess: parts of one material become one mesh
     q=np.load(wd+'/princess.npz'); mt=q['mats'];nm=q['names']; grp={}
     for i,(a,b) in enumerate(zip(nm,mt)): grp.setdefault((b,'emb' if f'{i}u' in q else ('fine' if a=='hair' else '')),[]).append(i)

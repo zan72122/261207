@@ -152,6 +152,15 @@ def plant_world(P,W,ex_meshes,ck,wd):
 def crown(seed,sub=2):
     """far tree crown: closed blob built from many overlapping leaf clumps (one displaced sphere, sharp creases between clumps)"""
     v,f=ico(sub); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.86+.34*(.55-d1)+.17*(.5-d2)+.10*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.45-1.1*d1-.7*d2,.25,1.3)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
+def leafclump(seed,n=15,R=.30):
+    """tuft of large folded leaves, axis +z: gives the nearer far crowns a leafy outline"""
+    r=np.random.default_rng(seed); P=Plant()
+    for i in range(n):
+        a=r.uniform(0,6.283); e=np.arccos(r.uniform(.05,1.)); d=np.array([np.sin(e)*np.cos(a),np.sin(e)*np.sin(a),np.cos(e)*.7]); s=r.uniform(.15,.23); m=leaf(s,s*.60,2,.25,.5,lambda t:np.array([.35,1.,0.]) if len(t)==3 else t,d*R*r.uniform(.45,1.),a+r.normal(0,.7),r.uniform(-.5,.7)); h=r.normal()*5; k=r.uniform(.85,1.12); P.add(m,C(.42*k,.095,130+h),C(.58*k,.120,121+h),vein=.10,rough=.5)
+    g=P.get(); g['m'][:,0]=.35; g['m'][:,1]=1; return g
+def clumps_on(hp,az,cr,r,per=14):
+    """leaf tufts on the surface of crowns: hp = (x,y,z,scale) of the crowns, az = their turn, cr = crown mesh"""
+    ok=np.where((cr['v'][:,2]>-.35))[0]; k=np.repeat(np.arange(len(hp)),per); j=r.choice(ok,len(k)); v=cr['v'][j]; n=cr['n'][j]+r.normal(0,.25,(len(k),3)); a=az[k]; c,s=np.cos(a),np.sin(a); rot=lambda q:np.stack([c*q[:,0]-s*q[:,1],s*q[:,0]+c*q[:,1],q[:,2]],1); v,n=rot(v),rot(n); n/=np.linalg.norm(n,axis=1,keepdims=True); S=hp[k,3]; return np.concatenate([hp[k,:3]+v*S[:,None]*.97,(S*r.uniform(.8,1.25,len(k)))[:,None]],1),n,k
 def conifer(seed):
     """far conifer: stacked drooping skirts, closed at the top"""
     r=np.random.default_rng(seed); ms=[];col=[]; T=7
