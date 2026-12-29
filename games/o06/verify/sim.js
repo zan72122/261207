@@ -3,14 +3,15 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), js = path.join(__dirname, '..', 'js');
 const stub = `const Sound=new Proxy({},{get:()=>()=>{}});`;
 const src = ['util.js', 'shape.js', 'creatures.js', 'world.js'].map(f => fs.readFileSync(path.join(js, f), 'utf8')).join('\n') + stub + fs.readFileSync(path.join(js, 'game.js'), 'utf8') + '\n;globalThis.S=Game;globalThis.W=World;globalThis.R=RNG;';
-function run(style, seed, limit) {
-  const c = vm.createContext({ Math, console, Float32Array, Int32Array, Uint8Array, Int8Array, Uint16Array, Uint32Array, ArrayBuffer }); vm.runInContext(src, c); const { S, R } = c; S.resize(1194, 834); S.newNight(0, seed); const r = R(seed * 31 + 7), w = 1194, h = 834, dt = 1 / 30; let next = 1.5, drag = null, bad = 0, freeze = 0, walkT = 0; const out = { style, seed };
+function run(style, seed, limit, micro) { // micro=false で「小さな変化の指揮者」を切る（対照）
+  const c = vm.createContext({ Math, console, Float32Array, Int32Array, Uint8Array, Int8Array, Uint16Array, Uint32Array, ArrayBuffer }); vm.runInContext(src, c); if (micro === false) vm.runInContext('QUIET.microAfter=1e9', c); const { S, R } = c; S.resize(1194, 834); S.newNight(0, seed); const r = R(seed * 31 + 7), w = 1194, h = 834, dt = 1 / 30; let next = 1.5, drag = null, bad = 0, freeze = 0, walkT = 0; const out = { style, seed };
   const dark = () => { const d = S.cells.filter(c => c.l < .3 && !S.lamps.some(l => Math.hypot(l.x - c.x, l.z - c.z) < 1.8)); return d.length ? d[Math.floor(r() * d.length)] : null; };
   while (S.t < limit) {
     S.update(dt); for (const a of S.animals) { if (!(isFinite(a.x + a.y + a.z + a.th + a.hy + a.hp)) || Math.abs(a.x) > 16 || a.z > 7 || a.z < -20) bad++; if (a.st === 'walk') { walkT += dt; if (S.hush < .4) freeze += dt; } } for (const l of S.lamps) if (!isFinite(l.x + l.z + l.I)) bad++;
     if (S.phase === 'after' && !out.aurora) { out.aurora = S.t; out.lampsAt = S.lamps.length; out.foundAt = S.animals.filter(a => a.found).length; out.curtain = [...S.curtain.S]; out.col = [...S.curtain.C]; if (!limit.full && S.t + 40 < limit) limit = S.t + 40; }
     if (style === 'idle' || S.t < next) { if (drag) { drag.x += drag.vx * dt; drag.y += drag.vy * dt; if (r() < .02) { drag.vx = (r() - .5) * drag.sp; drag.vy = (r() - .5) * drag.sp * .6; } drag.x = Math.max(20, Math.min(w - 20, drag.x)); drag.y = Math.max(h * .3, Math.min(h - 20, drag.y)); S.move('d', drag.x, drag.y); if (S.t > drag.end) { S.up('d'); drag = null; } } continue; }
-    if (style === 'gentle') { const c = dark(); if (c) { S.down('t', c.sx, c.sy); S.up('t'); } next = S.t + 2.6 + r() * 2; }
+    if (style === 'watch' && S.lamps.length >= 4) next = 1e9; // 4つ灯したら、手を止めて見ている子
+    else if (style === 'gentle' || style === 'watch') { const c = dark(); if (c) { S.down('t', c.sx, c.sy); S.up('t'); } next = S.t + 2.6 + r() * 2; }
     else if (style === 'mash') { S.down('t', w * r(), h * (.05 + .93 * r())); S.up('t'); next = S.t + .2 + r() * .15; }
     else if (style === 'explore') { if (!drag) { const c = dark(), k = r(); if (k < .55) { const l = S.lamps.length && r() < .35 ? S.lamps[Math.floor(r() * S.lamps.length)] : null, p = l ? S.proj(l.x, l.gy + .4, l.z) : c ? [c.sx, c.sy] : [w * r(), h * .6]; drag = { x: p[0], y: p[1], sp: 420, vx: (r() - .5) * 420, vy: (r() - .5) * 260, end: S.t + 2.5 + r() * 4 }; S.down('d', drag.x, drag.y); } else if (c) { S.down('t', c.sx, c.sy); S.up('t'); } } next = S.t + 1 + r() * 2.5; }
     else if (style === 'fuzz') { const id = 'f' + Math.floor(r() * 3), k = r(); if (k < .4) S.down(id, w * r(), h * r()); else if (k < .8) S.move(id, w * r(), h * r()); else S.up(id); next = S.t + r() * .12; }

@@ -1,4 +1,4 @@
-// 音の静けさ：実際の配線を OfflineAudioContext で鳴らし、100 秒分の音量を測る。node verify/audio.js [gentle|mash]
+// 音の静けさ：実際の配線を OfflineAudioContext で鳴らし、80 秒分の音量を測る。node verify/audio.js [gentle|mash]
 const { open } = require('./lib.js');
 (async () => { const { pg, close } = await open({ q: '?seed=11&scale=.2', w: 1194, h: 834 }); const style = process.argv[2] || 'gentle';
   const r = await pg.evaluate(async (style) => {

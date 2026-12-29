@@ -9,7 +9,8 @@
   const seed = +qs.get('seed') || (test ? 7 : (Date.now() % 2147483647)); S.newNight(qs.get('seed') || test ? 0 : seed % 2, seed); sc = qs.get('scale') ? +qs.get('scale') : maxS(); fit(); addEventListener('resize', () => { fit(); });
 
   // 造形は裏方（Worker）で。使えない環境では、すこしずつ表で作る
-  const got = (k, m) => { Render.setMesh(k, m); ready++; }; let left = World.meshList.slice(), workerOk = false;
+  if (!test) S.fadeTo = 1; const raise = () => { S.fadeTo = 0; }; setTimeout(raise, 4000); // 景色がそろってから、夜がゆっくり明るむ
+  const got = (k, m) => { Render.setMesh(k, m); ready++; if (k === 'mound') raise(); }; let left = World.meshList.slice(), workerOk = false;
   const inline = () => { const k = left.shift(); if (!k) return; got(k, World.makeMesh(k)); setTimeout(inline, 16); };
   try { const w = new Worker('js/mesh-worker.js'); w.onmessage = (e) => { workerOk = true; left = left.filter(k => k !== e.data.k); got(e.data.k, e.data.m); if (!left.length) w.terminate(); }; w.onerror = () => { if (!workerOk) { w.terminate(); inline(); } }; w.postMessage(World.meshList); } catch (e) { inline(); }
 
