@@ -46,7 +46,7 @@ def build(name='scene',extra=''):
     c=Ec-.030*hu-.02*hf; a(f"cam face eye={v(c+hf*1.05-hr*.34+hu*.02)} at={v(c+hu*.022)} fov=19 ap=.006 w=1800 h=2100"); a(f"cam hand eye={v(np.array([FINGER[0]-.42,.40,FINGER[1]+.62]))} at={v(np.array([FINGER[0]+.01,-.03,FINGER[1]+.02]))} fov=26 w=2000 h=1500"); a(f"cam lady eye=-.55,.98,1.55 at=.66,.20,-1.10 fov=35 w=2100 h=1500"); a(f"cam bust eye={v(np.array([.02,.86,.62]))} at={v(Ec+[-.05,-.17,.0])} fov=26 w=1800 h=2200")
     e=lambda n,c,r,w,**k:a(f"emit {n} c={v(c)} r={r} w={w}")
     a(f"emit pool c=0,0,0 a={PX},0,0 b=0,0,{PZ} w=.62"); e('fount1',(FOUNT[0],.05,FOUNT[1]),.30,.03); e('fount2',(FOUNT[0],.45,FOUNT[1]),.44,.10); e('fount3',(FOUNT[0],.95,FOUNT[1]),.30,.05)
-    a(f"emit nearhand c={FINGER[0]-.02},0,{FINGER[1]+.17} a=.62,0,0 b=0,0,.42 w=0"); a(f"emit nearfloor c=.35,0,-.35 a=.95,0,0 b=0,0,.80 w=0"); a(f"emit head c={v(Ec+np.array([0,.05,-.04]))} r=.14 w=.02")
+    a(f"emit nearhand c={FINGER[0]-.02},0,{FINGER[1]+.17} a=.62,0,0 b=0,0,.42 w=0"); a(f"emit nearfloor c=.35,0,-.35 a=1.32,0,0 b=0,0,.86 w=0"); a(f"emit head c={v(Ec+np.array([0,.05,-.04]))} r=.14 w=.02")
     b=glass.V_BOWL; e('cut',(b[0],b[1]+.05,b[2]),.105,.09); b=glass.V_GOB; e('gob',(b[0],b[1]+.1,b[2]),.108,.07); b=glass.V_EGG; e('egg',(b[0],b[1]+.03,b[2]),.036,.03); b=glass.V_VASE; e('vase',(b[0],b[1]+.075,b[2]),.095,.05)
     open(f'{G}/{name}.txt','w').write('\n'.join(L)+'\n')
 if __name__=='__main__': build()

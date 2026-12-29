@@ -32,7 +32,7 @@ def tone(x,ev=0.,bloom=.035,sat=1.06,con=1.0,vig=.10):
     L2=.095+(.985-.095)*np.clip(L2,0,1)**1.04
     c=np.hypot(l[...,1],l[...,2]); hue=np.arctan2(l[...,2],l[...,1]); r=L2/np.maximum(L,1e-4); c2=c*np.clip(r,0,1.6)*sat
     c2*=1-.55*np.clip((L-1.02)/.9,0,1); c2=.33*np.tanh(c2/.33); c2=np.maximum(c2,.007)
-    a,b=c2*np.cos(hue),c2*np.sin(hue); sh=np.clip((.66-L2)/.50,0,1)**1.1; a=a+.012*sh; b=b-.034*sh  # 影は青紫へ
+    a,b=c2*np.cos(hue),c2*np.sin(hue); sh=np.clip((.66-L2)/.50,0,1)**1.1*np.clip(1.3-np.hypot(a,b)/.13,.15,1); a=a+.012*sh; b=b-.034*sh  # 影は青紫へ。髪や木肌など色味の濃い所には弱く
     a2=np.hypot(a,b); m=np.maximum(.0075/np.maximum(a2,1e-6),1); a,b=a*m,b*m
     for _ in range(6): # 色域の外は明るさと色相を保って彩度を縮める
         rgb=unlab(np.stack([L2,a,b],-1)); bad=(rgb.min(-1)<.0004)|(rgb.max(-1)>.995); 
