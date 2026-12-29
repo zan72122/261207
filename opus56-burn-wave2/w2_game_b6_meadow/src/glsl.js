@@ -25,7 +25,7 @@ layout(std140) uniform Globals {
 };`;
 export const COMMON = GLOBALS + `
 const float PI=3.14159265,TAU=6.2831853;
-uniform sampler2D noiseT; uniform sampler2DShadow sh0,sh1,sh2;
+uniform sampler2D noiseT,gsT; uniform sampler2DShadow sh0,sh1,sh2;
 #define sat(x) clamp(x,0.0,1.0)
 const vec3 SUN=${f3(SUN)}; const vec3 SUNC=${f3(LC.sun)},SKYC=${f3(LC.sky)},HORC_=${f3(LC.hor)},GNDC=${f3(LC.gnd)};
 const vec3 SHV=${col(0.55, 0.10, 280)};
@@ -46,6 +46,8 @@ export const LIGHTING = `
 float tap(sampler2DShadow t,vec2 uv,float z,float o){return 0.25*(textureLod(t,vec3(uv+vec2(-o,-o*0.4),z),0.0)+textureLod(t,vec3(uv+vec2(o,-o*0.7),z),0.0)+textureLod(t,vec3(uv+vec2(-o*0.5,o),z),0.0)+textureLod(t,vec3(uv+vec2(o*0.7,o*0.6),z),0.0));}
 float shHill(vec3 wp,vec3 n){vec3 a=(SH[1]*vec4(wp+n*(0.05+1.2*shx.y),1.0)).xyz;float e=max(abs(a.x),abs(a.y)),k=a.z<0.999?1.0-smoothstep(0.80,0.98,e):0.0,s=1.0;if(k>0.0)s=tap(sh1,a.xy*0.5+0.5,a.z*0.5+0.5-0.0006,1.1/2048.0);if(k<1.0){vec3 b=(SH[2]*vec4(wp+n*1.1*shx.z,1.0)).xyz;float q=1.0;if(max(abs(b.x),abs(b.y))<0.985&&b.z<0.999)q=tap(sh2,b.xy*0.5+0.5,b.z*0.5+0.5-0.0008,1.0/2048.0);s=mix(q,s,k);}return s;}
 float shNear(vec3 wp,vec3 n,float r){vec3 a=(SH[0]*vec4(wp+n*(0.004+0.6*shx.x),1.0)).xyz;if(max(abs(a.x),abs(a.y))<0.98&&abs(a.z)<1.0)return tap(sh0,a.xy*0.5+0.5,a.z*0.5+0.5-0.0005,r*misc.w);return 1.0;}
+// 地面と草花が受ける影。焼いた絵（gsT）を読み、丘の外は谷の影へなめらかにつなぐ
+float shGround(vec3 wp,vec3 n){float e=max(abs(wp.x),abs(wp.z)),k=smoothstep(64.0,73.0,e);float s=k<1.0?textureLod(gsT,wp.xz/150.0+0.5,0.0).x:1.0;return k>0.0?mix(s,shHill(wp,n),k):s;}
 float shadowAt(vec3 wp,vec3 n){return min(shHill(wp,n),shNear(wp,n,1.4));}
 // 雲の影：ゆっくり丘を渡る
 float cloudShade(vec2 p){float n=tn((p+vec2(scroll.w,scroll.w*0.3))/330.0).z*0.7+tn((p+vec2(scroll.w*1.1,0.0))/120.0+5.0).x*0.3;return mix(0.66,1.0,smoothstep(0.34,0.56,n+0.30*exp(-dot(p,p)/6000.0)));}
