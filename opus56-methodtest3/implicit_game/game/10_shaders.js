@@ -124,6 +124,22 @@ vec3 bumpN(vec3 N,vec3 g){ return normalize(N-(g-N*dot(g,N))); }
 `;
 const FGEN = (def) => GH + def + GFS + `
 flat in float v_fd;
+#if !defined(INST)&&!defined(SKINNED)&&!defined(RIGID)
+#define FOLK
+uniform vec4 u_fw[3],u_fr[3]; // 窓の中心と現れ具合・（右向き x,z、手を振る角度、姿：0 女の人 1 パン屋 2 子ども ＋お辞儀）
+float cap2(vec2 p,vec2 a,vec2 b,float ra,float rb){ vec2 q=p-a,d=b-a; float k=sat(dot(q,d)/dot(d,d)); return length(q-d*k)-mix(ra,rb,k); }
+float smn(float a,float b,float k){ float h=sat(.5+.5*(b-a)/k); return mix(b,a,h)-k*h*(1.-h); }
+/// 灯りのついた布に映る、人のやわらかい影。u は肩の少し上を原点とする窓の面の座標
+float folk(vec2 u,float wv,float kd,float k){ int t=int(kd); float bow=fract(kd)*1.6,s=t==2?.86:1.; vec2 p=u; p.y+=(1.-smoothstep(0.,1.,k))*.40+(t==2?.09:0.); p/=s; p.x-=.10*bow*(p.y+.4);
+ vec2 h=vec2(bow*.05,.20-bow*.07),q=p-h; float d=min(length(q*vec2(1.12,.94))-.092,length((q-vec2(0,-.045))*vec2(1.35,1.))-.075);
+ d=smn(d,cap2(p,vec2(0,.10),vec2(0),.034,.034),.03); d=smn(d,cap2(p,vec2(-.095,-.075),vec2(.095,-.075),.055,.055),.05); d=smn(d,cap2(p,vec2(0,-.12),vec2(0,-.75),.125,.17),.05); d=smn(d,cap2(p,vec2(-.13,-.09),vec2(-.185,-.42),.042,.036),.03);
+ if(t==0){ d=smn(d,length((q-vec2(0,.018))*vec2(.98,1.))-.108,.02); d=smn(d,length(q-vec2(.02,.135))-.048,.022); } // まとめ髪
+ if(t==1){ d=min(d,max(abs(q.x)-.080,abs(q.y-.110)-.055)-.008); vec2 c=q-vec2(0,.185); d=smn(d,min(min(length(c-vec2(-.062,0))-.056,length(c-vec2(.062,0))-.056),length(c-vec2(0,.022))-.066),.02); } // パン屋の帽子
+ if(t==2){ d=smn(d,length(q-vec2(0,.015))-.103,.02); vec2 m=vec2(abs(q.x),q.y); d=min(d,min(cap2(m,vec2(.100,-.035),vec2(.128,-.175),.026,.036),cap2(m,vec2(.128,-.175),vec2(.134,-.225),.030,.010))); d=min(d,length((m-vec2(.103,-.03))*vec2(1,1.2))-.028); } // おさげ
+ if(wv>-9.){ vec2 e=vec2(.235,-.165); float a=wv*.36+.10; vec2 c=vec2(sin(a),cos(a)),r=vec2(c.y,-c.x),w=e+c*.185,m=w+c*.034; d=smn(d,cap2(p,vec2(.125,-.085),e,.043,.036),.03); d=smn(d,cap2(p,e,w,.035,.026),.02); d=smn(d,length(p-m)-.036,.015); for(int i=0;i<4;i++){ float j=float(i)-1.5; d=min(d,cap2(p,m+r*j*.016,m+c*(.068-abs(j)*.006)+r*j*.022,.0105,.0100)); } d=min(d,cap2(p,m-r*.012,m+c*.026-r*.056,.0115,.0110)); }
+ else d=smn(d,cap2(p,vec2(.13,-.09),vec2(.185,-.42),.042,.036),.03);
+ return smoothstep(.018,-.016,d*s)*smoothstep(0.,.55,k); }
+#endif
 #ifdef INST
 flat in vec4 v_ic; uniform vec4 u_bite,u_ct; uniform vec3 u_btn,u_flesh; uniform vec4 u_bdir; // かじった面・チョコがけ（色と高さ）・切り口の向きと色
 #endif
@@ -159,6 +175,9 @@ void main(){ if(v_fd>0.){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec
  vec3 G=amb(N);
 #else
  vec3 G=max(v_g,vec3(0));
+#endif
+#ifdef FOLK
+ if(det==9)for(int i=0;i<3;i++){ vec4 w=u_fw[i],f=u_fr[i]; if(w.w<=0.)continue; vec3 q=v_p-w.xyz; vec2 u=vec2(q.x*f.x+q.z*f.y,q.y); if(abs(u.x)>.55||abs(u.y)>.85||abs(dot(q.xz,vec2(-f.y,f.x)))>.12)continue; col*=mix(vec3(1),vec3(.66,.47,.37),folk(u,f.z,f.w,w.w)); }
 #endif
  if(det==9){ vec3 e=col*(v_p.y>2.6&&length(v_p.xz)<8.?mix(1.25,1.9,sat(dot(N,V))):1.15); o=tone(fog(e,V,dist),gl_FragCoord.xy); return; }
  if(det==12){ /* 雲：小さなもこもこは画素側で */ vec4 c1=nz(p*.085),c2=nz(p*.21); N=normalize(N+c1.xyz*.70+c2.xyz*.30); ao=sat(ao+c1.a*.16); float nl=dot(N,k_sundir),w=sat(nl*.6+.45); vec3 e=k_sun*w*w*.50+mix(k_belt,k_zen,.5)*.75+k_hor_s*sat(-N.y)*.25; vec3 c=col*e*(.55+.45*ao); c=mix(c,sky(normalize(-V+vec3(0,.02,0)),0.),(1.-exp(-dist/230.))*.75); o=tone(c,gl_FragCoord.xy); return; }
