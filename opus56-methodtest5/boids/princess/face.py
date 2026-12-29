@@ -36,14 +36,14 @@ def lashes(B,Z,rng):
                 for a in(p,m):a[1:-1]=.5*a[1:-1]+.25*(a[:-2]+a[2:])
             from scipy.interpolate import CubicSpline;l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];l/=l[-1];cs=CubicSpline(l,p);cm=CubicSpline(l,m);NC=56 if upper else 17;L=[];MO=[];RW=[]
             for q in range(NC):
-                uc=np.clip((q+.5+rng.normal()*.28)/NC,.05,.985);Lc=.76+.40*rng.random() if upper else .55+.6*rng.random();cc=rng.normal()*.13;fc=rng.normal()*.10;n=3+int(rng.random()*3) if upper else 1+int(rng.random()*2.4)
+                uc=np.clip((q+.5+rng.normal()*.28)/NC,.05,.985);Lc=.60+.56*rng.random() if upper else .55+.6*rng.random();cc=rng.normal()*.18;fc=rng.normal()*.16;n=3+int(rng.random()*4) if upper else 1+int(rng.random()*2.4)
                 for k in range(n):
-                    u=np.clip(uc+((k/(n-1)-.5) if n>1 else 0)*.78/NC+rng.normal()*.06/NC,.05,.985);p0=cs(u);p0[1]+=(rng.random()-.5)*(.0005 if upper else .0003);o=nrm(p0-c);ln=(.0050+.0034*ss(.10,.82,u)-.0014*ss(.9,1,u) if upper else .0018+.0014*ss(.2,.8,u))*Lc*(.86+.22*rng.random());fan=(u-.46)*1.25+(uc-u)*7+fc;e=nrm(np.array([sg*fan+o[0]*.25,-.12 if upper else -.50,1.]));curl=1.22+.3*rng.random()+cc if upper else -.22+cc;x=p0+o*.0003;P=[];K=8
+                    u=np.clip(uc+((k/(n-1)-.5) if n>1 else 0)*.78/NC+rng.normal()*.06/NC,.05,.985);p0=cs(u);p0[1]+=(rng.random()-.5)*(.0005 if upper else .0003);o=nrm(p0-c);ln=(.0040+.0048*ss(.08,.84,u)-.0012*ss(.93,1,u) if upper else .0018+.0014*ss(.2,.8,u))*Lc*(.70+.38*rng.random());fan=(u-.40)*2.0+(uc-u)*7+fc;e=nrm(np.array([sg*fan+o[0]*.25,-.12 if upper else -.50,1.]));curl=1.05+.35*rng.random()+cc if upper else -.22+cc;x=p0+o*.0003;P=[];K=8
                     for j in range(K):P.append(x.copy());a=j/(K-1);e[1]+=curl/K*(1.1-.3*a);e=nrm(e);x=x+e*ln/(K-1)
                     P=np.array(P);md=np.tile(cm(u),(K,1));t=np.linspace(0,1,K)[:,None]
                     if upper:md=md+qrot(hq,np.concatenate([0*t,-t*ln*1.35,t*ln*.10],1))  # 閉じると下を向く
                     L.append(P);MO.append(md);RW.append(1 if upper else .7)
-            L=np.array(L);H=B['R'].head['head'];Lp=qrot(hq,L.reshape(-1,3))+B['R'].G['head'][1];W=np.zeros((len(L),len(GROUP)));W[:,4]=1;Z.add(Lp.reshape(L.shape),np.array(RW)*.000062,1,W,np.array(MO))
+            L=np.array(L);H=B['R'].head['head'];Lp=qrot(hq,L.reshape(-1,3))+B['R'].G['head'][1];W=np.zeros((len(L),len(GROUP)));W[:,4]=1;Z.add(Lp.reshape(L.shape),np.array(RW)*.000050,1,W,np.array(MO))
 def nails(S,B):
     """塗り分け：x 血色 y 爪 z 薄さ（光が透ける） w 関節のしわ"""
     R=B['R'];p=S['R'];n=normals(S['R'],S['F']);o=np.zeros((len(p),4));g=lambda d,r:np.exp(-(d/r)**2)

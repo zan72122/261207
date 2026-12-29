@@ -10,7 +10,7 @@ def jball(c,s,mat,M=None,nu=10,nv=7,rest=True,W=hw_):
     P,F,N=ball(1,nu,nv);s=np.asarray(s,float)*np.ones(3);Q=P*s;N=nrm(N/s);M=np.eye(3) if M is None else M;jput(Q@M.T+c,F,N@M.T,mat,W,rest)
 def headring(n,y,off):
     """傾いた輪：前は生え際のすぐ後ろ、後ろは頭頂のやや下"""
-    a=np.arange(n)/n*2*np.pi;c=np.array([0,0,.025]);d=np.stack([np.sin(a),0*a,np.cos(a)],1);o=np.stack([0*a,y(a),0*a+.025],1);t=HM.ray.intersects_first(o+d*.3,-d);tr=HM.triangles[t];nn=np.cross(tr[:,1]-tr[:,0],tr[:,2]-tr[:,0]);s=np.einsum('ij,ij->i',tr[:,0]-(o+d*.3),nn)/np.einsum('ij,ij->i',-d,nn);P=o+d*.3-d*s[:,None];P=smoothring(P,10);return P+d*off,a
+    a=np.arange(n)/n*2*np.pi;c=np.array([0,0,.025]);d=np.stack([np.sin(a),0*a,np.cos(a)],1);o=np.stack([0*a,y(a),0*a+.025],1);t=HM.ray.intersects_first(o+d*.3,-d);tr=HM.triangles[t];nn=np.cross(tr[:,1]-tr[:,0],tr[:,2]-tr[:,0]);s=np.einsum('ij,ij->i',tr[:,0]-(o+d*.3),nn)/np.einsum('ij,ij->i',-d,nn);P=o+d*.3-d*s[:,None];P=smoothring(P,10);return P+d*(off-.0125*ss(1.9,2.5,np.minimum(a,2*np.pi-a)))[:,None],a
 yr=lambda a:1.668+.004*np.cos(a);nr_=180;rg,ra=headring(nr_,yr,.0105);up_=np.array([0,1.,0]);out_=nrm(rg-np.array([0,0,.025])*[1,1,1]-np.array([0,1,0])*rg[:,1:2])
 tw=np.arange(nr_)/nr_*2*np.pi*46
 for ph in(0,np.pi):jtube(rg+out_*(np.cos(tw+ph)*.0009)[:,None]+up_*(np.sin(tw+ph)*.0009)[:,None],.0009,closed=True)

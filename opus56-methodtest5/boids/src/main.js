@@ -17,7 +17,7 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
   let scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8),paused=false,speed=1,acc=0,last=0,photo=false,ui=true;
   const fit=()=>eng.resize(innerWidth,innerHeight,scale);fit();addEventListener('resize',()=>{fit();stopPhoto()});
   F.reset(N0,7);S.run(9,20);
-  const apply=()=>{const t=TIER[tier];W.density=t.density;P.hairQ=t.hair;eng.every=t.every;B.th=tier==='high'?[190,54,13]:[220,66,16]};apply();
+  let geo=1;const apply=()=>{const t=TIER[tier],g=1/Math.sqrt(geo);W.density=t.density*geo;P.hairQ=t.hair*geo;eng.every=geo<.7?[t.every[0]+1,t.every[1]+4]:t.every;B.th=(tier==='high'?[190,54,13]:[220,66,16]).map(x=>x*g)};apply();
   // ---- カメラ：注視点のまわりを回る。姫・一羽・群れの中・風車・谷 ----
   const C={o:new T.Vector3(),yaw:0,pit:0,d:1,fov:50,to:null,mode:'丘',cruise:!Q.has('still')};const pos=new T.Vector3(),tgt=new T.Vector3();
   const off=new T.Vector3();
@@ -25,7 +25,7 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
   const setView=(name,cut)=>{const v=VIEWS[name];C.mode=name;$$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));if(v.ride){C.ride={i:Math.floor(F.n*.37),k:0};if(cut)C.rp=null;return}C.ride=null;const q=innerHeight>innerWidth*1.1&&v.tall||v;const p=new T.Vector3(...q.p),t=new T.Vector3(...q.t),o=new T.Vector3(...v.o);const g={p:p.clone(),dir:t.sub(p).normalize(),fov:innerHeight>innerWidth*1.1&&!v.tall?q.fov*1.35:q.fov,o,yaw:0,pit:0,z:1};C.from={p:pos.clone(),dir:new T.Vector3(0,0,-1).applyQuaternion(eng.cam.quaternion),fov:eng.cam.fov};C.g=g;C.k=cut?1:0;C.t0=F.t};
   const $$=q=>[...document.querySelectorAll(q)];
   const camera=dt=>{const c=eng.cam;if(C.ride){// 群れの中：一羽の斜め後ろを、同じ速さで飛ぶ
-      const i=C.ride.i,x=new T.Vector3(F.x[i],F.y[i],F.z[i]);C.pv=C.pv||x.clone();const v=x.clone().sub(C.pv);if(v.length()>3)v.set(0,0,0);C.pv.copy(x);C.rv=C.rv||v.clone();C.rv.lerp(v,.06);const f=C.rv.clone().normalize();if(!C.rp)C.rp=x.clone();const want=x.clone().addScaledVector(f,-2.6).add(new T.Vector3(f.z*1.0,.75,-f.x*1.0));C.rp.add(C.rv);C.rp.lerp(want,.035);const y0=W.H(C.rp.x,C.rp.z)+1;if(C.rp.y<y0)C.rp.y=y0;c.position.copy(C.rp);C.rl=C.rl||f.clone();C.rl.lerp(show.c.clone().sub(C.rp).normalize().multiplyScalar(.5).add(f).normalize(),.03);c.fov=C.g?C.g.fov+(62-C.g.fov):62;c.lookAt(C.rp.clone().add(C.rl));c.updateProjectionMatrix();pos.copy(c.position);return}
+      const i=C.ride.i,x=new T.Vector3(F.x[i],F.y[i],F.z[i]);C.pv=C.pv||x.clone();const v=x.clone().sub(C.pv);if(v.length()>3)v.set(0,0,0);C.pv.copy(x);C.rv=C.rv||v.clone();C.rv.lerp(v,.06);const f=C.rv.clone().normalize();if(!C.rp)C.rp=x.clone();const want=x.clone().addScaledVector(f,-2.6).add(new T.Vector3(f.z*1.0,.75,-f.x*1.0));C.rp.add(C.rv);C.rp.lerp(want,.035);if(C.rp.distanceTo(want)>9)C.rp.copy(want);const y0=W.H(C.rp.x,C.rp.z)+1;if(C.rp.y<y0)C.rp.y=y0;c.position.copy(C.rp);C.rl=C.rl||f.clone();C.rl.lerp(show.c.clone().sub(C.rp).normalize().multiplyScalar(.5).add(f).normalize(),.03);c.fov=C.g?C.g.fov+(62-C.g.fov):62;c.lookAt(C.rp.clone().add(C.rl));c.updateProjectionMatrix();pos.copy(c.position);return}
     C.pv=null;C.rv=null;C.rl=null;const g=C.g;C.k=Math.min(1,C.k+dt/2.4);const k=C.k*C.k*C.k*(C.k*(C.k*6-15)+10);let yaw=g.yaw,pit=g.pit;if(C.cruise&&!paused){const a=F.t-C.t0;const amp=C.mode==='姫'||C.mode==='指の一羽'?.10:.16;yaw+=amp*Math.sin(a*.085);pit+=.03*Math.sin(a*.11)}
     const qy=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw);const rel=g.p.clone().sub(g.o),dir=g.dir.clone();const side=new T.Vector3().crossVectors(new T.Vector3(0,1,0),rel).normalize();const qp=new T.Quaternion().setFromAxisAngle(side,-pit);rel.applyQuaternion(qp).applyQuaternion(qy).multiplyScalar(g.z);dir.applyQuaternion(qp).applyQuaternion(qy);const p=g.o.clone().add(rel);const y0=W.H(p.x,p.z)+.35;if(p.y<y0)p.y=y0;
     pos.copy(k<1?C.from.p.clone().lerp(p,k):p);const D=k<1?C.from.dir.clone().lerp(dir,k).normalize():dir;const yb=W.H(pos.x,pos.z)+.3;if(pos.y<yb)pos.y=yb;c.position.copy(pos);c.fov=k<1?C.from.fov+(g.fov-C.from.fov)*k:g.fov;c.lookAt(tgt.copy(pos).add(D));c.updateProjectionMatrix()};
@@ -40,7 +40,7 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
   $('#more').onclick=()=>{const p=$('#panel');p.hidden=!p.hidden;$('#more').setAttribute('aria-expanded',!p.hidden)};
   const rule={sep:['W_SEP'],ali:['W_ALI'],coh:['W_COH'],ext:['W_EXTRA']};for(const k in rule)$('#r_'+k).onchange=e=>{for(const n of rule[k])F.set({[n]:e.target.checked?DEFAULTS[n]:0})};
   const nr=$('#n'),no=$('#no');nr.value=N0;const nn=()=>no.textContent=(+nr.value).toLocaleString('ja-JP')+' 羽';nn();nr.oninput=nn;nr.onchange=()=>F.resize(+nr.value);
-  $$('input[name=tier]').forEach(r=>{r.checked=r.value===tier;r.onchange=()=>{tier=r.value;apply();scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8);fit()}});
+  $$('input[name=tier]').forEach(r=>{r.checked=r.value===tier;r.onchange=()=>{tier=r.value;geo=1;apply();scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8);fit()}});
   addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body){e.preventDefault();pb.click()}if(e.key==='h')document.body.classList.toggle('bare')});
   // ---- 写真：今の一瞬を止め、光と画素の位置をずらして積み重ねる ----
   let pn=0,PN=96;const ph=$('#photo'),save=$('#save');function stopPhoto(){if(!photo)return;photo=false;W.photo=false;ph.textContent='写真を撮る';save.hidden=true;fit()}
@@ -52,9 +52,11 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
     if(!paused){acc+=dt*speed;let n=0;while(acc>=DT&&n<4){S.step();acc-=DT;n++}if(n===4)acc=0}
     camera(dt);S.update(acc,dt);eng.r.info.reset();eng.frame();
     // 品質：一枚の時間をならし、遅ければ画素を減らし、余れば増やす
-    ft+=(dt*1000-ft)*.06;cool-=dt;const t=TIER[tier],mx=Math.min(devicePixelRatio||1,t.max);if(cool<0&&!document.hidden){if(ft>30&&scale>t.min){scale=Math.max(t.min,scale*.88);cool=1.6;fit()}else if(ft<19&&scale<mx){scale=Math.min(mx,scale*1.08);cool=2.5;fit()}}
+    ft+=(dt*1000-ft)*.06;cool-=dt;const t=TIER[tier],mx=Math.min(devicePixelRatio||1,t.max);if(cool<0&&!document.hidden){if(ft>30&&scale>t.min){scale=Math.max(t.min,scale*.88);cool=1.6;fit()}
+      // 画素を減らしきってもまだ遅い時は、草・毛・鳥の細かさを一段ずつ落とす（戻さない：行き来のちらつきを避ける）
+      else if(ft>36&&geo>.36){geo*=.78;cool=3;apply()}else if(ft<19&&scale<mx){scale=Math.min(mx,scale*1.08);cool=2.5;fit()}}
     if(++it%30===0&&!$('#panel').hidden)info.textContent=`${(1000/ft).toFixed(0)} fps ／ 三角形 ${(eng.r.info.render.triangles/1e4).toFixed(0)} 万 ／ ${eng.w}×${eng.h}`};
-  S.api={C,setView,VIEWS,tick};globalThis.S=S;$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),1400);wake();requestAnimationFrame(tick);
+  S.api={C,setView,VIEWS,tick,camera};globalThis.S=S;$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),1400);wake();requestAnimationFrame(tick);
 }).catch(e=>{console.error(e);msg.textContent='読み込めませんでした。'+(location.protocol==='file:'?'フォルダをウェブサーバーで開いてください。':e.message);globalThis.S={fail:1}});
 // 計測： ?bench=500,2000,8000  同じカメラで羽数だけを替え、fps と三角形数を測る
 async function bench(S){const{eng,F,W}=S,ns=(Q.get('bench')||'1000,4000,8000').split(',').map(Number),R=[];W.density=TIER[tier].density;eng.every=TIER[tier].every;eng.resize(+(Q.get('w')||innerWidth),+(Q.get('h')||innerHeight),+(Q.get('s')||1));$('#load').remove();const v=VIEWS.丘;

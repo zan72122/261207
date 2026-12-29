@@ -9,8 +9,8 @@ void main(){float t=aC.y;float s=t*hw.z;float X_=s*(uHr.x-1.);int k=int(min(floo
  float c=float(hi.w);float c1=h1(c+3.),c2=h1(c*1.7+9.),c3=h1(c*2.3+31.);vec3 A=normalize(cross(T,normalize(vec3(.25,.35,1.)))),Bn=cross(T,A);
  vec3 of=ho.xyz*uHr.w;float cl=mix(1.,.30,smoothstep(.03,.40,s))*(1.+.9*smoothstep(.55,1.,s)*(hr.x-.2));float fl=hw.w;
  // うねり：房ごとの大きな波＋毛ごとの小さなずれ
- float L=X_*length(gD);float am=smoothstep(.10,.50,s);float wl=mix(.095,.165,c1);float ph=c2*6.28+L/wl*6.2832+(hr.y-.5)*(1.1);float amp=(.0074+.0100*c3)*am;vec3 wv=A*sin(ph)*amp+Bn*cos(ph)*amp*.75;
- float fz=(.0011+.0085*fl)*smoothstep(.02,.35,s);wv+=(A*sin(L*38.+hr.z*6.28)+Bn*sin(L*31.+hr.w*6.28)+.4*A*sin(L*97.+hr.x*6.28))*fz;
+ float L=X_*length(gD);float am=smoothstep(.10,.50,s);float wl=mix(.095,.165,c1);float ph=c2*6.28+L/wl*6.2832+(hr.y-.5)*.55;float Lt=length(gD)*(uHr.x-1.);float amp=(.0074+.0100*c3)*am*mix(.30,1.,smoothstep(.25,.70,Lt));vec3 wv=A*sin(ph)*amp+Bn*cos(ph)*amp*.75;
+ float fz=(.0008+.0062*fl)*smoothstep(.02,.35,s);wv+=(A*sin(L*38.+hr.z*6.28)+Bn*sin(L*31.+hr.w*6.28)+.18*A*sin(L*97.+hr.x*6.28))*fz;
  wv+=vec3(sin(uTime*2.3+c*1.7+L*9.),sin(uTime*1.9+c*.9+L*7.),cos(uTime*2.1+c*1.3+L*8.))*.0035*am*am*uWind.w;
  vec3 x=p+of*cl+wv;x+=normalize(x-uHC)*(.0012+.0030*hr.x)*smoothstep(0.,.05,s)*(1.-smoothstep(.25,.5,s));
  float dph=6.2832/wl*.64;T=normalize(T+(A*cos(ph)*amp-Bn*sin(ph)*amp*.75)*dph*1.4);
@@ -25,11 +25,12 @@ vec3 fib(vec3 L,vec3 V,vec3 T,vec3 C,float r,float bk){float sL=dot(T,L),sV=dot(
  {float a=1./n_,h=ch*(1.+a*(.6-.8*cp));float f=.0465+.9535*pow(1.-cd*sqrt(clamp(1.-h*h,0.,1.)),5.);vec3 Tp=pow(C,vec3(.5*sqrt(clamp(1.-h*h*a*a,0.,1.))/cd));S+=gA(B*.5+.02,sL+sV-sh)*exp(-3.65*cp-3.98)*(1.-f)*(1.-f)*Tp*bk;}
  {float f=.0465+.9535*pow(1.-cd*.5,5.);S+=gA(B*2.,sL+sV-4.*sh)*exp(17.*cp-16.78)*(1.-f)*(1.-f)*f*pow(C,vec3(.8/cd));}return max(S,0.);}
 vec3 ms(vec3 L,vec3 V,vec3 T,vec3 C){vec3 n=normalize(V-T*dot(V,T));return sqrt(C)*C*(dot(n,L)+1.)/(4.*PI);}
-void main(){vec3 T=normalize(vT),v=normalize(uCam-vP);float s=vU.x;vec3 C=mix(${V(.45,.044,66)},${V(.62,.060,73)},smoothstep(.0,.22,s));C=mix(C,${V(.78,.068,80)},smoothstep(.25,1.,s)*.8);C*=mix(vec3(.62,.57,.52),vec3(1.22,1.20,1.16),vU.y*.6+vU.z*.4);
- T=normalize(T+(vec3(vU.y,vU.z,fract(vU.y*7.3))-.5)*.10);float sv=sunVis(vP,uSun*.8,gl_FragCoord.xy);
+void main(){vec3 T=normalize(vT),v=normalize(uCam-vP);float s=vU.x;vec3 C=mix(${V(.45,.044,66)},${V(.62,.060,73)},smoothstep(.0,.22,s));C=mix(C,${V(.78,.068,80)},smoothstep(.25,1.,s)*.8);C*=mix(vec3(.62,.57,.52),vec3(1.22,1.20,1.16),vU.y*.35+vU.z*.65);
+ T=normalize(T+(vec3(vU.y,vU.z,fract(vU.y*7.3))-.5)*.05);float sv=sunVis(vP,uSun*.8,gl_FragCoord.xy);
  // 深さ：頭の中心からの遠さと、外側の毛ほど空が見える
  vec3 n=normalize(vP-uHW);float ao=mix(.42,1.,smoothstep(.0,.35,s))*mix(.7,1.,vU.y);
- vec3 c=uSunC*sv*(fib(uSun,v,T,C,.34,1.0)*2.0+ms(uSun,v,T,C)*2.6);
+ vec3 Fb=fib(uSun,v,T,C,.34,1.0)*2.0;Fb/=1.+dot(Fb,vec3(.3333))/.42; // 逆光の透過は鋭い山なので頭打ちにする（一本が白い点に飛ぶのを防ぐ）
+ vec3 c=uSunC*sv*(Fb+ms(uSun,v,T,C)*2.6);
  vec3 N=normalize(mix(normalize(v-T*dot(v,T)),n,.55));
  if(uPhoto>.5){float vis=skyVis(vP,uSkyD*.6);vec3 L=uSkyD;c+=uSkyL*PI*(fib(L,v,T,C,.42,.8)*1.2+ms(L,v,T,C)*2.2)*vis+C*C*uSkyL.g*vec3(1.,.8,.6)*(1.-vis)*.30;}else c+=C*(shE(N)*ao*.80+uSH[0]*.05);
  c+=C*uGB*.25*sat(.5-N.y*.5);o=vec4(fog(c,vP),1.);}`;
