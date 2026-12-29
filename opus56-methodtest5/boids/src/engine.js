@@ -27,7 +27,7 @@ export class Engine{
     this.focus=new T.Vector3(0,1,0);this.fr=[2.3,42,330];
     // ---- 空 ----
     this.clouds={value:null};this.clOn={value:0};this.skyRT=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});GL.uSky.value=this.skyRT.texture;
-    this.skyM=pass(SKYF+'uniform mat4 uIV;void main(){vec4 a=uIV*vec4(uv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);vec3 c=skyRad(d);float m=dot(d,uSun);c+=uSunC*7.*smoothstep(.99994,.99998,m);o=vec4(c,1.);}',{uIV:{value:new T.Matrix4()},uCl:this.clouds,uClOn:this.clOn});
+    this.skyM=pass(SKYF+'uniform mat4 uIV;void main(){vec4 a=uIV*vec4(uv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);vec3 c=skyRad(d);float m=dot(d,uSun),dg=acos(min(m,1.))*57.29578;c+=uSunC*(7.*smoothstep(.62,.46,dg)+1.1*exp(-dg*dg/.9)+.34*exp(-dg/1.5)+.07*exp(-dg/5.));o=vec4(c,1.);}',{uIV:{value:new T.Matrix4()},uCl:this.clouds,uClOn:this.clOn});
     this.resize(canvas.clientWidth||960,canvas.clientHeight||540,dpr);
     // ---- 現像 ----
     const H=T.HalfFloatType;this.mkpost(pass);}

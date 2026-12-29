@@ -46,7 +46,9 @@ export class World{
     const mf=`in vec3 vP,vN,vL;in vec4 vU;flat in int vM;in float vA;void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFacing)n=-n;vec3 g=n;float px=d*uPix,fi=1.-smoothstep(.004,.03,px),mid=1.-smoothstep(.03,.2,px);vec3 al,f0=vec3(.035);float ro=.75;vec3 tr=vec3(0);float ao=vA;
       if(vM==0){// 石灰塗り：むら、はげ、雨だれ、藍の腰帯
         float a=vU.x,y=vU.y;float b=fbm(vec2(a*1.3,y*1.1)),s=fbm(vec2(a*6.,y*.45));float cr=fbm(vec2(a*9.,y*9.));al=mix(${V(.930,.018,85)},${V(.855,.032,78)},smoothstep(.35,.75,b));al*=1.-.16*smoothstep(.52,.80,s)*smoothstep(1.2,7.4,y);al=mix(al,${V(.78,.045,72)},smoothstep(1.8,.0,y)*.35*b*1.4);
-        float be=smoothstep(.98,.94,y+(vn(vec2(a*5.,3.))-.5)*.06)*step(0.,y);al=mix(al,${V(.52,.105,258)}*(.85+.4*b),be*(1.-.35*smoothstep(.5,.75,cr)));float ch=smoothstep(.52,.60,vU.z+(cr-.5)*.5)*step(y,2.);al=mix(al,${V(.62,.040,68)}*(.6+.8*vn(vec2(a*3.4,y*5.))),ch);
+        float be=smoothstep(.98,.94,y+(vn(vec2(a*5.,3.))-.5)*.06)*step(0.,y);al=mix(al,${V(.52,.105,258)}*(.85+.4*b),be*(1.-.35*smoothstep(.5,.75,cr)));float e0=fbm(vec2(a*1.15+3.,y*1.9+1.))+(cr-.5)*.20+(vn(vec2(a*23.,y*27.))-.5)*.05-mix(.50,.80,smoothstep(.1,2.3,y)),ch=smoothstep(.0,.014+px*.25,e0)*step(y,2.6);
+        // 下から出た石積み：段ごとにずれた不ぞろいの石と、くぼんだ目地。はがれの縁には塗りの厚みの影
+        {float ry=y*4.3+(vn(vec2(a*1.3,y))-.5)*.5,rw=floor(ry);float cx=a*2.5+h11(rw*7.+3.)*5.+.25*sin(a*3.+rw);vec2 q=vec2(fract(cx)-.5,fract(ry)-.5);float jt=smoothstep(.50,.36,max(abs(q.x)*1.02,abs(q.y)))*mix(1.,.72,vn(vec2(a*11.,y*13.)));float k1=h11(floor(cx)*3.7+rw*11.);vec3 st=mix(${V(.56,.035,66)},${V(.74,.040,80)},k1)*(.75+.5*vn(vec2(a*14.,y*17.)));al=mix(al,mix(${V(.50,.035,72)},st,jt),ch);ao*=mix(1.,mix(.72,1.,smoothstep(.0,.05,e0)),ch);n=normalize(n+ch*mid*.5*vec3(-q.x,-q.y,q.x)*(1.-jt));}
         if(vU.w>.05)al=mix(al*.86,${V(.60,.09,255)},step(.5,vU.w)*.0);vec2 z1=vec2(a,y)*19.,z2=vec2(a,y)*5.;n=normalize(n+fi*.55*(vec3(vn(z1),vn(z1+9.),vn(z1+vec2(0.,5.)))-.5)+mid*.34*(vec3(vn(z2+3.),vn(z2+17.),vn(z2+31.))-.5));al*=mix(1.,.93+.14*vn(z1*2.1),fi);ro=.9;}
       else if(vM==1){float k=h11(floor(vU.x*37.));al=mix(${V(.60,.030,70)},${V(.72,.035,80)},k)*(.70+.55*vn3(vL*9.))*(1.-.2*vn3(vL*31.));ro=.9;}
       else if(vM==2){float gr=vn(vec2(vU.x*2.+vU.w*9.,vU.y*26.))*.6+vn(vec2(vU.x*6.,vU.y*70.))*.4;al=mix(${V(.40,.040,58)},${V(.60,.045,70)},gr);ro=.7;}
@@ -56,7 +58,7 @@ export class World{
       else if(vM==6){al=${V(.30,.018,60)};f0=vec3(.22,.20,.18);ro=.48;}
       else if(vM==8){al=${V(.17,.02,280)};ro=.12;f0=vec3(.05);}
       else{al=${V(.66,.050,78)};}
-      float gs=dot(g,uSun);float sv=sunVis(vP,g*(vM==0?1.+2.2*sat(1.-gs*2.):1.),gl_FragCoord.xy)*(vM==0?smoothstep(-.02,.10,gs):1.),nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv+tr/PI*uSunC*max(-dot(g,uSun),0.)*sv+al*amb(vP,n,g,ao)*(uPhoto>.5?1.:mix(.75,1.,ao));
+      float gs=dot(g,uSun);float sv=sunVis(vM==3?vP+uSun*.9:vP,g*(vM==0?1.+2.2*sat(1.-gs*2.):vM==3?(gs<0.?-1.:1.):1.),gl_FragCoord.xy)*(vM==0?smoothstep(-.02,.10,gs):1.),nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv+tr/PI*uSunC*max(-dot(g,uSun),0.)*sv+al*amb(vP,n,g,ao)*(uPhoto>.5?1.:mix(.75,1.,ao));
       if(uPhoto<.5||true)c+=al*uGB*.55*sat(.5-n.y*.5+.1)*ao*sat(uSun.y*2.4); // 草地からの照り返し
       c+=spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao)*.8;o=vec4(fog(c,vP),1.);}`;
     const mg=(k,l)=>{const g=new T.BufferGeometry();g.setAttribute('position',A(mill[k+'p'+l],3));g.setAttribute('aN',A(mill[k+'n'+l],4,true));g.setAttribute('aU',A(mill[k+'u'+l],4));g.setAttribute('aM',A(mill[k+'m'+l],1));g.setIndex(A(mill[k+'i'+l],1));return g};
