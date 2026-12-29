@@ -160,7 +160,7 @@ export class Daily {
     const B = this.app.PP.bench, cb = Math.cos(B.yaw), sb = Math.sin(B.yaw); for (const x of [-0.45, 0, 0.45]) test([B.pos[0] + cb * x, B.pos[1] + 0.55, B.pos[2] - sb * x], 0.34, () => { if (s !== 'bench') this.start(() => this.rest('bench'), { name: 'bench' }); }, 0.1); }
   tea(item) { this.start(() => this.picnic({ item }), { name: 'picnic', seat: 'mat' }); }
   swing() { if (this.seated === 'swing') { this.app.TR.push(); this.g.emit('creak'); return; } this.start(() => this.rest('swing'), { name: 'swing' }); }
-  tapAnimal(a) { if (a.k === 'bird') { const has = this.food.some((q) => q.k === 'bread') || (this.seated === 'mat' && this.table.some((q) => q.k === 'bread')); if (!has || a.fly) return false; this.start(() => this.feedBirds(a), { name: 'birds', seat: 'mat' }); return true; } a.wait = 14; this.start(() => this.greet(a), { name: 'greet' }); return true; }
+  tapAnimal(a) { if (a.k === 'bird') { const has = this.food.some((q) => q.k === 'bread') || (this.seated === 'mat' && this.table.some((q) => q.k === 'bread')); if (!has) return false; /* 飛んでいる子や枝の子には、その場でパンくずをまいて呼ぶ */ const on = a.fly || a.perch ? null : a; this.start(() => this.feedBirds(on), { name: 'birds', seat: 'mat' }); return true; } a.wait = 14; this.start(() => this.greet(a), { name: 'greet' }); return true; }
   // 開いた畑に触れたら、そこまで歩いて一輪つむ
   tapField(x, z) { if (this.fl.length >= FLMAX) return false; for (const f of this.g.F) if (f.st === 2 || (f.st === 1 && f.t > 3)) if (fieldDist(f, x, z) > 0.2) { this.start(() => this.pickFlower(f, x, z), { name: 'flower' }); return true; } return false; }
 }
