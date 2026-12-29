@@ -1,0 +1,6 @@
+const F=(k,r)=>{for(let i=0;i<8;i++)g.G[g.O.FB+i*4+2]=r};const TB=(v)=>{g.G[g.O.tree+2]=v;g.hillShadow()};
+const W0=(n,v=0,yaw=0.4,x=-14,z=-33)=>{g.rig.place(x,z,yaw);for(let i=0;i<n;i++)g.step(1/60,{yaw,v});return g.rig.p};const PL=(yaw,pitch,dist,y=0.95)=>{const p=g.rig.p;look(yaw,pitch,dist,p[0],p[2],y)};
+const G=g.game,R=g.rig;G.auto=true;const UN=(f,mx=9000)=>{let i=0;while(!f()&&i++<mx)g.step(1/30);return i};const EV=(n)=>UN(()=>G.log.some(e=>e[1]===n));const RUN=(s)=>{for(let i=0;i<s*30;i++)g.step(1/30)};const CAM=(yaw,pitch,dist)=>{const c=g.cam;c.yaw=c.tyaw=yaw;c.pitch=c.tpitch=pitch;c.dist=c.tdist=dist;c.d=dist;for(let i=0;i<3;i++)c.update(.5,R.p,true)};const BH=(o,p,d)=>CAM(R.yaw+Math.PI+o,p,d);
+const BL=(n=8)=>{G.F.forEach((f,i)=>{if(i<n){f.st=2;f.ring=30;f.fill=36;f.gifted=true}});G.opened=n;};const AT=(k,dx=0,dz=0,yaw=0)=>{G.auto=false;G.goal=null;const q=G.F[k];R.place(q.x+dx,q.z+dz,yaw);RUN(1)};
+const ST_=(pt=9)=>{BL();G.auto=false;G.fl1=G.fl2=G.fl3=1;G.phase="storm";G.tree=1;G.storm=1;G.valley=3000;for(let i=0;i<40;i++){G.pt=pt;G.valley=3000;g.step(1/30)}};const TRI=()=>console.error(JSON.stringify(g.tris));
+const LK=(a,yaw,pitch,dist,y=.2)=>{look(yaw,pitch,dist,a.x,a.z,a.y-g.W.H(a.x,a.z)+y);g.rig.p[0]};const LF=g.life;
