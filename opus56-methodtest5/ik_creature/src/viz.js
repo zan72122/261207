@@ -1,0 +1,27 @@
+// 計測の見える化：足跡・滑り跡・骨とIK目標。これらは説明用の線で、景色の部品ではない
+import * as THREE from 'three'; import { ok } from './oklch.js'; import { groundH } from './core/terrain.js'; import { BI } from './core/rig.js';
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const GOOD = ok(.80, .17, 165, 1.5), BAD = ok(.68, .23, 25, 2.0), BONE = ok(.88, .12, 210, 1.5), GOAL = ok(.86, .17, 92, 1.8);
+export class FootViz {
+  constructor(scene, pose, mode) {                     // pose: 計測専用の DeerPose（描画用とは別の個体）
+    this.pose = pose; this.mode = mode; this.g = new THREE.Group(); scene.add(this.g); const N = this.N = 6000, geo = this.geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: .92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.g.add(this.mesh); this.live = pose.legs.map(() => ({ slip: 0, gap: 0, sup: false }));
+  }
+  toe(g) { const p = this.pose; this.mode === 'slide' ? p.solveSlide(g) : p.solve(g); return p.legs.map(L => { const m = p.M[BI[(L.f.hind ? 'hhoof' : 'fhoof') + L.f.side]], q = V(-.025, 0, 0).applyMatrix4(m); return { x: q.x, y: q.y, z: q.z, tx: m.elements[12], tz: m.elements[14], sup: L.st.stance, dx: L.F.x, dz: L.F.z, L }; }); }
+  // 直近 span 歩ぶんの支持期間の足の軌跡を地面に描く
+  update(g, span = 2.0) {
+    const n = Math.round(span * 36), P = this.geo.attributes.position.array, C = this.geo.attributes.color.array; let k = 0; const put = (x, z, c) => { if (k >= this.N) return; P[k * 3] = x; P[k * 3 + 1] = groundH(x, z) + .007; P[k * 3 + 2] = z; C[k * 3] = c.r; C[k * 3 + 1] = c.g; C[k * 3 + 2] = c.b; k++; };
+    const runs = [[], [], [], []], cur = [null, null, null, null]; for (let i = 0; i <= n; i++) { const gg = g - span + i / n * span; const T = this.toe(gg); T.forEach((q, j) => { if (q.sup) (cur[j] ||= []).push(q); else if (cur[j]) { runs[j].push(cur[j]); cur[j] = null; } }); if (i === n) T.forEach((q, j) => { this.live[j].sup = q.sup; this.live[j].gap = q.y - groundH(q.x, q.z); }); }
+    for (let j = 0; j < 4; j++) { if (cur[j]) { const r = cur[j]; let d = 0; for (const a of r) d = Math.max(d, Math.hypot(a.tx - r[0].tx, a.tz - r[0].tz)); this.live[j].slip = d; runs[j].push(r); } else this.live[j].slip = 0; }
+    const w = .011; for (const rs of runs) for (const r of rs) { let len = 0; for (const a of r) len = Math.max(len, Math.hypot(a.tx - r[0].tx, a.tz - r[0].tz)); const c = len < .02 ? GOOD : BAD; for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); if (l < .002) continue; const nx = -dz / l * w, nz = dx / l * w; put(a.x - nx, a.z - nz, c); put(b.x - nx, b.z - nz, c); put(b.x + nx, b.z + nz, c); put(a.x - nx, a.z - nz, c); put(b.x + nx, b.z + nz, c); put(a.x + nx, a.z + nz, c); }
+      const o = r[0], M = 26; for (let i = 0; i < M; i++) { const A = i / M * 6.2832, B = (i + 1) / M * 6.2832, e = (t, q) => { const u = Math.cos(t) * .070 * q, v = Math.sin(t) * .052 * q; return [o.x + o.dx * u - o.dz * v, o.z + o.dz * u + o.dx * v]; }; const p = [e(A, 1), e(B, 1), e(B, .82), e(A, .82)]; for (const q of [0, 1, 2, 0, 2, 3]) put(...p[q], c); } }
+    this.geo.setDrawRange(0, k); this.geo.attributes.position.needsUpdate = this.geo.attributes.color.needsUpdate = true;
+  }
+}
+export class RigViz {
+  constructor(scene) { const g = new THREE.CapsuleGeometry(1, 1, 4, 10); this.n = 90; this.m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: .95 }), this.n); this.m.frustumCulled = false; this.m.renderOrder = 20; for (let i = 0; i < this.n; i++) this.m.setColorAt(i, BONE); scene.add(this.m); this.m.visible = false; }
+  update(pose, pp, slide) { let k = 0; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0), seg = (a, b, r, c) => { if (k >= this.n) return; const d = b.clone().sub(a), l = d.length() || 1e-6; this.m.setMatrixAt(k, M.compose(a.clone().add(b).multiplyScalar(.5), Q.setFromUnitVectors(Y, d.divideScalar(l)), V(r, l / 3, r))); this.m.setColorAt(k++, c); }, dot = (p, r, c) => seg(p.clone().add(V(0, -r * .4, 0)), p.clone().add(V(0, r * .4, 0)), r, c), at = n => new THREE.Vector3().setFromMatrixPosition(pose.M[BI[n]]);
+    for (const L of pose.legs) { const h = L.f.hind, j = L.J, c = slide ? BAD : BONE; if (!h) seg(L.sTop && !slide ? L.sTop : j[0], j[0], .008, c); for (let i = 0; i < 3; i++) { seg(j[i], j[i + 1], .008, c); dot(j[i], .018, c); } seg(j[3], L.toe, .007, c); dot(j[3], .015, c); dot(L.toe, .022, L.st.stance ? (slide ? BAD : GOOD) : GOAL); }
+    const sp = ['pelvis', 'l1', 'l2', 'thorax', 'neck0', 'neck1', 'neck2', 'neck3', 'neck4', 'head'].map(at); for (let i = 1; i < sp.length; i++) { seg(sp[i - 1], sp[i], .009, BONE); dot(sp[i], .016, BONE); }
+    if (pp) { for (const f of pp.feet) { seg(f.hip, f.knee, .007, BONE); seg(f.knee, f.ank, .007, BONE); dot(f.knee, .015, BONE); dot(f.ank, .017, f.st.stance ? GOOD : GOAL); } for (const s of ['L', 'R']) { seg(pp['shoulder' + s], pp['elbow' + s], .006, BONE); seg(pp['elbow' + s], pp['wrist' + s], .006, BONE); dot(pp['elbow' + s], .013, BONE); dot(pp['wrist' + s], .013, s === 'L' ? GOAL : BONE); } }
+    this.m.count = k; this.m.instanceMatrix.needsUpdate = true; this.m.instanceColor.needsUpdate = true; }
+}
