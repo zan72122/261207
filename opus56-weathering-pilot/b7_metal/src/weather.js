@@ -8,7 +8,7 @@ let AT=matchMedia('(pointer:coarse)').matches?2048:4096,ND=4,     // 展開図�
 const ck=n=>{let e=g.getError();e&&!wear.e&&(wear.e=n+' '+e)};/*END*/
 // 6層の色。すべて OKLCH で宣言する
 const WC=[[.30,.022,275],[.38,.028,262],[.54,.024,250],[.40,.088,48],[.30,.055,42],[.60,.080,170],[.50,.080,185],[.40,.062,45],[.80,.028,120],   // 0-8 (予備) 褪せ 鋼 赤錆 濃錆 緑青 青緑青 地銅 水垢
-  [.62,.098,76],[.50,.080,68],[.42,.075,45],[.36,.062,50],[.42,.050,150],[.78,.105,70],[.86,.115,92],[.20,.030,292],[.58,.034,80]].flatMap(c=>lch(...c));  // 9 曇り金 10 褐金 11 箔の下地 12 鐘の皮膜 13 鐘の緑 14 磨かれた青銅 15 光る金 16 汚れ 17 埃
+  [.62,.098,76],[.50,.080,68],[.42,.075,45],[.42,.070,50],[.42,.050,150],[.78,.105,70],[.86,.115,92],[.27,.032,292],[.58,.034,80]].flatMap(c=>lch(...c));  // 9 曇り金 10 褐金 11 箔の下地 12 鐘の皮膜 13 鐘の緑 14 磨かれた青銅 15 光る金 16 汚れ 17 埃
 // 折れ目の辺（法線が40度以上変わる所と、1枚の面だけが使う辺＝鐘の口）を集める
 const crease=([V,I])=>{let M={},r=[],K=p=>p.map(x=>round(x*2e3)).join();
   for(let i=0;i<I.length;i+=3){let q=[0,1,2].map(j=>V.slice(I[i+j]*7,I[i+j]*7+3)),n=cross(add(q[1],q[0],-1),add(q[2],q[0],-1));if(hypot(...n)>1e-7)n=nrm(n),
@@ -37,7 +37,7 @@ const wear=()=>{
   lists=CLU.map((_,c)=>up_(parts.map((_,k)=>all.flatMap(t=>t[1]==k&&t[2]==c?[t[0]]:[]))));
   const bake=(L,o)=>L.map(([A,c,n,,,p])=>{let k=parts.indexOf(p),e=p.e??=crease(p);J(fcN(k),f=>{pbake({...o0,...o,uK:1,uF:f,uH0:fcR(k,f,[]).slice(0,4),uB:p[2],uS1:e.length/6,uG:e.length?e:[0,0,0]});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})});
   on(WA);g.clearBufferfv(6144,0,[0,0,0,0]);
-  CLU.map((o,c)=>{let oc=up_(TI.map((L,k)=>L.concat(DY[k]).filter(a=>near(a,o)<2.5+hypot(a[0],a[4],a[8])/o[1]/2)));J(ND,b=>{let Ms=[],Ls=[];draws=oc;dd=[];
+  CLU.map((o,c)=>{let oc=/* 影の元は静止部品だけ。針を入れると、針の跡が文字盤に黒く焼き付く */up_(TI.map(L=>L.filter(a=>near(a,o)<2.5+hypot(a[0],a[4],a[8])/o[1]/2)));J(ND,b=>{let Ms=[],Ls=[];draws=oc;dd=[];
     J(16,i=>{let j=b*16+i,y=1-(j+.5)/ND/8,a=j*2.4,s=sqrt(1-y*y),d=[cos(a)*s,y,sin(a)*s],M=orth(o[0],d,o[1]*1.08,60);Ls.push(...d);Ms.push(...M);depth(sh.f[i],1024,M,o0)});
     on(WA);g.disable(2929);g.enable(3042);g.blendFunc(1,1);bindT([TW,sh,TW]);bake(lists[c],{uZ:1,uX:o[1],uN:Ms,uI:Ls});g.disable(3042);/*DEV*/ck('ao'+c+b)/*END*/})});
   let b=Y=>{on(WM);g.disable(2929);g.clearBufferfv(6144,0,[.4,.35,.3,.5]);g.clearBufferfv(6144,1,[.5,.5,.5,1]);bindT([WA.t[0],sh,TW]);lists.map(L=>bake(L,{uZ:2,uY:Y}));WM.t.map(t=>{g.bindTexture(3553,t);g.generateMipmap(3553)})};b(63);

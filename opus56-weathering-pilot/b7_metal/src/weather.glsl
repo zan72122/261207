@@ -10,7 +10,7 @@ float on(int b){return (int(uY)>>b&1)==1?1.:0.;}                       // 層の
 float th(float t,float x,float w){w=max(w,fwidth(x)*1.2);return sm(t-w,t+w,x);}
 void lay(vec3 C,float a,float R,float M){c=mix(c,C,a);r=mix(r,R,a);m=mix(m,M,a);}
 void wx(vec3 P,vec3 p,vec4 A,vec3 N){
-  vec3 q=P*vR+mod(vE.x,97.)*vec3(7,0,7)+vE.y*3.,n=abs(vn);vec2 u=n.y>.7?q.xz:n.x>.7?q.zy:q.xy;
+  vec3 q=P*vR+mod(vE.x,97.)*vec3(7,0,7)+vE.y*3.;
   // --- 測った値 ---
   float op=A.x/A.w,nr=A.y/A.w,sk=clamp(A.z/A.w*2.2,0.,1.),E=9.;                             // 開き / 近くの遮り / 空の見え方
   for(int i=0;i<int(uS1);i++){vec3 a=uG[2*i]*vL,b=uG[2*i+1]*vL-a,d=p-a;E=min(E,length(d-b*clamp(dot(d,b)/dot(b,b),0.,1.)));}   // 折れ目の辺までの距離(m)
@@ -36,20 +36,20 @@ void wx(vec3 P,vec3 p,vec4 A,vec3 N){
     lay(uC[8],on(5)*.55*sm(.55,.72,s2+.15*n3)*sd,.8,0.);h+=n3*.0007;
   }else{                                                           // ---- 金箔 / 青銅の鐘
     float y=p.y;r=.30;m=1.;
-    vec2 b=bk(u+.004*vec2(n3,n2),vec2(.088),.4);
+    vec2 b=vec2(1,.5);if(fract(-vE.z)>.3){b=rt(p);b=bk(vec2(b.x*vL.x*.5,b.y)+.05*vec2(n2,n1),vec2(.13,.088),.37);}   // 箔の割り付けは輪だけ。輪の接線に沿わせ、ノイズで寸法を崩す
     if(gold){
-      if(on(4)>0.){c*=.90+.18*b.y;c=mix(c,uC[9],.20+.55*sm(.40,.66,n1));c=mix(c,uC[10],.45*sm(.52,.74,n2));}
-      r+=on(3)*((n2-.42)*.42+.10*b.y+(n4-.5)*.1);h+=(b.y-.5)*.00012+n3*.0003;h-=.00025*sm(.0035,.0,b.x);
+      if(on(4)>0.){c*=.96+.06*b.y;c=mix(c,uC[9],.20+.55*sm(.40,.66,n1));c=mix(c,uC[10],.45*sm(.52,.74,n2));}
+      r+=on(3)*((n2-.42)*.42+.03*b.y+(n4-.5)*.1);h+=n3*.0003;h-=.00004*sm(.0035,.0,b.x);
       float ls=on(0)*th(.665,n3*.42+n2*.40+.17*sm(.3,.7,n1)+.07*(1.-op),.02);h-=ls*.0004;lay(uC[11]*(.75+.5*n3),ls,.5,.9);
     }else{
-      if(on(4)>0.){float k=.45+.5*sm(.36,.62,n1);c=mix(c,uC[12],k);m=1.-.12*k;c=mix(c,uC[13],.45*sm(.50,.72,s2));}
-      r+=.10+on(3)*((n2-.42)*.45+(n4-.5)*.1);h+=.00005*sin(y*420.+n1*5.)+n3*.00025;
+      if(on(4)>0.){float k=.15+.55*sm(.36,.62,n1);c=mix(c,uC[12],k);m=1.-.12*k;c=mix(c,uC[13],.45*sm(.50,.72,s2));}
+      r+=.02+on(3)*(n1-.42)*.6;h+=n2*.0004;
     }
     lay(gold?uC[15]:uC[14],on(0)*ed*ed*sm(.30,.62,n1*.6+n3*.4)*.8,.20+.1*n3,1.);                                       // 角：曇りが落ちて光る
     float g1=on(5)*max(th(.60,n2*.42+n3*.26+.62*nr+.10*wet-.25*ed,.05),.85*sm(.58,.71,st+.30*nr+.18*n3-(bell?.05:.10))*sd*sm(.42,.66,n1+.25*nr+(bell?.25*sm(1.1,1.8,y):0.)));
     lay(mix(uC[5],uC[6],n3)*(.75+.5*n4)*(bell?.55:.42),g1*(1.-ed),.85,.05);h+=g1*.0006*n3;
   }
-  float gm=on(1)*sm(.10,.55,nr+.25*(n2-.4));lay(uC[16]*(.7+.6*n3),gm*.85,.82,.05);h+=gm*.0005*n3;           // 凹み・継ぎ目の汚れ
+  float gm=on(1)*sm(.10,.55,nr+.25*(n2-.4));lay(uC[16]*(.7+.6*n3),gm*.6,.82,.05);h+=gm*.0005*n3;           // 凹み・継ぎ目の汚れ
   lay(uC[16]*1.3,on(1)*.22*sm(.55,.80,s2)*sd*(1.-ed),.7,m*.5);                                            // 煤の雨だれ
   float du=on(2)*sm(.12,.75,up*(.55+.9*n2))*(1.-.8*ed)*(1.-.5*sk*sk)*(1.-.45*fe);   // 空に開いた面は雨が洗うので薄い
   lay(uC[17]*(.85+.3*n4),du*.6,.95,.0);h+=du*.0004*n4;   // 上向きの埃
