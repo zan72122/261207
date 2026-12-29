@@ -18,7 +18,7 @@ float z(vec2 p){ float d=texture2D(dep,p).r; return near*far/(far-d*(far-near));
 vec3 film(vec3 x){ // 白い雪が飛びにくい、肩のやわらかいカーブ
  x=max(x,0.); vec3 a=x*(x*2.35+.06), b=x*(x*2.25+.62)+.16; return a/b; }
 void main(){
- float d=z(u); float c=clamp((abs(d-focus)-range)/(range*2.2),0.,1.); if(d<focus) c*=1.15; c=min(c,1.)*.95; c*=mix(1.,.12,step(120.,d));
+ float d=z(u); float c=clamp((abs(d-focus)-range)/(range*2.2),0.,1.); if(d<focus) c*=1.15; c=min(c,1.)*.95; c*=d>focus?mix(1.,.3,smoothstep(focus,focus+26.,d)):1.;
  vec3 s=texture2D(t,u).rgb; if(isnan(s.r+s.g+s.b)) s=texture2D(m1,u).rgb;
  if(c>.01){ vec2 o=px*3.2; vec3 b=(texture2D(m1,u+o*vec2(.7,.3)).rgb+texture2D(m1,u+o*vec2(-.3,.7)).rgb+texture2D(m1,u+o*vec2(-.7,-.3)).rgb+texture2D(m1,u+o*vec2(.3,-.7)).rgb)*.25; vec3 b2=texture2D(m2,u).rgb; s=mix(s,mix(b,b2,smoothstep(.5,1.,c)*.6),smoothstep(0.,.5,c)); }
  s=mix(s,texture2D(bl,u).rgb,bloom);

@@ -82,12 +82,12 @@ class Tails {
     for (const r of this.R) { for (let i = 0; i < r.n; i++) for (const s of [0, 1]) { const c = r.spots && i % 2 ? r.spots.map((x, j) => mix(x, r.col[j], .45)) : r.col; this.col.set(c, (r.o + i * 2 + s) * 3); } if (r.bows) for (let i = 0; i < r.bn; i++) for (let k = 0; k < 6; k++) this.col.set(r.bows[(i * 2) % r.bows.length], (r.bo + i * 6 + k) * 3); }
     this.mesh = new THREE.Mesh(g, clothMat(shared)); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.fresh = true; this.A = new V3(); this.X = new V3(); this.Z = new V3();
   }
-  update(dt, M, wind) {
+  update(dt, M, wind, floor) {
     this.t += dt; const { A, X, Z } = this, T = new V3(), S = new V3(), N = new V3(), Y = new V3(), h = Math.min(dt, 1 / 40); M.extractBasis(X, Y, Z); X.normalize(); Y.normalize(); Z.normalize();
     for (const r of this.R) {
       A.set(r.x, r.y, .02).applyMatrix4(M); if (this.fresh) for (let i = 0; i < r.n; i++) { r.p[i].copy(A).addScaledVector(Y, -r.seg * i); r.q[i].copy(r.p[i]); }
       if (A.distanceToSquared(r.p[0]) > 16) { const d = A.clone().sub(r.p[0]); r.p.forEach((p, i) => { p.add(d); r.q[i].add(d); }); }
-      for (let i = 1; i < r.n; i++) { const p = r.p[i], q = r.q[i], k = i / r.n, n = this.t * 2.6 + r.ph; const vx = (p.x - q.x) * .94, vy = (p.y - q.y) * .94, vz = (p.z - q.z) * .94; q.copy(p); const w = 1.2 + wind * 3.4; p.x += vx + (Math.sin(n - i * .55) * w * 1.7 + noise3(p.x * .4, p.y * .4 - this.t, r.ph) * w * 3 + .5) * h * h * 6; p.y += vy - (5.2 - wind * 2.2) * h * h * 6; p.z += vz + (Math.cos(n * .8 - i * .42) * w + .9 + wind * 2.2) * h * h * 6 * (.4 + k); }
+      for (let i = 1; i < r.n; i++) { const p = r.p[i], q = r.q[i], k = i / r.n, n = this.t * 2.6 + r.ph; const vx = (p.x - q.x) * .94, vy = (p.y - q.y) * .94, vz = (p.z - q.z) * .94; q.copy(p); const w = 1.2 + wind * 3.4; p.x += vx + (Math.sin(n - i * .5) * w * 1.3 + noise3(p.x * .4, p.y * .4 - this.t, r.ph) * w * 1.5 + .5) * h * h * 6; p.y += vy - (5.2 - wind * 2.2) * h * h * 6; p.z += vz + (Math.cos(n * .8 - i * .42) * w * .8 + .9 + wind * 1.6) * h * h * 6 * (.4 + k); if (floor && p.y < 8) p.y = Math.max(p.y, floor(p.x, p.z) + .06); }
       r.p[0].copy(A); r.q[0].copy(A); for (let it = 0; it < 3; it++) for (let i = 1; i < r.n; i++) { const a = r.p[i - 1], b = r.p[i]; T.subVectors(b, a); const l = T.length() || 1e-4, d = (l - r.seg) / l; if (i === 1) b.addScaledVector(T, -d); else { a.addScaledVector(T, d * .28); b.addScaledVector(T, -d * .72); } }
       for (let i = 0; i < r.n; i++) {
         const t = i / (r.n - 1); T.subVectors(r.p[Math.min(r.n - 1, i + 1)], r.p[Math.max(0, i - 1)]).normalize(); const tw = Math.sin(this.t * 2.1 + r.ph - i * .4) * .75 * t; S.copy(X).multiplyScalar(Math.cos(tw)).addScaledVector(Z, Math.sin(tw)); S.addScaledVector(T, -S.dot(T)).normalize(); N.crossVectors(S, T).negate().normalize(); if (!(N.lengthSq() > .5)) N.set(0, 0, 1);
@@ -108,8 +108,8 @@ export class Kite {
     this.tail = new Tails(DESIGNS[i].tails, this.shared, this.scale); this.scene.add(this.tail.mesh); this.pop = 0;
   }
   remove() { this.scene.remove(this.g, this.tail.mesh); this.tail.geo.dispose(); }
-  update(dt, wind) {
-    this.pop = Math.min(1, this.pop + dt * 2.2); const s = this.scale * mix(.55, 1, easeOutBack(this.pop)); this.g.position.copy(this.p); this.g.scale.setScalar(s); this.g.rotation.set(this.pitch, this.yaw, this.roll + this.spin, 'YXZ'); this.g.updateMatrixWorld(); this.tail.update(dt, this.g.matrixWorld, wind);
+  update(dt, wind, floor) {
+    this.pop = Math.min(1, this.pop + dt * 2.2); const s = this.scale * mix(.55, 1, easeOutBack(this.pop)); this.g.position.copy(this.p); this.g.scale.setScalar(s); this.g.rotation.set(this.pitch, this.yaw, this.roll + this.spin, 'YXZ'); this.g.updateMatrixWorld(); this.tail.update(dt, this.g.matrixWorld, wind, floor);
   }
   anchor() { return new V3(0, .12, -.3).applyMatrix4(this.g.matrixWorld); }
 }
@@ -118,7 +118,7 @@ export class Kite {
 export class Line {
   constructor(scene, mat, seg = 90) {
     this.n = seg; this.k = 5; const v = (seg + 1) * this.k; this.pos = new Float32Array(v * 3); this.nor = new Float32Array(v * 3); const idx = []; for (let i = 0; i < seg; i++) for (let j = 0; j < this.k; j++) { const a = i * this.k + j, b = i * this.k + (j + 1) % this.k; idx.push(a, b, a + this.k, b, b + this.k, a + this.k); }
-    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx); this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; scene.add(this.mesh); this.a = new V3(); this.b = new V3(); this.sag = 0; this.pl = 0; this.pt = 0; this.len = 1;
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); const cl = lch(.52, .13, 30); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(v * 3).map((_, i) => cl[i % 3]), 3)); g.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(v * 2), 2)); g.setIndex(idx); this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; scene.add(this.mesh); this.a = new V3(); this.b = new V3(); this.sag = 0; this.pl = 0; this.pt = 0; this.len = 1;
   }
   pluck(k = 1) { this.pl = k; this.pt = 0; }
   // 凧から d メートル下の点
@@ -147,6 +147,6 @@ export class Flags {
 
 // 次の1段をまきとった毛糸玉。ここをタップすると糸がのびる。
 export function yarnGeo() {
-  return toGeo(parts(P => { P.ball([0, 0, 0], [.36, .36, .36], [.86, .86, .86], 0, { seg: 22 }); for (let k = 0; k < 7; k++) { const ax = new V3(Math.sin(k * 2.4), Math.cos(k * 1.7), Math.sin(k * 1.1 + 1)).normalize(), u = new V3(0, 0, 1).cross(ax).normalize(), w = new V3().crossVectors(ax, u); for (const o of [-.13, 0, .13]) { const pts = []; for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU, r = Math.sqrt(.375 * .375 - o * o); pts.push([ax.x * o + (u.x * Math.cos(a) + w.x * Math.sin(a)) * r, ax.y * o + (u.y * Math.cos(a) + w.y * Math.sin(a)) * r, ax.z * o + (u.z * Math.cos(a) + w.z * Math.sin(a)) * r]); } P.tube(pts, .03, k % 2 ? [1, 1, 1] : [1.12, 1.12, 1.12], 0, { seg: 5, fuzz: .5 }); } } }));
+  return toGeo(parts(P => { P.ball([0, 0, 0], [.36, .36, .36], [.86, .86, .86], 0, { seg: 22 }); for (let k = 0; k < 5; k++) { const ax = new V3(Math.sin(k * 2.4), Math.cos(k * 1.7), Math.sin(k * 1.1 + 1)).normalize(), u = new V3(0, 0, 1).cross(ax).normalize(), w = new V3().crossVectors(ax, u); for (const o of [-.17, -.057, .057, .17]) { const pts = []; for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU, r = Math.sqrt(.375 * .375 - o * o); pts.push([ax.x * o + (u.x * Math.cos(a) + w.x * Math.sin(a)) * r, ax.y * o + (u.y * Math.cos(a) + w.y * Math.sin(a)) * r, ax.z * o + (u.z * Math.cos(a) + w.z * Math.sin(a)) * r]); } P.tube(pts, .05, k % 2 ? [1, 1, 1] : [1.12, 1.12, 1.12], 0, { seg: 5, fuzz: .5 }); } } }));
 }
 export { sat };

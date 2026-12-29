@@ -91,9 +91,9 @@ void main(){ float al=0.; vec3 c=vec3(0.); const int N=60;
  for(int i=0;i<N;i++){ vec3 p=vec3(u,1.-(float(i)+.5)/float(N)); vec4 a=texture(A,p); float d=(a.a-.5)/1.2;
   if(d>.14) continue;
   vec3 q=p*vec3(3.2,2.,2.)+uS*vec3(.37,.61,.13); vec2 w=texture(D,q*.62).rg*vec2(.62,.38); vec2 w2=texture(D,q*1.9+.3).rg; float n=w.x+w.y, m=w2.x*.6+w2.y*.4;
-  d-=(n-.47)*.24+(m-.5)*.1;
+  d-=(n-.47)*.22+(m-.5)*.055;
   float s=smoothstep(.012,-.05,d)*.34; if(s<.003) continue;
-  vec3 b=texture(B,p).rgb; vec3 l=uW<.5?a.rgb:b; l*=mix(.58,1.16,smoothstep(.22,.78,n))*mix(.84,1.1,m);
+  vec3 b=texture(B,p).rgb; vec3 l=uW<.5?a.rgb:b; l*=mix(.74,1.12,smoothstep(.24,.76,n))*mix(.95,1.04,m);
   c+=l*s*(1.-al); al+=s*(1.-al); if(al>.99) break; }
  float e=smoothstep(0.,.05,u.x)*smoothstep(1.,.95,u.x)*smoothstep(0.,.05,u.y)*smoothstep(1.,.95,u.y);
  gl_FragColor=vec4(c,al)*e; }` });
@@ -122,9 +122,9 @@ void main(){ vec4 mv=viewMatrix*vec4(aP.xyz,1.); float f=sign(aS.z); mv.xy+=posi
  vD=-mv.z; vA=aP.w*smoothstep(uNear.x,uNear.y,vD); vF=aS.w; vec3 l=normalize((viewMatrix*vec4(uSunDir,0.)).xyz); vL=vec3(l.x*f,l.yz); vR=normalize(mv.xyz); }`,
       fragmentShader: `varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform sampler2D tA,tB; uniform vec3 uSunCol,uCloudHi,uCloudLo,uFog,uGlow,uSunDir; uniform float uHaze,uAll;
 void main(){ vec4 a=texture2D(tA,vU); if(a.a*vA*uAll<.004) discard; vec4 b=texture2D(tB,vU); vec3 A=a.rgb/a.a,B=b.rgb/max(b.a,.001);
- vec3 L=normalize(vL),w=L*L; A=A*A*(1.6-.6*A); B=B*B*(1.6-.6*B); float li=w.x*(L.x>0.?A.r:A.g)+w.y*(L.y>0.?A.b:B.r)+w.z*(L.z>0.?B.g:B.b);
+ vec3 L=normalize(vL),w=L*L; A=A*(.55+.45*A); B=B*(.55+.45*B); float li=w.x*(L.x>0.?A.r:A.g)+w.y*(L.y>0.?A.b:B.r)+w.z*(L.z>0.?B.g:B.b);
  float to=max(dot(vR,normalize((viewMatrix*vec4(uSunDir,0.)).xyz)),0.); float back=B.b*max(-L.z,0.);
- vec3 c=uSunCol*(li*.92+.05)+mix(uCloudLo,uCloudHi,clamp(A.b*.62+B.g*.3,0.,1.));
+ vec3 c=uSunCol*(li*.98+.07)+mix(uCloudLo,uCloudHi,clamp(A.b*.62+B.g*.3,0.,1.));
  c+=uSunCol*back*(pow(to,6.)*.55+pow(to,40.)*1.4)*(1.25-a.a*.55);
  float f=1.-exp(-vD*uHaze*vF); c=mix(c,uFog+uGlow*pow(to,7.)*.5,f);
  float al=vA*uAll; gl_FragColor=vec4(c*a.a,a.a)*al; }` });
