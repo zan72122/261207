@@ -2,8 +2,9 @@
 // weather : 時計塔の金属だけに、6層の古びを起動時に焼く
 //   1) 塔の金属の実体に通し番号を振る  2) 面ごとの展開図を1枚に詰める  3) 深度図96方向で遮蔽を測る  4) 6層を重ねて焼く
 // ============================================================
-const QS=(k,d)=>+(location.search.match(k+'=([\\d.]+)')||[0,d])[1],DIRS=QS('d',6);/* 遮蔽を測る方向 ×16 */
-const AT=QS('s',4096*(matchMedia('(pointer:coarse)').matches?.5:1));let AD=6/AT;          // 展開図の1辺(テクセル) / 1テクセルの実寸(m。収まる最小値を探す)
+let AT=matchMedia('(pointer:coarse)').matches?2048:4096,ND=4;       // 展開図の1辺（指で触る端末は半分） / 遮蔽を測る方向 ×16
+/*DEV*/const QS=(k,d)=>+(location.search.match(k+'=([\\d.]+)')||[0,d])[1];AT=QS('s',AT);ND=QS('d',ND);/*END*/
+let AD=6/AT;                                                      // 1テクセルの実寸(m)。収まる最小値を探す
 let NW=0,TW,TB,WA,WM,tdraw=[],DY;
 // 色はすべて OKLCH で宣言する
 const WC=[[.30,.022,275],[.38,.028,262],[.54,.024,250],[.40,.088,48],[.30,.055,42],[.62,.070,168],[.52,.075,185],[.40,.062,45],[.80,.028,120],   // 0-8 塗膜 褪せ 鋼 赤錆 濃錆 緑青 青緑青 地銅 水垢
@@ -35,11 +36,11 @@ const wear=(n0,S0_)=>{
   TW=g.createTexture();TW.T=3553;g.bindTexture(3553,TW);g.texStorage2D(3553,1,34836,8,id+1);g.texSubImage2D(3553,0,0,0,8,id+1,6408,5126,tb);[10241,10240].map(k=>g.texParameteri(3553,k,9728));
   WA=fbo(AT,AT,[tex(AT,AT,34842)]);WM=fbo(AT,AT,[tex(AT,AT,32856,0,3),tex(AT,AT,32856,0,3)]);
   // 塊ごとの描画リスト（塔だけ・金属だけ）
-  const keep=[draws,dd],occ=up_(tower.map((L,k)=>L.concat(DY[k]||[]))),lists=CLU.map((_,c)=>{const L=parts.map(()=>[]);all.map(t=>t.c==c&&L[t.k].push(t.a));return up_(L)}),sh=layers(2048,16);
-  const each=(Ls,o)=>Ls.map(([A,c,n,,,pt])=>{const k=parts.indexOf(pt),e=box[k];const cr=pt.cr??=crease(k);J(k==RG?8:6,f=>{const p=((f>>1)+1)%3,q=(p+1)%3,b=k==RG?[0,.44,PI/2,.555]:[e[0][p],e[0][q],e[1][p],e[1][q]];pbake({...o,uF:f,uH0:[(b[0]+b[2])/2,(b[1]+b[3])/2,4/(b[2]-b[0]),4/(b[3]-b[1])],uB:pt[2],uS1:cr.length/6,uG:cr.length?cr:[0,0,0],uV1:k==RG?[.1,.1,.1]:e[1].map((v,i)=>v-e[0][i])});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})});
-  const o0={uS:S0,uE:[0,0,0],uT:t,uM,uTw:2,uK:1,uV:M4I,uAT:AT};
+  const keep=[draws,dd],occ=CLU.map(([o,r])=>up_(tower.map((L,k)=>L.concat(DY[k]||[]).filter(a=>hypot(a[9]-o[0],a[10]-o[1],a[11]-o[2])<r*2.5+hypot(a[0],a[4],a[8])/2)))),lists=CLU.map((_,c)=>{const L=parts.map(()=>[]);all.map(t=>t.c==c&&L[t.k].push(t.a));return up_(L)}),sh=layers(2048,16);
+  const each=(Ls,o)=>Ls.map(([A,c,n,,,pt])=>{const k=parts.indexOf(pt),e=box[k];const cr=pt.cr??=crease(k);J(k==RG?8:6,f=>{const p=((f>>1)+1)%3,q=(p+1)%3,b=k==RG?[0,.44,PI/2,.555]:[e[0][p],e[0][q],e[1][p],e[1][q]];pbake({...o,uK:1,uF:f,uH0:[(b[0]+b[2])/2,(b[1]+b[3])/2,4/(b[2]-b[0]),4/(b[3]-b[1])],uB:pt[2],uS1:cr.length/6,uG:cr.length?cr:[0,0,0],uV1:k==RG?[.1,.1,.1]:e[1].map((v,i)=>v-e[0][i])});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})});
+  const o0={uS:S0,uE:[0,0,0],uT:t,uM,uTw:2,uV:M4I,uAT:AT};
   on(WA);g.disable(2929);g.clearBufferfv(6144,0,[0,0,0,0]);
-  const ND=DIRS;/*DEV*/const ck=n=>{let e=g.getError();e&&!wear.e&&(wear.e=n+' '+e)};ck('init');/*END*/CLU.map(([o,r],c)=>J(ND,b=>{const Ms=[],Ls=[];draws=occ;dd=[];
+  /*DEV*/const ck=n=>{let e=g.getError();e&&!wear.e&&(wear.e=n+' '+e)};ck('init');/*END*/CLU.map(([o,r],c)=>J(ND,b=>{const Ms=[],Ls=[];draws=occ[c];dd=[];
     J(16,i=>{const j=b*16+i,y=1-(j+.5)/(ND*8),a=j*2.399963,s=sqrt(1-y*y),d=[cos(a)*s,y,sin(a)*s],M=orth(o,d,r*1.08,60);Ls.push(...d);Ms.push(...M);depth(sh.f[i],2048,M,o0)});/*DEV*/ck('depth'+c+b);/*END*/
     on(WA);g.disable(2929);g.enable(3042);g.blendFunc(1,1);bindT([WA.none??=tex(1,1,34842),sh,TW]);each(lists[c],{...o0,uZ:1,uX:r,uN:Ms,uI:Ls,uA:1,g0:0});g.disable(3042);/*DEV*/ck('ao'+c+b)/*END*/}));
   wear.bake=Y=>{on(WM);g.disable(2929);g.clearBufferfv(6144,0,[.4,.35,.3,.5]);g.clearBufferfv(6144,1,[.5,.5,.5,1]);bindT([WA.t[0],sh,TW]);lists.map(L=>each(L,{...o0,uZ:2,uY:Y,uC:WC,uA:1,g0:0}));WM.t.map(t=>{g.bindTexture(3553,t);g.generateMipmap(3553)})};

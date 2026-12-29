@@ -8,7 +8,7 @@ await p.evaluate('document.querySelector("canvas").getContext("webgl2").getParam
 if(a.eval)console.log(JSON.stringify(await p.evaluate(a.eval[0]=='@'?fs.readFileSync(a.eval.slice(1),'utf8'):a.eval)));
 let sz='';const num=(j,k,d)=>+(j[k]??a[k]??d);
 for(const j of a.jobs?JSON.parse(fs.readFileSync(a.jobs)):[]){const w=num(j,'w',800),h=num(j,'h',600),q=num(j,'q',.5),n=num(j,'n',6),t0=Date.now();if(sz!=[w,h,q]+''){await p.evaluate(`app.size(${w},${h},${q})`);sz=[w,h,q]+''}
-  if(j.y!=null)await p.evaluate(`app.wear.bake(${j.y})`);if(j.on!=null)await p.evaluate(`app.on(${j.on})`);await p.evaluate(j.cam?`app.cam(${JSON.stringify(j.cam)})`:`app.view(${j.v||0})`);await p.evaluate(`app.haze&&app.haze(0);app.seed&&app.seed();app.t(${num(j,'t',.9)})`);
+  if(j.y!=null)await p.evaluate(`app.wear.bake(${j.y})`);if(j.on!=null)await p.evaluate(`app.on(${j.on})`);await p.evaluate(j.cam?`app.cam(${JSON.stringify(j.cam)})`:`app.view(${j.v||0})`);await p.evaluate(`app.haze&&app.haze(0);${a.raw?"":"app.seed&&app.seed();"}app.t(${num(j,'t',.9)})`);
   for(let i=0;i<n;i++){const d=await p.evaluate(`app.frame(1e9,${num(j,'fresh',2)});${i==n-1?"document.querySelector('canvas').toDataURL('image/png')":'1'}`);if(i==n-1)fs.writeFileSync(j.out,Buffer.from(d.split(',')[1],'base64'))}
   console.log(path.basename(j.out),((Date.now()-t0)/1e3).toFixed(1)+'s',n,'spp')}
 for(const k in log)if(log[k]>1)console.log('[page] ×'+log[k],k.slice(0,90));await b.close();process.exit(bad);
