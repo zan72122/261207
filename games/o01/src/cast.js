@@ -2,6 +2,7 @@
 import { Group, Mesh, SphereGeometry, TorusGeometry, ConeGeometry, CylinderGeometry, BufferGeometry, BufferAttribute, Vector3, Quaternion, Matrix4, InstancedMesh, Color } from 'three';
 import { clay, ell, cap, surf, field, mixc, sm, rgb } from './clay.js';
 import { lam, raw } from './shade.js';
+import { merge, tint } from './world.js';
 let MAT; const G = {};
 export function mats() {
   if (MAT) return MAT;
@@ -106,10 +107,11 @@ export const BUILD = {
   girl() { // 女の子：きのこ帽子の、ちいさな指揮者
     const S = '#ffd9bd', H = '#6b3f2a', Y = '#fff0d8', R = '#e5482f', body = [cap([0, .62, 0], [0, .3, 0], .13, .27, '#f6b93b', .08), ell([0, .24, 0], [.3, .06, .29], '#fff0d8', .05, { ck: 5 }), cap([0, .66, 0], [0, .62, 0], .15, .17, '#fff0d8', .05, { ck: 5 })];
     const head = [ell([0, 0, 0], [.285, .265, .265], S), ell([0, .06, -.07], [.315, .28, .27], H, .03, { ck: 6 }), ell([0, .2, .1], [.27, .1, .2], H, .04, { ck: 6 }), ell([.255, -.05, .06], [.055, .17, .1], H, .04, { ck: 6 }), ell([-.255, -.05, .06], [.055, .17, .1], H, .04, { ck: 6 }), ell([0, -.055, .262], [.022, .018, .02], '#ffc7a8', .03)];
-    return rig({ name: 'girl', h: 1.35, mat: mats().skin, body, head, cell: .042, hcell: .036, lcell: .032, headAt: [0, .94, .02], headPaint: blush(head, [.62, -.3, .75], .085, '#ff8d86', .8), face: { eye: [.4, -.05, .92], er: .047, mouth: [0, -.42, 1], mr: .045 }, limbs(L, e, M, h) {
+    return rig({ name: 'girl', h: 1.35, mat: mats().skin, body, head, cell: .032, hcell: .028, lcell: .03, headAt: [0, .94, .02], headPaint: blush(head, [.62, -.3, .75], .085, '#ff8d86', .8), face: { eye: [.4, -.05, .92], er: .047, mouth: [0, -.42, 1], mr: .045 }, limbs(L, e, M, h) {
       L('arm', [.15, .62, .02], [cap([0, 0, 0], [.13, -.17, .05], .06, .07, '#f6b93b'), ell([.145, -.2, .06], [.05, .05, .05], S, .02, { ck: 5 })]); L('leg', [.1, .26, 0], [cap([0, 0, 0], [0, -.12, 0], .055, .05, S), cap([0, -.13, 0], [0, -.19, .005], .075, .075, '#d8432f', .03, { ck: 6 }), ell([0, -.22, .05], [.08, .05, .12], '#d8432f', .05)]);
       const cp = [ell([0, .1, 0], [.44, .27, .43], R, .05), ell([0, -.06, 0], [.40, .13, .39], Y, .05, { ck: 5 })], dots = [[0, 1, .15, .1], [.7, .62, .5, .085], [-.72, .6, .42, .09], [.05, .55, .95, .075], [-.35, .75, -.6, .09], [.55, .7, -.55, .08], [-.95, .32, -.1, .06], [.98, .3, .05, .065]].map(([x, y, z, r]) => [surf(cp, [0, .1, 0], [x, y, z]), r]);
-      const hat = piv(h, [0, .25, -.03], clay(cp, .038, (x, y, z, C) => { for (const [p, r] of dots) mixc(C, '#fff6e6', 1 - sm(r * .82, r, Math.hypot(x - p[0], y - p[1], z - p[2]))); }), M.skin); hat.rotation.x = -.13; e.hat = hat;
+      const paint = (g, f) => tint(g, (x, y, z) => { const c = rgb(f).slice(), k = .72 + .28 * sm(-.12, .16, y); return c.map(v => v * k); }), sp = (r, u, v) => new SphereGeometry(1, u, v).scale(...r), Q = new Quaternion(), Z = new Vector3(0, 0, 1);
+      const hat = piv(h, [0, .25, -.03], merge([paint(sp([.44, .27, .43], 40, 26).translate(0, .1, 0), R), paint(sp([.405, .125, .395], 36, 14).translate(0, -.055, 0), Y), ...dots.map(([p, r]) => { const n = new Vector3(p[0] / .1936, (p[1] - .1) / .0729, p[2] / .1849).normalize(); return paint(sp([r * 1.02, r * .92, r * .26], 18, 10).applyQuaternion(Q.setFromUnitVectors(Z, n)).translate(p[0], p[1], p[2]), '#fff6e6'); })]), M.skin); hat.rotation.x = -.13; e.hat = hat;
       for (const s of [-1, 1]) { const b = piv(h, [.25 * s, -.16, -.02], clay([ell([.03 * s, -.03, 0], [.065, .075, .065], H, .02), ell([.045 * s, -.13, .005], [.06, .07, .06], H, .02), ell([.055 * s, -.21, .01], [.035, .035, .035], '#e5482f', .01, { ck: 6 }), ell([.06 * s, -.27, .01], [.045, .05, .045], H, .02)], .03), M.skin); b.userData.s = s; (e.braids = e.braids || []).push(b); }
       const w = new Group(); w.position.set(.15, -.2, .08); const st = mesh(geo('stick', () => new CylinderGeometry(.012, .02, .42, 6).translate(0, .21, 0)), lam({ vc: false, color: '#8a5a34', key: 'plain', fuzz: .1 })); w.add(st); const tip = mesh(ball(), lam({ vc: false, color: '#ffe48a', key: 'tip', post: 'outgoingLight=mix(outgoingLight,vec3(1.,.86,.42),.65);' }), [0, .45, 0]); tip.scale.setScalar(.045); w.add(tip); w.rotation.set(1.1, 0, -.35); e.parts.arm[1].add(w); e.wand = w; e.tip = tip; } });
   },

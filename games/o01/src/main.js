@@ -22,13 +22,13 @@ let ctx = null, music = null, gt = 0, off = 0, live = false, lastC = 0;
 const clock = { now: () => gt };
 function makeAudio() {
   const A = window.AudioContext || window.webkitAudioContext; ctx = new A({ latencyHint: 'interactive' });
-  music = new Music(ctx, { now: clock.now, toCtx: t => t - off, where }); wheel.music = music;
+  music = new Music(ctx, { now: clock.now, toCtx: t => t - off, live: () => MANUAL || ctx.state === 'running', where, mood: (store.rounds || 0) % MOODS.length }); wheel.music = music;
 }
 function unlock() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }
   if (ctx && ctx.state !== 'running' && !MANUAL) ctx.resume().catch(() => { });
 }
-function tickClock(dt) { if (ctx && ctx.state === 'running' && !MANUAL) { const c = ctx.currentTime; if (!live) { off = gt - c; live = true; lastC = c; } const w = c + off; gt = c === lastC ? gt + min(dt, .02) * .5 : max(gt, w); lastC = c; if (gt > w + .06) gt = w + .06; } else { live = false; gt += dt; } }
+function tickClock(dt) { if (ctx && ctx.state === 'running' && !MANUAL) { const c = ctx.currentTime; if (!live) { off = gt - c; live = true; lastC = c; } const w = c + off; gt = c === lastC ? gt + min(dt, .02) * .5 : max(gt, w); lastC = c; if (gt > w + .06) gt = w + .06; } else { live = false; gt += dt; if (ctx) off = gt - ctx.currentTime; } }
 const LAT = () => ctx && ctx.state === 'running' ? clamp((ctx.outputLatency || ctx.baseLatency || .01), 0, .08) : 0;
 
 // ── 状態
@@ -84,7 +84,7 @@ function hitPlace(P, i, x) {
   if (i < 0) i = floor(random() * P.T.length); const t = P.T[i], c = P.track, info = P.info; P.tap(i); t.glow = 1; const s = music.tap(c, i, panX(x)); const a = ani[c]; a.pt = 1; a.sleep = false; a.wob = 1; P.hot = gt; S.idle = 0; S.focus = 1; S.near = P;
   fx.ring(t.wp, c, 1.25); fx.spark(t.wp, c, 9, { speed: 2.2, size: .3 }); if (info.water) { world.ripple(t.wp.x, t.wp.z, 1.3); fx.bits(t.wp, info.bits, 7, { kind: 2, size: .1, up: 2.8, grav: 5, life: .9, side: .45 }); } else fx.bits(t.wp, info.bits, info.leafy ? 26 : 9, { kind: info.bk ?? 0, size: info.leafy ? .24 : .15, up: info.leafy ? 3 : 1.5, spread: info.leafy ? 1 : .3, grav: 1.3, life: 2 });
   if (s >= 0) fx.toss(t.wp, wheel.slot(c, s), c, .85, v => { wheel.set(c, s, 1); wheel.fl[TRACKS.indexOf(c) * 16 + s] = 1; fx.spark(v, c, 5, { speed: 1, size: .35 }); bearStir(.4); });
-  S.tphi = P.phi - (P.info.water ? .2 : .17); S.hold = false;
+  { const q = ang(P.phi - S.phi), w = P.info.water ? .2 : .17; if (abs(abs(q) - w) > .06) S.tphi = P.phi - (q < 0 && abs(q) < .34 ? -w : w); else S.tphi = S.phi; } S.hold = false;
 }
 function hitAnimal(a, x) { S.idle = 0; a.joy = .7; a.wob = .6; const n = ROLE[a.name].lanes.length; a.lane = ((a.lane ?? -1) + 1) % n; TV2.copy(a.p).y += a.e.h * .8; fx.ring(TV2, a.name, 1.2); fx.spark(TV2, a.name, 8, { speed: 1.8, up: 1 });
   if (music.scene === 'finale' || music.scene === 'await' || music.scene === 'fermata') { music.cheer(a.name); a.sing = 1; return; }
@@ -171,14 +171,17 @@ function update(dt) {
   const b = beatNow(), playing = S.n > 0 || S.mode === 'stage', quiet = S.sec === 'hush', groove = quiet ? 0 : clamp(.25 + S.n * .11, 0, 1); S.idle += dt; S.kick *= exp(-dt * 6); S.flash *= exp(-dt * 2.2);
   U.uT.value = gt; U.uBeat.value = b % 64; U.uPulse.value = damp(U.uPulse.value, quiet ? 0 : clamp(S.n / 6, .12, 1.25), 2, dt); U.uSway.value = damp(U.uSway.value, quiet ? .05 : 1, 2, dt);
   S.tk = damp(S.tk, S.tkT, S.mode === 'dawn' ? .75 : .8, dt); world.time(S.tk); U.uBloom.value = damp(U.uBloom.value, clamp(S.base + .1 + S.n / 8, 0, 1.1), 1.2, dt); world.stumpU.uHit.value *= exp(-dt * 2.6);
+  if (music) music.brook(S.mode === 'walk' ? exp(-((ang(PHI[4] - S.camPhi) / .33) ** 2)) : 0);
   // 歩く（スキップのはねは音楽の拍に合わせる）
   if (S.mode === 'walk' || S.mode === 'title') {
     const d = ang(S.tphi - S.phi), go = abs(d) > .012; if (go) { S.dir = d > 0 ? 1 : -1; } if (S.hold) for (const o of ptr.values()) if (o.kind === 'walk') walkTo(o.x);
     S.spd = damp(S.spd, go ? min(.2, abs(d) * 2.2) : 0, 7, dt); S.phi += clamp(d, -S.spd * dt, S.spd * dt); S.sdir = damp(S.sdir, S.dir, 2.4, dt); if (music) music.walking = S.spd > .05;
-    girl.mv = damp(girl.mv, S.spd > .04 ? 1 : 0, 8, dt); girl.p.copy(pol(S.phi, R)); girl.face(S.phi + S.dir * (girl.mv > .3 ? 1.12 : .3), 8, dt);
+    girl.mv = damp(girl.mv, S.spd > .04 ? 1 : 0, 8, dt); girl.p.copy(pol(S.phi, R)); girl.face(S.phi + (girl.mv > .3 ? S.dir * 1.12 : S.mode === 'walk' && S.near && S.nd < .4 ? (ang(S.near.phi - S.phi) > 0 ? .42 : -.42) : S.dir * .3), 8, dt);
     let nr = null, nd = 9; for (const k of ORDER) { const P = places[k]; if (!P || P.gone) continue; const q = abs(ang(P.phi - S.phi)); if (q < nd) { nd = q; nr = P; } } S.near = nr; S.nd = nd; const at_ = nr && nd < .4 && S.mode === 'walk'; S.focus = damp(S.focus, at_ ? (gt - nr.hot < 6 ? 1 : .35) : 0, 2.2, dt);
     girl.lookY = at_ && girl.mv < .4 ? ang(nr.phi - S.phi) * 2.2 - S.dir * .1 : girl.mv < .4 && S.mode === 'title' ? -.1 : 0;
-    const tgt = S.mode === 'title' ? PHI[0] - .03 : at_ ? S.phi + ang(nr.phi - S.phi) * .72 : S.phi + S.sdir * .1; S.camPhi += ang(tgt - S.camPhi) * (1 - exp(-dt * 1.9));
+    const tgt = S.mode === 'title' ? PHI[0] - .03 : at_ ? S.phi + ang(nr.phi - S.phi) * .88 : S.phi + S.sdir * .1; S.camPhi += ang(tgt - S.camPhi) * (1 - exp(-dt * 1.9));
+    // しばらくさわらなければ、女の子が自分から次の音へ歩きだす
+    if (S.mode === 'walk' && nr && nd > .3 && S.idle > 4.5 && !S.hold && !go) S.tphi = S.phi + ang(nr.phi - S.phi) * (1 - .17 / nd);
     // 道しるべ：いちばん近い音へ、光が拍に合わせて跳ねていく
     if (S.mode === 'walk' && nr && !at_ && floor(b) !== S.gb && (S.idle > 2.5 || S.n < 1)) { S.gb = floor(b); const dr = ang(nr.phi - S.phi) > 0 ? 1 : -1, k = S.gb % 4; const v = pol(S.phi + dr * (.09 + k * .055), R - .3); v.y += .5 + .25 * (k % 2); fx.spark(v, nr.track, 5, { speed: .5, size: .4, up: .5 }); fx.ring(v, nr.track, .5, { life: .6 }); }
     if (S.mode === 'walk' && at_ && S.idle > 3 && floor(b) !== S.gb) { S.gb = floor(b); const t = nr.T[S.gb % nr.T.length]; t.hit = min(t.hit, .1); fx.ring(t.wp, nr.track, .95, { life: .8, a: .9 }); fx.spark(t.wp, nr.track, 2, { speed: .5 }); }
@@ -188,7 +191,7 @@ function update(dt) {
   for (const k in ani) { const a = ani[k], P = places[k];
     if (a.state === 'hide') { const rec = music && music.rec.has(k); a.pt = rec ? 1 : max(0, (a.pt || 0) - dt * .45); a.peek = damp(a.peek, rec ? 1 : a.pt > .05 ? .6 : .16 + .08 * sin(gt * 1.1 + a.seed), 7, dt); a.p.copy(a.hp); a.p.y += P.info.up * a.peek; a.yaw = P.phi; a.lookY = ang(Math.atan2(girl.p.x - a.p.x, girl.p.z - a.p.z) - a.yaw); a.vis = damp(a.vis, 1, 3, dt); a.pose(b, dt, rec ? .9 : .15); }
     else if (a.state === 'leap') { a.lt += dt; const u = min(1, a.lt / 1.15), s = slotPos(a); a.p.lerpVectors(a.from, s, ss(0, 1, u)); a.p.y = lerp(a.from.y, s.y, u) + sin(PI * u) * 2.3; a.yaw = P.phi + u * u * 6.283; a.air = .2; a.mv = 0; a.pose(b, dt, .4); if (u >= 1) { a.air = 0; a.state = 'follow'; a.yaw = P.phi; TV2.copy(a.p); fx.ring(TV2.setY(a.p.y + .06), k, 1.6, { flat: 1 }); fx.bits(a.p, ['#cfe89a', '#a9d66a', '#e8d7a8'], 6, { up: 1.6, size: .1 }); } }
-    else if (a.state === 'follow') { const s = slotPos(a), dx = s.x - a.p.x, dz = s.z - a.p.z, d = hypot(dx, dz), v = min(d * 3.2, 5.2); if (d > .001) { a.p.x += dx / d * min(d, v * dt); a.p.z += dz / d * min(d, v * dt); } a.p.y = damp(a.p.y, max(s.y, walkY(Math.atan2(a.p.x, a.p.z), hypot(a.p.x, a.p.z))), 14, dt); a.mv = damp(a.mv, v > .7 ? 1 : 0, 7, dt); a.face(a.mv > .4 ? Math.atan2(dx, dz) * 1 : S.camPhi + S.sdir * .25 + (a.slot % 2 ? -.2 : .2), 7, dt); a.lookY = a.mv > .4 ? 0 : clamp(ang(Math.atan2(girl.p.x - a.p.x, girl.p.z - a.p.z) - a.yaw) * .5, -.6, .6); a.pose(b + a.slot * .0, dt, groove); }
+    else if (a.state === 'follow') { const s = slotPos(a), dx = s.x - a.p.x, dz = s.z - a.p.z, d = hypot(dx, dz), v = min(d * 3.2, 5.2); if (d > .001) { a.p.x += dx / d * min(d, v * dt); a.p.z += dz / d * min(d, v * dt); } a.p.y = damp(a.p.y, max(s.y, walkY(Math.atan2(a.p.x, a.p.z), hypot(a.p.x, a.p.z))), 14, dt); a.mv = damp(a.mv, v > .7 ? 1 : 0, 7, dt); a.face(a.mv > .4 ? Math.atan2(dx, dz) : S.camPhi - clamp(ang(Math.atan2(a.p.x, a.p.z) - S.camPhi) * 2.2, -.6, .6), 7, dt); a.lookY = a.mv > .4 ? 0 : clamp(ang(Math.atan2(girl.p.x - a.p.x, girl.p.z - a.p.z) - a.yaw) * .5, -.6, .6); a.pose(b + a.slot * .0, dt, groove); }
     else if (a.state === 'run') { a.rt += dt; const u = clamp(a.rt / a.rd, 0, 1); a.p.lerpVectors(a.from, a.to, ss(0, 1, u)); a.p.y = lerp(max(H(a.p.x, a.p.z), -.1), a.to.y, ss(.8, 1, u)) + (a.to.y > 1.7 ? sin(PI * ss(.75, 1, u)) * .8 : 0); a.mv = u > 0 && u < 1 ? 1 : 0; a.face(u < 1 ? Math.atan2(a.to.x - a.from.x, a.to.z - a.from.z) : S.A0, 6, dt); a.pose(b, dt, .3); if (u >= 1) { a.state = 'seat'; a.p.copy(a.to); a.wob = .5; } }
     else if (a.state === 'seat') { a.mv = 0; const tc = Math.atan2(cam.position.x - a.p.x, cam.position.z - a.p.z); const wait = S.sec === 'await' || S.sec === 'fermata' || S.sec === 'roll'; a.face(wait ? tc : S.A0 - SEAT[k][0] * .1 + .25 * sin(b * PI / 4 + a.seed) * groove, 4, dt); a.lookY = S.sec === 'B' && S.solo && S.solo !== k ? clamp(ang(Math.atan2(ani[S.solo].p.x - a.p.x, ani[S.solo].p.z - a.p.z) - a.yaw), -.8, .8) : 0; const hot = S.sec === 'C' ? 1.5 : S.sec === 'B' && S.solo === k ? 1.7 : 1; a.air = S.sec === 'C' || S.sec === 'end' ? .22 * abs(sin(PI * b)) : 0; a.sc = damp(a.sc, (S.sec === 'B' && S.solo === k ? 1.42 : 1.16), 5, dt); a.pose(b, dt, wait ? .12 : groove * hot); }
   }
@@ -200,7 +203,7 @@ function update(dt) {
   // 森がひらく／もどる
   { const t = S.mode === 'walk' || S.mode === 'title' || (S.mode === 'dawn' && gt - S.dawnT > 4) ? 0 : 1; S.part = clamp((S.part || 0) + (t ? dt / .95 : -dt / 1.1), 0, 1); if (S.part !== S.partO) { S.partO = S.part; const u = ss(0, 1, S.part); world.part(S.A0, u); for (const k of ORDER) { const P = places[k]; if (P && abs(ang(P.phi - S.A0)) < .68) { P.g.visible = u < .995; P.g.scale.setScalar(max(.001, 1 - u)); } } } }
   // 音の輪・月・灯り
-  const wk = S.wk = damp(S.wk || 0, wm, .9, dt), a0 = S.mode === 'walk' || S.mode === 'title' ? S.camPhi : C.phi; wheel.u.uA.value = damp(wheel.u.uA.value, S.mode === 'title' ? 0 : quiet ? .25 : .85 + .1 * S.kick, 1.6, dt); wheel.u.uB.value = lerp(.36, .10, wk); wheel.u.uR.value.set(lerp(.44, .70, wk), lerp(.075, .041, wk)); wheel.m.rotation.set(0, a0, 0); const wz = lerp(0, -3.2, wk); wheel.m.position.set(sin(a0) * wz, lerp(7.15, 6.1, wk), cos(a0) * wz); wheel.m.scale.setScalar(lerp(2.5, 4.7, wk) * (1 + .02 * S.kick)); wheel.m.updateMatrixWorld(); wheel.update(dt, music && music.started ? music.pos(gt - LAT()) : gt * 1.8);
+  const wk = S.wk = damp(S.wk || 0, wm, .9, dt), a0 = S.mode === 'walk' || S.mode === 'title' ? S.camPhi : C.phi; wheel.u.uA.value = damp(wheel.u.uA.value, S.mode === 'title' ? 0 : quiet ? .25 : .85 + .1 * S.kick, 1.6, dt); wheel.u.uB.value = lerp(.12 + .24 * min(1, S.n / 3), .10, wk); wheel.u.uR.value.set(lerp(.44, .70, wk), lerp(.075, .041, wk)); wheel.m.rotation.set(0, a0, 0); const wz = lerp(0, -3.2, wk); wheel.m.position.set(sin(a0) * wz, lerp(7.15, 6.1, wk), cos(a0) * wz); wheel.m.scale.setScalar(lerp(2.5, 4.7, wk) * (1 + .02 * S.kick)); wheel.m.updateMatrixWorld(); wheel.update(dt, music && music.started ? music.pos(gt - LAT()) : gt * 1.8);
   const mu = S.mode === 'dawn' ? 1 - ss(0, 3.5, gt - S.dawnT) : S.sec === 'gather' || stageOn ? 1 : 0; U.uMoon.value = damp(U.uMoon.value, mu, .8, dt); moonV.set(-sin(C.phi) * 3.2, 6.1 - (1 - U.uMoon.value) * 5, -cos(C.phi) * 3.2); world.moonU.uMD.value.copy(moonV).sub(cam.position).normalize(); if (S.mode === 'encore' && gt - S.encT > 6 && floor(b / 8) !== S.mb) { S.mb = floor(b / 8); fx.ring(moonV, '#ffe9b0', 5.2, { life: 2.2, a: .5 }); }
   S.stage = damp(S.stage, S.sec === 'gather' || S.sec === 'await' ? .7 : stageOn || S.sec === 'end' ? 1.45 : 0, 1.1, dt); U.uStage.value.set(sin(S.A0) * 7.4, TOP + 4.6, cos(S.A0) * 7.4, S.stage * 1.45 * (1 + .28 * S.kick + .5 * S.flash)); lampU.value = damp(lampU.value, S.sec === 'gather' || stageOn || S.mode === 'stage' ? 1.7 : 0, .7, dt); if (stageG) stageG.visible = lampU.value > .02;
   if ((S.sec === 'C' || S.sec === 'end') && random() < dt * 9) petals(1); if (S.mode === 'encore' && gt - S.encT > 70 && S.idle > 30) dawn(); if (S.mode === 'dawn' && gt - S.dawnT > 5.2) newRound();
@@ -209,7 +212,10 @@ function update(dt) {
   if (random() < dt * .8 && S.mode !== 'stage') { const v = at(S.camPhi + (random() - .5) * .8, 10 + random() * 7, 6.5); fx.bits(v, ['#9ccb4a', '#c9dd62', '#e9d56a'], 1, { life: 7, up: -.1, grav: .55, size: .16 }); }
   fx.uF.uC.value.set(sin(S.camPhi) * 11, stageOn ? 1.4 : 0, cos(S.camPhi) * 11); fx.update(dt); camera(dt); world.follow(C.phi, at(C.phi, S.mode === 'walk' || S.mode === 'title' ? 13.5 : 3));
 }
-function slotPos(a) { const i = a.slot, row = i >> 1, col = i & 1; return pol(S.phi - S.sdir * (.085 + row * .066 + col * .022), R + (col ? .62 : -.72) - (1 - abs(S.sdir)) * (row * .25 + .2)); }
+// 仲間の立ち位置：歩くときは列、音の場所では左右に広がっていっしょにのぞきこむ
+const LOOKON = [[-.255, 16.5], [.195, 16.9], [.255, 16.2], [-.235, 15.5], [.185, 15.7], [.285, 17.15], [-.315, 17.0], [.315, 15.5]];
+function slotPos(a) { const N = S.near; if (S.mode === 'walk' && N && S.nd < .27 && S.spd < .05) { const sg = ang(N.phi - S.phi) >= 0 ? 1 : -1, [o, r] = LOOKON[a.slot % 8]; return pol(N.phi + sg * o, r); }
+  const i = a.slot, row = i >> 1, col = i & 1; return pol(S.phi - S.sdir * (.085 + row * .066 + col * .022), R + (col ? .62 : -.72) - (1 - abs(S.sdir)) * (row * .25 + .2)); }
 function bearUp(b, dt, groove, on_) {
   const e = bear.e, A = e.parts.arm; bear.face(S.mode === 'walk' || S.mode === 'title' ? S.camPhi + .2 : C.phi, 1.2, dt); stir *= exp(-dt * 2.2); const nodT = bear.sleep ? .34 : 0; bear.nod = damp(bear.nod || 0, nodT, 3, dt); const g = bear.sleep ? 0 : groove * .8; bear.lookY = !bear.sleep && S.sec === 'B' && S.solo ? clamp(SEAT[S.solo][0] * .18, -.5, .5) : 0; bear.pose(b, dt, g); e.q.position.y = min(e.q.position.y, .14);
   if (bear.sleep) { const [t0, k] = bear.sn || [gt - 1, 0], u = clamp((gt - t0) / 1.9, 0, 1), br = k ? 1 - ss(0, 1, u) : ss(0, 1, u); e.q.scale.set(1 + br * .035, 1 + br * .045, 1 + br * .05); e.head.rotation.x = .34 - br * .1; e.head.rotation.z = .12 + stir * .12 * sin(gt * 22); const bs = (k ? .1 + .3 * ss(0, .9, u) : .4 - .28 * ss(0, .6, u)) * (1 + S.n * .05) * (1 + .12 * stir * sin(gt * 30)); e.bubble.scale.setScalar(bs); e.bubble.position.set(.2, -.2 - bs * .1, .66 + bs * .8); e.bubble.visible = true; A.forEach(a => { a.rotation.z = a.userData.s * .1; a.rotation.x = -.25; }); }

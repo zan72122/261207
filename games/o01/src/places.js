@@ -40,9 +40,9 @@ const B = {
     return { hide: [1.28, y0 + 3.55, -.3], up: .32, bits: ['#d9a066', '#f0c890', '#b57a4a'], bk: 1, big: 1 };
   },
   drop(g, T, h) { // せせらぎの飛び石
-    const m = mm(); [[-1.42, .5, .4], [-.78, 1.02, .37], [0, 1.22, .34], [.78, 1.02, .31], [1.42, .5, .28]].forEach(([x, z, r], i) => { const o = new Group(); o.position.set(x, -.14, z); const b = SH(clay([ell([0, .02, 0], [r, r * .62, r * .92], ['#7f9ab0', '#86a8b4', '#92b5b6', '#a3c2b8', '#b9d0be'][i]), ell([r * .3, .0, r * .2], [r * .6, r * .42, r * .6], '#8aa4ae', .1)], .06, (x, y, z, C, n) => { mixc(C, '#e8f4ee', sm(.6, 1, n[1]) * .45); }), m.solid, null, o); b.rotation.y = i * 1.9; g.add(o); T.push({ o, m: b, kind: 'thump', cy: .15 }); });
+    const m = mm(); [[-1.42, -.15, .43], [-.76, .38, .40], [0, .6, .37], [.76, .38, .34], [1.42, -.15, .31]].forEach(([x, z, r], i) => { const o = new Group(); o.position.set(x, -.14, z); const b = SH(clay([ell([0, .02, 0], [r, r * .62, r * .92], ['#7f9ab0', '#86a8b4', '#92b5b6', '#a3c2b8', '#b9d0be'][i]), ell([r * .3, .0, r * .2], [r * .6, r * .42, r * .6], '#8aa4ae', .1)], .06, (x, y, z, C, n) => { mixc(C, '#e8f4ee', sm(.6, 1, n[1]) * .45); }), m.solid, null, o); b.rotation.y = i * 1.9; g.add(o); T.push({ o, m: b, kind: 'thump', cy: .15 }); });
     const rd = blade(1.3, .05, .3, '#3f8a45', '#a8d860'); for (let i = 0; i < 18; i++) { const s = i % 2 ? 1 : -1, b = SH(rd, m.leaf, [s * (2.0 + (i % 3) * .12), -.15, -1.1 + (i >> 1) * .2], g); b.rotation.y = i * 2.4; b.scale.setScalar(.55 + (i * 7 % 5) * .12); }
-    return { hide: [0, -.95, -.35], up: .5, bits: ['#bdf6f2', '#e9ffff'], water: 1, bk: 1 };
+    return { hide: [0, -.92, -.85], up: .5, bits: ['#bdf6f2', '#e9ffff'], water: 1, bk: 1 };
   },
   bell(g, T, h) { // すずらん（左が大きく低い）
     const m = mm(), y0 = h(0, 0), st = [[-2.1, 0, -.25], [-2.05, 1.1, -.2], [-1.7, 2.2, -.1], [-.95, 2.95, 0], [0, 3.2, .1], [.95, 3.08, .15], [1.8, 2.7, .2], [2.3, 2.3, .2]]; SH(trunk(st, .085, .04, '#6db54a', '#4d9440', 7, 1.3), m.solid, [0, y0, 0], g);
