@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # まっさらな複製から dist/ までを作り直す。
-#   ./build.sh quick   粗い版（粒間 5 cm）で端から端まで。4 コアで 15〜20 分
-#   ./build.sh full    納品と同じ細かさ（粒間 2 cm、約 110 万粒）。4 コアで 3 時間前後
+#   ./build.sh quick   粗い版（粒間 5 cm）で端から端まで。4 コアで 20〜30 分
+#   ./build.sh full    納品と同じ細かさ（粒間 2 cm、約 110 万粒）。4 コアで 3〜4 時間
 #   ./build.sh dist    計算ずみの work/ から dist/ だけを束ね直す（1 分）
 #   ./build.sh stills  dist/ をブラウザで開いて納品画と比較画を撮る
 # 要るもの: g++（C++20・OpenMP。AVX-512 が無ければ AVX2 で動く）、python3、node 18 以上。stills だけ playwright＋Chromium
@@ -15,15 +15,21 @@ step(){ local n=$1; shift; if [ -f "$W/$n.ok" ]; then echo "済み: $n"; return;
 M=third_party/meshoptimizer; MO="$M/simplifier.cpp $M/vertexcodec.cpp $M/indexcodec.cpp $M/vcacheoptimizer.cpp $M/vfetchoptimizer.cpp $M/allocator.cpp $M/indexgenerator.cpp"
 CC="g++ -O3 -march=native -ffast-math -fopenmp -std=c++20 -w"
 compile(){ $CC src/validate.cpp -o "$B/validate" & $CC src/sim.cpp -o "$B/sim" & $CC src/sim_hand.cpp -o "$B/sim_hand" & wait; $CC src/surface.cpp $MO -o "$B/surface" & $CC src/build_scene.cpp $MO -o "$B/build_scene" & $CC src/drop.cpp -o "$B/drop" & wait; }
-if [ "$MODE" = quick ]; then DX0=.05; DX=.05; T0=8; T1=0; SPLIT=; GRID=375; N=70; BL=14; ERR=.003; QS=0; HDX=.006; HT=.9; HN=44; HB=8; HE=.0003
-else DX0=.04; DX=.02; T0=8; T1=2.6; SPLIT=split; GRID=200; N=70; BL=14; ERR=.0030; QS=1; HDX=.004; HT=1.0; HN=44; HB=8; HE=.00018; fi
+if [ "$MODE" = quick ]; then DX0=.05; DX=.05; T0=8; N=60; BL=12; ERR=.005; QS=0; HDX=.006; HT=.9; HN=44; HB=8; HE=.0003
+else DX0=.04; DX=.02; T0=8; N=70; BL=14; ERR=.0045; QS=1; HDX=.004; HT=1.0; HN=44; HB=8; HE=.00018; fi
 princess(){ [ -f "$PR/V.ok" ] && return; PRINCESS_WORK="$PWD/$PR" bash geo/princess/make.sh; touch "$PR/V.ok"; }
 scene(){ "$B/build_scene" "$W/scene" "$PR" q=$QS; }
-waterA(){ "$B/sim" $DX0 $T0 "$W/A0"; if [ -n "$SPLIT" ]; then "$B/sim" $DX $T1 "$W/A" resume="$W/A0/state.bin" split; else mkdir -p "$W/A"; cp "$W/A0/state.bin" "$W/A0"/wall_* "$W/A/"; fi; "$B/sim" $DX 99 "$W/A" resume="$W/A/state.bin" rec=$((N+BL+2)) phase=14; }
+# 水A：粗い粒で流れを育て（A0）、1 粒を 8 粒に割って落ち着かせ（A1）、水車が満ちるまでの長い助走は崖の上の区画だけで済ませ（AU）、合流させてから（A）録画する
+waterA0(){ "$B/sim" $DX0 $T0 "$W/A0"; }
+waterA1(){ "$B/sim" $DX 1.5 "$W/A1" resume="$W/A0/state.bin" split; }
+waterAU(){ mkdir -p "$W/AU"; cp "$W"/A1/wall_* "$W/AU/"; "$B/sim" $DX 7.5 "$W/AU" resume="$W/A1/state.bin" part=up; }
+waterAM(){ mkdir -p "$W/A"; cp "$W"/A1/wall_* "$W/A/"; "$B/sim" $DX 2.4 "$W/A" resume="$W/A1/state.bin" merge="$W/AU/state.bin"; }
+waterAq(){ mkdir -p "$W/A"; cp "$W"/A0/state.bin "$W"/A0/wall_* "$W/A/"; }
+waterAR(){ "$B/sim" $DX 99 "$W/A" resume="$W/A/state.bin" rec=$((N+BL+2)) phase=10; }
 surfA(){ "$B/surface" "$W/A" "$W/wA" "$(ls "$W"/A/wall_*.bin | head -1)" N=$N B=$BL cell=.75 err=$ERR; node tools/parts.mjs "$W/A" "$W/wA" "$W/wA/parts" every=$([ "$MODE" = quick ] && echo 2 || echo 30) step=3; }
 waterB(){ "$B/sim_hand" $HDX $HT "$W/B" "$PR/hand_col.msh"; "$B/sim_hand" $HDX 99 "$W/B" "$PR/hand_col.msh" resume="$W/B/state.bin" rec=$((HN+HB+2)) fps=30; }
 surfB(){ "$B/surface" "$W/B" "$W/wB" "$W/B/wall_25.bin" N=$HN B=$HB cell=.6 err=$HE mg=.012; }
 bundle(){ say "束ねる"; node tools/dist.mjs "$W/scene" "$W/wA" dist "$W/wB"; }
 if [ "$MODE" = dist ]; then bundle; exit; fi
 if [ "$MODE" = stills ]; then bash tools/stills.sh; exit; fi
-step compile compile; step validate "$B/validate"; step princess princess; step scene scene; step waterA waterA; step surfA surfA; step waterB waterB; step surfB surfB; bundle; say "できあがり dist/index.html"
+step compile compile; step validate "$B/validate"; step princess princess; step scene scene; step waterA0 waterA0; if [ "$MODE" = quick ]; then step waterAq waterAq; else step waterA1 waterA1; step waterAU waterAU; step waterAM waterAM; fi; step waterAR waterAR; step surfA surfA; step waterB waterB; step surfB surfB; bundle; say "できあがり dist/index.html"
