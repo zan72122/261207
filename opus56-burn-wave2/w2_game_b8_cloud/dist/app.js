@@ -513,7 +513,7 @@ vec4 dyn(vec3 p){vec2 u=(p.xz-uDynR.xy)*uDynR.zw;if(any(lessThan(u,vec2(0)))||an
 #ifdef NEAR
 layout(location=7) in vec4 aL0;layout(location=8) in vec4 aL1;
 #endif
-uniform vec4 uB;uniform float uUS;uniform vec2 uRail;uniform float uDk;uniform mat4 uM;uniform int uPO;uniform vec3 uWh;uniform highp sampler2D tPid,tSt,tMat;
+uniform vec4 uB;uniform float uUS;uniform vec2 uRail;uniform vec4 uCL[6];uniform mat4 uM;uniform int uPO;uniform vec3 uWh;uniform highp sampler2D tPid,tSt,tMat;
 vec3 rot(vec3 v,vec3 a,float w){float c=cos(w),s=sin(w);return v*c+cross(a,v)*s+a*dot(a,v)*(1.-c);}
 vec4 s0,s1;int sid;vec3 nrm;vec3 loc;
 vec3 place(){vec3 p=uB.xyz+uB.w*aP;vec2 e=aN;vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(n.y<0.)n.xz=(1.-abs(n.zx))*vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.);n=normalize(n);loc=p;
@@ -540,13 +540,15 @@ void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vP=w.xyz;vN=mat3(uM)*nrm;int c=in
 #endif
  vL*=eK(.42);
 #ifdef CAR
- if(uDk>.01){for(int i=0;i<6;i++){vec3 l=vec3(i<2?0.:(i&1)==0?-1.37:1.37,i<2?3.62:3.0,i==0?7.38:i==1?-7.38:i<4?2.9:-2.9)-p;float r2=dot(l,l);vL+=vec3(1.,.60,.27)*uDk*(max(dot(nrm,l)/sqrt(r2)*.75+.25,0.)/(r2+.9));}}
+ // 車両の灯（車両ごとに6つまで）と、駅の灯8つ
+ for(int i=0;i<6;i++){if(uCL[i].w<.01)continue;vec3 l=uCL[i].xyz-p;float r2=dot(l,l);vL+=vec3(1.,.60,.27)*uCL[i].w*(max(dot(nrm,l)/sqrt(r2)*.75+.25,0.)/(r2+.9));}
+ for(int i=0;i<8;i++){float l=uLamp[i>>2][i&3];if(l<=.02)continue;vec3 q=uLampP[i].xyz-w.xyz;float r2=dot(q,q);vL+=vec3(1.,.503,.146)*(l*uLampP[i].w*eK(.42)*.30*max(dot(vN,q)/sqrt(r2)*.8+.2,0.)/(r2+2.5));}vL/=1.+vL.r*uHazeC.w*.9;
 #endif
  vL+=s1.rgb;vS=vec4(s0.x,s0.w,aH.z,1.);gl_Position=uVP*w;}`;
   var VFAR = COMMON + SKY + LIGHT + `vec3 hazeCol(vec3 d){return skyLut(normalize(vec3(d.x,max(d.y*.35,.0)+.035,d.z)))+uHazeC.rgb;}` + VIN + `
 out mediump vec3 vC;out vec4 vW;out float vT;flat out float vI;
 void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vec3 q=w.xyz-uEye.xyz;float t=length(q);vec3 d=q/t,N=normalize(mat3(uM)*nrm);if(dot(N,d)>0.)N=-N;int k=int(aM.y+.5);vec4 m0=texelFetch(tMat,ivec2(0,k),0),m1=texelFetch(tMat,ivec2(1,k),0),m3=texelFetch(tMat,ivec2(3,k),0);
- vec3 alb=aC.rgb*aC.rgb;float ao=aM.x/255.,h=mix(aH.x,aH.y,uKeyE.w)*32.-6.,vis=smoothstep(h-1.3,h+1.3,uKey.w),lit=s0.x;vec3 em=vec3(0);int ek=int(m1.y+.5);if(ek==1){em=vec3(1.,.677,.328)*m1.z*lit;alb*=mix(.6,1.,lit);}else if(ek==3)em=vec3(1.,.80,.50)*m1.z*lit;
+ vec3 alb=aC.rgb*aC.rgb;float ao=aM.x/255.,h=mix(aH.x,aH.y,uKeyE.w)*32.-6.,vis=smoothstep(h-1.3,h+1.3,uKey.w),lit=s0.x;vec3 em=vec3(0);int ek=int(m1.y+.5);if(ek==1){em=vec3(1.,.60,.25)*m1.z*lit*.42;alb*=mix(.6,1.,lit);}else if(ek==3)em=vec3(1.,.80,.50)*m1.z*lit;
  vec3 vL=vec3(1.,.503,.146)*(aC.a*aC.a*16.*s0.w)*eK(.42)+s1.rgb;float nl=dot(N,uKey.xyz),tr=m1.x;vec3 E=mix(uKeyE.rgb,uKeyHi.rgb,smoothstep(40.,900.,w.y));float ao2=ao*ao*.35+ao*.65;vec3 kd=alb*(1.-m0.w*.7);
  vec3 c=kd*(E*(max(nl,0.)*(1.-tr*.5)+tr*.55*max(-nl,0.)+tr*.18)*vis/PI+ambC(N)*ao2/PI+vL/PI);float fr=pow(1.-sat(-dot(N,d)),5.);c+=ambC(reflect(d,N))/PI*(.04+.5*fr*(1.-m0.z))*ao2*.6;c+=em*eK(.62)*mix(.30,1.,smoothstep(-420.,-150.,w.y))+ringGlow(w.xyz)*(kd+.06)*1.6;
  float f=1.-exp(-t*uDeck.w);vC=mix(c,hazeCol(d),f);vT=t;vI=float(sid);vW=vec4(aUV*uUS*m3.xy,ek==2?m1.z*(1.-f)*eK(.62):0.,lit*m1.w);gl_Position=uVP*w;}`;
@@ -572,7 +574,7 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
  else if(pat==12){float g=texture(tN3,vP*.09).r,g2=n3.g;alb*=mix(vec3(1),m2.yzw,sat((g-.5)*2.+.2))*(.70+.62*g2);}
  else if(pat==7){vec4 a=texture(tN3,vQ*(.33/m0.y));alb*=mix(vec3(1.05),m2.yzw,sat((a.r-.35)*1.6))*(.86+.28*a.g);N=normalize(N+(a.rgb-.5)*.6*m2.x*vec3(1,1,0)+vec3(0,0,a.a-.5)*.2*m2.x);}
  else if(pat==17){float n=texture(tN3,vQ*(1.4/m0.y)).r;rough=sat(rough*(.65+.75*n));float ru=smoothstep(.60,.78,texture(tN3,vQ*(.55/m0.y)+.3).g)*wear;alb=mix(alb,vec3(.115,.050,.022),ru*.8);metal*=1.-ru;}
- else if(pat==23){vec2 c=vK.xy;float r=length(c)/m0.y,a=atan(c.x,c.y),aa=fwidth(r)*1.2+.004;float hh=abs(fract(a/(2.*PI)*12.+.5)-.5)/12.*2.*PI*r;float mk=smoothstep(.030+aa,.030-aa,hh)*smoothstep(.76-aa,.76+aa,r)*smoothstep(.92+aa,.92-aa,r);for(int i=0;i<2;i++){float an=i==0?uWind.w:uWind.w*12.,L=i==0?.50:.76,wd=i==0?.055:.038;vec2 q=vec2(sin(an),cos(an));float l=dot(c,q)/m0.y,p=abs(c.x*q.y-c.y*q.x)/m0.y;mk=max(mk,smoothstep(-.10-aa,-.10+aa,l)*smoothstep(L+aa,L-aa,l)*smoothstep(aa,-aa,p-wd*(1.-.5*l/L)));}mk=max(mk,max(smoothstep(.95-aa,.95+aa,r),smoothstep(.07+aa,.07-aa,r)));alb=mix(alb,m2.yzw,mk);ck=1.-mk;}
+ else if(pat==23){vec2 c=mod(vK.xy+8.*m0.y,16.*m0.y)-8.*m0.y;float r=length(c)/m0.y,a=atan(c.x,c.y),aa=fwidth(r)*1.2+.004;float hh=abs(fract(a/(2.*PI)*12.+.5)-.5)/12.*2.*PI*r;float mk=smoothstep(.030+aa,.030-aa,hh)*smoothstep(.76-aa,.76+aa,r)*smoothstep(.92+aa,.92-aa,r);for(int i=0;i<2;i++){float an=i==0?uWind.w:uWind.w*12.,L=i==0?.50:.76,wd=i==0?.055:.038;vec2 q=vec2(sin(an),cos(an));float l=dot(c,q)/m0.y,p=abs(c.x*q.y-c.y*q.x)/m0.y;mk=max(mk,smoothstep(-.10-aa,-.10+aa,l)*smoothstep(L+aa,L-aa,l)*smoothstep(aa,-aa,p-wd*(1.-.5*l/L)));}mk=max(mk,max(smoothstep(.95-aa,.95+aa,r),smoothstep(.07+aa,.07-aa,r)));alb=mix(alb,m2.yzw,mk);ck=1.-mk;}
  else alb*=1.+(dirt-.5)*.30*(wear+.3)*2.;
  if(pat!=6&&pat!=11&&pat!=12)alb*=1.-wear*.35*sat((texture(tN3,vQ*vec3(.5,.10,.5)).g-.42)*2.4);
  alb*=1.+(vS.z-.5)*.08;
@@ -722,10 +724,21 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
     carIn(r) {
       return !this.fr || boxIn(this.fr, [r.m[12], r.m[13] + 1.8, r.m[14]], [9, 5, 9]);
     }
+    // 車両の中の灯（局所座標と強さ）: 機関車は火室と前照灯、展望車は灯6つ、客車は天井灯
+    carL(k) {
+      const o = this.cl || (this.cl = new Float32Array(24)), e = this.deckLight;
+      o.fill(0);
+      const L = k === 0 ? [[0, 1.7, -2.4, 0.9], [0, 2.9, -3.6, 0.5], [0, 3, 6.3, 0.5], [-2.1, 1.2, 1.5, 0.22], [2.1, 1.2, 1.5, 0.22]] : k === 1 ? [[0, 3.6, 3.4, 0.5]] : k === 2 ? [[0, 3.62, 7.38, 1], [0, 3.62, -7.38, 1], [-1.37, 3, 2.9, 1], [1.37, 3, 2.9, 1], [-1.37, 3, -2.9, 1], [1.37, 3, -2.9, 1]] : [[0, 3, -6.6, 0.8], [0, 3, -4, 0.8], [0, 3, -1.3, 0.8], [0, 3, 1.3, 0.8], [0, 3, 4, 0.8], [0, 3, 6.6, 0.8]];
+      L.forEach((l, i) => {
+        o.set(l, i * 4);
+        o[i * 4 + 3] *= e;
+      });
+      return o;
+    }
     car(u, r, t, f) {
       gl.uniformMatrix4fv(u.uM, false, r.m);
       gl.uniform1i(u.uPO, r.po);
-      if (u.uDk) gl.uniform1f(u.uDk, r.k === 2 ? this.deckLight : 0);
+      if (u.uCL) gl.uniform4fv(u.uCL, this.carL(r.k));
       if (u.uWh) gl.uniform3f(u.uWh, r.s, r.rw || 0.8, 0);
       for (const c of this.chunks) if (c.g === 3 && c.c === r.k && c.t === t && c.vao && (!f || f(c))) this.one(u, c);
     }
@@ -1064,9 +1077,9 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
       this.pl = new Program("灯の滲み", COMMON + VEIL.replace(/vec3 hazeCol[\s\S]*$/, "") + `layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform highp sampler2D tSt;out vec2 q;out vec3 vC;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;q=k;int s=int(b.w+.5);float lit=texelFetch(tSt,ivec2((s&127)*2,s>>7),0).x;vec3 e=a.xyz-uEye.xyz;float t=length(e);float r=clamp(sqrt(a.w)*.11,.10,.55)+t*uFwd.w*2.2;float far=smoothstep(60.,900.,t);float I=lit*min(a.w,30.)*mix(.050,.013+.006*sin(uEye.w*2.+a.x*3.),far)*min(1.,(r*r*.35)/(r*r))*3.;
       vec3 p=a.xyz-e/t*min(.25,t*.1)+(uRight.xyz*k.x+uUp.xyz*k.y)*r;vec4 c=uVP*vec4(p,1);float T=1.;vec2 uv=c.xy/c.w*.5+.5;vec2 ce=(uVP*vec4(a.xyz,1)).xy;float cw=(uVP*vec4(a.xyz,1)).w;uv=ce/cw*.5+.5;if(uMisc.z>.5&&cw>0.&&all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1)))){float Ta=textureLod(tCloudA,uv,0.).a,cv=1.-Ta;if(cv>.004){vec2 B=textureLod(tCloudB,uv,0.).xy/cv;if(t>B.x)T=max(exp(-B.y*(t-B.x)),Ta);}}
       vC=mix(vec3(1.,.62,.26),b.rgb,.4)*I*T*uHazeC.w*eK(.62);gl_Position=(lit<.02||T<.01)?vec4(2,2,2,1):c;}`, `in vec2 q;in vec3 vC;out vec4 o;void main(){float r=length(q);if(r>1.)discard;float g=exp(-r*r*5.)*.55+exp(-r*r*40.)*1.2;g*=1.-r*r;vec3 c=vC*g;c=sqrt(c/(1.+c));o=vec4(c,1);}`);
-      this.pp = new Program("粒", COMMON + SKY + LIGHT + VEIL + `layout(location=0) in vec4 a;layout(location=1) in vec4 b;layout(location=2) in vec4 c;out vec2 q;out vec4 vC;flat out float vK;out vec3 vP;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;q=k;vC=b;vK=c.y;float s=sin(c.x),d=cos(c.x);vec2 r=mat2(d,s,-s,d)*(k*vec2(c.z,1.));vec3 p=a.xyz+(uRight.xyz*r.x+uUp.xyz*r.y)*a.w;vP=p;if(c.y>.5&&c.y<1.5){vec3 L=uKeyE.rgb*c.w;vC.rgb*=L*.34/PI*1.6+(uAmb[2].rgb*.6+uAmb[3].rgb*.3)/PI;}gl_Position=uVP*vec4(p,1);}`, COMMON + SKY + VEIL + `in vec2 q;in vec4 vC;flat in float vK;in vec3 vP;out vec4 o;uniform sampler3D tN3;void main(){float r=length(q);if(r>1.)discard;float t=length(vP-uEye.xyz);
+      this.pp = new Program("粒", COMMON + SKY + LIGHT + VEIL + `layout(location=0) in vec4 a;layout(location=1) in vec4 b;layout(location=2) in vec4 c;out vec2 q;out vec4 vC;flat out float vK;out vec3 vP;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;q=k;vC=b;vK=c.y;float s=sin(c.x),d=cos(c.x);vec2 r=mat2(d,s,-s,d)*(k*vec2(c.z,1.));vec3 p=a.xyz+(uRight.xyz*r.x+uUp.xyz*r.y)*a.w;vP=p;if(c.y>.5&&c.y<1.5){vec3 L=uKeyE.rgb*c.w;vC.rgb*=(L*.34/PI*1.6+(uAmb[2].rgb*.6+uAmb[3].rgb*.3)/PI)*(1.+1.5*uKeyHi.w);}gl_Position=uVP*vec4(p,1);}`, COMMON + SKY + VEIL + `in vec2 q;in vec4 vC;flat in float vK;in vec3 vP;out vec4 o;uniform sampler3D tN3;void main(){float r=length(q);if(r>1.)discard;float t=length(vP-uEye.xyz);
       if(vK<.5){float g=exp(-r*r*5.)*(1.-r*r)+exp(-r*r*46.)*1.6;vec3 c=vC.rgb*vC.rgb*g*vC.a*1.5;c=sqrt(c/(1.+c));o=vec4(c,0);return;}
-      if(vK<1.5){vec4 n=texture(tN3,vec3(q*.17,vP.y*.02)+vP*.03);float m=smoothstep(1.,.25,r+(n.r-.5)*.9);float sh=.72+.5*(q.y*.35+(n.g-.5)*1.2);float al=m*vC.a;vec3 c=vC.rgb*sh;if(uMisc.z>.5)c=veil(aerial(c,t,normalize(vP-uEye.xyz)),t,gl_FragCoord.xy);vec4 e=encC(c,gl_FragCoord.xy);o=vec4(e.rgb*al,al);return;}
+      if(vK<1.5){vec3 sd=vec3(vP.yz*.013,vC.a*3.);float n=texture(tN3,vec3(q*.20,sd.x)+sd).r*.62+texture(tN3,vec3(q*.52,sd.y)+sd).g*.38;float den=1.-r*r*1.05+(n-.5)*2.1-.22;float al=smoothstep(0.,.75,den)*vC.a*smoothstep(1.,.8,r);if(al<.004)discard;vec3 nv=normalize(vec3(q+(vec2(n,texture(tN3,vec3(q*.42,sd.x+.4)+sd).r)-.5)*1.1,.75));vec3 l=vec3(dot(uKey.xyz,uRight.xyz),dot(uKey.xyz,uUp.xyz),-dot(uKey.xyz,uFwd.xyz));float sh=.62+.42*dot(nv,l)+.16*nv.y+(n-.5)*.5;vec3 c=vC.rgb*max(sh,.25);if(uMisc.z>.5)c=veil(aerial(c,t,normalize(vP-uEye.xyz)),t,gl_FragCoord.xy);vec4 e=encC(c,gl_FragCoord.xy);o=vec4(e.rgb*al,al);return;}
       if(vK<2.5){float m=smoothstep(1.,.86,length(vec2(q.x*1.5*(1.+.4*q.y),q.y)));vec3 c=vC.rgb*(.8+.3*q.y)*(uKeyE.rgb*.16+uAmb[2].rgb*.28+uAmb[3].rgb*.12+vec3(.02));vec4 e=encC(c,gl_FragCoord.xy);float al=m*vC.a;o=vec4(e.rgb*al,al);return;}
       float an=atan(q.x,q.y);float k=.44+.30*cos(an*5.);float s=smoothstep(k+.05,k-.05,r*1.25);float g=s*(1.5+1.2*exp(-r*r*5.))+exp(-r*r*4.)*.35*(1.-r);vec3 c=mix(vC.rgb*vC.rgb,vec3(1.,.93,.80),s*exp(-r*r*7.)*.75)*g*min(vC.a,1.6)*1.7;c=sqrt(c/(1.+c));o=vec4(c,s*.80*min(vC.a,1.));}`);
     }
@@ -4104,13 +4117,15 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
         }
         ok = hit ? Math.max(1.2, t - 0.1) : this.dist;
       }
-      if (moving) {
-        this.bt = clamp((this.bt || 0) + (ok < this.dist * 0.8 ? dt : -dt * 2), 0, 0.7);
-        if (this.bt < 0.45) ok = this.dist;
-        else ok = Math.max(ok, 3.2);
-      }
       this.blocked = ok < this.dist * 0.98;
-      this.d = ok < this.d ? lerp(this.d, ok, 1 - Math.exp(-dt * (moving ? 4 : 16))) : lerp(this.d, ok, 1 - Math.exp(-dt * (moving ? 1.6 : 3)));
+      const solid = !moving && this.clear(add(this.tgt, mul(d, this.d))) < 0.25;
+      this.bt = clamp((this.bt || 0) + (ok < this.dist * 0.85 ? dt : -dt * 2), 0, 0.8);
+      if (!solid && this.bt < 0.45) ok = Math.max(ok, this.d);
+      if (moving) ok = this.bt < 0.45 ? this.dist : Math.max(ok, 3.2);
+      {
+        const k2 = ok < this.d ? solid ? 9 : 3 : moving ? 1.6 : 1.8, dd = (ok - this.d) * (1 - Math.exp(-dt * k2)), m = (solid ? 26 : 9) * dt;
+        this.d += clamp(dd, -m, m);
+      }
       let e = add(this.tgt, mul(d, this.d));
       for (let i = 0; i < 30 && this.clear(e) < 0.16; i++) e = add(e, [0, 0.25, 0]);
       let at = this.tgt, fov = this.fovBase ?? 0.8;
@@ -4680,7 +4695,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
   // src/game/story.js
   var DECKX = -3;
   var STOP = DECKX + OFF.deck;
-  var RIDE = 46;
+  var RIDE = 43;
   var W3 = [1, 0.62, 0.26];
   var EL = [8.4, 7.2, 6, 4.7, 3.4, 2, 0.6, -1, -2.8];
   var DLAMP = [[0, DECK_Y + 2.55, 7.38], [0, DECK_Y + 2.55, -7.38], [-1.37, 3.05, 2.9], [1.37, 3.05, 2.9], [-1.37, 3.05, -2.9], [1.37, 3.05, -2.9]];
@@ -4823,6 +4838,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
     askLamp(l, byHand = true) {
       if (l.T || l.ask || this.act !== "lamps") return false;
       l.ask = true;
+      l.hand = byHand;
       this.queue.push(l);
       this.re.ring(l.p, 0.9, [1.2, 0.7, 0.3], 0.8, 0.2);
       if (byHand) this.idle = 0;
@@ -4838,6 +4854,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.ps.look = l.p;
       this.ps.go(l.stand[0], l.stand[1], () => {
         this.ps.gesture("light", l.aim, 0.46, () => {
+          if (this.cur !== l) return;
           this.au.spark();
           this.spark(this.ps.hand(l.aim[0] <= this.ps.p[0] ? true : true), l.k === 7 ? [6.4, 2.4, -5.5] : l.p, 0.45, () => this.light(l));
           if (l.k === 7) {
@@ -4883,7 +4900,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       const L = this.cur || this.nextLamp();
       this.guideTo = L ? add(L.p, [0, 0, 0]) : null;
       if (!this.cur && !this.queue.length) {
-        if (this.idle > 6 && this.help < 1) {
+        if (this.idle > 4.2 && this.help < 1) {
           this.help = 1;
           const n = this.nextLamp();
           if (n) {
@@ -4891,10 +4908,10 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
             this.ps.gesture("point", n.p);
           }
         }
-        if (this.idle > 11) {
+        if (this.idle > 7.6) {
           const n = this.nextLamp();
-          this.help = 0;
-          this.idle = 6.01;
+          this.help = 1;
+          this.idle = 6.3;
           if (n) this.askLamp(n, false);
         }
       }
@@ -4910,8 +4927,8 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       for (const l of this.lamps) this.re.ring(l.p, 5, [1.2, 0.7, 0.3], 1.4, 1);
       this.elT = -4.6;
       this.D = 300;
-      this.arrT = 11.2;
-      this.t0 = 2.4;
+      this.arrT = 10.4;
+      this.t0 = 2;
       this.train.show = true;
       this.train.v = 0;
       this.train.dist = 0;
@@ -4929,13 +4946,13 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
           const u2 = ease(t / 3);
           return { eye: mix3([-1.5, 6.4, 8.8], [0.4, 8.6, 6.4], u2), at: mix3([6, 5.8, -9], at1, u2), fov: 0.8 };
         }
-        if (t < 8.2) {
-          const u2 = (t - 3) / 5.2, tr = this.train.pt(this.train.loco, [0, 2, 3]);
+        if (t < 7.6) {
+          const u2 = (t - 3) / 4.6, tr = this.train.pt(this.train.loco, [0, 2, 3]);
           return { eye: add(P, add(mul(sd, -17 + 5 * u2), [0, 7.5 - 2.5 * u2, 0])), at: tr, fov: lerp(0.66, 0.78, u2) };
         }
-        const u = ease((t - 8.2) / 6);
+        const u = ease((t - 7.6) / 5.4);
         return { eye: mix3([-12.2, 1.75, 0.1], [-11.2, 2.6, -0.5], u), at: mix3([-3, 1.7, 3], [1, 1.7, 2.4], u), fov: 0.86 };
-      }, 13.6, { fin: 1.1, out: 1.8 });
+      }, 12.6, { fin: 1.1, out: 1.6 });
       void B;
     }
     up_arrive(dt) {
@@ -4995,8 +5012,8 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
     }
     up_board() {
       this.guideTo = this.aboard ? null : this.train.pt(this.train.deck, [0.6, 2.3, 0]);
-      if (!this.aboard && this.at > 3.6) this.board();
-      if (this.aboard === 2 && this.at > this.bt + 1.5) this.go("ride");
+      if (!this.aboard && this.at > 2.6) this.board();
+      if (this.aboard === 2 && this.at > this.bt + 1) this.go("ride");
     }
     // ---- 雲の上の旅
     in_ride() {
@@ -5032,13 +5049,13 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.setHead(h, dt);
       const c = this.cam;
       if (t < 9) this.elT = lerp(-5.6, -12, smooth(0, 9, t));
-      else if (t < 27) this.elT = -13.5;
+      else if (t < 25.5) this.elT = -13.5;
       else {
         if (this.az < 0 && this.el < -12.5) this.az = 82;
-        if (this.az > 0) this.elT = lerp(-13, 1.2, smooth(28, 46, t));
+        if (this.az > 0) this.elT = lerp(-13, 1.2, smooth(26.5, 43, t));
       }
       this.elV = 3;
-      const P = Math.PI, V2 = [[0, P + 0.62, 0.24, 9], [7.2, P - 0.06, 0.2, 7.4], [12.6, P - 0.8, 0.2, 10], [18, P - 0.42, 0.3, 12.5], [23, 0.85, 0.2, 10], [28.2, P + 0.06, 0.17, 7], [33.6, P - 0.55, 0.22, 11], [39, P + 0.45, 0.24, 11]];
+      const P = Math.PI, V2 = [[0, P + 0.62, 0.24, 9], [6.7, P - 0.06, 0.2, 7.4], [11.8, P - 0.8, 0.2, 10], [16.8, P - 0.42, 0.3, 12.5], [21.5, 0.85, 0.2, 10], [26.4, P + 0.06, 0.17, 7], [31.4, P - 0.55, 0.22, 11], [36.5, P + 0.45, 0.24, 11]];
       let i = 0;
       while (i < V2.length - 1 && V2[i + 1][0] <= t) i++;
       if (c.touch > 5) {
@@ -5151,11 +5168,11 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.cam.play((t) => {
         const u = ease(clamp((t - 3.4) / 4.6));
         return { eye: mix3(add([-11.6, 2.3, 0.6], [t * 0.12, t * 0.05, 0]), add([-3.4, 2.6, 1.5], [-t * 0.1, t * 0.05, 0]), u), at: mix3([2, 1.7, 1.6], [-8.6, 3.7, -14], u), fov: 0.84 };
-      }, 10.6, { fin: 1.7, out: 2.4 });
+      }, 9.9, { fin: 1.7, out: 2.4 });
       void P;
     }
     up_day(dt) {
-      const t = this.at, T2 = 11.5;
+      const t = this.at, T2 = 10.8;
       if (this.dep) {
         const u2 = clamp(t / 13), h = this.h0 + 400 * u2 * u2;
         this.setHead(h, dt);
@@ -5165,7 +5182,7 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       this.el = lerp(this.dayEl0 ?? (this.dayEl0 = this.el), 8.4, u) + Math.sin(u * Math.PI) * 44;
       this.elT = this.el;
       this.au.layers = Math.max(1, 8 - Math.floor(t / 1.2));
-      while (this.offN < 8 && t > 1.4 + this.offN * 0.75) {
+      while (this.offN < 8 && t > 1.2 + this.offN * 0.7) {
         const l = this.lamps[this.offN];
         l.T = 0;
         this.re.light(l.sid, 0, 1.6);
@@ -5211,12 +5228,11 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       if (!this.train.show) return;
       const v = this.train.v, c = this.train.loco;
       if (c.at === void 0) return;
-      this.sm = (this.sm || 0) - dt;
-      const per = v > 3 ? 0.05 : 0.16;
-      if (this.sm < 0) {
-        this.sm = per;
-        const p = this.train.pt(c, [0, 4.05, 3.85]), f = [c.m[8], c.m[9], c.m[10]];
-        this.fx.emit({ p, v: add(mul(f, v * 0.55), [(Math.random() - 0.5) * 0.8, 3.2 + Math.random() * 1.4, (Math.random() - 0.5) * 0.8]), life: 2.2 + Math.random() * 1.2, size: 0.3, grow: 1.15, col: [0.95, 0.91, 0.9], a: v > 3 ? 0.62 : 0.34, kind: 1, drag: 1.5, rot: Math.random() * 6, spin: Math.random() - 0.5, wind: 0.3 });
+      this.sm = Math.min(3, (this.sm || 0) + dt * (v > 3 ? Math.min(46, 14 + v * 0.9) : 7));
+      while (this.sm > 1) {
+        this.sm -= 1;
+        const p = this.train.pt(c, [0, 4.05, 3.85 - Math.random() * v * dt]), f = [c.m[8], c.m[9], c.m[10]];
+        this.fx.emit({ p, v: add(mul(f, v * 0.55), [(Math.random() - 0.5) * 0.8, 3.2 + Math.random() * 1.4, (Math.random() - 0.5) * 0.8]), life: 2.4 + Math.random() * 1.6, size: 0.34, grow: 1.35 + Math.random() * 0.7, col: [0.95, 0.91, 0.9], a: v > 3 ? 0.55 : 0.36, kind: 1, drag: 1.5, rot: Math.random() * 6, spin: Math.random() - 0.5, wind: 0.3 });
         if (this.night > 0.3 && Math.random() < 0.25) this.fx.emit({ p, v: add(mul(f, v * 0.6), [(Math.random() - 0.5) * 2, 4 + Math.random() * 2, (Math.random() - 0.5) * 2]), life: 0.9, size: 0.05, col: [1, 0.5, 0.18], a: 1, kind: 0, drag: 1.2, g: 2 });
       }
     }
@@ -5310,6 +5326,13 @@ vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs
       const s = this.st[sid], l = this.lampOf.get(sid), ps = this.ps;
       this.re.touch(sid, p, this.r.eye);
       if (l && this.askLamp(l)) return;
+      if (this.cur && !this.cur.hand && !this.sparks.length && s.z === 0 && this.re.carOf[sid] < 0) {
+        this.cur.ask = false;
+        this.cur = null;
+        this.ps.stop();
+        this.ps.clearG();
+        this.ps.g = null;
+      }
       const car = this.re.carOf[sid];
       if (this.act === "board" && car >= 0) {
         this.board();
