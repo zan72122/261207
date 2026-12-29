@@ -4999,11 +4999,11 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.Shad
     float cv=ss(.50,.74,n)*ss(.0,.05,h)*ss(.62,.20,h); vec3 lit=mix(vec3(1.25,.72,.56),vec3(.36,.30,.62),uN); vec3 sh=mix(vec3(.70,.46,.66),vec3(.17,.14,.36),uN);
     c=mix(c,mix(sh,lit,clamp(.5+(n-n2)*3.4,0.,1.)),cv*mix(.75,.55,uN));
     // 星
-    if(uN>.02){ vec2 g=vec2(az*34.,asin(clamp(d.y,-1.,1.))*34.); for(int k=0;k<2;k++){ vec2 e=floor(g),f=fract(g)-.5; float r=h21(e+float(k)*31.); vec2 o=(h22(e+5.+float(k)*9.)-.5)*.7; float b=step(.62,r)*(.35+.65*h21(e+3.)); float tw=.72+.28*sin(uT*(1.1+r*2.)+r*40.);
+    if(uN>.02){ vec2 g=vec2(az*40.,asin(clamp(d.y,-1.,1.))*40.); for(int k=0;k<2;k++){ vec2 e=floor(g),f=fract(g)-.5; float r=h21(e+float(k)*31.); vec2 o=(h22(e+5.+float(k)*9.)-.5)*.7; float b=step(.66,r)*(.18+.82*pow(h21(e+3.),2.2)); float tw=.72+.28*sin(uT*(1.1+r*2.)+r*40.);
         float dd=length(f-o); c+=vec3(1.,.95,.86)*b*tw*(ss(.075,.015,dd)+.16*ss(.26,.0,dd))*uN*uN*(1.-cv)*ss(.015,.11,h); g=g*1.7+13.; } }
     // 三日月
     vec3 md=normalize(vec3(.52,.40,-1.)); vec3 mx=normalize(cross(vec3(0.,1.,0.),md)),my=cross(md,mx); vec2 m=vec2(dot(d,mx),dot(d,my)); float mr=length(m); float disc=ss(.0395,.0365,mr)*ss(.034,.038,length(m-vec2(-.017,.011)))*step(0.,dot(d,md));
-    c=mix(c,vec3(1.35,1.22,.90),disc*ss(.10,.5,uN)); c+=vec3(.55,.45,.30)*exp(-mr*15.)*.55*uN*step(0.,dot(d,md));
+    c=mix(c,vec3(1.35,1.22,.90),disc*ss(.10,.5,uN)); c+=vec3(.34,.30,.42)*exp(-mr*17.)*.55*uN*step(0.,dot(d,md));
     c+=uFlash*.16*ss(-.1,.5,h);
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
@@ -5100,7 +5100,7 @@ class Ride {
 }
 
 // ── 1. かんらんしゃ ──
-const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
+const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
 {
   const r = new Ride('kanran', FW.x, FW.z, { cap: 8, need: 3, entry: [0, -4.35], light: [0, 4.2, 2.6], lc: [1, .70, .40], starAt: [0, 0, .86], starS: .78 });
   const L = [], q = 1.0, leg = ok(.86, .05, 330);
@@ -5113,37 +5113,37 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
   for (const s of [1, -1]) { P.push(put(ring(FW.R, .085, rm, .3, 72, 7), 0, 0, s * .5), put(ring(2.55, .05, sp, .3, 48, 6), 0, 0, s * .5)); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), n = Math.sin(a); P.push(rod([c * .3, n * .3, s * .5], [c * FW.R, n * FW.R, s * .5], i % 2 ? .032 : .055, i % 2 ? rm : sp, .3, 6)); } P.push(put(cyl(.62, .62, .12, rm, .4, 28), 0, 0, s * .52, Math.PI / 2)); }
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; P.push(rod([Math.cos(a) * FW.R, Math.sin(a) * FW.R, -.56], [Math.cos(a) * FW.R, Math.sin(a) * FW.R, .56], .075, GOLD, .5, 8)); }
   r.mesh(P, w);
-  const gs = r.gon = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 2; const o = node(r.g, 0, 0, 0); o.userData = { a, sw: 0, sv: 0 }; gs.push(o); r.seat(o, 0, -1.93, .04, { face: 0 }); }
-  const cup = lathe([[0, -1.98], [.40, -1.98], [.63, -1.80], [.73, -1.52], [.76, -1.42], [.80, -1.38], [.76, -1.34], [.68, -1.40], [.60, -1.72], [0, -1.90]], 28, j => j < 3 ? I1 : j < 6 ? WHT : I2, .25);
+  const gs = r.gon = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 2; const o = node(r.g, 0, 0, 0); o.userData = { a, sw: 0, sv: 0 }; gs.push(o); r.seat(o, 0, -1.93 * 1.3, .04, { rim: .77, big: 1.27 }); }
+  const GS = 1.3, cup = lathe([[0, -1.98], [.40, -1.98], [.63, -1.80], [.73, -1.52], [.76, -1.42], [.80, -1.38], [.76, -1.34], [.68, -1.40], [.60, -1.72], [0, -1.90]], 28, j => j < 3 ? I1 : j < 6 ? WHT : I2, .25);
   const can = lathe([[0, -.10], [.30, -.13], [.62, -.25], [.84, -.44], [.80, -.47], [0, -.30]], 24, (j, u) => j > 3 ? I2 : Math.floor(u * 8) % 2 ? I1 : WHT, .25);
-  r.inst(merge([cup, can, put(ball(.10, GOLD, .6, 1, 1, 1, 10), 0, -.06, 0), rod([-.68, -1.4, -.12], [-.66, -.36, -.12], .035, WHT, .4, 6), rod([.68, -1.4, -.12], [.66, -.36, -.12], .035, WHT, .4, 6), put(slab(starPts(.15), .05, WHT, .3), 0, -1.62, .70, -.3)]), gs, CANDY);
+  r.inst(merge([cup, can, put(ball(.10, GOLD, .6, 1, 1, 1, 10), 0, -.06, 0), rod([-.68, -1.4, -.12], [-.66, -.36, -.12], .035, WHT, .4, 6), rod([.68, -1.4, -.12], [.66, -.36, -.12], .035, WHT, .4, 6), put(slab(starPts(.15), .05, WHT, .3), 0, -1.62, .70, -.3)]).scale(GS, GS, GS), gs, CANDY);
   for (let k = 0; k < 8; k++) { for (let s = 0; s < 2; s++) { const a = (k * 2 + s + .5) / 16 * TAU + Math.PI / 2; for (let j = 0; j < 7; j++) { const R = .92 + j * .535; r.bulb(w, Math.cos(a) * R, Math.sin(a) * R, .60, j % 2 ? [1, .80, .46] : [1, .60, .50], .060, { j }); } } for (let s = 0; s < 4; s++) { const a = (k * 4 + s + .5) / 32 * TAU + Math.PI / 2; r.bulb(w, Math.cos(a) * FW.R, Math.sin(a) * FW.R, .62, [1, .74, .36], .075, { j: 6 }); } }
   r.starTo = r.g; r.starAt = [0, FW.y, 1.32]; r.roost = [r.g, -2.35, 3.0, 1.6, 1.5];
   r.hit = [[0, FW.y, 0, 4.6], [0, 1.5, 0, 2.2]];
   r.update = function (dt) { this.ph -= dt * .235 * this.spd * this.dir; w.rotation.z = this.ph; for (const o of gs) { const u = o.userData, a = u.a + this.ph; o.position.set(Math.cos(a) * FW.R, FW.y + Math.sin(a) * FW.R, 0); u.sv += (-14 * u.sw - 1.4 * u.sv + this.dir * this.spd * .25 * Math.sin(G.uT.value * 1.7 + u.a * 3)) * dt; u.sw += u.sv * dt; o.rotation.z = u.sw * .5; } };
-  r.ready = s => s.n.matrixWorld.elements[13] < 2.4;
+  r.ready = s => s.n.matrixWorld.elements[13] < 2.2;
 }
 
 // ── 2. メリーゴーラウンド ──
 {
   const r = new Ride('merry', -6.35, 3.35, { cap: 6, need: 3, entry: [-4.35, .75], light: [0, 2.2, .8], lc: [1, .62, .52] });
   r.mesh([lathe([[2.42, 0], [2.42, .20], [2.36, .26], [0, .26]], 48, (j, u) => j === 0 ? (Math.floor(u * 24) % 2 ? PINK : CREAM) : j === 1 ? GOLD : CREAM, .15)]);
-  const w = r.rot = node(r.g, 0, .28, 0), P = [], T = 2.72;
+  const w = r.rot = node(r.g, 0, .28, 0), P = [], T = 3.32;
   P.push(lathe([[2.18, 0], [2.18, .09], [0, .09]], 40, (j, u) => j ? (Math.floor(u * 20) % 2 ? ok(.86, .055, 60) : ok(.90, .045, 70)) : ROSE, .15));
   P.push(lathe([[.62, .09], [.62, .34], [.50, .42], [.46, 1.25], [.50, 2.2], [.74, 2.55], [.80, T]], 16, (j, u) => j === 3 || j === 4 ? (Math.floor(u * 8) % 2 ? MINT : ok(.94, .04, 200)) : j % 2 ? GOLD : ROSE, .35));
-  P.push(lathe([[2.34, T - .20], [2.42, T + .06], [2.34, T + .10], [1.35, T + .60], [.42, T + 1.08], [.16, T + 1.36], [0, T + 1.40]], 32, (j, u) => j === 0 ? (Math.floor(u * 16) % 2 ? GOLD : ROSE) : j === 1 ? CREAM : Math.floor(u * 16) % 2 ? CREAM : ok(.77, .135, 12), .25));
-  P.push(lathe([[.7, T - .02], [2.34, T - .18]], 32, (j, u) => Math.floor(u * 16) % 2 ? ok(.93, .05, 80) : ok(.86, .08, 30), .1)); // 屋根のうら
-  for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU; P.push(put(ball(.20, i % 2 ? ROSE : CREAM, .25, 1, .62, .22, 9), Math.sin(a) * 2.36, T - .22, Math.cos(a) * 2.36, 0, a)); }
-  P.push(put(ball(.13, GOLD, .7, 1, 1, 1, 12), 0, T + 1.46, 0));
-  const hs = r.hs = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.push(put(cyl(.034, .034, T - .1, GOLD, .7, 7), Math.sin(a) * 1.60, T / 2, Math.cos(a) * 1.60)); const o = node(w, Math.sin(a) * 1.60, 0, Math.cos(a) * 1.60); o.rotation.y = a + Math.PI / 2; hs.push(o); r.seat(o, 0, .98, -.05, { strad: 1 }); }
+  P.push(lathe([[2.10, T - .16], [2.18, T + .06], [2.10, T + .10], [1.25, T + .52], [.40, T + .92], [.16, T + 1.16], [0, T + 1.20]], 32, (j, u) => j === 0 ? (Math.floor(u * 16) % 2 ? GOLD : ROSE) : j === 1 ? CREAM : Math.floor(u * 16) % 2 ? CREAM : ok(.77, .135, 12), .25));
+  P.push(lathe([[.7, T - .02], [2.10, T - .14]], 32, (j, u) => Math.floor(u * 16) % 2 ? ok(.93, .05, 80) : ok(.86, .08, 30), .1)); // 屋根のうら
+  for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU; P.push(put(ball(.20, i % 2 ? ROSE : CREAM, .25, 1, .50, .22, 9), Math.sin(a) * 2.12, T - .17, Math.cos(a) * 2.12, 0, a)); }
+  P.push(put(ball(.13, GOLD, .7, 1, 1, 1, 12), 0, T + 1.26, 0));
+  const hs = r.hs = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.push(put(cyl(.030, .030, T - .1, GOLD, .7, 7), Math.sin(a + .17) * 1.62, T / 2, Math.cos(a + .17) * 1.62)); const o = node(w, Math.sin(a) * 1.60, 0, Math.cos(a) * 1.60); o.rotation.y = a + Math.PI / 2; hs.push(o); r.seat(o, 0, .98, -.10, { strad: 1 }); }
   r.mesh(P, w);
   const hb = ok(.95, .02, 80), H = [E(0, .80, -.02, .20, .22, .40, hb), K(0, .86, .27, .16, 0, 1.18, .45, .115, hb, .09), E(0, 1.23, .56, .115, .125, .19, hb, .06), E(0, 1.17, .70, .085, .085, .09, ok(.90, .05, 40), .05)];
   H.push(...both(K(.11, .72, .24, .085, .12, .47, .46, .06, hb, .05)), ...both(K(.11, .72, -.26, .095, .12, .42, -.50, .062, hb, .05)), ...both(K(.05, 1.32, .47, .045, .075, 1.44, .45, .015, hb, .02)));
   const mane = clay([K(0, 1.36, .50, .055, 0, 1.18, .30, .075, [1, 1, 1], .05), K(0, 1.18, .30, .075, 0, .98, .17, .06, [1, 1, 1], .05), K(0, .90, -.38, .07, 0, .82, -.62, .085, [1, 1, 1], .05), K(0, .82, -.62, .085, 0, .50, -.66, .03, [1, 1, 1], .05)], .034), sad = clay([E(0, .985, -.04, .185, .075, .22, [1, 1, 1], .03), E(.17, .82, -.04, .06, .19, .16, [1, 1, 1], .05), E(-.17, .82, -.04, .06, .19, .16, [1, 1, 1], .05), K(0, 1.02, -.24, .06, 0, 1.06, -.26, .05, [1, 1, 1], .05)], .034);
   const recol = (g, c) => { const a = g.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, ...c); return g; };
   r.inst(merge([clay(H, .036), recol(mane, I1), recol(sad, I2), ...[-1, 1].map(s => put(ball(.026, INK, 1, 1, 1.3, .8, 8), s * .105, 1.26, .60)), put(ring(.115, .02, GOLD, .6, 14, 5), 0, 1.20, .62), ...[.46, .42].flatMap((y, k) => [-1, 1].map(s => put(ball(.066, GOLD, .5, 1, .8, 1.1, 8), s * .12, y - .02, k ? -.51 : .47)))]), hs, [CANDY[0], CANDY[5], CANDY[3], CANDY[6], CANDY[2], CANDY[4]]);
-  for (let k = 0; k < 6; k++) { for (let i = 0; i < 4; i++) { const a = (k * 4 + i + .5) / 24 * TAU; r.bulb(w, Math.sin(a) * 2.44, T + .08, Math.cos(a) * 2.44, i % 2 ? [1, .80, .45] : [1, .62, .62], .07); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i) / 12 * TAU; r.bulb(w, Math.sin(a) * 1.40, T + .62, Math.cos(a) * 1.40, [1, .8, .5], .055); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i + .5) / 12 * TAU; r.bulb(r.g, Math.sin(a) * 2.44, .24, Math.cos(a) * 2.44, [1, .72, .4], .055); } }
-  r.starTo = r.g; r.starAt = [0, 4.72, 0]; r.starS = .40; r.roost = [r.g, 0, 4.4, -.1, 1.25]; r.hit = [[0, 1.4, 0, 2.3], [0, 3.6, 0, 1.4]];
+  for (let k = 0; k < 6; k++) { for (let i = 0; i < 4; i++) { const a = (k * 4 + i + .5) / 24 * TAU; r.bulb(w, Math.sin(a) * 2.20, T + .08, Math.cos(a) * 2.20, i % 2 ? [1, .80, .45] : [1, .62, .62], .07); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i) / 12 * TAU; r.bulb(w, Math.sin(a) * 1.25, T + .55, Math.cos(a) * 1.25, [1, .8, .5], .055); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i + .5) / 12 * TAU; r.bulb(r.g, Math.sin(a) * 2.44, .24, Math.cos(a) * 2.44, [1, .72, .4], .055); } }
+  r.starTo = r.g; r.starAt = [0, 5.12, 0]; r.starS = .40; r.roost = [r.g, 0, 4.85, -.1, 1.1]; r.hit = [[0, 1.4, 0, 2.3], [0, 3.6, 0, 1.4]];
   r.update = function (dt) { this.ph += dt * .62 * this.spd * this.dir; w.rotation.y = this.ph; hs.forEach((h, i) => { h.position.y = .10 + (.15 + .15 * Math.sin(this.ph * 3.2 + i * 2.1)) * Math.min(1, this.run * 1.4); }); };
 }
 
@@ -5158,7 +5158,7 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
   P.push(tube([[.62, .62, 0], [.98, .74, 0], [1.10, 1.08, 0], [1.30, 1.20, 0]], .15, B, .5, 14, 9, .085), tube([[-.60, 1.05, 0], [-1.02, 1.08, 0], [-1.06, .62, 0], [-.68, .42, 0]], .07, B, .5, 14, 8));
   for (const s of [-1, 1]) P.push(put(ball(.055, INK, 1, 1, 1.3, .6, 10), s * .20, .86, .71), put(ball(.07, ok(.80, .115, 20), .2, 1.2, .8, .4, 10), s * .37, .73, .66)); P.push(put(tint(new THREE.TorusGeometry(.07, .016, 6, 12, Math.PI), INK, .5), 0, .79, .745, 0, 0, Math.PI));
   r.mesh(P, w);
-  const cs = r.cs = []; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4, o = node(w, Math.sin(a) * 1.58, .06, Math.cos(a) * 1.58); cs.push(o); r.seat(o, 0, .16, 0, {}); }
+  const cs = r.cs = []; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4, o = node(w, Math.sin(a) * 1.58, .06, Math.cos(a) * 1.58); cs.push(o); r.seat(o, 0, .16, 0, { rim: .70 }); }
   const cup = lathe([[0, .06], [.62, .05], [.74, .11], [.72, .14], [.40, .12], [.42, .20], [.58, .40], [.66, .80], [.70, .84], [.65, .86], [.60, .80], [.52, .42], [0, .20]], 28, (j, u) => j < 4 ? WHT : j === 6 ? (Math.floor(u * 14) % 2 ? I1 : I3) : j > 6 && j < 9 ? WHT : j > 9 ? I3 : I1, .5);
   r.inst(merge([cup, tube([[.60, .70, 0], [.92, .72, 0], [.94, .42, 0], [.56, .34, 0]], .055, WHT, .5, 12, 7)]), cs, [CANDY[7], CANDY[2], CANDY[4], CANDY[3], CANDY[6]]);
   for (let k = 0; k < 5; k++) { for (let i = 0; i < 6; i++) { const a = (k * 6 + i + .5) / 30 * TAU; r.bulb(r.g, Math.sin(a) * 2.50, .24, Math.cos(a) * 2.50, i % 2 ? [1, .84, .50] : [.62, .82, 1], .066); } const a = (k + .5) / 5 * TAU; for (let i = 0; i < 2; i++) r.bulb(w, Math.sin(a + i * .62) * .70, .46 + i * .04, Math.cos(a + i * .62) * .70, [1, .7, .5], .05); r.bulb(w, Math.sin(a) * .47, 1.31, Math.cos(a) * .47, [1, .85, .5], .05); }
@@ -5178,7 +5178,7 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
   // 駅の看板
   T.push(put(cyl(.05, .05, 1.7, CREAM, .3, 8), -2.55, .85, -2.75), put(rbox(.66, .42, .08, .06, ROSE, .25, 2), -2.55, 1.62, -2.72));
   r.mesh(T);
-  const vs = r.vs = []; for (let i = 0; i < 6; i++) { const o = node(r.g); vs.push(o); if (i) r.seat(o, 0, .22, -.04, {}); }
+  const vs = r.vs = []; for (let i = 0; i < 6; i++) { const o = node(r.g); vs.push(o); if (i) r.seat(o, 0, .22, -.04, { rim: .48 }); }
   const red = ok(.66, .18, 22), eng = merge([put(rbox(.74, .20, 1.25, .07, NAVY, .3, 2), 0, .27, 0), put(cyl(.30, .30, .78, red, .5, 20), 0, .60, .22, Math.PI / 2), put(cyl(.32, .32, .10, GOLD, .7, 20), 0, .60, .60, Math.PI / 2), put(ball(.29, ok(.90, .06, 60), .3, 1, 1, .35, 18), 0, .60, .64), rod([0, .86, .38], [0, 1.18, .38], .085, NAVY, .5, 12, .14), put(cyl(.17, .17, .06, GOLD, .7, 14), 0, 1.20, .38), put(ball(.09, GOLD, .7, 1, 1, 1, 10), 0, .92, .06), put(rbox(.72, .62, .50, .07, red, .4, 2), 0, .66, -.36), put(rbox(.84, .09, .64, .04, SUNNY, .4, 2), 0, 1.02, -.36), ...[-1, 1].flatMap(s => [[.34, .17], [-.02, .14], [-.38, .17]].map(([z, q]) => put(cyl(q, q, .08, SUNNY, .5, 14), s * .37, q + .05, z, 0, 0, Math.PI / 2))), ...[-1, 1].map(s => put(ball(.042, INK, 1, 1, 1.3, .6, 8), s * .11, .66, .73)), put(tint(new THREE.TorusGeometry(.065, .015, 6, 10, Math.PI), INK, .5), 0, .57, .74, 0, 0, Math.PI), put(rbox(.62, .12, .16, .05, GOLD, .5, 2), 0, .20, .70)]);
   r.eng = addM(eng, r.mat, { to: vs[0] }); r.eng.userData.ride = r; r.picks.push(r.eng);
   const w = [-1, 1].flatMap(s => [-.24, .24].map(z => put(cyl(.13, .13, .07, SUNNY, .5, 12), s * .36, .17, z, 0, 0, Math.PI / 2)));
@@ -5197,14 +5197,14 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
 
 // ── 5. くうちゅうブランコ ──
 {
-  const r = new Ride('swing', -8.95, -2.6, { cap: 6, need: 3, entry: [-6.4, -1.75], light: [.4, 2.6, 1.2], lc: [.98, .60, .72] });
-  const H = 4.35; r.mesh([lathe([[1.55, 0], [1.55, .16], [1.45, .22], [0, .22]], 36, (j, u) => j ? CREAM : Math.floor(u * 18) % 2 ? LILAC : CREAM, .15), lathe([[.46, .2], [.34, .6], [.24, 1.0], [.22, 3.4], [.34, 3.9], [.42, H - .3]], 16, (j, u) => (Math.floor(u * 8 + j) % 2 ? LILAC : CREAM), .3)]);
+  const r = new Ride('swing', -9.25, -3.1, { cap: 6, need: 3, entry: [-6.4, -1.75], light: [.4, 2.6, 1.2], lc: [.98, .60, .72] });
+  const H = 4.35, UPH = 1.45; r.mesh([lathe([[1.55, 0], [1.55, .16], [1.45, .22], [0, .22]], 36, (j, u) => j ? CREAM : Math.floor(u * 18) % 2 ? LILAC : CREAM, .15), lathe([[.46, .2], [.34, .6], [.24, 1.0], [.22, 3.4], [.20, 4.6], [.20, H + UPH - .3]], 16, (j, u) => (Math.floor(u * 8 + j) % 2 ? LILAC : CREAM), .3)]);
   const w = r.rot = node(r.g, 0, H, 0), P = [lathe([[.42, -.34], [1.34, -.10], [1.52, .06], [1.52, .26], [1.40, .34], [.60, .74], [.20, 1.02], [0, 1.08]], 32, (j, u) => { const s = Math.floor(u * 16) % 2; return j === 2 ? (s ? GOLD : ok(.68, .13, 305)) : j < 2 ? (s ? ok(.93, .05, 80) : ok(.83, .08, 320)) : j === 3 ? GOLD : s ? CREAM : ok(.70, .13, 305); }, .25), put(ball(.12, GOLD, .7, 1, 1, 1, 10), 0, 1.12, 0)];
-  r.mesh(P, w); const cs = []; r.out = .02; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, p = node(w, Math.sin(a) * 1.36, -.05, Math.cos(a) * 1.36); p.rotation.order = 'YXZ'; p.rotation.y = a; const o = node(p); cs.push(o); r.seat(o, 0, -3.13, 0, { yaw: Math.PI / 2, sit: 1 }); }
+  r.mesh(P, w); const cs = []; r.out = .02; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, p = node(w, Math.sin(a) * 1.36, -.05, Math.cos(a) * 1.36); p.rotation.order = 'YXZ'; p.rotation.y = a; const o = node(p); cs.push(o); r.seat(o, 0, -3.13, 0, { yaw: Math.PI / 2, sit: 1, big: 1.06 }); }
   const L = 3.02; r.inst(merge([rod([-.05, 0, -.30], [-.05, -L + .02, -.30], .016, GOLD, .6, 5), rod([-.05, 0, .30], [-.05, -L + .02, .30], .016, GOLD, .6, 5), put(rbox(.44, .08, .66, .035, I1, .4, 2), .03, -L, 0), put(rbox(.07, .42, .66, .03, I2, .4, 2), -.21, -L + .20, 0), rod([.24, -L + .22, -.30], [.24, -L + .22, .30], .026, GOLD, .6, 6)]), cs, CANDY);
   for (let k = 0; k < 6; k++) { for (let i = 0; i < 4; i++) { const a = (k * 4 + i + .5) / 24 * TAU; r.bulb(w, Math.sin(a) * 1.55, .16, Math.cos(a) * 1.55, i % 2 ? [1, .66, .86] : [1, .82, .5], .07); } { const a = (k + .5) / 6 * TAU; r.bulb(w, Math.sin(a) * .86, .62, Math.cos(a) * .86, [1, .8, .55], .055); } r.bulb(r.g, k % 2 ? .27 : -.27, 1.15 + k * .42, .10, [1, .75, .6], .055); { const a = (k + .5) / 6 * TAU; r.bulb(r.g, Math.sin(a) * 1.55, .20, Math.cos(a) * 1.55, [1, .75, .5], .055); } }
-  r.starTo = r.g; r.starAt = [0, H + 1.50, 0]; r.starS = .40; r.roost = [r.g, 0, H + 1.1, -.1, 1.2]; r.hit = [[0, 4.6, 0, 1.6], [0, 1.4, 0, 2.3], [0, 3, 0, 1.4]];
-  r.update = function (dt) { this.ph += dt * 1.05 * this.spd * this.dir; w.rotation.y = this.ph; w.rotation.z = Math.sin(this.ph * .5) * .05 * this.run; this.out = damp(this.out, clamp(this.spd * .40, 0, .50) * (this.wait > 0 ? .55 : 1), 1.4, dt); cs.forEach((o, i) => { o.rotation.z = this.out + Math.sin(this.ph * 2 + i) * .04 * this.run; o.rotation.x = 0; o.parent.rotation.y = i / 6 * TAU - Math.PI / 2; }); };
+  r.starTo = r.top = node(r.g, 0, H, 0); r.starAt = [0, 1.50, 0]; r.starS = .40; r.roost = [r.top, 0, 1.1, -.1, 1.2]; r.lift = 0; r.hit = [[0, 5.2, 0, 1.6], [0, 2.4, 0, 2.3], [0, 3.8, 0, 1.6]];
+  r.update = function (dt) { this.ph += dt * 1.05 * this.spd * this.dir; w.rotation.y = this.ph; w.rotation.z = Math.sin(this.ph * .5) * .05 * this.run; this.lift = damp(this.lift, this.wait > 0 && this.free ? .05 : clamp(this.run * 1.3), 1.5, dt); w.position.y = this.top.position.y = H + UPH * this.lift; this.out = damp(this.out, clamp(this.spd * .40, 0, .50) * (this.wait > 0 ? .55 : 1), 1.4, dt); cs.forEach((o, i) => { o.rotation.z = this.out + Math.sin(this.ph * 2 + i) * .04 * this.run; o.rotation.x = 0; o.parent.rotation.y = i / 6 * TAU - Math.PI / 2; }); };
 }
 
 // ── 6. くじらの ふね ──
@@ -5223,7 +5223,7 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
   const arms = [1, -1].flatMap(s => [rod([0, 0, s * .96], [-1.62, -2.72, s * .80], .055, GOLD, .6, 7), rod([0, 0, s * .96], [1.62, -2.76, s * .72], .055, GOLD, .6, 7)]), fin = [1, -1].map(s => clay([E(-.75, -3.45, s * .92, .34, .10, .20, bl2, .05, [s * .7, 0, .35])], .04));
   const smile = [1, -1].map(s => put(tint(new THREE.TorusGeometry(.13, .022, 6, 12, Math.PI), INK, .5), -1.98, -3.10, s * .655, 0, s > 0 ? -.55 : Math.PI + .55, Math.PI));
   r.mesh([hull, ...dk, clay(HD, .05), ...eye, tail, ...arms, ...fin, ...smile, put(cyl(.20, .20, .24, GOLD, .6, 14), 0, 0, .98, Math.PI / 2), put(cyl(.20, .20, .24, GOLD, .6, 14), 0, 0, -.98, Math.PI / 2)], w);
-  for (let i = 0; i < 5; i++) r.seat(w, -1.02 + i * .66, -3.20, i % 2 ? -.16 : .18, { face: 0 });
+  for (let i = 0; i < 5; i++) r.seat(w, -1.24 + i * .80, -3.22, i % 2 ? -.10 : .12, { rim: .40 });
   for (let k = 0; k < 5; k++) { for (let i = 0; i < 4; i++) { const t = lerp(-.78, .84, (k * 4 + i) / 19); r.bulb(w, t * 2.15, top(t) - .02, hw(t) + .04, i % 2 ? [.62, .86, 1] : [1, .88, .55], .066); } for (let i = 0; i < 4; i++) { const u = (k * 2 + (i >> 1) + .5) / 10, s = i % 2 ? 1 : -1; r.bulb(r.g, s * 1.75 * (1 - u), H * u, D + .35 * (1 - u) + .12, [.75, .9, 1], .056); } }
   r.starTo = r.g; r.starAt = [0, H + .66, .2]; r.starS = .42; r.roost = [r.g, 0, H + .2, -.3, 1.2]; r.hit = [[0, 1.5, 0, 2.1], [0, 3.6, 0, 1.2], [-1.6, 1.8, 0, 1], [1.6, 1.8, 0, 1]]; r.amp = 0;
   r.update = function (dt) { this.ph += dt * 1.55 * Math.min(1, this.run * 1.6); this.amp = damp(this.amp, clamp(this.spd * .50, 0, .66) * (this.wait > 0 ? .55 : 1), .9, dt); w.rotation.z = Math.sin(this.ph) * this.amp; };
@@ -5235,10 +5235,10 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
   const H = 8.3, L = []; for (const [x, z] of [[-.34, -.34], [.34, -.34], [-.34, .34], [.34, .34]]) L.push(rod([x, 0, z], [x, H, z], .06, CREAM, .3, 6)); for (let i = 0; i < 9; i++) { const y = .3 + i * .92, s = i % 2 ? 1 : -1; L.push(rod([-.34 * s, y, .34], [.34 * s, y + .92, .34], .035, LEAF, .3, 5), rod([.34, y, -.34 * s], [.34, y + .92, .34 * s], .035, LEAF, .3, 5), rod([-.34, y, -.34 * s], [-.34, y + .92, .34 * s], .035, LEAF, .3, 5)); }
   L.push(lathe([[1.75, 0], [1.75, .20], [1.62, .28], [0, .28]], 32, (j, u) => j ? ok(.90, .07, 150) : Math.floor(u * 16) % 2 ? LEAF : CREAM, .15), put(lathe([[.75, 0], [.82, .14], [.62, .30], [.24, .62], [0, .70]], 20, (j, u) => Math.floor(u * 10) % 2 ? SUNNY : LEAF, .3), 0, H, 0)); r.mesh(L);
   const w = r.rot = node(r.g, 0, .55, 0), fg = ok(.78, .165, 140), fd = ok(.90, .09, 125); // かえるの顔の いす
-  const BK = clay([E(0, 1.35, .42, 1.46, .62, .20, fg, .1), E(-.80, 1.95, .42, .32, .32, .22, fg, .12), E(.80, 1.95, .42, .32, .32, .22, fg, .12), E(0, .75, .44, 1.62, .42, .16, fg, .1)], .055), ey = [-1, 1].flatMap(s => [put(ball(.20, WHT, .8, 1, 1, .5, 14), s * .80, 1.98, .60), put(ball(.115, INK, 1, 1, 1.1, .5, 12), s * .78, 1.97, .69), put(ball(.036, GLINT, 1, 1, 1, .5, 8), s * .78 - .04, 2.03, .745)]);
-  r.mesh([BK, ...ey, put(rbox(3.3, .13, .62, .06, SUNNY, .35, 2), 0, .10, .86), put(rbox(3.3, .30, .12, .05, fd, .3, 2), 0, -.02, 1.12), ...[-1.3, -.44, .44, 1.3].map((x, i) => put(rbox(.74, .60, .10, .05, CANDY[(i * 3 + 1) % 8], .3, 2), x, .46, .62)), rod([-1.62, .62, 1.10], [1.62, .62, 1.10], .035, GOLD, .7, 6), rod([-1.62, .12, 1.0], [-1.62, .62, 1.10], .035, GOLD, .7, 6), rod([1.62, .12, 1.0], [1.62, .62, 1.10], .035, GOLD, .7, 6), put(rbox(.9, .5, .9, .1, ok(.70, .15, 142), .2, 2), 0, .8, .05)], w);
-  for (let i = 0; i < 4; i++) r.seat(w, -1.22 + i * .815, .08, .84, { face: 0, sit: 1 });
-  for (let k = 0; k < 4; k++) { for (let i = 0; i < 6; i++) { const u = (k * 6 + i + .5) / 24, s = i % 2 ? 1 : -1; r.bulb(r.g, s * .44, .5 + u * (H - .6), .40, i % 3 ? [.80, 1, .55] : [1, .85, .5], .064); } for (let i = 0; i < 5; i++) { const a = (k * 5 + i + .5) / 20 * TAU; r.bulb(r.g, Math.sin(a) * 1.76, .24, Math.cos(a) * 1.76, i % 2 ? [.8, 1, .6] : [1, .82, .5], .062); } for (let i = 0; i < 3; i++) r.bulb(w, -1.6 + (k * 3 + i) * 3.2 / 11, -.02, 1.20, [1, .85, .5], .052); }
+  const BK = clay([E(0, 1.50, .42, 1.66, .70, .20, fg, .1), E(-.90, 2.20, .42, .36, .36, .24, fg, .12), E(.90, 2.20, .42, .36, .36, .24, fg, .12), E(0, .80, .44, 1.82, .46, .16, fg, .1)], .055), ey = [-1, 1].flatMap(s => [put(ball(.23, WHT, .8, 1, 1, .5, 14), s * .90, 2.23, .62), put(ball(.13, INK, 1, 1, 1.1, .5, 12), s * .88, 2.22, .72), put(ball(.04, GLINT, 1, 1, 1, .5, 8), s * .88 - .04, 2.29, .785)]);
+  r.mesh([BK, ...ey, put(rbox(3.9, .13, .70, .06, SUNNY, .35, 2), 0, .10, .86), put(rbox(3.9, .30, .12, .05, fd, .3, 2), 0, -.02, 1.18), ...[-1.42, -.475, .475, 1.42].map((x, i) => put(rbox(.74, .60, .10, .05, CANDY[(i * 3 + 1) % 8], .3, 2), x, .46, .62)), rod([-1.90, .52, 1.20], [1.90, .52, 1.20], .035, GOLD, .7, 6), rod([-1.90, .12, 1.1], [-1.90, .52, 1.20], .035, GOLD, .7, 6), rod([1.90, .12, 1.1], [1.90, .52, 1.20], .035, GOLD, .7, 6), put(rbox(.9, .5, .9, .1, ok(.70, .15, 142), .2, 2), 0, .8, .05)], w);
+  for (let i = 0; i < 4; i++) r.seat(w, -1.42 + i * .947, .12, .88, { sit: 1, big: 1.14 });
+  for (let k = 0; k < 4; k++) { for (let i = 0; i < 6; i++) { const u = (k * 6 + i + .5) / 24, s = i % 2 ? 1 : -1; r.bulb(r.g, s * .44, .5 + u * (H - .6), .40, i % 3 ? [.80, 1, .55] : [1, .85, .5], .064); } for (let i = 0; i < 5; i++) { const a = (k * 5 + i + .5) / 20 * TAU; r.bulb(r.g, Math.sin(a) * 1.76, .24, Math.cos(a) * 1.76, i % 2 ? [.8, 1, .6] : [1, .82, .5], .062); } for (let i = 0; i < 3; i++) r.bulb(w, -1.85 + (k * 3 + i) * 3.7 / 11, -.02, 1.26, [1, .85, .5], .052); }
   r.starTo = r.g; r.starAt = [0, H + 1.12, .1]; r.starS = .44; r.roost = [r.g, 0, H + .6, -.3, 1.1]; r.hit = [[0, 1.5, .4, 1.7], [0, 4, 0, 1.1], [0, 6.2, 0, 1.1], [0, 8.2, 0, 1.1]]; r.h = 0; r.hv = 0;
   r.update = function (dt) { this.ph += dt * Math.min(1.5, this.spd) * (this.wait > 0 && this.free && this.h < .3 ? .25 : 1); const c = this.ph % 6.4; // のぼる → とまる → ぴょん、ぴょん、とおりる
     let t; if (c < 2.6) t = smooth(0, 1, c / 2.6); else if (c < 3.0) t = 1; else { const u = (c - 3.0) / 3.0, k = Math.min(2, Math.floor(u * 3)), f = u * 3 - k, hi = [1, .68, .36][k], lo = [.50, .20, 0][k]; t = u >= 1 ? 0 : f < .55 ? lerp(hi, lo, smooth(0, 1, f / .55)) : lerp(lo, [.68, .36, 0][k], Math.sin((f - .55) / .45 * Math.PI / 2)); }
@@ -5249,7 +5249,7 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
 // ── 8. いもむしコースター ──
 {
   const r = new Ride('coaster', 0, 0, { cap: 5, need: 3, entry: [-4.55, -3.85], light: [-6.4, 2.4, -5.0], lc: [1, .80, .40] });
-  const CP = [[-3.6, .95, -5.7], [-5.6, .95, -5.6], [-7.8, 1.0, -6.3], [-10.4, 1.7, -7.4], [-12.9, 3.0, -8.9], [-13.6, 4.3, -11.0], [-11.6, 5.6, -12.4], [-8.8, 4.0, -12.4], [-6.2, 2.5, -12.4], [-3.0, 4.6, -12.6], [0, 5.4, -12.7], [3.2, 3.6, -12.6], [6.0, 2.5, -12.5], [9.0, 4.8, -12.5], [11.8, 5.5, -12.0], [14.0, 4.0, -10.4], [13.0, 2.6, -8.9], [10.2, 1.8, -9.0], [6.4, 1.25, -9.7], [2.2, 1.05, -9.9], [-1.0, .95, -9.2], [-1.9, .95, -7.4], [-2.5, .95, -6.1]].map(p => new THREE.Vector3(...p));
+  const CP = [[-3.6, .95, -5.7], [-5.6, .95, -5.6], [-7.8, 1.0, -6.3], [-10.4, 1.7, -7.4], [-12.9, 3.0, -8.9], [-13.4, 4.3, -10.2], [-11.6, 5.7, -11.3], [-8.8, 4.0, -11.4], [-6.2, 2.5, -11.4], [-3.0, 4.6, -11.5], [0, 5.4, -11.5], [3.2, 3.6, -11.5], [6.0, 2.5, -11.4], [9.0, 4.8, -11.4], [11.6, 5.6, -11.0], [13.4, 4.0, -9.9], [12.6, 2.6, -8.6], [10.2, 1.8, -9.0], [6.4, 1.25, -9.7], [2.2, 1.05, -9.9], [-1.0, .95, -9.2], [-1.9, .95, -7.4], [-2.5, .95, -6.1]].map(p => new THREE.Vector3(...p));
   const cv = new THREE.CatmullRomCurve3(CP, true, 'centripetal'); cv.arcLengthDivisions = 600; const LEN = r.len = cv.getLength(), T = [], c1 = ok(.80, .15, 55), c2 = ok(.90, .06, 85); r.cv = cv;
   const _t = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), fr = u => { u = ((u % 1) + 1) % 1; cv.getPointAt(u, _p); cv.getTangentAt(u, _t); _b.crossVectors(UP, _t).normalize(); return _p; };
   const N = 150; for (const s of [-.27, .27]) { const c = []; for (let i = 0; i < N; i++) { fr(i / N); c.push(new THREE.Vector3().copy(_p).addScaledVector(_b, s)); } T.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, true), 260, .058, 5, true), c1, .4)); }
@@ -5257,16 +5257,16 @@ const FW = { x: 0, z: -7.4, y: 6.75, R: 4.4 };
   const nt = Math.round(LEN / .62); for (let i = 0; i < nt; i++) { fr(i / nt); T.push(rod([_p.x - _b.x * .30, _p.y - .02, _p.z - _b.z * .30], [_p.x + _b.x * .30, _p.y - .02, _p.z + _b.z * .30], .035, c2, .2, 5)); }
   const np = Math.round(LEN / 2.3); for (let i = 0; i < np; i++) { fr((i + .5) / np); if (_p.y > .7) T.push(rod([_p.x, 0, _p.z], [_p.x, _p.y - .25, _p.z], .085, c2, .2, 7, .065)); }
   T.push(put(rbox(3.2, .5, 1.0, .1, ok(.84, .09, 70), .1, 2), -5.1, .25, -4.75, 0, .04), put(rbox(3.2, .07, 1.04, .03, CREAM, .2, 1), -5.1, .52, -4.75, 0, .04), put(cyl(.06, .06, 2.5, CREAM, .3, 8), -7.0, 1.25, -4.9)); r.mesh(T);
-  const vs = r.vs = []; for (let i = 0; i < 6; i++) { const o = node(r.g); vs.push(o); if (i) r.seat(o, 0, .06, 0, {}); }
+  const vs = r.vs = []; for (let i = 0; i < 6; i++) { const o = node(r.g); vs.push(o); if (i) r.seat(o, 0, .06, 0, { rim: .82, big: 1.45 }); }
   const gr = ok(.82, .17, 128), HD = [E(0, .44, .05, .50, .47, .44, gr)], hs = { ex: .19, ey: .50, my: .34, mw: .075, md: .04, flat: 1, es: 1.25 };
-  const hd = merge([clay(HD, .045, [blush(.32, .36, .34, .085)]), put(eyeGeo(HD, hs), 0, hs.ey, 0), smileGeo(HD, hs), put(ball(.075, ORNG, .6, 1, .85, .7, 10), 0, .42, .49), ...[-1, 1].flatMap(s => [tube([[s * .16, .86, .02], [s * .22, 1.05, .04], [s * .32, 1.16, .08]], .026, ok(.55, .11, 140), .3, 8, 6), put(ball(.075, SUNNY, .7, 1, 1, 1, 10), s * .33, 1.18, .09)])]); r.head = addM(hd, r.mat, { to: vs[0] }); r.head.userData.ride = r; r.picks.push(r.head);
-  r.inst(merge([lathe([[0, 0], [.34, .02], [.50, .16], [.55, .40], [.52, .56], [.55, .60], [.50, .63], [.44, .56], [.40, .2], [0, .10]], 24, j => j < 3 ? I1 : j < 6 ? WHT : I2, .3), ...[-1, 1].map(s => put(ball(.13, ORNG, .3, .8, 1, 1.2, 9), s * .42, .02, .10))]), vs.slice(1), [ok(.86, .15, 118), ok(.80, .16, 138), ok(.86, .15, 118), ok(.80, .16, 138), ok(.86, .15, 118)]);
+  const hd = merge([clay(HD, .045, [blush(.32, .36, .34, .085)]), put(eyeGeo(HD, hs), 0, hs.ey, 0), smileGeo(HD, hs), put(ball(.075, ORNG, .6, 1, .85, .7, 10), 0, .42, .49), ...[-1, 1].flatMap(s => [tube([[s * .16, .86, .02], [s * .22, 1.05, .04], [s * .32, 1.16, .08]], .026, ok(.55, .11, 140), .3, 8, 6), put(ball(.075, SUNNY, .7, 1, 1, 1, 10), s * .33, 1.18, .09)])]); hd.scale(1.42, 1.42, 1.42); r.head = addM(hd, r.mat, { to: vs[0] }); r.head.userData.ride = r; r.picks.push(r.head);
+  r.inst(merge([lathe([[0, 0], [.34, .02], [.50, .16], [.55, .40], [.52, .56], [.55, .60], [.50, .63], [.44, .56], [.40, .2], [0, .10]], 24, j => j < 3 ? I1 : j < 6 ? WHT : I2, .3), ...[-1, 1].map(s => put(ball(.13, ORNG, .3, .8, 1, 1.2, 9), s * .42, .02, .10))]).scale(1.42, 1.42, 1.42), vs.slice(1), [ok(.86, .15, 118), ok(.80, .16, 138), ok(.86, .15, 118), ok(.80, .16, 138), ok(.86, .15, 118)]);
   for (let i = 0; i < 45; i++) { const k = (i * 2) % 45; fr((k + .5) / 45); r.bulb(r.g, _p.x + _b.x * .40 * (_b.z > 0 ? 1 : -1), _p.y + .06, _p.z + Math.abs(_b.z) * .40, i % 3 === 0 ? [1, .66, .4] : i % 3 === 1 ? [1, .86, .45] : [.8, 1, .55], .078, { ord: Math.floor(i / 9) }); }
   for (let i = 0; i < 10; i++) r.bulb(r.g, -6.55 + i * .32, .57, -4.22, [1, .8, .5], .055, { ord: i >> 1 });
   r.starTo = r.g; r.starAt = [-7.0, 2.86, -4.85]; r.starS = .40; r.roost = [r.g, -7.0, 2.45, -4.95, 1.2]; r.hit = [[-5.2, 1, -5.4, 1.5], [-7.4, 1.2, -6.2, 1.3], [-10, 1.8, -7.4, 1.2], [-12.8, 3.4, -9.6, 1.4], [-10.5, 4.8, -12.4, 1.3], [-6.2, 2.7, -12.4, 1.2], [12.4, 4.6, -12, 1.5], [9.6, 4.8, -12.4, 1.2]]; r.s = LEN * .13; r.v = 0;
-  r.update = function (dt) { const u = (this.s / LEN) % 1; cv.getPointAt(((this.s - 2.4) / LEN % 1 + 1) % 1, _p); let v = this.spd * (2.6 + 1.9 * Math.sqrt(Math.max(0, 6.0 - _p.y))); if (_p.y > 1.4 && _p.x < 0 && _p.z > -11.8) v = this.spd * 3.4;
+  r.update = function (dt) { const u = (this.s / LEN) % 1; cv.getPointAt(((this.s - 3.6) / LEN % 1 + 1) % 1, _p); let v = this.spd * (2.6 + 1.9 * Math.sqrt(Math.max(0, 6.0 - _p.y))); if (_p.y > 1.4 && _p.x < 0 && _p.z > -11.8) v = this.spd * 3.4;
     if (this.wait > 0 && this.free) { const k = this.seats.find(s => !s.occ), e = k.n.matrixWorld.elements, d = Math.hypot(e[12] + 4.9, e[14] + 5.65); if (d < 4.5 && _p.y < 1.5) v *= clamp((d - .8) / 3.2, .06, 1); }
-    this.v = damp(this.v, v, 4, dt); this.s = (this.s + this.v * dt) % LEN; vs.forEach((o, i) => { const q = (this.s - i * 1.06 - (i ? .04 : 0)) / LEN; fr(q); o.position.copy(_p); o.position.y += .06; o.lookAt(_v.copy(_p).add(_t).setY(_p.y + .06 + _t.y)); o.position.y += Math.max(0, Math.sin(this.s * 2.6 - i * 1.1)) * .05; }); };
+    this.v = damp(this.v, v, 4, dt); this.s = (this.s + this.v * dt) % LEN; vs.forEach((o, i) => { const q = (this.s - i * 1.46 - (i ? .04 : 0)) / LEN; fr(q); o.position.copy(_p); o.position.y += .06; o.lookAt(_v.copy(_p).add(_t).setY(_p.y + .06 + _t.y)); o.position.y += Math.max(0, Math.sin(this.s * 2.6 - i * 1.1)) * .05; }); };
   r.ready = s => { const e = s.n.matrixWorld.elements; return e[13] < 1.7 && Math.hypot(e[12] + 4.9, e[14] + 5.65) < 2.0; };
 }
 for (const r of RIDES) { r.wait = 0; r.ready = r.ready || (() => true); }
@@ -5335,7 +5335,7 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 120).rotateX(-Math.PI
 {
   const H = []; const hill = (x, z, rx, ry, c) => H.push(put(tint(new THREE.SphereGeometry(1, 40, 14, 0, TAU, 0, Math.PI / 2), c), x, -.1, z, 0, 0, 0, rx, ry, rx * .55));
   const a = ok(.70, .11, 145), b = ok(.68, .085, 185), d = ok(.66, .075, 265); hill(-24, -34, 20, 6.2, a); hill(20, -36, 23, 6.8, mixc(a, b, .4)); hill(-2, -40, 22, 4.6, b); hill(-48, -52, 34, 12, d); hill(44, -56, 38, 13.5, mixc(d, b, .3)); hill(4, -70, 40, 9.5, d); addM(merge(H), clayMat({ rough: .95 }), { cast: false, recv: false });
-  const T = [], wn = W.town = []; for (let i = 0; i < 16; i++) { const s = i < 8 ? -1 : 1, x = s * (10 + (i % 8) * 2.6 + hash(i) * 1.2), z = -27 - hash(i * 5) * 3, y = 6.2 * Math.sqrt(Math.max(0, 1 - ((x - (s < 0 ? -24 : 20)) / (s < 0 ? 20 : 23)) ** 2 - ((z + 35) / 11.6) ** 2)); const c = CANDY[i % 8], h = 1.0 + hash(i * 7) * .5; T.push(put(rbox(1.0, h, .9, .06, mixc(c, WHT, .72), 0, 1), x, y + h / 2 - .3, z), put(tint(new THREE.ConeGeometry(.86, .8, 4), mixc(c, ok(.6, .1, 30), .3)), x, y + h + .05, z, 0, Math.PI / 4)); wn.push([x - .2, y + h * .42, z + .5], [x + .24, y + h * .42, z + .5]); } addM(merge(T), MAT, { cast: false, recv: false });
+  const T = [], wn = W.town = []; for (let i = 0; i < 16; i++) { const s = i < 8 ? -1 : 1, x = s * (10 + (i % 8) * 2.6 + hash(i) * 1.2), z = -27 - hash(i * 5) * 3, y = 6.2 * Math.sqrt(Math.max(0, 1 - ((x - (s < 0 ? -24 : 20)) / (s < 0 ? 20 : 23)) ** 2 - ((z + 35) / 11.6) ** 2)); const c = CANDY[i % 8], h = 1.0 + hash(i * 7) * .5; T.push(put(rbox(1.0, h, .9, .06, mixc(c, WHT, .72), 0, 1), x, y + h / 2 - .55, z), put(tint(new THREE.ConeGeometry(.86, .8, 4), mixc(c, ok(.6, .1, 30), .3)), x, y + h - .20, z, 0, Math.PI / 4)); wn.push([x - .2, y + h * .42 - .25, z + .5], [x + .24, y + h * .42 - .25, z + .5]); } addM(merge(T), MAT, { cast: false, recv: false });
 }
 // 広場をかこむ 街灯と、電球のひも（星が1つともるたびに ともる）
 W.park = { key: 'park', bulbs: [], lit: 0 };
@@ -5348,7 +5348,7 @@ W.park = { key: 'park', bulbs: [], lit: 0 };
 function BULBC(i) { return [[1, .55, .50], [1, .80, .42], [.62, 1, .60], [.60, .80, 1], [.92, .66, 1]][i % 5]; }
 // ───────────────────────── 動物のからだと動き ─────────────────────────
 // 1匹を1つのメッシュにまとめ、部品番号（pid）ごとの行列で動かす
-const FS = .93, PID = { body: 0, head: 1, eyes: 2, heyes: 3, smile: 4, laugh: 5, earR: 6, earL: 7, trunk: 8, armR: 9, armL: 10, legR: 11, legL: 12, tail: 13 };
+const FS = 1.15, PID = { body: 0, head: 1, eyes: 2, heyes: 3, smile: 4, laugh: 5, earR: 6, earL: 7, trunk: 8, armR: 9, armL: 10, legR: 11, legL: 12, tail: 13 };
 const rigCache = {};
 function rigGeo(key) {
   if (rigCache[key]) return rigCache[key]; const g = buildSpecies(key), L = [[g.body, 0], [g.head, 1], [g.eyes, 2], [g.heyes, 3], [g.smile, 4], [g.laugh, 5]];
@@ -5364,24 +5364,24 @@ const _Q1 = new THREE.Quaternion(), _Q2 = new THREE.Quaternion(), _V1 = new THRE
 
 class Animal {
   constructor(key, small) {
-    const R = rigGeo(key), s = R.s; this.key = key; this.small = small; this.s = s; this.sc = s.sc * FS * (small ? .70 : 1); this.h = 1.41 * this.sc;
+    const R = rigGeo(key), s = R.s; this.key = key; this.small = small; this.s = s; this.sc = s.sc * FS * (small ? .80 : 1); this.h = 1.41 * this.sc;
     this.B = Array.from({ length: NPART }, () => new THREE.Matrix4()); this.mat = clayMat({ rig: this.B }); const m = this.g = new THREE.Mesh(R.geo, this.mat); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthRig(this.B); m.frustumCulled = false; scene.add(m); m.visible = false;
     const N = (to, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); to.add(o); return o; }; // 骨組み
     this.rig = new THREE.Object3D(); this.b = N(this.rig); this.hd = N(this.b, 0, .72); this.eyes = N(this.hd, 0, s.ey); this.heyes = N(this.hd, 0, s.ey); this.smile = N(this.hd); this.laugh = N(this.hd);
     this.ears = s.ear ? [1, -1].map(x => N(this.hd, s.ep[0] * x, s.ep[1], s.ep[2])) : []; this.trunk = s.trunk ? N(this.hd, ...s.trunk.at) : null; this.arms = [1, -1].map(x => N(this.b, .245 * x, .60, .02)); this.legs = [1, -1].map(x => N(this.b, .145 * x, .31, 0)); this.tail = s.tail ? N(this.b, 0, .30, -.27) : null;
     this.map = [[this.b, 0], [this.hd, 1], [this.eyes, 2], [this.heyes, 3], [this.smile, 4], [this.laugh, 5], [this.ears[0], 6], [this.ears[1], 7], [this.trunk, 8], [this.arms[0], 9], [this.arms[1], 10], [this.legs[0], 11], [this.legs[1], 12], [this.tail, 13]].filter(q => q[0]);
-    this.P = { lean: 0, hx: 0, hy: 0, hz: 0, aR: 0, aL: 0, aRf: 0, aLf: 0, ear: 0, sq: 0, sit: 0, strad: 0, trunk: 0 }; this.T = { ...this.P }; this.V = { sq: 0, ear: 0 };
+    this.P = { lean: 0, tw: 0, hx: 0, hy: 0, hz: 0, aR: 0, aL: 0, aRf: 0, aLf: 0, ear: 0, sq: 0, sit: 0, strad: 0, trunk: 0 }; this.T = { ...this.P }; this.V = { sq: 0, ear: 0 };
     this.x = this.y = this.z = this.yaw = this.tyaw = this.walk = this.ph = 0; this.blink = rnd(2, 5); this.face('calm'); this.seed = rnd(99); this.happyT = 0; this.state = 'off'; this.q = new THREE.Quaternion(); this.useQ = false; this.t = 0; this.cd = 0; this.joy = 0; this.rideT = 0;
   }
   face(f) { this.fc = f; const e = f === 'happy' || f === 'soft', l = f === 'happy' || f === 'beam'; this.vis = { heyes: e, eyes: !e, laugh: l, smile: !l }; }
   kick(v = 2.2) { this.V.sq = v; }
   pose(dt) { // 値をなじませて骨組みに入れる
-    const P = this.P, T = this.T, k = 9; for (const n of ['lean', 'hx', 'hy', 'hz', 'sit', 'strad', 'trunk']) P[n] = damp(P[n], T[n], k, dt); for (const n of ['aR', 'aL', 'aRf', 'aLf']) P[n] = damp(P[n], T[n], 13, dt);
+    const P = this.P, T = this.T, k = 9; for (const n of ['lean', 'tw', 'hx', 'hy', 'hz', 'sit', 'strad', 'trunk']) P[n] = damp(P[n], T[n], k, dt); for (const n of ['aR', 'aL', 'aRf', 'aLf']) P[n] = damp(P[n], T[n], 13, dt);
     this.V.sq += (-150 * P.sq - 11 * this.V.sq) * dt; P.sq += this.V.sq * dt; P.sq = clamp(P.sq, -.3, .3); this.V.ear += (90 * (T.ear - P.ear) - 9 * this.V.ear) * dt; P.ear += this.V.ear * dt;
     const t = G.uT.value + this.seed, w = this.walk, sn = Math.sin(this.ph), cs = Math.cos(this.ph), br = Math.sin(t * 2.1) * .012, s = this.s;
     this.yaw += Math.atan2(Math.sin(this.tyaw - this.yaw), Math.cos(this.tyaw - this.yaw)) * (1 - Math.exp(-9 * dt));
     this.g.position.set(this.x, this.y, this.z); this.g.scale.setScalar(this.sc * (this.grow ?? 1)); if (this.useQ) this.g.quaternion.copy(this.q); else this.g.rotation.set(this.tx || 0, this.yaw, this.tz || 0);
-    const st = P.sq + br; this.b.scale.set(1 - st * .55, 1 + st, 1 - st * .55); this.b.position.y = Math.abs(cs) * .055 * w - P.sit * .24; this.b.rotation.set(P.lean + .06 * w, 0, sn * .085 * w + P.hz * .3);
+    const st = P.sq + br; this.b.scale.set(1 - st * .55, 1 + st, 1 - st * .55); this.b.position.y = Math.abs(cs) * .055 * w - P.sit * .24; this.b.rotation.set(P.lean + .06 * w, P.tw, sn * .085 * w + P.hz * .3);
     this.hd.rotation.set(P.hx + Math.sin(t * 1.3) * .02, P.hy, P.hz - sn * .05 * w); const [aR, aL] = this.arms; aR.rotation.set(-P.aRf - sn * .55 * w * (1 - P.aR), 0, P.aR * 2.55); aL.rotation.set(-P.aLf + sn * .55 * w * (1 - P.aL), 0, -P.aL * 2.55);
     const [lR, lL] = this.legs; lR.rotation.set(sn * .62 * w - P.sit * 1.35, 0, P.strad * .62); lL.rotation.set(-sn * .62 * w - P.sit * 1.35, 0, -P.strad * .62); lR.position.y = .31 + Math.max(0, cs) * .05 * w; lL.position.y = .31 + Math.max(0, -cs) * .05 * w; lR.position.z = lL.position.z = P.sit * .12;
     this.ears.forEach((e, i) => { const sx = i ? -1 : 1, fl = Math.sin(t * 1.7 + i) * .025; if (s.flap) e.rotation.set(0, -sx * (.35 - P.ear * .30 + fl * 2 + Math.max(0, -P.ear) * .15), sx * (-.05 + P.ear * .1)); else e.rotation.set(0, 0, sx * (s.er - P.ear * s.droop + fl)); });
@@ -5391,7 +5391,7 @@ class Animal {
     this.rig.updateMatrixWorld(true); for (const [o, i] of this.map) this.B[i].copy(o.matrixWorld); this.mat.userData.u.uGlow.value = damp(this.mat.userData.u.uGlow.value, this.glow || 0, 6, dt);
   }
   lookAt(tx, ty, tz, lim = .95) { // 体の向きに対して顔を向ける（乗り物の上でも）
-    this.g.updateMatrixWorld(); _V1.set(tx, ty, tz); this.g.worldToLocal(_V1); const a = Math.atan2(_V1.x, _V1.z); if (Math.abs(a) > 2.5) { this.T.hy = 0; this.T.hx = 0; return; } this.T.hy = clamp(a, -lim, lim); this.T.hx = clamp(-Math.atan2(_V1.y - .9, Math.hypot(_V1.x, _V1.z)), -.5, .35); }
+    this.g.updateMatrixWorld(); _V1.set(tx, ty, tz); this.g.worldToLocal(_V1); const a = Math.atan2(_V1.x, _V1.z); if (Math.abs(a) > 2.75) { this.T.hy = this.T.tw = 0; this.T.hx = 0; return; } this.T.tw = lim > 1.2 ? clamp(a * .45, -.62, .62) : 0; this.T.hy = clamp(a - this.T.tw, -lim, lim); this.T.hx = clamp(-Math.atan2(_V1.y - .9, Math.hypot(_V1.x, _V1.z)), -.5, .35); }
 }
 
 // ── おてほんの手 ──
@@ -5420,11 +5420,12 @@ function stepLights(dt) {
     if (b.to) _bp.set(b.x, b.y, b.z).applyMatrix4(b.to.matrixWorld); else _bp.set(b.x, b.y, b.z); const s = b.s * (1 + b.fl * .9); bulbI.setMatrixAt(i, _m4.makeScale(s, s, s).setPosition(_bp));
     // にぎやかなほど、流れるようにまたたく（ゆっくり）
     const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); c = mixc(b.c, q, G.bow); }
-    const e = 1.55 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, .42 * u + c[0] * e + .12 * b.a, .40 * u + c[1] * e + .10 * b.a, .44 * u + c[2] * e + .06 * b.a);
+    const e = 1.28 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, .42 * u + c[0] * e + .12 * b.a, .40 * u + c[1] * e + .10 * b.a, .44 * u + c[2] * e + .06 * b.a);
     if (b.a > .02) { const k = (.34 + .42 * night) * tw + b.fl * .6; glow.add(_bp.x, _bp.y, _bp.z, b.s * (4.4 + 1.6 * r.live) * (1 + b.fl * .5), c[0] * k, c[1] * k, c[2] * k); } }
   for (const o of starNodes) o.updateWorldMatrix(true, false); starI.sync();
   RIDES.forEach((r, i) => { r.starA = damp(r.starA, r.star, 5, dt); const a = r.starA, p = 1 + .12 * Math.sin(t * 2.2 + i) * a, o = starNodes[i], e = o.matrixWorld.elements; o.rotation.y = r.star ? Math.sin(t * .9 + i) * .45 + (r.starSpin = (r.starSpin || 0) * Math.exp(-1.5 * dt)) : 0; starI.m.instanceColor.setXYZ(i, lerp(.50, 1.9, a) * p, lerp(.50, 1.16, a) * p, lerp(.60, .24, a) * p); if (a > .02) glow.add(e[12], e[13], e[14] + .2, (r.starS || .4) * 3.6, .85 * a * p, .52 * a * p, .16 * a * p);
     const f = clamp(r.cum / r.cap), L = G.uRL.value[i]; r.lum = damp(r.lum || 0, f * (.40 + .60 * r.live), 2.5, dt); let k = r.lum * lerp(.42, .95, night); L.set(r.x + r.light[0], r.light[1], r.z + r.light[2], k * (r.key === 'kanran' ? 1.35 : 1)); const c = G.uRC.value[i]; c.setRGB(...r.lc); if (r.key === 'kanran' && G.bow > .01) { const q = bowAt((t * .10) % 1, 0, 0); c.lerp(_c.setRGB(q[0] * 1.15, q[1] * 1.15, q[2] * 1.15), G.bow * .7); } });
+  if (night > .15) W.town.forEach((p, i) => { const k = smooth(.15 + (i * .37 % 1) * .4, .35 + (i * .37 % 1) * .4, night) * .62; if (k > .01) glow.add(p[0], p[1], p[2], .34, 1.1 * k, .74 * k, .34 * k); });
   { const L = G.uRL.value[8], a = W.park.bulbs.reduce((s, b) => s + b.a, 0) / W.park.bulbs.length; L.set(0, 3.4, -1.2, a * lerp(.35, .75, night)); G.uRC.value[8].setRGB(1, .80, .58); }
   bulbI.instanceMatrix.needsUpdate = bulbI.instanceColor.needsUpdate = true; starI.m.instanceColor.needsUpdate = true; glow.g.instanceCount = glow.n; glow.P.needsUpdate = glow.C.needsUpdate = true;
 }
@@ -5467,8 +5468,8 @@ const fwM = (() => { for (let i = 0; i < FB * FP; i++) fwC.setW(i, Math.floor(i 
   vertexShader: SS_GLSL + `attribute vec4 ad,ac;uniform vec4 uB[${FB}],uP[${FB}];varying vec2 q;varying vec4 c;
   vec3 at(vec3 D,float t,float g){ t=max(t,0.); return D*(1.-exp(-3.1*t))+vec3(0.,-g*t*t*.5,0.); }
   void main(){ q=position.xy; int i=int(ac.w+.5); vec4 b=uB[i],p=uP[i]; float t=b.w-ad.w*.35; float life=p.x; float gone=step(life,t)+step(t,0.);
-    vec3 a=at(ad.xyz,t,p.y),z=at(ad.xyz,t-.10-.16*p.z,p.y); vec4 A=viewMatrix*vec4(b.xyz+a,1.),Z=viewMatrix*vec4(b.xyz+z,1.); vec2 d=A.xy-Z.xy; float L=length(d); d=L>.001?d/L:vec2(0.,1.); float w=.115*(1.-.45*t/life);
-    vec4 P=mix(Z,A,q.y*.5+.5); P.xy+=d*q.y*w+vec2(-d.y,d.x)*q.x*w; float f=ss(0.,.05,t)*ss(life,life*.45,t); f*=mix(1.,.62+.38*sin(t*9.+float(gl_InstanceID)*2.4),ss(life*.35,life*.7,t)); c=vec4(ac.rgb*f*p.w,.55+.45*ss(.0,.5,t)); gl_Position=gone>.5?vec4(2.,2.,2.,1.):projectionMatrix*P; }`,
+    vec3 a=at(ad.xyz,t,p.y),z=at(ad.xyz,t-.10-p.z*(.20+.34*t),p.y); vec4 A=viewMatrix*vec4(b.xyz+a,1.),Z=viewMatrix*vec4(b.xyz+z,1.); vec2 d=A.xy-Z.xy; float L=length(d); d=L>.001?d/L:vec2(0.,1.); float w=.19*(1.-.45*t/life);
+    vec4 P=mix(Z,A,q.y*.5+.5); P.xy+=d*q.y*w+vec2(d.y,-d.x)*q.x*w; float f=mix(.13,1.,ss(.02,.60,t))*ss(life,life*.45,t); f*=mix(1.,.62+.38*sin(t*9.+float(gl_InstanceID)*2.4),ss(life*.35,life*.7,t)); c=vec4(ac.rgb*f*p.w,.55+.45*ss(.0,.5,t)); gl_Position=gone>.5?vec4(2.,2.,2.,1.):projectionMatrix*P; }`,
   fragmentShader: SS_GLSL + 'varying vec2 q;varying vec4 c;void main(){ float a=exp(-q.x*q.x*3.4)*ss(-1.,.75,q.y)*ss(1.,.72,q.y); float h=exp(-q.x*q.x*14.)*ss(.0,.8,q.y)*ss(1.,.8,q.y); gl_FragColor=vec4(c.rgb*a*1.5+vec3(h)*dot(c.rgb,vec3(.33))*.8,1.);\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; m.renderOrder = -4; scene.add(m); return m; })();
 const FC = [ok(.72, .20, 22), ok(.82, .16, 62), ok(.92, .16, 100), ok(.82, .19, 145), ok(.84, .13, 205), ok(.68, .18, 262), ok(.74, .20, 320)];
@@ -5489,11 +5490,11 @@ let fwN = 0; const rockets = [], fwLog = [];
 const flash = { r: 0, g: 0, b: 0, tr: 0, tg: 0, tb: 0 };
 function boom(x, y, z, R, shape, k = Math.floor(rnd(7)), gain = 1) { const b = fwN = (fwN + 1) % FB, S = SHAPES[shape](k), o = b * FP, tl = rnd(-.12, .12), cs = Math.cos(tl), sn = Math.sin(tl); let r = 0, g = 0, bl = 0;
   for (let i = 0; i < FP; i++) { const p = S[i]; if (!p) { fwD.setXYZW(o + i, 0, 0, 0, 99); continue; } const j = 1 + rnd(-.02, .02); fwD.setXYZW(o + i, (p[0] * cs - p[1] * sn) * R * j, (p[0] * sn + p[1] * cs) * R * j, p[2] * R * j, rnd(.15)); fwC.setXYZ(o + i, p[3][0], p[3][1], p[3][2]); r += p[3][0]; g += p[3][1]; bl += p[3][2]; }
-  fwD.needsUpdate = fwC.needsUpdate = true; fwT[b].set(x, y, z, 0); const will = shape === 'yanagi', flat = !/kiku|botan|dosei|yanagi/.test(shape); fwP[b].set(will ? 3.4 : flat ? 2.9 : 2.5, will ? 1.5 : flat ? .28 : .9, will ? 1.6 : flat ? .1 : .7, 1.25 * gain); const q = .16 * gain * R / 4 / Math.max(r, g, bl); flash.tr += r * q; flash.tg += g * q; flash.tb += bl * q; fwLog.push({ shape, t: G.uT.value, k }); }
+  fwD.needsUpdate = fwC.needsUpdate = true; fwT[b].set(x, y, z, 0); const will = shape === 'yanagi', flat = !/kiku|botan|dosei|yanagi/.test(shape); fwP[b].set(will ? 3.6 : flat ? 3.0 : 2.7, will ? 1.9 : flat ? .30 : 1.1, will ? 1.6 : flat ? .1 : .7, 1.25 * gain); const q = .16 * gain * R / 4 / Math.max(r, g, bl); flash.tr += r * q; flash.tg += g * q; flash.tb += bl * q; fwLog.push({ shape, t: G.uT.value, k }); }
 function rocket(x, y, z, R, shape, k, gain, fast) { rockets.push({ x, y, z, R, shape, k, gain, t: 0, d: fast ? .55 : 1.05, x0: x + rnd(-1.2, 1.2) }); }
 function stepFire(dt) {
   for (const b of fwT) if (b.w < 20) b.w += dt;
-  for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.t += dt; const u = Math.min(1, r.t / r.d), y0 = 2.5, y = lerp(y0, r.y, 1 - (1 - u) * (1 - u)), x = lerp(r.x0, r.x, u); glints.add({ x: x + rnd(-.04, .04), y, z: r.z, vy: -.8, life: .55, s: .30 * (1 - u * .4), c: [1, .82, .5] }); if (u >= 1) { rockets.splice(i, 1); boom(r.x, r.y, r.z, r.R, r.shape, r.k, r.gain); sfx('boom', r.R / 4 * (r.gain || 1), panOf(r.x * .6)); } }
+  for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.t += dt; const u = Math.min(1, r.t / r.d), y0 = 2.5, y = lerp(y0, r.y, 1 - (1 - u) * (1 - u)), x = lerp(r.x0, r.x, u); for (let k = 0; k < 2; k++) glints.add({ x: x + rnd(-.05, .05), y: y - k * .22, z: r.z, vy: -.9, life: .5, s: .55 * (1 - u * .4), c: [1, .80, .46] }); if (u >= 1) { rockets.splice(i, 1); boom(r.x, r.y, r.z, r.R, r.shape, r.k, r.gain); sfx('boom', r.R / 4 * (r.gain || 1), panOf(r.x * .6)); } }
   const D = Math.exp(-1.6 * dt); flash.tr *= D; flash.tg *= D; flash.tb *= D; const M = Math.max(flash.tr, flash.tg, flash.tb, .30) / .30; flash.r = damp(flash.r, flash.tr / M, 5, dt); flash.g = damp(flash.g, flash.tg / M, 5, dt); flash.b = damp(flash.b, flash.tb / M, 5, dt); G.uFlash.value.setRGB(flash.r, flash.g, flash.b);
 }
 // ───────────────────────── 音（すべてその場で合成） ─────────────────────────
@@ -5594,7 +5595,7 @@ function spawn(inside) { const c = game.pool.shift(); if (!c) return null; const
 function newGoal(a) { [a.gx, a.gz] = spot(); a.act = 'walk'; a.v = rnd(1.15, 1.7); a.dur = 9; }
 const LIVE = r => clamp(r.n / r.cap);
 
-function resetPose(a) { const T = a.T; T.lean = T.hx = T.hy = T.hz = T.aR = T.aL = T.aRf = T.aLf = T.sit = T.strad = T.trunk = 0; T.ear = 0; }
+function resetPose(a) { const T = a.T; T.lean = T.tw = T.hx = T.hy = T.hz = T.aR = T.aL = T.aRf = T.aLf = T.sit = T.strad = T.trunk = 0; T.ear = 0; }
 function walkTo(a, x, z, v, dt) { // うごく。ほかの子や乗り物は よける
   let dx = x - a.x, dz = z - a.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
   for (const o of game.act) if (o !== a && o.y < .5 && o.g.visible && o.state !== 'ride') { const ex = a.x - o.x, ez = a.z - o.z, q = Math.hypot(ex, ez), R = .50 * (a.sc + o.sc); if (q < R && q > .001) { const k = (1 - q / R) * 1.5; dx += ex / q * k; dz += ez / q * k; } }
@@ -5609,7 +5610,8 @@ const room = r => r.seats.filter(s => !s.occ).length - game.act.filter(a => a.ri
 function call(r, self) { // いちばん近い子をよぶ。いなければ、ほかの乗り物で たっぷり遊んだ子
   if (room(r) <= 0) { if (self) return null; const o = r.seats.map(s => s.occ).filter(a => a && a.state === 'ride').sort((a, b) => b.rideT - a.rideT)[0]; if (o) o.bye = 1; }
   let c = null, bd = 1e9; for (const a of strollers()) { if (a.x < -12 || a.x > 12) continue; const d = Math.hypot(a.x - r.entry[0], a.z - r.entry[1]) + (a.cool === r ? 5 : 0); if (d < bd) { bd = d; c = a; } }
-  if (!c) { if (self) return null; const o = game.act.filter(a => a.state === 'ride' && a.ride !== r && a.rideT > 5 && a.ride.n > NEED).sort((a, b) => b.rideT - a.rideT)[0]; if (o) { o.next = r; o.bye = 1; } else r.want = (r.want || 0) + 1; return o || null; }
+  if (self && r.star) { const lack = RIDES.reduce((q, o) => q + (o.on && !o.star ? Math.max(0, NEED - o.cum - pend(o)) : 0), 0); if (strollers().length <= lack + (RIDES.every(o => o.star) ? 4 : 1)) return null; } // まだ寂しい乗り物の分と、広場でおどる子は のこす
+  if (!c) { if (self && r.star) return null; const o = game.act.filter(a => a.state === 'ride' && a.ride !== r && !a.bye && a.rideT > 4 && a.ride.n > (r.star ? NEED : 1) && a.ride.star).sort((a, b) => b.rideT - a.rideT)[0]; if (o) { o.next = r; o.bye = 1; } else r.want = (r.want || 0) + 1; return o || null; }
   go(c, r, self); return c;
 }
 function go(a, r, self) { a.ride = r; a.self = self; a.q0 = pend(r); a.cd = self ? .35 : .05; setState(a, 'go'); a.kick(2.6); a.face('beam'); if (self) { const e = r.starTo === r.g ? [r.x + r.starAt[0], Math.min(r.starAt[1], 4), r.z + r.starAt[2]] : [r.x, 2, r.z]; for (let i = 0; i < 3; i++) notes.add({ x: lerp(e[0], a.x, .2 + i * .2) + rnd(-.2, .2), y: lerp(e[1], 1.6, .2 + i * .2), z: lerp(e[2], a.z, .2 + i * .2) + .3, vx: (a.x - e[0]) * .25, vz: (a.z - e[2]) * .25, vy: .2, life: 1.5, s: 1.5, c: pick(PASTEL) }); } }
@@ -5639,13 +5641,14 @@ function stepAnimal(a, dt) {
       if (r.gap <= 0) { let b = null, bd = 1e9; for (const s of r.seats) if (!s.occ && (r.ready(s) || a.t > 5.5)) { const e = s.n.matrixWorld.elements, d = Math.hypot(e[12] - a.x, e[13], e[14] - a.z); if (d < bd) { bd = d; b = s; } } if (b) { b.occ = a; r.gap = .55; const y0 = b.n.matrixWorld.elements[13]; sfx('hop', panOf(a.x)); hopTo(a, () => { const e = b.n.matrixWorld.elements; return [e[12], e[13], e[14]]; }, 1.1 + Math.max(0, y0 - .5) * .3, .62, () => board(a, b)); } }
       break; }
     case 'hop': { const h = a.hopF, u = Math.min(1, a.t / h.dur), g = h.get(), e = u * u * (3 - 2 * u); a.x = lerp(h.x, g[0], e); a.z = lerp(h.z, g[2], e); a.y = lerp(h.y, g[1], e) + Math.sin(u * Math.PI) * h.h; resetPose(a); T.aR = T.aL = 1; T.ear = 1.2; T.sit = .35; a.tyaw = Math.hypot(g[0] - a.x, g[2] - a.z) > .3 ? Math.atan2(g[0] - a.x, g[2] - a.z) : a.tyaw; if (u >= 1) { const cb = h.cb; a.hopF = null; cb(); } break; }
-    case 'ride': { const s = a.seat, m = s.n; a.rideT += dt; resetPose(a); m.matrixWorld.decompose(_v, _Q1, _s); a.x = _v.x; a.y = _v.y; a.z = _v.z; if (s.yaw) _Q1.multiply(_Q2.setFromAxisAngle(_up, s.yaw)); if (s.strad) { } a.q.copy(_Q1); a.walk = 0; T.sit = s.sit || s.strad ? 1 : 0; T.strad = s.strad ? 1 : 0;
+    case 'ride': { const s = a.seat, m = s.n; a.rideT += dt; resetPose(a); m.matrixWorld.decompose(_v, _Q1, _s); if (s.rim) _v.add(_s.set(0, Math.max(0, s.rim + .42 * (s.big || 1) - 1.0 * a.sc * (s.big || 1)), 0).applyQuaternion(_Q1)); a.x = _v.x; a.y = _v.y; a.z = _v.z; a.grow = damp(a.grow ?? 1, s.big || 1, 8, dt); if (s.yaw) _Q1.multiply(_Q2.setFromAxisAngle(_up, s.yaw)); if (s.strad) { } a.q.copy(_Q1); a.walk = 0; T.sit = s.sit || s.strad ? 1 : 0; T.strad = s.strad ? 1 : 0;
       const up = .5 + .5 * Math.sin(t * 1.1 + a.seed), v = r.spd; if (a.joy > 0) { T.aR = T.aL = 1; T.ear = 1.1; } else { const b = Math.floor(a.seed) % 3; if (b === 0) { T.aR = .82 + .16 * Math.sin(t * 9 + a.seed); T.aRf = 0; T.aLf = .6; } else if (b === 1) { T.aR = T.aL = up > .55 ? .95 : .35; } else { T.aRf = T.aLf = 1.0; T.aL = up > .8 ? .9 : 0; } T.ear = .4 + .5 * Math.sin(t * 2.4 + a.seed); }
       if (game.phase === 'show') { a.lookAt(fwLook[0], fwLook[1], fwLook[2], 1.0); T.aR = T.aL = .9 + .1 * Math.sin(t * 8 + a.seed); if ((t * .4 + a.seed) % 3 < 1.9) a.lookAt(camera.position.x, camera.position.y, camera.position.z, 1.35); } else a.lookAt(camera.position.x, camera.position.y * .7, camera.position.z, 1.35);
       T.hz = Math.sin(t * 3 + a.seed) * .10; if (a.joy <= 0 && a.fc === 'happy' && Math.sin(t * .7 + a.seed) < -.2) a.face('beam'); if (a.fc === 'beam' && Math.sin(t * .7 + a.seed) > .3) a.face('happy');
       const e = m.matrixWorld.elements, low = r.ready(s) && e[13] < 2.6; if ((a.bye || a.rideT > a.stay && room(r) < 2 || a.rideT > a.stay * 1.7) && a.rideT > 3 && (low || r.key === 'ship' || r.key === 'swing') && game.phase !== 'show') leave(a); break; }
     case 'held': { resetPose(a); a.useQ = false; T.aR = .75 + .2 * Math.sin(t * 11); T.aL = .75 - .2 * Math.sin(t * 11); T.ear = 1; a.walk = .5; a.ph += dt * 13; const k = 1 - Math.exp(-16 * dt), px = a.x; a.x = lerp(a.x, a.hx, k); a.y = lerp(a.y, a.hy, k); a.z = lerp(a.z, a.hz, k); a.tyaw = 0; a.tz = damp(a.tz || 0, clamp((px - a.x) / Math.max(dt, .001) * .05, -.6, .6), 8, dt); break; }
   }
+  if (a.state !== 'ride' && a.grow !== 1) a.grow = damp(a.grow ?? 1, 1, 7, dt);
   if (a.state !== 'held' && a.tz && !a.useQ) a.tz = damp(a.tz, 0, 8, dt);
   a.pose(dt);
 }
@@ -5659,7 +5662,8 @@ function stepRide(r, dt) {
   if (r.key === 'coaster' || r.key === 'train') r.g.scale.set(1, 1 + r.hop * .5, 1); r.update(dt); r.g.updateMatrixWorld(true); for (const i of r.insts) i.sync(); if (!r.on) return;
   // にぎやかな乗り物ほど、早く次の子が寄ってくる
   r.since += dt; const all = RIDES.every(q => q.on), rush = all && !r.star, k = n / Math.max(1, r.cap - 1), iv = rush ? 1.1 : lerp(11, 3.4, Math.pow(clamp(k), .85)); r.iv = iv;
-  if (r.callQ > 0 && r.since > .8) { r.callQ--; r.since = 0; call(r, true); } else if ((n > 0 || rush) && r.since > iv && room(r) > 0 && game.phase === 'play') { if (call(r, true)) { r.since = 0; } }
+  if (r.callQ > 0 && r.since > .8) { r.callQ--; r.since = 0; call(r, true); } else if ((n > 0 || rush || r.cum > 0 && !r.star) && r.since > iv && room(r) > 0 && game.phase === 'play') { const iv0 = r.since; if (call(r, true)) { r.since = 0; if (!rush) game.log.push({ t: G.uT.value, ev: 'go2', cls: n <= 1 ? '1' : n >= r.cap - 1 ? 'cap-1' : 'mid', iv: iv0 }); } }
+  if (r.cum && !n && !pend(r) && r.star && r.since > 5 && game.stars === 8) { r.since = 0; call(r, false); } // からっぽの乗り物にも だれかが行く
   if (r.want > 0 && room(r) > 0 && strollers().some(a => Math.abs(a.x) < 12)) { r.want--; call(r, false); }
 }
 
@@ -5669,7 +5673,7 @@ function startShow() { game.phase = 'show'; game.pt = 0; game.fw = 0; game.fwT =
 function stepShow(dt) {
   if (game.phase !== 'show') { G.bow = damp(G.bow, game.shows ? .55 : 0, .8, dt); G.uShift.value -= dt * .05; return; }
   const p = game.pt += dt; G.bow = damp(G.bow, p > .75 ? 1 : 0, 2.6, dt); if (p > 13) G.uShift.value -= dt * .10; if (p > 3.2 && !game.rel) { game.rel = 1; releaseBalloons(); }
-  game.fwT -= dt; if (p < SHOWLEN - 5.5 && game.fwT <= 0) { const i = game.fw++, fin = p > SHOWLEN - 10; const sh = i < 11 ? PROG[(i * 3 + game.shows * 2 - 2) % 11] : pick(PROG); const SX = [-8.5, 7.5, -3.6, 11, 3.2, -11.5, 6, -7]; const x = SX[i % 8] + rnd(-1, 1), y = rnd(12.2, 15.6) + (Math.abs(x) < 6 ? 1.6 : 0); const R = sh === 'yanagi' ? 4.6 : /kiku|botan/.test(sh) ? rnd(3.2, 4.4) : rnd(2.6, 3.3); fwLook = [x * .8, y, -24]; rocket(x, y, -25, R, sh, i % 7, 1); if (i % 2 === 0) sfx('whistle', panOf(x * .6)); game.fwT = fin ? .46 : i < 3 ? 1.15 : .78; }
+  game.fwT -= dt; if (p < SHOWLEN - 5.5 && game.fwT <= 0) { const i = game.fw++, fin = p > SHOWLEN - 10; const sh = i < 11 ? PROG[(i * 3 + game.shows * 2 - 2) % 11] : pick(PROG); const SX = [-12, 11, -4.5, 16.5, 4.5, -17, 8.5, -9]; const x = SX[i % 8] + rnd(-1, 1), y = Math.abs(x) < 7 ? rnd(18, 20) : rnd(14.5, 18.5); const R = sh === 'yanagi' ? 6.4 : /kiku|botan/.test(sh) ? rnd(5.2, 6.8) : rnd(4.3, 5.2); fwLook = [x * .8, y, -24]; rocket(x, y, -25, R, sh, i % 7, 1); if (i % 2 === 0) sfx('whistle', panOf(x * .6)); game.fwT = fin ? .42 : i < 3 ? 1.05 : .70; }
   if (p > SHOWLEN) { game.phase = 'play'; game.rel = 0; for (const r of RIDES) r.since = rnd(2); game.log.push({ t: G.uT.value, ev: 'end' }); }
 }
 
@@ -5681,7 +5685,7 @@ const MOOD = { // 夕やけ → たそがれ → 夜
   hs: [ok(.92, .045, 30), ok(.80, .085, 320), ok(.66, .105, 285)], hg: [ok(.74, .06, 50), ok(.62, .07, 20), ok(.46, .08, 300)], sun: [ok(.92, .085, 68), ok(.82, .12, 35), ok(.76, .08, 268)], rim: [ok(.90, .10, 60), ok(.76, .13, 15), ok(.66, .12, 300)] };
 const _m3 = (o, a, k) => { const i = k < .5 ? 0 : 1, f = k * 2 - i; o.setRGB(lerp(a[i][0], a[i + 1][0], f), lerp(a[i][1], a[i + 1][1], f), lerp(a[i][2], a[i + 1][2], f)); };
 const L3 = (a, b, c, k) => k < .5 ? lerp(a, b, k * 2) : lerp(b, c, k * 2 - 1);
-function applyMood(k) { G.uNight.value = k; _m3(G.uHor.value, MOOD.hor, k); _m3(G.uMid.value, MOOD.mid, k); _m3(G.uTop.value, MOOD.top, k); scene.fog.color.copy(G.uHor.value).lerp(G.uMid.value, .35); _m3(hemi.color, MOOD.hs, k); _m3(hemi.groundColor, MOOD.hg, k); hemi.intensity = L3(1.30, 1.10, .92, k); _m3(sun.color, MOOD.sun, k); sun.intensity = L3(2.6, 1.35, .75, k); scene.environmentIntensity = L3(.55, .42, .30, k); _m3(G.uRim.value, MOOD.rim, k); G.uRim.value.multiplyScalar(L3(.42, .50, .55, k)); }
+function applyMood(k) { G.uNight.value = k; _m3(G.uHor.value, MOOD.hor, k); _m3(G.uMid.value, MOOD.mid, k); _m3(G.uTop.value, MOOD.top, k); scene.fog.color.copy(G.uHor.value).lerp(G.uMid.value, .35); _m3(hemi.color, MOOD.hs, k); _m3(hemi.groundColor, MOOD.hg, k); hemi.intensity = L3(1.30, 1.06, .80, k); _m3(sun.color, MOOD.sun, k); sun.intensity = L3(2.6, 1.30, .62, k); scene.environmentIntensity = L3(.55, .42, .30, k); _m3(G.uRim.value, MOOD.rim, k); G.uRim.value.multiplyScalar(L3(.42, .50, .55, k)); }
 
 // ───────────────────────── ゆび ─────────────────────────
 const ray = new THREE.Raycaster(), _nd = new THREE.Vector2(); ray.layers.enableAll(); let vw = 1, vh = 1;
@@ -5708,7 +5712,7 @@ function down(id, px, py) { wakeAudio(); game.idle = 0; game.touched = true; gam
   else if (h.lake) { ripple(h.lake[0], h.lake[1], .8); sfx('plop', panOf(h.lake[0])); for (const d of W.ducks) { d.userData.hv = 2.6; d.userData.sp2 = 1; } twinkle(h.lake[0], .2, h.lake[1], 6, [.8, .95, 1], 1); }
   else if (h.ground) { const [x, z] = h.ground; sfx('tap', panOf(x)); confetti(x, .1, z, 9, 2.6, 1.2); for (const a of strollers()) if (Math.hypot(a.x - x, a.z - z) < 2.6) { a.act = 'hop'; a.t = 0; a.dur = .9; a.lookR = { x, z }; a.face('beam'); } }
   else if (h.sky) skyTap(px, py); }
-function skyTap(px, py) { const r = castRay(px, py), t = (-25 - r.origin.z) / r.direction.z, x = r.origin.x + r.direction.x * t, y = r.origin.y + r.direction.y * t; if (game.night > .5 && y > 6) { if (G.uT.value - game.skyT < .30) return; game.skyT = G.uT.value; rocket(x, y, -25, 2.3, pick(PROG), Math.floor(rnd(7)), .85, true); } else { sfx('tap', panOf(x)); for (let i = 0; i < 9; i++) glints.add({ x: x + rnd(-.6, .6), y: y + rnd(-.6, .6), z: -25, vx: rnd(-1.6, 1.6), vy: rnd(-1.2, 1.8), g: 1, life: rnd(.7, 1.3), s: rnd(.3, .7), c: pick([[1, .92, .6], [1, .75, .85], [.8, .95, 1]]) }); } }
+function skyTap(px, py) { const r = castRay(px, py), t = (-25 - r.origin.z) / r.direction.z, x = r.origin.x + r.direction.x * t, y = r.origin.y + r.direction.y * t; if (game.night > .5 && y > 6) { if (G.uT.value - game.skyT < .30) return; game.skyT = G.uT.value; rocket(x, y, -25, 3.4, pick(PROG), Math.floor(rnd(7)), .85, true); } else { sfx('tap', panOf(x)); for (let i = 0; i < 9; i++) glints.add({ x: x + rnd(-.6, .6), y: y + rnd(-.6, .6), z: -25, vx: rnd(-1.6, 1.6), vy: rnd(-1.2, 1.8), g: 1, life: rnd(.7, 1.3), s: rnd(.3, .7), c: pick([[1, .92, .6], [1, .75, .85], [.8, .95, 1]]) }); } }
 function move(id, px, py) { const q = PT2.get(id); if (!q) return; const dx = px - q.x, dy = py - q.y; q.x = px; q.y = py; q.mv = Math.max(q.mv, Math.hypot(px - q.x0, py - q.y0)); game.idle = 0; const th = Math.max(14, vh * .018);
   if (q.held) { held2(q.held, px, py); return; } const c = q.animal || q.rider; if (c && q.mv > (q.rider ? th * 2 : th) && /stroll|go|wait|ride/.test(c.state)) { q.held = c; grab(c, px, py); return; }
   if (q.ride) { q.ride.boost = Math.min(1.8, q.ride.boost + Math.hypot(dx, dy) / vh * 1.5); if (q.ride.key === 'kanran' && Math.abs(dx) > 1) q.ride.dir = dx * (q.y0 < scr(0, FW.y, FW.z)[1] ? 1 : -1) > 0 ? 1 : -1; }
