@@ -103,7 +103,7 @@ float hst(vec2 q){ const float P=.52229; float u=(fract(q.x/P)-.5)*P; float v=q.
  float vd=q.y-.236; float w=.045*max(1.-pow(max(vd/.098,0.),1.2),0.); float dr=vd<0.?length(vec2(u,vd))-.045:abs(u)-w; float dm=sat(-dr/.045); h+=.036*sqrt(max(1.-(1.-dm)*(1.-dm),0.))*smoothstep(0.,.10,dm);
  float u2=(fract(q.x/P+.5)-.5)*P; float r2=length(max(vec2(abs(u2)-.070,abs(v)-.044),0.))-.020; h+=.007*exp(-r2*r2/.00006);
  const float B=.0653; vec2 b=vec2((fract(q.x/B)-.5)*B,q.y-.404); h+=sqrt(max(.00078-dot(b,b),0.))*.95; return h; }
-void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o; float lsh=1.;
+void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o; float lsh=1.; vec4 glo=vec4(0.);
 #ifdef TRAY
  { float R=length(v_p.xz),an=atan(v_p.z,v_p.x),k=mod(floor((1.256637-an)/.6981317+.5),9.),a0=1.256637-k*.6981317; vec2 e=vec2(cos(a0),sin(a0)); vec2 q=vec2(v_p.x*e.y-v_p.z*e.x,dot(v_p.xz,e)-3.5); if(length(q)<.42&&v_p.y>.040){ float s=slk(q,k),w=max(fwidth(s),.0006); float b=1.-smoothstep(.0052-w,.0052+w,abs(s-.0185)); b*=smoothstep(.030,.046,abs(R-3.5)+step(length(q),.20)); col=mix(col,u_goldc*.92,b); metal=mix(metal,.72,b); rough=mix(rough,.30,b); if(b>.5)det=0; } }
 #endif
@@ -119,11 +119,18 @@ void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=f
  if(det==12){ float nl=dot(N,k_sundir),w=sat(nl*.6+.45); vec3 e=k_sun*w*w*.50+mix(k_belt,k_zen,.5)*.75+k_hor_s*sat(-N.y)*.25; vec3 c=col*e*(.55+.45*ao); c=mix(c,sky(normalize(-V+vec3(0,.02,0)),0.),(1.-exp(-dist/230.))*.75); o=tone(c,gl_FragCoord.xy); return; }
  if(det==18){ float r=length(p.xz),an=atan(p.z,p.x); float w=max(fwidth(r),.0003); float g=1.-smoothstep(.0011-w*.5,.0011+w,abs(p.y+.026)); g=max(g,.8*(1.-smoothstep(.0006-w*.5,.0006+w,abs(p.y+.0325)))); float f=(r-(.036+.013*cos(an*5.)))*.75; g=max(g,1.-smoothstep(.0011-w*.5,.0011+w,abs(f))); g=max(g,1.-smoothstep(.0075-w,.0075+w,r)); float dt=length(vec2((fract(an*.7957747)-.5)*1.2566371*r,p.y+.050))-.0036; g=max(g,1.-smoothstep(-w,w,dt)); g*=smoothstep(.004,.001,w); col=mix(col,vec3(.80,.52,.20),g); metal=mix(metal,.78,g); rough=mix(rough,.28,g); float dp=smoothstep(-.012,-.095,p.y); ao*=1.-.34*dp; col*=mix(vec3(1.),vec3(.80,.88,.90),dp*(1.-g)); }
  vec3 T=dot(v_t,v_t)>.05?normalize(v_t):vec3(0);
+ if(det==19&&dist>=26.)metal=0.;
  if(dist<26.){ vec3 bg=vec3(0);
   if(det==6){ vec4 a=nz(p*7.),b=nz(p*43.); bg=a.xyz*.05+b.xyz*.085; col*=1.+.16*a.a+.12*b.a; }
   else if(det==17){ float r=length(p.xz); vec4 a=nz(p*7.),b=nz(p*43.); col*=1.+.16*a.a+.12*b.a; bg=a.xyz*.04+b.xyz*.075; if(r>1.29&&p.y>.14&&p.y<.45&&dist<14.){ float an=atan(p.z,p.x); vec2 q=vec2(an*1.33,p.y); vec3 T=vec3(-p.z,0.,p.x)/r; float e=max(.0016,dist*.0009),h0=hst(q); float k=(1.-smoothstep(7.,14.,dist))*smoothstep(.14,.16,p.y); bg+=(T*(hst(q+vec2(e,0.))-hst(q-vec2(e,0.)))+vec3(0,1,0)*(hst(q+vec2(0.,e))-hst(q-vec2(0.,e))))/(2.*e)*k*.9; float cv=sat(-h0/.032); ao*=1.-.50*cv*k; col*=mix(vec3(1.),vec3(.80,.72,.72),cv*k);
     vec2 lt=vec2(dot(k_sundir,T),k_sundir.y); float ln=max(dot(k_sundir,normalize(vec3(p.x,0.,p.z))),.15); float oc=0.; for(int i=1;i<4;i++){ float s=.011*float(i); oc=max(oc,hst(q+lt*s)-h0-ln*s); } lsh=1.-smoothstep(.0,.010,oc)*k; } }
   else if(det==16){ float q=p.y/.074,w=fwidth(q),f=fract(q),k=1.-smoothstep(.25,.9,w); float gap=smoothstep(.0,.10+w,f)*smoothstep(1.,.90-w,f); bg=vec3(0.,mix(.42,-.30,f),0.)*k*-1.; col*=mix(1.,mix(.30,1.06-.34*(1.-f),gap),k*.92); ao*=mix(1.,.45+.55*gap,k); vec4 a=nz(p*vec3(70.,20.,70.)); col*=1.+.10*a.a; }
+  else if(det==19){ float x=(metal-.5)*1.4,y=p.y,sx=x<0.?-1.:1.; metal=0.; vec3 X=normalize(vec3(N.z,0.,-N.x)+1e-5); vec2 g=vec2(0.); vec2 a0=vec2(length(vec2(x,max(y-1.58,0.))),0.);
+   if(a0.x<.425&&abs(X.y)<.2){ vec4 a=nz(vec3(x*90.,y*11.,p.z*3.)); g=a.xy*.05; col*=1.+.14*a.a; ao*=mix(.40,.92,smoothstep(.425,.345,a0.x)); float lo=step(y,.83); vec2 h=vec2(.128,mix(.285,.30,lo)),q=vec2(abs(x)-.185,y-mix(1.20,.46,lo)),b=abs(q)-h; float d=length(max(b,0.))+min(max(b.x,b.y),0.),w=max(fwidth(d),.0004); vec2 e=b.x>b.y?vec2(sign(q.x)*sx,0.):vec2(0.,sign(q.y));
+    float r=length(vec2(x,y-1.585)),fan=smoothstep(.318+w,.318-w,max(r,.318-(y-1.60))); float gr=1.-smoothstep(.0,.007+w,abs(d+.004)); float bev=smoothstep(-.050-w,-.046,d)*smoothstep(-.010+w,-.014,d); float up=1.-smoothstep(1.50,1.52,y);
+    g+=e*bev*.55*up; ao*=1.-.62*gr*up; col*=1.-.42*gr*up; col*=1.+.10*up*smoothstep(-.050,-.056,d);
+    float an=atan(y-1.60,x),mu=min(r<.115?1.:min(abs(sin(an-1.0472))*r,abs(sin(an-2.0944))*r),abs(r-.115)); mu=min(mu,.318-max(r,.318-(y-1.60))); float gl=fan*smoothstep(.011-w,.011+w,mu); ao*=1.-.5*fan*(1.-smoothstep(.0,.03,abs(mu-.011)))*(1.-gl); if(gl>0.){ float f=.5+.5*nz(vec3(x*14.,y*14.,3.)).a; glo=vec4(mix(vec3(.93,.50,.17),vec3(.80,.33,.10),f*.6)*1.12,gl); } }
+   bg=X*g.x+vec3(0.,g.y,0.); }
   else if(det==8){ vec4 a=nz(p*vec3(90.,14.,90.)); bg=a.xyz*.04; col*=1.+.14*a.a; }
   else if(det==4){ vec4 a=nz(p*vec3(420.,160.,420.)); bg=a.xyz*.07*sheen; col*=1.+.10*sheen*a.a; }
   else if(det==14||det==1){ vec4 a=nz(p*9.); bg=a.xyz*.07; col*=1.+.22*a.a; }
@@ -136,6 +143,7 @@ void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=f
  vec3 fr=F0+(1.-F0)*pow(1.-vh,5.); if(nl>0.)c+=k_sun*sh*nl*min(fr*D(nh,a)*Vs(nl,nv,a),vec3(20.));
  vec3 R=reflect(-V,N); vec3 fe=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); float so=sat(pow(nv+ao,exp2(-16.*a-1.))-1.+ao)*smoothstep(-.45,.30,R.y+.25*ao); vec3 e=envl(R,rough); if(det==13){ c+=envl(refract(-V,N,.62),.05)*pow(col,vec3(1.2))*1.5; fe*=1.7; } c+=e*fe*mix(1.,so,.85)*ct;
  if(det==11)c=envl(R,.05)*(.10+.9*pow(1.-nv,4.))+vec3(.016,.014,.034);
+ c=mix(c,glo.rgb,glo.a);
  o=tone(fog(c,V,dist),gl_FragCoord.xy); }`;
 // 石畳：石の並びを画素側の式で作る（輪の幅と石の数を半径から決める）
 const FFLOOR = (def) => GH + def + GFS + `
