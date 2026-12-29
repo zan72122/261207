@@ -32,7 +32,7 @@ class Game {
   save() { try { localStorage.setItem(KEY, JSON.stringify({ f: [...this.found], r: this.round, k: this.world.kept.map(c => [c.song, c.pearlC]) })); } catch (e) { } }
   load() {
     if (/[?&#]reset/.test(location.href)) { try { localStorage.removeItem(KEY); } catch (e) { } return; } if (DBG) return;
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return; (s.f || []).forEach(i => { if (TYPES[i]) { this.found.add(i); this.play.showSlot(i, true); } }); this.round = s.r | 0; this.world.theme(this.round, this.round, 0); (s.k || []).slice(-8).forEach((k, i) => this.play.restoreKept(k[0] || [], i)); } catch (e) { }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return; (s.f || []).forEach(i => { if (TYPES[i]) { this.found.add(i); this.play.showSlot(i, true); } }); this.full24 = this.found.size === TYPES.length; this.round = s.r | 0; this.world.theme(this.round, this.round, 0); (s.k || []).slice(-8).forEach((k, i) => this.play.restoreKept(k[0] || [], i)); } catch (e) { }
   }
   flash(k) { this.fl = k; }
   resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(this.qs); this.r.setSize(w, h, false); this.post.size(max(2, floor(w * this.qs)), max(2, floor(h * this.qs))); }
@@ -59,7 +59,7 @@ class Game {
 }
 const CG = new THREE.Color(1, .72, .62), damp1 = (a, b, dt) => a + (b - a) * (1 - exp(-dt * 4));
 let g; const boot = () => {
-  g = new Game; window.__game = { state: () => ({ t: +g.time.toFixed(2), phase: g.climax.on ? 'climax' : g.wave.on ? 'wave' : 'play', round: g.round, chest: g.count, kinds: g.found.size, glows: g.buried.length, kept: g.world.kept.length, song: g.song.map(k => HUES[k].n), cam: g.cam.name, q: +g.qs.toFixed(2), draws: g.r.info.render.calls, tris: g.r.info.render.triangles }) };
+  g = new Game; const pl = document.getElementById('p'); if (pl) { pl.className = 'o'; setTimeout(() => pl.remove(), 1200); } window.__game = { state: () => ({ t: +g.time.toFixed(2), phase: g.climax.on ? 'climax' : g.wave.on ? 'wave' : 'play', round: g.round, chest: g.count, kinds: g.found.size, glows: g.buried.length, kept: g.world.kept.length, song: g.song.map(k => HUES[k].n), cam: g.cam.name, q: +g.qs.toFixed(2), draws: g.r.info.render.calls, tris: g.r.info.render.triangles }) };
   if (DBG) { window.__g = g; window.__THREE = THREE; window.__H = { HUES, TYPES, G, SKY, SU, POSE, GEO, toy, V3 }; window.__step = (s, d = 1 / 30) => { for (let i = 0; i < Math.round(s / d); i++) g.update(d); g.render(); return window.__game.state(); }; g.render(); return; }
   const loop = n => { requestAnimationFrame(loop); g.frame(n); }; requestAnimationFrame(loop);
-}; boot();
+}; requestAnimationFrame(() => setTimeout(boot, 30)); // let the waiting pearl paint first

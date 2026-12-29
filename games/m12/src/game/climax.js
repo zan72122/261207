@@ -15,7 +15,7 @@ export class Climax {
   constructor(g) { this.g = g; this.t = -1; this.ringT = 0; }
   get on() { return this.t >= 0; }
   start() {
-    const { g } = this, w = g.world; this.t = 0; this.ev = new Set; this.hold = 0; this.stage = 'song'; this.lastTouch = -9; w.sand.arrival(CLAM.x, CLAM.mz + .1); G.uTau.value = -1; G.uGroove.value = 1; G.uChord.value = T.chord - T.song;
+    const { g } = this, w = g.world; this.t = 0; this.ev = new Set; this.hold = 0; this.stage = 'song'; this.lastTouch = -9; this.roads = g.play.roads.filter(([x, z]) => !g.buried.some(b => hypot(b.x - x, b.z - z) < .34)); this.rk = 0; G.uTau.value = -1; G.uGroove.value = 1; G.uChord.value = T.chord - T.song;
     g.chestT.forEach((t, i) => { const p = new V3, q = new THREE.Quaternion; t.o.updateWorldMatrix(true, false); t.o.getWorldPosition(p); t.o.getWorldQuaternion(q); t.home = { p: t.o.position.clone(), q: t.o.quaternion.clone(), s: t.o.scale.x }; w.scene.attach(t.o); t.from = p; t.fq = q; t.fs = t.o.scale.x; t.flash = 0; const h = HUES[t.type.h]; G.uPulse.value[i].set(h.v.x * 1.15 + .05, h.v.y * 1.15 + .05, h.v.z * 1.15 + .05, 1e3); });
     g.audio.climaxStart(); g.cam.to('clam', 2.9, .25);
   }
@@ -28,6 +28,8 @@ export class Climax {
       const dn = t > T.song + i * T.gap ? 1 : 0; tr.o.scale.setScalar(lerp(tr.fs, .62, e) * (1 + tr.flash * .55)); tr.o.rotation.set(.15 * sin(t + i), t * 1.4 + i, .1 * cos(t * 1.2 + i)); if (k <= 0) { tr.o.position.copy(tr.from); tr.o.quaternion.copy(tr.fq); }
       const c = HUES[tr.type.h].col; tr.o.emis(c, .10 + tr.flash * 1.5 + dn * .16 * (.6 + .4 * sin(t * 3 + i))); tr.o.self(max(e * .6, tr.flash)); if (k > .03 && k < 1 && Math.random() < dt * 34) fx.spark(p.x, p.y, p.z, c, 1, .25, .15, .9, 0, .1); if (dn && Math.random() < dt * 5) fx.spark(p.x, p.y, p.z, c, 1, .3, .12, .9, 0, .15);
     });
+    // in the hush, the roads of light the finds left behind sink open again, so every hole is joined up
+    if (t < T.open + 1.2) { this.rk += dt; if (this.rk > .05) { const k = 1 - exp(-this.rk * 2.6); this.rk = 0; for (const [x, z] of this.roads) w.sand.open(x, z, .17, .085, k); } } this.once('map', T.open + 1.3, () => w.sand.arrival(CLAM.x, CLAM.mz + .1));
     // 2. the clam wakes and opens
     if (t < T.open) { w.openT = .05 + .035 * abs(sin(t * 9)) * ss(.6, 1.8, t); w.clamGlow = .35 + .5 * ss(.3, 2, t); } this.once('open', T.open, () => { w.openT = 1; A.open(); }); if (t > T.open && this.stage === 'song') w.clamGlow = 1.0 + .25 * sin(t * 2.2);
     if (t > T.open && t < T.open + 2.2 && Math.random() < dt * 60) { const h = HUES[floor(rnd(8))].col; fx.spark(rnd(-1, 1), .5, CLAM.mz - .2, h, 1, 1.3, .17, 1.4, 1, -.1); }
@@ -55,7 +57,7 @@ export class Climax {
 export class Wave {
   constructor(g) { this.g = g; this.t = -1; }
   get on() { return this.t >= 0; }
-  start(swap) { this.t = 0; this.swap = swap; this.ev = new Set; this.g.audio.wave(); }
+  start(swap) { const { g } = this, w = g.world; this.t = 0; this.swap = swap; this.ev = new Set; g.audio.wave(); if (swap && w.kept.length >= 8) { this.gone = w.kept.shift(); this.gone.p1 = this.gone.position.clone(); w.kept.forEach(c => { c.p1 = c.position.clone(); }); } }
   front(x) { const t = G.uTime.value; return G.uWave.value.x + .28 * sin(x * .9 + t * .7) + .16 * sin(x * 2.3 - t * 1.1) + .07 * sin(x * 5.1 + t * 1.9); }
   update(dt) {
     if (this.t < 0) return; const { g } = this, w = g.world, t = this.t += dt, W = G.uWave.value, UP = 2.9, HOLD = .7, DN = 3.3; let z, h; if (t < UP) { const k = 1 - pow(1 - t / UP, 1.7); z = lerp(-4.2, 5.3, k); h = .20 * ss(0, .5, t); } else if (t < UP + HOLD) { z = 5.3 + .1 * sin(t); h = .20; } else { const k = clamp((t - UP - HOLD) / DN); z = lerp(5.3, -4.4, k * k * (3 - 2 * k)); h = .20 * (1 - .55 * k); } W.x = z; W.y = h;
@@ -63,6 +65,7 @@ export class Wave {
     if (G.uTau.value >= 0) { G.uTau.value += dt; G.uPulse.value.forEach(p => p.w = min(p.w, 0)); if (t > UP) { G.uTau.value = -1; } } if (G.uTau.value < 0) G.uLit.value = 1 - dn; SKY.uDay.value = 1 - dn; SKY.uRain.value = 1 - ss(0, 2.5, t); w.theme(g.round, g.round + 1, ss(1, UP, t)); w.bloomT.fill(dn > .55 ? 0 : 1);
     // foam spray at the lip
     if (t < UP && Math.random() < dt * 120) { const x = rnd(-6, 6), f = this.front(x); if (f > -3.2) g.fx.sp.add(x, baseY(x, f) + .16, f, rnd(-.3, .3), rnd(.5, 1.4), rnd(.4, 1.5), .75, .9, 1, .11, .6, 4, .5); }
+    if (this.gone) { const o = this.gone, q = easeIO(clamp((t - .8) / 1.8)); o.position.set(o.p1.x + q * 2.2, o.p1.y - .1 * q, o.p1.z - q * 3.4); o.rotation.z = .12 * sin(t * 3) * q; o.scale.setScalar(KEPT * (1 - ss(.75, 1, q))); w.kept.forEach((c, i) => { c.position.lerpVectors(c.p1, deckSpot(i), easeIO(clamp((t - 1 - i * .06) / 1.1))); }); if (q >= 1) { w.scene.remove(o); this.gone = null; } } // full deck: the oldest one sails off, the others shuffle along
     if (this.swap) { // old chest rides to the deck
       const c = this.old || (this.old = w.chest); if (!c.p0) { c.p0 = c.position.clone(); c.r0 = c.rotation.y; c.s0 = c.scale.x; } const k = easeIO(clamp((t - 1.5) / 2.3)), i = w.kept.length % 8, d = deckSpot(i); c.position.lerpVectors(c.p0, d, k); c.position.y += sin(k * PI) * .55 + .05 * sin(t * 4) * (k < 1 ? 1 : 0); c.rotation.set(.07 * sin(t * 3) * sin(k * PI), lerp(c.r0, DECK.ry, k), .10 * sin(t * 2.6) * sin(k * PI)); c.scale.setScalar(lerp(c.s0, KEPT, k));
       if (t > 2.4 && !this.nw) { this.nw = w.mkChest(); this.nw.open = 0; w.scene.add(this.nw); } if (this.nw) { const n = this.nw, q = easeOut(clamp((t - 2.4) / 2.6)), x = lerp(2.4, CHEST.x, q), zz = lerp(-4.6, CHEST.z, q); n.position.set(x, baseY(x, zz) + lerp(.05, -.03, ss(.75, 1, q)) + .05 * sin(t * 4) * (1 - q), zz); n.rotation.set(.06 + .10 * sin(t * 3.1) * (1 - q), lerp(1.2, CHEST.ry, q), .12 * sin(t * 2.5) * (1 - q)); w.chest = n; n.open = easeOutBack(clamp((t - 5.0) / .9)); if (t > 5.05 && !this.ev.has('o')) { this.ev.add('o'); g.audio.lidOpen(); g.fx.spark(n.position.x, 1, n.position.z, new THREE.Color(1, .8, .4), 14, 1.6, .16, 1); } }

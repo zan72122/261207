@@ -19,10 +19,15 @@ const html = `<!DOCTYPE html>
 *{margin:0;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(#5a55c0,#c58fd8 45%,#ffc0c8)}
 canvas{display:block;width:100%;height:100%}
+#p{position:fixed;inset:0;background:linear-gradient(#5a55c0,#c58fd8 45%,#ffc0c8);transition:opacity .9s;pointer-events:none}
+#p.o{opacity:0}
+#p i{position:absolute;left:50%;top:50%;width:15vh;height:15vh;margin:-7.5vh;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 9%,#fff3ee 22%,#ffd3e6 48%,#cbb4ff 74%,#8fd0ff 100%);box-shadow:0 0 9vh #ffe6f3aa;animation:b 1.5s ease-in-out infinite alternate}
+@keyframes b{from{transform:scale(.88);opacity:.75}to{transform:scale(1.06);opacity:1}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="p"><i></i></div>
 <!--
 three.js
 ${lic}
@@ -33,5 +38,4 @@ ${ff}
 <script type="application/octet-stream" id="models">${z.toString('base64')}</script>
 <script>${js}</script>
 </body>
-</html>
-`; fs.writeFileSync(p('../index.html'), html); console.log('index.html', (html.length / 1e6).toFixed(2) + 'MB', 'models z', (z.length / 1e6).toFixed(2), 'js', (js.length / 1e6).toFixed(2));
+</html>`; fs.writeFileSync(p('../index.html'), html); console.log('index.html', (html.length / 1e6).toFixed(2) + 'MB', 'models z', (z.length / 1e6).toFixed(2), 'js', (js.length / 1e6).toFixed(2));
