@@ -3,7 +3,11 @@ import numpy as np,os
 from geolib import *;from body import *
 import princess,pose,dress,jewel,hair as hairmod
 def skirt_mesh(q):
-    d=np.load(dress.CACHE+f'/skirt_{q}.npz');nu,nv=int(d['nu']),int(d['nv']);P=d['Q'].astype(float);G=P.reshape(nv+1,nu,3);G=np.concatenate([G,G[:,:1]],1)
+    d=np.load(dress.CACHE+f'/skirt_{q}.npz');nu,nv=int(d['nu']),int(d['nv']);P=d['Q'].astype(float);G=P.reshape(nv+1,nu,3)
+    if nu>400:      # 細かな折れを均す(腰の付け根は保つ)
+        from scipy.ndimage import gaussian_filter1d as g1
+        k=np.clip(np.arange(nv+1)/12,0,1)[:,None,None];G=G*(1-k)+g1(g1(G,1.8,axis=1,mode='wrap'),1.2,axis=0,mode='nearest')*k
+    G=np.concatenate([G,G[:,:1]],1)
     # 縫い目の継ぎ足し + 双3次細分(x2) は行わず、法線を周期で合わせる
     m=grid(nv,nu,lambda U,V:G);N=m.N;m.UV=np.stack([m.UV[:,1]*5.0,m.UV[:,0]*1.05],1)
     if (m.N*(m.P-m.P.mean(0))*[1,0,1]).sum(1).mean()<0: m.F=m.F[:,::-1];m.N=-m.N
@@ -22,7 +26,7 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2,jewels=Tru
     s.curves('p_brow',[w(hx(q)) for q in princess.brows(b,b.V,rng,fs)],'brow',0.00005,0.3);s.curves('p_lash',[w(hx(q)) for q in princess.lashes(b,b.V,rng)],'lash',0.000068,0.25)
     palm_c=V[b.joints[b.bones['finger3-1.R']['head']]].mean(0);info['palm']=w(palm_c);look=palm_c+np.array([0,0.05,0])
     for sd in 'lr':
-        i=np.unique(b.G[f'helper-{sd}-eye'][0]);q=b.V[i];c=(q.min(0)+q.max(0))/2;Re=(np.ptp(q[:,0])+np.ptp(q[:,1]))/4;cw=hx(c);g=nrm(look-cw);f=Hm[:3,:3]@np.array([0,0,1.]);ang=np.degrees(np.arccos(np.clip(g@f,-1,1)));g=nrm(f+(g-f)*min(1,16/max(ang,1e-3)));print('視線角',sd,round(float(ang),1))
+        i=np.unique(b.G[f'helper-{sd}-eye'][0]);q=b.V[i];c=(q.min(0)+q.max(0))/2;Re=(np.ptp(q[:,0])+np.ptp(q[:,1]))/4;cw=hx(c);g=nrm(look-cw);f=Hm[:3,:3]@np.array([0,0,1.]);ang=np.degrees(np.arccos(np.clip(g@f,-1,1)));g=nrm(f+(g-f)*min(1,12/max(ang,1e-3)));print('視線角',sd,round(float(ang),1))
         for n,mm in princess.eyeball(cw,g,Re,seed=5): s.mesh(f'p_{sd}_{n}',put(mm),n)
         info['eye_'+sd]=w(cw)
     # --- 身頃 ---

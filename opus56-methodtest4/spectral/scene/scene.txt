@@ -298,8 +298,9 @@ mesh j_skirt_au file=data/j_skirt_au.msh mat=goldj
 mesh j_skirt_diaj file=data/j_skirt_diaj.msh mat=diaj
 mesh j_thread file=data/j_thread.msh mat=thread
 mesh j_pearl file=data/j_pearl.msh mat=pearl
-camera main p=0.12,1.42,3.45 at=0.10,1.22,-0.4 fov=36 w=2400 h=1500 lens=0.004 fp=0.30000,1.30000,-0.40000
+camera main p=0.12,1.42,3.45 at=0.115,1.195,-0.4 fov=37.4 w=2400 h=1500 lens=0.004 fp=0.30000,1.30000,-0.40000
 camera face p=-0.12189,1.60123,0.78810 at=0.49811,1.50623,-0.46190 fov=19 w=1000 h=1200 lens=0.006 fp=0.47811,1.55123,-0.40190
+camera dress p=-0.10,1.42,1.75 at=0.40,1.10,-0.45 fov=41 w=1200 h=1500 lens=0.004 fp=0.49811,1.35123,-0.41190
 camera prism p=-0.35000,1.14500,0.53600 at=-0.63500,0.92700,-0.26400 fov=26 w=1400 h=900 lens=0.0018 fp=-0.75000,0.90500,-0.21400
 camera wall p=0.53486,1.70000,0.48891 at=1.68486,1.82000,-0.26109 fov=42 w=1400 h=900 lens=0.003 fp=1.68486,1.80000,-0.26109
 camera gems p=-0.50600,0.90202,0.56200 at=-0.52600,0.78602,0.38600 fov=26 w=1400 h=900 lens=0.0016 fp=-0.54200,0.79402,0.39400

@@ -74,7 +74,7 @@ static void radiance(V3 o,V3 d,Sampler&sp,f8&L,f8&Lc,Aov&av){ f8 beta=laneMask()
     nb++;
     if(m.type==M_HAIR){V3 cp,ct;float cr;curvePos(g,is.prim,is.u,cp,ct,cr);ct=norm(ct);V3 wo=-d;V3 zz=wo-ct*dot(wo,ct);if(dot(zz,zz)<1e-10f)break;zz=norm(zz);Frame fr;fr.s=ct;fr.n=zz;fr.t=cross(zz,ct);uint32_t sid=g.SID[is.prim];float r1=(hash32(sid*31+7)>>8)/16777216.f,r2=(hash32(sid*57+11)>>8)/16777216.f;float tt=g.T[g.S[is.prim]+1];
       float var=std::exp((r1-0.5f)*2*m.hvar);float e=m.eum*var*(1.12f-0.35f*tt),ph=m.phe*(1+0.6f*(r2-0.5f));f8 sa=(m.hE*(0.697f*e)+m.hP*(0.4f*ph));HairE he;he.init(fr.to(wo),is.v,sa,m.bm,m.bn,m.hairAlpha);
-      if(!av.set){av.set=true;av.alb={0.55f,0.4f,0.28f};av.nrm=zz;av.depth=dist;}
+      if(!av.set){av.set=true;{float q=clampf(0.62f/(0.35f+e*1.6f)*(0.80f+0.40f*r2),0.08f,1.f);av.alb=V3{0.62f,0.45f,0.30f}*q;}av.nrm=zz;av.depth=dist;}
       auto ev=[&](V3 w,float&p){return he.eval(fr.to(w),p);};f8 D=direct(is.p,zz,true,cr*2.2f,rng,sp,2,ev);addC(L,beta*D,diffused?O.clampI:O.clampS);
       float u,v,a,b;sp.get2(u,v);sp.get2(a,b);V3 wl=he.sample(u,v,a,b);float p;f8 f=he.eval(wl,p);if(!(p>1e-7f))break;beta*=f*(1/p);prevP=is.p;pdfB=p;d=fr.from(wl);o=is.p;tmin=cr*2.2f;spec=false;diffused=true;gOK=false;}
     else{ Surf s;V3 rgb;makeSurf(is,s,rgb);bool sss=m.type==M_SKIN||m.type==M_SSS;

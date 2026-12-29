@@ -7,8 +7,9 @@ s=SceneW();s.raw('haze 0.055 g=0.55');I=room.build(s);f=lambda v:','.join('%.5f'
 YAW=-12.0;pos=np.array([0.565,0.012,-0.56])
 P=make_princess.build(s,(rotm([0,1,0],YAW),pos),skirt=q,hair=nh);print('掌',P['palm'],'目',P['eye_r'],P['eye_l'])
 e=(P['eye_l']+P['eye_r'])/2;d=I['gems']['diamond'][0]
-s.raw(f"camera main p=0.12,1.42,3.45 at=0.10,1.22,-0.4 fov=36 w=2400 h=1500 lens=0.004 fp={f([0.3,1.3,-0.4])}")
+s.raw(f"camera main p=0.12,1.42,3.45 at=0.115,1.195,-0.4 fov=37.4 w=2400 h=1500 lens=0.004 fp={f([0.3,1.3,-0.4])}")
 s.raw(f"camera face p={f(e+[-0.62,0.05,1.25])} at={f(e+[0.0,-0.045,0])} fov=19 w=1000 h=1200 lens=0.006 fp={f(e+[-0.02,0,0.06])}")
+s.raw(f"camera dress p=-0.10,1.42,1.75 at=0.40,1.10,-0.45 fov=41 w=1200 h=1500 lens=0.004 fp={f(e+[0,-0.2,0.05])}")
 s.raw(f"camera prism p={f(room.PR+[0.40,0.24,0.80])} at={f(room.PR+[0.115,0.022,0])} fov=26 w=1400 h=900 lens=0.0018 fp={f(room.PR+[0,0,0.05])}")
 w=I['silk'];s.raw(f"camera wall p={f(w+[-1.15,-0.10,0.75])} at={f(w+[0,0.02,0])} fov=42 w=1400 h=900 lens=0.003 fp={f(w)}")
 s.raw(f"camera gems p={f(d+[0.056,0.112,0.172])} at={f(d+[0.036,-0.004,-0.004])} fov=26 w=1400 h=900 lens=0.0016 fp={f(d+[0.02,0.004,0.004])}")
