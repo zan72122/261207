@@ -3,16 +3,20 @@ import { M4, V, clamp, lerp, sstep, TAU } from './base/math.js'; import { W } fr
 const persp = (fy, a, n, f) => { const t = 1 / Math.tan(fy / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
 export const MIN_D = 1.25, MAX_D = 135;
 export class Camera {
-  constructor() { this.yaw = 0; this.pitch = 0.3; this.dist = 10; this.tyaw = 0; this.tpitch = 0.3; this.tdist = 10; this.pan = [0, 0]; this.tgt = [0, 53, 0]; this.d = 10; this.eye = [0, 60, 10]; this.fov = 0.80; this.solids = []; this.limbs = []; this.canopy = null; this.w = 4; this.h = 3; this.lift = 0; }
+  constructor() { this.yaw = 0; this.pitch = 0.3; this.dist = 10; this.tyaw = 0; this.tpitch = 0.3; this.tdist = 10; this.pan = [0, 0]; this.tgt = [0, 53, 0]; this.d = 10; this.eye = [0, 60, 10]; this.fov = 0.80; this.solids = []; this.limbs = []; this.canopy = null; this.w = 4; this.h = 3; this.lift = 0; this.ck = 0; this.cine = null; this.look = [0, 0, 0]; }
   // 目標値へなめらかに寄せる。p：姫の位置
   update(dt, p, hold) {
     const k = 1 - Math.exp(-dt * 9); let dy = this.tyaw - this.yaw; this.yaw += dy * k; this.pitch += (this.tpitch - this.pitch) * k; this.dist *= Math.pow(this.tdist / this.dist, k);
     const nr = 1 - sstep(1.6, 9, this.dist), far = sstep(14, 90, this.dist); // 近いほど顔へ、遠いほど丘の中心へ
     const px = p[0] + this.pan[0], pz = p[2] + this.pan[1], cx = lerp(px, px * 0.25, far), cz = lerp(pz, pz * 0.25, far), gy = W.H(cx, cz), pan = Math.hypot(this.pan[0], this.pan[1]), own = 1 - sstep(0.4, 3, pan);
     const ty = lerp(gy, p[1], own * (1 - far)) + lerp(1.12, 1.50, nr) * (1 - far) + far * (pan < 3 ? 3.5 : 1) + this.lift; const s = hold ? 1 : 1 - Math.exp(-dt * 7); const want = [cx, ty, cz]; for (let i = 0; i < 3; i++) this.tgt[i] += (want[i] - this.tgt[i]) * s;
-    this.solve(dt);
+    // 上り坂の側から見るとき、手前の斜面が姫を隠さない高さまで見下ろす
+    let mn = -9; if (far < 0.9) { const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x0 = this.tgt[0], z0 = this.tgt[2], y0 = this.tgt[1] - lerp(0.75, 0.25, nr); for (let t = 0.8; t < this.dist; t += 0.5 + t * 0.12) mn = Math.max(mn, Math.atan2(W.H(x0 + dx * t, z0 + dz * t) + 0.42 - y0, t) + 0.05); } const P = Math.max(this.pitch, mn > -2 ? lerp(mn, this.pitch, far) : -9); if (this.ep === undefined || hold) this.ep = P; this.ep += (P - this.ep) * (1 - Math.exp(-dt * 6));
+    this.solve(dt); this.cineMix(dt);
   }
-  dir(yaw = this.yaw, pitch = this.pitch) { const c = Math.cos(pitch); return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c]; }
+  // 山場の構図へ寄せる（k=0..1）。すり抜けないよう最後に高さを直す
+  cineMix(dt) { const c = this.cine; if (!c || this.ck < 0.002) return; const k = this.ck * this.ck * (3 - 2 * this.ck), e = V.lerp(this.eye, c.eye, k), t = V.lerp(this.tgt, c.tgt, k); const g = W.H(e[0], e[2]) + 0.6; if (e[1] < g) e[1] = g; for (let i = 0; i < 40 && this.free(e) < 0; i++) e[1] += 0.4; this.eye = e; this.look = t; void dt; }
+  dir(yaw = this.yaw, pitch = this.ep ?? this.pitch) { const c = Math.cos(pitch); return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c]; }
   // その点に目を置いてよいか。0 以上なら安全な余白（m）
   free(e) { let m = 1e9; const r = Math.hypot(e[0], e[2]); m = Math.min(m, e[1] - W.H(e[0], e[2]) - 0.32); const y = e[1] - this.treeY; if (y < 7) m = Math.min(m, r - 2.35); for (const s of this.solids) { if (e[1] < s.y + s.h + 0.3 && e[1] > s.y - 0.3) m = Math.min(m, Math.hypot(e[0] - s.x, e[2] - s.z) - s.r - 0.25); }
     if (r < 17 && y > 2 && y < 22) { for (const l of this.limbs) { const ax = l[0], ay = l[1], az = l[2], dx = l[3] - ax, dy = l[4] - ay, dz = l[5] - az, t = clamp(((e[0] - ax) * dx + (y - ay) * dy + (e[2] - az) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1); m = Math.min(m, Math.hypot(e[0] - ax - dx * t, y - ay - dy * t, e[2] - az - dz * t) - l[6] - 0.28); } if (this.canopy) m = Math.min(m, this.canopy(e[0], y, e[2])); }
@@ -24,7 +28,7 @@ export class Camera {
     // 最後の守り：それでも入っていたら上へ逃がす
     const g = W.H(e[0], e[2]) + 0.32; if (e[1] < g) e[1] = g; if (D >= 34) for (let k = 0; k < 60 && this.free(e) < 0; k++) e[1] += 0.5; this.eye = e;
   }
-  matrices(w, h) { this.w = w; this.h = h; const a = w / h, fy = a < 1 ? 2 * Math.atan(Math.tan(this.fov / 2) * Math.min(1.45, 1 / a) ** 0.72) : this.fov, dd = Math.max(0.4, V.dist(this.eye, this.tgt)), n = clamp(dd * 0.045, 0.06, 1.2); this.fy = fy; this.P = persp(fy, a, n, 9000); this.V = M4.lookAt(this.eye, this.tgt); this.VP = M4.mul(this.P, this.V); this.iVP = M4.inv(this.VP); this.px = (2 * Math.tan(fy / 2)) / h; const m = this.VP, r = (i, s) => [m[3] + s * m[i], m[7] + s * m[4 + i], m[11] + s * m[8 + i], m[15] + s * m[12 + i]]; this.pl = [r(0, 1), r(0, -1), r(1, 1), r(1, -1), r(2, 1)]; return this; }
+  matrices(w, h) { this.w = w; this.h = h; const a = w / h, fy = a < 1 ? 2 * Math.atan(Math.tan(this.fov / 2) * Math.min(1.45, 1 / a) ** 0.72) : this.fov, dd = Math.max(0.4, V.dist(this.eye, this.tgt)), n = clamp(dd * 0.045, 0.06, 1.2); this.fy = fy; this.P = persp(fy, a, n, 9000); const T = this.cine && this.ck > 0.002 ? this.look : this.tgt; this.V = M4.lookAt(this.eye, T); this.VP = M4.mul(this.P, this.V); this.iVP = M4.inv(this.VP); this.px = (2 * Math.tan(fy / 2)) / h; const m = this.VP, r = (i, s) => [m[3] + s * m[i], m[7] + s * m[4 + i], m[11] + s * m[8 + i], m[15] + s * m[12 + i]]; this.pl = [r(0, 1), r(0, -1), r(1, 1), r(1, -1), r(2, 1)]; return this; }
   box(b) { for (const p of this.pl) { const x = p[0] > 0 ? b.hi[0] : b.lo[0], y = p[1] > 0 ? b.hi[1] : b.lo[1], z = p[2] > 0 ? b.hi[2] : b.lo[2]; if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false; } return true; }
   sphere(x, y, z, r) { for (const p of this.pl) { const l = Math.hypot(p[0], p[1], p[2]); if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * l) return false; } return true; }
   project(p) { const m = this.VP, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= 0) return null; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5, 0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5, w]; }
