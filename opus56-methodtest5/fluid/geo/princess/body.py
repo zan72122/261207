@@ -41,6 +41,7 @@ LEFT=dict(point=(.955,-.09,.22),back=(-.02,-1,-.58),curl=[(6,14,10),(7,15,10),(1
 RWRIST=np.array([-.4585,.5721,.8945])
 RIGHT=dict(point=(-.457,.042,.888),back=(-.207,1,.099),curl=[(-24,6,6),(.3,7.1,5.3),(-8.4,5.7,4.4),(-4.5,4.7,3.8),(3.8,8.8,6.3)],spread=[2.8,-3,0,2,5],thumb=(26.7,0,0))   # rhand.py で腿に沿わせた値
 
+def part(z): return 11*ss(-120,-20,z)   # 分け目（姫の左寄り）の x [mm]
 def hairline(p):
     """生え際。正で髪が生える。p は目の中点を原点にした mm。額の角をわずかに丸め、こめかみへ下ろす"""
     x,y,z=p.T; ax=np.abs(x); th=np.degrees(np.arctan2(ax,z+78)); yl=np.interp(th,[0,8,16,28,38,48,56,66,78,90,103,118,140,180],[53,54.5,55,51,44,31,17,2,-12,6,8,-34,-60,-68]); return y-yl
@@ -51,11 +52,54 @@ def soften(A,V,F,r,it=9):
     for _ in range(it): m=np.zeros_like(A); np.add.at(m,e[:,0],A[e[:,1]]); A=A+(m/cnt[:,None,None]-A)*(w*.75)[:,None,None]
     return A
 
+def unfold_tris(P,N,J,rounds=6,again=3):
+    """間引きで裏返って隣へ重なった三角形を直す：三本しか辺の無い頂点なら抜き、そうでなければ隣と対角線を入れ替える"""
+    J=[tuple(int(v) for v in t) for t in J]; from collections import defaultdict
+    g=lambda t:float(np.cross(P[t[1]]-P[t[0]],P[t[2]]-P[t[0]])@(N[t[0]]+N[t[1]]+N[t[2]])); X=np.array(J); f=(np.cross(P[X[:,1]]-P[X[:,0]],P[X[:,2]]-P[X[:,0]])*N[X].sum(1)).sum(1); bad=[int(b) for b in np.where(f<0)[0]]; n0=len(bad)
+    if not n0: return X
+    V=defaultdict(set)
+    for k,t in enumerate(J):
+        for v in t: V[v].add(k)
+    def put_(k,t):
+        for v in J[k] or (): V[v].discard(k)
+        J[k]=t
+        for v in t or (): V[v].add(k)
+    for _ in range(rounds):
+        nx=[]
+        for k in bad:
+            t=J[k]
+            if t is None or g(t)>=0: continue
+            done=False
+            for v in t:
+                if len(V[v])==3 and len(set(q for h in V[v] for q in J[h]))==4: # 抜ける頂点
+                    ks=list(V[v]); o=[h for h in ks if h!=k]; r=[]
+                    for a,b in ((q,J[h][(e+1)%3]) for h in ks for e,q in enumerate(J[h])):
+                        if v not in (a,b): r.append((a,b))
+                    nt=(r[0][0],r[0][1],next(q for e in r for q in e if q not in r[0]))
+                    if g(nt)>0: put_(k,nt); [put_(h,None) for h in o]; done=True; break
+            if done: continue
+            best=None
+            for e in range(3):
+                a,b,c=t[e],t[(e+1)%3],t[(e+2)%3]; h=[q for q in V[a]&V[b] if q!=k]
+                if len(h)!=1: continue
+                d=next(q for q in J[h[0]] if q not in (a,b)); 
+                if d==c or V[c]&V[d]: continue
+                t1,t2=(a,d,c),(d,b,c); m=min(g(t1),g(t2))
+                if best is None or m>best[0]: best=(m,h[0],t1,t2)
+            if best and best[0]>min(g(t),g(J[best[1]])): put_(k,best[2]); put_(best[1],best[3]); nx+=[k,best[1]]
+            else: nx.append(k)
+        bad=nx
+    K_=np.array([t for t in J if t is not None],np.int64)
+    for _ in range(3): # 同じ三点を表と裏で使う、厚みの無い羽は対で捨てる
+        _,iv,ct=np.unique(np.sort(K_,1),axis=0,return_inverse=True,return_counts=True); K_=K_[ct[iv.ravel()]==1]
+    f=(np.cross(P[K_[:,1]]-P[K_[:,0]],P[K_[:,2]]-P[K_[:,0]])*N[K_].sum(1)).sum(1)<0; r=int(f.sum())
+    if again and r: return unfold_tris(P,N,K_,rounds,again-1)
+    print('  裏返った面 残り',r); return K_
 def simplify(P,N,C,A,I,R,target,wn=.0016,wc=.0045):
     """領域ごとに三角形を間引く。法線と色の差も誤差に数える。頂点は元の物を選ぶだけなので、細かな肌理の法線はそのまま残る"""
     import subprocess; f=C_+f'/sp_{os.getpid()}'; at=np.concatenate([N*wn,C*wc,(A*wn*.3)[:,None]],1).astype(np.float32)
     with open(f+'.in','wb') as h: h.write(struct.pack('<4I',len(P),len(I),7,len(target))); h.write(np.ascontiguousarray(P,np.float32).tobytes()); h.write(at.tobytes()); h.write(np.ascontiguousarray(I,np.uint32).tobytes()); h.write(R.astype(np.uint8).tobytes()); h.write(np.array(target,np.uint32).tobytes())
-    subprocess.run([BIN+'/simp',f+'.in',f+'.out'],check=True); b=open(f+'.out','rb').read(); os.remove(f+'.in'); os.remove(f+'.out'); J=np.frombuffer(b,np.uint32,offset=4).reshape(-1,3).astype(np.int64); fl=(np.cross(P[J[:,1]]-P[J[:,0]],P[J[:,2]]-P[J[:,0]])*N[J].sum(1)).sum(1)<0; J=np.where(fl[:,None],J[:,[0,2,1]],J); print('  裏返りを直した面',int(fl.sum())); u,J2=np.unique(J,return_inverse=True); return u,J2.reshape(-1,3)
+    subprocess.run([BIN+'/simp',f+'.in',f+'.out'],check=True); b=open(f+'.out','rb').read(); os.remove(f+'.in'); os.remove(f+'.out'); J=np.frombuffer(b,np.uint32,offset=4).reshape(-1,3).astype(np.int64); J=unfold_tris(P,N,J); u,J2=np.unique(J,return_inverse=True); return u,J2.reshape(-1,3)
 # 肌の間引きの目標（三角形数）：0 胴と脚、1 顔の前、2 頭の残り、3 左手、4 右手、5 首・肩・腕、6 足
 TARGET=[16000,62000,9000,22000,16000,16000,8000]
 def build(levels=3):
@@ -90,7 +134,7 @@ def build(levels=3):
     T=np.array([np.bincount(t,minlength=7).argmax() for t in reg3[I]]) if len(I)<1 else np.where(reg3[I[:,0]]==reg3[I[:,1]],reg3[I[:,0]],reg3[I[:,2]]); Rt=T
     keep=~((inm[I]>.75).all(1)&(lip[I]<.2).all(1)&(head[I]>.5).all(1)&(z[I]<-26).all(1)); I,Rt=I[keep],Rt[keep]
     np.savez(C_+'/skin_full.npz',P=Pw.astype(np.float32),I=I.astype(np.int32),R=Rt.astype(np.int8),N=Nw.astype(np.float32),C=col.astype(np.float32),A=aux.astype(np.float32),rest=P.astype(np.float32))
-    cull(None)
+    # body.msh はここでは書かない。衣装ができた後、dress.py が隠れた肌を捨てて書く
     hand_col(r,A,F,V); eyes(ec,Re,H4,lids)
 def unfold(P,I,ok,rounds=4):
     """骨で曲げた時に折れ重なった皺（脇の前など）を、その周りだけならす。ok は直してよい頂点（手と顔は触らない）"""
@@ -103,9 +147,8 @@ def unfold(P,I,ok,rounds=4):
         for _ in range(14): P+=w[:,None]*.6*((W@P)/dg[:,None]-P)
     print('折れた面',tot,'→',int(bad.sum())); return P
 def cull(hid):
-    """衣装に隠れた面を捨ててから間引き、body.msh を書く。hid は間引く前の頂点の印（None なら全部残す）"""
-    z=np.load(C_+'/skin_full.npz'); I,Rt=z['I'],z['R'].astype(int); T=list(TARGET)
-    if hid is not None: k=(~hid[I].all(1))&(Rt!=6); I,Rt=I[k],Rt[k]; T=[14000,64000,9000,24000,18000,20000,0]
+    """衣装に隠れた面を捨ててから間引き、body.msh を書く。hid は間引く前の頂点の印。隠れた肌を残したままでは書き出さない（裸の網を配布物に入れないため）"""
+    z=np.load(C_+'/skin_full.npz'); I,Rt=z['I'],z['R'].astype(int); k=(~hid[I].any(1))&(Rt!=6); y=z['rest'][:,1]; I,Rt=I[k],Rt[k]; T=[4000,64000,14000,24000,18000,22000,0]; assert y[I].min()>.80 and not hid[I].any()
     n=np.bincount(Rt,minlength=7); T=[min(int(a),int(b)) for a,b in zip(T,n)]; P,N,C,A=(z[q].astype(float) for q in 'PNCA'); u,J=simplify(P,N,C,A,I,Rt,T); write_mesh('body.msh',P[u],J,N[u],C[u],A[u]); print('body.msh 頂点',len(u),'三角形',len(J),'隠れて捨てた面の割合 %.2f'%(1-len(I)/len(z['I'])))
 def relief(P,N,r,E,ec,x,y,z,head,front,lip,lipm,lid,nail):
     """彫り（mm）：唇の縦皺、瞼の横皺、鎖骨、首の筋、手の甲の腱・拳・関節の皺・掌の線・爪の溝"""
@@ -136,7 +179,7 @@ def paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,r
     n1,n2,n3=fb(P,1/.020,3,21),fb(P,1/.0042,3,22),fb(P,1/.0016,2,23); L=.852+.010*n1+.014*n2+.013*n3; C=.047+.006*n1+.007*n2+.006*n3; H=48+5*n1-5*n2
     def tint(w,dL,dC,th):
         nonlocal L,C,H; L=L+dL*w; C=C+dC*w; H=H+(th-H)*np.clip(w,0,1)*.8
-    tint(g(30,-13,17,6.5)*front,.034,-.012,55); tint(g(33,-25,17,12)*front*(1+.25*n2),-.016,.034,19); tint(g(23,-24,13,10)*front,-.010,.014,26); tint(g(0,-41,10,8)*front,-.030,.028,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.016,30); tint((1-ss(14,25,near))*front,-.022,.012,26); tint(np.clip(lid,0,1)*front,-.034,.022,22); tint(g(0,-52,24,7)*front*.5,0,.008,36); tint(g(0,34,34,14)*front*.5,.006,.006,40)
+    tint(g(30,-13,17,6.5)*front,.034,-.012,55); tint(g(33,-25,17,12)*front*(1+.25*n2),-.010,.020,19); tint(g(23,-24,13,10)*front,-.010,.014,26); tint(g(0,-41,10,8)*front,-.030,.028,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.016,30); tint((1-ss(14,25,near))*front,-.022,.012,26); tint(np.clip(lid,0,1)*front,-.034,.022,22); tint(g(0,-52,24,7)*front*.5,0,.008,36); tint(g(0,34,34,14)*front*.5,.006,.006,40)
     # そばかす：鼻筋と頬にごく薄く
     q=P/.0036; c=np.floor(q).astype(np.int64); fr=np.zeros(len(P)); fw=np.clip(g(24,-20,20,11)+.8*g(0,-22,16,9),0,1)*front; m=np.where(fw>.06)[0]
     for i in range(27):
@@ -144,11 +187,11 @@ def paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,r
     tint(fr*fw,-.060,.022,52)
     for s in 'lr':
         d=KD(lids[s]).query(P)[0]*1e3; up=P[:,1]>ec[s][0][1]; tint(np.exp(-(d/1.05)**2)*front*up,-.34,.0,36); tint(np.exp(-(d/2.6)**2)*front*up,-.06,.016,30); tint(np.exp(-(d/.6)**2)*front*~up,-.09,.026,24)
-    inner=ss(.55,1.,lip); lc=np.stack([.715-.055*inner+.030*n2,.092+.030*inner+.010*n1,20+4*n1],1)
+    inner=ss(.55,1.,lip); lc=np.stack([.715-.055*inner+.030*n2,.074+.026*inner+.008*n1,21+4*n1],1)
     for s in 'LR':
         for q in range(1,6):
             for e_,w,rr in (('3',1,.010),('2',0,.008),('1',0,.010)): tint(np.exp(-(np.linalg.norm(P-r.J[f'finger{q}-{e_}.{s}'][w],axis=1)/rr)**2)*.7,-.018,.024,26)
-    sc=ss(1,8,hairline(np.stack([x,y,z],1)))*head*(ear<.2); tint(sc,-.20,.030,55)   # 地肌は毛の色へ寄せ、分け目が白く抜けないようにする
+    sc=ss(1,8,hairline(np.stack([x,y,z],1)))*head*(ear<.2); ln_=np.exp(-(np.abs(x-part(z))/1.25)**4)*ss(30,42,y)*ss(-120,-100,z); tint(sc*(1-.70*ln_),-.34,.032,58)   # 地肌は毛の根元の色。分け目の芯 2.5 mm だけ肌を残す
     tint(red,-.022,.020,26); nm=ss(.45,.62,nail)*(1-head); tint(np.exp(-((nail-.34)/.14)**2)*(1-head),-.04,.02,26); tint(nm,.02,.032,14)
     col=oklch(np.clip(L,.2,.93),np.clip(C,.012,.2),H)*(1-lipm[:,None])+oklch(*lc.T)*lipm[:,None]; mo=ss(.3,.7,inm)*(1-lipm)*head; col=col*(1-mo[:,None])+oklch(.42,.10,20)*mo[:,None]
     aux=np.clip(np.clip(1-front*.9-(1-head)*.0,0,1)*head+ss(.2,.8,np.clip(lid,0,1))*front*.6,0,1)*(1-np.clip(lipm+nm,0,1))+2*np.clip(lipm+nm,0,1); return col,aux

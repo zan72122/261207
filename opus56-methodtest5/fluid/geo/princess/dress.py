@@ -67,14 +67,12 @@ def sprigs(X,gap=.074,lift=.0007,seed=9):
         P.append(np.stack(pp,2).reshape(-1,3))
     P=np.concatenate(P); f=grid_faces(4,3); I=(f[None]+(np.arange(len(P)//12)*12)[:,None,None]).reshape(-1,3); p=P[I]; ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1); I=I[ar>1e-9]; print('小枝',len(c)); C=np.broadcast_to(oklch(.885,.045,62),P.shape); return P,I,vnormals(P,I),C,np.full(len(P),.5)
 def hidden():
-    """衣装に隠れた肌の頂点（体の間引きの前の網に対する印）。外向きのすぐ先に布がある所"""
-    z=np.load(C_+'/skin_full.npz'); P,N=z['P'],z['N']; rest=z['rest']; cl=[]
-    for X in (np.load(C_+'/skirt.npz')['X'],np.load(C_+'/top.npz')['X'][:,:-10],np.load(C_+'/top.npz')['sash'],*[x[:,6:-6] for x in np.load(C_+'/sleeves.npy')]): cl.append(X.reshape(-1,3))
-    K=KD(np.concatenate(cl)); cand=np.where((rest[:,1]<1.20)&(np.abs(rest[:,0])<.36))[0]; h=np.zeros(len(P),bool); hit=np.zeros(len(cand),bool)
-    for t in (.004,.009,.015,.022,.030,.040,.052,.066): hit|=K.query(P[cand]+N[cand]*t,distance_upper_bound=.0065,workers=2)[0]<.0065
-    h[cand]=hit   # 足（領域6）は裾の中なので body.cull が丸ごと捨てる
-    bare=KD(P[~h][::2]); h[cand]&=bare.query(P[cand],distance_upper_bound=.014,workers=2)[0]>.014   # 見える肌から 14 mm 以内は残す
-    return h,rest
+    """衣装に隠れた肌の頂点（間引く前の網に対する印）。基準姿勢の部位で決める：胴衣の上端より下の胴と脚の全部、袖の中の腕"""
+    from body import posed; z=np.load(C_+'/skin_full.npz'); R=z['rest'].astype(float); x,y,zz=R.T; J=posed(False)[1].J
+    h=(np.abs(x)<.165)&(y<ytop(np.arctan2(x,zz+.005))-.016); h|=y<.80   # 胴と脚。手はいちばん低くても .83
+    for sd in 'LR': # 袖は両端で腕に留まっているので、その間は見えない
+        a0,a1=J[f'upperarm01.{sd}'][0],J[f'lowerarm01.{sd}'][0]; ax=nrm(a1-a0); L=np.linalg.norm(a1-a0); t=(R-a0)@ax; r=np.linalg.norm(R-a0-t[:,None]*ax,axis=1); h|=(t>.052)&(t<L*.60-.006)&(r<.095)&(np.sign(x)==np.sign(a0[0]))&(np.abs(x)>.15)
+    return h
 def build():
     R=rock(); X=np.load(C_+'/skirt.npz')['X']; tp=np.load(C_+'/top.npz'); sl=np.load(C_+'/sleeves.npy'); parts=[grid_part(X,(.715,.122,13),(.825,.080,42),104000)]; parts.append(grid_part(tp['X'],(.665,.138,12),(.725,.120,17),22000,7)); parts.append(grid_part(tp['sash'],(.600,.145,10),(.600,.145,10),9000,8)); parts.append(sprigs(X))
     for x in sl: parts.append(grid_part(x,(.725,.118,14),(.810,.086,36),15000,9))
@@ -87,4 +85,4 @@ def build():
     for p,i,nn,c,a in parts: Ps.append(p);Is.append(i+n);Ns.append(nn);Cs.append(c);As.append(a);n+=len(p); print('  部品 三角形',len(i))
     I=np.concatenate(Is); write_mesh('dress.msh',np.concatenate(Ps),I,np.concatenate(Ns),np.concatenate(Cs),np.concatenate(As)); print('dress.msh 三角形',len(I))
 if __name__=='__main__':
-    import body; build(); body.cull(hidden()[0])
+    import body; build(); body.cull(hidden())

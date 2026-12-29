@@ -14,7 +14,7 @@ float h2(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 vec3 sky(vec3 d){if(d.y<0.)return mix(uHor*.6,uGnd,smoothstep(0.,-.15,d.y));vec3 c=mix(uHor,uZen,pow(clamp(d.y,0.,1.),.55));float s=max(dot(d,uSun),0.);c+=uGlow*(.20*pow(s,6.)+.35*pow(s,40.));vec2 p=d.xz/(d.y+.18)*1.15;float f=0.,a=.5;for(int i=0;i<6;i++){f+=a*vn(p);p=p*2.07+vec2(1.7,9.2);a*=.5;}float cl=smoothstep(.50,.78,f);vec3 cc=mix(uHor*1.05,vec3(1.62,1.56,1.46),smoothstep(.5,.9,f));return mix(c,cc,cl*.8*smoothstep(.02,.2,d.y));}
 `;
-const G_LIT=`uniform sampler2DShadow uShadow,uShadowD;uniform samplerCube uEnv;uniform float uEnvOn;uniform sampler2D uDet,uDet2,uDet3;uniform sampler2D uWatH,uCaus;uniform vec4 uTopM;uniform float uWaterOn;
+const G_LIT=`uniform sampler2DShadow uShadow,uShadowD;uniform samplerCube uEnv;uniform float uEnvOn;uniform sampler2D uDet,uDet2,uDet3,uDet4;uniform sampler2D uWatH,uCaus;uniform vec4 uTopM;uniform float uWaterOn;
 float shadow(vec3 p,vec3 n,float soft){vec4 q=uSM*vec4(p+n*.012,1);vec3 c=q.xyz*.5+.5;if(any(lessThan(c.xy,vec2(.002)))||any(greaterThan(c.xy,vec2(.998))))return 1.;float a=hash(gl_FragCoord.xy)*6.2832;float s=0.;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));float r=soft/uRes.w;for(int i=0;i<8;i++){float f=(float(i)+.5)/8.;float t=float(i)*2.39996;vec2 o=R*vec2(cos(t),sin(t))*sqrt(f)*r;vec3 k=vec3(c.xy+o,c.z-.0006);s+=min(texture(uShadow,k),texture(uShadowD,k));}return s/8.;}
 vec3 fres(vec3 f0,float c){float x=1.-clamp(c,0.,1.);float x2=x*x;return f0+(1.-f0)*x2*x2*x;}
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
@@ -81,7 +81,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  #elif MAT==4
  {vec4 r=texture(uDet,vL.xy*4.+vL.z*3.);al*=.6+.8*r.a;ro=.5;f0=al*.8+.03;al*=.35;}
  #elif MAT==5
- {ex=lch(.72,.11,66.)*(.55+.45*smoothstep(-.3,.3,sin(vP.x*3.+vP.y*2.)))*.62;ro=.08;al=vec3(.01);}
+ {// 窓：奥行きのある部屋の灯り。視線を窓の奥へ伸ばし、灯りからの遠さで暗くする（回り込むと見え方が変わる）
+  vec3 q=vP-V*(1.1/max(abs(dot(V,G)),.25));vec3 lp=vec3(2.45,2.05,q.z);float r=length((q-lp)*vec3(.62,.80,1.));float beam=smoothstep(.10,.14,abs(fract(q.x*.55+.2)-.5));ex=mix(lch(.36,.075,48.),lch(.80,.125,74.),exp(-r*r*.9))*(.35+.65*beam)*.62;ro=.06;al=vec3(.008);}
  #elif MAT==6||MAT==8
  {tcol=al*vec3(1.30,1.22,.50)*1.05;trans=MAT==6?.85:.75;ro=.52;float ao=vA;
   #ifdef BIG
@@ -164,9 +165,14 @@ float fbs(vec2 u,vec2 f,int o){float r=0.,a=.5;for(int i=0;i<o;i++){vec2 q=u*f;v
   #define HH(d) h(vec2(mod(ii.x+d.x,f.x),mod(ii.y+d.y,f.y))+float(i)*31.,1e4)
   r+=a*mix(mix(HH(vec2(0,0)),HH(vec2(1,0)),ff.x),mix(HH(vec2(0,1)),HH(vec2(1,1)),ff.x),ff.y);f*=2.;a*=.5;}return r;}
 float rock(vec2 u){vec2 q=u+vec2(fbs(u,vec2(4),3),fbs(u+.4,vec2(4),3))*.10;float a=fbs(q,vec2(5),8);a=smoothstep(.18,.82,a);float c=1.-abs(fbs(q+.31,vec2(4),6)*2.-1.);c=smoothstep(.93,1.,c);float c2=1.-abs(fbs(q+.77,vec2(9),5)*2.-1.);c2=smoothstep(.95,1.,c2);float p=smoothstep(.60,.72,fbs(u+.7,vec2(44),3));float st=floor(a*5.)/5.;return clamp(mix(a,st,.35)-c*.42-c2*.20-p*.14+.06,0.,1.);}
-float moss(vec2 u){vec2 q=u*96.;vec2 i=floor(q),f=fract(q);float d=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=mod(i+vec2(x,y),96.);vec2 o=vec2(h(c+.5,1e4),h(c+57.5,1e4));float l=length(vec2(x,y)+o-f);if(l<d){d=l;id=h(c+91.5,1e4);}}float cu=fbs(u,vec2(9),5);cu=smoothstep(.15,.85,cu);return clamp(cu*.62+(1.-smoothstep(.0,.85,d))*(.16+.30*id),0.,1.);}
+float cel(vec2 u,float n,float sd,out float id){vec2 q=u*n;vec2 i=floor(q),f=fract(q);float d=9.;id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=mod(i+vec2(x,y),n)+sd;vec2 o=vec2(h(c+.5,1e4),h(c+57.5,1e4));float l=length(vec2(x,y)+o-f);if(l<d){d=l;id=h(c+91.5,1e4);}}return d;}
+float cel2(vec2 u,float n,float sd){vec2 q=u*n;vec2 i=floor(q),f=fract(q);float d=9.,e=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=mod(i+vec2(x,y),n)+sd;vec2 o=vec2(h(c+.5,1e4),h(c+57.5,1e4));float l=length(vec2(x,y)+o-f);if(l<d){e=d;d=l;}else if(l<e)e=l;}return e-d;}
+float moss(vec2 u){float i1,i2;vec2 w=u+(vec2(fbs(u,vec2(24),3),fbs(u+.37,vec2(24),3))-.5)*.030;float a=1.-smoothstep(0.,.95,cel(w,34.,0.,i1)),b=1.-smoothstep(0.,.9,cel(w+.013,150.,300.,i2));float cu=smoothstep(.15,.85,fbs(u,vec2(7),6)),fi=fbs(u+.2,vec2(260),2);return clamp(cu*.46+a*(.10+.16*i1)+b*(.12+.16*i2)+fi*.16-.04,0.,1.);}
+// 水：さざ波の高さと、泡の網目（気泡の寄り合う縁が白く残る形）
+float rip(vec2 u){vec2 q=u+(vec2(fbs(u,vec2(6),3),fbs(u+.31,vec2(6),3))-.5)*.16;float a=fbs(q,vec2(9),3),b=fbs(q+.17,vec2(23),3);return (1.-abs(a*2.-1.))*.62+b*.38;}
+float lace(vec2 u){vec2 q=u+(vec2(fbs(u,vec2(8),4),fbs(u+.31,vec2(8),4))-.5)*.10;float c1=1.-smoothstep(0.,.42,cel2(q,11.,0.)),c2=1.-smoothstep(0.,.50,cel2(q+.02,31.,50.)),c3=1.-smoothstep(.0,.6,cel2(q,83.,90.));float f=fbs(u+.6,vec2(5),6);return clamp(.10+f*.62+c1*.22+c2*.15+c3*.09-.12,0.,1.);}
 float wood(vec2 u){float w=fbs(u,vec2(2,5),3)*.10;float g=fbs(vec2(u.x,u.y+w),vec2(4,56),4);float r=fbs(vec2(u.x,u.y+w*.5),vec2(2,150),2);float ck=smoothstep(.70,.80,fbs(u+.2,vec2(3,70),2));return clamp(g*.75+r*.45-.10-ck*.35,0.,1.);}
-void main(){float e=1./1024.;vec2 u=vUV;if(uK<.5){float a=rock(u),b=rock(u+vec2(e,0)),c=rock(u+vec2(0,e));vec2 n=vec2(a-b,a-c)*5.;oC=vec4(clamp(n*.5+.5,0.,1.),.5,a);}else if(uK>1.5){float a=moss(u),b=moss(u+vec2(e,0)),c=moss(u+vec2(0,e));oC=vec4(clamp(vec2(a-b,a-c)*2.5+.5,0.,1.),.5,a);}else{float a=wood(u),b=wood(u+vec2(e,0)),c=wood(u+vec2(0,e));vec2 n=vec2(a-b,a-c)*5.;float m=fbs(u,vec2(48),4);oC=vec4(clamp(n*.5+.5,0.,1.),a,m);}}`;
+void main(){float e=1./1024.;vec2 u=vUV;if(uK<.5){float a=rock(u),b=rock(u+vec2(e,0)),c=rock(u+vec2(0,e));vec2 n=vec2(a-b,a-c)*5.;oC=vec4(clamp(n*.5+.5,0.,1.),.5,a);}else if(uK>2.5){float a=rip(u),b=rip(u+vec2(e,0)),c=rip(u+vec2(0,e));oC=vec4(clamp(vec2(a-b,a-c)*7.+.5,0.,1.),a,lace(u));}else if(uK>1.5){float a=moss(u),b=moss(u+vec2(e,0)),c=moss(u+vec2(0,e));oC=vec4(clamp(vec2(a-b,a-c)*2.5+.5,0.,1.),.5,a);}else{float a=wood(u),b=wood(u+vec2(e,0)),c=wood(u+vec2(0,e));vec2 n=vec2(a-b,a-c)*5.;float m=fbs(u,vec2(48),4);oC=vec4(clamp(n*.5+.5,0.,1.),a,m);}}`;
 // ---- 粒子計算の水面
 const VS_WATER=`${G_COMMON}
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aN;layout(location=2) in vec4 aV;uniform vec4 uLo;uniform float uDt;out vec3 vP,vN,vU;out float vA,vW;
@@ -178,12 +184,14 @@ in vec3 vP,vN,vU;in float vA,vW;uniform sampler2D uScn,uDep,uThk;uniform mat4 uI
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 vec3 ssr(vec3 p,vec3 r,vec3 fb){vec4 a=uV*vec4(p,1);float st=.06*(1.+hash(gl_FragCoord.xy+7.)*.9);float t=st;for(int i=0;i<30;i++){vec3 q=p+r*t;vec4 c=uVP*vec4(q,1);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))break;float d=lin(texture(uDep,u).r);float k=c.w-d;if(k>0.&&k<.25+t*.22&&d<uNF.y*.9){vec2 e=min(u,1.-u);float w=smoothstep(0.,.08,min(e.x,e.y));return mix(fb,textureLod(uScn,u,0.).rgb,w);}st*=1.17;t+=st;if(t>22.)break;}return fb;}
 // 粒子の速度で模様を運ぶ。流れの線に沿って数点を平均し（線積分）、筋にする。二つの位相を重ねて途切れなくする
-float tx(vec3 q){vec3 w=abs(vN);w*=w;w*=w;w/=w.x+w.y+w.z;return texture(uDet2,q.zy).a*w.x+texture(uDet2,q.xz).a*w.y+texture(uDet2,q.xy).a*w.z;}
+float tx(vec3 q){vec3 w=abs(vN);w*=w;w*=w;w/=w.x+w.y+w.z;return texture(uDet4,q.zy).a*w.x+texture(uDet4,q.xz).a*w.y+texture(uDet4,q.xy).a*w.z;}
+// 粒の間隔より細かいさざ波。粒子の速度で運び、速い所ほど立てる（計算ではなく描画の細部）
+vec2 rpl(vec3 p,vec3 u,float s){float k=uTime*1.1;float a=fract(k),b=fract(k+.5);vec2 ra=texture(uDet4,(p.xz-u.xz*(a-.5)*.42)*s+floor(k)*.37).rg,rb=texture(uDet4,(p.xz-u.xz*(b-.5)*.42)*s+floor(k+.5)*.61).rg;return mix(ra,rb,abs(a*2.-1.))*2.-1.;}
 float adv(vec3 p,vec3 u,float s,float len_){float k=uTime*.9;float a=fract(k),b=fract(k+.5);float sp=length(u);vec3 d=u/max(sp,.05)*len_*smoothstep(.1,2.5,sp);vec3 pa=(p-u*(a-.5)*.45)*s+floor(k)*.37,pb=(p-u*(b-.5)*.45)*s+floor(k+.5)*.61;float na=0.,nb=0.;for(int i=0;i<4;i++){float q=(float(i)-1.5)*s*.5;na+=tx(pa+d*q);nb+=tx(pb+d*q);}float m=abs(a*2.-1.);float n=mix(na,nb,m)*.25;
  // 平均で縮んだ濃淡を戻す
  float g=mix(1.,1.75,smoothstep(.1,2.5,sp))*mix(1.35,1.,m*m+(1.-m)*(1.-m));return clamp(.5+(n-.5)*g,0.,1.);}
-void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=normalize(vN);if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.02));
- float dist=length(uEye-vP);vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float cosv=max(.2,dot(-V,fw));float bot=od/cosv-dist;
+void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=normalize(vN);float dist=length(uEye-vP);{float sp0=length(vU);float am=(.05+.30*smoothstep(.25,2.6,sp0))*smoothstep(.15,.7,abs(N.y))*(1.-smoothstep(9.,22.,dist))*mix(.4,1.,uFoam);vec2 r=rpl(vP,vU,.95)*.6+rpl(vP+1.3,vU,2.7)*.4;N=normalize(N-vec3(r.x,0.,r.y)*am);}if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.02));
+vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float cosv=max(.2,dot(-V,fw));float bot=od/cosv-dist;
  float thick=th.r+(th.g<-.5?(-th.g)*(od/cosv):0.);thick=clamp(min(thick,bot),0.004,3.);
  // 屈折：曲がった光線の行き先を画面へ投影して背景を拾う。手前の物や画面の外を拾ったら戻す
  bool open_=th.g<-.5;float s0=od/cosv-dist;float Lr=min(open_?s0:min(thick,s0),1.2);vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*Lr*.92,1);vec2 ru=qc.xy/qc.w*.5+.5;vec2 e2=min(ru,1.-ru);float ed=smoothstep(0.,.03,min(e2.x,e2.y));ru=mix(uv,clamp(ru,.001,.999),ed);float rz=texture(uDep,ru).r;float rd=lin(rz);if(rd<dist*cosv-.015){ru=uv;rz=texture(uDep,uv).r;}
@@ -248,7 +256,10 @@ void main(){vec4 a=uIVP*vec4(vUV*2.-1.,1,1);vec3 d=normalize(a.xyz/a.w-uEye);vec
  float cs=dot(d,uSun);float ph=.35+.65*pow(max(0.,cs*.5+.5),6.)*2.2;
  if(e>s){const int N=14;float dt=(e-s)/float(N);float t=s+dt*hash(gl_FragCoord.xy);for(int i=0;i<N;i++){vec3 p=uEye+d*t;float m=texture(uMist,(p-uMlo)/(uMhi-uMlo)).r;m=m*m*.42;if(m>.002){vec4 q=uSM*vec4(p,1);vec3 c=q.xyz*.5+.5;float sh=min(texture(uShadow,vec3(c.xy,c.z-.001)),texture(uShadowD,vec3(c.xy,c.z-.001)));float ex=exp(-m*dt);L+=Tr*(1.-ex)*(uSunE*sh*ph*.24+mix(uHor,uZen,.35)*.62);Tr*=ex;}t+=dt;}}
  // 谷にたまる薄い靄（遠くほど空の色へ）
- float far=min(tm,60.);float hz=1.-exp(-max(0.,far-7.)*.016);L+=Tr*hz*uHor*(.62+.5*pow(max(cs,0.),4.));Tr*=1.-hz;oC=vec4(L,Tr);}`;
+ float far=min(tm,60.);
+ // 森の空気：太陽の影の中では暗く、日の筋では明るい（影の地図を視線に沿って積む）
+ {const int N=18;float s0=2.,s1=min(tm,24.);if(s1>s0){float dt=(s1-s0)/float(N);float t=s0+dt*hash(gl_FragCoord.yx+5.);float ex=exp(-.0034*dt);float fph=.55+.9*pow(max(cs*.5+.5,0.),4.);for(int i=0;i<N;i++){vec3 p=uEye+d*t;vec4 q=uSM*vec4(p,1);vec3 c=q.xyz*.5+.5;float sh=any(lessThan(c.xy,vec2(.01)))||any(greaterThan(c.xy,vec2(.99)))?.35:texture(uShadow,vec3(c.xy,c.z-.001));float hh=.55+.9*smoothstep(1.,4.5,p.y);L+=Tr*(1.-ex)*hh*(uSunE*sh*fph*.17+mix(uHor,uZen,.5)*.30);Tr*=mix(1.,ex,hh);t+=dt;}}}
+ float hz=1.-exp(-max(0.,far-9.)*.0085);L+=Tr*hz*uHor*(.55+.5*pow(max(cs,0.),4.));Tr*=1.-hz;oC=vec4(L,Tr);}`;
 const FS_COPY=`#version 300 es
 precision highp float;in vec2 vUV;uniform sampler2D uT;out vec4 oC;void main(){oC=texture(uT,vUV);}`;
 const FS_DOWN=`#version 300 es

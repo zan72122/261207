@@ -35,7 +35,7 @@ def grp(n):
 FACE={ # 顔立ちの台本。値を一つ変えれば一箇所だけ動く
  'eyes/@-eye-scale-incr':1.50,'eyes/@-eye-height2-incr':.52,'eyes/@-eye-height1-incr':.30,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.10,'eyes/@-eye-corner2-up':.16,'eyes/@-eye-eyefold-concave':.35,'eyes/@-eye-eyefold-up':.10,'eyes/@-eye-bag-decr':.6,'eyes/@-eye-trans-in':.10,
  'nose/nose-scale-horiz-decr':.62,'nose/nose-width3-decr':.34,'nose/nose-width2-decr':.30,'nose/nose-point-up':.26,'nose/nose-point-width-decr':.18,'nose/nose-volume-decr':.34,'nose/nose-scale-vert-decr':.20,'nose/nose-curve-concave':.16,'nose/nose-flaring-decr':.30,'nose/nose-hump-decr':.3,
- 'mouth/mouth-upperlip-volume-incr':.04,'mouth/mouth-lowerlip-volume-decr':.12,'mouth/mouth-lowerlip-height-decr':.42,'mouth/mouth-upperlip-height-decr':.10,'mouth/mouth-trans-backward':.22,'mouth/mouth-cupidsbow-incr':.30,'mouth/mouth-scale-horiz-decr':.22,'mouth/mouth-angles-up':.16,'mouth/mouth-trans-up':.10,
+ 'mouth/mouth-upperlip-volume-incr':.04,'mouth/mouth-lowerlip-volume-decr':.12,'mouth/mouth-lowerlip-height-decr':.42,'mouth/mouth-upperlip-height-decr':.10,'mouth/mouth-trans-backward':.22,'mouth/mouth-cupidsbow-incr':.30,'mouth/mouth-scale-horiz-decr':.22,'mouth/mouth-angles-up':.50,'mouth/mouth-trans-up':.10,
  'chin/chin-width-decr':.62,'chin/chin-triangle':.12,'chin/chin-jaw-drop-decr':.22,'chin/chin-prominent-incr':.16,'chin/chin-height-decr':.08,'chin/chin-bones-decr':.30,
  'head/head-oval':.55,'head/head-scale-horiz-decr':.24,'head/head-fat-incr':.10,'head/head-age-decr':.10,
  'cheek/@-cheek-bones-incr':.22,'cheek/@-cheek-volume-incr':.08,'cheek/@-cheek-trans-up':.20,'cheek/@-cheek-inner-incr':.10,
