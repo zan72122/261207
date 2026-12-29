@@ -10,6 +10,7 @@ export const POSE = { // camera poses [pos, look, fov]
   play: [new V3(0, 8.3, 8.3), new V3(0, -.25, .42), 40], clam: [new V3(1.15, 1.35, 3.9), new V3(.05, 1.15, -2.6), 44], top: [new V3(0, 12.6, 4.6), new V3(0, 0, .15), 40], sky: [new V3(-.6, 2.4, 7.4), new V3(.3, 1.9, -4), 48], wide: [new V3(.2, 4.5, 9.4), new V3(0, 2.3, -3.2), 47] };
 const T = { swirl: .15, open: 2.1, rise: 3.3, song: 5.5, gap: .62 }; T.chord = T.song + CAP * T.gap; T.back = T.chord + 11;
 const PEAK = new V3(CLAM.x, 2.05, CLAM.z + .75);
+export const KEPT = .40, deckSpot = i => { const col = i % 4, row = floor(i / 4) % 2, lx = (col - 1.5) * .80, lz = .30 - row * .74; return new V3(DECK.x + cos(DECK.ry) * lx + sin(DECK.ry) * lz, baseY(DECK.x, DECK.z) + .275, DECK.z - sin(DECK.ry) * lx + cos(DECK.ry) * lz); };
 export class Climax {
   constructor(g) { this.g = g; this.t = -1; this.ringT = 0; }
   get on() { return this.t >= 0; }
@@ -63,7 +64,7 @@ export class Wave {
     // foam spray at the lip
     if (t < UP && Math.random() < dt * 120) { const x = rnd(-6, 6), f = this.front(x); if (f > -3.2) g.fx.sp.add(x, baseY(x, f) + .16, f, rnd(-.3, .3), rnd(.5, 1.4), rnd(.4, 1.5), .75, .9, 1, .11, .6, 4, .5); }
     if (this.swap) { // old chest rides to the deck
-      const c = this.old || (this.old = w.chest); if (!c.p0) { c.p0 = c.position.clone(); c.r0 = c.rotation.y; c.s0 = c.scale.x; } const k = easeIO(clamp((t - 1.5) / 2.3)), i = w.kept.length % 8, col = i % 4, row = floor(i / 4) % 2, lx = (col - 1.5) * .74, d = new V3(DECK.x + cos(DECK.ry) * lx + sin(DECK.ry) * (.12 - row * .5), baseY(DECK.x, DECK.z) + .275, DECK.z - sin(DECK.ry) * lx + cos(DECK.ry) * (.12 - row * .5)); c.position.lerpVectors(c.p0, d, k); c.position.y += sin(k * PI) * .55 + .05 * sin(t * 4) * (k < 1 ? 1 : 0); c.rotation.set(.07 * sin(t * 3) * sin(k * PI), lerp(c.r0, DECK.ry, k), .10 * sin(t * 2.6) * sin(k * PI)); c.scale.setScalar(lerp(c.s0, .33, k));
+      const c = this.old || (this.old = w.chest); if (!c.p0) { c.p0 = c.position.clone(); c.r0 = c.rotation.y; c.s0 = c.scale.x; } const k = easeIO(clamp((t - 1.5) / 2.3)), i = w.kept.length % 8, d = deckSpot(i); c.position.lerpVectors(c.p0, d, k); c.position.y += sin(k * PI) * .55 + .05 * sin(t * 4) * (k < 1 ? 1 : 0); c.rotation.set(.07 * sin(t * 3) * sin(k * PI), lerp(c.r0, DECK.ry, k), .10 * sin(t * 2.6) * sin(k * PI)); c.scale.setScalar(lerp(c.s0, KEPT, k));
       if (t > 2.4 && !this.nw) { this.nw = w.mkChest(); this.nw.open = 0; w.scene.add(this.nw); } if (this.nw) { const n = this.nw, q = easeOut(clamp((t - 2.4) / 2.6)), x = lerp(2.4, CHEST.x, q), zz = lerp(-4.6, CHEST.z, q); n.position.set(x, baseY(x, zz) + lerp(.05, -.03, ss(.75, 1, q)) + .05 * sin(t * 4) * (1 - q), zz); n.rotation.set(.06 + .10 * sin(t * 3.1) * (1 - q), lerp(1.2, CHEST.ry, q), .12 * sin(t * 2.5) * (1 - q)); w.chest = n; n.open = easeOutBack(clamp((t - 5.0) / .9)); if (t > 5.05 && !this.ev.has('o')) { this.ev.add('o'); g.audio.lidOpen(); g.fx.spark(n.position.x, 1, n.position.z, new THREE.Color(1, .8, .4), 14, 1.6, .16, 1); } }
     }
     if (t > UP + HOLD + DN) { this.t = -1; W.set(-20, 0, 0, 0); if (this.swap) { w.kept.push(this.old); this.old.song = g.song.slice(); this.old = this.nw = null; w.placeChest(); w.chest.open = 1; g.nextRound(); } }

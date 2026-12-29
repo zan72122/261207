@@ -31,6 +31,7 @@ export class Sand {
     for (let j = j0; j <= j1 + TS; j += TS) for (let i = i0; i <= i1 + TS; i += TS) this.wake(min(i, i1), min(j, j1)); return vol * h * h;
   }
   block(x, z, hx, hz, ry) { const c = cos(ry), s = sin(ry); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const u = x0 + (i + .5) * h - x, v = z0 + (j + .5) * h - z; if (abs(u * c - v * s) < hx && abs(u * s + v * c) < hz) this.K[j * NX + i] = 1; } }
+  fill(x, z, R, h0) { const ci = this.ix(x), cj = this.iz(z), rr = R / h; for (let j = max(1, floor(cj - rr)); j <= min(NZ - 2, cj + rr + 1); j++) for (let i = max(1, floor(ci - rr)); i <= min(NX - 2, ci + rr + 1); i++) { const q = ((i - ci) ** 2 + (j - cj) ** 2) / (rr * rr); if (q < 1) { const id = j * NX + i; if (this.d[id] < h0) this.d[id] += (h0 * (1 - q) - this.d[id]) * ss(1, .45, q); } } this.mark(x, z, R); this.wake(floor(ci), floor(cj), 10); }
   dent(x, z, R, k) { const ci = this.ix(x), cj = this.iz(z), rr = R / h; for (let j = max(1, floor(cj - rr)); j <= min(NZ - 2, cj + rr + 1); j++) for (let i = max(1, floor(ci - rr)); i <= min(NX - 2, ci + rr + 1); i++) { const q = ((i - ci) ** 2 + (j - cj) ** 2) / (rr * rr); if (q < 1) this.d[j * NX + i] -= k * (1 - q); } this.mark(x, z, R); }
   mark(x, z, R) { const a = clamp(floor((this.ix(x) - R / h) / TS), 0, TX - 1), b = clamp(floor((this.ix(x) + R / h) / TS), 0, TX - 1), c = clamp(floor((this.iz(z) - R / h) / TS), 0, TZ - 1), e = clamp(floor((this.iz(z) + R / h) / TS), 0, TZ - 1); for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) this.dirty[j * TX + i] = 1; }
   relax() { // talus: loose heaps ~36 deg, damp walls stand steeper
@@ -60,7 +61,7 @@ export class Sand {
   // when does the clam's light reach each spot? it runs fast along dug grooves, slowly over flat sand
   arrival(cx, cz) {
     const { AX, AZ, A, d } = this, H = h * 2, f = new Float32Array(AX * AZ); A.fill(99);
-    for (let j = 0; j < AZ; j++) for (let i = 0; i < AX; i++) { const id = j * 2 * NX + i * 2, dg = -(d[id] + d[id + 1] + d[id + NX] + d[id + NX + 1]) / 4; f[j * AX + i] = H / (3.0 + 8.5 * ss(.03, .16, dg) - 1.2 * ss(.02, .15, -dg)); }
+    for (let j = 0; j < AZ; j++) for (let i = 0; i < AX; i++) { const id = j * 2 * NX + i * 2, dg = -(d[id] + d[id + 1] + d[id + NX] + d[id + NX + 1]) / 4; f[j * AX + i] = H / (3.0 + 9.5 * ss(.025, .09, dg) - 1.2 * ss(.02, .15, -dg)); }
     for (let j = 0; j < AZ; j++) for (let i = 0; i < AX; i++) { const x = x0 + (i + .5) * H, z = z0 + (j + .5) * H, r = hypot(x - cx, z - cz); if (r < .5) A[j * AX + i] = r * .1; }
     for (let it = 0; it < 5; it++) for (let s = 0; s < 4; s++) { const di = s & 1 ? -1 : 1, dj = s & 2 ? -1 : 1; for (let j = dj > 0 ? 0 : AZ - 1; j >= 0 && j < AZ; j += dj) for (let i = di > 0 ? 0 : AX - 1; i >= 0 && i < AX; i += di) { const id = j * AX + i, a = min(i ? A[id - 1] : 99, i < AX - 1 ? A[id + 1] : 99), b = min(j ? A[id - AX] : 99, j < AZ - 1 ? A[id + AX] : 99), q = f[id], u = abs(a - b) >= q ? min(a, b) + q : (a + b + sqrt(2 * q * q - (a - b) * (a - b))) / 2; if (u < A[id]) A[id] = u; } }
     for (let i = 0; i < AX * AZ; i++) this.aBuf[i] = toH(A[i]); this.aTex.needsUpdate = true;

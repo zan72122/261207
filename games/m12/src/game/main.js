@@ -8,6 +8,7 @@ import { Bin } from './phys.js';
 import { Climax, Wave, POSE } from './climax.js';
 import { Audio } from './audio.js';
 import { Play } from './play.js';
+import { Crab } from './crab.js';
 import { HUES, TYPES, CAP, THEMES } from './data.js';
 import { clamp, lerp, ss, sin, cos, exp, PI, TAU, max, min, abs, hypot, easeIO, rnd, floor } from './util.js';
 
@@ -22,7 +23,7 @@ class Game {
   constructor() {
     loadModels(); const cv = this.cv = document.getElementById('c'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
     this.time = 0; this.count = 0; this.round = 0; this.found = new Set; this.song = []; this.chestT = []; this.buried = []; this.fl = 0; this.swash = 0;
-    this.world = new World(r); this.fx = new Fx(this.world.scene); this.post = new Post(r); this.audio = new Audio; this.cam = new Cam(this.world.cam); this.bin = new Bin(.915, .535, .10); this.climax = new Climax(this); this.wave = new Wave(this); this.play = new Play(this);
+    this.world = new World(r); this.fx = new Fx(this.world.scene); this.post = new Post(r); this.audio = new Audio; this.cam = new Cam(this.world.cam); this.bin = new Bin(.915, .535, .10); this.climax = new Climax(this); this.wave = new Wave(this); this.play = new Play(this); this.crab = new Crab(this);
     this.world.theme(0, 0, 0); this.load(); this.q = min(devicePixelRatio || 1, 2); this.qs = min(this.q, 1.6); this.resize(); addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) { this.audio.c && this.audio.c.suspend && this.audio.c.suspend(); } else if (this.audio.c) this.audio.unlock(); });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
@@ -39,7 +40,7 @@ class Game {
   startClimax() { this.play.quiet(); this.climax.start(); }
   update(dt) {
     const w = this.world, t = this.time += dt; G.uTime.value = t; this.cam.tick(dt, t, this.w / this.h);
-    this.play.update(dt); this.climax.update(dt); this.wave.update(dt);
+    this.play.update(dt); this.crab.update(dt); this.climax.update(dt); this.wave.update(dt);
     if (!this.climax.on && !this.wave.on) { const L = this.count / CAP * .24; G.uLit.value += (L - G.uLit.value) * (1 - exp(-dt * 1.5)); SKY.uDay.value = G.uLit.value * .55; SKY.uRain.value = 0; }
     // breathing shoreline
     const s = .5 + .5 * sin(t * .62), sw = -.035 + .085 * s * s; this.swash = s; w.sea.material.uniforms.uSwash.value = sw; this.sf = (this.sf || 0) + 1; if (this.sf % 3 === 0 && !this.wave.on) w.sand.swash(SEA + sw, dt * 3, t); if (this.sf % 20 === 7 && this.dryT > 0) { w.sand.dry(dt * 20); this.dryT -= dt * 20; } if (this.wave.on) this.dryT = 26;

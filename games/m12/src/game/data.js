@@ -14,6 +14,6 @@ export const CAP = 8;
 // day palettes: each round opens in another twilight and ends in another morning
 export const THEMES = [
   { twi: [.27, .29, .66], T: 0x3a44a8, M: 0x8f78dc, H: 0xffb0cf, dT: 0x3fa4f0, dM: 0xa8e0ff, dH: 0xfff0cf },
-  { twi: [.44, .28, .58], T: 0x5a3f9c, M: 0xd07fc0, H: 0xffc08f, dT: 0x4fb2f2, dM: 0xffd9ea, dH: 0xffe9b8 },
-  { twi: [.16, .34, .54], T: 0x1f4a8c, M: 0x4fa4c4, H: 0xb8f0dc, dT: 0x49b8ee, dM: 0xc4f2f0, dH: 0xfff6d4 },
-  { twi: [.27, .22, .62], T: 0x2c2f86, M: 0x6a5fd0, H: 0xd9a4ff, dT: 0x6a9cf5, dM: 0xe0d2ff, dH: 0xffe2d2 } ];
+  { twi: [.46, .33, .60], T: 0x5a3f9c, M: 0xd07fc0, H: 0xffc08f, dT: 0x4fb2f2, dM: 0xffd9ea, dH: 0xffe9b8 },
+  { twi: [.20, .36, .56], T: 0x1f4a8c, M: 0x4fa4c4, H: 0xb8f0dc, dT: 0x49b8ee, dM: 0xc4f2f0, dH: 0xfff6d4 },
+  { twi: [.31, .27, .66], T: 0x2c2f86, M: 0x6a5fd0, H: 0xd9a4ff, dT: 0x6a9cf5, dM: 0xe0d2ff, dH: 0xffe2d2 } ];
