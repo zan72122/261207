@@ -1,5 +1,5 @@
 // 光と空気：全ての物が同じ太陽・霧・舞台の灯りを共有する
-import { MeshLambertMaterial, ShaderMaterial, Color, Vector3, Vector4, DataTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, DoubleSide, FrontSide, AdditiveBlending, NormalBlending } from 'three';
+import { MeshLambertMaterial, ShaderMaterial, Color, Vector3, Vector4, DataTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, DoubleSide, FrontSide, AdditiveBlending, NormalBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor } from 'three';
 function noiseTex() {
   const N = 128, d = new Uint8Array(N * N * 4), L = [];
   let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -47,7 +47,7 @@ export function lam(o = {}) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  float dp=dapple(vWP); reflectedLight.directDiffuse*=dp; vec3 V_=normalize(cameraPosition-vWP), N_=normalize(vWN)${o.double && !o.leaf ? '*(gl_FrontFacing?1.:-1.)' : ''}; float ndl=dot(N_,uSun);
  ${o.leaf ? 'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunC*dp*(pow(max(dot(-V_,uSun),0.),3.)*.9+max(-ndl,0.)*.28)*vec3(1.05,1.1,.45);' : 'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunC*dp*smoothstep(-.55,.25,ndl)*(1.-max(ndl,0.))*.12;'}
- { vec3 sl=uStage.xyz-vWP; float sd=length(sl); reflectedLight.directDiffuse+=diffuseColor.rgb*uStageC*uStage.w*(max(dot(N_,sl/sd)*.7+.3,0.))/(1.+sd*sd*.045); }`)
+ { vec3 sl=uStage.xyz-vWP; float sd=length(sl); reflectedLight.directDiffuse+=diffuseColor.rgb*uStageC*uStage.w*(max(dot(N_,sl/sd)*.7+.3,0.))/(1.+sd*sd*.026); }`)
       .replace('#include <opaque_fragment>', `${o.fuzz ? `{ float fr=pow(1.-max(dot(N_,V_),0.),2.6); float fz=texture2D(uNoise,vWP.xy*1.9+vWP.zx*1.3).r; outgoingLight+=(uRimC*(.35+.65*smoothstep(-.3,.6,ndl))+diffuseColor.rgb*.35)*fr*${(+o.fuzz).toFixed(2)}*(.7+.6*fz); }` : ''}${o.post || ''}
  outgoingLight=air(outgoingLight,vWP);
 #include <opaque_fragment>`);
@@ -56,5 +56,5 @@ export function lam(o = {}) {
 }
 // 光るもの・空・水など、独自の描き方をする物
 export function raw(o) {
-  return new ShaderMaterial({ uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: PARS.replace(/vec3 air[\s\S]*/, '') + o.v, fragmentShader: PARS + o.f, transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, depthTest: o.depthTest ?? true, side: o.side ?? 0, blending: o.add ? AdditiveBlending : NormalBlending });
+  return new ShaderMaterial({ uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: PARS.replace(/vec3 air[\s\S]*/, '') + o.v, fragmentShader: PARS + o.f, transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, depthTest: o.depthTest ?? true, side: o.side ?? 0, ...(o.pre ? { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor } : { blending: o.add ? AdditiveBlending : NormalBlending }) });
 }
