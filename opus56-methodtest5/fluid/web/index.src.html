@@ -1,0 +1,19 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>滝と水車小屋と渓流のプリンセス</title>
+<style>
+:root{--ink:oklch(.28 .03 250);--paper:oklch(.97 .012 95);--accent:oklch(.55 .10 195);--glass:oklch(.97 .012 95/.82)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:oklch(.30 .03 230);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#msg{position:fixed;inset:0;display:grid;place-items:center;color:var(--paper);font-size:17px;pointer-events:none;text-align:center;padding:24px}
+.bar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:8px;opacity:0;transition:opacity .4s;pointer-events:none}.ready .bar{opacity:1}
+.bar>*{pointer-events:auto}#top{top:max(12px,env(safe-area-inset-top));align-items:flex-start}#cams{bottom:max(14px,env(safe-area-inset-bottom));justify-content:center}
+.seg{display:flex;background:var(--glass);border-radius:14px;padding:4px;backdrop-filter:blur(10px)}button{font:inherit;color:var(--ink);background:var(--glass);border:0;border-radius:11px;padding:9px 15px;min-height:42px;cursor:pointer;backdrop-filter:blur(10px)}.seg button{background:none;backdrop-filter:none}
+button[aria-pressed=true]{background:var(--accent);color:var(--paper)}button:focus-visible{outline:3px solid oklch(.80 .12 85);outline-offset:2px}
+#note{background:var(--glass);border-radius:12px;padding:8px 14px;max-width:min(520px,100%);font-size:13.5px;line-height:1.55;backdrop-filter:blur(10px)}#note:empty{display:none}
+dialog{border:0;border-radius:16px;background:var(--paper);color:var(--ink);max-width:min(1200px,94vw);max-height:90vh;padding:22px}dialog::backdrop{background:oklch(.2 .03 240/.7)}#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}figure{margin:0}figure img{width:100%;border-radius:8px;display:block}figcaption{font-size:13.5px;margin-top:6px}
+</style></head><body><canvas id="c" aria-label="滝と水車小屋の立体の場面。指でなぞると回り、つまむと寄れます"></canvas><div id="msg" role="status">読み込み中…</div>
+<div class="bar" id="top"><div class="seg" role="group" aria-label="水の作り方"><button data-mode="sph" aria-pressed="true">粒子計算の水</button><button data-mode="fake" aria-pressed="false">見た目だけの水</button><button data-mode="part" aria-pressed="false">粒をそのまま見る</button></div><button id="play" aria-pressed="false">止める</button><button id="slow" aria-pressed="false">ゆっくり</button><button onclick="document.getElementById('dlg').showModal()">静止画と比較</button><div id="note"></div></div>
+<div class="bar" id="cams" role="group" aria-label="見る場所"></div>
+<dialog id="dlg"><form method="dialog" style="text-align:right"><button>閉じる</button></form><div id="gal"></div></dialog>
+<script>/*DECODER*/</script><script>/*SHADERS*/
+/*MAIN*/
+/*APP*/</script></body></html>

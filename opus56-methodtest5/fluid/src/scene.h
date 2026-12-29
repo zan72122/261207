@@ -8,6 +8,8 @@ inline float smin(float a,float b,float k){float h=std::max(k-std::fabs(a-b),0.f
 inline float smax(float a,float b,float k){return -smin(-a,-b,k);}
 inline float box(V3 p,V3 c,V3 b,float r=0){V3 q=vabs(p-c)-b+V3(r);return len(vmax(q,V3(0)))+std::min(std::max(q.x,std::max(q.y,q.z)),0.f)-r;}
 struct P2{float x,z;};
+// 割れ面：最寄りの種点ごとに、向きと出入りの違う平面を割り当てる（岩の角ばり）。戻り値はおよそ -1..1
+inline float facet(V3 p,V3 s,int sd,float tilt=1.3f){V3 q{p.x/s.x,p.y/s.y,p.z/s.z};int X=(int)std::floor(q.x),Y=(int)std::floor(q.y),Z=(int)std::floor(q.z);float b=1e9;V3 bd;uint32_t bh=0;for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){uint32_t h=hash3i(X+i,Y+j,(Z+k)*7+sd*131);V3 f(X+i+(h&1023)/1023.f,Y+j+((h>>10)&1023)/1023.f,Z+k+((h>>20)&1023)/1023.f);V3 d=q-f;float l=dot(d,d);if(l<b){b=l;bd=d;bh=h;}}uint32_t g=hash3i(bh&0xffff,bh>>16,sd);V3 n((g&255)/127.5f-1,((g>>8)&255)/127.5f-1,((g>>16)&255)/127.5f-1);return ((g>>24)/255.f-.5f)*1.1f+dot(n,bd)*tilt;}
 inline float poly(P2 p,const P2*v,int n){float d=1e9,s=1;for(int i=0,j=n-1;i<n;j=i++){P2 e{v[j].x-v[i].x,v[j].z-v[i].z},w{p.x-v[i].x,p.z-v[i].z};float t=clampf((w.x*e.x+w.z*e.z)/(e.x*e.x+e.z*e.z),0,1);float a=w.x-e.x*t,b=w.z-e.z*t;d=std::min(d,a*a+b*b);bool c1=p.z>=v[i].z,c2=p.z<v[j].z,c3=e.x*w.z>e.z*w.x;if((c1&&c2&&c3)||(!c1&&!c2&&!c3))s=-s;}return s*std::sqrt(d);}
 // 折れ線までの距離と、線に沿った媒介変数
 inline float line(P2 p,const P2*v,int n,float&t){float d=1e9;for(int i=0;i+1<n;i++){float ex=v[i+1].x-v[i].x,ez=v[i+1].z-v[i].z,wx=p.x-v[i].x,wz=p.z-v[i].z;float u=clampf((wx*ex+wz*ez)/(ex*ex+ez*ez),0,1);float a=wx-ex*u,b=wz-ez*u,q=std::sqrt(a*a+b*b);if(q<d){d=q;t=i+u;}}return d;}
@@ -22,8 +24,9 @@ struct Rocks{std::vector<Rock> v;std::vector<std::vector<int>> g;static constexp
   static int cx(float x){return std::min(std::max((int)((x+15)/G),0),NX-1);}static int cz(float z){return std::min(std::max((int)((z+14)/G),0),NZ-1);}
   void add(V3 c,V3 r,float yaw,uint32_t s,float flat=.8f){Rock k;k.c=c;k.r=r;k.yaw=yaw;k.s=s;Rng q(s*7919+13);for(int i=0;i<14;i++){V3 n;do{n=V3(q.r(-1,1),q.r(-1,1),q.r(-1,1));}while(dot(n,n)>1||dot(n,n)<.05);if(i==0)n=V3(q.r(-.12f,.12f),1,q.r(-.12f,.12f));k.pl[i]=norm(n);k.pd[i]=i==0?flat:q.r(.72f,.98f);}k.lim=std::max(r.x,std::max(r.y,r.z))*1.12f;v.push_back(k);}
   void index(){g.assign(NX*NZ,{});for(int i=0;i<(int)v.size();i++){auto&k=v[i];float R=k.lim+.30f;for(int a=cx(k.c.x-R);a<=cx(k.c.x+R);a++)for(int b=cz(k.c.z-R);b<=cz(k.c.z+R);b++)g[b*NX+a].push_back(i);}}
-  static float one(const Rock&k,V3 p){V3 q=p-k.c;float l=dot(q,q);if(l>(k.lim+.3f)*(k.lim+.3f))return std::sqrt(l)-k.lim;float c=std::cos(k.yaw),s=std::sin(k.yaw);q=V3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z);float m=std::min(k.r.x,std::min(k.r.y,k.r.z));V3 u{q.x/k.r.x,q.y/k.r.y,q.z/k.r.z};float e=len(u)-1;float f=e;for(int i=0;i<14;i++)f=smax(f,dot(u,k.pl[i])-k.pd[i],.16f);
-    V3 w=q*(1/m)+V3(k.s*3.1f,0,k.s*1.7f);float d=f*m;if(d<.3f*m+.1f){d+=m*(.13f*vnoise(w*1.1f)+.055f*vnoise(w*2.7f)+.025f*vnoise(w*6.1f));d-=.05f*m*std::max(0.f,1-std::fabs(std::fabs(vnoise(w*.9f+V3(5,9,2)))-.02f)*14)*-1;}return d;}
+  static float one(const Rock&k,V3 p){V3 q=p-k.c;float l=dot(q,q);if(l>(k.lim+.3f)*(k.lim+.3f))return std::sqrt(l)-k.lim;float c=std::cos(k.yaw),s=std::sin(k.yaw);q=V3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z);float m=std::min(k.r.x,std::min(k.r.y,k.r.z));V3 u{q.x/k.r.x,q.y/k.r.y,q.z/k.r.z};float e=len(u)-1;float f=e;for(int i=0;i<14;i++)f=smax(f,dot(u,k.pl[i])-k.pd[i],k.s==100?.16f:.055f);
+    V3 w=q*(1/m)+V3(k.s*3.1f,0,k.s*1.7f);float d=f*m;if(d<.3f*m+.1f){if(k.s==100){/* 姫の岩：衣装の衝突計算と同じ形に固定 */d+=m*(.13f*vnoise(w*1.1f)+.055f*vnoise(w*2.7f)+.025f*vnoise(w*6.1f));d+=.05f*m*std::max(0.f,1-std::fabs(std::fabs(vnoise(w*.9f+V3(5,9,2)))-.02f)*14);return d;}
+      d+=m*(.10f*vnoise(w*1.1f)+.035f*vnoise(w*2.9f));if(m>.15f){d-=m*(.085f*facet(w,{.62f,.44f,.62f},k.s)+.034f*facet(w,{.25f,.19f,.25f},k.s+3));d+=.010f*vnoise(q*13.f);}}return d;}
   float eval(V3 p,int&id)const{float d=1e9;id=-1;for(int i:g[cz(p.z)*NX+cx(p.x)]){float f=one(v[i],p);if(f<d){d=f;id=i;}}return d;}
 };
 // ---- 地面・崖・流れの筋
@@ -37,13 +40,18 @@ struct Ground{
     a=smax(a,bot-p.y,.10f);
     P2 v[]={{-2.6f,-3.75f},{-1.75f,-3.55f},{-1.40f,-3.0f},{-1.1f,-2.92f}};float t;float n=line({p.x,p.z},v,4,t)-FW;n=std::max(n,2.843f-p.y);return std::min(a,n);}
   static float cliff(V3 p){float c=poly({p.x,p.z},CL,17)-.02f;if(c>1.6f)return c-.7f;
-    // 層になった岩：高さの帯ごとに、ずれた升目で出っ張りを変える
-    float wy=p.y+.10f*vnoise(V3(p.x*.7f,p.y*.4f,p.z*.7f))+.05f*p.x;float dsp=0;V3 a=p;float s=p.x*.86f-p.z*.5f;
-    auto layer=[&](float H,float Wd,float amp,int sd){float k=wy/H+.55f*vnoise(V3(wy*.9f/H,sd,.3f*p.x));int i=(int)std::floor(k);float fy_=k-i;float wv=.7f+1.1f*((hash3i(i,sd,5)&1023)/1023.f);float off=(hash3i(i,sd,1)&1023)/1023.f;float u=s/(Wd*wv)+off*3+.35f*vnoise(a*1.3f+V3(0,sd,0));int j=(int)std::floor(u);float fx=u-j;float h0=(hash3i(i,j,sd)&1023)/1023.f,h1=(hash3i(i,j,sd+50)&1023)/1023.f;float eg=std::min(std::min(fx,1-fx)*Wd*wv,std::min(fy_,1-fy_)*H);float tilt=(fx-.5f)*(h1-.5f)*.9f+(fy_-.5f)*(h0-.6f)*.5f;return amp*(h0-.35f+tilt)-amp*(.18f+.5f*h1)*(1-ss(0,.03f+.05f*h1,eg));};
-    dsp+=layer(.62f,.95f,.36f,11)+layer(.27f,.50f,.10f,23);dsp+=.13f*vnoise(p*.8f)+.05f*vnoise(p*2.3f)+.022f*vnoise(p*6.f)+.010f*vnoise(p*13.f);
+    // 層になった岩：厚みの違う層ごとに出入りし、縦の割れ目で塊に分かれる。目地は作らず、面のずれだけで段を出す
+    float s=p.x*.86f-p.z*.5f;float wy=p.y+.13f*vnoise(V3(p.x*.55f,p.y*.3f,p.z*.55f))+.075f*p.x;float dsp=0;
+    {float k=wy/.46f+.85f*vnoise(V3(wy*1.45f,3.3f,.12f*s));int i=(int)std::floor(k);float fy_=k-i;auto h01=[](int a,int b,int c){return (hash3i(a,b,c)&1023)/1023.f;};
+     float bed=h01(i,7,1),wv=.55f+1.5f*h01(i,5,2);float u=s/wv+h01(i,1,3)*5+.30f*vnoise(p*.9f+V3(0,i*3.f,0));int j=(int)std::floor(u);float fu=u-j;float h0=h01(i,j,11),h1=h01(i,j,61),h2=h01(i,j,97);
+     dsp+=.34f*(bed-.55f)+.30f*(h0-.5f)*(h0-.5f)*(h0>.5f?1.8f:-1.2f)+(fu-.5f)*(h1-.5f)*.42f-(fy_)*.10f*(.4f+h2);
+     // 層の境い目：上の面は少し崩れて斜め、下は庇のように切れ込む
+     dsp-=.10f*ss(.80f,1.f,fy_)*h2+.13f*ss(.16f,.0f,fy_)*bed;}
+    dsp+=.115f*facet(p+V3(0,.05f*p.x,0),{.44f,.26f,.40f},3)+.050f*facet(p,{.17f,.11f,.17f},5)+.020f*facet(p,{.070f,.050f,.070f},9);
+    dsp+=.30f*vnoise(V3(p.x*.42f+3,p.y*.16f,p.z*.42f))+.06f*vnoise(p*1.9f)+.012f*vnoise(p*9.f);
     // 滝の落ち口の下：途中の棚で水が一度はねる
     float fx=std::exp(-(p.x+2.72f)*(p.x+2.72f)/(.62f*.62f));dsp=mix(dsp,dsp*.35f-.05f,fx*ss(2.4f,2.8f,p.y));dsp+=fx*(.40f*ss(1.72f,1.50f,p.y)+.30f*ss(.75f,.55f,p.y))*(1+.5f*vnoise(V3(p.x*3.1f,1,7)));
-    float top=3.08f+.34f*ss(-3.6f,-5.2f,p.x)*0-.75f*ss(-4.3f,-6.5f,p.x)-.6f*ss(-1.f,1.6f,p.z)+.55f*ss(-4.2f,-6.5f,p.z)*1.2f+.09f*vnoise(p*1.1f)+.03f*vnoise(p*3.7f)+.3f*ss(.5f,3,p.x);
+    float aw=ss(1.0f,2.1f,std::fabs(p.x+2.25f));float top=3.08f+aw*(.42f*vnoise(V3(p.x*.55f,2,p.z*.55f))+.22f*facet({p.x,0,p.z},{.75f,1,.75f},21))-.55f*ss(-4.6f,-6.8f,p.x)-.6f*ss(-1.f,1.6f,p.z)+.55f*ss(-4.2f,-6.5f,p.z)*1.2f+.09f*vnoise(p*1.1f)+.03f*vnoise(p*3.7f)+.3f*ss(.5f,3,p.x);
     return smax(c-dsp,p.y-top,.12f);}
   static float height(float x,float z,float&wet){ // 川床と岸
     float t;float d=line({x,z},ST,8,t);float bed=tab(SB,8,t),w=tab(SWd,8,t);

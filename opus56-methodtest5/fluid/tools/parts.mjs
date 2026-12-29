@@ -1,0 +1,6 @@
+// 粒子そのものを見せるための束： node tools/parts.mjs <計算フォルダ> <水フォルダ> <出力の接頭> [every=間引き] [step=コマ飛ばし] [only=コマ番号]
+import fs from 'fs';const [,,rec,wa,out,...a]=process.argv;const g=(k,d)=>{const s=a.find(x=>x.startsWith(k+'='));return s?+s.split('=')[1]:d};const ev=g('every',1),step=g('step',1),only=g('only',-1);
+const j=JSON.parse(fs.readFileSync(wa+'/frames.json','utf8'));const n=[],at=[],B=[];let r=0,total=0;for(let f=0;f<j.frames.length;f+=only>=0?1:step){if(only>=0&&f!==only)continue;const b=fs.readFileSync(`${rec}/f${String(f).padStart(4,'0')}.bin`);const N=b.readInt32LE(4),dx=b.readFloatLE(8);const H=b.length-N*28;r=dx*.5*(ev>1?Math.cbrt(ev)*.8:1);const o=Buffer.alloc(Math.ceil(N/ev)*12);let k=0;for(let i=0;i<N;i++){
+  // 番号は毎コマ並べ替わるので、位置ではなく番号の乱数で間引く
+  if(ev>1&&i%ev)continue;const q=H+i*28;const p=[0,1,2].map(e=>(b.readFloatLE(q+e*4)-j.lo[e])/j.scale);if(p.some(x=>x<0||x>1))continue;for(let e=0;e<3;e++){o.writeUInt16LE(Math.round(p[e]*65535),k*12+e*2);o.writeInt8(Math.max(-127,Math.min(127,Math.round(b.readFloatLE(q+12+e*4)/12*127))),k*12+8+e)}k++}n.push(k);at.push(f);B.push(o.subarray(0,k*12));total+=k}
+fs.writeFileSync(out+'.bin',Buffer.concat(B));fs.writeFileSync(out+'.json',JSON.stringify({n,at,every:ev,r}));console.log('粒',total,'コマ',n.length,(total*12/1048576).toFixed(1)+'MB');
