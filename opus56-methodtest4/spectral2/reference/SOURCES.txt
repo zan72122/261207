@@ -1,12 +1,15 @@
-opal_boulder 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
-opal_white | [] | ? | https://commons.wikimedia.org/wiki/File:Coober_Pedy_Opal_2.jpg
-opal_black | [] | ? | https://commons.wikimedia.org/wiki/File:Nev_opal09.jpg
-opal_yowah 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
-opal_crystal 失敗 <HTTPError 429: 'Too many requests - please contact noc@wikimedia.org to discuss a less disruptive approach or instead u
-pearl_necklace | [] | ? | https://commons.wikimedia.org/wiki/File:White_pearl_necklace.jpg
-pearl_black 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
-pearls_mix | [] | ? | https://commons.wikimedia.org/wiki/File:Pearls.jpg
-abalone 失敗 <HTTPError 429: 'Too many requests - please contact noc@wikimedia.org to discuss a less disruptive approach or instead u
-nacre_sem 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
-opal_sem | [] | ? | https://commons.wikimedia.org/wiki/File:Colloid_lithography%2C_artificial_opal%2C_polystyrene.jpg
-pearls_various 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
+# 参考写真の出典。同梱しているのは、配布元のページで作者とライセンスを確かめられた2枚だけ(どちらも縮小版)
+opal_white.jpg   クーバーピディ産のオパール  作者 Dpulitzer  CC BY-SA 3.0  https://commons.wikimedia.org/wiki/File:Coober_Pedy_Opal_2.jpg
+pearl_black.jpg  黒真珠と黒蝶貝  作者 Brocken Inaglory  CC BY-SA 3.0 / 2.5 / 2.0 / 1.0, GFDL 1.2+  https://commons.wikimedia.org/wiki/File:Black_pearl_and_his_shell.jpg
+
+# 制作中に見たが、配布元が連続アクセスを断ったため作者とライセンスを確かめられず、同梱していない写真(リンクのみ)
+黒系オパール原石    https://commons.wikimedia.org/wiki/File:Nev_opal09.jpg
+ボルダーオパール    https://commons.wikimedia.org/wiki/File:Boulder_Opal.jpg
+ヨワー産オパール    https://commons.wikimedia.org/wiki/File:Opal_from_Yowah,_Queensland,_Australia_2.jpg
+クリスタルオパール  https://commons.wikimedia.org/wiki/File:10_7cts_Brazilian_Crystal_Opal.jpg
+人工オパールの電子顕微鏡像  https://commons.wikimedia.org/wiki/File:Colloid_lithography,_artificial_opal,_polystyrene.jpg
+白い真珠の首飾り    https://commons.wikimedia.org/wiki/File:White_pearl_necklace.jpg
+真珠いろいろ        https://commons.wikimedia.org/wiki/File:Various_pearls.jpg
+真珠                https://commons.wikimedia.org/wiki/File:Pearls.jpg
+アワビの内側        https://commons.wikimedia.org/wiki/File:AbaloneInside.jpg
+真珠層の断面(電子顕微鏡)  https://commons.wikimedia.org/wiki/File:Bruchfläche_eines_Perlmuttstücks.JPG
