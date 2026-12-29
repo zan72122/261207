@@ -1,0 +1,266 @@
+/* やわらかい実のシミュレーション。DOM/GL に依存しない（Node でも同じものを測る）。
+   各頂点は2つのばねで動く:
+     全身モード  … 実全体のアフィン変形（伸び・つぶれ・ゆれ）。遅く、長くゆれる。
+     局所モード  … 全身の変形から外れたへこみ・つの。速く、すぐ収まる。
+   それに体積を保つ圧力（へこんだぶん、横がふくらむ）と、指・地面・隣の実の拘束がかかる。 */
+(function (root) {
+'use strict';
+
+/* ---- 手ざわりを決める値。目標値との対応は PROGRESS.md の F1〜F6 ---- */
+const FEEL = {
+  bodyHz: 4.4,      // F4c 全身のゆれの速さ（大きさ1のとき）
+  bodyZeta: 0.086,  // F4d おさまるまで
+  localHz: 7,     // F4a へこみが返る速さ
+  localZeta: 0.3,  // F4b 行き過ぎ量
+  sink1: 0.16, sinkT1: 0.028,  // F3a/F3c 触れた瞬間の沈み
+  sink2: 0.175, sinkT2: 0.3,   // F3b じわっと入るぶん
+  bulge: 1.3,       // F5 横へのふくらみ
+  holdZeta: 2.4,   // F2 触れている間だけ身が粘る（離すと bodyZeta に戻って弾む）
+  holdSoft: 0.3,   // F2 触れている間、全身がどれだけ付いて来やすいか（小さいほど付いて来る）
+  fade: 0.021,      // F4b 離した直後の粘りが抜ける時間（最初の一振りだけ抑え、余韻は残す）
+  grab: 0.62,       // F1 指への吸いつき（1サブステップで詰める割合）
+  skin: 0.30        // 隣の頂点に引きずられる強さ（つのの丸さ）
+};
+const DT = 1 / 240;
+
+/* ---- 正二十面体を f 分割した球 ---- */
+function icosphere(f) {
+  const t = (1 + Math.sqrt(5)) / 2;
+  const V = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
+  const F = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+             [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const pos = [], tri = [], map = new Map();
+  const add = (x, y, z) => {
+    const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+    const k = Math.round(x * 5e3) + '_' + Math.round(y * 5e3) + '_' + Math.round(z * 5e3);
+    let i = map.get(k);
+    if (i === undefined) { i = pos.length / 3; map.set(k, i); pos.push(x, y, z); }
+    return i;
+  };
+  for (const [a, b, c] of F) {
+    const A = V[a], B = V[b], C = V[c], id = [];
+    for (let i = 0; i <= f; i++) { id.push([]); for (let j = 0; j <= f - i; j++) {
+      const k = f - i - j;
+      id[i].push(add((A[0]*k + B[0]*i + C[0]*j) / f, (A[1]*k + B[1]*i + C[1]*j) / f, (A[2]*k + B[2]*i + C[2]*j) / f));
+    } }
+    for (let i = 0; i < f; i++) for (let j = 0; j < f - i; j++) {
+      tri.push(id[i][j], id[i+1][j], id[i][j+1]);
+      if (j < f - i - 1) tri.push(id[i+1][j], id[i+1][j+1], id[i][j+1]);
+    }
+  }
+  return { dir: new Float32Array(pos), tri: new Uint16Array(tri), n: pos.length / 3 };
+}
+
+const ICO = icosphere(12), N = ICO.n, DIR = ICO.dir, TRI = ICO.tri;
+const NB = new Uint16Array(N * 6);
+(function () {
+  const s = Array.from({ length: N }, () => new Set());
+  for (let i = 0; i < TRI.length; i += 3) { const a = TRI[i], b = TRI[i+1], c = TRI[i+2]; s[a].add(b).add(c); s[b].add(a).add(c); s[c].add(a).add(b); }
+  for (let i = 0; i < N; i++) { const l = [...s[i]]; while (l.length < 6) l.push(i); for (let k = 0; k < 6; k++) NB[i*6+k] = l[k]; }
+})();
+
+/* 方向 → 最寄り頂点。断面の生成と、実どうし・グミとの当たりに使う */
+const LUTN = 48, LUT = new Uint16Array(LUTN * LUTN);
+function octDir(u, v) { // [-1,1]^2 → 単位方向
+  let x = u, z = v, y = 1 - Math.abs(u) - Math.abs(v);
+  if (y < 0) { const ox = x; x = (1 - Math.abs(z)) * (x < 0 ? -1 : 1); z = (1 - Math.abs(ox)) * (z < 0 ? -1 : 1); }
+  const l = Math.hypot(x, y, z); return [x / l, y / l, z / l];
+}
+function nearest(x, y, z) {
+  const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; let u = x / l, v = z / l;
+  if (y < 0) { const ou = u; u = (1 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (1 - Math.abs(ou)) * (v < 0 ? -1 : 1); }
+  const i = Math.min(LUTN - 1, (u * 0.5 + 0.5) * LUTN | 0), j = Math.min(LUTN - 1, (v * 0.5 + 0.5) * LUTN | 0);
+  return LUT[j * LUTN + i];
+}
+(function () {
+  let cur = 0;
+  for (let j = 0; j < LUTN; j++) for (let i = 0; i < LUTN; i++) {
+    const d = octDir((i + .5) / LUTN * 2 - 1, (j + .5) / LUTN * 2 - 1);
+    let best = cur, bd = DIR[cur*3]*d[0] + DIR[cur*3+1]*d[1] + DIR[cur*3+2]*d[2], moved = true;
+    while (moved) { moved = false; for (let k = 0; k < 6; k++) { const m = NB[best*6+k], q = DIR[m*3]*d[0] + DIR[m*3+1]*d[1] + DIR[m*3+2]*d[2]; if (q > bd + 1e-7) { bd = q; best = m; moved = true; break; } } }
+    LUT[j * LUTN + i] = cur = best;
+  }
+})();
+
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+
+function volume(p) {
+  let v = 0;
+  for (let i = 0; i < TRI.length; i += 3) {
+    const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3;
+    v += p[a] * (p[b+1]*p[c+2] - p[b+2]*p[c+1]) + p[a+1] * (p[b+2]*p[c] - p[b]*p[c+2]) + p[a+2] * (p[b]*p[c+1] - p[b+1]*p[c]);
+  }
+  return v / 6;
+}
+const VOL1 = volume(DIR);
+
+class Soft {
+  constructor() {
+    this.q = new Float32Array(DIR);        // もとの形（触ると変わる＝塑性）
+    this.x = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.nor = new Float32Array(DIR);
+    this.hx = 0; this.hz = 0; this.hy = 0; // もとの形の中心（ワールド）
+    this.S = 1; this.vS = 0; this.St = 1;  // 大きさ・その速度・目標
+    this.contacts = []; this.m = [0, 0, 0]; this.vol = 1; this.awake = 1; this.energy = 0;
+    this.minY = -1; this.puff = 0; this.held = 0; this.shapeDirty = true; this.feel = FEEL;
+    this.rest(); this.place();
+  }
+  reset(S) { this.q.set(DIR); this.S = this.St = S; this.vS = 0; this.contacts.length = 0; this.v.fill(0); this.puff = 0; this.held = 0; this.rest(); this.place(); this.awake = 1; }
+  /* もとの形が変わったときに、当てはめ用の量を作り直す */
+  rest() {
+    const q = this.q; let mx = 0, my = 0, mz = 0, lo = 9;
+    for (let i = 0; i < N*3; i += 3) { mx += q[i]; my += q[i+1]; mz += q[i+2]; }
+    mx /= N; my /= N; mz /= N;
+    const k = Math.cbrt(VOL1 / Math.max(.2, volume(q)));
+    let a = 0, b = 0, c = 0, d = 0, e = 0, f = 0;
+    for (let i = 0; i < N*3; i += 3) {
+      const x = q[i] = (q[i] - mx) * k, y = q[i+1] = (q[i+1] - my) * k, z = q[i+2] = (q[i+2] - mz) * k;
+      if (y < lo) lo = y; a += x*x; b += x*y; c += x*z; d += y*y; e += y*z; f += z*z;
+    }
+    this.minY = lo;
+    const A = d*f - e*e, B = c*e - b*f, C = b*e - c*d, D = 1 / (a*A + b*B + c*C);
+    this.Qi = [A*D, B*D, C*D, (a*f - c*c)*D, (b*c - a*e)*D, (a*d - b*b)*D];
+    this.shapeDirty = true;
+  }
+  place() { const { q, x, S } = this; this.hy = -this.minY * S * .95; for (let i = 0; i < N*3; i += 3) { x[i] = this.hx + q[i]*S; x[i+1] = Math.max(0, this.hy + q[i+1]*S); x[i+2] = this.hz + q[i+2]*S; } this.normals(); this.m = [this.hx, this.hy, this.hz]; }
+  normals() {
+    const { x, nor } = this; nor.fill(0);
+    for (let i = 0; i < TRI.length; i += 3) {
+      const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3;
+      const ux = x[b]-x[a], uy = x[b+1]-x[a+1], uz = x[b+2]-x[a+2], wx = x[c]-x[a], wy = x[c+1]-x[a+1], wz = x[c+2]-x[a+2];
+      const nx = uy*wz - uz*wy, ny = uz*wx - ux*wz, nz = ux*wy - uy*wx;
+      nor[a] += nx; nor[a+1] += ny; nor[a+2] += nz; nor[b] += nx; nor[b+1] += ny; nor[b+2] += nz; nor[c] += nx; nor[c+1] += ny; nor[c+2] += nz;
+    }
+    for (let i = 0; i < N*3; i += 3) { const l = 1 / (Math.sqrt(nor[i]*nor[i] + nor[i+1]*nor[i+1] + nor[i+2]*nor[i+2]) || 1); nor[i] *= l; nor[i+1] *= l; nor[i+2] *= l; }
+  }
+  /* 頂点 i のあたりをつまむ。ray = 視線方向 */
+  grab(i, ray) {
+    const { x, nor, S } = this, p = [x[i*3], x[i*3+1], x[i*3+2]], idx = [], w = [], o = [], R = .74 * S;
+    for (let j = 0; j < N; j++) {
+      const a = x[j*3]-p[0], b = x[j*3+1]-p[1], c = x[j*3+2]-p[2], d = Math.sqrt(a*a + b*b + c*c) / R;
+      if (d < 1) { const f = 1 - d*d; idx.push(j); w.push(f*f*f); o.push(a, b, c); }
+    }
+    const n = [nor[i*3], nor[i*3+1], nor[i*3+2]];
+    let k = [ray[0]*.75 - n[0]*.5, ray[1]*.75 - n[1]*.5, ray[2]*.75 - n[2]*.5]; const l = Math.hypot(...k); k = k.map(q => q / l);
+    const c = { i, idx, w, o, p0: p, push: k, n, t: 0, d: [0,0,0], T: p.slice(), prev: p.slice(), depth: 0, pull: 0, work: 0, alive: true };
+    this.contacts.push(c); this.awake = 1; return c;
+  }
+  release(c) { c.alive = false; const i = this.contacts.indexOf(c); if (i >= 0) this.contacts.splice(i, 1); this.awake = 1; }
+  /* 爆風・はねたグミなどの衝撃 */
+  impulse(px, py, pz, power, reach) {
+    const { x, v } = this; this.awake = 1;
+    for (let i = 0; i < N*3; i += 3) {
+      const a = x[i]-px, b = x[i+1]-py, c = x[i+2]-pz, d = Math.sqrt(a*a + b*b + c*c) + .001, f = power * Math.exp(-d / reach) / d;
+      v[i] += a*f; v[i+1] += b*f; v[i+2] += c*f;
+    }
+  }
+  /* 指の今の位置（つまんだ点からのずれ d）を拘束の目標にする */
+  aim(c, dt) {
+    const F = this.feel, S = this.S; c.t += dt;
+    const D = Math.hypot(c.d[0], c.d[1], c.d[2]), lim = .95 * S, room = .75 * S;
+    const D2 = D <= lim ? D : lim + room * (1 - Math.exp(-(D - lim) / room)); // 伸びきるまでは指と1:1、その先は重くなる
+    const g = D > 1e-6 ? D2 / D : 1, pull = c.pull = D2 / S, free = 1 - smooth(.12, .6, pull);
+    const dep = c.depth = S * free * (F.sink1 * (1 - Math.exp(-c.t / F.sinkT1)) + F.sink2 * (1 - Math.exp(-c.t / F.sinkT2)));
+    c.prev = c.T;
+    c.T = [c.p0[0] + c.d[0]*g + c.push[0]*dep, c.p0[1] + c.d[1]*g + c.push[1]*dep, c.p0[2] + c.d[2]*g + c.push[2]*dep];
+    if (c.T[1] < .12 * S) c.T[1] = .12 * S;
+  }
+  step(dt, others) {
+    const { q, x, v, nor, S, Qi, contacts } = this, F = this.feel;
+    /* 大きさは少し行き過ぎてから止まる（ぷくっ） */
+    this.vS += ((this.St - this.S) * 420 - this.vS * 17) * dt; this.S += this.vS * dt;
+    const slow = 1 / Math.sqrt(Math.max(.5, S));                    // 大きい実ほどゆっくりゆれる
+    const wb = 6.2832 * F.bodyHz * slow, wl = 6.2832 * F.localHz * slow;
+    this.held += ((contacts.length ? 1 : 0) - this.held) * Math.min(1, dt / (contacts.length ? .05 : F.fade));
+    const hd = this.held, kb = wb*wb * (contacts.length ? 1 + (F.holdSoft - 1) * hd : 1), db = 2 * (F.bodyZeta + (F.holdZeta - F.bodyZeta) * hd) * Math.sqrt(kb), kl = Math.max(0, wl*wl - kb), dl = Math.max(0, 2 * F.localZeta * wl - db);
+    let mx = 0, my = 0, mz = 0, ux = 0, uy = 0, uz = 0, a0=0,a1=0,a2=0,a3=0,a4=0,a5=0,a6=0,a7=0,a8=0, b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,b7=0,b8=0;
+    const M = N * 3;
+    for (let i = 0; i < M; i += 3) {
+      const X = x[i], Y = x[i+1], Z = x[i+2], U = v[i], V = v[i+1], W = v[i+2], qx = q[i], qy = q[i+1], qz = q[i+2];
+      mx += X; my += Y; mz += Z; ux += U; uy += V; uz += W;
+      a0 += X*qx; a1 += X*qy; a2 += X*qz; a3 += Y*qx; a4 += Y*qy; a5 += Y*qz; a6 += Z*qx; a7 += Z*qy; a8 += Z*qz;
+      b0 += U*qx; b1 += U*qy; b2 += U*qz; b3 += V*qx; b4 += V*qy; b5 += V*qz; b6 += W*qx; b7 += W*qy; b8 += W*qz;
+    }
+    mx /= N; my /= N; mz /= N; ux /= N; uy /= N; uz /= N; this.m[0] = mx; this.m[1] = my; this.m[2] = mz;
+    const [q0, q1, q2, q3, q4, q5] = Qi;
+    const A0 = a0*q0+a1*q1+a2*q2, A1 = a0*q1+a1*q3+a2*q4, A2 = a0*q2+a1*q4+a2*q5, A3 = a3*q0+a4*q1+a5*q2, A4 = a3*q1+a4*q3+a5*q4, A5 = a3*q2+a4*q4+a5*q5, A6 = a6*q0+a7*q1+a8*q2, A7 = a6*q1+a7*q3+a8*q4, A8 = a6*q2+a7*q4+a8*q5;
+    const B0 = b0*q0+b1*q1+b2*q2, B1 = b0*q1+b1*q3+b2*q4, B2 = b0*q2+b1*q4+b2*q5, B3 = b3*q0+b4*q1+b5*q2, B4 = b3*q1+b4*q3+b5*q4, B5 = b3*q2+b4*q4+b5*q5, B6 = b6*q0+b7*q1+b8*q2, B7 = b6*q1+b7*q3+b8*q4, B8 = b6*q2+b7*q4+b8*q5;
+    /* 圧力：へこんだぶんを、面の外向きに返す */
+    let dep = 0; for (const c of contacts) dep += c.depth / S;
+    const V0 = VOL1 * S*S*S, vol = this.vol = volumeRel(x, mx, my, mz) / V0;
+    const pr = wb*wb * S * (3.6 * (1 - vol) + F.bulge * .24 * dep + this.puff);
+    this.hy = -this.minY * S * .95;
+    const hx = this.hx, hy = this.hy, hz = this.hz, sk = F.skin * wl*wl;
+    let en = 0;
+    for (let i = 0, n = 0; i < M; i += 3, n += 6) {
+      const qx = q[i], qy = q[i+1], qz = q[i+2], X = x[i], Y = x[i+1], Z = x[i+2], U = v[i], V = v[i+1], W = v[i+2];
+      const rx = mx + A0*qx + A1*qy + A2*qz - X, ry = my + A3*qx + A4*qy + A5*qz - Y, rz = mz + A6*qx + A7*qy + A8*qz - Z;
+      const n0 = NB[n]*3, n1 = NB[n+1]*3, n2 = NB[n+2]*3, n3 = NB[n+3]*3, n4 = NB[n+4]*3, n5 = NB[n+5]*3;
+      /* 皮：隣との相対変位をならす（もとの形の凹凸は残す） */
+      const lx = (x[n0]+x[n1]+x[n2]+x[n3]+x[n4]+x[n5])/6 - X - S*((q[n0]+q[n1]+q[n2]+q[n3]+q[n4]+q[n5])/6 - qx);
+      const ly = (x[n0+1]+x[n1+1]+x[n2+1]+x[n3+1]+x[n4+1]+x[n5+1])/6 - Y - S*((q[n0+1]+q[n1+1]+q[n2+1]+q[n3+1]+q[n4+1]+q[n5+1])/6 - qy);
+      const lz = (x[n0+2]+x[n1+2]+x[n2+2]+x[n3+2]+x[n4+2]+x[n5+2])/6 - Z - S*((q[n0+2]+q[n1+2]+q[n2+2]+q[n3+2]+q[n4+2]+q[n5+2])/6 - qz);
+      const ax = kl*rx + kb*(hx + S*qx - X) + sk*20*lx + pr*nor[i]   - dl*(U - ux - B0*qx - B1*qy - B2*qz) - db*U;
+      const ay = kl*ry + kb*(hy + S*qy - Y) + sk*20*ly + pr*nor[i+1] - dl*(V - uy - B3*qx - B4*qy - B5*qz) - db*V;
+      const az = kl*rz + kb*(hz + S*qz - Z) + sk*20*lz + pr*nor[i+2] - dl*(W - uz - B6*qx - B7*qy - B8*qz) - db*W;
+      const nu = U + ax*dt, nv = V + ay*dt, nw = W + az*dt; v[i] = nu; v[i+1] = nv; v[i+2] = nw; en += nu*nu + nv*nv + nw*nw;
+    }
+    for (let i = 0; i < M; i += 3) {
+      x[i] += v[i]*dt; x[i+1] += v[i+1]*dt; x[i+2] += v[i+2]*dt;
+      if (x[i+1] < 0) { x[i+1] = 0; if (v[i+1] < 0) v[i+1] = 0; v[i] *= .82; v[i+2] *= .82; }
+    }
+    if (others) for (const o of others) if (o !== this) this.pushOut(o, dt);
+    for (const c of contacts) {
+      this.aim(c, dt);
+      const { idx, w, o, T, prev } = c, vx = (T[0]-prev[0])/dt, vy = (T[1]-prev[1])/dt, vz = (T[2]-prev[2])/dt;
+      for (let k = 0; k < idx.length; k++) {
+        const i = idx[k]*3, a = F.grab * w[k];
+        x[i] += (T[0] + o[k*3] - x[i]) * a; x[i+1] += (T[1] + o[k*3+1] - x[i+1]) * a; x[i+2] += (T[2] + o[k*3+2] - x[i+2]) * a;
+        v[i] += (vx - v[i]) * a; v[i+1] += (vy - v[i+1]) * a; v[i+2] += (vz - v[i+2]) * a;
+      }
+    }
+    this.energy = en / N;
+    if (contacts.length || Math.abs(this.vS) > .002 || en / N > 2e-6) this.awake = 1; else this.awake = Math.max(0, this.awake - dt * 3);
+  }
+  /* 方向ごとの半径（ワールド長） */
+  radius(dx, dy, dz) { const i = nearest(dx, dy, dz) * 3, a = this.x[i]-this.m[0], b = this.x[i+1]-this.m[1], c = this.x[i+2]-this.m[2]; return Math.sqrt(a*a + b*b + c*c); }
+  pushOut(o, dt) {
+    const dx = this.m[0]-o.m[0], dz = this.m[2]-o.m[2], reach = (this.S + o.S) * 1.7; if (dx*dx + dz*dz > reach*reach) return;
+    const { x, v } = this, m = o.m, q2 = o.S * o.S * 3.6;
+    for (let i = 0; i < N*3; i += 3) {
+      const a = x[i]-m[0], b = x[i+1]-m[1], c = x[i+2]-m[2], d2 = a*a + b*b + c*c; if (d2 > q2) continue;
+      const d = Math.sqrt(d2) + 1e-6, r = o.radius(a/d, b/d, c/d); if (d >= r) continue;
+      const f = (r - d) * .32 / d; x[i] += a*f; x[i+1] += b*f; x[i+2] += c*f; v[i] += a*f*18; v[i+1] += b*f*18; v[i+2] += c*f*18; this.awake = 1;
+    }
+  }
+  /* 塑性：今の形が、もとの形に染みこむ。rate[1/s] */
+  creep(rate, dt) {
+    const { q, x, m, S } = this, a = 1 - Math.exp(-rate * dt);
+    for (let i = 0; i < N*3; i += 3) {
+      if (x[i+1] < .03) continue;
+      let X = q[i] + ((x[i]-m[0])/S - q[i])*a, Y = q[i+1] + ((x[i+1]-m[1])/S - q[i+1])*a, Z = q[i+2] + ((x[i+2]-m[2])/S - q[i+2])*a;
+      const l = Math.sqrt(X*X + Y*Y + Z*Z), k = l > 1.75 ? 1.75/l : l < .5 ? .5/l : 1; q[i] = X*k; q[i+1] = Y*k; q[i+2] = Z*k;
+    }
+    /* とがりすぎないように、球からのずれだけを少しならす */
+    for (let i = 0, n = 0; i < N*3; i += 3, n += 6) for (let k = 0; k < 3; k++) {
+      let s = 0; for (let j = 0; j < 6; j++) { const h = NB[n+j]*3+k; s += q[h] - DIR[h]; }
+      q[i+k] += (s/6 - (q[i+k] - DIR[i+k])) * Math.min(.5, a * 6);
+    }
+    this.rest();
+  }
+  /* もとの形を少し丸へ戻す（つつき育て） */
+  rounder(a) { const q = this.q; for (let i = 0; i < N*3; i++) q[i] += (DIR[i] - q[i]) * a; this.rest(); }
+}
+function volumeRel(x, mx, my, mz) {
+  let v = 0;
+  for (let i = 0; i < TRI.length; i += 3) {
+    const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3;
+    const ax = x[a]-mx, ay = x[a+1]-my, az = x[a+2]-mz, bx = x[b]-mx, by = x[b+1]-my, bz = x[b+2]-mz, cx = x[c]-mx, cy = x[c+1]-my, cz = x[c+2]-mz;
+    v += ax*(by*cz - bz*cy) + ay*(bz*cx - bx*cz) + az*(bx*cy - by*cx);
+  }
+  return v / 6;
+}
+
+const api = { Soft, FEEL, DT, N, DIR, TRI, NB, nearest, icosphere, clamp, smooth };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SOFT = api;
+})(typeof window !== 'undefined' ? window : globalThis);
