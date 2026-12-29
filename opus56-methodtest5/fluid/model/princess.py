@@ -110,13 +110,21 @@ def closed_tube(P,r,n=8,m=240):
     for _ in range(3): C=(np.roll(C,1,0)+2*C+np.roll(C,-1,0))/4
     T=np.roll(C,-1,0)-np.roll(C,1,0); T/=np.linalg.norm(T,axis=1,keepdims=True); c0=C.mean(0); N=C-c0; N-=T*(N*T).sum(1,keepdims=True); N/=np.linalg.norm(N,axis=1,keepdims=True); B=np.cross(T,N); a=np.linspace(0,2*np.pi,n,endpoint=False); V=C[:,None]+(N[:,None]*np.cos(a)[None,:,None]+B[:,None]*np.sin(a)[None,:,None])*r; id=np.arange(m*n).reshape(m,n); A=id;A1=np.roll(id,-1,0); f=np.concatenate([np.stack([A,np.roll(A,-1,1),np.roll(A1,-1,1)],-1).reshape(-1,3),np.stack([A,np.roll(A1,-1,1),A1],-1).reshape(-1,3)]); return M(V.reshape(-1,3),f)
 def tri(Q): return np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]])
+def bodice_top(P,x,front): ax=np.abs(x); zb=P.J['breast.L'][1][2]; return np.where(front,zb+.062-.030*np.exp(-(ax/.022)**2)-.10*np.maximum(ax-.085,0),zb+.045)
 def bodice(P,G):
-    v,F=P.v0,P.h.F['body']; J=P.J; arm=[k for k,b in enumerate(P.bn) if b.startswith(('upperarm','lowerarm','wrist','finger','metacarpal','clavicle'))]; aw=P.W[:,arm].sum(1); zw=J['spine04'][0][2]; zb=J['breast.L'][1][2]
-    n=normals(M(v[:],tri(F))); front=v[:,1]<J['spine02'][0][1]; ax=np.abs(v[:,0]); top=np.where(front,zb+.062-.030*np.exp(-(ax/.022)**2)-.10*np.maximum(ax-.085,0),zb+.045)
-    up=[k for k,b in enumerate(P.bn) if b.startswith(('upperarm','lowerarm','wrist'))]; uw=P.W[:,up].sum(1)
-    k=(v[F][:,:,2].min(1)>zw-.055)&((v[F][:,:,2]-top[F]).mean(1)<0)&(uw[F].max(1)<.62)&(ax[F].max(1)<.19); f=F[k]; vv,ff,(nn,ww),u=compact(v,f,[n,P.W]); vv=vv+nn*.0065
-    lo=np.unique(np.concatenate([np.array(l) for l in boundary_loops(ff)])); fix=np.zeros(len(vv),bool); s=smooth_v(vv,ff,14,.5,fix); out=((s-vv)*nn).sum(1)[:,None]; vv=vv+nn*np.maximum(out,0)+ (s-vv-nn*out)*.6
-    V,T,(W1,)=subdiv(vv,ff,2,[vv]); W=P.near(V); L=boundary_loops(ff); L=max(L,key=lambda l:vv[l][:,2].mean()); edge=closed_tube(vv[L]+nn[L]*.001,.0032); return (V,T,W),(edge['v'],edge['f'],P.near(edge['v']))
+    """boned bodice, cut like the real thing: cloth is pulled tight around every cross-section of the torso (convex hull), then evened out; the figure underneath does not print through"""
+    from scipy.spatial import ConvexHull
+    from scipy.ndimage import gaussian_filter
+    J=P.J; F=P.h.F['body']; up=[k for k,b in enumerate(P.bn) if b.startswith(('upperarm','lowerarm','wrist','finger','metacarpal'))]; uw=P.W[:,up].sum(1); k=uw[F].max(1)<.30; v,f,_,_=compact(P.v0,F[k]); v,T,_=subdiv(v,f,2,[v]); zb=J['breast.L'][1][2]; z0=J['spine04'][0][2]-.055; z1=zb+.085
+    yc=float(v[(v[:,2]>z0)&(v[:,2]<z1)][:,1].mean()); nz,na=72,192; zs=np.linspace(z0-.03,z1,nz); th=np.arange(na)*2*np.pi/na; D=np.stack([np.sin(th),-np.cos(th)],1); H=np.zeros((nz,na)); R=np.zeros((nz,na))
+    for i,z in enumerate(zs):
+        q=v[(np.abs(v[:,2]-z)<.007)&(np.abs(v[:,0])<.17)][:,:2]-[0,yc]; h=ConvexHull(q); n=h.equations[:,:2]; c=-h.equations[:,2]; d=D@n.T; H[i]=np.min(np.where(d>1e-6,c[None]/np.maximum(d,1e-6),9.),1)
+        t=np.arctan2(q[:,0],-q[:,1])%(2*np.pi); r=np.linalg.norm(q,axis=1); o=np.argsort(t); t=t[o]; r=r[o]; b=(t/(2*np.pi)*na).astype(int)%na; m=np.zeros(na); np.maximum.at(m,b,r); g=np.flatnonzero(m>0); R[i]=np.interp(np.arange(na),np.concatenate([g-na,g,g+na]),np.tile(m[g],3))
+    dz=zs[1]-zs[0]; H=gaussian_filter(H,[.020/dz,3.0],mode=['nearest','wrap'])+.0065; Rs=gaussian_filter(R,[.003/dz,1.0],mode=['nearest','wrap'])+.0045
+    front=np.cos(th)>.05; nr=56; u=np.linspace(0,1,nr)[:,None]; r0=np.array([np.interp(zb+.04,zs,Rs[:,j]) for j in range(na)]); tp=bodice_top(P,np.sin(th)*r0,front); w=np.maximum(ss(-.05,.25,np.cos(th)),0); tp=(zb+.045)*(1-w)+bodice_top(P,np.sin(th)*r0,np.ones(na,bool))*w; Z=z0+(tp[None]-z0)*u
+    S=lambda A:np.stack([np.interp(Z[:,j],zs,A[:,j]) for j in range(na)],1); k=ss(.032,.004,tp[None]-Z); r=S(H)*(1-k)+S(Rs)*k; r=np.where(tp[None]-Z<.02,np.maximum(r,S(Rs)-.001),r); X=np.stack([np.sin(th)[None]*r,yc-np.cos(th)[None]*r,Z],-1); V,q=ringgrid(X); T=tri(q); c=normals(M(V,T)); 
+    if (c[:,1]*(V[:,1]-yc)).mean()<0: T=T[:,::-1]
+    edge=closed_tube(X[-1]+np.array([0,0,.0005]),.0030); return (V,T,P.near(V)),(edge['v'],edge['f'],P.near(edge['v']))
 def sleeves(P):
     o=[]
     for sd,sg in (('L',1),('R',-1)):
@@ -217,7 +225,7 @@ def assemble(P,X,G,nclump=230,per=22):
     out=[]; A=lambda v,W:P.apply(v,W,G); add=lambda name,mat,v,f,col,**k:out.append(dict(name=name,mat=mat,v=v,f=f,col=np.broadcast_to(np.asarray(col,float),(len(v),3)),**k)); C=lambda *a:oklch(*a)
     h=P.h;v0=P.v0;F=h.F['body'];J=P.J; col,lip=skin_colors(h,v0); el_=eye_frames(h,v0)[0][0]; ay_=np.arctan2(np.abs(v0[:,0]),-(v0[:,1]+.022)); ln_=np.interp(ay_,[0,.45,.8,1.15,1.45,1.75,2.1,np.pi],[.061,.059,.050,.028,.012,.004,-.045,-.058]); sm=ss(-.007,.010,v0[:,2]-el_[2]-ln_)*(np.abs(v0[:,0])<.083+.02*(v0[:,2]>el_[2]+.02)); col=col*(1-sm[:,None]*.88)+oklch(.42,.068,66)*sm[:,None]*.88; zw=J['spine04'][0][2]; zb=J['breast.L'][1][2]
     # nails: fingertip vertices furthest along the last bone, facing up
-    c=v0[F].mean(1); ax=np.abs(c[:,0]); keep=(c[:,2]>zb+.005)|(ax>.165)|(c[:,2]<J['lowerleg01.L'][0][2]+.03); f=F[keep]; fine=(v0[f][:,:,2].mean(1)>J['neck03'][0][2]-.01)
+    c=v0[F].mean(1); ax=np.abs(c[:,0]); keep=(c[:,2]>bodice_top(P,c[:,0],c[:,1]<J['spine02'][0][1])-.016)|(ax>.165)|(c[:,2]<J['lowerleg01.L'][0][2]+.03); f=F[keep]; fine=(v0[f][:,:,2].mean(1)>J['neck03'][0][2]-.01)
     vv,ff,(cc,ww,ll),u=compact(v0,f,[col,P.W,np.stack([lip,lip,lip],1)]); V,T,(cc,ll)=subdiv(vv,ff,2,[cc,ll]); W=P.near(V,4); PV=A(V,W); n=normals(M(PV,T))
     hd=V[:,2]>J['neck02'][0][2]
     # split: head keeps 2 levels of subdivision, body 1
