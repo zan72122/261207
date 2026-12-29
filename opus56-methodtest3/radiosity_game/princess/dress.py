@@ -1,4 +1,5 @@
-# ドレス：胴着・腰帯・袖・スカート・小花・真珠・靴。make.py の中で読み込まれる
+# ドレス：白い絹の胴着・スカート・ふくらみ袖、金の刺繍、赤い帯と結び、真珠、靴。make.py の中で読み込まれる
+IV=lambda L=.945,C=.016,h=82.:sq(lch(L,C,h));GD=lambda:sq(lch(.76,.115,84.));RED=lambda L=.50,C=.165,h=24.:sq(lch(L,C,h))
 from trimesh.proximity import closest_point as _cp
 arm=[i for i,x in enumerate(names[:nB]) if any(k in x for k in('arm','hand','index','middle','ring','pinky','thumb'))]
 tf=tri(Fb);am=W0[:,arm].sum(1);sel=(am[tf].max(1)<.55)&(V[tf][:,:,1].min(1)>.70)&(V[tf][:,:,1].max(1)<1.36);torso=trimesh.Trimesh(V[:nb],tf[sel],process=False)
@@ -9,6 +10,7 @@ def wbind(P,part=None):# 体の重みを写す（腕は除く）
     I=np.where((am<.02)&(V[:nb,1]>.5)&(V[:nb,1]<1.45))[0];t=cKDTree(V[I]);d,k=t.query(P,k=8);w=1/(d+.004);w/=w.sum(1,keepdims=True);W=(W0[I][k]*w[:,:,None]).sum(1);return np.pad(W,((0,0),(0,len(names)-W.shape[1])))
 def sq(c):return np.sqrt(np.clip(c,0,1))
 YW=1.012 # 腰の高さ
+UPv=np.array([0,1.,0])
 # ---- 胴着 ----
 nu,nv=128,30;th=np.linspace(0,2*np.pi,nu,endpoint=False);a=np.abs((th+np.pi)%(2*np.pi)-np.pi)
 top=1.232+.012*np.exp(-((a-.42)/.22)**2)-.046*np.exp(-(np.abs(a)/.25)**1.6)-.030*ss(1.25,1.75,a)-.032*ss(1.9,2.9,a)
@@ -21,17 +23,17 @@ for j in range(nv):
 R+=.0065*(1-.55*ss(.93,1.,tv))
 BP=np.stack([np.sin(TH)*R,Y,np.cos(TH)*R+.045],-1).reshape(-1,3);bod_c=np.zeros((nv,nu,4))
 for j in range(nv):
-    t=tv[j,0];bod_c[j,:,:3]=sq(lch(np.full(nu,.755+.045*t),np.full(nu,.092),np.full(nu,358.-16*(1-t))));bod_c[j,:,3]=1
+    t=tv[j,0];bod_c[j,:,:3]=sq(lch(np.full(nu,.900+.02*t),np.full(nu,.017),np.full(nu,82.)));bod_c[j,:,3]=1
 # 刺繍の蔓（藤色）と、縁の明るい帯
-UVb=np.stack([TH*.16,Y],-1).reshape(-1,2)
+UVb=np.stack([((TH+np.pi)%(2*np.pi)-np.pi)*.15,2.+(Y-YW)],-1).reshape(-1,2)
 for j in range(nv):
     for i in range(nu):
         x=((th[i]+np.pi)%(2*np.pi)-np.pi)*.15;y=Y[j,i]-1.09
         k=np.exp(-((y-.035*np.sin(abs(x)*46)-.02)/.0065)**2)*.75+np.exp(-((y+.038-.022*np.sin(abs(x)*58+1))/.005)**2)*.6
-        bod_c[j,i,:3]=bod_c[j,i,:3]*(1-.32*k)+sq(lch(.63,.10,312))*.32*k
-wb=wbind(BP);bod=O.add('bodice',BP,grid(nu,nv,True),CLOTH,UV=UVb,C=bod_c.reshape(-1,4),W=wb);BN=O.N[-1]
+        pass
+wb=wbind(BP);bod=O.add('bodice',BP,grid(nu,nv,True),SILKW,UV=UVb,C=bod_c.reshape(-1,4),W=wb);BN=O.N[-1]
 # 縁の折り返し（厚みを見せる）
-lip_=[];N2=BN.reshape(nv,nu,3)[-1];Pt=BP.reshape(nv,nu,3)[-1];ring=np.concatenate([Pt,Pt+N2*.0026+[0,.0022,0],Pt-N2*.0045+[0,.0008,0],Pt-N2*.0055-[0,.014,0]]);O.add('bodice_edge',ring,grid(nu,4,True),CLOTH,C=np.r_[sq(lch(.84,.07,345)),1],W=np.tile(wb.reshape(nv,nu,-1)[-1],(4,1)))
+lip_=[];N2=BN.reshape(nv,nu,3)[-1];Pt=BP.reshape(nv,nu,3)[-1];ring=np.concatenate([Pt,Pt+N2*.0026+[0,.0022,0],Pt-N2*.0045+[0,.0008,0],Pt-N2*.0055-[0,.014,0]]);O.add('bodice_edge',ring,grid(nu,4,True),CLOTH,C=np.r_[IV(.93),1],W=np.tile(wb.reshape(nv,nu,-1)[-1],(4,1)))
 # ---- 小さな部品 ----
 def ball(r,sub=1):m=trimesh.creation.icosphere(subdivisions=sub,radius=r);return np.array(m.vertices),np.array(m.faces)
 def balls(name,C_,r,mat,col,W,sub=1):
@@ -64,7 +66,7 @@ def flowers(name,Ps,Ns,Rs,cols,Ws):
         p,f,n,c=flower(Ps[i],Ns[i],Rs[i],cols[i],rng.uniform(0,6));F_+=[[x+len(P) for x in t] for t in f];P+=p;N+=n;C_+=c;W+=[Ws[i]]*len(p)
     O.add(name,P,F_,PETAL,N=N,C=C_,W=np.array(W))
 FC=[sq(lch(.85,.095,8)),sq(lch(.79,.095,285)),sq(lch(.93,.045,75)),sq(lch(.86,.075,320)),sq(lch(.76,.105,268))]
-ii=[int(round(x/(2*np.pi)*nu))%nu for x in(.05,.20,.33,.47,.60,-.12,-.26,-.40,-.53,-.66)];jj=[nv-4,nv-4,nv-3,nv-3,nv-4,nv-4,nv-4,nv-3,nv-3,nv-4];Ps=np.array([BP.reshape(nv,nu,3)[j,i]+BN.reshape(nv,nu,3)[j,i]*.002 for i,j in zip(ii,jj)]);flowers('bodice_flowers',Ps,[BN.reshape(nv,nu,3)[j,i] for i,j in zip(ii,jj)],[.0105,.0095,.012,.0105,.009,.0095,.011,.012,.010,.009],[FC[k] for k in(3,1,0,4,1,4,1,0,1,3)],wbind(Ps))
+ii=[int(round(x/(2*np.pi)*nu))%nu for x in(.05,.20,.33,.47,.60,-.12,-.26,-.40,-.53,-.66)];jj=[nv-4,nv-4,nv-3,nv-3,nv-4,nv-4,nv-4,nv-3,nv-3,nv-4];Ps=np.array([BP.reshape(nv,nu,3)[j,i]+BN.reshape(nv,nu,3)[j,i]*.002 for i,j in zip(ii,jj)]);q0=[3,nu-3,9,nu-9];Pq=np.array([BP.reshape(nv,nu,3)[nv-4,i]+BN.reshape(nv,nu,3)[nv-4,i]*.0030 for i in(0,)]);balls('brooch',np.concatenate([Pq,Pq+[[0,-.0165,.0005]]]),np.array([.0072,.0046]),GEM,np.array([sq(lch(.50,.19,22)),PC]),wbind(np.concatenate([Pq,Pq])),2)
 # ---- スカート：骨の輪（16 列 × 3 節）と、ひだ ----
 NC,NS=16,3;HR=(.565,.55);YH=.024
 def prof(t):return np.clip(t,0,1)**.56*.93+.07*t
@@ -92,19 +94,29 @@ def skw(a,t):
 nu2,nv2=264,32;a2=np.linspace(0,2*np.pi,nu2,endpoint=False);t2=np.linspace(0,1,nv2)**.92;A2,T2=np.meshgrid(a2,t2);SP=skp(A2,T2);d=.0008
 Na=skp(A2+1e-3,T2)-skp(A2-1e-3,T2);Nt=skp(A2,T2+2e-3)-skp(A2,T2-2e-3);SN=nrm(np.cross(Nt,Na));SN=np.where((SN*np.stack([np.sin(A2),0*A2,np.cos(A2)],-1)).sum(-1,keepdims=True)<0,-SN,SN)
 def scol(t,a):
-    s=np.clip(t+.05*np.sin(a*3+.6),0,1);L=np.interp(s,[0,.22,.45,.70,1],[.835,.865,.845,.79,.765]);Cc=np.interp(s,[0,.22,.45,.70,1],[.135,.120,.115,.130,.128]);h=np.interp(s,[0,.22,.45,.70,1],[366,364,342,302,276]);L=L+.09*ss(.975,.985,t)
-    return sq(lch(L,Cc,h))
-SC=np.concatenate([scol(T2,A2),np.ones((nv2,nu2,1))],-1);O.add('skirt',SP.reshape(-1,3),grid(nu2,nv2,True),CLOTH,N=SN.reshape(-1,3),UV=np.stack([A2*.4,T2],-1).reshape(-1,2),C=SC.reshape(-1,4),W=skw(A2.ravel(),T2.ravel()))
-n=170;fa=(np.arange(n)*2.399963)%(2*np.pi);ft=np.clip(.30+.67*np.sqrt((np.arange(n)+.5)/n)+rng.uniform(-.04,.04,n),.2,.975);Pf=skp(fa,ft);e=1e-3;Nf=nrm(np.cross(skp(fa,ft+e)-skp(fa,ft-e),skp(fa+e,ft)-skp(fa-e,ft)));Nf=np.where((Nf*np.stack([np.sin(fa),0*fa,np.cos(fa)],-1)).sum(-1,keepdims=True)<0,-Nf,Nf);flowers('skirt_flowers',Pf+Nf*.003,Nf,rng.uniform(.013,.021,n),[FC[k] for k in rng.integers(0,5,n)],skw(fa,ft))
+    s_=np.clip(t+.05*np.sin(a*3+.6),0,1);return sq(lch(.915-.012*s_,.017+.004*s_,80.-6*s_))
+fold=np.linalg.norm(SP-np.array([0,0,.04]),axis=-1)-np.linalg.norm(skp(A2,T2,False)-np.array([0,0,.04]),axis=-1);fold=(fold-gaussian_filter(fold,[0,7],mode=['nearest','wrap']))/np.maximum(.004+.050*T2**1.1,1e-3);SC=np.concatenate([scol(T2,A2),np.clip(.80+.62*fold,.38,1.)[...,None]],-1);O.add('skirt',SP.reshape(-1,3),grid(nu2,nv2,True),SILKW,N=SN.reshape(-1,3),UV=np.stack([A2*.4,T2],-1).reshape(-1,2),C=SC.reshape(-1,4),W=skw(A2.ravel(),T2.ravel()))
 # 腰帯と、左前の花束
-bt=np.linspace(0,1,5);BA,BT=np.meshgrid(th,bt);rb=cyl(BA,np.full_like(BA,YW)+.0)+.0085+.004*np.sin(BT*np.pi);RP=np.stack([np.sin(BA)*rb,YW-.012+.026*BT,np.cos(BA)*rb+.045],-1).reshape(-1,3);O.add('sash',RP,grid(nu,5,True),CLOTH,C=np.r_[sq(lch(.72,.115,305)),1],W=wbind(RP)*.0+one('spine_01')*.5+one('pelvis')*.5)
-sa=np.array([-.42,-.60,-.50,-.74,-.36,-.62]);sy=np.array([.004,.010,-.014,-.006,.016,-.026]);Ps=np.stack([np.sin(sa)*(np.interp(sa%(2*np.pi),th,rw)+.012),YW+sy,np.cos(sa)*(np.interp(sa%(2*np.pi),th,rw)+.012)+.045],-1);flowers('sash_flowers',Ps,nrm(np.stack([np.sin(sa),0*sa+.1,np.cos(sa)],-1)),[.020,.018,.016,.015,.014,.013],[FC[k] for k in(3,1,0,4,2,0)],np.tile(one('spine_01')*.5+one('pelvis')*.5,(6,1)))
+bt=np.linspace(0,1,7);BA,BT=np.meshgrid(th,bt);rb=cyl(BA,np.full_like(BA,YW)+.0)+.0080+.0035*np.sin(BT*np.pi)+.0012*np.sin(BT*3*np.pi+np.sin(BA*3));RP=np.stack([np.sin(BA)*rb,YW-.020+.044*BT,np.cos(BA)*rb+.045],-1).reshape(-1,3);O.add('sash',RP,grid(nu,7,True),CLOTH,UV=np.stack([BA*.15,BT*.04],-1).reshape(-1,2),C=np.r_[RED(),1],W=wbind(RP)*.0+one('spine_01')*.5+one('pelvis')*.5)
+Wb=one('spine_01')*.5+one('pelvis')*.5;A0_=.16;R0_=float(np.interp(A0_,th,rw));KN=np.array([np.sin(A0_)*(R0_+.018),YW-.002,np.cos(A0_)*(R0_+.018)+.045]);XN=np.array([np.cos(A0_),0,-np.sin(A0_)]);ZN=np.array([np.sin(A0_),0,np.cos(A0_)])
+def sheet(name,P,col,W,uv=None):
+    nv_,nu_=P.shape[:2];f=grid(nu_,nv_);O.add(name,P.reshape(-1,3),f,CLOTH,UV=uv,C=np.r_[col,1],W=W)
+    c=np.array([0,YW-.2,.04]);g=O.N[-1];q=P.reshape(-1,3)-c;q[:,1]=0;O.N[-1]=np.where((q*g).sum(1,keepdims=True)<0,-g,g)
+# 垂れ：スカートの面に沿って長く二本
+for i,(a0,a1,L_,w0) in enumerate([(.10,-.10,.80,.040),(.21,.36,.58,.036)]):
+    v=np.linspace(0,1,34);u=np.linspace(-1,1,9);U_,V_=np.meshgrid(u,v);T_=.014+L_*V_;ac=a0+(a1-a0)*V_**1.1+.020*np.sin(V_*8+i*2);wd=(w0*(.55+.95*V_**.8))*(1-.0*V_);Ra=np.linalg.norm(skp(ac,T_,False)-np.array([0,0,.04]),axis=-1)*0+np.interp(T_,[0,.1,.4,.8,1],[.13,.24,.42,.53,.56]);A_=ac+U_*wd/Ra;T_=T_+.012*(V_>.97)*np.abs(U_)*0
+    T_=T_+(.030*U_*np.clip((V_-.9)/.1,0,1));P=skp(A_,T_,False);o=P-np.array([0,0,.04]);o[...,1]=0;o=nrm(o);P=P+o*(.010+.050*np.clip(T_,0,1)**1.1*.62+.012*V_+.008*np.sin(V_*9+U_*1.4+i)*V_+.006*np.cos(U_*2.6+V_*3))[...,None];sheet(f'tail{i}',P,RED(.50+.02*i),skw(A_.ravel(),T_.ravel())*.96+Wb*.04,np.stack([U_*.04,V_*.8],-1).reshape(-1,2))
+# 結び目の輪
+for i,sg in enumerate((-1,1)):
+    v=np.linspace(0,2*np.pi,30);u=np.linspace(-1,1,7);U_,V_=np.meshgrid(u,v);r=.044*(1-np.cos(V_))/2*1.75;yy=.030*np.sin(V_)*(1-np.cos(V_))/2*1.5-.012*(1-np.cos(V_))/2;w=.011+.013*(1-np.cos(V_))/2;P=KN+XN*(sg*r)[...,None]+UPv*(yy-.004)[...,None]+ZN*(.004+.012*np.sin(V_/2)+w*U_)[...,None]
+    O.add(f'bow{i}',P.reshape(-1,3),grid(7,30),CLOTH,C=np.r_[RED(.52),1],W=Wb)
+v_,f_=ball(1.,2);O.add('knot',v_*np.array([.0135,.017,.012])+KN+ZN*.006,f_,CLOTH,N=v_,C=np.r_[RED(.53),1],W=Wb)
 # ---- 袖：肩を出したふくらみ袖 ----
 for s,sg in(('l',1),('r',-1)):
     ha=bones[bi('upperarm_'+s)]['head'];el=bones[bi('lowerarm_'+s)]['head'];ax=nrm(el-ha);Lu=np.linalg.norm(el-ha);out_=nrm(np.array([sg,0,0])-ax*ax[0]*sg);fw=np.cross(ax,out_)*sg;nu3,nv3=72,20;a3=np.linspace(0,2*np.pi,nu3,endpoint=False);t3=np.linspace(0,1,nv3);A3,T3=np.meshgrid(a3,t3)
     bulge=np.sin(np.pi*np.clip(T3,0,1)**.86)**.62;r=.0465+.047*bulge;k=np.abs(np.sin(A3*8+.4*np.sin(A3*3)))**.8;r=r+(.0085*bulge+.002)*(k-.55);r=np.where(T3>.955,.0475+.004*np.sin(A3*17),r)
     tt=(.10+.47*T3)+.075*np.cos(A3)*(1-T3)-.05*(1-T3)*np.abs(np.sin(A3))*0;cen=ha+ax*(tt*Lu)[...,None];PP=cen+(np.cos(A3)[...,None]*out_+np.sin(A3)[...,None]*fw)*r[...,None]
-    c0=sq(lch(np.full_like(k,.865),np.full_like(k,.110),np.full_like(k,6.)));c1=sq(lch(np.full_like(k,.70),np.full_like(k,.120),np.full_like(k,308.)));v=np.clip(1-k*1.7,0,1)[...,None]*.85;v=np.where(T3[...,None]>.95,1,v);cc=c0*(1-v)+c1*v
+    v=np.where(T3>.925,1.,0.)[...,None];cc=IV(.915)*(1-v)+GD()*v
     ws=one('upperarm_'+s)[None]*(1-.30*(1-ss(0,.35,T3.ravel()))[:,None])+one('clavicle_'+s)[None]*(.30*(1-ss(0,.35,T3.ravel()))[:,None]);O.add('sleeve_'+s,PP.reshape(-1,3),grid(nu3,nv3,True),CLOTH,UV=np.stack([A3*.08,T3*.2],-1).reshape(-1,2),C=np.concatenate([cc,np.ones(cc.shape[:2]+(1,))],-1).reshape(-1,4),W=ws)
     g=O.N[-1];cn=cen.reshape(-1,3);O.N[-1]=np.where(((PP.reshape(-1,3)-cn)*g).sum(1,keepdims=True)<0,-g,g)
 # ---- 靴 ----
@@ -115,4 +127,4 @@ for s in 'lr':
     for _ in range(4):
         q=np.zeros_like(v);np.add.at(q,e_[:,0],v[e_[:,1]]);np.add.at(q,e_[:,1],v[e_[:,0]]);v=v*.4+q/dg*.6
     v=c+(v-c)*[1.02,1.04,1.02];v[:,1]=np.maximum(v[:,1],.002)
-    f=np.array(m.faces);nn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);fl=((v[f].mean(1)-c)*nn).sum(1)<0;f[fl]=f[fl][:,::-1];wz=ss(.075,.10,v[:,2])[:,None];O.add('shoe_'+s,v,f,CLOTH,C=np.r_[sq(lch(.80,.09,350)),1],W=one('ball_'+s)[None]*wz+one('foot_'+s)[None]*(1-wz))
+    f=np.array(m.faces);nn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);fl=((v[f].mean(1)-c)*nn).sum(1)<0;f[fl]=f[fl][:,::-1];wz=ss(.075,.10,v[:,2])[:,None];O.add('shoe_'+s,v,f,CLOTH,C=np.r_[RED(.46,.15),1],W=one('ball_'+s)[None]*wz+one('foot_'+s)[None]*(1-wz))

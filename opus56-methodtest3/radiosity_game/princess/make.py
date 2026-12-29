@@ -9,7 +9,7 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lch(L,C,h):
     h=np.radians(h);a=C*np.cos(h);b=C*np.sin(h);l=(L+.3963377774*a+.2158037573*b)**3;m=(L-.1055613458*a-.0638541728*b)**3;s=(L-.0894841775*a-1.291485548*b)**3
     return np.clip(np.stack([4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s],-1),0,1)
-SKIN,EYE,LASH,HAIR,CLOTH,PETAL,GOLD,GEM,MOUTH,BROW,SHEER=range(11)
+SKIN,EYE,LASH,HAIR,CLOTH,PETAL,GOLD,GEM,MOUTH,BROW,SHEER,SILKW=range(12)
 B=build();V,idx,names=B['V'],B['idx'],B['names'];bones=B['bones'];nB=len(names)
 bi=lambda n:names.index(n)
 def bone(name,parent,head,tail):names.append(name);bones.append(dict(name=name,parent=bi(parent) if isinstance(parent,str) else parent,head=np.array(head,float),tail=np.array(tail,float)));return len(names)-1
@@ -63,7 +63,7 @@ def bind(P):
 # ================= 目 =================
 eyes=[]
 for s in 'lr':
-    e=V[idx(f'helper-{s}-eye')];c=(e.max(0)+e.min(0))/2;r=(e[:,1].max()-e[:,1].min())/2;c=c-np.array([0,0,.0030]);r+=.0030;eyes.append((c,r));bone('eye_'+s,'head',c,c+[0,0,r])
+    e=V[idx(f'helper-{s}-eye')];c=(e.max(0)+e.min(0))/2;r=(e[:,1].max()-e[:,1].min())/2;c=c-np.array([0,0,.0012]);r+=.0012;eyes.append((c,r));bone('eye_'+s,'head',c,c+[0,0,r])
     nu,nv=28,20;P=[];UV=[]
     for j in range(nv):
         th=np.pi*.62*(j/(nv-1))**1.0
@@ -96,12 +96,12 @@ for s,off in(('l',0),('r',125)):
         # 縁の線（細いアイライン）
         m=30;tt=np.linspace(0,1,m);base=cs(tt);o=nrm(base-c);a0=len(P)
         for q in range(m):
-            w=(.0011 if up else .0004)*(.35+.65*np.sin(np.pi*min(1,.15+.9*(1-tt[q]))));b0=base[q]+o[q]*.0002;P+=[b0-np.array([0,1,0])*(.0002),b0+(np.array([0,1.,0]) if up else np.array([0,-1.,0]))*w+o[q]*.0005];src+=[tt[q]]*2;tip+=[0,0];C+=[[0,1,0,1]]*2;uv+=[[0,0],[1,0]];ac+=[[0,1 if up else -1,0]]*2
+            w=(.00075 if up else .00022)*(.35+.65*np.sin(np.pi*min(1,.15+.9*(1-tt[q]))));b0=base[q]+o[q]*.0002;P+=[b0-np.array([0,1,0])*(.0002),b0+(np.array([0,1.,0]) if up else np.array([0,-1.,0]))*w+o[q]*.0005];src+=[tt[q]]*2;tip+=[0,0];C+=[[0,1,0,1]]*2;uv+=[[0,0],[1,0]];ac+=[[0,1 if up else -1,0]]*2
             if q:k=a0+q*2;f+=[[k-2,k-1,k+1],[k-2,k+1,k]]
         for q in range(n):
             t=ts[q];b0=cs(t);o=nrm(b0-c);side=(1-t);# t=0 が目尻
-            L=(.0088*(.45+.75*np.exp(-((t-.18)/.30)**2)) if up else .0034*(.5+.6*np.exp(-((t-.25)/.35)**2)))*rng.uniform(.85,1.1);fan=np.array([sg*(.75-1.25*t),0,0]);cl=.35*np.sin(q*2.1)
-            d=nrm(np.array([0,.30,0])*(1 if up else -1)+o*np.array([1,.5,1.])*.95+fan*.55+np.array([sg*cl*.10,0,0]));up1=np.array([0,1.,0])*(1 if up else -1);w=.00044 if up else .00030;sdv=nrm(np.cross(d,o));sdv=np.array([1.,0,0]) if np.linalg.norm(sdv)<.1 else sdv;a=len(P);K=5
+            L=(.0070*(.40+.72*np.exp(-((t-.18)/.30)**2)) if up else .0022*(.5+.6*np.exp(-((t-.25)/.35)**2)))*rng.uniform(.85,1.1);fan=np.array([sg*(.75-1.25*t),0,0]);cl=.35*np.sin(q*2.1)
+            d=nrm(np.array([0,.30,0])*(1 if up else -1)+o*np.array([1,.5,1.])*.95+fan*.55+np.array([sg*cl*.10,0,0]));up1=np.array([0,1.,0])*(1 if up else -1);w=.00030 if up else .00016;sdv=nrm(np.cross(d,o));sdv=np.array([1.,0,0]) if np.linalg.norm(sdv)<.1 else sdv;a=len(P);K=5
             for k in range(K+1):
                 x=k/K;p=b0+d*L*x+up1*L*.62*x*x;ww=w*(1-x)**.7*(1 if k else 1.2)
                 P+=[p-sdv*ww,p+sdv*ww];src+=[t,t];tip+=[x*L,x*L];C+=[[1,1,0,1]]*2;uv+=[[0,x],[1,x]];ac+=[sdv]*2
@@ -118,7 +118,7 @@ for s,sg in(('l',1),('r',-1)):
     c,r=eyes[0 if s=='l' else 1];n=26;P=[];UV=[]
     for j in range(3):
         for i in range(n):
-            t=i/(n-1);x=c[0]*sg*-1*0+(c[0]-sg*.0165)+sg*.0455*t;y=c[1]+.0268+.0034*np.sin(np.pi*min(t/.58,1)*.5)-.0092*ss(.52,1.,t);w=.0040*(1-.62*t)*ss(-.12,.18,t)+.0004;P.append([x,y+(j-1)*w,c[2]+.05]);UV.append([t,j/2])
+            t=i/(n-1);x=c[0]*sg*-1*0+(c[0]-sg*.0165)+sg*.0455*t;y=c[1]+.0268+.0034*np.sin(np.pi*min(t/.58,1)*.5)-.0092*ss(.52,1.,t);w=.0036*(1-.60*t)*ss(-.12,.18,t)+.0004;P.append([x,y+(j-1)*w,c[2]+.05]);UV.append([t,j/2])
     # 眉は額の面へ落として貼る
     P=np.array(P);loc,ir,_=head.ray.intersects_location(P,np.tile([0,0,-1.],(len(P),1)),multiple_hits=False);Q=P.copy();Q[ir]=loc;cl,nn,ww,mm=bind(Q);O.add('brow_'+s,cl+nn*.0007,grid(n,3),BROW,N=nn,UV=UV,W=np.pad(ww,((0,0),(0,len(names)-ww.shape[1]))),T=np.tile([sg,.25,0],(len(P),1)),mo=mm)
 for f_ in(['dress.py'] if '--nodress' not in sys.argv else [])+(['hair.py'] if '--nohair' not in sys.argv else []):exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f_)).read(),f_,'exec'))
@@ -129,12 +129,12 @@ for k,w in O.J:
     n=len(w);w=np.pad(w,((0,0),(0,nj-k)));o=np.argsort(-w,1)[:,:4];q=np.take_along_axis(w,o,1);q/=np.maximum(q.sum(1,keepdims=True),1e-9);z=np.round(q*255);z[:,0]+=255-z.sum(1);J[a:a+n]=o;W[a:a+n]=z;a+=n
 # かげり（遮蔽）：静止姿勢のまま、まわりの空の見え方を光線で測る
 if '--noao' not in sys.argv:
-    solid=np.isin(M[F[:,0]],[SKIN,CLOTH,HAIR,GOLD]);mesh=trimesh.Trimesh(P,F[solid],process=False);ns=48;i=np.arange(ns)+.5;ph=i*2.399963;z=1-i/ns;rr=np.sqrt(1-z*z);L=np.stack([rr*np.cos(ph),rr*np.sin(ph),z],1);up=np.where(np.abs(N[:,2:3])<.9,[[0,0,1.]],[[1.,0,0]]);X=nrm(np.cross(up,N));Y=np.cross(N,X);ao=np.zeros(len(P))
+    solid=np.isin(M[F[:,0]],[SKIN,CLOTH,HAIR,GOLD,SILKW]);mesh=trimesh.Trimesh(P,F[solid],process=False);ns=48;i=np.arange(ns)+.5;ph=i*2.399963;z=1-i/ns;rr=np.sqrt(1-z*z);L=np.stack([rr*np.cos(ph),rr*np.sin(ph),z],1);up=np.where(np.abs(N[:,2:3])<.9,[[0,0,1.]],[[1.,0,0]]);X=nrm(np.cross(up,N));Y=np.cross(N,X);ao=np.zeros(len(P))
     for l in L:
         d=X*l[0]+Y*l[1]+N*l[2];o=P+N*.0025+d*.002;t=mesh.ray.intersects_first(o,d);h=t>=0;ds=np.full(len(P),9.);
         if h.any():
             f=mesh.triangles[t[h]];nn=mesh.face_normals[t[h]];ds[h]=np.einsum('ij,ij->i',f[:,0]-o[h],nn)/np.where(np.abs(np.einsum('ij,ij->i',d[h],nn))<1e-6,1e-6,np.einsum('ij,ij->i',d[h],nn))
-        ao+=np.clip(ds/.35,0,1)
+        ao+=np.clip(ds/.22,0,1)
     ao/=ns;ao=np.clip(ao*1.08,0,1)
     # 動く肩や腕のくぼみに、静止姿勢の濃い影を焼きつけない（傷のように見えるため）
     lo=np.where(M==SKIN,.80*(1-ss(1.40,1.48,P[:,1])),0);ao=lo+(1-lo)*ao;C[:,3]*=ao

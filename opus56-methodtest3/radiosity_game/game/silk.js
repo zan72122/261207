@@ -51,9 +51,9 @@ class Silks{
   step(c,dt,T){const P=c.P,Q=c.Q,k=c.slot,full=c.z,n=SP;const hung=c.mode==='hung';const Z=k>=0?this.size(k):null,s=Z&&Z.s;
     // 休みの長さ：小さく畳んだ姿 → 開口いっぱい
     const lv=new Float32Array(SX),lh=new Float32Array(SY);for(let x=0;x<SX;x++){let L=c.l;if(Z){const R=s.r*.95,u=-R+2*R*x/(SX-1);L=lerp(c.l,s.ys+Math.sqrt(Math.max(0,R*R-u*u))-Z.b,full);}lv[x]=L/(SY-1);}for(let j=0;j<SY;j++){let w=c.w;if(Z){const y=lerp(s.ys+s.r*.6,Z.b,j/(SY-1));w=lerp(c.w,2*Math.min(Z.hw(y),s.r*.95),full);}lh[j]=w/(SX-1);}
-    const dmp=hung?.985:c.mode==='floor'?.90:c.mode==='fall'?.965:.972,gr=c.mode==='fall'?-1.5:hung?-5.5:-7.,wx=this.wx,wz=this.wz;
+    const dmp=hung?.985:c.mode==='floor'?.90:c.mode==='fall'?.965:.972,gr=c.mode==='fall'?-1.5:hung?-7.5:-7.,wx=this.wx,wz=this.wz;
     for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3;const px=P[q],py=P[q+1],pz=P[q+2];let ax=0,ay=gr,az=0;
-      if(hung){const v=j/(SY-1),g=this.gustAt(k,T-v*.8),t=_s(T*1.7+x*.55+v*4.+c.ph)*.5+_s(T*2.9-x*.8+v*7.+c.ph*2)*.3,f=(g*2.3+t*.55*this.wind)*v;ax+=s.n[0]*f+s.d[0]*t*.22*v;az+=s.n[2]*f+s.d[2]*t*.22*v;}
+      if(hung){const v=j/(SY-1),g=this.gustAt(k,T-v*.8),t=_s(T*1.7+x*.55+v*4.+c.ph)*.5+_s(T*2.9-x*.8+v*7.+c.ph*2)*.3,f=(g*1.05+t*.45*this.wind)*v*v;ax+=s.n[0]*f+s.d[0]*t*.22*v;az+=s.n[2]*f+s.d[2]*t*.22*v;}
       else if(c.mode==='fall'){const a=1.9*_s(T*1.9+j*.33+c.ph)+1.1*_s(T*3.1+x*.7);ax+=a*.8+(c.go?(c.go[0]-px)*.55:0);az+=1.4*_s(T*1.5+j*.27+c.ph*2)+(c.go?(c.go[2]-pz)*.55:0);ay+=.9*_s(T*2.3+j*.5+x*.4);}
       else if(c.mode==='fly'){ax+=wx*1.2+_s(T*3.+j*.4+c.ph)*2.;az+=wz*1.2+_s(T*2.6+j*.5+x)*2.;ay+=3.2;}
       else if(c.mode==='carry'){ax+=_s(T*1.6+j*.5+c.ph)*.16;az+=_s(T*1.3+j*.4)*.16;}

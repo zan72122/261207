@@ -25,15 +25,15 @@ def unit(name,n):
     i,d=tgt(D+'faceunits01/targets/faceunits/'+name+'.target');o=np.zeros((n,3))
     if len(i): o[i]=d
     return o
-# 顔立ちの台本：大きめの目、小さい鼻、やわらかい頬、細い顎。左右は同時に
+# 顔立ちの台本：原版の姫と同じ顔（目だけわずかに大きく）。左右は同時に
 FACE={
- 'eyes/@-eye-scale-incr':1.75,'eyes/@-eye-height2-incr':.62,'eyes/@-eye-height1-incr':.25,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.45,'eyes/@-eye-eyefold-down':.10,'eyes/@-eye-eyefold-concave':.20,'eyes/@-eye-bag-decr':.8,'eyes/@-eye-trans-down':.25,'eyes/@-eye-trans-out':.12,
- 'nose/nose-scale-horiz-decr':.62,'nose/nose-width3-decr':.40,'nose/nose-width2-decr':.10,'nose/nose-point-up':.42,'nose/nose-volume-decr':.55,'nose/nose-scale-vert-decr':.66,'nose/nose-base-up':.08,'nose/nose-curve-concave':.30,'nose/nose-flaring-decr':.40,'nose/nose-scale-depth-decr':.35,
- 'mouth/mouth-upperlip-volume-decr':.20,'mouth/mouth-lowerlip-volume-decr':.12,'mouth/mouth-scale-vert-decr':.42,'mouth/mouth-upperlip-height-decr':.30,'mouth/mouth-cupidsbow-incr':.40,'mouth/mouth-scale-horiz-decr':.34,'mouth/mouth-angles-up':.35,'mouth/mouth-trans-up':.25,
- 'chin/chin-width-decr':.85,'chin/chin-triangle':.35,'chin/chin-jaw-drop-decr':.35,'chin/chin-prominent-incr':.10,'chin/chin-height-decr':.58,'chin/chin-bones-decr':.55,
- 'head/head-oval':.60,'head/head-scale-horiz-decr':.30,'head/head-fat-incr':.04,'head/head-age-decr':.45,
- 'cheek/@-cheek-volume-incr':.26,'cheek/@-cheek-trans-up':.15,
- 'eyebrows/eyebrows-trans-up':.35,'eyebrows/eyebrows-angle-up':.05,'forehead/forehead-trans-backward':.10,
+ 'eyes/@-eye-scale-incr':1.02,'eyes/@-eye-height2-incr':.66,'eyes/@-eye-height1-incr':.22,'eyes/@-eye-height3-incr':.28,'eyes/@-eye-corner1-up':.24,'eyes/@-eye-eyefold-down':.18,'eyes/@-eye-eyefold-concave':.42,'eyes/@-eye-bag-decr':.62,
+ 'nose/nose-scale-horiz-decr':.42,'nose/nose-width3-decr':.36,'nose/nose-width2-decr':.22,'nose/nose-point-up':.28,'nose/nose-point-width-decr':.36,'nose/nose-volume-decr':.32,'nose/nose-scale-vert-decr':.22,'nose/nose-base-up':.12,'nose/nose-curve-concave':.14,'nose/nose-flaring-decr':.30,
+ 'mouth/mouth-upperlip-volume-incr':.30,'mouth/mouth-lowerlip-volume-incr':.28,'mouth/mouth-cupidsbow-incr':.38,'mouth/mouth-scale-horiz-decr':.22,'mouth/mouth-angles-up':.18,'mouth/mouth-trans-up':.10,
+ 'chin/chin-width-decr':.52,'chin/chin-triangle':.28,'chin/chin-jaw-drop-decr':.20,'chin/chin-prominent-incr':.14,'chin/chin-height-decr':.16,'chin/chin-bones-decr':.30,
+ 'head/head-oval':.42,'head/head-scale-horiz-decr':.17,'head/head-fat-incr':.06,'head/head-age-decr':.14,
+ 'cheek/@-cheek-bones-incr':.30,'cheek/@-cheek-volume-incr':.18,'cheek/@-cheek-trans-up':.16,
+ 'eyebrows/eyebrows-trans-up':.28,'eyebrows/eyebrows-angle-up':.12,'forehead/forehead-trans-backward':.10,
  'neck/neck-scale-horiz-decr':.60,'neck/neck-scale-depth-decr':.45,'neck/neck-scale-vert-incr':.25,
  'ears/@-ear-scale-decr':.6,'ears/@-ear-wing-decr':.6,
  'hands/@-hand-fingers-diameter-decr':.45,'hands/@-hand-fingers-length-incr':.20,'hands/@-hand-scale-decr':.15,
