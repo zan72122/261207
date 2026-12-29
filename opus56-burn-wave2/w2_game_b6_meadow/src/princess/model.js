@@ -28,7 +28,7 @@ const VM = COMMON + BONES + `layout(location=0) in vec3 aP;layout(location=1) in
 const vec3 HF=vec3(-0.46772,-0.85995,-0.20428),HK=vec3(-0.05345,-0.20317,0.97768),HN=vec3(0.88226,-0.46820,-0.04906),HW=vec3(-0.328,0.818,0.060);
 void curl(inout vec3 l,inout vec3 n){float s=l.x>0.0?-1.0:1.0,g=l.x>0.0?uGr.x:uGr.y;if(g<=0.001||abs(l.x)<0.30||l.y>0.86)return;vec3 m=vec3(s,1.0,1.0),p=l*m-HW,q=n*m;float a=dot(p,HF),b=dot(p,HK),c=dot(p,HN),t1=0.070-0.55*max(0.0,b),d=a-t1;vec3 r=vec3(dot(q,HF),dot(q,HK),dot(q,HN));
  float th=smoothstep(0.030,0.046,b)*(1.0-smoothstep(0.018,0.034,a));if(th>0.0){float w=th*g*0.95,cs=cos(w),sn=sin(w),x=b-0.030,z=c+0.010;b=0.030+x*cs-z*sn;c=-0.010+x*sn+z*cs;a+=0.012*g*th;r.yz=vec2(r.y*cs-r.z*sn,r.y*sn+r.z*cs);}
- else if(d>0.0){float k=g*2.35/0.062,w=k*min(d,0.062),cs=cos(w),sn=sin(w),z=c+0.015,o=max(0.0,d-0.062);a=t1+sn/k-z*sn+o*cs;c=-0.015+(1.0-cs)/k+z*cs+o*sn;b-=d*0.34*g*smoothstep(-0.01,0.03,b);r.xz=vec2(r.x*cs-r.z*sn,r.x*sn+r.z*cs);}
+ else if(d>0.0){float k=g*2.35/0.062,w=k*min(d,0.062),cs=cos(w),sn=sin(w),z=c+0.015,o=max(0.0,d-0.062);a=t1+sn/k-z*sn+o*cs;c=-0.015+(1.0-cs)/k+z*cs+o*sn;b-=d*(0.50*min(1.0,g*4.0))*smoothstep(-0.012,0.045,b);r.xz=vec2(r.x*cs-r.z*sn,r.x*sn+r.z*cs);}
  l=(HW+HF*a+HK*b+HN*c)*m;n=(HF*r.x+HK*r.y+HN*r.z)*m;}
 void main(){vec3 l=uC.xyz+aP*uC.w,nr=octDec(aN);vL=l;vec4 q,e;bone(aB,aW,q,e);l=lid(l,aE.w,uK);curl(l,nr);vP=qr(q,l)+qt(q,e);vN=qr(q,nr);vA=aA;vB=aE;if(uPass>0.5){gl_Position=uVP*vec4(vP-normalize(vN)*0.0015,1.0);return;}gl_Position=VP*vec4(vP,1.0);}`;
 const SHF = 'out vec4 o;void main(){o=vec4(1.0);}';

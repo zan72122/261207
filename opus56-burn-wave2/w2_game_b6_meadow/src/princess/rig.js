@@ -56,7 +56,7 @@ export class Rig {
     const bk = 0.02 * run - this.bend * 0.10 - cr * 0.13; let px = this.p[0] + c * this.lat + s * bk, pz = this.p[2] - s * this.lat + c * bk; const gy = this.p[1], ga = Math.abs(this.gs || 0);
     const bob = mv * lerp(-0.011 * Math.cos(2 * ph - 0.5), 0.026 * Math.cos(2 * ph + 0.7), run); let y = gy + 0.852 - 0.018 * mv - 0.022 * run + bob - this.bend * 0.10 - cr * 0.40 + idle * 0.0025 * Math.sin(t * 1.5) - mv * ga * (this.gs > 0 ? 0.075 : 0.13); // 坂では膝をゆるめて、低めのまま進む
     const roll = (wr - wl) * 0.030 * mv + this.lat * idle * 1.6, twist = mv * lerp(0.09, 0.13, run) * Math.sin(ph + 1.35); this._roll = (this._roll || 0) + (roll - (this._roll || 0)) * k(9);
-    R[B.pelvis] = mul(qy(yaw + twist), mul(qx(this.lean * 0.45 + this.bend * 0.5 * (1 - st * 0.75) + cr * 0.16), qz(this._roll * (1 - st)))); // 足が届く高さまで腰を落とす
+    R[B.pelvis] = mul(qy(yaw + twist), mul(qx(this.lean * 0.45 + this.bend * 0.5 * (1 - st * 0.35) + cr * 0.16), qz(this._roll * (1 - st)))); // 足が届く高さまで腰を落とす
     const hip = this.leg.map((G) => Q.rot(R[B.pelvis], this.off[G.h])), over = (i, y) => { const F = this.feet[i], G = this.leg[i], h = hip[i], dx = F.a[0] - px - h[0], dz = F.a[2] - pz - h[2], m = (G.l1 + G.l2) * 0.994; return y + h[1] - F.a[1] - Math.sqrt(Math.max(0.05, m * m - dx * dx - dz * dz)); };
     // 蹴り出す足は、まずかかとを上げて届かせる。それでも足りない分だけ腰を落とす
     for (let i = 0; i < 2; i++) { const F = this.feet[i]; if (!F.on || F.u < 0.45 || !this.moving) continue; const mx = 64 * D; for (let q = 0; q < 8 && F.pit < mx && over(i, y) > 0; q++) this.setFoot(F, Math.min(mx, Math.max(0, F.pit) + 5 * D)); }
@@ -67,7 +67,7 @@ export class Rig {
     // 腰を下ろす：立った位置から座面へ。途中で上体を前へ傾け、重心を足の上に残す
     let sl = 0, sq = null; if (st > 0 && this.seat) { const S = this.seat, q = S.at(), g = S.kind === 'ground'; const e = st, y0 = this.py, bx = Math.sin(Math.PI * e), hp = [q[0], q[1] + (g ? 0.105 : 0.100), q[2]]; const ey = g ? e : lerp(e, e * e * (3 - 2 * e), 0.5); T[B.pelvis] = [lerp(px, hp[0], e), lerp(y0, hp[1], ey), lerp(pz, hp[2], e)]; sl = bx * (g ? 0.22 : 0.42) - e * (g ? 0.02 : 0.05); if (S.rx) sl += S.rx() * e; R[B.pelvis] = mul(qy(yaw), mul(R0(R[B.pelvis], yaw), qx(sl * 0.55 - (g ? 0.10 : 0.06) * e))); sq = S; }
     // 背骨：腰のひねりを胸で打ち消し、足の振りと逆に肩が回る
-    const up = this.lean * 0.55 + this.bend * (0.75 + 0.35 * st) + sl * 0.45 + cr * 0.30 + this.bow * 0.42 + st * 0.05 + 0.010 * Math.sin(t * 1.45), ct = -twist * 1.75, rr = -this._roll * 1.3; this.fk(B.spine1, mul(qy(ct * 0.3), mul(qx(up * 0.35), qz(rr * 0.4)))); this.fk(B.chest, mul(qy(ct * 0.4), mul(qx(up * 0.35), qz(rr * 0.4)))); this.fk(B.upperchest, mul(qy(ct * 0.3), qx(up * 0.3 - 0.02)));
+    const up = this.lean * 0.55 + this.bend * (0.75 - 0.20 * st) + sl * 0.45 + cr * 0.30 + this.bow * 0.42 + st * 0.05 + 0.010 * Math.sin(t * 1.45), ct = -twist * 1.75, rr = -this._roll * 1.3; this.fk(B.spine1, mul(qy(ct * 0.3), mul(qx(up * 0.35), qz(rr * 0.4)))); this.fk(B.chest, mul(qy(ct * 0.4), mul(qx(up * 0.35), qz(rr * 0.4)))); this.fk(B.upperchest, mul(qy(ct * 0.3), qx(up * 0.3 - 0.02)));
     // 首と頭：体が揺れても視線は落ち着く
     this.look[0] += (clamp(this.lookT[0], -1.1, 1.1) - this.look[0]) * k(4.5); this.look[1] += (clamp(this.lookT[1], -0.55, 0.5) - this.look[1]) * k(4.5); const hd = mul(qy(yaw + this.look[0] * 0.85), mul(qx(-this.look[1] * 0.8 + this.lean * 0.25 + this.bend * 0.25 + this.bow * 0.45), qz(-this._roll * 0.5 + this.look[0] * -0.08 + idle * 0.03 * Math.sin(t * 0.55)))); const uc = R[B.upperchest]; this.fkw(B.neck, nlerp(uc, hd, 0.45)); this.fkw(B.head, hd);
     // 腕
@@ -80,7 +80,7 @@ export class Rig {
   }
   // 手を世界の点へ届かせる。もとの腕の形から曲げるだけなので、行き帰りが滑らかにつながる
   arms(i, dt) {
-    const n = i ? '.R' : '.L', g = i ? -1 : 1, B = this.B, R = this.R, T = this.T, r = this.reachT[i], k = 1 - Math.exp(-dt * (r && r.rate ? r.rate : this.reachK)); this.grip[i] += (this.gripT[i] - this.grip[i]) * (1 - Math.exp(-dt * 7)); this.rk[i] += ((r ? 1 : 0) - this.rk[i]) * k; if (!r && this.rk[i] < 0.004) { this.rk[i] = 0; this.rp[i] = null; this.rq[i] = null; return; }
+    const n = i ? '.R' : '.L', g = i ? -1 : 1, B = this.B, R = this.R, T = this.T, r = this.reachT[i], k = 1 - Math.exp(-dt * (r && r.rate ? r.rate : this.reachK)); this.grip[i] += (Math.max(this.gripT[i], this.reachT[i] ? 0 : i ? 0.16 : 0.34) - this.grip[i]) * (1 - Math.exp(-dt * 7)); this.rk[i] += ((r ? 1 : 0) - this.rk[i]) * k; if (!r && this.rk[i] < 0.004) { this.rk[i] = 0; this.rp[i] = null; this.rq[i] = null; return; }
     // 目標は体の向きに付いた座標で追う。体が動いても手が置いていかれない
     const o = this.p, c = Math.cos(this.yaw), s = Math.sin(this.yaw), toL = (p) => { const x = p[0] - o[0], z = p[2] - o[2]; return [c * x - s * z, p[1] - o[1], s * x + c * z]; }, toW = (p) => [o[0] + c * p[0] + s * p[2], o[1] + p[1], o[2] - s * p[0] + c * p[2]], iy = qy(-this.yaw);
     if (r) { const p = toL(r.p); const kp = r.hard ? 1 - (1 - k) * (this.rk[i] > 0.97 ? 0 : 1) : k * 1.25 > 1 ? 1 : k * 1.25; this.rp[i] = this.rp[i] ? V.lerp(this.rp[i], p, kp) : p; if (r.q) { const q = mul(iy, r.q); this.rq[i] = this.rq[i] ? nlerp(this.rq[i], q, kp) : q; } else this.rq[i] = null; }
