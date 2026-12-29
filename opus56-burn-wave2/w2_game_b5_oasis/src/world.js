@@ -5,7 +5,7 @@ const bil = (T, x, z) => { const u = clamp(x / T.c + T.o, 0, T.N - 1.001), v = c
 const inside = (T, x, z) => { const e = (T.N / 2 - 1) * T.c - Math.max(Math.abs(x), Math.abs(z)); return e; };
 // 細かい層ほど上に重ね、縁で下の層へ溶かす（描画の頂点シェーダと同じ式）
 export const wNear = (x, z) => (W.near ? sstep(0, 14, inside(W.near, x, z)) : 0), wMid = (x, z) => (W.mid ? sstep(0, 300, inside(W.mid, x, z)) : 0);
-W.H = (x, z) => { if (!W.near) return W.fb(x, z); const a = wNear(x, z); if (a >= 1) return bil(W.near, x, z); const b = wMid(x, z), m = b > 0 ? bil(W.mid, x, z) : 0, f = b < 1 ? bil(W.far, x, z) : 0, q = lerp(f, m, b); return a > 0 ? lerp(q, bil(W.near, x, z), a) : q; };
+W.H = (x, z) => { if (!W.near) return W.fb(x, z); if (!W.far) return bil(W.near, x, z); const a = wNear(x, z); if (a >= 1) return bil(W.near, x, z); const b = wMid(x, z), m = b > 0 ? bil(W.mid, x, z) : 0, f = b < 1 ? bil(W.far, x, z) : 0, q = lerp(f, m, b); return a > 0 ? lerp(q, bil(W.near, x, z), a) : q; };
 // 歩ける面（石段・桟橋・床を含む）
 W.S = (x, z) => (W.surf && inside(W.surf, x, z) > 0.5 ? Math.max(bil(W.surf, x, z), -9) : W.H(x, z));
 // 滑らかな面と傾き：[高さ, d/dx, d/dz]

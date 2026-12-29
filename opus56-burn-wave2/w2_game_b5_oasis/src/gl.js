@@ -19,7 +19,7 @@ export class Program {
 }
 export const finishAll = () => { for (const p of progs) p.finish(); };
 export const progList = progs;
-export function buf(data, target = gl.ARRAY_BUFFER, usage = gl.STATIC_DRAW) { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, usage); return b; }
+export function buf(data, target = gl.ARRAY_BUFFER, usage = gl.STATIC_DRAW) { if (target === gl.ELEMENT_ARRAY_BUFFER) gl.bindVertexArray(null); const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, usage); return b; }
 // attrs: [{loc, buf, size, type, norm, stride, off, div, int}]
 export function vao(attrs, index) { const v = gl.createVertexArray(); gl.bindVertexArray(v); for (const a of attrs) attr(a); if (index) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index); gl.bindVertexArray(null); return v; }
 export function attr(a) { gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.enableVertexAttribArray(a.loc); if (a.int) gl.vertexAttribIPointer(a.loc, a.size, a.type || gl.UNSIGNED_BYTE, a.stride || 0, a.off || 0); else gl.vertexAttribPointer(a.loc, a.size, a.type || gl.FLOAT, !!a.norm, a.stride || 0, a.off || 0); if (a.div) gl.vertexAttribDivisor(a.loc, a.div); }
