@@ -99,19 +99,21 @@ export class World {
     this.shaftDirty = true; this.lodK = 1000; this.lodPx = 1.2; this.thin = 0; this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
   }
   data(a, h) { const t = new THREE.DataTexture(a, 256, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
-  matFor(g, pass, pg) {
-    const k = g + pass + (g === 'solid' && pass === 'main' ? pg : ''); if (this.mats[k]) return this.mats[k]; const d = G[g], u = {}; if (g === 'solid') u.uTex = { value: this.tex.pages[pg] }; if (g === 'far' || g === 'tree') { u.uFar0 = { value: this.tex.far[0] }; u.uFar1 = { value: this.tex.far[1] }; u.uFarC = { value: new THREE.Vector3(0, 4.5, -8) }; }
+  matFor(g, pass, pg, cut) {
+    const k = (cut ? 'cut-' : '') + g + pass + (g === 'solid' && pass === 'main' ? pg : ''); if (this.mats[k]) return this.mats[k]; const d = G[g], u = {}; if (g === 'solid') u.uTex = { value: this.tex.pages[pg] }; if (g === 'far' || g === 'tree') { u.uFar0 = { value: this.tex.far[0] }; u.uFar1 = { value: this.tex.far[1] }; u.uFarC = { value: new THREE.Vector3(0, 4.5, -8) }; }
     const fs = pass === 'main' ? LIT_F + d.fs : pass === 'depth' ? `${d.fsAlpha || ''}void main(){${d.alpha || ''}outC=vec4(1.);}` : `${ID_F}${d.fsAlpha || ''}${IN_ID}in vec3 vP;void main(){${d.alpha || ''}int s=vId.x+1;outC=idOut(s,vP);}`;
-    const m = mat({ vs: PART_V + d.vs, fs, uniforms: u, side: d.two ? THREE.DoubleSide : THREE.FrontSide, a2c: pass === 'main' && d.a2c }); this.mats[k] = m; return m;
+    const m = mat({ vs: PART_V + d.vs, fs: cut ? fs.replace('void main(){', 'void main(){cutAway(vP);') : fs, uniforms: u, side: d.two ? THREE.DoubleSide : THREE.FrontSide, a2c: pass === 'main' && d.a2c }); this.mats[k] = m; return m;
   }
   async addChunk(c, buf) {
     const g = await decodeChunk(c, buf); const m = new THREE.Mesh(g, this.matFor(c.g, 'main', c.pg)); m.frustumCulled = false; m.matrixAutoUpdate = false; const s = c.s / 65535, pg = c.pg; m.matrix.makeScale(s, s, s).setPosition(...c.o); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false;
     m.renderOrder = c.g === 'card' ? 3 : c.g === 'water' ? 4 : c.g === 'far' || c.g === 'tree' ? 5 : c.d < 14 ? 0 : 1; const e = { m, c, box: g.boundingBox.clone(), g: c.g, pg, lod: g.userData.lod }; if (c.g === 'mover' || c.g === 'mleaf') e.box.expandByScalar(c.d < 60 ? 2.5 : 12); else e.box.expandByScalar(.2); this.chunks.push(e); this.group.add(m); this.tris += c.ni / 3;
   }
+  // 目から姫までの線が、この塊にかかるか
+  near(b, p) { const q = U.uCut.value; this.bx ??= new THREE.Box3(); this.ray ??= new THREE.Ray(); this.hp ??= new THREE.Vector3(); this.bx.copy(b).expandByScalar(.9); if (this.bx.containsPoint(p)) return true; this.ray.origin.copy(p); this.ray.direction.set(q.x - p.x, q.y - p.y, q.z - p.z); const L = this.ray.direction.length(); this.ray.direction.divideScalar(L); const h = this.ray.intersectBox(this.bx, this.hp); return !!h && h.distanceTo(p) < L; }
   // どの塊を、どの細かさで描くか。形の誤差が画面で px 画素を超えない一番粗い並びを選ぶ
   setPass(pass, cam, filter) {
-    this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.m4); let n = 0; const k = this.lodK, px = this.lodPx, p = cam.position, fixed = pass === 'depth' ? .03 : 0;
-    for (const e of this.chunks) { const v = this.fr.intersectsBox(e.box) && (!filter || filter(e)); e.m.visible = v; if (!v) continue; e.m.material = this.matFor(e.g, pass, e.pg); const L = e.lod; let l = L[0]; if (L.length > 1) { const d = Math.max(.5, e.box.distanceToPoint(p)); if (e.g === 'card') { const f = pass === 'depth' ? 0 : this.thin; if (f && d > 9) l = L[Math.min(2, f)]; } else for (let i = 1; i < L.length; i++) if (fixed ? L[i][2] <= fixed : L[i][2] * k / d < px) l = L[i]; } e.m.geometry.setDrawRange(l[0], l[1]); n += l[1] / 3; } return n;
+    this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.m4); let n = 0; const k = this.lodK, px = this.lodPx, p = cam.position, fixed = pass === 'depth' ? .03 : 0, cut = pass !== 'depth' && U.uCut.value.w > 0, hard = this.blocked;
+    for (const e of this.chunks) { const v = this.fr.intersectsBox(e.box) && (!filter || filter(e)); e.m.visible = v; if (!v) continue; e.m.material = this.matFor(e.g, pass, e.pg, cut && (hard || e.g !== 'solid' && e.g !== 'mover') && this.near(e.box, p)); const L = e.lod; let l = L[0]; if (L.length > 1) { const d = Math.max(.5, e.box.distanceToPoint(p)); if (e.g === 'card') { const f = pass === 'depth' ? 0 : this.thin; if (f && d > 9) l = L[Math.min(2, f)]; } else for (let i = 1; i < L.length; i++) if (fixed ? L[i][2] <= fixed : L[i][2] * k / d < px) l = L[i]; } e.m.geometry.setDrawRange(l[0], l[1]); n += l[1] / 3; } return n;
   }
   setAngle(i, a) { this.shA[i * 8 + 3] = a; this.shaftDirty = true; }
   setSem(i, glow, stretch, tilt, dir, aux) { const o = i * 8; const a = this.seA; a[o + 3] = glow; a[o + 4] = stretch; a[o + 5] = tilt; a[o + 6] = dir; if (aux != null) a[o + 7] = aux; this.seDirty = true; }

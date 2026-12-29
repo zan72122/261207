@@ -25,12 +25,16 @@ sub('princess.cpp', [
   ('w.s.add(br,w.s.mat(b));}', 'gBrow=br;}'),
 ])
 sub('dress.cpp', [
+  ('float mn=.0028f;if(d<mn)p+=m.N[i]*(mn-d);m.P[i]=p;},512);}', 'float mn=.0028f;if(d<mn)p+=m.N[i]*(mn-d);m.P[i]=p;},512);}\n    /* 実時間版：芯の入った胴着らしく、張った布にする。くぼみに沿わせず、山から山へまっすぐ渡す */\n    {auto N0=m.N;for(int it=0;it<700;it++){auto P=m.P;pfor(P.size(),[&](size_t i){float w=smooth(.25f,1.1f,Q[i].y-botLine(Q[i]))*smooth(1.6f,.5f,Q[i].y-topLine(Q[i]));if(nb[i].empty()||w<=0)return;vec3 s(0);for(auto n:nb[i])s+=P[n];s=s/float(nb[i].size());vec3 p=mix(P[i],s,.8f*w);float d=dot(p-B0[i],N0[i]);if(d<.0036f)p+=N0[i]*(.0036f-d);m.P[i]=p;},512);}}'),
   ('static float bellR(float t){return .112f+.118f*(1-std::exp(-t*7.f))+.365f*std::pow(std::max(0.f,t),1.02f);}',
    'static float bellR(float t){return .112f+.112f*(1-std::exp(-t*7.f))+envF("BELL",.215f)*std::pow(std::max(0.f,t),1.05f);}'),
   ('cached("skirt8",[&]{Cloth c=simSkirt(waist,.0f,8.4f,2.2f,1.095f,1.54f,3,.10f);', 'cached("skirtW3",[&]{Cloth c=simSkirt(waist,.0f,5.5f,2.2f,envF("LF",.97f),envF("LB",.985f),3,.10f);'),
   ('cached("tulle8",[&]{Cloth c=simSkirt(waist,.022f,9.8f,2.5f,1.115f,1.65f,11,.05f);', 'cached("tulleW3",[&]{Cloth c=simSkirt(waist,.022f,6.4f,2.5f,envF("LF",.97f)+.012f,envF("LB",.985f)+.012f,11,.05f);'),
 ])
 sub('hair.cpp', [
+  ('int NS=int(gDetail<.8f?34000:105000);float rad=gDetail<.8f?.000085f:.000052f;', 'int NS=105000;float rad=.000052f;/* 実時間版：毛の画を焼くため、いつも本番の本数 */'),
+  ('int want=gDetail<.8f?1500:5200;', 'int want=5200;'),
+  ('"hair20"', '"hair20f"'),
   ('if(!overFace(pts,c.front))C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);', 'if(!overFace(pts,c.front))C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),bi*2+sat(tone)*.99f);'),
   ('if(!overFace(pts))o.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),sat(.6f*g.tone+.25f*sc.w+.15f*r.f()));', 'if(!overFace(pts))o.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),(&g-&gs[0])*2+.99f*sat(.6f*g.tone+.25f*sc.w+.15f*r.f()));'),
   ('  tuckUnderSleeves({&main,&fl});', '  tuckUnderSleeves({&main,&fl});gHairX[0]=main;gHairX[1]=br;gHairX[2]=fl;gHairX[3]=ws;gHairX[4]=cap;return;'),

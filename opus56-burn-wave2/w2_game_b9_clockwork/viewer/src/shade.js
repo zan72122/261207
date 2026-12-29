@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 // 一つの物を全材質が指す：値を書き換えれば全部に届く
 export const U = {
-  uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0.6455, 0.489, 0.5868).normalize() },
+  uCut: { value: new THREE.Vector4() }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0.6455, 0.489, 0.5868).normalize() },
   uSunE: { value: new THREE.Vector3(4.0589, 2.9528, 1.7349) },      // 太陽の照度（線形）
   uSkyUp: { value: new THREE.Vector3(0.364, 0.532, 0.840) },   // 上向きの面が受ける空の光 / π（＝白い面の放射輝度）
   uSkyDn: { value: new THREE.Vector3(0.30, 0.27, 0.22) },   // 下向きの面が受ける照り返し / π
@@ -21,13 +21,16 @@ uniform mat4 viewMatrix, projectionMatrix; uniform float uTime; uniform vec3 uCa
 `;
 export const COMMON_F = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime; uniform vec3 uCam, uSunDir, uSunE, uSkyUp, uSkyDn, uMist; uniform vec4 uHaze, uGrade; uniform vec2 uShOn;
+uniform vec4 uCut; uniform float uTime; uniform vec3 uCam, uSunDir, uSunE, uSkyUp, uSkyDn, uMist; uniform vec4 uHaze, uGrade; uniform vec2 uShOn;
 uniform sampler2D uEnv, uShS, uShD; uniform mat4 uShSM, uShDM;
 layout(location=0) out vec4 outC;
 vec3 encE(vec3 x){x=max(x,0.)*1.3;return sqrt(x/(x+1.));}
 vec3 decE(vec3 e){e=min(e*e,vec3(.9965));return e/(1.-e)/1.3;}
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float shTap(sampler2D t,vec3 q,float b){return step(q.z-b,texture(t,q.xy).r);}
+// 目と姫のあいだに来た物を点々に透かす。目のすぐ前の葉も消す
+void cutAway(vec3 p){vec3 a=p-uCam;float k=smoothstep(.45,1.15,length(a));if(uCut.w>0.){vec3 t=uCut.xyz-uCam;float L=length(t);t/=L;float x=dot(a,t);if(x>0.&&x<L-.5){float r=length(a-t*x),R=mix(.40,.95,x/L);k=min(k,mix(1.,smoothstep(R*.55,R,r),uCut.w*smoothstep(L-.5,L-.9,x)));}}
+  if(k<.999&&k<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}
 // 影：四点を滑らかに混ぜる
 float shPcf(sampler2D t,vec3 q,float b){vec2 s=vec2(textureSize(t,0));vec2 u=q.xy*s-.5,f=fract(u);u=(floor(u)+.5)/s;vec2 d=1./s;vec4 v=vec4(texture(t,u).r,texture(t,u+vec2(d.x,0.)).r,texture(t,u+vec2(0.,d.y)).r,texture(t,u+d).r);v=step(vec4(q.z-b),v);return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);}
 float shSoft(sampler2D t,vec3 q,float b,float r){vec2 d=r/vec2(textureSize(t,0));return (shPcf(t,q+vec3(-d.x,-d.y*.4,0.),b)+shPcf(t,q+vec3(d.x*.4,-d.y,0.),b)+shPcf(t,q+vec3(d.x,d.y*.4,0.),b)+shPcf(t,q+vec3(-d.x*.4,d.y,0.),b))*.25;}

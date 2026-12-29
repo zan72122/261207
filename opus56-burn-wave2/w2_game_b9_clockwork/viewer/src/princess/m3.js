@@ -1,0 +1,17 @@
+// m3.js — 小さなベクトルと四元数（配列 [x,y,z] / [x,y,z,w]）
+export const D = Math.PI / 180, TAU = Math.PI * 2;
+export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ex = (dt, r) => 1 - Math.exp(-dt * r);
+export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], mad = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const qid = () => [0, 0, 0, 1], qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], qinv = (q) => [-q[0], -q[1], -q[2], q[3]];
+export const qrot = (q, v) => { const x = q[0], y = q[1], z = q[2], w = q[3], a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + w * a + y * c - z * b, v[1] + w * b + z * a - x * c, v[2] + w * c + x * b - y * a]; };
+export const qx = (t) => [Math.sin(t / 2), 0, 0, Math.cos(t / 2)], qy = (t) => [0, Math.sin(t / 2), 0, Math.cos(t / 2)], qz = (t) => [0, 0, Math.sin(t / 2), Math.cos(t / 2)], qax = (a, t) => { const s = Math.sin(t / 2); return [a[0] * s, a[1] * s, a[2] * s, Math.cos(t / 2)]; };
+export const qmix = (a, b, t) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -t : t, u = 1 - t, x = a[0] * u + b[0] * s, y = a[1] * u + b[1] * s, z = a[2] * u + b[2] * s, w = a[3] * u + b[3] * s, l = 1 / Math.sqrt(x * x + y * y + z * z + w * w); return [x * l, y * l, z * l, w * l]; };
+export const qpow = (q, t) => qmix([0, 0, 0, 1], q, t);
+export const qaxes = (x, y, z) => { const t = x[0] + y[1] + z[2]; if (t > 0) { const s = Math.sqrt(t + 1) * 2; return [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; } if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; return [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; } if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; return [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; } const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]; };
+// (x0,y0) の組を (x1,y1) の組へ移す回転：第一軸は正確に、第二軸はなるべく
+const tri = (x, y) => { x = norm(x); y = norm(mad(y, x, -dot(x, y))); return qaxes(x, y, cross(x, y)); };
+export const qframe = (x0, y0, x1, y1) => qmul(tri(x1, y1), qinv(tri(x0, y0)));
+// u を v へ移す最小の回転
+export const qarc = (u, v) => { const c = cross(u, v), w = 1 + dot(u, v); if (w < 1e-5) return [0, 0, 1, 0]; const l = 1 / Math.sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2] + w * w); return [c[0] * l, c[1] * l, c[2] * l, w * l]; };

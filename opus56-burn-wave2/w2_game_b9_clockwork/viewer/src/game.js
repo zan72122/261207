@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U } from './shade.js'; import { Stations } from './stations.js'; import { FlowerClock, FR } from './clock.js'; import { PETAL, WING, GOLD } from './touch.js'; import { lch } from './kit.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), R = Math.random, PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 // 場所（x, z, 正面の向き）・受け持つ動力・目覚めの見せ場（目の位置の始めと終わり、見る所、画角）
-const ST = [
+export const ST = [
   { n: 'plaza', x: 0, z: 0, yaw: 0, pw: 3, eye: [[4.6, 3.6, 6.4], [2.2, 6.2, 7.0]], look: [[0, .3, 0], [0, -.2, -.6]], fov: 46 },
   { n: 'spring', x: -5.55, z: -5.55, yaw: PI / 4, pw: 0, eye: [[-3.4, 2.2, -2.0], [-5.2, 3.2, -7.0]], look: [[-10, 2.6, -18], [-13.8, 4.0, -28]], fov: 44 },
   { n: 'beds', x: -1.75, z: -8.15, yaw: 0, pw: 1, eye: [[-3.0, 2.6, -4.6], [-1.0, 4.2, -9.2]], look: [[-.5, -1.4, -18], [.6, -2.2, -25]], fov: 48 },
@@ -41,7 +41,7 @@ export class Game {
   askWind(s) { if (s.done || this.phase === 'noon' || this.phase === 'back') return; if (this.wind === s) { this.boost = Math.min(2.2, (this.boost || 1) + .5); return; } this.wind = null; if (!this.go(s.stand.x, s.stand.z, s)) { this.wind = s; } }
   arrive() { const s = this.goal; this.goal = null; this.path = null; if (s && !s.done) { this.wind = s; this.windT = 0; this.boost = 1; } }
   walk(dt) {
-    let want = 0, dy = 0; const p = this.pos; if (this.path) { let q = this.path[0], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); let rest = d; for (let i = 1; i < this.path.length; i++) rest += Math.hypot(this.path[i].x - this.path[i - 1].x, this.path[i].z - this.path[i - 1].z); if (d < (this.path.length > 1 ? .28 : .07)) { this.path.shift(); if (!this.path.length) { this.path = null; if (this.goal) this.arrive(); } } else { const h = Math.atan2(dx, dz); dy = wrap(h - this.yaw); want = Math.min(rest > 7 ? 2.35 : 1.75, .35 + rest * 2.0) * Math.max(.12, Math.cos(Math.min(1.5, Math.abs(dy))) ** 1.3); this.turnR = clamp(dy * 5.5, -4.2, 4.2); } }
+    let want = 0, dy = 0; const p = this.pos; if (this.path) { let q = this.path[0], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); let rest = d; for (let i = 1; i < this.path.length; i++) rest += Math.hypot(this.path[i].x - this.path[i - 1].x, this.path[i].z - this.path[i - 1].z); if (d < (this.path.length > 1 ? .28 : .07)) { this.path.shift(); if (!this.path.length) { this.path = null; if (this.goal) this.arrive(); } } else { const h = Math.atan2(dx, dz); dy = wrap(h - this.yaw); want = Math.min(rest > 13 ? 3.1 : rest > 6 ? 2.4 : 1.75, .35 + rest * 2.0) * Math.max(.12, Math.cos(Math.min(1.5, Math.abs(dy))) ** 1.3); this.turnR = clamp(dy * 5.5, -4.2, 4.2); } }
     else if (this.wind) { const s = this.wind, h = Math.atan2(s.center.x - p.x, s.center.z - p.z); this.turnR = clamp(wrap(h - this.yaw) * 7, -5, 5); const ex = s.stand.x - p.x, ez = s.stand.z - p.z; p.x += ex * Math.min(1, dt * 5); p.z += ez * Math.min(1, dt * 5); }
     else if (this.faceCam > 0) { this.faceCam -= dt; const c = this.rig.cam.position; this.turnR = clamp(wrap(Math.atan2(c.x - p.x, c.z - p.z) - this.yaw) * 5, -4, 4); } else this.turnR = 0;
     this.spd += (want - this.spd) * (1 - Math.exp(-dt * (want > this.spd ? 5 : 9))); if (!this.path && this.spd < .03) this.spd = 0; this.yaw = wrap(this.yaw + this.turnR * dt);
@@ -55,7 +55,7 @@ export class Game {
   // ---- 巻く
   winding(dt) {
     const s = this.wind; if (!s) return; if (s.done) { this.wind = null; return; } this.windT += dt; const near = Math.hypot(this.pos.x - s.stand.x, this.pos.z - s.stand.z) < .3; if (!near && this.path == null) { this.windT = Math.max(this.windT, .1); }
-    const pr = this.pr; if (this.windT > .12 && pr && pr.playing !== 'wind') { pr.bigR = .17; pr.play('wind', { pivot: { x: s.center.x + s.front.x * .15, y: s.center.y, z: s.center.z + s.front.z * .15 } }); this.crank0 = pr.crank; }
+    const pr = this.pr; if (this.windT > .12 && pr && pr.playing !== 'wind') { pr.bigR = .17; pr.play('wind', { hideKey: true, pivot: { x: s.center.x + s.front.x * .15, y: s.center.y, z: s.center.z + s.front.z * .15 } }); this.crank0 = pr.crank; }
     if (this.windT > .55) { let d = 0; if (pr) { d = Math.max(0, pr.crank - (this.crank0 ?? pr.crank)); this.crank0 = pr.crank; } else d = dt * 2.6; this.crankBy(s, d * 1.15 * this.boost); }
   }
   crankBy(s, a) { if (s.done || this.phase === 'noon' || this.phase === 'back') return; s.ang += a; s.turn += a / (PI * 2) * .92; this.touched = this.t; s.tick = (s.tick || 0) + a; if (s.tick > .30) { s.tick %= .30; this.sound.play('ratchet', 0, .7); this.fx.burst(V(s.center.x + s.front.x * .12 + (R() - .5) * .5, s.center.y + (R() - .5) * .5, s.center.z + s.front.z * .12), 2, { c: GOLD, s: .035, v: 1.2, k: 1 }); s.pulse = Math.max(s.pulse, .25); this.power.kick(s.pw, .5); } if (s.turn >= 1) this.wake(s); }
