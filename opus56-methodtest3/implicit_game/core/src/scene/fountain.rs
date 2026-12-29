@@ -7,8 +7,6 @@ pub const KT: f32 = 1.10; pub const RS: f32 = 0.93 * KT + 0.075;
 #[inline] fn rev(p: V3) -> (f32, f32) { ((p.x * p.x + p.z * p.z).sqrt(), p.z.atan2(p.x)) }
 /// 注ぎ口だけ低い花びら縁（-1..1、+1 が注ぎ口）。山を細くして、液面と縁がほぼ平行に触れ合う範囲を減らす
 fn lobes(a: f32, n: f32) -> f32 { 2. * (0.5 + 0.5 * ((a - A0) * n).cos()).powi(3) - 1. }
-/// 円筒面に彫る縦長の窪み（上下が半円）の2次元距離
-fn niche(r: f32, a: f32, y: f32, n: f32, y0: f32, y1: f32, hw: f32) -> (f32, f32) { let c = (a / (2. * PI) * n).rem_euclid(1.) - 0.5; let u = c * 2. * PI * r / n; let hy = (y1 - y0) * 0.5 - hw; let v = y - (y0 + y1) * 0.5; let e = v.abs() - hy; (if e < 0. { u.abs() - hw } else { u.hypot(e) - hw }, u) }
 /// 器の内側の高さ（液面の底が石を突き抜けないように、少しだけ石に沈める）
 fn inner2(r: f32) -> f32 { 1.262 + 0.02 * sat(r / 0.55) + 0.07 * sat((r - 0.55) / 0.21) + 0.075 * sat((r - 0.76) / 0.10) }
 fn inner3(r: f32) -> f32 { 1.910 + 0.01 * sat(r / 0.2) + 0.06 * sat((r - 0.2) / 0.18) + 0.085 * sat((r - 0.38) / 0.08) }
@@ -28,10 +26,8 @@ pub fn basin(p: V3) -> f32 {
     let (r, a) = rev(p); let y = p.y; if r > 1.62 { return r - 1.56 }
     let mut d = poly2((r, y), &[(0., -0.05), (1.50, -0.05), (1.50, 0.045), (1.465, 0.058), (1.465, 0.082), (1.41, 0.100), (1.375, 0.130), (1.330, 0.150), (1.325, 0.375), (1.345, 0.385), (1.355, 0.41), (1.38, 0.44), (1.35, 0.48), (1.29, 0.47), (1.25, 0.30), (0., 0.26)]) - 0.014;
     { let q = v3((r - 1.352).abs() - 0.042, (y - 0.482).abs() - 0.004, 0.); d = smin(d, (q.x.max(0.).hypot(q.y.max(0.)) + q.x.max(q.y).min(0.)) - 0.050, 0.014) }
-    // 壁のくぼみと、その中のしずくの浮き彫り
-    let (n, u) = niche(1.33, a, y, 22., 0.172, 0.352, 0.070); let dr = { let v = y - 0.228; let w = 0.036 * (1. - ((v / 0.105).max(0.)).powf(1.2)).max(0.); if v < 0. { (u * u + v * v).sqrt() - 0.036 } else { (u.abs() - w) * 0.9 } };
-    if y > 0.13 && y < 0.40 && r > 1.24 { let carve = 0.030 * smooth(0.010, -0.014, n) - 0.030 * smooth(0.008, -0.026, dr) * smooth(0.125, 0.09, y - 0.225); let rim = 0.009 * (-(n - 0.016).powi(2) / 0.00012).exp(); d = (d + carve - rim) * 0.8 }
-    d = smin(d, beads(r, a, y, 110., 1.352, 0.404, 0.0235), 0.006);
+    // 壁の円い彫り・しずく・玉飾りは、同じ陰関数の高さを画素シェーダー（det 17）で直接計算する
+    let _ = a;
     d }
 /// 上の2つの器：外側の襞と、丸い花びら縁
 pub fn bowls(p: V3) -> f32 {
@@ -98,7 +94,7 @@ impl Field for Choco {
 }
 pub fn parts() -> Vec<Part> {
     let mut v = vec![]; let ch = Arc::new(Choco::new()); let c2 = ch.clone(); v.push(Part::new("choco", "chocolate", Arc::new(super::figure::ArcF(ch)), v3(-1.36, 0.36, -1.36), v3(1.36, 2.56, 1.36), 0.0105, Box::new(move |p, n| c2.attr(p, n))).lip(3.6).ne(0.0030).err(0.00075).weights(0.20, 0.7)); let st = |p: V3| { let t = 0.5 + 0.5 * fbm(p * 5., 3); let c = cmix(oklch(0.83, 0.034, 72.), oklch(0.75, 0.042, 55.), t); let c = cmix(c, oklch(0.60, 0.048, 40.), 0.35 * smooth(0.10, 0.0, p.y)); cmix(c, oklch(0.62, 0.05, 48.), 0.30 * smooth(0.35, 0.75, fbm(p * v3(9., 2.2, 9.), 2))) };
-    let st = Arc::new(st); for (name, f, lo, hi, h, err) in [("fountain_basin", basin as fn(V3) -> f32, v3(-1.56, -0.02, -1.56), v3(1.56, 0.56, 1.56), 0.0125, 0.0022), ("fountain_bowls", bowls, v3(-1.1, 1.05, -1.1), v3(1.1, 2.14, 1.1), 0.0105, 0.0016), ("fountain_columns", columns, v3(-0.46, 0.38, -0.46), v3(0.46, 2.24, 0.46), 0.0080, 0.0014)] { let st = st.clone(); v.push(Part::new("fountain", name, Arc::new(Fun(f)), lo, hi, h, Box::new(move |p, _| at(st(p), 0.56).det(6))).ne(0.0022).err(err).smooth(1).weights(0.14, 0.10)) }
+    let st = Arc::new(st); for (name, f, lo, hi, h, err) in [("fountain_basin", basin as fn(V3) -> f32, v3(-1.56, -0.02, -1.56), v3(1.56, 0.56, 1.56), 0.0115, 0.0016), ("fountain_bowls", bowls, v3(-1.1, 1.05, -1.1), v3(1.1, 2.14, 1.1), 0.0095, 0.0011), ("fountain_columns", columns, v3(-0.46, 0.38, -0.46), v3(0.46, 2.24, 0.46), 0.0062, 0.0008)] { let st = st.clone(); v.push(Part::new("fountain", name, Arc::new(Fun(f)), lo, hi, h, Box::new(move |p, _| at(st(p), 0.56).det(17))).ne(0.0022).err(err).smooth(1).weights(0.14, 0.10)) }
     let mut i = super::kit::Items::default(); i.add(TOP - v3(0.15, 0.16, 0.15), TOP + v3(0.15, 0.18, 0.15), top_berry, |p| { let q = p - TOP; let r = q.x.hypot(q.z); let c = cmix(oklch(0.52, 0.205, 26.), oklch(0.66, 0.16, 38.), smooth(-0.06, -0.15, q.y)); let sd = if r > 0.04 { super::cafe::seed_w(v3(q.x, -q.y, q.z), 0.16, 0.036, 13., 0.0072) } else { 0. }; at(cmix(c, oklch(0.80, 0.115, 82.), 0.85 * sd), 0.2).sss(0.4).det(10) });
     i.add(v3(-0.23, 2.09, -0.23), v3(0.23, 2.27, 0.23), |p| { let (r, a) = rev(p); let mut d = 9f32; for k in 0..2 { let n = 8.; let c = (a / (2. * PI) * n + 0.5 * k as f32).rem_euclid(1.) - 0.5; let u = c * 2. * PI / n * r; let t = r / if k == 0 { 0.205 } else { 0.165 }; let w = 0.036 * (t * PI * 0.93).sin().max(0.).powf(0.7); let y = 2.186 + 0.012 * k as f32 + 0.030 * (t * 2.6).sin() - 0.075 * t * t * t + 0.35 * u.abs() * t; let e = smax((p.y - y).abs() * 0.8 - 0.0062, (u.abs() - w) * 0.8, 0.005).max(r - if k == 0 { 0.205 } else { 0.165 }); d = smin(d, e, 0.006) } d }, |p| { let (r, _) = rev(p); at(cmix(oklch(0.50, 0.12, 138.), oklch(0.66, 0.14, 125.), smooth(0.05, 0.2, r)), 0.42).sss(0.35) });
     v.push(i.part("fountain", "top_berry", 0.0056).ne(0.0016).err(0.0011).weights(0.25, 0.5)); v

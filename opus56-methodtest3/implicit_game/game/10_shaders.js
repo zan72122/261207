@@ -98,7 +98,12 @@ uniform float u_near;
 uniform sampler2D u_sil; uniform vec3 u_goldc;
 float slk(vec2 q,float k){ return texture(u_sil,vec2(q.x/.84+.5,(clamp(q.y/.84+.5,.01,.99)+k)/9.)).r*.24-.12; }
 #endif
-void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o;
+// 水盤の彫りの高さ（円い窪み＋しずく＋玉飾り）。q = (円周に沿った長さ, 高さ)
+float hst(vec2 q){ const float P=.52229; float u=(fract(q.x/P)-.5)*P; float v=q.y-.262; float n=length(vec2(u,v))-.088; float h=.032*(smoothstep(-.016,.010,n)-1.)+.010*exp(-(n-.020)*(n-.020)/.00020);
+ float vd=q.y-.236; float w=.045*max(1.-pow(max(vd/.098,0.),1.2),0.); float dr=vd<0.?length(vec2(u,vd))-.045:abs(u)-w; float dm=sat(-dr/.045); h+=.036*sqrt(max(1.-(1.-dm)*(1.-dm),0.))*smoothstep(0.,.10,dm);
+ float u2=(fract(q.x/P+.5)-.5)*P; float r2=length(max(vec2(abs(u2)-.070,abs(v)-.044),0.))-.020; h+=.007*exp(-r2*r2/.00006);
+ const float B=.0653; vec2 b=vec2((fract(q.x/B)-.5)*B,q.y-.404); h+=sqrt(max(.00078-dot(b,b),0.))*.95; return h; }
+void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o; float lsh=1.;
 #ifdef TRAY
  { float R=length(v_p.xz),an=atan(v_p.z,v_p.x),k=mod(floor((1.256637-an)/.6981317+.5),9.),a0=1.256637-k*.6981317; vec2 e=vec2(cos(a0),sin(a0)); vec2 q=vec2(v_p.x*e.y-v_p.z*e.x,dot(v_p.xz,e)-3.5); if(length(q)<.42&&v_p.y>.040){ float s=slk(q,k),w=max(fwidth(s),.0006); float b=1.-smoothstep(.0052-w,.0052+w,abs(s-.0185)); b*=smoothstep(.030,.046,abs(R-3.5)+step(length(q),.20)); col=mix(col,u_goldc*.92,b); metal=mix(metal,.72,b); rough=mix(rough,.30,b); if(b>.5)det=0; } }
 #endif
@@ -115,13 +120,16 @@ void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=f
  vec3 T=dot(v_t,v_t)>.05?normalize(v_t):vec3(0);
  if(dist<26.){ vec3 bg=vec3(0);
   if(det==6){ vec4 a=nz(p*7.),b=nz(p*43.); bg=a.xyz*.05+b.xyz*.085; col*=1.+.16*a.a+.12*b.a; }
+  else if(det==17){ float r=length(p.xz); vec4 a=nz(p*7.),b=nz(p*43.); col*=1.+.16*a.a+.12*b.a; bg=a.xyz*.04+b.xyz*.075; if(r>1.29&&p.y>.14&&p.y<.45&&dist<14.){ float an=atan(p.z,p.x); vec2 q=vec2(an*1.33,p.y); vec3 T=vec3(-p.z,0.,p.x)/r; float e=max(.0016,dist*.0009),h0=hst(q); float k=(1.-smoothstep(7.,14.,dist))*smoothstep(.14,.16,p.y); bg+=(T*(hst(q+vec2(e,0.))-hst(q-vec2(e,0.)))+vec3(0,1,0)*(hst(q+vec2(0.,e))-hst(q-vec2(0.,e))))/(2.*e)*k*.9; float cv=sat(-h0/.032); ao*=1.-.50*cv*k; col*=mix(vec3(1.),vec3(.80,.72,.72),cv*k);
+    vec2 lt=vec2(dot(k_sundir,T),k_sundir.y); float ln=max(dot(k_sundir,normalize(vec3(p.x,0.,p.z))),.15); float oc=0.; for(int i=1;i<4;i++){ float s=.011*float(i); oc=max(oc,hst(q+lt*s)-h0-ln*s); } lsh=1.-smoothstep(.0,.010,oc)*k; } }
+  else if(det==16){ float q=p.y/.074,w=fwidth(q),f=fract(q),k=1.-smoothstep(.25,.9,w); float gap=smoothstep(.0,.10+w,f)*smoothstep(1.,.90-w,f); bg=vec3(0.,mix(.42,-.30,f),0.)*k*-1.; col*=mix(1.,mix(.30,1.06-.34*(1.-f),gap),k*.92); ao*=mix(1.,.45+.55*gap,k); vec4 a=nz(p*vec3(70.,20.,70.)); col*=1.+.10*a.a; }
   else if(det==8){ vec4 a=nz(p*vec3(90.,14.,90.)); bg=a.xyz*.04; col*=1.+.14*a.a; }
   else if(det==4){ vec4 a=nz(p*vec3(420.,160.,420.)); bg=a.xyz*.07*sheen; col*=1.+.10*sheen*a.a; }
   else if(det==14||det==1){ vec4 a=nz(p*9.); bg=a.xyz*.07; col*=1.+.22*a.a; }
   else if(det==10){ bg=nz(p*400.).xyz*.03; }
   if(dot(bg,bg)>0.)N=bumpN(N,bg); }
  else if(det==14)col*=1.+.35*nz(p*1.7).a+.2*nz(p*6.).a;
- float nv=max(dot(N,V),1e-3); vec3 L=k_sundir; float nl=dot(N,L); float sh=shadow(v_p,normalize(v_n)); vec3 H=normalize(L+V); float nh=sat(dot(N,H)),vh=sat(dot(V,H)); float a=max(rough*rough,.004); vec3 F0=mix(vec3(.04),col,metal);
+ float nv=max(dot(N,V),1e-3); vec3 L=k_sundir; float nl=dot(N,L); float sh=shadow(v_p,normalize(v_n))*lsh; vec3 H=normalize(L+V); float nh=sat(dot(N,H)),vh=sat(dot(V,H)); float a=max(rough*rough,.004); vec3 F0=mix(vec3(.04),col,metal);
  float ct=contact(v_p); vec3 occ=mix(u_cont,vec3(1),smoothstep(.0,.92,ao*ct)); vec3 diff=col*(1.-metal); vec3 dl=vec3(sat(nl)); if(sss>.01){ float w=.22*sss; dl=vec3(sat((nl+w)/(1.+w))); dl+=v_x.x*sss*exp(-vec3(.35,1.5,2.2)*(1.-v_x.x)*2.)*vec3(1.,.42,.28)*sat(dot(-normalize(v_n),L)*.6+.5)*.75; }
  vec3 c=diff*k_sun*dl*sh+diff*G*occ; if(sheen>.01)c+=sheen*pow(1.-nv,3.)*(G*occ*.55+k_sun*sh*sat(nl+.3)*.35)*pow(col,vec3(.4));
  vec3 fr=F0+(1.-F0)*pow(1.-vh,5.); if(nl>0.)c+=k_sun*sh*nl*min(fr*D(nh,a)*Vs(nl,nv,a),vec3(20.));
