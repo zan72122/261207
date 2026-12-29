@@ -103,6 +103,12 @@ float hst(vec2 q){ const float P=.52229; float u=(fract(q.x/P)-.5)*P; float v=q.
  float vd=q.y-.236; float w=.045*max(1.-pow(max(vd/.098,0.),1.2),0.); float dr=vd<0.?length(vec2(u,vd))-.045:abs(u)-w; float dm=sat(-dr/.045); h+=.036*sqrt(max(1.-(1.-dm)*(1.-dm),0.))*smoothstep(0.,.10,dm);
  float u2=(fract(q.x/P+.5)-.5)*P; float r2=length(max(vec2(abs(u2)-.070,abs(v)-.044),0.))-.020; h+=.007*exp(-r2*r2/.00006);
  const float B=.0653; vec2 b=vec2((fract(q.x/B)-.5)*B,q.y-.404); h+=sqrt(max(.00078-dot(b,b),0.))*.95; return h; }
+// 葉の重なり：1マスに1枚の葉を置き、いちばん手前の葉の傾き・葉脈・色むらを返す（生け垣と木立）
+vec3 lh3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)+.071); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+vec3 lfg; float lfa;
+vec3 leaves(vec3 q,vec3 N,vec3 col){ vec3 b=floor(q-.5); float best=0.; vec3 id=vec3(.5),g=vec3(0.); float rib=0.,ed=0.;
+ for(int i=0;i<8;i++){ vec3 c=b+vec3(i&1,(i>>1)&1,i>>2),r=lh3(c); vec3 l=q-(c+.2+.6*r); l-=N*dot(l,N)*.55; vec3 ax=r.zxy-.5+vec3(0.,-.25,0.); ax=normalize(ax-N*dot(ax,N)+1e-4); vec3 sd=cross(N,ax); float u=dot(l,ax),w=dot(l,sd); float e=length(vec2(u/.60,w/(.36-.16*u/.60))); if(e<1.){ float z=.12+(1.-e)*.35+r.y*.55; if(z>best){ best=z; id=r; float sg=w<0.?-1.:1.; g=sd*sg*.38+(r-.5)*1.05-ax*u*.6; rib=smoothstep(.05,.0,abs(w))*smoothstep(1.,.6,e); ed=smoothstep(.72,1.,e); } } }
+ lfg=best>0.?g:vec3(0.); lfa=best>0.?mix(.46,1.,smoothstep(.12,.70,best))*(1.-.20*ed):.34; vec3 t=mix(vec3(.80,.86,.92),vec3(1.24,1.14,.82),id.x); return best>0.?col*t*(1.+.16*rib):col*.55; }
 void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o; float lsh=1.; vec4 glo=vec4(0.);
 #ifdef TRAY
  { float R=length(v_p.xz),an=atan(v_p.z,v_p.x),k=mod(floor((1.256637-an)/.6981317+.5),9.),a0=1.256637-k*.6981317; vec2 e=vec2(cos(a0),sin(a0)); vec2 q=vec2(v_p.x*e.y-v_p.z*e.x,dot(v_p.xz,e)-3.5); if(length(q)<.42&&v_p.y>.040){ float s=slk(q,k),w=max(fwidth(s),.0006); float b=1.-smoothstep(.0052-w,.0052+w,abs(s-.0185)); b*=smoothstep(.030,.046,abs(R-3.5)+step(length(q),.20)); col=mix(col,u_goldc*.92,b); metal=mix(metal,.72,b); rough=mix(rough,.30,b); if(b>.5)det=0; } }
@@ -134,6 +140,7 @@ void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=f
   else if(det==8){ vec4 a=nz(p*vec3(90.,14.,90.)); bg=a.xyz*.04; col*=1.+.14*a.a; }
   else if(det==4){ vec4 a=nz(p*vec3(420.,160.,420.)); bg=a.xyz*.07*sheen; col*=1.+.10*sheen*a.a; }
   else if(det==14||det==1){ vec4 a=nz(p*9.); bg=a.xyz*.07; col*=1.+.22*a.a; }
+  else if(det==20||det==21){ float s=det==20?21.:6.5; vec4 a=nz(p*(det==20?5.:1.6)); vec3 lf=leaves(p*s+a.xyz*.5,N,col); float k=1.-smoothstep(.45,1.2,length(fwidth(p*s))); bg=lfg*k*(det==20?1.:.8)+a.xyz*.10; col=mix(col,lf,k); ao*=mix(.82,det==20?mix(lfa,.9,.18):mix(lfa,.88,.45),k); }
   else if(det==10){ bg=nz(p*400.).xyz*.03; }
   if(dot(bg,bg)>0.)N=bumpN(N,bg); }
  else if(det==14)col*=1.+.35*nz(p*1.7).a+.2*nz(p*6.).a;
