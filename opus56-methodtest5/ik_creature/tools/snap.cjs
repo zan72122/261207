@@ -1,0 +1,8 @@
+// 確認用の撮影: node tools/snap.cjs out.jpg w h n '[{g,pos,tgt,fov,exp}...]' [query]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { execSync } = require('child_process'); const root = path.join(__dirname, '..');
+(async () => { const [, , out, w, h, n, js, q = ''] = process.argv; execSync('node_modules/.bin/esbuild src/main.js --bundle --outfile=build/main.js --log-level=error', { cwd: root });
+  const srv = http.createServer((rq, s) => { const u = decodeURIComponent(rq.url.split('?')[0]), f = path.join(root, u); if (u === '/') { s.setHeader('content-type', 'text/html'); return s.end('<body style="margin:0"><script src="/build/main.js"></script>'); } fs.existsSync(f) ? fs.createReadStream(f).pipe(s) : (s.statusCode = 404, s.end()); }).listen(0);
+  const b = await chromium.launch(), p = await b.newPage(); p.on('console', m => (m.type() === 'error' || m.text()[0] === '#') && console.log(m.text().slice(0, 1800))); p.on('pageerror', e => console.log(String(e.stack).slice(0, 900)));
+  let t = Date.now(); await p.goto(`http://localhost:${srv.address().port}/?${q}`); await p.waitForFunction('window.READY', null, { timeout: 100000 }); console.log('boot', Date.now() - t);
+  const V = JSON.parse(js); let i = 0; for (const v of V) { t = Date.now(); const d = await p.evaluate(({ v, w, h, n }) => { if (G.post.w !== w || G.post.h !== h) G.size(w, h, 4); G.set(v.g ?? 5, v.t); G.view(v.pos, v.tgt, v.fov); G.still(n, v.exp || 1); return G.r.domElement.toDataURL('image/jpeg', .93); }, { v, w: +w, h: +h, n: +n }); fs.writeFileSync(V.length > 1 ? out.replace('.', `_${i}.`) : out, Buffer.from(d.split(',')[1], 'base64')); console.log(i++, Date.now() - t, 'ms'); }
+  await b.close(); srv.close(); })();
