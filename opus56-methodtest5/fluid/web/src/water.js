@@ -32,7 +32,10 @@ float flat_=smoothstep(.35,.9,n.z);float dist=length(uCam-vP);
  vec3 t1=normalize(cross(abs(n.z)>.6?vec3(0,1,0):vec3(0,0,1),n)),t2=cross(n,t1);vec3 N=normalize(n+t1*rp.x+t2*rp.y);if(dot(N,v)<.03)N=normalize(N+v*(.04-dot(N,v)));
  vec2 uv=gl_FragCoord.xy/uRes;float zw=viewZ(vP);float dop=lin(texture(uDep,uv).r);float th=max(dop-zw,0.)*dist/zw;
  vec3 T=refract(-v,N,1./1.333);float dn=max(-T.z,.18);float lim=mix(min(th,.22),min(th*abs(v.z)/dn,1.6),flat_);vec3 q=vP+T*lim*.92;vec4 c=uVP*vec4(q,1.);vec2 u2=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(0.),vec2(.035),u2)*smoothstep(vec2(0.),vec2(.035),1.-u2);u2=mix(uv,u2,ed.x*ed.y);float zd=texture(uDep,u2).r;float d2=lin(zd);if(d2<zw){u2=uv;d2=dop;zd=texture(uDep,uv).r;}
- vec4 w4=uIVP*vec4(vec3(u2,zd)*2.-1.,1.);vec3 bp=w4.xyz/w4.w;float hv=max(vP.z-bp.z,0.);float thv=max(d2-zw,0.)*dist/zw;float path=mix(min(thv,.5),min(hv/dn,3.),flat_);th=min(th,thv+.001);
+ vec4 w4=uIVP*vec4(vec3(u2,zd)*2.-1.,1.);vec3 bp=w4.xyz/w4.w;
+ // a refracted ray cannot see what stands above the surface (the skirt, dry rock): look straight through instead
+ if(bp.z>vP.z+.012&&flat_>.2){vec2 u3=mix(uv,u2,.25);float z3=texture(uDep,u3).r;vec4 q4=uIVP*vec4(vec3(u3,z3)*2.-1.,1.);if(q4.z/q4.w>vP.z+.012||lin(z3)<zw){u3=uv;z3=texture(uDep,uv).r;q4=uIVP*vec4(vec3(u3,z3)*2.-1.,1.);}u2=u3;zd=z3;d2=lin(zd);bp=q4.xyz/q4.w;}
+float hv=max(vP.z-bp.z,0.);float thv=max(d2-zw,0.)*dist/zw;float path=mix(min(thv,.5),min(hv/dn,3.),flat_);th=min(th,thv+.001);
  vec3 bg=textureLod(uCol,u2,0.).rgb;float sh=shadowAt(vP,vec3(0));
  vec3 sig=vec3(1.50,.42,.40);vec3 tr=exp(-sig*(path+hv*.7*flat_));vec3 amb=textureLod(uEnv,vec3(0,0,1),6.).rgb*uEnvK;vec3 scat=${v3('waterScatter',.40)}*(uSunCol*.30*sh*max(uSun.z,0.)+amb*.9);
  float body=flat_;vec3 refr=bg*tr+scat*(1.-exp(-1.05*path))*mix(.45,1.,body);
