@@ -27,6 +27,31 @@ mesh p_sleeveL file=data/p_sleeveL.msh mat=satin2
 mesh p_sleeveR file=data/p_sleeveR.msh mat=satin2
 material hair type=hair eum=0.34 phe=0.42 bm=0.22 bn=0.3 hvar=0.3
 curves p_hair file=data/p_hair.crv mat=hair
+material goldj type=cond n=n_au k=k_au rough=0.13
+material diaj type=diel n=diamond clear=1
+material sapj type=diel n=corundum abs=a_sapphire absscale=1.5 clear=1
+material pearl type=princ lch=0.92,0.018,70 rough=0.22 f0=0.06 sheen=0.1 sheenlch=0.9,0.03,330
+material thread type=cond n=n_au k=k_au rough=0.34
+material sash type=princ lch=0.52,0.115,300 rough=0.42 ry=0.26 f0=0.055 spec=0.92,0.03,300 sheen=0.15 sheenlch=0.8,0.08,300
+mesh j_tpearl file=data/j_tpearl.msh mat=pearl
+mesh j_tiara_au file=data/j_tiara_au.msh mat=goldj
+mesh j_tiara_diaj file=data/j_tiara_diaj.msh mat=diaj
+mesh j_tiara_sapj file=data/j_tiara_sapj.msh mat=sapj
+mesh j_neck_au file=data/j_neck_au.msh mat=goldj
+mesh j_neck_diaj file=data/j_neck_diaj.msh mat=diaj
+mesh j_neck_sapj file=data/j_neck_sapj.msh mat=sapj
+mesh j_ear_au file=data/j_ear_au.msh mat=goldj
+mesh j_ear_diaj file=data/j_ear_diaj.msh mat=diaj
+mesh j_ear_sapj file=data/j_ear_sapj.msh mat=sapj
+mesh j_sash file=data/j_sash.msh mat=sash
+mesh j_waist_au file=data/j_waist_au.msh mat=goldj
+mesh j_waist_sapj file=data/j_waist_sapj.msh mat=sapj
+mesh j_waist_diaj file=data/j_waist_diaj.msh mat=diaj
+mesh j_cuff file=data/j_cuff.msh mat=sash
+mesh j_skirt_au file=data/j_skirt_au.msh mat=goldj
+mesh j_skirt_diaj file=data/j_skirt_diaj.msh mat=diaj
+mesh j_thread file=data/j_thread.msh mat=thread
+mesh j_pearl file=data/j_pearl.msh mat=pearl
 material l type=emit emit=curtain lum=5
 material l2 type=emit emit=sky lum=2
 material fl type=princ lch=0.4,0.05,50 rough=0.3
@@ -34,6 +59,9 @@ mesh pp_l file=data/pp_l.msh mat=l
 mesh pp_l2 file=data/pp_l2.msh mat=l2
 mesh pp_f file=data/pp_f.msh mat=fl
 mesh pp_b file=data/pp_b.msh mat=fl
+camera j p=-0.5,1.52,1.0 at=0.0,1.44,0.07 fov=22 w=640 h=760
+camera hem p=0.6,0.6,2.2 at=0.0,0.30,0.4 fov=22 w=640 h=640
+camera ti p=-0.35,1.72,0.75 at=0.0,1.62,0.05 fov=17 w=640 h=480
 camera hl p=-1.6,1.7,1.2 at=-0.02,1.5,0.02 fov=17 w=480 h=640
 camera f p=0,1.0,5 at=0,0.85,0 fov=21 w=420 h=640
 camera q p=-3,1.4,4 at=0,0.85,0 fov=21 w=420 h=640

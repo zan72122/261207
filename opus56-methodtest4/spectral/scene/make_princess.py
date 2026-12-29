@@ -1,14 +1,14 @@
 """姫の全パーツを組み立ててシーンに書き出す。world: キャラクター座標 -> 部屋座標 の (R,t)"""
 import numpy as np,os
 from geolib import *;from body import *
-import princess,pose,dress,hair as hairmod
+import princess,pose,dress,jewel,hair as hairmod
 def skirt_mesh(q):
     d=np.load(dress.CACHE+f'/skirt_{q}.npz');nu,nv=int(d['nu']),int(d['nv']);P=d['Q'].astype(float);G=P.reshape(nv+1,nu,3);G=np.concatenate([G,G[:,:1]],1)
     # 縫い目の継ぎ足し + 双3次細分(x2) は行わず、法線を周期で合わせる
     m=grid(nv,nu,lambda U,V:G);N=m.N;m.UV=np.stack([m.UV[:,1]*5.0,m.UV[:,0]*1.05],1)
     if (m.N*(m.P-m.P.mean(0))*[1,0,1]).sum(1).mean()<0: m.F=m.F[:,::-1];m.N=-m.N
-    return m
-def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2):
+    m.nu,m.nv=nu,nv;return m
+def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2,jewels=True):
     Rw,tw=world;b=Body(princess.FACE);rot,W,p=pose.build(b);V=b.pose(rot);w=lambda P:np.asarray(P)@Rw.T+tw;put=lambda m:m.xf(M=Rw,t=tw);info={'b':b,'V':V,'W':W,'w':w}
     princess.skin_material(s);princess.eye_materials(s)
     # --- 肌(衣装の下は削除) ---
@@ -22,7 +22,7 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2):
     s.curves('p_brow',[w(hx(q)) for q in princess.brows(b,b.V,rng,fs)],'brow',0.00005,0.3);s.curves('p_lash',[w(hx(q)) for q in princess.lashes(b,b.V,rng)],'lash',0.000055,0.25)
     palm_c=V[b.joints[b.bones['finger3-1.R']['head']]].mean(0);info['palm']=w(palm_c);look=palm_c+np.array([0,0.05,0])
     for sd in 'lr':
-        i=np.unique(b.G[f'helper-{sd}-eye'][0]);q=b.V[i];c=(q.min(0)+q.max(0))/2;Re=(np.ptp(q[:,0])+np.ptp(q[:,1]))/4;cw=hx(c);g=nrm(look-cw);f=Hm[:3,:3]@np.array([0,0,1.]);ang=np.degrees(np.arccos(np.clip(g@f,-1,1)));g=nrm(f+(g-f)*min(1,22/max(ang,1e-3)));print('視線角',sd,round(float(ang),1))
+        i=np.unique(b.G[f'helper-{sd}-eye'][0]);q=b.V[i];c=(q.min(0)+q.max(0))/2;Re=(np.ptp(q[:,0])+np.ptp(q[:,1]))/4;cw=hx(c);g=nrm(look-cw);f=Hm[:3,:3]@np.array([0,0,1.]);ang=np.degrees(np.arccos(np.clip(g@f,-1,1)));g=nrm(f+(g-f)*min(1,16/max(ang,1e-3)));print('視線角',sd,round(float(ang),1))
         for n,mm in princess.eyeball(cw,g,Re,seed=5): s.mesh(f'p_{sd}_{n}',put(mm),n)
         info['eye_'+sd]=w(cw)
     # --- 身頃 ---
@@ -37,8 +37,9 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2):
     coll=[bo]
     # --- 袖 ---
     for sd in 'LR':
-        J=lambda n,e='head':V[b.joints[b.bones[n+'.'+sd][e]]].mean(0);a=J('upperarm01');c=J('lowerarm01');sl=dress.puff(a+(c-a)*0.10,a+(c-a)*0.56,0.052,0.040,0.050,seed=3+ord(sd));coll.append(sl);s.mesh('p_sleeve'+sd,put(sl),'satin2')
+        J=lambda n,e='head':V[b.joints[b.bones[n+'.'+sd][e]]].mean(0);a=J('upperarm01');c=J('lowerarm01');sl=dress.puff(a+(c-a)*0.10,a+(c-a)*0.56,0.052,0.040,0.050,seed=3+ord(sd));coll.append(sl);info.setdefault('cuffs',[]).append((a+(c-a)*0.565+np.array([0,-0.006,0]),c-a,0.0425));info['cuffs'].append((a+(c-a)*0.095,c-a,0.0535));s.mesh('p_sleeve'+sd,put(sl),'satin2')
     if hair:
         s.mat('hair',type='hair',eum=0.34,phe=0.42,bm=0.22,bn=0.30,hvar=0.30)
         H=hairmod.groom(info,coll,n=hair if hair>1 else 45000);info['hair']=H;s.curves('p_hair',[w(x) for x in H],'hair',0.000055 if hair>70000 else 0.00008,0.3)
+    if jewels: jewel.build(s,info,put,bo,Rb,sk,(sk.nu,sk.nv))
     return info

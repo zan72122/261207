@@ -1,0 +1,3 @@
+#!/bin/bash
+# 姫の試し描き: dressprev.sh cam...
+R="$(cd "$(dirname "$0")/.." && pwd)";cd "$R";python scene/test_dress.py | tail -1;l=();for c in "$@"; do tools/shot.sh test_dress $c 8 d_$c -- --ev 0.8 >/dev/null;l+=(out/d_$c.png);done;python tools/sheet.py out/dress.png "${l[@]}"

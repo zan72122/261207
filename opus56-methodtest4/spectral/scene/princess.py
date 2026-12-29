@@ -13,7 +13,7 @@ FACE=[('macrodetails/caucasian-female-young',0.62),('macrodetails/asian-female-y
  ('nose/nose-scale-horiz-decr',0.45),('nose/nose-volume-decr',0.55),('nose/nose-point-width-decr',0.45),('nose/nose-point-up',0.30),('nose/nose-width2-decr',0.4),('nose/nose-width3-decr',0.3),('nose/nose-curve-concave',0.25),('nose/nose-flaring-decr',0.4),('nose/nose-scale-depth-decr',0.15),('nose/nose-scale-vert-decr',0.15),('nose/nose-hump-decr',0.3),
  ('mouth/mouth-upperlip-volume-incr',0.45),('mouth/mouth-lowerlip-volume-incr',0.55),('mouth/mouth-cupidsbow-incr',0.35),('mouth/mouth-scale-horiz-decr',0.20),('mouth/mouth-angles-up',0.35),('mouth/mouth-philtrum-volume-incr',0.1),
  ('neck/neck-scale-horiz-decr',0.45),('neck/neck-scale-depth-decr',0.35),('neck/neck-scale-vert-incr',0.25),
- (C+'mouth-corner-puller',0.34),(C+'mouth-part-later',0.0),(C+'eyebrows-left-inner-up',0.12),(C+'eyebrows-right-inner-up',0.12)]
+ (C+'eye-left-slit',0.16),(C+'eye-right-slit',0.16),(C+'mouth-corner-puller',0.42),(C+'mouth-part-later',0.0),(C+'eyebrows-left-inner-up',0.12),(C+'eyebrows-right-inner-up',0.12)]
 for sd in 'lr':
     FACE+=[(f'eyes/{sd}-eye-scale-incr',0.62),(f'eyes/{sd}-eye-height2-incr',0.35),(f'eyes/{sd}-eye-height1-incr',0.15),(f'eyes/{sd}-eye-height3-incr',0.25),(f'eyes/{sd}-eye-corner2-up',0.35),(f'eyes/{sd}-eye-bag-decr',0.6),(f'eyes/{sd}-eye-trans-out',0.10),(f'eyes/{sd}-eye-eyefold-up',0.0),(f'cheek/{sd}-cheek-volume-incr',0.18),(f'cheek/{sd}-cheek-bones-incr',0.12),(f'ears/{sd}-ear-scale-decr',0.45),(f'ears/{sd}-ear-wing-decr',0.5)]
 FACE=[(p,w) for p,w in FACE if w]
