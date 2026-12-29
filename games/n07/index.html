@@ -381,7 +381,7 @@ function update(dt){
   for(let i=puffs.length-1;i>=0;i--)if((puffs[i].t+=dt/.42)>=1.25)puffs.splice(i,1);
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt/r.d;if(r.t>=1)rings.splice(i,1);}
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){sparks.splice(i,1);continue;}const d=Math.exp(-1.9*dt);s.vx*=d;s.vy=s.vy*d+34*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.a+=dt*3;}
-  const show=(G.phase==='gather'&&!G.tapped&&G.idle<7.8)||(G.phase==='bear'&&G.idle>4.5&&G.idle<8.8&&kumaH().a.st==='sleep')||(G.phase==='finale'&&!G.go&&G.wait>1.2);handA+=((show&&!held?1:0)-handA)*damp(show&&!held?5:14,dt);
+  const show=(G.phase==='gather'&&!G.tapped&&G.idle<7.8)||(G.phase==='gather'&&G.idle>5&&G.idle<7.6&&reserved()>=8)||(G.phase==='bear'&&G.idle>4.5&&G.idle<8.8&&kumaH().a.st==='sleep')||(G.phase==='finale'&&!G.go&&G.wait>1.2);handA+=((show&&!held?1:0)-handA)*damp(show&&!held?5:14,dt);
   aniStep(v,dt);if(G.old)aniStep(G.old,dt);phaseStep(dt);guideStep(dt);ambStep(dt);
 }
 const ease=u=>lerp(u,u*u*(3-2*u),.35);
@@ -420,6 +420,7 @@ function aniStep(v,dt){
     if(a.st==='rise'){const q=t-a.t0;a.y+=((h.y+(h.D.win[1]+h.D.win[3]/2)*h.s+18)-a.y)*damp(6,dt);a.eye=q<.35?'wow':q<1.5?'wow':'happy';a.mouth=q<1.6?.8:.3;a.star=1;if(q>.95){a.armR=sm(.95,1.2,q)*(1-.45*sm(1.36,1.5,q));if(q<1.55){a.eye='closed';a.mouth=0;}}if(q>.05&&q<.1)a.sq=1;if(q>1.55&&!a.off){a.off=1;a.st='watch';lampOff(h);joined(a);G.phase='finale';G.pt=0;}}
     if(a.st==='run'){const q=clamp((t-a.t0)/a.dur);if(q>0){const e=sm(0,1,q),n=Math.max(2,Math.round(a.dur*2.6));a.x=lerp(a.x0,a.x1,e);a.y=lerp(a.y0,a.y1,Math.min(1,e*1.6));hop+=Math.abs(Math.sin(q*n*PI))*26+Math.sin(clamp(q*2.4)*PI)*(a.home&&a.home.D.place==='win'?40:0);a.sc=lerp(a.sc,1,damp(5,dt));a.rot=Math.sin(q*n*PI)*.07*Math.sign(a.x1-a.x0);a.eye='happy';if(q>=1){a.st='ridge';a.rot=0;a.sq=.8;}}}
     if(a.st==='ridge'&&v===G.vil){if(!G.go&&G.wait>0){a.mouth=Math.max(a.mouth,.3);a.eye='open';}if(G.fin>.4){arm=.5+.5*Math.sin(t*TAU/(FSTEP*6)+(a.rank%2)*PI);a.wave=Math.sin(t*7+a.rank)*.12;a.mouth=Math.max(a.mouth,.35+.45*a.bob);if(!held&&a.bob>.05)a.eye='happy';}
+      if((G.phase==='finale'&&G.pt>F_END+.8)||(G.phase==='lantern'&&!a.lan)){a.mouth=Math.max(a.mouth,.34);if(a.blink>=0)a.eye='open';}
       if(G.phase==='lantern'){arm=a.lan?sm(0,.6,t-a.lan)*(1-sm(1.6,2.6,t-a.lan)):0;}}
     if(a.off&&a.armR)a.armR=Math.max(0,a.armR-dt*2.2);a.arm+=(arm-a.arm)*damp(8,dt);a.hop=hop;}
 }
@@ -439,7 +440,7 @@ function phaseStep(dt){
   if(G.phase==='gather'){
     if(G.got>=9&&!G.toBear){G.toBear=t+1.5;}
     if(G.toBear&&t>G.toBear){G.toBear=0;G.phase='bear';G.pt=0;G.idle=2;voice(-12,-17,.7,.07);}
-    if(G.idle>8&&reserved()<8&&!held){G.idle=3;guide.hide=2.2;launch(guide.x,guide.y,{demo:1,col:0});}
+    if(G.idle>8&&!held){G.idle=3;guide.hide=2.2;launch(guide.x,guide.y,{demo:1,col:0,mem:reserved()<8});} // さいごの2匹は子どもにのこす
   }
   if(G.phase==='bear'&&G.idle>9&&kumaH().a.st==='sleep'&&!held){G.idle=2;guide.hide=1.6;launch(guide.x,guide.y,{demo:1,col:0,mem:false});}
   if(G.phase==='finale'){
@@ -460,9 +461,9 @@ function phaseStep(dt){
       if(l.t>=1){lans.splice(i,1);const n=G.landed++;G.wish.push({x:l.gx,y:l.gy,c:l.c,ph:rnd(TAU),born:t});if(G.wish.length>98)G.wish.shift();rings.push({x:l.gx,y:l.gy,t:0,d:.9,r:70,col:l.c,w:3});for(let k=0;k<14;k++){const q=rnd(TAU);spark(l.gx,l.gy,Math.cos(q)*rnd(30,140),Math.sin(q)*rnd(30,140),l.c,rnd(.5,1.1),rnd(5,10));}
         if(n<10)songNote(n,.14);else bell(pent(5+n%5),.08);}}
     G.starVis+=((.05+.95*(G.landed||0)/14)-G.starVis)*damp(1.4,dt);
-    if(G.landed>=14&&!G.toNext)G.toNext=t+2.2;
+    if(G.landed>=14&&!G.toNext)G.toNext=t+2.8;
     if(G.toNext&&t>G.toNext){G.toNext=0;G.phase='pan';G.pt=0;save();const nr=G.round+1;G.old=v;G.vil=makeVillage(nr);G.dir=nr%3===1?-1:1;G.vil.ox=W*G.dir;G.round=nr;G.seaB=nr%3;G.seaMix=0;save();
-      for(const a of v.ani)a.poke=.9;guide.x=W*.5;guide.y=150;guide.face=2;hush(.05,2.6,500,900);[0,2,4,7,9,12].forEach((s,i)=>bell(s,.06,i*.22,1.4,.6));}
+      for(const a of v.ani)a.poke=.9;guide.face=1;hush(.05,2.6,500,900);[0,2,4,7,9,12].forEach((s,i)=>bell(s,.06,i*.22,1.4,.6));}
   }
   if(G.phase==='pan'){const q=G.pt,e=sm(0,3.0,q),D=W*G.dir;G.old.ox=-D*e;G.vil.ox=D*(1-e);G.seaMix=e;guide.face=q>2.2?1:2;
     if(q>=3.0){G.old=null;G.vil.ox=0;G.seaA=G.seaB;G.seaMix=0;G.go=G.ready=G.empty=false;newRound(false);G.pt=.5;}}
@@ -494,8 +495,8 @@ function guideStep(dt){ // 願いを持つ星：のぞきこみ、さそい、�
   if(G.phase==='gather'){const h=nextHome(guide.tx);if(t>(guide.nx||0)){guide.nx=t+3.4;const n=G.vil.homes.filter(q=>q.a.st==='in'&&!q.called);if(n.length){const q=pick(n);guide.tx=clamp(q.x+rnd(-120,120),120,W-120);guide.ty=rnd(120,230);}}guide.face=G.got?1:1;if(meteors.length)guide.face=2;}
   if(G.phase==='bear'){const h=kumaH();guide.tx=h.x-20;guide.ty=H-834+215;guide.face=1;}
   if(G.phase==='finale'){guide.tx=W*.5;guide.ty=G.pt>F_END-.3?H*.20:G.go?-90:130;guide.face=G.pt>F_END+1?0:2;if(G.pt>F_END+1)guide.tx=W*.5+Math.sin((G.pt-F_END)*2.4)*70;}
-  if(G.phase==='lantern'){guide.tx=W*.5;guide.ty=H*.20-(G.landed>6?Math.abs(Math.sin(t*3))*22:0);guide.face=lans.length||G.landed?(G.landed?2:1):0;}
-  if(G.phase==='pan'){guide.tx=W*.5+Math.sin(G.pt)*30;guide.ty=150;}
+  if(G.phase==='lantern'){guide.tx=W*.5;guide.ty=H*.20-(G.landed>6?Math.abs(Math.sin(t*3))*22:0);guide.face=lans.length||G.landed?(G.landed?2:1):0;if(G.toNext&&t>G.toNext-1.3){guide.tx=W*(.5+.37*((G.round+1)%3===1?-1:1));guide.ty=H*.24;guide.face=1;}}
+  if(G.phase==='pan'){guide.tx=W*(.5+.37*G.dir*(1-sm(.6,2.8,G.pt)));guide.ty=165;}
   if(G.phase==='prolog'){guide.ty=165+(G.pt>1&&G.pt<2.4?24:0);guide.tx=W*.5+Math.sin(G.pt*1.6)*46;}
   const k=damp(2.6,dt);guide.x+=(guide.tx-guide.x)*k;guide.y+=(guide.ty-guide.y)*k;guide.a+=((guide.hide>0?0:1)-guide.a)*damp(6,dt);guide.rot=Math.sin(t*1.7)*.16;
 }
