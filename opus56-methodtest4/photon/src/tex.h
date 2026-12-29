@@ -24,7 +24,7 @@ inline void surface(const Scene&S,const Hit&h,const Mat&m,V3 wo,Surf&s){ s.col=m
      float v=h.aux; s.col*=.86f+.28f*v; s.trans*=.8f+.4f*v; break; }
    case 6:{ // 布：細い織り
      auto f=[&](V3 q){return .6f*vnoise(q*m.bumpS,5)+.4f*vnoise(q*(m.bumpS*2.3f),6);}; n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); s.col*=1+.05f*fbm(p*7,3,3);
-     if(fabsf(p.x)<1.68f&&fabsf(p.z)<1.18f){ float w=smooth(.034f,.010f,p.y+.010f*fbm(p*17,3,71)); if(w>0){s.col=mix(s.col,s.col*V3(.62f,.46f,.50f),w);rough=mix(rough,.17f,w);n=norm(mix(n,h.ns,w*.7f));} } /* 水を吸った裾：濃く、艶が出る */ break; }
+     if(fabsf(p.x)<1.68f&&fabsf(p.z)<1.18f){ float w=smooth(.034f,.010f,p.y+.010f*fbm(p*17,3,71)); if(w>0){s.col=mix(s.col,s.col*V3(.80f,.66f,.68f),w);rough=mix(rough,.17f,w);n=norm(mix(n,h.ns,w*.7f));} } /* 水を吸った裾：濃く、艶が出る */ break; }
    case 7:{ // 草地・土
      float a=fbm(p*1.3f,5,3); s.col=mix(m.col,m.col*V3(1.2f,1.05f,.8f),clamp(.5f+a)); break; }
    case 8:{ // 肌：毛穴と肌理

@@ -58,7 +58,7 @@ def tendrils(B=None):
     """顔まわりの後れ毛。小さな束を垂らし、ゆるい巻きを付ける"""
     d=np.load(C_+'/hairsdf.npz'); S1,S2=[(d[n+'0'],d[n+'1'],float(d[n+'2'])) for n in 'ab']; p=(HP-E)*1e3; hl=hairline(p); out=[]
     spec=[(1,58,.150,.0062),(1,67,.215,.0095),(-1,57,.150,.0068),(-1,66,.235,.0100),(-1,71,.120,.0060)]; M=90; roots=[]
-    for sd,th,L,am in spec: a=np.degrees(np.arctan2(p[:,0]*sd,p[:,2]+78)); i=np.argmin(np.abs(a-th)*1.5+np.abs(hl-2)); roots.append(i)
+    for sd,th,L,am in spec: a=np.degrees(np.arctan2(p[:,0]*sd,p[:,2]+78)); i=np.argmin(np.abs(a-th)*1.5+np.abs(hl-8)); roots.append(i)
     Y=np.zeros((len(spec),M,3)); im=np.ones((len(spec),M)); sg=np.zeros((len(spec),M-1))
     for q,(sd,th,L,am) in enumerate(spec): n0=HN[roots[q]]; t=np.linspace(0,L,M); w0=h2w(HP[roots[q]]+n0*.003); o=HM[:3,:3]@nrm(n0+np.array([0,.25,.1])); dn=np.array([0,-1.,0]); Y[q]=w0+o*(.010*(1-np.exp(-t/.012)))[:,None]+dn*(np.maximum(t-.010,0))[:,None]; im[q,:4]=0; sg[q]=L/(M-1)
     hS=head_world(); Y=simulate(Y,im,np.full((len(spec),M),-1.),sg,[S1,S2],1.2,dt=1/1500,th=.003,thb=.0065,mu=.3,damp=.994,closed=False,rim=False,stiff=(1e-10,1,2e-6,1))

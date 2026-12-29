@@ -34,10 +34,10 @@ def tone(x,ev=0.,bloom=.035,sat=1.06,con=1.0,vig=.10):
     c2*=1-.55*np.clip((L-1.02)/.9,0,1); c2=.33*np.tanh(c2/.33); c2=np.maximum(c2,.007)
     a,b=c2*np.cos(hue),c2*np.sin(hue); sh=np.clip((.66-L2)/.50,0,1)**1.1*np.clip(1.3-np.hypot(a,b)/.13,.15,1); sh=sh*(1-.8*np.clip(((-.77*a+.64*b)/(np.hypot(a,b)+.006)-.25)/.6,0,1)); a=a+.012*sh; b=b-.034*sh  # 影は青紫へ。髪など色味の濃い所と、葉の緑には弱く
     a2=np.hypot(a,b); m=np.maximum(.0075/np.maximum(a2,1e-6),1); a,b=a*m,b*m
-    for _ in range(6): # 色域の外は明るさと色相を保って彩度を縮める
-        rgb=unlab(np.stack([L2,a,b],-1)); bad=(rgb.min(-1)<.0004)|(rgb.max(-1)>.995); 
-        if not bad.any(): break
-        a=np.where(bad,a*.86,a); b=np.where(bad,b*.86,b)
+    # 色域の外は明るさと色相を保って彩度だけ縮める。限界の彩度を画素ごとに二分探索し、その八割から先をなめらかに押さえる（段差を作らない）
+    c=np.hypot(a,b)+1e-9; ua,ub=a/c,b/c; lo,hi=np.zeros_like(c),np.full_like(c,.40)
+    for _ in range(12): m=(lo+hi)/2; t=unlab(np.stack([L2,ua*m,ub*m],-1)); ok=(t.min(-1)>=.0004)&(t.max(-1)<=.995); lo=np.where(ok,m,lo); hi=np.where(ok,hi,m)
+    cm=np.maximum(lo,1e-6); q=c/cm; q=np.where(q<.78,q,.78+.22*np.tanh((q-.78)/.22)); rgb=unlab(np.stack([L2,ua*q*cm,ub*q*cm],-1))
     rgb=np.clip(rgb,.0004,.995); s=np.where(rgb<=.0031308,12.92*rgb,1.055*rgb**(1/2.4)-.055); return s
 def save(s,f,seed=1):
     r=np.random.default_rng(seed); o=np.clip(s*255+r.uniform(-.5,.5,s.shape[:2]+(1,))*.9+.5,0,255).astype(np.uint8); g=(o[...,0]==o[...,1])&(o[...,1]==o[...,2]); o[...,2]=np.where(g,np.where(o[...,2]<250,o[...,2]+2,o[...,2]-3),o[...,2]); Image.fromarray(o).save(f,quality=94) if f.endswith('.jpg') else Image.fromarray(o).save(f)

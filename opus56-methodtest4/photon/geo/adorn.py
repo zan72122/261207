@@ -45,6 +45,13 @@ def cord(X,r,tw=.006,k=6):
     X=np.asarray(X,float); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; n=int(l[-1]/(tw/7)); t=np.linspace(0,l[-1],n); X=np.stack([np.interp(t,l,X[:,c]) for c in range(3)],1); T=nrm(np.gradient(X,axis=0)); u=nrm(np.cross(T,[.3,.8,.5])); v=np.cross(T,u); 
     for p in (0,np.pi): a=2*np.pi*t/tw+p; G_P.append(tubes((X+(u*np.cos(a)[:,None]+v*np.sin(a)[:,None])*r*.55)[None],r*.62,k))
 def ring(X): return np.concatenate([X,X[:1]])
+def lap(rng):
+    """摘んだ薔薇：姫のかたわら、裾の折り返しの上に置く"""
+    import plants; X=np.load(C_+'/skirt.npy').reshape(-1,3); X=X[(X[:,0]>1.1)&(X[:,2]<-1.35)]; T=KD(X[:,[0,2]]); top=lambda x,z:max(RIM_Y,X[T.query([x,z],k=40)[1]][:,1].max())
+    R=[(1.455,-1.585,0,1.05,(-.25,.75,.60)),(1.365,-1.555,1,1.15,(-.55,.70,.45)),(1.445,-1.495,1,1.0,(.15,.72,.68)),(1.300,-1.615,0,1.0,(-.30,.85,.35)),(1.385,-1.655,2,1.35,(.10,.95,.25)),(1.520,-1.530,2,1.30,(.55,.70,.45))]
+    P=np.array([[x,top(x,z)+.022*k,z] for x,z,_,k,_ in R]); Y=nrm(np.array([r[4] for r in R])); k=np.array([r[3] for r in R]); o=np.array([r[2] for r in R])
+    for h in range(3): write_inst(f'lap_r{h}.inst',plants.frameY(Y[o==h],rng.uniform(0,6.28,(o==h).sum()),k[o==h],P[o==h]))
+    c=P.mean(0); n=16; j=rng.integers(0,len(P),n); a=rng.uniform(0,6.28,n); d=np.stack([np.cos(a),0*a+.10,np.sin(a)],1); q=P[j]+d*.018; q[:,1]=np.array([top(x,z) for x,_,z in q])+.010; write_inst('lap_l.inst',plants.frame(nrm(d+rng.normal(0,.12,(n,3))),np.tile([0,1.,0],(n,1))+rng.normal(0,.15,(n,3)),0*a,rng.uniform(.60,.85,n),q))
 def build():
     t=time.time(); sk=np.load(C_+'/skirt.npy'); S=Sheet(sk,lift=.0007,out=lambda X:np.array([0,1.,0])); print('裾まわり %.2f m'%S.len); 
     for d,r in ((.0012,.0011),(.0052,.0006),(.066,.0006),(.0695,.0004)): xs=np.linspace(0,S.len,int(S.len/.0022)); G_P.append(tubes(S(xs,d*np.ones_like(xs))[None],r,6))
@@ -65,9 +72,9 @@ def build():
     p,i_=drop(.012,.0062,8,3); q=np.stack([p[:,0],p[:,1]+.006,p[:,2]*.6],1)@np.stack([sd,up,no])+c+no*.0035; C_P.append((q,i_)); sl=np.load(C_+'/sleeves.npy')
     for x in sl: cord(ring(x[:,-1]),.0010,.006); cord(ring(x[:,1]),.0009,.006); S3=Sheet(x,lift=.0004); q=np.arange(0,S3.len,.0085); P_P.append(balls(S3(q,.004+0*q,.0004),.0011,8,6))
     # 宝冠
-    F=Field(head_sdf()); c0=E+np.array([0,.018,-.060]); fw=nrm([0,.62,.40]); ph=np.radians(np.linspace(-98,98,240)); of_=.0185-.0215*ss(70,96,np.abs(np.degrees(ph))); D=np.sin(ph)[:,None]*np.array([1.,0,0])+np.cos(ph)[:,None]*fw; r=np.full(240,.20)
+    F=Field(head_sdf()); c0=E+np.array([0,.018,-.060]); fw=nrm([0,.62,.40]); ph=np.radians(np.linspace(-80,80,240)); of_=.0185-.0200*ss(75.5,80,np.abs(np.degrees(ph))); D=np.sin(ph)[:,None]*np.array([1.,0,0])+np.cos(ph)[:,None]*fw; r=np.full(240,.20)
     for _ in range(60): r-= .8*(F.d(c0+D*r[:,None])-of_)
-    r=gf(r,6); X=c0+D*r[:,None]; N0=gf(F.n(X),4,axis=0); T0=nrm(np.gradient(X,axis=0)); U0=nrm(np.array([0,1.,.02])+.35*N0); U0=nrm(U0-T0*(U0*T0).sum(1)[:,None]); R_=HM[:3,:3]; W=h2w(X); Uw=U0@R_.T; Tw=T0@R_.T; Fw=np.cross(Tw,Uw); Fw*=np.sign((Fw@(R_@[0,.2,1.])).mean()); cord(W,.0013,.007); cord(W+Uw*.0050,.0009,.006); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(W,axis=0),axis=1))]; at=lambda s,A:np.array([np.interp(s,l,A[:,c]) for c in range(3)]); q=np.arange(.004,l[-1]-.004,.0052); P_P.append(balls(np.array([at(s,W)+at(s,Uw)*.0026+at(s,Fw)*.0012 for s in q]),.0014,12,8)); mid=l[-1]/2
+    r=gf(r,2.5); X=c0+D*r[:,None]; N0=gf(F.n(X),4,axis=0); T0=nrm(np.gradient(X,axis=0)); U0=nrm(np.array([0,1.,.02])+.35*N0); U0=nrm(U0-T0*(U0*T0).sum(1)[:,None]); R_=HM[:3,:3]; W=h2w(X); Uw=U0@R_.T; Tw=T0@R_.T; Fw=np.cross(Tw,Uw); Fw*=np.sign((Fw@(R_@[0,.2,1.])).mean()); cord(W,.0013,.007); cord(W+Uw*.0050,.0009,.006); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(W,axis=0),axis=1))]; at=lambda s,A:np.array([np.interp(s,l,A[:,c]) for c in range(3)]); q=np.arange(.004,l[-1]-.004,.0052); P_P.append(balls(np.array([at(s,W)+at(s,Uw)*.0026+at(s,Fw)*.0012 for s in q]),.0014,12,8)); mid=l[-1]/2
     for k in range(-5,6): # 百合形の透かし
         s0=mid+k*.0165; h=.034*np.exp(-(k/3.6)**2)+.006; w=.0076; o,u,tt,f=at(s0,W),nrm(at(s0,Uw)),nrm(at(s0,Tw)),nrm(at(s0,Fw)); o=o+u*.006; v=np.linspace(0,1,36)
         for sg in (-1,1):
@@ -99,5 +106,5 @@ def build():
     # 編み髪の小薔薇
     C=np.load(C_+'/rope.npz')['C']; s=np.linspace(0,1,len(C)); T=nrm(np.gradient(C,axis=0)); fr=R_@np.array([.75,0,.66]); n_=nrm(np.cross(T,fr)); b=nrm(np.cross(n_,T)); M=[];sc=[]
     for t_,la,sz in ((.045,.35,.50),(.20,-.8,.34),(.36,.75,.40),(.545,-.5,.32),(.70,.5,.30)): i=int(t_*(len(C)-1)); y=nrm(b[i]+n_[i]*la*.55); M.append(C[i]+y*.0165+n_[i]*la*.004); sc.append((y,sz))
-    y=np.array([a for a,_ in sc]); z=np.array([a for _,a in sc]); write_inst('hr_rose.inst',plants.frameY(y,np.linspace(0,4,5),z,np.array(M))); q=np.repeat(np.array(M),3,0); yy=np.repeat(y,3,0); a=rng.uniform(0,6.28,15); sd=nrm(np.cross(yy,[.2,.9,.1])); o=np.cross(yy,sd); dr=nrm(sd*np.cos(a)[:,None]+o*np.sin(a)[:,None]+yy*.25); write_inst('hr_leaf.inst',plants.frame(dr,yy,np.zeros(15),np.repeat(z,3)*.62,q-yy*.004)); flush(); print('飾り %.1fs'%(time.time()-t))
+    y=np.array([a for a,_ in sc]); z=np.array([a for _,a in sc]); write_inst('hr_rose.inst',plants.frameY(y,np.linspace(0,4,5),z,np.array(M))); q=np.repeat(np.array(M),3,0); yy=np.repeat(y,3,0); a=rng.uniform(0,6.28,15); sd=nrm(np.cross(yy,[.2,.9,.1])); o=np.cross(yy,sd); dr=nrm(sd*np.cos(a)[:,None]+o*np.sin(a)[:,None]+yy*.25); write_inst('hr_leaf.inst',plants.frame(dr,yy,np.zeros(15),np.repeat(z,3)*.62,q-yy*.004)); lap(rng); flush(); print('飾り %.1fs'%(time.time()-t))
 if __name__=='__main__': build()

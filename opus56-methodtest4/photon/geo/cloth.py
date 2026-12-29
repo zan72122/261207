@@ -129,5 +129,5 @@ if __name__=='__main__':
     if 'sleeve' in what:
         l=[sleeve(B,s) for s in 'LR']; np.save(C_+'/sleeves.npy',np.stack(l)); P,I=merge([put('',x) for x in l]); write_mesh('sleeves.msh',P,I,vnormals(P,I))
     if 'skirt' in what:
-        X=run_skirt(B,Sr); X[...,1]=np.maximum(X[...,1],.0035); np.save(C_+'/skirt.npy',X); P,I=put('',X); w=(np.abs(P[:,0])<PX-.05)&(np.abs(P[:,2])<PZ-.05); print('水の上の最小の高さ',P[w,1].min() if w.any() else None,'x',P[:,0].min(),P[:,0].max(),'z',P[:,2].min(),P[:,2].max()); write_mesh('skirt.msh',P,I,vnormals(P,I))
+        X=run_skirt(B,Sr); X[...,1]=np.maximum(X[...,1],.0035); dl=np.linalg.norm(np.diff(X,axis=1),axis=-1); d_=np.c_[np.cumsum(dl[:,::-1],1)[:,::-1],np.zeros(len(X))]; d_=gf(d_,6,axis=0,mode='wrap'); ov=ss(.0,.05,np.minimum(PX-np.abs(X[...,0]),PZ-np.abs(X[...,2]))); X[...,1]-=.030*ss(.105,-.01,d_)*ov*ss(.05,.02,X[...,1]); np.save(C_+'/skirt.npy',X); P,I=put('',X); w=(np.abs(P[:,0])<PX-.05)&(np.abs(P[:,2])<PZ-.05); print('水の上の最小の高さ',P[w,1].min() if w.any() else None,'x',P[:,0].min(),P[:,0].max(),'z',P[:,2].min(),P[:,2].max()); write_mesh('skirt.msh',P,I,vnormals(P,I))
     print('計 %.1fs'%(time.time()-t))
