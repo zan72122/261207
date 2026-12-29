@@ -187,7 +187,7 @@ def paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,r
     tint(fr*fw,-.060,.022,52)
     for s in 'lr':
         d=KD(lids[s]).query(P)[0]*1e3; up=P[:,1]>ec[s][0][1]; tint(np.exp(-(d/1.05)**2)*front*up,-.34,.0,36); tint(np.exp(-(d/2.6)**2)*front*up,-.06,.016,30); tint(np.exp(-(d/.6)**2)*front*~up,-.09,.026,24)
-    inner=ss(.55,1.,lip); lc=np.stack([.715-.055*inner+.030*n2,.074+.026*inner+.008*n1,21+4*n1],1)
+    inner=ss(.55,1.,lip); lc=np.stack([.740-.050*inner+.030*n2,.078+.026*inner+.008*n1,17+4*n1],1)
     for s in 'LR':
         for q in range(1,6):
             for e_,w,rr in (('3',1,.010),('2',0,.008),('1',0,.010)): tint(np.exp(-(np.linalg.norm(P-r.J[f'finger{q}-{e_}.{s}'][w],axis=1)/rr)**2)*.7,-.018,.024,26)
