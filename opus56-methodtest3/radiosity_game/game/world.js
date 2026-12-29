@@ -96,7 +96,7 @@ const BLOOMF=`in vec2 uv;out vec4 o;uniform sampler2D uPos,uLM,uSunT;uniform vec
 float mx(vec3 c){return max(c.r,max(c.g,c.b));}float mn(vec3 c){return min(c.r,min(c.g,c.b));}
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec3 p=uLo+(uHi-uLo)*texelFetch(uPos,q,0).xyz;float vis=texture(uSunT,uv).r,w=0.;vec3 C=vec3(0.);
  if(vis>.03){vec3 T=silkT(p);float a=mx(T);w=smoothstep(.10,.55,vis)*smoothstep(.16,.40,(a-mn(T))/a);C=T/a*w;}
- if(uGa>0.){vec3 l=texelFetch(uLM,q,0).rgb/uNeu;float a=max(mx(l),1e-4),e=smoothstep(.05,.20,(a-mn(l))/a)*uGa*(1.-w)*(p.y<.06?.62:1.)*smoothstep(3.1,1.2,p.y+(vn(p*vec3(1.3,.5,1.3)+9.)-.5)*1.9);l=pow(l/a,vec3(1.7));C+=l/mx(l)*e;w+=e;}
+ if(uGa>0.){vec3 l=texelFetch(uLM,q,0).rgb/uNeu;float a=max(mx(l),1e-4),e=smoothstep(.05,.20,(a-mn(l))/a)*uGa*(1.-w)*(p.y<.06?.30+.45*smoothstep(.42,.62,vn(p*.62+3.)):1.)*smoothstep(3.1,1.2,p.y+(vn(p*vec3(1.3,.5,1.3)+9.)-.5)*1.9);l=pow(l/a,vec3(1.7));C+=l/mx(l)*e;w+=e;}
  float n=(vn(p*2.3)-.5)*.42+(vn(p*7.1)-.5)*.16;for(int i=0;i<6;i++){if(i>=uBn)break;float e=1.-smoothstep(uBo[i].w-.22,uBo[i].w+.03,distance(p,uBo[i].xyz)+n);C=mix(C,uBc[i],e);w=max(w,e);}
  o=vec4(C*uK,w*uK+uDec*(1.-w));}`;
 const DEPF=`void main(){}`;

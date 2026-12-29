@@ -119,10 +119,11 @@ class Play{
     if(on(3.2)){this.sunK=1.10;S.wind=.6;}
     this.W.ga=.92*sstep(4,11.5,t);const PT=this.LT;PT.swirl=sstep(10.1,11.8,t)*(1-sstep(19.2,22.2,t));
     if(!R.goal&&t<8.4){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:.75;}
+    if(on(7.2)&&!R.goal)R.face=-2.35+.95;
     // 姫が八色の光を両手にすくい、高く放る。光は花びらになって、鳩とともに中庭をめぐる
-    if(t>=8.4&&t<11.2&&!R.goal){const L=[0,1,2,3,4,5,6,7].map(k=>this.tint(k)),q=[R.x+Math.sin(R.yaw)*.55,.02,R.z+Math.cos(R.yaw)*.55];if(on(8.45))R.face=null;this.pose(t<9.65?'scoop':t<10.0?'cup':'toss');this.gz=t<9.8?q:[R.x+Math.sin(R.yaw)*1.0,3.6,R.z+Math.cos(R.yaw)*1.0];
+    if(t>=8.4&&t<11.2&&!R.goal){const L=[0,1,2,3,4,5,6,7].map(k=>this.tint(k)),q=[R.x+Math.sin(R.yaw)*.55,.02,R.z+Math.cos(R.yaw)*.55];this.pose(t<9.65?'scoop':t<10.0?'cup':'toss');this.gz=t<9.8?q:[R.x+Math.sin(R.yaw)*1.0,3.6,R.z+Math.cos(R.yaw)*1.0];
       if(on(8.7)){for(let i=0;i<3;i++)PT.flow(q,R.cup||q,[L[i],L[i+3],L[(i+6)%8]],{dur:1.15,R0:1.05+.2*i,R1:.04,h:.06});this.S.scoop(0);}if(on(9.4)){this.glow={k:[-1],c:[L[0],L[2],L[5]],g:.3,t:0};R.joy=2;}
-      if(on(10.2)){this.glow=null;const p=R.cup||[R.x,1.8,R.z];PT.petals(p,L,150,3.3,2.0,{r:.12,delay:.5});this.S.pour(0);this.S.bloom(0);R.joy=3;const d=this.PMd;Object.assign(d,{c:this.tint(R.id?this.bk2():0),t:0,a:.85,f:-.25});}}
+      if(on(10.2)){this.glow=null;const p=R.cup||[R.x,1.8,R.z];PT.petals(p,L,120,3.3,2.0,{r:.12,delay:.5});this.S.pour(0);this.S.bloom(0);R.joy=3;const d=this.PMd;Object.assign(d,{c:this.tint(this.bk2()),t:0,a:.85,f:-.25});}}
     if(on(10.4)){// 白い鳩が中庭をひとめぐり
       const L=[];const n=11;for(let i=0;i<=n;i++){const a=2.6-i/n*2*Math.PI*1.06,r=3.35+.25*_s(i*1.7);L.push([-.35+Math.sin(a)*r,2.5+1.1*_s(i*.62-.4)+.35*_s(i*1.9),-.35+Math.cos(a)*r]);}L.push([.4,2.5,1.6]);b.glide=true;b.even=true;b.tame=true;this.loop=L;B.fly(b,[...L,()=>0].slice(0,-1),10.2,null);b.end=()=>{b.mode='fly';};R.joy=3;}
     if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);this.later(i*.26,()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;});});
@@ -132,7 +133,8 @@ class Play{
     if(b.mode==='fly'&&t>20&&b.path){b.path[b.path.length-1]=this.hand().p;}
     if(t>=20.6){R.spin=0;this.pose('perch');this.gz=t<24.8?v3.add(b.p,[0,.10,0]):C.e;if(on(22.4)||on(25.2))R.joy=2.2;if(on(24.4))this.S.coo(0);}
     if(on(27.2)){const i=B.spot(b,(s,i)=>i===2||i===14?0:9);b.tame=false;B.to(b,i===null?0:i);this.phase='after';this.aT=0;this.nextLoose=16;this.sunK=1.0;this.pose('wave');this.CM.cine&&(this.CM.cine=null);this.CM.idle>3&&this.CM.guide({yaw:YAW0,pitch:.13,dist:5.6,home:true,dur:5,k:.6});this.idle=0;this.calm=0;this.note('after',1);}}
-  bk2(){const k=this.beam();return k>=0?k:4;}
+  // 山場でドレスに着る色：八色のうち、いちばん淡い紅から藤色に近い光
+  bk2(){let b=0,v=-1;for(let k=0;k<8;k++)if(this.at[k]>=0){const c=this.tint(k),s=Math.min(c[0],c[2]*1.15)/(c[1]+.15)-.25*Math.abs(c[0]-c[2]);if(s>v){v=s;b=k;}}return b;}
   // 山場のあいだに触れた所からは、その場の色の花びらが舞い上がる
   finTap(k,v){let p=k==='floor'?[v[0],.1,v[2]]:k==='stone'?v:k==='slot'?this.slotP(v,2.4,.35):k==='bird'?this.BD.b[v].p:k==='rose'?[TUB[v][0],.9,TUB[v][1]]:k==='tree'?[TREES[v][0],1.7,TREES[v][1]]:k==='water'?[1.875,1.9,1.25]:k==='her'?[this.RG.x,1.2,this.RG.z]:null;if(!p)return;if(k==='floor')this.mark=[v[0],v[2],0];if(k==='slot')this.SK.puff[v]=1.1;if(k==='bird')this.S.coo(0);let b=0,bd=1e9;for(let i=0;i<8;i++){const s=this.W.slot[i],c=v3.mix(s.fa,s.fb,.5),d=k==='slot'?+(i!==v):Math.hypot(c[0]-p[0],c[2]-p[2]);if(this.at[i]>=0&&d<bd){bd=d;b=i;}}this.LT.petals(p,[this.tint(b)],7,1.5,.8,{r:.15});this.S.harp(NOTE[this.at[b]]+24,.045,0,this.pan(p),1.6);}
   hand(){const R=this.RG,h=R.P[R.arm.r.h],k=R.P[R.id.middle_01_r]||h,y=R.yaw;return{p:[lerp(h[0],k[0],.95),Math.max(h[1],k[1])+.028,lerp(h[2],k[2],.95)],yaw:y-1.15};}

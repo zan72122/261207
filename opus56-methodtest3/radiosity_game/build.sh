@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 白い中庭と色とりどりの絹：生成 → 光の分解を焼く → 梱包 → dist/index.html（一枚の HTML。外部の読み込み無し）
+# 白い中庭と色とりどりの絹：生成 → 光の分解を焼く → dist/（index.html・game.js・data/*.bin。外部の読み込み無し）
 #   必要なもの：python3（numpy, scipy, Pillow）、node 18 以上、g++ と Embree 4（libembree-dev, libtbb-dev）
 #   Embree が無い時は、焼き上がりの assets/world.bin をそのまま使って梱包だけ行う
 #   姫の骨つきメッシュ assets/princess.bin は生成済みを同梱。作り直すとき： ANNY=<anny の data フォルダー> tools/her.sh
@@ -18,4 +18,4 @@ fi
 if newer assets/vine.bin forge/vine.py; then echo "・象嵌の下絵を描く"; python3 -W ignore forge/vine.py assets/vine.bin; fi
 echo "・意味マップ"; node tools/semantics.mjs
 echo "・まとめる"; mkdir -p dist; node tools/page.mjs dist/index.html
-echo "できあがり：dist/index.html（ファイルをそのまま開いても、http で配っても動く）"
+echo "できあがり：dist/（フォルダーごと http で配る。例： python3 -m http.server -d dist）"

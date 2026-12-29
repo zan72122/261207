@@ -49,6 +49,6 @@ vec3 magic(vec3 p,vec3 n){vec3 c=handL(p,n);for(int i=0;i<6;i++){if(i>=uPn)break
 // 光の象嵌：色石を嵌めた蔓草。b=染みの色×量。根もとから順に育つ
 const G_VINE=`
 vec3 vine(vec3 A,vec2 p,vec2 gx,vec2 gy,vec3 b){float m=max(b.r,max(b.g,b.b));vec3 h=b/m;vec4 v=textureGrad(uVine,p*.4,gx,gy);float k=smoothstep(0.,.20,m*1.32-v.a*1.05-.06);vec3 h2=h*h;float y=dot(h2,vec3(.25,.6,.15));
- float K=.55+.45*smoothstep(.25,.95,m);vec3 pt=mix(h,h2,.52)*(.80+.08*y),lf=mix(mix(h,h2,.5)*.72,lch(.80,.040,160.),.50),go=lch(.74,.080,78.);A*=mix(vec3(1.),h,.12*smoothstep(.1,.8,m));
+ float K=.55+.45*smoothstep(.25,.95,m);vec3 pt=mix(h,h2,.52)*(.80+.08*y),lf=mix(mix(h,h2,.5)*.80,lch(.84,.035,165.),.55),go=lch(.74,.080,78.);A*=mix(vec3(1.),h,.12*smoothstep(.1,.8,m));
  A=mix(A,lf,v.r*k*.78*K);A=mix(A,pt,v.g*k*.92*K);return mix(A,go,v.b*k*.72*K);}
 `;

@@ -5,7 +5,7 @@ const nrmC=c=>{const m=Math.max(...c);return c.map(x=>x/m);};
 Object.assign(Play.prototype,{
   // 床の一点に日を通している開口。染まっていなければ -1
   beamAt(x,z,y=.02){const d=this.W.sunD,tx=(-5-x)/d[0],tz=(-5-z)/d[2],t=Math.min(tx>0?tx:1e9,tz>0?tz:1e9);if(t>1e8)return-1;const h=y+d[1]*t;if(h>6.4||h<.3)return-1;const k=tx<tz?clamp(Math.floor((5-(z+d[2]*t))/2.5),0,3):4+clamp(Math.floor((x+d[0]*t+5)/2.5),0,3),s=this.W.slot[k],u=tx<tz?z+d[2]*t-s.c[2]:x+d[0]*t-s.c[0];return this.at[k]>=0&&Math.abs(u)<.90?k:-1;},
-  tint(k){return nrmC(this.SK.s[this.at[k]].tc);},
+  tint(k){const w=[1,.90,.72];return nrmC(this.SK.s[this.at[k]].tc.map((x,i)=>x*w[i]));},
   // 触れた先が、柱廊の石かどうか
   stoneAt(o,d,near,cand){for(const c of ARC){const a=d[0]*d[0]+d[2]*d[2],t=((c[0]-o[0])*d[0]+(c[1]-o[2])*d[2])/a;if(!(t>.1))continue;const q=v3.mad(o,d,t);if(Math.hypot(q[0]-c[0],q[2]-c[1])<.24+t*.012&&q[1]>.05&&q[1]<3.2)cand('stone',q,t,.1);}
     for(const x of[0,2]){if(!(d[x]>.02))continue;const z=2-x,t=(4.77-o[x])/d[x];if(t<.05)continue;const q=v3.mad(o,d,t),u=((q[z]+5)%2.5+2.5)%2.5-1.25;if(q[1]<.02||q[1]>5.2||Math.abs(q[z])>5)continue;if(q[1]>3.15+Math.sqrt(Math.max(0,.92-u*u))||Math.abs(u)>1.02){cand('stone',q,t,0);continue;}const t2=(7.3-o[x])/d[x],r=v3.mad(o,d,t2);if(r[1]>.02&&r[1]<4.2&&Math.abs(r[z])<7.3)cand('stone',r,t2,0);}},
@@ -55,7 +55,7 @@ Object.assign(Play.prototype,{
     else if(to==='bird'){const b=this.BD.b[v];b.dyT={c:mc,t:0};b.tame=false;L.petals(v3.add(b.p,[0,.15,0]),c,8,.9,.7);if(b.mode==='sit'){b.trail=c;this.lap(b);}}
     else if(to==='slot'){this.SK.puff[v]=1.3;const s=W.slot[v];L.petals(p,c,26,.7,.9,{r:.35,dir:v3.mul(s.n,.9)});this.later(.5,()=>{});if(this.at[v]>=0)S.lit(this.at[v],8,this.pan(p));}
     else if(to==='floor'){spread([p[0],.02,p[2]],1.45,.75);L.petals([p[0],.12,p[2]],c,10,1.1,1.0,{r:.2});}
-    else{spread(p,1.35,.62);L.petals(p,c,16,.5,.7,{r:.25,dir:v3.mul(v3.nrm(v3.sub([this.RG.x,p[1],this.RG.z],p)),.8)});}},
+    else{spread(p,1.45,1.0);L.petals(p,c,16,.5,.7,{r:.25,dir:v3.mul(v3.nrm(v3.sub([this.RG.x,p[1],this.RG.z],p)),.8)});}},
   // 色をもらった鳩が、中庭をひとまわり
   lap(b){const L=[],a0=Math.atan2(b.p[0],b.p[2]);for(let i=1;i<9;i++){const a=a0-i/8*Math.PI*1.9,r=2.9+.3*_s(i*1.7);L.push([-.2+Math.sin(a)*r,2.1+.7*_s(i*.7),-.2+Math.cos(a)*r]);}const id=this.BD.spot(b,s=>Math.abs(Math.hypot(s[0]-b.p[0],s[2]-b.p[2])-2)),e=this.BD.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);this.BD.fly(b,L,8.2,()=>{b.at=id;b.trail=null;});b.at=id;this.look=b.p;this.lookB=b;this.lookT=6;},
   // 手の光を、花びらにして放つ
@@ -65,7 +65,7 @@ Object.assign(Play.prototype,{
   spotOf(k){const s=this.W.slot[k];let b=null,bd=1e9;for(let u=.18;u<.86;u+=.08){const p=v3.mix(s.fa,s.fb,u);if(NAV.d(p[0],p[2])<.12||this.beamAt(p[0],p[2])!==k)continue;const d=Math.hypot(p[0]-this.RG.x,p[2]-this.RG.z);if(d<bd){bd=d;b=p;}}return b&&{p:b,d:bd};},
   autoScoop(){let b=null;for(let k=0;k<8;k++)if(this.at[k]>=0){const s=this.spotOf(k);if(s){const w=s.d+(this.lastK===k?4:0)+Math.random()*1.5;if(!b||w<b.w)b={w,k,p:s.p};}}if(!b)return false;this.lastK=b.k;this.begin({k:'scoop',v:[b.p[0],0,b.p[2]],s:b.k,auto:1});return true;},
   // ---- 毎コマ：手の中の光、染まった物の移り変わり ----
-  magic(dt){const R=this.RG,W=this.W,L=this.LT,G=this.glow;if(G){G.t+=dt;G.g+=(1-G.g)*(1-Math.exp(-dt*3));const p=R.cup||[R.x,1.1,R.z],r=(.058+.008*G.c.length)*(.3+.7*G.g);L.cup={p:[p[0],p[1]+.012,p[2]],r,c:G.c,yaw:R.yaw};const m=[0,1,2].map(i=>G.c.reduce((a,x)=>a+x[i],0)/G.c.length);W.hold=[p[0],p[1]+.05,p[2],r];W.holdC=v3.mul(m,.50*G.g*(1+.06*_s(this.time*2.3)));
+  magic(dt){const R=this.RG,W=this.W,L=this.LT,G=this.glow;if(G){G.t+=dt;G.g+=(1-G.g)*(1-Math.exp(-dt*3));const p=R.cup||[R.x,1.1,R.z],r=(.058+.008*G.c.length)*(.3+.7*G.g);L.cup={p:[p[0],p[1]+.010,p[2]],r:r*1.18,c:G.c,yaw:R.yaw};if((this.wisp=(this.wisp||0)-dt)<0&&G.g>.8){this.wisp=1.5;L.flow([p[0],p[1]+.02,p[2]],[p[0],p[1]+.20,p[2]],G.c,{dur:2.8,R0:.055,R1:.018,h:0,w:.5,tw:.6,n:4,fol:1});}for(const f of L.flows)if(f.fol){f.A=[p[0],p[1]+.02,p[2]];f.B=[p[0],p[1]+.20,p[2]];}const m=[0,1,2].map(i=>G.c.reduce((a,x)=>a+x[i],0)/G.c.length);W.hold=[p[0],p[1]+.05,p[2],r];W.holdC=v3.mul(m,.50*G.g*(1+.06*_s(this.time*2.3)));
         if(R.sp>.3&&(this.drip=(this.drip||0)+dt)>.42){this.drip=0;L.petals([p[0],p[1]-.02,p[2]],G.c,1,.1,.25);}}
       else{L.cup=null;W.holdC=W.holdC.map(x=>x*Math.exp(-dt*4));if(W.holdC[0]<.002)W.holdC=[0,0,0];}
     // バラと果実

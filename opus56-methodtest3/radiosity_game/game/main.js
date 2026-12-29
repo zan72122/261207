@@ -1,10 +1,13 @@
 // 起動と毎コマの進行。重い時は画質を段々に落として、動きを保つ
 'use strict';
 (async()=>{const cv=document.getElementById('c'),ld=document.getElementById('ld'),Q=new URLSearchParams(location.search);if(Q.has('shot'))window.KEEP=1;
-const bytes=async(n,f)=>{const e=document.getElementById('d_'+n);if(e){const s=e.textContent;let b;if(Uint8Array.fromBase64)b=Uint8Array.fromBase64(s);else{const a=atob(s);b=new Uint8Array(a.length);for(let i=0;i<a.length;i++)b[i]=a.charCodeAt(i);}e.remove();return b;}return new Uint8Array(await(await fetch(f)).arrayBuffer());};
+// データは三つを同時に読み始める。届いた分だけ、読み込みの絵が色づく。途切れたら少し待って読み直す
+const got={},bar=()=>{let a=0,b=0;for(const n in SRC){a+=Math.min(got[n]||0,SRC[n][1]);b+=SRC[n][1];}ld.style.setProperty('--p',.62*a/b);};
+const read=async(n,k=0)=>{try{const r=await fetch(SRC[n][0],{credentials:'same-origin'});if(!r.ok)throw new Error(n+' '+r.status);got[n]=0;if(!r.body)return new Uint8Array(await r.arrayBuffer());const R=r.body.getReader(),L=[];let m=0;for(;;){const{done,value}=await R.read();if(done)break;L.push(value);m+=value.length;got[n]=m;bar();}const u=new Uint8Array(m);m=0;for(const x of L){u.set(x,m);m+=x.length;}return u;}catch(e){if(k>3)throw e;await new Promise(f=>setTimeout(f,400<<k));return read(n,k+1);}};
+const F={};for(const n in SRC)F[n]=read(n);const bytes=n=>F[n];
 const inflate=async b=>b[0]===0x78?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()):b;
-const T0=performance.now(),W=window.W=new World(cv);await W.load(await bytes('world','/build/world.bin'),await inflate(await bytes('vine','/assets/vine.bin')),p=>ld.style.setProperty('--p',p*.7));
-const PM=window.PM=new PrincessMesh(W,await inflate(await bytes('princess','/assets/princess.bin'))),RG=window.RG=new Rig(PM);RG.update(1/60);ld.style.setProperty('--p',.85);
+const T0=performance.now(),W=window.W=new World(cv);await W.load(await bytes('world'),await inflate(await bytes('vine')),p=>ld.style.setProperty('--p',.62+p*.22));
+const PM=window.PM=new PrincessMesh(W,await inflate(await bytes('princess'))),RG=window.RG=new Rig(PM);RG.update(1/60);ld.style.setProperty('--p',.92);
 const SK=window.SK=new Silks(W),BD=window.BD=new Birds(W),WA=new Water(W),LT=window.LT=new Lights(W),S=window.S=new Snd(),CM=window.CM=new Cam();W.actors.push(PM,new Mark(W,()=>window.PL),BD,LT,WA,SK);const PL=window.PL=new Play(W,RG,SK,BD,WA,CM,S,LT,PM);
 window.hangAll=l=>{l.forEach(([i,k])=>{SK.hang(i,k);PL.at[k]=i;PL.shine(k,1,1);});PL.hung=PL.at.filter(x=>x>=0).length;for(let q=0;q<150;q++)SK.update(1/60);W.exp=EXP0*(1+.16*PL.hung/8);};
 // 画質の段：[描く画素の上限(百万), MSAA, 映り込みの倍率, 光の筋]
