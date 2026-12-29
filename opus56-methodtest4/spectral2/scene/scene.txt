@@ -115,7 +115,7 @@ mesh tr_cl file=data/tr_cl.msh mat=goldp
 mesh tr_str file=data/tr_str.msh mat=p_white
 material crust type=princ lch=0.3,0.036,85 rough=0.62 f0=0.04
 material crust2 type=princ lch=0.215,0.026,200 rough=0.26 f0=0.055
-material crust3 type=princ lch=0.43,0.045,82 rough=0.6 f0=0.04
+material crust3 type=princ lch=0.38,0.034,90 rough=0.6 f0=0.04
 mesh sh_lo_in file=data/sh_lo_in.msh mat=shell_in
 mesh sh_lo_lip file=data/sh_lo_lip.msh mat=crust2
 mesh sh_lo_out file=data/sh_lo_out.msh mat=crust

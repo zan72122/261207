@@ -138,7 +138,7 @@ def valve(R,H,seed,o=0.,v0=0.,v1=1.,nu=360,nv=110,rag=0.):
 def big_shell(s,I):
     """開いた黒蝶貝: まっすぐな蝶番でつながった2枚の殻。内側は銀白の真珠層、縁は暗い角質、その外に成長の層が重なってはみ出す"""
     from scipy.interpolate import LinearNDInterpolator as LI
-    R=.071;H=.020;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);out=lambda V:.0030-.0014*V**6;b0=valve(R,H,3,out).xf(M=rotm([1,0,0],-5));yb=-b0.P[:,1].min()-.0004;m=s.mat;m('crust',type='princ',lch=(.30,.036,85),rough=.62,f0=.04);m('crust2',type='princ',lch=(.215,.026,200),rough=.26,f0=.055);m('crust3',type='princ',lch=(.43,.045,82),rough=.60,f0=.04)
+    R=.071;H=.020;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);out=lambda V:.0030-.0014*V**6;b0=valve(R,H,3,out).xf(M=rotm([1,0,0],-5));yb=-b0.P[:,1].min()-.0004;m=s.mat;m('crust',type='princ',lch=(.30,.036,85),rough=.62,f0=.04);m('crust2',type='princ',lch=(.215,.026,200),rough=.26,f0=.055);m('crust3',type='princ',lch=(.38,.034,90),rough=.60,f0=.04)
     lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0]);hz=-.10*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-80)).xf(t=[0,.0012,hz-.0006]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0])
     for n,T,sd in (('lo',lo,3),('up',up,8)):
         def put(k,mt,mat,C=False): mt.C=mt.C if C else None;s.mesh(f'sh_{n}_{k}',T(mt),mat)
