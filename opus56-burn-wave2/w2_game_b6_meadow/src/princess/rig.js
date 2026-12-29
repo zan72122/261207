@@ -1,0 +1,67 @@
+// 姫の骨と歩行。足は接地しているあいだ世界に固定し、骨盤・背骨・腕・首がそれに合わせて動く
+import { V, Q, clamp, lerp, sstep, TAU } from '../base/math.js'; import { W } from '../world.js';
+export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const qx = (t) => [Math.sin(t / 2), 0, 0, Math.cos(t / 2)], qy = (t) => [0, Math.sin(t / 2), 0, Math.cos(t / 2)], qz = (t) => [0, 0, Math.sin(t / 2), Math.cos(t / 2)], mul = Q.mul, D = Math.PI / 180;
+export const nlerp = (a, b, t) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1, q = [0, 1, 2, 3].map((i) => a[i] * (1 - t) + b[i] * t * s), l = Math.hypot(...q); return q.map((v) => v / l); };
+// 直交する3軸（列）→ 四元数
+const fromAxes = (x, y, z) => { const t = x[0] + y[1] + z[2]; if (t > 0) { const s = Math.sqrt(t + 1) * 2; return [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; } if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; return [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; } if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; return [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; } const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]; };
+const inv = (q) => [-q[0], -q[1], -q[2], q[3]];
+// 向き d と、だいたいの前 f から姿勢を作る
+const aim = (d, f) => { const y = V.norm(V.mul(d, -1)); let z = V.norm(V.mad(f, y, -V.dot(f, y))); const x = V.cross(y, z); return fromAxes(x, y, z); };
+const BALL = [0, -0.052, 0.105], HEEL = [0, -0.05, -0.045]; // 足首から見た、つま先の付け根とかかと
+export const ARM0 = { p: 0, a: 0, t: 0, e: 0, w: 0, r: 0, x: 0 }; // 肩の前上げ, 横上げ, 内ひねり, 肘の曲げ, 手首, 前腕ひねり（度）
+export class Rig {
+  constructor(m) {
+    this.m = m; this.names = m.bones; this.B = Object.fromEntries(m.bones.map((b, i) => [b, i])); this.par = m.parent; this.rest = m.bones.map((b) => m.rest[b]); this.R = m.bones.map(() => Q.id()); this.T = this.rest.map((r) => r.slice()); this.dq = new Float32Array(22 * 8); this.off = this.rest.map((r, i) => (m.parent[i] < 0 ? r : V.sub(r, this.rest[m.parent[i]])));
+    const B = this.B; this.leg = ['L', 'R'].map((s) => { const h = this.rest[B['hip.' + s]], k = this.rest[B['knee.' + s]], a = this.rest[B['ankle.' + s]]; return { h: B['hip.' + s], k: B['knee.' + s], a: B['ankle.' + s], l1: V.dist(h, k), l2: V.dist(k, a), q1: inv(aim(V.sub(k, h), [0, 0, 1])), q2: inv(aim(V.sub(a, k), [0, 0, 1])) }; });
+    this.p = [0, 0, 0]; this.yaw = 0; this.v = 0; this.om = 0; this.ph = 0; this.time = 0; this.feet = [0, 1].map((i) => ({ s: i ? -1 : 1, on: true, x: 0, z: 0, yaw: 0, t: 0, u: 0, from: [0, 0, 0], fy: 0, a: [0, 0, 0], q: Q.id(), w: 1, pit: 0, dur: 0.34, hit: false })); this.py = 0; this.pvy = 0; this.lat = 0; this.lean = 0; this.moving = false; this.run = 0; this.look = [0, 0]; this.lookT = [0, 0]; this.arm = [{ ...ARM0 }, { ...ARM0 }]; this.armT = [null, null]; this.armK = 9; this.bend = 0; this.bendT = 0; this.spin = 0; this.steps = []; this.carry = true; this.fa = ['L', 'R'].map((n) => V.norm(V.sub(this.rest[this.B['elbow.' + n]], this.rest[this.B['wrist.' + n]]))); this.acc = 0;
+  }
+  place(x, z, yaw) { this.p = [x, W.H(x, z), z]; this.yaw = yaw; this.v = this.om = 0; for (const f of this.feet) { const [fx, fz] = this.home(f); f.x = fx; f.z = fz; f.yaw = yaw; f.on = true; f.u = 0.3; this.setFoot(f, 0, 0); } this.py = this.p[1] + 0.85; this.pvy = 0; }
+  home(f, x = this.p[0], z = this.p[2], yaw = this.yaw, wd = 0.092) { const c = Math.cos(yaw), s = Math.sin(yaw), lx = f.s * wd, lz = 0.02 + f.s * 0.028; return [x + c * lx + s * lz, z - s * lx + c * lz]; }
+  // 地面に置いた足：かかと・つま先を軸にした傾きから足首の位置を出す
+  setFoot(f, pit) { const n = W.N(f.x, f.z), y = W.H(f.x, f.z), fw = [Math.sin(f.yaw), 0, Math.cos(f.yaw)], z = V.norm(V.mad(fw, n, -V.dot(fw, n))), base = fromAxes(V.cross(n, z), n, z), q = pit ? mul(base, qx(pit)) : base, piv = pit > 0 ? BALL : HEEL, flat = [f.x + n[0] * 0.052, y + n[1] * 0.052, f.z + n[2] * 0.052], w = V.add(flat, Q.rot(base, piv)); f.a = pit ? V.sub(w, Q.rot(q, piv)) : flat; f.q = q; f.pit = pit; }
+  // want：{yaw, v}。yaw が null なら向きはそのまま
+  move(dt, want) {
+    this.time += dt; const e = want.yaw == null ? 0 : wrap(want.yaw - this.yaw), slow = 1 - sstep(0.5, 1.7, Math.abs(e)) * 0.86, mx = lerp(4.6, 3.4, this.run); let w = clamp(e * 6.5, -mx, mx); if (this.spin) { w = this.spin; } this.om += clamp(w - this.om, -34 * dt, 34 * dt); this.yaw = wrap(this.yaw + this.om * dt); const tv = want.v * slow, a = clamp(tv - this.v, -6.5 * dt, 3.6 * dt); this.v = Math.max(0, this.v + a); this.acc += (a / Math.max(dt, 1e-4) - this.acc) * (1 - Math.exp(-dt * 6)); this.run = sstep(1.7, 2.9, this.v);
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)]; this.p[0] += f[0] * this.v * dt; this.p[2] += f[1] * this.v * dt; this.p[1] = W.H(this.p[0], this.p[2]);
+    const go = this.v > 0.16 || want.v > 0.05; const cad = 0.74 + 0.30 * this.v, duty = lerp(0.64, 0.50, sstep(0.8, 3, this.v)), L = this.v / cad; this.duty = duty; this.cad = cad; const [A, B] = this.feet;
+    if (go && !this.moving) { const sw = !A.on ? 0 : !B.on ? 1 : this.back(A) < this.back(B) ? 0 : 1, F = this.feet[sw]; const p = F.on ? duty : duty + F.t * (1 - duty); this.ph = (p + sw * 0.5) % 1; this.feet[1 - sw].on = true; this.moving = true; } else if (!go && this.moving) { this.moving = false; for (const F of this.feet) if (!F.on) F.dur = 0.30; }
+    this.steps.length = 0;
+    if (this.moving) { this.ph = (this.ph + cad * dt) % 1;
+      for (let i = 0; i < 2; i++) { const F = this.feet[i], p = (this.ph + i * 0.5) % 1; if (p < duty) { if (!F.on) { F.on = true; this.steps.push(F); } F.u = p / duty; const strike = -14 * D * (1 - this.run * 0.6) * sstep(0.5, 1.4, this.v) * (1 - sstep(0, 0.16, F.u)), off = 38 * D * sstep(0.3, 1.5, this.v) * sstep(0.56, 1, F.u) ** 1.3; this.setFoot(F, strike + off); } else { if (F.on) this.lift(F); F.t = (p - duty) / (1 - duty); const Tr = ((1 - F.t) * (1 - duty)) / cad, y1 = this.yaw + this.om * Tr * 0.6, g = [Math.sin(y1), Math.cos(y1)], ahead = this.v * Tr + duty * L * 0.47, wd = lerp(0.075, 0.05, this.run); F.tx = this.p[0] + g[0] * ahead + g[1] * F.s * wd; F.tz = this.p[2] + g[1] * ahead - g[0] * F.s * wd; F.tyaw = y1 + F.s * 0.05; this.swing(F, 0.055 + 0.075 * this.run + 0.02 * this.v, -14 * D * (1 - this.run * 0.6) * sstep(0.5, 1.4, this.v)); } }
+    } else { const wait = !A.on || !B.on; for (const F of this.feet) if (!F.on) { F.t += dt / F.dur; const h = this.home(F, this.p[0], this.p[2], this.yaw + this.om * 0.12); F.tx = h[0]; F.tz = h[1]; F.tyaw = this.yaw + this.om * 0.12 + F.s * 0.10; if (F.t >= 1) { F.on = true; F.x = F.tx; F.z = F.tz; F.yaw = F.tyaw; F.u = 0.4; this.setFoot(F, 0); this.steps.push(F); } else this.swing(F, 0.05, 0); } else this.setFoot(F, F.pit * Math.exp(-dt * 10) < 0.01 ? 0 : F.pit * Math.exp(-dt * 10));
+      if (!wait) { let b = null, m = 0; for (const F of this.feet) { const h = this.home(F), k = Math.hypot(F.x - h[0], F.z - h[1]) / 0.075 + Math.abs(wrap(F.yaw - this.yaw)) / 0.42; if (k > 1 && k > m) { m = k; b = F; } } if (b) { this.lift(b); b.t = 0; b.dur = Math.abs(this.om) > 1.5 ? 0.19 : 0.33; b.tx = b.x; b.tz = b.z; b.tyaw = b.yaw; } } }
+    this.body(dt);
+  }
+  back(F) { return (F.x - this.p[0]) * Math.sin(this.yaw) + (F.z - this.p[2]) * Math.cos(this.yaw); }
+  lift(F) { F.on = false; F.from = F.a.slice(); F.q0 = F.q; F.pit0 = F.pit; F.t = 0; F.yaw0 = F.yaw; }
+  swing(F, h, land) { const t = F.t, s = t * t * (3 - 2 * t) * 0.65 + t * 0.35; const o = { x: F.x, z: F.z, yaw: F.yaw }; F.x = F.tx; F.z = F.tz; F.yaw = F.tyaw; this.setFoot(F, land); const a1 = F.a, q1 = F.q; F.x = F.tx; F.z = F.tz; F.a = V.lerp(F.from, a1, s); F.a[1] += h * Math.sin(Math.PI * Math.min(1, t * 1.06)) ** 1.2; F.a[1] = Math.max(F.a[1], W.H(F.a[0], F.a[2]) + 0.055 + 0.03 * Math.sin(Math.PI * t)); F.q = nlerp(F.q0, q1, sstep(0.05, 0.95, t)); if (t < 1) { F.pit = lerp(F.pit0, land, t); } void o; }
+  // 骨盤から上
+  body(dt) {
+    const k = (r) => 1 - Math.exp(-dt * r), yaw = this.yaw, c = Math.cos(yaw), s = Math.sin(yaw), run = this.run, mv = sstep(0.1, 1.2, this.v), ph = this.ph * TAU, B = this.B, R = this.R, T = this.T, t = this.time;
+    const idle = 1 - mv, wS = (F) => (F.on ? 1 : 0.0), wl = wS(this.feet[0]), wr = wS(this.feet[1]); const lt = (wl - wr) * lerp(0.016, 0.022, mv) + idle * 0.014 * Math.sin(t * 0.72); this.lat += (lt - this.lat) * k(8);
+    const slope = W.Hn(this.p[0], this.p[2]), gs = slope[1] * s + slope[2] * c; this.lean += ((0.035 * mv + 0.10 * run + clamp(this.acc * 0.028, -0.10, 0.12) + clamp(gs, -0.5, 0.5) * 0.20) - this.lean) * k(5); this.bend += (this.bendT - this.bend) * k(4.5);
+    const px = this.p[0] + c * this.lat + s * (0.02 * run - this.bend * 0.10), pz = this.p[2] - s * this.lat + c * (0.02 * run - this.bend * 0.10); let gy = 0; for (const F of this.feet) gy += (W.H(F.x, F.z)) * 0.25; gy += this.p[1] * 0.5;
+    const bob = mv * lerp(-0.011 * Math.cos(2 * ph - 0.5), 0.026 * Math.cos(2 * ph + 0.7), run); let y = gy + 0.852 - 0.018 * mv - 0.022 * run + bob - this.bend * 0.10 + idle * 0.0025 * Math.sin(t * 1.5);
+    const roll = (wr - wl) * 0.030 * mv + this.lat * idle * 1.6, twist = mv * lerp(0.09, 0.13, run) * Math.sin(ph + 1.35); this._roll = (this._roll || 0) + (roll - (this._roll || 0)) * k(9);
+    R[B.pelvis] = mul(qy(yaw + twist), mul(qx(this.lean * 0.45 + this.bend * 0.5), qz(this._roll))); // 足が届く高さまで腰を落とす
+    for (let it = 0; it < 2; it++) for (let i = 0; i < 2; i++) { const F = this.feet[i], G = this.leg[i], h = V.add([px, y, pz], Q.rot(R[B.pelvis], this.off[G.h])), dx = F.a[0] - h[0], dz = F.a[2] - h[2], mxr = (G.l1 + G.l2) * 0.992, q = Math.sqrt(Math.max(0.05, mxr * mxr - dx * dx - dz * dz)); const over = h[1] - F.a[1] - q; if (over > 0) y -= over * (F.on ? 1 : 0.6); }
+    const vy = (y - this.py) / Math.max(dt, 1e-3); this.pvy = vy; this.py += (y - this.py) * k(y < this.py ? 34 : 16); if (Math.abs(this.py - y) > 0.3) this.py = y; T[B.pelvis] = [px, this.py, pz];
+    // 背骨：腰のひねりを胸で打ち消し、足の振りと逆に肩が回る
+    const up = this.lean * 0.55 + this.bend * 0.75 + 0.010 * Math.sin(t * 1.45), ct = -twist * 1.75, rr = -this._roll * 1.3; this.fk(B.spine1, mul(qy(ct * 0.3), mul(qx(up * 0.35), qz(rr * 0.4)))); this.fk(B.chest, mul(qy(ct * 0.4), mul(qx(up * 0.35), qz(rr * 0.4)))); this.fk(B.upperchest, mul(qy(ct * 0.3), qx(up * 0.3 - 0.02)));
+    // 首と頭：体が揺れても視線は落ち着く
+    this.look[0] += (clamp(this.lookT[0], -1.1, 1.1) - this.look[0]) * k(4.5); this.look[1] += (clamp(this.lookT[1], -0.55, 0.5) - this.look[1]) * k(4.5); const hd = mul(qy(yaw + this.look[0] * 0.85), mul(qx(-this.look[1] * 0.8 + this.lean * 0.25 + this.bend * 0.25), qz(-this._roll * 0.5 + this.look[0] * -0.08 + idle * 0.03 * Math.sin(t * 0.55)))); const uc = R[B.upperchest]; this.fkw(B.neck, nlerp(uc, hd, 0.45)); this.fkw(B.head, hd);
+    // 腕
+    const sw = Math.sin(ph + 0.35) * mv; for (let i = 0; i < 2; i++) { const g = i ? -1 : 1, n = i ? '.R' : '.L', A = this.arm[i], base = { p: 2 + 4 * mv + g * -1 * sw * lerp(17, 30, run), a: 3 + 3 * run + 1.2 * Math.sin(t * 0.9 + i), t: 4 + 10 * run, e: 9 + 9 * mv + 44 * run + g * -1 * sw * lerp(7, 12, run), w: 4, r: 0, x: 0 }, tg = this.armT[i] ? { ...base, ...this.armT[i] } : i || !this.carry ? base : { p: 16 + 3 * run - sw * 5, a: 8, t: 22, e: 56 + 4 * sw, w: -12, r: 55, x: 0.4 }; const kk = this.armT[i] ? k(this.armK) : k(mv > 0.5 ? 14 : 7); for (const q in A) A[q] += (tg[q] - A[q]) * kk;
+      const lift = clamp((A.a - 50) / 100, 0, 1) + clamp((A.p - 60) / 120, 0, 1); this.fk(B['clavicle' + n], qz(g * lift * 0.30)); this.fk(B['shoulder' + n], mul(qz(g * A.a * D * 0.9), mul(qx(-A.p * D), mul(qz(g * A.a * D * 0.1), qy(-g * A.t * D))))); this.fk(B['elbow' + n], mul(qx(-A.e * D), mul(qz(-g * 0.24 * (1 - A.x)), Q.axis(this.fa[i], -g * A.r * D)))); this.fk(B['wrist' + n], qx(-A.w * D)); }
+    // 脚：膝を前へ折る2骨の計算
+    for (let i = 0; i < 2; i++) { const F = this.feet[i], G = this.leg[i], h = V.add(T[B.pelvis], Q.rot(R[B.pelvis], this.off[G.h])); let d = V.sub(F.a, h), l = V.len(d); const lm = clamp(l, 0.28, (G.l1 + G.l2) * 0.9985), u = V.mul(d, 1 / l); const fy = yaw + wrap(F.yaw - yaw) * 0.5 + F.s * 0.10, fw = [Math.sin(fy), 0.25, Math.cos(fy)], pl = V.norm(V.mad(fw, u, -V.dot(fw, u))), a = (G.l1 * G.l1 + lm * lm - G.l2 * G.l2) / (2 * lm), b = Math.sqrt(Math.max(0, G.l1 * G.l1 - a * a)), kn = V.add(h, V.add(V.mul(u, a), V.mul(pl, b))), an = V.mad(h, u, lm); T[G.h] = h; R[G.h] = mul(aim(V.sub(kn, h), pl), G.q1); T[G.k] = kn; R[G.k] = mul(aim(V.sub(an, kn), pl), G.q2); T[G.a] = an; R[G.a] = F.q; }
+    this.pack();
+  }
+  fk(b, q) { const p = this.par[b]; this.R[b] = mul(this.R[p], q); this.T[b] = V.add(this.T[p], Q.rot(this.R[p], this.off[b])); }
+  fkw(b, q) { const p = this.par[b]; this.R[b] = q; this.T[b] = V.add(this.T[p], Q.rot(this.R[p], this.off[b])); }
+  put(i, q, t) { const o = i * 8, D_ = this.dq; D_[o] = q[0]; D_[o + 1] = q[1]; D_[o + 2] = q[2]; D_[o + 3] = q[3]; const e = mul([t[0], t[1], t[2], 0], q); D_[o + 4] = e[0] / 2; D_[o + 5] = e[1] / 2; D_[o + 6] = e[2] / 2; D_[o + 7] = e[3] / 2; }
+  pack() { for (let i = 0; i < this.R.length; i++) this.put(i, this.R[i], V.sub(this.T[i], Q.rot(this.R[i], this.rest[i]))); }
+  // 基本姿勢の点を、骨 b について動かした世界の位置
+  pt(b, p) { return V.add(this.T[b], Q.rot(this.R[b], V.sub(p, this.rest[b]))); }
+}

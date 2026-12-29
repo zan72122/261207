@@ -23,9 +23,9 @@ function put(name, P, N, I, A, na, BI, BW, pick) {
   const [ri] = S.simplifyWithAttributes(I, P, 3, attr, 7, [0.5, 0.5, 0.5, 1.2, 1.0, 0.5, 0.2], lock, 46000 * 3, 0.02, []); put('skin', P, N, ri, A, 10, get('skin_bi'), get('skin_bw'), [0, 1, 2, 3, 4, 6, 7, 9]); // 唇 頬 瞼 まつ毛際 目の下 頭皮 遮蔽 まばたき
 }
 for (const k of ['bodice', 'piping', 'sleeve']) put(k, get(k + '_p'), get(k + '_n'), get(k + '_i'), get(k + '_a'), 9, get(k + '_bi'), get(k + '_bw'), [0, 1, 2, 3, 7]);
-// 線：髪は2つの形、ほかは1つ
+// 線：髪は背へ下りる形だけを持ち、風になびく形は実行時に鎖の計算で作る
 const strands = (name, keys, ak) => { const s = M[keys[0]].s, all = keys.map(get); let lo = 1e9, hi = -1e9; for (const q of all) for (const v of q) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const c = (lo + hi) / 2, h = ((hi - lo) / 2) * 1.0001, e = { n: s[0], m: s[1], c, h, p: all.map((q) => add(Int16Array.from(q, (v) => Math.round(((v - c) / h) * 32767)))) }; const a = get(ak), u = Uint8Array.from(a, (v) => Math.round(Math.min(1, Math.max(0, v)) * 255)); e.a = add(u); meta.strands[name] = e; console.log(name, s.join('x')); };
-strands('hair', ['hairA', 'hairB'], 'hair_a'); strands('brow', ['brow_s'], 'brow_sa'); strands('lash', ['lash_s'], 'lash_sa'); strands('braid', ['braid_s'], 'braid_sa');
+strands('hair', ['hairB'], 'hair_a'); strands('brow', ['brow_s'], 'brow_sa'); strands('lash', ['lash_s'], 'lash_sa'); strands('braid', ['braid_s'], 'braid_sa');
 { // 花冠・耳飾り・胸元の真珠（頭と胸に固定）
   const { Mesh, MAT } = await import(pathToFileURL(path.join(SRC, 'src/world/mesh.js'))), { V, Q, RNG, TAU } = await import(pathToFileURL(path.join(SRC, 'src/core/math.js')));
   const build = (fn) => { const m = new Mesh(); fn(m); return m; }, putD = (name, m, bone) => { const n = m.P.length / 3, vb = new ArrayBuffer(n * 20), f = new Float32Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb); for (let i = 0; i < n; i++) { f.set([m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]], i * 5); const o = oct(m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2]); i8[i * 20 + 12] = o[0]; i8[i * 20 + 13] = o[1]; u8[i * 20 + 14] = m.X[i] & 255; const c = m.C[i]; u8[i * 20 + 16] = c & 255; u8[i * 20 + 17] = (c >> 8) & 255; u8[i * 20 + 18] = (c >> 16) & 255; u8[i * 20 + 19] = c >>> 24; } meta.meshes[name] = { v: add(new Uint8Array(vb)), n, i: add(new Uint16Array(m.I)), ni: m.I.length, bone, deco: 1 }; console.log(name, n, m.I.length / 3); };

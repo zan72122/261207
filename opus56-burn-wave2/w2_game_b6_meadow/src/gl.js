@@ -12,7 +12,7 @@ export class Program {
   finish() {
     if (this.u) return this; const p = this.p; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const l = [this.vs, this.fs].map((s) => gl.getShaderInfoLog(s) || '').join('\n') + (gl.getProgramInfoLog(p) || ''); throw new Error(`シェーダ ${this.name}: ${l}`); }
     this.u = {}; this.tex = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); gl.useProgram(p); let t = 0;
-    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace(/\[0\]$/, ''), l = gl.getUniformLocation(p, a.name); if (!l) continue; this.u[nm] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D].includes(a.type)) { gl.uniform1i(l, t); this.tex[nm] = t++; } }
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace(/\[0\]$/, ''), l = gl.getUniformLocation(p, a.name); if (!l) continue; this.u[nm] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D, gl.INT_SAMPLER_2D].includes(a.type)) { gl.uniform1i(l, t); this.tex[nm] = t++; } }
     const b = gl.getUniformBlockIndex(p, this.block); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0); return this;
   }
   use(tex) { this.finish(); gl.useProgram(this.p); if (tex) for (const k in this.tex) { const x = tex[k]; if (x) { gl.activeTexture(gl.TEXTURE0 + this.tex[k]); gl.bindTexture(x.target || gl.TEXTURE_2D, x.t || x); } } return this.u; }

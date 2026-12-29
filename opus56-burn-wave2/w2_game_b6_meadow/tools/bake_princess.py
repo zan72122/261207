@@ -76,23 +76,31 @@ for k in ("brow", "lash", "braid"): p, a = strand(k); npz[k + "_s"], npz[k + "_s
 p, a = strand("hair"); H = unhead(p); print("hair", H.shape)
 sk = toS(X * 0 + X) if False else npz["skin_p"]; body_p = np.concatenate([npz["skin_p"], npz["bodice_p"], npz["sleeve_p"]]); body_n = np.concatenate([npz["skin_n"], npz["bodice_n"], npz["sleeve_n"]])
 hand = (np.abs(body_p[:, 0]) > .19) & (body_p[:, 1] < 1.25); tree = cKDTree(body_p[~hand]); bn = body_n[~hand]; bp = body_p[~hand]
-def rel(S0, it=420, seedw=.5):
-    m = S0.shape[1]; L = np.linalg.norm(np.diff(S0, axis=1), axis=2); s = np.linspace(0, 1, m); X = S0.copy(); V = np.zeros_like(X)
-    # 頭の外側へ向かう先行形：根もとの向きを保ちつつ、下と後ろへ落とす
-    root = S0[:, :1]; hc = np.array([0, 1.53, .02]); out_ = unit((root[:, 0] - hc) * [1, .2, 1]); keep = ss(.10, .30, s)[None, :, None]
-    drift = np.stack([out_[:, 0] * .10, -np.ones(len(S0)), np.minimum(out_[:, 2], 0) * .10 - .10], 1)
-    for k in range(m - 1): d = unit(S0[:, k + 1] - S0[:, k]); w = keep[0, k + 1, 0]; d = unit(d * (1 - w) + unit(drift) * w); X[:, k + 1] = X[:, k] + d * L[:, k:k + 1]
-    Y = X.copy(); th = .010 + .030 * a[:, 2:3] * np.linspace(.4, 1, m)[None]        # 束ごとに層の高さを変えて厚みを出す
-    for i in range(it):
-        v = (X - Y) * .90; Y = X.copy(); X = X + v + np.array([0, -.00045, 0]) * keep
-        # 前へ垂れないよう、顔の横の束は肩の後ろへゆるく引く
-        f = ss(-.02, .06, X[..., 2]) * keep[..., 0]; X[..., 2] -= f * .0022
-        for _ in range(3):
-            d = X[:, 1:] - X[:, :-1]; l = np.linalg.norm(d, axis=2, keepdims=True) + 1e-9; c = d * (1 - L[..., None] / l); X[:, 1:-1] -= c[:, 1:] * -.5; X[:, 1:] -= c * .5; X[:, 0] = S0[:, 0]; X[:, 1] = S0[:, 1]
-            b = .5 * (X[:, 2:] + X[:, :-2]) - X[:, 1:-1]; X[:, 1:-1] += b * .06
-        q = X.reshape(-1, 3); dd, ii = tree.query(q, workers=-1); sd = ((q - bp[ii]) * bn[ii]).sum(1); mg = th.reshape(-1); push = np.where((dd < .12), np.clip(mg - sd, 0, .03), 0) * np.tile(ss(.04, .16, s), len(X)); X = (q + bn[ii] * push[:, None]).reshape(X.shape)
-    for k in range(m - 1): d = unit(X[:, k + 1] - X[:, k]); X[:, k + 1] = X[:, k] + d * L[:, k:k + 1]
-    return X
+# 頭の丸みに沿って後ろへ流れ、耳の後ろを回り、背中へゆるく波打って下りる
+HC, HR = np.array([0, 1.535, .008]), np.array([.083, .098, .108])
+tk = (~hand) & (np.abs(body_p[:, 0]) < .19) & (body_p[:, 1] < 1.45) & (body_p[:, 1] > .98); bk_ = body_p[tk]
+gy, gx = np.linspace(.98, 1.44, 24), np.linspace(-.18, .18, 19); ZB = np.zeros((24, 19))
+for i_, y_ in enumerate(gy):
+    for j_, x_ in enumerate(gx): k_ = np.hypot(bk_[:, 1] - y_, bk_[:, 0] - x_) < .028; ZB[i_, j_] = bk_[k_, 2].min() if k_.any() else np.nan
+for j_ in range(19): v_ = ZB[:, j_]; ok = ~np.isnan(v_); ZB[:, j_] = np.interp(np.arange(24), np.where(ok)[0], v_[ok]) if ok.any() else -.06
+from scipy.ndimage import gaussian_filter, map_coordinates
+ZB = np.minimum(ZB, gaussian_filter(ZB, 1.2)); ZB = np.minimum(ZB, -.062); ZB = np.minimum.accumulate(ZB[::-1], 0)[::-1]; ZB = gaussian_filter(ZB, 1.4)   # 一番張り出した所からは、まっすぐ下りる
+def zback(x, y): return map_coordinates(ZB, [np.clip((y - .98) / (1.44 - .98) * 23, 0, 23), np.clip((x + .18) / .36 * 18, 0, 18)], order=1)
+def rel(S0, a_):
+    n_, m = S0.shape[:2]; L = np.linalg.norm(np.diff(S0, axis=1), axis=2).sum(1); r = S0[:, 0]; q = (r - HC) / HR; lay = np.clip(.5 + .5 * q[:, 1] + .35 * q[:, 2], 0, 1) * .8 + .2 * rng.random(n_)   # 前と上の毛ほど外側の層
+    cl = cKDTree(r).query(r[rng.permutation(n_)[:90]])[1]; own = cKDTree(r[cl]).query(r)[1]; ph = rng.random(90)[own] * 6.28 + rng.normal(0, .35, n_); am = (.009 + .013 * rng.random(90))[own]
+    Lb = np.clip(L * .80, .10, .60 + .12 * rng.random(90)[own]) * rng.uniform(.95, 1.03, n_); ns = 160; h = Lb / ns; P = r.copy(); out = [P.copy()]; d = unit(S0[:, 1] - S0[:, 0]); x0 = None
+    e0 = np.linalg.norm(q, axis=1); lift = np.maximum(e0, 1.0)
+    for k in range(ns):
+        s = (k + 1) / ns; z, y, x = P[:, 2], P[:, 1], P[:, 0]; dn = ss(.050, -.075, z) * ss(1.66, 1.60, y); dn = np.maximum(dn, ss(1.47, 1.43, y)); dn = np.maximum(dn, .16 + .10 * ss(.05, .08, np.abs(x)))
+        w = np.stack([-x * .4 * (1 - dn) + np.clip(x / .07, -1, 1) * .16 * ss(1.46, 1.36, y) * ss(1.1, 1.2, y), -dn, -(1 - dn) - .10 * dn], 1); d = unit(d * (.72 + .14 * ss(0, .2, s)) + unit(w) * (.28 - .14 * ss(0, .2, s))); P = P + d * h[:, None]
+        t = ss(0, .30, s); u = (P - HC) / HR; el = np.linalg.norm(u, axis=1); tgt = np.minimum(e0 + .004 + 1.2 * s, 1.03 + (.05 + .16 * lay) * t); low = ss(1.50, 1.455, P[:, 1]); k_ = (el < tgt) & (low < 1); P = np.where(k_[:, None], HC + u / el[:, None] * HR * (el + (tgt - el) * np.clip(1 - low, 0, 1) * .8)[:, None], P)
+        u = (P - HC) / HR; el = np.linalg.norm(u, axis=1); k_ = (el > tgt + .03) & (low < 1); P = np.where(k_[:, None], HC + u / el[:, None] * HR * (el + (tgt + .03 - el) * np.clip(1 - low, 0, 1) * .35)[:, None], P)
+        neck = ss(1.50, 1.42, P[:, 1]); zb = np.where(P[:, 1] < 1.44, zback(P[:, 0], P[:, 1]), -.066) - .012 - .034 * lay; f = neck * .22; P[:, 2] = np.where(P[:, 2] > zb, P[:, 2] + (zb - P[:, 2]) * f, P[:, 2] + (zb - P[:, 2]) * f * .30)
+        lim = .150 * (1 - .22 * ss(.55, 1, s)); ex = np.abs(P[:, 0]) - lim; P[:, 0] -= np.sign(P[:, 0]) * np.maximum(ex, 0) * .12 * neck; out.append(P.copy())
+    O = np.stack(out, 1); s = np.linspace(0, 1, ns + 1)[None]; g = ss(.28, .75, s); O[..., 0] += am[:, None] * g * np.sin(s * 15.5 + ph[:, None]); O[..., 2] += am[:, None] * .8 * g * np.sin(s * 15.5 + ph[:, None] + 1.4)
+    for _ in range(10): O[:, 2:-1] = .5 * O[:, 2:-1] + .25 * (O[:, 1:-2] + O[:, 3:])
+    return O
 # 束：根もとが近い線をまとめ、代表の線を選ぶ（根もとの分布を保つ）
 NC = 1500; r0 = H[:, 0]; pick = [int(rng.integers(len(H)))]; dmin = np.linalg.norm(r0 - r0[pick[0]], axis=1)
 nrand = 700; perm = rng.permutation(len(H))[:nrand].tolist(); pick = perm; dmin = cKDTree(r0[pick]).query(r0)[0]
@@ -102,8 +110,7 @@ def resamp(S, m):
     o = np.zeros((len(S), m, 3)); 
     for i, q in enumerate(S): d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; u = np.linspace(0, 1, m) ** 1.15 * d[-1]; o[i] = np.stack([np.interp(u, d, q[:, k]) for k in range(3)], 1)
     return o
-A_ = resamp(H, m2); B_ = rel(A_); sm = B_.copy()
-for _ in range(3): sm[:, 2:-1] = .5 * sm[:, 2:-1] + .25 * (sm[:, 1:-2] + sm[:, 3:])
+A_ = resamp(H, m2); sm = resamp(rel(A_, a), m2)
 npz["hairA"], npz["hairB"], npz["hair_a"] = A_.astype(np.float32), sm.astype(np.float32), a.astype(np.float32); print("髪B 範囲", sm.min((0, 1)), sm.max((0, 1)))
 # ---------------- 腰の輪（スカートの付け根。基本姿勢）
 Q = npz["bodice_p"]; k = np.abs(Q[:, 1] - 1.075) < .014; q = Q[k]; c = q.mean(0); an = np.arctan2(q[:, 0] - c[0], q[:, 2] - c[2]); r = np.hypot(q[:, 0] - c[0], q[:, 2] - c[2]); t = np.arange(64) / 64 * 2 * np.pi; R = np.array([np.max(r[np.abs(np.angle(np.exp(1j * (an - x)))) < .14]) for x in t])
