@@ -138,7 +138,7 @@ def plant_world(P,W,ex_meshes,ck,wd):
         return I[~rm]
     clear=lambda I:I[(np.abs(V[I][:,0]-1.6)>.0)&~((V[I][:,0]>.55)&(V[I][:,2]>1.2)&(V[I][:,1]<2.75))]
     J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,6,.24),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
-    e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.52]; I=clear(I)
+    e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.44]; I=clear(I)
     if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az)
     # gravel: small rounded stones on the bed and the banks (too small to matter for the flow)
     gk=lambda x,y,z:(dW(x,y)<.45)&(hm.at(x,y)<z+.02); p,n=scatter(r,16000,lambda x,y:np.clip(.25+ss(.35,.65,nz(x,y,2.1,51)),0,1)*ss(.45,.0,D(x,y))*ss(-6.2,-5.4,y),bed,hm,gk,(-3.6,3.6),(-6,2.3),.028); w=r.integers(0,3,len(p)); cg=['pebbleA','pebbleB','pebbleC']
@@ -165,8 +165,12 @@ def tree(r,base,H,R,lean=(0,0),nspray=330):
         ends+=[(b[3],b[6])]*2
     I=r.integers(len(ends),size=nspray); q=r.uniform(.15,1.,nspray)[:,None]; A=np.array([ends[i][0] for i in I]);B=np.array([ends[i][1] for i in I]); p=A+(B-A)*q; d=(B-A)/np.linalg.norm(B-A,axis=1,keepdims=True)+r.normal(0,.55,(nspray,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); cc=P0+(top-P0)*.62; e=np.linalg.norm((p-cc)/np.array([R*1.1,R*1.1,H*.42]),axis=1)
     return merge(ms),p,d,e
-def trees(P,W,r,defs):
+def trees(P,W,r,defs,hm=None):
     tr=[];pos=[];q=[];tn=[]
+    # shrubs along the top of the cliff and behind the mill: sprays growing out of the ground
+    sh=[(x+r.normal(0,.12),y+r.normal(0,.12),s) for x,y,s in [(-4.6,3.7,1.1),(-3.9,3.9,.9),(-3.1,4.2,1.0),(-2.5,4.6,.9),(-1.9,5.6,1.0),(-.9,5.9,1.0),(.0,5.4,.95),(.55,4.6,.9),(1.1,4.2,1.0),(1.7,4.4,1.0),(2.3,4.9,1.1),(-5.4,2.9,1.2),(-5.2,1.9,1.),(-3.6,5.2,1.2),(3.2,5.2,1.2),(5.2,2.6,1.1),(5.0,1.2,.9),(-1.4,7.0,1.3),(1.6,6.3,1.3),(-4.9,.2,.9)]]
+    for x,y,s in sh:
+        n=26; z=max(float(W.bed(np.array([x]),np.array([y]))[0]),float(hm.at(np.array([x]),np.array([y]))[0]) if hm is not None else -9); a=r.uniform(0,6.283,n); e=np.arccos(r.uniform(.12,1.,n)); d=np.stack([np.sin(e)*np.cos(a),np.sin(e)*np.sin(a),np.cos(e)],1); p=np.array([x,y,z-.03])+d*r.uniform(.0,.30,n)[:,None]*s; z_=np.tile([0,0,1.],(n,1)); y_=np.cross(z_,d); y_/=np.linalg.norm(y_,axis=1,keepdims=True)+1e-9; pos.append(np.concatenate([p,(r.uniform(.6,1.0,n)*s)[:,None]],1)); q.append(quat(np.stack([d,y_,np.cross(d,y_)],2))); k=.80*(1+r.normal(0,.09,n)); tn.append(np.stack([k*.95,k,k*.9],1))
     for (x,y,H,R,lx,ly,ns) in defs:
         z=float(W.bed(np.array([x]),np.array([y]))[0])-.1; m,p,d,e=tree(r,(x,y,z),H,R,(lx,ly),ns); tr.append(m); z_=np.tile([0,0,1.],(len(d),1)); y_=np.cross(z_,d); y_/=np.linalg.norm(y_,axis=1,keepdims=True)+1e-9; F=np.stack([d,y_,np.cross(d,y_)],2); pos.append(np.concatenate([p,(r.uniform(.8,1.25,len(p))*H/3.4)[:,None]],1)); q.append(quat(F)); k=np.clip(.40+.62*e,.4,1.05)*(1+r.normal(0,.07,len(p))); tn.append(np.stack([k,k,k],1)*(1+r.normal(0,.04,(len(p),3))))
     pos,q,tn=map(np.concatenate,(pos,q,tn)); w=r.integers(0,2,len(pos))
