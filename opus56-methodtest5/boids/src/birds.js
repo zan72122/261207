@@ -37,7 +37,7 @@ void plume(vec4 U,vec3 lp,vec3 n,vec3 v,float px,float sd,out vec3 al,out vec3 f
   else if(mt<5.5){al=${V(.48,.085,38)};}
   else if(mt>7.5){ // たたんだ翼：腹側の縁に細い淡色、上の羽に隠れるきわは暗い
     float e=1.+U.y,cv=step(8.5,mt);float ln=smoothstep(mix(.17,.13,cv),.05,e)*smoothstep(.10,.4,U.x);float tip=smoothstep(.945,.985,U.x+.03*U.y*U.y);float shd=smoothstep(mix(.62,.72,cv),.18,e);al=mix(${V(.175,.016,40)},${V(.235,.024,55)},shd)*(.90+.10*sin(U.x*60.+e*30.)*det);al=mix(al,${V(.60,.062,70)},max(ln*mix(.62,.72,cv),tip*.75)*det);al*=mix(.62,1.,smoothstep(.0,.35,U.x));f0=vec3(.032)+iri*mix(.02,.06,cv);ro=.40;}
-  else if(mt>6.5){float e=abs(U.y);float br=smoothstep(.012,-.012,lp.y-.002);float hd=smoothstep(.052,.070,lp.z),q=(U.x-.86-.02*U.z)/mix(.13,.10,hd);float tw=mix(.62,.40,hd)*smoothstep(-1.5,.7,q)+.02;float tp=smoothstep(1.15,.70,q*q+e*e/(tw*tw)*.55)*step(U.z*.93,mix(.62,.86,br)*mix(1.,.75,hd))*det;float vane=.80+.20*sin(U.x*46.+e*13.)*det;al=mix(al*.85*vane,mix(${V(.70,.060,74)},${V(.88,.030,84)},br),tp*mix(.72,.95,br));f0=iri*.17*(1.-tp);ro=.36;} // 首・胸・背の細い小羽：先だけ淡い滴の形
+  else if(mt>6.5){float e=abs(U.y);float br=smoothstep(.012,-.012,lp.y-.002);float hd=smoothstep(.052,.070,lp.z),q=(U.x-.86-.02*U.z)/mix(.13,.10,hd);float tw=mix(.62,.40,hd)*smoothstep(-1.5,.7,q)+.02;float tp=smoothstep(1.15,.70,q*q+e*e/(tw*tw)*.55)*step(U.z*.93,mix(.62,.86,br)*mix(1.,.75,hd))*det;float vane=.80+.20*sin(U.x*46.+e*13.)*det;al=mix(al*.85*vane,mix(${V(.70,.060,74)},${V(.88,.030,84)},br),tp*mix(.72,.95,br));f0=iri*.115*(1.-tp);ro=.36;} // 首・胸・背の細い小羽：先だけ淡い滴の形
   else{float edge=smoothstep(.80,.98,abs(U.y))*smoothstep(.3,.9,U.x);float tip=smoothstep(.915,.965,U.x+.05*abs(U.y));al=mix(${V(.205,.022,320)},${V(.66,.065,72)},max(edge*.62,tip*.55)*det+.03);f0=iri*.15*(1.-edge);ro=.38;tr=.12;}
 }`;
 export class Birds{
@@ -46,7 +46,7 @@ export class Birds{
     const frag=PLUME+`in vec3 vP,vN,vL;in vec4 vU;flat in float vS;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 al,f0;float ro,tr;plume(vU,vL,n,v,d*uPix,vS,al,f0,ro,tr);
       float sv=sunVis(vP,n*.35,gl_FragCoord.xy);float nl=dot(n,uSun);float ao=vU.w<.5?mix(.55,1.,sat(n.y*.5+.6)):.9;
       vec3 c=al/PI*uSunC*max(nl,0.)*sv+al*amb(vP,n,n*.35,ao);c+=${V(.64,.075,62)}*tr*uSunC*max(-nl,0.)*sv*.13; // 逆光で羽が透ける
-      c+=spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao);o=vec4(fog(c,vP),1.);}`;
+      float fa=smoothstep(.006,.022,d*uPix);c*=1.-.35*fa;c+=(spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao))*(1.-.92*fa);o=vec4(fog(c,vP),1.);}`; // 遠い一羽は照りを切り、暗い影絵へ
     const bs={uBS:{value:1.25}};this.bs=bs.uBS;const mat=shader({vert:'uniform float uBS;'+vert,frag,uniforms:bs});const dep=shader({vert:'uniform float uBS;'+vert,frag:'in vec3 vP,vN,vL;in vec4 vU;flat in float vS;'+depthFrag,uniforms:bs,light:false});
     for(let l=0;l<4;l++){const g=this.mk(data,l,this.cap[l],flock.out[l]);const m=new T.Mesh(g,mat);this.items.push(eng.add(m,{dep:null}));this.geo.push(g)}
     // 影：箱に入る鳥だけを描く。近い影は 2 段目、遠い影は 3 段目の粗い鳥

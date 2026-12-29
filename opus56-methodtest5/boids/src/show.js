@@ -5,7 +5,7 @@ export const LOOP=96;
 export class Show{
   constructor(S,birdData){this.S=S;this.auto=true;this.call_=-99;this.fal=-99;this.c=new T.Vector3(-8,26,-46);this.v=new T.Vector3();this.fpos=new T.Vector3(0,-99,0);this.fvel=new T.Vector3(1,0,0);this.done=new Set();this.mkFalcon(birdData)}
   // 中心の道すじ：左の空を大きく払い、風車の上を越え、手前へ返す
-  path(t){const s=Math.sin,a=t/LOOP*TAU;return[-20+27*s(a*2+.4)+8*s(a*5+1.1),17.5+4*s(a*3+2.2)+2*s(a*7),-55+15*s(a*3+.2)+7*s(a*5+2.6)]}
+  path(t){const s=Math.sin,a=t/LOOP*TAU;return[-20+27*s(a*2+.4)+8*s(a*5+1.1),21+4*s(a*3+2.2)+2*s(a*7),-55+15*s(a*3+.2)+7*s(a*5+2.6)]}
   callNow(){this.call_=this.S.F.t}
   falconNow(){if(this.S.F.t-this.fal<7)return;this.fal=this.S.F.t;this.from=this.c.clone();this.fv=this.v.clone();this.sg=Math.sin(this.S.F.t*3.7)>0?1:-1}
   before(dt){const F=this.S.F,t=F.t;

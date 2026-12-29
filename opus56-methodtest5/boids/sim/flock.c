@@ -18,7 +18,7 @@ static unsigned char role[MAXN];               // 0 本隊, 1 渦を下る, 2 �
 static i32 nb[MAXN][K]; static unsigned char nn[MAXN];
 static i32 N=0; static u tick=0; static u rs=1;
 // 設定（JS から書く）
-enum{W_SEP,W_ALI,W_COH,W_EXTRA,V0,R_SEP,ROOST_R,W_ROOST,W_VERT,NOISE,FOCX,FOCY,FOCZ,CALL,CX,CY,CZ,CTOP,FALX,FALY,FALZ,FAL_ON,WINDX,WINDZ,GROUND,W_FLIGHT,WAVE,W_AIR,AIR_L,CORE,TUNE,PN};
+enum{W_SEP,W_ALI,W_COH,W_EXTRA,V0,R_SEP,ROOST_R,W_ROOST,W_VERT,NOISE,FOCX,FOCY,FOCZ,CALL,CX,CY,CZ,CTOP,FALX,FALY,FALZ,FAL_ON,WINDX,WINDZ,GROUND,W_FLIGHT,WAVE,W_AIR,AIR_L,CORE,SHEET,PN};
 static f P[64];
 static f obs[16*6]; static i32 nobs=0;            // 柱の障害物 x,z,y0,y1,r,_
 #define HN 256
@@ -97,12 +97,14 @@ EX(step) void step(f dt){
   for(i32 i=0;i<N;i++){
     f v=sq(vx[i]*vx[i]+vy[i]*vy[i]+vz[i]*vz[i]+1e-6f),iv=1.f/v;f ex=vx[i]*iv,ey=vy[i]*iv,ez=vz[i]*iv;
     f Sx=0,Sy=0,Sz=0,Cx=0,Cy=0,Cz=0,Ax=0,Ay=0,Az=0;i32 n=nn[i];f fromAl=-1,fa=0,fs_=1;
+    // 密の波：間合いが縮む帯が、群れの中を約 11 m/s で渡る
+    f cr=P[CORE];f isg_=isg,cw=1.f;if(cr>0){f q_=.5f+.5f*sn(px[i]*.118f-pz[i]*.071f-T*1.5f+1.6f*sn(pz[i]*.09f+py[i]*.06f+T*.4f));q_*=q_;f s=sig*(1.12f-.52f*cr*q_);isg_=1.f/(s*s);cw=1.f+1.1f*cr*q_;}
     for(i32 k=0;k<n;k++){i32 j=nb[i][k];f a=px[j]-px[i],b=py[j]-py[i],c=pz[j]-pz[i];f d=sq(a*a+b*b+c*c+1e-6f),l=1.f/d;
-      f g=d<.2f?1.f:ex_(-(d-.2f)*(d-.2f)*isg);Sx-=a*l*g;Sy-=b*l*g;Sz-=c*l*g; if(d>.2f){Cx+=a*l;Cy+=b*l;Cz+=c*l;}
+      f g=d<.2f?1.f:ex_(-(d-.2f)*(d-.2f)*isg_);Sx-=a*l*g;Sy-=b*l*g;Sz-=c*l*g; if(d>.2f){Cx+=a*l;Cy+=b*l;Cz+=c*l;}
       f w=1.f/sq(vx[j]*vx[j]+vy[j]*vy[j]+vz[j]*vz[j]+1e-6f);Ax+=vx[j]*w-ex;Ay+=vy[j]*w-ey;Az+=vz[j]*w-ez;
       if(alarm_[j]>.075f&&alarm_[j]<.14f&&again[j]>fa){fa=again[j];fromAl=alarm_[j];fs_=asign[j];}}
     f Fx=0,Fy=0,Fz=0;
-    if(n){f in=1.f/n;f ws=P[W_SEP]*in*2.2f,wc=P[W_COH]*in*cen[i];Fx+=Sx*ws+Cx*wc;Fy+=Sy*ws+Cy*wc;Fz+=Sz*ws+Cz*wc;f l=sq(Ax*Ax+Ay*Ay+Az*Az);f wa=P[W_ALI]*mn(1.f,l*2.2f)/(l+1e-4f);Fx+=Ax*wa;Fy+=Ay*wa;Fz+=Az*wa;}
+    if(n){f in=1.f/n;f ws=P[W_SEP]*in*2.2f,wc=P[W_COH]*cw*in*cen[i];Fx+=Sx*ws+Cx*wc;Fy+=Sy*ws+Cy*wc;Fz+=Sz*ws+Cz*wc;f l=sq(Ax*Ax+Ay*Ay+Az*Az);f wa=P[W_ALI]*mn(1.f,l*2.2f)/(l+1e-4f);Fx+=Ax*wa;Fy+=Ay*wa;Fz+=Az*wa;}
     // 速さの保持
     f ft=M_*(P[V0]*(.95f+.10f*seed[i])-v)*1.f;Fx+=ex*ft;Fy+=ey*ft;Fz+=ez*ft;
     // 気まぐれ
@@ -114,7 +116,9 @@ EX(step) void step(f dt){
         f a=P[FOCX]-px[i],c=P[FOCZ]-pz[i];f d=sq(a*a+c*c)+1e-4f;f R=P[ROOST_R]*(.75f+.5f*seed[i]);if(d>R*.35f){f nx=a/d,nz=c/d;f out=.5f-.5f*(ex*nx+ez*nz);f lat=-ez*nx+ex*nz;f sg=lat>=0?1:-1;f w=P[W_ROOST]*ext*out*mn(1.8f,d/R);f h=1.f/sq(ex*ex+ez*ez+1e-4f);Fx+=-ez*h*sg*w;Fz+=ex*h*sg*w;Fx+=nx*w*.35f;Fz+=nz*w*.35f;}
         if(P[W_AIR]>0){f k=6.2831853f/P[AIR_L];f X=px[i]*k,Z=pz[i]*k,Y=py[i]*k;f s1=T*.23f,s2=T*.17f;
           f ax=cs(Z+1.7f*sn(Y*.9f+s2)+s1)-.7f*sn(X*1.6f-Z*.9f+s2*1.9f),az=-cs(X-1.3f*sn(Y*1.1f-s1)-s2)+.7f*sn(Z*1.5f+X*.8f-s1*1.7f),ay=sn(X*.8f+Z*1.1f+s1*1.3f)*.8f;f w=P[W_AIR]*ext;Fx+=ax*w;Fz+=az*w;Fy+=ay*w*.55f;}
-        f dy=(P[FOCY]+(seed[i]-.5f)*6.f)-py[i];Fy+=(cl(dy*.09f,-1.f,1.f)-vy[i]*.10f)*P[W_VERT]*ext;
+        // 高さの好み：平らな層でなく、ゆっくりうねる一枚の面。面が折れて視線と重なった所が黒い帯になる
+        f sh=P[SHEET];f k1=.105f,k2=.083f;f sw=sh>0?sh*(sn(px[i]*k1+pz[i]*.047f-T*.52f+1.3f*sn(pz[i]*.061f+T*.21f))+.55f*sn(pz[i]*k2-px[i]*.038f+T*.37f+2.f)):0;
+        f dy=(P[FOCY]+sw+(seed[i]-.5f)*(sh>0?2.6f:6.f))-py[i];Fy+=(cl(dy*.09f,-1.f,1.f)-vy[i]*.10f)*P[W_VERT]*ext;
         if(P[CALL]>0&&seed[i]<.20f&&rnd()<P[CALL]*dt*.6f){ // 呼びかけに応えるのは二割ほど。残りは上で舞い続ける
           f a=px[i]-P[CX],c=pz[i]-P[CZ];if(a*a+c*c<45.f*45.f)role[i]=1;}
       }else{ // 姫のまわりの渦：上から回りながら降り、手もとを過ぎて外側を昇って帰る

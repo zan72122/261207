@@ -83,7 +83,7 @@ def dense(P,k):
 top=dense(CL['chemise'][0][0][::2],4);_,i=cKDTree(TS['P']).query(top);Nn=nrm(smoothring(TNP[i],12));tt=nrm(np.roll(top,-1,0)-np.roll(top,1,0));uu=nrm(np.cross(Nn,tt));uu*=np.sign(uu[:,1:2]);Wt=bindw(top);ruffle(top+Nn*.001,Nn,nrm(uu+Nn*.35),Wt,.0145,.0036,40,seed=1);cord(smoothring(top,6)[::4]+Nn[::4]*.0030,.0016,Wt[::4],LACE,6,True)
 for s in 'LR':# 袖口：手首の太さに沿わせた帯と、手の甲へ少しかぶさるひだ
     e=CL['sleeve'+s][0][-1];ax=nrm(R.pt('wrist.'+s)-R.pt('lowerarm01.'+s));We=bindw(e);We[:]=We.mean(0);n=len(e);PC=[];UC_=[];q=e.copy()
-    for j in range(9):t=j/8;q=fitring(e+ax*(.030*t-.003) if j==0 else q+ax*.030/8,ax,.0050+.0014*np.sin(np.pi*t),24 if j==0 else 6,3);PC.append(q);UC_.append(np.stack([np.arange(n)/n*6.2832,np.full(n,t),0*np.arange(n)+2,np.full(n,LINING)],1))
+    for j in range(9):t=j/8;q=fitring(e+ax*(.030*t-.003) if j==0 else q+ax*.030/8,ax,.0024+.0012*np.sin(np.pi*t),24 if j==0 else 6,3);PC.append(q);UC_.append(np.stack([np.arange(n)/n*6.2832,np.full(n,t),0*np.arange(n)+2,np.full(n,LINING)],1))
     SW.add(np.concatenate(PC),grid(n,9,True),U=np.concatenate(UC_),W=np.tile(We,(9,1)));e2=dense(PC[-1],6);oo=lambda q:nrm(q-q.mean(0));ruffle(e2-ax*.002,oo(e2),np.tile(ax,(len(e2),1)),np.repeat(We,6,0),.0165,.0026,13,seed=3)
     for q in(PC[1],PC[-1]):cord(q+oo(q)*.0012,.0011,We,LACE,6,True)
 Vw,Fw=SW.done();j,w=bones4(Vw['W']);put('sw_p',Vw['P'],'f4');put('sw_n',np.c_[q8(Vw['N']),0*Vw['N'][:,0]],'i1');put('sw_u',Vw['U'],'f4');put('sw_j',j,'u1');put('sw_w',w,'u1');put('sw_i',Fw.ravel(),'u4');log('縫い付ける物',len(Vw['P']),len(Fw))
