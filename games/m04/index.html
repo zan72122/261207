@@ -5011,14 +5011,24 @@ function step(dt) {
   if (PF) PF.update(dt); for (const r of relics) r.update(dt); fx.step(dt); board.update(dt); framing(dt); snd.tick();
 }
 const PTOP = v3(), jobsTowers = [];
-let hudK = 1; let pr = min(devicePixelRatio || 1, 2), slow = 0, fast = 0;
+let hudK = 1; let pr = min(devicePixelRatio || 1, 2);
+/* 動きが重いときだけ、細かさ→影の順にそっと軽くする。軽くしても速くならないなら（省電力で30コマ止まりなど）、細かさは元に戻す */
+function makeTuner(top, setPr, halfShadow) {
+  let cur = top, n = 0, sum = 0, slow = 0, skip = 30, before = 0, done = false;
+  return raw => {
+    if (done || raw >= .2) return; if (skip-- > 0) return; sum += raw; if (++n < 60) return; const avg = sum / n; n = sum = 0;
+    if (before) { if (avg > before * .93) { done = true; setPr(cur = top); if (avg > .036) halfShadow(); return; } before = 0; }
+    slow = avg > .0205 ? slow + 1 : 0; if (slow < 3) return; slow = 0;
+    if (cur > 1) { if (cur === top) before = avg; cur = max(1, cur - (cur === top ? .5 : .25)); setPr(cur); skip = 20; } else { halfShadow(); done = true; }
+  };
+}
+let shadowTick = -1; const tune = makeTuner(pr, v => { pr = v; resize(); }, () => { renderer.shadowMap.autoUpdate = false; shadowTick = 0; });
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); hudK = min(1, cam.aspect / 1.42); hud.scale.setScalar(hudK); fx.pm.uniforms.H.value = h * pr / (2 * Math.tan(cam.fov * PI / 360)); lamps.halo.material.size = 1.5; }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 resize();
 let last = 0, running = true;
 function frame(now) {
-  if (running) requestAnimationFrame(frame); const raw = (now - last) / 1000 || .016; last = now; step(clamp(raw, .001, .05)); renderer.render(scene, cam);
-  if (raw < .2) { if (raw > .0235) slow++; else slow = max(0, slow - .5); if (slow > 70 && pr > 1) { pr = max(1, pr - .25); slow = 0; resize(); } }
+  if (running) requestAnimationFrame(frame); const raw = (now - last) / 1000 || .016; last = now; step(clamp(raw, .001, .05)); if (shadowTick >= 0) renderer.shadowMap.needsUpdate = !(shadowTick++ & 1); renderer.render(scene, cam); tune(raw);
 }
 // はじまり：一匹目が丘の家から出てくる
 framing(0, true); newCone(.5); later(.6, () => call(0, true));
