@@ -1,0 +1,9 @@
+/* ============================================================
+   部品 79  portraits  ─ 動物の似顔絵を 1 枚の絵にまとめて撮る（汎用。m08 のゲーム側にあった処理を部品にしたもの）
+     const { map, uv } = PARTS.portraits({ renderer, env, make: kind => new PARTS.Animal(…), kinds, onMade })   … uv[kind] = [x,y,w,h]。旗・しるし・ふきだしに貼る
+   ============================================================ */
+PARTS.portraits = ({ renderer: r, env, make, kinds, cols = 4, size = 1024, onMade }) => {
+  const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.43, .43, .43, -.43, .1, 10), uv = {}, L = new THREE.DirectionalLight(PARTS.oklch(.96, .04, 80), 1.6); sc.environment = env; L.position.set(1, 2, 4); sc.add(L); const vg = PARTS.view.vig.value, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), ac = r.autoClear; PARTS.view.vig.value = 0; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.autoClear = false; rt.scissorTest = true;
+  kinds.forEach((k, i) => { const a = make(k); a.blink = 9; a.update(.001); a.mesh.castShadow = false; sc.add(a.group); a.group.updateMatrixWorld(true); const w = ({ elephant: 1.25, lion: 1.08, rabbit: 1.12, unicorn: 1.05 }[k] || 1) * (a.portraitZoom || 1), y = (.80 + a.meta.g + ({ rabbit: .16, unicorn: .10, giraffe: .05 }[k] || .03) + (a.portraitUp || 0)) * a.size, q = size / cols, cx = i % cols, cy = Math.floor(i / cols); Object.assign(cam, { left: -.43 * w, right: .43 * w, top: .43 * w, bottom: -.43 * w }); cam.position.set(0, y, 3); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); rt.viewport.set(cx * q, cy * q, q, q); rt.scissor.set(cx * q, cy * q, q, q); r.setRenderTarget(rt); r.render(sc, cam); sc.remove(a.group); a.mesh.castShadow = true; uv[k] = [cx / cols, cy / cols, 1 / cols, 1 / cols]; onMade && onMade(k, a); });
+  r.setRenderTarget(null); r.autoClear = ac; r.setClearColor(cc, ca); PARTS.view.vig.value = vg; return { map: rt.texture, uv };
+};
