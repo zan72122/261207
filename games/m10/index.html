@@ -4201,7 +4201,7 @@ function synthCore() {
   }
   function addNoise(b, amt, fs, env) { for (let i = 0; i < b.length; i++) { let x = noise(); for (const f of fs) x = f(x); b[i] += x * amt * env(i / SR); } return b; }
 
-  const VBODY = body([[275, .9, 40], [460, 1.1, 60], [550, .9, 50], [700, .7, 60], [860, .55, 60], [1020, .7, 80], [1250, .5, 90], [1700, .35, 160], [2350, .5, 350]], 170, 2900);
+  const VBODY = body([[275, .9, 40], [460, 1.1, 60], [550, .9, 50], [700, .7, 60], [860, .55, 60], [1020, .7, 80], [1250, .5, 90], [1700, .50, 160], [2450, .8, 420]], 170, 3500);
   const CBODY = body([[105, .8, 22], [185, 1.0, 30], [230, .8, 30], [320, .7, 45], [430, .6, 50], [600, .55, 70], [820, .35, 80], [1150, .3, 140], [1700, .22, 260]], 60, 2100);
   const HBODY = body([[180, .3, 60], [340, .9, 120], [480, .7, 160], [900, .2, 300]], 60, 1700);
 
@@ -4220,7 +4220,7 @@ function synthCore() {
     },
     marimba(m) {
       const f = hz(m), d = .32 * Math.pow(.5, (m - 65) / 20);
-      const b = modal(1.3, [[f, 1, d], [f * 1.002, .25, d * 1.5], [f * 3.95, .24, d * .22], [f * 9.3, .05, d * .08]]);
+      const b = modal(1.3, [[f, 1, d], [f * 1.002, .25, d * 1.5], [f * 3.95, .34, d * .26], [f * 9.3, .07, d * .08]]);
       addNoise(b, .42, [biquad('bp', 420, 1.1)], t => Math.exp(-t / .011));
       return peak(fadeEdges(filt(b, biquad('lp', 3400, .6)), .0018, .2), .8);
     },
@@ -4264,7 +4264,7 @@ function synthCore() {
       const b = one(1, 0, 0, 5.5), c = one(1.0022, 1.7, 2.1, 5.15);
       for (let i = 0; i < b.length; i++) b[i] += c[i] * .7;
       addNoise(b, .05, [biquad('bp', 2100, .7)], t => sm(0, .05, t) * (.4 + Math.exp(-t / .07)));
-      return fadeEdges(rms(filt(b, biquad('lp', 3600, .6)), .2), .004, .1);
+      return fadeEdges(rms(filt(b, biquad('lp', 5000, .6)), .2), .004, .1);
     },
     cello(m) {
       const f = hz(m);
@@ -4370,7 +4370,7 @@ const BASE_NODE = [0, 1, 5, 6, 7, 8];
    3. 音の出口
    楽器ごとに 音量・明るさ・左右の位置 を持ち、広場の響きを通して混ぜる。
    ══════════════════════════════════════════════════════════════════════ */
-const MIX = { glock: [.15, .12, .55], piano: [.17, .10, .42], marimba: [.20, .10, .34], clarinet: [.33, .05, .40], flute: [.36, .07, .55], violin: [.33, .10, .55], accordion: [.13, .07, .40], cello: [.34, .12, .45], horn: [.31, .10, .60], harp: [.17, .12, .50], bass: [.38, .12, .22], drum: [.40, .20, .30] };  /* [音量, 余韻, 響きへ送る量] */
+const MIX = { glock: [.21, .12, .55], piano: [.24, .10, .42], marimba: [.21, .10, .34], clarinet: [.29, .05, .40], flute: [.38, .07, .55], violin: [.36, .10, .55], accordion: [.105, .07, .40], cello: [.25, .12, .45], horn: [.24, .10, .60], harp: [.155, .12, .50], bass: [.31, .12, .20], drum: [.38, .20, .28] };  /* [音量, 余韻, 響きへ送る量] */
 const audio = {
   ctx: null, buf: {}, chan: {}, ZONES: null, ok: false, off: 0, last: '', voices: 0,
   /* 波形づくりは先に始めておく(最初のひとタップで鳴るように) */
@@ -4386,22 +4386,24 @@ const audio = {
     const d = this.raw[k]; if (!d || this.buf[k]) return; const b = this.ctx.createBuffer(d.length, d[0].length, this.SR); d.forEach((x, i) => b.getChannelData(i).set(x)); this.buf[k] = b; delete this.raw[k];
     if (k === 'ir') this.conv.buffer = b; if (k === 'wind' || k === 'crickets') this.loop(k);
   },
-  /* 音を出してよいのは、指が触れてから */
-  unlock() {
+  /* 出口は先に組み立てておき、音を出し始めるのは指が触れてから */
+  open() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 対応していない端末 */ }
       const c = this.ctx = new AC({ latencyHint: 'interactive' }), g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
-      this.out = g(.0, c.destination); this.out.gain.setTargetAtTime(.92, c.currentTime, .15);
+      this.out = g(.0, c.destination); this.out.gain.value = .92;
       const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 9; lim.attack.value = .004; lim.release.value = .16; lim.connect(this.out);
-      const tone = c.createBiquadFilter(); tone.type = 'highshelf'; tone.frequency.value = 4200; tone.gain.value = -4; tone.connect(lim);
+      const tone = c.createBiquadFilter(); tone.type = 'highshelf'; tone.frequency.value = 6000; tone.gain.value = -3; tone.connect(lim);
       this.bus = g(1, tone); this.conv = c.createConvolver(); const wet = g(.62, tone); this.conv.connect(wet); this.send = g(1, this.conv);
       this.music = g(1, this.bus); this.musicSend = g(1, this.send); this.fxg = g(.5, this.bus); g(.35, this.send).gain.value = .3; this.air = g(.0, this.bus);
-      for (const id of INST) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 5200; f.Q.value = .3; const v = g(1), p = c.createStereoPanner ? c.createStereoPanner() : null, s = g(MIX[id][2], this.musicSend); f.connect(v); if (p) { v.connect(p); p.connect(this.music); p.connect(s); } else { v.connect(this.music); v.connect(s); } this.chan[id] = { in: f, f, v, p, live: [] }; }
+      for (const id of INST) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 7000; f.Q.value = .3; const v = g(1), p = c.createStereoPanner ? c.createStereoPanner() : null, s = g(MIX[id][2], this.musicSend); f.connect(v); if (p) { v.connect(p); p.connect(this.music); p.connect(s); } else { v.connect(this.music); v.connect(s); } this.chan[id] = { in: f, f, v, p, live: [] }; }
       for (const id of INST) if (this.chan[id].p) this.chan[id].p.pan.value = clamp((SEATS[id][0] || 0) / 6.4, -.7, .7);
       for (const k of Object.keys(this.raw)) this.toBuffer(k);
     }
-    if (this.ctx.state !== 'running' && !document.hidden) { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+  },
+  unlock() {
+    this.open(); if (!this.ctx || this.ctx.state === 'running' || document.hidden) return; const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {});
   },
   loop(k) { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[k]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.bus); s.start(); this[k + 'G'] = g; },
   get now() { return this.ctx ? this.ctx.currentTime : 0; },
@@ -4971,8 +4973,8 @@ const INSTR = {
     for (let i = 0; i < 3; i++) { const l = new THREE.Shape(); l.moveTo(0, .02); l.bezierCurveTo(.09, .06, .08, .15, 0, .20); l.bezierCurveTo(-.08, .15, -.09, .06, 0, .02); const c = new THREE.Group(); b.add(G.plate(l, .006, .002), '#ff9a62', { r: .7, mat: new THREE.Matrix4().makeRotationY(i / 3 * TAU).multiply(new THREE.Matrix4().makeRotationX(-PI / 2)).setPosition(0, .287, 0) }); }
     const drumM = b.mesh(); q.add(drumM); const f = new Bag(); for (const s of [1, -1]) { f.add(G.cyl(.045, .05, .56, 10), WOOD, { at: [s * .40, .22, Z + .22], rot: [-.35, 0, s * .12], r: .75 }); f.add(G.cyl(.045, .05, .56, 10), WOOD, { at: [s * .40, .26, Z - .16], rot: [.30, 0, s * .12], r: .75 }); } g.add(f.mesh()); a.hop.add(g);
     const M = [mallet(.46, .072, '#fff3dc'), mallet(.46, .072, '#fff3dc')]; g.add(...M);
-    const at = e => [(e.h ? 1 : -1) * (e.m > 47 ? .20 : .10), Y + .31 - (e.m > 47 ? .02 : 0), Z + .02];
-    a.at = at; return { g, parts: [g], play(S) { const [p] = near2(a, S, -1), t = p ? S - p.t : 9; drumM.scale.set(1 + .05 * exp(-t * 14), 1 - .10 * exp(-t * 14) * (p && p.on ? p.v : 0), 1 + .05 * exp(-t * 14)); for (const h of [0, 1]) setMallet(a, h, M[h], strike(a, S, h, at, [h ? .2 : -.2, Y + .34, Z], .34), [.12, .20, -.36]); } };
+    const at = e => [(e.h ? 1 : -1) * (e.m > 47 ? .24 : .14), Y + .31 - (e.m > 47 ? .02 : 0), Z + .02];
+    a.at = at; return { g, parts: [g], play(S) { const [p] = near2(a, S, -1), t = p ? S - p.t : 9; drumM.scale.set(1 + .05 * exp(-t * 14), 1 - .10 * exp(-t * 14) * (p && p.on ? p.v : 0), 1 + .05 * exp(-t * 14)); for (const h of [0, 1]) setMallet(a, h, M[h], strike(a, S, h, at, [h ? .24 : -.24, Y + .34, Z], .20), [.30, .16, -.34]); } };
   },
   harp(a) {
     const g = new THREE.Group(), b = new Bag();
@@ -4991,7 +4993,7 @@ const INSTR = {
     return { g, parts: [g], play(S) {
       [flash, fl2].forEach((f, h) => { const [p] = near2(a, S, h), t = p ? S - p.t : 9; f.visible = !!(p && p.on && t < .5); if (f.visible) { const s = st(N - 1 - ix(p)), k = exp(-t * 7); f.position.set(s.x + sin(t * 90) * .012 * k, (s.y1 + .13) / 2, 0); f.scale.set(k, s.y1 - .13, k); } });
       for (const h of [0, 1]) { strike(a, S, h, at, [h ? -.34 : -.6, .95, 0], .05); const [p] = near2(a, S, h), t = p ? S - p.t : 9; _t.z += (h ? -.05 : .10) + .09 * (1 - exp(-t * 9)) * (h ? .3 : 1); g.updateMatrix(); a.hands[h].copy(_t).applyMatrix4(g.matrix).applyMatrix4(a.toBody); }
-    } };
+    }, rest() { flash.visible = fl2.visible = false; } };
   },
   bass(a) {
     const g = new THREE.Group(), m = fiddle({ wood: '#a85c2c', slope: 1, pin: .10 }).mesh(); m.scale.setScalar(1.28); g.add(m); g.position.set(-.14, .11, .62); g.rotation.set(-.10, .10, -.30); a.hop.add(g); g.updateMatrix();
@@ -5182,7 +5184,7 @@ function buildGrass(n) {
 const flowers = { max: 210, base: 90, n: 0, next: 90, s: [] };
 function buildFlowers() {
   const b = new Bag(); b.add(G.cyl(.012, .016, .26, 5), '#5f9a3a', { at: [0, .13, 0], r: .8 });
-  for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; b.add(G.ball(1, 8, 6), '#ffffff', { at: [cos(q) * .062, .27, sin(q) * .062], s: [.052, .018, .052], rot: [0, -q, .3], r: .7, e: .35 }); } b.add(G.ball(.032, 8, 6), '#ffd54a', { at: [0, .285, 0], r: .7, e: .4 });
+  for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; b.add(G.ball(1, 6, 3), '#ffffff', { at: [cos(q) * .062, .27, sin(q) * .062], s: [.052, .018, .052], rot: [0, -q, .3], r: .7, e: .35 }); } b.add(G.ball(.032, 6, 4), '#ffd54a', { at: [0, .285, 0], r: .7, e: .4 });
   const m = matProp.clone(); m.onBeforeCompile = matProp.onBeforeCompile; m.customProgramCacheKey = matProp.customProgramCacheKey; const I = flowers.mesh = new THREE.InstancedMesh(b.geo(), m, flowers.max); I.frustumCulled = false; I.castShadow = false; I.receiveShadow = true; I.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const cols = ['#ffffff', '#ffd3e6', '#ffe9a8', '#d9d4ff', '#ffb9b0', '#bfeaff'];
   for (let i = 0; i < flowers.max; i++) { let x = 0, z = 0; if (i < flowers.base) for (let k = 0; k < 40; k++) { z = 8 - R0() * 13; x = (R0() * 2 - 1) * (13 - z * .7); if (!onTier(x, z, TIERS[0], 1.12) && !(abs(x) < 4.8 && z > 1 && z < 5.2)) break; } flowers.s.push({ x, z, y: standY(x, z), k: i < flowers.base ? .8 + R0() * .5 : 0, t: i < flowers.base ? 9 : -1, r: R0() * TAU }); I.setColorAt(i, new THREE.Color(cols[i % 6])); }
@@ -5197,7 +5199,7 @@ function updateFlowers(dt) {
 }
 
 /* ── 触ると「ぽよん」と鳴る大きなきのこ ── */
-const SHROOMS = [[-4.95, 4.35, .95, '#ff7469'], [5.05, 4.25, .85, '#ffb04d'], [-7.35, -.2, .8, '#c98cff'], [7.3, -.4, .95, '#ff86b8'], [-5.6, 5.3, .55, '#ffb04d'], [5.75, 5.2, .5, '#ff7469']];
+const SHROOMS = [[-2.75, 5.2, .60, '#ff7469'], [2.85, 5.3, .54, '#ffb04d'], [-6.3, 2.0, .85, '#c98cff'], [6.35, 1.9, .95, '#ff86b8'], [-7.0, 3.0, .55, '#ffb04d'], [7.0, 2.9, .5, '#ff7469']];
 const shrooms = [];
 function buildShrooms() {
   SHROOMS.forEach(([x, z, s, c], i) => {
@@ -5391,7 +5393,7 @@ function runSong() {
   while (song.nextT < S + 1.4 && !(song.armedSoon && song.nextT > S + .9)) genBar();
   for (const id of INST) { const a = animals[id], q = song.Q[id];
     while (q.length && q[0].t + max(q[0].dur, q[0].ring) < S - 2.5) q.shift();
-    for (const e of q) if (e.on === null && e.t < S + .16) { e.on = a.state === 'play' && e.t0 >= a.from - .01; if (e.on) audio.note(id, e.m, e.t - audio.off, e.dur, e.v, e.ring); }
+    for (const e of q) if (e.on === null && e.t < S + .2) { e.on = a.state === 'play' && e.t0 >= a.from - .01; if (e.on && e.t0 > S - .12) audio.note(id, e.m, e.t - audio.off, e.dur, e.v, e.ring); }
   }
   while (song.marks.length && song.marks[0].t <= S + .02) { const m = song.marks.shift(); if (m.ch) chordNow = m.ch; if (m.sec) enterSection(m.sec, m.t); }
 }
@@ -5424,7 +5426,7 @@ function hopTo(a, x, z, y, o = {}) {
 /* 演奏が厚くなるほど、待っている動物が一つずつ前へ */
 function advance(first) {
   QUEUE.forEach((q, side) => { const w = q.filter(id => animals[id].state === 'wait'); w.forEach((id, r) => {
-    const a = animals[id], k = max(r, BASE_NODE[r] - st.n); if (a.node === k && !first) return; const p = nodePos(side, k); a.node = k; a.side = side;
+    const a = animals[id], k = max(r, BASE_NODE[r] - st.n); if (a.node === k && !first) return; const p = nodePos(side, k); a.node = k; a.side = side; if (k < 2) p.x *= 1 - max(0, a.s - .95) * .16;
     if (first) { a.root.position.set(p.x, p.y, p.z); a.yaw = a.goalYaw = atan2(-p.x * .55, 9 - p.z); }
     else { hopTo(a, p.x, p.z, p.y, { step: 1.7, dur: .36, h: .8, delay: .55 + r * .28 + R0() * .15, face: atan2(-p.x * .55, 9 - p.z) }); a.joy = 1.6; if (p.hide || k > 3) audio.fx('rustle', { v: .22, pan: p.x / 8, when: audio.now + .5 + r * .28 }); }
   }); });
@@ -5454,7 +5456,7 @@ function solo(a) { a.joy = 2.2; a.jump = 1; a.cheer = .6; hello(a.id, 4, .75); c
 /* ── 音符が楽器から空の帯へ昇る ── */
 const _n = V3();
 function spawnNote(a, delay = 0) {
-  const p = a.at ? a.at({ m: 66, h: 0 }) : [0, 1, .6], b = bands[a.id]; _n.set(...p); (a.instParent === 'body' ? a.body : a.hop).localToWorld(_n); const q = PI * (.5 - clamp(_n.x / 9, -.42, .42) + (R0() - .5) * .16);
+  const p = a.at ? a.at({ m: 66, h: 0 }) : [0, 1, .6], b = bands[a.id]; const sd = R0() < .5 ? -1 : 1; _n.set(p[0] * .5 + sd * .52, a.height / a.s * .86, .25); a.hop.localToWorld(_n); const q = PI * (.5 - clamp(_n.x / 9, -.42, .42) + (R0() - .5) * .16);
   bit({ type: R0() < .7 ? P_NOTE : P_NOTE2, x: _n.x + (R0() - .5) * .3, y: _n.y + .2, z: _n.z + .1, to: [b.ax + cos(q) * b.r * 1.22, b.ay + sin(q) * b.r, b.az + .3], s: .36 + .18 * a.focus, life: 1.9 + R0() * .5, col: HUE[a.id], delay });
 }
 
@@ -5572,7 +5574,7 @@ function down(e) {
   audio.unlock(); const x = e.clientX, y = e.clientY, p = { x, y, x0: x, y0: y, moved: false, mode: 'air', a: null, last: 0, vx: 0 }; ptr.set(e.pointerId, p); st.lastTouch = S; st.touched++; st.hint = null; st.hintT = 5.5;
   const a = pickAnimal(x, y); p.a = a;
   if (a === owl) { p.mode = 'owl'; owl.spinH = 1; owl.joy = 1.5; owl.jump = .6; audio.fx('hoot', { v: .55, rate: CHORDS[chordNow].pcs.includes(5) ? 1 : 1.122 }); if (song.on) for (const q of list) if (q.state === 'play') { q.jump = .7; q.joy = 1; } return; }
-  if (a) { if (a.state === 'wait') { p.mode = 'wait'; a.squash = 1; a.joy = 1; a.open = 1; hello(a.id); } else if (a.state === 'play' || a.state === 'rest') { p.mode = 'player'; a.squash = .8; } else p.mode = 'air'; return; }
+  if (a) { if (a.state === 'wait') { p.mode = 'wait'; a.squash = 1; a.joy = 1; a.open = 1; p.mute = !audio.running; hello(a.id); } else if (a.state === 'play' || a.state === 'rest') { p.mode = 'player'; a.squash = .8; } else p.mode = 'air'; return; }
   for (const m of shrooms) { toScreen(_r.set(m.m.position.x, m.m.position.y + .45 * m.s, m.m.position.z), _c); if (hypot(x - _c.x, y - _c.y) < 34 + 26 * m.s) { m.v = 7; p.mode = 'air'; const n = tone(chordNow, 60, m.i); audio.fx('boing', { v: .5, rate: pow(2, (n - 65) / 12), pan: m.m.position.x / 7 }); sparkle(m.m.position.x, m.m.position.y + m.s * .8, m.m.position.z + .3, SHROOMS[m.i][3], 9, 1.3); return; } }
   const g = groundHit(x, y), r = setRay(x, y);
   if (y < CH * .42 && abs(x / CW - .5) > .19 && !(g && g.z > -4)) {   /* 木の葉 */
@@ -5586,7 +5588,7 @@ function move(e) {
   else if (p.moved && d > 1) { p.trail = (p.trail || 0) + d; if (p.trail > 26) { p.trail = 0; atZ(x, y, 4.5, _r); bit({ type: R0() < .5 ? P_STAR : P_DOT, x: _r.x + (R0() - .5) * .15, y: _r.y + (R0() - .5) * .15, z: 4.5, vy: -.25, vx: (R0() - .5) * .4, s: .14 + R0() * .15, life: .8 + R0() * .5, col: ['#fff4c4', '#ffd3e6', '#bfeaff', '#fff'][floor(R0() * 4)], vr: 2 }); } if (S - (p.last || 0) > .27) { p.last = S; if (!p.near) chime(x, y, .34); } }
 }
 function up(e) {
-  const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); audio.unlock(); const a = p.a;
+  const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); audio.unlock(); const a = p.a; if (p.mute) setTimeout(() => hello(a.id), 90);   /* 最初のひと触れは、指を離した時に音が許される端末がある */
   if (p.mode === 'carry') { atZ(p.x, p.y, a.cz, _r); join(a, true); } else if (p.mode === 'wait') join(a, false);
   else if (p.mode === 'player' && !p.moved) { if (st.climaxes && st.phase === 'after') toggleRest(a); else if (a.state === 'play') solo(a); }
 }
@@ -5600,7 +5602,7 @@ function conduct(dt) {
   let any = 0, tx = 0, ty = 0; for (const a of list) a.focusT = 0;
   for (const p of ptr.values()) { p.near = false; any = 1; tx = p.x; ty = p.y; if (p.mode === 'carry' || !p.moved) continue; for (const a of list) { if (a.state !== 'play') continue; const R = a.root.position; toScreen(_r.set(R.x, R.y + a.height * .55, R.z), _c); const d = hypot(p.x - _c.x, p.y - _c.y), k = 1 - smooth(CH * .07, CH * .20, d); if (k > .2) p.near = true; a.focusT = max(a.focusT, k); a.lean = damp(a.lean || 0, clamp((_c.x - p.x) / 160, -1, 1) * k, 8, dt); a.lookT = clamp((p.x - _c.x) / 300, -.6, .6); } }
   const T = U.uTouch.value; if (any) { atZ(tx, ty, 2.2, _r); T.x = damp(T.x, _r.x, 14, dt); T.y = damp(T.y, max(.5, _r.y), 14, dt); T.z = damp(T.z, 2.2, 14, dt); } T.w = damp(T.w, any, any ? 5 : 1.2, dt); let top = 0; for (const a of list) { top = max(top, a.focusT); if (!any) { a.lean = damp(a.lean || 0, 0, 5, dt); a.lookT = 0; } }
-  if (audio.ctx && (conduct.t = (conduct.t || 0) + dt) > .06) { conduct.t = 0; const comp = lerp(1.35, .80, sqrt(st.n / 12)); audio.set(audio.music.gain, comp * (st.phase === 'hush' ? .85 : 1), .4); audio.set(audio.musicSend.gain, comp, .4); for (const id of INST) { const a = animals[id], c = audio.chan[id]; audio.set(c.v.gain, 1 + a.focus * .85 - top * .28 * (1 - a.focus), .08); audio.set(c.f.frequency, 3900 + 4200 * a.focus + 900 * st.dance, .1); } if (audio.windG) audio.set(audio.windG.gain, .055 - .02 * st.n / 12, 1); if (audio.cricketsG) audio.set(audio.cricketsG.gain, .012 * U.uNight.value * (1 - st.dance * .7), 1); }
+  if (audio.ctx && (conduct.t = (conduct.t || 0) + dt) > .06) { conduct.t = 0; const comp = lerp(1.35, .80, sqrt(st.n / 12)); audio.set(audio.music.gain, comp * (st.phase === 'hush' ? .85 : 1), .4); audio.set(audio.musicSend.gain, comp, .4); for (const id of INST) { const a = animals[id], c = audio.chan[id]; audio.set(c.v.gain, 1 + a.focus * .85 - top * .28 * (1 - a.focus), .08); audio.set(c.f.frequency, 6400 + 4600 * a.focus + 1200 * st.dance, .1); } if (audio.windG) audio.set(audio.windG.gain, .055 - .02 * st.n / 12, 1); if (audio.cricketsG) audio.set(audio.cricketsG.gain, .012 * U.uNight.value * (1 - st.dance * .7), 1); }
 }
 /* 迷っているとき:いちばん近い子が手をふり、ふくろうが指揮棒でさす */
 function hints(dt) {
@@ -5627,7 +5629,7 @@ function world(dt) {
 }
 
 /* ── 画面の大きさと、端末に合わせた描き込み量 ── */
-const Q = { lv: 0, dpr: [2, 1.6, 1.3, 1, .8], acc: 0, n: 0, hold: 0 };
+const Q = { lv: 0, dpr: [1.75, 1.5, 1.25, 1, .8], acc: 0, n: 0, hold: 0 };
 function resize() { CW = innerWidth; CH = innerHeight; const d = min(devicePixelRatio || 1, Q.dpr[Q.lv]), w = Math.round(CW * d), h = Math.round(CH * d); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h, Q.lv > 2 ? 2 : 4); camA = CW / CH; camera.aspect = camA; camera.updateProjectionMatrix(); U.uPx.value = h / 834; }
 function pace(ms) { if (document.hidden || ms > 200) return; Q.acc += ms; if (++Q.n < 90) return; const m = Q.acc / Q.n; Q.acc = Q.n = 0; if (Q.hold-- > 0) return; if (m > 21 && Q.lv < Q.dpr.length - 1) { Q.lv++; Q.hold = 2; resize(); } }
 
@@ -5644,7 +5646,7 @@ function frame(t) { requestAnimationFrame(frame); const ms = t - prev; prev = t;
 /* ── はじまり:読み込みの蛍を止めないよう、少しずつ組み立てる ── */
 (async () => {
   audio.prepare(['marimba', 'flute', 'violin', 'bass', 'piano', 'drum', 'clarinet', 'cello', 'glock', 'harp', 'horn', 'accordion']);
-  const rest = () => new Promise(r => setTimeout(r, 0)); st.intro = 0;
+  const rest = () => new Promise(r => setTimeout(r, 0)); st.intro = 0; try { audio.open(); } catch (e) { /* 音が使えなくても遊べる */ }
   for (const f of [buildEnv, buildSky, buildGround, buildStage, buildTrees, buildBushes, () => buildGrass(11000), buildFlowers, buildShrooms, buildBands, () => buildFlies(900), buildRays, buildBits, buildStarSong, buildCast]) { f(); await rest(); }
   resize(); addEventListener('resize', resize); bindInput(); tick(.016); post.render(); await rest();
   document.getElementById('load').classList.add('off'); setTimeout(() => document.getElementById('load').remove(), 1400);
