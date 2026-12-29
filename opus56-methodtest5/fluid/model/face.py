@@ -16,7 +16,7 @@ def eye_frames(h,v):
     o=[]
     for s in 'lr': i=np.unique(h.F[f'helper-{s}-eye']); p=v[i]; lo,hi=p.min(0),p.max(0); c=(lo+hi)/2; r=(hi[0]-lo[0])/2; o.append((c,r))
     return o
-SK=dict(base=(.835,.050,52),warm=(.735,.100,30),lip=(.635,.120,16),lipIn=(.45,.12,18),lid=(.70,.075,35),deep=(.55,.10,35),brow=(.40,.055,55),lash=(.20,.03,40))
+SK=dict(base=(.835,.050,52),warm=(.735,.100,30),lip=(.635,.120,16),lipIn=(.45,.12,18),lid=(.70,.075,35),deep=(.55,.10,35),brow=(.36,.050,55),lash=(.20,.03,40))
 def skin_colors(h,v):
     """vertex colour (linear) and masks from morph supports and positions"""
     c=np.tile(oklch(*SK['base']),(len(v),1)); mix=lambda c,k,w:c*(1-w[:,None])+oklch(*SK[k])*w[:,None]
@@ -86,7 +86,7 @@ def make_liner(h,v):
 def make_brows(eyes,v,F,seed=3):
     r=np.random.default_rng(seed); R=[];D=[];L=[];W=[];C=[]; j=np.unique(F); near=F[(v[F].mean(1)[:,1]<eyes[0][0][1]+.03)]
     for (c,rad),sg in zip(eyes,(1,-1)):
-        cnt=230; t=r.beta(1.05,1.25,cnt); hw=.0031*np.interp(t,[0,.15,.55,1],[.75,1.,.85,.12]); x=c[0]+sg*np.interp(t,[0,1],[-.0175,.0245]); z=c[2]+np.interp(t,[0,.3,.66,1],[.0208,.0232,.0252,.0188])+r.uniform(-1,1,cnt)*hw
+        cnt=430; t=r.beta(1.05,1.25,cnt); hw=.0031*np.interp(t,[0,.15,.55,1],[.75,1.,.85,.12]); x=c[0]+sg*np.interp(t,[0,1],[-.0175,.0245]); z=c[2]+np.interp(t,[0,.3,.66,1],[.0182,.0204,.0222,.0166])+r.uniform(-1,1,cnt)*hw
         for i in range(cnt):
-            p,n=surface_y(v,near,x[i],z[i]); up=np.interp(t[i],[0,.12,.5,1],[1.5,.75,.25,-.35]); d=np.array([sg*1.,0,up+ (c[2]+.0225-z[i])*60*.35]); d=d-n*(d@n); d/=np.linalg.norm(d); d=d+n*.22; R.append(p-n*.0004);D.append(d);L.append(.0066*r.uniform(.75,1.15)*np.interp(t[i],[0,.2,1],[.75,1,.8]));W.append(.00021);C.append(-n*.20+np.array([0,0,-.12]))
+            p,n=surface_y(v,near,x[i],z[i]); up=np.interp(t[i],[0,.12,.5,1],[1.5,.75,.25,-.35]); d=np.array([sg*1.,0,up+ (c[2]+.0199-z[i])*60*.35]); d=d-n*(d@n); d/=np.linalg.norm(d); d=d+n*.22; R.append(p-n*.0004);D.append(d);L.append(.0066*r.uniform(.75,1.15)*np.interp(t[i],[0,.2,1],[.75,1,.8]));W.append(.00026);C.append(-n*.20+np.array([0,0,-.12]))
     return hairs(np.array(R),np.array(D),np.array(L),np.array(W),np.array(C),5,3)

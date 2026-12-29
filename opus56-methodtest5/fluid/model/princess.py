@@ -144,7 +144,7 @@ def bow(c,R,s=1.):
 def hair(P,pv,pf,G,seed=5,nclump=230,per=22,seg=20):
     """strands grouped in locks. guides are integrated down the posed head and shoulders with collision."""
     r=np.random.default_rng(seed); hb=P.bn.index('head'); H=G[hb][:3]; el,er=[e[0] for e in eye_frames(P.h,P.v0)]; ez=el[2]; v0=P.v0[P.body]; hc=np.array([0,-.022,ez+.028]); d=v0-hc; ay=np.arctan2(np.abs(v0[:,0]),-(v0[:,1]-hc[1])); # 0 front .. pi back
-    line=np.interp(ay,[0,.45,.8,1.15,1.45,1.75,2.1,np.pi],[.074,.071,.060,.030,.012,.004,-.045,-.058]); sc=(v0[:,2]-ez>line)&(np.linalg.norm(d,axis=1)<.16)&(np.abs(v0[:,0])<.083+.02*(v0[:,2]>ez+.02)); Vh=v0[sc]; 
+    line=np.interp(ay,[0,.45,.8,1.15,1.45,1.75,2.1,np.pi],[.061,.059,.050,.028,.012,.004,-.045,-.058]); sc=(v0[:,2]-ez>line)&(np.linalg.norm(d,axis=1)<.16)&(np.abs(v0[:,0])<.083+.02*(v0[:,2]>ez+.02)); Vh=v0[sc]; 
     Pn=normals(M(pv,pf)); kt=cKDTree(pv)
     def push(p,off):
         dd,i=kt.query(p,8); w=1/(dd+1e-4)**2; w/=w.sum(1,keepdims=True); q=(pv[i]*w[...,None]).sum(1); n=(Pn[i]*w[...,None]).sum(1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; s=((p-q)*n).sum(1); return p+n*np.maximum(off-s,0)[:,None],n,s
@@ -162,11 +162,23 @@ def hair(P,pv,pf,G,seed=5,nclump=230,per=22,seg=20):
     for _ in range(2): PA[:,1:-1]=(PA[:,:-2]+2*PA[:,1:-1]+PA[:,2:])/4
     s=np.linspace(0,1,n+1); Tn=np.gradient(PA,axis=1); Tn/=np.linalg.norm(Tn,axis=2,keepdims=True); up0=np.array([0,-1.,.2]); N1=np.cross(Tn,up0); N1/=np.linalg.norm(N1,axis=2,keepdims=True)+1e-9; N2=np.cross(Tn,N1); 
     amp=.0125*ss(.22,.75,s)[None]*r.uniform(.6,1.2,(len(PA),1)); w=2*np.pi*(s[None]*L[:,None]/.150)+phs[:,None]; PA=PA+(N1*np.cos(w)[...,None]+N2*np.sin(w)[...,None]*.7)*amp[...,None]
+    # face-framing locks: swept from the parting over the temples, in front of the ears, then falling on the collar
+    from scipy.interpolate import CubicSpline
+    fr_=[];ft=[]; cand=np.where((ay[sc]<1.05)&(Vh[:,2]-ez<np.interp(ay[sc],[0,.45,.8,1.15],[.061,.059,.050,.028])+.012))[0]
+    for sd_ in (1,-1):
+        cs_=cand[Vh[cand][:,0]*sd_>.002]; cs_=cs_[np.argsort(np.abs(Vh[cs_][:,0]))]; pickb=cs_[np.linspace(0,len(cs_)-1,17).astype(int)]
+        for q_,ii in enumerate(pickb):
+            u=q_/16; b0=Vh[ii]; j=lambda s_:r.normal(0,s_); out_=.010*(1-u)+.004; w1=.066+.010*r.random(); 
+            C_=np.array([b0,b0+[sd_*.010*(1-u)+sd_*.004,-.007,.0065*(1-u)+.001],[sd_*(w1*.80),min(b0[1]+.012,-.070+.020*u)-out_,ez+.034-.010*u+j(.003)],[sd_*(w1+.010+out_*.6),-.060+.022*u+j(.003),ez-.006+j(.004)],[sd_*(.085+out_*.4+j(.002)),-.047+.018*u+j(.004),ez-.055],[sd_*(.081+j(.004)),-.050+.016*u+j(.005),ez-.110],[sd_*(.083+j(.005)),-.066+.016*u+j(.006),ez-.175],[sd_*(.084+j(.006)),-.080+.02*u+j(.008),ez-.250-.05*r.random()]])
+            d_=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C_,axis=0),axis=1))]); g_=CubicSpline(d_,C_)(np.linspace(0,d_[-1],n+1)); fr_.append(T(g_)); ft.append(ii)
+    FA=np.array(fr_)
+    for it in range(4): q_,_,_=push(FA.reshape(-1,3),np.full(FA.shape[0]*FA.shape[1],.0065)); FA=q_.reshape(FA.shape); FA[:,1:-1]=(FA[:,:-2]+2*FA[:,1:-1]+FA[:,2:])/4
+    Tn2=np.gradient(FA,axis=1); Tn2/=np.linalg.norm(Tn2,axis=2,keepdims=True); M1=np.cross(Tn2,up0); M1/=np.linalg.norm(M1,axis=2,keepdims=True)+1e-9; nmain=len(PA); PA=np.concatenate([PA,FA]);N1=np.concatenate([N1,M1]);N2=np.concatenate([N2,np.cross(Tn2,M1)]); root0=np.concatenate([root0,Vh[ft]])
     P3=[];RR=[];SH=[]; idx=np.linspace(0,n,seg+1).astype(int); si=s[idx]; near=cKDTree(root0).query(Vh,1)[1]
     for c in range(len(PA)):
-        mem=Vh[near==c]; 
+        mem=Vh[near==c]; bang=c>=nmain; mem=Vh[np.argsort(np.linalg.norm(Vh-root0[c],axis=1))[:5]] if bang else mem; 
         for j in range(per):
-            ro=mem[r.integers(len(mem))] if len(mem) else root0[c]; ro=ro+r.normal(0,.0022,3); o0=T(ro[None])[0]-PA[c,0]; rad=.0125*np.sqrt(r.random()); th=r.uniform(0,6.28); tw=th+si*r.uniform(-2.5,2.5); loose=j<per*.45; gather=1-ss(.10,.80,si) if loose else 1-ss(0,.38,si); bd=(np.sin(np.pi*np.clip(si*1.02,0,1))**.5*.85+.15)*(1-.72*ss(.7,1,si)); q=PA[c,idx]+o0*gather[:,None]+(N1[c,idx]*np.cos(tw)[:,None]+N2[c,idx]*np.sin(tw)[:,None])*(rad*bd*(1-gather*.8))[:,None]; q=q+np.stack([np.sin(si*r.uniform(8,22)+r.uniform(0,6.28)) for _ in range(3)],1)*.0016*si[:,None]; cut=r.uniform(.80,1.0); 
+            ro=mem[r.integers(len(mem))] if len(mem) else root0[c]; ro=ro+r.normal(0,.0022,3); o0=T(ro[None])[0]-PA[c,0]; rad=(.0062 if bang else .0125)*np.sqrt(r.random()); th=r.uniform(0,6.28); tw=th+si*r.uniform(-2.5,2.5); loose=j<per*.45; gather=1-ss(.10,.80,si) if loose else 1-ss(0,.38,si); bd=(np.sin(np.pi*np.clip(si*1.02,0,1))**.5*.85+.15)*(1-.72*ss(.7,1,si)); q=PA[c,idx]+o0*gather[:,None]+(N1[c,idx]*np.cos(tw)[:,None]+N2[c,idx]*np.sin(tw)[:,None])*(rad*bd*(1-gather*.8))[:,None]; q=q+np.stack([np.sin(si*r.uniform(8,22)+r.uniform(0,6.28)) for _ in range(3)],1)*.0016*si[:,None]; cut=r.uniform(.80,1.0); 
             if cut<1: q=np.stack([np.interp(si*cut,si,q[:,k]) for k in range(3)],1)
             P3.append(q); RR.append(r.uniform(.00055,.00105)); SH.append((c,r.random()))
     P3=np.array(P3); q=P3.reshape(-1,3); 
@@ -203,7 +215,7 @@ def tiara(P,G):
 def assemble(P,X,G,nclump=230,per=22):
     """all parts in posed character space: list of dict(name,mat,v,f,col(lin rgb),n?,tan?,uv?,rough)"""
     out=[]; A=lambda v,W:P.apply(v,W,G); add=lambda name,mat,v,f,col,**k:out.append(dict(name=name,mat=mat,v=v,f=f,col=np.broadcast_to(np.asarray(col,float),(len(v),3)),**k)); C=lambda *a:oklch(*a)
-    h=P.h;v0=P.v0;F=h.F['body'];J=P.J; col,lip=skin_colors(h,v0); el_=eye_frames(h,v0)[0][0]; ay_=np.arctan2(np.abs(v0[:,0]),-(v0[:,1]+.022)); ln_=np.interp(ay_,[0,.45,.8,1.15,1.45,1.75,2.1,np.pi],[.074,.071,.060,.030,.012,.004,-.045,-.058]); sm=ss(-.007,.010,v0[:,2]-el_[2]-ln_)*(np.abs(v0[:,0])<.083+.02*(v0[:,2]>el_[2]+.02)); col=col*(1-sm[:,None]*.88)+oklch(.42,.068,66)*sm[:,None]*.88; zw=J['spine04'][0][2]; zb=J['breast.L'][1][2]
+    h=P.h;v0=P.v0;F=h.F['body'];J=P.J; col,lip=skin_colors(h,v0); el_=eye_frames(h,v0)[0][0]; ay_=np.arctan2(np.abs(v0[:,0]),-(v0[:,1]+.022)); ln_=np.interp(ay_,[0,.45,.8,1.15,1.45,1.75,2.1,np.pi],[.061,.059,.050,.028,.012,.004,-.045,-.058]); sm=ss(-.007,.010,v0[:,2]-el_[2]-ln_)*(np.abs(v0[:,0])<.083+.02*(v0[:,2]>el_[2]+.02)); col=col*(1-sm[:,None]*.88)+oklch(.42,.068,66)*sm[:,None]*.88; zw=J['spine04'][0][2]; zb=J['breast.L'][1][2]
     # nails: fingertip vertices furthest along the last bone, facing up
     c=v0[F].mean(1); ax=np.abs(c[:,0]); keep=(c[:,2]>zb+.005)|(ax>.165)|(c[:,2]<J['lowerleg01.L'][0][2]+.03); f=F[keep]; fine=(v0[f][:,:,2].mean(1)>J['neck03'][0][2]-.01)
     vv,ff,(cc,ww,ll),u=compact(v0,f,[col,P.W,np.stack([lip,lip,lip],1)]); V,T,(cc,ll)=subdiv(vv,ff,2,[cc,ll]); W=P.near(V,4); PV=A(V,W); n=normals(M(PV,T))
@@ -229,14 +241,14 @@ def assemble(P,X,G,nclump=230,per=22):
     hem=closed_tube(X[-1],.0032,6,460); add('hem','gold',hem['v'],hem['f'],C(*GOLD),rough=.3)
     # hair on the posed body incl. dress
     bv2,bf2,(bw2,),_=compact(v0,F,[P.W]); pb=A(bv2,bw2); pf=tri(bf2); P3,R,SH,si,PA=hair(P,pb,pf,G,nclump=nclump,per=per); hv,hf,hn,ht_,hs=strands(P3,R,si,3); L0=np.clip(.66+.07*(SH[:,1]-.5)*2+.03*np.sin(SH[:,0]*2.4),.4,.82); hcol=np.repeat(oklch(L0,.085+.02*SH[:,1],72+5*np.sin(SH[:,0])),len(si)*3,0)*(.55+.75*hs[:,None]**.7); add('hair','hair',hv,hf,hcol,n=hn,tan=ht_,rough=.38,t=hs)
-    ur=np.interp(si,[0,.05,.13,.45,.7,1],[.0002,.0012,.0046,.0050,.0018,.0003]); uv,uf,un,ut,us=[],[],[],[],[]; idx=np.linspace(0,PA.shape[1]-1,len(si)).astype(int); q=strands(PA[:,idx],np.ones(len(PA)),si*0,6); vv=q[0].reshape(len(PA),len(si),6,3); ce=PA[:,idx][:,:,None]; vv=ce+(vv-ce)*ur[None,:,None,None]/.6; add('hairbase','hair',vv.reshape(-1,3),q[1],C(.44,.07,66),n=q[2],tan=q[3],rough=.6,t=q[4])
+    ur=np.interp(si,[0,.05,.13,.45,.7,1],[.0002,.0012,.0046,.0050,.0018,.0003]); PA=PA[:nclump]; uv,uf,un,ut,us=[],[],[],[],[]; idx=np.linspace(0,PA.shape[1]-1,len(si)).astype(int); q=strands(PA[:,idx],np.ones(len(PA)),si*0,6); vv=q[0].reshape(len(PA),len(si),6,3); ce=PA[:,idx][:,:,None]; vv=ce+(vv-ce)*ur[None,:,None,None]/.6; add('hairbase','hair',vv.reshape(-1,3),q[1],C(.44,.07,66),n=q[2],tan=q[3],rough=.6,t=q[4])
     g,p,j,band,up=tiara(P,G); m=merge(g); add('tiara','gold',m['v'],m['f'],C(*GOLD),rough=.22); m=merge(p); add('pearl','pearl',m['v'],m['f'],C(.94,.015,70),rough=.2); m=merge(j); add('gem','gem',m['v'],m['f'],C(.62,.15,235),rough=.06)
     # wreath of small flowers behind the tiara
     r=np.random.default_rng(4); hw=Hm; ez=eye_frames(h,v0)[0][0][2]; hc=hx(np.array([[0,-.018,ez+.045]]))[0]; fl=[];cn=[];lf=[]
     cols=[(.95,.02,90),(.84,.09,5),(.80,.085,285),(.90,.06,60)]; 
-    for i in range(26):
-        k=int(4+i*(len(band)-9)/25); q0=band[k]; d=(q0-hc)/np.linalg.norm(q0-hc); s=r.uniform(.0095,.0165); m,b=flower(q0+d*.002-up*(.006+.006*r.random())+ r.normal(0,.0015,3),d+r.normal(0,.25,3),s,i,5); cc=C(*cols[int(r.choice(4,p=[.42,.28,.18,.12]))]); fl.append((m,cc)); cn.append(b)
-        for z in range(2): e=rot_to(d+r.normal(0,.3,3)); t=np.linspace(-1,1,9); dr=np.cross(d,r.normal(size=3)); dr/=np.linalg.norm(dr); C_=q0+dr*(t[:,None]*.013)+d*(.004*(1-t[:,None]**2)); w=np.cross(d,dr); lv=np.stack([C_+w*(.0045*np.sqrt(1-t**2+1e-6))[:,None],C_+d*.0012,C_-w*(.0045*np.sqrt(1-t**2+1e-6))[:,None]],1); vq,qq=ringgrid(lv,False); lf.append(M(vq,tri(qq)))
+    for i in range(34):
+        k=int(3+i*(len(band)-7)/33); q0=band[k]; d=(q0-hc)/np.linalg.norm(q0-hc); s=r.uniform(.0095,.0165); m,b=flower(q0+d*.009-up*(.004+.005*r.random())+ r.normal(0,.0015,3),d+r.normal(0,.25,3),s,i,5); cc=C(*cols[int(r.choice(4,p=[.42,.28,.18,.12]))]); fl.append((m,cc)); cn.append(b)
+        for z in range(2): e=rot_to(d+r.normal(0,.3,3)); t=np.linspace(-1,1,9); dr=np.cross(d,r.normal(size=3)); dr/=np.linalg.norm(dr); C_=q0+d*.005+dr*(t[:,None]*.013)+d*(.004*(1-t[:,None]**2)); w=np.cross(d,dr); lv=np.stack([C_+w*(.0045*np.sqrt(1-t**2+1e-6))[:,None],C_+d*.0012,C_-w*(.0045*np.sqrt(1-t**2+1e-6))[:,None]],1); vq,qq=ringgrid(lv,False); lf.append(M(vq,tri(qq)))
     for m,cc in fl: add('flower','petal',m['v'],m['f'],cc,rough=.6,thin=1)
     m=merge(cn); add('fcenter','petal',m['v'],m['f'],C(.80,.14,85),rough=.8); m=merge(lf); add('hleaf','petal',m['v'],m['f'],C(.52,.11,135),rough=.6,thin=1)
     # necklace + earrings

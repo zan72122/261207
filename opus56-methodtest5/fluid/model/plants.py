@@ -140,7 +140,11 @@ def plant_world(P,W,ex_meshes,ck,wd):
     J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,6,.24),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
     e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.52]; I=clear(I)
     if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az)
-    return sets,hm,free,r
+    # gravel: small rounded stones on the bed and the banks (too small to matter for the flow)
+    gk=lambda x,y,z:(dW(x,y)<.45)&(hm.at(x,y)<z+.02); p,n=scatter(r,16000,lambda x,y:np.clip(.25+ss(.35,.65,nz(x,y,2.1,51)),0,1)*ss(.45,.0,D(x,y))*ss(-6.2,-5.4,y),bed,hm,gk,(-3.6,3.6),(-6,2.3),.028); w=r.integers(0,3,len(p)); cg=['pebbleA','pebbleB','pebbleC']
+    for k in range(3):
+        m=rock((0,0,0),(1,.82,.56),900+k,1,.05,3,.06,0,smooth=.2); m['v']*=.5/np.abs(m['v']).max(); q=m['v']; nn_=normals(m); b=dict(v=q,f=m['f'],n=nn_,c=np.tile([*srgb(pal(cg[k])),.8],(len(q),1)),m=np.tile([.55,0,0,0],(len(q),1)).astype(float)); e=w==k; sz=r.beta(1.4,3.5,int(e.sum()))*.055+.012; a=r.uniform(0,6.283,int(e.sum())); tn=np.clip(1+r.normal(0,.14,(int(e.sum()),1))+r.normal(0,.05,(int(e.sum()),3)),.5,1.5); P.addInst(f'gravel{k}','rock',b,np.concatenate([p[e]+n[e]*(sz*.10)[:,None],sz[:,None]*1.6],1),quat(basis(n[e]+r.normal(0,.18,(int(e.sum()),3)),a,1.)),tn,0.,False,None); sets.append((f'gravel{k}',int(e.sum()),int(e.sum())*len(m['f'])))
+    return sets,hm,free,dW
 def crown(seed):
     """far tree crown: closed blob built from many overlapping leaf clumps (one displaced sphere, sharp creases between clumps)"""
     v,f=ico(2); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.86+.34*(.55-d1)+.17*(.5-d2)+.10*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.45-1.1*d1-.7*d2,.25,1.3)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
@@ -165,7 +169,7 @@ def trees(P,W,r,defs):
 def hills(r,bed):
     """far wooded hills: ground sheet + crowns, low enough to leave the sky open"""
     a=np.radians(np.linspace(-118,118,150)); rd=np.concatenate([[7.6,8.4,9.2,10],np.linspace(11,95,54)]); A,Rd=np.meshgrid(a,rd,indexing='ij'); X=np.sin(A)*Rd;Yy=np.cos(A)*Rd+1.
-    def h(x,y,q): az=np.arctan2(x,y); return -1.4+ss(11,17,q)*1.6+ss(22,44,q)*(3.2+3.4*fbm(np.stack([az*2.2,0*az,0*az+3],-1),3,4))+ss(52,92,q)*(7.5+9.*fbm(np.stack([az*1.7,0*az+5,0*az],-1),3,8))+1.6*ss(.5,1.25,np.abs(az))*ss(11,20,q)
+    def h(x,y,q): az=np.arctan2(x,y); return 2.7*ss(1.75,.95,np.abs(az))-.3+ss(11,17,q)*.4+ss(22,44,q)*(3.2+3.4*fbm(np.stack([az*2.2,0*az,0*az+3],-1),3,4))+ss(52,92,q)*(7.5+9.*fbm(np.stack([az*1.7,0*az+5,0*az],-1),3,8))+1.6*ss(.5,1.25,np.abs(az))*ss(11,20,q)
     h1=h; h=lambda x,y,q:h1(x,y,q)*ss(9.,14.,q)+(bed(np.clip(x,-7.8,7.8),np.clip(y,-7.8,8.8))-.06)*(1-ss(9.,14.,q)); Z=h(X,Yy,Rd); v=np.stack([X,Yy,Z],-1).reshape(-1,3); id=np.arange(len(v)).reshape(A.shape); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); m=M(v,np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]))
     if normals(m)[:,2].mean()<0: m['f']=m['f'][:,::-1]
     n=1300; aa=np.radians(r.uniform(-112,112,n)); u=r.random(n); q=np.where(u<.30,r.uniform(12.5,21,n),np.where(u<.68,r.uniform(24,46,n),r.uniform(56,93,n))); x=np.sin(aa)*q;y=np.cos(aa)*q+1.; s=r.uniform(.7,1.3,n)*np.interp(q,[12,30,60,93],[.95,1.5,2.6,3.6]); return m,np.stack([x,y,h(x,y,q)+s*.75,s],1)

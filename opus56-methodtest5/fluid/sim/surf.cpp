@@ -25,7 +25,10 @@ int main(int c,char**v){ if(c<17){puts("args");return 1;} SDF S,Wh;S.load(v[1]);
   const F Sp=2.2f*d,Rc=3.0f*d,Vol=.8f*d*d*d,iso=.5f; const int step=c>17?atoi(v[17]):1;
   for(int fr=first;fr<min(N,first+cnt);fr+=step){ auto T0=chrono::steady_clock::now(); vector<V>p,vel;vector<F>air,wt_;double hd[3]={0,0,0};
     auto app=[&](int k,F w,bool main){Frame f;char b[64];snprintf(b,64,"/f%04d.bin",k);if(!load(dir+b,f)){fprintf(stderr,"missing %d\n",k);exit(1);}if(main)memcpy(hd,f.hd,24);for(size_t i=0;i<f.n;i++){if(f.nr[i]<5)continue;p.push_back(f.p[i]);vel.push_back(f.v[i]);air.push_back(f.air[i]);wt_.push_back(w);}};
-    size_t split=0; F w=fr<M?(F)fr/M:1.f; if(w>0)app(fr,w,true); split=p.size(); if(fr<M)app(N+fr,1-w,w==0); size_t n=p.size();
+    size_t split=0; F w=fr<M?(F)fr/M:1.f; w=w*w*(3-2*w); if(w>0)app(fr,w,true); split=p.size(); double angA=hd[1]; if(fr<M)app(N+fr,1-w,true); size_t n=p.size();
+    // wheel angle of the loop: both populations are turned to a common angle modulo the bucket pitch, so the water stays in its bucket while blending
+    { static double turn=-1; const char*pe=getenv("BUCKETS"); double pitch=2*M_PI/(pe?atoi(pe):20); if(turn<0){Frame q;char b[64];double a0,a1;snprintf(b,64,"/f%04d.bin",0);load(dir+b,q);a0=q.hd[1];snprintf(b,64,"/f%04d.bin",N);if(load(dir+b,q)){a1=q.hd[1];turn=round((a1-a0)/pitch)*pitch;}else turn=0;if(fr==first)fprintf(stderr,"loop wheel turn %.4f rad = %.0f buckets, residual %.4f rad\n",turn,turn/pitch,a1-a0-turn);}
+      if(fr<M){double B=hd[1]-turn; if(w<=0)angA=B; double th=angA*w+B*(1-w); auto rot=[&](size_t a,size_t e,F q){F cs=cosf(q),sn=sinf(q);for(size_t i=a;i<e;i++){V r=p[i]-wc;F ax=dot(r,wa);F X=dot(r,wt),Y=dot(r,wz);F rr=sqrtf(X*X+Y*Y);if(fabsf(ax)>.34f||rr>1.29f||rr<.9f)continue;p[i]=wc+wa*ax+wt*(cs*X-sn*Y)+wz*(sn*X+cs*Y);}};rot(0,split,th-angA);rot(split,n,th-B);hd[1]=th;} hd[0]=fr; }
     V lo={S.o[0],S.o[1],S.o[2]},hi={S.o[0]+S.h*(S.n[0]-1),S.o[1]+S.h*(S.n[1]-1),S.o[2]+S.h*(S.n[2]-1)}; 
     // two populations never see each other when their neighbourhoods are analysed
     vector<V> pa(p.begin(),p.begin()+split),pb(p.begin()+split,p.end()); Hash ha,hb;ha.build(pa,Rc,lo,hi);hb.build(pb,Rc,lo,hi);
