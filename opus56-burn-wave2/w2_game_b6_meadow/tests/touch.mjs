@@ -1,0 +1,16 @@
+// 触れたときの構図：始まりのドラッグで姫が豆粒のままにならない／山場は軽い触れで崩れず、見回しも大樹のまわりで続く
+import { open, report, SEED } from './lib.mjs'; const R = report('触れたときの構図'), { b, p, errs } = await open();
+const r = await p.evaluate(`(()=>{${SEED(5)}const a=window.__game,c=a.cam,I=a.input,cv=document.getElementById('c'),W=a.W;Object.defineProperty(cv,'clientWidth',{value:1180});Object.defineProperty(cv,'clientHeight',{value:820});
+ const F=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true})),run=(s)=>{for(let i=0;i<Math.round(s*30);i++)a.step(1/30)};
+ const tall=()=>{c.matrices(1180,820);const q=a.rig.p,u=c.project([q[0],q[1],q[2]]),v=c.project([q[0],q[1]+1.62,q[2]]);return u&&v?Math.abs(u[1]-v[1]):0};
+ const seen=()=>{c.matrices(1180,820);const y0=a.TR.y0,q=c.project([0,y0+13,0]);return !!q&&q[0]>-.05&&q[0]<1.05&&q[1]>-.05&&q[1]<1.05};
+ const out={};const drag=(dx,dy,n=8)=>{F('pointerdown',500,400);for(let i=1;i<=n;i++){F('pointermove',500+dx*i/n,400+dy*i/n);a.step(1/30)}F('pointerup',500+dx,400+dy)};
+ const T0=a.time;out.intro=[];a.game.auto=false;run(1);drag(160,30);const y1=c.tyaw;run(9);out.intro=[tall(),c.dist,Math.abs(c.tyaw-y1)];
+ {a.intro=.2;a.introP=0;c.dist=c.tdist=50;cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-200,bubbles:true,cancelable:true}));const t=c.tdist;run(3);out.pinch=[a.intro,c.dist/t];c.tdist=8;run(1)}a.game.auto=true;let g=0;while(a.game.phase!=='storm'&&g++<12000)a.step(1/30);out.reach=a.game.phase;out.ck0=c.ck;run(1.5);out.ck1=c.ck;
+ let vis=0,n=0,mv=0,prev=c.eye.slice(),turn=0,pd=null;const watch=(s)=>{for(let i=0;i<Math.round(s*30);i++){a.step(1/30);n++;if(seen())vis++;const e=c.eye;mv=Math.max(mv,Math.hypot(e[0]-prev[0],e[1]-prev[1],e[2]-prev[2])*30);prev=e.slice();const t=c.ck>.002?c.look:c.tgt,ya=Math.atan2(t[0]-e[0],t[2]-e[2]);if(pd!==null){let d=Math.abs(ya-pd);d=Math.min(d,6.2832-d);turn=Math.max(turn,d*30)}pd=ya}};
+ for(let k=0;k<3;k++){F('pointerdown',300+k*200,300+k*150);F('pointerup',300+k*200,300+k*150);watch(3)}out.tap=[vis/n,mv,turn*57.3];
+ vis=n=0;const e0=c.eye.slice();drag(150,40);watch(.7);out.dragMove=Math.hypot(c.eye[0]-e0[0],c.eye[2]-e0[2]);out.drag=vis/n;out.ck2=c.ck;while(a.game.phase==='storm'||(a.game.phase==='glow'&&a.game.pt<7))a.step(1/30);prev=c.eye.slice();pd=null;mv=turn=0;watch(8);out.back=[mv,turn*57.3,c.dist,tall()];return out})()`);
+await b.close();
+R.ok(r.intro[0] > 0.18 && r.intro[1] < 9, `始まりの1秒後にドラッグしても寄りは続く（姫の背丈 画面の${(r.intro[0] * 100).toFixed(0)}%、距離 ${r.intro[1].toFixed(1)} m）`); R.ok(r.intro[2] < 0.02, '始まりのドラッグで変えた向きは保たれる');
+R.ok(r.pinch[0] === 1 && Math.abs(r.pinch[1] - 1) < 0.05, '始まりの途中の拡大縮小は、その距離に従う'); R.ok(r.reach === 'storm' && r.ck1 > 0.9, `遊びの中で山場の構図に入る（${r.ck1.toFixed(2)}）`); R.ok(r.tap[0] === 1, `嵐の間、3秒ごとに軽く触れても大樹が見えている時間 ${(r.tap[0] * 100).toFixed(0)}%`); R.ok(r.tap[1] < 12 && r.tap[2] < 60, `触れた前後のカメラの動き 最大 毎秒${r.tap[1].toFixed(1)} m・${r.tap[2].toFixed(0)} 度`);
+R.ok(r.dragMove > 2 && r.drag > 0.95 && r.ck2 > 0.95, `嵐の間のドラッグは大樹のまわりを回る（${r.dragMove.toFixed(1)} m 動き、大樹が見えている ${(r.drag * 100).toFixed(0)}%）`); R.ok(r.back[2] < 11 && r.back[3] > 0.12 && r.back[1] < 60, `終わると姫のそばへ戻る（最大 毎秒${r.back[0].toFixed(1)} m・${r.back[1].toFixed(0)} 度、距離 ${r.back[2].toFixed(1)} m）`); R.end(errs);
