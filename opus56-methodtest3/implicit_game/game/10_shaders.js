@@ -117,6 +117,7 @@ void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=f
 #endif
  if(det==9){ vec3 e=col*(v_p.y>2.6&&length(v_p.xz)<8.?mix(1.25,1.9,sat(dot(N,V))):1.15); o=tone(fog(e,V,dist),gl_FragCoord.xy); return; }
  if(det==12){ float nl=dot(N,k_sundir),w=sat(nl*.6+.45); vec3 e=k_sun*w*w*.50+mix(k_belt,k_zen,.5)*.75+k_hor_s*sat(-N.y)*.25; vec3 c=col*e*(.55+.45*ao); c=mix(c,sky(normalize(-V+vec3(0,.02,0)),0.),(1.-exp(-dist/230.))*.75); o=tone(c,gl_FragCoord.xy); return; }
+ if(det==18){ float r=length(p.xz),an=atan(p.z,p.x); float w=max(fwidth(r),.0003); float g=1.-smoothstep(.0011-w*.5,.0011+w,abs(p.y+.026)); g=max(g,.8*(1.-smoothstep(.0006-w*.5,.0006+w,abs(p.y+.0325)))); float f=(r-(.036+.013*cos(an*5.)))*.75; g=max(g,1.-smoothstep(.0011-w*.5,.0011+w,abs(f))); g=max(g,1.-smoothstep(.0075-w,.0075+w,r)); float dt=length(vec2((fract(an*.7957747)-.5)*1.2566371*r,p.y+.050))-.0036; g=max(g,1.-smoothstep(-w,w,dt)); g*=smoothstep(.004,.001,w); col=mix(col,vec3(.80,.52,.20),g); metal=mix(metal,.78,g); rough=mix(rough,.28,g); float dp=smoothstep(-.012,-.095,p.y); ao*=1.-.34*dp; col*=mix(vec3(1.),vec3(.80,.88,.90),dp*(1.-g)); }
  vec3 T=dot(v_t,v_t)>.05?normalize(v_t):vec3(0);
  if(dist<26.){ vec3 bg=vec3(0);
   if(det==6){ vec4 a=nz(p*7.),b=nz(p*43.); bg=a.xyz*.05+b.xyz*.085; col*=1.+.16*a.a+.12*b.a; }
