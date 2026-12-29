@@ -7711,7 +7711,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     far = new CloudLayer(atlas, shared, 40, 1);
     for (let i = 0; i < 30; i++) far.add({ x: (r() - 0.5) * 760, y: 34 + r() * 60, z: -230 - r() * 420, w: 34 + r() * 40, kind: [0, 1, 1, 2, 3, 4][r() * 6 | 0], flip: r() < 0.5 ? -1 : 1, haze: 0.8, v: 0.5 });
     far.sort();
-    sea = new CloudLayer(atlas, shared, 240, 2);
+    sea = new CloudLayer(atlas, shared, 420, 2);
     for (let k2 = 0; k2 < 24; k2++) {
       const z = 78 - Math.pow(k2 / 23, 1.7) * 760, w = 15 + k2 * 1.9, half = 60 + (110 - z) * 0.62, n = Math.ceil(half * 2 / (w * 1.12));
       for (let i = 0; i < n; i++) sea.add({ x: ((i + 0.5 + (r() - 0.5) * 0.8) / n * 2 - 1) * half, y: 53.5 + r() * 5 - k2 * 0.1, z: z + (r() - 0.5) * 9, w: w * (0.8 + r() * 0.55), kind: [1, 1, 3, 4, 0, 3][r() * 6 | 0], flip: r() < 0.5 ? -1 : 1, v: 0.35, sy: 0.92 + r() * 0.2 });
@@ -7719,6 +7719,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     sea.sort();
     sea.u.uAll = { value: 0 };
     sea.mesh.material.uniforms.uAll = sea.u.uAll;
+    sea.u.uNear = { value: new THREE13.Vector2(19, 34) };
+    sea.mesh.material.uniforms.uNear = sea.u.uNear;
     mid = new CloudLayer(atlas, shared, 60, 3);
     for (let i = 0; i < 26; i++) {
       const y = 33 + r() * 30, s = i % 2 ? 1 : -1;
@@ -7730,6 +7732,15 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     near.u.uNear = { value: new THREE13.Vector2(1, 5) };
     near.mesh.material.uniforms.uNear = near.u.uNear;
     for (const l of [far, sea, mid, near]) scene.add(l.mesh);
+  }
+  var mist;
+  function mistFloor() {
+    mist = new THREE13.Mesh(new THREE13.PlaneGeometry(7e3, 7e3).rotateX(-PI / 2), new THREE13.ShaderMaterial({ uniforms: { ...shared, uA: { value: 0 } }, transparent: true, depthWrite: false, vertexShader: "varying vec3 vR; void main(){ vec4 w=modelMatrix*vec4(position,1.); vR=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }", fragmentShader: "varying vec3 vR; uniform vec3 uFog,uGlow,uSunDir; uniform float uA; void main(){ vec3 r=normalize(vR); gl_FragColor=vec4((uFog+uGlow*pow(max(dot(r,uSunDir),0.),7.)*.5)*mix(.9,1.,smoothstep(.5,.0,-r.y)),uA); }" }));
+    mist.position.set(0, 45, -1500);
+    mist.renderOrder = 0.5;
+    mist.frustumCulled = false;
+    mist.visible = false;
+    scene.add(mist);
   }
   function hideouts() {
     near.items.length = 0;
@@ -7895,7 +7906,14 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
   }
   function tap(x, y) {
     G.idle = 0;
-    if (onBud(x, y)) return extend();
+    G.hit = "sky";
+    const hit = (n) => {
+      G.hit = n;
+    };
+    if (onBud(x, y)) {
+      hit("yarn");
+      return extend();
+    }
     let b = null, bd = 1e9;
     for (const o of flock.birds) if (o.at && o.state !== "away" && o.state !== "hide") {
       const q = project(o.at), d = Math.hypot(q.x - x, q.y - y), R2 = Math.max(44 * U2(), o.size * q.ppu * 0.75);
@@ -7916,19 +7934,33 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       return;
     }
     const str = G.stage === "fly" && onLine(x, y) < 46 * U2(), kd = near2(kite.p, x, y);
-    if (b && bd < 40 * U2() && !(str && G.taut)) return bird(b);
-    if (kd < 100 * U2()) return tapKite();
+    if (b && bd < 40 * U2() && !(str && G.taut)) {
+      hit("bird");
+      return bird(b);
+    }
+    if (kd < 100 * U2()) {
+      hit("kite");
+      return tapKite();
+    }
     for (const f of friends) if (G.h < 34 && near2(new V35(f.p.x, f.p.y + f.size * 0.55, f.p.z), x, y) < Math.max(40 * U2(), f.size * 0.5 * project(f.p).ppu)) {
+      hit("animal");
       f.cheer(1);
       sound.critter(f.voice);
       fx.spark(new V35(f.p.x, f.p.y + f.size * 1.1, f.p.z), 6, 1.4, 0.3, [1.7, 1, 1.1]);
       return;
     }
-    if (str) return extend();
-    if (b) return bird(b);
+    if (str) {
+      hit("line");
+      return extend();
+    }
+    if (b) {
+      hit("bird");
+      return bird(b);
+    }
     for (const o of balloons) if (o.near) {
       const q = project(new V35(o.g.position.x, o.g.position.y + 5, o.g.position.z));
       if (q.d > 3 && Math.hypot(q.x - x, (q.y - y) * 0.8) < 3.6 * q.ppu) {
+        hit("balloon");
         o.tap();
         sound.horn();
         sound.whoosh(0.05);
@@ -7937,11 +7969,15 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
     for (const c of nearC) if (!c.gone && c.a > 0.3) {
       const q = project(new V35(c.x, c.y, c.z));
-      if (q.d > 3 && Math.hypot((q.x - x) * 0.8, q.y - y) < c.w * 0.62 * q.ppu) return popCloud(c);
+      if (q.d > 3 && Math.hypot((q.x - x) * 0.8, q.y - y) < c.w * 0.62 * q.ppu) {
+        hit("near");
+        return popCloud(c);
+      }
     }
     for (let i = midC.length - 1; i >= 0; i--) {
       const c = midC[i], q = project(new V35(c.x, c.y, c.z));
       if (q.d > 6 && Math.hypot((q.x - x) * 0.72, q.y - y) < c.w * 0.55 * q.ppu) {
+        hit("cloud");
         c.jig = 1;
         sound.cloud(i % 5);
         if (c.shape) sound.boing(i % 4);
@@ -8222,10 +8258,11 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     const k2 = new Kite(scene, shared, kite.i, 0.56), s = (G.cycle - 1) % 4, q = land.posts[[2, 7, 4, 9][s]];
     k2.home = new V35(q[0], q[1] + 1.1, q[2]);
     k2.lift = [3.5, 3.9, 5.1, 2.9][s];
-    k2.ln = new Line(scene, line.mesh.material, 14);
+    k2.ln = new Line(scene, G.soft, 14);
     if (family[s]) {
       family[s].remove();
       scene.remove(family[s].ln.mesh);
+      family[s].ln.mesh.geometry.dispose();
     }
     family[s] = k2;
     k2.p.copy(k2.home).add(new V35(0, k2.lift, 1.6));
@@ -8270,7 +8307,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         show(new V35(first ? x + 0.25 : K.x + Math.sin(u * 2) * 2.4, K.y - 1.35 * s2, K.z + 0.9), s2);
         G.taps = 0;
       }
-    } else if (G.stage === "circle" && G.idle > 10) {
+    } else if (G.stage === "circle" && G.idle > 9 && G.idle < 15) {
       const p = new V35(C2.p.x + Math.sin(u * 2) * 5, C2.p.y - 8, C2.p.z + 6), s2 = 118 * U2() / project(p).ppu;
       show(p, s2);
     } else G.taps = 0;
@@ -8413,6 +8450,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
     far.flush();
     sea.u.uAll.value = smooth(50, 64, y);
+    mist.material.uniforms.uA.value = smooth(53, 65, y);
+    mist.visible = y > 53;
     if (sea.u.uAll.value > 3e-3) {
       for (const c of sea.items) {
         c.x += c.v * dt;
@@ -8531,6 +8570,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     for (let i = 0; i < atlas.n; i++) await go(() => atlas.bake(i));
     await go(() => {
       skyscape(atlas);
+      mistFloor();
       hideouts();
     });
     env.perches = land.perches;
@@ -8551,10 +8591,14 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     kite = new Kite(scene, shared, 0);
     kite.p.set(2, START, zAt(START));
     target.x = 2;
-    line = new Line(scene, soft);
+    line = new Line(scene, softMat(shared));
+    G.soft = soft;
     flags = new Flags(scene, shared);
     yarn = new THREE13.Mesh(yarnGeo(), softMat(shared, { rim: 2 }));
-    yarn.renderOrder = 4;
+    for (const m of [line.mesh, flags.m, yarn]) {
+      m.material.transparent = true;
+      m.renderOrder = 4;
+    }
     reel = new THREE13.Mesh(reelGeo(), soft);
     reel.scale.setScalar(0.85);
     reel.castShadow = true;
@@ -8628,7 +8672,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       return kite;
     },
     get clouds() {
-      return { near: nearC, mid: midC };
+      return { near: nearC, mid: midC, sea: sea.items.length };
     },
     post,
     renderer,
