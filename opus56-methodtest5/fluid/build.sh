@@ -20,7 +20,7 @@ else DX0=.04; DX=.02; T0=8; T1=2.6; SPLIT=split; GRID=200; N=70; BL=14; ERR=.003
 princess(){ [ -f "$PR/V.ok" ] && return; PRINCESS_WORK="$PWD/$PR" bash geo/princess/make.sh; touch "$PR/V.ok"; }
 scene(){ "$B/build_scene" "$W/scene" "$PR" q=$QS; }
 waterA(){ "$B/sim" $DX0 $T0 "$W/A0"; if [ -n "$SPLIT" ]; then "$B/sim" $DX $T1 "$W/A" resume="$W/A0/state.bin" split; else mkdir -p "$W/A"; cp "$W/A0/state.bin" "$W/A0"/wall_* "$W/A/"; fi; "$B/sim" $DX 99 "$W/A" resume="$W/A/state.bin" rec=$((N+BL+2)) phase=14; }
-surfA(){ "$B/surface" "$W/A" "$W/wA" "$(ls "$W"/A/wall_*.bin | head -1)" N=$N B=$BL cell=.75 err=$ERR; node tools/parts.mjs "$W/A" "$W/wA" "$W/wA/parts" every=$([ "$MODE" = quick ] && echo 1 || echo 12) step=2; }
+surfA(){ "$B/surface" "$W/A" "$W/wA" "$(ls "$W"/A/wall_*.bin | head -1)" N=$N B=$BL cell=.75 err=$ERR; node tools/parts.mjs "$W/A" "$W/wA" "$W/wA/parts" every=$([ "$MODE" = quick ] && echo 2 || echo 30) step=3; }
 waterB(){ "$B/sim_hand" $HDX $HT "$W/B" "$PR/hand_col.msh"; "$B/sim_hand" $HDX 99 "$W/B" "$PR/hand_col.msh" resume="$W/B/state.bin" rec=$((HN+HB+2)) fps=30; }
 surfB(){ "$B/surface" "$W/B" "$W/wB" "$W/B/wall_25.bin" N=$HN B=$HB cell=.6 err=$HE mg=.012; }
 bundle(){ say "束ねる"; node tools/dist.mjs "$W/scene" "$W/wA" dist "$W/wB"; }

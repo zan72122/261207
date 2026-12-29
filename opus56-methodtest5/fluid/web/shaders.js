@@ -124,7 +124,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  float nl=dot(N,uSun),nv=max(dot(N,V),.02);float sh=shadow(vP+G*.004,dot(G,uSun)>0.?G:-G,MAT==10?6.:1.6);
  vec3 sun=uSunE*sh*un;vec3 kd=vec3(0);
  #if MAT==10
- sun*=vec3(pow(max(sh,1e-4),-.38),pow(max(sh,1e-4),-.08),1.);
+ sun*=vec3(pow(max(sh,1e-4),-.24),pow(max(sh,1e-4),-.06),1.);
  #endif
  #if MAT==10
  // 皮膚：赤い光ほど遠くまで回り込む（体内散乱の近似）
