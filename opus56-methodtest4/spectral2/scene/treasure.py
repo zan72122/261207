@@ -1,4 +1,5 @@
 """宝物: 宝箱と真珠の山、金貨、台座の大オパール、オパールの盆、貝"""
+import os
 from vault import *
 def crown_coin(r=.0145,t=.0024):
     m=lathe([(.0002,-t/2),(r*.93,-t/2),(r,-t*.36),(r,t*.36),(r*.93,t/2),(.0002,t/2)],36).split(40);m.UV=np.stack([m.P[:,0]/r*.5+.5,m.P[:,2]/r*.5*np.where(m.N[:,1]>0,-1,1)+.5],1);return m
@@ -35,7 +36,7 @@ def chest(s):
     q=np.random.default_rng(12);iw,idp=w-th-.004,d-th-.004;mound=lambda x,z:h-.075+.105*np.exp(-((x+.05)/.24)**2-((z+.02)/.17)**2)+.050*np.exp(-((x-.24)/.12)**2-((z-.03)/.13)**2)+.0045*np.sin(x*410)*np.sin(z*410)
     pl=Pile(mound,lambda x,z,r:abs(x)<iw-r and abs(z)<idp-r);kinds=[];it=0
     big=[(-.10,.085,.026,'egg0'),(.085,.110,.022,'egg1'),(.26,.055,.020,'egg2')]
-    while it<6400: r=q.choice([.0052,.0066,.0082],p=[.34,.44,.22])*q.uniform(.95,1.05);pl.drop(q.uniform(-iw+.01,iw-.01),q.uniform(-idp+.01,idp-.01),r);it+=1
+    while it<(1300 if os.environ.get('FAST') else 6400): r=q.choice([.0052,.0066,.0082],p=[.34,.44,.22])*q.uniform(.95,1.05);pl.drop(q.uniform(-iw+.01,iw-.01),q.uniform(-idp+.01,idp-.01),r);it+=1
     A=np.array(pl.P);Rr=np.array(pl.R);top=np.array([pl.h(a[0],a[2],.004,pl.near(a[0],a[2]))-a[1] for a in A]);vis=top<.034;print('珠',len(A),'見える層',int(vis.sum()));k=q.choice(5,len(A),p=[.66,.17,.07,.06,.04])
     Rw=rotm([0,1,0],CHY);tow=lambda a:np.asarray(a)@Rw.T+CH
     for j,n_ in enumerate(('p_white','p_rose','p_green','p_gold','p_dark')): i=vis&(k==j);s.mesh('pile_'+n_,spheres(tow(A[i]),Rr[i],30,18,seed=j,dnm=DN[n_]),n_)
@@ -90,7 +91,7 @@ def pedestal(s,I):
     DY=.13;pr=[(r_,y_+DY*ss(.15,.78,np.float64(y_))) for r_,y_ in pr];m=lathe_uv(pr,96);a=np.arctan2(m.P[:,2],m.P[:,0]);f=np.where((m.P[:,1]>.149)&(m.P[:,1]<.781+DY),1-.060*np.abs(np.sin(9*a))**.7,1);m.P[:,0]*=f;m.P[:,2]*=f;m=m.split(38);s.mesh('ped',m.xf(t=PED),'marble')
     G=[lathe(spline([(.0005,.905),(.115,.905),(.120,.912),(.104,.924),(.060,.934),(.034,.952),(.030,.972),(.050,.985),(.040,1.000),(.066,1.016),(.078,1.030),(.070,1.034),(.0005,1.020)],120),72)];r,h=.118,.156;y0=1.030+h-.014;c=PED+[0,y0+DY,0]
     for k in range(6):       # 花弁の爪が卵を支える
-        a=2*np.pi*(k+.25)/6;u=np.array([np.cos(a),0,np.sin(a)]);v=np.array([-u[2],0,u[0]]);t=np.linspace(0,1,24);th=np.pi*(.10+.36*t);R=r*np.sin(th)*(1+.10*np.cos(th))+.0045+.012*t**6;Y=y0-h*np.cos(th);wd=.022*np.sin(np.pi*np.clip(.18+.80*t,0,1))**.8+.0015
+        a=2*np.pi*(k+.5+.25)/6;u=np.array([np.cos(a),0,np.sin(a)]);v=np.array([-u[2],0,u[0]]);t=np.linspace(0,1,24);th=np.pi*(.10+.36*t);R=r*np.sin(th)*(1+.10*np.cos(th))+.0045+.012*t**6;Y=y0-h*np.cos(th);wd=.022*np.sin(np.pi*np.clip(.18+.80*t,0,1))**.8+.0015
         G.append(grid(8,23,lambda U,V:(lambda i:u*(R[i]+.0030*(1-(2*U-1)**2))[...,None]+v*((U-.5)*2*wd[i])[...,None]+np.array([0,1,0])*Y[i][...,None])(np.rint(V*23).astype(int))));G.append(sphere(u*(R[-1]+.002)+[0,Y[-1]+.004,0],.0062,18,12))
         b=a+np.pi/6;u=np.array([np.cos(b),0,np.sin(b)]);G.append(tube(spline([u*.110+[0,.918,0],u*.128+[0,.935,0],u*.120+[0,.965,0],u*.095+[0,.972,0],u*.080+[0,.955,0]],30),np.linspace(.0045,.0025,30),10))
     s.mesh('ped_au',flatjoin(G).xf(t=PED+[0,DY,0]),'goldp');s.mesh('ped_pearl',spheres([PED+[.150*np.cos(a),.905+.0085+DY,.150*np.sin(a)] for a in np.linspace(0,2*np.pi,54,endpoint=False)],[.0083]*54,36,22,dnm=DN['p_white']),'p_white')
@@ -114,16 +115,26 @@ def cushion_tray(s,I):
         g=cabochon(a,b,.46);q=np.random.default_rng(40+i);tl=rotm([1,0,0],q.uniform(6,14))@rotm([0,0,1],q.uniform(-5,5))@rotm([0,1,0],rt);v=g.P*r@tl.T;lo=v[v[:,1]<0];y=np.max(H(lo[:,0]+p[0],lo[:,2]+p[1])-lo[:,1])-.0006*1;y=min(y,H(np.array(p[0]),np.array(p[1]))+r*.26)   # 座布団に少し沈める
         s.mesh(f'tr_op{i}',axisC(g.xf(scale=[r]*3).xf(M=M0@tl,t=c+M0@np.array([p[0],.012+y,p[1]])),M0@tl@np.array([0,1,0])),n)
     pth=spline([(-.105,0,.075),(-.085,0,.052),(-.090,0,.010),(-.108,0,-.020),(-.092,0,-.062),(-.040,0,-.072),(.0,0,-.078),(.050,0,-.064),(.098,0,-.066),(.106,0,-.020),(.094,0,.020),(.104,0,.060),(.070,0,.074),(.040,0,.070)],1200);r=.0036;pth[:,1]=.012+H(pth[:,0],pth[:,2])+r*.72;C_,Rs=strand(pth,r,1.02,.02,9);s.mesh('tr_str',spheres(C_@M0.T+c,Rs,40,24,seed=9,dnm=DN['p_white']),'p_white')
+def valve(R,H,seed,o=0.,v0=0.,v1=1.,nu=300,nv=110):
+    """二枚貝の殻1枚。殻頂(蝶番のそば)から縁へ広がる成長線にそった曲面。C に真珠層の板厚(nm)"""
+    q=np.random.default_rng(seed);ph=q.uniform(0,6.28,6);st=np.interp(np.linspace(0,1,2401),np.linspace(0,1,241),np.r_[(z:=q.normal(size=240)),z[:1]])
+    st=np.convolve(np.r_[st[-60:],st,st[:60]],np.ones(41)/41,'same')[60:-60]
+    def f(U,V):
+        V=v0+(v1-v0)*V;a=2*np.pi*U;e=1+.055*np.exp(-((np.abs(np.angle(np.exp(1j*a)))-.95)/.30)**2)+.012*np.sin(3*a+ph[0])+.008*np.sin(7*a+ph[1])+.0045*np.sin(17*a+ph[2])*V**4+.003*np.sin(31*a+ph[3])*V**6
+        x=R*V*np.sin(a)*e;z=.84*R*V-R*V*np.cos(a)*e;z0=-.105*R;z=z0+np.logaddexp(0,(z-z0)/(.012*R))*(.012*R)
+        s=np.interp(U%1,np.linspace(0,1,2401),st);y=-H*(1-V**2.1)+.00055*s*V+.0016*np.sin(9*a+ph[4]+3*V)*V**7+.0011*np.sin(3*a+ph[5])*V**3;return np.stack([x,y-o,z],-1)
+    m=grid(nu,nv,f);U,V=m.UV[:,0],v0+(v1-v0)*m.UV[:,1];s=np.interp(U,np.linspace(0,1,2401),st);d=372*(1+.030*s*V+.050*np.sin(5.2*V+1.3*np.sin(2*np.pi*U)+seed)+.075*V**5);m.C=np.repeat(d[:,None],3,1);return m
 def big_shell(s,I):
-    """真珠層を見せて開いた黒蝶貝風の大きな貝。中に黒真珠"""
-    c=PL+[.10,.80,-.115];n,mv=220,90;R=.105
-    def f(U,V,o=0.):
-        a=2*np.pi*U;e=1+.16*np.cos(a)-.05*np.cos(2*a)+.012*np.sin(9*a+1)+.006*np.sin(23*a);r=R*e*V;lam=.0009*np.sin(V*46+2*np.sin(a))*V;y=.040*V**2.4+.004*np.sin(3*a)*V**3+lam*(1 if o else .35)-o;return np.stack([r*np.cos(a),y+.006,r*np.sin(a)*.88],-1)
-    M=rotm([0,1,0],35)@rotm([1,0,0],24)@rotm([0,0,1],-6);t=c+[0,.030,0];s.mesh('sh_in',grid(n,mv,f).xf(M=M,t=t),'shell');s.mat('crust',type='princ',lch=(.36,.030,95),rough=.8,f0=.03);s.mesh('sh_out',grid(n,mv,lambda U,V:f(U,V,.004)).xf(M=M,t=t),'crust');rim=f(np.linspace(0,1,241),np.ones(241))-[0,.002,0];s.mesh('sh_rim',tube(rim,.0024,8,cap=False).xf(M=M,t=t),'crust')
-    q=np.random.default_rng(3);g=lambda x,z:.006+.040*(np.hypot(x,z)/R)**2.4;pp=Pile(g,lambda a,b,r:np.hypot(a,b)<.085,rmax=.010);[pp.drop(x,z,r) for x,z,r in ((.01,.01,.0098),(-.02,.0,.0078),(.018,-.02,.0072),(-.004,.026,.0066),(.035,.012,.0060))];K=['p_dark','p_white','p_gold','p_rose','p_green']
-    for i,(p,r) in enumerate(zip(pp.P,pp.R)): s.mesh(f'sh_p{i}',spheres([np.array(p)@M.T+t],[r],64,40,dnm=DN[K[i]]),K[i])
-    I['shell']=t;I['shellM']=M
+    """開いた黒蝶貝: 蝶番でつながった2枚の殻。内側は真珠層、縁の帯は真珠層のない暗い角質"""
+    from scipy.interpolate import LinearNDInterpolator as LI
+    R=.071;H=.021;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);s.mat('crust',type='princ',lch=(.27,.030,60),rough=.55,f0=.045);s.mat('crust2',type='princ',lch=(.25,.022,330),rough=.30,f0=.05)
+    lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,.0285,0]);hz=-.105*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-82)).xf(t=[0,.004,hz-.002]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,.0285,0])
+    for n,T,sd in (('lo',lo,3),('up',up,8)):
+        s.mesh(f'sh_{n}_in',T(valve(R,H,sd,0,0,.90)),'shell');b=valve(R,H,sd,0,.90,1.,300,16);b.C=None;s.mesh(f'sh_{n}_lip',T(b),'crust2');g=valve(R,H,sd,.0032,0,1.);g.C=None;q=g.UV[:,1];s.mesh(f'sh_{n}_out',T(g),'crust');e=valve(R,H,sd,.0016,.999,1.,300,1).P[-301:];s.mesh(f'sh_{n}_rim',T(tube(e,.0021,10,cap=False)),'crust')
+    W=lo(valve(R,H,3)).P;F=LI(W[:,[0,2]],W[:,1]);G=lambda x,z:float(F(x,z)) if np.isfinite(F(x,z)) else 9.;pp=Pile(G,lambda a,b,r:G(a,b)<5,rmax=.010);q0=c+Y@np.array([0,0,.055]);[pp.drop(q0[0]+x,q0[2]+z,r) for x,z,r in ((.004,.000,.0092),(-.020,.004,.0068),(.024,.010,.0060),(-.006,.022,.0056),(.012,.024,.0050))];K=['p_dark','p_white','p_gold','p_rose','p_green']
+    for i,(p,r) in enumerate(zip(pp.P,pp.R)): s.mesh(f'sh_p{i}',spheres([np.array(p)],[r],72,46,dnm=DN[K[i]]),K[i])
+    I['shell']=c+[0,.03,0]
 def build(s):
     materials(s);I={};shell_room(s);windows(s);shelves(s);pedestal(s,I);cushion_tray(s,I);big_shell(s,I);I['ch']=chest(s)
-    candelabra(s,'cbL',[NX-.62,0,ZB+.42],5,1.42,R=.15,cl=.12);candelabra(s,'cbR',[NX+.66,0,ZB+.34],5,1.42,R=.15,cl=.12);candelabra(s,'cbP',PL+[.165,.80,.085],3,.24,R=.085,cl=.085,wax=.0095)
-    room.chandelier(s,[.62,2.62,-1.05]);return I
+    candelabra(s,'cbL',[NX-.62,0,ZB+.42],5,1.42,R=.15,cl=.12);candelabra(s,'cbR',[NX+.66,0,ZB+.34],5,1.42,R=.15,cl=.12);candelabra(s,'cbP',PL+[.180,.80,.060],3,.24,R=.085,cl=.085,wax=.0095)
+    return I

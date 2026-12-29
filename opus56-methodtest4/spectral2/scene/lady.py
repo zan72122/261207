@@ -8,7 +8,7 @@ ss=hair.ss
 pose.WR=rotm([0,1,0],-14.0);pose.WT=np.array([0.60,0.0,-0.52])
 pose.HAND=dict(knuckle=(0.150,1.165,-0.235),up=(-0.80,0.16,0.42),palm=(-0.10,0.97,0.16));pose.ABD=20
 _f,_b=pose.fingers,pose.build
-CURL=[(16,20,12),(18,22,14),(20,26,16),(20,24,16)];THUMB=(4,10,10)
+CURL=[(-6,-4,-2),(-3,0,0),(1,4,2),(5,8,4)];THUMB=(0,4,6)
 def _fing(b,sd,curl,spread=0,thumb=(8,10,8),abd=0): return _f(b,sd,CURL,spread=-3,thumb=THUMB,abd=pose.ABD) if sd=='R' else _f(b,sd,curl,spread=spread,thumb=thumb,abd=abd)
 pose.fingers=_fing
 pose.build=lambda b,targets=None:_b(b,targets=(('R',tuple(pose.WR.T@np.array(pose.HAND['palm']))),('L',(-0.80,-0.42,-0.40))))
@@ -33,9 +33,9 @@ hair.front_lock=front_lock
 # ---------- 装身具: カット石 → オパールのカボションと真珠 ----------
 def drop_pearl(*a): return lathe(spline([(.0005,1.9),(.10,1.75),(.30,1.35),(.72,.72),(1.0,.0),(.88,-.52),(.50,-.88),(.0005,-1.0)],60),48)
 jewel.gems=types.SimpleNamespace(brilliant=lambda **k:cabochon(1.0*k['sx'],1.0,.52) if k.get('sx')==.80 else gems.brilliant(**k),rose_drop=drop_pearl)
-SceneW2.MAT.update(satin=dict(type='princ',lch=(.755,.046,196),rough=.50,ry=.30,f0=.07,spec=(.97,.014,190),sheen=.16,sheenlch=(.88,.03,195),weave=1,weavescale=420),
- satin2=dict(type='princ',lch=(.455,.078,204),rough=.62,ry=.44,f0=.045,spec=(.90,.03,200),sheen=.34,sheenlch=(.70,.09,200),sheenr=.35),sash=dict(type='princ',lch=(.80,.036,82),rough=.46,ry=.28,f0=.06,spec=(.96,.02,85),sheen=.15,sheenlch=(.9,.03,85)),
- pearl=dict(type='nacre',lch=(.815,.020,85),dnm=385,rough=.18,nrough=.40,jit=.055,nlay=140,dvar=.030,gs=.005),sapj=dict(type='opal',lch=(.18,.022,265),dnm=300,rough=.055,tilt=.30,dvar=.06,gs=.0038,sub=.3,dep=.0003,mos=.13,mub=.006,rods=.35,lam=.0002,lamt=.03))
+SceneW2.MAT.update(satin=dict(type='princ',lch=(.66,.062,200),rough=.46,ry=.26,f0=.07,spec=(.97,.014,190),sheen=.16,sheenlch=(.88,.03,195),weave=1,weavescale=420),
+ satin2=dict(type='princ',tex='data/velvet_t.tex',bump='data/velvet_t_b.tex',bumph=.00008,rough=.85,f0=.012,sheen=.42,sheenlch=(.66,.095,200),sheenr=.32),sash=dict(type='princ',lch=(.80,.036,82),rough=.46,ry=.28,f0=.06,spec=(.96,.02,85),sheen=.15,sheenlch=(.9,.03,85)),
+ pearl=dict(type='nacre',lch=(.815,.020,85),dnm=385,rough=.18,nrough=.40,jit=.055,nlay=140,dvar=.030,gs=.005),sapj=dict(type='opal',lch=(.18,.022,265),dnm=286,rough=.055,tilt=.30,dvar=.10,gs=.0024,sub=.25,dep=.0002,mos=.13,mub=.006,rods=.35,lam=.0002,lamt=.03))
 SKIP=('j_neck_',)
 class LadyW:
     """メッシュの書き出しに割り込む: 首飾りは作り直すので捨て、丸い石は面取りを消してなめらかな法線に戻す"""
@@ -56,7 +56,8 @@ def necklace(s,info,put):
     K.gold.append(tube(np.array([q[0]+[0,.0165,.0045],q[0]+[0,.0125,.0040]]),.0011,8));K.flush(s,put,'jn');info['pendant']=info['w'](q[0])
 def palm_opal(s,info):
     """掌のオパール: 皮膚の面まで下ろし、いちばん沈む点で 0.4 mm だけ触れさせる"""
-    S=info['w'](info['skinP']);c=info['palm'];n=nrm(np.array(pose.HAND['palm']));u=nrm(np.array(pose.HAND['up']));u=nrm(u-n*(u@n));v=np.cross(n,u);r=.0245;g=cabochon(1.0,.76,.50,base=.20);M=np.stack([nrm(u*.92+v*.38),n,np.cross(nrm(u*.92+v*.38),n)],1);c0=c-u*.018+v*.002;V=g.P*r@M.T;T=S[np.linalg.norm(S-c0,axis=1)<.07];q=np.column_stack([(T-c0)@u,(T-c0)@v]);h=(T-c0)@n;lo=V[g.P[:,1]<.02];lh=lo@n;lq=np.column_stack([lo@u,lo@v]);d,i=cKDTree(q[h>-.05]).query(lq);H=h[h>-.05][i];lift=np.max(H-lh)-.0004;t=c0+n*lift;print('掌の石: 持ち上げ(mm)',round(lift*1e3,1))
+    S=info['w'](info['skinP']);c=info['palm'];n=nrm(np.array(pose.HAND['palm']));u=nrm(np.array(pose.HAND['up']));u=nrm(u-n*(u@n));v=np.cross(n,u);r=.0235;g=cabochon(1.0,.76,.50,base=.20);M=np.stack([nrm(u*.92+v*.38),n,np.cross(nrm(u*.92+v*.38),n)],1);c0=c-u*.026+v*.002;V=g.P*r@M.T;T=S[np.linalg.norm(S-c0,axis=1)<.07];q=np.column_stack([(T-c0)@u,(T-c0)@v]);h=(T-c0)@n;lo=V[g.P[:,1]<.02];lh=lo@n;lq=np.column_stack([lo@u,lo@v]);d,i=cKDTree(q[h>-.05]).query(lq);H=h[h>-.05][i];lift=max(np.max(H-lh)-.0030,np.quantile(H-lh,.97));t=c0+n*lift;print('掌の石: 持ち上げ(mm)',round(lift*1e3,1))
     ax=nrm(np.array([-.30,.80,.52]));s.mesh('hand_op',axisC(g.xf(scale=[r]*3).xf(M=M,t=t),ax),'o_hand');return t
 def build(s,I,q,nh):
+    import ornament;ornament.velvet('velvet_t',(.33,.070,206))
     w=LadyW(s);P=make_princess.build(w,(pose.WR,pose.WT),skirt=q,hair=nh);put=lambda m:m.xf(M=pose.WR,t=pose.WT);necklace(w,P,put);I['hand']=palm_opal(s,P);return P

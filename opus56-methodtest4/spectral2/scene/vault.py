@@ -9,7 +9,7 @@ SUN_EL=50.0;SUND=np.array([np.cos(np.radians(SUN_EL)),-np.sin(np.radians(SUN_EL)
 W2=2.20;ZB=-2.10;ZF=3.80;YS=2.30      # 半幅、奥壁、手前壁、天井の起点
 NX,NR,NS=-0.40,0.80,1.24      # 壁龕の中心x、半径、アーチの起点の高さ
 PED=np.array([-0.40,0,-1.18]);CH=np.array([-1.18,0,-0.52]);CHY=28.0;PL=np.array([1.47,0,-0.22])
-AL=[(-1.62,0.30),(0.86,0.30),(1.68,0.30)]      # 棚のある小さなアーチ(中心x, 半幅)
+AL=[(-1.76,0.27),(0.90,0.30),(1.70,0.30)]      # 棚のある小さなアーチ(中心x, 半幅)
 # ---------- 文様 ----------
 def ashlar(name,base,n=2048,rows=8,seed=2,mort=0.010):
     """切石積み。1枚 = 2.4 m 四方。石ごとの色の差、面のあばた、角の欠け"""
@@ -94,9 +94,9 @@ def materials(s):
     m('wax',type='sss',lch=(.93,.035,85),mfp=.0022,rough=.42,f0=.035);m('wick',type='princ',lch=(.16,.01,50),rough=.9,f0=0);m('flame',type='emit',emit='flame',lum=1500,photon=1,vcol=1);m('marble',type='princ',tex='data/mwhite.tex',rough=.26,f0=.045)
     n=1024;v=vein(n,41,1.5);g=noise(n,n,1.7,44);write_img(oklch(np.clip(.80+.05*(g-.5)-.16*np.clip(v,0,1),0,1),.014+.010*np.clip(v,0,1),75+0*v),'mwhite')
     nacre(s,'p_white',(.815,.020,85),385);nacre(s,'p_rose',(.80,.030,40),398);nacre(s,'p_green',(.79,.020,110),318);nacre(s,'p_gold',(.72,.085,82),345);nacre(s,'p_dark',(.33,.022,170),330,dvar=.09,gs=.007)
-    nacre(s,'concha',(.50,.016,80),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.22,nrough=.40);nacre(s,'shell',(.60,.030,190),378,jit=.03,nlay=120,dvar=.16,gs=.011,rough=.24,nrough=.42)
+    nacre(s,'concha',(.50,.016,80),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.22,nrough=.40);nacre(s,'shell',(.46,.022,215),376,jit=.020,nlay=240,dvar=.030,gs=.009,rough=.20,nrough=.36)
     opal(s,'egg',(.21,.026,262),292,gs=.034,sub=.45,dep=.0025,lam=.0013,tilt=.30,dvar=.07,mub=.005,mos=.13)
-    opal(s,'o_black',(.17,.020,265),302);opal(s,'o_white',(.58,.018,85),296,gs=.0050,sub=.45,mub=.006,tilt=.28,mos=.13);opal(s,'o_sea',(.20,.030,240),238,gs=.0050);opal(s,'o_harl',(.18,.018,270),312,gs=.0058,sub=.08,lam=.00028);opal(s,'o_pin',(.60,.024,95),282,gs=.0014,sub=.2,dep=.0004);opal(s,'o_hand',(.19,.022,262),304,gs=.0078,sub=.40,lam=.00032,dep=.0006,tilt=.32,dvar=.06)
+    opal(s,'o_black',(.17,.020,265),302);opal(s,'o_white',(.56,.020,85),296,gs=.0085,sub=.55,mub=.003,tilt=.26,mos=.15,dvar=.075,lam=.0006);opal(s,'o_sea',(.20,.030,240),238,gs=.0050);opal(s,'o_harl',(.18,.018,270),312,gs=.0058,sub=.08,lam=.00028);opal(s,'o_pin',(.60,.024,95),282,gs=.0014,sub=.2,dep=.0004);opal(s,'o_hand',(.15,.018,262),304,gs=.0078,sub=.40,lam=.00032,dep=.0006,tilt=.32,dvar=.06)
 # ---------- 部屋 ----------
 def shell_room(s):
     F=[[0,2,1],[0,3,2]];s.mesh('floor',Mesh([[-3,0,-3.4],[3,0,-3.4],[3,0,4.2],[-3,0,4.2]],F,None,np.array([[-3,-3.4],[3,-3.4],[3,4.2],[-3,4.2]])/.88),'floor',flat=True)
