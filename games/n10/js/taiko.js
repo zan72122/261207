@@ -167,23 +167,23 @@ function synthCore() {
   }
   function addNoise(b, amt, fs, env) { for (let i = 0; i < b.length; i++) { let x = noise(); for (const f of fs) x = f(x); b[i] += x * amt * env(i / SR); } return b; }
 
-  const KOTO = body([[260, .7, 60], [520, .8, 110], [980, .5, 200], [2100, .35, 500]], 120, 3600);
+  const KOTO = body([[260, .7, 60], [520, .8, 110], [980, .5, 200], [2100, .50, 600], [3400, .30, 700]], 120, 5400);
   const V = {
     /* 琴:旋律の芯。はじいた瞬間がまるい */
     koto(m) {
       const f = hz(m), L = [], p = .17, T = .95 * Math.pow(.5, (m - 62) / 22);
-      for (let k = 1; k <= 20; k++) L.push([f * k * Math.sqrt(1 + .00008 * k * k), Math.sin(Math.PI * k * p) / Math.pow(k, 1.12) * (.35 + KOTO(f * k)), T / (1 + .20 * k + .035 * k * k)]);
-      const b = modal(2.0, L); addNoise(b, .16, [biquad('bp', 1300, .8)], t => Math.exp(-t / .007));
-      return peak(fadeEdges(filt(b, biquad('lp', 4200, .6)), .0015, .2), .8);
+      for (let k = 1; k <= 20; k++) L.push([f * k * Math.sqrt(1 + .00008 * k * k), Math.sin(Math.PI * k * p) / Math.pow(k, 1.0) * (.40 + KOTO(f * k)), T / (1 + .20 * k + .035 * k * k)]);
+      const b = modal(2.0, L); addNoise(b, .20, [biquad('bp', 1900, .8)], t => Math.exp(-t / .007));
+      return peak(fadeEdges(filt(b, biquad('lp', 5800, .6)), .0015, .2), .8);
     },
     /* 篠笛:息の音がまじる明るい笛 */
     fue(m) {
-      const f = hz(m), sp = [0, 1, .52, .26, .10, .05, .02], hi = Math.max(0, (m - 74) / 24);
+      const f = hz(m), sp = [0, 1, .60, .36, .18, .10, .05], hi = Math.max(0, (m - 74) / 24);
       const b = sustain({ sec: 2.0, f, K: 6, att: .035, vibDepth: .0060, vibRate: 5.6, vibOn: .22, trem: .16, jit: .0003, scoop: .03,
         bright: t => .78 + .3 * Math.exp(-t * 9), amp: (k, fk, br) => sp[k] * Math.pow(br, k - 1) * (k > 1 ? 1 - hi * .55 : 1) });
       addNoise(b, .7, [biquad('bp', f * 1.01, 5), biquad('lp', 5200, .7)], t => sm(0, .03, t) * (.5 + 1.2 * Math.exp(-t / .05)));
-      addNoise(b, .05, [biquad('bp', 2700, .6)], t => sm(0, .02, t) * (.4 + 2 * Math.exp(-t / .04)));
-      return fadeEdges(rms(filt(b, biquad('lp', 5600, .6)), .2, .1, 1.0), .004, .1);
+      addNoise(b, .085, [biquad('bp', 3300, .6)], t => sm(0, .02, t) * (.4 + 2 * Math.exp(-t / .04)));
+      return fadeEdges(rms(filt(b, biquad('lp', 6600, .6)), .2, .1, 1.0), .004, .1);
     },
     /* 低い弦:曲の足もと */
     bass(m) {
@@ -193,8 +193,8 @@ function synthCore() {
     },
     /* 鈴の音:提灯がともる時、花火の余韻 */
     bell(m) {
-      const f = hz(m), s = Math.pow(.5, (m - 77) / 24), b = modal(2.2, [[f, 1, .62 * s], [f * 1.0016, .35, .8 * s], [f * 2.756, .18, .14 * s], [f * 2, .06, .28 * s]]);
-      return peak(fadeEdges(filt(b, biquad('lp', 4400, .6)), .003, .2), .8);
+      const f = hz(m), s = Math.pow(.5, (m - 77) / 24), b = modal(2.2, [[f, 1, .62 * s], [f * 1.0016, .35, .8 * s], [f * 2.756, .26, .18 * s], [f * 2, .06, .28 * s]]);
+      return peak(fadeEdges(filt(b, biquad('lp', 5600, .6)), .003, .2), .8);
     }
   };
   const ZONES = { koto: [57, 88, 3], fue: [68, 89, 3], bass: [38, 53, 3], bell: [74, 98, 3] };
@@ -202,14 +202,14 @@ function synthCore() {
   /* 太鼓:皮のいくつもの揺れ方を重ね、小さな端末でも聞こえるよう胴の鳴りを足す。k は大きさの順(0が最大) */
   function don(m, k, alt) {
     const f = hz(m), big = 1 - k / 6, sec = .7 + .9 * big, b = buf(sec), T = .13 + .26 * big, md = [[1, 1, 1], [1.5 + alt * .012, .62, .62], [1.98, .46 + .30 * big, .50], [2.46, .34 + .34 * big, .40], [3.02, .22 + .30 * big, .32], [3.9, .13 + .24 * big, .24], [5.1, .05 + .16 * big, .18]].map(x => [...x, 0]);
-    const n1 = biquad('lp', 380 + 420 * (1 - big), .7), n2 = biquad('bp', 760 + 620 * (1 - big), .9), n3 = biquad('bp', 210 + 60 * k, 1.6);
+    const n1 = biquad('lp', 380 + 420 * (1 - big), .7), n2 = biquad('bp', 760 + 620 * (1 - big), .9), n3 = biquad('bp', 210 + 60 * k, 1.6), n4 = biquad('bp', 1900 + 180 * k, .8);
     for (let i = 0; i < b.length; i++) {
       const t = i / SR, g = 1 + (.20 + .12 * big) * Math.exp(-t / .024); let s = 0;
       for (const q of md) { q[3] += TAU * f * q[0] * g / SR; s += Math.sin(q[3]) * q[1] * Math.exp(-t / (T * q[2])); }
-      const w = noise(); s = Math.tanh(s * (1.1 + .5 * big)) + n3(w) * 2.2 * Math.exp(-t / (.05 + .05 * big)) + n1(w) * 1.5 * Math.exp(-t / .022) + n2(w) * .55 * Math.exp(-t / .010);
+      const w = noise(); s = Math.tanh(s * (1.1 + .5 * big)) + n3(w) * 2.2 * Math.exp(-t / (.05 + .05 * big)) + n1(w) * 1.5 * Math.exp(-t / .022) + n2(w) * 1.15 * Math.exp(-t / .013) + n4(w) * .62 * Math.exp(-t / .008);
       b[i] = s * sm(0, .0016, t);
     }
-    return peak(fadeEdges(filt(b, biquad('lp', 1900 + 1500 * (1 - big), .6)), .001, .2), .85);
+    return peak(fadeEdges(filt(b, biquad('lp', 3200 + 1600 * (1 - big), .6)), .001, .2), .85);
   }
   /* ふちを打つ「カッ」。木の短い音 */
   function ka(k) { const f = 620 + 62 * k, b = modal(.3, [[f, 1, .030], [f * 1.62, .55, .022], [f * 2.41, .30, .014]]); addNoise(b, .35, [biquad('bp', f * 1.4, 1)], t => Math.exp(-t / .006)); return peak(fadeEdges(filt(b, biquad('lp', 3200, .6)), .0012, .05), .7); }
@@ -218,15 +218,15 @@ function synthCore() {
     pop() { const b = buf(.35); let th = 0; for (let i = 0; i < b.length; i++) { const t = i / SR; th += TAU * (330 + 420 * (1 - Math.exp(-t / .035))) / SR; b[i] = Math.sin(th) * Math.exp(-t / .06) * sm(0, .006, t); } return peak(fadeEdges(b), .5); },
     hop() { const b = buf(.3); let th = 0; const n = biquad('lp', 500, .7); for (let i = 0; i < b.length; i++) { const t = i / SR; th += TAU * (170 + 90 * Math.exp(-t / .03)) / SR; b[i] = Math.sin(th) * Math.exp(-t / .05) * sm(0, .004, t) + n(noise()) * .9 * Math.exp(-t / .03); } return peak(fadeEdges(b), .5); },
     /* 手拍子:何匹もの小さな手が、わずかにずれて重なる */
-    clap() { const b = buf(.32), f = biquad('bp', 1050, .9), g = biquad('lp', 2600, .7), at = [0, .007, .013, .021, .031]; for (let i = 0; i < b.length; i++) { const t = i / SR; let e = 0; at.forEach((a, j) => { if (t >= a) e += Math.exp(-(t - a) / (j === 4 ? .045 : .006)) * (j === 4 ? .8 : .7) * sm(a, a + .0015, t); }); b[i] = g(f(noise())) * e; } return peak(fadeEdges(b), .5); },
+    clap() { const b = buf(.32), f = biquad('bp', 1250, .8), g = biquad('lp', 3800, .7), at = [0, .007, .013, .021, .031]; for (let i = 0; i < b.length; i++) { const t = i / SR; let e = 0; at.forEach((a, j) => { if (t >= a) e += Math.exp(-(t - a) / (j === 4 ? .045 : .006)) * (j === 4 ? .8 : .7) * sm(a, a + .0015, t); }); b[i] = g(f(noise())) * e; } return peak(fadeEdges(b), .5); },
     /* 当たり鉦:高いが、まるく短い */
-    kane() { const b = modal(.5, [[1480, 1, .060], [2217, .55, .040], [2960, .28, .026], [3730, .12, .016]]); return peak(fadeEdges(filt(b, biquad('lp', 3600, .6)), .003, .1), .4); },
+    kane() { const b = modal(.5, [[1480, 1, .060], [2217, .55, .040], [2960, .36, .034], [3730, .20, .024], [4650, .10, .018]]); return peak(fadeEdges(filt(b, biquad('lp', 5000, .6)), .002, .1), .4); },
     /* 花火がのぼる「ひゅう」 */
     hyu() { const b = buf(1.35), n = biquad('bp', 900, 3); let th = 0; for (let i = 0; i < b.length; i++) { const t = i / SR, u = t / 1.3, f = 440 + 420 * Math.pow(u, .7) + 9 * Math.sin(TAU * 7 * t); th += TAU * f / SR; b[i] = (Math.sin(th) * .55 + n(noise()) * .9) * sm(0, .12, t) * (1 - sm(.75, 1.28, t)); } return peak(fadeEdges(b, .01, .05), .4); },
     /* 遠くでひらく「ぽーん」。低くやわらかい */
     boom() { const b = buf(1.9), l = biquad('lp', 260, .7), l2 = biquad('lp', 900, .6); let th = 0; for (let i = 0; i < b.length; i++) { const t = i / SR, w = noise(); th += TAU * (74 + 60 * Math.exp(-t / .05)) / SR; b[i] = (Math.sin(th) * .9 * Math.exp(-t / .22) + Math.sin(2 * th) * .5 * Math.exp(-t / .13) + l(w) * 2.4 * Math.exp(-t / .30) + l2(w) * .5 * Math.exp(-t / .09)) * sm(0, .010, t); } return peak(fadeEdges(b, .003, .4), .8); },
     /* 光がこぼれる「ぱらぱら」 */
-    para() { const b = buf(1.6), f = biquad('bp', 1900, .7), g = biquad('lp', 3400, .6); let e = 0; for (let i = 0; i < b.length; i++) { const t = i / SR; if (rnd() < .0011 * (1 - t / 1.6)) e = .3 + rnd() * .7; e *= .993; b[i] = g(f(noise())) * e * sm(0, .1, t) * Math.exp(-t / .7); } return peak(fadeEdges(b, .01, .2), .35); },
+    para() { const b = buf(1.6), f = biquad('bp', 2300, .7), g = biquad('lp', 4600, .6); let e = 0; for (let i = 0; i < b.length; i++) { const t = i / SR; if (rnd() < .0011 * (1 - t / 1.6)) e = .3 + rnd() * .7; e *= .993; b[i] = g(f(noise())) * e * sm(0, .1, t) * Math.exp(-t / .7); } return peak(fadeEdges(b, .01, .2), .35); },
     /* 炎がふくらむ「ぼわっ」 */
     flare() { const b = buf(.9), f = biquad('lp', 520, .6), g = biquad('bp', 240, .8); for (let i = 0; i < b.length; i++) { const t = i / SR, w = noise(); b[i] = (f(w) + g(w)) * sm(0, .10, t) * Math.exp(-t / .20) * (1 + .3 * Math.sin(TAU * 13 * t)); } return peak(fadeEdges(b, .01, .15), .5); },
     /* みんなの「わっ」:母音の形をした、まるい合唱 */
@@ -281,7 +281,7 @@ function synthCore() {
    4. 音の出口
    太鼓とお囃子を別々の道に通し、叩いた瞬間はお囃子が一歩さがる。
    ══════════════════════════════════════════════════════════════════════ */
-const MIX = { koto: [.24, .10, .30], fue: [.155, .05, .55], bass: [.21, .10, .12], bell: [.085, .14, .60] };  /* [音量, 余韻, 響きへ送る量] */
+const MIX = { koto: [.27, .10, .30], fue: [.185, .05, .55], bass: [.21, .10, .12], bell: [.10, .14, .60] };  /* [音量, 余韻, 響きへ送る量] */
 const audio = {
   ctx: null, buf: {}, chan: {}, ZONES: null, off: 0, last: '', voices: 0, heat: 0,
   prepare(order) {
@@ -302,7 +302,7 @@ const audio = {
     const c = this.ctx = new AC({ latencyHint: 'interactive' }), g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
     this.out = g(.92, c.destination);
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -11; lim.knee.value = 9; lim.ratio.value = 9; lim.attack.value = .003; lim.release.value = .14; lim.connect(this.out);
-    const tone = c.createBiquadFilter(); tone.type = 'highshelf'; tone.frequency.value = 5500; tone.gain.value = -3; tone.connect(lim);
+    const tone = c.createBiquadFilter(); tone.type = 'highshelf'; tone.frequency.value = 1500; tone.gain.value = 3.5; tone.connect(lim);
     this.bus = g(.66, tone); this.conv = c.createConvolver(); const wet = g(.55, tone); this.conv.connect(wet); this.send = g(1, this.conv);
     this.duck = g(1, this.bus); this.duckSend = g(1, this.send); this.band = g(1, this.duck); this.bandSend = g(1, this.duckSend); this.drums = g(1, this.bus); this.drumSend = g(.16, this.send); this.fxOut = g(1, this.bus);
     for (const id in MIX) { const v = g(1, this.band), s = g(MIX[id][2], this.bandSend); v.connect(s); this.chan[id] = v; }
@@ -361,7 +361,7 @@ Object.assign(key.shadow.camera, { left: -10.5, right: 10.5, top: 9, bottom: -8,
 key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .035; key.shadow.radius = 3.2;
 key.position.set(-8, 15, 11); key.target.position.set(0, 1, 0); scene.add(key, key.target);
 /* 篝火ふたつと、提灯の明かり */
-const fireLight = [-1, 1].map(s => { const l = new THREE.PointLight(0xff8a3c, 0, 26, 1.25); l.position.set(s * 6.7, 3.4, -2.9); scene.add(l); return l; });
+const fireLight = [-1, 1].map(s => { const l = new THREE.PointLight(0xff8a3c, 0, 30, .7); l.position.set(s * 6.7, 3.4, -2.9); scene.add(l); return l; });
 const lampLight = new THREE.PointLight(0xffc27a, 0, 30, 1.0); lampLight.position.set(0, 7.4, 5.5); scene.add(lampLight);
 const GLSL_FIRE = `uniform vec4 uFireA,uFireB; uniform vec3 uWarm,uFlash; uniform float uLamp;
 vec3 fireAt(vec3 p,vec3 n){ vec3 a=uFireA.xyz-p,b=uFireB.xyz-p,c=vec3(0.,7.,3.)-p; float da=dot(a,a),db=dot(b,b);
@@ -1065,7 +1065,7 @@ function buildEnv() {
 }
 /* ── 空気の色:0 = 日が沈んだばかり、1 = 祭りの夜 ── */
 const MOOD = [
-  { k: 0,   top: '#3f63b4', mid: '#a88ac8', low: '#ffb184', fog: '#b08fae', key: '#cfd8ff', ki: 1.75, hs: '#b9c2ff', hg: '#8a7a86', hi: 1.15, rim: '#ffcfb8', ri: .75, r: ['#8b80b4', '#6b6796', '#4f547c'] },
+  { k: 0,   top: '#3f63b4', mid: '#a88ac8', low: '#ffb184', fog: '#b08fae', key: '#cfd8ff', ki: 1.55, hs: '#b9c2ff', hg: '#8a7a86', hi: 1.15, rim: '#ffcfb8', ri: .75, r: ['#8b80b4', '#6b6796', '#4f547c'] },
   { k: .5,  top: '#27408f', mid: '#6a5cae', low: '#e58a86', fog: '#6f5f97', key: '#b9c8ff', ki: 1.35, hs: '#96a4f4', hg: '#6b6078', hi: .98, rim: '#ffb99a', ri: .75, r: ['#5a5594', '#474a7e', '#353c64'] },
   { k: 1,   top: '#0a1138', mid: '#212c6b', low: '#6d4c8a', fog: '#2c2c62', key: '#a4b9ff', ki: 1.0, hs: '#7a8cf0', hg: '#4b4566', hi: .78, rim: '#ffb184', ri: .8, r: ['#2c3170', '#232a5e', '#1b2349'] }
 ].map(m => { const o = {}; for (const k in m) o[k] = Array.isArray(m[k]) ? m[k].map(x => new THREE.Color(x)) : typeof m[k] === 'string' ? new THREE.Color(m[k]) : m[k]; return o; });
@@ -1111,7 +1111,7 @@ function buildFires() {
 }
 function updateFires(dt) {
   const n = st.n / 12, want = st.phase === 'hush' ? .62 : st.phase === 'climax' ? 1.12 : .06 + .94 * pow(n, .8);
-  for (const f of fires) { f.k = damp(f.k, want, 1.6, dt); f.puff = damp(f.puff, 0, 4.2, dt); f.u.k.value = f.k; f.u.puff.value = f.puff; const T = U.uTime.value, fl = .86 + .10 * sin(T * 11 + f.i * 2) + .08 * sin(T * 17.3 + f.i) + .05 * sin(T * 29), I = (.12 + .95 * f.k + f.puff * .22) * fl, l = fireLight[f.i]; l.intensity = 9.5 * I; l.position.set(f.x, f.y + .5 + 1.5 * f.k, f.z + .5); const q = f.i ? U.uFireB.value : U.uFireA.value; q.set(f.x, f.y + .6 + 1.6 * f.k, f.z + .8, 1.15 * I); }
+  for (const f of fires) { f.k = damp(f.k, want, 1.6, dt); f.puff = damp(f.puff, 0, 4.2, dt); f.u.k.value = f.k; f.u.puff.value = f.puff; const T = U.uTime.value, fl = .86 + .10 * sin(T * 11 + f.i * 2) + .08 * sin(T * 17.3 + f.i) + .05 * sin(T * 29), I = (.12 + .95 * f.k + f.puff * .22) * fl, l = fireLight[f.i]; l.intensity = 3.6 * I; l.position.set(f.x, f.y + .5 + 1.5 * f.k, f.z + .5); const q = f.i ? U.uFireB.value : U.uFireA.value; q.set(f.x, f.y + .6 + 1.6 * f.k, f.z + .8, 1.15 * I); }
   forest.embers.uniforms.amt.value = clamp(.06 + fires[0].k * .8 + fires[0].puff * .3); forest.embers.uniforms.k.value = fires[0].k; if (audio.fireG && (updateFires.t = (updateFires.t || 0) + dt) > .2) { updateFires.t = 0; audio.set(audio.fireG.gain, .035 + .075 * fires[0].k, .5); }
 }
 
@@ -1162,7 +1162,7 @@ function buildFireworks() {
     vertexShader: `attribute vec3 vel,col; attribute vec4 a; attribute vec2 lag; uniform float T,uPx; varying vec3 c; varying float b;
       void main(){ float t=T-a.x-lag.x; float L=a.y; if(t<0.||t>L||T-a.x>L+.6){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; b=0.; c=vec3(0.); return; } float K=a.w>1.5&&a.w<2.5?.0:a.w>.5&&a.w<1.5?1.25:2.5; float gv=a.w>.5&&a.w<1.5?2.3:1.25; vec3 p=position;
         if(K>0.){ float e=1.-exp(-K*t); p+=vel*e/K; p.y-=gv*(t-e/K)/K*1.6; } else { float u=t/L; p+=vel*(1.-(1.-u)*(1.-u)); p.x+=sin(t*13.+lag.y*20.)*.05*(1.-u); }
-        float u=t/L; float f=1.-u; f=a.w>.5&&a.w<1.5?pow(f,1.1):pow(f,.8)*(1.-smoothstep(.82,1.,u)); float tw=a.w>2.5?mix(1.,step(.45,fract(sin(lag.y*91.7+floor(t*17.))*437.5)),smoothstep(.45,.65,u)):1.; b=f*tw*(a.w>1.5&&a.w<2.5?1.:mix(.05,1.,smoothstep(.0,.20,t)))*exp(-lag.x*(a.w>.5&&a.w<1.5?2.6:7.0)); c=mix(vec3(1.,.95,.82)*1.25,col,smoothstep(0.,.22,u)); if(a.w>.5&&a.w<1.5) c=mix(c,vec3(1.,.50,.15),smoothstep(.45,1.,u));
+        float u=t/L; float f=1.-u; f=a.w>.5&&a.w<1.5?pow(f,1.1):pow(f,.8)*(1.-smoothstep(.82,1.,u)); float tw=a.w>2.5?mix(1.,.55+.45*sin(t*(20.+lag.y*14.)+lag.y*60.),smoothstep(.40,.65,u)):1.; b=f*tw*(a.w>1.5&&a.w<2.5?1.:mix(.05,1.,smoothstep(.0,.20,t)))*exp(-lag.x*(a.w>.5&&a.w<1.5?2.6:7.0)); c=mix(vec3(1.,.95,.82)*1.25,col,smoothstep(0.,.22,u)); if(a.w>.5&&a.w<1.5) c=mix(c,vec3(1.,.50,.15),smoothstep(.45,1.,u));
         vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=uPx*a.z*(40./-mv.z)*(lag.x>0.?.78:1.); }`,
     fragmentShader: 'varying vec3 c; varying float b; void main(){ if(b<.004) discard; float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float k=exp(-d*d*5.5)*1.7+pow(1.-d,3.)*.35; gl_FragColor=vec4(c*k*b*1.55,1.); }' });
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = -4; scene.add(o); FW.o = o;
@@ -1267,10 +1267,10 @@ function emit(kind, T, auto) {
     if (auto && (N.strong || st.phase === 'climax')) { beatStep(); danceStep(st.phase === 'climax' ? [2, 3, 0, 6, 3, 2, 4, 5][st.steps % 8] : [2, 3, 2, 3, 4, 4, 6, 6][st.steps % 8], st.phase === 'climax' ? .80 : .52); if (n && st.steps % 4 === 0 && st.phase !== 'climax') masterHit(.16, when); }
     return N.d;
   }
-  if (kind === 'fill') { audio.fx('kane', { v: (n >= 1 ? .20 : .10) * v, when, wet: .25 }); if (n >= 5) audio.fx('clap', { v: .16 * v, when, pan: .2, wet: .3 }); if (n >= 7) audio.note('koto', penta(lastM, -2) - 12, when, .3, .30, .5); }
+  if (kind === 'fill') { audio.fx('kane', { v: (n >= 1 ? .34 : .16) * v, when, wet: .3 }); if (n >= 5) audio.fx('clap', { v: .16 * v, when, pan: .2, wet: .3 }); if (n >= 7) audio.note('koto', penta(lastM, -2) - 12, when, .3, .30, .5); }
   if (kind === 'orn') audio.note('koto', penta(lastM, [1, -1, 2, -2][follow.taps % 4]) - 12, when, .3, .50 * v, .4);
 }
-const beatStep = () => { st.bpT = min(st.bpT + 1, st.bp + 2.5); st.beatK = 1; };
+const beatStep = (k = 1) => { st.bpT = min(st.bpT + 1, st.bp + 2.5); st.beatK = max(st.beatK, k); };   /* 速い連打では脈打ちを弱める(まぶしさをおさえる) */
 
 /* ── 太鼓を叩く ── */
 function hit(d, u = 0, v = 0, { vel = 1, kid = true, delay = 0 } = {}) {
@@ -1280,26 +1280,27 @@ function hit(d, u = 0, v = 0, { vel = 1, kid = true, delay = 0 } = {}) {
   d.g.localToWorld(_dv.set(u * d.r, v * d.r, .1)); const X = _dv.x, Y = _dv.y, Z = _dv.z; bit({ type: P_RING, x: X, y: Y, z: Z + .1, s: d.r * .7, grow: 1.9, life: .42, al: .65, col: d.hue });
   if (d.i === 0) masterSwing(); if (!kid) return ok;
   /* ここから先は、子どもの一打だけが起こすこと */
-  const iti = S - st.lastHit; st.lastHit = S; st.hits++; st.groove = min(1, st.groove + .05); st.bump = 1;
-  if (st.phase !== 'hush') follow.hit(S, emit); beatStep(); danceStep(d.i, 1);
+  const iti = S - st.lastHit; st.lastHit = S; st.hits++; st.groove = min(1, st.groove + .05); const calm = clamp((iti - .06) / .30, .15, 1); st.bump = max(st.bump, calm);
+  if (st.phase !== 'hush') follow.hit(S, emit); beatStep(calm); danceStep(d.i, 1);
   if (st.n >= 1) audio.fx('clap', { v: (.07 + .010 * st.n) * clamp(iti / .32, .3, 1), wet: .3, pan: -.2 });
-  const g = clamp(iti / .36, .3, 1.25) * (.85 + .45 * st.groove); if (st.phase === 'gather') pull(g); for (const f of fires) f.puff = min(1.2, f.puff + .55);
+  const g = clamp(iti / .36, .3, 1.25) * (.85 + .45 * st.groove); if (st.phase === 'gather') pull(g); for (const f of fires) f.puff = min(1.2, f.puff + .55 * calm);
   for (let i = 0; i < 4; i++) bit({ type: i % 2 ? P_STAR : P_DOT, x: X, y: Y, z: Z + .1, vx: (R0() - .5) * 3.2, vy: 1.6 + R0() * 2, vz: .5, g: 4.5, s: .16 + R0() * .14, life: .5 + R0() * .3, col: d.hue, vr: 3 });
-  const L = nextLamp(); if (L && st.phase === 'gather') { L.ch = min(1, L.ch + .17 * min(1, g)); bit({ type: P_NOTE + (st.hits % 3 === 0 ? 1 : 0), x: X, y: Y + .2, z: Z, to: [L.p.x, L.p.y, L.p.z], s: .42, life: .85, col: d.hue }); if (L.ch >= 1) lightLamp(L, .7); }
+  const L = nextLamp(); if (L && st.phase === 'gather') { L.ch = min(1, L.ch + .23 * min(1, g)); bit({ type: P_NOTE + (st.hits % 3 === 0 ? 1 : 0), x: X, y: Y + .2, z: Z, to: [L.p.x, L.p.y, L.p.z], s: .42, life: .85, col: d.hue }); if (L.ch >= 1) lightLamp(L, .7); }
   else if (st.phase !== 'climax' && !(st.phase === 'after')) bit({ type: P_NOTE, x: X, y: Y + .2, z: Z, vy: 2.4, vx: (R0() - .5) * 1.4, drag: .6, s: .42, life: 1.1, col: d.hue });
-  if (st.climaxes && st.phase !== 'hush' && S - st.fwT > .15) { st.fwT = S; if (st.phase === 'climax' || st.hits % 2 === 0) kidFirework(d); if (st.phase === 'after') { st.fest += min(1.2, iti / .3); if (st.fest > 46) startRoll(true); } }
+  if (st.climaxes && st.phase !== 'hush' && S - st.fwT > .26) { st.fwT = S; if (st.phase === 'climax' || st.hits % 2 === 0) kidFirework(d); if (st.phase === 'after') { st.fest += min(1.2, iti / .3); if (st.fest > 46) startRoll(true); } }
   return ok;
 }
 const KIDFW = ['big', 'glit', 'kiku', 'star', 'ring', 'flower', 'heart'];
 function kidFirework(d) { const x = d.x * 2.6 + (R0() - .5) * 4 + (d.i ? 0 : (R0() - .5) * 8), y = 12.5 + R0() * 4.5; d.g.localToWorld(_dv.set(0, 0, .2)); launch({ x, y, x0: _dv.x, y0: _dv.y, z0: _dv.z, rise: .55, type: KIDFW[d.i], hue: d.hue, hue2: '#fff0b8', R: 2.6 + d.r * 1.5, hyu: false }); }
 
 /* ── 近づいてくる:一打ごとに一歩 ── */
-const START = { rabbit: [-6.3, -.5, -4.8, .3], frog: [6.4, -.3, 4.9, .4], cat: [-8.7, .2, -5.8, -.2], monkey: [8.8, .2, 5.9, -.1], mouse: [8.4, 2.6, 6.0, .9], pig: [-8.4, 2.8, -6.0, .9], shiba: [7.6, -7.8, 5.2, -4.8], fox: [-3.7, -9.6, -3.8, -5.8], bear: [-8.0, -7.6, -5.2, -4.8], sheep: [3.7, -9.8, 4.3, -5.8], boar: [9.9, 1.0, 6.4, .2], panda: [-9.8, 1.0, -6.4, .2] };
+/* 待つ場所 → 飛びこむ場所。前のたいこに隠れない所を通る。うさぎは初めから広場にいて、最初の一打で輪に入る */
+const START = { rabbit: [-2.9, -1.0, -2.3, -.7], frog: [5.7, -1.9, 3.5, -.9], cat: [-6.2, -2.0, -3.8, -1.0], monkey: [8.3, -1.5, 4.5, -1.2], mouse: [-8.6, -1.3, -4.7, -1.2], pig: [9.8, .4, 4.9, -1.0], shiba: [7.6, -7.8, 4.4, -4.0], fox: [-3.7, -9.6, -4.0, -4.2], bear: [-8.0, -7.6, -5.0, -4.0], sheep: [3.7, -9.8, 4.6, -4.4], boar: [9.9, .4, 5.8, -1.2], panda: [-9.8, .4, -5.8, -1.2] };
 /* 踊りの場所:手前に6匹、うしろに6匹。うしろの子は、手前の子のあいだから顔が見える */
 const SLOT = [2, 3, 1, 4, 0, 5, 8, 9, 7, 10, 6, 11], BACK = [-4.95, -3.32, -1.70, 1.70, 3.32, 4.95];
 const waiting = () => CAST.map(i => animals[i]).filter(a => a.state === 'wait');
 function pull(g) {
-  const w = waiting(); w.forEach((a, k) => { const q = [.055, .028, .014, .007][k] || .0015; a.prog = min(1.02, a.prog + q * g); a.vy = max(a.vy, k < 4 ? 3.4 - k * .4 : 1.6); a.lookAt = 1; });
+  const w = waiting(); w.forEach((a, k) => { const q = [lerp(.105, .056, st.n / 11), .030, .016, .008][k] || .002; a.prog = min(1.02, a.prog + q * g); a.vy = max(a.vy, k < 5 ? 5.0 - k * .35 : 2.8); a.stp = { move: k % 3 === 2 ? 6 : 4, amp: .85, t: S, s: k % 2 ? 1 : -1 }; });
   for (const a of w) if (a.prog >= 1) join(a);
 }
 function join(a) {
@@ -1341,7 +1342,7 @@ function act(a, dt) {
   a.spin = a.spinV > 0 ? a.spin : 0; if (a.spinV > 0) { a.spinV = max(0, a.spinV - dt / .42); a.spin = easeOut(1 - a.spinV) * TAU; }
   a.yaw = damp(a.yaw, yaw, 9, dt); a.root.rotation.y = a.yaw + a.spin;
   /* 一打の形:すばやく入り、ゆっくりほどける */
-  const q = a.stp, tau = S - q.t, w = dancing && !isM ? (1 - exp(-tau * 30)) * exp(-max(0, tau - .24) * 3.0) * q.amp : 0, sway = sin(st.bp * PI), bob = pow(abs(cos(st.bp * PI)), 1.5), idle = sin(T * 1.7 + a.seed), hush = st.phase === 'hush' && a.state === 'dance';
+  const q = a.stp, tau = S - q.t, w = !isM && a.state !== 'go' ? (1 - exp(-tau * 30)) * exp(-max(0, tau - .24) * 3.0) * q.amp : 0, sway = sin(st.bp * PI), bob = pow(abs(cos(st.bp * PI)), 1.5), idle = sin(T * 1.7 + a.seed), hush = st.phase === 'hush' && a.state === 'dance';
   const base = P8, gp = lively; base[0] = -.42 - sway * .10 * gp; base[1] = .50 + .16 * gp * bob; base[2] = .24; base[3] = .42 - sway * .10 * gp; base[4] = .50 + .16 * gp * bob; base[5] = .24; base[6] = 0; base[7] = -sway * .10 * gp;
   if (a.state === 'wait') { const near = clamp((a.ps - .2) * 2), c = pow(abs(sin(st.bp * PI)), .6); base[0] = -lerp(.40, lerp(.06, .26, c), near); base[3] = -base[0]; base[1] = base[4] = lerp(.34, .64, near); base[2] = base[5] = lerp(.16, .46, near); if (a.wave > 0) { const h = R.x < 0 ? 3 : 0; base[h] = (h ? 1 : -1) * (.52 + .12 * sin(T * 11)); base[h + 1] = 1.18; base[h + 2] = .2; } }
   if (a.state === 'go') { base[0] = -.5; base[3] = .5; base[1] = base[4] = .95 + .1 * sin(T * 20); }
@@ -1379,7 +1380,7 @@ function buildCast() {
   for (const id of [...CAST, 'tanuki']) {
     const a = makeAnimal(id); scene.add(a.root); animals[id] = a; list.push(a); Object.assign(a, { state: 'wait', prog: 0, ps: 0, vy: 0, y: 0, py: 0, yaw: 0, spin: 0, spinV: 0, squash: 0, pump: 0, wave: 0, stp: { move: 2, amp: 0, t: -9, s: 1 }, blob: shadowBlob() }); a.earV = 0; a.s *= 1.16; a.height *= 1.16;
   }
-  const w = CAST.map(i => animals[i]); w[0].prog = .62; w[1].prog = .34; w[2].prog = .16; w[3].prog = .06; for (const a of w) a.ps = a.prog;
+  const w = CAST.map(i => animals[i]); [.97, .62, .46, .34, .20, .10].forEach((p, k) => { w[k].prog = p; }); for (const a of w) a.ps = a.prog;
   master = animals.tanuki; master.state = 'master'; master.root.position.set(2.02, YAG.y, -2.42); master.yaw = master.yaw0 = -.86; master.s = 1.02; master.sw = [0, 0]; master.slot = 1;
   const b = new Bag(); b.add(G.taper([[0, -.14, 0], [0, .4, 0], [0, .98, 0]], t => .040 - .008 * t, 10, 10), '#f0cf95', { r: .5 }); b.add(G.ball(.036, 10, 8), '#f6dcab', { at: [0, .98, 0], r: .5 }); master.bachi = [0, 1].map(() => { const m = b.mesh(); master.body.add(m); return m; });
 }
