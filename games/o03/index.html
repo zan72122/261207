@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8fd6ff">
+<title>おかしの くにの パレード</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='24' r='20' fill='%23ff7fb5'/%3E%3Cpath d='M32 24q4-4 7 1t-7 9-14-8 13-14 17 14' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M32 44v18' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(#4aa9f2,#a4ddff 55%,#ffeef6 78%,#a4e6a0 79%);position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s;touch-action:none}
+.on canvas{opacity:1}
+i{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;background:repeating-conic-gradient(#ff7fb5 0 45deg,#fff 0 90deg);animation:s 1.1s linear infinite}
+.on i{display:none}
+@keyframes s{to{transform:rotate(1turn)}}
+</style>
+</head>
+<body><i></i><canvas id="c"></canvas><script src="game.js"></script></body>
+</html>
