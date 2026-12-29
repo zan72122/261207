@@ -58,9 +58,11 @@ export class Play {
     const st = .09, n = floor(L / st); if (!n) return; const mx = dx / L, mz = dz / L; for (let i = 0; i < n; i++) { p.x += mx * st; p.z += mz * st; if (this.inField(p.x, p.z)) this.scoop(p.x, p.z, mx, mz, p); else if (random() < .1) this.splash(p.x, p.z); } p.v = min(1, p.v + n * .09); p.d += L; p.mx = mx; p.mz = mz;
   }
   up(id) { const p = this.ptr.get(id); if (!p) return; if (p.kind === 'hold' && p.s) { p.s.held = null; p.s.t = max(p.s.t, p.s.dur - .05); } this.ptr.delete(id); }
-  poke(x, z) { const g = this.g; g.world.sand.carve(x, z, .33, .11); g.audio.scoop(); this.spray(x, z, 0, 0, 22); this.digV = max(this.digV, .4); this.bump(x, z, .03); }
+  dug(x, z, n, k) { this.sinceFind += n; const far = hypot(x - (this.ax ?? 99), z - (this.az ?? 99)) > 1.6; this.ax = far ? x : lerp(this.ax, x, k); this.az = far ? z : lerp(this.az, z, k); } // how much, and around where, the child has been digging
+  poke(x, z) { const g = this.g; this.dug(x, z, .7, .5); g.world.sand.carve(x, z, .34, .11); for (const b of g.buried) if (hypot(b.x - x, b.z - z) < .55) g.world.sand.carve(b.x, b.z, .40, .035); // a tap on a light opens it up quickly too
+     g.audio.scoop(); this.spray(x, z, 0, 0, 22); this.digV = max(this.digV, .4); this.bump(x, z, .03); }
   scoop(x, z, mx, mz, p) {
-    const g = this.g, s = g.world.sand, vol = s.carve(x, z, R, .030, mx, mz); this.dugVol += vol; this.sinceFind += vol; this.digV = min(1, this.digV + .10); this.digD = lerp(this.digD, clamp(-s.delta(x, z) / .5), .1); this.spray(x + mx * .2, z + mz * .2, mx, mz, random() < .5 ? 2 : 1); this.bump(x, z, .006);
+    const g = this.g, s = g.world.sand, vol = s.carve(x, z, R, .030, mx, mz); this.dugVol += vol; this.dug(x, z, .09, .05); this.digV = min(1, this.digV + .10); this.digD = lerp(this.digD, clamp(-s.delta(x, z) / .5), .1); this.spray(x + mx * .2, z + mz * .2, mx, mz, random() < .5 ? 2 : 1); this.bump(x, z, .006);
     if (g.climax.on && G.uTau.value > 0) { const c = HUES[floor((g.time * 2.2 + x * .4) % 8 + 8) % 8].col; if (random() < .5) g.fx.spark(x, s.y(x, z) + .1, z, c, 1, .8, .18, 1.3, 1.2, .1); if (g.time - (this.pT || 0) > .13) { this.pT = g.time; g.audio.paint(clamp((x + 5) / 10)); } }
   }
   spray(x, z, mx, mz, n) { const g = this.g, s = g.world.sand, y = s.y(x, z), dp = clamp(-s.delta(x, z) * 3); for (let i = 0; i < n; i++) { const a = rnd(TAU), r = rnd(.1, .34), px = x + cos(a) * r, pz = z + sin(a) * r; g.fx.grain(px, y + .08, pz, cos(a) * rnd(.2, .9) + mx * 1.3, rnd(.9, 2.2), sin(a) * rnd(.2, .9) + mz * 1.3, dp, y - .1); } }
@@ -119,8 +121,8 @@ export class Play {
       b.o.emis(b.col, .06 + .10 * b.near); b.o.self(.25 + .3 * ex); if (k < 12) { U[k].set(b.x, b.z, b.top - .05, gl); C[k].set(b.col.r, b.col.g, b.col.b).multiplyScalar(1.05); k++; if (random() < dt * (1.3 + 4 * b.near)) g.fx.spark(b.x + rnd(-.3, .3), s.y(b.x, b.z) + .04, b.z + rnd(-.3, .3), b.col, 1, .18, .13, 1.5, 1.6, -.12); }
       if (ex >= .55 && this.active && g.count + this.shown.length < CAP) this.free(b);
     }
-    // digging where nothing glows still pays: after enough sand has moved, something turns up under the finger
-    if (this.active && this.sinceFind > 1.15 && g.count + this.shown.length < CAP && this.digV > .3) { const p = [...this.ptr.values()].find(q => q.kind === 'dig' && q.on); if (p && p.x < 3 && !g.buried.some(b => hypot(b.x - p.x, b.z - p.z) < 1) && s.delta(p.x, p.z) < -.10 && hypot(p.x - CHEST.x, p.z - CHEST.z) > 1.5) { this.sinceFind = 0; const far = g.buried.reduce((a, b) => !a || hypot(b.x - p.x, b.z - p.z) > hypot(a.x - p.x, a.z - p.z) ? b : a, null), n = this.bury(this.nextType(), p.x + (p.mx || 0) * .3, p.z + (p.mz || 0) * .3); n.gi = .3; } }
+    // digging where nothing glows still pays: after a few strokes something turns up under the finger
+    if (this.active && this.sinceFind > 4.2 && g.count + this.shown.length < CAP && this.digV > .3) { const p = [...this.ptr.values()].find(q => q.kind === 'dig' && q.on); if (p && p.x < 3 && !g.buried.some(b => hypot(b.x - this.ax, b.z - this.az) < .75) && s.delta(p.x, p.z) < -.10 && hypot(p.x - CHEST.x, p.z - CHEST.z) > 1.5) { this.sinceFind = 0; const n = this.bury(this.nextType(), clamp(this.ax, -5, 2.9), clamp(this.az, -1.1, 4)); n.gi = .3; } }
     for (const q of [...this.timers]) if ((q[0] -= dt) <= 0) { this.timers.splice(this.timers.indexOf(q), 1); q[1](); }
     this.tickShown(dt); this.tickMotes(dt); this.tickLate(dt); if (this.full > 0) { this.full -= dt; if (this.full <= 0 && !this.shown.length) { this.zoomOut(); g.startClimax(); } else if (this.full <= 0) this.full = .1; }
     this.tickRack(dt, t); for (const c of [w.chest, ...w.kept, w.bucket]) this.jig(c, dt); this.tickHand(dt, t); if (this.zoom) { this.zoom -= dt; if (this.zoom <= 0) { this.zoom = 1; this.zoomOut(); } }
