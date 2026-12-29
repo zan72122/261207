@@ -317,8 +317,8 @@ export const ROSTER = [
   { sp: 'bird', v: 2, size: .66, gait: 'fly', voice: 1 },
   { sp: 'bear', v: 1, size: 1.12, gait: 'waddle', voice: 9 },
   { sp: 'squirrel', v: 1, size: .82, gait: 'run', voice: 2 },
-  { sp: 'bear', v: 0, size: 2.05, gait: 'waddle', voice: 11 },
-];
+  { sp: 'bear', v: 0, size: 1.9, gait: 'waddle', voice: 11 },
+].map(r => ({ ...r, size: r.size * 1.2 }));
 
 export function animalMaterial(shared) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0 });

@@ -23,7 +23,7 @@ export class Actor {
     // 雪だるまを丸くよけて進む
     let dx = gx - this.p.x, dz = gz - this.p.z; const d = Math.hypot(dx, dz); if (d < stop) { this.vel = damp(this.vel, 0, 9, dt); return true; }
     dx /= d; dz /= d;
-    for (const c of this.env.solids()) { const ox = this.p.x - c.x, oz = this.p.z - c.z, l = Math.hypot(ox, oz), lim = c.r + this.size * .35 + .25; if (l < lim + .9) { const dot = -(ox * dx + oz * dz) / l; if (dot > .1 || l < lim) { const side = Math.sign(ox * dz - oz * dx) || 1, k = sat((lim + .9 - l) / .9); dx += (ox / l * .8 - side * oz / l * -1.1) * k; dz += (oz / l * .8 + side * ox / l * -1.1) * k; const q = Math.hypot(dx, dz) || 1; dx /= q; dz /= q; } } }
+    for (const c of this.env.solids()) { const ox = this.p.x - c.x, oz = this.p.z - c.z, l = Math.hypot(ox, oz), lim = c.r + this.size * .35 + .25; if (l < lim + .9 && (d > 1.7 || l < lim - .3) && this.t < 9) { const dot = -(ox * dx + oz * dz) / l; if (dot > .1 || l < lim) { const side = Math.sign(ox * dz - oz * dx) || 1, k = sat((lim + .9 - l) / .9); dx += (ox / l * .8 - side * oz / l * -1.1) * k; dz += (oz / l * .8 + side * ox / l * -1.1) * k; const q = Math.hypot(dx, dz) || 1; dx /= q; dz /= q; } } }
     const v = Math.min(speed, d * 3.2 + .5); this.vel = damp(this.vel, v, 6, dt); this.p.x += dx * this.vel * dt; this.p.z += dz * this.vel * dt; this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 9, dt); return false;
   }
 
@@ -47,7 +47,7 @@ export class Actor {
     } else if (this.state === 'travel' || (this.state === 'play' && this.act === 'go')) {
       moving = true; let gx, gz, spd = (this.fast || 1) * { hop: 3.5, run: 4.0, waddle: 3.1, skip: 3.9, roll: 4.1, fly: 4.6 }[this.def.gait] * (this.state === 'travel' ? 1.12 : .62);
       if (this.state === 'travel') { const s = e.slotPos(this.slot, tmp); gx = s.x; gz = s.z; } else { gx = this.goal.x; gz = this.goal.z; }
-      const done = this.moveTo(gx, gz, dt, spd, this.state === 'travel' ? .16 : .1);
+      const done = this.moveTo(gx, gz, dt, spd * (this.t > 7 && this.state === 'travel' ? 1.5 : 1), this.state === 'travel' ? .3 + this.t * .03 : .1);
       if (this.isBird && this.slot && this.slot.perch !== undefined && this.state === 'travel') { const s = e.slotPos(this.slot, tmp), d = Math.hypot(s.x - this.p.x, s.z - this.p.z); this.air = damp(this.air, Math.max(0, s.y - gy) + .5 * sat(d), 2.6, dt); }
       else if (this.flyer) { const d = Math.hypot(gx - this.p.x, gz - this.p.z); this.air = damp(this.air, sat(d / 2.4) * (this.isBird ? 1.7 : 2.0), 4, dt); }
       if (done) { if (this.state === 'travel') { this.state = this.next; this.t = 0; this.fast = 1; if (!(this.slot.perch !== undefined)) this.air = 0; this.sqv -= 3; e.arrived(this); } else { this.act = 'idle'; this.at = 1 + Math.random() * 3.5; this.fast = 1; this.air = 0; } }

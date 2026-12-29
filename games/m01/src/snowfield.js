@@ -8,7 +8,7 @@ const toHalf = THREE.DataUtils.toHalfFloat;
 // 変化しない地形。遊び場は平らに近く、外へ行くほど雪の丘になる。
 export function baseHeight(x, z) {
   const q = Math.hypot(x / 11.5, (z - 1) / 9.5);
-  const flat = .1 * fbm(x * .16 + 3, 0, z * .16, 2) + .035 * noise3(x * .55, 4, z * .55);
+  const flat = .34 * fbm(x * .2 + 3, 0, z * .27, 2) + .05 * noise3(x * .62 + z * .3, 4, z * .8);
   const hill = smooth(.9, 2.3, q) * (1.5 + 1.6 * fbm(x * .07 + 9, 2, z * .07, 3));
   return flat + (z > 8 ? hill * .15 : hill);
 }

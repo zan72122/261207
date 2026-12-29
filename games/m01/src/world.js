@@ -9,9 +9,9 @@ const V3 = THREE.Vector3, col = (...a) => new THREE.Color(...lch(...a)), mul = (
 
 // 時刻ごとの光：昼 → 夕方 → 青い夜。0..2 の連続値でつなぐ。
 const PAL = [
-  { sun: [-7.5, 8.2, 6.5], sunC: mul(col(.95, .055, 78), 3.0), sky: mul(col(.82, .075, 245), 1.25), gnd: mul(col(.86, .03, 230), .75), fog: col(.87, .035, 232), top: col(.7, .1, 243), hor: col(.93, .035, 215), glow: col(.93, .08, 80), rim: col(.95, .03, 230), scat: mul(col(.74, .07, 250), .1), aur: 0, star: 0, spark: 9, exp: .92 },
-  { sun: [-10, 5.2, 4.8], sunC: mul(col(.88, .115, 62), 3.1), sky: mul(col(.72, .085, 275), 1.15), gnd: mul(col(.8, .05, 40), .7), fog: col(.8, .065, 35), top: col(.62, .1, 275), hor: col(.88, .1, 62), glow: col(.85, .15, 55), rim: col(.9, .09, 60), scat: mul(col(.66, .1, 285), .11), aur: 0, star: .1, spark: 8, exp: .95 },
-  { sun: [-5.5, 10, 5.5], sunC: mul(col(.78, .075, 258), 1.35), sky: mul(col(.56, .12, 272), 1.35), gnd: mul(col(.55, .09, 285), .75), fog: col(.36, .09, 272), top: col(.2, .085, 275), hor: col(.45, .11, 262), glow: col(.5, .1, 200), rim: col(.72, .11, 235), scat: mul(col(.5, .13, 268), .11), aur: 1, star: 1, spark: 5, exp: 1.05 },
+  { sun: [-7.5, 8.2, 6.5], sunC: mul(col(.95, .07, 78), 3.7), sky: mul(col(.78, .095, 248), 1.1), gnd: mul(col(.84, .04, 235), .62), fog: col(.87, .035, 232), top: col(.7, .1, 243), hor: col(.93, .035, 215), glow: col(.93, .08, 80), rim: col(.95, .03, 230), scat: mul(col(.74, .07, 250), .1), aur: 0, star: 0, spark: 9, exp: 1.0 },
+  { sun: [-10, 5.2, 4.8], sunC: mul(col(.88, .115, 62), 3.5), sky: mul(col(.7, .095, 272), 1.1), gnd: mul(col(.8, .05, 40), .7), fog: col(.8, .065, 35), top: col(.62, .1, 275), hor: col(.88, .1, 62), glow: col(.85, .15, 55), rim: col(.9, .09, 60), scat: mul(col(.66, .1, 285), .11), aur: 0, star: .1, spark: 8, exp: .95 },
+  { sun: [-5.5, 10, 5.5], sunC: mul(col(.8, .07, 255), 1.15), sky: mul(col(.56, .12, 268), 1.0), gnd: mul(col(.5, .1, 280), .6), fog: col(.33, .085, 268), top: col(.17, .075, 275), hor: col(.4, .1, 258), glow: col(.5, .1, 200), rim: col(.72, .11, 235), scat: mul(col(.5, .13, 268), .08), aur: 1, star: 1, spark: 6, exp: 1.0 },
 ];
 
 export class World {
@@ -24,7 +24,7 @@ export class World {
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true;
     const sc = this.sun.shadow; sc.mapSize.set(2048, 2048); Object.assign(sc.camera, { left: -12.5, right: 12.5, top: 11, bottom: -10, near: 1, far: 48 }); sc.normalBias = .035; sc.bias = -.0004; sc.radius = 3.2;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
-    this.fill = new THREE.PointLight(col(.85, .12, 65), 0, 30, 1.1); this.fill.position.set(0, 4.2, 7.5);
+    this.fill = new THREE.PointLight(col(.86, .1, 65), 0, 26, 1.5); this.fill.position.set(-1.5, 5.5, 5.2);
     scene.add(this.sun, this.sun.target, this.hemi, this.fill);
     scene.fog = new THREE.Fog(0xffffff, 24, 78);
     this.makeSky(); this.makeGround(); this.makeTrees(); this.makeBushes(); this.makeLanterns(); this.makeCabin(); this.makeSnowfall();
@@ -57,13 +57,13 @@ void main(){
    float ray=.55+.45*vn3(vec3(p*vec2(7.,2.2),uTime*.16));
    vec3 k=mix(vec3(.12,.95,.55),mix(vec3(.2,.55,1.),vec3(1.,.36,.85),smoothstep(.45,1.,t)),smoothstep(.1,.6,t));
    a+=k*b*ray*(1.-t*.72)*exp(-t*1.1); }
-  c+=a*.17*uAur*(1.+uBurst*.9)*smoothstep(.015,.12,h); }
+  c+=a*.3*uAur*(1.+uBurst*.9)*smoothstep(.015,.12,h); }
  // 雪山と遠い森
- for(int k=0;k<2;k++){ float fk=float(k); float x=az*(4.2-fk*1.1)+fk*13.+5.; float m=(.115-.045*fk)*(.35+f1(x*.9)+.42*f1(x*2.6)+.17*f1(x*7.)+.05*f1(x*19.));
-  float e=.012; float m2=(.115-.045*fk)*(.35+f1((x+e*9.)*.9)+.42*f1((x+e*9.)*2.6)+.17*f1((x+e*9.)*7.)+.05*f1((x+e*9.)*19.));
-  float in1=smoothstep(m+.0022,m,h); float sh=smoothstep(-.012,.012,m2-m+.012*(vn3(vec3(x*7.,h*70.,2.))-.5));
-  vec3 lit=mix(uHor,vec3(1.),.45)*1.02, dk=mix(uTop,uHor,.45)*.9; vec3 mc=mix(dk,lit,sh*.85); mc=mix(mc,uFog,.35+.35*smoothstep(m,0.,h)-.1*fk); c=mix(c,mc,in1); }
- float tr=.028+.012*f1(az*9.)+.013*abs(fract(az*34.+f1(az*12.))-.5)*2.*(.4+f1(az*60.));
+ for(int k=0;k<2;k++){ float fk=float(k); float x=az*(4.2-fk*1.1)+fk*13.+5.; float m=(.066-.022*fk)*(.3+f1(x*.9)+.42*f1(x*2.3)+.12*f1(x*6.)+.03*f1(x*17.));
+  float e=.012; float m2=(.066-.022*fk)*(.3+f1((x+e*9.)*.9)+.42*f1((x+e*9.)*2.3)+.12*f1((x+e*9.)*6.)+.03*f1((x+e*9.)*17.));
+  float in1=smoothstep(m+.0022,m,h); float sh=smoothstep(-.006,.006,m2-m+.006*(vn3(vec3(x*5.,h*60.,2.))-.5));
+  vec3 lit=mix(uHor,vec3(1.),.42*(1.-uAur*.75))*1.02, dk=mix(uTop,uHor,.45)*.9; vec3 mc=mix(dk,lit,sh*.85); mc=mix(mc,uFog,.35+.35*smoothstep(m,0.,h)-.1*fk); c=mix(c,mc,in1); }
+ float tr=.012+.010*f1(az*9.)+.013*abs(fract(az*34.+f1(az*12.))-.5)*2.*(.4+f1(az*60.));
  c=mix(c,mix(uFog*.62,uFog,.45),smoothstep(tr+.002,tr,h));
  c=mix(c,uFog,smoothstep(.012,-.02,h));
  gl_FragColor=vec4(c,1.);
@@ -91,16 +91,16 @@ void main(){
     const grid = (rows, f) => { const o = pos.length / 3; for (let j = 0; j < rows; j++) for (let i = 0; i <= seg; i++) f(j / (rows - 1), i / seg * TAU); for (let j = 0; j < rows - 1; j++) for (let i = 0; i < seg; i++) { const a = o + j * (seg + 1) + i, b = a + seg + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); } };
     grid(3, (t, a) => { const R = mix(.17, .12, t); pos.push(Math.cos(a) * R, t * .9 - .3, Math.sin(a) * R); c.push(...wood); sn.push(0, 0); });
     for (let q = 0; q < tiers; q++) {
-      const u = q / (tiers - 1), R = mix(1.32, .34, Math.pow(u, .82)), H = mix(1.15, .82, u), top = .45 + mix(1.05, 4.15, Math.pow(u, .93)) + H * .1, N = Math.round(mix(10, 6, u)), ph = r() * TAU, lx = (r() - .5) * .12, lz = (r() - .5) * .12, sd = r() * 90;
+      const u = q / (tiers - 1), R = mix(1.32, .34, Math.pow(u, .82)), H = mix(1.15, .82, u), top = .45 + mix(1.05, 4.15, Math.pow(u, .93)) + H * .1, N = Math.round(mix(8, 5, u)), ph = r() * TAU, lx = (r() - .5) * .12, lz = (r() - .5) * .12, sd = r() * 90;
       const shape = (t, a, lift) => {
-        const lobe = .5 + .5 * Math.cos(N * a + ph), w = noise3(Math.cos(a) * 1.6 + sd, Math.sin(a) * 1.6, q) * .13;
+        const lobe = Math.pow(.5 + .5 * Math.cos(N * a + ph), .7), w = noise3(Math.cos(a) * 1.6 + sd, Math.sin(a) * 1.6, q) * .13;
         const rad = R * t * (1 - .2 * t * t * (1 - lobe) + w * t), y = top - H * (.34 * t + .66 * Math.pow(t, 1.9)) - .1 * R * t * t * lobe;
         return [Math.cos(a) * rad + lx * t, y + lift, Math.sin(a) * rad + lz * t, lobe];
       };
-      grid(6, (t, a) => { const s = shape(t, a, 0), k = .82 + .28 * r(); pos.push(s[0], s[1], s[2]); const g = t > .85 ? g2 : g0; c.push(g[0] * k, g[1] * k, g[2] * k); sn.push(0, 0); });
+      grid(5, (t, a) => { const s = shape(t, a, 0), k = .82 + .28 * r(); pos.push(s[0], s[1], s[2]); const g = t > .85 ? g2 : g0; c.push(g[0] * k, g[1] * k, g[2] * k); sn.push(0, 0); });
       grid(2, (t, a) => { const s = shape(1 - t * .7, a, -.04 - t * .1); pos.push(s[0], s[1], s[2]); c.push(...g1.map(v => v * (.8 - .45 * t))); sn.push(0, 0); });
-      grid(8, (t, a) => { // 雪の布団：縁が丸く垂れる
-        const ex = .8 + .13 * Math.cos(N * a + ph) + .16 * noise3(Math.cos(a) * 2.4 + sd, Math.sin(a) * 2.4, 7), th = mix(.17, .1, u) * Math.sqrt(Math.max(0, 1 - Math.pow(t, 5))) + .012, s = shape(t * ex, a, th - .02);
+      grid(7, (t, a) => { // 雪の布団：縁が丸く垂れる
+        const ex = .84 + .1 * (Math.pow(.5 + .5 * Math.cos(N * a + ph), .7) * 2 - 1) + .13 * noise3(Math.cos(a) * 2.4 + sd, Math.sin(a) * 2.4, 7), th = mix(.17, .1, u) * Math.sqrt(Math.max(0, 1 - Math.pow(t, 5))) + .012, s = shape(t * ex, a, th - .02);
         pos.push(s[0], s[1], s[2]); c.push(.86, .9, .96); sn.push(1, th + .03);
       });
     }
@@ -121,7 +121,7 @@ void main(){
       const s = .85 + r() * .75; if (spots.some(p => Math.hypot(p.x - x, p.z - z) < 1.7 + q * .28)) continue;
       spots.push({ x, z, s, near: q < 1.9 && z > -13 ? 1 : 0 });
     }
-    this.trees = []; const geos = [[this.treeGeo(3, 40, 7), 1], [this.treeGeo(8, 40, 6), 1], [this.treeGeo(5, 20, 5), 0]], M = new THREE.Matrix4(), q = new THREE.Quaternion();
+    this.trees = []; const geos = [[this.treeGeo(3, 56, 7), 1], [this.treeGeo(8, 56, 6), 1], [this.treeGeo(5, 24, 5), 0]], M = new THREE.Matrix4(), q = new THREE.Quaternion();
     geos.forEach(([g, near], gi) => {
       const list = spots.filter((p, i) => near ? p.near && i % 2 === gi : !p.near), im = new THREE.InstancedMesh(g, this.mixed, list.length), st = new Float32Array(list.length * 4);
       list.forEach((p, i) => {
@@ -251,7 +251,7 @@ void main(){ float sp=.55+aR.x*.75; vec3 p=position; p.y=fract(p.y-uTime*sp*.075
       S.uLamps.value[i].set(l.p.x * .8, l.p.y - 1.4, l.p.z + 1.2, l.lit * fl * (.5 + l.pop * 1.4));
     });
     this.glass.instanceMatrix.needsUpdate = this.caps.instanceMatrix.needsUpdate = this.litAttr.needsUpdate = true;
-    S.uLampOn.value = any * mix(.12, .9, this.night); this.fill.intensity = (5 + on * 1.5) * this.night;
+    S.uLampOn.value = any * mix(.1, 1.0, this.night); this.fill.intensity = (9 + on * 1.5) * this.night;
     // 揺れた木から雪が落ち、また積もる
     for (const list of [this.trees, this.bushes]) for (const t of list) {
       if (t.shake <= 0 && t.snow >= 1) continue;

@@ -81,7 +81,7 @@ diffuseColor.rgb*=1.-.16*smoothstep(0.,-.3,dC);
 float near=smoothstep(34.,8.,vViewPosition.z);
 vec3 pn=vec3(vn3(vSn*6.),vn3(vSn*6.+17.),vn3(vSn*6.+31.))-.5;
 vec3 pf=vec3(vn3(vSn*31.),vn3(vSn*31.+17.),vn3(vSn*31.+31.))-.5;
-normal=normalize(normal+(pn*.3+pf*.42*near)*snowy);`)
+normal=normalize(normal+(pn*.2+pf*.24*near)*snowy);`)
       .replace('#include <opaque_fragment>', `
 vec3 V=normalize(vViewPosition);
 float wrap=clamp(dot(normal,uSunV)*.5+.5,0.,1.);
@@ -97,13 +97,13 @@ if(snowy>.5){
 }
 // 灯ったランタンの暖かい光だまり
 if(uLampOn>.001){ vec3 warm=vec3(0.);
-for(int i=0;i<17;i++){ vec3 L=uLamps[i].xyz-vWp; float d2=dot(L,L); if(uLamps[i].w>.001) warm+=uLampC[i]*uLamps[i].w*(.35+.65*clamp(dot(normal,normalize((viewMatrix*vec4(L,0.)).xyz)),0.,1.))/(1.+d2*.16); }
+for(int i=0;i<17;i++){ vec3 L=uLamps[i].xyz-vWp; float d2=dot(L,L); if(uLamps[i].w>.001) warm+=uLampC[i]*uLamps[i].w*(.35+.65*clamp(dot(normal,normalize((viewMatrix*vec4(L,0.)).xyz)),0.,1.))/(1.+d2*.34); }
 outgoingLight+=warm*diffuseColor.rgb*uLampOn; }
 #ifdef K_GROUND
 // 体を置く場所を示す、やわらかな光の輪
 float pr=length((vWp.xz-uPad.xy)*vec2(1.,1.12))/max(uPad.z,.01);
 float ring=exp(-pow((pr-1.)*7.,2.))*(.75+.25*sin(uTime2*3.2+atan(vWp.z-uPad.y,vWp.x-uPad.x)*6.))+.32*smoothstep(1.,.2,pr);
-outgoingLight+=uPad.w*ring*vec3(1.,.72,.34);
+outgoingLight=mix(outgoingLight,vec3(1.35,.78,.25),clamp(uPad.w*ring*.62,0.,.75));
 #endif
 #include <opaque_fragment>`);
   };

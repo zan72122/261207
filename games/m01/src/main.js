@@ -158,7 +158,7 @@ function openTray() {
 }
 function layTray(first) { // 画面の手前に2列。どの画面比でも指で押せる間隔になる
   camera.updateMatrixWorld(); const keepP = camera.position.clone(), keepQ = camera.quaternion.clone(); const v = view('deco'); camera.position.copy(v.p); camera.lookAt(v.l); camera.updateMatrixWorld();
-  tray.forEach(t => { const row = t.i < 7 ? 0 : 1, c = t.i % 7, x = ((c - 3) / 3) * (row ? .80 : .845), y = row ? .865 : .655, g = ground((x * .5 + .5) * W, y * H); t.p.set(g.x, field.height(g.x, g.z), g.z); const e = project(t.p); t.s = clamp(W * .118 / e.ppu, .3, 1.6) * .92; if (first) field.mound(g.x, g.z, .4 * t.s / .9, .13); });
+  tray.forEach(t => { const row = t.i < 7 ? 0 : 1, c = t.i % 7, x = ((c - 3) / 3) * (row ? .80 : .845), y = row ? .905 : .705, g = ground((x * .5 + .5) * W, y * H); t.p.set(g.x, field.height(g.x, g.z), g.z); const e = project(t.p); t.s = clamp(W * .104 / e.ppu, .3, 1.6) * .92; if (first) field.mound(g.x, g.z, .4 * t.s / .9, .13); });
   camera.position.copy(keepP); camera.quaternion.copy(keepQ); camera.updateMatrixWorld();
 }
 function pickTray(x, y) { let b = null, bd = W * .085; for (const t of tray) if (t.st === 'tray') { const p = project(t.m.position), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = t; } } return b; }
@@ -168,7 +168,7 @@ function trayUpdate(dt) {
   for (const t of tray) {
     if (t.st !== 'on') left++; t.t += dt; t.pop = Math.max(0, t.pop - dt * 2.2); const it = t.it;
     if (t.st === 'wait') { if (t.t < 0) continue; if (!t.m.visible) { t.m.visible = true; sound.note(t.i % 12, .07); fx.burst(t.p.x, t.p.y + .1, t.p.z, 6, 1, .45); } }
-    const off = it.k === 'arm' ? -it.s * .55 * it.tray : 0, base = { hat: .02, scarf: .5, arm: .16, bell: .35, mouth: .4, nose: .26 }[it.k] ?? .42;
+    const off = it.k === 'arm' ? -it.s * .55 * it.tray : 0, base = { hat: .14, scarf: .62, arm: .3, bell: .62, mouth: .55, nose: .42 }[it.k] ?? .6;
     if (t.st === 'wait' || t.st === 'tray') {
       const u = t.st === 'wait' ? sat(t.t / .5) : 1, hop = t.st === 'wait' ? Math.sin(u * PI) * 1.1 : 0, wig = G.idle > 5 ? Math.max(0, Math.sin(G.time * 2.2 - t.i * .7)) ** 8 : 0, k = t.s * easeOutBack(u) * (1 + .22 * Math.sin(t.pop * 10) * t.pop + wig * .16) * it.tray;
       let P = tmpV.set(t.p.x + off * t.s, t.p.y + base * t.s + hop + .03 * Math.sin(G.time * 1.8 + t.i) + wig * .15, t.p.z).clone(); if (t.held && ptr.item === t) { const g = ground(ptr.x, ptr.y - 14); const dir = g.sub(camera.position).normalize(); const d0 = camera.position.distanceTo(t.p) * .93; P = camera.position.clone().addScaledVector(dir, d0); P.x += off * t.s; }
@@ -239,19 +239,19 @@ function familyUpdate(dt) {
 
 // ---- 手がかり：てぶくろの手と、光る「雪だるまの影」 ----
 function makeHints() {
-  const g = itemGeo({ k: 'arm', s: 1 }, 0); hint = new THREE.Group(); const m = new THREE.Mesh(g, furMat.clone()); m.material.onBeforeCompile = furMat.onBeforeCompile; m.position.set(-1.1, -.95, 0); hint.add(m); m.castShadow = true; hint.visible = false; hint.scale.setScalar(0); scene.add(hint);
-  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uTime: world.shared.uTime }, vertexShader: 'varying vec3 vN,vV; varying float vY; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }', fragmentShader: 'varying vec3 vN,vV; varying float vY; uniform float uA,uTime; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float s=.7+.3*sin(vY*9.-uTime*3.); gl_FragColor=vec4(vec3(1.,.78,.42)*f*s*uA*1.5,1.); }' });
+  hint = new THREE.Mesh(itemGeo({ k: 'mitten' }, 0), furMat); hint.castShadow = true; hint.visible = false; hint.scale.setScalar(0); scene.add(hint);
+  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uTime: world.shared.uTime }, vertexShader: 'varying vec3 vN,vV; varying float vY; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); vY=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*mv; }', fragmentShader: 'varying vec3 vN,vV; varying float vY; uniform float uA,uTime; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float s=.7+.3*sin(vY*9.-uTime*3.); gl_FragColor=vec4(vec3(1.5,.82,.24),clamp(f*s*uA*1.15+.05*uA,0.,.92)); }' });
   ghost = new THREE.Group(); const sp = new THREE.SphereGeometry(1, 40, 28); ghost.b = new THREE.Mesh(sp, gm); ghost.h = new THREE.Mesh(sp, gm); ghost.mat = gm; ghost.add(ghost.b, ghost.h); ghost.position.copy(HOME); scene.add(ghost); ghost.a = 0;
 }
 function hintUpdate(dt) {
   G.idle += dt; let on = 0; const p = hint.position, u = (G.hintT = (G.hintT || 0) + dt);
-  const show = (x, y, z, s = .8) => { on = s; if (hint.scale.x < .05) p.set(x, y, z); p.x = damp(p.x, x, 10, dt); p.y = damp(p.y, y, 10, dt); p.z = damp(p.z, z, 10, dt); };
+  const show = (x, y, z, s = 1.15) => { on = s; if (hint.scale.x < .05) p.set(x, y, z); p.x = damp(p.x, x, 10, dt); p.y = damp(p.y, y, 10, dt); p.z = damp(p.z, z, 10, dt); };
   if (G.idle > (G.cycle || G.amount > .06 ? 5 : 1.6)) {
     if (G.stage === 'roll' && ball) { const c = u % 3.2, k = ease(c / 1.7), y = field.height(ball.p.x, ball.p.z) + ball.r; if (G.ready) { const x = mix(ball.p.x, HOME.x, k * .8), z = mix(ball.p.z, HOME.z, k * .8); if (c < 2.3) show(x + .35, y + ball.r * .7 + .5, z + ball.r + .3); } else { const d = ball.p.x > 0 ? -1 : 1; if (c < 2.3) show(ball.p.x + d * k * 3.1, y + ball.r * .6 + .55 + Math.sin(k * PI) * -.12, ball.p.z + ball.r * .7 + .2); } }
-    if (G.stage === 'deco') { const t = tray.find(t => t.st === 'tray'); if (t) { const c = Math.sin(u * 4.2); show(t.p.x + .15, t.p.y + 1.35 * t.s + Math.max(0, c) * .4, t.p.z + .55, .62); } }
+    if (G.stage === 'deco') { const t = tray.find(t => t.st === 'tray'); if (t) { const c = Math.sin(u * 4.2); show(t.p.x + .15, t.p.y + 1.35 * t.s + Math.max(0, c) * .4, t.p.z + .55, .95); } }
     if (G.stage === 'party' && seed && ball && G.idle > 9) { const c = u % 3.2, k = ease(c / 1.7); if (c < 2.3) show(ball.p.x + k * 2.4, 1.3 + .4, ball.p.z + .5); }
   } else G.hintT = 0;
-  const s = damp(hint.scale.x, on, 9, dt); hint.scale.setScalar(s); hint.visible = s > .02; hint.rotation.set(-.35, 0, PI * .86); 
+  const s = damp(hint.scale.x, on, 9, dt); hint.scale.setScalar(s); hint.visible = s > .02; hint.rotation.set(-1.0, .15, -.18); 
   // 影は「いまの雪玉ならこの大きさ」を見せる
   let a = 0; if (G.stage === 'roll' && ball) { const R = G.phase ? man.R : Math.max(MINB, ball.r), y = field.height(HOME.x, HOME.z), hr = G.phase ? Math.max(man.R * .5, ball.r) : R * .72; ghost.b.scale.setScalar(damp(ghost.b.scale.x, R, 6, dt)); ghost.h.scale.setScalar(damp(ghost.h.scale.x, hr, 6, dt)); ghost.b.position.y = y + ghost.b.scale.x * .88; ghost.h.position.y = y + R * 1.68 + ghost.h.scale.x * .82; ghost.b.visible = G.phase === 0; a = G.ready ? 1 + .35 * Math.sin(G.time * 3.4) : .42; const P = world.shared.uPad.value; P.set(HOME.x, HOME.z, R * 1.25, damp(P.w, G.phase === 0 ? (G.ready ? .75 : .2) : 0, 4, dt)); if (G.ready && Math.random() < dt * 14) { const k = Math.random(); fx.add(mix(ball.p.x, HOME.x, k), y + ball.r * 1.2 + Math.sin(k * PI) * 1.3, mix(ball.p.z, HOME.z, k), (HOME.x - ball.p.x) * .4, .2, (HOME.z - ball.p.z) * .4, .42, 1, 1.7, 1.25, .6, 1, 1, 0, .4); } } else { const P = world.shared.uPad.value; P.w = damp(P.w, 0, 5, dt); }
   ghost.a = damp(ghost.a, a, 5, dt); ghost.mat.uniforms.uA.value = ghost.a; ghost.visible = ghost.a > .01;
@@ -260,11 +260,11 @@ function hintUpdate(dt) {
 // ---- カメラ ----
 function view(n) {
   const h = man ? man.h : 3; switch (n) {
-    case 'deco': return { p: new V3(0, 5.6 + h * .12, 15.6), l: new V3(0, 1.05 + h * .16, 0) };
+    case 'deco': return { p: new V3(0, 6.0 + h * .12, 15.4 + h * .22), l: new V3(0, .1 + h * .12, .2) };
     case 'wake': return { p: new V3(0, 2.6 + h * .3, 9.5 + h * 1.1), l: new V3(0, h * .52, HOME.z) };
-    case 'gather': return { p: new V3(0, 5.6, 18.6), l: new V3(0, 2.35, -.4) };
-    case 'party': return { p: new V3(Math.sin(G.time * .11) * 2.6, 4.5 + .5 * Math.sin(G.time * .17), 18.9), l: new V3(0, 2.95, -.4) };
-    default: return { p: new V3(0, 11.4, 18.4), l: new V3(0, .35, .15) };
+    case 'gather': return { p: new V3(0, 5.4, 17.4), l: new V3(0, 2.5, -.4) };
+    case 'party': return { p: new V3(Math.sin(G.time * .11) * 2.6, 4.4 + .5 * Math.sin(G.time * .17), 17.6), l: new V3(0, 3.15, -.4) };
+    default: return { p: new V3(0, 11.2, 17.6), l: new V3(0, .35, -.75) };
   }
 }
 function cameraUpdate(dt) {
