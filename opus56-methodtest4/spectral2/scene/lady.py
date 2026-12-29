@@ -1,0 +1,62 @@
+"""姫: 第1題材の姫(体・顔・髪・衣装・装身具)をそのまま呼び、数値と差し替え関数だけを渡す"""
+from common import *
+import types,make_princess,pose,hair,jewel,gems,dress
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter1d as g1
+ss=hair.ss
+# ---------- ポーズ: 右の掌を上に向け、オパールを光に差し出す(部屋の座標) ----------
+pose.WR=rotm([0,1,0],-14.0);pose.WT=np.array([0.60,0.0,-0.52])
+pose.HAND=dict(knuckle=(0.150,1.165,-0.235),up=(-0.80,0.16,0.42),palm=(-0.10,0.97,0.16));pose.ABD=20
+_f,_b=pose.fingers,pose.build
+CURL=[(16,20,12),(18,22,14),(20,26,16),(20,24,16)];THUMB=(4,10,10)
+def _fing(b,sd,curl,spread=0,thumb=(8,10,8),abd=0): return _f(b,sd,CURL,spread=-3,thumb=THUMB,abd=pose.ABD) if sd=='R' else _f(b,sd,curl,spread=spread,thumb=thumb,abd=abd)
+pose.fingers=_fing
+pose.build=lambda b,targets=None:_b(b,targets=(('R',tuple(pose.WR.T@np.array(pose.HAND['palm']))),('L',(-0.80,-0.42,-0.40))))
+# ---------- 肩の前の髪: 太さ・波・長さの違う房に分け、房と房のあいだに隙間を作る ----------
+LK=dict(len=0.46,n=13,s=[0,.07,.14,.21,.28,.35,.46],x=[0,0,.006,.014,.014,.010,.004],z=[0,.010,.026,.045,.056,.060,.060],A=[1,.92,.86,.88,.92,.92,.86],B=[1,1.05,1.15,1.2,1.2,1.15,1.0],tw=[0,8,20,34,46,54,58],g=[0,.12,.38,.58,.68,.75,.93],w=[0,.003,.008,.013,.016,.017,.016])
+def front_lock(S,fwd,earY,tree,CP,CN,rng):
+    K,n,_=S.shape;idx=np.where(fwd)[0];Q=S[:,idx];y0=earY+0.062-0.040*rng.random(len(idx));below=Q[...,1]<y0;k0=np.where(below.any(0),below.argmax(0),K-1);ok=k0<K-20;idx,Q,k0=idx[ok],Q[:,ok],k0[ok];m=len(idx);J=np.arange(m)
+    p0=Q[k0,J];cx,cz=np.median(p0[:,0]),np.median(p0[:,2]);A0=1.9*p0[:,2].std();B0=1.9*p0[:,0].std();sq=lambda x:1.25*np.tanh(x/1.25);a=sq((p0[:,2]-cz)/A0);b=sq((p0[:,0]-cx)/B0)
+    # 房の中心: 断面の中でなるべく離れた点を選ぶ。太さは房ごとに変える
+    X_=np.column_stack([a,b*.8]);c=[int(rng.integers(m))]
+    for _ in range(LK['n']-1): q=rng.choice(m,200,replace=False);d=cKDTree(X_[c]).query(X_[q])[0]*rng.uniform(.6,1.4,200);c.append(int(q[d.argmax()]))
+    wt=rng.uniform(.75,1.35,LK['n']);D_=np.linalg.norm((X_+rng.normal(0,.02,X_.shape))[:,None]-X_[c][None],axis=2)/wt;l=D_.argmin(1);ac=np.array([a[l==k].mean() if (l==k).any() else 0 for k in range(LK['n'])]);bc=np.array([b[l==k].mean() if (l==k).any() else 0 for k in range(LK['n'])])
+    seg=np.linalg.norm(np.diff(Q,axis=0),axis=2);al=np.concatenate([np.zeros((1,m)),np.cumsum(seg,0)]);s_=np.maximum(al-al[k0,J],0)
+    Tl=LK['len']*rng.uniform(.74,1.06,LK['n']);T=Tl[l]*(1-.13*rng.random(m)**2);s_=s_*(T/np.maximum(s_[-1],1e-3))[None];u=s_/T[None]
+    f=lambda k:np.interp(s_,LK['s'],LK[k]);A=A0*f('A');B=B0*f('B');ph=-np.radians(f('tw'));g=np.maximum(f('g'),.95*ss(.80,1.0,u));lam=rng.uniform(.125,.185,LK['n'])[l];p1=rng.uniform(0,6.28,LK['n'])[l];am=f('w')*rng.uniform(.7,1.25,LK['n'])[l];spin=2*np.pi*s_/lam*rng.choice([-1,1],LK['n'])[l]*.55
+    da,db=(a-ac[l])*(1-g),(b-bc[l])*(1-g);dA=da*A*np.cos(spin)-db*B*np.sin(spin);dB=da*A*np.sin(spin)+db*B*np.cos(spin);sprd=1+.22*ss(.10,.30,s_);AA=ac[l]*A*sprd+dA;BB=bc[l]*B*sprd+dB
+    w1=2*np.pi*s_/lam+p1;X=cx+f('x')+AA*np.sin(ph)+BB*np.cos(ph)+am*np.sin(w1);Z=cz+f('z')+AA*np.cos(ph)-BB*np.sin(ph)+.55*am*np.cos(w1);e0=1-ss(0,.14,s_);X=X+(p0[:,0]-X[k0,J])*e0;Z=Z+(p0[:,2]-Z[k0,J])*e0
+    ds=np.diff(s_,axis=0);dy=-np.sqrt(np.maximum(ds**2-np.diff(X,axis=0)**2-np.diff(Z,axis=0)**2,(.35*ds)**2));Y=np.concatenate([np.zeros((1,m)),np.cumsum(dy,0)]);Y=p0[:,1]+Y-Y[k0,J];N=np.stack([X,Y,Z],-1);D=np.zeros((K,m,3))
+    for k in range(K): dist,i=tree.query(N[k],k=4,workers=4);q=CP[i].mean(1);nq=nrm(CN[i].sum(1));sd=((N[k]-q)*nq).sum(1);D[k]=nq*np.where(dist[:,0]<.06,np.maximum(.003+np.maximum(BB[k]+1.1*B[k],0)*.75*ss(.02,.14,s_[k])-sd,0),0)[:,None]
+    N=N+g1(D,7.0,axis=0,mode='nearest');t=np.clip(s_/.110,0,1);t=(t*t*(3-2*t))*(np.arange(K)[:,None]>=k0[None]);S=S.copy();S[:,idx]=Q*(1-t[...,None])+N*t[...,None];return S,(idx,a,b,t,s_)
+hair.front_lock=front_lock
+# ---------- 装身具: カット石 → オパールのカボションと真珠 ----------
+def drop_pearl(*a): return lathe(spline([(.0005,1.9),(.10,1.75),(.30,1.35),(.72,.72),(1.0,.0),(.88,-.52),(.50,-.88),(.0005,-1.0)],60),48)
+jewel.gems=types.SimpleNamespace(brilliant=lambda **k:cabochon(1.0*k['sx'],1.0,.52) if k.get('sx')==.80 else gems.brilliant(**k),rose_drop=drop_pearl)
+SceneW2.MAT.update(satin=dict(type='princ',lch=(.755,.046,196),rough=.50,ry=.30,f0=.07,spec=(.97,.014,190),sheen=.16,sheenlch=(.88,.03,195),weave=1,weavescale=420),
+ satin2=dict(type='princ',lch=(.455,.078,204),rough=.62,ry=.44,f0=.045,spec=(.90,.03,200),sheen=.34,sheenlch=(.70,.09,200),sheenr=.35),sash=dict(type='princ',lch=(.80,.036,82),rough=.46,ry=.28,f0=.06,spec=(.96,.02,85),sheen=.15,sheenlch=(.9,.03,85)),
+ pearl=dict(type='nacre',lch=(.815,.020,85),dnm=385,rough=.18,nrough=.40,jit=.055,nlay=140,dvar=.030,gs=.005),sapj=dict(type='opal',lch=(.18,.022,265),dnm=300,rough=.055,tilt=.30,dvar=.06,gs=.0038,sub=.3,dep=.0003,mos=.13,mub=.006,rods=.35,lam=.0002,lamt=.03))
+SKIP=('j_neck_',)
+class LadyW:
+    """メッシュの書き出しに割り込む: 首飾りは作り直すので捨て、丸い石は面取りを消してなめらかな法線に戻す"""
+    def __init__(s,w): s.w=w
+    def __getattr__(s,k): return getattr(s.w,k)
+    def mesh(s,n,m,mat,flat=False):
+        if n.startswith(SKIP): return
+        if mat=='sapj': u,i=np.unique(np.round(m.P,6),axis=0,return_inverse=True);F=i.ravel()[m.F];F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])];m=Mesh(u,F).smooth();flat=False;mat='pearl' if n=='j_ear_sapj' else mat
+        s.w.mesh(n,m,mat,flat)
+def necklace(s,info,put):
+    """真珠3連とオパールの垂れ飾り"""
+    from vault import strand,spheres,DN
+    S,Rk=info['skinP'],info['skinR'];Nn=Mesh(S,info['skinF']).smooth().N;m=(Rk[:,1]>1.24)&(np.abs(Rk[:,0])<.15)&(np.linalg.norm(Nn,axis=1)>.5);sf=jewel.Surf(S[m],Nn[m],Rk[m],-.012,.07);a=np.linspace(-np.pi,np.pi,1441);PP=[];RR=[]
+    for f,bk,r in ((1.350,1.402,.0036),(1.330,1.396,.0040),(1.306,1.390,.0046)):
+        y=bk+(f-bk)*(.5+.5*np.cos(a))**2.2;Q,N=sf(a,y,r*1.02);Q=np.stack([np.convolve(np.r_[Q[-42:-1,k],Q[:,k],Q[1:42,k]],np.ones(83)/83,'valid') for k in range(3)],1);C,R=strand(Q,r,1.01,.02,int(f*1e4));PP.append(C);RR.append(R)
+    s.mesh('j_pstr',put(spheres(np.concatenate(PP),np.concatenate(RR),40,24,seed=5,dnm=DN['p_white'])),'p_white');K=jewel.Kit();q,n=sf([0.0],1.306-.0165,.0040);n0=nrm(n[0]+[0,.10,0]);K.stone('sapj',cabochon(.80,1.0,.52),q[0],n0,.0112,lift=.42,prong=0);M=jewel.fr(n0);t=np.linspace(0,2*np.pi,33)
+    for k in range(18): b=2*np.pi*k/18;K.gold.append(sphere(q[0]+n0*.003+M[:,0]*np.cos(b)*.0106+M[:,2]*np.sin(b)*.0128,.00135,12,8))
+    K.gold.append(tube(np.array([q[0]+[0,.0165,.0045],q[0]+[0,.0125,.0040]]),.0011,8));K.flush(s,put,'jn');info['pendant']=info['w'](q[0])
+def palm_opal(s,info):
+    """掌のオパール: 皮膚の面まで下ろし、いちばん沈む点で 0.4 mm だけ触れさせる"""
+    S=info['w'](info['skinP']);c=info['palm'];n=nrm(np.array(pose.HAND['palm']));u=nrm(np.array(pose.HAND['up']));u=nrm(u-n*(u@n));v=np.cross(n,u);r=.0245;g=cabochon(1.0,.76,.50,base=.20);M=np.stack([nrm(u*.92+v*.38),n,np.cross(nrm(u*.92+v*.38),n)],1);c0=c-u*.018+v*.002;V=g.P*r@M.T;T=S[np.linalg.norm(S-c0,axis=1)<.07];q=np.column_stack([(T-c0)@u,(T-c0)@v]);h=(T-c0)@n;lo=V[g.P[:,1]<.02];lh=lo@n;lq=np.column_stack([lo@u,lo@v]);d,i=cKDTree(q[h>-.05]).query(lq);H=h[h>-.05][i];lift=np.max(H-lh)-.0004;t=c0+n*lift;print('掌の石: 持ち上げ(mm)',round(lift*1e3,1))
+    ax=nrm(np.array([-.30,.80,.52]));s.mesh('hand_op',axisC(g.xf(scale=[r]*3).xf(M=M,t=t),ax),'o_hand');return t
+def build(s,I,q,nh):
+    w=LadyW(s);P=make_princess.build(w,(pose.WR,pose.WT),skirt=q,hair=nh);put=lambda m:m.xf(M=pose.WR,t=pose.WT);necklace(w,P,put);I['hand']=palm_opal(s,P);return P
