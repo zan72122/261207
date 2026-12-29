@@ -13,7 +13,7 @@ pub fn bed(d: f32) -> f32 { TOP - 0.012 - (DEEP - 0.012) * smooth(0.0, -0.085, d
 fn groove(p: V3) -> f32 { let r = p.x.hypot(p.z); let u = (r - RM).abs(); let v = p.y - GY; if v < 0. { u.hypot(v) - GW * 0.0 - 0.0001 } else { u } }
 /// 溝の断面（丸底の樋）。負が溝の中
 fn trough(p: V3) -> f32 { let u = p.x.hypot(p.z) - RM; let v = (p.y - (GY + GW * 0.62)).min(0.); u.hypot(v / 0.62) - GW }
-fn stone(p: V3) -> Attr { let t = 0.5 + 0.5 * fbm(p * 5., 3); let c = cmix(oklch(0.87, 0.026, 76.), oklch(0.79, 0.034, 58.), t); at(cmix(c, oklch(0.66, 0.040, 42.), 0.35 * smooth(0.018, 0.0, p.y)), 0.50).det(6) }
+fn stone(p: V3) -> Attr { let t = 0.5 + 0.5 * fbm(p * 5., 3); /* ビスケット色の石：4つの味のどれを注いでも台に埋もれないよう、噴水の石より一段濃く */ let c = cmix(oklch(0.690, 0.060, 58.), oklch(0.610, 0.066, 50.), t); at(cmix(c, oklch(0.49, 0.060, 42.), 0.35 * smooth(0.018, 0.0, p.y)), 0.50).det(6) }
 /// 型・溝・器の内張り：薄荷色のほうろう。空のときに4つの味のどれとも見分けがつく
 pub fn enamel() -> Attr { at(oklch(0.865, 0.045, 178.), 0.24) }
 pub fn trays() -> Part {
