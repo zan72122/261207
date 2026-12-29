@@ -1,6 +1,6 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from geolib import *;import make_princess
-s=SceneW();i=make_princess.build(s,skirt=sys.argv[1] if len(sys.argv)>1 else 'lo');print('palm',i['palm'])
+s=SceneW();i=make_princess.build(s,skirt='lo',hair=26000);print('palm',i['palm'])
 s.mat('l',type='emit',emit='curtain',lum=5);s.mat('l2',type='emit',emit='sky',lum=2);s.mat('fl',type='princ',lch=(0.4,0.05,50),rough=0.3)
 def quad(c,to,w,h):
     z=nrm(np.array(to,float)-np.array(c));x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);c=np.array(c,float);return Mesh([c-x*w-y*h,c+x*w-y*h,c+x*w+y*h,c-x*w+y*h],[[0,1,2],[0,2,3]])

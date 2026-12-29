@@ -43,8 +43,8 @@ def princess_pose(b):
     # 右腕(-x): 上腕は下げて少し前へ、前腕は前方・やや外側へ水平より少し上げる
     p.aim('upperarm01.R','lowerarm01.R',[-0.36,-0.86,0.34],twist=0)
     p.aim('lowerarm01.R','wrist.R',[-0.40,0.30,0.87],twist=0)
-    p.aim('upperarm01.L','lowerarm01.L',[0.27,-0.95,0.04],twist=0)
-    p.aim('lowerarm01.L','wrist.L',[0.08,-0.86,0.50],twist=0)
+    p.aim('upperarm01.L','lowerarm01.L',[0.40,-0.91,-0.02],twist=0)
+    p.aim('lowerarm01.L','wrist.L',[0.26,-0.83,0.49],twist=0)
     r1,_=fingers(b,'R',[(6,10,8),(9,14,10),(12,18,12),(14,20,14)],spread=5,thumb=(0,-4,-6))
     r2,_=fingers(b,'L',[(12,18,10),(18,24,14),(22,28,16),(24,30,18)],spread=2,thumb=(4,8,8));ex.update(r1);ex.update(r2)
     ex['clavicle.R']=rotm([0,0,1],-3);return p,ex
@@ -53,7 +53,7 @@ def palm(b,V,sd):
     R=b.V;f=lambda A,n,e='head':A[b.joints[b.bones[n+'.'+sd][e]]].mean(0)
     def nn(A): return nrm(np.cross(f(A,'finger2-1')-f(A,'finger5-1'),f(A,'finger3-1')-f(A,'wrist')))
     n=nn(R);tip=sum(f(R,f'finger{k}-3','tail')-f(R,f'finger{k}-1') for k in (2,3,4,5));return nn(V)*np.sign(tip@n)
-def build(b,targets=(('R',(0.10,0.97,0.15)),('L',(-0.9,-0.05,-0.35)))):
+def build(b,targets=(('R',(0.10,0.97,0.15)),('L',(-0.80,-0.42,-0.40)))):
     p,ex=princess_pose(b);rot,W=p.solve(ex);V=b.pose(rot)
     for sd,t in targets:
         n=palm(b,V,sd);ax=nrm(W[f'wrist.{sd}']@(p.J(f'finger3-1.{sd}')-p.J(f'wrist.{sd}')));t=np.array(t,float);t=nrm(t-ax*(t@ax));n=nrm(n-ax*(n@ax));ang=np.degrees(np.arctan2(np.cross(n,t)@ax,n@t));print('掌の回外',sd,round(float(ang),1))

@@ -25,7 +25,7 @@ mesh p_trim1 file=data/p_trim1.msh mat=gold
 mesh p_skirt file=data/p_skirt.msh mat=satin
 mesh p_sleeveL file=data/p_sleeveL.msh mat=satin2
 mesh p_sleeveR file=data/p_sleeveR.msh mat=satin2
-material hair type=hair eum=0.62 phe=0.85 bm=0.24 bn=0.32 hvar=0.28
+material hair type=hair eum=0.34 phe=0.42 bm=0.22 bn=0.3 hvar=0.3
 curves p_hair file=data/p_hair.crv mat=hair
 material l type=emit emit=curtain lum=5
 material l2 type=emit emit=sky lum=2

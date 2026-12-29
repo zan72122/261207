@@ -73,9 +73,9 @@ def sim_skirt(waist,bodyP,bodyF,nu=360,nv=110,frames=70,hem=5.4,wfab=1.9,floor=0
     P=np.zeros((nv+1,nu,3));per=np.linalg.norm(np.roll(ws,-1,0)-ws,axis=1).sum()
     for j in range(nv+1):
         v=j/nv;back=np.clip(-np.sin(th),0,1)**1.5   # -z 側 = 背中 → 引き裾
-        R=0.02+0.56*v**0.85+train*back*v*v;base=ws+out*R[:,None] if np.ndim(R) else ws+out*R
-        cir=np.linalg.norm(np.roll(base,-1,0)-base,axis=1).sum();need=wfab+(hem-wfab)*v;q=max(0,need/cir-1);amp=np.sqrt(q)*2*cir/(2*np.pi*npl)*0.98
-        tan=nrm(np.roll(base,-1,0)-np.roll(base,1,0));base=base+out*(amp*np.cos(ph))[:,None]*1.0+out*amp*0.8
+        R=0.0025+0.58*v**0.80+train*back*v*v;base=ws+out*R[:,None] if np.ndim(R) else ws+out*R
+        cir=np.linalg.norm(np.roll(base,-1,0)-base,axis=1).sum();need=wfab+(hem-wfab)*v;q=max(0,need/cir-1);amp=min(np.sqrt(q)*2*cir/(2*np.pi*npl)*0.98,0.0045+0.30*v)
+        tan=nrm(np.roll(base,-1,0)-np.roll(base,1,0));base=base+out*(amp*np.cos(ph))[:,None]*1.0+out*amp*0.95
         base[:,1]=c[1]-0.004-(L*v)*0.80;P[j]=base
     V=P.reshape(-1,3);i,j=np.meshgrid(np.arange(nu),np.arange(nv),indexing='ij');a=j*nu+i;bb=j*nu+(i+1)%nu;cc=(j+1)*nu+(i+1)%nu;d=(j+1)*nu+i;F=np.stack([a.ravel(),bb.ravel(),cc.ravel(),d.ravel()],1)
     def mk(n,V,F):

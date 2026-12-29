@@ -39,6 +39,6 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2):
     for sd in 'LR':
         J=lambda n,e='head':V[b.joints[b.bones[n+'.'+sd][e]]].mean(0);a=J('upperarm01');c=J('lowerarm01');sl=dress.puff(a+(c-a)*0.10,a+(c-a)*0.56,0.052,0.040,0.050,seed=3+ord(sd));coll.append(sl);s.mesh('p_sleeve'+sd,put(sl),'satin2')
     if hair:
-        s.mat('hair',type='hair',eum=0.62,phe=0.85,bm=0.24,bn=0.32,hvar=0.28)
+        s.mat('hair',type='hair',eum=0.34,phe=0.42,bm=0.22,bn=0.30,hvar=0.30)
         H=hairmod.groom(info,coll,n=hair if hair>1 else 45000);info['hair']=H;s.curves('p_hair',[w(x) for x in H],'hair',0.000055 if hair>70000 else 0.00008,0.3)
     return info
