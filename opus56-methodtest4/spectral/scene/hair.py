@@ -40,7 +40,8 @@ def groom(info,coll,n=45000,seed=11,steps=78,h=0.0085,nclump=620,nlock=64):
         p=p+d*hh[:,None];dist,i=tree.query(p,k=4,workers=4);q=CP[i].mean(1);nq=nrm(CN[i].sum(1));sd=((p-q)*nq).sum(1)
         off=0.0025+(0.0015+0.0175*layer*(0.55+0.45*w)+0.007*(1-w)*hi)*ss(0.0,0.05,s)*(0.40+0.60*hi);near=dist[:,0]<0.05
         push=np.where(near,np.clip(off-sd,0,0.005),0);pull=np.where(near&(hi>0.05),np.clip(sd-off,0,0.005)*hi,0);p=p+nq*(push-pull)[:,None];out[k+1]=p
-    S=out;sk=np.arange(steps+1)*h
+    from scipy.ndimage import gaussian_filter1d
+    q=gaussian_filter1d(out,3.0,axis=0,mode='nearest');wq=ss(0.02,0.07,np.arange(steps+1)*h)[:,None,None];S=out*(1-wq)+q*wq;sk=np.arange(steps+1)*h   # 折れを均す
     def assign(m,jit): 
         ci=rng.choice(n,m,replace=False);key=lambda q,s_,f:np.column_stack([q,s_*0.03,f*0.05]);return ci,cKDTree(key(r0[ci],side[ci],fwd[ci]|0)).query(key(r0+rng.normal(0,jit,(n,3)),side,fwd|0))[1]
     ci,cid=assign(nclump,0.0012);li,lid=assign(nlock,0.004);lid=lid[ci][cid];fly=rng.random(n)<0.03

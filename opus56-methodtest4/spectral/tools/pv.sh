@@ -1,0 +1,3 @@
+#!/bin/bash
+# 複数カメラの試し描きを1枚に並べる: pv.sh out spp scale cam...
+R="$(cd "$(dirname "$0")/.." && pwd)";cd "$R";o=$1;sp=$2;sc=$3;shift 3;l=();for c in "$@"; do tools/shot.sh scene $c $sp v_$c --scale $sc --nsun 200000 --ncan 50000 -- ${EV:+--ev $EV} | grep Y;l+=(out/v_$c.png);done;python tools/sheet.py out/$o.png "${l[@]}"
