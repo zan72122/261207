@@ -5613,10 +5613,10 @@ class Sound {
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .42; this.rev.connect(rg); rg.connect(this.out);
     this.dry = c.createGain(); this.dry.connect(this.out);
     const nb = this.nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    this.beat = 0; this.next = c.currentTime + .25; this.quiet = 0;
+    this.k = 1; this.bmT = this.bsT = -9; this.load = 0; this.lt = 0; this.beat = 0; this.next = c.currentTime + .25; this.quiet = 0;
   }
   f(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-  env(g, t, a, v, d) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  env(g, t, a, v, d) { v *= this.k; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   // オルゴール
   box(m, t = this.c.currentTime, v = .10, d = 1.1, pan = 0) {
     const c = this.c, f = this.f(m), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = pan; this.env(g, t, .006, v, d); g.connect(p); p.connect(this.dry); p.connect(this.rev);
@@ -5628,7 +5628,7 @@ class Sound {
     for (const [r, a, k] of [[1, 1, .45], [3.9, .13, .10]]) { const o = c.createOscillator(), q = c.createGain(); o.frequency.value = f * r; q.gain.setValueAtTime(a, t); q.gain.exponentialRampToValueAtTime(.001, t + k); o.connect(q); q.connect(g); o.start(t); o.stop(t + .5); }
   }
   pad(ms, t, len, v = .020) { const c = this.c, g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 760; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + len * .35); g.gain.linearRampToValueAtTime(.0001, t + len * 1.15); l.connect(g); g.connect(this.dry); g.connect(this.rev); for (const m of ms) for (const dt of [-4, 4]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = this.f(m); o.detune.value = dt; o.connect(l); o.start(t); o.stop(t + len * 1.2); } }
-  bass(m, t, v = .10) { const c = this.c, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = this.f(m); this.env(g, t, .02, v, .7); o.connect(g); g.connect(this.dry); o.start(t); o.stop(t + .8); }
+  bass(m, t, v = .10) { if (Math.abs(t - this.bmT) < .2) v *= .4; this.bsT = t; /* 花火の「どん」と同じ拍なら、低音は花火にまかせる */ const c = this.c, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = this.f(m); this.env(g, t, .02, v, .7); o.connect(g); g.connect(this.dry); o.start(t); o.stop(t + .8); }
   noise(t, f0, f1, v, d, q = .8, type = 'bandpass', pan = 0) { const c = this.c, s = c.createBufferSource(); s.buffer = this.nb; const b = c.createBiquadFilter(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); const g = c.createGain(), p = c.createStereoPanner(); p.pan.value = pan; this.env(g, t, .008, v, d); s.connect(b); b.connect(g); g.connect(p); p.connect(this.dry); s.start(t, Math.random() * 2); s.stop(t + d + .1); }
   blip(f0, f1, t, d, v, type = 'sine', pan = 0) { const c = this.c, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = pan; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); this.env(g, t, .008, v, d); o.connect(g); g.connect(p); p.connect(this.dry); p.connect(this.rev); o.start(t); o.stop(t + d + .1); }
   // ── できごとの音 ──
@@ -5645,11 +5645,11 @@ class Sound {
   hop(pan) { this.blip(300, 520, this.c.currentTime, .13, .040, 'sine', pan); }
   tap(pan) { this.wood(pick([72, 74, 76, 79, 81]), this.c.currentTime, .075, pan); }
   plop(pan) { const t = this.c.currentTime, f = rnd(360, 520); this.blip(f, f * 1.8, t, .10, .06, 'sine', pan); this.noise(t, 900, 420, .025, .14, .7, 'lowpass', pan); }
-  star(k) { const t = this.c.currentTime, r = [60, 62, 64, 65, 67, 69, 71, 72][Math.min(7, k)]; [0, 4, 7, 12, 16].forEach((d, i) => this.box(r + 12 + d, t + i * .09, .055, 1.6, (i - 2) * .25)); this.bass(r - 12, t, .10); }
+  star(k) { const t = this.c.currentTime, r = [60, 62, 64, 65, 67, 69, 71, 72][Math.min(7, k)]; [0, 4, 7, 12, 16].forEach((d, i) => this.box(r + 12 + d, t + i * .09, .046, 1.5, (i - 2) * .25)); this.bass(r - 12, t, .10); }
   gliss() { const S = [60, 64, 67, 72, 74, 76, 79, 84, 86, 88, 91], t = this.c.currentTime; S.forEach((m, i) => this.box(m, t + i * .09, .05, 1.8, (i / 10 - .5) * 1.2)); }
   boom(k, pan) { // 花火：とおくの やわらかい「どん」と、ぱらぱら
-    k = clamp(k, .2, 1.3); const c = this.c, t = c.currentTime + .10, o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 260; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.074 * k, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + .75); o.connect(l); l.connect(g); g.connect(this.dry); g.connect(this.rev); o.start(t); o.stop(t + .85);
-    this.noise(t, 420, 160, .026 * k, .5, .5, 'lowpass', pan); for (let i = 0; i < 9; i++) this.box(pick([84, 86, 88, 91, 93, 96]), t + .35 + i * .085 + rnd(.05), 0.008 * k, .4, clamp(pan + rnd(-.4, .4), -.9, .9)); }
+    k = clamp(k, .2, 1.3); const c = this.c, t = c.currentTime + .10, near = Math.abs(t - this.bsT) < .2 ? .4 : 1; this.bmT = t; const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 260; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.060 * k * this.k * near, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + .75); o.connect(l); l.connect(g); g.connect(this.dry); g.connect(this.rev); o.start(t); o.stop(t + .85);
+    this.noise(t, 420, 160, .021 * k, .5, .5, 'lowpass', pan); for (let i = 0; i < 9; i++) this.box(pick([84, 86, 88, 91, 93, 96]), t + .35 + i * .085 + rnd(.05), 0.008 * k, .4, clamp(pan + rnd(-.4, .4), -.9, .9)); }
   star2(pan) { const t = this.c.currentTime; [96, 93, 91, 88, 86, 84, 81, 79].forEach((m, i) => this.box(m, t + i * .17, .014, .55, pan * (1 - i / 8))); } // 流れ星
   whistle(pan) { this.blip(520, 980, this.c.currentTime, .85, .012, 'sine', pan); }
   // ── 園内の音楽：ワルツ。動いた乗り物が1台ふえるごとに、楽器が1つふえる ──
@@ -5677,6 +5677,9 @@ class Sound {
   }
 }
 let snd = null;
+// 音が混みあった時は、あとから来た音ほど控えめにする（花火2発と歓声が重なる、20匹がいっせいに跳ねる、など）。音楽はそのまま
+{ const W = { boom: 2.2, board: .6, voice: .4, cheer: .7, hop: .5, star: 2.5, start: .8, tap: .3, plop: .2, whistle: .2, star2: .3, gliss: 1, pop: .4 }, P = Sound.prototype;
+  for (const n in W) { const f = P[n]; P[n] = function (...a) { const t = this.c.currentTime; this.load *= Math.exp((this.lt - t) / .42); this.lt = t; this.k = 1 / (1 + .8 * Math.max(0, this.load - .8)); try { f.apply(this, a); } finally { this.k = 1; this.load += W[n]; } }; } }
 const sfx = (n, ...a) => { if (snd) try { snd[n](...a); } catch (e) { /* 音が出せなくても遊びは続ける */ } };
 const panOf = x => clamp(x / 11, -.8, .8);
 function wakeAudio() {
@@ -5781,7 +5784,7 @@ function stepShow(dt) {
   if (game.phase !== 'show') { const all = RIDES.every(r => r.on); if (all && !game.pre) { game.pre = 1; game.preT = .9; sfx('gliss'); game.log.push({ t: G.uT.value, ev: 'all' }); } if (game.preT > 0 && (game.preT -= dt) <= 0) { game.pres = 1; rocket(-10.8, 11.9, -25, 4.3, 'niji', 0, 1.1); sfx('whistle', -.4); game.log.push({ t: G.uT.value, ev: 'pre' }); } G.bow = damp(G.bow, game.shows ? .55 : all ? .17 + .55 * Math.min(game.stars / 8, (G.uT.value - game.first) / MINPLAY) : 0, game.shows ? .8 : 1.8, dt); // 8台とも動いたら まん中から虹がともり、星がふえるほど外へひろがる
     if (game.shows) G.uShift.value -= dt * .05; return; }
   const p = game.pt += dt; G.bow = damp(G.bow, p > .75 ? 1 : 0, 2.6, dt); if (p > 13) G.uShift.value -= dt * .10; if (p > 3.2 && !game.rel) { game.rel = 1; releaseBalloons(); }
-  game.fwT -= dt; if (p < SHOWLEN - 5.5 && game.fwT <= 0) { const i = game.fw++, fin = p > SHOWLEN - 10; const sh = i < 11 ? PROG[(i * 3 + game.shows * 2 - 2) % 11] : pick(PROG); const SX = [-12, 11, -4.5, 16.5, 4.5, -17, 8.5, -9]; const x = SX[i % 8] + rnd(-1, 1), y = Math.abs(x) < 7 ? rnd(18, 20) : rnd(14.5, 18.5); const R = sh === 'yanagi' ? 6.4 : /kiku|botan/.test(sh) ? rnd(5.2, 6.8) : rnd(4.3, 5.2); fwLook = [x * .8, y, -24]; rocket(x, y, -25, R, sh, i % 7, 1); if (i % 2 === 0) sfx('whistle', panOf(x * .6)); game.fwT = (fin ? .42 : i < 3 ? 1.05 : .70) * [1, 1.5, 1.8][game.sw]; }
+  game.fwT -= dt; if (p < SHOWLEN - 5.5 && game.fwT <= 0) { const i = game.fw++, fin = p > SHOWLEN - 10; const sh = i < 11 ? PROG[(i * 3 + game.shows * 2 - 2) % 11] : pick(PROG); const SX = [-12, 11, -4.5, 16.5, 4.5, -17, 8.5, -9]; const x = SX[i % 8] + rnd(-1, 1), y = Math.abs(x) < 7 ? rnd(18, 20) : rnd(14.5, 18.5); const R = sh === 'yanagi' ? 6.4 : /kiku|botan/.test(sh) ? rnd(5.2, 6.8) : rnd(4.3, 5.2); fwLook = [x * .8, y, -24]; rocket(x, y, -25, R, sh, i % 7, 1); if (i % 2 === 0) sfx('whistle', panOf(x * .6)); game.fwT = (fin ? .42 : i < 3 ? 1.05 : .70) * [1, 1.12, 1.15][game.sw]; }
   if (p > SHOWLEN) { game.phase = 'play'; game.rel = 0; for (const r of RIDES) r.since = rnd(2); game.log.push({ t: G.uT.value, ev: 'end' }); }
 }
 
