@@ -1,0 +1,38 @@
+// 下回り：行列、WebGL2 の小道具、入れ物の読み出し
+'use strict';
+const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},wrapA=a=>{a=(a+Math.PI)%(2*Math.PI);if(a<0)a+=2*Math.PI;return a-Math.PI;};
+const v3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],mad:(a,b,s)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len:a=>Math.hypot(a[0],a[1],a[2]),nrm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];},cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mix:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+const M4={ // 列優先
+ mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;},
+ persp(fy,as,n,f){const t=1/Math.tan(fy/2),o=new Float32Array(16);o[0]=t/as;o[5]=t;o[10]=-(f+n)/(f-n);o[11]=-1;o[14]=-2*f*n/(f-n);return o;},
+ look(e,t,up=[0,1,0]){const z=v3.nrm(v3.sub(e,t)),x=v3.nrm(v3.cross(up,z)),y=v3.cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-v3.dot(x,e),-v3.dot(y,e),-v3.dot(z,e),1]);},
+ ortho(l,r,b,t,n,f){return new Float32Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);},
+ pt(m,p){const w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w,(m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14])/w,w];}};
+// OKLCH → 線形 RGB（色はすべてこれで書く）
+const lch=(L,C,h)=>{h*=Math.PI/180;const a=C*Math.cos(h),b=C*Math.sin(h),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(x=>clamp(x,.0005,1.2));};
+class GLX{
+  constructor(cv){const g=this.g=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.KEEP});if(!g)throw new Error('webgl2');this.half=g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float');g.getExtension('OES_texture_float_linear');this.an=g.getExtension('EXT_texture_filter_anisotropic');this.quad=g.createVertexArray();this.bytes=0;this.maxS=g.getParameter(g.MAX_SAMPLES);}
+  prog(vs,fs,def=''){const g=this.g,mk=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,'#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp samplerCube;\n'+def+'\n'+s);g.compileShader(o);return o;};const p=g.createProgram(),a=mk(g.VERTEX_SHADER,vs),b=mk(g.FRAGMENT_SHADER,fs);g.attachShader(p,a);g.attachShader(p,b);g.linkProgram(p);return{p,a,b,u:null,t:null,vs,fs};}
+  ready(P){const g=this.g;if(P.u)return P;if(!g.getProgramParameter(P.p,g.LINK_STATUS)){const e=(g.getShaderInfoLog(P.a)||'')+(g.getShaderInfoLog(P.b)||'')+(g.getProgramInfoLog(P.p)||'');throw new Error('shader: '+e);}P.u={};P.t={};let k=0;const n=g.getProgramParameter(P.p,g.ACTIVE_UNIFORMS);g.useProgram(P.p);for(let i=0;i<n;i++){const a=g.getActiveUniform(P.p,i),nm=a.name.replace(/\[0\]$/,''),l=g.getUniformLocation(P.p,a.name);P.u[nm]={l,t:a.type,n:a.size};if([g.SAMPLER_2D,g.SAMPLER_2D_ARRAY,g.SAMPLER_2D_SHADOW,g.SAMPLER_CUBE,g.SAMPLER_3D].includes(a.type)){P.t[nm]=k;g.uniform1i(l,k++);}}return P;}
+  // 値の型を見て流し込む。texture は {t,k} を渡す
+  use(P,...sets){const g=this.g;this.ready(P);g.useProgram(P.p);for(const s of sets)for(const n in s){const u=P.u[n];if(!u)continue;const v=s[n];switch(u.t){case g.FLOAT:u.n>1?g.uniform1fv(u.l,v):g.uniform1f(u.l,v);break;case g.FLOAT_VEC2:g.uniform2fv(u.l,v);break;case g.FLOAT_VEC3:g.uniform3fv(u.l,v);break;case g.FLOAT_VEC4:g.uniform4fv(u.l,v);break;case g.INT:case g.BOOL:g.uniform1i(u.l,v);break;case g.INT_VEC2:g.uniform2iv(u.l,v);break;case g.INT_VEC4:g.uniform4iv(u.l,v);break;case g.FLOAT_MAT4:g.uniformMatrix4fv(u.l,false,v);break;case g.FLOAT_MAT3:g.uniformMatrix3fv(u.l,false,v);break;default:g.activeTexture(g.TEXTURE0+P.t[n]);g.bindTexture(v.k,v.t);}}return P;}
+  tex(w,h,ifmt,fmt,type,data,o={}){const g=this.g,k=o.layers?g.TEXTURE_2D_ARRAY:g.TEXTURE_2D,t=g.createTexture();g.bindTexture(k,t);g.pixelStorei(g.UNPACK_ALIGNMENT,1);if(o.layers)g.texImage3D(k,0,ifmt,w,h,o.layers,0,fmt,type,data);else g.texImage2D(k,0,ifmt,w,h,0,fmt,type,data);const f=o.near?g.NEAREST:g.LINEAR;g.texParameteri(k,g.TEXTURE_MAG_FILTER,f);g.texParameteri(k,g.TEXTURE_MIN_FILTER,o.mip?g.LINEAR_MIPMAP_LINEAR:f);const c=o.rep?g.REPEAT:g.CLAMP_TO_EDGE;g.texParameteri(k,g.TEXTURE_WRAP_S,o.repS?g.REPEAT:c);g.texParameteri(k,g.TEXTURE_WRAP_T,c);if(o.cmp){g.texParameteri(k,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE);g.texParameteri(k,g.TEXTURE_COMPARE_FUNC,g.LEQUAL);}if(o.mip){g.generateMipmap(k);if(this.an&&o.aniso)g.texParameterf(k,this.an.TEXTURE_MAX_ANISOTROPY_EXT,o.aniso);if(o.maxLod!==undefined)g.texParameterf(k,g.TEXTURE_MAX_LOD,o.maxLod);}return{t,k,w,h};}
+  fbo(c,d){const g=this.g,f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);if(c)g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,c.t,0);else{g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);}if(d){if(d.rb)g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,d.rb);else g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,d.t,0);}return f;}
+  depth(w,h,s=0){const g=this.g,rb=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,rb);if(s)g.renderbufferStorageMultisample(g.RENDERBUFFER,s,g.DEPTH_COMPONENT24,w,h);else g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT24,w,h);return{rb};}
+  buf(data,k){const g=this.g,b=g.createBuffer();k=k||g.ARRAY_BUFFER;g.bindBuffer(k,b);g.bufferData(k,data,g.STATIC_DRAW);return b;}
+  attr(l,b,n,t,norm,st=0,off=0,div=0,int=false){const g=this.g;g.bindBuffer(g.ARRAY_BUFFER,b);g.enableVertexAttribArray(l);if(int)g.vertexAttribIPointer(l,n,t,st,off);else g.vertexAttribPointer(l,n,t,norm,st,off);if(div)g.vertexAttribDivisor(l,div);}
+  fsq(){const g=this.g;g.bindVertexArray(this.quad);g.drawArrays(g.TRIANGLES,0,3);}
+}
+const QVS='out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}';
+// ---- 入れ物 ----
+class Pack{
+  constructor(u8){const n=new DataView(u8.buffer,u8.byteOffset).getUint32(0,true);this.m=JSON.parse(new TextDecoder().decode(u8.subarray(4,4+n)));this.b=u8.subarray(4+n);}
+  async raw(n){const e=this.m.idx[n];if(!e)return null;const r=new Response(new Blob([this.b.subarray(e[0],e[0]+e[1])]).stream().pipeThrough(new DecompressionStream('deflate')));return new Uint8Array(await r.arrayBuffer());}
+}
+const PK_={ // 差分とバイトの組み替えを元へ戻す
+  u8rows(b,w){const o=b;for(let i=0;i<o.length;i+=w)for(let k=i+1,e=i+w;k<e;k++)o[k]=(o[k]+o[k-1])&255;return o;},
+  join2(b){const n=b.length>>1,o=new Uint16Array(n);for(let i=0;i<n;i++)o[i]=b[i]|b[i+n]<<8;return o;},
+  join4(b){const n=b.length>>2,o=new Uint32Array(n);for(let i=0;i<n;i++)o[i]=(b[i]|b[i+n]<<8|b[i+2*n]<<16|b[i+3*n]<<24)>>>0;return o;},
+  cols(a,k){for(let i=k;i<a.length;i++)a[i]+=a[i-k];return a;},
+  idx(b){const z=PK_.join4(b),o=new Uint32Array(z.length);let a=0;for(let i=0;i<z.length;i++){a+=(z[i]>>>1)^-(z[i]&1);o[i]=a;}return o;}};
+const H2=(()=>{const f=new Float32Array(1),u=new Uint32Array(f.buffer);return h=>{const s=h&0x8000?-1:1,e=(h>>10)&31,m=h&1023;return e===0?s*m*2**-24:s*(1+m/1024)*2**(e-15);};})();

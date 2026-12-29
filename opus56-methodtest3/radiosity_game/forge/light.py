@@ -1,6 +1,6 @@
 """光と現像の値。全て OKLCH で書く。現像の式はビューワーの GLSL と同じもの。"""
 from kit import *
-SUN_DIR = norm([-.42, .78, .46])
+SUN_DIR = norm([-.62, .60, -.70])   # 左奥の空から。床では x へ 1.03、z へ 1.17 ずつ流れる
 def light(): return dict(sun_dir=SUN_DIR, sun_e=lch(.955, .052, 74) * 3.8, sun_deg=.75, sky_zenith=lch(.72, .105, 254) * 1.55, sky_horizon=lch(.90, .045, 240) * 1.35, sky_glow=lch(.93, .06, 78) * .9, sky_ground=lch(.72, .06, 68) * .5, env_pos=[.4, 1.5, 1.0])
 EXPOSURE = .415
 def curve(x):  # 直線部のある S 字（GT 型）。暗部は粘り、明部は 1 の手前で寝る

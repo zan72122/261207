@@ -107,12 +107,18 @@ def xform(p, A):
     R = A[:3, :3]; return (p[0] @ R.T + A[:3, 3], norm(p[1] @ np.linalg.inv(R)), p[2]) + tuple(p[3:])
 # ---- 場面 ----
 class Scene:
-    def __init__(s): s.m = []; s.light = {}
+    def __init__(s): s.m = []; s.light = {}; s.sem = []
+    def mark(s, kind, name, pos, size, **k):
+        """意味マップの一件：何が・どこに・どれだけの大きさで在るか"""
+        s.sem.append(dict(kind=kind, name=name, pos=[round(float(x), 3) for x in pos], size=[round(float(x), 3) for x in size], **k))
     def lm(s, name, grids, col, mat, h=.16, dens=1., cast=1, two=0, tau=(0, 0, 0), **meta):
         s.m.append(dict(name=name, kind='lm', grids=grids, col=np.asarray(col, float), mat=mat, h=h, dens=dens, cast=cast, two=two, tau=tau, meta=meta))
     def mesh(s, name, VNI, col, mat, h=.12, cast=1, two=0, tau=(0, 0, 0), inst=None, icol=None, attr=None, **meta):
         """頂点に光を焼く網。inst: (k,4,4) の置き場所。icol: (k,3) 個体ごとの色の倍率。attr: 頂点ごとの追加値 (nv,≤4)"""
         s.m.append(dict(name=name, kind='vtx', VNI=VNI, col=np.asarray(col, float), mat=mat, h=h, cast=cast, two=two, tau=tau, inst=None if inst is None else np.asarray(inst, float), icol=icol, attr=attr, meta=meta))
+    def points(s, name, P, N):
+        """光を受ける点の列。戻り値は先頭の番号"""
+        s.pt = getattr(s, 'pt', []); b = sum(len(p[1]) for p in s.pt); s.pt.append((name, np.asarray(P, float), np.asarray(N, float))); return b
     def write(s, d, atlas=2048, dens=44.):
         os.makedirs(d, exist_ok=True); rects = []
         for m in s.m:
@@ -142,7 +148,7 @@ class Scene:
             for a, ty in ((EV, 'f4'), (EN, 'f4'), (np.clip(EC, 0, .97), 'f4'), (EI, 'u4')): f.write(np.ascontiguousarray(a, ty).tobytes())
             if m['kind'] == 'lm': f.write(np.ascontiguousarray(UV, 'f4').tobytes())
             out.append(rec)
-        f.close(); open(d + '/scene.txt', 'w').write('\n'.join(t) + '\n'); import pickle; pickle.dump(dict(meshes=out, light=s.light, atlas=atlas), open(d + '/scene.pkl', 'wb'), 4); return out
+        f.close(); pt = getattr(s, 'pt', []); (np.concatenate([np.concatenate([p[1], p[2]], 1) for p in pt]) if pt else np.zeros((0, 6))).astype('f4').tofile(d + '/points.f32'); open(d + '/scene.txt', 'w').write('\n'.join(t) + '\n'); import pickle; pickle.dump(dict(meshes=out, light=s.light, atlas=atlas, points=[(p[0], len(p[1])) for p in pt], H=used), open(d + '/scene.pkl', 'wb'), 4); return out
 def pack(rects, W):
     """棚積み。高い順に、入る棚のうち無駄の少ない所へ。区画は偶数の位置に置き、2 目盛りのすき間を空ける（半分の細かさの地図でも隣と混ざらない）"""
     for g in rects: g.rot = g.h > g.w

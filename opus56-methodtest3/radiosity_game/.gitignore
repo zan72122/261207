@@ -1,0 +1,4 @@
+build/
+core/rad
+__pycache__/
+node_modules/
