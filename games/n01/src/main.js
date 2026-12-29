@@ -67,10 +67,10 @@ function meet(dt) {
 const gapOK = () => H[G.step] - G.h < .8 * (H[G.step] - (G.step ? H[G.step - 1] : START));
 function extend() {
   if (G.stage !== 'fly') return false; if (G.step >= MAX || !gapOK()) { line.pluck(.16); sound.pluck(G.step % 5); return false; }
-  const i = G.step++; flags.add(i, budT * line.len); G.boost = .3 * (H[G.step] - H[G.step - 1]); G.taut = false; line.pluck(.1); fx.ring(budP, 2.2, RAIN[i].map(v => v * 1.7)); fx.spark(budP, 14, 2.6, .5, RAIN[i].map(v => v * 1.8)); sound.extend(i); sound.whoosh(.05); G.reel = 1; budS = -.35;
+  const i = G.step++; flags.add(i, budT * line.len); G.boost = .4 * (H[G.step] - H[G.step - 1]); G.taut = false; line.pluck(.1); fx.ring(budP, 2.2, RAIN[i].map(v => v * 1.7)); fx.spark(budP, 14, 2.6, .5, RAIN[i].map(v => v * 1.8)); sound.extend(i); sound.whoosh(.05); G.reel = 1; budS = -.35;
   for (const id of MEET[i]) { const b = flock.birds.find(b => b.id === id && b.step === i && !queue.includes(b) && !b.met); if (b) queue.push(b); } if (G.h < 24) friends.forEach((f, k) => { if (k === (i % friends.length) || i === 0) f.cheer(.6); }); if (i === 0) sound.mode = 'fly'; return true;
 }
-function gust(p, k = 1) { fx.ring(p, 1.8 * k, [.9, 1, 1.1]); for (let i = 0; i < 2; i++) windLine(p.clone().add(new V3(-2 - i, (i - .5) * .8, -2)), true); sound.whoosh(.045); G.e = Math.min(1, G.e + .3); if (G.h < 30) fx.drift(p, 5, 1.6, .2, PETALS); }
+function gust(p, k = 1) { fx.ring(p, 1.8 * k, [.9, 1, 1.1]); for (let i = 0; i < 2; i++) windLine(p.clone().add(new V3(-2 - i, (i - .5) * .8, -2)), true); sound.whoosh(.045); G.e = Math.min(1, G.e + .3); if (G.h < 30) fx.drift(p, 5, 1.6, .2, PETALS); else { fx.spark(p, 6, 2, .4, [1.5, 1.45, 1.3]); fx.puff(p, 5, 1.8, .8, [1, 1, 1.02], .22); } }
 const PETALS = [lch(.9, .07, 355), lch(.84, .1, 355), lch(.95, .03, 0)], winds = [];
 // 風の線：くるりと輪を描きながら流れていく
 function windLine(p, strong) { const t = lines.get({ w: strong ? .05 : .035, c: [1, 1, 1.02], every: .022, fade: 2.2, aTo: strong ? .75 : .3 + G.wind * .3 }); if (t) winds.push({ t, p, life: 0, max: 1.5 + Math.random() * .8, loop: Math.random() < .55 ? .5 + Math.random() * .3 : 9, s: Math.random() * 9, sp: 9 + G.wind * 6 }); }
@@ -109,6 +109,8 @@ function flyUpdate(dt) {
   G.vx = (G.vx || 0) + ((target.x - K.x) * 30 - (G.vx || 0) * 8.6) * dt; K.x += G.vx * dt; G.oy = damp(G.oy || 0, target.y, 5, dt); const v = Math.abs(G.vx), en = sat((v - .6) / 6); G.e = damp(G.e, en, en > G.e ? 5 : .9, dt);
   const Hs = H[G.step], Hp = G.step ? H[G.step - 1] : START, sh = Hs - Hp, gap = Hs - G.h; let up = (.035 + .36 * G.e) * Math.max(sh, gap * .7) * dt; const b = G.boost * (1 - Math.exp(-3.2 * dt)); G.boost -= b; up = Math.min(up + b, gap * (1 - Math.exp(-3.6 * dt))); G.h += up; G.up = damp(G.up || 0, up / dt, 4, dt);
   const was = G.taut; G.taut = G.step < MAX && H[G.step] - G.h < .1 * sh; if (G.taut && !was) { sound.taut(); line.pluck(.12); }
+  // 動かすのに夢中で毛糸玉に気づかない子には、うさぎが糸を送ってくれる
+  G.tt = G.taut ? (G.tt || 0) + dt : 0; if (G.tt > 10 && ptr.drag && G.idle < 2) { extend(); friends[0].cheer(1); }
   K.y = G.h + G.oy + Math.sin(G.time * 1.7) * .1; K.z = damp(K.z, zAt(G.h), 6, dt); pose(dt, clamp(-G.vx * .085, -.75, .75)); meet(dt);
   for (const c of nearC) { if (c.gone) continue; c.a = damp(c.a, Math.abs(c.y - G.h) < 17 && c.y > 40 - 3 * (G.step < 5) ? 1 : 0, 1.6, dt); const d = Math.hypot(K.x - c.x, K.y - c.y); if (c.a > .4 && (d < 2.5 || (c.bird && G.h > c.y + 5))) popCloud(c); }
   if (G.step === MAX && H[MAX] - G.h < .8) { G.done += dt; if ((G.done > 1.6 && flock.count >= 8 && !flock.birds.some(b => b.state === 'roam' || b.state === 'hide')) || G.done > 7) startCircle(); } else G.done = 0;
@@ -146,7 +148,7 @@ function nextCycle() {
 // ---- お手本の手 ----
 function hintUpdate(dt) {
   G.idle += dt; G.demo = null; let on = 0; const first = G.cycle === 0 && G.step < 2, u = G.ht = (G.ht || 0) + dt, K = kite.p; const show = (v, s) => { on = s; if (glove.scale.x < .03) hand.copy(v); hand.lerp(v, 1 - Math.exp(-dt * 11)); };
-  if (G.stage === 'fly' && G.step < MAX && G.idle > (first ? 2.2 : 7) && !ptr.down) {
+  if (G.stage === 'fly' && G.step < MAX && ((G.idle > (first ? 2.2 : 7) && !ptr.down) || G.tt > 4)) {
     const q = project(K), s = 118 * U() / q.ppu; if (G.taut) { const c = u % 1.5, d = c < .5 ? ease(c / .5) : c < .62 ? 1 : 1 - ease((c - .62) / .6); const qb = project(budP), sb = 118 * U() / qb.ppu; show(new V3(budP.x + .16 * sb, budP.y - (.98 - .3 * d) * sb, budP.z + .5), sb); if (c < dt * 1.01 + .5 && c >= .5 && !G.tk) { G.tk = 1; fx.ring(budP, 2, [1.5, 1.4, 1.1]); G.taps = (G.taps || 0) + 1; if (first && G.taps >= 3) { G.taps = 0; extend(); G.idle = 1; } } if (c > .7) G.tk = 0; }
     else { const x = Math.sin(u * 1.9) * 3.4; if (first) G.demo = { x }; show(new V3(first ? x + .25 : K.x + Math.sin(u * 2) * 2.4, K.y - 1.35 * s, K.z + .9), s); G.taps = 0; }
   } else if (G.stage === 'circle' && G.idle > 9 && G.idle < 15) { const p = new V3(C.p.x + Math.sin(u * 2) * 5, C.p.y - 8, C.p.z + 6), s = 118 * U() / project(p).ppu; show(p, s); } else G.taps = 0;

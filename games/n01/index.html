@@ -6155,7 +6155,7 @@ void main(){
     },
     { id: "mejiro", n: 3, size: 0.56, b: [0.26, 0.26, 0.4], h: [0.13, 0.35, 0.245], col: lch(0.73, 0.155, 122), belly: lch(0.95, 0.05, 105), beak: ["cone", 0.14, INK2], wing: { L: 0.68, c: 0.4, shape: "round", col: [lch(0.68, 0.15, 125), lch(0.55, 0.1, 130), lch(0.42, 0.06, 130)] }, tail: [0.36, 0.15, 0.04, lch(0.5, 0.09, 130)], leg: 0.15, ring: W, flap: 11, v: 1 },
     { id: "bluebird", n: 2, size: 0.66, b: [0.26, 0.27, 0.43], h: [0.14, 0.37, 0.25], col: lch(0.58, 0.17, 255), belly: W, beak: ["cone", 0.12, INK2], wing: { L: 0.78, c: 0.42, shape: "round", col: [lch(0.56, 0.18, 256), lch(0.45, 0.15, 262), lch(0.32, 0.08, 265)] }, tail: [0.46, 0.18, 0, lch(0.45, 0.15, 262)], leg: 0.15, flap: 9, paint: [{ col: lch(0.78, 0.14, 62), f: (x, y, z) => sp(-y, -0.1, 0.04) * sp(-y, 0.2, 0.1) * sp(z, -0.34, -0.12) * sp(-z, -0.2, 0) * 0.85 }], v: 2 },
-    { id: "swallow", n: 3, size: 0.74, b: [0.21, 0.2, 0.45], h: [0.08, 0.4, 0.21], col: lch(0.36, 0.09, 265), belly: W, beak: ["cone", 0.1, INK2], wing: { L: 1.12, c: 0.34, shape: "point", sweep: 0.42, col: [lch(0.4, 0.1, 262), lch(0.32, 0.07, 265), lch(0.26, 0.05, 265)] }, tail: [0.72, 0.12, 0.8, lch(0.32, 0.07, 265)], leg: 0.1, flap: 7.5, paint: [{ col: lch(0.62, 0.15, 38), f: (x, y, z) => z > 0.46 ? sp(Math.hypot(x * 0.8, (y - 0) * 1.5, z - 0.6), 0.15, 0.09) : 0 }], v: 3 },
+    { id: "swallow", n: 3, size: 0.74, b: [0.21, 0.2, 0.45], h: [0.08, 0.4, 0.21], col: lch(0.36, 0.09, 265), belly: W, beak: ["cone", 0.1, INK2], wing: { L: 1.12, c: 0.34, shape: "point", sweep: 0.42, col: [lch(0.4, 0.1, 262), lch(0.32, 0.07, 265), lch(0.26, 0.05, 265)] }, tail: [0.72, 0.12, 0.8, lch(0.32, 0.07, 265)], leg: 0.1, flap: 7.5, paint: [{ col: lch(0.8, 0.1, 55), f: (x, y, z) => z > 0.4 ? sp(Math.hypot(x * 0.7, (y + 0.05) * 1.3, z - 0.56), 0.17, 0.08) * 0.9 : 0 }], v: 3 },
     { id: "dove", n: 2, size: 0.86, b: [0.27, 0.27, 0.48], h: [0.17, 0.42, 0.22], col: W, belly: W, beak: ["cone", 0.12, lch(0.82, 0.09, 30)], wing: { L: 0.98, c: 0.5, shape: "round", col: [W, lch(0.95, 0.015, 260), lch(0.9, 0.025, 260)] }, tail: [0.5, 0.3, 0, lch(0.95, 0.012, 260)], leg: 0.14, legCol: lch(0.72, 0.13, 20), flap: 6.8, v: 4 },
     { id: "gull", n: 2, size: 1, b: [0.25, 0.25, 0.52], h: [0.13, 0.46, 0.22], col: W, belly: W, beak: ["hook", 0.2, lch(0.85, 0.16, 85)], wing: { L: 1.3, c: 0.42, shape: "point", sweep: 0.25, col: [lch(0.78, 0.025, 255), lch(0.8, 0.025, 255), INK2], tip: 0.8 }, tail: [0.4, 0.2, 0, W], leg: 0.18, legCol: lch(0.82, 0.15, 80), flap: 4.4, v: 5 },
     { id: "duck", n: 2, size: 0.96, b: [0.3, 0.28, 0.52], h: [0.2, 0.56, 0.22], neck: 0.15, col: lch(0.72, 0.035, 75), belly: lch(0.9, 0.02, 85), beak: ["duck", 0.24, lch(0.85, 0.16, 88)], wing: { L: 1, c: 0.42, shape: "point", sweep: 0.1, col: [lch(0.66, 0.035, 75), lch(0.56, 0.16, 262), lch(0.5, 0.04, 70)] }, tail: [0.3, 0.16, 0, W], leg: 0.14, flap: 7.4, paint: [{ col: lch(0.52, 0.12, 158), f: (x, y, z) => sp(z + y * 0.35, 0.5, 0.54) }, { col: W, f: (x, y, z) => sp(Math.abs(z + y * 0.35 - 0.49), 0.035, 0.02) }, { col: lch(0.46, 0.09, 40), f: (x, y, z) => sp(z + y * 0.35, 0.24, 0.34) * sp(z + y * 0.35, 0.48, 0.455) }], v: 6 },
@@ -7804,7 +7804,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
     const i = G.step++;
     flags.add(i, budT * line.len);
-    G.boost = 0.3 * (H[G.step] - H[G.step - 1]);
+    G.boost = 0.4 * (H[G.step] - H[G.step - 1]);
     G.taut = false;
     line.pluck(0.1);
     fx.ring(budP, 2.2, RAIN[i].map((v) => v * 1.7));
@@ -7829,6 +7829,10 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     sound.whoosh(0.045);
     G.e = Math.min(1, G.e + 0.3);
     if (G.h < 30) fx.drift(p, 5, 1.6, 0.2, PETALS);
+    else {
+      fx.spark(p, 6, 2, 0.4, [1.5, 1.45, 1.3]);
+      fx.puff(p, 5, 1.8, 0.8, [1, 1, 1.02], 0.22);
+    }
   }
   var PETALS = [lch(0.9, 0.07, 355), lch(0.84, 0.1, 355), lch(0.95, 0.03, 0)];
   var winds = [];
@@ -8073,6 +8077,11 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       sound.taut();
       line.pluck(0.12);
     }
+    G.tt = G.taut ? (G.tt || 0) + dt : 0;
+    if (G.tt > 10 && ptr.drag && G.idle < 2) {
+      extend();
+      friends[0].cheer(1);
+    }
     K.y = G.h + G.oy + Math.sin(G.time * 1.7) * 0.1;
     K.z = damp(K.z, zAt(G.h), 6, dt);
     pose(dt, clamp(-G.vx * 0.085, -0.75, 0.75));
@@ -8284,7 +8293,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       if (glove.scale.x < 0.03) hand.copy(v);
       hand.lerp(v, 1 - Math.exp(-dt * 11));
     };
-    if (G.stage === "fly" && G.step < MAX && G.idle > (first ? 2.2 : 7) && !ptr.down) {
+    if (G.stage === "fly" && G.step < MAX && (G.idle > (first ? 2.2 : 7) && !ptr.down || G.tt > 4)) {
       const q = project(K), s2 = 118 * U2() / q.ppu;
       if (G.taut) {
         const c = u % 1.5, d = c < 0.5 ? ease(c / 0.5) : c < 0.62 ? 1 : 1 - ease((c - 0.62) / 0.6);
