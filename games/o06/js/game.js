@@ -101,7 +101,7 @@ const Game = (() => {
     setKind(l); S.lamps.push(l); return l;
   }
   function kindle(l) { l.st = 'kindle'; l.t = 0; l.dirty = 60; ev('kindle', 'major', S.lamps.length); Sound.lamp(l.f, panOf(l.x), l.kind); burst(l.x, l.gy + .15, l.z, 5, l.col, .5); if (l.kind === 0) stamp(l.x, l.z, .55, 0, 0, .35); if (S.phase === 'after') l.thread = 0; }
-  function pulse(l, soft) { l.pulse = 1; Sound.lamp(l.f, panOf(l.x), l.kind, soft ? .45 : .7); }
+  function pulse(l, soft) { l.pulse = 1; l.touch = (l.touch || 0) + 1; Sound.lamp(l.f, panOf(l.x), l.kind, soft ? .45 : .7); }
 
   function touchLamp(l, soft) { if (l.lit) pulse(l, soft); else { l.pulse = 1; if (l.st === 'ember') S.first = l; Sound.tick(panOf(l.x)); } burst(l.x, l.gy + (l.kind === 2 ? l.h : .4), l.z, 2, l.col, .45); ev('touchLamp', 'input'); } // 種火にさわると、次に灯る
 
@@ -111,10 +111,12 @@ const Game = (() => {
   function puff(x, y, z, vx, vy, vz, s, life, col, a, kind) { if (S.puffs.length > 90) S.puffs.shift(); S.puffs.push({ x, y, z, vx, vy, vz, s, life, t: 0, col, a, kind }); }
 
   // ---- 指 ----
-  function hitAnimal(px, py) {
-    let best = null, bd = 1e9; for (const a of S.animals) { if (!a.found) continue; const d = Creatures.D[a.sp], p = proj(a.x, a.y + d.tall * d.scale * .42, a.z), r = Math.max(34, d.tall * d.scale * .48 * cam.w / (2 * cam.tx) / p[2]); const q = Math.hypot(px - p[0], py - p[1]); if (q < r && q < bd) { bd = q; best = a; } } return best;
+  const WIDE = { deer: .55, bear: 1.0, fox: .42, owl: .34, rabbit: .32, kit: .34, seal: .48, bird: .27 };
+  const ppm = (w) => cam.w / (2 * cam.tx) / w; // 1m の画素数
+  function hitAnimal(px, py) { // [だれ, 近さ 0..1]。体の形のだ円で見る（小さい子は指の太さまで広げる）
+    let best = null, bd = 1; for (const a of S.animals) { if (!a.found) continue; const d = Creatures.D[a.sp], p = proj(a.x, a.y + d.tall * d.scale * .45, a.z), k = ppm(p[2]) * d.scale; const q = Math.hypot((px - p[0]) / Math.max(27, WIDE[a.sp] * k), (py - p[1]) / Math.max(29, d.tall * .56 * k)); if (q < bd) { bd = q; best = a; } } return [best, bd];
   }
-  function hitLamp(px, py) { let b = null, bd = 1e9; for (const l of S.lamps) { if (l.held) continue; const p = proj(l.x, l.gy + (l.kind === 2 ? l.h : .45), l.z), q = Math.hypot(px - p[0], (py - p[1]) * .9), r = Math.max(30, .52 * cam.w / (2 * cam.tx) / p[2]); if (q < r && q < bd) { bd = q; b = l; } } return b; }
+  function hitLamp(px, py) { let b = null, bd = 1; for (const l of S.lamps) { if (l.held) continue; const p = proj(l.x, l.gy + (l.kind === 2 ? l.h : .45), l.z), q = Math.hypot(px - p[0], (py - p[1]) * .9) / Math.max(30, .52 * ppm(p[2])); if (q < bd) { bd = q; b = l; } } return [b, bd]; }
   function hitCrystal(px, py) { for (const c of S.crystals) if (c.st === 'fall' && c.a > .25) { const p = proj(c.x, c.y, c.z); if (Math.hypot(px - p[0], py - p[1]) < 46) return c; } return null; }
   function hitTree(px, py, tmax) {
     let b = null; for (const p of World.props) { if (p.kind !== 'fir' && p.kind !== 'fir2' && p.kind !== 'bare') continue; const H = (p.kind === 'fir' ? 3.8 : p.kind === 'fir2' ? 2.9 : 3.0) * p.s;
@@ -128,9 +130,9 @@ const Game = (() => {
     S.lastInput = S.t; S.title = 0; S.count.taps++; S.activity += .42;
     const P = { x: px, y: py, sx: px, sy: py, t: S.t, lamp: null, mode: 'none', moved: 0, fresh: false, v: 0 }; S.pointers.set(id, P);
     if (S.phase === 'sleep') return 'none';
-    const c = hitCrystal(px, py); if (c) { catchCrystal(c); P.mode = 'crystal'; return P.mode; }
-    const l = hitLamp(px, py), a = hitAnimal(px, py);
-    if (a && !(l && proj(l.x, l.gy, l.z)[2] < proj(a.x, a.y, a.z)[2] - .3)) { P.mode = 'pet'; P.animal = a; touchAnimal(a); return P.mode; }
+    const c = hitCrystal(px, py); if (c) { catchCrystal(c); P.mode = 'crystal'; const [l] = hitLamp(px, py); if (l) { P.mode = 'lamp'; P.lamp = l; } return 'crystal'; } // 結晶ごしでも、灯ろうは運べる
+    const [l, lq] = hitLamp(px, py), [a, aq] = hitAnimal(px, py);
+    if (a && !(l && lq < aq)) { P.mode = 'pet'; P.animal = a; touchAnimal(a); return P.mode; }
     if (l) { P.mode = 'lamp'; P.lamp = l; touchLamp(l); return P.mode; }
     const g = rayGround(px, py), tr = hitTree(px, py, g ? g.t : 99);
     if (tr && S.lamps.filter(q => q.tree === tr.p).length < 1 && S.lamps.length < MAXL) {
@@ -155,7 +157,7 @@ const Game = (() => {
     if (P.mode === 'pet') { const a = P.animal; if (P.moved > 20) { if (a.pet <= .01) { S.count.pets++; ev('pet', 'input', a.sp); } a.pet = 1; } }
   }
   function lift(P) {
-    const l = P.lamp; if (l.held || !S.lamps.includes(l)) return; l.held = true; l.wasLit = l.lit; l.st = 'held'; if (l.tree) { l.tree = null; } S.count.drags++; if (l.lit) S.count.moved++; ev('lift', 'input'); Sound.lamp(l.f, panOf(l.x), l.kind, .4);
+    const l = P.lamp; if (l.held || !S.lamps.includes(l)) return; l.held = true; l.wasLit = l.lit; l.st = 'held'; if (l.tree) { l.tree = null; } S.count.drags++; if (l.lit) { S.count.moved++; l.touch = (l.touch || 0) + 1; } ev('lift', 'input'); Sound.lamp(l.f, panOf(l.x), l.kind, .4);
   }
   function up(id) {
     const P = S.pointers.get(id); if (!P) return; S.pointers.delete(id); S.lastInput = S.t; const l = P.lamp;
@@ -313,6 +315,7 @@ const Game = (() => {
     for (let i = S.puffs.length - 1; i >= 0; i--) { const p = S.puffs[i]; p.t += dt; if (p.t > p.life) { S.puffs.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * .8; p.vy *= 1 - dt * .7; }
     S.fade = damp(S.fade, S.fadeTo, S.fadeTo > .5 ? .9 : .55, dt); S.lift = damp(S.lift, S.liftTo, .32, dt); S.moon = damp(S.moon, 0, .8, dt); S.skyTouch.w = damp(S.skyTouch.w, 0, .9, dt);
     const fv = S.phase === 'hush' ? .06 : S.phase === 'thread' || (S.phase === 'after' && S.phaseT < 40) ? -.42 : S.phase === 'sleep' ? 1.7 : 1; S.fallV = damp(S.fallV, fv, .7, dt); S.fall += S.fallV * dt * .34;
+    if (S.hint) { S.hint.t += dt; if (S.hint.t > 2.6) S.hint = null; }
     updateCam();
   }
   function updateLamps(dt) {
@@ -356,15 +359,20 @@ const Game = (() => {
     if (S.shoot) { S.shoot.t += dt / 1.9; if (S.shoot.t > 1) S.shoot = null; }
     updateCurtain(dt);
   }
-  // オーロラの帯は、灯した明かりの場所を縫うように通る。色は見つけた動物から。
+  // オーロラの帯は、灯した明かりの場所を縫うように通る。はじめに灯した／よく触った／動物の集まった明かりほど強く引き寄せる。
+  // 色は、見つけた動物が今いる場所と、灯ろうの種類から。
+  const KINDSKY = [[.13, .32, .22], [.08, .30, .40], [.42, .16, .30]];
   function updateCurtain(dt) {
-    const n = CN, L = S.lamps.filter(l => l.sky > .01), A = S.animals.filter(a => a.skyw > .01 && a.sp !== 'kit' && !(a.bi > 0)), base = [.10, .34, .24];
+    const n = CN, A = S.animals.filter(a => a.skyw > .01 && a.sp !== 'kit' && !(a.bi > 0)), L = S.lamps.filter(l => l.sky > .01); 
+    for (const l of L) { l.imp = (.35 + 2.2 / (1 + Math.max(0, S.lamps.indexOf(l)) * .55) + .55 * Math.min(4, l.touch || 0) + .45 * S.animals.filter(a => a.found && a.lamp === l).length) * l.sky; }
     for (let i = 0; i < n; i++) {
-      const X = (i / (n - 1) * 2 - 1) * CX; let w = .22, s = 52 * .22, am = 0;
-      for (const l of L) { const lx = l.x * 2.9, q = Math.exp(-((X - lx) ** 2) / 70) * l.sky; w += q; s += q * (34 + (4.5 - l.z) * 1.9); am += Math.exp(-((X - lx) ** 2) / 120) * l.sky * (.72 + .5 * (l.puls || 0)); }
-      let cw = .42, r = base[0] * cw, g = base[1] * cw, b = base[2] * cw; for (const a of A) { const q = Math.exp(-((X - a.x * 2.9) ** 2) / 70) * a.skyw * 1.1, t = VOICE(a).tone[0]; cw += q; r += t[0] * .52 * q; g += t[1] * .52 * q; b += t[2] * .52 * q; }
-      const k = dt ? Math.min(1, dt * 1.2) : 1; cur.S[i] += (s / w - cur.S[i]) * k; cur.A[i] += ((.26 * Math.min(1, L.length / 5) + .95 * (1 - Math.exp(-am * .75))) - cur.A[i]) * k; r /= cw; g /= cw; b /= cw; { const m = (r + g + b) / 3, f = 1.75; r = Math.max(.02, m + (r - m) * f); g = Math.max(.02, m + (g - m) * f); b = Math.max(.02, m + (b - m) * f); } cur.C[i * 3] += (r - cur.C[i * 3]) * k; cur.C[i * 3 + 1] += (g - cur.C[i * 3 + 1]) * k; cur.C[i * 3 + 2] += (b - cur.C[i * 3 + 2]) * k;
+      const X = (i / (n - 1) * 2 - 1) * CX; let w = .02, s = 52 * .02, am = 0, cw = .22, r = .10 * cw, g = .34 * cw, b = .24 * cw;
+      for (const l of L) { const dx = X - l.x * 2.9, q = Math.exp(-dx * dx / 60) * l.imp, q2 = q * q; w += q2; s += q2 * (30 + (4.5 - l.z) * 2.0); am += Math.exp(-dx * dx / 90) * (.30 + .42 * l.imp) * (.75 + .5 * (l.puls || 0)); const c = KINDSKY[l.kind], k = q * (l.kind ? .55 : .16); cw += k; r += c[0] * k; g += c[1] * k; b += c[2] * k; }
+      for (const a of A) { const q = Math.exp(-((X - a.x * 2.9) ** 2) / 70) * a.skyw * 1.1, t = VOICE(a).tone[0]; cw += q; r += t[0] * .52 * q; g += t[1] * .52 * q; b += t[2] * .52 * q; }
+      const k = dt ? Math.min(1, dt * 1.2) : 1; cur.S[i] += (s / w - cur.S[i]) * k; cur.A[i] += ((.20 * Math.min(1, L.length / 5) + .95 * (1 - Math.exp(-am * .62))) - cur.A[i]) * k;
+      r /= cw; g /= cw; b /= cw; { const m = (r + g + b) / 3, e = 1.6; r = Math.max(.02, m + (r - m) * e); g = Math.max(.02, m + (g - m) * e); b = Math.max(.02, m + (b - m) * e); } cur.C[i * 3] += (r - cur.C[i * 3]) * k; cur.C[i * 3 + 1] += (g - cur.C[i * 3 + 1]) * k; cur.C[i * 3 + 2] += (b - cur.C[i * 3 + 2]) * k;
     }
+    for (let p = 0; p < 2; p++) { let q = cur.S[0]; for (let i = 1; i < n - 1; i++) { const o = cur.S[i]; cur.S[i] = o * .8 + (q + cur.S[i + 1]) * .1; q = o; } } // 折れをやわらげる
     const d = cur.d, v = cur.v; for (let i = 0; i < n; i++) { const a = d[Math.max(0, i - 1)], b = d[Math.min(n - 1, i + 1)]; v[i] += ((a + b - 2 * d[i]) * 26 - d[i] * .55) * dt; } for (let i = 0; i < n; i++) { v[i] *= 1 - Math.min(1, dt * .75); v[i] = clamp(v[i], -14, 14); d[i] += v[i] * dt; d[i] = clamp(d[i], -11, 11); }
     const T = cur.tex; for (let i = 0; i < n; i++) { T[i * 4] = cur.S[i]; T[i * 4 + 1] = Math.max(cur.A[i], S.phase === 'play' ? .8 : 0); T[i * 4 + 2] = d[i]; T[i * 4 + 3] = Math.min(1.5, Math.abs(v[i]) * .12); const j = (n + i) * 4; T[j] = cur.C[i * 3]; T[j + 1] = cur.C[i * 3 + 1]; T[j + 2] = cur.C[i * 3 + 2]; T[j + 3] = 1; }
   }

@@ -3,11 +3,11 @@
 // どの音も立ち上がりを 15ms 以上に丸め、全体を小さな音量で頭打ちにする。
 const Sound = (() => {
   let ac = null, out, rev, wind, windG, padG = null, padOsc = [], ok = false, last = 0;
-  const MASTER = .55;
+  const MASTER = .125; // 実測で決めた値：平均 -32 LUFS 前後（ふつうのゲームは -16〜-20）
   function build(ctx) { // OfflineAudioContext でも同じ配線を使う（音量測定のため）
-    ac = ctx; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -24; lim.ratio.value = 12; lim.knee.value = 6; lim.attack.value = .004; lim.release.value = .25;
+    ac = ctx; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -26; lim.ratio.value = 12; lim.knee.value = 6; lim.attack.value = .004; lim.release.value = .25;
     out = ac.createGain(); out.gain.value = MASTER; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .3; out.connect(lp); lp.connect(lim); lim.connect(ac.destination);
-    rev = ac.createConvolver(); const n = ac.sampleRate * 2.8 | 0, b = ac.createBuffer(2, n, ac.sampleRate), r = RNG(5); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .55 - .47 * t; y += ((r() * 2 - 1) - y) * k; d[i] = y * Math.pow(1 - t, 2.6) * Math.min(1, i / 700); } } rev.buffer = b; const rg = ac.createGain(); rg.gain.value = .55; rev.connect(rg); rg.connect(out);
+    rev = ac.createConvolver(); const n = ac.sampleRate * 2.2 | 0, b = ac.createBuffer(2, n, ac.sampleRate), r = RNG(5); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .55 - .47 * t; y += ((r() * 2 - 1) - y) * k; d[i] = y * Math.pow(1 - t, 3.4) * Math.min(1, i / 700); } } rev.buffer = b; const rg = ac.createGain(); rg.gain.value = .40; rev.connect(rg); rg.connect(out);
     // 雪の夜の「しん」とした空気
     const nb = ac.createBuffer(1, ac.sampleRate * 4 | 0, ac.sampleRate), nd = nb.getChannelData(0); let q = 0; for (let i = 0; i < nd.length; i++) { q = q * .985 + (r() * 2 - 1) * .015; nd[i] = q * 6; } const m = nd.length / 8 | 0; for (let i = 0; i < m; i++) { const k = i / m; nd[i] = nd[i] * k + nd[nd.length - m + i] * (1 - k); }
     wind = ac.createBufferSource(); wind.buffer = nb; wind.loop = true; wind.loopEnd = (nd.length - m) / ac.sampleRate; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = .5; windG = ac.createGain(); windG.gain.value = 0; wind.connect(f); f.connect(windG); windG.connect(out); wind.start(); windG.gain.setTargetAtTime(.022, ac.currentTime, 3);
@@ -37,8 +37,8 @@ const Sound = (() => {
     star(x) { if (gate(.12)) return; tone([880, 987.77, 1174.66, 1318.5, 1479.98][Math.min(4, x * 5 | 0)], x * 1.2 - .6, .026, 1.5, { parts: [[1, 1, 1]] }); },
     aurora(x) { tone(293.66 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, clamp(x) * 8 | 0)] / 12), x * 1.2 - .6, .060, 3.4, { attack: .28, parts: [[1, 1, 1], [2, .18, 1], [3, .05, 1]] }); },
     thread(f, pan, u) { tone(f, pan, .095, 3.2, { attack: .035 }); tone(f * 1.5, pan, .022 + .02 * u, 3.4, { attack: .2, at: .1 }); },
-    hush() { if (!ok) return; windG.gain.setTargetAtTime(0, ac.currentTime, .5); }, // 山場の直前は、空気の音まで消す
-    breathe() { if (!ok) return; windG.gain.setTargetAtTime(.026, ac.currentTime, 4); },
+    hush() { if (!ok) return; windG.gain.setTargetAtTime(0, ac.currentTime, .4); out.gain.setTargetAtTime(MASTER * .04, ac.currentTime + .3, .45); }, // 山場の直前は、空気の音まで消す
+    breathe() { if (!ok) return; out.gain.setTargetAtTime(MASTER, ac.currentTime, .25); windG.gain.setTargetAtTime(.026, ac.currentTime, 4); },
     pad(on) { if (!ok) return; const t = ac.currentTime; if (on && !padG) { padG = ac.createGain(); padG.gain.value = 0; padG.connect(out); const s = ac.createGain(); s.gain.value = .5; padG.connect(s); s.connect(rev); padOsc = []; for (const [f, v, r] of [[146.83, .5, .05], [220, .36, .07], [293.66, .28, .043], [369.99, .20, .061], [554.37, .07, .083]]) for (const dt of [-3, 4]) { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sine'; o.frequency.value = f; o.detune.value = dt; g.gain.value = v * .5; l.frequency.value = r * (dt > 0 ? 1 : .8); lg.gain.value = v * .28; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(padG); o.start(); l.start(); padOsc.push(o, l); } padG.gain.setTargetAtTime(.052, t, 5); } else if (!on && padG) { const g = padG, os = padOsc; padG = null; g.gain.setTargetAtTime(0, t, 1.5); setTimeout(() => { os.forEach(o => { try { o.stop(); } catch (e) {} }); g.disconnect(); }, 9000); } },
     sleep() { [880, 739.99, 587.33, 440, 293.66].forEach((f, i) => tone(f, 0, .06, 2.6, { at: i * .55, attack: .04 })); },
     mute(m) { if (ok) out.gain.setTargetAtTime(m ? 0 : MASTER, ac.currentTime, .1); },

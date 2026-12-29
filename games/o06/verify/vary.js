@@ -1,0 +1,3 @@
+// 操作で結果が変わるか：同じ夜（同じ種）を違う遊び方で遊び、オーロラの帯の位置と色の差を測る
+const run = require('./sim.js'), rms = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0) / a.length), len = a => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+const seed = +process.argv[2] || 11, A = ['gentle', 'explore', 'mash'].map(s => run(s, seed, 280)); for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) if (A[i].curtain && A[j].curtain) console.log(`夜${seed} ${A[i].style}×${A[j].style}: 帯の位置の差 ${rms(A[i].curtain, A[j].curtain).toFixed(1)}m（帯の奥行き幅 約40m）/ 色の差 ${(rms(A[i].col, A[j].col) / len(A[i].col) * 100).toFixed(0)}% / 灯り ${A[i].lampsAt}:${A[j].lampsAt} / 足あと ${A[i].prints}:${A[j].prints}`);

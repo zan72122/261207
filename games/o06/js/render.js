@@ -1,7 +1,7 @@
 'use strict';
 // WebGL2 直書きのレンダラー。外部ライブラリなし。
 const Render = (() => {
-  let gl, cv, P = {}, T = {}, F = {}, B = {}, MS = {}, W = 0, H = 0, halfF = true, samples = 4, scale = 1;
+  let tris = 0, gl, cv, P = {}, T = {}, F = {}, B = {}, MS = {}, W = 0, H = 0, halfF = true, samples = 4, scale = 1;
   const S = Game, ATC = 6, ATR = 5, TILE = 256;
   const C = { // 夜の色（OKLCH）
     zen: oklch(.145, .045, 272), hor: oklch(.245, .060, 264), fog: oklch(.178, .045, 266), amb: oklch(.226, .058, 266), moon: oklch(.84, .030, 95), moonL: oklch(.50, .05, 256), line: oklch(.78, .05, 230)
@@ -48,7 +48,7 @@ const Render = (() => {
     // 地面の網
     { const g = World.G, ix = new Uint16Array((g.nx - 1) * (g.nz - 1) * 6); let k = 0; for (let j = 0; j < g.nz - 1; j++) for (let i = 0; i < g.nx - 1; i++) { const a = j * g.nx + i; ix[k++] = a; ix[k++] = a + g.nx; ix[k++] = a + 1; ix[k++] = a + 1; ix[k++] = a + g.nx; ix[k++] = a + g.nx + 1; } B.gN = k; B.gB = buf(g.nx * g.nz * 16, gl.DYNAMIC_DRAW); B.ground = vao(() => { gl.bindBuffer(gl.ARRAY_BUFFER, B.gB); at(0, 4, 16, 0); buf(ix, 0, gl.ELEMENT_ARRAY_BUFFER); }); T.gn = mkTex(g.nx, g.nz, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT); }
     T.noise = noiseTex(); T.atlas = crystalTex(); T.cur = mkTex(S.CN, 2, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
-    T.lm = hdr(1024, 1024); F.lm = fbo(T.lm); T.tr = mkTex(2048, 2048, gl.R8, gl.RED, gl.UNSIGNED_BYTE); F.tr = fbo(T.tr); T.sh = mkTex(ATC * TILE, ATR * TILE, gl.R8, gl.RED, gl.UNSIGNED_BYTE); F.sh = fbo(T.sh);
+    T.lm = hdr(1024, 1024); F.lm = fbo(T.lm); T.tr = mkTex(2048, 2048, gl.R8, gl.RED, gl.UNSIGNED_BYTE); F.tr = fbo(T.tr); T.sh = mkTex(ATC * TILE, ATR * TILE, gl.RG8, gl.RG, gl.UNSIGNED_BYTE); F.sh = fbo(T.sh);
     S.worldDirty = true; S.clearTrace = true; for (const l of S.lamps) l.dirty = 60; for (const k in meshCpu) setMesh(k, meshCpu[k]);
     return true;
   }
@@ -90,14 +90,17 @@ const Render = (() => {
 
   const mI = new Float32Array(160);
   function propM(m) { for (let i = 0; i < 1; i++) mI.set(m, 0); return mI; }
-  function shadows() { // 動いたものの影だけ描きなおす
-    let any = false; for (let i = 0; i < S.lamps.length; i++) { const l = S.lamps[i]; if (l.g < .02 && l.b < .02) continue; const near = S.animals.some(a => (a.st !== 'hidden' || l.held) && Math.hypot(a.x - l.x, a.z - l.z) < LR + 1.5); if (!near && l.dirty <= 0 && l.slot === i) continue; l.slot = i;
-      if (!any) { any = true; gl.bindFramebuffer(gl.FRAMEBUFFER, F.sh); gl.viewport(0, 0, ATC * TILE, ATR * TILE); gl.enable(gl.SCISSOR_TEST); use('shadow'); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); }
-      const cx = i % ATC, cy = i / ATC | 0; gl.scissor(cx * TILE + 1, cy * TILE + 1, TILE - 2, TILE - 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); f4('uL', l.x, l.h, l.z, 1 / LR);
-      U.uTile && gl.uniform4f(U.uTile, (cx * 2 + 1) / ATC - 1, (cy * 2 + 1) / ATR - 1, 1, 1); f2('uTS', 1 / ATC, 1 / ATR);
-      for (const p of World.props) { const m = meshes[p.kind], d = Math.hypot(p.x - l.x, p.z - l.z); if (!m || d > LR + p.rad + .5 || p === l.tree) continue; if (l.kind === 2 && d < p.rad + .7) continue; m4('uM', propM(p.M)); f1('uGy', p.y + .04); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
-      for (const a of S.animals) { const m = meshes[a.sp]; if (!m || Math.hypot(a.x - l.x, a.z - l.z) > LR + 1.2) continue; const top = a.sp === 'bird' && a.seat && a.seat.top && a.lamp === l; if (top && a.st === 'rest') continue; m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
-    } if (any) gl.disable(gl.SCISSOR_TEST); }
+  let tick = 0;
+  function shadows() { // 影の地図。R=動かない木（灯ろうが動いた時だけ） G=動物（動いている時だけ毎回、休みは数回に一度）
+    let any = false; tick++; for (let i = 0; i < S.lamps.length; i++) {
+      const l = S.lamps[i]; if (l.g < .02 && l.b < .02) continue; const st = l.dirty > 0 || l.slot !== i; let dy = st; const who = []; l.slot = i;
+      for (const a of S.animals) { if (!meshes[a.sp] || Math.hypot(a.x - l.x, a.z - l.z) > LR + 1.2) continue; if (a.sp === 'bird' && a.seat && a.seat.top && a.lamp === l && a.st === 'rest') continue; if (a.sp === 'bear' && a.mound > .97) continue; who.push(a); if (a.walkAmt > .02 || a.path || a.react > 0) dy = true; }
+      if (who.length !== (l.whoN || 0)) dy = true; l.whoN = who.length; if (!dy && who.length && (tick + i) % 5 === 0) dy = true; if (!st && !dy) continue;
+      if (!any) { any = true; gl.bindFramebuffer(gl.FRAMEBUFFER, F.sh); gl.viewport(0, 0, ATC * TILE, ATR * TILE); gl.enable(gl.SCISSOR_TEST); use('shadow'); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); }
+      const cx = i % ATC, cy = i / ATC | 0; gl.scissor(cx * TILE + 1, cy * TILE + 1, TILE - 2, TILE - 2); f4('uL', l.x, l.h, l.z, 1 / LR); f4('uTile', (cx * 2 + 1) / ATC - 1, (cy * 2 + 1) / ATR - 1, 1, 1); f2('uTS', 1 / ATC, 1 / ATR);
+      if (st) { gl.colorMask(true, false, false, false); gl.clear(gl.COLOR_BUFFER_BIT); for (const p of World.props) { const m = meshes[p.kind], d = Math.hypot(p.x - l.x, p.z - l.z); if (!m || d > LR + p.rad + .5 || p === l.tree) continue; if (l.kind === 2 && d < p.rad + .7) continue; m4('uM', propM(p.M)); f1('uGy', p.y + .04); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); tris += m.n / 3; } }
+      gl.colorMask(false, true, false, false); gl.clear(gl.COLOR_BUFFER_BIT); for (const a of who) { const m = meshes[a.sp]; m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); tris += m.n / 3; }
+    } if (any) { gl.colorMask(true, true, true, true); gl.disable(gl.SCISSOR_TEST); } }
 
   function lights() {
     bindF(F.lm, 1024, 1024); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); let n = 0;
@@ -115,9 +118,9 @@ const Render = (() => {
   let sn = 0; function spr(x, y, z, bias, w, h, type, rot, col, a) { if (sn >= 320 || a < .002) return; const o = sn++ * 12; sprBuf[o] = x; sprBuf[o + 1] = y; sprBuf[o + 2] = z; sprBuf[o + 3] = bias; sprBuf[o + 4] = w; sprBuf[o + 5] = h; sprBuf[o + 6] = type; sprBuf[o + 7] = rot; sprBuf[o + 8] = col[0]; sprBuf[o + 9] = col[1]; sprBuf[o + 10] = col[2]; sprBuf[o + 11] = a; }
 
   function objU(mL) { camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uNz', 2, T.noise); tex('uCur', 4, T.cur); v3('uTint', [1, 1, 1]); f1('uVeil', 0); f1('uEG', 0); }
-  function animal(a, m, v) { nearL(a.x, a.y + .6, a.z); m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); f1('uEG', a.eye * (1 - a.lid)); f1('uVeil', v); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
+  function animal(a, m, v) { nearL(a.x, a.y + .6, a.z); m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); f1('uEG', a.eye * (1 - a.lid)); f1('uVeil', v); tris += m.n / 3; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
   function draw() {
-    if (!gl || gl.isContextLost() || !W) return; const c = S.cam; if (S.worldDirty) { uploadWorld(); S.worldDirty = false; for (const l of S.lamps) l.dirty = 3; }
+    if (!gl || gl.isContextLost() || !W) return; tris = 0; const c = S.cam; if (S.worldDirty) { uploadWorld(); S.worldDirty = false; for (const l of S.lamps) l.dirty = 3; }
     gl.disable(gl.CULL_FACE); gl.bindTexture(gl.TEXTURE_2D, T.cur); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.CN, 2, gl.RGBA, gl.FLOAT, S.curtain.tex);
     const mp = S.moonPos(), md = S.dirOf(mp.az, mp.el), ml = [md[0] * .8, .55, md[2] * .35 + .25], mlL = Math.hypot(...ml), mL = ml.map(v => v / mlL);
     stamps(); shadows(); lights();
@@ -128,7 +131,7 @@ const Render = (() => {
     let nl = 0; for (const l of S.lamps) if (l.I > .01) { LP[nl * 4] = l.x; LP[nl * 4 + 1] = l.gy + l.h; LP[nl * 4 + 2] = l.z; LP[nl * 4 + 3] = l.I; LC.set(l.col, nl * 3); nl++; }
     use('ground'); camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uTr', 1, T.tr); tex('uNz', 2, T.noise); tex('uSky', 3, T.sky); tex('uCur', 4, T.cur); const pd = World.pond, se = S.animals.find(a => a.sp === 'seal'); f4('uPond', pd.x, pd.z, pd.rx, pd.rz); f4('uHole', se ? se.home.x : 0, se ? se.home.z : 0, .92, 1); i1('uNL', nl); if (nl) { v4('uLP', LP); v3('uLC', LC); } gl.bindVertexArray(B.ground); gl.drawElements(gl.TRIANGLES, B.gN, gl.UNSIGNED_SHORT, 0);
     use('obj'); objU(mL);
-    f1('uEG', 0); f1('uSoft', .55); for (const p of World.props) { const m = meshes[p.kind]; if (!m) continue; nearL(p.x, p.y + 1, p.z); m4('uM', propM(p.M)); f1('uSway', p.kind[0] === 'f' ? 1 : 0); f1('uGy', p.y); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
+    f1('uEG', 0); f1('uSoft', .55); for (const p of World.props) { const m = meshes[p.kind]; if (!m) continue; tris += m.n / 3; nearL(p.x, p.y + 1, p.z); m4('uM', propM(p.M)); f1('uSway', p.kind[0] === 'f' ? 1 : 0); f1('uGy', p.y); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
     f1('uSway', 0); const be = S.animals.find(a => a.sp === 'bear'); if (be && be.mound > 0 && meshes.mound) { const s = 1.18, k = be.mound; nearL(be.x, be.y + 1, be.z); m4('uM', propM(M4.about(0, 0, 0, 0, be.th, 0, s * (1.25 - .25 * k), s * k * 1.04, s * (1.2 - .2 * k), be.x, be.y - .06, be.z))); f1('uGy', be.y); gl.bindVertexArray(meshes.mound.v); gl.drawElements(gl.TRIANGLES, meshes.mound.n, meshes.mound.t, 0); }
     f1('uSoft', 1); const veil = []; for (const a of S.animals) { const m = meshes[a.sp]; if (!m || (a.sp === 'bear' && a.mound > .97)) continue; if (a.dark > .02) { veil.push([a, m]); continue; } animal(a, m, 0); }
     // 灯ろう
@@ -165,11 +168,11 @@ const Render = (() => {
     for (const q of S.crystals) {
       if (q.st === 'fall') { const [m, who] = S.lightAt(q.x, q.z), col = who ? who.col : [.8, .9, 1]; spr(q.x, q.y, q.z, 0, q.s, q.s, 3 + q.v, q.r, [lerp(.8, col[0], .5), lerp(.9, col[1], .5), lerp(1, col[2], .5)], q.a * (.55 + .45 * m) * .95); }
       else if (q.st === 'caught') { // 手にとると大きくなり、星になってのぼる
-        const c = S.cam, a = (q.px / c.w * 2 - 1) * c.tx, b = (1 - q.py / c.h * 2) * c.ty, d = [0, 1, 2].map(i => c.fwd[i] + c.right[i] * a + c.up[i] * b), sd = S.dirOf(q.star.az, q.star.el), u = sstep(1.9, 4.4, q.t), g = sstep(0, 1.1, q.t), k = 6, w = [0, 1, 2].map(i => E[i] + lerp(d[i] * k, sd[i] * k, u)); const s = lerp(lerp(.12, .62, g), .035, u); spr(w[0], w[1] + Math.sin(u * 3.14) * .25, w[2], 0, s, s, 3 + q.v, q.r, [.78, .90, 1], lerp(.62, 1.3, u) * sstep(4.6, 4.2, q.t)); spr(w[0], w[1] + Math.sin(u * 3.14) * .25, w[2], 0, s * 1.5, s * 1.5, 0, 0, [.5, .7, 1], .10 * g); }
+        const c = S.cam, a = (q.px / c.w * 2 - 1) * c.tx, b = (1 - q.py / c.h * 2) * c.ty, d = [0, 1, 2].map(i => c.fwd[i] + c.right[i] * a + c.up[i] * b), sd = S.dirOf(q.star.az, q.star.el), u = sstep(1.9, 4.4, q.t), g = sstep(0, 1.1, q.t), k = 6, w = [0, 1, 2].map(i => E[i] + lerp(d[i] * k, sd[i] * k, u)); const s = lerp(lerp(.12, .62, g), .035, u); spr(w[0], w[1] + Math.sin(u * 3.14) * .25, w[2], 0, s, s, 3 + q.v, q.r, [.78, .90, 1], lerp(.34, 1.2, u) * sstep(4.6, 4.2, q.t)); spr(w[0], w[1] + Math.sin(u * 3.14) * .25, w[2], 0, s * 1.5, s * 1.5, 0, 0, [.5, .7, 1], .06 * g); }
     }
-    if (S.hint) { const h = S.hint; h.t += 1 / 60; const u = h.t / 2.6, y = World.ground(h.x, h.z); if (u > 1) S.hint = null; else { const a = Math.sin(u * Math.PI); spr(h.x, y + .22 + .25 * u, h.z, .3, .30, .30, 0, 0, [.75, .88, 1], .42 * a); spr(h.x, y + .22 + .25 * u, h.z, .3, .24, .24, 3, S.t * .3, [.8, .92, 1], .8 * a); } }
+    if (S.hint) { const h = S.hint; const u = h.t / 2.6, y = World.ground(h.x, h.z); if (u < 1) { const a = Math.sin(u * Math.PI); spr(h.x, y + .22 + .25 * u, h.z, .3, .30, .30, 0, 0, [.75, .88, 1], .42 * a); spr(h.x, y + .22 + .25 * u, h.z, .3, .24, .24, 3, S.t * .3, [.8, .92, 1], .8 * a); } }
     if (!sn) return; use('spr'); camU(); tex('uNz', 0, T.noise); tex('uAt', 1, T.atlas); setInst('spr', sprBuf, sn * 12); gl.bindVertexArray(B.spr); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sn);
   }
   function drawSnow(nl) { use('snow'); camU(); f1('uFall', S.fall); f1('uPx', W / S.cam.tx); i1('uNL', nl); if (nl) { v4('uLP', LP); v3('uLC', LC); } const k = S.aur * .10, c = S.curtain.C, m = 64 * 3; v3('uAur', [c[m] * k, c[m + 1] * k, c[m + 2] * k]); gl.bindVertexArray(B.snow); gl.drawArrays(gl.POINTS, 0, S.phase === 'sleep' ? B.snowN : 950); }
-  return { init, resize, draw, setMesh, meshes, get gl() { return gl; }, size: () => [W, H] };
+  return { init, resize, draw, setMesh, meshes, get gl() { return gl; }, size: () => [W, H], tris: () => tris };
 })();
