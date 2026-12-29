@@ -29,7 +29,7 @@ pub fn light(parts: &[&Baked], rays: usize) -> (Vec<Vec<Lit>>, Scene) {
 }
 /// 光は頂点ごとに持つので、平らで大きな三角形のままだと影の筋がにじんで伸びる。両端の平均と真ん中の遮蔽が食い違う辺だけを割って、標本を足す。
 /// 比べる3点には同じ向きの光線を使う（粒の違いで割ってしまわないように）
-pub fn adapt(bs: &mut [Baked]) { let lim = |b: &Baked| -> Option<(f32, f32)> { let l = match b.group { "town" if b.name == "castle" => 0.5, "town" if b.name.starts_with("house") => 0.09, "town" => 0.055, "green" => 0.06, "lamp" => 0.05, "cafe" | "shop" => 0.022, "fountain" | "mold" => 0.03, _ => return None }; Some(if fine() { (l, 0.040) } else { (l * 3., 0.085) }) };
+pub fn adapt(bs: &mut [Baked]) { let lim = |b: &Baked| -> Option<(f32, f32)> { let l = match b.group { "town" if b.name == "castle" => 0.5, "town" if b.name.starts_with("house") => 0.09, "town" => 0.055, "green" => 0.14, "lamp" => 0.05, "cafe" | "shop" => 0.022, "fountain" | "mold" => 0.03, _ => return None }; Some(if fine() { (l, 0.040) } else { (l * 3., 0.085) }) };
     let (mut pos, mut idx) = (vec![], vec![]); for b in bs.iter() { let o = pos.len() as u32; pos.extend_from_slice(&b.m.pos); idx.extend(b.m.idx.iter().map(|i| i + o)) } let bvh = Bvh::new(&pos, &idx); const N: usize = 40;
     let ao = |p: V3, n: V3| -> f32 { let o = p + n * 0.003; let (mut occ, mut ins) = (0f32, 0usize); for k in 0..N { if let Some(h) = bvh.trace(o, cosd(n, (0.5 + k as f32 * 0.754877666).fract(), (0.5 + k as f32 * 0.569840296).fract()), 1.6, false) { if h.back { ins += 1 } else { occ += (-h.t / 0.42).exp() } } } if ins * 5 > N * 3 { -1. } else { 1. - occ / (N - ins) as f32 } };
     for b in bs.iter_mut() { let Some((lo, th)) = lim(b) else { continue }; let n0 = b.m.idx.len() / 3; let mut a: Vec<f32> = (0..b.m.pos.len()).into_par_iter().map(|i| ao(b.m.pos[i], b.m.nrm[i])).collect();
