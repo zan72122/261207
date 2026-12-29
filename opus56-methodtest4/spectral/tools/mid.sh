@@ -1,0 +1,3 @@
+#!/bin/bash
+# 中品質でまとめて描く: mid.sh spp scale cam...
+R="$(cd "$(dirname "$0")/.." && pwd)";cd "$R";sp=$1;sc=$2;shift 2;for c in "$@";do build/spectral --scene scene/scene.txt --cam $c --spp $sp --scale $sc --nsun 300000 --ncan 100000 --out out/n_$c.raw 2>&1 | grep 完了;python tools/post.py out/n_$c.png out/n_$c.raw ${EV:+--ev $EV};done

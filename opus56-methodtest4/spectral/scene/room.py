@@ -86,7 +86,7 @@ def film_loop(s,I,c=(-0.165,0.945,0.02),R=0.056,cam=(0.12,1.42,3.45),win=(-1.95,
     m=grid(360,200,lambda U,V:np.stack([R*V*np.cos(2*np.pi*U),R*V*np.sin(2*np.pi*U),0*U],-1));X=m.P[:,0]/R;Y=m.P[:,1]/R;r=np.hypot(X,Y);W=np.stack([X,Y],1)
     for k in range(7): a0=q.uniform(-np.pi,0.2);cc=np.array([np.cos(a0),np.sin(a0)])*q.uniform(.55,.95);D=W-cc;rr=np.hypot(D[:,0],D[:,1]);an=q.uniform(-1,1)*2.2*np.exp(-(rr/0.20)**2);W=cc+np.stack([D[:,0]*np.cos(an)-D[:,1]*np.sin(an),D[:,0]*np.sin(an)+D[:,1]*np.cos(an)],1)
     h=np.clip((1-W[:,1])/2,0,1);d=8+1180*h**1.45+30*np.sin(9*W[:,0]+2*np.sin(4*W[:,1]))*h+60*ss(0.90,1.0,r)*h;m.C=np.stack([np.clip(d,6,1500)]*3,1);s.mesh('loopfilm',m.xf(M=M,t=c),'film')
-    t=np.linspace(0,2*np.pi,121);B=[tube(np.stack([(R+0.0012)*np.cos(t),(R+0.0012)*np.sin(t),0*t],1)@M.T+c,0.0021,12,cap=False)];p=c-y*(R+0.002);B+=[tube(spline([p,p-y*0.012,[c[0]+(p[0]-c[0]),p[1]-0.035,p[2]],[p[0],0.768,p[2]]],30),0.0026,12),sphere(p-y*0.003,0.0048,18,12),lathe(spline([(0.0005,0),(0.036,0),(0.037,0.003),(0.030,0.007),(0.014,0.010),(0.006,0.016),(0.004,0.024),(0.0036,0.03)],50),48).xf(t=[p[0],0.755,p[2]])]
+    rt=0.0021;B=[grid(160,16,lambda U,V:np.stack([(R+0.0012+rt*np.cos(2*np.pi*V))*np.cos(2*np.pi*U),(R+0.0012+rt*np.cos(2*np.pi*V))*np.sin(2*np.pi*U),rt*np.sin(2*np.pi*V)],-1)).xf(M=M,t=c)];p=c-y*(R+0.002);B+=[tube(np.linspace([p[0],p[1],p[2]],[p[0],0.768,p[2]],16),0.0026,14),sphere(p-y*0.003,0.0048,18,12),lathe(spline([(0.0005,0),(0.036,0),(0.037,0.003),(0.030,0.007),(0.014,0.010),(0.006,0.016),(0.004,0.024),(0.0036,0.03)],50),48).xf(t=[p[0],0.755,p[2]])]
     s.mesh('loopring',join([Mesh(b.P,b.F,b.N) for b in B]),'brass')
 def prism_rig(s):
     """SF11 正三角プリズムを真鍮の軛で支える。頂点は下向き(基底が上)で屈折光は上へ跳ねる"""
@@ -104,10 +104,10 @@ def prism_rig(s):
     for i,b in enumerate(B): s.mesh(f'rig{i}',b,'brass')
 def gem_tray(s,c):
     """ビロードのクッション盆と宝石。大粒7石は手置き、小粒のダイヤ(メレ)と真珠を散らす"""
-    w,d=0.150,0.105;G=[('diamond',(-0.062,0.030),0.0130,'br',0,{}),('sapphire',(-0.026,0.044),0.0120,'ov',20,{}),('ruby',(0.010,0.030),0.0105,'cu',10,{}),('emerald',(-0.022,0.004),0.0125,'st',-24,{}),('amethyst',(-0.070,-0.016),0.0100,'br',30,{}),('aqua',(0.044,0.006),0.0120,'st',25,{}),('topaz',(0.044,0.046),0.0095,'ov',-35,{})]
+    w,d=0.150,0.105;G=[('diamond',(-0.062,0.030),0.0130,'br',0,{}),('sapphire',(-0.026,0.044),0.0120,'ov',20,{}),('ruby',(0.010,0.030),0.0105,'cu',10,{}),('emerald',(-0.022,0.004),0.0125,'st',-24,{}),('amethyst',(-0.062,-0.014),0.0100,'br',30,{}),('aqua',(0.036,0.000),0.0120,'st',25,{}),('topaz',(0.031,0.060),0.0095,'ov',-35,{})]
     q=np.random.default_rng(6);ME=[];tries=0
-    while len(ME)<34 and tries<9000:
-        tries+=1;r=q.choice([0.0019,0.0024,0.0031],p=[.5,.35,.15]);p=np.array([q.normal(-0.012,0.052),q.normal(0.030,0.030)])
+    while len(ME)<44 and tries<9000:
+        tries+=1;r=q.choice([0.0019,0.0024,0.0031],p=[.5,.35,.15]);p=np.array([q.normal(-0.014,0.046),q.normal(0.038,0.030)])
         if abs(p[0])>0.128 or abs(p[1])>0.083: continue
         if all(np.hypot(*(p-np.array(g[1])))>g[2]+r*1.6 for g in G) and all(np.hypot(*(p-m[0]))>(r+m[1])*1.25 for m in ME): ME.append((p,r))
     t=np.linspace(0,1,64);pc=spline([(0.130,-0.075,0),(0.085,-0.060,0),(0.060,-0.028,0),(0.088,-0.010,0),(0.118,-0.022,0),(0.112,-0.050,0),(0.070,-0.070,0),(0.020,-0.050,0),(-0.02,-0.066,0),(-0.075,-0.060,0),(-0.128,-0.074,0)],1200)[:,:2];L=np.r_[0,np.cumsum(np.hypot(*np.diff(pc,axis=0).T))];pr=0.0033;PL=np.stack([np.interp(np.arange(pr,L[-1],2*pr*1.02),L,pc[:,k]) for k in (0,1)],1)
@@ -123,7 +123,7 @@ def gem_tray(s,c):
     s.mesh('tray_rim',tube(P,0.0055,14,cap=False).xf(t=c),'goldp');s.mesh('tray_base',rounded_box(c+[0,0.006,0],[w,0.006,d],0.004),'goldp')
     br=gems.brilliant(ng=32);lo=-br.P[:,1].min();M=[]
     for p,r in ME: tl=rotm([1,0,0],q.uniform(-38,38))@rotm([0,0,1],q.uniform(-38,38))@rotm([0,1,0],q.uniform(0,90));M.append(br.flat().xf(M=tl,scale=[r]*3,t=c+[p[0],0.010+H(p[0],p[1])+lo*r*0.72,p[1]]))
-    s.mat('melee',type='diel',n='diamond',clear=1);s.mesh('melee',join([Mesh(a.P,a.F) for a in M]),'melee',flat=True);s.mat('pearlp',type='princ',lch=(0.90,0.020,70),rough=0.16,f0=0.07,sheen=0.12,sheenlch=(0.9,0.04,330));s.mesh('pearls',join([sphere(c+[p[0],0.010+H(p[0],p[1])+pr*0.80,p[1]],pr,22,14) for p in PL]),'pearlp')
+    s.mat('melee',type='diel',n='diamond',clear=1);s.mesh('melee',join([Mesh(a.P,a.F) for a in M]),'melee',flat=True);s.mat('pearlp',type='princ',lch=(0.90,0.020,70),rough=0.09,f0=0.085,sheen=0.12,sheenlch=(0.9,0.04,330));s.mesh('pearls',join([sphere(c+[p[0],0.010+H(p[0],p[1])+pr*0.80,p[1]],pr,22,14) for p in PL]),'pearlp')
     info={}
     for n,p,r,k,rt,_ in G:
         g={'br':lambda:gems.brilliant(),'ov':lambda:gems.brilliant(sx=1.0,sy=0.78,table=0.56),'cu':lambda:gems.brilliant(table=0.58,sx=1.0,sy=0.92,ng=16),'st':lambda:gems.step()}[k]();lo=g.P[:,1].min()*r
@@ -165,7 +165,7 @@ def build(s):
     chandelier(s,[0.36,2.24,-0.95])
     # 奥の飾り棚(右奥) と本
     s.mesh('side_top',rounded_box([0.84,0.905,-1.82],[0.42,0.022,0.21],0.010),'leg');s.mesh('side_body',rounded_box([0.84,0.46,-1.82],[0.38,0.43,0.18],0.010),'panel');bx=0.47;r=np.random.default_rng(8)
-    for k in range(7): w=r.uniform(.016,.034);hh=r.uniform(.17,.24);s.mesh(f'bk{k}',rounded_box([bx+w,0.927+hh/2,-1.84],[w*0.96,hh/2,0.075],0.004),f'book{k%5}');bx+=2*w
+    for k in range(7): w=r.uniform(.016,.034);hh=r.uniform(.17,.24);s.mesh(f'bk{k}',rounded_box([bx+w,0.927+hh/2,-1.84],[w*0.96,hh/2,0.075],0.004),f'book{(1,2,4,3,1,0,2)[k]}');bx+=2*w
     # 鏡(奥壁中央左)
     mc=np.array([-0.55,1.72,-2.035]);s.mesh('mirror',grid(96,1,lambda U,V:np.stack([0.36*V*np.cos(2*np.pi*U),0.50*V*np.sin(2*np.pi*U),np.zeros_like(U)],-1)).xf(t=mc+[0,0,0.012]),'mirror');t=np.linspace(0,2*np.pi,181);s.mesh('mirror_f',tube(np.stack([0.385*np.cos(t),0.525*np.sin(t),0*t+0.012],1),0.028,18,cap=False).xf(t=mc),'goldp')
     for k in range(40): a=2*np.pi*k/40;s.mesh(f'mf{k}',sphere(mc+[0.425*np.cos(a),0.565*np.sin(a),0.016],0.013 if k%2 else 0.019,14,8),'goldp')
@@ -190,7 +190,7 @@ def build(s):
         x=apx(target[2])+0.060;t=(target[0]-x)/SUND[0];c=np.array(target)-SUND*t;v=np.cross(SUND,[0,0,1.]);s.raw(f"aperture {name} c={','.join('%.6f'%q for q in c)} u={','.join('%.6f'%q for q in v*hw)} v=0,0,{hz} E={E} spd=sun frac={frac} glint=0.02");I[name]=c
         q=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]);P=np.array([c+v*hw*a_+np.array([0,0,1])*hz*b_-SUND*0.004 for a_,b_ in q]);s.mesh('hole_'+name,Mesh(P,[[0,1,2],[0,2,3]]).flat(),'hole',flat=True);fr=np.vstack([P*1.0,P[:1]]);s.mesh('holef_'+name,tube(np.array([c+(p-c)*1.12 for p in fr])-SUND*0.004,0.006,8,cap=False),'brass')
     s.mat('hole',type='emit',emit='sun',lum=60)
-    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,760,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,620,2)
+    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,760,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,300,2)
     s.raw(f"sundir sun d={','.join('%.6f'%q for q in SUND)}")
     # シャボン玉
     for k,(c,r) in enumerate([((-0.12,1.86,-0.10),0.062),((0.20,2.12,-0.55),0.045),((1.28,1.86,-0.30),0.070),((1.02,1.30,0.42),0.048),((-0.42,1.45,0.30),0.030),((-1.15,1.75,-0.75),0.055)]): bubble(s,f'bub{k}',c,r,30+k,t0=[220,300,180,260,340,240][k],t1=[640,780,560,700,860,620][k])

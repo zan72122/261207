@@ -86,7 +86,7 @@ def wood(name,base,n=1024,planks=4,seed=1,seam=0.55,stretch=20):
 def tabletop(name,n=2048,m=16):
     """放射状に杢を合わせた天板 + 淡色の象嵌線。UV 中心 0.5、半径 0.5 で縁"""
     y,x=(np.mgrid[0:n,0:n]+.5)/n*2-1;r=np.hypot(x,y);a=np.mod(np.arctan2(y,x)/(2*np.pi)*m,m);i=np.floor(a).astype(int);f=a-i;f=np.where(i%2==0,f,1-f);g,po,p2=grain(1024,512,77,9.0);U=(np.clip(f,0,1)*511).astype(np.float32);V=(np.clip(1-r,0,1)*1023).astype(np.float32);S=lambda q:cv2.remap(q.astype(np.float32),U,V,cv2.INTER_LINEAR);g,po,p2=S(g),S(po),S(p2)
-    L=0.345*(1-0.22*g)*(0.88+0.24*po)*(0.95+0.10*p2);C=0.066*(1+0.1*g);H=48-5*g;e=np.minimum(f,1-f)*r*2*np.pi/m;L=L*(1-0.30*np.exp(-(e/0.0016)**2))
+    L=0.330*(1-0.12*g)*(0.86+0.28*po)*(0.95+0.10*p2);C=0.066*(1+0.1*g);H=48-5*g;e=np.minimum(f,1-f)*r*2*np.pi/m;L=L*(1-0.30*np.exp(-(e/0.0016)**2))
     # 外周の帯: 濃色の縁 + 象嵌2本
     th=np.arctan2(y,x);bd=(r>0.845);gb=noise(n,n,0.7,31,1,1);L=np.where(bd,0.235*(0.85+0.3*gb),L);C=np.where(bd,0.040,C);H=np.where(bd,38,H)
     ln=np.exp(-((r-0.845)/0.0042)**4)+np.exp(-((r-0.925)/0.0030)**4)+np.exp(-((r-0.300)/0.0030)**4);dz=(np.abs(r-0.885)/0.018+np.abs(np.mod(th/(2*np.pi)*96,1)-.5)*2/0.62<1);ln=np.clip(ln+dz,0,1);rr=r/0.30;st=(rr<0.95)&(np.abs(np.mod(th/(2*np.pi)*16,1)-.5)*2<(1-np.abs(rr*2-0.95)));

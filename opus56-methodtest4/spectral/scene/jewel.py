@@ -73,7 +73,7 @@ def build(s,info,put,bo,Rb,sk,skn):
     t=np.linspace(0,2*np.pi,49);K.gold.append(tube(pc+np.outer(np.cos(t)*0.0106,M[:,0])+np.outer(np.sin(t)*0.0126,M[:,2])-N0*0.0008,0.0012,7,cap=False));info['pendant']=info['w'](pc);K.flush(s,put,'j_neck')
     # ---------- 耳飾り ----------
     K=Kit()
-    for sg in (-1,1):
+    for sg in (-1,):      # 左耳は前へ流した髪の内側に隠れるため右耳のみ
         e=(np.sign(Rk[:,0])==sg)&(np.abs(Rk[:,0])>0.062)&(Rk[:,1]<1.525)&(Rk[:,1]>1.49)&(Rk[:,2]>-0.02)&(Rk[:,2]<0.03);q=S[e]
         if len(q)==0: print('耳たぶ無し');continue
         lo=q[q[:,1].argsort()[:12]].mean(0)+np.array([sg*0.001,0.0025,0.001]);n=nrm(np.array([sg*0.75,0,0.66]));K.stone('diaj',br,lo+n*0.003,n,0.0030);K.gold.append(tube([lo+n*0.003,lo+n*0.003-gz*0.013],0.0005,5));K.stones.setdefault('sapj',[]).append(dr.flat().xf(scale=[0.0042]*3,t=lo+n*0.003-gz*0.0215));K.stone('diaj',br,lo+n*0.0035-gz*0.0085,n,0.0019);info['ear%+d'%sg]=info['w'](lo)

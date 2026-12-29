@@ -2,7 +2,11 @@
 import numpy as np, json, os
 from geolib import nrm, rotm
 MH=os.environ.get('MH_DATA','/home/user/makehumancommunity/makehuman/makehuman/data')
+ASSET=os.path.join(os.path.dirname(os.path.abspath(__file__)),'assets','makehuman_subset.npz')
+_A=np.load(ASSET,allow_pickle=False) if os.path.exists(ASSET) and not os.environ.get('MH_RAW') else None   # 使う分だけ抜き出した CC0 データ(同梱)
 def load_obj():
+    if _A is not None:
+        g=json.loads(str(_A['groups']));return _A['V'].astype(float),_A['T'].astype(float),{k:(_A['F%d'%i],_A['FT%d'%i]) for i,k in enumerate(g)}
     V=[];T=[];G={};g=None
     for l in open(MH+'/3dobjs/base.obj'):
         if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
@@ -13,6 +17,10 @@ def load_obj():
     return np.array(V),np.array(T),out
 _cache={}
 def target(p):
+    if p not in _cache and _A is not None:
+        t=json.loads(str(_A['targets']))
+        if p not in t: raise KeyError('同梱データに無いモーフ '+p+' (MH_RAW=1 と MH_DATA で原本から読む)')
+        i=t.index(p);_cache[p]=(_A['ti%d'%i].astype(int),_A['td%d'%i].astype(float))
     if p not in _cache:
         r=[l.split() for l in open(f'{MH}/targets/{p}.target') if l.strip() and l[0]!='#'];_cache[p]=(np.array([int(x[0]) for x in r],int),np.array([[float(y) for y in x[1:4]] for x in r],float).reshape(-1,3))
     return _cache[p]
@@ -42,7 +50,9 @@ class Body:
     def __init__(s,morphs,scale=0.1):
         s.V,s.T,s.G=load_obj();s.V=s.V.copy();s.V0=s.V.copy();s.scale=scale
         for p,w in morphs: add(s.V,p,w)
-        sk=json.load(open(MH+'/rigs/default.mhskel'));s.bones=sk['bones'];s.joints=sk['joints'];w=json.load(open(MH+'/rigs/default_weights.mhw'))['weights'];s.w=w
+        if _A is not None: sk=json.loads(str(_A['skel']));w=json.loads(str(_A['weights']))
+        else: sk=json.load(open(MH+'/rigs/default.mhskel'));w=json.load(open(MH+'/rigs/default_weights.mhw'))['weights']
+        s.bones=sk['bones'];s.joints=sk['joints'];s.w=w
         s.V*=scale; s.setground()
     def setground(s): y=s.V[s.G['body'][0].ravel()][:,1].min(); s.V[:,1]-=y
     def joint(s,n,V=None): V=s.V if V is None else V; return V[s.joints[n]].mean(0)

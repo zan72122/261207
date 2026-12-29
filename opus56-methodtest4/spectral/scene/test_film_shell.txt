@@ -1,0 +1,5 @@
+material f type=shell film=water
+material e type=emit emit=d65 lum=1
+mesh tf_shell file=data/tf_shell.msh mat=f
+mesh tf_e file=data/tf_e.msh mat=e
+camera c p=3.9999999999999996,0,6.92820323027551 at=0,0,0 fov=7.2 w=60 h=600

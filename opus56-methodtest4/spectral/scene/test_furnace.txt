@@ -1,0 +1,15 @@
+material e type=emit emit=d65 lum=1
+mesh fu_e file=data/fu_e.msh mat=e
+material dia type=diel n=diamond
+material sf type=diel n=sf11
+material film type=shell film=water
+material oil type=filmw film=oil n=water
+material hair type=hair eum=0.0 phe=0.0 bm=0.2 bn=0.3 hvar=0
+material white type=princ lch=1.0,0.0,0 f0=0
+mesh fu_d file=data/fu_d.msh mat=dia
+mesh fu_f file=data/fu_f.msh mat=film
+mesh fu_o file=data/fu_o.msh mat=oil
+mesh fu_s file=data/fu_s.msh mat=sf
+mesh fu_w file=data/fu_w.msh mat=white
+curves fu_h file=data/fu_h.crv mat=hair
+camera c p=0,0,6 at=0,0,0 fov=22 w=400 h=200
