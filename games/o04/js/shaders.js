@@ -86,8 +86,8 @@ void main(){ vec2 u=vU*.5+.5; float d=dens(u); float a=smoothstep(.02,.16,d)*smo
   float l=clamp(.60+(dens(u)-dens(u+vec2(-.0065,.045)))*.55+u.y*.40,0.,1.); O=vec4(l,l,l,a); }`;
 /* ---- 地面に落ちる影と、透けた色の光（真上から見た小さな絵に描いてぼかす） ---- */
 const SHADE_VS = `#version 300 es
-precision highp float; layout(location=0) in vec3 aP; uniform vec3 uSun; uniform vec3 uOff; uniform float uScl;
-void main(){ vec3 p=aP*uScl+uOff; p-=uSun*(p.y/uSun.y); vec2 q=(p.xz-vec2(0.,-1.))/vec2(10.,7.); gl_Position=vec4(q,0.,1.); }`;
+precision highp float; layout(location=0) in vec3 aP; uniform vec3 uSun; uniform mat4 uM;
+void main(){ vec3 p=(uM*vec4(aP,1.)).xyz; p.y=max(p.y,0.); p-=uSun*(p.y/uSun.y); vec2 q=(p.xz-vec2(0.,-1.))/vec2(10.,7.); gl_Position=vec4(q,0.,1.); }`;
 const SHADE_FS = `#version 300 es
 precision mediump float; uniform vec3 uTint; out vec4 O; void main(){ O=vec4(uTint,1.); }`;
 const BLOB_VS = `#version 300 es
@@ -115,7 +115,9 @@ void main(){
   vec3 amb=mix(uGnd*.55,uAmb,N.y*.5+.5);
   vec3 c=base*(uSunC*wrap*.95+amb*.72)*vA;
   /* 中身の色が透ける。薄いところ・光が抜けるところほど明るい */
-  float tr=smoothstep(.30,1.,uG);
+  float lv=mix(-1.25,1.22,smoothstep(.24,1.,uG));                       // 果汁の高さ＝育ち具合。下から満ちてくる
+  float tr=smoothstep(.07,-.07,D.y+(n3(D*3.3+uSeed)-.5)*.34+.035*sin(uT*2.3+D.x*5.)-lv);
+  float edge=smoothstep(.16,.0,abs(D.y+(n3(D*3.3+uSeed)-.5)*.34+.035*sin(uT*2.3+D.x*5.)-lv+.05))*step(uG,.995)*step(.25,uG);
   float sw=n3(vD*1.7+vec3(0.,uT*.22,uT*.1)-V*.9);                      // 中でゆっくり動く濃淡
   vec3 core=uCol; if(uRain>.01){ float rr=length(cross(normalize(vP-uC),V)); core=mix(core,hue(rr*.62+sw*.42+vD.y*.12+uT*.05),uRain); }
   float thru=pow(clamp(dot(V,-normalize(uSun+N*.55)),0.,1.),1.6);
@@ -125,6 +127,7 @@ void main(){
   /* 明るい帯だけがゼリーになって中身の色で光り、濃いしまは緑のまま残る（赤×緑の茶色をつくらない） */
   float k=tr*(1.-st)*mix(.60,.98,deep); c=mix(c,inn,k);
   vec3 gs=uRA*(1.25+.9*low+1.1*uGlow*deep); c=mix(c,gs*(uSunC*wrap*.6+amb*.6)*mix(.8,1.,vA)+uRB*uRA*.8*low,tr*st*.7);
+  c+=mix(core,vec3(1.),.35)*edge*(1.-st)*.22;                            // 果汁の水面のきらめき
   /* ひび：触ったところから広がり、中の光がもれる */
   if(uCrack>.001){ float cd=clamp(dot(D,uCk),-1.,1.); float rho=acos(cd); vec3 X=normalize(cross(uCk,vec3(.31,.2,.93))),Y=cross(uCk,X); float ps=atan(dot(D,Y),dot(D,X)); float best=9.;
     for(int i=0;i<6;i++){ float fi=float(i); float a0=fi*1.0472+.35*sin(fi*7.+uSeed); float jag=(abs(fract(rho*2.6+fi*.37)-.5)-.25)*.62/(rho+.45); float da=ps-a0-jag; da=abs(mod(da+3.14159,6.28318)-3.14159)*sin(clamp(rho,.0,2.8)); float len=uCrack*(1.7+.7*sin(fi*3.1+uSeed)); float w=(.012+.030*uCrack)*smoothstep(len,len*.55,rho); best=min(best,da-w); }
@@ -148,14 +151,14 @@ vec3 flesh(float r){ vec3 c=uCol; if(uNR>0){ float f=clamp(r/.88,0.,.999)*float(
 void main(){ vec3 N=normalize(vN), V=normalize(uEye-vP); vec3 c; float g=1.;
   if(vX.z<.5){ float st; c=rind(normalize(vD),st); }
   else { float r=length(vX.xy), a=atan(vX.y,vX.x); vec2 tq=vX.xy*.5+uSeed*.137; vec4 tA=texture(uNoise,tq*.55), tB=texture(uNoise,tq*1.7+.4); float e=(tA.x-.5)*.035;
-    vec3 f=flesh(r+e); f*=.88+.24*tB.x; f+=smoothstep(.62,.85,tB.y)*.13; f=mix(f,min(f*1.12+.05,vec3(1.)),smoothstep(.55,0.,r));
+    vec3 f=flesh(r+e); f*=.91+.18*tB.x; f+=smoothstep(.60,.95,texture(uNoise,tq*.62+.1).y)*.10; f=mix(f,min(f*1.12+.05,vec3(1.)),smoothstep(.55,0.,r));
     vec3 w=vec3(.93,1.,.80); c=mix(f,w,smoothstep(.80,.885,r+e)); c=mix(c,uRB,smoothstep(.915,.945,r)); c=mix(c,uRA,smoothstep(.962,.985,r));
-    N=normalize(N+vec3(tB.y-.5,texture(uNoise,tq*1.7+.77).y-.5,0.)*.30*step(r,.88));
+    N=normalize(N+vec3(tB.x-.5,texture(uNoise,tq*1.7+.77).x-.5,0.)*.22*step(r,.88));
     /* 種：つやのあるしずく形を輪に並べる */
     for(int j=0;j<2;j++){ float R=j==0?.60:.34, n=j==0?9.:5.; float k=a/6.28318*n+float(j)*.5+uSeed; float id=floor(k); float da=(fract(k)-.5)/n*6.28318; float jr=R+.05*sin(id*5.3+uSeed); vec2 q=vec2(sin(da)*r,cos(da)*r-jr); float wd=.030*(1.-.55*smoothstep(-.05,.07,-q.y)); float d=length(q*vec2(1.,.52))-wd; float s=smoothstep(.010,-.006,d); c=mix(c,vec3(.10,.045,.03),s*.93); g=mix(g,1.8,s); c=mix(c,f*.62,smoothstep(.03,.0,abs(d))*.35*(1.-s)); }
   }
   float nl=clamp(dot(N,uSun)*.55+.45,0.,1.); vec3 amb=mix(uGnd*.6,uAmb,N.y*.5+.5); vec3 k=c*(uSunC*nl*.85+amb*.78); k=mix(k,c*(1.05+.1*uSunC),uLift*.6+.18*vX.z);
-  vec3 R=reflect(-V,N); float nv=clamp(dot(N,V),0.,1.); float fr=.03+.97*pow(1.-nv,5.); k=mix(k,env(R),fr*.6); k+=(win(R)*.30+spot(R,uSun,60.)*.5)*g*(1.-.4*uNight);
+  vec3 R=reflect(-V,N); float nv=clamp(dot(N,V),0.,1.); float fr=.03+.97*pow(1.-nv,5.); k=mix(k,env(R),fr*mix(.6,.25,vX.z)); k+=(win(R)*mix(.45,.10,vX.z)+spot(R,uSun,60.)*.4)*g*(1.-.4*uNight);
   O=vec4(fin(k),1.); }`;
 /* ---- グミ（インスタンス） ---- */
 const GUM_VS = HEAD + `

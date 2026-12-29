@@ -15,6 +15,7 @@ const CUBE = ['#ff4a66','#ff2c50','#ffbe00','#ff7300','#1f93ff','#a24dff','#19cf
 function tint(m) { // 絵の具のように混ぜる
   const k = Math.max(m[0], m[1], m[2], .0001), a = m[0]/k, b = m[1]/k, c = m[2]/k, o = [0,0,0];
   for (let i = 0; i < 8; i++) { const w = (i&1?a:1-a) * (i&2?b:1-b) * (i&4?c:1-c); for (let j = 0; j < 3; j++) o[j] += CUBE[i][j]*w; }
+  const lo = Math.min(...o)*.86, hi = Math.max(...o); for (let j = 0; j < 3; j++) o[j] = (o[j]-lo)*hi/(hi-lo+1e-4); // 混ぜても濁らせない（肌色・灰色を作らない）
   return { c: o, r: smooth(.50, .80, Math.min(a, b, c)) };
 }
 const size = (f, G) => f.i === GIANT ? 1.05 + 1.35 * G : .56 + .72 * Math.pow(G, .85);
@@ -26,7 +27,7 @@ const mSun = g.sunflower(), mStalk = g.stalk(); g.plants(SLOT);
 for (let i = 0; i < 7; i++) flowers.push({ x: (i-3)*2.02 + (i%2?.12:-.1), z: -5.35 - (i%2)*.25, b: 0, v: 0, T: 0, spin: 0, w: 0 });
 const later = (d, f) => timers.push([S.t + d, f]);
 
-function sprout(f, G, S0) { const s = f.s; f.on = true; f.G = G || 0; f.C = 0; f.mix = [0,0,0]; f.ripe = f.seen = false; f.glow = f.gT = f.swell = 0; f.seed = Math.random()*40; f.kind = f.i === GIANT ? 2 : Math.random() < .55 ? 0 : 1 + (Math.random()*3|0); s.hx = f.sx + rnd(-.12,.12); s.hz = f.sz + rnd(-.1,.1);
+function sprout(f, G, S0) { const s = f.s; f.on = true; f.G = G || 0; f.C = 0; f.mix = [0,0,0]; f.mix[Math.random()*3|0] = .26; /* 生まれつきの、ほんのりした色ぐせ */ f.ripe = f.seen = false; f.glow = f.gT = f.swell = 0; f.seed = Math.random()*40; f.kind = f.i === GIANT ? 2 : Math.random() < .55 ? 0 : 1 + (Math.random()*3|0); s.hx = f.sx + rnd(-.12,.12); s.hz = f.sz + rnd(-.1,.1);
   s.reset(.12); s.St = size(f, f.G); f.rings = null; f.dirty = true; if (S.t > 0) puffs([s.hx, .3, s.hz], [.95,.85,.6], 5, .8); if (S.touched) A.sprout(f.i); }
 
 /* ---- 光・しずく ---- */
@@ -37,14 +38,14 @@ function sparks(p, n, r, c) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU
 
 /* ---- 触って育てる ---- */
 function work(f, amt, kind, c) {
-  if (!f.on || S.chain) return; S.idle = 0; const k = f.i === GIANT ? .42 : 1;
+  if (!f.on || S.chain || S.fest === 1) return; S.idle = 0; const k = f.i === GIANT ? .42 : 1;
   f.mix[kind] += amt; f.pop = 1;
   if (f.G < 1) {
     f.G = Math.min(1, f.G + amt * k); f.s.St = size(f, f.G);
     if (!f.seen && f.G > .42) { f.seen = true; A.see(); sparks(f.s.m, 6, f.s.S, tint(f.mix).c); }
     if (f.G >= 1) { f.ripe = true; if (c) c.spent = true; S.grown++; ripen(f); }
   } else if (!(c && c.spent)) {
-    const b = Math.floor(f.C * 3); f.C = Math.min(1, f.C + amt * (f.i === GIANT ? 1.9 : 4));
+    const b = Math.floor(f.C * 3); f.C = Math.min(1, f.C + amt * (f.i === GIANT ? 1.9 : 4) * (kind === 1 ? .55 : 1));
     if (c && f.C < .4) { const m = f.s.m, d = v3.norm(v3.sub(c.p0, m)); f.ck = d; }
     if (Math.floor(f.C * 3) > b) { A.crack(f.C); sparks(f.s.m, 5, f.s.S*.9, tint(f.mix).c); S.shake = Math.max(S.shake||0, .02 + .03*f.C); f.gT = 1; for (const o of fruits) if (o !== f && o.on && o.G < 1) { o.s.impulse(f.s.m[0], .2, f.s.m[2], 2.2, 3); } }
     if (f.C >= 1) ignite(f);
@@ -54,7 +55,7 @@ function ripen(f) { const n = fruits.filter(o => o.on && o.ripe).length; A.ripe(
 
 /* ---- 一斉に割れる ---- */
 function ignite(f) {
-  if (S.chain) return; const list = fruits.filter(o => o.on && (o === f || o.G >= SEE)).sort((a, b) => dist(a, f) - dist(b, f)), n = list.length;
+  if (S.chain || !f.on) return; const list = fruits.filter(o => o.on && (o === f || o.G >= SEE)).sort((a, b) => dist(a, f) - dist(b, f)), n = list.length;
   for (const p of ptrs.values()) drop(p, true);
   S.chain = { list, k: 0, t: 0, d: .52 + .05*n, n }; S.best = Math.max(S.best, n); A.charge(S.chain.d); for (const o of list) { if (o.C < .3) { const m = v3.norm(v3.sub(f.s.m, o.s.m)); o.ck = o === f ? o.ck : v3.norm([m[0], .5, Math.max(.35, m[2])]); } }
 }
@@ -69,40 +70,44 @@ function chainStep(dt) {
 }
 function burst(f, k, n) {
   const s = f.s, m = s.m.slice(), T = tint(f.mix), big = f.i === GIANT, R = s.S; s.normals();
-  const col = T.c, back = g.half(s, -1, f.seed), front = g.half(s, 1, f.seed), base = { c: col, r: T.r, seed: f.seed, kind: f.kind, rings: f.rings, S: R };
+  const sp = Math.random() < .5 ? 1 : -1, col = T.c, back = g.half(s, -1, f.seed), front = g.half(s, 1, f.seed), base = { c: col, r: T.r, seed: f.seed, kind: f.kind, rings: f.rings, S: R };
   /* 奥の半分：断面を見せてから、ロープへ飛んでいく。大すいかはその場に残る */
-  halves.push({ ...base, m: back, p: m.slice(), p0: m.slice(), t: 0, mode: big ? 'stay' : 'fly', slot: big ? -1 : S.count + k, d: big ? 0 : .62 + k*.10, rot: 0, sc: 1, lift: 1 });
+  halves.push({ ...base, m: back, p: m.slice(), p0: m.slice(), t: 0, mode: big ? 'stay' : 'fly', slot: big ? -1 : S.count + k, d: big ? 0 : .62 + k*.10, sx: big ? -sp*1.75 : 0, sc: 1, lift: 1 });
   let hi = 0; for (let i = 1; i < N*3; i += 3) hi = Math.max(hi, s.x[i] - m[1]);
-  halves.push({ ...base, m: front, p: m.slice(), p0: m.slice(), t: 0, mode: 'flip', p1: [clamp(m[0]*1.05 + rnd(-.35,.35), -5.6, 5.6), hi*.96, m[2] + 1.0 + R*.55], sc: 1, lift: 1, sp: Math.random() < .5 ? 1 : -1, tw: rnd(-.35,.35) });
+  halves.push({ ...base, m: front, p: m.slice(), p0: m.slice(), t: 0, mode: 'flip', p1: big ? [sp*2.0, hi*.96, m[2] + 1.3] : [clamp(m[0]*1.05 + rnd(-.35,.35), -5.6, 5.6), hi*.96, m[2] + 1.0 + R*.55], sc: 1, lift: 1, tw: rnd(-.35,.35) });
   f.on = false; f.back = 0; S.split++;
   /* 中身：触り方の割合で、まる・ほし・ハートが決まる */
   const tot = f.mix[0]+f.mix[1]+f.mix[2] || 1, cnt = Math.min(big ? 150 : Math.round((9 + 17*f.G) * (.75 + .05*n)), 300 - gums.length);
   for (let i = 0; i < cnt; i++) { let u = Math.random()*tot, ty = 0; while (ty < 2 && (u -= f.mix[ty]) > 0) ty++; const a = rnd(0, TAU), up = rnd(5.5, 10.5) * (big ? 1.25 : 1) * (.9 + .03*n), h = rnd(.6, 3.6) * (big ? 1.5 : 1); let c = col; if (T.r > .4) c = CUBE[[1,2,4,3,6,5,7][i%7]]; if (f.rings) c = f.rings[i % f.rings.length];
     const j = rnd(.82, 1.12); gums.push({ p: v3.add(m, [Math.cos(a)*R*.45, rnd(0,.5)*R, Math.sin(a)*R*.45]), v: [Math.cos(a)*h, up, Math.sin(a)*h*.8 + 1.1], q: qaxis(rnd(-1,1), rnd(-1,1), rnd(-1,1), rnd(0,3)), w: [rnd(-9,9), rnd(-9,9), rnd(-9,9)], ty, c: c.map(x => x*j), r: rnd(.17,.27)*(big?1.15:1), k: 0, kv: rnd(-3,3), t: -rnd(0,.05), life: rnd(3.6, 6.4), home: null, n: i, rest: 0, face: qmul(qaxis(1,0,0,-.85), qaxis(0,0,1,rnd(-.6,.6))) /* 止まったとき、ほし・ハートの面がこちらを向く */ }); }
-  part(0, m, 0, { l: .30, s: R*4.2, s1: R*5.6, c: disp(v3.mix(col, [1,1,1], .55)), add: 1, a: .95 }); part(3, [m[0], .12, m[2]], 0, { l: .5, s: R, s1: R*3.4, c: [1,1,1], a: .75, add: .6 });
+  /* 光は弱く・色つきで。連鎖で何度も重なるので、画面全体が白く明滅しないようにする */
+  part(0, m, 0, { l: .45, s: R*1.7, s1: R*2.7, c: disp(col), add: 1, a: .50 }); part(3, m, 0, { l: .42, s: R*.9, s1: R*2.3, c: disp(v3.mix(col, [1,1,1], .5)), a: .5, add: .4 });
   for (let i = 0; i < 16; i++) { const a = rnd(0, TAU), v = rnd(2,6); part(1, m, [Math.cos(a)*v, rnd(3,9), Math.sin(a)*v], { l: rnd(.5,.9), s: rnd(.07,.17), s1: .02, c: disp(v3.mix(col, [1,1,1], .15)), a: .88, g: 14 }); }
   sparks(m, 9, R*1.3, v3.mix(col, [1,1,1], .6)); for (let i = 0; i < 5; i++) part(4, m, [rnd(-3,3), rnd(4,8), rnd(-2,3)], { l: 1.6, s: .12, c: disp(lin('#8fd05a')), g: 5, w: rnd(-8,8), y: .55 });
-  A.burst(k, R, n); S.shake = Math.max(S.shake||0, .05 + .018*n + (big?.1:0)); g.gust = [m[0], m[2], .9, .2]; g.flash = v3.mul(col, .5 + .06*n);
+  A.burst(k, R, n); S.shake = Math.max(S.shake||0, .05 + .018*n + (big?.1:0)); g.gust = [m[0], m[2], .9, .2]; g.flash = v3.mul(col, .16);
   for (const o of fruits) if (o.on && o !== f) { o.s.impulse(m[0], .4, m[2], S.chain && S.chain.list.includes(o) ? 3 : 7, 2.2); if (o.G < SEE) { o.G = Math.min(.99, o.G + .05); o.s.St = size(o, o.G); } }
 }
 function finish(c) {
   const giant = c.list[0].i === GIANT; if (!giant) S.count += c.n;
   let r = c.list.filter(f => f.ripe).length; flowers.forEach(f => { if (f.T > 0) { f.w = 16 + rnd(0,5); for (let i = 0; i < 5; i++) part(4, [f.x, 1.7, f.z], [rnd(-1.5,1.5), rnd(1.5,4), rnd(0,2)], { l: 1.5, s: .13, c: [1,.76,.15], g: 3.2, w: rnd(-6,6), y: .5 }); } });
   later(1.9, () => { const left = fruits.filter(f => f.on && f.ripe).length; flowers.forEach((f, i) => { f.T = i < left ? 1 : 0; }); });
-  if (giant) { later(1.2, fireworks); later(8.2, morning); return; }
-  if (S.count >= NEED) { later(3.0, festival); return; }
+  if (giant) { later(1.2, fireworks); later(9, morning); return; }
+  if (S.count >= NEED) { if (!S.pend) { S.pend = true; later(3.0, festival); } return; }
   c.list.forEach((f, i) => later(2.5 + i*.13, () => { if (!S.fest && !f.on) sprout(f, 0); }));
 }
 /* ---- 夜のおまつり：ロープの12個が集まって、ひとつの大すいかになる ---- */
 function festival() {
-  S.fest = 1; S.todT = 2; A.night(); const G = fruits[GIANT], ring = orns.slice(0, NEED).map(o => o.c), rb = Math.max(0, ...orns.map(o => o.r));
+  if (S.chain || halves.some(h => h.mode === 'fly')) { later(.4, festival); return; } // 割れている最中なら待つ
+  S.pend = false; S.fest = 1; S.todT = 2; A.night(); const G = fruits[GIANT], ring = orns.slice(0, NEED).map(o => o.c), rb = Math.max(0, ...orns.map(o => o.r));
   for (const f of fruits) if (f.on) { f.s.St = .05; later(.45, () => { f.on = false; puffs(f.s.m, [.6,.9,.5], 6, 1); }); }
   for (const p of ptrs.values()) drop(p, true);
   orns.forEach((o, i) => { o.mode = 'gather'; o.t = -i*.13 - .5; o.from = o.p.slice(); }); const T = orns.length*.13 + 1.5;
   gums.forEach(q => { q.life = Math.min(q.life, q.t + 1); });
-  later(T, () => { orns.length = 0; S.count = 0; sprout(G, 0); G.rings = ring; G.mix = [.01,.01,.01]; G.rb = rb; G.s.impulse(0, 0, 0, 6, 3); part(0, [0,1,0], 0, { l:.5, s:5, s1:7, add:1, a:.8, c:[1,.9,.7] }); sparks([0,1,0], 24, 1.6); S.fest = 2; S.idle = 0; });
+  later(T, () => { orns.length = 0; S.count = 0; sprout(G, 0); G.rings = ring.length ? ring : null; G.mix = [.01,.01,.01]; G.rb = rb; G.s.impulse(0, 0, 0, 6, 3); part(0, [0,1,0], 0, { l:.5, s:5, s1:7, add:1, a:.45, c:[1,.9,.7] }); sparks([0,1,0], 24, 1.6); S.fest = 2; S.idle = 0; });
 }
-function fireworks() { for (let i = 0; i < 13; i++) later(i*.42 + rnd(0,.15), () => { const p = g.unproject(rnd(.1,.9), rnd(.04,.24), 21), c = disp(CUBE[1 + (Math.random()*7|0)]), n = 34; A.firework(i%7); part(0, p, 0, { l:.4, s:3, s1:4.4, add:1, a:.7, c }); for (let k = 0; k < n; k++) { const a = k/n*TAU, b = rnd(.5,1)*4.4; part(2, p, [Math.cos(a)*b, Math.sin(a)*b, 0], { l: rnd(.9,1.5), s: .34, s1: 0, add: 1, c: k%3 ? c : [1,1,.9], g: 1.6, d: 0 }); } }); }
+function firework(u, v) { const p = g.unproject(u, v, 21), c = disp(CUBE[1 + (Math.random()*7|0)]), c2 = disp(CUBE[1 + (Math.random()*7|0)]), k0 = S.fw = (S.fw||0) + 1; A.firework(k0 % 7); part(0, p, 0, { l:.7, s:4, s1:6.5, add:1, a:.42, c });
+  for (let r = 0; r < 2; r++) { const n = r ? 18 : 34, sp = r ? 4.2 : 8.2; for (let k = 0; k < n; k++) { const a = k/n*TAU, b = sp*rnd(.9,1.06)*(k0%3 === 0 && !r ? .72 + .28*Math.cos(a*5) : 1); part(2, p, [Math.sin(a)*b, Math.cos(a)*b, 0], { l: rnd(1.1,1.7), s: .62, s1: .05, add: 1, c: r ? c2 : k%4 ? c : [1,1,.9], g: 1.8 }); } } }
+function fireworks() { for (let i = 0; i < 14; i++) later(i*.46 + rnd(0,.15), () => firework(rnd(.08,.92), rnd(.05,.24))); }
 function morning() { S.todT = 0; S.fest = 0; S.cycle++; fruits.slice(0,7).forEach((f, i) => later(1 + i*.16, () => { if (!f.on) sprout(f, .22); })); }
 
 /* ---- 指 ---- */
@@ -120,17 +125,17 @@ const pan = f => clamp(f.s.m[0] / 6, -.8, .8);
 function take(p, h, brush) { const f = h.f, s = f.s; s.normals(); p.f = f; p.c = s.grab(h.i, g.ray(p.x, p.y)); p.at = planeAt(p.c.p0, p.x, p.y); p.t0 = S.t; p.max = 0; p.brush = brush; p.kind = 0; if (!p.ghost) { A.pu(s.S, pan(f)); if (S.chain) return; f.pop = 1; f.s.puff += .012; } }
 function drop(p, quiet) {
   const c = p.c, f = p.f; if (!c) return; const s = f.s, amt = (c.depth + c.pull * s.S) / s.S; s.release(c); p.c = p.f = null;
-  if (p.ghost) return; if (!quiet) { A.ni(s.S, amt * 1.6, pan(f)); if (f.on && S.t - p.t0 < .26 && p.max < .3) { work(f, .085, 0, c); s.rounder(.10); puffs(v3.add(c.p0, [0,.1,.1]), tint(f.mix).c, 2, .7); } else if (p.max >= .3) work(f, .035, 1, c); }
+  if (p.ghost) return; if (!quiet) { A.ni(s.S, amt * 1.6, pan(f)); if (f.on && S.t - p.t0 < .26 && p.max < .3) { work(f, .085, 0, c); s.rounder(.035); puffs(v3.add(c.p0, [0,.1,.1]), tint(f.mix).c, 2, .7); } else if (p.max >= .3) work(f, .035, 1, c); }
 }
 function down(e) {
   A.start(); if (e.cancelable) e.preventDefault(); if (!S.touched) { S.touched = true; const t = $('t'); if (t) { t.className = 'bye'; setTimeout(() => t.remove(), 700); } } S.idle = 0; hint(false);
   const p = { id: e.pointerId, x: e.clientX, y: e.clientY, c: null, f: null }; ptrs.set(e.pointerId, p); p.gp = ground(p.x, p.y);
   if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  const h = hit(p.x, p.y); if (h && !S.chain) { take(p, h, false); return; } if (!h) poke(p, true);
+  const h = hit(p.x, p.y); if (S.fest === 1) return; if (h && !S.chain) { take(p, h, false); return; } if (!h) { if (S.tod > 1.4 && p.y < g.H*.33) firework(p.x/g.W, p.y/g.H); else poke(p, true); }
 }
 function move(e) {
   const p = ptrs.get(e.pointerId); if (!p) return; if (e.cancelable) e.preventDefault(); p.x = e.clientX; p.y = e.clientY; S.idle = 0; follow(p);
-  if (!p.c && !S.chain) { const h = hit(p.x, p.y); if (h && h.f !== p.skip) take(p, h, true); else { if (!h) p.skip = null; poke(p, false); } }
+  if (!p.c && !S.chain && S.fest !== 1) { const h = hit(p.x, p.y); if (h && h.f !== p.skip) take(p, h, true); else { if (!h) p.skip = null; poke(p, false); } }
 }
 function follow(p) { const c = p.c; if (!c) return; c.d = v3.sub(planeAt(c.p0, p.x, p.y), p.at); const D = Math.hypot(...c.d) / p.f.s.S; p.max = Math.max(p.max, D); if (p.brush && D > .62) { p.skip = p.f; work(p.f, .05, 0, c); drop(p, false); } }
 function up(e) { const p = ptrs.get(e.pointerId); if (!p) return; drop(p, false); ptrs.delete(e.pointerId); }
@@ -164,8 +169,8 @@ function update(rdt) {
   /* 押しつづける・ひっぱる */
   let strL = 0, strP = 0, strS = 1;
   for (const p of ptrs.values()) { const c = p.c; if (!c || !p.f.on) continue; const held = S.t - p.t0, f = p.f;
-    if (c.pull > .2) { const sp = Math.abs(c.pull - (p.lp || c.pull)) / rdt; work(f, dt*.17*Math.min(1.3, c.pull) + Math.min(.02, sp*dt*.05), 1, c); f.s.creep(1.15 * Math.min(1, c.pull) * (f.G < 1 ? 1 : .35), dt); f.dirty = true; strL = Math.max(strL, .02 + Math.min(.12, sp*.05)); strP = c.pull; strS = f.s.S; }
-    else if (held > .26) { work(f, dt*.25, 2, c); f.s.creep(f.G < 1 ? .55 : .2, dt); if (Math.random() < dt*7) part(1, v3.add(c.T, [rnd(-.3,.3), rnd(0,.3), .2]), [rnd(-.3,.3), rnd(.7,1.4), .2], { l:.7, s:.07, s1:.02, a:.8, c: disp(tint(f.mix).c) }); }
+    if (c.pull > .2) { const sp = Math.abs(c.pull - (p.lp || c.pull)) / rdt; work(f, dt*.17*Math.min(1.3, c.pull) + Math.min(.02, sp*dt*.05), 1, c); f.s.creep(2.3 * Math.min(1, c.pull) * (f.G < 1 ? 1 : .5), dt, c); f.dirty = true; strL = Math.max(strL, .02 + Math.min(.12, sp*.05)); strP = c.pull; strS = f.s.S; }
+    else if (held > .26) { work(f, dt*.25, 2, c); f.s.creep(f.G < 1 ? .9 : .4, dt, c); if (Math.random() < dt*7) part(1, v3.add(c.T, [rnd(-.3,.3), rnd(0,.3), .2]), [rnd(-.3,.3), rnd(.7,1.4), .2], { l:.7, s:.07, s1:.02, a:.8, c: disp(tint(f.mix).c) }); }
     p.lp = c.pull; }
   A.stretch(strL, strP, strS);
   /* 実：240Hz の固定きざみ */
@@ -200,9 +205,9 @@ function feed(b) { const f = b.home; b.gone = true; if (!f || !f.on) return; con
 const ornAt = i => { const u = (i + .5) / NEED, p = g.unproject(.045 + u*.91, .055 + .055*Math.sin(Math.PI*((u*2)%1)) + .008, 9); return p; };
 function updHalves(dt) {
   for (let i = halves.length - 1; i >= 0; i--) { const h = halves[i]; h.t += dt; h.kv = (h.kv||0) + (-(h.k||0)*230 - (h.kv||0)*9)*dt; h.k = (h.k||0) + h.kv*dt; h.lift = Math.max(0, h.lift - dt*1.4);
-    if (h.mode === 'flip') { const u = clamp(h.t/.78, 0, 1), e = u*u*(3-2*u); h.p = v3.add(v3.mix(h.p0, h.p1, u), [0, 4*u*(1-u)*(1.5 + h.S*.6), 0]); h.q = qmul(qaxis(0,1,0,h.tw*e), qaxis(g.rt[0],g.rt[1],g.rt[2], Math.PI*e)); if (u >= 1) { h.mode = 'rest'; h.t = 0; h.kv = -4.5; A.land(h.S); puffs([h.p[0], .1, h.p[2]], lin('#f0d49a'), 6, 1); h.life = rnd(2.0, 2.5) + (h.rings ? 4 : 0); } }
+    if (h.mode === 'flip') { const u = clamp(h.t/.78, 0, 1), e = u*u*(3-2*u); h.p = v3.add(v3.mix(h.p0, h.p1, u), [0, 4*u*(1-u)*(1.5 + h.S*.6), 0]); h.q = qmul(qaxis(0,1,0,h.tw*e), qaxis(g.rt[0],g.rt[1],g.rt[2], Math.PI*e)); if (u >= 1) { h.mode = 'rest'; h.t = 0; h.kv = -4.5; A.land(h.S); puffs([h.p[0], .1, h.p[2]], lin('#f0d49a'), 6, 1); h.life = rnd(2.0, 2.5) + (h.rings ? 4.6 : 0); } }
     else if (h.mode === 'rest') { if (h.t > h.life) { h.sc = 1 - smooth(0, .28, h.t - h.life); h.p[1] = h.p1[1]*h.sc; if (h.t > h.life + .28) { sparks([h.p[0], .4, h.p[2]], 5, .5, h.c); g.free(h.m); halves.splice(i, 1); continue; } } }
-    else if (h.mode === 'stay') { h.q = qaxis(g.rt[0],g.rt[1],g.rt[2], -.10*smooth(0,.5,h.t)); if (h.t > 6.4) { h.sc = 1 - smooth(6.4, 6.9, h.t); h.p[1] = h.p0[1]*h.sc; if (h.t > 6.9) { sparks([0,1,0], 20, 1.4, h.c); g.free(h.m); halves.splice(i, 1); continue; } } }
+    else if (h.mode === 'stay') { h.p[0] = h.p0[0] + h.sx*smooth(.05,.7,h.t); h.q = qaxis(g.rt[0],g.rt[1],g.rt[2], -.10*smooth(0,.5,h.t)); if (h.t > 7.4) { h.sc = 1 - smooth(7.4, 7.9, h.t); h.p[1] = h.p0[1]*h.sc; if (h.t > 7.9) { sparks([0,1,0], 20, 1.4, h.c); g.free(h.m); halves.splice(i, 1); continue; } } }
     else if (h.mode === 'fly') { if (h.slot >= NEED) h.slot = -1; const D = 1.05, u = clamp((h.t - h.d)/D, 0, 1), e = u*u*(3-2*u); if (h.slot < 0) { h.q = qaxis(0,1,0,0); if (u > 0) h.sc = 1 - smooth(0,.4,u); if (u > .4) { sparks(h.p, 6, .6, h.c); g.free(h.m); halves.splice(i, 1); } continue; }
       const to = ornAt(h.slot), sc = ornScale(h); if (h.t < h.d) { const w = Math.min(1, h.t/.2); h.p = v3.add(h.p0, [0, Math.abs(Math.sin(w*3.14))*.35, 0]); h.q = qaxis(g.rt[0],g.rt[1],g.rt[2], -.12*w); } else { const mid = v3.add(v3.mix(h.p0, to, .45), [0, 1.6, 1.2]); h.p = v3.mix(v3.mix(h.p0, mid, e), v3.mix(mid, to, e), e); h.sc = 1 + (sc - 1)*e; h.q = qaxis(g.up[0],g.up[1],g.up[2], TAU*(1-Math.pow(1-u,2))); if (Math.random() < dt*30) sparks(h.p, 1, .2, h.c); }
       if (u >= 1) { halves.splice(i, 1); orns.push({ ...h, mode: 'hang', t: 0, sw: 1.1, p: to }); A.hang(orns.length - 1); sparks(to, 7, .22, h.c); } } }
@@ -228,9 +233,9 @@ function draw() {
   for (const m of g.gum) if (m.n) { gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.n*12); }
   /* 1) 影と、透けた色の光 */
   gl.bindFramebuffer(gl.FRAMEBUFFER, g.fShade); gl.viewport(0,0,512,358); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.clearColor(.667,.667,.667,1); gl.clear(gl.COLOR_BUFFER_BIT);
-  g.use(g.P.shade); g.set({ uScl: 1 }); for (const f of fruits) if (f.on) { const c = tint(f.mix).c, k = smooth(.35,1,f.G); f.col = c; g.set({ uTint: v3.mix([.30,.33,.42], [.26+c[0]*.62+f.glow*.1, .26+c[1]*.62+f.glow*.1, .30+c[2]*.62+f.glow*.1], k), uOff: [0,0,0] }); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES, SOFT.TRI.length, gl.UNSIGNED_SHORT, 0); }
-  for (const h of halves) if (h.sc > .3 && (h.mode === 'rest' || h.mode === 'stay')) { g.set({ uTint: [.36,.37,.45], uOff: h.p, uScl: h.sc }); gl.bindVertexArray(h.m.vao); gl.drawElements(gl.TRIANGLES, g.halfN, gl.UNSIGNED_SHORT, 0); }
-  g.set({ uTint: [.46,.50,.44], uOff: [0,0,0], uScl: 1 }); gl.bindVertexArray(g.leafVao); gl.drawElements(gl.TRIANGLES, g.leafN, gl.UNSIGNED_SHORT, 0);
+  g.use(g.P.shade); g.set({ uM: I4 }); for (const f of fruits) if (f.on) { const c = tint(f.mix).c, k = smooth(.35,1,f.G); f.col = c; g.set({ uTint: v3.mix([.30,.33,.42], [.26+c[0]*.62+f.glow*.1, .26+c[1]*.62+f.glow*.1, .30+c[2]*.62+f.glow*.1], k) }); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES, SOFT.TRI.length, gl.UNSIGNED_SHORT, 0); }
+  for (const h of halves) if (h.sc > .3 && (h.mode === 'rest' || h.mode === 'stay')) { g.set({ uTint: [.36,.37,.45], uM: trs(h.p, h.q || [0,0,0,1], h.sc) }); gl.bindVertexArray(h.m.vao); gl.drawElements(gl.TRIANGLES, g.halfN, gl.UNSIGNED_SHORT, 0); }
+  g.set({ uTint: [.46,.50,.44], uM: I4 }); gl.bindVertexArray(g.leafVao); gl.drawElements(gl.TRIANGLES, g.leafN, gl.UNSIGNED_SHORT, 0);
   gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); g.use(g.P.blob); for (const m of g.gum) if (m.n) { gl.bindVertexArray(m.blob); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m.n); } gl.disable(gl.BLEND);
   g.bind(0, g.tShade); gl.generateMipmap(gl.TEXTURE_2D);
   /* 2) 本番 */
