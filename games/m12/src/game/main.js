@@ -40,7 +40,7 @@ class Game {
   update(dt) {
     const w = this.world, t = this.time += dt; G.uTime.value = t; this.cam.tick(dt, t, this.w / this.h);
     this.play.update(dt); this.climax.update(dt); this.wave.update(dt);
-    if (!this.climax.on && !this.wave.on) { const L = this.count / CAP * .34; G.uLit.value += (L - G.uLit.value) * (1 - exp(-dt * 1.5)); SKY.uDay.value = G.uLit.value * .55; SKY.uRain.value = 0; }
+    if (!this.climax.on && !this.wave.on) { const L = this.count / CAP * .24; G.uLit.value += (L - G.uLit.value) * (1 - exp(-dt * 1.5)); SKY.uDay.value = G.uLit.value * .55; SKY.uRain.value = 0; }
     // breathing shoreline
     const s = .5 + .5 * sin(t * .62), sw = -.035 + .085 * s * s; this.swash = s; w.sea.material.uniforms.uSwash.value = sw; this.sf = (this.sf || 0) + 1; if (this.sf % 3 === 0 && !this.wave.on) w.sand.swash(SEA + sw, dt * 3, t); if (this.sf % 20 === 7 && this.dryT > 0) { w.sand.dry(dt * 20); this.dryT -= dt * 20; } if (this.wave.on) this.dryT = 26;
     // clam light leaks through the crack

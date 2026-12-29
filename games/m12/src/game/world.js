@@ -11,7 +11,7 @@ export const CLAM = { x: 0, z: -2.75, mz: -1.55 }, CHEST = { x: 3.95, z: 1.75, r
 export class World {
   constructor(renderer) {
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(40, 1.4, .3, 220);
-    SU.tN.value = detailTex(512); G.tC.value = cellTex(); this.sand = new Sand();
+    G.tN.value = detailTex(512); G.tC.value = cellTex(); this.sand = new Sand();
     // light rig + environment reflections (baked from a small bright studio-sky)
     const sun = this.sun = new THREE.DirectionalLight(lin(0xffecd0), 2.35), sd = new V3(-.55, .80, .12).normalize(); G.uSunW.value.copy(sd); sun.position.copy(sd).multiplyScalar(20).add(new V3(0, 0, .4)); sun.target.position.set(0, 0, .4); sun.castShadow = true; const c = sun.shadow.camera; c.left = -8; c.right = 8; c.top = 6; c.bottom = -6; c.near = 5; c.far = 34; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3; s.add(sun, sun.target);
     this.pl = new THREE.PointLight(lin(0xffe2b0), 0, 9, 1.6); this.pl.position.set(0, 1, -1.6); s.add(this.pl);
@@ -28,12 +28,12 @@ export class World {
     // current chest + kept chests
     this.chest = this.mkChest(); this.placeChest(1); s.add(this.chest); this.kept = []; const dk = toy('deck'); dk.position.set(DECK.x, baseY(DECK.x, DECK.z) - .12, DECK.z); dk.rotation.y = DECK.ry; s.add(dk);
     // collection rack
-    this.rack = new THREE.Group(); const rk = toy('rack'); this.rack.add(rk); this.rack.position.set(RACK.x, baseY(RACK.x, RACK.z) - .18, RACK.z); this.rack.rotation.set(-.10, RACK.ry, 0); this.rack.scale.setScalar(RACK.s); s.add(this.rack); this.slots = TYPES.map((t, i) => { const g = toy(t.n), x = (i % 6 - 2.5) * .56, y = .62 + (3 - (i / 6 | 0)) * .56; g.position.set(x, y, -.02); g.scale.setScalar(.44); g.children.forEach(m => { m.castShadow = false; m.material.u.uFlat.value = 1; m.material.u.uFlatC.value.set(0xe8b98c); m.material.depthWrite = true; m.material.transparent = false; }); g.scale.z = .08; g.position.z = -.085; g.ry = 0; this.rack.add(g); g.t = t; return g; });
+    this.rack = new THREE.Group(); const rk = toy('rack'); this.rack.add(rk); this.rack.position.set(RACK.x, baseY(RACK.x, RACK.z) - .18, RACK.z); this.rack.rotation.set(-.10, RACK.ry, 0); this.rack.scale.setScalar(RACK.s); s.add(this.rack); this.slots = TYPES.map((t, i) => { const g = toy(t.n + '_lo'), x = (i % 6 - 2.5) * .56, y = .62 + (3 - (i / 6 | 0)) * .56; g.position.set(x, y, -.02); g.scale.setScalar(.44); g.children.forEach(m => { m.castShadow = false; m.material.u.uFlat.value = 1; m.material.u.uFlatC.value.set(0xe8b98c); m.material.depthWrite = true; m.material.transparent = false; }); g.scale.z = .08; g.position.z = -.085; g.ry = 0; this.rack.add(g); g.t = t; return g; });
     this.sand.block(CHEST.x, CHEST.z, .93, .60, CHEST.ry); this.sand.block(CLAM.x, CLAM.z + .75, 1.15, .72, 0); this.scenery(s);
   }
   pearlHome() { return new V3(CLAM.x, baseY(0, CLAM.z) + .58, CLAM.z + .85); }
   mkSand() { // fine grid over the play field, coarse skirt beyond
-    const xs = [], zs = [], st = F.h * 1.25; for (const v of [-34, -26, -19, -14, -11, -9, -7.8, -7]) xs.push(v); for (let x = -6.5; x <= 6.5001; x += st) xs.push(x); for (const v of [7, 7.8, 9, 11, 14, 19, 26, 34]) xs.push(v); for (const v of [-9, -7, -5.5, -4.6, -4]) zs.push(v); for (let z = -3.4; z <= 4.6001; z += st) zs.push(z); for (const v of [5, 5.6, 6.6, 8, 10]) zs.push(v);
+    const xs = [], zs = [], st = F.h * 1.25; for (const v of [-34, -26, -19, -14, -11, -9, -7.8, -7]) xs.push(v); for (let x = -6.5; x <= 6.5001; x += st) xs.push(x); for (const v of [7, 7.8, 9, 11, 14, 19, 26, 34]) xs.push(v); for (const v of [-9, -7, -5.5, -4.6, -4]) zs.push(v); for (let z = -3.4; z <= 5.6001; z += st) zs.push(z); for (const v of [6, 6.6, 7.4, 8.6, 10]) zs.push(v);
     const W = xs.length, H = zs.length, P = new Float32Array(W * H * 3), I = new Uint32Array((W - 1) * (H - 1) * 6); let k = 0; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { P[k++] = xs[i]; P[k++] = 0; P[k++] = zs[j]; } k = 0; for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i; I[k++] = a; I[k++] = a + W; I[k++] = a + 1; I[k++] = a + 1; I[k++] = a + W; I[k++] = a + W + 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, sandMat()); m.receiveShadow = true; m.frustumCulled = false; return m;
   }

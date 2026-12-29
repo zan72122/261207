@@ -137,18 +137,4 @@ export class Model {
     this.out = { name: this.name, pos: g.attributes.position.array, nor: g.attributes.normal.array, col: C, mat: T, ao: AO, idx: I, grp }; return this;
   }
 }
-export function pack(models) { // -> {json, bin}
-  const head = [], chunks = []; let off = 0; const put = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength), pad = (4 - u.length % 4) % 4, o = off; chunks.push(u); if (pad) chunks.push(new Uint8Array(pad)); off += u.length + pad; return o; };
-  for (const { out: m } of models) {
-    const n = m.pos.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < m.pos.length; i++) { lo[i % 3] = min(lo[i % 3], m.pos[i]); hi[i % 3] = max(hi[i % 3], m.pos[i]); }
-    // reorder groups: merge same-group ranges
-    const names = [...new Set(m.grp.map(g => g[0]))], idx = [], groups = []; for (const nm of names) { const s = idx.length; for (const [g, a, c] of m.grp) if (g === nm) for (let i = 0; i < c; i++) idx.push(m.idx[a + i]); groups.push([nm, s, idx.length - s]); }
-    // planar streams compress better
-    const p = [new Uint16Array(n), new Uint16Array(n), new Uint16Array(n)]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) p[c][i] = Math.round((m.pos[i * 3 + c] - lo[c]) / max(hi[c] - lo[c], 1e-6) * 65535);
-    const nb = [0, 1, 2].map(c => Int8Array.from({ length: n }, (_, i) => Math.round(clamp(m.nor[i * 3 + c], -1, 1) * 127))), cb = [0, 1, 2].map(c => Uint8Array.from({ length: n }, (_, i) => Math.round(clamp(m.col[i * 3 + c]) * 255))), ab = Uint8Array.from(m.ao, x => Math.round(x * 255)), tb = [0, 1, 2, 3].map(c => Uint8Array.from({ length: n }, (_, i) => c === 2 ? m.mat[i * 4 + 2] * 32 : Math.round(m.mat[i * 4 + c] * 255)));
-    const ix = new Int32Array(idx.length); let pv = 0; for (let i = 0; i < idx.length; i++) { ix[i] = idx[i] - pv; pv = idx[i]; } const i16 = n < 32767; const ixa = i16 ? Int16Array.from(ix) : ix;
-    head.push({ n: m.name, v: n, i: idx.length, s: i16 ? 1 : 0, lo: lo.map(x => +x.toFixed(5)), hi: hi.map(x => +x.toFixed(5)), g: groups, o: [...p.map(put), ...nb.map(put), ...cb.map(put), put(ab), ...tb.map(put), put(ixa)] });
-  }
-  const bin = new Uint8Array(off); let o = 0; for (const c of chunks) { bin.set(c, o); o += c.length; } return { head, bin };
-}
 export { THREE, mergeVertices };

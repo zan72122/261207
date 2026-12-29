@@ -7,14 +7,14 @@ const wood = (a, b, c, ax = 0) => p => { const q = [p[ax], p[(ax + 1) % 3], p[(a
 
 /* giant clam: hinge at origin, mouth toward +z, x is width */
 function valve(up) {
-  const TH = 1.72, N = 4.6, Hh = up ? .74 : .50, A = .15, W = 1.28, L = 1.5, t = .085, dir = up ? 1 : -1;
+  const TH = 1.72, N = 4.6, Hh = up ? .74 : .50, A = .20, W = 1.28, L = 1.5, t = .085, dir = up ? 1 : -1;
   const fold = a => cos(a * N) * (1 - .25 * abs(a) / TH), prof = w => pow(w, .62) * pow(max(1 - pow(w, 2.6), 0), .62) * 1.32;
-  const pt = (w, a, off) => { const f = fold(a), R = (1 + .05 * f) * pow(cos(a * .5), .35), rr = w * R, y = dir * Hh * prof(w) * pow(cos(a * .52), .7) + A * pow(w, 1.7) * f * 1.05 + off; return [rr * sin(a) * W * 1.02, y, rr * cos(a) * L + .18 * w * (1 - cos(a))]; };
+  const pt = (w, a, off) => { const f = fold(a), R = (1 + .085 * f) * pow(cos(a * .5), .35), rr = w * R, y = dir * Hh * prof(w) * pow(cos(a * .52), .7) + A * pow(w, 1.7) * f * 1.05 + off; return [rr * sin(a) * W * 1.02, y, rr * cos(a) * L + .18 * w * (1 - cos(a))]; };
   const rows = 46, lip = 8, inn = 26, tot = rows + lip + inn;
   return surf(128, tot, (u, v) => { const a = (u * 2 - 1) * TH, j = Math.round(v * tot); if (j <= rows) { const w = j / rows, sc = .016 * sin(w * 46) * ss(.15, .5, w) * (1 - ss(.94, 1, w)); return pt(w * .985, a, dir * (t * .5 + .012 + sc)); } if (j <= rows + lip) { const q = (j - rows) / lip * PI, p = pt(.985 + .035 * sin(q), a, dir * (t * .5 * cos(q) + .012 + .0)); return p; } const w = 1 - (j - rows - lip) / inn; return pt(w * .985, a, dir * (-t * .5 * ss(0, .3, w) + .012)); }, { flip: up });
 }
 const clamCol = up => (p, n, u, v) => { const inner = v > 50 / 80, w = v * 80 / 46, a = (u * 2 - 1) * 1.72, f = .5 + .5 * cos(a * 4.6); if (inner) { const q = (v - 54 / 80) / (26 / 80); return mix(hex(0xffd3e6), hex(0xfff7ee), ss(0, .8, q)); } const b = .5 + .5 * sin(w * 46); let c = ramp([[0, hex(0x8d7ad6)], [.35, hex(0xb48be6)], [.7, hex(0xf29bcf)], [1, hex(0xffd9e4)]], w); c = mix(c, hex(0xfff2ee), f * .35 * ss(.2, .9, w)); return mix(c, hex(0x7a62c4), b * .16); };
-for (const up of [true, false]) M(up ? 'clamTop' : 'clamBot', m => { m.add(valve(up), { c: clamCol(up), r: (p, n, u, v) => v > 50 / 80 ? .14 : .34, k: (p, n, u, v) => v > 47 / 80 ? 1 : 0 }); if (!up) m.add(mesh(SU(.1, sd.ell(0, 0, -.02, .42, .16, .16), sd.ell(0, -.3, .1, .7, .28, .3)), [-.8, -.7, -.4], [.8, .3, .5], 60), { c: hex(0x8d7ad6), r: .4 }); }, { rays: 128, aoDist: .3 });
+for (const up of [true, false]) M(up ? 'clamTop' : 'clamBot', m => { m.add(valve(up), { c: clamCol(up), r: (p, n, u, v) => v > 50 / 80 ? .14 : .34, k: (p, n, u, v) => v > 47 / 80 ? 1 : 0 }); if (!up) m.add(mesh(SU(.1, sd.ell(0, 0, -.02, .42, .16, .16), sd.ell(0, -.3, .1, .7, .28, .3)), [-.8, -.7, -.4], [.8, .3, .5], 60), { c: hex(0xe6b3e6), r: .25, k: 1 }); }, { rays: 128, aoDist: .3 });
 
 /* treasure chest: origin bottom centre, open side +y, front +z. inner 1.72 x .98, floor .1, rim .95 */
 const CW = 1.0, CD = .62, CH = .96, WT = .085;

@@ -16,7 +16,7 @@ export class Sand {
   delta(x, z) { const a = this.ix(x), b = this.iz(z), i = floor(a), j = floor(b); if (i < 0 || j < 0 || i >= NX - 1 || j >= NZ - 1) return 0; const u = a - i, v = b - j, k = j * NX + i, d = this.d; return (d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + NX] * (1 - u) + d[k + NX + 1] * u) * v; }
   y(x, z) { return baseY(x, z) + this.delta(x, z); }
   // natural undisturbed surface: faint wind ripples
-  restAt(x, z) { const f = ss(-1.6, -.4, z) * ss(6.4, 5.6, abs(x)) * ss(4.55, 4, z), p = z * 21 + 2.2 * sin(x * 1.3 + .5) + 1.4 * sin(x * .6 - z * .9) + .8 * sin(x * 3.1 + z); return f * .0085 * sin(p) * (.55 + .45 * sin(x * .8 + z * .7)); }
+  restAt(x, z) { const f = ss(-1.6, -.4, z) * ss(6.4, 5.6, abs(x)) * ss(5.6, 5.1, z), p = z * 21 + 2.2 * sin(x * 1.3 + .5) + 1.4 * sin(x * .6 - z * .9) + .8 * sin(x * 3.1 + z); return f * .0085 * sin(p) * (.55 + .45 * sin(x * .8 + z * .7)); }
   rest(k = 1) { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i, r = this.restAt(x0 + (i + .5) * h, z0 + (j + .5) * h); this.d[q] += (r - this.d[q]) * k; } this.dirty.fill(1); }
   wake(i, j, n = 14) { const a = floor(i / TS), b = floor(j / TS); for (let q = max(0, b - 1); q <= min(TZ - 1, b + 1); q++) for (let p = max(0, a - 1); p <= min(TX - 1, a + 1); p++) if (this.act[q * TX + p] < n) this.act[q * TX + p] = n; }
   // finger scoop. (mx,mz) unit motion dir (0,0 for a poke). returns removed volume
@@ -65,5 +65,5 @@ export class Sand {
     for (let it = 0; it < 5; it++) for (let s = 0; s < 4; s++) { const di = s & 1 ? -1 : 1, dj = s & 2 ? -1 : 1; for (let j = dj > 0 ? 0 : AZ - 1; j >= 0 && j < AZ; j += dj) for (let i = di > 0 ? 0 : AX - 1; i >= 0 && i < AX; i += di) { const id = j * AX + i, a = min(i ? A[id - 1] : 99, i < AX - 1 ? A[id + 1] : 99), b = min(j ? A[id - AX] : 99, j < AZ - 1 ? A[id + AX] : 99), q = f[id], u = abs(a - b) >= q ? min(a, b) + q : (a + b + sqrt(2 * q * q - (a - b) * (a - b))) / 2; if (u < A[id]) A[id] = u; } }
     for (let i = 0; i < AX * AZ; i++) this.aBuf[i] = toH(A[i]); this.aTex.needsUpdate = true;
   }
-  arrAt(x, z) { const i = clamp(floor((x - x0) / h / 2), 0, this.AX - 1), j = clamp(floor((z - z0) / h / 2), 0, this.AZ - 1), ox = max(0, abs(x) - 6.5), oz = max(0, z - 4.6, -3.4 - z); return this.A[j * this.AX + i] + hypot(ox, oz) * .3; }
+  arrAt(x, z) { const i = clamp(floor((x - x0) / h / 2), 0, this.AX - 1), j = clamp(floor((z - z0) / h / 2), 0, this.AZ - 1), ox = max(0, abs(x) - 6.5), oz = max(0, z - 5.6, -3.4 - z); return this.A[j * this.AX + i] + hypot(ox, oz) * .3; }
 }
