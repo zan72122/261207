@@ -41,7 +41,7 @@ def build(name='scene',extra=''):
     if has('ground.msh'): m('ground.msh','lawn')
     else: m('ground0.msh','lawn')
     a(person_lines()); a(extra)
-    a("cam wide eye=.05,1.62,4.75 at=.12,.655,-1.0 fov=34 w=2400 h=1500"); a("cam floor eye=.30,1.45,.95 at=.52,-.25,-.62 fov=36 w=2000 h=1400"); a(f"cam vessel eye=-.50,.80,2.42 at=-.875,.150,1.37 fov=26.5 ap=.003 w=2100 h=1400"); a(f"cam fount eye=-.1,.95,1.9 at={FOUNT[0]},.52,{FOUNT[1]} fov=38 w=1600 h=2000")
+    a("cam wide eye=.05,1.62,4.75 at=.12,.655,-1.0 fov=34 w=2400 h=1500"); a("cam floor eye=.30,1.45,.95 at=.52,-.25,-.62 fov=36 w=2000 h=1400"); a(f"cam vessel eye=-.50,.80,2.42 at=-.905,.150,1.385 fov=30 ap=.003 w=2100 h=1400"); a(f"cam fount eye=-.1,.95,1.9 at={FOUNT[0]},.52,{FOUNT[1]} fov=38 w=1600 h=2000")
     q=np.load(C_+'/eyes.npz'); Ec=(q['cl']+q['cr'])/2; h=np.load(C_+'/head.npz')['H'][:3,:3]; hf,hr,hu=h@[0,0,1.],h@[1.,0,0],h@[0,1.,0]
     c=Ec-.030*hu-.02*hf; a(f"cam face eye={v(c+hf*1.05-hr*.34+hu*.02)} at={v(c+hu*.022)} fov=19 ap=.006 w=1800 h=2100"); a(f"cam hand eye={v(np.array([FINGER[0]-.42,.40,FINGER[1]+.62]))} at={v(np.array([FINGER[0]+.01,-.03,FINGER[1]+.02]))} fov=26 w=2000 h=1500"); a(f"cam lady eye=-.55,.98,1.55 at=.66,.20,-1.10 fov=35 w=2100 h=1500"); a(f"cam bust eye={v(np.array([.02,.86,.62]))} at={v(Ec+[-.05,-.17,.0])} fov=26 w=1800 h=2200")
     e=lambda n,c,r,w,**k:a(f"emit {n} c={v(c)} r={r} w={w}")

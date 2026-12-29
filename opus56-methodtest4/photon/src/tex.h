@@ -27,6 +27,6 @@ inline void surface(const Scene&S,const Hit&h,const Mat&m,V3 wo,Surf&s){ s.col=m
    case 7:{ // 草地・土
      float a=fbm(p*1.3f,5,3); s.col=mix(m.col,m.col*V3(1.2f,1.05f,.8f),clamp(.5f+a)); break; }
    case 8:{ // 肌：毛穴と肌理
-     float k=1-smooth(.0f,.9f,h.aux); auto f=[&](V3 q){float a,b;uint32_t i;cell(q*1500,a,b,i);float pore=-smooth(.36f,.12f,a);cell(q*2600,a,b,i,.9f);return pore*.9f+.35f*smooth(.0f,.28f,b-a)+.4f*vnoise(q*900,9);}; if(m.bump>0)n=bumpN(n,grad(f,p,.00006f)*.00035f,m.bump*(.35f+.65f*k)); s.col*=1+.035f*fbm(p*260,3,5); break; }
+     float k=1-smooth(.0f,.9f,h.aux); auto f=[&](V3 q){float a,b;uint32_t i;cell(q*1500,a,b,i);float pore=-smooth(.36f,.12f,a);cell(q*2600,a,b,i,.9f);return pore*.9f+.35f*smooth(.0f,.28f,b-a)+.4f*vnoise(q*900,9);}; if(m.bump>0)n=bumpN(n,grad(f,p,.00006f)*.00035f,m.bump*(.35f+.65f*k)); s.col*=1+.035f*fbm(p*260,3,5); rough=mix(rough,.235f,smooth(1.35f,1.9f,h.aux)); break; }
    default: if(m.bump>0){auto f=[&](V3 q){return fbm(q*m.bumpS,3,61);};n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump);} }
   s.ng=h.ng; if(dot(s.ng,wo)<0){s.ng=-s.ng;n=-n;} if(dot(n,wo)<.02f)n=norm(n+wo*(.03f-dot(n,wo))); s.n=n; s.F0=s.metal?s.col:V3(f0); float a=max(.002f,rough*rough); float an=sqrtf(1-.9f*m.aniso); s.ax=a/an;s.ay=a*an; if(m.aniso>0)s.t=h.tang; }

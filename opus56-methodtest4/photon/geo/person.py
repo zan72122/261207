@@ -79,7 +79,7 @@ def build():
     sc=ss(1,7,hairline(np.stack([x,y,z],1)))*head*(ear<.2); tint(sc,-.20,.030,48)
     tint(red,-.018,.018,24); nm=ss(.45,.62,nail)*(1-head); tint(np.exp(-((nail-.34)/.14)**2)*(1-head),-.04,.02,26); tint(nm,.02,.030,12)
     col=oklch(np.clip(L,.2,.93),np.clip(C,.012,.2),H)*(1-lipm[:,None])+oklch(*lc.T)*lipm[:,None]; mo=ss(.3,.7,inm)*(1-lipm)*head; col=col*(1-mo[:,None])+oklch(.42,.10,20)*mo[:,None]
-    aux=np.clip(1-front*.9+lipm*.9+nm,0,1)   # 毛穴の弱い所ほど 1
+    aux=np.clip(1-front*.9+lipm*.9+nm,0,1)+np.clip(lipm+nm,0,1)   # 毛穴の弱い所ほど 1。唇と爪は 2（艶を強める）
     N=vnormals(P,I); Pw=np.einsum('nij,nj->ni',Am[:,:,:3],P)+Am[:,:,3]; Nw=vnormals(Pw,I); write_mesh('body.msh',Pw,I,Nw,col,aux)
     H4=r.world('head'); tr=lambda q:np.asarray(q)@H4[:3,:3].T+H4[:3,3]; fm=y>-160; k=np.full(len(P),-1); k[fm]=np.arange(fm.sum()); fI=k[I]; fI=fI[(fI>=0).all(1)]
     np.savez(C_+'/head.npz',P=P[fm],N=N[fm],I=fI,lip=lipm[fm],lid=lid[fm],ear=ear[fm],E=E,H=H4,R=R,cl=ec['l'][0],cr=ec['r'][0],lidl=lids['l'],lidr=lids['r']); np.savez(C_+'/joints.npz',**{k.replace('.','_'):np.stack([r.pos(k),r.pos(k,1)]) for k in r.J}); eyes(ec,R,H4,lids)
