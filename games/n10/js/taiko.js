@@ -1264,7 +1264,7 @@ function emit(kind, T, auto) {
     if (n >= 2) { audio.release(fueA, when); fueA = audio.note('fue', N.m, when, hold, .72 * v); } if (n >= 8) { audio.release(fueB, when); fueB = audio.note('fue', penta(N.m, -2), when, hold, .42 * v); }
     if (N.strong) { const R = ROOT[N.c]; if (n >= 3) audio.note('bass', R[0], when, .6, .75 * v, .7); if (n >= 6) for (const m of R) audio.note('koto', m + 12, when, .5, .36 * v, .9); }
     if (n >= 10 && N.first) audio.note('bell', N.m, when, .5, .35, 1.2);
-    if (auto && N.strong) { beatStep(); danceStep(st.phase === 'climax' ? [2, 3, 6, 0, 3, 2, 4, 5][st.steps % 8] : st.steps % 2 ? 2 : 3, st.phase === 'climax' ? .78 : .36); if (n && st.steps % 4 === 0 && st.phase !== 'climax') masterHit(.16, when); }
+    if (auto && (N.strong || st.phase === 'climax')) { beatStep(); danceStep(st.phase === 'climax' ? [2, 3, 0, 6, 3, 2, 4, 5][st.steps % 8] : [2, 3, 2, 3, 4, 4, 6, 6][st.steps % 8], st.phase === 'climax' ? .80 : .52); if (n && st.steps % 4 === 0 && st.phase !== 'climax') masterHit(.16, when); }
     return N.d;
   }
   if (kind === 'fill') { audio.fx('kane', { v: (n >= 1 ? .20 : .10) * v, when, wet: .25 }); if (n >= 5) audio.fx('clap', { v: .16 * v, when, pan: .2, wet: .3 }); if (n >= 7) audio.note('koto', penta(lastM, -2) - 12, when, .3, .30, .5); }
@@ -1329,6 +1329,7 @@ function act(a, dt) {
   /* いる場所 */
   let run = 0, yaw = 0;
   if (a.state === 'wait') {
+    if (S - st.lastHit > 2.5 && a.y === 0 && R0() < dt * .22) a.vy = 2.6 + R0() * 1.4;   /* 待ちきれなくて、ときどき小さくはねる */
     a.ps = damp(a.ps, a.prog, 8, dt); const [x0, z0, x1, z1] = START[a.id], u = a.ps, x = lerp(x0, x1, u), z = lerp(z0, z1, u); run = clamp(abs(x - R.x) / max(dt, .001) * .4); R.set(x, standY(x, z), z); yaw = clamp(-x * .075, -.6, .6) + (z < -5 ? 0 : -Math.sign(x) * .15);
   } else if (a.state === 'go') {
     const g = a.go; g.t += dt; const u = clamp(g.t / .84), p = slotPos(a.slot, _sp), k = min(2, floor(u * 3)), f = u * 3 - k; R.x = lerp(g.x, p.x, u); R.z = lerp(g.z, p.z, u); R.y = lerp(g.y, standY(p.x, p.z), u) + sin(clamp(f) * PI) * (k === 2 ? 1.5 : .8); run = 1; yaw = atan2(p.x - g.x, p.z - g.z) * .45; if (k !== g.k) { g.k = k; audio.fx('hop', { v: .22, rate: 1.15 - a.s * .2 + k * .08, pan: R.x / 8 }); } if (u >= 1) arrived(a);
@@ -1351,7 +1352,7 @@ function act(a, dt) {
   const sq = a.squash * a.squash * sin(a.squash * 8) * .20 + air * clamp(a.vy * .03, -.1, .1) - bob * .035 * gp + idle * .008 + (hush ? .10 : 0) + (q.move === 1 ? .17 * w * smooth(.02, .16, tau) : 0) - (q.move === 0 ? .07 * w : 0), pm = a.pump * .05;
   a.hop.position.y = a.y; a.hop.scale.set(a.s * (1 + pm - sq * -.55), a.s * (1 - sq + pm), a.s * (1 + pm + sq * .55)); a.body.rotation.x = damp(a.body.rotation.x, base[6] + (hush ? .16 : 0), 16, dt); a.body.rotation.z = damp(a.body.rotation.z, base[7], 18, dt); a.body.rotation.y = sway * .07 * gp;
   /* 頭・耳・しっぽ・足 */
-  const hx = bob * .10 * gp - (w > .3 && q.move === 0 ? .20 : 0) - (hush ? .12 : 0) - (st.phase === 'climax' || st.sky > 0 ? .16 * (.5 + .5 * sin(T * .7 + a.seed)) : 0), hz = -base[7] * .5 + (q.move === 6 ? .16 * q.s * w : 0) + (a.state === 'wait' ? .10 * sin(st.bp * PI + a.seed) * (follow.taps ? 1 : 0) : 0);
+  const hx = bob * .10 * gp - (w > .3 && q.move === 0 ? .20 : 0) - (hush ? .12 : 0) - (st.phase === 'climax' || st.sky > 0 ? .16 * (.5 + .5 * sin(T * .7 + a.seed)) : 0), hz = -base[7] * .5 + (q.move === 6 ? .16 * q.s * w : 0) + (a.state === 'wait' ? (S - st.lastHit < 3 ? .12 * sin(st.bp * PI + a.seed) : .11 * sin(T * 1.9 + a.seed * 2)) : 0);
   a.head.rotation.x = damp(a.head.rotation.x, hx, 14, dt); a.head.rotation.z = damp(a.head.rotation.z, hz, 14, dt); a.head.rotation.y = damp(a.head.rotation.y, isM ? .5 : sway * .10 * gp + (a.state === 'wait' ? idle * .10 : 0), 8, dt);
   const vh = (a.y - a.py) / max(dt, .004); a.py = a.y; a.earA += (-a.earA * 130 - a.earV * 9 - clamp(vh, -4, 4) * 22) * dt; a.earA = clamp(a.earA, -.9, .9); a.earV = clamp(a.earV + a.earA * dt, -1, 1); a.ears.forEach((e, i) => { e.rotation.x = clamp(a.earA * .5 + a.earV * .6, -.8, .8) - .05; e.rotation.z = e.userData.rz * (1 + bob * .8) + .03 * sin(T * 2.3 + i * 2 + a.seed); });
   if (a.tail) { a.tail.rotation.y = sway * .34 * gp + sin(T * (a.joy ? 14 : 2.2) + a.seed) * (a.joy ? .28 : .08); a.tail.rotation.x = bob * .10 * gp + air * .25; }
@@ -1398,14 +1399,16 @@ function pickDrum(x, y, loose) {
 function pickAnimal(x, y) { let best = null, bd = 1; for (const a of list) { const R = a.root.position; toScreen(_r.set(R.x, R.y + a.height * .52, R.z), _c); toScreen(_r.set(R.x, R.y + a.height * 1.02, R.z), _top); const h = max(38, (_c.y - _top.y) * 1.1), d = hypot((x - _c.x) / (h * .8), (y - _c.y) / h); if (d < bd) { bd = d; best = a; } } return best; }
 function down(e) {
   audio.unlock(); const x = e.clientX, y = e.clientY, p = { x, y, d: null, acc: 0, t: S, mute: null }; ptr.set(e.pointerId, p); st.lastTouch = S; st.hintT = 5; for (const d of drums) d.want = 0;
-  const h = pickDrum(x, y, true); if (h && (h.d.i || !pickAnimal(x, y))) { p.d = h.d; const ok = hit(h.d, h.u, h.v); if (!ok) p.mute = h; return; }
+  let h = pickDrum(x, y, false); if (!h && !pickAnimal(x, y) && !nearFire(x, y)) h = pickDrum(x, y, true); if (h && (h.d.i || !pickAnimal(x, y))) { p.d = h.d; const ok = hit(h.d, h.u, h.v); if (!ok) p.mute = h; return; }
   touchWorld(x, y);
 }
+/* 炎のまん中あたりを触ったか */
+function nearFire(x, y) { for (const f of fires) { toScreen(_r.set(f.x, f.y + .5 + 1.5 * f.k, f.z), _c); if (hypot(x - _c.x, (y - _c.y) * .55) < CH * (.035 + .025 * f.k)) return f; } return null; }
 function touchWorld(x, y) {
-  const a = pickAnimal(x, y); if (a) {
+  const a = nearFire(x, y) ? null : pickAnimal(x, y); if (a) {
     if (a === master) { hit(drums[0], (R0() - .5) * .3, (R0() - .5) * .3); return; } a.joy = 2; a.open = 1; a.vy = 5.8; a.squash = .6; const R = a.root.position; audio.fx('pop', { v: .34, rate: 1.35 - a.s * .25, pan: R.x / 8 }); audio.note('koto', penta(69, a.slot ?? CAST.indexOf(a.id) % 6), audio.now, .4, .7, .8); sparkle(R.x, R.y + a.s * 1.5, R.z + .5, HUE[a.id], 9);
     if (a.state === 'dance') a.spinV = 1; else if (a.state === 'wait' && st.phase === 'gather') { a.prog = min(1.02, a.prog + .09); if (a.prog >= 1) join(a); } return; }
-  for (const f of fires) { toScreen(_r.set(f.x, f.y + 1.0 + f.k, f.z), _c); if (hypot(x - _c.x, (y - _c.y) * .6) < CH * .07) { f.puff = 1.6; audio.fx('flare', { v: .5, pan: f.x / 9 }); for (let i = 0; i < 14; i++) bit({ type: P_DOT, x: f.x + (R0() - .5) * .7, y: f.y + .4, z: f.z + .6, vx: (R0() - .5) * 2, vy: 2.5 + R0() * 3.4, drag: .6, s: .14 + R0() * .16, life: .9 + R0() * .8, col: i % 3 ? '#ffb347' : '#ff7a3c' }); return; } }
+  { const f = nearFire(x, y); if (f) { f.puff = 1.6; audio.fx('flare', { v: .5, pan: f.x / 9 }); for (let i = 0; i < 14; i++) bit({ type: P_DOT, x: f.x + (R0() - .5) * .7, y: f.y + .4, z: f.z + .6, vx: (R0() - .5) * 2, vy: 2.5 + R0() * 3.4, drag: .6, s: .14 + R0() * .16, life: .9 + R0() * .8, col: i % 3 ? '#ffb347' : '#ff7a3c' }); return; } }
   let bl = null, bd = CH * .05; for (const l of lamps) { toScreen(l.p, _c); const d = hypot(x - _c.x, y - _c.y); if (d < bd) { bd = d; bl = l; } } if (bl) { bl.sv += x < CW / 2 ? 3.2 : -3.2; bl.fl = 1; audio.note('bell', penta(74, lamps.indexOf(bl) % 8), audio.now, .5, .6, 1.2); if (!bl.on) bl.ch = min(.95, bl.ch + .3); return; }
   for (const w of wheels) { toScreen(w.p, _c); if (hypot(x - _c.x, y - _c.y) < CH * .05) { w.v = 22; audio.fx('kane', { v: .14, rate: .8 }); return; } }
   if (y < CH * .42) { atZ(x, y, -27, _r); if (st.climaxes && st.phase !== 'hush') { launch({ x: _r.x, y: max(6, _r.y), rise: .6, type: ['kiku', 'heart', 'star', 'flower', 'face', 'ring'][floor(R0() * 6)], hue: DRUMS[floor(R0() * 7)].hue, R: 2.7 }); } else { bit({ type: P_STAR, x: _r.x, y: _r.y, z: -27, s: 1.5, life: 1.1, col: '#fff4c4' }); sparkle(_r.x, _r.y, -27, '#fff4c4', 9, 4, .7); audio.note('bell', penta(74, floor((1 - y / CH) * 8)), audio.now, .5, .45, 1.2); } return; }
