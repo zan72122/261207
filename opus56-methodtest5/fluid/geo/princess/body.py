@@ -36,7 +36,7 @@ def posed(verbose=True,over={}):
     if verbose:
         c,n,f=palm(r); e=r.pos('lowerarm01.L'); w=r.pos('wrist.L'); hd=nrm(np.mean([r.pos(f'finger{q}-1.L') for q in (2,3,4,5)],0)-w); print('左腕の伸び %.2f ねじれ %.0f 手首の曲げ %.0f 肘の角 %.0f'%(a[0][0],a[1],np.degrees(np.arccos(hd@nrm(w-e))),np.degrees(np.arccos(nrm(r.pos('upperarm01.L')-e)@nrm(w-e)))),'掌',np.round(c,3),'向き',np.round(n,2),'指の向き',np.round(f,2)); print('右腕 %.2f ねじれ %.0f'%(b[0][0],b[1]),'目',np.round(Hw,3),'視線の方位 %.0f 仰角 %.0f'%(np.degrees(np.arctan2(g[0],g[2])),np.degrees(np.arcsin(g[1]/np.linalg.norm(g)))),'胸の方位 %.0f'%np.degrees(np.arctan2(*(r.world('spine01')[:3,:3]@[0,0,1.])[[0,2]])))
     return V,r
-HEAD_YAW,HEAD_PITCH,HEAD_ROLL=60.,-15.,-8.
+HEAD_YAW,HEAD_PITCH,HEAD_ROLL=62.,-15.,-8.
 LEFT=dict(point=(.955,-.09,.22),back=(-.02,-1,-.58),curl=[(6,14,10),(7,15,10),(10,19,12),(12,22,13),(14,25,14)],spread=[16,4,1,-3,-7],cup=(0,3,7,13),thumb=(16,0,0))
 RWRIST=np.array([-.4585,.5721,.8945])
 RIGHT=dict(point=(-.457,.042,.888),back=(-.207,1,.099),curl=[(-24,6,6),(.3,7.1,5.3),(-8.4,5.7,4.4),(-4.5,4.7,3.8),(3.8,8.8,6.3)],spread=[2.8,-3,0,2,5],thumb=(26.7,0,0))   # rhand.py で腿に沿わせた値
@@ -209,7 +209,7 @@ def hand_col(r,A,F,V):
     I=tris(f); ed=np.sort(np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]),1); _,n=np.unique(ed,axis=0,return_counts=True); a_,b_,c_=X_[I[:,0]],X_[I[:,1]],X_[I[:,2]]; vol=np.einsum('ij,ij->',a_,np.cross(b_,c_))/6; assert (n==2).all() and vol>0; write_mesh('hand_col.msh',X_,I,vnormals(X_,I)); print('hand_col.msh 三角形',len(I),'閉じている','体積 %.0f cm3'%(vol*1e6))
 # ---- 目
 def eyes(ec,R,H4,lids):
-    ri=.00605*R/.0147*1.10; tl=np.arcsin(ri*1.03/R); pup=.0021; parts={k:[] for k in ('sclera','iris','cornea')}; na=160
+    ri=.00605*R/.0147*1.10; tl=np.arcsin(ri*1.03/R); pup=.0021; parts={k:[] for k in ('sclera','iris','cornea')}; na=108
     def polar(nr,fz):
         a=np.arange(na)*2*np.pi/na; A,S=np.meshgrid(a,np.linspace(0,1,nr),indexing='ij'); p,c=fz(A,S); return p.reshape(-1,3),grid_faces(na,nr,True),c.reshape(-1,3)
     def scl(A,S):

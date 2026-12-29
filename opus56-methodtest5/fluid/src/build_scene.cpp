@@ -103,6 +103,10 @@ static void wheel(){Rng r(31);Mesh&m=mk("wheel",M_WOOD,true);const float pt=6.28
 // ---- 水飲み場：木の樋と石の鉢
 static const V3 SPT{.56f,1.12f,.62f};
 static void spout(){Rng r(41);Mesh&m=mk("spout",M_WOOD);V3 d=norm(V3(-.80f,-.10f,.55f)),o=SPT-d*.62f;V3 up{0,1,0},sd=norm(cross(d,up)),u=cross(sd,d);uint32_t b=m.v.size();const int S=16,K=18;V3 c=oklch(.50f,.060f,66);for(int k=0;k<=S;k++){V3 q=o+d*(.62f*k/S)+u*(.006f*vnoise(V3(k*.6f,2,3)));for(int i=0;i<=K;i++){float t=(float)i/K;float a,rr;if(t<.5f){a=-1.65f+3.3f*(t/.5f);rr=.044f;}else{a=1.65f-3.3f*((t-.5f)/.5f);rr=.030f;}V3 dr=sd*sin(a)-u*cos(a);V3 p=q+dr*rr;m.add(p,dr*(t<.5f?1.f:-1.f),c*(t<.5f?1.f:.7f),0,.62f*k/S,a*rr);}}for(int k=0;k<S;k++)for(int i=0;i<=K;i++){uint32_t a=b+k*(K+1)+i,e=b+k*(K+1)+(i+1)%(K+1);m.quad(a,a+K+1,e+K+1,e);}m.normals();
+  // 水の来る柱（中をくり抜いた丸太）と、樋を下から支える腕
+  {V3 e=o+d*.035f;float yb=.55f,yt=e.y+.165f,rr=.074f;uint32_t b0=m.v.size();const int A=22,H=26;V3 pc=oklch(.40f,.045f,64),mo=oklch(.45f,.09f,124);for(int k=0;k<=H;k++){float y=mix(yb,yt,k/(float)H),t=(yt-y);float q=rr*(1+.10f*ss(.6f,0.f,y-yb)+.05f*vnoise(V3(1,y*3,4)))*(t<.035f?sqrt(max(0.f,1-(1-t/.035f)*(1-t/.035f)))*.75f+.25f:1);for(int i=0;i<=A;i++){float a=6.2831853f*i/A;float ck=1-.05f*ss(.55f,.9f,vnoise(V3(cos(a)*4,y*.8f,sin(a)*4)));V3 dr{cos(a),0,sin(a)};float g=ss(-.05f,.45f,vnoise(V3(cos(a)*1.6f,y*5,sin(a)*1.6f))+.35f*dr.x*-1.f+.9f*ss(.10f,.0f,t)-.25f);m.add(V3(e.x,y,e.z)+dr*(q*ck),dr,mix(pc,mo,g*.8f),0,y,a*rr);}}for(int k=0;k<H;k++)for(int i=0;i<A;i++){uint32_t a=b0+k*(A+1)+i;m.quad(a,a+A+1,a+A+2,a+1);}uint32_t ct=m.v.size();m.add(V3(e.x,yt+.004f,e.z),V3(0,1,0),mix(pc,mo,.6f),0,0,0);for(int i=0;i<A;i++)m.tri(ct,b0+H*(A+1)+i+1,b0+H*(A+1)+i);
+   Mesh t;V3 c2=oklch(.44f,.050f,62);beam(t,V3(e.x,e.y-.235f,e.z)+d*.05f,e+d*.27f-u*.052f,.017f,.015f,sd,r.u(),c2,.005f,.002f);beam(t,e+d*.265f-u*.056f-sd*.062f,e+d*.265f-u*.056f+sd*.062f,.016f,.012f,u,r.u(),c2,.004f,.002f);m.append(t);}
+
   Mesh&s=mk("basin",M_STONE);vector<V3> pr{{0,0,0},{.17f,0,0},{.215f,.035f,0},{.245f,.12f,0},{.262f,.20f,0},{.262f,.225f,0},{.250f,.238f,0},{.225f,.236f,0},{.212f,.22f,0},{.195f,.15f,0},{.15f,.085f,0},{.08f,.068f,0},{0,.064f,0}};vector<V3> q;for(size_t i=0;i+1<pr.size();i++)for(int k=0;k<4;k++)q.push_back(mix(pr[i],pr[i+1],k/4.f));q.push_back(pr.back());lathe(s,{.40f,.155f,.76f},q,72,oklch(.52f,.022f,85),.020f);s.normals();for(auto&v:s.v){float n=fbm(v.p*9.f,3);v.c=mix(v.c*(1+.5f*n),oklch(.45f,.08f,125),ss(.0f,.3f,n+.25f*(.30f-v.p.y)/.15f)*.6f);v.w=ss(.33f,.42f,v.p.y)*.8f;}}
 // ---- 植物の素：枝・葉・草・花（ひな形を作って並べる）
 struct Inst{V3 p;float q[4];float s;V3 tint;V3 irr,dir;};struct Proto{Mesh m;vector<Inst> in;};static map<string,Proto> PR;
@@ -171,6 +175,8 @@ int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++)
   mill();flume();wheel();spout();plants(Q);
   // 姫（衣装がそろった時だけ場面に入れる）
   if(FILE*dq=fopen((PD+"/dress.msh").c_str(),"rb")){fclose(dq);struct P{const char*f;int mat;};for(P p:{P{"body",M_SKIN},{"dress",M_SILK},{"trim",M_METAL},{"gem",M_PEARL},{"flower",M_PETAL},{"eye_sclera",M_SCLERA},{"eye_iris",M_IRIS},{"eye_cornea",M_CORNEA}}){Mesh m;if(loadMsh(m,PD+"/"+p.f+".msh")){m.name=string("p_")+p.f;m.mat=p.mat;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}
+    // 白目：網の点では細い血管を描けず、まだらな汚れに見えるので、色みを抑えて明るさだけ残す
+    for(auto&m:M)if(m.name=="p_eye_sclera")for(auto&v:m.v){float l=v.c.x*.27f+v.c.y*.67f+v.c.z*.06f;if(v.c.x<v.c.y*1.6f)v.c=mix(v.c,V3(1.03f,.985f,.95f)*(l*.35f+.65f*min(l,.62f)+.10f),.85f);}
     for(auto&m:M)if(m.name=="p_dress")for(auto&v:m.v){V3 k(.96f,.90f,1.14f);v.c=V3(v.c.x*k.x,v.c.y*k.y,v.c.z*k.z);}  // 暖かい日の下で朱に寄らないよう、薔薇色へ少し戻す
     struct H{const char*f;int st;float rs;};for(H p:{H{"hair",2,1.f},{"hair_fine",2,1.f},{"brow_lash",1,1.f}}){Mesh m;if(loadCrv(m,PD+"/"+p.f+".crv",Q?1:2,p.rs)){m.name=string("p_")+p.f;m.mat=M_HAIR;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}}
   for(auto&m:M)if(m.mat!=M_TERRAIN&&m.mat!=M_HAIR)orient(m);for(auto&p:PR)orient(p.second.m);
@@ -192,7 +198,7 @@ int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++)
       for(size_t i=0;i<m.v.size();i++){Vx&x=m.v[i];int s2=sp;if(m.name=="terrain_far")s2=max(16,sp/4);bake(x.p+of,x.n,s2,i*7+pass*3,pass,ni[i],nd[i],m.mat==M_SKIN||m.mat==M_SILK?.0015f:.004f);}
       for(size_t i=0;i<m.v.size();i++){m.v[i].irr=ni[i];m.v[i].dir=nd[i];}nv+=m.v.size();
       // 肌と絹：点ごとの標本のばらつきを、網のつながりに沿ってならす
-      if(m.mat==M_SKIN||m.mat==M_SILK){size_t n=m.v.size();vector<V3> a(n),b(n);vector<float> w(n);for(int it=0;it<(m.mat==M_SKIN?10:5);it++){for(size_t i=0;i<n;i++){a[i]=m.v[i].irr;b[i]=m.v[i].dir;w[i]=1;}for(size_t t=0;t<m.i.size();t+=3)for(int e=0;e<3;e++){uint32_t p=m.i[t+e],q=m.i[t+(e+1)%3];float k=max(0.f,dot(m.v[p].n,m.v[q].n));k*=k*k;a[p]+=m.v[q].irr*k;b[p]+=m.v[q].dir*k;w[p]+=k;a[q]+=m.v[p].irr*k;b[q]+=m.v[p].dir*k;w[q]+=k;}for(size_t i=0;i<n;i++){m.v[i].irr=a[i]/w[i];m.v[i].dir=b[i]/w[i];}}}
+      if(m.mat==M_SKIN||m.mat==M_SILK||m.mat==M_SCLERA||m.mat==M_IRIS){size_t n=m.v.size();vector<V3> a(n),b(n);vector<float> w(n);for(int it=0;it<(m.mat==M_SILK?5:m.mat==M_SKIN?10:24);it++){for(size_t i=0;i<n;i++){a[i]=m.v[i].irr;b[i]=m.v[i].dir;w[i]=1;}for(size_t t=0;t<m.i.size();t+=3)for(int e=0;e<3;e++){uint32_t p=m.i[t+e],q=m.i[t+(e+1)%3];float k=max(0.f,dot(m.v[p].n,m.v[q].n));k*=k*k;a[p]+=m.v[q].irr*k;b[p]+=m.v[q].dir*k;w[p]+=k;a[q]+=m.v[p].irr*k;b[q]+=m.v[p].dir*k;w[q]+=k;}for(size_t i=0;i<n;i++){m.v[i].irr=a[i]/w[i];m.v[i].dir=b[i]/w[i];}}}
       // 水車は回るので、一周ぶんを輪の対称でならす代わりに、面ごとの平均へ寄せる
       if(m.dyn){V3 av;for(auto&x:m.v)av+=x.irr;av=av/max<size_t>(1,m.v.size());for(auto&x:m.v){x.irr=mix(x.irr,av,.55f);x.dir=V3(0,.35f,.25f);}}}
     fprintf(stderr,"焼き込み %d 回目 %.1fs\n",pass+1,omp_get_wtime()-T0);}

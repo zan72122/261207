@@ -98,7 +98,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  #elif MAT==10
  {vec4 a=texture(uDet,vL.xy*21.+vL.z*17.),b=texture(uDet,vL.zy*47.+vL.x*23.);float lip=smoothstep(1.2,1.9,vA),por=1.-clamp(vA,0.,1.);vec3 T=normalize(cross(G,vec3(.3,.9,.1))),B=cross(G,T);N=normalize(N+(T*(a.r+b.r-1.)+B*(a.g+b.g-1.))*.05*por);dirK=.25;al*=.96+.08*a.a;ro=mix(.44,.24,lip);{float wh=1.-smoothstep(.05,.13,length(vP-vec3(.39,.80,.73)));ro=mix(ro,.17,wh);al*=1.-.12*wh;}f0=vec3(.032);}
  #elif MAT==11
- {float lace=clamp(vA,0.,1.);vec2 u=vU*vec2(260.,260.);float wv=texture(uDet2,vU*vec2(9.,2.)).b;al*=.93+.12*wv;ro=mix(.36,.75,lace);f0=mix(vec3(.055)+al*.10,vec3(.03),lace);tcol=al*.5;trans=mix(.10,.4,lace);}
+ {float lace=clamp(vA,0.,1.);vec2 u=vU*vec2(260.,260.);float wv=texture(uDet2,vU*vec2(9.,2.)).b;{vec4 cr=texture(uDet3,vL.xz*1.9+vL.y*1.3);vec3 T=normalize(cross(G,vec3(.1,.2,1.))),B=cross(G,T);N=normalize(N+(T*(cr.r-.5)+B*(cr.g-.5))*.10);}al*=.93+.12*wv;ro=mix(.47,.75,lace);f0=mix(vec3(.040)+al*.07,vec3(.03),lace);tcol=al*.5;trans=mix(.10,.4,lace);}
  #elif MAT==13
  {ro=.24;f0=mix(al,vec3(1.,.78,.42),.15);al*=.04;}
  #elif MAT==14
@@ -141,7 +141,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  if(spec>0.){float nlp=max(nl,0.);L+=sun*nlp*ggx(nh,max(ro,.05))*visS(nlp,nv,ro)*fres(f0,vh);
   #if MAT==11
   // 絹：糸の向きに伸びる照りと、縁の柔らかな照り
-  vec3 T=normalize(cross(G,vec3(.1,.2,1.)));float th=dot(T,H);L+=sun*max(nl,0.)*pow(max(0.,1.-th*th),40.)*al*.22;L+=al*(irr*.55+sun*.05)*pow(1.-nv,3.);
+  vec3 T=normalize(cross(G,vec3(.1,.2,1.)));float th=dot(T,H);L+=sun*max(nl,0.)*pow(max(0.,1.-th*th),16.)*al*.13;L+=al*(irr*.55+sun*.05)*pow(1.-nv,3.);
   #endif
   if(uEnvOn>.5){vec3 R=reflect(-V,N);R=normalize(mix(R,N,ro*ro*.6));vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.);L+=env(vP,R,ro)*F*occ;}}
  #if MAT==17
@@ -207,11 +207,14 @@ vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,
  vec3 sp=uSunE*sh*max(nl,0.)*ggx(nh,rgh)*visS(max(nl,.01),max(nv,.05),rgh)*(.02+.98*pow(1.-max(dot(V,H),0.),5.));sp=min(sp,vec3(26.));
  // 空気：水中の気泡（青みのある乳白）と、水面に集まった泡（粒子の速度で運ばれるレース模様）を分けて重ねる
  float a=vA,sp_=length(vU);float fast=smoothstep(1.3,3.4,sp_);float n1=adv(vP,vU,1.5,.22),n2=adv(vP+3.3,vU,4.7,.07);float n=n1*.55+n2*.45;
- vec3 Lf=uSunE*(sh*clamp((nl+.55)/1.55,0.,1.)*.92+.05)/PI+irr*(.80+.20*N.y);
- float a2=clamp(a*1.9,0.,1.);
- float milk=(1.-exp(-a2*a2*(1.2+11.*thick)))*mix(.35,1.,uFoam);vec3 mc=mix(lch(.85,.052,190.),lch(.95,.016,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.90);
- float cov=max(smoothstep(.05,.95,a2),fast*smoothstep(.05,.45,a2)*.80);float edge=1.-cov;float lace=smoothstep(edge-.05,edge+.13,n*1.16-.10);lace*=smoothstep(.03,.12,a2)*mix(.30,1.,uFoam);
- vec3 foam=lch(.965,.008,205.)*Lf*mix(.70,1.12,smoothstep(.22,.78,n2));col=mix(col,foam,lace*.94);float fo=max(lace,milk*.6);
+ float a2=clamp(a*1.75,0.,1.);
+ // 泡の起伏：流れに引かれた模様を高さとみなし、面の向きを画面の傾きから起こす
+ vec3 Nf=N;{vec3 px=dFdx(vP),py=dFdy(vP);float hh=(n1*.6+n2*.4)*mix(.055,.085,fast);vec3 r1=cross(py,N),r2=cross(N,px);float dt_=dot(px,r1);vec3 gr=sign(dt_)*(dFdx(hh)*r1+dFdy(hh)*r2);Nf=normalize(abs(dt_)*N-gr*smoothstep(16.,5.,dist));if(any(isnan(Nf)))Nf=N;}
+ float pit=smoothstep(.18,.72,n2*.6+n1*.4);float nf=dot(Nf,uSun);
+ vec3 Lf=uSunE*(sh*clamp((nf+.45)/1.45,0.,1.)*mix(.55,.96,pit)+.05)/PI+irr*(.80+.20*Nf.y)*mix(.70,1.,pit);
+ float milk=(1.-exp(-a2*a2*(1.2+11.*thick)))*mix(.35,1.,uFoam);vec3 mc=mix(lch(.80,.058,190.),lch(.93,.020,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.88);
+ float cov=max(smoothstep(.05,1.02,a2),fast*smoothstep(.08,.70,a2)*.74);float edge=1.-cov;float sf=mix(.13,.26,fast);float lace=smoothstep(edge-.05,edge+sf,n*1.16-.10);lace*=smoothstep(.03,.14,a2)*mix(.30,1.,uFoam);
+ vec3 foam=mix(lch(.86,.030,215.),lch(.955,.008,205.),pit)*Lf;col=mix(col,foam,lace*.93);float fo=max(lace,milk*.6);
  // 泡の細かい凹凸で、照り返しを散らす
  col=mix(col,rf,F*(1.-fo*.80));col+=sp*(1.-fo*.65);
  oC=vec4(max(col,0.),1);}`;

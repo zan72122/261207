@@ -6,6 +6,9 @@ def nrm(a): a=np.asarray(a,float); return a/np.maximum(np.linalg.norm(a,axis=-1,
 def write_mesh(name,P,I,N=None,C=None,A=None):
     P=np.asarray(P,np.float32); I=np.asarray(I,np.uint32).reshape(-1,3); fl=(N is not None)|((C is not None)<<1)|((A is not None)<<2)
     assert len(I)==0 or I.max()<len(P),name; assert np.isfinite(P).all(),name
+    q=P[I].astype(float); I=I[np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-13]   # つぶれた三角形は書かない
+    if N is not None: N=np.array(N,np.float32); z=np.linalg.norm(N,axis=1)<.5; N[z]=nrm(P[z]-P.mean(0)+1e-9) if z.any() else N[z]
+    if C is not None: C=np.array(C,np.float32); C*=np.minimum(1,.93/np.maximum(C.max(1),1e-6))[:,None]   # 反射率は 1 を越えさせない（色味は保つ）
     with open(os.path.join(G,name),'wb') as f:
         f.write(struct.pack('<4I',0x3148534d,len(P),len(I),int(fl))); f.write(P.tobytes())
         for a in (N,C):

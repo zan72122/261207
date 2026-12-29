@@ -1,7 +1,7 @@
 // 束ねる： node tools/dist.mjs <場面フォルダ> <水Aフォルダ> <出力 dist> [水Bフォルダ]
-import fs from 'fs';import path from 'path';const [,,sc,wa,out,wb]=process.argv;const root=path.dirname(path.dirname(new URL(import.meta.url).pathname));const rd=f=>fs.readFileSync(path.join(root,f),'utf8');
+import fs from 'fs';import path from 'path';import zlib from 'zlib';const [,,sc,wa,out,wb]=process.argv;const root=path.dirname(path.dirname(new URL(import.meta.url).pathname));const rd=f=>fs.readFileSync(path.join(root,f),'utf8');
 fs.mkdirSync(out+'/data',{recursive:true});for(const f of fs.readdirSync(out+'/data'))fs.unlinkSync(out+'/data/'+f);
-const CH=3e6;const files={};const wr=(n,b)=>{let k=0;for(let o=0;o<b.length;o+=CH,k++)fs.writeFileSync(`${out}/data/${n}${k}.js`,`__D["${n}${k}"]="${b.subarray(o,o+CH).toString('base64')}"`);files[n]=k};
+const CH=3e6;const files={};const wr=(n,b)=>{b=zlib.deflateRawSync(b,{level:9});let k=0;for(let o=0;o<b.length;o+=CH,k++)fs.writeFileSync(`${out}/data/${n}${k}.js`,`__D["${n}${k}"]="${b.subarray(o,o+CH).toString('base64')}"`);files[n]=k};
 wr('scene',fs.readFileSync(sc+'/scene.bin'));const wj=JSON.parse(fs.readFileSync(wa+'/frames.json','utf8'));wr('water',Buffer.concat([...wj.frames.map((f,i)=>fs.readFileSync(`${wa}/w${String(i).padStart(3,'0')}.bin`)),fs.readFileSync(wa+'/drops.bin'),fs.readFileSync(wa+'/mist.bin')]));
 const wjb=wb&&fs.existsSync(wb+'/frames.json')?JSON.parse(fs.readFileSync(wb+'/frames.json','utf8')):undefined;if(wjb){wjb.drops=0;wr('waterb',Buffer.concat(wjb.frames.map((f,i)=>fs.readFileSync(`${wb}/w${String(i).padStart(3,'0')}.bin`))))}
 const ex=f=>fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):undefined;const man={files,scene:JSON.parse(fs.readFileSync(sc+'/scene.json','utf8')),water:wj,waterb:wjb,...(ex(root+'/web/manifest_extra.json')||{})};
