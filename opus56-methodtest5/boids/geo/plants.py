@@ -49,11 +49,11 @@ def flower(kind,seed,hi=True):
             for j in range(9 if hi else 6):t=j/(9 if hi else 6)*6.283;petal(m,top+ax*.010,ax,X*np.cos(t)+Y*np.sin(t),.020,.013,.75,j,2 if hi else 1,3 if hi else 2,notch=.25,ruf=.1)
             P,F,N=ball(1,7 if hi else 4,5 if hi else 3);M=np.stack([X,ax,Y],1);m.add((P*[.0052,.0085,.0052])@M.T+top+ax*.002,F,N=N@M.T,U=[.96,0,0,STEM])
         else:# ラベンダー
-            for j in range(20 if hi else 7):t=j/(19 if hi else 6);c=top+d*(.075*(t-.35));aa=j*2.4;o=nrm(X*np.cos(aa)+Y*np.sin(aa)+d*.7);w=.0058*(1.05-.5*t)*(1 if hi else 1.7);P,F,N=ball(1,5 if hi else 4,4 if hi else 3);m.add(P*w*[1,1.25,1]+c+o*w*.9,F,N=N,U=[.98,t,j,PETAL])
+            for j in range(20 if hi else 5):t=j/(19 if hi else 4);c=top+d*(.075*(t-.35));aa=j*2.4;o=nrm(X*np.cos(aa)+Y*np.sin(aa)+d*.7);w=.0058*(1.05-.5*t)*(1 if hi else 2.1);P,F,N=ball(1,5 if hi else 3,4 if hi else 3);m.add(P*w*[1,1.25,1]+c+o*w*.9,F,N=N,U=[.98,t,j,PETAL])
         for z in range(2 if kind<3 else 3):blade(m,b+[0,.01,0],r.uniform(0,6.28),h*r.uniform(.35,.6),.007,r.uniform(.5,1.2),3 if hi else 1,i)
     return m.done()
 def crown(kind,seed,sub):
-    import trimesh;from numpy.random import default_rng;r=default_rng(seed);m=Mesh(P=3,N=3,U=4);n=(11 if kind==0 else 8);
+    import trimesh;from numpy.random import default_rng;r=default_rng(seed);m=Mesh(P=3,N=3,U=4);n=(11 if kind==0 else 8) if sub else (6 if kind==0 else 3);
     for i in range(n):
         if kind==0:a=i*2.4;q=np.sqrt((i+.5)/n);c=np.array([np.cos(a)*q*2.3,3.6+1.9*(1-q*q)+r.uniform(-.5,.5),np.sin(a)*q*2.3]);s=r.uniform(1.15,1.75)*np.array([1,.86,1])
         else:t=i/(n-1);c=np.array([r.uniform(-.25,.25),1.6+6.8*t,r.uniform(-.25,.25)]);s=np.array([1,1.25,1])*(1.05*np.sin(np.pi*(.16+.76*t))**.8+.12)
@@ -77,7 +77,7 @@ if __name__=='__main__':
     def mesh(name,VF):V,F=VF;A[name+'_p']=(V['P'],'f4');A[name+'_n']=(np.round(np.c_[V['N'],0*V['N'][:,:1]]*127),'i1');A[name+'_u']=(V['U'],'f4');A[name+'_i']=(F.ravel(),'u2');info[name]=len(F)
     mesh('g0',tuft(10,.34,.0068,.075,4,1));mesh('g1',tuft(9,.36,.012,.15,2,2));mesh('g2',tuft(7,.40,.030,.34,1,3));mesh('s0',seedgrass(4));mesh('s1',seedgrass(5,3,3,False))
     for k in range(4):mesh(f'f{k}',flower(k,10+k));mesh(f'f{k}l',flower(k,10+k,False))
-    for k in(0,1):mesh(f't{k}',crown(k,30+k,2));mesh(f't{k}l',crown(k,30+k,1))
+    for k in(0,1):mesh(f't{k}',crown(k,30+k,2));mesh(f't{k}l',crown(k,30+k,1));mesh(f't{k}f',crown(k,30+k,0))
     dry=lambda x,z:land.fbm(x/9,z/9,4,3);clump=lambda x,z,s:land.fbm(x/s+5,z/s+1,3,5)
     ed=lambda dp:.62+.38*ss(.5,2.2,dp)
     def put(name,n,r0,r1,pw,sc,rings,seed,cond=None,hue=dry):

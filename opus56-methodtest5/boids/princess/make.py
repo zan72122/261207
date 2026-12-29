@@ -1,0 +1,30 @@
+"""姫をひとつに組み、work/princess.bin へ書く。 使い方: python3 princess/make.py [出力]"""
+import sys,os,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from human import *;from face import *
+OUT=[a for a in sys.argv[1:] if not a.startswith('--')];OUT=OUT[0] if OUT else 'work/princess.bin';T0=time.time();log=lambda *a:print(round(time.time()-T0,1),*a,flush=True)
+B=build();R=B['R'];rng=np.random.default_rng(11);A={};meta={}
+q8=lambda a:np.clip(np.round(np.asarray(a)*127),-127,127);i16=lambda a,s:np.clip(np.round(np.asarray(a)/s*32767),-32767,32767)
+def bones4(W):
+    W=np.asarray(W);o=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,o,1);w/=np.maximum(w.sum(1,keepdims=True),1e-9);w=np.round(w*255);w[:,0]+=255-w.sum(1);return o,w
+def put(k,a,t):A[k]=(a,t)
+MS=.03  # 表情の変形量の尺度(m)
+# ---- 目 ----
+hq,ht=R.G['head'];eyes=[];B['eyeR']=[]
+for s in 'lr':i=np.unique(B['Fg'][f'helper-{s}-eye']);e=B['V'][i];c=(e.max(0)+e.min(0))/2;r=(e[:,0].max()-e[:,0].min())/2*.985;B['eyeR'].append(c);eyes.append(dict(c=(qrot(hq,c)+ht).round(5).tolist(),r=float(r)))
+fr=B['V'][:13380];k=(np.abs(fr[:,0])<.004)&(fr[:,1]<B['eyeR'][0][1]-.01)&(fr[:,1]>B['ml'](0)+.008);B['noseR']=fr[k][np.argmax(fr[k][:,2])]
+log('目',eyes,'鼻先',B['noseR'].round(4),'口',float(B['ml'](0)))
+# ---- 肌：頭と首・胸元は細かく、腕と手も同じ段。服に隠れる所は持たない ----
+Fb=B['G']=='body';fc=B['V'][B['F']].mean(1);arm=B['GW'][B['F']].mean(1)[:,[5,6,7,8,9,10,11,12]].sum(1);vis=Fb&((fc[:,1]>1.30)|(arm>.35))
+S=part(B,vis,2);log('肌',len(S['P']),'頂点',len(S['F']),'三角');SF=Surf(S)
+S1=part(B,vis,1);log('粗い肌',len(S1['P']),len(S1['F']))
+def skinout(S,k):
+    N=normals(S['P'],S['F']);j,w=bones4(S['W']);put('sk_p'+k,S['P'],'f4');put('sk_n'+k,np.c_[q8(N),0*N[:,0]+127],'i1');put('sk_r'+k,np.c_[i16(S['R'],2.),0*N[:,0]],'i2');put('sk_j'+k,j,'u1');put('sk_w'+k,w,'u1');put('sk_m'+k,np.round(np.clip(nails(S,B),0,1)*255),'u1');put('sk_i'+k,S['F'].ravel(),'u4')
+    for m in S['M']:put(f'sk_{m}{k}',np.c_[i16(S['M'][m],MS),0*N[:,0]],'i2')
+skinout(S,'0');skinout(S1,'1')
+# ---- まつ毛と眉 ----
+Z=Fuzz();brows(SF,B,Z,rng);lashes(B,Z,rng);z=Z.done();j,w=bones4(z['W']);put('fz_p',z['P'],'f4');put('fz_o',np.c_[q8(z['O']),np.clip(z['w']/.0002*127,0,127)],'i1');put('fz_t',np.c_[q8(z['T']),z['k'][:,0]],'i1');put('fz_u',np.round(np.c_[z['k'][:,1:],0*z['w'],0*z['w']]*255),'u1');put('fz_j',j,'u1');put('fz_w',w,'u1');put('fz_blink',np.c_[i16(z['M'],MS),0*z['w']],'i2');put('fz_i',z['F'].ravel(),'u4');log('まつ毛と眉',len(z['P']),len(z['F']))
+meta.update(eyes=eyes,eyeR=[c.round(5).tolist() for c in B['eyeR']],mouthR=float(B['ml'](0)),noseR=B['noseR'].round(5).tolist(),MS=MS,headq=hq.round(6).tolist(),bones=[dict(name=g,parent=GROUP.index(PAR[g]) if PAR[g] else -1,p=R.pt(PIV[g]).round(5).tolist()) for g in GROUP],perch=dict(a=R.pt('finger2-1.L').round(5).tolist(),b=R.pt('finger2-2.L').round(5).tolist(),c=R.pt('finger2-3.L').round(5).tolist()))
+for f in('dress.py','wear.py','hair.py','adorn.py'):
+    p=os.path.join(os.path.dirname(os.path.abspath(__file__)),f)
+    if os.path.exists(p) and '--no'+f[:-3] not in sys.argv:exec(compile(open(p).read(),f,'exec'))
+log('書き出し',round(save(OUT,A,meta)/1e6,2),'MB')
