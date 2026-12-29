@@ -52,6 +52,9 @@ void place(inout vec3 p,inout vec3 n,inout vec3 t,float w1){
 }
 `;
 const VSCENE = (def) => GH + def + GVTX + `
+#ifdef RUN
+uniform vec4 u_run; uniform float u_rl;
+#endif
 out highp vec3 v_p,v_o; out vec3 v_n,v_t; out vec4 v_c,v_m; out vec3 v_g; out vec3 v_x; flat out int v_det; flat out vec3 v_ax,v_az;
 void main(){
 #if defined(MORPH)||defined(RIGID)
@@ -59,7 +62,11 @@ void main(){
 #else
  v_ax=vec3(1,0,0); v_az=vec3(0,0,1);
 #endif
- vec3 p=u_lo+a_p.xyz*u_ext; vec3 n=octd(a_n); vec3 t=dot(a_t,a_t)>1e-4?octd(a_t):vec3(0); float w1=a_d.y/255.; place(p,n,t,w1); v_o=u_lo+a_p.xyz*u_ext;
+ vec3 p=u_lo+a_p.xyz*u_ext; vec3 n=octd(a_n); vec3 t=dot(a_t,a_t)>1e-4?octd(a_t):vec3(0); float w1=a_d.y/255.; 
+#ifdef RUN
+ { float b=(u_run.w>0.?u_run.y-a_p.w:a_p.w-u_run.x)*u_rl; float fr=1.-clamp(b/.13,0.,1.); p.y=min(p.y,.0205+.0155*u_run.z)-.0125*fr*fr*step(.5,abs(u_run.w)); }
+#endif
+ place(p,n,t,w1); v_o=u_lo+a_p.xyz*u_ext;
  v_p=p;v_n=n;v_t=t; v_c=vec4(pow((a_c.rgb+.055)/1.055,vec3(2.4)),a_c.a); v_m=a_m; float m=a_g.a*a_g.a*6.; v_g=a_g.rgb*a_g.rgb*m; v_x=vec3(a_th,a_p.w,w1); v_det=int(a_d.x+.5); gl_Position=u_vp*vec4(p,1.); }`;
 const VSHADOW = (def) => GH + def + GVTX + `void main(){ vec3 p=u_lo+a_p.xyz*u_ext; vec3 n=octd(a_n),t=vec3(0); place(p,n,t,a_d.y/255.); gl_Position=u_vp*vec4(p,1.); }`;
 const FSHADOW = GH + `out vec4 o; void main(){o=vec4(1);}`;
@@ -179,7 +186,11 @@ void main(){ bool hi=v_u.x>.5; vec2 q=(vec2(fract(v_u.x*2.),v_u.y)*2.-1.)*(hi?1.
  o=vec4(sqrt(clamp(rgb(m),0.,1.)),1.); }`;
 // チョコ：流れの筋・波紋・混ざり模様・金への変化
 const FCHOCO = (def) => GH + def + GFS + `
-uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_run,u_rim; uniform vec4 u_ey,u_no; uniform sampler2D u_ptx; uniform vec3 u_pb[2]; uniform vec3 u_ceye; uniform float u_acs; uniform sampler2D u_sil; uniform float u_silk;
+uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_rim;
+#ifdef RUN
+uniform vec4 u_run; uniform float u_rl;
+#endif
+ uniform vec4 u_ey,u_no; uniform sampler2D u_ptx; uniform vec3 u_pb[2]; uniform vec3 u_ceye; uniform float u_acs; uniform sampler2D u_sil; uniform float u_silk;
 #ifdef POOL
 uniform vec3 u_pud;
 float sl(vec2 q){ return texture(u_sil,vec2(q.x/.84+.5,(clamp(q.y/.84+.5,.01,.99)+u_silk)/9.)).r*.24-.12; }
@@ -193,7 +204,10 @@ void main(){ vec3 N=normalize(v_n);
  { vec2 q=v_o.xz; float dd=sl(q),bed=.040-.034*smoothstep(0.,-.085,dd),m=v_p.y-bed; if(m<0.||dd>.006)discard; vec2 pu=q-u_pud.xy; float pl=max(length(pu),1e-3); vec4 pn=nz(vec3(pu/pl*.55+u_pud.xy*3.,u_silk*.37)); float fr=u_pud.z*(1.+pn.x*.42)-pl; if(fr<0.)discard; const float e=.012; vec2 gd=vec2(sl(q+vec2(e,0.))-sl(q-vec2(e,0.)),sl(q+vec2(0.,e))-sl(q-vec2(0.,e))); gd/=max(length(gd),1e-3); vec2 r=q-u_rip[0].xy; float d=length(r); vec2 g=pu/pl*pow(1.-smoothstep(0.,.045,fr),1.5)*1.5+gd*(1.-smoothstep(0.,.011,m))*.85-r/max(d,1e-3)*u_rip[0].z*cos(d*95.-u_time*13.)*exp(-d*9.)*.34; vec4 w=nz(vec3(q.x*7.,u_time*.5,q.y*7.)); g+=w.xz*.05; N=normalize(N+(v_ax*g.x+v_az*g.y)); vec4 k=nz(vec3(q.x*3.,2.+u_time*.05,q.y*3.)); strk=nz(vec3(q.x*6.+k.x*1.6,5.-u_time*.06,q.y*6.+k.z*1.6)).a; }
 #endif
 #ifdef RUN
- { float s=v_x.y,w=v_x.x; float cap_=w*w*.018; if(s<u_run.x+cap_||s>u_run.y-cap_)discard; vec2 er=normalize(v_p.xz); vec4 f=nz(vec3(s*9.-u_time*u_run.w*5.,w*1.4,3.)); N=normalize(vec3(0,1,0)+vec3(er.x,0.,er.y)*(w*(.28+.62*w*w)+f.x*.13)+vec3(-er.y,0.,er.x)*(f.y*.12+1.1*(smoothstep(.022,0.,u_run.y-cap_-s)-smoothstep(.022,0.,s-u_run.x-cap_)))); strk=nz(vec3(s*5.-u_time*u_run.w*3.,w*1.1,7.)).a; }
+ /* 溝いっぱいに満ちて進む液面。先は薄い舌の形で、溝の壁ぎわだけ持ち上がる。流れの筋は進む向きに長い */
+ { float s=v_x.y,w=v_x.x; bool fw=u_run.w>0.; float bf=(fw?u_run.y-s:s-u_run.x)*u_rl,bt=(fw?s-u_run.x:u_run.y-s)*u_rl; float wb=nz(vec3(w*1.3,u_time*.25,5.)).a*.016; float cf=bf-w*w*.050-wb*(1.-w*w); if(cf<0.||bt<w*w*.028)discard;
+  vec2 er=normalize(v_p.xz); vec3 al=vec3(-er.y,0.,er.x)*(fw?-1.:1.); vec3 gn=normalize(cross(dFdx(v_p),dFdy(v_p))); if(gn.y<0.)gn=-gn; float sx=(fw?s:1.-s)*u_rl; vec4 f=nz(vec3(sx*4.-u_time*abs(u_run.w)*1.6,w*3.2,3.)),f2=nz(vec3(sx*9.-u_time*abs(u_run.w)*2.4,w*7.,8.));
+  N=normalize(mix(vec3(0,1,0),gn,.75)+vec3(er.x,0.,er.y)*(w*w*w*.34+f.y*.055+f2.y*.035)+al*(.60*pow(1.-smoothstep(0.,.030,cf),1.5)+f.x*.030)); strk=nz(vec3(sx*3.-u_time*abs(u_run.w)*1.2,w*3.6,7.)).a; }
 #endif
 #ifdef DISC
  if(dot(v_p,u_rim.xyz)+u_rim.w>0.)discard; { vec2 q=v_o.xz; float d=length(q); vec4 w=nz(vec3(q.x*2.2,u_time*.6,q.y*2.2)); vec2 r=v_p.xz-u_rip[0].xy; float e=length(r); vec2 g=w.xz*.05-r/max(e,1e-3)*u_rip[0].z*cos(e*130.-u_time*15.)*exp(-e*14.)*.32+q*smoothstep(.86,1.,d)*-.5; N=normalize(vec3(g.x,1.,g.y)); }
