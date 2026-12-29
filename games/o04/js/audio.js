@@ -14,7 +14,7 @@ function start() {
   out = ac.createGain(); out.gain.value = .85; out.connect(cp);
   const L = ac.sampleRate * 1.5 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/L, 3.2); }
   const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .22; wet.connect(cv); cv.connect(out);
-  music = ac.createGain(); music.gain.value = .5; music.connect(out); music.connect(wet);
+  music = ac.createGain(); music.gain.value = .65; music.connect(out); music.connect(wet);
   noiseB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); { const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; }
   { // のびる音は鳴らしっぱなしで、音量と高さだけ動かす
     const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'triangle'; o2.type = 'sine'; f.type = 'bandpass'; f.Q.value = 3; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(out); o.start(); o2.start(); str = { o, o2, f, g };
@@ -31,10 +31,10 @@ const sz = S => Math.pow(1 / Math.max(.4, S), .85);
 const A = {
   start, get ac() { return ac; },
   /* ぷ：押したとき。大きい実ほど低い */
-  pu(S, pan) { const k = sz(S) * (.94 + Math.random()*.12); tone({ f0:470*k, f1:175*k, dur:.15, bend:.085, vol:.34, pan }); tone({ f0:940*k, f1:300*k, dur:.07, vol:.09, type:'triangle', pan }); noise({ f0:900*k, f1:380*k, q:1.6, dur:.06, vol:.11 }); },
+  pu(S, pan) { const k = sz(S) * (.94 + Math.random()*.12); tone({ f0:470*k, f1:175*k, dur:.15, bend:.085, vol:.62, pan }); tone({ f0:940*k, f1:300*k, dur:.07, vol:.20, type:'triangle', pan }); noise({ f0:900*k, f1:380*k, q:1.6, dur:.06, vol:.20 }); },
   /* に：離したとき。沈み・伸びが大きいほど高く長く返る */
-  ni(S, amt, pan) { const k = sz(S) * (.95 + Math.random()*.1), a = Math.min(1.4, amt); tone({ f0:190*k, f1:(430+260*a)*k, dur:.13+.10*a, bend:.075, vol:.16+.13*a, pan }); if (a > .35) { tone({ f0:(430+260*a)*k, f1:(330+160*a)*k, dur:.24, at:.075, vol:.10*a, pan }); tone({ f0:(330+160*a)*k, f1:(400+190*a)*k, dur:.26, at:.19, vol:.05*a, pan }); } },
-  stretch(level, pull, S) { if (!ac || !str) return; const t = ac.currentTime, k = sz(S || 1), f = (150 + 230*pull) * k; str.o.frequency.setTargetAtTime(f, t, .03); str.o2.frequency.setTargetAtTime(f*2.01, t, .03); str.f.frequency.setTargetAtTime(420 + 900*pull, t, .04); str.g.gain.setTargetAtTime(Math.min(.16, level), t, level > .01 ? .03 : .07); },
+  ni(S, amt, pan) { const k = sz(S) * (.95 + Math.random()*.1), a = Math.min(1.4, amt); tone({ f0:190*k, f1:(430+260*a)*k, dur:.13+.10*a, bend:.075, vol:.32+.22*a, pan }); if (a > .35) { tone({ f0:(430+260*a)*k, f1:(330+160*a)*k, dur:.24, at:.075, vol:.20*a, pan }); tone({ f0:(330+160*a)*k, f1:(400+190*a)*k, dur:.26, at:.19, vol:.10*a, pan }); } },
+  stretch(level, pull, S) { if (!ac || !str) return; const t = ac.currentTime, k = sz(S || 1), f = (150 + 230*pull) * k; str.o.frequency.setTargetAtTime(f, t, .03); str.o2.frequency.setTargetAtTime(f*2.01, t, .03); str.f.frequency.setTargetAtTime(420 + 900*pull, t, .04); str.g.gain.setTargetAtTime(Math.min(.22, level*1.4), t, level > .01 ? .03 : .07); },
   see() { [0,2,4].forEach((n, i) => mar(hz(n+5), .10, i*.06)); },
   ripe(n) { [0,2,4,5].forEach((k, i) => mar(hz(n+k), .16, i*.075)); noise({ f0:3000, f1:7000, dur:.3, vol:.025, at:.15 }); },
   crack(c) { for (let i = 0; i < 4 + c*4; i++) noise({ f0:1700 + Math.random()*2200, q:5, dur:.022, vol:.16 + .14*c, at:i*(.012 + Math.random()*.014) }); tone({ f0:230, f1:90, dur:.10, vol:.26 }); mar(hz(4 + Math.round(c*3)), .10, .04); },
@@ -51,7 +51,7 @@ const A = {
   set(l, n) { layer = l; night = n; },
   /* 伴奏：小さなマリンバ。育ちきった実が増えるほど、音が重なってにぎやかになる */
   tick() {
-    if (!ac || ac.state !== 'running') return; const sp = 60 / 104 / 2; duckT = Math.max(0, duckT - 1/60 * .5); music.gain.setTargetAtTime(.5 * (1 - duckT * .85), ac.currentTime, .05);
+    if (!ac || ac.state !== 'running') return; const sp = 60 / 104 / 2; duckT = Math.max(0, duckT - 1/60 * .5); music.gain.setTargetAtTime(.65 * (1 - duckT * .85), ac.currentTime, .05);
     if (nextT < ac.currentTime - .5) nextT = ac.currentTime + .05;
     while (nextT < ac.currentTime + .12) {
       const at = nextT - ac.currentTime, bar = Math.floor(beat/8) % 8, s = beat % 8, root_ = [0,5,-3,2, 0,5,2,0][bar], q = n => 130.81 * Math.pow(2, (root_ + n) / 12);

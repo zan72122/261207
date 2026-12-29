@@ -103,7 +103,7 @@ function festival() {
   for (const p of ptrs.values()) drop(p, true);
   orns.forEach((o, i) => { o.mode = 'gather'; o.t = -i*.13 - .5; o.from = o.p.slice(); }); const T = orns.length*.13 + 1.5;
   gums.forEach(q => { q.life = Math.min(q.life, q.t + 1); });
-  later(T, () => { orns.length = 0; S.count = 0; sprout(G, 0); G.rings = ring.length ? ring : null; G.mix = [.01,.01,.01]; G.rb = rb; G.s.impulse(0, 0, 0, 6, 3); part(0, [0,1,0], 0, { l:.5, s:5, s1:7, add:1, a:.45, c:[1,.9,.7] }); sparks([0,1,0], 24, 1.6); S.fest = 2; S.idle = 0; });
+  later(T, () => { orns.forEach(o => g.free(o.m)); orns.length = 0; S.count = 0; sprout(G, 0); G.rings = ring.length ? ring : null; G.mix = [.01,.01,.01]; G.rb = rb; G.s.impulse(0, 0, 0, 6, 3); part(0, [0,1,0], 0, { l:.5, s:5, s1:7, add:1, a:.45, c:[1,.9,.7] }); sparks([0,1,0], 24, 1.6); S.fest = 2; S.idle = 0; });
 }
 function firework(u, v) { const p = g.unproject(u, v, 21), c = disp(CUBE[1 + (Math.random()*7|0)]), c2 = disp(CUBE[1 + (Math.random()*7|0)]), k0 = S.fw = (S.fw||0) + 1; A.firework(k0 % 7); part(0, p, 0, { l:.7, s:4, s1:6.5, add:1, a:.42, c });
   for (let r = 0; r < 2; r++) { const n = r ? 18 : 34, sp = r ? 4.2 : 8.2; for (let k = 0; k < n; k++) { const a = k/n*TAU, b = sp*rnd(.9,1.06)*(k0%3 === 0 && !r ? .72 + .28*Math.cos(a*5) : 1); part(2, p, [Math.sin(a)*b, Math.cos(a)*b, 0], { l: rnd(1.1,1.7), s: .62, s1: .05, add: 1, c: r ? c2 : k%4 ? c : [1,1,.9], g: 1.8 }); } } }
@@ -125,13 +125,13 @@ const pan = f => clamp(f.s.m[0] / 6, -.8, .8);
 function take(p, h, brush) { const f = h.f, s = f.s; s.normals(); p.f = f; p.c = s.grab(h.i, g.ray(p.x, p.y)); p.at = planeAt(p.c.p0, p.x, p.y); p.t0 = S.t; p.max = 0; p.brush = brush; p.kind = 0; if (!p.ghost) { A.pu(s.S, pan(f)); if (S.chain) return; f.pop = 1; f.s.puff += .012; } }
 function drop(p, quiet) {
   const c = p.c, f = p.f; if (!c) return; const s = f.s, amt = (c.depth + c.pull * s.S) / s.S; s.release(c); p.c = p.f = null;
-  if (p.ghost) return; if (!quiet) { A.ni(s.S, amt * 1.6, pan(f)); if (f.on && S.t - p.t0 < .26 && p.max < .3) { work(f, .085, 0, c); s.rounder(.035); puffs(v3.add(c.p0, [0,.1,.1]), tint(f.mix).c, 2, .7); } else if (p.max >= .3) work(f, .035, 1, c); }
+  if (p.ghost) return; if (!quiet) { A.ni(s.S, amt * 1.6, pan(f)); if (f.on && S.t - p.t0 < .26 && p.max < .3) { work(f, .095, 0, c); s.rounder(.035); puffs(v3.add(c.p0, [0,.1,.1]), tint(f.mix).c, 2, .7); } else if (p.max >= .3) work(f, .035, 1, c); }
 }
 function down(e) {
   A.start(); if (e.cancelable) e.preventDefault(); if (!S.touched) { S.touched = true; const t = $('t'); if (t) { t.className = 'bye'; setTimeout(() => t.remove(), 700); } } S.idle = 0; hint(false);
   const p = { id: e.pointerId, x: e.clientX, y: e.clientY, c: null, f: null }; ptrs.set(e.pointerId, p); p.gp = ground(p.x, p.y);
   if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  const h = hit(p.x, p.y); if (S.fest === 1) return; if (h && !S.chain) { take(p, h, false); return; } if (!h) { if (S.tod > 1.4 && p.y < g.H*.33) firework(p.x/g.W, p.y/g.H); else poke(p, true); }
+  const h = hit(p.x, p.y); if (S.fest === 1) return; if (h && !S.chain) { take(p, h, false); return; } if (!h) { const o = orns.find(o => { const q = g.project(ornAt(o.slot)); return o.mode === 'hang' && Math.hypot(q[0]-p.x, q[1]-p.y) < g.W/NEED*.6; }); if (o) { o.sw = 1.6; A.hang(o.slot); sparks(ornAt(o.slot), 5, .2, o.c); } else if (S.tod > 1.4 && p.y < g.H*.33) firework(p.x/g.W, p.y/g.H); else poke(p, true); }
 }
 function move(e) {
   const p = ptrs.get(e.pointerId); if (!p) return; if (e.cancelable) e.preventDefault(); p.x = e.clientX; p.y = e.clientY; S.idle = 0; follow(p);
@@ -265,16 +265,16 @@ const RG = new Float32Array(36);
 function drawHalf(h, M) { const gl = g.gl, k = KIN[h.kind]; let nr = 0; if (h.rings) { nr = Math.min(12, h.rings.length); for (let i = 0; i < nr; i++) RG.set(h.rings[i], i*3); } g.set({ uM: M, uCol: h.c, uRain: nr ? 0 : h.r, uLift: h.lift || 0, uRA: k[0], uRB: k[1], uSeed: h.seed, uNR: nr }); if (nr) g.set({ uRing: RG }); gl.bindVertexArray(h.m.vao); gl.drawElements(gl.TRIANGLES, g.halfN, gl.UNSIGNED_SHORT, 0); }
 /* ロープはカメラに付いている（どの画面比でも上端に来る） */
 function ropeM() { const r = g.rt, u = g.up, b = v3.mul(g.fw, -1), e = v3.add(g.eye, v3.mul(g.fw, 9)); return new Float32Array([...r,0, ...u,0, ...b,0, ...e,1]); }
-function layout() { const w = innerWidth, h = innerHeight; g.resize(w, h, Math.min(devicePixelRatio || 1, S.dpr)); g.camera(0); const pts = []; for (let i = 0; i <= 64; i++) { const u = i/64, x = -.03 + u*1.06, v = .012 + .055*Math.sin(Math.PI*((clamp((x-.045)/.91,0,1)*2)%1)); pts.push([(x*2-1)*g.th*9, (1-v*2)*g.tv*9, 0]); } g.rope(pts); }
+function layout() { const w = innerWidth, h = innerHeight; g.resize(w, h, Math.min(devicePixelRatio || 1, S.dpr)); g.camera(0); const pts = []; for (let i = 0; i <= 64; i++) { const u = i/64, x = -.03 + u*1.06, v = .012 + .055*Math.sin(Math.PI*((clamp((x-.045)/.91,0,1)*2)%1)); pts.push([(x*2-1)*g.th*9, (1-v*2)*g.tv*9, 0]); } g.rope(pts); for (const o of orns) if (o.mode === 'hang') o.sc = ornScale(o); }
 S.dpr = +(Q.get('dpr') || 1.75);
 
 /* ---- ループ。重い端末では解像度だけ下げる ---- */
 let prev = 0, slow = 0, cnt = 0;
 function frame(now) { if (!api.manual) { requestAnimationFrame(frame); const dt = prev ? (now - prev)/1000 : 1/60; prev = now; update(dt); draw(); S.frames++;
-  if (dt < .1 && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; if (m > .0215 && S.dpr > 1) { S.dpr = Math.max(1, S.dpr - .2); layout(); } api.ms = m*1000; slow = cnt = 0; } } } }
+  if (dt < .5 && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; if (m > .0215 && S.dpr > 1) { S.dpr = Math.max(1, S.dpr - .2); layout(); } api.ms = m*1000; slow = cnt = 0; } } } }
 const api = window.O04 = { S, fruits, gums, halves, orns, parts, ptrs, flowers, g, update, draw, sprout, size, ignite, work, festival, tint, H, manual: false, resume() { api.manual = false; prev = 0; requestAnimationFrame(frame); } };
 addEventListener('resize', () => { S.dpr = Math.min(S.dpr, 1.75); layout(); }); layout();
-fruits.slice(0, 7).forEach((f, i) => { sprout(f, [.10,.02,.14,.05,.06,.16,.03][i]); f.s.reset(size(f, f.G)); });
+fruits.slice(0, 7).forEach((f, i) => { sprout(f, [.10,.02,.14,.05,.06,.46,.03][i]); f.s.reset(size(f, f.G)); });
 draw(); cv.className = 'on'; requestAnimationFrame(frame);
 if (Q.has('lab')) { const s = document.createElement('script'); s.src = 'js/lab.js'; document.body.appendChild(s); }
 })();
