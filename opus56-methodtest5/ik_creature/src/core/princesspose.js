@@ -6,13 +6,13 @@ const HEEL = .055, BALL = .125, ANK = .080;                                     
 const FWD = .30, DUTYMID = .31;
 const m4 = () => new THREE.Matrix4(), rotOf = m => new THREE.Quaternion().setFromRotationMatrix(m), _o = V(1, 1, 1);
 export class PrincessPose {
-  constructor(meta, path, deer, { lane = .70, fwd = FWD, stride } = {}) {
+  constructor(meta, path, deer, { lane = .77, fwd = FWD, stride } = {}) {
     this.meta = meta; this.path = path; this.deer = deer; this.lane = lane; this.fwd = fwd; this.stride = stride || path.len / 56; const L = this.stride; this.plan = { stride: L, s: g => g * L, strideAt: () => L };
     this.gait = new GaitPlanner({ path, plan: this.plan, feet: PFEET, lane, search: .05, footR: .06 }); this.names = meta.bones; this.B = Object.fromEntries(meta.bones.map((b, i) => [b, i])); this.J = {}; this.par = {}; for (const b of meta.bones) { const [h, t, p] = meta.joints[b]; this.J[b] = { h: V(...h), t: V(...t) }; this.par[b] = p; }
     this.W = this.names.map(m4); this.Q = {}; this.ph0 = .15; this.needs = new Map(); this.feet = PFEET.map(f => ({ f, ank: V(0, 0, 0), knee: V(0, 0, 0), hip: V(0, 0, 0), pitch: 0 }));
     // 手の静立基底（指の向き・掌の向き）
     this.hand = {}; for (const s of ['L', 'R']) { const j = n => this.J[n + '.' + s], f = j('finger3-1').h.clone().sub(j('wrist').h).normalize(), d = j('metacarpal1').t.clone().sub(j('metacarpal4').t), n = V(0, 0, 0).crossVectors(f, d).normalize(); if (s === 'R') n.negate(); this.hand[s] = { f, n, q: this.basis(f, n) }; }
-    this.look = { yaw: 0, pitch: 0, roll: 0 }; this.handOn = 1; this.anchor = null; this.curlL = .16; this.curlR = .55;
+    this.look = { yaw: 0, pitch: 0, roll: 0 }; this.handOn = 1; this.anchor = null; this.curlL = .20; this.curlR = .55;
   }
   basis(f, n) { const F = f.clone().normalize(), N = n.clone().addScaledVector(F, -n.dot(F)).normalize(), S = V(0, 0, 0).crossVectors(F, N); return rotOf(m4().makeBasis(F, N, S)); }
   set(b, q, p) { this.Q[b] = q; const h = this.J[b].h; this.W[this.B[b]].compose(p.clone().sub(h.clone().applyQuaternion(q)), q, _o); }        // 関節 h が世界の p に来る剛体変位
@@ -54,7 +54,7 @@ export class PrincessPose {
       const r = this.ik2(o, tgt, a, b, pole); this.aim('upperarm01' + e, o, J['lowerarm01' + e].h, r.j); this.child('upperarm02' + e); this.aim('lowerarm01' + e, r.j, J['wrist' + e].h, r.e, this.Q['upperarm02' + e]);
       // 手首のひねりの半分を前腕の先で受ける
       const ax = r.e.clone().sub(r.j).normalize(), rel = Hq.clone().multiply(this.Q['lowerarm01' + e].clone().invert()); let tw = 2 * Math.atan2(rel.x * ax.x + rel.y * ax.y + rel.z * ax.z, rel.w); tw = Math.atan2(Math.sin(tw), Math.cos(tw)); const q1 = this.Q['lowerarm01' + e]; this.set('lowerarm01' + e, q(ax, tw * .25).multiply(q1), r.j); this.set('lowerarm02' + e, q(ax, tw * .62).multiply(q1), r.j.clone().addScaledVector(ax, b * .5)); this.set('wrist' + e, Hq, r.e); this['armErr' + s] = r.e.distanceTo(tgt); this['elbow' + s] = r.j; this['wrist' + s] = r.e; this['shoulder' + s] = o;
-      for (let i = 1; i <= 4; i++) this.child('metacarpal' + i + e); const H = this.hand[s], cu = s === 'L' ? this.curlL : this.curlR; for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = `finger${f}-${j}${e}`, d = J[b].t.clone().sub(J[b].h).normalize(), axs = V(0, 0, 0).crossVectors(d, H.n).normalize(), c = cu * (f === 1 ? .35 : [.75, 1, .8][j - 1] * (.8 + .1 * f)); let r2 = q(axs, c); if (j === 1 && f > 1) r2.premultiply(q(H.n, (f - 3.2) * .05 * S * (onDeer ? 1.6 : .4) * -1)); this.child(b, r2); } }
+      for (let i = 1; i <= 4; i++) this.child('metacarpal' + i + e); const H = this.hand[s], cu = s === 'L' ? this.curlL : this.curlR; for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = `finger${f}-${j}${e}`, d = J[b].t.clone().sub(J[b].h).normalize(), axs = V(0, 0, 0).crossVectors(d, H.n).normalize(), c = cu * (f === 1 ? .35 : [.75, 1, .8][j - 1] * (.8 + .1 * f)); let r2 = q(axs, c); if (j === 1 && f > 1) r2.premultiply(q(H.n, (f - 3.2) * .05 * S * (onDeer ? (this.splayL ?? 4.4) : 3.0) * -1)); this.child(b, r2); } }
     return this;
   }
   // 鹿の皮膚の1点（骨の重みつき）を今の姿勢へ運ぶ

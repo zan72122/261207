@@ -12,7 +12,7 @@ export function coatLab(t, p, part) {
   if (part === 'body') { const flank = ss(1.36, 1.18, p[1]) * ss(.80, .98, p[1]) * ss(.45, .2, p[0]) * ss(-.62, -.35, p[0]); c = mix(c, K.coatPale, .20 * flank); c = mix(c, K.leg, .30 * ss(-.45, -.62, p[0]) * ss(1.25, .95, p[1]));
     c = mix(c, K.coatDark, t[3] * .62); c = mix(c, K.mane, ss(.08, .95, t[2] + n * .5) * .88); c = mix(c, K.leg, Math.min(1, t[1] * .82));
     const inner = ss(.13, .07, Math.abs(p[2])) * ss(.98, .80, p[1]) * ss(.45, .7, p[1]); c = mix(c, K.coatPale, inner * .45 * (p[0] < 0 ? 1 : .6));
-    c = mix(c, K.coatDark, ss(.15, .5, t[7]) * ss(.95, .6, t[7]) * .8); c = mix(c, K.coatPale, ss(.55, .85, t[7]));      // 尻の白斑と暗い縁取り
+    c = mix(c, K.coatDark, ss(.15, .5, t[7]) * ss(.95, .6, t[7]) * .8); c = mix(c, [.80, .010, .046], ss(.55, .85, t[7]));      // 尻の白斑と暗い縁取り
     if (t[5] > .3) c = mix(c, K.coatRed, .7);
   } else if (part === 'head') {
     const u = (p[0] - J.poll[0]) * .814 - (p[1] - J.poll[1]) * .581, up = (p[0] - J.poll[0]) * .581 + (p[1] - J.poll[1]) * .814;

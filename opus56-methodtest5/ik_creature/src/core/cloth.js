@@ -29,6 +29,7 @@ export class Skirt {
     const { NU, NV, p, q, ax } = this;
     for (let v = 1; v < NV; v++) { const s = v / (NV - 1); for (let u = 0; u < NU; u++) { const i = (v * NU + u) * 3; let x = p[i], y = p[i + 1], z = p[i + 2];
       for (const c of cap) { const dx = c[4] - c[0], dy = c[5] - c[1], dz = c[6] - c[2]; let t = ((x - c[0]) * dx + (y - c[1]) * dy + (z - c[2]) * dz) / (dx * dx + dy * dy + dz * dz + 1e-12); t = t < 0 ? 0 : t > 1 ? 1 : t; const X = x - c[0] - dx * t, Y = y - c[1] - dy * t, Z = z - c[2] - dz * t, r = c[3] + (c[7] - c[3]) * t, l2 = X * X + Y * Y + Z * Z; if (l2 < r * r) { const l = Math.sqrt(l2) || 1e-6, k = r / l; x = c[0] + dx * t + X * k; y = c[1] + dy * t + Y * k; z = c[2] + dz * t + Z * k; if (last) { q[i] += (x - q[i]) * .25; q[i + 2] += (z - q[i + 2]) * .25; } } }
+      if (this.plane) { const P = this.plane, d = (x - P[0]) * P[2] + (z - P[1]) * P[3] - P[4]; if (d < 0) { x -= P[2] * d; z -= P[3] * d; } }   // 鹿の脇腹・脚の外側の面。布を横へだけ押すので、上がる脚に裾が引っ掛からない
       if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z), m = this.petti(s); if (r < m && r > 1e-5) { const k = .30 * (m / r - 1); x += X * k; z += Z * k; } }
       if (v > NV - 7) { const h = solidH(x, z) + .012; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
   }
