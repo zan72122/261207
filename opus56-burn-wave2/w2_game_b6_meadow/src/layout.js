@@ -47,3 +47,5 @@ export const LEVEL = [{ x: STALL.x + Math.sin(STALL.yaw) * 0.55, z: STALL.z + Ma
 export function bareDist(x, z) { let m = -9; for (const [P, hx, hz] of [[STALL, 0.80, 0.42], [MAT_, MAT_.hx - 0.10, MAT_.hz - 0.10]]) { const c = Math.cos(P.yaw), s = Math.sin(P.yaw), dx = x - P.x, dz = z - P.z, u = Math.abs(c * dx - s * dz), v = Math.abs(s * dx + c * dz); m = Math.max(m, Math.min(hx - u, hz - v)); } return m; }
 export const smoothMin = (a, b, k) => { const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); };
 export { TAU };
+// 暮らしの物の数（設計。意味マップと突き合わせる）：品物・敷物の上の道具・花瓶・始めに挿してある花
+export const GOODS = { bread: 4, apple: 5, tart: 3, milk: 3, table: 1, pot: 1, cup: 1, plate: 2, vase: 1, cut: 2, stall: 1, mat: 1 };
