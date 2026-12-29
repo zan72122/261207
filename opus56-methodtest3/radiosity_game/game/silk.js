@@ -2,7 +2,7 @@
 'use strict';
 const SN=8,SX=9,SY=24,SP=SX*SY;
 // 穏やかな八色（透ける色）。午後の庭の、花と果実と空の色
-const SILKC=[[.735,.135,20],[.815,.110,56],[.880,.115,92],[.845,.100,136],[.835,.080,200],[.735,.110,252],[.745,.110,302],[.810,.105,352]];
+const SILKC=[[.715,.118,22],[.800,.092,58],[.875,.092,90],[.825,.080,134],[.815,.058,206],[.735,.070,252],[.725,.084,304],[.795,.086,354]];
 const SKVS=`layout(location=0)in vec2 aG;uniform sampler2D uCl;uniform int uRow;uniform vec4 uPl;uniform mat4 uVP;uniform float uTime;out vec3 vP,vN;out vec2 vU;out float vZ;
 vec3 gp(int i,int j){return texelFetch(uCl,ivec2(clamp(i,0,${SX-1}),uRow+clamp(j,0,${SY-1})),0).xyz;}
 void wt(float t,out vec4 w,out vec4 d){float a=t*t,b=a*t;w=.5*vec4(-t+2.*a-b,2.-5.*a+3.*b,t+4.*a-3.*b,-a+b);d=.5*vec4(-1.+4.*t-3.*a,-10.*t+9.*a,1.+8.*t-9.*a,-2.*t+3.*a);}
@@ -12,7 +12,7 @@ void main(){vec2 g=aG*vec2(${SX-1}.,${SY-1}.);vec2 c=min(floor(g),vec2(${SX-2}.,
  float u=aG.x,v=aG.y,a=uPl.x*(.45+.75*smoothstep(0.,.35,v)),k=6.2831853*uPl.y;float q1=k*u+uPl.z+1.1*sin(v*2.3+uPl.z*3.),q2=k*2.27*u+uPl.z*5.+.7*sin(v*4.1+uPl.z);float e=smoothstep(0.,.05,u)*smoothstep(1.,.95,u);
  float d=a*(sin(q1)+.34*sin(q2)),dd=a*k*(cos(q1)+.77*cos(q2)),dw=a*(1.1*2.3*cos(v*2.3+uPl.z*3.)*cos(q1)+.34*.7*4.1*cos(v*4.1+uPl.z)*cos(q2));
  // 床や腕の上では、くしゃりと寄ったしわ
- float r=uPl.w;d+=r*(sin(u*9.+v*13.+uPl.z)*.5+sin(u*21.-v*17.+uPl.z*2.)*.3+sin(v*37.+u*5.)*.22);dd+=r*(4.5*cos(u*9.+v*13.+uPl.z)+6.3*cos(u*21.-v*17.+uPl.z*2.)+1.1*cos(v*37.+u*5.));dw+=r*(6.5*cos(u*9.+v*13.+uPl.z)-5.1*cos(u*21.-v*17.+uPl.z*2.)+8.1*cos(v*37.+u*5.));
+ float r=uPl.w;d+=r*(sin(u*9.+v*13.+uPl.z)*.5+sin(u*21.-v*17.+uPl.z*2.)*.34+sin(v*37.+u*5.)*.16);dd+=r*(4.5*cos(u*9.+v*13.+uPl.z)+6.3*cos(u*21.-v*17.+uPl.z*2.)+1.1*cos(v*37.+u*5.));dw+=r*(6.5*cos(u*9.+v*13.+uPl.z)-5.1*cos(u*21.-v*17.+uPl.z*2.)+8.1*cos(v*37.+u*5.));
  P+=n*(d+r*.9);U+=n*dd;W+=n*dw;n=cross(W,U);vN=n/max(length(n),1e-6);vP=P;vU=aG;vec4 h=uVP*vec4(P,1.);vZ=h.z/h.w*.5+.5;gl_Position=h;}`;
 const G_WEAVE=`
 // 織り：縁の折り返し、金糸のほそい縁取り、小花の浮き織り
@@ -36,11 +36,13 @@ class Silks{
     this.d=new Float32Array(SX*SY*SN*4);this.t=G.tex(SX,SY*SN,g.RGBA32F,g.RGBA,g.FLOAT,this.d,{near:1});this.time=0;this.wind=.6;this.gust=0;this.puff=new Float32Array(8);this.s=SILKC.map((c,i)=>({i,c:lch(...c),mode:'floor',slot:-1,z:0,hung:0,P:new Float32Array(SP*3),Q:new Float32Array(SP*3),pin:new Float32Array(SX*3),pinRow:-1,pinK:new Float32Array(SX),ph:i*1.7+.4,sleep:0,rum:1,calm:0,w:.62,l:1.45,go:null}));
     this.her=null;this.body=(P,q,l)=>{const R=this.her;if(!R)return;const y=P[q+1];if(y>1.30)return;const dx=P[q]-R.bx,dz=P[q+2]-R.bz,r=Math.hypot(dx,dz),t=clamp((1.012+R.v[PI_.py]-y)/.988,0,1),m=y>1.0?.155:.145+.42*(Math.pow(t,.56)*.93+.07*t)+.022+.010*l;if(r<m){const f=m/Math.max(r,.02);P[q]=R.bx+dx*f;P[q+2]=R.bz+dz*f;}};}
   // 開口 k での寸法。b: 下端
-  size(k){const s=this.W.slot[k];return{s,b:k<4?s.y0+.045:.10,hw:y=>k<4?s.r*.955:lerp(.755,s.r*.94,sstep(4.55,5.35,y)),n:k<4?.12:.02};}
-  archPin(k,o){const{s,n}=this.size(k),R=s.r*.95;for(let i=0;i<SX;i++){const x=-R+2*R*i/(SX-1),y=s.ys+Math.sqrt(Math.max(0,R*R-x*x))-.012;for(let c=0;c<3;c++)o[i*3+c]=s.c[c]+s.d[c]*x+s.n[c]*n+(c===1?y:0);}return o;}
+  size(k){const s=this.W.slot[k];return{s,b:k<4?s.y0+.045:.10,hw:y=>k<4?s.r*.995:lerp(.875,s.r*.97,sstep(4.55,5.35,y)),n:k<4?.12:.02};}
+  archPin(k,o){const{s,n}=this.size(k),R=s.r*.985;for(let i=0;i<SX;i++){const x=-R+2*R*i/(SX-1),y=s.ys+Math.sqrt(Math.max(0,R*R-x*x))-.012;for(let c=0;c<3;c++)o[i*3+c]=s.c[c]+s.d[c]*x+s.n[c]*n+(c===1?y:0);}return o;}
   // すぐに掛かった状態にする（検査・撮影用）
-  hang(i,k){const c=this.s[i],o=this.archPin(k,c.pin),{b,s,hw}=this.size(k);for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,y0=o[x*3+1],y=lerp(y0,b,j/(SY-1)),u=x/(SX-1)*2-1,w=Math.min(hw(y),s.r*.95),off=u*w-(-s.r*.95+2*s.r*.95*x/(SX-1));for(let a=0;a<3;a++)c.P[q+a]=c.Q[q+a]=(a===1?y:o[x*3+a]+s.d[a]*off);}c.mode='hung';c.slot=k;c.z=1;c.hung=1;c.pinRow=0;c.pinK.fill(1);c.sleep=0;c.rum=0;return c;}
-  lay(i,p,a,h=.05){const c=this.s[i],ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,u=(x/(SX-1)-.5)*c.w*.86,v=(j/(SY-1)-.5)*c.l*.86+.06*_s(x*.9+i);const w=.09*_s(j*.55+i*2);c.P[q]=p[0]+ca*(u+w)+sa*v;c.P[q+1]=(p[1]||0)+h+.03*_s(x*1.7+j*1.1+i);c.P[q+2]=p[2]-sa*(u+w)+ca*v;}c.Q.set(c.P);c.mode='floor';c.slot=-1;c.z=0;c.hung=0;c.pinRow=-1;c.pinK.fill(0);c.sleep=0;c.rum=1;return c;}
+  hang(i,k){const c=this.s[i],o=this.archPin(k,c.pin),{b,s,hw}=this.size(k);for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,y0=o[x*3+1],y=lerp(y0,b,j/(SY-1)),u=x/(SX-1)*2-1,w=Math.min(hw(y),s.r*.985),off=u*w-(-s.r*.985+2*s.r*.985*x/(SX-1));for(let a=0;a<3;a++)c.P[q+a]=c.Q[q+a]=(a===1?y:o[x*3+a]+s.d[a]*off);}c.mode='hung';c.slot=k;c.z=1;c.hung=1;c.pinRow=0;c.pinK.fill(1);c.sleep=0;c.rum=0;return c;}
+  // 寄せてたぐった形（列ごとに山と谷）。床に落ちた絹の休みの形にもなる
+  gather(i,p,a,h,o){const c=this.s[i],ca=Math.cos(a),sa=Math.sin(a),r=k=>{const x=_s(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x);};for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,V=j/(SY-1),z=(x%2?1:-1),sp=clamp(.60+.34*_s(V*4.7+r(1)*3)+.20*Math.abs(V-.5),.36,1.02),u=(x/(SX-1)-.5)*c.w*sp,v=(V-.5)*c.l*.80,w=.17*_s(V*4.2+r(2)*6)+.05*_s(V*11+r(3)*6);o[q]=p[0]+ca*(u+w)+sa*v;o[q+1]=(p[1]||0)+h+(1.05-sp)*.075*(1+z*(.7+.3*_s(j*.7+x)));o[q+2]=p[2]-sa*(u+w)+ca*(v+.03*_s(x*1.3+r(4)*6));}return o;}
+  lay(i,p,a,h=.03){const c=this.s[i];this.gather(i,p,a,h,c.P);c.Q.set(c.P);c.mode='floor';c.slot=-1;c.z=0;c.gth=1;c.hung=0;c.pinRow=-1;c.pinK.fill(0);c.sleep=0;c.rum=1;return c;}
   center(i){const c=this.s[i],o=[0,0,0];for(let k=0;k<SP;k++)for(let a=0;a<3;a++)o[a]+=c.P[k*3+a]/SP;return o;}
   collide(c,q,P,Q,fr){let x=P[q],y=P[q+1],z=P[q+2],hit=0;
     if(y<.012){y=.012;hit=1;}
@@ -50,10 +52,10 @@ class Silks{
     P[q]=x;P[q+1]=y;P[q+2]=z;}
   // つなぎの表。休みの長さは、畳んだ小さな布と、開口いっぱいに掛かった布の、二つの理想の形から作る
   links(){const I=[],K=[];const id=(x,j)=>j*SX+x;for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){if(x<SX-1){I.push(id(x,j),id(x+1,j));K.push(.8,.8);}if(j<SY-1){I.push(id(x,j),id(x,j+1));K.push(1,1);}if(x<SX-1&&j<SY-1){I.push(id(x,j),id(x+1,j+1),id(x+1,j),id(x,j+1));K.push(.22,.22,.22,.22);}if(j<SY-2){I.push(id(x,j),id(x,j+2));K.push(.12,.10);}if(x<SX-2){I.push(id(x,j),id(x+2,j));K.push(.14,.26);}}
-    this.li=new Uint16Array(I);this.lk=new Float32Array(K);const n=this.li.length/2;const len=f=>{const o=new Float32Array(n);for(let i=0;i<n;i++){const a=I[i*2],b=I[i*2+1],p=f(a%SX,a/SX|0),q=f(b%SX,b/SX|0);o[i]=Math.hypot(p[0]-q[0],p[1]-q[1]);}return o;};this.l0=len((x,j)=>[x/(SX-1)*.62,j/(SY-1)*1.45]);this.l1=[0,4].map(k=>len((x,j)=>this.ideal(k,x,j)));}
-  ideal(k,x,j){const{s,b,hw}=this.size(k),R=s.r*.95,u=x/(SX-1)*2-1,y0=s.ys+Math.sqrt(Math.max(0,R*R-u*u*R*R))-.012,y=lerp(y0,b,j/(SY-1));return[u*Math.min(hw(y),R),y];}
+    this.li=new Uint16Array(I);this.lk=new Float32Array(K);const n=this.li.length/2;const len=f=>{const o=new Float32Array(n);for(let i=0;i<n;i++){const a=I[i*2],b=I[i*2+1],p=f(a%SX,a/SX|0),q=f(b%SX,b/SX|0);o[i]=Math.hypot(p[0]-q[0],p[1]-q[1]);}return o;};this.l0=len((x,j)=>[x/(SX-1)*.62,j/(SY-1)*1.45]);{const t=new Float32Array(SP*3);this.lg=this.s.map((c,i)=>{this.gather(i,[0,0,0],0,.03,t);const o=new Float32Array(n);for(let k=0;k<n;k++){const a=I[k*2]*3,b=I[k*2+1]*3;o[k]=Math.hypot(t[a]-t[b],t[a+1]-t[b+1],t[a+2]-t[b+2]);}return o;});}this.l1=[0,4].map(k=>len((x,j)=>this.ideal(k,x,j)));}
+  ideal(k,x,j){const{s,b,hw}=this.size(k),R=s.r*.985,u=x/(SX-1)*2-1,y0=s.ys+Math.sqrt(Math.max(0,R*R-u*u*R*R))-.012,y=lerp(y0,b,j/(SY-1));return[u*Math.min(hw(y),R),y];}
   step(c,dt,T){const P=c.P,Q=c.Q,k=c.slot,n=SP,hung=c.mode==='hung',Z=k>=0?this.size(k):null,s=Z&&Z.s;if(!this.li)this.links();
-    if(c.zL!==c.z){c.zL=c.z;c.len=c.len||new Float32Array(this.l0.length);const l1=this.l1[k>3?1:0],z=k>=0?c.z:0;for(let i=0;i<c.len.length;i++)c.len[i]=lerp(this.l0[i],l1[i],z);}
+    const zk=(k>=0?c.z:0)+10*(c.gth||0);if(c.zL!==zk){c.zL=zk;c.len=c.len||new Float32Array(this.l0.length);const l1=this.l1[k>3?1:0],lg=this.lg[c.i],z=k>=0?c.z:0,h=c.gth||0;for(let i=0;i<c.len.length;i++)c.len[i]=lerp(lerp(this.l0[i],lg[i],h),l1[i],z);}
     const dmp=hung?.985:c.mode==='floor'?.90:c.mode==='fall'?.968:.972,gr=c.mode==='fall'?-1.35:hung?-7.5:c.mode==='fly'?-3.2:-7.,hint=c.hint||0,puff=k>=0?this.puff[k]:0;
     for(let j=0;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3;const px=P[q],py=P[q+1],pz=P[q+2];let ax=0,ay=gr,az=0;
       if(hung){const v=j/(SY-1),g=this.gustAt(k,T-v*.8)+puff*(1.2+.6*_s(T*5.+x*.5-v*5.)),t=_s(T*1.7+x*.55+v*4.+c.ph)*.5+_s(T*2.9-x*.8+v*7.+c.ph*2)*.3,f=(g*1.15+t*.5*this.wind)*v*v;ax+=s.n[0]*f+s.d[0]*t*.16*v;az+=s.n[2]*f+s.d[2]*t*.16*v;}
@@ -67,7 +69,7 @@ class Silks{
     pin();const li=this.li,lk=this.lk,L=c.len,N=L.length,h1=hung?1:0,IT=hung?5:4;for(let it=0;it<IT;it++){for(let i=0;i<N;i++){const ia=li[i*2],ib=li[i*2+1],wa=w[ia],wb=w[ib],W=wa+wb;if(W===0)continue;const a=ia*3,b=ib*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,f=(l-L[i])/l*lk[i*2+h1]/W;P[a]+=dx*f*wa;P[a+1]+=dy*f*wa;P[a+2]+=dz*f*wa;P[b]-=dx*f*wb;P[b+1]-=dy*f*wb;P[b+2]-=dz*f*wb;}
       pin();
       if(hung){for(let j=1;j<SY;j++)for(let x=0;x<SX;x++){const q=(j*SX+x)*3,rx=P[q]-s.c[0],rz=P[q+2]-s.c[2];const u=rx*s.d[0]+rz*s.d[2],m=Z.hw(P[q+1])+.03,off=rx*s.n[0]+rz*s.n[2];if(off<.34&&Math.abs(u)>m){const f=(Math.sign(u)*m-u)*.5;P[q]+=s.d[0]*f;P[q+2]+=s.d[2]*f;}if(P[q+1]<Z.b-.05)P[q+1]=Z.b-.05;if(off<-.22){P[q]+=s.n[0]*(-.22-off);P[q+2]+=s.n[2]*(-.22-off);}}}
-      else{const fr=c.mode==='floor'?.55:.25;for(let q=0;q<SP*3;q+=3)this.collide(c,q,P,Q,fr);if((c.mode==='carry')&&this.body)for(let q=0;q<SP*3;q+=3)this.body(P,q,c.layer||0);}}
+      else{const fr=c.mode==='floor'?.86:.25;for(let q=0;q<SP*3;q+=3)this.collide(c,q,P,Q,fr);if((c.mode==='carry')&&this.body)for(let q=0;q<SP*3;q+=3)this.body(P,q,c.layer||0);}}
     let m=0;for(let q=0;q<SP*3;q+=7)m=Math.max(m,Math.abs(P[q]-Q[q]));c.mv=m;}
   gustAt(k,t){return this.wind*(.55+.45*_s(t*.43+k*.7)+.40*_s(t*.97+k*1.9)+.22*_s(t*1.71+k*2.7))+this.gust*(.8+.4*_s(t*2.1+k));}
   // 腕に掛ける：前腕の上を横切る線へ、列の途中を留める
@@ -79,7 +81,7 @@ class Silks{
   arms(c){const R=this.her;if(!R)return;const a=R.P[R.arm.l.h],b=R.P[R.arm.r.h],e=R.P[R.arm.l.f],f=R.P[R.arm.r.f],k=.42,A=v3.mix(a,e,k),B=v3.mix(b,f,k),m=v3.mix(A,B,.5),yaw=R.yaw,fw=[Math.sin(yaw),0,Math.cos(yaw)],rt=[Math.cos(yaw),0,-Math.sin(yaw)],h=v3.dot(v3.sub(A,m),rt),l=c.layer;for(let x=0;x<SX;x++){const u=(x/(SX-1)-.5)*c.w*.98,o=Math.max(0,Math.abs(u)-Math.max(h,.10)-.035),y=lerp(B[1],A[1],clamp(u/Math.max(2*h,.05)+.5,0,1))+.047+.020*l-o*1.1;for(let i=0;i<3;i++)c.pin[x*3+i]=i===1?y:m[i]+rt[i]*(u*(1-.10*o))+fw[i]*(.006*l+.012*_s(x*1.7+l*2));}}
   update(dt){this.time+=dt;const T=this.time;this.acc=Math.min((this.acc||0)+dt,.05);const h=1/60;
     for(let k=0;k<8;k++)this.puff[k]*=Math.exp(-dt*.9);
-    for(const c of this.s){c.t=(c.t||0)+dt;
+    for(const c of this.s){c.t=(c.t||0)+dt;{const g=c.mode==='floor'||c.mode==='fall'&&c.t>2?1:0,q=c.gth||0;if(Math.abs(g-q)>.004)c.gth=q+(g-q)*(1-Math.exp(-dt*2.5));else c.gth=g;}
       if(c.mode==='carry'){this.arms(c);const k=Math.min(1,.02+Math.pow(c.t/.75,2));c.pinK.fill(k);}
       else if(c.mode==='fly'){const n=this.W.slot[c.slot].n;for(let x=0;x<SX;x++){const t=clamp((c.t-.05-.32*x/(SX-1))/1.75,0,1),e=1-Math.pow(1-t,2.6),b=Math.sin(Math.PI*Math.min(1,e*1.02));for(let i=0;i<3;i++)c.pin[x*3+i]=lerp(c.from[x*3+i],c.to[x*3+i],e)+n[i]*b*.42+(i===1?b*.30:0);}c.z=sstep(.15,1.9,c.t);if(c.t>1.35&&!c.lit){c.lit=true;this.onLit&&this.onLit(c);}if(c.t>2.2){c.mode='hung';c.z=1;}}
       else if(c.mode==='fall'){for(let x=0;x<SX;x++)c.pinK[x]=c.t>.15+.13*x?0:1;c.z=1-sstep(.5,3.6,c.t);if(c.t>3.7){c.z=0;c.slot=-1;const p=this.center(c.i);if(p[1]<.22||c.t>14){c.mode='floor';c.pinRow=-1;c.go=null;this.onLand&&this.onLand(c);}}}}
@@ -88,7 +90,7 @@ class Silks{
     const g=this.W.g;g.bindTexture(g.TEXTURE_2D,this.t.t);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,0,SX,SY*SN,g.RGBA,g.FLOAT,this.d);}
   un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010,c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2,c.slot>3?6.5:7.5,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung,uSN:c.slot>=0?this.W.slot[c.slot].n:[0,1,0]};}
   go(P,c,VP,...u){this.W.G.use(P,this.un(c),{uVP:VP},...u);const g=this.W.g;g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}
-  tint(W,M){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide)this.go(this.pt,c,M,{uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.c:v3.mul(c.c,c.g)});}
+  tint(W,M,m){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.c:v3.mul(c.c,c.g)});}
   // 床や腕の上の絹は畳まれて濃いので、物として描く。掛かった絹は奥から順に重ねる
   solid(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);for(const c of this.s)if(!c.hide&&c.z<.25)this.go(this.p,c,VP);g.disable(g.BLEND);}
   thin(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);const L=this.s.filter(c=>!c.hide&&c.z>=.25).map(c=>{const p=this.center(c.i);return[v3.len(v3.sub(p,e)),c];}).sort((a,b)=>b[0]-a[0]);for(const[,c]of L)this.go(this.p,c,VP);g.depthMask(true);g.disable(g.BLEND);}
@@ -96,7 +98,7 @@ class Silks{
   mirror(W,VP,e){this.solid(W,VP,e,1);this.thin(W,VP,e,1);}
   envDraw(W,VP,e){this.thin(W,VP,e,1);}
 }
-const OUTL=[1.02,1.04,1.10];
+const OUTL=[.98,.97,.96];
 const SILK_BOX=[[4.30,0,.24,.80,.505],[.25,4.30,.80,.24,.505],[-5.0,0,.43,5.2,.505]]; // 腰掛けと窓台
 // 絹 c を開口に掛けた時の、日と空の通り方
-function silkLight(W,c){const t=c.map(x=>Math.pow(x,1.15)*.93),E=W.sunE,sk=W.skyT;return{A:t,E:c.map((x,i)=>x*(E[i]*.56*.17+OUTL[i]*.24)),K:c.map((x,i)=>x*sk[i]*.30)};}
+function silkLight(W,c){const Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,sat=(p,k)=>{const q=c.map(x=>Math.pow(x,p)),f=k*Math.pow(Y(c),1.1)/Y(q);return q.map(x=>x*f);};const E=W.sunE,sk=W.skyT,a=sat(1.9,1.02),e=sat(1.6,1);return{A:a,E:e.map((x,i)=>x*(E[i]*.15+OUTL[i]*.34)),K:e.map((x,i)=>x*sk[i]*.34)};}

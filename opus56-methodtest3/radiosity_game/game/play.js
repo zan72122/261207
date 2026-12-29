@@ -5,7 +5,7 @@ const LAY=[[[-.4,0,.9],.5],[[-2.55,0,1.7],-.7],[[4.24,.50,.28],.05],[[-1.6,0,-1.
 const DROP=[[-.4,.9],[-2.5,1.6],[2.6,-1.4],[-1.5,-1.8],[.2,2.6],[1.3,-2.4],[-1.7,3.2],[-3.0,-.6],[0,-.9],[-2.9,-2.7],[3.0,-3.0],[-1.2,.1]];
 class Play{
   constructor(W,RG,SK,BD,WA,CM,S){Object.assign(this,{W,RG,SK,BD,WA,CM,S});this.arm=[];this.at=new Array(8).fill(-1);this.phase='play';this.job=null;this.next=null;this.idle=0;this.act=0;this.T=0;this.ft=0;this.time=0;this.sunK=1;this.hung=0;this.plays=0;this.log=[];SK.her=RG;SK.onLit=c=>this.lit(c);SK.onLand=c=>{S.cloth(.35,this.pan(SK.center(c.i)));};RG.onStep=(p,s)=>S.step(Math.min(1,s),this.pan(p));BD.onFly=b=>S.wings(this.pan(b.p),6,b===BD.lead?1:.55);
-    LAY.forEach(([p,a],i)=>SK.lay(i,p,a));for(let k=0;k<75;k++)SK.update(1/60);RG.place(1.0,-.55,.62);RG.set('idle');this.greet=1.2;this.roseT=[.12,.12,.12,.12,.12];}
+    LAY.forEach(([p,a],i)=>SK.lay(i,p,a));for(let k=0;k<75;k++)SK.update(1/60);RG.place(-.35,-.55,.10);RG.set('idle');this.greet=1.2;this.roseT=[.12,.12,.12,.12,.12];}
   pan(p){const V=this.W.V;if(!V)return 0;const e=this.CM.e;const x=V[0]*(p[0]-e[0])+V[4]*(p[1]-e[1])+V[8]*(p[2]-e[2]);return clamp(x*.22,-.7,.7);}
   slotP(k,y=0,n=1.36){const s=this.W.slot[k];return[s.c[0]+s.n[0]*n,y,s.c[2]+s.n[2]*n];}
   note(k,v){this.log.push([+this.time.toFixed(2),k,v]);if(this.log.length>400)this.log.shift();}
@@ -67,7 +67,7 @@ class Play{
         const c=S.s[old<0?j.c||0:old];if(t<.6){this.pose('toss');this.gz=this.slotP(j.v,5.2,0);if(old<0&&!j.c){this.end();return;}}if(on(.45)&&old>=0){j.c=c.i;this.free_(c,[R.x-s.n[0]*.25,R.z-s.n[2]*.25]);}const q=S.s[j.c===undefined?0:j.c];if(t>.6&&t<3.1){this.pose('wonder');this.gz=S.center(q.i);}if(on(3.1)&&q.mode==='fall'){S.take(q,0);this.arm.push(q.i);this.S.pick(q.i,0);}if(t>3.1)this.pose('hold');if(t>3.9)this.end();return;}
       if(t<.55){this.pose('ready');this.gz=this.slotP(j.v,6.0,0);}
       if(on(.55)){if(old>=0)this.free_(S.s[old],this.place());}
-      if(t>=.55&&t<1.9)this.pose('toss');if(on(.68)){j.c=this.arm.pop();const c=S.s[j.c];S.fly(c,j.v);this.S.whoosh(this.pan(this.slotP(j.v)));this.note('toss',[j.v,j.c]);this.guide({yaw:.74+(j.v<4?.10:-.10),pitch:.17,dist:6.6,home:true,dur:7,k:.7,up:.5});}
+      if(t>=.55&&t<1.9)this.pose('toss');if(on(.68)){j.c=this.arm.pop();const c=S.s[j.c];S.fly(c,j.v);this.S.whoosh(this.pan(this.slotP(j.v)));this.note('toss',[j.v,j.c]);this.guide({yaw:YAW0+(j.v<4?.30:-.10),pitch:.17,dist:6.6,home:true,dur:7,k:.7,up:.5});}
       if(t<3.4)this.gz=this.slotP(j.v,t<1.9?6.2:5.0-1.2*(t-1.9),0);if(t>=1.9)this.pose(this.arm.length?'hold':'wonder');if(on(2.4)&&!this.arm.length)R.joy=2.4;if(on(3.0))R.face=wrapA(R.yaw+(j.v<4?-1:1)*1.9);if(t>3.0){const q=this.W.slot[j.v];this.gz=v3.add(v3.mix(q.fa,q.fb,.4),[0,.2,0]);if(!this.arm.length)this.pose('idle');}if(t>2.7&&(this.next||t>4.4))this.end();if(t>2.2&&j.lock&&this.next)j.lock=false;}
     else if(j.k==='gaze'){// 何も持たずに開口へ：光に手をかざす
       this.pose('light');this.gz=v3.add([R.x,1.5,R.z],[W_s(this.W,j.v).n[0]*-2,1.1,W_s(this.W,j.v).n[2]*-2]);if(t>2.8)this.end();}
@@ -88,26 +88,26 @@ class Play{
     if(carry&&it>40&&s<0){/* 掛ける所が無い */}}
   beam(){const p=[this.RG.bx,1.1,this.RG.bz],d=this.W.sunD,tx=(-5-p[0])/d[0],tz=(-5-p[2])/d[2],t=Math.min(tx,tz);if(!(t>0))return-1;const y=p[1]+d[1]*t;if(y>6.3||y<.6)return-1;const k=tx<tz?clamp(Math.floor((5-(p[2]+d[2]*t))/2.5),0,3):4+clamp(Math.floor((p[0]+d[0]*t+5)/2.5),0,3);const s=this.W.slot[k],u=tx<tz?(p[2]+d[2]*t)-s.c[2]:(p[0]+d[0]*t)-s.c[0];return this.at[k]>=0&&Math.abs(u)<.8?k:-1;}
   // ---- 山場 ----
-  enter(){this.phase='fin';this.ft=0;this.job=null;this.next=null;this.plays++;this.note('finale',this.plays);const R=this.RG,q=NAV.free(-.35,-.25);R.go(q[0],q[1],.74);this.fk=0;for(let k=0;k<8;k++){this.SK.s[this.at[k]].gt=.40;this.shine(k,.40);}this.sunK=.92;this.SK.wind=.25;}
+  enter(){this.phase='fin';this.ft=0;this.job=null;this.next=null;this.plays++;this.note('finale',this.plays);const R=this.RG,q=NAV.free(-.6,-.1);R.go(q[0],q[1],YAW0);this.fk=0;for(let k=0;k<8;k++){this.SK.s[this.at[k]].gt=.40;this.shine(k,.40);}this.sunK=.92;this.SK.wind=.25;}
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
     if(R.goal)this.pose('walk');
-    const cam=t<10.8?{yaw:.74,pitch:.20,dist:9.6}:t<20.8?{yaw:.74+.30*_s((t-10.8)*.42),pitch:.10,dist:7.4,up:.5}:{yaw:.74+.10,pitch:.05,dist:3.0};if(C.idle>3&&(!C.cine||C.cine.st!==(t<10.8?0:t<20.8?1:2)))C.guide({...cam,home:true,k:t<20.8?.8:.9,st:t<10.8?0:t<20.8?1:2});if(C.cine&&t>=10.8&&t<20.8)C.cine.yaw=cam.yaw;
+    const cam=t<10.8?{yaw:YAW0,pitch:.20,dist:9.6}:t<20.8?{yaw:YAW0+.12+.30*_s((t-10.8)*.42),pitch:.10,dist:7.4,up:.5}:{yaw:YAW0+.12,pitch:.05,dist:3.0};if(C.idle>3&&(!C.cine||C.cine.st!==(t<10.8?0:t<20.8?1:2)))C.guide({...cam,home:true,k:t<20.8?.8:.9,st:t<10.8?0:t<20.8?1:2});if(C.cine&&t>=10.8&&t<20.8)C.cine.yaw=cam.yaw;
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
     for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.10);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
     if(on(3.2)){this.sunK=1.20;S.wind=.6;}
-    if(!R.goal&&t<10.5){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55+.74*.0:.74;}
+    if(!R.goal&&t<10.5){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:YAW0;}
     if(on(10.4)){// 白い鳩が中庭をひとめぐり
       const L=[];const n=11;for(let i=0;i<=n;i++){const a=2.6-i/n*2*Math.PI*1.06,r=3.35+.25*_s(i*1.7);L.push([-.35+Math.sin(a)*r,2.5+1.1*_s(i*.62-.4)+.35*_s(i*1.9),-.35+Math.cos(a)*r]);}L.push([.4,2.5,1.6]);b.glide=true;b.even=true;b.tame=true;this.loop=L;B.fly(b,[...L,()=>0].slice(0,-1),10.2,null);b.end=()=>{b.mode='fly';};R.joy=3;}
     if(on(11.6))B.b.slice(1).forEach((o,i)=>{if(o.mode!=='sit')return;const L=[];const s0=o.p.slice();for(let q=1;q<8;q++){const a=q/8*Math.PI*2+i*1.3,r=2.4+.35*i;L.push([-.3+Math.sin(a)*r,3.6+.45*i+.5*_s(q+i),-.3+Math.cos(a)*r]);}const id=B.spot(o,x=>Math.random()),e=B.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);setTimeout(()=>{B.fly(o,L,7.5+i*.5,()=>{o.at=id;});o.at=id;},i*260);});
-    if(t>10.5&&t<20.6){this.gz=v3.add(b.p,[0,.05,0]);this.pose(t<12?'delight':t<17.4?'twirl':'perch');const a=Math.atan2(b.p[0]-R.x,b.p[2]-R.z);if(t<18){const d=wrapA(a-R.yaw);R.face=null;R.spin+=(clamp(d*1.1,-1.5,1.5)-R.spin)*Math.min(1,dt*3);}else{R.spin=0;if(on(18)||!R.face)R.face=.74;}
+    if(t>10.5&&t<20.6){this.gz=v3.add(b.p,[0,.05,0]);this.pose(t<12?'delight':t<17.4?'twirl':'perch');const a=Math.atan2(b.p[0]-R.x,b.p[2]-R.z);if(t<18){const d=wrapA(a-R.yaw);R.face=null;R.spin+=(clamp(d*1.1,-1.5,1.5)-R.spin)*Math.min(1,dt*3);}else{R.spin=0;if(on(18)||!R.face)R.face=YAW0;}
       for(let k=0;k<8;k++){const p=this.slotP(k,b.p[1],.5);if(Math.hypot(p[0]-b.p[0],p[2]-b.p[2])<.9)S.puff[k]=Math.max(S.puff[k],.8);}}
     if(on(20.0)){const h=this.hand().p;B.fly(b,[v3.mix(b.p,h,.55).map((x,i)=>x+(i===1?.25:0)),v3.add(h,[.10,.16,.12]),h],1.25,()=>{b.mode='hand';b.t=0;b.nt=1;this.S.coo(0);});}
     if(b.mode==='fly'&&t>20&&b.path){b.path[b.path.length-1]=this.hand().p;}
     if(t>=20.6){R.spin=0;this.pose('perch');this.gz=t<24.8?v3.add(b.p,[0,.10,0]):C.e;if(on(22.4)||on(25.2))R.joy=2.2;if(on(24.4))this.S.coo(0);}
-    if(on(27.2)){const i=B.spot(b,(s,i)=>i===2||i===14?0:9);b.tame=false;B.to(b,i===null?0:i);this.phase='after';this.aT=0;this.nextLoose=9;this.sunK=1.06;this.pose('wave');this.CM.cine&&(this.CM.cine=null);this.CM.idle>3&&this.CM.guide({yaw:.74,pitch:.15,dist:5.4,home:true,dur:5,k:.6});this.idle=0;this.calm=0;this.note('after',1);}}
+    if(on(27.2)){const i=B.spot(b,(s,i)=>i===2||i===14?0:9);b.tame=false;B.to(b,i===null?0:i);this.phase='after';this.aT=0;this.nextLoose=9;this.sunK=1.06;this.pose('wave');this.CM.cine&&(this.CM.cine=null);this.CM.idle>3&&this.CM.guide({yaw:YAW0,pitch:.13,dist:5.6,home:true,dur:5,k:.6});this.idle=0;this.calm=0;this.note('after',1);}}
   hand(){const R=this.RG,h=R.P[R.arm.r.h],k=R.P[R.id.middle_01_r]||h,y=R.yaw;return{p:[lerp(h[0],k[0],.95),Math.max(h[1],k[1])+.028,lerp(h[2],k[2],.95)],yaw:y-1.15};}
   // ---- 余韻：風が一枚ずつ絹をほどく ----
   after(dt){this.aT+=dt;if(this.aT>this.nextLoose){this.nextLoose=this.aT+5.5+Math.random()*3.5;const L=this.SK.s.filter(c=>c.mode==='hung');if(L.length){const c=L[Math.random()*L.length|0];this.SK.puff[c.slot]=1.5;const k=c.slot;setTimeout(()=>{if(c.mode==='hung'&&c.slot===k){this.free_(c,this.place());this.look=v3.add(this.slotP(k,3,.6),[0,0,0]);this.lookT=2.5;}},900);}
       if(8-L.length>=6||!L.length){this.phase='play';this.sunK=1;this.seen={};this.note('again',1);}}}
 }
-const W_s=(W,k)=>W.slot[k],TUB=[[4.35,-1.25],[4.35,3.75],[-1.25,4.35],[2.85,4.35],[-4.42,-4.42]],EXP0=.415;
+const W_s=(W,k)=>W.slot[k],TUB=[[4.35,-1.25],[4.35,3.75],[-1.25,4.35],[2.85,4.35],[-4.42,-4.42]],EXP0=.385,YAW0=.10;

@@ -1,7 +1,7 @@
 """建築の部材（元の作品の arch.py から写した：アーチ、円柱、柱頭、隅柱、欄干の子柱、窓、扉）。"""
 from kit import *
 BAY = 2.5; N = 4; H = 5.0; T = .23; LOG = 2.3; YS = 3.15; RA = .96; YE = 4.58; YU = 5.28
-MARBLE = lch(.930, .0020, 230); MARBLE2 = lch(.905, .007, 62); PORPH = lch(.66, .075, 20); FLOORA = lch(.905, .006, 200); GLASS = lch(.36, .045, 240); WOOD = lch(.46, .075, 52); GOLD = lch(.78, .125, 85); TURQ = lch(.66, .105, 205)
+MARBLE = lch(.930, .0020, 230); MARBLE2 = lch(.905, .007, 62); PORPH = lch(.66, .075, 20); FLOORA = lch(.905, .006, 200); GLASS = lch(.36, .045, 240); WOOD = lch(.46, .075, 52); GOLD = lch(.78, .125, 85); TURQ = lch(.70, .066, 212)
 UP = np.array([0, 1., 0])
 def local(o, d, n): return np.asarray(o, float), np.asarray(d, float), np.asarray(n, float)
 def archface(o, d, n, x0, w, r, y0, y1, na=24, nr=2):

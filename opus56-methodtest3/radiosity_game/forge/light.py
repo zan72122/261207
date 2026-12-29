@@ -1,7 +1,7 @@
 """光と現像の値。全て OKLCH で書く。現像の式はビューワーの GLSL と同じもの。"""
 from kit import *
 SUN_DIR = norm([-.62, .60, -.70])   # 左奥の空から。床では x へ 1.03、z へ 1.17 ずつ流れる
-def light(): return dict(sun_dir=SUN_DIR, sun_e=lch(.955, .052, 74) * 3.8, sun_deg=.75, sky_zenith=lch(.72, .105, 254) * 1.55, sky_horizon=lch(.90, .045, 240) * 1.35, sky_glow=lch(.93, .06, 78) * .9, sky_ground=lch(.72, .06, 68) * .5, env_pos=[.4, 1.5, 1.0])
+def light(): return dict(sun_dir=SUN_DIR, sun_e=lch(.950, .074, 73) * 4.0, sun_deg=.75, sky_zenith=lch(.76, .070, 250) * 1.10, sky_horizon=lch(.91, .026, 110) * 1.10, sky_glow=lch(.93, .075, 76) * 1.1, sky_ground=lch(.74, .065, 72) * .62, env_pos=[.4, 1.5, 1.0])
 EXPOSURE = .415
 def curve(x):  # 直線部のある S 字（GT 型）。暗部は粘り、明部は 1 の手前で寝る
     P, a, m, l, c = 1.0, 1.0, .20, .38, 1.28; l0 = (P - m) * l / a; S0 = m + l0; S1 = m + a * l0; C2 = a * P / (P - S1); x = np.maximum(x, 0); w0 = 1 - ss(0, m, x); w2 = (x > m + l0) * 1.; w1 = 1 - w0 - w2; T = m * (x / m) ** c; Lh = m + a * (x - m); Sh = P - (P - S1) * np.exp(-C2 * (x - S0) / P); return T * w0 + Lh * w1 + Sh * w2

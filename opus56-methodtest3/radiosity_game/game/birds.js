@@ -53,6 +53,6 @@ class Birds{
   all(P,...u){const g=this.W.g,G=this.W.G;G.use(P,...u);g.bindVertexArray(this.v);for(const b of this.b){G.use(P,{uM:this.mat(b),uB:[b.flap,b.fold,b.mode==='fly'?Math.cos(b.ph)*(b.amp||.8)*.55:0,b.tail],uH:[b.hx-b.pit*.8,b.hy,b.hz,b.hw]});g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}}
   draw(W,VP,cam){this.all(this.p,W.common(),{uVP:VP,uEye:cam.e,uOut:0});}
   mirror(W,VP,e){this.all(this.p,W.common(),{uVP:VP,uEye:e,uOut:1});}
-  tint(W,M){this.all(this.pt,{uVP:M});}
+  tint(W,M,m){if(m)this.all(this.pt,{uVP:M});}
   small(W,M){this.all(this.pd,{uVP:M});}
 }

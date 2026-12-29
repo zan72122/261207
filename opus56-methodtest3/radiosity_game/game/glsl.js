@@ -19,8 +19,10 @@ const G_SUN=`
 uniform vec3 uSunD,uSunC;uniform mat4 uSunM,uHerM;uniform sampler2DShadow uStat,uHer;uniform sampler2D uSilk;uniform float uSunK;
 float statVis(vec3 p,vec3 n){vec3 s=(uSunM*vec4(p+n*.03,1.)).xyz*.5+.5;s.z-=.0012;float a=0.;const float r=1.6/2048.;a+=texture(uStat,s+vec3(r,.4*r,0.));a+=texture(uStat,s+vec3(-.4*r,r,0.));a+=texture(uStat,s+vec3(-r,-.4*r,0.));a+=texture(uStat,s+vec3(.4*r,-r,0.));return a*.25;}
 float herVis(vec3 p,vec3 n){vec3 s=(uHerM*vec4(p+n*.012,1.)).xyz*.5+.5;if(min(min(s.x,s.y),min(1.-s.x,1.-s.y))<0.||s.z>1.)return 1.;s.z-=.0022;float a=0.;const vec2 k[8]=vec2[8](vec2(-.7,-.2),vec2(.3,-.8),vec2(.8,.3),vec2(-.2,.7),vec2(-.35,-.65),vec2(.65,-.25),vec2(.3,.45),vec2(-.6,.4));float r=h13(vec3(gl_FragCoord.xy,3.))*6.28;mat2 R=mat2(cos(r),sin(r),-sin(r),cos(r));for(int i=0;i<8;i++)a+=texture(uHer,vec3(s.xy+R*k[i]*.0042,s.z));return a*.125;}
-// 絹を通った日の色。絹から離れるほど縁がにじむ
-vec3 silkT(vec3 p){vec3 s=(uSunM*vec4(p,1.)).xyz*.5+.5;vec4 a=textureLod(uSilk,s.xy,1.);float d=max(s.z-a.a,0.);vec4 b=textureLod(uSilk,s.xy,clamp(log2(1.+d*24.),0.,3.2));float k=smoothstep(.004,.016,s.z-b.a);return mix(vec3(1.),b.rgb,k);}
+// 絹を通った日の色。掛かった絹（窓と柱間の面）は離れるほど縁がにじむ。動く絹は奥行きを比べる
+uniform sampler2D uSilkM;
+vec3 silkT(vec3 p){vec2 q=(uSunM*vec4(p,1.)).xy*.5+.5;float t=min((p.x+4.9)/-uSunD.x,(p.z+4.98)/-uSunD.z);vec3 T=vec3(1.);if(t>.06){float r=min(.0012+t*.00075,.0075),l=clamp(log2(r*1024.)-.4,0.,2.6);T=(textureLod(uSilk,q+vec2(r,.4*r),l).rgb+textureLod(uSilk,q+vec2(-.4*r,r),l).rgb+textureLod(uSilk,q+vec2(-r,-.4*r),l).rgb+textureLod(uSilk,q+vec2(.4*r,-r),l).rgb)*.25;T=mix(vec3(1.),T,smoothstep(.06,.30,t));}
+ vec4 m=textureLod(uSilkM,q,.6);float z=(uSunM*vec4(p,1.)).z*.5+.5;return T*mix(vec3(1.),m.rgb,smoothstep(.0012,.0045,z-m.a));}
 `;
 const G_SKY=`
 uniform sampler2D uSky;uniform float uTime;

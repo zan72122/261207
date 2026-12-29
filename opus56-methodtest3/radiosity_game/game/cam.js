@@ -8,7 +8,7 @@ function room(x,y,z){const a=Math.min(x+4.42,4.66-x,z+4.42,4.66-z,y-.16,10-y),b=
   for(const[a,b,p,q]of[[4.30,0,.24,.80],[.25,4.30,.80,.24]])d=Math.min(d,Math.hypot(Math.max(Math.abs(x-a)-p,0),Math.max(Math.abs(z-b)-q,0),Math.max(y-.5,0))-.14);
   return d;}
 class Cam{
-  constructor(){this.yaw=.74;this.pitch=.14;this.dist=5.2;this.off=[0,0,0];this.vy=0;this.vp=0;this.td=5.2;this.cd=5.2;this.fol=[0,0,0];this.t=[0,1,0];this.e=[0,1.5,4];this.fov=42;this.idle=9;this.cine=null;this.ck=0;this.first=true;this.lean=[0,0];this.MIN=.60;this.MAX=12.6;}
+  constructor(){this.yaw=.10;this.pitch=.13;this.dist=5.6;this.off=[0,0,0];this.vy=0;this.vp=0;this.td=5.6;this.cd=5.6;this.fol=[0,0,0];this.t=[0,1,0];this.e=[0,1.5,4];this.fov=42;this.idle=9;this.cine=null;this.ck=0;this.first=true;this.lean=[0,0];this.MIN=.60;this.MAX=12.6;}
   touch(){this.idle=0;if(this.cine&&!this.cine.lock){this.cine=null;}}
   orbit(dx,dy){this.yaw-=dx*.0052;this.pitch=clamp(this.pitch+dy*.0042,-.32,1.25);this.vy=-dx*.0052;this.vp=dy*.0042;this.touch();}
   zoom(k){this.td=clamp(this.td*k,this.MIN,this.MAX);this.touch();}
