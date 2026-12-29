@@ -27,7 +27,7 @@ void plume(vec4 U,vec3 lp,vec3 n,vec3 v,float px,float sd,out vec3 al,out vec3 f
   float mt=U.w;tr=0.;ro=.42;f0=vec3(.035);al=${V(.23,.022,300)};float nv=sat(dot(n,v));float det=1.-smoothstep(.0009,.0035,px);
   float gl=smoothstep(-.6,.9,sin(lp.z*70.+lp.x*lp.x*900.+sd*3.));vec3 iri=mix(${V(.56,.115,165)},${V(.48,.150,308)},sat(gl*.75+(1.-nv)*.55-.12));
   if(mt<.5){ // 胴：羽の並びを一枚ずつ。羽先に V の淡い斑
-    float r=U.x*23.,row=floor(r);float cx=(U.y+1.)*.5*mix(16.,24.,sat(sin(U.x*3.1)))+.5*mod(row,2.);vec2 c=vec2(fract(cx)-.5,1.-fract(r));float k=c.x*c.x*2.6;float ed=smoothstep(.0,.35,c.y+.18-k);float spot=smoothstep(.30,.12,abs(c.y-.10-k*.9)+abs(c.x)*.50);
+    float r=U.x*31.+.35*sin(U.y*19.)+.3*sin(U.y*43.+U.x*9.),row=floor(r);float cx=(U.y+1.)*.5*mix(20.,34.,sat(sin(U.x*3.1)))+.5*mod(row,2.)+.18*sin(row*2.4);vec2 c=vec2(fract(cx)-.5,1.-fract(r));float hs=h11(floor(cx)*7.1+row*31.7+3.),h2=h11(floor(cx)*3.3+row*17.9+8.);c+=vec2(h2-.5,hs-.5)*.22;float k=c.x*c.x*2.6;float ed=smoothstep(.0,.35,c.y+.18-k);float spot=smoothstep(.27,.10,abs(c.y-.12-k*.5)*.8+abs(c.x)*mix(1.25,.8,h2))*step(hs,.74);
     float under=smoothstep(.35,.75,abs(U.y));float head=smoothstep(.72,.90,U.x);spot*=mix(.55,1.,under)*mix(1.,.55,head)*det;float far=(1.-det)*.16*mix(.6,1.,under);
     al=mix(al*mix(.62,1.1,mix(.7,ed,det)),${V(.84,.045,82)},sat(spot*.85+far));f0=iri*.15*(1.-spot);ro=.38;}
   else if(mt<1.5){float edge=smoothstep(.72,.97,abs(U.y))*step(.01,abs(U.y));float barb=.86+.14*sin((U.x*2.2+abs(U.y))*110.)*det;al=mix(${V(.29,.018,60)}*barb,${V(.60,.060,70)},edge*.62*det+.06);al*=mix(.80,1.,smoothstep(.0,.06,abs(U.y)));f0=vec3(.03)+iri*.035;ro=.5;tr=.55;}

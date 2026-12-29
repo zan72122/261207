@@ -14,6 +14,10 @@ export class World{
     const gv='in vec4 aN,aA;out vec3 vP,vN;out vec4 vA;void main(){vP=position;vN=aN.xyz;vA=aA;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}';
     const gm=shader({vert:gv,uniforms:uG,frag:GCOL+`in vec3 vP,vN;in vec4 vA;void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;float r=length(vP.xz);
       vec3 al=gcol(vP.xz);float far=smoothstep(900.,1180.,max(abs(vP.x),abs(vP.z)));vec3 fc=mix(${V(.52,.085,122)},${V(.36,.06,138)},smoothstep(.46,.56,fbm(vP.xz/230.)));fc=mix(fc,${V(.70,.085,92)},smoothstep(.56,.62,vn(vP.xz/120.))*.7);al=mix(al,fc,far);
+      // 遠い山：網より細かい尾根と沢のひだを、面の向きだけで足す。沢すじは林で暗い
+      if(d>700.){float k=smoothstep(700.,1500.,d),sl=smoothstep(.0015,.014,1.-n.y);vec2 q=vP.xz/300.+.5*vec2(vn(vP.zx/410.),vn(vP.xz/390.+9.));const float e=.03;float h0=1.-abs(2.1*fbm(q)-1.),hx=1.-abs(2.1*fbm(q+vec2(e,0.))-1.),hz=1.-abs(2.1*fbm(q+vec2(0.,e))-1.);vec2 g2=vec2(hx-h0,hz-h0)/e;
+        n=normalize(n-vec3(g2.x,0.,g2.y)*.26*k*sl);float wd=smoothstep(.50,.62,fbm(vP.xz/95.+q*.6)*.75+.25*(1.-h0)+.12*sl);vec3 hill=mix(${V(.60,.066,100)},${V(.52,.060,118)},vn(vP.xz/60.));hill=mix(hill,${V(.38,.052,140)}*(.8+.4*vn(vP.xz/23.)),wd);al=mix(al,hill*mix(.72,1.12,h0*h0),k*sl);}
+
       float px=d*uPix;
       // 畑の筋：区画ごとの向き・作物。麦＝条播きの筋＋車の通り道、ラベンダー＝丸い畝、刈り跡＝刈り幅
       float crop=0.,edge=20.;vec3 rowN=vec3(0.);if(r<1150.&&vA.a<.98){vec2 uv=vP.xz/2400.+.5;vec4 F0=texture(uField,(floor(uv*1200.)+.5)/1200.);edge=texture(uField,uv).b*21.25;crop=(1.-vA.a)*smoothstep(.9,2.2,edge);float an=F0.r*2.4-.4,ty=floor(F0.g*255./40.);vec2 rd=vec2(cos(an),sin(an));float s=dot(vP.xz,rd)+(fbm(vP.xz/21.)-.5)*1.6,hw=(vn(vP.xz*.9)-.5);
@@ -41,7 +45,7 @@ export class World{
       if(vM==0){// 石灰塗り：むら、はげ、雨だれ、藍の腰帯
         float a=vU.x,y=vU.y;float b=fbm(vec2(a*1.3,y*1.1)),s=fbm(vec2(a*6.,y*.45));float cr=fbm(vec2(a*9.,y*9.));al=mix(${V(.930,.018,85)},${V(.855,.032,78)},smoothstep(.35,.75,b));al*=1.-.16*smoothstep(.52,.80,s)*smoothstep(1.2,7.4,y);al=mix(al,${V(.78,.045,72)},smoothstep(1.8,.0,y)*.35*b*1.4);
         float be=smoothstep(.98,.94,y+(vn(vec2(a*5.,3.))-.5)*.06)*step(0.,y);al=mix(al,${V(.52,.105,258)}*(.85+.4*b),be*(1.-.35*smoothstep(.5,.75,cr)));float ch=smoothstep(.52,.60,vU.z+(cr-.5)*.5)*step(y,2.);al=mix(al,${V(.62,.040,68)}*(.6+.8*vn(vec2(a*3.4,y*5.))),ch);
-        if(vU.w>.05)al=mix(al*.86,${V(.60,.09,255)},step(.5,vU.w)*.0);n=normalize(n+fi*.22*(vec3(vn(vec2(a*22.,y*22.)),vn(vec2(a*22.+9.,y*22.)),vn(vec2(a*22.,y*22.+5.)))-.5));ro=.9;}
+        if(vU.w>.05)al=mix(al*.86,${V(.60,.09,255)},step(.5,vU.w)*.0);vec2 z1=vec2(a,y)*19.,z2=vec2(a,y)*5.;n=normalize(n+fi*.55*(vec3(vn(z1),vn(z1+9.),vn(z1+vec2(0.,5.)))-.5)+mid*.34*(vec3(vn(z2+3.),vn(z2+17.),vn(z2+31.))-.5));al*=mix(1.,.93+.14*vn(z1*2.1),fi);ro=.9;}
       else if(vM==1){float k=h11(floor(vU.x*37.));al=mix(${V(.60,.030,70)},${V(.72,.035,80)},k)*(.70+.55*vn3(vL*9.))*(1.-.2*vn3(vL*31.));ro=.9;}
       else if(vM==2){float gr=vn(vec2(vU.x*2.+vU.w*9.,vU.y*26.))*.6+vn(vec2(vU.x*6.,vU.y*70.))*.4;al=mix(${V(.40,.040,58)},${V(.60,.045,70)},gr);ro=.7;}
       else if(vM==3){float wv=(sin(vU.y*230.)*.5+.5)*(sin(vU.x*300.)*.5+.5);float st=fbm(vec2(vU.x*3.+vU.w*7.,vU.y*1.2));al=mix(${V(.900,.036,82)},${V(.800,.055,74)},st*.9)*mix(1.,.90+.16*wv,fi);float seam=smoothstep(.010,.0,abs(fract(vU.y*.9)-.5)*.5)*mid;al*=1.-.22*seam;tr=al*vec3(1.06,.86,.55)*.62;ro=.8;}
@@ -50,7 +54,7 @@ export class World{
       else if(vM==6){al=${V(.30,.018,60)};f0=vec3(.22,.20,.18);ro=.48;}
       else if(vM==8){al=${V(.17,.02,280)};ro=.12;f0=vec3(.05);}
       else{al=${V(.66,.050,78)};}
-      float sv=sunVis(vP,g,gl_FragCoord.xy),nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv+tr/PI*uSunC*max(-dot(g,uSun),0.)*sv+al*amb(vP,n,g,ao)*(uPhoto>.5?1.:mix(.75,1.,ao));
+      float gs=dot(g,uSun);float sv=sunVis(vP,g*(vM==0?1.+2.2*sat(1.-gs*2.):1.),gl_FragCoord.xy)*(vM==0?smoothstep(-.02,.10,gs):1.),nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv+tr/PI*uSunC*max(-dot(g,uSun),0.)*sv+al*amb(vP,n,g,ao)*(uPhoto>.5?1.:mix(.75,1.,ao));
       if(uPhoto<.5||true)c+=al*uGB*.55*sat(.5-n.y*.5+.1)*ao*sat(uSun.y*2.4); // 草地からの照り返し
       c+=spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao)*.8;o=vec4(fog(c,vP),1.);}`;
     const mg=(k,l)=>{const g=new T.BufferGeometry();g.setAttribute('position',A(mill[k+'p'+l],3));g.setAttribute('aN',A(mill[k+'n'+l],4,true));g.setAttribute('aU',A(mill[k+'u'+l],4));g.setAttribute('aM',A(mill[k+'m'+l],1));g.setIndex(A(mill[k+'i'+l],1));return g};
