@@ -4455,7 +4455,7 @@ const rainbow = (() => {
 })();
 
 /* ---- おみやげの風車：1周するたびに車庫の手前に1本ふえる ---- */
-const gifts = (() => { const list = [], blade = extrude(polyShape([[0, 0], [.34, .1], [.3, .4], [0, .34]]), .02, .012, 1); return { list, add() { const i = list.length; if (i >= 14) return null; const g = new T.Group(), k = new Kit(), w = new Kit(), n = 6; k.add(cyl(8), 0xffffff, { p: [0, .55, 0], s: [.035, 1.1, .035] }); k.add(dome(12, 6), 0x7cc45a, { s: [.2, .1, .2] }); for (let j = 0; j < n; j++) w.add(blade, RAINBOW[(i + j) % 7], { r: [0, .25, j / n * TAU], o: 'ZYX', rough: .4, glow: .25 }); w.add(sph(12, 9), 0xffd34d, { p: [0, 0, .04], s: [.1, .1, .07], glow: .3 }); const wm = w.mesh(M.toy); wm.position.set(0, 1.12, .08); g.add(k.mesh(M.toy), wm); const x = -6.5 + (i % 2 ? -1 : 1) * ceil(i / 2) * 1.15 + 6.6; g.position.set(x, groundY(x, 8.1), 8.1 + (i % 3) * .22); g.rotation.x = -.12; g.scale.setScalar(.01); scene.add(g); const o = { g, wm, t: 0 }; list.push(o); return o; }, update(dt) { for (const o of list) { o.t = min(1, o.t + dt * 1.6); g_scale(o.g, easeOutBack(o.t) * 1.15); o.wm.rotation.z -= dt * (1.4 + 6 * (1 - o.t)); } } }; })();
+const gifts = (() => { const list = [], blade = extrude(polyShape([[0, 0], [.34, .1], [.3, .4], [0, .34]]), .02, .012, 1); return { list, add() { const i = list.length; if (i >= 14) return null; const g = new T.Group(), k = new Kit(), w = new Kit(), n = 6; k.add(cyl(8), 0xffffff, { p: [0, .55, 0], s: [.035, 1.1, .035] }); k.add(dome(12, 6), 0x7cc45a, { s: [.2, .1, .2] }); for (let j = 0; j < n; j++) w.add(blade, RAINBOW[(i + j) % 7], { r: [0, .25, j / n * TAU], o: 'ZYX', rough: .4, glow: .25 }); w.add(sph(12, 9), 0xffd34d, { p: [0, 0, .04], s: [.1, .1, .07], glow: .3 }); const wm = w.mesh(M.toy); wm.position.set(0, 1.12, .08); g.add(k.mesh(M.toy), wm); const x = -6.5 + (i % 2 ? -1 : 1) * ceil(i / 2) * 1.15 + 6.6; g.position.set(x, groundY(x, 7.5), 7.5 + (i % 3) * .2); g.rotation.x = -.12; g.scale.setScalar(.01); scene.add(g); const o = { g, wm, t: 0 }; list.push(o); return o; }, update(dt) { for (const o of list) { o.t = min(1, o.t + dt * 1.6); g_scale(o.g, easeOutBack(o.t) * 1.15); o.wm.rotation.z -= dt * (1.4 + 6 * (1 - o.t)); } } }; })();
 function g_scale(g, s) { g.scale.setScalar(max(.01, s)); }
 /* ---- 夜の灯り（やわらかい光の玉） ---- */
 const halos = (() => {
@@ -4759,7 +4759,10 @@ const Hud = {
   k: 1, w: 0, show: 0, pops: new Map(), glow: 0, bump: 0,
   draw(dt, train, full, hide) {
     const W = innerWidth, D = min(2, devicePixelRatio || 1), n = train.length, cell = 58, k = min(1, (W - 150) / (12 * cell + 110)) * clamp(W / 1100, .7, 1.12), tw = (n * cell + 96) * k; this.w = damp(this.w || tw, tw, 9, dt); const cw = ceil(W * D), chh = ceil(116 * D); if (hud.width !== cw || hud.height !== chh) { hud.width = cw; hud.height = chh; hud.style.height = '116px'; }
-    const x = hc; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, 116); this.show = damp(this.show, n > 0 && !hide ? 1 : 0, hide ? 3 : 6, dt); if (this.show < .01) return; this.bump = max(0, this.bump - dt * 3); x.globalAlpha = this.show; const H = 88 * k, X = (W - this.w) / 2, Y = 10 - (1 - this.show) * 90, r = 26 * k;
+    const goal = n > 0 && !hide ? 1 : 0; this.show = damp(this.show, goal, hide ? 3 : 6, dt); this.fr = (this.fr ?? 0) + 1;
+    // 変化のないときは描き直さない
+    const key = `${cw}|${full}|${train.map((c) => c.def.id + c.riders.map((a) => (a ? a.idx : '-')).join('')).join()}`, busy = abs(this.w - tw) > .3 || abs(this.show - goal) > .004 || train.some((c) => (this.pops.get(c) ?? 1) < 1 || c.riders.some((a) => a && (this.pops.get(a) ?? 1) < 1)) || (full && this.fr % 2 === 0); if (key === this.key && !busy) return; this.key = key; if (full) dt *= 2;
+    const x = hc; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, 116); if (this.show < .01) return; this.bump = max(0, this.bump - dt * 3); x.globalAlpha = this.show; const H = 88 * k, X = (W - this.w) / 2, Y = 10 - (1 - this.show) * 90, r = 26 * k;
     x.save(); x.shadowColor = 'rgba(60,70,110,.28)'; x.shadowBlur = 14; x.shadowOffsetY = 5; const bg = x.createLinearGradient(0, Y, 0, Y + H); bg.addColorStop(0, 'rgba(255,253,246,.95)'); bg.addColorStop(.38, 'rgba(228,244,253,.95)'); bg.addColorStop(1, 'rgba(188,226,248,.95)'); x.fillStyle = bg; x.beginPath(); this.rr(x, X, Y, this.w, H, r); x.fill(); x.restore();
     if (full) { this.glow += dt; const g = x.createLinearGradient(X, 0, X + this.w, 0); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `hsl(${(i * 30 - this.glow * 160) % 360},95%,64%)`); x.strokeStyle = g; x.lineWidth = 6 * k; } else { x.strokeStyle = 'rgba(255,205,96,.95)'; x.lineWidth = 3.5 * k; } x.beginPath(); this.rr(x, X, Y, this.w, H, r); x.stroke(); x.save(); x.beginPath(); this.rr(x, X, Y, this.w, H, r); x.clip();
     const right = X + this.w - 8 * k, ly = Y + 13 * k; x.strokeStyle = '#b9a88c'; x.lineWidth = 3 * k; x.beginPath(); x.moveTo(X, Y + 80 * k); x.lineTo(X + this.w, Y + 80 * k); x.stroke(); x.drawImage(Icons.loco, right - 84 * k, ly, 84 * k, 70 * k);
@@ -4824,7 +4827,7 @@ function setupLeg() { // 次の駅に乗客をならべる
   const l = G.legs[G.leg]; G.stopS = l.stop; G.legFrom = G.s; G.wait = l.map((s, q) => { const sx = l.stop - offOf(s.i) + s.c.def.seats[s.j][0] * 1.25, m = trackFrame(sx), row = q % 2, p = V(0, DECK + .07 + row * .41, -(1.78 + row * 1.5)).applyMatrix4(m), f = V().setFromMatrixColumn(m, 2); s.a.place(p, atan2(f.x, f.z) + (random() - .5) * .3, 'wait'); return s; });
 }
 function board(s) { G.wait.splice(G.wait.indexOf(s), 1); const seat = s.c.def.seats[s.j], w = V(), a = s.a; a.leap(() => { s.c.art.updateWorldMatrix(true, false); return w.set(...seat).applyMatrix4(s.c.art.matrixWorld); }, .62, 1.0, () => { s.c.art.add(a.g); a.g.position.set(...seat); a.g.rotation.set(0, .35, 0); a.g.scale.setScalar(.98); a.mode = 'ride'; a.look = 0; a.cheer(0); a.hopV = 0; s.c.riders[s.j] = a; Hud.pops.set(a, 0); s.c.kick(-1.3); G.boarded++; Snd.board(G.boarded - 1); a.g.getWorldPosition(pA); pA.y += .6; burst(pA, 7, [0xffe27a, 0xffffff, 0xff9fbe], 2, .1); }); Snd.hop(G.boarded); }
-const PARTY = (() => { const o = []; const R = rng(12); for (let i = 0; i < 400 && o.length < 24; i++) { const [px, pz] = PARTY_C, a = R() * TAU, r = sqrt(R()) * 4.8, x = px + cos(a) * r * 1.42, z = pz + sin(a) * r * .8; if (o.some((p) => hypot(p.x - x, (p.z - z) * 1.25) < 1.22) || RailPath.near(x, z).d < 1.7) continue; o.push(V(x, groundY(x, z) + .02, z)); } while (o.length < 24) { const [x, z] = polar(20 + o.length * 7, 9.6); o.push(V(x, HILL, z)); } return o.sort((a, b) => b.z - a.z); })();
+const PARTY = (() => { const o = []; const R = rng(12); for (let i = 0; i < 400 && o.length < 24; i++) { const [px, pz] = PARTY_C, a = R() * TAU, r = sqrt(R()) * 4.8, x = px + cos(a) * r * 1.42, z = pz + sin(a) * r * .8; if (o.some((p) => hypot(p.x - x, (p.z - z) * 1.25) < 1.16) || radOf(x, z) > 10.8 || radOf(x, z) < 3.6) continue; o.push(V(x, groundY(x, z) + .02, z)); } while (o.length < 24) { const [x, z] = polar(20 + o.length * 7, 9.6); o.push(V(x, HILL, z)); } return o.sort((a, b) => b.z - a.z); })();
 
 /* ---- カメラ ---- */
 const camAt = V(0, 3, 0), camPos = V(0, 20, 30), cgA = V(), cgP = V(), frA = V(), frP = V(), cd = V(), cf = V(), cr = V(); let camBlend = 1, camDur = 1.6, camMode = '';
@@ -4881,6 +4884,7 @@ function dropCar(d) {
 }
 function up(e) { const d = drags.get(e.pointerId); if (!d) return; drags.delete(e.pointerId); G.idle = 0; if (d.car) { dropCar(d); return; } if ((d.kind === 'loco' || d.kind === 'train') && G.state === 'yard' && d.moved < 40) { if (G.train.length) depart(); else { toot(.2); const c = pick(G.pool); if (c) c.hopV = 4.6; G.idle = 3.5; } } }
 cv.addEventListener('pointerdown', down, { passive: false }); addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', (e) => { const d = drags.get(e.pointerId); if (d) d.kind = d.car ? d.kind : 'none'; up(e); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) for (const id of [...drags.keys()]) up({ pointerId: id }); });
 for (const ev of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 
 /* ---- 山場 ---- */
@@ -4898,7 +4902,7 @@ function drive(dt, target, vmax, acc = 4.2) { // 目標でぴったり止まる
   const d = target - G.s; if (d <= .02) { G.v = 0; G.s = max(G.s, target); return true; } const vb = sqrt(max(0, 2 * acc * .8 * d)); G.v = min(min(vmax, vb + .12), G.v + acc * dt * (G.v < 2 ? .7 : 1)); G.s = min(target, G.s + G.v * dt); return false;
 }
 function update(dt) {
-  G.time += dt; G.t += dt; G.idle += dt; U.uTime.value += dt; G.toot = max(0, G.toot - dt); G.boost = max(0, G.boost - dt); if (G.intro > 0) G.intro -= dt; for (const d of drags.values()) d.t += dt; const st = G.state, vb = 1 + (G.boost > 0 ? .28 : 0), sPrev = G.s;
+  G.time += dt; G.t += dt; if (!drags.size) G.idle += dt; U.uTime.value += dt; G.toot = max(0, G.toot - dt); G.boost = max(0, G.boost - dt); if (G.intro > 0) G.intro -= dt; for (const d of drags.values()) d.t += dt; const st = G.state, vb = 1 + (G.boost > 0 ? .28 : 0), sPrev = G.s;
   Snd.update(dt); const beat = Snd.beatV;
   if (st === 'yard') yardUpdate(dt);
   else if (st === 'run') { if (drive(dt, G.stopS, 10.6 * vb)) { G.state = 'station'; G.t = 0; G.boardT = 1.5; G.taught = G.taught ?? false; G.goNow = false; Snd.clack(.08); G.train.forEach((c) => c.jolt(.25)); } const near = G.stopS - G.s; if (near < 24 && G.train.length) G.wait.forEach((s, i) => { if (random() < dt * .9) s.a.cheer(random()); s.a.excite = max(s.a.excite, .3); void i; }); }
@@ -4971,10 +4975,12 @@ mids.loco = ((g) => (c, o) => { g(c, o); return o; })(mids.loco);
 
 /* ---- 画面サイズ・なめらかさの自動調整・ループ ---- */
 let dprK = 1; const setSize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(min(devicePixelRatio || 1, 2) * dprK); renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', setSize); setSize(); setTime(TIMES[0], TIMES[0], 0);
+// 遊び始めてからカクつかないよう、全部の材質と形を先に1回だけ小さく描いておく
+function warmUp() { const back = []; scene.traverse((o) => { back.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); renderer.setPixelRatio(1); renderer.setSize(64, 48, false); aimSun(V(0, 0, -20), 28); cam.position.set(0, 60, 40); cam.lookAt(0, 0, -50); cam.updateMatrixWorld(); renderer.render(scene, cam); for (const [o, v, f] of back) { o.visible = v; o.frustumCulled = f; } setSize(); }
 let last = 0, slow = 0, frames = 0;
 function frame(now) { requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, .001, .05); if (document.hidden) return; frames++; if (frames > 60) { slow = raw > .0245 ? slow + 1 : max(0, slow - .5); if (slow > 70 && dprK > .55) { dprK *= .85; slow = 0; setSize(); } } const n = dt > .03 ? 2 : 1; for (let i = 0; i < n; i++) update(dt / n); renderer.render(scene, cam); }
 /*START*/
-requestAnimationFrame((t) => { last = t; frame(t); document.body.classList.add('ready'); });
+requestAnimationFrame((t) => { warmUp(); last = t; frame(t); document.body.classList.add('ready'); });
 /*END*/
 </script>
 </body>
