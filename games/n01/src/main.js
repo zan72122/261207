@@ -1,0 +1,14 @@
+import * as THREE from 'three';
+import { Sky } from './sky.js';
+import { Land, height } from './land.js';
+import { CloudAtlas, CloudLayer } from './clouds.js';
+import { Post } from './post.js';
+const canvas = document.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .5, 4000), post = new Post(renderer), sky = new Sky(scene), t0 = performance.now(), T = {};
+renderer.setSize(innerWidth, innerHeight, false); post.size(innerWidth, innerHeight);
+const mark = n => { T[n] = Math.round(performance.now() - t0); };
+const land = new Land(scene, sky, renderer); land.plan(); mark('plan'); land.paint(); mark('paint'); land.terrain(); mark('terrain'); land.props(); mark('props'); land.meadow(); mark('meadow'); land.hilltop(); mark('hill');
+const atlas = new CloudAtlas(renderer); mark('detail'); for (let i = 0; i < atlas.n; i++) atlas.bake(i); mark('bake');
+const cl = new CloudLayer(atlas, sky.shared, 200, 2); scene.add(cl.mesh); for (let i = 0; i < 10; i++) cl.add({ x: -44 + (i % 5) * 22, y: 58 - (i / 5 | 0) * 15, z: -30, w: 9, kind: i }); cl.sort().flush(); document.getElementById('load').remove();
+window.__game = { T, tally: () => { const o = []; scene.traverse(m => { if (m.geometry) { const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : g.instanceCount && isFinite(g.instanceCount) ? g.instanceCount : 1); o.push([Math.round(n), m.castShadow]); } }); return o.sort((a, b) => b[0] - a[0]).slice(0, 16); }, state: () => ({ stage: 'dev', T, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), manual() {}, step() {}, view(p, l, day, fov = 42) { sky.day = day; sky.update(.5); land.update(.02, p[1], .5); cl.u.uNear.value.set(1, 2); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...p); camera.lookAt(...l); camera.updateMatrixWorld(); sky.shadow(0, 0, p[1] < 20 ? 0 : -20, p[1] < 20 ? 16 : 70); renderer.info.reset(); post.render(scene, camera, { exposure: sky.exposure, focus: Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]), range: 60, night: 0, bloom: sky.bloom, time: 1 }); } };
+void height;
