@@ -197,7 +197,7 @@ void main(){ bool hi=v_u.x>.5; vec2 q=(vec2(fract(v_u.x*2.),v_u.y)*2.-1.)*(hi?1.
  o=vec4(sqrt(clamp(rgb(m),0.,1.)),1.); }`;
 // チョコ：流れの筋・波紋・混ざり模様・金への変化
 const FCHOCO = (def) => GH + def + GFS + `
-uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_rim;
+uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_mt,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_rim;
 #ifdef RUN
 uniform vec4 u_run; uniform float u_rl;
 #endif
@@ -235,7 +235,7 @@ void main(){ vec3 N=normalize(v_n);
  vec4 nw=nz(vec3(v_p.x*5.,u_time*.35,v_p.z*5.)); bg+=vec3(nw.x,0.,nw.z)*.10*up; for(int i=0;i<8;i++){ float t=u_rip[0].x+float(i)*.785398; vec2 q=v_p.xz-vec2(cos(t),sin(t))*u_rip[0].y; if(abs(v_p.y-u_rip[0].z)>.10)break; float d=length(q); if(d<.45){ float A=.13*exp(-d*8.)*smoothstep(.02,.06,d); bg.xz+=q/max(d,1e-3)*A*cos(d*62.-u_time*8.+float(i)*1.7)*up; } }
  rough=mix(rough,.10,.5); if(sid>-.5)rough=mix(.34,rough,smoothstep(.35,.85,N.y));
 #else
- float mt=u_time*.02*(1.-u_set); vec4 m0=nz(p*u_kind*.62+vec3(3.1,mt,1.7)),m1=nz(p*u_kind*1.7+7.+m0.xyz*.5); float sw=sin(6.2832*(dot(p,vec3(.62,1.,.40))*u_kind*.52+m0.a*1.15+m1.a*.30)); float mw=max(fwidth(sw)*.8,.10); float mk=smoothstep(-mw,mw,sw+(u_cm*2.-1.)*1.04); col=mix(u_ca,u_cb,u_cm<.004?0.:mk); if(strk<8.){ float a=smoothstep(.13,.0,abs(strk))*(1.-u_gold*sign(u_gold)); col=mix(col,col*1.35+vec3(.020,.012,.006),a*.75); }
+ vec4 m0=nz(p*u_kind*.62+vec3(3.1,u_mt,1.7)),m1=nz(p*u_kind*1.7+7.+m0.xyz*.5); float sw=sin(6.2832*(dot(p,vec3(.62,1.,.40))*u_kind*.52+m0.a*1.15+m1.a*.30)); float mw=max(fwidth(sw)*.8,.10); float mk=smoothstep(-mw,mw,sw+(u_cm*2.-1.)*1.04); col=mix(u_ca,u_cb,u_cm<.004?0.:mk); if(strk<8.){ float a=smoothstep(.13,.0,abs(strk))*(1.-u_gold*sign(u_gold)); col=mix(col,col*1.35+vec3(.020,.012,.006),a*.75); }
  #ifdef LIVE
  col=v_c.rgb; rough=.12;
  #else
