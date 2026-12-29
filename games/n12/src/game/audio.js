@@ -77,6 +77,15 @@ export class Audio {
   friend(K, i, n) { const s = SCALE[K.h], f = (i + 1) / n, c = CH[floor(i / 2) % 4]; this.v(hz(s), { g: lerp(.12, .075, f), d: lerp(1.6, 2.8, f), wet: .7 }); this.voice(K, lerp(.7, .42, f), .10); if (f < .85) this.splash(.7 * (1 - f)); if (i % 2 === 0) { const m = f < .4 ? 3 : f < .7 ? 2 : f < .92 ? 1 : 0; if (m) this.pad(c.slice(0, m), 0, 1.6, .026); if (f < .4) this.v(hz(c[0] - 12), { g: .08, d: .9, kind: 1 }); } }
   still() { this.mode = 'hush'; }
   nagi() { this.mode = 'nagi'; this.step = 0; if (this.live) this.next = this.c.currentTime + .05; }
+  // the ones who live in the sea
+  arc() { for (let i = 0; i < 8; i++) this.v(hz(SCALE[i % 8] + 12), { t: i * .085, g: .030, d: .7, kind: 3, wet: .7 }); }
+  fin(h) { this.v(hz(SCALE[h] + 12), { g: .020, d: .4, wet: .6 }); this.puff(1600, .018, .2, 0, .5, 600); }
+  whale(k = 1) { this.voc([110, 165, 147, 98], [[330, 700], [430, 820], [380, 760], [300, 640]], 2.2, { g: .050 * k, type: 'triangle', trem: 3, td: .15, wet: .9 }); this.voc([220, 330, 294, 196], [[500, 900], [640, 1100], [560, 980], [460, 860]], 2.2, { g: .022 * k, type: 'sine', t: .05, wet: .9 }); }
+  spout(k = 1) { this.puff(900, .040 * k, 1.5, 0, .4, 2600); [0, 4, 7, 11, 12].forEach((s, i) => this.v(hz(12 + s), { t: .7 + i * .12, g: .026 * k, d: 1.4, kind: 3, wet: .9 })); }
+  clack(i, k = 1) { this.v(hz([19, 24, 16][i % 3]), { g: .040 * k, d: .10, kind: 1, wet: .3 }); }
+  giggle(i) { for (let q = 0; q < 4; q++) this.v(hz(24 + i * 2 - q % 2 * 3), { t: q * .09, g: .024, d: .13, a: .02, kind: 4, wet: .4 }); }
+  turtle(s) { const o = s > 1 ? 0 : 12; this.v(hz(o), { g: .055, d: .5, a: .03, kind: 4 }); this.v(hz(o + 7), { t: .16, g: .05, d: .7, a: .03, kind: 4 }); this.puff(700, .03, .3, .05, .6, 350); }
+  jelly(c, h, k = 1) { this.v(hz(SCALE[h]), { g: .032 * k, d: 1.8, a: .05, wet: .9 }); this.v(hz(SCALE[h] + 12), { t: .06, g: .016 * k, d: 2.2, kind: 3, wet: .9 }); }
   drop() { this.v(hz(24), { g: .020, d: .5, kind: 3, wet: .9 }); this.v(hz(12), { t: .02, g: .028, d: .8, wet: .9 }); }
   hum(K, k = 1) { const s = SCALE[K.h]; this.v(hz(s), { g: .042 * k, d: 1.0, a: .06, kind: 4, wet: .9 }); this.v(hz(s + 12), { g: .020 * k, d: 1.8, kind: 3, wet: .9 }); }
   dawn() { this.pad([-12, -5, 0, 4, 11], 0, 6, .034); for (let i = 0; i < 10; i++) this.v(hz([0, 4, 7, 11, 12, 16, 19, 23, 24, 28][i]), { t: .3 + i * .22, g: .035, d: 1.8, wet: .9 }); }

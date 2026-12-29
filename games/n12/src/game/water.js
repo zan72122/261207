@@ -1,6 +1,6 @@
 // the sea: shared wave function, a real ripple simulation around the ship, a paint layer (foam + light), planar reflection
 import * as THREE from 'three';
-import { G, COMMON, STARS, WAVES, SD, MAP, NL, NR } from './mats.js';
+import { G, COMMON, STARS, WAVES, SD, MAP, NL, NR, NS as NSEE } from './mats.js';
 import { ISLES, outline } from './shared.js';
 import { sin, cos, atan2, hypot, max, min, exp, abs, PI, clamp } from './util.js';
 const N = 512, M = 768, NS = 10, VS = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
@@ -35,7 +35,7 @@ export class Water {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...G, tSim: { value: null }, tPnt: { value: null }, tRefl: { value: this.refl.texture }, uRM: { value: this.rm }, uShip: { value: new THREE.Vector4(0, 0, 1, 0) }, uTop: { value: 0 } },
       vertexShader: COMMON + /* glsl */`varying vec3 vP; uniform sampler2D tSim; void main(){vec2 p=(modelMatrix*vec4(position,1.)).xz,q=p+uScroll; float s=shore(p); float y=waveH(q)*(.35+.65*smoothstep(.0,5.,s))*(1.-.95*calm(p)); y+=texture2D(tSim,q/${SD.toFixed(1)}).r*.8*smoothstep(24.,14.,length(position.xz)); vP=vec3(p.x,y,p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-      fragmentShader: COMMON + STARS + /* glsl */`varying vec3 vP; uniform sampler2D tSim,tPnt,tRefl; uniform mat4 uRM; uniform vec4 uShip; uniform float uTop; uniform vec4 uRing[${NR}]; uniform vec3 uRingC[${NR}];
+      fragmentShader: COMMON + STARS + /* glsl */`varying vec3 vP; uniform sampler2D tSim,tPnt,tRefl; uniform mat4 uRM; uniform vec4 uShip; uniform float uTop; uniform vec4 uSee[${NSEE}]; uniform vec4 uRing[${NR}]; uniform vec3 uRingC[${NR}];
 float lace(vec2 p,float w){vec2 q=p+.10*vec2(sin(p.y*3.1+uTime*.5),cos(p.x*2.7-uTime*.4));float m=texture2D(tN,q*.05).b,a=texture2D(tC,q*.25).g,b=texture2D(tC,q.yx*.57+.31).g;w*=.35+1.1*m;return clamp((1.-smoothstep(w*.3,w,a))*(.55+.6*m)+.6*(1.-smoothstep(w*.2,w*.75,b)),0.,1.);}
 void main(){vec2 p=vP.xz,q=p+uScroll; 
  {vec2 d=p-uShip.xy; float lx=d.x*uShip.z-d.y*uShip.w, lz=d.x*uShip.w+d.y*uShip.z; float t=(lz+3.25)/6.; if(t>.02&&t<.99){float B=t<.46?1.40*pow(t/.46,.56):1.40-.34*pow((t-.46)/.54,2.2), w=abs(lx)/(B*.95); if(w<1.){float S=.74+.66*pow(max(1.-t/.5,0.),2.)+.26*pow(max((t-.55)/.45,0.),2.),K=-.60+.98*pow(max(1.-t/.34,0.),2.4)+.34*pow(max((t-.62)/.38,0.),2.),sn=pow(w,1.39),h=1.-pow(max(1.-sn*sn,0.),.575); if(vP.y>K+(S-K)*h+uTop+.05)discard;}}}
@@ -64,7 +64,7 @@ void main(){vec2 p=vP.xz,q=p+uScroll;
  // a little lace on the crests far from land
  foam+=smoothstep(.17,.30,hgt/max(uSea,.3)+.05*(c.b-.5))*lace(q*.8,mix(.09,.17,uNight))*(.35+.55*uNight)*smoothstep(3.,8.,s)*ru*(1.-smoothstep(25.,60.,dist)); foam=clamp(foam,0.,1.);
  vec3 fc=mix(uTwi*1.35+vec3(.05,.05,.09)+pul*.6*uNight,vec3(1.,.985,.97),lt); fc+=pt.rgb*.7; col=mix(col,fc*(.88+.16*b.b),foam*.95);
- float alpha=clamp(.12+smoothstep(.0,.95,dd)*.86+foam+fr*.5,0.,1.); alpha*=smoothstep(-.12,.06,s);
+ float see=0.; for(int i=0;i<${NSEE};i++){if(uSee[i].w<=0.)continue; vec2 d=p-V.xz/max(V.y,.2)*.32-uSee[i].xy; see=max(see,uSee[i].w*exp(-dot(d,d)/(uSee[i].z*uSee[i].z)));} see*=smoothstep(4.0,6.5,s); float alpha=clamp(.12+smoothstep(.0,.95,dd)*.86*(1.-.86*see)+foam+min(fr*.9,.6),0.,1.); alpha*=smoothstep(-.12,.06,s);
  float L=dist; float f=1.-exp(-max(L-14.,0.)*uFog*1.15); col=mix(col,skyCol(normalize(vec3(-V.x,.012,-V.z))),f); gl_FragColor=vec4(col,alpha);}` })); m.frustumCulled = false; m.renderOrder = 2; return m;
   }
   reflect(scene, cam) { // mirror the camera at y=0, clip below the surface (oblique near plane)

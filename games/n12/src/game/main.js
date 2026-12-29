@@ -11,6 +11,7 @@ import { Climax } from './climax.js';
 import { Audio } from './audio.js';
 import { V3, toy } from './kit.js';
 import { Play } from './play.js';
+import { Sea } from './sea.js';
 import { KINDS, ISLES, byId, isleH } from './shared.js';
 import { clamp, lerp, ss, sin, cos, exp, PI, TAU, max, min, abs, hypot, floor, atan2 } from './util.js';
 import { POSES } from './poses.js';
@@ -28,7 +29,7 @@ class Cam {
 class Game {
   constructor() {
     loadFirst('harbor'); const cv = this.cv = document.getElementById('c'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
-    this.time = 0; this.fl = 0; this.voyage = 0; this.pool = {}; this.world = new World(r); const sc = this.world.scene; this.water = new Water(r); sc.add(this.water.mesh); this.fx = new Fx(sc); this.post = new Post(r); this.audio = new Audio; this.ship = new Ship(sc, this.water, this.fx); this.climax = new Climax(this); this.play = new Play(this); this.cam = new Cam(this.world.cam, this);
+    this.time = 0; this.fl = 0; this.voyage = 0; this.pool = {}; this.world = new World(r); const sc = this.world.scene; this.water = new Water(r); sc.add(this.water.mesh); this.fx = new Fx(sc); this.post = new Post(r); this.audio = new Audio; this.ship = new Ship(sc, this.water, this.fx); this.climax = new Climax(this); this.sea = new Sea(this); this.play = new Play(this); this.cam = new Cam(this.world.cam, this);
     this.q = min(devicePixelRatio || 1, 2); this.qs = min(this.q, 1.6); this.resize(); addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) { this.audio.c && this.audio.c.suspend && this.audio.c.suspend(); } else if (this.audio.c) this.audio.unlock(); }); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
     this.ft = 16; this.fn = 0; this.load(); this.play.begin(true);
@@ -41,7 +42,7 @@ class Game {
   resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(this.qs); this.r.setSize(w, h, false); const W = max(2, floor(w * this.qs)), H = max(2, floor(h * this.qs)); this.post.size(W, H); this.water.size(W, H); }
   update(dt) {
     const t = this.time += dt, w = this.world, s = this.ship; G.uTime.value = t; this.play.update(dt, t); this.climax.update(dt); s.update(dt, t); this.cam.tick(dt, t, this.w / this.h); for (const k in this.pool) this.pool[k].update(dt, t, this.world.cam);
-    this.water.mesh.position.set(s.x, 0, s.z); this.water.mesh.material.uniforms.uShip.value.set(s.x, s.z, cos(s.ry), sin(s.ry)); this.water.mesh.material.uniforms.uTop.value = s.y; this.water.tick(dt); w.update(dt, t, w.cam); this.fx.tick(dt); this.fl *= exp(-dt * 3); this.audio.tick(dt, { speed: s.spd, swell: .5 + .5 * sin(t * .6), rough: this.rough ?? 1 });
+    this.water.mesh.position.set(s.x, 0, s.z); this.water.mesh.material.uniforms.uShip.value.set(s.x, s.z, cos(s.ry), sin(s.ry)); this.water.mesh.material.uniforms.uTop.value = s.y; this.water.tick(dt); this.sea.update(dt, t); w.update(dt, t, w.cam); this.fx.tick(dt); this.fl *= exp(-dt * 3); this.audio.tick(dt, { speed: s.spd, swell: .5 + .5 * sin(t * .6), rough: this.rough ?? 1 });
   }
   render() { const p = this.post.fin.uniforms, c = this.world.cam; p.flash.value = this.fl + (this.fade || 0) * 1.6; p.time.value = this.time % 10; this.fx.px(this.h * this.qs / Math.tan(c.fov * PI / 360) * .5); this.r.info.reset(); this.water.reflect(this.world.scene, c); this.post.render(this.world.scene, c); }
   frame(now) {
