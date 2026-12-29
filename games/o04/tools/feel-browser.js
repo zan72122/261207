@@ -3,8 +3,8 @@
    node tools/feel-browser.js film <dir> [from] [to] … 各量を変えた比較のコマ撮り（分けて並列に回せる） */
 const T = require('./shot.js'), { SPEC } = require('./feel.js');
 const lib = () => {
-  window.setup = (feel) => { const F = O04.fruits; Object.assign(SOFT.FEEL, BASE, feel || {}); for (const f of F) f.on = false; const f = F[5]; O04.gums.length = 0; O04.parts.length = 0; f.on = true; f.s.reset(1); f.G = .56; f.s.St = .56 + .72*Math.pow(.56,.85); f.C = 0; f.ripe = false; f.seen = true; f.mix = [1,0,0]; f.seed = 7; f.kind = 0; f.swell = 0; run(3); return f; };
-  window.BASE = { ...SOFT.FEEL };
+  window.setup = (feel) => { const F = O04.fruits; Object.assign(SOFT.FEEL, BASE, feel || {}); for (const f of F) f.on = false; const f = F[5]; O04.gums.length = 0; O04.parts.length = 0; f.on = true; f.s.reset(1); f.G = G1; f.s.St = O04.size(f, G1); f.C = 0; f.ripe = false; f.seen = true; f.mix = [1,0,0]; f.seed = 7; f.kind = 0; f.swell = 0; run(3); return f; };
+  window.G1 = .485; /* 大きさがちょうど1になる育ち具合 */ window.BASE = { ...SOFT.FEEL };
   window.vtx = (f, i) => { const s = f.s, m = s.m, k = 1 + f.swell; return [0,1,2].map(j => m[j] + (s.x[i*3+j] - m[j])*k); };
   window.dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; window.sub = (a, b) => a.map((x, i) => x - b[i]);
   window.hei = f => { let a = 9e9, b = -9e9; for (let i = 0; i < SOFT.N; i++) { const p = O04.g.project(vtx(f, i)); a = Math.min(a, p[1]); b = Math.max(b, p[1]); } return b - a; };
@@ -19,7 +19,7 @@ const lib = () => {
     o.F4b = (end - Math.min(...rel.map(r => r.d)))/(d0 - end); let last = .5; for (const r of rel) if (Math.abs(r.d - end) > .05*(d0 - end)) last = r.t; o.F4d = last - .5;
     { const e = rel[rel.length-1].y, z = []; for (let i = 1; i < rel.length; i++) if ((rel[i-1].y - e)*(rel[i].y - e) < 0) z.push(rel[i-1].t + fr*(rel[i-1].y - e)/(rel[i-1].y - rel[i].y)); const k = Math.min(6, z.length - 1); o.F4c = k > 0 ? k/2/(z[k] - z[0]) : NaN; }
     { const f = setup(feel), a = at(5, 0, -.05); ptr('down', 1, ...a); const i = O04.ptrs.get(1).c.i, q0 = O04.g.project(vtx(f, i)); for (let n = 0; n < 6; n++) O04.update(fr); let l = []; for (let n = 1; n <= 8; n++) { const x = 800*n*fr; ptr('move', 1, a[0] + x, a[1]); O04.update(fr); O04.g.camera(0); const q = O04.g.project(vtx(f, i)); if (n >= 6) l.push((x - (q[0] - q0[0]))/800*1000); } o.F1 = l.reduce((a, b) => a + b)/l.length; ptr('up', 1, 0, 0); }
-    { const f = setup(feel), a = at(5, 0, -.05), R = (at(5, 1, 0)[0] - at(5, 0, 0)[0]); ptr('down', 1, ...a); const i = O04.ptrs.get(1).c.i, W = 2*Math.PI*1.5, A = [0,0], B = [0,0]; for (let n = 1; n <= 160; n++) { f.G = .56; const t = n*fr; ptr('move', 1, a[0] + .4*R*Math.sin(W*t), a[1]); O04.update(fr); if (n > 80) { const s = Math.sin(W*t), c = Math.cos(W*t), v = f.s.x[i*3], m = f.s.m[0]; A[0] += v*s; A[1] += v*c; B[0] += m*s; B[1] += m*c; } } o.F2 = (Math.atan2(A[1], A[0]) - Math.atan2(B[1], B[0]))/W*1000; ptr('up', 1, 0, 0); }
+    { const f = setup(feel), a = at(5, 0, -.05), R = (at(5, 1, 0)[0] - at(5, 0, 0)[0]); ptr('down', 1, ...a); const i = O04.ptrs.get(1).c.i, W = 2*Math.PI*1.5, A = [0,0], B = [0,0]; for (let n = 1; n <= 160; n++) { f.G = G1; const t = n*fr; ptr('move', 1, a[0] + .4*R*Math.sin(W*t), a[1]); O04.update(fr); if (n > 80) { const s = Math.sin(W*t), c = Math.cos(W*t), v = f.s.x[i*3], m = f.s.m[0]; A[0] += v*s; A[1] += v*c; B[0] += m*s; B[1] += m*c; } } o.F2 = (Math.atan2(A[1], A[0]) - Math.atan2(B[1], B[0]))/W*1000; ptr('up', 1, 0, 0); }
     return o; };
 };
 const VAR = [['ねらい', {}], ['沈み 半分', { sink1:.08, sink2:.09 }], ['弾み なし', { bodyZeta:.9, localZeta:.9 }], ['ゆれ 2倍速', { bodyHz:8.8, localHz:14 }], ['ふくらみ なし', { volume:0 }], ['つぶれ なし', { squash:0 }], ['粘り なし', { holdZeta:.086, holdSoft:1 }], ['追随 弱い', { grab:.05 }]];

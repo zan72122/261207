@@ -16,9 +16,9 @@ function tint(m) { // 絵の具のように混ぜる
   const k = Math.max(m[0], m[1], m[2], .0001), a = m[0]/k, b = m[1]/k, c = m[2]/k, o = [0,0,0];
   for (let i = 0; i < 8; i++) { const w = (i&1?a:1-a) * (i&2?b:1-b) * (i&4?c:1-c); for (let j = 0; j < 3; j++) o[j] += CUBE[i][j]*w; }
   const lo = Math.min(...o)*.86, hi = Math.max(...o); for (let j = 0; j < 3; j++) o[j] = (o[j]-lo)*hi/(hi-lo+1e-4); // 混ぜても濁らせない（肌色・灰色を作らない）
-  return { c: o, r: smooth(.50, .80, Math.min(a, b, c)) };
+  return { c: o, r: smooth(.56, .66, Math.min(a, b, c)) };
 }
-const size = (f, G) => f.i === GIANT ? 1.05 + 1.35 * G : .56 + .72 * Math.pow(G, .85);
+const size = (f, G) => f.i === GIANT ? 1.05 + 1.35 * G : .67 + .61 * Math.pow(G, .85);
 const S = { t: 0, scale: 1, scaleT: 1, count: 0, cycle: 0, tod: 0, todT: 0, fest: 0, festT: 0, chain: null, beat: 0, ripe: 0, touched: false, idle: 0, frames: 0, best: 0, grown: 0, split: 0 };
 const fruits = [], gums = [], halves = [], orns = [], parts = [], flowers = [], ptrs = new Map(), timers = [];
 for (let i = 0; i < 8; i++) { const s = new Soft(), sl = SLOT[i] || [0, -.1]; s.hx = sl[0]; s.hz = sl[1]; fruits.push({ i, s, mesh: g.fruitMesh(), on: false, G: 0, C: 0, ck: [0,1,0], mix: [0,0,0], seed: i*3.7, kind: 0, glow: 0, gT: 0, swell: 0, ripe: false, pop: 0, back: 0, dirty: true, sx: sl[0], sz: sl[1], seen: false }); }
@@ -73,7 +73,7 @@ function burst(f, k, n) {
   const sp = Math.random() < .5 ? 1 : -1, col = T.c, back = g.half(s, -1, f.seed), front = g.half(s, 1, f.seed), base = { c: col, r: T.r, seed: f.seed, kind: f.kind, rings: f.rings, S: R };
   /* 奥の半分：断面を見せてから、ロープへ飛んでいく。大すいかはその場に残る */
   halves.push({ ...base, m: back, p: m.slice(), p0: m.slice(), t: 0, mode: big ? 'stay' : 'fly', slot: big ? -1 : S.count + k, d: big ? 0 : .62 + k*.10, sx: big ? -sp*1.75 : 0, sc: 1, lift: 1 });
-  let hi = 0; for (let i = 1; i < N*3; i += 3) hi = Math.max(hi, s.x[i] - m[1]);
+  let hi = 0; { const u = g.up[1], w = -g.fw[1]; for (let i = 0; i < N*3; i += 3) { const a = [s.x[i]-m[0], s.x[i+1]-m[1], s.x[i+2]-m[2]]; hi = Math.max(hi, v3.dot(a, g.fw)*-w - v3.dot(a, g.up)*u); } } // うら返して立てたときの足もと
   halves.push({ ...base, m: front, p: m.slice(), p0: m.slice(), t: 0, mode: 'flip', p1: big ? [sp*2.0, hi*.96, m[2] + 1.3] : [clamp(m[0]*1.05 + rnd(-.35,.35), -5.6, 5.6), hi*.96, m[2] + 1.0 + R*.55], sc: 1, lift: 1, tw: rnd(-.35,.35) });
   f.on = false; f.back = 0; S.split++;
   /* 中身：触り方の割合で、まる・ほし・ハートが決まる */
@@ -99,7 +99,7 @@ function finish(c) {
 function festival() {
   if (S.chain || halves.some(h => h.mode === 'fly')) { later(.4, festival); return; } // 割れている最中なら待つ
   S.pend = false; S.fest = 1; S.todT = 2; A.night(); const G = fruits[GIANT], ring = orns.slice(0, NEED).map(o => o.c), rb = Math.max(0, ...orns.map(o => o.r));
-  for (const f of fruits) if (f.on) { f.s.St = .05; later(.45, () => { f.on = false; puffs(f.s.m, [.6,.9,.5], 6, 1); }); }
+  for (const f of fruits) if (f.on) { f.s.St = .05; f.s.awake = 1; later(.45, () => { f.on = false; puffs(f.s.m, [.6,.9,.5], 6, 1); }); }
   for (const p of ptrs.values()) drop(p, true);
   orns.forEach((o, i) => { o.mode = 'gather'; o.t = -i*.13 - .5; o.from = o.p.slice(); }); const T = orns.length*.13 + 1.5;
   gums.forEach(q => { q.life = Math.min(q.life, q.t + 1); });
@@ -205,7 +205,7 @@ function feed(b) { const f = b.home; b.gone = true; if (!f || !f.on) return; con
 const ornAt = i => { const u = (i + .5) / NEED, p = g.unproject(.045 + u*.91, .055 + .055*Math.sin(Math.PI*((u*2)%1)) + .008, 9); return p; };
 function updHalves(dt) {
   for (let i = halves.length - 1; i >= 0; i--) { const h = halves[i]; h.t += dt; h.kv = (h.kv||0) + (-(h.k||0)*230 - (h.kv||0)*9)*dt; h.k = (h.k||0) + h.kv*dt; h.lift = Math.max(0, h.lift - dt*1.4);
-    if (h.mode === 'flip') { const u = clamp(h.t/.78, 0, 1), e = u*u*(3-2*u); h.p = v3.add(v3.mix(h.p0, h.p1, u), [0, 4*u*(1-u)*(1.5 + h.S*.6), 0]); h.q = qmul(qaxis(0,1,0,h.tw*e), qaxis(g.rt[0],g.rt[1],g.rt[2], Math.PI*e)); if (u >= 1) { h.mode = 'rest'; h.t = 0; h.kv = -4.5; A.land(h.S); puffs([h.p[0], .1, h.p[2]], lin('#f0d49a'), 6, 1); h.life = rnd(2.0, 2.5) + (h.rings ? 4.6 : 0); } }
+    if (h.mode === 'flip') { const u = clamp(h.t/.78, 0, 1), e = u*u*(3-2*u); h.p = v3.add(v3.mix(h.p0, h.p1, u), [0, 4*u*(1-u)*(1.5 + h.S*.6), 0]); h.q = qmul(qaxis(g.fw[0],g.fw[1],g.fw[2], h.tw*Math.sin(u*Math.PI) + h.tw*.25*e), qmul(qaxis(g.rt[0],g.rt[1],g.rt[2], -.5*Math.sin(u*Math.PI)), qaxis(g.up[0],g.up[1],g.up[2], Math.PI*e*(h.tw > 0 ? 1 : -1)))); if (u >= 1) { h.mode = 'rest'; h.t = 0; h.kv = -4.5; A.land(h.S); puffs([h.p[0], .1, h.p[2]], lin('#f0d49a'), 6, 1); h.life = rnd(2.0, 2.5) + (h.rings ? 4.6 : 0); } }
     else if (h.mode === 'rest') { if (h.t > h.life) { h.sc = 1 - smooth(0, .28, h.t - h.life); h.p[1] = h.p1[1]*h.sc; if (h.t > h.life + .28) { sparks([h.p[0], .4, h.p[2]], 5, .5, h.c); g.free(h.m); halves.splice(i, 1); continue; } } }
     else if (h.mode === 'stay') { h.p[0] = h.p0[0] + h.sx*smooth(.05,.7,h.t); h.q = qaxis(g.rt[0],g.rt[1],g.rt[2], -.10*smooth(0,.5,h.t)); if (h.t > 7.4) { h.sc = 1 - smooth(7.4, 7.9, h.t); h.p[1] = h.p0[1]*h.sc; if (h.t > 7.9) { sparks([0,1,0], 20, 1.4, h.c); g.free(h.m); halves.splice(i, 1); continue; } } }
     else if (h.mode === 'fly') { if (h.slot >= NEED) h.slot = -1; const D = 1.05, u = clamp((h.t - h.d)/D, 0, 1), e = u*u*(3-2*u); if (h.slot < 0) { h.q = qaxis(0,1,0,0); if (u > 0) h.sc = 1 - smooth(0,.4,u); if (u > .4) { sparks(h.p, 6, .6, h.c); g.free(h.m); halves.splice(i, 1); } continue; }
@@ -241,7 +241,7 @@ function draw() {
   /* 2) 本番 */
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,cv.width,cv.height); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
   g.use(g.P.bg); g.bind(0, g.tNoise); g.bind(1, g.tShade); g.bind(2, g.tCloud); g.set({ uNoise:0, uShade:1, uCloud:2, uFw: g.fw, uRt: v3.mul(g.rt, g.th), uUp: v3.mul(g.up, g.tv), uSeaA: pmix('seaA',t), uSeaB: pmix('seaB',t), uSand: pmix('sand',t), uHorY: .56, uFlash: g.flash }); gl.bindVertexArray(g.vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthRange(.02, 1);
   g.use(g.P.fruit); gl.enable(gl.CULL_FACE);
   for (const f of fruits) if (f.on) { const T = tint(f.mix), k = KIN[f.kind], s = f.s; let col = T.c, rn = T.r; if (f.rings) { col = f.rings[Math.floor(S.t*1.2) % f.rings.length]; col = v3.mix(col, f.rings[Math.floor(S.t*1.2+1) % f.rings.length], (S.t*1.2)%1); rn = .35; }
     g.set({ uC: s.m, uSwell: f.swell, uSz: s.S, uMe: f.i, uCol: col, uG: f.G, uGlow: f.glow, uCrack: f.C, uCk: f.ck, uRain: rn, uRA: k[0], uRB: k[1], uSeed: f.seed }); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES, SOFT.TRI.length, gl.UNSIGNED_SHORT, 0); }
@@ -253,8 +253,9 @@ function draw() {
     for (const h of halves) drawHalf(h, trs(h.p, h.q || [0,0,0,1], h.sc*(1 - (h.k||0)*.4), h.sc*(1 + (h.k||0)))); }
   g.use(g.P.gum); gl.enable(gl.CULL_FACE); for (const m of g.gum) if (m.n) { gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.tri, gl.UNSIGNED_SHORT, 0, m.n); } gl.disable(gl.CULL_FACE);
   /* 空のロープと断面のかざり。いつも手前 */
-  gl.clear(gl.DEPTH_BUFFER_BIT); g.use(g.P.solid); g.set({ uM: ropeM(), uSp:[0,1,0] }); gl.bindVertexArray(g.ropeM.vao); gl.drawElements(gl.TRIANGLES, g.ropeM.n, gl.UNSIGNED_SHORT, 0);
+  gl.depthRange(0, .02); g.use(g.P.solid); g.set({ uM: ropeM(), uSp:[0,1,0] }); gl.bindVertexArray(g.ropeM.vao); gl.drawElements(gl.TRIANGLES, g.ropeM.n, gl.UNSIGNED_SHORT, 0);
   if (orns.length) { g.use(g.P.half); g.set({ uNoise: 0 }); for (const o of orns) if (o.sc > .01) drawHalf(o, trs(o.mode === 'hang' ? ornAt(o.slot) : o.p, qmul(qaxis(g.fw[0],g.fw[1],g.fw[2], Math.sin(S.t*2.6 + o.slot)*.16*o.sw + (o.a||0)), [0,0,0,1]), o.sc)); }
+  gl.depthRange(.02, 1);
   /* 光 */
   const n = Math.min(parts.length, g.pCap), d = g.pData; let k = 0; for (let i = 0; i < n; i++) { const p = parts[i]; if (p.d > 0) continue; const u = p.t/p.l, o = k++*12, a = p.a*(u < .12 ? u/.12*.5+.5 : 1 - Math.pow((u-.12)/.88, 2)); d[o]=p.p[0]; d[o+1]=p.p[1]; d[o+2]=p.p[2]; d[o+3]=p.s+(p.s1-p.s)*(1-Math.pow(1-u,2)); d[o+4]=p.c[0]; d[o+5]=p.c[1]; d[o+6]=p.c[2]; d[o+7]=a; d[o+8]=p.k; d[o+9]=p.r; d[o+10]=p.add; d[o+11]=p.y; }
   if (k) { gl.bindBuffer(gl.ARRAY_BUFFER, g.pBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, k*12); g.use(g.P.part); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(g.pVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, k); gl.depthMask(true); gl.disable(gl.BLEND); }
@@ -271,7 +272,7 @@ S.dpr = +(Q.get('dpr') || 1.75);
 let prev = 0, slow = 0, cnt = 0;
 function frame(now) { if (!api.manual) { requestAnimationFrame(frame); const dt = prev ? (now - prev)/1000 : 1/60; prev = now; update(dt); draw(); S.frames++;
   if (dt < .1 && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; if (m > .0215 && S.dpr > 1) { S.dpr = Math.max(1, S.dpr - .2); layout(); } api.ms = m*1000; slow = cnt = 0; } } } }
-const api = window.O04 = { S, fruits, gums, halves, orns, parts, ptrs, flowers, g, update, draw, sprout, ignite, work, festival, tint, H, manual: false, resume() { api.manual = false; prev = 0; requestAnimationFrame(frame); } };
+const api = window.O04 = { S, fruits, gums, halves, orns, parts, ptrs, flowers, g, update, draw, sprout, size, ignite, work, festival, tint, H, manual: false, resume() { api.manual = false; prev = 0; requestAnimationFrame(frame); } };
 addEventListener('resize', () => { S.dpr = Math.min(S.dpr, 1.75); layout(); }); layout();
 fruits.slice(0, 7).forEach((f, i) => { sprout(f, [.10,.02,.14,.05,.06,.16,.03][i]); f.s.reset(size(f, f.G)); });
 draw(); cv.className = 'on'; requestAnimationFrame(frame);

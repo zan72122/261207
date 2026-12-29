@@ -115,7 +115,7 @@ void main(){
   vec3 amb=mix(uGnd*.55,uAmb,N.y*.5+.5);
   vec3 c=base*(uSunC*wrap*.95+amb*.72)*vA;
   /* 中身の色が透ける。薄いところ・光が抜けるところほど明るい */
-  float lv=mix(-1.25,1.22,smoothstep(.24,1.,uG));                       // 果汁の高さ＝育ち具合。下から満ちてくる
+  float lv=mix(-1.02,1.22,smoothstep(.20,1.,uG));                       // 果汁の高さ＝育ち具合。下から満ちてくる
   float tr=smoothstep(.07,-.07,D.y+(n3(D*3.3+uSeed)-.5)*.34+.035*sin(uT*2.3+D.x*5.)-lv);
   float edge=smoothstep(.16,.0,abs(D.y+(n3(D*3.3+uSeed)-.5)*.34+.035*sin(uT*2.3+D.x*5.)-lv+.05))*step(uG,.995)*step(.25,uG);
   float sw=n3(vD*1.7+vec3(0.,uT*.22,uT*.1)-V*.9);                      // 中でゆっくり動く濃淡
@@ -151,9 +151,9 @@ vec3 flesh(float r){ vec3 c=uCol; if(uNR>0){ float f=clamp(r/.88,0.,.999)*float(
 void main(){ vec3 N=normalize(vN), V=normalize(uEye-vP); vec3 c; float g=1.;
   if(vX.z<.5){ float st; c=rind(normalize(vD),st); }
   else { float r=length(vX.xy), a=atan(vX.y,vX.x); vec2 tq=vX.xy*.5+uSeed*.137; vec4 tA=texture(uNoise,tq*.55), tB=texture(uNoise,tq*1.7+.4); float e=(tA.x-.5)*.035;
-    vec3 f=flesh(r+e); f*=.91+.18*tB.x; f+=smoothstep(.60,.95,texture(uNoise,tq*.62+.1).y)*.10; f=mix(f,min(f*1.12+.05,vec3(1.)),smoothstep(.55,0.,r));
+    vec3 f=flesh(r+e); f*=.95+.10*tB.x; f+=smoothstep(.62,.95,texture(uNoise,tq*.62+.1).y)*.055; f=mix(f,min(f*1.12+.05,vec3(1.)),smoothstep(.55,0.,r));
     vec3 w=vec3(.93,1.,.80); c=mix(f,w,smoothstep(.80,.885,r+e)); c=mix(c,uRB,smoothstep(.915,.945,r)); c=mix(c,uRA,smoothstep(.962,.985,r));
-    N=normalize(N+vec3(tB.x-.5,texture(uNoise,tq*1.7+.77).x-.5,0.)*.22*step(r,.88));
+    N=normalize(N+vec3(tB.x-.5,texture(uNoise,tq*1.7+.77).x-.5,0.)*.12*step(r,.88));
     /* 種：つやのあるしずく形を輪に並べる */
     for(int j=0;j<2;j++){ float R=j==0?.60:.34, n=j==0?9.:5.; float k=a/6.28318*n+float(j)*.5+uSeed; float id=floor(k); float da=(fract(k)-.5)/n*6.28318; float jr=R+.05*sin(id*5.3+uSeed); vec2 q=vec2(sin(da)*r,cos(da)*r-jr); float wd=.030*(1.-.55*smoothstep(-.05,.07,-q.y)); float d=length(q*vec2(1.,.52))-wd; float s=smoothstep(.010,-.006,d); c=mix(c,vec3(.10,.045,.03),s*.93); g=mix(g,1.8,s); c=mix(c,f*.62,smoothstep(.03,.0,abs(d))*.35*(1.-s)); }
   }

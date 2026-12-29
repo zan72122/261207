@@ -210,11 +210,12 @@ class Soft {
       const ax = kl*rx + kb*(hx + S*qx + X0*pq - X) + sk*20*lx + pr*nor[i]   - dl*(U - ux - B0*qx - B1*qy - B2*qz) - db*U;
       const ay = kl*ry + kb*(hy + S*qy + X1*pq - Y) + sk*20*ly + pr*nor[i+1] - dl*(V - uy - B3*qx - B4*qy - B5*qz) - db*V;
       const az = kl*rz + kb*(hz + S*qz + X2*pq - Z) + sk*20*lz + pr*nor[i+2] - dl*(W - uz - B6*qx - B7*qy - B8*qz) - db*W;
-      const nu = U + ax*dt, nv = V + ay*dt, nw = W + az*dt; v[i] = nu; v[i+1] = nv; v[i+2] = nw; en += nu*nu + nv*nv + nw*nw;
+      const nu = U + ax*dt, nv = V + ay*dt, nw = W + az*dt; v[i] = nu; v[i+1] = nv; v[i+2] = nw;
     }
     for (let i = 0; i < M; i += 3) {
       x[i] += v[i]*dt; x[i+1] += v[i+1]*dt; x[i+2] += v[i+2]*dt;
       if (x[i+1] < 0) { x[i+1] = 0; if (v[i+1] < 0) v[i+1] = 0; v[i] *= .82; v[i+2] *= .82; }
+      en += v[i]*v[i] + v[i+1]*v[i+1] + v[i+2]*v[i+2];
     }
     if (others) for (const o of others) if (o !== this) this.pushOut(o, dt);
     for (const c of contacts) {
@@ -228,7 +229,7 @@ class Soft {
     }
     this.energy = en / N;
     if (!(this.energy < 3e3)) { this.v.fill(0); if (!isFinite(this.S)) this.S = this.St; this.place(); this.energy = 0; } // 保険：発散したら、もとの形で立て直す
-    if (contacts.length || Math.abs(this.vS) > .002 || en / N > 2e-6) this.awake = 1; else this.awake = Math.max(0, this.awake - dt * 3);
+    if (contacts.length || Math.abs(this.vS) > .002 || en / N > 2e-5) this.awake = 1; else this.awake = Math.max(0, this.awake - dt * 3);
   }
   /* 方向ごとの半径（ワールド長） */
   radius(dx, dy, dz) { const i = nearest(dx, dy, dz) * 3, a = this.x[i]-this.m[0], b = this.x[i+1]-this.m[1], c = this.x[i+2]-this.m[2]; return Math.sqrt(a*a + b*b + c*c); }

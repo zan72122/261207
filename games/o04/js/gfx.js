@@ -88,11 +88,16 @@ class Gfx {
     const { HA:A, HB:B, HC:C } = this, d = new Float32Array(this.halfV*12), m = v3.mul(this.fw, -1), a = this.rt, b = v3.cross(m, a), cen = soft.m, t = [0,0,0]; let o = 0, lo = 9;
     const zz = i => { const k = i/A*11; return .055*(Math.abs((k%1)-.5)*4-1) + .03*Math.sin(i/A*6.283*3+seed); };
     const put = (p, n, dr, x, y, k) => { d[o++]=p[0]; d[o++]=p[1]; d[o++]=p[2]; d[o++]=n[0]; d[o++]=n[1]; d[o++]=n[2]; d[o++]=dr[0]; d[o++]=dr[1]; d[o++]=dr[2]; d[o++]=x; d[o++]=y; d[o++]=k; if (p[1]<lo) lo = p[1]; };
-    const rimDir = i => { const f = i/A*2*Math.PI, c = Math.cos(f), s = Math.sin(f), z = zz(i%A); return v3.norm([a[0]*c+b[0]*s+m[0]*z, a[1]*c+b[1]*s+m[1]*z, a[2]*c+b[2]*s+m[2]*z]); };
-    const rim = [], rimP = []; for (let i = 0; i <= A; i++) { const r = rimDir(i); rim.push(r); this.sample(soft.x, r[0],r[1],r[2], t); rimP.push(v3.sub(t, cen)); }
-    for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const r = rim[i], u = j/B, dr = v3.norm(v3.add(v3.mul(r, Math.cos(u*1.5708)), v3.mul(m, side*Math.sin(u*1.5708)))); let p; if (j) { this.sample(soft.x, dr[0],dr[1],dr[2], t); p = v3.sub(t, cen); } else p = rimP[i]; const n = v3.norm(this.sample(soft.nor, dr[0],dr[1],dr[2], t).slice()); put(p, n, dr, 0, 0, 0); }
+    /* 切り口は、カメラから見た輪郭に沿わせる。手前に引き出したつのも断面の形に入る */
+    const flat = [], alp = []; for (let i = 0; i < A; i++) { const f = i/A*2*Math.PI, c = Math.cos(f), s = Math.sin(f), r = [a[0]*c+b[0]*s, a[1]*c+b[1]*s, a[2]*c+b[2]*s]; flat.push(r); let bd = -1, ba = 0;
+      for (let k = -2; k <= 11; k++) { const al = k*.09, d = v3.add(v3.mul(r, Math.cos(al)), v3.mul(m, Math.sin(al))); this.sample(soft.x, d[0], d[1], d[2], t); const p = v3.sub(t, cen), z = v3.dot(p, m), w = Math.hypot(...v3.sub(p, v3.mul(m, z))) - Math.abs(al)*.02; if (w > bd) { bd = w; ba = al; } } alp.push(ba); }
+    for (let n = 0; n < 5; n++) { const o = alp.slice(); for (let i = 0; i < A; i++) alp[i] = (o[(i+A-1)%A] + 2*o[i] + o[(i+1)%A])/4; }
+    const at = (i, al) => v3.norm(v3.add(v3.mul(flat[i%A], Math.cos(al)), v3.mul(m, Math.sin(al))));
+    const rim = [], rimP = []; let off = 0; for (let i = 0; i <= A; i++) { const r = at(i, alp[i%A] + zz(i%A)); rim.push(r); this.sample(soft.x, r[0],r[1],r[2], t); rimP.push(v3.sub(t, cen)); if (i < A) off += v3.dot(rimP[i], m)/A; }
+    const mid = v3.mul(m, off);
+    for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const u = j/B, al = alp[i%A] + zz(i%A), dr = j ? at(i, al + (side*1.5708 - al)*u) : rim[i]; let p; if (j) { this.sample(soft.x, dr[0],dr[1],dr[2], t); p = v3.sub(t, cen); } else p = rimP[i]; const n = v3.norm(this.sample(soft.nor, dr[0],dr[1],dr[2], t).slice()); put(p, n, dr, 0, 0, 0); }
     const cn = v3.mul(m, -side);
-    for (let j = 0; j <= C; j++) for (let i = 0; i <= A; i++) { const s = 1 - j/C, f = i/A*2*Math.PI, p = v3.mul(rimP[i], s); const nx = v3.norm(v3.add(cn, v3.mul(v3.norm(rimP[i]), s > .99 ? .45 : 0))); put(p, nx, rim[i], Math.cos(f)*s, Math.sin(f)*s, 1); }
+    for (let j = 0; j <= C; j++) for (let i = 0; i <= A; i++) { const s = 1 - j/C, f = i/A*2*Math.PI, p = v3.mix(mid, rimP[i], s); const nx = v3.norm(v3.add(cn, v3.mul(v3.norm(rimP[i]), s > .99 ? .45 : 0))); put(p, nx, rim[i], Math.cos(f)*s, Math.sin(f)*s, 1); }
     const bf = this.buf(d), v = this.vao([[0,3,bf,48,0],[1,3,bf,48,12],[2,3,bf,48,24],[3,3,bf,48,36]], this.halfIdx);
     return { vao: v, bf, lo };
   }
