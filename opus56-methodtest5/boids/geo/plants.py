@@ -1,0 +1,90 @@
+"""草・花・木の形と置き場所。どれも立体の網で、カメラへ向く板は使わない。
+   U=(根から先へ 0..1, 幅方向, 個体内の番号, 材) 材: 0 葉 1 穂 2 茎 3 花びら 4 花芯 5 樹冠 6 幹"""
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kit import *;import land
+from scipy.spatial import cKDTree
+rng=np.random.default_rng(21);LEAF,SEED,STEM,PETAL,CORE,CROWN,TRUNK=range(7)
+def blade(m,base,az,h,w,bend,seg,num,mat=LEAF,curl=0.,fold=.35):
+    """反った葉一枚。中央が谷折りの V 断面"""
+    t=np.linspace(0,1,seg+1);d=np.array([np.cos(az),0,np.sin(az)]);s=np.array([-np.sin(az),0,np.cos(az)]);ang=bend*t**1.25;dy=np.cumsum(np.r_[0,np.cos((ang[1:]+ang[:-1])/2)])/seg*h;dr=np.cumsum(np.r_[0,np.sin((ang[1:]+ang[:-1])/2)])/seg*h;P=[];U=[];wd=w*(1-t**2.2)*(.55+.45*ss(0,.25,t))+w*.03
+    cols=(-1,0,1) if seg>=4 else (-1,1)
+    for i in range(seg+1):
+        c=base+d*dr[i]+np.array([0,dy[i],0]);nn=np.array([-np.cos(ang[i])*d[0],np.sin(ang[i]),-np.cos(ang[i])*d[2]]);ss_=s*np.cos(curl*t[i])+d*np.sin(curl*t[i])
+        for k in cols:P.append(c+ss_*k*wd[i]*.5+nn*(abs(k)*fold*wd[i]*.5));U.append([t[i],k,num,mat])
+    F=grid(len(cols),seg+1);P=np.array(P);N=normals(P,F);N=nrm(N+np.repeat(np.array([[0,.35,0]]),len(P),0));m.add(P,F,N=N,U=U)
+def stalk(m,base,az,h,bend,r,num,seg=5,k=3):
+    t=np.linspace(0,1,seg+1);d=np.array([np.cos(az),0,np.sin(az)]);L=base+np.stack([d[0]*bend*h*t**2,h*t,d[2]*bend*h*t**2],1);P,F,N=tube(L,np.linspace(r,r*.6,seg+1),k,up=(1,0,.2),cap=False);m.add(P,F,N=N,U=np.stack([np.repeat(t,k)*.98,0*P[:,0],0*P[:,0]+num,0*P[:,0]+STEM],1));return L[-1],nrm(L[-1]-L[-2])
+def tuft(n,h,w,rad,seg,seed):
+    r=np.random.default_rng(seed);m=Mesh(P=3,N=3,U=4)
+    for i in range(n):a=r.uniform(0,6.283);q=rad*np.sqrt(r.random());hh=h*r.uniform(.55,1.15);blade(m,np.array([np.cos(a)*q,-.03,np.sin(a)*q]),a+r.uniform(-1.2,1.2),hh,w*r.uniform(.7,1.2),r.uniform(.35,1.35),seg,i,curl=r.uniform(-.8,.8))
+    return m.done()
+def seedgrass(seed,n=4,k=3,hi=True):
+    r=np.random.default_rng(seed);m=Mesh(P=3,N=3,U=4)
+    for i in range(n):
+        a=r.uniform(0,6.283);q=.05*np.sqrt(r.random());h=r.uniform(.48,.78);top,d=stalk(m,np.array([np.cos(a)*q,-.03,np.sin(a)*q]),r.uniform(0,6.28),h,r.uniform(.08,.22),.0012,i,5 if hi else 3)
+        L=r.uniform(.07,.12);nn=16 if hi else 5
+        for j in range(nn):# 小穂：細い紡錘を軸に互い違いに
+            t=j/(nn-1);c=top+d*L*(t-.12);aa=j*2.4;o=nrm(np.array([np.cos(aa),.9,np.sin(aa)]));e=c+o*(.017*(1-.55*t))*(1 if hi else 2.0);s=np.cross(o,[.3,.2,.9]);s=nrm(s);w=.0023*(1 if hi else 2.3);mid=(c+e)/2
+            P=np.array([c,mid+s*w,mid+np.cross(o,s)*w,mid-s*w,mid-np.cross(o,s)*w,e]);F=np.array([[0,2,1],[0,3,2],[0,4,3],[0,1,4],[5,1,2],[5,2,3],[5,3,4],[5,4,1]]);m.add(P,F,U=[.97,0,i,SEED])
+        for b in range(2):blade(m,np.array([np.cos(a)*q,-.02,np.sin(a)*q]),r.uniform(0,6.28),h*r.uniform(.35,.55),.006,r.uniform(.6,1.4),4 if hi else 2,i)
+    return m.done()
+def petal(m,c,ax,out,L,w,cup,num,seg=3,cols=3,notch=0.,mat=PETAL,ruf=0.):
+    """花びら：外へ開き、縁が起きる"""
+    s=np.cross(ax,out);P=[];U=[]
+    for i in range(seg+1):
+        t=i/seg;a=cup*t;wd=w*np.sin(np.pi*min(1,.12+.80*t))**.7
+        for k in np.linspace(-1,1,cols):P.append(c+out*L*(np.sin(1.57-a*.5)*t)+ax*L*(np.sin(a)*.6*t+.10*k*k*w/L*2+ruf*np.sin(k*5+num*2+t*4)*t)+s*k*wd*.5-out*notch*L*(1-abs(k))*(t>.99));U.append([.98,k,t,mat])
+    F=grid(cols,seg+1);m.add(P,F,U=np.array(U))
+def flower(kind,seed,hi=True):
+    r=np.random.default_rng(seed);m=Mesh(P=3,N=3,U=4);n=[3,2,3,5][kind]
+    for i in range(n):
+        a=r.uniform(0,6.283);q=.09*np.sqrt(r.random());b=np.array([np.cos(a)*q,-.03,np.sin(a)*q]);h=r.uniform(*[(.24,.42),(.30,.50),(.32,.52),(.30,.42)][kind]);top,d=stalk(m,b,r.uniform(0,6.28),h,r.uniform(.05,.20),.0014,i,5 if hi else 2);ax=nrm(d+np.array([-.45,.25,-.25])*r.uniform(.2,1.)) if kind<3 else d;X=nrm(np.cross(ax,[.2,.3,1.]));Y=np.cross(ax,X)
+        if kind==0:# 白いマーガレット
+            k=17 if hi else 8
+            for j in range(k):t=j/k*6.283+r.uniform(-.06,.06);petal(m,top,ax,X*np.cos(t)+Y*np.sin(t),.0235*r.uniform(.9,1.08),.0075*(1 if hi else 2),r.uniform(-.25,.25),j,2 if hi else 1,3 if hi else 2)
+            P,F,N=ball(1,9 if hi else 5,5 if hi else 4);M=np.stack([X,ax,Y],1);m.add((P*[.0085,.0050,.0085])@M.T+top+ax*.0015,F,N=N@M.T,U=[.98,0,0,CORE])
+        elif kind==1:# ひなげし
+            for j in range(4 if hi else 4):t=j/4*6.283+.2*(j%2);petal(m,top,ax,X*np.cos(t)+Y*np.sin(t),.038*(1.06 if j%2 else .96),.056,.95+.25*(j%2),j,4 if hi else 2,7 if hi else 3,ruf=.05)
+            P,F,N=ball(1,8 if hi else 4,5 if hi else 3);M=np.stack([X,ax,Y],1);m.add((P*[.0065,.0080,.0065])@M.T+top+ax*.006,F,N=N@M.T,U=[.98,1,0,CORE])
+        elif kind==2:# 矢車菊
+            for j in range(9 if hi else 6):t=j/(9 if hi else 6)*6.283;petal(m,top+ax*.010,ax,X*np.cos(t)+Y*np.sin(t),.020,.013,.75,j,2 if hi else 1,3 if hi else 2,notch=.25,ruf=.1)
+            P,F,N=ball(1,7 if hi else 4,5 if hi else 3);M=np.stack([X,ax,Y],1);m.add((P*[.0052,.0085,.0052])@M.T+top+ax*.002,F,N=N@M.T,U=[.96,0,0,STEM])
+        else:# ラベンダー
+            for j in range(20 if hi else 7):t=j/(19 if hi else 6);c=top+d*(.075*(t-.35));aa=j*2.4;o=nrm(X*np.cos(aa)+Y*np.sin(aa)+d*.7);w=.0058*(1.05-.5*t)*(1 if hi else 1.7);P,F,N=ball(1,5 if hi else 4,4 if hi else 3);m.add(P*w*[1,1.25,1]+c+o*w*.9,F,N=N,U=[.98,t,j,PETAL])
+        for z in range(2 if kind<3 else 3):blade(m,b+[0,.01,0],r.uniform(0,6.28),h*r.uniform(.35,.6),.007,r.uniform(.5,1.2),3 if hi else 1,i)
+    return m.done()
+def crown(kind,seed,sub):
+    import trimesh;from numpy.random import default_rng;r=default_rng(seed);m=Mesh(P=3,N=3,U=4);n=(11 if kind==0 else 8);
+    for i in range(n):
+        if kind==0:a=i*2.4;q=np.sqrt((i+.5)/n);c=np.array([np.cos(a)*q*2.3,3.6+1.9*(1-q*q)+r.uniform(-.5,.5),np.sin(a)*q*2.3]);s=r.uniform(1.15,1.75)*np.array([1,.86,1])
+        else:t=i/(n-1);c=np.array([r.uniform(-.25,.25),1.6+6.8*t,r.uniform(-.25,.25)]);s=np.array([1,1.25,1])*(1.05*np.sin(np.pi*(.16+.76*t))**.8+.12)
+        b=trimesh.creation.icosphere(subdivisions=sub);V=np.array(b.vertices);d=1+.16*np.sin(V@np.array([3.1,5.2,4.4])+i)+.13*np.sin(V@np.array([-7.3,4.1,6.9])+2*i)+(.10*np.sin(V@np.array([13.,-11.,9.])+3*i) if sub>1 else 0);P=V*d[:,None]*s+c;N=normals(P,np.array(b.faces));m.add(P,np.array(b.faces),N=nrm(N*.7+V*.3),U=np.c_[np.clip((P[:,1]-1.2)/(5.5 if kind==0 else 9),0,1),np.clip(np.linalg.norm((P-[0,4.2 if kind==0 else 5,0])*[1,.8,1],axis=1)/3.6,0,1),np.full(len(P),i),np.full(len(P),CROWN)])
+    P,F,N=tube([[0,-.4,0],[.08,1.6,.05],[0,3.6,0]],[.24,.17,.11],6 if sub>1 else 4);m.add(P,F,N=N,U=[0,0,0,TRUNK]);return m.done()
+# ---- 置き場所 ----
+def place(n,r0,r1,pw,cond=None,seed=0,minr=0):
+    """中心から外へ薄くなる撒き方。道・風車の足もとは避ける"""
+    q=np.random.default_rng(seed);u=q.random(n);r=(r0**pw+(r1**pw-r0**pw)*u)**(1/pw);a=q.uniform(0,6.2831853,n);x=np.sin(a)*r;z=-np.cos(a)*r;dp=land.dist(land._tp,x,z);k=dp>(.55+.35*q.random(n))
+    for mx,mz,s,_ in land.MILLS:k&=np.hypot(x-mx,z-mz)>3.75
+    if cond is not None:k&=cond(x,z,q.random(n))
+    x,z=x[k],z[k];y=land.H(x,z);return x,y,z,dp[k],q
+def inst(x,y,z,s,hue,q):return np.stack([x,y,z,q.uniform(0,6.283,len(x)),s,hue,q.random(len(x)),0*x],1)
+def chunks(I,rings):
+    """扇 12 × 輪で束ね、束の中は順不同（先頭から何割か描けば均等に間引ける）"""
+    r=np.hypot(I[:,0],I[:,2]);a=np.arctan2(I[:,0],-I[:,2])%(2*np.pi);s=(a/(2*np.pi)*12).astype(int)%12;g=np.searchsorted(rings,r)*12+s;o=np.argsort(g+np.random.default_rng(1).random(len(I))*.99,kind='stable');I=I[o];g=g[o];C=[]
+    for k in np.unique(g):i=np.where(g==k)[0];p=I[i,:3];c=(p.min(0)+p.max(0))/2;C.append([int(i[0]),len(i)]+[round(float(v),2) for v in c]+[round(float(np.linalg.norm(p-c,axis=1).max()+1),2)])
+    return I,C
+if __name__=='__main__':
+    A={};info={}
+    def mesh(name,VF):V,F=VF;A[name+'_p']=(V['P'],'f4');A[name+'_n']=(np.round(np.c_[V['N'],0*V['N'][:,:1]]*127),'i1');A[name+'_u']=(V['U'],'f4');A[name+'_i']=(F.ravel(),'u2');info[name]=len(F)
+    mesh('g0',tuft(10,.34,.0068,.075,4,1));mesh('g1',tuft(9,.36,.012,.15,2,2));mesh('g2',tuft(7,.40,.030,.34,1,3));mesh('s0',seedgrass(4));mesh('s1',seedgrass(5,3,3,False))
+    for k in range(4):mesh(f'f{k}',flower(k,10+k));mesh(f'f{k}l',flower(k,10+k,False))
+    for k in(0,1):mesh(f't{k}',crown(k,30+k,2));mesh(f't{k}l',crown(k,30+k,1))
+    dry=lambda x,z:land.fbm(x/9,z/9,4,3);clump=lambda x,z,s:land.fbm(x/s+5,z/s+1,3,5)
+    ed=lambda dp:.62+.38*ss(.5,2.2,dp)
+    def put(name,n,r0,r1,pw,sc,rings,seed,cond=None,hue=dry):
+        x,y,z,dp,q=place(n,r0,r1,pw,cond,seed);I=inst(x,y,z,sc*q.uniform(.72,1.25,len(x))*ed(dp)*(.80+.42*clump(x,z,14.)),hue(x,z),q);I,C=chunks(I,rings);A['i_'+name]=(I,'f4');info['c_'+name]=C;print(name,len(I))
+    put('g0',26000,0,16,1.45,1.,[6,11],1);put('g1',52000,8,48,1.35,1.12,[16,28],2);put('g2',64000,38,150,1.30,1.35,[60,90,120],3)
+    put('s0',2600,0,16,1.6,1.,[8],4,lambda x,z,u:clump(x,z,7.)>.42+.25*u);put('s1',9000,12,60,1.4,1.1,[24,40],5,lambda x,z,u:clump(x,z,7.)>.42+.25*u)
+    for k,(a,b,th) in enumerate([(2600,9000,.50),(1500,7000,.53),(1300,5200,.52),(900,4200,.55)]):
+        c=lambda x,z,u,k=k,th=th:land.fbm(x/5.5+k*17,z/5.5-k*11,3,k)>th-.05+.14*u
+        put(f'f{k}',a,.6,15,1.5,1.,[7],40+k,c,lambda x,z:np.random.default_rng(k).random(len(x)));put(f'f{k}l',b,11,75,1.35,1.12,[24,45],50+k,c,lambda x,z:np.random.default_rng(k).random(len(x)))
+    print({k:v for k,v in info.items() if not k.startswith('c_')},round(save('work/plants.bin',A,info)/1e6,2),'MB')

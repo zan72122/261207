@@ -62,7 +62,7 @@ void main(){vec3 c=texture(t,uv).rgb;vec3 g=texture(b,uv).rgb;c=mix(c,g,bl);vec2
     GL.uSB.value=[this.fr[0]*2/n*1.6,this.fr[1]*2/n*1.5,this.fr[2]*2/n*1.4,0];
     for(let i=0;i<3;i++)this.depthPass(i,this.sm[i],this.sc[i]);
     if(GL.uPhoto.value){const R=this.skyR||this.fr[0]*1.6;this.lightCam(3,this.skyC||this.focus,R,GL.uSkyD.value,this.skyDepth||120,'uSVs',false);GL.uSB.value[3]=R*2/n*1.7;this.depthPass(3,this.sms,this.sc[3])}}
-  depthPass(i,rt,cam){this.beforeDepth?.(i,GL[['uSV','uSV1','uSV2','uSVs'][i]].value);for(const it of this.items){it.mesh.visible=it.on&&!!it.dep&&!!(it.cast&(1<<i))&&!(it.skip&&it.skip(i));it.mesh.material=it.dep||it.mat}this.r.setRenderTarget(rt);this.r.clear(true,true,false);this.r.render(this.scene,cam)}
+  depthPass(i,rt,cam){this.beforeDepth?.(i,GL[['uSV','uSV1','uSV2','uSVs'][i]].value);for(const it of this.items){it.mesh.visible=it.on&&!it.noShadow&&!!it.dep&&!!(it.cast&(1<<i))&&!(it.skip&&it.skip(i));it.mesh.material=it.dep||it.mat}this.r.setRenderTarget(rt);this.r.clear(true,true,false);this.r.render(this.scene,cam)}
   main(rt){const c=this.cam;c.updateMatrixWorld(true);GL.uCam.value=c.position;for(const it of this.items){it.mesh.visible=it.on&&it.main;it.mesh.material=it.mat}
     this.r.setRenderTarget(rt);this.r.clear(true,true,false);const vp=new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);this.skyM.uniforms.uIV.value.copy(vp).invert();
     this.fsq.material=this.skyM;this.r.render(this.fsq,this.fcam);this.r.render(this.scene,c)}
