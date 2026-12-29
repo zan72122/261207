@@ -4166,7 +4166,7 @@ const SPECIES = {
 };
 const SP_KEYS = Object.keys(SPECIES);
 
-const _eyeG = new THREE.SphereGeometry(1, 18, 14), _lowG = new THREE.SphereGeometry(1, 12, 9);
+const _eyeG = new THREE.SphereGeometry(1, 18, 14), _lowG = new THREE.SphereGeometry(1, 12, 9), _smileG = new THREE.SphereGeometry(1, 22, 8, 0, TAU, Math.PI / 2, Math.PI / 2); // 上が平らな「笑った口」
 const facing = (p, n, s, roll = 0) => { _q.setFromUnitVectors(_z, n); if (roll) _q.multiply(new THREE.Quaternion().setFromAxisAngle(_z, roll)); return new THREE.Matrix4().compose(p, _q.clone(), V3(...s)); };
 function arcOnSurf(F, pts, r, c, push = .004) { const P = pts.map(([x, y]) => { const s = onSurf(F, x, y); return s.p.addScaledVector(s.n, push); }); return tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 14, r, 6), c); }
 
@@ -4190,8 +4190,8 @@ function buildSpecies(key) {
     const [y, w] = d.mouth;
     if (key === 'frog') smile.push(arcOnSurf(F, [[-w, y + .02], [-w * .5, y - .055], [0, y - .075], [w * .5, y - .055], [w, y + .02]], .012, 0x3f6b2b));
     else for (const sx of [-1, 1]) smile.push(arcOnSurf(F, [[0, y], [sx * w * .14, y - w * .26], [sx * w * .42, y - w * .44], [sx * w * .72, y - w * .34], [sx * w * .92, y - w * .02]], .0092, INK));
-    const ow = key === 'frog' ? .17 : w * 1.12, oy = y - (key === 'frog' ? .03 : w * .5), s = onSurf(F, 0, oy), n = s.n.clone().lerp(_z, .35).normalize();
-    open.push(tinted(_eyeG, 0x8c2f3f, facing(s.p, n, [ow, ow * .92, .022]))); open.push(tinted(_eyeG, 0xff8d99, facing(s.p.clone().add(V3(0, -ow * .42, .008)), n, [ow * .66, ow * .42, .022])));
+    const ow = key === 'frog' ? .17 : w * 1.12, oy = y + (key === 'frog' ? .0 : -w * .06), s = onSurf(F, 0, oy - ow * .4), n = s.n.clone().lerp(_z, .35).normalize();
+    const mp = s.p.clone().add(V3(0, ow * .4, .004)); open.push(tinted(_smileG, 0x8c2f3f, facing(mp, n, [ow * 1.12, ow * 1.02, .026]))); open.push(tinted(_lowG, 0xff8d99, facing(mp.clone().add(V3(0, -ow * .62, .012)), n, [ow * .56, ow * .27, .022])));
   } else open.push(o.beakLow);
   o.head = headG; o.eyes = merge(eyes); o.happy = merge(happy); o.eyeY = ey; o.extra = extra.length ? merge(extra) : null; o.smile = smile.length ? merge(smile) : o.beakLow; o.open = merge(open);
   const bodyP = [{ e: [0, .25, 0, .32, .37, .28], c }, ...(d.tail(c) || [])];
@@ -4265,7 +4265,7 @@ class Elephant {
       eyes.push(arcOnSurf(F, [[ex * sx - .07, ey + .2], [ex * sx, ey + .225], [ex * sx + .07, ey + .2]], .014, 0x6d7fc0, .004)); }
     const eg = this.eye = new THREE.Group(); eg.position.y = ey; const em = mesh(merge(eyes), matGloss, false); em.position.y = -ey; eg.add(em); head.add(eg); this.happyM = mesh(merge(happy), matGloss, false); this.happyM.visible = false; head.add(this.happyM);
     // 口（鼻の下で笑う）
-    const ms = onSurf(F, 0, .1); this.mouth = mesh(merge([tinted(_eyeG, 0x9c3b4d, TRS([0, .1, ms.p.z - .02], [.5, 0, 0], [.13, .1, .05])), tinted(_eyeG, 0xff8d99, TRS([0, .06, ms.p.z + .005], [.5, 0, 0], [.08, .05, .04]))]), matGloss, false); head.add(this.mouth);
+    const ms = onSurf(F, 0, .1); this.mouth = mesh(merge([tinted(_smileG, 0x9c3b4d, TRS([-.05, .17, ms.p.z + .0], [.35, 0, 0], [.2, .17, .05])), tinted(_lowG, 0xff8d99, TRS([-.05, .065, ms.p.z + .0], [.35, 0, 0], [.1, .05, .045]))]), matGloss, false); head.add(this.mouth);
     // ほっぺ（息を吹くとふくらむ）
     const ck = bakeSDF([{ e: [0, 0, 0, .2, .18, .17], c }], [{ e: [0, 0, .16, .12, .1, .1], c: BLUSH, soft: .06, a: .8 }], .045); this.cheeks = [-1, 1].map((sx) => { const m = mesh(ck, matPlush); m.position.set(sx * .4, .24, .36); m.rotation.y = sx * .5; head.add(m); return m; });
     // 耳
@@ -4293,7 +4293,7 @@ class Elephant {
     const sq = this.sq.step(0, dt), li = this.lift.step(this.liftT, dt), br = Math.sin(time * 1.7) * .012;
     this.bod.position.y = li; this.bod.scale.set(1 + sq * .4 - br, 1 - sq + br, 1 + sq * .4 - br); this.lx = damp(this.lx, this.lookX, 5, dt); this.ly = damp(this.ly, this.lookY, 5, dt);
     this.head.rotation.set(-.1 - this.ly * .35 - this.puff * .06, .16 + this.lx * .4, Math.sin(time * .9) * .025 + (this.joy > 0 ? Math.sin(time * 9) * .06 : 0));
-    this.cheeks.forEach((m) => m.scale.setScalar(.6 + this.puff * .85)); this.mouth.scale.set(this.joy > 0 ? 1.2 : 1, this.joy > 0 ? 1.4 : .5, 1);
+    this.cheeks.forEach((m) => m.scale.setScalar(.6 + this.puff * .85)); this.mo = damp(this.mo ?? .6, this.blow ? .35 : this.joy > 0 ? 1.15 : .72, 12, dt); this.mouth.scale.set(.75 + this.mo * .3, this.mo, 1); this.mouth.position.y = .16 * (1 - this.mo);
     const fl = Math.sin(time * 1.4) * .12 + (this.joy > 0 ? Math.sin(time * 13) * .35 : 0) + this.puff * .22; this.ears[0].rotation.y = .42 - fl; this.ears[1].rotation.y = -.42 + fl; this.ears[0].rotation.z = .1 + this.puff * .1; this.ears[1].rotation.z = -.1 - this.puff * .1;
     this.arms.forEach((m, i) => { m.rotation.x = -.95 - li * .35 - (this.joy > 0 ? .3 + Math.sin(time * 11 + i * 2) * .25 : 0); });
     // 鼻先は目標へやわらかく向かう
@@ -4453,7 +4453,7 @@ class Balloon { // group の原点 = 口（ひもの結び目）
   targetR() { const s = this.stage, a = STAGE_R[s], b = STAGE_R[Math.min(4, s + 1)], f = s >= 4 ? 0 : clamp(this.p * 4 - s); return a + (b - a) * f * .38; } // 段の中では少しずつ、段が上がる時に大きく
   updateShape(dt) {
     const r = this.sz.step(this.targetR(), dt), w = this.wob.step(0, dt), w2 = this.wob2.step(0, dt), full = sstep(0, .27, this.p); this.limp = damp(this.limp, 1 - full, 7, dt || 1);
-    const l = this.limp, s = r * this.scaleMul, th = lerp(1, this.kd.type === 'foil' ? .13 : .42, l);
+    const l = this.limp * (this.home !== undefined ? .5 : 1), s = r * this.scaleMul, th = lerp(1, this.kd.type === 'foil' ? .13 : .42, l);
     this.body.scale.set(s * (1 + w * .5) * (1 - l * .12), s * (1 - w * .5) * (1 + l * .06), s * th * (1 + w * .5 + w2 * .3)); this.mat.userData.wr.value = lerp(.0, 1.25, l) + (1 - sstep(.2, .95, this.p)) * .28; this.glow = damp(this.glow, 0, 2.4, dt); this.mat.userData.gl.value = this.glow; this.knot.scale.setScalar(clamp(s * 1.05, .45, 1.15));
   }
   update(dt, time) { this.updateShape(dt); this.spin = damp(this.spin, 0, 1.1, dt); this.g.rotation.set(0, this.yaw + Math.sin(time * .7 + this.ph) * .16 * (1 - this.limp) + this.spin, this.tilt); }
@@ -4513,7 +4513,7 @@ function plantFlower(x, z) { // 地面をさわると花が咲く（咲いた花
 function updateFlowers(dt) { const l = planted.list; for (const f of l) { if (f.done) continue; const s = Math.max(.001, f.s.step(f.T, dt)); _m4.compose(V3(f.x, gh(f.x, f.z), f.z), _q.setFromEuler(new THREE.Euler(.2, f.r, 0)), V3(s, s, s)); planted.im[f.k].setMatrixAt(f.i, _m4); planted.im[f.k].instanceMatrix.needsUpdate = true; if (Math.abs(f.s.v) < .001 && Math.abs(f.s.x - f.T) < .001) f.done = true; } }
 
 const matTree = plushMat({ scale: .5, bump: .09, rim: .5 });
-let windmill = null;
+let windmill = null, winMat = null;
 function buildTrees() {
   const crown = (seed, col) => { const R = rng(seed), l = [{ e: [0, 1.9, 0, .95, .85, .9], c: col }]; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + R(), r = .55 + R() * .2; l.push({ e: [Math.cos(a) * r, 1.55 + R() * .9, Math.sin(a) * r, .5 + R() * .2], c: col, k: .16 }); } return merge([bakeSDF(l, [], .17, { ao: .75 }), tinted(new THREE.CylinderGeometry(.13, .2, 1.5, 9, 1, true), 0x9b6a48, TRS([0, .62, 0]))]); };
   const kinds = [crown(1, 0x6cc067), crown(8, 0x8fd262), crown(5, 0xffb3cb), crown(12, 0x4fae72)], R = rng(9), sets = kinds.map(() => []);
@@ -4522,18 +4522,19 @@ function buildTrees() {
   sets.forEach((l, k) => { const im = new THREE.InstancedMesh(kinds[k], matTree, l.length); l.forEach(([x, z, s], i) => { _m4.compose(V3(x, gh(x, z) - .05, z), _q.setFromEuler(new THREE.Euler(0, R() * TAU, 0)), V3(s, s * (.92 + R() * .2), s)); im.setMatrixAt(i, _m4); }); im.castShadow = false; im.receiveShadow = false; im.frustumCulled = false; world.add(im); });
 }
 function buildVillage() { // 遠くの小さな村と風車
-  const wall = [0xfff3e0, 0xffe4d2, 0xe6f1ff, 0xfff0c8], roof = [0xff7a6b, 0x6fa8f0, 0xffb347, 0xb98cf0], R = rng(4), parts = [];
+  const wall = [0xfff3e0, 0xffe4d2, 0xe6f1ff, 0xfff0c8], roof = [0xff7a6b, 0x6fa8f0, 0xffb347, 0xb98cf0], R = rng(4), parts = [], wins = [];
   const house = (x, z, s, i, ry) => { const y = gh(x, z), M = new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V3(s, s, s)), a = (g) => { g.applyMatrix4(M); parts.push(g); };
     a(tinted(new THREE.RoundedBoxGeometry(1.5, 1.25, 1.3, 3, .1), wall[i % 4], TRS([0, .55, 0]))); const tri = new THREE.Shape(); tri.moveTo(-1, 0); tri.quadraticCurveTo(-.5, .2, 0, .95); tri.quadraticCurveTo(.5, .2, 1, 0); tri.lineTo(-1, 0); const rg = new THREE.ExtrudeGeometry(tri, { depth: 1.5, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2, curveSegments: 8 }); a(tinted(rg, roof[i % 4], TRS([0, 1.12, -.75])));
-    a(tinted(new THREE.RoundedBoxGeometry(.32, .55, .08, 2, .04), 0xb07a55, TRS([-.25, .3, .66]))); a(tinted(new THREE.RoundedBoxGeometry(.3, .3, .08, 2, .04), 0xffe69a, TRS([.38, .62, .66]))); a(tinted(new THREE.CylinderGeometry(.1, .1, .5, 8), wall[(i + 1) % 4], TRS([.5, 1.75, .1]))); };
+    a(tinted(new THREE.RoundedBoxGeometry(.32, .55, .08, 2, .04), 0xb07a55, TRS([-.25, .3, .66]))); { const wq = tinted(new THREE.RoundedBoxGeometry(.32, .32, .08, 2, .04), 0xffe69a, TRS([.38, .62, .66])); wq.applyMatrix4(M); wins.push(wq); } a(tinted(new THREE.CylinderGeometry(.1, .1, .5, 8), wall[(i + 1) % 4], TRS([.5, 1.75, .1]))); };
   [[-13, -27, 1.5, 0, .5], [-9.4, -30, 1.35, 1, .1], [-16.5, -31, 1.45, 2, .7], [8, -31, 1.4, 3, -.3], [12, -28.5, 1.55, 0, -.5], [16.5, -32, 1.4, 1, -.6], [2, -36, 1.3, 2, 0]].forEach((h) => house(...h));
-  const wx = -5.4, wz = -34, wy = gh(wx, wz); parts.push(tinted(new THREE.CylinderGeometry(.85, 1.3, 4.6, 20), 0xfff3e0, TRS([wx, wy + 2.2, wz]))); parts.push(tinted(new THREE.SphereGeometry(.98, 20, 12, 0, TAU, 0, Math.PI / 2), 0xff7a6b, TRS([wx, wy + 4.45, wz]))); const v = mesh(merge(parts), matPaint, false); v.receiveShadow = false; world.add(v);
+  const wx = -5.4, wz = -34, wy = gh(wx, wz); parts.push(tinted(new THREE.CylinderGeometry(.85, 1.3, 4.6, 20), 0xfff3e0, TRS([wx, wy + 2.2, wz]))); parts.push(tinted(new THREE.SphereGeometry(.98, 20, 12, 0, TAU, 0, Math.PI / 2), 0xff7a6b, TRS([wx, wy + 4.45, wz]))); const v = mesh(merge(parts), matPaint, false); v.receiveShadow = false; world.add(v); winMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: 0xffb938, emissiveIntensity: 0 }); world.add(mesh(merge(wins), winMat, false));
   windmill = new THREE.Group(); const bl = []; for (let i = 0; i < 4; i++) { const m = new THREE.Matrix4().makeRotationZ(i * Math.PI / 2); bl.push(tinted(new THREE.RoundedBoxGeometry(.13, 2.7, .08, 2, .03), 0xb07a55, m.clone().multiply(TRS([0, 1.35, 0])))); bl.push(tinted(new THREE.RoundedBoxGeometry(.62, 1.9, .05, 2, .02), [0xff9eb0, 0xffe08a, 0x9fdcf5, 0xb8e6a0][i], m.clone().multiply(TRS([.33, 1.65, 0])))); } bl.push(tinted(new THREE.SphereGeometry(.24, 12, 10), 0xffc94f)); windmill.add(mesh(merge(bl), matPaint, false)); windmill.position.set(wx, wy + 4.3, wz + 1.25); world.add(windmill);
 }
 
 // ───────────────────────── 11. 荷車：たまった風船と、浮いた動物の窓 ─────────────────────────
+const haloTex = canvasTex(cv(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 2, 64, 64, 63); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.16, 'rgba(255,255,255,.5)'); q.addColorStop(.5, 'rgba(255,255,255,.12)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }));
 const wagon = new THREE.Group(); ride.add(wagon);
-const WX = -3.55; const badges = []; const pennants = []; let lampGlow = null, lampLight = null; const wheels = [];
+const WX = -3.55; const badges = []; const pennants = []; let lampGlow = null, lampLight = null, lampHalo = null; const wheels = [];
 const RIM = 2.02; // 荷車のふちの高さ
 const POLE = V3(-1.72, 3.86, -.25); // 風船の束を結ぶ所（荷車から見た位置）
 function buildWagon() {
@@ -4552,7 +4553,7 @@ function buildWagon() {
   // ランプ
   add(new THREE.CylinderGeometry(.025, .025, .5, 8), 0x9a6a48, TRS([POLE.x + .24, 3.19, POLE.z + .1], [0, 0, Math.PI / 2])); gold(new THREE.ConeGeometry(.15, .13, 14), TRS([POLE.x + .48, 3.10, POLE.z + .1])); gold(new THREE.CylinderGeometry(.11, .11, .035, 14), TRS([POLE.x + .48, 2.77, POLE.z + .1]));
   wagon.add(mesh(merge(P), matPaint)); wagon.add(mesh(merge(Gd), matGold));
-  const lm = new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffb84d, emissiveIntensity: .25, roughness: .3 }); const lamp = mesh(new THREE.CylinderGeometry(.095, .085, .25, 14), lm, false); lamp.position.set(POLE.x + .48, 2.92, POLE.z + .1); wagon.add(lamp); lampGlow = lm; lampLight = new THREE.PointLight(0xffc27a, 0, 9, 1.6); lampLight.position.set(POLE.x + .6, 2.8, .7); wagon.add(lampLight);
+  const lm = new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffb84d, emissiveIntensity: .25, roughness: .3 }); const lamp = mesh(new THREE.CylinderGeometry(.095, .085, .25, 14), lm, false); lamp.position.set(POLE.x + .48, 2.92, POLE.z + .1); wagon.add(lamp); lampGlow = lm; lampLight = new THREE.PointLight(0xffc27a, 0, 9, 1.6); lampLight.position.set(POLE.x + .6, 2.8, .7); wagon.add(lampLight); lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffc46b, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); lampHalo.position.set(POLE.x + .48, 2.92, POLE.z + .3); lampHalo.scale.set(2.6, 2.6, 1); wagon.add(lampHalo);
   // 車輪
   const wg = (() => { const a = [tinted(new THREE.TorusGeometry(.36, .065, 12, 40), CR), tinted(new THREE.TorusGeometry(.305, .03, 8, 36), CO), tinted(new THREE.CylinderGeometry(.1, .1, .2, 18), 0xffc65a, TRS([0, 0, 0], [Math.PI / 2, 0, 0]))]; for (let i = 0; i < 8; i++) a.push(tinted(new THREE.CylinderGeometry(.026, .034, .28, 8), CR, new THREE.Matrix4().makeRotationZ(i / 8 * TAU).multiply(TRS([0, .19, 0])))); return merge(a); })();
   for (const x of [-1.22, 1.22]) for (const z of [1.02, -1.02]) { const w = mesh(wg, matPaint); w.position.set(x, .425, z); wagon.add(w); wheels.push(w); }
@@ -4783,12 +4784,12 @@ function giveTo(b, a) {
   Game.fetchAt = .55;
 }
 const liftOf = (a) => a.balloons.reduce((s, b) => s + b.stage, 0);
-const floatY = (a) => .75 + 1.18 * Math.min(4.1, liftOf(a)) + a.jit;
+const floatY = (a) => .7 + 1.02 * Math.min(4.25, liftOf(a)) + a.jit;
 function liftOff(a) {
   Game.waiting.splice(Game.waiting.indexOf(a), 1); a.state = 'float'; a.st = 0; a.jit = rr(-.28, .28); Game.floaters.push(a); Game.lifted++; const n = Game.floaters.length;
   a.pawWorld(a.side, a.hold); a.holdV.set(0, .3, 0); const L = liftOf(a); Snd.rise(L); fx.burst(V3(a.pos.x, .15, a.pos.z), 9, { colors: [0xffffff, 0xfff6d8], types: [0], v: 1.3, size: 1.5, g: -.1, life: .8 });
   // いちばん すいている所へ
-  const n1 = clamp(n / GOAL), lo = lerp(.2, -2.2, n1), hi = lerp(5.4, 7.1, n1); let best = null, bs = -1e9; for (let i = 0; i < 40; i++) { const x = rr(lo, hi), z = pick([-1.5, -2.7, -3.9]), y = floatY(a); let d = 1e9; for (const o of Game.floaters) if (o !== a && o.slot) d = Math.min(d, Math.hypot((o.slot.x - x) * 1.1, (o.slot.y - y) * .8, (o.slot.z - z) * .55)); const sc = Math.min(d, 3) - Math.abs(x - a.pos.x) * .10; if (sc > bs) { bs = sc; best = { x, y, z }; } } a.slot = best;
+  const n1 = clamp(n / GOAL), lo = lerp(1.2, .5, n1), hi = lerp(5.6, 7.7, n1); let best = null, bs = -1e9; for (let i = 0; i < 40; i++) { const x = rr(lo, hi), z = pick([-1.5, -2.7, -3.9]), y = floatY(a); let d = 1e9; for (const o of Game.floaters) if (o !== a && o.slot) d = Math.min(d, Math.hypot((o.slot.x - x) * 1.1, (o.slot.y - y) * .8, (o.slot.z - z) * .55)); const sc = Math.min(d, 3) - Math.abs(x - a.pos.x) * .10; if (sc > bs) { bs = sc; best = { x, y, z }; } } a.slot = best;
   if (n <= GOAL) { setBadge(n - 1, a.key); const bw = V3(WX + badges[n - 1].x, badges[n - 1].y, .95); trail(V3(a.pos.x, 1.2, a.pos.z), bw, 0xffe08a, 9); setTimeoutG(() => Snd.pluck([72, 74, 76, 79, 81, 84, 86, 88, 91, 96][n - 1] - 12, .07), .35); }
   if (n >= GOAL && Game.phase === 'ground') Game.goT = 2.6;
 }
@@ -4798,7 +4799,7 @@ function trail(a, b, col, n = 8) { for (let i = 0; i < n; i++) { const t = i / n
 const BMAX = 46;
 function addToken(b) {
   const i = Game.given - 1, k = i % BMAX, kd = b.kd, m = mesh(kindLo(kd), sharedMat(kd, b.pi), false); let q = Game.bunch[k]; if (q) { ride.remove(q.m); } m.receiveShadow = false; ride.add(m);
-  const r = .262 * Math.sqrt(k + .3), a = k * 2.39996 + .6; q = Game.bunch[k] = { m, kd, r, a, x: Math.cos(a) * r * .9 + .12, z: Math.sin(a) * r * .62 - .1, y: 1.42 + .62 * (1 - (r / 1.7) ** 2) + (k % 3) * .1, s: new Spring(0, 90, 7.5), T: kd.type === 'foil' ? .30 : .27, wait: .5, ph: rr(0, 9), sw: 0, swv: 0 };
+  const r = .262 * Math.sqrt(k + .3), a = k * 2.39996 + .6; q = Game.bunch[k] = { m, kd, r, a, x: Math.cos(a) * r * .88 + .3, z: Math.sin(a) * r * .62 - .1, y: 1.42 + .62 * (1 - (r / 1.7) ** 2) + (k % 3) * .1, s: new Spring(0, 90, 7.5), T: kd.type === 'foil' ? .30 : .27, wait: .5, ph: rr(0, 9), sw: 0, swv: 0 };
   trail(V3(b.pos.x, b.pos.y + .5, b.pos.z), V3(WX + POLE.x, POLE.y + 1.6, 0), b.color, 10); setTimeoutG(() => Snd.pluck(pick([76, 79, 81, 84]), .05), .5);
 }
 const _a = V3(), _b = V3(), _c = V3(), _e = new THREE.Euler();
@@ -4827,7 +4828,7 @@ function updateCurrent(dt, time) {
     const p0 = b.p; b.p = damp(b.p, G0.pT, 7, dt); if (G0.pT >= 1 && b.p > .985) b.p = 1; const s = b.p >= .985 ? 4 : Math.floor(b.p * 4 + .012); if (s > b.stage) stageUp(b, s);
     if (b.p > p0 + .0005) b.wob2.v += dt * 3; if (b.p >= 1 && on && rnd() < dt * 7) fx.burst(V3(b.pos.x, b.pos.y + b.h, b.pos.z), 2, { r: b.R * 1.1, v: .5, size: 1 });
     const pull = b.stage; E.liftT = pull >= 4 ? .16 : pull >= 3 ? .07 : 0; if (G0.tug) { E.tipT.x += G0.tug.x; E.tipT.y += G0.tug.y; }
-    if (G0.lift > 5) { E.tipT.x += .35; E.tipT.y += .35; } if (!f) { E.tipT.y += pull * .05 + Math.sin(time * 1.3) * .03; E.tipT.x += Math.sin(time * .9) * .04 * U.wind.value; }
+    if (G0.lift > 3) { E.tipT.x += .75; E.tipT.y += .6; } if (!f) { E.tipT.y += pull * .05 + Math.sin(time * 1.3) * .03; E.tipT.x += Math.sin(time * .9) * .04 * U.wind.value; }
     const l = b.limp, sway = Math.sin(time * 1.25) * .05 * U.wind.value - E.tipV.x * .05; b.tilt = damp(b.tilt, -2.15 * l + sway, 9, dt); b.yaw = damp(b.yaw, 0, 5, dt); b.scaleMul = damp(b.scaleMul, 1, 6, dt); b.pos.copy(E.tip).addScaledVector(E.tipDir, .03); b.update(dt, time);
   } else { E.blow = 0; Snd.blowing(false, 0); }
   E.tipDir.lerp(dir, 1 - Math.exp(-10 * dt)).normalize(); const lk = G0.drag ? G0.drag.b.pos : (b ? _b.set(b.pos.x, b.pos.y + .6, 1) : E.tip); E.lookX = clamp((lk.x - E.pos.x) * .3, -1, 1); E.lookY = clamp((lk.y - 2.4) * .25, -.6, 1);
@@ -4870,9 +4871,10 @@ function updateAnimals(dt, time) {
 function walkPose(a, dt, v) { const t = a.t; a.walk += dt * v * 4.6; const s = Math.sin(a.walk); t.ll = s * .75; t.lr = -s * .75; t.al = .45 + s * .25; t.ar = .45 - s * .25; t.alx = s * .5; t.arx = -s * .5; t.hy = t.hp = 0; t.hr = s * .05; t.st = 1; a.wy = Math.abs(Math.cos(a.walk)) * .09; const k = Math.floor(a.walk / Math.PI); if (k !== a.wk) { a.wk = k; if (Math.abs(a.pos.x) < 6.5) Snd.step1(); } }
 function updateFloaters(dt, time) {
   const F = Game.floaters, ph = Game.phase, w = U.wind.value; for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) { const a = F[i].slot, b = F[j].slot, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, q = Math.hypot(dx / 1.5, dy / 2.1, dz / 2.2); if (q < 1) { const p = (1 - q) * dt * 1.1, s = Math.sign(dx || (i % 2 ? 1 : -1)); a.x -= s * p; b.x += s * p; const sy = Math.sign(dy || 1); a.dy = (a.dy || 0) - sy * p * .5; b.dy = (b.dy || 0) + sy * p * .5; } }
-  const n1 = clamp(F.length / GOAL), sky = ph !== 'ground' && ph !== 'land', lo = sky ? -8.6 : lerp(.1, -2.6, n1), hi = sky ? 9.4 : lerp(5.6, 7.4, n1);
+  const n1 = clamp(F.length / GOAL), sky = ph !== 'ground' && ph !== 'land', lo = sky ? -8.6 : lerp(1.0, .3, n1), hi = sky ? 9.4 : lerp(5.8, 8, n1);
   for (const a of [...F]) {
-    const s = a.slot, t = a.t, gnd = world.position.y; s.x = clamp(s.x, lo, hi); s.dy = clamp(damp(s.dy || 0, 0, .25, dt), -.9, .9);
+    const s = a.slot, t = a.t, gnd = world.position.y; if (s.full !== undefined && sky) s.y = damp(s.y, ph === 'sky' ? s.full : .3 + s.full * .56, .8, dt); // 雲の上に出たら、のびのび広がる
+    s.x = clamp(s.x, lo, hi); s.dy = clamp(damp(s.dy || 0, 0, .25, dt), -.9, .9);
     let ty = s.y + s.dy + 1.2 * a.s, tx = s.x, tz = s.z, mv = sky ? 1.7 : 1.35; if (ph === 'land') { ty = gh(s.lx, s.lz) + 1.15 * a.s; tx = s.lx; tz = s.lz; mv = 1.9; }
     tx += Math.sin(time * .5 + a.ph) * .22 * w; ty += Math.sin(time * 1.05 + a.ph * 2) * .13; const h = a.hold, v = a.holdV, dx = tx - h.x, dy = ty - h.y, dz = tz - h.z, d = Math.hypot(dx, dy, dz) || 1, sp = Math.min(d * .95, mv), ax = (dx / d * sp - v.x) * 1.7, ay = (dy / d * sp - v.y) * 1.7; v.x += ax * dt; v.y += ay * dt; v.z += (dz / d * sp - v.z) * 1.7 * dt; h.addScaledVector(v, dt);
     const two = a.balloons.length > 1, sd = a.side ? 1 : -1, t0 = two ? 0 : sd * .24; a.tiltV += (-(a.tilt - t0) * 11 - a.tiltV * 1.5 + ax * .9 + Math.sin(time * .8 + a.ph) * .35 * w) * dt; a.tilt = clamp(a.tilt + a.tiltV * dt, -1, 1);
@@ -4897,7 +4899,7 @@ function updateOwned(a, dt, time) {
 function setPhase(p) { Game.phase = p; Game.pt = 0; }
 const SKYSLOT = [[-8.0, 1.0, -1.6], [-7.9, 4.6, -2.8], [-3.1, 6.3, -2.6], [-1.7, 8.9, -3.2], [1.5, 1.1, -1.5], [1.9, 5.9, -2.8], [3.5, 3.1, -2.0], [5.2, 7.0, -3.0], [5.9, .9, -1.7], [7.7, 4.0, -2.4], [3.7, 9.0, -3.4], [9.0, 1.6, -3.2], [-5.4, 8.8, -3.4]];
 function layoutSky() { // 虹・ぞう・風船の束をかくさないように並べる
-  const F = [...Game.floaters], S = SKYSLOT.slice(0, Math.max(F.length, 10)); while (S.length < F.length) S.push([rr(-8, 9), rr(1, 9), -4]); const free = [...F]; for (const [x, y, z] of S) { if (!free.length) break; let bi = 0, bd = 1e9; free.forEach((a, i) => { const d = Math.hypot(a.pos.x - x, a.pos.y - y); if (d < bd) { bd = d; bi = i; } }); const a = free.splice(bi, 1)[0]; a.slot.x = x + rr(-.2, .2); a.slot.y = y + rr(-.15, .15); a.slot.z = z; a.slot.dy = 0; }
+  const F = [...Game.floaters], S = SKYSLOT.slice(0, Math.max(F.length, 10)); while (S.length < F.length) S.push([rr(-8, 9), rr(1, 9), -4]); const free = [...F]; for (const [x, y, z] of S) { if (!free.length) break; let bi = 0, bd = 1e9; free.forEach((a, i) => { const d = Math.hypot(a.pos.x - x, a.pos.y - y); if (d < bd) { bd = d; bi = i; } }); const a = free.splice(bi, 1)[0]; a.slot.x = x + rr(-.2, .2); a.slot.full = y + rr(-.15, .15); a.slot.y = .3 + a.slot.full * .56; a.slot.z = z; a.slot.dy = 0; }
 }
 function updatePhase(dt, time) {
   const g = Game; g.pt += dt; const F = g.floaters; if (g.goT && g.phase === 'ground') { g.goT -= dt; if (g.goT <= 0) { g.goT = 0; setPhase('gather'); g.pend = 0; endDrag(true); g.blowId = null; Snd.gliss(1, 16, .05); Snd.mode = 'sky'; F.forEach((a) => { a.setMood('joy', 3); a.spinV = rr(4, 7); }); let i = 0; g.waiting.forEach((a) => { if (a.state === 'grab') return; a.state = 'board'; a.seat = SEATS[i]; a.bt = 1.4 + i * .28; a.st = 0; a.jt = undefined; a.setMood('joy'); i++; }); elephant.joy = 3; } }
@@ -4925,7 +4927,8 @@ function strum(i, x, v = 1) { RB.hit[i] = Math.max(RB.hit[i], v); rainbow.materi
 // ── カメラ ──
 const cam = { p: V3(.2, 3.1, 15.4), l: V3(.2, 3.2, 0), n: 0 };
 function updateCamera(dt, time) {
-  const g = Game, fit = Math.max(1, 1.432 / camera.aspect), r = g.lift / HEAVEN_Y; cam.n = damp(cam.n, clamp(g.floaters.length / GOAL), .6, dt); const n = g.phase === 'land' ? .75 : cam.n; let px = lerp(.15, .55, n), py = lerp(3.0, 3.75, n), pz = lerp(15.3, 18.6, n), lx = px, ly = lerp(3.12, 3.95, n);
+  const g = Game, fit = Math.max(1, 1.432 / camera.aspect), r = g.lift / HEAVEN_Y; cam.n = damp(cam.n, clamp(g.floaters.length / GOAL), .6, dt); let top = 7.75; if (g.phase === 'ground' || g.phase === 'gather') for (const a of g.floaters) for (const b of a.balloons) top = Math.max(top, Math.min(10.4, b.pos.y + b.h * 2 + .35)); cam.top = damp(cam.top ?? 7.75, top, .8, dt); // いちばん高い風船まで画面に入れる
+  const n = cam.n; let px = lerp(.15, .5, n), pz = (cam.top + .45) / .536, py = pz * .2 + .02, lx = px, ly = -.42 + (pz - 2.5) * .268;
   if (g.phase === 'gather') { pz += 1.2; ly += .3; } if (g.phase === 'ascend' || g.phase === 'descend') { const d = Math.sin(clamp(r / .72) * Math.PI); py += d * 5.2; ly += -d * 1.6; pz += 2.2 + d * 1.6; px += Math.sin(r * 3) * 1.2; } if (g.phase === 'sky') { px = 0; pz = 24; py = 3.2; lx = 0; ly = 5.9; }
   const la = g.phase === 'ground' ? 1.1 : .9; cam.p.x = damp(cam.p.x, px, la, dt); cam.p.y = damp(cam.p.y, py, la, dt); cam.p.z = damp(cam.p.z, pz * fit, la, dt); cam.l.x = damp(cam.l.x, lx, la, dt); cam.l.y = damp(cam.l.y, ly, la, dt);
   camera.position.set(cam.p.x + Math.sin(time * .21) * .16, cam.p.y + Math.sin(time * .17) * .06, cam.p.z); camera.lookAt(cam.l.x, cam.l.y, 0); sky.position.copy(camera.position); sky.scale.setScalar(400);
@@ -4936,7 +4939,7 @@ const flies = [];
 function buildButterflies() { const g = new THREE.BufferGeometry(); const w = []; for (const [a, r, s] of [[.7, .15, 1], [-.6, .11, .8]]) { for (let i = 0; i < 8; i++) { const t0 = i / 8 * TAU, t1 = (i + 1) / 8 * TAU, cx = Math.cos(a) * r * .8, cz = -Math.sin(a) * r * .8; w.push(cx, 0, cz, cx + Math.cos(t0) * r * .75, 0, cz + Math.sin(t0) * r * .6 * s, cx + Math.cos(t1) * r * .75, 0, cz + Math.sin(t1) * r * .6 * s); } } g.setAttribute('position', new THREE.Float32BufferAttribute(w, 3)); g.computeVertexNormals(); [0xffd34d, 0xff9ec4, 0x8fd4ff, 0xffffff].forEach((c, i) => { const m = new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, emissive: c, emissiveIntensity: .25 }), o = new THREE.Group(), l = new THREE.Mesh(g, m), r = new THREE.Mesh(g, m); r.scale.x = -1; o.add(l, r); world.add(o); flies.push({ o, l, r, ph: i * 2.3, x: [-7, .4, 6, 2.5][i], z: [2.4, 4.2, -5.5, -7][i], c }); }); }
 function updateAmbient(dt, time) {
   for (const f of flies) { const t = time * .5 + f.ph; f.o.position.set(f.x + Math.sin(t) * 1.6 + Math.sin(t * 2.3) * .4, .9 + Math.sin(t * 1.7) * .4 + Math.sin(t * 5) * .06, f.z + Math.cos(t * .8) * .8); f.o.rotation.set(.3, Math.atan2(Math.cos(t), -Math.sin(t * .8)) + Math.PI, 0); const a = Math.sin(time * 15 + f.ph) * .9 + .3; f.l.rotation.z = a; f.r.rotation.z = -a; f.o.visible = pal.night < .6; }
-  windmill.spin = damp(windmill.spin ?? .5, .5 + U.wind.value * .4, .8, dt); windmill.rotation.z -= windmill.spin * dt; const nt = pal.night; lampGlow.emissiveIntensity = .25 + nt * 2.6 + Math.sin(time * 9) * .05 * nt; lampLight.intensity = nt * 9;
+  windmill.spin = damp(windmill.spin ?? .5, .5 + U.wind.value * .4, .8, dt); windmill.rotation.z -= windmill.spin * dt; const nt = pal.night; lampGlow.emissiveIntensity = .25 + nt * 2.6 + Math.sin(time * 9) * .05 * nt; lampLight.intensity = nt * 11; lampHalo.material.opacity = nt * (.85 + Math.sin(time * 7) * .04); winMat.emissiveIntensity = nt * 1.5;
   if (Game.lift < 4) { if (nt > .5 && rnd() < dt * 6) fx.add(V3(rr(-8, 9), rr(.2, 3.2), rr(-6, 3)), V3(rr(-.2, .2), rr(-.05, .2), 0), { type: 0, size: rr(.12, .24), life: rr(2, 3.6), color: 0xeaff8a, drag: .1, flutter: .4 }); else if (nt < .5 && rnd() < dt * 1.1) fx.add(V3(rr(-9, 3), rr(3, 7), rr(-6, 1)), V3(rr(.4, .8), rr(-.5, -.25), 0), { type: 3, size: rr(.1, .17), life: 5, color: pick([0xffc4d8, 0xffffff]), drag: .02, flutter: .7 }); }
   badges.forEach((b) => { if (!b.o) return; if (!b.on && b.wait !== undefined && (b.wait -= dt) > 0) return; const s = Math.max(0, b.s.step(b.on ? 1 : 0, dt)); b.o.scale.set(b.k * s, b.k * s, b.k * s * .8); b.o.rotation.set(0, Math.sin(time * .9 + b.x * 2) * .3, Math.sin(time * 1.3 + b.y * 5 + b.x) * .1); if (!b.on && s < .02) { wagon.remove(b.o); b.o = null; } }); pennants.forEach((g, i) => { g.scale.setScalar(g.userData.s.step(1, dt)); g.rotation.z = Math.sin(time * 2 + i) * .06; });
   if (Game.lift > 1) wheels.forEach((m, i) => { m.rotation.z += dt * (i % 2 ? .3 : -.25); });
@@ -5034,6 +5037,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 async function boot() {
   resize(); applyPal(); const steps = [buildGround, buildGrass, buildFlowers, buildTrees, buildVillage, buildWagon, buildStand, buildClouds, buildWhale, buildButterflies, () => { rainbow = rainbowMesh(RB.r0, RB.r1, .92, false); rainbow2 = rainbowMesh(RB.r1 + 1.6, RB.r1 + 4.8, .32, true); }];
   for (const s of steps) { s(); await breathe(); } for (const k of SP_KEYS) { buildSpecies(k); await breathe(); } for (const k of KINDS) { kindGeo(k); await breathe(); }
+  const warm = mesh(kindLo(KIND.dog), sharedMat(KIND.dog, 0), false); warm.visible = false; ride.add(warm); // 初めて出た時に引っかからないよう先に準備
   for (let i = 0; i < 3; i++) fillSlot(i); for (let i = 0; i < 3; i++) spawnAnimal(true); heaven.visible = passGroup.visible = false; updateCamera(10, 0); cam.p.set(.15, 3, 15.3 * Math.max(1, 1.432 / camera.aspect)); cam.l.set(.15, 3.12, 0);
   heaven.visible = passGroup.visible = true; update(.016); heaven.visible = passGroup.visible = veil.visible = true; renderer.compile(scene, camera); renderer.render(scene, camera); for (let i = 0; i < 3; i++) update(.016);
   started = true; canvas.classList.add('on'); const ld = document.getElementById('l'); ld.classList.add('off'); setTimeout(() => ld.remove(), 1200); last = performance.now(); if (manual) renderer.render(scene, camera); requestAnimationFrame(frame);
