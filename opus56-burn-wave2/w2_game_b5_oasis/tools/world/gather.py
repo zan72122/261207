@@ -60,7 +60,7 @@ for n in names:
         f2 = cur
         if len(soft):
             # 0段は元の形、1段から先は葉1枚＝菱形（2面）。枚数を減らした分だけ幅を広げ、茂りの面積を保つ
-            if k == 0 or len(soft) <= nu * 2: s1 = mo.simplify(VP, soft, 1, .0035 / sc, None, None, None, mo.ABS)[0] if k == 0 else soft
+            if k == 0 or len(soft) <= nu * 2: s1 = mo.simplify(VP, soft, 1, min(.0035 / sc, (.022 if rad * sc < 2.2 else .11) * float(np.median(2 * Ar / ln))), None, None, None, mo.ABS)[0] if k == 0 else soft
             if k and (len(soft) > nu * 2 or k > 1):
                 kp = (0, 1, .42, .15, .05, .012, .003)[k]; nk = max(1 if k < 5 else 0, int(np.ceil(nu * kp))); nk = min(nk, (1 << 30, 5200, 1500, 420, 90, 16, 4)[k]); order = np.argsort(rnd / (Ar * ln + 1e-9) ** .35)[:nk]; g = np.minimum(Ar.sum() / max(Ar[order].sum(), 1e-9), 60.); wl = np.sqrt(g) ** .8; w_ = (Ar[order] * 2 / ln[order]) * g / wl * .5; mid_ = N1[order]; L0, L2 = mid_ + (N0[order] - mid_) * wl, mid_ + (N2[order] - mid_) * wl; o = len(VP); q4 = np.stack([L0, mid_ - sd[order] * w_[:, None], mid_ + sd[order] * w_[:, None], L2], 1).reshape(-1, 3); a_ = o + np.arange(len(order)) * 4; VP = np.concatenate([VP, q4]).astype(VP.dtype); rp = np.repeat(v1[order], 4); VM, VQ, VT = np.concatenate([VM, VM[rp]]), np.concatenate([VQ, VQ[rp]]), np.concatenate([VT, VT[rp]]); wid0 = np.concatenate([wid0, wid0.max() + 1 + np.arange(len(q4))]); s1 = np.concatenate([np.stack([a_, a_ + 1, a_ + 2], 1), np.stack([a_ + 1, a_ + 3, a_ + 2], 1)]) if len(order) else soft[:0]
             f2 = np.concatenate([cur, s1])

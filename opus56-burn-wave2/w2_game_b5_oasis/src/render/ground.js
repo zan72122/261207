@@ -6,7 +6,7 @@ export const heightSrc = () => HT.replace('NEARC', W.near.c.toFixed(5)).replace(
 // 水の下に見える物の色：深さで青緑へ沈む。水ぎわの揺れる光も
 export const WATER = `
 const vec3 WABS=vec3(1.15,0.30,0.24),WCOL=${col(0.50, 0.085, 205)},WDEEP=${col(0.34, 0.080, 225)};
-float caust(vec2 p,float t){vec2 a=p*0.55+vec2(t*0.05,t*0.031);float u=tnm(a*3.1+tn(a*1.7).yz*2.2).x,v=tnm(a*3.4-vec2(t*0.11,-t*0.07)+tn(a*1.3+5.0).xy*2.4).y;float k=1.0-abs(u-v)*4.5;return pow(sat(k),5.0);}
+float caust(vec2 p,float t){vec2 a=p*0.55+vec2(t*0.05,t*0.031);float u=tnm(a*3.1+tn(a*1.7).yz*2.2).x,v=tnm(a*3.4-vec2(t*0.11,-t*0.07)+tn(a*1.3+5.0).xy*2.4).y;float k=1.0-abs(u-v)*3.0;return pow(sat(k),3.0)*0.8*(1.0-0.75*KC.w);}
 vec3 underwater(vec3 c,vec3 wp,vec3 alb){float d=pool.x-wp.y;vec3 V=normalize(eye.xyz-wp);float cz=sqrt(1.0-(1.0-V.y*V.y)*0.5625),l=d/cz+d*1.3;vec3 T=exp(-WABS*l*0.62);vec3 amb=AU.rgb*0.9+KC.rgb*max(KD.y,0.0)*0.8;return c*T+mix(WCOL,WDEEP,sat(d*0.35))*amb*(1.0-exp(-l*0.34))*0.62+alb*0.0;}`;
 export const SANDTEX = `
 uniform sampler2D ripT,nN,cA,cB,cM,cF,lampT,dynT,trT;
@@ -45,7 +45,7 @@ ${near ? ` vec4 dy=texture(dynT,p/DYNW+0.5);dynw=dy.x;float lap=1.0-smoothstep(0
  // 風紋：波長 8.5cm の本物の計算から。斜面と湿りで弱まる
  float rip=(1.0-smoothstep(0.30,0.60,slope))*(1.0-smoothstep(0.30,0.80,wet))*(1.0-rock)*(1.0-0.85*pathw);
 ${near ? ` vec4 tk=vec4(0.5);vec2 tq=(p-prn.xz)/TRW;float tin=(1.0-smoothstep(0.40,0.49,max(abs(tq.x),abs(tq.y))));if(tin>0.0)tk=mix(vec4(0.5,0.5,0.0,0.5),texture(trT,p/TRW),tin);else tk=vec4(0.5,0.5,0.0,0.5);rip*=1.0-tk.z;` : ''}
- if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.10,0.62,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
+ if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.08,0.42,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
 ${near ? ` {vec2 r=(tk.xy-0.5)*2.6;N=normalize(N+vec3(-r.x,0.0,-r.y));c*=mix(1.0,0.86,tk.z*0.8);}` : ''}
  if(gk>0.0){vec4 q=tn(p*160.0+7.0);N=normalize(N+vec3(q.x-0.5,0.0,q.y-0.5)*0.34*gk*(1.0-0.7*wk));}
  vec3 L=KD.xyz;float nl=dot(N,L),sh=near_ShadowHere*contact(wp)*mix(1.0,svis,KD.w);
