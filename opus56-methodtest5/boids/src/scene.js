@@ -17,6 +17,8 @@ export async function build(canvas,opt={},onp=()=>{}){
   S.run=(sec,poseEvery=0)=>{const n=Math.round(sec/DT);for(let i=0;i<n;i++){S.step();if(poseEvery&&i%poseEvery===0){S.show.after();Pr.pose(F.t,DT*poseEvery)}}};
   S.update=(a=0,dt=DT)=>{const t=F.t+a*DT;u.uTime.value=t;W.update(t);Pr.photo=B.photo=W.photo;S.show.after();Pr.update(t,dt);B.update(a)};
   S.look=(p,t,fov=42)=>{eng.cam.position.set(...p);eng.cam.fov=fov;eng.cam.lookAt(...t);eng.cam.updateProjectionMatrix();eng.cam.updateMatrixWorld(true)};
-  S.view=v=>{let p=v.p,t=v.t;B.pan.set(0,0,0);if(v.fl){const c=S.show.c;if(v.sh)B.pan.copy(S.show.v);p=[c.x+p[0],c.y+p[1],c.z+p[2]];t=[c.x+t[0],c.y+t[1],c.z+t[2]];p[1]=Math.max(p[1],W.H(p[0],p[2])+1.2)}S.look(p,t,v.fov)};
+  S.view=v=>{let p=v.p,t=v.t;B.pan.set(0,0,0);if(v.fl){const c=S.show.c;p=[c.x+p[0],c.y+p[1],c.z+p[2]];t=[c.x+t[0],c.y+t[1],c.z+t[2]];p[1]=Math.max(p[1],W.H(p[0],p[2])+1.2)}S.look(p,t,v.fov);
+    // 流し撮り：手前の鳥たちの平均の速さにカメラを合わせ、胴は止め、翼先だけをぶらす
+    if(v.sh){const d=new T.Vector3(...t).sub(new T.Vector3(...p)).normalize();let w=0;for(let i=0;i<F.n;i++){const x=F.x[i]-p[0],y=F.y[i]-p[1],z=F.z[i]-p[2],r=Math.hypot(x,y,z);if((x*d.x+y*d.y+z*d.z)/r<.86||r>14)continue;const k=1/(1+r*r*r);w+=k;B.pan.x+=F.vx[i]*k;B.pan.y+=F.vy[i]*k;B.pan.z+=F.vz[i]*k}if(w)B.pan.multiplyScalar(1/w)}};
   S.draw=()=>{S.update();eng.r.info.reset();eng.frame()};
   return S}

@@ -31,6 +31,7 @@ def beak(m,lod):
 def feather(m,root,tip,w,side_n,J,num,mat,seg=8,camb=.10,tipw=.35,asym=.34,bend=0.,lift=0.,z2=None):
     """羽一枚：羽軸に沿って反り、左右の弁の幅が違う薄い殻。side_n は面の向き（上）"""
     d=tip-root;L=np.linalg.norm(d);d=d/L;n=nrm(side_n-d*np.dot(side_n,d));b=np.cross(n,d);t=np.linspace(0,1,seg+1);tk=.70 if num<9 and mat==WING else .80 if mat==WING else .62;prof=ss(-.10,.22,t)*np.sqrt(np.maximum(1-(np.clip((t-tk)/(1-tk),0,1))**(2.2 if tk>.62 else 2.),0)) if tk>.62 else ss(-.10,.22,t)*(1-(np.clip((t-tk)/(1-tk),0,1))**2.2);prof=np.maximum(prof,.02);prof[-1]=.30 if tk>.75 else .14 if tk>.65 else .05
+    if (mat==WING and num>=9) or mat==TAIL:prof=ss(-.10,.22,t)*np.where(t>.86,np.sqrt(np.maximum(1-((t-.86)/.14)**2*.72,0)),1.) # 次列・尾は先が四角く、縁がなめらかにつながる
     x=np.array([-1.,-.45,0,.45,1.]) if seg>=6 else np.array([-1.,0,1.]);wl=np.where(x<0,asym*2,(1-asym)*2)*w*.5
     P=root+d*(t*L)[:,None,None].reshape(-1,1,1)+b*(x*wl)[None,:,None]*prof[:,None,None]+n*(-camb*w*(x**2)[None,:,None]*prof[:,None,None]+(lift*L*t**1.0+bend*L*t**2)[:,None,None])+n*(.02*w*(1-np.abs(x)))[None,:,None]
     k=len(x);U=np.stack([np.repeat(t,k),np.tile(x,seg+1),np.full(k*(seg+1),num),np.full(k*(seg+1),mat)],1);F=grid(k,seg+1);Pf=P.reshape(-1,3);N=normals(Pf,F)
@@ -62,6 +63,8 @@ def arm(m,n,k):
     x=np.repeat(le[:,0],k);wh=ss(W[0]-.007,W[0]+.007,x);wu=1-ss(E[0]-.010,E[0]+.008,x);J=np.stack([wu,1-wu-wh,wh,0*x],1);m.add(P,F,N=N,J=J,U=np.stack([np.tile(prof[:,0],n),np.repeat(t,k),0*x,0*x+COVERT],1))
 def wing0(m):
     for r,tip,w,J,num in RG:feather(m,r,tip,w,UPN,J,num,WING,seg=9,camb=.14,asym=(.26 if num<9 else .40),bend=-.05 if num<9 else -.08)
+    # 肩羽：翼の付け根と胴のすき間を埋める
+    for i in range(6):q=i/5;r=S+np.array([.006-.018*q,.0040+.0010*q,.004-.004*q]);feather(m,r,np.array([.0235-.0185*q,.0085,-.030-.008*q]),.0150,UPN,(1-.5*q,0,0,0),90+i,COVERT,seg=6,camb=.18,asym=.5)
     # 雨覆：大・中・小の三列が風切の根を覆う
     for row,(fr,wd,up,n) in enumerate([(.46,.0125,.0016,20),(.30,.0115,.0030,17),(.19,.0105,.0044,14)]):
         for i in range(n):
@@ -71,9 +74,9 @@ def wing0(m):
     arm(m,17,9)
 def wing_plate(m,cols,rows,thick):
     """羽先をつないだ一枚の翼。後ろの縁に羽先の刻みを残す"""
-    O=[RG[i] for i in(8,7,6,5,4,3,2,1,0)]+[RG[i] for i in range(9,21)];O=[(r,t,J) for r,t,w,J,n in O];n=len(O);P=[];U=[];J=[]
+    O=[RG[i] for i in(8,7,6,5,4,3,2,1,0)]+[RG[i] for i in range(9,21)];O=[(r,t,J) for r,t,w,J,n in O]+[(S+[-.004,.0025,-.002],np.array([.0155,.0070,-.034]),(1,0,0,0)),(S+[-.012,.0010,-.004],np.array([.0060,.0060,-.040]),(.55,0,0,0))];n=len(O);P=[];U=[];J=[]
     for q in np.linspace(0,n-1,cols):
-        a=int(min(np.floor(q),n-2));f=q-a;A,B=O[a],O[a+1];r=A[0]*(1-f)+B[0]*f;t=A[1]*(1-f)+B[1]*f;j=np.array(A[2])*(1-f)+np.array(B[2])*f;fr=1-(.075*np.sin(np.pi*f) if cols>30 else 0);r=r+np.array([0,.001,.006*(1-ss(2,8,q)*0)])
+        a=int(min(np.floor(q),n-2));f=q-a;A,B=O[a],O[a+1];r=A[0]*(1-f)+B[0]*f;t=A[1]*(1-f)+B[1]*f;j=np.array(A[2])*(1-f)+np.array(B[2])*f;fr=1-(.040*np.sin(np.pi*f)**1.5 if cols>30 else 0);r=r+np.array([0,.001,.006*(1-ss(2,8,q)*0)])
         for k,v in enumerate(np.linspace(0,1,rows)):P.append(r+(t-r)*v*fr+UPN*(.0035*np.sin(np.pi*min(v*1.4,1))*(1-v)-.004*v*v));U.append([v,0,q,WING]);J.append(j)
     P=np.array(P);F=grid(rows,cols);N=normals(P,F)
     if N[:,1].sum()<0:F=F[:,::-1];N=-N

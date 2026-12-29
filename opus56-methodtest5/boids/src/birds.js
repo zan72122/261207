@@ -18,7 +18,7 @@ void pose(inout vec3 p,inout vec3 n,vec4 J,float t,float ph,float am,float sd,fl
     JN(S,rz,el*ku) p.x*=sg;n.x*=sg;}
   else if(J.w>.002){vec3 O=vec3(0.,.004,-.050);float sp=.35+.9*turn+.25*(1.-am);p.x+=sign(p.x)*0.+(p.x)*sp*smoothstep(-.05,-.115,p.z);JN(O,rx,(-.10-.22*turn)*J.w)}
   p.y-=am*c*.0050*(1.-w*.0);}
-void frame(vec3 vel,vec3 up,out mat3 M){vec3 f=normalize(vel);vec3 r=normalize(cross(up,f));M=mat3(r,cross(f,r),f);}
+void frame(vec3 vel,vec3 up,float sd,float tm,out mat3 M){vec3 f=normalize(vel);f=normalize(f+.075*vec3(sin(tm*2.3+sd*41.),1.25*sin(tm*3.1+sd*67.)+.35,sin(tm*1.9+sd*23.)));up+=.16*vec3(sin(tm*2.7+sd*31.),0.,cos(tm*2.2+sd*53.));vec3 r=normalize(cross(up,f));M=mat3(r,cross(f,r),f);}
 `;
 const ATT='in vec4 aN,aJ,aU;in vec4 i0,i1,i2,i3;';
 export const PLUME=`
@@ -30,23 +30,23 @@ void plume(vec4 U,vec3 lp,vec3 n,vec3 v,float px,float sd,out vec3 al,out vec3 f
   if(mt<.5){ // 胴：羽の並びを一枚ずつ。羽先に V の淡い斑
     float r=U.x*31.+.35*sin(U.y*19.)+.3*sin(U.y*43.+U.x*9.),row=floor(r);float cx=(U.y+1.)*.5*mix(20.,34.,sat(sin(U.x*3.1)))+.5*mod(row,2.)+.18*sin(row*2.4);vec2 c=vec2(fract(cx)-.5,1.-fract(r));float hs=h11(floor(cx)*7.1+row*31.7+3.),h2=h11(floor(cx)*3.3+row*17.9+8.);c+=vec2(h2-.5,hs-.5)*.22;float k=c.x*c.x*2.6;float ed=smoothstep(.0,.35,c.y+.18-k);float spot=smoothstep(.27,.10,abs(c.y-.12-k*.5)*.8+abs(c.x)*mix(1.25,.8,h2))*step(hs,.74);
     float under=smoothstep(.35,.75,abs(U.y));float head=smoothstep(.72,.90,U.x);spot*=mix(.55,1.,under)*mix(1.,.55,head)*det;float far=(1.-det)*.16*mix(.6,1.,under);
-    al=mix(al*mix(.62,1.1,mix(.7,ed,det)),${V(.84,.045,82)},sat(spot*.85+far));f0=iri*.15*(1.-spot);ro=.38;}
-  else if(mt<1.5){float edge=smoothstep(.72,.97,abs(U.y))*step(.01,abs(U.y));float barb=.86+.14*sin((U.x*2.2+abs(U.y))*110.)*det;al=mix(${V(.29,.018,60)}*barb,${V(.60,.060,70)},edge*.62*det+.06);al*=mix(.80,1.,smoothstep(.0,.06,abs(U.y)));f0=vec3(.03)+iri*.035*(1.-UD);ro=.5;tr=.62;al=mix(al,mix(${V(.45,.016,74)}*barb,${V(.68,.040,78)},edge*.5*det+.05),UD);}
-  else if(mt<2.5){float edge=smoothstep(.70,.97,abs(U.y));al=mix(${V(.28,.018,60)},${V(.60,.050,72)},edge*.55*det);f0=vec3(.03)+iri*.05;tr=.40;}
+    al=mix(al*mix(.62,1.1,mix(.7,ed,det)),${V(.74,.045,78)},sat(spot*.62+far));f0=iri*.15*(1.-spot);ro=.38;}
+  else if(mt<1.5){float edge=smoothstep(.72,.97,abs(U.y))*step(.01,abs(U.y));float barb=.86+.14*sin((U.x*2.2+abs(U.y))*110.)*det;al=mix(${V(.29,.018,60)}*barb,${V(.60,.060,70)},edge*.62*det+.06);al*=mix(.80,1.,smoothstep(.0,.06,abs(U.y)));f0=vec3(.03)+iri*.035*(1.-UD);ro=.5;{float y=U.y,e=smoothstep(.20,.95,U.x);if(abs(y)<.001&&U.z<30.){float q=fract(U.z+.5)-.5;y=q*2.;al*=mix(1.,.80+.20*smoothstep(.0,.35,abs(y)),det);}float one=smoothstep(-.15,-.75,y);tr=mix(.03,mix(.20,.62,one),e)*mix(.55,1.,smoothstep(.0,.10,abs(y)))*(.86+.14*sin((U.x*2.2+abs(y))*110.)*det);}al=mix(al,mix(${V(.45,.016,74)}*barb,${V(.68,.040,78)},edge*.5*det+.05),UD);}
+  else if(mt<2.5){float edge=smoothstep(.70,.97,abs(U.y));al=mix(${V(.28,.018,60)},${V(.60,.050,72)},edge*.55*det);f0=vec3(.03)+iri*.05;tr=mix(.05,.40,smoothstep(.35,1.,U.x))*mix(.5,1.,abs(U.y));}
   else if(mt<3.5){al=mix(${V(.36,.035,75)},${V(.27,.02,60)},U.x);f0=vec3(.045);ro=.35;}
   else if(mt<4.5){vec2 q=lp.yz-vec2(.0100,.0725);float d=length(q);al=mix(${V(.11,.01,300)},${V(.34,.060,52)},smoothstep(.0021,.0026,d));f0=vec3(.05);ro=.06;}
   else if(mt<5.5){al=${V(.48,.085,38)};}
   else if(mt>7.5){ // たたんだ翼：腹側の縁に細い淡色、上の羽に隠れるきわは暗い
     float e=1.+U.y,cv=step(8.5,mt);float ln=smoothstep(mix(.17,.13,cv),.05,e)*smoothstep(.10,.4,U.x);float tip=smoothstep(.945,.985,U.x+.03*U.y*U.y);float shd=smoothstep(mix(.62,.72,cv),.18,e);al=mix(${V(.175,.016,40)},${V(.235,.024,55)},shd)*(.90+.10*sin(U.x*60.+e*30.)*det);al=mix(al,${V(.60,.062,70)},max(ln*mix(.62,.72,cv),tip*.75)*det);al*=mix(.62,1.,smoothstep(.0,.35,U.x));f0=vec3(.032)+iri*mix(.02,.06,cv);ro=.40;}
   else if(mt>6.5){float e=abs(U.y);float br=smoothstep(.012,-.012,lp.y-.002);float hd=smoothstep(.052,.070,lp.z),q=(U.x-.86-.02*U.z)/mix(.13,.10,hd);float tw=mix(.62,.40,hd)*smoothstep(-1.5,.7,q)+.02;float tp=smoothstep(1.15,.70,q*q+e*e/(tw*tw)*.55)*step(U.z*.93,mix(.62,.86,br)*mix(1.,.75,hd))*det;float vane=.80+.20*sin(U.x*46.+e*13.)*det;al=mix(al*.85*vane,mix(${V(.70,.060,74)},${V(.88,.030,84)},br),tp*mix(.72,.95,br));f0=iri*.115*(1.-tp);ro=.36;} // 首・胸・背の細い小羽：先だけ淡い滴の形
-  else{float edge=smoothstep(.80,.98,abs(U.y))*smoothstep(.3,.9,U.x);float tip=smoothstep(.915,.965,U.x+.05*abs(U.y));al=mix(${V(.205,.022,320)},${V(.66,.065,72)},max(edge*.62,tip*.55)*det+.03);al=mix(al,mix(${V(.43,.020,70)},${V(.76,.045,80)},max(edge,tip)*.8*det+.10),UD);f0=mix(iri*.15*(1.-edge),vec3(.03),UD);ro=.38;tr=.16;}
+  else{float edge=smoothstep(.80,.98,abs(U.y))*smoothstep(.3,.9,U.x);float tip=smoothstep(.915,.965,U.x+.05*abs(U.y));al=mix(${V(.205,.022,320)},${V(.66,.065,72)},max(edge*.62,tip*.55)*det+.03);al=mix(al,mix(${V(.43,.020,70)},${V(.76,.045,80)},max(edge,tip)*.8*det+.10),UD);f0=mix(iri*.15*(1.-edge),vec3(.03),UD);ro=.38;tr=.015;}
 }`;
 export class Birds{
   constructor(eng,flock,data,{cap0=700,cap1=2600}={}){this.f=flock;this.eng=eng;this.cap=[cap0,cap1,flock.max,flock.max];this.tri=data.meta.tri;this.geo=[];this.items=[];this.th=[190,54,13];
-    const vert=ATT+POSE+`out vec3 vP,vN,vL;out vec4 vU;flat out float vS;uniform float uL;void main(){vec3 p=position,n=aN.xyz;vL=p;float ph=(i0.w+i1.w*uDt)*6.2831853;float turn=sat(1.-i2.y);pose(p,n,aJ,aU.x,ph,i2.w,i3.x,turn);mat3 M;frame(i1.xyz,i2.xyz,M);vec3 P=i0.xyz+(i1.xyz-uPan)*uDt+M*(p*i3.y*uBS);vN=M*n;vP=P;vU=aU;vS=i3.x;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
+    const vert=ATT+POSE+`out vec3 vP,vN,vL;out vec4 vU;flat out float vS;uniform float uL;void main(){vec3 p=position,n=aN.xyz;vL=p;float ph=(i0.w+i1.w*uDt)*6.2831853;float turn=sat(1.-i2.y);pose(p,n,aJ,aU.x,ph,i2.w,i3.x,turn);mat3 M;frame(i1.xyz,i2.xyz,i3.x,uTime+uDt,M);vec3 P=i0.xyz+(i1.xyz-uPan)*uDt+M*(p*i3.y*uBS);vN=M*n;vP=P;vU=aU;vS=i3.x;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
     const frag=PLUME+`in vec3 vP,vN,vL;in vec4 vU;flat in float vS;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 n=normalize(vN);UD=step(dot(n,v),0.)*step(.5,vU.w)*step(vU.w,1.5)+step(5.5,vU.w)*step(vU.w,6.5)*step(vL.y,.0118)*step(.018,abs(vL.x));if(!gl_FrontFacing)n=-n;vec3 al,f0;float ro,tr;plume(vU,vL,n,v,d*uPix,vS,al,f0,ro,tr);
-      float sv=sunVis(vP,n*.35,gl_FragCoord.xy);float nl=dot(n,uSun);float ao=vU.w<.5?mix(.55,1.,sat(n.y*.5+.6)):.9;
-      vec3 c=al/PI*uSunC*max(nl,0.)*sv+al*amb(vP,n,n*.35,ao);c+=${V(.74,.066,70)}*tr*uSunC*sqrt(max(-nl,0.)*.8)*sv*.20; // 逆光で羽が透ける
+      float sv=sunVis(vP,n*.35,gl_FragCoord.xy);float nl=dot(n,uSun);float ao=vU.w<.5?mix(.75,1.15,sat(n.y*.5+.6)):.95;
+      vec3 c=al/PI*uSunC*max(nl,0.)*sv+al*amb(vP,n,n*.35,ao);c+=${V(.76,.052,74)}*tr*uSunC*sqrt(max(-nl,0.)*.8)*sv*.21; // 逆光で羽が透ける
       float fa=smoothstep(.006,.022,d*uPix);c*=1.-.35*fa;c+=(spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao))*(1.-.92*fa);o=vec4(fog(c,vP),1.);}`; // 遠い一羽は照りを切り、暗い影絵へ
     const bs={uBS:{value:1.25},uPan:{value:new T.Vector3()}};this.pan=bs.uPan.value;this.bs=bs.uBS;const mat=shader({vert:'uniform float uBS;uniform vec3 uPan;'+vert,frag,uniforms:bs});const dep=shader({vert:'uniform float uBS;uniform vec3 uPan;'+vert,frag:'in vec3 vP,vN,vL;in vec4 vU;flat in float vS;'+depthFrag,uniforms:bs,light:false});
     for(let l=0;l<4;l++){const g=this.mk(data,l,this.cap[l],flock.out[l]);const m=new T.Mesh(g,mat);this.items.push(eng.add(m,{dep:null}));this.geo.push(g)}
