@@ -4,7 +4,9 @@ await E.ready; await S.ready; S.useExperimentalFeatures=true;
 export function packFrame(file,o){ const b=fs.readFileSync(file); const nv=b.readUInt32LE(0),nt=b.readUInt32LE(4); const hd=[8,16,24].map(q=>b.readDoubleLE(q)); let off=32; const ab=b.buffer.slice(b.byteOffset,b.byteOffset+b.length); const F=n=>{const a=new Float32Array(ab,off,n);off+=n*4;return a;};
   const P=F(nv*3),N=F(nv*3),V=F(nv*3),A=F(nv); let I=new Uint32Array(ab,off,nt*3); 
   const at=new Float32Array(nv*5); for(let i=0;i<nv;i++){at[i*5]=N[i*3];at[i*5+1]=N[i*3+1];at[i*5+2]=N[i*3+2];at[i*5+3]=A[i];at[i*5+4]=0;}
-  let err=0; const target=Math.floor(nt*o.ratio)*3; if(o.ratio<1){ const r=S.simplifyWithAttributes(I,P,3,at,5,[o.wn,o.wn,o.wn,o.wa,0],null,target,o.err,['ErrorAbsolute']); I=r[0]; err=r[1]; }
+  // triangles are spent where they are seen: falling water gets more, water behind the wheel, above the lip and at the far end gets less. borders between the regions stay locked
+  let err=0; if(o.ratio<1){ const G=[[],[],[]]; for(let i=0;i<I.length;i+=3){let x=0,y=0,z=0;for(let q=0;q<3;q++){const k=I[i+q]*3;x+=P[k]/3;y+=P[k+1]/3;z+=P[k+2]/3;} const g=(y>1.05&&y<3.05&&z>.62&&x<.45)||z>2.2&&y<3.05&&y>.6?0:(y>3.1||y<-4.35||(x>1.75&&y>.05&&z<.95))?2:1; G[g].push(I[i],I[i+1],I[i+2]);}
+    const out=[]; [1.75,1,.38].forEach((k,g)=>{const t=new Uint32Array(G[g]); if(!t.length)return; const r=S.simplifyWithAttributes(t,P,3,at,5,[o.wn,o.wn,o.wn,o.wa,0],null,Math.floor(t.length/3*Math.min(1,o.ratio*k))*3,o.err*(g===2?1.6:g===0?.8:1),['ErrorAbsolute','LockBorder']); err=Math.max(err,r[1]); out.push(r[0]);}); let n=0; for(const r of out)n+=r.length; I=new Uint32Array(n); n=0; for(const r of out){I.set(r,n);n+=r.length;} }
   I=new Uint32Array(I); const [remap,un]=E.reorderMesh(I,true,true); // remap[old]=new
   const lo=o.lo,ex=o.ex; const pos=new Uint16Array(un*4),aux=new Int8Array(un*8); const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   for(let i=0;i<nv;i++){const k=remap[i]; if(k===0xffffffff)continue; for(let c=0;c<3;c++)pos[k*4+c]=Math.round(clamp((P[i*3+c]-lo[c])/ex,0,1)*16383); pos[k*4+3]=Math.round(clamp(A[i],0,1)*63);

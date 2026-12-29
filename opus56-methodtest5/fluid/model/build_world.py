@@ -49,14 +49,14 @@ if __name__=='__main__':
     cx_,cy_,cz_=ck; yb=np.arange(-5.5,2.0,.25); lz=[]
     for y0 in yb: k=(np.abs(cy_-y0)<.13)&(cz_<.75)&(np.abs(cx_-W.fcx(min(y0,.4)))<.75*W.fhw(min(y0,.4))); lz.append(np.percentile(cz_[k],88)+.012 if k.sum()>40 else np.nan)
     lz=np.array(lz); ok_=np.isfinite(lz); lev=lambda y:np.interp(y,yb[ok_],lz[ok_]); xs=np.arange(-3,3.01,.06);ys=np.arange(-5.6,2.7,.06);X,Y=np.meshgrid(xs,ys,indexing='ij');Z=lev(Y);B=W.bed(X,Y);ok=B<Z+.12;id=np.arange(X.size).reshape(X.shape);q=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4);q=q[ok.ravel()[q].all(1)];v=np.stack([X,Y,Z],-1).reshape(-1,3);f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);sp=np.interp(Y,[-5,-.2,.3,2],[-.9,-.9,-.25,-.15]).ravel();vel=np.stack([sp*0,sp,sp*0],1);r=np.hypot((v[:,0]+1.05)/1.1,(v[:,1]-1.75)/.9);fo=np.exp(-r*r*1.2)*.8+np.exp(-((v[:,1]+.1)/.25)**2)*.35
-    vs=[v];fs=[f];vl=[vel];fm=[fo];o=len(v)
+    vs=[v];fs=[f];vl=[vel];fm=[fo];ed=[np.ones(len(v))];o=len(v)
     def sheet(pr,x0,x1,foam,ax=None):
         global o
         pr=np.array(pr,float);d=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))]);t=np.arange(0,d[-1],.05);c=np.stack([np.interp(t,d,pr[:,k]) for k in range(pr.shape[1])],1);u=np.arange(x0,x1+.01,.05);tg=np.gradient(c,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);s=1+2.6*np.clip(-tg[:,1],0,1);A=np.zeros((len(t),len(u),3));A[...,0]=u;A[...,1]=c[:,None,0];A[...,2]=c[:,None,1];Ve=np.zeros_like(A);Ve[...,1]=(tg[:,0]*s)[:,None];Ve[...,2]=(tg[:,1]*s)[:,None];id=np.arange(A.shape[0]*A.shape[1]).reshape(A.shape[:2])+o;q=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4);fs.append(np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]));vv=A.reshape(-1,3);vv2=Ve.reshape(-1,3)
         if ax is not None: R=np.stack([WA,WT,[0,0,1]],1);vv=vv@R.T+[WHEEL['c'][0],WHEEL['c'][1],0];vv2=vv2@R.T
-        vs.append(vv);vl.append(vv2);fm.append(np.full(len(vv),0.)+np.repeat(foam*np.clip(-tg[:,1],0.05,1),len(u)));o+=len(vv)
+        vs.append(vv);vl.append(vv2);ed.append(np.tile(np.clip(np.minimum(u-x0,x1-u)/.42,0,1),len(t)));fm.append(np.full(len(vv),0.)+np.repeat(foam*np.clip(-tg[:,1],0.05,1),len(u)));o+=len(vv)
     tb=np.linspace(0,.755,16); sheet([(4.1,3.27),(3.3,3.25),(2.95,3.22)]+[(2.82-1.05*t_,3.19-4.905*t_*t_) for t_ in tb],-1.58,-.52,.50); sheet([(2.02,1.30),(1.80,1.25),(1.62,1.05),(1.50,.75),(1.44,lev(1.44)+.01)],-1.95,-.62,.55); sheet([(2.75,3.2),(.32,3.13),(.10,3.02)],-.2,.2,.3,1)
-    v,f,vel,fo=map(np.concatenate,(vs,fs,vl,fm));n=normals(M(v,f));n[n[:,2]<-.2]*=-1;P.add('fake','fake',v,f,n,np.concatenate([np.clip(vel/16+.5,0,1),np.ones((len(v),1))],1),np.stack([fo,fo*0,fo*0,fo*0],1),extra=dict(noShadow=1))
+    v,f,vel,fo,ed=map(np.concatenate,(vs,fs,vl,fm,ed));n=normals(M(v,f));n[n[:,2]<-.2]*=-1;P.add('fake','fake',v,f,n,np.concatenate([np.clip(vel/16+.5,0,1),np.ones((len(v),1))],1),np.stack([fo,ed,fo*0,fo*0],1),extra=dict(noShadow=1))
     # bed height map (for caustics)
     w,h=256,358; H=np.full((h,w),-1.2); 
     for nm,g,m,c in W.objs:

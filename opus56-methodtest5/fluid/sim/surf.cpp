@@ -1,5 +1,6 @@
 // surf: particles -> water surface. Anisotropic kernels (Yu & Turk 2013) on a block-sparse grid, dual contouring by naive surface nets.
 //  * loop closing: two solver frames are blended as weighted density fields (particles keep moving, only their weight changes)
+//  * fast falling water is stretched along its own velocity by a short exposure (env SHUTTER seconds, default 1/36): the streaks a camera records
 //  * the field is extended into rock along the SDF gradient so that the surface meets stone without a gap; water/bed interface is not meshed
 // usage: surf sdf wheel.sdf|- d g N M first count dir out cx cy cz ax ay az
 #include <cstdio>
@@ -32,24 +33,25 @@ int main(int c,char**v){ if(c<17){puts("args");return 1;} SDF S,Wh;S.load(v[1]);
     V lo={S.o[0],S.o[1],S.o[2]},hi={S.o[0]+S.h*(S.n[0]-1),S.o[1]+S.h*(S.n[1]-1),S.o[2]+S.h*(S.n[2]-1)}; 
     // two populations never see each other when their neighbourhoods are analysed
     vector<V> pa(p.begin(),p.begin()+split),pb(p.begin()+split,p.end()); Hash ha,hb;ha.build(pa,Rc,lo,hi);hb.build(pb,Rc,lo,hi);
-    struct G6{F a,b,c,d,e,f,det;};vector<G6>gm(n);vector<V>xb(n); const F l0=Rc*.3873f*.92f;
+    struct G6{F a,b,c,d,e,f,det,rx,ry,rz;};vector<G6>gm(n);const F shut=getenv("SHUTTER")?atof(getenv("SHUTTER")):1.f/36,smax=4.5f;const F mr=Sp*1.15f;vector<V>xb(n); const F l0=Rc*.3873f*.92f;
     #pragma omp parallel for schedule(dynamic,1024)
     for(size_t i=0;i<n;i++){const vector<V>&Q=i<split?pa:pb;const Hash&h=i<split?ha:hb;V x=p[i];F s=0;V m={0,0,0};int k=0;h.each(x,[&](uint32_t j){V e=Q[j]-x;F r2=dot(e,e);if(r2<Rc*Rc){F r=sqrtf(r2)/Rc;F W=1-r*r*r;s+=W;m=m+e*W;k++;}});m=m*(1/s);F C[3][3]={{0}};h.each(x,[&](uint32_t j){V e=Q[j]-x;F r2=dot(e,e);if(r2<Rc*Rc){F r=sqrtf(r2)/Rc;F W=1-r*r*r;V q=e-m;C[0][0]+=W*q.x*q.x;C[0][1]+=W*q.x*q.y;C[0][2]+=W*q.x*q.z;C[1][1]+=W*q.y*q.y;C[1][2]+=W*q.y*q.z;C[2][2]+=W*q.z*q.z;}});for(int a=0;a<3;a++)for(int b=a;b<3;b++){C[a][b]/=s;C[b][a]=C[a][b];}
       F e[3]={.55f,.55f,.55f},U[3][3]={{1,0,0},{0,1,0},{0,0,1}};F lam=k>12?.9f:0.f;if(k>12){F ww[3];eig3(C,ww,U);F bl=min(1.f,(k-12)/20.f);for(int a=0;a<3;a++){F q=sqrtf(max(ww[a],0.f))/l0;q=min(1.15f,max(.38f,q));e[a]=.55f*(1-bl)+q*bl;}}
-      xb[i]=x+m*lam;F G[3][3];F ie[3]={1/(Sp*e[0]),1/(Sp*e[1]),1/(Sp*e[2])};for(int a=0;a<3;a++)for(int b=0;b<3;b++){G[a][b]=0;for(int q=0;q<3;q++)G[a][b]+=U[a][q]*ie[q]*U[b][q];}gm[i]={G[0][0],G[0][1],G[0][2],G[1][1],G[1][2],G[2][2],ie[0]*ie[1]*ie[2]};}
+      xb[i]=x+m*lam;F G[3][3];F ie[3]={1/(Sp*e[0]),1/(Sp*e[1]),1/(Sp*e[2])};for(int a=0;a<3;a++)for(int b=0;b<3;b++){G[a][b]=0;for(int q=0;q<3;q++)G[a][b]+=U[a][q]*ie[q]*U[b][q];}{V q=vel[i];F sp=sqrtf(dot(q,q));F t=max((sp-1.7f)/1.6f,(-q.z-.8f)/1.2f);t=t<0?0:(t>1?1:t);t=t*t*(3-2*t);F st=min(smax,1+t*sp*shut*.5f/(Sp*.6f));V u=q*(1/(sp+1e-9f));F uu[3]={u.x,u.y,u.z},K[3][3],W2[3][3];F sh=1/st-1;for(int a=0;a<3;a++)for(int b=0;b<3;b++){K[a][b]=0;for(int z=0;z<3;z++)K[a][b]+=G[a][z]*((z==b)+sh*uu[z]*uu[b]);}
+        for(int a=0;a<3;a++)for(int b=0;b<3;b++){W2[a][b]=0;for(int z=0;z<3;z++)W2[a][b]+=K[z][a]*K[z][b];}F ex=(st-1)*mr;gm[i]={W2[0][0],2*W2[0][1],2*W2[0][2],W2[1][1],2*W2[1][2],W2[2][2],ie[0]*ie[1]*ie[2]*powf(st,-.55f),mr+ex*fabsf(u.x),mr+ex*fabsf(u.y),mr+ex*fabsf(u.z)};}}
     // sparse grid
-    const int B=8;int gn[3]={(int)((hi.x-lo.x)/g)+B,(int)((hi.y-lo.y)/g)+B,(int)((hi.z-lo.z)/g)+B};int bn[3];for(int a=0;a<3;a++){bn[a]=gn[a]/B+1;gn[a]=bn[a]*B;}vector<int32_t>tab((size_t)bn[0]*bn[1]*bn[2],-1);const F ig=1/g;const F mr=Sp*1.15f;
+    const int B=8;int gn[3]={(int)((hi.x-lo.x)/g)+B,(int)((hi.y-lo.y)/g)+B,(int)((hi.z-lo.z)/g)+B};int bn[3];for(int a=0;a<3;a++){bn[a]=gn[a]/B+1;gn[a]=bn[a]*B;}vector<int32_t>tab((size_t)bn[0]*bn[1]*bn[2],-1);const F ig=1/g;
     auto cb=[&](F x,F o,int n){int q=(int)floorf((x-o)*ig);return q<0?0:(q>=n?n-1:q);};
     #pragma omp parallel for schedule(static)
-    for(size_t i=0;i<n;i++){V x=xb[i];F R=mr+4*g;int a0=cb(x.x-R,lo.x,gn[0])/B,a1=cb(x.x+R,lo.x,gn[0])/B,b0=cb(x.y-R,lo.y,gn[1])/B,b1=cb(x.y+R,lo.y,gn[1])/B,c0=cb(x.z-R,lo.z,gn[2])/B,c1=cb(x.z+R,lo.z,gn[2])/B;for(int a=a0;a<=a1;a++)for(int b=b0;b<=b1;b++)for(int e=c0;e<=c1;e++){int32_t&t=tab[((size_t)a*bn[1]+b)*bn[2]+e];if(t<0)
+    for(size_t i=0;i<n;i++){V x=xb[i];F Rx=gm[i].rx+4*g,Ry=gm[i].ry+4*g,Rz=gm[i].rz+4*g;int a0=cb(x.x-Rx,lo.x,gn[0])/B,a1=cb(x.x+Rx,lo.x,gn[0])/B,b0=cb(x.y-Ry,lo.y,gn[1])/B,b1=cb(x.y+Ry,lo.y,gn[1])/B,c0=cb(x.z-Rz,lo.z,gn[2])/B,c1=cb(x.z+Rz,lo.z,gn[2])/B;for(int a=a0;a<=a1;a++)for(int b=b0;b<=b1;b++)for(int e=c0;e<=c1;e++){int32_t&t=tab[((size_t)a*bn[1]+b)*bn[2]+e];if(t<0)
       #pragma omp atomic write
       t=1;}}
     int nbk=0;vector<int>bl;for(size_t i=0;i<tab.size();i++)if(tab[i]>=0){tab[i]=nbk++;bl.push_back((int)i);}vector<F>f((size_t)nbk*512,0.f);
     auto at=[&](int i,int j,int k)->F*{if(i<0||j<0||k<0||i>=gn[0]||j>=gn[1]||k>=gn[2])return nullptr;int t=tab[((size_t)(i>>3)*bn[1]+(j>>3))*bn[2]+(k>>3)];return t<0?nullptr:&f[(size_t)t*512+(((i&7)<<6)|((j&7)<<3)|(k&7))];};
-    int slab=max(1,(int)ceilf((2*mr+2*g)/(g*B)));int ns=bn[0]/slab+1;vector<vector<uint32_t>>sl(ns);for(size_t i=0;i<n;i++)sl[cb(xb[i].x,lo.x,gn[0])/B/slab].push_back(i);
+    int slab=max(1,(int)ceilf((2*mr*smax+2*g)/(g*B)));int ns=bn[0]/slab+1;vector<vector<uint32_t>>sl(ns);for(size_t i=0;i<n;i++)sl[cb(xb[i].x,lo.x,gn[0])/B/slab].push_back(i);
     for(int col=0;col<2;col++)
     #pragma omp parallel for schedule(dynamic,1)
-    for(int s=col;s<ns;s+=2)for(uint32_t i:sl[s]){V x=xb[i];const G6&G=gm[i];F amp=wt_[i]*Vol*(8/(F)M_PI)*G.det;F R=mr;int a0=max(0,(int)ceilf((x.x-R-lo.x)*ig)),a1=(x.x+R-lo.x)*ig,b0=max(0,(int)ceilf((x.y-R-lo.y)*ig)),b1=(x.y+R-lo.y)*ig,c0=max(0,(int)ceilf((x.z-R-lo.z)*ig)),c1=(x.z+R-lo.z)*ig;for(int a=a0;a<=a1;a++)for(int b=b0;b<=b1;b++){F dx=lo.x+a*g-x.x,dy=lo.y+b*g-x.y;for(int e=c0;e<=c1;e++){F dz=lo.z+e*g-x.z;F u=G.a*dx+G.b*dy+G.c*dz,q=G.b*dx+G.d*dy+G.e*dz,r=G.c*dx+G.e*dy+G.f*dz;F s2=u*u+q*q+r*r;if(s2<1){F*t=at(a,b,e);if(t)*t+=amp*P(sqrtf(s2));}}}}
+    for(int s=col;s<ns;s+=2)for(uint32_t i:sl[s]){V x=xb[i];const G6&G=gm[i];F amp=wt_[i]*Vol*(8/(F)M_PI)*G.det;int a0=max(0,(int)ceilf((x.x-G.rx-lo.x)*ig)),a1=(x.x+G.rx-lo.x)*ig,b0=max(0,(int)ceilf((x.y-G.ry-lo.y)*ig)),b1=(x.y+G.ry-lo.y)*ig,c0=max(0,(int)ceilf((x.z-G.rz-lo.z)*ig)),c1=(x.z+G.rz-lo.z)*ig;for(int a=a0;a<=a1;a++)for(int b=b0;b<=b1;b++){F dx=lo.x+a*g-x.x,dy=lo.y+b*g-x.y;for(int e=c0;e<=c1;e++){F dz=lo.z+e*g-x.z;F s2=dx*(G.a*dx+G.b*dy+G.c*dz)+dy*(G.d*dy+G.e*dz)+G.f*dz*dz;if(s2<1){F*t=at(a,b,e);if(t)*t+=amp*P(sqrtf(s2));}}}}
     auto samp=[&](V x,V*gr)->F{F fx=(x.x-lo.x)*ig,fy=(x.y-lo.y)*ig,fz=(x.z-lo.z)*ig;int i=floorf(fx),j=floorf(fy),k=floorf(fz);F a=fx-i,b=fy-j,e=fz-k,s=0;for(int q=0;q<8;q++){F*t=at(i+(q&1),j+((q>>1)&1),k+(q>>2));if(t)s+=*t*((q&1)?a:1-a)*((q&2)?b:1-b)*((q&4)?e:1-e);}(void)gr;return s;};
     // solid distance for (rock union wheel)
     F cw=cosf(hd[1]),sw=sinf(hd[1]);auto solid=[&](V x,V*gr)->F{V g1;F a=S.s(x,&g1);if(Wh.ok){V q=x-wc;F X=dot(q,wt),Y=dot(q,wz),Z=dot(q,wa);V l={cw*X+sw*Y,-sw*X+cw*Y,Z};V g2;F b=Wh.s(l,&g2);if(b<a){F gx=cw*g2.x-sw*g2.y,gy=sw*g2.x+cw*g2.y;if(gr)*gr=wt*gx+wz*gy+wa*g2.z;return b;}}if(gr)*gr=g1;return a;};
@@ -73,7 +75,11 @@ int main(int c,char**v){ if(c<17){puts("args");return 1;} SDF S,Wh;S.load(v[1]);
     // drop tiny components
     {vector<uint32_t>u(P_.size());for(size_t i=0;i<u.size();i++)u[i]=i;auto fd=[&](uint32_t a){while(u[a]!=a){u[a]=u[u[a]];a=u[a];}return a;};for(size_t i=0;i<I.size();i+=3){uint32_t a=fd(I[i]),b=fd(I[i+1]);if(a!=b)u[a]=b;b=fd(I[i]);uint32_t e=fd(I[i+2]);if(b!=e)u[e]=b;}vector<uint32_t>cn(u.size(),0);for(size_t i=0;i<I.size();i+=3)cn[fd(I[i])]++;vector<uint32_t>J;for(size_t i=0;i<I.size();i+=3)if(cn[fd(I[i])]>=40)for(int q=0;q<3;q++)J.push_back(I[i+q]);I.swap(J);vector<int32_t>mp(P_.size(),-1);vector<V>Q;for(auto&i:I){if(mp[i]<0){mp[i]=Q.size();Q.push_back(P_[i]);}i=mp[i];}P_.swap(Q);}
     size_t nv=P_.size(); // Taubin smoothing (shape preserving)
-    {vector<V>ac(nv);vector<F>ct(nv);for(int it=0;it<4;it++){F mu=(it&1)?-.34f:.33f;fill(ac.begin(),ac.end(),V{0,0,0});fill(ct.begin(),ct.end(),0);for(size_t i=0;i<I.size();i+=3)for(int q=0;q<3;q++){uint32_t a=I[i+q],b=I[i+(q+1)%3];ac[a]=ac[a]+P_[b];ct[a]++;ac[b]=ac[b]+P_[a];ct[b]++;}for(size_t i=0;i<nv;i++)if(ct[i]>0)P_[i]=P_[i]+(ac[i]*(1/ct[i])-P_[i])*mu;}}
+    // foam on the pool is smoothed more (its lumps are single particles, not waves)
+    {vector<V>ac(nv);vector<F>ct(nv),fw(nv);
+      #pragma omp parallel for schedule(dynamic,512)
+      for(size_t i=0;i<nv;i++){V x=P_[i];F sa=0,sv=0,ss=1e-9f;auto acc=[&](uint32_t j,size_t off,const vector<V>&Q){V r=Q[j]-x;F r2=dot(r,r);if(r2<Rc*Rc){F t=1-r2/(Rc*Rc);t*=t;sa+=air[off+j]*t;sv-=vel[off+j].z*t;ss+=t;}};ha.each(x,[&](uint32_t j){acc(j,0,pa);});hb.each(x,[&](uint32_t j){acc(j,split,pb);});F a=(sa/ss-.12f)/.3f,b=1-(sv/ss-.8f)/1.0f;a=min(1.f,max(0.f,a));b=min(1.f,max(0.f,b));fw[i]=a*b;}
+      for(int it=0;it<20;it++){F mu=(it&1)?-.52f:.50f;fill(ac.begin(),ac.end(),V{0,0,0});fill(ct.begin(),ct.end(),0);for(size_t i=0;i<I.size();i+=3)for(int q=0;q<3;q++){uint32_t a=I[i+q],b=I[i+(q+1)%3];ac[a]=ac[a]+P_[b];ct[a]++;ac[b]=ac[b]+P_[a];ct[b]++;}for(size_t i=0;i<nv;i++)if(ct[i]>0)P_[i]=P_[i]+(ac[i]*(1/ct[i])-P_[i])*(mu*(it<4?max(.65f,fw[i]):fw[i]));}}
     vector<V>Nn(nv,{0,0,0}),Vv(nv);vector<F>Aa(nv); for(size_t i=0;i<I.size();i+=3){V a=P_[I[i]],b=P_[I[i+1]],e=P_[I[i+2]];V m=cross(b-a,e-a);for(int q=0;q<3;q++)Nn[I[i+q]]=Nn[I[i+q]]+m;}
     #pragma omp parallel for schedule(dynamic,512)
     for(size_t i=0;i<nv;i++){V x=P_[i];const F e=g*1.3f;V gr={samp({x.x+e,x.y,x.z},0)-samp({x.x-e,x.y,x.z},0),samp({x.x,x.y+e,x.z},0)-samp({x.x,x.y-e,x.z},0),samp({x.x,x.y,x.z+e},0)-samp({x.x,x.y,x.z-e},0)};F l=sqrtf(dot(gr,gr)),lm=sqrtf(dot(Nn[i],Nn[i]))+1e-12f;V m=Nn[i]*(1/lm);if(l>1e-4f){V q=gr*(-1/l);F bl=max(0.f,dot(q,m));m=m*(1-.65f*bl)+q*(.65f*bl);F z=sqrtf(dot(m,m))+1e-9f;m=m*(1/z);}Nn[i]=m;

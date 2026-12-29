@@ -40,7 +40,7 @@ void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);if(dot(n,v)<0.)n=refl
  float steep=1.-smoothstep(.25,.75,n.z);float a=vA;float fallw=steep*smoothstep(1.1,3.4,sp);vec3 S=vec3(3.4,3.4,.42);vec4 f3=flow(vP*S,vV*S,n,1.),f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);float st=f3.a*.45+f4.a*.35+f3.b*.20;
  float cells=mix(f1.a,f2.a,.45);float pat=mix(cells*.72+f1.b*.28,st,steep);float ae=max(a,fallw*.70);
  float lace=smoothstep(1.-ae*1.35,1.-ae*1.35+mix(.34,.42,steep),pat);float dense=smoothstep(.42,.95,ae);float m=clamp(max(lace*smoothstep(.02,.16,ae),dense*(.55+.45*smoothstep(.25,.7,pat))),0.,1.);m*=mix(1.,smoothstep(.02,.62,abs(dot(normalize(vN),v)))*.96,steep);
- vec2 fg=mix((f1.xy-.5)*1.1+(f2.xy-.5)*.9,(f3.xy-.5)*1.3+(f4.xy-.5)*1.1,steep);vec3 nf=normalize(n+(t1*fg.x+t2*fg.y)*1.5);float df=clamp(dot(nf,uSun)*.72+.28,0.,1.);
+ vec2 fg=mix((f1.xy-.5)*1.1+(f2.xy-.5)*.9,(f3.xy-.5)*1.3+(f4.xy-.5)*1.1,steep);vec3 nf=normalize(mix(n,vec3(0.,0.,1.),.45*(1.-steep))+(t1*fg.x+t2*fg.y)*1.35);float df=clamp(dot(nf,uSun)*.72+.28,0.,1.);
  vec3 fo=${v3('foam')}*(uSunCol*sh*(.10+.62*df)+amb*(.62+.42*clamp(nf.z*.5+.5,0.,1.)))*mix(.66,1.04,smoothstep(.15,.75,pat));
  float back=pow(max(dot(-v,uSun),0.),3.);fo+=${v3('foam')}*uSunCol*sh*back*.25;
  colr=mix(colr,fo,m*mix(.95,.90,steep));
