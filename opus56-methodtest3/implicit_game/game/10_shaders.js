@@ -161,6 +161,7 @@ void main(){ if(v_fd>0.){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec
   else if(det==10){ bg=nz(p*400.).xyz*.03; }
   if(dot(bg,bg)>0.)N=bumpN(N,bg); }
  else if(det==14)col*=1.+.35*nz(p*1.7).a+.2*nz(p*6.).a;
+ if(rough<.45&&det!=11){ float gN=length(fwidth(N)); rough=sqrt(rough*rough+min(gN*gN*.55,.12)); } // 画素より細かいうねりは、映り込みのぼけに置きかえて砂目を防ぐ
  float nv=max(dot(N,V),1e-3); vec3 L=k_sundir; float nl=dot(N,L); float sh=shadow(v_p,normalize(v_n))*lsh; vec3 H=normalize(L+V); float nh=sat(dot(N,H)),vh=sat(dot(V,H)); float a=max(rough*rough,.004); vec3 F0=mix(vec3(.04),col,metal);
  float ct=contact(v_p); vec3 occ=mix(u_cont,vec3(1),smoothstep(.0,.92,ao*ct)); vec3 diff=col*(1.-metal); vec3 dl=vec3(sat(nl)); if(sss>.01){ float w=.22*sss; dl=vec3(sat((nl+w)/(1.+w))); dl+=v_x.x*sss*exp(-vec3(.35,1.5,2.2)*(1.-v_x.x)*2.)*vec3(1.,.42,.28)*sat(dot(-normalize(v_n),L)*.6+.5)*.75; }
  vec3 c=diff*k_sun*dl*sh+diff*G*occ; if(sheen>.01)c+=sheen*pow(1.-nv,3.)*(G*occ*.55+k_sun*sh*sat(nl+.3)*.35)*pow(col,vec3(.4));
