@@ -15,7 +15,7 @@ const wv = WAVES.map(([a, b, k, A, w]) => `h+=${A.toFixed(3)}*sin(dot(q,vec2(${(
 export const COMMON = /* glsl */`
 uniform float uTime,uLit,uNight,uGlow,uFog,uSea,uStar,uRain; uniform vec2 uScroll; uniform vec3 uTwi,uSunW,uSkyT,uSkyM,uSkyH,uSunG,uSunGC; uniform vec4 uBeam,uBeamD; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC[${NL}]; uniform sampler2D tC,tN,tShore;
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-vec3 skyCol(vec3 d){float y=max(d.y,0.);vec3 c=mix(mix(uSkyH,uSkyM,smoothstep(0.,.20,y)),uSkyT,smoothstep(.10,.68,y));float s=max(dot(d,uSunG),0.);return c+uSunGC*(pow(s,7.)*.22+pow(s,70.)*.50);}
+vec3 skyCol(vec3 d){float y=max(d.y,0.);vec3 c=mix(mix(uSkyH,uSkyM,smoothstep(0.,.13,y)),uSkyT,smoothstep(.05,.55,y));float s=max(dot(d,uSunG),0.);return c+uSunGC*(pow(s,7.)*.22+pow(s,70.)*.50);}
 float shore(vec2 p){return texture2D(tShore,(p-vec2(${MAP.x0.toFixed(1)},${MAP.z0.toFixed(1)}))/vec2(${MAP.w.toFixed(1)},${MAP.d.toFixed(1)})).r;}
 float waveH(vec2 q){float h=0.;${wv}return h*uSea;}
 vec2 waveG(vec2 q){vec2 g=vec2(0.);${wg}return g*uSea;}
@@ -54,7 +54,7 @@ export function toyMat({ glass = false, cloth = null, double = false, tint = fal
   float q1=.5+.5*sin(dot(B,vec3(5.2,6.4,3.1))+1.),q2=.5+.5*sin(dot(B2,vec3(-4.1,5.7,6.3))+uTime*.25),q3=.5+.5*sin(dot(R,vec3(9.,-7.,8.))); float br=q1*.55+q2*.45; vec3 deep=alb*alb*.55+alb*.10; vec3 lit=alb*1.35+.05; vec3 bodyC=mix(deep,lit,br*br*1.15); bodyC+=pow(q3*q2,7.)*vec3(1.,.96,.98)*1.3; bodyC+=pow(q1*q3,5.)*(alb.gbr*.35+alb*.3);
   vec3 fr=textureLod(envMap,reflect(-Vw,Nw),0.).rgb*(.05+.95*pow(1.-nv,4.)); float tw=pow(saturate(dot(reflect(-Vw,Nw),uSunW)),50.)*2.; outgoingLight=bodyC+min(fr,vec3(2.))*.8+tw;}
  vec3 pul; float lt=lightField(vWp,pul); lt=max(lt,uSelf); vec3 day=outgoingLight; outgoingLight=grade(outgoingLight,lt);
- outgoingLight+=pul*(alb*.34+.05)*(.55+.45*Nw.y)*uNight; outgoingLight+=uSkyM*pow(1.-nv,3.)*(.10+.55*uNight)*(alb*.5+.5)*ao; outgoingLight+=uEmis*(.35+.65*alb)+alb*vMt.w*2.*uGlow*uGl;
+ outgoingLight+=pul*(alb*.34+.05)*(.55+.45*Nw.y)*uNight; outgoingLight+=uSkyM*pow(1.-nv,3.)*(.10+.55*uNight)*(alb*.5+.5)*ao; outgoingLight+=uEmis*(.10+.30*alb+1.1*pow(1.-nv,2.2))+alb*vMt.w*2.*uGlow*uGl;
  outgoingLight=mix(outgoingLight,fogged(outgoingLight,vWp),uFogK);
  ${glass ? 'diffuseColor.a=saturate(.16+.8*pow(1.-nv,2.2)+dot(outgoingLight,vec3(.12)))*uAlpha;' : ''}
  #include <opaque_fragment>`,

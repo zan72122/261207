@@ -20,7 +20,7 @@ export function stay(k) { // k 0..1 along both spans
   const s = k < .5 ? 0 : 1, u = s ? k * 2 - 1 : k * 2, a = STAY[s], b = STAY[s + 1], sag = -.55 * 4 * u * (1 - u) * (s ? 1 : .8); return [0, lerp(a[1], b[1], u) + sag, lerp(a[2], b[2], u)]; }
 // islands: outline r(th) = R(1 + .10 sin(2th+p) + .07 sin(3th+2.3p)); model +z is the pier side
 export const ISLES = [
-  { id: 'home', x: 0, z: 62, R: 10.5, ph: .4, ry: PI, c: 0xffd9a0 }, { id: 'palm', x: -27, z: 27, R: 7.2, ph: 1.3, ry: .55, c: 0xffc23b }, { id: 'snow', x: 28, z: 20, R: 7.2, ph: 2.6, ry: -.55, c: 0x5fe0ff },
+  { id: 'home', x: 0, z: 62, R: 10.5, ph: .4, ry: 0, c: 0xffd9a0 }, { id: 'palm', x: -27, z: 27, R: 7.2, ph: 1.3, ry: .55, c: 0xffc23b }, { id: 'snow', x: 28, z: 20, R: 7.2, ph: 2.6, ry: -.55, c: 0x5fe0ff },
   { id: 'mead', x: -31, z: -16, R: 7.6, ph: 4.0, ry: .5, c: 0xff7ec4 }, { id: 'mush', x: 0, z: -4, R: 7.2, ph: 5.2, ry: 0, c: 0xa97bff }, { id: 'volc', x: 32, z: -24, R: 8.0, ph: .9, ry: -.5, c: 0xff6a4a }, { id: 'light', x: 0, z: -108, R: 8.4, ph: 3.3, ry: 0, c: 0xfff0c0 } ];
 export const outline = (I, th) => I.R * (1 + .10 * sin(2 * th + I.ph) + .07 * sin(3 * th + 2.3 * I.ph));
 export const PIER = { len: 3.4, w: 1.5, y: .62 };
@@ -28,7 +28,8 @@ export const PIER = { len: 3.4, w: 1.5, y: .62 };
 export const dockD = I => outline(I, 0) + PIER.len + .1 + 1.75;
 // ground of an island in its own frame (+z = pier side, sea level 0)
 const s01 = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const HILLS = { home: [[-6, -4.5, 5, 1.7], [5.5, -5, 5.5, 2.2], [0, -6.5, 5, 1.4]], palm: [[-2.8, -3, 3.6, 1.0], [3.0, -2.6, 3.0, .7]], snow: [[-.6, -3.4, 4.8, 2.7], [3.6, -1.6, 2.8, 1.1]], mead: [[-3, -2.8, 4.2, 1.5], [3.2, -2.4, 3.8, .9]], mush: [[.4, -3.4, 4.6, 1.2]], volc: [[0, -2.9, 5.2, 4.4]], light: [[0, -2.2, 5.0, 1.9], [-4, .5, 2.5, .7]] };
+export const HILLS = { home: [[-4.8, 1.0, 6.6, 2.5], [5.0, .6, 6.8, 2.6], [.2, -2.4, 7.0, 3.0]], palm: [[-2.8, -3, 3.6, 1.0], [3.0, -2.6, 3.0, .7]], snow: [[-.6, -3.4, 4.8, 2.7], [3.6, -1.6, 2.8, 1.1]], mead: [[-3, -2.8, 4.2, 1.5], [3.2, -2.4, 3.8, .9]], mush: [[.4, -3.4, 4.6, 1.2]], volc: [[0, -2.9, 5.2, 4.4]], light: [[0, -2.2, 5.0, 1.9], [-4, .5, 2.5, .7]] };
 export function isleH(I, x, z) { const r = hypot(x, z), th = atan2(x, z), d = outline(I, th) - r; if (d < 0) return max(-1.7, d * .42); let y = .62 * (1 - exp(-d * 1.15)), e = s01(.3, 2.2, d); for (const [a, b, R, h] of HILLS[I.id]) { const q = 1 - hypot(x - a, z - b) / R; if (q > 0) { let k = q * q * (3 - 2 * q); if (I.id === 'volc') { k = pow(q, 1.35); if (q > .80) k = pow(.80, 1.35) - (q - .80) * 1.5; } y += h * k * e; } } return y; }
 export const world = (I, x, y, z) => { const c = cos(I.ry), s = sin(I.ry); return [I.x + x * c + z * s, y, I.z - x * s + z * c]; };
 export const byId = Object.fromEntries(ISLES.map(i => [i.id, i]));
+export const QUAY = { y: [.62, 1.38, 2.14], z: [13.75, 12.25, 10.85], w: 11.6, dx: 1.36 };

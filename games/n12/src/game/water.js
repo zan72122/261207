@@ -22,6 +22,7 @@ export class Water {
   paint(x, z, rad, r, g, b, foam = 0, ring = 0) { if (this.qp.length < 80) this.qp.push([x + G.uScroll.value.x, z + G.uScroll.value.y, rad, ring, r, g, b, foam]); }
   pass(m, t) { this.q.material = m; this.r.setRenderTarget(t); this.r.render(this.sc, this.cm); }
   tick(dt) { // fixed 60 Hz steps, at most 2 per frame
+    if (this.dry) { this.qs.length = 0; this.qp.length = 0; return; }
     this.acc = min(this.acc + dt * 60, 2.01); const w = v => ((v / SD) % 1 + 1) % 1; let first = true;
     while (this.acc >= 1) { this.acc -= 1; const u = this.mS.uniforms, n = min(NS, this.qs.length); for (let i = 0; i < n; i++) { const [x, z, r, k] = this.qs[i]; u.s.value[i].set(w(x), w(z), r / SD, k); } this.qs.splice(0, n); u.n.value = n; u.t.value = this.sim[0].texture; this.pass(this.mS, this.sim[1]); this.sim.reverse(); }
     { const u = this.mP.uniforms, n = min(NS, this.qp.length); for (let i = 0; i < n; i++) { const [x, z, r, ring, a, b, c, f] = this.qp[i]; u.s.value[i].set(w(x), w(z), r / SD, ring); u.c.value[i].set(a, b, c, f); } this.qp.splice(0, n); u.n.value = n; u.t.value = this.pnt[0].texture; u.dk.value.set(exp(-dt * .75), exp(-dt * .62)); this.pass(this.mP, this.pnt[1]); this.pnt.reverse(); }
@@ -33,10 +34,10 @@ export class Water {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...G, tSim: { value: null }, tPnt: { value: null }, tRefl: { value: this.refl.texture }, uRM: { value: this.rm }, uShip: { value: new THREE.Vector4(0, 0, 1, 0) }, uTop: { value: 0 } },
       vertexShader: COMMON + /* glsl */`varying vec3 vP; uniform sampler2D tSim; void main(){vec2 p=(modelMatrix*vec4(position,1.)).xz,q=p+uScroll; float s=shore(p); float y=waveH(q)*(.35+.65*smoothstep(.0,5.,s)); y+=texture2D(tSim,q/${SD.toFixed(1)}).r*.8*smoothstep(24.,14.,length(position.xz)); vP=vec3(p.x,y,p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-      fragmentShader: COMMON + /* glsl */`varying vec3 vP; uniform sampler2D tSim,tPnt,tRefl; uniform mat4 uRM; uniform vec4 uShip;
+      fragmentShader: COMMON + /* glsl */`varying vec3 vP; uniform sampler2D tSim,tPnt,tRefl; uniform mat4 uRM; uniform vec4 uShip; uniform float uTop;
 float lace(vec2 p,float w){vec2 q=p+.10*vec2(sin(p.y*3.1+uTime*.5),cos(p.x*2.7-uTime*.4));float m=texture2D(tN,q*.05).b,a=texture2D(tC,q*.25).g,b=texture2D(tC,q.yx*.57+.31).g;w*=.35+1.1*m;return clamp((1.-smoothstep(w*.3,w,a))*(.55+.6*m)+.6*(1.-smoothstep(w*.2,w*.75,b)),0.,1.);}
 void main(){vec2 p=vP.xz,q=p+uScroll; 
- {vec2 d=p-uShip.xy; float lx=d.x*uShip.z-d.y*uShip.w, lz=d.x*uShip.w+d.y*uShip.z; float t=(lz+3.25)/6.; if(t>0.&&t<1.){float B=(t<.46?1.40*pow(t/.46,.56):1.40-.34*pow((t-.46)/.54,2.2))-.16; if(abs(lx)<B)discard;}}
+ {vec2 d=p-uShip.xy; float lx=d.x*uShip.z-d.y*uShip.w, lz=d.x*uShip.w+d.y*uShip.z; float t=(lz+3.25)/6.; if(t>.02&&t<.99){float B=t<.46?1.40*pow(t/.46,.56):1.40-.34*pow((t-.46)/.54,2.2), w=abs(lx)/(B*.95); if(w<1.){float S=.74+.66*pow(max(1.-t/.5,0.),2.)+.26*pow(max((t-.55)/.45,0.),2.),K=-.60+.98*pow(max(1.-t/.34,0.),2.4)+.34*pow(max((t-.62)/.38,0.),2.),sn=pow(w,1.39),h=1.-pow(max(1.-sn*sn,0.),.575); if(vP.y>K+(S-K)*h+uTop+.05)discard;}}}
  float s=shore(p); vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; float near=smoothstep(26.,14.,length(p-uShip.xy));
  vec4 a=texture2D(tN,q*.055+vec2(uTime*.012,uTime*.019)),b=texture2D(tN,q*.123+vec2(-uTime*.021,uTime*.029)),c=texture2D(tN,q*.021-vec2(uTime*.003,-uTime*.006));
  float e=${(SD / N).toFixed(5)}; vec2 su=q/${SD.toFixed(1)}; float se=1./${N}.; float sh=texture2D(tSim,su).r; vec2 sg=vec2(texture2D(tSim,su+vec2(se,0.)).r-texture2D(tSim,su-vec2(se,0.)).r,texture2D(tSim,su+vec2(0.,se)).r-texture2D(tSim,su-vec2(0.,se)).r)/(2.*e)*near;
@@ -45,7 +46,7 @@ void main(){vec2 p=vP.xz,q=p+uScroll;
  vec3 shal=vec3(.30,.86,.76),mid=vec3(.045,.50,.66),dp=vec3(.012,.205,.44); vec3 body=mix(mix(shal,mid,smoothstep(.05,1.5,dd)),dp,smoothstep(1.2,7.,dd));
  float hgt=waveH(q); body*=.90+.55*hgt+.16*c.b+.5*sh; body+=vec3(.05,.30,.28)*smoothstep(.02,.25,hgt+.3*sh)*pow(max(dot(-V,uSunW)*.5+.5,0.),2.)*.6;
  float nv=max(dot(N,V),0.); float fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=abs(R.y)+.015; R=normalize(R); vec3 sk=min(skyCol(R),vec3(1.25));
- vec4 rp=uRM*vec4(p.x,0.,p.y,1.); vec2 ruv=rp.xy/rp.w+n*vec2(.10,.20)*clamp(6./dist,.12,.7); vec4 rf=texture2D(tRefl,ruv); if(rp.w>0.) sk=sk*(1.-rf.a)+min(rf.rgb,vec3(1.6)); float frO=max(fr,rf.a*(.14+.30*uNight)*smoothstep(.95,.35,V.y));
+ vec4 rp=uRM*vec4(p.x,0.,p.y,1.); vec2 ruv=rp.xy/rp.w+n*vec2(.10,.20)*clamp(6./dist,.12,.7); vec4 rf=texture2D(tRefl,ruv); if(rp.w>0.) sk=sk*(1.-rf.a)+min(rf.rgb,vec3(1.1))*mix(vec3(1.),vec3(.66,.76,.90),rf.a); float frO=max(fr,rf.a*(.16+.14*uNight)*smoothstep(.95,.35,V.y));
  vec3 pul; float lt=lightField(vec3(p.x,0.,p.y),pul); vec3 col=grade(body,lt); col=mix(col,sk,clamp(frO,0.,.92));
  // sun / moon glitter
  float sg2=pow(max(dot(R,uSunG),0.),420.)*2.2+pow(max(dot(R,uSunG),0.),60.)*.10; col+=uSunGC*sg2*(1.2+1.2*uNight); col+=pow(max(dot(R,uSunW),0.),700.)*lt*(1.-uNight)*4.;
@@ -56,7 +57,7 @@ void main(){vec2 p=vP.xz,q=p+uScroll;
  vec4 pt=texture2D(tPnt,su+n*.004)*near; float shim=.55+.9*pow(texture2D(tN,q*.19+vec2(uTime*.05,-uTime*.07)).b,2.); 
  float sparkle=step(.985,hash21(floor(q*13.)))*smoothstep(.5,.1,length(fract(q*13.)-.5))*pow(.5+.5*sin(uTime*4.+hash21(floor(q*13.)+3.)*60.),4.); float gk=max(pt.r,max(pt.g,pt.b));
  col+=pt.rgb*(shim*(.30+.55*uNight)+sparkle*(2.+3.*uNight))+pt.rgb*pt.rgb*.15*uNight;
- float e1=texture2D(tC,q*.21+.03*n).g*.62+texture2D(tC,q.yx*.47+.31).g*.30+(a.b-.5)*.22; float foam=smoothstep(.0,.20,pt.a*.62-e1)*min(1.,pt.a*1.8);
+ float e1=texture2D(tC,q*.21+.03*n).g*.62+texture2D(tC,q.yx*.47+.31).g*.30+(a.b-.5)*.22; float brk=smoothstep(.30,.62,b.b*.6+a.b*.4); float foam=smoothstep(.0,.17,pt.a*.66-e1)*smoothstep(.06,.34,pt.a)*mix(brk,1.,smoothstep(.25,.7,pt.a));
  // shoreline
  float br=.5+.5*sin(uTime*.7+q.x*.25+q.y*.2); float sn=.35*(a.b-.5)+.25*(b.b-.5); foam+=smoothstep(.22+.12*br,.05,s+sn*.6)*.95+smoothstep(1.7,.1,s+sn)*lace(q*1.1,.22)*.6*(.4+.6*br); float ln=s+sn-1.25-.35*br; foam+=smoothstep(.13,.0,abs(ln))*(.35+.5*a.b)*.75;
  // a little lace on the crests far from land

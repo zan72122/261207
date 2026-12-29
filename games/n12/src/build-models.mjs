@@ -11,7 +11,7 @@ for (const f of slice ? miss.filter((_, i) => i % slice[1] === slice[0]) : all) 
   if (fs.existsSync(p)) o = JSON.parse(fs.readFileSync(p));
   else { const t = Date.now(), m = f(); o = m.out; for (const k of ['pos', 'nor', 'ao', 'col', 'mat']) o[k] = Array.from(o[k], x => +x.toFixed(5)); fs.writeFileSync(p, JSON.stringify(o)); console.log(f.id, 'v', o.pos.length / 3, 't', o.idx.length / 3, Date.now() - t + 'ms'); }
   if (slice) continue;
-  ver += o.pos.length / 3; tri += o.idx.length / 3; outs.push({ out: o }); if (T.includes(f)) { const l = lod(o, 900); outs.push({ out: l }); ltri += l.idx.length / 3; }
+  ver += o.pos.length / 3; tri += o.idx.length / 3; outs.push({ out: o }); if (T.includes(f) || f.id.startsWith('i_')) { const l = lod(o, T.includes(f) ? 900 : 11000); outs.push({ out: l }); ltri += l.idx.length / 3; }
 }
 if (slice) process.exit(0);
 const { head, bin } = pack(outs); fs.writeFileSync(new URL('models.json', dir), JSON.stringify(head)); fs.writeFileSync(new URL('models.bin', dir), bin); console.log('total verts', ver, 'tris', tri, 'lod tris', ltri, 'bin', bin.length);

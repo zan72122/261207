@@ -41,9 +41,9 @@ class Game {
   resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.r.setPixelRatio(this.qs); this.r.setSize(w, h, false); const W = max(2, floor(w * this.qs)), H = max(2, floor(h * this.qs)); this.post.size(W, H); this.water.size(W, H); }
   update(dt) {
     const t = this.time += dt, w = this.world, s = this.ship; G.uTime.value = t; this.play.update(dt, t); this.climax.update(dt); s.update(dt, t); this.cam.tick(dt, t, this.w / this.h); for (const k in this.pool) this.pool[k].update(dt, t, this.world.cam);
-    this.water.mesh.position.set(s.x, 0, s.z); this.water.mesh.material.uniforms.uShip.value.set(s.x, s.z, cos(s.ry), sin(s.ry)); this.water.tick(dt); w.update(dt, t, w.cam); this.fx.tick(dt); this.fl *= exp(-dt * 3); this.audio.tick(dt, { speed: s.spd, swell: .5 + .5 * sin(t * .6) });
+    this.water.mesh.position.set(s.x, 0, s.z); this.water.mesh.material.uniforms.uShip.value.set(s.x, s.z, cos(s.ry), sin(s.ry)); this.water.mesh.material.uniforms.uTop.value = s.y; this.water.tick(dt); w.update(dt, t, w.cam); this.fx.tick(dt); this.fl *= exp(-dt * 3); this.audio.tick(dt, { speed: s.spd, swell: .5 + .5 * sin(t * .6) });
   }
-  render() { const p = this.post.fin.uniforms, c = this.world.cam; p.flash.value = this.fl; p.time.value = this.time % 10; this.fx.px(this.h * this.qs / Math.tan(c.fov * PI / 360) * .5); this.r.info.reset(); this.water.reflect(this.world.scene, c); this.post.render(this.world.scene, c); }
+  render() { const p = this.post.fin.uniforms, c = this.world.cam; p.flash.value = this.fl + (this.fade || 0) * 1.6; p.time.value = this.time % 10; this.fx.px(this.h * this.qs / Math.tan(c.fov * PI / 360) * .5); this.r.info.reset(); this.water.reflect(this.world.scene, c); this.post.render(this.world.scene, c); }
   frame(now) {
     if (!this.last) this.last = now; const raw = now - this.last; this.last = now; const dt = min(raw / 1000, .05); if (dt > 0) { this.update(dt); this.render(); }
     if (raw > 0 && raw < 250) { this.ft += (raw - this.ft) * .05; if (++this.fn > 90) { const want = this.ft > 21 ? this.qs * .86 : this.ft < 17.4 && this.fn > 420 ? this.qs * 1.08 : this.qs, q = clamp(want, .7, min(this.q, 1.75)); if (abs(q - this.qs) > .03) { this.qs = q; this.resize(); } if (this.ft > 21 || this.fn > 420) this.fn = 0; } }

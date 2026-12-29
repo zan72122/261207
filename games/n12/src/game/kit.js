@@ -8,7 +8,7 @@ export const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, 
 const shadowMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function toy(name, { cast = true, refl = true, ...opt } = {}) {
   const g = new THREE.Group(), mats = [], lo = GEO[name + '_lo']; for (const k in GEO[name]) { const m = toyMat({ ...opt, glass: k === 'glass' }), o = new THREE.Mesh(GEO[name][k], m); o.receiveShadow = true; o.castShadow = cast && !lo && k !== 'glass'; if (refl && !lo) o.layers.enable(1); if (k === 'glass') o.renderOrder = 5; g.add(o); mats.push(m); }
-  if (lo) { const m = toyMat(opt); m.u = mats[0].u; for (const k in lo) { if (refl) { const o = new THREE.Mesh(lo[k], mats[0]); o.layers.set(1); g.add(o); } if (cast) { const o = new THREE.Mesh(lo[k], shadowMat); o.castShadow = true; o.layers.set(2); o.renderOrder = -5; g.add(o); } } }
+  if (lo) { for (const k in lo) { if (refl) { const o = g.loM = new THREE.Mesh(lo[k], mats[0]); o.layers.set(1); o.receiveShadow = true; g.add(o); } if (cast) { const o = new THREE.Mesh(lo[k], shadowMat); g.loS = o; o.castShadow = true; o.layers.set(2); o.renderOrder = -5; g.add(o); } } }
   g.mats = mats; g.emis = (c, k) => { for (const m of mats) m.u.uEmis.value.copy(c).multiplyScalar(k); }; g.self = v => { for (const m of mats) m.u.uSelf.value = v; }; g.gl = v => { for (const m of mats) m.u.uGl.value = v; }; return g;
 }
 export const add = (p, name, x = 0, y = 0, z = 0, ry = 0, s = 1, opt) => { const g = toy(name, opt); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); p.add(g); return g; };
