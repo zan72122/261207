@@ -2,3 +2,5 @@ node_modules/
 work/
 __pycache__/
 *.pyc
+.venv/
+dist/

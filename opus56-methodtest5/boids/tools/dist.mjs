@@ -1,0 +1,6 @@
+// dist/ を作る： node tools/dist.mjs   app.js を束ね、work/ の資産を gzip して並べる
+import{build}from'esbuild';import fs from'node:fs';import zlib from'node:zlib';import crypto from'node:crypto';
+const D='dist',A=['flock.wasm','bird.bin','land.bin','mill.bin','plants.bin','princess.bin','perch.bin','ground.webp','clouds.webp'];fs.rmSync(D+'/data',{recursive:true,force:true});fs.mkdirSync(D+'/data',{recursive:true});
+await build({entryPoints:['src/main.js'],bundle:true,format:'esm',minify:true,outfile:D+'/app.js',logLevel:'error',target:['es2022','safari16']});fs.copyFileSync('src/index.html',D+'/index.html');const M={};let tot=0;
+for(const n of A){const b=fs.readFileSync('work/'+n),gz=!n.endsWith('.webp');const o=gz?zlib.gzipSync(b,{level:9}):b;const h=crypto.createHash('sha1').update(o).digest('hex').slice(0,8);const f=n.replace(/\.(\w+)$/,`.${h}.$1`)+(gz?'.gz':'');fs.writeFileSync(D+'/data/'+f,o);M[n]={f,z:o.length};tot+=o.length;console.log(n.padEnd(14),(b.length/1e6).toFixed(2),'→',(o.length/1e6).toFixed(2),'MB')}
+fs.writeFileSync(D+'/data/manifest.json',JSON.stringify(M));console.log('合計',((tot+fs.statSync(D+'/app.js').size)/1e6).toFixed(1),'MB  app.js',(fs.statSync(D+'/app.js').size/1e3).toFixed(0),'KB');

@@ -1,0 +1,7 @@
+numpy
+scipy
+trimesh
+numba
+rtree
+embreex
+pillow

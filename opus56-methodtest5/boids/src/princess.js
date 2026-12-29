@@ -30,5 +30,5 @@ export class Princess{
     for(const e of this.eyes){const c=e.c.clone().applyMatrix4(H);let q=gm.clone().sub(c).normalize().applyQuaternion(hq0.clone().invert());let y=cl(Math.atan2(q.x,q.z),-.50,.50),p=cl(Math.asin(q.y),-.42,.36);y+=.012*s(Math.floor(t*1.7)*7.3);p+=.008*s(Math.floor(t*1.3)*5.1);upv+=p*.5;const eq=hq0.clone().multiply(E(-p,y,0));e.u.uE.value.compose(c,eq,new T.Vector3(e.r,e.r,e.r));e.u.uQ.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromRotationMatrix(this.root).multiply(eq)))}
     this.lid.value.x=.62+upv*.6-S.blink*1.2;this.U.uMo.value.set(S.blink+cl(-upv*.55,0,.3)*(1-S.blink),this.smile??.0,cl(upv/.36,0,1)*(1-S.blink)*.75,0);
     for(const f of this.ext)f(t,dt)}
-  update(t,dt){this.pose(t,dt);const c=this.eng.cam,d=c.position.distanceTo(this.world(this.M.eyes[0].c));this.skinIt.mesh.geometry=this.skin[d<(u.uPhoto.value||this.photo?6:1.6)?0:1];this.fz.on=d<9}
+  update(t,dt){this.pose(t,dt);const c=this.eng.cam,d=c.position.distanceTo(this.world(this.M.eyes[0].c));this.skinIt.mesh.geometry=this.skin[d<(u.uPhoto.value||this.photo?6:1.6)?0:1];this.fz.on=d<9;if(this.jw)this.jw.on=d<(this.photo?40:14)}
 }
