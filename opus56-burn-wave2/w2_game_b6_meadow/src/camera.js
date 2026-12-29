@@ -1,0 +1,34 @@
+// カメラ：注視点のまわりを回る。見回し・平行移動・ズーム・追従と、地面・幹・樹冠・小物のすり抜け防止
+import { M4, V, clamp, lerp, sstep, TAU } from './base/math.js'; import { W } from './world.js';
+const persp = (fy, a, n, f) => { const t = 1 / Math.tan(fy / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
+export const MIN_D = 1.25, MAX_D = 135;
+export class Camera {
+  constructor() { this.yaw = 0; this.pitch = 0.3; this.dist = 10; this.tyaw = 0; this.tpitch = 0.3; this.tdist = 10; this.pan = [0, 0]; this.tgt = [0, 53, 0]; this.d = 10; this.eye = [0, 60, 10]; this.fov = 0.80; this.solids = []; this.limbs = []; this.canopy = null; this.w = 4; this.h = 3; this.lift = 0; }
+  // 目標値へなめらかに寄せる。p：姫の位置
+  update(dt, p, hold) {
+    const k = 1 - Math.exp(-dt * 9); let dy = this.tyaw - this.yaw; this.yaw += dy * k; this.pitch += (this.tpitch - this.pitch) * k; this.dist *= Math.pow(this.tdist / this.dist, k);
+    const nr = 1 - sstep(1.6, 9, this.dist), far = sstep(14, 90, this.dist); // 近いほど顔へ、遠いほど丘の中心へ
+    const px = p[0] + this.pan[0], pz = p[2] + this.pan[1], cx = lerp(px, px * 0.25, far), cz = lerp(pz, pz * 0.25, far), gy = W.H(cx, cz), pan = Math.hypot(this.pan[0], this.pan[1]), own = 1 - sstep(0.4, 3, pan);
+    const ty = lerp(gy, p[1], own * (1 - far)) + lerp(1.12, 1.50, nr) * (1 - far) + far * (pan < 3 ? 3.5 : 1) + this.lift; const s = hold ? 1 : 1 - Math.exp(-dt * 7); const want = [cx, ty, cz]; for (let i = 0; i < 3; i++) this.tgt[i] += (want[i] - this.tgt[i]) * s;
+    this.solve(dt);
+  }
+  dir(yaw = this.yaw, pitch = this.pitch) { const c = Math.cos(pitch); return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c]; }
+  // その点に目を置いてよいか。0 以上なら安全な余白（m）
+  free(e) { let m = 1e9; const r = Math.hypot(e[0], e[2]); m = Math.min(m, e[1] - W.H(e[0], e[2]) - 0.32); const y = e[1] - this.treeY; if (y < 7) m = Math.min(m, r - 2.35); for (const s of this.solids) { if (e[1] < s.y + s.h + 0.3 && e[1] > s.y - 0.3) m = Math.min(m, Math.hypot(e[0] - s.x, e[2] - s.z) - s.r - 0.25); }
+    if (r < 17 && y > 2 && y < 22) { for (const l of this.limbs) { const ax = l[0], ay = l[1], az = l[2], dx = l[3] - ax, dy = l[4] - ay, dz = l[5] - az, t = clamp(((e[0] - ax) * dx + (y - ay) * dy + (e[2] - az) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1); m = Math.min(m, Math.hypot(e[0] - ax - dx * t, y - ay - dy * t, e[2] - az - dz * t) - l[6] - 0.28); } if (this.canopy) m = Math.min(m, this.canopy(e[0], y, e[2])); }
+    return m; }
+  solve(dt) {
+    const d = this.dir(); let D = this.dist; const at = (t) => [this.tgt[0] + d[0] * t, this.tgt[1] + d[1] * t, this.tgt[2] + d[2] * t]; let ok = D;
+    if (D < 34) { const n = 40; for (let i = 1; i <= n; i++) { const t = 0.35 + ((D - 0.35) * i) / n; if (t > 0.9 && this.free(at(t)) < 0) { let a = 0.35 + ((D - 0.35) * (i - 1)) / n, b = t; for (let q = 0; q < 6; q++) { const m = (a + b) / 2; this.free(at(m)) < 0 ? (b = m) : (a = m); } ok = a; break; } } }
+    this.d = ok < this.d ? lerp(this.d, ok, 1 - Math.exp(-dt * 26)) : lerp(this.d, ok, 1 - Math.exp(-dt * 3.2)); if (this.d > ok) this.d = Math.max(ok, Math.min(this.d, ok + 0.12)); let e = at(this.d);
+    // 最後の守り：それでも入っていたら上へ逃がす
+    const g = W.H(e[0], e[2]) + 0.32; if (e[1] < g) e[1] = g; if (D >= 34) for (let k = 0; k < 60 && this.free(e) < 0; k++) e[1] += 0.5; this.eye = e;
+  }
+  matrices(w, h) { this.w = w; this.h = h; const a = w / h, fy = a < 1 ? 2 * Math.atan(Math.tan(this.fov / 2) * Math.min(1.45, 1 / a) ** 0.72) : this.fov, dd = Math.max(0.4, V.dist(this.eye, this.tgt)), n = clamp(dd * 0.045, 0.06, 1.2); this.fy = fy; this.P = persp(fy, a, n, 9000); this.V = M4.lookAt(this.eye, this.tgt); this.VP = M4.mul(this.P, this.V); this.iVP = M4.inv(this.VP); this.px = (2 * Math.tan(fy / 2)) / h; const m = this.VP, r = (i, s) => [m[3] + s * m[i], m[7] + s * m[4 + i], m[11] + s * m[8 + i], m[15] + s * m[12 + i]]; this.pl = [r(0, 1), r(0, -1), r(1, 1), r(1, -1), r(2, 1)]; return this; }
+  box(b) { for (const p of this.pl) { const x = p[0] > 0 ? b.hi[0] : b.lo[0], y = p[1] > 0 ? b.hi[1] : b.lo[1], z = p[2] > 0 ? b.hi[2] : b.lo[2]; if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false; } return true; }
+  sphere(x, y, z, r) { for (const p of this.pl) { const l = Math.hypot(p[0], p[1], p[2]); if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * l) return false; } return true; }
+  project(p) { const m = this.VP, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= 0) return null; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5, 0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5, w]; }
+  ray(u, v) { const m = this.iVP, x = u * 2 - 1, y = 1 - v * 2, q = (z) => { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, (m[2] * x + m[6] * y + m[10] * z + m[14]) / w]; }; return V.norm(V.sub(q(0.9), this.eye)); }
+}
+// 視線と地面の交点
+export function pickGround(o, d, max = 320) { let t = 0.2, prev = 0.2, h0 = 1; for (let i = 0; i < 400 && t < max; i++) { const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t, h = y - W.H(x, z); if (h < 0) { let a = prev, b = t; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; o[1] + d[1] * m - W.H(o[0] + d[0] * m, o[2] + d[2] * m) < 0 ? (b = m) : (a = m); } return [o[0] + d[0] * b, o[1] + d[1] * b, o[2] + d[2] * b]; } prev = t; t += Math.max(0.05, h * 0.45); } return null; }

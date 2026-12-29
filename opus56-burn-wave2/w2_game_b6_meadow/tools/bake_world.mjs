@@ -1,7 +1,7 @@
 // 元の世界（B6 本体の生成コード）を読み、丘のまわりの谷を軽い形に焼き出す → assets/world.bin
 // node tools/bake_world.mjs <w2_webgpu_petal_meadow>
 import fs from 'node:fs'; import { MeshoptSimplifier as MS, MeshoptEncoder as ME } from 'meshoptimizer'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-import { hillH } from '../src/layout.js'; import { clamp, lerp, sstep } from '../src/base/math.js';
+import { hillH, FIELDS, fieldDist, pathDist } from '../src/layout.js'; import { clamp, lerp, sstep } from '../src/base/math.js';
 await MS.ready; await ME.ready;
 const SRC = process.argv[2], imp = (p) => import(pathToFileURL(path.join(SRC, 'src', p)));
 const { World } = await imp('world/world.js'), { SPECIES } = await imp('core/palette.js'), { riverZ, riverY, riverHalf } = await imp('world/terrain.js');
@@ -9,6 +9,8 @@ const w = new World(1).build(), L = w.kit.list, H0 = w.T.heightAt, H = (x, z) =>
 const out = [], meta = {}; let off = 0; const add = (ta) => { const b = Buffer.from(ta.buffer, ta.byteOffset, ta.byteLength), pad = (4 - (b.length % 4)) % 4, o = off; out.push(Buffer.from(b), Buffer.alloc(pad)); off += b.length + pad; return { o, n: ta.length, t: ta.constructor.name }; };
 // ---- 丘の近く：1.25m 格子の高さ（±160m）。遊びの計算と丘の網の両方が引く
 { const N = 257, c = 1.25, a = new Uint16Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) a[j * N + i] = Math.round((H((i - 128) * c, (j - 128) * c) + 20) * 500); meta.near = { N, c, k: 500, y0: -20, d: add(a) }; }
+// ---- 丘の地図：小道までの距離・一番近い畑の縁までの距離・畑の番号（±72m, 0.375m 格子）
+{ const N = 384, c = 0.375, a = new Uint8Array(N * N), b = new Uint8Array(N * N), d = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5 - N / 2) * c, z = (j + 0.5 - N / 2) * c, o = j * N + i; a[o] = Math.round(clamp(pathDist(x, z) + 1, 0, 10.2) * 25); let m = -1e9, k = 0; for (const f of FIELDS) { const q = fieldDist(f, x, z); if (q > m) { m = q; k = f.i; } } b[o] = Math.round(clamp(m + 6, 0, 12.7) * 20); d[o] = k; } meta.gmap = { N, c, pl: [add(a), add(b), add(d)] }; }
 // ---- 遠くの地形：同心円の網。輪の間隔は遠いほど広い
 { const seg = 512, R = []; let r = 96; while (r < 7600) { R.push(r); r += Math.max(3, r * 0.0165); } R.push(7600); const a = new Uint16Array(R.length * seg); R.forEach((r, j) => { for (let i = 0; i < seg; i++) { const t = (i / seg) * Math.PI * 2; a[j * seg + i] = Math.round((H(Math.cos(t) * r, Math.sin(t) * r) + 20) * 60); } }); const d = new Uint16Array(a.length); for (let j = 0; j < R.length; j++) for (let i = 0; i < seg; i++) d[j * seg + i] = (a[j * seg + i] - (i ? a[j * seg + i - 1] : j ? a[(j - 1) * seg] : 0)) & 65535; meta.far = { seg, R: R.map((v) => +v.toFixed(2)), k: 60, y0: -20, d: add(d) }; console.log('遠景の輪', R.length, '三角形', R.length * seg * 2); }
 // ---- 花畑の縞・道・川辺（本体の field テクスチャを 1024² のまま。丘の上の分は消す）
@@ -18,7 +20,7 @@ const out = [], meta = {}; let off = 0; const add = (ta) => { const b = Buffer.f
 const TR = /tree|_round|poplar|_elm|_oak|willow|apple|cherry|_pear|spread|mound|sakura|fruit|bush/, SKIP = /river_surface|petal|puff|garland|rope|_nail|label|shard/, SPIN = /waterwheel|sails_big|sails_small|balloon/;
 const q2 = (q, v) => { const [x, y, z, s] = q, a = [y * v[2] - z * v[1] + s * v[0], z * v[0] - x * v[2] + s * v[1], x * v[1] - y * v[0] + s * v[2]]; return [v[0] + 2 * (y * a[2] - z * a[1]), v[1] + 2 * (z * a[0] - x * a[2]), v[2] + 2 * (x * a[1] - y * a[0])]; };
 const S = 12, secs = Array.from({ length: S }, () => []), trees = [], dyn = []; let nT = 0, nI = 0; const s8 = (c) => [c & 255, (c >> 8) & 255, (c >> 16) & 255], cs = [];
-for (const i of w.instances) { const p = L[i.prefab], s = Math.max(...i.scale), r = Math.hypot(i.pos[0], i.pos[2]); if (r < 108 || SKIP.test(p.name)) continue; const ang = (p.radius * s) / Math.max(30, r - 45);
+for (const i of w.instances) { const p = L[i.prefab], s = Math.max(...i.scale), r = Math.hypot(i.pos[0], i.pos[2]); if (r < 108 || SKIP.test(p.name)) continue; if (/westvale_(sakura|hana|shimenawa|swing|prop_)/.test(p.name)) { if (/sakura_wood/.test(p.name)) trees.push([{ ...i, tintA: [0.84, 0.080, 2], tintB: [0.90, 0.045, 15], scale: [1, 1, 1] }, { ...p, name: 'tree_cherry_a', lo: [-9, 0, -9], hi: [9, 15, 9], lods: [{ C: [0xffffffff], X: [6 | 256], I: [] }] }, 15, r]); continue; } const ang = (p.radius * s) / Math.max(30, r - 45);
   if (SPIN.test(p.name)) { dyn.push(i); continue; }
   if (TR.test(p.name)) { const hh = (p.hi[1] - p.lo[1]) * i.scale[1]; if (hh / Math.max(30, r - 45) > 0.006 && r < 1900) trees.push([i, p, hh, r]); continue; }
   if (ang < 0.0075) continue; const l = p.lods[Math.min(p.lods.length - 1, ang > 0.055 && p.lods[1] && p.lods[1].I.length < 3 * 1600 ? 1 : 2)]; nT += l.I.length / 3; nI++; secs[Math.floor(((Math.atan2(i.pos[2], i.pos[0]) / (Math.PI * 2) + 1) % 1) * S)].push([i, l]); }
