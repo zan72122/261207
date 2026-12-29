@@ -29,9 +29,9 @@ def armring(s,b,t,rad,n,zup):
     p0,p1=R.pt(b+s),R.pt(b+s,True);ax=nrm(p1-p0);c=p0+(p1-p0)*t;x=nrm(zup-ax*(zup@ax));y=np.cross(ax,x);a=np.arange(n)/n*2*np.pi;return c+(x*np.cos(a)[:,None]+y*np.sin(a)[:,None])*rad,c,ax
 def mk_sleeve(s):
     """袖：肩先の輪から前腕のカフスまで。長さも幅も余らせ、風と重さでたるませる"""
-    nu,nv=132,58;S0=R.pt('upperarm01.'+s);E=R.pt('lowerarm01.'+s);Wr=R.pt('wrist.'+s);sg=1 if s=='L' else -1;up=np.array([0,1.,0]);key=[S0+nrm(E-S0)*.035,S0+(E-S0)*.5,E,E+(Wr-E)*.45,E+(Wr-E)*.80];from scipy.interpolate import CubicSpline;kk=np.r_[0,np.cumsum(np.linalg.norm(np.diff(key,axis=0),axis=1))];cs=CubicSpline(kk/kk[-1],key);v=np.linspace(0,1,nv);ax=nrm(cs(v,1));cen=cs(v);x=np.zeros_like(cen);x[0]=nrm(up-ax[0]*(up@ax[0]))
+    nu,nv=132,58;S0=R.pt('upperarm01.'+s);E=R.pt('lowerarm01.'+s);Wr=R.pt('wrist.'+s);sg=1 if s=='L' else -1;up=np.array([0,1.,0]);key=[S0+nrm(E-S0)*.035,S0+(E-S0)*.5,E,E+(Wr-E)*.45,E+(Wr-E)*.885];from scipy.interpolate import CubicSpline;kk=np.r_[0,np.cumsum(np.linalg.norm(np.diff(key,axis=0),axis=1))];cs=CubicSpline(kk/kk[-1],key);v=np.linspace(0,1,nv);ax=nrm(cs(v,1));cen=cs(v);x=np.zeros_like(cen);x[0]=nrm(up-ax[0]*(up@ax[0]))
     for j in range(1,nv):q=x[j-1]-ax[j]*(x[j-1]@ax[j]);x[j]=nrm(q)
-    y=np.cross(ax,x);a=np.arange(nu)/nu*2*np.pi;r=.058*(1-v)+.034*v+.050*np.sin(np.pi*v)**.8;r[0]=.060;r[-1]=.0335
+    y=np.cross(ax,x);a=np.arange(nu)/nu*2*np.pi;r=.056*(1-v)+.030*v+.018*np.sin(np.pi*v)**.8+.030*np.exp(-((v-.80)/.15)**2);r[0]=.060;r[-1]=.029
     # 襟ぐり側は肩先から脇へ斜めに切る
     X=[];
     for j in range(nv):
@@ -43,15 +43,31 @@ def mk_sleeve(s):
             for i in range(nu):
                 p=X[j,i];d=sd(SD['D'],SD['lo'],SD['h'],*p)-o;e=.004;g=np.array([sd(SD['D'],SD['lo'],SD['h'],p[0]+e,p[1],p[2])-sd(SD['D'],SD['lo'],SD['h'],p[0]-e,p[1],p[2]),sd(SD['D'],SD['lo'],SD['h'],p[0],p[1]+e,p[2])-sd(SD['D'],SD['lo'],SD['h'],p[0],p[1]-e,p[2]),sd(SD['D'],SD['lo'],SD['h'],p[0],p[1],p[2]+e)-sd(SD['D'],SD['lo'],SD['h'],p[0],p[1],p[2]-e)]);g=g-ax[j]*(g@ax[j]);l=np.linalg.norm(g);X[j,i]=p-(g/l*np.clip(d,-.006,.006) if l>1e-9 else 0)
         X[j]=smoothring(X[j],3)
-    w=.30+.22*np.sin(np.pi*np.clip(v*1.05,0,1))**.7+.14*ss(.5,.9,v)*(1-ss(.93,1,v));w[0]=.33;w[-1]=.27;lu=w*1.0/nu;Ls=kk[-1]*1.30;lv=np.full(nv-1,Ls/(nv-1));C,L,A_,T_=gridcloth(nu,nv,lu,lv,True,(0.,3e-6,2.2e-4));ar=np.repeat(lu*np.r_[lv[0]/2,lv[1:]*.5+lv[:-1]*.5,lv[-1]/2],nu);pin=np.r_[np.arange(nu),np.arange(nu*(nv-1),nu*nv)];return X.reshape(-1,3),pin,C,L,A_,T_,ar,(nu,nv)
+    w=np.interp(v,[0,.06,.25,.50,.70,.84,.93,1],[.34,.38,.40,.41,.47,.50,.42,.24]);lu=w*1.0/nu;Ls=kk[-1]*1.13;lv=np.full(nv-1,Ls/(nv-1));C,L,A_,T_=gridcloth(nu,nv,lu,lv,True,(0.,3e-6,2.2e-4));ar=np.repeat(lu*np.r_[lv[0]/2,lv[1:]*.5+lv[:-1]*.5,lv[-1]/2],nu);pin=np.r_[np.arange(nu),np.arange(nu*(nv-1),nu*nv)];return X.reshape(-1,3),pin,C,L,A_,T_,ar,(nu,nv)
 NECK=lambda a:1.318+.020*np.abs(np.sin(a))**2-.030*np.cos(a)-.010*np.cos(2*a)
 CTOP=lambda a:1.205+.012*np.cos(a)+.006*np.cos(2*a)-.012*np.exp(-(np.angle(np.exp(1j*a))/.30)**2)
+def fitring(P,ax,off,it=24,sm=2):
+    """輪の各点を、軸に垂直な面の中で、体の面から off の所へ寄せる"""
+    P=P.copy();o=np.broadcast_to(off,len(P));f=lambda p:sd(SD['D'],SD['lo'],SD['h'],*p);E=np.eye(3)*.004
+    for _ in range(it):
+        for i,p in enumerate(P):
+            g=np.array([f(p+E[k])-f(p-E[k]) for k in range(3)]);g=g-ax*(g@ax);l=np.linalg.norm(g)
+            if l>1e-9:P[i]=p-g/l*np.clip(f(p)-o[i],-.006,.006)
+    return smoothring(P,sm)
 def mk_chemise():
-    """胸元のブラウス：引きひもで寄せた襟ぐりから、胴着の上端へ"""
-    nu,nv=300,34;top,N0,_=ringat(NECK,nu,.0045);bot,N1,_=ringat(lambda a:CTOP(a)-.022,nu,.0035);top=smoothring(top,10);a=np.arange(nu)/nu*2*np.pi;v=np.linspace(0,1,nv);X=[]
-    for j in range(nv):
-        t=v[j];y=NECK(a)*(1-t)+(CTOP(a)-.022)*t;p,N,_=ringat(y,nu,0.);p=smoothring(p,2);X.append(p+N*(.0055+.010*np.sin(np.pi*t)+(.0022*np.cos(a*60+t*3)*np.sin(np.pi*t)))[:,None])
-    X=np.array(X);X[0]=top;X[-1]=bot;ln=np.linalg.norm(np.diff(X,axis=0),axis=2).mean(1);per=lambda P:np.linalg.norm(np.roll(P,-1,0)-P,axis=1).sum();lu=np.array([per(X[j]) for j in range(nv)])*(1.42-.12*v)/nu;lv=ln*1.12;C,L,A_,T_=gridcloth(nu,nv,lu,lv,True,(0.,1e-6,5e-5));ar=np.repeat(lu*np.r_[lv[0]/2,lv[1:]*.5+lv[:-1]*.5,lv[-1]/2],nu);pin=np.r_[np.arange(nu),np.arange(nu*(nv-2),nu*nv)];return X.reshape(-1,3),pin,C,L,A_,T_,ar,(nu,nv)
+    """胸元のブラウス（動かない）：襟ぐりの絞りから放射するひだが、胸の上を渡って胴着の内側へ入る。
+    胸の谷に落ちないよう、輪切りごとに凸包で布を張る。ひだは一本ずつ、襟から下へ・胴着から上へ伸びて途中で消える"""
+    from scipy.ndimage import gaussian_filter1d as gf;nu,nv=480,56;rng=np.random.default_rng(21);a=np.arange(nu)/nu*2*np.pi;v=np.linspace(0,1,nv);yb=lambda a:CTOP(a)-.024;Q=[];NN=[]
+    for t in v:
+        p,N,_=ringat(NECK(a)*(1-t)+yb(a)*t,nu,0.);p=smoothring(p,6);c=p.mean(0);q=p[:,[0,2]]-c[[0,2]];th=np.linspace(0,2*np.pi,720,endpoint=False);D=np.stack([np.cos(th),np.sin(th)],1);h=(q@D.T).max(0);r=np.linalg.norm(q,axis=1);u=q/r[:,None];cs=u@D.T;R_=np.where(cs>.15,h[None]/np.maximum(cs,.15),9.).min(1);k=.80*ss(.05,.30,t)*(1-ss(.86,1.,t));rr=r+(R_-r)*k;p=p.copy();p[:,[0,2]]=c[[0,2]]+u*rr[:,None];Q.append(p);NN.append(N)
+    Q=np.array(Q);Q=gf(Q,1.2,axis=0,mode='nearest');Q=gf(Q,2.,axis=1,mode='wrap');T1=np.roll(Q,-1,1)-np.roll(Q,1,1);T2=np.gradient(Q,axis=0);N=nrm(np.cross(T1,T2));N*=np.sign((N*np.array(NN)).sum((0,1)).sum());s_=np.linalg.norm(T1,axis=2)/2;L=np.cumsum(s_,1)-s_[:,:1];per=s_.sum(1);x=L/per[:,None] # x=輪に沿う割合
+    h=np.zeros((nv,nu));V=v[:,None];wr=lambda d:(d+.5)%1-.5
+    for n,A,w0,up in((104,.0030,.0040,0),(92,.0024,.0042,1)):
+        for i in range(n):
+            x0=(i+.5+rng.normal()*.28)/n;l=.22+.78*rng.random()**1.2;tt=1-V if up else V;dr=rng.normal()*.010;w=w0*(1+1.6*tt)*(.75+.6*rng.random());d=wr(x-x0-dr*tt)*per[:,None]/w;am=A*(.55+.9*rng.random())*ss(-.02,.05,tt)*(1-ss(l*.45,l,tt));h+=am*np.exp(-np.abs(d)**1.6)
+    for i in range(30): # 大きくゆるい張り
+        x0=rng.random();d=wr(x-x0-rng.normal()*.05*V)*per[:,None]/(.012+.012*rng.random());h+=.0032*rng.random()*np.exp(-d*d)*np.sin(np.pi*np.clip(V*1.05,0,1))**.7
+    h-=gf(h,26,axis=1,mode='wrap')*.75;bl=.0045+.0165*np.sin(np.pi*np.clip((V-.02)/.90,0,1))**.9*ss(0,.5,V)+.006*np.exp(-((V-.70)/.13)**2);bl=bl*(1-ss(.84,.97,V))+.0030*ss(.84,.97,V);h*=1-ss(.90,1.,V)*.8;X=Q+N*(bl+h)[...,None];top,N0,_=ringat(NECK,nu,.0045);X[0]=smoothring(top,10);return X
 def mk_tail(k):
     """帯の端：腰の後ろから風下へ"""
     nu,nv=7,64;w=.050;Ls=[.98,.80][k];p,N,_=ringat(1.058,64,.020);c=p[[36,40][k]];n=N[[36,40][k]];sd_=nrm(np.cross([0,1.,0],n));v=np.linspace(0,1,nv);X=[]
@@ -60,12 +76,12 @@ def mk_tail(k):
 def do(name):
     if name=='skirt':X,pin,C,L,A_,T_,ar,sh=mk_skirt();ex=np.arange(len(X));O=simulate(X,pin,C,L,A_,T_,ar,SD,WD*2.35,1.,dens=.22,settle=7.,sub=12,thick=.012,off=.007,rep=.0085,ex=ex,cn=1.5)
     elif name.startswith('sleeve'):X,pin,C,L,A_,T_,ar,sh=mk_sleeve(name[-1]);O=simulate(X,pin,C,L,A_,T_,ar,SD,WD*2.5,1.,dens=.10,settle=5.,sub=12,off=.0045,rep=.005,cn=1.3)
-    elif name=='chemise':X,pin,C,L,A_,T_,ar,sh=mk_chemise();O=simulate(X,pin,C,L,A_,T_,ar,SD,WD*1.2,.5,dens=.12,settle=3.,sub=12,off=.0040,rep=.0035,cn=1.0,blend=.2)[:1]
+    elif name=='chemise':X=mk_chemise();return name,X[None].astype(np.float32),X.astype(np.float32)
     else:X,pin,C,L,A_,T_,ar,sh=mk_tail(int(name[-1]));O=simulate(X,pin,C,L,A_,T_,ar,SD,WD*2.9,1.1,dens=.17,settle=5.,sub=12,off=.010,cn=1.4)
     return name,O.reshape(len(O),sh[1],sh[0],3).astype(np.float32),X.reshape(sh[1],sh[0],3)
 if __name__=='__main__':
     names=['skirt','sleeveL','sleeveR','chemise','tail0','tail1'];cf='work/cloth.npz'
     if '--cloth' in sys.argv or not os.path.exists(cf):
-        import time as _t;t_=_t.time();CL={n:o for n,o,_ in jobs(do,[(n,) for n in names])};np.savez(cf,**CL);log('布の計算',round(_t.time()-t_,1),'秒')
+        import time as _t;t_=_t.time();pick=[n for n in names if n in os.environ.get('CLOTH_ONLY',','.join(names)).split(',')];CL=dict(np.load(cf)) if len(pick)<len(names) else {};CL.update({n:o for n,o,_ in jobs(do,[(n,) for n in pick])});np.savez(cf,**CL);log('布の計算',round(_t.time()-t_,1),'秒')
     else:CL=dict(np.load(cf))
     for k,o in CL.items():log(k,o.shape,'範囲',o.min((0,1,2)).round(2),o.max((0,1,2)).round(2),'動き(cm)',round(float(np.linalg.norm(o-o.mean(0),axis=-1).mean()*100),2))

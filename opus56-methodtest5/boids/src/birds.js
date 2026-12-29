@@ -33,7 +33,7 @@ void plume(vec4 U,vec3 lp,vec3 n,vec3 v,float px,float sd,out vec3 al,out vec3 f
   else if(mt<1.5){float edge=smoothstep(.72,.97,abs(U.y))*step(.01,abs(U.y));float barb=.86+.14*sin((U.x*2.2+abs(U.y))*110.)*det;al=mix(${V(.29,.018,60)}*barb,${V(.60,.060,70)},edge*.62*det+.06);al*=mix(.80,1.,smoothstep(.0,.06,abs(U.y)));f0=vec3(.03)+iri*.035;ro=.5;tr=.55;}
   else if(mt<2.5){float edge=smoothstep(.70,.97,abs(U.y));al=mix(${V(.28,.018,60)},${V(.60,.050,72)},edge*.55*det);f0=vec3(.03)+iri*.05;tr=.40;}
   else if(mt<3.5){al=mix(${V(.36,.035,75)},${V(.27,.02,60)},U.x);f0=vec3(.045);ro=.35;}
-  else if(mt<4.5){vec2 q=lp.yz-vec2(.0100,.0725);float d=length(q);al=mix(${V(.12,.01,300)},${V(.22,.05,50)},smoothstep(.00125,.0015,d)*smoothstep(.0022,.0018,d));f0=vec3(.05);ro=.06;}
+  else if(mt<4.5){vec2 q=lp.yz-vec2(.0100,.0725);float d=length(q);al=mix(${V(.11,.01,300)},${V(.34,.060,52)},smoothstep(.0021,.0026,d));f0=vec3(.05);ro=.06;}
   else if(mt<5.5){al=${V(.48,.085,38)};}
   else if(mt>7.5){ // たたんだ翼：腹側の縁に細い淡色、上の羽に隠れるきわは暗い
     float e=1.+U.y,cv=step(8.5,mt);float ln=smoothstep(mix(.17,.13,cv),.05,e)*smoothstep(.10,.4,U.x);float tip=smoothstep(.945,.985,U.x+.03*U.y*U.y);float shd=smoothstep(mix(.62,.72,cv),.18,e);al=mix(${V(.175,.016,40)},${V(.235,.024,55)},shd)*(.90+.10*sin(U.x*60.+e*30.)*det);al=mix(al,${V(.60,.062,70)},max(ln*mix(.62,.72,cv),tip*.75)*det);al*=mix(.62,1.,smoothstep(.0,.35,U.x));f0=vec3(.032)+iri*mix(.02,.06,cv);ro=.40;}

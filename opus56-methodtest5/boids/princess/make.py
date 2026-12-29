@@ -17,11 +17,11 @@ log('目',eyes,'鼻先',B['noseR'].round(4),'口',float(B['ml'](0)))
 Fb=B['G']=='body';fc=B['V'][B['F']].mean(1);arm=B['GW'][B['F']].mean(1)[:,[5,6,7,8,9,10,11,12]].sum(1);vis=Fb&((fc[:,1]>1.30)|(arm>.35))
 S=part(B,vis,2);log('肌',len(S['P']),'頂点',len(S['F']),'三角');SF=Surf(S)
 S1=part(B,vis,1);log('粗い肌',len(S1['P']),len(S1['F']))
-HL=np.array([[0,1.627],[18,1.627],[34,1.6235],[47,1.614],[57,1.602],[67,1.580],[76,1.560],[84,1.573],[92,1.585],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
+HL=np.array([[0,1.6225],[18,1.6225],[34,1.619],[47,1.611],[57,1.602],[67,1.592],[76,1.586],[84,1.587],[92,1.589],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
 def scalp(p):# 髪の下の地肌：生え際から内側へ暗く
     a=np.abs(np.degrees(np.arctan2(p[:,0],p[:,2]-.045)));e=p[:,1]-np.interp(a,HL[:,0],HL[:,1]);return ss(.003,.024,e)*(1-((np.abs(p[:,0])>.0772)&(p[:,1]<1.589)))
 def skinout(S,k):
-    N=normals(S['P'],S['F']);j,w=bones4(S['W']);put('sk_p'+k,S['P'],'f4');put('sk_n'+k,np.c_[q8(N),np.round(127*(1-.80*scalp(S['R'])))],'i1');put('sk_r'+k,np.c_[i16(S['R'],2.),0*N[:,0]],'i2');put('sk_j'+k,j,'u1');put('sk_w'+k,w,'u1');put('sk_m'+k,np.round(np.clip(nails(S,B),0,1)*255),'u1');put('sk_i'+k,S['F'].ravel(),'u4')
+    N=normals(S['P'],S['F']);j,w=bones4(S['W']);put('sk_p'+k,S['P'],'f4');put('sk_n'+k,np.c_[q8(N),np.round(127*(1-.80*scalp(S['R'])))],'i1');put('sk_r'+k,np.c_[i16(S['R'],2.),i16(browmask(S,B),1.)],'i2');put('sk_j'+k,j,'u1');put('sk_w'+k,w,'u1');put('sk_m'+k,np.round(np.clip(nails(S,B),0,1)*255),'u1');put('sk_i'+k,S['F'].ravel(),'u4')
     for m in S['M']:put(f'sk_{m}{k}',np.c_[i16(S['M'][m],MS),0*N[:,0]],'i2')
 skinout(S,'0');skinout(S1,'1')
 # ---- まつ毛と眉 ----

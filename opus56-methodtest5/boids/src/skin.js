@@ -1,8 +1,8 @@
 // 肌・目・細い毛の質感。模様はすべて安静座標（姿勢を付ける前の体の座標）で描くので、動いても流れない
 import{V}from'./color.js';
 export const BONE=`uniform mat4 uB[13];uniform vec4 uMo;mat4 bone(vec4 j,vec4 w){return uB[int(j.x)]*w.x+uB[int(j.y)]*w.y+uB[int(j.z)]*w.z+uB[int(j.w)]*w.w;}`;
-export const skinV=BONE+`in vec4 aN,aR,aJ,aW,aM,m0,m1,m2;out vec3 vP,vN,vR;out vec4 vM;out float vA;uniform float uMS;void main(){vec3 p=position+(m0.xyz*uMo.x+m1.xyz*uMo.y+m2.xyz*uMo.z)*uMS;mat4 b=bone(aJ,aW);vec4 w=modelMatrix*(b*vec4(p,1.));vP=w.xyz;vN=mat3(modelMatrix)*(mat3(b)*aN.xyz);vR=aR.xyz*2.;vM=aM;vA=aN.w;gl_Position=projectionMatrix*viewMatrix*w;}`;
-export const skinF=`in vec3 vP,vN,vR;in vec4 vM;in float vA;uniform vec4 uFaceL;
+export const skinV=BONE+`in vec4 aN,aR,aJ,aW,aM,m0,m1,m2;out vec3 vP,vN,vR;out vec4 vM;out float vA,vB;uniform float uMS;void main(){vec3 p=position+(m0.xyz*uMo.x+m1.xyz*uMo.y+m2.xyz*uMo.z)*uMS;mat4 b=bone(aJ,aW);vec4 w=modelMatrix*(b*vec4(p,1.));vP=w.xyz;vN=mat3(modelMatrix)*(mat3(b)*aN.xyz);vR=aR.xyz*2.;vB=aR.w;vM=aM;vA=aN.w;gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const skinF=`in vec3 vP,vN,vR;in vec4 vM;in float vA,vB;uniform vec4 uFaceL;
 float gs(vec3 p,vec3 c,vec3 r){p.x=abs(p.x);vec3 d=(p-c)/r;return exp(-dot(d,d));}
 vec3 bmp(vec3 P,vec3 n,float h){vec3 a=dFdx(P),b=dFdy(P),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}
 // 皮膚の下の散乱：波長ごとに光の回り込みを変える（赤が最も遠くへ）
@@ -15,6 +15,7 @@ void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFa
   float fk=smoothstep(.72,.86,vn(p.xy*560.+3.)*(.75+.4*vn(p.xy*70.)))*gs(p,vec3(.024,1.516,.13),vec3(.034,.016,.06))*fd;al=mix(al,al*vec3(.80,.66,.54),fk*.30);
   // まぶた：細い陰影と、まつ毛の生え際
   vec2 e2=(vec2(ax,p.y)-vec2(uFaceL.y,uFaceL.z-uFaceL.x))/vec2(1.,.50);float er=length(e2);float lid=gs(p,vec3(uFaceL.y,uFaceL.z-uFaceL.x+.0015,.140),vec3(.0170,.0088,.024));al*=mix(vec3(1.),vec3(.90,.79,.78),lid*.62);
+  al=mix(al,${V(.50,.060,52)},sat(vB)*.62);
   // 唇
   float ml=uFaceL.w-uFaceL.x+9.*p.x*p.x;float up=ml+.0078+.0009*smoothstep(.0,.0045,ax)-.0021*smoothstep(.006,.0245,ax)*smoothstep(.006,.0245,ax)-9.*p.x*p.x;float lo=ml-.0112-9.*p.x*p.x+.0165*pow(clamp(ax/.0245,0.,1.),2.6);
   float wob=(vn(vec2(p.x*700.,p.y*300.))-.5)*.0008*fd;float inF=step(.118,p.z)*step(1.455,p.y)*step(p.y,1.505);float lp=smoothstep(-.0010,.0008,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0222,.0260,ax))*inF;float seam=exp(-pow((p.y-ml)/.0014,2.))*lp;
@@ -22,14 +23,14 @@ void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFa
   float nail=smoothstep(.4,.7,vM.y);al=mix(al,${V(.80,.066,20)},nail*.8);al*=1.-vec3(.16,.30,.32)*min(1.,vM.w)*fm*.9;
   al=mix(${V(.42,.050,60)},al,smoothstep(.12,1.,vA));
   // きめ：毛穴・唇の縦じわ
-  float h=((vn(p.xy*2300.+p.z*900.)-.5)*.00002+(fbm(p.xy*620.+p.z*300.)-.5)*.00007)*(1.-lp)*(1.-nail)+lp*((vn(vec2(p.x*1500.+2.*vn(p.xy*300.),p.y*150.))-.5)*.00007+(vn(vec2(p.x*620.,p.y*90.+7.))-.5)*.00006);n=bmp(vP,n,h*fd*2.2-vM.w*.00022*fm);
-  float tz=gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));float ro=mix(.50,.40,tz*face)+.05*mot;ro=mix(ro,.32,lp);ro=mix(ro,.22,nail);
-  float sv=sunVis(vP,g,gl_FragCoord.xy);float nl=dot(n,uSun);vec3 w=vec3(.28,.13,.08);vec3 sv3=vec3(sv);if(uPhoto<.5)sv3=pow(vec3(sv),vec3(.72,1.,1.12));vec3 c=al/PI*uSunC*sss(nl,w)*sv3;
+  float h=((vn(p.xy*2300.+p.z*900.)-.5)*.00002+(fbm(p.xy*620.+p.z*300.)-.5)*.00004)*(1.-lp)*(1.-nail)+lp*((vn(vec2(p.x*1500.+2.*vn(p.xy*300.),p.y*150.))-.5)*.00007+(vn(vec2(p.x*620.,p.y*90.+7.))-.5)*.00006);n=bmp(vP,n,h*fd*2.2-vM.w*.00022*fm);
+  float tz=gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));float ro=mix(.53,.45,tz*face)+.03*mot;ro=mix(ro,.32,lp);ro=mix(ro,.22,nail);
+  float sv=sunVis(vP,g,gl_FragCoord.xy);float nl=dot(n,uSun);float thin=max(vM.z,gs(p,vec3(0.,1.512,.150),vec3(.016,.026,.05)));vec3 w=mix(vec3(.28,.13,.08),vec3(.46,.19,.11),thin);vec3 sv3=vec3(sv);if(uPhoto<.5)sv3=pow(vec3(sv),vec3(.62,1.,1.14));else{vec2 s2=h22(gl_FragCoord.xy+uSeed*37.7);float a2=s2.x*6.28318;vec3 t1=normalize(cross(g,vec3(.31,.85,.42))),t2=cross(g,t1);vec3 of_=(t1*cos(a2)+t2*sin(a2))*sqrt(-log(1.-s2.y*.96));sv3=vec3(sunVis(vP+of_*.0042,g,gl_FragCoord.xy),sunVis(vP+of_*.0017,g,gl_FragCoord.xy),sunVis(vP+of_*.0009,g,gl_FragCoord.xy));}vec3 c=al/PI*uSunC*sss(nl,w)*sv3;
   float ao=mix(.45,1.,vA);vec3 A;if(uPhoto>.5){float vis=skyVis(vP,g);A=uSkyL*sss(dot(n,uSkyD),w)*mix(vec3(vis),vec3(1.),0.)+uSkyL.g*vec3(.17,.10,.075)*(1.-vis)*max(dot(n,uSkyD),0.)+GB(n)*(.35+.65*ao);}else{A=shE(n)*ao+uSH[0]*.28*vec3(.20,.09,.05)*(1.-ao);}
-  c+=al*A;c+=al*uGB*.35*sat(.45-n.y*.55)*ao;
+  A*=vec3(1.10,1.,.84);c+=al*A;c+=al*uGB*.62*sat(.55-n.y*.45)*ao;
   // 薄い所（耳・指・小鼻）は、裏からの日が赤く透ける
   c+=uSunC/PI*vec3(.62,.13,.045)*sat(-nl*.8+.25)*vM.z*(uPhoto>.5?mix(.35,1.,sunVis(vP-g*.004-uSun*-.006,-g,gl_FragCoord.xy)):.75)*.55;
-  vec3 f0=vec3(.028);c+=(spec(n,v,uSun,f0,ro)*.85+spec(n,v,uSun,f0,ro*.6)*.18+spec(n,v,uSun,vec3(.03),.24)*lp*.35)*uSunC*sv;c+=envS(n,v,f0,ro,ao)*.55;
+  vec3 f0=vec3(.028);c+=(spec(n,v,uSun,f0,ro)*.85+spec(n,v,uSun,f0,ro*.7)*.07+spec(n,v,uSun,vec3(.03),.24)*lp*.35)*uSunC*sv;c+=envS(n,v,f0,ro,ao)*vec3(.44,.38,.30);
   float nv=max(dot(n,v),0.);c+=(uSunC*sv*sat(nl*.6+.4)*.030+uSH[0]*.012)*pow(1.-nv,4.)*(1.-lp); // 産毛のにじみ
   o=vec4(fog(c,vP),1.);}`;
 export const skinGrid=skinF.replace('float mot=','vec2 g1=abs(fract(q.xy/.005+.5)-.5)*.005/fwidth(q.xy),g2=abs(fract(q.xy/.02+.5)-.5)*.02/fwidth(q.xy);float mot=').replace(/o=vec4\(fog\(c,vP\),1\.\);\}$/,'c=mix(vec3(.0,.1,.9),c,smoothstep(.3,.9,min(g1.x,g1.y)));c=mix(vec3(.9,.0,.0),c,smoothstep(.4,1.2,min(g2.x,g2.y)));o=vec4(c,1.);}');

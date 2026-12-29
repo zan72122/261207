@@ -23,9 +23,9 @@ class Fuzz:
 def brows(S,B,Z,rng):
     ex,ey=.0292,B['eyeR'][0][1];pts=np.array([[.0105,.0142],[.018,.0172],[.027,.0205],[.0365,.0226],[.0445,.0206],[.0535,.0150]])+[0,ey];from scipy.interpolate import CubicSpline;t=np.linspace(0,1,6);cs=CubicSpline(t,pts);ct=cs.derivative()
     for sg in(1,-1):
-        n=760;u=rng.random(n)**.92*1.0;k=(u<.62)|(rng.random(n)>ss(.62,1.03,u)*.82);k&=(u>.10)|(rng.random(n)>.45);u=u[k];n=len(u);c=cs(u);T=nrm(ct(u));w=.0027*ss(-.10,.16,u)*(1-.80*ss(.45,1,u))+.00035;v=rng.random(n)+rng.random(n)-1;p=c+np.stack([-T[:,1],T[:,0]],1)*(v*w*1.25)[:,None];p[:,0]*=sg;ok,f,b=S.front(p);f,b,u,v,T=f[ok],b[ok],u[ok],v[ok],T[ok];n=len(u)
+        n=430;u=rng.random(n)**.92*1.0;k=(u<.62)|(rng.random(n)>ss(.62,1.03,u)*.82);k&=(u>.10)|(rng.random(n)>.45);u=u[k];n=len(u);c=cs(u);T=nrm(ct(u));w=.0027*ss(-.10,.16,u)*(1-.80*ss(.45,1,u))+.00035;v=rng.random(n)+rng.random(n)-1;p=c+np.stack([-T[:,1],T[:,0]],1)*(v*w*1.25)[:,None];p[:,0]*=sg;ok,f,b=S.front(p);f,b,u,v,T=f[ok],b[ok],u[ok],v[ok],T[ok];n=len(u)
         p0=S.mix(S.S['P'],f,b);N=nrm(S.mix(S.NP,f,b));Q=S.frame(f,b);up=(1-ss(.02,.34,u))*1.25-ss(.5,1,u)*.25-v*.45;d=nrm(np.stack([T[:,0]*sg,T[:,1]+up,0*u],1))+rng.normal(0,.10,(n,3))*[1,1,0];d=np.einsum('nij,nj->ni',Q,d);d=nrm(d-N*(d*N).sum(1,keepdims=True));dn=np.einsum('nij,j->ni',Q,np.array([0,-1.,0]));L=(.0046+.0028*ss(0,.3,u)-.0034*ss(.62,1,u))*(.75+.4*rng.random(n));a=np.linspace(0,1,5)
-        C=p0[:,None]+d[:,None]*(L[:,None]*a)[:,:,None]+N[:,None]*(.00012+.0006*np.sin(a*2.2))[None,:,None]+dn[:,None]*((L*.20*ss(.1,.5,u))[:,None]*a*a)[:,:,None];Z.add(C,np.full(n,.000048),0,S.mix(S.S['W'],f,b),S.mix(S.S['M']['blink'],f,b)*.6)
+        C=p0[:,None]+d[:,None]*(L[:,None]*a)[:,:,None]+N[:,None]*(.00012+.0006*np.sin(a*2.2))[None,:,None]+dn[:,None]*((L*.20*ss(.1,.5,u))[:,None]*a*a)[:,:,None];Z.add(C,.000078*(.8+.45*rng.random(n)),0,S.mix(S.S['W'],f,b),S.mix(S.S['M']['blink'],f,b)*.6)
 def lashes(B,Z,rng):
     hq=B['R'].G['head'][0]
     for s,sg,ci in(('l',1,0),('r',-1,1)):
@@ -43,7 +43,7 @@ def lashes(B,Z,rng):
                     P=np.array(P);md=np.tile(cm(u),(K,1));t=np.linspace(0,1,K)[:,None]
                     if upper:md=md+qrot(hq,np.concatenate([0*t,-t*ln*1.35,t*ln*.10],1))  # 閉じると下を向く
                     L.append(P);MO.append(md);RW.append(1 if upper else .7)
-            L=np.array(L);H=B['R'].head['head'];Lp=qrot(hq,L.reshape(-1,3))+B['R'].G['head'][1];W=np.zeros((len(L),len(GROUP)));W[:,4]=1;Z.add(Lp.reshape(L.shape),np.array(RW)*.000050,1,W,np.array(MO))
+            L=np.array(L);H=B['R'].head['head'];Lp=qrot(hq,L.reshape(-1,3))+B['R'].G['head'][1];W=np.zeros((len(L),len(GROUP)));W[:,4]=1;Z.add(Lp.reshape(L.shape),np.array(RW)*.000066,1,W,np.array(MO))
 def nails(S,B):
     """塗り分け：x 血色 y 爪 z 薄さ（光が透ける） w 関節のしわ"""
     R=B['R'];p=S['R'];n=normals(S['R'],S['F']);o=np.zeros((len(p),4));g=lambda d,r:np.exp(-(d/r)**2)
@@ -59,3 +59,8 @@ def nails(S,B):
                 e=p-q;al=e@dq;rad=np.linalg.norm(e-al[:,None]*dq,axis=1);h=(np.abs(al)<.012)&(rad<.0125);w=kk*(np.exp(-((al-.0014)/.0005)**2)+np.exp(-((al+.0014)/.0005)**2)+.8*np.exp(-(al/.0005)**2))*h;o[:,3]=np.maximum(o[:,3],w)
         ear=np.array([.076 if s=='L' else -.076,B['eyeR'][0][1]-.018,.012]);o[:,2]=np.maximum(o[:,2],np.exp(-(((p-ear)/[.012,.036,.026])**2).sum(1))*(np.abs(p[:,0])>.066))
     k=np.exp(-(((np.abs(p)-[.0125,B['noseR'][1]-.004,B['noseR'][2]-.016])/[.008,.008,.012])**2).sum(1));o[:,2]=np.maximum(o[:,2],k*.6);return o
+
+def browmask(S,B):
+    """眉の下地：毛の間に見える淡い影。安静座標の曲線からの遠さで決める"""
+    from scipy.interpolate import CubicSpline;ey=B['eyeR'][0][1];pts=np.array([[.0105,.0142],[.018,.0172],[.027,.0205],[.0365,.0226],[.0445,.0206],[.0535,.0150]])+[0,ey];t=np.linspace(0,1,90);c=CubicSpline(np.linspace(0,1,6),pts)(t);w=.0030*ss(-.10,.16,t)*(1-.72*ss(.45,1,t))+.0005;p=S['R'];o=np.zeros(len(p));k=np.where((p[:,2]>.04)&(np.abs(p[:,1]-ey-.018)<.016))[0]
+    d=np.linalg.norm(np.stack([np.abs(p[k,0]),p[k,1]],1)[:,None]-c[None],axis=2)/w[None];o[k]=(np.exp(-(d.min(1)/1.05)**2)*np.interp(d.argmin(1)/89,[0,.12,.7,1],[.45,.9,.9,.5]));return o

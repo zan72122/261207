@@ -41,7 +41,7 @@ FACE={'head/head-age-decr':.10,'head/head-oval':.42,'head/head-invertedtriangula
  'cheek/#-cheek-bones-incr':.34,'cheek/#-cheek-volume-incr':.10,'cheek/#-cheek-trans-up':.28,'ears/#-ear-scale-decr':.35,'ears/#-ear-wing-decr':.6,'ears/#-ear-flap-decr':.2}
 UC='expression/units/caucasian/'
 REST={UC+'mouth-corner-puller':.30,UC+'mouth-compression':.10,UC+'eyebrows-left-inner-up':.28,UC+'eyebrows-right-inner-up':.24,'unit:cheekSquintLeft':.16,'unit:cheekSquintRight':.14}
-MORPH={'blink':{'unit:eyeBlinkLeft':1.08,'unit:eyeBlinkRight':1.08},'smile':{'unit:mouthSmileLeft':.55,'unit:mouthSmileRight':.55,'unit:cheekSquintLeft':.45,'unit:cheekSquintRight':.45},'up':{'unit:eyeLookUpLeft':1.,'unit:eyeLookUpRight':1.}}
+MORPH={'blink':{'unit:eyeBlinkLeft':1.08,'unit:eyeBlinkRight':1.08},'smile':{'unit:mouthSmileLeft':.62,'unit:mouthSmileRight':.62,'unit:cheekSquintLeft':.60,'unit:cheekSquintRight':.60,'unit:eyeSquintLeft':.45,'unit:eyeSquintRight':.45},'up':{'unit:eyeLookUpLeft':1.,'unit:eyeLookUpRight':1.}}
 ASYM=[([.034,1.5655,.125],[.020,.010,.05],[0,.0010,0]),([-.040,1.562,.120],[.020,.009,.05],[.0002,-.0004,0]),([-.0245,1.4855,.125],[.012,.011,.04],[-.0004,.0010,.0002]),([0,1.508,.155],[.013,.016,.03],[.0005,0,0]),([-.006,1.45,.125],[.034,.018,.06],[-.0008,0,0]),([-.046,1.5,.1],[.022,.020,.05],[-.0004,.0003,.0008])]
 # ---- 細分（カトマル・クラーク）。列に並べた属性を一度に ----
 def subdivide(A,F):

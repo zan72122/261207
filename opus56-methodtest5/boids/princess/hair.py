@@ -1,7 +1,7 @@
 # 髪：頭皮から生えた導き毛を風の中で解き、8 秒の輪にして焼く。見える毛は、ブラウザ側で導き毛のあいだを補って生やす
 import cloth as _c
 from scipy.spatial import cKDTree
-HC=np.array([0,1.599,.045]);HL=np.array([[0,1.627],[18,1.627],[34,1.6235],[47,1.614],[57,1.602],[67,1.580],[76,1.560],[84,1.573],[92,1.585],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
+HC=np.array([0,1.599,.045]);HL=np.array([[0,1.6225],[18,1.6225],[34,1.619],[47,1.611],[57,1.602],[67,1.592],[76,1.586],[84,1.587],[92,1.589],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
 az=lambda p:np.degrees(np.arctan2(p[...,0],p[...,2]-HC[2]))
 def hairline(a):a=np.abs(a);i=np.clip(np.searchsorted(HL[:,0],a,side='right')-1,0,len(HL)-2);t=(a-HL[i,0])/(HL[i+1,0]-HL[i,0]);return HL[i,1]+(HL[i+1,1]-HL[i,1])*ss(0,1,t)
 hF=S1['F'];hR=S1['R'];hP=S1['P'];ctr=hR[hF].mean(1);nn=np.cross(hR[hF[:,1]]-hR[hF[:,0]],hR[hF[:,2]]-hR[hF[:,0]]);ar=np.linalg.norm(nn,axis=1);nn/=ar[:,None]+1e-12;ok=(ctr[:,1]>1.49)&~((np.abs(ctr[:,0])>.0772)&(ctr[:,1]<1.589))&(ctr[:,1]>hairline(az(ctr))-.006)&(np.einsum('ij,ij->i',nn,ctr-HC)>.01)

@@ -14,12 +14,6 @@ def put_cloth(name,O,wrap,W,step):
     j,w=bones4(W);put('cl_j_'+name,j,'u1');put('cl_w_'+name,w,'u1');meta['cloth'][name]=dict(nu=nu,nv=nv,wrap=int(wrap),nf=nf,su=su,sv=sv,lu=len(iu),lv=len(iv),ds=DS,len=float(np.linalg.norm(np.diff(O[0],axis=0),axis=-1).sum(0).mean()),wid=[float(np.linalg.norm(np.diff(O[0][k],axis=0),axis=-1).sum()) for k in(0,nv//2,nv-1)])
 # スカートの上端は帯の下へすぼめる
 _k=CL['skirt'].copy();_c0=_k[0,:8].mean((0,1));_w=(1-ss(0,9,np.arange(_k.shape[1])))[None,:,None,None];_rel=_k-_c0;_rel*=1-.115*_w*np.array([1,0,1]);CL=dict(CL.items());CL['skirt']=_rel+_c0
-# ブラウスのたるみは、胴着の厚みの上に載せる
-def overbodice(Q,rows_in):
-    nv,nu,_=Q.shape;q=Q.reshape(-1,3).copy();d,i=_bt.query(q);NN=normals(CS['P'],CS['F']);r=CS['R'][i];a=np.arctan2(r[:,0],r[:,2]-.045);of=((q-CS['P'][i])*NN[i]).sum(1);need=.0150*(1-ss(CTOP(a)-.004,CTOP(a)+.022,r[:,1]));need[np.repeat(np.arange(nv),nu)>=nv-rows_in]=-1;ps=np.maximum(0,need-of).reshape(nv,nu)
-    for _ in range(6):b=.5*ps+.125*(np.roll(ps,1,1)+np.roll(ps,-1,1)+np.vstack([ps[:1],ps[:-1]])+np.vstack([ps[1:],ps[-1:]]));ps=np.maximum(b,ps*.9)
-    ps[nv-rows_in:]=0;return Q+(NN[i]*ps.reshape(-1,1)).reshape(nv,nu,3)
-CL['chemise']=overbodice(CL['chemise'][0],2)[None]
 put_cloth('skirt',CL['skirt'],True,root1(80*264),(3,2))
 for s in 'LR':put_cloth('sleeve'+s,CL['sleeve'+s],True,bindw(CL['sleeve'+s][0].reshape(-1,3)),(3,2))
 put_cloth('chemise',CL['chemise'],True,bindw(CL['chemise'][0].reshape(-1,3)),(1,1))
@@ -86,9 +80,10 @@ def ruffle(base,out,up,W,h,amp,waves,kind=5,rows=9,seed=0):
     SW.add(np.concatenate(P),grid(n,rows,True),U=np.concatenate(U),W=np.tile(W,(rows,1)))
 def dense(P,k):
     from scipy.interpolate import CubicSpline;n=len(P);return CubicSpline(np.arange(n+1),np.r_[P,P[:1]],bc_type='periodic')(np.arange(n*k)/k)
-top=dense(CL['chemise'][0][0],4);_,i=cKDTree(TS['P']).query(top);Nn=nrm(smoothring(TNP[i],12));tt=nrm(np.roll(top,-1,0)-np.roll(top,1,0));uu=nrm(np.cross(Nn,tt));uu*=np.sign(uu[:,1:2]);Wt=bindw(top);ruffle(top+Nn*.001,Nn,nrm(uu+Nn*.35),Wt,.0145,.0036,40,seed=1);cord(smoothring(top,6)[::4]+Nn[::4]*.0030,.0016,Wt[::4],LACE,6,True)
-for s in 'LR':
-    e=CL['sleeve'+s][0][-1];ax=nrm(R.pt('wrist.'+s)-R.pt('lowerarm01.'+s));c=e.mean(0);o=nrm(e-c);We=bindw(e);We[:]=We.mean(0);n=len(e);PC=[];UC_=[]
-    for j in range(7):t=j/6;PC.append(e+ax*(.024*t-.004)+o*(.0022+.0016*np.sin(np.pi*t)));UC_.append(np.stack([np.arange(n)/n*6.2832,np.full(n,t),0*np.arange(n)+2,np.full(n,LINING)],1))
-    SW.add(np.concatenate(PC),grid(n,7,True),U=np.concatenate(UC_),W=np.tile(We,(7,1)));e2=dense(PC[-1],6);ruffle(e2-ax*.002,nrm(e2-e2.mean(0)),np.tile(ax,(len(e2),1)),np.repeat(We,6,0),.0230,.0036,11,seed=3);cord(PC[1]+o*.0018,.0012,We,LACE,6,True);cord(PC[-1]+o*.0018,.0012,We,LACE,6,True)
+top=dense(CL['chemise'][0][0][::2],4);_,i=cKDTree(TS['P']).query(top);Nn=nrm(smoothring(TNP[i],12));tt=nrm(np.roll(top,-1,0)-np.roll(top,1,0));uu=nrm(np.cross(Nn,tt));uu*=np.sign(uu[:,1:2]);Wt=bindw(top);ruffle(top+Nn*.001,Nn,nrm(uu+Nn*.35),Wt,.0145,.0036,40,seed=1);cord(smoothring(top,6)[::4]+Nn[::4]*.0030,.0016,Wt[::4],LACE,6,True)
+for s in 'LR':# 袖口：手首の太さに沿わせた帯と、手の甲へ少しかぶさるひだ
+    e=CL['sleeve'+s][0][-1];ax=nrm(R.pt('wrist.'+s)-R.pt('lowerarm01.'+s));We=bindw(e);We[:]=We.mean(0);n=len(e);PC=[];UC_=[];q=e.copy()
+    for j in range(9):t=j/8;q=fitring(e+ax*(.030*t-.003) if j==0 else q+ax*.030/8,ax,.0050+.0014*np.sin(np.pi*t),24 if j==0 else 6,3);PC.append(q);UC_.append(np.stack([np.arange(n)/n*6.2832,np.full(n,t),0*np.arange(n)+2,np.full(n,LINING)],1))
+    SW.add(np.concatenate(PC),grid(n,9,True),U=np.concatenate(UC_),W=np.tile(We,(9,1)));e2=dense(PC[-1],6);oo=lambda q:nrm(q-q.mean(0));ruffle(e2-ax*.002,oo(e2),np.tile(ax,(len(e2),1)),np.repeat(We,6,0),.0165,.0026,13,seed=3)
+    for q in(PC[1],PC[-1]):cord(q+oo(q)*.0012,.0011,We,LACE,6,True)
 Vw,Fw=SW.done();j,w=bones4(Vw['W']);put('sw_p',Vw['P'],'f4');put('sw_n',np.c_[q8(Vw['N']),0*Vw['N'][:,0]],'i1');put('sw_u',Vw['U'],'f4');put('sw_j',j,'u1');put('sw_w',w,'u1');put('sw_i',Fw.ravel(),'u4');log('縫い付ける物',len(Vw['P']),len(Fw))
