@@ -11,7 +11,7 @@ const HAR = ['F#4 . D5 . . .', 'E5 . C#5 . . .', 'D5 . B4 . F#4 .', 'A4 . . F#4 
 const STEP = ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#5', 'D5', 'E5', 'F#5', 'A5', 'D6'], PENTA = ['D4', 'E4', 'F#4', 'A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6', 'F#6', 'A6'];
 
 export class Sound {
-  constructor() { this.ctx = null; this.birds = 0; this.alt = 0; this.mode = 'ground'; this.t0 = 0; this.free = 0; this.step = 0; }
+  constructor() { this.ctx = null; this.birds = 0; this.alt = 0; this.mode = 'ground'; this.show = 0; this.t0 = 0; this.free = 0; this.step = 0; }
   // 最初に触れた瞬間に音の部屋を作る
   start(ctx) {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.(); return; }
@@ -58,6 +58,14 @@ export class Sound {
   horn() { this.tone(293.7, 0, { v: .07, a: .05, sus: .16, d: .3, type: 'triangle', h: [[1, 1, 1], [1.5, .6, 1], [2, .2, 1]], wet: .4 }); }
   joined(n) { if (!this.ctx) return; const t = this.now, b = 3 + n % 6; this.box(hz(PENTA[b]), t, .085); this.box(hz(PENTA[b + 2]), t + .09, .08); this.box(hz(PENTA[b + 4]), t + .18, .07); }
   finale() { if (!this.ctx) return; const t = this.now; ['D4', 'F#4', 'A4', 'D5', 'F#5', 'A5', 'D6', 'F#6'].forEach((n, i) => this.harp(hz(n), t + i * .07, .085, { pan: i * .16 - .56 })); for (const n of ['D4', 'F#4', 'A4', 'D5']) this.flute(hz(n), t + .5, .028, 1.5); }
+  // ---- 山場の音（凧ごと） ----
+  whale(k = 0) { this.tone(k ? 260 : 150, 0, { v: .09, a: .25, sus: .3, d: 1.1, glide: 1.5, h: [[1, 1, 1], [2, .3, .8], [3, .08, .6]], wet: .9 }); this.tone(k ? 330 : 196, .5, { v: .04, a: .3, sus: .2, d: 1, glide: .8, wet: .9 }); }
+  baby(k = 0) { if (!this.ctx) return; const t = this.now, f = hz(PENTA[clamp(5 + k % 6, 0, 13)]); this.tone(f, t + .05, { v: .07, a: .02, d: .16, glide: 1.4, wet: .4 }); this.tone(f * 1.5, t + .2, { v: .06, a: .02, d: .22, glide: 1.25, wet: .4 }); }
+  star(k = 0) { if (!this.ctx) return; const t = this.now, i = [0, 2, 4, 5, 7, 9, 10, 12][k % 8]; this.box(hz(PENTA[clamp(i, 0, 13)]) * 2, t, .075); this.box(hz(PENTA[clamp(i + 1, 0, 13)]) * 2, t + .1, .035); }
+  gong() { this.tone(98, 0, { v: .13, a: .02, d: 2.4, h: [[1, 1, 1], [2.01, .4, .8], [2.76, .2, .6], [4.1, .08, .4]], wet: .8 }); }
+  piyo() { if (!this.ctx) return; const t = this.now; for (const d of [0, .14]) this.tone(1900, t + d, { v: .045, a: .012, d: .09, glide: 1.35, wet: .4 }); }
+  hyu() { this.tone(520, 0, { v: .022, a: .1, sus: .3, d: .25, glide: 2.1, wet: .6 }); }
+  hanabi(k = 0) { if (!this.ctx) return; const t = this.now; this.tone(118, t, { v: .16, a: .008, d: .42, glide: .55, wet: .5 }); this.hiss(t + .02, { v: .03, d: .9, f: 2400, q: .5, a: .05, wet: .6 }); for (let i = 0; i < 4; i++) this.box(hz(PENTA[clamp(6 + (k * 2 + i * 2) % 8, 0, 13)]), t + .06 + i * .07, .035); }
   // 鳥の声：12種それぞれ
   voice(k, pan = 0, v = 1) {
     if (!this.ctx) return; const t = this.now, z = (f, dt, g, d, vol, type = 'sine', h = [[1, 1, 1], [2, .15, .8]]) => this.tone(f, t + dt, { v: vol * v, d, a: .014, glide: g, type, h, pan, wet: .5 });
@@ -92,6 +100,12 @@ export class Sound {
     }
     if (this.mode === 'down') { if (is(mel)) this.box(hz(mel), t, .06, o(.1)); if (e === 0) { this.harp(hz(ch[0]) * 2, t, .06, o(0)); for (const k of [1, 2, 3]) this.flute(hz(ch[k]), t, .012, L * 2.3, o(k * .2 - .4)); } return; }
     const big = this.mode === 'circle';
+    if (big) switch (this.show) { // 凧ごとに、のせる楽器を変える
+      case 1: if (e % 2 === 0 || bar % 2) this.tone(hz(ch[1 + (e * 2 + bar) % 3]) * 2, t, { v: .03, a: .003, d: .12, glide: 1.12, to: M, pan: e * .2 - .5, wet: .4 }); break;                     // ぽこぽこ
+      case 2: this.box(hz(ch[1 + (5 - e) % 3]) * 4, t, .012, o(.5 - e * .2)); break;                                                                                          // きらきら
+      case 3: if (e === 0 || e === 3 || (e === 5 && bar % 2)) this.tone(82, t, { v: e ? .06 : .13, d: .3, glide: .7, to: M, wet: .25 }); if (e === 0) this.flute(hz(ch[3]) * 2, t, .012, L * 2, o(-.4)); break; // やさしい太鼓と笛
+      case 4: if (e === 0 || e === 2 || e === 4) this.hiss(t, { v: e ? .012 : .024, d: e ? .06 : .1, f: 1500, q: .5, to: M, wet: .2 }); if (e === 0) this.tone(98, t, { v: .1, d: .2, glide: .6, to: M }); break; // 小太鼓
+    }
     if (e === 0) this.tone(hz(ch[0]) * 2, t, { v: big ? .13 : .09, d: .6, a: .012, type: 'triangle', to: M, wet: .15 }); if ((e === 2 || e === 4) && (big || n >= 1)) for (const k of [1, 2, 3]) this.harp(hz(ch[k]), t, big ? .03 : .024, o(-.25));
     if (is(mel)) { this.box(hz(mel), t, big ? .085 : .07, o(.05)); if (big || al > .5) this.flute(hz(mel), t, big ? .034 : .018, e === 0 ? L * .9 : L * .55, o(.12)); }
     if (al > .12) this.harp(hz(ch[1 + [0, 1, 2, 2, 1, 0][e]]) * 2, t, .018 + .012 * al, o(e * .2 - .5));                                    // 高くなると分散和音

@@ -3,16 +3,17 @@ import * as THREE from 'three';
 import { TAU } from './util.js';
 const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
 
-// 種類 0:けむり 1:きらめき 2:花びら 3:輪 4:羽根
+// 種類 0:けむり 1:きらめき 2:花びら 3:輪 4:羽根 5:花火の玉（明るい空でも色が見える）
 export class FX {
   constructor(scene) {
-    const N = this.N = 900; this.i = 0; const F = k => new Float32Array(N * k); this.p = F(3); this.v = F(3); this.c = F(4); this.s = F(3); this.life = F(1); this.max = F(1).fill(1); this.sz = F(1); this.g = F(1); this.drag = F(1); this.a0 = F(1);
+    const N = this.N = 1500; this.i = 0; const F = k => new Float32Array(N * k); this.p = F(3); this.v = F(3); this.c = F(4); this.s = F(3); this.life = F(1); this.max = F(1).fill(1); this.sz = F(1); this.g = F(1); this.drag = F(1); this.a0 = F(1);
     const g = this.geo = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', this.p, 3], ['aC', this.c, 4], ['aS', this.s, 3]]) g.setAttribute(n, new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage)); this.u = { uPx: { value: 1 } };
     const m = new THREE.ShaderMaterial({ ...blend, uniforms: this.u, vertexShader: 'attribute vec4 aC; attribute vec3 aS; uniform float uPx; varying vec4 vC; varying vec2 vS; void main(){ vec4 mv=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=aC.a<=0.?0.:clamp(uPx*aS.x/-mv.z,0.,uPx*.4); vC=aC; vS=aS.yz; }',
       fragmentShader: `varying vec4 vC; varying vec2 vS;
 void main(){ vec2 p=gl_PointCoord*2.-1.; float c=cos(vS.y),s=sin(vS.y); p=mat2(c,-s,s,c)*p; float r=length(p),k=vS.x;
  if(k<.5){ float a=smoothstep(1.,0.,r); a*=a*vC.a; if(a<.004) discard; gl_FragColor=vec4(vC.rgb*a,a); }
  else if(k<1.5){ float q=max(0.,1.-r); float st=.35*q*q+.05*max(0.,1.-abs(p.x))*max(0.,1.-abs(p.y))/(.05+min(abs(p.x),abs(p.y))*9.)*q; gl_FragColor=vec4(vC.rgb*st*vC.a*2.6,0.); }
+ else if(k>4.5){ float a=smoothstep(1.,.5,r)*.9, g=exp(-r*r*5.); gl_FragColor=vec4((vC.rgb*(.75+g*.5)+vec3(1.)*g*g*.55)*a,a*.85)*vC.a; }
  else if(k<2.5){ p.x*=1.+.8*abs(sin(vS.y*2.3)); float d=length(p*vec2(1.5,1.))-.8+smoothstep(.22,0.,abs(p.x))*smoothstep(-.35,-.85,p.y)*.5; float a=smoothstep(.06,-.06,d)*vC.a; if(a<.01) discard; gl_FragColor=vec4(vC.rgb*(.86+.2*p.y)*a,a); }
  else if(k<3.5){ float a=smoothstep(.2,0.,abs(r-.78))*vC.a; if(a<.004) discard; gl_FragColor=vec4(vC.rgb*a,a*.25); }
  else { vec2 q=p; q.x+=q.y*q.y*.25; float w=.26*sqrt(max(0.,1.-q.y*q.y))*(1.-.2*q.y); float a=smoothstep(.05,-.03,abs(q.x)-w)*vC.a; if(a<.01) discard; float l=smoothstep(.04,.0,abs(q.x)); gl_FragColor=vec4(vC.rgb*(1.-.18*l-.1*step(.5,fract((q.y+abs(q.x))*7.)))*a,a); } }` });
@@ -28,7 +29,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float c=cos(vS.y),s=sin(vS.y); p=mat2(c
     for (let i = 0; i < this.N; i++) {
       if (this.life[i] <= 0) { this.c[i * 4 + 3] = 0; continue; } this.life[i] -= dt; const t = Math.max(0, this.life[i] / this.max[i]), k = Math.exp(-this.drag[i] * dt), o = i * 3, kind = this.s[o + 1], wf = kind === 2 || kind === 4 ? 1 : kind === 0 ? .35 : 0;
       this.v[o] = this.v[o] * k + w[0] * wf * dt; this.v[o + 1] = this.v[o + 1] * k + this.g[i] * dt; this.v[o + 2] = this.v[o + 2] * k + w[2] * wf * dt; for (let q = 0; q < 3; q++) this.p[o + q] += this.v[o + q] * dt;
-      this.c[i * 4 + 3] = this.a0[i] * (kind === 0 ? t * Math.min(1, (1 - t) * 9) : kind === 3 ? t * t : Math.min(1, t * 2.4) * (kind === 1 ? .7 + .3 * Math.sin(this.life[i] * 21 + i) : 1)); this.s[o] = this.sz[i] * (kind === 0 ? 1.7 - t * .9 : kind === 1 ? .4 + .6 * t : kind === 3 ? 1 - t * t * .85 : Math.min(1, (1 - t) * 9)); if (kind !== 3) this.s[o + 2] += dt * (kind === 2 ? 2.2 : kind === 4 ? 1.1 : .25) * (i & 1 ? 1 : -1);
+      this.c[i * 4 + 3] = this.a0[i] * (kind === 0 ? t * Math.min(1, (1 - t) * 9) : kind === 3 ? t * t : Math.min(1, t * 2.4) * (kind === 1 ? .7 + .3 * Math.sin(this.life[i] * 21 + i) : 1)); this.s[o] = this.sz[i] * (kind === 0 ? 1.7 - t * .9 : kind === 1 || kind === 5 ? .4 + .6 * t : kind === 3 ? 1 - t * t * .85 : Math.min(1, (1 - t) * 9)); if (kind !== 3) this.s[o + 2] += dt * (kind === 2 ? 2.2 : kind === 4 ? 1.1 : .25) * (i & 1 ? 1 : -1);
     }
     for (const n of ['position', 'aC', 'aS']) this.geo.attributes[n].needsUpdate = true;
   }

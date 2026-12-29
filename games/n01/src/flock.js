@@ -1,5 +1,6 @@
 // 鳥の群れ。空で出会い、凧のまわりを回り、夕日の輪を描き、いっしょに丘へ帰ってくる。
 import * as THREE from 'three';
+import { LANE, PAINT, ringAt } from './shows.js';
 import { SPECIES, birdGeo, birdMat } from './birds.js';
 import { clamp, damp, lch, mix, noise3, rng, sat, smooth, PI, TAU } from './util.js';
 const V3 = THREE.Vector3;
@@ -24,7 +25,7 @@ export class Flock {
   pop(b) { b.v.set((b.rnd - .5) * 5, 5.5, 2); b.cloud = null; this.join(b); }
   join(b) { if (b.met) return; b.met = true; this.set(b, 'flock'); b.spin = TAU; b.happy = 1.2; const R = this.birds.filter(o => o.state === 'flock' && o.ring === b.ring && o !== b); b.th = Math.atan2(-(b.p.z - this.env.kite.p.z), b.p.x - this.env.kite.p.x); void R; this.env.onJoin(b); }
   reset() { for (const b of this.birds) b.met = false; }
-  circle() { const L = this.birds.filter(b => b.met && b.state === 'flock').sort((a, b) => a.ring - b.ring || a.i - b.i), o = []; for (let i = 0, j = L.length - 1; i <= j; i++, j--) { o.push(L[i]); if (i < j) o.push(L[j]); } o.forEach((b, k) => { b.order = k; b.line = lch(.8, .165, 20 + k / o.length * 345).map(v => v * 1.12); b.lane = (k % 2 ? -.55 : .45) + (b.ring === 2 ? .5 : 0); this.set(b, 'circle'); }); this.nC = o.length; }
+  circle(C) { const L = this.birds.filter(b => b.met && b.state === 'flock').sort((a, b) => a.ring - b.ring || a.i - b.i), o = []; for (let i = 0, j = L.length - 1; i <= j; i++, j--) { o.push(L[i]); if (i < j) o.push(L[j]); } o.forEach((b, k) => { b.order = k; b.line = PAINT[C.kind](k / o.length).map(v => v * 1.12); b.lane = LANE[C.kind] ? (k % 2 ? -.55 : .45) + (b.ring === 2 ? .5 : 0) : k % 2 ? -2.3 : 2.2; this.set(b, 'circle'); }); this.nC = o.length; }
   home() { const P = this.env.perches.slice(), G = this.env.lawn.slice(); this.birds.filter(b => b.met).forEach(b => { const lawn = () => { const s = G.shift(); if (s) G.push(s.clone().add(new V3(.9, 0, .9))); return s; }; b.perch = b.ring === 2 || !P.length ? lawn() : P.splice(Math.floor(b.rnd * P.length), 1)[0]; b.ground = !this.env.perches.includes(b.perch); this.set(b, 'home'); b.delay = b.rnd * 3.4; }); }
   greet(b) { b.happy = 1; if (b.state === 'perch') { b.hv = 3.2; b.flut = .6; } else b.spin = TAU; }
 
@@ -40,12 +41,12 @@ export class Flock {
         case 'hide': b.p.set(b.cloud.x, b.cloud.y - .2, b.cloud.z - .1); hide = true; break;
         case 'roam': { const s = this.time * (.7 + b.rnd * .3) + b.ph; T.set(K.x * .25 + b.off.x + Math.sin(s) * 1.5, K.y + b.off.y + Math.sin(s * 1.7) * .7, K.z + b.off.z + Math.cos(s) * 1.3); want = T; sp = 8; const d = Math.hypot(b.p.x - K.x, b.p.y - K.y, (b.p.z - K.z) * .4); if (b.t > 1.3 && G.stage === 'fly' && (d < 1.9 + wind * 2.2 || b.t > mix(13, 3.6, sat(wind * 1.1)))) this.join(b); break; }
         case 'flock': { const R = RR[b.ring] + (b.rnd - .5) * .5, e = b.happy > 0 ? 1.12 : 1, c = Math.cos(b.th) * R * e, s = Math.sin(b.th) * R * e; T.set(K.x + c, K.y + (s > 0 ? s * .42 : s * .74) + .25 + Math.sin(this.time * 1.3 + b.ph) * .28, K.z - (s > 0 ? s * .85 : s * .5)); want = T; sp = 12; break; }
-        case 'circle': { const a = C.a - (b.order + 1) * TAU / (this.nC + 1), R = C.r + b.lane; T.set(C.p.x + Math.cos(a) * R, C.p.y + Math.sin(a) * R, C.p.z - Math.sin(a) * R * .42); want = T; sp = 26; turn = 7; rel = 0; effort = .45; break; }
+        case 'circle': { ringAt(C, (b.order + 1) * TAU / (this.nC + 1), b.lane * (1 - C.form * .6), T); want = T; sp = 26 + C.form * 10; turn = 7 + C.form * 9; rel = 0; effort = .45; break; }
         case 'home': { const q = b.perch, w = b.t - b.delay; if (w < 0) { const s = b.th += dt * .8; T.set(q.x + Math.cos(s) * 5, q.y + 6 + b.rnd * 3, q.z + 4 + Math.sin(s) * 4); want = T; sp = 10; } else { const d = b.p.distanceTo(q); T.copy(q); T.y += Math.min(2.2, d * .35); want = T; sp = clamp(d * 1.5, 1.1, 8); turn = 6; effort = d < 3 ? 1 : .6; if (d < .2) { b.p.copy(q); b.v.set(0, 0, 0); this.set(b, 'perch'); b.yaw = (b.rnd - .5) * 1.5; b.next = 1 + b.rnd * 4; } } rel = 0; break; }
         case 'perch': { fold = 1; b.next -= dt; if (b.next < 0) { b.next = 1.6 + Math.random() * 4.5; if (Math.random() < .5) { b.hv = 2.1; b.yawT = (Math.random() - .5) * 2; } else b.look = (Math.random() - .5) * 1.1; if (Math.random() < .16) this.env.chirp(b, .35); } if (b.hop > 0 || b.hv > 0) { b.hv -= 9 * dt; b.hop = Math.max(0, b.hop + b.hv * dt); if (b.hop === 0) b.hv = 0; } b.flut = Math.max(0, (b.flut || 0) - dt); if (b.flut > 0) fold = .25; break; }
       }
       if (hide) { m.m.setMatrixAt(b.j, this.M.makeScale(0, 0, 0)); if (b.trail) { lines.end(b.trail); b.trail = null; } continue; }
-      if (want) { D.subVectors(want, b.p).multiplyScalar(b.state === 'circle' ? 5 : 2.1); if (b.state === 'flock' || b.state === 'roam') D.add(kva); const l = D.length(), mx = sp + (b.state === 'flock' || b.state === 'roam' ? kva.length() : 0); if (l > mx) D.multiplyScalar(mx / l); b.v.lerp(D, 1 - Math.exp(-dt * turn)); b.p.addScaledVector(b.v, dt); F.copy(b.v).addScaledVector(kva, -rel); if (b.state === 'flock') F.add(S.set(-Math.sin(b.th) * 1.6, Math.cos(b.th) * .5, -Math.cos(b.th) * 1.4)); }
+      if (want) { D.subVectors(want, b.p).multiplyScalar(b.state === 'circle' ? 5 + C.form * 5 : 2.1); if (b.state === 'flock' || b.state === 'roam') D.add(kva); const l = D.length(), mx = sp + (b.state === 'flock' || b.state === 'roam' ? kva.length() : 0); if (l > mx) D.multiplyScalar(mx / l); b.v.lerp(D, 1 - Math.exp(-dt * turn)); b.p.addScaledVector(b.v, dt); F.copy(b.v).addScaledVector(kva, -rel); if (b.state === 'flock') F.add(S.set(-Math.sin(b.th) * 1.6, Math.cos(b.th) * .5, -Math.cos(b.th) * 1.4)); }
       // 体の向き
       const perched = fold > .2; b.fold = damp(b.fold, fold, 7, dt);
       if (perched) { b.yaw = damp(b.yaw || 0, b.yawT || 0, 4, dt); const long = !!b.s.neck, up = long ? .06 : .42; b.head = damp(b.head, (long ? (b.id === 'duck' ? .5 : 1.25) : .4) + Math.sin(this.time * .9 + b.ph) * .06, 5, dt); this.B.makeRotationFromEuler(new THREE.Euler(-up, b.yaw + (b.look || 0) * .3, 0, 'YXZ')); b.q.slerp(new THREE.Quaternion().setFromRotationMatrix(this.B), 1 - Math.exp(-dt * 8)); }
