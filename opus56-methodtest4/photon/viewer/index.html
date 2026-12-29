@@ -9,7 +9,7 @@
 *{box-sizing:border-box}html{color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 header{max-width:1180px;margin:0 auto;padding:56px 24px 20px}
-h1{font:600 clamp(26px,4.2vw,44px)/1.35 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;margin:0 0 14px;letter-spacing:.02em;text-wrap:balance}
+h1{font:600 clamp(26px,4.2vw,44px)/1.35 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;margin:0 0 14px;letter-spacing:.02em;}h1 span{display:inline-block}
 header p{max-width:44em;margin:0;color:var(--soft)}
 main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
 .pick{display:flex;gap:10px;overflow-x:auto;padding:18px 0 14px;scrollbar-width:thin}
@@ -41,7 +41,7 @@ figcaption{font-size:14px;line-height:1.65;margin-top:7px;color:var(--soft)}figc
 </style>
 </head>
 <body>
-<header><h1>ガラスの泉と午後のプリンセス</h1>
+<header><h1><span>ガラスの泉と</span><span>午後のプリンセス</span></h1>
 <p>太陽から放った光の粒（フォトン）を水面とガラスで屈折させ、泉の底と石の上に集まる光を解いた画です。境目を左右に動かすと、フォトン無しの同じ場面と見比べられます。</p></header>
 <main>
 <nav class="pick" id="pick" aria-label="画を選ぶ"></nav>
