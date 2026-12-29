@@ -22,9 +22,9 @@ in vec3 vP,vN,vV; in float vA; uniform sampler2D uCol,uDep; uniform vec2 uRes; u
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 float viewZ(vec3 p){return (uVP*vec4(p,1.)).w;}
 vec3 ssr(vec3 p,vec3 r,vec3 fb,float jit){float L=.05;vec3 q=p;float pr=0.;for(int i=0;i<18;i++){float s=L*(1.+float(i)*.42);pr+=s;q=p+r*(pr-s*jit);vec4 c=uVP*vec4(q,1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float d=lin(textureLod(uDep,u,0.).r);float dz=c.w-d;if(dz>0.&&dz<s*1.6+.08){vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);return mix(fb,textureLod(uCol,u,0.).rgb,e.x*e.y);}}return fb;}
-void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);float sp=length(vV);vec3 S=vec3(3.4,3.4,.42);vec4 f3=flow(vP*S,vV*S,n,1.),f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);float st=f3.a*.45+f4.a*.35+f3.b*.20;
+void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);float sp=length(vV);vec3 S=vec3(3.4,3.4,.42);vec4 f3=flow(vP*S,vV*S,n,1.),f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);float sr=f3.a*.45+f4.a*.35+f3.b*.20,st=clamp((sr-.49)/.28,0.,1.); // st: streaks along the flow, spread evenly over 0..1
  // falling water: the next solver frame takes over thread by thread
- if(uFade.x!=0.){float q=clamp((st-.30)/.42,.004,.996);if((q-uFade.y)*uFade.x<0.)discard;}
+ if(uFade.x!=0.){float q=clamp(st,.004,.996);if((q-uFade.y)*uFade.x<0.)discard;}
  if(dot(n,v)<0.)n=reflect(n,v)*1.;n=normalize(n);
 float flat_=smoothstep(.35,.9,n.z);float dist=length(uCam-vP);
  vec4 f1=flow(vP,vV,n,1.15),f2=flow(vP,vV,n,2.9);
@@ -40,15 +40,15 @@ float flat_=smoothstep(.35,.9,n.z);float dist=length(uCam-vP);
  float nv=max(dot(N,v),0.);float F=.02+.98*pow(1.-nv,5.);vec3 h=normalize(uSun+v);float nh=max(dot(N,h),0.);float vh=max(dot(v,h),0.);float spc=ggx(nh,.075)*.25*(.02+.98*pow(1.-vh,5.));
  vec3 colr=mix(refr,env,F)+uSunCol*sh*min(spc*3.1416,24.);
  // whitewater: amount comes from the air content that the particles carry (plus thinning of fast free sheets), the pattern rides on their velocity
- float steep=1.-smoothstep(.25,.75,n.z);float a=vA;float fallw=steep*smoothstep(1.1,3.4,sp);
- float cells=mix(f1.a,f2.a,.45);float pat=mix(cells*.72+f1.b*.28,st,steep);float ae=max(a,fallw*.70);
- float lace=smoothstep(1.-ae*1.35,1.-ae*1.35+mix(.34,.42,steep),pat);float dense=smoothstep(.42,.95,ae);float m=clamp(max(lace*smoothstep(.02,.16,ae),dense*(.55+.45*smoothstep(.25,.7,pat))),0.,1.);m*=mix(1.,smoothstep(.02,.62,abs(dot(normalize(vN),v)))*.96,steep);
- vec2 fg=mix((f1.xy-.5)*1.1+(f2.xy-.5)*.9,(f3.xy-.5)*1.3+(f4.xy-.5)*1.1,steep);vec3 nf=normalize(mix(n,vec3(0.,0.,1.),.45*(1.-steep))+(t1*fg.x+t2*fg.y)*1.35);float df=clamp(dot(nf,uSun)*.72+.28,0.,1.);
- vec3 fo=${v3('foam')}*(uSunCol*sh*(.10+.62*df)+amb*(.62+.42*clamp(nf.z*.5+.5,0.,1.)))*mix(.66,1.04,smoothstep(.15,.75,pat));
+ float steep=1.-smoothstep(.25,.75,n.z);float fl=steep*smoothstep(.25,1.3,-vV.z);float a=vA;float fallw=steep*smoothstep(1.1,3.4,sp);
+ float cells=mix(f1.a,f2.a,.45);float pat=mix(cells*.72+f1.b*.28,sr,steep);float ae=max(a,fallw*.70);
+ float lace=smoothstep(1.-ae*1.35,1.-ae*1.35+mix(.34,.42,steep),pat);float dense=smoothstep(.42,.95,ae);float m=clamp(max(lace*smoothstep(.02,.16,ae)*mix(1.,.10+.90*smoothstep(.12,.62,st),fl),dense*mix(.55+.45*smoothstep(.25,.7,pat),.10+.90*smoothstep(.12,.62,st),fl)),0.,1.);m*=mix(1.,smoothstep(.02,.62,abs(dot(normalize(vN),v)))*.96,fl);
+ vec2 fg=mix((f1.xy-.5)*1.1+(f2.xy-.5)*.9,(f3.xy-.5)*1.3+(f4.xy-.5)*1.1,steep);vec3 nf=normalize(mix(n,vec3(0.,0.,1.),.50*(1.-fl))+(t1*fg.x+t2*fg.y)*1.35);float df=clamp(dot(nf,uSun)*.72+.28,0.,1.);
+ vec3 fo=${v3('foam')}*(uSunCol*sh*(.10+.62*df)+amb*(.62+.42*clamp(nf.z*.5+.5,0.,1.)))*mix(mix(.56,1.05,smoothstep(.18,.72,pat)),mix(.46,1.10,smoothstep(.05,.95,st)),fl);
  float back=pow(max(dot(-v,uSun),0.),3.);fo+=${v3('foam')}*uSunCol*sh*back*.25;
  colr=mix(colr,fo,m*mix(.95,.90,steep));
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
- {float g=abs(dot(normalize(vN),v));float fr=steep*smoothstep(1.2,2.6,sp);float cv=smoothstep(.0,.55,g+(st-.5)*.55);colr=mix(textureLod(uCol,uv,0.).rgb,colr,mix(1.,cv,fr*.92));}
+ {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.05,.70,g+(st-.5)*.95);colr=mix(textureLod(uCol,uv,0.).rgb,colr,mix(1.,cv,fr*.92));}
  float edge=smoothstep(0.,.018,th);colr=mix(textureLod(uCol,uv,0.).rgb,colr,max(edge,m*.6));
  o=vec4(max(colr,0.),1.);}
 `;
