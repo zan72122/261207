@@ -91,7 +91,7 @@ function finish(c) {
   const giant = c.list[0].i === GIANT; if (!giant) S.count += c.n;
   let r = c.list.filter(f => f.ripe).length; flowers.forEach(f => { if (f.T > 0) { f.w = 16 + rnd(0,5); for (let i = 0; i < 5; i++) part(4, [f.x, 1.7, f.z], [rnd(-1.5,1.5), rnd(1.5,4), rnd(0,2)], { l: 1.5, s: .13, c: [1,.76,.15], g: 3.2, w: rnd(-6,6), y: .5 }); } });
   later(1.9, () => { const left = fruits.filter(f => f.on && f.ripe).length; flowers.forEach((f, i) => { f.T = i < left ? 1 : 0; }); });
-  if (giant) { later(1.2, fireworks); later(9, morning); return; }
+  if (giant) { later(1.2, fireworks); later(8, morning); return; }
   if (S.count >= NEED) { if (!S.pend) { S.pend = true; later(3.0, festival); } return; }
   c.list.forEach((f, i) => later(2.5 + i*.13, () => { if (!S.fest && !f.on) sprout(f, 0); }));
 }
@@ -131,7 +131,7 @@ function down(e) {
   A.start(); if (e.cancelable) e.preventDefault(); if (!S.touched) { S.touched = true; const t = $('t'); if (t) { t.className = 'bye'; setTimeout(() => t.remove(), 700); } } S.idle = 0; hint(false);
   const p = { id: e.pointerId, x: e.clientX, y: e.clientY, c: null, f: null }; ptrs.set(e.pointerId, p); p.gp = ground(p.x, p.y);
   if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  const h = hit(p.x, p.y); if (S.fest === 1) return; if (h && !S.chain) { take(p, h, false); return; } if (!h) { const o = orns.find(o => { const q = g.project(ornAt(o.slot)); return o.mode === 'hang' && Math.hypot(q[0]-p.x, q[1]-p.y) < g.W/NEED*.6; }); if (o) { o.sw = 1.6; A.hang(o.slot); sparks(ornAt(o.slot), 5, .2, o.c); } else if (S.tod > 1.4 && p.y < g.H*.33) firework(p.x/g.W, p.y/g.H); else poke(p, true); }
+  const h = hit(p.x, p.y); if (S.fest === 1) return; if (h && !S.chain) { take(p, h, false); return; } if (!h) { const o = orns.find(o => { const q = g.project(ornAt(o.slot)); return o.mode === 'hang' && Math.hypot(q[0]-p.x, q[1]-p.y) < g.W/NEED*.6; }); if (o) { o.sw = 1.6; A.hang(o.slot); sparks(ornAt(o.slot), 5, .2, o.c); } else { const sky = p.y < g.H*.33; if (S.tod > 1.4 && (sky || !fruits.some(f => f.on)) && S.t - (S.fwT||0) > .13) { S.fwT = S.t; firework(p.x/g.W, sky ? p.y/g.H : rnd(.06,.27)); } if (!sky) poke(p, true); } }
 }
 function move(e) {
   const p = ptrs.get(e.pointerId); if (!p) return; if (e.cancelable) e.preventDefault(); p.x = e.clientX; p.y = e.clientY; S.idle = 0; follow(p);
