@@ -49,7 +49,7 @@ export function depthMat(opt = {}, side = THREE.DoubleSide) {
 export class Shadows {
   constructor(r, nN = 2048, nF = 4096) {
     this.r = r; this.near = new THREE.WebGLRenderTarget(nN, nN, { depthTexture: depthTex(nN) }); this.far = new THREE.WebGLRenderTarget(nF, nF, { depthTexture: depthTex(nF) }); U.uNear.value = this.near.depthTexture; U.uFar.value = this.far.depthTexture;
-    this.cam = new THREE.OrthographicCamera(); this.bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.casters = [];
+    this.cam = new THREE.OrthographicCamera(); this.bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.casters = []; for (const t of [this.near, this.far]) { r.setRenderTarget(t); r.clear(); } r.setRenderTarget(null);
   }
   // kind: 1=近景 2=遠景 3=両方
   add(mesh, kind = 1, opt, side) { mesh.userData.dep = depthMat(opt || mesh.material.userData?.opt || {}, side); mesh.userData.kind = kind; this.casters.push(mesh); return mesh; }
