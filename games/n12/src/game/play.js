@@ -129,6 +129,7 @@ export class Play {
       if (!this.leaving) { if (n >= CAP && !this.crew.some(r => r.busy)) { if ((this.fullT = (this.fullT || 0) + dt) > 2.2) { this.fullT = 0; this.depart(); } } else this.fullT = 0; if (this.idle > 9 && n < 8 && !this.glide) { this.nAuto = (this.nAuto || 0) - dt; if (this.nAuto < 0) { this.nAuto = 2.6; const c = this.quay.filter(r => r.at === 'quay' && !r.busy); if (c.length) this.board(pick(c)); } } if (this.idle > 9 && n >= 8) { if (this.idle > 13) this.depart(); }
         if (this.idle > 4.5 && this.idle < 9 && n < 4 && !this.glide) tgt = this.quay.filter(r => r.at === 'quay')[(n * 5 + 11) % max(1, 24 - n)]?.pos; else if (n >= 4 && this.idle > 5 && this.idle < 12) tgt = s.local(_b.set(0, 1.45, -2.72), new V3); }
     }
+    if (S === 'climax' && g.climax.free && !g.climax.end && !g.climax.touched && this.idle > 3 && this.idle < 12) tgt = _v.set(s.x + 3.2, 0, s.z - 6.5);
     if (S === 'sail') this.sail(dt, t); if (S === 'dock' && this.docking(dt)) this.openPort();
     if (S === 'port') {
       this.pt += dt; for (const r of this.off) if (r.at === 'ship' && r.want && !r.busy && (r.nj = (r.nj || rnd(1)) - dt) < 0) { r.nj = rnd(.9, 1.5); r.cheer(.9); } for (const r of this.wait) if (r.at === 'wait' && !r.busy && (r.nj = (r.nj || rnd(1)) - dt) < 0) { r.nj = rnd(1.2, 2); r.cheer(.7); }

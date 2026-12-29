@@ -48,7 +48,7 @@ void main(){vec2 p=vP.xz,q=p+uScroll;
  float hgt=waveH(q)*ru; body*=.90+.55*hgt+.16*c.b+.5*sh; body+=vec3(.05,.30,.28)*smoothstep(.02,.25,hgt+.3*sh)*pow(max(dot(-V,uSunW)*.5+.5,0.),2.)*.6;
  float nv=max(dot(N,V),0.); float fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=abs(R.y)+.015; R=normalize(R); vec3 sk=min(skyCol(R),vec3(1.25)); if(cm*uStar>.01)sk+=stars(R)*cm*1.1;
  vec4 rp=uRM*vec4(p.x,0.,p.y,1.); vec2 ruv=rp.xy/rp.w+n*vec2(.10,.20)*clamp(6./dist,.12,.7); vec4 rf=texture2D(tRefl,ruv); if(rp.w>0.) sk=sk*(1.-rf.a)+min(rf.rgb,vec3(1.1))*mix(vec3(1.),vec3(.66,.76,.90),rf.a); float frO=max(fr,rf.a*(.16+.14*uNight)*smoothstep(.95,.35,V.y)); frO=max(frO,cm*mix(rf.a*.34,.86,uNight)*smoothstep(1.,.45,V.y));
- vec3 pul; float lt=lightField(vec3(p.x,0.,p.y),pul); vec3 col=grade(body,lt); col=mix(col,sk,clamp(frO,0.,.92));
+ vec3 pul; float lt=lightField(vec3(p.x,0.,p.y),pul); lt*=1.-.6*cm*uNight; vec3 col=grade(body,lt); col=mix(col,sk,clamp(frO,0.,.92));
  // sun / moon glitter
  float sg2=pow(max(dot(R,uSunG),0.),420.)*2.2+pow(max(dot(R,uSunG),0.),60.)*.10; col+=uSunGC*sg2*(1.2+1.2*uNight); col+=pow(max(dot(R,uSunW),0.),700.)*lt*(1.-uNight)*4.;
  // lamps draw shimmering roads on the water
