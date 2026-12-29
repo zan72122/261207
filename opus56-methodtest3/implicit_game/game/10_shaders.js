@@ -188,7 +188,7 @@ void main(){ vec3 N=normalize(v_n);
 #ifdef FOUNT
  float sid=floor(v_m.y*16.+.5)-1.; if(u_cut.w>.5&&sid==u_cut.x&&v_p.y<u_cut.y&&v_p.y>u_cut.z)discard;
  float fl=sat(v_x.z*1.4); float up=smoothstep(.75,.95,N.y); vec2 er=normalize(v_p.xz+1e-5); float an=atan(v_p.z,v_p.x);
- vec4 na=nz(vec3(v_p.x*20.,v_p.y*2.2+u_time*2.3,v_p.z*20.)),nb=nz(vec3(v_p.x*46.,v_p.y*5.+u_time*4.2,v_p.z*46.)); bg=vec3(na.x,na.y*.2,na.z)*.15*(1.-up)+vec3(nb.x,nb.y*.2,nb.z)*.06*(1.-up); col*=1.+.10*(1.-up)*na.a;
+ vec4 na=nz(vec3(v_p.x*20.,v_p.y*2.2+u_time*2.3,v_p.z*20.)),nb=nz(vec3(v_p.x*46.,v_p.y*5.+u_time*4.2,v_p.z*46.)); bg=vec3(na.x,na.y*.2,na.z)*.15*(1.-up)+vec3(nb.x,nb.y*.2,nb.z)*.06*(1.-up); bg*=mix(1.,.22,smoothstep(2.28,2.40,v_p.y))*smoothstep(.05,.45,dot(N,normalize(u_eye-v_p))); col*=1.+.10*(1.-up)*na.a;
  vec4 nw=nz(vec3(v_p.x*5.,u_time*.35,v_p.z*5.)); bg+=vec3(nw.x,0.,nw.z)*.10*up; for(int i=0;i<8;i++){ float t=u_rip[0].x+float(i)*.785398; vec2 q=v_p.xz-vec2(cos(t),sin(t))*u_rip[0].y; if(abs(v_p.y-u_rip[0].z)>.10)break; float d=length(q); if(d<.45){ float A=.13*exp(-d*8.)*smoothstep(.02,.06,d); bg.xz+=q/max(d,1e-3)*A*cos(d*62.-u_time*8.+float(i)*1.7)*up; } }
  rough=mix(rough,.10,.5);
 #else
