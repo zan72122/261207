@@ -4837,8 +4837,8 @@ function updateCurrent(dt, time) {
 function startFetch(i) { if (Game.fetch) return; if (!Game.slots[i] || Game.slots[i].home === undefined) i = Game.slots.findIndex((b) => b && b.home !== undefined); if (i < 0) return; Game.want = undefined; Game.fetch = { i, st: 0, t: 0 }; Game.ready = false; }
 
 function updateDrag(dt, time) {
-  const d = Game.drag; if (!d) return; const b = d.b; const k = 130, c = 15; for (let i = 0; i < 2; i++) { const h = dt / 2; b.v.x += ((d.to.x - b.pos.x) * k - b.v.x * c) * h; b.v.y += ((d.to.y - b.pos.y) * k - b.v.y * c) * h; b.v.z += ((d.to.z - b.pos.z) * k - b.v.z * c) * h; b.pos.addScaledVector(b.v, h); }
-  b.tilt = damp(b.tilt, clamp(-b.v.x * .055, -.7, .7), 10, dt); b.yaw = damp(b.yaw, clamp(b.v.x * .05, -.5, .5), 6, dt); b.scaleMul = damp(b.scaleMul, .84, 6, dt); b.p = damp(b.p, 1, 0, dt); b.update(dt, time); const n = nearestAnimal(b.pos); Game.near = n;
+  const d = Game.drag; if (!d) return; moveDrag(d.fx, d.fy); /* カメラが動いても指の真下に */ const b = d.b; const k = 130, c = 15; for (let i = 0; i < 2; i++) { const h = dt / 2; b.v.x += ((d.to.x - b.pos.x) * k - b.v.x * c) * h; b.v.y += ((d.to.y - b.pos.y) * k - b.v.y * c) * h; b.v.z += ((d.to.z - b.pos.z) * k - b.v.z * c) * h; b.pos.addScaledVector(b.v, h); }
+  b.tilt = damp(b.tilt, clamp(-b.v.x * .055, -.7, .7), 10, dt); b.yaw = damp(b.yaw, clamp(b.v.x * .05, -.5, .5), 6, dt); b.scaleMul = damp(b.scaleMul, .84, 6, dt); b.p = damp(b.p, 1, 0, dt); b.update(dt, time); const n = nearestAnimal(Game.drag.to); Game.near = n;
   _a.set(b.pos.x - b.v.x * .06, b.pos.y - .95 + Math.sin(time * 3) * .02, b.pos.z); strings.add(b.pos, _a, 0, .013, -b.v.x * .03 + Math.sin(time * 2.2) * .05); if (rnd() < dt * 9 * Math.min(1, b.v.length() * .4)) fx.add(V3(b.pos.x, b.pos.y - .1, b.pos.z), V3(rr(-.2, .2), -.2, 0), { type: 1, size: .2, life: .7, color: b.color });
 }
 function nearestAnimal(p, w = 1) { let best = null, bd = 1e9; for (const a of Game.waiting) { if (a.state === 'grab') continue; const d = Math.hypot(a.pos.x - p.x, (a.pos.y + 1 - (p.y - .8)) * .45); if (d < bd) { bd = d; best = a; } } for (const a of Game.floaters) { const d = Math.hypot(a.pos.x - p.x, a.pos.y + .9 - (p.y - .4)) * 1 + .35; if (d < bd && d < 1.15) { bd = d; best = a; } } return best; }
@@ -4962,11 +4962,12 @@ function pickAt(x, y) { // 小さな指でも当たるよう、画面上の近�
   L.sort((p, q) => p.d - q.d); return L[0] || null;
 }
 function react(a) { a.setMood('joy', 1.4); Snd.voice(a.voice[0], a.voice[1]); if (a.state === 'float') { a.spinV = (rnd() < .5 ? -1 : 1) * 8; a.holdV.y += 1; a.balloons.forEach((b) => b.poke(.7)); } else { a.jump(3); if (a.state === 'wait') a.spinV = 7; } fx.burst(V3(a.pos.x, a.pos.y + 1.3 * a.s, a.pos.z + .4), 6, { types: [2, 1], colors: [0xff9ec4, 0xffe08a, 0xffffff], v: 1.3 }); }
-function beginDrag(x, y) { const b = Game.cur; if (!b || !Game.ready || Game.phase !== 'ground') return false; const p = toWorld(x, y, 1.5); Game.cur = null; Game.ready = false; Game.pT = 0; Game.drag = { b, to: V3(p.x, p.y + .25, 1.5), hold: 0 }; b.v.set(0, 0, 0); Snd.pluck(74, .06); elephant.joy = .6; b.poke(.5); return true; }
-function moveDrag(x, y) { const d = Game.drag; if (!d) return; const p = toWorld(x, y, 1.5), w = viewHalfW() - .4; d.to.set(clamp(p.x, -w, w), clamp(p.y + .25, .9, 7.6), 1.5); }
+function beginDrag(x, y) { const b = Game.cur; if (!b || !Game.ready || Game.phase !== 'ground') return false; const p = toWorld(x, y, 1.5); Game.cur = null; Game.ready = false; Game.pT = 0; Game.drag = { b, to: V3(p.x, p.y + .25, 1.5), fx: x, fy: y }; b.v.set(0, 0, 0); Snd.pluck(74, .06); elephant.joy = .6; b.poke(.5); return true; }
+function moveDrag(x, y) { const d = Game.drag; if (!d) return; d.fx = x; d.fy = y; const p = toWorld(x, y, 1.5), w = viewHalfW() - .4; d.to.set(clamp(p.x, -w, w), clamp(p.y + .25, .9, 7.6), 1.5); }
 function endDrag(force) {
-  const d = Game.drag; if (!d) return; const b = d.b; Game.drag = null; const a = nearestAnimal(b.pos); Game.near = null;
-  if ((!force && b.pos.distanceTo(REST) < 1.0 && b.stage < 4 && !Game.fetch) || !a) { if (!Game.cur) { Game.cur = b; b.v.set(0, 0, 0); Game.pT = b.p; Game.ready = true; Snd.boing(); } else { b.owner = null; if (Game.floaters[0]) giveTo(b, Game.floaters[0]); else b.dispose(); } return; } // ぞうの鼻へ戻せば、続きをふくらませられる
+  const d = Game.drag; if (!d) return; const b = d.b; Game.drag = null; const a = nearestAnimal(d.to); Game.near = null; // 風船は少し遅れてついてくるので、指の位置で決める
+  const s = toScreen(d.to), r = toScreen(REST), k = pxPer(REST), up = (r.y - s.y) / k, back = Math.abs(s.x - r.x) / k < .65 && up > -.7 && up < b.h + .8; // 指は風船のまん中をつかんでいるので、口もとの高さは h だけ余裕を見る
+  if ((!force && back && b.stage < 4 && !Game.fetch) || !a) { if (!Game.cur) { Game.cur = b; b.v.set(0, 0, 0); Game.pT = b.p; Game.ready = true; Snd.boing(); } else { b.owner = null; if (Game.floaters[0]) giveTo(b, Game.floaters[0]); else b.dispose(); } return; } // ぞうの鼻へ戻せば、続きをふくらませられる
   giveTo(b, a);
 }
 const nearestWaiting = () => { const l = Game.waiting.filter((a) => a.state === 'wait' || a.state === 'walk'); l.sort((a, b) => a.pos.x - b.pos.x); return l[0]; };
