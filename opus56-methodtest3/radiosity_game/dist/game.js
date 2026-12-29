@@ -930,6 +930,8 @@ class Play{
     this.do_(best?best.k:'sky',best?best.v:null);return best;}
   do_(k,v){this.note('tap:'+k,Array.isArray(v)?v.map(x=>+x.toFixed(2)):v);
     if(this.phase==='fin'){this.finTap(k,v);return;}
+    // 絹を抱えていて手がふさがっている時も、色の日だまりは触れれば応える：花びらが舞い、そこに模様が咲く
+    if(this.arm.length&&k==='floor'){const s=this.beamAt(v[0],v[2]);if(s>=0){const p=[v[0],.06,v[2]],c=this.tint(s);this.LT.petals(p,[c],9,1.5,.7,{r:.2});this.W.pour(p,c,.85,.35);this.S.harp(NOTE[this.at[s]]+24,.045,0,this.pan(p),1.8);this.note('touch',s);}}
     // 手に光があれば、触れた所へ注ぐ。色の日だまりに触れれば、もう一色すくう
     if(!this.arm.length&&(k==='floor'||this.glow&&k!=='pick'&&k!=='sky')){const s=k==='floor'?this.beamAt(v[0],v[2]):-1,G=this.glow;let n=null;if(s>=0&&(!G||!G.k.includes(s)&&G.k.length<3)&&NAV.d(v[0],v[2])>-.35)n={k:'scoop',v,s};else if(G)n={k:'pour',to:k,v};
       if(n){const J=this.job;if(k==='floor')this.mark=[v[0],v[2],0];if(J&&(J.lock||J.k==='pick'||J.k==='slot'&&this.arm.length)){this.q=[n];return;}this.q=[];this.begin(n);return;}}
@@ -1020,7 +1022,7 @@ class Play{
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
     if(R.goal)this.pose('walk');
     // 目線：まず、よく染まる内側の壁と床を見せ、放った花びらとともに、ゆっくり窓の側へ回りこむ
-    const st=t<9.4?0:t<20.8?1:2,turn=sstep(0,1,(t-9.4)/11.4);const cam=st===0?{yaw:-2.35+.10*_s(t*.35),pitch:.12,dist:6.4,fov:7,up:.55}:st===1?{yaw:-2.35+3.10*turn,pitch:.10+.03*_s(turn*3.14),dist:lerp(6.4,8.2,_s(turn*3.14)),up:.55,fov:4}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==st))C.guide({...cam,home:true,k:st===0?1.0:st===1?1.5:.9,st});if(C.cine&&st===1){C.cine.yaw=cam.yaw;C.cine.dist=cam.dist;C.cine.pitch=cam.pitch;}
+    const st=t<9.4?0:t<20.8?1:2,turn=sstep(0,1,(t-9.4)/11.4);const cam=st===0?{yaw:-2.35+.10*_s(t*.35),pitch:.12,dist:6.4,fov:7,up:.55}:st===1?{yaw:-2.35+3.10*turn,pitch:.10+.03*_s(turn*3.14),dist:lerp(6.4,8.2,_s(turn*3.14)),up:.55,fov:4}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==st))C.guide({...cam,home:true,k:st===0?.35:st===1?1.5:.9,st});if(C.cine&&C.cine.st===0)C.cine.k=lerp(.32,.95,sstep(.3,5,t));if(C.cine&&st===1){C.cine.yaw=cam.yaw;C.cine.dist=cam.dist;C.cine.pitch=cam.pitch;}
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
     for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.04);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
     if(on(3.2)){this.sunK=1.10;S.wind=.6;}
