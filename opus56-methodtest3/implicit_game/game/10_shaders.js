@@ -197,7 +197,7 @@ void main(){ bool hi=v_u.x>.5; vec2 q=(vec2(fract(v_u.x*2.),v_u.y)*2.-1.)*(hi?1.
  o=vec4(sqrt(clamp(rgb(m),0.,1.)),1.); }`;
 // チョコ：流れの筋・波紋・混ざり模様・金への変化
 const FCHOCO = (def) => GH + def + GFS + `
-uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_mt,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_rim;
+uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform vec4 u_lc; uniform float u_mx; uniform float u_cm,u_mt,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_rim;
 #ifdef RUN
 uniform vec4 u_run; uniform float u_rl;
 #endif
@@ -216,7 +216,7 @@ void main(){ vec3 N=normalize(v_n);
 #endif
  vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=v_c.rgb; float ao=sat(v_c.a),rough=v_m.x,sss=v_m.z,wet=1.; vec3 p=v_o; vec3 bg=vec3(0); float acc=0.,strk=9.;
 #ifdef POOL
- { vec2 q=v_o.xz; float dd=sl(q),bed=.040-.034*smoothstep(0.,-.085,dd),m=v_p.y-bed; if(m<0.||dd>.006)discard; vec2 pu=q-u_pud.xy; float pl=max(length(pu),1e-3); vec4 pn=nz(vec3(pu/pl*.55+u_pud.xy*3.,u_silk*.37)); float fr=u_pud.z*(1.+pn.x*.42)-pl; if(fr<0.)discard; const float e=.012; vec2 gd=vec2(sl(q+vec2(e,0.))-sl(q-vec2(e,0.)),sl(q+vec2(0.,e))-sl(q-vec2(0.,e))); gd/=max(length(gd),1e-3); vec2 r=q-u_rip[0].xy; float d=length(r); vec2 g=pu/pl*pow(1.-smoothstep(0.,.045,fr),1.5)*1.5+gd*(1.-smoothstep(0.,.011,m))*.85-r/max(d,1e-3)*u_rip[0].z*cos(d*95.-u_time*13.)*exp(-d*9.)*.34; vec4 w=nz(vec3(q.x*7.,u_time*.5,q.y*7.)); g+=w.xz*.05; N=normalize(N+(v_ax*g.x+v_az*g.y)); vec4 k=nz(vec3(q.x*3.,2.+u_time*.05,q.y*3.)); strk=nz(vec3(q.x*6.+k.x*1.6,5.-u_time*.06,q.y*6.+k.z*1.6)).a; }
+ { vec2 q=v_o.xz; float dd=sl(q),bed=.040-.034*smoothstep(0.,-.085,dd),m=v_p.y-bed; if(m<0.||dd>.006)discard; vec2 pu=q-u_pud.xy; float pl=max(length(pu),1e-3); vec4 pn=nz(vec3(pu/pl*.55+u_pud.xy*3.,u_silk*.37)); float fr=u_pud.z*(1.+pn.x*.42)-pl; if(fr<0.)discard; const float e=.012; vec2 gd=vec2(sl(q+vec2(e,0.))-sl(q-vec2(e,0.)),sl(q+vec2(0.,e))-sl(q-vec2(0.,e))); gd/=max(length(gd),1e-3); vec2 r=q-u_rip[0].xy; float d=length(r); vec2 g=pu/pl*pow(1.-smoothstep(0.,.045,fr),1.5)*1.5+gd*(1.-smoothstep(0.,.011,m))*.85-r/max(d,1e-3)*u_rip[0].z*cos(d*95.-u_time*13.)*exp(-d*9.)*.34; vec4 w=nz(vec3(q.x*7.,u_time*.5,q.y*7.)); g+=w.xz*.05*(1.-u_set); N=normalize(N+(v_ax*g.x+v_az*g.y)); vec4 k=nz(vec3(q.x*3.,2.+u_time*.05,q.y*3.)); strk=nz(vec3(q.x*6.+k.x*1.6,5.-u_time*.06,q.y*6.+k.z*1.6)).a+u_set; }
 #endif
 #ifdef RUN
  /* 溝いっぱいに満ちて進む液面。先は薄い舌の形で、溝の壁ぎわだけ持ち上がる。流れの筋は進む向きに長い */
@@ -235,7 +235,11 @@ void main(){ vec3 N=normalize(v_n);
  vec4 nw=nz(vec3(v_p.x*5.,u_time*.35,v_p.z*5.)); bg+=vec3(nw.x,0.,nw.z)*.10*up; for(int i=0;i<8;i++){ float t=u_rip[0].x+float(i)*.785398; vec2 q=v_p.xz-vec2(cos(t),sin(t))*u_rip[0].y; if(abs(v_p.y-u_rip[0].z)>.10)break; float d=length(q); if(d<.45){ float A=.13*exp(-d*8.)*smoothstep(.02,.06,d); bg.xz+=q/max(d,1e-3)*A*cos(d*62.-u_time*8.+float(i)*1.7)*up; } }
  rough=mix(rough,.10,.5); if(sid>-.5)rough=mix(.34,rough,smoothstep(.35,.85,N.y));
 #else
- vec4 m0=nz(p*u_kind*.62+vec3(3.1,u_mt,1.7)),m1=nz(p*u_kind*1.7+7.+m0.xyz*.5); float sw=sin(6.2832*(dot(p,vec3(.62,1.,.40))*u_kind*.52+m0.a*1.15+m1.a*.30)); float mw=max(fwidth(sw)*.8,.10); float mk=smoothstep(-mw,mw,sw+(u_cm*2.-1.)*1.04); col=mix(u_ca,u_cb,u_cm<.004?0.:mk); if(strk<8.){ float a=smoothstep(.13,.0,abs(strk))*(1.-u_gold*sign(u_gold)); col=mix(col,col*1.35+vec3(.020,.012,.006),a*.75); }
+ vec4 m0=nz(p*u_kind*.62+vec3(3.1,u_mt,1.7)),m1=nz(p*u_kind*1.7+7.+m0.xyz*.5); float sw=sin(6.2832*(dot(p,vec3(.62,1.,.40))*u_kind*.52+m0.a*1.15+m1.a*.30));
+#ifdef MORPH
+ if(u_mx<1.){ /* せり上がり始めは液面の模様のまま。立ち上がるにつれて像の模様へ溶け合う */ vec2 d=v_p.xz-u_lc.xy; vec3 p0=vec3(u_lc.z*d.x+u_lc.w*d.y,0.,u_lc.z*d.y-u_lc.w*d.x); vec4 q0=nz(p0*3.72+vec3(3.1,u_mt,1.7)),q1=nz(p0*10.2+7.+q0.xyz*.5); sw=mix(sin(6.2832*(dot(p0,vec3(.62,1.,.40))*3.12+q0.a*1.15+q1.a*.30)),sw,u_mx); }
+#endif
+ float mw=max(fwidth(sw)*.8,.10); float mk=smoothstep(-mw,mw,sw+(u_cm*2.-1.)*1.04); col=mix(u_ca,u_cb,u_cm<.004?0.:mk); if(strk<8.){ float a=smoothstep(.13,.0,abs(strk))*(1.-u_gold*sign(u_gold)); col=mix(col,col*1.35+vec3(.020,.012,.006),a*.75); }
  #ifdef LIVE
  col=v_c.rgb; { /* 注ぐ筋：丸い側面の映り込みは柔らかく。落ちる向きにふくらみが送られて流れて見える */ float sd=1.-smoothstep(.30,.80,abs(N.y)); rough=mix(.12,.32,sd); float q=v_p.y*13.+u_time*17.; bg.y+=(cos(q)*.6+cos(q*1.73+1.)*.4)*.075*sd; col*=1.+.10*sd*(sin(q)*.6+sin(q*1.73+1.)*.4); }
  #else
