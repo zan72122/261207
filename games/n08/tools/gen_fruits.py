@@ -60,7 +60,7 @@ def f_banana(P):
     return add(o,cone(P,(0,.66,-.12),(0,.98,-.16),.17,.10),.06,C(.60,.10,100),.7)
 _n=170; _i=np.arange(_n)+.5; _ph=np.arccos(1-2*_i/_n); _t=np.pi*(1+5**.5)*_i; FIB=np.stack([np.cos(_t)*np.sin(_ph),np.cos(_ph),np.sin(_t)*np.sin(_ph)],-1).astype(F)
 def f_strawberry(P):
-    y=P[:,1]; d=smin(ellipsoid(P,(0,.16,0),(.74,.54,.74)),cone(P,(0,.06,0),(0,-.66,0),.66,.23),.16); u=(P-V(0,.05,0))*V(1,.86,1); u=u/np.maximum(length(u),1e-6)[:,None]; dot=np.max(u@FIB.T,axis=1); ang=np.arccos(np.clip(dot,-1,1)); m=ss(.62,.45,y); pit=np.exp(-(ang/.075)**2)*m; seed=ss(.052,.034,ang)*m
+    y=P[:,1]; yy=np.clip((y+.88)/1.56,0,1); R=.76*np.sin(np.pi/2*yy**.62)**.92*np.sqrt(np.clip(1-(np.maximum(yy-.70,0)/.31)**2.4,0,1)); d=np.maximum((rho(P)-R)*.72,np.maximum(-.88-y,y-.68)*.9); d=smin(d,ellipsoid(P,(0,-.10,0),(.50,.60,.50)),.10); u=(P-V(0,.05,0))*V(1,.86,1); u=u/np.maximum(length(u),1e-6)[:,None]; dot=np.max(u@FIB.T,axis=1); ang=np.arccos(np.clip(dot,-1,1)); m=ss(.62,.45,y); pit=np.exp(-(ang/.075)**2)*m; seed=ss(.052,.034,ang)*m
     c=mixc(np.tile(C(.585,.215,26),(len(P),1)),np.tile(C(.80,.14,45),(len(P),1)),ss(.30,.72,y)*.7); c=mixc(c,np.tile(C(.50,.19,25),(len(P),1)),pit*.45); c=mixc(c,np.tile(C(.88,.13,90),(len(P),1)),seed); o=new(d*.9,c,.27); o['b']=-.030*pit+.020*seed
     for i in range(7): l,cl=leaf(P,(0,.69,0),i*360/7+10,.66,.17,.10,.42,0); o=add(o,l,.01,cl,.55)
     return add(o,stem(P,[(0,.66,0),(.03,.86,0),(.11,1.02,0)],.055,.045),.03,C(.66,.13,130),.7)
