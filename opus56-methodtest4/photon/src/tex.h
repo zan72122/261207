@@ -1,0 +1,32 @@
+// 手続きの模様。画像の貼り付けは使わない
+#pragma once
+#include "scene.h"
+inline V3 LC(float L,float C,float h){return oklch(L,C,h);}
+inline V3 bumpN(V3 n,V3 g,float k){V3 t=g-n*dot(g,n);return norm(n-t*k);}
+template<class F> inline V3 grad(F f,V3 p,float e){float c=f(p);return V3(f(p+V3(e,0,0))-c,f(p+V3(0,e,0))-c,f(p+V3(0,0,e))-c)/e;}
+inline V3 dielBump(const Mat&m,const Hit&h){ if(m.bump<=0)return h.ns; auto f=[&](V3 p){return vnoise(p*m.bumpS,5);}; return bumpN(h.ns,grad(f,h.p,.15f/m.bumpS)/m.bumpS,m.bump); }
+// 大理石：淡い地に、折れ曲がる細い脈
+inline V3 marble(V3 p,V3 base,float s){ V3 q=p*s; V3 w(fbm(q*1.3f,4,1),fbm(q*1.3f,4,2),fbm(q*1.3f,4,3)); float v=fabsf(fbm(q*.9f+w*1.4f,5,9)); float vein=expf(-v*26)*smooth(-.15f,.35f,fbm(q*.7f,3,21)); float v2=fabsf(fbm(q*2.6f+w*.8f,4,31)); vein=max(vein,.45f*expf(-v2*38)*smooth(0,.3f,fbm(q*1.1f,2,41))); float cl=fbm(q*.6f+w*.5f,4,51); V3 c=base*(1+.10f*cl); static const V3 vc=LC(.60f,.030f,55),vw=LC(.80f,.045f,72); c=mix(c,vw,clamp(.22f*smooth(-.1f,.5f,cl))); return mix(c,vc,clamp(vein*.55f)); }
+inline void surface(const Scene&S,const Hit&h,const Mat&m,V3 wo,Surf&s){ s.col=m.col;s.trans=m.trans;s.sheen=m.sheen;s.sheenR=m.sheenR;s.spec=m.spec;s.coat=m.coat;s.t=V3(0);s.metal=m.type==M_METAL; float f0=sqr((m.ior-1)/(m.ior+1)); V3 n=h.ns; float rough=m.rough; if(m.vcol)s.col=s.col*h.col; if(m.var>0){float r=hashf(h.seed*37u+3)-.5f,r2=hashf(h.seed*91u+5)-.5f;V3 k(1+m.var*(r+.35f*r2),1+m.var*r,1+m.var*(r-.5f*r2));s.col*=k;s.trans*=k;}
+  V3 p=h.p;
+  switch(m.tex){
+   case 1:{ s.col=marble(p,m.col,m.ts); auto f=[&](V3 q){return fbm(q*m.bumpS,3,61);}; if(m.bump>0)n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); rough*=1+.35f*fbm(p*9,3,71); break; }
+   case 2:{ // 石畳：ずらし目地・一枚ごとの色・角の欠け
+     float sx=m.ts,sz=m.ts*.62f; float row=floorf(p.z/sz); float xx=p.x+hashf(int(row)+900)*sx; float col=floorf(xx/sx); float fx=(xx/sx-col)*sx,fz=(p.z/sz-row)*sz; float wob=.0035f*fbm(p*14,3,3); float d=min(min(fx,sx-fx),min(fz,sz-fz))+wob; uint32_t id=hash32(int(row)*7919+int(col)*104729); float r=hashf(id),r2=hashf(id+1); s.col=marble(p+V3(r*31,r2*17,0),m.col*(0.90f+.18f*r),1.7f); s.col*=V3(1+.05f*(r2-.5f),1,1-.09f*(r2-.5f)); s.col*=1+.13f*fbm(p*5,4,13); float j=smooth(.0055f,.0015f,d); s.col=mix(s.col,LC(.52f,.032f,75),j*.85f); auto f=[&](V3 q){return fbm(q*m.bumpS,4,61);}; n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); n=norm(n+V3(.05f*(r-.5f),0,.05f*(r2-.5f))); float ed=smooth(.011f,.003f,d); if(ed>0){V3 e(0);float m0=min(min(fx,sx-fx),min(fz,sz-fz));if(m0==fx)e.x=-1;else if(m0==sx-fx)e.x=1;else if(m0==fz)e.z=-1;else e.z=1;n=norm(n+e*(.45f*ed*(1-j)));} rough=clamp(rough+.12f*(r-.5f)+j*.3f,.15f,1); break; }
+   case 3:{ // 泉の底：小さなガラスモザイク。中央に花の円環
+     float g=m.ts; V3 a(fabsf(n.x),fabsf(n.y),fabsf(n.z)); float u,v; if(a.y>=a.x&&a.y>=a.z){u=p.x;v=p.z;}else if(a.x>a.z){u=p.z;v=p.y;}else{u=p.x;v=p.y;} float iu=floorf(u/g),iv=floorf(v/g),fu=u/g-iu,fv=v/g-iv; uint32_t id=hash32(int(iu)*73856093u^int(iv)*19349663u^(a.y>.7f?1u:77u)); float r=hashf(id),r2=hashf(id+1),r3=hashf(id+2);
+     static const V3 A=LC(.90f,.030f,190),B=LC(.84f,.050f,200),C=LC(.93f,.026f,95),D=LC(.74f,.075f,215),G=LC(.82f,.085f,82); V3 c=r<.42f?A:r<.68f?B:r<.93f?C:D; 
+     if(a.y>.7f){ float cx=(iu+.5f)*g-m.sss.x,cz=(iv+.5f)*g-m.sss.z,R=sqrtf(cx*cx+cz*cz),th=atan2f(cz,cx); float pet=.60f+.13f*cosf(8*th); if(fabsf(R-pet)<g*.62f)c=mix(c,LC(.60f,.100f,235),.85f); else if(R<pet&&R>.40f&&fabsf(sinf(4*th))*R<.10f+.3f*(pet-R))c=mix(c,LC(.76f,.070f,205),.7f); if(fabsf(R-.92f)<g*1.1f)c=mix(c,G,.75f); if(fabsf(R-1.00f)<g*.6f)c=mix(c,LC(.62f,.095f,230),.8f); float bx=m.sss.y-fabsf(p.x),bz=S.radius0*0+m.sheenR-fabsf(p.z); float bd=min(bx,bz); if(bd>.06f&&bd<.06f+g*1.05f)c=mix(c,LC(.60f,.100f,235),.85f); if(bd>.06f+g*2.05f&&bd<.06f+g*3.1f)c=mix(c,G,.7f); }
+     c*=.90f+.2f*r2; float jd=min(min(fu,1-fu),min(fv,1-fv)); float j=smooth(.075f,.035f,jd+.012f*vnoise(p*160,3)); s.col=mix(c,LC(.80f,.030f,85),j); rough=mix(.16f,.7f,j); V3 tlt(.035f*(r2-.5f),0,.035f*(r3-.5f)); if(a.y<.7f)tlt=V3(.03f*(r2-.5f),.03f*(r3-.5f),.03f*(r2-r3)); n=norm(n+tlt*(1-j)); break; }
+   case 4:{ // 古い漆喰壁
+     float a=fbm(p*.9f,5,3),b=fbm(p*6,4,7); s.col=m.col*(1+.16f*a+.07f*b); s.col=mix(s.col,LC(.74f,.055f,62),clamp(.55f*smooth(.12f,.5f,fbm(p*1.7f,5,17)))); auto f=[&](V3 q){return fbm(q*m.bumpS,4,61);}; n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); break; }
+   case 5:{ // 葉：中肋と細脈は aux で渡す
+     float v=h.aux; s.col*=.86f+.28f*v; s.trans*=.8f+.4f*v; break; }
+   case 6:{ // 布：細い織り
+     auto f=[&](V3 q){return .6f*vnoise(q*m.bumpS,5)+.4f*vnoise(q*(m.bumpS*2.3f),6);}; n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); s.col*=1+.05f*fbm(p*7,3,3); break; }
+   case 7:{ // 草地・土
+     float a=fbm(p*1.3f,5,3); s.col=mix(m.col,m.col*V3(1.2f,1.05f,.8f),clamp(.5f+a)); break; }
+   case 8:{ // 肌：毛穴と肌理
+     float k=1-smooth(.0f,.9f,h.aux); auto f=[&](V3 q){float a,b;uint32_t i;cell(q*1500,a,b,i);float pore=-smooth(.36f,.12f,a);cell(q*2600,a,b,i,.9f);return pore*.9f+.35f*smooth(.0f,.28f,b-a)+.4f*vnoise(q*900,9);}; if(m.bump>0)n=bumpN(n,grad(f,p,.00006f)*.00035f,m.bump*(.35f+.65f*k)); s.col*=1+.035f*fbm(p*260,3,5); break; }
+   default: if(m.bump>0){auto f=[&](V3 q){return fbm(q*m.bumpS,3,61);};n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump);} }
+  s.ng=h.ng; if(dot(s.ng,wo)<0){s.ng=-s.ng;n=-n;} if(dot(n,wo)<.02f)n=norm(n+wo*(.03f-dot(n,wo))); s.n=n; s.F0=s.metal?s.col:V3(f0); float a=max(.002f,rough*rough); float an=sqrtf(1-.9f*m.aniso); s.ax=a/an;s.ay=a*an; if(m.aniso>0)s.t=h.tang; }
