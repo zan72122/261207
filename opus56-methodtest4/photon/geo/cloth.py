@@ -53,6 +53,15 @@ def skirt(B,Sr):
     Lu=np.stack([(circ0*1.9+2*np.pi*(1.14+.80*s_)*s_*L)/n for s_ in s],1); Lv=(np.diff(s)[None,:]*L[:,None]); S=s[None,:]*L[:,None]
     amp=.010+.045*s[None]; X=W0[:,None]+out[:,None]*S[...,None]*.66+up*((.012*np.sin(ph)[:,None]*ss(0,.04,S)+.02*ss(0,.05,S)+amp*np.cos(ph+.6*np.sin(ph*.21))[:,None]*ss(0,.1,s)[None]))[...,None]; im=np.ones((n,m)); im[:,0]=0
     return X,im,Lu,Lv,L
+def uncrumple(X,it=14):
+    """面が細かく裏返って潰れた所だけを探し、そこをならす。大きなひだと重なりはそのまま"""
+    n,m=X.shape[:2]; I=grid_faces(n,m,True); g2=lambda a,s1:gf(gf(a,s1,axis=0,mode='wrap'),s1,axis=1); tot=None
+    for k in range(it):
+        N=vnormals(X.reshape(-1,3),I).reshape(n,m,3); M=nrm(g2(N,7)); f=g2(((N*M).sum(-1)<.50).astype(float),7); w=ss(.05,.22,f)[...,None]; w[:,0]=0
+        if k==0: tot=w.mean()
+        if w.max()<=0: break
+        Xs=g2(X,4); X=X*(1-w)+Xs*w
+    print('潰れをならした割合 %.3f → %.3f'%(tot,w.mean())); return X
 def run_skirt(B,Sr):
     X,im,Lu,Lv,L=skirt(B,Sr); m=B.arm<.3; S=sdf(B.P[m],B.N[m],(-.05,-.1,-2.0),(1.45,.60,-1.0))
     if os.environ.get('SK2'): T1,T2=.002,.002
@@ -63,11 +72,30 @@ def run_skirt(B,Sr):
     f_=C_+'/skirt2.npz'
     if os.environ.get('SK2') and os.path.exists(f_): z=np.load(f_); X,Lu,Lv=z['X'],z['Lu'],z['Lv']
     else: X,Lu,Lv=sub(X,Lu,Lv); np.savez(f_,X=X,Lu=Lu,Lv=Lv)
-    n,m=X.shape[:2]; s=np.linspace(0,1,m)[None]; R_=np.random.default_rng(21) # 裾の細かなひだ：不揃いな間隔で持ち上げ、その分だけ布を余らせてから落ち着かせる
-    def wave(k,seed,p): r=np.random.default_rng(seed); q=np.cumsum(gf(r.uniform(.25,1.9,n),n/k*.35,mode='wrap')); q=q/q[-1]*2*np.pi*k; return (.5+.5*np.cos(q))**p*gf(r.uniform(.0,2.0,n),n/k*.5,mode='wrap')
-    N=vnormals(X.reshape(-1,3),grid_faces(n,m,True)).reshape(n,m,3); N=N*np.sign((N[...,1]).mean()); N=nrm(N+[0,.35,0]); h=.030*wave(38,4,1.5)[:,None]*ss(.34,1.,s)+.013*wave(83,9,1.3)[:,None]*ss(.55,1.,s); mod=gf(gf(R_.normal(0,1,(n,m)),16,axis=0,mode='wrap'),10,axis=1); h=h*np.clip(1+.45*mod/mod.std(),.1,2)
-    X=X+N*h[...,None]; Lu=np.maximum(Lu,np.linalg.norm(np.roll(X,-1,0)-X,axis=-1)*.985)
-    im=np.ones(X.shape[:2]); im[:,0]=0; X=simulate(X,im,Lu,Lv,[S],.22,dt=1/2400,self_h=.0036,mu=.8,stiff=(1e-9,2e-6,2.5e-6,2.5e-6)); return X
+    im=np.ones(X.shape[:2]); im[:,0]=0; X=simulate(X,im,Lu,Lv,[S],.22,dt=1/2400,self_h=.0036,mu=.8,stiff=(1e-9,2e-6,2.5e-6,2.5e-6)); np.save(C_+'/skirt3.npy',X); return pleats(X,Lv)
+def separate(X,Lv,gap=.0042,it=7):
+    """折り重なって互いに突き抜けた層を、ならした高さの順に上下へ引き離す"""
+    n,m=X.shape[:2]; X=X.copy(); g2=lambda a,p,q:gf(gf(a,p,axis=0,mode='wrap'),q,axis=1); lv_=np.r_[0,np.cumsum(Lv.mean(0))]; iu,iv=np.divmod(np.arange(n*m),m); s0=np.arange(0,n*m,2); s0=s0[iv[s0]>m*.18]
+    for k in range(it):
+        ed=(g2(np.linalg.norm(np.roll(X,-1,0)-X,axis=-1),10,4)).ravel(); P=X.reshape(-1,3); Y=g2(X[...,1],9,9).ravel(); Q=P*[1,.45,1]; q=KD(Q).query(Q[s0],k=40,distance_upper_bound=.0085,workers=4)[1]; ok=q<n*m; q=np.where(ok,q,0); a=s0[:,None]
+        du=np.abs(iu[q]-iu[a]); du=np.minimum(du,n-du); far=ok&(np.hypot(du*ed[a],lv_[iv[q]]-lv_[iv[a]])>.060); hi=far&(Y[q]<Y[a]); need=np.where(hi,P[q,1]+gap-P[a,1],0).max(1); d=np.zeros(n*m); c=np.zeros(n*m); d[s0]=np.maximum(need,0); c[s0]=1
+        D=g2(d.reshape(n,m),4,4)/np.maximum(g2(c.reshape(n,m),4,4),.05); D=np.maximum(D,0)*1.35
+        if k in (0,it-1): print('層の突き抜け %.4f 最大 %.1fmm'%((need>.0008).mean(),need.max()*1e3))
+        if need.max()<.0006: break
+        X[...,1]+=np.minimum(D,.012)
+    return X
+def pleats(X,Lv):
+    """落ち着いた布の上に、不揃いな放射状のひだを載せる。布が自分に重なる所と短い水ぎわは浅くする"""
+    n,m=X.shape[:2]; s=np.linspace(0,1,m)[None]; R_=np.random.default_rng(21); g2=lambda a,p,q:gf(gf(a,p,axis=0,mode='wrap'),q,axis=1)
+    def wave(k,seed,p,bend): # 段が進むほど横へ流れる、間隔も深さも不揃いな畝
+        r=np.random.default_rng(seed); q=np.cumsum(gf(r.uniform(.2,2.,n),n/k*.3,mode='wrap')); q=q/q[-1]*2*np.pi*k; d=g2(r.normal(0,1,(n,m)),n/k*1.6,26); d=d/d.std()*bend*s; a=g2(r.normal(0,1,(n,m)),n/k*.6,30); a=np.clip(1+.8*a/a.std(),0,2.4); return (.5+.5*np.cos(q[:,None]+d))**p*a
+    N=vnormals(X.reshape(-1,3),grid_faces(n,m,True)).reshape(n,m,3); N=N*np.sign(N[...,1].mean()); N=nrm(g2(N,5,3)+[0,.35,0])
+    ed=g2(np.linalg.norm(np.roll(X,-1,0)-X,axis=-1),10,4)*n
+    P=X.reshape(-1,3); sub_=np.arange(0,n*m,3); t=KD(P[sub_]); q=t.query_ball_point(P[sub_],.022,workers=4); iu,iv=np.divmod(sub_,m); ov=np.zeros(n*m); lv_=Lv.mean(1)
+    for a,l in zip(sub_,q): l=np.asarray(l); du=np.abs(iu[l]-a//m); du=np.minimum(du,n-du); ov[a]=(np.hypot(du*ed[a//m,a%m]/n,(iv[l]-a%m)*lv_[a//m])>.085).any()   # 布の上では遠いのに、空間では近い所
+    ov=g2(ov.reshape(n,m)*3,9,9); free=1-ss(.05,.35,ov)
+    h=np.minimum(.021*wave(58,4,1.4,1.5),.15*ed/58)*ss(.26,.92,s)+np.minimum(.0062*wave(131,9,1.2,1.8),.11*ed/131)*ss(.45,1.,s); print('ひだ 最大 %.1fmm 重なり %.2f'%(h.max()*1e3,1-free.mean())); h=g2(h*(.08+.92*free),2,2)
+    return separate(X+N*h[...,None],Lv)
 # ---- 胴衣・帯・袖（基準姿勢で裁ち、体に追随させる）
 def ytop(th):
     a=np.abs((th+np.pi)%(2*np.pi)-np.pi); d=np.degrees(a); return 1.159+.026*np.exp(-((d-34)/26)**2)+.012*np.exp(-((d-95)/30)**2)-.004*np.exp(-(d/11)**2)
@@ -101,5 +129,5 @@ if __name__=='__main__':
     if 'sleeve' in what:
         l=[sleeve(B,s) for s in 'LR']; np.save(C_+'/sleeves.npy',np.stack(l)); P,I=merge([put('',x) for x in l]); write_mesh('sleeves.msh',P,I,vnormals(P,I))
     if 'skirt' in what:
-        X=run_skirt(B,Sr); np.save(C_+'/skirt.npy',X); P,I=put('',X); w=(np.abs(P[:,0])<PX-.05)&(np.abs(P[:,2])<PZ-.05); print('水の上の最小の高さ',P[w,1].min() if w.any() else None,'x',P[:,0].min(),P[:,0].max(),'z',P[:,2].min(),P[:,2].max()); write_mesh('skirt.msh',P,I,vnormals(P,I))
+        X=run_skirt(B,Sr); X[...,1]=np.maximum(X[...,1],.0045); np.save(C_+'/skirt.npy',X); P,I=put('',X); w=(np.abs(P[:,0])<PX-.05)&(np.abs(P[:,2])<PZ-.05); print('水の上の最小の高さ',P[w,1].min() if w.any() else None,'x',P[:,0].min(),P[:,0].max(),'z',P[:,2].min(),P[:,2].max()); write_mesh('skirt.msh',P,I,vnormals(P,I))
     print('計 %.1fs'%(time.time()-t))
