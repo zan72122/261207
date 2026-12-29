@@ -38,5 +38,12 @@ export const PATH_W = 0.85; // 半幅
 export function pathDist(x, z) { let m = 1e9; for (const P of PATHS) m = Math.min(m, seg(P, x, z)); return m - PATH_W; }
 // ---- 大樹と、当たり判定のある物
 export const TREE = { x: 0, z: 0, r: 2.1 };
+// ---- 暮らしの場所：小道の無人の屋台と、大樹の日なた側の敷物。どちらも足もとをゆるい平場に整える
+const face = (a, k) => { const t = [-Math.sin(a * D2R), Math.cos(a * D2R)], o = [Math.cos(a * D2R), Math.sin(a * D2R)]; return Math.atan2(t[0] * k + o[0] * (1 - k), t[1] * k + o[1] * (1 - k)); };
+export const STALL = { x: pol(245.4, 41)[0], z: pol(245.4, 41)[1], yaw: face(245.4, 0.58) };
+export const MAT_ = { x: pol(-12, 6.0)[0], z: pol(-12, 6.0)[1], yaw: face(-12, 0), hx: 1.02, hz: 0.86 };
+export const LEVEL = [{ x: STALL.x + Math.sin(STALL.yaw) * 0.55, z: STALL.z + Math.cos(STALL.yaw) * 0.55, r0: 1.75, r1: 4.3 }, { x: MAT_.x, z: MAT_.z, r0: 1.5, r1: 3.0 }];
+// 草を生やさない所（敷物と屋台の下）。縁の内側が正
+export function bareDist(x, z) { let m = -9; for (const [P, hx, hz] of [[STALL, 0.80, 0.42], [MAT_, MAT_.hx - 0.10, MAT_.hz - 0.10]]) { const c = Math.cos(P.yaw), s = Math.sin(P.yaw), dx = x - P.x, dz = z - P.z, u = Math.abs(c * dx - s * dz), v = Math.abs(s * dx + c * dz); m = Math.max(m, Math.min(hx - u, hz - v)); } return m; }
 export const smoothMin = (a, b, k) => { const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); };
 export { TAU };
