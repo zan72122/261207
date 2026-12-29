@@ -20,7 +20,7 @@ def rocks(groups,name,mat,pn):
 if __name__=='__main__':
     from scipy.spatial import cKDTree; _b=open(sys.argv[2],'rb').read(); _k=int(np.frombuffer(_b,'<u8',1)[0]); WT_=cKDTree(np.frombuffer(_b,'<f4',3*_k,40).reshape(3,_k).T.astype(float))
     rocks(('cliff',),'cliff','rock','rock'); rocks(('stone',),'stones','rock','rockLight'); rocks(('pebble',),'pebbles','rock','pebbleA')
-    w=WHEEL; boards(mill.wheel(),'wheel','wood',dict(wheel=1,c=w['c'].tolist(),x=WT.tolist(),y=[0,0,1],z=WA.tolist())); boards(mill.flume()+mill.bearing(),'flume','wood'); hh=mill.house(); boards([b for b in hh if b[1] not in('plaster','mortar','stoneWall')],'house','wood',dict(simp=[.0015,.5])); boards([b for b in hh if b[1] in('mortar','stoneWall')],'masonry','rock',dict(simp=[.002,.4])); boards([b for b in hh if b[1]=='plaster'],'plaster','plaster')
+    w=WHEEL; boards(mill.wheel(),'wheel','wood',dict(wheel=1,c=w['c'].tolist(),x=WT.tolist(),y=[0,0,1],z=WA.tolist())); boards(mill.flume()+mill.bearing(),'flume','wood'); hh=mill.house(); boards([b for b in hh if b[1] not in('plaster','mortar','stoneWall')],'house','wood'); boards([b for b in hh if b[1] in('mortar','stoneWall')],'masonry','rock'); boards([b for b in hh if b[1]=='plaster'],'plaster','plaster')
     # plants
     import plants as L; b=open(sys.argv[2],'rb').read(); k=int(np.frombuffer(b,'<u8',1)[0]); ck=np.frombuffer(b,'<f4',3*k,40).reshape(3,k); r_=np.random.default_rng(31)
     pz=np.load(wd+'/princess.npz'); pl=[i for i,a in enumerate(pz['names']) if a in('skirt','skin_body')]
@@ -39,8 +39,10 @@ if __name__=='__main__':
         if b in('hairfine',) or (b=='hair' and k=='fine'): ex['noOcc']=1
         if k=='fine': # a quarter of the strands is enough for the shadow
             h=len(f)//(20*6); w=np.arange(len(f)); S=nstr=len(v)//63; st=(f[:,0]//63); sel=(st%4==0)
-            for a,tag in ((sel,'A'),(~sel,'B')):
-                ff=f[a]; u,inv=np.unique(ff,return_inverse=True); P.add('p_hair'+tag,b,v[u],inv.reshape(-1,3),n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)}); print('p_hair'+tag,len(ff))
+            # strands are stored in random order, so the viewer can draw any fraction of them (fewer and wider when far away)
+            pm=np.random.default_rng(8).permutation(nstr); ps=len(f)//nstr; fs_=f.reshape(nstr,ps,3); cen=v.reshape(-1,3,3).mean(1,keepdims=True); v=(cen+(v.reshape(-1,3,3)-cen)*1.22).reshape(-1,3)
+            for ids_,tag in ((pm[:nstr//4],'A'),(pm[nstr//4:nstr*3//4],'B')):
+                u=(ids_[:,None]*63+np.arange(63)).ravel(); ff=(fs_[ids_]-(ids_*63)[:,None,None]+(np.arange(len(ids_))*63)[:,None,None]).reshape(-1,3); P.add('p_hair'+tag,b,v[u],ff,n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,strand=ps,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)},keepOrder=True); print('p_hair'+tag,len(ff))
             continue
         P.add(f'p_{b}{k}',b,v,f,n,c,mk,hemi(n),uv=cat('u') if k=='emb' else None,extra=ex,more=more); print(f'p_{b}{k}',len(f))
     # stand-in water sheets

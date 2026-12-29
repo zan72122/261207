@@ -62,11 +62,11 @@ def house():
         while z<zs-.02:
             h=min(r.uniform(.13,.22),zs-z); x=-.02
             while x<L:
-                w=min(r.uniform(.16,.42),L-x+.03); q=np.array(p,float)+np.array(ax)*(x+w/2)+[0,0,z+h/2]; m=rock((0,0,0),(w/2*1.02,.085,h/2*1.02),int(r.integers(1e6)),2,.85,6,.05,0,rz=0,tilt=.03,smooth=.05,cut=(.82,.98)); R=np.stack([ax,-np.array(nout),[0,0,1]],1).astype(float); o.append((M(m['v']@R.T+q+np.array(nout)*.0,m['f']),'stoneWall',int(r.integers(999)))); x+=w
+                w=min(r.uniform(.16,.42),L-x+.03); q=np.array(p,float)+np.array(ax)*(x+w/2)+[0,0,z+h/2]; m=rock((0,0,0),(w/2*1.02,.085,h/2*1.02),int(r.integers(1e6)),2,.85,6,.05,0,rz=0,tilt=.03,smooth=.05,cut=(.82,.98)); R=np.stack([ax,-np.array(nout),[0,0,1]],1).astype(float); o.append((M(m['v']@R.T+q,m['f'] if np.linalg.det(R)>0 else m['f'][:,::-1]),'stoneWall',int(r.integers(999)))); x+=w
             z+=h
     course((u0,t0,0),(0,1,0),t1-t0,(-1,0,0)); course((u1,t0,0),(0,1,0),t1-t0,(1,0,0)); course((u0,t0,0),(1,0,0),u1-u0,(0,-1,0)); course((u0,t1,0),(1,0,0),u1-u0,(0,1,0))
     # plaster + timber frame
-    ridge=4.05; um=(u0+u1)/2; o.append((boxm((um,(t0+t1)/2,(zs+zw)/2),((u1-u0)/2-.02,(t1-t0)/2-.02,(zw-zs)/2),None,.05,(6,6,4),4,.012),'plaster',1))
+    ridge=4.05; um=(u0+u1)/2; o.append((boxm((um,(t0+t1)/2,(zs+zw)/2),((u1-u0)/2-.02,(t1-t0)/2-.02,(zw-zs)/2),None,.05,(22,28,14),4,.012),'plaster',1))
     for t in (t0+.02,t1-.02): # gable triangles as thin prisms
         v=np.array([[u0+.02,t-.02,zw],[u1-.02,t-.02,zw],[um,t-.02,ridge-.10],[u0+.02,t+.02,zw],[u1-.02,t+.02,zw],[um,t+.02,ridge-.10]]); f=np.array([[0,1,2],[3,5,4],[0,3,4],[0,4,1],[1,4,5],[1,5,2],[2,5,3],[2,3,0]]); vv=v[f].reshape(-1,3); o.append((M(vv,np.arange(len(vv)).reshape(-1,3)),'plaster',2))
     def beam(a,b,w=.13,t=.11,up=(0,0,1),s=0): o.append((plank(a,b,w,t,up,s,.008,.25,6),'woodDark',s))

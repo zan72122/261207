@@ -6,7 +6,7 @@ vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 vec3 place(vec3 p,float w){vec4 q=normalize(iQ);vec3 o=iLo+iP.xyz*iEx.x;vec3 r=qr(q,p*iP.w*iEx.y);float t=uTime,a=dot(o.xy,vec2(.9,.6));float g=sin(t*1.05-a*1.4)*.5+sin(t*2.3-a*2.9+iT.w*6.3)*.28+sin(t*4.1+iT.w*12.)*.12+.25;r+=vec3(.86,.32,-.18)*g*w*iEx.z*.055*iP.w*iEx.y*smoothstep(-.2,1.,g+.6);return o+r;}
 #endif
 `;
-export const HEAD=/*glsl*/`precision highp float;in vec4 aPos;in vec2 aNrm;in vec4 aCol,aMsk,aAmb;uniform vec3 uLo;uniform float uEx;uniform mat4 modelMatrix,uVP;uniform float uTime;out vec3 vP,vN,vL;out vec4 vC,vM,vA;out vec2 vU;out vec3 vT;
+export const HEAD=/*glsl*/`precision highp float;in vec4 aPos;in vec2 aNrm;in vec4 aCol,aMsk,aAmb;uniform vec3 uLo;uniform float uEx;uniform mat4 modelMatrix,uVP;uniform float uTime,uHW;out vec3 vP,vN,vL;out vec4 vC,vM,vA;out vec2 vU;out vec3 vT;
 #ifdef GRAIN
 in vec4 aTan;
 #endif
@@ -27,6 +27,9 @@ const VS=HEAD+SWAY+/*glsl*/`void main(){vec3 p=uLo+aPos.xyz/65535.*uEx;vL=p;
 p=live(p,aMsk);
 #endif
 vec3 n=octd(aNrm/2047.);
+#ifdef HAIR
+p+=n*uHW;
+#endif
 #ifdef INST
 p=place(p,aMsk.x);n=qr(normalize(iQ),n);
 #endif
@@ -82,7 +85,7 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
 #elif defined(SKIN)
  float d_=length(uCam-vP);float near=1.-smoothstep(.8,2.2,d_);vec3 q=vL*620.;float p0=vn(q),px=vn(q+vec3(.6,0,0)),py=vn(q+vec3(0,.6,0)),pz=vn(q+vec3(0,0,.6));vec3 nn=normalize(n-(vec3(px,py,pz)-p0)*.16*near);
  float sh=shadowAt(vP,gn*.5);float nl=dot(n,uSun);vec3 w=vec3(.36,.15,.09);vec3 df=clamp((nl+w)/(1.+w),0.,1.);df=df*df*.45+df*.55;vec3 shc=mix(vec3(sh),vec3(pow(sh,.45),pow(sh,.85),sh),.85);float mot=vn(vL*70.)*.6+vn(vL*190.)*.4;alb*=mix(vec3(.95,.90,.89),vec3(1.03,1.05,1.05),mot);
- c=alb*(uSunCol*df*shc+amb*vec3(1.04,.98,.95)*mix(.8,1.,ao));vec3 H=normalize(uSun+v);float nh=max(dot(nn,H),0.),nv=max(dot(nn,v),.02),vh=max(dot(v,H),0.);float fr=.028+.972*pow(1.-vh,5.);float r1=rough*(.82+.35*mot);c+=uSunCol*sh*smoothstep(0.,.25,nl)*fr*(ggx(nh,r1*r1)*.55+ggx(nh,.34)*.45)*.62;vec3 R=reflect(-v,nn);c+=textureLod(uEnv,R,3.4).rgb*uEnvK*(.024+.30*pow(1.-nv,4.5))*ao;
+ alb*=vec3(.84,.88,.98);c=alb*(uSunCol*.86*df*shc+amb*vec3(1.02,.99,.98)*mix(.7,1.,ao));vec3 H=normalize(uSun+v);float nh=max(dot(nn,H),0.),nv=max(dot(nn,v),.02),vh=max(dot(v,H),0.);float fr=.028+.972*pow(1.-vh,5.);float r1=rough*(.82+.35*mot);c+=uSunCol*sh*smoothstep(0.,.25,nl)*fr*(ggx(nh,r1*r1)*.55+ggx(nh,.34)*.45)*.62;vec3 R=reflect(-v,nn);c+=textureLod(uEnv,R,3.4).rgb*uEnvK*(.024+.30*pow(1.-nv,4.5))*ao;
 #elif defined(EYE)
  float sh=max(shadowAt(vP,gn),.35);float th=vM.x*113.;float lid=smoothstep(.0,.55,dot(n,vec3(0.,0.,-1.))*-1.+.0);c=alb*(uSunCol*sh*clamp(dot(n,uSun)*.5+.5,0.,1.)*.70+amb*1.1);if(th<34.){vec3 k=uSun-n*dot(uSun,n);vec3 ax=normalize(cross(vec3(0,0,1),n)),ay=cross(n,ax);c*=.80+.75*smoothstep(6.,30.,th);}c*=mix(1.,.55,smoothstep(.10,.55,n.z));vec3 H=normalize(uSun+v);float nv=max(dot(n,v),0.);float F=.03+.97*pow(1.-nv,5.);c=c*(1.-F)+textureLod(uEnv,reflect(-v,n),.8).rgb*uEnvK*(F*1.6+.02);c+=uSunCol*min(ggx(max(dot(n,H),0.),.075)*.045,9.);vec3 H2=normalize(normalize(vec3(-.20,-.55,.62))+v);c+=${v3('skyHorizon',1.)}*smoothstep(.9945,.9968,dot(n,H2))*.55*step(th,40.);
 #elif defined(HAIR)
