@@ -1,0 +1,11 @@
+export const { sin, cos, abs, min, max, sqrt, pow, exp, floor, atan2, hypot, PI, sign, random } = Math;
+export const TAU = PI * 2;
+export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt));
+export const rnd = (a = 1, b) => b === undefined ? random() * a : a + random() * (b - a);
+export const pick = a => a[floor(random() * a.length)];
+export const easeOutBack = t => { const c = 1.70158; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; };
+export const easeOut = t => 1 - (1 - t) ** 3;
+export const easeIO = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;

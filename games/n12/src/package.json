@@ -1,0 +1,13 @@
+{
+  "name": "m12-takarasagashi-sunahama",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "esbuild": "*",
+    "fflate": "*",
+    "meshoptimizer": "*",
+    "three": "*",
+    "three-mesh-bvh": "*"
+  }
+}
