@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffc4d6">
 <title>ふたりで おかいもの</title>
 <link rel="icon" href="data:,">
-<link rel="modulepreload" href="game.js">
+<link rel="preload" as="script" href="game.js">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(90deg,#ff9dbd 50%,#8dd2f7 50%)}
@@ -17,6 +17,6 @@ canvas{position:absolute;inset:0;display:block}
 </style>
 </head>
 <body>
-<script type="module" src="game.js"></script>
+<script defer src="game.js"></script>
 </body>
 </html>

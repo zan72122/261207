@@ -2,7 +2,7 @@
 // holding after pulling it apart. sph: spheres used by the physics.
 import { Color } from 'three';
 import { Kit, V, ball, dome, torus, cyl, box, turned, cap, limb, puff, poly, heart, clay } from './geo.js';
-import { PI, TAU, sin, cos, mix, clamp, smooth, sqrt, abs } from './util.js';
+import { PI, TAU, sin, cos, mix, clamp, smooth, sqrt, abs, hypot } from './util.js';
 
 const C = (h) => new Color(h);
 const LEAF = 0x57b947, STEM = 0x8a5a35, CREAM = 0xfff1cf;
@@ -244,22 +244,26 @@ function cakeK(half) {
   return k;
 }
 function onigiriK(half) {
-  const k = new Kit(), W = 0xfffcf4;
-  const tri = half ? poly([[-0.02, -0.46], [0.6, -0.46], [0.04, 0.55], [-0.02, 0.55]], 0.16) : poly([[-0.64, -0.46], [0.64, -0.46], [0, 0.66]], 0.24);
-  const o = half ? [-0.22, 0, 0] : [0, 0, 0];
-  k.add(puff(tri, 0.56, 0.16, 4, 5), W, { p: o, rough: 0.72, grain: 0.22 });
-  const rice = half ? 16 : 34;
-  for (let i = 0; i < rice; i++) {
-    const u = i * 0.618 % 1, v = (i * 0.3819) % 1, z = i % 2 ? 1 : -1;
-    const y = mix(-0.34, 0.34, v), hw = mix(0.46, 0.08, (y + 0.46) / 1.1);
-    const x = half ? mix(0.04, hw * 0.72, u) : mix(-hw, hw, u);
-    k.add(ball(7), 0xffffff, { p: [o[0] + x, y, z * 0.275], r: [0, 0, i * 1.9], s: [0.062, 0.032, 0.022], rough: 0.5 });
-  }
-  k.add(box(half ? 0.3 : 0.5, 0.36, 0.6, 0.03, 2), 0x2d4436, { p: [half ? -0.06 : 0, -0.31, 0], rough: 0.6, grain: 0.35 });
+  const k = new Kit(), W = 0xfffcf4, T = [[-0.64, -0.46], [0.64, -0.46], [0, 0.66]];
+  const grains = (n, z, both) => {
+    for (let i = 0; i < n; i++) {
+      const u = i * 0.618 % 1, y = mix(-0.34, 0.34, (i * 0.3819) % 1), hw = mix(0.46, 0.08, (y + 0.46) / 1.1), x = mix(-hw, hw, u);
+      if (half && hypot(x, y + 0.06) < 0.24) continue;
+      k.add(ball(7), 0xffffff, { p: [x, y, both && i % 2 ? -z : z], r: [0, 0, i * 1.9], s: [0.062, 0.032, 0.022], rough: 0.5 });
+    }
+  };
   if (half) {
-    k.add(ball(14), 0xfff8ea, { p: [-0.235, 0.0, 0], s: [0.02, 0.4, 0.2], rough: 0.8 });
-    k.add(ball(14), 0xff6d5c, { p: [-0.245, -0.02, 0], s: [0.05, 0.13, 0.12], rough: 0.3 });
+    // Cut like a sandwich, facing you: rice all round, the pickled plum in the middle.
+    k.add(puff(poly(T, 0.24), 0.3, 0.07, 4, 5), W, { rough: 0.72, grain: 0.22 });
+    grains(30, 0.15);
+    k.add(ball(16), 0xffc9bb, { p: [0, -0.06, 0.13], s: [0.22, 0.21, 0.035], rough: 0.7 });
+    k.add(ball(16), 0xf0473f, { p: [0, -0.06, 0.14], s: [0.165, 0.155, 0.07], rough: 0.28 });
+    k.add(box(0.52, 0.12, 0.35, 0.03, 2), 0x2d4436, { p: [0, -0.43, 0], rough: 0.6, grain: 0.35 });
+    return k;
   }
+  k.add(puff(poly(T, 0.24), 0.56, 0.16, 4, 5), W, { rough: 0.72, grain: 0.22 });
+  grains(34, 0.275, true);
+  k.add(box(0.5, 0.36, 0.6, 0.03, 2), 0x2d4436, { p: [0, -0.31, 0], rough: 0.6, grain: 0.35 });
   return k;
 }
 

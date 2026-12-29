@@ -279,7 +279,7 @@ function carry(g, dt) {
 const qa = new Quaternion(), qb = new Quaternion(), eu = new Euler();
 
 /* ---------- two hands on one thing: half each ---------- */
-const strandMat = (c) => new MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.35) });
+const strandMat = (c) => new MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.3) });
 const strandGeo = () => new CylinderGeometry(1, 1, 1, 14, 12, true).rotateZ(PI / 2);
 function startPair(g, a, b) {
   g.state = 'pair';
@@ -315,7 +315,7 @@ function runPair(q, dt) {
       scene.add(m);
       return m;
     });
-    const col = new Color(g.def.col).lerp(new Color(0xfff6e0), 0.72);
+    const col = new Color(g.def.col).lerp(new Color(0xfff4dc), 0.8);
     q.strand = new Mesh(strandGeo(), strandMat(col));
     q.base = q.strand.geometry.attributes.position.array.slice();
     scene.add(q.strand);
@@ -334,11 +334,13 @@ function runPair(q, dt) {
     });
     const A = q.strand.geometry.attributes.position, arr = A.array, L = off * 2;
     for (let i = 0; i < arr.length; i += 3) {
-      const u = q.base[i] * 2, r = mix(0.5, 0.4, q.k) * (1 - 0.74 * sqrt(q.k) * (1 - u * u));
-      arr[i] = q.base[i] * L; arr[i + 1] = q.base[i + 1] * r + sin(u * 5 + time * 30) * 0.02 * q.k; arr[i + 2] = q.base[i + 2] * r;
+      const u = q.base[i] * 2, r = mix(0.44, 0.4, q.k) * (1 - 0.72 * sqrt(q.k) * (1 - u * u * u * u));
+      arr[i] = q.base[i] * L; arr[i + 1] = q.base[i + 1] * r + sin(u * 5 + time * 30) * 0.025 * q.k; arr[i + 2] = q.base[i + 2] * r * 0.6;
     }
     A.needsUpdate = true;
-    q.strand.position.set(body.x, body.y, HOLD_Z - 0.1);
+    q.strand.geometry.computeVertexNormals();
+    // Soft dough that comes out from behind the two cut faces.
+    q.strand.position.set(body.x, body.y, HOLD_Z - 0.3);
     q.strand.rotation.z = atan2(dir.y, dir.x);
     if (on) S.stretch(q.k, q.id, pan(body.x));
   }
