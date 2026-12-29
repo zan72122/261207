@@ -56,6 +56,7 @@ class Play{
   guide(o){if(this.CM.idle>2.2)this.CM.guide(o);}
   update(dt){this.time+=dt;if(this.dl&&this.dl.length){const q=this.dl.filter(a=>this.time>=a[0]);this.dl=this.dl.filter(a=>this.time<a[0]);for(const a of q)a[1]();}this.idle+=dt;const R=this.RG,S=this.SK,C=this.CM,W=this.W;const carry=this.arm.length>0;R.carry=carry?1:0;let gz=null;this.lookT=Math.max(0,(this.lookT||0)-dt);if(this.lookT>0&&this.look)gz=this.look;this.litT=(this.litT===undefined?99:this.litT)+dt;
     const j=this.job;if(j){j.t+=dt;if(this.phase!=='fin')this[j.st==='go'?'going':'doing'](j,dt);}
+    if(!this.job||this.job.k!=='pick'&&this.job.k!=='slot')this.lag=(this.lag||0)+dt;   // 絹に関わらずに過ぎた時間
     if(!this.job&&this.phase!=='fin'){this.rest(dt);}else if(this.phase!=='fin')this.calm=0;
     if(this.phase==='fin')this.finale(dt);else if(this.phase==='after')this.after(dt);else if(this.hung===8&&!this.job&&this.litT>4.6)this.enter();
     if(this.gz)gz=this.gz;this.gz=null;R.gaze=gz;
@@ -83,7 +84,7 @@ class Play{
     else if(j.k==='water'){this.gz=[1.875,.42,1.25];this.pose(this.arm.length?'hold':'touch');if(on(.7)){this.S.noise(0,.5,900,2200,1.2,.06,0,.6);this.S.harp(19,.04,.1,0,1.2);}if(t>2.4)this.end();}}
   later(d,f){(this.dl=this.dl||[]).push([this.time+d,f]);}
   // ---- 手持ちぶさたの時 ----
-  rest(dt){this.lag=(this.lag||0)+dt;const R=this.RG,C=this.CM;this.calm=(this.calm||0)+dt;const carry=this.arm.length>0;const it=Math.min(this.idle,this.calm);if(it<.2)this.wait=-1;this.pose(carry?'hold':'idle');
+  rest(dt){const R=this.RG,C=this.CM;this.calm=(this.calm||0)+dt;const carry=this.arm.length>0;const it=Math.min(this.idle,this.calm);if(it<.2)this.wait=-1;this.pose(carry?'hold':'idle');
     if(this.greet>0){this.greet-=dt*.25;if(this.time>1.0&&this.time<3.4){this.pose('wave');this.gz=C.e;}else if(this.time<1)this.gz=C.e;}
     // 色の日差しへ入ったら、自分の袖が染まるのに気づく
     const k=this.beam();if(k!==this.bk){this.bk=k;if(k>=0&&!this.seen?.[k]&&it>.4){(this.seen=this.seen||{})[k]=1;this.dye=2.4;R.joy=2;}}if(this.dye>0){this.dye-=dt;if(!carry)this.pose('light');this.gz=this.dye>1.2&&R.hR?R.hR:null;return;}
@@ -93,7 +94,7 @@ class Play{
     else if(it>1.2&&!this.gz){const b=this.BD.lead,d=v3.len(v3.sub(b.p,[R.x,1,R.z]));const u=(this.time*.11)%1;if(u<.34)this.gz=C.e;else if(u>.62&&u<.86&&d<5)this.gz=v3.add(b.p,[0,.1,0]);}
     if(it>3.2&&s>=0&&this.wait!==s){this.wait=s;const p=this.slotP(s,0,1.75),n=this.W.slot[s].n;if(Math.hypot(p[0]-R.x,p[2]-R.z)>.9)R.go(p[0],p[2],Math.atan2(-n[0],-n[2]),()=>{});}
     if(R.goal){this.pose(carry?'hold':'walk');}
-    if((it>(this.auto?3.6:12)||this.lag>13&&it>2.4)&&this.phase!=='after'){// 見ているだけの人のために、姫が自分で続ける
+    if((it>(this.auto?3.6:12)||this.lag>13&&it>2.4||this.lag>18&&it>.6)&&this.phase!=='after'){// 見ているだけの人のために、姫が自分で続ける
       if(c>=0&&this.arm.length<1)this.begin({k:'pick',v:c});else if(s>=0)this.begin({k:'slot',v:s});if(this.job)this.auto=1;}
     if(carry&&it>40&&s<0){/* 掛ける所が無い */}}
   beam(){const p=[this.RG.bx,1.1,this.RG.bz],d=this.W.sunD,tx=(-5-p[0])/d[0],tz=(-5-p[2])/d[2],t=Math.min(tx,tz);if(!(t>0))return-1;const y=p[1]+d[1]*t;if(y>6.3||y<.6)return-1;const k=tx<tz?clamp(Math.floor((5-(p[2]+d[2]*t))/2.5),0,3):4+clamp(Math.floor((p[0]+d[0]*t+5)/2.5),0,3);const s=this.W.slot[k],u=tx<tz?(p[2]+d[2]*t)-s.c[2]:(p[0]+d[0]*t)-s.c[0];return this.at[k]>=0&&Math.abs(u)<.8?k:-1;}

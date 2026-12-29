@@ -1,4 +1,4 @@
-{"unit":"m","axes":"x=右, y=上, z=手前","count":109,"sources":{"forge（中庭の生成）":91,"game（動くもの）":18},"types":{"colonnade_bay":4,"great_arch":8,"great_column":3,"roundel":12,"cornice":4,"parapet":5,"arched_window":4,"pilaster":3,"corner_pier":4,"arch":8,"column":6,"door":2,"loggia":2,"courtyard_floor":1,"terrace":1,"capital":9,"balusters":1,"dentils":1,"fountain":1,"potted_plant":8,"oranges":1,"white_roses":1,"bench":2,"silk":8,"princess":1,"dove":6,"water":3},"items":[
+{"unit":"m","axes":"x=右, y=上, z=手前","count":111,"sources":{"forge（中庭の生成）":93,"game（動くもの）":18},"types":{"colonnade_bay":4,"great_arch":8,"great_column":3,"roundel":12,"cornice":4,"parapet":5,"arched_window":4,"pilaster":3,"corner_pier":4,"arch":8,"column":6,"door":2,"loggia":2,"wing_pavilion":2,"courtyard_floor":1,"terrace":1,"capital":9,"balusters":1,"dentils":1,"fountain":1,"potted_plant":8,"oranges":1,"white_roses":1,"bench":2,"silk":8,"princess":1,"dove":6,"water":3},"items":[
 {"id":"colonnade_bay_00","type":"colonnade_bay","name":"柱間0","position":[-3.75,3.215,-5],"bounds":[[-4.73,0,-5.33],[-2.77,6.43,-4.67]],"movable":false,"interact":"絹を掛ける・外す・光に手をかざす","collision":false,"slot":4},
 {"id":"great_arch_00","type":"great_arch","name":"backアーチ0","position":[-3.75,5.94,-5],"bounds":[[-4.73,5.45,-5.33],[-2.77,6.43,-4.67]],"movable":false,"interact":null,"collision":false},
 {"id":"colonnade_bay_01","type":"colonnade_bay","name":"柱間1","position":[-1.25,3.215,-5],"bounds":[[-2.23,0,-5.33],[-0.27,6.43,-4.67]],"movable":false,"interact":"絹を掛ける・外す・光に手をかざす","collision":false,"slot":5},
@@ -62,6 +62,8 @@
 {"id":"parapet_03","type":"parapet","name":"front欄干","position":[0,5.7,5],"bounds":[[-0.14,5.3,0],[0.14,6.1,10]],"movable":false,"interact":null,"collision":true},
 {"id":"door_01","type":"door","name":"front扉","position":[1.25,1.2,7.3],"bounds":[[0.63,-0.025,7.22],[1.87,2.425,7.38]],"movable":false,"interact":null,"collision":false},
 {"id":"loggia_01","type":"loggia","name":"front柱廊","position":[0,2.1,6.15],"bounds":[[-1.15,-0.05,1.15],[1.15,4.25,11.15]],"movable":false,"interact":null,"collision":true},
+{"id":"wing_pavilion_00","type":"wing_pavilion","name":"翼屋0","position":[6.36,3,-6.525],"bounds":[[5,0,-7.72],[7.72,6,-5.33]],"movable":false,"interact":null,"collision":true},
+{"id":"wing_pavilion_01","type":"wing_pavilion","name":"翼屋1","position":[-6.525,3,6.36],"bounds":[[-7.72,0,5],[-5.33,6,7.72]],"movable":false,"interact":null,"collision":true},
 {"id":"corner_pier_03","type":"corner_pier","name":"小隅柱","position":[5,1.6,5],"bounds":[[4.71,0.025,4.71],[5.29,3.175,5.29]],"movable":false,"interact":null,"collision":true},
 {"id":"courtyard_floor_00","type":"courtyard_floor","name":"中庭の床","position":[0,0,0],"bounds":[[-5,0,-5],[5,0,5]],"movable":false,"interact":"歩く先になる","collision":false},
 {"id":"terrace_00","type":"terrace","name":"外の露台","position":[-4.8,0,-4.8],"bounds":[[-12.3,0,-12.3],[2.7,0,2.7]],"movable":false,"interact":null,"collision":false},

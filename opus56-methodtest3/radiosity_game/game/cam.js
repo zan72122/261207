@@ -28,7 +28,8 @@ class Cam{
     if(walking&&this.idle>.5){const f=Math.exp(-dt*1.5);for(let i=0;i<3;i++)this.off[i]*=f;}
     const dirOf=(y,p)=>{const cp=Math.cos(p);return[Math.sin(y)*cp,Math.sin(p),Math.cos(y)*cp];};
     // 行きたい所を、部屋の形へ寄せる（凸な形への寄せなので、元の動きより速くは動かない）。低い柱廊の側だけは、屋根より高ければ外まで下がれる
-    const place=(y,p,L,t)=>{const d=dirOf(y,p),e=[t[0]+d[0]*L,clamp(t[1]+d[1]*L,BOX[2],BOX[3]),t[2]+d[2]*L],o=sstep(ROOF,ROOF+1.5,e[1]),hi=lerp(BOX[1],OUT,o);for(let q=0;q<3;q++){for(const i of[0,2])e[i]=clamp(e[i],BOX[0],hi);for(const[x,z,c]of CUT){const v=e[0]*x+e[2]*z-c-o*7;if(v>0){e[0]-=x*v;e[2]-=z*v;}}}return e;};
+    const place=(y,p,L,t)=>{const d=dirOf(y,p);return fit([t[0]+d[0]*L,clamp(t[1]+d[1]*L,BOX[2],BOX[3]),t[2]+d[2]*L]);};
+    const fit=e=>{const o=sstep(ROOF,ROOF+1.5,e[1]),hi=lerp(BOX[1],OUT,o);for(let q=0;q<3;q++){for(const i of[0,2])e[i]=clamp(e[i],BOX[0],hi);for(const[x,z,c]of CUT){const v=e[0]*x+e[2]*z-c-o*7;if(v>0){e[0]-=x*v;e[2]-=z*v;}}}return e;};
     const D=this.dist,n=sstep(2.9,.75,D);let w=sstep(5.6,10.5,D);const f=this.first?1:1-Math.exp(-dt*(3.2+4*n));for(let i=0;i<3;i++)this.fol[i]+=(pr[i]-this.fol[i])*f;
     const cy=lerp(1.02,1.45,n);this.upv=(this.upv||0)+(Math.max(C&&C.up||0,(this.lift||0)*(1-n)*(1-w))-(this.upv||0))*(1-Math.exp(-dt*1.4));const up=this.upv;const at=w=>[lerp(this.fol[0],-.7,w*.85),lerp(cy+up,2.1,w),lerp(this.fol[2],-.7,w*.85)];
     // 引いた時に見る点を中庭の中央へ寄せるのは、姫が画面の内側に残るところまで
@@ -48,7 +49,7 @@ class Cam{
     e[1]=Math.min(e[1],BOX[3]);
     // 時間についてもなめらかに
     if(!this.first){const f=1-Math.exp(-dt*(held?26:15));this.es=v3.mix(this.es,e,f);this.qs=v3.mix(this.qs,q,f);}else{this.es=e.slice();this.qs=q.slice();}
-    e=this.es.slice();
+    e=fit(this.es.slice());
     // 置物と姫の体は、上へ越える。姫の胸から上は近くまで寄れる
     const r=Math.hypot(e[0]-pr[0],e[2]-pr[2]);const body=r<.80?Math.max(1.12*(1-sstep(.44,.80,r)),2.05*(1-sstep(.24,.46,r))):0;const low=Math.max(hill(e[0],e[2])*(1-sstep(ROOF-1,ROOF,e[1])),body);if(e[1]<low){e[1]=low;}
     this.q=this.qs;
