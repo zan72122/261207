@@ -14,9 +14,9 @@ def solve(dx=.0025,seed=5,amb=1.0,ring=1.0,drip=1.0,plot=None):
     for i,(px,pz) in enumerate(IMPACTS):
         n=60; ts=np.sort(R.uniform(.03,6.5,n)); E+=drip*src(px,pz,.013+.004*R.random(),ts,R.normal(0,1,n)*1.15e-6)
     # 全体のゆるい波。曲率の寄与が波長 9〜20cm に集まる形
-    ph=R.normal(size=(nx,nz)); lam=2*np.pi/np.maximum(k,1e-6); S=np.exp(-.5*((np.log(lam)-np.log(.135))/.27)**2); an=.65+.35*np.cos(2*(np.arctan2(KZ,KX)-.6)); A=ph*S*np.sqrt(an)/np.maximum(k,1)**2; 
+    ph=R.normal(size=(nx,nz)); lam=2*np.pi/np.maximum(k,1e-6); S=np.exp(-.5*((np.log(lam)-np.log(.150))/.40)**2); an=.65+.35*np.cos(2*(np.arctan2(KZ,KX)-.6)); A=ph*S*np.sqrt(an)/np.maximum(k,1)**2; 
     # 泉の遠くほど静か、にはせず一様に。曲率の二乗平均を指定
-    lap=idct2(A*-k**2,nx,nz); A*=amb*2.9/lap.std(); E+=A
+    lap=idct2(A*-k**2,nx,nz); A*=amb*2.55/lap.std(); E+=A
     H=idct2(E,nx,nz); L=idct2(-E*k**2,nx,nz); print(f'水面 {nx}x{nz}  高さrms {H.std()*1e3:.2f}mm  最大 {abs(H).max()*1e3:.1f}mm 曲率rms {L.std():.2f}/m'); 
     # 指の根元の毛管の盛り上がり
     X,Z=np.meshgrid(x,z,indexing='ij'); r=np.hypot(X-FINGER[0],Z-FINGER[1]); H+=.0014*np.exp(-np.maximum(r-.0065,0)/.0027)
@@ -32,5 +32,7 @@ def build(**k):
 def mesh(x,z,H):
     # 縁は壁の中まで少し延ばす
     dx=x[1]-x[0]; gx,gz=np.gradient(H,dx,dx); X,Z=np.meshgrid(x,z,indexing='ij'); X=X.copy(); Z=Z.copy(); X[0]-=.02; X[-1]+=.02; Z[:,0]-=.02; Z[:,-1]+=.02; n=nrm(np.stack([-gx,np.ones_like(H),-gz],-1)); I=grid_faces(*H.shape)[:,[0,2,1]]; write_mesh('water.msh',np.stack([X,H,Z],-1).reshape(-1,3),I,n.reshape(-1,3))
+def spline_file(x,z,H):
+    from scipy.ndimage import spline_filter; c=spline_filter(np.pad(H,8,mode='symmetric'),3)[8:-8,8:-8].astype(np.float32); open(G+'/water.hgt','wb').write(struct.pack('<2i3f',*H.shape,x[0],z[0],x[1]-x[0])+c.tobytes())
 if __name__=='__main__':
-    x,z,H=build(); mesh(x,z,H)
+    x,z,H=build(); mesh(x,z,H); spline_file(x,z,H)

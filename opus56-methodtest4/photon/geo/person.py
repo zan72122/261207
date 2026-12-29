@@ -28,6 +28,9 @@ def posed(verbose=True):
     b=arm('R',SEAT+[-.33,.145,.10],(-.35,-.25,-.75),point=(-.25,-.42,.87),back=(-.30,.90,.35),curl=[(4,8,8),(12,16,12),(15,19,12),(17,22,14),(19,24,16)],spread=[12,-3,0,3,6])
     if verbose: print('左腕の伸び %.2f 指先'%a[0][0],np.round(r.pos('finger2-3.L',1),3),'右腕 %.2f'%b[0][0],'右手',np.round(r.pos('finger3-1.R'),3),'目',np.round(Hw,3))
     return V,r
+def hairline(p):
+    """生え際。正で髪が生える。p は目の中点を原点にした mm"""
+    x,y,z=p.T; ax=np.abs(x); th=np.degrees(np.arctan2(ax,z+78)); yl=np.interp(th,[0,14,28,40,50,58,68,78,90,103,118,140,180],[61,62,59,51,38,24,6,-14,4,8,-34,-62,-70]); return y-yl
 def build():
     V,r=posed(); Vw,A=r.skin(); _,F,b,reg=base(); F=F[b]; f,u,v,a,rg=compact(F,V,A[:,:3,:].reshape(-1,12),reg); np.savez(C_+'/coarse.npz',v=Vw[u],f=f,rest=v)
     ec={s:eyeball(V,s) for s in 'lr'}; E=(ec['l'][0]+ec['r'][0])/2; R=ec['l'][1]; Xv=np.concatenate([v,a,rg],1)
@@ -73,6 +76,7 @@ def build():
     for s in 'LR':
         for q in range(1,6):
             for e_,w,rr in (('3',1,.010),('2',0,.008),('1',0,.010)): tint(np.exp(-(np.linalg.norm(P-r.J[f'finger{q}-{e_}.{s}'][w],axis=1)/rr)**2)*.7,-.018,.022,26)
+    sc=ss(1,7,hairline(np.stack([x,y,z],1)))*head*(ear<.2); tint(sc,-.20,.030,48)
     tint(red,-.018,.018,24); nm=ss(.45,.62,nail)*(1-head); tint(np.exp(-((nail-.34)/.14)**2)*(1-head),-.04,.02,26); tint(nm,.02,.030,12)
     col=oklch(np.clip(L,.2,.93),np.clip(C,.012,.2),H)*(1-lipm[:,None])+oklch(*lc.T)*lipm[:,None]; mo=ss(.3,.7,inm)*(1-lipm)*head; col=col*(1-mo[:,None])+oklch(.42,.10,20)*mo[:,None]
     aux=np.clip(1-front*.9+lipm*.9+nm,0,1)   # 毛穴の弱い所ほど 1

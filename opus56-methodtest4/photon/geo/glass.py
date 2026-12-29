@@ -85,8 +85,13 @@ def ball(at):
     n=720; no=360
     P,I=closed_lathe([(0,0),(.022,0),(.031,.0015),(.047,.013),(.058,.034),(.0595,.055),(.052,.077),(.037,.093),(.0225,.102),(.0165,.112),(.0165,.128),(.0215,.143),(.0275,.150)],[(0,.0095),(.018,.0100),(.030,.0125),(.0435,.021),(.0535,.038),(.0555,.055),(.0485,.075),(.034,.0895),(.0195,.0990),(.0135,.111),(.0135,.128),(.0185,.1425),(.0247,.1505)],n,None,no,240); add('vase.msh',[(P,I)],at)
     lev=.082; b=prof([(0,.0088),(.018,.0093),(.0304,.0118),(.0440,.0203),(.0540,.0378),(.0560,.055),(.0491,.0752),(.0432,.0815)],110); b=b[b[:,1]<lev]; r=np.linspace(.0428,0,80); top=np.stack([r,lev+.0009*np.exp(-(.0428-r)/.0022)],1); p=np.concatenate([b,top]); p[0,0]=p[-1,0]=0; P,I=lathe(p,480,closed=False); P,I=weld_axis(P,I); add('vase_water.msh',[(P,orient(P,I))],at)
-V_BOWL=(-.98,VY,1.47); V_GOB=(-.66,VY,1.52); V_VASE=(-1.30,VY,1.50)
+def egg(at):
+    """多面に磨いた水晶の卵。平らな面ごとに虹が一つずつ飛ぶ"""
+    from scipy.spatial import ConvexHull; Q=[]
+    for y,r,n,o in ((0,.0085,8,0),(.0065,.0180,8,.5),(.0190,.0275,16,0),(.0330,.0285,16,.5),(.0465,.0215,16,0),(.0560,.0120,8,.5),(.0600,.0060,8,0)): a=(np.arange(n)+o)*2*np.pi/n; Q.append(np.stack([r*np.cos(a),np.full(n,y),r*np.sin(a)],1))
+    P=np.concatenate(Q); I=ConvexHull(P).simplices; c=P.mean(0); t=P[I]; f=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); I=np.where((((t.mean(1)-c)*f).sum(1)<0)[:,None],I[:,[0,2,1]],I); P=P[I].reshape(-1,3); write_mesh('egg.msh',P+np.array(at),np.arange(len(P)).reshape(-1,3))
+V_EGG=(-.795,VY,1.585); V_BOWL=(-.98,VY,1.47); V_GOB=(-.66,VY,1.52); V_VASE=(-1.30,VY,1.50)
 if __name__=='__main__':
     import sys; w=sys.argv[1:] or ['fountain','vessels']
     if 'fountain' in w: fountain()
-    if 'vessels' in w: cutbowl(V_BOWL); goblet(V_GOB); ball(V_VASE)
+    if 'vessels' in w: cutbowl(V_BOWL); goblet(V_GOB); ball(V_VASE); egg(V_EGG)

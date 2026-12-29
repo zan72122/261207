@@ -79,16 +79,16 @@ def build():
     q=np.concatenate([a for a,_ in Q]); d=np.concatenate([b for _,b in Q]); n=len(q); M=frameY(nrm(d+rnd(n,.25)),rng.uniform(0,6.28,n),rng.uniform(.9,1.45,n),q); o=rng.choice(3,n,p=[.6,.25,.15]); [inst(f'rose_b{h}.msh','petal',f'bsb{h}.inst',M[o==h]) for h in range(3)]
     # 糸杉
     trunk=[]
-    for j,(x,z,h,r) in enumerate(((-2.05,-8.4,6.6,.52),(-3.75,-9.6,7.6,.58),(-5.6,-9.2,6.9,.56),(-.55,-10.2,7.4,.58),(-7.6,-11.,8.2,.62))):
+    for j,(x,z,h,r) in enumerate(((-2.6,-14.5,4.3,.42),(-4.3,-15.5,4.9,.46),(-7.6,-17.5,5.0,.50),(-9.6,-16.5,4.4,.46))):
         n=9000; t=rng.random(n)**.82; prof=np.interp(t,[0,.06,.25,.6,.9,1],[.55,.85,1,.74,.27,.03]); a=rng.uniform(0,6.28,n); rr=r*prof*(1+.10*np.sin(a*3+t*9)+.07*np.sin(a*7+t*23))*(.80+.22*rng.random(n)); q=np.stack([x+rr*np.cos(a),PAVE_Y+.15+t*h,z+rr*np.sin(a)],1); d=nrm(np.stack([np.cos(a)*.45,np.ones(n)*1.,np.sin(a)*.45],1)+rnd(n,.18)); M=frame(d,nrm(rnd(n)),rng.uniform(0,6,n),rng.uniform(.8,1.35,n),q); [inst(f'cyp{k}.msh','cypress',f'cy{j}_{k}.inst',M[k::2]) for k in range(2)]; s=np.linspace(0,1,24); p,i=lathe(np.stack([r*.72*np.interp(s,[0,.06,.25,.6,.9,1],[.3,.8,1,.74,.27,.0]),PAVE_Y+.1+s*h],1),20,closed=False); trunk.append((p+[x,0,z],i))
     p,i=merge(trunk); write_mesh('cyp_core.msh',p,i,vnormals(p,i))
     # 遠い木立
     M=[]
-    for (x,z,r,h) in ((-9.5,-19,2.6,4.6),(-5.2,-23,3.1,5.4),(-1.2,-21,2.4,4.4),(-13.5,-24,3.4,6.),(2.4,-27,3.2,5.6),(-8.,-30,3.8,6.4),(-3.,-33,4.,6.8),(6.5,-25,3.,5.2),(-18,-29,4.,6.8)):
+    for (x,z,r,h) in ((-6.0,-22,1.9,3.0),(-1.0,-20,1.7,2.8),(-12.5,-23,2.4,3.6),(-9.4,-27,2.4,3.6),(-3.6,-29,2.5,3.7),(-16.5,-28,2.8,4.2),(1.0,-27,2.4,3.6),(-20,-31,3.,4.4),(-13.,-34,2.8,4.0)):
         for b in range(11):
             c=np.array([x,h*.62,z])+rng.normal(0,.42,3)*[r,r*.62,r]; rb=r*rng.uniform(.32,.52); n=1500; d=nrm(rnd(n)); q=c+d*rb*(.78+.25*rng.random((n,1))); q=q[q[:,1]>.2]; d=nrm(q-c); n=len(q); M.append(frame(nrm(d+rnd(n,.6)),nrm(rnd(n)),rng.uniform(0,6,n),rng.uniform(1.6,2.6,n),q))
     M=np.concatenate(M); [inst(f'big{h}.msh','treeleaf',f'tr{h}.inst',M[h::2]) for h in range(2)]
-    hx=np.linspace(-70,70,240); hz=np.linspace(-68,-34,40); X,Z=np.meshgrid(hx,hz,indexing='ij'); H=ss(-34,-62,Z)*(5.2+2.4*np.sin(X*.07+1)+1.3*np.sin(X*.17+Z*.05)+.5*np.sin(X*.6+Z*.3)+.25*np.sin(X*1.7)*np.cos(Z*1.1)); p=np.stack([X,H+PAVE_Y-.05,Z],-1).reshape(-1,3); i=grid_faces(240,40); N=vnormals(p,i); i=i if N[:,1].sum()>0 else i[:,[0,2,1]]; write_mesh('hills.msh',p,i,vnormals(p,i))
+    hx=np.linspace(-70,70,240); hz=np.linspace(-68,-34,40); X,Z=np.meshgrid(hx,hz,indexing='ij'); H=ss(-34,-62,Z)*(3.6+1.7*np.sin(X*.07+1)+1.3*np.sin(X*.17+Z*.05)+.5*np.sin(X*.6+Z*.3)+.25*np.sin(X*1.7)*np.cos(Z*1.1)); p=np.stack([X,H+PAVE_Y-.05,Z],-1).reshape(-1,3); i=grid_faces(240,40); N=vnormals(p,i); i=i if N[:,1].sum()>0 else i[:,[0,2,1]]; write_mesh('hills.msh',p,i,vnormals(p,i))
     # 芝：短い葉の敷物を並べる
     P=[]; n=1500; q=rng.random((n,2))*.5-.25
     for k in range(n): a=rng.uniform(0,6.28); L=rng.uniform(.022,.05); w=.0014; d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-np.sin(a),0,np.cos(a)]); b=np.array([q[k,0],0,q[k,1]]); le=rng.uniform(.1,.8); P.append((np.stack([b-s*w,b+s*w,b+[0,L*.55,0]+d*L*le*.3+s*w*.8,b+[0,L*.55,0]+d*L*le*.3-s*w*.8,b+[0,L*.92,0]+d*L*le]),np.array([[0,1,2],[0,2,3],[3,2,4]])))
