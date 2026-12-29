@@ -49,13 +49,13 @@ def daisy(seed,n=4,kind=0):
     return P.get()
 def bell(seed):
     r=np.random.default_rng(seed); P=Plant()
-    for i in range(7): P.add(leaf(r.uniform(.12,.20),.011,5,.45,1.5,lambda t:(1-t**3)*(.8+.2*t),(0,0,0),r.uniform(0,6.28),1.25),C(.38,.09,136),C(.55,.115,128),rough=.4)
+    for i in range(6): P.add(leaf(r.uniform(.12,.20),.011,4,.45,1.5,lambda t:(1-t**3)*(.8+.2*t),(0,0,0),r.uniform(0,6.28),1.25),C(.38,.09,136),C(.55,.115,128),rough=.4)
     for i in range(3):
-        a=r.uniform(0,6.28); h=r.uniform(.17,.26); c=stem(P,(0,0,0),(np.cos(a)*.05,np.sin(a)*.05,h),.0016,C(.40,.09,140),(np.cos(a)*-.02,np.sin(a)*-.02,.02),9)
-        for q in range(7):
-            k=3+q*.72; p=c[int(k)]*(1-k%1)+c[min(int(k)+1,8)]*(k%1); b=r.uniform(0,6.28)*0+a+(-1)**q*.9; d=np.array([np.cos(b),np.sin(b),0]); hang=p+d*.013+[0,0,-.004]; s=.0085*(1.15-.07*q); th=np.linspace(0,2*np.pi,12,endpoint=False); prof=[(0,.25),(.35,.62),(1.1,.72),(1.7,.80),(2.05,1.18+0)]; rr=[]; 
-            for kk,(zz,rd) in enumerate(prof): e=1+(.16*np.cos(6*th) if kk==4 else 0); rr.append(np.stack([np.cos(th)*rd*e,np.sin(th)*rd*e,np.full(12,-zz)],1)*s)
-            v=np.stack(rr); R=rot_to([d[0]*-.5,d[1]*-.5,1],[.3,.1,0]); v=v.reshape(-1,3)@R.T+hang; id=np.arange(60).reshape(5,12); q4=np.stack([id[:-1],np.roll(id[:-1],-1,1),np.roll(id[1:],-1,1),id[1:]],-1).reshape(-1,4); m=M(v,np.concatenate([q4[:,[0,1,2]],q4[:,[0,2,3]]])); m['t']=np.repeat(np.linspace(0,1,5),12); P.add(m,C(.45,.14,283),C(.64,.13,280),rough=.5); P.add(tube(np.array([p,p+d*.009+[0,0,.003],hang]),.0006,3),C(.42,.09,300),C(.42,.09,300))
+        a=r.uniform(0,6.28); h=r.uniform(.17,.26); c=stem(P,(0,0,0),(np.cos(a)*.05,np.sin(a)*.05,h),.0016,C(.40,.09,140),(np.cos(a)*-.02,np.sin(a)*-.02,.02),6)
+        for q in range(6):
+            k=1.6+q*.56; p=c[int(k)]*(1-k%1)+c[min(int(k)+1,5)]*(k%1); b=r.uniform(0,6.28)*0+a+(-1)**q*.9; d=np.array([np.cos(b),np.sin(b),0]); hang=p+d*.013+[0,0,-.004]; s=.0085*(1.15-.07*q); th=np.linspace(0,2*np.pi,8,endpoint=False); prof=[(0,.25),(.45,.66),(1.5,.78),(2.05,1.18)]; rr=[]; 
+            for kk,(zz,rd) in enumerate(prof): e=1+(.16*np.cos(4*th) if kk==3 else 0); rr.append(np.stack([np.cos(th)*rd*e,np.sin(th)*rd*e,np.full(8,-zz)],1)*s)
+            v=np.stack(rr); R=rot_to([d[0]*-.5,d[1]*-.5,1],[.3,.1,0]); v=v.reshape(-1,3)@R.T+hang; id=np.arange(32).reshape(4,8); q4=np.stack([id[:-1],np.roll(id[:-1],-1,1),np.roll(id[1:],-1,1),id[1:]],-1).reshape(-1,4); m=M(v,np.concatenate([q4[:,[0,1,2]],q4[:,[0,2,3]]])); m['t']=np.repeat(np.linspace(0,1,4),8); P.add(m,C(.45,.14,283),C(.64,.13,280),rough=.5); P.add(tube(np.array([p,p+d*.009+[0,0,.003],hang]),.0006,3),C(.42,.09,300),C(.42,.09,300))
     return P.get()
 def ivy(seed,n=16,L=.42):
     """a trailing sprig along -z (hangs) with lobed leaves facing +x"""
@@ -100,3 +100,72 @@ def scatter(r,n,dens,bed,hm,lim,xr=(-6,6),yr=(-7,7),dmin=.05,keep=None):
     for i,j in t.query_pairs(dmin): 
         if not rm[i]: rm[j]=True
     k=~rm; return np.stack([x,y,z],1)[k],nn[k]
+def plant_world(P,W,ex_meshes,ck,wd):
+    """fill the pack with plants. W = world module, ex_meshes = [(v,f)] solid things that keep plants away, ck = (x,y,z) of settled water particles (wet map)"""
+    from layout import SEAT
+    r=np.random.default_rng(21); solid=[(m['v'],m['f']) for nm,g,m,c in W.objs if g in('stone','cliff','pebble')]+ex_meshes; hm=HMap(solid); bed=lambda x,y:W.bed(np.asarray(x),np.asarray(y))
+    wx=np.full((260,280),-9.); ix=((ck[0]+6.5)/.05).astype(int);iy=((ck[1]+7)/.05).astype(int); k=(ix>=0)&(iy>=0)&(ix<260)&(iy<280)&(ck[2]<1.); cnt=np.zeros_like(wx); np.add.at(cnt,(ix[k],iy[k]),1); np.maximum.at(wx,(ix[k],iy[k]),ck[2][k]); wet=cnt>=2
+    from scipy.ndimage import distance_transform_edt as edt
+    dw=edt(~wet)*.05; dW=lambda x,y:dw[np.clip(((x+6.5)/.05).astype(int),0,259),np.clip(((y+7)/.05).astype(int),0,279)]
+    sx,sy=SEAT[0],SEAT[1]; hc=WHEEL['c']
+    def free(x,y,z): # keep the stream, the mill, the wheel race and the skirt clear
+        a=(x-hc[0])*WA[0]+(y-hc[1])*WA[1]; t=(x-hc[0])*WT[0]+(y-hc[1])*WT[1]; return (dW(x,y)>.06)&~((a>-.95)&(a<3.35)&(t>-1.65)&(t<1.8))&(np.hypot(x-sx+.2,y-sy+.15)>.62)
+    nz=lambda x,y,s,k=0:noise(np.stack([x*s,y*s,0*x+k],-1),5)*.5+.5
+    vis=lambda x,y:ss(-7,-5.2,y)*ss(6.2,4.5,np.abs(x)); D=lambda x,y:dW(x,y)
+    sets=[]
+    def inst(name,base,pos,nn,smin,smax,k=.5,tint=.10,sink=.0,wind=1.,az=None,shadow=True,drop=None):
+        n=len(pos); s=r.uniform(smin,smax,n); a=r.uniform(0,6.283,n) if az is None else az; q=quat(basis(nn,a,k)); tn=np.clip(1+r.normal(0,tint,(n,1))+r.normal(0,tint*.35,(n,3)),.6,1.5); P.addInst(name,'leaf',base,np.concatenate([pos-nn*sink,s[:,None]],1),q,tn,wind,shadow,drop); sets.append((name,n,n*len(base['f'])))
+    # lawn: short tufts, denser at the waterside in view
+    area=lambda n,d:int(n)
+    dn=lambda x,y:vis(x,y)*np.clip(.25+.9*nz(x,y,1.3),0,1)*(.30+.70*ss(3.2,.2,D(x,y)))*np.where(y>2.6,.25,1)
+    p,n=scatter(r,30000,dn,bed,hm,free,(-6,6.2),(-6.6,2.9),.045); w=r.integers(0,3,len(p))
+    for k in range(3): inst(f'grass{k}',tuft(k,(9,12,7)[k],(.075,.095,.13)[k],(.035,.03,.022)[k],(.0065,.0055,.006)[k],3),p[w==k],n[w==k],.75,1.35,.35,.12,.003,1.2,shadow=False,drop=.5)
+    p,n=scatter(r,5200,lambda x,y:vis(x,y)*ss(.45,.75,nz(x,y,1.8,7))*ss(3.,.0,D(x,y)),bed,hm,free,(-5,5),(-6,2.6),.07); inst('cover',cover(2,8),p,n,.8,1.5,.8,.1,.002,.5,shadow=False,drop=.5)
+    p,n=scatter(r,900,lambda x,y:vis(x,y)*ss(.55,.75,nz(x,y,1.1,3))*ss(3.2,.2,D(x,y))*ss(.0,.15,D(x,y)),bed,hm,free,(-5,5),(-6,2.6),.12); w=r.integers(0,3,len(p))
+    for k in range(3): inst(f'daisy{k}',daisy(k,(4,5,3)[k],k),p[w==k],n[w==k],.85,1.35,.3,.05,.002,1.,drop=.8)
+    p,n=scatter(r,420,lambda x,y:vis(x,y)*ss(.5,.72,nz(x,y,.9,11))*ss(3.4,.4,D(x,y)),bed,hm,free,(-5,5),(-6,2.6),.2); w=r.integers(0,2,len(p))
+    for k in range(2): inst(f'bell{k}',bell(k),p[w==k],n[w==k],.8,1.25,.2,.05,.004,1.,drop=.8)
+    p,n=scatter(r,170,lambda x,y:vis(x,y)*ss(3.0,.4,D(x,y))*ss(.35,.6,nz(x,y,1.1,23)),bed,hm,free,(-5,5),(-6,2.7),.38); w=r.integers(0,2,len(p))
+    for k in range(2): inst(f'fern{k}',fern(k,(9,8)[k],(.36,.30)[k]),p[w==k],n[w==k],.75,1.4,.4,.08,.01,.8)
+    p,n=scatter(r,1500,lambda x,y:ss(.02,.06,D(x,y))*ss(.34,.16,D(x,y))*ss(.5,.62,nz(x,y,1.0,31))*np.where(np.hypot(x-1.2,y+1.3)<1.0,0,1),bed,hm,lambda x,y,z:free(x,y,z)|((D(x,y)<.06)&(D(x,y)>.01)&(y<0)),(-4,4),(-5.6,1.2),.16); inst('iris',iris(1),p,n,.62,1.05,.1,.08,.03,1.)
+    # ledges of the cliff and tops of boulders: ferns, tufts and hanging ivy away from the water
+    cl=[m for nm,g,m,c in W.objs if g=='cliff']; V=np.concatenate([m['v'] for m in cl]);N=np.concatenate([normals(m) for m in cl]); wet3=__import__('scipy.spatial',fromlist=['cKDTree']).cKDTree(np.stack(ck,1)); u=(N[:,2]>.72)&(N[:,1]<.3)&(V[:,1]<3.5)&(V[:,2]>.35); I=np.where(u)[0]; I=I[r.permutation(len(I))[:9000]]; dd=wet3.query(V[I])[0]; I=I[(dd>.16)]; 
+    def thinp(I,dm):
+        from scipy.spatial import cKDTree
+        t=cKDTree(V[I]); rm=np.zeros(len(I),bool)
+        for i,j in t.query_pairs(dm):
+            if not rm[i]: rm[j]=True
+        return I[~rm]
+    clear=lambda I:I[(np.abs(V[I][:,0]-1.6)>.0)&~((V[I][:,0]>.55)&(V[I][:,2]>1.2)&(V[I][:,1]<2.75))]
+    J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,6,.24),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
+    e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.52]; I=clear(I)
+    if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az)
+    return sets,hm,free,r
+def crown(seed):
+    """far tree crown: closed blob built from many overlapping leaf clumps (one displaced sphere, sharp creases between clumps)"""
+    v,f=ico(2); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.86+.34*(.55-d1)+.17*(.5-d2)+.10*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.45-1.1*d1-.7*d2,.25,1.3)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
+def tree(r,base,H,R,lean=(0,0),nspray=330):
+    """trunk and branches as tapered tubes, twigs as instanced sprays"""
+    P0=np.asarray(base,float); top=P0+[lean[0],lean[1],H]; t=np.linspace(0,1,14); w=np.stack([np.cumsum(r.normal(0,.035,14)),np.cumsum(r.normal(0,.035,14)),0*t],1)*H*.35; c=P0+(top-P0)*t[:,None]+w; ms=[tube(c,np.interp(t,[0,.06,.5,1],[.17,.115,.07,.02])*H/3.2,9)]; ends=[]
+    nb=17
+    for i in range(nb):
+        k=.30+.68*(i+.5)/nb; p=np.array([np.interp(k,t,c[:,q]) for q in range(3)]); a=i*2.4+r.normal()*.4; L=R*(1.15-.62*abs(k-.52)/.5)*r.uniform(.8,1.1); el=r.uniform(.15,.65)+.5*(k-.4); d=np.array([np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),np.sin(el)]); s=np.linspace(0,1,7); b=p+d*(s[:,None]*L)+np.stack([0*s,0*s,-.18*L*s**2],1)+np.cumsum(r.normal(0,.02*L,(7,3)),0)*s[:,None]; ms.append(tube(b,np.linspace(.035,.008,7)*H/3.2,5)); 
+        for q in range(3):
+            j=r.integers(2,6); dd=d+r.normal(0,.7,3); dd/=np.linalg.norm(dd); e=b[j]+dd*L*.45; ms.append(tube(np.array([b[j],(b[j]+e)/2+[0,0,.03],e]),np.array([.014,.010,.005])*H/3.2,4)); ends+=[(b[j],e)]
+        ends+=[(b[3],b[6])]*2
+    I=r.integers(len(ends),size=nspray); q=r.uniform(.15,1.,nspray)[:,None]; A=np.array([ends[i][0] for i in I]);B=np.array([ends[i][1] for i in I]); p=A+(B-A)*q; d=(B-A)/np.linalg.norm(B-A,axis=1,keepdims=True)+r.normal(0,.55,(nspray,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); cc=P0+(top-P0)*.62; e=np.linalg.norm((p-cc)/np.array([R*1.1,R*1.1,H*.42]),axis=1)
+    return merge(ms),p,d,e
+def trees(P,W,r,defs):
+    tr=[];pos=[];q=[];tn=[]
+    for (x,y,H,R,lx,ly,ns) in defs:
+        z=float(W.bed(np.array([x]),np.array([y]))[0])-.1; m,p,d,e=tree(r,(x,y,z),H,R,(lx,ly),ns); tr.append(m); z_=np.tile([0,0,1.],(len(d),1)); y_=np.cross(z_,d); y_/=np.linalg.norm(y_,axis=1,keepdims=True)+1e-9; F=np.stack([d,y_,np.cross(d,y_)],2); pos.append(np.concatenate([p,(r.uniform(.8,1.25,len(p))*H/3.4)[:,None]],1)); q.append(quat(F)); k=np.clip(.40+.62*e,.4,1.05)*(1+r.normal(0,.07,len(p))); tn.append(np.stack([k,k,k],1)*(1+r.normal(0,.04,(len(p),3))))
+    pos,q,tn=map(np.concatenate,(pos,q,tn)); w=r.integers(0,2,len(pos))
+    for k in range(2): b=spray(k,30,.62); P.addInst(f'spray{k}','leaf',b,pos[w==k],q[w==k],np.clip(tn[w==k],.2,1.6),.55,True,None); print('spray',k,(w==k).sum(),(w==k).sum()*len(b['f']))
+    return merge(tr)
+def hills(r,bed):
+    """far wooded hills: ground sheet + crowns, low enough to leave the sky open"""
+    a=np.radians(np.linspace(-118,118,150)); rd=np.concatenate([[7.6,8.4,9.2,10],np.linspace(11,95,54)]); A,Rd=np.meshgrid(a,rd,indexing='ij'); X=np.sin(A)*Rd;Yy=np.cos(A)*Rd+1.
+    def h(x,y,q): az=np.arctan2(x,y); return -1.4+ss(11,17,q)*1.6+ss(22,44,q)*(3.2+3.4*fbm(np.stack([az*2.2,0*az,0*az+3],-1),3,4))+ss(52,92,q)*(7.5+9.*fbm(np.stack([az*1.7,0*az+5,0*az],-1),3,8))+1.6*ss(.5,1.25,np.abs(az))*ss(11,20,q)
+    h1=h; h=lambda x,y,q:h1(x,y,q)*ss(9.,14.,q)+(bed(np.clip(x,-7.8,7.8),np.clip(y,-7.8,8.8))-.06)*(1-ss(9.,14.,q)); Z=h(X,Yy,Rd); v=np.stack([X,Yy,Z],-1).reshape(-1,3); id=np.arange(len(v)).reshape(A.shape); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); m=M(v,np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]))
+    if normals(m)[:,2].mean()<0: m['f']=m['f'][:,::-1]
+    n=1300; aa=np.radians(r.uniform(-112,112,n)); u=r.random(n); q=np.where(u<.30,r.uniform(12.5,21,n),np.where(u<.68,r.uniform(24,46,n),r.uniform(56,93,n))); x=np.sin(aa)*q;y=np.cos(aa)*q+1.; s=r.uniform(.7,1.3,n)*np.interp(q,[12,30,60,93],[.95,1.5,2.6,3.6]); return m,np.stack([x,y,h(x,y,q)+s*.75,s],1)

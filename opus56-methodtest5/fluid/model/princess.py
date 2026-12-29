@@ -166,10 +166,14 @@ def hair(P,pv,pf,G,seed=5,nclump=230,per=22,seg=20):
     for c in range(len(PA)):
         mem=Vh[near==c]; 
         for j in range(per):
-            ro=mem[r.integers(len(mem))] if len(mem) else root0[c]; ro=ro+r.normal(0,.0022,3); o0=T(ro[None])[0]-PA[c,0]; rad=.0125*np.sqrt(r.random()); th=r.uniform(0,6.28); tw=th+si*r.uniform(-2.5,2.5); gather=1-ss(0,.35,si); bd=(np.sin(np.pi*np.clip(si*1.02,0,1))**.5*.85+.15)*(1-.72*ss(.7,1,si)); q=PA[c,idx]+o0*gather[:,None]+(N1[c,idx]*np.cos(tw)[:,None]+N2[c,idx]*np.sin(tw)[:,None])*(rad*bd*(1-gather*.8))[:,None]; q=q+np.stack([np.sin(si*r.uniform(8,22)+r.uniform(0,6.28)) for _ in range(3)],1)*.0016*si[:,None]; cut=r.uniform(.80,1.0); 
+            ro=mem[r.integers(len(mem))] if len(mem) else root0[c]; ro=ro+r.normal(0,.0022,3); o0=T(ro[None])[0]-PA[c,0]; rad=.0125*np.sqrt(r.random()); th=r.uniform(0,6.28); tw=th+si*r.uniform(-2.5,2.5); loose=j<per*.45; gather=1-ss(.10,.80,si) if loose else 1-ss(0,.38,si); bd=(np.sin(np.pi*np.clip(si*1.02,0,1))**.5*.85+.15)*(1-.72*ss(.7,1,si)); q=PA[c,idx]+o0*gather[:,None]+(N1[c,idx]*np.cos(tw)[:,None]+N2[c,idx]*np.sin(tw)[:,None])*(rad*bd*(1-gather*.8))[:,None]; q=q+np.stack([np.sin(si*r.uniform(8,22)+r.uniform(0,6.28)) for _ in range(3)],1)*.0016*si[:,None]; cut=r.uniform(.80,1.0); 
             if cut<1: q=np.stack([np.interp(si*cut,si,q[:,k]) for k in range(3)],1)
             P3.append(q); RR.append(r.uniform(.00055,.00105)); SH.append((c,r.random()))
-    P3=np.array(P3); q=P3.reshape(-1,3); q2,_,_=push(q,np.full(len(q),.0035)); P3=q2.reshape(P3.shape); return P3,np.array(RR),np.array(SH),si,PA
+    P3=np.array(P3); q=P3.reshape(-1,3); 
+    for it in range(3): # resolve body contact, then relax the kinks this leaves along each strand
+        q2,_,_=push(P3.reshape(-1,3),np.full(len(q),.0030+.0012*(it==0))); P3=q2.reshape(P3.shape); r0=P3[:,:1].copy(); P3[:,1:-1]=(P3[:,:-2]+2*P3[:,1:-1]+P3[:,2:])/4; P3[:,:1]=r0
+    q2,_,_=push(P3.reshape(-1,3),np.full(len(q),.0022)); P3=q2.reshape(P3.shape); P3[:,0]-=(P3[:,1]-P3[:,0])*.25
+    return P3,np.array(RR),np.array(SH),si,PA
 def strands(P3,R,si,sides=3):
     """tapered closed-section strands as one mesh. returns v,f,tangent,t"""
     ns,nk=P3.shape[:2]; T=np.gradient(P3,axis=1); T/=np.linalg.norm(T,axis=2,keepdims=True)+1e-12; u=np.where(np.abs(T[...,2:3])<.9,np.array([0,0,1.]),np.array([1.,0,0])); N=np.cross(T,u); N/=np.linalg.norm(N,axis=2,keepdims=True); B=np.cross(T,N); a=np.linspace(0,2*np.pi,sides,endpoint=False); rr=R[:,None]*(1-.8*si[None]**3)*np.interp(si,[0,.08],[.6,1])[None]; off=(N[:,:,None]*np.cos(a)[None,None,:,None]+B[:,:,None]*np.sin(a)[None,None,:,None]); v=P3[:,:,None]+off*rr[...,None,None]; id=np.arange(ns*nk*sides).reshape(ns,nk,sides); A,A1=id[:,:-1],id[:,1:]; f=np.concatenate([np.stack([A,np.roll(A,-1,2),np.roll(A1,-1,2)],-1).reshape(-1,3),np.stack([A,np.roll(A1,-1,2),A1],-1).reshape(-1,3)]); return v.reshape(-1,3),f,off.reshape(-1,3),np.repeat(T.reshape(-1,3),sides,0),np.tile(np.repeat(si,sides),ns)
@@ -199,7 +203,7 @@ def tiara(P,G):
 def assemble(P,X,G,nclump=230,per=22):
     """all parts in posed character space: list of dict(name,mat,v,f,col(lin rgb),n?,tan?,uv?,rough)"""
     out=[]; A=lambda v,W:P.apply(v,W,G); add=lambda name,mat,v,f,col,**k:out.append(dict(name=name,mat=mat,v=v,f=f,col=np.broadcast_to(np.asarray(col,float),(len(v),3)),**k)); C=lambda *a:oklch(*a)
-    h=P.h;v0=P.v0;F=h.F['body'];J=P.J; col,lip=skin_colors(h,v0); zw=J['spine04'][0][2]; zb=J['breast.L'][1][2]
+    h=P.h;v0=P.v0;F=h.F['body'];J=P.J; col,lip=skin_colors(h,v0); el_=eye_frames(h,v0)[0][0]; ay_=np.arctan2(np.abs(v0[:,0]),-(v0[:,1]+.022)); ln_=np.interp(ay_,[0,.45,.8,1.15,1.45,1.75,2.1,np.pi],[.074,.071,.060,.030,.012,.004,-.045,-.058]); sm=ss(-.007,.010,v0[:,2]-el_[2]-ln_)*(np.abs(v0[:,0])<.083+.02*(v0[:,2]>el_[2]+.02)); col=col*(1-sm[:,None]*.88)+oklch(.42,.068,66)*sm[:,None]*.88; zw=J['spine04'][0][2]; zb=J['breast.L'][1][2]
     # nails: fingertip vertices furthest along the last bone, facing up
     c=v0[F].mean(1); ax=np.abs(c[:,0]); keep=(c[:,2]>zb+.005)|(ax>.165)|(c[:,2]<J['lowerleg01.L'][0][2]+.03); f=F[keep]; fine=(v0[f][:,:,2].mean(1)>J['neck03'][0][2]-.01)
     vv,ff,(cc,ww,ll),u=compact(v0,f,[col,P.W,np.stack([lip,lip,lip],1)]); V,T,(cc,ll)=subdiv(vv,ff,2,[cc,ll]); W=P.near(V,4); PV=A(V,W); n=normals(M(PV,T))
@@ -225,7 +229,7 @@ def assemble(P,X,G,nclump=230,per=22):
     hem=closed_tube(X[-1],.0032,6,460); add('hem','gold',hem['v'],hem['f'],C(*GOLD),rough=.3)
     # hair on the posed body incl. dress
     bv2,bf2,(bw2,),_=compact(v0,F,[P.W]); pb=A(bv2,bw2); pf=tri(bf2); P3,R,SH,si,PA=hair(P,pb,pf,G,nclump=nclump,per=per); hv,hf,hn,ht_,hs=strands(P3,R,si,3); L0=np.clip(.66+.07*(SH[:,1]-.5)*2+.03*np.sin(SH[:,0]*2.4),.4,.82); hcol=np.repeat(oklch(L0,.085+.02*SH[:,1],72+5*np.sin(SH[:,0])),len(si)*3,0)*(.55+.75*hs[:,None]**.7); add('hair','hair',hv,hf,hcol,n=hn,tan=ht_,rough=.38,t=hs)
-    ur=np.interp(si,[0,.12,.45,.7,1],[.0045,.0062,.0055,.0020,.0004]); uv,uf,un,ut,us=[],[],[],[],[]; idx=np.linspace(0,PA.shape[1]-1,len(si)).astype(int); q=strands(PA[:,idx],np.ones(len(PA)),si*0,6); vv=q[0].reshape(len(PA),len(si),6,3); ce=PA[:,idx][:,:,None]; vv=ce+(vv-ce)*ur[None,:,None,None]/.6; add('hairbase','hair',vv.reshape(-1,3),q[1],C(.44,.07,66),n=q[2],tan=q[3],rough=.6,t=q[4])
+    ur=np.interp(si,[0,.05,.13,.45,.7,1],[.0002,.0012,.0046,.0050,.0018,.0003]); uv,uf,un,ut,us=[],[],[],[],[]; idx=np.linspace(0,PA.shape[1]-1,len(si)).astype(int); q=strands(PA[:,idx],np.ones(len(PA)),si*0,6); vv=q[0].reshape(len(PA),len(si),6,3); ce=PA[:,idx][:,:,None]; vv=ce+(vv-ce)*ur[None,:,None,None]/.6; add('hairbase','hair',vv.reshape(-1,3),q[1],C(.44,.07,66),n=q[2],tan=q[3],rough=.6,t=q[4])
     g,p,j,band,up=tiara(P,G); m=merge(g); add('tiara','gold',m['v'],m['f'],C(*GOLD),rough=.22); m=merge(p); add('pearl','pearl',m['v'],m['f'],C(.94,.015,70),rough=.2); m=merge(j); add('gem','gem',m['v'],m['f'],C(.62,.15,235),rough=.06)
     # wreath of small flowers behind the tiara
     r=np.random.default_rng(4); hw=Hm; ez=eye_frames(h,v0)[0][0][2]; hc=hx(np.array([[0,-.018,ez+.045]]))[0]; fl=[];cn=[];lf=[]

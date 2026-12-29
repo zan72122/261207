@@ -1,8 +1,16 @@
 import * as THREE from 'three'; import {COMMON} from './glsl.js'; import {v3} from './color.js';
+const INST=/*glsl*/`
+#ifdef INST
+in vec4 iP,iQ,iT,iA;uniform vec3 iLo,iEx;
+vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+vec3 place(vec3 p,float w){vec4 q=normalize(iQ);vec3 o=iLo+iP.xyz*iEx.x;vec3 r=qr(q,p*iP.w*iEx.y);float t=uTime,a=dot(o.xy,vec2(.9,.6));float g=sin(t*1.05-a*1.4)*.5+sin(t*2.3-a*2.9+iT.w*6.3)*.28+sin(t*4.1+iT.w*12.)*.12+.25;r+=vec3(.86,.32,-.18)*g*w*iEx.z*.055*iP.w*iEx.y*smoothstep(-.2,1.,g+.6);return o+r;}
+#endif
+`;
 export const HEAD=/*glsl*/`precision highp float;in vec4 aPos;in vec2 aNrm;in vec4 aCol,aMsk,aAmb;uniform vec3 uLo;uniform float uEx;uniform mat4 modelMatrix,uVP;uniform float uTime;out vec3 vP,vN,vL;out vec4 vC,vM,vA;out vec2 vU;out vec3 vT;
-#ifdef HAIR
+#ifdef GRAIN
 in vec4 aTan;
 #endif
+${INST}
 #ifdef HASUV
 in vec2 aUV;
 #endif
@@ -18,17 +26,27 @@ const VS=HEAD+SWAY+/*glsl*/`void main(){vec3 p=uLo+aPos.xyz/65535.*uEx;vL=p;
 #ifdef LIVE
 p=live(p,aMsk);
 #endif
-vec3 n=octd(aNrm/2047.);vC=aCol;vM=aMsk;vA=vec4(aAmb.rgb*aAmb.rgb*4.,aAmb.a*aAmb.a*4.);vP=(modelMatrix*vec4(p,1.)).xyz;vN=mat3(modelMatrix)*n;vT=vec3(0);vU=vec2(0);
-#ifdef HAIR
+vec3 n=octd(aNrm/2047.);
+#ifdef INST
+p=place(p,aMsk.x);n=qr(normalize(iQ),n);
+#endif
+vC=aCol;vM=aMsk;vA=vec4(aAmb.rgb*aAmb.rgb*4.,aAmb.a*aAmb.a*4.);vP=(modelMatrix*vec4(p,1.)).xyz;vN=mat3(modelMatrix)*n;vT=vec3(0);vU=vec2(0);
+#ifdef GRAIN
 vT=aTan.xyz/127.;
 #endif
 #ifdef HASUV
 vU=(aUV-32768.)/4096.;
 #endif
+#ifdef INST
+vC.rgb*=pow(iT.rgb*2.,vec3(.45));vA=vec4(iA.rgb*iA.rgb*4.,iA.a*iA.a*4.);
+#endif
 gl_Position=uVP*vec4(vP,1.);}`;
-const DVS=/*glsl*/`precision highp float;in vec4 aPos,aMsk;uniform vec3 uLo;uniform float uEx,uTime;uniform mat4 modelMatrix,projectionMatrix,viewMatrix;${SWAY}void main(){vec3 p=uLo+aPos.xyz/65535.*uEx;
+const DVS=/*glsl*/`precision highp float;in vec4 aPos,aMsk;uniform vec3 uLo;uniform float uEx,uTime;${INST}uniform mat4 modelMatrix,projectionMatrix,viewMatrix;${SWAY}void main(){vec3 p=uLo+aPos.xyz/65535.*uEx;
 #ifdef LIVE
 p=live(p,aMsk);
+#endif
+#ifdef INST
+p=place(p,aMsk.x);
 #endif
 gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`;
 export const TEXF=/*glsl*/`
@@ -49,10 +67,16 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
  float h1=triN(3.,vP,n,gn,1.1,.9),h2=triN(3.,vP+2.,n,gn,3.3,.5);float lf=vn(vP*1.7);float gr=smoothstep(.35,.62,vM.y+(h1-.5)*.4+(lf-.5)*.3);vec3 mn=gn;float mh=triN(1.,vP,mn,gn,1.9,1.)*.6+triN(1.,vP+.6,mn,gn,5.3,.7)*.4;vec3 m=mix(${v3('mossDark',.55)},${v3('grassTip',.62)},smoothstep(.2,.9,mh)*(.4+.6*lf));alb*=mix(.45,1.5,h1*.5+h2*.5);
  vec3 pb=mix(${v3('pebbleB')},${v3('pebbleC')},smoothstep(.35,.65,vn(vP*9.)));alb=mix(alb,pb*mix(.4,1.2,h1),vM.z*smoothstep(.35,.6,h1));n=normalize(mix(n,mn,gr));alb=mix(alb,m,gr);float wet=vM.x*(1.-.5*gr);alb*=mix(1.,.5,wet);rough=mix(.95,.3,wet);c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);
 #elif defined(WOOD)
- vec3 t=tx(vec2(vU.y*1.9+vM.w*7.3,vU.x*.42+vM.w*3.1),2.),t2=tx(vec2(vU.y*6.1+vM.w,vU.x*1.3),2.);vec3 d1=dFdx(vP),d2=dFdy(vP);vec2 u1=dFdx(vU),u2=dFdy(vU);vec3 U=d1*u2.y-d2*u1.y,V=-d1*u2.x+d2*u1.x;float il=1./sqrt(max(max(dot(U,U),dot(V,V)),1e-20));vec2 b=(t.xy*2.-1.)*.9+(t2.xy*2.-1.)*.5;n=normalize(n+(V*b.x+U*b.y*.3)*il*(1.-vM.z));float h=t.b*.6+t2.b*.4;alb*=mix(.48,1.42,smoothstep(.15,.9,h));alb=mix(alb,alb*vec3(.85,.95,1.02)+.012,smoothstep(.45,.75,vn(vP*2.3))*.5);float mo=smoothstep(.55,.75,vM.y+(h-.5)*.5)*(1.-vM.z);if(mo>.01){vec3 mn=gn;float mh=triN(1.,vP,mn,gn,3.6,1.);alb=mix(alb,mix(${v3('mossDark',.7)},${v3('mossTip',.8)},mh),mo);n=normalize(mix(n,mn,mo));rough=.97;}
- float wet=vM.x;alb*=mix(1.,.38,wet);rough=mix(rough,.22+.2*h,wet);c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);c+=vM.z*${v3('glow',1.7)}*(.75+.25*sin(uTime*1.3+vP.x*4.));
+ vec3 T=normalize(vT);vec3 lg=normalize(cross(dFdx(vL),dFdy(vL))),wg=normalize(cross(dFdx(vP),dFdy(vP)));float eg=smoothstep(.75,.9,abs(dot(lg,T)));vec3 ax=normalize(cross(T,lg)+1e-5);float al=dot(vL,T),ac=dot(vL,ax);if(eg>.5){vec3 q=vL-T*al;al=length(q-vM.w*.03)*.5;ac=atan(q.y,q.x)*.05;}
+ vec2 U1=vec2(ac*1.75+vM.w*7.3,al*.42+vM.w*3.1),U2=vec2(ac*5.7+vM.w,al*1.25);vec3 t=tx(U1,2.),t2=tx(U2,2.);vec2 b=(t.xy*2.-1.)*1.+(t2.xy*2.-1.)*.55;vec3 d1=dFdx(vP),d2=dFdy(vP);vec2 u1=dFdx(U1),u2=dFdy(U1);float dt=u1.x*u2.y-u1.y*u2.x;vec3 Ux=(d1*u2.y-d2*u1.y)*sign(dt),Uy=(d2*u1.x-d1*u2.x)*sign(dt);n=normalize(n+(normalize(Ux+1e-9)*b.x+normalize(Uy+1e-9)*b.y*.35)*(1.-vM.z));float h=t.b*.6+t2.b*.4;alb*=mix(.48,1.42,smoothstep(.15,.9,h));alb=mix(alb,alb*vec3(.85,.95,1.02)+.012,smoothstep(.45,.75,vn(vP*2.3))*.5);float mo=smoothstep(.55,.75,vM.y+(h-.5)*.5)*(1.-vM.z);if(mo>.01){vec3 mn=gn;float mh=triN(1.,vP,mn,gn,3.6,1.);alb=mix(alb,mix(${v3('mossDark',.7)},${v3('mossTip',.8)},mh),mo);n=normalize(mix(n,mn,mo));rough=.97;}
+ float wet=vM.x;alb*=mix(1.,.38,wet);rough=mix(rough,.22+.2*h,wet);c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);c=mix(c,vec3(0.),vM.z);c+=vM.z*${v3('glow',1.7)}*(.75+.25*sin(uTime*1.3+vP.x*4.));
+#elif defined(PLASTER)
+ float h1=triN(3.,vP,n,gn,1.3,.30),h2=triN(0.,vP,n,gn,.45,.16);alb*=mix(.82,1.10,h1*.5+h2*.5);float st=vn(vec3(vP.xy*2.2,vP.z*.7));alb=mix(alb,alb*vec3(.80,.76,.64),smoothstep(.45,.8,st)*.55+smoothstep(1.75,1.25,vP.z)*.5);n=normalize(n);c=shade(alb,n,v,.93,vec3(.02),amb,ao,vP,0.);
 #elif defined(LEAF)
- float sh=shadowAt(vP,vec3(0));float nl=dot(n,uSun);c=alb*(uSunCol*sh*(max(nl,0.)*.85)+amb);c+=alb*vec3(1.15,1.05,.45)*uSunCol*sh*max(-nl,0.)*.55;vec3 H=normalize(uSun+v);c+=uSunCol*sh*ggx(max(dot(n,H),0.),.38)*.012;c+=amb*.05*pow(1.-max(dot(n,v),0.),4.);
+ #ifdef INST
+ n=normalize(mix(n,vec3(0.,0.,1.),.30));amb*=mix(.45,1.,vM.y);
+ #endif
+ float sh=shadowAt(vP,vec3(0.,0.,.4));float nl=dot(n,uSun);c=alb*(uSunCol*sh*(max(nl,0.)*.85)+amb);c+=alb*vec3(1.18,1.08,.42)*uSunCol*sh*max(-nl,0.)*.60;vec3 H=normalize(uSun+v);c+=uSunCol*sh*ggx(max(dot(n,H),0.),.36)*.010;c+=amb*.045*pow(1.-max(dot(n,v),0.),4.);
 #elif defined(SKIN)
  float sh=shadowAt(vP,gn*.6);float nl=dot(n,uSun);vec3 w=vec3(.42,.20,.13);vec3 df=clamp((nl+w)/(1.+w),0.,1.);df*=df*.35+.65;vec3 shc=mix(vec3(sh),vec3(pow(sh,.45),pow(sh,.85),sh),.8);float po=vn(vL*900.)*.5+vn(vL*380.)*.5;vec3 nn=n;c=alb*(uSunCol*df*shc+amb*vec3(1.05,1.,.98));vec3 H=normalize(uSun+v);float nh=max(dot(nn,H),0.),nv=max(dot(nn,v),.02),vh=max(dot(v,H),0.);float fr=.028+.972*pow(1.-vh,5.);float r1=rough*(.9+.25*po);c+=uSunCol*sh*max(nl,0.)*fr*(ggx(nh,r1*r1)*.6+ggx(nh,.30)*.5)*.28;vec3 R=reflect(-v,nn);c+=textureLod(uEnv,R,3.2).rgb*uEnvK*(.03+.28*pow(1.-nv,4.))*ao;
 #elif defined(EYE)
@@ -73,9 +97,9 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
 #else
  c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);
 #endif
- o=vec4(max(c,0.),1.);}`;
-const DEF={rock:'ROCK',ground:'GROUND',wood:'WOOD',leaf:'LEAF',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS'};
-const defs=m=>{const D=DEF[m.mat];return(D?`#define ${D}\n`:'')+(m.extra&&m.extra.live?'#define LIVE\n':'')+(m.attrs.some(a=>a.name==='aUV')?'#define HASUV\n':'');};
+ o=vec4(aerial(max(c,0.),vP),1.);}`;
+const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS'};
+const defs=m=>{const D=DEF[m.mat];return(D?`#define ${D}\n`:'')+(m.extra&&m.extra.live?'#define LIVE\n':'')+(m.inst?'#define INST\n':'')+(m.attrs.some(a=>a.name==='aTan')?'#define GRAIN\n':'')+(m.attrs.some(a=>a.name==='aUV')?'#define HASUV\n':'');};
 export async function detailTexture(url){const b=await createImageBitmap(await(await fetch(url)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});const w=b.width,n=b.height/w;const c=document.createElement('canvas');c.width=w;c.height=w;const x=c.getContext('2d',{willReadFrequently:true});const d=new Uint8Array(w*w*n*4);for(let i=0;i<n;i++){x.clearRect(0,0,w,w);x.drawImage(b,0,-i*w);d.set(x.getImageData(0,0,w,w).data,i*w*w*4);}const t=new THREE.DataArrayTexture(d,w,w,n);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;}
 export function worldMaterials(U){return{get(m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+VS,fragmentShader:defs(m)+FS,uniforms:{...U,...u},side:m.mat==='rock'||m.mat==='ground'?THREE.FrontSide:THREE.DoubleSide});}};}
 export function depthMaterial(U,m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+DVS,fragmentShader:'precision mediump float;void main(){}',uniforms:{...u,uTime:U.uTime},side:THREE.DoubleSide,colorWrite:false});}
