@@ -1,0 +1,58 @@
+// 群れの描画。1 羽 16 数の列をそのまま InstancedBuffer に流し、羽ばたき・関節・背中の傾きは頂点シェーダーで作る
+import*as T from'three';import{shader,depthFrag,u}from'./engine.js';import{V}from'./color.js';import{STRIDE}from'./flock.js';
+export const POSE=`
+const vec3 S=vec3(.0165,.0105,.030),E=vec3(.0400,.0125,.0080),W=vec3(.0740,.0125,.0400);
+void ry(inout vec3 p,float a){float c=cos(a),s=sin(a);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);}
+void rz(inout vec3 p,float a){float c=cos(a),s=sin(a);p=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);}
+void rx(inout vec3 p,float a){float c=cos(a),s=sin(a);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
+#define JN(O,F,a) {p-=O;F(p,a);p+=O;F(n,a);}
+// J = 上腕・前腕・手・尾の重み。ph=羽ばたきの位相(0 が振り上げきった所) am=羽ばたきの強さ(0 は滑空)
+void pose(inout vec3 p,inout vec3 n,vec4 J,float t,float ph,float am,float sd,float turn){
+  float w=J.x+J.y+J.z;float c=cos(ph),s=sin(ph);
+  if(w>.002){float sg=p.x<0.?-1.:1.;p.x*=sg;n.x*=sg;float kh=J.z,kf=J.y+J.z,ku=w;float up=max(0.,-s);up*=sqrt(up);
+    float fx=am*.80*up+(1.-am)*(.16+.10*sd);                      // 振り上げでは手首と肘をたたむ
+    p.y+=am*s*.016*t*t*kh+(1.-am)*.006*t*t*kh;                    // 初列の先はしなる
+    JN(W,ry,fx*1.05*kh) JN(W,rz,am*.42*s*kh) JN(W,rx,(-.30*s*am+.03)*kh)
+    JN(E,ry,-fx*.62*kf) JN(S,ry,fx*.30*ku) JN(S,rx,(-.14*s*am)*ku)
+    float el=am*(.30+.92*c)+(1.-am)*(.13+.05*sd);                 // 肩の上げ下げ。上に大きく、下に小さく
+    JN(S,rz,el*ku) p.x*=sg;n.x*=sg;}
+  else if(J.w>.002){vec3 O=vec3(0.,.004,-.050);float sp=.35+.9*turn+.25*(1.-am);p.x+=sign(p.x)*0.+(p.x)*sp*smoothstep(-.05,-.115,p.z);JN(O,rx,(-.10-.22*turn)*J.w)}
+  p.y-=am*c*.0050*(1.-w*.0);}
+void frame(vec3 vel,vec3 up,out mat3 M){vec3 f=normalize(vel);vec3 r=normalize(cross(up,f));M=mat3(r,cross(f,r),f);}
+`;
+const ATT='in vec4 aN,aJ,aU;in vec4 i0,i1,i2,i3;';
+export const PLUME=`
+// ムクドリの羽色：黒に近い地に、緑と紫の構造色。羽先に淡い斑。風切羽は茶の縁どり
+void plume(vec4 U,vec3 lp,vec3 n,vec3 v,float px,float sd,out vec3 al,out vec3 f0,out float ro,out float tr){
+  float mt=U.w;tr=0.;ro=.42;f0=vec3(.035);al=${V(.23,.022,300)};float nv=sat(dot(n,v));float det=1.-smoothstep(.0009,.0035,px);
+  float gl=smoothstep(-.6,.9,sin(lp.z*70.+lp.x*lp.x*900.+sd*3.));vec3 iri=mix(${V(.62,.17,155)},${V(.52,.19,312)},sat(gl*.75+(1.-nv)*.55-.12));
+  if(mt<.5){ // 胴：羽の並びを一枚ずつ。羽先に V の淡い斑
+    float r=U.x*23.,row=floor(r);float cx=(U.y+1.)*.5*mix(16.,24.,sat(sin(U.x*3.1)))+.5*mod(row,2.);vec2 c=vec2(fract(cx)-.5,1.-fract(r));float k=c.x*c.x*2.6;float ed=smoothstep(.0,.35,c.y+.18-k);float spot=smoothstep(.30,.12,abs(c.y-.10-k*.9)+abs(c.x)*.50);
+    float under=smoothstep(.35,.75,abs(U.y));float head=smoothstep(.72,.90,U.x);spot*=mix(.55,1.,under)*mix(1.,.55,head)*det;float far=(1.-det)*.16*mix(.6,1.,under);
+    al=mix(al*mix(.62,1.1,mix(.7,ed,det)),${V(.84,.045,82)},sat(spot*.85+far));f0=iri*.20*(1.-spot);ro=.36;}
+  else if(mt<1.5){float edge=smoothstep(.72,.97,abs(U.y))*step(.01,abs(U.y));float barb=.86+.14*sin((U.x*2.2+abs(U.y))*110.)*det;al=mix(${V(.30,.030,62)}*barb,${V(.60,.060,70)},edge*.62*det+.06);al*=mix(.80,1.,smoothstep(.0,.06,abs(U.y)));f0=vec3(.03)+iri*.035;ro=.5;tr=.55;}
+  else if(mt<2.5){float edge=smoothstep(.70,.97,abs(U.y));al=mix(${V(.29,.030,62)},${V(.60,.060,70)},edge*.55*det);f0=vec3(.03)+iri*.05;tr=.40;}
+  else if(mt<3.5){al=mix(${V(.36,.035,75)},${V(.27,.02,60)},U.x);f0=vec3(.045);ro=.35;}
+  else if(mt<4.5){vec2 q=lp.yz-vec2(.0100,.0725);float d=length(q);al=mix(${V(.12,.01,300)},${V(.22,.05,50)},smoothstep(.00125,.0015,d)*smoothstep(.0022,.0018,d));f0=vec3(.05);ro=.06;}
+  else if(mt<5.5){al=${V(.48,.085,38)};}
+  else{float edge=smoothstep(.62,.96,abs(U.y))*smoothstep(.2,.9,U.x);float tip=smoothstep(.80,.97,U.x);al=mix(${V(.24,.022,320)},${V(.66,.065,72)},max(edge*.45,tip*.60)*det+.05);f0=iri*.15*(1.-edge);ro=.38;tr=.12;}
+}`;
+export class Birds{
+  constructor(eng,flock,data,{cap0=160,cap1=1800}={}){this.f=flock;this.eng=eng;this.cap=[cap0,cap1,flock.max,flock.max];this.tri=data.meta.tri;this.geo=[];this.items=[];this.th=[190,54,13];
+    const vert=ATT+POSE+`out vec3 vP,vN,vL;out vec4 vU;flat out float vS;uniform float uL;void main(){vec3 p=position,n=aN.xyz;vL=p;float ph=(i0.w+i1.w*uDt)*6.2831853;float turn=sat(1.-i2.y);pose(p,n,aJ,aU.x,ph,i2.w,i3.x,turn);mat3 M;frame(i1.xyz,i2.xyz,M);vec3 P=i0.xyz+i1.xyz*uDt+M*(p*i3.y*uBS);vN=M*n;vP=P;vU=aU;vS=i3.x;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
+    const frag=PLUME+`in vec3 vP,vN,vL;in vec4 vU;flat in float vS;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 al,f0;float ro,tr;plume(vU,vL,n,v,d*uPix,vS,al,f0,ro,tr);
+      float sv=sunVis(vP,n*.35,gl_FragCoord.xy);float nl=dot(n,uSun);float ao=vU.w<.5?mix(.55,1.,sat(n.y*.5+.6)):.9;
+      vec3 c=al/PI*uSunC*max(nl,0.)*sv+al*amb(vP,n,n*.35,ao);c+=${V(.62,.120,52)}*tr*uSunC*max(-nl,0.)*sv*.16; // 逆光で羽が透ける
+      c+=spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao);o=vec4(fog(c,vP),1.);}`;
+    const bs={uBS:{value:1.25}};this.bs=bs.uBS;const mat=shader({vert:'uniform float uBS;'+vert,frag,uniforms:bs});const dep=shader({vert:'uniform float uBS;'+vert,frag:'in vec3 vP,vN,vL;in vec4 vU;flat in float vS;'+depthFrag,uniforms:bs,light:false});
+    for(let l=0;l<4;l++){const g=this.mk(data,l,this.cap[l],flock.out[l]);const m=new T.Mesh(g,mat);this.items.push(eng.add(m,{dep:null}));this.geo.push(g)}
+    // 影：箱に入る鳥だけを描く。近い影は 2 段目、遠い影は 3 段目の粗い鳥
+    this.sg=[2,2,3,3].map((l,c)=>this.mk(data,l,flock.max,flock.shd[c]));this.sg.forEach((g,c)=>eng.add(new T.Mesh(g,mat),{dep,cast:1<<c,main:false}));this.sl=[2,2,3,3];this.sn=[0,0,0,0];this.mat16=new Float32Array(flock.mem.buffer,flock.params.byteOffset+128,16);eng.beforeDepth=(c,m)=>{this.mat16.set(m.elements);this.up(this.sg[c],this.sn[c]=flock.e.pack_shadow(c,this.mat16.byteOffset,this.a||0))};this.planes=new Float32Array(flock.mem.buffer,flock.params.byteOffset+128,24);this.drawn=[0,0,0,0]}
+  mk(d,l,cap,arr){const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(d['p'+l],3));g.setAttribute('aN',new T.BufferAttribute(d['n'+l],4,true));g.setAttribute('aJ',new T.BufferAttribute(d['j'+l],4,true));g.setAttribute('aU',new T.BufferAttribute(d['u'+l],4));g.setIndex(new T.BufferAttribute(d['i'+l],1));const b=new T.InstancedInterleavedBuffer(arr.subarray(0,cap*STRIDE),STRIDE,1);b.setUsage(T.DynamicDrawUsage);['i0','i1','i2','i3'].forEach((k,i)=>g.setAttribute(k,new T.InterleavedBufferAttribute(b,4,i*4)));g.ib=b;g.instanceCount=0;return g}
+  up(g,n){g.instanceCount=n;if(n){g.ib.clearUpdateRanges();g.ib.addUpdateRange(0,n*STRIDE);g.ib.needsUpdate=true}}
+  update(a=0){const c=this.eng.cam;c.updateMatrixWorld(true);const m=new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).elements;const p=this.planes;for(let i=0;i<3;i++)for(let s=0;s<2;s++){const k=(i*2+s)*4,q=s?-1:1;let A=m[3]+q*m[i],B=m[7]+q*m[4+i],C=m[11]+q*m[8+i],D=m[15]+q*m[12+i];const l=1/Math.hypot(A,B,C);p[k]=A*l;p[k+1]=B*l;p[k+2]=C*l;p[k+3]=D*l}
+    const px1=this.eng.h/(2*Math.tan(c.fov*Math.PI/360));this.f.e.pack(p.byteOffset,c.position.x,c.position.y,c.position.z,px1*this.bs.value,this.th[0],this.th[1],this.th[2],a,this.cap[0],this.cap[1]);for(let l=0;l<4;l++){this.drawn[l]=this.f.e.lod_count(l);this.up(this.geo[l],this.drawn[l])}
+    this.a=a;}
+  shadowTriangles(){return this.sn.reduce((s,n,c)=>s+n*this.tri[this.sl[c]],0)}
+  triangles(){return this.drawn.reduce((s,n,l)=>s+n*this.tri[l],0)}
+}

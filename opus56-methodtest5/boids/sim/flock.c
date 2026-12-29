@@ -162,7 +162,9 @@ static inline void put(f*o,i32 i,f a){f l=1.f/sq(ux[i]*ux[i]+uy[i]*uy[i]+uz[i]*u
 EX(pack) void pack(f*pl,f camx,f camy,f camz,f px1m,f t0,f t1,f t2,f a,i32 cap0,i32 cap1){cnt[0]=cnt[1]=cnt[2]=cnt[3]=0;
   for(i32 i=0;i<N;i++){f x=px[i]+vx[i]*a,y=py[i]+vy[i]*a,z=pz[i]+vz[i]*a;i32 in=1;for(i32 k=0;k<6;k++)if(pl[k*4]*x+pl[k*4+1]*y+pl[k*4+2]*z+pl[k*4+3]<-.4f){in=0;break;}if(!in)continue;
     f A=x-camx,B=y-camy,C=z-camz;f s=.40f*px1m/sq(A*A+B*B+C*C+1e-4f);i32 l=s>t0?0:s>t1?1:s>t2?2:3;if(l==0&&cnt[0]>=cap0)l=1;if(l==1&&cnt[1]>=cap1)l=2;put(out[l]+ST*cnt[l]++,i,a);}}
-static A16 f all[MAXN*ST]; EX(ptr_all) f*ptr_all(){return all;} EX(pack_all) i32 pack_all(f a){for(i32 i=0;i<N;i++)put(all+i*ST,i,a);return N;}
+static A16 f shd[4][MAXN*ST]; EX(ptr_shd) f*ptr_shd(i32 c){return shd[c];}
+// 影の箱に入る鳥だけを詰める。m = 影の行列（列優先 4×4）。奥行き方向は切らない
+EX(pack_shadow) i32 pack_shadow(i32 c,f*m,f a){i32 n=0;f mg=.35f*sq(m[0]*m[0]+m[4]*m[4]+m[8]*m[8]);for(i32 i=0;i<N;i++){f x=px[i]+vx[i]*a,y=py[i]+vy[i]*a,z=pz[i]+vz[i]*a;f u_=m[0]*x+m[4]*y+m[8]*z+m[12],v_=m[1]*x+m[5]*y+m[9]*z+m[13];if(ab(u_)<1+mg&&ab(v_)<1+mg)put(shd[c]+ST*n++,i,a);}return n;}
 // ---- 計測：そろい具合、最近接距離、かたまりの数 ----
 static f st[8]; EX(ptr_stats) f*ptr_stats(){return st;} static i32 uf[MAXN]; static i32 fnd(i32 a){while(uf[a]!=a){uf[a]=uf[uf[a]];a=uf[a];}return a;}
 EX(stats) void stats(){f a=0,b=0,c=0,d=0,sx=0,sy=0,sz=0;i32 col=0;for(i32 i=0;i<N;i++){f s=1.f/sq(vx[i]*vx[i]+vy[i]*vy[i]+vz[i]*vz[i]+1e-6f);a+=vx[i]*s;b+=vy[i]*s;c+=vz[i]*s;d+=nnd[i];if(nnd[i]<.40f)col++;sx+=px[i];sy+=py[i];sz+=pz[i];uf[i]=i;}
