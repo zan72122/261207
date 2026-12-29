@@ -71,14 +71,14 @@ def iris(seed):
         for k in range(3):
             P.add(leaf(.052,.034,6,.18,2.6,lambda t:np.interp(t,[0,.3,.7,1],[.25,.45,1,.25]),top,a0+k*2.094,.75),C(.88,.12,95),C(.52,.17,292),vein=.25,rough=.55); P.add(leaf(.044,.022,5,.30,-.9,lambda t:np.sin(np.pi*np.clip(t*.85+.1,0,1)),top,a0+1.047+k*2.094,.85),C(.55,.15,292),C(.70,.12,300),rough=.55)
     return P.get()
-def spray(seed,n=70,L=.62):
+def spray(seed,n=70,L=.62,ls=1.,seg=3):
     """leafy twig for the trees: axis +x"""
     r=np.random.default_rng(seed); P=Plant(); tw=[]
     for i in range(9):
-        k=r.uniform(.1,1); a=r.uniform(0,6.28); b=np.array([k*L*.75,0,0]); d=np.array([.75,np.cos(a)*.7,np.sin(a)*.55]); d/=np.linalg.norm(d); e=b+d*L*.38*(1.2-k*.6); tw.append((b,e)); P.add(tube(np.array([b,(b+e)/2+r.normal(0,.01,3),e]),.0028,3,False),C(.35,.04,60),C(.38,.05,80))
+        k=r.uniform(.1,1); a=r.uniform(0,6.28); b=np.array([k*L*.75,0,0]); d=np.array([.75,np.cos(a)*.7,np.sin(a)*.55]); d/=np.linalg.norm(d); e=b+d*L*.38*(1.2-k*.6); tw.append((b,e)); P.add(tube(np.array([b,(b+e)/2+r.normal(0,.01,3),e])[::(1 if seg==3 else 2)],.0028*(1 if seg==3 else 1.5),3,False),C(.35,.04,60),C(.38,.05,80))
     P.add(tube(np.array([[0,0,0],[L*.4,.01,.01],[L*.85,0,0]]),.0055,3,False),C(.33,.035,55),C(.35,.04,60))
     for i in range(n):
-        b,e=tw[r.integers(9)]; k=r.uniform(.15,1.05); p=b+(e-b)*k; s=r.uniform(.065,.100); m=leaf(s,s*.62,2,.28,.5,lambda t:np.array([.3,1.,0.]) if len(t)==3 else t,(0,0,0),r.uniform(0,6.28),r.uniform(-.7,.5)); m['v']+=p; h=r.normal()*5; k2=r.uniform(.88,1.12); P.add(m,C(.42*k2,.105,130+h),C(.60*k2,.135,120+h),vein=.15,rough=.42)
+        b,e=tw[r.integers(9)]; k=r.uniform(.15,1.05); p=b+(e-b)*k; s=r.uniform(.065,.100)*ls; m=leaf(s,s*.62,2,.28,.5,lambda t:np.array([.3,1.,0.]) if len(t)==3 else t,(0,0,0),r.uniform(0,6.28),r.uniform(-.7,.5)); m['v']+=p; h=r.normal()*5; k2=r.uniform(.88,1.12); P.add(m,C(.42*k2,.105,130+h),C(.60*k2,.135,120+h),vein=.15,rough=.42)
     g=P.get(); g['m'][:,0]=np.clip(g['v'][:,0]/L,0,1)*.6; g['m'][:,1]=1; return g
 def quat(R): # batch rotation matrices -> xyzw
     m=R; t=np.trace(m,axis1=1,axis2=2); q=np.zeros((len(m),4)); w=np.sqrt(np.maximum(0,1+t))/2; x=np.sqrt(np.maximum(0,1+m[:,0,0]-m[:,1,1]-m[:,2,2]))/2; y=np.sqrt(np.maximum(0,1-m[:,0,0]+m[:,1,1]-m[:,2,2]))/2; z=np.sqrt(np.maximum(0,1-m[:,0,0]-m[:,1,1]+m[:,2,2]))/2
@@ -174,7 +174,9 @@ def trees(P,W,r,defs,hm=None):
     for (x,y,H,R,lx,ly,ns) in defs:
         z=float(W.bed(np.array([x]),np.array([y]))[0])-.1; m,p,d,e=tree(r,(x,y,z),H,R,(lx,ly),ns); tr.append(m); z_=np.tile([0,0,1.],(len(d),1)); y_=np.cross(z_,d); y_/=np.linalg.norm(y_,axis=1,keepdims=True)+1e-9; F=np.stack([d,y_,np.cross(d,y_)],2); pos.append(np.concatenate([p,(r.uniform(.8,1.25,len(p))*H/3.4)[:,None]],1)); q.append(quat(F)); k=np.clip(.40+.62*e,.4,1.05)*(1+r.normal(0,.07,len(p))); tn.append(np.stack([k,k,k],1)*(1+r.normal(0,.04,(len(p),3))))
     pos,q,tn=map(np.concatenate,(pos,q,tn)); w=r.integers(0,2,len(pos))
-    for k in range(2): b=spray(k,38,.66); P.addInst(f'spray{k}','leaf',b,pos[w==k],q[w==k],np.clip(tn[w==k],.2,1.6),.55,True,None); print('spray',k,(w==k).sum(),(w==k).sum()*len(b['f']))
+    far=np.hypot(pos[:,0]+1.,pos[:,1]+6.5)>11.8
+    for k in range(4):
+        e=(w==k%2)&(far==(k>1)); b=spray(k%2,38,.66) if k<2 else spray(k,21,.66,1.42,2); P.addInst(f'spray{k}','leaf',b,pos[e],q[e],np.clip(tn[e],.2,1.6),.55,True,None); print('spray',k,e.sum(),e.sum()*len(b['f']))
     return merge(tr)
 def hills(r,bed):
     """far wooded hills: ground sheet + crowns, low enough to leave the sky open"""

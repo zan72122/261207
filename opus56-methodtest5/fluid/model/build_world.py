@@ -44,7 +44,7 @@ if __name__=='__main__':
             for ids_,tag in ((pm[:nstr//4],'A'),(pm[nstr//4:nstr*3//4],'B')):
                 u=(ids_[:,None]*63+np.arange(63)).ravel(); ff=(fs_[ids_]-(ids_*63)[:,None,None]+(np.arange(len(ids_))*63)[:,None,None]).reshape(-1,3); P.add('p_hair'+tag,b,v[u],ff,n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,strand=ps,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)},keepOrder=True); print('p_hair'+tag,len(ff))
             continue
-        P.add(f'p_{b}{k}',b,v,f,n,c,mk,hemi(n),uv=cat('u') if k=='emb' else None,extra=ex,more=more); print(f'p_{b}{k}',len(f))
+        P.add(f'p_{b}{k}',b,v,f,n,c,mk,hemi(n),uv=cat('u') if k=='emb' else None,extra=dict(ex,**({'simp':[.0005,.5],'bk':3} if b=='skin' else {'simp':[.0007,.55]} if k=='emb' else {})),more=more); print(f'p_{b}{k}',len(f))
     # stand-in water sheets
     cx_,cy_,cz_=ck; yb=np.arange(-5.5,2.0,.25); lz=[]
     for y0 in yb: k=(np.abs(cy_-y0)<.13)&(cz_<.75)&(np.abs(cx_-W.fcx(min(y0,.4)))<.75*W.fhw(min(y0,.4))); lz.append(np.percentile(cz_[k],88)+.012 if k.sum()>40 else np.nan)

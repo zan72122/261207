@@ -17,7 +17,7 @@ class Pack:
         s.m.append(dict(name=name,mat=mat,attrs=at,extra=extra or {},keepOrder=keepOrder))
     def addInst(s,name,mat,base,pos,q,tint,wind=1.,shadow=True,drop=None):
         """instanced mesh: base plant + (x,y,z,scale) + quaternion + tint. ambient light is baked at the instance positions (mesh name+'_pts')"""
-        N=len(pos); o=np.random.default_rng(1).permutation(N); pos,q,tint=pos[o],q[o],tint[o]; m=base['m'].copy(); s.add(name,mat,base['v'],base['f'],base['n'],base['c'],m,extra=dict(inst=N,wind=wind,noBake=1,noOcc=1,**({} if shadow else {'noShadow':1}),**({'drop':drop} if drop else {})))
+        N=len(pos); o=np.random.default_rng(1).permutation(N); pos,q,tint=pos[o],q[o],tint[o]; m=base['m'].copy(); s.add(name,mat,base['v'],base['f'],base['n'],base['c'],m,extra=dict(inst=N,wind=wind,noBake=1,noOcc=1,**({} if shadow else {'noShadow':1}),**({'drop':drop} if drop else {}),**({'simp':[.0010,.42]} if name.startswith('bell') else {})))
         p=f'{s.d}/{name}'; np.concatenate([pos,q,tint],1).astype('f4').tofile(p+'.inst'); pp=pos[:,:3].copy(); pp[:,2]+=.05*np.minimum(pos[:,3],1.5); pp.astype('f4').tofile(p+'_pts.pos'); np.tile(np.array([0,-.25,.97],'f4'),(N,1)).tofile(p+'_pts.nrm'); open(p+'_pts.idx','wb').close(); np.full((N,4),128,'u1').tofile(p+'_pts.aCol'); np.full((N,4),100,'u1').tofile(p+'_pts.aAmb')
     def close(s): json.dump(dict(meshes=s.m,**s.extra),open(s.d+'/manifest.json','w'))
 def oklch(L,C,H):
