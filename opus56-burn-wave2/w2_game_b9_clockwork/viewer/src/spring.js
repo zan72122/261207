@@ -19,12 +19,28 @@ export function makeSpring() {
 float pick(vec4 k,float w){float x=clamp(w,0.,1.)*3.;return x<1.?mix(k.x,k.y,x):x<2.?mix(k.y,k.z,x-1.):mix(k.z,k.w,x-2.);}
 void main(){float r=pick(aKr,uW),t=pick(aKa,uW);r+=sin(t*6.2831853*2.-uTime*9.)*uJig*.05*smoothstep(.55,1.6,r)*smoothstep(5.2,4.4,r);float a=1.15-6.2831853*t+uSpin;vec2 e=vec2(cos(a),sin(a));float gp=pick(aKg,uW);vG=vec3(gp,t,r);vec2 p=e*(r+aPf.x+(aAt.y>2.5?gp:0.));vec3 q=vec3(p.x,p.y,aPf.y);vP=vec3(-14.6,4.7,-28.)+q;vN=normalize(vec3(e*aPf.z,aPf.w));vA=aAt;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const FS = LIT_F + `in vec3 vP,vN,vG;in vec2 vA;uniform float uGlow;vec3 lab(float L,float C,float h){h=radians(h);vec3 k=vec3(L,C*cos(h),C*sin(h));vec3 l=vec3(k.x+.3963377774*k.y+.2158037573*k.z,k.x-.1055613458*k.y-.0638541728*k.z,k.x-.0894841775*k.y-1.291485548*k.z);l=l*l*l;return max(vec3(dot(l,vec3(4.0767416621,-3.3077115913,.2309699292)),dot(l,vec3(-1.2684380046,2.6097574011,-.3413193965)),dot(l,vec3(-.0041960863,-.7034186147,1.7076147010))),vec3(0.));}
-void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x,gap=vG.x;vec3 a=x<.22?mix(lab(.74,.080,84.),lab(.56,.100,40.),smoothstep(.02,.22,x)):x<.46?mix(lab(.56,.100,40.),lab(.42,.085,318.),smoothstep(.22,.46,x)):mix(lab(.42,.085,318.),lab(.42,.075,266.),smoothstep(.46,.80,x));a*=1.25;
- float dep=max(0.,-28.045-vP.z);vec2 q=vP.xy-vec2(-14.6,4.7);vec3 c;vec4 st=texture(uTexN,vec2(vG.y*2.6,vG.z*.05)),s2=texture(uTexN,vec2(vG.y*9.,vG.z*.11+.3));float sk=.62+.55*st.r+.35*(s2.g-.5);
- vec3 warm=lab(.62,.085,66.),dusk=lab(.34,.045,40.);
- if(vA.y>1.5){float k=vA.y-2.,o=sqrt(1.+(.76/gap)*(.76/gap))-.76/gap;float e=smoothstep(0.,.35,k)*smoothstep(1.,.65,k);vec3 w=lab(.60,.075,68.);c=w*(ambient(vec3(0.,.25,.97))*o*(.55+.6*e)+uSunE*.055*smoothstep(.12,.95,gap)*(.35+.65*k))*sk;}
- else{float rub=smoothstep(.10,.03,vA.y);a=mix(a,lab(.84,.03,85.),rub*.85);float open=exp(-dep/max(.07,gap)*.95);open=mix(open,1.,rub);float ro=mix(.26,.14,rub);vec3 amb=ambient(vec3(0.,.25,.97))*mix(.10,.8,open);float s=min(sunStatic(vP+vec3(0.,0.,.1),n),1.)*smoothstep(gap*.8+.03,0.,dep);c=pbr(a,ro,1.,n,v,amb,s)*mix(.10,1.,open);
-  float f=pow(1.-max(dot(n,v),0.),2.);vec3 it=mix(dusk*.55,warm,smoothstep(.10,.9,gap)*exp(-dep*.9));c+=(1.-open)*it*mix(a*2.2,vec3(1.),.35+.4*f)*(ambient(vec3(0.,.3,.95))*.42+uSunE*.050*smoothstep(.10,.8,gap))*sk;}
+// 渦の井戸の中の光：日差しは帯と帯のすき間を斜めに抜けるので、半径方向へどれだけ流れるかだけで影が決まる
+const float WD=.755;
+float well(float x,float g,float slope,float dep){float t=x+slope*dep,s=.012+dep*.03;return smoothstep(-s,s,t)*smoothstep(-s,s,g-t);}
+vec3 floorAt(vec2 e,float r,float x,float g,vec3 v,float sh,float turn){float sl=dot(uSunDir.xy,e)/max(uSunDir.z,.12);float lit=well(x,g,sl,WD)*sh;float an=atan(e.y,e.x)*.15915;float o=.5*(g-x)/sqrt((g-x)*(g-x)+WD*WD)+.5*x/sqrt(x*x+WD*WD);
+ vec4 b1=texture(uTexN,vec2(r*.23+an,an*2.+.2)),f1=texture(uTexN,vec2(r*1.9+an*.6,an*.35)),f2=texture(uTexN,vec2(r*6.3+an*1.4,an*.8+.4));
+ vec3 c=lab(.70,.085,70.)*(.86+.34*b1.r);float fresh=max(exp(-x*2.4),.55*exp(-(g-x)*4.));float w=clamp((.10+.95*fresh)*(.16+.95*smoothstep(.42,.72,f1.g)*(.5+.9*smoothstep(.40,.70,f2.r))),0.,1.);c=mix(c,lab(.965,.050,86.),w*.85);
+ float bd=smoothstep(.62,.74,texture(uTexN,vec2(r*.86+an,.61)).g);c=mix(c,lab(.42,.055,52.),bd*.55*(1.-.5*fresh));
+ // 帯の下の縁から垂れた油
+ if(e.y<-.2){float qx=e.x*r;float d1=texture(uTexN,vec2(qx*.83+floor(turn)*.37,.83)).r,d2=texture(uTexN,vec2(qx*2.9,floor(turn)*.21)).g;float st=smoothstep(.66,.70,d1*.55+d2*.55)*smoothstep(.62*d2+.10,.0,x);c*=1.-.72*st;float d=-e.y*r-4.30+.16*e.x*r/4.;c*=mix(vec3(1.),vec3(.16,.12,.10),smoothstep(0.,.06,d));}
+ vec3 rf=reflect(-v,vec3(0.,0.,1.));return c*(ambient(vec3(0.,.35,.94))*(o*1.05+.05)+uSunE*(.3183*uSunDir.z*lit+.030*o*min(1.,g*1.6)*sh))+c*envRad(rf,.45)*.30*o;}
+void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x,gap=vG.x;vec3 a=x<.22?mix(lab(.76,.085,84.),lab(.56,.105,28.),smoothstep(.02,.22,x)):x<.42?mix(lab(.56,.105,28.),lab(.45,.115,312.),smoothstep(.22,.42,x)):mix(lab(.45,.115,312.),lab(.50,.115,258.),smoothstep(.42,.70,x));a*=1.38;
+ float dep=clamp(-28.045-vP.z,0.,WD);vec2 q=vP.xy-vec2(-14.6,4.7);float r=length(q);vec2 e=q/max(r,.01);vec3 c;float sh=sunStatic(vP+vec3(0.,0.,.12+dep),vec3(0.,0.,1.));
+ if(vA.y>1.5)c=floorAt(e,r,(vA.y-2.)*gap,gap,v,sh,vG.y);
+ else{float rub=smoothstep(.10,.03,vA.y);float sd=sign(dot(n.xy,e));float sl=dot(uSunDir.xy,e)/max(uSunDir.z,.12)*sd;
+  // 帯の面は奥を映す鏡：見返りの光線が、底板に届くか、向かいの帯に当たるか
+  vec3 rr=reflect(-v,n);float go=max(.02,dot(rr.xy,e)*sd),dn=max(.02,-rr.z);float hd=dep+gap*dn/go;vec3 L;float xr=clamp((WD-dep)*go/dn,0.,gap);
+  vec3 F=floorAt(e,r+sd*xr,sd>0.?xr:gap-xr,gap,v,sh,vG.y);float od=max(0.,gap-sl*0.);vec3 sky=ambient(vec3(0.,.3,.95));float opn=.5*gap/sqrt(gap*gap+dep*dep*1.4+.0001);
+  if(rr.z>0.){L=envRad(rr,.22);}else{float wall=smoothstep(WD*.80,WD*.45,hd);vec3 W=a*(F*.75+sky*.22*opn+uSunE*.045*well(.02,gap,sl,hd*.6)*sh);L=mix(F,W,wall);}
+  float lit=well(.004,gap,sl,dep)*sh*max(0.,sl>0.?1.:0.);float nl=max(0.,dot(n,uSunDir));
+  float br=.92+.16*texture(uTexN,vec2(vG.y*2.6,vP.z*3.)).r+.10*texture(uTexN,vec2(vG.y*.7,vP.z*19.)).g;c=a*br*(L*.86+sky*(.10+.55*opn)+uSunE*nl*lit*.23);
+  vec3 h=normalize(v+uSunDir);c+=a*uSunE*lit*pow(max(0.,dot(n,h)),40.)*.5;
+  if(rub>0.){vec3 al=lab(.86,.03,85.);vec3 k=pbr(al,.16,1.,n,v,sky*.8,sh);c=mix(c,k*.80,rub*.85);}}
  c+=(c*1.2+vec3(.35,.22,.08))*uGlow;c+=ringLight(vP,c);put(c,vP);}`;
   const m = new THREE.Mesh(g, mat({ vs: VS, fs: FS, uniforms: u, side: THREE.DoubleSide })); m.frustumCulled = true; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(-14.6, 4.7, -28.4), 5.4); m.renderOrder = 1;
   const depth = mat({ vs: VS, fs: `void main(){outC=vec4(1.);}`, uniforms: u, side: THREE.DoubleSide }); u.uSemI = { value: 0 }; const id = mat({ vs: VS, fs: ID_F + `in vec3 vP;uniform float uSemI;void main(){outC=idOut(int(uSemI)+1,vP);}`, uniforms: u, side: THREE.DoubleSide }); return { mesh: m, u, main: m.material, depth, id };

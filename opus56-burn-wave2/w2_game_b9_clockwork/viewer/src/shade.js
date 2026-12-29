@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 // 一つの物を全材質が指す：値を書き換えれば全部に届く
 export const U = {
-  uCut: { value: new THREE.Vector4() }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0.6455, 0.489, 0.5868).normalize() },
+  uMass: { value: null }, uCut: { value: new THREE.Vector4() }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0.6455, 0.489, 0.5868).normalize() },
   uSunE: { value: new THREE.Vector3(4.0589, 2.9528, 1.7349) },      // 太陽の照度（線形）
   uSkyUp: { value: new THREE.Vector3(0.364, 0.532, 0.840) },   // 上向きの面が受ける空の光 / π（＝白い面の放射輝度）
   uSkyDn: { value: new THREE.Vector3(0.30, 0.27, 0.22) },   // 下向きの面が受ける照り返し / π
@@ -46,7 +46,10 @@ vec3 air(vec3 c,vec3 p){vec3 v=p-uCam;float D=length(v);float h=max(0.,D-60.);ve
 void put(vec3 c,vec3 p){vec3 e=encE(air(c,p));outC=vec4(e+(hash12(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.,1.);}
 // 金属・塗り物の実時間の陰影（歯車、姫の飾り、鍵）
 vec3 pbr(vec3 alb,float rough,float metal,vec3 n,vec3 v,vec3 amb,float sun){float nv=max(dot(n,v),.02),nl=max(dot(n,uSunDir),0.);vec3 h=normalize(v+uSunDir);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);float a=max(rough*rough,.004),a2=a*a;float d=nh*nh*(a2-1.)+1.;float D=min(a2/(3.14159*d*d),60.);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f0=mix(vec3(.04),alb,metal);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);vec3 c=(alb*(1.-metal)*.31831+F*(D*G))*uSunE*(nl*sun);
-  vec3 r=reflect(-v,n);float hz=clamp(1.+r.y*1.4,.25,1.);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);c+=alb*(1.-metal)*amb+envRad(r,rough)*Fe*mix(ao,1.,.25)*hz;return c;}
+  vec3 r=reflect(-v,n);float hz=clamp(1.+r.y*1.4,.25,1.);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));c+=alb*(1.-metal)*amb+envRad(r,rough)*Fe*mix(ao,1.,.25)*hz*mix(vec3(1.),mix(st,vec3(1.),min(1.,ao*.8+.2)),metal);return c;}
+// 旋盤で挽いた面：溝は円周に走るので、映り込みは半径の向きへ扇形に伸びる
+vec3 brushed(vec3 alb,float rough,vec3 n,vec3 v,vec3 rd,vec3 amb,float sun){vec3 tg=cross(n,rd);float nl=max(dot(n,uSunDir),0.),nv=max(dot(n,v),.03);vec3 h=normalize(v+uSunDir);float a=max(rough*rough,.012),ar=min(1.,a*2.6+.05),at=max(.02,a*.45);float hr=dot(h,rd)/ar,ht=dot(h,tg)/at,hn=dot(n,h);float q=hr*hr+ht*ht+hn*hn;float D=min(.3183/(ar*at*q*q),40.);vec3 F=alb+(1.-alb)*pow(1.-max(dot(v,h),0.),5.);vec3 c=F*D*uSunE*(nl*sun)/(4.*max(nv,.12)*max(nl,.12)+.02)*.9;
+  float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 e=vec3(0.);float w=.42*sqrt(rough);for(int i=-1;i<=1;i++){vec3 m=normalize(n+rd*(float(i)*w));vec3 r=reflect(-v,m);if(dot(r,n)<0.)r=reflect(r,n);e+=envRad(r,rough*.85);}e*=.3333;vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));vec3 Fe=alb+(max(vec3(1.-rough),alb)-alb)*pow(1.-nv,5.);return c+e*Fe*mix(ao,1.,.25)*mix(st,vec3(1.),min(1.,ao*.8+.2));}
 `;
 export function mat(o) {
   const u = Object.assign({}, U, o.uniforms || {});

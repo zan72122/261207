@@ -1,4 +1,4 @@
-"""sprites.py OUT.webp — 葉・花びら・草の房の札（4 変種 × 3 種、RGB=明暗の倍率（0.5 が等倍）、A=形）"""
+"""sprites.py OUT.webp [MASS.webp] — 葉・花びら・草の房の札（4 変種 × 3 種、RGB=明暗の倍率（0.5 が等倍）、A=形）"""
 import numpy as np, sys
 from PIL import Image, ImageDraw
 C = 512; SS = 2; rng = np.random.default_rng(7)
@@ -47,3 +47,15 @@ im = np.zeros((C * 3, C * 4, 4), 'u1')
 for k in range(3):
     for v in range(4): im[k * C:(k + 1) * C, v * C:(v + 1) * C] = cell(k, v)
 Image.fromarray(im, 'RGBA').save(sys.argv[1], quality=88, method=6, exact=True, alpha_quality=90)
+
+# 生垣・刈り込みの面に貼る、つなぎ目のない葉の重なり（平均が 0.5 になる明暗の倍率）
+if len(sys.argv) > 2:
+    n = 512 * SS; r = np.random.default_rng(21); im = Image.new('RGB', (n, n), (22, 26, 24)); d = ImageDraw.Draw(im); K = 2300
+    for i in range(K):
+        f = i / K; c = r.random(2) * n; L = r.uniform(.050, .078) * n; W = L * r.uniform(.22, .31); th = r.uniform(0, 2 * np.pi); P = rot(leaf(L, W), th); lit = .62 + .38 * np.cos(th - .6); val = (34 + 118 * f ** 1.25) * (.72 + .46 * lit) + r.normal(0, 7); tint = (1 + .10 * f + r.normal(0, .05), 1.0, .90 - .12 * f + r.normal(0, .04)); half = np.concatenate([P[:15] * .5 + P[15:][::-1] * .5, P[15:]])
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                q = P + c + (ox, oy)
+                if q[:, 0].max() < 0 or q[:, 1].max() < 0 or q[:, 0].min() > n or q[:, 1].min() > n: continue
+                d.polygon([tuple(map(float, k)) for k in q], fill=tuple(int(np.clip(val * t, 0, 255)) for t in tint)); d.polygon([tuple(map(float, k)) for k in half + c + (ox, oy)], fill=tuple(int(np.clip(val * 1.13 * t, 0, 255)) for t in tint))
+    a = np.asarray(im.resize((512, 512), Image.LANCZOS)).astype(float); a *= 127.5 / a.mean((0, 1)); Image.fromarray(a.clip(0, 255).astype('u1')).save(sys.argv[2], quality=86, method=6)

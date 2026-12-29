@@ -23,7 +23,7 @@ export class Game {
   }
   after(s, f) { this.timers.push({ t: this.t + s, f }); }
   // ---- 朝もやから昼の光へ
-  tone(k) { this.mist = k; const u = U; u.uHaze.value.x = mix(1.0, .10, ss(0, 1, k)); const a = mix3([.80, .87, 1.0], [1, 1, 1], ss(0, .9, k)); const w = ss(.85, 1, k); u.uGrade.value.set(a[0] * (1 + .03 * w), a[1] * (1 + .01 * w), a[2] * (1 - .03 * w), 0); const m = mix3([.74, .74, .86], [.92, .82, .68], k); u.uMist.value.set(...m); u.uLamp.value = .25 + .5 * k; }
+  tone(k) { this.mist = k; const u = U; u.uHaze.value.x = mix(1.0, .0, ss(0, 1, k)); const a = mix3([.80, .87, 1.0], [1, 1, 1], ss(0, .9, k)); const w = ss(.85, 1, k); u.uGrade.value.set(a[0] * (1 + .03 * w), a[1] * (1 + .01 * w), a[2] * (1 - .03 * w), 0); const m = mix3([.74, .74, .86], [.92, .82, .68], k); u.uMist.value.set(...m); u.uLamp.value = .25 + .5 * k; }
   setClock(sec) { this.clockSec = sec; this.clock.setTime(10 + sec / 3600); }
   // ---- 足した物の位置と反応
   addPos(i) { if (i >= this.S0 && i < this.S0 + 6) return this.st.S[i - this.S0].center; if (i >= this.F0 && i < this.F0 + 12) { const p = this.clock.pos[i - this.F0]; return V(p.x, p.y + .15 + this.clock.rise[i - this.F0], p.z); } if (i === this.PR) return V(this.pos.x, this.pos.y + 1, this.pos.z); return V(0, .1, 0); }
