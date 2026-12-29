@@ -17,7 +17,16 @@ export const C = (a, b, r1, r2, col, bone, o = {}) => {
 // 水平の輪（マフラー）
 export const R = (c, R0, r, col, bone, o = {}) => ({ t: 2, c, R0, r, col, bone, k: .012, sy: 1, ...o });
 
+// 角の丸い箱（小屋）
+export const Q = (c, r, rd, col, bone, o = {}) => ({ t: 3, c, r, rd, col, bone, k: .02, m: o.rot ? rotInv(o.rot) : null, ...o });
+
 export function dist(p, x, y, z) {
+  if (p.t === 3) {
+    let X = x - p.c[0], Y = y - p.c[1], Z = z - p.c[2];
+    if (p.m) { const m = p.m, a = m[0] * X + m[1] * Y + m[2] * Z, b = m[3] * X + m[4] * Y + m[5] * Z; Z = m[6] * X + m[7] * Y + m[8] * Z; X = a; Y = b; }
+    X = Math.abs(X) - p.r[0] + p.rd; Y = Math.abs(Y) - p.r[1] + p.rd; Z = Math.abs(Z) - p.r[2] + p.rd;
+    return Math.hypot(Math.max(X, 0), Math.max(Y, 0), Math.max(Z, 0)) + Math.min(Math.max(X, Y, Z), 0) - p.rd;
+  }
   if (p.t === 0) {
     let X = x - p.c[0], Y = y - p.c[1], Z = z - p.c[2];
     if (p.m) { const m = p.m, a = m[0] * X + m[1] * Y + m[2] * Z, b = m[3] * X + m[4] * Y + m[5] * Z; Z = m[6] * X + m[7] * Y + m[8] * Z; X = a; Y = b; }
@@ -56,7 +65,7 @@ function bounds(prims) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   const add = (c, r) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], c[i] - r[i]); hi[i] = Math.max(hi[i], c[i] + r[i]); } };
   for (const p of prims) {
-    if (p.t === 0) { const m = p.m ? Math.max(...p.r) : 0; add(p.c, p.m ? [m, m, m] : p.r); }
+    if (p.t === 0 || p.t === 3) { const m = p.m ? Math.hypot(...p.r) : 0; add(p.c, p.m ? [m, m, m] : p.r); }
     else if (p.t === 1) { add(p.a, [p.r1, p.r1, p.r1]); add(p.end, [p.r2, p.r2, p.r2]); }
     else add(p.c, [p.R0 + p.r, p.r, p.R0 + p.r]);
   }

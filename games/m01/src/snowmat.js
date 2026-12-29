@@ -52,7 +52,7 @@ vWp=(modelMatrix*wpp).xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 ${GLSL_NOISE}
 varying vec3 vSn; varying vec3 vWp; varying float vSnowy;
-uniform vec3 uSunV,uSunW,uScatter,uRim; uniform float uSpark; uniform vec4 uLamps[17]; uniform vec3 uLampC[17]; uniform mat3 normalMatrix;
+uniform vec3 uSunV,uSunW,uScatter,uRim; uniform float uSpark,uLampOn; uniform vec4 uLamps[17]; uniform vec3 uLampC[17]; uniform mat3 normalMatrix;
 #ifdef K_GROUND
 uniform sampler2D uField; varying vec3 vBaseN; uniform vec4 uPad; uniform float uTime2;
 #endif`)
@@ -96,9 +96,9 @@ if(snowy>.5){
  outgoingLight+=g*uSpark*(lit*3.5+.12)*near*vec3(1.,.97,.9);
 }
 // 灯ったランタンの暖かい光だまり
-vec3 warm=vec3(0.);
+if(uLampOn>.001){ vec3 warm=vec3(0.);
 for(int i=0;i<17;i++){ vec3 L=uLamps[i].xyz-vWp; float d2=dot(L,L); if(uLamps[i].w>.001) warm+=uLampC[i]*uLamps[i].w*(.35+.65*clamp(dot(normal,normalize((viewMatrix*vec4(L,0.)).xyz)),0.,1.))/(1.+d2*.16); }
-outgoingLight+=warm*diffuseColor.rgb;
+outgoingLight+=warm*diffuseColor.rgb*uLampOn; }
 #ifdef K_GROUND
 // 体を置く場所を示す、やわらかな光の輪
 float pr=length((vWp.xz-uPad.xy)*vec2(1.,1.12))/max(uPad.z,.01);
