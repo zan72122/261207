@@ -1,0 +1,61 @@
+import * as THREE from 'three'; import {COMMON,FOAMTEX} from './glsl.js'; import {v3} from './color.js'; import {inflate,vtx,idx} from './loader.js';
+const FLOWFN=/*glsl*/`
+uniform sampler2D uRipple;
+// two-phase advection by the velocity that the particles carry
+vec4 flow(vec3 wp,vec3 vel,vec3 n,float sc){vec3 an=abs(n);float per=.55;float t=uTime/per;vec4 s=vec4(0);for(int i=0;i<2;i++){float ph=fract(t+float(i)*.5);float w=1.-abs(ph*2.-1.);vec3 q=(wp-vel*(ph-.5)*per)*sc+float(i)*vec3(3.7,1.9,5.1);vec2 u=an.z>.5?q.xy:(an.x>an.y?q.yz:q.xz);s+=w*texture(uRipple,u);}return s;}
+`;
+const VS=/*glsl*/`
+in vec4 aPos; in vec4 aN0; in vec4 aV1; uniform vec3 uLo; uniform float uEx,uTau; uniform mat4 uVP; out vec3 vP,vN,vV; out float vA; 
+vec3 octd(vec2 e){vec3 v=vec3(e,1.-abs(e.x)-abs(e.y));if(v.z<0.)v.xy=(1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.);return normalize(v);} 
+void unpack(){vec3 p=uLo+aPos.xyz/16383.*uEx;vV=vec3(aN0.zw,aV1.x)/63.*8.;vN=octd(aN0.xy/127.);vA=aPos.w/63.;vP=p+vV*uTau;}
+`;
+export function rippleTexture(){ // tileable height -> (nx,ny,height,foam cells)
+  const N=512,h=new Float32Array(N*N),f=new Float32Array(N*N);let sd=1;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  for(let o=0;o<26;o++){const k=1+Math.floor(R()*9),a=(R()-.5)*2.4,kx=Math.round(k*Math.cos(a)*(R()<.5?-1:1)),ky=Math.round(k*Math.sin(a)+(R()-.5)*3);const L=Math.hypot(kx,ky)||1,am=1/Math.pow(L,1.25),ph=R()*6.283;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const s=Math.sin((kx*x+ky*y)/N*6.28318+ph+1.3*Math.sin((ky*x-kx*y)/N*6.28318+ph*2));h[y*N+x]+=am*(1-Math.abs(s))*1.0+am*.35*s;}}
+  const cells=(n,s)=>{const g=[];for(let i=0;i<n*n;i++)g.push([R(),R()]);const o=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N*n,v=y/N*n,i=Math.floor(u),j=Math.floor(v);let a=9,b=9;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const c=g[((j+q+n)%n)*n+(i+p+n)%n],dx=i+p+c[0]-u,dy=j+q+c[1]-v,d=Math.hypot(dx,dy);if(d<a){b=a;a=d;}else if(d<b)b=d;}o[y*N+x]=Math.min(1,(b-a)*s);}return o;};
+  const c1=cells(14,1.3),c2=cells(34,1.2),c3=cells(76,1.1);for(let i=0;i<N*N;i++)f[i]=1-(c1[i]*.5+c2[i]*.32+c3[i]*.18);
+  let mn=1e9,mx=-1e9;for(const q of h){mn=Math.min(mn,q);mx=Math.max(mx,q);}const d=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,s=9/(mx-mn),gx=(h[y*N+(x+1)%N]-h[y*N+(x+N-1)%N])*s,gy=(h[((y+1)%N)*N+x]-h[((y+N-1)%N)*N+x])*s;d[i*4]=Math.max(0,Math.min(255,127.5+127.5*gx));d[i*4+1]=Math.max(0,Math.min(255,127.5+127.5*gy));d[i*4+2]=255*(h[i]-mn)/(mx-mn);d[i*4+3]=255*Math.max(0,Math.min(1,f[i]));}
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.needsUpdate=true;return t;}
+export const WATER_FS=/*glsl*/`
+${COMMON}${FOAMTEX}${FLOWFN}
+in vec3 vP,vN,vV; in float vA; uniform sampler2D uCol,uDep; uniform vec2 uRes; uniform mat4 uVP,uIVP; uniform vec2 uNF; uniform float uDetail; out vec4 o;
+float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
+float viewZ(vec3 p){return (uVP*vec4(p,1.)).w;}
+vec3 ssr(vec3 p,vec3 r,vec3 fb,float jit){float L=.05;vec3 q=p;float pr=0.;for(int i=0;i<18;i++){float s=L*(1.+float(i)*.42);pr+=s;q=p+r*(pr-s*jit);vec4 c=uVP*vec4(q,1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float d=lin(textureLod(uDep,u,0.).r);float dz=c.w-d;if(dz>0.&&dz<s*1.6+.08){vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);return mix(fb,textureLod(uCol,u,0.).rgb,e.x*e.y);}}return fb;}
+void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);if(dot(n,v)<0.)n=reflect(n,v)*1.;n=normalize(n);
+ float sp=length(vV);float flat_=smoothstep(.35,.9,n.z);float dist=length(uCam-vP);
+ vec4 f1=flow(vP,vV,n,1.15),f2=flow(vP,vV,n,2.9);
+ vec2 rp=((f1.xy-.5)*(.16+.14*smoothstep(.2,1.4,sp))+(f2.xy-.5)*(.10+.12*smoothstep(.3,2.,sp)))*uDetail*2.;rp*=mix(1.,.45,smoothstep(5.,13.,dist));
+ vec3 t1=normalize(cross(abs(n.z)>.6?vec3(0,1,0):vec3(0,0,1),n)),t2=cross(n,t1);vec3 N=normalize(n+t1*rp.x+t2*rp.y);if(dot(N,v)<.03)N=normalize(N+v*(.04-dot(N,v)));
+ vec2 uv=gl_FragCoord.xy/uRes;float zw=viewZ(vP);float dop=lin(texture(uDep,uv).r);float th=max(dop-zw,0.)*length(vP-uCam)/zw;
+ vec3 T=refract(-v,N,1./1.333);float lim=min(th,.9);vec3 q=vP+T*lim*.85;vec4 c=uVP*vec4(q,1.);vec2 u2=clamp(c.xy/c.w*.5+.5,.002,.998);float d2=lin(texture(uDep,u2).r);if(d2<zw){u2=uv;d2=dop;}th=max(d2-zw,0.)*length(vP-uCam)/zw;
+ vec3 bg=textureLod(uCol,u2,0.).rgb;float sh=shadowAt(vP,vec3(0));
+ vec3 sig=vec3(2.6,.62,.72)*1.0;float td=min(th,3.);vec3 tr=exp(-sig*td);vec3 amb=textureLod(uEnv,vec3(0,0,1),6.).rgb*uEnvK;vec3 scat=${v3('waterScatter',.42)}*(uSunCol*.30*sh*max(uSun.z,0.)+amb*.9);
+ float body=flat_;vec3 refr=bg*tr+scat*(1.-exp(-1.7*td))*mix(.35,1.,body);
+ vec3 r=reflect(-v,N);if(r.z<-.05&&flat_>.5)r.z=abs(r.z);vec3 env=textureLod(uEnv,r,.6).rgb*uEnvK;float jit=h12(gl_FragCoord.xy);if(flat_>.25)env=ssr(vP+n*.01,r,env,jit);
+ float nv=max(dot(N,v),0.);float F=.02+.98*pow(1.-nv,5.);vec3 h=normalize(uSun+v);float nh=max(dot(N,h),0.);float vh=max(dot(v,h),0.);float spc=ggx(nh,.075)*.25*(.02+.98*pow(1.-vh,5.));
+ vec3 colr=mix(refr,env,F)+uSunCol*sh*min(spc*3.1416,24.);
+ // whitewater: amount comes from the air content that the particles carry, the pattern rides on their velocity
+ float a=vA;float steep=1.-flat_;float cells=mix(f1.a,f2.a,.45);float lace=smoothstep(1.-a*1.35,1.-a*1.35+.34,cells*.72+f1.b*.28);float dense=smoothstep(.38,.85,a);float m=clamp(max(lace*smoothstep(.02,.16,a),dense*(.72+.28*cells)),0.,1.);
+ vec3 fo=${v3('foam')}*(uSunCol*sh*(.32+.55*clamp(dot(n,uSun)*.6+.4,0.,1.))+amb*1.05)*(.80+.20*cells);
+ float back=pow(max(dot(-v,uSun),0.),3.);fo+=${v3('foam')}*uSunCol*sh*back*.25;
+ colr=mix(colr,fo,m*.94);
+ float edge=smoothstep(0.,.018,th);colr=mix(textureLod(uCol,uv,0.).rgb,colr,max(edge,m*.6));
+ o=vec4(max(colr,0.),1.);}
+`;
+export class WaterStream{
+  constructor(meta,bin,U){this.meta=meta;this.bin=bin;this.U=U;this.N=meta.frames.length;this.raw=new Array(this.N);this.cache=new Map();this.fps=meta.fps||15;this.T=this.N/this.fps;let mv=0,mi=0;for(const f of meta.frames){mv=Math.max(mv,f.nv);mi=Math.max(mi,f.ni);}
+    this.geos=[0,1,2].map(()=>{const g=new THREE.BufferGeometry();const p=new THREE.InterleavedBuffer(new Uint16Array(mv*4),4),a=new THREE.InterleavedBuffer(new Int8Array(mv*8),8);p.setUsage(THREE.DynamicDrawUsage);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aPos',new THREE.InterleavedBufferAttribute(p,4,0));g.setAttribute('aN0',new THREE.InterleavedBufferAttribute(a,4,0));g.setAttribute('aV1',new THREE.InterleavedBufferAttribute(a,4,4));const ix=new THREE.BufferAttribute(new Uint32Array(mi),1);ix.setUsage(THREE.DynamicDrawUsage);g.setIndex(ix);g.userData={k:-1,p,a};return g;});
+    this.uni={uLo:{value:new THREE.Vector3(...meta.lo)},uEx:{value:meta.ex},uTau:{value:0}};
+    const mk=(vs,fs,extra={})=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:vs,fragmentShader:fs,uniforms:{...U,...this.uni},side:THREE.DoubleSide,...extra});
+    this.mat=mk('precision highp float;'+VS+'void main(){unpack();gl_Position=uVP*vec4(vP,1.);}',WATER_FS);
+    this.mesh=new THREE.Mesh(this.geos[0],this.mat);this.mesh.frustumCulled=false;
+    // top view of the surface: height + normal incl. ripples, for caustics and wetness tests
+    this.mapMat=mk('precision highp float;uniform vec4 uMapRect;'+VS+'void main(){unpack();vec2 u=(vP.xy-uMapRect.xy)/uMapRect.zw*2.-1.;gl_Position=vec4(u,-(vP.z)*.2,1.);if(vN.z<.25)gl_Position=vec4(2,2,2,1);}',COMMON+FLOWFN+'in vec3 vP,vN,vV;in float vA;uniform float uDetail;out vec4 o;void main(){vec4 f1=flow(vP,vV,vec3(0,0,1),1.15),f2=flow(vP,vV,vec3(0,0,1),2.9);float sp=length(vV);vec2 rp=((f1.xy-.5)*(.16+.14*smoothstep(.2,1.4,sp))+(f2.xy-.5)*(.10+.12*smoothstep(.3,2.,sp)))*uDetail*1.4;vec3 n=normalize(vN);n=normalize(n+vec3(rp,0));o=vec4(vP.z,n.xy*(1.-vA*.0),1.-.45*smoothstep(.2,.9,vA));}');
+    this.mapMesh=new THREE.Mesh(this.geos[0],this.mapMat);this.mapMesh.frustumCulled=false;}
+  async prepare(on){let d=0;await Promise.all(this.meta.frames.map(async(f,k)=>{this.raw[k]=await inflate(this.bin.subarray(f.o,f.o+f.b));on&&on(++d/this.N);}));this.bin=null;}
+  put(g,k){const f=this.meta.frames[k],r=this.raw[k];if(!r)return false;const[a,b,c]=f.l;const P=vtx(f.nv,8,r.subarray(0,a)),A=vtx(f.nv,8,r.subarray(a,a+b)),I=idx(f.ni,r.subarray(a+b,a+b+c));const u=g.userData;u.p.array.set(new Uint16Array(P.buffer));u.a.array.set(new Int8Array(A.buffer));g.index.array.set(I);for(const[q,n]of[[u.p,f.nv*4],[u.a,f.nv*8],[g.index,f.ni]]){q.clearUpdateRanges();q.addUpdateRange(0,n);q.needsUpdate=true;}g.setDrawRange(0,f.ni);u.k=k;return true;}
+  // show loop time t (seconds). frame k covers [k-.5,k+.5): vertices are carried by their own velocity in between
+  update(t){const x=((t/this.T)%1+1)%1*this.N;let k=Math.round(x);const tau=(x-k)/this.fps;k=k%this.N;let g=this.geos.find(q=>q.userData.k===k);if(!g){g=this.geos.find(q=>q!==this.mesh.geometry)||this.geos[1];if(!this.put(g,k))return;}this.mesh.geometry=g;this.mapMesh.geometry=g;this.uni.uTau.value=tau;this.k=k;
+    const f=this.meta.frames;const p0=this.meta.frames[0].a,om=(this.meta.wheelTurn||0)/this.T;this.wheelAngle=p0+om*((t%this.T+this.T)%this.T)+Math.floor(t/this.T)*(this.meta.wheelTurn||0);const nx=(k+1)%this.N;if(!this.geos.some(q=>q.userData.k===nx)&&f.length>2){const s=this.geos.find(q=>q!==g&&q.userData.k!==k);s&&this.put(s,nx);}}
+}

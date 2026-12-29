@@ -1,0 +1,39 @@
+"""world.npz + mill -> work/geo (render meshes). usage: build_world.py workdir"""
+import numpy as np, sys, os
+sys.path.insert(0,os.path.dirname(__file__)); from geo import *; from layout import *; from packio import *; import mill, world as W  # world re-runs with same argv
+wd=sys.argv[1]; P=Pack(wd+'/geo'); amb0=np.array([.55,.62,.75])
+def hemi(n,ao=1.): k=.5+.5*n[:,2:3]; return np.concatenate([amb0*(.35+.65*k)*ao*1.0,np.full((len(n),1),1.)],1)
+def boards(lst,name,mat,extra=None):
+    v=[];f=[];c=[];mk=[];o=0
+    for m,pn,s in lst:
+        r=np.random.default_rng(int(s)+17); L,C,H=PAL[pn]; col=srgb(oklch(L*(1+r.normal()*.055),C*(1+r.normal()*.12),H+r.normal()*4)); rough={'iron':.45,'glow':.2,'plaster':.92}.get(pn,.82); vv=m['v'][m['f']].reshape(-1,3); fn=np.cross(vv[1::3]-vv[0::3],vv[2::3]-vv[0::3]); 
+        v.append(m['v']);f.append(m['f']+o);o+=len(m['v']); c.append(np.tile([*col,rough],(len(m['v']),1))); mk.append(np.tile([0,0,1.0 if pn=='glow' else 0,r.random()],(len(m['v']),1)))
+    v,f,c,mk=np.concatenate(v),np.concatenate(f),np.concatenate(c),np.concatenate(mk); n=normals(M(v,f)); P.add(name,mat,v,f,n,c,mk,hemi(n),extra=extra); print(name,len(f))
+def rocks(groups,name,mat,pn):
+    v=[];f=[];c=[];o=0
+    for i,(nm,g,m,col) in enumerate(W.objs):
+        if g not in groups: continue
+        r=np.random.default_rng(i); L,C,H=PAL[pn if g!='pebble' else r.choice(['pebbleA','pebbleB','pebbleC'])]; cc=srgb(oklch(L*(1+r.normal()*.07),C,H+r.normal()*6)); v.append(m['v']);f.append(m['f']+o);o+=len(m['v']);c.append(np.tile([*cc,.8],(len(m['v']),1)))
+    v,f,c=np.concatenate(v),np.concatenate(f),np.concatenate(c); n=normals(M(v,f)); lv=np.interp(v[:,1],[-5,-3,-1,.2],[-.2,.05,.25,.45]); wet=1-ss(.0,.16,v[:,2]-lv); moss=ss(.25,.9,n[:,2])*(1-wet); P.add(name,mat,v,f,n,c,np.stack([wet,moss,wet*0,wet*0],1),hemi(n)); print(name,len(f))
+if __name__=='__main__':
+    rocks(('cliff',),'cliff','rock','rock'); rocks(('stone',),'stones','rock','rockLight'); rocks(('pebble',),'pebbles','rock','pebbleA')
+    m,_=W.terrain(-8,8,-8,9,.08); n=normals(m); L=np.interp(m['v'][:,1],[-5,-3,-1,.2],[-.2,.05,.25,.45]); g=ss(.05,.25,m['v'][:,2]-L)[:,None]; col=srgb(pal('soil')*(1-g)*1.3+pal('grassDark')*g); P.add('ground','ground',m['v'],m['f'],n,np.concatenate([col,np.full((len(col),1),.95)],1),np.zeros((len(col),4)),hemi(n))
+    w=WHEEL; boards(mill.wheel(),'wheel','wood',dict(wheel=1,c=w['c'].tolist(),x=WT.tolist(),y=[0,0,1],z=WA.tolist())); boards(mill.flume()+mill.bearing(),'flume','wood'); boards(mill.house(),'house','wood')
+    # stand-in water sheets
+    lev=lambda y:np.interp(y,[-5.6,-4.4,-3.4,-2.4,-1.2,-.25,.05,.4,3],[-.42,-.12,.08,.16,.22,.27,.38,.42,.42]); xs=np.arange(-3,3.01,.06);ys=np.arange(-5.6,2.7,.06);X,Y=np.meshgrid(xs,ys,indexing='ij');Z=lev(Y);B=W.bed(X,Y);ok=B<Z+.12;id=np.arange(X.size).reshape(X.shape);q=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4);q=q[ok.ravel()[q].all(1)];v=np.stack([X,Y,Z],-1).reshape(-1,3);f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);sp=np.interp(Y,[-5,-.2,.3,2],[-.9,-.9,-.25,-.15]).ravel();vel=np.stack([sp*0,sp,sp*0],1);r=np.hypot((v[:,0]+1.05)/1.2,(v[:,1]-1.9)/.8);fo=np.exp(-r*r*1.2)*.8+np.exp(-((v[:,1]+.1)/.25)**2)*.35
+    vs=[v];fs=[f];vl=[vel];fm=[fo];o=len(v)
+    def sheet(pr,x0,x1,foam,ax=None):
+        global o
+        pr=np.array(pr,float);d=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))]);t=np.arange(0,d[-1],.05);c=np.stack([np.interp(t,d,pr[:,k]) for k in range(pr.shape[1])],1);u=np.arange(x0,x1+.01,.05);tg=np.gradient(c,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);s=1+2.6*np.clip(-tg[:,1],0,1);A=np.zeros((len(t),len(u),3));A[...,0]=u;A[...,1]=c[:,None,0];A[...,2]=c[:,None,1];Ve=np.zeros_like(A);Ve[...,1]=(tg[:,0]*s)[:,None];Ve[...,2]=(tg[:,1]*s)[:,None];id=np.arange(A.shape[0]*A.shape[1]).reshape(A.shape[:2])+o;q=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4);fs.append(np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]));vv=A.reshape(-1,3);vv2=Ve.reshape(-1,3)
+        if ax is not None: R=np.stack([WA,WT,[0,0,1]],1);vv=vv@R.T+[WHEEL['c'][0],WHEEL['c'][1],0];vv2=vv2@R.T
+        vs.append(vv);vl.append(vv2);fm.append(np.full(len(vv),0.)+np.repeat(foam*np.clip(-tg[:,1],0.05,1),len(u)));o+=len(vv)
+    sheet([(4.1,3.30),(2.9,3.27),(2.62,3.0),(2.5,2.30),(2.2,2.25),(2.0,1.9),(1.86,1.3),(1.8,.42)],-1.75,-.35,.8); sheet([(2.75,3.2),(.32,3.13),(.10,3.02)],-.2,.2,.3,1)
+    v,f,vel,fo=map(np.concatenate,(vs,fs,vl,fm));n=normals(M(v,f));n[n[:,2]<-.2]*=-1;P.add('fake','fake',v,f,n,np.concatenate([np.clip(vel/16+.5,0,1),np.ones((len(v),1))],1),np.stack([fo,fo*0,fo*0,fo*0],1),extra=dict(noShadow=1))
+    # bed height map (for caustics)
+    w,h=256,358; H=np.full((h,w),-1.2); 
+    for nm,g,m,c in W.objs:
+        if g in('flume',) or m['v'][:,2].min()>.5: continue
+        F=m['f'];V=m['v']; pts=[V]; 
+        for a in ((.5,.5,0),(.5,0,.5),(0,.5,.5),(.34,.33,.33)): pts.append(V[F[:,0]]*a[0]+V[F[:,1]]*a[1]+V[F[:,2]]*a[2])
+        p=np.concatenate(pts); x=((p[:,0]+3.5)/7*w).astype(int);y=((p[:,1]+5.7)/9.8*h).astype(int);k=(x>=0)&(x<w)&(y>=0)&(y<h);np.maximum.at(H,(y[k],x[k]),p[k,2])
+    P.extra['bed']=dict(w=w,h=h,data=np.round(H.ravel(),3).tolist()); P.close()

@@ -1,0 +1,1 @@
+import fs from 'fs';import {MeshoptEncoder as E} from 'meshoptimizer';await E.ready;const[,,a,o]=process.argv;const b=fs.readFileSync(a);const r=E.encodeVertexBuffer(new Uint8Array(b),b.length/16,16);fs.writeFileSync(o,r);console.log('drops',b.length/16,'bytes',r.length);
