@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { V, J, BI, BONES, boneMat, COFFIN, legPts, neckCurve, NECK_N, NECK_TA, NECK_TB, TAIL_N, tailPts, EAR, EYE, JAW, bindMatrices, bindNeck } from './rig.js';
 import { clamp, lerp, smooth, smoother, swingProgress, GaitPlanner, StridePlan } from './gait.js';
-import { groundH } from './terrain.js';
+import { groundH } from './terrain.js'; import './props.js';
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const dist = (a, b) => V(...J[a]).distanceTo(V(...J[b]));
 export const LEN = { hum: dist('shoulder', 'elbow'), rad: dist('elbow', 'carpus'), mcar: dist('carpus', 'fFet'), fem: dist('hip', 'stifle'), tib: dist('stifle', 'hock'), mtar: dist('hock', 'hFet') };
