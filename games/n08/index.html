@@ -6,32 +6,32 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>くだものやさん</title>
-<link rel="preload" as="image" href="assets/cover.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/loading.webp?v=bbf152ff">
-<link rel="preload" as="fetch" crossorigin href="assets/shapes.bin?v=bbf152ff">
-<link rel="preload" as="image" href="assets/animal_m.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/far_day.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/far_eve.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/far_night.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/fruit_c.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/fruit_n.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/fruit_r.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/ground.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/lm_day.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/lm_eve.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/lm_glow.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/table.webp?v=bbf152ff">
-<link rel="preload" as="image" href="assets/wood.webp?v=bbf152ff">
+<link rel="preload" as="image" href="assets/cover.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/loading.webp?v=1e185e1d">
+<link rel="preload" as="fetch" crossorigin href="assets/shapes.bin?v=1e185e1d">
+<link rel="preload" as="image" href="assets/animal_m.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/far_day.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/far_eve.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/far_night.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/fruit_c.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/fruit_n.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/fruit_r.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/ground.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/lm_day.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/lm_eve.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/lm_glow.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/table.webp?v=1e185e1d">
+<link rel="preload" as="image" href="assets/wood.webp?v=1e185e1d">
 <style>
 *{margin:0;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:#bfe0ea;overscroll-behavior:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* 読みこみ中：庭の絵を先に出し、果物が 1 つずつ実っていく（さわるとはねる） */
-#cover{position:absolute;inset:0;z-index:9;background:#bfe0ea url(assets/cover.webp?v=bbf152ff) center/auto 100% no-repeat;transition:opacity .7s ease;overflow:hidden}
+#cover{position:absolute;inset:0;z-index:9;background:#bfe0ea url(assets/cover.webp?v=1e185e1d) center/auto 100% no-repeat;transition:opacity .7s ease;overflow:hidden}
 @media (max-aspect-ratio:4/3){#cover{background-size:133.4vw auto}}
 #cover.bye{opacity:0;pointer-events:none}
 #row{position:absolute;left:0;right:0;bottom:5.5vh;display:flex;justify-content:center;gap:1.6vw}
-#row b{display:block;width:8.4vw;height:8.4vw;background:url(assets/loading.webp?v=bbf152ff) 0 0/800% 100% no-repeat;transform:scale(.42);opacity:.5;filter:saturate(.25) brightness(1.25);transition:transform .5s cubic-bezier(.3,1.9,.5,1),opacity .3s,filter .4s;will-change:transform}
+#row b{display:block;width:8.4vw;height:8.4vw;background:url(assets/loading.webp?v=1e185e1d) 0 0/800% 100% no-repeat;transform:scale(.42);opacity:.5;filter:saturate(.25) brightness(1.25);transition:transform .5s cubic-bezier(.3,1.9,.5,1),opacity .3s,filter .4s;will-change:transform}
 #row b.on{transform:scale(1);opacity:1;filter:none}
 #row b.hop{animation:hop .6s cubic-bezier(.3,.6,.4,1)}
 @keyframes hop{0%{transform:scale(1.1,.85)}35%{transform:translateY(-6vw) scale(.95,1.1) rotate(9deg)}75%{transform:translateY(0) scale(1.12,.86)}100%{transform:scale(1)}}
@@ -40,53 +40,49 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <body>
 <div id="cover"><div id="row"></div></div>
 <script>
-window.PACK = { dir: 'assets/', bin: 'shapes.bin', images: ["animal_m","far_day","far_eve","far_night","fruit_c","fruit_n","fruit_r","ground","lm_day","lm_eve","lm_glow","table","wood"], ver: '?v=bbf152ff' };
+window.PACK = { dir: 'assets/', bin: 'shapes.bin', images: ["animal_m","far_day","far_eve","far_night","fruit_c","fruit_n","fruit_r","ground","lm_day","lm_eve","lm_glow","table","wood"], ver: '?v=1e185e1d' };
 (() => { const row = document.getElementById('row'), cover = document.getElementById('cover'), L = []; for (let i = 0; i < 8; i++) { const b = document.createElement('b'); b.style.backgroundPosition = i / 7 * 100 + '% 0'; row.append(b); L.push(b); }
   const hop = b => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); }; let shown = 0; cover.addEventListener('pointerdown', e => { const i = Math.round((e.clientX / innerWidth - .5) * 10 + 3.5); hop(L[Math.max(0, Math.min(7, i))]); });
   window.COVER = { on: (n, all) => { const k = Math.min(8, Math.floor(n / all * 7.99)); while (shown < k) { L[shown].classList.add('on'); shown++; } }, bye: () => { L.forEach((b, i) => { b.classList.add('on'); setTimeout(() => hop(b), i * 45); }); setTimeout(() => cover.classList.add('bye'), 420); setTimeout(() => cover.remove(), 1200); } }; })();
 </script>
 <!-- ライブラリ -->
-<script defer src="js/lib.js?v=bbf152ff"></script>
+<script defer src="js/lib.js?v=1e185e1d"></script>
 <!-- 部品ストック：m08「パンやさん」の部品。1 文字も変えていない（games/m08/src/parts と同じファイル） -->
-<script defer src="js/stock/00_core.js?v=bbf152ff"></script>
-<script defer src="js/stock/01_pack.js?v=bbf152ff"></script>
-<script defer src="js/stock/02_materials.js?v=bbf152ff"></script>
-<script defer src="js/stock/03_shapes.js?v=bbf152ff"></script>
-<script defer src="js/stock/10_bread.js?v=bbf152ff"></script>
-<script defer src="js/stock/20_animal.js?v=bbf152ff"></script>
-<script defer src="js/stock/30_bakedset.js?v=bbf152ff"></script>
-<script defer src="js/stock/31_outdoor.js?v=bbf152ff"></script>
-<script defer src="js/stock/32_door.js?v=bbf152ff"></script>
-<script defer src="js/stock/33_oven.js?v=bbf152ff"></script>
-<script defer src="js/stock/34_tray.js?v=bbf152ff"></script>
-<script defer src="js/stock/35_cutter.js?v=bbf152ff"></script>
-<script defer src="js/stock/36_garland.js?v=bbf152ff"></script>
-<script defer src="js/stock/37_bubble.js?v=bbf152ff"></script>
-<script defer src="js/stock/38_board.js?v=bbf152ff"></script>
-<script defer src="js/stock/39_fx.js?v=bbf152ff"></script>
-<script defer src="js/stock/40_dough.js?v=bbf152ff"></script>
-<script defer src="js/stock/41_contact.js?v=bbf152ff"></script>
-<script defer src="js/stock/50_audio.js?v=bbf152ff"></script>
-<script defer src="js/stock/60_touch.js?v=bbf152ff"></script>
+<script defer src="js/stock/00_core.js?v=1e185e1d"></script>
+<script defer src="js/stock/01_pack.js?v=1e185e1d"></script>
+<script defer src="js/stock/02_materials.js?v=1e185e1d"></script>
+<script defer src="js/stock/03_shapes.js?v=1e185e1d"></script>
+<script defer src="js/stock/10_bread.js?v=1e185e1d"></script>
+<script defer src="js/stock/20_animal.js?v=1e185e1d"></script>
+<script defer src="js/stock/30_bakedset.js?v=1e185e1d"></script>
+<script defer src="js/stock/31_outdoor.js?v=1e185e1d"></script>
+<script defer src="js/stock/34_tray.js?v=1e185e1d"></script>
+<script defer src="js/stock/36_garland.js?v=1e185e1d"></script>
+<script defer src="js/stock/37_bubble.js?v=1e185e1d"></script>
+<script defer src="js/stock/38_board.js?v=1e185e1d"></script>
+<script defer src="js/stock/39_fx.js?v=1e185e1d"></script>
+<script defer src="js/stock/41_contact.js?v=1e185e1d"></script>
+<script defer src="js/stock/50_audio.js?v=1e185e1d"></script>
+<script defer src="js/stock/60_touch.js?v=1e185e1d"></script>
 <!-- 部品ストック：n08 で新しく足した部品 -->
-<script defer src="js/parts/70_stage.js?v=bbf152ff"></script>
-<script defer src="js/parts/71_face.js?v=bbf152ff"></script>
-<script defer src="js/parts/72_fruits.js?v=bbf152ff"></script>
-<script defer src="js/parts/73_tree.js?v=bbf152ff"></script>
-<script defer src="js/parts/74_meadow.js?v=bbf152ff"></script>
-<script defer src="js/parts/75_pile.js?v=bbf152ff"></script>
-<script defer src="js/parts/76_basket.js?v=bbf152ff"></script>
-<script defer src="js/parts/77_glass.js?v=bbf152ff"></script>
-<script defer src="js/parts/78_mixer.js?v=bbf152ff"></script>
-<script defer src="js/parts/79_portraits.js?v=bbf152ff"></script>
-<script defer src="js/parts/80_strawhat.js?v=bbf152ff"></script>
-<script defer src="js/parts/81_packfiles.js?v=bbf152ff"></script>
-<script defer src="js/parts/82_farview.js?v=bbf152ff"></script>
-<script defer src="js/parts/83_butterfly.js?v=bbf152ff"></script>
+<script defer src="js/parts/70_stage.js?v=1e185e1d"></script>
+<script defer src="js/parts/71_face.js?v=1e185e1d"></script>
+<script defer src="js/parts/72_fruits.js?v=1e185e1d"></script>
+<script defer src="js/parts/73_tree.js?v=1e185e1d"></script>
+<script defer src="js/parts/74_meadow.js?v=1e185e1d"></script>
+<script defer src="js/parts/75_pile.js?v=1e185e1d"></script>
+<script defer src="js/parts/76_basket.js?v=1e185e1d"></script>
+<script defer src="js/parts/77_glass.js?v=1e185e1d"></script>
+<script defer src="js/parts/78_mixer.js?v=1e185e1d"></script>
+<script defer src="js/parts/79_portraits.js?v=1e185e1d"></script>
+<script defer src="js/parts/80_strawhat.js?v=1e185e1d"></script>
+<script defer src="js/parts/81_packfiles.js?v=1e185e1d"></script>
+<script defer src="js/parts/82_farview.js?v=1e185e1d"></script>
+<script defer src="js/parts/83_butterfly.js?v=1e185e1d"></script>
 <!-- ゲーム本体「くだものやさん」 -->
-<script defer src="js/game/00_stage.js?v=bbf152ff"></script>
-<script defer src="js/game/10_yard.js?v=bbf152ff"></script>
-<script defer src="js/game/20_play.js?v=bbf152ff"></script>
-<script defer src="js/game/30_loop.js?v=bbf152ff"></script>
+<script defer src="js/game/00_stage.js?v=1e185e1d"></script>
+<script defer src="js/game/10_yard.js?v=1e185e1d"></script>
+<script defer src="js/game/20_play.js?v=1e185e1d"></script>
+<script defer src="js/game/30_loop.js?v=1e185e1d"></script>
 </body>
 </html>

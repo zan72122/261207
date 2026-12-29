@@ -17,7 +17,7 @@ function onDown(f) {
   if (P === 'free') {
     const ask = G.spot.filter(c => c && c.state === 'ask'), cu = near(ask, c => c.bubble.group.position, f, 66) || near(ask, c => c.a.headPos, f, 74), ready = [...G.products].filter(p => p.st === 'tray');
     const pr = near(ready, p => p.g.group.position.clone().add(V3(0, .17, 0)), f, 58); if (pr) { d.prod = pr; pr.st = 'held'; pr.g.boing(1.2); sfx().tok(4, .5, .7); return; }
-    if (cu) { const p = ready.find(p => p.kinds.includes(cu.want)) || ready[0]; if (p) return void serve(p, cu); cu.a.joy(1); cu.bubble.s.kick(4); sfx().chirp(VOICE[cu.kind], 'ask', panOf(cu.a.pos.x)); G.mixer.boing(1.6); for (const q of basketFruits()) if (q.kind === cu.want) q.sq = 1; return; }
+    if (cu) { const p = ready.find(p => p.kinds.includes(cu.want)) || ready[0]; if (p) return void serve(p, cu); cu.eager = 1; cu.a.joy(1); cu.bubble.s.kick(4); sfx().chirp(VOICE[cu.kind], 'ask', panOf(cu.a.pos.x)); G.mixer.boing(1.6); for (const q of basketFruits()) if (q.kind === cu.want) q.sq = 1; return; }
     const hung = near(G.slots.filter(s => s.f && (s.f.st === 'hang' || s.f.st === 'grow' && s.f.g > .6)).map(s => s.f), q => q.position, f, 50); if (hung) { hung.st = 'hang'; d.fruit = hung; d.tied = true; hung.sq = .6; sfx().pop(2, panOf(hung.position.x), .5); return; }
     const inJar = near([1], jarPos, f, 84); const b = near(basketFruits(), q => q.position, f, inJar ? 30 : 50); if (b) { d.fruit = takeOut(b); return; }
     if (inJar || near([1], () => HOME.mixer.clone().add(V3(0, .14, .2)), f, 70)) return mixerTap();
@@ -34,7 +34,7 @@ function onDown(f) {
 function onMove(f) {
   S.idle = 0; const d = f.data; G.finger = f; if (S.phase === 'scoop' && d.last) { const m = Math.hypot(f.x - d.last.x, f.y - d.last.y); if (m > 130 * PX()) { d.last = { x: f.x, y: f.y }; scoop(f.on(.7)); } return; }
   if (S.phase === 'grow' && f.moved) { d.g = (d.g || 0) + 1; if (d.g % 14 === 0) growTree(); return; }
-  if (d.fruit) { const q = d.fruit, p = dragPoint(f); if (d.tied) { if (!q.slot || q.st !== 'hang') { d.fruit = null; return; } const r = hangRest(q), v = p.clone().sub(r); v.z = 0; const L = v.length(); q.pull = v.clone().multiplyScalar(Math.min(1, .17 / Math.max(.17, L)) * .75); G.tree.sx.t = clamp(v.x, -.4, .4) * .22; if (L > .27) { q.pull = null; G.tree.sx.t = 0; pick(q); G.tree.boing(.9, -Math.sign(v.x)); d.tied = false; } } else if (q.st === 'held') q.to = p; return; }
+  if (d.fruit) { const q = d.fruit, p = dragPoint(f); if (d.tied) { if (!q.slot || q.st !== 'hang') { d.fruit = null; return; } const r = hangRest(q), v = p.clone().sub(r); v.z = 0; const L = v.length(); q.pull = v.clone().multiplyScalar(Math.min(1, .17 / Math.max(.17, L)) * .75); G.tree.sx.t = clamp(v.x, -.4, .4) * .22; if (L > .27) { q.pull = null; G.tree.sx.t = 0; pick(q); G.tree.boing(.9, -Math.sign(v.x)); d.tied = false; } } else if (q.st === 'held') { q.to = p.add(V3(0, .085, 0)); q.big = 1; } return; }
   if (d.prod && f.moved) { const P = d.prod, r = f.ray, k = (.40 - r.origin.z) / r.direction.z, p = r.at(k, V3()); P.to = V3(p.x, Math.max(.62, p.y - .17), p.z + (p.y < .9 ? .5 : 0)); return; }
   if (d.tree && f.moved && S.phase === 'free') { const h = G.tree.hit(f.ray); d.m = (d.m || 0) + 1; if (h && d.m % 9 === 0) shakeTree(h, .6); if (h && d.m % 26 === 0) tapTree(h); }
 }
@@ -75,7 +75,7 @@ function update(dt) {
     else if (q.st === 'hand' && q.follow) q.position.copy(q.follow.hand).add(V3(0, .03, .03));
     else if (q.st === 'bite' && q.follow) { q.position.copy(mouth(q.follow)); q.rotation.set(.2, 0, Math.sin(t * 16) * .10); }
     else if (q.st === 'crown') { q.position.copy(HOME.giant).add(q.o).add(V3(0, G.giant.y * 2.75, 0)); q.rotation.set(.35 * Math.cos(q.a), q.a, -.35 * Math.sin(q.a)); }
-    const w = 1 + (q.sq > 0 ? Math.sin((1 - q.sq) * 19) * .18 * q.sq : 0), g = (q.g ?? 1) * (q.sizeK ?? 1) * (['basket', 'rain', 'hang', 'grow', 'bus', 'held', 'fly', 'mix', 'top', 'crown', 'hand', 'bite', 'want'].includes(q.st) && !(G.stow && q.st === 'top') ? 1 : .001); q.scale.set(g / Math.sqrt(w), g * w, g / Math.sqrt(w)); q.glow = q.st === 'bus' ? .30 * G.glow : .10 * G.glow;
+    q.bk = damp(q.bk || 0, q.st === 'held' && q.big ? .16 : 0, 14, dt); const w = 1 + (q.sq > 0 ? Math.sin((1 - q.sq) * 19) * .18 * q.sq : 0), g = (q.g ?? 1) * (q.sizeK ?? 1) * (1 + q.bk) * (['basket', 'rain', 'hang', 'grow', 'bus', 'held', 'fly', 'mix', 'top', 'crown', 'hand', 'bite', 'want'].includes(q.st) && !(G.stow && q.st === 'top') ? 1 : .001); q.scale.set(g / Math.sqrt(w), g * w, g / Math.sqrt(w)); q.glow = q.st === 'bus' ? .30 * G.glow : .10 * G.glow;
   }
   for (const P of G.products) if (P.st === 'held' && P.to) P.g.group.position.lerp(P.to, 1 - Math.exp(-22 * dt));
   /* 道具の出し入れ（山場のあいだは引っこむ） */
