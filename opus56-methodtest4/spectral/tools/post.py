@@ -37,25 +37,15 @@ def gamut(rgb):
     for _ in range(14):
         m=(lo+hi)/2;t=lab2lin(np.column_stack([q[:,0],q[:,1]*m,q[:,2]*m]));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
     q[:,1]*=lo;q[:,2]*=lo;lab[bad]=q;return np.clip(lab2lin(lab),0,1)
-def _cusp():
-    """sRGB で各色相がいちばん鮮やかになる明度(OKLCH)。立方体の6本の稜線をなぞって表にする"""
-    t=np.linspace(0,1,200)[:,None];K=np.array([[1,0,0],[1,1,0],[0,1,0],[0,1,1],[0,0,1],[1,0,1],[1,0,0]],float);q=lin2lab(np.concatenate([K[i]+(K[i+1]-K[i])*t for i in range(6)]));h=np.degrees(np.arctan2(q[:,2],q[:,1]))%360;i=np.argsort(h);return h[i],q[i,0]
-CUSP=_cusp()
-def gamut2(rgb,keep=0.12):
-    """純色用: sRGB の外へ出る色は、彩度を捨てて白っぽくする代わりに、その色相が最も鮮やかに出る明度へ寄せてから収める。
-    寄せる量は、はみ出しの度合いに応じて連続に変える(境目を作らない)"""
-    lab=lin2lab(rgb);L,C=lab[...,0],np.hypot(lab[...,1],lab[...,2]);h=np.degrees(np.arctan2(lab[...,2],lab[...,1]))%360;u=lab[...,1:]/np.maximum(C,1e-9)[...,None]
-    def cmax(L):
-        lo=np.zeros(L.shape);hi=np.full(L.shape,0.45)
-        for _ in range(14):
-            m=(lo+hi)/2;t=lab2lin(np.concatenate([L[...,None],u*m[...,None]],-1));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
-        return lo
-    L=np.clip(L,0,0.999);Lc=np.interp(h,*CUSP,period=360);x=np.clip((C/np.maximum(cmax(L),1e-4)-0.75)/0.75,0,1);x=x*x*(3-2*x);kp=keep+0.28*np.exp(-((h-266)/34)**2);L1=np.where(L>Lc,L-(L-Lc)*(1-kp)*x,L);C1=np.minimum(C,cmax(L1));return np.clip(lab2lin(np.concatenate([L1[...,None],u*C1[...,None]],-1)),0,1)
+def gamut2(rgb,Lt,soft=0.07):
+    """純色用: sRGB に入らない色(負の成分を持つ)を、負の成分を滑らかに 0 へ丸めて収め、明度 Lt に合わせて全体を縮める。
+    0 で切り落とすと帯の途中に段が出るので、最大成分の soft 倍の幅で丸める。明度は白を足して稼がず、最も鮮やかな所で頭打ちにする"""
+    m=np.maximum(rgb.max(-1,keepdims=True),1e-9);n=rgb/m;n=0.5*(n+np.sqrt(n*n+soft*soft));n=n/n.max(-1,keepdims=True);Lf=lin2lab(n)[...,0];k=(Lt/np.maximum(Lf,1e-4))**3;return n*(k/(1+k**4)**0.25)[...,None]
 def pure(x2020,r,share,k0=0.62,k1=0.98,sat=1.0):
     """分光色(sRGB の外側に近い純色)は、チャンネル別の階調曲線だと橙→鮭色のように転ぶ。
     そこだけ、輝度に対してだけ階調をかけて色度を保った版へ、純度と「日射の光子が占める割合」に応じて滑らかに寄せる"""
     s=np.asarray(x2020,float)@M_20202X.T@M_X2S.T;mx=s.max(-1);pu=1-s.min(-1)/np.maximum(mx,1e-6);w=np.clip((pu-k0)/(k1-k0),0,1);sh=np.clip((share-0.05)/0.70,0,1);w=w*w*(3-2*w)*np.clip(mx/0.02,0,1)*sh*sh*(3-2*sh)
-    o=lin2lab(s);Lr=lin2lab(r)[...,0];q=o*(Lr/np.maximum(o[...,0],1e-4))[...,None];q[...,0]=Lr;k=w>0;v=np.array(r);v[k]=gamut2(lab2lin(q[k]));return r*(1-w[...,None])+v*w[...,None]
+    Lr=lin2lab(r)[...,0];k=w>0;v=np.array(r);v[k]=gamut2(s[k],Lr[k]);return r*(1-w[...,None])+v*w[...,None]
 def grade(r,Lmin=0.135,Lmax=0.985):
     """色の約束: 影の底は純黒にせず暗い青紫へ、明部の頂は純白にせずわずかな暖色へ寄せる(OKLCH で)"""
     o=lin2lab(np.clip(r,0,1));L=o[...,0];t=np.clip(1-L/0.34,0,1);t=t*t*(3-2*t);h=np.radians(285);o[...,1]+=t*0.020*np.cos(h);o[...,2]+=t*0.020*np.sin(h);o[...,0]=(L**3+Lmin**3)**(1/3)*Lmax

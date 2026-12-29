@@ -95,7 +95,12 @@ def prism_rig(s):
     Q=[]
     for t in a:
         for d in (-1,1): u=np.array([np.cos(t),np.sin(t)]);v=np.array([-u[1],u[0]]);Q.append(u*(r-ch)+v*d*ch*0.75)
-    Q=np.array(Q);P=np.concatenate([np.column_stack([Q*0.985,np.full(6,-L/2)]),np.column_stack([Q,np.full(6,-L/2+0.0009)]),np.column_stack([Q,np.full(6,L/2-0.0009)]),np.column_stack([Q*0.985,np.full(6,L/2)])]);m=hull(P);M=rotm([0,0,1],ang);s.mesh('prism',m.xf(M=M,t=PR),'prism',flat=True)
+    Q=np.array(Q)
+    # 底面(上の面)だけ 3°傾ける。二等辺のままだと「中で3回反射して分散が打ち消された白い副像」が虹の緑の帯に重なる。虹の光路(隣の2面)は底面に触れないので変わらない
+    b=np.radians(-3.0);pm=(Q[3]+Q[4])/2;bd=np.array([[np.cos(b),-np.sin(b)],[np.sin(b),np.cos(b)]])@(Q[4]-Q[3])
+    cut=lambda o,e:o+e*np.linalg.solve(np.column_stack([e,-bd]),pm-o)[0]
+    Q[3],Q[4]=cut(Q[2],Q[3]-Q[2]),cut(Q[5],Q[4]-Q[5])
+    P=np.concatenate([np.column_stack([Q*0.985,np.full(6,-L/2)]),np.column_stack([Q,np.full(6,-L/2+0.0009)]),np.column_stack([Q,np.full(6,L/2-0.0009)]),np.column_stack([Q*0.985,np.full(6,L/2)])]);m=hull(P);M=rotm([0,0,1],ang);s.mesh('prism',m.xf(M=M,t=PR),'prism',flat=True)
     B=[];yb=0.755;zc=PR[2]
     base=lathe(spline([(0.0005,0.0),(0.052,0.0),(0.054,0.004),(0.050,0.009),(0.034,0.013),(0.016,0.020),(0.010,0.030),(0.0085,0.045),(0.011,0.050),(0.011,0.055),(0.0075,0.060),(0.007,0.072)],70),64).xf(t=[PR[0],yb,zc]);B.append(base)
     hz=L/2+0.010;yk=yb+0.070;arc=[[PR[0],PR[1]+0.004,zc-hz]]
@@ -118,12 +123,21 @@ def gem_tray(s,c):
         for p,r in ME: e=np.hypot(X-p[0],Z-p[1]);h=h-0.0010*np.exp(-(e/(r*1.2))**2)
         return h
     c=np.array(c,float);GX,GZ=1501,1101;xs=np.linspace(-1,1,GX)*w*0.95;zs=np.linspace(-1,1,GZ)*d*0.95;HF=H(*np.meshgrid(xs,zs));GAP=0.00018
-    def rest(v,p,sink):
+    from scipy.ndimage import distance_transform_edt
+    def rest(v,p,sink,mx=0):
         """石を布に置く: 石の下面と布の間隔の最小値が -sink になる高さまで下ろし、触れる所の布を石の形に隙間 GAP を残してくぼませる。返り値は石の中心の高さ"""
-        t=v[:,[0,1,2]];n=nrm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]));q=(n*t[:,0]).sum(1);n,q=(n*np.where(q<0,-1,1)[:,None],np.abs(q));k=n[:,1]<-1e-3;n,q=n[k],q[k];R=np.abs(t).max()+0.0006
+        t=v[:,[0,1,2]];n=nrm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]));q=(n*t[:,0]).sum(1);n,q=(n*np.where(q<0,-1,1)[:,None],np.abs(q));k=n[:,1]<-1e-3;n,q=n[k],q[k];R=np.abs(t).max()+(0.0020 if mx else 0.0006)
         i0,i1=np.searchsorted(xs,[p[0]-R,p[0]+R]);j0,j1=np.searchsorted(zs,[p[1]-R,p[1]+R]);X,Z=np.meshgrid(xs[i0:i1]-p[0],zs[j0:j1]-p[1]);n,j=np.unique(np.round(np.column_stack([n,q]),6),axis=0),0;q=n[:,3];n=n[:,:3]
         low=np.max([((qq)-nn[0]*X-nn[2]*Z)/nn[1] for nn,qq in zip(n,q)],0);lowg=np.max([((qq+GAP)-nn[0]*X-nn[2]*Z)/nn[1] for nn,qq in zip(n,q)],0);S=HF[j0:j1,i0:i1]
-        ins=low<0.0;y=(S-low)[ins].max()-sink;HF[j0:j1,i0:i1]=np.minimum(S,y+lowg);return y
+        ins=low<0.0;y=(S-low)[ins].max()-sink
+        # 石の真下だけを石の形にくぼませ、その外は 1.2 mm かけて元の面へ丸く戻す(平らな壁が残ると、日光に背を向けて黒い欠けに見える)
+        nu=nrm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]));qu=(nu*t[:,0]).sum(1);nu,qu=(nu*np.where(qu<0,-1,1)[:,None],np.abs(qu));k=nu[:,1]>1e-3;top=np.min([(b_-a_[0]*X-a_[2]*Z)/a_[1] for a_,b_ in zip(nu[k],qu[k])],0)
+        ds=distance_transform_edt(~(top>=low-2e-5),sampling=(zs[1]-zs[0],xs[1]-xs[0]));u=np.clip(1-ds/0.0012,0,1);C=S-(S-np.minimum(S,y+lowg))*u*u*(3-2*u);dx,dz=xs[1]-xs[0],zs[1]-zs[0]
+        for _ in range(24 if mx else 0):   # 壁の傾きの上限。周りの布を下げる向きにだけ直すので、石には触れない
+            for ax,h_ in ((0,dz),(1,dx)):
+                for sg in (1,-1):
+                    r_=np.roll(C,sg,ax)+mx*h_;b_=[slice(None)]*2;b_[ax]=0 if sg>0 else -1;r_[tuple(b_)]=9;C=np.minimum(C,r_)
+        HF[j0:j1,i0:i1]=np.minimum(S,C);return y
     br=gems.brilliant(ng=32).flat();bt=br.P[br.F];M=[]
     info={}
     for n,p,r,k,rt,_ in G:      # 大粒: 尖った底が布に沈み、布がそれに沿ってくぼむ
@@ -134,7 +148,7 @@ def gem_tray(s,c):
     for k,(p,r) in enumerate(ME):      # 小粒: 半分強は底を毛足に沈めて上を向き、残りは底の斜面とガードルで布に寝る(軸の傾き約41度)
         if q.random()<0.58: tl=rotm([1,0,0],q.uniform(-9,9))@rotm([0,0,1],q.uniform(-9,9))@rotm([0,1,0],q.uniform(0,90));sk=0.42*r
         else: a=q.uniform(-1.25,1.25);tl=rotm([np.cos(a),0,np.sin(a)],q.uniform(37,41))@rotm([0,1,0],q.uniform(0,90));sk=0.07*r
-        y=rest((bt*r)@tl.T,p,sk);M.append(br.xf(M=tl,scale=[r]*3,t=c+[p[0],0.010+y,p[1]]))
+        y=rest((bt*r)@tl.T,p,sk,0.55);M.append(br.xf(M=tl,scale=[r]*3,t=c+[p[0],0.010+y,p[1]]))
     m=grid(GX-1,GZ-1,lambda U,V:np.stack([(U*2-1)*w*0.95,HF[np.rint(V*(GZ-1)).astype(int),np.rint(U*(GX-1)).astype(int)],(V*2-1)*d*0.95],-1))
     if m.N[:,1].mean()<0: m.F=m.F[:,::-1];m.N=-m.N
     s.mesh('cushion',m.xf(t=c+[0,0.010,0]),'velvet');P=[]

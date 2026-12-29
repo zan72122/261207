@@ -13,8 +13,8 @@ INC=${EMBREE:+-I$EMBREE/include}; LIB=${EMBREE:+-L$EMBREE/lib -Wl,-rpath,$EMBREE
 compile(){ mkdir -p build out; if [ ! -x build/spectral ] || [ -n "$(find src -newer build/spectral)" ]; then echo "== コンパイル"; g++ -std=c++20 -O3 -march=x86-64-v3 -mfma -fno-math-errno -fno-trapping-math -w ${INC:-} -o build/spectral src/render.cpp ${LIB:-} -lembree4 -lpthread; fi; }
 scene(){ echo "== シーン生成"; "$PY" scene/build.py hi "$1" | tail -1; }
 case $mode in
- quick) compile; scene 40000; "$PY" tools/final.py render --q 0.1 --scale 0.4 --dir out/quick; for m in rgb nodisp; do "$PY" tools/final.py render prism wall film oil gems --mode $m --q 0.12 --scale 0.4 --dir out/quick; done; "$PY" tools/final.py post --dir out/quick; "$PY" tools/viewer.py --src out/quick --out dist-quick;;
- full) compile; scene 110000; "$PY" tools/final.py render; "$PY" tools/final.py render --mode rgb; "$PY" tools/final.py render prism wall gems --mode nodisp; "$PY" tools/final.py post; "$PY" tools/viewer.py --src out/final --out dist;;
+ quick) compile; scene 40000; "$PY" tools/final.py render --q 0.1 --scale 0.4 --dir out/quick; for m in rgb nodisp; do "$PY" tools/final.py render prism wall dia film oil gems --mode $m --q 0.12 --scale 0.4 --dir out/quick; done; "$PY" tools/final.py post --dir out/quick; "$PY" tools/viewer.py --src out/quick --out dist-quick;;
+ full) compile; scene 110000; "$PY" tools/final.py render; "$PY" tools/final.py render --mode rgb; "$PY" tools/final.py render prism wall dia gems --mode nodisp; "$PY" tools/final.py post; "$PY" tools/viewer.py --src out/final --out dist;;
  verify) compile; "$PY" tools/verify.py;;
  viewer) "$PY" tools/viewer.py --src out/final --out dist;;
  *) sed -n 2,7p "$0"; exit 1;;

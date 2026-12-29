@@ -57,4 +57,8 @@ def groom(info,coll,n=45000,seed=11,steps=78,h=0.0085,nclump=1500,nlock=96):
         dist,i=tree.query(S[k],k=1,workers=4);sd=((S[k]-CP[i])*CN[i]).sum(1);S[k]+=CN[i]*np.where((dist<0.04)&(sd<0.0022),0.0022-sd,0)[:,None]
     S[0]=p0-n0*0.001
     # 後ろへ流す側から肩の前へこぼれた毛は抜く(後れ毛は顔まわりだけ)
-    bad=(~fwd)&(~tend)&((S[...,0]<-0.045)&(S[...,1]<earY-0.085)&(S[...,2]>-0.004)).any(0);print('前へこぼれた毛',int(bad.sum()));keep=~bad;info['hair_fwd']=fwd[keep];return S.transpose(1,0,2)[keep]
+    bad=(~fwd)&((S[...,0]<-0.045)&(S[...,1]<earY-0.085)&(S[...,2]>-0.004)).any(0)
+    for k in range(3,steps+1):   # 僧帽筋から前の、体の前を向いた面に触れている毛
+        dist,i=tree.query(S[k],k=1,workers=4);bad|=(~fwd)&(S[k,:,0]<-0.030)&(S[k,:,1]<earY-0.060)&(dist<0.012)&(CN[i][:,2]>0.02)
+        bad|=tend&(~fwd)&(S[k,:,1]<earY-0.050)&(dist<0.022)
+    print('前へこぼれた毛',int(bad.sum()));keep=~bad;info['hair_fwd']=fwd[keep];return S.transpose(1,0,2)[keep]
