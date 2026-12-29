@@ -1,0 +1,30 @@
+material skin type=skin vcol=1 rough=0.52 f0=0.028 epi=0.006 sat=0.78 musscale=1.0
+material sclera type=princ lch=1,0,0 vcol=1 rough=0.16 f0=0.035
+material cornea type=diel clear=1 
+material iris type=princ lch=1,0,0 vcol=1 rough=0.6 f0=0.02
+material pupil type=princ lch=0.1,0.02,290 rough=0.5 f0=0.0
+material lash type=hair eum=7.5 phe=0.3 bm=0.3 bn=0.35
+material brow type=hair eum=3.2 phe=0.6 bm=0.35 bn=0.4
+mesh pf_body file=data/pf_body.msh mat=skin
+curves pf_brow file=data/pf_brow.crv mat=brow
+curves pf_lash file=data/pf_lash.crv mat=lash
+mesh pf_l_sclera file=data/pf_l_sclera.msh mat=sclera
+mesh pf_l_cornea file=data/pf_l_cornea.msh mat=cornea
+mesh pf_l_iris file=data/pf_l_iris.msh mat=iris
+mesh pf_l_pupil file=data/pf_l_pupil.msh mat=pupil
+mesh pf_r_sclera file=data/pf_r_sclera.msh mat=sclera
+mesh pf_r_cornea file=data/pf_r_cornea.msh mat=cornea
+mesh pf_r_iris file=data/pf_r_iris.msh mat=iris
+mesh pf_r_pupil file=data/pf_r_pupil.msh mat=pupil
+material bg type=princ lch=0.32,0.03,285 f0=0
+mesh pf_bg file=data/pf_bg.msh mat=bg
+material key type=emit emit=curtain lum=9
+material fill type=emit emit=sky lum=1.6
+material rim type=emit emit=sky lum=6
+mesh pf_key file=data/pf_key.msh mat=key
+mesh pf_fill file=data/pf_fill.msh mat=fill
+mesh pf_rim file=data/pf_rim.msh mat=rim
+camera front p=0.00000,1.54296,1.21567 at=0.00000,1.54296,0.11567 fov=17 w=480 h=560
+camera q p=-0.62000,1.56296,1.01567 at=0.00000,1.54296,0.14567 fov=17 w=480 h=560
+camera side p=-1.10000,1.54296,0.21567 at=0.00000,1.54296,0.14567 fov=17 w=480 h=560
+camera eye p=0.02924,1.56296,0.46567 at=0.02924,1.56296,0.11567 fov=11 w=560 h=400
