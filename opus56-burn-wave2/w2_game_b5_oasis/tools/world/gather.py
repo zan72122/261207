@@ -6,7 +6,7 @@ from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..')); import mo
 B5, OUT, Z = sys.argv[1:4]; L = C.CDLL(os.path.join(OUT, 'libbake.so')); fp = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); ip = lambda a: a.ctypes.data_as(C.POINTER(C.c_int))
 MATS = json.load(open(os.path.join(HERE, 'mats.json'))); MI = {m: i for i, m in enumerate(MATS)}
-ERR = [.009, .028, .085, .20, .50, 1.1, 2.6]; CAM = 82.; PXK = .00095  # 目の動ける範囲（±CAM m）から見た1画素ほどの誤差
+ERR = [.0065, .015, .034, .085, .26, .75, 1.9]; TH = [0, 9.5, 30, 92, 215, 530, 1160]; CAM = 82.  # 目の動ける範囲（±CAM m）から見た1画素ほどの誤差
 FOL = {'crop','palm_leaf', 'palm_dry', 'leaf_green', 'leaf_silver', 'reed', 'grass_dry', 'flower_pink', 'flower_white', 'flower_violet', 'rope'}
 DOORM = {'wood', 'wood_dark', 'wood_pale', 'iron', 'gold', 'copper', 'gold_old', 'cloth_red', 'cloth_teal', 'cloth_saffron', 'cloth_cream', 'cloth_stripe', 'cloth_stripe_teal', 'cloth_violet', 'cloth_rose', 'plaster_sky', 'tile_blue', 'tile_turq'}
 WINM = {'glass_warm', 'glass_rose', 'glass_teal', 'wood', 'wood_dark', 'wood_pale', 'gold', 'iron', 'shade', 'copper'}; LAMPM = {'lamp_glow', 'flame', 'star_glow', 'iron', 'gold', 'copper', 'gold_old', 'glass_warm', 'glass_rose', 'glass_teal', 'wood_dark', 'rope'}; WATM = {'pool'}
@@ -41,29 +41,34 @@ for n in names:
         if not len(f): return dict(P=VP[:0], N=VP[:0], M=VM[:0], T=VT[:0], Q=VQ[:0], F=f)
         N = np.zeros((len(f) * 3, 3), 'f4'); Pc, Fc, w = np.ascontiguousarray(W, 'f4'), np.ascontiguousarray(f, 'i4'), np.ascontiguousarray(wid0, 'i4'); L.crease(fp(Pc), ip(w), int(w.max()) + 1, ip(Fc), len(f), C.c_float(np.cos(np.radians(42))), fp(N)); c = f.ravel(); nq = np.round(N * 40).astype('i8') + 64; k = ((c.astype('i8') << 24) | (nq[:, 0] << 16) | (nq[:, 1] << 8) | nq[:, 2]); _, fi, inv = np.unique(k, return_index=True, return_inverse=True); return dict(P=W[c[fi]], N=N[fi], M=VM[c[fi]], T=VT[c[fi]], Q=VQ[c[fi]], F=inv.ravel().reshape(-1, 3))
     # 必要な段だけ作る：置いた場所のうち、いちばん近い所の段から
-    dd = np.maximum(0, np.hypot(np.maximum(np.abs(X[:, 0]) - CAM, 0), np.maximum(np.abs(X[:, 1]) - CAM, 0)) - rad * sc); base = np.array([max([0] + [k for k, e in enumerate(ERR) if e <= PXK * q]) for q in dd]); lv = {}
+    dd = np.maximum(0, np.hypot(np.maximum(np.abs(X[:, 0]) - CAM, 0), np.maximum(np.abs(X[:, 1]) - CAM, 0)) - rad * sc); base = np.array([max(k for k, e in enumerate(TH) if e <= q) for q in dd]); lv = {}
     ty0 = S0[0]['type'] if S0 else 'scatter'; fine = .55 if ty0 in ('character', 'animal') else .6 if rad * sc < .5 else 1.35 if rad * sc > 4 else 1.
     leaf = np.isin(np.array(MATS)[VM[F0[:, 0]]], list(FOL - {'rope'})); hard, soft = F0[~leaf], F0[leaf]; cur, cul = hard, soft; EX = {}
     if len(soft):  # 葉：つながった1枚ずつの中心と向き。遠い段では枚数を減らし、残した葉の幅を広げて茂りの濃さを保つ
         nl = np.arange(len(VP)); g = coo_matrix((np.ones(len(soft) * 2), (np.r_[wid0[soft[:, 0]], wid0[soft[:, 1]]], np.r_[wid0[soft[:, 1]], wid0[soft[:, 2]]])), shape=(int(wid0.max()) + 1,) * 2); _, lab = connected_components(g, directed=False); lv_ = lab[wid0]; use = np.unique(soft); lu = lv_[use]; u, lu = np.unique(lu, return_inverse=True); cnt = np.bincount(lu).astype('f8'); cen = np.stack([np.bincount(lu, VP[use][:, q]) / cnt for q in range(3)], 1); dv = VP[use] - cen[lu]; cov = np.zeros((len(u), 3, 3))
         for a_ in range(3):
             for b_ in range(3): cov[:, a_, b_] = np.bincount(lu, dv[:, a_] * dv[:, b_])
-        ax = np.linalg.eigh(cov)[1][:, :, 2]; rnd = np.random.default_rng(zlib.crc32(n.encode())).random(len(u)); lf = np.full(len(VP), -1); lf[use] = lu
+        ev, ew = np.linalg.eigh(cov); ax, sd = ew[:, :, 2], ew[:, :, 1]; rnd = np.random.default_rng(zlib.crc32(n.encode())).random(len(u)); lf = np.full(len(VP), -1); lf[use] = lu; nu = len(u); tl = np.einsum('ij,ij->i', dv, ax[lu]); lo_, hi_ = np.full(nu, 1e9), np.full(nu, -1e9); np.minimum.at(lo_, lu, tl); np.maximum.at(hi_, lu, tl); ln = np.maximum(hi_ - lo_, 1e-4)
+        tri = VP[soft]; fa = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) / 2; fl_ = lf[soft[:, 0]]; Ar = np.bincount(fl_, fa, nu); f1 = np.zeros(nu, 'i8'); f1[fl_[::-1]] = np.arange(len(soft))[::-1]; v1 = soft[f1, 0]
+        def node(t):  # 葉の軸に沿った位置 t(0..1) での中心
+            w = np.maximum(0, 1 - np.abs((tl - lo_[lu]) / ln[lu] - t) * 3.5) + 1e-6; W = np.bincount(lu, w, nu); c = np.stack([np.bincount(lu, VP[use][:, q] * w, nu) / W for q in range(3)], 1); return c + ax * (lo_ + t * ln - np.einsum('ij,ij->i', c - cen, ax))[:, None]
+        N0, N1, N2 = node(0.), node(.45), node(1.); LEAFN = nu
     for k in range(int(base.min()), len(ERR)):
         if k > base.max() + 3: break
         e = ERR[k] / sc * (fine if k < 3 else 1)
         if len(cur): cur = mo.simplify(VP, cur, 1, e, None, None, None, mo.ABS | mo.PRUNE)[0]
         f2 = cur
         if len(soft):
-            kp, wd = [(1, 1), (.52, 1.45), (.22, 2.3), (.085, 3.8), (.03, 6.5), (.008, 12), (0, 1)][k]; big = int(np.ceil(len(u) * kp)); keep = np.argsort(np.argsort(rnd)) < (big if kp else 0); s1 = cul[keep[lf[cul[:, 0]]]] if len(cul) else cul
-            if len(s1):
-                VW = VP.copy(); t_ = np.einsum('ij,ij->i', dv, ax[lu])[:, None] * ax[lu]; VW[use] = cen[lu] + t_ + (dv - t_) * wd; s1 = mo.simplify(VW, s1, 1, min(e * .45, .02 * wd), None, None, None, mo.ABS)[0]; EX[k] = VW
+            # 0段は元の形、1段から先は葉1枚＝菱形（2面）。枚数を減らした分だけ幅を広げ、茂りの面積を保つ
+            if k == 0 or len(soft) <= nu * 2: s1 = mo.simplify(VP, soft, 1, .0035 / sc, None, None, None, mo.ABS)[0] if k == 0 else soft
+            if k and (len(soft) > nu * 2 or k > 1):
+                kp = (0, 1, .42, .15, .05, .012, .003)[k]; nk = max(1 if k < 5 else 0, int(np.ceil(nu * kp))); nk = min(nk, (1 << 30, 5200, 1500, 420, 90, 16, 4)[k]); order = np.argsort(rnd / (Ar * ln + 1e-9) ** .35)[:nk]; g = np.minimum(Ar.sum() / max(Ar[order].sum(), 1e-9), 60.); wl = np.sqrt(g) ** .8; w_ = (Ar[order] * 2 / ln[order]) * g / wl * .5; mid_ = N1[order]; L0, L2 = mid_ + (N0[order] - mid_) * wl, mid_ + (N2[order] - mid_) * wl; o = len(VP); q4 = np.stack([L0, mid_ - sd[order] * w_[:, None], mid_ + sd[order] * w_[:, None], L2], 1).reshape(-1, 3); a_ = o + np.arange(len(order)) * 4; VP = np.concatenate([VP, q4]).astype(VP.dtype); rp = np.repeat(v1[order], 4); VM, VQ, VT = np.concatenate([VM, VM[rp]]), np.concatenate([VQ, VQ[rp]]), np.concatenate([VT, VT[rp]]); wid0 = np.concatenate([wid0, wid0.max() + 1 + np.arange(len(q4))]); s1 = np.concatenate([np.stack([a_, a_ + 1, a_ + 2], 1), np.stack([a_ + 1, a_ + 3, a_ + 2], 1)]) if len(order) else soft[:0]
             f2 = np.concatenate([cur, s1])
-        cap_ = max(8, .22 * (2 * rad * sc / (ERR[k] / PXK) / .00062) ** 2)  # この段が使われる距離での画素の広さから
-        if k >= 3 and len(f2) > cap_: f2 = mo.sloppy(VP, F0, int(cap_), 1.)
+        cap_ = max(8, .22 * (2 * rad * sc / max(TH[k], 5.) / .00062) ** 2)  # この段が使われる距離での画素の広さから
+        if k >= 4 and not len(soft) and len(f2) > cap_: f2 = mo.sloppy(VP, F0, int(cap_), 1.)
         if not len(f2) and not any(len(q) for q in lv.values()): f2 = mo.sloppy(VP, F0, 12, 1.); f2 = f2 if len(f2) else F0[np.argsort(-np.linalg.norm(np.cross(VP[F0[:, 1]] - VP[F0[:, 0]], VP[F0[:, 2]] - VP[F0[:, 0]]), axis=1))[:12]]
         lv[k] = f2
-    lv = {k: finish(v, EX.get(k)) for k, v in lv.items()}; stat[n] = (len(F), {k: len(v['F']) for k, v in lv.items()}, len(X))
+    lv = {k: finish(v) for k, v in lv.items()}; stat[n] = (len(F), {k: len(v['F']) for k, v in lv.items()}, len(X))
     for i, x in enumerate(X):
         b = int(base[i]); R = eul(*x[3:6]); s = x[6:9]; flip = np.prod(np.sign(s)) < 0; go = len(OBJ); E = sem_of.get((n, i)); m0 = lv[b] if len(lv[b]['F']) else next((lv[k] for k in sorted(lv) if len(lv[k]['F'])), None)
         if m0 is None: m0 = finish(F0)

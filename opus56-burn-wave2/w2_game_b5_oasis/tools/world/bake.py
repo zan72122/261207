@@ -45,7 +45,7 @@ def grid_mesh(h, c, st):
 P, F = grid_mesh(h, .125, 4); sc.add(P, F); dP, dF = D['P'], D['F']; sc.add(dP - [0, .15, 0], dF)
 for v in PR:
     for i in range(len(v['X'])):
-        m = lvl(v, max(1, int(v['base'][i])) if v['rad'] * v['scl'][i].mean() > .5 else int(v['base'][i]));
+        m = lvl(v, int(v['base'][i]))
         if m is None: continue
         P = place(v, m, i); sc.add(P, m['F'])
         if v['dd'][i] < 5 and not foliage_only(m['M']) and not (v['ty'] == 'scatter' and v['rad'] < .45) and v['name'].split('_')[0] not in ('ripple',): f = m['F'][~softM[m['M'][m['F'][:, 0]]]]; sw.add(P, f)
@@ -80,11 +80,18 @@ AOI = {}
 for v in PR:
     idx = v['near'] if len(v['near']) else v['farI']; pk = idx[np.linspace(0, len(idx) - 1, min(3, len(idx))).astype(int)]; v['single'] = len(v['near']) == 1
     v['pk'] = pk
-B = [(v, k, m, i) for v in PR for k, m in v['lv'].items() if len(m['F']) for i in v['pk']]; allP = np.concatenate([place(v, m, i) for v, k, m, i in B]).astype('f4'); allN = np.concatenate([def_n(v, m, i) for v, k, m, i in B]).astype('f4'); log('焼く点', len(allP)); allA = sc.ao(allP, allN, 36, 4.); log('AO'); allL = sc.lamps(allP, allN, LP, RL); log('灯り'); o = 0
+# 焼くのは一番細かい段だけ。荒い段へは、近くて向きの似た点から写す（形がわずかに違う段どうしで自分の影を拾わないため）
+def bk(v): return min(k for k, m in v['lv'].items() if len(m['F']))
+B = [(v, bk(v), v['lv'][bk(v)], i) for v in PR for i in v['pk']]; allP = np.concatenate([place(v, m, i) for v, k, m, i in B]).astype('f4'); allN = np.concatenate([def_n(v, m, i) for v, k, m, i in B]).astype('f4'); log('焼く点', len(allP)); allA = np.maximum(sc.ao(allP, allN, 26, 4.), sc.ao(allP, -allN, 26, 4.)); log('AO'); allL = np.maximum(sc.lamps(allP, allN, LP, RL), sc.lamps(allP, -allN, LP, RL)); log('灯り'); o = 0
 for v, k, m, i in B: n = len(m['P']); m.setdefault('ao', np.zeros(n, 'f4')); m['ao'] += allA[o:o + n] / len(v['pk']); m.setdefault('la', np.zeros(n, 'f4')); m['la'] += allL[o:o + n] / len(v['pk']); o += n
 for v in PR:
-    for m in v['lv'].values():
-        if len(m['F']): m['w'] = soft_w(m, v)
+    b = bk(v); m0 = v['lv'][b]; T = None
+    for k, m in v['lv'].items():
+        if not len(m['F']): continue
+        if k != b:
+            if T is None: q = v['rad'] * .25; T = cKDTree(np.c_[m0['P'], m0['N'] * q])
+            d, j = T.query(np.c_[m['P'], m['N'] * q], k=min(3, len(m0['P'])), workers=4); w = 1 / (d + 1e-3); w /= w.sum(1, keepdims=True) if w.ndim > 1 else 1; m['ao'] = (m0['ao'][j] * w).sum(1) if w.ndim > 1 else m0['ao'][j]; m['la'] = (m0['la'][j] * w).sum(1) if w.ndim > 1 else m0['la'][j]
+        m['w'] = soft_w(m, v)
 # 配置ごとの明るさ：中心の上・横から測る
 IP = np.concatenate([v['pos'] + [0, 0, 0] + np.stack([np.zeros(len(v['X'])), np.full(len(v['X']), min(1.2, v['rad'])), np.zeros(len(v['X']))], 1) for v in PR]).astype('f4'); up = np.tile(np.array([[0, 1, 0]], 'f4'), (len(IP), 1)); il = sc.lamps(IP, up, LP, RL); ia = sc.ao(IP, up, 32, 4.); o = 0
 for v in PR: n = len(v['X']); v['il'], v['ia'] = il[o:o + n], ia[o:o + n]; o += n; r = v['pk']; v['ilm'] = np.where(v['single'], 1., np.clip(v['il'] / max(v['il'][r].mean(), .02), 0, 3)); v['iam'] = np.where(v['single'], 1., np.clip(v['ia'] / max(v['ia'][r].mean(), .2), .55, 1.25))
