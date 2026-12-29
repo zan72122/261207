@@ -99,6 +99,7 @@ pip install -r requirements.txt
 
 - `quick` は低画質で全カットを通し、`dist-quick/` を作る。`full` は納品画質で `dist/` を作る。塊ごとに保存するので、止めても続きから再開する。
 - 必要な外部データは同梱した: 人体の部分データ(`scene/assets/`)、布の計算結果(`scene/cache/`)、分光データ(`src/spectral_data.inc`)。原本から作り直す道具も `tools/` に置いた(`pack_body.py`、`gen_spectral_data.py`、`scene/build_dress.py`)。
+- 場面の生成は毎回同じ結果になる。作り直した場面(298ファイル)が、納品画に使ったものと1バイトも違わないことを確かめた(同じ機械の上)。
 - CPU は AVX2 が必要。
 
 ---
