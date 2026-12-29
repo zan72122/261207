@@ -7,7 +7,7 @@ class Pack:
         v=np.asarray(v,'f4'); f=np.asarray(f,'u4'); n=normals(dict(v=v.astype(float),f=f.astype(int))) if n is None else n; N=len(v); p=f'{s.d}/{name}'
         v.tofile(p+'.pos'); np.asarray(n,'f4').tofile(p+'.nrm'); f.tofile(p+'.idx'); at=[]
         def u8(a): return np.clip(np.round(np.asarray(a)*255),0,255).astype('u1')
-        def put(nm,a,k): a.tofile(p+'.'+nm); at.append(dict(name=nm,stride=k))
+        def put(nm,a,k): a.tofile(p+'.'+nm); at.append(dict(name=nm,stride=k,**({'signed':1} if a.dtype==np.int8 else {})))
         if col is not None: put('aCol',u8(np.broadcast_to(col,(N,4))),4)      # sRGB-encoded albedo, roughness
         if msk is not None: put('aMsk',u8(np.broadcast_to(msk,(N,4))),4)
         if amb is not None: put('aAmb',u8(np.sqrt(np.clip(np.broadcast_to(amb,(N,4)),0,4)/4)),4)

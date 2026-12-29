@@ -9,16 +9,31 @@ def boards(lst,name,mat,extra=None):
         r=np.random.default_rng(int(s)+17); L,C,H=PAL[pn]; col=srgb(oklch(L*(1+r.normal()*.055),C*(1+r.normal()*.12),H+r.normal()*4)); rough={'iron':.45,'glow':.2,'plaster':.92}.get(pn,.82); vv=m['v'][m['f']].reshape(-1,3); fn=np.cross(vv[1::3]-vv[0::3],vv[2::3]-vv[0::3]); 
         v.append(m['v']);f.append(m['f']+o);o+=len(m['v']); c.append(np.tile([*col,rough],(len(m['v']),1))); mk.append(np.tile([0,0,1.0 if pn=='glow' else 0,r.random()],(len(m['v']),1)))
     v,f,c,mk=np.concatenate(v),np.concatenate(f),np.concatenate(c),np.concatenate(mk); n=normals(M(v,f)); P.add(name,mat,v,f,n,c,mk,hemi(n),extra=extra); print(name,len(f))
+SIMP=dict(cliff=[.0045,.30],stones=[.0022,.28],pebbles=[.0016,.22])
 def rocks(groups,name,mat,pn):
     v=[];f=[];c=[];o=0
     for i,(nm,g,m,col) in enumerate(W.objs):
         if g not in groups: continue
         r=np.random.default_rng(i); L,C,H=PAL[pn if g!='pebble' else r.choice(['pebbleA','pebbleB','pebbleC'])]; cc=srgb(oklch(L*(1+r.normal()*.07),C,H+r.normal()*6)); v.append(m['v']);f.append(m['f']+o);o+=len(m['v']);c.append(np.tile([*cc,.8],(len(m['v']),1)))
-    v,f,c=np.concatenate(v),np.concatenate(f),np.concatenate(c); n=normals(M(v,f)); lv=np.interp(v[:,1],[-5,-3,-1,.2],[-.2,.05,.25,.45]); wet=1-ss(.0,.16,v[:,2]-lv); moss=ss(.25,.9,n[:,2])*(1-wet); P.add(name,mat,v,f,n,c,np.stack([wet,moss,wet*0,wet*0],1),hemi(n)); print(name,len(f))
+    v,f,c=np.concatenate(v),np.concatenate(f),np.concatenate(c); n=normals(M(v,f)); lv=np.interp(v[:,1],[-5,-3,-1,.2],[-.2,.05,.25,.45]); wet=1-ss(.0,.16,v[:,2]-lv); moss=ss(.25,.9,n[:,2])*(1-wet); P.add(name,mat,v,f,n,c,np.stack([wet,moss,wet*0,wet*0],1),hemi(n),extra=dict(simp=SIMP[name])); print(name,len(f))
 if __name__=='__main__':
     rocks(('cliff',),'cliff','rock','rock'); rocks(('stone',),'stones','rock','rockLight'); rocks(('pebble',),'pebbles','rock','pebbleA')
     m,_=W.terrain(-8,8,-8,9,.08); n=normals(m); L=np.interp(m['v'][:,1],[-5,-3,-1,.2],[-.2,.05,.25,.45]); g=ss(.05,.25,m['v'][:,2]-L)[:,None]; col=srgb(pal('soil')*(1-g)*1.3+pal('grassDark')*g); P.add('ground','ground',m['v'],m['f'],n,np.concatenate([col,np.full((len(col),1),.95)],1),np.zeros((len(col),4)),hemi(n))
-    w=WHEEL; boards(mill.wheel(),'wheel','wood',dict(wheel=1,c=w['c'].tolist(),x=WT.tolist(),y=[0,0,1],z=WA.tolist())); boards(mill.flume()+mill.bearing(),'flume','wood'); boards(mill.house(),'house','wood')
+    w=WHEEL; boards(mill.wheel(),'wheel','wood',dict(wheel=1,c=w['c'].tolist(),x=WT.tolist(),y=[0,0,1],z=WA.tolist())); boards(mill.flume()+mill.bearing(),'flume','wood'); boards(mill.house(),'house','wood',dict(simp=[.0015,.5]))
+    # princess: parts of one material become one mesh
+    q=np.load(wd+'/princess.npz'); mt=q['mats'];nm=q['names']; grp={}
+    for i,(a,b) in enumerate(zip(nm,mt)): grp.setdefault((b,'emb' if f'{i}u' in q else ('fine' if a=='hair' else '')),[]).append(i)
+    for (b,k),ids in grp.items():
+        cat=lambda s:np.concatenate([q[f'{i}{s}'] for i in ids]); o=np.cumsum([0]+[len(q[f'{i}v']) for i in ids]); v,n,c,mk=cat('v'),cat('n'),cat('c'),cat('m'); f=np.concatenate([q[f'{i}f']+o[j] for j,i in enumerate(ids)]); more={}
+        if b=='hair': more['aTan']=(np.concatenate([np.clip(np.round(cat('t')*127),-127,127),np.zeros((len(v),1))],1).astype(np.int8),4)
+        ex=dict(live=1,noWet=1); 
+        if b in('hairfine',) or (b=='hair' and k=='fine'): ex['noOcc']=1
+        if k=='fine': # a quarter of the strands is enough for the shadow
+            h=len(f)//(20*6); w=np.arange(len(f)); S=nstr=len(v)//63; st=(f[:,0]//63); sel=(st%4==0)
+            for a,tag in ((sel,'A'),(~sel,'B')):
+                ff=f[a]; u,inv=np.unique(ff,return_inverse=True); P.add('p_hair'+tag,b,v[u],inv.reshape(-1,3),n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)}); print('p_hair'+tag,len(ff))
+            continue
+        P.add(f'p_{b}{k}',b,v,f,n,c,mk,hemi(n),uv=cat('u') if k=='emb' else None,extra=ex,more=more); print(f'p_{b}{k}',len(f))
     # stand-in water sheets
     lev=lambda y:np.interp(y,[-5.6,-4.4,-3.4,-2.4,-1.2,-.25,.05,.4,3],[-.42,-.12,.08,.16,.22,.27,.38,.42,.42]); xs=np.arange(-3,3.01,.06);ys=np.arange(-5.6,2.7,.06);X,Y=np.meshgrid(xs,ys,indexing='ij');Z=lev(Y);B=W.bed(X,Y);ok=B<Z+.12;id=np.arange(X.size).reshape(X.shape);q=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4);q=q[ok.ravel()[q].all(1)];v=np.stack([X,Y,Z],-1).reshape(-1,3);f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);sp=np.interp(Y,[-5,-.2,.3,2],[-.9,-.9,-.25,-.15]).ravel();vel=np.stack([sp*0,sp,sp*0],1);r=np.hypot((v[:,0]+1.05)/1.2,(v[:,1]-1.9)/.8);fo=np.exp(-r*r*1.2)*.8+np.exp(-((v[:,1]+.1)/.25)**2)*.35
     vs=[v];fs=[f];vl=[vel];fm=[fo];o=len(v)

@@ -10,6 +10,7 @@
 #include <cstring>
 #include <cmath>
 #include <vector>
+#include <array>
 #include <string>
 #include <fstream>
 #include <sstream>
@@ -21,7 +22,7 @@
 #ifdef __AVX512F__
 #include <immintrin.h>
 #endif
-using std::vector; using std::string;
+using std::array; using std::vector; using std::string;
 typedef std::chrono::steady_clock Clock;
 static double now(){ return std::chrono::duration<double>(Clock::now().time_since_epoch()).count(); }
 struct V3{ float x,y,z; };
@@ -51,7 +52,7 @@ struct SDF{ int nx,ny,nz; float ox,oy,oz,h; vector<float> d;
 // ---------- config ----------
 struct Emit{ V3 o,u,w,f; float U,W,v,t0; double acc=0; };
 struct Fill{ float x0,x1,y0,y1,z0,z1,slope; };
-struct Cfg{ float d=0.04f; string sdf,out,load,save; float gz=-9.81f; double tend=3,t0=1e9,t1=1e9; float fps=15; float dtmax=0.004f,cfl=0.4f;
+struct Cfg{ float d=0.04f; string sdf,out,load,save,refine; float refd=0.04f; float gz=-9.81f; double tend=3,t0=1e9,t1=1e9; float fps=15; float dtmax=0.004f,cfl=0.4f;
   float visc=0.03f,bvisc=0.04f,st=0.3f; float airmin=0.15f,airmax=1.3f,airrate=9; float etaD=0.001f,etaV=0.001f; int maxD=24,maxV=6; float lo[3],hi[3]; vector<Emit> em; vector<Fill> fi;
   bool wheel=false; V3 wc,wa,wt; float wR,wRi,wW,wth; int wn; float wI=150,wload=950,w0=0.8f; float wtilt=0.5f; float airTau=1.2f; double hours=99; } C;
 
@@ -124,7 +125,7 @@ int main(int argc,char**argv){
   vector<string> lines; { std::ifstream f(argv[1]); string l; while(std::getline(f,l)) lines.push_back(l); } for(int i=2;i<argc;i++){string s=argv[i]; auto p=s.find('='); if(p!=string::npos)s[p]=' '; lines.push_back(s);}
   for(auto&l:lines){ std::istringstream s(l); string k; if(!(s>>k)||k[0]=='#')continue;
     if(k=="d")s>>C.d; else if(k=="sdf")s>>C.sdf; else if(k=="out")s>>C.out; else if(k=="load")s>>C.load; else if(k=="save")s>>C.save;
-    else if(k=="tend")s>>C.tend; else if(k=="rec")s>>C.t0>>C.t1; else if(k=="t0")s>>C.t0; else if(k=="t1")s>>C.t1; else if(k=="fps")s>>C.fps; else if(k=="visc")s>>C.visc; else if(k=="bvisc")s>>C.bvisc; else if(k=="st")s>>C.st; else if(k=="hours")s>>C.hours;
+    else if(k=="refine")s>>C.refine>>C.refd; else if(k=="tend")s>>C.tend; else if(k=="rec")s>>C.t0>>C.t1; else if(k=="t0")s>>C.t0; else if(k=="t1")s>>C.t1; else if(k=="fps")s>>C.fps; else if(k=="visc")s>>C.visc; else if(k=="bvisc")s>>C.bvisc; else if(k=="st")s>>C.st; else if(k=="hours")s>>C.hours;
     else if(k=="cfl")s>>C.cfl; else if(k=="dtmax")s>>C.dtmax; else if(k=="etaD")s>>C.etaD; else if(k=="airtau")s>>C.airTau; else if(k=="air")s>>C.airmin>>C.airmax>>C.airrate; else if(k=="wload")s>>C.wload; else if(k=="wI")s>>C.wI; else if(k=="w0")s>>C.w0;
     else if(k=="domain")s>>C.lo[0]>>C.lo[1]>>C.lo[2]>>C.hi[0]>>C.hi[1]>>C.hi[2];
     else if(k=="emit"){Emit e; s>>e.o.x>>e.o.y>>e.o.z>>e.u.x>>e.u.y>>e.u.z>>e.f.x>>e.f.y>>e.f.z>>e.U>>e.W>>e.v; e.u=norm(e.u);e.f=norm(e.f);e.w=cross(e.u,e.f); if(e.w.z<0)e.w=e.w*-1; C.em.push_back(e);} 
@@ -149,6 +150,17 @@ int main(int argc,char**argv){
   auto addP=[&](V3 p,V3 v,float tb){X.push_back(p.x);Y.push_back(p.y);Z.push_back(p.z);VX.push_back(v.x);VY.push_back(v.y);VZ.push_back(v.z);AIR.push_back(0);KD.push_back(0);KV.push_back(0);T0.push_back(tb);ID.push_back(nextId++);};
   double t=0; long step=0; 
   if(!C.load.empty()){ FILE*p=fopen(C.load.c_str(),"rb"); if(!p){puts("no checkpoint");return 1;} uint64_t n; double q[4]; size_t r=fread(&n,8,1,p); r+=fread(q,8,4,p); t=q[0];wAng=q[1];wOm=q[2];step=(long)q[3]; auto rd=[&](vector<float>&a){a.resize(n);r+=fread(a.data(),4,n,p);}; rd(X);rd(Y);rd(Z);rd(VX);rd(VY);rd(VZ);rd(AIR);rd(T0);ID.resize(n);r+=fread(ID.data(),4,n,p);r+=fread(&nextId,4,1,p); for(auto&e:C.em)r+=fread(&e.acc,8,1,p); fclose(p); KD.assign(n,0);KV.assign(n,0); }
+  else if(!C.refine.empty()){ // start from a settled coarse run: fill its density field (>0.5) with a fine lattice, interpolate velocity and air
+    FILE*p=fopen(C.refine.c_str(),"rb"); if(!p){puts("no coarse checkpoint");return 1;} uint64_t n; double q[4]; size_t r=fread(&n,8,1,p); r+=fread(q,8,4,p); wAng=q[1]; vector<float> cx(n),cy(n),cz(n),ux(n),uy(n),uz(n),ca(n); for(auto*a:{&cx,&cy,&cz,&ux,&uy,&uz,&ca})r+=fread(a->data(),4,n,p); fclose(p);
+    float keepH=H,kwS=kW,kgS=kG; H=2*C.refd; kW=8/(M_PI*H*H*H); kG=48/(M_PI*H*H*H)/H; Grid g; g.init(); sortCells(g,n,cx.data(),cy.data(),cz.data()); float cv=0.8f*C.refd*C.refd*C.refd; std::mt19937 rg(1); std::uniform_real_distribution<float> U(-.05f*C.d,.05f*C.d); float sp=C.d*cbrtf(0.8f)*1.005f; int nx=(C.hi[0]-C.lo[0])/sp,ny=(C.hi[1]-C.lo[1])/sp,nz=(C.hi[2]-C.lo[2])/sp; vector<vector<array<float,7>>> col(nx);
+    #pragma omp parallel for schedule(dynamic,2)
+    for(int i=0;i<nx;i++)for(int j=0;j<ny;j++)for(int k=0;k<nz;k++){ V3 p={C.lo[0]+(i+.5f)*sp,C.lo[1]+(j+.5f)*sp,C.lo[2]+(k+.5f)*sp}; int a=g.ci(p.x,g.ox,g.nx),b=g.ci(p.y,g.oy,g.ny),c=g.ci(p.z,g.oz,g.nz); float w=0,s[4]={0,0,0,0};
+      for(int da=-1;da<=1;da++)for(int db=-1;db<=1;db++){uint32_t cc=((uint32_t)(a+da)*g.ny+(b+db))*g.nz+c; for(uint32_t m=g.st[cc-1];m<g.st[cc+2];m++){uint32_t o=ord[m]; float dx=p.x-cx[o],dy=p.y-cy[o],dz=p.z-cz[o],r2=dx*dx+dy*dy+dz*dz; if(r2<H*H){float t=Wk(sqrtf(r2)); w+=t; s[0]+=t*ux[o];s[1]+=t*uy[o];s[2]+=t*uz[o];s[3]+=t*ca[o];}}}
+      if(w<1e-6f)continue; float f=S.s(p); if(f<C.d*0.55f)continue; float need=f<H*.6f?.30f:.48f; if(w*cv<need)continue; col[i].push_back({p.x,p.y,p.z,s[0]/w,s[1]/w,s[2]/w,s[3]/w}); }
+    H=keepH;kW=kwS;kG=kgS; for(auto&c:col)for(auto&a:c){addP({a[0]+U(rg),a[1]+U(rg),a[2]+U(rg)},{a[3],a[4],a[5]},0);AIR.back()=a[6];}
+    if(C.wheel){ wOm=q[2]; float rr=C.wR+C.wth; size_t m=0; vector<char> kill(X.size(),0); wheelPose(); Bw.build(); // no fluid inside the buckets' walls
+      for(size_t i=0;i<X.size();i++){ V3 p={X[i],Y[i],Z[i]},e=p-C.wc; if(dot(e,e)>rr*rr*1.3f)continue; Bw.each(X[i],Y[i],Z[i],[&](uint32_t,float,float,float,float r){if(r<C.d*.7f)kill[i]=1;}); }
+      for(size_t i=0;i<X.size();i++)if(!kill[i]){X[m]=X[i];Y[m]=Y[i];Z[m]=Z[i];VX[m]=VX[i];VY[m]=VY[i];VZ[m]=VZ[i];AIR[m]=AIR[i];KD[m]=KV[m]=T0[m]=0;ID[m]=(uint32_t)m;m++;} for(auto*v:{&X,&Y,&Z,&VX,&VY,&VZ,&AIR,&KD,&KV,&T0})v->resize(m);ID.resize(m);nextId=m; } }
   else for(auto&f:C.fi) for(float x=f.x0;x<f.x1;x+=C.d)for(float y=f.y0;y<f.y1;y+=C.d)for(float z=f.z0;z<f.z1+f.slope*(y-f.y0);z+=C.d){ V3 p={x,y,z}; if(S.s(p)>C.d*0.6f) addP(p,{0,0,0},0); }
   Grid G; G.init();
   fprintf(stderr,"d=%.4f H=%.4f fluid0=%zu boundary=%zu wheel=%zu threads=%d\n",C.d,H,X.size(),Bs.x.size(),wl.size(),omp_get_max_threads());
