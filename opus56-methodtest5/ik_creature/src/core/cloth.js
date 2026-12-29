@@ -32,5 +32,5 @@ export class Skirt {
       if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z), m = this.petti(s); if (r < m && r > 1e-5) { const k = .30 * (m / r - 1); x += X * k; z += Z * k; } }
       if (v > NV - 7) { const h = solidH(x, z) + .012; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
   }
-  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .125 * s; }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
+  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .165 * s; }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
 }
