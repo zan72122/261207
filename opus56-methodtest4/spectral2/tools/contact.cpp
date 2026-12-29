@@ -4,8 +4,8 @@
 #define main spectral_main
 #include "../build/src/render.cpp"
 #undef main
-int main(int c,char**v){ // scene cam scale R out [aa=4] [rays=12]
-  std::string scn=v[1],cam=v[2];float sc=atof(v[3]),R=atof(v[4]);int AA=c>6?atoi(v[6]):4,NR=c>7?atoi(v[7]):12;gJH.build();S.load(scn);S.build();Cam m=S.cams[cam];int w=(int)(m.w*sc),h=(int)(m.h*sc);
+int main(int c,char**v){ // scene cam scale R out [aa=12] [rays=8]
+  std::string scn=v[1],cam=v[2];float sc=atof(v[3]),R=atof(v[4]);int AA=c>6?atoi(v[6]):12,NR=c>7?atoi(v[7]):8;gJH.build();S.load(scn);S.build();Cam m=S.cams[cam];int w=(int)(m.w*sc),h=(int)(m.h*sc);
   V3 f=norm(m.at-m.p),r=norm(cross(f,m.up)),u=cross(r,f);float ty=std::tan(m.fov*PI/360),tx=ty*w/h,fo=m.focus>0?m.focus:len(m.at-m.p);std::vector<uint8_t> o(w*h);
   parFor(h,4,[&](int a,int b,int){for(int y=a;y<b;y++){Rng q;q.seed(y*7717+5);for(int x=0;x<w;x++){float s=0;for(int k=0;k<AA;k++){float px=((x+q.f())/w*2-1)*tx,py=(1-(y+q.f())/h*2)*ty,lr=m.lens*std::sqrt(q.f()),lp=2*PI*q.f();V3 L=r*(lr*std::cos(lp))+u*(lr*std::sin(lp)),d=norm((f+r*px+u*py)*fo-L);Isect is;V3 O_=m.p+L;bool ok=false;
       for(int z=0;z<6;z++){if(!trace(O_,d,1e-4f,1e9f,~0u,is))break;MT t=S.mats[S.geo[is.g].mat].type;if(t==M_DIEL||t==M_SHELL||t==M_FILMW){O_=is.p+d*1e-4f;continue;}ok=t!=M_EMIT&&t!=M_OPAL&&t!=M_NACRE&&t!=M_COND&&!S.geo[is.g].curve;break;}

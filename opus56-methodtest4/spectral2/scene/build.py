@@ -9,7 +9,7 @@ if nh>0: import lady;P=lady.build(s,I,q,nh);hand=I['hand'];e=(P['eye_l']+P['eye_
 else: hand=np.array([.17,1.15,-.28]);e=np.array([.5,1.55,-.45])
 s.raw(f"sundir sun d={f(SUND)}")
 def ap(n,tg,hw,hz,E,frac,t=2.2,haze=1): v=np.cross(SUND,[0,0,1.]);c=np.asarray(tg,float)-SUND*t;s.raw(f"aperture {n} c={f(c)} u={f(v*hw)} v=0,0,{hz} E={E} spd=sun frac={frac} glint=0.02 haze={haze}")
-egg=I['egg'];ap('sunE',egg+[0,.03,0],.075,.090,170,4,haze=.40);ap('sunH',hand+[0,.008,0],.021,.019,14,2,haze=6.0);tow,surf=I['ch'];ap('sunT',I['tray']+[0,.03,.004],.078,.070,10,3,haze=.6);ap('sunC',tow([.02,.43,.05]),.075,.10,60,3,haze=.5)
+egg=I['egg'];ap('sunE',egg+[0,.03,0],.075,.090,170,4,haze=.40);ap('sunH',hand+[0,.008,0],.021,.019,10,2,haze=8.4);tow,surf=I['ch'];ap('sunT',I['tray']+[0,.03,.004],.078,.070,10,3,haze=.6);ap('sunC',tow([.02,.43,.05]),.075,.10,60,3,haze=.5)
 s.raw(f"camera main p=0.10,1.42,3.45 at=0.085,1.145,-0.4 fov=37.4 w=2400 h=1500 lens=0.004 fp=0.3,1.3,-0.5")
 s.raw(f"camera egg p={f(egg+[.16,.10,.86])} at={f(egg+[0,-.010,0])} fov=22 w=1300 h=1400 lens=0.0025 fp={f(egg+[0,.0,.09])}")
 c=tow([.02,.40,.10]);s.raw(f"camera pearls p={f(c+[.16,.30,.52])} at={f(c+[-.005,-.015,0])} fov=27 w=1500 h=1000 lens=0.0022 fp={f(c+[0,.01,.03])}")

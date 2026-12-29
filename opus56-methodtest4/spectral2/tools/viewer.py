@@ -39,6 +39,15 @@ for i,(t,tk,u,rw) in enumerate(strips.strips()):
     S+=f'<div class="strip"><h4>{t}</h4>'
     for j,(n,c) in enumerate(rw): f=f'img/strip_{i}{j}.png';Image.fromarray((c*255+.5).astype(np.uint8)[None]).save(a.out+'/'+f);S+=f'<b>{n}</b><img src="{f}" alt="{t}: {n}で計算した色の帯">'
     S+='<b></b><div class="ax">'+''.join(f'<span style="left:{x*100:.1f}%">{v:g}</span>' for v,x in tk)+f'</div><b></b><small>{u}</small></div>'
+# ---- 盆のまわりを回る連続カット ----
+OB='';fr=sorted(f for f in (os.listdir(a.src) if os.path.isdir(a.src) else []) if re.fullmatch(r'orb\d+_spec\.png',f))
+if len(fr)>8:
+    for f in fr:
+        for t in ('','_p3'):
+            q=f'{a.src}/{f[:-4]}{t}.png'
+            if os.path.exists(q): i=Image.open(q);i.convert('RGB').save(f'{a.out}/img/{f[:5]}{t}.jpg',quality=90,subsampling=0,optimize=True,progressive=True,**({'icc_profile':i.info['icc_profile']} if 'icc_profile' in i.info else {}))
+    w,h=Image.open(f'{a.src}/{fr[0]}').size;p3=int(os.path.exists(f'{a.out}/img/{fr[0][:5]}_p3.jpg'));m=len(fr)//2
+    OB=f'''<h2>見る角度を変えると、色が替わる</h2><p>{T["orbit"]}</p><div class="orb" data-n="{len(fr)}" data-p3="{p3}" role="slider" tabindex="0" aria-label="見る角度" aria-valuemin="0" aria-valuemax="{len(fr)-1}" aria-valuenow="{m}" style="aspect-ratio:{w}/{h}"><img src="img/{fr[m][:5]}.jpg" width="{w}" height="{h}" alt="盆のオパールを正面から見た絵" loading="lazy" draggable="false"></div><input class="rg" type="range" min="0" max="{len(fr)-1}" value="{m}" step="1" aria-label="見る角度">'''
 # ---- 検算 ----
 ver=''
 for f in ('out/verify.txt',a.out+'/verify.txt'):
@@ -60,6 +69,7 @@ H=f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="vie
 <h2>同じ場面を RGB だけで計算すると</h2><p>{T['cmp_intro']}</p>{''.join(slider(c,t,d) for c,t,d in T['cmp'] if have.get((c,'rgb')) and have.get((c,'spec')))}
 <h2>細い山は、三点では拾えない</h2><p>{T['why']}</p><div class="figs">{F1}</div><div class="key"><span><i class="a"></i>反射率(スペクトル計算が使う全波長)</span><span><i class="d"></i>RGB 版が見る三点(465・549・611 nm)</span></div><details><summary>数値で見る</summary><div class="scroll">{T1}</div></details>
 <p class="mt">{T['strip']}</p><div class="strips">{S}</div>
+{OB}
 {f'<h2>別の解き方との照合</h2><p>{T["verify"]}</p><details open><summary>照合した値</summary><div class="scroll"><table class="lt"><thead><tr><th>項目</th><th>描画に使う表</th><th>別の解き方・文献</th></tr></thead><tbody>{VT}</tbody></table></div></details>' if VT else ''}
 {f'<h2>実物の写真と並べる</h2><p>{T["ref"]}</p>{RF}' if RF else ''}
 <h2>第1題材から使い回したもの</h2><p>{T['reuse_p']}</p><div class="scroll"><table class="lt"><thead><tr><th>部分</th><th>使い回し方</th><th>新しく書いた量</th></tr></thead><tbody>{RU}</tbody></table></div>
