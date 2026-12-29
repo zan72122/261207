@@ -166,7 +166,7 @@ void main(){ if(v_fd>0.){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec
  float ct=contact(v_p); vec3 occ=mix(u_cont,vec3(1),smoothstep(.0,.92,ao*ct)); vec3 diff=col*(1.-metal); vec3 dl=vec3(sat(nl)); if(sss>.01){ float w=.22*sss; dl=vec3(sat((nl+w)/(1.+w))); dl+=v_x.x*sss*exp(-vec3(.35,1.5,2.2)*(1.-v_x.x)*2.)*vec3(1.,.42,.28)*sat(dot(-normalize(v_n),L)*.6+.5)*.75; }
  vec3 c=diff*k_sun*dl*sh+diff*G*occ; if(sheen>.01)c+=sheen*pow(1.-nv,3.)*(G*occ*.55+k_sun*sh*sat(nl+.3)*.35)*pow(col,vec3(.4));
  vec3 fr=F0+(1.-F0)*pow(1.-vh,5.); if(nl>0.)c+=k_sun*sh*nl*min(fr*D(nh,a)*Vs(nl,nv,a),vec3(20.));
- vec3 R=reflect(-V,N); vec3 fe=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); float so=sat(pow(nv+ao,exp2(-16.*a-1.))-1.+ao)*smoothstep(-.45,.30,R.y+.25*ao); vec3 e=envl(R,rough); if(det==13){ c+=envl(refract(-V,N,.62),.05)*pow(col,vec3(1.2))*1.5; fe*=1.7; } c+=e*fe*mix(1.,so,.85)*ct;
+ vec3 R=reflect(-V,N); vec3 fe=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); float so=sat(pow(nv+ao,exp2(-16.*a-1.))-1.+ao)*smoothstep(-.45,.30,R.y+.25*ao); vec3 e=det==5?mix(envl(R,.62),envl(R,.36),.45):envl(R,rough); /* ドレスの上掛け：景色は柔らかく、日の光だけ鋭く映す */ if(det==13){ c+=envl(refract(-V,N,.62),.05)*pow(col,vec3(1.2))*1.5; fe*=1.7; } c+=e*fe*mix(1.,so,.85)*ct;
  if(det==11)c=envl(R,.05)*(.10+.9*pow(1.-nv,4.))+vec3(.016,.014,.034);
  c=mix(c,glo.rgb,glo.a);
  o=tone(fog(c,V,dist),gl_FragCoord.xy); }`;
@@ -237,7 +237,7 @@ void main(){ vec3 N=normalize(v_n);
 #else
  vec4 m0=nz(p*u_kind*.62+vec3(3.1,u_mt,1.7)),m1=nz(p*u_kind*1.7+7.+m0.xyz*.5); float sw=sin(6.2832*(dot(p,vec3(.62,1.,.40))*u_kind*.52+m0.a*1.15+m1.a*.30)); float mw=max(fwidth(sw)*.8,.10); float mk=smoothstep(-mw,mw,sw+(u_cm*2.-1.)*1.04); col=mix(u_ca,u_cb,u_cm<.004?0.:mk); if(strk<8.){ float a=smoothstep(.13,.0,abs(strk))*(1.-u_gold*sign(u_gold)); col=mix(col,col*1.35+vec3(.020,.012,.006),a*.75); }
  #ifdef LIVE
- col=v_c.rgb; rough=.12;
+ col=v_c.rgb; { /* 注ぐ筋：丸い側面の映り込みは柔らかく。落ちる向きにふくらみが送られて流れて見える */ float sd=1.-smoothstep(.30,.80,abs(N.y)); rough=mix(.12,.32,sd); float q=v_p.y*13.+u_time*17.; bg.y+=(cos(q)*.6+cos(q*1.73+1.)*.4)*.075*sd; col*=1.+.10*sd*(sin(q)*.6+sin(q*1.73+1.)*.4); }
  #else
  acc=v_m.y; float hil=0.; { float aw=max(fwidth(acc),.02); col=mix(col,u_cacc,smoothstep(.36-aw,.36+aw,acc)*.94*u_acs); }
  if(u_ey.w>0.&&p.z>.06){ /* 目・鼻・口：像の座標の式で画素ごとに描く。濃いチョコの時は鼻と口をホワイトチョコの線に */
@@ -286,7 +286,7 @@ void main(){ vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; f
 const FCLOTH = (def) => GH + def + GFS + `
 void main(){ vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=v_c.rgb; float ao=sat(v_c.a),rough=v_m.x,sheen=max(v_m.w,.25); vec3 p=v_o; vec4 f=nz(p*vec3(900.,520.,900.)),g=nz(p*vec3(120.,30.,120.)); N=bumpN(N,f.xyz*.07+g.xyz*.04); col*=1.+.06*f.a+.05*g.a; vec3 G=amb(N);
  float nv=max(dot(N,V),1e-3); vec3 L=k_sundir; float nl=dot(N,L); float sh=shadow(v_p,normalize(v_n)); vec3 H=normalize(L+V); float a=max(rough*rough,.02); vec3 occ=mix(u_cont,vec3(1),smoothstep(0.,.9,ao)); vec3 c=col*k_sun*sat((nl+.15)/1.15)*sh+col*G*occ*1.12; c+=sheen*pow(1.-nv,3.)*(G*occ*.5+k_sun*sh*sat(nl+.3)*.35)*pow(col,vec3(.5));
- float hz=dot(H,normalize(vec3(0,1,0)-N*N.y+1e-4)); c+=k_sun*sh*sat(nl)*pow(col,vec3(.55))*sheen*.30*exp(-hz*hz/.16)*pow(sat(dot(N,H)),6.); if(nl>0.)c+=k_sun*sh*nl*min((.04+.96*pow(1.-sat(dot(V,H)),5.))*D(sat(dot(N,H)),a)*Vs(nl,nv,a),4.); c+=envl(reflect(-V,N),rough)*(.04+(1.-rough)*.6*pow(1.-nv,5.))*ao; o=tone(fog(c,V,dist),gl_FragCoord.xy); }`;
+ float hz=dot(H,normalize(vec3(0,1,0)-N*N.y+1e-4)); c+=k_sun*sh*sat(nl)*pow(col,vec3(.55))*sheen*.30*exp(-hz*hz/.16)*pow(sat(dot(N,H)),6.); if(nl>0.)c+=k_sun*sh*nl*min((.04+.96*pow(1.-sat(dot(V,H)),5.))*D(sat(dot(N,H)),a)*Vs(nl,nv,a),4.); { vec3 Nr=normalize(mix(normalize(v_n)*(gl_FrontFacing?1.:-1.),N,.25)); c+=envl(reflect(-V,Nr),max(rough,.80))*(.04+(1.-rough)*.6*pow(1.-nv,5.))*ao; } /* 布の映り込みは大きくぼかす */ o=tone(fog(c,V,dist),gl_FragCoord.xy); }`;
 const VSKYS = GH + `out vec3 v_d; uniform mat4 u_ivp; void main(){ vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.; vec4 a=u_ivp*vec4(q,1.,1.),b=u_ivp*vec4(q,-1.,1.); v_d=a.xyz/a.w-b.xyz/b.w; gl_Position=vec4(q,.99999,1.); }`;
 const FSKYS = GH + GLOOK + GTONE + `in vec3 v_d; out vec4 o; uniform float u_disk; void main(){ o=tone(sky(normalize(v_d),u_disk),gl_FragCoord.xy); }`;
 const VRING = GH + `layout(location=0) in vec4 a_p; uniform mat4 u_vp; uniform vec4 u_c; out vec2 v_u; void main(){ v_u=a_p.xz; gl_Position=u_vp*vec4(u_c.xyz+vec3(a_p.x,0.,a_p.z)*u_c.w,1.); gl_Position.z-=.0004*gl_Position.w; }`;
