@@ -5,9 +5,9 @@ import * as THREE from 'three';
 // 一つの物を全材質が指す：値を書き換えれば全部に届く
 export const U = {
   uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0.6455, 0.489, 0.5868).normalize() },
-  uSunE: { value: new THREE.Vector3(3.2, 3.05, 2.6) },      // 太陽の照度（線形）
-  uSkyUp: { value: new THREE.Vector3(0.62, 0.74, 0.95) },   // 上向きの面が受ける空の光 / π（＝白い面の放射輝度）
-  uSkyDn: { value: new THREE.Vector3(0.30, 0.27, 0.20) },   // 下向きの面が受ける照り返し / π
+  uSunE: { value: new THREE.Vector3(4.0589, 2.9528, 1.7349) },      // 太陽の照度（線形）
+  uSkyUp: { value: new THREE.Vector3(0.364, 0.532, 0.840) },   // 上向きの面が受ける空の光 / π（＝白い面の放射輝度）
+  uSkyDn: { value: new THREE.Vector3(0.30, 0.27, 0.22) },   // 下向きの面が受ける照り返し / π
   uEnv: { value: null },                                     // 環境画（正距円筒・e 符号化・ぼかし段つき、幅 512）
   uShS: { value: null }, uShSM: { value: new THREE.Matrix4() }, // 庭の影（めったに描き直さない）
   uShD: { value: null }, uShDM: { value: new THREE.Matrix4() }, // 動く人・蝶の影（毎コマ）
@@ -32,7 +32,7 @@ float shTap(sampler2D t,vec3 q,float b){return step(q.z-b,texture(t,q.xy).r);}
 float shPcf(sampler2D t,vec3 q,float b){vec2 s=vec2(textureSize(t,0));vec2 u=q.xy*s-.5,f=fract(u);u=(floor(u)+.5)/s;vec2 d=1./s;vec4 v=vec4(texture(t,u).r,texture(t,u+vec2(d.x,0.)).r,texture(t,u+vec2(0.,d.y)).r,texture(t,u+d).r);v=step(vec4(q.z-b),v);return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);}
 float shSoft(sampler2D t,vec3 q,float b,float r){vec2 d=r/vec2(textureSize(t,0));return (shPcf(t,q+vec3(-d.x,-d.y*.4,0.),b)+shPcf(t,q+vec3(d.x*.4,-d.y,0.),b)+shPcf(t,q+vec3(d.x,d.y*.4,0.),b)+shPcf(t,q+vec3(-d.x*.4,d.y,0.),b))*.25;}
 float sunStatic(vec3 p,vec3 n){if(uShOn.x<.5)return 1.;vec4 q=uShSM*vec4(p+n*.05,1.);vec3 c=q.xyz*.5+.5;if(any(lessThan(c.xy,vec2(.002)))||any(greaterThan(c.xy,vec2(.998)))||c.z>1.)return 1.;return shSoft(uShS,c,.0007,1.2);}
-float sunDyn(vec3 p,vec3 n){if(uShOn.y<.5)return 1.;vec4 q=uShDM*vec4(p+n*.012,1.);vec3 c=q.xyz*.5+.5;vec2 e=abs(c.xy-.5)*2.;float k=smoothstep(1.,.86,max(e.x,e.y));if(k<=0.||c.z>1.)return 1.;return mix(1.,shSoft(uShD,c,.0016,1.5),k);}
+float sunDyn(vec3 p,vec3 n){if(uShOn.y<.5)return 1.;vec4 q=uShDM*vec4(p+n*.012,1.);vec3 c=q.xyz*.5+.5;vec2 e=abs(c.xy-.5)*2.;float k=smoothstep(1.,.86,max(e.x,e.y));if(k<=0.||c.z>1.)return 1.;return mix(1.,shSoft(uShD,c,.0007,1.4),k);}
 vec2 envUv(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
 vec3 envRad(vec3 d,float rough){return decE(textureLod(uEnv,envUv(d),sqrt(clamp(rough,0.,1.))*6.5).rgb);}
 vec3 ambient(vec3 n){return mix(uSkyDn,uSkyUp,n.y*.5+.5);}

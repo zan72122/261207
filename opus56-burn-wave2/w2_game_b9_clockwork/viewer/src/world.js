@@ -69,10 +69,10 @@ void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float
  vec3 amb=decE(vM);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 c=pbr(a,ro,me,n,v,amb*.92+ambient(n)*.04,s);c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
   },
   far: {
-    vs: `out vec3 vP;${OUT_ID}
-void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vId=ivec2(fetch(uPart,int(aP.w)).xy);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fs: `uniform sampler2D uFar0,uFar1;uniform vec3 uFarC;in vec3 vP;${IN_ID}
-void main(){vec3 d=vP-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;c=decE(c);c+=c*uLamp*.0;put(c,vP);}`, two: true,
+    vs: `out vec3 vP,vQ;out float vG;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,n=vec3(0.,1.,0.);vQ=p;vId=ivec2(fetch(uPart,int(aP.w)).xy);float aux;poke(vId.x,p,n,vG,aux);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `uniform sampler2D uFar0,uFar1;uniform vec3 uFarC;in vec3 vP,vQ;in float vG;${IN_ID}
+void main(){vec3 d=vQ-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;c=decE(c);c+=(c*1.6+vec3(.13,.085,.035))*vG+ringLight(vP,c)*.6;put(c,vP);}`, two: true,
   },
   water: {
     vs: `in vec4 aN,aC,aR;in vec2 aU;out vec3 vP,vN,vB,vR;out vec2 vU;out float vF,vG;flat out vec2 vK;${OUT_ID}
