@@ -120,14 +120,23 @@ def sleeve(B,sd,n=256,m=120):
     t0,t1=.012,L*.60; A,e0=ring(t0,-.55 if (u@[sx,0,0])*1>0 else .55,.004); C,e1=ring(t1,0,.004); PA,PC=B.pose(A,False),B.pose(C,False); ca,cc=PA.mean(0),PC.mean(0); s=np.linspace(0,1,m); mid=PA[:,None]*(1-s[None,:,None])+PC[:,None]*s[None,:,None]; o=mid-(ca*(1-s[:,None])+cc*s[:,None])[None]; ro=np.linalg.norm(o,axis=-1,keepdims=True); rng=np.random.default_rng(5+(sx>0)); ph=np.cumsum(rng.uniform(.6,1.4,n)); ph=ph/ph[-1]*2*np.pi*22; bulge=np.sin(np.pi*s)[None]**.7
     X=mid+o/ro*(bulge*.026+.004*np.sin(ph)[:,None]*np.sin(np.pi*s)[None]**.35)[...,None]; c0=np.linalg.norm(PA-np.roll(PA,1,0),axis=1).sum(); c1=np.linalg.norm(PC-np.roll(PC,1,0),axis=1).sum(); Lu=np.tile(((c0*(1-s)+c1*s)*1.95+.06*np.sin(np.pi*s))[None]/n,(n,1)); Lv=np.full((n,m-1),np.linalg.norm(cc-ca)*1.55/(m-1)); im=np.ones((n,m)); im[:,[0,-1]]=0; k=B.m|((B.arm>.02)&(B.P[:,1]>-.5)); lo_=X.min((0,1))-.05; hi_=X.max((0,1))+.05; SP=sdf(B.P,B.N,lo_,hi_,h=.005)
     return simulate(X,im,Lu,Lv,[SP],.5,dt=1/2400,damp=.996,press=22,rim=False,self_h=.0028,stiff=(1e-9,3e-6,4e-6,4e-6),th=.0015,thb=.002,g=-7)
+def pattern(X,flat=False):
+    """型紙の上の位置 [m]。裾は平らに広げた円形の布、胴は巻いた帯として、頂点に持たせる（糸目を通すため）"""
+    n,m=X.shape[:2]; th=(np.arange(n)*2*np.pi/n+np.pi)%(2*np.pi)-np.pi; v=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=1),axis=-1).mean(0))]
+    if flat: r=.115+v; q=np.stack([np.sin(th)[:,None]*r,np.cos(th)[:,None]*r],-1)
+    else: q=np.stack([np.broadcast_to(th[:,None]*.125,(n,m)),np.broadcast_to(v,(n,m))],-1)
+    return np.concatenate([q,np.ones((n,m,1))],-1).reshape(-1,3)
+def export(name,X,flat=False): P,I=put('',X); write_mesh(name,P,I,vnormals(P,I),pattern(X,flat))
 def put(name,X,closed=True,extra=None):
     n,m=X.shape[:2]; P=X.reshape(-1,3); I=grid_faces(n,m,closed,False); return P,I
 if __name__=='__main__':
+    if sys.argv[1:]==['mesh']: # 解き終えた布から網だけを書き直す
+        z=np.load(C_+'/top.npz'); export('bodice.msh',z['X']); export('sash.msh',z['sash']); export('skirt.msh',np.load(C_+'/skirt.npy'),True); sys.exit()
     t=time.time(); B=Body(); m=B.m; Sr=sdf(B.R[m],B.NR[m],(-.25,.80,-.25),(.25,1.45,.25),h=.005); print('体 %.1fs'%(time.time()-t)); what=sys.argv[1:] or ['skirt','top','sleeve']
     if 'top' in what:
-        q,th,yt=bodice(B,Sr); X=B.pose(q); P,I=put('',X); write_mesh('bodice.msh',P,I,vnormals(P,I)); X2=B.pose(sash(B,Sr)); P,I=put('',X2); write_mesh('sash.msh',P,I,vnormals(P,I)); np.savez(C_+'/top.npz',X=X,q=q,th=th,yt=yt,sash=X2)
+        q,th,yt=bodice(B,Sr); X=B.pose(q); export('bodice.msh',X); X2=B.pose(sash(B,Sr)); export('sash.msh',X2); np.savez(C_+'/top.npz',X=X,q=q,th=th,yt=yt,sash=X2)
     if 'sleeve' in what:
         l=[sleeve(B,s) for s in 'LR']; np.save(C_+'/sleeves.npy',np.stack(l)); P,I=merge([put('',x) for x in l]); write_mesh('sleeves.msh',P,I,vnormals(P,I))
     if 'skirt' in what:
-        X=run_skirt(B,Sr); X[...,1]=np.maximum(X[...,1],.0035); dl=np.linalg.norm(np.diff(X,axis=1),axis=-1); d_=np.c_[np.cumsum(dl[:,::-1],1)[:,::-1],np.zeros(len(X))]; d_=gf(d_,6,axis=0,mode='wrap'); ov=ss(.0,.05,np.minimum(PX-np.abs(X[...,0]),PZ-np.abs(X[...,2]))); X[...,1]-=.030*ss(.105,-.01,d_)*ov*ss(.05,.02,X[...,1]); np.save(C_+'/skirt.npy',X); P,I=put('',X); w=(np.abs(P[:,0])<PX-.05)&(np.abs(P[:,2])<PZ-.05); print('水の上の最小の高さ',P[w,1].min() if w.any() else None,'x',P[:,0].min(),P[:,0].max(),'z',P[:,2].min(),P[:,2].max()); write_mesh('skirt.msh',P,I,vnormals(P,I))
+        X=run_skirt(B,Sr); X[...,1]=np.maximum(X[...,1],.0035); dl=np.linalg.norm(np.diff(X,axis=1),axis=-1); d_=np.c_[np.cumsum(dl[:,::-1],1)[:,::-1],np.zeros(len(X))]; d_=gf(d_,6,axis=0,mode='wrap'); ov=ss(.0,.05,np.minimum(PX-np.abs(X[...,0]),PZ-np.abs(X[...,2]))); X[...,1]-=.030*ss(.105,-.01,d_)*ov*ss(.05,.02,X[...,1]); np.save(C_+'/skirt.npy',X); P,I=put('',X); w=(np.abs(P[:,0])<PX-.05)&(np.abs(P[:,2])<PZ-.05); print('水の上の最小の高さ',P[w,1].min() if w.any() else None,'x',P[:,0].min(),P[:,0].max(),'z',P[:,2].min(),P[:,2].max()); export('skirt.msh',X,True)
     print('計 %.1fs'%(time.time()-t))

@@ -72,6 +72,11 @@ def build():
                 j=J(f'finger{q}-{e_}'); t_=nrm(J(f'finger{q}-{e_}',1)-j); X_=(p-j)@t_*1e3; la=np.linalg.norm(fl(p-j)-((p-j)@t_)[:,None]*fl(t_),axis=1); win=np.exp(-(la/.0066)**4)*dor; wob=.5*fb(p,1/.004,2,40+q); D+=win*(.32*am_*np.exp(-(X_/4.6)**2)-.17*am_*sum(np.exp(-((X_-o-wob)/.42)**2) for o in of)); kr+=am_*np.exp(-(X_/5.)**2)*win
         D+=-.18*np.exp(-((nail[h]-.34)/.16)**2)+.10*ss(.5,.8,nail[h]); ds[h]+=D; red[h]=np.clip(kr,0,1.2)
     P=P+N*(ds*1e-3)[:,None]
+    # 唇を閉じる：上唇の下面と下唇の上面の向かい合う点を探し、隙間の半分ずつ寄せる（笑みで口の端が開いて黒い線になるのを防ぐ）
+    lz=(lip>.35)&(head>.5)&(z>-60); up_,lo_=np.where(lz&(N[:,1]<-.15))[0],np.where(lz&(N[:,1]>.15))[0]; mv=np.zeros_like(P); gap=[]
+    for a_,b_ in ((up_,lo_),(lo_,up_)):
+        q=P[b_]; d,j=KD(P[a_]*[1,.35,1]).query(q*[1,.35,1]); v=P[a_[j]]-q; dy=v[:,1]*(1 if b_ is up_ else -1)*-1; face=(np.hypot(v[:,0],v[:,2])<.0007)&(np.abs(v[:,1])<.0028)&(dy>-.0002); w=face*ss(.0028,.0018,np.abs(v[:,1])); mv[b_,1]=v[:,1]*.5*w+np.sign(v[:,1])*.00006*w; gap.append((int(face.sum()),float(np.abs(v[face,1]).max()*1e3) if face.any() else 0))
+    P=P+mv; print('唇の隙間（点の数, 最大 mm）',gap)
     # ---- 色
     n1,n2,n3=fb(P,1/.020,3,21),fb(P,1/.0042,3,22),fb(P,1/.0016,2,23); L=.838+.010*n1+.012*n2+.010*n3; C=.049+.006*n1+.006*n2+.005*n3; H=47+4*n1-4*n2
     def tint(w,dL,dC,th):
@@ -119,7 +124,7 @@ def eyes(ec,R,H4,lids):
             if n!='cornea': # 上瞼と睫毛が落とす柔らかな影（青紫へ）
                 k=KD(U[:,:2]); d,j=k.query(p[:,:2]); d=np.where(p[:,1]>U[j,1],0,d)*1e3; w=.52*np.exp(-(d/2.3)**1.6)+.20*np.exp(-(KD(D_[:,:2]).query(p[:,:2])[0]*1e3/.9)**2); cc=cc*(1-w[:,None]*np.array([1.,.97,.80]))
             parts[n].append((p@M.T+cw,i,cc))
-        q=lids[s][0]*.5+lids[s][-1]*.5; sx=1 if s=='l' else -1; a_,b_=np.meshgrid(np.linspace(0,np.pi,24),np.linspace(0,2*np.pi,33),indexing='ij'); B=np.stack([np.sin(a_)*np.cos(b_)*3.4,np.cos(a_)*2.0,np.sin(a_)*np.sin(b_)*2.2],-1)*1e-3+q+np.array([sx*.0008,-.0009,-.0034]); B=B.reshape(-1,3)@H.T+H4[:3,3]; parts['sclera'].append((B,grid_faces(24,33,False),np.broadcast_to(oklch(.62,.060,30),B.shape)))   # 目頭の肉
+        q=lids[s][0]*.5+lids[s][-1]*.5; sx=1 if s=='l' else -1; a_,b_=np.meshgrid(np.linspace(0,np.pi,24),np.linspace(0,2*np.pi,33),indexing='ij'); B=np.stack([np.sin(a_)*np.cos(b_)*2.7,np.cos(a_)*1.7,np.sin(a_)*np.sin(b_)*2.0],-1)*1e-3+q+np.array([-sx*.0004,-.0006,-.0030]); B=B.reshape(-1,3)@H.T+H4[:3,3]; parts['sclera'].append((B,grid_faces(24,33,False),np.broadcast_to(oklch(.75,.080,24),B.shape)))   # 目頭の肉
         p,i,cc=polar(4,pp); parts['iris'].append((p@M.T+cw,i,cc))
     for n,l in parts.items(): P,I=merge([(a,b) for a,b,_ in l]); N=vnormals(P,I); ctr=np.repeat([(H@ec[s][0]+H4[:3,3]) for s in 'lr'],len(P)//2,0) if n!='iris' else None; 
     for n,l in parts.items():

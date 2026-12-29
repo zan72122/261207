@@ -22,12 +22,14 @@ inline void surface(const Scene&S,const Hit&h,const Mat&m,V3 wo,Surf&s){ s.col=m
      float a=fbm(p*.9f,5,3),b=fbm(p*6,4,7); s.col=m.col*(1+.16f*a+.07f*b); s.col=mix(s.col,LC(.74f,.055f,62),clamp(.55f*smooth(.12f,.5f,fbm(p*1.7f,5,17)))); auto f=[&](V3 q){return fbm(q*m.bumpS,4,61);}; n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); break; }
    case 5:{ // 葉：中肋と細脈は aux で渡す
      float v=h.aux; s.col*=.86f+.28f*v; s.trans*=.8f+.4f*v; break; }
-   case 6:{ // 布：細い織り
-     auto f=[&](V3 q){return .6f*vnoise(q*m.bumpS,5)+.4f*vnoise(q*(m.bumpS*2.3f),6);}; n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump); s.col*=1+.05f*fbm(p*7,3,3);
-     if(fabsf(p.x)<1.68f&&fabsf(p.z)<1.18f){ float w=smooth(.034f,.010f,p.y+.010f*fbm(p*17,3,71)); if(w>0){s.col=mix(s.col,s.col*V3(.80f,.66f,.68f),w);rough=mix(rough,.17f,w);n=norm(mix(n,h.ns,w*.7f));} } /* 水を吸った裾：濃く、艶が出る */ break; }
+   case 6:{ // 絹：型紙の上の位置 (h.col.x, h.col.y)[m] に、真っすぐな糸目を通す。節のある横糸と細い縦糸
+     if(len2(h.gv)>1e-6f){ float a=h.col.x,b=h.col.y; auto T=[&](float x,float y,float lx,float ly,int sd){return vnoise(V3(x/lx,y/ly,sd*7.3f),sd);}; // 糸の向きに長い雑音
+      auto f=[&](float x,float y){return .50f*T(x,y,.040f,.00120f,5)+.35f*T(x,y,.016f,.00055f,6)+.15f*T(y,x,.030f,.00060f,7);}; float e=.00010f,c=f(a,b),da=(f(a+e,b)-c)/e,db=(f(a,b+e)-c)/e; V3 g=h.gu*da+h.gv*db; n=norm(n-(g-n*dot(g,n))*(m.bump*3e-4f)); s.col*=1+.045f*T(a,b,.09f,.0022f,8)+.045f*T(a,b,.03f,.0009f,9); s.t=h.gv; }
+     s.col*=1+.05f*fbm(p*7,3,3);
+    if(fabsf(p.x)<1.68f&&fabsf(p.z)<1.18f){ float w=smooth(.034f,.010f,p.y+.010f*fbm(p*17,3,71)); if(w>0){s.col=mix(s.col,s.col*V3(.80f,.66f,.68f),w);rough=mix(rough,.17f,w);n=norm(mix(n,h.ns,w*.7f));} } /* 水を吸った裾：濃く、艶が出る */ break; }
    case 7:{ // 草地・土
      float a=fbm(p*1.3f,5,3); s.col=mix(m.col,m.col*V3(1.2f,1.05f,.8f),clamp(.5f+a)); break; }
    case 8:{ // 肌：毛穴と肌理
      float k=1-smooth(.0f,.9f,h.aux); auto f=[&](V3 q){float a,b;uint32_t i;cell(q*1500,a,b,i);float pore=-smooth(.36f,.12f,a);cell(q*2600,a,b,i,.9f);return pore*.9f+.35f*smooth(.0f,.28f,b-a)+.4f*vnoise(q*900,9);}; if(m.bump>0)n=bumpN(n,grad(f,p,.00006f)*.00035f,m.bump*(.35f+.65f*k)); s.col*=1+.035f*fbm(p*260,3,5); rough=mix(rough,.235f,smooth(1.35f,1.9f,h.aux)); break; }
    default: if(m.bump>0){auto f=[&](V3 q){return fbm(q*m.bumpS,3,61);};n=bumpN(n,grad(f,p,.2f/m.bumpS)/m.bumpS,m.bump);} }
-  s.ng=h.ng; if(dot(s.ng,wo)<0){s.ng=-s.ng;n=-n;} if(dot(n,wo)<.02f)n=norm(n+wo*(.03f-dot(n,wo))); s.n=n; s.F0=s.metal?s.col:V3(f0); float a=max(.002f,rough*rough); float an=sqrtf(1-.9f*m.aniso); s.ax=a/an;s.ay=a*an; if(m.aniso>0)s.t=h.tang; }
+  s.ng=h.ng; if(dot(s.ng,wo)<0){s.ng=-s.ng;n=-n;} if(dot(n,wo)<.02f)n=norm(n+wo*(.03f-dot(n,wo))); s.n=n; s.F0=s.metal?s.col:V3(f0); float a=max(.002f,rough*rough); float an=sqrtf(1-.9f*m.aniso); s.ax=a/an;s.ay=a*an; if(m.tex==6){ if(len2(s.t)>1e-6f)s.t=norm(s.t); else {s.t=V3(0);s.ax=s.ay=a;} s.F0=s.F0*mix(V3(1),s.col/max(maxc(s.col),1e-4f),.55f); } /* 絹の照りは、糸の中を通って布の色に染まる */ else if(m.aniso>0)s.t=h.tang; }

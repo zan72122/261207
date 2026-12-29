@@ -16,7 +16,8 @@ class Sheet:
     def __init__(s,X,top=True,lift=.0006,out=lambda X:X-X.mean(0,keepdims=True)):
         s.X=X if top else X[:,::-1]; n,m=X.shape[:2]; s.n,s.m=n,m; e=s.X[:,-1]; dl=np.linalg.norm(np.roll(e,-1,0)-e,axis=1); s.cx=np.r_[0,np.cumsum(dl)]; s.len=s.cx[-1]; d=np.linalg.norm(np.diff(s.X[:,::-1],axis=1),axis=2); s.cd=np.concatenate([np.zeros((n,1)),np.cumsum(d,1)],1); P=X.reshape(-1,3); N=vnormals(P,grid_faces(n,m,True,False)).reshape(n,m,3); N=N*np.sign((N*out(X)).sum(-1).mean()) if out is not None else N; s.N=N if top else N[:,::-1]; s.lift=lift
     def __call__(s,x,d,lift=0,sign=1):
-        from scipy.ndimage import map_coordinates as mc; x=np.mod(x,s.len); u=np.interp(x,s.cx,np.arange(s.n+1)); i=np.clip(np.round(u).astype(int)%s.n,0,s.n-1); cd=s.cd[i.ravel()]; k=np.array([np.interp(dd,c,np.arange(s.m)) for dd,c in zip(np.ravel(d*np.ones_like(x)),cd)]).reshape(x.shape); v=s.m-1-k; co=[u,v]; w=lambda A:np.stack([mc(np.pad(A[...,c],((2,2),(0,0)),mode='wrap'),[u+2,v],order=1,mode='nearest') for c in range(3)],-1); return w(s.X)+nrm(w(s.N))*((s.lift+lift)*sign)[...,None] if np.ndim(lift) else w(s.X)+nrm(w(s.N))*((s.lift+lift)*sign)
+        from scipy.ndimage import map_coordinates as mc; x=np.mod(x,s.len); u=np.interp(x,s.cx,np.arange(s.n+1)); i=np.floor(u).astype(int); fu=u-i; dd_=np.ravel(d*np.ones_like(x)); K=lambda i:np.array([np.interp(dd,c,np.arange(s.m)) for dd,c in zip(dd_,s.cd[(i%s.n).ravel()])]).reshape(x.shape); k=K(i)*(1-fu)+K(i+1)*fu; v=s.m-1-k;  # 隣り合う二列の間を補う（近い列だけで決めると線が段になる）
+        co=[u,v]; w=lambda A:np.stack([mc(np.pad(A[...,c],((2,2),(0,0)),mode='wrap'),[u+2,v],order=1,mode='nearest') for c in range(3)],-1); return w(s.X)+nrm(w(s.N))*((s.lift+lift)*sign)[...,None] if np.ndim(lift) else w(s.X)+nrm(w(s.N))*((s.lift+lift)*sign)
 def line(S,x,d,r,lift=0,k=6): G_P.append(tubes(S(x,d,lift),r,k))
 def vine(S,k,per,base,pearls=True,sg=1,rg=None):
     """蔓草文様。k 倍の大きさ、per は一単位の長さ"""
