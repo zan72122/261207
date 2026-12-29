@@ -23,7 +23,7 @@ def tone(x,ev=0.,bloom=.035,sat=1.06,con=1.0,vig=.10):
     if vig>0: yy,xx=np.mgrid[0:h,0:w]; r2=((xx/w-.5)**2+(yy/h-.5)**2*(h/w)**2)*2; x=x*(1-vig*r2)[...,None]
     l=lab(x); L=l[...,0]; Y=np.maximum(L,0)**3 # 明るさの曲線：肩を長く、足をわずかに締める
     A,B,Cc,D,E_=2.51,.03,2.43,.59,.14; k=.62*Y; T=(k*(A*k+B))/(k*(Cc*k+D)+E_); T=T/ (1.0) ; L2=np.cbrt(np.clip(T,0,1)); L2=.5+(L2-.5)*con
-    L2=.115+(.985-.115)*np.clip(L2,0,1)**1.02
+    L2=.095+(.985-.095)*np.clip(L2,0,1)**1.04
     c=np.hypot(l[...,1],l[...,2]); hue=np.arctan2(l[...,2],l[...,1]); r=L2/np.maximum(L,1e-4); c2=c*np.clip(r,0,1.6)*sat
     c2*=1-.55*np.clip((L-1.02)/.9,0,1); c2=.33*np.tanh(c2/.33); c2=np.maximum(c2,.007)
     a,b=c2*np.cos(hue),c2*np.sin(hue); sh=np.clip((.42-L2)/.35,0,1)**1.2; a=a+.010*sh; b=b-.020*sh  # 影は青紫へ

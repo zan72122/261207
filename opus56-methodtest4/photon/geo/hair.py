@@ -24,8 +24,9 @@ def combed(r,nr,F,rg,m=44):
     W1=np.stack([sd*79.,lerp(-30,30,a)+3*j[:,0],lerp(-72,-66,a)-8*ss(0,60,z*-1)],1); bk=ss(-62,-112,z)[:,None]; W2=np.stack([-38+6*j[:,1],lerp(-58,-14,a)+4*j[:,2],np.full(N,-172.)],1); W3=np.stack([22+0*x,lerp(-66,-38,a)+3*j[:,2],np.full(N,-160.)],1); g=G_+np.stack([5*j[:,0],8*(a-.5)*2+2*j[:,1],4*j[:,2]],1)
     nxt=np.where((sd>0)[:,None],g,W2); mid=p*.5+nxt*.5+np.array([0,0,-6]); W1=W1*(1-bk)+mid*bk; L=np.stack([p,W1,(W1+g)/2+np.array([4,0,-4]),g*.7+W1*.3,g],1); R=np.stack([p,W1,W2,W3,g],1); C=np.where((sd>0)[:,None,None],L,R); X=cat(C*1e-3+E,m); t=np.linspace(0,1,m)[None]
     hh=(.0020+.0150*a[:,None]*ss(.02,.34,t)+.0022*(j[:,3:]+1.2)*ss(0,.25,t)+.003*ss(.75,1,t)); top=ss(60,100,y)[:,None]; hh=hh+top*.0070*np.exp(-((t-.20)/.16)**2)
+    pz=(X-E)*1e3; crown=ss(40,85,pz[...,1])*ss(-38,-75,pz[...,2])*(1-ss(-140,-175,pz[...,2])); hh=hh+.013*crown*a[:,None]
     for it in range(9): # 高さをそろえつつ、道のりをなめらかに
-        d=F.d(X); X=X+F.n(X)*np.clip(hh-d,-.008,.008)[...,None]*np.where(t<.02,0,.9)[...,None]
+        d=F.d(X); X=X+F.n(X)*np.clip(hh-d,-.010,.010)[...,None]*np.where(t<.02,0,.9)[...,None]
         if it<8: X[:,1:-1]=X[:,1:-1]*.4+.3*(X[:,:-2]+X[:,2:])
     X[:,0]=r-nr*.0004; return X,a,sd
 def rope(B):
