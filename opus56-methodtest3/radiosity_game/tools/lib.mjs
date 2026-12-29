@@ -1,0 +1,6 @@
+// 検査の土台：配って、開いて、待つ
+import http from 'http';import fs from 'fs';import path from 'path';import{createRequire}from'module';const require=createRequire(import.meta.url);export const{chromium}=require('playwright');
+export const R=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
+export const serve=()=>new Promise(r=>{const s=http.createServer((q,o)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{o.writeHead(e?404:200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});o.end(b);});}).listen(0,()=>r(s));});
+export const launch=()=>chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+export const open=async(b,url,o={})=>{const x=await b.newContext({viewport:o.size||{width:1024,height:768},hasTouch:true}),p=await x.newPage();p.bad=[];p.on('pageerror',e=>p.bad.push(e.message.slice(0,500)));p.on('console',m=>{if(m.type()==='error')p.bad.push(m.text().slice(0,300));});await p.goto(url);await p.waitForFunction('window.READY||window.ERR',null,{timeout:120000,polling:200});const e=await p.evaluate('window.ERR');if(e)throw new Error(e);p.x=x;return p;};

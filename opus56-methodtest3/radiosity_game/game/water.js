@@ -14,3 +14,9 @@ class Water{
   go(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uVP:VP,uEye:e,uOut:out});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);g.depthMask(true);g.disable(g.BLEND);}
   after(W,VP,cam){this.go(W,VP,cam.e,0);}
 }
+
+// 触れた床に、しずかに広がる淡い輪（光るのではなく、磨いた石のかすかな照り）
+const MVS=`layout(location=0)in vec2 aP;uniform mat4 uVP;uniform vec4 uC;out vec2 vP;void main(){vP=aP;gl_Position=uVP*vec4(uC.x+aP.x*.42,.006,uC.y+aP.y*.42,1.);}`;
+const MFS=`in vec2 vP;out vec4 o;uniform vec4 uC;${G_COL}void main(){float t=uC.z,r=length(vP),R=.25+.65*sqrt(t);float a=(smoothstep(R-.16,R,r)*smoothstep(R+.05,R,r)*.55+.30*smoothstep(.30,.0,r)*(1.-t))*(1.-t);o=vec4(develop(lch(.96,.045,78.)*2.2)*a,a);}`;
+class Mark{constructor(W,P){this.W=W;this.P=P;const G=W.G,g=W.g;this.v=g.createVertexArray();g.bindVertexArray(this.v);G.attr(0,G.buf(new Float32Array([-1,-1,1,-1,-1,1,1,1])),2,g.FLOAT,false);g.bindVertexArray(null);this.p=G.prog(MVS,MFS);}
+  after(W,VP){const m=this.P().mark;if(!m)return;const g=W.g;W.G.use(this.p,W.common(),{uVP:VP,uC:[m[0],m[1],m[2],0]});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.bindVertexArray(this.v);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.depthMask(true);g.disable(g.BLEND);}}
