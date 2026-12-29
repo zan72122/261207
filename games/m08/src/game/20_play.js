@@ -84,7 +84,8 @@ function enter(kind) {
 const LINE = [V3(2.36, 0, -.46), V3(2.50, 0, -1.10), V3(2.38, 0, -1.86), V3(2.38, 0, -2.62), V3(2.44, 0, -3.24), V3(3.05, 0, -3.10), V3(3.70, 0, -3.05), V3(4.35, 0, -3.05), V3(5.0, 0, -3.05)];
 const AUD = [V3(-1.02, 0, -.98), V3(-.40, 0, -1.12), V3(.24, 0, -.98), V3(.88, 0, -1.12), V3(1.50, 0, -.98), V3(-.70, 0, -.62), V3(.0, 0, -.56), V3(.62, 0, -.60), V3(1.26, 0, -.56)];
 function stepLine() {
-  if (!G.line.length) return; const free = HOME.spots.findIndex((_, i) => !G.spot[i]); if (free >= 0) { const c = G.line[0]; if (c.a.pos.z > -2.3 || !c.a.path) { G.line.shift(); G.spot[free] = c; c.spot = free; c.state = 'come'; const to = HOME.spots[free], P = c.a.pos.z < -1 ? [V3(2.36, 0, -1.2), V3(to.x + .35, 0, -.55), to] : [V3(to.x + .3, 0, -.5), to]; c.a.look(null); c.a.walk(P, 1.25).then(ok => { if (!ok) return; c.a.turn(0); c.state = 'ask'; c.t = 0; order(c); }); } }
+  if (!G.line.length) return; const free = G.fest?.go ? HOME.spots.findIndex((_, i) => !G.spot[i]) : G.spot[2] ? -1 : 2; // ふだんのお客さんは右はし（くまの手元をあける）
+  if (free >= 0) { const c = G.line[0]; if (c.a.pos.z > -2.3 || !c.a.path) { G.line.shift(); G.spot[free] = c; c.spot = free; c.state = 'come'; const to = HOME.spots[free], P = c.a.pos.z < -1 ? [V3(2.36, 0, -1.2), V3(to.x + .35, 0, -.55), to] : [V3(to.x + .3, 0, -.5), to]; c.a.look(null); c.a.walk(P, 1.25).then(ok => { if (!ok) return; c.a.turn(0); c.state = 'ask'; c.t = 0; order(c); }); } }
   G.line.forEach((c, i) => { const p = LINE[Math.min(i, 8)]; if (c.a.pos.distanceTo(p) > .12 && !(c.a.path && c.li === i)) { c.li = i; c.a.walk([p], 1.05); } if (!c.a.path) c.a.turn(i === 0 ? -.9 : 0); });
 }
 function order(c) {
@@ -95,7 +96,7 @@ function give(c, b, dragged) {
   G.tl.hop(b, () => a.hand, { t: dragged ? .22 : .62, h: dragged ? .06 : .35, on: k => { b.quaternion.slerpQuaternions(q0, qe, k); b.size = lerp(b.size, .165, k * .3); } }).then(() => { b.follow = a; a.joy(love ? 3 : 2); sfx().chirp(VOICE[c.kind], 'joy', panOf(a.pos.x)); G.fx.throw('heart', a.headPos.add(V3(0, .1, .15)), { n: love ? 9 : 4, up: 1.5, speed: .5, size: .045, g: 1.6, life: 1.8, colors: [oklch(.76, .14, 15), oklch(.82, .11, 350), oklch(.86, .13, 88)] }); G.baker.nod(); return wait(1.15); })
     .then(() => { a.munch(1.7); let n = 0; const eat = () => { sfx().munch(panOf(a.pos.x)); G.fx.throw('crumb', a.hand, { n: 5, up: .8, speed: .35, size: .012, life: 1.4, color: oklch(.74, .11, 68) }); n++; b.eat = 1 - n * .30; }; eat(); G.tl.after(.5, eat); G.tl.after(1.0, eat); return wait(1.75); })
     .then(() => { b.free(); c.bread = null; a.pose.arm = [0, 0]; a.joy(1); sfx().chirp(VOICE[c.kind], 'yum', panOf(a.pos.x)); countCustomer(c); return wait(.55); })
-    .then(() => { G.spot[c.spot] = null; if (G.fest) { const s = AUD.find((_, i) => !G.aud[i]), i = AUD.indexOf(s); G.aud[i] = c; c.aud = i; c.state = 'watch'; a.walk([V3(a.pos.x, 0, -.42), s], 1.15).then(() => { a.turn(0); a.look(V3(.4, .9, 1)); }); } else leave(c); });
+    .then(() => { G.spot[c.spot] = null; if (G.fest?.go) { const s = AUD.find((_, i) => !G.aud[i]), i = AUD.indexOf(s); G.aud[i] = c; c.aud = i; c.state = 'watch'; a.walk([V3(a.pos.x, 0, -.42), s], 1.15).then(() => { a.turn(0); a.look(V3(.4, .9, 1)); }); } else leave(c); });
   return true;
 }
 function countCustomer(c) { S.customers++; const i = G.garland.count % G.garland.n, to = G.garland.where(i), t = RARE.findIndex(r => r[1].includes(c.kind)); const p = { position: c.a.headPos }; let l = 0; G.tl.hop(p, to, { t: .75, h: .3, on: k => { if (k - l > .09) { l = k; G.fx.spark(p.position, { n: 2, spread: .1, size: .14, up: 0, life: .5 }); } } }).then(() => { G.garland.add({ map: G.faces.map, uv: G.faces.uv[c.kind], gold: t >= 4 }); sfx().sparkle(S.customers % 5, panOf(to.x)); G.fx.spark(to.clone().add(V3(0, -.1, .1)), { n: 6, spread: .35 }); }); }
@@ -108,7 +109,7 @@ function updateShop(dt) {
 }
 function serve(c) { const b = G.shelf.find(b => b.state === 'shelf' && !b.held && b.kind === c.want) || G.shelf.find(b => b.state === 'shelf' && !b.held); return give(c, b); }
 function checkFestival() {
-  if (G.fest || S.phase !== 'free' || S.stock < NEED) return; S.stage = 3; G.fest = { n: 8 }; const go = () => { cameraTo('shop', 1.0); sfx().swell(8); G.shelf.forEach((b, i) => G.tl.after((i % 21) * .045, () => { b.sq = 1.4; if (i % 2) G.fx.spark(b.position.clone().add(V3(0, .1, .12)), { n: 2, spread: .2 }); })); G.baker.joy(3); G.garland.breeze(2); G.tl.after(1.3, () => { G.door.open(1); const cast = G.cast = pickCast(8); cast.forEach((k, i) => { const c = enter(k); c.a.pos.set(DOORX + .4 + i * .66, 0, -3.1); c.li = -1; G.fest.n--; }); }); }; const w = () => { if (G.crowd.size || G.peeking) G.tl.after(.6, w); else go(); }; w();
+  if (G.fest || S.phase !== 'free' || S.stock < NEED) return; S.stage = 3; G.fest = { n: 8 }; const go = () => { G.fest.go = true; cameraTo('shop', 1.0); sfx().swell(8); G.shelf.forEach((b, i) => G.tl.after((i % 21) * .045, () => { b.sq = 1.4; if (i % 2) G.fx.spark(b.position.clone().add(V3(0, .1, .12)), { n: 2, spread: .2 }); })); G.baker.joy(3); G.garland.breeze(2); G.tl.after(1.3, () => { G.door.open(1); const cast = G.cast = pickCast(8); cast.forEach((k, i) => { const c = enter(k); c.a.pos.set(DOORX + .4 + i * .66, 0, -3.1); c.li = -1; G.fest.n--; }); }); }; const w = () => { if (G.crowd.size || G.peeking) G.tl.after(.6, w); else go(); }; w();
 }
 
 /* --- 山場：大きな記念パン --- */

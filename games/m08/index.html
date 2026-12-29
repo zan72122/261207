@@ -5299,7 +5299,8 @@ function enter(kind) {
 const LINE = [V3(2.36, 0, -.46), V3(2.50, 0, -1.10), V3(2.38, 0, -1.86), V3(2.38, 0, -2.62), V3(2.44, 0, -3.24), V3(3.05, 0, -3.10), V3(3.70, 0, -3.05), V3(4.35, 0, -3.05), V3(5.0, 0, -3.05)];
 const AUD = [V3(-1.02, 0, -.98), V3(-.40, 0, -1.12), V3(.24, 0, -.98), V3(.88, 0, -1.12), V3(1.50, 0, -.98), V3(-.70, 0, -.62), V3(.0, 0, -.56), V3(.62, 0, -.60), V3(1.26, 0, -.56)];
 function stepLine() {
-  if (!G.line.length) return; const free = HOME.spots.findIndex((_, i) => !G.spot[i]); if (free >= 0) { const c = G.line[0]; if (c.a.pos.z > -2.3 || !c.a.path) { G.line.shift(); G.spot[free] = c; c.spot = free; c.state = 'come'; const to = HOME.spots[free], P = c.a.pos.z < -1 ? [V3(2.36, 0, -1.2), V3(to.x + .35, 0, -.55), to] : [V3(to.x + .3, 0, -.5), to]; c.a.look(null); c.a.walk(P, 1.25).then(ok => { if (!ok) return; c.a.turn(0); c.state = 'ask'; c.t = 0; order(c); }); } }
+  if (!G.line.length) return; const free = G.fest?.go ? HOME.spots.findIndex((_, i) => !G.spot[i]) : G.spot[2] ? -1 : 2; // ふだんのお客さんは右はし（くまの手元をあける）
+  if (free >= 0) { const c = G.line[0]; if (c.a.pos.z > -2.3 || !c.a.path) { G.line.shift(); G.spot[free] = c; c.spot = free; c.state = 'come'; const to = HOME.spots[free], P = c.a.pos.z < -1 ? [V3(2.36, 0, -1.2), V3(to.x + .35, 0, -.55), to] : [V3(to.x + .3, 0, -.5), to]; c.a.look(null); c.a.walk(P, 1.25).then(ok => { if (!ok) return; c.a.turn(0); c.state = 'ask'; c.t = 0; order(c); }); } }
   G.line.forEach((c, i) => { const p = LINE[Math.min(i, 8)]; if (c.a.pos.distanceTo(p) > .12 && !(c.a.path && c.li === i)) { c.li = i; c.a.walk([p], 1.05); } if (!c.a.path) c.a.turn(i === 0 ? -.9 : 0); });
 }
 function order(c) {
@@ -5310,7 +5311,7 @@ function give(c, b, dragged) {
   G.tl.hop(b, () => a.hand, { t: dragged ? .22 : .62, h: dragged ? .06 : .35, on: k => { b.quaternion.slerpQuaternions(q0, qe, k); b.size = lerp(b.size, .165, k * .3); } }).then(() => { b.follow = a; a.joy(love ? 3 : 2); sfx().chirp(VOICE[c.kind], 'joy', panOf(a.pos.x)); G.fx.throw('heart', a.headPos.add(V3(0, .1, .15)), { n: love ? 9 : 4, up: 1.5, speed: .5, size: .045, g: 1.6, life: 1.8, colors: [oklch(.76, .14, 15), oklch(.82, .11, 350), oklch(.86, .13, 88)] }); G.baker.nod(); return wait(1.15); })
     .then(() => { a.munch(1.7); let n = 0; const eat = () => { sfx().munch(panOf(a.pos.x)); G.fx.throw('crumb', a.hand, { n: 5, up: .8, speed: .35, size: .012, life: 1.4, color: oklch(.74, .11, 68) }); n++; b.eat = 1 - n * .30; }; eat(); G.tl.after(.5, eat); G.tl.after(1.0, eat); return wait(1.75); })
     .then(() => { b.free(); c.bread = null; a.pose.arm = [0, 0]; a.joy(1); sfx().chirp(VOICE[c.kind], 'yum', panOf(a.pos.x)); countCustomer(c); return wait(.55); })
-    .then(() => { G.spot[c.spot] = null; if (G.fest) { const s = AUD.find((_, i) => !G.aud[i]), i = AUD.indexOf(s); G.aud[i] = c; c.aud = i; c.state = 'watch'; a.walk([V3(a.pos.x, 0, -.42), s], 1.15).then(() => { a.turn(0); a.look(V3(.4, .9, 1)); }); } else leave(c); });
+    .then(() => { G.spot[c.spot] = null; if (G.fest?.go) { const s = AUD.find((_, i) => !G.aud[i]), i = AUD.indexOf(s); G.aud[i] = c; c.aud = i; c.state = 'watch'; a.walk([V3(a.pos.x, 0, -.42), s], 1.15).then(() => { a.turn(0); a.look(V3(.4, .9, 1)); }); } else leave(c); });
   return true;
 }
 function countCustomer(c) { S.customers++; const i = G.garland.count % G.garland.n, to = G.garland.where(i), t = RARE.findIndex(r => r[1].includes(c.kind)); const p = { position: c.a.headPos }; let l = 0; G.tl.hop(p, to, { t: .75, h: .3, on: k => { if (k - l > .09) { l = k; G.fx.spark(p.position, { n: 2, spread: .1, size: .14, up: 0, life: .5 }); } } }).then(() => { G.garland.add({ map: G.faces.map, uv: G.faces.uv[c.kind], gold: t >= 4 }); sfx().sparkle(S.customers % 5, panOf(to.x)); G.fx.spark(to.clone().add(V3(0, -.1, .1)), { n: 6, spread: .35 }); }); }
@@ -5323,7 +5324,7 @@ function updateShop(dt) {
 }
 function serve(c) { const b = G.shelf.find(b => b.state === 'shelf' && !b.held && b.kind === c.want) || G.shelf.find(b => b.state === 'shelf' && !b.held); return give(c, b); }
 function checkFestival() {
-  if (G.fest || S.phase !== 'free' || S.stock < NEED) return; S.stage = 3; G.fest = { n: 8 }; const go = () => { cameraTo('shop', 1.0); sfx().swell(8); G.shelf.forEach((b, i) => G.tl.after((i % 21) * .045, () => { b.sq = 1.4; if (i % 2) G.fx.spark(b.position.clone().add(V3(0, .1, .12)), { n: 2, spread: .2 }); })); G.baker.joy(3); G.garland.breeze(2); G.tl.after(1.3, () => { G.door.open(1); const cast = G.cast = pickCast(8); cast.forEach((k, i) => { const c = enter(k); c.a.pos.set(DOORX + .4 + i * .66, 0, -3.1); c.li = -1; G.fest.n--; }); }); }; const w = () => { if (G.crowd.size || G.peeking) G.tl.after(.6, w); else go(); }; w();
+  if (G.fest || S.phase !== 'free' || S.stock < NEED) return; S.stage = 3; G.fest = { n: 8 }; const go = () => { G.fest.go = true; cameraTo('shop', 1.0); sfx().swell(8); G.shelf.forEach((b, i) => G.tl.after((i % 21) * .045, () => { b.sq = 1.4; if (i % 2) G.fx.spark(b.position.clone().add(V3(0, .1, .12)), { n: 2, spread: .2 }); })); G.baker.joy(3); G.garland.breeze(2); G.tl.after(1.3, () => { G.door.open(1); const cast = G.cast = pickCast(8); cast.forEach((k, i) => { const c = enter(k); c.a.pos.set(DOORX + .4 + i * .66, 0, -3.1); c.li = -1; G.fest.n--; }); }); }; const w = () => { if (G.crowd.size || G.peeking) G.tl.after(.6, w); else go(); }; w();
 }
 
 /* --- 山場：大きな記念パン --- */
@@ -5402,7 +5403,7 @@ function onDown(f) {
 }
 function onMove(f) {
   S.idle = 0; const d = f.data; G.finger = f;
-  if (d.dough) { const p = f.on(d.y), v = p.clone().sub(d.p0), m = p.distanceTo(d.last); d.dough.move(V3(v.x, Math.max(0, -v.z) * .18, v.z), .22); if (m > .004) { d.last.copy(p); growDough(Math.min(.35, m * 1.15), p.clone().setY(.66)); d.acc = (d.acc || 0) + m; if (S.phase === 'bigknead' && d.acc > .7) { d.acc = 0; G.team.forEach(a => a.joy(1)); } } return; }
+  if (d.dough) { const p = f.on(d.y), v = p.clone().sub(d.p0), m = p.distanceTo(d.last); d.dough.move(V3(v.x, Math.max(0, -v.z) * .18, v.z), .22); if (m > .004) { d.last.copy(p); growDough(Math.min(.45, m * 1.6), p.clone().setY(.66)); d.acc = (d.acc || 0) + m; if (S.phase === 'bigknead' && d.acc > .7) { d.acc = 0; G.team.forEach(a => a.joy(1)); } } return; }
   if (d.cut && f.moved) { const c = d.cut; c.drag = true; c.group.position.lerp(f.on(.80).add(V3(0, 0, -.02)), .55); if (G.R() < .2) c.wob.kick(1.5); return; }
   if (d.tray && f.moved) { const t = d.tray; t.drag = true; const p = f.on(.75).add(d.off); t.group.position.lerp(V3(clamp(p.x, -2.2, .4), .80, clamp(p.z, -.2, 1.5)), .5); G.oven.open(t.items.length ? .8 : .3); return; }
   if (d.bread && f.moved) { const b = d.bread; b.drag = true; const r = f.ray, k = (.38 - r.origin.z) / r.direction.z; b.position.lerp(r.at(k, V3()), .5); b.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(.95, 0, Math.sin(G.tl.time * 8) * .12)), .3); }
@@ -5417,7 +5418,7 @@ function onUp(f) {
 
 /* さわらないとき：くまが手本を見せながら店を進める */
 function autopilot(dt) {
-  if (S.phase !== 'free') return; const b = G.baker; const calm = S.idle > (S.touches ? 6 : 2.6); if (!calm) { if (G.autoOn) { G.autoOn = false; b.pose.arm = [0, 0]; b.pose.lean = 0; baseTo(b, 0); if (b.pos.distanceTo(HOME.baker) > .1) b.walk([V3(b.pos.x, 0, -.35), HOME.baker], 1.3).then(() => b.turn(0)); } if (S.idle > 2.4 && G.tl.time - (G.hintAt || 0) > 1.9) { G.hintAt = G.tl.time; hint(); } return; }
+  if (S.phase !== 'free') return; const b = G.baker; const calm = S.idle > (S.touches ? 6 : 2.6) && !G.fest; if (!calm) { if (G.autoOn) { G.autoOn = false; b.pose.arm = [0, 0]; b.pose.lean = 0; baseTo(b, 0); if (b.pos.distanceTo(HOME.baker) > .1) b.walk([V3(b.pos.x, 0, -.35), HOME.baker], 1.3).then(() => b.turn(0)); } if (S.idle > (G.fest ? 1.6 : 2.4) && G.tl.time - (G.hintAt || 0) > 1.9) { G.hintAt = G.tl.time; hint(); } return; }
   if (!G.autoOn) { G.autoOn = true; G.autoT = .5; if (!G.spot[0]) b.walk([V3(HOME.dough.x, 0, -.02)], 1.0).then(ok => { b.turn(0); if (ok && G.autoOn) baseTo(b, .17); }); } G.autoT -= dt; if (G.autoT > 0) return; const t = G.trays.find(t => t.state === 'home'), n = t ? t.items.length : 6;
   if (t && n && canSend(t) && (n >= 6 || S.vol < 1.85)) { b.look(G.oven.mouthPos()); b.wave(.6); sendTray(t); G.autoT = 1.6; return; }
   if (n < 6 && !G.fest && S.vol >= 1.85 && (G.autoStamp || S.vol >= 4.6)) { G.autoStamp = S.vol - 1 >= 1.85; const L = G.cutters.filter(c => !c.busy && c !== G.lastCut && c !== G.lastCut2), un = L.filter(c => !S.types.has(c.kind)), c = G.R.pick(un.length && G.R() < .6 ? un : L); G.lastCut2 = G.lastCut; G.lastCut = c; b.look(c.home); b.pose.arm = [.7, .7]; stamp(c); G.autoT = 1.15; return; }
@@ -5434,6 +5435,9 @@ function update(dt) {
   // 型
   for (const c of G.cutters) { const l = c.lift.step(dt), w = c.wob.step(dt); if (!c.busy && !c.drag) { c.group.position.copy(c.home); c.group.position.y += Math.max(-.01, l) * .55 - (c.away || 0) * .7; c.group.position.z += (c.away || 0) * .6; } c.group.rotation.set(c.busy || c.drag ? damp(c.group.rotation.x, .15, 14, dt) : damp(c.group.rotation.x, .50, 10, dt), 0, w * .5); c.group.visible = c.bread.visible = (c.away || 0) < .98; c.bread.position.copy(c.busy || c.drag ? c.home : c.group.position); c.bread.position.y -= c.busy || c.drag ? (c.away || 0) : .004; c.bread.rotation.set(.50, 0, 0); c.star.position.copy(c.home).add(V3(.085, .065 - (c.away || 0) * .7, -.085)); c.star.rotation.set(-.35, Math.sin(t * 1.3 + c.home.x * 3) * .5, 0); c.star.scale.setScalar(Math.max(.01, c.sS.step(dt))); c.star.visible = c.sS.t > 0 && (c.away || 0) < .9; }
   // 天板とその上のパン
+  // 生地はほうっておいても少しずつふくらむ。天板は、しばらく置くと自分から窯へ行く
+  if (S.phase === 'free' && S.vol < 3.2 && !G.dough.grabs.length) { S.vol += dt * .09; G.dough.radius = radOf(S.vol); }
+  for (const tr of G.trays) if (tr.state === 'home' && tr.items.length && !tr.drag) { if (tr.items.length !== tr.lastN) { tr.lastN = tr.items.length; tr.rest = 0; } const r0 = tr.rest; tr.rest += dt; if (r0 < 5.2 && tr.rest >= 5.2) tr.nudge = 1; if (tr.rest > 6.4 && canSend(tr)) { tr.rest = 0; sendTray(tr); } } else { tr.lastN = 0; tr.rest = 0; }
   for (const tr of G.trays) { if (tr.nudge > 0) { tr.nudge -= dt * 1.4; tr.group.rotation.z = Math.sin(tr.nudge * 26) * .05 * Math.max(0, tr.nudge); } else if (tr.state === 'home') tr.group.rotation.z = 0; if (tr.wob > 0) { tr.wob -= dt * 2; } if (tr.wantGo && canSend(tr) && !tr.drag) sendTray(tr); if (tr.state === 'ready') { tr.wait -= dt; if (tr.wait <= 0) unload(tr, tr.fast); } else tr.fast = false; for (const b of tr.items) if (b.landed) { const p = slotPos(tr, b.idx); b.position.copy(p.pos); b.quaternion.copy(p.q); } }
   for (const b of G.breads.live) { if (b.sq > 0) b.sq = Math.max(0, b.sq - dt * 1.9); if (b.landed || b.state) { const q = 1 + (b.sq > 0 ? Math.sin((1 - b.sq) * 19) * .20 * b.sq : 0) + (b.pul || 0), e = b.eat ?? 1; b.es = damp(b.es ?? 1, e, 14, dt); b.scale.set(b.es / Math.sqrt(q), b.es * q, b.es / Math.sqrt(q)); } if (b.follow) { b.position.copy(b.follow.hand); if (b.fo) b.position.add(b.fo); } }
   // 動物
