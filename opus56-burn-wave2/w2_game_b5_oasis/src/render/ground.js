@@ -36,18 +36,19 @@ ${near ? ` vec2 uv=uvN(p);vec2 g=texture(nN,uv).xy;N=normalize(vec3(-g.x,1.0,-g.
  vec3 dry=mix(DRY0,DRY1,smoothstep(0.35,0.65,big));dry=mix(dry,DRY2,smoothstep(0.4,0.7,med)*0.35);dry=mix(dry,STKD,smoothstep(0.52,0.72,wv)*flat_*0.55);dry=mix(dry,STKL,smoothstep(0.46,0.28,wv)*flat_*0.46);
  float steep=smoothstep(0.30,0.46,slope);dry=mix(dry,LEED,smoothstep(0.03,0.16,slide)*steep*0.24);dry=mix(dry,LEEL,smoothstep(0.16,1.0,slide)*0.46);dry=mix(dry,STRK,streak*0.48);dry=mix(dry,DEPC,smoothstep(0.2,0.9,dep)*0.42);float tr=pathw*(0.55+0.45*smoothstep(0.38,0.62,tnm(p*2.2).x));dry=mix(dry,PATHC,min(tr*1.1,0.8));
  // 粒のつぶつぶ：近くだけ
- float gk=1.0-smoothstep(0.0006,0.004,px);if(gk>0.0){vec4 gr=tn(p*230.0),g2=tn(p*97.0+3.0);dry*=1.0+gk*((gr.x-0.5)*0.34+(g2.y-0.5)*0.22);dry=mix(dry,dry*vec3(0.62,0.52,0.45),gk*smoothstep(0.74,0.82,gr.z)*0.6);}
+ float gk=1.0-smoothstep(0.0006,0.004,px);if(gk>0.0){vec4 gr=tn(p*230.0),g2=tn(p*97.0+3.0);dry*=1.0+gk*((gr.x-0.5)*0.24+(g2.y-0.5)*0.12);dry=mix(dry,dry*vec3(0.62,0.52,0.45),gk*smoothstep(0.74,0.82,gr.z)*0.6);}
  // 湿り：もとの湿り＋水ぎわ＋めざめた水脈
  float hy=wp.y-pool.x,dynw=0.0;
 ${near ? ` vec4 dy=texture(dynT,p/DYNW+0.5);dynw=dy.x;float lap=1.0-smoothstep(0.0,0.22,hy+(fine-0.5)*0.05);wet=max(wet*mix(0.25,1.0,pool.y),max(dynw,lap*step(-2.6,pool.x)));green*=mix(0.35,1.0,blm2.w);` : ''}
  float wn=wet+(fine-0.5)*0.10,wk=smoothstep(0.10,0.75,wn);vec3 c=mix(dry,mix(WET0,WET1,smoothstep(0.45,1.0,wn)),wk);c=mix(c,SALTC,smoothstep(0.16,0.95,salt*(0.62+0.48*smoothstep(0.38,0.62,tnm(p*1.3+31.0).y))+(fine-0.5)*0.5*sat(salt*4.0))*0.62*(1.0-wk*0.6));c=mix(c,mix(GRN,GRN2,med),green*0.75);
  if(rock>0.01)c=mix(c,rockCol(wp,slope),rock);
+ float gz=mix(0.16,1.0,smoothstep(0.10,0.55,abs(dot(N,KD.xyz))));
  // 風紋：波長 8.5cm の本物の計算から。斜面と湿りで弱まる
  float rip=(1.0-smoothstep(0.30,0.60,slope))*(1.0-smoothstep(0.30,0.80,wet))*(1.0-rock)*(1.0-0.85*pathw);
 ${near ? ` vec4 tk=vec4(0.5);vec2 tq=(p-prn.xz)/TRW;float tin=(1.0-smoothstep(0.40,0.49,max(abs(tq.x),abs(tq.y))));if(tin>0.0)tk=mix(vec4(0.5,0.5,0.0,0.5),texture(trT,p/TRW),tin);else tk=vec4(0.5,0.5,0.0,0.5);rip*=1.0-tk.z;` : ''}
- if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.07,0.32,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
+ if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.07,0.32,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));r*=mix(0.45,1.0,gz);N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
 ${near ? ` {vec2 r=(tk.xy-0.5)*2.6;N=normalize(N+vec3(-r.x,0.0,-r.y));c*=mix(1.0,0.86,tk.z*0.8);}` : ''}
- if(gk>0.0){vec4 q=tn(p*160.0+7.0);N=normalize(N+vec3(q.x-0.5,0.0,q.y-0.5)*0.34*gk*(1.0-0.7*wk));}
+ if(gk>0.0){vec4 q=tn(p*160.0+7.0);N=normalize(N+vec3(q.x-0.5,0.0,q.y-0.5)*0.30*gk*gz*(1.0-0.7*wk));}
  vec3 L=KD.xyz;float nl=dot(N,L),sh=near_ShadowHere*contact(wp)*mix(1.0,svis,KD.w);
  // 砂はざらついた面：横からの光でも暗く落ちにくい（Oren–Nayar の近似）
  float nv=max(dot(N,V),0.03),s=dot(L,V)-nl*nv,tt=s>0.0?1.0/max(max(nl,nv),0.05):1.0,on=sat(nl)*(0.80+0.30*s*tt*(1.0-wk));vec3 r=c*(KC.rgb*on*sh+ambient(N,ao)+dynLight(wp,N));

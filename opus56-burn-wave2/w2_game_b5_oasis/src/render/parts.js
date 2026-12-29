@@ -6,13 +6,14 @@ vec3 qr(vec4 q,vec3 v){vec3 t=2.0*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
 void main(){int v=gl_VertexID;vec2 q=vec2(float(v&1)*2.0-1.0,float((v>>1)&1)*2.0-1.0);vQ=q;vK=aK;int k=int(aK.x);vec3 V=normalize(eye.xyz-aP.xyz),r=normalize(cross(vec3(0.0,1.0,0.0),V)),u=cross(V,r);vec3 o;vN=V;
  if(k==2||k==3){float a=aK.y;vec3 ax=normalize(vec3(sin(a*1.7),0.8,cos(a*2.3)));vec4 Q=vec4(ax*sin(a*1.5),cos(a*1.5));o=qr(Q,vec3(q.x*0.5,abs(q.x)*0.12,q.y));vN=qr(Q,vec3(0.0,1.0,0.0));}
  else if(k==4){float a=aK.y,f=sin(a*9.0)*0.75;vec3 F=vec3(sin(aK.w),0.0,cos(aK.w)),R=vec3(F.z,0.0,-F.x);o=R*q.x*cos(f)+vec3(0.0,1.0,0.0)*(abs(q.x)*sin(f))+F*(q.y*0.42-abs(q.x)*0.25);vN=vec3(0.0,1.0,0.0);}
+ else if(k==1)o=r*q.x*0.50+u*q.y*1.15;
  else o=r*q.x+u*q.y;
  vP=aP.xyz+o*aP.w;gl_Position=VP*vec4(vP,1.0);}`;
 const FS = COMMON + LIGHTING + `in vec2 vQ;in vec3 vP,vN;flat in vec4 vK;out vec4 o;const vec3 DU=${col(0.80, 0.075, 72)},LF=${col(0.60, 0.100, 118)},LD=${col(0.68, 0.085, 75)},PT=${col(0.93, 0.045, 10)},BD=${col(0.90, 0.02, 80)},WA=${col(0.80, 0.045, 215)};
 void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);if(!gl_FrontFacing)N=-N;
  if(k==0){float n=tnm(vQ*1.3+vK.y*9.0).x;a=smoothstep(1.0,0.1,r+(n-0.5)*0.7)*vK.z*0.42;}
  else if(k==5){a=smoothstep(1.0,0.5,r)*vK.z;c=DU*0.95;}
- else if(k==1){a=smoothstep(1.0,0.7,r)*vK.z;vec3 n=normalize(vec3(vQ,1.0));vec3 q=WA*(AU.rgb*0.7+KC.rgb*0.4)*(0.5+0.7*n.y);q+=KC.rgb*pow(max(0.0,1.0-length(vQ-vec2(-0.35,0.45))*1.7),2.0)*1.5;o=vec4(fin(q,vP)*a,a);return;}
+ else if(k==1){a=smoothstep(1.0,0.72,r)*vK.z*(0.22+0.50*smoothstep(0.35,0.95,r));vec3 n=normalize(vec3(vQ,1.0));vec3 q=WA*(AU.rgb*0.7+KC.rgb*0.4)*(0.5+0.7*n.y);float hl=pow(max(0.0,1.0-length(vQ-vec2(-0.25,0.45))*1.9),2.0);q+=KC.rgb*hl*1.2;a=max(a,hl*vK.z);o=vec4(fin(q,vP)*a,a);return;}
  else if(k==2){vec2 q=vQ;a=step(abs(q.x),1.0-q.y*q.y);c=mix(LF,LD,vK.w);}
  else if(k==3){a=step(length(vQ*vec2(1.0,0.9)),1.0);c=mix(PT,PT*vec3(1.0,0.86,0.88),smoothstep(0.0,1.0,vQ.y));}
  else if(k==4){float x=abs(vQ.x),w=0.55*(1.0-x)*(1.0-x*0.3)+0.10;a=step(abs(vQ.y+0.1*x),max(w,(1.0-smoothstep(0.08,0.14,x))*0.95));c=BD*mix(1.0,0.75,x);}
