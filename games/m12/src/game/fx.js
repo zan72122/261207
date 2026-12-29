@@ -16,10 +16,10 @@ class Pool {
 export class Fx {
   constructor(scene) {
     this.sp = new Pool(1400, 'varying vec4 c; void main(){vec2 u=gl_PointCoord*2.-1.; float r=length(u); if(r>1.)discard; float k=exp(-r*r*7.)*1.5+pow(max(0.,1.-abs(u.x)*9.*(.3+r)),2.)*(1.-r)*.8+pow(max(0.,1.-abs(u.y)*9.*(.3+r)),2.)*(1.-r)*.8; gl_FragColor=vec4(c.rgb*k*c.a,1.);}', true);
-    this.gr = new Pool(1100, 'varying vec4 c; uniform vec3 uTwi; uniform float uLit; void main(){vec2 u=gl_PointCoord*2.-1.; float r=dot(u,u); if(r>1.)discard; vec3 n=vec3(u.x,-u.y,sqrt(1.-r)); float l=.45+.75*max(dot(n,normalize(vec3(-.5,.8,.4))),0.); gl_FragColor=vec4(c.rgb*l*mix(uTwi,vec3(1.),uLit),1.);}', false); scene.add(this.sp.m, this.gr.m);
+    this.gr = new Pool(1800, 'varying vec4 c; uniform vec3 uTwi; uniform float uLit,uTau,uChord; void main(){vec2 u=gl_PointCoord*2.-1.; float r=dot(u,u); if(r>1.)discard; vec3 n=vec3(u.x,-u.y,sqrt(1.-r)); float l=1.55+.95*max(dot(n,normalize(vec3(-.5,.8,.4))),0.); vec3 k=c.rgb*l; float q=dot(k,vec3(.2126,.7152,.0722)),lt=uTau<0.?uLit:max(uLit,smoothstep(0.,1.5,uTau-uChord)); gl_FragColor=vec4(mix(mix(vec3(q),k,.74)*uTwi*mix(vec3(.80,.92,1.34),vec3(1.40,1.10,1.02),smoothstep(.04,.6,q)),k*.8,lt),1.);}', false); scene.add(this.sp.m, this.gr.m);
   }
   px(v) { this.sp.m.material.uniforms.uPx.value = v; this.gr.m.material.uniforms.uPx.value = v; }
   spark(x, y, z, c, n = 1, sp = 1, size = .16, life = .9, up = .6, grav = .4) { for (let i = 0; i < n; i++) { const a = rnd(TAU), e = rnd(-.3, 1), q = sp * rnd(.3, 1); this.sp.add(x, y, z, cos(a) * q, e * q + up * sp * .6, sin(a) * q, c.r * 1.3 + .12, c.g * 1.3 + .12, c.b * 1.3 + .12, size * rnd(.5, 1.25), life * rnd(.6, 1.3), grav, 1.4); } }
-  grain(x, y, z, vx, vy, vz, damp, floor) { const k = rnd(.8, 1.1), a = damp; this.gr.add(x, y, z, vx, vy, vz, (.93 - .33 * a) * k, (.70 - .32 * a) * k, (.435 - .24 * a) * k, rnd(.018, .05), rnd(.35, .8), 7, .6, floor); }
+  grain(x, y, z, vx, vy, vz, damp, floor) { const k = rnd(.8, 1.1), a = damp; this.gr.add(x, y, z, vx, vy, vz, (.88 - .20 * a) * k, (.66 - .20 * a) * k, (.42 - .16 * a) * k, .014 + .040 * random() * random(), rnd(.35, .8), 7, .6, floor); }
   tick(dt) { this.sp.tick(dt, 1); this.gr.tick(dt, 0); }
 }

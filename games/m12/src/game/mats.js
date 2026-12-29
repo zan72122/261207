@@ -17,7 +17,7 @@ float arrT(vec2 p){vec2 uv=(p-FD.xy)*FD.zw,c=clamp(uv,.004,.996);return texture2
 // eight coloured pulses race outward; each lifts the world one step out of the twilight
 float lightField(vec2 p,out vec3 pulse){pulse=vec3(0.);if(uTau<0.)return uLit;float T=arrT(p),n=0.;for(int i=0;i<8;i++){float d=uTau-uPulse[i].w-T;n+=smoothstep(0.,.55,d);pulse+=uPulse[i].rgb*(d>0.?exp(-d*3.4):exp(d*13.));}float l=mix(uLit,max(uLit,.30),n/8.),q=uTau-uChord-T*.55;pulse+=vec3(1.,.80,.50)*(q>0.?exp(-q*2.2):exp(q*11.))*.85;return mix(l,1.,smoothstep(0.,.9,q));}
 vec3 pal(float t){t=fract(t)*8.;int i=int(t),j=(i+1)%8;return mix(uPulse[i].rgb,uPulse[j].rgb,smoothstep(.02,.98,fract(t)));}
-vec3 grade(vec3 c,float lit){float l=dot(c,vec3(.2126,.7152,.0722));vec3 t=mix(vec3(l),c,.55)*uTwi*mix(vec3(.92,.98,1.22),vec3(1.38,1.14,1.0),smoothstep(.05,.62,l));return mix(t,c,lit);}
+vec3 grade(vec3 c,float lit){float l=dot(c,vec3(.2126,.7152,.0722));vec3 t=mix(vec3(l),c,.74)*uTwi*mix(vec3(.80,.92,1.34),vec3(1.40,1.10,1.02),smoothstep(.04,.60,l));return mix(t,c,lit);}
 float frontZ(float x){return uWave.x+.28*sin(x*.9+uTime*.7)+.16*sin(x*2.3-uTime*1.1)+.07*sin(x*5.1+uTime*1.9);}
 float sheet(float b){return b>0.?uWave.y*(1.-exp(-b*3.2))+uWave.y*.70*exp(-pow((b-.50)*2.2,2.))*smoothstep(0.,.3,b):0.;}
 float lace(vec2 p,float w){vec2 q=p+.10*vec2(sin(p.y*3.1+uTime*.5),cos(p.x*2.7-uTime*.4));float m=texture2D(tN,q*.09).b,a=texture2D(tC,q*.33).g,b=texture2D(tC,q.yx*.74+.31).g;w*=.35+1.1*m;return clamp((1.-smoothstep(w*.3,w,a))*(.55+.6*m)+.6*(1.-smoothstep(w*.2,w*.75,b)),0.,1.);}
@@ -91,8 +91,8 @@ float gSh;`,
       '#include <opaque_fragment>': `
  vec3 pul; float lt=lightField(P,pul); vec3 Vw=normalize(cameraPosition-vWp);
  // glints
- vec2 gc=floor(P*46.); float gr=hash21(gc); float gl=step(.990,gr)*pow(.5+.5*sin(gr*900.+dot(Vw.xz,vec2(31.,17.))*3.+uTime*(1.+gr*1.5)),12.);
- outgoingLight+=alb*gl*2.2*(1.-wet)*gSh; outgoingLight=grade(outgoingLight,lt);
+ vec2 gc=floor(P*46.); float gr=hash21(gc); float gl=step(.986,gr)*smoothstep(.50,.12,length(fract(P*46.)-.5))*pow(.5+.5*sin(gr*900.+dot(Vw.xz,vec2(31.,17.))*3.+uTime*(1.+gr*1.5)),12.);
+ outgoingLight+=alb*gl*3.2*(1.-wet)*gSh; outgoingLight=grade(outgoingLight,lt); {float pd=length((P-vec2(0.,-1.6))*vec2(.82,1.)); outgoingLight*=mix(mix(vec3(1.24,1.10,1.06),vec3(.74,.72,.93),smoothstep(.4,6.4,pd)),vec3(1.),lt);}
  // treasure glow shining up through the sand
  vec3 gw=vec3(0.); float tw=.62+.45*d2.b; float gg=step(.86,gr)*pow(.5+.5*sin(uTime*(2.+gr*3.)+gr*400.),4.);
  for(int i=0;i<12;i++){vec4 g=uGlow[i]; if(g.w<=.001)continue; float d=length(P-g.xy),cov=max(0.,vSy-g.z),R=.26+.26*cov; float k=exp(-d*d/(R*R)); float halo=exp(-d/(R*1.7))*.30; float ring=exp(-pow((d-(.35+.5*fract(uTime*.33+float(i)*.37)))*9.,2.))*(1.-fract(uTime*.33+float(i)*.37))*.28; gw+=uGlowC[i]*g.w*exp(-cov*1.9)*((k*1.25)*tw+halo+ring*(.4+d2.a)+gg*(k*2.6+halo*1.6))+vec3(1.,.95,.85)*g.w*k*k*exp(-cov*5.)*.7;}
@@ -105,7 +105,7 @@ float gSh;`,
   float hal=0.; for(int i=0;i<6;i++){float a=float(i)*1.0472+.4; hal+=smoothstep(.02,.16,-texture2D(tH,clamp((P+vec2(cos(a),sin(a))*(.13+.09*float(i%2))-FD.xy)*FD.zw,.0012,.9988)).r);} hal/=6.;
   float gk=gm*on*uGroove; vec3 li=mix(c*c*.35+c*(.58+.55*vein),c*.75+vec3(.62,.58,.50),deep2*.62)+(c*.4+.35)*flow*(.30+.5*deep2)+(c*.35+.5)*rim*.75+.5*step(.94,f2.a)*c;
   outgoingLight=mix(outgoingLight,li,gk*.94); outgoingLight+=c*hal*(1.-gm)*on*uGroove*.42+c*on*uGroove*.03;
-  outgoingLight+=pul*(.20+1.5*gm)*(.55+.9*d2.a)*uGroove; float sp=step(.972,gr)*pow(.5+.5*sin(gr*700.+uTime*5.),6.); outgoingLight+=sp*(c*.8+.5)*on*1.6*uGroove;}
+  outgoingLight+=pul*(.20+1.5*gm)*(.55+.9*d2.a)*uGroove; float sp=step(.966,gr)*smoothstep(.50,.10,length(fract(P*46.)-.5))*pow(.5+.5*sin(gr*700.+uTime*5.),6.); outgoingLight+=sp*(c*.8+.5)*on*1.6*uGroove;}
  #include <opaque_fragment>`,
     }
   });
