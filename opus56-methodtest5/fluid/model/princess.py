@@ -228,7 +228,7 @@ def assemble(P,X,G,nclump=230,per=22):
         m,th,az=eyeball(c_,r_*.995,gz+np.array([sg*-.03,0,0])); add('eye','eye',hx(m['v']),m['f'],eye_colors(th,az),rough=.05,th=th,az=az)
     hv0,hf0,_,_=compact(V,T[ht]); L=make_lashes(h,v0); add('lash','hairfine',hx(L['v']),L['f'],C(*SK['lash']),rough=.5); q=make_liner(h,v0); add('liner','hairfine',hx(q['v']),q['f'],C(*SK['lash']),rough=.5); b=make_brows(eye_frames(h,v0),hv0,hf0); add('brow','hairfine',hx(b['v']),b['f'],C(*SK['brow']),rough=.6)
     # garments
-    ROSE=(.80,.085,8); PALE=(.93,.030,20); GOLD=(.78,.115,82); BLUE=(.74,.085,240)
+    ROSE=(.72,.105,8); PALE=(.89,.034,20); GOLD=(.78,.115,82); BLUE=(.74,.085,240)
     (bv,bf,bw),(ev,ef,ew)=bodice(P,G); th=np.arctan2(bv[:,0],-(bv[:,1]+.02)); seam=np.zeros(len(bv)); 
     for t in (0.,.42,-.42,1.0,-1.0): seam=np.maximum(seam,np.exp(-((th-t)/.018)**2))
     bc=C(*ROSE)*(1-.25*seam[:,None]); add('bodice','silk',A(bv,bw),bf,bc,rough=.5); add('trim','gold',A(ev,ew),ef,C(*GOLD),rough=.28)
@@ -237,7 +237,7 @@ def assemble(P,X,G,nclump=230,per=22):
     k=np.argmin(np.abs(ang-(-np.pi*.5+1.0))); bp=np.array([cw[0]+(rad[k]+.018)*np.cos(ang[k]),cw[1]+(rad[k]+.018)*np.sin(ang[k]),cw[2]+.002]); bn_=np.array([np.cos(ang[k]),np.sin(ang[k]),0]); Rb=np.stack([np.cross(-bn_,[0,0,1]),-bn_,[0,0,1]],1)
     for v,f in bow(bp,Rb,1.05): add('bow','silk',A(v,np.repeat(P.near(bp[None]),len(v),0)),f,C(*BLUE),rough=.42,thin=1)
     # skirt: cloth result, refined once
-    nl,na=X.shape[:2]; vq,Q=ringgrid(X); tt=np.repeat(np.linspace(0,1,nl),na); uu=np.tile(np.arange(na)/na,nl); csu=np.stack([np.cos(uu*2*np.pi),np.sin(uu*2*np.pi),tt],1); V,T,(cs,)=subdiv(vq,Q,1,[csu]); tt=cs[:,2]; uu=np.mod(np.arctan2(cs[:,1],cs[:,0])/(2*np.pi),1); sk=C(.80,.085,8)*(1-ss(.1,1,tt)[:,None])+C(.90,.045,15)*ss(.1,1,tt)[:,None]; add('skirt','silk',V,T,sk,rough=.5,uv=np.stack([uu,tt],1),emb=1,thin=1)
+    nl,na=X.shape[:2]; vq,Q=ringgrid(X); tt=np.repeat(np.linspace(0,1,nl),na); uu=np.tile(np.arange(na)/na,nl); csu=np.stack([np.cos(uu*2*np.pi),np.sin(uu*2*np.pi),tt],1); V,T,(cs,)=subdiv(vq,Q,1,[csu]); tt=cs[:,2]; uu=np.mod(np.arctan2(cs[:,1],cs[:,0])/(2*np.pi),1); sk=C(.72,.105,8)*(1-ss(.05,.95,tt)[:,None])+C(.86,.060,14)*ss(.05,.95,tt)[:,None]; add('skirt','silk',V,T,sk,rough=.5,uv=np.stack([uu,tt],1),emb=1,thin=1)
     hem=closed_tube(X[-1],.0032,6,460); add('hem','gold',hem['v'],hem['f'],C(*GOLD),rough=.3)
     # hair on the posed body incl. dress
     bv2,bf2,(bw2,),_=compact(v0,F,[P.W]); pb=A(bv2,bw2); pf=tri(bf2); P3,R,SH,si,PA=hair(P,pb,pf,G,nclump=nclump,per=per); hv,hf,hn,ht_,hs=strands(P3,R,si,3); L0=np.clip(.66+.07*(SH[:,1]-.5)*2+.03*np.sin(SH[:,0]*2.4),.4,.82); hcol=np.repeat(oklch(L0,.085+.02*SH[:,1],72+5*np.sin(SH[:,0])),len(si)*3,0)*(.55+.75*hs[:,None]**.7); add('hair','hair',hv,hf,hcol,n=hn,tan=ht_,rough=.38,t=hs)
