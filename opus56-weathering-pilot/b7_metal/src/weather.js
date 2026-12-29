@@ -6,12 +6,12 @@ const QS=(k,d)=>+(location.search.match(k+'=([\\d.]+)')||[0,d])[1],DIRS=QS('d',6
 const AT=QS('s',4096*(matchMedia('(pointer:coarse)').matches?.5:1));let AD=6/AT;          // 展開図の1辺(テクセル) / 1テクセルの実寸(m。収まる最小値を探す)
 let NW=0,TW,TB,WA,WM,tdraw=[],DY;
 // 色はすべて OKLCH で宣言する
-const WC=[[.30,.022,275],[.42,.026,265],[.58,.022,250],[.43,.105,42],[.33,.070,38],[.62,.070,168],[.52,.075,185],[.40,.062,45],[.80,.028,120],   // 0-8 塗膜 褪せ 鋼 赤錆 濃錆 緑青 青緑青 地銅 水垢
-  [.62,.098,76],[.50,.080,68],[.42,.075,45],[.42,.055,75],[.50,.055,160],[.80,.105,72],[.86,.115,92],[.20,.030,292],[.70,.034,78]].flatMap(c=>lch(...c));  // 9 曇り金 10 褐金 11 箔の下地 12 鐘の皮膜 13 鐘の緑 14 磨かれた青銅 15 光る金 16 汚れ 17 埃
+const WC=[[.30,.022,275],[.38,.028,262],[.54,.024,250],[.40,.088,48],[.30,.055,42],[.62,.070,168],[.52,.075,185],[.40,.062,45],[.80,.028,120],   // 0-8 塗膜 褪せ 鋼 赤錆 濃錆 緑青 青緑青 地銅 水垢
+  [.62,.098,76],[.50,.080,68],[.42,.075,45],[.36,.062,50],[.42,.050,150],[.78,.105,70],[.86,.115,92],[.20,.030,292],[.58,.034,80]].flatMap(c=>lch(...c));  // 9 曇り金 10 褐金 11 箔の下地 12 鐘の皮膜 13 鐘の緑 14 磨かれた青銅 15 光る金 16 汚れ 17 埃
 // 折れ目の辺（法線が40度以上変わる所）を集める
 const crease=k=>{let[V,I]=parts[k],M=new Map,r=[],v=i=>[V[i*7],V[i*7+1],V[i*7+2]],K=p=>p.map(x=>round(x*2e3)).join();
   for(let i=0;i<I.length;i+=3){let q=[v(I[i]),v(I[i+1]),v(I[i+2])],n=cross(add(q[1],q[0],-1),add(q[2],q[0],-1));if(hypot(...n)<1e-7)continue;n=nrm(n);
-    J(3,j=>{let a=q[j],b=q[(j+1)%3],x=K(a),y=K(b),z=x<y?x+'|'+y:y+'|'+x,m=M.get(z);if(!m)M.set(z,n);else if(dot(m,n)<.76)r.push(...a,...b)})}return r};
+    J(3,j=>{let a=q[j],b=q[(j+1)%3],x=K(a),y=K(b),z=x<y?x+'|'+y:y+'|'+x,m=M.get(z);if(!m)M.set(z,[n,a,b]);else{if(dot(m[0],n)<.76)r.push(...a,...b);m[1]=0}})}M.forEach(m=>m[1]&&hypot(...add(m[1],m[2],-1))>.01&&r.push(...m[1],...m[2]));return r};   // 1枚の面だけが使う辺（鐘の口）も角として扱う
 // 塔の範囲を、深度図1組で覆える大きさの塊に分ける [中心, 半径]
 const CLU=[...[0,1,2,3].map(i=>{let a=i*PI/2;return[[TWX+sin(a)*3.8,20,TWZ+cos(a)*3.8],3]}),[[TWX,25.4,TWZ],2.2],[[TWX,35.6,TWZ],8.4],...[0,1,2,3].map(i=>{let a=i*PI/2;return[[TWX+cos(a)*1.4+sin(a)*3.7,3,TWZ-sin(a)*1.4+cos(a)*3.7],1.9]})];
 const sizeOf=k=>{let V=parts[k][0],lo=[9,9,9],hi=[-9,-9,-9];J(V.length/7,i=>J(3,a=>{lo[a]=min(lo[a],V[i*7+a]);hi[a]=max(hi[a],V[i*7+a])}));return[lo,hi]};
@@ -36,7 +36,7 @@ const wear=(n0,S0_)=>{
   WA=fbo(AT,AT,[tex(AT,AT,34842)]);WM=fbo(AT,AT,[tex(AT,AT,32856,0,3),tex(AT,AT,32856,0,3)]);
   // 塊ごとの描画リスト（塔だけ・金属だけ）
   const keep=[draws,dd],occ=up_(tower.map((L,k)=>L.concat(DY[k]||[]))),lists=CLU.map((_,c)=>{const L=parts.map(()=>[]);all.map(t=>t.c==c&&L[t.k].push(t.a));return up_(L)}),sh=layers(2048,16);
-  const each=(Ls,o)=>Ls.map(([A,c,n,,,pt])=>{const k=parts.indexOf(pt),e=box[k];const cr=pt.cr??=crease(k);J(k==RG?8:6,f=>{pbake({...o,uF:f,uB:pt[2],uS1:cr.length/6,uG:cr.length?cr:[0,0,0],uV1:k==RG?[.1,.1,.1]:e[1].map((v,i)=>v-e[0][i])});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})});
+  const each=(Ls,o)=>Ls.map(([A,c,n,,,pt])=>{const k=parts.indexOf(pt),e=box[k];const cr=pt.cr??=crease(k);J(k==RG?8:6,f=>{const p=((f>>1)+1)%3,q=(p+1)%3,b=k==RG?[0,.44,PI/2,.555]:[e[0][p],e[0][q],e[1][p],e[1][q]];pbake({...o,uF:f,uH0:[(b[0]+b[2])/2,(b[1]+b[3])/2,4/(b[2]-b[0]),4/(b[3]-b[1])],uB:pt[2],uS1:cr.length/6,uG:cr.length?cr:[0,0,0],uV1:k==RG?[.1,.1,.1]:e[1].map((v,i)=>v-e[0][i])});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})});
   const o0={uS:S0,uE:[0,0,0],uT:t,uM,uTw:2,uK:1,uV:M4I,uAT:AT};
   on(WA);g.disable(2929);g.clearBufferfv(6144,0,[0,0,0,0]);
   const ND=DIRS;/*DEV*/const ck=n=>{let e=g.getError();e&&!wear.e&&(wear.e=n+' '+e)};ck('init');/*END*/CLU.map(([o,r],c)=>J(ND,b=>{const Ms=[],Ls=[];draws=occ;dd=[];
@@ -45,3 +45,4 @@ const wear=(n0,S0_)=>{
   wear.bake=Y=>{on(WM);g.disable(2929);g.clearBufferfv(6144,0,[.4,.35,.3,.5]);g.clearBufferfv(6144,1,[.5,.5,.5,1]);bindT([WA.t[0],sh,TW]);lists.map(L=>each(L,{...o0,uZ:2,uY:Y,uC:WC,uA:1,g0:0}));WM.t.map(t=>{g.bindTexture(3553,t);g.generateMipmap(3553)})};
   wear.bake(63);[draws,dd]=keep};
 const M4I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const reseed=()=>seed=4321;                                   // 撮影の前後比較で、反射光の抽選を揃える
