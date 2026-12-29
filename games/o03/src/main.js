@@ -235,7 +235,7 @@ cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointe
 cv.addEventListener('pointermove', e => { e.preventDefault(); touchMove(e.pointerId, ...pos(e)); });
 cv.addEventListener('pointerup', e => { e.preventDefault(); au.unlock(); touchUp(e.pointerId, false); });
 for (const t of ['pointercancel', 'lostpointercapture']) cv.addEventListener(t, e => touchUp(e.pointerId, t === 'pointercancel'));
-for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(t, e => { e.preventDefault(); if (t === 'touchend') au.unlock(); }, { passive: false });
+for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); if (t === 'touchend') au.unlock(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const id of [...PT.keys()]) touchUp(id, true); if (au.ctx) au.ctx.suspend().catch(() => { }); } else if (au.ctx) { au.ctx.resume().catch(() => { }); lastT = 0; } });
 
 // ---- per beat ------------------------------------------------------------
@@ -356,8 +356,8 @@ function resize() { W = innerWidth; H = innerHeight; const cap = Math.min(device
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 let lastT = 0, acc = 0, frames = 0;
 function frame(t) {
-  requestAnimationFrame(frame); if (document.hidden || G.stop) { lastT = 0; return; } const real = lastT ? Math.min(.5, (t - lastT) / 1000) : 1 / 60; lastT = t; update(Math.min(real, .05), real); gl.render(scene, cam);
-  acc += real; if (++frames === 50) { const ms = acc / frames * 1000; if (ms > 21 && dpr > 1 && G.time > 2) { dpr = Math.max(1, dpr * .86); gl.setPixelRatio(dpr); gl.setSize(W, H, false); } acc = 0; frames = 0; }
+  requestAnimationFrame(frame); if (document.hidden || G.stop) { lastT = 0; return; } const real = lastT ? Math.min(.5, (t - lastT) / 1000) : 1 / 60; lastT = t; update(Math.min(real, .05), real); if (!gl.shadowMap.autoUpdate) gl.shadowMap.needsUpdate = frames % 2 === 0; gl.render(scene, cam);
+  acc += real; if (++frames === 50) { const ms = acc / frames * 1000; if (ms > 21 && dpr > 1 && G.time > 2) { dpr = Math.max(1, dpr * .86); gl.setPixelRatio(dpr); gl.setSize(W, H, false); } else if (ms > 24 && G.time > 4) gl.shadowMap.autoUpdate = false; /* last resort: shadows every other frame */ acc = 0; frames = 0; }
 }
 resize(); startRound(true); while (pile.length < 14) { const c = sweet(pile.length % NK, 0, 1, 0, 0, 0, 0, { s: 1 }); c.st = 'pile'; pile.push(c); tally[c.k]++; } G.got = 14; place(0, true);
 // read-only view of the state plus a clock hand for automated checks
