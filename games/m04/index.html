@@ -3886,6 +3886,7 @@ void main() {
 // ───────────────────────── アイスクリームやさん ─────────────────────────
 // 1. 道具箱：数学・乱数・ノイズ・バネ
 await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); // 先に幕を見せる
+if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i]; } });
 const { PI, sin, cos, abs, min, max, sqrt, pow, floor, ceil, round, hypot, exp, atan2, sign, random } = Math;
 const TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
@@ -4307,6 +4308,7 @@ const accGeo = {
   cap: c => new Kit().add(new T.SphereGeometry(.24, 22, 10, 0, TAU, 0, PI / 2), c, [0, 0, 0], [1, .8, 1]).add('ball', c, [0, .01, .2], [.2, .025, .16]).add('bead', 0xffffff, [0, .19, 0], .035).build(),
   flower: c => { const k = new Kit(); for (let i = 0; i < 5; i++) k.add('ball', c, [cos(i * TAU / 5) * .06, sin(i * TAU / 5) * .06, 0], [.052, .052, .024]); return k.add('ball', 0xffe066, [0, 0, .015], [.035, .035, .025]).build(); }
 };
+for (const k in accGeo) { const mk = accGeo[k], memo = {}; accGeo[k] = c => memo[c] || (memo[c] = mk(c)); }
 const _v = v3(), _w = v3(), _q = new T.Quaternion(), UP = v3(0, 1, 0);
 const POSE = () => ({ hop: 0, sq: 1, lean: 0, roll: 0, hp: 0, hy: 0, hr: 0, lx: 0, lz: .22, rx: 0, rz: .22, ll: 0, lr: 0, open: 0, sit: 0, spin: 0, by: 0 });
 let animalNo = 0;
@@ -4435,7 +4437,7 @@ const terrain = (() => {
         float pd=abs(vQ.x)+(t2-.5)*.5+(t3-.5)*.9,pm=smoothstep(vQ.y+.07,vQ.y-.07,pd)*vQ.z,pe=smoothstep(vQ.y+.34,vQ.y+.02,pd)*vQ.z;
         diffuseColor.rgb*=.86+.28*mix(t1,t2,.5);diffuseColor.rgb*=1.-.16*pe*(1.-pm);
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.90,.70,.43),vec3(.80,.55,.30),smoothstep(.45,.75,t1)*.5+smoothstep(vQ.y-.45,vQ.y,pd)*.35),pm);`)
-      .replace('#include <opaque_fragment>', 'float rd=length(vW.xz-vec2(0.,-.2));float rg=exp(-pow((rd-uR)/(.35+uR*.05),2.))*uA;outgoingLight+=vec3(1.,.82,.62)*rg*.75+diffuseColor.rgb*.05*uLight;\n#include <opaque_fragment>'); };
+      .replace('#include <opaque_fragment>', 'float rd=length(vW.xz-vec2(0.,-.2));float rg=exp(-pow((rd-uR)/(.35+uR*.05),2.))*uA;outgoingLight+=diffuseColor.rgb*.05*uLight;outgoingLight=mix(outgoingLight,mix(vec3(1.,.93,.55),vec3(1.,.62,.78),smoothstep(-.5,.7,(rd-uR)/(.35+uR*.05))),min(.8,rg));\n#include <opaque_fragment>'); };
   const t = meshOf(g, m, world, 0, 0, 0, false, true); return t;
 })();
 // 空
@@ -4487,7 +4489,7 @@ const clearOf = (x, z, r) => abs(x - pathX(z)) > r && hypot(x - LAKE.x, (z - LAK
 // 雲
 const clouds = (() => {
   seed = 88; const mat = fancy(std({ roughness: 1 }), { rim: .15, fill: .4 }), list = [];
-  const mk = n => { const p = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; const r = (1 - u * u * .6) * rnd(.6, .82); p.push(EL(u * 1.35, r * .72 + rnd(-.04, .1), rnd(-.12, .12), r * .92, r * .92, r * .8, 0xffffff, { k: .07 })); } p.push(EL(0, .1, .1, 1.75, .3, .6, 0xffffff, { k: .1 }), EL(-.4, .22, .4, .5, .36, .4, 0xffffff, { k: .08 }), EL(.45, .2, .42, .46, .33, .38, 0xffffff, { k: .08 })); return sculpt(p, 28, (c, x, y) => { const k = smooth(-.25, .55, y); c.setRGB(lerp(.72, 1, k), lerp(.84, 1, k), lerp(.98, 1, k)); }); };
+  const mk = n => { const p = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; const r = (1 - u * u * .6) * rnd(.6, .82); p.push(EL(u * 1.35, r * .72 + rnd(-.04, .1), rnd(-.12, .12), r * .92, r * .92, r * .8, 0xffffff, { k: .07 })); } p.push(EL(0, .2, .08, 1.3, .32, .55, 0xffffff, { k: .16 }), EL(-.4, .22, .4, .5, .36, .4, 0xffffff, { k: .08 }), EL(.45, .2, .42, .46, .33, .38, 0xffffff, { k: .08 })); return sculpt(p, 28, (c, x, y) => { const k = smooth(-.25, .55, y); c.setRGB(lerp(.72, 1, k), lerp(.84, 1, k), lerp(.98, 1, k)); }); };
   const gs = [mk(5), mk(6), mk(4)];
   [[-22, 13, -56, 2.3], [17, 14.5, -58, 2.6], [-36, 17, -66, 3.2], [36, 12, -60, 2.4], [3, 17.5, -80, 3.6], [-14, 21, -80, 3], [26, 21, -80, 3.8], [-46, 11, -70, 2.6], [8, 24, -80, 2.4]].forEach(([x, y, z, s], i) => { const m = meshOf(gs[i % 3], mat, world, x, y, z, false, false); m.scale.setScalar(s); m.userData = { x, s, w: rnd(TAU), v: rnd(.06, .16), wig: new Spring(1, 120, 6) }; list.push(m); });
   return { list, mat, geo: gs };
@@ -4505,7 +4507,7 @@ const homes = [];
   // 0 土の丘のおうち
   for (const s of [-1, 1]) { const h = home(6.4 * s, -6.6, -s * .75); const k = new Kit().add(sculpt([EL(0, 0, 0, 1.25, 1.12, 1, 0x86cf5f), EL(.5, .1, -.2, .8, .7, .8, 0x86cf5f, { k: .3 })], 22, (c, x, y, z) => { const n = noise(x * 3, y * 3, z * 3); c.lerp(hex(0x62b551), n * .6); }), null).add('disc', 0xd99a5b, [0, .42, .97], [.5, .1, .5], [PI / 2 - .16, 0, 0]).add('disc', s < 0 ? 0xff8f7e : 0x6fb7f0, [0, .42, 1.01], [.41, .1, .41], [PI / 2 - .16, 0, 0]).add('ball', 0xffe08a, [.24, .42, 1.09], .045).add('ball', 0xffffff, [-.5, .95, .55], .07).add('ball', 0xffb3cf, [.6, .86, .5], .08); k.mesh(M.matte, h.g, true); h.door = v3(5.6 * s, 0, -5.5); homes.push(h); }
   // 1 きのこの村
-  { const h = home(-7.6, -15.6, .45); const mush = (x, z, s, col) => { const k = new Kit(); k.add(loopGrid(12, 26, (t, a) => { const r = .62 + .1 * cos(t * PI) + .06 * t; return [cos(a) * r, 1.05 * (1 - t), sin(a) * r]; }, () => hex(0xfff3dc)), null).add(new T.SphereGeometry(1.12, 30, 14, 0, TAU, 0, PI * .5), col, [0, .92, 0], [1, .82, 1]).add('disc', 0xffe9cc, [0, .93, 0], [1.1, .05, 1.1]); for (let i = 0; i < 9; i++) { const a = i * 2.4, e = .25 + (i % 3) * .42, r = 1.11; k.add('ball', 0xffffff, [cos(a) * sin(e) * r, .92 + cos(e) * r * .82, sin(a) * sin(e) * r], [.17, .06, .17], [sin(a) * e, 0, -cos(a) * e]); } k.add('disc', 0xa8683a, [0, .4, .6], [.25, .1, .25], [PI / 2, 0, 0]).add('box', 0xa8683a, [0, .2, .6], [.5, .42, .1]).add('ball', 0xffd257, [.14, .36, .67], .035).add('ball', 0xbfe8ff, [.47, .62, .42], [.12, .12, .05], [0, .85, 0]); const m = k.mesh(M.satin, h.g, false); m.position.set(x, ground(h.at.x + x, h.at.z + z) - h.g.position.y - .05, z); m.scale.setScalar(s); m.rotation.y = -x * .12; }; mush(0, 0, 1.35, 0xff6f6a); mush(-2.6, -1.4, 1, 0xffa14d); mush(2.2, -1.9, .85, 0xb68cf0); h.door = v3(-6.4, 0, -13.9); homes.push(h); }
+  { const h = home(-7.6, -15.6, .45); const mush = (x, z, s, col) => { const k = new Kit(); k.add(loopGrid(12, 26, (t, a) => { const r = .62 + .1 * cos(t * PI) + .06 * t; return [cos(a) * r, 1.05 * (1 - t), sin(a) * r]; }, () => hex(0xfff3dc)), null).add(new T.SphereGeometry(1.12, 30, 14, 0, TAU, 0, PI * .5), col, [0, .92, 0], [1, .82, 1]).add('disc', 0xffe9cc, [0, .93, 0], [1.1, .05, 1.1]); for (let i = 0; i < 9; i++) { const a = i * 2.4, e = .25 + (i % 3) * .42, r = 1.11; k.add('ball', 0xffffff, [cos(a) * sin(e) * r, .92 + cos(e) * r * .82, sin(a) * sin(e) * r], [.17, .06, .17], [sin(a) * e, 0, -cos(a) * e]); } k.add('disc', 0x8f5630, [0, .42, .64], [.27, .2, .27], [PI / 2, 0, 0]).add('box', 0x8f5630, [0, .2, .64], [.54, .44, .2]).add('disc', 0xc07d48, [0, .42, .67], [.21, .2, .21], [PI / 2, 0, 0]).add('box', 0xc07d48, [0, .2, .67], [.42, .44, .2]).add('ball', 0xffd257, [.13, .36, .79], .035).add('ball', 0xbfe8ff, [.47, .62, .42], [.12, .12, .05], [0, .85, 0]); const m = k.mesh(M.satin, h.g, false); m.position.set(x, ground(h.at.x + x, h.at.z + z) - h.g.position.y - .05, z); m.scale.setScalar(s); m.rotation.y = -x * .12; }; mush(0, 0, 1.35, 0xff6f6a); mush(-2.6, -1.4, 1, 0xffa14d); mush(2.2, -1.9, .85, 0xb68cf0); h.door = v3(-6.4, 0, -13.9); homes.push(h); }
   // 2 森の切り株の家
   { const h = home(8, -24, -.5); const k = new Kit().add(loopGrid(16, 40, (t, a) => { const f = 1 + .34 * pow(t, 5) * (1 + .6 * sin(a * 5)); const r = .95 * f + .04 * sin(a * 11); return [cos(a) * r, 2.1 * (1 - t), sin(a) * r]; }, (x, y, z, t, a) => hex(0xa9713f).multiplyScalar(.86 + .2 * abs(sin(a * 11)))), null).add('disc', 0xf2cf94, [0, 2.1, 0], [.96, .06, .96]).add(new T.TorusGeometry(.55, .03, 6, 30), 0xcf9a5b, [0, 2.14, 0], 1, [PI / 2, 0, 0]).add(new T.TorusGeometry(.28, .03, 6, 24), 0xcf9a5b, [0, 2.14, 0], 1, [PI / 2, 0, 0]).add('disc', 0x4d8f55, [0, .72, 1.08], [.42, .5, .42], [PI / 2, 0, 0]).add('box', 0x4d8f55, [0, .36, 1.08], [.84, .72, .5]).add('disc', 0x74bd6f, [0, .72, 1.12], [.33, .48, .33], [PI / 2, 0, 0]).add('box', 0x74bd6f, [0, .38, 1.12], [.66, .68, .48]).add('ball', 0xffd257, [.2, .6, 1.38], .05).add('ball', 0xfff2ad, [-.62, 1.45, .74], [.2, .2, .06], [0, -.7, 0]).add('ball', 0xfff2ad, [.62, 1.45, .74], [.2, .2, .06], [0, .7, 0]); for (let i = 0; i < 4; i++) k.add('ball', [0x7fd36c, 0x92dc6e, 0x68c874, 0x7fd36c][i], [cos(i * 1.6) * .85, 2.35 + (i % 2) * .2, sin(i * 1.6) * .8 - .15], [.62, .5, .6]); const m = k.mesh(M.matte, h.g, false); m.scale.setScalar(1.45); h.door = v3(6.4, 0, -22); homes.push(h); }
   // 3 湖の小舟
@@ -4521,7 +4523,7 @@ const SPOTS = [[-2.6, -8.9], [2.8, -8.9], [-4.6, -8.6], [4.8, -8.6], [-3.7, -10.
 (() => {
   const n = 64, tex = (r, g, b) => { const a = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = (i % 32) < 16 ? 1 : 0, v = (j % 32) < 16 ? 1 : 0, k = (u + v) / 2, q = (j * n + i) * 4, w = 1 - .05 * ((i + j) % 2); a[q] = lerp(255, r, k) * w; a[q + 1] = lerp(252, g, k) * w; a[q + 2] = lerp(246, b, k) * w; a[q + 3] = 255; } const t = new T.DataTexture(a, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
   [[-4.7, -10.2, 3.1, [244, 110, 130]], [4.9, -10.2, 3.1, [92, 168, 236]]].forEach(([cx, cz, r, c]) => {
-    const P = [], N = [], uv = [], I = [], R = 14, A = 56; for (let j = 0; j <= R; j++) for (let i = 0; i < A; i++) { const a = i / A * TAU, q = r * j / R * (1 + (j === R ? .02 * sin(a * 24) : 0)), x = cx + cos(a) * q, z = cz + sin(a) * q * .95; P.push(x, ground(x, z) + .035, z); N.push(0, 1, .1); uv.push(x * .42, z * .42); }
+    const P = [], N = [], uv = [], I = [], R = 14, A = 56; for (let j = 0; j <= R; j++) for (let i = 0; i < A; i++) { const a = i / A * TAU, q = r * j / R * (1 + (j === R ? .02 * sin(a * 24) : 0)), x = cx + cos(a) * q, z = cz + sin(a) * q * .95; P.push(x, ground(x, z) + .065, z); N.push(0, 1, .1); uv.push(x * .42, z * .42); }
     for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) { const a = j * A + i, b = j * A + (i + 1) % A; I.push(a, b, a + A, b, b + A, a + A); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(I); const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: tex(...c), roughness: .9, side: T.DoubleSide })); m.receiveShadow = true; world.add(m);
   });
@@ -4542,7 +4544,7 @@ let dusk = 0, duskT = 0;
 const DAY = { hemi: hex(0xeaf4ff), gnd: hex(0xffdcc8), sun: hex(0xfff0da), fog: hex(0xcfeafc) }, EVE = { hemi: hex(0xa99cff), gnd: hex(0xff9aa0), sun: hex(0xffa98e), fog: hex(0xc98fc4) };
 function worldStep(dt) {
   const t = U.time.value; if (abs(dusk - duskT) > .0005) dusk = damp(dusk, duskT, .75, dt); else dusk = duskT;
-  skyU.dusk.value = dusk; hemi.color.copy(DAY.hemi).lerp(EVE.hemi, dusk); hemi.groundColor.copy(DAY.gnd).lerp(EVE.gnd, dusk); hemi.intensity = lerp(.85, .62, dusk); sun.color.copy(DAY.sun).lerp(EVE.sun, dusk); sun.intensity = lerp(2.9, 1.05, dusk); rimL.intensity = lerp(.9, 1.6, dusk); scene.fog.color.copy(DAY.fog).lerp(EVE.fog, dusk); scene.environmentIntensity = lerp(.34, .26, dusk); U.light.value = lerp(1, .72, dusk); partyL.intensity = dusk * 60;
+  skyU.dusk.value = dusk; hemi.color.copy(DAY.hemi).lerp(EVE.hemi, dusk); hemi.groundColor.copy(DAY.gnd).lerp(EVE.gnd, dusk); hemi.intensity = lerp(.85, .62, dusk); sun.color.copy(DAY.sun).lerp(EVE.sun, dusk); sun.intensity = lerp(2.9, 1.05, dusk); rimL.intensity = lerp(.9, 1.6, dusk); scene.fog.color.copy(DAY.fog).lerp(EVE.fog, dusk); scene.environmentIntensity = lerp(.34, .26, dusk); U.light.value = lerp(1, .72, dusk); partyL.intensity = dusk * 40;
   lamps.mat.color.setScalar(lerp(.82, 1.25, dusk) * (1 + .06 * sin(t * 3))); lamps.halo.material.opacity = dusk * (.85 + .1 * sin(t * 2.3));
   for (const c of clouds.list) { const u = c.userData; u.x += u.v * dt; if (u.x > 46) u.x = -46; const w = u.wig.step(dt); c.position.x = u.x; c.scale.set(u.s / w, u.s * w, u.s); }
   for (const h of homes) { const w = h.wig.step(dt), b = h.base || 1; h.g.scale.set(b / sqrt(w), b * w, b / sqrt(w)); if (h.bob) { h.bob.position.y = sin(t * 1.2) * .06; h.bob.rotation.z = sin(t * .9) * .05; } if (h.moon) h.g.rotation.z = sin(t * .6) * .05; }
@@ -4727,7 +4729,7 @@ const board = (() => {
   const L = [], R = []; for (let i = 0; i < 10; i++) { L.push(mk(9 - i, -1, ghost)); R.push(mk(i, 1, pawG)); }
   const B = { L, R, swing(s) { s.sw.v += 3.2; s.pop.v += 9; },
     where(s, out) { s.d.getWorldPosition(out); return out; },
-    addCone(i, colors) { const s = L[i % 10], tier = floor(i / 10) % 5, n = colors.length; if (s.on) s.d.remove(s.on); s.b.visible = false; const show = n <= 3 ? colors : [colors[0], colors[floor(n / 2)], colors[n - 1]]; const k = new Kit().add('cone', [0xe5a24c, 0xff9fbc, 0x86cdf4, 0xb99cf2, 0xffcf4a][tier], [0, -.021, 0], [.0165, .046, .0165], [PI, 0, 0]); const m = show.length; show.forEach((f, j) => k.add('ball', f.col.getHex(), [0, .006 + j * .0155, 0], [.0185 - j * .0008, .0145, .0165])); if (n >= 5) k.add(shapeGeo(starShape(.011), .003, .002), 0xffd23f, [0, .004 + m * .0155 + .009, .006]); s.on = meshOf(k.build(), M.satin, s.d, 0, m > 1 ? -.006 * (m - 1) : 0, 0, false, false); B.swing(s); },
+    addCone(i, colors) { const s = L[i % 10], tier = floor(i / 10) % 5, n = colors.length; if (s.on) { s.d.remove(s.on); s.on.geometry.dispose(); } s.b.visible = false; const show = n <= 3 ? colors : [colors[0], colors[floor(n / 2)], colors[n - 1]]; const k = new Kit().add('cone', [0xe5a24c, 0xff9fbc, 0x86cdf4, 0xb99cf2, 0xffcf4a][tier], [0, -.021, 0], [.0165, .046, .0165], [PI, 0, 0]); const m = show.length; show.forEach((f, j) => k.add('ball', f.col.getHex(), [0, .006 + j * .0155, 0], [.0185 - j * .0008, .0145, .0165])); if (n >= 5) k.add(shapeGeo(starShape(.011), .003, .002), 0xffd23f, [0, .004 + m * .0155 + .009, .006]); s.on = meshOf(k.build(), M.satin, s.d, 0, m > 1 ? -.006 * (m - 1) : 0, 0, false, false); B.swing(s); },
     addFace(i, id) { const s = R[i]; if (!s) return; s.b.geometry = med; if (s.on) s.d.remove(s.on); const h = s.on = meshOf(iconOf(id), M.satin, s.d, 0, -.002, .007, false, false); h.scale.set(.05, .05, .024); B.swing(s); },
     resetFaces() { R.forEach((s, i) => later(i * .06, () => { if (s.on) s.d.remove(s.on); s.on = null; s.b.geometry = pawG; B.swing(s); })); },
     // 山場を越えた数だけ、軒先に金の星
@@ -4766,12 +4768,12 @@ class Parfait {
     const s = STEPS[this.i], g = this.g; const i = this.i++; this.wig.v -= 1.5; let top = this.y;
     if (s.k === 'flake') this.layer(s.h, s.c, s.c2, M.matte, (k, H, at) => { for (let q = 0; q < 170; q++) { const a = rnd(TAU), y = rnd(.05, H + .03); k.add('chunk', pick([0xf5bf62, 0xe09a3c, 0xffd389, 0xc9822f]), at(a, y, -.01), [rnd(.05, .1), rnd(.015, .03), rnd(.05, .09)], [rnd(TAU), rnd(TAU), rnd(TAU)]); } });
     if (s.k === 'cream') this.layer(s.h, s.c, s.c2, M.cream);
-    if (s.k === 'berry') this.layer(s.h, s.c, s.c2, M.cream, (k, H, at) => { for (let q = 0; q < 11; q++) { const a = q / 11 * TAU + .15, p = at(a, H * .52, -.012); k.add(sliceGeo, null, p, [.44, .44, .22], [0, PI / 2 - a, (q % 2 ? .25 : -.2)]); } });
+    if (s.k === 'berry') this.layer(s.h, s.c, s.c2, M.cream, (k, H, at) => { for (let q = 0; q < 11; q++) { const a = q / 11 * TAU + .15, p = at(a, H * .52, .012); k.addM(sliceGeo, null, new T.Matrix4().compose(v3(...p), new T.Quaternion().setFromEuler(new T.Euler(.2, PI / 2 - a, q % 2 ? .22 : -.18, 'YXZ')), v3(.44, .44, .2))); } });
     if (s.k === 'jelly') this.layer(s.h, s.c, s.c2, M.jelly, (k, H, at) => { for (let q = 0; q < 26; q++) { const a = rnd(TAU), y = rnd(.12, H * .9); const st = q % 2; k.add(st ? shapeGeo(starShape(.12), .02, .02) : 'bead', pick([0xffffff, 0xd9f5ff, 0xfff2a8, 0xffc0d8]), at(a, y, .0), st ? .9 : rnd(.03, .07), [0, PI / 2 - a, rnd(TAU)]); } });
     if (s.k === 'mango') this.layer(s.h, s.c, s.c2, M.cream, (k, H, at) => { for (let q = 0; q < 34; q++) { const a = rnd(TAU), y = rnd(.1, H * .95); k.add(boxC, pick([0xffa51f, 0xffb93e, 0xff9412]), at(a, y, -.05), rnd(.15, .22), [rnd(TAU), rnd(TAU), rnd(TAU)]); } });
     if (s.k === 'brownie') this.layer(s.h, s.c, s.c2, M.waffle, (k, H, at) => { for (let q = 0; q < 24; q++) { const a = rnd(TAU); k.add(boxC, pick([0x6c3719, 0x8a4d2a, 0x552811]), at(a, rnd(.08, H * .9), -.06), rnd(.14, .24), [rnd(TAU), rnd(TAU), rnd(TAU)]); } for (let q = 0; q < 14; q++) k.add('bead', 0xfff4e4, at(rnd(TAU), rnd(.08, H), .0), .045); });
     if (s.k === 'scoop') { const m = meshOf(f.hi[i % 2], M.ice, g, ...s.at); m.scale.setScalar(s.s); m.rotation.y = i * 2; this.pop(m, 170, 9); top = s.at[1]; }
-    if (s.k === 'whip') { const m = meshOf(creamGeo(.86, 1.3), M.cream, g, 0, 4.42, .12); this.pop(m, 150, 9); for (let q = 0; q < 9; q++) { const a = q / 9 * TAU + .2, c = meshOf(Parfait.small || (Parfait.small = creamGeo(.27, .4, 1.6)), M.cream, g, cos(a) * 1.4, 3.52, sin(a) * 1.4); this.pop(c, 160 + q * 9, 9); } top = 4.6; }
+    if (s.k === 'whip') { const m = meshOf(creamGeo(.86, 1.3), M.cream, g, 0, 4.42, .12); this.pop(m, 150, 9); const small = creamGeo(.27, .4, 1.6); for (let q = 0; q < 9; q++) { const a = q / 9 * TAU + .2, c = meshOf(small, M.cream, g, cos(a) * 1.4, 3.52, sin(a) * 1.4); this.pop(c, 160 + q * 9, 9); } top = 4.6; }
     if (s.k === 'deco') { for (const [x, y, z, sc, rz] of [[-1.14, 3.98, .82, .62, .5], [1.16, 3.98, .8, .62, -.5], [0, 4.3, 1.02, .66, 0], [-1.35, 3.95, -.3, .55, .6], [1.38, 3.95, -.3, .55, -.6]]) { const m = meshOf(berryGeo, M.gloss, g, x, y, z); m.scale.setScalar(sc); m.rotation.set(.25, x * 2, rz); this.pop(m, 190, 9); } for (const [x, z, r] of [[-1.05, -.55, .36], [-1.3, -.25, .5], [1.2, -.45, -.42]]) { const m = meshOf(stickGeo, M.satin, g, x, 4.5, z); m.rotation.z = r; m.scale.set(1.05, 1.1, 1.05); this.pop(m, 150, 9); } for (let q = 0; q < 46; q++) { const a = rnd(TAU), e = rnd(.15, 1.0), p = [cos(a) * (.82 * e + .02), 4.45 + 1.22 * (1 - e), .12 + sin(a) * (.82 * e + .02)]; if (q === 0) this.spr = new Kit(); this.spr.add('cap', pick([0xff5f8a, 0x45b8ff, 0xffd23f, 0x67d57a, 0xb58cff]), p, [.022, .025, .022], [rnd(TAU), rnd(TAU), 0]); } this.pop(this.spr.mesh(M.gloss, g, false)); top = 4.4; }
     return top;
   }
@@ -4827,9 +4829,12 @@ function arrived(a) {
   G.running = max(0, G.running - 1); a.here = true; G.gathered++; G.cyc++; a.happy = 1.2; a.set(a.slot != null ? 'wait' : 'sit'); a.yawT = a.slot != null ? 0 : -a.pos.x * .05; snd.hello(); later(.12, () => snd.voice(a.s.voice, 'hi')); fx.hearts(a.pos.x, a.pos.y + 1.7, a.pos.z + .3, 3);
   board.addFace(G.cyc - 1, a.id); if (G.cyc <= FULL) { const w = board.where(board.R[G.cyc - 1], v3()); fx.glow({ x: w.x, y: w.y, z: w.z, c: 0xffe9a8, s: .28, L: .6, d: 0 }); }
 }
+// 「ほしいな」の吹き出し（絵だけ）
+const wish = (() => { const k = new Kit().add('dot', 0xffffff, [0, 0, -.03], [.27, .25, .035]).add('dot', 0xffffff, [-.17, -.27, -.03], [.055, .05, .025]).add('dot', 0xffffff, [-.25, -.37, -.03], [.03, .028, .02]).add('cone', 0xe5a24c, [0, -.085, .02], [.075, .2, .035], [PI, 0, 0]).add('dot', 0xff8fae, [0, .045, .02], [.088, .08, .04]).add('dot', 0x8fe8cf, [0, .13, .02], [.075, .068, .038]); const g = k.build(); return SLOTX.map(() => { const m = meshOf(g, M.matte, scene, 0, 0, 0, false, false); m.visible = false; return { m, s: new Spring(0, 170, 12) }; }); })();
+function wishStep(dt) { const t = U.time.value, on = G.phase === 'shop' && tower && tower.ready && !G.pending; wish.forEach((w, i) => { const a = slots[i], ok = on && a && canGive(a) && a.mode === 'wait' && !drag.f && ((t * .16 + i * .29) % 1) < (tower.count ? .5 : .34); w.s.t = ok ? 1 : 0; const s = w.s.step(dt); w.m.visible = s > .03; if (!w.m.visible) return; if (a) w.m.position.set(a.pos.x + (a.pos.x < 0 ? -.62 : .62) * a.size, a.pos.y + 1.86 * a.size + sin(t * 2.4 + i) * .025, a.pos.z + .1); w.m.scale.set(a && a.pos.x < 0 ? -s : s, s, s); w.m.quaternion.copy(cam.quaternion); }); }
 // 渡す
 function giveTo(a) {
-  const t = tower; if (!t || t.busy || !t.ready || t.count === 0 || !canGive(a)) return; t.finish(); t.busy = true; tower = null; a.served = true; a.side = a.pos.x < 0 ? -1 : 1; a.set('reach'); snd.pick(); const from = t.base.clone(), n = t.n; const h = v3();
+  const t = tower; if (!t || t.busy || !t.ready || t.count === 0 || !canGive(a)) return; t.finish(); t.busy = true; tower = null; a.served = true; a.side = (a.pos.x < 0 ? -1 : 1) * (a.slot < 2 ? -1 : 1); /* となりの子の顔をかくさない側の手で */ a.set('reach'); snd.pick(); const from = t.base.clone(), n = t.n; const h = v3();
   tween(.42, k => { a.handPos(h); h.y -= .24; const e = inOut(k); t.base.lerpVectors(from, h, e); t.base.y += sin(k * PI) * .35; }, () => received(a, t, n));
 }
 function received(a, t, n) {
@@ -4837,6 +4842,7 @@ function received(a, t, n) {
   G.given++; G.scoops += n; for (const f of t.colors) G.tally.set(f, (G.tally.get(f) || 0) + 1); snd.give(); later(.18, () => snd.voice(a.s.voice, 'yay')); fx.hearts(a.pos.x, a.pos.y + 1.8, a.pos.z + .4, 6 + n * .6, .13); board.addCone(G.given - 1, t.colors);
   // お礼の星つぶ：段の数だけ、味の色で
   const o = v3(a.pos.x, a.pos.y + 1.1, a.pos.z + .3); t.colors.forEach((f, i) => later(.45 + i * .06, () => jar.put(f.col.getHex(), false))); stream(o, jar.mouth(v3()), t.colors.map(f => f.col.getHex()), .06, .5, .1);
+  if (n >= 5) { fx.confetti(a.pos.x, a.pos.y + 3.2, a.pos.z + .4, min(90, n * 5), 1.6); fx.burst(a.pos.x, a.pos.y + 2, a.pos.z + .5, min(20, n), undefined, 2.4); }
   for (const b of crowd) if (b !== a && b.mode === 'wait') { b.after = 'wait'; b.set('clap'); } else if (b.mode === 'sit') b.happy = 1.5;
   if (slots[a.slot] === a) slots[a.slot] = null; later(.5, () => call(zoneOf(n)));
   later(.2, () => { if (crowd.length + 1 >= FULL && G.cyc + G.running + 1 >= FULL) { G.pending = true; G.pendT = 0; } else newCone(.35); });
@@ -4877,7 +4883,7 @@ function toss(a) {
   const i = P1.q++, s = STEPS[i], f = s.k === 'scoop' ? P1.top[i - 7] : null; P1.last = 0; a.happy = 1.2; a.toss = () => {
     let m; if (f) { m = new T.Mesh(f.lo, M.ice); m.scale.setScalar(1.35); } else { const k = new Kit(); TOSS[s.k](k); m = k.mesh(s.k === 'cream' || s.k === 'whip' ? M.cream : M.satin); } m.castShadow = true; scene.add(m); const p = v3(a.pos.x, a.pos.y + 2, a.pos.z), to = v3(0, PF.g.position.y + (s.at ? s.at[1] : min(PF.y + .15, 4.6)), PZ + .1), S0 = m.scale.x, hgt = 5.7 - min(p.y, 2); snd.toss(); snd.voice(a.s.voice, 'tee');
     tween(.82, k => { m.position.lerpVectors(p, to, k); m.position.y += sin(k * PI) * lerp(hgt, 1.6, k) * .8; m.rotation.set(k * 5, k * 4, 0); m.scale.setScalar(S0 * (k < .15 ? .5 + k / .3 : 1.15)); if (rnd() < .5) fx.spark(m.position.x, m.position.y, m.position.z, pick(PASTEL), 1); }, () => {
-      scene.remove(m); const y = PF.apply(f) + PF.g.position.y; snd.plop(P1.n); fx.crumbs(0, y + .2, PZ + .4, f ? [f.a, f.b] : CRUMB[s.k], 16, .09, 2.4); fx.burst(0, y + .3, PZ + .6, 9, undefined, 2.6, .13); for (const b of crowd) { b.wig.v += .9; if (b.mode === 'ring' && rnd() < .4) b.happy = 1; } P1.n++;
+      scene.remove(m); if (!f) m.geometry.dispose(); const y = PF.apply(f) + PF.g.position.y; snd.plop(P1.n); fx.crumbs(0, y + .2, PZ + .4, f ? [f.a, f.b] : CRUMB[s.k], 16, .09, 2.4); fx.burst(0, y + .3, PZ + .6, 9, undefined, 2.6, .13); for (const b of crowd) { b.wig.v += .9; if (b.mode === 'ring' && rnd() < .4) b.happy = 1; } P1.n++;
       if (P1.n >= STEPS.length) later(1, cherryUp); }); };
   a.set('throw'); return true;
 }
@@ -4889,10 +4895,11 @@ function dropCherry() {
     fx.confetti(0, 8.5, PZ + 1, 150, 5.5); fx.burst(0, y, PZ + .7, 18, undefined, 4, .16); G.phase = 'party'; P1.t = 0; idle = 0; P1.cups = false; crowd.forEach((a, i) => { a.wig.v -= 3; a.happy = 3; a.jump = .5; later(.05 * i, () => snd.voice(a.s.voice, 'yay')); later(.7 + i * .03, () => a.set('dance')); }); later(1.7, () => { snd.duck = 1; snd.setSong('party'); }); });
 }
 function cups() { P1.cups = true; crowd.forEach((a, i) => later(i * .13, () => { const m = meshOf(cupGeo(), M.satin, scene, 0, 4.4, PZ + 1); const p = v3(rnd(-.7, .7), PF.g.position.y + 4.4, PZ + 1), q = v3(); snd.candy(i); a.side = a.pos.x < 0 ? -1 : 1; a.cup = m; tween(.8, k => { a.handPos(q); q.y += .02; m.position.lerpVectors(p, q, k); m.position.y += sin(k * PI) * 1.6; m.scale.setScalar(.4 + .75 * k); m.rotation.y = k * TAU; }, () => { a.cupOn = true; a.happy = 1.5; a.munch = 1.5; fx.hearts(q.x, q.y + .5, q.z, 3); }); })); }
+const KEEP = new Set([...FLAV.flatMap(f => [...f.hi, f.lo]), berryGeo, stickGeo, cherryGeo]);
 function endParty() {
   G.phase = 'back'; duskT = 0; G.parties++; snd.duck = .5; board.resetFaces(); const pf = PF; PF = null; const spot = RELIC[(G.parties - 1) % RELIC.length], p0 = pf.g.position.clone(), p1 = v3(spot[0], ground(...spot) - .02, spot[1]);
-  tween(2.2, k => { const e = inOut(k); pf.g.position.lerpVectors(p0, p1, e); pf.g.position.y += sin(k * PI) * 2.2; pf.base = lerp(1, .42, e); if (rnd() < .7) fx.spark(pf.g.position.x + rnd(-.8, .8), pf.g.position.y + rnd(0, 3) * pf.base, pf.g.position.z + .8, pick(PASTEL), 1.4); }, () => { pf.wig.v -= 2; relics.push(pf); if (relics.length > RELIC.length) scene.remove(relics.shift().g); snd.flower(); board.addStar(); hud.userData.y.t = 0; fx.burst(p1.x, p1.y + 2, p1.z + 1, 14, undefined, 2.5, .13); }, 1.1);
-  const keep = crowd.find(a => a.id !== 'elephant') || crowd[0]; G.cyc = 0; crowd.slice().forEach((a, i) => { a.happy = 1; if (a.cup) { const m = a.cup; a.cup = null; tween(.4, k => m.scale.setScalar(1.15 * (1 - k)), () => scene.remove(m), a === keep ? 0 : .9); a.cupOn = false; }
+  tween(2.2, k => { const e = inOut(k); pf.g.position.lerpVectors(p0, p1, e); pf.g.position.y += sin(k * PI) * 2.2; pf.base = lerp(1, .42, e); if (rnd() < .7) fx.spark(pf.g.position.x + rnd(-.8, .8), pf.g.position.y + rnd(0, 3) * pf.base, pf.g.position.z + .8, pick(PASTEL), 1.4); }, () => { pf.wig.v -= 2; relics.push(pf); if (relics.length > RELIC.length) { const old = relics.shift().g; scene.remove(old); old.traverse(m => { if (m.geometry && !KEEP.has(m.geometry)) m.geometry.dispose(); }); } snd.flower(); board.addStar(); hud.userData.y.t = 0; fx.burst(p1.x, p1.y + 2, p1.z + 1, 14, undefined, 2.5, .13); }, 1.1);
+  const cand = crowd.filter(a => a.id !== G.lastKeep), keep = cand.length ? pick(cand) : crowd[0]; G.lastKeep = keep.id; G.cyc = 0; crowd.slice().forEach((a, i) => { a.happy = 1; if (a.cup) { const m = a.cup; a.cup = null; tween(.4, k => m.scale.setScalar(1.15 * (1 - k)), () => scene.remove(m), a === keep ? 0 : .9); a.cupOn = false; }
     if (a === keep) { a.set('idle'); slots[1] = a; a.slot = 1; later(1.5, () => a.go([a.pos.clone(), v3(1.6, 0, -4), v3(SLOTX[1], 0, -1.36)], 2.4, b => { G.running++; G.gathered--; arrived(b); })); return; }
     a.set('wait'); later(.9 + i * .16, () => { const sd = sign(a.pos.x) || 1, z = -14 - rnd(3), far = v3(sd * rnd(11, 14), 0, z); a.go([a.pos.clone(), v3(a.pos.x + sd * 2.4, 0, a.pos.z + 1.0), v3(sd * 8.6, 0, -10.6), far], 3.6 + rnd(1), b => { tween(.3, k => { b.grow = max(.01, 1 - k); }, () => { b.remove(); crowd.splice(crowd.indexOf(b), 1); }); }); }); });
   later(3.4, () => { G.phase = 'shop'; snd.duck = 1; snd.setSong('day'); idle = 0; newCone(.2); });
@@ -4960,9 +4967,9 @@ function drop(cancel) {
 }
 function dragStep(dt) {
   for (const f of fingers.values()) if (f.ball) { onPlane(f.x, f.y, .7, _v); f.bs = damp(f.bs, .95, 12, dt); f.ball.position.lerp(_v, 1 - exp(-22 * dt)); f.ball.scale.setScalar(f.bs); f.ball.rotation.y += dt * 2; }
-  if (!drag.f || !tower) return; const f = drag.f, t = tower; onPlane(f.x, f.y, STAND.z, drag.p).add(drag.off); const d = clamp(drag.p.distanceTo(STAND) / 1.4); drag.p.z = lerp(STAND.z, -.62, d); drag.p.x = clamp(drag.p.x, -4, 4); drag.p.y = clamp(drag.p.y, CY + .05, 3.1);
+  if (!drag.f || !tower) return; const f = drag.f, t = tower; onPlane(f.x, f.y, STAND.z, drag.p).add(drag.off); const d = clamp(drag.p.distanceTo(STAND) / 1.4); drag.p.z = lerp(STAND.z, -.62, d); if (drag.near) { const c = drag.near, k = 1 - clamp(abs(drag.p.x - c.pos.x) / .95); drag.p.x = lerp(drag.p.x, c.pos.x + c.side * .56, smooth(0, .5, k)); } drag.p.x = clamp(drag.p.x, -4, 4); drag.p.y = clamp(drag.p.y, CY + .05, 3.1);
   const bx = t.base.x; t.base.lerp(drag.p, 1 - exp(-15 * dt)); const vx = (t.base.x - bx) / max(dt, .001); _v.set(clamp(-vx * .035, -.22, .22), 1, 0).normalize(); t.ax.lerp(_v, 1 - exp(-10 * dt)).normalize();
-  const n = t.base.distanceTo(STAND) > .5 ? nearestWaiting(1e6) : null; if (n !== drag.near) { if (drag.near && drag.near.mode === 'reach') drag.near.set('wait'); drag.near = n; if (n) { n.set('reach'); n.side = n.pos.x < 0 ? 1 : -1; n.happy = .4; snd.voice(n.s.voice, 'hi'); } }
+  const n = t.base.distanceTo(STAND) > .5 ? nearestWaiting(1e6) : null; if (n !== drag.near) { if (drag.near && drag.near.mode === 'reach') drag.near.set('wait'); drag.near = n; if (n) { n.set('reach'); n.side = (n.pos.x < 0 ? -1 : 1) * (n.slot < 2 ? -1 : 1); n.happy = .4; snd.voice(n.s.voice, 'hi'); } }
   if (n) n.happy = max(n.happy, .2);
 }
 canvas.addEventListener('pointerdown', down, { passive: false }); canvas.addEventListener('pointermove', move, { passive: false }); canvas.addEventListener('pointerup', e => up(e)); canvas.addEventListener('pointercancel', e => up(e, true));
@@ -4972,6 +4979,7 @@ document.addEventListener('visibilitychange', () => document.hidden ? snd.sleep(
 
 // 15. ほうっておくと、白い手がお手本を見せる（しばらくすると本当に積んで渡す）
 let demo = null, demoCd = 0;
+let inv = 0; function inviteStep(dt) { inv += dt; if (tower && tower.ready && tower.count === 0 && G.phase === 'shop' && inv > 2.2) { inv = 0; tower.wig.v += 2.6; tower.nudge(0, 0); for (let i = 0; i < 4; i++) fx.spark(STAND.x + rnd(-.3, .3), CY + rnd(.6, 1), STAND.z + .25, pick([0xfff0b0, 0xffc0d8]), .55); } }
 function hideHand() { demo = null; }
 function handAt(p, press) { _v.copy(p).applyMatrix4(cam.matrixWorldInverse); const k = 1.9 / max(.5, -_v.z); hand.m.position.set(_v.x * k + .0075, _v.y * k - .03 - .012 * (1 - press), 0); hand.m.scale.setScalar(.095 * (1 - .1 * press)); hand.m.rotation.set(-.25, -.15, .12); }
 function demoStep(dt) {
@@ -4990,7 +4998,7 @@ function demoStep(dt) {
 // 16. まわす
 const lookPt = v3();
 function step(dt) {
-  U.time.value += dt; runJobs(dt); dragStep(dt); demoStep(dt); partyStep(dt); worldStep(dt);
+  U.time.value += dt; runJobs(dt); dragStep(dt); demoStep(dt); partyStep(dt); wishStep(dt); inviteStep(dt); worldStep(dt);
   if (tower) tower.topPoint(lookPt, tower.fly.length); else lookPt.set(0, 2, 2);
   for (const a of crowd.slice()) {
     if (G.phase === 'shop') a.look = a.mode === 'wait' || a.mode === 'reach' || a.mode === 'clap' ? (tower && tower.count ? lookPt : cam.position) : a.mode === 'sit' ? (a.tower ? null : tower && tower.count > 2 ? lookPt : cam.position) : null;
