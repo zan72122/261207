@@ -44,7 +44,7 @@ int main(int c,char**v){ FILE*f=fopen(v[1],"rb"); if(!f)return 1; int n,m,ns; Pa
 #pragma omp single
       { std::fill(cnt.begin(),cnt.end(),0); for(size_t p=0;p<N;p++)cnt[key[p]+1]++; for(int i=0;i<H;i++)cnt[i+1]+=cnt[i]; vector<int> t(cnt.begin(),cnt.end()-1); for(size_t p=0;p<N;p++)ord[t[key[p]]++]=p; }
 #pragma omp for schedule(dynamic,2048)
-      for(size_t p=0;p<N;p++){ O[p]=Q[p]; if(im[p]==0)continue; int i=p/m,j=p%m,a=floorf(Q[p].x/h),b=floorf(Q[p].y/h),c=floorf(Q[p].z/h),k=0; V s{0,0,0}; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ int q=cell(a+x,b+y,c+z); for(int t=cnt[q];t<cnt[q+1];t++){ int r=ord[t],i2=r/m,j2=r%m,di=abs(i-i2),dj=abs(j-j2); if(P.closed)di=std::min(di,n-di); if(str?i==i2:(di<=3&&dj<=3))continue; V d=Q[p]-Q[r]; float d2=dot(d,d); if(d2<h*h&&d2>1e-14f){ float l=sqrtf(d2); s=s+d*(.5f*(h-l)/l); k++; } } } if(k)O[p]=Q[p]+s*std::min(1.f,1.6f/k); }
+      for(size_t p=0;p<N;p++){ O[p]=Q[p]; if(im[p]==0)continue; int i=p/m,j=p%m,a=floorf(Q[p].x/h),b=floorf(Q[p].y/h),c=floorf(Q[p].z/h),k=0; V s{0,0,0}; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ int q=cell(a+x,b+y,c+z); for(int t=cnt[q];t<cnt[q+1];t++){ int r=ord[t],i2=r/m,j2=r%m,di=abs(i-i2),dj=abs(j-j2); if(P.closed)di=std::min(di,n-di); if(str?i==i2:(di<=3&&dj<=3))continue; V d=Q[p]-Q[r]; float d2=dot(d,d); float he=str?h:std::min(h,.85f*std::min(Lu[p],Lu[r])+.0022f); if(d2<he*he&&d2>1e-14f){ float l=sqrtf(d2); s=s+d*(.5f*(he-l)/l); k++; } } } if(k)O[p]=Q[p]+s*std::min(1.f,1.6f/k); }
 #pragma omp single
       std::swap(O,Q); }
 #pragma omp for schedule(static)

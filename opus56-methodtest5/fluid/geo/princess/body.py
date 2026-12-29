@@ -38,8 +38,8 @@ def posed(verbose=True,over={}):
     return V,r
 HEAD_YAW,HEAD_PITCH,HEAD_ROLL=60.,-15.,-8.
 LEFT=dict(point=(.955,-.09,.22),back=(-.02,-1,-.58),curl=[(6,14,10),(7,15,10),(10,19,12),(12,22,13),(14,25,14)],spread=[16,4,1,-3,-7],cup=(0,3,7,13),thumb=(16,0,0))
-RWRIST=np.array([-.4585,.5816,.8945])
-RIGHT=dict(point=(-.456,-.079,.886),back=(-.235,1,-.047),curl=[(1,8,8),(4.3,-7,3),(-1,-6,4),(-.5,-8,3),(6,-9,2)],spread=[10,-3,0,2,5],thumb=(0,0,0))
+RWRIST=np.array([-.4585,.5721,.8945])
+RIGHT=dict(point=(-.457,.042,.888),back=(-.207,1,.099),curl=[(-24,6,6),(.3,7.1,5.3),(-8.4,5.7,4.4),(-4.5,4.7,3.8),(3.8,8.8,6.3)],spread=[2.8,-3,0,2,5],thumb=(26.7,0,0))   # rhand.py で腿に沿わせた値
 
 def hairline(p):
     """生え際。正で髪が生える。p は目の中点を原点にした mm。額の角をわずかに丸め、こめかみへ下ろす"""
@@ -81,7 +81,7 @@ def build(levels=3):
     for a_,b_ in ((up_,lo_),(lo_,up_)): q=P[b_]; d,j=KD(P[a_]*[1,.35,1]).query(q*[1,.35,1]); v=P[a_[j]]-q; dy=v[:,1]*(-1 if b_ is up_ else 1); fc=(np.hypot(v[:,0],v[:,2])<.0007)&(np.abs(v[:,1])<.0028)&(dy>-.0002); w=fc*ss(.0028,.0018,np.abs(v[:,1])); mv[b_,1]=v[:,1]*.5*w+np.sign(v[:,1])*.00006*w; gap.append((int(fc.sum()),round(float(np.abs(v[fc,1]).max()*1e3),2) if fc.any() else 0))
     P=P+mv; print('唇の隙間（点の数, 最大 mm）',gap)
     col,aux=paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,red)
-    N=vnormals(P,I); Pw=np.einsum('nij,nj->ni',Am[:,:,:3],P)+Am[:,:,3]; Nw=vnormals(Pw,I)
+    N=vnormals(P,I); Pw=np.einsum('nij,nj->ni',Am[:,:,:3],P)+Am[:,:,3]; Pw=unfold(Pw,I,(P[:,1]<1.30)&(np.abs(P[:,0])<.30)&(P[:,1]>.9)); Nw=vnormals(Pw,I)
     H4=r.world('head'); fm=y>-160; k=np.full(len(P),-1); k[fm]=np.arange(fm.sum()); fI=k[I]; fI=fI[(fI>=0).all(1)]
     np.savez(C_+'/head.npz',P=P[fm],N=N[fm],I=fI,lip=lipm[fm],lid=lid[fm],ear=ear[fm],E=E,H=H4,R=Re,cl=ec['l'][0],cr=ec['r'][0],lidl=lids['l'],lidr=lids['r']); np.savez(G+'/joints.npz',**{k.replace('.','_'):np.stack([r.pos(k),r.pos(k,1)]) for k in r.J},head_matrix=H4,eye_center=H4[:3,:3]@E+H4[:3,3],eye_l=H4[:3,:3]@ec['l'][0]+H4[:3,3],eye_r=H4[:3,:3]@ec['r'][0]+H4[:3,3],look=LOOK,palm_center=palm(r)[0],palm_normal=palm(r)[1],finger_dir=palm(r)[2])
     # 間引き：口の中と眼窩の奥は捨てる
@@ -89,10 +89,24 @@ def build(levels=3):
     for q,s in ((3,'L'),(4,'R')): e=nrm(wr[s]-r.J[f'lowerarm01.{s}'][0]); reg3[((P-wr[s])@e>-.010)&(np.linalg.norm(P-wr[s],axis=1)<.22)]=q
     T=np.array([np.bincount(t,minlength=7).argmax() for t in reg3[I]]) if len(I)<1 else np.where(reg3[I[:,0]]==reg3[I[:,1]],reg3[I[:,0]],reg3[I[:,2]]); Rt=T
     keep=~((inm[I]>.75).all(1)&(lip[I]<.2).all(1)&(head[I]>.5).all(1)&(z[I]<-26).all(1)); I,Rt=I[keep],Rt[keep]
-    hid=np.load(C_+'/hidden.npy') if os.path.exists(C_+'/hidden.npy') else None
     np.savez(C_+'/skin_full.npz',P=Pw.astype(np.float32),I=I.astype(np.int32),R=Rt.astype(np.int8),N=Nw.astype(np.float32),C=col.astype(np.float32),A=aux.astype(np.float32),rest=P.astype(np.float32))
-    u,J=simplify(Pw,Nw,col,aux,I,Rt,TARGET); write_mesh('body.msh',Pw[u],J,Nw[u],col[u],aux[u]); print('body.msh 頂点',len(u),'三角形',len(J))
+    cull(None)
     hand_col(r,A,F,V); eyes(ec,Re,H4,lids)
+def unfold(P,I,ok,rounds=4):
+    """骨で曲げた時に折れ重なった皺（脇の前など）を、その周りだけならす。ok は直してよい頂点（手と顔は触らない）"""
+    from scipy.sparse import coo_matrix; n=len(P); e=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]); W=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)).tocsr(); W=W+W.T; W.data[:]=1; dg=np.asarray(W.sum(1)).ravel(); P=P.copy(); tot=0
+    for _ in range(rounds):
+        N=vnormals(P,I); f=nrm(np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]])); bad=((f[:,None]*N[I]).sum(-1).min(1)<.72)&ok[I].all(1); w=np.zeros(n); w[I[bad]]=1; tot=max(tot,int(bad.sum()))
+        if not bad.any(): break
+        for _ in range(9): w=np.maximum(w,(W@w)/dg)
+        w=np.clip(w*2.2,0,1)*ok
+        for _ in range(14): P+=w[:,None]*.6*((W@P)/dg[:,None]-P)
+    print('折れた面',tot,'→',int(bad.sum())); return P
+def cull(hid):
+    """衣装に隠れた面を捨ててから間引き、body.msh を書く。hid は間引く前の頂点の印（None なら全部残す）"""
+    z=np.load(C_+'/skin_full.npz'); I,Rt=z['I'],z['R'].astype(int); T=list(TARGET)
+    if hid is not None: k=(~hid[I].all(1))&(Rt!=6); I,Rt=I[k],Rt[k]; T=[14000,64000,9000,24000,18000,20000,0]
+    n=np.bincount(Rt,minlength=7); T=[min(int(a),int(b)) for a,b in zip(T,n)]; P,N,C,A=(z[q].astype(float) for q in 'PNCA'); u,J=simplify(P,N,C,A,I,Rt,T); write_mesh('body.msh',P[u],J,N[u],C[u],A[u]); print('body.msh 頂点',len(u),'三角形',len(J),'隠れて捨てた面の割合 %.2f'%(1-len(I)/len(z['I'])))
 def relief(P,N,r,E,ec,x,y,z,head,front,lip,lipm,lid,nail):
     """彫り（mm）：唇の縦皺、瞼の横皺、鎖骨、首の筋、手の甲の腱・拳・関節の皺・掌の線・爪の溝"""
     ds=.10*fb(P,1/.014,3,5)*front*(1-lipm); u_=x+1.4*fb(P,1/.006,2,11); lw=np.abs((u_/1.35)%1-.5)*2; lw2=np.abs((u_/.6+.3)%1-.5)*2; am=.5+.5*fb(P,1/.004,2,12); ds+=lipm*(-(1-ss(0,.55,lw))*.10*(.3+am)-(1-ss(0,.6,lw2))*.035*am); ds+=np.clip(lid,0,1)*front*(-.022*(1-ss(0,.5,np.abs((y/.9+.5*fb(P,1/.005,2,15))%1-.5)*2)))

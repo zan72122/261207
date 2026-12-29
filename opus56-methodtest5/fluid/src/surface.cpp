@@ -6,6 +6,7 @@
 #include <string>
 #include <map>
 using namespace std;
+static float STR=2.2f,LAT=.30f,RMIN=.40f;  // 流れの向きの引き伸ばし／横の細り
 struct Hdr{char m[4];int n;float dx;double t,th,om;float dt;int pad;};
 struct Part{Hdr h;vector<float> b;};
 static bool loadF(const string&f,Part&p){FILE*o=fopen(f.c_str(),"rb");if(!o)return false;if(!fread(&p.h,sizeof(Hdr),1,o)){fclose(o);return false;}p.b.resize((size_t)p.h.n*7);bool ok=fread(p.b.data(),4,p.b.size(),o)==p.b.size();fclose(o);return ok;}
@@ -19,15 +20,17 @@ struct Set{int n=0;float dx,R,iR;V3 lo;int nx,ny,nz;vector<int> cs;VF x,y,z,vx,v
     PAR(omp parallel for schedule(dynamic,512))
     for(int i=0;i<n;i++){V3 p{x[i],y[i],z[i]};float W=0,r=0;V3 m;int nn=0;near(p,[&](int j,float a,float b,float c,float r2){float q=sqrt(r2);float u=q*iR,w=1-u*u*u;W+=w;m+=V3(x[j],y[j],z[j])*w;nn++;if(q<h){float o=1-q/h;r+=o*o*o*o*(5-4*o);}});m=m/W;rho[i]=r*sig*V0;float C[3][3]={},V[3][3],e[3];near(p,[&](int j,float,float,float,float r2){float u=sqrt(r2)*iR,w=(1-u*u*u)/W;V3 d=V3(x[j],y[j],z[j])-m;float D[3]={d.x,d.y,d.z};for(int a=0;a<3;a++)for(int b=0;b<3;b++)C[a][b]+=w*D[a]*D[b];});
       eig(C,V,e);float s0=dx*1.18f;/* 一様に詰まった時の広がり */float k[3];float mx=max(e[0],max(e[1],e[2]));float full=ss(4,16,nn);for(int a=0;a<3;a++){float q=sqrt(max(e[a],mx/12.f))/s0;q=clampf(q,.50f,1.45f);k[a]=mix(.92f,q,full);}
-      // 速い水は流れの向きに伸ばす（1 コマの露光で伸びて見えるぶんではなく、束としてつながる向き）
-      float vol=k[0]*k[1]*k[2];float f=vol>1.35f?cbrt(1.35f/vol):1;for(int a=0;a<3;a++)k[a]=1/(k[a]*f);float*g=&G[i*6ul];auto E=[&](int a,int b){return V[a][0]*V[b][0]*k[0]+V[a][1]*V[b][1]*k[1]+V[a][2]*V[b][2]*k[2];};g[0]=E(0,0);g[1]=E(1,1);g[2]=E(2,2);g[3]=E(0,1);g[4]=E(0,2);g[5]=E(1,2);ext[i]=1/min(k[0],min(k[1],k[2]));float lam=.88f*full;cx[i]=mix(p.x,m.x,lam);cy[i]=mix(p.y,m.y,lam);cz[i]=mix(p.z,m.z,lam);}}
+      float vol=k[0]*k[1]*k[2];float f=vol>1.35f?cbrt(1.35f/vol):1;for(int a=0;a<3;a++)k[a]=1/(k[a]*f);auto E=[&](int a,int b){return V[a][0]*V[b][0]*k[0]+V[a][1]*V[b][1]*k[1]+V[a][2]*V[b][2]*k[2];};float M[3][3];for(int a=0;a<3;a++)for(int b=0;b<3;b++)M[a][b]=E(a,b);float ex=1/min(k[0],min(k[1],k[2]));
+      // 落ちる薄い水は、一粒が受け持つ水を流れの向きへ引き伸ばす。粒間より薄い膜が、網目ではなく縦の筋に見えるようにする（体積は変えない）
+      V3 u{vx[i],vy[i],vz[i]};float sp=len(u),ff=ss(1.8f,4.2f,sp)*(1-ss(.80f,1.05f,rho[i]));if(ff>.01f){u=u/sp;float st=1+STR*ff,al=1/st,be=pow(st,LAT);float D[3][3];float U[3]={u.x,u.y,u.z};for(int a=0;a<3;a++)for(int b=0;b<3;b++)D[a][b]=(a==b?be:0)+(al-be)*U[a]*U[b];float T[3][3];for(int a=0;a<3;a++)for(int b=0;b<3;b++){T[a][b]=0;for(int c=0;c<3;c++)T[a][b]+=D[a][c]*M[c][b];}for(int a=0;a<3;a++)for(int b=0;b<3;b++){M[a][b]=0;for(int c=0;c<3;c++)M[a][b]+=T[a][c]*D[c][b];}for(int a=0;a<3;a++)for(int b=0;b<a;b++)M[a][b]=M[b][a]=.5f*(M[a][b]+M[b][a]);ex*=st;}
+      float*g=&G[i*6ul];g[0]=M[0][0];g[1]=M[1][1];g[2]=M[2][2];g[3]=M[0][1];g[4]=M[0][2];g[5]=M[1][2];ext[i]=ex;float lam=.88f*full;cx[i]=mix(p.x,m.x,lam);cy[i]=mix(p.y,m.y,lam);cz[i]=mix(p.z,m.z,lam);}}
 };
 static float g_cell;static V3 g_lo;static int NX,NY,NZ;static VF phi;
 static inline size_t at(int i,int j,int k){return ((size_t)k*NY+j)*NX+i;}
-static void splat(const Set&s,float wt){const float h=2*s.dx,sig=21.f/(2*3.14159265f*h*h*h),V0=s.dx*s.dx*s.dx;float ic=1/g_cell;int slab=(int)ceil(2*h*1.5f*ic)+2;int ns=NZ/slab+1;vector<vector<int>>bin(ns);for(int i=0;i<s.n;i++){int k=(int)((s.cz[i]-g_lo.z)*ic);if(k<0||k>=NZ)continue;bin[k/slab].push_back(i);}
+static void splat(const Set&s,float wt){const float h=2*s.dx,sig=21.f/(2*3.14159265f*h*h*h),V0=s.dx*s.dx*s.dx;float ic=1/g_cell;int slab=(int)ceil(2*h*1.5f*(1+STR)*ic)+2;int ns=NZ/slab+1;vector<vector<int>>bin(ns);for(int i=0;i<s.n;i++){int k=(int)((s.cz[i]-g_lo.z)*ic);if(k<0||k>=NZ)continue;bin[k/slab].push_back(i);}
   for(int par=0;par<2;par++){
     PAR(omp parallel for schedule(dynamic,1))
-    for(int b=par;b<ns;b+=2)for(int i:bin[b]){const float*G=&s.G[i*6ul];float r=h*s.ext[i];V3 c{s.cx[i],s.cy[i],s.cz[i]};V3 q=(c-g_lo)*ic;float R=r*ic;int i0=max(0,(int)ceil(q.x-R)),i1=min(NX-1,(int)(q.x+R)),j0=max(0,(int)ceil(q.y-R)),j1=min(NY-1,(int)(q.y+R)),k0=max(0,(int)ceil(q.z-R)),k1=min(NZ-1,(int)(q.z+R));float det=G[0]*(G[1]*G[2]-G[5]*G[5])-G[3]*(G[3]*G[2]-G[5]*G[4])+G[4]*(G[3]*G[5]-G[1]*G[4]);float A=wt*sig*det*V0/max(.40f,s.rho[i]),ih=1/h;
+    for(int b=par;b<ns;b+=2)for(int i:bin[b]){const float*G=&s.G[i*6ul];float r=h*s.ext[i];V3 c{s.cx[i],s.cy[i],s.cz[i]};V3 q=(c-g_lo)*ic;float R=r*ic;int i0=max(0,(int)ceil(q.x-R)),i1=min(NX-1,(int)(q.x+R)),j0=max(0,(int)ceil(q.y-R)),j1=min(NY-1,(int)(q.y+R)),k0=max(0,(int)ceil(q.z-R)),k1=min(NZ-1,(int)(q.z+R));float det=G[0]*(G[1]*G[2]-G[5]*G[5])-G[3]*(G[3]*G[2]-G[5]*G[4])+G[4]*(G[3]*G[5]-G[1]*G[4]);float A=wt*sig*det*V0/max(RMIN,s.rho[i]),ih=1/h;
       for(int k=k0;k<=k1;k++)for(int j=j0;j<=j1;j++){float dy=g_lo.y+j*g_cell-c.y,dz=g_lo.z+k*g_cell-c.z;float*o=&phi[at(0,j,k)];float bx=G[3]*dy+G[4]*dz,by=G[1]*dy+G[5]*dz,bz=G[5]*dy+G[2]*dz;
         #pragma omp simd
         for(int l=i0;l<=i1;l++){float dx=g_lo.x+l*g_cell-c.x;float X=G[0]*dx+bx,Y=G[3]*dx+by,Z=G[4]*dx+bz;float o1=1-sqrtf(X*X+Y*Y+Z*Z)*ih;o1=o1>0?o1:0;o[l]+=A*o1*o1*o1*o1*(5-4*o1);}}}}}
@@ -35,7 +38,7 @@ static float phiAt(V3 p){V3 q=(p-g_lo)*(1/g_cell);if(q.x<0||q.y<0||q.z<0||q.x>=N
 struct Vtx{uint16_t p[3];uint8_t air,wet;int16_t n[2];int8_t v[3];uint8_t th;};static_assert(sizeof(Vtx)==16);
 static void oct(V3 n,int16_t*o){float s=fabs(n.x)+fabs(n.y)+fabs(n.z);float a=n.x/s,b=n.y/s;if(n.z<0){float c=(1-fabs(b))*(a>=0?1:-1),d=(1-fabs(a))*(b>=0?1:-1);a=c;b=d;}o[0]=lrintf(a*32767);o[1]=lrintf(b*32767);}
 struct Drop{float x,y,z,vx,vy,vz,t0,life,r;};
-int main(int c,char**v){string W=v[1],O=v[2];int N=0,B=0;float cr=.8f,err=.0012f;for(int i=4;i<c;i++){string a=v[i];if(a[0]=='N')N=stoi(a.substr(2));if(a[0]=='B')B=stoi(a.substr(2));if(a.rfind("cell=",0)==0)cr=stof(a.substr(5));if(a.rfind("err=",0)==0)err=stof(a.substr(4));}
+int main(int c,char**v){string W=v[1],O=v[2];int N=0,B=0;float cr=.8f,err=.0012f;for(int i=4;i<c;i++){string a=v[i];if(a[0]=='N')N=stoi(a.substr(2));if(a[0]=='B')B=stoi(a.substr(2));if(a.rfind("cell=",0)==0)cr=stof(a.substr(5));if(a.rfind("err=",0)==0)err=stof(a.substr(4));if(a.rfind("str=",0)==0)STR=stof(a.substr(4));if(a.rfind("lat=",0)==0)LAT=stof(a.substr(4));}
   mkdir(O.c_str(),0755);SGrid wall;if(!wall.load(v[3]))return 1;World wh;wh.wheelTable();Part P;char fn[400];auto fname=[&](int k){snprintf(fn,400,"%s/f%04d.bin",W.c_str(),k);return string(fn);};if(!loadF(fname(0),P))return 1;float dx=P.h.dx;g_cell=cr*dx;double T0=P.h.t;Part Pe;loadF(fname(N),Pe);double Ttot=Pe.h.t-T0;double thA=P.h.th;
   g_lo=wall.lo+V3(.05f);V3 hi=wall.lo+V3(wall.nx-1,wall.ny-1,wall.nz-1)*wall.c-V3(.05f);hi.y=min(hi.y,3.7f);NX=(hi.x-g_lo.x)/g_cell;NY=(hi.y-g_lo.y)/g_cell;NZ=(hi.z-g_lo.z)/g_cell;phi.resize((size_t)NX*NY*NZ);fprintf(stderr,"格子 %d×%d×%d  一巡 %.3f 秒 %d コマ\n",NX,NY,NZ,Ttot,N);
   VF tm(N+1);vector<Drop> drops;const int MX=72,MY=44,MZ=60;VF mist(MX*MY*MZ,0);V3 mlo{-5.4f,-.3f,-3.6f},mhi{3.4f,3.7f,3.8f};long tv=0,tt=0,tb=0,rawT=0;FILE*meta=fopen((O+"/frames.json").c_str(),"w");fprintf(meta,"{\"loop_s\":%.5f,\"dx\":%.4f,\"cell\":%.5f,\"frames\":[",Ttot,dx,g_cell);double tw=omp_get_wtime();

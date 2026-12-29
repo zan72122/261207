@@ -3,7 +3,7 @@
 #include "scene.h"
 #include <sys/stat.h>
 // 水と場面の境目：静止した距離場＋回る水車
-struct World{SGrid g;bool hasBody=false;double th=.1,om=.6,I=240,T0=40,c1=480,hold=0;VF w2;static constexpr float wc=.004f;int wn=0;double tqAvg=0;
+struct World{SGrid g;bool hasBody=false;double th=.1,om=.6,I=240,T0=40,c1=620,hold=0;VF w2;static constexpr float wc=.004f;int wn=0;double tqAvg=0;
   void wheelTable(){float R=sc::WR+.2f;wn=(int)(2*R/wc)+2;w2.resize((size_t)wn*wn);
     PAR(omp parallel for)
     for(int j=0;j<wn;j++)for(int i=0;i<wn;i++)w2[(size_t)j*wn+i]=sc::WheelShape::d2(i*wc-R,j*wc-R);}

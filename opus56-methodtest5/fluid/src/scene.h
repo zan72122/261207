@@ -36,9 +36,9 @@ static const float SB[]={-.42f,-.30f,-.17f,-.62f,-.80f,-1.02f,-1.10f,-1.30f},SWd
 struct Ground{
   Rocks rk;
   static float basin(V3 p){ // 崖の上の水たまりと、樋への切り欠き（負が水の通る所）
-    float w=.68f+.10f*vnoise(V3(p.z*1.3f,3,1)),cx=-2.72f+.10f*std::sin(p.z*2.1f);float a=std::max(std::fabs(p.x-cx)-w,p.z+2.55f);float bot=2.90f+.03f*vnoise(p*3.f)+.05f*ss(-3.6f,-3.1f,p.z);
+    float w=.68f+.10f*vnoise(V3(p.z*1.3f,3,1)),cx=-2.72f+.10f*std::sin(p.z*2.1f);float a=std::max(std::fabs(p.x-cx)-w,p.z+2.55f);float bot=2.90f+.03f*vnoise(p*3.f)+.085f*ss(-3.6f,-3.1f,p.z);
     a=smax(a,bot-p.y,.10f);
-    P2 v[]={{-2.6f,-3.75f},{-1.75f,-3.55f},{-1.40f,-3.0f},{-1.1f,-2.92f}};float t;float n=line({p.x,p.z},v,4,t)-FW;n=std::max(n,2.843f-p.y);return std::min(a,n);}
+    P2 v[]={{-2.6f,-3.75f},{-1.75f,-3.55f},{-1.40f,-3.0f},{-1.1f,-2.92f},{-.2f,-2.92f}};float t;float n=line({p.x,p.z},v,5,t)-FW;n=std::max(n,2.95f-.107f*ss(-1.25f,-.95f,p.x)-p.y);return std::min(a,n);}
   static float cliff(V3 p){float c=poly({p.x,p.z},CL,17)-.02f;if(c>1.6f)return c-.7f;
     // 層になった岩：厚みの違う層ごとに出入りし、縦の割れ目で塊に分かれる。目地は作らず、面のずれだけで段を出す
     float s=p.x*.86f-p.z*.5f;float wy=p.y+.13f*vnoise(V3(p.x*.55f,p.y*.3f,p.z*.55f))+.075f*p.x;float dsp=0;

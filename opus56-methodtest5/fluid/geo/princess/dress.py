@@ -58,14 +58,21 @@ def hidden():
     """衣装に隠れた肌の頂点（体の間引きの前の網に対する印）。外向きのすぐ先に布がある所"""
     z=np.load(C_+'/skin_full.npz'); P,N=z['P'],z['N']; rest=z['rest']; cl=[]
     for X in (np.load(C_+'/skirt.npz')['X'],np.load(C_+'/top.npz')['X'][:,:-10],np.load(C_+'/top.npz')['sash'],*[x[:,6:-6] for x in np.load(C_+'/sleeves.npy')]): cl.append(X.reshape(-1,3))
-    K=KD(np.concatenate(cl)); cand=np.where((rest[:,1]<1.27)&(np.abs(rest[:,0])<.36))[0]; h=np.zeros(len(P),bool); d,i=K.query(P[cand]+N[cand]*.004,distance_upper_bound=.09,workers=2); ok=np.isfinite(d); v=K.data[np.where(ok,i,0)]-P[cand]; h[cand]=ok&((v*N[cand]).sum(1)>-.004)&(np.linalg.norm(v,axis=1)<.09); return h,rest
+    K=KD(np.concatenate(cl)); cand=np.where((rest[:,1]<1.20)&(np.abs(rest[:,0])<.36))[0]; h=np.zeros(len(P),bool); hit=np.zeros(len(cand),bool)
+    for t in (.004,.009,.015,.022,.030,.040,.052,.066): hit|=K.query(P[cand]+N[cand]*t,distance_upper_bound=.0065,workers=2)[0]<.0065
+    h[cand]=hit   # 足（領域6）は裾の中なので body.cull が丸ごと捨てる
+    bare=KD(P[~h][::2]); h[cand]&=bare.query(P[cand],distance_upper_bound=.014,workers=2)[0]>.014   # 見える肌から 14 mm 以内は残す
+    return h,rest
 def build():
     R=rock(); X=np.load(C_+'/skirt.npz')['X']; tp=np.load(C_+'/top.npz'); sl=np.load(C_+'/sleeves.npy'); parts=[grid_part(X,(.735,.118,15),(.790,.092,30),104000)]; parts.append(grid_part(tp['X'],(.725,.120,14),(.765,.105,20),22000,7)); parts.append(grid_part(tp['sash'],(.660,.135,12),(.660,.135,12),9000,8))
     for x in sl: parts.append(grid_part(x,(.790,.092,24),(.790,.092,24),15000,9))
+    cu=[np.load(C_+f'/cuff{q}.npy') for q in 'LR']
+    for x in cu: parts.append(grid_part(x,(.660,.135,12),(.660,.135,12),2600,8))
     Y=hem_band(X,R); np.save(C_+'/hem.npy',Y); a=lace(Y,.040); parts.append(a[:5]); print('裾まわり %.2f m レースの目 %d'%a[5:])
     B=tp['X'][:,:-2]; o=nrm(B[:,-1]-B[:,-1].mean(0)); Y=hem_band(B,None,w=.0150,inside=.004,m=8,ruf=.0014,per=.018,under=-.0010); Y=Y+o[:,None]*(.0016*np.linspace(0,1,8))[None,:,None]; a=lace(Y,.0165); parts.append(a[:5])
-    for x in sl: Y=hem_band(x,None,w=.020,inside=.003,m=8,ruf=.0030,per=.024,under=0); a=lace(Y,.021); parts.append(a[:5])
+    for x in cu: Y=hem_band(x,None,w=.0150,inside=.002,m=8,ruf=.0016,per=.020,under=0); Y=Y+nrm(Y[:,:1]-Y[:,:1].mean(0))*(.0008+.0030*np.linspace(0,1,8))[None,:,None]; a=lace(Y,.0165); parts.append(a[:5])
     n=0; Ps,Is,Ns,Cs,As=[],[],[],[],[]
     for p,i,nn,c,a in parts: Ps.append(p);Is.append(i+n);Ns.append(nn);Cs.append(c);As.append(a);n+=len(p); print('  部品 三角形',len(i))
     I=np.concatenate(Is); write_mesh('dress.msh',np.concatenate(Ps),I,np.concatenate(Ns),np.concatenate(Cs),np.concatenate(As)); print('dress.msh 三角形',len(I))
-if __name__=='__main__': build()
+if __name__=='__main__':
+    import body; build(); body.cull(hidden()[0])

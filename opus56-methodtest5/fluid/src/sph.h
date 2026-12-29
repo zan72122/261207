@@ -39,7 +39,7 @@ struct SphStat{ // 実測の記録
 template<class S> struct Sph{
   SphParams P; S&sc; int n=0,cap=0; VF x,y,z,vx,vy,vz,kd,kv,air,age; std::vector<uint32_t> id;
   VF rho,S_,rb,gbx,gby,gbz,gv,gwx,gwy,gwz,ax,ay,az,D,k,tmp,nbc,ox,oy,oz,wd; std::vector<int> cell,cs,ord; std::vector<int> ne;
-  int nx,ny,nz; float h,ih,V0,sig,gfac; double t=0; float dt=1e-3f,dtOld=1e-3f; SphStat st; double torque=0,torqueP=0; V3 force; float airGain=1,airTau=1.6f; float avgErr=0; int lastD=0,lastV=0;
+  int nx,ny,nz; float h,ih,V0,sig,gfac; double t=0; float dt=1e-3f,dtOld=1e-3f; SphStat st; double torque=0,torqueP=0; V3 force; float airGain=1.5f,airTau=2.1f; float avgErr=0; int lastD=0,lastV=0;
   static constexpr int NT=257; float tB[NT],tA[NT],tC[NT];
   Sph(S&s,SphParams p):P(p),sc(s){init();}
   void init(){h=2.f*P.dx;ih=1/h;V0=P.dx*P.dx*P.dx;sig=21.f/(2*3.14159265f*h*h*h);gfac=-20.f*sig*ih*ih;
@@ -142,7 +142,7 @@ template<class S> struct Sph{
     for(int i=0;i<n;i++){float sp=std::sqrt(vx[i]*vx[i]+vy[i]*vy[i]+vz[i]*vz[i]);float ex=1-ss(.45f,.95f,rho[i]);float dr=P.drag*ex*sp;ax[i]+=P.g.x-dr*vx[i];ay[i]+=P.g.y-dr*vy[i];az[i]+=P.g.z-dr*vz[i];
       if(rb[i]>.02f){V3 g{gbx[i],gby[i],gbz[i]};float gl=len(g);if(gl>1e-6f){V3 nn=g/(-gl);if(P.adh>0&&wd[i]<h){float q=std::max(0.f,wd[i])*ih*(NT-1);int e=std::min((int)q,NT-2);float A=P.adh*P.coh*mix(tC[e],tC[e+1],q-e);ax[i]-=nn.x*A;ay[i]-=nn.y*A;az[i]-=nn.z*A;}bool bw=gwx[i]!=0||gwy[i]!=0||gwz[i]!=0;V3 vb=bw?sc.bodyVel(V3(x[i],y[i],z[i])):V3();V3 rv=V3(vx[i],vy[i],vz[i])-vb;rv-=nn*dot(rv,nn);float rl=len(rv);float f=std::min(P.wallFric*rb[i]*2*rl*ih*.05f,.5f/dt);V3 fa=rv*(-f);ax[i]+=fa.x;ay[i]+=fa.y;az[i]+=fa.z;if(bw)tq+=-(double)M*((x[i]-ctr.x)*fa.y-(y[i]-ctr.y)*fa.x);}}
       // 空気：近くの粒子が激しくぶつかる所で増え（Ihmsen 2012 の trapped air の考え方）、浮いて抜けて減る
-      float src=ss(1.2f,6.f,tmp[i])*ss(.15f,2.f,.5f*sp*sp);float fall=ex*ss(1.5f,5.f,sp);float na=air[i]+(D[i]-air[i])*std::min(1.f,dt*6.f);na+=dt*(airGain*(5.f*src+2.2f*fall)*(1-na)-na/airTau);air[i]=clampf(na,0,1);age[i]+=dt;}
+      float src=ss(.7f,3.6f,tmp[i])*ss(.08f,1.2f,.5f*sp*sp);float fall=ex*ss(1.5f,5.f,sp);float na=air[i]+(D[i]-air[i])*std::min(1.f,dt*6.f);na+=dt*(airGain*(5.f*src+2.2f*fall)*(1-na)-na/airTau);air[i]=clampf(na,0,1);age[i]+=dt;}
     frTorque=tq;st.tForce+=omp_get_wtime()-t0;}
   double frTorque=0;
   template<class Kill> void step(Kill kill,double tEnd=1e30){double t0=omp_get_wtime();sortCells(kill);if(!n)return;sampleWall();density();impulse=0;solveDiv();float vm=maxV();st.vmaxMax=std::max(st.vmaxMax,(double)vm);dtOld=dt;float d=P.cfl*P.dx/std::max(vm+std::sqrt(9.81f*P.dx),.05f);d=std::min(d,P.dtMax);d=std::min(d,dt*1.15f);dt=std::max(d,P.dtMin);if(t+dt>tEnd)dt=(float)std::max(tEnd-t,1e-6);

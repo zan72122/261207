@@ -12,7 +12,7 @@ int main(int c,char**v){float dx=atof(v[1]);double tEnd=atof(v[2]);string W=v[3]
   else{ // はじめの水：池・川・上の水たまりを静かな水で満たす
     const float lv[]={.04f,.04f,.00f,-.44f,-.62f,-.84f,-.9f,-1.1f};Rng r(3);for(float z=LO.z+dx;z<HI.z;z+=dx)for(float y=LO.y+dx;y<3.4f;y+=dx)for(float x=LO.x+dx;x<HI.x;x+=dx){V3 q=V3(x,y,z)+V3(r.r(-.1f,.1f),r.r(-.1f,.1f),r.r(-.1f,.1f))*dx;bool in=false;if(y>2.8f)in=z<-3.f&&y<3.05f&&sc::Ground::basin(q)<-.3f*dx;else{float t;float d=sc::line({x,z},sc::ST,8,t);in=(t<2.02f?(y<.04f&&z<.95f&&x>-4.6f):(d<1.6f&&y<sc::tab(lv,8,t)));if(in&&y<.05f){float hh,ww;hh=sc::Ground::height(x,z,ww);in=y>hh;}}if(in&&spawnable(q))s.add(q,V3());}}
   fprintf(stderr,"はじめの粒子 %d\n",s.n);
-  double emitAcc=0;const float vin=1.05f;const double emT=dx/vin;double nextLog=s.t,qF=0,qW=0;auto kill=[](V3 q){return q.x<-5.5f||q.y<-1.5f||q.z>4.05f||q.z<-5.2f;};Rng er(99);
+  double emitAcc=0;const float vin=1.30f;const double emT=dx/vin;double nextLog=s.t,qF=0,qW=0;auto kill=[](V3 q){return q.x<-5.5f||q.y<-1.5f||q.z>4.05f||q.z<-5.2f;};Rng er(99);
   auto save=[&](string f,bool q16){FILE*o=fopen(f.c_str(),"wb");Hdr h;h.n=s.n;h.dx=dx;h.t=s.t;h.th=w.th;h.om=w.om;h.dt=s.dt;fwrite(&h,sizeof h,1,o);vector<float> b((size_t)s.n*7);for(int i=0;i<s.n;i++){float*a=&b[(size_t)i*7];a[0]=s.x[i];a[1]=s.y[i];a[2]=s.z[i];a[3]=s.vx[i];a[4]=s.vy[i];a[5]=s.vz[i];a[6]=s.air[i];}fwrite(b.data(),4,b.size(),o);fclose(o);(void)q16;};
   FILE*lg=fopen((W+"/log.jsonl").c_str(),"a");int fr=0;const double dth=2*M_PI/sc::NB/phase;double nth=0;if(rec){nth=floor(-w.th/dth)+1;}
   uint32_t born0=s.nid;double tw0=omp_get_wtime(),tS=s.t,wl=tw0;double sumTq=0,sumOm=0,sumT=0;

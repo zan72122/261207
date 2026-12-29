@@ -21,7 +21,10 @@ float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(P
 float visS(float nl,float nv,float r){float k=(r+1.);k=k*k/8.;return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
 vec3 env(vec3 p,vec3 r,float rough){vec3 lo=vec3(-7.,-1.,-8.),hi=vec3(6.,9.,10.),c=vec3(-.6,1.1,.6);vec3 t=max((hi-p)/r,(lo-p)/r);float k=min(t.x,min(t.y,t.z));vec3 d=p+r*k-c;return textureLod(uEnv,d,clamp(rough*8.5,0.,7.)).rgb;}
 // 水の中：水面の高さの地図から深さを知り、光の減りと、水面の網が集めた光（コースティクス）を掛ける
-vec3 under(vec3 p,out float dep){dep=0.;if(uWaterOn<.5)return vec3(1);vec2 u=(p.xz-uTopM.xy)*uTopM.zw;if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))return vec3(1);float h=texture(uWatH,u).r;dep=h-p.y;if(dep<=0.||dep>1.1){dep=max(dep,0.)*step(dep,1.1);return vec3(1);}vec2 cu=(p.xz+uSun.xz/uSun.y*(dep*.72)-uTopM.xy)*uTopM.zw;float c=texture(uCaus,cu).r;float k=smoothstep(.0,.07,dep);return mix(vec3(1),vec3(clamp(c,0.,7.)),k)*exp(-vec3(1.5,.30,.36)*dep*1.35);}
+vec3 under(vec3 p,float ny,out float dep){dep=0.;if(uWaterOn<.5)return vec3(1);vec2 u=(p.xz-uTopM.xy)*uTopM.zw;if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))return vec3(1);
+ float g=hash(gl_FragCoord.xy+3.)*6.2832;float h=texture(uWatH,u+vec2(cos(g),sin(g))*(.0004+.0011*hash(gl_FragCoord.yx+11.))).r;dep=h-p.y;if(dep<=0.||dep>1.1){dep=max(dep,0.)*step(dep,1.1);return vec3(1);}
+ // 集めた光は、まわり約 30cm の平均で割る：水面が重なる所でも、受ける光の総量を変えない
+ vec2 cu=(p.xz+uSun.xz/uSun.y*(dep*.72)-uTopM.xy)*uTopM.zw;float c=texture(uCaus,cu).r/max(textureLod(uCaus,cu,5.).r,.45);c=c/(1.+.10*c);float k=smoothstep(.0,.07,dep)*smoothstep(.15,.75,ny);return mix(vec3(1),vec3(clamp(c,.12,5.)),k)*exp(-vec3(1.05,.17,.21)*dep*1.25);}
 `;
 const VS_STATIC=`${G_COMMON}
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aN;layout(location=2) in vec4 aC;layout(location=3) in vec2 aU;layout(location=4) in vec4 aE;layout(location=5) in vec4 aD;
@@ -53,7 +56,7 @@ layout(location=0) out vec4 oC;
 // 三方向から貼った高さの模様。勾配（高さ m ／世界 m）も足し込む。amp は凹凸の高さ m
 float triG(sampler2D t,vec3 p,vec3 w,float s,float amp,float fd,inout vec3 g){vec4 a=texture(t,p.zy*s),b=texture(t,p.xz*s),c=texture(t,p.xy*s);float k=-(1024./5.)*s*amp*fd;vec2 x=(a.rg*2.-1.)*k*w.x,y=(b.rg*2.-1.)*k*w.y,z=(c.rg*2.-1.)*k*w.z;g+=vec3(0,x.y,x.x)+vec3(y.x,0,y.y)+vec3(z.x,z.y,0);return a.a*w.x+b.a*w.y+c.a*w.z;}
 vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture(t,p.zy*s)*w.x+texture(t,p.xz*s)*w.y+texture(t,p.xy*s)*w.z;}
-void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(TWOSIDE==1)){N=-N;G=-G;}vec3 al=vC;float ro=.8,spec=1.,trans=0.,wet=vW;vec3 f0=vec3(.04),ex=vec3(0),tcol=vec3(0);float dirK=1.;float dep;vec3 un=under(vP,dep);
+void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(TWOSIDE==1)){N=-N;G=-G;}vec3 al=vC;float ro=.8,spec=1.,trans=0.,wet=vW;vec3 f0=vec3(.04),ex=vec3(0),tcol=vec3(0);float dirK=1.;float dep;vec3 un=under(vP,abs(G.y),dep);
  #if MAT==0||MAT==3||MAT==19
  {vec3 w=pow(abs(G),vec3(5));w/=w.x+w.y+w.z;float moss=MAT==0?clamp(fract(vA*.5)*2.,0.,1.):0.;float soil=MAT==0?step(1.99,vA):0.;
   float fd=1.-smoothstep(14.,34.,length(uEye-vP));float k=MAT==19?.35:MAT==3?.55:1.;if(soil>.5)k=.5;vec3 gr=vec3(0),gm=vec3(0);
@@ -171,10 +174,11 @@ const FS_WATER=`${G_COMMON}${G_LIT}${G_SKY}
 in vec3 vP,vN,vU;in float vA,vW;uniform sampler2D uScn,uDep,uThk;uniform mat4 uIVP;uniform vec2 uNF;uniform float uTint,uFoam;out vec4 oC;
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 vec3 ssr(vec3 p,vec3 r,vec3 fb){vec4 a=uV*vec4(p,1);float st=.06*(1.+hash(gl_FragCoord.xy+7.)*.9);float t=st;for(int i=0;i<30;i++){vec3 q=p+r*t;vec4 c=uVP*vec4(q,1);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))break;float d=lin(texture(uDep,u).r);float k=c.w-d;if(k>0.&&k<.25+t*.22&&d<uNF.y*.9){vec2 e=min(u,1.-u);float w=smoothstep(0.,.08,min(e.x,e.y));return mix(fb,textureLod(uScn,u,0.).rgb,w);}st*=1.17;t+=st;if(t>22.)break;}return fb;}
-// 粒子の速度で模様を運ぶ（二つの位相を重ね、流れても途切れない）
-float adv(vec3 p,vec3 u,float s){float k=uTime*.9;float a=fract(k),b=fract(k+.5);vec3 w=abs(vN);w/=w.x+w.y+w.z;
- #define TX(q) (texture(uDet2,(q).zy*s).a*w.x+texture(uDet2,(q).xz*s).a*w.y+texture(uDet2,(q).xy*s).a*w.z)
- return mix(TX(p-u*(a-.5)*.45+floor(k)*.37),TX(p-u*(b-.5)*.45+floor(k+.5)*.61),abs(a*2.-1.));}
+// 粒子の速度で模様を運ぶ。流れの線に沿って数点を平均し（線積分）、筋にする。二つの位相を重ねて途切れなくする
+float tx(vec3 q){vec3 w=abs(vN);w*=w;w*=w;w/=w.x+w.y+w.z;return texture(uDet2,q.zy).a*w.x+texture(uDet2,q.xz).a*w.y+texture(uDet2,q.xy).a*w.z;}
+float adv(vec3 p,vec3 u,float s,float len_){float k=uTime*.9;float a=fract(k),b=fract(k+.5);float sp=length(u);vec3 d=u/max(sp,.05)*len_*smoothstep(.1,2.5,sp);vec3 pa=(p-u*(a-.5)*.45)*s+floor(k)*.37,pb=(p-u*(b-.5)*.45)*s+floor(k+.5)*.61;float na=0.,nb=0.;for(int i=0;i<4;i++){float q=(float(i)-1.5)*s*.5;na+=tx(pa+d*q);nb+=tx(pb+d*q);}float m=abs(a*2.-1.);float n=mix(na,nb,m)*.25;
+ // 平均で縮んだ濃淡を戻す
+ float g=mix(1.,1.75,smoothstep(.1,2.5,sp))*mix(1.35,1.,m*m+(1.-m)*(1.-m));return clamp(.5+(n-.5)*g,0.,1.);}
 void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=normalize(vN);if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.02));
  float dist=length(uEye-vP);vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float cosv=max(.2,dot(-V,fw));float bot=od/cosv-dist;
  float thick=th.r+(th.g<-.5?(-th.g)*(od/cosv):0.);thick=clamp(min(thick,bot),0.004,3.);
@@ -183,17 +187,22 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=nor
  vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);float bd=length(wp.xyz/wp.w-vP);float pth=max(open_?min(bd,4.):min(thick,bd),.003);
  vec3 bg=textureLod(uScn,ru,min(2.5,vA*4.)).rgb;
  float sh=shadow(vP,N,2.);vec3 irr=mix(uHor,uZen,.45)*.62;
- vec3 ab=vec3(1.55,.30,.36)*uTint;vec3 T=exp(-ab*pth);
- float nl=dot(N,uSun);vec3 body=lch(.66,.085,182.)*(uSunE*(.3+.7*sh)*.045+irr*.16);vec3 col=bg*T+body*(1.-exp(-pth*.85*uTint));
+ vec3 ab=vec3(1.05,.17,.21)*uTint;vec3 T=exp(-ab*pth);
+ float nl=dot(N,uSun);vec3 body=lch(.62,.062,186.)*(uSunE*(.3+.7*sh)*.045+irr*.16);vec3 col=bg*T+body*(1.-exp(-pth*.55*uTint));
  // 光を背に受けた薄い水の透け
  float back=pow(clamp(dot(-V,uSun)*.5+.5,0.,1.),4.);col+=lch(.80,.09,178.)*uSunE*sh*back*.05*(1.-exp(-thick*9.));
  float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y)*.98+.02;
  vec3 rf=ssr(vP+N*.02,R,env(vP,R,.03));vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);float rgh=.085;
  vec3 sp=uSunE*sh*max(nl,0.)*ggx(nh,rgh)*visS(max(nl,.01),max(nv,.05),rgh)*(.02+.98*pow(1.-max(dot(V,H),0.),5.));sp=min(sp,vec3(26.));
- // 泡：巻き込んだ空気の量から。細かなレース模様は、粒子の速度で運んだ模様で割る
- float n=adv(vP,vU,2.6)*.55+adv(vP+3.3,vU,7.3)*.45;float sp_=length(vU);float a=vA;float fo=smoothstep(.0,.42,a-.62*(1.-n)*(1.-a*.55)+.06);float air=1.-exp(-a*a*(6.+38.*thick));fo=clamp(max(fo*smoothstep(.05,.22,a),air*.80),0.,1.)*mix(.35,1.,uFoam);
- float wrap=clamp((nl+.45)/1.45,0.,1.);vec3 foam=lch(.955,.012,200.)*(uSunE*(sh*wrap+.05)/PI+irr*(.78+.22*N.y));foam*=mix(vec3(.80,.93,.95),vec3(1),smoothstep(.2,.8,n+a*.4));
- col=mix(col,foam,fo*.94);col=mix(col,rf,F*(1.-fo*.75));col+=sp*(1.-fo*.7);
+ // 空気：水中の気泡（青みのある乳白）と、水面に集まった泡（粒子の速度で運ばれるレース模様）を分けて重ねる
+ float a=vA,sp_=length(vU);float fast=smoothstep(1.3,3.4,sp_);float n1=adv(vP,vU,1.5,.22),n2=adv(vP+3.3,vU,4.7,.07);float n=n1*.55+n2*.45;
+ vec3 Lf=uSunE*(sh*clamp((nl+.55)/1.55,0.,1.)*.92+.05)/PI+irr*(.80+.20*N.y);
+ float a2=clamp(a*1.9,0.,1.);
+ float milk=(1.-exp(-a2*a2*(1.2+11.*thick)))*mix(.35,1.,uFoam);vec3 mc=mix(lch(.85,.052,190.),lch(.95,.016,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.90);
+ float cov=max(smoothstep(.05,.95,a2),fast*smoothstep(.05,.45,a2)*.80);float edge=1.-cov;float lace=smoothstep(edge-.05,edge+.13,n*1.16-.10);lace*=smoothstep(.03,.12,a2)*mix(.30,1.,uFoam);
+ vec3 foam=lch(.965,.008,205.)*Lf*mix(.70,1.12,smoothstep(.22,.78,n2));col=mix(col,foam,lace*.94);float fo=max(lace,milk*.6);
+ // 泡の細かい凹凸で、照り返しを散らす
+ col=mix(col,rf,F*(1.-fo*.80));col+=sp*(1.-fo*.65);
  oC=vec4(max(col,0.),1);}`;
 // 上から見た水面の高さと、水面の網が集める光
 const VS_TOP=`${G_COMMON}
@@ -225,7 +234,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP),N=normaliz
  vec3 T=normalize(cross(N,vec3(.02,.1,1.))),B=cross(N,T);N=normalize(N+(T*(r1.r+r2.r-1.)+B*(r1.g+r2.g-1.))*.55);if(dot(N,V)<0.)N=-N;
  float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float cv=max(.2,dot(-V,fw));float bot=max(od/cv-dist,0.);
  vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*min(bot,fall>.5?.04:1.2)*.92,1);vec2 ru=qc.xy/qc.w*.5+.5;vec2 e2=min(ru,1.-ru);ru=mix(uv,clamp(ru,.001,.999),smoothstep(0.,.03,min(e2.x,e2.y)));float rz=texture(uDep,ru).r;if(lin(rz)<dist*cv-.015){ru=uv;rz=texture(uDep,uv).r;}vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);float pth=min(length(wp.xyz/wp.w-vP),fall>.5?.05:4.);
- vec3 bg=texture(uScn,ru).rgb;vec3 irr=mix(uHor,uZen,.45)*.62;float sh=shadow(vP,N,2.);vec3 col=bg*exp(-vec3(1.55,.30,.36)*pth)+lch(.66,.085,182.)*(uSunE*(.3+.7*sh)*.045+irr*.16)*(1.-exp(-pth*.85));float nv=max(dot(N,V),0.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y);col=mix(col,env(vP,R,.03),F);
+ vec3 bg=texture(uScn,ru).rgb;vec3 irr=mix(uHor,uZen,.45)*.62;float sh=shadow(vP,N,2.);vec3 col=bg*exp(-vec3(1.05,.17,.21)*pth)+lch(.62,.062,186.)*(uSunE*(.3+.7*sh)*.045+irr*.16)*(1.-exp(-pth*.55));float nv=max(dot(N,V),0.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y);col=mix(col,env(vP,R,.03),F);
  vec3 H=normalize(uSun+V);col+=min(uSunE*sh*max(dot(N,uSun),0.)*ggx(max(dot(N,H),0.),.1)*visS(max(dot(N,uSun),.01),max(nv,.05),.1)*.03,vec3(20.));
  vec2 fq=vec2(q.x*2.2,q.y*.22);float st=texture(uDet2,fq-vec2(0.,uTime*(fall>.5?.42:.12))).a*.6+texture(uDet2,fq*vec2(2.3,1.8)-vec2(.2,uTime*(fall>.5?.8:.2))).a*.4;float fo=fall>.5?smoothstep(.42,.68,st+vF.w*.16):smoothstep(.62,.86,st*.75+vF.w*.42);
  vec3 foam=lch(.955,.012,200.)*(uSunE*sh*clamp((dot(N,uSun)+.45)/1.45,0.,1.)/PI+irr*.9);col=mix(col,foam,fo*.92);float al=fall>.5?clamp(.30+fo,0.,1.)*smoothstep(0.,.10,.5-abs(vF.x/1.3)+.10*(st-.5)):1.;if(fall<.5)al=smoothstep(0.,.02,bot);oC=vec4(mix(bg,col,al),1);}`;
@@ -234,7 +243,7 @@ const FS_MIST=`${G_COMMON}${G_LIT}${G_SKY}in vec2 vUV;uniform mat4 uIVP;uniform 
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 void main(){vec4 a=uIVP*vec4(vUV*2.-1.,1,1);vec3 d=normalize(a.xyz/a.w-uEye);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float tm=lin(texture(uDep,vUV).r)/max(dot(d,fw),.1);vec3 iv=1./d,t0=(uMlo-uEye)*iv,t1=(uMhi-uEye)*iv;vec3 lo=min(t0,t1),hi=max(t0,t1);float s=max(max(lo.x,lo.y),max(lo.z,0.)),e=min(min(hi.x,hi.y),min(hi.z,tm));vec3 L=vec3(0);float Tr=1.;
  float cs=dot(d,uSun);float ph=.35+.65*pow(max(0.,cs*.5+.5),6.)*2.2;
- if(e>s){const int N=14;float dt=(e-s)/float(N);float t=s+dt*hash(gl_FragCoord.xy);for(int i=0;i<N;i++){vec3 p=uEye+d*t;float m=texture(uMist,(p-uMlo)/(uMhi-uMlo)).r;m=m*m*1.05;if(m>.002){vec4 q=uSM*vec4(p,1);vec3 c=q.xyz*.5+.5;float sh=min(texture(uShadow,vec3(c.xy,c.z-.001)),texture(uShadowD,vec3(c.xy,c.z-.001)));float ex=exp(-m*dt);L+=Tr*(1.-ex)*(uSunE*sh*ph*.17+mix(uHor,uZen,.4)*.55);Tr*=ex;}t+=dt;}}
+ if(e>s){const int N=14;float dt=(e-s)/float(N);float t=s+dt*hash(gl_FragCoord.xy);for(int i=0;i<N;i++){vec3 p=uEye+d*t;float m=texture(uMist,(p-uMlo)/(uMhi-uMlo)).r;m=m*m*.42;if(m>.002){vec4 q=uSM*vec4(p,1);vec3 c=q.xyz*.5+.5;float sh=min(texture(uShadow,vec3(c.xy,c.z-.001)),texture(uShadowD,vec3(c.xy,c.z-.001)));float ex=exp(-m*dt);L+=Tr*(1.-ex)*(uSunE*sh*ph*.24+mix(uHor,uZen,.35)*.62);Tr*=ex;}t+=dt;}}
  // 谷にたまる薄い靄（遠くほど空の色へ）
  float far=min(tm,60.);float hz=1.-exp(-max(0.,far-7.)*.016);L+=Tr*hz*uHor*(.62+.5*pow(max(cs,0.),4.));Tr*=1.-hz;oC=vec4(L,Tr);}`;
 const FS_COPY=`#version 300 es

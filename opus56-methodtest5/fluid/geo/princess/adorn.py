@@ -65,7 +65,8 @@ def build():
     i=0; c=sa[i,23]; no=nrm(c-sa[:,23].mean(0)); up=nrm(sa[i,-1]-sa[i,0]); sd=np.cross(up,no); c=c+no*.0025   # 帯の留め
     for k in range(8): a=k*np.pi/4; d=np.cos(a)*sd+np.sin(a)*up; e=-np.sin(a)*sd+np.cos(a)*up; tt=np.linspace(0,2*np.pi,20)[:,None]; G_P.append(tubes((c+d*(.0125+.0052*np.cos(tt))+e*.0032*np.sin(tt)+no*.0012)[None],.0006,5)); P_P.append(balls(c+d*.0195+no*.001,.0014,9,6))
     p,i_=drop(.012,.0062,8,3); C_P.append((np.stack([p[:,0],p[:,1]+.006,p[:,2]*.6],1)@np.stack([sd,up,no])+c+no*.0035,i_)); sl=np.load(C_+'/sleeves.npy')
-    for x in sl: cord(ring(x[:,-1]),.0009,.006,3,5); cord(ring(x[:,1]),.0008,.006,3,5)
+    for x in sl: cord(ring(x[:,1]),.0008,.006,3,5)
+    for q in 'LR': x=np.load(C_+f'/cuff{q}.npy'); cord(ring(x[:,1]),.0008,.006,3,5); cord(ring(x[:,-1]),.0008,.006,3,5)
     # 宝冠：毛の上に載せる。頭の軸から外へ、毛の一番外までの距離を測って沿わせる
     b=open(G+'/hair.crv','rb').read(); _,ns,per,_f=struct.unpack('<4I',b[:16]); H=np.frombuffer(b,np.float32,ns*per*4,16).reshape(ns,per,4)[:,1:-1,:3]; H=(np.concatenate([H.reshape(-1,3),((H[:,1:]+H[:,:-1])/2).reshape(-1,3)])-HM[:3,3])@HR; c0=E+mm(0,18,-58)*1e-3; fw=nrm(mm(0,.80,.34)); lm=56; ph=np.radians(np.linspace(-lm,lm,161)); D=np.sin(ph)[:,None]*mm(1.,0,0)+np.cos(ph)[:,None]*fw; rel=H-c0; r=np.zeros(161)
     for a in range(161): al=rel@D[a]; la=np.linalg.norm(rel-al[:,None]*D[a],axis=1); q=al[(la<.0060)&(al>.03)&(al<.16)]; r[a]=np.quantile(q,.93) if len(q)>8 else np.nan
