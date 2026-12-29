@@ -117,8 +117,8 @@ def build(S):
             a = np.linspace(0, np.pi, 21); C = o + d * i * BAY - n * (T + dp / 2); hw = .11; D = np.cos(a)[:, None] * n * (dp / 2) + np.sin(a)[:, None] * UP * 1.0; Nn = -norm(np.cos(a)[:, None] * n / (dp / 2) + np.sin(a)[:, None] * UP); C = C + UP * (YS + .06) + D; inp = Nn * .09; sof.append(Grid(np.stack([C + inp - d * hw, C + inp + d * hw], 1), N=np.repeat(Nn[:, None], 2, 1)))
             for s in (-1, 1): sof.append(Grid(np.stack([C + d * hw * s, C + inp + d * hw * s], 1), N=d * s, toward=d * s))
         q = o - n * LOG
-        for i in range(-1, N + 1):
-            xa, xb = (i * BAY, (i + 1) * BAY) if 0 <= i < N else ((-LOG, 0) if i < 0 else (L, L + LOG))
+        for i in range(0 if nm == 'right' else -1, N + 1 if nm == 'right' else N):
+            xa, xb = (i * BAY, (i + 1) * BAY) if 0 <= i < N else ((-LOG, 0) if i < 0 else (L, L + LOG)); xa -= .14 * (nm == 'right' and i == 0); xb += .14 * (nm == 'front' and i == N - 1)
             if i == 1:
                 x0 = (i + .5) * BAY; w, hh = .62, 2.45
                 for (a, b, ya, yb) in ((xa, x0 - w, 0, 4.3), (x0 + w, xb, 0, 4.3), (x0 - w, x0 + w, hh, 4.3)): inner.append(rect(q + d * a + UP * ya, d * (b - a), UP * (yb - ya), n))
@@ -131,14 +131,27 @@ def build(S):
         for a, b in ((-LOG, 1.5 * BAY - .77), (1.5 * BAY + .77, L + LOG)): inner.append(sweep(Prof(.045, 0).line(.045, .24).arc(-.02, .03, .25, 4).line(.0, .29), np.stack([q + d * a, q + d * b]), n, UP))
         inner.append(sweep(Prof(0, YS - .02).line(.03, YS - .02).arc(.02, .03, -.3, 4).line(.06, YS + .02).line(.06, YS + .055).line(0, YS + .06), np.stack([q - d * LOG, q + d * (L + LOG)]), n, UP))
         S.mark('柱廊', f'{nm}柱廊', o + d * L / 2 - n * LOG / 2 + UP * 2.1, [LOG, 4.3, L])
-        for x in (-LOG, L + LOG): e = d * (1 if x < 0 else -1); inner.append(rect(q + d * x, n * LOG, UP * 4.3, e, dens=.6)) if not (nm == 'right' and x > 0) and not (nm == 'front' and x < 0) else None
-        roof.append(rect(o - n * (LOG + .25) + d * -LOG + UP * YTOP, d * (L + 2 * LOG), n * (LOG + .25 + T), UP, dens=.25))
+        x, e = (-.06, d) if nm == 'right' else (L + .06, -d); inner.append(rect(q + d * x, n * LOG, UP * 4.6, e, dens=.8))   # 柱廊の突き当たり。その先は翼屋が受ける
+        roof.append(rect(o - n * (LOG + .25) + d * (0 if nm == 'right' else -LOG) + UP * YTOP, d * (L + LOG), n * (LOG + .25 + T), UP, dens=.25))
+    # 柱廊の端を受ける翼屋：礎・隅の付け柱・窓・軒・屋上の胸壁まで備えた、中身の詰まった一棟（右の奥、左の手前）
+    for k_, sw in enumerate((False, True)):
+        M = (lambda v: np.array([v[2], v[1], v[0]], float)) if sw else (lambda v: np.array(v, float)); xa, xb, za, zb = H, H + LOG + .42, -H - TS, -H - LOG - .42; nx_, nz_ = M([-1, 0, 0]), M([0, 0, -1])
+        for (a, b, m, g0, g1) in (([xa, 0, za], [xa, 0, zb], nx_, None, -1), ([xa, 0, zb], [xb, 0, zb], nz_, -1, None)):
+            dk = .75 if g0 is None else .22; a, b = M(a), M(b); D = norm(b - a); Lw = np.linalg.norm(b - a); st = np.stack([a, b])
+            for pr in (Prof(.07, 0).line(.07, .34).arc(-.03, .05, .3, 5).line(.03, .42).line(0, .42), Prof(0, YS - .10).line(.03, YS - .10).arc(.02, .03, -.3, 4).line(.055, YS - .03).line(.055, YS + .03).line(0, YS + .05), ent(YE, 1.), cor(YE, 1.), Prof(.02, YTOP + .60).line(.06, YTOP + .60).arc(.03, .03, .2, 4).line(.09, YTOP + .72).line(-.30, YTOP + .72)): inner.append(sweep(pr, st, m, UP, ma=g0, mb=g1, dens=dk))
+            inner.append(rect(a + UP * YE, D * Lw, UP * (YTOP + .62 - YE), m, dens=.8 * dk))
+            for x_ in (.17, Lw - .17):   # 隅の付け柱
+                inner.append(rect(a + D * (x_ - .17) + m * .045, D * .34, UP * YE, m, nv=4, dens=dk)); [inner.append(rect(a + D * (x_ + sg * .17), m * .045, UP * YE, D * sg, nv=4, dens=dk)) for sg in (-1, 1)]
+            c_ = Lw / 2; w, hh, y0 = .40, 1.62, .98
+            for (p_, q_, ya, yb) in ((.34, c_ - w, 0, YE), (c_ + w, Lw - .34, 0, YE), (c_ - w, c_ + w, 0, y0), (c_ - w, c_ + w, y0 + hh, YE)): inner.append(rect(a + D * p_ + UP * ya, D * (q_ - p_), UP * (yb - ya), m, nv=3, dens=dk))
+            mm, gg, bb = window(a, D, m, c_, y0, w, hh, dep=.14); inner += mm + bb; gl += gg
+        u_, v_ = M([xa, YTOP + .30, za]), M([xb, YTOP + .30, zb]); roof.append(rect(np.minimum(u_, v_) * [1, 0, 1] + UP * (YTOP + .30), [abs(v_[0] - u_[0]), 0, 0], [0, 0, abs(v_[2] - u_[2])], UP, dens=.25)); S.mark('翼屋', f'翼屋{k_}', (u_ + v_) / 2 * [1, 0, 1] + UP * 3., [abs(v_[0] - u_[0]), 6., abs(v_[2] - u_[2])])
     e = LOG - T
     for c in ([H + T + e / 2, 0, H + T + e / 2],): c = np.array(c); u = np.linspace(-1, 1, 17); Uu, Vv = np.meshgrid(u, u, indexing='ij'); y = np.maximum(np.sqrt(np.clip(1 - Uu ** 2, 0, 1)), np.sqrt(np.clip(1 - Vv ** 2, 0, 1))) + YS + .06; vault.append(Grid(c + np.stack([Uu * e / 2, y, Vv * e / 2], -1), toward=-UP, dens=.8))
     cols += pier_grids([H, 0, H]); S.mark('隅柱', '小隅柱', [H, 1.6, H], [.58, 3.15, .58])
     for nm in ('right', 'front'):
         o, d, n = side(nm)
-        for x in (-LOG, -T, N * BAY, N * BAY + T): vault.append(rect(o + d * x - n * LOG + UP * 4.23, d * (T if x > -LOG else LOG - T), n * (LOG - T), -UP, dens=.4))
+        for x in ((N * BAY, N * BAY + T) if nm == 'right' else (-LOG, -T)): vault.append(rect(o + d * x - n * LOG + UP * 4.23, d * (T if x > -LOG else LOG - T), n * (LOG - T), -UP, dens=.4))
     # ================= 床 =================
     nx = 101; X, Z = np.meshgrid(np.linspace(-H - TS, H + T, nx), np.linspace(-H - TS, H + T, nx), indexing='ij'); S.lm('floor', [Grid(np.stack([X, 0 * X, Z], -1), N=UP, toward=UP, col=floor_color(X, Z), st=np.stack([X, Z], -1), dens=1.35)], FLOORA, 'floor', h=.13); S.mark('床', '中庭の床', [0, 0, 0], [2 * H, 0, 2 * H])
     lf = list(lfloor)
@@ -149,7 +162,7 @@ def build(S):
     for (x0, x1, z0, z1) in ((-X1, H + LOG + 2.2, -X1, -X0), (-X1, -X0, -X0, H + LOG + 2.2)): a, b = np.meshgrid(np.linspace(x0, x1, 9), np.linspace(z0, z1, 9), indexing='ij'); tf.append(Grid(np.stack([a, 0 * a - .02, b], -1), N=UP, toward=UP, st=np.stack([a, b], -1), dens=.32))
     S.lm('terrace', tf, STONE_T, 'floor', h=.4, dens=.8); S.mark('露台', '外の露台', [-X1 / 2, 0, -X1 / 2], [15, 0, 15])
     rail_run([-X1 + .2, -.02, -X1 + .2], [H + LOG + 2.2, -.02, -X1 + .2], [0, 0, 1], -.02, bals, posts, up, .5); rail_run([-X1 + .2, -.02, H + LOG + 2.2], [-X1 + .2, -.02, -X1 + .2], [1, 0, 0], -.02, bals, posts, up, .5); S.mark('欄干', '露台の欄干', [-X1, .4, -X1], [15, .8, 15])
-    S.lm('wall', wall, MARBLE, 'marble', h=.16); S.lm('twall', twall, MARBLE, 'marble', h=.18, dens=.92); S.lm('soffit', sof, MARBLE, 'marble', h=.14, dens=.8); S.lm('tsoffit', tsof, MARBLE, 'marble', h=.14, dens=.95); S.lm('molding', arv, MARBLE, 'marble', h=.10, dens=.85); S.lm('medallion', med, PORPH, 'porph', h=.12, dens=.7); S.lm('column', cols, MARBLE, 'marble', h=.09, dens=.95); S.lm('entablature', entb, MARBLE, 'marble', h=.16, dens=.75); S.lm('upper', up + posts, MARBLE, 'marble', h=.24, dens=.62); S.lm('vault', vault, MARBLE, 'plaster', h=.20, dens=.62); S.lm('inner', inner, MARBLE, 'plaster', h=.20, dens=.66); S.lm('door', door, WOOD, 'wood', h=.2, dens=.8); S.lm('roof', roof, lch(.88, .012, 75), 'marble', h=.4, dens=.6)
+    S.lm('wall', wall, MARBLE, 'marble', h=.16); S.lm('twall', twall, MARBLE, 'marble', h=.18, dens=.92); S.lm('soffit', sof, MARBLE, 'marble', h=.14, dens=.8); S.lm('tsoffit', tsof, MARBLE, 'marble', h=.14, dens=.95); S.lm('molding', arv, MARBLE, 'marble', h=.10, dens=.85); S.lm('medallion', med, PORPH, 'porph', h=.12, dens=.7); S.lm('column', cols, MARBLE, 'marble', h=.09, dens=.95); S.lm('entablature', entb, MARBLE, 'marble', h=.16, dens=.75); S.lm('upper', up + posts, MARBLE, 'marble', h=.24, dens=.62); S.lm('vault', vault, MARBLE, 'plaster', h=.20, dens=.62); S.lm('inner', inner, MARBLE, 'plaster', h=.20, dens=.66); S.lm('pane', gl, lch(.46, .045, 238), 'porph', h=.2, dens=.7); S.lm('door', door, WOOD, 'wood', h=.2, dens=.8); S.lm('roof', roof, lch(.88, .012, 75), 'marble', h=.4, dens=.6)
     S.mesh('capital', capital(), MARBLE, 'stone', h=.09, inst=np.array(caps)); S.mesh('bigcapital', capital(), MARBLE, 'stone', h=.14, inst=np.array(bigcaps)); bal = np.array(bals); S.mesh('baluster', baluster(), MARBLE, 'stone', h=.14, inst=bal, cast=4, cube=S.points('baluster', ((bal[:, :3, 3] + [0, .30, 0])[:, None] + AX6[None] * .055).reshape(-1, 3), np.tile(AX6, (len(bal), 1)))); V, Nn, I, _ = merge(box([0, 0, 0], [.038, .025, .05], skip='+y')); S.mesh('dentil', (V, Nn, I), MARBLE, 'stone', h=.12, inst=np.array(dent))
     for i, c in enumerate(caps + bigcaps): S.mark('柱頭', f'柱頭{i}', c[:3, 3], [.6, .5, .6])
     S.mark('子柱', '欄干の子柱', [0, 0, 0], [0, 0, 0], count=len(bals)); S.mark('歯飾り', '軒の歯飾り', [0, 0, 0], [0, 0, 0], count=len(dent))
