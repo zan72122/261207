@@ -85,6 +85,9 @@ function finish(M, m, opt = {}) {
     const N = [m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]], d = a.flow[0] * N[0] + a.flow[1] * N[1] + a.flow[2] * N[2]; const f = norm(a.flow.map((x, i) => x - d * N[i])); F.set(f, v * 3);
     const t = a.tag; T.set([t.fur || .012, t.dark || 0, t.mane || 0, t.belly || 0, t.leg || 0, t.tail || 0, t.face || 0, 0], v * 8); opt.paint?.(p, N, T, v * 8, F, v * 3);
   }
+  if (opt.hock) { // 飛節は幅が 9 cm あるので、曲げの重みを広めになじませる（狭いと脛と中足の境に段が出る）。表面の継ぎ目の段も同じ所だけならす
+    const mk = Float32Array.from({ length: n }, (_, v) => m.pos[v * 3] < -.56 && Math.abs(m.pos[v * 3 + 2]) > .05 ? ss(.40, .50, m.pos[v * 3 + 1]) * ss(.86, .76, m.pos[v * 3 + 1]) : 0);
+    W = smoothAttr(m.idx, n, W, nbn, 60, .5, mk); for (let i = 0; i < 22; i++) m.pos = smoothAttr(m.idx, n, m.pos, 3, 1, i % 2 ? -.53 : .5, mk); m.nrm = smoothAttr(m.idx, n, m.nrm, 3, 5, .5, mk); for (let v = 0; v < n; v++) { const q = norm([m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]]); m.nrm.set(q, v * 3); } }
   W = smoothAttr(m.idx, n, W, nbn, opt.smooth ?? 14, .5); F = smoothAttr(m.idx, n, F, 3, 8, .6); T = smoothAttr(m.idx, n, T, 8, 3, .5);
   const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
   for (let v = 0; v < n; v++) { const o = []; for (let i = 0; i < nbn; i++) if (W[v * nbn + i] > .004) o.push([W[v * nbn + i], i]); o.sort((a, b) => b[0] - a[0]); const q = o.slice(0, 4), s = q.reduce((a, b) => a + b[0], 0); let left = 255; q.forEach(([w, i], k) => { const x = k === q.length - 1 ? left : Math.min(left, Math.round(w / s * 255)); si[v * 4 + k] = i; sw[v * 4 + k] = x; left -= x; }); }
@@ -105,7 +108,7 @@ const withR = m => { m.actR = []; for (let v = 0; v < m.half; v++) m.actR[m.mirr
 const body = clip(withR(M.mesh(.0085 * Q, [-.92, .045, -.33, 1.06, 1.95, .33], null, true)), p => seam(p) < .012);
 const headM = clip(withR(M.mesh(.0044 * Q, [.80, 1.52, -.16, 1.44, 2.02, .16], null, true)), p => seam(p) > -.012);
 const paint = (p, N, T, o) => { const back = ss(-.60, -.80, p[0] + .10 * (p[1] - 1.2)) * ss(.86, 1.02, p[1]); T[o + 7] = back * ss(.21, .13, Math.abs(p[2])) * ss(1.46, 1.40, p[1]); };
-const bf = finish(M, body, { paint });
+const bf = finish(M, body, { paint, hock: 1 });
 const out = {}, meta = { bones: BONES, parts: {} };
 const put = (name, m, f, extra) => { const p = pack(m, f, extra); meta.parts[name] = { bb: p.b, n: f.n, tri: m.idx.length / 3 }; for (const k in p.arr) out[name + '.' + k] = p.arr[k]; console.log(name, f.n, 'verts', m.idx.length / 3, 'tris', ((Date.now() - t0) / 1000).toFixed(1) + 's'); };
 put('body', body, bf);
