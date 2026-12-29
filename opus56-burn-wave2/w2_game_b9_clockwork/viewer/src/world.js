@@ -35,6 +35,7 @@ vec3 ringLight(vec3 p,vec3 c){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=u
 vec3 shadeDyn(vec3 c,vec3 p,vec3 n){float s=sunDyn(p,n);if(s<.995){float l=sunStatic(p,n)*smoothstep(-.05,.12,dot(n,uSunDir));vec3 sh=mix(vec3(1.),vec3(.40,.47,.60),l*(1.-s));c*=sh;}return c;}
 vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s)*w.x+texture(uTexN,p.xz*s)*w.y+texture(uTexN,p.xy*s)*w.z;}
 `;
+export const ID_F = `vec4 idOut(int s,vec3 p){int e=int(sqrt(min(1.,distance(p,uCam)/2500.))*65535.+.5);return vec4(float(s&255),float(s>>8),float(e&255),float(e>>8))/255.;}`;
 const OUT_ID = `flat out ivec2 vId;`, IN_ID = `flat in ivec2 vId;`;
 // 種類ごとの絵作り。main: 本番 / depth: 影 / id: 触れた物を探す
 const G = {
@@ -100,7 +101,7 @@ export class World {
   data(a, h) { const t = new THREE.DataTexture(a, 256, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
   matFor(g, pass, pg) {
     const k = g + pass + (g === 'solid' && pass === 'main' ? pg : ''); if (this.mats[k]) return this.mats[k]; const d = G[g], u = {}; if (g === 'solid') u.uTex = { value: this.tex.pages[pg] }; if (g === 'far' || g === 'tree') { u.uFar0 = { value: this.tex.far[0] }; u.uFar1 = { value: this.tex.far[1] }; u.uFarC = { value: new THREE.Vector3(0, 4.5, -8) }; }
-    const fs = pass === 'main' ? LIT_F + d.fs : pass === 'depth' ? `${d.fsAlpha || ''}void main(){${d.alpha || ''}outC=vec4(1.);}` : `${d.fsAlpha || ''}${IN_ID}in vec3 vP;void main(){${d.alpha || ''}int s=vId.x+1;outC=vec4(float(s&255),float(s>>8),0.,255.)/255.;}`;
+    const fs = pass === 'main' ? LIT_F + d.fs : pass === 'depth' ? `${d.fsAlpha || ''}void main(){${d.alpha || ''}outC=vec4(1.);}` : `${ID_F}${d.fsAlpha || ''}${IN_ID}in vec3 vP;void main(){${d.alpha || ''}int s=vId.x+1;outC=idOut(s,vP);}`;
     const m = mat({ vs: PART_V + d.vs, fs, uniforms: u, side: d.two ? THREE.DoubleSide : THREE.FrontSide, a2c: pass === 'main' && d.a2c }); this.mats[k] = m; return m;
   }
   async addChunk(c, buf) {
