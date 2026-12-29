@@ -236,6 +236,8 @@ export class Rig{
       }
       c.px=c.p[0];c.py=c.p[1];c.pz=c.p[2];if(this.init0!==false||this.resetCloth)for(let i=0;i<c.p.length;i++){c.p[i]=g[i];c.v[i]=0;}}
     if(this.init0!==false){this.init0=false;}this.resetCloth=false;
+    // もつれた布は、しばらく続いたら元の形へほどく
+    for(const c of this.ch){if(c.kind!==0)continue;const o=(c.m-1)*3,e=hypot(c.p[o]-c.g[o],c.p[o+1]-c.g[o+1],c.p[o+2]-c.g[o+2]);c.bad=e>.20&&sit<.05?min(1.2,(c.bad||0)+dt):max(0,(c.bad||0)-dt*3);if(c.bad>.4){const k=1-exp(-dt*9);for(let i=3;i<c.p.length;i++){c.p[i]+=(c.g[i]-c.p[i])*k;c.v[i]*=1-k;}}}
     const fwx=sin(yc),fwz=cos(yc),fa=max(0,wx*fwx+wz*fwz-1.2)*.85,cwx=wx-fwx*fa,cwz=wz-fwz*fa;this.sS=max(sit,(this.sS||0)*exp(-dt/.28));const sS=this.sS,gust=1+.28*sin(t*3.1)+.22*sin(t*7.3+1.3)+.12*sin(t*13.7);
     for(let it=0;it<n;it++){const a=(it+1)/n;
       for(const c of this.ch){const p=c.p,v=c.v,q=c.q,g=c.g;const wx=c.kind===1?cwx:wx0,wz=c.kind===1?cwz:wz0;const fl=W>.3?W*(c.kind===1?.62:c.kind===0?.10:.42):0,ks=1+sS*(c.kind<2?5:0);
