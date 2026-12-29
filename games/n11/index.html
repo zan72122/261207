@@ -4510,9 +4510,9 @@ function makeGeo(pos, nor, col, gl, idx) {
   g.setIndex(idx);
   return g;
 }
-let CLAYK = 1.5; // 粘土の目のあらさ（大きいほど軽い）
+let LOW = false, CLAYK = 1.5, CLAYMAX = 9; // 粘土の目のあらさ（大きいほど軽い）と上限
 function clay(P, cell = .03, paint = []) {
-  cell *= CLAYK;
+  cell = Math.min(cell * CLAYK, Math.max(cell, CLAYMAX));
   P = P.flat();
   paint = paint.flat();
   let x0 = 9, y0 = 9, z0 = 9, x1 = -9, y1 = -9, z1 = -9;
@@ -4679,11 +4679,11 @@ function orient(g, P, x, y, lift = 0) { // 表面の向きに合わせて貼る
   g.applyMatrix4(_m4.compose(new THREE.Vector3(x + _n[0] * lift, y + _n[1] * lift, z + _n[2] * lift), _q, new THREE.Vector3(1, 1, 1)));
   return g;
 }
-function lineOnSurf(P, pts, r, c, lift = .004) { return tube(pts.map(p => onSurf(P, p[0], p[1], lift)), r, c, .4, 18, 6); }
+function lineOnSurf(P, pts, r, c, lift = .004) { return tube(pts.map(p => onSurf(P, p[0], p[1], lift)), r, c, .4, LOW ? 6 : r > .012 ? 14 : 10, LOW ? 3 : 5); }
 function eyeGeo(P, s) {
   const out = [];
   for (const sx of [-1, 1]) {
-    const e = merge([ball(1, s.ink || INK, 1, .058, .074, .034, 15), put(ball(.0195, GLINT, 1, 1, 1, .5, 10), -.018, .028, .029), put(ball(.0095, GLINT, 1, 1, 1, .5, 8), .02, -.028, .026)]);
+    const e = LOW ? ball(1, s.ink || INK, 1, .058, .074, .034, 7) : merge([ball(1, s.ink || INK, 1, .058, .074, .034, 14), put(ball(.0195, GLINT, 1, 1, 1, .5, 7), -.018, .028, .029), put(ball(.0095, GLINT, 1, 1, 1, .5, 5), .02, -.028, .026)]);
     const k = s.es || 1; e.scale(k, k, k);
     out.push(orient(e, P, sx * s.ex, s.ey, -.004));
   }
@@ -4875,7 +4875,7 @@ function buildSpecies(key) {
       extra.push(cone.applyMatrix4(_m4.compose(new THREE.Vector3(cx + d[0] * (t + .035), cy + d[1] * (t + .035), cz + d[2] * (t + .035)), _q, new THREE.Vector3(k, k, k)))); } };
     add(P, 0, .34, -.05, 150, .02, .28, 1.1);
   }
-  g.head = merge([clay(P, .027, s.hp), ...extra]);
+  const HQ = !LOW && { panda: .56, pengin: .72, inu: .8, shiba: .8 }[key] || 1; g.head = merge([clay(P, .027 * HQ, s.hp), ...extra]);
   g.eyes = eyeGeo(P, s); g.heyes = happyEyeGeo(P, { ...s, ink: s.hink || s.ink });
   if (s.beak) { // くちばしは下あごが開く
     g.smile = put(ball(1, s.beak, .5, .050, .020, .062, 12), 0, .206, .385);
@@ -4892,15 +4892,15 @@ function buildSpecies(key) {
   if (s.spiky) { B.push(E(0, .43, -.08, .30, .30, .26, s.spiky[0], .03)); }
   if (s.scarf) { // えりまき
     const sc = s.scarf;
-    be.push(tint(put(new THREE.TorusGeometry(.215, .062, 9, 30), 0, .715, .01, Math.PI / 2 + .06, 0, 0, 1, 1, 1), sc, 0));
-    be.push(put(rbox(.115, .22, .05, .025, sc, 0, 2), .10, .575, .275, -.18, .12, .16), put(ball(.055, sc, 0, 1.1, .9, .8, 10), .085, .69, .255));
+    be.push(tint(put(new THREE.TorusGeometry(.215, .062, LOW ? 5 : 8, LOW ? 11 : 24), 0, .715, .01, Math.PI / 2 + .06, 0, 0, 1, 1, 1), sc, 0));
+    be.push(put(rbox(.115, .22, .05, .025, sc, 0, LOW ? 1 : 2), .10, .575, .275, -.18, .12, .16), put(ball(.055, sc, 0, 1.1, .9, .8, LOW ? 5 : 10), .085, .69, .255));
   }
   g.body = merge([clay(B, .038, bp), ...be]);
   // うで（右うでを作り、左は裏返して使う）
   g.arm = s.wing ? clay([E(.06, -.13, 0, .06, .185, .10, armC, .05, [0, 0, .32])], .028)
     : clay([K(0, 0, 0, .082, .115, -.20, .035, .088, armC, .05), E(.12, -.215, .04, .092, .090, .092, s.arm ? s.arm : mixc(s.c, s.belly, .25), .05)], .033);
   // あし と くつ
-  const bt = s.boots, bd = mixc(bt, ok(.97, .02, 80), .85);
+  const bt = s.boots, bd = mixc(bt, ok(.97, .02, 80), .22);
   g.leg = clay([K(0, .02, 0, .105, 0, -.17, 0, .098, legC, .03), E(0, -.215, .055, .112, .078, .155, bt, .03, null, .7), E(0, -.278, .055, .122, .034, .168, bd, .012, null, .3)], .034);
   if (s.tail) g.tail = clay(s.tail, .028, s.tp || []);
   return geoCache[key] = g;
@@ -4943,10 +4943,11 @@ vec3 rideLight(vec3 P,vec3 N){ vec3 s=vec3(0.); for(int i=0;i<${NRL};i++){ if(uR
 // 粘土の材質。o.rig：からだの部品ごとに行列で動かす（動物1匹＝描画1回） o.inst：色の r が負の所だけ、個体の色に置きかえる
 const NPART = 14;
 const RIG_V = `attribute float pid;uniform mat4 uB[${NPART}];\n`;
+G.bow = 0; G.uBow = { value: 0 }; G.uSwirl = { value: 0 }; G.uShift = { value: 0 }; // 虹のようす
 function clayMat(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? .74, metalness: 0, side: o.side ?? THREE.FrontSide });
   m.userData.u = { uGlow: { value: 0 }, uDull: { value: 0 }, uSway: { value: o.sway ?? 0 }, uFelt: { value: o.felt ?? .05 } };
-  if (o.rig) m.userData.u.uB = { value: o.rig };
+  if (o.rig) m.userData.u.uB = { value: o.rig }; if (o.bow) Object.assign(m.userData.u, { uBow: G.uBow, uSw: G.uSwirl, uSh: G.uShift, uC7: { value: BOWC.map(c => new THREE.Vector3(...c)) } });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, m.userData.u, { uRim: G.uRim, uT: G.uT, uRL: G.uRL, uRC: G.uRC, uFlash: G.uFlash });
     let v = s.vertexShader;
@@ -4959,16 +4960,17 @@ function clayMat(o = {}) {
         o0+=vec3(instanceMatrix[3]);
         #endif
         float ph=uT*1.7+o0.x*1.3+o0.z+position.x*.6; transformed.x+=sin(ph)*uSway*max(0.,position.y); transformed.z+=cos(ph*.8)*uSway*.5*max(0.,position.y); }`);
-    s.fragmentShader = `varying float vGl;varying vec3 vOb;uniform vec3 uRim;uniform float uGlow,uFelt,uDull;
+    s.fragmentShader = `varying float vGl;varying vec3 vOb;uniform vec3 uRim;uniform float uGlow,uFelt,uDull;${o.bow ? 'uniform float uBow,uSw,uSh;uniform vec3 uC7[7];' + SS_GLSL : ''}
       float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\n` + RL_GLSL + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         { float fl=h31(floor(vOb*95.)); diffuseColor.rgb*=1.+(fl-.5)*2.*uFelt*(1.-vGl); float lu=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lu),diffuseColor.rgb,.42)*vec3(.80,.80,.92),uDull); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.17,vGl);')
       .replace('#include <opaque_fragment>', `{ vec3 vv=normalize(vViewPosition); float rm=pow(1.-saturate(dot(normal,vv)),2.6);
         outgoingLight+=uRim*rm*(.12+diffuseColor.rgb)*(1.-.5*vGl); outgoingLight+=diffuseColor.rgb*rideLight(-vViewPosition,normal); outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.62)*uGlow; }
+        ${o.bow ? `{ vec2 bp=vOb.xy${o.legs ? `-vec2(0.,${FW.y.toFixed(2)})` : ''}; float br=length(bp), u=clamp((br-.60)/${o.bow},0.,.9999), f=fract(u+uSw*atan(bp.y,bp.x)/6.28318+uSh)*7.; vec3 bc=uC7[int(clamp(6.-floor(f),0.,6.))]; outgoingLight=mix(outgoingLight,bc*(.80+.45*saturate(normal.z)),${o.legs ? '.70*ss(4.75,4.35,br)' : '.86'}*ss(uBow*1.2,uBow*1.2-.12,u)*ss(0.,.10,uBow)*step(.62,br)); }` : ''}
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'clayN' + (o.rig ? 'r' : '') + (o.inst ? 'i' : '');
+  m.customProgramCacheKey = () => 'clayN' + (o.rig ? 'r' : '') + (o.inst ? 'i' : '') + (o.bow ? o.legs ? 'bl' : 'b' : '');
   return m;
 }
 const depthRig = B => { const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { s.uniforms.uB = { value: B }; s.vertexShader = RIG_V + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=(uB[int(pid+.5)]*vec4(position,1.)).xyz;'); }; m.customProgramCacheKey = () => 'depR'; return m; };
@@ -5014,7 +5016,8 @@ sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 // ── 水に映る世界 ──
 const refRT = new THREE.WebGLRenderTarget(768, 576, { type: THREE.HalfFloatType, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, samples: 2 });
 G.uRef.value = refRT.texture;
-const refCam = new THREE.PerspectiveCamera(), _rt = new THREE.Vector3(), _pl = new THREE.Plane(), _cp = new THREE.Vector4(), _qq = new THREE.Vector4();
+const refCam = new THREE.PerspectiveCamera(); refCam.layers.enable(2); // 影もこのカメラの回で描く
+const _rt = new THREE.Vector3(), _pl = new THREE.Plane(), _cp = new THREE.Vector4(), _qq = new THREE.Vector4();
 function renderReflection() {
   camera.updateMatrixWorld(); camera.getWorldDirection(_rt); const p = camera.position;
   refCam.position.set(p.x, -p.y, p.z); refCam.up.set(0, -1, 0); refCam.lookAt(p.x + _rt.x * 10, -(p.y + _rt.y * 10), p.z + _rt.z * 10);
@@ -5068,7 +5071,7 @@ class Glints { // 光のつぶ
     a.length = n; this.g.instanceCount = n; this.P.needsUpdate = this.C.needsUpdate = true;
   }
 }
-const heartGeo = clay([K(0, -.09, 0, .02, .058, .035, 0, .062, [1, 1, 1], .03), K(0, -.09, 0, .02, -.058, .035, 0, .062, [1, 1, 1], .03)], .017);
+const heartGeo = clay([K(0, -.09, 0, .02, .058, .035, 0, .062, [1, 1, 1], .03), K(0, -.09, 0, .02, -.058, .035, 0, .062, [1, 1, 1], .03)], .024);
 const noteGeo = merge([put(ball(.055, [1, 1, 1], .4, 1.2, .9, .8, 9), -.045, -.09, 0, 0, 0, .3), put(cyl(.013, .013, .22, [1, 1, 1], .4, 6), .012, .02, 0), rod([.012, .12, 0], [.075, .05, 0], .018, [1, 1, 1], .4, 6, .008)]);
 const MATBIT = clayMat({ rough: .4, felt: 0 }); MATBIT.emissive = new THREE.Color(.22, .22, .22);
 const hearts = new Bits(heartGeo, 60, MATBIT), notes = new Bits(noteGeo, 70, MATBIT), paper = new Bits(tint(new THREE.CircleGeometry(.075, 6), [1, 1, 1], .2), 220, (() => { const m = clayMat({ rough: .6, felt: 0, side: THREE.DoubleSide }); m.emissive = new THREE.Color(.14, .14, .14); return m; })()), glints = new Glints(320);
@@ -5108,11 +5111,11 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
   L.push(put(cyl(.2, .2, 2.5, GOLD, .5, 14), 0, FW.y, 0, Math.PI / 2));
   L.push(put(rbox(4.0, .32, 2.7, .12, ok(.80, .085, 320), .1, 2), 0, .16, .9), put(rbox(3.0, .16, .62, .07, CREAM, .1, 2), 0, .08, 2.5));
   for (let i = 0; i < 9; i++) L.push(put(ball(.085, i % 2 ? SUNNY : WHT, .3, 1, 1, 1, 8), -1.8 + i * .45, .16, 2.26));
-  r.mesh(L);
+  { const m = r.mesh(L), u = r.mat.userData.u; m.material = clayMat({ rough: .5, felt: .015, bow: (FW.R - .60).toFixed(2), legs: 1 }); m.material.userData.u.uDull = u.uDull; m.material.userData.u.uGlow = u.uGlow; } // 脚も虹の光にそまる
   const w = r.rot = node(r.g, 0, FW.y, 0), P = [], sp = ok(.93, .035, 330), rm = ok(.79, .11, 345);
   for (const s of [1, -1]) { P.push(put(ring(FW.R, .085, rm, .3, 72, 7), 0, 0, s * .5), put(ring(2.55, .05, sp, .3, 48, 6), 0, 0, s * .5)); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), n = Math.sin(a); P.push(rod([c * .3, n * .3, s * .5], [c * FW.R, n * FW.R, s * .5], i % 2 ? .032 : .055, i % 2 ? rm : sp, .3, 6)); } P.push(put(cyl(.62, .62, .12, rm, .4, 28), 0, 0, s * .52, Math.PI / 2)); }
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; P.push(rod([Math.cos(a) * FW.R, Math.sin(a) * FW.R, -.56], [Math.cos(a) * FW.R, Math.sin(a) * FW.R, .56], .075, GOLD, .5, 8)); }
-  r.mesh(P, w);
+  { const m = r.mesh(P, w), u = r.mat.userData.u; m.material = clayMat({ rough: .5, felt: .015, bow: (FW.R - .60).toFixed(2) }); m.material.userData.u.uDull = u.uDull; m.material.userData.u.uGlow = u.uGlow; } // 山場では 骨組みも虹色に
   const gs = r.gon = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 2; const o = node(r.g, 0, 0, 0); o.userData = { a, sw: 0, sv: 0 }; gs.push(o); r.seat(o, 0, -1.93 * 1.3, .04, { rim: .77, big: 1.27 }); }
   const GS = 1.3, cup = lathe([[0, -1.98], [.40, -1.98], [.63, -1.80], [.73, -1.52], [.76, -1.42], [.80, -1.38], [.76, -1.34], [.68, -1.40], [.60, -1.72], [0, -1.90]], 28, j => j < 3 ? I1 : j < 6 ? WHT : I2, .25);
   const can = lathe([[0, -.10], [.30, -.13], [.62, -.25], [.84, -.44], [.80, -.47], [0, -.30]], 24, (j, u) => j > 3 ? I2 : Math.floor(u * 8) % 2 ? I1 : WHT, .25);
@@ -5128,12 +5131,12 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
 {
   const r = new Ride('merry', -6.35, 3.35, { cap: 6, need: 3, entry: [-4.35, .75], light: [0, 2.2, .8], lc: [1, .62, .52] });
   r.mesh([lathe([[2.42, 0], [2.42, .20], [2.36, .26], [0, .26]], 48, (j, u) => j === 0 ? (Math.floor(u * 24) % 2 ? PINK : CREAM) : j === 1 ? GOLD : CREAM, .15)]);
-  const w = r.rot = node(r.g, 0, .28, 0), P = [], T = 3.32;
+  const w = r.rot = node(r.g, 0, .28, 0), P = [], T = 3.62;
   P.push(lathe([[2.18, 0], [2.18, .09], [0, .09]], 40, (j, u) => j ? (Math.floor(u * 20) % 2 ? ok(.86, .055, 60) : ok(.90, .045, 70)) : ROSE, .15));
   P.push(lathe([[.62, .09], [.62, .34], [.50, .42], [.46, 1.25], [.50, 2.2], [.74, 2.55], [.80, T]], 16, (j, u) => j === 3 || j === 4 ? (Math.floor(u * 8) % 2 ? MINT : ok(.94, .04, 200)) : j % 2 ? GOLD : ROSE, .35));
-  P.push(lathe([[2.10, T - .16], [2.18, T + .06], [2.10, T + .10], [1.25, T + .52], [.40, T + .92], [.16, T + 1.16], [0, T + 1.20]], 32, (j, u) => j === 0 ? (Math.floor(u * 16) % 2 ? GOLD : ROSE) : j === 1 ? CREAM : Math.floor(u * 16) % 2 ? CREAM : ok(.77, .135, 12), .25));
-  P.push(lathe([[.7, T - .02], [2.10, T - .14]], 32, (j, u) => Math.floor(u * 16) % 2 ? ok(.93, .05, 80) : ok(.86, .08, 30), .1)); // 屋根のうら
-  for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU; P.push(put(ball(.20, i % 2 ? ROSE : CREAM, .25, 1, .50, .22, 9), Math.sin(a) * 2.12, T - .17, Math.cos(a) * 2.12, 0, a)); }
+  P.push(lathe([[2.00, T - .13], [2.08, T + .06], [2.00, T + .10], [1.20, T + .50], [.40, T + .90], [.16, T + 1.16], [0, T + 1.20]], 32, (j, u) => j === 0 ? (Math.floor(u * 16) % 2 ? GOLD : ROSE) : j === 1 ? CREAM : Math.floor(u * 16) % 2 ? CREAM : ok(.77, .135, 12), .25));
+  P.push(lathe([[.7, T - .02], [2.00, T - .11]], 32, (j, u) => Math.floor(u * 16) % 2 ? ok(.93, .05, 80) : ok(.86, .08, 30), .1)); // 屋根のうら
+  for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU; P.push(put(ball(.20, i % 2 ? ROSE : CREAM, .25, 1, .42, .22, 7), Math.sin(a) * 2.02, T - .13, Math.cos(a) * 2.02, 0, a)); }
   P.push(put(ball(.13, GOLD, .7, 1, 1, 1, 12), 0, T + 1.26, 0));
   const hs = r.hs = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.push(put(cyl(.030, .030, T - .1, GOLD, .7, 7), Math.sin(a + .17) * 1.62, T / 2, Math.cos(a + .17) * 1.62)); const o = node(w, Math.sin(a) * 1.60, 0, Math.cos(a) * 1.60); o.rotation.y = a + Math.PI / 2; hs.push(o); r.seat(o, 0, .98, -.10, { strad: 1 }); }
   r.mesh(P, w);
@@ -5141,9 +5144,9 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
   H.push(...both(K(.11, .72, .24, .085, .12, .47, .46, .06, hb, .05)), ...both(K(.11, .72, -.26, .095, .12, .42, -.50, .062, hb, .05)), ...both(K(.05, 1.32, .47, .045, .075, 1.44, .45, .015, hb, .02)));
   const mane = clay([K(0, 1.36, .50, .055, 0, 1.18, .30, .075, [1, 1, 1], .05), K(0, 1.18, .30, .075, 0, .98, .17, .06, [1, 1, 1], .05), K(0, .90, -.38, .07, 0, .82, -.62, .085, [1, 1, 1], .05), K(0, .82, -.62, .085, 0, .50, -.66, .03, [1, 1, 1], .05)], .034), sad = clay([E(0, .985, -.04, .185, .075, .22, [1, 1, 1], .03), E(.17, .82, -.04, .06, .19, .16, [1, 1, 1], .05), E(-.17, .82, -.04, .06, .19, .16, [1, 1, 1], .05), K(0, 1.02, -.24, .06, 0, 1.06, -.26, .05, [1, 1, 1], .05)], .034);
   const recol = (g, c) => { const a = g.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, ...c); return g; };
-  r.inst(merge([clay(H, .036), recol(mane, I1), recol(sad, I2), ...[-1, 1].map(s => put(ball(.026, INK, 1, 1, 1.3, .8, 8), s * .105, 1.26, .60)), put(ring(.115, .02, GOLD, .6, 14, 5), 0, 1.20, .62), ...[.46, .42].flatMap((y, k) => [-1, 1].map(s => put(ball(.066, GOLD, .5, 1, .8, 1.1, 8), s * .12, y - .02, k ? -.51 : .47)))]), hs, [CANDY[0], CANDY[5], CANDY[3], CANDY[6], CANDY[2], CANDY[4]]);
-  for (let k = 0; k < 6; k++) { for (let i = 0; i < 4; i++) { const a = (k * 4 + i + .5) / 24 * TAU; r.bulb(w, Math.sin(a) * 2.20, T + .08, Math.cos(a) * 2.20, i % 2 ? [1, .80, .45] : [1, .62, .62], .07); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i) / 12 * TAU; r.bulb(w, Math.sin(a) * 1.25, T + .55, Math.cos(a) * 1.25, [1, .8, .5], .055); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i + .5) / 12 * TAU; r.bulb(r.g, Math.sin(a) * 2.44, .24, Math.cos(a) * 2.44, [1, .72, .4], .055); } }
-  r.starTo = r.g; r.starAt = [0, 5.12, 0]; r.starS = .40; r.roost = [r.g, 0, 4.85, -.1, 1.1]; r.hit = [[0, 1.4, 0, 2.3], [0, 3.6, 0, 1.4]];
+  r.inst(merge([clay(H, .056), recol(mane, I1), recol(sad, I2), ...[-1, 1].map(s => put(ball(.026, INK, 1, 1, 1.3, .8, 8), s * .105, 1.26, .60)), put(ring(.115, .02, GOLD, .6, 14, 5), 0, 1.20, .62), ...[.46, .42].flatMap((y, k) => [-1, 1].map(s => put(ball(.066, GOLD, .5, 1, .8, 1.1, 8), s * .12, y - .02, k ? -.51 : .47)))]), hs, [CANDY[0], CANDY[5], CANDY[3], CANDY[6], CANDY[2], CANDY[4]]);
+  for (let k = 0; k < 6; k++) { for (let i = 0; i < 4; i++) { const a = (k * 4 + i + .5) / 24 * TAU; r.bulb(w, Math.sin(a) * 2.10, T + .08, Math.cos(a) * 2.10, i % 2 ? [1, .80, .45] : [1, .62, .62], .07); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i) / 12 * TAU; r.bulb(w, Math.sin(a) * 1.20, T + .54, Math.cos(a) * 1.20, [1, .8, .5], .055); } for (let i = 0; i < 2; i++) { const a = (k * 2 + i + .5) / 12 * TAU; r.bulb(r.g, Math.sin(a) * 2.44, .24, Math.cos(a) * 2.44, [1, .72, .4], .055); } }
+  r.starTo = r.g; r.starAt = [0, 5.40, 0]; r.starS = .40; r.roost = [r.g, 0, 5.12, -.1, 1.1]; r.hit = [[0, 1.4, 0, 2.3], [0, 3.9, 0, 1.4]];
   r.update = function (dt) { this.ph += dt * .62 * this.spd * this.dir; w.rotation.y = this.ph; hs.forEach((h, i) => { h.position.y = .10 + (.15 + .15 * Math.sin(this.ph * 3.2 + i * 2.1)) * Math.min(1, this.run * 1.4); }); };
 }
 
@@ -5210,7 +5213,7 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
 // ── 6. くじらの ふね ──
 {
   const r = new Ride('ship', 9.55, -1.75, { cap: 5, need: 3, entry: [6.55, -.9], light: [-.3, 2.2, 1.6], lc: [.62, .78, 1] });
-  const H = 4.75, D = 1.12, L = [], fr = ok(.90, .05, 230); for (const s of [1, -1]) { L.push(rod([-1.75, 0, s * (D + .35)], [0, H, s * D], .11, fr, .3, 9, .09), rod([1.75, 0, s * (D + .35)], [0, H, s * D], .11, fr, .3, 9, .09)); for (const t of [-1.75, 1.75]) L.push(put(cyl(.28, .2, .24, SUNNY, .2, 12), t, .12, s * (D + .35))); }
+  const H = 4.75, D = 1.12, L = [], fr = ok(.90, .05, 230); for (const s of [1, -1]) { L.push(rod([-1.75, 0, s * (D + .35)], [0, H, s * D], .095, fr, .3, 8, .07), rod([1.75, 0, s * (D + .35)], [0, H, s * D], .095, fr, .3, 8, .07)); for (const t of [-1.75, 1.75]) L.push(put(cyl(.28, .2, .24, SUNNY, .2, 12), t, .12, s * (D + .35))); }
   L.push(put(cyl(.13, .13, D * 2 + .3, GOLD, .6, 12), 0, H, 0, Math.PI / 2), put(rbox(3.3, .14, 1.7, .06, ok(.82, .07, 230), .1, 2), 0, .07, 0)); r.mesh(L);
   const w = r.rot = node(r.g, 0, H, 0), bl = ok(.66, .115, 243), bl2 = ok(.58, .12, 248), wh = ok(.95, .02, 230), pos = [], nor = [], col = [], gl = [], idx = [], NX = 28, NA = 16; // 船体：くじらの形
   const hw = t => .86 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t < 0 ? t : t * 1.0), t < 0 ? 3.2 : 2.2)), .5), dp = t => t < 0 ? 1.02 * Math.pow(Math.max(0, 1 - Math.pow(-t, 3.6)), .5) : lerp(1.02, .16, smooth(.15, 1, t)), top = t => -2.92 + .22 * t * t + .30 * smooth(.45, 1, t) + .22 * smooth(-.55, -1, t);
@@ -5220,7 +5223,7 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
   // 頭（左）としっぽ（右）、顔
   const HD = [E(-1.72, -3.02, 0, .62, .60, .72, bl, .12), E(-1.70, -3.34, 0, .62, .42, .68, wh, .10)]; const eye = [1, -1].flatMap(s => [put(ball(.085, INK, 1, 1, 1.25, .5, 12), -1.86, -2.92, s * .70, 0, s > 0 ? -.28 : Math.PI + .28), put(ball(.03, GLINT, 1, 1, 1, .5, 8), -1.88, -2.87, s * .745), put(ball(.09, ok(.80, .115, 15), .2, 1.2, .75, .4, 10), -1.66, -3.08, s * .705)]);
   const tail = clay([K(1.85, -2.72, 0, .26, 2.30, -2.18, 0, .16, bl, .12), K(2.30, -2.18, 0, .16, 2.42, -1.80, 0, .12, bl, .10), E(2.36, -1.58, .34, .20, .12, .36, bl2, .10, [.35, 0, 0]), E(2.36, -1.58, -.34, .20, .12, .36, bl2, .10, [-.35, 0, 0])], .045);
-  const arms = [1, -1].flatMap(s => [rod([0, 0, s * .96], [-1.62, -2.72, s * .80], .055, GOLD, .6, 7), rod([0, 0, s * .96], [1.62, -2.76, s * .72], .055, GOLD, .6, 7)]), fin = [1, -1].map(s => clay([E(-.75, -3.45, s * .92, .34, .10, .20, bl2, .05, [s * .7, 0, .35])], .04));
+  const arms = [1, -1].flatMap(s => [rod([0, 0, s * .96], [-2.02, -2.62, s * .34], .045, GOLD, .6, 6), rod([0, 0, s * .96], [2.00, -2.50, s * .30], .045, GOLD, .6, 6)]), fin = [1, -1].map(s => clay([E(-.75, -3.45, s * .92, .34, .10, .20, bl2, .05, [s * .7, 0, .35])], .04));
   const smile = [1, -1].map(s => put(tint(new THREE.TorusGeometry(.13, .022, 6, 12, Math.PI), INK, .5), -1.98, -3.10, s * .655, 0, s > 0 ? -.55 : Math.PI + .55, Math.PI));
   r.mesh([hull, ...dk, clay(HD, .05), ...eye, tail, ...arms, ...fin, ...smile, put(cyl(.20, .20, .24, GOLD, .6, 14), 0, 0, .98, Math.PI / 2), put(cyl(.20, .20, .24, GOLD, .6, 14), 0, 0, -.98, Math.PI / 2)], w);
   for (let i = 0; i < 5; i++) r.seat(w, -1.24 + i * .80, -3.22, i % 2 ? -.10 : .12, { rim: .40 });
@@ -5249,11 +5252,11 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
 // ── 8. いもむしコースター ──
 {
   const r = new Ride('coaster', 0, 0, { cap: 5, need: 3, entry: [-4.55, -3.85], light: [-6.4, 2.4, -5.0], lc: [1, .80, .40] });
-  const CP = [[-3.6, .95, -5.7], [-5.6, .95, -5.6], [-7.8, 1.0, -6.3], [-10.4, 1.7, -7.4], [-12.9, 3.0, -8.9], [-13.4, 4.3, -10.2], [-11.6, 5.7, -11.3], [-8.8, 4.0, -11.4], [-6.2, 2.5, -11.4], [-3.0, 4.6, -11.5], [0, 5.4, -11.5], [3.2, 3.6, -11.5], [6.0, 2.5, -11.4], [9.0, 4.8, -11.4], [11.6, 5.6, -11.0], [13.4, 4.0, -9.9], [12.6, 2.6, -8.6], [10.2, 1.8, -9.0], [6.4, 1.25, -9.7], [2.2, 1.05, -9.9], [-1.0, .95, -9.2], [-1.9, .95, -7.4], [-2.5, .95, -6.1]].map(p => new THREE.Vector3(...p));
+  const CP = [[-3.6, .95, -5.7], [-5.6, .95, -5.6], [-7.8, 1.0, -6.3], [-10.4, 1.7, -7.4], [-12.9, 3.0, -8.9], [-13.4, 4.3, -10.2], [-11.6, 5.7, -11.3], [-8.9, 3.7, -11.4], [-6.3, 5.0, -11.4], [-3.2, 2.9, -11.5], [0, 2.2, -11.5], [3.2, 3.0, -11.5], [6.2, 4.6, -11.4], [9.0, 4.2, -11.4], [11.6, 5.6, -11.0], [13.4, 4.0, -9.9], [12.6, 2.6, -8.6], [10.2, 1.8, -9.0], [6.4, 1.25, -9.7], [2.2, 1.05, -9.9], [-1.0, .95, -9.2], [-1.9, .95, -7.4], [-2.5, .95, -6.1]].map(p => new THREE.Vector3(...p));
   const cv = new THREE.CatmullRomCurve3(CP, true, 'centripetal'); cv.arcLengthDivisions = 600; const LEN = r.len = cv.getLength(), T = [], c1 = ok(.80, .15, 55), c2 = ok(.90, .06, 85); r.cv = cv;
   const _t = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), fr = u => { u = ((u % 1) + 1) % 1; cv.getPointAt(u, _p); cv.getTangentAt(u, _t); _b.crossVectors(UP, _t).normalize(); return _p; };
-  const N = 150; for (const s of [-.27, .27]) { const c = []; for (let i = 0; i < N; i++) { fr(i / N); c.push(new THREE.Vector3().copy(_p).addScaledVector(_b, s)); } T.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, true), 260, .058, 5, true), c1, .4)); }
-  { const c = []; for (let i = 0; i < N; i++) { fr(i / N); c.push(new THREE.Vector3(_p.x, _p.y - .22, _p.z)); } T.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, true), 220, .085, 6, true), ok(.72, .15, 38), .3)); }
+  const N = 150; for (const s of [-.27, .27]) { const c = []; for (let i = 0; i < N; i++) { fr(i / N); c.push(new THREE.Vector3().copy(_p).addScaledVector(_b, s)); } T.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, true), 210, .058, 4, true), c1, .4)); }
+  { const c = []; for (let i = 0; i < N; i++) { fr(i / N); c.push(new THREE.Vector3(_p.x, _p.y - .22, _p.z)); } T.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, true), 170, .085, 5, true), ok(.72, .15, 38), .3)); }
   const nt = Math.round(LEN / .62); for (let i = 0; i < nt; i++) { fr(i / nt); T.push(rod([_p.x - _b.x * .30, _p.y - .02, _p.z - _b.z * .30], [_p.x + _b.x * .30, _p.y - .02, _p.z + _b.z * .30], .035, c2, .2, 5)); }
   const np = Math.round(LEN / 2.3); for (let i = 0; i < np; i++) { fr((i + .5) / np); if (_p.y > .7) T.push(rod([_p.x, 0, _p.z], [_p.x, _p.y - .25, _p.z], .085, c2, .2, 7, .065)); }
   T.push(put(rbox(3.2, .5, 1.0, .1, ok(.84, .09, 70), .1, 2), -5.1, .25, -4.75, 0, .04), put(rbox(3.2, .07, 1.04, .03, CREAM, .2, 1), -5.1, .52, -4.75, 0, .04), put(cyl(.06, .06, 2.5, CREAM, .3, 8), -7.0, 1.25, -4.9)); r.mesh(T);
@@ -5263,8 +5266,8 @@ const FW = { x: 0, z: -7.4, y: 7.15, R: 4.4 };
   r.inst(merge([lathe([[0, 0], [.34, .02], [.50, .16], [.55, .40], [.52, .56], [.55, .60], [.50, .63], [.44, .56], [.40, .2], [0, .10]], 24, j => j < 3 ? I1 : j < 6 ? WHT : I2, .3), ...[-1, 1].map(s => put(ball(.13, ORNG, .3, .8, 1, 1.2, 9), s * .42, .02, .10))]).scale(1.42, 1.42, 1.42), vs.slice(1), [ok(.86, .15, 118), ok(.80, .16, 138), ok(.86, .15, 118), ok(.80, .16, 138), ok(.86, .15, 118)]);
   for (let i = 0; i < 45; i++) { const k = (i * 2) % 45; fr((k + .5) / 45); r.bulb(r.g, _p.x + _b.x * .40 * (_b.z > 0 ? 1 : -1), _p.y + .06, _p.z + Math.abs(_b.z) * .40, i % 3 === 0 ? [1, .66, .4] : i % 3 === 1 ? [1, .86, .45] : [.8, 1, .55], .078, { ord: Math.floor(i / 9) }); }
   for (let i = 0; i < 10; i++) r.bulb(r.g, -6.55 + i * .32, .57, -4.22, [1, .8, .5], .055, { ord: i >> 1 });
-  r.starTo = r.g; r.starAt = [-7.0, 2.86, -4.85]; r.starS = .40; r.roost = [r.g, -7.0, 2.45, -4.95, 1.2]; r.hit = [[-5.2, 1, -5.4, 1.5], [-7.4, 1.2, -6.2, 1.3], [-10, 1.8, -7.4, 1.2], [-12.8, 3.4, -9.6, 1.4], [-10.5, 4.8, -12.4, 1.3], [-6.2, 2.7, -12.4, 1.2], [12.4, 4.6, -12, 1.5], [9.6, 4.8, -12.4, 1.2]]; r.s = LEN * .13; r.v = 0;
-  r.update = function (dt) { const u = (this.s / LEN) % 1; cv.getPointAt(((this.s - 3.6) / LEN % 1 + 1) % 1, _p); let v = this.spd * (2.6 + 1.9 * Math.sqrt(Math.max(0, 6.0 - _p.y))); if (_p.y > 1.4 && _p.x < 0 && _p.z > -11.8) v = this.spd * 3.4;
+  r.starTo = r.g; r.starAt = [-7.0, 2.86, -4.85]; r.starS = .40; r.roost = [r.g, -7.0, 2.45, -4.95, 1.2]; r.hit = [[-5.2, 1, -5.4, 1.5], [-7.4, 1.2, -6.2, 1.3], [-10, 1.8, -7.4, 1.2], [-12.8, 3.4, -9.6, 1.4], [-11, 5.2, -11.4, 1.3], [-6.3, 5.0, -11.4, 1.2], [12.4, 4.8, -10.8, 1.5], [9.0, 4.4, -11.4, 1.2]]; r.s = LEN * .13; r.v = 0;
+  r.update = function (dt) { const u = (this.s / LEN) % 1; cv.getPointAt(((this.s - 3.6) / LEN % 1 + 1) % 1, _p); let v = this.spd * (2.6 + 1.9 * Math.sqrt(Math.max(0, 6.0 - _p.y))); if (_p.y > 1.4 && _p.x < 0 && _p.z > -11.8) v = this.spd * 3.4; if (_p.x > -4.6 && _p.x < 7.6 && _p.z < -8.6) v *= 1.6; // うら側は はやくかけぬける
     if (this.wait > 0 && this.free) { const k = this.seats.find(s => !s.occ), e = k.n.matrixWorld.elements, d = Math.hypot(e[12] + 4.9, e[14] + 5.65); if (d < 4.5 && _p.y < 1.5) v *= clamp((d - .8) / 3.2, .06, 1); }
     this.v = damp(this.v, v, 4, dt); this.s = (this.s + this.v * dt) % LEN; vs.forEach((o, i) => { const q = (this.s - i * 1.46 - (i ? .04 : 0)) / LEN; fr(q); o.position.copy(_p); o.position.y += .06; o.lookAt(_v.copy(_p).add(_t).setY(_p.y + .06 + _t.y)); o.position.y += Math.max(0, Math.sin(this.s * 2.6 - i * 1.1)) * .05; }); };
   r.ready = s => { const e = s.n.matrixWorld.elements; return e[13] < 1.7 && Math.hypot(e[12] + 4.9, e[14] + 5.65) < 2.0; };
@@ -5325,11 +5328,11 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 120).rotateX(-Math.PI
 // 木・花・さく
 {
   const L = [], tr = ok(.60, .075, 50), cs = [ok(.72, .13, 145), ok(.78, .13, 130), ok(.70, .11, 165), ok(.80, .11, 12), ok(.82, .10, 340)];
-  const tree = (x, z, s, k) => { const c = cs[k % 5], c2 = mixc(c, WHT, .16); L.push(put(cyl(.10 * s, .07 * s, 1.0 * s, tr, 0, 8), x, .5 * s, z)); const B = [E(0, 1.55, 0, .74, .70, .74, c), E(-.34, 1.25, .2, .46, .42, .46, c, .1), E(.36, 1.32, .12, .46, .42, .46, c2, .1), E(.05, 1.95, .05, .48, .44, .48, c2, .1)]; L.push(put(clay(B, .085), x, 0, z, 0, hash(x) * 6, 0, s)); };
+  const tree = (x, z, s, k) => { const c = cs[k % 5], c2 = mixc(c, WHT, .16); L.push(put(cyl(.10 * s, .07 * s, 1.0 * s, tr, 0, 8), x, .5 * s, z)); const B = [E(0, 1.55, 0, .74, .70, .74, c), E(-.34, 1.25, .2, .46, .42, .46, c, .1), E(.36, 1.32, .12, .46, .42, .46, c2, .1), E(.05, 1.95, .05, .48, .44, .48, c2, .1)]; L.push(put(clay(B, .105), x, 0, z, 0, hash(x) * 6, 0, s)); };
   [[-13.6, -4.6, 1.25, 0], [-14.6, -1.9, 1.1, 3], [-12.4, 3.4, 1.15, 1], [-11.0, 5.7, 1.0, 4], [13.6, -4.8, 1.3, 1], [14.4, .0, 1.0, 0], [12.6, 3.6, 1.1, 3], [10.8, 6.0, 1.05, 2], [-4.4, -10.8, 1.2, 2], [4.4, -11.0, 1.25, 0], [9.6, -10.6, 1.1, 4], [-9.0, -10.0, 1.15, 3], [11.2, -6.2, 1.2, 2]].forEach(t => tree(...t));
   addM(merge(L), MATSWAY); // 花だん
-  const F = [], pc = [ok(.80, .14, 5), ok(.90, .13, 95), ok(.93, .03, 320), ok(.76, .13, 300)]; const flower = (x, z, s, i) => { const c = pc[i % 4]; F.push(put(cyl(.012, .012, .2 * s, ok(.66, .14, 140), 0, 4), x, .1 * s, z)); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + i; F.push(put(ball(.055 * s, c, .1, 1, .5, 1, 5), x + Math.sin(a) * .06 * s, .21 * s, z + Math.cos(a) * .06 * s)); } F.push(put(ball(.04 * s, i % 4 === 1 ? ORNG : SUNNY, .2, 1, .8, 1, 5), x, .235 * s, z)); };
-  let q = 0; for (let i = 0; i < 900 && q < 130; i++) { const x = (hash(i * 1.3) - .5) * 30, z = -5 + hash(i * 2.7) * 14, m = plaza(x, z); if (m > -.02 || m < -.34 || Math.hypot(x, z - 6) < 4.6) continue; flower(x, z, 1.0 + hash(i) * .7, q++); } addM(merge(F), MATSWAY, { cast: false });
+  const F = [], pc = [ok(.80, .14, 5), ok(.90, .13, 95), ok(.93, .03, 320), ok(.76, .13, 300)]; const flower = (x, z, s, i) => { const c = pc[i % 4]; F.push(put(cyl(.012, .012, .2 * s, ok(.66, .14, 140), 0, 4), x, .1 * s, z)); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + i; F.push(put(ball(.055 * s, c, .1, 1, .5, 1, 4), x + Math.sin(a) * .06 * s, .21 * s, z + Math.cos(a) * .06 * s)); } F.push(put(ball(.04 * s, i % 4 === 1 ? ORNG : SUNNY, .2, 1, .8, 1, 5), x, .235 * s, z)); };
+  let q = 0; for (let i = 0; i < 900 && q < 130; i++) { const x = (hash(i * 1.3) - .5) * 30, z = -5 + hash(i * 2.7) * 14, m = plaza(x, z); if (m > -.02 || m < -.34 || Math.hypot(x, z - 6) < 4.6) continue; flower(x, z, 1.0 + hash(i) * .7, q++); } addM(merge(F), MATSWAY, { cast: false }).layers.set(1);
 }
 // 丘と、とおくの町
 {
@@ -5350,11 +5353,14 @@ function BULBC(i) { return [[1, .55, .50], [1, .80, .42], [.62, 1, .60], [.60, .
 // 1匹を1つのメッシュにまとめ、部品番号（pid）ごとの行列で動かす
 const FS = 1.15, PID = { body: 0, head: 1, eyes: 2, heyes: 3, smile: 4, laugh: 5, earR: 6, earL: 7, trunk: 8, armR: 9, armL: 10, legR: 11, legL: 12, tail: 13 };
 const rigCache = {};
-function rigGeo(key) {
-  if (rigCache[key]) return rigCache[key]; const g = buildSpecies(key), L = [[g.body, 0], [g.head, 1], [g.eyes, 2], [g.heyes, 3], [g.smile, 4], [g.laugh, 5]];
+function rigGeo(key) { // geo = 画面用、low = 影と水面にうつる用のあらい形
+  if (rigCache[key]) return rigCache[key]; const k = CLAYK; CLAYK = 1.8; const A = rigBuild(key); CLAYK = 3.0; CLAYMAX = .09; LOW = true; const B = rigBuild(key, 1); LOW = false; CLAYK = k; CLAYMAX = 9; return rigCache[key] = { geo: A.geo, low: B.geo, s: A.s };
+}
+function rigBuild(key, low) {
+  delete geoCache[key]; const g = buildSpecies(key), L = [[g.body, 0], [g.head, 1], [g.eyes, 2], [g.heyes, 3]]; if (!low) L.push([g.smile, 4], [g.laugh, 5]);
   if (g.ear) L.push([g.ear, 6], [mirrorX(g.ear), 7]); if (g.trunk) L.push([g.trunk, 8]); L.push([g.arm, 9], [mirrorX(g.arm), 10], [g.leg, 11], [mirrorX(g.leg), 12]); if (g.tail) L.push([g.tail, 13]);
   const ids = []; for (const [q, i] of L) for (let k = 0; k < q.attributes.position.count; k++) ids.push(i); const m = merge(L.map(q => q[0])); m.setAttribute('pid', new THREE.BufferAttribute(new Float32Array(ids), 1));
-  return rigCache[key] = { geo: m, s: g.s };
+  return { geo: m, s: g.s };
 }
 const blobs = (() => { // 足もとの影
   const n = 36, im = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -5365,7 +5371,7 @@ const _Q1 = new THREE.Quaternion(), _Q2 = new THREE.Quaternion(), _V1 = new THRE
 class Animal {
   constructor(key, small) {
     const R = rigGeo(key), s = R.s; this.key = key; this.small = small; this.s = s; this.sc = s.sc * FS * (small ? .80 : 1); this.h = 1.41 * this.sc;
-    this.B = Array.from({ length: NPART }, () => new THREE.Matrix4()); this.mat = clayMat({ rig: this.B }); const m = this.g = new THREE.Mesh(R.geo, this.mat); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthRig(this.B); m.frustumCulled = false; scene.add(m); m.visible = false;
+    this.B = Array.from({ length: NPART }, () => new THREE.Matrix4()); this.mat = clayMat({ rig: this.B }); const m = this.g = new THREE.Mesh(R.geo, this.mat); m.receiveShadow = true; m.frustumCulled = false; m.layers.set(1); scene.add(m); m.visible = false; const lo = this.lo = new THREE.Mesh(R.low, this.mat); lo.castShadow = true; lo.customDepthMaterial = depthRig(this.B); lo.frustumCulled = false; lo.layers.set(2); m.add(lo); // 2 = 影と映り込みだけ
     const N = (to, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); to.add(o); return o; }; // 骨組み
     this.rig = new THREE.Object3D(); this.b = N(this.rig); this.hd = N(this.b, 0, .72); this.eyes = N(this.hd, 0, s.ey); this.heyes = N(this.hd, 0, s.ey); this.smile = N(this.hd); this.laugh = N(this.hd);
     this.ears = s.ear ? [1, -1].map(x => N(this.hd, s.ep[0] * x, s.ep[1], s.ep[2])) : []; this.trunk = s.trunk ? N(this.hd, ...s.trunk.at) : null; this.arms = [1, -1].map(x => N(this.b, .245 * x, .60, .02)); this.legs = [1, -1].map(x => N(this.b, .145 * x, .31, 0)); this.tail = s.tail ? N(this.b, 0, .30, -.27) : null;
@@ -5403,7 +5409,7 @@ const hand = (() => {
 // ───────────────────────── 明かり・星・風船・花火 ─────────────────────────
 const ALLB = []; for (const r of RIDES) { r.bulbs.forEach((b, i) => { if (b.ord === undefined) b.ord = Math.floor(i * r.cap / r.bulbs.length); }); ALLB.push(...r.bulbs); } ALLB.push(...W.park.bulbs);
 const NB = ALLB.length;
-const bulbI = (() => { const g = new THREE.IcosahedronGeometry(1, 1); tint(g, [1, 1, 1], .5); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ fog: false }), NB); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NB * 3), 3); m.frustumCulled = false; scene.add(m); return m; })();
+const bulbI = (() => { const g = new THREE.SphereGeometry(1, 6, 3); tint(g, [1, 1, 1], .5); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ fog: false }), NB); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NB * 3), 3); m.frustumCulled = false; scene.add(m); return m; })();
 const glow = (() => { const n = NB + 40, P = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), C = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); P.setUsage(THREE.DynamicDrawUsage); C.setUsage(THREE.DynamicDrawUsage); const g = instQuad(n, { ip: P, ic: C });
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec4 ip;attribute vec3 ic;varying vec2 q;varying vec3 c;void main(){q=position.xy;c=ic;vec4 p=viewMatrix*vec4(ip.xyz,1.);p.xy+=q*ip.w;p.z+=ip.w*.35;gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying vec2 q;varying vec3 c;void main(){float d=length(q);float a=max(0.,exp(-d*d*4.2)-.015)*.62;gl_FragColor=vec4(c*a,a);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = 7; scene.add(m); return { m, g, P, C, n: 0, add(x, y, z, s, r, gg, b) { if (this.n >= n) return; P.setXYZW(this.n, x, y, z, s); C.setXYZ(this.n++, r, gg, b); } }; })();
@@ -5413,14 +5419,15 @@ const starMat = clayMat({ rough: .35, felt: 0, inst: true }), starI = new Inst(m
 const _bp = new THREE.Vector3();
 function lightBulbs(r, upto) { let k = 0; for (const b of r.bulbs) if (!b.on && b.ord < upto) { b.on = true; b.wait = .10 + k++ * .035; b.p = 1; } return k; }
 let litCount = 0;
+const OFFC = [.42, .40, .44];
 function stepLights(dt) {
   const t = G.uT.value, night = G.uNight.value; glow.n = 0; litCount = 0;
   for (const r of [...RIDES, W.park]) { r.live = r.key === 'park' ? .5 : clamp(r.n / r.cap); }
   for (let i = 0; i < NB; i++) { const b = ALLB[i], r = b.ride; if (b.on && b.wait > 0) { b.wait -= dt; if (b.wait <= 0) b.fl = 1; } else if (b.on) { b.a = damp(b.a, 1, 9, dt); litCount++; } b.fl = (b.fl || 0) * Math.exp(-3.5 * dt);
     if (b.to) _bp.set(b.x, b.y, b.z).applyMatrix4(b.to.matrixWorld); else _bp.set(b.x, b.y, b.z); const s = b.s * (1 + b.fl * .9); bulbI.setMatrixAt(i, _m4.makeScale(s, s, s).setPosition(_bp));
     // にぎやかなほど、流れるようにまたたく（ゆっくり）
-    const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); c = mixc(b.c, q, G.bow); }
-    const e = 1.28 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, .42 * u + c[0] * e + .12 * b.a, .40 * u + c[1] * e + .10 * b.a, .44 * u + c[2] * e + .06 * b.a);
+    const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c, off = OFFC; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); const in_ = clamp((G.bow * 1.2 - b.j / 6) * 6); c = mixc(b.c, q, in_); off = mixc(OFFC, [q[0] * .86, q[1] * .86, q[2] * .86], in_); }
+    const e = 1.28 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, off[0] * u + c[0] * e + .12 * b.a, off[1] * u + c[1] * e + .10 * b.a, off[2] * u + c[2] * e + .06 * b.a);
     if (b.a > .02) { const k = (.34 + .42 * night) * tw + b.fl * .6; glow.add(_bp.x, _bp.y, _bp.z, b.s * (4.4 + 1.6 * r.live) * (1 + b.fl * .5), c[0] * k, c[1] * k, c[2] * k); } }
   for (const o of starNodes) o.updateWorldMatrix(true, false); starI.sync();
   RIDES.forEach((r, i) => { r.starA = damp(r.starA, r.star, 5, dt); const a = r.starA, p = 1 + .12 * Math.sin(t * 2.2 + i) * a, o = starNodes[i], e = o.matrixWorld.elements; o.rotation.y = r.star ? Math.sin(t * .9 + i) * .45 + (r.starSpin = (r.starSpin || 0) * Math.exp(-1.5 * dt)) : 0; starI.m.instanceColor.setXYZ(i, lerp(.50, 1.9, a) * p, lerp(.50, 1.16, a) * p, lerp(.60, .24, a) * p); if (a > .02) glow.add(e[12], e[13], e[14] + .2, (r.starS || .4) * 3.6, .85 * a * p, .52 * a * p, .16 * a * p);
@@ -5431,7 +5438,6 @@ function stepLights(dt) {
 }
 const _c = new THREE.Color();
 // かんらんしゃの虹：u = 中心0 → 外1。どの向きに見ても7色が1回ずつならぶ
-G.bow = 0; G.uBow = { value: 0 }; G.uSwirl = { value: 0 }; G.uShift = { value: 0 };
 function bowAt(u, x, y) { const a = Math.atan2(y, x) / TAU; const f = u + G.uSwirl.value * a + G.uShift.value; return BOWC[clamp(6 - Math.floor((f - Math.floor(f)) * 7), 0, 6)]; }
 const bowDisc = new THREE.Mesh(new THREE.RingGeometry(.55, FW.R + .30, 72, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uBow: G.uBow, uSw: G.uSwirl, uSh: G.uShift, uT: G.uT, uB: { value: BOWC.map(c => new THREE.Vector3(...c)) } },
   vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SS_GLSL + `varying vec2 v;uniform float uBow,uSw,uSh,uT;uniform vec3 uB[7];void main(){ float r=length(v),u=clamp((r-.60)/${(FW.R - .60).toFixed(2)},0.,.9999),a=atan(v.y,v.x)/6.28318; float f=fract(u+uSw*a+uSh)*7.; int i=int(clamp(6.-floor(f),0.,6.)); vec3 c=uB[i]; float e=fract(f); float g=.80+.28*sin(e*3.14159); float sp=.92+.08*cos(a*6.28318*16.-uT*1.3);
@@ -5671,7 +5677,8 @@ function stepRide(r, dt) {
 const PROG = (() => { const P = []; const A = ['kiku', 'botan', 'dosei', 'heart', 'hoshi', 'hana', 'usagi', 'neko', 'kuma', 'niji', 'yanagi']; return A; })();
 function startShow() { game.phase = 'show'; game.pt = 0; game.fw = 0; game.fwT = 1.5; game.shows++; game.sinceShow = 0; game.sw = (game.shows - 1) % 3; G.uSwirl.value = [0, 1, -1][game.sw]; G.uShift.value = 0; sfx('gliss'); game.log.push({ t: G.uT.value, ev: 'show' }); for (const r of RIDES) { const q = starNodes[r.idx].matrixWorld.elements; for (let i = 0; i < 9; i++) { const u = i * .09; glints.add({ x: q[12], y: q[13], z: q[14], vx: (FW.x - q[12]) / (1.1 + u), vy: (FW.y - q[13]) / (1.1 + u) + .7, vz: (FW.z + 1 - q[14]) / (1.1 + u), g: 1.2, life: 1.2 + u, s: .42 - i * .025, c: [BOWC[i % 7][0] * 1.4 + .3, BOWC[i % 7][1] * 1.4 + .3, BOWC[i % 7][2] * 1.4 + .3] }); } } }
 function stepShow(dt) {
-  if (game.phase !== 'show') { G.bow = damp(G.bow, game.shows ? .55 : 0, .8, dt); G.uShift.value -= dt * .05; return; }
+  if (game.phase !== 'show') { const all = RIDES.every(r => r.on); if (all && !game.pre) { game.pre = 1; game.preT = .9; sfx('gliss'); game.log.push({ t: G.uT.value, ev: 'all' }); } if (game.preT > 0 && (game.preT -= dt) <= 0) { game.pres = 1; rocket(-9.5, 17, -25, 5.6, 'niji', 0, 1); sfx('whistle', -.4); game.log.push({ t: G.uT.value, ev: 'pre' }); } G.bow = damp(G.bow, game.shows ? .55 : all ? .17 + .55 * game.stars / 8 : 0, game.shows ? .8 : 1.8, dt); // 8台とも動いたら まん中から虹がともり、星がふえるほど外へひろがる
+    G.uShift.value -= dt * .05; return; }
   const p = game.pt += dt; G.bow = damp(G.bow, p > .75 ? 1 : 0, 2.6, dt); if (p > 13) G.uShift.value -= dt * .10; if (p > 3.2 && !game.rel) { game.rel = 1; releaseBalloons(); }
   game.fwT -= dt; if (p < SHOWLEN - 5.5 && game.fwT <= 0) { const i = game.fw++, fin = p > SHOWLEN - 10; const sh = i < 11 ? PROG[(i * 3 + game.shows * 2 - 2) % 11] : pick(PROG); const SX = [-12, 11, -4.5, 16.5, 4.5, -17, 8.5, -9]; const x = SX[i % 8] + rnd(-1, 1), y = Math.abs(x) < 7 ? rnd(18, 20) : rnd(14.5, 18.5); const R = sh === 'yanagi' ? 6.4 : /kiku|botan/.test(sh) ? rnd(5.2, 6.8) : rnd(4.3, 5.2); fwLook = [x * .8, y, -24]; rocket(x, y, -25, R, sh, i % 7, 1); if (i % 2 === 0) sfx('whistle', panOf(x * .6)); game.fwT = fin ? .42 : i < 3 ? 1.05 : .70; }
   if (p > SHOWLEN) { game.phase = 'play'; game.rel = 0; for (const r of RIDES) r.since = rnd(2); game.log.push({ t: G.uT.value, ev: 'end' }); }
@@ -5693,11 +5700,11 @@ const scr = (x, y, z) => { _v.set(x, y, z).project(camera); return [(_v.x * .5 +
 const castRay = (px, py) => { _nd.set(px / vw * 2 - 1, 1 - py / vh * 2); ray.setFromCamera(_nd, camera); return ray.ray; };
 const onY = (r, y) => { const t = (y - r.origin.y) / r.direction.y; return t > 0 && t < 200 ? [r.origin.x + r.direction.x * t, r.origin.z + r.direction.z * t] : null; };
 const pxu = z => vh / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.position.z - z)); // その奥行きでの 1単位の画素数
-function hitAnimal(px, py, m) { let b = null, bs = 1e9; for (const a of game.act) { if (!a.g.visible || a.state === 'hop' || a.state === 'held') continue; const s = scr(a.x, a.y + a.h * .52, a.z), k = pxu(a.z), dx = Math.max(0, Math.abs(px - s[0]) - a.sc * .20 * k), dy = Math.max(0, Math.abs(py - s[1]) - a.h * .28 * k), d = Math.hypot(dx, dy) - a.sc * .24 * k; if (d < m && d + -a.z * .5 < bs) { bs = d - a.z * .5; b = a; } } return b && { a: b, d: bs }; }
-function rideMesh(px, py) { castRay(px, py); let best = null; for (const r of RIDES) { if (rideNear(r, px, py) > 130) continue; for (const m of r.picks) { if (m.isInstancedMesh) m.boundingSphere = null; const h = ray.intersectObject(m, false)[0]; if (h && (!best || h.distance < best.d)) best = { r, d: h.distance, p: h.point }; } } return best; }
+function hitAnimal(px, py, m) { let b = null, raw = 0, bs = 1e9; for (const a of game.act) { if (!a.g.visible || a.state === 'hop' || a.state === 'held') continue; const s = scr(a.x, a.y + a.h * .52, a.z), k = pxu(a.z), dx = Math.max(0, Math.abs(px - s[0]) - a.sc * .20 * k), dy = Math.max(0, Math.abs(py - s[1]) - a.h * .28 * k), d = Math.hypot(dx, dy) - a.sc * .24 * k; if (d < m && d + -a.z * .5 < bs) { bs = d - a.z * .5; b = a; raw = d; } } return b && { a: b, d: bs, raw }; }
+function rideMesh(px, py) { castRay(px, py); let best = null; for (const r of RIDES) { for (const m of r.picks) { if (m.isInstancedMesh) m.boundingSphere = null; const h = ray.intersectObject(m, false)[0]; if (h && (!best || h.distance < best.d)) best = { r, d: h.distance, p: h.point }; } } return best; }
 function rideNear(r, px, py) { let b = 1e9; for (const h of r.hit) { const s = scr(r.x + h[0], h[1], r.z + h[2]); b = Math.min(b, Math.hypot(px - s[0], py - s[1]) - h[3] * pxu(r.z + h[2])); } return b; }
 function pickAt(px, py) { // 見えている物をそのまま選ぶ。すきまを押しても、近くの乗り物が反応する
-  const m = rideMesh(px, py), a = hitAnimal(px, py, 4); if (a && a.a.state === 'ride') return { ride: a.a.ride, rider: a.a, p: m && m.p }; if (a && a.a.state !== 'ride' && !(m && m.p.z > a.a.z + .5)) return { animal: a.a }; if (m) return { ride: m.r, p: m.p };
+  const m = rideMesh(px, py), a = hitAnimal(px, py, 4); if (a && a.a.state === 'ride' && (!m || m.r === a.a.ride || a.raw < -a.a.sc * .15 * pxu(a.a.z) && m.p.z < a.a.z + .5)) return { ride: a.a.ride, rider: a.a, p: m && m.p }; if (a && a.a.state !== 'ride' && !(m && m.p.z > a.a.z + .5)) return { animal: a.a }; if (m) return { ride: m.r, p: m.p };
   const g = onY(castRay(px, py), 0); if (g && inLake(g[0], g[1])) return { lake: g }; let b = null, bd = 6; for (const r of RIDES) { const d = rideNear(r, px, py); if (d < bd) { bd = d; b = r; } } if (b) return { ride: b }; const n = hitAnimal(px, py, 26); if (n) return n.a.state === 'ride' ? { ride: n.a.ride, rider: n.a } : { animal: n.a }; if (g && g[1] > -14 && Math.abs(g[0]) < 20) return { ground: g }; return { sky: [px, py] };
 }
 const PT2 = new Map();
