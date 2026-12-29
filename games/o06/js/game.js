@@ -1,0 +1,391 @@
+'use strict';
+// しずかな ゆきの よる — 遊びの中身。描画に依存しない（検証では描画なしで早回しできる）。
+Object.assign(QUIET, {
+  kindleGap: 1.15,   // 明かりは一つずつ灯る（連打しても、順番に）
+  majorGap: 0.9,     // 大きな変化どうしの最短間隔（秒）
+  microAfter: 3.4,   // これだけ何も起きなければ、小さな変化を一つ
+  maxWalk: 1.3,      // 動物の最高速度（m/s）
+});
+const MAXL = 28, LR = 5.6;                // 明かりの最大数と届く半径
+const LAMP_S = 1.22;
+const AZ = Math.PI / 180;
+
+const Game = (() => {
+  const S = {
+    t: 0, phase: 'play', phaseT: 0, seed: 1, night: 0, lamps: [], animals: [], queue: [], kindleCd: 0, cells: [], cov: 0,
+    pointers: new Map(), activity: 0, hush: 1, lastEvent: 0, lastMajor: -9, lastInput: 0, waveT: 14, waveX: -99, rise: 0, fall: 0, fallV: 1, aur: 0,
+    crystals: [], stars: 0, starList: [], stamps: [], newStamps: [], clearTrace: true, sprites: [], puffs: [], shoot: null, constel: {}, fade: 1, fadeTo: 0, moon: 0, moonAsk: 0, lift: 0, liftTo: 0, warmth: 0,
+    dark: null, log: [], lampSeq: 0, title: 1, holdBreath: 0, skyTouch: { az: 0, el: 0, w: 0 }, count: { taps: 0, drags: 0, moved: 0, pets: 0 }
+  };
+  let rnd = RNG(1);
+  const CN = 128, CX = 62; // オーロラの帯：横 CN 点、X∈[-CX,CX]
+  const cur = S.curtain = { S: new Float32Array(CN), A: new Float32Array(CN), d: new Float32Array(CN), v: new Float32Array(CN), C: new Float32Array(CN * 3), tex: new Float32Array(CN * 8) };
+
+  // ---- 視点 ----
+  const cam = S.cam = { eye: [0, 5.75, 12.8], pitch: 0, tx: .52, ty: .36, w: 1194, h: 834, VP: new Float32Array(16), right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1] };
+  function updateCam() {
+    const base = -8.3 * AZ + (.363 - cam.ty) * .35, p = base + S.lift * 6.6 * AZ + Math.sin(S.t * .11) * .0012, y = Math.sin(S.t * .07) * .0022;
+    const cp = Math.cos(p), sp = Math.sin(p), cy = Math.cos(y), sy = Math.sin(y); cam.pitch = p;
+    const f = cam.fwd = [sy * cp, sp, -cy * cp], r = cam.right = [cy, 0, sy], u = cam.up = [-sy * sp, cp, cy * sp], e = cam.eye;
+    const V = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -(r[0] * e[0] + r[1] * e[1] + r[2] * e[2]), -(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]), f[0] * e[0] + f[1] * e[1] + f[2] * e[2], 1]);
+    M4.mul(cam.VP, M4.persp(cam.tx, cam.ty, .5, 160), V);
+  }
+  function resize(w, h) { cam.w = w; cam.h = h; const a = w / h; cam.tx = Math.min(.52, .40 * a); cam.ty = cam.tx / a; updateCam(); makeCells(); }
+  function proj(x, y, z) { const m = cam.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(.5 + .5 * (m[0] * x + m[4] * y + m[8] * z + m[12]) / w) * cam.w, (.5 - .5 * (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * cam.h, w]; }
+  function ray(px, py) { const a = (px / cam.w * 2 - 1) * cam.tx, b = (1 - py / cam.h * 2) * cam.ty, d = [0, 1, 2].map(i => cam.fwd[i] + cam.right[i] * a + cam.up[i] * b), l = Math.hypot(...d); return d.map(v => v / l); }
+  function rayGround(px, py) {
+    const d = ray(px, py), e = cam.eye; let t0 = 4;
+    for (let t = 4; t < 36; t += .22) {
+      const y = e[1] + d[1] * t; if (y < World.ground(e[0] + d[0] * t, e[2] + d[2] * t)) {
+        let a = t0, b = t; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (e[1] + d[1] * m < World.ground(e[0] + d[0] * m, e[2] + d[2] * m)) b = m; else a = m; }
+        const x = e[0] + d[0] * b, z = e[2] + d[2] * b; if (z < -18.4) return null; return { x, z, t: b };
+      } t0 = t;
+    } return null;
+  }
+  const skyAt = (px, py) => { const d = ray(px, py); return { az: Math.atan2(d[0], -d[2]), el: Math.asin(d[1]) }; };
+
+  // ---- 記録と「ひとつずつ」の指揮 ----
+  function ev(name, cls = 'major', data) { S.log.push([+S.t.toFixed(2), cls, name, data]); if (S.log.length > 6000) S.log.splice(0, 1000); S.lastEvent = S.t; if (cls === 'major') S.lastMajor = S.t; }
+  const free = () => S.t - S.lastMajor > QUIET.majorGap;
+
+  // ---- 夜のはじまり ----
+  const KINDS = ['rabbit', 'kit', 'fox', 'deer', 'owl', 'bear', 'seal', 'bird', 'bird', 'bird'];
+  function newNight(night, seed) {
+    rnd = RNG(seed); World.build(night, seed);
+    Object.assign(S, { night, seed, phase: 'play', phaseT: 0, lamps: [], animals: [], kindleCd: 0, cov: 0, waveT: 14, waveX: -99, aur: 0, crystals: [], stars: 0, starList: [], stamps: [], newStamps: [], clearTrace: true, puffs: [], shoot: null, constel: {}, moon: 0, moonAsk: 0, liftTo: 0, dark: null, lampSeq: 0, holdBreath: 0, warmth: 0, fallV: 1, worldDirty: true });
+    S.pointers.clear(); cur.d.fill(0); cur.v.fill(0); cur.A.fill(0);
+    let bi = 0; const H = World.homes;
+    for (const sp of KINDS) {
+      const h = H[sp], d = Creatures.D[sp], a = {
+        sp, id: S.animals.length, x: h.x, z: h.z, y: 0, th: h.th, st: 'hidden', stT: 0, wait: 0, warm: 0, breath: rnd() * TAU, walkAmt: 0, walkPhase: 0, sit: 1, crouch: .55, hy: 0, hp: .12, hr: 0, tail: 0, earDown: .5, earL: 0, earR: 0, lid: 0, lidTo: 0, blinkT: rnd.range(1, 4), eye: 0, eyeTo: 0, eyeT: 0,
+        fly: 0, flap: 0, sq: 0, clap: 0, look: null, lookT: 0, lamp: null, seat: null, react: 0, pet: 0, sleepy: 0, found: false, skyw: 0, stepD: 0, twitch: 0, puffT: rnd.range(1, 4), bones: new Float32Array(160), scaleK: 1, path: null, perch: 0, light: 0, dark: 1, mound: sp === 'bear' ? 1 : 0, shadowSeen: false
+      };
+      a.y = World.ground(a.x, a.z);
+      if (sp === 'owl') { a.y += 1.70; a.perch = 1; }
+      if (sp === 'seal') { a.y -= .30; a.perch = 1; a.tilt = -.28; }
+      if (sp === 'bird') { const sd = World.flip, off = [[1.18, 1.70, .27], [1.52, 1.745, .285], [.42, 1.36, .10]][bi]; const b = World.props.find(p => p.tag === 'bare'), c = Math.cos(b.rot), s = Math.sin(b.rot); a.x = b.x + (off[0] * c + off[2] * s); a.z = b.z + (-off[0] * s + off[2] * c); a.y = b.y + off[1]; a.perch = 1; a.bi = bi++; a.th = rnd.range(-.3, .3) + .2 * sd; }
+      a.home = { x: a.x, y: a.y, z: a.z, th: a.th }; Creatures.pose(a, a.bones); S.animals.push(a);
+    }
+    // 結晶は 12 粒を使い回す
+    for (let i = 0; i < 12; i++) S.crystals.push({ on: false, v: i % 8, x: 0, y: 0, z: 0, r: 0, s: .2, a: 0, spin: 0, st: 'off', t: 0 });
+    makeCells(); updateCurtain(0); ev('night', 'micro', night);
+  }
+  function makeCells() {
+    S.cells = []; if (!World.pond) return; const L = S.lift; S.lift = 0; updateCam();
+    for (let z = -16.5; z <= 5; z += 1.35) for (let x = -14; x <= 14; x += 1.35) {
+      const y = World.ground(x, z), p = proj(x, y, z); if (p[0] < cam.w * .035 || p[0] > cam.w * .965 || p[1] > cam.h * .965 || p[1] < 0) continue;
+      const h = rayGround(p[0], p[1] - 1); if (!h || Math.hypot(h.x - x, h.z - z) > 1.0) continue;
+      if (World.props.some(t => t.kind !== 'bush' && Math.hypot(t.x - x, t.z - z) < t.rad)) continue;
+      S.cells.push({ x, z, l: 0, sx: p[0], sy: p[1] });
+    } S.lift = L; updateCam();
+  }
+
+  // ---- 明かり ----
+  const win = (d, R = LR) => { const q = 1 - (d / R) ** 2; return q > 0 ? q * q : 0; };
+  const COLS = [oklch(.83, .100, 68), oklch(.86, .070, 205), oklch(.83, .092, 25)];
+  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  const noteOf = (z) => 293.66 * Math.pow(2, PENTA[clamp(Math.round((4.5 - z) / 21 * 10), 0, 10)] / 12); // 遠いほど高い
+  const panOf = (x) => clamp(x / 13, -1, 1) * .7;
+  function clearSpot(x, z, self, gap = .75) { // 木や動物に重ならない場所へ、そっとずらす
+    for (let it = 0; it < 4; it++) {
+      for (const p of World.props) { const r = p.rad + .42; const d = Math.hypot(x - p.x, z - p.z); if (d < r) { const nx = d > .01 ? (x - p.x) / d : 0, nz = d > .01 ? (z - p.z) / d : 1; x = p.x + nx * r; z = p.z + nz * r; } }
+      for (const a of S.animals) { if (a.sp === 'bird' || (a.perch && a.sp === 'owl')) continue; const r = a.sp === 'bear' ? 2.0 : a.sp === 'seal' && a.perch ? 1.45 : gap + .25; const d = Math.hypot(x - a.x, z - a.z); if (d < r) { const nx = d > .01 ? (x - a.x) / d : 0, nz = d > .01 ? (z - a.z) / d : 1; x = a.x + nx * r; z = a.z + nz * r; } }
+      for (const l of S.lamps) if (l !== self && !l.held && l.kind !== 2) { const d = Math.hypot(x - l.x, z - l.z); if (d < 1.15) { const nx = d > .01 ? (x - l.x) / d : 1, nz = d > .01 ? (z - l.z) / d : 0; x = l.x + nx * 1.17; z = l.z + nz * 1.17; } }
+    }
+    return [clamp(x, -14, 14), clamp(z, -18, 5.4)];
+  }
+  function kindAt(l) { return World.pondR(l.x, l.z) < .97 ? 1 : 0; }
+  function setKind(l) { if (l.tree) { l.kind = 2; l.h = l.th; } else { l.kind = kindAt(l); l.h = l.kind ? .62 : .78; } l.gy = World.ground(l.x, l.z); l.col = COLS[l.kind]; l.f = noteOf(l.z); }
+  function addLamp(x, z, tree, th) {
+    const l = { x, z, tx: x, tz: z, gy: 0, h: .8, kind: 0, tree: tree || null, th: th || 0, st: 'ember', b: 0, g: 0, held: false, order: S.lampSeq++, fl: rnd() * 99, pulse: 0, sky: 0, thread: -1, ember: 0, dim: 1, col: COLS[0], f: 440, dirty: 2, t: 0, lit: false };
+    setKind(l); S.lamps.push(l); return l;
+  }
+  function kindle(l) { l.st = 'kindle'; l.t = 0; l.dirty = 60; ev('kindle', 'major', S.lamps.length); Sound.lamp(l.f, panOf(l.x), l.kind); burst(l.x, l.gy + .15, l.z, 5, l.col, .5); if (l.kind === 0) stamp(l.x, l.z, .55, 0, 0, .35); if (S.phase === 'after') l.thread = 0; }
+  function pulse(l, soft) { l.pulse = 1; Sound.lamp(l.f, panOf(l.x), l.kind, soft ? .45 : .7); }
+
+  // ---- 雪の跡 ----
+  function stamp(x, z, r, ang, kind, amt) { const s = [x, z, r, ang, kind, amt]; S.newStamps.push(s); if (S.stamps.length < 4000) S.stamps.push(s); }
+  function burst(x, y, z, n, col, sp) { for (let i = 0; i < n; i++) { const a = rnd() * TAU; puff(x + Math.cos(a) * .15, y, z + Math.sin(a) * .15, Math.cos(a) * .25 * sp, rnd.range(.25, .6) * sp, Math.sin(a) * .25 * sp, rnd.range(.10, .2), rnd.range(1.2, 2.2), col, .16, 0); } }
+  function puff(x, y, z, vx, vy, vz, s, life, col, a, kind) { if (S.puffs.length > 90) S.puffs.shift(); S.puffs.push({ x, y, z, vx, vy, vz, s, life, t: 0, col, a, kind }); }
+
+  // ---- 指 ----
+  function hitAnimal(px, py) {
+    let best = null, bd = 1e9; for (const a of S.animals) { if (!a.found) continue; const d = Creatures.D[a.sp], p = proj(a.x, a.y + d.tall * d.scale * .42, a.z), r = Math.max(34, d.tall * d.scale * .48 * cam.w / (2 * cam.tx) / p[2]); const q = Math.hypot(px - p[0], py - p[1]); if (q < r && q < bd) { bd = q; best = a; } } return best;
+  }
+  function hitLamp(px, py) { let b = null, bd = 1e9; for (const l of S.lamps) { if (l.held) continue; const p = proj(l.x, l.gy + (l.kind === 2 ? l.h : .45), l.z), q = Math.hypot(px - p[0], (py - p[1]) * .9), r = Math.max(30, .52 * cam.w / (2 * cam.tx) / p[2]); if (q < r && q < bd) { bd = q; b = l; } } return b; }
+  function hitCrystal(px, py) { for (const c of S.crystals) if (c.st === 'fall' && c.a > .25) { const p = proj(c.x, c.y, c.z); if (Math.hypot(px - p[0], py - p[1]) < 46) return c; } return null; }
+  function hitTree(px, py, tmax) {
+    let b = null; for (const p of World.props) { if (p.kind !== 'fir' && p.kind !== 'fir2' && p.kind !== 'bare') continue; const H = (p.kind === 'fir' ? 3.8 : p.kind === 'fir2' ? 2.9 : 3.0) * p.s;
+      for (let f = .22; f < .92; f += .07) { const hw = p.kind === 'bare' ? .28 : .95 * p.s * (1 - f) + .1, q = proj(p.x, p.y + H * f, p.z), k = cam.w / (2 * cam.tx) / q[2]; if (Math.abs(px - q[0]) < hw * k && Math.abs(py - q[1]) < H * .05 * k + 4 && q[2] < tmax + 1.5 && (!b || q[2] < b.w)) b = { p, y: H * f, hw, w: q[2] }; } } return b;
+  }
+  const moonPos = () => { const f = -World.flip; return { az: f * 19.5 * AZ, el: 8.0 * AZ }; };
+  const dirOf = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+  function skyProj(az, el) { const d = dirOf(az, el), e = cam.eye; return proj(e[0] + d[0] * 100, e[1] + d[1] * 100, e[2] + d[2] * 100); }
+
+  function down(id, px, py) {
+    S.lastInput = S.t; S.title = 0; S.count.taps++; S.activity += .42;
+    const P = { x: px, y: py, sx: px, sy: py, t: S.t, lamp: null, mode: 'none', moved: 0, fresh: false, v: 0 }; S.pointers.set(id, P);
+    if (S.phase === 'sleep') return 'none';
+    const c = hitCrystal(px, py); if (c) { catchCrystal(c); P.mode = 'crystal'; return P.mode; }
+    const l = hitLamp(px, py), a = hitAnimal(px, py);
+    if (a && !(l && proj(l.x, l.gy, l.z)[2] < proj(a.x, a.y, a.z)[2] - .3)) { P.mode = 'pet'; P.animal = a; touchAnimal(a); return P.mode; }
+    if (l) { P.mode = 'lamp'; P.lamp = l; if (l.lit) pulse(l); else S.log.push([S.t, 'input', 'ember']); ev('touchLamp', 'input'); return P.mode; }
+    const g = rayGround(px, py), tr = hitTree(px, py, g ? g.t : 99);
+    if (tr && S.lamps.filter(q => q.tree === tr.p).length < 1 && S.lamps.length < MAXL) {
+      const w = proj(tr.p.x, tr.p.y + tr.y, tr.p.z), k = cam.w / (2 * cam.tx) / w[2], ox = clamp((px - w[0]) / k, -tr.hw * .8, tr.hw * .8);
+      const L = addLamp(tr.p.x + ox, tr.p.z + tr.hw * .85 + .18, tr.p, tr.y - .1); L.gy = tr.p.y; shed(tr.p); P.mode = 'lamp'; P.lamp = L; P.fresh = true; ev('ember', 'input'); Sound.tick(panOf(L.x)); return P.mode;
+    }
+    if (tr) { shed(tr.p); P.mode = 'tree'; ev('tree', 'input'); return P.mode; }
+    if (!g) {
+      const m = moonPos(), q = skyProj(m.az, m.el); if (Math.hypot(px - q[0], py - q[1]) < 62) { tapMoon(); P.mode = 'moon'; return P.mode; }
+      P.mode = 'sky'; touchSky(px, py, 1); ev('sky', 'input'); Sound.star(px / cam.w); return P.mode;
+    }
+    const near = S.lamps.find(q => q.kind !== 2 && Math.hypot(q.x - g.x, q.z - g.z) < 1.1);
+    if (near) { P.mode = 'lamp'; P.lamp = near; if (near.lit) pulse(near, true); ev('touchLamp', 'input'); return P.mode; }
+    if (S.lamps.length >= MAXL) { burst(g.x, World.ground(g.x, g.z) + .1, g.z, 4, [.5, .6, .8], .5); ev('snow', 'input'); return P.mode; }
+    const [x, z] = clearSpot(g.x, g.z); const L = addLamp(x, z); P.mode = 'lamp'; P.lamp = L; P.fresh = true; ev('ember', 'input'); Sound.tick(panOf(x)); return P.mode;
+  }
+  function move(id, px, py) {
+    const P = S.pointers.get(id); if (!P) return; const d = Math.hypot(px - P.x, py - P.y); P.moved += d; P.v += d; P.x = px; P.y = py; S.lastInput = S.t;
+    if (P.mode === 'lamp' && !P.lamp.held && Math.hypot(px - P.sx, py - P.sy) > 13) lift(P);
+    if (P.mode === 'sky') touchSky(px, py, 1);
+    if (P.mode === 'crystal' || P.mode === 'sky' || P.lamp) { const c = hitCrystal(px, py); if (c) catchCrystal(c); }
+    if (P.mode === 'pet') { const a = P.animal; if (P.moved > 20) { if (a.pet <= .01) { S.count.pets++; ev('pet', 'input', a.sp); } a.pet = 1; } }
+  }
+  function lift(P) {
+    const l = P.lamp; if (l.held || !S.lamps.includes(l)) return; l.held = true; l.wasLit = l.lit; l.st = 'held'; if (l.tree) { l.tree = null; } S.count.drags++; if (l.lit) S.count.moved++; ev('lift', 'input'); Sound.lamp(l.f, panOf(l.x), l.kind, .4);
+  }
+  function up(id) {
+    const P = S.pointers.get(id); if (!P) return; S.pointers.delete(id); S.lastInput = S.t; const l = P.lamp;
+    if (l && l.held) {
+      l.held = false; const near = S.lamps.find(q => q !== l && !q.held && q.kind !== 2 && Math.hypot(q.x - l.x, q.z - l.z) < .9);
+      if (P.fresh && near) { S.lamps.splice(S.lamps.indexOf(l), 1); for (const a of S.animals) if (a.lamp === l) a.lamp = near; if (near.lit) pulse(near); ev('merge', 'input'); return; }
+      const [x, z] = clearSpot(l.x, l.z, l); l.tx = x; l.tz = z; l.settle = true; l.lit = false; kindle(l);
+    }
+  }
+  function touchSky(px, py, w) {
+    const s = skyAt(px, py), T = S.skyTouch; const X = Math.tan(s.az) * 50, i = clamp(Math.round((X / CX * .5 + .5) * (CN - 1)), 0, CN - 1);
+    for (let k = -9; k <= 9; k++) { const j = i + k; if (j >= 0 && j < CN) cur.v[j] += Math.exp(-k * k / 18) * 1.6 * w; }
+    if (S.aur > .3 && S.t - (S.skyNote || 0) > .42) { S.skyNote = S.t; Sound.aurora(px / cam.w); ev('ripple', 'input'); }
+    T.az = s.az; T.el = s.el; T.w = 1;
+  }
+  function tapMoon() { if (S.phase === 'after' && S.phaseT > 6) { ev('sleep'); S.phase = 'sleep'; S.phaseT = 0; Sound.sleep(); } else { S.moon = 1; ev('moon', 'input'); Sound.star(.5); } }
+  function shed(p) { // 枝の雪が そっと落ちる
+    if (S.t - (p.shedT || -9) < 1.5) return; p.shedT = S.t; p.shed = 1; Sound.fusa(panOf(p.x)); const h = p.kind === 'bare' ? 1.8 : 1.7;
+    for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = rnd.range(.3, .8) * p.s; puff(p.x + Math.cos(a) * r, p.y + h * p.s * rnd.range(.5, 1.1), p.z + Math.abs(Math.sin(a)) * r + .2, 0, -.35, 0, rnd.range(.14, .32), rnd.range(1.4, 2.4), [.45, .52, .68], .20, 1); }
+  }
+  function catchCrystal(c) { c.st = 'caught'; c.t = 0; const p = proj(c.x, c.y, c.z); c.px = p[0]; c.py = p[1]; S.stars++; { const i = S.stars, u = (i * .618034) % 1, v = (i * .754877) % 1; c.star = { az: (u - .5) * .92, el: .105 + v * .12 }; } ev('crystal', 'input', S.stars); Sound.crystal(c.v, p[0] / cam.w); }
+  function touchAnimal(a) { a.react = 1; a.reactT = 0; a.sleepy = 0; a.lookAt = null; a.look = cam.eye.slice(); a.lookT = 2.5; ev('touchAnimal', 'input', a.sp); Sound.animal(a.sp, panOf(a.x), .7); }
+
+  // ---- 動物 ----
+  const VOICE = a => Creatures.D[a.sp];
+  function lightAt(x, z) { let m = 0, who = null, sum = 0; for (const l of S.lamps) { const v = l.g * win(Math.hypot(l.x - x, l.z - z), 5.4); sum += v; if (v > m) { m = v; who = l; } } return [m, who, sum]; }
+  function setSt(a, st) { a.st = st; a.stT = 0; }
+  function seatFor(a, l) { // 明かりのまわりの、あいている席
+    const d = VOICE(a), R = d.seat + (a.sp === 'bird' ? a.bi * .18 : 0); let best = null, bs = 1e9;
+    if (a.sp === 'bird' && l.kind === 0 && !S.animals.some(o => o !== a && o.lamp === l && o.seat && o.seat.top)) return { x: l.x, z: l.z, y: l.gy + .81 * LAMP_S, top: true };
+    for (const g of [Math.PI, 0, -2.55, -.6, 2.75, .4, -1.9, -1.25, 2.3, .85]) {
+      const x = l.x + Math.cos(g) * R, z = l.z + Math.sin(g) * R; let s = Math.hypot(x - a.x, z - a.z) * .35 + (Math.sin(g) > .5 ? 1.2 : 0) + Math.abs(Math.sin(g)) * .3;
+      if (Math.abs(x) > 13 || z > 5 || z < -17.5) s += 9;
+      for (const p of World.props) if (Math.hypot(x - p.x, z - p.z) < p.rad + d.scale * .4) s += 8;
+      for (const o of S.lamps) if (o !== l && o.kind !== 2 && Math.hypot(x - o.x, z - o.z) < .95) s += 6;
+      for (const o of S.animals) if (o !== a) { const q = o.seat && o.st !== 'hidden' ? o.seat : o; if (o.sp === 'bird' && o.seat && o.seat.top) continue; const m = o.sp === 'bear' ? 2.1 : (VOICE(o).seat * .5 + d.seat * .45); if (Math.hypot(x - q.x, z - q.z) < m) s += 7; }
+      const pr = proj(x, World.ground(x, z), z); if (pr[0] < 40 || pr[0] > cam.w - 40 || pr[1] > cam.h - 8) s += 8;
+      if (s < bs) { bs = s; best = { x, z, y: World.ground(x, z) }; }
+    } return best;
+  }
+  function facing(a, l) { const e = cam.eye, c = Math.atan2(e[0] - a.x, e[2] - a.z), k = l ? Math.atan2(l.x - a.x, l.z - a.z) : c; return c + clamp(angDiff(c, k), -1.5, 1.5) * .52; }
+  function nearLamp(a) { let b = null, bs = 1e9; for (const l of S.lamps) { if (l.g < .2 || l.held) continue; const n = S.animals.filter(o => o !== a && o.lamp === l && o.found).length, s = Math.hypot(l.x - a.x, l.z - a.z) + n * 1.5 + (l.kind === 2 ? 1 : 0); if (s < bs) { bs = s; b = l; } } return b; }
+  function reveal(a) {
+    a.found = true; a.shadowSeen = true; setSt(a, 'greet'); a.look = cam.eye.slice(); a.lookT = 2.2; a.lid = 1; a.earDown = 0;
+    if (!S.constel[a.sp] && a.sp !== 'kit') S.constel[a.sp] = { p: 0, t: S.t };
+    ev('found', 'major', a.sp); Sound.found(a.sp, panOf(a.x)); burst(a.x, a.y + .5, a.z, 4, VOICE(a).tone[0], .6);
+  }
+  function goTo(a, l) { a.lamp = l; a.seat = seatFor(a, l); a.perchTo = !!a.seat.top; if (VOICE(a).flyer || (a.sp === 'seal' && a.perch)) { a.path = { x0: a.x, y0: a.y, z0: a.z, t: 0, d: Math.max(.9, Math.hypot(a.seat.x - a.x, a.seat.z - a.z, a.seat.y - a.y) / (a.sp === 'seal' ? .7 : 1.5)), arc: a.sp === 'seal' ? .25 : a.sp === 'owl' ? .9 : .6 }; } a.perch = 0; setSt(a, 'walk'); a.sleepy = 0; }
+
+  function updAnimal(a, dt) {
+    const d = VOICE(a), calm = S.hush; a.stT += dt; a.breath += dt * (a.sleepy > .5 ? 1.1 : 1.7);
+    const [m, who, sum] = lightAt(a.x, a.z); a.light = m; let walk = 0, lidTo = 0, crouch = .0, sit = 1, earDown = 0;
+    // --- 見つかるまで ---
+    if (a.st === 'hidden') {
+      crouch = .55; earDown = .45; a.eyeT -= dt; a.eye = damp(a.eye, a.eyeT > 0 ? 1 : 0, 2.2, dt);
+      if (a.sp === 'kit') { const r = S.animals[0]; if (r.found && r.stT > 1.5 && r.st !== 'greet' && calm > .4) { a.stT = 9; if (free()) { reveal(a); } } }
+      else if (a.sp === 'bird' && a.bi > 0) { const b = S.animals.find(o => o.sp === 'bird' && o.bi === 0); if (b.found && b.st !== 'greet' && b.stT > .5 + a.bi * 1.1 && free()) reveal(a); }
+      else if (m > .20 && free()) { setSt(a, 'shadow'); a.wait = 0; if (!a.shadowSeen) { a.shadowSeen = true; ev('shadow', 'major', a.sp); Sound.shadow(a.sp, panOf(a.x)); } }
+    } else if (a.st === 'shadow') { // 影だけ見えている。静かにしていると出てくる
+      a.eye = damp(a.eye, .35, 1.2, dt); crouch = .4 * (1 - calm); earDown = 1 - calm;
+      if (m < .09) { setSt(a, 'hidden'); }
+      if (who) a.look = [who.x, who.gy + who.h, who.z];
+      const near = who && Math.hypot(who.x - a.x, who.z - a.z) < 2.9 ? 1 : .32; if (calm > .45) a.wait += dt * near * (.5 + .5 * calm);
+      if (a.sp === 'bear') { if (sum > .5) a.warm += dt * Math.min(1.6, sum) * .22; if (a.warm > 1 && free()) reveal(a); }
+      else if (a.wait > 1.9 && free() && !(who && who.held && a.stT < 3)) reveal(a);
+    } else if (a.st === 'greet') { a.eye = damp(a.eye, 0, 2, dt); if (a.stT < .5) lidTo = 1; if (a.stT > 1.0 && a.stT < 1.45) lidTo = 1; if (a.stT > 2.1) { if (a.sp === 'bear') setSt(a, 'rest'); else { const l = nearLamp(a) || who; if (l) goTo(a, l); else setSt(a, 'rest'); } } }
+    // --- 歩く・飛ぶ ---
+    else if (a.st === 'walk') {
+      const l = a.lamp; if (!l || !S.lamps.includes(l)) { a.lamp = nearLamp(a); if (a.lamp) goTo(a, a.lamp); else setSt(a, 'rest'); }
+      else if (a.path) {
+        const p = a.path; if (l.held && !p.moving) { a.seat = { x: l.x - .9, z: l.z - .5, y: World.ground(l.x, l.z) }; }
+        p.t += dt / p.d; const u = sstep(0, 1, p.t), s = a.seat; const ox = a.x, oz = a.z; a.x = lerp(p.x0, s.x, u); a.z = lerp(p.z0, s.z, u); a.y = lerp(p.y0, s.y, u) + Math.sin(Math.PI * u) * p.arc; if (Math.hypot(a.x - ox, a.z - oz) > 1e-4) a.th += angDiff(a.th, Math.atan2(a.x - ox, a.z - oz)) * Math.min(1, dt * 3) * .7;
+        a.fly = d.flyer ? sstep(0, .12, p.t) * sstep(1, .86, p.t) : 0; a.flap += dt * (a.sp === 'owl' ? 5.5 : 15); if (a.sp === 'seal') { a.tilt = damp(a.tilt || 0, 0, 2, dt); walk = .6; a.walkPhase += dt * 4; } sit = 0;
+        if (p.t >= 1) { a.path = null; a.fly = 0; a.perch = 0; setSt(a, l.held ? 'follow' : 'rest'); arrive(a); }
+      } else {
+        const tx = a.seat.x, tz = a.seat.z, dx = tx - a.x, dz = tz - a.z, D = Math.hypot(dx, dz); sit = 0;
+        if (D < .10) { setSt(a, 'rest'); arrive(a); } else walk = step(a, dx / D, dz / D, D, dt, calm, d);
+        if (a.stT > 26) { setSt(a, 'rest'); a.seat = { x: a.x, z: a.z, y: a.y }; }
+      }
+      if (calm < .4) { crouch = .3; earDown = .7; } a.lookT = 0; a.look = l && S.lamps.includes(l) ? [l.x, l.gy + .6, l.z] : null;
+    }
+    // --- 明かりについていく ---
+    else if (a.st === 'follow') {
+      const l = a.lamp; sit = 0; if (!l || !S.lamps.includes(l)) setSt(a, 'rest'); else if (!l.held) goTo(a, l);
+      else { const dx = l.x - a.x, dz = l.z - a.z, D = Math.hypot(dx, dz), R = d.seat + .55; a.look = [l.x, l.gy + .8, l.z]; if (D > R + (a.walkAmt > .3 ? 0 : .5)) { if (d.flyer) { a.seat = { x: l.x - dx / D * R, z: l.z - dz / D * R, y: 0 }; a.seat.y = World.ground(a.seat.x, a.seat.z); a.path = { x0: a.x, y0: a.y, z0: a.z, t: 0, d: Math.max(.9, D / 1.8), arc: .5 }; setSt(a, 'walk'); a.path.moving = 1; } else walk = step(a, dx / D, dz / D, D - R + .5, dt, calm, d); } else sit = .6; if (D > 9) { setSt(a, 'rest'); } }
+    }
+    // --- やすむ ---
+    else if (a.st === 'rest') {
+      if (a.sp !== 'bear') { const l = a.lamp; if (l && S.lamps.includes(l)) { if (l.held && Math.hypot(l.x - a.x, l.z - a.z) > d.seat + .4) setSt(a, 'follow'); else if (!l.held && a.stT > 1 && Math.hypot(l.x - a.x, l.z - a.z) > d.seat + 1.3) goTo(a, l); } else { const n = nearLamp(a); if (n && Math.hypot(n.x - a.x, n.z - a.z) < 9) goTo(a, n); }
+        for (const p of S.pointers.values()) if (p.lamp && p.lamp.held && p.lamp !== a.lamp && Math.hypot(p.lamp.x - a.x, p.lamp.z - a.z) < 1.9) { a.lamp = p.lamp; setSt(a, 'follow'); ev('followme', 'input', a.sp); } }
+      a.th += angDiff(a.th, a.sp === 'bear' ? a.home.th : facing(a, a.lamp)) * Math.min(1, dt * 1.6);
+      const awake = S.phase === 'hush' || S.phase === 'thread' || (S.phase === 'after' && S.phaseT < 45); a.sleepy = awake ? 0 : a.sleepy + dt / 60; if (a.sleepy > 1) { lidTo = 1; earDown = .35; }
+      a.lookT -= dt; if (a.lookT <= 0) pickGaze(a);
+    }
+    // --- なでる・さわる ---
+    if (a.pet > 0) { const on = [...S.pointers.values()].some(p => p.animal === a); a.pet = on ? 1 : damp(a.pet, 0, 1.6, dt) - .001; lidTo = Math.max(lidTo, .92); earDown = .25; a.hr = damp(a.hr, .22 * Math.sin(S.t * 1.3), 3, dt); } else a.hr = damp(a.hr, a.tiltHead || 0, 2.5, dt);
+    let hyAdd = 0, hpAdd = 0, sq = 0; a.clap = 0;
+    if (a.react > 0) {
+      a.reactT += dt; const u = a.reactT, k = Math.max(0, 1 - u / 1.7); if (u > 1.7) a.react = 0; const b = Math.sin(clamp(u / 1.7) * Math.PI);
+      if (a.sp === 'owl') hyAdd = sstep(0, 1.6, u) * TAU; else if (a.sp === 'deer') hpAdd = b * .55; else if (a.sp === 'seal') a.clap = Math.max(0, Math.sin(u * 7.5)) * k; else if (a.sp === 'bear') { hpAdd = -b * .30; lidTo = b > .5 ? 1 : lidTo; } else if (a.sp === 'bird') sq = b * .16; else if (a.sp === 'fox') a.tail = Math.sin(u * 5) * .5 * k; else if (d.hop && a.st === 'rest') { walk = b * .8; a.walkPhase += dt * 6.5; }
+    }
+    if (a.sp === 'owl') sit = 1;
+    a.walkAmt = damp(a.walkAmt, walk, 6, dt); a.sit = damp(a.sit, sit, 2.2, dt); a.crouch = damp(a.crouch, crouch, 3, dt); a.earDown = damp(a.earDown, earDown, 3.5, dt); a.sq = sq + (a.sp === 'bird' ? .02 * Math.sin(a.breath) : 0);
+    // 頭の向き
+    let hy = 0, hp = d.sitter ? -.02 : 0; if (S.phase === 'hush' || S.phase === 'thread' || (S.phase === 'after' && S.phaseT < 16 && a.lookT <= 0)) a.look = [a.x * .4, 34, -60];
+    if (a.look && a.sleepy <= 1) { const e = d.eyeY * d.scale, dx = a.look[0] - a.x, dy = a.look[1] - (a.y + e), dz = a.look[2] - a.z; hy = clamp(angDiff(a.th, Math.atan2(dx, dz)), -1.15, 1.15); hp = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -.62, .45); if (Math.abs(angDiff(a.th, Math.atan2(dx, dz))) > 2.1) hy *= .3; }
+    if (a.sleepy > 1) hp = .32; a.hy = damp(a.hy, hy, 2.0, dt); a.hp = damp(a.hp, hp + hpAdd, 2.4, dt); a.hyE = a.hy;
+    // まばたき・耳・尾
+    a.blinkT -= dt; if (a.blinkT < 0) a.blinkT = 2.5 + rnd() * 4.5; if (a.blinkT < .16) lidTo = 1; a.lid = damp(a.lid, lidTo, lidTo ? (a.blinkT < .16 ? 22 : 5) : 9, dt);
+    a.twitch = damp(a.twitch, 0, 1.5, dt); a.earL = a.twitch * Math.sin(S.t * 17) * (a.id & 1 ? 1 : .2); a.earR = a.twitch * Math.sin(S.t * 17 + 1) * (a.id & 1 ? .2 : 1);
+    if (!(a.sp === 'fox' && a.react > 0)) a.tail = damp(a.tail, .16 * Math.sin(S.t * .8 + a.id) + a.walkAmt * .2 * Math.sin(a.walkPhase), 3, dt);
+    if (a.mound > 0 && a.found) { a.mound = Math.max(0, a.mound - dt * .42); if (rnd() < dt * 7) puff(a.x + rnd.range(-1, 1), a.y + a.mound, a.z + rnd.range(-.2, 1.3), rnd.range(-.3, .3), .1, .2, .3, 1.8, [.45, .52, .68], .18, 1); }
+    a.puffT -= dt; if (a.puffT < 0 && a.found && a.sp !== 'bird') { a.puffT = 3.2 + rnd() * 2; const e = d.eyeY * d.scale * .92, f = a.th + a.hy; puff(a.x + Math.sin(f) * .6 * d.scale, a.y + e, a.z + Math.cos(f) * .6 * d.scale, Math.sin(f) * .16, .12, Math.cos(f) * .16, .14 * d.scale, 1.9, [.42, .47, .58], .10, 1); }
+    a.dark = damp(a.dark, a.found ? 0 : clamp(1 - m * 1.6), 1.2, dt);
+    if (a.found) a.skyw = damp(a.skyw, 1, .5, dt);
+    const hs = a.hy; a.hy = hs + hyAdd; Creatures.pose(a, a.bones); a.hy = hs;
+  }
+  function step(a, dx, dz, D, dt, calm, d) { // 一歩ずつ。さわがしいと立ち止まる
+    for (const p of World.props) { const ex = a.x - p.x, ez = a.z - p.z, r = Math.hypot(ex, ez), R = p.rad + .55 * d.scale; if (r < R && r > .01) { const k = (R - r) / R * 2.2, side = (ex * dz - ez * dx) > 0 ? 1 : -1; dx += ex / r * k + ez / r * side * k * .7; dz += ez / r * k - ex / r * side * k * .7; } }
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const go = calm < .4 ? 0 : 1, turn = angDiff(a.th, Math.atan2(dx, dz)); a.th += clamp(turn, -1, 1) * Math.min(1, dt * 3.2);
+    const v = Math.min(QUIET.maxWalk, d.speed * Math.min(1, D * 1.4 + .25)) * go * Math.max(.15, Math.cos(turn)) * (a.lamp && a.lamp.held ? 1.35 : 1); let k = v;
+    if (d.hop) k = v * (Math.sin(a.walkPhase) > 0 ? 1.65 : .12);
+    a.x += Math.sin(a.th) * k * dt; a.z += Math.cos(a.th) * k * dt; a.y = damp(a.y, World.ground(a.x, a.z), 14, dt);
+    const pp = a.walkPhase; a.walkPhase += dt * go * (d.hop ? 5.6 : d.slide ? 4.2 : v / d.scale * (a.sp === 'deer' ? 4.6 : 7.5));
+    // 足あと
+    if (Math.floor(pp / Math.PI) !== Math.floor(a.walkPhase / Math.PI) && go) {
+      const c = Math.cos(a.th), s = Math.sin(a.th), at = (rx, rz, r, kk, am) => stamp(a.x + (c * rx + s * rz) * d.scale, a.z + (-s * rx + c * rz) * d.scale, r, a.th, kk, am);
+      if (d.hop) { if (Math.floor(a.walkPhase / Math.PI) % 2 === 0) { const q = d.scale; at(.15, .18, .15 * q, 2, .75); at(-.15, .18, .15 * q, 2, .75); at(.05, -.14, .09 * q, 1, .7); at(-.05, -.30, .09 * q, 1, .7); Sound.step(panOf(a.x), .8); } }
+      else if (d.slide) at(0, -.3, .34, 0, .32); else { const o = Math.floor(a.walkPhase / Math.PI) % 2 ? 1 : -1; at(.085 * o, .25, .115, 1, .75); at(-.085 * o, -.32, .115, 1, .75); Sound.step(panOf(a.x), a.sp === 'deer' ? 1 : .7); }
+    }
+    return go;
+  }
+  function arrive(a) { ev('arrive', 'major', a.sp); a.lookT = 0; const mates = S.animals.filter(o => o !== a && o.found && o.lamp === a.lamp && o.st === 'rest'); if (mates.length) { const o = mates[0]; o.look = [a.x, a.y + .6, a.z]; o.lookT = 3; a.look = [o.x, o.y + .6, o.z]; a.lookT = 3; if (a.lamp) a.lamp.pulse = .8; ev('friends', 'micro', a.sp + '+' + o.sp); } Sound.animal(a.sp, panOf(a.x), .45); }
+  function pickGaze(a) { // まなざしが、次の「なにか」を教える
+    a.lookT = rnd.range(3, 6.5); a.tiltHead = rnd() < .3 ? rnd.range(-.16, .16) : 0; const hid = S.animals.filter(o => !o.found && o.sp !== 'kit' && !(o.sp === 'bird' && o.bi)); const r = rnd();
+    if (hid.length && r < .5) { hid.sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z)); const h = hid[0]; a.look = [h.x, h.y + .5, h.z]; h.eyeT = Math.max(h.eyeT, 1.8); return; }
+    if (S.dark && S.cov > .4 && r < .75) { a.look = [S.dark.x, World.ground(S.dark.x, S.dark.z), S.dark.z]; return; }
+    if (S.phase === 'after' && r < .7) { a.look = [a.x * .4, 30, -60]; return; }
+    if (r < .85 && a.lamp) a.look = [a.lamp.x, a.lamp.gy + .6, a.lamp.z]; else a.look = cam.eye.slice();
+  }
+
+  // ---- 毎フレーム ----
+  function update(dt) {
+    S.t += dt; S.phaseT += dt;
+    // 指のさわがしさ → 静けさ
+    for (const P of S.pointers.values()) {
+      const v = P.v / dt; P.v = 0; P.sp = damp(P.sp || 0, v, 8, dt); if (P.sp > 1100) S.activity += dt * 1.4;
+      if (P.mode === 'lamp' && P.fresh && !P.lamp.held && S.t - P.t > .38) lift(P);
+      const l = P.lamp; if (l && l.held) { const g = rayGround(P.x, P.y); if (g) { l.tx = clamp(g.x, -14, 14); l.tz = clamp(g.z, -18, 5.4); } }
+    }
+    S.activity = Math.max(0, S.activity - dt * .62); S.activity = Math.min(S.activity, 2.6); S.hush = damp(S.hush, S.activity > 1.35 ? 0 : 1, S.activity > 1.35 ? 9 : 1.8, dt);
+    updateLamps(dt); for (const a of S.animals) updAnimal(a, dt);
+    S.covT = (S.covT || 0) - dt; if (S.covT < 0) { S.covT = .2; coverage(); }
+    updateSky(dt); updateCrystals(dt); micro(dt);
+    for (let i = S.puffs.length - 1; i >= 0; i--) { const p = S.puffs[i]; p.t += dt; if (p.t > p.life) { S.puffs.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * .8; p.vy *= 1 - dt * .7; }
+    S.fade = damp(S.fade, S.fadeTo, S.fadeTo > .5 ? .9 : .55, dt); S.lift = damp(S.lift, S.liftTo, .32, dt); S.moon = damp(S.moon, 0, .8, dt); S.skyTouch.w = damp(S.skyTouch.w, 0, .9, dt);
+    const fv = S.phase === 'hush' ? .06 : S.phase === 'thread' || (S.phase === 'after' && S.phaseT < 40) ? -.42 : S.phase === 'sleep' ? 1.7 : 1; S.fallV = damp(S.fallV, fv, .7, dt); S.fall += S.fallV * dt * .34;
+    updateCam();
+  }
+  function updateLamps(dt) {
+    S.kindleCd -= dt; const next = S.lamps.find(l => l.st === 'ember' && ![...S.pointers.values()].some(p => p.lamp === l)); if (next && S.kindleCd <= 0 && S.phase !== 'hush') { kindle(next); S.kindleCd = QUIET.kindleGap; }
+    // 風のうた：左から右へ、明かりが順に そっと息をする
+    S.waveT -= dt; const lit = S.lamps.filter(l => l.lit); if (S.waveT < 0 && lit.length >= 3 && (S.phase === 'play' || S.phase === 'after')) { S.waveX = -15; S.waveT = 17 + rnd() * 5; ev('wave', 'micro', lit.length); }
+    const wx0 = S.waveX; if (S.waveX > -90) { S.waveX += dt * 3.6; if (S.waveX > 15) S.waveX = -99; }
+    for (const l of S.lamps) {
+      l.t += dt; l.ember = damp(l.ember, 1, 3, dt); l.pulse = damp(l.pulse, 0, 1.1, dt);
+      if (l.held) { const ox = l.x, oz = l.z; l.x = damp(l.x, l.tx, 7, dt); l.z = damp(l.z, l.tz, 7, dt); l.gy = World.ground(l.x, l.z); l.b = damp(l.b, 0, 6, dt); l.g = damp(l.g, .72, 2.6, dt); l.h = damp(l.h, 1.0, 5, dt); l.dirty = 3; const m = Math.hypot(l.x - ox, l.z - oz); l.tr = (l.tr || 0) + m; l.f = noteOf(l.z); l.kind = kindAt(l); l.col = l.col.map((c, i) => damp(c, COLS[l.kind][i], 3, dt)); if (l.tr > .24) { l.tr = 0; if (World.pondR(l.x, l.z) > 1) stamp(l.x, l.z, .17, 0, 0, .28); if (rnd() < .5) puff(l.x + rnd.range(-.1, .1), l.gy + .25, l.z, 0, .22, 0, .07, 2.6, l.col, .5, 0); } }
+      else {
+        if (l.settle) { l.x = damp(l.x, l.tx, 6, dt); l.z = damp(l.z, l.tz, 6, dt); l.dirty = 3; if (Math.hypot(l.x - l.tx, l.z - l.tz) < .01) l.settle = false; if (l.st !== 'ember') { const h = l.h; setKind(l); l.h = damp(h, l.h, 5, dt); } }
+        if (l.st === 'kindle') { l.b = Math.min(1, l.b + dt / 1.7); l.g = damp(l.g, l.t > .5 ? 1 : l.g, 1.7, dt); if (l.t > 1.9 && l.g > .93) { l.st = 'lit'; } if (l.t > .9) l.lit = true; }
+        else if (l.st === 'lit') l.g = damp(l.g, 1, 2, dt);
+      }
+      if (S.waveX > -90 && wx0 < l.x && S.waveX >= l.x && l.lit) { l.pulse = Math.max(l.pulse, .55); Sound.lamp(l.f, panOf(l.x), l.kind, .28); }
+      l.puls = (l.puls || 0) + (l.pulse - (l.puls || 0)) * Math.min(1, dt * 5);
+      l.dim = damp(l.dim, S.phase === 'hush' ? .34 : S.phase === 'sleep' && S.phaseT > 1 + (S.lamps.length - S.lamps.indexOf(l)) * .16 ? 0 : 1, S.phase === 'hush' ? 1.4 : 1.6, dt);
+      l.I = l.g * l.dim * (1 + .035 * Math.sin(S.t * 2.1 + l.fl) + .025 * Math.sin(S.t * 3.7 + l.fl * 2) + .42 * l.puls + .07 * (S.hush - .5)); if (l.dirty > 0) l.dirty--;
+    }
+  }
+  function coverage() {
+    let n = 0, dk = null, dv = 9; const L = S.lamps.filter(l => l.lit && !l.held); for (const c of S.cells) { let s = 0; for (const l of L) s += win(Math.hypot(l.x - c.x, l.z - c.z), 5.2); c.l = s; if (s > .26) n++; else { const v = s + Math.hypot(c.x, c.z + 3) * .012; if (v < dv) { dv = v; dk = c; } } }
+    S.cov = S.cells.length ? n / S.cells.length : 0; S.dark = dk; S.warmth = clamp(S.cov);
+    if (S.phase === 'play' && (S.cov >= .955 || L.length >= MAXL - 2) && !S.lamps.some(l => l.held || l.st === 'ember' || (l.st === 'kindle' && l.t < 2.2)) && free() && !S.animals.some(a => a.st === 'greet')) { S.phase = 'hush'; S.phaseT = 0; ev('hush'); Sound.hush(); }
+  }
+  function updateSky(dt) {
+    if (S.phase === 'hush' && S.phaseT > 3.4) { S.phase = 'thread'; S.phaseT = 0; S.liftTo = 1; const o = S.lamps.slice().sort((p, q) => p.order - q.order); S.thr = o; S.thrI = 0; S.thrT = 0; Sound.breathe(); }
+    if (S.phase === 'thread') { S.thrT -= dt; if (S.thrT <= 0 && S.thrI < S.thr.length) { const l = S.thr[S.thrI++]; l.thread = 0; l.pulse = 1; S.thrT = clamp(9.5 / S.thr.length, .42, .95); ev('thread', 'major', S.thrI); Sound.thread(l.f, panOf(l.x), S.thrI / S.thr.length); } if (S.thrI >= S.thr.length && S.thr.every(l => l.thread > .8)) { S.phase = 'after'; S.phaseT = 0; ev('aurora'); Sound.pad(true); } }
+    for (const l of S.lamps) if (l.thread >= 0 && l.thread < 2) { l.thread += dt / 3.1; if (l.thread > .75) l.sky = damp(l.sky, 1, .8, dt); }
+    const ws = S.lamps.reduce((s, l) => s + l.sky, 0) / Math.max(6, S.lamps.length); const pre = S.phase === 'play' ? sstep(.45, 1, S.cov) * .10 : 0;
+    S.aur = damp(S.aur, S.phase === 'sleep' ? 0 : S.phase === 'thread' || S.phase === 'after' ? Math.min(1, ws * 1.15) : pre, S.phase === 'sleep' ? .6 : 1.2, dt);
+    if (S.phase === 'after') { S.moonAsk = damp(S.moonAsk, S.phaseT > 22 ? 1 : 0, .4, dt); S.liftTo = S.phaseT > 14 ? .62 : 1; if (S.pointers.size === 0 && S.phaseT > 6) { S.auT = (S.auT || 0) - dt; if (S.auT < 0) { S.auT = 7.5; const l = rnd.pick(S.lamps); if (l) { const X = l.x * 2.9, i = clamp(Math.round((X / CX * .5 + .5) * (CN - 1)), 8, CN - 9); for (let k = -8; k <= 8; k++) cur.v[i + k] += Math.exp(-k * k / 14) * 5; } } } }
+    if (S.phase === 'sleep') { S.moonAsk = damp(S.moonAsk, 0, 1, dt); if (S.phaseT > 3.2) S.fadeTo = 1; if (S.phaseT > 7.6) { Sound.pad(false); newNight(S.night + 1, (S.seed * 48271 + 11) % 2147483647); S.fade = 1; S.fadeTo = 0; S.lift = 0; } }
+    for (const k in S.constel) { const c = S.constel[k]; c.p = Math.min(1, c.p + dt / 5); }
+    if (S.shoot) { S.shoot.t += dt / 1.9; if (S.shoot.t > 1) S.shoot = null; }
+    updateCurtain(dt);
+  }
+  // オーロラの帯は、灯した明かりの場所を縫うように通る。色は見つけた動物から。
+  function updateCurtain(dt) {
+    const n = CN, L = S.lamps.filter(l => l.sky > .01), A = S.animals.filter(a => a.skyw > .01 && a.sp !== 'kit' && !(a.bi > 0)), base = [.10, .34, .24];
+    for (let i = 0; i < n; i++) {
+      const X = (i / (n - 1) * 2 - 1) * CX; let w = .22, s = 52 * .22, am = 0;
+      for (const l of L) { const lx = l.x * 2.9, q = Math.exp(-((X - lx) ** 2) / 70) * l.sky; w += q; s += q * (34 + (4.5 - l.z) * 1.9); am += Math.exp(-((X - lx) ** 2) / 120) * l.sky * (.72 + .5 * (l.puls || 0)); }
+      let cw = .55, r = base[0] * cw, g = base[1] * cw, b = base[2] * cw; for (const a of A) { const q = Math.exp(-((X - a.x * 2.9) ** 2) / 150) * a.skyw * 1.25, t = VOICE(a).tone[0]; cw += q; r += t[0] * .52 * q; g += t[1] * .52 * q; b += t[2] * .52 * q; }
+      const k = dt ? Math.min(1, dt * 1.2) : 1; cur.S[i] += (s / w - cur.S[i]) * k; cur.A[i] += ((.26 * Math.min(1, L.length / 5) + .95 * (1 - Math.exp(-am * .75))) - cur.A[i]) * k; cur.C[i * 3] += (r / cw - cur.C[i * 3]) * k; cur.C[i * 3 + 1] += (g / cw - cur.C[i * 3 + 1]) * k; cur.C[i * 3 + 2] += (b / cw - cur.C[i * 3 + 2]) * k;
+    }
+    const d = cur.d, v = cur.v; for (let i = 0; i < n; i++) { const a = d[Math.max(0, i - 1)], b = d[Math.min(n - 1, i + 1)]; v[i] += ((a + b - 2 * d[i]) * 26 - d[i] * .55) * dt; } for (let i = 0; i < n; i++) { v[i] *= 1 - Math.min(1, dt * .75); v[i] = clamp(v[i], -14, 14); d[i] += v[i] * dt; d[i] = clamp(d[i], -11, 11); }
+    const T = cur.tex; for (let i = 0; i < n; i++) { T[i * 4] = cur.S[i]; T[i * 4 + 1] = Math.max(cur.A[i], S.phase === 'play' ? .8 : 0); T[i * 4 + 2] = d[i]; T[i * 4 + 3] = Math.min(1.5, Math.abs(v[i]) * .12); const j = (n + i) * 4; T[j] = cur.C[i * 3]; T[j + 1] = cur.C[i * 3 + 1]; T[j + 2] = cur.C[i * 3 + 2]; T[j + 3] = 1; }
+  }
+  function updateCrystals(dt) { // 結晶は、明かりのそばにだけ見えてくる
+    const lit = S.lamps.filter(l => l.lit && !l.held); const want = S.phase === 'play' || S.phase === 'after' ? Math.min(9, Math.max(0, lit.length - 1)) : 0; const on = S.crystals.filter(c => c.st === 'fall').length; S.cryT = (S.cryT || 0) - dt;
+    if (on < want && S.cryT < 0) { const c = S.crystals.find(c => c.st === 'off'), l = rnd.pick(lit); if (c && l) { S.cryT = 1.6 + rnd() * 1.4; const a = rnd() * TAU, r = rnd.range(.5, 1.9); Object.assign(c, { st: 'fall', t: 0, a: 0, x: l.x + Math.cos(a) * r, z: l.z + Math.sin(a) * r * .7 + .3, y: World.ground(l.x, l.z) + rnd.range(2.1, 3.2), s: rnd.range(.17, .25), r: rnd() * TAU, spin: rnd.range(-.35, .35), v: Math.floor(rnd() * 8), ph: rnd() * 9 }); if (!S.crySeen) { S.crySeen = true; ev('crystalSeen', 'major'); } } }
+    for (const c of S.crystals) {
+      c.t += dt; if (c.st === 'fall') { const up = S.fallV; c.y -= dt * .20 * up; c.x += Math.sin(c.t * .7 + c.ph) * .10 * dt; c.r += c.spin * dt; const g = World.ground(c.x, c.z), lv = clamp(lightAt(c.x, c.z)[0] * 2.2, .0, 1); c.a = damp(c.a, sstep(0, 1.5, c.t) * sstep(.12, .7, c.y - g) * lv * sstep(5.5, 4.2, c.y - g), 2.5, dt); if (c.y < g + .1 || c.y > g + 6) c.st = 'off'; }
+      else if (c.st === 'caught') { c.r += dt * .28; if (c.t > 4.6) { c.st = 'off'; c.a = 0; S.starList.push(c.star); } }
+    }
+  }
+  // 何も起きない時間が長くなりすぎないように、小さな変化をひとつだけ
+  function micro(dt) {
+    if (S.phase !== 'play' && S.phase !== 'after') return; if (S.t - S.lastEvent < QUIET.microAfter) return;
+    const idle = S.t - S.lastInput, hid = S.animals.filter(a => !a.found && a.sp !== 'kit' && !(a.bi > 0)), fnd = S.animals.filter(a => a.found && a.st === 'rest'), o = [];
+    if (S.lamps.length === 0) { S.hint = { ...hintSpot(), t: 0 }; ev('hint', 'micro'); return; }
+    if (hid.length) o.push(['eyes', 4]); if (fnd.length) o.push(['twitch', 2.4]); o.push(['shed', 1.1]); if (S.t - (S.shootT || 0) > 45) o.push(['star', .9]); if (S.phase === 'play' && S.dark && (idle > 7 || S.cov > .6)) o.push(['dark', 4]); if (S.lamps.length) o.push(['flick', .8]);
+    let r = rnd() * o.reduce((s, q) => s + q[1], 0), k = o[0][0]; for (const q of o) { r -= q[1]; if (r <= 0) { k = q[0]; break; } } if (k === S.lastMicro && o.length > 1) k = o.find(q => q[0] !== k)[0]; S.lastMicro = k;
+    if (k === 'eyes') { hid.sort((a, b) => b.light - a.light || Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); const h = rnd() < .6 ? hid[0] : rnd.pick(hid); if (h.sp === 'bear') { h.puffT = 0; for (let i = 0; i < 3; i++) puff(h.x + .2 * World.flip, h.y + 1.1, h.z + 1.3, .05, .25, .1, .22, 2.6, [.42, .47, .58], .16, 1); } else { h.eyeT = 2.4; h.blinkT = 1.2; } }
+    else if (k === 'twitch') { const a = rnd.pick(fnd); a.twitch = 1; a.lookT = 0; } else if (k === 'shed') { const p = rnd.pick(World.props.filter(p => p.kind[0] === 'f' && p.z > -13)); if (p) shed(p); }
+    else if (k === 'star') { S.shootT = S.t; S.shoot = { t: 0, az: rnd.range(-.35, .35), el: rnd.range(.13, .19), d: rnd() < .5 ? -1 : 1 }; } else if (k === 'dark') S.hint = { x: S.dark.x, z: S.dark.z, t: 0 }; else if (k === 'flick') rnd.pick(S.lamps).pulse = .5;
+    ev(k, 'micro');
+  }
+  function hintSpot() { const c = S.cells.filter(c => Math.abs(c.sx - cam.w / 2) < cam.w * .2 && c.sy > cam.h * .58 && c.sy < cam.h * .8); return c.length ? rnd.pick(c) : { x: 0, z: 0 }; }
+
+  // ---- 指の外から見える状態（検証用） ----
+  function state() {
+    return { t: +S.t.toFixed(2), phase: S.phase, night: S.night, lamps: S.lamps.length, lit: S.lamps.filter(l => l.lit).length, kinds: [0, 1, 2].map(k => S.lamps.filter(l => l.kind === k).length), cov: +S.cov.toFixed(3), found: S.animals.filter(a => a.found).map(a => a.sp), shadows: S.animals.filter(a => a.shadowSeen && !a.found).map(a => a.sp), stars: S.stars, hush: +S.hush.toFixed(2), aur: +S.aur.toFixed(2), prints: S.stamps.length, count: S.count };
+  }
+  return Object.assign(S, { newNight, resize, update, down, move, up, proj, rayGround, skyProj, moonPos, dirOf, state, updateCam, lightAt, LAMP_S, CX, CN });
+})();
