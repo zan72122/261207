@@ -94,7 +94,14 @@ vec3 bumpN(vec3 N,vec3 g){ return normalize(N-(g-N*dot(g,N))); }
 `;
 const FGEN = (def) => GH + def + GFS + `
 uniform float u_near;
+#ifdef TRAY
+uniform sampler2D u_sil; uniform vec3 u_goldc;
+float slk(vec2 q,float k){ return texture(u_sil,vec2(q.x/.84+.5,(clamp(q.y/.84+.5,.01,.99)+k)/9.)).r*.24-.12; }
+#endif
 void main(){ if(u_near>0.){ float dn=length(u_eye-v_p); if(dn<u_near){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.84,1.,dn/u_near)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o;
+#ifdef TRAY
+ { float R=length(v_p.xz),an=atan(v_p.z,v_p.x),k=mod(floor((1.256637-an)/.6981317+.5),9.),a0=1.256637-k*.6981317; vec2 e=vec2(cos(a0),sin(a0)); vec2 q=vec2(v_p.x*e.y-v_p.z*e.x,dot(v_p.xz,e)-3.5); if(length(q)<.42&&v_p.y>.040){ float s=slk(q,k),w=max(fwidth(s),.0006); float b=1.-smoothstep(.0052-w,.0052+w,abs(s-.0185)); b*=smoothstep(.030,.046,abs(R-3.5)+step(length(q),.20)); col=mix(col,u_goldc*.92,b); metal=mix(metal,.72,b); rough=mix(rough,.30,b); if(b>.5)det=0; } }
+#endif
 #ifdef DYN
  metal*=.62;
 #endif
@@ -136,11 +143,15 @@ void main(){ vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; float ao=sat
  o=tone(fog(c,V,dist),gl_FragCoord.xy); }`;
 // チョコ：流れの筋・波紋・混ざり模様・金への変化
 const FCHOCO = (def) => GH + def + GFS + `
-uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_run,u_rim; uniform sampler2D u_sil; uniform float u_silk;
+uniform vec3 u_ca,u_cb,u_cacc,u_goldc; uniform float u_cm,u_set,u_gold,u_goldy,u_kind; uniform vec4 u_cut; uniform vec4 u_rip[6]; uniform vec4 u_run,u_rim; uniform vec3 u_ceye; uniform float u_acs; uniform sampler2D u_sil; uniform float u_silk;
 #ifdef POOL
 float sl(vec2 q){ return texture(u_sil,vec2(q.x/.84+.5,(clamp(q.y/.84+.5,.01,.99)+u_silk)/9.)).r*.24-.12; }
 #endif
-void main(){ vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=v_c.rgb; float ao=sat(v_c.a),rough=v_m.x,sss=v_m.z,wet=1.; vec3 p=v_o; vec3 bg=vec3(0); float acc=0.;
+void main(){ vec3 N=normalize(v_n);
+#ifndef LIVE
+ if(!gl_FrontFacing)N=-N;
+#endif
+ vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=v_c.rgb; float ao=sat(v_c.a),rough=v_m.x,sss=v_m.z,wet=1.; vec3 p=v_o; vec3 bg=vec3(0); float acc=0.;
 #ifdef POOL
  { vec2 q=v_o.xz; float dd=sl(q),bed=.040-.034*smoothstep(0.,-.085,dd),m=v_p.y-bed; if(m<0.||dd>.006)discard; const float e=.012; vec2 gd=vec2(sl(q+vec2(e,0.))-sl(q-vec2(e,0.)),sl(q+vec2(0.,e))-sl(q-vec2(0.,e))); gd/=max(length(gd),1e-3); vec2 r=q-u_rip[0].xy; float d=length(r); vec2 g=gd*(1.-smoothstep(0.,.011,m))*.85-r/max(d,1e-3)*u_rip[0].z*cos(d*95.-u_time*13.)*exp(-d*9.)*.34; vec4 w=nz(vec3(q.x*7.,u_time*.5,q.y*7.)); g+=w.xz*.05; N=normalize(N+(v_ax*g.x+v_az*g.y)); }
 #endif
@@ -161,11 +172,11 @@ void main(){ vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; f
  #ifdef LIVE
  col=v_c.rgb; rough=.12;
  #else
- acc=v_m.y; col=mix(col,u_cacc,acc>.75?1.:smoothstep(.30,.48,acc)*.92); rough=mix(.10,mix(.27,.14,step(.75,acc)),u_set); vec4 f=nz(p*70.); bg=f.xyz*.030*u_set; col*=1.+.05*f.a*u_set; wet=1.-u_set;
+ acc=v_m.y; { float aw=max(fwidth(acc),.02); col=mix(col,u_cacc,smoothstep(.36-aw,.36+aw,acc)*.94*u_acs); col=mix(col,u_ceye,smoothstep(.78-aw,.78+aw,acc)*u_acs); } rough=mix(.10,mix(.27,.14,step(.75,acc)),u_set); vec4 f=nz(p*70.); bg=f.xyz*.030*u_set; col*=1.+.05*f.a*u_set; wet=1.-u_set;
  #endif
 #endif
  float g=smoothstep(.10,-.10,(u_goldy-v_p.y+.05*nz(v_p*6.).a)*(u_gold<0.?-1.:1.))*abs(u_gold); 
- N=bumpN(N,bg); vec3 gc=u_goldc*(1.+.06*nz(v_p*3.).a); col=mix(col,gc,g); float metal=.62*g; rough=mix(rough,.20,g);
+ N=bumpN(N,bg); vec3 gc=u_goldc*(1.+.06*nz(v_p*3.).a); col=mix(col,gc,g); float metal=.86*g; rough=mix(rough,.17,g);
 #ifdef DYN
  vec3 G=amb(N);
 #else

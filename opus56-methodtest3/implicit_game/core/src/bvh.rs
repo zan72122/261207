@@ -17,7 +17,7 @@ impl Bvh {
             let (mut l, mut h, mut c, mut best, mut bk) = (sp(f32::MAX), sp(f32::MIN), 0, f32::MAX, 0); for k in 0..NB - 1 { l = l.min(bl[k].0); h = h.max(bl[k].1); c += bl[k].2; if c > 0 && rc[k + 1] < f32::MAX { let s = area(l, h) * c as f32 + rc[k + 1]; if s < best { best = s; bk = k + 1 } } }
             let mid = if best < f32::MAX { let mut i = 0; for j in 0..n { if bi(id[j]) < bk { id.swap(i, j); i += 1 } } i } else { n / 2 }; let mid = if mid == 0 || mid == n { n / 2 } else { mid };
             let (a, b) = id.split_at_mut(mid); let (ln, rn) = if dep < 6 { rayon::join(|| build(bb, a, off, dep + 1), || build(bb, b, off + mid as u32, dep + 1)) } else { (build(bb, a, off, dep + 1), build(bb, b, off + mid as u32, dep + 1)) };
-            let mut o = Vec::with_capacity(ln.len() + rn.len() + 1); o.push(Node { lo, a: 1 + ln.len() as u32, hi, n: 0 }); for mut q in ln { if q.n == 0 { } q.a = q.a; o.push(q) } o.extend(rn); o
+            let mut o = Vec::with_capacity(ln.len() + rn.len() + 1); o.push(Node { lo, a: 1 + ln.len() as u32, hi, n: 0 }); for q in ln { o.push(q) } o.extend(rn); o
         }
         let nodes = if nt > 0 { build(&bb, &mut id, 0, 0) } else { vec![] };
         let tri = id.par_iter().map(|&t| { let t = t as usize; [pos[idx[3 * t] as usize], pos[idx[3 * t + 1] as usize], pos[idx[3 * t + 2] as usize]] }).collect(); Bvh { nodes, tri, id }

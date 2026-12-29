@@ -11,7 +11,7 @@ function ik2(a, b, c, S, E, pole) { const l1 = L(a, b), l2 = L(b, c); let d = su
   const r0 = sub(BO[b], BO[a]), r1 = sub(BO[c], BO[b]); const rp0 = restPole[a]; const B0 = basis(r0, rp0), B1 = basis(sub(K, S), q), C0 = basis(r1, rp0), C1 = basis(sub(E, K), q); setB(a, mm3(B1, tr3(B0)), S); setB(b, mm3(C1, tr3(C0)), K); return E; }
 const restPole = {}; { for (const [a, b, c, h] of [[17, 18, 19, [0, 0, 1]], [21, 22, 23, [0, 0, 1]], [6, 7, 8, null], [12, 13, 14, null]]) { if (h) restPole[a] = h; else { const S = BO[a], E = BO[c], K = BO[b], n = nrm(sub(E, S)), v = sub(K, S); restPole[a] = nrm(sub(v, mul3(n, dot(v, n)))); } } }
 // ---------- 姫 ----------
-const PR = { p: [1.6, 0, 4.9], yaw: 12 * PI / 180, v: 0, vyaw: 0, path: [], goalYaw: null, spd: 0, feet: null, next: 0, dbl: 0, hipY: 0, t: 0, lean: 0, twist: 0, look: null, gaze: [0, 0], head: [0, 0, 0], blink: 0, bt: 2, bowl: { p: null, tilt: 0, roll: 0, sway: [0, 0], vs: [0, 0] }, carry: 0, act: null, wave: 0, breath: 0, nod: 0, smile: 0, crouch: 0 };
+const PR = { p: [2.15, 0, 3.75], yaw: 12 * PI / 180, v: 0, vyaw: 0, path: [], goalYaw: null, spd: 0, feet: null, next: 0, dbl: 0, hipY: 0, t: 0, lean: 0, twist: 0, look: null, gaze: [0, 0], head: [0, 0, 0], blink: 0, bt: 2, bowl: { p: null, tilt: 0, roll: 0, sway: [0, 0], vs: [0, 0] }, carry: 0, act: null, wave: 0, breath: 0, nod: 0, smile: 0, crouch: 0 };
 const HIPS = .92, STAND = [.082, .0]; // 足の開き
 const fwd = (y) => [Math.sin(y), 0, Math.cos(y)], lft = (y) => [Math.cos(y), 0, -Math.sin(y)];
 const footRest = (s, p = PR.p, y = PR.yaw) => { const l = lft(y); return [p[0] + l[0] * STAND[0] * s, 0, p[2] + l[2] * STAND[0] * s]; };
