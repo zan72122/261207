@@ -33,7 +33,7 @@ const SKTF=`in vec3 vP,vN;in vec2 vU;in float vZ;out vec4 o;uniform vec3 uC,uSun
 const SKDF=`void main(){}`;
 const _s=x=>Math.sin(x);
 class Silks{
-  constructor(W){this.W=W;const G=W.G,g=W.g;this.p=G.prog(SKVS,SKFS);this.pt=G.prog(SKVS,SKTF);this.pd=G.prog(SKVS,SKDF);const U=72,V=96,vb=new Float32Array((U+1)*(V+1)*2),ix=new Uint16Array(U*V*6);let k=0;for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){vb[k++]=i/U;vb[k++]=j/V;}k=0;for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i;ix.set([a,a+1,a+U+1,a+1,a+U+2,a+U+1],k);k+=6;}this.n=ix.length;this.v=g.createVertexArray();g.bindVertexArray(this.v);G.attr(0,G.buf(vb),2,g.FLOAT,false);G.buf(ix,g.ELEMENT_ARRAY_BUFFER);g.bindVertexArray(null);
+  constructor(W){this.W=W;const G=W.G,g=W.g;this.p=G.prog(SKVS,SKFS);this.pt=G.prog(SKVS,SKTF);this.pd=G.prog(SKVS,SKDF);const U=72,V=96,vb=new Float32Array((U+1)*(V+1)*2),ix=new Uint16Array(U*V*6);let k=0;for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){vb[k++]=i/U;vb[k++]=j/V;}k=0;for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i;ix.set([a,a+1,a+U+1,a+1,a+U+2,a+U+1],k);k+=6;}const n1=k,ax=new Uint16Array(n1+U*V*6/4);ax.set(ix);for(let j=0;j<V;j+=2)for(let i=0;i<U;i+=2){const a=j*(U+1)+i,r=2*(U+1);ax.set([a,a+2,a+r,a+2,a+r+2,a+r],k);k+=6;}this.n=n1;this.n2=k-n1;/* 後半は、映り込みと光の色の地図に使う粗い網 */this.v=g.createVertexArray();g.bindVertexArray(this.v);G.attr(0,G.buf(vb),2,g.FLOAT,false);G.buf(ax,g.ELEMENT_ARRAY_BUFFER);g.bindVertexArray(null);
     this.d=new Float32Array(SX*SY*SN*4);this.t=G.tex(SX,SY*SN,g.RGBA32F,g.RGBA,g.FLOAT,this.d,{near:1});this.time=0;this.wind=.6;this.gust=0;this.puff=new Float32Array(8);this.s=SILKC.map((c,i)=>({i,c:lch(...c),mode:'floor',slot:-1,z:0,hung:0,P:new Float32Array(SP*3),Q:new Float32Array(SP*3),pin:new Float32Array(SX*3),pinRow:-1,pinK:new Float32Array(SX),tc:through(lch(...c)),ph:i*1.7+.4,sleep:0,rum:1,calm:0,w:.62,l:1.45,go:null}));
     this.her=null;this.body=(P,q,l)=>{const R=this.her;if(!R)return;const y=P[q+1];if(y>1.30)return;const dx=P[q]-R.bx,dz=P[q+2]-R.bz,r=Math.hypot(dx,dz),t=clamp((1.012+R.v[PI_.py]-y)/.988,0,1),m=y>1.0?.155:.145+.42*(Math.pow(t,.56)*.93+.07*t)+.022+.010*l;if(r<m){const f=m/Math.max(r,.02);P[q]=R.bx+dx*f;P[q+2]=R.bz+dz*f;}};}
   // 開口 k での寸法。b: 下端
@@ -90,18 +90,18 @@ class Silks{
     for(const c of this.s){const a=c.mode==='hung'||c.mode==='fly'?1:0;c.hung+=(a*c.z-c.hung)*(1-Math.exp(-dt*4));c.cy=(c.cy||0)+((c.mode==='carry'?1:0)-(c.cy||0))*(1-Math.exp(-dt*4));const r=c.mode==='floor'?1:c.mode==='carry'?.45:0;c.rum+=(r-c.rum)*(1-Math.exp(-dt*3));const o=c.i*SP*4;for(let k=0;k<SP;k++){this.d[o+k*4]=c.P[k*3];this.d[o+k*4+1]=c.P[k*3+1];this.d[o+k*4+2]=c.P[k*3+2];}}
     const g=this.W.g;g.bindTexture(g.TEXTURE_2D,this.t.t);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,0,SX,SY*SN,g.RGBA,g.FLOAT,this.d);}
   un(c){const z=c.z;return{uCl:this.t,uRow:c.i*SY,uC:c.c,uPl:[lerp(.010+.011*(c.cy||0),c.slot>3?.052:.060,z)*(1-.4*c.rum),lerp(2.2+1.5*(c.cy||0),c.slot>3?5.3:6.2,z),c.ph,.016*c.rum],uSz:[lerp(c.w,1.9,z),lerp(c.l,6.1,z)],uAl:lerp(.90,.66,z),uHung:c.hung,uSN:c.slot>=0?this.W.slot[c.slot].n:[0,1,0]};}
-  go(P,c,VP,...u){this.W.G.use(P,this.un(c),{uVP:VP},...u);const g=this.W.g;g.bindVertexArray(this.v);g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}
-  tint(W,M,m){W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uLy:0,uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.tc:v3.mul(c.tc,c.g)});}
+  go(P,c,VP,...u){this.W.G.use(P,this.un(c),{uVP:VP},...u);const g=this.W.g;g.bindVertexArray(this.v);if(this.lo)g.drawElements(g.TRIANGLES,this.n2,g.UNSIGNED_SHORT,this.n*2);else g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}
+  tint(W,M,m){this.lo=1;W.G.use(this.pt,W.common());for(const c of this.s)if(!c.hide&&(c.z<.25)==!!m)this.go(this.pt,c,M,{uLy:0,uSunD:W.sunD,uC:c.g===undefined||c.g>=1?c.tc:v3.mul(c.tc,c.g)});this.lo=0;}
   // 床や腕の上の絹は畳まれて濃いので、物として描く。掛かった絹は奥から順に重ねる
   solid(W,VP,e,out){const L=this.s.filter(c=>!c.hide&&c.z<.25).sort((a,b)=>(a.mode==='carry'?a.layer+1:0)-(b.mode==='carry'?b.layer+1:0));const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);for(const c of L)this.go(this.p,c,VP,{uLy:c.mode==='carry'?.075*c.layer+.004:0,uEy:e});g.disable(g.BLEND);}
   thin(W,VP,e,out){const g=W.g;W.G.use(this.p,W.common(),{uEye:e,uOut:out,uOutL:OUTL,uGlow:1});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);const L=this.s.filter(c=>!c.hide&&c.z>=.25).map(c=>{const p=this.center(c.i);return[v3.len(v3.sub(p,e)),c];}).sort((a,b)=>b[0]-a[0]);for(const[,c]of L)this.go(this.p,c,VP,{uLy:0,uEy:e});g.depthMask(true);g.disable(g.BLEND);}
   after(W,VP,cam){this.solid(W,VP,cam.e,0);this.thin(W,VP,cam.e,0);}
-  mirror(W,VP,e){this.solid(W,VP,e,1);this.thin(W,VP,e,1);}
+  mirror(W,VP,e){this.lo=1;this.solid(W,VP,e,1);this.thin(W,VP,e,1);this.lo=0;}
   envDraw(W,VP,e){this.thin(W,VP,e,1);}
 }
 const OUTL=[.98,.97,.96];
 const SILK_BOX=[[4.30,0,.24,.80,.505],[.25,4.30,.80,.24,.505],[-5.0,0,.43,5.2,.505]]; // 腰掛けと窓台
 // 絹 c を開口に掛けた時の、日と空の通り方
 // 冷たい色の絹は、暖かい日差しの中でも染まって見えるように、通す光の色だけを補う（布そのものの色は変えない）
-function through(c){const k=clamp((c[2]-c[0])*1.6,0,1)*.85,w=[1/1.17,1/.98,1/.77],q=c.map((x,i)=>Math.pow(x,1+.75*k)*Math.pow(w[i],k)),Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,f=Y(c)/Y(q)*(1-.24*k),m=Math.max(...q)*f;return q.map(x=>x*f/Math.max(1,m));}
+function through(c){const k=clamp((c[2]-c[0])*1.6,0,1)*.85,w=[1/1.17,1/.98,1/.77],q=c.map((x,i)=>Math.pow(x,1+.45*k)*Math.pow(w[i],k)),Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,f=Y(c)/Y(q)*(1-.20*k),m=Math.max(...q)*f;return q.map(x=>x*f/Math.max(1,m));}
 function silkLight(W,c0){const c=through(c0);const Y=v=>v[0]*.2126+v[1]*.7152+v[2]*.0722,sat=(p,k)=>{const q=c.map(x=>Math.pow(x,p)),f=k*Math.pow(Y(c),1.1)/Y(q);return q.map(x=>x*f);};const E=W.sunE,sk=W.skyT,a=sat(1.9,1.02),e=sat(1.6,1);return{A:a,E:e.map((x,i)=>x*(E[i]*.15+OUTL[i]*.34)),K:e.map((x,i)=>x*sk[i]*.34)};}

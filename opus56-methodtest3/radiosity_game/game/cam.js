@@ -3,7 +3,7 @@
 // 居られる場所までのゆとり（正なら中）
 function room(x,y,z){const a=Math.min(x+4.42,4.66-x,z+4.42,4.66-z,y-.16,10-y),b=Math.min(x+4.42,9-x,z+4.42,9-z,y-6.42,10-y);let d=Math.max(a,b);
   {const r=Math.hypot(x-1.875,z-1.25);let q;if(y<.62)q=Math.max(r-1.24,0)||-(.62-y);else if(y<1.36)q=r<.80?Math.max(y-.62<(1.36-y)?.01:0,0)-.05:r-.80;else if(y<2.12)q=r-.50;else q=Math.hypot(Math.max(r-.2,0),y-2.12)+.02;d=Math.min(d,q);}
-  for(const[a,b]of[[-4.15,4.15],[4.2,-4.1],[4.2,4.2]]){const r=Math.hypot(x-a,z-b);d=Math.min(d,Math.hypot(r,y-1.72)-.74);if(y<1.3)d=Math.min(d,r-.44);}
+  for(const[a,b]of[[-4.15,4.15],[4.2,-4.1],[4.2,4.2]]){const r=Math.hypot(x-a,z-b);d=Math.min(d,Math.hypot(r,y-1.72)-.98);if(y<1.3)d=Math.min(d,r-.44);}
   for(const[a,b]of[[4.35,-1.25],[4.35,3.75],[-1.25,4.35],[2.85,4.35],[-4.42,-4.42]])d=Math.min(d,Math.hypot(x-a,z-b,Math.max(y-.62,0)*1.1)-.52);
   for(const[a,b,p,q]of[[4.30,0,.24,.80],[.25,4.30,.80,.24]])d=Math.min(d,Math.hypot(Math.max(Math.abs(x-a)-p,0),Math.max(Math.abs(z-b)-q,0),Math.max(y-.5,0))-.14);
   return d;}
