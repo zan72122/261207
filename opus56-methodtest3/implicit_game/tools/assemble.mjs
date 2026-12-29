@@ -1,0 +1,5 @@
+// 部品（JS・データ・WASM）を1枚の HTML にまとめる
+import { readFileSync as r, writeFileSync as w, readdirSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), g = join(root, 'game'); const dec = r(join(g, 'vendor/meshopt_decoder.mjs'), 'utf8').replace(/export\s*\{[^}]*\};?/g, ''); const js = dec + '\n' + readdirSync(g).filter((f) => /^\d\d_.*\.js$/.test(f)).sort().map((f) => r(join(g, f), 'utf8')).join('\n');
+const parts = { '/*JSON*/': r(join(root, 'out/scene.json'), 'utf8').replace(/</g, '\\u003c'), '/*WASM*/': r(join(root, 'live/target/wasm32-unknown-unknown/release/live.wasm')).toString('base64'), '/*BIN*/': gzipSync(r(join(root, 'out/scene.bin')), { level: 9 }).toString('base64'), '/*JS*/': js.replace(/<\/script/gi, '<\\/script') };
+let h = r(join(g, 'index.src.html'), 'utf8'); for (const [k, v] of Object.entries(parts)) h = h.replace(k, () => v); mkdirSync(join(root, 'dist'), { recursive: true }); w(join(root, 'dist/index.html'), h); console.log(`dist/index.html ${(h.length / 1e6).toFixed(2)} MB`);

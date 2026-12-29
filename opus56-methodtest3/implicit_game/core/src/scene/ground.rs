@@ -34,7 +34,7 @@ pub fn trays() -> Part {
 /// 石畳の色（描画では石の並びを画素側で作る。ここは光の照り返しの計算用の平均色）
 pub fn floor_mesh() -> (Mesh, Vec<Attr>) {
     let mut m = Mesh::default(); let mut at_ = vec![]; let mut ring = |r: f32, n: usize, m: &mut Mesh| -> Vec<u32> { (0..n).map(|j| { let a = j as f32 / n as f32 * 2. * PI; m.pos.push(v3(a.cos() * r, 0., a.sin() * r)); m.nrm.push(v3(0., 1., 0.)); at_.push(at(oklch(0.56, 0.035, 45.), 0.6).det(7)); m.pos.len() as u32 - 1 }).collect() };
-    let mut rs: Vec<(f32, usize)> = vec![(1.38, 96), (1.46, 132), (1.52, 132), (1.60, 132)]; let mut r = 1.70; while r < 2.95 { rs.push((r, 150)); r += 0.12 } while r < 4.12 { rs.push((r, 330)); r += 0.075 } while r < 6.9 { rs.push((r, 330)); r += 0.115 } while r < 10.9 { rs.push((r, 200)); r += 0.30 }
+    let mut rs: Vec<(f32, usize)> = vec![(1.38, 96), (1.46, 132), (1.52, 132), (1.60, 132)]; let mut r = 1.70; while r < 2.95 { rs.push((r, 130)); r += 0.15 } while r < 4.12 { rs.push((r, 240)); r += 0.085 } while r < 6.9 { rs.push((r, 230)); r += 0.17 } while r < 10.9 { rs.push((r, 160)); r += 0.36 }
     let mut prev = ring(rs[0].0, rs[0].1, &mut m);
     for q in &rs[1..] { let cur = ring(q.0, q.1, &mut m); let (na, nb) = (prev.len(), cur.len()); let (mut i, mut j) = (0, 0); while i < na || j < nb { let ta = (i + 1) as f32 / na as f32; let tb = (j + 1) as f32 / nb as f32; if j >= nb || (i < na && ta <= tb) { m.idx.extend([prev[i % na], prev[(i + 1) % na], cur[j % nb]]); i += 1 } else { m.idx.extend([prev[i % na], cur[(j + 1) % nb], cur[j % nb]]); j += 1 } } prev = cur }
     (m, at_)

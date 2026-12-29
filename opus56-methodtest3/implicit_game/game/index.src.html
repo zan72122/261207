@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>チョコレートの噴水広場</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:oklch(.42 .06 40);position:fixed;inset:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity 1.2s;outline:none}.ready canvas{opacity:1}
+#load{--p:0;position:fixed;inset:0;display:grid;place-content:center;transition:opacity .9s;background:radial-gradient(90% 90% at 50% 40%,oklch(.62 .085 50),oklch(.40 .065 38))}.ready #load{opacity:0;pointer-events:none}
+#load svg{width:min(150px,34vw);height:auto;overflow:visible}#lv{transform:translateY(calc((1 - var(--p))*62px));transition:transform .4s}.fail #load svg{filter:saturate(.35);opacity:.6}
+</style></head><body>
+<canvas id="c" aria-label="午後のお菓子の広場。チョコレートの噴水と、器を持ったプリンセス"></canvas>
+<div id="load" aria-hidden="true"><svg viewBox="0 0 120 100"><defs><clipPath id="k"><path d="M14 30h92c0 34-20 56-46 56S14 64 14 30z"/></clipPath></defs><g clip-path="url(#k)"><rect x="0" y="20" width="120" height="80" fill="oklch(.80 .06 65)"/><g id="lv"><path d="M-10 36q16-7 32 0t32 0 32 0 32 0 32 0v90H-10z" fill="oklch(.40 .075 45)"/></g></g><path d="M10 30h100" stroke="oklch(.90 .045 80)" stroke-width="7" stroke-linecap="round"/></svg></div>
+<script type="application/json" id="scene-json">/*JSON*/</script><script type="text/plain" id="live-wasm">/*WASM*/</script><script type="text/plain" id="scene-bin">/*BIN*/</script>
+<script type="module">/*JS*/</script></body></html>
