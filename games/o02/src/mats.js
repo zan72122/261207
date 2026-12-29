@@ -146,7 +146,7 @@ normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz);}` });
 export const skyMat = () => new ShaderMaterial({ side: BackSide, depthWrite: false, uniforms: { a: { value: new Color(0x5db7f0) }, b: { value: new Color(0xcdeefb) }, c: { value: new Color(0xfff0cf) }, st: { value: 0 }, uT: U.t },
   vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: /*glsl*/`varying vec3 d;uniform vec3 a,b,c;uniform float st,uT;${NOISE}
-void main(){vec3 n=normalize(d);float h=n.y+.44;vec3 k=mix(c,b,smoothstep(-.01,.045,h));k=mix(k,a,smoothstep(.03,.15,h));
+void main(){vec3 n=normalize(d);float h=n.y+.44;vec3 k=mix(c,b,smoothstep(-.01,.045,h));k=mix(k,a,smoothstep(.03,.15,h));k=mix(k,c*vec3(.42,.66,.2),smoothstep(-.12,-.2,h));
 if(st>0.){vec3 g=n*46.,i=floor(g),q=h33(i);float s=smoothstep(.16*q.y+.04,0.,length(g-i-.5-(q-.5)*.6))*step(.8,q.z);k+=st*s*(.6+.4*sin(uT*2.+q.x*40.))*vec3(1.,.95,.8);}
 gl_FragColor=vec4(k,1.);
 #include <tonemapping_fragment>

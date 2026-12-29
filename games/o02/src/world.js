@@ -149,16 +149,16 @@ export function buildWorld(scene) {
 export class Flowers {
   constructor(scene, cap = 260) {
     const B = new Builder(); B.add(new CylinderGeometry(0.018, 0.024, 0.42, 5), trs([0, 0.2, 0]), 0x6fb04a, { low: 0x4d8a3c });
-    for (const s of [-1, 1]) B.add(new SphereGeometry(1, 7, 5), trs([s * 0.075, 0.12, 0], [0, 0, s * -0.75], [0.09, 0.018, 0.04]), 0x7cc255);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; B.add(new SphereGeometry(1, 8, 6), trs([Math.cos(a) * 0.105, 0.42 + 0.0, Math.sin(a) * 0.105], [0, -a, 0.32], [0.085, 0.026, 0.06]), 0xffffff, { tag: 1 }); }
-    B.add(new SphereGeometry(1, 10, 8), trs([0, 0.435, 0], [0, 0, 0], [0.062, 0.045, 0.062]), 0xffc93c);
+    for (const s of [-1, 1]) B.add(new SphereGeometry(1, 6, 4), trs([s * 0.075, 0.12, 0], [0, 0, s * -0.75], [0.09, 0.018, 0.04]), 0x7cc255);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; B.add(new SphereGeometry(1, 7, 4), trs([Math.cos(a) * 0.105, 0.42 + 0.0, Math.sin(a) * 0.105], [0, -a, 0.32], [0.085, 0.026, 0.06]), 0xffffff, { tag: 1 }); }
+    B.add(new SphereGeometry(1, 9, 5), trs([0, 0.435, 0], [0, 0, 0], [0.062, 0.045, 0.062]), 0xffc93c);
     const m = blade({ key: 'fl' }), f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTag;').replace('#include <color_vertex>', 'vColor=color*mix(vec3(1.),instanceColor.xyz,aTag);'); };
     this.im = new InstancedMesh(B.geo(), m, cap); this.im.frustumCulled = false; this.im.castShadow = true; this.im.receiveShadow = true; for (let i = 0; i < cap; i++) { this.im.setMatrixAt(i, M.makeScale(0, 0, 0)); this.im.setColorAt(i, C.setHex(0xffffff)); } scene.add(this.im); this.L = []; this.cap = cap; this.k = 0;
   }
   ok(x, z) { return pondE(x, z) > 1.4 && hyp(x - NEST.x, z - NEST.z) > 1.95 && hyp((x - BED.x) / 1.25, z - BED.z) > 1.35 && hyp(x - SLAB.x, z - SLAB.z) > 1.6 && hyp(x - PEAK.x, z - PEAK.z) > 0.95 && Math.abs(x) < 7.6 && z > -4.4 && z < 5.2 && !(x < -3.8 && z < -2); }
   add(x, z, color, delay = 0) { if (!this.ok(x, z)) return false; for (const f of this.L) if (hyp(f.x - x, f.z - z) < 0.24) return false; const f = { x, z, y: ground(x, z), s: rnd(0.72, 1.12), a: rnd(TAU), t: -delay }; const i = this.k++ % this.cap; this.L[i] = f; this.im.setColorAt(i, C.setHex(color)); this.im.instanceColor.needsUpdate = true; return true; }
   ring(x, z, cols, n = 9, r0 = 0.75, r1 = 1.35) { let k = 0; for (let i = 0; i < n * 2 && k < n; i++) { const a = (i / n) * TAU * 1.31 + rnd(0.5), r = rnd(r0, r1) + (r0 > 0.6 && r0 < 1.5 ? 0.5 * Math.max(0, Math.sin(a)) ** 3 : 0); if (this.add(x + Math.cos(a) * r, z + Math.sin(a) * r * 0.9, cols[k % cols.length], k * 0.07)) k++; } return k; }
-  step(dt) { let ch = false; this.L.forEach((f, i) => { if (f.t > 1.2) return; ch = true; f.t += dt; const s = f.t <= 0 ? 0 : f.s * ease.elastic(clamp(f.t / 1.1)); this.im.setMatrixAt(i, M.compose(P.set(f.x, f.y - 0.02, f.z), Q.setFromEuler(E.set(0.2, f.a, 0.1)), S.set(s, s, s))); }); if (ch) this.im.instanceMatrix.needsUpdate = true; }
+  step(dt) { let ch = false; this.L.forEach((f, i) => { if (f.t > 1.2) return; ch = true; f.t += dt; const s = f.t <= 0 ? 0 : f.s * ease.elastic(clamp(f.t / 1.1)); this.im.setMatrixAt(i, M.compose(P.set(f.x, f.y - 0.02, f.z), Q.setFromEuler(E.set(0.2, f.a, 0.1)), S.set(s, s, s))); }); if (ch) this.im.instanceMatrix.needsUpdate = true; this.im.count = this.L.length; this.im.visible = this.L.length > 0; }
 }
 
 // ── 旗：割れ方ずかん。まだ見ていない割れ方は影絵、見つけたら色がつく

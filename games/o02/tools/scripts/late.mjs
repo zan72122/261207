@@ -1,0 +1,9 @@
+// 何周か進んだ牧場。ROUND=進める周、BREAK=1周に割る数
+export default async (g) => {
+  const n = +process.env.ROUND || 1, br = +(process.env.BREAK || 3); await g.ev(() => { document.querySelector('#title').remove(); const g = __game; window.bed = () => { let e; for (let i = 0; i < 500 && !(e = g.eggs.find((e) => e.st === 'bed')); i++) g.step(4); return e; };
+    window.fill = (stop) => { const r = g.G.round; for (let i = 0; i < 80 && g.G.round === r; i++) { if (g.G.phase === 'play') { if (stop && g.G.count >= g.state().need - 1) return; bed(); drag(0, 4.35, 0.75, 2.3); g.step(60); } else { if (g.G.phase === 'ready') { const a = g.screen(4.4, 0.7, 0.9); S('pointerdown', ...a); S('pointerup', ...a); } g.step(20); } } };
+    window.brk = (k) => { const P = g.spots, L = [[-1.6, 0.4], [P.SLAB.x, P.SLAB.z], [P.POND.x, P.POND.z], [g.sheep.x, g.sheep.z], [P.PEAK.x, P.PEAK.z], [3.4, 3.6], [-3, 4], [g.hen.x, g.hen.z], [0.6, 0.6], [P.POND.x + 0.7, P.POND.z + 0.3], [5.6, 3.4], [g.sheep.x, g.sheep.z]]; const e = bed(), q = L[k % L.length]; if (!e) return; Object.assign(e, { st: 'fall', x: q[0], y: 2.1, z: q[1], vx: 0, vz: 0, vy: -1.5 }); g.step(330); }; });
+  let k = 0; for (let r = 0; r < n; r++) { for (let i = 0; i < br; i++) await g.ev((k) => brk(k), k++); await g.ev(() => { fill(); __game.step(760); }); }
+  for (let i = 0; i < br; i++) await g.ev((k) => brk(k), k++); await g.step(240); await g.shot('field'); console.log(JSON.stringify(await g.ev(() => __game.info())));
+  await g.ev(() => drag(0, 1.5, 0.9, 1.5, false)); await g.shot('carry'); await g.ev(() => { S('pointermove', ...__game.screen(4.35, 1.2, 1.25)); __game.step(60); S('pointerup', 0, 0); __game.step(60); fill(); __game.step(20); }); await g.shot('burst'); await g.step(110); await g.shot('party'); await g.step(200); await g.shot('party'); await g.step(160); await g.shot('party');
+};

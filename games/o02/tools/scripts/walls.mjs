@@ -1,0 +1,2 @@
+// 壁（木・小屋）にぶつかってから着地して笑うまで
+export default async (g) => { const k = process.env.KIND || 'tree'; await g.ev((k) => { document.querySelector('#title').remove(); const G = __game, P = G.spots, e = G.eggs[1], T = k === 'tree'; Object.assign(e, { st: 'fall', x: T ? P.TREE.x - 0.55 : P.COOP.x + 0.9, y: 1.9, z: T ? P.TREE.z + 0.8 : P.COOP.z + 1.2, vx: T ? 1 : -2, vz: -4, vy: -0.5, wx: 2 }); }, k); const p0 = (await g.ev(() => __game.info())).prog; await g.film(9, 34); console.log('材質', p0, (await g.ev(() => __game.info())).prog); };
