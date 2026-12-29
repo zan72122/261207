@@ -1,0 +1,1 @@
+{ "name": "b9-clockwork-garden-viewer", "private": true, "type": "module", "scripts": { "build": "node build.mjs" }, "dependencies": { "three": "0.170.0", "meshoptimizer": "^0.22.0" }, "devDependencies": { "esbuild": "^0.24.0" } }

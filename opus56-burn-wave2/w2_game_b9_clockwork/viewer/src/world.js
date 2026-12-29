@@ -1,0 +1,115 @@
+// world.js — 庭園そのもの：塊の表示、部品ごとの動き（軸の回転・触れた時の弾み）、葉のそよぎ、水
+import * as THREE from 'three';
+import { U, mat } from './shade.js';
+import { decodeChunk } from './load.js';
+export const NR = 6, NB = 10;
+Object.assign(U, {
+  uShaft: { value: null }, uPart: { value: null }, uSem: { value: null },
+  uRip: { value: Array.from({ length: NR }, () => new THREE.Vector4(0, -999, 0, 99)) }, uRipC: { value: Array.from({ length: NR }, () => new THREE.Vector4(1, .8, .4, 0)) }, // 触れた所から広がる輪：xyz と経過秒、色と強さ
+  uBloom: { value: Array.from({ length: NB }, () => new THREE.Vector4(0, 0, 0, 0)) },   // 花が開いた円：x, z, 半径, 縁の幅
+  uPulse: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -1, 0)) },   // 力の波：x, z, 半径, 強さ
+  uWind: { value: new THREE.Vector4(.8, .35, 1, 0) }, uLamp: { value: 0 }, uTexN: { value: null }, uLeaf: { value: null },
+});
+// ---- 部品の動き：頂点の共有部分
+export const PART_V = /* glsl */`
+precision highp sampler2D;
+uniform highp sampler2D uShaft,uPart,uSem;uniform mat4 modelMatrix;uniform vec4 uRip[${NR}],uBloom[${NB}],uWind;
+in vec4 aP;
+vec4 fetch(highp sampler2D t,int i){return texelFetch(t,ivec2(i&255,i>>8),0);}
+vec3 turn(vec3 p,vec3 a,float g){float c=cos(g),s=sin(g);return p*c+cross(a,p)*s+a*dot(a,p)*(1.-c);}
+vec2 octs(vec2 e){return e;}
+vec3 unoct(vec2 e){vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(n.y<0.){vec2 s=vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.);vec2 q=(1.-abs(n.zx))*s;n.x=q.x;n.z=q.y;}return normalize(n);}
+float s8(float v){return (v>127.5?v-256.:v)/127.;}
+// 触れた物の弾み：S0 = 支点 xyz・灯り, S1 = 伸び・傾き・傾く軸の向き・水や花の量
+void poke(int sem,inout vec3 p,inout vec3 n,out float glow,out float aux){vec4 a=fetch(uSem,sem*2),b=fetch(uSem,sem*2+1);glow=a.w;aux=b.w;if(b.x!=0.||b.y!=0.){vec3 q=p-a.xyz;q.y*=1.+b.x;q.xz*=1.-b.x*.45;vec3 ax=vec3(cos(b.z),0.,sin(b.z));q=turn(q,ax,b.y);n=turn(n,ax,b.y);p=a.xyz+q;}}
+void spin(int sh,inout vec3 p,inout vec3 n){if(sh<0)return;vec4 a=fetch(uShaft,sh*2),b=fetch(uShaft,sh*2+1);p=a.xyz+turn(p-a.xyz,b.xyz,a.w);n=turn(n,b.xyz,a.w);}
+float bloomAt(vec2 x){float o=0.;for(int i=0;i<${NB};i++){vec4 b=uBloom[i];if(b.z>0.)o=max(o,smoothstep(b.z+b.w,b.z-b.w,distance(x,b.xy)));}return o;}
+vec3 ripple(vec3 p,float soft){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=uRip[i].w;if(t>4.)continue;vec3 d=p-uRip[i].xyz;float r=length(d.xz)+abs(d.y)*.6;float f=r-t*5.5;float k=exp(-f*f*.9)*exp(-t*1.1)*exp(-r*.10);vec2 u=d.xz/max(.2,length(d.xz));o.xz+=u*k*soft*sin(f*2.6+1.2);o.y-=k*soft*.35;}return o;}
+vec3 sway(vec3 p,float ph,float k){float t=uTime;vec2 w=uWind.xy;float g=sin(p.x*.21+p.z*.17-t*1.1)*.5+sin(p.x*.07-p.z*.11-t*.53)*.5;float s=sin(t*(1.7+ph)+ph*17.+p.x*.6)*.5+sin(t*3.1+ph*39.)*.22;return vec3(w.x,0.,w.y)*(g*.7+s*.5)*k*uWind.z+vec3(s*.3,abs(s)*.1,-s*.24)*k*uWind.z;}
+`;
+export const LIT_F = /* glsl */`
+uniform vec4 uRip[${NR}],uRipC[${NR}],uPulse[4];uniform float uLamp;uniform sampler2D uTexN;
+// 触れた所から光の輪が面をつたって広がる。力の波は地面を金色に渡っていく
+vec3 ringLight(vec3 p,vec3 c){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=uRip[i].w;if(t>2.6)continue;float r=distance(p,uRip[i].xyz),f=r-t*4.2;float k=exp(-f*f*(f>0.?16.:2.2))*exp(-t*1.5)*uRipC[i].w;o+=uRipC[i].rgb*k;}
+ for(int i=0;i<4;i++){vec4 u=uPulse[i];if(u.w<=0.)continue;float r=distance(p.xz,u.xy),f=r-u.z;float k=exp(-f*f*(f>0.?1.2:.10))*u.w;o+=vec3(1.25,.80,.30)*k;}return (c*2.2+vec3(.05,.035,.02))*o;}
+vec3 shadeDyn(vec3 c,vec3 p,vec3 n){float s=sunDyn(p,n);if(s<.995){float l=sunStatic(p,n)*smoothstep(-.05,.12,dot(n,uSunDir));vec3 sh=mix(vec3(1.),vec3(.40,.47,.60),l*(1.-s));c*=sh;}return c;}
+vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s)*w.x+texture(uTexN,p.xz*s)*w.y+texture(uTexN,p.xy*s)*w.z;}
+`;
+const OUT_ID = `flat out ivec2 vId;`, IN_ID = `flat in ivec2 vId;`;
+// 種類ごとの絵作り。main: 本番 / depth: 影 / id: 触れた物を探す
+const G = {
+  solid: {
+    vs: `in vec2 aU;in vec4 aN;out vec2 vU;out vec3 vP,vN;flat out vec2 vC;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);vId=id;vU=aU;vP=p;vN=n;vC=vec2(aN.z,gl);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `uniform sampler2D uTex;in vec2 vU;in vec3 vP,vN;flat in vec2 vC;${IN_ID}
+void main(){vec3 c=decE(texture(uTex,vU,-.35).rgb);vec3 n=normalize(vN);c=shadeDyn(c,vP,n);float k=vC.x;if(k>1.5&&k<2.5||k>14.5&&k<15.5){vec3 v=normalize(uCam-vP);vec3 r=reflect(-v,n);float f=pow(1.-max(dot(n,v),0.),3.);vec3 tint=c/max(.02,dot(c,vec3(.4,.4,.2)));c=c*(.80-.2*f)+envRad(r,.42)*tint*(.13+.30*f);}
+ if(k>12.5&&k<13.5){vec3 v=normalize(uCam-vP);float f=pow(1.-max(dot(n,v),0.),4.);c=mix(c,envRad(reflect(-v,n),.05),.12+.5*f);c+=vec3(1.9,1.15,.42)*uLamp*(.55+.45*sin(float(vId.x)*7.))*.8;}
+ c+=(c*1.5+vec3(.10,.065,.025))*vC.y;c+=ringLight(vP,c);put(c,vP);}`,
+  },
+  card: {
+    vs: `in vec4 aC;in vec4 aN;out vec2 vU;out vec3 vP,vR,vN;out float vG;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);int f=int(aC.a*255.+.5),va=f&3,ty=f>>2;float cn=aN.z,ph=aN.w/255.;vec2 q=vec2(cn==1.||cn==2.?1.:0.,cn>=2.?1.:0.);float gl,aux;poke(id.x,p,n,gl,aux);float d=distance(p,uCam);float up=ty==2?q.y:1.;p+=sway(p,ph,(ty==2?.075:.032)*min(1.,18./d+.35))*up;p+=ripple(p,ty==2?.42:.30)*up;
+ vec3 rad=aC.rgb;float op=1.;if(ty==1){op=bloomAt(p.xz);}vG=gl;vR=vec3(rad);vU=(vec2(q.x,1.-q.y)*.984+.008+vec2(float(va),float(ty)))/vec2(4.,3.);vId=ivec2(id.x,ty|(int(op*200.)<<4));vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `uniform sampler2D uLeaf;in vec2 vU;in vec3 vP,vR,vN;in float vG;${IN_ID}
+void main(){vec4 t=texture(uLeaf,vU);vec2 g=fwidth(vU)*vec2(2048.,1536.);float lod=max(0.,log2(max(g.x,g.y)));float a=t.a*(1.+lod*.22);a=clamp((a-.5)/max(fwidth(a),.06)+.5,0.,1.);if(a<.06)discard;vec3 c=decE(vR)*(t.rgb*1.95);int ty=vId.y&15;if(ty==1){float op=float(vId.y>>4)/200.;c=mix(c*vec3(.34,.52,.28),c,op);}c=shadeDyn(c,vP,vec3(0.,1.,0.));c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);outC.a=a;}`,
+    fsAlpha: `uniform sampler2D uLeaf;in vec2 vU;`, alpha: `if(texture(uLeaf,vU).a<.42)discard;`, two: true, a2c: true,
+  },
+  hull: {
+    vs: `in vec4 aC;in vec4 aN;out vec3 vP,vR,vN;out float vG;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);p+=ripple(p,.22);if(aN.z>4.5){float op=bloomAt(p.xz);vR=mix(aC.rgb*vec3(.66,.78,.62),aC.rgb,op);}else vR=aC.rgb;vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `in vec3 vP,vR,vN;in float vG;${IN_ID}
+void main(){vec3 n=normalize(vN);vec4 t=tri(vP,n,.55),t2=tri(vP,n,1.7);float m=t.r*.6+t2.r*.55;vec3 c=decE(vR)*(.42+1.02*m);c=shadeDyn(c,vP,n);c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
+  },
+  mover: {
+    vs: `in vec2 aN;in vec4 aC,aR;in vec2 aU;out vec3 vP,vN,vA,vQ,vM;out vec4 vK;out float vG;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,q=p;vec3 n=unoct(aN);vec3 n0=n;ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);spin(id.y,p,n);float gl,aux;poke(id.x,p,n,gl,aux);float mk=aR.a;float me=mod(mk,16.);vK=vec4(aC.a,me/15.,floor(mk/16.),aux);vA=aC.rgb*aC.rgb;vM=aR.rgb/255.;vQ=q;vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `in vec3 vP,vN,vA,vQ,vM;in vec4 vK;in float vG;${IN_ID}
+void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float D=distance(uCam,vP);vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec4 t=tri(vQ,qn,1.3),t2=tri(vQ,qn,6.);float fd=1./(1.+D*.05);vec3 a=vA;float ro=vK.x,me=vK.y;if(me>.5){float w=(t.r-.5)*fd;a*=1.+w*.55;ro=clamp(ro+(t.g-.5)*.34*fd+(t2.b-.5)*.22*fd,.10,.9);a=mix(a,a*vec3(.55,.62,.50),smoothstep(.62,.86,t.b)*.55*fd);}else a*=1.+(t.r-.5)*.35*fd;
+ vec3 amb=decE(vM);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 c=pbr(a,ro,me,n,v,amb*.92+ambient(n)*.04,s);c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
+  },
+  far: {
+    vs: `out vec3 vP;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vId=ivec2(fetch(uPart,int(aP.w)).xy);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `uniform sampler2D uFar0,uFar1;uniform vec3 uFarC;in vec3 vP;${IN_ID}
+void main(){vec3 d=vP-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;c=decE(c);c+=c*uLamp*.0;put(c,vP);}`, two: true,
+  },
+  water: {
+    vs: `in vec4 aN,aC,aR;in vec2 aU;out vec3 vP,vN,vB,vR;out vec2 vU;out float vF,vG;flat out vec2 vK;${OUT_ID}
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);vB=aC.rgb;vR=aR.rgb;vU=aU/128.;vF=aN.w/255.;vK=vec2(aN.z,aux);vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `in vec3 vP,vN,vB,vR;in vec2 vU;in float vF,vG;flat in vec2 vK;${IN_ID}
+void main(){vec3 v=normalize(uCam-vP),n=normalize(vN);if(dot(n,v)<0.)n=-n;vec3 amb=decE(vR);float D=distance(uCam,vP);float s=sunStatic(vP,n)*sunDyn(vP,n);float kind=vK.x,flow=vK.y;vec3 c;
+ if(kind<.5){vec2 q=vP.xz;float t=uTime;vec4 a=texture(uTexN,q*.22+vec2(t*.018,-t*.012)),b=texture(uTexN,q*.61+vec2(-t*.03,t*.021)),e=texture(uTexN,q*1.7+vec2(t*.05,t*.04));float k=(.05+.10*flow)/(1.+D*.012);vec3 w=normalize(n+vec3((a.g-.5)+(b.g-.5)*.7+(e.g-.5)*.4,0.,(a.b-.5)+(b.b-.5)*.7+(e.b-.5)*.4)*k*2.2);
+  for(int i=0;i<${NR};i++){float tt=uRip[i].w;if(tt>3.)continue;vec3 d=vP-uRip[i].xyz;float r=length(d);float f=r-tt*2.2;float kk=exp(-f*f*3.)*exp(-tt*1.3)*uRipC[i].w;w=normalize(w+vec3(d.x,0.,d.z)/max(r,.05)*sin(f*9.)*kk*.35);}
+  float fr=.02+.98*pow(1.-max(dot(w,v),0.),5.);vec3 r=reflect(-v,w);r.y=abs(r.y);vec3 deep=vec3(.028,.115,.115);vec3 body=deep*(amb*2.2+uSunE*.12*s);c=mix(body,envRad(r,.04)*.92,clamp(fr+.05,0.,1.));vec3 h=normalize(v+uSunDir);c+=uSunE*s*pow(max(dot(w,h),0.),900.)*9.;float sp=pow(max(0.,texture(uTexN,q*2.4+t*.06).r+texture(uTexN,q*1.9-t*.05).r-1.12),2.);c+=uSunE*s*sp*1.6*(.4+flow);}
+ else{float sp=kind<1.5?.35:1.9;vec2 q=kind<1.5?vP.xz*1.1:vec2(vU.x*1.4,vU.y*.42);if(kind>1.5){q=vec2((abs(n.x)>abs(n.z)?vP.z:vP.x)*1.3,vP.y*.55);}float t=uTime;float a=texture(uTexN,q+vec2(0.,t*sp*.55)).r,b=texture(uTexN,q*2.3+vec2(.3,t*sp*.92)).g;float f=smoothstep(.30,.72,a*.62+b*.55);vec3 al=mix(vec3(.30,.47,.50),vec3(.80,.86,.86),f);c=al*(amb*1.05+uSunE*.3183*(.25+.55*max(dot(n,uSunDir),0.))*s);c+=uSunE*s*pow(f,6.)*.22;float cut=mix(.98,.18,flow);if(kind>1.5){float th=a*.5+b*.5;if(flow<.02||th<cut-.45)discard;}else if(b*.6+a*.4<cut-.15)discard;}
+ c+=(c*1.3+vec3(.05,.07,.08))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
+  },
+};
+G.tree = { ...G.far }; G.mleaf = G.mover;
+export class World {
+  constructor(r, W, M, tex) {
+    this.r = r; this.W = W; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.chunks = []; this.mats = {}; this.tex = tex; this.tris = 0;
+    // 軸
+    this.shafts = M.shafts; const ns = M.shafts.length * 2, hs = Math.ceil(ns / 256); this.shA = new Float32Array(256 * hs * 4); M.shafts.forEach((s, i) => { this.shA.set([s[0], s[1], s[2], 0, s[3], s[4], s[5], 0], i * 8); }); this.shT = this.data(this.shA, hs); U.uShaft.value = this.shT;
+    // 部品：構造物の番号と軸の番号
+    const ov = new Map(M.over.map(o => [o[0] + '_' + o[1], o[2]])); const np = W.parts.length, hp = Math.ceil(np / 256), pa = new Float32Array(256 * hp * 4); W.parts.forEach(([s, h], i) => { pa.set([s, ov.get(s + '_' + h) ?? h, 0, 0], i * 4); }); U.uPart.value = this.data(pa, hp); this.partA = pa;
+    // 構造物：支点と触れた時の状態
+    const n = W.sems.length * 2, h = Math.ceil(n / 256); this.seA = new Float32Array(256 * h * 4); this.box = W.sems.map(s => s[4]); W.sems.forEach((s, i) => { const b = s[4]; this.seA.set([(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2, 0, 0, 0, 0, 0], i * 8); }); this.seT = this.data(this.seA, h); U.uSem.value = this.seT; this.seDirty = true;
+    this.shaftDirty = true; this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
+  }
+  data(a, h) { const t = new THREE.DataTexture(a, 256, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
+  matFor(g, pass, pg) {
+    const k = g + pass + (g === 'solid' && pass === 'main' ? pg : ''); if (this.mats[k]) return this.mats[k]; const d = G[g], u = {}; if (g === 'solid') u.uTex = { value: this.tex.pages[pg] }; if (g === 'far' || g === 'tree') { u.uFar0 = { value: this.tex.far[0] }; u.uFar1 = { value: this.tex.far[1] }; u.uFarC = { value: new THREE.Vector3(0, 4.5, -8) }; }
+    const fs = pass === 'main' ? LIT_F + d.fs : pass === 'depth' ? `${d.fsAlpha || ''}void main(){${d.alpha || ''}outC=vec4(1.);}` : `${d.fsAlpha || ''}${IN_ID}in vec3 vP;void main(){${d.alpha || ''}int s=vId.x+1;outC=vec4(float(s&255),float(s>>8),0.,255.)/255.;}`;
+    const m = mat({ vs: PART_V + d.vs, fs, uniforms: u, side: d.two ? THREE.DoubleSide : THREE.FrontSide, a2c: pass === 'main' && d.a2c }); this.mats[k] = m; return m;
+  }
+  async addChunk(c, buf) {
+    const g = await decodeChunk(c, buf); const m = new THREE.Mesh(g, this.matFor(c.g, 'main', c.pg)); m.frustumCulled = false; m.matrixAutoUpdate = false; const s = c.s / 65535, pg = c.pg; m.matrix.makeScale(s, s, s).setPosition(...c.o); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false;
+    m.renderOrder = c.g === 'card' ? 3 : c.g === 'water' ? 4 : c.g === 'far' || c.g === 'tree' ? 5 : c.d < 14 ? 0 : 1; const e = { m, c, box: g.boundingBox.clone(), g: c.g, pg }; if (c.g === 'mover' || c.g === 'mleaf') e.box.expandByScalar(c.d < 60 ? 2.5 : 12); else e.box.expandByScalar(.2); this.chunks.push(e); this.group.add(m); this.tris += c.ni / 3;
+  }
+  // どの塊を描くか。pass を変えると材質も入れ替わる
+  setPass(pass, cam, filter) { this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.m4); let n = 0; for (const e of this.chunks) { const v = this.fr.intersectsBox(e.box) && (!filter || filter(e)); e.m.visible = v; if (v) { e.m.material = this.matFor(e.g, pass, e.pg); n += e.c.ni / 3; } } return n; }
+  setAngle(i, a) { this.shA[i * 8 + 3] = a; this.shaftDirty = true; }
+  setSem(i, glow, stretch, tilt, dir, aux) { const o = i * 8; const a = this.seA; a[o + 3] = glow; a[o + 4] = stretch; a[o + 5] = tilt; a[o + 6] = dir; if (aux != null) a[o + 7] = aux; this.seDirty = true; }
+  flush() { if (this.shaftDirty) { this.shT.needsUpdate = true; this.shaftDirty = false; } if (this.seDirty) { this.seT.needsUpdate = true; this.seDirty = false; } }
+}

@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""写し取った元作品の木（引数 1）の姫のコードに、実時間版の書き出しに要る最小の変更を加える。
+- 左右対称の基準姿勢（腕を少し開き、頭はまっすぐ）
+- ドレスの丈をくるぶしまで、引き裾なし（bellR・丈・裾まわりだけを変え、作り方は元のまま）
+- 髪の毛束の番号、肌の細かい網と画布座標を外から読めるようにする
+"""
+import sys, re, pathlib
+T = pathlib.Path(sys.argv[1]) / 'src/hero'
+def sub(fn, pairs):
+    p = T / fn; s = p.read_text()
+    for a, b in pairs:
+        if b in s: continue
+        n = s.count(a)
+        assert n == 1, (fn, n, a[:80])
+        s = s.replace(a, b)
+    p.write_text(s)
+sub('princess.cpp', [
+  ('H.world=xfT(PRINCESS_POS)*xfR({0,1,0},-10*PI/180)*xfS(.1f);', 'H.world=xfS(.1f);'),
+  ('H.world=H.world*xfT({0,-ymin+.45f,0});', 'H.world=H.world*xfT({0,-ymin+.10f,0});'),
+  ('  // pose: tall and calm', '  if(getenv("BIND")){H.rot("spine02",{1,0,0},1.5f);auto bi=[&](const std::string&s,float g){H.solve();vec3 S=H.jpos("upperarm01"+s);armIK(H,s,S+vec3(g*2.35f,-4.55f,.45f),normalize(vec3(g*.35f,-.1f,-1.f)),normalize(vec3(g*.30f,-1.f,.18f)),normalize(vec3(-g*1.f,-.30f,-.10f)));};bi(".L",1);bi(".R",-1);H.skin();for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;p->eyeAxis[e]=vec3(0,0,1);}return *p;}\n  // pose: tall and calm'),
+  ('  float cut=H.jc("joint-pelvis").y-.3f;', '  float cut=-1e9f;'),
+  ('static void buildSkin(HeroWorld&w){', 'std::vector<std::array<vec2,3>> gSkinUV;Mesh gSkinM;int gSkinMat;std::vector<vec3> gSkinQ;Curves gBrow;HandRest handRestX(Human&H,const std::string&s){return handRest(H,s);}\nfloat lidReliefX(const Human&H,vec3 Q){return lidRelief(H,Q);}\nconst int*lidIdx(int up,int&n){n=up?12:9;return up?LID_UP:LID_LO;}\nstatic void buildSkin(HeroWorld&w){'),
+  ('m.quad(q[0],q[1],q[2],q[3]);}\n  sd->Q.swap(Q);', 'm.quad(q[0],q[1],q[2],q[3]);{auto&u=fv.uv[&f-&pm.F[0]];gSkinUV.push_back({u[0],u[1],u[2]});gSkinUV.push_back({u[0],u[2],u[3]});}}\n  gSkinQ=Q;sd->Q.swap(Q);'),
+  ('int mat;buildSkinMat(w,sd,mat);w.s.add(m,mat);}', 'int mat;buildSkinMat(w,sd,mat);gSkinMat=mat;gSkinM=m;}'),
+  ('w.s.add(br,w.s.mat(b));}', 'gBrow=br;}'),
+])
+sub('dress.cpp', [
+  ('static float bellR(float t){return .112f+.118f*(1-std::exp(-t*7.f))+.365f*std::pow(std::max(0.f,t),1.02f);}',
+   'static float bellR(float t){return .112f+.112f*(1-std::exp(-t*7.f))+envF("BELL",.215f)*std::pow(std::max(0.f,t),1.05f);}'),
+  ('cached("skirt8",[&]{Cloth c=simSkirt(waist,.0f,8.4f,2.2f,1.095f,1.54f,3,.10f);', 'cached("skirtW3",[&]{Cloth c=simSkirt(waist,.0f,5.5f,2.2f,envF("LF",.97f),envF("LB",.985f),3,.10f);'),
+  ('cached("tulle8",[&]{Cloth c=simSkirt(waist,.022f,9.8f,2.5f,1.115f,1.65f,11,.05f);', 'cached("tulleW3",[&]{Cloth c=simSkirt(waist,.022f,6.4f,2.5f,envF("LF",.97f)+.012f,envF("LB",.985f)+.012f,11,.05f);'),
+])
+sub('hair.cpp', [
+  ('if(!overFace(pts,c.front))C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);', 'if(!overFace(pts,c.front))C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),bi*2+sat(tone)*.99f);'),
+  ('if(!overFace(pts))o.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),sat(.6f*g.tone+.25f*sc.w+.15f*r.f()));', 'if(!overFace(pts))o.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),(&g-&gs[0])*2+.99f*sat(.6f*g.tone+.25f*sc.w+.15f*r.f()));'),
+  ('  tuckUnderSleeves({&main,&fl});', '  tuckUnderSleeves({&main,&fl});gHairX[0]=main;gHairX[1]=br;gHairX[2]=fl;gHairX[3]=ws;gHairX[4]=cap;return;'),
+  ('void buildHair(HeroWorld&w){', 'Curves gHairX[5];\nvoid buildHair(HeroWorld&w){'),
+])
