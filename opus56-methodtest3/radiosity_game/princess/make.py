@@ -100,8 +100,8 @@ for s,off in(('l',0),('r',125)):
             if q:k=a0+q*2;f+=[[k-2,k-1,k+1],[k-2,k+1,k]]
         for q in range(n):
             t=ts[q];b0=cs(t);o=nrm(b0-c);side=(1-t);# t=0 が目尻
-            L=(.0070*(.40+.72*np.exp(-((t-.18)/.30)**2)) if up else .0022*(.5+.6*np.exp(-((t-.25)/.35)**2)))*rng.uniform(.85,1.1);fan=np.array([sg*(.75-1.25*t),0,0]);cl=.35*np.sin(q*2.1)
-            d=nrm(np.array([0,.30,0])*(1 if up else -1)+o*np.array([1,.5,1.])*.95+fan*.55+np.array([sg*cl*.10,0,0]));up1=np.array([0,1.,0])*(1 if up else -1);w=.00030 if up else .00016;sdv=nrm(np.cross(d,o));sdv=np.array([1.,0,0]) if np.linalg.norm(sdv)<.1 else sdv;a=len(P);K=5
+            L=(.0058*(.40+.72*np.exp(-((t-.18)/.30)**2)) if up else .0022*(.5+.6*np.exp(-((t-.25)/.35)**2)))*rng.uniform(.85,1.1);fan=np.array([sg*(.75-1.25*t),0,0]);cl=.35*np.sin(q*2.1)
+            d=nrm(np.array([0,.30,0])*(1 if up else -1)+o*np.array([1,.5,1.])*.95+fan*.55+np.array([sg*cl*.10,0,0]));up1=np.array([0,1.,0])*(1 if up else -1);w=.00024 if up else .00016;sdv=nrm(np.cross(d,o));sdv=np.array([1.,0,0]) if np.linalg.norm(sdv)<.1 else sdv;a=len(P);K=5
             for k in range(K+1):
                 x=k/K;p=b0+d*L*x+up1*L*.62*x*x;ww=w*(1-x)**.7*(1 if k else 1.2)
                 P+=[p-sdv*ww,p+sdv*ww];src+=[t,t];tip+=[x*L,x*L];C+=[[1,1,0,1]]*2;uv+=[[0,x],[1,x]];ac+=[sdv]*2
@@ -118,7 +118,7 @@ for s,sg in(('l',1),('r',-1)):
     c,r=eyes[0 if s=='l' else 1];n=26;P=[];UV=[]
     for j in range(3):
         for i in range(n):
-            t=i/(n-1);x=c[0]*sg*-1*0+(c[0]-sg*.0165)+sg*.0455*t;y=c[1]+.0268+.0034*np.sin(np.pi*min(t/.58,1)*.5)-.0092*ss(.52,1.,t);w=.0036*(1-.60*t)*ss(-.12,.18,t)+.0004;P.append([x,y+(j-1)*w,c[2]+.05]);UV.append([t,j/2])
+            t=i/(n-1);x=c[0]*sg*-1*0+(c[0]-sg*.0165)+sg*.0455*t;y=c[1]+.0268+.0034*np.sin(np.pi*min(t/.58,1)*.5)-.0092*ss(.52,1.,t);w=.0052*(1-.66*t)*ss(-.12,.18,t)+.0004;P.append([x,y+(j-1)*w,c[2]+.05]);UV.append([t,j/2])
     # 眉は額の面へ落として貼る
     P=np.array(P);loc,ir,_=head.ray.intersects_location(P,np.tile([0,0,-1.],(len(P),1)),multiple_hits=False);Q=P.copy();Q[ir]=loc;cl,nn,ww,mm=bind(Q);O.add('brow_'+s,cl+nn*.0007,grid(n,3),BROW,N=nn,UV=UV,W=np.pad(ww,((0,0),(0,len(names)-ww.shape[1]))),T=np.tile([sg,.25,0],(len(P),1)),mo=mm)
 for f_ in(['dress.py'] if '--nodress' not in sys.argv else [])+(['hair.py'] if '--nohair' not in sys.argv else []):exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f_)).read(),f_,'exec'))

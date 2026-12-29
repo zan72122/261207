@@ -27,13 +27,13 @@ def unit(name,n):
     return o
 # 顔立ちの台本：原版の姫と同じ顔（目だけわずかに大きく）。左右は同時に
 FACE={
- 'eyes/@-eye-scale-incr':1.02,'eyes/@-eye-height2-incr':.66,'eyes/@-eye-height1-incr':.22,'eyes/@-eye-height3-incr':.28,'eyes/@-eye-corner1-up':.24,'eyes/@-eye-eyefold-down':.18,'eyes/@-eye-eyefold-concave':.42,'eyes/@-eye-bag-decr':.62,
+ 'eyes/@-eye-scale-incr':1.02,'eyes/@-eye-height2-incr':.52,'eyes/@-eye-height1-incr':.22,'eyes/@-eye-height3-incr':.28,'eyes/@-eye-corner1-up':.24,'eyes/@-eye-eyefold-down':.18,'eyes/@-eye-eyefold-concave':.42,'eyes/@-eye-bag-decr':.62,
  'nose/nose-scale-horiz-decr':.42,'nose/nose-width3-decr':.36,'nose/nose-width2-decr':.22,'nose/nose-point-up':.28,'nose/nose-point-width-decr':.36,'nose/nose-volume-decr':.32,'nose/nose-scale-vert-decr':.22,'nose/nose-base-up':.12,'nose/nose-curve-concave':.14,'nose/nose-flaring-decr':.30,
- 'mouth/mouth-upperlip-volume-incr':.30,'mouth/mouth-lowerlip-volume-incr':.28,'mouth/mouth-cupidsbow-incr':.38,'mouth/mouth-scale-horiz-decr':.22,'mouth/mouth-angles-up':.18,'mouth/mouth-trans-up':.10,
+ 'mouth/mouth-upperlip-volume-decr':.10,'mouth/mouth-lowerlip-volume-decr':.18,'mouth/mouth-upperlip-height-decr':.12,'mouth/mouth-lowerlip-height-decr':.14,'mouth/mouth-cupidsbow-incr':.34,'mouth/mouth-scale-horiz-decr':.16,'mouth/mouth-angles-up':.42,'mouth/mouth-trans-up':.10,
  'chin/chin-width-decr':.52,'chin/chin-triangle':.28,'chin/chin-jaw-drop-decr':.20,'chin/chin-prominent-incr':.14,'chin/chin-height-decr':.16,'chin/chin-bones-decr':.30,
  'head/head-oval':.42,'head/head-scale-horiz-decr':.17,'head/head-fat-incr':.06,'head/head-age-decr':.14,
  'cheek/@-cheek-bones-incr':.30,'cheek/@-cheek-volume-incr':.18,'cheek/@-cheek-trans-up':.16,
- 'eyebrows/eyebrows-trans-up':.28,'eyebrows/eyebrows-angle-up':.12,'forehead/forehead-trans-backward':.10,
+ 'eyebrows/eyebrows-trans-up':.28,'eyebrows/eyebrows-angle-up':.38,'forehead/forehead-trans-backward':.10,
  'neck/neck-scale-horiz-decr':.60,'neck/neck-scale-depth-decr':.45,'neck/neck-scale-vert-incr':.25,
  'ears/@-ear-scale-decr':.6,'ears/@-ear-wing-decr':.6,
  'hands/@-hand-fingers-diameter-decr':.45,'hands/@-hand-fingers-length-incr':.20,'hands/@-hand-scale-decr':.15,
@@ -46,7 +46,7 @@ MORPH=[ # 名前, 構成（表情の単位の足し合わせ）
  ('squint',{'eyeSquintLeft':.6,'eyeSquintRight':.6}),('wide',{'eyeWideLeft':.7,'eyeWideRight':.7}),
  ('lookD',{'eyeLookDownLeft':1.,'eyeLookDownRight':1.}),('lookU',{'eyeLookUpLeft':1.,'eyeLookUpRight':1.}),('pucker',{'mouthPucker':.6,'mouthFunnel':.2}),
 ]
-REST=dict(mouthSmileLeft=.30,mouthSmileRight=.30,cheekSquintLeft=.04,cheekSquintRight=.04,mouthDimpleLeft=.06,mouthDimpleRight=.06,browInnerUp=.10)
+REST=dict(mouthSmileLeft=.37,mouthSmileRight=.35,cheekSquintLeft=.12,cheekSquintRight=.12,mouthDimpleLeft=.08,mouthDimpleRight=.08,browInnerUp=.0,mouthPressLeft=.30,mouthPressRight=.30,mouthShrugLower=.30)
 def cc_matrix(F,n):
     """カトマル・クラーク細分の一段を行列で返す（形にも変形量にも同じ行列を掛けられる）"""
     F=np.array(F);nf=len(F);E={};ef=[]

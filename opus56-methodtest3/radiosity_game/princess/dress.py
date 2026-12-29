@@ -97,20 +97,20 @@ def scol(t,a):
     s_=np.clip(t+.05*np.sin(a*3+.6),0,1);return sq(lch(.915-.012*s_,.017+.004*s_,80.-6*s_))
 fold=np.linalg.norm(SP-np.array([0,0,.04]),axis=-1)-np.linalg.norm(skp(A2,T2,False)-np.array([0,0,.04]),axis=-1);fold=(fold-gaussian_filter(fold,[0,7],mode=['nearest','wrap']))/np.maximum(.004+.050*T2**1.1,1e-3);SC=np.concatenate([scol(T2,A2),np.clip(.80+.62*fold,.38,1.)[...,None]],-1);O.add('skirt',SP.reshape(-1,3),grid(nu2,nv2,True),SILKW,N=SN.reshape(-1,3),UV=np.stack([A2*.4,T2],-1).reshape(-1,2),C=SC.reshape(-1,4),W=skw(A2.ravel(),T2.ravel()))
 # 腰帯と、左前の花束
-bt=np.linspace(0,1,7);BA,BT=np.meshgrid(th,bt);rb=cyl(BA,np.full_like(BA,YW)+.0)+.0080+.0035*np.sin(BT*np.pi)+.0012*np.sin(BT*3*np.pi+np.sin(BA*3));RP=np.stack([np.sin(BA)*rb,YW-.020+.044*BT,np.cos(BA)*rb+.045],-1).reshape(-1,3);O.add('sash',RP,grid(nu,7,True),CLOTH,UV=np.stack([BA*.15,BT*.04],-1).reshape(-1,2),C=np.r_[RED(),1],W=wbind(RP)*.0+one('spine_01')*.5+one('pelvis')*.5)
+bt=np.linspace(0,1,7);BA,BT=np.meshgrid(th,bt);rb=np.maximum(cyl(BA,np.full_like(BA,YW)),cyl(BA,YW-.020+.044*BT));rb=gaussian_filter(rb,[0,5],mode=['nearest','wrap'])+.0115+.0030*np.sin(BT*np.pi)+.0014*np.sin(BT*3*np.pi+np.sin(BA*3));RP=np.stack([np.sin(BA)*rb,YW-.020+.044*BT,np.cos(BA)*rb+.045],-1).reshape(-1,3);O.add('sash',RP,grid(nu,7,True),CLOTH,UV=np.stack([BA*.15,BT*.04],-1).reshape(-1,2),C=np.r_[RED(),1],W=wbind(RP)*.0+one('spine_01')*.5+one('pelvis')*.5)
 Wb=one('spine_01')*.5+one('pelvis')*.5;A0_=.16;R0_=float(np.interp(A0_,th,rw));KN=np.array([np.sin(A0_)*(R0_+.018),YW-.002,np.cos(A0_)*(R0_+.018)+.045]);XN=np.array([np.cos(A0_),0,-np.sin(A0_)]);ZN=np.array([np.sin(A0_),0,np.cos(A0_)])
 def sheet(name,P,col,W,uv=None):
     nv_,nu_=P.shape[:2];f=grid(nu_,nv_);O.add(name,P.reshape(-1,3),f,CLOTH,UV=uv,C=np.r_[col,1],W=W)
     c=np.array([0,YW-.2,.04]);g=O.N[-1];q=P.reshape(-1,3)-c;q[:,1]=0;O.N[-1]=np.where((q*g).sum(1,keepdims=True)<0,-g,g)
 # 垂れ：スカートの面に沿って長く二本
 for i,(a0,a1,L_,w0) in enumerate([(.10,-.10,.80,.040),(.21,.36,.58,.036)]):
-    v=np.linspace(0,1,34);u=np.linspace(-1,1,9);U_,V_=np.meshgrid(u,v);T_=.014+L_*V_;ac=a0+(a1-a0)*V_**1.1+.020*np.sin(V_*8+i*2);wd=(w0*(.55+.95*V_**.8))*(1-.0*V_);Ra=np.linalg.norm(skp(ac,T_,False)-np.array([0,0,.04]),axis=-1)*0+np.interp(T_,[0,.1,.4,.8,1],[.13,.24,.42,.53,.56]);A_=ac+U_*wd/Ra;T_=T_+.012*(V_>.97)*np.abs(U_)*0
-    T_=T_+(.030*U_*np.clip((V_-.9)/.1,0,1));P=skp(A_,T_,False);o=P-np.array([0,0,.04]);o[...,1]=0;o=nrm(o);P=P+o*(.010+.050*np.clip(T_,0,1)**1.1*.62+.012*V_+.008*np.sin(V_*9+U_*1.4+i)*V_+.006*np.cos(U_*2.6+V_*3))[...,None];sheet(f'tail{i}',P,RED(.50+.02*i),skw(A_.ravel(),T_.ravel())*.96+Wb*.04,np.stack([U_*.04,V_*.8],-1).reshape(-1,2))
+    v=np.linspace(0,1,34);u=np.linspace(-1,1,9);U_,V_=np.meshgrid(u,v);T_=.003+L_*V_;ac=a0+(a1-a0)*V_**1.1+.020*np.sin(V_*8+i*2);wd=(w0*(.36+1.14*V_**.62))*(1-.0*V_);Ra=np.linalg.norm(skp(ac,T_,False)-np.array([0,0,.04]),axis=-1)*0+np.interp(T_,[0,.1,.4,.8,1],[.13,.24,.42,.53,.56]);A_=ac+U_*wd/Ra;T_=T_+.012*(V_>.97)*np.abs(U_)*0
+    T_=T_+(.030*U_*np.clip((V_-.9)/.1,0,1));P=skp(A_,T_,False);o=P-np.array([0,0,.04]);o[...,1]=0;o=nrm(o);P=P+o*(.010+.012*np.exp(-V_*14)+.050*np.clip(T_,0,1)**1.1*.62+.012*V_+.008*np.sin(V_*9+U_*1.4+i)*V_+.006*np.cos(U_*2.6+V_*3))[...,None];sheet(f'tail{i}',P,RED(.455+.02*i),skw(A_.ravel(),T_.ravel())*.96+Wb*.04,np.stack([U_*.04,V_*.8],-1).reshape(-1,2))
 # 結び目の輪
 for i,sg in enumerate((-1,1)):
-    v=np.linspace(0,2*np.pi,30);u=np.linspace(-1,1,7);U_,V_=np.meshgrid(u,v);r=.044*(1-np.cos(V_))/2*1.75;yy=.030*np.sin(V_)*(1-np.cos(V_))/2*1.5-.012*(1-np.cos(V_))/2;w=.011+.013*(1-np.cos(V_))/2;P=KN+XN*(sg*r)[...,None]+UPv*(yy-.004)[...,None]+ZN*(.004+.012*np.sin(V_/2)+w*U_)[...,None]
+    v=np.linspace(0,2*np.pi,30);u=np.linspace(-1,1,7);U_,V_=np.meshgrid(u,v);q=(1-np.cos(V_))/2;r=.066*q**.8;w=.0085+.0155*q;P=KN+XN*(sg*r)[...,None]+UPv*(-.020*q**2+.006*q+w*U_*(1-.10*np.sin(V_)))[...,None]+ZN*(.007+.015*np.sin(V_)*q**.5+.010*q-.006*U_*q)[...,None]
     O.add(f'bow{i}',P.reshape(-1,3),grid(7,30),CLOTH,C=np.r_[RED(.52),1],W=Wb)
-v_,f_=ball(1.,2);O.add('knot',v_*np.array([.0135,.017,.012])+KN+ZN*.006,f_,CLOTH,N=v_,C=np.r_[RED(.53),1],W=Wb)
+v_,f_=ball(1.,2);O.add('knot',v_*np.array([.0125,.0165,.0115])+KN+ZN*.012,f_,CLOTH,N=v_,C=np.r_[RED(.53),1],W=Wb)
 # ---- 袖：肩を出したふくらみ袖 ----
 for s,sg in(('l',1),('r',-1)):
     ha=bones[bi('upperarm_'+s)]['head'];el=bones[bi('lowerarm_'+s)]['head'];ax=nrm(el-ha);Lu=np.linalg.norm(el-ha);out_=nrm(np.array([sg,0,0])-ax*ax[0]*sg);fw=np.cross(ax,out_)*sg;nu3,nv3=72,20;a3=np.linspace(0,2*np.pi,nu3,endpoint=False);t3=np.linspace(0,1,nv3);A3,T3=np.meshgrid(a3,t3)
