@@ -1,0 +1,9 @@
+// node play.js outprefix w h "script;..."   commands: sim:sec | shot:name | tap:x,y | drag:x1,y1,x2,y2 | state | eval:js
+const {chromium}=require('playwright');(async()=>{const [,,pre,w,h,...cmds]=process.argv;const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:+w,height:+h},hasTouch:true});let errs=0;
+p.on('console',m=>{const t=m.text();if(/GL Driver|GPU stall/.test(t))return;if(m.type()==='error')errs++;console.log('[c]',t.slice(0,1800))});p.on('pageerror',e=>{errs++;console.log('[e]',(e.stack||e.message).slice(0,900))});
+const t0=Date.now();await p.goto('http://127.0.0.1:8123/games/n08/index.html?hold');await p.waitForFunction('window.done',{timeout:150000});console.log('loaded',Date.now()-t0);await p.evaluate('window.__game&&(__game.G.st.pause=true)');
+for(const c of cmds){const i=c.indexOf(':'),k=i<0?c:c.slice(0,i),a=i<0?'':c.slice(i+1);const t=Date.now();
+if(k==='sim')await p.evaluate(s=>__game.sim(s),+a);else if(k==='shot'){await p.evaluate('__game.G.st.render()');await p.screenshot({path:`${pre}${a}.png`})}else if(k==='state')console.log(JSON.stringify(await p.evaluate('__game.state()')));else if(k==='eval'){const r=await p.evaluate(a);if(r!==undefined)console.log(JSON.stringify(r)?.slice(0,3000))}
+else if(k==='tap'){const [x,y]=a.split(',').map(Number);await p.touchscreen.tap(x,y);await p.evaluate(()=>__game.sim(.05))}else if(k==='drag'){const [x,y,X,Y,n]=a.split(',').map(Number);await p.mouse.move(x,y);await p.mouse.down();for(let j=1;j<=(n||10);j++){await p.mouse.move(x+(X-x)*j/(n||10),y+(Y-y)*j/(n||10));await p.evaluate(()=>__game.sim(.033))}await p.mouse.up();await p.evaluate(()=>__game.sim(.05))}
+if(Date.now()-t>20000)console.log('slow',c,Date.now()-t)}
+console.log('errors',errs);await b.close();process.exit(0)})();

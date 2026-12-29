@@ -24,9 +24,9 @@ def deco(o,P,top,az=(60,),L=.6,h=.36,bend=.10,r=.045,w=.24):
     for a in az: d,c=leaf(P,(bend*.35,top+h*.42,0),a,L,w); o=add(o,d,.01,c,.45)
     return o
 def f_apple(P):
-    a=th(P); q=rho(P); y=P[:,1]; k=.022*np.cos(5*a)*(1-ss(-.7,.1,y)); d=np.sqrt((q-.30-.05*ss(-.6,.5,y))**2+((y+.06)*.84)**2)-.545+k; d=smin(d,ellipsoid(P,(0,-.05,0),(.46,.52,.46)),.12)
-    s=.5+.5*np.sin(a*17+3*fbm(P,3,2,1)); t=ss(.10,.62,y+.12*s)*ss(.75,.10,q); c=mixc(np.tile(C(.565,.205,26),(len(P),1)),np.tile(C(.82,.15,88),(len(P),1)),np.clip(t*.95,0,1)); c=mixc(c,np.tile(C(.70,.18,45),(len(P),1)),.35*ss(.55,.95,s)*ss(-.6,.4,y)); sp=ss(.16,.08,worley(P,9,2)); c=mixc(c,np.tile(C(.86,.10,70),(len(P),1)),sp*.45)
-    return deco(new(d*.9,c,.26),P,.44,(70,),.62,.40)
+    a=th(P); q=rho(P); y=P[:,1]; k=.012*np.cos(5*a)*(1-ss(-.7,-.25,y)); d=np.sqrt((q-.30-.05*ss(-.6,.5,y))**2+((y+.04)*.71)**2)-.545+k; d=smin(d,ellipsoid(P,(0,-.05,0),(.46,.60,.46)),.12)
+    s=.5+.5*np.sin(a*46+5*fbm(P,3,2,1)); t=ss(.22,.74,y+.05*s+.16*fbm(P,1.6,2,5))*ss(.60,.10,q); c=mixc(np.tile(C(.565,.205,26),(len(P),1)),np.tile(C(.82,.15,88),(len(P),1)),np.clip(t*.95,0,1)); c=mixc(c,np.tile(C(.70,.18,45),(len(P),1)),.16*ss(.45,.95,s)*ss(-.6,.4,y)); sp=ss(.16,.08,worley(P,9,2)); c=mixc(c,np.tile(C(.86,.10,70),(len(P),1)),sp*.45)
+    return deco(new(d*.85,c,.26),P,.54,(70,),.62,.36)
 def f_orange(P):
     d=ellipsoid(P,(0,-.06,0),(.86,.80,.86)); p=worley(P,13,1); c=mixc(np.tile(C(.765,.172,58),(len(P),1)),np.tile(C(.70,.175,50),(len(P),1)),ss(.30,.05,p)*.7+.25*(fbm(P,2.5,2,2)*.5+.5)); o=new(d,c,.40); o['b']=-.012*ss(.32,.06,p)
     a=th(P); s=ellipsoid(P,(0,.72,0),(.20+.07*1,.055,.27)); st=np.maximum(ellipsoid(P,(0,.73,0),(.27,.06,.27)),rho(P)-.13-.11*np.abs(np.cos(2.5*a))); o=add(o,st,.02,C(.60,.13,135),.6); return deco(o,P,.74,(80,-60),.60,.18,.03,.05)
