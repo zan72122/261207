@@ -19,7 +19,7 @@ export class Lady {
      else if(uMat==6)c=al*(sun*sh*max(nl,0.)*.6+sky*.9+.35*env)+env*(.08+.5*fr);
      else if(uMat==7)c=al*(sun*sh*clamp(nl*.7+.3,0.,1.)*.85+sky*ao)+env*(.06+.30*fr)*ao;
      else{float sp=uMat==3?.16:uMat==4?.12:uMat==8?.25:.08,pw=uMat==8?60.:18.;float q=clamp(nl*.85+.15,0.,1.);vec3 tr=(uMat==3||uMat==4)?al*al*sun*.22*clamp(-nl,0.,1.)*sh:vec3(0);c=al*(sun*sh*q+sky*ao)+tr+al*sun*sh*sp*2.*pow(max(dot(N,H),0.),pw)+al*sky*fr*1.1*ao+al*(sky+sun*sh*.3)*.25*pow(1.-nv,3.)*ao;}
-     c+=ringGlow(vP)*(al+.05);{float q=dot(c,vec3(.2126,.7152,.0722))*uHazeC.w,k=q-.30;if(k>0.)c*=(.30+k/(1.+k*1.5))/q;} /* 強い日を正面から受けても、顔と布の色を残す */ float t=length(vP-uEye.xyz);if(uMisc.z>.5)c=veil(c,t,gl_FragCoord.xy);o=encC(c,gl_FragCoord.xy);}`);
+     c+=ringGlow(vP)*(al+.05);{vec3 Y=vec3(.2126,.7152,.0722);float E=dot(sun*sh+sky,Y)*uHazeC.w;c*=1./(1.+max(E-.35,0.)*(uMat==2?1.05:.72));float q=max(dot(c,Y)*uHazeC.w,1e-4),kb=uMat==2?.17:.26,k=q-kb;if(k>0.)c*=(kb+k/(1.+k*(uMat==2?3.6:2.6)))/q;float y=dot(c,Y);c=max(mix(vec3(y),c,1.+.14*smoothstep(.4,1.6,E)),c*.5);} /* 強い日を正面から受けても、顔と布の色を残す */ float t=length(vP-uEye.xyz);if(uMisc.z>.5)c=veil(c,t,gl_FragCoord.xy);o=encC(c,gl_FragCoord.xy);}`);
     this.ps = new Program('姫の影', COMMON + VS + 'uniform mat4 uSM;void main(){skin();gl_Position=uSM*vec4(wp,1);}', 'out vec4 o;void main(){o=vec4(1);}');
   }
   sync(pal) { gl.bindTexture(gl.TEXTURE_2D, this.tPal.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 3, this.nb, gl.RGBA, gl.FLOAT, pal); }
