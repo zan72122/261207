@@ -28,8 +28,8 @@ def front_lock(S,fwd,earY,tree,CP,CN,rng):
     da,db=(a-ac[l])*(1-g),(b-bc[l])*(1-g);dA=da*A*np.cos(spin)-db*B*np.sin(spin);dB=da*A*np.sin(spin)+db*B*np.cos(spin);sprd=1+.10*ss(.10,.30,s_);AA=ac[l]*A*sprd+dA;BB=bc[l]*B*sprd+dB
     w1=2*np.pi*s_/lam+p1;X=cx+f('x')+AA*np.sin(ph)+BB*np.cos(ph)+am*np.sin(w1);Z=cz+f('z')+AA*np.cos(ph)-BB*np.sin(ph)+.55*am*np.cos(w1);e0=1-ss(0,.17,s_);X=X+(p0[:,0]-X[k0,J])*e0;Z=Z+(p0[:,2]-Z[k0,J])*e0
     ds=np.diff(s_,axis=0);dy=-np.sqrt(np.maximum(ds**2-np.diff(X,axis=0)**2-np.diff(Z,axis=0)**2,(.35*ds)**2));Y=np.concatenate([np.zeros((1,m)),np.cumsum(dy,0)]);Y=p0[:,1]+Y-Y[k0,J];N=np.stack([X,Y,Z],-1);D=np.zeros((K,m,3))
-    for k in range(K): dist,i=tree.query(N[k],k=4,workers=4);q=CP[i].mean(1);nq=nrm(CN[i].sum(1));sd=((N[k]-q)*nq).sum(1);D[k]=nq*np.where(dist[:,0]<.06,np.maximum(.003+np.maximum(BB[k]+1.1*B[k],0)*.75*ss(.02,.14,s_[k])-sd,0),0)[:,None]
-    N=N+g1(D,7.0,axis=0,mode='nearest');t=np.clip(s_/.150,0,1);t=(t*t*(3-2*t))*(np.arange(K)[:,None]>=k0[None]);S=S.copy();S[:,idx]=Q*(1-t[...,None])+N*t[...,None];return S,(idx,a,b,t,s_)
+    for k in range(K): dist,i=tree.query(N[k],k=4,workers=4);q=CP[i].mean(1);nq=nrm(CN[i].sum(1));sd=((N[k]-q)*nq).sum(1);D[k]=nq*np.where(dist[:,0]<.06,np.maximum(.003+np.maximum(BB[k]+1.1*B[k],0)*.75*ss(.0,.30,s_[k])-sd,0),0)[:,None]
+    N=N+g1(D,10.0,axis=0,mode='nearest');t=np.clip(s_/.150,0,1);t=(t*t*(3-2*t))*(np.arange(K)[:,None]>=k0[None]);S=S.copy();S[:,idx]=Q*(1-t[...,None])+N*t[...,None];return S,(idx,a,b,t,s_)
 hair.front_lock=front_lock
 _groom=hair.groom
 def groom(info,coll,**k):
@@ -38,7 +38,7 @@ def groom(info,coll,**k):
     # 毛束: 近い根元どうしを代表の1本へ寄せ、束ごとに高さを変える
     sd=np.where(rt[:,0]>.012,1.,-1.);c=q.choice(len(S),620,replace=False);K=np.column_stack([rt+q.normal(0,.0012,rt.shape),sd*.05]);i=cKDTree(np.column_stack([rt[c],sd[c]*.05])).query(K)[1];S=S+(S[c][i]-S)*cap(.02,.07,.16,.26)*.42;S=S+nrm(S-hc)*(np.clip(q.normal(0,.0013,620),-.0016,.0030)[i])[:,None,None]*cap(.015,.06,.18,.30)
     # 折れ: 房へ移る高さだけ、毛に沿ってならす
-    G=g1(S,5.0,axis=1,mode='nearest');y=S[...,1]-(Rh@np.array([0,1.545,.02])+Hm[:3,3])[1];w=(ss(-.07,-.01,y)*(1-ss(.07,.11,y))*fw[:,None]*ss(.03,.07,arc))[...,None];S=S+(G-S)*w
+    G=g1(S,8.0,axis=1,mode='nearest');y=S[...,1]-(Rh@np.array([0,1.545,.02])+Hm[:3,3])[1];w=(ss(-.17,-.06,y)*(1-ss(.08,.12,y))*fw[:,None]*ss(.03,.07,arc))[...,None];S=S+(G-S)*w
     # 分け目: すぐ脇の毛の写しを、根元だけ分け目の線へ寄せる
     xp=.012+.003*np.sin(rt[:,2]*70);d=np.abs(rt[:,0]-xp);m=np.where((d<.016)&(rt[:,1]>1.612))[0];m=q.choice(m,7000,p=(lambda v:v/v.sum())(1+1.5*(rt[m,2]>.085)));sh=(-sd[m]*(d[m]-q.uniform(.0004,.0030,len(m))))[:,None]*Rh[:,0][None];e=(1-ss(.0,.045,arc[m]))[...,None];N=S[m]+sh[:,None]*e-nrm(S[m]-hc)*e*.0005;N=N+q.normal(0,.0006,(len(m),1,3))*(1-e)
     print('分け目に足した毛',len(m));info['hair_fwd']=np.r_[fw,fw[m]];return np.concatenate([S,N])
