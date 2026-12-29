@@ -25,9 +25,9 @@ material concha type=nacre lch=0.6,0.014,230 dnm=378 rough=0.24 nrough=0.46 jit=
 material shell type=nacre lch=0.46,0.022,215 dnm=376 rough=0.2 nrough=0.36 jit=0.02 nlay=240 dvar=0.03 gs=0.009
 material egg type=opal lch=0.21,0.026,262 dnm=292 rough=0.055 tilt=0.3 dvar=0.07 gs=0.034 sub=0.45 dep=0.0025 mos=0.13 mub=0.005 rods=0.35 lam=0.0013 lamt=0.035
 material o_black type=opal lch=0.17,0.02,265 dnm=302 rough=0.055 tilt=0.3 dvar=0.05 gs=0.004 sub=0.35 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00018 lamt=0.035
-material o_white type=opal lch=0.56,0.02,85 dnm=296 rough=0.055 tilt=0.26 dvar=0.075 gs=0.0085 sub=0.55 dep=0.0003 mos=0.15 mub=0.003 rods=0.35 lam=0.0006 lamt=0.035
+material o_white type=opal lch=0.5,0.02,85 dnm=300 rough=0.055 tilt=0.22 dvar=0.085 gs=0.0078 sub=0.3 dep=0.0003 mos=0.16 mub=0.002 rods=0.6 lam=0.001 lamt=0.07
 material o_sea type=opal lch=0.2,0.03,240 dnm=238 rough=0.055 tilt=0.3 dvar=0.05 gs=0.005 sub=0.35 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00018 lamt=0.035
-material o_harl type=opal lch=0.18,0.018,270 dnm=312 rough=0.055 tilt=0.3 dvar=0.05 gs=0.0058 sub=0.08 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00028 lamt=0.035
+material o_harl type=opal lch=0.18,0.018,270 dnm=318 rough=0.055 tilt=0.3 dvar=0.05 gs=0.0058 sub=0.08 dep=0.0003 mos=0.11 mub=0.008 rods=0.35 lam=0.00028 lamt=0.035
 material o_pin type=opal lch=0.6,0.024,95 dnm=282 rough=0.055 tilt=0.3 dvar=0.05 gs=0.0014 sub=0.2 dep=0.0004 mos=0.11 mub=0.008 rods=0.35 lam=0.00018 lamt=0.035
 material o_hand type=opal lch=0.15,0.018,262 dnm=304 rough=0.055 tilt=0.32 dvar=0.06 gs=0.0078 sub=0.4 dep=0.0006 mos=0.11 mub=0.008 rods=0.35 lam=0.00032 lamt=0.035
 mesh floor file=data/floor.msh mat=floor
@@ -91,6 +91,8 @@ mesh L_top file=data/L_top.msh mat=skyb
 mesh sv_gold file=data/sv_gold.msh mat=goldp
 mesh sv_silver file=data/sv_silver.msh mat=silver
 mesh sv_pearl file=data/sv_pearl.msh mat=p_white
+mesh u1 file=data/u1.msh mat=shell
+mesh u1_au file=data/u1_au.msh mat=goldp
 mesh ped file=data/ped.msh mat=marble
 mesh ped_au file=data/ped_au.msh mat=goldp
 mesh ped_pearl file=data/ped_pearl.msh mat=p_white
@@ -107,6 +109,7 @@ mesh tr_op3 file=data/tr_op3.msh mat=o_sea
 mesh tr_op4 file=data/tr_op4.msh mat=o_pin
 mesh tr_op5 file=data/tr_op5.msh mat=o_black
 mesh tr_op6 file=data/tr_op6.msh mat=o_harl
+mesh tr_cl file=data/tr_cl.msh mat=goldp
 mesh tr_str file=data/tr_str.msh mat=p_white
 material crust type=princ lch=0.27,0.03,60 rough=0.55 f0=0.045
 material crust2 type=princ lch=0.25,0.022,330 rough=0.3 f0=0.05
@@ -135,8 +138,11 @@ mesh pile_p_gold file=data/pile_p_gold.msh mat=p_gold
 mesh pile_p_dark file=data/pile_p_dark.msh mat=p_dark
 mesh mound file=data/mound.msh mat=p_white
 mesh coins file=data/coins.msh mat=coin
+mesh str1_c file=data/str1_c.msh mat=goldp
 mesh str1 file=data/str1.msh mat=p_white
+mesh str2_c file=data/str2_c.msh mat=goldp
 mesh str2 file=data/str2.msh mat=p_rose
+mesh str3_c file=data/str3_c.msh mat=goldp
 mesh str3 file=data/str3.msh mat=p_dark
 mesh cs_op0 file=data/cs_op0.msh mat=o_harl
 mesh cs_op1 file=data/cs_op1.msh mat=o_white
@@ -251,11 +257,12 @@ mesh hand_op file=data/hand_op.msh mat=o_hand
 sundir sun d=0.64279,-0.76604,0.00000
 aperture sunE c=-1.81413,3.01730,-1.18000 u=-0.05745,-0.04821,0.00000 v=0,0,0.09 E=170 spd=sun frac=4 glint=0.02 haze=0.4
 aperture sunH c=-1.23384,2.87744,-0.24647 u=-0.01992,-0.01671,0.00000 v=0,0,0.024 E=13 spd=sun frac=2 glint=0.02 haze=5.0
+aperture sunT c=0.01087,2.51530,-0.14600 u=-0.05975,-0.05014,0.00000 v=0,0,0.07 E=10 spd=sun frac=3 glint=0.02 haze=0.6
 aperture sunC c=-2.55300,2.11530,-0.48524 u=-0.05745,-0.04821,0.00000 v=0,0,0.1 E=60 spd=sun frac=3 glint=0.02 haze=0.5
 camera main p=0.10,1.42,3.45 at=0.085,1.145,-0.4 fov=37.4 w=2400 h=1500 lens=0.004 fp=0.3,1.3,-0.5
 camera egg p=-0.24000,1.40200,-0.32000 at=-0.40000,1.29200,-1.18000 fov=22 w=1300 h=1400 lens=0.0025 fp=-0.40000,1.30200,-1.09000
 camera pearls p=-0.95539,0.70000,0.07891 at=-1.12039,0.38500,-0.44109 fov=27 w=1500 h=1000 lens=0.0022 fp=-1.11539,0.41000,-0.41109
-camera tray p=1.33500,1.03500,0.10500 at=1.42300,0.82200,-0.15000 fov=30 w=1500 h=1050 lens=0.0014 fp=1.42500,0.83000,-0.13000
+camera tray p=1.35000,1.01500,0.08500 at=1.42400,0.82000,-0.14600 fov=32.5 w=1500 h=1050 lens=0.0014 fp=1.42500,0.83000,-0.13000
 camera shell p=1.47000,0.98000,-0.02500 at=1.52500,0.86000,-0.38000 fov=30 w=1400 h=1000 lens=0.0018 fp=1.52500,0.84200,-0.36500
 camera hand p=0.08029,1.42414,0.17353 at=0.21029,1.17914,-0.24647 fov=26 w=1300 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647
 camera h2 p=-0.15971,1.28414,-0.02647 at=0.21029,1.17914,-0.24647 fov=26 w=1100 h=1100 lens=0.0022 fp=0.18029,1.19414,-0.23647

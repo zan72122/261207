@@ -64,7 +64,7 @@ def chest(s):
             if abs(x[i,0])<iw and abs(x[i,2])<idp: x[i,1]=max(x[i,1],surf(x[i,0],x[i,2],r)+r)
             x[i,1]=max(x[i,1],r+.0004)
         for _ in range(30): x[1:-1]=(x[:-2]+2*x[1:-1]+x[2:])/4
-        x[:,1]=np.maximum(x[:,1],r+.0004);C_,Rs=strand(x,r,1.015,.02,seed);s.mesh(n,spheres(tow(C_),Rs,40,24,seed=seed,dnm=DN[mat]),mat)
+        x[:,1]=np.maximum(x[:,1],r+.0004);C_,Rs=strand(x,r,1.015,.02,seed);clasp(s,n+'_c',C_,r,tow);s.mesh(n,spheres(tow(C_),Rs,40,24,seed=seed,dnm=DN[mat]),mat)
     e=d+.016;hang([(-.26,.36,-.05),(-.22,.42,.06),(-.215,.43,.17),(-.21,h+.022,d),(-.205,.34,e+.004),(-.20,.18,e+.006),(-.19,.03,e+.014),(-.15,.0,e+.055),(-.06,.0,e+.085),(.03,.0,e+.06),(.10,.0,e+.10),(.20,.0,e+.115)],.0062,'str1','p_white',1)
     hang([(.02,.42,-.03),(.045,.43,.10),(.055,.425,.17),(.062,h+.022,d),(.066,.36,e+.004),(.074,.25,e+.007),(.092,.190,e+.010),(.118,.170,e+.010),(.146,.190,e+.010),(.162,.25,e+.007),(.170,.36,e+.004),(.174,h+.022,d),(.180,.42,.17),(.20,.41,.08),(.24,.39,-.02)],.0050,'str2','p_rose',2)
     hang([(.33,.36,-.10),(.34,.38,.04),(.345,.40,.17),(.35,h+.022,d),(.352,.33,e+.004),(.355,.16,e+.007),(.36,.02,e+.018),(.40,0,e+.07),(.50,0,e+.10),(.58,0,e+.04),(.62,0,e-.06)],.0072,'str3','p_dark',3)
@@ -72,6 +72,11 @@ def chest(s):
     for i,(x,z,r,n_) in enumerate([(-.09,.080,.030,'o_harl'),(.115,.055,.026,'o_white'),(.275,.075,.024,'o_sea')]):
         g=cabochon(1,.78,.50);ty=[28,24,30][i];M=rotm([1,0,0],ty)@rotm([0,1,0],[20,-30,45][i]);y=surf(x,z)+r*.20;s.mesh(f'cs_op{i}',axisC(g,[0,1,0]).xf(scale=[r]*3) and axisC(g.xf(scale=[r]*3).xf(M=Rw@M,t=tow([x,y,z])),Rw@M@np.array([0,1,0])),n_)
     gb=goblet(.052,.125);x,z=-.27,-.045;s.mesh('cs_gob',gb.xf(M=Rw@rotm([0,0,1],34)@rotm([1,0,0],12),t=tow([x+.02,surf(x,z)-.010,z])),'goldp');return tow,surf
+def clasp(s,n,C,r,T=lambda p:p):
+    """連の両端の金の留め金"""
+    G=[]
+    for i,j in ((0,1),(-1,-2)): d=nrm(C[i]-C[j]);d=nrm(d*[1,.0,1]) if abs(d[1])<.6 else d;p=C[i]+d*r*1.55;G+=[sphere(p,r*.62,20,12),tube(np.array([C[i]+d*r*.8,p]),r*.36,12),tube(np.array([p+d*r*.55+r*.62*(np.cos(a)*d+np.sin(a)*nrm(np.cross(d,[0,1,0]))) for a in np.linspace(0,2*np.pi,25)])+d*r*.55,r*.16,8,cap=False)]
+    s.mesh(n,flatjoin([Mesh(T(m.P),m.F,None).smooth() for m in G]),'goldp')
 def goblet(r,h): return lathe(spline([(.0005,0),(r*.80,0),(r*.82,h*.03),(r*.50,h*.07),(r*.16,h*.14),(r*.13,h*.24),(r*.28,h*.30),(r*.13,h*.36),(r*.20,h*.42),(r*.72,h*.52),(r*.98,h*.70),(r*1.0,h*.88),(r*1.06,h),(r*1.02,h*1.004),(r*.95,h*.88),(r*.92,h*.70),(r*.66,h*.55),(.0005,h*.49)],150),72)
 def vase(r,h,k=0): P=[[(.0005,0),(r*.55,0),(r*.58,h*.04),(r*.34,h*.10),(r*.60,h*.22),(r,h*.45),(r*.86,h*.66),(r*.36,h*.82),(r*.34,h*.90),(r*.52,h),(r*.48,h*1.002),(r*.30,h*.90),(.0005,h*.86)],[(.0005,0),(r*.6,0),(r*.9,h*.12),(r,h*.35),(r*.95,h*.62),(r*.6,h*.70),(r*.62,h*.74),(r*.40,h*.86),(r*.10,h*.92),(r*.12,h*.97),(.0005,h)]][k];return lathe(spline(P,160),64)
 def shelves(s):
@@ -85,6 +90,11 @@ def shelves(s):
                 if t==0: # 杯に盛った真珠
                     pp=Pile(lambda a,b:.90*m.P[:,1].max()-.4*(a*a+b*b)/.04,lambda a,b,r:np.hypot(a,b)<.043-r);[pp.drop(q.uniform(-.03,.03),q.uniform(-.03,.03),.0072) for _ in range(26)];PW+=[(np.array(p)+c,r) for p,r in zip(pp.P,pp.R)]
     s.mesh('sv_gold',flatjoin(G),'goldp');s.mesh('sv_silver',flatjoin(S_),'silver');s.mesh('sv_pearl',spheres([p for p,_ in PW],[r for _,r in PW],20,12,dnm=DN['p_white']),'p_white')
+def urns(s):
+    """姫と机のあいだの奥に置く、真珠層を貼った大きな壺"""
+    for n,c,r,h,k,mt in (('u1',[1.50,0,-1.80],.150,.74,0,'shell'),):
+        m=vase(r,h,k);m.UV=None;s.mesh(n,m.xf(t=c),mt);y=[.10,.82,.985][:3] if k==0 else [.12,.70]
+        P=m.P;s.mesh(n+'_au',flatjoin([tube([[c[0]+q*np.cos(a),h*v,c[2]+q*np.sin(a)] for a in np.linspace(0,2*np.pi,73)],.0065,10,cap=False) for v in y for q in [np.hypot(P[:,0],P[:,2])[np.abs(P[:,1]-h*v)<h*.012].max()+.001]]),'goldp' if k==0 else 'silver')
 def egg_mesh(r,h,nu=180,nv=120): return grid(nu,nv,lambda U,V:np.stack([r*np.sin(np.pi*V)*(1+.10*np.cos(np.pi*V))*np.cos(2*np.pi*U),-h*np.cos(np.pi*V),-r*np.sin(np.pi*V)*(1+.10*np.cos(np.pi*V))*np.sin(2*np.pi*U)],-1))
 def pedestal(s,I):
     """大理石の台座、金の台、卵形の大オパール"""
@@ -100,7 +110,7 @@ def pedestal(s,I):
 def cushion_tray(s,I):
     """石の台、ビロードの座布団、オパール7石、指輪"""
     y=.80;pr=[(.0005,0),(.200,0),(.200,.05),(.180,.065),(.150,.085),(.120,.105),(.115,.13),(.112,.62),(.125,.66),(.165,.70),(.235,.735),(.290,.755),(.300,.765),(.300,y-.006),(.294,y),(.0005,y)];m=lathe_uv(pr,96).split(35);s.mesh('plinth',m.xf(t=PL),'marble');s.mesh('pl_au',flatjoin([tube([[.301*np.cos(a),.782,.301*np.sin(a)] for a in np.linspace(0,2*np.pi,121)],.006,10,cap=False)]).xf(t=PL),'goldp')
-    c=PL+[-.045,y,.070];yaw=-14;M0=rotm([0,1,0],yaw);w,d=.118,.088;ST=[('o_black',(-.052,.022),.0190,30,(1,.74)),('o_white',(.002,-.006),.0210,-15,(1,.78)),('o_harl',(.056,.026),.0170,-35,(1,.86)),('o_sea',(-.056,-.030),.0150,10,(1,.80)),('o_pin',(.058,-.028),.0145,60,(1,.72)),('o_black',(.004,.048),.0115,80,(1,.70)),('o_harl',(.006,-.053),.0115,5,(1,.75))]
+    c=PL+[-.045,y,.070];yaw=-14;M0=rotm([0,1,0],yaw);w,d=.118,.088;ST=[('o_black',(-.055,.034),.0215,30,(1,.74)),('o_white',(.004,.000),.0235,-15,(1,.78)),('o_harl',(.060,.036),.0190,-35,(1,.86)),('o_sea',(-.060,-.026),.0170,10,(1,.80)),('o_pin',(.062,-.022),.0160,60,(1,.72)),('o_black',(.003,.058),.0130,80,(1,.70)),('o_harl',(.010,-.052),.0130,5,(1,.75))]
     def H(X,Z):
         h=.030*(1-np.abs(X/w)**4)*(1-np.abs(Z/d)**4)+.0010*np.sin(28*X+9*Z)
         for n,p,r,_,_2 in ST: e=np.hypot(X-p[0],Z-p[1]);h=h-r*.20*np.exp(-(e/(r*.95))**2)+r*.05*np.exp(-((e-r*1.6)/(r*.6))**2)
@@ -115,7 +125,7 @@ def cushion_tray(s,I):
     for i,(n,p,r,rt,(a,b)) in enumerate(ST):
         g=cabochon(a,b,.46);q=np.random.default_rng(40+i);tl=rotm([1,0,0],q.uniform(6,14))@rotm([0,0,1],q.uniform(-5,5))@rotm([0,1,0],rt);v=g.P*r@tl.T;lo=v[v[:,1]<0];y=np.max(H(lo[:,0]+p[0],lo[:,2]+p[1])-lo[:,1])-.0006*1;y=min(y,H(np.array(p[0]),np.array(p[1]))+r*.26)   # 座布団に少し沈める
         s.mesh(f'tr_op{i}',axisC(g.xf(scale=[r]*3).xf(M=M0@tl,t=c+M0@np.array([p[0],.012+y,p[1]])),M0@tl@np.array([0,1,0])),n)
-    pth=spline([(-.105,0,.075),(-.085,0,.052),(-.090,0,.010),(-.108,0,-.020),(-.092,0,-.062),(-.040,0,-.072),(.0,0,-.078),(.050,0,-.064),(.098,0,-.066),(.106,0,-.020),(.094,0,.020),(.104,0,.060),(.070,0,.074),(.040,0,.070)],1200);r=.0036;pth[:,1]=.012+H(pth[:,0],pth[:,2])+r*.72;C_,Rs=strand(pth,r,1.02,.02,9);s.mesh('tr_str',spheres(C_@M0.T+c,Rs,40,24,seed=9,dnm=DN['p_white']),'p_white')
+    pth=spline([(-.105,0,.075),(-.085,0,.052),(-.090,0,.010),(-.108,0,-.020),(-.092,0,-.062),(-.040,0,-.072),(.0,0,-.078),(.050,0,-.064),(.098,0,-.066),(.106,0,-.020),(.094,0,.020),(.104,0,.060),(.070,0,.074),(.040,0,.070)],1200);r=.0036;pth[:,1]=.012+H(pth[:,0],pth[:,2])+r*.72;C_,Rs=strand(pth,r,1.02,.02,9);clasp(s,'tr_cl',C_,r,lambda p:p@M0.T+c);s.mesh('tr_str',spheres(C_@M0.T+c,Rs,40,24,seed=9,dnm=DN['p_white']),'p_white')
 def valve(R,H,seed,o=0.,v0=0.,v1=1.,nu=300,nv=110):
     """二枚貝の殻1枚。殻頂(蝶番のそば)から縁へ広がる成長線にそった曲面。C に真珠層の板厚(nm)"""
     q=np.random.default_rng(seed);ph=q.uniform(0,6.28,6);st=np.interp(np.linspace(0,1,2401),np.linspace(0,1,241),np.r_[(z:=q.normal(size=240)),z[:1]])
@@ -128,14 +138,14 @@ def valve(R,H,seed,o=0.,v0=0.,v1=1.,nu=300,nv=110):
 def big_shell(s,I):
     """開いた黒蝶貝: 蝶番でつながった2枚の殻。内側は真珠層、縁の帯は真珠層のない暗い角質"""
     from scipy.interpolate import LinearNDInterpolator as LI
-    R=.071;H=.021;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);s.mat('crust',type='princ',lch=(.27,.030,60),rough=.55,f0=.045);s.mat('crust2',type='princ',lch=(.25,.022,330),rough=.30,f0=.05)
-    lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,.0285,0]);hz=-.105*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-82)).xf(t=[0,.004,hz-.002]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,.0285,0])
+    R=.071;H=.021;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);b0=valve(R,H,3,.0032,0,1.).xf(M=rotm([1,0,0],-5));yb=-b0.P[:,1].min()-.0004;s.mat('crust',type='princ',lch=(.27,.030,60),rough=.55,f0=.045);s.mat('crust2',type='princ',lch=(.25,.022,330),rough=.30,f0=.05)
+    lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0]);hz=-.105*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-82)).xf(t=[0,.004,hz-.002]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0])
     for n,T,sd in (('lo',lo,3),('up',up,8)):
         s.mesh(f'sh_{n}_in',T(valve(R,H,sd,0,0,.90)),'shell');b=valve(R,H,sd,0,.90,1.,300,16);b.C=None;s.mesh(f'sh_{n}_lip',T(b),'crust2');g=valve(R,H,sd,.0032,0,1.);g.C=None;q=g.UV[:,1];s.mesh(f'sh_{n}_out',T(g),'crust');e=valve(R,H,sd,.0016,.999,1.,300,1).P[-301:];s.mesh(f'sh_{n}_rim',T(tube(e,.0021,10,cap=False)),'crust')
     W=lo(valve(R,H,3)).P;F=LI(W[:,[0,2]],W[:,1]);G=lambda x,z:float(F(x,z)) if np.isfinite(F(x,z)) else 9.;pp=Pile(G,lambda a,b,r:G(a,b)<5,rmax=.010);q0=c+Y@np.array([0,0,.055]);[pp.drop(q0[0]+x,q0[2]+z,r) for x,z,r in ((.004,.000,.0092),(-.020,.004,.0068),(.024,.010,.0060),(-.006,.022,.0056),(.012,.024,.0050))];K=['p_dark','p_white','p_gold','p_rose','p_green']
     for i,(p,r) in enumerate(zip(pp.P,pp.R)): s.mesh(f'sh_p{i}',spheres([np.array(p)],[r],72,46,dnm=DN[K[i]]),K[i])
     I['shell']=c+[0,.03,0]
 def build(s):
-    materials(s);I={};shell_room(s);windows(s);shelves(s);pedestal(s,I);cushion_tray(s,I);big_shell(s,I);I['ch']=chest(s)
+    materials(s);I={};shell_room(s);windows(s);shelves(s);urns(s);pedestal(s,I);cushion_tray(s,I);big_shell(s,I);I['ch']=chest(s)
     candelabra(s,'cbL',[NX-.50,.124,ZB+.02],5,.56,R=.125,cl=.11,dim=.55);candelabra(s,'cbR',[NX+.50,.124,ZB+.02],5,.56,R=.125,cl=.11,dim=.55);candelabra(s,'cbP',PL+[.180,.80,.060],3,.24,R=.085,cl=.085,wax=.0095)
     return I

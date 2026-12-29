@@ -96,7 +96,7 @@ def materials(s):
     nacre(s,'p_white',(.815,.020,85),385);nacre(s,'p_rose',(.80,.030,40),398);nacre(s,'p_green',(.79,.020,110),318);nacre(s,'p_gold',(.72,.085,82),345);nacre(s,'p_dark',(.33,.022,170),330,dvar=.09,gs=.007)
     nacre(s,'concha',(.60,.014,230),378,jit=.018,nlay=220,dvar=.18,gs=.080,rough=.24,nrough=.46);nacre(s,'shell',(.46,.022,215),376,jit=.020,nlay=240,dvar=.030,gs=.009,rough=.20,nrough=.36)
     opal(s,'egg',(.21,.026,262),292,gs=.034,sub=.45,dep=.0025,lam=.0013,tilt=.30,dvar=.07,mub=.005,mos=.13)
-    opal(s,'o_black',(.17,.020,265),302);opal(s,'o_white',(.56,.020,85),296,gs=.0085,sub=.55,mub=.003,tilt=.26,mos=.15,dvar=.075,lam=.0006);opal(s,'o_sea',(.20,.030,240),238,gs=.0050);opal(s,'o_harl',(.18,.018,270),312,gs=.0058,sub=.08,lam=.00028);opal(s,'o_pin',(.60,.024,95),282,gs=.0014,sub=.2,dep=.0004);opal(s,'o_hand',(.15,.018,262),304,gs=.0078,sub=.40,lam=.00032,dep=.0006,tilt=.32,dvar=.06)
+    opal(s,'o_black',(.17,.020,265),302);opal(s,'o_white',(.50,.020,85),300,gs=.0078,sub=.30,mub=.002,tilt=.22,mos=.16,dvar=.085,lam=.0010,lamt=.07,rods=.6);opal(s,'o_sea',(.20,.030,240),238,gs=.0050);opal(s,'o_harl',(.18,.018,270),318,gs=.0058,sub=.08,lam=.00028);opal(s,'o_pin',(.60,.024,95),282,gs=.0014,sub=.2,dep=.0004);opal(s,'o_hand',(.15,.018,262),304,gs=.0078,sub=.40,lam=.00032,dep=.0006,tilt=.32,dvar=.06)
 # ---------- 部屋 ----------
 def shell_room(s):
     F=[[0,2,1],[0,3,2]];s.mesh('floor',Mesh([[-3,0,-3.4],[3,0,-3.4],[3,0,4.2],[-3,0,4.2]],F,None,np.array([[-3,-3.4],[3,-3.4],[3,4.2],[-3,4.2]])/.88),'floor',flat=True)
