@@ -40,5 +40,6 @@ export class Audio {
     else if (n === 'star') { this.bell(81, t, 0.03, 3); this.bell(86, t + 0.25, 0.022, 3); }
     else if (n === 'moon') { this.bell(74, t, 0.04, 4); this.bell(81, t + 0.3, 0.025, 4); }
     else if (n === 'laugh') [74, 77, 81].forEach((q, i) => this.pluck(q, t + i * 0.1, 0.12));
+    else if (n === 'yip') { this.tone(900, t, 0.11, 0.035, { to: 1500, at: 0.015, rev: 0.5, pan: o.pan || 0 }); this.tone(1050, t + 0.14, 0.09, 0.025, { to: 1650, at: 0.015, rev: 0.5, pan: o.pan || 0 }); }
     else if (n === 'walk') this.puff(1800, 0.25, 0.03, { at: 0.03, to: 1100 }); }
 }

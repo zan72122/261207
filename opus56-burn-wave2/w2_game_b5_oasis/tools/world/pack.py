@@ -32,7 +32,7 @@ for part in ('near', 'fine', 'far'):
         if part != 'far':
             use = [k for k in lvs if k <= 4 and len(v['lv'][k]['F'])]; fine = [k for k in use if k == 0 and len(v['lv'][0]['F']) > 60 and len(use) > 1]; use = fine if part == 'fine' else [k for k in use if k not in fine]
             if not use and part == 'fine': continue
-        else: use = sorted({int(b) for b in v['base'][idx]})
+        else: use = sorted({int(b) for b in v['base'][idx]} | {int(b) + 1 for b in v['base'][idx] if int(b) + 1 in lvs})  # 一段粗い形も入れ、軽い画質と映り込みで使う
         use = [k for k in use if len(v['lv'][k]['F'])] or [next(k for k in lvs if len(v['lv'][k]['F']))]; al = np.concatenate([v['lv'][k]['P'] for k in use]); lo, hi = al.min(0) - 1e-4, al.max(0) + 1e-4; ex = np.maximum(hi - lo, 65535 * (.004 if part == 'far' else .0005) / np.abs(v['scl'][idx]).max(1).mean()); e = dict(k=kid[id(v)], lo=[round(float(q), 4) for q in lo], ex=[round(float(q), 4) for q in ex], l=[], i=[len(INS), len(idx)], t=v['ty'], c=[round(float(q), 3) for q in (lo + hi) / 2], r=round(float(np.linalg.norm(hi - lo) / 2), 3))
         for k in use: m = v['lv'][k]; e['l'].append([int(k), len(ms), len(m['P'])]); ms.append((verts(m, lo, ex, 0), m['F']))
         meta.append(e)
