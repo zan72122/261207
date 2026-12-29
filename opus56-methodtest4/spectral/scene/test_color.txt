@@ -1,0 +1,19 @@
+material lamp type=emit emit=d65 lum=1
+mesh t_lamp file=data/t_lamp.msh mat=lamp
+material c0 type=princ lch=0.62,0.21,25 f0=0
+mesh t_c0 file=data/t_c0.msh mat=c0
+material c1 type=princ lch=0.75,0.15,85 f0=0
+mesh t_c1 file=data/t_c1.msh mat=c1
+material c2 type=princ lch=0.7,0.17,145 f0=0
+mesh t_c2 file=data/t_c2.msh mat=c2
+material c3 type=princ lch=0.6,0.12,230 f0=0
+mesh t_c3 file=data/t_c3.msh mat=c3
+material c4 type=princ lch=0.45,0.18,295 f0=0
+mesh t_c4 file=data/t_c4.msh mat=c4
+material c5 type=princ lch=0.9,0.03,60 f0=0
+mesh t_c5 file=data/t_c5.msh mat=c5
+material c6 type=princ lch=0.3,0.04,290 f0=0
+mesh t_c6 file=data/t_c6.msh mat=c6
+material c7 type=princ lch=0.82,0.1,350 f0=0
+mesh t_c7 file=data/t_c7.msh mat=c7
+camera c p=0,0,4 at=0,0,0 fov=32 w=400 h=200

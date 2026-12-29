@@ -1,0 +1,5 @@
+out/
+build/
+scene/data/
+__pycache__/
+*.raw
