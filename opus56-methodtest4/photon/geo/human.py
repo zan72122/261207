@@ -33,7 +33,7 @@ def grp(n):
     if _g is None: _g=json.load(open(W+'/mesh_metadata/basemesh_vertex_groups.json'))
     return np.concatenate([np.arange(a,b+1) for a,b in _g[n]])
 FACE={ # 顔立ちの台本。値を一つ変えれば一箇所だけ動く
- 'eyes/@-eye-scale-incr':.56,'eyes/@-eye-height2-incr':.52,'eyes/@-eye-height1-incr':.30,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.10,'eyes/@-eye-corner2-up':.16,'eyes/@-eye-eyefold-concave':.35,'eyes/@-eye-eyefold-up':.10,'eyes/@-eye-bag-decr':.6,'eyes/@-eye-trans-in':.10,
+ 'eyes/@-eye-scale-incr':.72,'eyes/@-eye-height2-incr':.52,'eyes/@-eye-height1-incr':.30,'eyes/@-eye-height3-incr':.42,'eyes/@-eye-corner1-up':.10,'eyes/@-eye-corner2-up':.16,'eyes/@-eye-eyefold-concave':.35,'eyes/@-eye-eyefold-up':.10,'eyes/@-eye-bag-decr':.6,'eyes/@-eye-trans-in':.10,
  'nose/nose-scale-horiz-decr':.54,'nose/nose-width3-decr':.34,'nose/nose-width2-decr':.30,'nose/nose-point-up':.26,'nose/nose-point-width-decr':.18,'nose/nose-volume-decr':.34,'nose/nose-scale-vert-decr':.20,'nose/nose-curve-concave':.16,'nose/nose-flaring-decr':.30,'nose/nose-hump-decr':.3,
  'mouth/mouth-upperlip-volume-incr':.18,'mouth/mouth-lowerlip-volume-incr':.24,'mouth/mouth-trans-backward':.22,'mouth/mouth-cupidsbow-incr':.30,'mouth/mouth-scale-horiz-decr':.32,'mouth/mouth-angles-up':.16,'mouth/mouth-trans-up':.10,
  'chin/chin-width-decr':.50,'chin/chin-triangle':.18,'chin/chin-jaw-drop-decr':.22,'chin/chin-prominent-incr':.16,'chin/chin-height-decr':.20,'chin/chin-bones-decr':.30,

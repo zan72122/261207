@@ -22,11 +22,11 @@ def person_lines():
 def build(name='scene',extra=''):
     has=lambda f:os.path.exists(os.path.join(G,f)); L=[]; a=L.append
     a(f"sun dir={v(SUN_DIR)} lch=.955,.055,76 e=11 r=.2665 cs=3")
-    a("sky zen=.64,.120,252 hor=.885,.045,215 gnd=.50,.055,112 glow=.90,.075,74 i=1.50 cl=.85")
+    a("sky zen=.64,.120,252 hor=.885,.045,215 gnd=.50,.055,112 glow=.90,.075,74 i=1.50 cl=.85 spot=-26,17,14,3.2")
     a("fog lch=.86,.045,235 i=1.0 d=.0045"); a("radius .0014")
     a(f"mat mosaic diff lch=.9,.02,90 rough=.3 tex=3 ts=.021 sss={FOUNT[0]},{PX},{FOUNT[1]} sheenR={PZ}")
     a("mat marble diff lch=.835,.030,74 rough=.26 tex=1 ts=1.6 bump=.035 bumpS=260"); a("mat paving diff lch=.80,.040,74 rough=.55 tex=2 ts=.62 bump=.25 bumpS=90")
-    a("mat plaster diff lch=.86,.050,68 rough=.9 spec=.4 tex=4 bump=.12 bumpS=52"); a("mat stone diff lch=.865,.030,76 rough=.55 tex=1 ts=1.1 bump=.07 bumpS=160")
+    a("mat plaster diff lch=.86,.050,68 rough=.9 spec=.4 tex=4 bump=.10 bumpS=88"); a("mat stone diff lch=.865,.030,76 rough=.55 tex=1 ts=1.1 bump=.07 bumpS=160")
     a("mat lawn diff lch=.55,.10,128 rough=.9 spec=.3 tex=7")
     a("mat water glass ior=1.3334 disp=.0031 prio=1 att=.84,.045,215 attd=2.6"); a("hfield water.hgt"); a("mat pool glass ior=1.3334 disp=.0031 prio=1 att=.84,.045,215 attd=2.6 tex=9"); a("mat glass glass ior=1.523 disp=.0046 prio=6 att=.86,.035,195 attd=.45"); a("mat crystal glass ior=1.560 disp=.0064 prio=6 att=.90,.02,200 attd=.6"); a("mat rosewater glass ior=1.344 disp=.0032 prio=2 att=.70,.17,12 attd=.045")
     a("mat gem2 glass ior=1.62 disp=.0095 prio=6 att=.95,.02,220 attd=.5"); a("mat gold metal lch=.80,.115,84 rough=.22")
@@ -41,9 +41,9 @@ def build(name='scene',extra=''):
     if has('ground.msh'): m('ground.msh','lawn')
     else: m('ground0.msh','lawn')
     a(person_lines()); a(extra)
-    a("cam wide eye=.05,1.62,4.75 at=.12,.655,-1.0 fov=34 w=2400 h=1500"); a("cam floor eye=.30,1.45,.95 at=.52,-.25,-.62 fov=36 w=2000 h=1400"); a(f"cam vessel eye=-.50,.80,2.42 at=-.865,.115,1.40 fov=31 w=2100 h=1400"); a(f"cam fount eye=-.1,.95,1.9 at={FOUNT[0]},.52,{FOUNT[1]} fov=38 w=1600 h=2000")
+    a("cam wide eye=.05,1.62,4.75 at=.12,.655,-1.0 fov=34 w=2400 h=1500"); a("cam floor eye=.30,1.45,.95 at=.52,-.25,-.62 fov=36 w=2000 h=1400"); a(f"cam vessel eye=-.50,.80,2.42 at=-.875,.150,1.37 fov=26.5 ap=.003 w=2100 h=1400"); a(f"cam fount eye=-.1,.95,1.9 at={FOUNT[0]},.52,{FOUNT[1]} fov=38 w=1600 h=2000")
     q=np.load(ROOT+'/work/cache/eyes.npz'); Ec=(q['cl']+q['cr'])/2; h=np.load(ROOT+'/work/cache/head.npz')['H'][:3,:3]; hf,hr,hu=h@[0,0,1.],h@[1.,0,0],h@[0,1.,0]
-    c=Ec-.030*hu-.02*hf; a(f"cam face eye={v(c+hf*1.05-hr*.34+hu*.02)} at={v(c+hu*.022)} fov=19 w=1800 h=2100"); a(f"cam hand eye={v(np.array([FINGER[0]-.42,.40,FINGER[1]+.62]))} at={v(np.array([FINGER[0]+.01,-.03,FINGER[1]+.02]))} fov=26 w=2000 h=1500"); a(f"cam lady eye=-.55,.98,1.55 at=.66,.20,-1.10 fov=35 w=2100 h=1500"); a(f"cam bust eye={v(np.array([.02,.86,.62]))} at={v(Ec+[-.05,-.17,.0])} fov=26 w=1800 h=2200")
+    c=Ec-.030*hu-.02*hf; a(f"cam face eye={v(c+hf*1.05-hr*.34+hu*.02)} at={v(c+hu*.022)} fov=19 ap=.006 w=1800 h=2100"); a(f"cam hand eye={v(np.array([FINGER[0]-.42,.40,FINGER[1]+.62]))} at={v(np.array([FINGER[0]+.01,-.03,FINGER[1]+.02]))} fov=26 w=2000 h=1500"); a(f"cam lady eye=-.55,.98,1.55 at=.66,.20,-1.10 fov=35 w=2100 h=1500"); a(f"cam bust eye={v(np.array([.02,.86,.62]))} at={v(Ec+[-.05,-.17,.0])} fov=26 w=1800 h=2200")
     e=lambda n,c,r,w,**k:a(f"emit {n} c={v(c)} r={r} w={w}")
     a(f"emit pool c=0,0,0 a={PX},0,0 b=0,0,{PZ} w=.62"); e('fount1',(FOUNT[0],.05,FOUNT[1]),.30,.03); e('fount2',(FOUNT[0],.45,FOUNT[1]),.44,.10); e('fount3',(FOUNT[0],.95,FOUNT[1]),.30,.05)
     a(f"emit nearhand c={FINGER[0]-.02},0,{FINGER[1]+.17} a=.42,0,0 b=0,0,.30 w=0"); a(f"emit nearfloor c=.35,0,-.35 a=.95,0,0 b=0,0,.80 w=0"); a(f"emit head c={v(Ec+np.array([0,.05,-.04]))} r=.14 w=.02")

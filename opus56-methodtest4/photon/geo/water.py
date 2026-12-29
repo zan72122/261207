@@ -9,15 +9,17 @@ def solve(dx=.0025,seed=5,amb=1.0,ring=1.0,drip=1.0,plot=None):
         for ti,qi in zip(ts,q): t+=qi*np.sin(w*ti)*np.exp(-gam*ti)*k*np.tanh(k*DEPTH)/np.maximum(w,1e-6)
         return A*t
     # 姫の指先：触れたまま小さく揺らす。4.7Hz ≒ 波長 6.5cm の輪
-    f=4.7; ts=np.arange(.02,3.1,1/60); env=np.clip(ts/.12,0,1)*np.clip((3.1-ts)/.5,0,1); E+=ring*src(*FINGER,.0125,ts,.62e-6*env*np.sin(2*np.pi*f*ts+.6))
+    f=4.7; ts=np.arange(.02,3.1,1/60); env=np.clip(ts/.12,0,1)*np.clip((3.1-ts)/.5,0,1); E+=ring*src(*FINGER,.0125,ts,.80e-6*env*np.sin(2*np.pi*f*ts+.6))
     # 泉から落ちる水の筋：滴の列として叩く
     for i,(px,pz) in enumerate(IMPACTS):
         n=60; ts=np.sort(R.uniform(.03,6.5,n)); E+=drip*src(px,pz,.013+.004*R.random(),ts,R.normal(0,1,n)*1.15e-6)
     # 全体のゆるい波。曲率の寄与が波長 9〜20cm に集まる形
-    ph=R.normal(size=(nx,nz)); lam=2*np.pi/np.maximum(k,1e-6); S=np.exp(-.5*((np.log(lam)-np.log(.150))/.40)**2); an=.65+.35*np.cos(2*(np.arctan2(KZ,KX)-.6)); A=ph*S*np.sqrt(an)/np.maximum(k,1)**2; 
+    ph=R.normal(size=(nx,nz)); lam=2*np.pi/np.maximum(k,1e-6); S=np.exp(-.5*((np.log(lam)-np.log(.165))/.47)**2); an=.65+.35*np.cos(2*(np.arctan2(KZ,KX)-.6)); A=ph*S*np.sqrt(an)/np.maximum(k,1)**2; 
     # 泉の遠くほど静か、にはせず一様に。曲率の二乗平均を指定
-    lap=idct2(A*-k**2,nx,nz); A*=amb*2.55/lap.std(); E+=A
-    H=idct2(E,nx,nz); L=idct2(-E*k**2,nx,nz); print(f'水面 {nx}x{nz}  高さrms {H.std()*1e3:.2f}mm  最大 {abs(H).max()*1e3:.1f}mm 曲率rms {L.std():.2f}/m'); 
+    lap=idct2(A*-k**2,nx,nz); A*=amb*3.6/lap.std()
+    # 姫の手もとは縁と衣が風をよける：ゆるい波を約半分に弱める（ここだけは波の方程式の厳密解ではない）
+    X,Z=np.meshgrid(x,z,indexing='ij'); calm=1-.52*np.exp(-(((X-FINGER[0]+.05)/.62)**2+((Z-FINGER[1]-.12)/.50)**2)**1.5)
+    H=idct2(E,nx,nz)+idct2(A,nx,nz)*calm; g_=np.gradient(H,dx); L=np.gradient(g_[0],dx,axis=0)+np.gradient(g_[1],dx,axis=1); print(f'水面 {nx}x{nz}  高さrms {H.std()*1e3:.2f}mm  最大 {abs(H).max()*1e3:.1f}mm 曲率rms {L.std():.2f}/m'); 
     # 指の根元の毛管の盛り上がり
     X,Z=np.meshgrid(x,z,indexing='ij'); r=np.hypot(X-FINGER[0],Z-FINGER[1]); H+=.0014*np.exp(-np.maximum(r-.0065,0)/.0027)
     return x,z,H

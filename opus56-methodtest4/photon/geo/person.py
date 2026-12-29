@@ -22,7 +22,7 @@ def posed(verbose=True):
     for s,kn,an in (('R',SEAT+[-.36,-.03,.02],SEAT+[-.04,-.055,-.20]),('L',SEAT+[-.30,.035,.12],SEAT+[.06,-.005,-.12])):
         H=r.pos(f'upperleg01.{s}'); kn=np.array(kn); an=np.array(an); lu=np.linalg.norm(r.J[f'lowerleg01.{s}'][0]-r.J[f'upperleg01.{s}'][0]); kn=H+nrm(kn-H)*lu; q=r.limb([f'upperleg01.{s}',f'upperleg02.{s}'],[f'lowerleg01.{s}',f'lowerleg02.{s}'],f'foot.{s}',an,kn-(H+an)/2); r.set(f'foot.{s}',X(48))
     def arm(sd,wr,pole,**h): a=r.limb([f'upperarm01.{sd}',f'upperarm02.{sd}'],[f'lowerarm01.{sd}',f'lowerarm02.{sd}'],f'wrist.{sd}',wr,pole); t=r.hand(sd,**h); return a,t
-    tip=np.array([FINGER[0],-.007,FINGER[1]]); wr=tip+np.array([.06,.150,-.06])
+    tip=np.array([FINGER[0],-.0028,FINGER[1]]); wr=tip+np.array([.06,.150,-.06])
     for _ in range(8): # 左の人差し指の先が水に触れるまで手首を動かす
         a=arm('L',wr,(.95,.10,-.35),point=(-.42,-.84,.34),back=(.10,.42,.90),curl=[(10,10,10),(2,5,4),(9,12,9),(16,18,12),(20,22,14)],spread=[9,-3,0,2,5]); t=r.pos('finger2-3.L',1); wr=wr+(tip-t)*(1 if a[0][0]<1 else .5)
     b=arm('R',SEAT+[-.33,.145,.10],(-.35,-.25,-.75),point=(-.25,-.42,.87),back=(-.30,.90,.35),curl=[(4,8,8),(12,16,12),(15,19,12),(17,22,14),(19,24,16)],spread=[12,-3,0,3,6])
@@ -71,7 +71,7 @@ def build():
         nonlocal L,C,H; L=L+dL*w; C=C+dC*w; H=H+(th-H)*np.clip(w,0,1)*.8
     tint(g(35,-29,19,14)*front,-.022,.030,22); tint(g(24,-25,13,10)*front,-.008,.010,26); tint(g(0,-42,10,8)*front,-.028,.024,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.014,30); tint((1-ss(15,26,near))*front,-.026,.012,24); tint(np.clip(lid,0,1)*front,-.040,.022,20); tint(g(0,-52,24,7)*front*.5,0,.008,36)
     for s in 'lr':
-        d=KD(lids[s]).query(P)[0]*1e3; up=P[:,1]>ec[s][0][1]; tint(np.exp(-(d/.9)**2)*front*up,-.34,.0,36); tint(np.exp(-(d/2.8)**2)*front*up,-.05,.014,30); tint(np.exp(-(d/.6)**2)*front*~up,-.07,.022,24)
+        d=KD(lids[s]).query(P)[0]*1e3; up=P[:,1]>ec[s][0][1]; tint(np.exp(-(d/1.25)**2)*front*up,-.36,.0,36); tint(np.exp(-(d/2.8)**2)*front*up,-.05,.014,30); tint(np.exp(-(d/.6)**2)*front*~up,-.07,.022,24)
     inner=ss(.55,1.,lip); lc=np.stack([.690-.055*inner+.02*n2,.098+.024*inner+.008*n1,15+4*n1],1)
     for s in 'LR':
         for q in range(1,6):
