@@ -4967,8 +4967,9 @@ function clayMat(o = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.17,vGl);')
       .replace('#include <opaque_fragment>', `{ vec3 vv=normalize(vViewPosition); float rm=pow(1.-saturate(dot(normal,vv)),2.6);
         outgoingLight+=uRim*rm*(.12+diffuseColor.rgb)*(1.-.5*vGl); outgoingLight+=diffuseColor.rgb*rideLight(-vViewPosition,normal); outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.62)*uGlow; }
-        ${o.bow ? `{ vec2 bp=vOb.xy${o.legs ? `-vec2(0.,${FW.y.toFixed(2)})` : ''}; float br=length(bp), u=clamp((br-.60)/${o.bow},0.,.9999), f=fract(u+uSw*atan(bp.y,bp.x)/6.28318+uSh)*7.; vec3 bc=uC7[int(clamp(6.-floor(f),0.,6.))]; outgoingLight=mix(outgoingLight,bc*(.80+.28*sin(fract(f)*3.14159))*(.90+.18*saturate(normal.z)),${o.legs ? '.80*ss(4.75,4.35,br)' : '.95'}*ss(uBow*1.2,uBow*1.2-.12,u)*ss(0.,.10,uBow)*step(.62,br)); }` : ''}
-        #include <opaque_fragment>`);
+        #include <opaque_fragment>`)
+      .replace('#include <tonemapping_fragment>', `#include <tonemapping_fragment>
+        ${o.bow ? `{ vec2 bp=vOb.xy${o.legs ? `-vec2(0.,${FW.y.toFixed(2)})` : ''}; float br=length(bp), u=clamp((br-.60)/${o.bow},0.,.9999), f=fract(u+uSw*atan(bp.y,bp.x)/6.28318+uSh)*7.; vec3 bc=uC7[int(clamp(6.-floor(f),0.,6.))]; gl_FragColor.rgb=mix(gl_FragColor.rgb,bc*(.80+.28*sin(fract(f)*3.14159))*(.76+.16*saturate(normal.z)),${o.legs ? '.80*ss(4.75,4.35,br)' : '.95'}*ss(uBow*1.2,uBow*1.2-.12,u)*ss(0.,.10,uBow)*step(.62,br)); }` : ''}`); // 虹の円盤と同じ色になるよう、明るさ補正のあとで そめる
   };
   m.customProgramCacheKey = () => 'clayN' + (o.rig ? 'r' : '') + (o.inst ? 'i' : '') + (o.bow ? o.legs ? 'bl' : 'b' : '');
   return m;
@@ -5409,7 +5410,7 @@ const hand = (() => {
 // ───────────────────────── 明かり・星・風船・花火 ─────────────────────────
 const ALLB = []; for (const r of RIDES) { r.bulbs.forEach((b, i) => { if (b.ord === undefined) b.ord = Math.floor(i * r.cap / r.bulbs.length); }); ALLB.push(...r.bulbs); } ALLB.push(...W.park.bulbs);
 const NB = ALLB.length;
-const bulbI = (() => { const g = new THREE.SphereGeometry(1, 6, 3); tint(g, [1, 1, 1], .5); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ fog: false }), NB); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NB * 3), 3); m.frustumCulled = false; scene.add(m); return m; })();
+const bulbI = (() => { const g = new THREE.SphereGeometry(1, 6, 3); tint(g, [1, 1, 1], .5); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ fog: false, toneMapped: false }), NB); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NB * 3), 3); m.frustumCulled = false; scene.add(m); return m; })();
 const glow = (() => { const n = NB + 40, P = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), C = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); P.setUsage(THREE.DynamicDrawUsage); C.setUsage(THREE.DynamicDrawUsage); const g = instQuad(n, { ip: P, ic: C });
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec4 ip;attribute vec3 ic;varying vec2 q;varying vec3 c;void main(){q=position.xy;c=ic;vec4 p=viewMatrix*vec4(ip.xyz,1.);p.xy+=q*ip.w;p.z+=ip.w*.35;gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying vec2 q;varying vec3 c;void main(){float d=length(q);float a=max(0.,exp(-d*d*4.2)-.015)*.62;gl_FragColor=vec4(c*a,a);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = 7; scene.add(m); return { m, g, P, C, n: 0, add(x, y, z, s, r, gg, b) { if (this.n >= n) return; P.setXYZW(this.n, x, y, z, s); C.setXYZ(this.n++, r, gg, b); } }; })();
@@ -5424,13 +5425,15 @@ function stepLights(dt) {
   const t = G.uT.value, night = G.uNight.value; glow.n = 0; litCount = 0;
   for (const r of [...RIDES, W.park]) { r.live = r.key === 'park' ? .5 : clamp(r.n / r.cap); }
   for (let i = 0; i < NB; i++) { const b = ALLB[i], r = b.ride; if (b.on && b.wait > 0) { b.wait -= dt; if (b.wait <= 0) b.fl = 1; } else if (b.on) { b.a = damp(b.a, 1, 9, dt); litCount++; } b.fl = (b.fl || 0) * Math.exp(-3.5 * dt);
-    if (b.to) _bp.set(b.x, b.y, b.z).applyMatrix4(b.to.matrixWorld); else _bp.set(b.x, b.y, b.z); const s = b.s * (1 + b.fl * .9); bulbI.setMatrixAt(i, _m4.makeScale(s, s, s).setPosition(_bp));
+    if (b.to) _bp.set(b.x, b.y, b.z).applyMatrix4(b.to.matrixWorld); else _bp.set(b.x, b.y, b.z); let hid = 0;
     // にぎやかなほど、流れるようにまたたく（ゆっくり）
-    const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c, off = OFFC, wm = b.a; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); const in_ = clamp((G.bow * 1.2 - b.j / 6) * 6); c = mixc(b.c, q, in_); off = mixc(OFFC, [q[0] * .86, q[1] * .86, q[2] * .86], in_); wm *= 1 - in_; }
-    const e = 1.28 * tw + b.fl, u = 1 - b.a; bulbI.instanceColor.setXYZ(i, off[0] * u + c[0] * e + .12 * wm, off[1] * u + c[1] * e + .10 * wm, off[2] * u + c[2] * e + .06 * wm);
-    if (b.a > .02) { const k = (.34 + .42 * night) * tw + b.fl * .6; glow.add(_bp.x, _bp.y, _bp.z, b.s * (4.4 + 1.6 * r.live) * (1 + b.fl * .5), c[0] * k, c[1] * k, c[2] * k); } }
+    const tw = b.a * (1 + (.10 + .30 * r.live) * Math.sin(t * (1.5 + 2.4 * r.live) - b.ord * 1.3 - i * .7)); let c = b.c, wm = b.a, bw = 0; const off = OFFC; if (b.j !== undefined && G.bow > .01) { const q = bowAt(b.j / 6 * .999, b.x, b.y); const in_ = clamp((G.bow * 1.2 - b.j / 6) * 6); const mx = 1.05 / Math.max(q[0], q[1], q[2]); c = mixc(b.c, [q[0] * mx, q[1] * mx, q[2] * mx], in_); wm *= 1 - in_; hid = in_ * (1 - b.a); bw = in_; }
+    const s = b.s * (1 + b.fl * .9) * (1 - hid); bulbI.setMatrixAt(i, _m4.makeScale(s, s, s).setPosition(_bp)); // 虹の中では、灯っていない電球は見せない
+    const e0 = 1.28 * tw + b.fl, e = lerp(e0, Math.min(e0, .98), bw), u = 1 - b.a; // 明るすぎると色がずれるので、虹の中では頭打ちにする
+    bulbI.instanceColor.setXYZ(i, off[0] * u + c[0] * e + .12 * wm, off[1] * u + c[1] * e + .10 * wm, off[2] * u + c[2] * e + .06 * wm);
+    if (b.a > .02) { const k = ((.34 + .42 * night) * tw + b.fl * .6) * (1 - .74 * bw); glow.add(_bp.x, _bp.y, _bp.z, b.s * (4.4 + 1.6 * r.live) * (1 + b.fl * .5), c[0] * k, c[1] * k, c[2] * k); } }
   for (const o of starNodes) o.updateWorldMatrix(true, false); starI.sync();
-  RIDES.forEach((r, i) => { r.starA = damp(r.starA, r.star, 5, dt); const a = r.starA, p = 1 + .12 * Math.sin(t * 2.2 + i) * a, o = starNodes[i], e = o.matrixWorld.elements; o.rotation.y = r.star ? Math.sin(t * .9 + i) * .45 + (r.starSpin = (r.starSpin || 0) * Math.exp(-1.5 * dt)) : 0; starI.m.instanceColor.setXYZ(i, lerp(.50, 1.9, a) * p, lerp(.50, 1.16, a) * p, lerp(.60, .24, a) * p); if (a > .02) glow.add(e[12], e[13], e[14] + .2, (r.starS || .4) * 3.6, .85 * a * p, .52 * a * p, .16 * a * p);
+  RIDES.forEach((r, i) => { r.starA = damp(r.starA, r.star, 5, dt); const a = r.starA, p = 1 + .12 * Math.sin(t * 2.2 + i) * a, o = starNodes[i], e = o.matrixWorld.elements; o.rotation.y = r.star ? Math.sin(t * .9 + i) * .45 + (r.starSpin = (r.starSpin || 0) * Math.exp(-1.5 * dt)) : 0; starI.m.instanceColor.setXYZ(i, lerp(.50, 1.9, a) * p, lerp(.50, 1.16, a) * p, lerp(.60, .24, a) * p); const h = r.key === 'kanran' ? 1 - .65 * G.bow : 1; if (a > .02) glow.add(e[12], e[13], e[14] + .2, (r.starS || .4) * 3.6, .85 * a * p * h, .52 * a * p * h, .16 * a * p * h);
     const f = clamp(r.cum / r.cap), L = G.uRL.value[i]; r.lum = damp(r.lum || 0, f * (.40 + .60 * r.live), 2.5, dt); let k = r.lum * lerp(.42, .95, night); L.set(r.x + r.light[0], r.light[1], r.z + r.light[2], k * (r.key === 'kanran' ? 1.35 : 1)); const c = G.uRC.value[i]; c.setRGB(...r.lc); if (r.key === 'kanran' && G.bow > .01) { const q = bowAt((t * .10) % 1, 0, 0); c.lerp(_c.setRGB(q[0] * 1.15, q[1] * 1.15, q[2] * 1.15), G.bow * .7); } });
   if (night > .15) W.town.forEach((p, i) => { const k = smooth(.15 + (i * .37 % 1) * .4, .35 + (i * .37 % 1) * .4, night) * .62; if (k > .01) glow.add(p[0], p[1], p[2], .34, 1.1 * k, .74 * k, .34 * k); });
   { const L = G.uRL.value[8], a = W.park.bulbs.reduce((s, b) => s + b.a, 0) / W.park.bulbs.length; L.set(0, 3.4, -1.2, a * lerp(.35, .75, night)); G.uRC.value[8].setRGB(1, .80, .58); }
@@ -5441,7 +5444,7 @@ const _c = new THREE.Color();
 function bowAt(u, x, y) { const a = Math.atan2(y, x) / TAU; const f = u + G.uSwirl.value * a + G.uShift.value; return BOWC[clamp(6 - Math.floor((f - Math.floor(f)) * 7), 0, 6)]; }
 const bowDisc = new THREE.Mesh(new THREE.RingGeometry(.55, FW.R + .30, 72, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uBow: G.uBow, uSw: G.uSwirl, uSh: G.uShift, uT: G.uT, uB: { value: BOWC.map(c => new THREE.Vector3(...c)) } },
   vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SS_GLSL + `varying vec2 v;uniform float uBow,uSw,uSh,uT;uniform vec3 uB[7];void main(){ float r=length(v),u=clamp((r-.60)/${(FW.R - .60).toFixed(2)},0.,.9999),a=atan(v.y,v.x)/6.28318; float f=fract(u+uSw*a+uSh)*7.; int i=int(clamp(6.-floor(f),0.,6.)); vec3 c=uB[i]; float e=fract(f); float g=.80+.28*sin(e*3.14159); float sp=.92+.08*cos(a*6.28318*16.-uT*1.3);
-    float al=ss(.55,.75,r)*ss(${(FW.R + .30).toFixed(2)},${(FW.R + .05).toFixed(2)},r); al*=ss(uBow*1.2,uBow*1.2-.12,u); gl_FragColor=vec4(c*g*sp*1.06,al*mix(.50,.96,ss(.75,.98,uBow))*ss(0.,.10,uBow));
+    float al=ss(.55,.75,r)*ss(${(FW.R + .30).toFixed(2)},${(FW.R + .05).toFixed(2)},r); al*=ss(uBow*1.2,uBow*1.2-.12,u); gl_FragColor=vec4(c*g*sp*.86,al*mix(.50,.96,ss(.75,.98,uBow))*ss(0.,.10,uBow));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }` })); bowDisc.position.set(FW.x, FW.y, FW.z - .62); bowDisc.visible = false; bowDisc.renderOrder = 2; scene.add(bowDisc);
@@ -5509,7 +5512,8 @@ class Sound {
     this.c = ctx; const c = ctx;
     this.out = c.createGain(); this.out.gain.value = .0001; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6800; lp.Q.value = .3;
     const cp = c.createDynamicsCompressor(); cp.threshold.value = -20; cp.knee.value = 18; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .22;
-    this.out.connect(lp); lp.connect(cp); cp.connect(c.destination); this.out.gain.setTargetAtTime(.98, c.currentTime, .6);
+    const lm = c.createWaveShaper(), cu = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .30 ? a : .30 + .18 * Math.tanh((a - .30) / .18)); } lm.curve = cu; // どんなに重なっても −6dB をこえない
+    this.out.connect(lp); lp.connect(cp); cp.connect(lm); lm.connect(c.destination); this.out.gain.setTargetAtTime(.98, c.currentTime, .6);
     // やわらかい残響
     const n = Math.floor(c.sampleRate * 1.9), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * .32; d[i] = l * Math.pow(1 - i / n, 2.8); } }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .42; this.rev.connect(rg); rg.connect(this.out);
