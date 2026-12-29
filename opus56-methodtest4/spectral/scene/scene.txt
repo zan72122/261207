@@ -194,10 +194,10 @@ mesh shut_rod file=data/shut_rod.msh mat=goldp
 material leak type=emit emit=sun lum=1.6
 mesh shut_glow file=data/shut_glow.msh mat=leak
 material hole type=emit emit=sun lum=60
-aperture sunA c=-1.704768,2.024509,-0.193000 u=-0.006128,-0.005142,0.000000 v=0,0,0.045 E=300 spd=sun frac=3 glint=0.02 haze=1
+aperture sunA c=-1.704768,2.024509,-0.193000 u=-0.006128,-0.005142,0.000000 v=0,0,0.045 E=300 spd=sun frac=3 glint=0.02 haze=0.36
 mesh hole_sunA file=data/hole_sunA.msh mat=hole
 mesh holef_sunA file=data/holef_sunA.msh mat=brass
-aperture sunH c=-1.677759,1.992321,-0.330500 u=-0.006128,-0.005142,0.000000 v=0,0,0.0115 E=300 spd=sun frac=1 glint=0.02 haze=1
+aperture sunH c=-1.677759,1.992321,-0.330500 u=-0.006128,-0.005142,0.000000 v=0,0,0.0115 E=300 spd=sun frac=1 glint=0.02 haze=2.2
 mesh hole_sunH file=data/hole_sunH.msh mat=hole
 mesh holef_sunH file=data/holef_sunH.msh mat=brass
 aperture sunB c=-1.820621,2.285703,0.396800 u=-0.009576,-0.008035,0.000000 v=0,0,0.0078 E=190 spd=sun frac=2 glint=0.02 haze=0.5

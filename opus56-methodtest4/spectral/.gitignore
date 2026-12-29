@@ -3,3 +3,4 @@ build/
 scene/data/
 __pycache__/
 *.raw
+scene/t.txt

@@ -17,6 +17,9 @@ FACE=[('macrodetails/caucasian-female-young',0.62),('macrodetails/asian-female-y
 for sd in 'lr':
     FACE+=[(f'eyes/{sd}-eye-scale-incr',0.62),(f'eyes/{sd}-eye-height2-incr',0.18),(f'eyes/{sd}-eye-height1-incr',0.15),(f'eyes/{sd}-eye-height3-incr',0.25),(f'eyes/{sd}-eye-corner2-up',0.35),(f'eyes/{sd}-eye-bag-decr',0.6),(f'eyes/{sd}-eye-trans-out',0.10),(f'eyes/{sd}-eye-eyefold-up',0.0),(f'cheek/{sd}-cheek-volume-incr',0.18),(f'cheek/{sd}-cheek-bones-incr',0.12),(f'ears/{sd}-ear-scale-decr',0.45),(f'ears/{sd}-ear-wing-decr',0.5)]
 FACE=[(p,w) for p,w in FACE if w]
+FACE_REF=list(FACE)      # 唇の色を塗る位置の基準形(形を変えても、塗りは同じ頂点に付いて動く)
+# 口: 体積モーフだけだと唇が上下とも1cm近く前へ丸く出る(横顔で下唇が鼻先と顎を結ぶ線より前)。奥へ引き、高さも抑える
+_M='mouth/mouth-';_d=dict(FACE);_d.update({_M+'upperlip-volume-incr':0.05,_M+'lowerlip-volume-incr':0.10,_M+'scale-depth-decr':0.42,_M+'upperlip-height-decr':0.30,_M+'lowerlip-height-decr':0.35,_M+'scale-horiz-decr':0.50,_M+'cupidsbow-incr':0.55,_M+'angles-up':0.45,C+'mouth-corner-puller':0.36});FACE=list(_d.items())
 def tris(F): return np.concatenate([F[:,[0,1,2]],F[:,[0,2,3]]])
 def quadmesh(P,F,UV=None,C=None):
     """四角形 -> 三角形。UV はコーナー毎(F,4,2)なら頂点を複製せず近似的に頂点UVへ畳む"""
@@ -35,14 +38,7 @@ def skin_attr(b,smile=0):
     """頂点属性: x=メラニン体積率, y=血液体積率, z=予備"""
     n=len(b.V);m=masks(n);mel=np.full(n,0.0105);bl=np.full(n,0.0150)
     bl+=0.018*m['cheek']**1.3+0.010*m['nose']+0.012*m['ear']+0.006*m['chin']+0.005*m['lid']; 
-    lp=np.clip((m['lip']-0.25)/0.35,0,1);lp=lp*lp*(3-2*lp)
-    # 唇の輪郭(赤唇縁)を口角まで引く。体積モーフの重みだけだと口角の手前7mmで色が切れる
-    X=np.abs(b.V[:,0])*1e3;Y=b.V[:,1]*1e3-1500;Z=b.V[:,2]*1e3;st=lambda e,w:np.clip(e/w+0.5,0,1)
-    up=np.interp(X,[0,3,6.6,11,15,19,22.5,25.2],[9.9,10.6,11.4,11.0,10.2,8.0,5.6,4.0]);dn=np.interp(X,[0,6,12,16,20,23,25.2],[-12.8,-12.2,-10.0,-7.0,-2.6,1.2,3.4])
-    reg=(Z>120)&(X<27)&(np.abs(Y)<20);ins=st(up-Y,1.6)*st(Y-dn,1.6)*st(25.6-X,1.6)*reg;lp=np.maximum(lp,ins*(0.94-0.10*np.clip((X-16)/9,0,1)))
-    bl=bl*(1-lp)+0.13*lp; mel=mel*(1-lp)+0.012*lp
-    inn=reg*(X<24.5)*st(up-0.8-Y,1.6)*st(Y-dn-0.8,1.6)*np.clip((131.6-0.08*np.maximum(X-18,0)-Z)/2.0,0,1);cor=np.exp(-((X-24.8)**2+(Y-3.8)**2)/(2*1.1**2))*(Z>120);dk=np.maximum(inn,0.75*cor);bl=bl*(1-dk)+0.17*dk;mel=mel*(1-dk)+0.045*dk      # 口の中と口角の奥
-
+    lp=0.0
     # 指先・関節は血色を少し上げる
     for k in range(1,6):
         for sd in 'LR':
@@ -55,6 +51,15 @@ def skin_attr(b,smile=0):
     sc=_s(0.003,0.010,scalp_mask(R))*(R[:,1]>1.56);mel=mel+0.030*sc;bl=bl+0.010*sc      # 髪の生えた地肌は毛根の影で暗い
     ro=1-0.50*lp-0.16*m['nose']*(1-lp)-0.10*m['lid']*(1-lp)
     return np.stack([mel,bl,ro],1)
+def lips(A,Rr):
+    """唇の色を、細分後の細かい頂点へ塗る。A: 頂点属性(メラニン, 血液, 粗さ係数)、Rr: 同じ頂点の基準形での位置"""
+    mel,bl,ro=A[:,0].copy(),A[:,1].copy(),A[:,2].copy();X=np.abs(Rr[:,0])*1e3;Y=Rr[:,1]*1e3-1500;Z=Rr[:,2]*1e3;st=lambda e,w:(lambda t:t*t*(3-2*t))(np.clip(e/w+0.5,0,1))
+    up=np.interp(X,[0,3,6.6,11,15,19,22.5,24.6],[8.4,9.4,10.8,10.3,9.3,7.5,5.4,4.0]);dn=np.interp(X,[0,6,12,16,20,23,24.6],[-12.4,-11.8,-9.6,-6.6,-2.4,1.4,3.0]);reg=(Z>112)&(X<27)&(np.abs(Y)<20)
+    lp=st(up-Y,1.7)*st(Y-dn,2.0)*st(24.8-X,1.6)*reg;mid=np.exp(-((Y+0.3-0.16*np.maximum(X-8,0))/3.2)**2)      # mid: 上下の唇が合わさる線の近く
+    q=np.random.default_rng(4);f=sum(np.sin(X*k+q.uniform(0,6.28)+0.3*Y) for k in (1.1,1.7,2.3))/3
+    b1=0.098+0.034*mid+0.012*(Y>0)+0.008*f;bl=bl*(1-lp)+b1*lp;mel=mel*(1-lp)+(0.012+0.004*mid)*lp
+    inn=reg*(X<23.5)*st(up-0.8-Y,1.6)*st(Y-dn-0.8,1.6)*np.clip((131.6-0.08*np.maximum(X-18,0)-Z)/2.0,0,1);dk=inn*0.9;bl=bl*(1-dk)+0.17*dk;mel=mel*(1-dk)+0.040*dk      # 口の中は暗い粘膜
+    ro=ro*(1-lp)+0.66*lp;return np.column_stack([mel,bl,ro])
 def eyeball(c,gaze,R,iris=(0.5,0.12,265),seed=1):
     """眼球: 強膜 / 角膜(実体の透明固体) / 虹彩(円盤メッシュ, 頂点色)"""
     rng=np.random.default_rng(seed);z=nrm(gaze);x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);M=np.stack([x,y,z],1);out=[]

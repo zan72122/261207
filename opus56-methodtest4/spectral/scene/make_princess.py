@@ -19,7 +19,7 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2,jewels=Tru
     F,FT=b.G['body'];A=princess.skin_attr(b);arm=np.zeros(len(b.V))
     for n,l in b.w.items():
         if any(k in n for k in ('arm','wrist','finger','meta','clavicle','shoulder')): a=np.array(l);arm[a[:,0].astype(int)]+=a[:,1]
-    P,Fq,UV,A2=subdivide(V,F,b.T,FT,np.column_stack([A,b.V,arm]),subd);R=A2[:,3:6];keep=(R[:,1]>1.19)|(A2[:,6]>0.5);Fk=Fq[keep[Fq].all(1)];uvk=UV[keep[Fq].all(1)]
+    P,Fq,UV,A2=subdivide(V,F,b.T,FT,np.column_stack([A,b.V,arm]),subd);R=A2[:,3:6];A2[:,:3]=princess.lips(A2[:,:3],subdivide(Body(princess.FACE_REF).V,F,None,None,None,subd)[0]);keep=(R[:,1]>1.19)|(A2[:,6]>0.5);Fk=Fq[keep[Fq].all(1)];uvk=UV[keep[Fq].all(1)]
     m=princess.quadmesh(P,Fk,uvk,A2[:,:3]);s.mesh('p_body',put(m),'skin');info['skinP']=P;info['skinF']=np.concatenate([Fq[:,[0,1,2]],Fq[:,[0,2,3]]]);info['skinR']=R
     # --- 目・眉・まつ毛: 静止姿勢で作り頭の行列で運ぶ ---
     Hm=b.M['head'];hx=lambda q:np.asarray(q)@Hm[:3,:3].T+Hm[:3,3];rng=np.random.default_rng(3);Pr,_,_,_=subdivide(b.V,F,None,None,None,2);fs=princess.FaceSurf(Pr[Pr[:,1]>1.3],b.center('helper-l-eye')[2]-0.03)

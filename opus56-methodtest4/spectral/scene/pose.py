@@ -24,7 +24,7 @@ class Poser:
             return Wd[b]
         for b in s.b.bones: w(b)
         return rot,Wd
-def fingers(b,sd,curl,spread=0,thumb=(8,10,8)):
+def fingers(b,sd,curl,spread=0,thumb=(8,10,8),abd=0):
     """指の曲げ。curl: 4本指の (付け根,中,先) 角度"""
     r={};J=lambda n,e='head':b.joint(b.bones[n][e])
     k=J(f'finger2-1.{sd}');l=J(f'finger5-1.{sd}');w=J(f'wrist.{sd}');m=J(f'finger3-1.{sd}');pn=nrm(np.cross(k-l,m-w))*(1 if sd=='R' else -1)   # 左右で符号を合わせる。 手の甲/掌の法線
@@ -35,9 +35,11 @@ def fingers(b,sd,curl,spread=0,thumb=(8,10,8)):
             if j==0 and spread: r[n]=r[n]@rotm(pn,spread*(f-3.5)/1.5)
     for j,a in enumerate(thumb):
         n=f'finger1-{j+1}.{sd}';d=nrm(J(n,'tail')-J(n));ax=nrm(np.cross(d,nrm(m-w)));r[n]=rotm(ax,a)
+        if j==0 and abd: r[n]=rotm(pn,abd)@r[n]      # 親指を掌の面の中で横へ開く
     return r,pn
 WR=rotm([0,1,0],-12.0);WT=np.array([0.565,0.012,-0.560])      # 姫の座標 -> 部屋の座標(build.py と共有)
 HAND=dict(knuckle=(0.122,1.219,-0.333),up=(-0.33,0.94,-0.06),palm=(-0.72,-0.16,0.68))   # 部屋の座標: 中指の付け根、指の向き、掌の向き
+ABD=24      # 親指の開き(度)
 OFF=np.zeros(3)      # 背骨・鎖骨の動きの分だけ目標をずらす補正(build で反復)
 def princess_pose(b):
     p=Poser(b)
@@ -49,7 +51,7 @@ def princess_pose(b):
     p.aim('upperarm01.R','lowerarm01.R',el-S);p.aim('lowerarm01.R','wrist.R',wr-el);p.aim('wrist.R','finger3-1.R',WR.T@u);print('前腕の傾き',(WR@nrm(wr-el)).round(2),'手首の反り',round(float(np.degrees(np.arccos(np.clip(nrm(wr-el)@(WR.T@u),-1,1)))),1))
     p.aim('upperarm01.L','lowerarm01.L',[0.40,-0.91,-0.02],twist=0)
     p.aim('lowerarm01.L','wrist.L',[0.26,-0.83,0.49],twist=0)
-    r1,_=fingers(b,'R',[(4,9,7),(3,8,7),(5,11,9),(8,15,12)],spread=-4,thumb=(0,-4,-6))
+    r1,_=fingers(b,'R',[(4,9,7),(3,8,7),(5,11,9),(8,15,12)],spread=-4,thumb=(0,-4,-6),abd=ABD)
     r2,_=fingers(b,'L',[(8,14,8),(12,20,12),(17,25,14),(22,28,16)],spread=-4,thumb=(4,8,8));ex.update(r1);ex.update(r2)
     ex['clavicle.R']=rotm([0,0,1],-3);return p,ex
 def palm(b,V,sd):
