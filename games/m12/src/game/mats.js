@@ -104,7 +104,10 @@ float gSh;`,
   vec3 c=pal(T*.95-uTime*.11+(fl.b-.5)*.035); float deep2=smoothstep(.06,.34,dig),flow=pow(.5+.5*sin(T*15.-uTime*4.2+fl.b*7.),4.),rim=exp(-pow((dig-.034)*46.,2.)); float vein=f2.b*f2.b;
   float hal=0.; for(int i=0;i<6;i++){float a=float(i)*1.0472+.4; hal+=smoothstep(.02,.16,-texture2D(tH,clamp((P+vec2(cos(a),sin(a))*(.13+.09*float(i%2))-FD.xy)*FD.zw,.0012,.9988)).r);} hal/=6.;
   float gk=gm*on*uGroove; vec3 li=mix(c*c*.35+c*(.58+.55*vein),c*.75+vec3(.62,.58,.50),deep2*.62)+(c*.4+.35)*flow*(.30+.5*deep2)+(c*.35+.5)*rim*.75+.5*step(.94,f2.a)*c;
-  outgoingLight=mix(outgoingLight,li,gk*.94); outgoingLight+=c*hal*(1.-gm)*on*uGroove*.42+c*on*uGroove*.03;
+  // on bright morning sand a pale light needs a tinted bank around it, and richer colour inside, to read as light
+  float day=smoothstep(.55,1.,lt),warm=smoothstep(.45,.85,dot(c,vec3(.2126,.7152,.0722)))*day; li=mix(li,li*mix(vec3(1.),c/max(max(c.r,c.g),c.b),.75)*1.02,warm);
+  outgoingLight*=mix(vec3(1.),c*.55+vec3(.30,.22,.34),smoothstep(.0,.75,hal)*(1.-gm)*on*uGroove*.62*day);
+  outgoingLight=mix(outgoingLight,li,gk*.94); outgoingLight+=c*hal*(1.-gm)*on*uGroove*.42*(1.-.72*day)+c*on*uGroove*.03;
   outgoingLight+=pul*(.20+1.5*gm)*(.55+.9*d2.a)*uGroove; float sp=step(.966,gr)*smoothstep(.50,.10,length(fract(P*46.)-.5))*pow(.5+.5*sin(gr*700.+uTime*5.),6.); outgoingLight+=sp*(c*.8+.5)*on*1.6*uGroove;}
  #include <opaque_fragment>`,
     }
