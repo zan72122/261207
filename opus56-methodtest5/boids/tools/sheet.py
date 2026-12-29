@@ -6,7 +6,8 @@ def sheet(out,items,cols,tw=960,th=540,cap=86):
     for i,(p,t,s) in enumerate(items):
         x=14+(i%cols)*(tw+14);y=14+(i//cols)*(th+cap);W.paste(Image.open(p).convert('RGB').resize((tw,th),Image.LANCZOS),(x,y));d.text((x+4,y+th+8),t,font=f(26),fill=(52,42,66));d.text((x+4,y+th+42),s,font=f(20),fill=(96,84,108))
     W.save(out,quality=92)
-if __name__=='__main__':
-    R=json.load(open('work/core/rules.json'));N=dict(all='全部のルール',nosep='分離なし',noali='整列なし',nocoh='結合なし',basic='基本の三つだけ（追加ルールなし）',none='基本の三つなし（追加ルールだけ）',noair='谷風なし（ほかは全部）')
-    st=lambda r:f"最近接 {r['nnd']:.2f} m　0.4 m 未満 {r['tooClose']*100:.0f}%　向きのそろい {r['polar']:.2f}　広がり {r['spread']:.0f} m　群れの数 {r['groups']:.0f}"
-    sheet('shots/compare_rules.jpg',[(f'work/core/{k}.png',N[k],st(R[k])) for k in('all','nosep','noali','nocoh','basic','none')],2)
+if __name__=='__main__':# 数の意味：隣とのずれ＝近い 7 羽との進む向きの差（度）。小さいほど周りとそろう。群れ全体の向きは輪を描くと打ち消し合うので使わない
+    from math import acos,degrees
+    R=json.load(open('pdca/rules.json'));N=dict(all='全部のルール',nosep='分離なし',noali='整列なし',nocoh='結合なし',basic='基本の三つだけ（追加ルールなし）',none='基本の三つなし（追加ルールだけ）')
+    st=lambda r:f"最近接 {r['nnd']:.2f} m　0.4 m 未満 {r['tooClose']*100:.0f}%　隣との向きのずれ {degrees(acos(min(1,r['localAlign']))):.1f}°　広がり {r['spread']:.0f} m　群れの数 {r['groups']:.0f}"
+    sheet('shots/compare_rules.jpg',[(f'work/rules/{k}.jpg',N[k],st(R[k])) for k in N],2)

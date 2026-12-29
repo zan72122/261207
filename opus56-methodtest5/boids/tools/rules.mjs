@@ -1,0 +1,7 @@
+// ルール有無の比較（完成した場面・同じカメラ・同じ始まり）。10 秒までは全部のルールで進め、そこで条件を切り替えて 8 秒後を撮る
+//   node tools/rules.mjs [羽数=10000] [視点=n1_hill] → work/rules/*.jpg と pdca/rules.json → python3 tools/sheet.py
+import fs from'node:fs';import{bundle,serve,open,grab}from'./dev.mjs';
+const N=+(process.argv[2]||1e4),V=JSON.parse(fs.readFileSync('tools/views.json'))[process.argv[3]||'n1_hill'],D='work/www_rules';await bundle('src/dev2.js',D);fs.writeFileSync(D+'/index.html','<!doctype html><meta charset=utf-8><link rel=icon href="data:,"><style>body{margin:0}</style><canvas></canvas><script type=module src=app.js></script>');fs.mkdirSync('work/rules',{recursive:true});
+const s=await serve(D),W=1280,H=720,C=[['all',{}],['nosep',{W_SEP:0}],['noali',{W_ALI:0}],['nocoh',{W_COH:0}],['basic',{W_EXTRA:0}],['none',{W_SEP:0,W_ALI:0,W_COH:0}]],out={};
+await Promise.all([0,1,2].map(async w=>{for(let i=w;i<C.length;i+=3){const[k,o]=C[i];const{b,p}=await open(s.url+`?w=${W}&h=${H}&aa=4&d=.6`,{w:W,h:H});await p.waitForFunction(()=>window.S,{timeout:300000});out[k]=await p.evaluate(([n,o,v])=>{S.F.reset(n,7);S.run(10,6);S.F.set(o);S.run(8,6);S.view(v);S.draw();return S.F.stats()},[N,o,V]);await grab(p,`work/rules/${k}.jpg`,'jpg');await b.close()}}));
+s.close();fs.rmSync(D,{recursive:true});fs.writeFileSync('pdca/rules.json',JSON.stringify(Object.fromEntries(C.map(([k])=>[k,out[k]])),null,1));for(const[k]of C)console.log(k,Object.entries(out[k]).map(([a,b])=>a+' '+b.toFixed(3)).join('  '));
