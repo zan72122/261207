@@ -21,6 +21,12 @@ for n in names:
     P, F, M, T, X = [A[n + '|' + q] for q in 'PFMTX']; F = F.astype('i4'); r2 = (X[:, :2] ** 2).sum(1); X = X.astype('f8'); X[:, 2] -= r2 / (2 * 6.371e6)
     ar = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1); F, M = F[ar > 1e-9], M[ar > 1e-9]
     if not len(F): continue
+    if n.startswith('cairn'):  # 積んだ石のすき間を詰める：上の石を順に下ろして、少し重ねる
+        _, wi = np.unique(np.round(P / 2e-5).astype('i8'), axis=0, return_inverse=True); wf = wi.ravel()[F]; ncc, lc = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[wf[:, 0], wf[:, 1]], np.r_[wf[:, 1], wf[:, 2]])), shape=(int(wi.max()) + 1,) * 2), directed=False); lc = lc[wi.ravel()]; P = P.copy(); top_ = None; dn_ = 0.
+        for c in sorted(range(ncc), key=lambda c: P[lc == c][:, 2].min()):
+            m_ = lc == c; lo_, hi_ = P[m_][:, 2].min() - dn_, P[m_][:, 2].max() - dn_
+            if top_ is not None and lo_ > top_ - .12 * (hi_ - lo_): g_ = lo_ - (top_ - .14 * (hi_ - lo_)); dn_ += g_; hi_ -= g_
+            P[m_, 2] -= dn_; top_ = hi_ if top_ is None else max(top_, hi_)
     mats = names[n]; mid = np.array([MI.get(m if isinstance(m, str) else 'adobe', 0) for m in mats], 'i4')[np.clip(M, 0, len(mats) - 1)]; ctr = (P.min(0) + P.max(0)) / 2; rad = float(np.linalg.norm(P.max(0) - P.min(0)) / 2); sc = float(np.median(np.abs(X[:, 6:9])))
     # 部品（戸・窓・灯り）を面ごとに見分ける。最初に置いた物の部品の箱を、原型の座標へ戻して使う
     fp_ = np.zeros(len(F), 'i4'); S0 = sem_of.get((n, 0)); nparts = len(S0) - 1 if S0 else 0; fc = P[F].mean(1)
@@ -53,10 +59,27 @@ for n in names:
         def node(t):  # 葉の軸に沿った位置 t(0..1) での中心
             w = np.maximum(0, 1 - np.abs((tl - lo_[lu]) / ln[lu] - t) * 3.5) + 1e-6; W = np.bincount(lu, w, nu); c = np.stack([np.bincount(lu, VP[use][:, q] * w, nu) / W for q in range(3)], 1); return c + ax * (lo_ + t * ln - np.einsum('ij,ij->i', c - cen, ax))[:, None]
         N0, N1, N2 = node(0.), node(.45), node(1.); LEAFN = nu
+    # つながった部品ごとに見張る：細い柱が潰れて消えたり、積んだ石が縮んで離れたりしないように、面積と大きさを保つ
+    fit = {}
+    if len(hard):
+        g_ = coo_matrix((np.ones(len(hard) * 2), (np.r_[wid0[hard[:, 0]], wid0[hard[:, 1]]], np.r_[wid0[hard[:, 1]], wid0[hard[:, 2]]])), shape=(int(wid0.max()) + 1,) * 2); nc_, lb_ = connected_components(g_, directed=False); VC = lb_[wid0]
+        farea = lambda f: np.linalg.norm(np.cross(VP[f[:, 1]] - VP[f[:, 0]], VP[f[:, 2]] - VP[f[:, 0]]), axis=1) / 2
+        def boxes(f): v = np.unique(f); lo, hi = np.full((nc_, 3), 1e9), np.full((nc_, 3), -1e9); np.minimum.at(lo, VC[v], VP[v]); np.maximum.at(hi, VC[v], VP[v]); return lo, hi, v
+        HC = VC[hard[:, 0]]; HA = np.bincount(HC, farea(hard), nc_); HL, HH, _ = boxes(hard); EXT = np.sort(np.maximum(HH - HL, 0), 1)
+    def hold(f, ev):
+        big = (EXT[:, 2] > 3.0 * ev) & (HA / np.maximum(EXT[:, 2], 1e-9) > 1.1 * ev)  # 画面で3画素より長く、およそ3分の1画素より太い部品だけ
+        for q_ in (.5, .25, .12, .05):
+            a1 = np.bincount(VC[f[:, 0]], farea(f), nc_) if len(f) else np.zeros(nc_); lost = big & (a1 < .62 * HA)
+            if not lost.any(): break
+            r_ = mo.simplify(VP, hard[lost[HC]], 1, ev * q_, None, None, None, mo.ABS)[0]; f = np.concatenate([f[~lost[VC[f[:, 0]]]], r_]) if len(f) else r_
+        if not len(f): return f, None
+        lo, hi, v = boxes(f); w0, w1 = HH - HL, hi - lo; ok = big[:, None] & (w1 > .5 * w0) & (w1 < .995 * w0); sc_ = np.where(ok, w0 / np.maximum(w1, 1e-9), 1.); of_ = np.where(ok, HL, lo); c_ = VC[v]; return f, (v, of_[c_] + (VP[v] - lo[c_]) * sc_[c_])
     for k in range(int(base.min()), len(ERR)):
         if k > base.max() + 3: break
-        e = ERR[k] / sc * (fine if k < 3 else 1)
-        if len(cur): cur = mo.simplify(VP, cur, 1, e, None, None, None, mo.ABS | mo.PRUNE)[0]
+        e = ERR[k] / sc * (fine if k < 3 else 1) * (.2 if S0 and k < 4 and len(hard) * len(X) < 6000 else 1.)  # 数も面も少ない物は、元の形に近いまま
+        if len(cur):
+            cur = mo.simplify(VP, cur, 1, e, None, None, None, mo.ABS | mo.PRUNE)[0]
+            if k: cur, fit[k] = hold(cur, ERR[k] / sc)
         f2 = cur
         if len(soft):
             # 0段は元の形、1段から先は葉1枚＝菱形（2面）。枚数を減らした分だけ幅を広げ、茂りの面積を保つ
@@ -68,7 +91,10 @@ for n in names:
         if k >= 4 and not len(soft) and len(f2) > cap_: f2 = mo.sloppy(VP, F0, int(cap_), 1.)
         if not len(f2) and not any(len(q) for q in lv.values()): f2 = mo.sloppy(VP, F0, 12, 1.); f2 = f2 if len(f2) else F0[np.argsort(-np.linalg.norm(np.cross(VP[F0[:, 1]] - VP[F0[:, 0]], VP[F0[:, 2]] - VP[F0[:, 0]]), axis=1))[:12]]
         lv[k] = f2
-    lv = {k: finish(v) for k, v in lv.items()}; stat[n] = (len(F), {k: len(v['F']) for k, v in lv.items()}, len(X))
+    def held(k):
+        if fit.get(k) is None: return None
+        W = VP.copy(); W[fit[k][0]] = fit[k][1]; return W
+    lv = {k: finish(v, held(k)) for k, v in lv.items()}; stat[n] = (len(F), {k: len(v['F']) for k, v in lv.items()}, len(X))
     for i, x in enumerate(X):
         b = int(base[i]); R = eul(*x[3:6]); s = x[6:9]; flip = np.prod(np.sign(s)) < 0; go = len(OBJ); E = sem_of.get((n, i)); m0 = lv[b] if len(lv[b]['F']) else next((lv[k] for k in sorted(lv) if len(lv[k]['F'])), None)
         if m0 is None: m0 = finish(F0)

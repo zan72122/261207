@@ -45,7 +45,10 @@ lid = np.zeros(len(P))
 for e in eyes: v = P - e; el = np.degrees(np.arctan2(v[:, 1], v[:, 2])); d = np.linalg.norm(v, axis=1); lid = np.maximum(lid, ss(2, 14, el) * ss(78, 40, el) * ss(ER * 2.15, ER * 1.45, d) * ss(ER * 1.42, ER * .75, np.abs(v[:, 0])) * (v[:, 2] > 0))
 # 遮り：首・耳の裏・脇
 lab = np.c_[Cs]; lip = ss(.10, .22, Cs[:, 0] - Cs[:, 1]) * (np.abs(P[:, 0]) < .035) * (P[:, 1] < eyes[0, 1] - .045) * (P[:, 1] > eyes[0, 1] - .085) * (P[:, 2] > .13)
-put('skin', P, N, FF, Cs, np.c_[lid, lip, scalp, np.clip(R[:, 1], 0, 1)], weights(P))
+sW = weights(P); BN0 = [b['n'].split('.')[0] for b in J['bones']]; armb = np.array([n in ('shoulder', 'elbow', 'wrist') for n in BN0])
+for s_ in 'LR':  # 手首から先は太ももに近くても、その側の腕の骨だけに付ける
+    e, w0 = JJ[f'lowerarm01.{s_}'], JJ[f'wrist.{s_}']; Ln = np.linalg.norm(w0 - e); u = (w0 - e) / Ln; t = (P - e) @ u / Ln; d = np.linalg.norm(P - e - ((P - e) @ u)[:, None] * u, axis=1); m = (t > .12) & (d < np.where(t < 1.0, .078, .17)) & (np.abs(P[:, 0]) > .1) & (sW[:, armb].sum(1) > 0) | ((t > .9) & (d < .17) & (np.abs(P[:, 0]) > .125) & (P[:, 1] > w0[1] - .22)); m &= np.sign(P[:, 0]) == np.sign(w0[0]); own = np.array([b['n'].endswith('.' + s_) for b in J['bones']]) & armb; W1 = sW[m] * own; z0 = W1.sum(1) < .05; W1[z0] = 0; W1[np.ix_(z0, [[b['n'] for b in J['bones']].index(f'wrist.{s_}')])] = 1; print('腕だけに付け直した点', s_, m.sum(), 'うち他の骨だけだった点', z0.sum()); sW[m] = W1 / W1.sum(1, keepdims=True)
+put('skin', P, N, FF, Cs, np.c_[lid, lip, scalp, np.clip(R[:, 1], 0, 1)], sW)
 # ---------------- 衣装の等値面（原版 dress.py の胴着・肩掛け・靴を基本姿勢で作り直す）
 Pz, Nz = Y(bP[used]), Y(bN[used]); Jz = {k: Y(v) for k, v in JJ.items()}
 def sdf(lo, hi, h, smooth=0.):
@@ -62,7 +65,9 @@ def dress(k, f, target, mat, lo=lo, h=h, W=None, err=.004):
 dress('bodice', bod, 5200, 1); YP = dress('yoke', yoke, 5200, 2, err=.002)[0]
 # ---------------- 腰の輪（スカートの付け根）と、上腕の袖口の輪
 def ring(zt, pts, n=64): c = pts.mean(0); a = np.arctan2(pts[:, 0] - c[0], pts[:, 2] - c[2]); r = np.hypot(pts[:, 0] - c[0], pts[:, 2] - c[2]); t = np.arange(n) / n * 2 * np.pi; R_ = np.array([np.max(r[np.abs(np.angle(np.exp(1j * (a - x)))) < .16]) for x in t]); [R_.__setitem__(slice(None), (np.roll(R_, 1) + 2 * R_ + np.roll(R_, -1)) / 4) for _ in range(6)]; return c, R_
-q = Yi(iso(np.maximum.reduce([E - .0095, WZ - .022 - z, z - 1.05, np.abs(G[..., 0]) - .165]), lo, h)[0]); q = q[np.abs(q[:, 1] - WZ) < .010]; wc, wr = ring(WZ, q); wc[1] = WZ; print('腰', wc, wr.min(), wr.max())
+q = Yi(iso(np.maximum.reduce([E - .0095, WZ - .022 - z, z - 1.05, np.abs(G[..., 0]) - .165]), lo, h)[0]); q = q[np.abs(q[:, 1] - WZ) < .010]; wc, wr = ring(WZ, q); wc[1] = WZ
+# 腰の輪は胴だけから測る（下げた腕が高さを横切るので、腕の骨に付く点は除く）
+_b = bP[used]; _k = (np.abs(_b[:, 1] - WZ) < .014) & (np.abs(_b[:, 0]) < .150) & (aW_[used] < .12); wc, wr = ring(WZ, _b[_k]); wc[1] = WZ; wr = wr + .0115; print('胴の点', _k.sum()); print('腰', wc, wr.min(), wr.max())
 l3, h3 = np.array([-.26, -.36, -.02]), np.array([.26, .14, .16]); E, G = sdf(l3, h3, .0045, .008); foot = np.array([JJ['foot.L'], JJ['foot.R']]); dress('shoe', np.maximum(E - .0065, G[..., 2] - .082 - .030 * np.cos(np.arctan2(G[..., 1], .1))), 2200, 3, lo=l3, h=.0045)
 # ---------------- ティアラ：地金・宝石・真珠をひとつに。髪飾りの金具として頭の骨へ
 TP, TF, TN, TM = [], [], [], []; o = 0

@@ -7,7 +7,7 @@ const FX = '水脈：砂に湿った筋ができて泉へ水が走り、水か�
 const chainText = (o, r) => r.chain.filter((c) => { if (!c.who.startsWith('kid')) return c.who !== 'parent' || o.of != null; const root = o.of ?? o.i, t = c.who.split(':')[1]; return (kids.get(root) || []).some((k) => k.t === t && k !== o); }).map((c) => `${c.who}→${c.verb}×${c.n}`);
 const structures = [], scatter = new Map(); let nS = 0; const far = (o) => Math.max(Math.abs(o.p[0]), Math.abs(o.p[2])) > 62;
 for (const o of L) { const r = rule(o.t, o.k, o.s, o.mv ? o.mv[0] || o.mv.kind || '' : ''); if (!VERB[r.verb]) err.push([o.id, r.verb]); const ch = chainText(o, r); if (!ch.length && o.t !== 'scatter') ch.push('spring→vein×1');
-  const e = { on_touch: r.verb, 起きる事: VERB[r.verb], sound: r.snd, chain: ch, water: +gainOf(r, far(o)).toFixed(3) };
+  const e = { on_touch: r.verb, 起きる事: VERB[r.verb], sound: r.snd, chain: ch, water: +gainOf(r, far(o)).toFixed(3) }; if (o.k === 'fennec') Object.assign(e, { 起きる事: 'ぴょんと跳ねて鳴く。生きて動く相棒で、ふだんは姫のそばに座り、しばらく触られないと次の水源へ先に走って砂を掘って教える。花が開くと走り回る', sound: 'yip' });
   if (o.t === 'scatter') { nS++; const k = scatter.get(o.k); if (k) { k.count++; k.ids[1] = o.i; } else scatter.set(o.k, { kind: o.k, group: GREEN(o.k) ? '草' : STONE(o.k) ? '石' : '敷物・床・跡', count: 1, ids: [o.i, o.i], ...e }); } else structures.push({ i: o.i, id: o.id, type: o.t, kind: o.k, part_of: o.of ?? null, pos: o.p.map((v) => +v.toFixed(2)), ...e }); }
 // 物の一覧に入らない、場面の主役たち
 const fixed = [

@@ -47,7 +47,7 @@ uniform sampler2DShadow ssT,sdT;
 vec3 skyCol(vec3 d){float x=sqrt(abs(d.y));vec2 k=normalize(KD.xz);float c=smoothstep(-0.35,1.0,dot(vec3(d.x,abs(d.y),d.z),normalize(vec3(k.x,0.18,k.y))));return texture(skyT,vec2(x*0.984+0.008,c*0.5+0.25)).rgb;}
 vec3 ambient(vec3 n,float ao){vec2 k=normalize(KD.xz);float s=dot(n.xz,k)*0.5+0.5;vec3 side=mix(AA.rgb,AT.rgb,s*s*(3.0-2.0*s)),a=n.y>0.0?mix(side,AU.rgb,n.y*n.y):mix(side,AG.rgb,-n.y);a+=AG.rgb*(0.34-0.30*n.y);return a*mix(0.55*ao,ao,0.55+0.45*ao);}
 float tap(sampler2DShadow t,vec2 uv,float z,vec2 o){return 0.25*(textureLod(t,vec3(uv+vec2(-o.x,-o.y*0.4),z),0.0)+textureLod(t,vec3(uv+vec2(o.x,-o.y*0.7),z),0.0)+textureLod(t,vec3(uv+vec2(-o.x*0.5,o.y),z),0.0)+textureLod(t,vec3(uv+vec2(o.x*0.7,o.y*0.6),z),0.0));}
-float shStat(vec3 wp,vec3 n){vec3 a=(SS*vec4(wp+n*0.07,1.0)).xyz;float e=max(abs(a.x),abs(a.y));if(e>=0.995||a.z>=1.0)return 1.0;float s=tap(ssT,a.xy*0.5+0.5,a.z*0.5+0.5-0.0004,vec2(1.3/4096.0,1.3/2048.0));return mix(s,1.0,smoothstep(0.90,0.99,e));}
+float shStat(vec3 wp,vec3 n){vec3 a=(SS*vec4(wp+n*0.07,1.0)).xyz;float e=max(abs(a.x),abs(a.y));if(e>=0.995||a.z>=1.0)return 1.0;float s=tap(ssT,a.xy*0.5+0.5,a.z*0.5+0.5-0.00010,vec2(1.3/4096.0,1.3/2048.0));return mix(s,1.0,smoothstep(0.90,0.99,e));}
 float shDyn(vec3 wp,vec3 n){vec3 a=(SD*vec4(wp+n*(0.006+0.8*shp.z),1.0)).xyz;if(max(abs(a.x),abs(a.y))<0.98&&abs(a.z)<1.0)return tap(sdT,a.xy*0.5+0.5,a.z*0.5+0.5-0.0006,vec2(1.3*prn.w));return 1.0;}
 float shadowAt(vec3 wp,vec3 n){return mix(1.0,min(shStat(wp,n),shDyn(wp,n)),KD.w);}
 float contact(vec3 p){float o=1.0;for(int i=0;i<${NBLOB};i++){vec4 b=blob[i];if(b.w<=0.0)continue;vec3 d=p-b.xyz;float q=length(vec3(d.x,d.y*1.6,d.z))/b.w;o*=1.0-0.55*exp(-q*q*2.2);}return o;}
