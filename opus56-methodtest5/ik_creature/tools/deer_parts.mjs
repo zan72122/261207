@@ -32,7 +32,7 @@ export default function ({ Model, put, Q, ss }) {
   HM.disp = (p, d) => Math.abs(d) > .02 ? 0 : -.0005 * (vnoise(p[1] * 90 + (p[0] + .1) * 30, 3) - .5);
   const hm = HM.mesh(.0021 * Q, [-.15, -.006, -.065, .03, .10, .065], p => -p[1]);
   const all = { P: [], N: [], I: [], b: [] }; let base = 0;
-  for (const [b, k, s] of [['fhoofL', 1.08, -1], ['fhoofR', 1.08, 1], ['hhoofL', 1.0, -1], ['hhoofR', 1.0, 1]]) { const o = b[0] === 'f' ? J.fToe : J.hToe; for (let v = 0; v < hm.pos.length / 3; v++) { all.P.push(o[0] + hm.pos[v * 3] * k, hm.pos[v * 3 + 1] * k, o[2] * s + hm.pos[v * 3 + 2] * k * (b[0] === 'f' ? 1.03 : .97)); all.N.push(hm.nrm[v * 3], hm.nrm[v * 3 + 1], hm.nrm[v * 3 + 2]); all.b.push(b); } for (const i of hm.idx) all.I.push(i + base); base += hm.pos.length / 3; }
+  for (const [b, k, s] of [['fhoofL', .93, -1], ['fhoofR', .93, 1], ['hhoofL', .88, -1], ['hhoofR', .88, 1]]) { const o = b[0] === 'f' ? J.fToe : J.hToe; for (let v = 0; v < hm.pos.length / 3; v++) { all.P.push(o[0] + hm.pos[v * 3] * k, hm.pos[v * 3 + 1] * k, o[2] * s + hm.pos[v * 3 + 2] * k * (b[0] === 'f' ? 1.03 : .97)); all.N.push(hm.nrm[v * 3], hm.nrm[v * 3 + 1], hm.nrm[v * 3 + 2]); all.b.push(b); } for (const i of hm.idx) all.I.push(i + base); base += hm.pos.length / 3; }
   const hM = { pos: new Float32Array(all.P), nrm: new Float32Array(all.N), idx: new Uint32Array(all.I) }; put('hoof', hM, rigid(hM, (p, v) => all.b[v], p => [0, ss(.02, .09, p[1]), 0, 0, 0, 0, 1, 0]));
   // ---------- 耳：葉形の器。外面と内面を持つ閉じた殻
   const ear = s => { const U = 26, W = 18, P = [], N = [], I = [], T = [], F = [], Ln = .205; const ax = norm([-.30, .60, .74]), op = norm([.80, .10, .45]), sd = norm(cross(ax, op)), oo = cross(sd, ax);
