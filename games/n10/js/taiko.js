@@ -441,7 +441,8 @@ const post = (() => {
     gl_FragColor=vec4(texture2D(b,vUv).rgb+c*k,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: .9 } });
   const out = mk(`varying vec2 vUv; uniform sampler2D t; uniform sampler2D b; uniform float bloom,uNight,uTime,expo,fade; uniform vec3 fadeCol;
     vec3 neutral(vec3 c){ float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); const float s=.76; if(p<s) return c; float d=1.-s; float n=1.-d*d/(p+d-s); c*=n/p; float g=1.-1./(.15*(p-n)+1.); return mix(c,vec3(n),g); }
-    void main(){ vec3 c=texture2D(t,vUv).rgb+texture2D(b,vUv).rgb*bloom; c*=expo;
+    void main(){ vec3 c=texture2D(t,vUv).rgb+texture2D(b,vUv).rgb*bloom*mix(.30,1.,smoothstep(.15,.85,uNight));   /* 明るい夕方は、にじみを弱く(白い毛や赤いはっぴが白く飛ばないように) */
+ c*=expo;
       vec2 q=vUv-.5; float v=1.-dot(q,q)*mix(.42,.75,uNight); c*=v;
       float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,mix(1.1,1.14,uNight));
       c=mix(c,c*vec3(.93,.98,1.09)+vec3(.0,.002,.010),uNight*.7); c=neutral(max(c,0.));
@@ -1065,7 +1066,7 @@ function buildEnv() {
 }
 /* ── 空気の色:0 = 日が沈んだばかり、1 = 祭りの夜 ── */
 const MOOD = [
-  { k: 0,   top: '#3f63b4', mid: '#a88ac8', low: '#ffb184', fog: '#b08fae', key: '#cfd8ff', ki: 1.55, hs: '#b9c2ff', hg: '#8a7a86', hi: 1.15, rim: '#ffcfb8', ri: .75, r: ['#8b80b4', '#6b6796', '#4f547c'] },
+  { k: 0,   top: '#3f63b4', mid: '#a88ac8', low: '#ffb184', fog: '#b08fae', key: '#cfd8ff', ki: 1.45, hs: '#b9c2ff', hg: '#8a7a86', hi: 1.05, rim: '#ffcfb8', ri: .60, r: ['#8b80b4', '#6b6796', '#4f547c'] },
   { k: .5,  top: '#27408f', mid: '#6a5cae', low: '#e58a86', fog: '#6f5f97', key: '#b9c8ff', ki: 1.35, hs: '#96a4f4', hg: '#6b6078', hi: .98, rim: '#ffb99a', ri: .75, r: ['#5a5594', '#474a7e', '#353c64'] },
   { k: 1,   top: '#0a1138', mid: '#212c6b', low: '#6d4c8a', fog: '#2c2c62', key: '#a4b9ff', ki: 1.0, hs: '#7a8cf0', hg: '#4b4566', hi: .78, rim: '#ffb184', ri: .8, r: ['#2c3170', '#232a5e', '#1b2349'] }
 ].map(m => { const o = {}; for (const k in m) o[k] = Array.isArray(m[k]) ? m[k].map(x => new THREE.Color(x)) : typeof m[k] === 'string' ? new THREE.Color(m[k]) : m[k]; return o; });
