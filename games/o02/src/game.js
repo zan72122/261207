@@ -78,7 +78,7 @@ function carry(c, dt) {
   if (e) {
     // 障害物にこつん
     for (const [ox, oz, r, k] of OBS()) { const dx = c.x - ox, dz = c.z - oz, d = hyp(dx, dz), m = r + 0.42; if (d < m) { const nx = dx / (d || 1), nz = dz / (d || 1), vr = -(c.vx * nx + c.vz * nz); c.x = ox + nx * m; c.z = oz + nz * m; if (vr > 0) { c.vx += nx * vr * 1.35; c.vz += nz * vr * 1.35; } if (vr > 1.6 && c.cool <= 0 && c.t > 0.35) { c.cool = 0.45; if (bump(c, nx, nz, vr, k)) return; } } }
-    const K = 62, D = 4.4; for (let i = 0; i < n; i++) { c.ovx += (-c.ax - c.ox * K - c.ovx * D) * q; c.ovz += (-c.az - c.oz * K - c.ovz * D) * q; c.ox += c.ovx * q; c.oz += c.ovz * q; }
+    const K = 62, D = 4.4, calm = 1 - clamp(cz.k * 4 - 0.1); /* カメラが動いた分の揺れは数えない */ for (let i = 0; i < n; i++) { c.ovx += (-c.ax * calm - c.ox * K - c.ovx * D) * q; c.ovz += (-c.az * calm - c.oz * K - c.ovz * D) * q; c.ox += c.ovx * q; c.oz += c.ovz * q; }
     const rim = RIM() * (1 + 1.2 * clamp(cz.k * 3)), o = hyp(c.ox, c.oz), l = clamp(o / rim); c.l = Math.max(l, damp(c.l || 0, l, 4, dt)); const L = clamp((c.l - 0.3) / 0.6);
     c.tick -= dt * (1 + 9 * L); if (c.tick < 0 && c.t > 0.3) { c.tick = 1; if (L > 0.08) { snd.play('tick', L); if (L > 0.5) hen.setEye(EYE.worry, 0.2); } }
     if (o > rim && c.t > 0.3) { drop(c, 'slip'); return; }
@@ -265,6 +265,7 @@ let rb; function rainbow(on) { if (!rb) { rb = new Mesh(new TorusGeometry(13, 1.
 const near = (x, y, L, f, r) => { let b = null, d0 = r; for (const o of L) { const [sx, sy] = toScreen(...f(o)), d = hyp(sx - x, sy - y); if (d < d0) { d0 = d; b = o; } } return b; };
 const pickEgg = (x, y, r) => near(x, y, eggs.filter((e) => e.st === 'bed' || e.st === 'rest' || (e.st === 'lay' && e.t > 0.3)), (e) => [e.x, e.y + 0.05, e.z], r);
 function down(id, x, y) {
+  if (!G.live) return;
   if (!snd.on) snd.init(); snd.resume(); if (!G.started) start(); G.idle = 0; hideHand(); const u = ppu(), p = { x, y, t: G.rt }; ptrs.set(id, p);
   const e = pickEgg(x, y, u * 0.98); if (e && carr.length < 2) { p.c = grab(e, id, x, y); return; }
   if (G.phase === 'ready') { const s = toScreen(NEST.x, 0.6, NEST.z); if (hyp(s[0] - x, (s[1] - y) * 1.2) < u * 2.1) { hit(x, y, 0.6, P); knock(P.x, P.z); p.k = 1; return; } }
@@ -354,6 +355,7 @@ function step(dt) {
 }
 function size() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; camB.d = 19 * Math.max(1, 1.43 / cam.aspect); cam.updateProjectionMatrix(); R.setPixelRatio(DPR); R.setSize(w, h, false); }
 addEventListener('resize', size); size();
+el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (G.rt > 5) { store(); setTimeout(() => location.reload(), 500); } }); // 描画を取り上げられたら、続きから開き直す
 
 // ── はじまり：最初のたまご3つはもうある
 W.keep = () => { for (const y of yolks.L) if (y.st === 'home' && !y.par && !y.fl && y.kind !== KIND.sun && y.kind !== KIND.hero) W.flatten(y.x, y.z, 0.95 * y.r, 1); };
@@ -362,5 +364,7 @@ let last = 0, ft = 16, slowN = 0; const manual = QS.has('manual');
 function frame(now) { if (!manual) requestAnimationFrame(frame); const raw = now - last; last = now; const dt = clamp(raw / 1000, 0.001, 0.05); step(dt); if (!G.skip) R.render(scene, cam); ft = mix(ft, Math.min(raw, 100), 0.05); if (ft > 21.5 && DPR > 1.2 && ++slowN > 50) { slowN = -30; DPR = Math.max(1.2, DPR - (ft > 30 ? 0.5 : 0.25)); size(); if (DPR < 1.5 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; } } else if (ft < 19) slowN = Math.max(0, slowN - 1); }
 // 使う材質をぜんぶ先に用意しておく（割れた瞬間に止まらないように）
 function warmUp() { rainbow(0); const L = []; scene.traverse((o) => { if (!o.isMesh) return; L.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh) o.count = Math.max(1, o.count); }); R.render(scene, cam); for (const [o, v, n] of L) { o.visible = v; if (o.isInstancedMesh) o.count = n; } }
-camera(0.016); warmUp(); if (manual) { step(0.016); R.render(scene, cam); } else requestAnimationFrame((t) => { last = t - 16; frame(t); }); requestAnimationFrame(() => document.body.classList.add('on'));
-window.__game = { ready: true, state: () => ({ phase: G.phase, round: G.round, need: CAP(), nest: G.count, placed: G.placed, broken: G.broken, hatched: G.hatched, caught: G.caught, bounced: G.saved, chicks: chicks.L.length, balloons: bal.length, pops: G.pops || 0, yolks: yolks.L.map((y) => Object.keys(KIND)[y.kind] + ':' + y.st), flags: flags.got.slice(), flowers: flowers.L.length, eggs: eggs.map((e) => [e.st, e.type, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]), last: G.last, style: G.style, dance: +G.dance.toFixed(1), t: +G.rt.toFixed(2), ts: +G.ts.toFixed(2), dpr: DPR }), step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); }, render: () => R.render(scene, cam), screen: toScreen, info: () => ({ ...R.info.render, geo: R.info.memory.geometries, prog: R.info.programs.length }), scene, G, eggs, hen, sheep, chicks, yolks, flags, snd, spots: { POND, SLAB, PEAK, NEST, BED, TREE, COOP } };
+camera(0.016);
+const go = () => { warmUp(); if (manual) { step(0.016); R.render(scene, cam); } else requestAnimationFrame((t) => { last = t - 16; frame(t); }); requestAnimationFrame(() => document.body.classList.add('on')); G.live = 1; if (window.__game) window.__game.ready = true; };
+window.__game = { ready: false, state: () => ({ phase: G.phase, round: G.round, need: CAP(), nest: G.count, placed: G.placed, broken: G.broken, hatched: G.hatched, caught: G.caught, bounced: G.saved, chicks: chicks.L.length, balloons: bal.length, pops: G.pops || 0, yolks: yolks.L.map((y) => Object.keys(KIND)[y.kind] + ':' + y.st), flags: flags.got.slice(), flowers: flowers.L.length, eggs: eggs.map((e) => [e.st, e.type, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]), last: G.last, style: G.style, dance: +G.dance.toFixed(1), t: +G.rt.toFixed(2), ts: +G.ts.toFixed(2), dpr: DPR }), step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); }, render: () => R.render(scene, cam), screen: toScreen, info: () => ({ ...R.info.render, geo: R.info.memory.geometries, prog: R.info.programs.length }), scene, G, eggs, hen, sheep, chicks, yolks, flags, snd, spots: { POND, SLAB, PEAK, NEST, BED, TREE, COOP } };
+if (manual || !R.extensions.has('KHR_parallel_shader_compile')) go(); else { rainbow(0); let once = 0; const f = () => once++ || go(); setTimeout(f, 6000); R.compileAsync(scene, cam).then(f, f); }
