@@ -68,7 +68,14 @@ def house():
     # plaster + timber frame
     ridge=4.05; um=(u0+u1)/2; o.append((boxm((um,(t0+t1)/2,(zs+zw)/2),((u1-u0)/2-.02,(t1-t0)/2-.02,(zw-zs)/2),None,.05,(22,28,14),4,.012),'plaster',1))
     for t in (t0+.02,t1-.02): # gable triangles as thin prisms
-        v=np.array([[u0+.02,t-.02,zw],[u1-.02,t-.02,zw],[um,t-.02,ridge-.10],[u0+.02,t+.02,zw],[u1-.02,t+.02,zw],[um,t+.02,ridge-.10]]); f=np.array([[0,1,2],[3,5,4],[0,3,4],[0,4,1],[1,4,5],[1,5,2],[2,5,3],[2,3,0]]); vv=v[f].reshape(-1,3); o.append((M(vv,np.arange(len(vv)).reshape(-1,3)),'plaster',2))
+        A,B_,C_=np.array([u0+.02,t,zw]),np.array([u1-.02,t,zw]),np.array([um,t,ridge-.10]); n=18; id={}; v=[]; f=[]
+        for a in range(n+1):
+            for b in range(n+1-a): id[a,b]=len(v); v.append(A+(B_-A)*a/n+(C_-A)*b/n)
+        for a in range(n):
+            for b in range(n-a):
+                f.append([id[a,b],id[a+1,b],id[a,b+1]])
+                if a+b<n-1: f.append([id[a+1,b],id[a+1,b+1],id[a,b+1]])
+        v=np.array(v)+[0,-.02 if t<0 else .02,0]; f=np.array(f); o.append((M(v,f if t<0 else f[:,::-1]),'plaster',2))
     def beam(a,b,w=.13,t=.11,up=(0,0,1),s=0): o.append((plank(a,b,w,t,up,s,.008,.25,6),'woodDark',s))
     for u,nx in ((u0,-1),(u1,1)):
         for t in np.linspace(t0+.05,t1-.05,5): beam([u,t,zs],[u,t,zw],.13,.10,(1,0,0),int(t*50)+99)

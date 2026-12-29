@@ -113,8 +113,8 @@ def plant_world(P,W,ex_meshes,ck,wd):
     nz=lambda x,y,s,k=0:noise(np.stack([x*s,y*s,0*x+k],-1),5)*.5+.5
     vis=lambda x,y:ss(-7,-5.2,y)*ss(6.2,4.5,np.abs(x)); D=lambda x,y:dW(x,y)
     sets=[]
-    def inst(name,base,pos,nn,smin,smax,k=.5,tint=.10,sink=.0,wind=1.,az=None,shadow=True,drop=None):
-        n=len(pos); s=r.uniform(smin,smax,n); a=r.uniform(0,6.283,n) if az is None else az; q=quat(basis(nn,a,k)); tn=np.clip(1+r.normal(0,tint,(n,1))+r.normal(0,tint*.35,(n,3)),.6,1.5); P.addInst(name,'leaf',base,np.concatenate([pos-nn*sink,s[:,None]],1),q,tn,wind,shadow,drop); sets.append((name,n,n*len(base['f'])))
+    def inst(name,base,pos,nn,smin,smax,k=.5,tint=.10,sink=.0,wind=1.,az=None,shadow=True,drop=None,probe=None):
+        n=len(pos); s=r.uniform(smin,smax,n); a=r.uniform(0,6.283,n) if az is None else az; q=quat(basis(nn,a,k)); tn=np.clip(1+r.normal(0,tint,(n,1))+r.normal(0,tint*.35,(n,3)),.6,1.5); P.addInst(name,'leaf',base,np.concatenate([pos-nn*sink,s[:,None]],1),q,tn,wind,shadow,drop,probe); sets.append((name,n,n*len(base['f'])))
     # lawn: short tufts, denser at the waterside in view
     area=lambda n,d:int(n)
     dn=lambda x,y:vis(x,y)*np.clip(.25+.9*nz(x,y,1.3),0,1)*(.30+.70*ss(3.2,.2,D(x,y)))*np.where(y>2.6,.25,1)
@@ -139,7 +139,11 @@ def plant_world(P,W,ex_meshes,ck,wd):
     clear=lambda I:I[(np.abs(V[I][:,0]-1.6)>.0)&~((V[I][:,0]>.55)&(V[I][:,2]>1.2)&(V[I][:,1]<2.75))]
     J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,6,.24),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
     e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.44]; I=clear(I)
-    if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az)
+    if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az,probe=(V[I]+N[I]*.09,N[I]))
+    # window box of the mill
+    from mill import L2W
+    R_,c_=L2W([*WHEEL['c'][:2],0]); m_=46; q_=np.stack([2.025+r.uniform(-.37,.37,m_),-1.75+r.uniform(-.05,.045,m_),np.full(m_,1.622)],1)@R_.T+c_; nn_=np.tile([0,0,1.],(m_,1))+R_[:,1]*-.35; nn_/=np.linalg.norm(nn_,axis=1,keepdims=True); pb_=lambda e:(q_[e]+[0,0,.10]-R_[:,1]*.06,nn_[e]); e=np.arange(m_)
+    inst('boxa',daisy(7,6,1),q_[e%3==0],nn_[e%3==0],.9,1.25,.9,.06,.0,.7,probe=pb_(e%3==0)); inst('boxb',bell(9),q_[e%3==1],nn_[e%3==1],.55,.85,.9,.06,.01,.7,probe=pb_(e%3==1)); inst('boxc',cover(8,11),q_[e%3==2],nn_[e%3==2],1.5,2.3,.9,.08,.0,.5,probe=pb_(e%3==2))
     # gravel: small rounded stones on the bed and the banks (too small to matter for the flow)
     gk=lambda x,y,z:(dW(x,y)<.45)&(hm.at(x,y)<z+.02); p,n=scatter(r,16000,lambda x,y:np.clip(.25+ss(.35,.65,nz(x,y,2.1,51)),0,1)*ss(.45,.0,D(x,y))*ss(-6.2,-5.4,y),bed,hm,gk,(-3.6,3.6),(-6,2.3),.028); w=r.integers(0,3,len(p)); cg=['pebbleA','pebbleB','pebbleC']
     for k in range(3):
