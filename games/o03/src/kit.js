@@ -148,5 +148,13 @@ export function makeMat(o = {}) {
   m.customProgramCacheKey = () => 'candy';
   return m;
 }
+// meadow and hills: the same material, but the hue drifts with the time of day (green -> lilac -> violet)
+export const LAND = { c: { value: new Color('#fff') }, k: { value: 0 } };
+export function makeLand() {
+  const m = makeMat(), base = m.onBeforeCompile;
+  m.onBeforeCompile = s => { base(s); s.uniforms.uLand = LAND.c; s.uniforms.uLandK = LAND.k;
+    s.fragmentShader = s.fragmentShader.replace('uniform float uLamp;', 'uniform float uLamp;uniform vec3 uLand;uniform float uLandK;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat ll=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(diffuseColor.rgb,uLand*(.3+ll*1.15),uLandK);'); };
+  m.customProgramCacheKey = () => 'land'; return m;
+}
 export const candy = makeMat();
 export const grp = (...c) => { const g = new Group(); for (const o of c) g.add(o); return g; };

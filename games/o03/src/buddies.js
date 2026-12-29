@@ -37,7 +37,7 @@ function rig(d) {
   const top = new Group(); if (d.top) { top.add(d.top.mesh()); top.position.set(...(d.topAt || [0, 0, 0])); sq.add(top); }
   const [sx, sy, sz] = d.sh, aL = arm(d.ac, d.hc, d.ar, d.al, d.ax), aR = arm(d.ac, d.hc, d.ar, d.al, d.ax); aL.position.set(-sx, sy, sz); aR.position.set(sx, sy, sz); sq.add(aL, aR);
   const feet = []; if (d.fx) for (const g of [-1, 1]) { const f = foot(d.fc, d.fr); f.position.set(g * d.fx, .13, .04); f.userData.x = g * d.fx; root.add(f); feet.push(f); }
-  return { root, sq, body, top, topY: d.topAt ? d.topAt[1] : 0, aL, aR, feet, ...F, h: d.h, key: d.key, color: d.color, kind: d.kind, r: d.r || .62 };
+  return { root, sq, body, top, topY: d.topAt ? d.topAt[1] : 0, aL, aR, feet, ...F, h: d.h, key: d.key, color: d.color, band: d.band, kind: d.kind, r: d.r || .62 };
 }
 const drip = (prof, w, n, amp, seed, cone = 0) => { // icing cap whose lower rim runs down in soft drops
   const R = seeded(seed), ph = [R() * TAU, R() * TAU], len = f => (.5 + .5 * Math.sin(f * n + ph[0])) * .75 + (.5 + .5 * Math.sin(f * (n * 2 - 3) + ph[1])) * .25, y0 = prof[prof.length - 2][1];
@@ -60,7 +60,7 @@ D.cake = () => {
   for (let k = 0; k < 26; k++) { const y = .14 + (k % 5) * .06, a = k * 2.399, r = [.155, .2, .22, .222, .2][k % 5]; t.add(sph(.012, .02, .008, 6, 5), '#ffe08a', { at: [Math.sin(a) * r, y, Math.cos(a) * r], rot: [0, a, 0] }); }
   for (let k = 0; k < 6; k++) t.add(sph(.04, .015, .11, 10, 6), '#4fb558', { at: [Math.sin(k / 6 * TAU) * .09, .465, Math.cos(k / 6 * TAU) * .09], rot: [.35, k / 6 * TAU, 0], rough: .5 });
   t.add(cap(.016, .08, 6), '#4fb558', { at: [0, .55, 0] });
-  return rig({ key: 'cake', color: '#ff6f91', kind: 0, body: b, face: face(b, () => .42, { y: .4, dx: .18, s: 1.1, my: .13, cx: .32 }), top: t, topAt: [0, 1.0, 0], sh: [.5, .42, .12], ac: '#ffcf80', hc: '#fff3df', fx: .23, fc: '#ef5670', h: 1.5 });
+  return rig({ key: 'cake', band: '#ffbcd2', color: '#ffa9c4', kind: 0, body: b, face: face(b, () => .42, { y: .4, dx: .18, s: 1.1, my: .13, cx: .32 }), top: t, topAt: [0, 1.0, 0], sh: [.5, .42, .12], ac: '#ffcf80', hc: '#fff3df', fx: .23, fc: '#ef5670', h: 1.5 });
 };
 D.pudding = () => {
   const b = new Geo(), rad = y => .565 - (y - .16) * .21;
@@ -68,7 +68,7 @@ D.pudding = () => {
   b.add(drip([[0, 1.0], [.2, 1.0], [.33, .985], [.405, .94], [.44, .87], [.46, .8], [.43, .77]], 60, 6, .2, 11, .21), '#8c3d12', { rough: .12 });
   const t = new Geo(); t.add(lathe([[0, 0], [.19, .0], [.21, .05], [.14, .11], [.13, .13], [.06, .18], [0, .2]], 28, 3, (f, v, r, y) => [r * (1 + .1 * Math.sin(f * 8 + v * 6)), y]), '#fff8ee', { rough: .45 });
   t.add(sph(.115, .11, .115, 20, 14), '#e81f3f', { at: [0, .26, 0], rough: .12 }); t.add(tube(q => [q * .07, .36 + q * .14, 0], 6, .012, 6), '#6fae4a');
-  return rig({ key: 'pudding', color: '#ffb52e', kind: 1, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, rad(y) ** 2 - x * x)), { y: .5, dx: .18, s: 1.1, cx: .31 }), top: t, topAt: [0, .99, 0], sh: [.5, .52, .08], ac: '#ffc94d', fx: .22, fc: '#ef9a28', h: 1.35 });
+  return rig({ key: 'pudding', band: '#ffe14d', color: '#ffd93b', kind: 1, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, rad(y) ** 2 - x * x)), { y: .5, dx: .18, s: 1.1, cx: .31 }), top: t, topAt: [0, .99, 0], sh: [.5, .52, .08], ac: '#ffc94d', fx: .22, fc: '#ef9a28', h: 1.35 });
 };
 D.donut = () => {
   const b = new Geo(), C = .72, R = .355, r = .245;
@@ -77,18 +77,18 @@ D.donut = () => {
   const S = seeded(9), cs = ['#fff07a', '#7fdcff', '#ffffff', '#a4f07c', '#c9a2ff'];
   for (let k = 0; k < 44; k++) { const a = S() * TAU, q = Math.PI / 2 + (S() - .5) * 2.2, x = Math.cos(a) * (R + .27 * Math.cos(q)), y = Math.sin(a) * (R + .27 * Math.cos(q)); if (y < .02 && Math.abs(x) < .47 && y > -.42) continue; b.add(tube(t => [(t - .5) * .075, 0, 0], 1, .018, 6), cs[k % 5], { at: [x, C + y, .272 * Math.sin(q)], rot: [Math.cos(q) * -Math.sin(a), Math.cos(q) * Math.cos(a), S() * 3], rough: .3 }); }
   const zf = (x, y) => { const p = Math.hypot(x, y - C) - R; return Math.sqrt(Math.max(.004, .273 ** 2 - p * p)); };
-  return rig({ key: 'donut', color: '#ff86bb', kind: 2, body: b, face: face(b, zf, { y: .64, dx: .235, s: 1.12, my: .2, cx: .4, cy: .1 }), sh: [.56, .66, .02], ac: '#dc9a4e', fx: .2, fc: '#b86a30', h: 1.35 });
+  return rig({ key: 'donut', band: '#ff72b8', color: '#ff5fb0', kind: 2, body: b, face: face(b, zf, { y: .64, dx: .235, s: 1.12, my: .2, cx: .4, cy: .1 }), sh: [.56, .66, .02], ac: '#dc9a4e', fx: .2, fc: '#b86a30', h: 1.35 });
 };
 D.ice = () => {
   const b = new Geo(), rad = y => lerp(.23, .47, (y - .14) / .72);
   b.add(lathe([[0, .1], [.19, .1], [.23, .14], [.47, .86]], 28, 3), (x, y) => mix('#d98d3c', '#f5bb6b', clamp(y * 1.2)), { rough: .8 });
   for (let k = 0; k < 9; k++) for (const g of [-1, 1]) b.add(tube(t => { const y = .15 + t * .7, a = k / 9 * TAU + g * t * 1.3, q = rad(y) + .004; return [Math.sin(a) * q, y, Math.cos(a) * q]; }, 10, .014, 4), '#c77a2e', { rough: .8 });
   b.add(lathe([[.4, .84], [.5, .86], [.53, .9], [.53, .97], [.5, 1.0], [.4, 1.0], [0, 1.0]], 28, 2), '#f0b05c', { rough: .8 });
-  const t = new Geo(), c = (x, y) => mix('#ffd3e6', '#fff6f0', clamp(y * 1.3));
-  t.add(lathe([[0, 0], [.4, 0], [.42, .1], [.3, .34], [.12, .56], [0, .62]], 24, 2), '#ffe3ee', { rough: .5 });
-  t.add(swirl(.1, .68, .32, .185, 3.2, 72), c, { rough: .4 }); const S = seeded(4), cs = ['#ff6f91', '#7fdcff', '#ffd23c', '#a4e07c'];
+  const t = new Geo(), c = (x, y) => mix('#8fe0c4', '#f2fff2', clamp(y * 1.25));
+  t.add(lathe([[0, 0], [.4, 0], [.42, .1], [.3, .34], [.12, .56], [0, .62]], 24, 2), '#a9ecd3', { rough: .5 });
+  t.add(swirl(.1, .68, .32, .185, 3.2, 72), c, { rough: .4 }); const S = seeded(4), cs = ['#6b3218', '#ff6f91', '#8a4424', '#ffd23c'];
   for (let k = 0; k < 22; k++) { const h = S() * .5, a = S() * TAU, q = .5 * (1 - h * 1.1) ** .9; t.add(tube(v => [(v - .5) * .06, 0, 0], 1, .016, 6), cs[k % 4], { at: [Math.sin(a) * q, .12 + h, Math.cos(a) * q], rot: [0, a, S() * 3], rough: .3 }); }
-  return rig({ key: 'ice', color: '#ffb2d2', kind: 5, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, (rad(y) + .02) ** 2 - x * x)), { y: .64, dx: .15, s: 1.02, cx: .27 }), top: t, topAt: [0, 1.0, 0], sh: [.38, .62, .05], ac: '#eeb060', fx: .16, fc: '#c77a2e', h: 1.85, r: .7 });
+  return rig({ key: 'ice', band: '#63dfb6', color: '#6fe0bd', kind: 3, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, (rad(y) + .02) ** 2 - x * x)), { y: .64, dx: .15, s: 1.02, cx: .27 }), top: t, topAt: [0, 1.0, 0], sh: [.38, .62, .05], ac: '#eeb060', fx: .16, fc: '#c77a2e', h: 1.85, r: .7 });
 };
 D.bear = () => {
   const b = new Geo(), c = '#f03a55', l = '#ff8f9c', o = { rough: .1, glow: .1 };
@@ -97,20 +97,20 @@ D.bear = () => {
   for (const g of [-1, 1]) { b.add(sph(.15, .15, .1, 18, 12), c, { at: [g * .33, 1.32, -.02], ...o }); b.add(sph(.09, .09, .05, 14, 10), l, { at: [g * .33, 1.32, .06], ...o }); }
   b.add(sph(.17, .125, .1, 20, 12), '#ffc9cd', { at: [0, .88, .35], rough: .3 }); b.add(sph(.055, .04, .035, 14, 10), DK, { at: [0, .945, .445], rough: .15 });
   const zf = (x, y) => { const h = Math.sqrt(Math.max(.01, 1 - (x / .47) ** 2 - ((y - .99) / .41) ** 2)) * .39, m = 1 - (x / .17) ** 2 - ((y - .88) / .125) ** 2; return Math.max(h, m > 0 ? .35 + Math.sqrt(m) * .1 : 0); };
-  return rig({ key: 'bear', color: '#f03a55', kind: 5, body: b, face: face(b, zf, { y: 1.06, dx: .19, s: 1.12, my: .175, cx: .32, cy: .11 }), sh: [.32, .58, .04], ac: c, ar: .1, al: .18, fx: .2, fc: '#dd2a48', fr: 1.12, h: 1.45 });
+  return rig({ key: 'bear', band: '#ff3f5e', color: '#f0324f', kind: 5, body: b, face: face(b, zf, { y: 1.06, dx: .19, s: 1.12, my: .175, cx: .32, cy: .11 }), sh: [.32, .58, .04], ac: c, ar: .1, al: .18, fx: .2, fc: '#dd2a48', fr: 1.12, h: 1.45 });
 };
 D.candy = () => {
   const b = new Geo(), V = '#a67cf0';
   b.add(sph(.47, .47, .44, 64, 36), (x, y, z) => { const q = Math.hypot(x, y) / .47, a = Math.atan2(y, x) + q * 2.6; const s = Math.sin(a * 5); return z > 0 && q < .72 ? V : mix(V, '#fff4ff', clamp(s * 5 + .5) * clamp((q - .7) * 12 + (z < 0 ? 1 : 0))); }, { at: [0, .62, 0], rough: .14 });
   for (const g of [-1, 1]) { const f = grid(40, 8, (u, v) => { const w = (u - .5) * 2, R = .1 + v * .4; return [g * (.4 + v * .36 - Math.abs(w) * v * .05), w * (.09 + v * .33), Math.sin(u * TAU * 4) * .075 * v + .0 * R]; }); const c = (x, y, z) => mix(V, '#fff0ff', clamp(z * 9 + .5)); b.add(f, c, { at: [0, .62, 0], rough: .3 }); b.add(flip(f), c, { at: [0, .62, 0], rough: .3 }); b.add(torus(.1, .035, 16, 8), '#ffd84d', { at: [g * .455, .62, 0], rot: [0, Math.PI / 2, 0], rough: .25 }); }
-  return rig({ key: 'candy', color: '#a67cf0', kind: 4, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, 1 - (x / .47) ** 2 - ((y - .62) / .47) ** 2)) * .44, { y: .66, dx: .17, s: 1.12, cx: .3 }), sh: [.36, .42, .16], ac: '#c3a4f7', ar: .08, al: .2, fx: .19, fc: '#7c50cf', h: 1.2, r: .7 });
+  return rig({ key: 'candy', band: '#9a6cf2', color: '#9a6cf2', kind: 4, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, 1 - (x / .47) ** 2 - ((y - .62) / .47) ** 2)) * .44, { y: .66, dx: .17, s: 1.12, cx: .3 }), sh: [.36, .42, .16], ac: '#c3a4f7', ar: .08, al: .2, fx: .19, fc: '#7c50cf', h: 1.2, r: .7 });
 };
 D.cotton = () => {
   const b = new Geo(); b.add(tube(t => [0, t * .85, 0], 24, .062, 12), (x, y) => (Math.sin(y * 26 + Math.atan2(x, .06) * 1.2) > 0 ? '#ff7fb0' : '#fff6ea'), { rough: .35 }); b.add(sph(.11, .06, .11, 16, 10), '#ff7fb0', { at: [0, .05, 0], rough: .35 });
   const pf = [[0, 1.02, .0, .4], [-.33, .9, 0, .27], [.33, .9, 0, .27], [0, .78, -.05, .3], [-.36, 1.16, -.02, .25], [.36, 1.16, -.02, .25], [-.18, 1.36, -.03, .27], [.2, 1.36, -.03, .26], [0, 1.52, -.03, .2], [0, 1.05, -.28, .34], [-.2, .78, .1, .2], [.2, .78, .1, .2]];
   for (const [x, y, z, r] of pf) b.add(sph(r, r * .95, r, 22, 14), (X, Y) => mix(mix('#8ecbff', '#d9a8ff', clamp((X + x) * 1.1 + .5)), '#ffb1da', clamp((Y + y - .85) * 1.5)), { at: [x, y, z], rough: .95, glow: .08 });
   const wisps = [[-.4, 1.0, 1.1], [.36, 1.3, 1], [-.1, 1.5, .8], [.4, .88, .8]]; for (const [x, y, s] of wisps) b.add(tube(t => { const a = t * 5; return [x + Math.cos(a) * .1 * s * (1 - t * .6), y + Math.sin(a) * .1 * s * (1 - t * .6), .26 - Math.abs(x) * .25]; }, 14, .02, 6), '#ffffff', { rough: .9 });
-  const r = rig({ key: 'cotton', color: '#8ecbff', kind: 2, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, .4 ** 2 - x * x - (y - 1.02) ** 2)), { y: 1.06, dx: .16, s: 1.12, cx: .28 }), sh: [.42, .78, .12], ac: '#ffc6e4', ar: .075, al: .16, h: 1.72 }); r.pogo = true; return r;
+  const r = rig({ key: 'cotton', band: '#5fc0ff', color: '#66c4ff', kind: 2, body: b, face: face(b, (x, y) => Math.sqrt(Math.max(.01, .4 ** 2 - x * x - (y - 1.02) ** 2)), { y: 1.06, dx: .16, s: 1.12, cx: .28 }), sh: [.42, .78, .12], ac: '#ffc6e4', ar: .075, al: .16, h: 1.72 }); r.pogo = true; return r;
 };
 D.cookie = () => {
   const b = new Geo(), c = '#c9803a', o = { rough: .85 }, c2 = (x, y, z) => mix('#dd9a50', '#b06a28', clamp(-z * 3 + .3)), ic = { rough: .4 };
@@ -120,13 +120,13 @@ D.cookie = () => {
   b.add(tube(t => { const x = (t - .5) * .5, y = .22 + Math.sin(t * TAU * 4) * .025; return [x, y, bz(x, y) + .012]; }, 36, .018, 6), '#fffaf0', ic);
   b.add(sph(.05, .05, .03, 14, 8), '#5ccf7a', { at: [0, .42, .22], rough: .2 }); b.add(sph(.05, .05, .03, 14, 8), '#ffd23c', { at: [0, .3, .2], rough: .2 });
   bow(b, 0, .6, .22, .2, '#ff4f7f', '#ff9ab8');
-  return rig({ key: 'cookie', color: '#e39a45', kind: 6, body: b, face: face(b, hz, { y: 1.02, dx: .17, s: 1.12, cx: .3 }), sh: [.29, .66, .02], ac: c, ar: .1, al: .2, ax: g => g.add(torus(.1, .02, 18, 6), '#fffaf0', { at: [0, -.17, 0], rot: [Math.PI / 2, 0, 0], rough: .4 }), fx: .17, fc: '#b06a28', fr: 1.05, h: 1.45 });
+  return rig({ key: 'cookie', band: '#ff8636', color: '#f08a2c', kind: 6, body: b, face: face(b, hz, { y: 1.02, dx: .17, s: 1.12, cx: .3 }), sh: [.29, .66, .02], ac: c, ar: .1, al: .2, ax: g => g.add(torus(.1, .02, 18, 6), '#fffaf0', { at: [0, -.17, 0], rot: [Math.PI / 2, 0, 0], rough: .4 }), fx: .17, fc: '#b06a28', fr: 1.05, h: 1.45 });
 };
 D.hotcake = () => {
   const b = new Geo(); [[.13, 0, 0], [.4, .03, .01], [.67, -.02, -.01]].forEach(([y, x, z]) => b.add(lathe([[0, 0], [.48, 0], [.56, .05], [.575, .12], [.56, .2], [.48, .25], [0, .255]], 40, 3), (X, Y, Z, nx, ny) => mix('#ffdf9c', '#cf7c30', clamp((Math.abs(ny) - .45) * 2.4)), { at: [x, y - .02, z], rough: .75 }));
   b.add(drip([[0, .945], [.2, .945], [.42, .94], [.52, .91], [.59, .84], [.605, .74], [.575, .71]], 64, 5, .2, 8, .0), '#b4560f', { rough: .08 });
   const t = new Geo(); t.add(rbox(.32, .15, .32, .045), '#ffe97a', { at: [0, .08, 0], rot: [0, .5, 0], rough: .25, glow: .06 }); t.add(sph(.24, .03, .22, 20, 8), '#ffeb9c', { at: [0, .01, 0], rough: .15 });
-  return rig({ key: 'hotcake', color: '#f2a33a', kind: 1, body: b, face: face(b, (x, y) => Math.sqrt(.595 ** 2 - x * x), { y: .5, dx: .19, s: 1.12, cx: .34 }), top: t, topAt: [0, .94, 0], sh: [.54, .46, .1], ac: '#f0b45f', fx: .24, fc: '#c56f28', h: 1.2 });
+  return rig({ key: 'hotcake', band: '#ffb42e', color: '#ffb03a', kind: 1, body: b, face: face(b, (x, y) => Math.sqrt(.595 ** 2 - x * x), { y: .5, dx: .19, s: 1.12, cx: .34 }), top: t, topAt: [0, .94, 0], sh: [.54, .46, .1], ac: '#f0b45f', fx: .24, fc: '#c56f28', h: 1.2 });
 };
 D.choco = () => {
   const b = new Geo(), ch = '#6b3218', hi = '#8a4424';
@@ -136,7 +136,7 @@ D.choco = () => {
   b.add(rbox(.955, .5, .405, .05), '#ff6fa3', { at: [0, .35, 0], rough: .35 });
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) b.add(lathe([[0, .12], [.055, 0], [0, -.02]], 4), '#ffe9a3', { at: [(i - 4) * .104, .83, s * .17], rot: [0, Math.PI / 4, 0], scale: [1, 1, .5], rough: .25 });
   const t = new Geo(); t.add(rbox(.24, .2, .24, .04), hi, { at: [0, .1, 0], rough: .2 }); t.add(heart(.15, .3), '#ff6fa3', { at: [0, .1, .12], rough: .3 });
-  return rig({ key: 'choco', color: '#a5603a', kind: 0, body: b, face: face(b, () => .2, { y: .46, dx: .17, s: 1.12, cx: .31 }), top: t, topAt: [.0, 1.26, 0], sh: [.46, .5, .05], ac: '#ff9cc0', fx: .2, fc: '#6b3218', h: 1.5 });
+  return rig({ key: 'choco', band: '#d94fb4', color: '#9b5633', kind: 0, body: b, face: face(b, () => .2, { y: .46, dx: .17, s: 1.12, cx: .31 }), top: t, topAt: [.0, 1.26, 0], sh: [.46, .5, .05], ac: '#ff9cc0', fx: .2, fc: '#6b3218', h: 1.5 });
 };
 export const KEYS = ['cake', 'pudding', 'bear', 'ice', 'donut', 'cotton', 'candy', 'cookie', 'hotcake', 'choco'];
 export const makeBuddy = k => D[k]();
@@ -181,8 +181,8 @@ export function makePrincess() {
     bow(t, g * .06, .08, .2, .22, '#ff6fa3', gold);
     const m = t.mesh(); m.position.set(g * .5, HY + .12, -.1); m.rotation.z = g * .22; m.userData.g = g; head.add(m); return m; });
   const aL = arm(skin, skin, .062, .28), aR = arm(skin, skin, .062, .28); aL.position.set(-.27, 1.12, .02); aR.position.set(.27, 1.12, .02); sq.add(aL, aR);
-  const w = new Geo(); w.add(tube(t => [0, t * .62 - .12, 0], 14, .022, 8), (x, y) => (Math.sin(y * 34) > 0 ? '#ff8fb8' : '#fffaf2'), { rough: .3 }); w.add(star(.21, .3), gold, { at: [0, .66, 0], rough: .2, glow: .35 });
-  for (const g of [-1, 1]) w.add(tube(t => [g * (t * .13 + Math.sin(t * 7) * .02), .5 - t * .22, .02], 8, .014, 5), '#ff6fa3');
+  const w = new Geo(); w.add(tube(t => [0, t * .98 - .14, 0], 20, .03, 8), (x, y) => (Math.sin(y * 34) > 0 ? '#ff8fb8' : '#fffaf2'), { rough: .3 }); w.add(star(.31, .28), gold, { at: [0, 1.06, 0], rough: .2, glow: .45 });
+  for (const g of [-1, 1]) w.add(tube(t => [g * (t * .2 + Math.sin(t * 7) * .03), .82 - t * .34, .02], 8, .02, 5), '#ff6fa3');
   const wand = w.mesh(); wand.position.set(0, -.34, .04); aR.add(wand);
   const feet = [-1, 1].map(g => { const f = new Geo().add(sph(.095, .075, .15, 16, 10), '#ff5f8f', { at: [0, -.02, .04], rough: .2 }).add(cap(.05, .16, 10), '#fff3ea', { at: [0, .2, 0] }).mesh(candy, true, false); f.position.set(g * .15, .1, 0); f.userData.x = g * .15; root.add(f); return f; });
   return { root, sq, body, dress, dressMat, head, tails, aL, aR, wand, feet, ...F, h: 2.25, r: .85, key: 'princess' };

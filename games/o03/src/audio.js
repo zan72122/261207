@@ -25,7 +25,7 @@ export class Audio {
   }
   build(c) {
     this.ctx = c; const g = v => { const n = c.createGain(); n.gain.value = v; return n; }, sr = c.sampleRate;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16; this.master = g(.82); comp.connect(this.master); this.master.connect(c.destination);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16; this.master = g(.92); comp.connect(this.master); this.master.connect(c.destination);
     this.music = g(.7); this.fx = g(.85); this.music.connect(comp); this.fx.connect(comp);
     const N = sr * 1.5 | 0, ir = c.createBuffer(2, N, sr); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < N; i++) { const t = i / N; l += ((Math.random() * 2 - 1) - l) * (.65 - t * .5); d[i] = l * (1 - t) ** 3.2 * (i < sr * .008 ? 0 : 1); } }
     const rv = c.createConvolver(); rv.buffer = ir; this.rev = g(.5); this.rev.connect(rv); rv.connect(comp); const ms = g(.2), fs = g(.3); this.music.connect(ms); this.fx.connect(fs); ms.connect(this.rev); fs.connect(this.rev);
