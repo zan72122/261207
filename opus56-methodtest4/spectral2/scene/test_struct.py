@@ -1,0 +1,15 @@
+from common import *
+s=SceneW2();s.mat('bed',type='princ',lch=(0.20,0.03,265),rough=0.9,f0=0,sheen=0.2,sheenlch=(0.5,0.05,265));s.mesh('bed',Mesh([[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],[[0,2,1],[0,3,2]]),'bed',flat=True)
+O=dict(blk=dict(lch=(0.17,0.02,265),dnm=300,tilt=0.26,gs=0.0034),wht=dict(lch=(0.80,0.018,95),dnm=290,tilt=0.30,gs=0.0030,mub=0.05),grn=dict(lch=(0.20,0.02,250),dnm=235,tilt=0.24,gs=0.0045))
+cb=cabochon()
+for i,(n,k) in enumerate(O.items()): s.mat('op_'+n,type='opal',rough=0.06,lam=0.00016,lamt=0.03,**k);c=[-0.030+0.030*i,0.0030,0.012];s.mesh('op_'+n,axisC(cb.copy().xf(scale=[0.013]*3,t=c),[0,1,0]),'op_'+n)
+N=[('p380',dict(lch=(0.90,0.022,85),dnm=385)),('p320',dict(lch=(0.90,0.018,90),dnm=320)),('p300',dict(lch=(0.88,0.02,80),dnm=300)),('gold',dict(lch=(0.80,0.085,82),dnm=345)),('tah',dict(lch=(0.34,0.025,160),dnm=360)),('tah2',dict(lch=(0.36,0.02,250),dnm=310))]
+for i,(n,k) in enumerate(N): s.mat('na_'+n,type='nacre',rough=0.22,nrough=0.52,jit=0.07,nlay=80,dvar=0.035,gs=0.0045,**k);s.mesh('na_'+n,sphere([-0.032+0.0128*i,0.0052,-0.010],0.0052,64,40),'na_'+n)
+s.mat('shell',type='nacre',lch=(0.62,0.03,190),dnm=380,dvar=0.13,gs=0.006,jit=0.03,nlay=120,rough=0.25,nrough=0.42)
+s.mesh('shell',grid(120,120,lambda U,V:np.stack([-0.02+0.045*U,0.0012+0.006*((U-.5)**2+(V-.5)**2)*2+0.0009*np.sin(9*U+5*V)*np.sin(7*V),0.030+0.020*V],-1)),'shell')
+def quad(c,to,w,h): z=nrm(np.array(to,float)-np.array(c));x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);c=np.array(c,float);return Mesh([c-x*w-y*h,c+x*w-y*h,c+x*w+y*h,c-x*w+y*h],[[0,1,2],[0,2,3]])
+s.mat('key',type='emit',emit='curtain',lum=30);s.mat('fill',type='emit',emit='sky',lum=2.0);s.mat('cnd',type='emit',emit='flame',lum=700)
+s.mesh('key',quad([-0.9,1.0,-0.5],[0,0,0],0.28,0.40),'key',flat=True);s.mesh('fill',quad([1.0,0.7,0.5],[0,0,0],0.5,0.5),'fill',flat=True)
+q=np.random.default_rng(3)
+for i in range(9): a=q.uniform(0,6.28);r=q.uniform(.35,.8);s.mesh(f'c{i}',sphere([r*np.cos(a),q.uniform(.35,.8),r*np.sin(a)],[0.007,0.017,0.007],12,8),'cnd')
+s.raw('camera all p=0,0.150,0.110 at=0,0.002,0.008 fov=32 w=1100 h=760');s.raw('camera close p=0,0.075,0.075 at=-0.012,0.004,0.010 fov=32 w=1100 h=760');s.save('test_struct.txt')

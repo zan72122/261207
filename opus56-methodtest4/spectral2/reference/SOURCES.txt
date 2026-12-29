@@ -1,0 +1,12 @@
+opal_boulder 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
+opal_white | [] | ? | https://commons.wikimedia.org/wiki/File:Coober_Pedy_Opal_2.jpg
+opal_black | [] | ? | https://commons.wikimedia.org/wiki/File:Nev_opal09.jpg
+opal_yowah 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
+opal_crystal 失敗 <HTTPError 429: 'Too many requests - please contact noc@wikimedia.org to discuss a less disruptive approach or instead u
+pearl_necklace | [] | ? | https://commons.wikimedia.org/wiki/File:White_pearl_necklace.jpg
+pearl_black 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
+pearls_mix | [] | ? | https://commons.wikimedia.org/wiki/File:Pearls.jpg
+abalone 失敗 <HTTPError 429: 'Too many requests - please contact noc@wikimedia.org to discuss a less disruptive approach or instead u
+nacre_sem 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>
+opal_sem | [] | ? | https://commons.wikimedia.org/wiki/File:Colloid_lithography%2C_artificial_opal%2C_polystyrene.jpg
+pearls_various 失敗 <HTTPError 429: 'Too many requests (f061ab2)'>

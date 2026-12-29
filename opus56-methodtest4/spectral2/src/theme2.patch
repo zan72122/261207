@@ -1,0 +1,88 @@
+diff -u ../spectral/src/bsdf.h build/src/bsdf.h
+--- ../spectral/src/bsdf.h	2026-12-29 08:11:58.415784101 +0000
++++ build/src/bsdf.h	2026-12-29 21:09:20.992336045 +0000
+@@ -1,15 +1,16 @@
+ // BSDF 群: 拡散+異方性GGX+起毛、導体、髪(Chiang 2016)。すべて8波長同時評価
+ #pragma once
+ #include "scene.h"
+-struct Surf{ const Mat*m; V3 p,ng; Frame fr; V3 wo; f8 base,spec,trans,sheen; float ax=0.5f,ay=0.5f,F0=0.04f; MT type; float h=0; f8 hs; bool glossy()const{return std::max(ax,ay)<0.35f;} };
++struct Surf{ const Mat*m; V3 p,ng; Frame fr; V3 wo; f8 base,spec,trans,sheen; float ax=0.5f,ay=0.5f,F0=0.04f; MT type; float h=0; f8 hs; struct{V3 ko,c,a,b;float D=300,To=1,br=1;uint32_t id=0;} o; bool glossy()const{return std::max(ax,ay)<0.35f;} };
+ static inline float D_ggx(V3 h,float ax,float ay){if(h.z<=0)return 0;float e=sqr(h.x/ax)+sqr(h.y/ay)+h.z*h.z;return 1/(PI*ax*ay*e*e);}
+ static inline float Lam(V3 w,float ax,float ay){float c2=w.z*w.z;if(c2<1e-9f)return 1e6f;return 0.5f*(std::sqrt(1+(sqr(ax*w.x)+sqr(ay*w.y))/c2)-1);}
+ static inline V3 vndf(V3 wo,float ax,float ay,float u,float v){V3 Vh=norm({ax*wo.x,ay*wo.y,wo.z});float l=Vh.x*Vh.x+Vh.y*Vh.y;V3 T1=l>0?V3{-Vh.y,Vh.x,0}*(1/std::sqrt(l)):V3{1,0,0},T2=cross(Vh,T1);float r=std::sqrt(u),ph=2*PI*v,t1=r*std::cos(ph),t2=r*std::sin(ph),s=0.5f*(1+Vh.z);t2=(1-s)*std::sqrt(std::max(0.f,1-t1*t1))+s*t2;V3 N=T1*t1+T2*t2+Vh*std::sqrt(std::max(0.f,1-t1*t1-t2*t2));return norm({ax*N.x,ay*N.y,std::max(1e-6f,N.z)});}
+ static inline float ggxPdf(V3 wo,V3 h,float ax,float ay){return D_ggx(h,ax,ay)/(1+Lam(wo,ax,ay))/(4*std::max(1e-6f,wo.z));}
+ static inline float schlick(float c){float m=clampf(1-c,0,1),m2=m*m;return m2*m2*m;}
+ static inline float sheenD(float cz,float r){float ir=1/r,s2=std::max(1e-5f,1-cz*cz);return (2+ir)*std::pow(s2,ir*0.5f)*(0.5f*INVPI);}
++#include "struct_color.h"
+ // wo,wi ローカル(wo.z>0)。戻り値 f(cos無し)
+-static inline f8 evalF(const Surf&s,V3 wi,bool diffuseOnly=false){ V3 wo=s.wo; const Mat&m=*s.m;
++static inline f8 evalF(const Surf&s,V3 wi,bool diffuseOnly=false){ V3 wo=s.wo; const Mat&m=*s.m; if(s.type>=M_OPAL)return evalStruct(s,wi,diffuseOnly);
+   if(s.type==M_COND){if(diffuseOnly&&s.glossy())return F8(0);if(wi.z<=0)return F8(0);V3 h=norm(wo+wi);float D=D_ggx(h,s.ax,s.ay),G=1/(1+Lam(wo,s.ax,s.ay)+Lam(wi,s.ax,s.ay));return frCond(std::max(0.f,dot(wo,h)),m.cN,m.cK)*s.spec*(D*G/(4*std::max(1e-5f,wo.z*wi.z)));}
+   f8 f=F8(0); if(wi.z<=0){ if(m.trans>0)return s.trans*(m.trans*INVPI); return f; }
+   float Fo=s.F0+(1-s.F0)*schlick(wo.z); f=s.base*((1-m.trans)*(1-Fo)*INVPI);
+@@ -17,8 +18,8 @@
+   if(!(diffuseOnly&&s.glossy())&&s.F0>0){V3 h=norm(wo+wi);float D=D_ggx(h,s.ax,s.ay),G=1/(1+Lam(wo,s.ax,s.ay)+Lam(wi,s.ax,s.ay));float F=s.F0+(1-s.F0)*schlick(dot(wo,h));f+=s.spec*(F*D*G/(4*std::max(1e-5f,wo.z*wi.z)));}
+   return f;}
+ static inline void lobeP(const Surf&s,float&pd,float&ps,float&pt){ if(s.type==M_COND){pd=pt=0;ps=1;return;} float Fo=s.F0>0?s.F0+(1-s.F0)*schlick(s.wo.z):0;float a=havg(s.base)*(8.f/W.n);pd=(a+0.3f*s.m->sheen+0.02f)*(1-s.m->trans)*(1-Fo);ps=Fo;pt=s.m->trans*havg(s.trans)*(8.f/W.n);if(ps>0)ps=std::max(ps,0.12f*(pd+pt));float t=pd+ps+pt;pd/=t;ps/=t;pt/=t;}
+-static inline float pdfF(const Surf&s,V3 wi){float pd,ps,pt;lobeP(s,pd,ps,pt);if(wi.z<=0)return pt*(-wi.z)*INVPI;V3 h=norm(s.wo+wi);return pd*wi.z*INVPI+(ps>0?ps*ggxPdf(s.wo,h,s.ax,s.ay):0);}
+-static inline bool sampleF(const Surf&s,float ul,float u,float v,V3&wi,float&pdf,f8&f,bool&diff){float pd,ps,pt;lobeP(s,pd,ps,pt);if(ul<ps){V3 h=vndf(s.wo,s.ax,s.ay,u,v);wi=h*(2*dot(s.wo,h))-s.wo;if(wi.z<=0)return false;diff=!s.glossy();}else if(ul<ps+pd){wi=cosHemi(u,v);diff=true;}else{wi=cosHemi(u,v);wi.z=-wi.z;diff=true;}
++static inline float pdfF(const Surf&s,V3 wi){if(s.type>=M_OPAL)return pdfS(s,wi);float pd,ps,pt;lobeP(s,pd,ps,pt);if(wi.z<=0)return pt*(-wi.z)*INVPI;V3 h=norm(s.wo+wi);return pd*wi.z*INVPI+(ps>0?ps*ggxPdf(s.wo,h,s.ax,s.ay):0);}
++static inline bool sampleF(const Surf&s,float ul,float u,float v,V3&wi,float&pdf,f8&f,bool&diff){if(s.type>=M_OPAL)return sampleS(s,ul,u,v,wi,pdf,f,diff);float pd,ps,pt;lobeP(s,pd,ps,pt);if(ul<ps){V3 h=vndf(s.wo,s.ax,s.ay,u,v);wi=h*(2*dot(s.wo,h))-s.wo;if(wi.z<=0)return false;diff=!s.glossy();}else if(ul<ps+pd){wi=cosHemi(u,v);diff=true;}else{wi=cosHemi(u,v);wi.z=-wi.z;diff=true;}
+   if(fabsf(wi.z)<1e-5f)return false;pdf=pdfF(s,wi);f=evalF(s,wi);return pdf>1e-9f;}
+ // ---- 髪 ----
+ static inline float I0(float x){float v=0,x2=1;float f=1;int i4=1;for(int i=0;i<10;i++){if(i>1)f*=i;v+=x2/(i4*f*f);x2*=x*x;i4*=4;}return v;}
+diff -u ../spectral/src/render.cpp build/src/render.cpp
+--- ../spectral/src/render.cpp	2026-12-29 12:13:28.896936004 +0000
++++ build/src/render.cpp	2026-12-29 21:09:20.992497475 +0000
+@@ -31,6 +31,7 @@
+   if(dot(ns,wo)<0.02f){ns=norm(ns+wo*(0.02f-dot(ns,wo)+0.02f));} s.fr=dot(tan,tan)>0?Frame(ns,tan):Frame(ns);s.wo=s.fr.to(wo);s.wo.z=std::max(s.wo.z,1e-3f);
+   rgb=m.rgb;s.base=m.sBase;if(m.tex>=0){rgb=S.imgs[m.tex].at(is.uv[0],is.uv[1]);if(m.vcol)rgb=rgb*is.col;s.base=reflSpec(rgb);}else if(m.vcol){rgb=m.rgb*is.col;s.base=reflSpec(rgb);}
+   s.spec=m.sSpec;s.sheen=m.sSheen;s.trans=m.sTrans;float r=m.rough,ry=m.ry;if(m.rtex>=0){float k=S.imgs[m.rtex].f(is.uv[0],is.uv[1]);r*=k;ry*=k;}if(m.type==M_SKIN&&m.vcol){r*=is.col.z;ry*=is.col.z;}s.ax=std::max(0.001f,r*r);s.ay=std::max(0.001f,ry*ry);s.F0=m.f0;
++  if(m.type==M_OPAL){opalSetup(s,g.hasC?norm(is.col):s.fr.n);rgb=V3{h01(s.o.id),h01(hash32(s.o.id+1)),h01(hash32(s.o.id+2))}*0.5f+V3{0.2f,0.2f,0.2f};}else if(m.type==M_NACRE)nacreSetup(s,is.col.x,g.hasC&&!m.vcol);
+   if(m.type==M_COND)rgb=V3{havg(frCond(1.f,m.cN,m.cK))*8/W.n*0.9f,0.8f,0.6f};}
+ // ---- 直接光 (RIS + MIS) ----
+ template<class E> static f8 direct(V3 p,V3 ng,bool hair,float eps,Rng&rng,Sampler&sp,int M,E eval){ if(S.lights.empty())return F8(0); float wsum=0,cw=0;f8 cf=F8(0);V3 cp{};float u0,v0;sp.get2(u0,v0);
+@@ -128,7 +129,7 @@
+   auto SI=[&](const char*k,int&v){if(a.count(k))v=atoi(a[k].c_str());};auto SF=[&](const char*k,float&v){if(a.count(k))v=strtof(a[k].c_str(),0);};auto SS=[&](const char*k,std::string&v){if(a.count(k))v=a[k];};
+   SS("scene",O.scene);SS("cam",O.cam);SS("out",O.out);SS("mode",O.mode);SI("spp",O.spp);SF("scale",O.scale);SI("maxd",O.maxd);SF("clampi",O.clampI);SF("clamps",O.clampS);SI("nsun",O.nsun);SI("ncan",O.ncan);SF("ra",O.rA);SF("rb",O.rB);SI("seed",O.seed);SI("threads",gThreads);if(a.count("nodisp"))O.noDisp=true;
+   auto T0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-T0).count();};
+-  gJH.build();S.load(O.scene);S.build();fprintf(stderr,"準備 %.1fs\n",el());
++  gJH.build();S.load(O.scene);S.build();structInit();fprintf(stderr,"準備 %.1fs\n",el());
+   if(!S.cams.count(O.cam)){fprintf(stderr,"カメラ無し %s\n",O.cam.c_str());return 1;}Cam c=S.cams[O.cam];SI("w",c.w);SI("h",c.h);c.w=(int)(c.w*O.scale);c.h=(int)(c.h*O.scale);
+   CF.p=c.p;CF.f=norm(c.at-c.p);CF.r=norm(cross(CF.f,c.up));CF.u=cross(CF.r,CF.f);CF.ty=std::tan(c.fov*PI/360);CF.tx=CF.ty*c.w/c.h;CF.lens=c.lens;CF.focus=c.focus>0?c.focus:len(c.at-c.p);CF.w=c.w;CF.h=c.h;
+   O.x1=c.w;O.y1=c.h;if(a.count("crop")){auto q=nums(a["crop"]);O.x0=(int)(q[0]*c.w);O.y0=(int)(q[1]*c.h);O.x1=(int)(q[2]*c.w);O.y1=(int)(q[3]*c.h);}int w=O.x1-O.x0,h=O.y1-O.y0;for(Buf*b:{&bMain,&bCaus,&bHaze,&bAlb,&bNrm,&bM2})b->init(w,h);
+diff -u ../spectral/src/scene.h build/src/scene.h
+--- ../spectral/src/scene.h	2026-12-29 12:13:28.896292973 +0000
++++ build/src/scene.h	2026-12-29 21:09:20.992057024 +0000
+@@ -4,7 +4,7 @@
+ #include <embree4/rtcore.h>
+ #include <fstream>
+ #include <sstream>
+-enum MT{M_PRINC,M_COND,M_DIEL,M_SHELL,M_FILMW,M_SKIN,M_SSS,M_HAIR,M_EMIT};
++enum MT{M_PRINC,M_COND,M_DIEL,M_SHELL,M_FILMW,M_SKIN,M_SSS,M_HAIR,M_EMIT,M_OPAL,M_NACRE};
+ enum{ MASK_SOLID=1, MASK_CLEAR=2 /*影光線は通す*/, MASK_SKIN=4, MASK_WAX=8, MASK_HAIR=16 };
+ struct Img{int w=0,h=0,c=0;std::vector<float> d;
+   V3 at(float u,float v)const{u=(u-floorf(u))*w-0.5f;v=(v-floorf(v))*h-0.5f;int x=(int)floorf(u),y=(int)floorf(v);float fx=u-x,fy=v-y;auto g=[&](int i,int j){i=(i%w+w)%w;j=(j%h+h)%h;const float*p=&d[(size_t)(j*w+i)*c];return c==1?V3{p[0],p[0],p[0]}:V3{p[0],p[1],p[2]};};
+@@ -16,6 +16,7 @@
+   int caster=-1; bool clearShadow=false; float filmN=0,filmMin=0,filmMax=0; const float*n3T=nullptr; const float*fT=nullptr;
+   float mel=0.02f,blood=0.02f,sat=0.7f,mfp=0.001f,musScale=1,epi=0.006f; float eum=1.3f,phe=0.2f,bm=0.3f,bn=0.3f,hairAlpha=2.f,hvar=0.2f,hcoat=0;
+   float glint=0,glintScale=0; int weave=0;float weaveScale=0;
++  float dnm=300,dvar=0.03f,gs=0.004f,sub=0.3f,tilt=0.25f,dep=0.0003f,mos=0.09f,mub=0.10f,rods=0.3f,lam=0,lamt=0.03f,jit=0.06f,nrough=0.5f;int nlay=80,ntab=0;   // 構造色(struct_color.h)
+   // イテレーション毎
+   f8 sBase,sSpec,sSheen,sTrans,eta,sigA,cN,cK,emit,mus,muBase,muMel,muO,muD,hE,hP,nF,n3; V3 cBase; };
+ struct Geom{ bool curve=false; int mat=0; int obj=0; int nv=0,nt=0; std::vector<V3> P,N,C; std::vector<float> UV; std::vector<int> I; std::vector<float> CV; std::vector<int> S,SID; std::vector<float> T; bool hasN=false,hasUV=false,hasC=false; std::string name; float seed=0; };
+@@ -30,12 +31,13 @@
+ struct Scene{ RTCDevice dev; RTCScene sc; std::string dir; std::vector<Mat> mats; std::map<std::string,int> mid; std::vector<Img> imgs; std::map<std::string,int> iid; std::vector<Geom> geo; std::vector<SunAp> aps; V3 sunDir{0.7f,-0.7f,0}; std::map<std::string,Cam> cams; std::map<int,Sphere> casters; std::vector<TriLight> lights; std::vector<float> lcdf; float lsum=0; std::vector<int> triToLight; std::map<std::pair<int,int>,int> tl; float haze=0,hazeG=0.6f; std::map<std::string,float> par;
+   int img(const std::string&n){auto it=iid.find(n);if(it!=iid.end())return it->second;std::string p=dir+"/"+n;FILE*f=fopen(p.c_str(),"rb");if(!f){fprintf(stderr,"テクスチャ無し %s\n",p.c_str());exit(1);}int h[3];if(fread(h,4,3,f)!=3)exit(1);Img m;m.w=h[0];m.h=h[1];m.c=h[2];size_t n2=(size_t)h[0]*h[1]*h[2];std::vector<uint16_t> b(n2);if(fread(b.data(),2,n2,f)!=n2)exit(1);fclose(f);m.d.resize(n2);for(size_t i=0;i<n2;i++)m.d[i]=b[i]/65535.f;imgs.push_back(std::move(m));return iid[n]=(int)imgs.size()-1;}
+   void material(const std::string&n,std::map<std::string,std::string>&k){ Mat m;m.name=n;auto has=[&](const char*q){return k.count(q)>0;};auto F=[&](const char*q,float&d){if(has(q))d=strtof(k[q].c_str(),nullptr);};
+-    std::string t=k["type"];std::map<std::string,MT> ty={{"princ",M_PRINC},{"cond",M_COND},{"diel",M_DIEL},{"shell",M_SHELL},{"filmw",M_FILMW},{"skin",M_SKIN},{"sss",M_SSS},{"hair",M_HAIR},{"emit",M_EMIT}};if(!ty.count(t)){fprintf(stderr,"材質型 %s\n",t.c_str());exit(1);}m.type=ty[t];
++    std::string t=k["type"];std::map<std::string,MT> ty={{"princ",M_PRINC},{"cond",M_COND},{"diel",M_DIEL},{"shell",M_SHELL},{"filmw",M_FILMW},{"skin",M_SKIN},{"sss",M_SSS},{"hair",M_HAIR},{"emit",M_EMIT},{"opal",M_OPAL},{"nacre",M_NACRE}};if(!ty.count(t)){fprintf(stderr,"材質型 %s\n",t.c_str());exit(1);}m.type=ty[t];
+     if(has("lch"))m.rgb=lch(k["lch"]);if(has("spec"))m.specRGB=lch(k["spec"]);if(has("sheenlch"))m.sheenRGB=lch(k["sheenlch"]);if(has("translch"))m.transRGB=lch(k["translch"]);else m.transRGB=m.rgb;
+     if(has("tex"))m.tex=img(k["tex"]);if(has("bump"))m.bump=img(k["bump"]);if(has("rtex"))m.rtex=img(k["rtex"]);F("bumph",m.bumpH);F("pore",m.pore);{float q=0;F("vcol",q);m.vcol=(int)q;}if(m.vcol&&!has("lch"))m.rgb={1,1,1};
+     F("rough",m.rough);F("ry",m.ry);if(m.ry<0)m.ry=m.rough;F("f0",m.f0);F("sheen",m.sheen);F("sheenr",m.sheenR);F("trans",m.trans);F("alpha",m.alpha);F("coat",m.coat);
+     if(has("n"))m.nT=table(k["n"]);if(has("k"))m.kT=table(k["k"]);if(has("abs"))m.aT=table(k["abs"]);F("absscale",m.aS);if(has("emit"))m.eT=table(k["emit"]);F("lum",m.lum);{float q=0;F("photon",q);m.photon=q>0;}{float q=-1;F("caster",q);m.caster=(int)q;}{float q=0;F("clear",q);m.clearShadow=q>0;}
+     if(has("film"))m.fT=table(k["film"]);if(has("n3"))m.n3T=table(k["n3"]);F("mel",m.mel);F("blood",m.blood);F("sat",m.sat);F("mfp",m.mfp);F("musscale",m.musScale);F("epi",m.epi);F("eum",m.eum);F("phe",m.phe);F("bm",m.bm);F("bn",m.bn);F("ha",m.hairAlpha);F("hvar",m.hvar);F("glint",m.glint);F("glintscale",m.glintScale);{float q=0;F("weave",q);m.weave=(int)q;}F("weavescale",m.weaveScale);
++    F("dnm",m.dnm);F("dvar",m.dvar);F("gs",m.gs);F("sub",m.sub);F("tilt",m.tilt);F("dep",m.dep);F("mos",m.mos);F("mub",m.mub);F("rods",m.rods);F("lam",m.lam);F("lamt",m.lamt);F("jit",m.jit);F("nrough",m.nrough);{float q=m.nlay;F("nlay",q);m.nlay=(int)q;}
+     if(m.type==M_SHELL)m.clearShadow=true; mid[n]=(int)mats.size();mats.push_back(m);}
+   Geom loadMesh(const std::string&fn){Geom g;std::string p=dir+"/"+fn;FILE*f=fopen(p.c_str(),"rb");if(!f){fprintf(stderr,"メッシュ無し %s\n",p.c_str());exit(1);}int h[4];auto rd=[&](void*d,size_t n){if(fread(d,1,n,f)!=n){fprintf(stderr,"短い %s\n",p.c_str());exit(1);}};rd(h,16);
+     if(h[0]==0x3148534D){g.nv=h[1];g.nt=h[2];g.P.resize(g.nv);rd(g.P.data(),12ull*g.nv);if(h[3]&1){g.hasN=true;g.N.resize(g.nv);rd(g.N.data(),12ull*g.nv);}if(h[3]&2){g.hasUV=true;g.UV.resize(2*g.nv);rd(g.UV.data(),8ull*g.nv);}if(h[3]&4){g.hasC=true;g.C.resize(g.nv);rd(g.C.data(),12ull*g.nv);}g.I.resize(3*g.nt);rd(g.I.data(),12ull*g.nt);}

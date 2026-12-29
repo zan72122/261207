@@ -1,0 +1,38 @@
+material bed type=princ lch=0.2,0.03,265 rough=0.9 f0=0 sheen=0.2 sheenlch=0.5,0.05,265
+mesh bed file=data/bed.msh mat=bed
+material op_blk type=opal rough=0.06 lam=0.00016 lamt=0.03 lch=0.17,0.02,265 dnm=300 tilt=0.26 gs=0.0034
+mesh op_blk file=data/op_blk.msh mat=op_blk
+material op_wht type=opal rough=0.06 lam=0.00016 lamt=0.03 lch=0.8,0.018,95 dnm=290 tilt=0.3 gs=0.003 mub=0.05
+mesh op_wht file=data/op_wht.msh mat=op_wht
+material op_grn type=opal rough=0.06 lam=0.00016 lamt=0.03 lch=0.2,0.02,250 dnm=235 tilt=0.24 gs=0.0045
+mesh op_grn file=data/op_grn.msh mat=op_grn
+material na_p380 type=nacre rough=0.22 nrough=0.52 jit=0.07 nlay=80 dvar=0.035 gs=0.0045 lch=0.9,0.022,85 dnm=385
+mesh na_p380 file=data/na_p380.msh mat=na_p380
+material na_p320 type=nacre rough=0.22 nrough=0.52 jit=0.07 nlay=80 dvar=0.035 gs=0.0045 lch=0.9,0.018,90 dnm=320
+mesh na_p320 file=data/na_p320.msh mat=na_p320
+material na_p300 type=nacre rough=0.22 nrough=0.52 jit=0.07 nlay=80 dvar=0.035 gs=0.0045 lch=0.88,0.02,80 dnm=300
+mesh na_p300 file=data/na_p300.msh mat=na_p300
+material na_gold type=nacre rough=0.22 nrough=0.52 jit=0.07 nlay=80 dvar=0.035 gs=0.0045 lch=0.8,0.085,82 dnm=345
+mesh na_gold file=data/na_gold.msh mat=na_gold
+material na_tah type=nacre rough=0.22 nrough=0.52 jit=0.07 nlay=80 dvar=0.035 gs=0.0045 lch=0.34,0.025,160 dnm=360
+mesh na_tah file=data/na_tah.msh mat=na_tah
+material na_tah2 type=nacre rough=0.22 nrough=0.52 jit=0.07 nlay=80 dvar=0.035 gs=0.0045 lch=0.36,0.02,250 dnm=310
+mesh na_tah2 file=data/na_tah2.msh mat=na_tah2
+material shell type=nacre lch=0.62,0.03,190 dnm=380 dvar=0.13 gs=0.006 jit=0.03 nlay=120 rough=0.25 nrough=0.42
+mesh shell file=data/shell.msh mat=shell
+material key type=emit emit=curtain lum=30
+material fill type=emit emit=sky lum=2.0
+material cnd type=emit emit=flame lum=700
+mesh key file=data/key.msh mat=key
+mesh fill file=data/fill.msh mat=fill
+mesh c0 file=data/c0.msh mat=cnd
+mesh c1 file=data/c1.msh mat=cnd
+mesh c2 file=data/c2.msh mat=cnd
+mesh c3 file=data/c3.msh mat=cnd
+mesh c4 file=data/c4.msh mat=cnd
+mesh c5 file=data/c5.msh mat=cnd
+mesh c6 file=data/c6.msh mat=cnd
+mesh c7 file=data/c7.msh mat=cnd
+mesh c8 file=data/c8.msh mat=cnd
+camera all p=0,0.150,0.110 at=0,0.002,0.008 fov=32 w=1100 h=760
+camera close p=0,0.075,0.075 at=-0.012,0.004,0.010 fov=32 w=1100 h=760
