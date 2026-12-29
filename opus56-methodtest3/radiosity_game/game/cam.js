@@ -24,6 +24,8 @@ class Cam{
   guide(o){this.cine={...o,t:0};}
   update(dt,pr,walking,held){this.idle=held?0:this.idle+dt;const C=this.cine;if(C){C.t+=dt;this.ck=Math.min(1,this.ck+dt*.8);const k=1-Math.exp(-dt*(C.k||1.1)*this.ck);if(C.yaw!==undefined)this.yaw+=wrapA(C.yaw-this.yaw)*k;if(C.pitch!==undefined)this.pitch+=(C.pitch-this.pitch)*k;if(C.dist)this.td+=(C.dist-this.td)*k;if(C.home)for(let i=0;i<3;i++)this.off[i]*=1-k;if(C.dur&&C.t>C.dur)this.cine=null;}else this.ck=0;
     if(!held){this.yaw+=this.vy;this.pitch=clamp(this.pitch+this.vp,-.32,1.25);const f=Math.exp(-dt*5.5);this.vy*=f;this.vp*=f;}
+    // 壁を背にして真上へ逃げている時は、触られていなければ、中庭の側へゆっくり回りこむ
+    {const d=wrapA(Math.atan2(-.7-pr[0],-.7-pr[2])-this.yaw),go=!C&&!held&&this.idle>2.0&&(this.kw||0)>.12&&Math.abs(d)>.5&&this.dist>1.5?Math.sign(d)*.42*sstep(.12,.5,this.kw):0;this.dr=(this.dr||0)+(go-(this.dr||0))*(1-Math.exp(-dt*1.6));this.yaw+=this.dr*dt;}
     this.dist+=(this.td-this.dist)*(1-Math.exp(-dt*9));
     if(walking&&this.idle>.5){const f=Math.exp(-dt*1.5);for(let i=0;i<3;i++)this.off[i]*=f;}
     const dirOf=(y,p)=>{const cp=Math.cos(p);return[Math.sin(y)*cp,Math.sin(p),Math.cos(y)*cp];};
@@ -44,7 +46,7 @@ class Cam{
     // 壁を背にする向きほど小さな半径で回り、姫の上をゆっくり越える
     if(D>1.5){const m=Math.min(1,fr/D),D2=lerp(Math.min(D,1.9),D,m*(1.4-.4*m));e=place(this.yaw,this.pitch,D2,this.t);fr=v3.len(v3.sub(e,this.t));}
     // 壁ぎわで下がれない分だけ、姫の頭の上へ昇り、その先の中庭を見渡す
-    const k=sstep(0,1,clamp((near-fr)/Math.max(near-.35,.2),0,1));if(k>0){const s=Math.cos(this.pitch),fx=-Math.sin(this.yaw),fz=-Math.cos(this.yaw);e[1]=lerp(e[1],Math.max(e[1],2.62),sstep(0,.62,k));const g=k*3.3;q=[q[0]+fx*g*s,lerp(q[1],1.18+Math.max(0,-this.pitch)*2.4,k),q[2]+fz*g*s];}
+    const k=sstep(0,1,clamp((near-fr)/Math.max(near-.35,.2),0,1));this.kw=k;if(k>0){const s=Math.cos(this.pitch),fx=-Math.sin(this.yaw),fz=-Math.cos(this.yaw);e[1]=lerp(e[1],Math.max(e[1],2.62),sstep(0,.62,k));const g=k*3.3;q=[q[0]+fx*g*s,lerp(q[1],1.18+Math.max(0,-this.pitch)*2.4,k),q[2]+fz*g*s];}
     // 間に噴水が入る時は、少しずつ高い所から見る
     {const ax=1.875-pr[0],az=1.25-pr[2],bx=e[0]-pr[0],bz=e[2]-pr[2],l2=bx*bx+bz*bz||1,u=clamp((ax*bx+az*bz)/l2,0,1),m=Math.hypot(ax-bx*u,az-bz*u),o=sstep(1.15,.45,m)*sstep(.10,.28,u)*sstep(1.0,.86,u),v=o*Math.max(0,1.35+.86/Math.max(u,.28)-e[1]);this.over=(this.over||0)+(v-(this.over||0))*(1-Math.exp(-dt*(held?1:1.5)));e[1]+=this.over;}
     e[1]=Math.min(e[1],BOX[3]);

@@ -28,7 +28,7 @@ class Play{
     // 手に光があれば、触れた所へ注ぐ。色の日だまりに触れれば、もう一色すくう
     if(!this.arm.length&&(k==='floor'||this.glow&&k!=='pick'&&k!=='sky')){const s=k==='floor'?this.beamAt(v[0],v[2]):-1,G=this.glow;let n=null;if(s>=0&&(!G||!G.k.includes(s)&&G.k.length<3)&&NAV.d(v[0],v[2])>-.35)n={k:'scoop',v,s};else if(G)n={k:'pour',to:k,v};
       if(n){const J=this.job;if(k==='floor')this.mark=[v[0],v[2],0];if(J&&(J.lock||J.k==='pick'||J.k==='slot'&&this.arm.length)){this.q=[n];return;}this.q=[];this.begin(n);return;}}
-    if(k==='sky'&&this.glow&&!(this.job&&this.job.lock)){this.pose('give');this.free(26);return;}
+    if(k==='sky'&&this.glow&&!(this.job&&this.job.lock)){this.q=[];this.begin({k:'fling'});return;}
     if(k==='bird'){const b=this.BD.b[v];if(b.mode==='sit'){const i=this.BD.spot(b,s=>Math.abs(Math.hypot(s[0]-b.p[0],s[2]-b.p[2])-2.8));if(i!==null)this.BD.to(b,i);this.look=v3.add(b.p,[0,.3,0]);this.lookT=2.2;}return;}
     if(k==='sky'){this.look=v3.add([this.RG.x,1.4,this.RG.z],v3.mul(v3.nrm(v3.sub(this.CM.t||[0,1,0],this.CM.e)),6));this.look[1]=Math.max(this.look[1],4.2);this.lookT=2.2;return;}
     const j=k==='floor'?{k:'walk',x:v[0],z:v[2]}:{k,v},J=this.job,main=o=>o&&(o.k==='pick'||o.k==='slot');
@@ -77,7 +77,7 @@ class Play{
   going(j){const R=this.RG;this.pose(this.base(1));if(j.k==='pour'&&j.p&&R.left<2.5)this.gz=j.p;if(j.k==='pour'&&j.to==='bird'){const b=this.BD.b[j.v];if(b.mode!=='sit'){b.tame=false;j.to='floor';j.v=[b.p[0],0,b.p[2]];j.p=[clamp(b.p[0],-4.2,4.2),0,clamp(b.p[2],-4.2,4.2)];}}if(j.k==='pick'){const c=this.SK.s[j.v],p=this.SK.center(j.v);this.gz=p;if(c.mode==='carry')this.end();}else if(j.k==='slot'||j.k==='gaze'){const p=this.slotP(j.v,3.2,0);if(R.left<3)this.gz=p;}
     if(!R.goal&&j.k!=='walk'&&j.t>.2&&j.st==='go'&&R.sp<.06&&j.t>14)this.end();if(j.t>30)this.end();}
   doing(j,dt){const R=this.RG,S=this.SK,t=j.t;const on=(a)=>t>=a&&t-dt<a;
-    if(j.k==='scoop'||j.k==='pour'||j.k==='tree'||j.k==='stone'){this.doMagic(j,dt);return;}
+    if(j.k==='fling'||j.k==='scoop'||j.k==='pour'||j.k==='tree'||j.k==='stone'){this.doMagic(j,dt);return;}
     if(j.k==='pick'){const c=S.s[j.v];const hi=j.p[1]>.3;if(c.mode==='fall'&&c.t<9&&!j.h){j.t=0;this.pose(this.arm.length?'hold':'idle');this.gz=S.center(j.v);return;}j.h=1;if(t<.95){this.pose(hi?'pick2':'pick');this.gz=S.center(j.v);}if(on(.72)){S.take(c,this.arm.length);this.arm.push(c.i);this.S.pick(c.i,this.pan(R.cup||[R.x,1,R.z]));this.note('pick',c.i);R.joy=1.5;}if(t>.98){this.pose('hold');this.gz=t<1.7?v3.add(R.cup||[R.x,1,R.z],[0,-.1,0]):null;}if(t>(this.q.length?1.30:1.75))this.end();}
     else if(j.k==='slot'){const s=W_s(this.W,j.v),old=this.at[j.v];
       if(!this.arm.length&&j.c===undefined){this.end();return;}
@@ -95,7 +95,7 @@ class Play{
   rest(dt){const R=this.RG,C=this.CM;this.calm=(this.calm||0)+dt;const carry=this.arm.length>0;const it=Math.min(this.idle,this.calm);if(it<.2)this.wait=-1;this.pose(this.base());
     if(this.glow){// 光を手にしている：中をのぞき、注ぐ先を目で誘う。しばらく待っても触れられなければ、自分で注いで見せる
       const G=this.glow,cy=(it-1.2)%5.2,T=this.tgt=this.tgt||this.target();this.gz=it<1.2||cy>3.3?R.cup:cy>2.3?C.e:T[0]==='floor'?T[1]:T[0]==='her'?R.cup:T[0]==='rose'?[TUB[T[1]][0],.8,TUB[T[1]][1]]:T[0]==='tree'?[TREES[T[1]][0],1.7,TREES[T[1]][1]]:[1.875,1.5,1.25];
-      if(it>(G.auto?1.3:8.5)||this.lag>12&&it>2.2){const n=T;this.tgt=null;if(this.phase==='play'&&G.auto&&this.demo===1){this.pose('give');this.free(28);R.joy=2.6;this.look=[R.x+Math.sin(R.yaw)*.8,2.1,R.z+Math.cos(R.yaw)*.8];this.lookT=2;}else this.begin({k:'pour',to:n[0],v:n[1],auto:1});}return;}
+      if(it>(G.auto?1.3:8.5)||this.lag>12&&it>2.2){const n=T;this.tgt=null;if(this.phase==='play'&&G.auto&&this.demo===1)this.begin({k:'fling'});else this.begin({k:'pour',to:n[0],v:n[1],auto:1});}return;}
     this.tgt=null;if(this.phase==='after'&&it>6.5&&!carry&&!R.goal){if(this.autoScoop())return;}
     if(this.greet>0){this.greet-=dt*.25;if(this.time>1.0&&this.time<3.4){this.pose('wave');this.gz=C.e;}else if(this.time<1)this.gz=C.e;}
     // 色の日差しへ入ったら、自分の袖が染まるのに気づく
@@ -115,13 +115,13 @@ class Play{
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
     if(R.goal)this.pose('walk');
     // 目線：まず、よく染まる内側の壁と床を見せ、放った花びらとともに、ゆっくり窓の側へ回りこむ
-    const st=t<9.4?0:t<20.8?1:2,turn=sstep(0,1,(t-9.4)/11.4);const cam=st===0?{yaw:-2.35+.10*_s(t*.35),pitch:.12,dist:6.4,fov:7,up:.55}:st===1?{yaw:-2.35+3.10*turn,pitch:.10+.03*_s(turn*3.14),dist:lerp(6.4,8.2,_s(turn*3.14)),up:.55,fov:4}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==st))C.guide({...cam,home:true,k:st===0?.35:st===1?1.5:.9,st});if(C.cine&&C.cine.st===0)C.cine.k=lerp(.32,.95,sstep(.3,5,t));if(C.cine&&st===1){C.cine.yaw=cam.yaw;C.cine.dist=cam.dist;C.cine.pitch=cam.pitch;}
+    const st=t<9.4?0:t<20.8?1:2,turn=sstep(0,1,(t-9.4)/11.4);const cam=st===0?{yaw:-2.35+.10*_s(t*.35),pitch:.12,dist:lerp(6.4,5.0,sstep(7.2,9.0,t)),fov:7,up:.55}:st===1?{yaw:-2.35+3.10*turn,pitch:.10+.03*_s(turn*3.14),dist:lerp(5.0,8.2,_s(turn*3.14)),up:.55,fov:4}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==st))C.guide({...cam,home:true,k:st===0?.35:st===1?1.5:.9,st});if(C.cine&&C.cine.st===0)C.cine.dist=cam.dist,C.cine.k=lerp(.32,.95,sstep(.3,5,t));if(C.cine&&st===1){C.cine.yaw=cam.yaw;C.cine.dist=cam.dist;C.cine.pitch=cam.pitch;}
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
     for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.04);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
     if(on(3.2)){this.sunK=1.10;S.wind=.6;}
     this.W.ga=.92*sstep(4,11.5,t);const PT=this.LT;PT.swirl=sstep(10.1,11.8,t)*(1-sstep(19.2,22.2,t));
-    if(!R.goal&&t<8.4){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:.75;}
-    if(on(7.2)&&!R.goal)R.face=-2.35+.95;
+    if(!R.goal&&t<8.4){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5&&t<7.2)R.face=Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55;}
+    if(t>=7.2&&t<8.4&&!R.goal)R.face=-2.35+1.0;
     // 姫が八色の光を両手にすくい、高く放る。光は花びらになって、鳩とともに中庭をめぐる
     if(t>=8.4&&t<11.2&&!R.goal){const L=[0,1,2,3,4,5,6,7].map(k=>this.tint(k)),q=[R.x+Math.sin(R.yaw)*.55,.02,R.z+Math.cos(R.yaw)*.55];this.pose(t<9.65?'scoop':t<10.0?'cup':'toss');this.gz=t<9.8?q:[R.x+Math.sin(R.yaw)*1.0,3.6,R.z+Math.cos(R.yaw)*1.0];
       if(on(8.7)){for(let i=0;i<3;i++)PT.flow(q,R.cup||q,[L[i],L[i+3],L[(i+6)%8]],{dur:1.15,R0:1.05+.2*i,R1:.04,h:.06});this.S.scoop(0);}if(on(9.4)){this.glow={k:[-1],c:[L[0],L[2],L[5]],g:.3,t:0};R.joy=2;}

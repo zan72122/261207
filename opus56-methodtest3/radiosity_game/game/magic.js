@@ -16,6 +16,7 @@ Object.assign(Play.prototype,{
   base(w){return this.arm.length?'hold':this.glow?'cup':w?'walk':'idle';},
   // ---- 用のはじまり ----
   beginMagic(j){const R=this.RG;
+    if(j.k==='fling'){R.goal=null;R.face=wrapA(this.CM.yaw+.35);j.st='do';j.lock=true;return true;}
     if(j.k==='scoop'){this.stand(j,j.v[0],j.v[2],.56);j.c=this.tint(j.s);return true;}
     if(j.k==='pour'){const to=j.to,v=j.v;
       if(to==='rose'){const p=TUB[v],q=NAV.free(p[0],p[1]);j.p=[p[0],.80,p[1]];R.go(q[0],q[1],Math.atan2(p[0]-q[0],p[1]-q[1]),()=>{j.st='do';j.t=0;j.lock=true;});}
@@ -32,7 +33,8 @@ Object.assign(Play.prototype,{
     return false;},
   // ---- 用のさなか ----
   doMagic(j,dt){const R=this.RG,t=j.t,on=a=>t>=a&&t-dt<a,S=this.S,L=this.LT;
-    if(j.k==='scoop'){const p=[j.v[0],.02,j.v[2]];if(t<1.15){this.pose('scoop');this.gz=p;}
+    if(j.k==='fling'){const f=[R.x+Math.sin(R.yaw)*.7,2.9,R.z+Math.cos(R.yaw)*.7];this.pose(t<.45?'cup':t<2.0?'toss':this.base());this.gz=t<.35?R.cup:t<2.4?f:this.CM.e;if(on(.70)){this.free(38,2.6,1.1);R.joy=3;}if(t>(this.q.length?1.7:3.0))this.end();}
+    else if(j.k==='scoop'){const p=[j.v[0],.02,j.v[2]];if(t<1.15){this.pose('scoop');this.gz=p;}
       if(on(.30)){L.flow(p,R.cup||[R.x,.4,R.z],[j.c],{dur:1.05,R0:.62,R1:.03,h:.05});S.scoop(this.pan(p));}
       {const f=L.flows[L.flows.length-1];if(f&&t<1.4&&t>.3)f.B=R.cup;}
       if(on(1.0)){this.glow=this.glow||{k:[],c:[],g:0,t:0};if(!this.glow.k.includes(j.s)){this.glow.k.push(j.s);this.glow.c.push(j.c);}this.glow.g=Math.max(this.glow.g,.25);R.joy=2.2;this.note('scoop',j.s);if(j.auto)this.glow.auto=1;}
@@ -61,7 +63,7 @@ Object.assign(Play.prototype,{
   // 色をもらった鳩が、中庭をひとまわり
   lap(b){const L=[],a0=Math.atan2(b.p[0],b.p[2]);for(let i=1;i<9;i++){const a=a0-i/8*Math.PI*1.9,r=2.9+.3*_s(i*1.7);L.push([-.2+Math.sin(a)*r,2.1+.7*_s(i*.7),-.2+Math.cos(a)*r]);}const id=this.BD.spot(b,s=>Math.abs(Math.hypot(s[0]-b.p[0],s[2]-b.p[2])-2)),e=this.BD.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);this.BD.fly(b,L,8.2,()=>{b.at=id;b.trail=null;});b.at=id;this.look=b.p;this.lookB=b;this.lookT=6;},
   // 手の光を、花びらにして放つ
-  free(n=22){const G=this.glow;if(!G)return;const p=this.RG.cup||[this.RG.x,1.1,this.RG.z];this.LT.petals(p,G.c,n,1.5,.9,{r:.08});this.S.bloom(this.pan(p));this.last=G.c[G.c.length-1];this.glow=null;this.note('free',n);},
+  free(n=22,up=1.5,sp=.9){const G=this.glow;if(!G)return;const p=this.RG.cup||[this.RG.x,1.1,this.RG.z];this.LT.petals(p,G.c,n,up,sp,{r:.08,delay:n>30?.35:0});this.S.bloom(this.pan(p));this.last=G.c[G.c.length-1];this.glow=null;this.note('free',n);},
   // 自分から：すくった光を、まだ白い物へ
   target(){const R=this.RG,L=[];const D=(x,z)=>Math.hypot(x-R.x,z-R.z);TUB.forEach((p,i)=>{if(!this.roseC[i]||this.roseC[i].t>60)L.push([D(...p),'rose',i]);});TREES.forEach((p,i)=>{if(!this.fruC[i]||this.fruC[i].t>60)L.push([D(...p)+.8,'tree',i]);});if(!this.WA.tg||!this.WA.tg[2]||this.WA.tg[2].t>30)L.push([D(1.875,1.25)+.5,'water',0]);if(this.PMd.a<.2)L.push([2.6,'her',0]);if(!L.length){const a=R.yaw;return['floor',[clamp(R.x+Math.sin(a)*1.1,-3.8,3.8),0,clamp(R.z+Math.cos(a)*1.1,-3.8,3.8)]];}L.sort((a,b)=>a[0]-b[0]);return L[0].slice(1);},
   spotOf(k){const s=this.W.slot[k];let b=null,bd=1e9;for(let u=.18;u<.86;u+=.08){const p=v3.mix(s.fa,s.fb,u);if(NAV.d(p[0],p[2])<.12||this.beamAt(p[0],p[2])!==k)continue;const d=Math.hypot(p[0]-this.RG.x,p[2]-this.RG.z);if(d<bd){bd=d;b=p;}}return b&&{p:b,d:bd};},

@@ -671,6 +671,8 @@ class Cam{
   guide(o){this.cine={...o,t:0};}
   update(dt,pr,walking,held){this.idle=held?0:this.idle+dt;const C=this.cine;if(C){C.t+=dt;this.ck=Math.min(1,this.ck+dt*.8);const k=1-Math.exp(-dt*(C.k||1.1)*this.ck);if(C.yaw!==undefined)this.yaw+=wrapA(C.yaw-this.yaw)*k;if(C.pitch!==undefined)this.pitch+=(C.pitch-this.pitch)*k;if(C.dist)this.td+=(C.dist-this.td)*k;if(C.home)for(let i=0;i<3;i++)this.off[i]*=1-k;if(C.dur&&C.t>C.dur)this.cine=null;}else this.ck=0;
     if(!held){this.yaw+=this.vy;this.pitch=clamp(this.pitch+this.vp,-.32,1.25);const f=Math.exp(-dt*5.5);this.vy*=f;this.vp*=f;}
+    // 壁を背にして真上へ逃げている時は、触られていなければ、中庭の側へゆっくり回りこむ
+    {const d=wrapA(Math.atan2(-.7-pr[0],-.7-pr[2])-this.yaw),go=!C&&!held&&this.idle>2.0&&(this.kw||0)>.12&&Math.abs(d)>.5&&this.dist>1.5?Math.sign(d)*.42*sstep(.12,.5,this.kw):0;this.dr=(this.dr||0)+(go-(this.dr||0))*(1-Math.exp(-dt*1.6));this.yaw+=this.dr*dt;}
     this.dist+=(this.td-this.dist)*(1-Math.exp(-dt*9));
     if(walking&&this.idle>.5){const f=Math.exp(-dt*1.5);for(let i=0;i<3;i++)this.off[i]*=f;}
     const dirOf=(y,p)=>{const cp=Math.cos(p);return[Math.sin(y)*cp,Math.sin(p),Math.cos(y)*cp];};
@@ -691,7 +693,7 @@ class Cam{
     // 壁を背にする向きほど小さな半径で回り、姫の上をゆっくり越える
     if(D>1.5){const m=Math.min(1,fr/D),D2=lerp(Math.min(D,1.9),D,m*(1.4-.4*m));e=place(this.yaw,this.pitch,D2,this.t);fr=v3.len(v3.sub(e,this.t));}
     // 壁ぎわで下がれない分だけ、姫の頭の上へ昇り、その先の中庭を見渡す
-    const k=sstep(0,1,clamp((near-fr)/Math.max(near-.35,.2),0,1));if(k>0){const s=Math.cos(this.pitch),fx=-Math.sin(this.yaw),fz=-Math.cos(this.yaw);e[1]=lerp(e[1],Math.max(e[1],2.62),sstep(0,.62,k));const g=k*3.3;q=[q[0]+fx*g*s,lerp(q[1],1.18+Math.max(0,-this.pitch)*2.4,k),q[2]+fz*g*s];}
+    const k=sstep(0,1,clamp((near-fr)/Math.max(near-.35,.2),0,1));this.kw=k;if(k>0){const s=Math.cos(this.pitch),fx=-Math.sin(this.yaw),fz=-Math.cos(this.yaw);e[1]=lerp(e[1],Math.max(e[1],2.62),sstep(0,.62,k));const g=k*3.3;q=[q[0]+fx*g*s,lerp(q[1],1.18+Math.max(0,-this.pitch)*2.4,k),q[2]+fz*g*s];}
     // 間に噴水が入る時は、少しずつ高い所から見る
     {const ax=1.875-pr[0],az=1.25-pr[2],bx=e[0]-pr[0],bz=e[2]-pr[2],l2=bx*bx+bz*bz||1,u=clamp((ax*bx+az*bz)/l2,0,1),m=Math.hypot(ax-bx*u,az-bz*u),o=sstep(1.15,.45,m)*sstep(.10,.28,u)*sstep(1.0,.86,u),v=o*Math.max(0,1.35+.86/Math.max(u,.28)-e[1]);this.over=(this.over||0)+(v-(this.over||0))*(1-Math.exp(-dt*(held?1:1.5)));e[1]+=this.over;}
     e[1]=Math.min(e[1],BOX[3]);
@@ -935,7 +937,7 @@ class Play{
     // 手に光があれば、触れた所へ注ぐ。色の日だまりに触れれば、もう一色すくう
     if(!this.arm.length&&(k==='floor'||this.glow&&k!=='pick'&&k!=='sky')){const s=k==='floor'?this.beamAt(v[0],v[2]):-1,G=this.glow;let n=null;if(s>=0&&(!G||!G.k.includes(s)&&G.k.length<3)&&NAV.d(v[0],v[2])>-.35)n={k:'scoop',v,s};else if(G)n={k:'pour',to:k,v};
       if(n){const J=this.job;if(k==='floor')this.mark=[v[0],v[2],0];if(J&&(J.lock||J.k==='pick'||J.k==='slot'&&this.arm.length)){this.q=[n];return;}this.q=[];this.begin(n);return;}}
-    if(k==='sky'&&this.glow&&!(this.job&&this.job.lock)){this.pose('give');this.free(26);return;}
+    if(k==='sky'&&this.glow&&!(this.job&&this.job.lock)){this.q=[];this.begin({k:'fling'});return;}
     if(k==='bird'){const b=this.BD.b[v];if(b.mode==='sit'){const i=this.BD.spot(b,s=>Math.abs(Math.hypot(s[0]-b.p[0],s[2]-b.p[2])-2.8));if(i!==null)this.BD.to(b,i);this.look=v3.add(b.p,[0,.3,0]);this.lookT=2.2;}return;}
     if(k==='sky'){this.look=v3.add([this.RG.x,1.4,this.RG.z],v3.mul(v3.nrm(v3.sub(this.CM.t||[0,1,0],this.CM.e)),6));this.look[1]=Math.max(this.look[1],4.2);this.lookT=2.2;return;}
     const j=k==='floor'?{k:'walk',x:v[0],z:v[2]}:{k,v},J=this.job,main=o=>o&&(o.k==='pick'||o.k==='slot');
@@ -984,7 +986,7 @@ class Play{
   going(j){const R=this.RG;this.pose(this.base(1));if(j.k==='pour'&&j.p&&R.left<2.5)this.gz=j.p;if(j.k==='pour'&&j.to==='bird'){const b=this.BD.b[j.v];if(b.mode!=='sit'){b.tame=false;j.to='floor';j.v=[b.p[0],0,b.p[2]];j.p=[clamp(b.p[0],-4.2,4.2),0,clamp(b.p[2],-4.2,4.2)];}}if(j.k==='pick'){const c=this.SK.s[j.v],p=this.SK.center(j.v);this.gz=p;if(c.mode==='carry')this.end();}else if(j.k==='slot'||j.k==='gaze'){const p=this.slotP(j.v,3.2,0);if(R.left<3)this.gz=p;}
     if(!R.goal&&j.k!=='walk'&&j.t>.2&&j.st==='go'&&R.sp<.06&&j.t>14)this.end();if(j.t>30)this.end();}
   doing(j,dt){const R=this.RG,S=this.SK,t=j.t;const on=(a)=>t>=a&&t-dt<a;
-    if(j.k==='scoop'||j.k==='pour'||j.k==='tree'||j.k==='stone'){this.doMagic(j,dt);return;}
+    if(j.k==='fling'||j.k==='scoop'||j.k==='pour'||j.k==='tree'||j.k==='stone'){this.doMagic(j,dt);return;}
     if(j.k==='pick'){const c=S.s[j.v];const hi=j.p[1]>.3;if(c.mode==='fall'&&c.t<9&&!j.h){j.t=0;this.pose(this.arm.length?'hold':'idle');this.gz=S.center(j.v);return;}j.h=1;if(t<.95){this.pose(hi?'pick2':'pick');this.gz=S.center(j.v);}if(on(.72)){S.take(c,this.arm.length);this.arm.push(c.i);this.S.pick(c.i,this.pan(R.cup||[R.x,1,R.z]));this.note('pick',c.i);R.joy=1.5;}if(t>.98){this.pose('hold');this.gz=t<1.7?v3.add(R.cup||[R.x,1,R.z],[0,-.1,0]):null;}if(t>(this.q.length?1.30:1.75))this.end();}
     else if(j.k==='slot'){const s=W_s(this.W,j.v),old=this.at[j.v];
       if(!this.arm.length&&j.c===undefined){this.end();return;}
@@ -1002,7 +1004,7 @@ class Play{
   rest(dt){const R=this.RG,C=this.CM;this.calm=(this.calm||0)+dt;const carry=this.arm.length>0;const it=Math.min(this.idle,this.calm);if(it<.2)this.wait=-1;this.pose(this.base());
     if(this.glow){// 光を手にしている：中をのぞき、注ぐ先を目で誘う。しばらく待っても触れられなければ、自分で注いで見せる
       const G=this.glow,cy=(it-1.2)%5.2,T=this.tgt=this.tgt||this.target();this.gz=it<1.2||cy>3.3?R.cup:cy>2.3?C.e:T[0]==='floor'?T[1]:T[0]==='her'?R.cup:T[0]==='rose'?[TUB[T[1]][0],.8,TUB[T[1]][1]]:T[0]==='tree'?[TREES[T[1]][0],1.7,TREES[T[1]][1]]:[1.875,1.5,1.25];
-      if(it>(G.auto?1.3:8.5)||this.lag>12&&it>2.2){const n=T;this.tgt=null;if(this.phase==='play'&&G.auto&&this.demo===1){this.pose('give');this.free(28);R.joy=2.6;this.look=[R.x+Math.sin(R.yaw)*.8,2.1,R.z+Math.cos(R.yaw)*.8];this.lookT=2;}else this.begin({k:'pour',to:n[0],v:n[1],auto:1});}return;}
+      if(it>(G.auto?1.3:8.5)||this.lag>12&&it>2.2){const n=T;this.tgt=null;if(this.phase==='play'&&G.auto&&this.demo===1)this.begin({k:'fling'});else this.begin({k:'pour',to:n[0],v:n[1],auto:1});}return;}
     this.tgt=null;if(this.phase==='after'&&it>6.5&&!carry&&!R.goal){if(this.autoScoop())return;}
     if(this.greet>0){this.greet-=dt*.25;if(this.time>1.0&&this.time<3.4){this.pose('wave');this.gz=C.e;}else if(this.time<1)this.gz=C.e;}
     // 色の日差しへ入ったら、自分の袖が染まるのに気づく
@@ -1022,13 +1024,13 @@ class Play{
   finale(dt){const t=this.ft+=dt,R=this.RG,S=this.SK,C=this.CM,B=this.BD,b=B.lead;const on=a=>t>=a&&t-dt<a;
     if(R.goal)this.pose('walk');
     // 目線：まず、よく染まる内側の壁と床を見せ、放った花びらとともに、ゆっくり窓の側へ回りこむ
-    const st=t<9.4?0:t<20.8?1:2,turn=sstep(0,1,(t-9.4)/11.4);const cam=st===0?{yaw:-2.35+.10*_s(t*.35),pitch:.12,dist:6.4,fov:7,up:.55}:st===1?{yaw:-2.35+3.10*turn,pitch:.10+.03*_s(turn*3.14),dist:lerp(6.4,8.2,_s(turn*3.14)),up:.55,fov:4}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==st))C.guide({...cam,home:true,k:st===0?.35:st===1?1.5:.9,st});if(C.cine&&C.cine.st===0)C.cine.k=lerp(.32,.95,sstep(.3,5,t));if(C.cine&&st===1){C.cine.yaw=cam.yaw;C.cine.dist=cam.dist;C.cine.pitch=cam.pitch;}
+    const st=t<9.4?0:t<20.8?1:2,turn=sstep(0,1,(t-9.4)/11.4);const cam=st===0?{yaw:-2.35+.10*_s(t*.35),pitch:.12,dist:lerp(6.4,5.0,sstep(7.2,9.0,t)),fov:7,up:.55}:st===1?{yaw:-2.35+3.10*turn,pitch:.10+.03*_s(turn*3.14),dist:lerp(5.0,8.2,_s(turn*3.14)),up:.55,fov:4}:{yaw:.62,pitch:.03,dist:2.9};if(C.idle>3&&(!C.cine||C.cine.st!==st))C.guide({...cam,home:true,k:st===0?.35:st===1?1.5:.9,st});if(C.cine&&C.cine.st===0)C.cine.dist=cam.dist,C.cine.k=lerp(.32,.95,sstep(.3,5,t));if(C.cine&&st===1){C.cine.yaw=cam.yaw;C.cine.dist=cam.dist;C.cine.pitch=cam.pitch;}
     // 薄い雲が日をかすめ、晴れると、色が端から順に中庭を染め上げる
     for(let k=0;k<8;k++)if(on(3.2+k*.82)){const c=S.s[this.at[k]];c.gt=1;this.shine(k,1.04);S.puff[k]=.9;this.S.lit(c.i,8,this.pan(this.slotP(k)));}
     if(on(3.2)){this.sunK=1.10;S.wind=.6;}
     this.W.ga=.92*sstep(4,11.5,t);const PT=this.LT;PT.swirl=sstep(10.1,11.8,t)*(1-sstep(19.2,22.2,t));
-    if(!R.goal&&t<8.4){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5)R.face=t<9.4?Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55:.75;}
-    if(on(7.2)&&!R.goal)R.face=-2.35+.95;
+    if(!R.goal&&t<8.4){this.pose('wonder');const k=clamp((t-3.2)/.82,0,7.9)|0;this.gz=v3.mix(this.slotP(k,4,0),this.slotP(Math.min(7,k+1),4,0),clamp((t-3.2)/.82-k,0,1));if(t>2.5&&t<7.2)R.face=Math.atan2(this.gz[0]-R.x,this.gz[2]-R.z)*.55;}
+    if(t>=7.2&&t<8.4&&!R.goal)R.face=-2.35+1.0;
     // 姫が八色の光を両手にすくい、高く放る。光は花びらになって、鳩とともに中庭をめぐる
     if(t>=8.4&&t<11.2&&!R.goal){const L=[0,1,2,3,4,5,6,7].map(k=>this.tint(k)),q=[R.x+Math.sin(R.yaw)*.55,.02,R.z+Math.cos(R.yaw)*.55];this.pose(t<9.65?'scoop':t<10.0?'cup':'toss');this.gz=t<9.8?q:[R.x+Math.sin(R.yaw)*1.0,3.6,R.z+Math.cos(R.yaw)*1.0];
       if(on(8.7)){for(let i=0;i<3;i++)PT.flow(q,R.cup||q,[L[i],L[i+3],L[(i+6)%8]],{dur:1.15,R0:1.05+.2*i,R1:.04,h:.06});this.S.scoop(0);}if(on(9.4)){this.glow={k:[-1],c:[L[0],L[2],L[5]],g:.3,t:0};R.joy=2;}
@@ -1071,6 +1073,7 @@ Object.assign(Play.prototype,{
   base(w){return this.arm.length?'hold':this.glow?'cup':w?'walk':'idle';},
   // ---- 用のはじまり ----
   beginMagic(j){const R=this.RG;
+    if(j.k==='fling'){R.goal=null;R.face=wrapA(this.CM.yaw+.35);j.st='do';j.lock=true;return true;}
     if(j.k==='scoop'){this.stand(j,j.v[0],j.v[2],.56);j.c=this.tint(j.s);return true;}
     if(j.k==='pour'){const to=j.to,v=j.v;
       if(to==='rose'){const p=TUB[v],q=NAV.free(p[0],p[1]);j.p=[p[0],.80,p[1]];R.go(q[0],q[1],Math.atan2(p[0]-q[0],p[1]-q[1]),()=>{j.st='do';j.t=0;j.lock=true;});}
@@ -1087,7 +1090,8 @@ Object.assign(Play.prototype,{
     return false;},
   // ---- 用のさなか ----
   doMagic(j,dt){const R=this.RG,t=j.t,on=a=>t>=a&&t-dt<a,S=this.S,L=this.LT;
-    if(j.k==='scoop'){const p=[j.v[0],.02,j.v[2]];if(t<1.15){this.pose('scoop');this.gz=p;}
+    if(j.k==='fling'){const f=[R.x+Math.sin(R.yaw)*.7,2.9,R.z+Math.cos(R.yaw)*.7];this.pose(t<.45?'cup':t<2.0?'toss':this.base());this.gz=t<.35?R.cup:t<2.4?f:this.CM.e;if(on(.70)){this.free(38,2.6,1.1);R.joy=3;}if(t>(this.q.length?1.7:3.0))this.end();}
+    else if(j.k==='scoop'){const p=[j.v[0],.02,j.v[2]];if(t<1.15){this.pose('scoop');this.gz=p;}
       if(on(.30)){L.flow(p,R.cup||[R.x,.4,R.z],[j.c],{dur:1.05,R0:.62,R1:.03,h:.05});S.scoop(this.pan(p));}
       {const f=L.flows[L.flows.length-1];if(f&&t<1.4&&t>.3)f.B=R.cup;}
       if(on(1.0)){this.glow=this.glow||{k:[],c:[],g:0,t:0};if(!this.glow.k.includes(j.s)){this.glow.k.push(j.s);this.glow.c.push(j.c);}this.glow.g=Math.max(this.glow.g,.25);R.joy=2.2;this.note('scoop',j.s);if(j.auto)this.glow.auto=1;}
@@ -1116,7 +1120,7 @@ Object.assign(Play.prototype,{
   // 色をもらった鳩が、中庭をひとまわり
   lap(b){const L=[],a0=Math.atan2(b.p[0],b.p[2]);for(let i=1;i<9;i++){const a=a0-i/8*Math.PI*1.9,r=2.9+.3*_s(i*1.7);L.push([-.2+Math.sin(a)*r,2.1+.7*_s(i*.7),-.2+Math.cos(a)*r]);}const id=this.BD.spot(b,s=>Math.abs(Math.hypot(s[0]-b.p[0],s[2]-b.p[2])-2)),e=this.BD.sp[id];L.push([e[0],e[1]+.5,e[2]],[e[0],e[1],e[2]]);this.BD.fly(b,L,8.2,()=>{b.at=id;b.trail=null;});b.at=id;this.look=b.p;this.lookB=b;this.lookT=6;},
   // 手の光を、花びらにして放つ
-  free(n=22){const G=this.glow;if(!G)return;const p=this.RG.cup||[this.RG.x,1.1,this.RG.z];this.LT.petals(p,G.c,n,1.5,.9,{r:.08});this.S.bloom(this.pan(p));this.last=G.c[G.c.length-1];this.glow=null;this.note('free',n);},
+  free(n=22,up=1.5,sp=.9){const G=this.glow;if(!G)return;const p=this.RG.cup||[this.RG.x,1.1,this.RG.z];this.LT.petals(p,G.c,n,up,sp,{r:.08,delay:n>30?.35:0});this.S.bloom(this.pan(p));this.last=G.c[G.c.length-1];this.glow=null;this.note('free',n);},
   // 自分から：すくった光を、まだ白い物へ
   target(){const R=this.RG,L=[];const D=(x,z)=>Math.hypot(x-R.x,z-R.z);TUB.forEach((p,i)=>{if(!this.roseC[i]||this.roseC[i].t>60)L.push([D(...p),'rose',i]);});TREES.forEach((p,i)=>{if(!this.fruC[i]||this.fruC[i].t>60)L.push([D(...p)+.8,'tree',i]);});if(!this.WA.tg||!this.WA.tg[2]||this.WA.tg[2].t>30)L.push([D(1.875,1.25)+.5,'water',0]);if(this.PMd.a<.2)L.push([2.6,'her',0]);if(!L.length){const a=R.yaw;return['floor',[clamp(R.x+Math.sin(a)*1.1,-3.8,3.8),0,clamp(R.z+Math.cos(a)*1.1,-3.8,3.8)]];}L.sort((a,b)=>a[0]-b[0]);return L[0].slice(1);},
   spotOf(k){const s=this.W.slot[k];let b=null,bd=1e9;for(let u=.18;u<.86;u+=.08){const p=v3.mix(s.fa,s.fb,u);if(NAV.d(p[0],p[2])<.12||this.beamAt(p[0],p[2])!==k)continue;const d=Math.hypot(p[0]-this.RG.x,p[2]-this.RG.z);if(d<bd){bd=d;b=p;}}return b&&{p:b,d:bd};},
