@@ -1,0 +1,1 @@
+export default async (g) => { await g.step(30); await g.shot(); await g.ev(() => { S('pointerdown', ...egg(1)); }); for (let i = 0; i < 3; i++) { await g.p.waitForTimeout(230); await g.step(12); await g.shot(); } };

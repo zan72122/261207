@@ -1,0 +1,1 @@
+export default async (g) => { await g.ev(() => drag(1, 0.3, 0.6, 0.55, false)); await g.shot('go'); console.log(JSON.stringify(await g.state()).slice(0, 300)); await g.film(+process.env.N || 15, +process.env.K || 12); };

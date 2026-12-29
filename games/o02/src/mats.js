@@ -29,7 +29,7 @@ const RIM = /*glsl*/`{float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,
 // ふつうの固い物（木・石・屋根）：物の位置から細かなむらを作る
 export const solid = (o = {}) => inject(new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...o }), 'solid', {
   vh: 'varying vec3 vP;', vb: 'vP=(modelMatrix*vec4(position,1.)).xyz;', fh: 'varying vec3 vP;',
-  fc: /*glsl*/`{float n=vn(vP*7.)*.5+vn(vP*23.)*.3+vn(vP*61.)*.2;diffuseColor.rgb*=.86+.28*n;}`, fo: RIM });
+  fc: /*glsl*/`{float n=vn(vP*9.)*.6+vn(vP*37.)*.4;diffuseColor.rgb*=.86+.28*n;}`, fo: RIM });
 // 動く小物（形ごとの座標でむらを付ける）
 export const soft = (o = {}) => inject(new MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o }), 'soft' + (o.side || 0), {
   vh: 'varying vec3 vP;', vb: 'vP=position;', fh: 'varying vec3 vP;', fc: /*glsl*/`diffuseColor.rgb*=.93+.14*vn(vP*26.);`, fo: RIM });
@@ -72,8 +72,8 @@ if(vE.y>0.&&vIn<.5){vec3 w=warp(d);float a=9.,b=9.;vec3 A,B;for(int i=0;i<${SEED
 float rev=vE.y*2.3-distance(d,normalize(vec3(.35,.5,.8)));float wd=.045*clamp(rev*2.,0.,1.);gCr=smoothstep(wd,wd*.35,b-a)*step(0.,rev);}
 if(vE.z>0.&&vIn<.5){float e=abs(ph-ringEdge(th));float rv=vE.z*3.4-abs(atan(d.x,d.z));gCr=max(gCr,smoothstep(.05,.02,e)*step(0.,rv));}
 c=mix(c,vec3(.32,.17,.14),gCr*(1.-vE.w)*.92);diffuseColor.rgb=c;}`,
-  fn: '', fe: /*glsl*/`roughnessFactor=mix(roughnessFactor,.22,gGold);metalnessFactor=gGold*.75;
-totalEmissiveRadiance+=vE.w*(vC*vec3(1.,.62,.3)*.55+gCr*vec3(3.,2.1,.8));if(vIn>.5)totalEmissiveRadiance+=vec3(.16,.12,.09);`,
+  fn: '', fe: /*glsl*/`roughnessFactor=mix(roughnessFactor,.22,gGold);metalnessFactor=gGold*.3;
+totalEmissiveRadiance+=vE.w*(vC*vec3(1.,.62,.3)*.55+gCr*vec3(3.,2.1,.8));if(vIn>.5)totalEmissiveRadiance+=vec3(.16,.12,.09);totalEmissiveRadiance+=gGold*vec3(.3,.17,.02);`,
   fo: /*glsl*/`{float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=uRim*pow(fr,3.)*.28;}`, uni: eggUni });
 
 // ── きみ（黄身）：ぷるぷる。iJ = (ゆれの大きさ, 位相, 明るさ, 未使用)
@@ -82,7 +82,7 @@ export const jelly = () => inject(new MeshStandardMaterial({ roughness: 0.12, co
   vb: /*glsl*/`vP=position;vG=iJ.z;transformed+=normal*iJ.x*(sin(position.y*7.+position.x*4.+uT*26.+iJ.y)*.6+sin(position.z*8.-uT*21.+iJ.y*2.)*.4);`,
   fh: 'varying vec3 vP;varying float vG;',
   fe: /*glsl*/`{vec3 V=normalize(vViewPosition);float nv=clamp(dot(normal,V),0.,1.);float up=.5+.5*vP.y/.38;vec3 b=diffuseColor.rgb;
-diffuseColor.rgb=mix(b*vec3(1.,.72,.45),b,smoothstep(0.,.75,nv));totalEmissiveRadiance+=b*(.2+.2*(1.-up)+.25*pow(1.-nv,2.))*vec3(1.,.8,.55)+b*vG;}` });
+diffuseColor.rgb=mix(b*vec3(1.,.74,.42),b,smoothstep(0.,.7,nv));totalEmissiveRadiance+=b*(.26+.2*(1.-up)+.25*pow(1.-nv,2.))*vec3(1.,.86,.5)+b*vG;}` });
 export const albumen = (o = {}) => inject(new MeshStandardMaterial({ roughness: 0.1, color: 0xfffdf6, transparent: true, opacity: 0.95, ...o }), 'alb', {
   fe: 'totalEmissiveRadiance+=vec3(.17,.17,.18);', fo: /*glsl*/`{float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight=mix(outgoingLight,outgoingLight*vec3(.93,.97,1.06),fr);}` });
 
@@ -130,7 +130,7 @@ export function faceTexture() {
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export const faceMat = (tex) => { const m = new MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.customProgramCacheKey = () => 'face'; m.onBeforeCompile = (s) => {
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iK;varying float vA;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA=iK.z;vMapUv=(vec2(iK.w>.5?1.-uv.x:uv.x,uv.y)+vec2(iK.x,${N - 1}.-iK.y))/${N}.;`);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iK;varying float vA;').replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z+.13,1.);gl_Position.z=q.z/q.w*gl_Position.w;}').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA=iK.z;vMapUv=(vec2(iK.w>.5?1.-uv.x:uv.x,uv.y)+vec2(iK.x,${N - 1}.-iK.y))/${N}.;`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a*=vA;if(diffuseColor.a<.02)discard;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.28;'); }; return m; };
 
 // ── 池

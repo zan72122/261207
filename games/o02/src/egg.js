@@ -37,8 +37,8 @@ function wholeEgg() {
 
 // ── たまごの種類。chick はかえるヒナの色、yolk は黄身の色
 export const TYPES = [
-  { c: 0xfff1dc, d: 0xe3bd8d, p: 0, chick: 0xffdc4e, yolk: 0xffb21c }, { c: 0xe6ab7c, d: 0x9c5c38, p: 1, chick: 0xf0a860, yolk: 0xff9716 }, { c: 0x9ddbea, d: 0x4f86a0, p: 1, chick: 0x8fd3f5, yolk: 0xffc62e },
-  { c: 0xffb3c7, d: 0xffffff, p: 2, chick: 0xffa6c4, yolk: 0xffa238 }, { c: 0xcbb5f3, d: 0x8d70d8, p: 3, chick: 0xc7adf5, yolk: 0xffb82a }, { c: 0xb4e9c4, d: 0x5fc08f, p: 4, chick: 0x9fe6bb, yolk: 0xffc21e }, { c: 0xffc62e, d: 0xf59a12, p: 5, chick: 0xffd640, yolk: 0xffd23a },
+  { c: 0xfff1dc, d: 0xe3bd8d, p: 0, chick: 0xffdc4e, yolk: 0xffc22a }, { c: 0xe6ab7c, d: 0x9c5c38, p: 1, chick: 0xf0a860, yolk: 0xffab22 }, { c: 0x9ddbea, d: 0x4f86a0, p: 1, chick: 0x8fd3f5, yolk: 0xffcf38 },
+  { c: 0xffb3c7, d: 0xffffff, p: 2, chick: 0xffa6c4, yolk: 0xffb634 }, { c: 0xcbb5f3, d: 0x8d70d8, p: 3, chick: 0xc7adf5, yolk: 0xffc430 }, { c: 0xb4e9c4, d: 0x5fc08f, p: 4, chick: 0x9fe6bb, yolk: 0xffca2c }, { c: 0xffc62e, d: 0xf59a12, p: 5, chick: 0xffd640, yolk: 0xffd84a },
 ];
 const LC = TYPES.map((t) => [lin(t.c), lin(t.d)]);
 

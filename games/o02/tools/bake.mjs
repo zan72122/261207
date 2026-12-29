@@ -13,7 +13,7 @@ const add = (name, o) => { const t = Date.now(), m = mesh(o); out[name] = pack(m
     d = smin(d, cap(p, [0, 0.83, 0.04], [0.02, 0.93, 0.0], 0.035, 0.012), 0.05);
     return d;
   };
-  add('chick', { f: body, min: [-0.45, 0, -0.55], max: [0.45, 1.05, 0.45], h: 0.052, ao: 0.35,
+  add('chick', { f: body, min: [-0.45, 0, -0.55], max: [0.45, 1.05, 0.45], h: 0.062, ao: 0.35,
     col: (p) => cmix([214, 214, 214], [255, 255, 255], ss(0.1, 0.55, p[1])),
     fur: (p) => mix(0.75, 1, ss(0.25, 0.1, Math.abs(p[1] - 0.6) + Math.max(0, 0.2 - p[2]))) * mix(1, 0.6, ss(0.12, 0.24, p[2]) * ss(0.5, 0.56, p[1])) });
   add('chickwing', { f: (p) => { let d = ell(rotZ(p, 0.15), [0.0, -0.11, 0], [0.045, 0.15, 0.13]); d = smin(d, ell(p, [0.01, -0.2, -0.09], [0.035, 0.08, 0.06]), 0.05); return d; },
@@ -88,6 +88,6 @@ const add = (name, o) => { const t = Date.now(), m = mesh(o); out[name] = pack(m
     const h = cap(p, [0, 0.27, 0.54], [0, 0.5, 1.15], 0.095, 0.075), h2 = cap(p, [0, 0.5, 1.15], [0, 0.56, 2.15], 0.075, 0.105);
     return smin(bowl, smin(h, h2, 0.12), 0.1); };
   add('spoon', { f, min: [-0.75, -0.3, -0.75], max: [0.75, 0.85, 2.4], h: 0.062, ao: 0.3,
-    col: (p) => cmix(hex(0xd99a55), hex(0xf2c480), cl(0.5 + 0.5 * Math.sin(p[0] * 26 + 3 * noise(p[0] * 2, p[1] * 2, p[2] * 0.8)))) });
+    col: (p) => cmix(hex(0xa9683c), hex(0xcf9058), cl(0.5 + 0.5 * Math.sin(p[0] * 26 + 3 * noise(p[0] * 2, p[1] * 2, p[2] * 0.8)))) });
 }
 writeFileSync(new URL('../src/meshes.js', import.meta.url), '// tools/bake.mjs が生成。手で直さない\nexport default ' + JSON.stringify(out) + ';\n');

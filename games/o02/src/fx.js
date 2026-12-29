@@ -1,4 +1,4 @@
-import { InstancedMesh, SphereGeometry, MeshStandardMaterial, MeshBasicMaterial, Shape, ExtrudeGeometry, ShapeGeometry, RingGeometry, DoubleSide, Color, Matrix4, Quaternion, Vector3, Euler, BufferGeometry, BufferAttribute, Mesh, CylinderGeometry, DynamicDrawUsage } from 'three';
+import { ShaderMaterial, AdditiveBlending, PlaneGeometry, InstancedMesh, SphereGeometry, MeshStandardMaterial, MeshBasicMaterial, Shape, ExtrudeGeometry, ShapeGeometry, RingGeometry, DoubleSide, Color, Matrix4, Quaternion, Vector3, Euler, BufferGeometry, BufferAttribute, Mesh, CylinderGeometry, DynamicDrawUsage } from 'three';
 import { TAU, clamp, mix, ss, hyp, rnd, Builder, trs, V3 } from './util.js';
 import { albumen } from './mats.js';
 import { ground } from './world.js';
@@ -19,12 +19,17 @@ export class Fx {
     { const s = new Shape(); s.moveTo(0, -1); s.quadraticCurveTo(-0.62, 0, 0, 1.1); s.quadraticCurveTo(0.62, 0, 0, -1); const g = new ShapeGeometry(s, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.3 * p.getY(i) ** 2 + Math.abs(p.getX(i)) * 0.3); g.computeVertexNormals(); def('feather', g, std({ side: DoubleSide, roughness: 0.9, color: 0xfffaf0 }), 60, { flut: 1 }); def('petal', g, std({ side: DoubleSide, roughness: 0.7 }), 190, { flut: 1 }); }
     def('puff', new SphereGeometry(1, 14, 10), std({ roughness: 1, transparent: true, opacity: 0.5, depthWrite: false, emissive: 0xffffff, emissiveIntensity: 0.25 }), 60, { ro: 3 });
     { const g = new RingGeometry(0.86, 1, 56); g.rotateX(-Math.PI / 2); def('ring', g, new MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), 16, { ro: 2, flat: 1 }); }
+    // 光の筋
+    this.rayM = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { t: { value: 0 }, k: { value: 0 }, c: { value: new Color(0xffd98a) } }, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: /*glsl*/`varying vec2 q;uniform float t,k;uniform vec3 c;void main(){float r=length(q),a=atan(q.y,q.x);float s=.5+.5*sin(a*9.+t*.7)*sin(a*5.-t*.5+1.);float v=(smoothstep(.35,1.,s)*.75+.35*exp(-r*5.))*smoothstep(1.,.12,r)*k;gl_FragColor=vec4(c*v,v);}` });
+    this.ray = new Mesh(new PlaneGeometry(1, 1), this.rayM); this.ray.visible = false; this.ray.renderOrder = 4; scene.add(this.ray); this.rk = 0; this.rt = 0;
     this.crowns = []; this.cg = albumen(); for (let i = 0; i < 2; i++) this.crowns.push(new Crown(scene, this.cg));
   }
   add(k, x, y, z, o = {}) { const t = this.T[k]; if (t.L.length >= t.cap) t.L.shift(); t.L.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: 0.1, life: 1, t: 0, g: 9, drag: 0, grow: 0, col: 0xffffff, a: rnd(TAU), b: rnd(TAU), spin: rnd(-6, 6), floor: 0, ph: rnd(TAU), ...o }); }
   burst(k, x, y, z, n, sp, o = {}) { for (let i = 0; i < n; i++) { const a = rnd(TAU), e = rnd(o.lo ?? 0.2, o.hi ?? 1.3), v = sp * rnd(0.5, 1.1); this.add(k, x + Math.cos(a) * (o.r || 0), y, z + Math.sin(a) * (o.r || 0), { vx: Math.cos(a) * Math.cos(e) * v, vy: Math.sin(e) * v, vz: Math.sin(a) * Math.cos(e) * v, ...o, s: (o.s || 0.1) * rnd(0.65, 1.3), life: (o.life || 1) * rnd(0.75, 1.2), t: -(o.delay || 0) * rnd(), col: o.cols ? o.cols[i % o.cols.length] : o.col ?? 0xffffff }); } }
   ring(x, y, z, s, life, col = 0xffffff) { this.add('ring', x, y, z, { s: s * 0.15, grow: s, life, g: 0, spin: 0, col }); }
+  rays(x, y, z, size, t, k = 0.9) { this.ray.position.set(x, y, z); this.ray.scale.setScalar(size); this.rt = t; this.rkk = k; }
   step(dt, cam) {
+    this.rt -= dt; this.rk += ((this.rt > 0 ? this.rkk : 0) - this.rk) * (1 - Math.exp(-dt * (this.rt > 0 ? 9 : 3))); this.rayM.uniforms.k.value = this.rk; this.rayM.uniforms.t.value += dt; this.ray.visible = this.rk > 0.01; this.ray.quaternion.copy(cam.quaternion);
     for (const k in this.T) {
       const T = this.T[k], L = T.L; let n = 0;
       for (let i = L.length - 1; i >= 0; i--) if (L[i].t > L[i].life) L.splice(i, 1);
@@ -45,7 +50,7 @@ export class Fx {
     }
     for (const c of this.crowns) c.step(dt);
   }
-  crown(x, z, y, pow, tilt) { const c = this.crowns.find((q) => !q.on) || this.crowns[0]; c.start(x, y, z, pow, tilt); return c; }
+  crown(x, z, y, pow, tilt, rs = 1) { const c = this.crowns.find((q) => !q.on) || this.crowns[0]; c.start(x, y, z, pow, tilt); c.rs = rs; c.flat = false; return c; }
 }
 
 // ── しろみの王冠：落ちた勢いで立ち上がって広がり、ぺたんと戻る
@@ -58,7 +63,7 @@ class Crown {
   }
   start(x, y, z, pow, tilt = [0, 0]) { this.on = true; this.t = 0; this.pw = pow; this.x = x; this.y = y; this.z = z; this.tl = tilt; this.ph = rnd(TAU); this.n = 9 + Math.floor(rnd(4)); this.m.visible = true; }
   step(dt) {
-    if (!this.on) return; this.t += dt; const t = this.t, w = this.pw; const R = (0.35 + 0.95 * (1 - Math.exp(-t * 5.5))) * (0.75 + 0.4 * w), H = w * 1.35 * Math.sin(Math.PI * clamp(t / 0.72)) * Math.exp(-t * 0.8), fade = ss(1.15, 0.72, t); if (t > 1.2) { this.on = false; this.m.visible = false; return; }
+    if (!this.on) return; this.t += dt; const t = this.t, w = this.pw; const R = (0.35 + 0.95 * (1 - Math.exp(-t * 5.5))) * (0.75 + 0.4 * w) * this.rs, H = w * 1.35 * Math.sin(Math.PI * clamp(t / 0.72)) * Math.exp(-t * 0.8), fade = ss(1.15, 0.72, t); if (t > 1.2) { this.on = false; this.m.visible = false; return; }
     const a = this.p.array; for (let i = 0; i < CT; i++) { const th = (i / CT) * TAU, sp = 0.5 + 0.5 * Math.sin(th * this.n + this.ph), k = 0.55 + 0.75 * sp ** 1.5 + 0.12 * Math.sin(th * 3 + this.ph), c = Math.cos(th), s = Math.sin(th), lean = 1 + 0.35 * (c * this.tl[0] + s * this.tl[1]);
       for (let j = 0; j <= CR; j++) { const u = j / CR; let r, y; if (u < 0.55) { const q = u / 0.55; r = R * q * 0.92; y = 0.05 * (1 - q * q) + 0.02; } else { const q = (u - 0.55) / 0.45; const o = q < 0.86 ? 1 : Math.sqrt(Math.max(0, 1 - ((q - 0.86) / 0.14) ** 2)); r = R * (0.92 + 0.3 * Math.pow(q, 1.4)) + 0.05 * Math.sin(Math.PI * q); y = 0.02 + H * k * q * o * lean; r += (1 - o) * 0.03; }
         r *= (1 + 0.06 * Math.sin(th * 5 + this.ph)) * mix(0.6, 1, fade); const o = (j * CT + i) * 3; const X = c * r, Z = s * r; a[o] = this.x + X; a[o + 1] = this.y + y * fade + (this.flat ? 0 : ground(this.x + X, this.z + Z) - ground(this.x, this.z)); a[o + 2] = this.z + Z; } }

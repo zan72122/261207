@@ -65,6 +65,10 @@ export function buildWorld(scene) {
     }
     const im = new InstancedMesh(g, blade(), L.length); L.forEach(([x, z, s], i) => { im.setMatrixAt(i, M.compose(P.set(x, ground(x, z) - 0.02, z), Q.setFromEuler(E.set(0, rnd(TAU), 0)), S.set(s, s * rnd(0.85, 1.25), s))); const c = gcol(x, z), v = rnd(0.95, 1.22); im.setColorAt(i, C.setRGB(c[0] * v, c[1] * v, c[2] * v * 0.9)); });
     im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+    // きみまるの下じきになった草は寝る。t 秒後に起きることもある
+    const h = new Float32Array(L.length).fill(1), ht = new Float32Array(L.length).fill(1), base = im.instanceMatrix.array.slice(), wake = [];
+    W.flatten = (x, z, r, down, t) => { L.forEach(([a, b], i) => { const d = hyp(a - x, b - z); if (d < r) ht[i] = down ? Math.min(ht[i], mix(0.12, 1, ss(r * 0.72, r, d))) : 1; }); W.gmove = 1; if (t) wake.push([t, x, z, r]); };
+    W.tick.push((dt) => { for (let i = wake.length - 1; i >= 0; i--) if ((wake[i][0] -= dt) < 0) { const [, x, z, r] = wake.splice(i, 1)[0]; W.flatten(x, z, r, 0); W.keep && W.keep(); } if (!W.gmove) return; let mv = 0; const A = im.instanceMatrix.array; for (let i = 0; i < h.length; i++) if (Math.abs(h[i] - ht[i]) > 0.004) { mv = 1; h[i] += (ht[i] - h[i]) * (1 - Math.exp(-dt * (ht[i] < h[i] ? 30 : 4))); for (let k = 4; k < 7; k++) A[i * 16 + k] = base[i * 16 + k] * h[i]; } W.gmove = mv; if (mv) im.instanceMatrix.needsUpdate = true; });
   }
   // 池と石
   {
@@ -105,7 +109,7 @@ export function buildWorld(scene) {
     for (const x of [-1.27, 1.27]) B.add(rbox(0.16, 1.45, 0.16, 0.05), at([x, 1.24, 0.87]), trim, { low: 0xdcbf9e });
     // 破風（三角）
     for (let i = 0; i < 7; i++) { const x = -0.96 + i * 0.32, h = 1.0 - Math.abs(x) * 0.83; if (h > 0.08) B.add(rbox(0.31, h, 0.1, 0.04), at([x, 1.92 + h / 2, 0.85]), i % 2 ? wall : wall2); }
-    { const h = new Builder(); for (const s of [-1, 1]) h.add(new SphereGeometry(0.12, 12, 10), trs([s * 0.075, 0.05, 0]), 0xffffff); h.add(new SphereGeometry(0.155, 12, 10), trs([0, -0.05, 0], [0, 0, 0.785], [0.9, 0.9, 0.9]), 0xffffff); const g = h.geo(); B.add(g, at([0, 2.3, 0.92], [0, 0, 0], [1.15, 1.15, 0.45]), 0xe8556d); }
+    { const h = new Builder(); for (const s of [-1, 1]) h.add(new SphereGeometry(0.12, 12, 10), trs([s * 0.075, 0.05, 0]), 0xffffff); h.add(rbox(0.2, 0.2, 0.2, 0.07), trs([0, -0.045, 0], [0, 0, 0.785]), 0xffffff); const g = h.geo(); B.add(g, at([0, 2.3, 0.92], [0, 0, 0], [1.1, 1.1, 0.4]), 0xe8556d); }
     // かわら：斜面にそって少しずつ重ねる
     { const tile = new CylinderGeometry(0.155, 0.17, 0.56, 12, 1, false), sl = 0.72; for (const q of [-1, 1]) for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const u = 0.3 + r * 0.44; B.add(tile, at([q * Math.cos(sl) * u, 3.02 - Math.sin(sl) * u + 0.035 * (r % 2 ? 0 : 1) - 0.01 * r, -1.14 + i * 0.285], [0, 0, q * (Math.PI / 2 - sl)], [0.62, 1, 1]), roof[(r * 3 + i * 5 + (q > 0 ? 1 : 0)) % 3], { low: 0xc23f5c }); } for (const q of [-1, 1]) B.add(rbox(1.95, 0.08, 2.5, 0.03), at([q * 0.72, 2.32, 0], [0, 0, -q * sl]), 0xc98a7a); }
     B.add(new CylinderGeometry(0.13, 0.13, 2.55, 10), at([0, 3.06, 0], [Math.PI / 2, 0, 0]), trim);
@@ -134,8 +138,8 @@ export function buildWorld(scene) {
     const nest = new InstancedMesh(crv(0.55, 0.03), mat, 620), t = V3(), n = V3(), b = V3(), m3 = new Matrix4();
     for (let i = 0; i < 620; i++) { const a = rnd(TAU), v = rnd(-0.35, 2.75), R = NEST.r - 0.42, r = 0.44 + rnd(-0.06, 0.05); P.set(NEST.x + Math.cos(a) * (R + Math.cos(v) * r), 0.1 + Math.max(-0.05, Math.sin(v) * r * 1.15), NEST.z + Math.sin(a) * (R + Math.cos(v) * r) * 0.92); t.set(-Math.sin(a), rnd(-0.4, 0.4), Math.cos(a)).addScaledVector(V3(Math.cos(a), 0, Math.sin(a)), rnd(-0.45, 0.45)).normalize(); n.set(-Math.cos(a), 0, -Math.sin(a)).addScaledVector(t, -n.dot(t)).normalize(); b.crossVectors(t, n).normalize(); n.crossVectors(b, t); m3.makeBasis(b, t, n); Q.setFromRotationMatrix(m3); nest.setMatrixAt(i, M.compose(P, Q, S.set(1.5, rnd(0.8, 1.35), 1))); const k = 0.62 + 0.45 * ss(0, 0.5, P.y); C.copy(cs[i % 5]).multiplyScalar(k); nest.setColorAt(i, C); }
     nest.castShadow = nest.receiveShadow = true; nest.frustumCulled = false; scene.add(nest); W.nestStraw = nest;
-    const B = new Builder(); const lathe = new LatheGeometry([[0, 0.12], [0.9, 0.15], [1.15, 0.3], [1.3, 0.46], [1.5, 0.36], [1.72, -0.05]].map((p) => new Vector2(p[0], p[1])), 40); B.add(lathe, trs([NEST.x, 0, NEST.z], [0, 0, 0], [1, 1, 0.92]), 0xc58a3a, { low: 0x8a5526 }); B.add(new SphereGeometry(1, 24, 10), trs([BED.x, 0.02, BED.z], [0, 0, 0], [1.75, 0.16, 0.95]), 0xd9a24a, { low: 0x9a6a32 }); add(B.geo(), solid({ side: DoubleSide }));
-    const fluff = new InstancedMesh(crv(0.2, 0.05), mat, 520); for (let i = 0; i < 520; i++) { const inN = i < 230, a = rnd(TAU), r = Math.sqrt(rnd()); if (inN) P.set(NEST.x + Math.cos(a) * r * 1.1, 0.17 + r * r * 0.12 + rnd(0.05), NEST.z + Math.sin(a) * r * 1.0); else { P.set(BED.x + Math.cos(a) * r * 1.8, 0, BED.z + Math.sin(a) * r * 1.0); P.y = ground(P.x, P.z) + 0.17 * (1 - r * r) + rnd(0.05); } Q.setFromEuler(E.set(Math.PI / 2 + rnd(-0.28, 0.28), rnd(TAU), 0, 'YXZ')); fluff.setMatrixAt(i, M.compose(P, Q, S.set(1.3, rnd(0.5, 0.95), 1))); fluff.setColorAt(i, C.copy(cs[i % 5]).multiplyScalar(rnd(0.85, 1.1))); }
+    const B = new Builder(); const lathe = new LatheGeometry([[0, 0.12], [0.9, 0.15], [1.15, 0.3], [1.3, 0.46], [1.5, 0.36], [1.72, -0.05]].map((p) => new Vector2(p[0], p[1])), 40); B.add(lathe, trs([NEST.x, 0, NEST.z], [0, 0, 0], [1, 1, 0.92]), 0xb07a32, { low: 0x6e4420 }); B.add(new SphereGeometry(1, 24, 10), trs([BED.x, 0.02, BED.z], [0, 0, 0], [1.75, 0.16, 0.95]), 0xd9a24a, { low: 0x9a6a32 }); add(B.geo(), solid({ side: DoubleSide }));
+    const fluff = new InstancedMesh(crv(0.2, 0.05), mat, 520); for (let i = 0; i < 520; i++) { const inN = i < 130, a = rnd(TAU), r = Math.sqrt(rnd()); if (inN) P.set(NEST.x + Math.cos(a) * r * 1.1, 0.17 + r * r * 0.12 + rnd(0.05), NEST.z + Math.sin(a) * r * 1.0); else { P.set(BED.x + Math.cos(a) * r * 1.8, 0, BED.z + Math.sin(a) * r * 1.0); P.y = ground(P.x, P.z) + 0.17 * (1 - r * r) + rnd(0.05); } Q.setFromEuler(E.set(Math.PI / 2 + rnd(-0.28, 0.28), rnd(TAU), 0, 'YXZ')); fluff.setMatrixAt(i, M.compose(P, Q, S.set(1.3, rnd(0.5, 0.95), 1))); fluff.setColorAt(i, C.copy(cs[i % 5]).multiplyScalar(inN ? rnd(0.5, 0.66) : rnd(0.85, 1.1))); }
     fluff.receiveShadow = true; fluff.castShadow = true; fluff.frustumCulled = false; scene.add(fluff);
   }
   return W;
@@ -170,7 +174,7 @@ export class Flags {
   }
   world(i) { return this.m[i].m.position; }
   open(i, quiet) { if (this.got[i]) return false; this.got[i] = 1; if (quiet) { this.draw(i); this.tex.needsUpdate = true; } else this.m[i].spin = 0.0001; return true; }
-  step(dt, t) { this.m.forEach((o, i) => { let ry = 0; if (o.spin > 0) { const a = o.spin; o.spin += dt * 1.25; if (a < 0.42 && o.spin >= 0.42) { this.draw(i); this.tex.needsUpdate = true; } ry = ease.io(clamp(o.spin)) * TAU * 2; o.m.scale.setScalar(1 + 0.45 * Math.sin(clamp(o.spin) * Math.PI)); if (o.spin >= 1.3) { o.spin = 0; o.m.scale.setScalar(1); } } o.m.rotation.set(-0.18 + 0.09 * Math.sin(t * 1.4 + i * 0.8), ry, 0.05 * Math.sin(t * 1.1 + i * 1.3)); }); }
+  step(dt, t) { this.m.forEach((o, i) => { let ry = 0; if (o.spin > 0) { const a = o.spin; o.spin += dt * 1.25; if (a < 0.42 && o.spin >= 0.42) { this.draw(i); this.tex.needsUpdate = true; } ry = ease.io(clamp(o.spin)) * TAU * 2; o.m.scale.setScalar(1 + 0.8 * Math.sin(clamp(o.spin) * Math.PI)); if (o.spin >= 1.3) { o.spin = 0; o.m.scale.setScalar(1); } } o.m.rotation.set(-0.18 + 0.09 * Math.sin(t * 1.4 + i * 0.8), ry, 0.05 * Math.sin(t * 1.1 + i * 1.3)); }); }
   draw(i) {
     const g = this.g, on = this.got[i], x0 = (i % 4) * FC, y0 = i < 4 ? 0 : FC; g.save(); g.setTransform(1, 0, 0, 1, x0, y0); g.clearRect(0, 0, FC, FC);
     const bg = ['#bfe8a0', '#ffd9a0', '#a9e3f2', '#fbe3cf', '#ffc9d6', '#d8c7f5', '#c9d8f2', '#fff0a8'][i];
