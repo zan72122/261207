@@ -6,7 +6,7 @@ export const U = {
   uSun: { value: new THREE.Vector3(.5, .5, .5) }, uSunCol: { value: Pv('sun', 12.5) }, uTime: { value: 0 }, uJit: { value: new THREE.Vector4(0, 0, 0, 0) },
   uNear: { value: null }, uNearM: { value: new THREE.Matrix4() }, uFar: { value: null }, uFarM: { value: new THREE.Matrix4() }, uShT: { value: new THREE.Vector4(1 / 2048, 1 / 2048, .0012, .003) },
   uCapA: { value: Array.from({ length: NCAP }, () => new THREE.Vector4(0, -99, 0, .01)) }, uCapB: { value: Array.from({ length: NCAP }, () => new THREE.Vector4(0, -99, 0, .01)) },
-  uFogC: { value: Pv('fog', 1.15) }, uFogD: { value: Pv('fogDeep', .34) }, uFogP: { value: new THREE.Vector4(.0155, .10, 1.2, 0) }, uAmb: { value: new THREE.Vector4(.72, 1, 1, 1) }, uWind: { value: new THREE.Vector4(.8, .3, 1, 0) },
+  uFogC: { value: Pv('fog', 1.15) }, uFogD: { value: Pv('fogDeep', .34) }, uFogP: { value: new THREE.Vector4(.0135, .10, 1.2, 0) }, uAmb: { value: new THREE.Vector4(.72, 1, 1, 1) }, uWind: { value: new THREE.Vector4(.8, .3, 1, 0) },
 };
 export const GLSL_LIGHT = /* glsl */`
 uniform vec3 uSun,uSunCol; uniform mat4 uNearM,uFarM; uniform highp sampler2DShadow uNear,uFar; uniform vec4 uShT,uJit,uFogP,uAmb; uniform vec3 uFogC,uFogD; uniform vec4 uCapA[${NCAP}],uCapB[${NCAP}];
@@ -84,9 +84,9 @@ export class Post {
     this.mFin = M(`varying vec2 vUv;uniform sampler2D tA,tB;uniform float uExp,uAsp,uSeed;${GLSL_OK}
  vec3 aces(vec3 v){v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uSeed)*43758.5453);}
- void main(){ vec4 A=texture2D(tA,vUv); vec3 c=A.rgb/max(A.a,1e-4); c+=texture2D(tB,vUv).rgb*.055; vec2 q=(vUv-.5)*vec2(uAsp,1.); c*=1.-.30*smoothstep(.35,1.15,length(q)); c=aces(c*uExp/.6*.92);
+ void main(){ vec4 A=texture2D(tA,vUv); vec3 c=A.rgb/max(A.a,1e-4); c+=texture2D(tB,vUv).rgb*.055; vec2 q=(vUv-.5)*vec2(uAsp,1.); c*=1.-.30*smoothstep(.35,1.15,length(q)); c=aces(c*uExp/.6*1.0);
  // OKLab 上の色調整：暗部は寒色の紫へ、明部は暖色へ。純黒・純白・無彩色を避ける
- vec3 L=toLab(c); float sh=smoothstep(.55,.0,L.x),hi=smoothstep(.6,1.,L.x); L.yz=L.yz*1.07+vec2(.006,-.016)*sh+vec2(.003,.012)*hi; L.x=mix(.085,.985,pow(L.x,1.02)); c=max(fromLab(L),0.); c=mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); gl_FragColor=vec4(c+(h(gl_FragCoord.xy)-.5)/255.*1.4,1.); }`, this.P.fin);
+ vec3 L=toLab(c); float sh=smoothstep(.55,.0,L.x),hi=smoothstep(.6,1.,L.x); L.yz=L.yz*1.07+vec2(.006,-.016)*sh+vec2(.003,.012)*hi; L.x=mix(L.x,L.x*L.x*(3.-2.*L.x),.30); L.x=mix(.080,.985,L.x); c=max(fromLab(L),0.); c=mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); gl_FragColor=vec4(c+(h(gl_FragCoord.xy)-.5)/255.*1.4,1.); }`, this.P.fin);
   }
   size(w, h, ms = 4) { for (const k of ['main', 'acc', 'vol', ...(this.mips || []).map((_, i) => 'm' + i)]) this[k]?.dispose?.(); const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }; const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     this.w = w; this.h = h; this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms, depthTexture: dt }); this.acc = new THREE.WebGLRenderTarget(w, h, { ...o, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.vol = new THREE.WebGLRenderTarget(w >> 1, h >> 1, o); this.mips = []; for (let i = 0, a = w >> 1, b = h >> 1; i < 6 && b > 8; i++, a >>= 1, b >>= 1) this.mips.push(new THREE.WebGLRenderTarget(a, b, o)); }

@@ -14,7 +14,7 @@ export const okv = (L, C, H, k = 1) => new THREE.Vector3(...okl(L, C, H).map(v =
 // パレット（全シーンの色の正本）
 export const PAL = {
   sun: [.930, .060, 80], skyZen: [.82, .035, 220], skyHor: [.955, .040, 95], fill: [.70, .040, 235], bounce: [.62, .065, 112], shadowTint: [.30, .040, 285],
-  fog: [.915, .045, 96], fogDeep: [.66, .038, 138],
+  fog: [.905, .062, 86], fogDeep: [.575, .036, 172],
   coat: [.520, .057, 60], coatDark: [.330, .034, 52], coatPale: [.800, .036, 80], coatRed: [.480, .070, 50], mane: [.415, .038, 62], leg: [.350, .026, 58], face: [.440, .030, 62], muzzle: [.215, .008, 60], muzzlePale: [.830, .014, 80],
   antlerDark: [.330, .028, 62], antlerMid: [.500, .034, 68], antlerTip: [.850, .028, 85], hoof: [.235, .010, 55],
   moss: [.440, .078, 120], mossHi: [.620, .108, 114], grass: [.520, .100, 124], grassTip: [.720, .105, 108], soil: [.330, .035, 60], litterA: [.560, .085, 62], litterB: [.440, .070, 48], litterC: [.660, .095, 74],
