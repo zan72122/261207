@@ -53,7 +53,7 @@ def bloom(x,amt,H):
         o+=w*cv2.GaussianBlur(x,(0,0),max(0.6,s*H),borderType=cv2.BORDER_REPLICATE);ws+=w
     return x*(1-amt)+o/ws*amt
 def main():
-    p=argparse.ArgumentParser();p.add_argument('out');p.add_argument('raw',nargs='+');p.add_argument('--ev',type=float,default=0);p.add_argument('--wb',type=float,default=0);p.add_argument('--nodn',action='store_true');p.add_argument('--sat',type=float,default=1.12);p.add_argument('--con',type=float,default=1.12);p.add_argument('--bloom',type=float,default=0.06);p.add_argument('--blend',type=float,default=1.0,help='ノイズ除去の混合率');p.add_argument('--scale',type=float,default=1);p.add_argument('--dncaus',type=int,default=1);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('out');p.add_argument('raw',nargs='+');p.add_argument('--ev',type=float,default=0);p.add_argument('--wb',type=float,default=4400);p.add_argument('--nodn',action='store_true');p.add_argument('--sat',type=float,default=1.12);p.add_argument('--con',type=float,default=1.12);p.add_argument('--bloom',type=float,default=0.06);p.add_argument('--blend',type=float,default=1.0,help='ノイズ除去の混合率');p.add_argument('--scale',type=float,default=1);p.add_argument('--dncaus',type=int,default=1);a=p.parse_args()
     A,N=load(a.raw);main_,caus,haze,alb,nrm,m2=A
     c=np.maximum(main_@M_X22020.T,0)
     if not a.nodn: d=denoise(c,alb,nrm);c=c*(1-a.blend)+d*a.blend

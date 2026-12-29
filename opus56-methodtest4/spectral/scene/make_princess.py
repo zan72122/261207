@@ -19,7 +19,7 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2,jewels=Tru
     m=princess.quadmesh(P,Fk,uvk,A2[:,:3]);s.mesh('p_body',put(m),'skin');info['skinP']=P;info['skinF']=np.concatenate([Fq[:,[0,1,2]],Fq[:,[0,2,3]]]);info['skinR']=R
     # --- 目・眉・まつ毛: 静止姿勢で作り頭の行列で運ぶ ---
     Hm=b.M['head'];hx=lambda q:np.asarray(q)@Hm[:3,:3].T+Hm[:3,3];rng=np.random.default_rng(3);Pr,_,_,_=subdivide(b.V,F,None,None,None,2);fs=princess.FaceSurf(Pr[Pr[:,1]>1.3],b.center('helper-l-eye')[2]-0.03)
-    s.curves('p_brow',[w(hx(q)) for q in princess.brows(b,b.V,rng,fs)],'brow',0.00005,0.3);s.curves('p_lash',[w(hx(q)) for q in princess.lashes(b,b.V,rng)],'lash',0.000055,0.25)
+    s.curves('p_brow',[w(hx(q)) for q in princess.brows(b,b.V,rng,fs)],'brow',0.00005,0.3);s.curves('p_lash',[w(hx(q)) for q in princess.lashes(b,b.V,rng)],'lash',0.000068,0.25)
     palm_c=V[b.joints[b.bones['finger3-1.R']['head']]].mean(0);info['palm']=w(palm_c);look=palm_c+np.array([0,0.05,0])
     for sd in 'lr':
         i=np.unique(b.G[f'helper-{sd}-eye'][0]);q=b.V[i];c=(q.min(0)+q.max(0))/2;Re=(np.ptp(q[:,0])+np.ptp(q[:,1]))/4;cw=hx(c);g=nrm(look-cw);f=Hm[:3,:3]@np.array([0,0,1.]);ang=np.degrees(np.arccos(np.clip(g@f,-1,1)));g=nrm(f+(g-f)*min(1,16/max(ang,1e-3)));print('視線角',sd,round(float(ang),1))
@@ -39,7 +39,7 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2,jewels=Tru
     for sd in 'LR':
         J=lambda n,e='head':V[b.joints[b.bones[n+'.'+sd][e]]].mean(0);a=J('upperarm01');c=J('lowerarm01');sl=dress.puff(a+(c-a)*0.10,a+(c-a)*0.56,0.052,0.040,0.050,seed=3+ord(sd));coll.append(sl);info.setdefault('cuffs',[]).append((a+(c-a)*0.565+np.array([0,-0.006,0]),c-a,0.0425));info['cuffs'].append((a+(c-a)*0.095,c-a,0.0535));s.mesh('p_sleeve'+sd,put(sl),'satin2')
     if hair:
-        s.mat('hair',type='hair',eum=0.33,phe=0.20,bm=0.22,bn=0.30,hvar=0.30)
+        s.mat('hair',type='hair',eum=0.30,phe=0.09,bm=0.22,bn=0.30,hvar=0.30)
         H=hairmod.groom(info,coll,n=hair if hair>1 else 45000);info['hair']=H;s.curves('p_hair',[w(x) for x in H],'hair',0.000055 if hair>70000 else 0.00008,0.3)
     if jewels: jewel.build(s,info,put,bo,Rb,sk,(sk.nu,sk.nv))
     return info

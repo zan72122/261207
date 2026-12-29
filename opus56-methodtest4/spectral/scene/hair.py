@@ -49,7 +49,7 @@ def groom(info,coll,n=45000,seed=11,steps=78,h=0.0085,nclump=620,nlock=64):
     G=S[:,ci][:,cid];GL=S[:,li][:,lid];cs=(ss(0.02,0.22,sk)[:,None]*(0.62+0.22*rng.random(n))[None])*np.where(fly,0.2,1);cl=(ss(0.16,0.50,sk)*0.42)[:,None]*np.where(fly,0.3,1)
     T=nrm(np.gradient(GL,axis=0));base=G+(GL-G)*cl[...,None];S=S+(base-S)*cs[...,None]
     e1=nrm(np.cross(T,np.array([0.05,0.02,1.0])));e2=np.cross(T,e1);lam=rng.uniform(0.125,0.165,nlock)[lid];pz=rng.uniform(0,2*np.pi,nlock)[lid]+rng.normal(0,0.30,nclump)[cid]+rng.normal(0,0.10,n);am=rng.uniform(0.85,1.25,nlock)[lid]
-    A=(0.0018*ss(0.03,0.12,sk)+0.0195*ss(0.13,0.40,sk))[:,None]*am[None];phz=2*np.pi*sk[:,None]/lam[None]*(1+0.45*ss(0.38,0.66,sk))[:,None]+pz[None];S=S+(e1*np.cos(phz)[...,None]+e2*(np.sin(phz)*0.85)[...,None])*A[...,None]
+    A=(0.0018*ss(0.03,0.12,sk)+0.0235*ss(0.12,0.36,sk))[:,None]*am[None];phz=2*np.pi*sk[:,None]/lam[None]*(1+0.45*ss(0.38,0.66,sk))[:,None]+pz[None];S=S+(e1*np.cos(phz)[...,None]+e2*(np.sin(phz)*0.85)[...,None])*A[...,None]
     fr=np.cumsum(rng.normal(0,1,(steps+1,n,3)),0);fr-=np.linspace(0,1,steps+1)[:,None,None]*fr[-1];S=S+fr*(0.00012+0.0005*fly[None,:,None])*ss(0.02,0.2,sk)[:,None,None]
     for k in range(3,steps+1):
         dist,i=tree.query(S[k],k=1,workers=4);sd=((S[k]-CP[i])*CN[i]).sum(1);S[k]+=CN[i]*np.where((dist<0.04)&(sd<0.0022),0.0022-sd,0)[:,None]

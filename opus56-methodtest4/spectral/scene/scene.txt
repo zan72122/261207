@@ -1,6 +1,6 @@
 haze 0.055 g=0.55
 material wall type=princ tex=data/damask.tex bump=data/damask_b.tex bumph=0.0006 rough=0.52 f0=0.04 sheen=0.1 sheenlch=0.7,0.05,250 sheenr=0.4
-material screen type=princ lch=0.76,0.016,85 rough=0.8 f0=0.02
+material screen type=princ lch=0.7,0.016,85 rough=0.8 f0=0.02
 material panel type=princ tex=data/woodpanel.tex bump=data/woodpanel_b.tex bumph=0.0006 rough=0.36 f0=0.045
 material table type=princ tex=data/tabletop.tex bump=data/tabletop_b.tex bumph=0.00012 rough=0.2 f0=0.045
 material floor type=princ tex=data/parquet.tex bump=data/parquet_b.tex bumph=0.0006 rough=0.3 f0=0.045
@@ -107,6 +107,33 @@ mesh cb2_p2 file=data/cb2_p2.msh mat=brass
 mesh cb2_c3_wax file=data/cb2_c3_wax.msh mat=wax
 mesh cb2_c3_wick file=data/cb2_c3_wick.msh mat=wick
 mesh cb2_c3_flame file=data/cb2_c3_flame.msh mat=flame
+material lead type=diel n=sf10 clear=1
+mesh ch_c0_wax file=data/ch_c0_wax.msh mat=wax
+mesh ch_c0_wick file=data/ch_c0_wick.msh mat=wick
+mesh ch_c0_flame file=data/ch_c0_flame.msh mat=flame
+mesh ch_c1_wax file=data/ch_c1_wax.msh mat=wax
+mesh ch_c1_wick file=data/ch_c1_wick.msh mat=wick
+mesh ch_c1_flame file=data/ch_c1_flame.msh mat=flame
+mesh ch_c2_wax file=data/ch_c2_wax.msh mat=wax
+mesh ch_c2_wick file=data/ch_c2_wick.msh mat=wick
+mesh ch_c2_flame file=data/ch_c2_flame.msh mat=flame
+mesh ch_c3_wax file=data/ch_c3_wax.msh mat=wax
+mesh ch_c3_wick file=data/ch_c3_wick.msh mat=wick
+mesh ch_c3_flame file=data/ch_c3_flame.msh mat=flame
+mesh ch_c4_wax file=data/ch_c4_wax.msh mat=wax
+mesh ch_c4_wick file=data/ch_c4_wick.msh mat=wick
+mesh ch_c4_flame file=data/ch_c4_flame.msh mat=flame
+mesh ch_c5_wax file=data/ch_c5_wax.msh mat=wax
+mesh ch_c5_wick file=data/ch_c5_wick.msh mat=wick
+mesh ch_c5_flame file=data/ch_c5_flame.msh mat=flame
+mesh ch_c6_wax file=data/ch_c6_wax.msh mat=wax
+mesh ch_c6_wick file=data/ch_c6_wick.msh mat=wick
+mesh ch_c6_flame file=data/ch_c6_flame.msh mat=flame
+mesh ch_c7_wax file=data/ch_c7_wax.msh mat=wax
+mesh ch_c7_wick file=data/ch_c7_wick.msh mat=wick
+mesh ch_c7_flame file=data/ch_c7_flame.msh mat=flame
+mesh ch_brass file=data/ch_brass.msh mat=brass
+mesh ch_glass file=data/ch_glass.msh mat=lead
 mesh side_top file=data/side_top.msh mat=leg
 mesh side_body file=data/side_body.msh mat=panel
 mesh bk0 file=data/bk0.msh mat=book0
@@ -159,10 +186,15 @@ mesh mf37 file=data/mf37.msh mat=goldp
 mesh mf38 file=data/mf38.msh mat=goldp
 mesh mf39 file=data/mf39.msh mat=goldp
 mesh shutter file=data/shutter.msh mat=panel
+mesh shut_cur0 file=data/shut_cur0.msh mat=curtain
+mesh shut_tie0 file=data/shut_tie0.msh mat=goldp
+mesh shut_cur2 file=data/shut_cur2.msh mat=curtain
+mesh shut_tie2 file=data/shut_tie2.msh mat=goldp
+mesh shut_rod file=data/shut_rod.msh mat=goldp
 material leak type=emit emit=sun lum=1.6
 mesh shut_glow file=data/shut_glow.msh mat=leak
 material hole type=emit emit=sun lum=60
-aperture sunA c=-1.690821,2.007888,-0.264000 u=-0.006128,-0.005142,0.000000 v=0,0,0.06 E=1000 spd=sun frac=3 glint=0.02
+aperture sunA c=-1.690821,2.007888,-0.264000 u=-0.006128,-0.005142,0.000000 v=0,0,0.06 E=760 spd=sun frac=3 glint=0.02
 mesh hole_sunA file=data/hole_sunA.msh mat=hole
 mesh holef_sunA file=data/holef_sunA.msh mat=brass
 aperture sunB c=-1.819286,2.288399,0.390000 u=-0.009576,-0.008035,0.000000 v=0,0,0.0125 E=620 spd=sun frac=2 glint=0.02
@@ -175,7 +207,7 @@ mesh bub2 file=data/bub2.msh mat=film
 mesh bub3 file=data/bub3.msh mat=film
 mesh bub4 file=data/bub4.msh mat=film
 mesh bub5 file=data/bub5.msh mat=film
-material key type=emit emit=curtain lum=9.5 vcol=1
+material key type=emit emit=curtain lum=16 vcol=1
 material skyl type=emit emit=sky lum=2.6 vcol=1
 material dusk type=emit emit=sky lum=0.9 vcol=1
 material skyb type=emit emit=sky lum=2.6
@@ -218,7 +250,7 @@ material cornea type=diel clear=1
 material iris type=princ lch=1,0,0 vcol=1 rough=0.6 f0=0.02
 material pupil type=princ lch=0.1,0.02,290 rough=0.5 f0=0.0
 material lash type=hair eum=7.5 phe=0.3 bm=0.3 bn=0.35
-material brow type=hair eum=3.2 phe=0.6 bm=0.35 bn=0.4
+material brow type=hair eum=1.15 phe=0.5 bm=0.35 bn=0.4
 mesh p_body file=data/p_body.msh mat=skin
 curves p_brow file=data/p_brow.crv mat=brow
 curves p_lash file=data/p_lash.crv mat=lash
@@ -239,7 +271,7 @@ mesh p_trim1 file=data/p_trim1.msh mat=gold
 mesh p_skirt file=data/p_skirt.msh mat=satin
 mesh p_sleeveL file=data/p_sleeveL.msh mat=satin2
 mesh p_sleeveR file=data/p_sleeveR.msh mat=satin2
-material hair type=hair eum=0.33 phe=0.2 bm=0.22 bn=0.3 hvar=0.3
+material hair type=hair eum=0.3 phe=0.09 bm=0.22 bn=0.3 hvar=0.3
 curves p_hair file=data/p_hair.crv mat=hair
 material goldj type=cond n=n_au k=k_au rough=0.13
 material diaj type=diel n=diamond clear=1
@@ -270,7 +302,8 @@ camera main p=0.12,1.42,3.45 at=0.10,1.22,-0.4 fov=36 w=1600 h=1000 lens=0.004 f
 camera face p=-0.12189,1.60123,0.78810 at=0.49811,1.50623,-0.46190 fov=19 w=1000 h=1200 lens=0.006 fp=0.47811,1.55123,-0.40190
 camera prism p=-0.35000,1.14500,0.53600 at=-0.63500,0.92700,-0.26400 fov=26 w=1400 h=900 lens=0.004 fp=-0.75000,0.90500,-0.21400
 camera wall p=0.53486,1.70000,0.48891 at=1.68486,1.82000,-0.26109 fov=42 w=1400 h=900 lens=0.003 fp=1.68486,1.80000,-0.26109
-camera gems p=-0.50000,0.91502,0.55500 at=-0.52200,0.78602,0.38000 fov=29 w=1400 h=900 lens=0.0016 fp=-0.54200,0.79402,0.39400
+camera gems p=-0.50000,0.91502,0.55500 at=-0.52600,0.78602,0.37200 fov=27 w=1400 h=900 lens=0.0016 fp=-0.54200,0.79402,0.39400
 camera bubble p=0.15,1.75,0.95 at=-0.12,1.86,-0.10 fov=13 w=1200 h=1000 lens=0.004 fp=-0.12,1.86,-0.05
 camera oil p=-0.33183,1.29183,0.62776 at=-0.20500,0.79100,0.28900 fov=21 w=1200 h=900 lens=0.002 fp=-0.20500,0.79100,0.28500
+camera chan p=0.11000,2.06000,0.40000 at=0.36,2.24,-0.95 fov=32 w=1200 h=900 lens=0.004 fp=0.36,2.2,-0.75
 camera film p=-0.11414,1.02976,0.63207 at=-0.16500,0.93900,0.02000 fov=15.5 w=1000 h=1000 lens=0.0025 fp=-0.16500,0.94500,0.02000

@@ -4,7 +4,7 @@ material cornea type=diel clear=1
 material iris type=princ lch=1,0,0 vcol=1 rough=0.6 f0=0.02
 material pupil type=princ lch=0.1,0.02,290 rough=0.5 f0=0.0
 material lash type=hair eum=7.5 phe=0.3 bm=0.3 bn=0.35
-material brow type=hair eum=3.2 phe=0.6 bm=0.35 bn=0.4
+material brow type=hair eum=1.15 phe=0.5 bm=0.35 bn=0.4
 mesh pf_body file=data/pf_body.msh mat=skin
 curves pf_brow file=data/pf_brow.crv mat=brow
 curves pf_lash file=data/pf_lash.crv mat=lash

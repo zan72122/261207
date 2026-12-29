@@ -25,7 +25,7 @@ static void makeSurf(const Isect&is,Surf&s,V3&rgb){const Geom&g=S.geo[is.g];cons
   }}
   if(dot(ns,wo)<0.02f){ns=norm(ns+wo*(0.02f-dot(ns,wo)+0.02f));} s.fr=dot(tan,tan)>0?Frame(ns,tan):Frame(ns);s.wo=s.fr.to(wo);s.wo.z=std::max(s.wo.z,1e-3f);
   rgb=m.rgb;s.base=m.sBase;if(m.tex>=0){rgb=S.imgs[m.tex].at(is.uv[0],is.uv[1]);if(m.vcol)rgb=rgb*is.col;s.base=reflSpec(rgb);}else if(m.vcol){rgb=m.rgb*is.col;s.base=reflSpec(rgb);}
-  s.spec=m.sSpec;s.sheen=m.sSheen;s.trans=m.sTrans;float r=m.rough,ry=m.ry;if(m.rtex>=0){float k=S.imgs[m.rtex].f(is.uv[0],is.uv[1]);r*=k;ry*=k;}s.ax=std::max(0.001f,r*r);s.ay=std::max(0.001f,ry*ry);s.F0=m.f0;
+  s.spec=m.sSpec;s.sheen=m.sSheen;s.trans=m.sTrans;float r=m.rough,ry=m.ry;if(m.rtex>=0){float k=S.imgs[m.rtex].f(is.uv[0],is.uv[1]);r*=k;ry*=k;}if(m.type==M_SKIN&&m.vcol){r*=is.col.z;ry*=is.col.z;}s.ax=std::max(0.001f,r*r);s.ay=std::max(0.001f,ry*ry);s.F0=m.f0;
   if(m.type==M_COND)rgb=V3{havg(frCond(1.f,m.cN,m.cK))*8/W.n*0.9f,0.8f,0.6f};}
 // ---- 直接光 (RIS + MIS) ----
 template<class E> static f8 direct(V3 p,V3 ng,bool hair,float eps,Rng&rng,Sampler&sp,int M,E eval){ if(S.lights.empty())return F8(0); float wsum=0,cw=0;f8 cf=F8(0);V3 cp{};float u0,v0;sp.get2(u0,v0);
@@ -78,7 +78,7 @@ static void radiance(V3 o,V3 d,Sampler&sp,f8&L,f8&Lc,Aov&av){ f8 beta=laneMask()
       auto ev=[&](V3 w,float&p){return he.eval(fr.to(w),p);};f8 D=direct(is.p,zz,true,cr*2.2f,rng,sp,2,ev);addC(L,beta*D,diffused?O.clampI:O.clampS);
       float u,v,a,b;sp.get2(u,v);sp.get2(a,b);V3 wl=he.sample(u,v,a,b);float p;f8 f=he.eval(wl,p);if(!(p>1e-7f))break;beta*=f*(1/p);prevP=is.p;pdfB=p;d=fr.from(wl);o=is.p;tmin=cr*2.2f;spec=false;diffused=true;gOK=false;}
     else{ Surf s;V3 rgb;makeSurf(is,s,rgb);bool sss=m.type==M_SKIN||m.type==M_SSS;
-      if(!av.set){av.set=true;av.alb=m.type==M_SKIN?V3{0.80f,0.58f,0.48f}:rgb;av.nrm=s.fr.n;av.depth=dist;}
+      if(!av.set){av.set=true;av.alb=m.type==M_SKIN?V3{0.80f,0.58f,0.48f}*std::exp(-5.f*(std::max(0.f,is.col.y-0.015f))):rgb;av.nrm=s.fr.n;av.depth=dist;}
       if(sss)s.base=F8(0); // 表面反射のみ
       auto ev=[&](V3 w,float&p){V3 l=s.fr.to(w);if(dot(w,s.ng)*l.z<=0){p=0;return F8(0);}p=pdfF(s,l);return evalF(s,l)*fabsf(l.z);};
       if(!sss||s.F0>0){f8 D=direct(s.p,s.ng,false,0,rng,sp,4,ev);addC(L,beta*D,diffused?O.clampI:O.clampS);}

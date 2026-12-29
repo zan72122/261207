@@ -17,19 +17,19 @@ def extrude_path(prof,p0,p1):
     m=Mesh(P,F);c=np.cross(P[F[0][1]]-P[F[0][0]],P[F[0][2]]-P[F[0][0]]);return m
 def rounded_box(c,h,r,n=5):
     """面取り箱: 球を各隅へ引き伸ばす"""
-    g=sphere([0,0,0],1.0,4*n,2*n);s=np.sign(np.where(np.abs(g.P)<1e-6,0,g.P));P=np.array(c)+s*(np.array(h)-r)+g.P*r;return Mesh(P,g.F,g.N)
-def candle_flame(c,h=0.034,r=0.0062,lean=0):
-    pr=spline([(0.0005,0),(r*0.75,h*0.10),(r,h*0.28),(r*0.72,h*0.55),(r*0.30,h*0.82),(0.0003,h)],26);m=lathe(pr,20);y=m.P[:,1]/h;m.P[:,0]+=lean*y**2*h;br=np.clip(0.16+1.5*ss(0.10,0.40,y)*(1-0.55*ss(0.7,1.0,y)),0,2);m.C=np.stack([br]*3,1);return m.xf(t=c)
-def candle(s,name,c,h,r=0.011,lean=0.0,wick=True):
+    g=sphere([0,0,0],1.0,4*n,2*n);s=np.sign(np.where(np.abs(g.P)<1e-6,0,g.P));P=np.array(c)+s*(np.array(h)-r)+g.P*r;return Mesh(P,g.F,g.N,np.stack([(P[:,0]+P[:,2])*0.9+0.13,P[:,1]*0.9],1))
+def candle_flame(c,h=0.034,r=0.0062,lean=0,dim=1.0):
+    pr=spline([(0.0005,0),(r*0.75,h*0.10),(r,h*0.28),(r*0.72,h*0.55),(r*0.30,h*0.82),(0.0003,h)],26);m=lathe(pr,20);y=m.P[:,1]/h;m.P[:,0]+=lean*y**2*h;br=np.clip(0.16+1.5*ss(0.10,0.40,y)*(1-0.55*ss(0.7,1.0,y)),0,2);m.C=np.stack([br*dim]*3,1);return m.xf(t=c)
+def candle(s,name,c,h,r=0.011,lean=0.0,wick=True,dim=1.0):
     seed=abs(hash(name))%1000;q=np.random.default_rng(sum(map(ord,name)));pr=spline([(r*1.02,0),(r,h*0.3),(r*0.985,h*0.9),(r*1.0,h-0.0015),(r*0.80,h+0.0005),(r*0.45,h-0.0025),(0.0006,h-0.003)],60);m=lathe(pr,48);
     # 蝋だれ
     th=np.arctan2(m.P[:,2],m.P[:,0]);y=m.P[:,1]/h
     for _ in range(6): a0=q.uniform(-np.pi,np.pi);ln=q.uniform(0.12,0.55);w=q.uniform(.13,.24);d=np.exp(-(np.angle(np.exp(1j*(th-a0)))/w)**2)*ss(1-ln,1-ln+0.05,y)*(y<0.999);m.P[:,[0,2]]*=(1+0.13*d)[:,None]
-    s.mesh(name+'_wax',m.smooth().xf(t=c),'wax');s.mesh(name+'_wick',tube([[0,h-0.003,0],[0.0003,h+0.004,0],[0.0012+lean*.01,h+0.008,0]],0.0006,6).xf(t=c),'wick');s.mesh(name+'_flame',candle_flame([0,h+0.0045,0],lean=lean).xf(t=c),'flame',flat=False)
+    s.mesh(name+'_wax',m.smooth().xf(t=c),'wax');s.mesh(name+'_wick',tube([[0,h-0.003,0],[0.0003,h+0.004,0],[0.0012+lean*.01,h+0.008,0]],0.0006,6).xf(t=c),'wick');s.mesh(name+'_flame',candle_flame([0,h+0.0045,0],lean=lean,dim=dim).xf(t=c),'flame',flat=False)
 def materials(s):
     m=s.mat
-    t,b=orn.damask('damask');m('wall',type='princ',tex=t,bump=b,bumph=0.0006,rough=0.52,f0=0.040,sheen=0.10,sheenlch=(0.7,0.05,250),sheenr=0.4)
-    m('screen',type='princ',lch=(0.76,0.016,85),rough=0.8,f0=0.02)
+    t,b=orn.damask('damask',(0.345,0.072,264),(0.44,0.080,258));m('wall',type='princ',tex=t,bump=b,bumph=0.0006,rough=0.52,f0=0.040,sheen=0.10,sheenlch=(0.7,0.05,250),sheenr=0.4)
+    m('screen',type='princ',lch=(0.70,0.016,85),rough=0.8,f0=0.02)
     t,b=orn.wood('woodpanel',(0.345,0.046,58),planks=4,seed=3);m('panel',type='princ',tex=t,bump=b,bumph=0.0006,rough=0.36,f0=0.045)
     t,b=orn.tabletop('tabletop');m('table',type='princ',tex=t,bump=b,bumph=0.00012,rough=0.20,f0=0.045)
     t,b=orn.herring('parquet');m('floor',type='princ',tex=t,bump=b,bumph=0.0006,rough=0.30,f0=0.045)
@@ -48,6 +48,28 @@ def bubble(s,name,c,r,seed,t0=250,t1=620,top=60):
     q=np.random.default_rng(seed);m=sphere([0,0,0],1.0,220,110);P=m.P;W=P.copy()
     for k in range(4): a=nrm(q.normal(size=3));f=q.uniform(1.5,4.0)*(1+0.6*k);ph=q.uniform(0,6.28);W=W+0.22/(1+0.5*k)*np.cross(a,P)*np.sin(f*(W@nrm(q.normal(size=3)))+ph)[:,None]
     y=(1-W[:,1])/2;n=sum(np.sin(q.uniform(3,9)*(W@nrm(q.normal(size=3)))*1.0+q.uniform(0,6.28))/(k+1.5) for k in range(5));d=top+(t0-top)*ss(0,0.10,y)+(t1-t0)*np.clip(y,0,1)**0.9+48*n*ss(0.02,0.25,y);m.C=np.stack([np.clip(d,12,1400)]*3,1);s.mesh(name,m.xf(scale=[r*1.0,r*0.985,r*1.0],t=c),'film')
+def drape(s,n,put,R,top,y0,tie=0.35,sides=(-1,1),w0=0.34,mat='curtain'):
+    """襞を寄せ、途中を金の輪でたくし上げたカーテン。put は壁局所座標(横,高さ,手前)->部屋"""
+    for sg in sides:
+        def dr(U,V):
+            y=top-(top+y0-0.03)*V;gt=np.exp(-((y-tie)/0.42)**2);wd=w0*(1-0.58*gt)+0.05;x=sg*(R+0.11+(U*(wd-0.0))+0.05*gt);z=0.078+0.030*np.sin(2*np.pi*U*7+0.6*np.sin(3*V+sg))*(1-0.35*gt)+0.010*np.sin(2*np.pi*U*3+5*V);return np.stack([x,y,z],-1)
+        s.mesh(f'{n}_cur{sg+1}',put(grid(170,70,dr)),mat);cx=R+0.11+0.05+(w0*0.42+0.05)/2;s.mesh(f'{n}_tie{sg+1}',put(tube(np.array([[sg*(cx+(w0*0.21+0.045)*np.cos(a)),tie+0.012*np.sin(a),0.078+0.047*np.sin(a)] for a in np.linspace(0,2*np.pi,41)]),0.008,8,cap=False)),'goldp')
+    s.mesh(n+'_rod',put(join([tube([[-R-w0-0.14,top+0.01,0.078],[R+w0+0.14,top+0.01,0.078]],0.012,14)]+[sphere([sg*(R+w0+0.16),top+0.01,0.078],0.024,20,12) for sg in (-1,1)])),'goldp')
+def chandelier(s,c,arms=8,R=0.27):
+    """真鍮の腕木 + 鉛ガラス(SF10)のカット飾り。房飾りはすべて実形状で分散する"""
+    c=np.array(c,float);s.mat('lead',type='diel',n='sf10',clear=1);B=[];G=[];dr=gems.rose_drop(8).flat();bead=gems.rose_drop(6).flat();q=np.random.default_rng(17)
+    B.append(lathe(spline([(0.0005,-0.16),(0.010,-0.155),(0.014,-0.140),(0.008,-0.125),(0.022,-0.100),(0.034,-0.070),(0.020,-0.040),(0.010,-0.020),(0.012,0.05),(0.026,0.09),(0.030,0.12),(0.012,0.16),(0.008,0.30),(0.012,0.33),(0.006,0.36),(0.005,1.2)],160),40).xf(t=c))
+    def drop(p,l,w): G.append(dr.xf(M=rotm([0,1,0],q.uniform(0,45)),scale=[w,l*0.40,w],t=np.asarray(p)-[0,l*0.70+0.004,0]));B.append(tube([p,np.asarray(p)-[0,0.006,0]],0.0006,5))
+    for k in range(arms):
+        a=2*np.pi*(k+0.35)/arms;u=np.array([np.cos(a),0,np.sin(a)]);e=c+u*R+[0,0.03,0];B.append(tube(spline([c+u*0.022+[0,-0.07,0],c+u*R*0.40+[0,-0.125,0],c+u*R*0.86+[0,-0.085,0],e],44),0.0046,12));B.append(lathe(spline([(0.0005,-0.010),(0.008,-0.008),(0.026,0.002),(0.030,0.006),(0.028,0.007),(0.013,0.004),(0.0125,0.020),(0.0112,0.020),(0.0112,0.004),(0.0005,0.004)],70),36).xf(t=e));candle(s,f'ch_c{k}',e+[0,0.004,0],0.085+0.012*np.sin(5*k),r=0.0098,lean=0.05*np.sin(3*k),dim=0.28)
+        v=np.array([-u[2],0,u[0]])
+        for j in range(6): b=2*np.pi*j/6;drop(e+u*0.027*np.cos(b)+v*0.027*np.sin(b)+[0,0.001,0],0.040,0.0062)
+        drop(c+u*R*0.40+[0,-0.128,0],0.052,0.0075)
+        # 腕の間の数珠(懸垂線)
+        a2=2*np.pi*(k+1.35)/arms;e2=c+np.array([np.cos(a2),0,np.sin(a2)])*R+[0,0.03,0];t=np.linspace(0,1,17)[1:-1];S=(e+(e2-e)*t[:,None])-np.outer(0.075*(1-(2*t-1)**2),[0,1,0]);
+        for p in S: G.append(bead.xf(M=rotm([0,1,0],q.uniform(0,60)),scale=[0.0052,0.0040,0.0052],t=p-[0,0.001,0]))
+        a3=a+np.pi/arms;u3=np.array([np.cos(a3),0,np.sin(a3)]);drop(c+u3*0.075+[0,-0.105,0],0.060,0.0080)
+    ball=gems.brilliant(table=0.45,crown=48,pav=50,ng=16);G.append(ball.flat().xf(scale=[0.026]*3,t=c+[0,-0.192,0]));s.mesh('ch_brass',join([Mesh(b.P,b.F,b.N) for b in B]),'brass');s.mesh('ch_glass',join([Mesh(g.P,g.F) for g in G]),'lead',flat=True)
 def oil_dish(s,c,r):
     """黒曜石の浅鉢に張った水 + 香油の薄膜(膜厚の等高線が色の縞になる)"""
     pr=spline([(0.004,0.0),(r*0.42,0.0),(r*0.50,0.006),(r*0.62,0.016),(r*0.98,0.034),(r*1.03,0.040),(r*1.0,0.043),(r*0.95,0.040),(r*0.60,0.022),(r*0.30,0.0145),(0.0005,0.013)],120);s.mesh('dish',lathe(pr,120).xf(t=c),'obsidian')
@@ -105,7 +127,9 @@ def gem_tray(s,c):
     info={}
     for n,p,r,k,rt,_ in G:
         g={'br':lambda:gems.brilliant(),'ov':lambda:gems.brilliant(sx=1.0,sy=0.78,table=0.56),'cu':lambda:gems.brilliant(table=0.58,sx=1.0,sy=0.92,ng=16),'st':lambda:gems.step()}[k]();lo=g.P[:,1].min()*r
-        tilt=rotm([1,0,0],rs.uniform(8,16) if n!='diamond' else 13.0)@rotm([0,0,1],rs.uniform(-9,9))@rotm([0,1,0],rt);y=c[1]+0.010+0.0205-0.0045-lo*0.80;q_=np.array([c[0]+p[0],y,c[2]+p[1]]);s.mesh('gem_'+n,g.xf(M=tilt,scale=[r]*3,t=q_),n,flat=True);info[n]=(q_,r)
+        tx,tz=rs.uniform(8,16),rs.uniform(-9,9)
+        if n=='diamond': tx,tz,rt=10.0,-8.0,30.0      # 主反射が姫に当たらない向き
+        tilt=rotm([1,0,0],tx)@rotm([0,0,1],tz)@rotm([0,1,0],rt);y=c[1]+0.010+0.0205-0.0045-lo*0.80;q_=np.array([c[0]+p[0],y,c[2]+p[1]]);s.mesh('gem_'+n,g.xf(M=tilt,scale=[r]*3,t=q_),n,flat=True);info[n]=(q_,r)
     return info
 def build(s):
     materials(s);I={}
@@ -138,6 +162,7 @@ def build(s):
         for k in range(arms):
             a=2*np.pi*(k+0.25)/arms;u=np.array([np.cos(a),0,np.sin(a)]);R=0.105;e=c+u*R+[0,h*0.86,0];s.mesh(f'{n}_a{k}',tube(spline([c+[0,h*0.60,0],c+u*R*0.45+[0,h*0.50,0],c+u*R*0.95+[0,h*0.62,0],e],40),0.0040,12),'brass');s.mesh(f'{n}_p{k}',lathe(spline([(0.0005,-0.006),(0.007,-0.004),(0.022,0.004),(0.023,0.006),(0.013,0.005),(0.0125,0.018),(0.0115,0.018),(0.0115,0.004),(0.0005,0.004)],60),36).xf(t=e),'brass');candle(s,f'{n}_c{k+1}',e+[0,0.004,0],0.095+0.02*np.sin(3*k+1),lean=0.05*np.sin(5*k))
     candelabra('cb1',[-1.02,0.755,0.10],3,0.26);candelabra('cb2',[1.08,0.93,-1.78],3,0.24)
+    chandelier(s,[0.36,2.24,-0.95])
     # 奥の飾り棚(右奥) と本
     s.mesh('side_top',rounded_box([0.84,0.905,-1.82],[0.42,0.022,0.21],0.010),'leg');s.mesh('side_body',rounded_box([0.84,0.46,-1.82],[0.38,0.43,0.18],0.010),'panel');bx=0.47;r=np.random.default_rng(8)
     for k in range(7): w=r.uniform(.016,.034);hh=r.uniform(.17,.24);s.mesh(f'bk{k}',rounded_box([bx+w,0.927+hh/2,-1.84],[w*0.96,hh/2,0.075],0.004),f'book{k%5}');bx+=2*w
@@ -159,18 +184,18 @@ def build(s):
             sl.append(rounded_box([0,0,0],[0.174,0.0225,0.0035],0.0022,3).xf(M=rotm([1,0,0],-52),t=[cx,y,0.021]))
     for sg in (-1,1): fm.append(rounded_box([sg*0.50,0.0,0.02],[0.045,hh+0.10,0.030],0.010))
     fm+= [rounded_box([0,hh+0.055,0.02],[0.56,0.050,0.034],0.010),rounded_box([0,hh+0.115,0.03],[0.60,0.018,0.050],0.008),rounded_box([0,-hh-0.055,0.03],[0.57,0.028,0.055],0.010)]
-    j=join([Mesh(q.P,q.F,q.N) for q in fm+sl]);j.UV=np.stack([j.P[:,0]*1.2,j.P[:,1]*0.9],1);s.mesh('shutter',loc(j),'panel');g=Mesh([[-0.45,-hh+.05,0.003],[0.45,-hh+.05,0.003],[0.45,hh-.05,0.003],[-0.45,hh-.05,0.003]],[[0,1,2],[0,2,3]]);s.mat('leak',type='emit',emit='sun',lum=1.6);s.mesh('shut_glow',loc(g).flat(),'leak',flat=True)
+    j=join([Mesh(q.P,q.F,q.N) for q in fm+sl]);j.UV=np.stack([j.P[:,0]*1.2,j.P[:,1]*0.9],1);s.mesh('shutter',loc(j),'panel');g=Mesh([[-0.45,-hh+.05,0.003],[0.45,-hh+.05,0.003],[0.45,hh-.05,0.003],[-0.45,hh-.05,0.003]],[[0,1,2],[0,2,3]]);drape(s,'shut',lambda m:loc(Mesh(m.P,m.F[:,::-1] if np.linalg.det(Wm)<0 else m.F,m.N,m.UV)),0.50,hh+0.20,yc,tie=-0.72,sides=(-1,1),w0=0.27);s.mat('leak',type='emit',emit='sun',lum=1.6);s.mesh('shut_glow',loc(g).flat(),'leak',flat=True)
     # 太陽の開口: 絵として板の表面(室内側)に置く
     def ap(name,target,hw,hz,E,frac):
         x=apx(target[2])+0.060;t=(target[0]-x)/SUND[0];c=np.array(target)-SUND*t;v=np.cross(SUND,[0,0,1.]);s.raw(f"aperture {name} c={','.join('%.6f'%q for q in c)} u={','.join('%.6f'%q for q in v*hw)} v=0,0,{hz} E={E} spd=sun frac={frac} glint=0.02");I[name]=c
         q=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]);P=np.array([c+v*hw*a_+np.array([0,0,1])*hz*b_-SUND*0.004 for a_,b_ in q]);s.mesh('hole_'+name,Mesh(P,[[0,1,2],[0,2,3]]).flat(),'hole',flat=True);fr=np.vstack([P*1.0,P[:1]]);s.mesh('holef_'+name,tube(np.array([c+(p-c)*1.12 for p in fr])-SUND*0.004,0.006,8,cap=False),'brass')
     s.mat('hole',type='emit',emit='sun',lum=60)
-    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,1000,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,620,2)
+    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,760,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,620,2)
     s.raw(f"sundir sun d={','.join('%.6f'%q for q in SUND)}")
     # シャボン玉
     for k,(c,r) in enumerate([((-0.12,1.86,-0.10),0.062),((0.20,2.12,-0.55),0.045),((1.28,1.86,-0.30),0.070),((1.02,1.30,0.42),0.048),((-0.42,1.45,0.30),0.030),((-1.15,1.75,-0.75),0.055)]): bubble(s,f'bub{k}',c,r,30+k,t0=[220,300,180,260,340,240][k],t1=[640,780,560,700,860,620][k])
     # 窓: 実際の桟・額縁・カーテンを持つ面光源。鏡・泡・油膜・石にはこの形が写る
-    s.mat('key',type='emit',emit='curtain',lum=9.5,vcol=1);s.mat('skyl',type='emit',emit='sky',lum=2.6,vcol=1);s.mat('dusk',type='emit',emit='sky',lum=0.9,vcol=1);s.mat('skyb',type='emit',emit='sky',lum=2.6)
+    s.mat('key',type='emit',emit='curtain',lum=16,vcol=1);s.mat('skyl',type='emit',emit='sky',lum=2.6,vcol=1);s.mat('dusk',type='emit',emit='sky',lum=0.9,vcol=1);s.mat('skyb',type='emit',emit='sky',lum=2.6)
     def window(n,p0,p1,ctr,w,y0,h,mat,nx=3,ny=5,cur=True,g=(1.15,0.85)):
         a=np.array([p0[0],0,p0[1]],float);b=np.array([p1[0],0,p1[1]],float);u=nrm(b-a);nn=nrm(np.cross(u,[0,1,0]));o=a+u*ctr+np.array([0,y0,0]);R=w/2;h1=h-R;M=np.stack([u,[0,1,0],nn],1);put=lambda m:Mesh(m.P@M.T+o,m.F[:,::-1] if np.linalg.det(M)<0 else m.F,None if m.N is None else m.N@M.T,m.UV,m.C)
         def pane(U,V): x=(U*2-1)*R*0.985;t=h1+np.sqrt(np.maximum(0,R*R-x*x));return np.stack([x,V*t,np.full_like(x,0.004)],-1)
@@ -182,13 +207,8 @@ def build(s):
         t=np.linspace(0,np.pi,49);arc=lambda r,z:np.vstack([[r,0,z],np.stack([r*np.cos(t),h1+r*np.sin(t),0*t+z],1),[-r,0,z]]);B+=[tube(arc(R+0.015,0.018),0.026,12),tube(arc(R+0.055,0.014),0.018,10),rounded_box([0,-0.03,0.045],[R+0.10,0.030,0.065],0.010)]
         j=join([Mesh(q.P,q.F,q.N) for q in B]);j.UV=np.stack([j.P[:,0],j.P[:,1]],1);s.mesh(n+'_frame',put(j),'panel')
         if cur:
-            top=h+0.14
-            for sg in (-1,1):
-                def dr(U,V):
-                    y=top-(top+y0-0.03)*V;gt=np.exp(-((y-0.35)/0.42)**2);wd=0.34*(1-0.58*gt)+0.05;x=sg*(R+0.10+0.18-0.17*(1-U)*1.0+ (U-0.5)*(wd-0.17)+0.05*gt);z=0.075+0.030*np.sin(2*np.pi*U*7+0.6*np.sin(3*V+sg))*(1-0.35*gt)+0.010*np.sin(2*np.pi*U*3+5*V);return np.stack([x,y,z],-1)
-                m=grid(150,60,dr);s.mesh(f'{n}_cur{sg+1}',put(m),'curtain');s.mesh(f'{n}_tie{sg+1}',put(tube(np.array([[sg*(R+0.10+0.16+0.115*np.cos(a)),0.35+0.012*np.sin(a),0.075+0.045*np.sin(a)] for a in np.linspace(0,2*np.pi,41)]),0.008,8,cap=False)),'goldp')
-            s.mesh(n+'_rod',put(join([tube([[-R-0.45,top+0.01,0.075],[R+0.45,top+0.01,0.075]],0.012,14)]+[sphere([sg*(R+0.47),top+0.01,0.075],0.024,20,12) for sg in (-1,1)])),'goldp')
-    P=pts;window('wk',P[0],P[1],1.35,1.10,0.80,2.05,'key');window('ws',P[4],P[5],1.45,1.00,0.80,2.05,'skyl');window('wf',P[5],P[6],2.95,1.00,0.80,2.05,'dusk')
+            drape(s,n,put,R,h+0.14,y0)
+    P=pts;window('wk',P[0],P[1],1.35,0.88,0.98,1.76,'key');window('ws',P[4],P[5],1.45,1.00,0.80,2.05,'skyl');window('wf',P[5],P[6],2.95,1.00,0.80,2.05,'dusk')
     def quad(c,to,w,h): 
         z=nrm(np.array(to,float)-np.array(c));x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);c=np.array(c,float);return Mesh([c-x*w-y*h,c+x*w-y*h,c+x*w+y*h,c-x*w+y*h],[[0,1,2],[0,2,3]])
     s.mesh('L_top',quad([0.4,3.18,-1.35],[0.45,0,-0.9],0.45,0.30),'skyb',flat=True);s.mesh('L_topf',join([rounded_box([0.4+dx,3.165,-1.35],[0.012,0.012,0.36],0.004) for dx in (-0.46,-0.155,0.155,0.46)]+[rounded_box([0.4,3.165,-1.35+dz],[0.47,0.012,0.012],0.004) for dz in (-0.33,0,0.33)]),'panel')

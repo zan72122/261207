@@ -10,7 +10,7 @@ FACE=[('macrodetails/caucasian-female-young',0.62),('macrodetails/asian-female-y
  ('head/head-oval',0.45),('head/head-age-decr',0.30),('head/head-scale-horiz-decr',0.10),('head/head-fat-decr',0.10),
  ('chin/chin-width-decr',0.45),('chin/chin-triangle',0.25),('chin/chin-prominent-incr',0.05),('chin/chin-height-decr',0.25),('chin/chin-bones-decr',0.5),('chin/chin-jaw-drop-decr',0.2),
  ('forehead/forehead-temple-incr',0.15),
- ('nose/nose-scale-horiz-decr',0.45),('nose/nose-volume-decr',0.55),('nose/nose-point-width-decr',0.45),('nose/nose-point-up',0.30),('nose/nose-width2-decr',0.4),('nose/nose-width3-decr',0.3),('nose/nose-curve-concave',0.25),('nose/nose-flaring-decr',0.4),('nose/nose-scale-depth-decr',0.15),('nose/nose-scale-vert-decr',0.15),('nose/nose-hump-decr',0.3),
+ ('nose/nose-scale-horiz-decr',0.45),('nose/nose-volume-decr',0.55),('nose/nose-point-width-decr',0.30),('nose/nose-point-up',0.30),('nose/nose-width2-decr',0.4),('nose/nose-width3-decr',0.12),('nose/nose-curve-concave',0.25),('nose/nose-flaring-decr',0.15),('nose/nose-scale-depth-decr',0.15),('nose/nose-scale-vert-decr',0.15),('nose/nose-hump-decr',0.3),
  ('mouth/mouth-upperlip-volume-incr',0.45),('mouth/mouth-lowerlip-volume-incr',0.55),('mouth/mouth-cupidsbow-incr',0.35),('mouth/mouth-scale-horiz-decr',0.20),('mouth/mouth-angles-up',0.35),('mouth/mouth-philtrum-volume-incr',0.1),
  ('neck/neck-scale-horiz-decr',0.45),('neck/neck-scale-depth-decr',0.35),('neck/neck-scale-vert-incr',0.25),
  (C+'eye-left-slit',0.16),(C+'eye-right-slit',0.16),(C+'mouth-corner-puller',0.42),(C+'mouth-part-later',0.0),(C+'eyebrows-left-inner-up',0.12),(C+'eyebrows-right-inner-up',0.12)]
@@ -42,7 +42,10 @@ def skin_attr(b,smile=0):
             for w,s in (('-3',0.010),('-2',0.004)):
                 nme=f'finger{k}{w}.{sd}'
                 if nme in b.w: a=np.array(b.w[nme]);bl[a[:,0].astype(int)]+=s*a[:,1]
-    return np.stack([mel,bl,np.ones(n)],1)
+    # 肌むら: 数mm〜2cm の濃淡(毛細血管とメラニンの局所差)。唇は艶を出すため粗さ係数を下げる
+    q=np.random.default_rng(9);R=b.V;f=lambda s0,k:sum(np.sin(R@(q.normal(size=3)*2*np.pi/s0)+q.uniform(0,6.28)) for _ in range(k))/np.sqrt(k/2);face=np.clip((R[:,1]-1.25)/0.1,0,1);bl=bl*(1+face*(0.055*f(0.011,9)+0.05*f(0.026,7))*(1-lp)+0.05*lp*f(0.006,8));mel=mel*(1+face*0.055*f(0.013,9))
+    ro=1-0.50*lp-0.16*m['nose']*(1-lp)-0.10*m['lid']*(1-lp)
+    return np.stack([mel,bl,ro],1)
 def eyeball(c,gaze,R,iris=(0.5,0.12,265),seed=1):
     """眼球: 強膜 / 角膜(実体の透明固体) / 虹彩(円盤メッシュ, 頂点色)"""
     rng=np.random.default_rng(seed);z=nrm(gaze);x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);M=np.stack([x,y,z],1);out=[]
@@ -87,7 +90,7 @@ def strip_columns(F):
         loop.append(n);prev,cur=cur,n
     cor=[i for i,v in enumerate(loop) if vc[v]==1]+[len(loop)];sides=[loop[cor[k]:cor[k+1]+1] if k<3 else loop[cor[3]:]+[loop[0]] for k in range(4)];sides=sorted(sides,key=len)[-2:]
     return sides,nb
-def lashes(b,V,rng,lens=(0.0092,0.0045),num=(130,70)):
+def lashes(b,V,rng,lens=(0.0102,0.0046),num=(175,80)):
     """MakeHuman 付属の睫毛ヘルパー帯を案内に、1本ずつ曲線を生やす"""
     st=[]
     for sd in 'lr':
@@ -112,8 +115,8 @@ def brows(b,V,rng,facef):
     for sg in (-1,1):
         e=b.center('helper-l-eye' if sg>0 else 'helper-r-eye',V)
         ctr=spline(np.array([[sg*0.0125,e[1]+0.0170],[sg*0.022,e[1]+0.0205],[sg*0.034,e[1]+0.0242],[sg*0.045,e[1]+0.0232],[sg*0.0555,e[1]+0.0165]]),200);ctr=np.column_stack([ctr,np.zeros(200)])
-        for k in range(420):
-            t=rng.beta(1.05,1.15);i=int(t*199);w=0.0031*np.clip(t/0.10,0.35,1)*(1-0.78*np.clip((t-0.42)/0.58,0,1)**1.1);off=rng.uniform(-1,1);p=ctr[i]+np.array([0,off*w,0]);tan=nrm(ctr[min(199,i+3)]-ctr[max(0,i-3)])
+        for k in range(430):
+            t=rng.beta(1.05,1.15);i=int(t*199);w=0.0032*np.clip(t/0.10,0.35,1)*(1-0.78*np.clip((t-0.42)/0.58,0,1)**1.1);off=rng.uniform(-1,1);p=ctr[i]+np.array([0,off*w,0]);tan=nrm(ctr[min(199,i+3)]-ctr[max(0,i-3)])
             up=np.array([0,1.0,0]);ang=(0.95-1.0*min(1,t/0.45))*0.9-off*0.28;d=tan*np.cos(ang)+up*np.sin(ang);L=0.0074*(0.7+0.4*np.sin(np.pi*min(1,t*1.1)))*rng.uniform(.7,1.1);s=np.linspace(0,1,6)
             q=p[None]+np.outer(s,d)*L+np.outer(s**2,tan-d)*L*0.35;P=facef(q);n=0.0002+0.0012*np.sin(np.pi*np.clip(s,0,1))*0.6;P[:,2]+=n;st.append(P)
     return st
@@ -126,7 +129,7 @@ class FaceSurf:
 def skin_material(s): s.mat('skin',type='skin',vcol=1,rough=0.52,f0=0.028,epi=0.006,sat=0.78,musscale=1.0)
 def eye_materials(s):
     s.mat('sclera',type='princ',lch=(1,0,0),vcol=1,rough=0.16,f0=0.035);s.mat('cornea',type='diel',clear=1);s.L[-1]+=' ';s.mat('iris',type='princ',lch=(1,0,0),vcol=1,rough=0.6,f0=0.02);s.mat('pupil',type='princ',lch=(0.10,0.02,290),rough=0.5,f0=0.0)
-    s.mat('lash',type='hair',eum=7.5,phe=0.3,bm=0.3,bn=0.35);s.mat('brow',type='hair',eum=3.2,phe=0.6,bm=0.35,bn=0.4)
+    s.mat('lash',type='hair',eum=7.5,phe=0.3,bm=0.3,bn=0.35);s.mat('brow',type='hair',eum=0.80,phe=0.4,bm=0.35,bn=0.4)
 def build_head_preview(s):
     b=Body(FACE);V=b.V;F,FT=b.G['body'];A=skin_attr(b);P,Fq,UV,A2=subdivide(V,F,b.T,FT,A,2);m=quadmesh(P,Fq,UV,A2);skin_material(s);eye_materials(s);s.mesh('pf_body',m,'skin')
     rng=np.random.default_rng(3);fs=FaceSurf(P[(P[:,1]>1.3)],b.center('helper-l-eye')[2]-0.03);s.curves('pf_brow',brows(b,V,rng,fs),'brow',0.00005,0.3);s.curves('pf_lash',lashes(b,V,rng),'lash',0.00006,0.25)
