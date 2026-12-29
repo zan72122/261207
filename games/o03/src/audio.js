@@ -121,7 +121,7 @@ export class Audio {
       case 'cheer': { for (let i = 0; i < 26; i++) S.noise(t + Math.random() * 1.3, .05, .07 * (1 - i / 40), 'bandpass', 1000 + Math.random() * 1200, 1.4, F); for (let i = 0; i < 5; i++) { const p = 330 + i * 70, q = t + i * .03, e = S.env(q, .07, .07, .55, F), b = S.filt('bandpass', 1000, 3, e); S.osc('sawtooth', p, q, .6, b, p * 1.5, .2); } break; }
       case 'fan': { [[0, 67], [.25, 67], [.5, 72], [.5, 64], [1, 76], [1, 67], [1.5, 79], [1.5, 72]].forEach(([o, m]) => S.note('brass', m, t + o * SPB, 1.5, .5, F)); S.crash(t + 1.5 * SPB, 1); break; }
       case 'land': { const e = S.env(t, .001, .12, .06, F); S.osc('sine', 200, t, .06, e, 90); break; }
-      case 'sun': { [0, 2, 4, 6, 8].forEach((k, i) => S.note('flute', S.tone(S.bar, k), t + i * .11, 1, .4, F)); break; }
+      case 'moon': { [9, 7, 5, 7, 4, 2, 0].forEach((n, i) => { S.note('glock', S.tone(S.bar, n), t + i * .26, .8, .7, F); if (i % 2 === 0) S.note('bell', S.tone(S.bar, n) - 12, t + i * .26, .7, .9, F); }); break; }
     }
   }
 }
