@@ -9,9 +9,9 @@ vec3 bmp(vec3 P,vec3 n,float h){vec3 a=dFdx(P),b=dFdy(P),r1=cross(b,n),r2=cross(
 vec3 sss(float nl,vec3 w){vec3 a=clamp((vec3(nl)+w)/((1.+w)),0.,1.);return a*a*(1.+w)*.5+a*.5;}
 void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFacing)n=-n;vec3 g=n;float px=d*uPix;vec3 q=vR;vec3 p=q-vec3(0.,uFaceL.x,0.);float ax=abs(p.x);float face=smoothstep(1.42,1.45,p.y)*smoothstep(.03,.07,p.z);float fd=1.-smoothstep(.0004,.0016,px),fm=1.-smoothstep(.002,.008,px);
   float mot=(fbm(p.xy*90.+p.z*70.)-.47)*fm,m3=fbm(p.xy*26.+p.z*21.+5.)-.47;
-  vec3 al=${V(.795,.066,54)}*(1.+.10*mot);al=mix(al,${V(.70,.095,42)},clamp(.10+.24*m3,0.,.32));
+  vec3 al=${V(.795,.066,54)}*(1.+.10*mot);al=mix(al,${V(.70,.095,42)},clamp(.10+.13*m3,0.,.26));
   float bl=gs(p,vec3(.046,1.508,.108),vec3(.024,.017,.05))*.62+gs(p,vec3(0.,1.511,.155),vec3(.011,.010,.014))*.34+gs(p,vec3(0.,1.455,.135),vec3(.014,.008,.02))*.16+gs(p,vec3(.030,1.558,.13),vec3(.017,.007,.03))*.20+gs(p,vec3(.074,1.525,.035),vec3(.012,.034,.026))*.5+vM.x*.55;
-  al=mix(al,${V(.70,.125,24)},clamp(bl*(.88+mot),0.,.85));
+  al=mix(al,${V(.70,.125,24)},clamp(bl*(.86+mot*.5),0.,.80)*.9);
   float fk=smoothstep(.72,.86,vn(p.xy*300.+3.)*(.75+.4*vn(p.xy*40.)))*gs(p,vec3(.024,1.516,.13),vec3(.034,.016,.06))*fd;al=mix(al,al*vec3(.80,.66,.54),fk*.6);
   // まぶた：細い陰影と、まつ毛の生え際
   vec2 e2=(vec2(ax,p.y)-vec2(uFaceL.y,uFaceL.z-uFaceL.x))/vec2(1.,.50);float er=length(e2);float lid=gs(p,vec3(uFaceL.y,uFaceL.z-uFaceL.x+.0015,.140),vec3(.0170,.0088,.024));al*=mix(vec3(1.),vec3(.90,.79,.78),lid*.62);
@@ -20,15 +20,16 @@ void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFa
   float wob=(vn(vec2(p.x*700.,p.y*300.))-.5)*.0008*fd;float inF=step(.118,p.z)*step(1.455,p.y)*step(p.y,1.505);float lp=smoothstep(-.0010,.0008,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0222,.0260,ax))*inF;float seam=exp(-pow((p.y-ml)/.0014,2.))*lp;
   vec3 lc=mix(${V(.62,.120,18)},${V(.47,.115,18)},clamp(.30*vn(vec2(p.x*1100.,p.y*160.))*fd+seam*.75,0.,1.));lc*=mix(vec3(1.),vec3(1.20,1.15,1.12),gs(p,vec3(0.,lo+.0045,.14),vec3(.012,.0038,.05))*.8);al=mix(al,lc,lp*.86);
   float nail=smoothstep(.4,.7,vM.y);al=mix(al,${V(.80,.066,20)},nail*.8);al*=1.-vec3(.16,.30,.32)*min(1.,vM.w)*fm*.9;
+  al=mix(${V(.36,.045,60)},al,smoothstep(.15,1.,vA));
   // きめ：毛穴・唇の縦じわ
-  float h=((vn(p.xy*2300.+p.z*900.)-.5)*.00003+(fbm(p.xy*560.+p.z*300.)-.5)*.00016)*(1.-lp)*(1.-nail)+lp*(-.00007*pow(abs(sin(p.x*2100.+3.*vn(p.xy*260.))),6.));n=bmp(vP,n,h*fd*2.2-vM.w*.00022*fm);
-  float tz=gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));float ro=mix(.50,.40,tz*face)+.10*mot;ro=mix(ro,.32,lp);ro=mix(ro,.22,nail);
+  float h=((vn(p.xy*2300.+p.z*900.)-.5)*.00002+(fbm(p.xy*620.+p.z*300.)-.5)*.00007)*(1.-lp)*(1.-nail)+lp*(-.00007*pow(abs(sin(p.x*2100.+3.*vn(p.xy*260.))),6.));n=bmp(vP,n,h*fd*2.2-vM.w*.00022*fm);
+  float tz=gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));float ro=mix(.50,.40,tz*face)+.05*mot;ro=mix(ro,.32,lp);ro=mix(ro,.22,nail);
   float sv=sunVis(vP,g,gl_FragCoord.xy);float nl=dot(n,uSun);vec3 w=vec3(.34,.13,.07);vec3 sv3=vec3(sv);if(uPhoto<.5)sv3=pow(vec3(sv),vec3(.72,1.,1.12));vec3 c=al/PI*uSunC*sss(nl,w)*sv3;
-  float ao=mix(vA,1.,.0);vec3 A;if(uPhoto>.5){float vis=skyVis(vP,g);A=uSkyL*sss(dot(n,uSkyD),w)*mix(vec3(vis),vec3(1.),0.)+uSkyL.g*vec3(.17,.10,.075)*(1.-vis)*max(dot(n,uSkyD),0.)+GB(n)*(.35+.65*ao);}else{A=shE(n)*ao+uSH[0]*.28*vec3(.20,.09,.05)*(1.-ao);}
+  float ao=mix(.45,1.,vA);vec3 A;if(uPhoto>.5){float vis=skyVis(vP,g);A=uSkyL*sss(dot(n,uSkyD),w)*mix(vec3(vis),vec3(1.),0.)+uSkyL.g*vec3(.17,.10,.075)*(1.-vis)*max(dot(n,uSkyD),0.)+GB(n)*(.35+.65*ao);}else{A=shE(n)*ao+uSH[0]*.28*vec3(.20,.09,.05)*(1.-ao);}
   c+=al*A;c+=al*uGB*.35*sat(.45-n.y*.55)*ao;
   // 薄い所（耳・指・小鼻）は、裏からの日が赤く透ける
   c+=uSunC/PI*vec3(.62,.13,.045)*sat(-nl*.8+.25)*vM.z*(uPhoto>.5?mix(.35,1.,sunVis(vP-g*.004-uSun*-.006,-g,gl_FragCoord.xy)):.75)*.55;
-  vec3 f0=vec3(.028);c+=(spec(n,v,uSun,f0,ro)*.85+spec(n,v,uSun,f0,ro*.6)*.18+spec(n,v,uSun,vec3(.03),.24)*lp*.35)*uSunC*sv;c+=envS(n,v,f0,ro,ao)*.75;
+  vec3 f0=vec3(.028);c+=(spec(n,v,uSun,f0,ro)*.85+spec(n,v,uSun,f0,ro*.6)*.18+spec(n,v,uSun,vec3(.03),.24)*lp*.35)*uSunC*sv;c+=envS(n,v,f0,ro,ao)*.55;
   float nv=max(dot(n,v),0.);c+=(uSunC*sv*sat(nl*.6+.4)*.030+uSH[0]*.012)*pow(1.-nv,4.)*(1.-lp); // 産毛のにじみ
   o=vec4(fog(c,vP),1.);}`;
 export const skinGrid=skinF.replace('float mot=','vec2 g1=abs(fract(q.xy/.005+.5)-.5)*.005/fwidth(q.xy),g2=abs(fract(q.xy/.02+.5)-.5)*.02/fwidth(q.xy);float mot=').replace(/o=vec4\(fog\(c,vP\),1\.\);\}$/,'c=mix(vec3(.0,.1,.9),c,smoothstep(.3,.9,min(g1.x,g1.y)));c=mix(vec3(.9,.0,.0),c,smoothstep(.4,1.2,min(g2.x,g2.y)));o=vec4(c,1.);}');

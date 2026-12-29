@@ -12,6 +12,14 @@ def put_cloth(name,O,wrap,W,step):
     H=O[0].reshape(-1,3);put('cl_h_'+name,H,'f4')
     if nf>1:put('cl_a_'+name,i16(O[:,iv][:,:,iu]-O[:1,iv][:,:,iu],DS).reshape(-1,3),'i2')
     j,w=bones4(W);put('cl_j_'+name,j,'u1');put('cl_w_'+name,w,'u1');meta['cloth'][name]=dict(nu=nu,nv=nv,wrap=int(wrap),nf=nf,su=su,sv=sv,lu=len(iu),lv=len(iv),ds=DS,len=float(np.linalg.norm(np.diff(O[0],axis=0),axis=-1).sum(0).mean()),wid=[float(np.linalg.norm(np.diff(O[0][k],axis=0),axis=-1).sum()) for k in(0,nv//2,nv-1)])
+# スカートの上端は帯の下へすぼめる
+_k=CL['skirt'].copy();_c0=_k[0,:8].mean((0,1));_w=(1-ss(0,9,np.arange(_k.shape[1])))[None,:,None,None];_rel=_k-_c0;_rel*=1-.115*_w*np.array([1,0,1]);CL=dict(CL.items());CL['skirt']=_rel+_c0
+# ブラウスのたるみは、胴着の厚みの上に載せる
+def overbodice(Q,rows_in):
+    nv,nu,_=Q.shape;q=Q.reshape(-1,3).copy();d,i=_bt.query(q);NN=normals(CS['P'],CS['F']);r=CS['R'][i];a=np.arctan2(r[:,0],r[:,2]-.045);of=((q-CS['P'][i])*NN[i]).sum(1);need=.0150*(1-ss(CTOP(a)-.004,CTOP(a)+.022,r[:,1]));need[np.repeat(np.arange(nv),nu)>=nv-rows_in]=-1;ps=np.maximum(0,need-of).reshape(nv,nu)
+    for _ in range(6):b=.5*ps+.125*(np.roll(ps,1,1)+np.roll(ps,-1,1)+np.vstack([ps[:1],ps[:-1]])+np.vstack([ps[1:],ps[-1:]]));ps=np.maximum(b,ps*.9)
+    ps[nv-rows_in:]=0;return Q+(NN[i]*ps.reshape(-1,1)).reshape(nv,nu,3)
+CL['chemise']=overbodice(CL['chemise'][0],2)[None]
 put_cloth('skirt',CL['skirt'],True,root1(80*264),(3,2))
 for s in 'LR':put_cloth('sleeve'+s,CL['sleeve'+s],True,bindw(CL['sleeve'+s][0].reshape(-1,3)),(3,2))
 put_cloth('chemise',CL['chemise'],True,bindw(CL['chemise'][0].reshape(-1,3)),(1,1))
@@ -60,9 +68,10 @@ for sg in(-1,1):
     for i in range(7):# たすき
         t=np.linspace(0,1,9);p,N,W=onfront(sg*ea*(1-2*t),hs[i]+(hs[i+1]-hs[i])*t);cord(p+N*(.0098+.0016*np.sin(np.pi*t)*(1.3 if sg>0 else .6))[:,None],.0014,W,LACE,6)
 # ---- 帯（腰に巻くリボン）と、後ろの結び ----
-nu=160;yb=1.052;rows=9;PB=[];UB=[];WB=[]
+nu=360;yb=1.050;rows=25;PB=[];UB=[];WB=[]
 for j in range(rows):
-    t=j/(rows-1);p,N,W=ringon(lambda a,t=t:yb+.021*(t*2-1)-.012*np.exp(-(np.angle(np.exp(1j*a))/.6)**2),nu,.0,4);a=np.arange(nu)/nu*2*np.pi;fold=.0014*np.sin(t*11+1.5*np.sin(a*2))+.0010*np.sin(t*19-a*3);PB.append(p+N*(.0135+.0028*np.sin(np.pi*t)+fold)[:,None]);UB.append(np.stack([a,np.full(nu,t),0*a,np.full(nu,BAND)],1));WB.append(W)
+    t=j/(rows-1);p,N,W=ringon(lambda a,t=t:yb+.0265*(t*2-1)-.012*np.exp(-(np.angle(np.exp(1j*a))/.6)**2),nu,.0,5);a=np.arange(nu)/nu*2*np.pi;f_=lambda k,ph,sl:np.abs(np.sin(t*k+ph+sl*np.sin(a+ph)+.35*np.sin(a*5+ph*2)))**1.6
+    fold=.0034*f_(7.5,.4,1.6)+.0021*f_(13.,1.7,-2.1)+.0010*np.sin(a*23+t*6)*np.sin(np.pi*t);PB.append(p+N*(.0165+.0022*np.sin(np.pi*t)**.5+fold)[:,None]);UB.append(np.stack([a,np.full(nu,t),0*a,np.full(nu,BAND)],1));WB.append(W)
 PB=np.concatenate(PB);SW.add(PB,grid(nu,rows,True,True),U=np.concatenate(UB),W=np.concatenate(WB))
 p,N,W=ringon(1.055,64,.018);bc_=p[38];bn=N[38];bx=nrm(np.cross([0,1.,0],bn));by=np.cross(bn,bx)
 def loop(sg,L,w,drop,ph):
@@ -71,15 +80,15 @@ def loop(sg,L,w,drop,ph):
 loop(1,.115,.062,.030,.3);loop(-1,.105,.060,.036,1.4);loop(1,.080,.055,.060,2.1);loop(-1,.075,.052,.066,.9)
 P,F,N=ball(1,20,14);k=bc_+bn*.020;M=np.stack([bx,by,bn],1);Q=P*[.019,.021,.014];Q*=1+.06*np.sin(P[:,:1]*14);SW.add(Q@M.T+k,F,U=[.02,.5,1,BOW],W=root1(1)[0])
 # ---- 襟のひだとカフス ----
-def ruffle(base,out,up,W,h,amp,waves,kind=5,rows=7,seed=0):
+def ruffle(base,out,up,W,h,amp,waves,kind=5,rows=9,seed=0):
     n=len(base);r=np.random.default_rng(seed);a=np.arange(n)/n*2*np.pi;ph=1.2*np.sin(a*3+seed)+.8*np.sin(a*7+1);P=[];U=[]
-    for j in range(rows):t=j/(rows-1);w=np.sin(a*waves+ph*2);w2=np.cos(a*waves+ph*2);P.append(base+up*(h*t*(1+.10*w2)[:,None])+out*((amp*w+.0015+h*.30*t)*t**.8)[:,None]+nrm(np.cross(up,out))*(amp*.6*w2*t)[:,None]);U.append(np.stack([a*waves/6.2832,np.full(n,t),np.full(n,1.),np.full(n,LINING)],1))
+    for j in range(rows):t=j/(rows-1);w=np.sin(a*waves+ph*2);w2=np.cos(a*waves+ph*2);P.append(base+up*(h*t*(1+.03*w2)[:,None])+out*((amp*w+.0015+h*.30*t)*t**.8)[:,None]+nrm(np.cross(up,out))*(amp*.45*np.sin(2*(a*waves+ph*2))*t)[:,None]);U.append(np.stack([a*waves/6.2832,np.full(n,t),np.full(n,1.),np.full(n,LINING)],1))
     SW.add(np.concatenate(P),grid(n,rows,True),U=np.concatenate(U),W=np.tile(W,(rows,1)))
 def dense(P,k):
     from scipy.interpolate import CubicSpline;n=len(P);return CubicSpline(np.arange(n+1),np.r_[P,P[:1]],bc_type='periodic')(np.arange(n*k)/k)
-top=dense(CL['chemise'][0][0],3);_,i=cKDTree(TS['P']).query(top);Nn=nrm(smoothring(TNP[i],12));tt=nrm(np.roll(top,-1,0)-np.roll(top,1,0));uu=nrm(np.cross(Nn,tt));uu*=np.sign(uu[:,1:2]);Wt=bindw(top);ruffle(top+Nn*.001,Nn,nrm(uu+Nn*.35),Wt,.017,.0042,64,seed=1);cord(smoothring(top,6)[::3]+Nn[::3]*.0030,.0016,Wt[::3],LACE,6,True)
+top=dense(CL['chemise'][0][0],4);_,i=cKDTree(TS['P']).query(top);Nn=nrm(smoothring(TNP[i],12));tt=nrm(np.roll(top,-1,0)-np.roll(top,1,0));uu=nrm(np.cross(Nn,tt));uu*=np.sign(uu[:,1:2]);Wt=bindw(top);ruffle(top+Nn*.001,Nn,nrm(uu+Nn*.35),Wt,.0150,.0046,46,seed=1);cord(smoothring(top,6)[::4]+Nn[::4]*.0030,.0016,Wt[::4],LACE,6,True)
 for s in 'LR':
     e=CL['sleeve'+s][0][-1];ax=nrm(R.pt('wrist.'+s)-R.pt('lowerarm01.'+s));c=e.mean(0);o=nrm(e-c);We=bindw(e);We[:]=We.mean(0);n=len(e);PC=[];UC_=[]
     for j in range(7):t=j/6;PC.append(e+ax*(.024*t-.004)+o*(.0022+.0016*np.sin(np.pi*t)));UC_.append(np.stack([np.arange(n)/n*6.2832,np.full(n,t),0*np.arange(n)+2,np.full(n,LINING)],1))
-    SW.add(np.concatenate(PC),grid(n,7,True),U=np.concatenate(UC_),W=np.tile(We,(7,1)));e2=dense(PC[-1],3);ruffle(e2-ax*.002,nrm(e2-e2.mean(0)),np.tile(ax,(len(e2),1)),np.repeat(We,3,0),.030,.0050,26,seed=3);cord(PC[1]+o*.0018,.0012,We,LACE,6,True);cord(PC[-1]+o*.0018,.0012,We,LACE,6,True)
+    SW.add(np.concatenate(PC),grid(n,7,True),U=np.concatenate(UC_),W=np.tile(We,(7,1)));e2=dense(PC[-1],6);ruffle(e2-ax*.002,nrm(e2-e2.mean(0)),np.tile(ax,(len(e2),1)),np.repeat(We,6,0),.0265,.0056,21,seed=3);cord(PC[1]+o*.0018,.0012,We,LACE,6,True);cord(PC[-1]+o*.0018,.0012,We,LACE,6,True)
 Vw,Fw=SW.done();j,w=bones4(Vw['W']);put('sw_p',Vw['P'],'f4');put('sw_n',np.c_[q8(Vw['N']),0*Vw['N'][:,0]],'i1');put('sw_u',Vw['U'],'f4');put('sw_j',j,'u1');put('sw_w',w,'u1');put('sw_i',Fw.ravel(),'u4');log('縫い付ける物',len(Vw['P']),len(Fw))

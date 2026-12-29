@@ -1,7 +1,7 @@
 # 髪：頭皮から生えた導き毛を風の中で解き、8 秒の輪にして焼く。見える毛は、ブラウザ側で導き毛のあいだを補って生やす
 import cloth as _c
 from scipy.spatial import cKDTree
-HC=np.array([0,1.599,.045]);HL=np.array([[0,1.633],[18,1.6325],[34,1.628],[47,1.617],[57,1.602],[67,1.580],[76,1.560],[84,1.573],[92,1.585],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
+HC=np.array([0,1.599,.045]);HL=np.array([[0,1.627],[18,1.627],[34,1.6235],[47,1.614],[57,1.602],[67,1.580],[76,1.560],[84,1.573],[92,1.585],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
 az=lambda p:np.degrees(np.arctan2(p[...,0],p[...,2]-HC[2]))
 def hairline(a):a=np.abs(a);i=np.clip(np.searchsorted(HL[:,0],a,side='right')-1,0,len(HL)-2);t=(a-HL[i,0])/(HL[i+1,0]-HL[i,0]);return HL[i,1]+(HL[i+1,1]-HL[i,1])*ss(0,1,t)
 hF=S1['F'];hR=S1['R'];hP=S1['P'];ctr=hR[hF].mean(1);nn=np.cross(hR[hF[:,1]]-hR[hF[:,0]],hR[hF[:,2]]-hR[hF[:,0]]);ar=np.linalg.norm(nn,axis=1);nn/=ar[:,None]+1e-12;ok=(ctr[:,1]>1.49)&~((np.abs(ctr[:,0])>.0772)&(ctr[:,1]<1.589))&(ctr[:,1]>hairline(az(ctr))-.006)&(np.einsum('ij,ij->i',nn,ctr-HC)>.01)
@@ -16,7 +16,7 @@ gr,gp,gn=cr[sel],cp[sel],cn[sel];ga=az(gr);aa=np.abs(ga);PART=.013;side=np.where
 def grad(p,e=.004):
     s=lambda q:np.array([_c.sd(SD['D'],SD['lo'],SD['h'],*x) for x in q]);E=np.eye(3)*e;return nrm(np.stack([s(p+E[k])-s(p-E[k]) for k in range(3)],1)),s(p)
 # 櫛で後ろへ流した初めの形：頭の面に沿って後ろ下へ
-comb=nrm(dirP(np.stack([side*(.20+.55*ss(60,95,aa)*(aa<120)),-.10-.50*ss(20,110,aa),-1.0+0*side],1)));X=np.zeros((NG,K,3));p=gp+gn*.0008;X[:,0]=p;seg=GL/(K-1);w0=nrm(WD+np.array([0,-.55,0]))
+comb=nrm(dirP(np.stack([side*(.20+.55*ss(60,95,aa)*(aa<120)),-.10-.50*ss(20,110,aa),-1.0+0*side],1)));comb=np.where(((aa>50)&(aa<80)&(gr[:,2]>.055)&(gr[:,1]<1.625))[:,None],nrm(dirP(np.stack([side*.55,-.95+0*side,.10+0*side],1))),comb);X=np.zeros((NG,K,3));p=gp+gn*.0008;X[:,0]=p;seg=GL/(K-1);w0=nrm(WD+np.array([0,-.55,0]));LOCK=(aa>50)&(aa<80)&(gr[:,2]>.055)&(gr[:,1]<1.625);GL=np.where(LOCK,.27+.10*hr.random(NG),GL);rank=np.where(LOCK,.9,rank);seg=GL/(K-1);log('後れ毛',int(LOCK.sum()))
 dd=comb
 for j in range(1,K):
     t=j/(K-1);g,s=grad(p);tg=nrm((1-ss(.25,.6,t))*dd+ss(.25,.6,t)*w0);k=s<.05;tg=np.where(k[:,None],nrm(tg-g*np.minimum(0,(tg*g).sum(1))[:,None]),tg);p=p+tg*seg[:,None];g,s=grad(p);lim=(.002+.020*rank)*min(1,j/3);p=p+g*np.maximum(0,lim-s)[:,None];X[:,j]=p;dd=nrm(dd*.7+tg*.3)

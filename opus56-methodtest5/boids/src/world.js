@@ -16,12 +16,12 @@ export class World{
       float px=d*uPix;float fine=1.-smoothstep(.02,.12,px);float n1=vn(vP.xz*vec2(7.,7.)),n2=fbm(vP.xz*1.7);
       float wild=vA.a;al*=mix(1.,.62+.65*n2,(1.-smoothstep(.2,1.2,px)));vec3 under=mix(${V(.36,.050,95)},${V(.46,.070,105)},n1);float nr=wild*(1.-smoothstep(26.,60.,d));al=mix(al,under,nr*.75);
       // 道：踏み固めた土。轍と小石
-      float pd=vA.g*8.;float w=smoothstep(1.25,.45,pd+(n2-.5)*1.1+(vn(vP.xz*4.)-.5)*.35)*step(r,260.);float peb=fine*smoothstep(.72,.80,vn(vP.xz*23.))*.5+fine*(vn(vP.xz*61.)-.5)*.35;vec3 soil=mix(${V(.62,.055,68)},${V(.74,.050,78)},n2)*(1.+peb);al=mix(al,soil,w);
+      float pd=vA.g*8.;float w=smoothstep(1.25,.45,pd+(n2-.5)*1.1+(vn(vP.xz*4.)-.5)*.35)*step(r,260.);float f2=1.-smoothstep(.004,.022,px),f3=1.-smoothstep(.0015,.008,px);float p1=smoothstep(.62,.78,vn(vP.xz*41.))*f2,p2=(vn(vP.xz*113.)-.5)*f3;float rut=exp(-pow((abs(pd-.02)-.52)/.17,2.));vec3 soil=mix(${V(.60,.052,66)},${V(.735,.048,78)},n2*.8+.2*vn(vP.xz*3.1))*(1.+p1*.26*(vn(vP.xz*29.+7.)-.25)+p2*.38)*(1.+.13*rut);al=mix(al,soil,w);
       float ao=vA.r;float sv=sunVis(vP,n,gl_FragCoord.xy);
       // 遠い草地は、近くの葉の平均の光り方に合わせる：太陽の方を向くと透けて明るい
       float nl=max(dot(n,uSun),0.);vec2 vh=normalize(-v.xz),sh=normalize(uSun.xz);float bk=.5+.5*dot(vh,sh);float gw=(1.-w)*(1.-far*.6);vec3 tr=al*vec3(1.35,1.18,.45);vec3 dif=al/PI*uSunC*nl;vec3 fuz=mix(al,tr,bk)/PI*uSunC*(.30+.42*nl);vec3 c=mix(dif,fuz,gw)*sv+al*amb(vP,n,n,ao);
       // 川：空を映す
-      float rd=vA.b*60.;float wt=smoothstep(13.6,12.4,rd)*step(rd,59.);if(wt>0.){vec3 wn=normalize(vec3((vn(vP.xz*.5+uTime*.3)-.5)*.10,1.,(vn(vP.zx*.6-uTime*.25)-.5)*.10));float fr=.03+.97*pow(1.-max(dot(wn,v),0.),5.);vec3 R=reflect(-v,wn);R.y=abs(R.y);vec3 wc=mix(${V(.38,.05,205)}*.6,textureLod(uSky,R*vec3(-1,1,1),1.).rgb,fr)+spec(wn,v,uSun,vec3(.03),.16)*uSunC*sv;c=mix(c,wc,wt);}
+      float rd=vA.b*60.;float wt=smoothstep(13.6,12.4,rd)*step(rd,59.);if(wt>0.){float wl=1.-smoothstep(.15,1.6,px);vec2 wq=vP.xz;vec2 sl=vec2(fbm(wq*vec2(.22,.30)+uTime*.16)-.47,fbm(wq.yx*vec2(.26,.21)-uTime*.13)-.47)*.10+vec2(vn(wq*1.3+uTime*.7)-.5,vn(wq.yx*1.5-uTime*.6)-.5)*.05*wl;vec3 wn=normalize(vec3(sl.x,1.,sl.y));float fr=.03+.97*pow(1.-max(dot(wn,v),0.),5.);vec3 R=reflect(-v,wn);R.y=abs(R.y)+.02;vec3 wc=mix(${V(.36,.055,190)}*.55,textureLod(uSky,R*vec3(-1,1,1),2.2).rgb,clamp(fr*1.1+.06,0.,1.))+spec(wn,v,uSun,vec3(.03),.24)*uSunC*sv;float bank=smoothstep(12.2,11.2,rd);wc=mix(al*.5*sv,wc,bank);c=mix(c,wc,wt);}
       o=vec4(fog(c,vP),1.);}`});
     // 地面は升に分け、見える升だけを描く
     const gd=shader({vert:gv,frag:'in vec3 vP,vN;in vec4 vA;'+depthFrag,light:false});this.gc=[];{const cl={},ix=land.i,p=land.p;for(let k=0;k<ix.length;k+=3){const a=ix[k]*3,x=p[a],z=p[a+2],r=Math.max(Math.abs(x),Math.abs(z)),q=r<256?64:r<1200?600:2400,key=q+':'+Math.floor(x/q)+','+Math.floor(z/q);(cl[key]||(cl[key]=[])).push(ix[k],ix[k+1],ix[k+2])}
@@ -68,7 +68,7 @@ export class World{
     // lods=[形の名前, ここまでの距離(m), 描く割合]。束ごとに、カメラからの距離で形と本数を替える
     const base={};const bm=m=>base[m]||(base[m]={p:A(plants[m+'_p'],3),n:A(plants[m+'_n'],4,true),u:A(plants[m+'_u'],4),i:A(plants[m+'_i'],1)});
     const mk=(name,kind,cast,lods)=>{const arr=plants['i_'+name];if(!arr)return;const b=new T.InstancedInterleavedBuffer(arr,8,1);const uK={uK:{value:kind},uHer:this.her};const mat=shader({vert:pv,frag:pf,uniforms:uK}),dep=shader({vert:pv,frag:'in vec3 vP,vN;in vec4 vU;flat in vec3 vI;in float vH;'+depthFrag,uniforms:uK,light:false});
-      for(const[s,n,x,y,z,r]of I['c_'+name]){const i0=new T.InterleavedBufferAttribute(b,4,s*8),i1=new T.InterleavedBufferAttribute(b,4,s*8+4);const gs=lods.map(([m])=>{const q=bm(m),g=new T.InstancedBufferGeometry();g.setAttribute('position',q.p);g.setAttribute('aN',q.n);g.setAttribute('aU',q.u);g.setIndex(q.i);g.setAttribute('i0',i0);g.setAttribute('i1',i1);g.instanceCount=n;return g});const m=new T.Mesh(gs[0],mat);const it=eng.add(m,{dep,cast});const c={it,gs,n,s:new T.Sphere(new T.Vector3(x,y,z),r+.6),lods};it.skip=i=>i===0?c.s.center.distanceTo(eng.focus)>c.s.radius+eng.fr[0]:c.s.center.distanceTo(eng.cam.position)> (u.uPhoto.value?26:15)+c.s.radius;const lg=gs[gs.length-1];it.sg=()=>{lg.instanceCount=Math.ceil(n*.4);return lg};this.ch.push(c)}};
+      for(const[s,n,x,y,z,r]of I['c_'+name]){const i0=new T.InterleavedBufferAttribute(b,4,s*8),i1=new T.InterleavedBufferAttribute(b,4,s*8+4);const gs=lods.map(([m])=>{const q=bm(m),g=new T.InstancedBufferGeometry();g.setAttribute('position',q.p);g.setAttribute('aN',q.n);g.setAttribute('aU',q.u);g.setIndex(q.i);g.setAttribute('i0',i0);g.setAttribute('i1',i1);g.instanceCount=n;return g});const m=new T.Mesh(gs[0],mat);const it=eng.add(m,{dep,cast});const c={it,gs,n,s:new T.Sphere(new T.Vector3(x,y,z),r+.6),lods};it.skip=i=>i===0?c.s.center.distanceTo(eng.focus)>c.s.radius+eng.fr[0]:i===3?c.s.center.distanceTo(eng.skyC||eng.focus)>c.s.radius+(eng.skyR||eng.fr[0]*1.6):c.s.center.distanceTo(eng.cam.position)> (u.uPhoto.value?26:15)+c.s.radius;const lg=gs[gs.length-1],mg=gs[Math.min(1,gs.length-1)];it.sg=i=>{const p=u.uPhoto.value,g=p?mg:lg;g.instanceCount=p?n:Math.ceil(n*.4);return g};this.ch.push(c)}};
     mk('g0',0,0b1011,[['g0',3.5,.72],['g1',9,.8],['g1',22,.55],['g2',1e9,.30]]);mk('g1',0,0b1010,[['g1',12,.85],['g1',26,.5],['g2',1e9,.45]]);mk('g2',0,0,[['g2',1e9,.7]]);mk('s0',0,0b1011,[['s0',4,1],['s1',14,.9],['s1',1e9,.5]]);mk('s1',0,0b0010,[['s1',14,.9],['s1',1e9,.45]]);
     for(let k=0;k<4;k++){mk('f'+k,k,0b1011,[['f'+k,4.5,1],['f'+k+'l',1e9,.95]]);mk('f'+k+'l',k,0b0010,[['f'+k+'l',22,.9],['f'+k+'l',1e9,.6]])}
     // ---- 木 ----
@@ -82,7 +82,7 @@ export class World{
   }
   obstacles(){const l=[];for(const m of this.mills){l.push([m.x,m.z,m.y,m.y+11.8,4.0,0]);l.push([m.hub.x,m.hub.z,m.hub.y-6.6,m.hub.y+6.8,3.6,0])}return l}
   update(t){const c=this.eng.cam;const fr=this.fr||(this.fr=new T.Frustum());c.updateMatrixWorld(true);fr.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));const ph=u.uPhoto.value||this.photo;
-    const p=c.position,q=ph?1.8:this.lod||1;
+    const p=c.position,q=ph?1.4:this.lod||1;
     for(const k of this.ch){k.vis=fr.intersectsSphere(k.s);const d=Math.max(0,k.s.center.distanceTo(p)-k.s.radius*.8);let l=0;while(d>k.lods[l][1]*q)l++;const g=k.gs[l];g.instanceCount=Math.max(1,Math.ceil(k.n*(ph?1:Math.min(1,this.density*k.lods[l][2]))));k.it.mesh.geometry=g;k.it.main=k.vis;k.it.on=k.vis||d<(ph?14:3)}
     for(const k of this.gc)k.it.main=fr.intersectsSphere(k.s);
     for(const k of this.tc)k.it.main=fr.intersectsSphere(k.s);

@@ -58,12 +58,12 @@ void main(){vec3 c=texture(t,uv).rgb;vec3 g=texture(b,uv).rgb;c=mix(c,g,bl);vec2
   lightCam(i,c,R,D,depth,name,snap=true){const cm=this.sc[i];cm.left=cm.bottom=-R;cm.right=cm.top=R;cm.near=0;cm.far=depth*2;cm.position.copy(c).addScaledVector(D,depth);cm.up.set(0,1,0);if(Math.abs(D.y)>.98)cm.up.set(1,0,0);cm.lookAt(c);cm.updateMatrixWorld(true);cm.updateProjectionMatrix();const m=new T.Matrix4().multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse);
     if(snap){const n=this.sm[0].width;const o=new T.Vector3(0,0,0).applyMatrix4(m);const sx=Math.round(o.x*n/2)*2/n-o.x,sy=Math.round(o.y*n/2)*2/n-o.y;cm.projectionMatrix.elements[12]+=sx;cm.projectionMatrix.elements[13]+=sy;m.multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse)}GL[name].value=m}
   shadows(sunDir){const n=this.sm[0].width;const f=new T.Vector3();this.cam.getWorldDirection(f);const c1=this.cam.position.clone().addScaledVector(new T.Vector3(f.x,f.y*.3,f.z).normalize(),this.fr[1]*.72);const c2=new T.Vector3(20,10,-110);
-    const ph=GL.uPhoto.value;this.fi=(this.fi??-1)+1;const jump=!this.lp||this.lp.distanceTo(this.cam.position)>4;this.lp=this.cam.position.clone();const due=[true,ph||jump||this.fi%(this.every?.[0]||1)===0,ph||jump||this.fi%(this.every?.[1]||1)===(this.every?.[1]>1?1:0)];
+    const ph=GL.uPhoto.value;this.fi=(this.fi??-1)+1;const jump=!this.lp||this.lp.distanceTo(this.cam.position)>4;this.lp=this.cam.position.clone();const E=ph?[3,4]:this.every||[1,1],j2=jump||(this.lph!==ph);this.lph=ph;const due=[true,j2||this.fi%E[0]===0,j2||this.fi%E[1]===(E[1]>1?1:0)];
     if(due[0])this.lightCam(0,this.focus,this.fr[0],sunDir,60,'uSV',!ph);if(due[1])this.lightCam(1,c1,this.fr[1],sunDir,320,'uSV1',!ph);if(due[2])this.lightCam(2,c2,this.fr[2],sunDir,900,'uSV2',!ph);
     GL.uSB.value=[this.fr[0]*2/n*1.6,this.fr[1]*2/n*1.5,this.fr[2]*2/n*1.4,0];
     for(let i=0;i<3;i++)if(due[i])this.depthPass(i,this.sm[i],this.sc[i]);
     if(GL.uPhoto.value){const R=this.skyR||this.fr[0]*1.6;this.lightCam(3,this.skyC||this.focus,R,GL.uSkyD.value,this.skyDepth||120,'uSVs',false);GL.uSB.value[3]=R*2/n*1.7;this.depthPass(3,this.sms,this.sc[3])}}
-  depthPass(i,rt,cam){this.beforeDepth?.(i,GL[['uSV','uSV1','uSV2','uSVs'][i]].value);for(const it of this.items){it.mesh.visible=it.on&&!it.noShadow&&!!it.dep&&!!(it.cast&(1<<i))&&!(it.skip&&it.skip(i));it.mesh.material=it.dep||it.mat;if(it.sg&&i===1&&!GL.uPhoto.value&&it.mesh.visible){it.mg=it.mesh.geometry;it.mn=it.mg.instanceCount;it.mesh.geometry=it.sg()}}this.r.setRenderTarget(rt);this.r.clear(true,true,false);this.r.render(this.scene,cam);if(i===1)for(const it of this.items)if(it.mg){it.mesh.geometry=it.mg;it.mg.instanceCount=it.mn;it.mg=null}}
+  depthPass(i,rt,cam){this.beforeDepth?.(i,GL[['uSV','uSV1','uSV2','uSVs'][i]].value);for(const it of this.items){it.mesh.visible=it.on&&!it.noShadow&&!!it.dep&&!!(it.cast&(1<<i))&&!(it.skip&&it.skip(i));it.mesh.material=it.dep||it.mat;if(it.sg&&i>0&&it.mesh.visible){it.mg=it.mesh.geometry;it.mn=it.mg.instanceCount;it.mesh.geometry=it.sg(i)}}this.r.setRenderTarget(rt);this.r.clear(true,true,false);this.r.render(this.scene,cam);if(i>0)for(const it of this.items)if(it.mg){it.mesh.geometry=it.mg;it.mg.instanceCount=it.mn;it.mg=null}}
   main(rt){const c=this.cam;c.updateMatrixWorld(true);GL.uCam.value=c.position;for(const it of this.items){it.mesh.visible=it.on&&it.main;it.mesh.material=it.mat}
     this.r.setRenderTarget(rt);this.r.clear(true,true,false);const vp=new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);this.skyM.uniforms.uIV.value.copy(vp).invert();
     this.fsq.material=this.skyM;this.r.render(this.fsq,this.fcam);this.r.render(this.scene,c)}
@@ -72,17 +72,19 @@ void main(){vec3 c=texture(t,uv).rgb;vec3 g=texture(b,uv).rgb;c=mix(c,g,bl);vec2
     const t=this.toneM.uniforms;t.t.value=src.texture;t.b.value=this.mips[0].texture;t.bl.value=this.bloom??.035;t.ex.value=ex;const a=this.w/this.h;t.asp.value.set(a>1?1:a,a>1?1/a:1);this.quad(this.toneM,rt);}
   frame(){GL.uPhoto.value=0;GL.uDt.value=0;GL.uPix.value=2*Math.tan(this.cam.fov*Math.PI/360)/this.h;GL.uSun.value=this.sun;this.shadows(this.sun);this.main(this.hdr);this.post(this.hdr)}
   // 写真モード：n 枚を平均。hook(i,n) で時刻や群れをずらす。ap=レンズの半径(m)、fd=ピントの距離
-  async photo(n,{ap=0,fd=8,shutter=0,onStep=null,k0=0}={}){const r=this.r;if(!this.acc||this.acc[0].width!==this.w){const o={type:T.FloatType,colorSpace:T.NoColorSpace,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter};this.acc=[new T.WebGLRenderTarget(this.w,this.h,o),new T.WebGLRenderTarget(this.w,this.h,o)]}
+  async photo(n,{ap=0,fd=8,shutter=0,onStep=null,k0=0,list=null,base=0}={}){const r=this.r;if(!this.acc||this.acc[0].width!==this.w){const o={type:T.FloatType,colorSpace:T.NoColorSpace,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter};this.acc=[new T.WebGLRenderTarget(this.w,this.h,o),new T.WebGLRenderTarget(this.w,this.h,o)]}
     if(!this.hdr1||this.hdr1.width!==this.w||this.hdr1.height!==this.h){this.hdr1?.dispose();this.hdr1=new T.WebGLRenderTarget(this.w,this.h,{type:T.HalfFloatType,colorSpace:T.NoColorSpace})}
     const c=this.cam,p0=c.position.clone(),q0=c.quaternion.clone(),X=new T.Vector3(1,0,0).applyQuaternion(q0),Y=new T.Vector3(0,1,0).applyQuaternion(q0);GL.uPhoto.value=1;GL.uPix.value=2*Math.tan(c.fov*Math.PI/360)/this.h;
     const ha=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
-    for(let i=k0;i<n;i++){const a=ha(i+1,2),b=ha(i+1,3),e=ha(i+1,5),g=ha(i+1,7),d=ha(i+1,11);
+    const L=list||Array.from({length:Math.max(0,n-k0)},(_,j)=>j+k0);let kn=list?base:k0;for(const i of L){const a=ha(i+1,2),b=ha(i+1,3),e=ha(i+1,5),g=ha(i+1,7),d=ha(i+1,11);
       // 太陽の円盤（見た目 0.5 度より広い 1.1 度。薄い霞のぶん）
       const sr=.0095*Math.sqrt(e),sa=g*6.28318;const sx=new T.Vector3(0,1,0).cross(this.sun).normalize(),sy=new T.Vector3().crossVectors(this.sun,sx);const sd=this.sun.clone().addScaledVector(sx,Math.cos(sa)*sr).addScaledVector(sy,Math.sin(sa)*sr).normalize();
       this.pickSky((i*.6180339887+.31)%1);GL.uSeed.value=i;GL.uDt.value=shutter?(d-.5)*shutter:0;
       c.setViewOffset(this.w,this.h,(a-.5)*1.5,(b-.5)*1.5,this.w,this.h);
       if(ap){const lr=ap*Math.sqrt(ha(i+1,13)),la=ha(i+1,17)*6.28318,lx=Math.cos(la)*lr,ly=Math.sin(la)*lr;c.position.copy(p0).addScaledVector(X,lx).addScaledVector(Y,ly);const P=c.projectionMatrix.elements;const t=1/fd;P[8]-=lx*t*P[0];P[9]-=ly*t*P[5]}
-      this.shadows(sd);this.main(this.hdr1);const m=this.accM.uniforms;m.t.value=this.hdr1.texture;m.h.value=this.acc[0].texture;m.w.value=1/(i+1);this.quad(this.accM,this.acc[1]);this.acc.reverse();c.clearViewOffset();c.position.copy(p0);
+      this.shadows(sd);this.main(this.hdr1);const m=this.accM.uniforms;m.t.value=this.hdr1.texture;m.h.value=this.acc[0].texture;m.w.value=1/(++kn);this.quad(this.accM,this.acc[1]);this.acc.reverse();c.clearViewOffset();c.position.copy(p0);
       if(onStep)await onStep(i,n)}
     GL.uPhoto.value=0;GL.uDt.value=0;this.post(this.acc[0])}
+  readAcc(){const a=new Float32Array(this.w*this.h*4);this.r.readRenderTargetPixels(this.acc[0],0,0,this.w,this.h,a);return a}
+  writeAcc(f){const n=this.w*this.h,a=new Float32Array(n*4);for(let i=0;i<n;i++){a[i*4]=f[i*3];a[i*4+1]=f[i*3+1];a[i*4+2]=f[i*3+2];a[i*4+3]=1}const t=new T.DataTexture(a,this.w,this.h,T.RGBAFormat,T.FloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;this.accI={texture:t,width:this.w,height:this.h}}
 }
