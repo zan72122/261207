@@ -4,3 +4,4 @@ const G=g.game,R=g.rig;G.auto=true;const UN=(f,mx=9000)=>{let i=0;while(!f()&&i+
 const BL=(n=8)=>{G.F.forEach((f,i)=>{if(i<n){f.st=2;f.ring=30;f.fill=36;f.gifted=true}});G.opened=n;};const AT=(k,dx=0,dz=0,yaw=0)=>{G.auto=false;G.goal=null;const q=G.F[k];R.place(q.x+dx,q.z+dz,yaw);RUN(1)};
 const ST_=(pt=9)=>{BL();G.auto=false;G.fl1=G.fl2=G.fl3=1;G.phase="storm";G.tree=1;G.storm=1;G.valley=3000;for(let i=0;i<40;i++){G.pt=pt;G.valley=3000;g.step(1/30)}};const TRI=()=>console.error(JSON.stringify(g.tris));
 const LK=(a,yaw,pitch,dist,y=.2)=>{look(yaw,pitch,dist,a.x,a.z,a.y-g.W.H(a.x,a.z)+y);g.rig.p[0]};const LF=g.life;
+const DL=g.daily,ST2=g.GD.stallM,MT=g.GD.matM;const PT=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];const SY=Math.atan2(ST2[8],ST2[10]),MY=Math.atan2(MT[8],MT[10]);const LQ=(yaw,pitch,dist,p)=>{g.cam.ep=undefined;look(yaw,pitch,dist,p[0],p[2],p[1]-g.W.H(p[0],p[2]))};
