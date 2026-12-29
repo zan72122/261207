@@ -23,7 +23,7 @@ void wx(vec3 P,vec3 p,vec4 A,vec3 N){
     r=.52;m=.4;
     if(on(4)>0.){c*=.75+.6*n1;c=mix(c,uC[1],.45*sm(.45,.7,n2));}
     r+=on(3)*((n2-.45)*.5+(n4-.5)*.12);
-    float ch=th(.655,n3*.55+n2*.45+.36*ed*(.4+1.2*n1)+.12*nr-.06,.03)*on(0);
+    float ch=th(.632,n3*.55+n2*.45+.36*ed*(.4+1.2*n1)+.12*nr-.06,.03)*on(0);
     h-=ch*.0006;lay(uC[2]*(.7+.6*n3),ch,.42,.85);
     float ru=on(5)*max(ch*sm(.38,.62,n2+.35*nr-.25*ed),th(.66,n1*.5+n3*.3+.5*nr,.05));
     ru=max(ru,on(5)*.6*sm(.58,.78,st+.45*nr)*sd*sm(.42,.62,n1));
@@ -46,7 +46,7 @@ void wx(vec3 P,vec3 p,vec4 A,vec3 N){
       r+=.10+on(3)*((n2-.42)*.45+(n4-.5)*.1);h+=.00005*sin(y*420.+n1*5.)+n3*.00025;
     }
     lay(gold?uC[15]:uC[14],on(0)*ed*ed*sm(.30,.62,n1*.6+n3*.4)*.8,.20+.1*n3,1.);                                       // 角：曇りが落ちて光る
-    float g1=on(5)*max(th(.60,n2*.42+n3*.26+.62*nr+.10*wet-.25*ed,.05),.85*sm(.58,.71,st+.30*nr+.08*n3-(bell?0.:.05))*sd*sm(.42,.66,n1+.25*nr+(bell?.25*sm(1.1,1.8,y):0.)));
+    float g1=on(5)*max(th(.60,n2*.42+n3*.26+.62*nr+.10*wet-.25*ed,.05),.85*sm(.58,.71,st+.30*nr+.18*n3-(bell?.05:.10))*sd*sm(.42,.66,n1+.25*nr+(bell?.25*sm(1.1,1.8,y):0.)));
     lay(mix(uC[5],uC[6],n3)*(.75+.5*n4)*(bell?.55:.42),g1*(1.-ed),.85,.05);h+=g1*.0006*n3;
   }
   float gm=on(1)*sm(.10,.55,nr+.25*(n2-.4));lay(uC[16]*(.7+.6*n3),gm*.85,.82,.05);h+=gm*.0005*n3;           // 凹み・継ぎ目の汚れ
@@ -63,4 +63,5 @@ void main(){
   else{vec3 X=dFdx(vP),Y=dFdy(vP),T,B;float H[3];
     for(int i=2;i>=0;i--){vec2 f=vec2(i==1,i==2);ivec2 J=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(g0,J+ivec2(f),0);if(A.w<=0.)A=texelFetch(g0,J,0);wx(vP+X*f.x+Y*f.y,(vp+dFdx(vp)*f.x+dFdy(vp)*f.y)*vL,A,N);H[i]=h;}
     vec3 K=cross(Y,N),Q=cross(N,X),M;float d=dot(X,K);M=normalize((abs(d)+1e-12)*N-sign(d)*((H[1]-h)*K+(H[2]-h)*Q));
-    tb(N,vR,vp,F,R,T,B);o0=vec4(sqrt(c),r);o1=vec4(vec3(dot(M,T),dot(M,B),m*2.-1.)*.5+.5,1);}}
+    tb(N,vR,vp,F,R,T,B);o0=vec4(sqrt(c),r);T=vec3(dot(M,T),dot(M,B),m);o1=vec4(sqrt(abs(T))*sign(T)*.5+.5,1);}}   // 傾きは平方根で持つ（8bitでも浅い凹凸が段にならない）
+

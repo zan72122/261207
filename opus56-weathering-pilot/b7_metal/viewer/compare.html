@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B7 時計塔の金属 — 静止画の比較</title>
+<style>
+:root{--ink:oklch(.93 .018 82);--dim:oklch(.77 .030 80);--bg:oklch(.20 .035 285);--pane:oklch(.26 .040 285);--line:oklch(.42 .045 285);--on:oklch(.80 .115 74);--onink:oklch(.22 .045 60)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 72px}h1{font-size:24px;line-height:1.4;margin:0 0 6px;text-wrap:balance}h2{font-size:18px;margin:44px 0 6px}p{margin:0 0 14px;max-width:44em}a{color:var(--on)}
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:var(--pane);touch-action:pan-y;user-select:none;-webkit-user-select:none}.cmp img{display:block;width:100%;height:auto;pointer-events:none}.cmp .b{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp i{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:var(--ink)}.cmp i::after{content:"◂ ▸";position:absolute;top:50%;left:-20px;width:42px;height:42px;margin-top:-21px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-style:normal;background:var(--ink);color:var(--onink)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.cmp:focus-within{outline:2px solid var(--on);outline-offset:3px}.cmp span{position:absolute;top:10px;padding:2px 10px;border-radius:4px;background:oklch(.23 .040 285 / .85);font-size:13px;font-weight:600}.cmp .l{left:10px}.cmp .r{right:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:6px}figcaption{font-size:13.5px;color:var(--dim);margin-top:5px;line-height:1.6}figcaption b{color:var(--ink)}
+.lim{margin:0;padding-left:1.3em;max-width:46em}.lim li{margin:0 0 10px}
+</style></head><body><main>
+<h1>B7「夕暮れの時計塔広場」時計塔の金属 — ウェザリング前後の静止画</h1>
+<p>左が原版、右がウェザリング後です。同じカメラ、同じ時刻、同じ光で、それぞれの配布物をそのまま撮りました。線をつかんで左右に動かしてください。<a href="viewer.html">3Dで回して前後を切り替える</a> ／ <a href="index.html">街全体の作品を開く</a></p>
+<!--SHOTS-->
+<!--LIMITS-->
+</main><script>document.querySelectorAll('.cmp input').forEach(r=>{const f=()=>r.parentElement.style.setProperty('--x',r.value+'%');r.addEventListener('input',f);f();});</script></body></html>

@@ -1,0 +1,658 @@
+<!DOCTYPE html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width"><title>B7 時計塔の金属 — 前後の切り替え</title><style>body{margin:0;background:#1a1526;overflow:hidden}canvas{width:100vw;height:100vh;object-fit:contain;display:block;touch-action:none}nav{position:fixed;inset:auto 12px 12px;display:flex;gap:6px}input{flex:1;accent-color:#e8a45c}button{width:40px;height:40px;border:0;border-radius:9px;background:#3a2d4acc;color:#ffe6c4;font-size:17px}</style><canvas></canvas><nav id=nav><input type=range max=1 step=any></nav><script type=module>
+const COMMON="// 全シェーダ共通: ノイズ・空・濡れの広がり。uniform 名は短いまま固定（mangle対象外）\nuniform vec3 uS,uE;           // 太陽の向き / 視点\nuniform float uT,uJ,uD;       // 過程 t(0..1) / フレーム乱数 / 水の時刻(秒)\nuniform vec4 uM[6];           // 塔の影の先端が通った跡 (x,z,影の向き,t)\nfloat hs(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\nfloat ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);\n  return mix(mix(mix(hs(i),hs(i+e.yxx),f.x),mix(hs(i+e.xyx),hs(i+e.yyx),f.x),f.y),mix(mix(hs(i+e.xxy),hs(i+e.yxy),f.x),mix(hs(i+e.xyy),hs(i+e.yyy),f.x),f.y),f.z);}\nfloat fb(vec3 p){return ns(p)*.5+ns(p*2.03+7.)*.25+ns(p*4.1+3.)*.15+ns(p*8.3)*.1;}\nfloat sm(float a,float b,float x){return smoothstep(a,b,x);}\n// 夕空: 太陽側は橙〜金、反対側は薔薇色、天頂は青紫。uS.y が下がるほど深くなる\nvec3 sky(vec3 d){float h=max(d.y,0.),s=max(dot(normalize(vec3(d.x,0,d.z)+1e-4),normalize(vec3(uS.x,0,uS.z)))*.5+.5,0.),l=sm(.6,.2,uS.y),a=max(dot(d,uS),0.);\n  vec3 c=mix(vec3(.10,.17,.42),vec3(.17,.20,.46),l);\n  c=mix(c,mix(vec3(.46,.48,.62),vec3(.74,.40,.42),l*(.35+.65*s)),pow(1.-h,3.5));\n  c=mix(c,vec3(1.05,.36,.085),exp(-h*mix(16.,6.,s*s))*l*s*s*.85);\n  c+=vec3(1.,.50,.15)*(pow(a,30.)*.5+pow(a,300.)*1.6)*(.4+l*.6);\n  c*=mix(vec3(1),vec3(1.08,.74,.50),l*pow(s,5.)*exp(-h*2.5));\n  return d.y<0.?mix(c,vec3(.30,.20,.20),sm(0.,-.3,d.y)):c;}\n// 噴水から広がる濡れ: x=濡れ(0..1) y=水膜(鏡) z=前線の跡の線\nvec3 wet(vec2 p){float d=length(p),a=atan(p.y,p.x),n=fb(vec3(p*.55,2.)),g=abs(fract(a*8./6.2832+.5)-.5)*d*.785;   // g: 放射状の溝8本までの距離\n  float f=5.2+15.*sqrt(uT)*(.45+.75*ns(vec3(cos(a)*1.6,sin(a)*1.6,3.)))+5.*uT*exp(-g*g*3.),e=f-d+(n-.5)*3.;\n  float w=sm(-.5,1.2,e),m=sm(.30,.65,n*.75+w*.2+.12*exp(-g*g*8.)-.02)*sm(.3,2.5,e),k=0.;\n  for(float i=1.;i<4.;i++){float r=d-(5.2+(f-5.2)*i*.26)-(n-.5)*2.;k+=exp(-r*r*60.);}\n  float q=hs(vec3(floor(p*9.),1.));w=max(w,step(1.-.9*exp(-max(d-5.2,0.)*.55),q)*sm(.45,.2,length(fract(p*9.)-.5))*.8);   // 飛沫の点\n  return vec3(w,m,k*w*(1.-m)+exp(-e*e*6.));}\n";
+const GEOV="// インスタンス頂点: 3x4行列 + 面取り(m単位)。vQ=物体の向きに揃えた実寸座標（模様が箱の境で切れない）\nlayout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in float aA;\nlayout(location=3)in vec3 iX;layout(location=4)in vec3 iY;layout(location=5)in vec3 iZ;layout(location=6)in vec3 iO;layout(location=7)in vec4 iC;layout(location=8)in vec4 iE;\nuniform mat4 uV;uniform float uB,uK,uAT,uF;uniform vec4 uH0;uniform sampler2D uTw;out vec3 vp;out vec2 vt;flat out vec3 vL;flat out mat3 vR;\nout vec3 vP,vQ,vN,vn,vV;out vec4 vC;flat out vec4 vE;out float vA;\nvoid main(){vec3 l=vec3(length(iX),length(iY),length(iZ)),p=aP-sign(aP)*(1.-abs(aN))*min(uB/l,.3)*step(.001,uB);\n  mat3 r=mat3(iX/l.x,iY/l.y,iZ/l.z);vP=mat3(iX,iY,iZ)*p+iO;\n  if(iC.a==9.&&iE.z==0.)vP+=r[2]*sin(uT*40.+vP.x*2.+vP.y)*.02;\n  vN=r*(aN/l);vn=aN;vQ=vP*r;vV=(vP-uE)*r;vC=iC;vE=iE;vA=aA;gl_Position=uV*vec4(vP,1);\n  vp=p;vt=rt(p);vL=l;vR=r;if(uK>.5){bool R=fract(-iE.z)>.3;vec4 z=texelFetch(uTw,ivec2(int(uF),int(-iE.z)),0);vec2 q=R?vt:ct(p,int(uF));q=(z.xy+z.zw*q+(q*2.-uH0.xy-uH0.zw)*2./(uH0.zw-uH0.xy))/uAT*2.-1.;   // 縁を2テクセルぶん外へ広げて焼き、余白を埋める\n    gl_Position=z.z>0.?vec4(q,0,1):vec4(9,9,9,1);}}\n";
+const GEOF="// 模様の座標 q: 部品の向きに揃えた世界座標を、構造物ごと（番号 vE.x）にずらす。ずらさないと、広場を中心に同じ半径で並ぶ家が全部同じ模様になる\n// 手続き材質。各材質は 色c 粗さr 金属m 凹凸h(m) 発光e 濡れw を決め、共通部が法線を曲げて G-buffer へ\nin vec3 vp;in vec2 vt;flat in vec3 vL;flat in mat3 vR;uniform sampler2D uTw,uW0,uW1;uniform float uAT,uAD,uWx;in vec3 vP,vQ,vN,vn,vV;in vec4 vC;flat in vec4 vE;in float vA;uniform float uR;       // uR: 鏡映パスなら 鏡面の高さ+100\nlayout(location=0)out vec4 o0;layout(location=1)out vec4 o1;layout(location=2)out vec4 o2;layout(location=3)out vec4 o3;\nfloat px;                                                                              // 1画素の実寸(m)\n// 積み模様: x=目地までの距離 y=個体乱数\nvec2 bk(vec2 u,vec2 z,float o){u/=z;u.x+=o*floor(u.y);vec2 i=floor(u),f=(.5-abs(u-i-.5))*z;return vec2(min(f.x,f.y),hs(vec3(i,3.)));}\nfloat ln(float d,float w){return sm(w+px,w*.3,d);}                                      // 太さwの線（遠くでは薄れる）\nvoid main(){\n  vec3 c=vC.rgb,q=vQ+mod(vE.x,97.)*vec3(7,0,7),n=abs(vn),e=vec3(0),N=normalize(vN);int k=int(vC.a+.5);float s=vE.y,g=vE.z,r=.85,m=0.,h=0.,w=0.,H=vP.y-vE.w;\n  if(uR>0.&&(vP.y<uR-99.97||length(vP.xz)<4.7&&vP.y<.62))discard;\n  vec2 u=n.y>.7?q.xz:n.x>.7?q.zy:q.xy;px=length(fwidth(q));\n  float f=fb(q*1.7),F=fb(q*.31),D=hs(vec3(gl_FragCoord.xy,uJ));vec2 b;\n  if(k==0){                                                                             // 漆喰: 雨だれ・裾の湿り・剥落して煉瓦\n    float t=fb(vec3(u.x*2.6,q.y*.22,4.));c*=.80+.4*f;c*=1.-.45*sm(.48,.75,t)*sm(.2,.7,F);\n    c=mix(c,c*vec3(.55,.56,.50),sm(1.6,0.,H+f*1.5));h=f*.006+ns(q*40.)*.0015;\n    float a=sm(.66,.68,fb(q*.55+3.)+.12*sm(2.,0.,H));b=bk(u,vec2(.25,.08),.5);\n    c=mix(c,mix(vec3(.42,.36,.30),vec3(.36,.13,.07)*(.6+.8*b.y),sm(.004,.012+px,b.x)),a);h-=a*(.02-.008*sm(0.,.015,b.x));\n  }else if(k==1){b=bk(u,vec2(.72,.36),.5);float j=sm(.004,.02+px,b.x);c*=(.62+.55*b.y+.3*(f-.5))*mix(.5,1.,j);\n    c=mix(c,c*vec3(.55,.62,.42),sm(.55,.75,fb(q*.8+9.)+.35*sm(2.,0.,H)));h=j*.02+f*.012;\n  }else if(k==2){b=bk(u,vec2(.25,.085),.5);float j=sm(.004,.012+px,b.x);c=mix(vec3(.45,.40,.34),c*(.55+.9*b.y),j)*(.75+.5*f);h=j*.012+f*.004;\n  }else if(k==3){                                                                       // 瓦: 段と丸み、個体差、苔\n    vec2 z=vec2(.27,.34),v=u;v.x=n.y>.7||n.z>.7?q.x:q.z;v.y=n.y>.7?q.z:q.y;vec2 i=floor(v/z),j=v/z-i;float a=hs(vec3(i,1.));\n    c*=.55+.85*a*mix(1.,.5,sm(.05,.4,px))+.25*f;c=mix(c,vec3(.10,.12,.045),sm(.56,.74,fb(q*.9+5.))*.7);h=(sin(j.x*3.14)*.05+j.y*.03)*step(.02,uR+.5);\n    c*=.6+.4*sm(0.,.18,j.y);\n  }else if(k==4){float a=ns(vec3(u.x*38.,u.y*3.,s*9.)),z=ns(vec3(u.x*3.,u.y*38.,s*9.));a=length(fwidth(q.xy))>0.&&fract(s*7.)>.5?a:z;\n    c*=.65+.55*a*f+.35*s;h=a*.002;r=.7;\n  }else if(k==5&&g<-.5&&uWx>0.){                                                          // 時計塔の金属: 焼いた albedo+roughness / normal+metal を引く\n    bool R=fract(-g)>.3;int F=fc(vp,vn,R);vec4 z=texelFetch(uTw,ivec2(F,int(-g)),0);vec2 t=(z.xy+z.zw*(R?vt:ct(vp,F)))/uAT;float l=clamp(log2(px/uAD)-.3,0.,2.);vec4 a=textureLod(uW0,t,l),b=textureLod(uW1,t,l);\n    vec3 T,B;tb(N,vR,vp,F,R,T,B);b=b*2.-1.;b*=abs(b);vec2 y=b.xy;N=normalize(T*y.x+B*y.y+N*sqrt(max(.05,1.-dot(y,y))));c=a.rgb*a.rgb;r=a.a;m=max(0.,b.z);h=(ns(q*170.)+ns(q*390.)*.5)*.00022*sm(.2,.5,r);\n  }else if(k==5){m=1.;r=.32+.3*f;c*=.7+.6*f;h=f*.002;if(vC.r<.2)m=.4,r=.6;\n  }else if(k==6){                                                                       // 窓: 奥行きのある室内を視線で交差計算\n    vec3 v=normalize(vV);v=n.x>.7?v.zyx:v;v.z=-abs(v.z);vec3 o=vec3(u,0.),z=vec3(1.7,2.6,2.2);o.xy=mod(o.xy+vec2(s*3.,0.),z.xy);\n    vec3 t=(mix(vec3(0),z,step(0.,v))-o)/v;t.z=-z.z/v.z;float a=min(t.x,min(t.y,t.z));vec3 p=o+v*a;\n    float on=step(.001,g)*sm(g-.2,g+.05,uT*1.15);vec3 l=vec3(1.,.55,.18)*(1.6/(1.+dot(p-vec3(.8,2.,-1.),p-vec3(.8,2.,-1.))))*(.6+.4*ns(p*3.));\n    float cu=sm(.32,.3,abs(fract(u.x/1.7+s)-.5))*.5+.5;e=l*on*1.8*cu*(1.-.7*step(fract(p.y*1.3),.1+.8*hs(floor(vec3(p.x*7.,p.y*1.3,s*99.)))));      // 棚と品物の影\n    c=mix(vec3(.02,.03,.045),vec3(.10,.07,.05),sm(.1,0.,p.y*.2))*(1.-on);r=.06;w=-1.;h=ns(q*2.5)*.004;\n  }else if(k==7){                                                                       // 地面: vA=1 石敷きの道 / 0 草地・畑・森\n    vec2 p=vP.xz;float R=length(p);\n    b=bk((p+.1*ns(vP*2.))*mat2(.8,.6,-.6,.8),vec2(.34,.22),.5);                         // 広場から離れると、石が1つずつ抜けて草地になる\n    if(vA>.5||fb(vP*.09)+b.y*.3>.4*sm(35.,44.,R)+sm(40.,66.,R)){float j=sm(.004,.03+px,b.x);c=mix(vec3(.08,.07,.065),vec3(.22,.19,.17)*(.4+b.y),j)*(.7+.6*f)*(.5+fb(vP*.4));h=j*.012+b.y*.01;}\n    else{vec2 i=p/60.+1.6*vec2(ns(vec3(p*.008,1.)),ns(vec3(p*.008,8.))),t=abs(fract(i)-.5);i=floor(i);float a=hs(vec3(i,5.)),z=sm(110.,260.,R);\n      r=1.;c=mix(vec3(.1,.1,.03),vec3(.05,.088,.012),f);vec3 l=(a<.3?vec3(.13,.12,.04):a<.75?vec3(.05,.088,.012):vec3(.08,.05,.04))*(.8+.35*sin((a>.5?p.x:p.y)*(.6+a))*sm(1.,.2,px))*(1.-.65*sm(.465,.48,max(t.x,t.y)));\n      a=fb(vP*.012);c=mix(c,l*(.7+.6*f),z*sm(.62,.5,a));c=mix(c,vec3(.03,.05,.012)*(.8+.5*ns(vP*.35)),z*sm(.53,.6,a));\n      c=mix(c*(.7+.9*ns(vP*3.)+1.3*ns(vP*13.)),vec3(.12,.10,.13),sm(80.,330.,vP.y+90.*(f-.5)));h=f*.12+ns(vP*.35)*.4*z*sm(.53,.6,a);}\n  }else if(k==8){c*=.55+.9*s*f+.3*ns(q*9.);m=-3.;r=.6;h=ns(q*14.)*.012+vA*(ns(q*1.7)+.5*ns(q*4.)+.2*ns(q*9.))*.4;if(vA*ns(q*5.)>.3+1.5*abs(dot(N,normalize(vP-uE)))||g*ns(q*7.)>.57)discard;                   // g=1: 大きく使った葉の部品。葉の1枚1枚を小葉に刻む\n  }else if(k==9){if(g>0.)c=mix(c,vec3(.80,.70,.55),step(.5,fract(u.x*2.2)));c*=.8+.35*f;m=-3.;h=ns(q*vec3(9.,3.,9.))*.01;\n  }else if(k==10){vec3 v=vP;float a=uT*90.+uD*2.;h=(ns(v*5.+a*vec3(.3,.7,.2))+.5*ns(v*12.-a))*.012*sm(1.,.1,px)+ns(v*vec3(.7,.7,2.2)+a*.2)*.03;r=.05;w=1.;\n    c=mix(c*.25,vec3(.62,.70,.78),vA);if(vA>0.){r=.25;w=.35;e=vec3(.02,.03,.04);}if(D>(vA>0.?.2+.65*sm(.4,.75,ns(vec3(v.x*13.,v.y*1.4+uD*5.,v.z*13.))):.55)&&vP.y>-9.)discard;          // 幕は落ちる縦筋で切れ切れにする\n    \n    if(vP.y<-9.){vec3 v=vP*vec3(.45,1.,.45)+uD*.3;N=normalize(vec3(ns(v)+ns(v*3.1)-1.,11.,ns(v+9.)+ns(v*3.1+5.)-1.));}               // 川: 1〜7m の波で鏡像を縦に引き伸ばす\n  }else if(k==15){e=c*(.25+4.5*sm(.35,.85,uT+s*.3))*vec3(1.,.72,.36);c*=.3;\n  }else if(k==16){c*=.72+.45*f;c=mix(c,c*vec3(.5,.55,.42),sm(.55,.8,fb(q*2.3+2.))*.6);h=f*.008+ns(q*30.)*.0015;r=.6;\n  }else if(k==17){float a=(abs(length(vP.xz-vec2(9.,-14.))-38.)-.75)*6.;c*=(.6+.7*s*(.6+.8*f))*(1.-.35*exp(-a*a))*mix(vec3(1.25,1.,.8),vec3(.65,.73,.9),sm(.38,.62,fb(vec3(vP.xz*.15,3.))));   // 荷車の轍と、敷き替えた石の色むら\n    h=ns(vP*45.)*.004+f*.006;r=.62;c=mix(c,c*vec3(.7,.75,.5),sm(.6,.7,F)*.5);}\n  else if(k==11){                                                                       // 肌: 頬の赤み・唇・きめ\n    float a=vA;c=mix(c,c*vec3(1.02,.66,.60),sm(0.,.5,min(a,.5))*.75);if(a>.5)c=mix(c,vec3(.52,.115,.12)*(.9+.3*ns(q*vec3(900.,90.,90.))),sm(.5,.85,a))*(1.-.65*sm(1.05,1.5,a)),r=.34;else r=.46;\n    c*=.96+.08*ns(q*260.);h=ns(q*900.)*.00006;m=-1.;\n  }else if(k==12){float a=ns(vec3(vA*46.,s*9.,q.y*3.)),z=ns(vec3(vA*17.,s*5.,q.y*5.));c*=.45+.75*a+.45*z*z;r=.34+.1*a;h=a*.00015;m=-2.;\n  }else if(k==13){                                                                      // 眼: 虹彩・瞳孔・縁の環\n    float a=length(vn.xy),b=atan(vn.y,vn.x);vec3 i=mix(vec3(.10,.24,.42),vec3(.30,.52,.62),ns(vec3(b*9.,a*7.,1.))*sm(.12,.5,a)+.25*sm(.1,-.35,vn.y));\n    i=mix(i,vec3(.02,.03,.07),sm(.46,.58,a));i=mix(vec3(.012,.010,.018),i,sm(.23,.265,a));c=vn.z>0.?mix(i,vec3(.78,.73,.72)*(1.-.25*sm(.6,1.,a)),sm(.55,.60,a)):vec3(.7);\n    r=.06;e=vec3(1.,.96,.9)*(sm(.105,.075,length(vn.xy-vec2(-.17,.20)))*.9+sm(.05,.03,length(vn.xy-vec2(.13,-.16)))*.35)*step(0.,vn.z);w=-1.;\n  }else if(k==14){                                                                      // 絹: 光沢と細かな織り、裾ほど濃い\n    c*=mix(1.,.80,vA*vA);c=mix(c,c*vec3(.86,.80,1.06),sm(.3,1.,vA)*.6);float a=ns(q*vec3(1400.,60.,1400.));c*=.95+.1*a;h=(ns(q*vec3(38.,9.,38.))-.5)*.0016;r=.40;m=-1.5;}\n\n  // 広場の濡れと影の跡（水平に近い面だけ）\n  if((k==17||k==16||k==7)&&length(vP.xz)<33.&&vP.y<.25&&N.y>.3){vec3 a=wet(vP.xz);float y=sm(0.,.1,a.y)*sm(.006,-.006,vP.y+.02-.034*a.y);c*=mix(vec3(1),vec3(.25,.28,.33),a.x)*(1.+a.z*.8);c+=a.z*vec3(.05,.03,.01);r=mix(r,.16-.13*y,a.x);\n    h*=1.-.97*y;N=normalize(mix(N,vec3(0,1,0),y*.69+a.x*.3));w=a.x*(.25+.75*a.y);\n    for(int i=0;i<6;i++){vec4 M=uM[i];if(M.w>uT||M.w<=0.)continue;vec2 d=vP.xz-M.xy,v=vec2(cos(M.z),sin(M.z));d=vec2(dot(d,v),dot(d,vec2(-v.y,v.x)));\n      float l=min(min(abs(length(d)-.55),length(vec2(max(abs(d.x)-1.1,0.),d.y))),length(vec2(d.x,max(abs(d.y)-.8,0.))));          // 白墨の丸十字\n      l=min(l,length(vec2(max(d.x,0.)+max(-d.x-4.,0.),abs(d.y)+d.x*.18)));                                                        // 尖塔の輪郭\n      if(i>0){vec2 A=uM[i-1].xy,E=M.xy-A;float z=clamp(dot(vP.xz-A,E)/dot(E,E),0.,1.);l=min(l,length(vP.xz-A-E*z)+.3*step(.6,fract(z*7.)));}                      // 先端の道筋(破線)\n      c=mix(c,vec3(.80,.76,.80),sm(.10,.04,l)*sm(.2,.5,ns(vP*24.))*(1.-.6*a.x));}}\n  // 高さ勾配から法線を曲げる（Mikkelsen）。1e-12: 画面の縁の細い三角形で d=0 になり、法線が非数→白い点になるのを防ぐ\n  vec3 x=dFdx(vP),y=dFdy(vP),X=cross(y,N),Y=cross(N,x);float d=dot(x,X);N=normalize((abs(d)+1e-12)*N-sign(d)*(dFdx(h)*X+dFdy(h)*Y)*sm(.6,.03,px/(.2+abs(h)*9.)));\n  if((k==8||k==9||k==12||k==14)&&dot(N,vP-uE)>0.)N=-N;\n  o0=vec4(c,r);o1=vec4(N,m);o2=vec4(vP,1.+float(k));o3=vec4(e,w);}\n";
+const LIGHTF="// 照明: 太陽(GGX+影) + 乱択した16灯（空の方向光／日なたの照り返し点光源）+ 街灯 + 鏡映\nuniform sampler2D g0,g1,g2,g3,uX;uniform highp sampler2DArrayShadow uG,uA,uF;\nuniform mat4 uO[2],uN[16],uW[16],uY;uniform vec4 uI[16],uK[16],uL[24];uniform vec3 uH[16],uC,uP[3];uniform float uZ,uQ,uR;   // uZ: 鏡映パスなら1 uQ: 霞\nout vec4 o;\nfloat vs(mat4 M,highp sampler2DArrayShadow s,float i,vec3 p,float b,float z){vec4 c=M*vec4(p,1);c.xyz=c.xyz/c.w*.5+.5;\n  return c.w<0.||max(max(abs(c.x-.5),abs(c.y-.5)),c.z-.5)>.5?z:texture(s,vec4(c.xy,i,c.z-b));}\nfloat sun(vec3 p){float a=vs(uO[0],uG,0.,p,2e-6,-1.);return a<0.?vs(uO[1],uG,1.,p,2e-4,1.):a;}\nvec3 cl(vec3 d){vec3 c=sky(d);if(d.y>.01){vec2 q=d.xz/(d.y+.12);float a=fb(vec3(q*vec2(1.1,2.6),1.)),b=fb(vec3(q*vec2(1.1,2.6)-uS.xz*.12,1.)),k=sm(.50,.72,a)*sm(.01,.12,d.y),s=max(dot(d,uS),0.);\n    c=mix(c,mix(vec3(.36,.27,.42),vec3(1.12,.50,.33)*(.75+s*s*.6),clamp(.55+(a-b)*6.,0.,1.)),k*.8);}\n  return c+vec3(9.,4.5,1.4)*sm(.99985,.99993,dot(d,uS))*(1.-uZ);}\nvoid main(){ivec2 I=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(g0,I,0),b=texelFetch(g1,I,0),p=texelFetch(g2,I,0),e=texelFetch(g3,I,0);\n  vec2 S=vec2(textureSize(g0,0)),u=(gl_FragCoord.xy/S*2.-1.);vec3 rd=normalize(uP[2]+uP[0]*u.x+uP[1]*u.y);\n  if(p.w<.5){o=vec4(min(cl(rd),30.),1);return;}\n  vec3 P=p.xyz,V=normalize(uE-P),N=normalize(b.xyz),c=a.rgb;float r=a.a,m=max(b.a,0.),w=e.a,t=-b.a,dl=length(uE-P);vec3 Z=P+N*(.0014/length(vec3(uO[0][0].x,uO[0][1].x,uO[0][2].x))+dl*.0004);\n  float n=dot(N,uS),v=sun(Z),q=t>2.5?max(n,0.)+.45*max(-n,0.):t>.5&&t<1.5?max((n+.25)/1.25,0.):max(n,0.);\n  if(t>2.5&&n<0.)v=sun(P+P-Z);\n  vec3 k=c*(1.-m),F=mix(vec3(.04),c,m),d=uC*v*q,s=vec3(0),R=reflect(-V,N);\n  if(t>.5&&t<1.5)d+=uC*v*vec3(.30,.07,.02)*max(.4-abs(n),0.);                                                    // 肌: 明暗境界の赤み\n  vec3 H=normalize(V+uS);float nv=max(dot(N,V),.02),A=r*r,x=max(dot(N,H),0.),y=x*x*(A*A-1.)+1.,fr=pow(1.-nv,5.);\n  s+=uC*v*max(n,0.)*(F+(1.-r)*pow(1.-max(dot(V,H),0.),5.))*min(A*A/(y*y*max(4.*mix(nv,1.,A)*mix(max(n,0.),1.,A),.02)),40.);\n  float ao=0.,at=.001;\n  for(int i=0;i<16;i++){vec3 L=uI[i].xyz,h;float g=1.,z;if(uI[i].w>0.){L-=P;float D=dot(L,L);L/=sqrt(D);g=max(dot(-L,uK[i].xyz),0.)/max(D,uI[i].w);h=uH[i];}else h=sky(L)*uH[i];\n    z=max(dot(N,L),0.)+(t>2.5?.35*max(-dot(N,L),0.):0.);if(z*g<=0.)continue;\n    float y=vs(uN[i],uA,float(i),Z,uI[i].w>0.?2e-4:3e-6,-1.);if(y<0.)y=uI[i].w>0.?0.:vs(uW[i],uF,float(i),Z,2e-4,1.);\n    d+=h*g*z*y;if(uI[i].w==0.)ao+=z*y,at+=z;}\n  ao/=at;d+=vec3(.105,.062,.050)*(.55-.45*N.y)*(.35+.65*ao)+vec3(.012,.012,.030);                                        // 遠方の照り返しと最低限の青紫\n  for(int i=0;i<24;i++){vec3 L=uL[i].xyz-P;float D=dot(L,L);d+=vec3(1.,.50,.16)*uL[i].w*max(dot(N,L)/sqrt(D),0.)/(D+.4);}\n  vec3 re=w<0.||P.y<-9.?sky(R)*(R.y<.12?mix(.45,1.,sm(-.05,.12,R.y)):1.):sky(R)*sm(.0,.5,ao+.2);\n  if(w>0.&&uZ<.5&&abs(P.y-uR+100.)<1.){vec3 J=vec3(hs(vec3(gl_FragCoord.xy,uJ))-.5,0,hs(vec3(gl_FragCoord.yx,uJ+3.))-.5);R=reflect(-V,normalize(N+J*r*.35));R.y=max(R.y,.01);\n    vec4 z=uY*vec4(P+R*(9.+dl*.3),1);vec2 h=z.xy/z.w*.5+.5;h=clamp(h,.002,.998);re=mix(re,texture(uX,h).rgb,sm(0.,.2,w));}\n  s+=re*(F+(max(vec3(1.-r*.8),F)-F)*fr)*(w>0.?1.:mix(1.,.35,r));\n  o=vec4(min(k*d+s*(w==0.&&m<.5?1.-r*.4:1.)+e.rgb,30.),1);\n  // 夕霞: 視線を6点で区切り、日の当たる区間だけ陽の色を足す（塔の影が空気に筋を引く）。背景監査の通過後だけ uQ>0\n  if(uQ>0.){float l=min(dl,240.),f=0.;for(float i=0.;i<6.;i++)f+=sun(uE-V*l*(i+hs(vec3(gl_FragCoord.xy,uJ)))/6.)/6.;\n    vec3 h=normalize(vec3(-V.x,.03,-V.z));o.rgb=mix(o.rgb,sky(h)*.55+uC*f*(.04+.13*pow(max(dot(h,uS),0.),6.)),1.-exp(-uQ*dl*exp(-max(P.y,0.)*.012)));}}\n";
+const POSTF="// 仕上げ: ブルーム(ミップ) → フィルム調 → 寒色の影・暖色の光 → 純白/純黒/無彩色の排除\nuniform sampler2D g0;uniform float uZ;out vec4 o;\nvoid main(){vec2 S=vec2(textureSize(g0,0)),u=gl_FragCoord.xy/S;vec3 c=texelFetch(g0,ivec2(gl_FragCoord.xy),0).rgb,b=vec3(0);\n  for(float i=2.;i<8.;i++)for(int j=0;j<4;j++)b+=textureLod(g0,u+(vec2(j&1,j>>1)-.5)*exp2(i)*1.2/S,i).rgb/24.;\n  c=mix(c,b,.07)*uZ;c*=1.-.28*dot(u-.5,u-.5);\n  c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.03);c=pow(clamp(c,0.,1.),vec3(1./2.2));\n  c+=vec3(.012,.006,.030)*(1.-l)*(1.-l);c=mix(c,c*vec3(1.02,.995,.955),l);\n  c=floor(clamp(c,.02,.975)*255.+hs(vec3(gl_FragCoord.xy,7.)));if(c.r==c.g&&c.g==c.b)c+=l<.4?vec3(-1,-1,3):vec3(2,0,-2);o=vec4(c/255.,1);}\n";
+const ATL="// atlas.glsl — 展開図の約束ごと（焼く時の頂点・焼く時の画素・使う時の画素の3か所で同じ式を使う）\n//   面番号: 箱は 軸×2+裏表 の6面、輪(R)は 四分円×裏表 の8面。輪は（角度, 半径）、箱は（残り2軸）を座標にする\nint fc(vec3 p,vec3 n,bool R){if(R)return(p.y<0.?1:0)+(p.x<0.?2:0)+(p.z<0.?4:0);vec3 a=abs(n);int k=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2;return k*2+(n[k]<0.?1:0);}\n// 輪の（角度, 半径）は頂点で求めて線形補間する。画素ごとに求めると、16角形の弦と円弧がずれて焼いた絵と合わない\nvec2 rt(vec3 p){return vec2(atan(abs(p.x),abs(p.z)),length(p.xz));}\nvec2 ct(vec3 p,int f){return f<2?p.yz:f<4?p.zx:p.xy;}\n// 接線の向き: 展開図の横軸を面に沿わせる\nvoid tb(vec3 N,mat3 r,vec3 p,int f,bool R,out vec3 T,out vec3 B){T=r*(R?vec3(p.z,0,-p.x):f<2?vec3(0,1,0):f<4?vec3(0,0,1):vec3(1,0,0));T=normalize(T-N*dot(N,T));B=cross(N,T);}\n";
+const BAKEF="// weather.glsl — 時計塔の金属だけを展開図へ描き、6層の古びを焼くシェーダ（起動時に1回だけ走る）\n//   uZ=1: 遮蔽を測る（16方向ぶんの深度図を引いて足し込む）  uZ=2: 6層を重ねて albedo+roughness / normal+metal を書く\nin vec3 vP,vQ,vN,vn,vp;in vec4 vC;flat in vec4 vE;flat in vec3 vL;flat in mat3 vR;\nuniform float uZ,uX,uB,uF,uS1,uY;uniform sampler2D g0;uniform highp sampler2DArrayShadow uA;uniform mat4 uN[16];uniform vec3 uI[16],uG[144],uC[20];\nlayout(location=0)out vec4 o0;layout(location=1)out vec4 o1;\nvec3 c;float r,m,h;\nvec2 bk(vec2 u,vec2 z,float o){u/=z;u.x+=o*floor(u.y);vec2 i=floor(u),f=(.5-abs(u-i-.5))*z;return vec2(min(f.x,f.y),hs(vec3(i,3.)));}\nfloat on(int b){return (int(uY)>>b&1)==1?1.:0.;}                       // 層の入り切り（検証用）\n// しきい値。境の幅は1.5テクセルぶん（欠けの縁が階段にならない）\nfloat th(float t,float x,float w){w=max(w,fwidth(x)*1.2);return sm(t-w,t+w,x);}\nvoid lay(vec3 C,float a,float R,float M){c=mix(c,C,a);r=mix(r,R,a);m=mix(m,M,a);}\nvoid wx(vec3 P,vec3 p,vec4 A,vec3 N){\n  vec3 q=P*vR+mod(vE.x,97.)*vec3(7,0,7)+vE.y*3.,n=abs(vn);vec2 u=n.y>.7?q.xz:n.x>.7?q.zy:q.xy;\n  // --- 測った値 ---\n  float op=A.x/A.w,nr=A.y/A.w,sk=clamp(A.z/A.w*2.2,0.,1.),E=9.;                             // 開き / 近くの遮り / 空の見え方\n  for(int i=0;i<int(uS1);i++){vec3 a=uG[2*i]*vL,b=uG[2*i+1]*vL-a,d=p-a;E=min(E,length(d-b*clamp(dot(d,b)/dot(b,b),0.,1.)));}   // 折れ目の辺までの距離(m)\n  E=max(0.,E-uB*.9);float w=clamp(.11*max(min(vL.x,vL.y),min(max(vL.x,vL.y),vL.z)),.004,.022);   // 摩耗の幅は部品の太さに合わせる\n  float n1=fb(q*2.3),n2=fb(q*9.+5.),n3=fb(q*37.+2.),n4=ns(q*140.),st=fb(vec3(P.x*17.,P.y*1.1,P.z*17.)),s2=fb(vec3(P.x*5.,P.y*.5+9.,P.z*5.));\n  float up=max(N.y,0.)*sk,sd=1.-abs(N.y),wet=sm(.35,.75,n1+.35*nr+.15*max(-N.y,0.)),ed=1.-sm(0.,w*(.35+2.2*n2*n2*2.),E);ed*=sm(.35,.75,op)*sm(.36,.56,n1*.45+n2*.55);\n  float fe=step(vC.g,.08),gr=step(vC.r,vC.g);c=vC.rgb;h=0.;\n  bool gold=vC.r>.47,bell=!gold;       // 材質は色の実値で見分ける: 鉄 g=.03 / 緑青 r<g / 銅 r=.40 / 金 r=.58\n  if(fe>.5){                                                       // ---- 鉄：黒い塗膜 → 角で剥げて鋼と赤錆\n    r=.52;m=.4;\n    if(on(4)>0.){c*=.75+.6*n1;c=mix(c,uC[1],.45*sm(.45,.7,n2));}\n    r+=on(3)*((n2-.45)*.5+(n4-.5)*.12);\n    float ch=th(.632,n3*.55+n2*.45+.36*ed*(.4+1.2*n1)+.12*nr-.06,.03)*on(0);\n    h-=ch*.0006;lay(uC[2]*(.7+.6*n3),ch,.42,.85);\n    float ru=on(5)*max(ch*sm(.38,.62,n2+.35*nr-.25*ed),th(.66,n1*.5+n3*.3+.5*nr,.05));\n    ru=max(ru,on(5)*.6*sm(.58,.78,st+.45*nr)*sd*sm(.42,.62,n1));\n    lay(mix(uC[3],uC[4],sm(.35,.7,n3))*(.7+.6*n4),ru,.88,.0);h+=ru*.0009*n3;\n  }else if(gr>.5){                                                 // ---- 緑青をふいた銅の稜線：雨筋で地の銅が出る\n    r=.72;m=.1;\n    if(on(4)>0.)c=mix(mix(c,uC[5],sm(.35,.65,n1)),uC[6],.55*sm(.5,.75,n2));\n    r+=on(3)*(n2-.5)*.3;\n    float cu=on(0)*th(.63,st*.55+n2*.35+.12*op,.05);lay(uC[7]*(.7+.6*n3),cu,.45,.8);h-=cu*.0008;\n    lay(uC[8],on(5)*.55*sm(.55,.72,s2+.15*n3)*sd,.8,0.);h+=n3*.0007;\n  }else{                                                           // ---- 金箔 / 青銅の鐘\n    float y=p.y;r=.30;m=1.;\n    vec2 b=bk(u+.004*vec2(n3,n2),vec2(.088),.4);\n    if(gold){\n      if(on(4)>0.){c*=.90+.18*b.y;c=mix(c,uC[9],.20+.55*sm(.40,.66,n1));c=mix(c,uC[10],.45*sm(.52,.74,n2));}\n      r+=on(3)*((n2-.42)*.42+.10*b.y+(n4-.5)*.1);h+=(b.y-.5)*.00012+n3*.0003;h-=.00025*sm(.0035,.0,b.x);\n      float ls=on(0)*th(.665,n3*.42+n2*.40+.17*sm(.3,.7,n1)+.07*(1.-op),.02);h-=ls*.0004;lay(uC[11]*(.75+.5*n3),ls,.5,.9);\n    }else{\n      if(on(4)>0.){float k=.45+.5*sm(.36,.62,n1);c=mix(c,uC[12],k);m=1.-.12*k;c=mix(c,uC[13],.45*sm(.50,.72,s2));}\n      r+=.10+on(3)*((n2-.42)*.45+(n4-.5)*.1);h+=.00005*sin(y*420.+n1*5.)+n3*.00025;\n    }\n    lay(gold?uC[15]:uC[14],on(0)*ed*ed*sm(.30,.62,n1*.6+n3*.4)*.8,.20+.1*n3,1.);                                       // 角：曇りが落ちて光る\n    float g1=on(5)*max(th(.60,n2*.42+n3*.26+.62*nr+.10*wet-.25*ed,.05),.85*sm(.58,.71,st+.30*nr+.18*n3-(bell?.05:.10))*sd*sm(.42,.66,n1+.25*nr+(bell?.25*sm(1.1,1.8,y):0.)));\n    lay(mix(uC[5],uC[6],n3)*(.75+.5*n4)*(bell?.55:.42),g1*(1.-ed),.85,.05);h+=g1*.0006*n3;\n  }\n  float gm=on(1)*sm(.10,.55,nr+.25*(n2-.4));lay(uC[16]*(.7+.6*n3),gm*.85,.82,.05);h+=gm*.0005*n3;           // 凹み・継ぎ目の汚れ\n  lay(uC[16]*1.3,on(1)*.22*sm(.55,.80,s2)*sd*(1.-ed),.7,m*.5);                                            // 煤の雨だれ\n  float du=on(2)*sm(.12,.75,up*(.55+.9*n2))*(1.-.8*ed)*(1.-.5*sk*sk)*(1.-.45*fe);   // 空に開いた面は雨が洗うので薄い\n  lay(uC[17]*(.85+.3*n4),du*.6,.95,.0);h+=du*.0004*n4;   // 上向きの埃\n  c=max(c,vec3(.004,.004,.007));r=clamp(r,.12,.97);\n}\nvoid main(){\n  int F=int(uF),k=F>>1;vec3 N=normalize(vN),n=normalize(vn);bool R=fract(-vE.z)>.3;\n  if(R?fc(vp,n,R)!=F:n[k]*(F%2==0?1.:-1.)<.45)discard;                          // この面に属さない部分は捨てる（箱は少し重ねて、境の補間に余白を残す）\n  if(uZ<2.){o0=vec4(0);for(int i=0;i<16;i++){vec3 L=uI[i];float d=dot(N,L);if(d>0.){vec4 z=uN[i]*vec4(vP+N*uX*.0035,1);z=z*.5+.5;\n      float v=texture(uA,vec4(z.xy,i,z.z-3e-5)),w=texture(uA,vec4(z.xy,i,z.z-uX*.0006));o0+=d*vec4(v,w-v,v*max(L.y,0.),1);}}}\n  else{vec3 X=dFdx(vP),Y=dFdy(vP),T,B;float H[3];\n    for(int i=2;i>=0;i--){vec2 f=vec2(i==1,i==2);ivec2 J=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(g0,J+ivec2(f),0);if(A.w<=0.)A=texelFetch(g0,J,0);wx(vP+X*f.x+Y*f.y,(vp+dFdx(vp)*f.x+dFdy(vp)*f.y)*vL,A,N);H[i]=h;}\n    vec3 K=cross(Y,N),Q=cross(N,X),M;float d=dot(X,K);M=normalize((abs(d)+1e-12)*N-sign(d)*((H[1]-h)*K+(H[2]-h)*Q));\n    tb(N,vR,vp,F,R,T,B);o0=vec4(sqrt(c),r);T=vec3(dot(M,T),dot(M,B),m);o1=vec4(sqrt(abs(T))*sign(T)*.5+.5,1);}}   // 傾きは平方根で持つ（8bitでも浅い凹凸が段にならない）\n\n";
+// ============================================================
+// 00_core : 乱数・行列・メッシュ化・インスタンス登録・意味マップ登録
+// 座標系: メートル。x=東, y=上, z=南（-z=北, -x=西=夕日側）
+// ============================================================
+const {sin,cos,PI,min,max,abs,exp,floor,ceil,atan2,acos,sqrt,sign,round}=Math;
+
+const F32=Float32Array,
+ hypot=(a,b,c=0,d=0)=>sqrt(a*a+b*b+c*c+d*d);          // Math.hypot は数十倍遅いので自前
+
+// ---- 乱数（seed を変えると別の街になる） ----
+const SEED=7;
+let seed=SEED;
+const rnd=()=>(seed=Math.imul(seed^seed>>>15,2246822519)+1013904223>>>0)/2**32;
+const R=(a,b)=>a+(b-a)*rnd();                       // 一様乱数
+const pick=a=>a[rnd()*a.length|0];                   // 配列から1つ
+const J=(n,f)=>{for(let i=0;i<n;i++)f(i,n)};          // 回数ループ
+const mix=(a,b,t)=>a+(b-a)*t, clamp=(x,a=0,b=1)=>min(b,max(a,x));
+const ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)}; // smoothstep
+
+// ---- ベクトル ----
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{let l=hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  add=(a,b,s=1)=>a.map((v,i)=>v+b[i]*s);
+
+// ---- 2D値ノイズ / fbm（地形・配置密度） ----
+const h2=(x,z)=>{let n=sin(x*127.1+z*311.7)*43758.5453;return n-floor(n)};
+const n2=(x,z)=>{let i=floor(x),k=floor(z),u=ss(0,1,x-i),v=ss(0,1,z-k);
+  return mix(mix(h2(i,k),h2(i+1,k),u),mix(h2(i,k+1),h2(i+1,k+1),u),v)};
+const fb=(x,z)=>n2(x,z)*.5+n2(x*2.1+9,z*2.1)*.27+n2(x*4.3,z*4.3+5)*.15+n2(x*9,z*9)*.08;
+
+// ---- OKLCH → 線形sRGB ----
+const lch=(L,c,H)=>{H*=PI/180;let a=c*cos(H),b=c*sin(H),
+  l=(L+.3963*a+.2158*b)**3,m=(L-.1056*a-.0639*b)**3,s=(L-.0895*a-1.2915*b)**3;
+  return[4.0767*l-3.3077*m+.2310*s,-1.2684*l+2.6098*m-.3413*s,-.0042*l-.7034*m+1.7076*s].map(v=>max(v,.001))};
+
+// ---- 3x4 行列（列優先, 回転はY→X→Z） ----
+const trs=(x,y,z,ry=0,rx=0,rz=0,X=1,Y=1,Z=1)=>{let a=cos(ry),b=sin(ry),c=cos(rx),d=sin(rx),e=cos(rz),f=sin(rz);
+  return[(a*e+b*d*f)*X,c*f*X,(a*d*f-b*e)*X,(b*d*e-a*f)*Y,c*e*Y,(b*f+a*d*e)*Y,b*c*Z,-d*Z,a*c*Z,x,y,z]};
+const mul=(A,B)=>{let r=[];J(4,j=>J(3,i=>r.push(A[i]*B[j*3]+A[i+3]*B[j*3+1]+A[i+6]*B[j*3+2]+(j>2?A[i+9]:0))));return r};
+let C=trs(0,0,0);                                    // 現在の座標系
+const T=(x,y,z,ry,f,s=1,rx=0,rz=0)=>{let o=C;C=mul(C,trs(x,y,z,ry,rx,rz,s,s,s));f();C=o}; // 入れ子の座標系
+
+// ---- 部品（メッシュ）登録 ----
+// parts[k]=[頂点配列(x,y,z,nx,ny,nz,a…), 索引配列, 面取り(m), 影を落とすか]
+const parts=[], inst=[];
+const reg=(V,I,b=0,sh=1)=>(inst.push([]),parts.push([V,I,b,sh])-1);
+// 三角形スープ（点 [x,y,z,a] の並び）→ 折れ角 cr より滑らかな所だけ法線を平均した索引メッシュ
+const mk=(S,cr=.6,b=0,sh=1)=>{let F=[],M=new Map,V=[],I=[],D=new Map,q=3e4/S.reduce((m,p)=>max(m,abs(p[0]),abs(p[1]),abs(p[2])),7),
+  key=p=>((round(p[0]*q)+32768)*65536+round(p[1]*q)+32768)*65536+round(p[2]*q)+32768;  // 位置を48bitの数に詰めた鍵
+  for(let i=0;i<S.length;i+=3){let[p,q,r]=S.slice(i,i+3),n=cross(add(q,p,-1),add(r,p,-1)),l=hypot(...n)||1;n[3]=l;F.push(n);J(3,j=>n[j]/=l);
+    if(l>1e-12)J(3,j=>{let k=key(S[i+j]),m=M.get(k);m?m.push(n):M.set(k,[n])})}
+  S.map((p,i)=>{let f=F[i/3|0],n=[0,0,0];if(f[3]<1e-12)return;M.get(key(p)).map(g=>{if(f[0]*g[0]+f[1]*g[1]+f[2]*g[2]>cr)J(3,j=>n[j]+=g[j]*g[3])});
+    let l=hypot(...n)||1,k=key(p)*16+((p[3]||0)*15|0),o;if(cr>0)k+=''+n.map(v=>v/l*50|0);o=D.get(k);
+    if(o==null)D.set(k,o=V.push(p[0],p[1],p[2],n[0]/l,n[1]/l,n[2]/l,p[3]||0)/7-1);I.push(o)});
+  return reg(V,I,b,sh)};
+// 媒介変数曲面 f(u,v)->[x,y,z,a?] を nu×nv の格子でスープ化（掃引・回転体・布の共通基盤）
+const grid=(U,V,f)=>{let S=[],g=[];J(U+1,i=>J(V+1,j=>g.push(f(i/U,j/V))));
+  J(U,i=>J(V,j=>{let k=i*(V+1)+j,a=g[k],b=g[k+1],c=g[k+V+2],d=g[k+V+1];S.push(a,b,c,a,c,d)}));return S};
+// 回転体: 輪郭 [r,y, r,y, ...]
+const lathe=(p,n=16,cr=.6)=>mk(grid(p.length/2-1,n,(u,v)=>{let i=round(u*(p.length/2-1))*2;return[p[i]*sin(v*2*PI),p[i+1],p[i]*cos(v*2*PI),u]}),cr);
+// 曲線掃引: pt(u)->[x,y,z], rad(u,角)->半径
+const memo=f=>{let k,v;return u=>u===k?v:v=f(k=u)};   // 同じ u の再計算を省く
+const tube=(U,V,pt,rad)=>{let F=memo(u=>[pt(u),pt(u+.01)]);return grid(U,V,(u,v)=>{let[p,q]=F(u),d=nrm(add(q,p,-1)),s=nrm(cross(abs(d[1])>.9?[1,0,0]:[0,1,0],d)),w=v*2*PI,r=rad(u,w),c=cos(w)*r,e=sin(w)*r;
+  return[...add(add(p,s,c),cross(d,s),e),u]})};
+// 陰関数（距離場）→メッシュ（Surface Nets, 4セル塊で空き領域を飛ばす）。有機形状（姫・彫像）専用。
+let mA=0;                                            // 距離関数が書く頂点マスク（唇など）
+const blob=(f,X,Y,Z,x,y,z,s)=>{let nx=ceil((x-X)/s)+1,ny=ceil((y-Y)/s)+1,nz=ceil((z-Z)/s)+1,F=new F32(nx*ny*nz).fill(1e9),
+  c={},A=[],V=[],I=[],at=(i,j,k)=>i+nx*(j+ny*k),val=(i,j,k)=>{let q=at(i,j,k);return F[q]>1e8?F[q]=f(X+i*s,Y+j*s,Z+k*s):F[q]};
+  for(let K=0;K<nz-1;K+=4)for(let E=0;E<ny-1;E+=4)for(let B=0;B<nx-1;B+=4)if(abs(f(X+(B+2)*s,Y+(E+2)*s,Z+(K+2)*s))<s*5)
+    for(let k=K;k<min(K+4,nz-1);k++)for(let j=E;j<min(E+4,ny-1);j++)for(let i=B;i<min(B+4,nx-1);i++){
+      let v=[],p=[0,0,0],n=0;J(8,q=>v[q]=val(i+(q&1),j+(q>>1&1),k+(q>>2)));
+      J(8,q=>J(3,a=>{let r=q|1<<a;if(r>q&&v[q]<0!=v[r]<0){let t=v[q]/(v[q]-v[r]);J(3,b=>p[b]+=(q>>b&1)+(b==a?t:0));n++}}));
+      if(n){p=[X+(i+p[0]/n)*s,Y+(j+p[1]/n)*s,Z+(k+p[2]/n)*s];let g=[0,1,2].map(a=>{let q=[...p];q[a]+=s*.7;return f(...q)}),l=f(...p);
+        c[at(i,j,k)]=V.push(...p,...nrm(g.map(v=>v-l)),mA)/7-1;A.push([i,j,k])}}
+  A.map(([i,j,k])=>[[1,0,0],[0,1,0],[0,0,1]].map((e,a)=>{let u=val(i,j,k)<0,w=val(i+e[0],j+e[1],k+e[2])<0;if(u!=w){
+    let o=[[0,1,0,0,0,1],[0,0,1,1,0,0],[1,0,0,0,1,0]][a],q=(x,y)=>c[at(i-o[0]*x-o[3]*y,j-o[1]*x-o[4]*y,k-o[2]*x-o[5]*y)],h=[q(0,0),q(1,0),q(1,1),q(0,1)];
+    if(!h.includes(undefined))I.push(h[0],h[u?1:3],h[2],h[0],h[2],h[u?3:1])}}));
+  return reg(V,I)};
+// 距離場の部品
+const smin=(a,b,k)=>{let h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k/4};
+const cap=(x,y,z,a,b,r,q=r)=>{let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],X=x-a[0],Y=y-a[1],Z=z-a[2],
+  h=clamp((X*d[0]+Y*d[1]+Z*d[2])/(d[0]**2+d[1]**2+d[2]**2));return hypot(X-d[0]*h,Y-d[1]*h,Z-d[2]*h)-mix(r,q,h)};
+const ell=(x,y,z,a,b,c,A,B,D)=>{x-=a;y-=b;z-=c;let k=hypot(x/A,y/B,z/D),g=hypot(x/A/A,y/B/B,z/D/D);return k<.01?-min(A,B,D):k*(k-1)/g};
+
+// ---- インスタンス配置 ----
+// 材質 m: 数値=パレット番号, 配列=[材質型,L,C,H,ばらつき]
+let own=0, glow=0, base=0, hero=0;                            // 所属する構造物ID / 発光・模様の係数 / 建物の足元高さ
+const P=(k,m,x=0,y=0,z=0,X=1,Y=X,Z=X,ry,rx,rz)=>{let q=m.length?m:PAL[m],v=(rnd()-.5)*(q[4]||0);
+  inst[k==CN&&m==21?PN:k==BU&&X+Y>5?k=CR:k].push([...mul(C,trs(x,y,z,ry,rx,rz,X,Y,Z)),...lch(q[1]+v,q[2]*(1+v*2),q[3]+v*60),q[0],own,rnd(),X+Y>2&&q[0]==8||glow,base,hero])};
+// 箱（底面中心基準）。w,h,d=幅,高さ,奥行。最頻出なので短い名前にする
+const B=(x,y,z,w,h,d,m,ry,rx,rz)=>P(BB,m,x,y+h/2,z,w,h,d,ry,rx,rz);
+// 棒: a→b を結ぶ円柱（枝・索・手すり・梁）
+const rod=(a,b,r,m,k=CY)=>{let d=add(b,a,-1),l=hypot(...d);
+  P(k,m,...add(a,d,.5),r*2,l,r*2,atan2(d[0],d[2]),acos(clamp(d[1]/l,-1,1)))};
+// たるんだ索: 各分割点で f(x,y,z,i) を呼べる（洗濯物・旗・電飾）
+const rope=(a,b,s,n,r,m,f)=>{let p=i=>[0,1,2].map(j=>mix(a[j],b[j],i/n)-(j==1)*s*4*(i/n)*(1-i/n));J(n,i=>{rod(p(i),p(i+1),r,m);f&&i&&f(...p(i),i)})};
+
+// ---- 意味マップ: 構造物は必ず S() 経由で置く → 登録漏れが構造的に起きない ----
+const SEM=[], cnt={}, fdoor=[],                    // fdoor: 扉の1.2m前の点（ここへ小物と街灯を置かない）
+  r2=v=>round(v*100)/100;
+const W3=(x,y,z)=>[0,1,2].map(i=>r2(C[i]*x+C[i+3]*y+C[i+6]*z+C[i+9]));
+// 型ごとの既定: [当たり判定, 可動(種類,軸,量), 反応, 反応点の高さ比]
+const TY={door:['box',['door',[0,1,0],95],'open',.45],window:['box',0,'light',.5],lamp:['cylinder',0,'light',.85],
+  water:['cylinder',0,'splash',1],tree:['cylinder',0,'rustle',.6],tower:['box',0,'ring',.8],character:['cylinder',0,'greet',.8]};
+// 目印になる物には番号でなく名前を与える
+const NM={water1:'fountain',tower1:'clocktower',building1:'theatre',building2:'cityhall',water2:'trough',building3:'castle',building4:'cathedral',water3:'river',bridge1:'oldbridge',character1:'princess'};
+// S(型, x,y,z(足元中心), ry, 幅,高さ,奥行, 中身, 可動, 反応)
+const S=(ty,x,y,z,ry,w,h,d,f,mv,ia)=>T(x,y,z,ry,()=>{if((!ty||ty=='lamp')&&fdoor.some(o=>hypot(o[0]-C[9],o[2]-C[11])<w/2+.7&&C[10]<o[1]+1))return;let o=own,b=base,t=TY[ty||='prop']||['box'],p=W3(0,h/2,0),n=o?SEM[o-1].id+'/'+ty:ty,g=hypot(C[0],C[1],C[2]),
+    a=r2(atan2(-C[2],C[0]));cnt[n]=(cnt[n]||0)+1;mv=mv||t[1];ia=ia||t[2];w=r2(w*g);h=r2(h*g);d=r2(d*g);
+  own=SEM.push({id:NM[n+=cnt[n]]||n,type:ty,position:p,bounds:[w,h,d],rotationY:a,
+    movable:mv?{kind:mv[0],axis:mv[1],pivot:mv[0]=='door'?W3(-w/2/g,h/2/g,0):p,amount:mv[2]}:null,
+    interact:ia?{point:W3(0,h/g*(t[3]||.5),d/2/g),reaction:ia}:null,
+    collision:{shape:t[0],center:p,size:t[0]=='box'?[w,h,d]:[max(w,d)/2,h]}});
+  if(!o)base=C[10];
+  f&&f();own=o;base=b});
+
+// ============================================================
+// 05_parts : 色パレット(OKLCH)と単位部品
+// 材質型 0漆喰 1切石 2煉瓦 3瓦 4木 5金属 6窓硝子 7地面/道 8葉 9布 10水 11肌 12髪 13眼 14ドレス 15発光 16無地石 17敷石
+// ============================================================
+// [材質型, L, C, H, 個体ばらつき]
+const PAL=[
+ [0,.86,.035,85,.03],[0,.80,.065,78,.03],[0,.74,.080,58,.03],[0,.76,.050,32,.03],[0,.80,.028,140,.03],[0,.77,.018,240,.03], // 0-5 漆喰: 生成 蜂蜜 杏 薔薇 若草 青灰
+ [1,.70,.030,80,.06],[1,.58,.028,60,.06],[2,.52,.095,38,.05],                      // 6砂岩 7暗い切石 8煉瓦
+ [3,.50,.095,40,.07],[3,.42,.070,35,.07],[3,.42,.030,260,.05],                      // 9橙瓦 10焦茶瓦 11スレート
+ [4,.40,.055,55,.05],[4,.27,.035,45,.03],[4,.56,.070,68,.06],                       // 12木 13黒ずんだ梁 14明るい木
+ [5,.32,.018,270,.02],[5,.72,.125,85,.02],[5,.55,.075,165,.03],                     // 15鉄 16金 17緑青
+ [6,.30,.030,250,0],[6,.42,.060,70,0],                                              // 18窓 19色硝子
+ [8,.50,.105,135,.08],[8,.42,.085,150,.07],[8,.60,.110,115,.08],[8,.66,.170,20,.12],// 20葉 21濃い葉 22黄葉 23花
+ [9,.60,.150,28,.03],[9,.84,.030,90,.03],[9,.52,.095,255,.03],[9,.70,.115,80,.03],  // 24赤布 25生成布 26青布 27黄布
+ [10,.62,.050,215,0],[15,.90,.110,75,0],[16,.78,.025,85,.04],[16,.60,.022,70,.05],  // 28水 29灯 30白石 31灰石
+ [4,.45,.075,150,.03],[4,.47,.075,245,.03],[4,.48,.110,28,.03],[4,.72,.040,90,.03], // 32緑塗装 33青塗装 34赤塗装 35白塗装
+ [17,.56,.022,65,.10],[7,.52,.03,75,0],[9,.88,.02,300,.05],[5,.60,.09,55,.03]       // 36敷石 37地面 38鳩/淡色 39銅
+];
+// 直方体のスープ（部品合成用）
+const cube=(x,y,z,w,h,d)=>[0,1,2].flatMap(a=>[-1,1].flatMap(s=>{let p=(u,v)=>{let q=[0,0,0];q[a]=s/2;q[(a+1)%3]=u*s/2;q[(a+2)%3]=v/2;return[x+q[0]*w,y+q[1]*h,z+q[2]*d]};
+  return[p(-1,-1),p(1,-1),p(1,1),p(-1,-1),p(1,1),p(-1,1)]}));
+// 面取り箱: 頂点は箱の角×3面。頂点シェーダが法線を見て m 単位の面取りへ縮める
+const BB=(()=>{let V=[],I=[],id=(c,a)=>c*3+a;J(8,c=>J(3,a=>{let s=[c&1?1:-1,c&2?1:-1,c&4?1:-1];V.push(s[0]/2,s[1]/2,s[2]/2,...[0,1,2].map(i=>i==a?s[i]:0),0)}));
+  J(3,a=>{let u=1<<(a+1)%3,v=1<<(a+2)%3,w=1<<a;[0,w].map(s=>{let q=[s,s|u,s|u|v,s|v].map(c=>id(c,a));I.push(q[0],q[1],q[2],q[0],q[2],q[3])});
+    [0,u,v,u|v].map(c=>{let b=(a+1)%3,e=(a+2)%3;I.push(id(c,b),id(c|w,b),id(c|w,e),id(c,b),id(c|w,e),id(c,e))})});
+  J(8,c=>I.push(c*3,c*3+1,c*3+2));return reg(V,I,.02)})();
+const BX=mk(cube(0,0,0,1,1,1));                                                    // 遠景用の素の箱
+const CY=lathe([0,-.5,.5,-.5,.5,.5,0,.5],10),CN=lathe([0,0,.5,0,0,1],12),          // 円柱 / 円錐(底面基準)
+  // 針葉樹: 山折りの枝を黄金角で300本、上ほど短く（濃い葉の円錐は自動でこれになる）。f(角のずれ,幹からの割合,高さ)
+  PN=mk([...Array(300)].flatMap((_,i)=>{let f=(b,q,y)=>[sin(i*2.4+b)*q*(r=.5-i/620),y+i/330,cos(i*2.4+b)*q*r],r,a=f(0,.1,.12),c=f(0,1,0);return[a,f(-.35,.7,.02),c,a,c,f(.35,.7,.02)]}),.9);
+const SP=lathe([0,-.5,.19,-.46,.35,-.35,.46,-.19,.5,0,.46,.19,.35,.35,.19,.46,0,.5],11); // 球
+const TR=mk((()=>{let a=[-.5,0],b=[.5,0],c=[0,1],S=[],f=(p,q,r)=>S.push(p,q,r);[-.5,.5].map(z=>{let q=z<0?[b,a]:[a,b];f([...q[0],z],[...q[1],z],[...c,z])});
+  [[a,b],[b,c],[c,a]].map(([p,q])=>{f([...p,-.5],[...q,-.5],[...q,.5]);f([...p,-.5],[...q,.5],[...p,.5])});return S})()); // 切妻の三角柱
+const HP=mk([[-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5]].flatMap((p,i,A)=>{let q=A[(i+1)%4],t=v=>[abs(v[0])>.4?sign(v[0])*.22:0,1,0];return[p,t(q),q,p,t(p),t(q)]})); // 寄棟
+const HC=mk(grid(6,1,(u,v)=>[-cos(u*PI)/2,sin(u*PI)/2,v-.5]));                      // 半円筒(棟瓦)
+// 迫持(アーチ)板: 幅1高さ1奥行1, 開口幅.72 頂点.88
+const AR=mk(grid(18,4,(u,v)=>{let k=u*18,a=clamp((k-2)/14)*PI,x=-cos(a)*.36,y=k<2?k*.26:k>16?(18-k)*.26:.52+sin(a)*.36,s=min(.5/abs(cos(a)+1e-6),.48/(sin(a)+1e-6)),
+  X=k<2||k>16?sign(x)*.5:-cos(a)*s,Y=k<2||k>16?y:.52+sin(a)*s,o=v==.5||v==.75;return[o?X:x,o?Y:y,v==0||v==.75||v==1?.5:-.5]}));
+const TL=mk(grid(23,4,(u,v)=>{let k=round(u*23),x=.5-v;return[x,sqrt(1-3.6*x*x)*.6+(k%2?0:.4),(k+1>>1)/12]}));  // 段付き丸瓦の列(z:0→1)
+const WN=mk([[-.46,0,.08,1],[.46,0,.08,1],[0,.47,1,.06],[0,-.47,1,.06],[0,0,.05,1],[0,.2,1,.035],[0,-.14,1,.035]].flatMap(([x,y,w,h])=>cube(x,y,0,w,h,1))); // 窓枠
+const SH=mk([cube(0,0,0,1,1,.5),...[0,1,2,3,4,5,6,7].map(i=>cube(0,-.4+i*.114,.3,.8,.07,.5))].flat());       // 鎧戸
+const SB=mk(grid(3,3,(u,v)=>{let f=t=>[-.5,-.33,.33,.5][round(t*3)],x=f(u),z=f(v),e=abs(x)>.4||abs(z)>.4;return[x*(abs(z)>.4?.94:1),e?0:1,z*(abs(x)>.4?.94:1)]}),-1,0,0); // 敷石
+const BL=lathe([0,0,.5,0,.5,.12,.22,.16,.2,.22,.42,.42,.36,.55,.16,.78,.2,.84,.5,.88,.5,1,0,1],7);               // 手すり子
+const RG=mk(tube(16,4,u=>[sin(u*2*PI)*.5,0,cos(u*2*PI)*.5],()=>.05));                  // 輪
+// 葉の集まり: 球面(半径 r..5, 縦 g 倍)に、外を向いて少し反った葉を n 枚。LF=花や野菜の小さな房 BU=樹冠・茂みの大きな塊
+const fol=(n,r,s,g)=>mk([...Array(n)].flatMap((_,i)=>{let a=h2(i,1)*6.3,b=h2(i,2)*2-1,q=mix(r,.5,h2(i,3)),c=sqrt(1-b*b),e=h2(i,4)*6.3,A=sin(a),C=cos(a),
+  p=(u,v,w)=>{let x=u*cos(e)-v*sin(e),y=u*sin(e)+v*cos(e),z=q+w*s;return[(x*C-y*A*b)*s+A*c*z,(y*c*s+b*z)*g,(-x*A-y*C*b)*s+C*c*z]};return[p(-1,0,0),p(0,-.5,.3),p(1,0,-.4),p(-1,0,0),p(1,0,-.4),p(0,.5,.3)]}),.9);
+const LF=fol(26,.25,.12,.8),BU=fol(80,.36,.2,1),CR=fol(600,.3,.075,1);
+const WH=mk([...Array(150)].flatMap((_,i)=>{let a=h2(i,1)-.5,b=h2(i,2)-.5,c=h2(i,3)*.3-.15;return[[a-.01,0,b-.01],[a+.01,0,b+.01],[a+c,1-c*c*9,b+c*(i%3-1)]]}),-1);   // 1m角に立つ穂（麦・丈の高い草）
+const OB=mk(grid(1,8,(u,v)=>[(u?.0:.5)*sin(v*2*PI),u,(u?0:.5)*cos(v*2*PI)]),-1);         // 八角尖塔(底面基準)
+
+// ============================================================
+// 10_land : 地形・川・道（スプライン掃引）
+// 北東(.55,-.83)方向へ登り、南西へ下る斜面の途中に広場(半径31m,y=0)がある
+// ============================================================
+const up=(x,z)=>x*.55-z*.83, al=(x,z)=>x*.83+z*.55;           // 斜面を登る座標 / 等高線に沿う座標
+const rv=(x,z)=>up(x,z)+165+18*sin(al(x,z)/75);                // 川の中心線からの符号付き距離
+const WY=-20;                                                   // 川の水面
+const hy=(x,z)=>{let r=hypot(x,z),k=max(0,1-32/(r+.01)),s=up(x,z),u=s*k,h=u>0?62*(1-exp(-u/210)):-34*(1-exp(u/190)),d=abs(rv(x,z))+ss(700,1100,r)*40;                     // 川は遠くで細って丘へ消える
+  h-=5*ss(31,33,r)*ss(-.15,-.4,s/(r+.01))*ss(80,40,r);           // 西〜南の擁壁段差（展望テラス）
+  h+=(fb(x/70,z/70)-.5)*14*ss(90,260,r)*ss(20,80,d);
+  if(s<-165)h=mix(h,-16+fb(x/160,z/160)*9,ss(20,120,d));
+  h+=ss(800,2600,r)*(60+420*abs(fb(x/900+7,z/900)-.45)*2+60*fb(x/170,z/170))*(1-.55*ss(500,0,abs(z-.36*-x))*(x<0));
+  // 川床。岸壁のある区間(流れ方向 -220..56)は切り立ち、その外はなだらかな土手。半径1.1km より先は丘の下へ消える
+  let g=ss(138,170,abs(al(x,z)+82))*9;return mix(WY-4,max(h,-18),ss(23-g/2-max(0,r-300)*.015,25.5+g,d))};
+// 地形メッシュ: 極座標格子（近くは細かく遠くは粗い）
+const land=()=>P(mk(grid(420,600,(u,v)=>{let a=v*2*PI,r=31.6+(u*26)**2+3500*u**10,x=cos(a)*r,z=sin(a)*r;return[x,hy(x,z),z,0]}),-1),37);
+// 折れ線 q=[[x,z],...] を滑らかに通る点（Catmull-Rom）
+const spl=(q,u)=>{let n=q.length-1,i=min(floor(u*n),n-1),t=u*n-i,g=k=>q[clamp(k,0,n)];return[0,1].map(j=>{let a=g(i-1)[j],b=g(i)[j],c=g(i+1)[j],d=g(i+2)[j];
+  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))})};
+const edge=[], wayQ=[], roads=[];                                                  // 道の標本点（家が道へ食い込まないための占有）
+// 道: 幅 w の帯を地形に沿わせて掃引し、両縁に縁石。side(x,y,z,向き,i) を両側で呼ぶ
+const way=(q,w,side,gap=12)=>{let L=0,p=spl(q,0),N;J(60,i=>{let c=spl(q,(i+1)/60);L+=hypot(c[0]-p[0],c[1]-p[1]);p=c});N=ceil(L/2);roads.push([q,L]);                      // 道の長さ L を道の番号として使う
+  let at=(u,o)=>{let a=spl(q,u),b=spl(q,u+.004),c=spl(q,u-.004),x=b[0]-c[0],z=b[1]-c[1],l=hypot(x,z)||1;return[a[0]-z/l*o,a[1]+x/l*o,atan2(x,z)]};
+  P(mk(grid(N,6,(u,v)=>{let c=at(u,clamp(v*1.5-.75,-.5,.5)*w);return[c[0],hy(c[0],c[1])+.12-!(v%1)*.4,c[1],1]}),-1),37);
+  J(N,i=>{wayQ.push([...at((i+.5)/N,0),w/2,L]);[-1,1].map(s=>{let[a,b]=at(i/N,s*w/2),[c,d]=at((i+1)/N,s*w/2);edge.push([(a+c)/2,(b+d)/2,atan2(c-a,d-b),hypot(a-c,b-d),L,hy(a,b)-hy(c,d)])})});
+  side&&todo.push(()=>todo.push(()=>J(floor(L/gap),i=>[-1,1].map(s=>{let u=(i+.5)/floor(L/gap),c=at(u,s*w/2);side(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,i,s)}))));return[at,L]};
+// 縁石は全ての道が決まってから置く（交差する道の上は省く）
+const curbs=()=>edge.map(([x,z,r,l,q,e])=>hypot(x,z)<54||wayQ.some(o=>o[4]!=q&&hypot(o[0]-x,o[1]-z)<o[3]+.8)||P(BB,31,x,hy(x,z)-.07,z,.25,.5,hypot(l,e)+.03,r,atan2(e,l)));
+// 局所 (x,z) の真下の地面に原点を下ろして f を置く（斜面で小物を浮かせない）
+const gd=(x,y,z)=>{let[X,Y,Z]=W3(x,y,z);return hy(X,Z)-Y},                         // gd: 局所点から見た地面の高さ（正なら地中）
+  dn=(x,z,f)=>T(x,gd(x,0,z),z,0,f);
+// 占有判定: 半径 r の円が既存の建物・道・川に当たらなければ true（当たらなければ登録）。q=0 道を無視 / q=道の番号 その道だけ無視し、同じ街路の隣家とは詰めてよい（t=道の向き。曲がる所は家の奥が寄るので、向きの差だけ間を空ける）
+// 街路の家は、その区画の道が全部決まってから（最初の free の時に）まとめて建てる
+const occ=[],todo=[];let lock=0;                                                // lock: todo の処理中（入れ子で走らせず、順番を守る）
+const free=(x,z,r,q=1,t=0)=>{for(;!lock&&todo[0];lock=0)lock=1,todo.shift()();
+  if(occ.some(o=>hypot(o[0]-x,o[1]-z)<(o[2]+r)*(o[3]==q&&q>1?.78:1)+5*abs(sin((o[4]-t)*(o[3]==q))||0))||q&&wayQ.some(o=>hypot(o[0]-x,o[1]-z)<o[3]+(o[4]==q?4.5:r+.7)))return 0;occ.push([x,z,r,q,t]);return 1};
+// 街路: 道を敷き、両側へ間口 b の区画を切って f(b,側) で家を建てる（正面=道側=+z）。a..e は使う長さの範囲
+const street=(q,w,f,lo=6,hi=9,side,gap)=>{let[at,L]=way(q,w,side,gap);todo.push(()=>[-1,1].map(s=>{for(let l=1;l<L-3;){let b=R(lo,hi),c=at((l+b/2)/L,s*(w/2+5.2));
+  l+=free(c[0],c[1],b*.66,L,c[2])?(T(c[0],hy(c[0],c[1]),c[1],c[2]+s*PI/2,()=>f(b,s)),b+.4):1}}))};
+// 区画散布: 極座標の扇形(半径 a..b, 方位 p..q 度: 0=東 90=北 180=西)へ n 回投げ、空いた所だけ f(x,z,r) を呼ぶ
+const scat=(n,a,b,p,q,r,f,road=1)=>J(n,()=>{let e=R(p,q)*PI/180,k=sqrt(R(a*a,b*b)),x=cos(e)*k,z=-sin(e)*k;abs(rv(x,z))>22+r&&free(x,z,r,road)&&T(x,hy(x,z),z,0,()=>f(x,z,k))});
+
+// ============================================================
+// 20_house : 建物の生成規則（型 → 階 → 柱間 → 窓・屋根・装飾）
+// 座標: 原点=敷地中心の地面, 正面=+z。q=詳細度 0遠景 1中景 2近景
+// ============================================================
+const FH=3.1;
+// 窓: 原点=開口下端中央, 壁面 z=0。s: 0楣 1アーチ 2装飾なし, sh=鎧戸の材質(0なし)
+const win=(x,y,z,w,h,q=1,s=0,sh=0,f=35)=>gd(x,y,z+.3)<-.5&&S('window',     // 坂の地面に埋まる窓は作らない
+  x,y,z,0,w,h,.2,()=>{let g=glow;glow=rnd()<.45?R(.3,1):0;
+  P(BB,18,0,h/2,q>1?-.17:.02,w,h,.04);glow=g;P(WN,f,0,h/2,q>1?-.12:.06,w*1.06,h*1.04,.09);
+  if(q){B(0,-.12,.08,w+.34,.12,.26,30);s==1?P(AR,30,0,h*.5,.06,w*1.5,h*.72,.16):s||B(0,h+.03,.05,w+.36,.2,.2,30);
+    sh&&[-1,1].map(i=>P(SH,sh,i*(w*.76+.02),h/2,.08,w*.5,h*1.02,.07,-i*R(.02,.5)));
+    if(q>1&&rnd()<.4){B(0,-.02,.24,w,.2,.22,12);J(5,i=>P(LF,i&1?23:20,(i-2)*w*.2,.24,.27,.34,.3,.3,i))}}});
+// 扉: 原点=敷居中央。壁ぎわの地面の方が高ければ、扉ごとその高さへ上げる
+const door=(x,y,z,w=1.1,h=2.3,m=12,q=1)=>S('door',x,y+max(0,gd(x,y-.1,z+.4)),z,0,w,h,.16,()=>{let e=-.1-gd(0,0,1.2),z;fdoor.push(W3(0,0,1.2));B(0,0,0,w,h,.09,m);
+  e>.2&&e<4&&J(e/.2,i=>B(0,-e-1,.5+i*.3,w*1.7,e+.84-i*.2,.31,31));                                  // 敷居が地面より高ければ石段で下ろす
+  z=seed;q&&[-1,1].map(i=>J(2,j=>B(i*w*.23,h*(.08+j*.45),.05,w*.34,h*.38,.04,m)));P(SP,16,w*.38,h*.46,.1,.09);P(AR,30,0,0,-.02,w*1.56,h*1.27,.34);B(0,-.6,.35,w*1.7,.6,.8,31);q||(seed=z)});   // 遠い家の扉も枠と敷居を持つ（乱数列は進めない）
+// 吊り看板(突き出し) と 日除け(縞布)
+const sgn=(x,y,z,m)=>S('prop',x,y-.9,z,0,.1,.9,1,()=>{rod([0,.85,0],[0,.85,.95],.025,15);rod([0,.4,0],[0,.85,.6],.015,15);P(BB,m,0,.42,.62,.06,.55,.6);P(RG,16,.04,.42,.62,.4,.6,.4,0,0,PI/2)});
+const AW=mk(grid(6,14,(u,v)=>{let k=u*6;return k>5?[v-.5,-1-.28*(k-5)*(1-.3*abs(cos(v*7*PI))),1]:[v-.5,-((k/5)**1.6),k/5]}));
+const awn=(x,y,z,w,m)=>{let g=glow;glow=1;P(AW,m,x,y,z,w,.8,1.3);glow=g;[-1,1].map(i=>rod([x+i*w*.48,y-.75,z],[x+i*w*.48,y-.75,z+1.25],.015,15))};
+// 屋根: 棟はz方向, 幅W・奥行D・高さh。k: 0切妻 2寄棟 3段状破風
+const roof=(W,D,h,m,q,k=0,wm=0)=>{let a=atan2(h,W/2),o=.35,l=hypot(W/2,h)+o,e=k==3?0:.3;          // e: 妻側の軒の出（段状破風は出さない）
+  if(k==2){P(HP,m,0,0,0,D+.7,h,W+.7,PI/2);return}
+  P(TR,wm,0,0,0,W-.04,h-.04,D-.02);
+  [0,PI].map(r=>T(0,h,0,r+PI/2,()=>{q>1?J(ceil((D+e*2)/.27),i=>P(TL,m,-D/2-e+.1+i*.27,.1,0,.29,.12,l,0,a)):0;P(BB,m,0,-sin(a)*l/2+.02,cos(a)*l/2,D+e*2,.13,l,0,a);
+    q&&[-1,1].map(i=>P(BB,35,i*(D/2+e),-sin(a)*l/2-.04,cos(a)*l/2,.08,.26,l,0,a));q>1&&rod([-D/2-e,-sin(a)*l-.02,cos(a)*l+.06],[D/2+e,-sin(a)*l-.02,cos(a)*l+.06],.07,39)}));
+  P(HC,m,0,h+.06,0,.34,.2,D+.62);
+  if(k==3)J(6,i=>{let w=W*(1-i/6)+.5;B(0,i*h/6-.1,D/2-.05,w,h/6+.45,.4,wm);[-1,1].map(s=>B(s*(w/2-W/24),i*h/6+h/6+.35,D/2-.05,W/12+.16,.1,.52,30))})};
+// 煙突
+const chim=(x,y,z,h=1.6)=>{B(x,y,z,.7,h,.55,8);B(x,y+h,z,.86,.12,.7,31);[-1,1].map(i=>P(CY,39,x+i*.17,y+h+.34,z,.2,.5,.2))};
+// 正面の壁: 開口を残して柱型と腰壁を積む(q>1で本物の窪み)。bays=柱間数。cb(階,列,x,y,柱間幅)で開口部を差し替え
+const face=(w,z,y0,n,wm,q,s,sh,f,bays,cb)=>{bays||=max(1,round(w/2.5));J(n,j=>{let y=y0+j*FH,b=w/bays,ww=min(1.15,b*.5),h=1.65;
+  if(q>1){B(0,y,z-.13,w,.85,.26,wm);B(0,y+.85+h,z-.13,w,FH-.85-h,.26,wm);J(bays+1,i=>{let e=i==0||i==bays;B((i-bays/2)*b+(i==0?1:i==bays?-1:0)*(b-ww)/4,y+.85,z-.13,e?(b-ww)/2:b-ww,h,.26,wm)})}
+  J(bays,i=>{let x=(i+.5-bays/2)*b;cb&&cb(j,i,x,y,b)||win(x,y+.85,z,ww,h,q,s,sh,f)});
+  q&&B(0,y-.1,z+.02,w+.1,.16,.2,30)})};
+// 木骨: 柱・梁・筋交い
+const timb=(w,z,y,n)=>J(n,j=>{let b=max(1,round(w/2.5)),Y=y+j*FH;[0,.8,FH-.35].map(k=>B(0,Y+k,z,w,.2,.14,13));
+  J(b+1,i=>B((i/b-.5)*(w-.2),Y,z,.2,FH,.15,13));J(b,i=>{let x=(i+.5)/b*w-w/2;[-1,1].map(s=>P(BB,13,x+s*w/b*.33,Y+.42,z,.13,.95,.1,0,0,s*.7))})});
+// 家: w間口 d奥行 n階数 / o={c壁 r屋根材 k屋根型 g一階(0扉 1店 2なし) s窓飾り sh鎧戸 h屋根高 t木骨 y脇窓 ty型名}
+const house=(w,d,n,q,o={})=>{let c=o.c??pick([0,1,2,3,4,5]),r=o.r??pick([9,9,11,9,10,9,9]),k=o.k??pick([0,0,1,2]),s=o.s??pick([0,0,1]),sh=o.sh??pick([0,32,33,34]),
+    g=o.g??0,rh=o.h??R(.42,.62)*(k==0?d:w),H=n*FH+.4,f=pick([35,35,12]),t=o.t,z=d/2,L=max(0,gd(0,0,z+1));                  // L: 前の道が高ければ床を上げる
+  c=PAL[c].map((v,i)=>i&&i<4?v*R(.95,1.05):v);if(t)s=2;
+  S(o.ty||(g==1?'shop':'house'),0,L,0,0,w,H+rh,d,()=>{
+    B(0,-4-L,0,w+.12,4.45+L,d+.12,7);B(0,.4,q>1?-.13:0,w,H-.4,q>1?d-.26:d,c);                // 基礎と躯体
+    face(w,z,.4+FH,n-1,c,q,s,sh,f);t&&q&&timb(w,z+.02,.4+FH,n-1);
+    // 一階
+    if(q>1)B(0,.4,z-.13,w,FH,.26,g?14:c);
+    if(g==1){let m=pick([32,33,34,12]),v=seed&1?w:-w;T(0,0,z,0,()=>{door(v*.3,.12,.1,1,2.2,m,q);[-1,1].map(i=>win(-v*.14+i*w*.14,.75,.12,w*.25,1.7,1,2,0,m));  // v: 扉を右に置くか左に置くか
+
+      B(0,2.75,.12,w*.96,.5,.16,m);B(-v*.14,0,.12,w*.6,.7,.18,m);q&&awn(-v*.12,2.75,.14,w*.62,pick([24,26,27,24]));q&&sgn(w*.47,3.4,.1,m);
+      q>1&&J(3,i=>(rnd()<.5?crate:barrel)(i*w*.21-v*.14-w*.21,0,R(.8,1.3),R(0,1)))})}
+    else if(g==0)T(0,0,z,0,()=>{let b=max(1,round(w/2.5)),e=rnd()*b|0;J(b,i=>{let x=(i+.5-b/2)*w/b;i==e?door(x,.12,.06,1.1,2.2,pick([12,32,33,34]),q):win(x,1.1,.03,min(1.1,w/b*.5),1.4,min(q,1),s,0,f)})});
+    q&&T(0,0,-z,PI,()=>face(w,0,.4+FH,n-1,c,0,2,0,f));                                    // 裏
+    let e=seed;(o.y??q<2)&&(q?[1,-1]:[1,-1,2]).map(i=>T(i%2*w/2,0,i>1?-z:0,i*PI/2,()=>face(i>1?w:d,0,.4,n,c,0,2,0,f,q>1||o.y?0:2-q)));o.y||(seed=e);  // 脇（遠景は裏も。乱数列は進めない）
+    q>1&&[-1,1].map(i=>{rod([i*(w/2-.12),.2,z+.1],[i*(w/2-.12),H,z+.1],.05,39)});
+    // 屋根
+    k==0?T(0,H,0,PI/2,()=>roof(d,w,rh,r,q,0,c)):T(0,H,0,0,()=>roof(w,d,rh,r,q,k,c));
+    if(k==0)J(q?floor(w/3):rnd()*2.4|0,i=>{let x=(i+.5-floor(w/3)/2)*3;T(x,H+rh*.18,z-d*.2,0,()=>{B(0,0,-.3,1.25,1.5,1.6,c);win(0,.35,.5,.75,.95,min(q,1),2,0,f);T(0,1.45,-.4,0,()=>roof(1.4,1.9,.7,r,0,0,c))})});
+    if(k&&k!=2)win(0,H+rh*.15,z+(k==3?.16:.02),.8,1.1,min(q,1),1,0,f);
+    chim(R(-.3,.3)*w,H+rh*(k==0?.5:.45),k==0?-d*.12:R(-.3,.1)*d,rh*.5+R(.6,1.2));
+  })};
+
+// ============================================================
+// 25_props : 共有の小物と植物（再帰文法）。すべて S() 経由で意味マップに載る
+// ============================================================
+// 街灯: k=0 立ち灯(高さh) / k=1 壁付け(壁面z=0から突き出す)
+const LAMPS=[];                                          // 点光源の位置 [x,y,z]
+const lamp=(x,y,z,h=3.6,ry=0,k=0)=>S('lamp',x,k?y-1:y,z,ry,.6,k?1:h+.7,.6,()=>{let c=k?[0,.7,.55]:[0,h+.32,0];
+  if(k){rod([0,.95,0],[0,1.1,.55],.025,15);rod([0,.6,0],[0,1.1,.4],.018,15)}else{B(0,0,0,.42,.35,.42,31);P(BL,15,0,.3,0,.34,h*.35,.34);rod([0,h*.3,0],[0,h,0],.045,15);P(RG,15,0,h*.86,0,.3,1,.3)}
+  P(BB,29,...c,.22,.36,.22);J(4,i=>{let a=i*PI/2+PI/4;rod([c[0]+sin(a)*.15,c[1]-.22,c[2]+cos(a)*.15],[c[0]+sin(a)*.2,c[1]+.22,c[2]+cos(a)*.2],.014,15)});
+  P(OB,15,c[0],c[1]+.22,c[2],.56,.3,.56);P(SP,15,c[0],c[1]+.54,c[2],.09);B(c[0],c[1]-.27,c[2],.24,.05,.24,15);LAMPS.push(W3(...c))});
+const bench=(x,y,z,ry)=>S('prop',x,y,z,ry,1.7,.85,.6,()=>{[-1,1].map(i=>{B(i*.7,0,0,.07,.42,.5,15);P(BB,15,i*.7,.65,-.26,.06,.55,.05,0,-.2)});J(3,i=>B(0,.42,-.16+i*.17,1.7,.05,.14,14));J(2,i=>P(BB,14,0,.6+i*.18,-.25-i*.04,1.7,.13,.04,0,-.2))},0,'sit');
+const BR=lathe([0,0,.36,0,.44,.25,.47,.5,.44,.75,.36,1,.33,1,.33,.95,0,.95],14);
+const barrel=(x,y,z,ry=0)=>S('prop',x,y,z,ry,.75,.9,.75,()=>{P(BR,12,0,0,0,.8,.9,.8);[.18,.8].map(h=>P(RG,15,0,h*.9,0,.65,.8,.65))},0,'knock');
+const crate=(x,y,z,ry=0,m=pick([23,22,27,24]))=>S('prop',x,y,z,ry,.7,.45,.5,()=>{[-1,1].map(i=>{J(3,j=>B(0,j*.14,i*.24,.7,.12,.03,14));B(i*.34,0,0,.03,.42,.5,14)});B(0,.02,0,.66,.24,.46,12);J(12,i=>P(SP,m,(i%4-1.5)*.15,.33+R(0,.05),((i/4|0)-1)*.14,.14))},0,'take');
+const planter=(x,y,z,s=1,m=20)=>S('prop',x,y,z,0,s,s*1.3,s,()=>{P(BR,39,0,0,0,s*.95,s*.62,s*.95);P(RG,39,0,.55*s,0,.85*s,1.4*s,.85*s);J(6,i=>P(LF,i%3?m:23,sin(i)*.2*s,(.7+.08*i)*s,cos(i)*.2*s,.75*s,.6*s,.75*s,i))},0,'rustle');
+// 露店: 縞の天幕と品物
+const stall=(x,y,z,ry,m=24)=>S('shop',x,y,z,ry,2.6,2.6,1.8,()=>{[-1,1].map(i=>[-1,1].map(j=>rod([i*1.2,0,j*.8],[i*1.2,2+.3*(j<0),j*.8],.035,14)));glow=1;
+  [0,PI].map(r=>P(AW,m,0,2.75,0,2.7,.6,1.05,r));glow=0;B(0,.75,.3,2.4,.08,1.1,14);B(0,.05,.82,2.4,.7,.04,12);J(30,i=>P(i%5?SP:LF,pick([23,22,24,27,20]),(i%10-4.5)*.23,.9+R(0,.06),(i/10|0)*.28,.17+.15*!(i%5)));J(2,i=>crate(-.7+i*1.4,0,1.25,R(-.2,.2)))},0,'buy');
+const cart=(x,y,z,ry,m=22)=>S('prop',x,y,z,ry,1.3,1.2,2.6,()=>{B(0,.62,0,1.1,.08,1.8,14);[-1,1].map(i=>{P(BB,12,i*.55,.85,0,.05,.4,1.8);rod([i*.42,.66,.8],[i*.42,.5,2],.035,14);T(i*.68,.55,-.2,0,()=>{P(RG,12,0,0,0,1.1,1.6,1.1,0,0,PI/2);J(4,k=>rod([0,sin(k*PI/4)*.52,cos(k*PI/4)*.52],[0,-sin(k*PI/4)*.52,-cos(k*PI/4)*.52],.025,14))})});
+  J(9,i=>P(BU,m,(i%3-1)*.3,.85+R(0,.2),((i/3|0)-1)*.5,R(.5,.7)))},['wheel',[1,0,0],360],'roll');
+// 手すり列: a→b (xz) を高さ h, k=0 石のバラスター 1鉄柵 2木柵
+const rail=(a,b,y=0,k=0)=>{let l=hypot(b[0]-a[0],b[1]-a[1]),n=ceil(l/(k?.22:.3));T((a[0]+b[0])/2,y,(a[1]+b[1])/2,atan2(-(b[1]-a[1]),b[0]-a[0]),()=>{
+  J(n,i=>k?rod([(i+.5)/n*l-l/2,.05,0],[(i+.5)/n*l-l/2,k>1?.8:1.05,0],k>1?.04:.012,k>1?14:15):P(BL,30,(i+.5)/n*l-l/2,.16,0,.2,.72,.2));
+  k?[.15,.75].map(h=>B(0,h,0,l,.05,.05,k>1?14:15)):(B(0,0,0,l,.18,.32,30),B(0,.86,0,l,.14,.36,30))})};
+// 階段: 幅w, n段, 手前(+z)が低い側。原点=最上段の奥
+const steps=(x,y,z,ry,w,n,m=31,r=.16,t=.34)=>T(x,y,z,ry,()=>J(n,i=>B(0,-r*(i+1)-1,t*(i+.5),w,1+r,t+.03,m)));
+// 洗濯物・旗・花綱: a→b の索に吊るす
+const line=(a,b,s=.4,n=7,k=0)=>rope(a,b,s,n,.012,k?13:35,(x,y,z,i)=>{let r=atan2(b[0]-a[0],b[2]-a[2])+PI/2;glow=0;k?P(TR,pick([24,26,27,25]),x,y,z,.34,-.42,.02,r):P(BB,pick([24,25,25,26,38]),x,y-.35,z,.5+.2*(i&1),.7,.025,r,R(-.1,.1))});
+// 樹木: 枝を再帰分岐させ先端に葉房。q=0 は遠景用の茂み
+const tree=(x,y,z,h=6,m=20,q=1)=>S('tree',x,y,z,0,h*.6,h,h*.6,()=>{
+  if(!q){rod([0,-1,0],[0,h*.5,0],h*.02,13);J(3,i=>P(BU,m,sin(i*2.1)*h*.12,h*(.55+.12*i),cos(i*2.1)*h*.12,h*(.62-i*.08),h*.55,h*(.6-i*.08),i));return}
+  let g=(l,r,d)=>{P(CY,13,0,l/2,0,r*2,l*1.06,r*2);if(d<2)J(d?1:3,i=>P(LF,m,R(-.1,.1)*h,l*(.6+i*.25),R(-.1,.1)*h,h*.2,h*.17,h*.2,R(0,6)));
+    d&&J(d>2?4:3,i=>T(0,l*(i%2?1:.8),0,i*2.1+R(0,1),()=>g(l*R(.6,.8),r*.62,d-1),1,R(.35,.75)))};g(h*.32,h*.028,3)});
+const cyp=(x,y,z,h=7)=>S('tree',x,y,z,0,h*.24,h,h*.24,()=>{rod([0,-1,0],[0,h*.3,0],.12,13);J(7,i=>P(CR,21,0,h*(.16+.12*i),0,h*.24*(1-abs(i-2)*.13),h*.24,h*.24*(1-abs(i-2)*.13),i))});
+// 橋: 迫持 n 径間, a→b (x,y,z), 幅w
+const bridge=(a,b,w,n,h,ty='bridge')=>{let l=hypot(b[0]-a[0],b[2]-a[2]);S(ty,(a[0]+b[0])/2,a[1]-h,(a[2]+b[2])/2,atan2(-(b[2]-a[2]),b[0]-a[0]),l,h+1,w,()=>{
+  J(n,i=>{let s=l/n,x=(i+.5)*s-l/2;P(AR,6,x,0,0,s,h+.01,w);B(x-s/2,-4,0,s*.3,5,w+1.6,7);P(OB,6,x-s/2,1,0,s*.36,2,w+1.8)});B(0,h-.05,0,l,.3,w+.3,31);[-1,1].map(i=>B(0,h+.2,i*w/2,l,.8,.35,6))},0,'cross')};
+
+// ============================================================
+// 30_plaza : Ring 0 — 広場の敷石・テラス・噴水
+// ============================================================
+const MT=[.01,.06,.12,.18,.24,.3];                              // 影の先端を記録した時刻
+const plaza=()=>{
+  const mortar=[16,.40,.03,55];
+  P(mk(grid(1,96,(u,v)=>[cos(v*2*PI)*u*32.2,-.045,sin(v*2*PI)*u*32.2])),mortar);
+  // 敷石: 同心の帯(板石)・16本の放射帯・その間を鱗張り(ヨーロッパ式の扇形敷き)で埋める
+  const st=(x,z,w,d,ry,m=36)=>P(SB,m,x,-.05,z,w,.052+R(0,.012),d,ry+R(-.04,.04),R(-.02,.02),R(-.02,.02));
+  const band=r=>r<5.7||abs(r-10)<.36||abs(r-18)<.36||r>25.6&&r<26.4||r>29.6, spoke=(x,z)=>{let r=hypot(x,z),a=atan2(z,x)/PI*8;return r>6&&abs(a-round(a))*r*PI/8<.32};
+  [5.45,10,18,26,29.9,30.5,31.1,31.7].map(r=>{let n=round(r*2*PI/.75);J(n,i=>{let a=i/n*2*PI+r;J(r==26?2:1,k=>st(cos(a)*(r+k*.4-.2*(r==26)),sin(a)*(r+k*.4-.2*(r==26)),r==26?.38:.6,.72,-a,31))})});
+  J(16,i=>{let a=i*PI/8;for(let r=6;r<29.7;r+=.42)if(!band(r))[-.15,.15].map(o=>st(cos(a)*r-sin(a)*o,sin(a)*r+cos(a)*o,.4,.27,-a,i%4?31:30))});
+  const G=1.7,q=G/2*1.42;J(76,j=>J(40,i=>{let X=(i-20+(j&1)/2)*G,Z=(j-38)*G/2;if(hypot(X,Z)<31.5)for(let r=.1;r<q;r+=.2){let n=max(3,round(r*2*PI/.205));J(n,k=>{let a=(k+j*.5)/n*2*PI,x=X+cos(a)*r,z=Z+sin(a)*r,d=hypot(x,z);
+    if(band(d)||spoke(x,z)||[[-.5,1],[.5,1],[0,2],[-1,2],[1,2]].some(([u,v])=>hypot(x-X-u*G,z-Z-v*G/2)<q-.02))return;st(x,z,.185,.19,-a)})}}));
+  // 西〜南の展望テラス: 擁壁と石の手すり
+  const tr=a=>[cos(a)*31.7,-sin(a)*31.7];
+  P(mk(grid(3,120,(u,v)=>[cos(v*2*PI)*(u<.4?32.6:u>.9?31.4:32.2+.0),[-9,-.3,.06,.06][round(u*3)],-sin(v*2*PI)*(u<.4?32.6:u>.9?31.4:32.2)])),7);
+  for(let i=163;i<298;i+=9)if(i!=235){let a=i*PI/180,b=(i+8.2)*PI/180;let c=add(tr(a),tr(b)).map(v=>v/2);S('prop',c[0],0,c[1],0,abs(sin(a))*5+.3,1,abs(cos(a))*5+.3,()=>T(-c[0],0,-c[1],0,()=>rail(tr(a),tr(b))));let p=tr(a-.007);B(p[0],0,p[1],.55,1.25,.55,30,a);P(SP,30,p[0],1.45,p[1],.5)}
+  // 街灯・ベンチ・植木鉢
+  J(12,i=>{let a=(i+.2)*PI/6;i-6&&lamp(cos(a)*21.5,0,-sin(a)*21.5,3.9,-a)});
+  J(8,i=>{let a=(i+.1)*PI/4;i-4&&(bench(cos(a)*23,0,-sin(a)*23,a-PI/2),planter(cos(a+.08)*23.3,0,-sin(a+.08)*23.3,.8,20))});
+  // 影の日時計: 尖塔の影が通る時刻ごとの真鍮の標
+  MT.map((t,i)=>{let p=tip(t);S('prop',p[0],0,p[1],-p[2],1.4,.03,1.4,()=>{P(CY,16,0,-.01,0,.42,.06,.42);J(i+1,k=>B(.75,-.02,(k-i/2)*.1,.3,.05,.045,16));B(-1.1,-.02,0,1.2,.045,.05,16)},0,'chime')});
+};
+// ---- 噴水: 三段の水盤・イルカ・水の幕・水滴 ----
+const fountain=()=>S('water',0,0,0,0,10.4,5.6,10.4,()=>{
+  const st=30;
+  P(lathe([5.2,0,5.2,.16,4.95,.2,4.95,.5,5.15,.56,5.15,.66,4.5,.66,4.5,.1,0,.1],64),st);
+  J(16,i=>{let a=i*PI/8;B(cos(a)*5,.16,sin(a)*5,.16,.36,.4,31,-a);P(SP,st,cos(a+PI/16)*4.97,.35,sin(a+PI/16)*4.97,.12,.22,.5,-a-PI/16)});
+  P(mk(grid(24,72,(u,v)=>[sin(v*2*PI)*u*4.55,.46,cos(v*2*PI)*u*4.55,0]),.6,0,0),28);
+  J(40,i=>{let a=i*2.4,r=1.3+3.1*sqrt(i/40);B(cos(a)*r,.1,sin(a)*r,.35,.03,.35,[33,26,17][i%3],a)});
+  P(lathe([1.25,.1,1.25,.7,.95,.8,.6,1.1,.42,1.6,.5,1.95,.9,2.1,2.1,2.35,2.25,2.5,2.15,2.55,1.9,2.42,.5,2.3,.34,2.7,.28,3.2,.4,3.45,1.05,3.65,1.15,3.78,1.05,3.8,.9,3.7,.2,3.62,.16,4,.26,4.15,.1,4.4,.2,4.6,0,4.85],36),st);
+  J(12,i=>{let a=i*PI/6;P(SP,st,cos(a)*1.55,2.2,sin(a)*1.55,.5,.2,.62,-a);P(SP,st,cos(a)*.75,3.55,sin(a)*.75,.3,.14,.4,-a);P(BL,st,cos(a)*.7,.72,sin(a)*.7,.3,1.4,.3)});
+  // イルカ4頭（距離場→メッシュ）
+  let q=[[0,.0,1.05],[0,.05,.8],[0,.3,.5],[0,.75,.32],[0,1.2,.42],[0,1.45,.62]],D=blob((x,y,z)=>{let d=cap(x,y,z,[0,.12,1.02],[0,.02,1.34],.13,.05);J(5,i=>d=smin(d,cap(x,y,z,q[i],q[i+1],[.2,.25,.24,.17,.1][i],[.25,.24,.17,.1,.05][i]),.12));
+    d=smin(d,ell(abs(x),y,z,.18,1.52,.72,.2,.04,.13),.06);d=smin(d,ell(x,y,z,0,.62,.62,.03,.2,.14),.08);d=smin(d,ell(abs(x),y,z,.28,.1,.72,.2,.04,.12),.06);return min(max(d,-hypot(abs(x)-.13,y-.16,z-1.08)+.045),hypot(abs(x)-.13,y-.16,z-1.08)-.032)},-.6,-.4,-.1,.6,1.8,1.5,.035);
+  J(4,i=>T(0,.62,0,i*PI/2+PI/4,()=>P(D,17,0,0,1.0,1.25)));
+  // 水: 上段・中段の幕、イルカの吐く弧、頂の噴き上げ
+  const w=(f,U=26,V=8)=>P(mk(grid(U,V,f),-1,0,0),28);
+  [[1.12,3.76,2.5,.5],[2.22,2.5,.46,.75]].map(([r,a,b,o])=>w((u,v)=>{let t=v*2*PI,s=n2(sin(t)*9+9,cos(t)*9+9),q=r+o*sqrt(u)*(.8+.4*s);return[sin(t)*q,mix(a,b,u**1.6),cos(t)*q,.25+.6*u*s]},14,96));
+  J(4,i=>{let e=i*PI/2+PI/4;w((u,v)=>{let q=2.62+u*1.5,r=.035+.05*u+.02*n2(u*30,v*9),a=v*2*PI;return[sin(e)*q+cos(e)*cos(a)*r,.68+1.2*u-1.55*u*u+sin(a)*r,cos(e)*q-sin(e)*cos(a)*r,.3+.5*u]},20,7)});
+  J(9,i=>{let e=i*.7,h=i?.5:1.1;w((u,v)=>{let q=(i?1:.1)*u*.85,r=.03+.04*u,a=v*2*PI;return[sin(e)*q+cos(e)*cos(a)*r,4.7+h*(3*u-4.6*u*u)*(i?1:u<.5?1:.6)+sin(a)*r,cos(e)*q-sin(e)*cos(a)*r,.4+.5*u]},16,6)});
+  dyn.push(t=>{let c=C;C=trs(0,0,0);own=1;J(2400,i=>{let k=i%3,a=h2(i,1)*2*PI,v=(h2(i,2)+t*40+tm*.9)%1,s=.004+.012*h2(i,3)**3,r=k==0?mix(1.1,1.75,v**.5):k==1?mix(2.25,3.1,v**.5):2.9+(h2(i,4)-.5)*1.1,y=k==0?mix(3.7,2.5,v*v):k==1?mix(2.45,.5,v*v):.48+.7*h2(i,5)*(v-v*v)*4;r+=(h2(i,6)-.5)*.35;
+    P(DR,[10,.8,.03,220],cos(a)*r,y,sin(a)*r,s*2,s*(k<2?7:4),s*2)});C=c;own=0});
+});
+const DR=mk(cube(0,0,0,1,1,1).map(p=>{let l=hypot(...p)*1.2;return[p[0]/l,p[1]/l,p[2]/l,1]}),-1,0,0);
+
+// ============================================================
+// 35_tower : Ring 0 — 時計塔（影で広場を横切る主役の建物）
+// ============================================================
+const TWX=-25,TWZ=5,TWH=41;
+const tower=()=>S('tower',TWX,0,TWZ,0,7.2,TWH,7.2,()=>{
+  const w=6,q=7,a=30;B(0,-7,0,8.4,7.6,8.4,q);B(0,.6,0,7.8,.5,7.8,a);B(0,1,0,7,20,7,w);
+  [5.6,11,16.5].map(y=>{B(0,y,0,7.5,.3,7.5,a);B(0,y+.3,0,7.3,.16,7.3,a)});
+  J(4,i=>T(0,0,0,i*PI/2,()=>{
+    J(20,j=>B(3.35,1.1+j,3.35,j&1?.9:1.25,.94,j&1?1.25:.9,a));                                            // 隅石
+    i%2?door(0,1.1,3.52,1.6,2.8,12,2):win(0,1.9,3.52,1.2,1.9,1,1);
+    [6.6,12].map((y,k)=>[-1.5,1.5].map(x=>win(x,y+.4,3.52,1,2.2,1,1)));[-1.05,1.05,3.15,-3.15].map(x=>J(2,k=>B(x,16.6,3.6,.35,.1,.35,a)));
+    lamp(2.3,3.6,3.5,1,0,1);
+    // 時計の段
+    B(0,17,3.45,6.4,6.3,.3,6);J(9,k=>B((k-4)*.8,22.9,3.7,.34,.5,.4,a));
+    P(CY,a,0,20,3.62,5.3,.34,5.3,0,PI/2);P(CY,[16,.90,.035,92],0,20,3.72,4.6,.24,4.6,0,PI/2);
+    T(0,20,3.86,0,()=>{[4.7,3.1,.9].map(r=>P(RG,16,0,0,0,r,1.1,r,0,PI/2));
+      J(60,k=>P(BX,15,sin(k*PI/30)*2.18,cos(k*PI/30)*2.18,0,.05,k%5?.1:.2,.05,0,0,-k*PI/30));
+      'XII,I,II,III,IV,V,VI,VII,VIII,IX,X,XI'.split(',').map((s,k)=>T(sin(k*PI/6)*1.82,cos(k*PI/6)*1.82,0,0,()=>[...s].map((c,j)=>{let x=(j-(s.length-1)/2)*.15,b=(o,r)=>P(BX,15,x+o,0,0,.05,.42,.05,0,0,r);c=='I'?b(0,0):c=='V'?(b(-.04,.16),b(.04,-.16)):(b(0,.32),b(0,-.32))}),1,0,-k*PI/6));
+      let c=C,o=own;dyn.push(t=>{let h=mix(4.4,6.15,t),d=C;C=c;own=o;[[h/12,1.25,.2],[h,1.95,.13]].map(([r,l,b],k)=>{r*=2*PI;P(BB,15,sin(r)*l*.4,cos(r)*l*.4,.07+k*.05,b,l*1.2,.04,0,0,-r);P(SP,16,sin(r)*l*.72,cos(r)*l*.72,.07+k*.05,b*2,b*2,.06)});P(SP,16,0,0,.12,.34);C=d})});
+    // 鐘楼: 迫持の開口と手すり、小尖塔
+    B(0,23.4,3.3,7.9,.45,1.2,a);P(AR,6,-1.6,23.8,2.9,3.2,5.4,.7);P(AR,6,1.6,23.8,2.9,3.2,5.4,.7);J(17,k=>P(BL,a,(k-8)*.45,23.85,3.75,.24,.7,.24));B(0,24.55,3.75,7.7,.16,.34,a);
+    B(0,29.2,3,7.2,.5,1.4,a);P(TR,6,0,29.6,2.9,3.4,2.4,.7);P(RG,16,0,30.4,3.3,.9,2,.9,0,PI/2);
+    P(CY,6,3.2,27,3.2,1.1,6.6,1.1);P(OB,11,3.2,30.2,3.2,1.6,3.8,1.6);P(SP,16,3.2,34.1,3.2,.3)}));
+  P(OB,11,0,29.6,0,7.4,TWH-31.5,7.4);J(8,i=>rod([sin(i*PI/4)*3.6,29.7,cos(i*PI/4)*3.6],[0,TWH-1.9,0],.08,17));
+  J(3,i=>P(SP,16,0,TWH-2+i*.5,0,.6-i*.16));rod([0,TWH-2,0],[0,TWH+1.2,0],.05,16);P(TR,16,0,TWH+.6,.5,.04,.35,1);P(RG,16,0,TWH+.2,0,.9,1,.9);
+  // 鐘（揺れる可動部）
+  S('prop',0,24.6,0,0,1.9,2,1.9,()=>{B(0,2.2,0,5.4,.3,.3,13);P(BEL,39,0,0,0,1.9,2,1.9);P(SP,15,0,.1,0,.35)},['bell',[1,0,0],35],'ring')});
+const BEL=lathe([.5,0,.46,.08,.36,.3,.3,.7,.2,.88,0,.95,0,1],20);
+
+// ============================================================
+// 40_princess : 姫。頭・腕・手は距離場→メッシュ、髪・衣装は掃引曲面。単位は dm（0.1倍で配置）
+// 頭の原点=両耳の中点, +z=正面。胴は BY だけ持ち上げて首の長さを決める
+// ============================================================
+const EX=.33,EY=.0,EZ=.60,ER=.245,BY=.42;                         // 眼球の中心・半径, 胴の持ち上げ
+const smax=(a,b,k)=>-smin(-a,-b,k);
+const lidU=u=>.088*(1-(u/.2)**2)*(1+u*1.2), lidL=u=>-.078*(1-(u/.2)**2);       // 上下まぶたの縁
+const headF=(X,y,z)=>{let x=abs(X),d=ell(x,y,z,0,.34,-.10,.80,.88,.94),l,u,v,Y=y-BY,E=(k,...a)=>d=smin(d,ell(x,y,z,...a),k);
+  E(.35,0,-.22,.14,.62,.70,.68);d=smin(d,cap(x,y,z,[.46,-.42,.04],[.10,-.80,.46],.2,.15),.25);E(.22,0,-.83,.53,.14,.12,.14);
+  E(.3,.33,-.27,.55,.24,.20,.21);                                         // 頬
+  d=smax(d,-ell(x,y,z,.33,.02,1.02,.22,.12,.18),.2);                                        // 眼窩
+  d=smin(d,cap(x,y,z,[0,.12,.79],[0,-.22,.935],.045,.055),.14);E(.07,0,-.245,.955,.070,.060,.07);E(.05,.066,-.272,.895,.042,.036,.055); // 鼻
+  d=smax(d,-ell(x,y,z,.036,-.312,.915,.020,.012,.03),.02);
+  E(.14,0,-.51,.70,.24,.12,.125);                                          // 口元の丘
+  // 唇: 口角の上がった合わせ目 l から上下へ、表面を膨らませる
+  l=y+.530-1.05*x*x;u=1-(x/.235)**2;if(u>0&&z>.4&&abs(l)<.1){u=l>0?l/(.066*u**.6*(1+.22*exp(-(((x-.055)/.035)**2))-.18*exp(-((x/.03)**2)))):-l/(.080*u**.55);if(u<1)d-=sin(PI*u**.8)*(l>0?.030:.042)}else u=2;
+  d=smin(d,smax(hypot(x-EX,y-EY,z-EZ)-ER-.020,.62-z,.02),.05);                              // まぶた
+  let w=x-EX;v=y-EY-w*.16;d=smax(d,-max(v-lidU(w),lidL(w)-v,.6-z),.010);                                            // 眼の開き
+  E(.05,.80,-.06,-.08,.05,.18,.11);
+  d=smin(d,cap(x,y,z,[0,-.6,-.2],[0,-1.7,-.32],.30,.30),.2);d=smin(d,cap(x,Y,z,[0,-2.2,-.36],[.92,-2.42,-.36],.28,.27),.35);d=smin(d,ell(x,Y,z,0,-2.75,-.22,.86,.7,.5),.3);
+  mA=u<.96?u<.13?1.6:1:.42*exp(-((x-.40)**2+(y+.25)**2)*16)*(z>.3)+.22*exp(-(x*x+(y+.26)**2)*90)*(z>.8);return d};
+const handF=(x,y,z)=>{let d=ell(x,y,z,.0,.42,0,.35,.46,.12);d=smin(d,cap(x,y,z,[0,-.3,0],[0,.2,0],.15,.18),.15);
+  J(4,i=>{let X=-.26+i*.17,L=[.40,.50,.54,.47][i],a=.12+.13*(3-i),k=[X,.76+[0,.06,.07,.03][i],0],q=[X*1.18,k[1]+L*.55*cos(a),L*.55*sin(a)],e=[X*1.3,q[1]+L*.55*cos(a*2.4),q[2]+L*.55*sin(a*2.4)];d=smin(d,min(cap(x,y,z,k,q,.076,.066),cap(x,y,z,q,e,.066,.045)),.045)});
+  return smin(d,min(cap(x,y,z,[.22,.16,.03],[.46,.46,.12],.10,.075),cap(x,y,z,[.46,.46,.12],[.55,.76,.16],.072,.05)),.08)};
+const jewel=[[5,.52,.17,15],[5,.50,.14,255]];
+const princess=()=>T(3.5,0,5.4,-.27,()=>S('character',0,0,0,0,1.1,1.62,1.1,()=>T(0,1.26,0,0,()=>{
+  const skin=[11,.74,.060,50],hair=[12,.43,.068,62,.05],silk=[14,.66,.080,268],silk2=[14,.82,.035,330],gold=[5,.78,.115,84],pearl=[16,.92,.02,80],at0=(m,k)=>P(k,m);
+  at0(skin,blob(headF,-1.35,-3,-1.15,1.35,1.4,1.2,.018));
+  // 顔: 眼球・まつ毛・眉（肌の表面を前から探索して貼り付ける）
+  const zs=(x,y)=>{let z=1.2;J(50,()=>z-=max(headF(x,y,z),.0004)*.8);return z},lid=(u,o)=>{let y=u*.16+lidU(u);return[u,y,sqrt(max(.01,(ER+o)**2-u*u-y*y))]};
+  [-1,1].map(s=>{P(SP,[13,.50,.10,235],s*EX,EY,EZ,ER*2,ER*2,ER*2,-.1-s*.02,-.04);
+    let L=[];J(24,i=>{let u=-.17+i*.0155,[a,y,z]=lid(u,.02),l=.03+.06*i/24;L.push(...tube(4,3,t=>[s*(EX+a+(u*.8+.05)*t*l*7),y+l*(t*.1+t*t*.8),EZ+z+l*t*(1-.3*t)],t=>.008*(1.05-t)))});
+    L.push(...tube(14,5,t=>{let[a,y,z]=lid(-.2+t*.41,.022);return[s*(EX+a),y+.004,EZ+z]},t=>.012*sin(PI*min(1,t+.15))));
+    J(48,i=>{let t=i/47,x=.12+t*.44,y=.285+.085*sin(t*2.4)-.03*t+((i%4)-1.5)*.014*(1.25-t);L.push(...tube(3,4,q=>{let X=x+q*.12,Y=y+q*.03*(1-t*1.9);return[s*X,Y,zs(X,Y)+.004]},q=>.017*(1.1-q)))});
+    at0([12,.24,.045,48],mk(L,-1))});
+  // 髪: 地肌の帽子 + 分け目→側頭/後頭→背へ落ちる房 + 編み込みの冠
+  at0([12,.36,.07,55],blob((X,y,z)=>{let x=abs(X);return smax(ell(x,y,z,0,.36,-.14,.84,.93,.95),-max(y-.80+.8*(x/.8)**3,.10-z),.08)},-1,-1,-1.3,1,1.5,1.1,.05));
+  let L=[],lock=(pt,w,n=30)=>{let F=memo(u=>{let p=pt(u),o=nrm([p[0],max(0,p[1]-.3),p[2]+.15]);return[p,o,nrm(cross(add(pt(u+.02),p,-1),o))]});L.push(...grid(n,7,(u,v)=>{let[p,o,b]=F(u),a=v*2*PI,r=w*sin(PI*min(1,u*3+.15)/2)*(1-u**4*.9);return[...add(add(p,b,cos(a)*r),o,sin(a)*r*.5),v]}))};
+  J(330,i=>{let s=i&1?1:-1,a=h2(i,1),b=h2(i,2),c=h2(i,3),f=1.95*a**.8,K=1.02+.09*c,X=.86*K*sin(f)*s,Z=-.14-.95*K*cos(f),z0=mix(-.55,.60,min(1,a+.12*c)**1.2),fr=a>.86&&c>.35,len=fr?R(1.9,2.8):mix(2.7,4.3,b);
+    lock(u=>{let p=min(u/.36,1),g=max(0,u-.36)/.64,x=mix(s*.012,X,sin(p*PI/2)),z=mix(z0,Z,p*p*(1.6-.6*p)),e=1-(x/.87/K)**2-((z+.14)/.96/K)**2,y=.36+.94*K*sqrt(max(e,0));
+      y-=g*len;x=mix(x,s*(fr?.78+.12*b:.15+.72*c),ss(0,.75,g));z=mix(z,fr?.22+.2*b:-.72-.36*b,ss(.02,.8,g));let w=min(1,g*2)*.075;return[x+w*sin(g*(8+3*b)+c*6),y,z+w*cos(g*(7+3*c)+b*6)]},.075+.055*c)});
+  at0(hair,mk(L,-1));L=[];J(3,k=>L.push(...tube(100,6,u=>{let a=u*2*PI,q=u*22*PI+k*2*PI/3,r=.045*sin(q),h=.03*sin(q*2);return[sin(a)*(.80+r),.82+.10*cos(a)+h,cos(a)*(.78+r)-.12]},()=>.06)));at0(hair,mk(L,-1));
+  // 冠
+  at0(gold,mk([1,.97].flatMap(q=>grid(2,140,(u,v)=>{let a=v*2*PI,f=.4+.6*max(0,cos(a)),h=.09+f*.40*abs(cos(a*4.5))**3;return[sin(a)*.62*q,1.04+u*h+.10*cos(a),cos(a)*.62*q-.08]}))));
+  J(9,k=>{let a=k*2*PI/9,f=.4+.6*max(0,cos(a)),y=1.04+.10*cos(a);P(SP,pearl,sin(a)*.62,y+.11+f*.40,cos(a)*.62-.08,.07);P(SP,jewel[k%2],sin(a)*.635,y+.10,cos(a)*.635-.08,.085)});
+  T(0,BY,0,0,()=>{
+  // 胴衣・袖・腕・手
+  const an=a=>a>PI?a-2*PI:a,top=a=>-2.68+.10*sin(a)**2-.10*exp(-((an(a)*3.2)**2)),bod=(y,a)=>{let t=clamp((y+2.72)/-2),x=mix(.93,.62,ss(.15,.95,t)),z=mix(.60,.50,t)+.14*exp(-(((t-.2)*5)**2))*(cos(a)>0?abs(sin(a*2)*.5)+.75:0);return[sin(a)*x,y,cos(a)*z-.24]};
+  at0(silk,mk(grid(22,64,(u,v)=>[...bod(mix(top(v*2*PI),-4.75,u),v*2*PI),0])));
+  L=[];J(3,k=>L.push(...tube(70,5,u=>{let a=u*2*PI,p=bod(k>1?-4.62:top(a)-k*.08,a);return[p[0]*1.02,p[1],(p[2]+.24)*1.02-.24]},()=>[.035,.018,.07][k])));at0(gold,mk(L));
+  J(7,k=>P(SP,k%2?gold:jewel[0],0,-2.95-k*.24,bod(-2.95-k*.24,0)[2]+.01,.07));J(17,k=>{let a=(k-8)*.17;P(SP,pearl,sin(a)*.40,-1.98-.36*cos(a*.9),-.30+.44*cos(a),.055)});P(SP,jewel[1],0,-2.42,.17,.12);
+  // 腕の関節 [肩,肘,手首]。右(-x)は水へ差し伸べ、左(+x)は裾に添える
+  [[-1,[-1.1,-2.5,-.3],[-1.66,-3.4,-.35],[-2.55,-3.35,.05]],[1,[1.1,-2.5,-.3],[1.52,-3.65,-.4],[1.62,-4.6,.15]]].map(([s,a,b,c])=>{
+    at0(skin,blob((x,y,z)=>{mA=0;return smin(cap(x,y,z,a,b,.26,.21),cap(x,y,z,b,c,.215,.14),.08)},...a.map((v,i)=>min(v,b[i],c[i])-.35),...a.map((v,i)=>max(v,b[i],c[i])+.35),.05));
+    let d=nrm(add(c,b,-1));T(...c,atan2(d[0],d[2]),()=>P(HD,skin,0,0,0,.9*s,.9,.9,s<0?2.6:-1.6),1,acos(d[1]));
+    P(PF,silk,a[0]*1.03,a[1]-.05,a[2],1,.86,1,0,0,s*.42);P(RG,gold,...add(a,add(b,a,-1),.42),.60,1,.60,0,0,s*.5)});
+  // スカート: 下裳(ひだ) と 前の開いた上裳(波形の裾・金の縁・真珠)
+  const sk=(t,a,o,k)=>{let r=.60+4.3*(1-(1-t)**2.1)*(1+.06*cos(a+PI)),f=sin(a*11+1.6*sin(a*2.+k)+t*1.2)*.6+sin(a*23+k*3+2.4*sin(a*3))*.4;r=r*(1+(f-.3*f*f)*.14*ss(.0,.8,t))+o;return[sin(a)*r,-4.68-t*8.32,cos(a)*r*mix(.82,1,ss(0,.4,t))-.24+(1-ss(0,.5,t))*.02]};
+  at0(silk2,mk(grid(40,330,(u,v)=>[...sk(u*.995,v*2*PI,0,0),u]),-1));
+  const E=u=>mix(.42,2*PI-.42,u),hem=a=>.80-.10*abs(sin(a*4.5))+.07*cos(a+PI);
+  at0(silk,mk(grid(34,290,(u,v)=>{let a=E(v),t=u*hem(a);return[...sk(t,a,.10+.10*u,0),u]}),-1));
+  L=[...tube(330,5,u=>sk(hem(E(u)),E(u),.215,0),()=>.045)];[.42,2*PI-.42].map(a=>L.push(...tube(40,5,u=>sk(u*hem(a)+.001,a,.12+.1*u,0),()=>.04)));at0(gold,mk(L,-1));
+  J(150,i=>{let a=E(i/149),p=sk(hem(a)-.03,a,.26,0),q=sk(.94+.015*sin(i*1.26),i/150*2*PI,.05,0);P(SP,i%3?pearl:gold,...p,.07);P(SP,gold,...q,.075);i%5||P(RG,gold,...q,.3,.7,.3,i/150*2*PI,PI/2)});
+  // 腰の後ろのリボン
+  [-1,1].map(s=>{at0(silk,mk(grid(14,10,(u,v)=>{let a=u*2*PI,w=(v-.5)*(.35+.5*sin(u*PI));return[s*(.1+.75*sin(u*PI)),-4.6+.32*sin(a)+w*.6,-.85-.30*sin(u*PI)-w*.2]})));
+    at0(silk,mk(grid(20,8,(u,v)=>[s*(.12+.5*u+(v-.5)*(.3+.3*u)),-4.65-3.2*u,-.86-2.2*u**.7-.12*sin(u*9+v*4)])))})});
+},.1),0,'greet'));
+const HD=blob(handF,-.6,-.5,-.35,.8,1.8,.95,.03);
+const PF=mk(grid(14,72,(u,v)=>{let b=u*PI,a=v*2*PI,r=.52*sin(b)**.7*(1+.05*sin(a*18)*sin(b)**2);return[sin(a)*r,-cos(b)*.50,cos(a)*r,.5]}));
+
+// ============================================================
+// 90_render : WebGL2 遅延描画と蓄積
+// 1フレーム = 影(太陽2枚 + 乱択光源) → 鏡映 → 本描画 → 蓄積 → 仕上げ
+// ============================================================
+const cv=document.querySelector('canvas'),g=cv.getContext('webgl2',{antialias:!1});/*GLHASH*/['EXT_color_buffer_float','OES_texture_float_linear'].map(e=>g.getExtension(e));
+const FULL='void main(){gl_Position=vec4(gl_VertexID%2*4-1,gl_VertexID/2*4-1,0,1);}';
+const prog=(v,f)=>{let p=g.createProgram();[v,f].map((s,i)=>{let h=g.createShader(35633-i);g.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2D;'+s);g.compileShader(h);
+    /*DEV*/if(!g.getShaderParameter(h,35713))console.log(g.getShaderInfoLog(h));/*END*/g.attachShader(p,h)});g.linkProgram(p);
+  let U={};J(g.getProgramParameter(p,35718),i=>{let a=g.getActiveUniform(p,i),l=g.getUniformLocation(p,a.name);U[a.name.split('[')[0]]=v=>{let t=a.type;t==35676?g.uniformMatrix4fv(l,!1,v):g['uniform'+(t==5126?'1f':t<35667?t-35662+'fv':'1i')](l,v)}});
+  return(o)=>{g.useProgram(p);for(let k in o)U[k]&&U[k](o[k])}};
+const pgeo=prog(COMMON+ATL+GEOV,COMMON+ATL+GEOF),pbake=prog(COMMON+ATL+GEOV,COMMON+ATL+BAKEF),pdep=prog(COMMON+ATL+GEOV,'in float vA;out vec4 o;void main(){o=vec4(1);}'),
+  plit=prog(FULL,COMMON+LIGHTF),pacc=prog(FULL,'uniform sampler2D g0,g1;uniform float uZ;out vec4 o;void main(){ivec2 I=ivec2(gl_FragCoord.xy);o=mix(texelFetch(g1,I,0),texelFetch(g0,I,0),uZ);}'),ppost=prog(FULL,COMMON+POSTF);
+// ---- 行列 ----
+const m4=(A,B)=>{let r=[];J(16,i=>{let s=0;J(4,k=>s+=A[k*4+i%4]*B[(i>>2)*4+k]);r.push(s)});return r};
+const basis=d=>{let f=nrm(d),s=nrm(cross(f,abs(f[1])>.99?[0,0,1]:[0,1,0]));return[s,cross(s,f),f]};
+const view=(e,b)=>{let[s,u,f]=b;return[s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,e),-dot(u,e),dot(f,e),1]};
+const pers=(e,b,t,A,n,f,jx=0,jy=0)=>m4([1/t/A,0,0,0,0,1/t,0,0,jx,jy,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],view(e,b));
+const orth=(c,d,r,z=700)=>m4([1/r,0,0,0,0,1/r,0,0,0,0,-1/z,0,0,0,0,1],view(c,basis(d.map(v=>-v))));
+// ---- 転送: 部品×区域(距離リング×方位)ごとに VAO を作り、錐台外は描かない ----
+const vb=parts=>parts.map(p=>{if(!p[4]){let v=g.createBuffer(),i=g.createBuffer();g.bindVertexArray(null);g.bindBuffer(34962,v);g.bufferData(34962,new F32(p[0]),35044);g.bindBuffer(34963,i);g.bufferData(34963,new Uint32Array(p[1]),35044);
+  let r=0;J(p[0].length/7,j=>r=max(r,hypot(p[0][j*7],p[0][j*7+1],p[0][j*7+2])));p[4]=[v,i,p[1].length,r]}return p[4]});
+const up_=inst=>{let D=[];vb(parts);inst.map((L,k)=>{let G={};L.map(a=>{let r=hypot(a[9],a[11]),q=a[20]?99:r<34?0:(r<80?1:r<220?2:3)*8+(atan2(a[11],a[9])/PI*4+4&7);(G[q]??=[]).push(a)});
+  for(let q in G){let L=G[q],n=L.length,F=new F32(n*20),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],[v,i,c,pr]=parts[k][4],mr=0;
+    L.map((a,j)=>{F.set(a.slice(0,20),j*20);let r=pr*max(hypot(a[0],a[1],a[2]),hypot(a[3],a[4],a[5]),hypot(a[6],a[7],a[8]));mr=max(mr,r);J(3,x=>{lo[x]=min(lo[x],a[9+x]-r);hi[x]=max(hi[x],a[9+x]+r)})});
+    let A=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(A);g.bindBuffer(34962,v);[[3,0],[3,12],[1,24]].map(([s,o],i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,s,5126,!1,28,o)});
+    g.bindBuffer(34962,b);g.bufferData(34962,F,35044);[0,12,24,36,48,64].map((o,i)=>{g.enableVertexAttribArray(i+3);g.vertexAttribPointer(i+3,i<4?3:4,5126,!1,80,o);g.vertexAttribDivisor(i+3,1)});g.bindBuffer(34963,i);
+    D.push([A,c,n,lo.map((v,i)=>(v+hi[i])/2),hypot(...lo.map((v,i)=>hi[i]-v))/2,parts[k],q==99,b,mr])}});return D};
+let draws=[],dd=[],noHero=0;
+const draw=(p,M,sh)=>{p({uV:M});let rx=hypot(M[0],M[4],M[8]),ry=hypot(M[1],M[5],M[9]),rw=hypot(M[3],M[7],M[11]);
+  draws.concat(dd).map(([A,c,n,o,r,pt,h,_,mr])=>{if(sh&&!pt[3]||h&&noHero)return;let f=i=>M[i]*o[0]+M[i+4]*o[1]+M[i+8]*o[2]+M[i+12],w=f(3);if(mr*ry<.0014*(w-r*rw)||abs(f(0))>w+r*(rx+rw)||abs(f(1))>w+r*(ry+rw))return;
+    p({uB:pt[2]});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})};
+// ---- 描画先 ----
+const tex=(w,h,f,l=0,mip=1)=>{let t=g.createTexture(),T=l?35866:3553;g.bindTexture(T,t);l?g.texStorage3D(T,1,f,w,h,l):g.texStorage2D(T,mip,f,w,h);
+  [10241,10240,10242,10243,34892].map((k,i)=>g.texParameteri(T,k,i>3?f==36012?34894:0:i>1?33071:i||mip<2?9729:9987));t.T=T;return t};
+const fbo=(w,h,ts,d)=>{let f=g.createFramebuffer();g.bindFramebuffer(36160,f);ts.map((t,i)=>g.framebufferTexture2D(36160,36064+i,3553,t,0));g.drawBuffers(ts.map((_,i)=>36064+i));
+  if(d){let r=g.createRenderbuffer();g.bindRenderbuffer(36161,r);g.renderbufferStorage(36161,36012,w,h);g.framebufferRenderbuffer(36160,36096,36161,r)}return{f,t:ts,w,h}};
+const gb=(w,h)=>fbo(w,h,[34842,34842,34836,34842].map(f=>tex(w,h,f)),1);
+const layers=(n,l)=>{let t=tex(n,n,36012,l);t.f=[...Array(l)].map((_,i)=>{let f=g.createFramebuffer();g.bindFramebuffer(36160,f);g.framebufferTextureLayer(36160,36096,t,0,i);g.drawBuffers([0]);return f});t.n=n;return t};
+const bindT=ts=>ts.map((t,i)=>{g.activeTexture(33984+i);g.bindTexture(t.T,t)});
+const on=(b,w=b.w,h=b.h)=>{g.bindFramebuffer(36160,b.f??b);g.viewport(0,0,w,h);g.enable(2929)};
+let W,H,MW,MH,GB,GM,LT,LM,AC,sunT,skyN,skyF,NL=16;
+const size=(w,h,q=1)=>{W=cv.width=w;H=cv.height=h;MW=w*.6|0;MH=h*.6|0;GB=gb(W,H);GM=gb(MW,MH);LT=fbo(W,H,[tex(W,H,34842)]);LM=fbo(MW,MH,[tex(MW,MH,34842)]);AC=[0,1].map(()=>fbo(W,H,[tex(W,H,34842,0,9)]));
+  sunT=layers(4096*q,2);skyN=layers(2048*q,NL);skyF=layers(1024*q,NL)};
+const rsm=gb(64,64),topB=gb(1024,1024);
+const geo=(b,M,o)=>{on(b);WM&&(bindT([TW,...WM.t]),o={...o,uTw:0,uW0:1,uW1:2,uAT:AT,uAD:AD/*DEV*/,uWx:WXON/*END*/});[0,1,2,3].map(i=>g.clearBufferfv(6144,i,[0,0,0,0]));g.clearBufferfv(6145,0,[1]);pgeo(o);draw(pgeo,M)};
+const depth=(f,n,M,o)=>{g.bindFramebuffer(36160,f);g.viewport(0,0,n,n);g.enable(2929);g.clearBufferfv(6145,0,[1]);pdep(o);draw(pdep,M,1)};
+const read=(b,i,w)=>{g.bindFramebuffer(36160,b.f);g.readBuffer(36064+i);let a=new F32(w*w*4);g.readPixels(0,0,w,w,6408,5126,a);return a};
+// ---- 過程 t: 太陽の移動・灯・影の先端 ----
+let t=.9,S0,sunC,uM=[],haze=0;
+const sunDir=t=>{let e=mix(62,12.5,t**.8)*PI/180,a=mix(238,199,t)*PI/180;return[cos(a)*cos(e),sin(e),-sin(a)*cos(e)]};
+const tip=t=>{let d=sunDir(t),k=TWH/d[1];return[TWX-d[0]*k,TWZ-d[2]*k,atan2(-d[2],-d[0]),t]};
+const setT=v=>{t=v;S0=sunDir(t);sunC=lch(.93-.08*t,.045+.085*t,84-22*t).map(v=>v*mix(4.2,4.6,t));uM=MT.flatMap(tip);
+  dd.map(d=>{g.deleteVertexArray(d[0]);g.deleteBuffer(d[7])});let o=inst.slice();o.map((_,i)=>inst[i]=[]);dyn.map(f=>f(t));while(o.length<inst.length)o.push([]);tag(DY=inst.slice(),NW);dd=up_(inst);o.map((v,i)=>inst[i]=v)};
+const dyn=[];                                                   // 時間で動く部品（針・水滴）
+// ---- 1フレーム ----
+let fr=0,ac=0,tm=0,cam,lights=[],rs;
+const hal=(i,b)=>{let f=1,r=0;for(;i;i=i/b|0)r+=(f/=b)*(i%b);return r};
+const setCam=c=>{cam=c;fr=ac=0;lights=[]};
+// cam=[視点,注視点,縦画角(度),近景影の半径,絞り,露出]
+const frame=(n,fresh=2)=>{let[e,c,fov,rad,ap=0,ex=1]=cam,A=W/H,tn=Math.tan(fov*PI/360),i=fr+1,jx=(hal(i,2)-.5)*2/W,jy=(hal(i,3)-.5)*2/H,b=basis(add(c,e,-1)),fd=hypot(...add(c,e,-1));
+  let q=sqrt(hal(i,5))*ap,w=hal(i,7)*2*PI,E=add(add(e,b[0],cos(w)*q),b[1],sin(w)*q),dx=-cos(w)*q/fd/tn/A,dy=-sin(w)*q/fd/tn,M=pers(E,b,tn,A,.05+fd*.004,9000,jx-dx,jy-dy);
+  let o={uS:S0,uE:E,uT:t,uD:tm,uJ:fr%997,uM};
+  // 太陽の影（円盤内で揺らして半影にする）
+  let sb=basis(S0),h=sqrt(hal(i,3))*.012,a=hal(i,2)*2*PI,sd=nrm(add(add(S0,sb[0],cos(a)*h),sb[1],sin(a)*h)),off=add(add(c,sb[0],(hal(i,5)-.5)*rad/500),sb[1],(hal(i,7)-.5)*rad/500),
+    O=[orth(off,sd,rad),orth(add([-20,0,0],sb[0],hal(i,7)*.3),sd,420)];
+  O.map((m,k)=>(fr<2||fr%2==k)&&(depth(sunT.f[k],sunT.n,m,o),sunT[k]=m));
+  // 日なたの標本（照り返しの光源候補）
+  if(!fr){geo(rsm,orth(c,S0,max(rad,12)),{...o,uR:0});rs=[0,1,2].map(k=>read(rsm,k,64))}
+  // 光源の乱択更新
+  J(NL,k=>{if(lights[k]&&(k-fr*fresh%NL+NL)%NL>=fresh)return;let j=fr*fresh/NL*1|0,sq=k+j*NL+1,l;
+    if(k%8>4){let z=-1,s=max(rad,12);J(40,()=>{let y=(hal(sq*41+z*7,2)*4096+rnd()*4096|0)%4096;if(z<0&&rs[2][y*4+3]>.5&&rs[2][y*4+3]!=11)z=y});if(z<0)z=0;let v=(b,s)=>[b[z*4],b[z*4+1],b[z*4+2]],p=v(rs[2]),nn=v(rs[1]);
+      l={I:[...add(p,nn,.15),s*s*.03],K:[...nn,0],H:v(rs[0]).map((v,i)=>v*sunC[i]*4*s*s/PI/6*.8),M:pers(add(p,nn,.1),basis(nn),2.6,1,.25,400)};depth(skyN.f[k],skyN.n,l.M,o);l.F=l.M}
+    else{let a=hal(sq,2)*2*PI,y=hal(sq,3),r=sqrt(1-y*y),d=[cos(a)*r,y,sin(a)*r];l={I:[...d,0],K:[0,0,0,0],H:[.2,.2,.2],M:orth(add(c,[hal(i,3)*.02*rad,0,0]),d,rad),F:orth([-20,0,0],d,420)};depth(skyN.f[k],skyN.n,l.M,o);depth(skyF.f[k],skyF.n,l.F,o)}lights[k]=l});
+  let L=LAMPS.map(p=>[...p,hypot(...add(p,c,-1))]).sort((a,b)=>a[3]-b[3]).slice(0,24).flatMap(p=>[p[0],p[1],p[2],lampOn(p)*3.2]);while(L.length<96)L.push(0);
+  let lit=(src,dst,cm,z,bs,E)=>{on(dst);g.disable(2929);bindT([...src.t,LM.t[0],sunT,skyN,skyF]);plit({...o,uE:E,g0:0,g1:1,g2:2,g3:3,uX:z?0:4,uG:5,uA:6,uF:7,uO:[...sunT[0],...sunT[1]],uN:lights.flatMap(l=>l.M),uW:lights.flatMap(l=>l.F),uI:lights.flatMap(l=>l.I),uK:lights.flatMap(l=>l.K),uH:lights.flatMap(l=>l.H),
+    uL:L,uC:sunC,uP:[...bs[0].map(v=>v*tn*A),...bs[1].map(v=>v*tn),...bs[2]],uZ:z,uY:cm,uQ:haze,uR:wp+100});g.drawArrays(4,0,3)};
+  // 鏡映（広場の濡れ石 y=0。川を見下ろす画角では川面の高さ。水面下の鏡像視点から描く）
+  let wp=c[1]<-8?WY:0,e2=[e[0],2*wp-e[1],e[2]],b2=basis([b[2][0],-b[2][1],b[2][2]]),M2=pers(e2,b2,tn,A,.1,9000,jx,jy);geo(GM,M2,{...o,uE:e2,uR:wp+100});lit(GM,LM,M2,1,b2,e2);
+  geo(GB,M,{...o,uR:0});lit(GB,LT,M2,0,b,E);
+  let s=AC[ac&1],d=AC[1-(ac&1)];on(d);g.disable(2929);bindT([LT.t[0],s.t[0]]);pacc({g0:0,g1:1,uZ:1/min(++ac,n)});g.drawArrays(4,0,3);
+  bindT([d.t[0]]);g.generateMipmap(3553);g.bindFramebuffer(36160,null);g.viewport(0,0,W,H);ppost({g0:0,uZ:ex*1.05});g.drawArrays(4,0,3);fr++};
+// 塔の影に入った街灯から点る（影の到達の痕跡）。日没近くで全灯
+const lampOn=p=>{let on=clamp((t-.62)*5+h2(p[0],p[2])*.6-.3),k=0;J(12,i=>{let u=t*(i+1)/12,d=tip(u),x=d[0]-TWX,z=d[1]-TWZ,l=hypot(x,z),s=((p[0]-TWX)*x+(p[2]-TWZ)*z)/l;if(s>0&&s<l&&abs((p[0]-TWX)*z-(p[2]-TWZ)*x)/l<6)k=1});return max(on,k)};
+
+// ============================================================
+// 92_scatter : 真上からの光線（G-buffer の位置を読み戻す）で「実際の面」を調べて撒く
+//  - 花びら・落ち葉: 周囲より低い隅ほど多い = 吹き溜まりへの堆積
+//  - 鳩: 屋根の棟や石畳など平らな所に降りる
+// ============================================================
+const PT=mk([[-1,.0,0],[0,.12,-.55],[1,.1,0],[-1,.0,0],[1,.1,0],[0,.12,.55]].map(p=>p.map(v=>v/2)),-1,0,0);
+const pigeon=()=>{let m=[8,R(.42,.72),.025,R(250,320)];P(SP,m,0,.13,0,.13,.13,.27,0,-.25);P(SP,[8,.45,.04,260],0,.23,.10,.085,.10,.10);P(CN,31,0,.225,.14,.03,.05,.03,0,1.6);P(BB,m,0,.12,-.17,.07,.02,.15,0,.2);[-1,1].map(i=>rod([i*.03,0,.02],[i*.03,.08,.02],.006,24))};
+const settle=()=>{let r=48,N=1024,A;geo(topB,orth([0,0,0],[0,1,0],r),{uS:S0,uE:[0,99,0],uT:0,uM,uR:0});A=read(topB,2,N);
+  J(60000,()=>{let i=9+rnd()*(N-18)|0,j=9+rnd()*(N-18)|0,q=(a,b)=>A[((j+b)*N+i+a)*4+1],y=q(0,0),k=(j*N+i)*4,ty=A[k+3]-1,w=max(q(5,0),q(-5,0),q(0,5),q(0,-5))-y,flat=abs(q(1,0)-y)+abs(q(0,1)-y)<.06;
+    if(y<-8||ty==10||ty<0||!flat)return;let d=ty==3?.3:clamp(w*.8)+.05*n2(A[k]*.4,A[k+2]*.4)**2;
+    T(A[k],y,A[k+2],R(0,6),()=>rnd()<d*.55?P(PT,pick([22,23,[8,.80,.07,5,.06],[8,.62,.13,60,.05]]),0,.012,0,R(.05,.11),.08,.06,0,R(-.3,.3),R(-.3,.3)):rnd()<.0016&&pigeon())})};
+
+// ============================================================
+// 94_fill : 6区画を置き終えた後の仕上げ — 行き止まりの道をつなぎ、余白を家と庭で埋める
+// ============================================================
+// 点(x,z)に最も近い道の標本 [距離, 標本]（q の道は除く）
+const near=(x,z,q)=>{let b=60,n=[0,0,0,0];wayQ.map(o=>{let d=hypot(o[0]-x,o[1]-z);o[4]!=q&&d<b&&(b=d,n=o)});return[b,n]};
+// 道の端が別の道に届いていなければ、間に建物が無いかぎり延ばしてつなぐ
+// 前方（来た向きの続き）にある道だけを相手にする。どこへも延ばせない端は、木を1本植えた円い石畳で終わらせる（幅 28〜92m の建造物＝大聖堂・城・橋の近くは、その前庭や橋の口なので置かない）
+const join=()=>{SEM.map(({position:p,bounds:b})=>b[1]>4&&b[0]<40&&occ.push([p[0],p[2],hypot(b[0],b[2])*.45,1,0]));   // 既にある建物と木を避ける
+  [...roads].map(([q,L])=>[q,[...q].reverse()].map(([p,r])=>{let D=o=>hypot(o[0]-p[0],o[1]-p[1]),w=wayQ.filter(o=>o[4]!=L&&D(o)<60).sort((a,b)=>D(a)-D(b)),
+  n=w.find(n=>(n[0]-p[0])*(p[0]-r[0])+(n[1]-p[1])*(p[1]-r[1])>0&&![...Array(9)].some((_,i)=>occ.some(o=>o[2]>2&&hypot(mix(p[0],n[0],i/8)-o[0],mix(p[1],n[1],i/8)-o[1])<o[2]+2)));
+  if(hypot(...p)>50&&!(w[0]&&D(w[0])<4))n?way([p,n],4):SEM.some(({position:[x,,z],bounds:b})=>(b[0]-60)**2<1e3&&D([x,z])<b[0]+4)||T(p[0],hy(...p),p[1],0,()=>{P(CY,37,0,-.9,0,8,2.2,8);P(RG,31,0,.2,0,3,6,3);tree(0,0,0,R(5,7),20,0)})}))};
+// 余白: 道に近ければ道を向く家と踏み石、遠ければ石垣で囲った畑か果樹
+const fill=()=>J(5e3,i=>{let a=R(0,7),r=sqrt(R(1500,4e4)),x=cos(a)*r,z=sin(a)*r,[b,n]=near(x,z);b-=n[3];
+  let h=b>6&&b<24&&!(x<-18&&abs((20-z)/(x+18)-.8)<.6);
+  abs(rv(x,z))>33&&free(x,z,5)&&T(x,hy(x,z),z,atan2(n[0]-x,n[1]-z),()=>{
+    let k=rnd();
+    if(h){house(R(5.5,7),R(6,7.5),1+rnd()*2.5|0,0);J((b-4)/1.1,j=>dn(R(-.1,.1),4+j*1.1,()=>P(SB,31,0,-.2,0,.9,.3,.7)))}
+    else J(30,i=>dn(i%6*1.5-3.7,(i/6|0)*1.8-3.6,()=>{i%6&&k>.4?P(BU,20+i%3,0,.1,0,.9,.7):i%6&&i%7==0?tree(0,0,0,R(3,5),20,0):0;i%6||B(0,-1,0,.4,1.8,1.9,7)}))})});
+
+// ============================================================
+// weather : 時計塔の金属だけに、6層の古びを起動時に焼く（画像は1枚も持たない）
+//   1) 塔の金属の実体に通し番号を振る  2) 面ごとの展開図を1枚に詰める  3) 深度図 64方向で遮蔽を測る  4) 6層を重ねて焼く
+// ============================================================
+let AT=matchMedia('(pointer:coarse)').matches?2048:4096,ND=4,     // 展開図の1辺（指で触る端末は半分） / 遮蔽を測る方向 ×16
+ AD=6/AT,NW=0,TW,WM,TI,DY;                                        // 1テクセルの実寸(m。収まる最小値を探す) / 静止部品の数 / 番号→置き場所の表 / 焼いた2枚 / 塔の実体 / 動く部品
+/*DEV*/const QS=(k,d)=>+(location.search.match(k+'=([\\d.]+)')||[0,d])[1];AT=QS('s',AT);ND=QS('d',ND);AD=6/AT;let WXON=1;const reseed=()=>seed=4321;/* 撮影の前後比較で、反射光の抽選を揃える */
+const ck=n=>{let e=g.getError();e&&!wear.e&&(wear.e=n+' '+e)};/*END*/
+// 6層の色。すべて OKLCH で宣言する
+const WC=[[.30,.022,275],[.38,.028,262],[.54,.024,250],[.40,.088,48],[.30,.055,42],[.60,.080,170],[.50,.080,185],[.40,.062,45],[.80,.028,120],   // 0-8 (予備) 褪せ 鋼 赤錆 濃錆 緑青 青緑青 地銅 水垢
+  [.62,.098,76],[.50,.080,68],[.42,.075,45],[.36,.062,50],[.42,.050,150],[.78,.105,70],[.86,.115,92],[.20,.030,292],[.58,.034,80]].flatMap(c=>lch(...c));  // 9 曇り金 10 褐金 11 箔の下地 12 鐘の皮膜 13 鐘の緑 14 磨かれた青銅 15 光る金 16 汚れ 17 埃
+// 折れ目の辺（法線が40度以上変わる所と、1枚の面だけが使う辺＝鐘の口）を集める
+const crease=([V,I])=>{let M={},r=[],K=p=>p.map(x=>round(x*2e3)).join();
+  for(let i=0;i<I.length;i+=3){let q=[0,1,2].map(j=>V.slice(I[i+j]*7,I[i+j]*7+3)),n=cross(add(q[1],q[0],-1),add(q[2],q[0],-1));if(hypot(...n)>1e-7)n=nrm(n),
+    J(3,j=>{let a=q[j],b=q[(j+1)%3],z=[K(a),K(b)].sort(),m=M[z];if(m){if(dot(m[0],n)<.76)r.push(...a,...b);m[1]=0}else M[z]=[n,a,b]})}
+  for(let k in M){let[,a,b]=M[k];a&&hypot(...add(a,b,-1))>.01&&r.push(...a,...b)}return r};
+// 塔の金属を、深度図1組で覆える大きさの塊に分ける [中心, 半径]: 文字盤4・鐘・尖塔・灯具4
+const CLU=[0,1,2,3].flatMap(i=>{let a=i*PI/2,s=sin(a),c=cos(a);return[[[TWX+s*3.8,20,TWZ+c*3.8],3],[[TWX+c*1.4+s*3.7,3,TWZ-s*1.4+c*3.7],1.9]]}).concat([[[TWX,25.4,TWZ],2.2],[[TWX,35.6,TWZ],8.4]]);
+// 番号: 箱型は -i, 輪は -(i+.5)。光り方の欄（金属では未使用）に入れる
+const tag=(Ls,i)=>{Ls.map((L,k)=>L.map(a=>{if(a[15]==5)a[18]=-++i-(k==RG)/2}));return i};
+// 部品 k の面 f の範囲 [u0,v0,u1,v1, 横の実寸, 縦の実寸]
+const fcR=(k,f,l)=>{let{lo,hi}=parts[k],p=((f>>1)+1)%3,q=(p+1)%3;return k==RG?[0,.44,PI/2,.555,l[0]/2,l[0]]:[lo[p],lo[q],hi[p],hi[q],l[p],l[q]]},fcN=k=>k==RG?8:6;
+const wear=()=>{
+  let all=[],ch,tb,x,y,rh,near=(a,[o,r])=>hypot(a[9]-o[0],a[10]-o[1],a[11]-o[2])/r;
+  parts.map(p=>{p.lo=[0,1,2].map(a=>p[0].reduce((s,v,i)=>i%7==a?min(s,v):s,9));p.hi=[0,1,2].map(a=>p[0].reduce((s,v,i)=>i%7==a?max(s,v):s,-9))});
+  [TI,DY].map((Ls,dyn)=>Ls.map((L,k)=>L.map(a=>{if(a[18]<0){let c=0;CLU.map((o,i)=>{if(near(a,o)<near(a,CLU[c]))c=i});all.push([a,k,c,dyn])}})));
+  // 展開図の大きさを決めて棚に詰める。1枚に収まる最も細かいテクセルを探す（余白4）
+  do{ch=[];AD*=1.02;x=y=rh=0;tb=[];
+    for(let[a,k,c,dyn]of all)J(fcN(k),f=>{if(c<8&&!(c&1)&&(k==RG?f&1:!dyn&&f==5))return;                       // 文字盤の壁側の面は見えない
+      let b=fcR(k,f,[0,3,6].map(j=>hypot(a[j],a[j+1],a[j+2]))),D=AD*(c>8?k==CY?2.6:1.4:c&1?1.3:1);ch.push([max(2,ceil((b[3]-b[1])*b[5]/D)),max(2,ceil((b[2]-b[0])*b[4]/D)),b,(floor(-a[18])*8+f)*4])});
+    ch.sort((a,b)=>b[0]-a[0]);
+    for(let[h,w,b,o]of ch){if(x+w+5>AT)x=0,y+=rh,rh=0;rh=max(rh,h+5);let X=w/(b[2]-b[0]),Y=h/(b[3]-b[1]);tb[o]=x+2.5-b[0]*X;tb[o+1]=y+2.5-b[1]*Y;tb[o+2]=X;tb[o+3]=Y;x+=w+5}}while(y+rh>AT||ch.some(c=>c[1]+5>AT));
+  let H=all.length+1,F=new F32(H*32),keep=[draws,dd],sh=layers(1024,16),WA,lists,o0={uS:S0,uE:[0,0,0],uT:t,uM,uTw:2,uV:F.slice(0,16),uAT:AT,uA:1,g0:0,uC:WC};
+  /*DEV*/wear.info={n:all.length,charts:ch.length,used:ch.reduce((s,c)=>s+c[0]*c[1],0)/AT/AT,mm:AD*1e3};/*END*/
+  tb.map((v,i)=>F[i]=v);TW=tex(8,H,34836);g.texSubImage2D(3553,0,0,0,8,H,6408,5126,F);WA=fbo(AT,AT,[tex(AT,AT,34842)]);WM=fbo(AT,AT,[0,0].map($=>tex(AT,AT,32856,0,3)));
+  // 塊ごとの描画リスト（塔だけ・金属だけ）
+  lists=CLU.map((_,c)=>up_(parts.map((_,k)=>all.flatMap(t=>t[1]==k&&t[2]==c?[t[0]]:[]))));
+  const bake=(L,o)=>L.map(([A,c,n,,,p])=>{let k=parts.indexOf(p),e=p.e??=crease(p);J(fcN(k),f=>{pbake({...o0,...o,uK:1,uF:f,uH0:fcR(k,f,[]).slice(0,4),uB:p[2],uS1:e.length/6,uG:e.length?e:[0,0,0]});g.bindVertexArray(A);g.drawElementsInstanced(4,c,5125,0,n)})});
+  on(WA);g.clearBufferfv(6144,0,[0,0,0,0]);
+  CLU.map((o,c)=>{let oc=up_(TI.map((L,k)=>L.concat(DY[k]).filter(a=>near(a,o)<2.5+hypot(a[0],a[4],a[8])/o[1]/2)));J(ND,b=>{let Ms=[],Ls=[];draws=oc;dd=[];
+    J(16,i=>{let j=b*16+i,y=1-(j+.5)/ND/8,a=j*2.4,s=sqrt(1-y*y),d=[cos(a)*s,y,sin(a)*s],M=orth(o[0],d,o[1]*1.08,60);Ls.push(...d);Ms.push(...M);depth(sh.f[i],1024,M,o0)});
+    on(WA);g.disable(2929);g.enable(3042);g.blendFunc(1,1);bindT([TW,sh,TW]);bake(lists[c],{uZ:1,uX:o[1],uN:Ms,uI:Ls});g.disable(3042);/*DEV*/ck('ao'+c+b)/*END*/})});
+  let b=Y=>{on(WM);g.disable(2929);g.clearBufferfv(6144,0,[.4,.35,.3,.5]);g.clearBufferfv(6144,1,[.5,.5,.5,1]);bindT([WA.t[0],sh,TW]);lists.map(L=>bake(L,{uZ:2,uY:Y}));WM.t.map(t=>{g.bindTexture(3553,t);g.generateMipmap(3553)})};b(63);
+  [draws,dd]=keep;/*DEV*/wear.b=b;if(0)/*END*/[WA.t[0],sh].map(t=>g.deleteTexture(t))};
+
+// ============================================================
+// 99_main : 組み立て・画角・操作
+// ============================================================
+const V=[                                                       // 納品画角8点 [視点,注視点,画角,影の半径,絞り,露出]
+ [[12,8,42],[-.4,14.6,4],53,46],[[12,8,42],[-.4,14.6,4],53,46],[[2.2,1.3,10.2],[2.9,.88,5.2],27,8],[[2.8,1.34,6.9],[3.47,1.24,5.4],14,1.2],
+ [[-9,3.2,3],[-3,5.6,-34],38,26],[[-29,27,9],[-190,2,100],27,170],[[14,95,120],[-6,0,-14],42,150],[[11,.95,2.4],[2.5,.2,5.9],34,8]];
+const zones=[];                                                  // 各区画の生成関数が push する
+
+const T0=Date.now();
+plaza();fountain();let n0=inst.map(l=>l.length);tower();TI=inst.map((l,k)=>l.slice(n0[k]));NW=tag(TI,0);zones.map((f,i)=>{seed=SEED+i*7919;f()});seed=SEED;join();fill();curbs();land();hero=1;princess();hero=0;
+draws=up_(inst);setT(t);wear();settle();draws=up_(inst);
+window.app={/*DEV*/wear,AT:()=>[AT,WM,g],on:v=>WXON=v,seed:reseed,redo:()=>ac=0,/*END*/SEM,V,view:i=>{noHero=i==1;setCam(V[i])},cam:c=>setCam(c),t:setT,size,frame,inst,parts,hero:v=>noHero=!v,haze:v=>haze=v,ms:Date.now()-T0};
+// ---- 操作: 数字/ボタン=画角, ドラッグ=回り込み, ホイール=寄り, 下の帯=過程 t ----
+if(location.hash!='#shot'){
+  let q=matchMedia('(pointer:coarse)').matches?.5:1,k=min(1,1600/innerWidth),go=1,W0=0,b=document.body,s,orb=(x,y,z)=>{let[e,c]=cam,d=add(e,c,-1),l=hypot(...d)*z,a=atan2(d[0],d[2])-x,h=clamp(Math.asin(d[1]/hypot(...d))+y,-.1,1.5);cam=[[c[0]+l*sin(a)*cos(h),max(c[1]+l*sin(h),.2),c[2]+l*cos(a)*cos(h)],...cam.slice(1)];ac=0};
+  size(innerWidth*k|0,innerHeight*k|0,q);V.map((_,i)=>{let e=document.createElement('button');e.textContent=i+1;e.onclick=()=>app.view(i);nav.append(e)});
+  s=document.querySelector('input');s.oninput=()=>{go=0;setT(+s.value);ac=min(ac,2)};
+  onkeydown=e=>V[e.key-1]&&app.view(e.key-1);cv.onpointermove=e=>e.buttons&&orb(e.movementX*.005,e.movementY*.005,1);cv.onwheel=e=>orb(0,0,exp(e.deltaY*.001));
+  app.view(0);setT(0);let lp=n=>{let d=min((n-W0)/1e3,.1);W0=n;tm+=d;if(go){t+=d/40;if(t>.9)t=.9,go=0;s.value=t;ac=min(ac,6)}setT(t);frame(24,1);requestAnimationFrame(lp)};requestAnimationFrame(lp)}
+</script><style>
+#wx{position:fixed;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;max-width:min(300px,calc(100vw - 24px));font:14px/1.5 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;color:oklch(.94 .018 82)}
+#wx>div{display:flex;flex-wrap:wrap;gap:6px}#wx button{width:auto;height:auto;min-height:40px;padding:0 12px;border:0;border-radius:8px;font:inherit;color:inherit;background:oklch(.28 .045 292/.88);cursor:pointer}
+#wx button[aria-pressed=true]{background:oklch(.80 .115 74);color:oklch(.22 .045 60)}#wx button:focus-visible{outline:2px solid oklch(.80 .115 74);outline-offset:2px}
+#wx details{background:oklch(.28 .045 292/.88);border-radius:8px;padding:0 12px}#wx summary{min-height:40px;line-height:40px;cursor:pointer}#wx details>div{display:flex;flex-direction:column;padding-bottom:10px}#wx label{display:flex;gap:8px;align-items:center;min-height:32px}#wx label input{flex:none;width:18px;height:18px}
+nav button{display:none}nav::before{content:"時刻";color:oklch(.94 .018 82);font:14px/40px system-ui,sans-serif}
+@media(max-width:600px){#wx{right:12px;max-width:none}#wx .cams{flex-wrap:nowrap;overflow-x:auto}#wx .cams button{flex:none}}
+</style>
+<div id=wx><div class=ab><button data-o=0>原版</button><button data-o=1 aria-pressed=true>ウェザリング後</button></div><div class=cams></div>
+<details><summary>層を選ぶ</summary><div class=ly></div></details></div>
+<script type=module>
+const C=[["正面",[[-24,20.5,20],[-25,20,8.5],32,10]],["針",[[-24.4,20,10.2],[-24.95,20.1,8.95],34,2.5]],["数字と目盛り",[[-23.6,20.4,10.4],[-23.4,21,8.9],40,3]],["鐘",[[-24.2,24.7,7.6],[-25,25.5,5],50,2.6]],["風見",[[-16,43,14],[-25,40.2,5],16,6]],["灯具",[[-21.6,3.4,11.4],[-22.7,3.6,8.9],34,4]],["日陰の面",[[-14,19,7],[-21.4,20,5],38,6]]],L=['辺・角の摩耗','凹部の汚れ','上向き面の埃','光沢のムラ','色のムラ','錆・緑青'],$=s=>document.querySelector(s),press=(p,b)=>p.querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e==b));
+let y=63;const s=document.querySelector('nav input');s.setAttribute('aria-label','時刻');s.value=.9;s.dispatchEvent(new Event('input'));
+C.forEach(([n,c],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{app.cam(c);press($('.cams'),b)};$('.cams').append(b);if(!i)b.click()});
+document.querySelectorAll('.ab button').forEach(b=>b.onclick=()=>{app.on(+b.dataset.o);app.redo();press($('.ab'),b)});
+L.forEach((n,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.onchange=()=>{y^=1<<i;app.wear.b(y);app.redo()};l.append(c,n);$('.ly').append(l)});
+onkeydown=null;
+</script>
