@@ -1,0 +1,14 @@
+// 姫の指に止まる一羽：たたんだ翼の立体。頭は小刻みに向きを変え、風で体が揺れる
+import*as T from'three';import{shader,depthFrag,u}from'./engine.js';import{PLUME}from'./birds.js';
+const PV=`uniform mat4 uBM;uniform vec4 uHd,uSw;uniform vec3 uPv;in vec4 aN,aU,aH;in vec3 aL;out vec3 vP,vN,vL;out vec4 vU;out float vA;
+void rot(inout vec3 p,inout vec3 n,vec3 c,vec3 a,float g){float co=cos(g),s=sin(g);p-=c;p=p*co+cross(a,p)*s+a*dot(a,p)*(1.-co)+c;n=n*co+cross(a,n)*s+a*dot(a,n)*(1.-co);}
+void main(){vec3 p=position,n=aN.xyz;vA=smoothstep(-.004,.035,p.y);p+=n*aH.z*uHd.w;rot(p,n,uPv,vec3(1,0,0),uHd.y*aH.x);rot(p,n,uPv,vec3(0,1,0),uHd.x*aH.x);rot(p,n,uPv,vec3(0,0,1),uHd.z*aH.x);float b=smoothstep(.002,.028,p.y);rot(p,n,vec3(0.),vec3(1,0,0),uSw.x*b);rot(p,n,vec3(0.),vec3(0,0,1),uSw.y*b);p.y+=aH.y*uSw.z*.02;
+ vec4 w=uBM*vec4(p,1.);vP=w.xyz;vN=mat3(uBM)*n;vL=aL;vU=aU;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const PF=PLUME+`in vec3 vP,vN,vL;in vec4 vU;in float vA;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 al,f0;float ro,tr;plume(vU,vL,n,v,d*uPix,.37,al,f0,ro,tr);float sv=sunVis(vP,n,gl_FragCoord.xy);float ao=mix(.55,1.,vA);
+ vec3 c=al/PI*uSunC*sat(dot(n,uSun)*.92+.08)*sv+al*amb(vP,n,n,ao)+al*uGB*.3*sat(.5-n.y*.5);c+=spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao);o=vec4(fog(c,vP),1.);}`;
+export function perch(P,D){const A=(a,n,q=false)=>new T.BufferAttribute(a,n,q);const g=new T.BufferGeometry();g.setAttribute('position',A(D.p,3));g.setAttribute('aN',A(D.n,4,true));g.setAttribute('aL',A(D.l,3));g.setAttribute('aU',A(D.u,4));g.setAttribute('aH',A(D.h,4,true));g.setIndex(A(D.i,1));
+  const U={uBM:{value:new T.Matrix4()},uHd:{value:new T.Vector4()},uSw:{value:new T.Vector4()},uPv:{value:new T.Vector3(...D.meta.pivot)}};const it=P.eng.add(new T.Mesh(g,shader({vert:PV,frag:PF,uniforms:U})),{dep:shader({vert:PV,frag:'in vec3 vP,vN,vL;in vec4 vU;in float vA;'+depthFrag,uniforms:U,light:false}),cast:0b1001});
+  // 指の上：人さし指の根もとの骨の中ほど。指の軸を鳥の左右に合わせる
+  const a=new T.Vector3(...P.M.perch.a),b=new T.Vector3(...P.M.perch.b),x=b.clone().sub(a).normalize();const up=new T.Vector3(0,1,0);up.addScaledVector(x,-up.dot(x)*.75).normalize();const c=a.clone().lerp(b,P.pq??.62).addScaledVector(up,P.pr??.0088);let z=new T.Vector3().crossVectors(x,up).normalize();const y=new T.Vector3().crossVectors(z,x).normalize();const B0=new T.Matrix4().makeBasis(x,y,z).setPosition(c);P.perchM=B0;
+  let yaw=0,pit=0,ty=.3,tp=0,tr=0,rl=0,next=0,sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  P.ext.push((t,dt)=>{if(t>next||t<next-4){next=t+.35+1.9*rnd()*rnd()+.2;ty=(rnd()-.5)*1.7;tp=(rnd()-.6)*.5;tr=(rnd()-.5)*.5}const k=1-Math.exp(-dt*22);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;rl+=(tr-rl)*k;const s=Math.sin;U.uHd.value.set(yaw,pit,rl,.0009*s(t*9.5));U.uSw.value.set(.05*s(t*1.3)+.02*s(t*4.1),.045*s(t*1.7+1),s(t*2.1)*.5+Math.max(0,s(t*.8))*.8,0);U.uBM.value.copy(P.root).multiply(P.bm[P.bone('handL')]).multiply(B0)});return it}

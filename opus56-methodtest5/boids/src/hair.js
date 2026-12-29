@@ -25,7 +25,7 @@ vec3 fib(vec3 L,vec3 V,vec3 T,vec3 C,float r,float bk){float sL=dot(T,L),sV=dot(
  {float a=1./n_,h=ch*(1.+a*(.6-.8*cp));float f=.0465+.9535*pow(1.-cd*sqrt(clamp(1.-h*h,0.,1.)),5.);vec3 Tp=pow(C,vec3(.5*sqrt(clamp(1.-h*h*a*a,0.,1.))/cd));S+=gA(B*.5+.02,sL+sV-sh)*exp(-3.65*cp-3.98)*(1.-f)*(1.-f)*Tp*bk;}
  {float f=.0465+.9535*pow(1.-cd*.5,5.);S+=gA(B*2.,sL+sV-4.*sh)*exp(17.*cp-16.78)*(1.-f)*(1.-f)*f*pow(C,vec3(.8/cd));}return max(S,0.);}
 vec3 ms(vec3 L,vec3 V,vec3 T,vec3 C){vec3 n=normalize(V-T*dot(V,T));return sqrt(C)*C*(dot(n,L)+1.)/(4.*PI);}
-void main(){vec3 T=normalize(vT),v=normalize(uCam-vP);float s=vU.x;vec3 C=mix(${V(.36,.060,54)},${V(.53,.092,60)},smoothstep(.0,.28,s));C=mix(C,${V(.70,.100,72)},smoothstep(.30,1.,s)*.75);C*=mix(vec3(.62,.57,.52),vec3(1.22,1.20,1.16),vU.y*.6+vU.z*.4);
+void main(){vec3 T=normalize(vT),v=normalize(uCam-vP);float s=vU.x;vec3 C=mix(${V(.47,.066,62)},${V(.64,.092,68)},smoothstep(.0,.22,s));C=mix(C,${V(.79,.095,78)},smoothstep(.25,1.,s)*.8);C*=mix(vec3(.62,.57,.52),vec3(1.22,1.20,1.16),vU.y*.6+vU.z*.4);
  T=normalize(T+(vec3(vU.y,vU.z,fract(vU.y*7.3))-.5)*.10);float sv=sunVis(vP,uSun*.8,gl_FragCoord.xy);
  // 深さ：頭の中心からの遠さと、外側の毛ほど空が見える
  vec3 n=normalize(vP-uHW);float ao=mix(.42,1.,smoothstep(.0,.35,s))*mix(.7,1.,vU.y);
