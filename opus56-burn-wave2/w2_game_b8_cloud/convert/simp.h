@@ -30,12 +30,12 @@ inline SM simplifyMesh(const Scene&S,const Mesh&m,float e,uint32_t seed,float na
       size_t nv=lp.size();UF uf(nv);for(size_t i=0;i<idx.size();i+=3){uf.u(idx[i],idx[i+1]);uf.u(idx[i],idx[i+2]);}
       std::vector<Box3> cb(nv);std::vector<uint32_t> ct(nv,0);for(size_t i=0;i<nv;i++)cb[uf.f((uint32_t)i)].add(lp[i]);for(size_t i=0;i<idx.size();i+=3)ct[uf.f(idx[i])]++;
       // 粒(とても小さい部品)の群れは、間引いた分だけ残りを大きくする
-      float sp=(leafy(mt)?6.f:3.2f)*e;int nsp=0;for(size_t i=0;i<nv;i++)if(ct[i]&&len(cb[i].size())<sp)nsp++;
+      float sp=leafy(mt)?6.f*e:(nat?3.f*e0:2.f*e);int nsp=0;for(size_t i=0;i<nv;i++)if(ct[i]&&len(cb[i].size())<sp)nsp++;
       std::vector<float> scl(nv,1.f);std::vector<uint8_t> state(nv,0); // 0=通常 1=粒 2=捨てる
-      if(nsp)for(size_t i=0;i<nv;i++)if(ct[i]){float d=len(cb[i].size());if(d>=sp)continue;float f=sqr(d/sp);if(nsp<12){if(!emissive(mt)&&d<.9f*e)state[i]=2;continue;}float u=h2f(hash2((uint32_t)i,seed+911));if(u>f)state[i]=2;else{state[i]=1;scl[i]=std::min(4.f,1/sqrtf(f));}}
-      std::vector<uint32_t> in[2];std::vector<V3> q=lp;for(size_t i=0;i<nv;i++){uint32_t c=uf.f((uint32_t)i);if(scl[c]!=1){V3 ce=cb[c].c();if(leafy(mt)==false)ce.y=cb[c].lo.y;q[i]=ce+(lp[i]-ce)*scl[c];}}
-      for(size_t i=0;i<idx.size();i+=3){uint32_t c=uf.f(idx[i]);if(state[c]==2)continue;auto&d=in[state[c]];d.push_back(idx[i]);d.push_back(idx[i+1]);d.push_back(idx[i+2]);}
-      for(int pass=0;pass<2;pass++){auto&src=in[pass];if(src.empty())continue;std::vector<uint32_t> out(src.size());float err=0;float te=pass?e*(leafy(mt)?1.6f:1.0f):e*(leafy(mt)?1.4f:1.f);
+      if(nsp)for(size_t i=0;i<nv;i++)if(ct[i]){float d=len(cb[i].size());if(d>=sp)continue;float f=sqr(d/sp);if(nsp<12){if(!emissive(mt)&&d<.9f*e)state[i]=2;continue;}float u=h2f(hash2((uint32_t)i,seed+911));if(u>f)state[i]=2;else{state[i]=1;scl[i]=std::min(leafy(mt)?4.f:1.7f,1/sqrtf(f));}}
+      const int NC=8;std::vector<uint32_t> in[NC+1];auto cls=[&](uint32_t c){if(leafy(mt))return 0;float d=len(cb[c].size());return clampi((int)floorf(log2f(std::max(d/e,1.f)))+1,1,NC-1);}; /*形を保つ: 部品の大きさに対して許す誤差に上限を置く*/std::vector<V3> q=lp;for(size_t i=0;i<nv;i++){uint32_t c=uf.f((uint32_t)i);if(scl[c]!=1){V3 ce=cb[c].c();if(leafy(mt)==false)ce.y=cb[c].lo.y;q[i]=ce+(lp[i]-ce)*scl[c];}}
+      for(size_t i=0;i<idx.size();i+=3){uint32_t c=uf.f(idx[i]);if(state[c]==2)continue;auto&d=in[state[c]?NC:cls(c)];d.push_back(idx[i]);d.push_back(idx[i+1]);d.push_back(idx[i+2]);}
+      for(int pass=0;pass<=NC;pass++){auto&src=in[pass];if(src.empty())continue;std::vector<uint32_t> out(src.size());float err=0;float te=pass==NC?e*(leafy(mt)?1.6f:.35f):e*(leafy(mt)?1.4f:1.f);if(!leafy(mt)&&pass<NC)te=std::min(te,(nat?.095f:.095f)*e*exp2f((float)pass-.5f));
         size_t n=meshopt_simplify(out.data(),src.data(),src.size(),&q[0].x,nv,sizeof(V3),0,te,meshopt_SimplifyErrorAbsolute|meshopt_SimplifySparse,&err);out.resize(n);
         std::unordered_map<uint64_t,uint32_t> vm;vm.reserve(n);
         for(size_t i=0;i<n;i+=3){V3 a=q[out[i]],b=q[out[i+1]],c=q[out[i+2]];V3 fn=cross(b-a,c-a);float al=len(fn);if(al<1e-14f)continue;fn=fn/al;uint32_t id[3];int tm=g.first;if(nat){int c[3];for(int k=0;k<3;k++){uint32_t wv=l2w[out[i+k]];float bd=-9;c[k]=0;for(uint32_t z=wo[wv];z<wo[wv+1];z++){uint32_t v=wl[z];if(vmat[v]<0)continue;float d=dot(m.N[v],fn);if(d>bd){bd=d;c[k]=vmat[v];}}}tm=c[1]==c[2]?c[1]:c[0];}

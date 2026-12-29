@@ -1,0 +1,29 @@
+// 姫を描く：骨の行列（rig.js）で皮膚・髪・布を動かす。影は専用の細かい影地図
+import { gl, Program, tex2D, buffer } from '../base/gl.js'; import { COMMON, SKY, LIGHT, VEIL, SHADOW } from './glsl.js';
+const MAT = { skin: 0, eye: 1, hair: 2, satin: 3, cape: 4, gold: 5, gem: 6, pearl: 7, shoe: 8, embroidery: 9 };
+const VS = `layout(location=0) in vec4 aP;layout(location=1) in vec2 aN;layout(location=2) in vec2 aS;layout(location=3) in vec4 aC;layout(location=4) in uvec4 aJ;layout(location=5) in vec4 aW;uniform highp sampler2D tPal;uniform vec4 uBS;
+vec3 wp,wn;void skin(){vec4 p=vec4(aP.xyz*uBS.w+uBS.xyz,1);vec3 n=vec3(aN,1.-abs(aN.x)-abs(aN.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);vec4 a=vec4(0),b=vec4(0),c=vec4(0);for(int i=0;i<4;i++){int j=int(aJ[i]);a+=aW[i]*texelFetch(tPal,ivec2(0,j),0);b+=aW[i]*texelFetch(tPal,ivec2(1,j),0);c+=aW[i]*texelFetch(tPal,ivec2(2,j),0);}wp=vec3(dot(a,p),dot(b,p),dot(c,p));wn=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}`;
+export class Lady {
+  constructor(ab) { const n = new DataView(ab).getUint32(0, true); this.meta = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))); this.base = 4 + n; this.ab = ab; this.nb = this.meta.bones.length; this.pal = new Float32Array(this.nb * 12); this.lod = 0; this.show = true; }
+  init() { const u8 = new Uint8Array(this.ab, this.base); const vb = buffer(u8), ib = buffer(u8, gl.ELEMENT_ARRAY_BUFFER), U = gl.UNSIGNED_BYTE; this.vao = this.meta.lods.map((l) => l.parts.map((p) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); for (const [i, s, t, f] of [[0, 4, gl.SHORT, 0], [1, 2, gl.BYTE, 8], [2, 2, U, 10], [3, 4, U, 12], [5, 4, U, 20]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, t, true, 24, p.vOff + f); } gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 4, U, 24, p.vOff + 16); return v; })); gl.bindVertexArray(null); this.ab = null; this.tPal = tex2D({ w: 3, h: this.nb, i: gl.RGBA32F, f: gl.RGBA, y: gl.FLOAT, data: this.pal, min: gl.NEAREST, mag: gl.NEAREST }); }
+  programs() {
+    this.p = new Program('姫', COMMON + VS + `out vec3 vP,vN,vC;out vec4 vX;out vec3 vL;void main(){skin();vP=wp;vN=wn;vC=pow(aC.rgb,vec3(2.2));vX=vec4(aP.w,aS.x,aS.y,aC.a);vec3 n=normalize(wn);vec3 s=vec3(0);for(int i=0;i<8;i++){float l=uLamp[i>>2][i&3];if(l<=0.)continue;vec3 q=uLampP[i].xyz-wp;float r2=dot(q,q);float w=max(dot(n,q)/sqrt(r2)*.7+.3,0.);s+=vec3(1.,.503,.146)*(l*uLampP[i].w*w/(r2+.35));}vL=s;gl_Position=uVP*vec4(wp,1);}`,
+    COMMON + SKY + LIGHT + VEIL + SHADOW + `in vec3 vP,vN,vC;in vec4 vX;in vec3 vL;out vec4 o;uniform int uMat;uniform vec4 uSelf;
+    float hs(float x){return fract(sin(x*127.1)*43758.5453);}float ns(float x){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(hs(i),hs(i+1.),f);}
+    void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 d=normalize(vP-uEye.xyz),V=-d,L=uKey.xyz,H=normalize(L+V);float nl=dot(N,L),nv=max(dot(N,V),.001),ao=vX.y;float sh=uSelf.x*shadowAt(vP,N,gl_FragCoord.xy);vec3 sun=uKeyE.rgb/PI,al=vC,c;vec3 sky=ambC(N)/PI+vL/PI+uSelf.yzw;float fr=pow(1.-nv,5.);vec3 R=reflect(d,N);
+     vec3 env=R.y>-.05?skyBase(normalize(vec3(R.x,max(R.y,0.)+.05,R.z))):uDeck.rgb;env=mix(env,ambC(R)/PI,.35)+vL*.35;
+     if(uMat==0){vec3 k=vec3(.50,.28,.22);vec3 f=clamp((nl+k)/(1.+k),0.,1.)*sh;c=al*(f*sun*vec3(1.02,.97,.93)+sky*ao*vec3(1.10,.98,.95));c+=sun*sh*max(nl,0.)*.05*pow(max(dot(N,H),0.),24.)+.10*fr*sky*ao*vec3(1.2,.9,.85);}
+     else if(uMat==1){c=al*(sun*sh*max(nl*.6+.4,0.)*.75+sky*ao*1.1);c+=sun*sh*1.6*pow(max(dot(N,H),0.),420.)+env*(.03+.25*fr)*ao;}
+     else if(uMat==2){float st=vX.z,tp=vX.x;float f=ns(st*34.+3.*ns(tp*5.)),g=ns(st*13.+7.);al*=.80+.26*f+.20*g;vec3 T=normalize(vec3(0,-1,0)-N*dot(vec3(0,-1,0),N)+vec3(1e-4));T=normalize(T+N*(f-.5)*.22);float th=dot(T,H);float s1=pow(sqrt(max(1.-th*th,0.)),70.),s2=pow(sqrt(max(1.-(th+.12)*(th+.12),0.)),16.);float q=clamp(nl*.75+.25,0.,1.);c=al*(sun*sh*q+sky*ao*ao*.95)+sun*sh*smoothstep(-.1,.4,nl)*(s1*.12*vec3(1,.92,.75)+s2*.22*al)*ao;c+=al*sun*sh*.30*pow(max(-dot(V,L),0.),3.)*pow(1.-nv,2.);c+=al*sky*fr*.6*ao;}
+     else if(uMat==5)c=al*env*1.25*mix(.45,1.,ao)*mix(.6,1.,sh)+al*sun*sh*.8*pow(max(dot(N,H),0.),40.);
+     else if(uMat==6)c=al*(sun*sh*max(nl,0.)*.6+sky*.9+.35*env)+env*(.08+.5*fr);
+     else if(uMat==7)c=al*(sun*sh*clamp(nl*.7+.3,0.,1.)*.85+sky*ao)+env*(.06+.30*fr)*ao;
+     else{float sp=uMat==3?.16:uMat==4?.12:uMat==8?.25:.08,pw=uMat==8?60.:18.;float q=clamp(nl*.85+.15,0.,1.);vec3 tr=(uMat==3||uMat==4)?al*al*sun*.22*clamp(-nl,0.,1.)*sh:vec3(0);c=al*(sun*sh*q+sky*ao)+tr+al*sun*sh*sp*2.*pow(max(dot(N,H),0.),pw)+al*sky*fr*1.1*ao+al*(sky+sun*sh*.3)*.25*pow(1.-nv,3.)*ao;}
+     c+=ringGlow(vP)*(al+.05);float t=length(vP-uEye.xyz);if(uMisc.z>.5)c=veil(c,t,gl_FragCoord.xy);o=encC(c,gl_FragCoord.xy);}`);
+    this.ps = new Program('姫の影', COMMON + VS + 'uniform mat4 uSM;void main(){skin();gl_Position=uSM*vec4(wp,1);}', 'out vec4 o;void main(){o=vec4(1);}');
+  }
+  sync(pal) { gl.bindTexture(gl.TEXTURE_2D, this.tPal.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 3, this.nb, gl.RGBA, gl.FLOAT, pal); }
+  parts(u, lod) { const l = this.meta.lods[lod]; l.parts.forEach((p, i) => { gl.uniform4f(u.uBS, p.bias[0], p.bias[1], p.bias[2], p.scale); if (u.uMat) gl.uniform1i(u.uMat, MAT[p.mat] ?? 3); if (p.doubleSided) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); gl.bindVertexArray(this.vao[lod][i]); gl.drawElements(gl.TRIANGLES, p.iCount, gl.UNSIGNED_SHORT, p.iOff); }); gl.disable(gl.CULL_FACE); }
+  draw(tex, self) { if (!this.show) return; const u = this.p.use({ ...tex, tPal: this.tPal }); gl.uniform4f(u.uSelf, ...self); this.parts(u, this.lod); }
+  shadow(M) { if (!this.show) return; const u = this.ps.use({ tPal: this.tPal }); gl.uniformMatrix4fv(u.uSM, false, M); this.parts(u, 1); }
+}

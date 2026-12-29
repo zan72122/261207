@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+# 変換器（convert/）の出力を dist/assets へまとめる。使い方: python3 tools/assets.py <変換器の出力フォルダ>
+import sys,os,json,shutil
+from PIL import Image
+Image.MAX_IMAGE_PIXELS=None
+src=sys.argv[1];dst=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','dist','assets');os.makedirs(dst,exist_ok=True)
+for f in os.listdir(dst):
+    if f.startswith('g') and f.endswith('.bin'): os.remove(os.path.join(dst,f))
+w=json.load(open(src+'/world.json'));n=len(w['files'])//2
+# 構造物番号を、生き残った構造物の並び（world.st の順）に付け直す
+R={s['i']:k for k,s in enumerate(w['st'])};miss=set()
+for q in w['pids']:
+    if q[0] not in R: miss.add(q[0])
+    q[0]=R.get(q[0],0)
+L=[l for l in w['lights'] if l[7] in R]
+for l in L: l[7]=R[l[7]]
+print('structures',len(w['st']),'pids without structure',len(miss),'lights',len(L),'/',len(w['lights']));w['lights']=L
+for i in range(n): shutil.copy(f'{src}/g{i:02d}.bin',dst)
+for f in ['c0.bin','c1.bin','c2.bin','bil.bin','sky.bin','terr.bin']: shutil.copy(f'{src}/{f}',dst)
+Image.open(src+'/pano_a.png').save(dst+'/pano_a.jpg',quality=88,subsampling=0,optimize=True)
+Image.open(src+'/pano_n.png').save(dst+'/pano_n.jpg',quality=86,subsampling=0,optimize=True)
+Image.open(src+'/ground.png').save(dst+'/ground.jpg',quality=80,optimize=True)
+Image.open(src+'/cirrus.png').convert('L').save(dst+'/cirrus.jpg',quality=90,optimize=True)
+if os.path.exists(os.path.join(dst,'../../princess/princess.bin')): shutil.copy(os.path.join(dst,'../../princess/princess.bin'),dst)
+rd=lambda f:json.load(open(src+'/'+f))
+m={'world':w,'cloud':rd('cloud.json'),'terr':rd('terr.json'),'sky':rd('sky.json')}
+m['size']={f:os.path.getsize(dst+'/'+f) for f in sorted(os.listdir(dst)) if f!='scene.json'}
+json.dump(m,open(dst+'/scene.json','w'),separators=(',',':'),ensure_ascii=False)
+print('files',len(m['size']),'total %.1f MB'%(sum(m['size'].values())/1e6),'scene.json %.0f KB'%(os.path.getsize(dst+'/scene.json')/1e3))

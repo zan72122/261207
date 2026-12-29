@@ -1,0 +1,24 @@
+// 描画の土台を起こし、駅 → 姫 → 雲 → 峰 → 遠くの町の順に取り寄せて、届いた物から見せる
+import { gl, initGL, tex2D, tex3D, toHalf, programs } from './base/gl.js'; import { Net } from './base/net.js'; import { makePatterns, makeNoise } from './render/patterns.js';
+import { World } from './render/world.js'; import { Clouds } from './render/clouds.js'; import { Terrain } from './render/terrain.js'; import { Fx } from './render/fx.js'; import { Post } from './render/post.js'; import { Lady } from './render/lady.js'; import { Env } from './render/env.js'; import { Renderer } from './render/renderer.js';
+export class Engine {
+  constructor(canvas) { this.cv = canvas; this.up = []; this.ready = false; this.all = false; if (!initGL(canvas)) throw new Error('no-webgl2'); this.r = new Renderer(canvas); this.net = new Net(new URL('.', document.baseURI)); }
+  progress() { const n = this.net; return n.total ? n.got / n.total : 0; } core() { return this.need ? Math.min(1, this.net.got / this.need) : 0; }
+  async load() {
+    const N = this.net, A = 'assets/'; const J = await N.json(A + 'scene.json'); this.J = J; const Z = J.size, W = J.world; N.total = Object.values(Z).reduce((a, b) => a + b, 0);
+    const world = (this.world = new World(W)), clouds = (this.clouds = new Clouds(J.cloud)), terrain = (this.terrain = new Terrain(J.terr)), post = (this.post = new Post()), fx = (this.fx = new Fx(W.lights)); this.env = new Env(J.sky);
+    const R = this.r, tex = (R.tex = {}); R.init({ world, clouds, terrain, post, fx, tex, lady: null });
+    for (const x of [R, world, clouds, terrain, fx, post]) x.programs(); const pat = makePatterns(512); tex.tPat = pat.tex; tex.tN3 = makeNoise(64); world.init(pat); fx.init(); post.init();
+    const files = []; for (let i = 0; i < W.files.length / 2; i++) files.push({ n: `g${String(i).padStart(2, '0')}.bin`, raw: W.files[i * 2 + 1], ch: world.chunks.filter((c) => c.f === i) }); const rank = (f) => Math.min(...f.ch.map((c) => (c.g === 3 ? 0.5 : c.g))) * 100 + Math.min(...f.ch.map((c) => c.d0 = Math.hypot(c.b[0], c.b[2]) / 1000)); files.sort((a, b) => rank(a) - rank(b)); // 駅 → 列車 → 近い島 → 遠い町
+    const first = files.filter((f) => f.ch.some((c) => c.g === 0 || c.g === 3)); this.need = N.got + [...first.map((f) => f.n), 'princess.bin', 'sky.bin', 'cirrus.jpg', 'c0.bin', 'c1.bin', 'c2.bin', 'bil.bin', 'terr.bin', 'pano_a.jpg', 'pano_n.jpg', 'ground.jpg'].reduce((a, n) => a + (Z[n] || 0), 0);
+    const chunkFile = async (f) => { const b = await N.bytes(A + f.n, Z[f.n]); const d = await N.job('chunks', b, f.raw, { list: f.ch.map((c) => ({ o: c.o, nv: c.nv, ni: c.ni, g: c.g })) }); f.ch.forEach((c, i) => this.up.push(() => world.upload(c, d[i]))); };
+    const pSky = (async () => { const b = await N.bytes(A + 'sky.bin'), u = await N.job('raw', b, J.sky.na * J.sky.ny * J.sky.el.length * 8); tex.tSky = tex3D({ w: J.sky.na, h: J.sky.ny, d: J.sky.el.length, i: gl.RGBA16F, f: gl.RGBA, y: gl.HALF_FLOAT, data: new Uint16Array(u.buffer) }); const im = await N.image(A + 'cirrus.jpg'); tex.tCirrus = tex2D({ data: im, wrap: gl.REPEAT, wrapT: gl.CLAMP_TO_EDGE }); })();
+    const pLady = (async () => { const b = await N.bytes(A + 'princess.bin'); const L = (this.lady = new Lady(b.buffer)); L.programs(); L.init(); })();
+    const pCloud = Promise.all([...J.cloud.grids.map(async (g) => N.job('field', await N.bytes(A + g.f), g.raw, { n: g.n, q: g.q, b16: g.b16 })), N.bytes(A + 'bil.bin').then((b) => N.job('field', b, J.cloud.bil ** 3, { n: [J.cloud.bil, J.cloud.bil, J.cloud.bil], q: 1, b16: 0 }))]).then((d) => clouds.start(d.slice(0, 3), d[3]));
+    const pTerr = (async () => { const [d, a, n, g] = await Promise.all([N.bytes(A + 'terr.bin').then((b) => N.job('terrain', b, J.terr.raw, { list: J.terr.chunks.map((c) => ({ o: c.o, nv: c.nv, ni: c.ni })) })), N.image(A + 'pano_a.jpg'), N.image(A + 'pano_n.jpg'), N.image(A + 'ground.jpg')]); const o = { mips: true, aniso: 4, wrap: gl.REPEAT, wrapT: gl.CLAMP_TO_EDGE }; const big = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192); void big; tex.tPA = tex2D({ data: a, ...o }); tex.tPN = tex2D({ data: n, ...o }); tex.tGr = tex2D({ data: g, mips: true, aniso: 4 }); terrain.add(d); })();
+    await Promise.all([pSky, pLady, pCloud, pTerr, ...first.map(chunkFile)]); this.r.lady = this.lady; this.ready = true;
+    const rest = files.filter((f) => !first.includes(f)); this.bg = (async () => { for (let i = 0; i < rest.length; i += 3) await Promise.all(rest.slice(i, i + 3).map(chunkFile)); this.up.push(() => { this.all = true; }); })(); this.bg.catch((e) => { this.err = e; console.warn('遠景の取り寄せに失敗', e.message); }); void toHalf; return this;
+  }
+  pump(ms = 4) { const t = performance.now(); while (this.up.length && performance.now() - t < ms) this.up.shift()(); }
+  compiled() { return programs.every((p) => p.ready()); } finish() { for (const p of programs) p.finish(); }
+}

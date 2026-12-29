@@ -1,0 +1,29 @@
+// 光の玉（灯の滲み）・蒸気・火花・花びら・流れ星。どれも指1本ぶんの四角を並べて描く
+import { gl, Program, buffer } from '../base/gl.js'; import { COMMON, SKY, LIGHT, VEIL } from './glsl.js';
+const MAXP = 900;
+export class Fx {
+  constructor(lights) { this.L = lights; this.P = []; this.n = 0; this.data = new Float32Array(MAXP * 12); }
+  init() {
+    const n = this.L.length, a = new Float32Array(n * 8); this.L.forEach((l, i) => a.set([l[0], l[1], l[2], l[6], l[3], l[4], l[5], l[7]], i * 8)); const b = buffer(a); this.lv = gl.createVertexArray(); gl.bindVertexArray(this.lv); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let k = 0; k < 2; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, k * 16); gl.vertexAttribDivisor(k, 1); }
+    this.pb = buffer(this.data.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); this.pv = gl.createVertexArray(); gl.bindVertexArray(this.pv); gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(k, 1); } gl.bindVertexArray(null);
+  }
+  programs() {
+    this.pl = new Program('灯の滲み', COMMON + VEIL.replace(/vec3 hazeCol[\s\S]*$/, '') + `layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform highp sampler2D tSt;out vec2 q;out vec3 vC;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;q=k;int s=int(b.w+.5);float lit=texelFetch(tSt,ivec2((s&127)*2,s>>7),0).x;vec3 e=a.xyz-uEye.xyz;float t=length(e);float r=clamp(sqrt(a.w)*.11,.10,.55)+t*uFwd.w*2.2;float far=smoothstep(60.,900.,t);float I=lit*min(a.w,30.)*mix(.050,.030+.02*sin(uEye.w*2.+a.x*3.),far)*min(1.,(r*r*.35)/(r*r))*3.;
+      vec3 p=a.xyz-e/t*min(.25,t*.1)+(uRight.xyz*k.x+uUp.xyz*k.y)*r;vec4 c=uVP*vec4(p,1);float T=1.;vec2 uv=c.xy/c.w*.5+.5;vec2 ce=(uVP*vec4(a.xyz,1)).xy;float cw=(uVP*vec4(a.xyz,1)).w;uv=ce/cw*.5+.5;if(uMisc.z>.5&&cw>0.&&all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1)))){float Ta=textureLod(tCloudA,uv,0.).a,cv=1.-Ta;if(cv>.004){vec2 B=textureLod(tCloudB,uv,0.).xy/cv;if(t>B.x)T=max(exp(-B.y*(t-B.x)),Ta);}}
+      vC=mix(vec3(1.,.62,.26),b.rgb,.4)*I*T*uHazeC.w;gl_Position=(lit<.02||T<.01)?vec4(2,2,2,1):c;}`, `in vec2 q;in vec3 vC;out vec4 o;void main(){float r=length(q);if(r>1.)discard;float g=exp(-r*r*5.)*.55+exp(-r*r*40.)*1.2;g*=1.-r*r;vec3 c=vC*g;c=sqrt(c/(1.+c));o=vec4(c,1);}`);
+    // 粒: a=位置,大きさ b=色,濃さ c=回転,種類(0光 1湯気 2花びら 3星),縦横比,明るみ
+    this.pp = new Program('粒', COMMON + SKY + LIGHT + VEIL + `layout(location=0) in vec4 a;layout(location=1) in vec4 b;layout(location=2) in vec4 c;out vec2 q;out vec4 vC;flat out float vK;out vec3 vP;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;q=k;vC=b;vK=c.y;float s=sin(c.x),d=cos(c.x);vec2 r=mat2(d,s,-s,d)*(k*vec2(c.z,1.));vec3 p=a.xyz+(uRight.xyz*r.x+uUp.xyz*r.y)*a.w;vP=p;if(c.y>.5&&c.y<1.5){vec3 L=uKeyE.rgb*c.w;vC.rgb*=L*.34/PI*1.6+(uAmb[2].rgb*.6+uAmb[3].rgb*.3)/PI;}gl_Position=uVP*vec4(p,1);}`, COMMON + SKY + VEIL + `in vec2 q;in vec4 vC;flat in float vK;in vec3 vP;out vec4 o;uniform sampler3D tN3;void main(){float r=length(q);if(r>1.)discard;float t=length(vP-uEye.xyz);
+      if(vK<.5){float g=exp(-r*r*5.)*(1.-r*r)+exp(-r*r*46.)*1.6;vec3 c=vC.rgb*g*vC.a*uHazeC.w;c=sqrt(c/(1.+c));o=vec4(c,0);return;}
+      if(vK<1.5){vec4 n=texture(tN3,vec3(q*.17,vP.y*.02)+vP*.03);float m=smoothstep(1.,.25,r+(n.r-.5)*.9);float sh=.72+.5*(q.y*.35+(n.g-.5)*1.2);float al=m*vC.a;vec3 c=vC.rgb*sh;if(uMisc.z>.5)c=veil(aerial(c,t,normalize(vP-uEye.xyz)),t,gl_FragCoord.xy);vec4 e=encC(c,gl_FragCoord.xy);o=vec4(e.rgb*al,al);return;}
+      if(vK<2.5){float m=smoothstep(1.,.86,length(vec2(q.x*1.5*(1.+.4*q.y),q.y)));vec3 c=vC.rgb*(.8+.3*q.y)*(uKeyE.rgb*.16+uAmb[2].rgb*.28+uAmb[3].rgb*.12+vec3(.02));vec4 e=encC(c,gl_FragCoord.xy);float al=m*vC.a;o=vec4(e.rgb*al,al);return;}
+      float an=atan(q.x,q.y);float k=.44+.30*cos(an*5.);float s=smoothstep(k+.05,k-.05,r*1.25);float g=s*1.6+exp(-r*r*4.)*.45*(1.-r)+exp(-r*r*30.)*2.;vec3 c=vC.rgb*g*vC.a*uHazeC.w;c=sqrt(c/(1.+c));o=vec4(c,s*.55*vC.a);}`);
+  }
+  // 粒を1つ生む: {p,v,life,size,grow,col,a,kind,rot,spin,drag,g,asp,sun}
+  emit(o) { if (this.P.length >= MAXP - 60) { if (o.must) this.P.shift(); else return; } this.P.push({ t: 0, v: [0, 0, 0], life: 1, size: 0.1, grow: 0, a: 1, kind: 0, rot: 0, spin: 0, drag: 0, g: 0, asp: 1, sun: 1, ...o }); }
+  update(dt, wind) { const P = this.P; let w = 0; for (const p of P) { p.t += dt; if (p.t >= p.life) continue; const k = Math.exp(-p.drag * dt); p.v[0] = p.v[0] * k + wind[0] * (1 - k) * (p.wind ?? 1); p.v[1] = p.v[1] * k - p.g * dt; p.v[2] = p.v[2] * k + wind[1] * (1 - k) * (p.wind ?? 1); p.p[0] += p.v[0] * dt; p.p[1] += p.v[1] * dt; p.p[2] += p.v[2] * dt; p.rot += p.spin * dt; if (p.sway) p.p[0] += Math.sin(p.t * 3 + p.rot) * p.sway * dt; P[w++] = p; } P.length = w; }
+  draw(tex, eye, extra) {
+    gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); this.pl.use(tex); gl.bindVertexArray(this.lv); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.L.length);
+    const L = [...this.P, ...extra]; if (L.length) { for (const p of L) p.d = (p.p[0] - eye[0]) ** 2 + (p.p[1] - eye[1]) ** 2 + (p.p[2] - eye[2]) ** 2; L.sort((a, b) => b.d - a.d); let n = 0; for (const p of L) { if (n >= MAXP) break; const u = p.life ? p.t / p.life : 0, fade = p.life ? Math.min(1, u * (p.fin || 8)) * (p.kind === 1 ? (1 - u) ** 1.3 : 1 - u * u) : 1; this.data.set([p.p[0], p.p[1], p.p[2], p.size + p.grow * p.t, p.col[0], p.col[1], p.col[2], p.a * fade, p.rot, p.kind, p.asp || 1, p.sun ?? 1], n++ * 12); } gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data.subarray(0, n * 12)); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.pp.use(tex); gl.bindVertexArray(this.pv); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    gl.disable(gl.BLEND); gl.depthMask(true);
+  }
+}
