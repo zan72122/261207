@@ -42,13 +42,14 @@ struct Ground{
   static float cliff(V3 p){float c=poly({p.x,p.z},CL,17)-.02f;if(c>1.6f)return c-.7f;
     // 層になった岩：厚みの違う層ごとに出入りし、縦の割れ目で塊に分かれる。目地は作らず、面のずれだけで段を出す
     float s=p.x*.86f-p.z*.5f;float wy=p.y+.13f*vnoise(V3(p.x*.55f,p.y*.3f,p.z*.55f))+.075f*p.x;float dsp=0;
-    {float k=wy/.46f+.85f*vnoise(V3(wy*1.45f,3.3f,.12f*s));int i=(int)std::floor(k);float fy_=k-i;auto h01=[](int a,int b,int c){return (hash3i(a,b,c)&1023)/1023.f;};
-     float bed=h01(i,7,1),wv=.55f+1.5f*h01(i,5,2);float u=s/wv+h01(i,1,3)*5+.30f*vnoise(p*.9f+V3(0,i*3.f,0));int j=(int)std::floor(u);float fu=u-j;float h0=h01(i,j,11),h1=h01(i,j,61),h2=h01(i,j,97);
-     dsp+=.34f*(bed-.55f)+.30f*(h0-.5f)*(h0-.5f)*(h0>.5f?1.8f:-1.2f)+(fu-.5f)*(h1-.5f)*.42f-(fy_)*.10f*(.4f+h2);
-     // 層の境い目：上の面は少し崩れて斜め、下は庇のように切れ込む
-     dsp-=.10f*ss(.80f,1.f,fy_)*h2+.13f*ss(.16f,.0f,fy_)*bed;}
-    dsp+=.115f*facet(p+V3(0,.05f*p.x,0),{.44f,.26f,.40f},3)+.050f*facet(p,{.17f,.11f,.17f},5)+.020f*facet(p,{.070f,.050f,.070f},9);
-    dsp+=.30f*vnoise(V3(p.x*.42f+3,p.y*.16f,p.z*.42f))+.06f*vnoise(p*1.9f)+.012f*vnoise(p*9.f);
+    {float k=wy/.50f+.95f*vnoise(V3(wy*1.35f,3.3f,.12f*s));int i=(int)std::floor(k);float fy_=k-i;auto h01=[](int a,int b,int c){return (hash3i(a,b,c)&1023)/1023.f;};
+     float bed=h01(i,7,1),wv=.60f+1.6f*h01(i,5,2);float u=s/wv+h01(i,1,3)*5+.16f*vnoise(p*.8f+V3(0,i*3.f,0));int j=(int)std::floor(u);float fu=u-j;float h0=h01(i,j,11),h1=h01(i,j,61),h2=h01(i,j,97);
+     dsp+=.40f*(bed-.5f)+.24f*(h0-.5f)+(fu-.5f)*(h1-.5f)*.46f-fy_*.09f*(.3f+h2);
+     dsp-=.12f*ss(.72f,1.f,fy_)*h2*h2+.16f*ss(.14f,.0f,fy_)*bed*h0;
+     // 大きな塊のなかの、ひとまわり小さい割れ
+     float u2=fu*(1.6f+1.8f*h1),v2=fy_*(1+2.2f*h0);int a2=(int)std::floor(u2),b2=(int)std::floor(v2);float g0=h01(i*31+a2,j*17+b2,5),g1=h01(i*31+a2,j*17+b2,6);dsp+=.085f*(g0-.5f)+.10f*(u2-a2-.5f)*(g1-.5f);}
+    dsp+=.045f*facet(p+V3(0,.05f*p.x,0),{.34f,.15f,.34f},3,1.6f)+.014f*facet(p,{.12f,.075f,.12f},5);
+    dsp+=.34f*vnoise(V3(p.x*.42f+3,p.y*.16f,p.z*.42f))+.05f*vnoise(p*1.7f);
     // 滝の落ち口の下：途中の棚で水が一度はねる
     float fx=std::exp(-(p.x+2.72f)*(p.x+2.72f)/(.62f*.62f));dsp=mix(dsp,dsp*.35f-.05f,fx*ss(2.4f,2.8f,p.y));dsp+=fx*(.40f*ss(1.72f,1.50f,p.y)+.30f*ss(.75f,.55f,p.y))*(1+.5f*vnoise(V3(p.x*3.1f,1,7)));
     float aw=ss(1.0f,2.1f,std::fabs(p.x+2.25f));float top=3.08f+aw*(.42f*vnoise(V3(p.x*.55f,2,p.z*.55f))+.22f*facet({p.x,0,p.z},{.75f,1,.75f},21))-.55f*ss(-4.6f,-6.8f,p.x)-.6f*ss(-1.f,1.6f,p.z)+.55f*ss(-4.2f,-6.5f,p.z)*1.2f+.09f*vnoise(p*1.1f)+.03f*vnoise(p*3.7f)+.3f*ss(.5f,3,p.x);
@@ -61,7 +62,7 @@ struct Ground{
     // 池（滝つぼから水車の下まで）
     float ex=(x+1.75f)/2.55f,ez=(z+1.75f)/1.25f;float e1=std::sqrt(ex*ex+ez*ez)-1;float ex2=(x-1.4f)/2.05f,ez2=(z+2.25f)/.92f;float e2=std::sqrt(ex2*ex2+ez2*ez2)-1;float e=smin(e1,e2,.35f)+.07f*n2;
     float px=x+2.7f,pz=z+2.2f;float pool=-.40f-.42f*std::exp(-(px*px+pz*pz)/.85f)+.05f*n2+.02f*n3;
-    float pk=1-ss(-.14f,.16f,e);float h=mix(ch,std::min(ch,pool),pk);wet=d-w;return h+.025f*n2+.012f*n3+.05f*n1;}
+    float pk=1-ss(-.14f,.16f,e);float h=mix(ch,std::min(ch,pool),pk);wet=d-w;{float r=std::hypot(x+.4f,z+.6f);h+=(1.6f+1.3f*n1)*ss(8.2f,15.f,r)+(5.f+3.5f*vnoise(V3(x*.06f,9,z*.06f)))*ss(14.f,42.f,r);}return h+.025f*n2+.012f*n3+.05f*n1;}
   void build(){rk.v.clear();
     // 大きな岩（手で置いた）
     struct R{float x,y,z,a,b,c,w;};static const R L[]={

@@ -38,8 +38,8 @@ def posed(verbose=True,over={}):
     return V,r
 HEAD_YAW,HEAD_PITCH,HEAD_ROLL=60.,-15.,-8.
 LEFT=dict(point=(.955,-.09,.22),back=(-.02,-1,-.58),curl=[(6,14,10),(7,15,10),(10,19,12),(12,22,13),(14,25,14)],spread=[16,4,1,-3,-7],cup=(0,3,7,13),thumb=(16,0,0))
-RWRIST=SEAT+np.array([-.155,.130,.20])
-RIGHT=dict(point=(.45,-.38,.80),back=(-.10,1,.35),curl=[(0,8,8),(6,12,8),(10,14,8),(14,16,10),(18,18,10)],spread=[12,-5,-1,3,7])
+RWRIST=np.array([-.4585,.5816,.8945])
+RIGHT=dict(point=(-.456,-.079,.886),back=(-.235,1,-.047),curl=[(1,8,8),(4.3,-7,3),(-1,-6,4),(-.5,-8,3),(6,-9,2)],spread=[10,-3,0,2,5],thumb=(0,0,0))
 
 def hairline(p):
     """生え際。正で髪が生える。p は目の中点を原点にした mm。額の角をわずかに丸め、こめかみへ下ろす"""
@@ -119,10 +119,10 @@ def relief(P,N,r,E,ec,x,y,z,head,front,lip,lipm,lid,nail):
     return ds,red
 def paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,red):
     """肌の色（OKLCH）：血色、そばかす、瞼の線、唇、爪。戻り値は線形の反射率と aux（0 肌、1 毛穴の弱い所、2 唇と爪）"""
-    n1,n2,n3=fb(P,1/.020,3,21),fb(P,1/.0042,3,22),fb(P,1/.0016,2,23); L=.826+.012*n1+.016*n2+.014*n3; C=.054+.007*n1+.008*n2+.006*n3; H=48+5*n1-5*n2
+    n1,n2,n3=fb(P,1/.020,3,21),fb(P,1/.0042,3,22),fb(P,1/.0016,2,23); L=.852+.010*n1+.014*n2+.013*n3; C=.047+.006*n1+.007*n2+.006*n3; H=48+5*n1-5*n2
     def tint(w,dL,dC,th):
         nonlocal L,C,H; L=L+dL*w; C=C+dC*w; H=H+(th-H)*np.clip(w,0,1)*.8
-    tint(g(30,-13,17,6.5)*front,.034,-.012,55); tint(g(34,-27,18,13)*front*(1+.25*n2),-.030,.040,23); tint(g(23,-24,13,10)*front,-.010,.014,26); tint(g(0,-41,10,8)*front,-.030,.028,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.016,30); tint((1-ss(14,25,near))*front,-.022,.012,26); tint(np.clip(lid,0,1)*front,-.034,.022,22); tint(g(0,-52,24,7)*front*.5,0,.008,36); tint(g(0,34,34,14)*front*.5,.006,.006,40)
+    tint(g(30,-13,17,6.5)*front,.034,-.012,55); tint(g(33,-25,17,12)*front*(1+.25*n2),-.016,.034,19); tint(g(23,-24,13,10)*front,-.010,.014,26); tint(g(0,-41,10,8)*front,-.030,.028,26); tint(ss(.4,.8,ear)*head,-.03,.034,26); tint(g(0,-96,13,8)*front,-.012,.016,30); tint((1-ss(14,25,near))*front,-.022,.012,26); tint(np.clip(lid,0,1)*front,-.034,.022,22); tint(g(0,-52,24,7)*front*.5,0,.008,36); tint(g(0,34,34,14)*front*.5,.006,.006,40)
     # そばかす：鼻筋と頬にごく薄く
     q=P/.0036; c=np.floor(q).astype(np.int64); fr=np.zeros(len(P)); fw=np.clip(g(24,-20,20,11)+.8*g(0,-22,16,9),0,1)*front; m=np.where(fw>.06)[0]
     for i in range(27):
@@ -130,7 +130,7 @@ def paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,r
     tint(fr*fw,-.060,.022,52)
     for s in 'lr':
         d=KD(lids[s]).query(P)[0]*1e3; up=P[:,1]>ec[s][0][1]; tint(np.exp(-(d/1.05)**2)*front*up,-.34,.0,36); tint(np.exp(-(d/2.6)**2)*front*up,-.06,.016,30); tint(np.exp(-(d/.6)**2)*front*~up,-.09,.026,24)
-    inner=ss(.55,1.,lip); lc=np.stack([.675-.060*inner+.025*n2,.108+.026*inner+.010*n1,16+4*n1],1)
+    inner=ss(.55,1.,lip); lc=np.stack([.715-.055*inner+.030*n2,.092+.030*inner+.010*n1,20+4*n1],1)
     for s in 'LR':
         for q in range(1,6):
             for e_,w,rr in (('3',1,.010),('2',0,.008),('1',0,.010)): tint(np.exp(-(np.linalg.norm(P-r.J[f'finger{q}-{e_}.{s}'][w],axis=1)/rr)**2)*.7,-.018,.024,26)
@@ -152,7 +152,7 @@ def hand_col(r,A,F,V):
     I=tris(f); ed=np.sort(np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]),1); _,n=np.unique(ed,axis=0,return_counts=True); a_,b_,c_=X_[I[:,0]],X_[I[:,1]],X_[I[:,2]]; vol=np.einsum('ij,ij->',a_,np.cross(b_,c_))/6; assert (n==2).all() and vol>0; write_mesh('hand_col.msh',X_,I,vnormals(X_,I)); print('hand_col.msh 三角形',len(I),'閉じている','体積 %.0f cm3'%(vol*1e6))
 # ---- 目
 def eyes(ec,R,H4,lids):
-    ri=.00605*R/.0147*1.03; tl=np.arcsin(ri*1.03/R); pup=.0021; parts={k:[] for k in ('sclera','iris','cornea')}; na=160
+    ri=.00605*R/.0147*1.10; tl=np.arcsin(ri*1.03/R); pup=.0021; parts={k:[] for k in ('sclera','iris','cornea')}; na=160
     def polar(nr,fz):
         a=np.arange(na)*2*np.pi/na; A,S=np.meshgrid(a,np.linspace(0,1,nr),indexing='ij'); p,c=fz(A,S); return p.reshape(-1,3),grid_faces(na,nr,True),c.reshape(-1,3)
     def scl(A,S):
@@ -164,7 +164,7 @@ def eyes(ec,R,H4,lids):
         rr=pup+(ri*1.03-pup)*S; q=S; f=0; tw=A+.05*np.sin(q*5)
         for n,a_,sd in ((70,.5,1),(140,.32,2),(280,.2,3)): t=np.stack([np.cos(tw)*n/6.283,np.sin(tw)*n/6.283,q*2.2+sd],-1); f=f+a_*(1-np.abs(fb(t,1.,2,sd))*2.2)
         cz=.30; ring=np.exp(-((q-cz)/.05)**2); cr=ss(.10,.42,fb(np.stack([np.cos(tw)*4.4,np.sin(tw)*4.4,q*3.4],-1),1.,2,8))*ss(.3,.42,q)*(1-ss(.68,.82,q)); z=zl-.0006+.00022*np.sin(q*np.pi)+.00016*(f-.5)*ss(0,.1,q)+.00016*ring-.0002*cr
-        w=np.clip(f,0,1); inn=1-ss(cz-.08,cz+.16,q); L=.52+.24*w-.14*cr+.05*ring; o=oklch(np.clip(L,.2,.9),.058+.012*(1-w),205-18*w); o=o*(1-inn[...,None])+oklch(np.clip(L*.92,.2,.9),.070,78)*inn[...,None]; lim=ss(.78,1.,q+.04*(f-.5))[...,None]*.88; o=o*(1-lim)+oklch(.27,.045,245)*lim; o=o*(1-.8*(1-ss(0,.05,q)))[...,None]; return np.stack([rr*np.cos(A),rr*np.sin(A),z],-1),o
+        w=np.clip(f,0,1); inn=1-ss(cz-.08,cz+.16,q); L=.60+.24*w-.13*cr+.05*ring; o=oklch(np.clip(L,.2,.9),.058+.012*(1-w),205-18*w); o=o*(1-inn[...,None])+oklch(np.clip(L*.92,.2,.9),.070,78)*inn[...,None]; lim=ss(.78,1.,q+.04*(f-.5))[...,None]*.88; o=o*(1-lim)+oklch(.27,.045,245)*lim; o=o*(1-.8*(1-ss(0,.05,q)))[...,None]; return np.stack([rr*np.cos(A),rr*np.sin(A),z],-1),o
     def pp(A,S): rr=pup*1.2*S; return np.stack([rr*np.cos(A),rr*np.sin(A),0*rr+zl-.0009],-1),np.broadcast_to(oklch(.12,.02,300),A.shape+(3,))
     # 角膜：強膜の外に薄い膜として全体を包む（前だけ膨らむ）。中は前房水
     Rc=R*.62; z0=R*1.004*np.cos(tl*1.02)-np.sqrt(Rc**2-(R*1.004*np.sin(tl*1.02))**2)
@@ -177,7 +177,7 @@ def eyes(ec,R,H4,lids):
         for n,(nr,fz) in dict(sclera=(24,scl),iris=(30,iri),cornea=(34,cor)).items():
             p,i,cc=polar(nr,fz)
             if n!='cornea': # 上瞼と睫毛が落とす柔らかな影（青紫へ）
-                k=KD(U[:,:2]); d,j=k.query(p[:,:2]); d=np.where(p[:,1]>U[j,1],0,d)*1e3; w=.52*np.exp(-(d/2.3)**1.6)+.20*np.exp(-(KD(D_[:,:2]).query(p[:,:2])[0]*1e3/.9)**2); cc=cc*(1-w[:,None]*np.array([1.,.97,.80]))
+                k=KD(U[:,:2]); d,j=k.query(p[:,:2]); d=np.where(p[:,1]>U[j,1],0,d)*1e3; w=.42*np.exp(-(d/2.0)**1.6)+.20*np.exp(-(KD(D_[:,:2]).query(p[:,:2])[0]*1e3/.9)**2); cc=cc*(1-w[:,None]*np.array([1.,.97,.80]))
             parts[n].append((p@M.T+cw,i,cc))
         q=lids[s][0]*.5+lids[s][-1]*.5; sx=1 if s=='l' else -1; a_,b_=np.meshgrid(np.linspace(0,np.pi,24),np.linspace(0,2*np.pi,33),indexing='ij'); B=np.stack([np.sin(a_)*np.cos(b_)*2.7,np.cos(a_)*1.7,np.sin(a_)*np.sin(b_)*2.0],-1)*1e-3+q+np.array([-sx*.0004,-.0006,-.0030]); B=B.reshape(-1,3)@H.T+H4[:3,3]; parts['sclera'].append((B,grid_faces(24,33,False),np.broadcast_to(oklch(.75,.080,24),B.shape)))   # 目頭の肉
         p,i,cc=polar(4,pp); parts['iris'].append((p@M.T+cw,i,cc))

@@ -7,7 +7,7 @@
 #include <map>
 #include <sys/stat.h>
 using namespace std;using namespace sc;
-static Ground G;static vector<Mesh> M;static const V3 SUN=norm(V3(-.55f,.62f,.40f));
+static Ground G;static vector<Mesh> M;static const V3 SUN=norm(V3(-.42f,.62f,.55f));
 static Mesh&mk(const string&n,int mat,bool dyn=false){M.push_back({});M.back().name=n;M.back().mat=mat;M.back().dyn=dyn;return M.back();}
 // ---- 地形：表面の近くだけを調べるサーフェスネット
 static void nets(Mesh&m,V3 lo,V3 hi,float c,const Mesh*,V3 xl,V3 xh,bool ex){int nx=(hi.x-lo.x)/c+1,ny=(hi.y-lo.y)/c+1,nz=(hi.z-lo.z)/c+1;const int S=8;int bx=(nx+S-1)/S,by=(ny+S-1)/S,bz=(nz+S-1)/S;VF f((size_t)nx*ny*nz,1);
@@ -19,17 +19,16 @@ static void nets(Mesh&m,V3 lo,V3 hi,float c,const Mesh*,V3 xl,V3 xh,bool ex){int
   for(int k=1;k<nz-1;k++)for(int j=1;j<ny-1;j++)for(int i=1;i<nx-1;i++){bool s=F(i,j,k)<0;if(s!=(F(i+1,j,k)<0))quad(I(i,j,k),I(i,j-1,k),I(i,j-1,k-1),I(i,j,k-1),!s);if(s!=(F(i,j+1,k)<0))quad(I(i,j,k),I(i,j,k-1),I(i-1,j,k-1),I(i-1,j,k),!s);if(s!=(F(i,j,k+1)<0))quad(I(i,j,k),I(i-1,j,k),I(i-1,j-1,k),I(i,j-1,k),!s);}
   // 面の向きの確認（外向き）
   size_t good=0,bad=0;for(size_t t=0;t<m.i.size()&&t<30000;t+=3){V3 n=cross(m.v[m.i[t+1]].p-m.v[m.i[t]].p,m.v[m.i[t+2]].p-m.v[m.i[t]].p);V3 p=m.v[m.i[t]].p;(G.eval(p+norm(n)*c)>G.eval(p-norm(n)*c)?good:bad)++;}if(bad>good)for(size_t t=0;t<m.i.size();t+=3)swap(m.i[t+1],m.i[t+2]);
-  PAR(omp parallel for schedule(dynamic,512))
-  for(size_t q=b0;q<m.v.size();q++){V3 p=m.v[q].p;float e=c*.55f;m.v[q].n=norm(V3(G.eval(p+V3(e,0,0))-G.eval(p-V3(e,0,0)),G.eval(p+V3(0,e,0))-G.eval(p-V3(0,e,0)),G.eval(p+V3(0,0,e))-G.eval(p-V3(0,0,e))));}}
+  {Mesh t;t.v.swap(m.v);t.i=m.i;t.normals();m.v.swap(t.v);}}
 static float waterY(float x,float z){float t;float d=line({x,z},ST,8,t);static const float lv[]={.04f,.04f,.00f,-.44f,-.62f,-.84f,-.9f,-1.1f};return (t>=2.f&&d<2.2f)?tab(lv,8,t):.05f;}
 static void paintTerrain(Mesh&m){
   PAR(omp parallel for schedule(dynamic,512))
   for(size_t q=0;q<m.v.size();q++){Vx&v=m.v[q];int mat,rid;G.eval(v.p,&mat,&rid);V3 p=v.p;float n1=fbm(p*.9f,4),n2=fbm(p*3.1f+V3(9),4),n3=fbm(p*11.f,3);float wy=waterY(p.x,p.z);float ab=p.y-wy;
     // 岩：灰褐色。鉄の染みと地衣で色むら
-    V3 rock=oklch(clampf(.47f+.09f*n1+.10f*n2+.05f*n3,.2f,.75f),.018f+.012f*(n2+.5f),mix(62,100,clampf(.5f+n1,0,1)));rock=mix(rock,oklch(.50f,.055f,55),ss(.12f,.40f,n2-n1*.5f)*.45f);rock=mix(rock,oklch(.70f,.030f,115),ss(.17f,.30f,fbm(p*5.f+V3(40),3))*.5f*ss(.25f,.6f,ab));
+    V3 rock=oklch(clampf(.52f+.07f*n1+.06f*n2+.02f*n3,.3f,.75f),.018f+.012f*(n2+.5f),mix(62,100,clampf(.5f+n1,0,1)));rock=mix(rock,oklch(.50f,.055f,55),ss(.12f,.40f,n2-n1*.5f)*.45f);rock=mix(rock,oklch(.70f,.030f,115),ss(.17f,.30f,fbm(p*5.f+V3(40),3))*.5f*ss(.25f,.6f,ab));
     // 苔：上向きの面、北側（日の当たりにくい側）、水ぎわより上
     float up=v.n.y;float mo=ss(.12f,.80f,up+.55f*n1+.35f*n2+.10f)*ss(-.02f,.14f,ab)*(1-.55f*ss(1.5f,3.0f,p.y)*0);if(mat==1)mo*=.95f*ss(-.25f,.30f,n1+.25f*n2+.32f*up)+.05f;if(mat==0)mo=0;
-    V3 moss=oklch(clampf(.50f+.10f*n2+.06f*n3,.3f,.7f),.095f+.02f*n1,mix(116,134,clampf(.5f+n2,0,1)));
+    V3 moss=oklch(clampf(.455f+.09f*n2+.03f*n3,.3f,.6f),.088f+.02f*n1,mix(114,132,clampf(.5f+n2,0,1)));
     V3 soil=oklch(clampf(.40f+.08f*n2+.05f*n3,.2f,.6f),.045f,62);V3 grass=oklch(clampf(.46f+.08f*n1,.3f,.6f),.085f,126);V3 gravel=oklch(clampf(.50f+.12f*n3+.08f*n2,.3f,.75f),.028f+.01f*n1,mix(55,95,clampf(.5f+n3,0,1)));
     V3 c=rock;if(mat==0){float w=1-ss(.02f,.20f,ab+.12f*n2);c=mix(mix(soil,grass,ss(-.15f,.2f,n1+.4f*n2+.15f)),gravel,w);mo=(1-w)*ss(-.1f,.3f,n1+.3f*n2)*.7f;}
     v.c=mix(c,moss,mo);v.a=mo+(mat==0?2:0);float w=1-ss(.02f,.16f+.08f*n2,ab);v.w=clampf(w,0,1);v.u=p.x;v.v=p.z;}}
@@ -118,6 +117,9 @@ static void tree(Mesh&bark,Mesh&lf,uint32_t seed,float H,float spread,int depth,
   // 樹冠の内側ほど暗く（葉の補助値に、中心からの遠さを入れる）
   V3 c;for(auto&v:lf.v)c+=v.p;if(lf.v.size()){c=c/lf.v.size();float R=0;for(auto&v:lf.v)R=max(R,len(v.p-c));for(auto&v:lf.v)v.a=clampf(len(v.p-c)/(R*.75f),.15f,1)*(.7f+.3f*clampf((v.p.y-c.y)/R+.6f,0,1));}}
 static void orient(Mesh&m){for(size_t t=0;t+2<m.i.size();t+=3){Vx&a=m.v[m.i[t]],&b=m.v[m.i[t+1]],&c=m.v[m.i[t+2]];if(dot(cross(b.p-a.p,c.p-a.p),a.n+b.n+c.n)<0)swap(m.i[t+1],m.i[t+2]);}}
+// 髪：折れ線の束（.crv）を三角断面の細い管にする。頂点の「法線」には毛の向きを入れる
+static bool loadCrv(Mesh&m,const string&f,int step,float rs){FILE*o=fopen(f.c_str(),"rb");if(!o)return false;uint32_t h[4];if(fread(h,4,4,o)!=4){fclose(o);return false;}size_t ns=h[1],np=h[2];vector<float> X(ns*np*4),C(ns*3,.3f);bool ok=fread(X.data(),4,X.size(),o)==X.size();if(h[3]&2)ok&=fread(C.data(),4,C.size(),o)==C.size();fclose(o);if(!ok)return false;
+  for(size_t s=0;s<ns;s++){const float*p=&X[s*np*4];auto P=[&](int i){return V3(p[i*4],p[i*4+1],p[i*4+2]);};vector<int> ix;int a=1,b=(int)np-2;for(int i=a;i<b;i+=step)ix.push_back(i);ix.push_back(b);V3 c(C[s*3],C[s*3+1],C[s*3+2]);V3 u;uint32_t v0=m.v.size();for(size_t k=0;k<ix.size();k++){int i=ix[k];V3 t=norm(P(min(i+1,b))-P(max(i-1,a)));if(k==0)u=norm(cross(t,fabs(t.y)<.9f?V3(0,1,0):V3(1,0,0)));u=norm(u-t*dot(u,t));V3 w=cross(t,u);float r=p[i*4+3]*rs;for(int e=0;e<3;e++){float q=2.0943951f*e;m.add(P(i)+(u*cosf(q)+w*sinf(q))*r,t,c,k/(float)(ix.size()-1),(float)s,(float)i);}}for(size_t k=0;k+1<ix.size();k++)for(int e=0;e<3;e++){uint32_t q=v0+k*3+e,r=v0+k*3+(e+1)%3;m.quad(q,r,r+3,q+3);}}return true;}
 static float groundTop(float x,float z,V3*n=nullptr,int*mat=nullptr,float from=4.6f,int*rid=nullptr){float y=from;for(int i=0;i<200&&y>-1.6f;i++){float d=G.eval({x,y,z});if(d<.004f)break;y-=max(.004f,d*.75f);}if(n){V3 p{x,y,z};float e=.03f;*n=norm(V3(G.eval(p+V3(e,0,0))-G.eval(p-V3(e,0,0)),G.eval(p+V3(0,e,0))-G.eval(p-V3(0,e,0)),G.eval(p+V3(0,0,e))-G.eval(p-V3(0,0,e))));}if(mat)G.eval({x,y,z},mat,rid);return y;}
 static bool inMill(float x,float z,float m=.25f){return x>MX0-m&&x<MX1+m&&z<MWZ+m&&z>-6.7f-m;}
 static void put(const string&n,V3 p,V3 up,float yaw,float s,V3 t){Inst i;i.p=p;quatY(i.q,up,yaw);i.s=s;i.tint=t;PR[n].in.push_back(i);}
@@ -132,7 +134,7 @@ static void plants(int q){Rng r(5);
   // 樹木：三種の広葉樹と二種の針葉樹（奥は軽い版）
   auto T=[&](const string&n,uint32_t s,float H,float sp,int dp,float L,V3 c,float de,bool con){Mesh b,l;b.mat=M_BARK;l.mat=M_LEAF;tree(b,l,s,H,sp,dp,L,c,de,con);PR[n+"_b"].m=b;PR[n+"_b"].m.mat=M_BARK;PR[n+"_l"].m=l;PR[n+"_l"].m.mat=M_LEAF;};
   float dn=q?1.f:.45f;T("oakA",3,5.2f,.78f,3,.085f,oklch(.50f,.115f,126),95*dn,false);T("oakB",8,6.4f,.66f,3,.090f,oklch(.47f,.105f,130),95*dn,false);T("birch",14,5.6f,.55f,3,.064f,oklch(.57f,.120f,120),95*dn,false);T("bush",21,1.05f,.95f,2,.045f,oklch(.48f,.110f,128),130*dn,false);
-  T("oakF",5,6.2f,.76f,2,.20f,oklch(.49f,.110f,127),84,false);T("birchF",16,6.6f,.60f,2,.17f,oklch(.55f,.118f,119),84,false);T("firA",31,7.5f,1.75f,0,.25f,oklch(.42f,.080f,142),q?40:24,true);T("firB",37,9.5f,2.0f,0,.28f,oklch(.40f,.075f,146),q?36:22,true);
+  T("oakF",5,6.2f,.76f,2,.20f,oklch(.49f,.110f,127),84,false);T("birchF",16,6.6f,.60f,2,.17f,oklch(.55f,.118f,119),84,false);T("oakD",51,7.2f,.80f,1,.42f,oklch(.46f,.100f,128),110,false);T("firA",31,7.5f,1.75f,0,.25f,oklch(.42f,.080f,142),q?40:24,true);T("firB",37,9.5f,2.0f,0,.28f,oklch(.40f,.075f,146),q?36:22,true);
   // 光の通り道：姫・滝・小屋・水車へ届く日ざしを、幹と樹冠の中心がふさがないようにする
   const V3 KEY[]={{-.35f,1.0f,.85f},{-2.7f,1.9f,-2.7f},{-2.6f,.2f,-1.6f},{1.8f,1.6f,-2.6f},{2.6f,2.8f,-3.3f},{.6f,.6f,.7f}};
   auto lit=[&](float x,float z,float H){for(auto&k:KEY){float t=((x-k.x)*SUN.x+(z-k.z)*SUN.z)/(SUN.x*SUN.x+SUN.z*SUN.z);if(t<=0)continue;float d=hypot(k.x+SUN.x*t-x,k.z+SUN.z*t-z);if(d<H*.36f&&k.y+SUN.y*t<H*1.12f)return false;}return true;};
@@ -140,7 +142,8 @@ static void plants(int q){Rng r(5);
   // 手前から奥へ：滝の上、小屋のうしろ、左右の岸
   tr("oakA",-5.2f,-4.3f,1.05f);tr("birch",-4.0f,-5.6f,1.05f);tr("oakB",-1.2f,-5.3f,1.0f);tr("birch",-.2f,-6.7f,1.1f);tr("oakB",-7.4f,-2.4f,1.1f);tr("birch",-6.7f,-3.6f,1.f);tr("oakB",6.1f,-4.8f,1.1f);tr("birch",5.7f,-2.2f,1.0f);tr("oakA",7.6f,-1.0f,1.1f);tr("birch",-8.6f,3.4f,1.f);tr("oakA",7.6f,2.6f,1.1f);tr("birch",-2.5f,-7.4f,1.15f);tr("oakA",2.4f,-8.4f,1.2f);
   for(int i=0;i<105;i++){float a=r.r(-1.25f,1.25f);float d=r.r(8.5f,30.f);float x=sin(a)*d-.3f,z=-cos(a)*d-1.5f;if(inMill(x,z,1.5f)||(fabs(x)<9&&z>-7.6f))continue;tr(r.f()<.38f?(r.f()<.5f?"firA":"firB"):(r.f()<.6f?"oakF":"birchF"),x,z,r.r(.9f,1.45f));}
-  for(int i=0;i<26;i++){float a=r.r(1.3f,4.98f);float d=r.r(11.f,24.f);tr(r.f()<.4f?"firA":r.f()<.5f?"oakF":"birchF",sin(a)*d,-cos(a)*d+1,r.r(.9f,1.3f));}
+  for(int i=0;i<70;i++){float a=r.r(1.25f,5.03f);float d=r.r(9.5f,30.f);tr(d<14.f?(r.f()<.5f?"oakB":"birch"):r.f()<.4f?"firA":r.f()<.5f?"oakF":"birchF",sin(a)*d,-cos(a)*d+1,r.r(.9f,1.3f));}
+  for(int i=0;i<520;i++){float a=r.r(0,6.2831853f);float d=r.r(17.f,58.f);float x=sin(a)*d-.4f,z=-.6f-cos(a)*d;tr("oakD",x,z,r.r(1.f,1.7f),-.25f,true);}
   const float BU[][3]={{-5.3f,-2.9f,1.0f},{-4.4f,-3.5f,.8f},{-1.05f,-3.45f,.62f},{-3.8f,-3.9f,.7f},{4.75f,-3.2f,1.1f},{4.9f,-2.1f,.8f},{-6.2f,.4f,1.f},{-5.7f,-.9f,.9f},{3.9f,-2.75f,.55f},{-.35f,-4.3f,.9f},{5.2f,.6f,.9f},{-6.6f,2.2f,.9f},{3.7f,.9f,.55f}};for(auto&b:BU)tr("bush",b[0],b[1],b[2],-.05f);
   // 草・苔・羊歯・花
   int ng=q?130000:42000;for(int i=0;i<ng;i++){float rr=pow(r.f(),.60f)*9.f,a=r.r(0,6.2831853f);float x=-.2f+rr*cos(a),z=1.6f+rr*sin(a);if(inMill(x,z)||z>7.6f)continue;V3 n;int mat,rid;float y=groundTop(x,z,&n,&mat,4.6f,&rid);if(mat!=0||n.y<.55f)continue;if(y-waterY(x,z)<.06f||hypot(x-.40f,z-.76f)<.27f)continue;float d=fbm(V3(x*1.3f,0,z*1.3f),3)+.25f;if(r.f()>.22f+ss(-.20f,.18f,d))continue;float s=r.r(.45f,1.15f)*(.55f+.75f*ss(0,.4f,d))*(hypot(x+.5f,z-.86f)<1.3f?.55f:1);float dc=hypot(x+.6f,z-3.2f);put(dc<2.4f?"grass":"grassL",{x,y,z},norm(n+V3(0,1,0)),r.r(0,6.28f),s,V3(r.r(.8f,1.2f),r.r(.85f,1.1f),r.r(.7f,1.1f)));}
@@ -151,7 +154,7 @@ static void plants(int q){Rng r(5);
   for(auto w:{V3(1.02f,2.62f-.46f+.09f,.26f),V3(3.62f,2.05f-.49f+.09f,.28f)})for(int k=0;k<46;k++)put(k%3?"pink":(k%2?"daisy":"blue"),{w.x+r.r(-w.z,w.z),w.y-.03f,MWZ+.145f+r.r(-.05f,.05f)},norm(V3(r.r(-.4f,.4f),1,r.r(0,.7f))),r.r(0,6.28f),r.r(.8f,1.4f),V3(1));}
 // ---- 空：焼き込みと画面で同じ式を使う（OKLCH で色を決める）
 static V3 sky(V3 d){static const V3 zen=oklch(.60f,.095f,252)*1.15f,hor=oklch(.86f,.035f,225)*1.35f,glow=oklch(.90f,.07f,80)*1.5f,gnd=oklch(.42f,.05f,110)*.45f;if(d.y<0)return mix(hor*.6f,gnd,ss(0,-.15f,d.y));float t=pow(clampf(d.y,0,1),.55f);V3 c=mix(hor,zen,t);float s=max(0.f,dot(d,SUN));c+=glow*(.20f*pow(s,6.f)+.35f*pow(s,40.f));float cl=ss(.02f,.32f,fbm(V3(d.x/(d.y+.18f),2.3f,d.z/(d.y+.18f))*1.35f,5));c=mix(c,oklch(.93f,.02f,80)*1.55f,cl*.75f*ss(.02f,.2f,d.y));return c;}
-static const V3 SUNE=oklch(.95f,.055f,78)*9.5f; // 太陽の照度（線形）
+static const V3 SUNE=oklch(.95f,.045f,80)*6.2f; // 太陽の照度（線形）
 struct Out{vector<uint8_t> b;void put(const void*p,size_t n){const uint8_t*q=(const uint8_t*)p;b.insert(b.end(),q,q+n);while(b.size()&3)b.push_back(0);}};
 struct PV{uint16_t p[4];int16_t n[2];uint8_t c[4];uint16_t uv[2];uint8_t e[4];int8_t d[4];};static_assert(sizeof(PV)==28);
 static uint16_t half(float f){uint32_t x;memcpy(&x,&f,4);uint32_t s=(x>>16)&0x8000;int e=((x>>23)&255)-112;uint32_t m=(x>>13)&1023;if(e<=0)return s;if(e>30)return s|0x7bff;return s|e<<10|m;}
@@ -160,20 +163,26 @@ static void rgbm(V3 e,uint8_t*o){e=e*(1/8.f);e=V3(sqrt(e.x),sqrt(e.y),sqrt(e.z))
 int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++){string a=v[i];if(a.rfind("q=",0)==0)Q=stoi(a.substr(2));if(a.rfind("spp=",0)==0)spp=stoi(a.substr(4));}if(!spp)spp=Q?96:24;mkdir(O.c_str(),0755);double T0=omp_get_wtime();G.build();
   {Mesh&t=mk("terrain",M_TERRAIN);float cc=Q?.028f:.05f;V3 a{-5.9f,-1.45f,-5.3f},b{4.6f,4.3f,5.0f};nets(t,a,b,cc,nullptr,V3(),V3(),false);Mesh&o=mk("terrain_far",M_TERRAIN);nets(o,{-15,-1.6f,-14},{14,4.8f,12},.11f,nullptr,a+V3(.06f,-9,.06f),b-V3(.06f,-9,.06f),true);
    for(Mesh*m:{&M[0],&M[1]}){vector<unsigned> s(m->i.size());float re;size_t n=meshopt_simplify(s.data(),m->i.data(),m->i.size(),&m->v[0].p.x,m->v.size(),sizeof(Vx),m->i.size()/6,Q?.0030f:.008f,meshopt_SimplifyErrorAbsolute,&re);s.resize(n);vector<unsigned> r(m->v.size());size_t u=meshopt_optimizeVertexFetchRemap(r.data(),s.data(),n,m->v.size());vector<Vx> w(u);for(size_t i=0;i<r.size();i++)if(r[i]!=~0u)w[r[i]]=m->v[i];for(auto&k:s)k=r[k];m->v.swap(w);m->i=s;paintTerrain(*m);fprintf(stderr,"%s 頂点 %zu 三角 %zu\n",m->name.c_str(),m->v.size(),m->i.size()/3);}}
+  {Mesh&h=mk("hills",M_TERRAIN);const int A=220,R=46;for(int i=0;i<=R;i++)for(int k=0;k<=A;k++){float r=13.2f*pow(70.f/13.2f,i/(float)R),a=6.2831853f*k/A;float x=-.4f+r*sin(a),z=-.6f+r*cos(a),w;auto H=[&](float x,float z){float w;return Ground::height(x,z,w)+(max(fabs(x),fabs(z))<14?-.25f:0.f);};float y=H(x,z);(void)w;float e=.4f;V3 n=norm(V3(H(x-e,z)-H(x+e,z),2*e,H(x,z-e)-H(x,z+e)));float q=fbm(V3(x*.4f,1,z*.4f),4);h.add({x,y,z},n,mix(oklch(.40f,.070f,126),oklch(.34f,.045f,95),clampf(.5f+q*1.5f,0,1)),2.5f,x,z);}for(int i=0;i<R;i++)for(int k=0;k<A;k++){uint32_t a=i*(A+1)+k;h.quad(a,a+A+1,a+A+2,a+1);}orient(h);}
   mill();flume();wheel();spout();plants(Q);
   // 姫（衣装がそろった時だけ場面に入れる）
-  if(FILE*dq=fopen((PD+"/dress.msh").c_str(),"rb")){fclose(dq);struct P{const char*f;int mat;};for(P p:{P{"body",M_SKIN},{"dress",M_SILK},{"trim",M_METAL},{"gem",M_PEARL},{"flower",M_PETAL},{"eye_sclera",M_SCLERA},{"eye_iris",M_IRIS},{"eye_cornea",M_CORNEA}}){Mesh m;if(loadMsh(m,PD+"/"+p.f+".msh")){m.name=string("p_")+p.f;m.mat=p.mat;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}}
-  for(auto&m:M)orient(m);for(auto&p:PR)orient(p.second.m);
+  if(FILE*dq=fopen((PD+"/dress.msh").c_str(),"rb")){fclose(dq);struct P{const char*f;int mat;};for(P p:{P{"body",M_SKIN},{"dress",M_SILK},{"trim",M_METAL},{"gem",M_PEARL},{"flower",M_PETAL},{"eye_sclera",M_SCLERA},{"eye_iris",M_IRIS},{"eye_cornea",M_CORNEA}}){Mesh m;if(loadMsh(m,PD+"/"+p.f+".msh")){m.name=string("p_")+p.f;m.mat=p.mat;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}
+    struct H{const char*f;int st;float rs;};for(H p:{H{"hair",2,1.f},{"hair_fine",2,1.f},{"brow_lash",1,1.f}}){Mesh m;if(loadCrv(m,PD+"/"+p.f+".crv",Q?p.st:p.st*2,p.rs)){m.name=string("p_")+p.f;m.mat=M_HAIR;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}}
+  for(auto&m:M)if(m.mat!=M_TERRAIN&&m.mat!=M_HAIR)orient(m);for(auto&p:PR)orient(p.second.m);
   fprintf(stderr,"形 %.1fs\n",omp_get_wtime()-T0);
   // ---- 焼き込み：全部の三角形（複製した木の葉も広げる）を木に入れる
   vector<Bvh::T> ts;struct Ref{int m;uint32_t t;};vector<Ref> rf;vector<V3> icol;auto addT=[&](V3 a,V3 b,V3 d,int m,uint32_t t){Bvh::T q;q.a=a;q.e1=b-a;q.e2=d-a;q.id=rf.size();ts.push_back(q);rf.push_back({m,t});};
   for(size_t k=0;k<M.size();k++){auto&m=M[k];if(m.mat==M_CORNEA||m.mat==M_HAIR)continue;V3 of=m.dyn?WC:V3();for(size_t t=0;t<m.i.size();t+=3)addT(m.v[m.i[t]].p+of,m.v[m.i[t+1]].p+of,m.v[m.i[t+2]].p+of,k,t);}
-  vector<pair<string,Proto*>> PL;for(auto&p:PR)PL.push_back({p.first,&p.second});for(auto&p:PL){string n=p.first;if(n=="moss"||n=="grass"||n=="grassL")continue;for(size_t q=0;q<p.second->in.size();q++){auto&I=p.second->in[q];auto&m=p.second->m;int st=len(I.p)>14?6:3;if(st==6&&n.back()=='b')continue;for(size_t t=0;t+2<m.i.size();t+=st){V3 a=m.v[m.i[t]].p*I.s,b=m.v[m.i[t+1]].p*I.s,d=m.v[m.i[t+2]].p*I.s;addT(qrot(I.q,a)+I.p,qrot(I.q,b)+I.p,qrot(I.q,d)+I.p,-1,&p-&PL[0]);}}}
+  vector<pair<string,Proto*>> PL;for(auto&p:PR)PL.push_back({p.first,&p.second});for(auto&p:PL){string n=p.first;if(n=="moss"||n=="grass"||n=="grassL")continue;for(size_t q=0;q<p.second->in.size();q++){auto&I=p.second->in[q];auto&m=p.second->m;if(n[3]=='D')continue;int st=len(I.p)>14?6:3;if(st==6&&n.back()=='b')continue;for(size_t t=0;t+2<m.i.size();t+=st){V3 a=m.v[m.i[t]].p*I.s,b=m.v[m.i[t+1]].p*I.s,d=m.v[m.i[t+2]].p*I.s;addT(qrot(I.q,a)+I.p,qrot(I.q,b)+I.p,qrot(I.q,d)+I.p,-1,&p-&PL[0]);}}}
   Bvh bv;bv.build(move(ts));fprintf(stderr,"三角 %zu の木 %.1fs\n",rf.size(),omp_get_wtime()-T0);
   auto shade=[&](V3 o,V3 d,Rng&r,int pass)->V3{float t=60,u,w;int id;if(!bv.hit(o,d,t,&id,&u,&w))return sky(d);Ref f=rf[id];V3 p=o+d*t,n,al,ir;if(f.m>=0){auto&m=M[f.m];Vx&a=m.v[m.i[f.t]],&b=m.v[m.i[f.t+1]],&e=m.v[m.i[f.t+2]];n=norm(a.n*(1-u-w)+b.n*u+e.n*w);al=a.c*(1-u-w)+b.c*u+e.c*w;ir=a.irr*(1-u-w)+b.irr*u+e.irr*w;}else{al=oklch(.46f,.09f,128);n=norm(V3(-d.x,.5f,-d.z));ir=sky(V3(0,1,0))*.9f;}if(dot(n,d)>0)n=-n;float cs=max(0.f,dot(n,SUN));V3 L=ir*(pass?1.f:0.f);if(cs>0){float ts_=40;if(!bv.hit(p+n*.004f+SUN*.002f,SUN,ts_))L+=SUNE*(cs/3.14159265f);}if(!pass)L+=sky(n)*.35f;return al*L;};
   // irr は「放射照度/π」。dir は明るさの向き（L1）
   auto bake=[&](V3 p,V3 n,int spp,uint32_t seed,int pass,V3&irr,V3&dir,float off){Rng r(seed);V3 s,dd;float lw=0;V3 t=norm(cross(n,fabs(n.y)<.9f?V3(0,1,0):V3(1,0,0))),b=cross(n,t);int k=max(1,(int)sqrt((float)spp)),nn=k*k;for(int i=0;i<nn;i++){float a=(i%k+r.f())/k,q=(i/k+r.f())/k;float rr=sqrt(a),ph=6.2831853f*q;V3 d=t*(rr*cos(ph))+b*(rr*sin(ph))+n*sqrt(1-a);V3 L=shade(p+n*off,d,r,pass);s+=L;float l=L.x*.25f+L.y*.65f+L.z*.1f;dd+=d*l;lw+=l;}irr=s/nn;dir=lw>1e-6f?dd/lw:n;};
-  size_t nv=0;for(int pass=0;pass<2;pass++){int sp=pass?spp:max(16,spp/3);for(auto&m:M){V3 of=m.dyn?WC:V3();vector<V3> ni(m.v.size()),nd(m.v.size());
+  auto bakeHair=[&](Mesh&m,int spp){V3 lo(1e9),hi(-1e9);for(auto&x:m.v){lo=vmin(lo,x.p);hi=vmax(hi,x.p);}const float c=.006f;lo-=V3(c);int nx=(hi.x-lo.x)/c+3,ny=(hi.y-lo.y)/c+3,nz=(hi.z-lo.z)/c+3;VF d((size_t)nx*ny*nz,0);auto I=[&](V3 p){V3 q=(p-lo)*(1/c);int i=q.x,j=q.y,k=q.z;return i<0||j<0||k<0||i>=nx||j>=ny||k>=nz?(size_t)0:((size_t)k*ny+j)*nx+i;};for(size_t i=0;i+5<m.v.size();i+=3){V3 a=m.v[i].p,b=m.v[i+3].p;if(m.v[i].u!=m.v[i+3].u)continue;float L=len(b-a);for(int q=0;q<3;q++)d[I(mix(a,b,(q+.5f)/3))]+=L/3;}
+    V3 ct;for(auto&x:m.v)ct+=x.p;ct=ct/m.v.size();
+    PAR(omp parallel for schedule(dynamic,64))
+    for(size_t i=0;i<m.v.size();i+=3){V3 p=m.v[i].p,t=m.v[i].n;V3 n=norm(p-ct+V3(0,.02f,0));n=n-t*dot(n,t);n=dot(n,n)>1e-6f?norm(n):V3(0,1,0);float od=0;for(float s=.009f;s<.06f;s+=c)od+=d[I(p+n*s)]*c;od=od/(c*c*c)*.00016f;V3 ir,dr;bake(p,n,spp,i*11+1,1,ir,dr,.003f);float ao=.22f+.78f*exp(-od);for(int e=0;e<3;e++){m.v[i+e].irr=ir*ao;m.v[i+e].dir=dr;}}};
+  size_t nv=0;for(int pass=0;pass<2;pass++){int sp=pass?spp:max(16,spp/3);for(auto&m:M){if(m.mat==M_HAIR){if(pass)bakeHair(m,Q?36:16);continue;}V3 of=m.dyn?WC:V3();vector<V3> ni(m.v.size()),nd(m.v.size());
       PAR(omp parallel for schedule(dynamic,256))
       for(size_t i=0;i<m.v.size();i++){Vx&x=m.v[i];int s2=sp;if(m.name=="terrain_far")s2=max(16,sp/4);bake(x.p+of,x.n,s2,i*7+pass*3,pass,ni[i],nd[i],m.mat==M_SKIN||m.mat==M_SILK?.0015f:.004f);}
       for(size_t i=0;i<m.v.size();i++){m.v[i].irr=ni[i];m.v[i].dir=nd[i];}nv+=m.v.size();
@@ -191,4 +200,5 @@ int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++)
     size_t ov=o.b.size();o.put(ev.data(),ev.size());size_t oi=o.b.size();o.put(ei.data(),ei.size());fprintf(js,"%s{\"name\":\"%s\",\"mat\":%d,\"dyn\":%d,\"nv\":%zu,\"ni\":%zu,\"ov\":%zu,\"lv\":%zu,\"oi\":%zu,\"li\":%zu,\"lo\":[%.5f,%.5f,%.5f],\"s\":%.6f",first?"":",\n",m.name.c_str(),m.mat,m.dyn,u,ix.size(),ov,ev.size(),oi,ei.size(),lo.x,lo.y,lo.z,s);first=false;
     if(in){vector<uint8_t> b(in->size()*36);for(size_t i=0;i<in->size();i++){auto&I=(*in)[i];uint8_t*w=&b[i*36];float f[4]={I.p.x,I.p.y,I.p.z,I.s};memcpy(w,f,16);int16_t q[4];for(int e=0;e<4;e++)q[e]=lrintf(clampf(I.q[e],-1,1)*32767);memcpy(w+16,q,8);uint8_t t[4]={(uint8_t)clampf(I.tint.x*128,0,255),(uint8_t)clampf(I.tint.y*128,0,255),(uint8_t)clampf(I.tint.z*128,0,255),(uint8_t)(i*37)};memcpy(w+24,t,4);rgbm(I.irr,w+28);int8_t d[4]={(int8_t)(I.dir.x*127),(int8_t)(I.dir.y*127),(int8_t)(I.dir.z*127),0};memcpy(w+32,d,4);}vector<unsigned char> eb(meshopt_encodeVertexBufferBound(in->size(),36));eb.resize(meshopt_encodeVertexBuffer(eb.data(),eb.size(),b.data(),in->size(),36));size_t os=o.b.size();o.put(eb.data(),eb.size());fprintf(js,",\"inst\":%zu,\"os\":%zu,\"ls\":%zu",in->size(),os,eb.size());tt+=in->size()*ix.size()/3;}else tt+=ix.size()/3;fprintf(js,"}");};
   for(auto&m:M)wm(m,nullptr);for(auto&p:PL){p.second->m.name=p.first;if(p.second->in.size())wm(p.second->m,&p.second->in);}
+  for(auto&p:PL)fprintf(stderr,"  %s %zu×%zu=%.0f万\n",p.first.c_str(),p.second->in.size(),p.second->m.i.size()/3,p.second->in.size()*p.second->m.i.size()/3e4);
   fprintf(js,"],\"bytes\":%zu,\"triangles_drawn\":%zu}\n",o.b.size(),tt);fclose(js);FILE*f=fopen((O+"/scene.bin").c_str(),"wb");fwrite(o.b.data(),1,o.b.size(),f);fclose(f);fprintf(stderr,"束 %.1fMB 描く三角 %zu 万  %.1fs\n",o.b.size()/1048576.,tt/10000,omp_get_wtime()-T0);}
