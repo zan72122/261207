@@ -2,7 +2,7 @@
 export const has = (k, ...w) => w.some((q) => k.includes(q));
 // 水源：触ると水が勢いよく出る物（近くの8つほどで泉がいっぱいになる）
 export const BIG = new Set(['jar', 'moonstone', 'well', 'trough', 'shaduf', 'shadoof', 'bath', 'moon_tower', 'yard', 'noria', 'noria_frame', 'aqueduct', 'sluice', 'sluice_s', 'gatehouse', 'castellum', 'cascade', 'divider', 'basin', 'washsteps', 'wheel', 'cistern', 'stall_jars', 'wellhouse', 'fountain', 'pond', 'garden', 'stonebridge', 'w_leak', 'spill']);
-export const GAIN = { big: 0.15, bigFar: 0.06, water: 0.05, thing: 0.03, bit: 0.015, again: 0.004 };
+export const GAIN = { big: 0.172, bigFar: 0.07, water: 0.05, thing: 0.03, bit: 0.015, again: 0.004 };
 // 動き方の言葉 → 何が起きるか（意味マップに書く文）
 export const VERB = {
   open: '戸がゆっくり開き、しばらくして静かに閉まる', home: '家がわずかに身じろぎし、砂がさらりと落ちて戸が開く', light: 'ランプに火が入り、まわりの砂と壁が暖かく照る', glow: '窓に灯りがともる', sway: '幹や葉がしなって揺れ、葉ずれの音がする', bow: 'ふり向いてお辞儀をし、うれしそうに小さく跳ねる', hop: 'ぴょんと小さく跳ねる', rock: 'ことこと揺れて止まる', beast: 'ゆったり体を揺らして鳴く', gush: '水が勢いよくわき出し、しぶきが上がる', splash: '水面に波紋が広がり、しずくが跳ねる', spin: '羽根や車がゆっくり回りだす', bell: '塔がわずかに身じろぎし、鐘の音がひとつ鳴る', lanterns: '橋のつけ根から先へ、足音のような響きが渡る', stall: '日よけがふわりと揺れ、品物が軽く弾む', seep: 'わずかに身じろぎし、すき間から砂がこぼれて水がにじむ', flap: '布がふわりとふくらんで、ゆれて戻る', boat: '舟がゆらりと傾いて揺れる', flock: '鳩がいっせいに飛び立ち、輪をかいて戻る' };

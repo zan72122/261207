@@ -1152,6 +1152,7 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
         pit = lerp(pit, c2.pitch, m);
         D5 *= Math.pow(c2.dist / D5, m);
       }
+      this.cm = m;
       this.ey = yaw;
       this.D = D5;
       const nr = 1 - sstep(1.4, 7, D5), far = sstep(11, 55, D5), px = p[0] + this.pan[0], pz = p[2] + this.pan[1], cx = lerp(px, px * 0.35, far), cz = lerp(pz, pz * 0.35, far), pan = Math.hypot(...this.pan), own = 1 - sstep(0.3, 2.5, pan), gy = lerp(W.S(cx, cz), 0.3, far);
@@ -1218,6 +1219,8 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
       this.fy = fy;
       this.near = n;
       this.P = persp(fy, a, n, this.far);
+      this.sy = 0.2 * (1 - sstep(0.3, 0.95, this.ep || 0)) * sstep(1.6, 4.5, this.D || 6) * (1 - 0.6 * sstep(12, 60, this.D || 6)) * (1 - (this.cm || 0));
+      this.P[9] = this.sy;
       this.V = M4.lookAt(this.eye, this.tgt);
       this.VP = M4.mul(this.P, this.V);
       this.iVP = M4.inv(this.VP);
@@ -1240,7 +1243,7 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
       return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * 0.5 + 0.5, 0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * 0.5, w];
     }
     ray(u, v) {
-      const f = V.norm(V.sub(this.tgt, this.eye)), r = V.norm(V.cross(f, [0, 1, 0])), up = V.cross(r, f), t = Math.tan(this.fy / 2), x = (u * 2 - 1) * t * (this.w / this.h), y = (1 - v * 2) * t;
+      const f = V.norm(V.sub(this.tgt, this.eye)), r = V.norm(V.cross(f, [0, 1, 0])), up = V.cross(r, f), t = Math.tan(this.fy / 2), x = (u * 2 - 1) * t * (this.w / this.h), y = (1 - v * 2 + this.sy) * t;
       return V.norm([f[0] + r[0] * x + up[0] * y, f[1] + r[1] * x + up[1] * y, f[2] + r[2] * x + up[2] * y]);
     }
   };
@@ -1543,7 +1546,7 @@ ${near ? ` vec4 dy=texture(dynT,p/DYNW+0.5);dynw=dy.x;float lap=1.0-smoothstep(0
  // 風紋：波長 8.5cm の本物の計算から。斜面と湿りで弱まる
  float rip=(1.0-smoothstep(0.30,0.60,slope))*(1.0-smoothstep(0.30,0.80,wet))*(1.0-rock)*(1.0-0.85*pathw);
 ${near ? ` vec4 tk=vec4(0.5);vec2 tq=(p-prn.xz)/TRW;float tin=(1.0-smoothstep(0.40,0.49,max(abs(tq.x),abs(tq.y))));if(tin>0.0)tk=mix(vec4(0.5,0.5,0.0,0.5),texture(trT,p/TRW),tin);else tk=vec4(0.5,0.5,0.0,0.5);rip*=1.0-tk.z;` : ""}
- if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.08,0.42,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
+ if(rip>0.01&&px<0.06){float f=smoothstep(0.42,0.58,tn(p*0.11*4.0).x);vec2 r1=texture(ripT,rot2(p,-0.279)/10.24).xy-0.5,r2=texture(ripT,rot2(p,-0.219)*0.71/10.24+0.3).xy-0.5;vec2 r=mix(rot2(r1,0.279),rot2(r2,0.219)*0.92,f)*2.0*0.85*rip*mix(0.07,0.32,smoothstep(0.36,0.66,tnm(p*0.17+21.0).x*0.6+tnm(p*0.051+3.0).z*0.4));N=normalize(N+vec3(-r.x,0.0,-r.y));c*=1.0-0.06*rip*sat(-dot(r,vec2(0.96,0.28)))*2.0;}
 ${near ? ` {vec2 r=(tk.xy-0.5)*2.6;N=normalize(N+vec3(-r.x,0.0,-r.y));c*=mix(1.0,0.86,tk.z*0.8);}` : ""}
  if(gk>0.0){vec4 q=tn(p*160.0+7.0);N=normalize(N+vec3(q.x-0.5,0.0,q.y-0.5)*0.34*gk*(1.0-0.7*wk));}
  vec3 L=KD.xyz;float nl=dot(N,L),sh=near_ShadowHere*contact(wp)*mix(1.0,svis,KD.w);
@@ -4498,7 +4501,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
   // src/game/rules.js
   var has2 = (k, ...w) => w.some((q) => k.includes(q));
   var BIG = /* @__PURE__ */ new Set(["jar", "moonstone", "well", "trough", "shaduf", "shadoof", "bath", "moon_tower", "yard", "noria", "noria_frame", "aqueduct", "sluice", "sluice_s", "gatehouse", "castellum", "cascade", "divider", "basin", "washsteps", "wheel", "cistern", "stall_jars", "wellhouse", "fountain", "pond", "garden", "stonebridge", "w_leak", "spill"]);
-  var GAIN = { big: 0.15, bigFar: 0.06, water: 0.05, thing: 0.03, bit: 0.015, again: 4e-3 };
+  var GAIN = { big: 0.172, bigFar: 0.07, water: 0.05, thing: 0.03, bit: 0.015, again: 4e-3 };
   var C = (who, verb, n, dl, gap, r = 0) => ({ who, verb, n, dl, gap, r });
   var GREEN = (k) => has2(k, "grass", "reed", "bush", "tuft", "crop", "sprout", "shrub", "flower", "rose", "weed", "frond");
   var STONE = (k) => has2(k, "stone", "peb", "rock", "rubble", "crag", "shell", "cairn");
@@ -5360,7 +5363,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
           this.f4 = 1;
           for (let i = 0; i < o.n; i++) if (o.D[i * 4 + 3] > 0) this.tween("l" + i, (v) => o.light(i, v), o.D[i * 4 + 3], 0, 1.5, rnd(0, 5));
         }
-        if (t > 13) {
+        if (t > 11) {
           this.round++;
           this.phase = "play";
           this.pt = 0;
@@ -5390,9 +5393,9 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       if (this.phase === "play") {
         this.fill += clamp(this.due - this.fill, 0, dt * 0.055);
         this.due = Math.min(this.due, 1.02);
-      } else if (this.phase === "ebb") this.fill = 1 - sstep(0.5, 12, this.pt);
+      } else if (this.phase === "ebb") this.fill = 1 - sstep(0.4, 10.4, this.pt);
       else this.fill = 1;
-      let dT = this.phase === "play" ? this.fill * 1.7 : this.phase === "ebb" ? 2 + 2 * sstep(0, 12.5, this.pt) : 2;
+      let dT = this.phase === "play" ? this.fill * 1.7 : this.phase === "ebb" ? 2 + 2 * sstep(0, 10.7, this.pt) : 2;
       const sp = this.phase === "play" ? 0.1 : this.phase === "hush" ? 0.16 : 9;
       let nd = this.day + clamp(dT - this.day, 0, dt * sp);
       const x = nd >= 1.5 && nd < 2.5 ? 1 : 0;
@@ -6144,10 +6147,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       const fx = x - 1.1 * Math.cos(yaw), fz = z + 1.1 * Math.sin(yaw);
       fox.place(fx, fz, yaw);
     };
-    app.place(-1.3, 38.2, Math.PI * 0.97);
-    cam.tdist = cam.dist = 7.6;
-    cam.tyaw = cam.yaw = 0.06;
-    cam.tpitch = cam.pitch = 0.13;
+    app.place(2, 53, Math.PI * 1.04);
+    cam.tdist = cam.dist = 5.6;
+    cam.tyaw = cam.yaw = -0.15;
+    cam.tpitch = cam.pitch = 0.06;
     app.touched = () => {
       game.idle = 0;
       app.audio.unlock();
