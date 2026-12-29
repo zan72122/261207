@@ -24,12 +24,13 @@ export default function ({ Model, put, Q, ss }) {
     for (let v = 0; v < n; v++) { const p = [m.pos[v * 3], m.pos[v * 3 + 1], -m.pos[v * 3 + 2]], q = warp ? warp(p) : p; P.set(q, (n + v) * 3); N.set([m.nrm[v * 3], m.nrm[v * 3 + 1], -m.nrm[v * 3 + 2]], (n + v) * 3); g.F[(n + v) * 3 + 2] *= -1; } for (let i = 0; i < m.idx.length; i += 3) { I[m.idx.length + i] = m.idx[i] + n; I[m.idx.length + i + 1] = m.idx[i + 2] + n; I[m.idx.length + i + 2] = m.idx[i + 1] + n; } return [{ pos: P, nrm: N, idx: I }, g]; };
   put('antler', ...both(am, af, p => { const h = Math.max(0, p[1] - 2.0); return [p[0] + .05 * h * h + .012 * Math.sin(h * 7), p[1] - .035 * h * h, p[2] - .045 * h * Math.sin(h * 2.2 + .4)]; }));
   // ---------- 蹄：二つに割れた爪
-  const HM = new Model(), hs = [[.088, -.098, -.050, .0150], [.070, -.106, -.043, .0185], [.050, -.111, -.032, .0212], [.028, -.114, -.018, .0232], [.008, -.115, -.005, .0245], [-.012, -.115, .006, .025]];
-  HM.loft('claw', hs.map(([y, b, f, w]) => [(b + f) / 2, y, w + .0016, (f - b) / 2, (f - b) / 2, w]), { mir: true, k: .003, n: 2.0, per: 5 });
-  HM.blob('bulb', [-.103, .030, .021], [.030, .021, .019], { mir: true, dir: [.15, 1, 0], k: .012 });
-  HM.loft('cleft', [[-.135, .02, 0, .1, .1, .0022], [-.06, .02, 0, .1, .1, .0024], [.02, .02, 0, .1, .1, .0058]], { sub: true, k: .004, order: 5 });
-  HM.disp = (p, d) => Math.abs(d) > .02 ? 0 : -.0011 * (vnoise(p[1] * 260 + (p[0] + .1) * 90, 3) - .5) - .0009 * vnoise(p[0] * 240, p[2] * 240);
-  const hm = HM.mesh(.0030 * Q, [-.15, -.006, -.065, .03, .10, .065], p => -p[1]);
+  // 前壁は約50°で立ち、つま先が尖り、踵はまるい球。二つの爪の間は前が開く
+  const HM = new Model(), hs = [[.086, -.096, -.048, .0170], [.070, -.104, -.040, .0200], [.050, -.110, -.026, .0225], [.030, -.113, -.011, .0240], [.012, -.114, .002, .0245], [.000, -.113, .008, .0240], [-.010, -.112, .010, .0235]];
+  HM.loft('claw', hs.map(([y, b, f, w]) => [(b + f) / 2, y, w * .92 + .0010, (f - b) / 2, (f - b) / 2, w]), { mir: true, k: .002, n: 2.25, per: 5 });
+  HM.blob('bulb', [-.100, .026, .021], [.026, .024, .020], { mir: true, dir: [.15, 1, 0], k: .014 });
+  HM.loft('cleft', [[-.135, .02, 0, .1, .1, .0014], [-.085, .02, 0, .1, .1, .0018], [-.04, .02, 0, .1, .1, .0030], [.02, .02, 0, .1, .1, .0085]], { sub: true, k: .005, order: 5 });
+  HM.disp = (p, d) => Math.abs(d) > .02 ? 0 : -.0005 * (vnoise(p[1] * 90 + (p[0] + .1) * 30, 3) - .5);
+  const hm = HM.mesh(.0021 * Q, [-.15, -.006, -.065, .03, .10, .065], p => -p[1]);
   const all = { P: [], N: [], I: [], b: [] }; let base = 0;
   for (const [b, k, s] of [['fhoofL', 1.08, -1], ['fhoofR', 1.08, 1], ['hhoofL', 1.0, -1], ['hhoofR', 1.0, 1]]) { const o = b[0] === 'f' ? J.fToe : J.hToe; for (let v = 0; v < hm.pos.length / 3; v++) { all.P.push(o[0] + hm.pos[v * 3] * k, hm.pos[v * 3 + 1] * k, o[2] * s + hm.pos[v * 3 + 2] * k * (b[0] === 'f' ? 1.03 : .97)); all.N.push(hm.nrm[v * 3], hm.nrm[v * 3 + 1], hm.nrm[v * 3 + 2]); all.b.push(b); } for (const i of hm.idx) all.I.push(i + base); base += hm.pos.length / 3; }
   const hM = { pos: new Float32Array(all.P), nrm: new Float32Array(all.N), idx: new Uint32Array(all.I) }; put('hoof', hM, rigid(hM, (p, v) => all.b[v], p => [0, ss(.02, .09, p[1]), 0, 0, 0, 0, 1, 0]));
