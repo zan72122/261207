@@ -14,9 +14,9 @@ export default function ({ Model, put, Q, ss }) {
   t('crown3', [[.952, 2.695, .454, .016], [.905, 2.765, .470, .0150], [.862, 2.850, .470, .0115], [.836, 2.936, .446, .0035]]);
   t('crown4', [[.985, 2.765, .448, .014], [1.012, 2.812, .474, .0125], [1.032, 2.880, .492, .0095], [1.036, 2.940, .490, .003]]);
   let cav = 0; const rid = x => 1 - Math.abs(2 * x - 1);
-  A.disp = (p, d) => { if (Math.abs(d) > .03) return 0; const a = p[1] * 9 + p[0] * 5, n = rid(vnoise(p[0] * 150 + p[2] * 60, a + p[2] * 130)) * .6 + rid(vnoise(p[2] * 210 - p[0] * 90, p[0] * 170 + p[1] * 14)) * .4, low = ss(2.75, 2.05, p[1]), pearl = Math.max(0, vnoise(p[0] * 120 + 9, p[1] * 120 + p[2] * 160) - .62) * low; return .0034 * (.45 + .55 * low) * (.55 - n) - .008 * pearl - .003 * (vnoise(p[1] * 22, p[0] * 22 + p[2] * 22) - .5); };
+  A.disp = (p, d) => { if (Math.abs(d) > .03) return 0; const a = p[1] * 9 + p[0] * 5, n = rid(vnoise(p[0] * 150 + p[2] * 60, a + p[2] * 130)) * .6 + rid(vnoise(p[2] * 210 - p[0] * 90, p[0] * 170 + p[1] * 14)) * .4, low = ss(2.75, 2.05, p[1]), pearl = Math.max(0, vnoise(p[0] * 120 + 9, p[1] * 120 + p[2] * 160) - .62) * low; return .0019 * (.45 + .55 * low) * (.55 - n) - .005 * pearl - .003 * (vnoise(p[1] * 22, p[0] * 22 + p[2] * 22) - .5); };
   const am = A.mesh(.0056 * Q, [.78, 1.93, .02, 1.33, 3.06, .53]); const dir = [];
-  const af = rigid(am, 'head', (p, N) => { const d = A.disp(p, 0); const h = ss(2.0, 3.0, p[1]); return [0, Math.max(0, Math.min(1, .5 - d * 170)), h, tipness(p), 0, 0, 0, 0]; });
+  const af = rigid(am, 'head', (p, N) => { const d = A.disp(p, 0); const h = ss(2.0, 3.0, p[1]); return [0, Math.max(0, Math.min(1, .5 - d * 260)), h, tipness(p), 0, 0, 0, 0]; });
   function tipness(p) { let m = 0; for (const e of [[1.280, 2.2, .132], [1.182, 2.246, .222], [1.084, 2.492, .394], [1.078, 2.966, .368], [.946, 3.03, .402], [.836, 2.936, .446], [1.036, 2.94, .49]]) m = Math.max(m, ss(.17, .02, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]))); return m; }
   // 左右は鏡映＋わずかに違う形（完全対称は作り物に見える）
   const both = (m, f, warp) => { const n = f.n, P = new Float32Array(n * 6), N = new Float32Array(n * 6), I = new Uint32Array(m.idx.length * 2), g = { n: n * 2, si: new Uint8Array(n * 8), sw: new Uint8Array(n * 8), F: new Float32Array(n * 6), T: new Float32Array(n * 16) };
