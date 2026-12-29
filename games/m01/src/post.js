@@ -10,7 +10,7 @@ export class Post {
     this.mips = Array.from({ length: 6 }, () => new THREE.WebGLRenderTarget(4, 4, o)); this.ups = Array.from({ length: 5 }, () => new THREE.WebGLRenderTarget(4, 4, o));
     const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
     this.down = mk(`varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float first;
-void main(){ vec3 a=texture2D(t,u).rgb*.5; a+=texture2D(t,u+px*vec2(1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(1.,-1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,-1.)).rgb*.125; if(first>.5) a=min(a,vec3(14.)); gl_FragColor=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
+void main(){ vec3 a=texture2D(t,u).rgb*.5; a+=texture2D(t,u+px*vec2(1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(1.,-1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,-1.)).rgb*.125; if(first>.5){ if(isnan(a.r+a.g+a.b)||isinf(a.r+a.g+a.b)) a=vec3(0.); a=clamp(a,0.,14.); } gl_FragColor=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
     this.up = mk(`varying vec2 u; uniform sampler2D t,b; uniform vec2 px; uniform float k;
 void main(){ vec3 a=texture2D(t,u+px*vec2(-1.,0.)).rgb+texture2D(t,u+px*vec2(1.,0.)).rgb+texture2D(t,u+px*vec2(0.,1.)).rgb+texture2D(t,u+px*vec2(0.,-1.)).rgb; a=a*2.+texture2D(t,u+px).rgb+texture2D(t,u-px).rgb+texture2D(t,u+px*vec2(1.,-1.)).rgb+texture2D(t,u+px*vec2(-1.,1.)).rgb; gl_FragColor=vec4(mix(texture2D(b,u).rgb,a/12.,k),1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: .6 } });
     this.final = mk(`varying vec2 u; uniform sampler2D t,bl,m1,m2,dep; uniform float exposure,bloom,near,far,focus,range,night,asp,time; uniform vec2 px;
@@ -19,7 +19,7 @@ vec3 film(vec3 x){ // 白い雪が飛びにくい、肩のやわらかいカー�
  x=max(x,0.); vec3 a=x*(x*2.35+.06), b=x*(x*2.25+.62)+.16; return a/b; }
 void main(){
  float d=z(u); float c=clamp((abs(d-focus)-range)/(range*2.2),0.,1.); if(d<focus) c*=1.15; c=min(c,1.)*.95; c*=mix(1.,.12,step(120.,d));
- vec3 s=texture2D(t,u).rgb;
+ vec3 s=texture2D(t,u).rgb; if(isnan(s.r+s.g+s.b)) s=texture2D(m1,u).rgb;
  if(c>.01){ vec2 o=px*3.2; vec3 b=(texture2D(m1,u+o*vec2(.7,.3)).rgb+texture2D(m1,u+o*vec2(-.3,.7)).rgb+texture2D(m1,u+o*vec2(-.7,-.3)).rgb+texture2D(m1,u+o*vec2(.3,-.7)).rgb)*.25; vec3 b2=texture2D(m2,u).rgb; s=mix(s,mix(b,b2,smoothstep(.5,1.,c)*.6),smoothstep(0.,.5,c)); }
  s=mix(s,texture2D(bl,u).rgb,bloom);
  vec2 q=(u-.5)*vec2(asp,1.); float v=1.-dot(q,q)*mix(.2,.36,night); s*=v*exposure;

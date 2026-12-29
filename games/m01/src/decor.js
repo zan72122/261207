@@ -130,7 +130,7 @@ export const ITEMS = [
 const cache = new Map();
 export function itemGeo(it, v) {
   const key = it.k + (it.s ?? '') + '_' + v; if (cache.has(key)) return cache.get(key);
-  const P = new Parts(); MAKE[it.k](P, v, it.s);
+  const P = new Parts(); MAKE[it.k](P, v, it.s); P.fix();
   const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P.pos, 3], ['normal', P.nor, 3], ['color', P.col, 3], ['aMat', P.mat, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(P.idx); g.computeBoundingSphere();
   cache.set(key, g); return g;
 }

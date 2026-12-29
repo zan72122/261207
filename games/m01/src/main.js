@@ -130,12 +130,12 @@ function rollUpdate(dt) {
   const dx = nx - ball.p.x, dz = nz - ball.p.z, ds = Math.hypot(dx, dz); sp = ds / Math.max(dt, .001);
   if (ds > 1e-5) {
     const n = Math.ceil(ds / .09); let fresh = 0; for (let i = 1; i <= n; i++) fresh += f.carve(ball.p.x + dx * i / n, ball.p.z + dz * i / n, ball.r * .72 + .06, Math.min(.3, .1 + ball.r * .15), .03 + ball.r * .05); fresh /= n;
-    ball.roll(dx, dz); const g = ds * (G.phase ? .0245 : .0305) * (.3 + .7 * fresh) * (ball.r < minR ? 1.25 : 1); const r0 = ball.r; ball.r = Math.min(maxR, ball.r + g); const got = ball.r - r0;
+    ball.roll(dx, dz); const g = ds * (G.phase ? .0245 : .0305) * (.3 + .7 * fresh) * (ball.r < minR ? 1.25 : 1); const r0 = ball.r; ball.r = Math.min(maxR, ball.r + (ball.demo > 0 && !ptr.down ? (r0 < .5 ? g * .6 : 0) : g)); const got = ball.r - r0;
     ball.p.x = nx; ball.p.z = nz; const k = ds * (.5 + fresh);
     G.spray = (G.spray || 0) + k; while (G.spray > .16) { G.spray -= .16; const a = Math.atan2(dx, dz) + (Math.random() - .5) * 2.4, sx = nx - dx / ds * ball.r * .2 + Math.sin(a) * ball.r * .7, sz = nz - dz / ds * ball.r * .2 + Math.cos(a) * ball.r * .7; fx.puff(sx, y0 + .1, sz, Math.sin(a) * 1.1, .8 + Math.random() * .7, Math.cos(a) * 1.1, .35 + ball.r * .45, .7, .42); if (Math.random() < .3) fx.lump(sx, y0 + .12, sz, Math.sin(a) * 1.6, 1.6 + Math.random() * 1.4, Math.cos(a) * 1.6, .025 + Math.random() * .045 * (1 + ball.r)); }
     if (got > 0) { G.grow = (G.grow || 0) + got; if (G.grow > .125) { G.grow = 0; ball.pop = .8; sound.note(Math.floor((ball.r / maxR) * 9), .1); fx.sparks(nx, y0 + ball.r * 1.7, nz, 7, [1.4, 1.35, 1.6], 1.5, .42, .8); } if (ball.r >= maxR && r0 < maxR) { sound.chime(4); ball.pop = 1; fx.sparks(nx, y0 + ball.r, nz, 34, [1.7, 1.35, .7], 3, .55, 1.2); } }
   }
-  sound.roll(sp, ball.r, dt); ball.pop = Math.max(0, ball.pop - dt * 2); if (ball.hop > 0 || ball.hv) { ball.hv = (ball.hv || 0) - 14 * dt; ball.hop = Math.max(0, ball.hop + ball.hv * dt); if (ball.hop === 0) { if (ball.hv < -2) { fx.burst(ball.p.x, y0 + .1, ball.p.z, 8, 1.4, .5); } ball.hv = 0; } }
+  ball.demo = Math.max(0, (ball.demo || 0) - dt); sound.roll(sp, ball.r, dt); ball.pop = Math.max(0, ball.pop - dt * 2); if (ball.hop > 0 || ball.hv) { ball.hv = (ball.hv || 0) - 14 * dt; ball.hop = Math.max(0, ball.hop + ball.hv * dt); if (ball.hop === 0) { if (ball.hv < -2) { fx.burst(ball.p.x, y0 + .1, ball.p.z, 8, 1.4, .5); } ball.hv = 0; } }
   let gy = f.height(ball.p.x, ball.p.z); ball.y = damp(ball.y ?? gy, gy, 18, dt); ball.place(ball.y); G.amount = amountOf(); invite(G.amount);
   if (sp > 1) for (const b of world.bushes) if (b.snow > .6 && Math.hypot(b.x - nx, b.z - nz) < ball.r + .95) { world.shakeTree(b); sound.soft(.08); }
   look.set(ball.p.x, 0, ball.p.z); G.ready = ready; G.lock = Math.max(0, (G.lock || 0) - dt);
@@ -249,10 +249,12 @@ function hintUpdate(dt) {
   G.idle += dt; let on = 0; const p = hint.position, u = (G.hintT = (G.hintT || 0) + dt);
   const show = (x, y, z, s = 1.15) => { on = s; if (hint.scale.x < .05) p.set(x, y, z); p.x = damp(p.x, x, 10, dt); p.y = damp(p.y, y, 10, dt); p.z = damp(p.z, z, 10, dt); };
   if (G.idle > (G.cycle || G.amount > .06 ? 5 : 1.6)) {
-    if (G.stage === 'roll' && ball) { const c = u % 3.2, k = ease(c / 1.7), y = field.height(ball.p.x, ball.p.z) + ball.r; if (G.ready) { const x = mix(ball.p.x, HOME.x, k * .8), z = mix(ball.p.z, HOME.z, k * .8); if (c < 2.3) show(x + .35, y + ball.r * .7 + .5, z + ball.r + .3); } else { const d = ball.p.x > 0 ? -1 : 1; if (c < 2.3) show(ball.p.x + d * k * 3.1, y + ball.r * .6 + .55 + Math.sin(k * PI) * -.12, ball.p.z + ball.r * .7 + .2); } }
+    if (G.stage === 'roll' && ball) { const c = u % 3.2, k = ease(c / 1.7), y = field.height(ball.p.x, ball.p.z) + ball.r; if (G.ready) { const x = mix(ball.p.x, HOME.x, k * .8), z = mix(ball.p.z, HOME.z, k * .8); if (c < 2.3) show(x + .35, y + ball.r * .7 + .5, z + ball.r + .3); } else { // お手本：手袋が雪玉を押して、いっしょに転がす
+        const n = Math.floor(u / 3.2); if (G.demoN !== n || !G.demo) { G.demoN = n; G.demo = { x: ball.p.x, z: ball.p.z, d: ball.p.x > .4 ? -1 : 1 }; } const D = G.demo, x = D.x + D.d * k * 3.1, z = D.z + Math.sin(k * PI) * .5;
+        if (c < 2.3) { show(x - D.d * (ball.r + .1), y + ball.r * .5 + .35, z + ball.r * .75 + .25); if (c > .35) { ball.goal = new V3(x, 0, z); ball.goalT = .12; ball.demo = .3; } } } }
     if (G.stage === 'deco') { const t = tray.filter(t => t.st === 'tray').sort((a, b) => Math.abs(a.p.x + 1) - Math.abs(b.p.x + 1))[0]; if (t) { const c = Math.sin(u * 4.2); show(t.p.x + .15, t.p.y + 1.35 * t.s + Math.max(0, c) * .4, t.p.z + .55, .95); } }
     if (G.stage === 'party' && seed && ball && G.idle > 9) { const c = u % 3.2, k = ease(c / 1.7); if (c < 2.3) show(ball.p.x + .5 + k * 2.2, 1.0, ball.p.z + .75, .8); }
-  } else G.hintT = 0;
+  } else { G.hintT = 0; G.demo = null; }
   const s = damp(hint.scale.x, on, 9, dt); hint.scale.setScalar(s); hint.visible = s > .02; hint.rotation.set(-1.0, .15, -.18); 
   // 影は「いまの雪玉ならこの大きさ」を見せる
   let a = 0; if (G.stage === 'roll' && ball) { const R = G.phase ? man.R : Math.max(MINB, ball.r), y = field.height(HOME.x, HOME.z), hr = G.phase ? Math.max(man.R * .5, ball.r) : R * .72; ghost.b.scale.setScalar(damp(ghost.b.scale.x, R, 6, dt)); ghost.h.scale.setScalar(damp(ghost.h.scale.x, hr, 6, dt)); ghost.b.position.y = y + ghost.b.scale.x * .88; ghost.h.position.y = y + R * 1.68 + ghost.h.scale.x * .82; ghost.b.visible = G.phase === 0; a = G.ready ? 1 + .3 * Math.sin(G.time * 3.4) : .8; const P = world.shared.uPad.value; P.set(HOME.x, HOME.z, R * 1.25, damp(P.w, G.phase === 0 ? (G.ready ? 1.1 : .45) : 0, 4, dt)); if (G.ready && Math.random() < dt * 14) { const k = Math.random(); fx.add(mix(ball.p.x, HOME.x, k), y + ball.r * 1.2 + Math.sin(k * PI) * 1.3, mix(ball.p.z, HOME.z, k), (HOME.x - ball.p.x) * .4, .2, (HOME.z - ball.p.z) * .4, .42, 1, 1.7, 1.25, .6, 1, 1, 0, .4); } } else { const P = world.shared.uPad.value; P.w = damp(P.w, 0, 5, dt); }
@@ -292,6 +294,7 @@ function tick(dt) {
   familyUpdate(dt); const bt = sound.beat; for (const a of actors) { if (a.state === 'play' && ball && G.stage === 'roll' && !a.flyer && Math.hypot(a.p.x - ball.p.x, a.p.z - ball.p.z) < ball.r + a.size * .45 + .35 && a.fast !== 1.5) a.hopAside(ball.p); a.update(dt, bt); }
   for (let i = throws.length - 1; i >= 0; i--) { const s = throws[i]; s.v.y -= 8.5 * dt; s.p.addScaledVector(s.v, dt); s.t -= dt; if (s.t <= 0) { throws.splice(i, 1); fx.burst(s.p.x, s.p.y, s.p.z, 7, 1.1, .5); sound.soft(.035); if (s.m && s.m.state === 'play') { s.m.bounce(2.6); s.m.cheer = .6; } } }
   const M = new THREE.Matrix4(); for (let i = 0; i < 12; i++) throwMesh.setMatrixAt(i, throws[i] ? M.makeTranslation(throws[i].p.x, throws[i].p.y, throws[i].p.z) : M.makeScale(0, 0, 0)); throwMesh.instanceMatrix.needsUpdate = true;
+  if (Math.random() < dt * .09) { const t = world.trees[Math.random() * world.trees.length | 0]; if (t.near && world.shakeTree(t)) sound.soft(.03); }
   hintUpdate(dt); field.update(dt); cameraUpdate(dt); world.update(dt, camera, fx); fx.u.uTint.value.set(1, 1, 1).lerp(new THREE.Color(.62, .68, .95), world.night * .75); fx.update(dt); world.skyU.uBurst.value = G.burst || 0;
   G.smoke = (G.smoke || 0) + dt; if (G.smoke > .5) { G.smoke = 0; const c = world.chimney; fx.add(c.x, c.y, c.z, .1, .65, 0, 1.0, 4.2, .9, .92, .97, .3, 0, .05, .15); }
 }

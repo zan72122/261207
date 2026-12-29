@@ -173,6 +173,8 @@ export function skin(prims, paints, cell) {
 // 部品メッシュ（目・鼻・トゲ）を1つの骨に固定して足し込む
 export class Parts {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.mat = []; this.si = []; this.sw = []; this.idx = []; }
+  // 長さゼロの法線を残さない（残ると計算不能な画素が出る）
+  fix() { for (let i = 0; i < this.nor.length; i += 3) if (!(Math.hypot(this.nor[i], this.nor[i + 1], this.nor[i + 2]) > .5)) { this.nor[i] = 0; this.nor[i + 1] = 1; this.nor[i + 2] = 0; } return this; }
   addSkin(s) {
     const o = this.pos.length / 3;
     for (const k of ['pos', 'nor', 'col', 'mat', 'si', 'sw']) { const a = this[k], b = s[k]; for (let i = 0; i < b.length; i++) a.push(b[i]); }

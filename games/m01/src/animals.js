@@ -349,7 +349,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
 export function buildAnimal(r, cellK = 1) {
   const m = SPECIES[r.sp](r.v), cell = .0215 / Math.pow(r.size, .45) * cellK;
   const s = skin(m.p, m.paints, cell), P = new Parts().addSkin(s);
-  for (const f of m.extra) f(P);
+  for (const f of m.extra) f(P); P.fix();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(P.nor, 3));

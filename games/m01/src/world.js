@@ -110,7 +110,9 @@ void main(){
   mixedGeo(pos, c, sn, idx) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aSnow', new THREE.Float32BufferAttribute(sn, 2)); g.setIndex(idx);
-    g.computeVertexNormals(); return g;
+    g.computeVertexNormals(); const n = g.attributes.normal; // 先端の潰れた三角形は法線がゼロになるので上向きに直す
+    for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < .5) n.setXYZ(i, 0, 1, 0);
+    return g;
   }
   makeTrees() {
     const r = rng(21), spots = [];

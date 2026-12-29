@@ -4440,6 +4440,15 @@ outgoingLight=mix(outgoingLight,vec3(1.35,.78,.25),clamp(uPad.w*ring*.62,0.,.75)
       this.sw = [];
       this.idx = [];
     }
+    // 長さゼロの法線を残さない（残ると計算不能な画素が出る）
+    fix() {
+      for (let i = 0; i < this.nor.length; i += 3) if (!(Math.hypot(this.nor[i], this.nor[i + 1], this.nor[i + 2]) > 0.5)) {
+        this.nor[i] = 0;
+        this.nor[i + 1] = 1;
+        this.nor[i + 2] = 0;
+      }
+      return this;
+    }
     addSkin(s) {
       const o = this.pos.length / 3;
       for (const k of ["pos", "nor", "col", "mat", "si", "sw"]) {
@@ -4705,6 +4714,8 @@ void main(){
       g.setAttribute("aSnow", new THREE4.Float32BufferAttribute(sn, 2));
       g.setIndex(idx);
       g.computeVertexNormals();
+      const n = g.attributes.normal;
+      for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) n.setXYZ(i, 0, 1, 0);
       return g;
     }
     makeTrees() {
@@ -5136,7 +5147,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float c=cos(vS.y),s=sin(vS.y); p=mat2(c
       this.ups = Array.from({ length: 5 }, () => new THREE6.WebGLRenderTarget(4, 4, o));
       const mk = (fs, u) => new THREE6.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
       this.down = mk(`varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float first;
-void main(){ vec3 a=texture2D(t,u).rgb*.5; a+=texture2D(t,u+px*vec2(1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(1.,-1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,-1.)).rgb*.125; if(first>.5) a=min(a,vec3(14.)); gl_FragColor=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE6.Vector2() }, first: { value: 0 } });
+void main(){ vec3 a=texture2D(t,u).rgb*.5; a+=texture2D(t,u+px*vec2(1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,1.)).rgb*.125; a+=texture2D(t,u+px*vec2(1.,-1.)).rgb*.125; a+=texture2D(t,u+px*vec2(-1.,-1.)).rgb*.125; if(first>.5){ if(isnan(a.r+a.g+a.b)||isinf(a.r+a.g+a.b)) a=vec3(0.); a=clamp(a,0.,14.); } gl_FragColor=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE6.Vector2() }, first: { value: 0 } });
       this.up = mk(`varying vec2 u; uniform sampler2D t,b; uniform vec2 px; uniform float k;
 void main(){ vec3 a=texture2D(t,u+px*vec2(-1.,0.)).rgb+texture2D(t,u+px*vec2(1.,0.)).rgb+texture2D(t,u+px*vec2(0.,1.)).rgb+texture2D(t,u+px*vec2(0.,-1.)).rgb; a=a*2.+texture2D(t,u+px).rgb+texture2D(t,u-px).rgb+texture2D(t,u+px*vec2(1.,-1.)).rgb+texture2D(t,u+px*vec2(-1.,1.)).rgb; gl_FragColor=vec4(mix(texture2D(b,u).rgb,a/12.,k),1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE6.Vector2() }, k: { value: 0.6 } });
       this.final = mk(`varying vec2 u; uniform sampler2D t,bl,m1,m2,dep; uniform float exposure,bloom,near,far,focus,range,night,asp,time; uniform vec2 px;
@@ -5145,7 +5156,7 @@ vec3 film(vec3 x){ // 白い雪が飛びにくい、肩のやわらかいカー�
  x=max(x,0.); vec3 a=x*(x*2.35+.06), b=x*(x*2.25+.62)+.16; return a/b; }
 void main(){
  float d=z(u); float c=clamp((abs(d-focus)-range)/(range*2.2),0.,1.); if(d<focus) c*=1.15; c=min(c,1.)*.95; c*=mix(1.,.12,step(120.,d));
- vec3 s=texture2D(t,u).rgb;
+ vec3 s=texture2D(t,u).rgb; if(isnan(s.r+s.g+s.b)) s=texture2D(m1,u).rgb;
  if(c>.01){ vec2 o=px*3.2; vec3 b=(texture2D(m1,u+o*vec2(.7,.3)).rgb+texture2D(m1,u+o*vec2(-.3,.7)).rgb+texture2D(m1,u+o*vec2(-.7,-.3)).rgb+texture2D(m1,u+o*vec2(.3,-.7)).rgb)*.25; vec3 b2=texture2D(m2,u).rgb; s=mix(s,mix(b,b2,smoothstep(.5,1.,c)*.6),smoothstep(0.,.5,c)); }
  s=mix(s,texture2D(bl,u).rgb,bloom);
  vec2 q=(u-.5)*vec2(asp,1.); float v=1.-dot(q,q)*mix(.2,.36,night); s*=v*exposure;
@@ -6004,6 +6015,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     const m = SPECIES[r.sp](r.v), cell = 0.0215 / Math.pow(r.size, 0.45) * cellK;
     const s = skin(m.p, m.paints, cell), P = new Parts().addSkin(s);
     for (const f of m.extra) f(P);
+    P.fix();
     const g = new THREE7.BufferGeometry();
     g.setAttribute("position", new THREE7.Float32BufferAttribute(P.pos, 3));
     g.setAttribute("normal", new THREE7.Float32BufferAttribute(P.nor, 3));
@@ -6364,6 +6376,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     if (cache.has(key)) return cache.get(key);
     const P = new Parts();
     MAKE[it.k](P, v, it.s);
+    P.fix();
     const g = new THREE8.BufferGeometry();
     for (const [n, a, k] of [["position", P.pos, 3], ["normal", P.nor, 3], ["color", P.col, 3], ["aMat", P.mat, 2]]) g.setAttribute(n, new THREE8.Float32BufferAttribute(a, k));
     g.setIndex(P.idx);
@@ -7535,7 +7548,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       ball.roll(dx, dz);
       const g = ds * (G.phase ? 0.0245 : 0.0305) * (0.3 + 0.7 * fresh) * (ball.r < minR ? 1.25 : 1);
       const r0 = ball.r;
-      ball.r = Math.min(maxR, ball.r + g);
+      ball.r = Math.min(maxR, ball.r + (ball.demo > 0 && !ptr.down ? r0 < 0.5 ? g * 0.6 : 0 : g));
       const got = ball.r - r0;
       ball.p.x = nx;
       ball.p.z = nz;
@@ -7562,6 +7575,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         }
       }
     }
+    ball.demo = Math.max(0, (ball.demo || 0) - dt);
     sound.roll(sp, ball.r, dt);
     ball.pop = Math.max(0, ball.pop - dt * 2);
     if (ball.hop > 0 || ball.hv) {
@@ -8036,8 +8050,20 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
           const x = mix(ball.p.x, HOME.x, k * 0.8), z = mix(ball.p.z, HOME.z, k * 0.8);
           if (c < 2.3) show(x + 0.35, y + ball.r * 0.7 + 0.5, z + ball.r + 0.3);
         } else {
-          const d = ball.p.x > 0 ? -1 : 1;
-          if (c < 2.3) show(ball.p.x + d * k * 3.1, y + ball.r * 0.6 + 0.55 + Math.sin(k * PI) * -0.12, ball.p.z + ball.r * 0.7 + 0.2);
+          const n = Math.floor(u / 3.2);
+          if (G.demoN !== n || !G.demo) {
+            G.demoN = n;
+            G.demo = { x: ball.p.x, z: ball.p.z, d: ball.p.x > 0.4 ? -1 : 1 };
+          }
+          const D = G.demo, x = D.x + D.d * k * 3.1, z = D.z + Math.sin(k * PI) * 0.5;
+          if (c < 2.3) {
+            show(x - D.d * (ball.r + 0.1), y + ball.r * 0.5 + 0.35, z + ball.r * 0.75 + 0.25);
+            if (c > 0.35) {
+              ball.goal = new V34(x, 0, z);
+              ball.goalT = 0.12;
+              ball.demo = 0.3;
+            }
+          }
         }
       }
       if (G.stage === "deco") {
@@ -8051,7 +8077,10 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         const c = u % 3.2, k = ease(c / 1.7);
         if (c < 2.3) show(ball.p.x + 0.5 + k * 2.2, 1, ball.p.z + 0.75, 0.8);
       }
-    } else G.hintT = 0;
+    } else {
+      G.hintT = 0;
+      G.demo = null;
+    }
     const s = damp(hint.scale.x, on, 9, dt);
     hint.scale.setScalar(s);
     hint.visible = s > 0.02;
@@ -8180,6 +8209,10 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     const M = new THREE11.Matrix4();
     for (let i = 0; i < 12; i++) throwMesh.setMatrixAt(i, throws[i] ? M.makeTranslation(throws[i].p.x, throws[i].p.y, throws[i].p.z) : M.makeScale(0, 0, 0));
     throwMesh.instanceMatrix.needsUpdate = true;
+    if (Math.random() < dt * 0.09) {
+      const t = world.trees[Math.random() * world.trees.length | 0];
+      if (t.near && world.shakeTree(t)) sound.soft(0.03);
+    }
     hintUpdate(dt);
     field2.update(dt);
     cameraUpdate(dt);
