@@ -1,7 +1,7 @@
 """人体の土台：CC0 の基準人体（MakeHuman/MPFB2）を寸法の出発点に、顔立ちの台本・姿勢・細分を行う。
 読み込みと二骨の逆運動学は第1ラウンド（opus56-methodtest/free）の仕組みを下敷きに書き直した。"""
 import gzip,json; from kit import *
-W=os.path.join(ROOT,'work/body/anny/data/mpfb2'); FU=os.path.join(ROOT,'work/body/anny/data/faceunits01/targets/faceunits'); C_=os.path.join(ROOT,'work/cache'); os.makedirs(C_,exist_ok=True)
+W=os.path.join(ROOT,'work/body/anny/data/mpfb2'); FU=os.path.join(ROOT,'work/body/anny/data/faceunits01/targets/faceunits'); C_=os.path.join(ROOT,os.environ.get('HK_WORK','work'),'cache'); os.makedirs(C_,exist_ok=True)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def base():
     f=C_+'/base.npz'

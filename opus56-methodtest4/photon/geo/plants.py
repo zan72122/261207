@@ -101,5 +101,5 @@ def build():
     q=np.concatenate([np.stack([rng.uniform(.1,1.5,9),rng.uniform(1.26,1.60,9)],1),np.stack([rng.uniform(-.5,.0,5),rng.uniform(-1.6,-1.26,5)],1)]); n=len(q); a=rng.uniform(0,6.28,n); M=np.zeros((n,3,4)); M[:,0,0]=np.cos(a);M[:,0,2]=np.sin(a);M[:,1,1]=1;M[:,2,0]=-np.sin(a);M[:,2,2]=np.cos(a);M[:,0,3]=q[:,0];M[:,1,3]=RIM_Y+.0007;M[:,2,3]=q[:,1]; inst('fpetal0.msh','petal','fpr.inst',M)
     # 花器の一輪
     import glass; b=glass.V_VASE; st=spline(np.array([[b[0]-.012,b[1]+.018,b[2]+.006],[b[0]+.004,b[1]+.09,b[2]],[b[0]+.012,b[1]+.17,b[2]+.004],[b[0]+.030,b[1]+.235,b[2]+.016]]),30); t=nrm(st[-1]-st[-2]); p,i=tube(st,.0021,10); write_mesh('vase_stem.msh',p,i,vnormals(p,i)); inst('rose_b0.msh','petal','vr.inst',frameY(t[None]+[[.18,0,.35]],np.array([.4]),np.array([1.08]),(st[-1]+t*.026)[None])); z=np.array([[-.8,.35,.3],[.8,.25,.45]]); inst('spray0.msh','leaf','vl.inst',frame(z,np.tile([0,1,0.],(2,1)),np.zeros(2),np.array([1.,.9]),st[[19,23]]))
-    open(ROOT+'/work/cache/plants.txt','w').write('\n'.join(LINES))
+    open(C_+'/plants.txt','w').write('\n'.join(LINES))
 if __name__=='__main__': import time; t=time.time(); build(); print('庭 %.1fs'%(time.time()-t))

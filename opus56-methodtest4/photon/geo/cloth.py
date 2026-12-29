@@ -50,15 +50,24 @@ def skirt(B,Sr):
     g=lambda a,w:np.exp(-((((az-np.radians(a)+np.pi)%(2*np.pi))-np.pi)/np.radians(w))**2)
     Lb=.76+.10*g(180,45)-.03*g(0,40)+.02*g(-120,40); d=np.maximum(-(PZ-.038)-W0[:,2],.02)/np.maximum(np.sin(az),.02); Lw=d+.275; L=-np.log(np.exp(-Lb*22)+np.exp(-Lw*22))/22; L=gf(L,4,mode='wrap'); print('裾丈',np.round([L.min(),L.max()],2),'腰',np.round(c,2))
     s=np.linspace(0,1,m)**1.0; circ0=2*np.pi*rw.mean(); rng=np.random.default_rng(3); ph=np.cumsum(rng.uniform(.6,1.4,n)); ph=ph/ph[-1]*2*np.pi*34
-    Lu=np.stack([(circ0*1.9+2*np.pi*(1.12+.42*s_)*s_*L)/n for s_ in s],1); Lv=(np.diff(s)[None,:]*L[:,None]); S=s[None,:]*L[:,None]
+    Lu=np.stack([(circ0*1.9+2*np.pi*(1.14+.80*s_)*s_*L)/n for s_ in s],1); Lv=(np.diff(s)[None,:]*L[:,None]); S=s[None,:]*L[:,None]
     amp=.010+.045*s[None]; X=W0[:,None]+out[:,None]*S[...,None]*.66+up*((.012*np.sin(ph)[:,None]*ss(0,.04,S)+.02*ss(0,.05,S)+amp*np.cos(ph+.6*np.sin(ph*.21))[:,None]*ss(0,.1,s)[None]))[...,None]; im=np.ones((n,m)); im[:,0]=0
     return X,im,Lu,Lv,L
 def run_skirt(B,Sr):
     X,im,Lu,Lv,L=skirt(B,Sr); m=B.arm<.3; S=sdf(B.P[m],B.N[m],(-.05,-.1,-2.0),(1.45,.60,-1.0))
-    X=simulate(X,im,Lu,Lv,[S],1.3,self_h=0,dt=1/900,damp=.997); 
+    if os.environ.get('SK2'): T1,T2=.002,.002
+    else: T1,T2=1.3,.55
+    X=simulate(X,im,Lu,Lv,[S],T1,self_h=0,dt=1/900,damp=.997,mu=.8); 
     def sub(X,Lu,Lv): X=up2(up2(X,0),1); Lu=np.repeat(Lu,2,0)/2; Lu=up2(Lu[...,None],1)[...,0]; Lv=np.repeat(np.repeat(Lv,2,0),2,1)/2; return X,Lu,Lv
-    X,Lu,Lv=sub(X,Lu,Lv); im=np.ones(X.shape[:2]); im[:,0]=0; X=simulate(X,im,Lu,Lv,[S],.55,dt=1/1500,self_h=.0045,stiff=(2e-9,3e-6,8e-6,8e-6))
-    X,Lu,Lv=sub(X,Lu,Lv); im=np.ones(X.shape[:2]); im[:,0]=0; X=simulate(X,im,Lu,Lv,[S],.22,dt=1/2400,self_h=.0036,stiff=(1e-9,2e-6,2.5e-6,2.5e-6)); return X
+    X,Lu,Lv=sub(X,Lu,Lv); im=np.ones(X.shape[:2]); im[:,0]=0; X=simulate(X,im,Lu,Lv,[S],T2,dt=1/1500,self_h=.0045,mu=.8,stiff=(2e-9,3e-6,8e-6,8e-6))
+    f_=C_+'/skirt2.npz'
+    if os.environ.get('SK2') and os.path.exists(f_): z=np.load(f_); X,Lu,Lv=z['X'],z['Lu'],z['Lv']
+    else: X,Lu,Lv=sub(X,Lu,Lv); np.savez(f_,X=X,Lu=Lu,Lv=Lv)
+    n,m=X.shape[:2]; s=np.linspace(0,1,m)[None]; R_=np.random.default_rng(21) # 裾の細かなひだ：不揃いな間隔で持ち上げ、その分だけ布を余らせてから落ち着かせる
+    def wave(k,seed,p): r=np.random.default_rng(seed); q=np.cumsum(gf(r.uniform(.25,1.9,n),n/k*.35,mode='wrap')); q=q/q[-1]*2*np.pi*k; return (.5+.5*np.cos(q))**p*gf(r.uniform(.0,2.0,n),n/k*.5,mode='wrap')
+    N=vnormals(X.reshape(-1,3),grid_faces(n,m,True)).reshape(n,m,3); N=N*np.sign((N[...,1]).mean()); N=nrm(N+[0,.35,0]); h=.030*wave(38,4,1.5)[:,None]*ss(.34,1.,s)+.013*wave(83,9,1.3)[:,None]*ss(.55,1.,s); mod=gf(gf(R_.normal(0,1,(n,m)),16,axis=0,mode='wrap'),10,axis=1); h=h*np.clip(1+.45*mod/mod.std(),.1,2)
+    X=X+N*h[...,None]; Lu=np.maximum(Lu,np.linalg.norm(np.roll(X,-1,0)-X,axis=-1)*.985)
+    im=np.ones(X.shape[:2]); im[:,0]=0; X=simulate(X,im,Lu,Lv,[S],.22,dt=1/2400,self_h=.0036,mu=.8,stiff=(1e-9,2e-6,2.5e-6,2.5e-6)); return X
 # ---- 胴衣・帯・袖（基準姿勢で裁ち、体に追随させる）
 def ytop(th):
     a=np.abs((th+np.pi)%(2*np.pi)-np.pi); d=np.degrees(a); return 1.159+.026*np.exp(-((d-34)/26)**2)+.012*np.exp(-((d-95)/30)**2)-.004*np.exp(-(d/11)**2)

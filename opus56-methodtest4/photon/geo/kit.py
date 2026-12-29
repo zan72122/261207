@@ -1,6 +1,6 @@
 """形づくりの共通道具。単位は m、Y が上、+Z がカメラ側。"""
 import numpy as np, os, struct
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); G=os.path.join(ROOT,'work','geo'); os.makedirs(G,exist_ok=True)
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); C_=os.path.join(ROOT,os.environ.get('HK_WORK','work'),'cache'); os.makedirs(C_,exist_ok=True); G=os.path.join(ROOT,os.environ.get('HK_WORK','work'),'geo'); os.makedirs(G,exist_ok=True)
 def nrm(a): a=np.asarray(a,float); return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-12)
 def write_mesh(name,P,I,N=None,C=None,A=None):
     P=np.asarray(P,np.float32); I=np.asarray(I,np.uint32).reshape(-1,3); fl=(N is not None)|((C is not None)<<1)|((A is not None)<<2)
