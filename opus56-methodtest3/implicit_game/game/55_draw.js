@@ -1,6 +1,6 @@
 // ---------- 動く物の描画 ----------
 /// 実行中に作る物の一覧（semantics.json の runtime と1対1）
-const RTLIST = ['pool', 'run', 'disc', 'stream', 'dip', 'drops', 'ring', 'sky'];
+const RTLIST = ['pool', 'run', 'disc', 'stream', 'dip', 'drops', 'ring', 'sky', 'cupfill', 'jarfill', 'folk'];
 const GEO = {}; let SILT = null; const FT = J.parts.find((p) => p.name === 'daisy').ft;
 function initGeo() { const disc = (R, n, m) => { const v = [0, 0, 0, 0, 0], id = []; for (let j = 1; j <= m; j++) for (let i = 0; i < n; i++) { const a = i / n * TAU, r = R * j / m; v.push(Math.cos(a) * r, 0, Math.sin(a) * r, 0, j / m); } for (let i = 0; i < n; i++) { id.push(0, 1 + (i + 1) % n, 1 + i); for (let j = 1; j < m; j++) { const a = 1 + (j - 1) * n + i, b = 1 + (j - 1) * n + (i + 1) % n, c = a + n, d = b + n; id.push(a, b, c, b, d, c); } } const vb = buf(new Float32Array(v)), ib = buf(new Uint32Array(id), gl.ELEMENT_ARRAY_BUFFER); return { vao: vao(vb, 20, ib, { flat: 1 }), n: id.length }; }; GEO.pool = disc(.37, 40, 1); GEO.disc = disc(1, 40, 2);
   /* 溝の液面：両隣の型の中（中心から 17 cm）まで届く1枚の帯。y には「そこの底＋薄い層」の高さを入れ、溝から型へなだらかに流れ落ちる */
