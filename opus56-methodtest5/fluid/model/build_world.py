@@ -9,15 +9,16 @@ def boards(lst,name,mat,extra=None):
         r=np.random.default_rng(int(s)+17); L,C,H=PAL[pn]; col=srgb(oklch(L*(1+r.normal()*.055),C*(1+r.normal()*.12),H+r.normal()*4)); rough={'iron':.45,'glow':.2,'plaster':.92}.get(pn,.82); vv=m['v'][m['f']].reshape(-1,3); fn=np.cross(vv[1::3]-vv[0::3],vv[2::3]-vv[0::3]); 
         q=m['v']-m['v'].mean(0); ax=np.linalg.eigh(q.T@q)[1][:,2]; tg.append(np.tile(ax,(len(q),1))); v.append(m['v']);f.append(m['f']+o);o+=len(m['v']); c.append(np.tile([*col,rough],(len(m['v']),1))); mk.append(np.stack([0*q[:,0],(ss(.9,.1,m['v'][:,2])*.75 if mat=='rock' else 0*q[:,0]),0*q[:,0]+(1.0 if pn=='glow' else 0),0*q[:,0]+r.random()],1))
     v,f,c,mk=np.concatenate(v),np.concatenate(f),np.concatenate(c),np.concatenate(mk); n=normals(M(v,f)); tg=np.concatenate(tg); P.add(name,mat,v,f,n,c,mk,hemi(n),extra=extra,more={'aTan':(np.concatenate([np.round(tg*127),0*tg[:,:1]],1).astype(np.int8),4)}); print(name,len(f))
-TREES=[(-4.7,4.6,3.6,1.7,.35,-.4,300),(-2.6,6.6,4.4,1.9,.2,-.3,300),(.6,7.4,4.2,1.9,-.2,-.3,300),(4.4,6.8,5.0,2.1,0,-.4,320),(-6.3,1.0,3.9,1.8,.5,-.2,260),(6.4,3.2,4.4,1.9,-.3,-.3,260)]
+TREES=[(-4.7,4.6,3.4,1.7,.35,-.5,330),(-2.7,6.4,3.9,1.9,.2,-.5,330),(.6,7.4,3.9,1.9,-.2,-.4,300),(4.6,6.8,4.8,2.1,0,-.4,300),(-6.3,1.0,3.7,1.8,.5,-.2,260),(6.4,3.2,4.2,1.9,-.3,-.3,240)]
 SIMP=dict(cliff=[.0045,.30],stones=[.0022,.28],pebbles=[.0016,.22])
 def rocks(groups,name,mat,pn):
     v=[];f=[];c=[];o=0
     for i,(nm,g,m,col) in enumerate(W.objs):
         if g not in groups: continue
         r=np.random.default_rng(i); L,C,H=PAL[pn if g!='pebble' else r.choice(['pebbleA','pebbleB','pebbleC'])]; cc=srgb(oklch(L*(1+r.normal()*.07),C,H+r.normal()*6)); v.append(m['v']);f.append(m['f']+o);o+=len(m['v']);c.append(np.tile([*cc,.8],(len(m['v']),1)))
-    v,f,c=np.concatenate(v),np.concatenate(f),np.concatenate(c); n=normals(M(v,f)); lv=np.interp(v[:,1],[-5,-3,-1,.2],[-.2,.05,.25,.45]); wet=1-ss(.0,.16,v[:,2]-lv); moss=ss(.25,.9,n[:,2])*(1-wet); P.add(name,mat,v,f,n,c,np.stack([wet,moss,wet*0,wet*0],1),hemi(n),extra=dict(simp=SIMP[name])); print(name,len(f))
+    v,f,c=np.concatenate(v),np.concatenate(f),np.concatenate(c); n=normals(M(v,f)); dq=WT_.query(v,distance_upper_bound=.6)[0]; dq=np.minimum(dq,.6); wet=np.maximum(ss(.16,.05,dq),.55*ss(.55,.15,dq)); moss=ss(.25,.9,n[:,2])*np.clip(1-1.05*ss(.30,.07,dq),0,1); P.add(name,mat,v,f,n,c,np.stack([wet,moss,wet*0,wet*0],1),hemi(n),extra=dict(simp=SIMP[name])); print(name,len(f))
 if __name__=='__main__':
+    from scipy.spatial import cKDTree; _b=open(sys.argv[2],'rb').read(); _k=int(np.frombuffer(_b,'<u8',1)[0]); WT_=cKDTree(np.frombuffer(_b,'<f4',3*_k,40).reshape(3,_k).T.astype(float))
     rocks(('cliff',),'cliff','rock','rock'); rocks(('stone',),'stones','rock','rockLight'); rocks(('pebble',),'pebbles','rock','pebbleA')
     w=WHEEL; boards(mill.wheel(),'wheel','wood',dict(wheel=1,c=w['c'].tolist(),x=WT.tolist(),y=[0,0,1],z=WA.tolist())); boards(mill.flume()+mill.bearing(),'flume','wood'); hh=mill.house(); boards([b for b in hh if b[1] not in('plaster','mortar','stoneWall')],'house','wood',dict(simp=[.0015,.5])); boards([b for b in hh if b[1] in('mortar','stoneWall')],'masonry','rock',dict(simp=[.002,.4])); boards([b for b in hh if b[1]=='plaster'],'plaster','plaster')
     # plants
@@ -26,8 +27,8 @@ if __name__=='__main__':
     sets,hm,free,dW=L.plant_world(P,W,[(pz[f'{i}v'].astype(float),pz[f'{i}f'].astype(int)) for i in pl],[c.astype(float) for c in ck],wd); print('plants',sum(a[1] for a in sets),'tris',sum(a[2] for a in sets)); [print('  ',a) for a in sets]
     m,_=W.terrain(-8,8,-8,9,.08); n=normals(m); g=ss(.10,.55,dW(m['v'][:,0],m['v'][:,1]))[:,None]; col=srgb(pal('soil')*(1-g)*1.3+pal('grassDark')*g); P.add('ground','ground',m['v'],m['f'],n,np.concatenate([col,np.full((len(col),1),.95)],1),np.stack([ss(.30,.02,dW(m['v'][:,0],m['v'][:,1])),g[:,0]*ss(.06,.30,dW(m['v'][:,0],m['v'][:,1])),ss(.55,.12,dW(m['v'][:,0],m['v'][:,1])),0*g[:,0]],1),hemi(n))
     tm=L.trees(P,W,r_,TREES); n=normals(tm); q=np.tile([*srgb(oklch(.36,.03,62)),.95],(len(n),1)); P.add('bark','bark',tm['v'],tm['f'],n,q,np.tile([0,.35,0,.4],(len(n),1)),hemi(n),more={'aTan':(np.tile(np.array([0,0,127,0],np.int8),(len(n),1)),4)})
-    hs,hp=L.hills(r_,W.bed); n=normals(hs); P.add('hills','ground',hs['v'],hs['f'],n,np.tile([*srgb(pal('grassDark')*.6),.95],(len(n),1)),np.tile([0,1.,0,0],(len(n),1)),hemi(n),extra=dict(noShadow=1,noBake=1,noOcc=1)); az=r_.uniform(0,6.28,len(hp)); w=r_.integers(0,2,len(hp))
-    for i in range(2): e=w==i; kk=int(e.sum()); P.addInst(f'crown{i}','leaf',L.crown(i),hp[e],L.quat(L.basis(np.tile([0,0,1.],(kk,1)),az[e])),1+r_.normal(0,.12,(kk,1))+r_.normal(0,.05,(kk,3)),0.,False,.3)
+    hs,hp=L.hills(r_,W.bed); n=normals(hs); P.add('hills','ground',hs['v'],hs['f'],n,np.tile([*srgb(pal('grassDark')*.6),.95],(len(n),1)),np.tile([0,1.,0,0],(len(n),1)),hemi(n),extra=dict(noShadow=1,noBake=1,noOcc=1)); az=r_.uniform(0,6.28,len(hp)); dq=np.hypot(hp[:,0],hp[:,1]); w=np.where(dq<19,0,np.where(r_.random(len(hp))<.55,2,1))
+    for i in range(3): e=w==i; kk=int(e.sum()); P.addInst(f'crown{i}','far',L.conifer(3) if i==2 else L.crown(i,3 if i==0 else 2),hp[e],L.quat(L.basis(np.tile([0,0,1.],(kk,1)),az[e])),1+r_.normal(0,.12,(kk,1))+r_.normal(0,.05,(kk,3)),0.,False,None); print('far',i,kk)
     # princess: parts of one material become one mesh
     q=np.load(wd+'/princess.npz'); mt=q['mats'];nm=q['names']; grp={}
     for i,(a,b) in enumerate(zip(nm,mt)): grp.setdefault((b,'emb' if f'{i}u' in q else ('fine' if a=='hair' else '')),[]).append(i)

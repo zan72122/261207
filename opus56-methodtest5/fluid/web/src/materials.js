@@ -72,6 +72,8 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
  float wet=vM.x;alb*=mix(1.,.38,wet);rough=mix(rough,.22+.2*h,wet);c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);c=mix(c,vec3(0.),vM.z);c+=vM.z*${v3('glow',1.7)}*(.75+.25*sin(uTime*1.3+vP.x*4.));
 #elif defined(PLASTER)
  float h1=triN(3.,vP,n,gn,1.3,.30),h2=triN(0.,vP,n,gn,.45,.16);alb*=mix(.82,1.10,h1*.5+h2*.5);float st=vn(vec3(vP.xy*2.2,vP.z*.7));alb=mix(alb,alb*vec3(.80,.76,.64),smoothstep(.45,.8,st)*.55+smoothstep(1.75,1.25,vP.z)*.5);n=normalize(n);c=shade(alb,n,v,.93,vec3(.02),amb,ao,vP,0.);
+#elif defined(FAR)
+ float f1=vn(vP*2.1),f2=vn(vP*5.3),f3_=vn(vP*13.);float f=f1*.4+f2*.35+f3_*.25;n=normalize(n+(vec3(f1,vn(vP*2.1+17.),vn(vP*2.1+31.))-.5)*.9+(vec3(f2,vn(vP*5.3+17.),vn(vP*5.3+31.))-.5)*1.1);alb*=mix(.30,1.65,smoothstep(.22,.78,f));float nl=dot(n,uSun);c=alb*(uSunCol*clamp(nl*.8+.2,0.,1.)+amb*(.55+.45*n.z));c+=alb*vec3(1.2,1.05,.4)*uSunCol*.25*pow(max(dot(-v,uSun),0.),3.);
 #elif defined(LEAF)
  #ifdef INST
  n=normalize(mix(n,vec3(0.,0.,1.),.30));amb*=mix(.45,1.,vM.y);
@@ -98,7 +100,7 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
  c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);
 #endif
  o=vec4(aerial(max(c,0.),vP),1.);}`;
-const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS'};
+const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',far:'FAR',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS'};
 const defs=m=>{const D=DEF[m.mat];return(D?`#define ${D}\n`:'')+(m.extra&&m.extra.live?'#define LIVE\n':'')+(m.inst?'#define INST\n':'')+(m.attrs.some(a=>a.name==='aTan')?'#define GRAIN\n':'')+(m.attrs.some(a=>a.name==='aUV')?'#define HASUV\n':'');};
 export async function detailTexture(url){const b=await createImageBitmap(await(await fetch(url)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});const w=b.width,n=b.height/w;const c=document.createElement('canvas');c.width=w;c.height=w;const x=c.getContext('2d',{willReadFrequently:true});const d=new Uint8Array(w*w*n*4);for(let i=0;i<n;i++){x.clearRect(0,0,w,w);x.drawImage(b,0,-i*w);d.set(x.getImageData(0,0,w,w).data,i*w*w*4);}const t=new THREE.DataArrayTexture(d,w,w,n);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;}
 export function worldMaterials(U){return{get(m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+VS,fragmentShader:defs(m)+FS,uniforms:{...U,...u},side:m.mat==='rock'||m.mat==='ground'?THREE.FrontSide:THREE.DoubleSide});}};}

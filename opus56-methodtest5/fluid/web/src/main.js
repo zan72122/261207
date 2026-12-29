@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import light from '../light.json'; import {ready,fetchBin,inflate,vtx,idx} from './loader.js'; import {COMMON} from './glsl.js'; import {col,v3} from './color.js'; import {WaterStream,rippleTexture} from './water.js'; import {worldMaterials,depthMaterial,detailTexture} from './materials.js'; import {Post} from './post.js'; import {Drops} from './drops.js'; import {FakeWater} from './fake.js'; import {Orbit,PRESETS} from './orbit.js'; import {buildUI} from './ui.js';
+import * as THREE from 'three'; import light from '../light.json'; import {ready,fetchBin,inflate,vtx,idx} from './loader.js'; import {COMMON} from './glsl.js'; import {col,v3} from './color.js'; import {WaterStream,rippleTexture} from './water.js'; import {worldMaterials,depthMaterial,detailTexture} from './materials.js'; import {Post} from './post.js'; import {Drops} from './drops.js'; import {FakeWater} from './fake.js'; import {Orbit,PRESETS} from './orbit.js'; import {buildUI} from './ui.js'; import {Tracks} from './tracks.js';
 const Q=new URLSearchParams(location.search); const num=(k,d)=>Q.has(k)?+Q.get(k):d;
 const canvas=document.getElementById('c'); const R=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:Q.has('shot')}); R.autoClear=false; R.outputColorSpace=THREE.LinearSRGBColorSpace; R.info.autoReset=false; R.shadowMap.enabled=false;
 const V=(a)=>new THREE.Vector3(...a);
@@ -26,10 +26,11 @@ function probe(){ // one-time environment capture above the pool. cube faces use
   const c=new THREE.PerspectiveCamera(90,1,.1,120);const D=[[1,0,0,0,-1,0],[-1,0,0,0,-1,0],[0,1,0,0,0,1],[0,-1,0,0,0,-1],[0,0,1,0,-1,0],[0,0,-1,0,-1,0]];const p=V([-.35,-.6,.75]);U.uEnvK.value=0;const sv=[U.uCam.value.clone()];
   for(let i=0;i<6;i++){const d=D[i];const e=new THREE.Matrix4();const f=V(d.slice(0,3)),up=V(d.slice(3));const z=f.clone().negate(),x=new THREE.Vector3().crossVectors(up,z).normalize(),y=new THREE.Vector3().crossVectors(z,x);e.makeBasis(x,y,z).setPosition(p);c.matrixAutoUpdate=false;c.matrix.copy(e);c.matrixWorld.copy(e);c.matrixWorldInverse.copy(e).invert();c.matrixWorldAutoUpdate=false;const pm=c.projectionMatrix;U.uVP.value.multiplyMatrices(pm,c.matrixWorldInverse);U.uIVP.value.copy(U.uVP.value).invert();U.uCam.value.copy(p);R.setRenderTarget(cube,i);R.setClearColor(0,1);R.clear();R.render(scene,c);}
   U.uEnv.value=cube.texture;U.uEnvK.value=1;R.setRenderTarget(null);}
-function setWater(m){S.water=m;water.mesh.visible=water.mapMesh.visible=m==='sph';fake.mesh.visible=fake.mapMesh.visible=m==='fake';drops.mesh.visible=m==='sph';}
+let tracks=null;
+async function setWater(m){if(m==='particles'&&!tracks){tracks=await Tracks.load(U);dropS.add(tracks.mesh);}S.water=m;if(tracks)tracks.mesh.visible=m==='particles';water.mesh.visible=water.mapMesh.visible=m==='sph';fake.mesh.visible=fake.mapMesh.visible=m==='fake';drops.mesh.visible=m==='sph';}
 let shDirty=2,envDone=false;
 function frame(dt){const t=S.t;U.uTime.value=t;R.info.reset();
-  if(S.water==='sph'){water.update(t);for(const w of wheel)w.rotation.z=water.wheelAngle;}else{const a=water.meta.frames[0].a+(water.meta.wheelTurn||0)/water.T*t;for(const w of wheel)w.rotation.z=a;}
+  if(S.water==='particles')tracks.update(t,water.T);if(S.water!=='fake'){water.update(t);for(const w of wheel)w.rotation.z=water.wheelAngle;}else{const a=water.meta.frames[0].a+(water.meta.wheelTurn||0)/water.T*t;for(const w of wheel)w.rotation.z=a;}
   drops.update(t,water.T);orbit.update(dt);camU();mats&&mats.update&&mats.update(t);
   // everything but the wheel is static in the shadow map: draw it once, then copy depth and add the wheel
   if(shDirty){R.setRenderTarget(rtS0);R.clear();R.render(shadowS,sc);R.setRenderTarget(rtSh);R.clear();shDirty=0;}
@@ -52,10 +53,10 @@ async function boot(){await ready;const bar=document.getElementById('bar');const
     if(chunks){const dm=(m.extra&&m.extra.noShadow)?null:depthMaterial(U,m,u,mats);for(const cg of split(g,chunks,m)){g=cg;add(0,mat,scene);if(dm)add(0,dm,shadowS);}return;}
     parts[m.name]=add(0,mat,scene);if(!(m.extra&&m.extra.noShadow))add(0,depthMaterial(U,m,u,mats),m.extra&&m.extra.wheel?shadowD:shadowS);}));
   water=new WaterStream(aj,ab,U);waterS.add(water.mesh);mapS.add(water.mapMesh);drops=new Drops(dj,db,U);dropS.add(drops.mesh);fake=new FakeWater(world,parts,U);waterS.add(fake.mesh);mapS.add(fake.mapMesh);
-  await water.prepare(v=>show('p',v));post=new Post(U,raw,lin);size();setWater(S.water);addEventListener('resize',size);
+  await water.prepare(v=>show('p',v));post=new Post(U,raw,lin);size();await setWater(S.water);addEventListener('resize',size);
   if(Q.has('cam')){const c=Q.get('cam');c.includes(',')?orbit.set(c.split(',').map(Number),true):orbit.preset(c,true);}
   S.t=num('t',0);S.ready=true;document.body.classList.add('ready');if(!Q.has('noui'))buildUI({S,setWater,orbit,Q});
   let last=performance.now(),acc=0,n=0;const loop=now=>{const dt=Math.min((now-last)/1000,.1);last=now;if(S.play)S.t+=dt;frame(dt);acc+=dt;n++;if(acc>1){S.fps=n/acc;acc=0;n=0;}requestAnimationFrame(loop);};
   if(Q.has('manual')){frame(0);window.__shotReady=true;}else requestAnimationFrame(loop);}
-window.__scene={S,U,get info(){return{fps:S.fps,render:{...R.info.render},frames:water&&water.N,T:water&&water.T}},render(t,c,w){if(w)setWater(w);if(c)Array.isArray(c)?orbit.set(c,true):orbit.preset(c,true);S.t=t;frame(0);frame(0);},setWater:m=>setWater(m),orbit,parts,THREE};
+window.__scene={S,U,get info(){return{fps:S.fps,render:{...R.info.render},frames:water&&water.N,T:water&&water.T}},async render(t,c,w){if(w)await setWater(w);if(c)Array.isArray(c)?orbit.set(c,true):orbit.preset(c,true);S.t=t;frame(0);frame(0);},setWater:m=>setWater(m),insts,orbit,parts,THREE};
 boot().catch(e=>{console.error(e);document.body.classList.add('err');document.getElementById('msg').textContent=String(e.message||e);});

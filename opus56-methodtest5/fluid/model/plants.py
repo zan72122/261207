@@ -78,7 +78,7 @@ def spray(seed,n=70,L=.62):
         k=r.uniform(.1,1); a=r.uniform(0,6.28); b=np.array([k*L*.75,0,0]); d=np.array([.75,np.cos(a)*.7,np.sin(a)*.55]); d/=np.linalg.norm(d); e=b+d*L*.38*(1.2-k*.6); tw.append((b,e)); P.add(tube(np.array([b,(b+e)/2+r.normal(0,.01,3),e]),.0028,3,False),C(.35,.04,60),C(.38,.05,80))
     P.add(tube(np.array([[0,0,0],[L*.4,.01,.01],[L*.85,0,0]]),.0055,3,False),C(.33,.035,55),C(.35,.04,60))
     for i in range(n):
-        b,e=tw[r.integers(9)]; k=r.uniform(.15,1.05); p=b+(e-b)*k; s=r.uniform(.055,.085); m=leaf(s,s*.60,2,.28,.5,lambda t:np.array([.3,1.,0.]) if len(t)==3 else t,(0,0,0),r.uniform(0,6.28),r.uniform(-.7,.5)); m['v']+=p; h=r.normal()*5; k2=r.uniform(.88,1.12); P.add(m,C(.42*k2,.105,130+h),C(.60*k2,.135,120+h),vein=.15,rough=.42)
+        b,e=tw[r.integers(9)]; k=r.uniform(.15,1.05); p=b+(e-b)*k; s=r.uniform(.065,.100); m=leaf(s,s*.62,2,.28,.5,lambda t:np.array([.3,1.,0.]) if len(t)==3 else t,(0,0,0),r.uniform(0,6.28),r.uniform(-.7,.5)); m['v']+=p; h=r.normal()*5; k2=r.uniform(.88,1.12); P.add(m,C(.42*k2,.105,130+h),C(.60*k2,.135,120+h),vein=.15,rough=.42)
     g=P.get(); g['m'][:,0]=np.clip(g['v'][:,0]/L,0,1)*.6; g['m'][:,1]=1; return g
 def quat(R): # batch rotation matrices -> xyzw
     m=R; t=np.trace(m,axis1=1,axis2=2); q=np.zeros((len(m),4)); w=np.sqrt(np.maximum(0,1+t))/2; x=np.sqrt(np.maximum(0,1+m[:,0,0]-m[:,1,1]-m[:,2,2]))/2; y=np.sqrt(np.maximum(0,1-m[:,0,0]+m[:,1,1]-m[:,2,2]))/2; z=np.sqrt(np.maximum(0,1-m[:,0,0]-m[:,1,1]+m[:,2,2]))/2
@@ -145,9 +145,15 @@ def plant_world(P,W,ex_meshes,ck,wd):
     for k in range(3):
         m=rock((0,0,0),(1,.82,.56),900+k,1,.05,3,.06,0,smooth=.2); m['v']*=.5/np.abs(m['v']).max(); q=m['v']; nn_=normals(m); b=dict(v=q,f=m['f'],n=nn_,c=np.tile([*srgb(pal(cg[k])),.8],(len(q),1)),m=np.tile([.55,0,0,0],(len(q),1)).astype(float)); e=w==k; sz=r.beta(1.4,3.5,int(e.sum()))*.055+.012; a=r.uniform(0,6.283,int(e.sum())); tn=np.clip(1+r.normal(0,.14,(int(e.sum()),1))+r.normal(0,.05,(int(e.sum()),3)),.5,1.5); P.addInst(f'gravel{k}','rock',b,np.concatenate([p[e]+n[e]*(sz*.10)[:,None],sz[:,None]*1.6],1),quat(basis(n[e]+r.normal(0,.18,(int(e.sum()),3)),a,1.)),tn,0.,False,None); sets.append((f'gravel{k}',int(e.sum()),int(e.sum())*len(m['f'])))
     return sets,hm,free,dW
-def crown(seed):
+def crown(seed,sub=2):
     """far tree crown: closed blob built from many overlapping leaf clumps (one displaced sphere, sharp creases between clumps)"""
-    v,f=ico(2); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.86+.34*(.55-d1)+.17*(.5-d2)+.10*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.45-1.1*d1-.7*d2,.25,1.3)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
+    v,f=ico(sub); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.86+.34*(.55-d1)+.17*(.5-d2)+.10*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.45-1.1*d1-.7*d2,.25,1.3)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
+def conifer(seed):
+    """far conifer: stacked drooping skirts, closed at the top"""
+    r=np.random.default_rng(seed); ms=[];col=[]; T=7
+    for i in range(T):
+        k=i/(T-1); z0=-.75+1.95*k; R=.62*(1-k*.86)*r.uniform(.9,1.1); n=11; a=np.linspace(0,2*np.pi,n*2,endpoint=False)+r.random(); rr=R*np.where(np.arange(n*2)%2==0,1.,.66)*r.uniform(.88,1.12,n*2); lo=np.stack([np.cos(a)*rr,np.sin(a)*rr,np.full(2*n,z0-.16*R)+r.normal(0,.02,2*n)],1); hi=np.array([[0,0,z0+.52*(1-.45*k)]]); v=np.concatenate([lo,hi]); j=np.arange(2*n); f=np.stack([j,np.roll(j,-1),np.full(2*n,2*n)],1); ms.append(M(v,f)); c0=C(.34,.055,150); c1=C(.52,.075,142); col.append(np.concatenate([np.tile(c1*(.75+.35*k),(2*n,1)),(c0*.55)[None]]))
+    m=merge(ms); c=np.concatenate(col); N=len(c); return dict(v=m['v'],f=m['f'],n=normals(m),c=np.concatenate([srgb(c),np.full((N,1),.9)],1),m=np.stack([np.zeros(N),np.ones(N)*.9,np.zeros(N),np.zeros(N)],1))
 def tree(r,base,H,R,lean=(0,0),nspray=330):
     """trunk and branches as tapered tubes, twigs as instanced sprays"""
     P0=np.asarray(base,float); top=P0+[lean[0],lean[1],H]; t=np.linspace(0,1,14); w=np.stack([np.cumsum(r.normal(0,.035,14)),np.cumsum(r.normal(0,.035,14)),0*t],1)*H*.35; c=P0+(top-P0)*t[:,None]+w; ms=[tube(c,np.interp(t,[0,.06,.5,1],[.17,.115,.07,.02])*H/3.2,9)]; ends=[]
@@ -164,7 +170,7 @@ def trees(P,W,r,defs):
     for (x,y,H,R,lx,ly,ns) in defs:
         z=float(W.bed(np.array([x]),np.array([y]))[0])-.1; m,p,d,e=tree(r,(x,y,z),H,R,(lx,ly),ns); tr.append(m); z_=np.tile([0,0,1.],(len(d),1)); y_=np.cross(z_,d); y_/=np.linalg.norm(y_,axis=1,keepdims=True)+1e-9; F=np.stack([d,y_,np.cross(d,y_)],2); pos.append(np.concatenate([p,(r.uniform(.8,1.25,len(p))*H/3.4)[:,None]],1)); q.append(quat(F)); k=np.clip(.40+.62*e,.4,1.05)*(1+r.normal(0,.07,len(p))); tn.append(np.stack([k,k,k],1)*(1+r.normal(0,.04,(len(p),3))))
     pos,q,tn=map(np.concatenate,(pos,q,tn)); w=r.integers(0,2,len(pos))
-    for k in range(2): b=spray(k,30,.62); P.addInst(f'spray{k}','leaf',b,pos[w==k],q[w==k],np.clip(tn[w==k],.2,1.6),.55,True,None); print('spray',k,(w==k).sum(),(w==k).sum()*len(b['f']))
+    for k in range(2): b=spray(k,38,.66); P.addInst(f'spray{k}','leaf',b,pos[w==k],q[w==k],np.clip(tn[w==k],.2,1.6),.55,True,None); print('spray',k,(w==k).sum(),(w==k).sum()*len(b['f']))
     return merge(tr)
 def hills(r,bed):
     """far wooded hills: ground sheet + crowns, low enough to leave the sky open"""
