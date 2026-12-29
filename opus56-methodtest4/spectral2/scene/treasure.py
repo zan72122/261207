@@ -67,7 +67,7 @@ def chest(s):
         x[:,1]=np.maximum(x[:,1],r+.0004);C_,Rs=strand(x,r,1.015,.02,seed);clasp(s,n+'_c',C_,r,tow);s.mesh(n,spheres(tow(C_),Rs,40,24,seed=seed,dnm=DN[mat]),mat)
     e=d+.016;hang([(-.26,.36,-.05),(-.22,.42,.06),(-.215,.43,.17),(-.21,h+.022,d),(-.205,.34,e+.004),(-.20,.18,e+.006),(-.19,.03,e+.014),(-.15,.0,e+.055),(-.06,.0,e+.085),(.03,.0,e+.06),(.10,.0,e+.10),(.20,.0,e+.115)],.0062,'str1','p_white',1)
     hang([(.02,.42,-.03),(.045,.43,.10),(.055,.425,.17),(.062,h+.022,d),(.066,.36,e+.004),(.074,.25,e+.007),(.092,.190,e+.010),(.118,.170,e+.010),(.146,.190,e+.010),(.162,.25,e+.007),(.170,.36,e+.004),(.174,h+.022,d),(.180,.42,.17),(.20,.41,.08),(.24,.39,-.02)],.0050,'str2','p_rose',2)
-    hang([(.33,.36,-.10),(.34,.38,.04),(.345,.40,.17),(.35,h+.022,d),(.352,.33,e+.004),(.355,.16,e+.007),(.36,.02,e+.018),(.40,0,e+.07),(.50,0,e+.10),(.58,0,e+.04),(.62,0,e-.06)],.0072,'str3','p_dark',3)
+    hang([(.33,.36,-.10),(.34,.38,.04),(.345,.40,.17),(.35,h+.022,d),(.352,.33,e+.004),(.355,.16,e+.007),(.36,.02,e+.018),(.40,0,e+.07),(.48,0,e+.09),(.56,0,e+.075),(.64,0,e+.10)],.0072,'str3','p_dark',3)
     # 山の上の宝: 大粒のオパール、金の杯
     for i,(x,z,r,n_) in enumerate([(-.09,.080,.030,'o_harl'),(.115,.055,.026,'o_white'),(.275,.075,.024,'o_sea')]):
         g=cabochon(1,.78,.50);ty=[28,24,30][i];M=rotm([1,0,0],ty)@rotm([0,1,0],[20,-30,45][i]);y=surf(x,z)+r*.20;s.mesh(f'cs_op{i}',axisC(g,[0,1,0]).xf(scale=[r]*3) and axisC(g.xf(scale=[r]*3).xf(M=Rw@M,t=tow([x,y,z])),Rw@M@np.array([0,1,0])),n_)
@@ -141,7 +141,7 @@ def big_shell(s,I):
     R=.071;H=.021;c=PL+[.055,.80,-.165];Y=rotm([0,1,0],-16);b0=valve(R,H,3,.0032,0,1.).xf(M=rotm([1,0,0],-5));yb=-b0.P[:,1].min()-.0004;s.mat('crust',type='princ',lch=(.27,.030,60),rough=.55,f0=.045);s.mat('crust2',type='princ',lch=(.25,.022,330),rough=.30,f0=.05)
     lo=lambda m:m.xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0]);hz=-.105*R;up=lambda m:m.xf(t=[0,0,-hz]).xf(M=rotm([0,0,1],180)).xf(M=rotm([1,0,0],-82)).xf(t=[0,.004,hz-.002]).xf(M=rotm([1,0,0],-5)).xf(M=Y,t=c+[0,yb,0])
     for n,T,sd in (('lo',lo,3),('up',up,8)):
-        s.mesh(f'sh_{n}_in',T(valve(R,H,sd,0,0,.90)),'shell');b=valve(R,H,sd,0,.90,1.,300,16);b.C=None;s.mesh(f'sh_{n}_lip',T(b),'crust2');g=valve(R,H,sd,.0032,0,1.);g.C=None;q=g.UV[:,1];s.mesh(f'sh_{n}_out',T(g),'crust');e=valve(R,H,sd,.0016,.999,1.,300,1).P[-301:];s.mesh(f'sh_{n}_rim',T(tube(e,.0021,10,cap=False)),'crust')
+        s.mesh(f'sh_{n}_in',T(valve(R,H,sd,0,0,.90)),'shell');b=valve(R,H,sd,0,.90,1.,300,16);b.C=None;s.mesh(f'sh_{n}_lip',T(b),'crust2');g=valve(R,H,sd,.0032,0,1.);g.C=None;q=g.UV[:,1];s.mesh(f'sh_{n}_out',T(g),'crust');e=valve(R,H,sd,.0016,.999,1.,300,1).P[1::2];s.mesh(f'sh_{n}_rim',T(tube(np.concatenate([e,e[1:3]]),.0021,10,cap=False)),'crust')
     W=lo(valve(R,H,3)).P;F=LI(W[:,[0,2]],W[:,1]);G=lambda x,z:float(F(x,z)) if np.isfinite(F(x,z)) else 9.;pp=Pile(G,lambda a,b,r:G(a,b)<5,rmax=.010);q0=c+Y@np.array([0,0,.055]);[pp.drop(q0[0]+x,q0[2]+z,r) for x,z,r in ((.004,.000,.0092),(-.020,.004,.0068),(.024,.010,.0060),(-.006,.022,.0056),(.012,.024,.0050))];K=['p_dark','p_white','p_gold','p_rose','p_green']
     for i,(p,r) in enumerate(zip(pp.P,pp.R)): s.mesh(f'sh_p{i}',spheres([np.array(p)],[r],72,46,dnm=DN[K[i]]),K[i])
     I['shell']=c+[0,.03,0]

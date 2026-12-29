@@ -1,0 +1,10 @@
+document.querySelectorAll('.ba').forEach(b=>{let v=50,id=null;const bt=b.parentNode.querySelectorAll('.sw button');
+const mode=m=>{b.dataset.v=m;bt.forEach(k=>k.setAttribute('aria-pressed',k.dataset.v===m))};const set=x=>{v=Math.max(0,Math.min(100,x));b.style.setProperty('--x',v+'%');b.setAttribute('aria-valuenow',Math.round(v))};
+const at=e=>{const r=b.getBoundingClientRect();set((e.clientX-r.left)/r.width*100)};
+b.addEventListener('pointerdown',e=>{if(e.button>0)return;id=e.pointerId;if(b.dataset.v!=='both')mode('both');at(e);try{b.setPointerCapture(id)}catch(_){}});
+b.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e)});for(const n of['pointerup','pointercancel'])b.addEventListener(n,()=>{id=null});
+b.addEventListener('keydown',e=>{const k={ArrowLeft:-4,ArrowRight:4}[e.key];if(k){mode('both');set(v+k);e.preventDefault()}});bt.forEach(k=>k.addEventListener('click',()=>mode(k.dataset.v)))});
+document.querySelectorAll('.viz').forEach(v=>{const d=JSON.parse(v.dataset.v),[x0,x1,y1,l,r,t,b,w,h]=d.m,s=v.querySelector('svg'),c=v.querySelector('.ch'),o=v.querySelector('.hv'),p=v.querySelector('.tip');
+const mv=e=>{const q=s.getBoundingClientRect(),x=x0+((e.clientX-q.left)/q.width*w-l)/(w-l-r)*(x1-x0);let k=0;d.x.forEach((u,i)=>{if(Math.abs(u-x)<Math.abs(d.x[k]-x))k=i});const X=l+(d.x[k]-x0)/(x1-x0)*(w-l-r),Y=h-b-d.y[k]/y1*(h-t-b);c.setAttribute('x1',X);c.setAttribute('x2',X);o.setAttribute('cx',X);o.setAttribute('cy',Y);p.hidden=false;p.textContent=`${d.x[k]} nm  ${d.y[k].toFixed(2)} %`;const f=X/w*q.width;p.style.left=(f>q.width*.6?f-p.offsetWidth-10:f+10)+'px';v.classList.add('on')};
+v.addEventListener('pointermove',mv);v.addEventListener('pointerdown',mv);v.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){v.classList.remove('on');p.hidden=true}})});
+if(matchMedia('(color-gamut: p3)').matches)document.querySelectorAll('a[data-p3]').forEach(e=>{e.href=e.dataset.p3});
