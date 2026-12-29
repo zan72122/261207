@@ -142,11 +142,11 @@ static void plants(int q){Rng r(5);
   float dn=q?1.f:.45f;T("oakA",3,5.2f,.78f,3,.085f,oklch(.50f,.115f,126),95*dn,false);T("oakB",8,6.4f,.66f,3,.090f,oklch(.47f,.105f,130),95*dn,false);T("birch",14,5.6f,.55f,3,.064f,oklch(.57f,.120f,120),95*dn,false);T("bush",21,1.05f,.95f,2,.045f,oklch(.48f,.110f,128),130*dn,false);
   T("bushF",23,1.25f,1.0f,1,.085f,oklch(.47f,.112f,126),230,false);T("oakF",5,6.2f,.76f,2,.20f,oklch(.49f,.110f,127),84,false);T("birchF",16,6.6f,.60f,2,.17f,oklch(.55f,.118f,119),84,false);T("oakD",51,7.2f,.80f,1,.42f,oklch(.46f,.100f,128),110,false);T("firA",31,7.5f,1.75f,0,.25f,oklch(.42f,.080f,142),q?40:24,true);T("firB",37,9.5f,2.0f,0,.28f,oklch(.40f,.075f,146),q?36:22,true);
   // 光の通り道：姫・滝・小屋・水車へ届く日ざしを、幹と樹冠の中心がふさがないようにする
-  const V3 KEY[]={{-.35f,1.0f,.85f},{-2.7f,1.9f,-2.7f},{-2.6f,.2f,-1.6f},{1.8f,1.6f,-2.6f},{2.6f,2.8f,-3.3f},{.6f,.6f,.7f}};
+  const V3 KEY[]={{-.35f,1.0f,.85f},{-2.7f,1.9f,-2.7f},{-2.6f,.2f,-1.6f},{1.8f,1.6f,-2.6f},{2.6f,2.8f,-3.3f},{.6f,.6f,.7f},{-2.2f,.0f,1.0f},{-2.9f,-.3f,1.9f}};
   auto lit=[&](float x,float z,float H){for(auto&k:KEY){float t=((x-k.x)*SUN.x+(z-k.z)*SUN.z)/(SUN.x*SUN.x+SUN.z*SUN.z);if(t<=0)continue;float d=hypot(k.x+SUN.x*t-x,k.z+SUN.z*t-z);if(d<H*.36f&&k.y+SUN.y*t<H*1.12f)return false;}return true;};
   auto tr=[&](const string&n,float x,float z,float s,float dy=-.08f,bool force=false){float H=n[0]=='o'?6.f:n[0]=='b'?5.8f:8.5f;if(n.compare(0,4,"bush")&&!force&&!lit(x,z,H*s))return;float y=groundTop(x,z,nullptr,nullptr,9.f)+dy;float yaw=r.r(0,6.28f);V3 t=V3(r.r(.82f,1.2f),r.r(.88f,1.12f),r.r(.75f,1.1f));V3 up=norm(V3(r.r(-.04f,.04f),1,r.r(-.04f,.04f)));put(n+"_b",{x,y,z},up,yaw,s,V3(1));put(n+"_l",{x,y,z},up,yaw,s,t);};
   // 手前から奥へ：滝の上、小屋のうしろ、左右の岸
-  tr("oakA",-5.2f,-4.3f,1.05f);tr("birch",-4.0f,-5.6f,1.05f);tr("oakB",-1.2f,-5.3f,1.0f);tr("birch",-.2f,-6.7f,1.1f);tr("oakB",-7.4f,-2.4f,1.1f);tr("birch",-6.7f,-3.6f,1.f);tr("oakB",6.1f,-4.8f,1.1f);tr("birch",5.7f,-2.2f,1.0f);tr("oakA",7.6f,-1.0f,1.1f);tr("birch",-8.6f,3.4f,1.f);tr("oakA",7.6f,2.6f,1.1f);tr("birch",-2.5f,-7.4f,1.15f);tr("oakA",2.4f,-8.4f,1.2f);
+  tr("oakA",-5.2f,-4.3f,1.05f);tr("birch",-4.0f,-5.6f,1.05f);tr("oakB",-1.2f,-5.3f,1.0f);tr("birch",-.2f,-6.7f,1.1f);tr("oakB",-7.4f,-2.4f,1.1f);tr("birch",-6.7f,-3.6f,1.f);tr("oakB",6.1f,-4.8f,1.1f);tr("birch",6.35f,-1.9f,1.0f);tr("oakA",7.6f,-1.0f,1.1f);tr("birch",-8.6f,3.4f,1.f);tr("oakA",7.6f,2.6f,1.1f);tr("birch",-2.5f,-7.4f,1.15f);tr("oakA",2.4f,-8.4f,1.2f);
   for(int i=0;i<105;i++){float a=r.r(-1.25f,1.25f);float d=r.r(8.5f,30.f);float x=sin(a)*d-.3f,z=-cos(a)*d-1.5f;if(inMill(x,z,1.5f)||(fabs(x)<9&&z>-7.6f))continue;tr(r.f()<.38f?(r.f()<.5f?"firA":"firB"):(r.f()<.6f?"oakF":"birchF"),x,z,r.r(.9f,1.45f));}
   for(int i=0;i<70;i++){float a=r.r(1.25f,5.03f);float d=r.r(9.5f,30.f);tr(d<14.f?(r.f()<.5f?"oakB":"birch"):r.f()<.4f?"firA":r.f()<.5f?"oakF":"birchF",sin(a)*d,-cos(a)*d+1,r.r(.9f,1.3f));}
   for(int i=0;i<520;i++){float a=r.r(0,6.2831853f);float d=r.r(17.f,58.f);float x=sin(a)*d-.4f,z=-.6f-cos(a)*d;tr("oakD",x,z,r.r(1.f,1.7f),-.25f,true);}
@@ -177,7 +177,7 @@ int main(int c,char**v){string O=v[1],PD=v[2];int Q=1,spp=0;for(int i=3;i<c;i++)
   if(FILE*dq=fopen((PD+"/dress.msh").c_str(),"rb")){fclose(dq);struct P{const char*f;int mat;};for(P p:{P{"body",M_SKIN},{"dress",M_SILK},{"trim",M_METAL},{"gem",M_PEARL},{"flower",M_PETAL},{"eye_sclera",M_SCLERA},{"eye_iris",M_IRIS},{"eye_cornea",M_CORNEA}}){Mesh m;if(loadMsh(m,PD+"/"+p.f+".msh")){m.name=string("p_")+p.f;m.mat=p.mat;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}
     // 白目：網の点では細い血管を描けず、まだらな汚れに見えるので、色みを抑えて明るさだけ残す
     for(auto&m:M)if(m.name=="p_eye_sclera")for(auto&v:m.v){float l=v.c.x*.27f+v.c.y*.67f+v.c.z*.06f;if(v.c.x<v.c.y*1.6f)v.c=mix(v.c,V3(1.03f,.985f,.95f)*(l*.35f+.65f*min(l,.62f)+.10f),.85f);}
-    for(auto&m:M)if(m.name=="p_dress")for(auto&v:m.v){V3 k(.96f,.90f,1.14f);v.c=V3(v.c.x*k.x,v.c.y*k.y,v.c.z*k.z);}  // 暖かい日の下で朱に寄らないよう、薔薇色へ少し戻す
+    for(auto&m:M)if(m.name=="p_dress")for(auto&v:m.v){V3 k(.90f,.77f,1.02f);v.c=V3(v.c.x*k.x,v.c.y*k.y,v.c.z*k.z);}  // 暖かい日の下で朱に寄らないよう、薔薇色へ少し戻す
     struct H{const char*f;int st;float rs;};for(H p:{H{"hair",2,1.f},{"hair_fine",2,1.f},{"brow_lash",1,1.f}}){Mesh m;if(loadCrv(m,PD+"/"+p.f+".crv",Q?1:2,p.rs)){m.name=string("p_")+p.f;m.mat=M_HAIR;M.push_back(m);fprintf(stderr,"姫 %s 三角 %zu\n",p.f,m.i.size()/3);}}}
   for(auto&m:M)if(m.mat!=M_TERRAIN&&m.mat!=M_HAIR)orient(m);for(auto&p:PR)orient(p.second.m);
   fprintf(stderr,"形 %.1fs\n",omp_get_wtime()-T0);

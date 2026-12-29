@@ -1,11 +1,14 @@
 // 束ねる： node tools/dist.mjs <場面フォルダ> <水Aフォルダ> <出力 dist> [水Bフォルダ]
 import fs from 'fs';import path from 'path';import zlib from 'zlib';const [,,sc,wa,out,wb]=process.argv;const root=path.dirname(path.dirname(new URL(import.meta.url).pathname));const rd=f=>fs.readFileSync(path.join(root,f),'utf8');
 fs.mkdirSync(out+'/data',{recursive:true});for(const f of fs.readdirSync(out+'/data'))fs.unlinkSync(out+'/data/'+f);
+const DEC=(()=>{const m={exports:{}};new Function('module','exports',rd('third_party/meshoptimizer/meshopt_decoder.js')+';module.exports=MeshoptDecoder')(m,m.exports);return m.exports})();await DEC.ready;
+// 水の頂点は、16 バイトを桁ごとの 15 面に分けて隣との差を取り、deflate で詰める（meshopt の頂点の詰め方より 15% ほど小さい）
+const frame=(dir,f,i)=>{const b=fs.readFileSync(`${dir}/w${String(i).padStart(3,'0')}.bin`);const v=new Uint8Array(f.nv*16);DEC.decodeVertexBuffer(v,f.nv,16,b.subarray(0,f.vb));const o=Buffer.alloc(f.nv*15);let k=0;for(let c=0;c<15;c++){let a=0;for(let i=0,q=c;i<f.nv;i++,q+=16){o[k++]=(v[q]-a)&255;a=v[q]}}return Buffer.concat([o,b.subarray(f.vb,f.vb+f.ib)])};
 const CH=3e6;const files={};const wr=(n,b)=>{b=zlib.deflateRawSync(b,{level:9});let k=0;for(let o=0;o<b.length;o+=CH,k++)fs.writeFileSync(`${out}/data/${n}${k}.js`,`__D["${n}${k}"]="${b.subarray(o,o+CH).toString('base64')}"`);files[n]=k};
-wr('scene',fs.readFileSync(sc+'/scene.bin'));const wj=JSON.parse(fs.readFileSync(wa+'/frames.json','utf8'));wr('water',Buffer.concat([...wj.frames.map((f,i)=>fs.readFileSync(`${wa}/w${String(i).padStart(3,'0')}.bin`)),fs.readFileSync(wa+'/drops.bin'),fs.readFileSync(wa+'/mist.bin')]));
-const wjb=wb&&fs.existsSync(wb+'/frames.json')?JSON.parse(fs.readFileSync(wb+'/frames.json','utf8')):undefined;if(wjb){wjb.drops=0;wr('waterb',Buffer.concat(wjb.frames.map((f,i)=>fs.readFileSync(`${wb}/w${String(i).padStart(3,'0')}.bin`))))}
+wr('scene',fs.readFileSync(sc+'/scene.bin'));const wj=JSON.parse(fs.readFileSync(wa+'/frames.json','utf8'));wr('water',Buffer.concat([...wj.frames.map((f,i)=>frame(wa,f,i)),fs.readFileSync(wa+'/drops.bin'),fs.readFileSync(wa+'/mist.bin')]));
+const wjb=wb&&fs.existsSync(wb+'/frames.json')?JSON.parse(fs.readFileSync(wb+'/frames.json','utf8')):undefined;if(wjb){wjb.drops=0;wr('waterb',Buffer.concat(wjb.frames.map((f,i)=>frame(wb,f,i))))}
 const ex=f=>fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):undefined;const man={files,scene:JSON.parse(fs.readFileSync(sc+'/scene.json','utf8')),water:wj,waterb:wjb,...(ex(root+'/web/manifest_extra.json')||{})};
-if(fs.existsSync(wa+'/parts.bin')){const pj=ex(wa+'/parts.json');fs.writeFileSync(`${out}/data/parts.js`,`__D["parts"]=${JSON.stringify({...pj,b:fs.readFileSync(wa+'/parts.bin').toString('base64')})}`)}
+if(fs.existsSync(wa+'/parts.bin')){const pj=ex(wa+'/parts.json');fs.writeFileSync(`${out}/data/parts.js`,`__D["parts"]=${JSON.stringify({...pj,b:zlib.deflateRawSync(fs.readFileSync(wa+'/parts.bin'),{level:9}).toString('base64')})}`)}
 fs.writeFileSync(out+'/data/manifest.js',`__D["manifest"]=${JSON.stringify(man)}`);
 let h=rd('web/index.src.html');const put=(k,s)=>{h=h.replace(`/*${k}*/`,()=>s.replace(/<\/script/g,'<\\/script'))};put('DECODER',rd('third_party/meshoptimizer/meshopt_decoder.js'));put('SHADERS',rd('web/shaders.js'));put('MAIN',rd('web/main.js'));put('APP',rd('web/app.js'));fs.writeFileSync(out+'/index.html',h);
 let t=0;const w=d=>fs.readdirSync(d,{withFileTypes:true}).forEach(e=>e.isDirectory()?w(d+'/'+e.name):t+=fs.statSync(d+'/'+e.name).size);w(out);console.log('dist',(t/1048576).toFixed(1)+'MB',JSON.stringify(files));
