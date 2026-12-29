@@ -4457,7 +4457,7 @@ class Balloon { // group の原点 = 口（ひもの結び目）
     this.body.scale.set(s * (1 + w * .5) * (1 - l * .12), s * (1 - w * .5) * (1 + l * .06), s * th * (1 + w * .5 + w2 * .3)); this.mat.userData.wr.value = lerp(.0, 1.25, l) + (1 - sstep(.2, .95, this.p)) * .28; this.glow = damp(this.glow, 0, 2.4, dt); this.mat.userData.gl.value = this.glow; this.knot.scale.setScalar(clamp(s * 1.05, .45, 1.15));
   }
   update(dt, time) { this.updateShape(dt); this.spin = damp(this.spin, 0, 1.1, dt); this.g.rotation.set(0, this.yaw + Math.sin(time * .7 + this.ph) * .16 * (1 - this.limp) + this.spin, this.tilt); }
-  poke(a = 1) { this.wob.v += 2.6 * a; this.wob2.v += 2 * a; }
+  poke(a = 1) { this.wob.v = clamp(this.wob.v + 2.6 * a, -3, 3); this.wob2.v = clamp(this.wob2.v + 2 * a, -2.4, 2.4); } // 連打しても、つぶれすぎない
   dispose() { this.g.parent && this.g.parent.remove(this.g); this.mat.dispose(); }
 }
 
@@ -4768,7 +4768,7 @@ function stageUp(b, s) {
   if (s >= 4) { if (Game.waiting.length + Game.pend < 5 && Game.phase === 'ground') Game.pend++; } // いちばん大きくなると、もう1匹かけてくる
 }
 const timers = []; function setTimeoutG(f, t) { timers.push({ f, t }); }
-function blow(amount) { const b = Game.cur; if (!b || !Game.ready) return; Game.pT = Math.min(1, Game.pT + amount); if (Game.pT >= 1 && b.p > .98) b.poke(.25); }
+function blow(amount) { const b = Game.cur; if (!b || !Game.ready) return; Game.pT = Math.min(1, Game.pT + amount); if (Game.pT >= 1 && b.p > .98 && amount > .02) b.poke(.35); }
 
 // ── わたす ──
 function giveTo(b, a) {
@@ -4824,7 +4824,7 @@ function updateCurrent(dt, time) {
   }
   const b = G0.cur;
   if (b) {
-    const on = G0.blowId !== null && G0.ready; if (on) { blow(dt * .2); G0.puffT = (G0.puffT ?? 0) - dt; if (G0.puffT <= 0) { G0.puffT = .42; E.puffOnce(.8); } } E.blow = on && b.p < .995 ? 1 : 0; Snd.blowing(E.blow === 1, b.p);
+    const on = G0.blowId !== null && G0.ready; if (on) { blow(dt * .2); G0.puffT = (G0.puffT ?? 0) - dt; if (G0.puffT <= 0) { G0.puffT = .42; E.puffOnce(.8); if (b.p >= .98) b.poke(.35); } } E.blow = on && b.p < .995 ? 1 : 0; Snd.blowing(E.blow === 1, b.p);
     const p0 = b.p; b.p = damp(b.p, G0.pT, 7, dt); if (G0.pT >= 1 && b.p > .985) b.p = 1; const s = b.p >= .985 ? 4 : Math.floor(b.p * 4 + .012); if (s > b.stage) stageUp(b, s);
     if (b.p > p0 + .0005) b.wob2.v += dt * 3; if (b.p >= 1 && on && rnd() < dt * 7) fx.burst(V3(b.pos.x, b.pos.y + b.h, b.pos.z), 2, { r: b.R * 1.1, v: .5, size: 1 });
     const pull = b.stage; E.liftT = pull >= 4 ? .16 : pull >= 3 ? .07 : 0; if (G0.tug) { E.tipT.x += G0.tug.x; E.tipT.y += G0.tug.y; }
