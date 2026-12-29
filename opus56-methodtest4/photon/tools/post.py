@@ -8,12 +8,16 @@ def unlab(l): return (l@np.linalg.inv(M2).T)**3@np.linalg.inv(M1).T
 def dn(img,alb,nr):
     import pyoidn; r=np.empty_like(img)
     out=pyoidn.denoise(np.ascontiguousarray(img),albedo=np.ascontiguousarray(alb),normal=np.ascontiguousarray(nr),hdr=True); return np.asarray(out)
-def comp(pre,layers='ABC',denoise=True,cdn=0.0):
+def comp(pre,layers='ABC',denoise=True,cdn=0.0,gdn=.8):
     a=np.clip(load(pre+'_alb.pfm'),0,1); n=load(pre+'_nrm.pfm'); s=0
     for k in layers:
         x=np.maximum(load(f'{pre}_{k}.pfm'),0) if k!='C' else load(f'{pre}_C.pfm')
-        if denoise and k in 'AB': x=.9*dn(x,a,n)+.1*x if k=='A' else dn(x,a,n)
-        elif denoise and k=='C' and cdn>0: x=(1-cdn)*x+cdn*dn(np.maximum(x,0),a,n)
+        if denoise and k=='A': d=dn(x,a,n); x=d+.15*np.clip(x-d,-.35*d-.01,.35*d+.01)  # 粒均しで消えた細かな質感を少しだけ戻す（飛び抜けた粒は戻さない）
+        elif denoise and k=='B': x=dn(x,a,n)
+        elif denoise and k=='C': # 集光は生のまま。硝子ごしに見える所だけは粒を均す（msk＝分散のある硝子を通った割合）
+            w=np.full(x.shape[:2]+(1,),cdn)
+            if os.path.exists(pre+'_msk.pfm'): w=np.maximum(w,gdn*np.clip(load(pre+'_msk.pfm')[...,:1],0,1))
+            if w.max()>0: x=(1-w)*x+w*dn(np.maximum(x,0),a,n)
         s=s+x
     return np.maximum(s,0)
 def tone(x,ev=0.,bloom=.035,sat=1.06,con=1.0,vig=.10):

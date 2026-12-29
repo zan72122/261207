@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ガラスの泉と午後のプリンセス — フォトンマッピング</title>
+<style>
+:root{--bg:oklch(.235 .034 232);--panel:oklch(.285 .038 230);--line:oklch(.42 .045 225);--ink:oklch(.935 .022 82);--soft:oklch(.78 .035 80);--gold:oklch(.82 .105 82);--rose:oklch(.76 .12 22);--aqua:oklch(.82 .085 205)}
+*{box-sizing:border-box}html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+header{max-width:1180px;margin:0 auto;padding:56px 24px 20px}
+h1{font:600 clamp(26px,4.2vw,44px)/1.35 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;margin:0 0 14px;letter-spacing:.02em;text-wrap:balance}
+header p{max-width:44em;margin:0;color:var(--soft)}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+.pick{display:flex;gap:10px;overflow-x:auto;padding:18px 0 14px;scrollbar-width:thin}
+.pick button{flex:0 0 auto;width:112px;padding:0;border:0;background:none;color:var(--soft);font:inherit;font-size:13px;line-height:1.5;cursor:pointer;text-align:left}
+.pick img{display:block;width:112px;height:76px;object-fit:cover;border-radius:6px;border:2px solid transparent;margin-bottom:5px}
+.pick button[aria-pressed=true]{color:var(--ink)}.pick button[aria-pressed=true] img{border-color:var(--gold)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--aqua);outline-offset:3px;border-radius:6px}
+.stage{position:relative;background:var(--panel);border-radius:10px;overflow:hidden;touch-action:pan-y;user-select:none;display:flex;justify-content:center}
+.frame{position:relative;max-width:100%}
+.frame img{display:block;width:100%;height:100%;-webkit-user-drag:none}
+.frame .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:var(--ink)}
+.bar::after{content:"";position:absolute;top:50%;left:50%;width:38px;height:38px;margin:-19px;border-radius:50%;background:var(--ink);box-shadow:0 2px 14px oklch(.2 .05 280/.5)}
+.bar::before{content:"";position:absolute;z-index:1;top:50%;left:50%;width:16px;height:10px;margin:-5px -8px;background:linear-gradient(to right,var(--bg) 2px,transparent 2px 6px,var(--bg) 6px 8px,transparent 8px 12px,var(--bg) 12px 14px,transparent 14px)}
+.tag{position:absolute;top:14px;padding:3px 12px;border-radius:99px;background:oklch(.235 .034 232/.78);font-size:13px;pointer-events:none}.tag.l{left:14px}.tag.r{right:14px}
+.solo .bar,.solo .top,.solo .tag.r{display:none}
+input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.solo input[type=range]{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctl button,.ctl a{border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;padding:6px 16px;border-radius:99px;cursor:pointer;text-decoration:none}
+.ctl button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:oklch(.27 .04 60)}
+.ctl a{margin-left:auto;color:var(--soft)}
+.cap{max-width:50em;margin:8px 0 0}.num{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+h2{font:600 26px/1.5 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;margin:72px 0 8px}
+section>p{max-width:46em;margin:0 0 20px;color:var(--soft)}
+.row{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:12px}.row figure{margin:0}.row img{display:block;width:100%;border-radius:8px}
+figcaption{font-size:14px;line-height:1.65;margin-top:7px;color:var(--soft)}figcaption b{color:var(--ink);font-weight:600;display:block}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;min-width:620px}th,td{text-align:left;padding:9px 22px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:500}
+@media(max-width:720px){header{padding-top:32px}.row{grid-template-columns:1fr}.ctl a{margin-left:0}}
+</style>
+</head>
+<body>
+<header><h1>ガラスの泉と午後のプリンセス</h1>
+<p>太陽から放った光の粒（フォトン）を水面とガラスで屈折させ、泉の底と石の上に集まる光を解いた画です。境目を左右に動かすと、フォトン無しの同じ場面と見比べられます。</p></header>
+<main>
+<nav class="pick" id="pick" aria-label="画を選ぶ"></nav>
+<div class="stage" id="stage"><div class="frame" id="frame"><img id="off" alt=""><img id="on" class="top" alt=""><div class="bar"></div><span class="tag l" id="tl"></span><span class="tag r" id="tr"></span><input type="range" min="0" max="100" step=".1" value="50" id="rng" aria-label="比較の境目"></div></div>
+<div class="ctl" role="group" aria-label="表示"><button data-m="cmp">見比べる</button><button data-m="on">フォトンあり</button><button data-m="off">フォトン無し</button><button data-m="c">集光だけ</button><a id="full" target="_blank" rel="noopener">原寸で開く</a></div>
+<p class="cap" id="cap"></p><p class="num" id="num"></p>
+<!--SECTIONS-->
+</main>
+<script>
+const D=/*DATA*/[];
+const $=i=>document.getElementById(i);let cur=0,mode='cmp';
+const src=(s,k)=>`img/${s.id}${k==='on'?'':'_'+k}.jpg`;
+D.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<img src="img/${s.id}_s.jpg" alt="" loading="lazy">${s.name}`;b.onclick=()=>show(i);$('pick').append(b)});
+function fit(){const s=D[cur],w=$('stage').clientWidth,h=Math.max(360,innerHeight*.86);const k=Math.min(w/s.w,h/s.h);$('frame').style.width=s.w*k+'px';$('frame').style.height=s.h*k+'px'}
+function show(i){cur=i;const s=D[i];[...$('pick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('cap').textContent=s.cap;$('num').textContent=s.num;fit();draw()}
+function draw(){const s=D[cur],solo=mode!=='cmp';$('frame').classList.toggle('solo',solo);const k=solo?mode:'off';$('off').src=src(s,k);$('off').alt=s.name;if(!solo){$('on').src=src(s,'on');$('on').alt=s.name+'（フォトンあり）'}
+$('tl').textContent=solo?{on:'フォトンあり',off:'フォトン無し',c:'集光だけ（C 層）'}[mode]:'フォトンあり';$('tr').textContent='フォトン無し';$('full').href=src(s,solo?mode:'on');document.querySelectorAll('.ctl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
+$('rng').oninput=e=>$('frame').style.setProperty('--x',e.target.value+'%');
+document.querySelectorAll('.ctl button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});addEventListener('resize',fit);show(0);
+</script>
+</body>
+</html>

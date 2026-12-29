@@ -15,3 +15,5 @@ for d,s in ((0,''),(.0045,'_d')):
     b=base.format(d=d,dw=.0031 if d else 0)
     open(G+f'/test_ball{s}.txt','w').write(b+"mesh t_floor.msh white\nmesh t_ball.msh glass\ncam a eye=0,.55,.3 at=-.03,0,-.01 fov=30 w=360 h=360\nemit ball c=0,.0501,0 r=.052\n")
     open(G+f'/test_water{s}.txt','w').write(b+"mesh t_floor.msh white\nmesh t_water.msh water\ncam a eye=0,.9,.25 at=-.05,0,0 fov=22 w=360 h=360\nemit w c=0,.25,0 a=.5,0,0 b=0,0,.5\n")
+# 球の検算（本採用）：太陽の半径 5°、上手から見る
+b=base.format(d=0,dw=0).replace('r=2.0','r=5.0'); open(G+'/test_ball2.txt','w').write(b+"mesh t_floor.msh white\nmesh t_ball.msh glass\ncam a eye=-.35,.35,.05 at=-.03,0,-.01 fov=30 w=360 h=360\nemit ball c=0,.0501,0 r=.052\n")

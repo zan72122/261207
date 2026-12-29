@@ -28,7 +28,17 @@ def combed(r,nr,F,rg,m=44):
     for it in range(9): # 高さをそろえつつ、道のりをなめらかに
         d=F.d(X); X=X+F.n(X)*np.clip(hh-d,-.010,.010)[...,None]*np.where(t<.02,0,.9)[...,None]
         if it<8: X[:,1:-1]=X[:,1:-1]*.4+.3*(X[:,:-2]+X[:,2:])
-    X[:,0]=r-nr*.0004; return X,a,sd
+    X[:,0]=r-nr*.0004; X,lk=locks(X,p,sd,F,t[0],rg); return X,a,sd,lk
+def locks(X,p,sd,F,t,rg,n=560):
+    """梳いた毛を細い房へ寄せる。房の芯は盛り上がり、房の境は沈んで櫛目になる"""
+    f=np.c_[p,sd*60.]; c=f[rg.choice(len(f),n,replace=False)]
+    for _ in range(4): l=KD(c).query(f)[1]; k=np.bincount(l,minlength=n); c=np.where((k>0)[:,None],np.stack([np.bincount(l,f[:,q],n) for q in range(4)],1)/np.maximum(k,1)[:,None],c)
+    l=KD(c).query(f)[1]; k=np.maximum(np.bincount(l,minlength=n),1); M=X.shape[1]; G=np.zeros((n,M,3))
+    for q in range(3):
+        for i in range(M): G[:,i,q]=np.bincount(l,X[:,i,q],n)/k
+    D=X-G[l]; Nn=F.n(G)[l]; hgt=(D*Nn).sum(-1,keepdims=True); La=D-Nn*hgt; r2=(La**2).sum(-1); R2=np.stack([np.bincount(l,r2[:,i],n)/k for i in range(M)],1)[l]*2+1e-10
+    e=ss(.03,.22,t)[None]; z=np.clip(r2/R2,0,1.6); amp=np.minimum(np.sqrt(R2)*.42,.0021); up=rg.normal(0,.00055,n)[l][:,None]
+    return G[l]+La*(1-.30*e)[...,None]+Nn*(hgt*(1-.55*e[...,None])+((amp*(.8-z)+up)*e)[...,None]),l
 def rope(B):
     """三つ編みの芯：重みのある一本の縄として垂らす"""
     c=G_*1e-3+E; q=h2w(np.stack([c+np.array(v)*1e-3 for v in ([0,0,0],[6,-13,6],[11,-26,16],[13,-38,30])])); M=80; L=LB+.10; t=np.linspace(0,L,M); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; X=np.stack([np.interp(t,l,q[:,k]) for k in range(3)],1); o=t>l[-1]; fw=HM[:3,:3]@np.array([.25,-.1,.95]); X[o]=q[-1]+(t[o]-l[-1])[:,None]*nrm(fw+[0,-.45,0]); im=np.where(o,1.,0)
@@ -37,13 +47,13 @@ def plait(C,s,k,u,v,tail):
     """芯 C(s) に沿う三つ編みの k 番目の束の中の毛 (u,v は束の断面の位置)"""
     s0=np.linspace(0,1,len(C)); c=np.stack([np.interp(s,s0,C[:,i]) for i in range(3)],-1); T=nrm(np.gradient(C,axis=0)); fr=HM[:3,:3]@np.array([.75,.0,.66]); n=nrm(np.cross(T,fr)); b=nrm(np.cross(n,T)); n=np.stack([np.interp(s,s0,gf(n[:,i],3)) for i in range(3)],-1); b=np.stack([np.interp(s,s0,gf(b[:,i],3)) for i in range(3)],-1); l=s*(LB+.10); e=ss(0,.035,l); tie=LB; q=np.clip(l/tie,0,1); w=(1-.42*q**1.4)*(1-.62*ss(tie-.035,tie,l)); th=2*np.pi*l/(LAM*(1-.12*q))+k*2*np.pi/3; af=ss(tie,tie+.03,l); A=.0215*w*(1-af); Bz=.0105*w*(1-af); la=A*np.sin(th); de=Bz*np.sin(2*th); sl=np.arctan2(np.cos(th)*A*2*np.pi/LAM,1.); r=.0138*w*(1-af)+.0066*af*(1+1.0*ss(tie,tie+.045,l)-1.15*ss(tie+.045,tie+.10,l)); tw=th*.5+1.1*np.sin(th*.5+k); cu=u*np.cos(tw)-v*np.sin(tw); cv=u*np.sin(tw)+v*np.cos(tw); return c+n*((la+cu*r*np.cos(sl)*1.12)*e)[...,None]+b*((de+cv*r*.92)*e)[...,None],l
 def build(N=46000):
-    B=Body(); F=Field(head_sdf()); C,(S1,S2)=rope(B); np.savez(C_+'/rope.npz',C=C); r,nr=scalp(N); X,a,sd=combed(r,nr,F,rng); m1=X.shape[1]; W=h2w(X); g=h2w((G_*1e-3+E)[None])[0]
+    B=Body(); F=Field(head_sdf()); C,(S1,S2)=rope(B); np.savez(C_+'/rope.npz',C=C); r,nr=scalp(N); X,a,sd,lk=combed(r,nr,F,rng); m1=X.shape[1]; W=h2w(X); g=h2w((G_*1e-3+E)[None])[0]
     ang=np.arctan2(W[:,-1,1]-g[1],(W[:,-1]-g)@(HM[:3,:3]@[0,0,1.])); k=((np.where(sd>0,0,1)+(a>.62)*1+rng.integers(0,2,N)*0+(rng.random(N)<.12))%3); rr=np.sqrt(rng.random(N))*1.0; ph=rng.uniform(0,2*np.pi,N); clump=rng.integers(0,26,N); ca=clump*2.4; cr=np.sqrt((clump+.5)/26); u=.62*rr*np.cos(ph)*.55+cr*np.cos(ca)*.78; v=.62*rr*np.sin(ph)*.55+cr*np.sin(ca)*.78; ln=1-.17*rng.random(N)**.75; s=np.linspace(0,1,NB)[None]*ln[:,None]; Pb,l=plait(C,s,k[:,None],u[:,None],v[:,None],0)
     j=10; w=ss(0,1,(np.arange(NB)/14.))[None,:,None]; # 梳いた先を編み始めへなじませる
     T_=nrm(W[:,-1]-W[:,-4]); ext=W[:,-1:]+T_[:,None]*l[...,None]*.5; Pb=ext*(1-w)+Pb*w; X=np.concatenate([W,Pb[:,2:]],1); X[:,m1-8:m1+16]=gf(X,2.2,axis=1)[:,m1-8:m1+16]
     m=X.shape[1]; S=np.concatenate([np.zeros((N,1)),np.cumsum(np.linalg.norm(np.diff(X,axis=1),axis=2),1)],1); sc=rng.normal(0,1,(N,3))[:,None]; X=X+sc*(.00055*ss(.01,.06,S))[...,None]
     wv=np.stack([gf(rng.normal(0,1,(N,m)),8,axis=1)*3.3 for _ in range(3)],-1); fl=rng.random((N,1)); amp=.00035+.0022*(fl<.10)+.0050*(fl<.022); X=X+wv*(amp*ss(.015,.10,S))[...,None]; ti=np.linspace(0,1,m); rad=.000046*rng.uniform(.8,1.2,N)[:,None]*(1-.75*ti[None]**9); hair=np.concatenate([X,rad[...,None]],-1)
-    np.savez(C_+'/hairsdf.npz',**{f'{n}{i}':q for n,S_ in (('a',S1),('b',S2)) for i,q in enumerate(S_)}); return hair
+    np.savez(C_+'/hairsdf.npz',**{f'{n}{i}':q for n,S_ in (('a',S1),('b',S2)) for i,q in enumerate(S_)}); L_=1+rng.normal(0,.13,600)[lk]+rng.normal(0,.09,N); W_=rng.normal(0,.045,600)[lk]+rng.normal(0,.03,N); col=np.clip(np.stack([L_*(1+W_*.2),L_*(1-W_),L_*(1-2.2*W_)],1),.55,1.5); return hair,col
 def tendrils(B=None):
     """顔まわりの後れ毛。小さな束を垂らし、ゆるい巻きを付ける"""
     d=np.load(C_+'/hairsdf.npz'); S1,S2=[(d[n+'0'],d[n+'1'],float(d[n+'2'])) for n in 'ab']; p=(HP-E)*1e3; hl=hairline(p); out=[]
@@ -78,6 +88,6 @@ def lashes():
     X=np.stack(out); X[...,:3]=h2w(X[...,:3]); return X
 if __name__=='__main__':
     t=time.time(); what=sys.argv[1:] or ['hair','loose','face']
-    if 'hair' in what: X=build(); write_curves('hair.crv',X); print('髪',X.shape,'%.1fs'%(time.time()-t))
+    if 'hair' in what: X,col=build(); write_curves('hair.crv',X,col); print('髪',X.shape,'%.1fs'%(time.time()-t))
     if 'loose' in what: X=tendrils(); write_curves('loose.crv',X); print('後れ毛',X.shape,'%.1fs'%(time.time()-t))
     if 'face' in what: write_curves('brows.crv',brows()); write_curves('lashes.crv',lashes()); print('眉・睫毛 %.1fs'%(time.time()-t))

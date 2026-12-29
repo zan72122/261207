@@ -2,7 +2,7 @@
 #pragma once
 #include "base.h"
 enum MT{M_DIFF,M_GLASS,M_SKIN,M_HAIR,M_METAL};
-struct Mat{ string name; int type=M_DIFF; V3 col=V3(.5f); float rough=.6f,ior=1.5f,spec=1; float disp=0; V3 sig=V3(0); int prio=1; V3 trans=V3(0); float opac=1; V3 sheen=V3(0); float sheenR=.35f; V3 sss=V3(.0032f,.0013f,.0007f); int tex=0; float ts=1; bool vcol=false; float bump=0,bumpS=1000; float aniso=0; float var=0; float coat=0; bool flat=false; bool twoside=true; };
+struct Mat{ string name; int type=M_DIFF; V3 col=V3(.5f); float rough=.6f,ior=1.5f,spec=1; float disp=0; V3 sig=V3(0); int prio=1; V3 trans=V3(0); float opac=1; V3 sheen=V3(0); float sheenR=.35f; V3 sss=V3(.0032f,.0013f,.0007f); int tex=0; float ts=1; bool vcol=false; float bump=0,bumpS=1000; float aniso=0; float var=0; float coat=0,glint=0; bool flat=false; bool twoside=true; };
 inline float fresnelD(float c,float eta){ // eta = n_t/n_i, c=cosθi>0
   float s2=(1-c*c)/(eta*eta); if(s2>=1)return 1; float t=sqrtf(1-s2); float a=(eta*c-t)/(eta*c+t),b=(c-eta*t)/(c+eta*t); return .5f*(a*a+b*b); }
 inline float schlickW(float c){float m=clamp(1-c);float m2=m*m;return m2*m2*m;}

@@ -3,15 +3,15 @@ from kit import *; from layout import *; import sys,glass
 def v(a): return ','.join(f'{x:.5f}' for x in a)
 def person_lines():
     has=lambda f:os.path.exists(os.path.join(G,f)); L=[]; a=L.append
-    a("mat skin skin rough=.40 vcol=1 lch=.99,.001,60 ior=1.42 spec=.85 tex=8 ts=1 bump=.45 bumpS=2600 sss=.00155,.00072,.00045 sheen=.86,.03,50 sw=.10 sheenR=.4")
-    a("mat sclera diff vcol=1 lch=.99,.001,80 rough=.18"); a("mat iris diff vcol=1 lch=.99,.001,80 rough=.35"); a("mat cornea glass ior=1.376 disp=.0031 prio=4 att=.95,.01,200 attd=1")
+    a("mat skin skin rough=.40 vcol=1 lch=.955,.010,48 ior=1.42 spec=.85 tex=8 ts=1 bump=.45 bumpS=2600 sss=.00155,.00072,.00045 sheen=.86,.03,50 sw=.10 sheenR=.4")
+    a("mat sclera diff vcol=1 lch=.99,.001,80 rough=.18"); a("mat iris diff vcol=1 lch=.99,.001,80 rough=.35"); a("mat cornea glass glint=.035 ior=1.376 disp=.0031 prio=4 att=.95,.01,200 attd=1")
     def m(f,k,c='mesh'):
         if has(f): a(f'{c} {f} {k}')
     m('body.msh','skin'); m('eye_sclera.msh','sclera'); m('eye_iris.msh','iris'); m('eye_cornea.msh','cornea')
     a("mat silk diff lch=.655,.150,21 rough=.34 spec=1.3 sheen=.93,.05,62 sw=.28 sheenR=.32 trans=.74,.16,24 tw=.10 tex=6 ts=1 bump=.12 bumpS=1500")
     a("mat sash diff lch=.585,.155,17 rough=.33 spec=1.4 sheen=.93,.05,62 sw=.3 sheenR=.3 tex=6 ts=1 bump=.12 bumpS=1500"); a("mat chiffon diff lch=.795,.105,20 rough=.5 spec=.6 sheen=.95,.04,66 sw=.35 sheenR=.35 trans=.84,.10,22 tw=.45 opac=.78")
     m('skirt.msh','silk'); m('bodice.msh','silk'); m('sleeves.msh','chiffon'); m('sash.msh','sash')
-    a("mat hair hair lch=.52,.085,52 sheenR=.24 rough=.32 var=.16"); a("mat brow hair lch=.40,.060,50 sheenR=.35 rough=.4 var=.1"); a("mat lash hair lch=.15,.022,40 sheenR=.3 rough=.35")
+    a("mat hair hair lch=.52,.085,52 sheenR=.26 rough=.25 var=.10 vcol=1"); a("mat brow hair lch=.40,.060,50 sheenR=.35 rough=.4 var=.1"); a("mat lash hair lch=.15,.022,40 sheenR=.3 rough=.35")
     m('hair.crv','hair','curve'); m('loose.crv','hair','curve'); m('brows.crv','brow','curve'); m('lashes.crv','lash','curve')
     a("mat thread metal lch=.80,.120,82 rough=.30"); a("mat pearl diff lch=.93,.022,68 rough=.13 spec=2.2 sheen=.93,.05,330 sw=.25 sheenR=.3"); a("mat gem glass ior=1.62 disp=.0095 prio=5 att=.93,.03,220 attd=.05")
     m('gold.msh','thread'); m('ribbon.msh','sash'); m('pearl.msh','pearl'); m('gems.msh','gem')
