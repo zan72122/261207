@@ -1,0 +1,15 @@
+import { WebGLRenderer, Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Color, NeutralToneMapping, PCFSoftShadowMap, Vector3 } from 'three';
+import { buildWorld, Flags, Flowers } from './world.js';
+import { makeEnv, U } from './mats.js';
+const R = new WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, powerPreference: 'high-performance' });
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight, false); R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1; R.shadowMap.enabled = true; R.shadowMap.type = PCFSoftShadowMap;
+const scene = new Scene(); scene.environment = makeEnv(R); scene.environmentIntensity = 0.55;
+const cam = new PerspectiveCamera(28, innerWidth / innerHeight, 1, 140);
+const d = 19, p = 0.565; cam.position.set(0, 0.6 + d * Math.sin(p), 0.3 + d * Math.cos(p)); cam.lookAt(0, 0.6, 0.3);
+const sun = new DirectionalLight(0xfff0d2, 2.9); sun.position.set(-6, 11, 7.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 8, bottom: -7, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3; scene.add(sun, sun.target);
+scene.add(new HemisphereLight(0xcfe6ff, 0xb9c98a, 0.75));
+const W = buildWorld(scene), F = new Flags(scene), L = new Flowers(scene);
+L.ring(-1.5, -0.4, [0xff8fb0, 0xffffff, 0xffd65c]); L.step(2);
+F.got[0] = F.got[3] = 1; F.draw(0); F.draw(3);
+let t = 0; const frame = () => { t += 1 / 60; U.t.value = t; W.tick.forEach((f) => f(1 / 60, t)); F.step(1 / 60, t); R.render(scene, cam); };
+frame(); window.__game = { ready: true, frame, info: () => R.info.render };

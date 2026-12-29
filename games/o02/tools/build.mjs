@@ -1,0 +1,8 @@
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync } from 'fs';
+import { gzipSync } from 'zlib';
+const root = new URL('..', import.meta.url).pathname;
+// GLSL の空白を詰める
+const glsl = { name: 'glsl', setup(b) { b.onLoad({ filter: /o02\/src\/[a-ln-z][a-z]*\.js$|mats\.js$/ }, (a) => ({ contents: readFileSync(a.path, 'utf8').replace(/\/\*glsl\*\/`([^`]*)`/g, (_, s) => '`' + s.replace(/\/\/.*$/gm, '').replace(/^\s+/gm, '').replace(/[ \t]+/g, ' ') + '`'), loader: 'js' })); } };
+await build({ entryPoints: [root + 'src/game.js'], bundle: true, minify: true, format: 'esm', target: 'safari15', outfile: root + 'game.js', plugins: [glsl], legalComments: 'none', charset: 'utf8' });
+for (const f of ['index.html', 'game.js']) { const b = readFileSync(root + f); console.log(f, (b.length / 1024).toFixed(0) + 'KB', 'gzip', (gzipSync(b, { level: 9 }).length / 1024).toFixed(0) + 'KB'); }
