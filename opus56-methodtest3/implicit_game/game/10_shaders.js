@@ -31,6 +31,10 @@ layout(location=10) in vec3 a_p0; layout(location=11) in vec2 a_n0; layout(locat
 #if defined(MORPH)||defined(RIGID)
 uniform mat4 u_model;
 #endif
+#ifdef INST
+uniform vec4 u_ip[14],u_iq[14]; // 位置と大きさ・向き（四元数）
+vec3 qro(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
+#endif
 #ifdef SKINNED
 layout(location=8) in uvec4 a_j; layout(location=9) in vec4 a_w; uniform highp sampler2D u_bones; uniform float u_blink; uniform vec3 u_eyeL,u_eyeR,u_lidL,u_lidR; uniform int u_boff;
 mat4 bone(uint j){ int k=int(j)*3+u_boff; vec4 a=texelFetch(u_bones,ivec2(k,0),0),b=texelFetch(u_bones,ivec2(k+1,0),0),c=texelFetch(u_bones,ivec2(k+2,0),0); return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.); }
@@ -49,6 +53,9 @@ void place(inout vec3 p,inout vec3 n,inout vec3 t,float w1){
 #if defined(MORPH)||defined(RIGID)
  p=(u_model*vec4(p,1.)).xyz; n=normalize(mat3(u_model)*n); t=mat3(u_model)*t;
 #endif
+#ifdef INST
+ { vec4 q=u_iq[gl_InstanceID],o=u_ip[gl_InstanceID]; p=o.xyz+qro(q,p*o.w); n=qro(q,n); t=qro(q,t); }
+#endif
 }
 `;
 const VSCENE = (def) => GH + def + GVTX + `
@@ -60,9 +67,15 @@ uniform highp float u_time;
 // 落ちるチョコの筋：縁から落ち始めてからの時間で模様を送る（下ほど速く、間のびする）。戻り値 x=ふくらみ y=その縦の傾き z=縁からの立ち上がり
 vec3 fallW(float y,float sid,float tm){ float y0=y>1.56?2.36:1.56; float h=max(y0-y,0.),v=sqrt(.12+5.6*h),ta=(v-.346)/2.8; float s=tm-ta+sid*1.37; float a=s*8.+2.1*sin(s*2.3+sid),b=s*15.+1.7*sin(s*3.7+sid*2.1); float w=.62*sin(a)+.38*sin(b); float d=.62*cos(a)*(8.+4.83*cos(s*2.3+sid))+.38*cos(b)*(15.+6.29*cos(s*3.7+sid*2.1)); float k=smoothstep(.04,.34,h); return vec3(w*k,d/v*k,k); }
 #endif
+#ifdef INST
+uniform vec4 u_ic[14]; flat out vec4 v_ic;
+#endif
 uniform vec3 u_an[15]; uniform ivec2 u_anr; uniform highp vec3 u_eye; flat out float v_fd;
 out highp vec3 v_p,v_o; out vec3 v_n,v_t; out vec4 v_c,v_m; out vec3 v_g; out vec3 v_x; flat out int v_det; flat out vec3 v_ax,v_az;
 void main(){
+#ifdef INST
+ v_ic=u_ic[gl_InstanceID];
+#endif
 #if defined(MORPH)||defined(RIGID)
  v_ax=normalize(u_model[0].xyz); v_az=normalize(u_model[2].xyz);
 #else
@@ -111,6 +124,9 @@ vec3 bumpN(vec3 N,vec3 g){ return normalize(N-(g-N*dot(g,N))); }
 `;
 const FGEN = (def) => GH + def + GFS + `
 flat in float v_fd;
+#ifdef INST
+flat in vec4 v_ic; uniform vec4 u_bite,u_ct; uniform vec3 u_btn,u_flesh; uniform vec4 u_bdir; // かじった面・チョコがけ（色と高さ）・切り口の向きと色
+#endif
 #ifdef TRAY
 uniform sampler2D u_sil; uniform vec3 u_goldc;
 float slk(vec2 q,float k){ return texture(u_sil,vec2(q.x/.84+.5,(clamp(q.y/.84+.5,.01,.99)+k)/9.)).r*.24-.12; }
@@ -127,6 +143,12 @@ vec3 leaves(vec3 q,vec3 N,vec3 col){ vec3 b=floor(q-.5); float best=0.; vec3 id=
  for(int i=0;i<8;i++){ vec3 c=b+vec3(i&1,(i>>1)&1,i>>2),r=lh3(c); vec3 l=q-(c+.2+.6*r); l-=N*dot(l,N)*.55; vec3 ax=r.zxy-.5+vec3(0.,-.25,0.); ax=normalize(ax-N*dot(ax,N)+1e-4); vec3 sd=cross(N,ax); float u=dot(l,ax),w=dot(l,sd); float e=length(vec2(u/.60,w/(.36-.16*u/.60))); if(e<1.){ float z=.12+(1.-e)*.35+r.y*.55; if(z>best){ best=z; id=r; float sg=w<0.?-1.:1.; g=sd*sg*.38+(r-.5)*1.05-ax*u*.6; rib=smoothstep(.05,.0,abs(w))*smoothstep(1.,.6,e); ed=smoothstep(.72,1.,e); } } }
  lfg=best>0.?g:vec3(0.); lfa=best>0.?mix(.46,1.,smoothstep(.12,.70,best))*(1.-.20*ed):.34; vec3 t=mix(vec3(.80,.86,.92),vec3(1.24,1.14,.82),id.x); return best>0.?col*t*(1.+.16*rib):col*.55; }
 void main(){ if(v_fd>0.){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n<v_fd)discard; } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o; float lsh=1.; vec4 glo=vec4(0.);
+#ifdef INST
+ if(u_bite.w<90.){ /* かじった跡：歯形の丸みのある面で切り、切り口は中身の色で塗る */ vec3 sd=normalize(cross(u_bite.xyz,vec3(.31,.2,.93))); float a=dot(p,sd); float e=dot(p,u_bite.xyz)-u_bite.w+.0042*abs(sin(a*150.))+.05*a*a*10.; if(e>0.)discard; if(!gl_FrontFacing){ N=normalize(u_btn+.25*nz(p*300.).xyz); col=u_flesh*(1.+.22*nz(p*260.).a); rough=.85; metal=0.; sss=.5; det=0; ao=.85; } }
+ if(det==22)col=v_ic.rgb*(.80+.24*ao);
+ if(det==10&&v_ic.x<1.){ float r=sat(v_ic.x*1.35-.35*smoothstep(-.02,-.07,p.y)); col=mix(vec3(.62,.70,.34)*(.85+.3*sat(col.g/max(col.r,.05))),col,r); }
+ if(u_ct.w>-1.&&gl_FrontFacing){ float an=atan(p.z,p.x); float lv=u_ct.w+.0045*sin(an*3.+1.)+.0022*sin(an*7.); float k=smoothstep(.0006,-.0006,p.y-lv); if(k>0.){ col=mix(col,u_ct.rgb,k); rough=mix(rough,.13,k); sss*=1.-k; if(k>.5)det=5; N=normalize(mix(N,normalize(v_n),k)); } }
+#endif
 #ifdef TRAY
  { float R=length(v_p.xz),an=atan(v_p.z,v_p.x),k=mod(floor((1.256637-an)/.6981317+.5),9.),a0=1.256637-k*.6981317; vec2 e=vec2(cos(a0),sin(a0)); vec2 q=vec2(v_p.x*e.y-v_p.z*e.x,dot(v_p.xz,e)-3.5); if(length(q)<.42&&v_p.y>.040){ float s=slk(q,k),w=max(fwidth(s),.0006); float b=1.-smoothstep(.0052-w,.0052+w,abs(s-.0185)); b*=smoothstep(.030,.046,abs(R-3.5)+step(length(q),.20)); col=mix(col,u_goldc*.92,b); metal=mix(metal,.72,b); rough=mix(rough,.30,b); if(b>.5)det=0; } }
 #endif
