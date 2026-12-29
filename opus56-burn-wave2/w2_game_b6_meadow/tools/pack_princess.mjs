@@ -15,7 +15,8 @@ function put(name, P, N, I, A, na, BI, BW, pick) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const v of src) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], P[v * 3 + a]); hi[a] = Math.max(hi[a], P[v * 3 + a]); } const c = lo.map((q, a) => (q + hi[a]) / 2), h = Math.max(...lo.map((q, a) => (hi[a] - q) / 2)) * 1.0001;
   const st = 28, vb = new ArrayBuffer(src.length * st), i16 = new Int16Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb);
   src.forEach((v, k) => { for (let a = 0; a < 3; a++) i16[k * 14 + a] = Math.round(((P[v * 3 + a] - c[a]) / h) * 32767); const o = oct(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); i8[k * st + 6] = o[0]; i8[k * st + 7] = o[1]; for (let a = 0; a < 4; a++) { u8[k * st + 8 + a] = BI[v * 4 + a]; u8[k * st + 12 + a] = Math.round(BW[v * 4 + a] * 255); } pick.forEach((q, a) => { u8[k * st + 16 + a] = Math.round(Math.min(1, Math.max(0, A[v * na + q])) * 255); }); });
-  meta.meshes[name] = { v: add(new Uint8Array(vb)), n: src.length, i: add(idx), ni: idx.length, c, h }; console.log(name, src.length, '頂点', idx.length / 3, '三角形');
+  const f = new Float32Array(src.length * 3); src.forEach((v, k) => { for (let a = 0; a < 3; a++) f[k * 3 + a] = P[v * 3 + a]; }); const [r2] = S.simplify(new Uint32Array(idx), f, 3, Math.floor((idx.length / 3) * ({ skin: 0.24, bodice: 0.30, piping: 0.25, sleeve: 0.34 }[name] || 0.4)) * 3, 0.01, ['Permissive']), i2 = new Uint16Array(r2); // 離れたとき・影用の面（頂点は共用）
+  meta.meshes[name] = { v: add(new Uint8Array(vb)), n: src.length, i: add(idx), ni: idx.length, i2: add(i2), ni2: i2.length, c, h }; console.log(name, src.length, '頂点', idx.length / 3, '三角形 / 遠', i2.length / 3);
 }
 { // 肌：顔は残し、腕や首を間引く
   const P = get('skin_p'), N = get('skin_n'), A = get('skin_a'), I = get('skin_i'), n = P.length / 3, lock = new Uint8Array(n), attr = new Float32Array(n * 7);

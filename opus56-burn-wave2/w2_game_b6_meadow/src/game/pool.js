@@ -4,7 +4,7 @@ export const ST = { free: 0, wisp: 1, rest: 2, ribbon: 3, pour: 4, gift: 5, loos
 let seed = 1;
 export class Pool {
   constructor(R, G) { this.R = R; this.G = G; this.p = []; for (let i = 0; i < MAXP; i++) this.p.push({ st: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, seed: (seed = (seed * 16807) % 2147483647) % 16000000, sp: 1, ph: Math.random() * 60, sz: 0.05, gr: 0, t: 0, tint: 0, k: 0, w: null, life: 1e9 }); this.rib = []; this.hist = []; this.th = 0; }
-  spawn(st, x, y, z, o = {}) { const q = this.p.find((a) => !a.st) || this.p.reduce((b, a) => (a.st === ST.rest || a.st === ST.loose) && (!b || a.life < b.life) ? a : b, null); if (!q) return null; Object.assign(q, { st, x, y, z, vx: 0, vy: 0, vz: 0, sp: 1, gr: 0, t: 0, tint: 0, w: null, life: 1e9, sz: 0.058 + Math.random() * 0.026, dl: 0 }, o); return q; }
+  spawn(st, x, y, z, o = {}) { const q = this.p.find((a) => !a.st) || this.p.reduce((b, a) => (a.st === ST.rest || a.st === ST.loose) && (!b || a.life < b.life) ? a : b, null); if (!q) return null; Object.assign(q, { st, x, y, z, vx: 0, vy: 0, vz: 0, sp: 1, gr: 0, t: 0, tint: 0, w: null, life: 1e9, sz: 0.058 + Math.random() * 0.026, dl: 0, drift: 0 }, o); return q; }
   count(st) { let n = 0; for (const q of this.p) if (q.st === st) n++; return n; }
   take(q, n) { q.st = ST.ribbon; q.w = null; q.t = 0; q.tint = 0; q.life = 1e9; this.rib.push(q); q.k0 = n; }
   // 通った跡。リボンはこの跡をたどって後ろへ伸びる
