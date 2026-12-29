@@ -2,21 +2,23 @@
 import * as THREE from 'three';
 export const lin = h => new THREE.Color(h);
 const V4 = (n, w = 0) => Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, w));
-export const NL = 8, SD = 48; // lamps, size of the wrapping ripple/paint window
+export const NL = 8, SD = 48, NR = 6; // lamps, size of the wrapping ripple/paint window
 export const WAVES = [[.29, .96, .40, .120, .95], [-.80, .60, .66, .075, 1.30], [.89, .45, 1.05, .045, 1.75], [-.20, -.98, 1.75, .022, 2.35]]; // dx dz k amp w
 export const MAP = { x0: -60, z0: -130, w: 120, d: 220 }; // shore-distance map
 export const G = {
   uTime: { value: 0 }, uLit: { value: 1 }, uNight: { value: 0 }, uGlow: { value: .3 }, uTwi: { value: new THREE.Color(.1, .15, .4) }, uSunW: { value: new THREE.Vector3(-.5, .75, .45).normalize() },
   uSkyT: { value: lin(0x3fa4f0) }, uSkyM: { value: lin(0x9fdcff) }, uSkyH: { value: lin(0xfff0cf) }, uSunG: { value: new THREE.Vector3(.2, .2, -1).normalize() }, uSunGC: { value: lin(0xffc070) }, uFog: { value: .006 },
   uScroll: { value: new THREE.Vector2() }, uSea: { value: 1 }, uBeam: { value: new THREE.Vector4(0, 8, -108, 0) }, uBeamD: { value: new THREE.Vector4(0, 1, .995, 60) }, uLamp: { value: V4(NL) }, uLampC: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
-  tC: { value: null }, tN: { value: null }, tShore: { value: null }, uRain: { value: 0 }, uStar: { value: 0 },
+  uRing: { value: V4(NR) }, uRingC: { value: Array.from({ length: NR }, () => new THREE.Vector3(1, .8, .5)) }, // rings of light on the water: x z radius strength
+  tC: { value: null }, tN: { value: null }, tShore: { value: null }, uRain: { value: 0 }, uStar: { value: 0 }, uCalm: { value: new THREE.Vector4(0, 0, 4, 0) }, // where the sea lies still: x z radius amount
 };
 const wv = WAVES.map(([a, b, k, A, w]) => `h+=${A.toFixed(3)}*sin(dot(q,vec2(${(a * k).toFixed(4)},${(b * k).toFixed(4)}))+uTime*${w.toFixed(2)});`).join(''), wg = WAVES.map(([a, b, k, A, w]) => `g+=${(A * k).toFixed(4)}*vec2(${a.toFixed(2)},${b.toFixed(2)})*cos(dot(q,vec2(${(a * k).toFixed(4)},${(b * k).toFixed(4)}))+uTime*${w.toFixed(2)});`).join('');
 export const COMMON = /* glsl */`
-uniform float uTime,uLit,uNight,uGlow,uFog,uSea,uStar,uRain; uniform vec2 uScroll; uniform vec3 uTwi,uSunW,uSkyT,uSkyM,uSkyH,uSunG,uSunGC; uniform vec4 uBeam,uBeamD; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC[${NL}]; uniform sampler2D tC,tN,tShore;
+uniform vec4 uCalm; uniform float uTime,uLit,uNight,uGlow,uFog,uSea,uStar,uRain; uniform vec2 uScroll; uniform vec3 uTwi,uSunW,uSkyT,uSkyM,uSkyH,uSunG,uSunGC; uniform vec4 uBeam,uBeamD; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC[${NL}]; uniform sampler2D tC,tN,tShore;
 float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 skyCol(vec3 d){float y=max(d.y,0.);vec3 c=mix(mix(uSkyH,uSkyM,smoothstep(0.,.13,y)),uSkyT,smoothstep(.05,.55,y));float s=max(dot(d,uSunG),0.);return c+uSunGC*(pow(s,7.)*.22+pow(s,70.)*.50);}
 float shore(vec2 p){return texture2D(tShore,(p-vec2(${MAP.x0.toFixed(1)},${MAP.z0.toFixed(1)}))/vec2(${MAP.w.toFixed(1)},${MAP.d.toFixed(1)})).r;}
+float calm(vec2 p){float R=uCalm.z;return uCalm.w*smoothstep(R*1.22+1.4,R*.86,length(p-uCalm.xy));}
 float waveH(vec2 q){float h=0.;${wv}return h*uSea;}
 vec2 waveG(vec2 q){vec2 g=vec2(0.);${wg}return g*uSea;}
 // night takes the colour out of the world; wherever a lamp or the lighthouse beam reaches, the day comes back
@@ -26,6 +28,12 @@ float lightField(vec3 p,out vec3 pul){pul=vec3(0.);float l=uLit;
  return l;}
 vec3 grade(vec3 c,float lit){float l=dot(c,vec3(.2126,.7152,.0722));vec3 t=mix(vec3(l),c,.66)*uTwi*mix(vec3(.80,.92,1.34),vec3(1.40,1.10,1.02),smoothstep(.04,.60,l));return mix(t,c,lit);}
 vec3 fogged(vec3 c,vec3 wp){vec3 d=wp-cameraPosition;float L=length(d);float f=1.-exp(-max(L-14.,0.)*uFog);return mix(c,skyCol(normalize(vec3(d.x,max(d.y*.4,0.)+L*.012,d.z))),f);}
+`;
+// night sky, also used to find the stars again in a calm sea (fragment only)
+export const STARS = /* glsl */`
+vec3 stars(vec3 d){float up=smoothstep(.015,.25,d.y); float mw=exp(-pow((d.x*.55+d.y*.35+d.z*.25-.10)*3.2,2.)); vec3 q3=vec3(0.);
+  for(int k=0;k<2;k++){float sc=k==0?26.:52.; vec2 q=vec2(atan(d.x,-d.z)*sc,asin(clamp(d.y,-1.,1.))*sc*1.15),i=floor(q); float h=hash21(i+float(k)*31.); vec2 o=vec2(hash21(i+7.),hash21(i+13.))*.7+.15; float r=length(fract(q)-o); float th=k==0?.74:.80-.35*mw; float a=step(th,h)*(.5+.5*sin(uTime*(.8+h*2.)+h*50.)*.7+.15); vec3 sc3=mix(vec3(1.,.86,.72),vec3(.74,.86,1.),hash21(i+3.)); q3+=a*sc3*(smoothstep(k==0?.10:.075,.0,r)*(k==0?1.6:.8)+(k==0?exp(-r*r*60.)*.25:0.));}
+  float n=(texture2D(tN,d.xy*.5+.1,1.).b+texture2D(tN,d.zy*.5+.4,1.).b)*.35+texture2D(tN,d.xz*1.1,1.).b*.3; return q3*up*uStar+mw*up*uStar*vec3(.20,.16,.42)*(.25+n*n*1.5)*.55;}
 `;
 export function patch(m, { pars = '', vpars = '', vert = '', frag = {}, uni = {}, key }) {
   m.onBeforeCompile = s => { Object.assign(s.uniforms, G, uni); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vpars).replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n' + vert); let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON + pars); for (const k in frag) f = f.replace(k, frag[k]); s.fragmentShader = f; if (uni.__v) s.vertexShader = uni.__v.value(s.vertexShader); };
@@ -63,12 +71,10 @@ export function toyMat({ glass = false, cloth = null, double = false, tint = fal
 }
 export function skyMat() {
   return new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: G, vertexShader: 'varying vec3 vD; void main(){vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww;}',
-    fragmentShader: COMMON + /* glsl */`varying vec3 vD; void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);
+    fragmentShader: COMMON + STARS + /* glsl */`varying vec3 vD; void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);
  // sun disc / moon
  float s=dot(d,uSunG); c+=mix(vec3(1.,.93,.75)*2.4,vec3(1.,.96,.82)*1.15,uNight)*smoothstep(.99885,.99915,s);
- if(uStar>0.){float up=smoothstep(.015,.25,d.y); float mw=exp(-pow((d.x*.55+d.y*.35+d.z*.25-.10)*3.2,2.)); vec3 q3=vec3(0.);
-  for(int k=0;k<2;k++){float sc=k==0?26.:52.; vec2 q=vec2(atan(d.x,-d.z)*sc,asin(clamp(d.y,-1.,1.))*sc*1.15),i=floor(q); float h=hash21(i+float(k)*31.); vec2 o=vec2(hash21(i+7.),hash21(i+13.))*.7+.15; float r=length(fract(q)-o); float th=k==0?.74:.80-.35*mw; float a=step(th,h)*(.5+.5*sin(uTime*(.8+h*2.)+h*50.)*.7+.15); vec3 sc3=mix(vec3(1.,.86,.72),vec3(.74,.86,1.),hash21(i+3.)); q3+=a*sc3*(smoothstep(k==0?.10:.075,.0,r)*(k==0?1.6:.8)+(k==0?exp(-r*r*60.)*.25:0.));}
-  c+=q3*up*uStar; float n=(texture2D(tN,d.xy*.5+.1,1.).b+texture2D(tN,d.zy*.5+.4,1.).b)*.35+texture2D(tN,d.xz*1.1,1.).b*.3; c+=mw*up*uStar*vec3(.20,.16,.42)*(.25+n*n*1.5)*.55;}
+ if(uStar>0.)c+=stars(d);
  gl_FragColor=vec4(c,1.);}` });
 }
 export function detailTex(n = 512) { // tileable: rg = normal, b = tone, a = speck

@@ -7,7 +7,7 @@ import { sin, cos, PI, TAU, min, max, exp, lerp, rnd, clamp, abs, ss, hypot, dam
 export const NB = 22, DECOS = ['palm', 'snow', 'mead', 'mush', 'volc'];
 export class Ship {
   constructor(scene, water, fx) {
-    this.water = water; this.fx = fx; const g = this.g = new THREE.Group(), b = this.b = new THREE.Group(); g.add(b); scene.add(g); this.x = 0; this.z = 0; this.ry = 0; this.spd = 0; this.y = .3; this.vy = 0; this.roll = 0; this.vr = 0; this.pitch = 0; this.vp = 0; this.W = 0; this.L = 0; this.list = 0; this.turn = 0; this.time = 0;
+    this.water = water; this.fx = fx; const g = this.g = new THREE.Group(), b = this.b = new THREE.Group(); g.add(b); scene.add(g); this.x = 0; this.z = 0; this.ry = 0; this.spd = 0; this.y = .3; this.vy = 0; this.roll = 0; this.vr = 0; this.pitch = 0; this.vp = 0; this.W = 0; this.L = 0; this.list = 0; this.turn = 0; this.time = 0; this.rock = 0;
     this.hull = add(b, 'hull'); this.cabin = add(b, 'cabin', 0, DECK, 1.98); this.mast = add(b, 'mast', 0, 0, MAST.z); add(b, 'stay');
     this.boom = new THREE.Group(); this.boom.position.set(0, 2.62, MAST.z + .06); b.add(this.boom); add(this.boom, 'boom'); this.sail = add(this.boom, 'sail', 0, .05, .06, 0, 1, { cloth: [.10, 1.6, 1.2, 3.2] }); this.jib = add(b, 'jib', 0, 1.93, -3.93, 0, 1, { cloth: [.07, 1.8, 1.0, 3.6] }); this.up = 0; this.upT = 0; this.jibH = 0;
     this.bellG = new THREE.Group(); this.bellG.position.set(0, .78, -2.72); b.add(this.bellG); add(this.bellG, 'bellpost'); this.bellG.scale.setScalar(1.35); this.bell = new THREE.Group(); this.bell.position.set(0, .70, 0); this.bellG.add(this.bell); this.bellM = add(this.bell, 'bell', 0, -.34, 0, 0, 1.0); this.bs = 0; this.bv = 0; this.bellGlow = 0;
@@ -42,10 +42,10 @@ export class Ship {
   clearPennants() { for (const q of this.pen) for (const p of q) { p.visible = false; p.s = 0; } }
   update(dt, t) {
     const w = this.water, L = this.L += (clamp(this.W / 10.5) - this.L) * (1 - exp(-dt * 3)), c = cos(this.ry), s = sin(this.ry), at = (lx, lz) => w.height(this.x + lx * c + lz * s, this.z - lx * s + lz * c, t);
-    const hB = at(0, -2.2), hS = at(0, 2.2), hP = at(-1.1, 0), hR = at(1.1, 0), av = (hB + hS + hP + hR) / 4, light = 1 - L;
+    const hB = at(0, -2.2), hS = at(0, 2.2), hP = at(-1.1, 0), hR = at(1.1, 0), av = (hB + hS + hP + hR) / 4, light = (1 - L) * (1 - .92 * w.calm(this.x, this.z));
     const ty = lerp(.32, -.15, L) + av * lerp(1, .82, L), k = lerp(22, 12, L), d = lerp(1.7, 4.6, L); this.vy += ((ty - this.y) * k - this.vy * d) * dt; this.y += this.vy * dt;
-    const tr = (hP - hR) / 2.2 * -1 * lerp(1.15, .30, L) + this.list * .055 * lerp(1.3, .55, L) + light * light * .075 * sin(t * 1.75) * (this.still ? .6 : 1) + this.turn * .10 + this.up * .035 * lerp(1, .4, L), kr = lerp(15, 9, L), dr = lerp(.75, 4.2, L); this.vr += ((-tr - this.roll) * kr - this.vr * dr) * dt; this.roll += this.vr * dt;
-    const tp = (hB - hS) / 4.4 * lerp(1, .55, L) + light * light * .022 * sin(t * 1.3 + 1) + this.spd * .006; this.vp += ((tp - this.pitch) * 14 - this.vp * lerp(1.2, 4, L)) * dt; this.pitch += this.vp * dt; this.roll = clamp(this.roll, -.34, .34);
+    const tr = (hP - hR) / 2.2 * -1 * lerp(1.15, .30, L) + this.list * .055 * lerp(1.3, .55, L) + light * light * .075 * sin(t * 1.75) * (this.still ? .6 : 1) + this.rock * .17 * sin(t * 1.45) + this.turn * .10 + this.up * .035 * lerp(1, .4, L), kr = lerp(15, 9, L), dr = lerp(.75, 4.2, L); this.vr += ((-tr - this.roll) * kr - this.vr * dr) * dt; this.roll += this.vr * dt;
+    const tp = (hB - hS) / 4.4 * lerp(1, .55, L) + light * light * .022 * sin(t * 1.3 + 1) + this.spd * .006 + this.rock * .055 * sin(t * 1.12 + .7); this.vp += ((tp - this.pitch) * 14 - this.vp * lerp(1.2, 4, L)) * dt; this.pitch += this.vp * dt; this.roll = clamp(this.roll, -.34, .34);
     this.g.position.set(this.x, 0, this.z); this.g.rotation.y = this.ry; this.b.position.y = this.y; this.b.rotation.set(this.pitch, 0, this.roll); this.g.updateMatrixWorld(true);
     // sails: hoist, swing, breathe
     this.up += (this.upT - this.up) * (1 - exp(-dt * 1.7)); const u = this.up; this.sail.scale.set(1, .07 + .93 * u, .96 + .04 * u); this.jib.visible = u > .04; this.jib.scale.set(1, max(.02, u), max(.02, .25 + .75 * u)); this.jib.position.y = 1.93; this.boom.rotation.order = 'YXZ'; this.boom.rotation.y = -((.10 + .22) * u + this.turn * .35 + .03 * u * sin(t * .8)); this.boom.rotation.x = -(1 - ss(0, .55, u)) * 1.42; this.jib.rotation.y = -(.12 * u + this.turn * .15);

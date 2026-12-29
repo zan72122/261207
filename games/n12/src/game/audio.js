@@ -71,14 +71,20 @@ export class Audio {
   song(on) { this.mode = on ? 'song' : 'calm'; if (on) { this.lv = 6; this.step = 0; this.t0 = this.tm; if (this.live) this.next = this.c.currentTime + .05; this.pad([-12, -5, 0, 4], 0, 2, .03); } }
   beatNow() { return floor((this.tm - this.t0) / (E8 * 3)); }
   paint(x) { this.v(hz(PENT[floor(x * 10) % 5] + 12 * floor(floor(x * 10) / 5)), { g: .045, d: 1.1, wet: .7 }); }
-  arrive() { this.horn(.8); }
+  arrive() { this.pad([-12, -5, 0], 0, 5, .022); }
+  // the quiet climax: every friend that comes back takes one layer of sound away
+  friend(K, i, n) { const s = SCALE[K.h], f = (i + 1) / n, c = CH[floor(i / 2) % 4]; this.v(hz(s), { g: lerp(.12, .075, f), d: lerp(1.6, 2.8, f), wet: .7 }); this.voice(K, lerp(.7, .42, f), .10); if (f < .85) this.splash(.7 * (1 - f)); if (i % 2 === 0) { const m = f < .4 ? 3 : f < .7 ? 2 : f < .92 ? 1 : 0; if (m) this.pad(c.slice(0, m), 0, 1.6, .026); if (f < .4) this.v(hz(c[0] - 12), { g: .08, d: .9, kind: 1 }); } }
+  still() { this.mode = 'hush'; }
+  nagi() { this.mode = 'nagi'; this.step = 0; if (this.live) this.next = this.c.currentTime + .05; }
+  drop() { this.v(hz(24), { g: .020, d: .5, kind: 3, wet: .9 }); this.v(hz(12), { t: .02, g: .028, d: .8, wet: .9 }); }
+  hum(K, k = 1) { const s = SCALE[K.h]; this.v(hz(s), { g: .042 * k, d: 1.0, a: .06, kind: 4, wet: .9 }); this.v(hz(s + 12), { g: .020 * k, d: 1.8, kind: 3, wet: .9 }); }
   dawn() { this.pad([-12, -5, 0, 4, 11], 0, 6, .034); for (let i = 0; i < 10; i++) this.v(hz([0, 4, 7, 11, 12, 16, 19, 23, 24, 28][i]), { t: .3 + i * .22, g: .035, d: 1.8, wet: .9 }); }
   finale() { this.pad([-12, 0, 4, 7, 12], 0, 4, .04); for (let i = 0; i < 12; i++) this.v(hz(PENT[i % 5] + 12 * floor(i / 5)), { t: i * .07, g: .045, d: 1.6, wet: .8 }); }
   // --- continuous
-  tick(dt, { speed = 0, swell = 0 }) {
-    this.tm += dt; const c = this.c; if (!this.live) return; const T = c.currentTime, S = (p, v, k = .3) => p.setTargetAtTime(v, T, k); S(this.sea.g.gain, .055 + .03 * swell); S(this.sea.b.frequency, 360 + 260 * swell); S(this.wash.g.gain, .003 + .0075 * speed); S(this.wash.b.frequency, 800 + 90 * speed);
+  tick(dt, { speed = 0, swell = 0, rough = 1 }) {
+    this.tm += dt; const c = this.c; if (!this.live) return; const T = c.currentTime, S = (p, v, k = .3) => p.setTargetAtTime(v, T, k); S(this.sea.g.gain, (.055 + .03 * swell) * rough + .020); S(this.sea.b.frequency, 300 + (60 + 260 * swell) * min(1.4, rough)); S(this.wash.g.gain, (.003 + .0075 * speed) * min(1, .12 + rough)); S(this.wash.b.frequency, 800 + 90 * speed);
     while (this.next < T + .16) {
-      const s = this.step++, e = s % 6, bar = floor(s / 6) % 8, ch = CH[bar], t = this.next - T, L = this.lv, M = this.mode; this.next += E8 * (M === 'calm' ? 1.18 : 1); if (M === 'hush') continue; const song = M === 'song', q = song ? 1.0 : M === 'sail' ? .82 : .60;
+      const s = this.step++, e = s % 6, bar = floor(s / 6) % 8, ch = CH[bar], t = this.next - T, L = this.lv, M = this.mode; this.next += E8 * (M === 'calm' ? 1.18 : M === 'nagi' ? 2.05 : 1); if (M === 'hush') continue; if (M === 'nagi') { for (const [p, n] of TUNE[bar]) if (p === e) this.v(hz(n + 12), { t, g: .030, d: 2.4, kind: 3, wet: .9 }); if (e === 0 && bar % 2 === 0) this.pad([ch[0], ch[1]], t, 4.4, .010); continue; } const song = M === 'song', q = song ? 1.0 : M === 'sail' ? .82 : .60;
       if (e === 0) this.v(hz(ch[0] - 12), { t, g: .060 * q, d: 1.0, kind: 1, wet: .2 }); if (e === 3 && (L > 0 || M !== 'calm')) this.v(hz(ch[2] - 12), { t, g: .040 * q, d: .7, kind: 1, wet: .2 });
       if (e === 0 && (L > 2 || song)) this.pad(ch.map(x => x), t, E8 * 5.6, .012 * q + (song ? .006 : 0)); if (L > 0 || M !== 'calm' ? (e % 3 !== 0) : e === 4) this.v(hz(ch[e % 3] + (e > 2 ? 12 : 0)), { t, g: .022 * q, d: .5, kind: 1, wet: .4 });
       if (L > 1 || (M === 'calm' && floor(s / 48) % 2 === 1) || song) for (const [p, n, l] of TUNE[bar]) if (p === e) { this.v(hz(n + (L > 4 && !song ? 12 : 0)), { t, g: (song ? .062 : .036) * q, d: song ? .9 : 1.1, kind: song ? 0 : 0, wet: .5 }); if (song || L > 3) this.v(hz(n), { t, g: (song ? .034 : .016) * q, d: E8 * l * .95, a: .05, kind: 4, wet: .5 }); if (song) this.v(hz(n + 12), { t, g: .018, d: .8, kind: 3, wet: .8 }); }

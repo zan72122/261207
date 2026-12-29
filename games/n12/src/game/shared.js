@@ -32,4 +32,4 @@ export const HILLS = { home: [[-4.8, 1.0, 6.6, 2.5], [5.0, .6, 6.8, 2.6], [.2, -
 export function isleH(I, x, z) { const r = hypot(x, z), th = atan2(x, z), d = outline(I, th) - r; if (d < 0) return max(-1.7, d * .42); let y = .62 * (1 - exp(-d * 1.15)), e = s01(.3, 2.2, d); for (const [a, b, R, h] of HILLS[I.id]) { const q = 1 - hypot(x - a, z - b) / R; if (q > 0) { let k = q * q * (3 - 2 * q); if (I.id === 'volc') { k = pow(q, 1.35); if (q > .80) k = pow(.80, 1.35) - (q - .80) * 1.5; } y += h * k * e; } } return y; }
 export const world = (I, x, y, z) => { const c = cos(I.ry), s = sin(I.ry); return [I.x + x * c + z * s, y, I.z - x * s + z * c]; };
 export const byId = Object.fromEntries(ISLES.map(i => [i.id, i]));
-export const QUAY = { y: [.62, 1.38, 2.14], z: [13.75, 12.25, 10.85], w: 11.6, dx: 1.36 };
+export const QUAY = { y: [1.02, 1.90, 2.78], z: [13.75, 12.25, 10.85], w: 11.6, dx: 1.36 };
