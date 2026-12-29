@@ -1169,6 +1169,7 @@ function buildFireworks() {
 }
 let fwLo = 1e9, fwHi = -1;
 function star(x, y, z, vx, vy, vz, t0, life, size, kind, c, trail) {
+  FW.end = max(FW.end || 0, t0 + life + .7);
   for (let k = 0; k < trail; k++) { const i = FW.i; FW.i = (FW.i + 1) % FW.N; FW.P.setXYZ(i, x, y, z); FW.V.setXYZ(i, vx, vy, vz); FW.A.setXYZW(i, t0, life, size, kind); FW.C.setXYZ(i, c[0], c[1], c[2]); FW.L.setXY(i, k * (kind === 1 ? .034 : kind === 2 ? .013 : .017), hash2(i, 3)); if (i < fwLo) fwLo = i; if (i > fwHi) fwHi = i; }
 }
 /* 形の輪郭(顔・ハート・星・花)を点の列に */
@@ -1176,12 +1177,17 @@ const SHAPES = {
   heart: n => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [16 * pow(sin(t), 3) / 16, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16 + .1]; }),
   star: n => Array.from({ length: n }, (_, i) => { const u = i / n * 10, k = floor(u), f = u - k, q = j => { const r = j % 2 ? .46 : 1.05, a = PI / 2 + j * PI / 5; return [cos(a) * r, sin(a) * r]; }, A = q(k), B = q(k + 1); return [lerp(A[0], B[0], f), lerp(A[1], B[1], f)]; }),
   flower: n => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, r = .62 + .40 * abs(cos(t * 2.5)); return [cos(t + .31) * r, sin(t + .31) * r]; }),
-  face: n => { const o = []; for (let i = 0; i < n * .5; i++) { const t = i / (n * .5) * TAU; o.push([cos(t) * .92, sin(t) * .82 - .08]); } for (const s of [-1, 1]) for (let i = 0; i < n * .15; i++) { const t = lerp(-.55, PI * 1.02, i / (n * .15)); o.push([s * (.70 + cos(t) * .30), .66 + sin(t) * .32]); } for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const t = i / 7 * TAU; o.push([s * .34 + cos(t) * .075, .06 + sin(t) * .10]); } for (let i = 0; i < n * .09; i++) { const u = i / (n * .09) * 2 - 1; o.push([u * .27, -.40 + u * u * .14]); } return o; }
+sun: n => { const o = [], m = floor(n * .36); for (let i = 0; i < m; i++) { const t = i / m * TAU; o.push([cos(t) * .46, sin(t) * .46]); } for (let k = 0; k < 10; k++) for (let i = 0; i < 6; i++) { const t = k / 10 * TAU, r = .64 + i * .075; o.push([cos(t) * r, sin(t) * r]); } return o; },
+  clover: n => { const o = [], m = floor(n / 3); for (let k = 0; k < 3; k++) for (let i = 0; i < m; i++) { const t = (i + .5) / m * TAU, x = 16 * pow(sin(t), 3) / 38, y = (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 38 + .52, q = k * TAU / 3; o.push([x * cos(q) - y * sin(q), x * sin(q) + y * cos(q)]); } return o; },
+  wave: n => { const o = [], m = floor(n / 3); for (const y of [-.52, 0, .52]) for (let i = 0; i < m; i++) { const x = i / (m - 1) * 2 - 1; o.push([x * .98, y + sin(x * 9.4) * .17]); } return o; },
+  tomoe: n => { const o = [], m = floor(n / 3); for (let k = 0; k < 3; k++) for (let i = 0; i < m; i++) { const u = i / m, q = k * TAU / 3; let x, y; if (u < .5) { const t = u * 2 * TAU; x = cos(t) * .25; y = .42 + sin(t) * .25; } else { const v = (u - .5) * 2, t = PI / 2 + .55 - v * 1.75, r = lerp(.70, .98, v); x = cos(t) * r; y = sin(t) * r; } o.push([x * cos(q) - y * sin(q), x * sin(q) + y * cos(q)]); } return o; },
+  face: (n, ear = 0) => { const o = []; for (let i = 0; i < n * .5; i++) { const t = i / (n * .5) * TAU; o.push([cos(t) * .92, sin(t) * .82 - .08]); } const e = floor(n * .15) + (ear ? 5 : 0); for (const s of [-1, 1]) for (let i = 0; i < e; i++) { const u = i / (e - 1); if (ear === 1) { const t = lerp(-.35, PI + .35, u); o.push([s * (.36 + cos(t) * .17), .98 + sin(t) * .62]); } else if (ear === 2) o.push(u < .5 ? [s * lerp(.20, .66, u * 2), lerp(.76, 1.22, u * 2)] : [s * lerp(.66, .82, u * 2 - 1), lerp(1.22, .34, u * 2 - 1)]); else { const t = lerp(-.55, PI * 1.02, u); o.push([s * (.70 + cos(t) * .30), .66 + sin(t) * .32]); } } for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const t = i / 7 * TAU; o.push([s * .34 + cos(t) * .075, .06 + sin(t) * .10]); } for (let i = 0; i < n * .09; i++) { const u = i / (n * .09) * 2 - 1; o.push([u * .27, -.40 + u * u * .14]); } return o; },
+  bunny: n => SHAPES.face(n, 1), neko: n => SHAPES.face(n, 2)
 };
-const hueShift = (c, k) => c.map(x => lerp(x, 1, k));
+const SHAPE_N = { face: 130, bunny: 130, neko: 130, sun: 112, clover: 126, wave: 90, tomoe: 120 }, hueShift = (c, k) => c.map(x => lerp(x, 1, k));
 function burst(x, y, z, type, hue, hue2, R, quiet) {
   const t = FW.t, c = rgb(hue), d = rgb(hue2 || '#fff0b8'), V = R * 2.5; FW.count++;
-  if (SHAPES[type]) { const pts = SHAPES[type](type === 'face' ? 130 : 96), tilt = (R0() - .5) * .25; for (const [a, b] of pts) { const X = a * cos(tilt) - b * sin(tilt), Y = a * sin(tilt) + b * cos(tilt); star(x, y, z, X * V * .92, Y * V * .92, (R0() - .5) * .8, t, 2.5 + R0() * .2, 10.5, 0, c, 6); } }
+  if (SHAPES[type]) { const pts = SHAPES[type](SHAPE_N[type] || 96), tilt = (R0() - .5) * .25; for (const [a, b] of pts) { const X = a * cos(tilt) - b * sin(tilt), Y = a * sin(tilt) + b * cos(tilt); star(x, y, z, X * V * .92, Y * V * .92, (R0() - .5) * .8, t, 2.5 + R0() * .2, 10.5, 0, c, 6); } }
   else if (type === 'willow') { const n = 130; for (let i = 0; i < n; i++) { const u = 1 - (i + .5) / n * 2, q = i * 2.39996, k = sqrt(1 - u * u), s = .72 + R0() * .32; star(x, y, z, cos(q) * k * V * .50 * s, u * V * .50 * s + R * .3, sin(q) * k * V * .50 * s, t, 3.6 + R0() * .9, 7.4, 1, rgb('#ffc861'), 20); } }
   else { const n = type === 'big' ? 260 : 150, core = type === 'ring' ? 0 : .45; for (let i = 0; i < n; i++) { const u = 1 - (i + .5) / n * 2, q = i * 2.39996, k = sqrt(1 - u * u), s = .95 + R0() * .08; star(x, y, z, cos(q) * k * V * s, u * V * s, sin(q) * k * V * s, t, 1.9 + R0() * .5, 8.6, type === 'big' || type === 'glit' ? 3 : 0, i % 7 === 0 ? hueShift(c, .5) : c, 11); }
     const m = floor(n * .38); for (let i = 0; i < m; i++) { const u = 1 - (i + .5) / m * 2, q = i * 2.39996, k = sqrt(1 - u * u); star(x, y, z, cos(q) * k * V * core, u * V * core, sin(q) * k * V * core, t, 1.6 + R0() * .3, 7.8, 0, d, 7); }
@@ -1191,10 +1197,10 @@ function burst(x, y, z, type, hue, hue2, R, quiet) {
   if (!quiet) { const v = clamp(R / 5, .35, 1); audio.fx('boom', { v: .60 * v, rate: 1.25 - v * .28 + R0() * .06, pan: x / 16, wet: .5 }); if (type === 'willow' || type === 'big' || type === 'glit') audio.fx('para', { v: .22 * v, rate: .9 + R0() * .3, pan: x / 16, when: audio.now + .35, wet: .5 }); }
 }
 /* 打ち上げ:x は横の位置、y は開く高さ */
-function launch(o) { const { x, y, z = -27, x0 = x * .8, y0 = 1.5, z0 = z, rise = 1.15, type, hue, hue2, R = 4, quiet, hyu = true } = o; const c = rgb('#ffdf9a'); star(x0, y0, z0, x - x0, y - y0, z - z0, FW.t, rise, 9.5, 2, c, 26); FW.list.push({ t: FW.t + rise, x, y, z, type, hue, hue2, R, quiet }); if (hyu && !quiet) audio.fx('hyu', { v: .13, rate: 1.1 / rise * (.94 + R0() * .12), pan: x / 16, wet: .5 }); }
+function launch(o) { const { x, y, z = -27, x0 = x * .8, y0 = 1.5, z0 = z, rise = 1.15, type, hue, hue2, R = 4, quiet, hyu = true } = o; const c = rgb('#ffdf9a'); star(x0, y0, z0, x - x0, y - y0, z - z0, FW.t, rise, 12.5, 2, c, 26); FW.list.push({ t: FW.t + rise, x, y, z, type, hue, hue2, R, quiet }); if (hyu && !quiet) audio.fx('hyu', { v: .13, rate: 1.1 / rise * (.94 + R0() * .12), pan: x / 16, wet: .5 }); }
 function updateFireworks(dt) {
   FW.t += dt; FW.m.uniforms.T.value = FW.t; for (let i = FW.list.length - 1; i >= 0; i--) { const f = FW.list[i]; if (FW.t >= f.t) { FW.list.splice(i, 1); burst(f.x, f.y, f.z, f.type, f.hue, f.hue2, f.R, f.quiet); } }
-  for (let k = 0; k < 3; k++) FW.flash[k] *= exp(-2.6 * dt); U.uFlash.value.setRGB(...FW.flash);
+  for (let k = 0; k < 3; k++) FW.flash[k] *= exp(-2.6 * dt); U.uFlash.value.setRGB(...FW.flash); FW.o.visible = FW.t < (FW.end || 0);   /* 花火のない間は描かない */
   if (fwHi >= 0) { const n = fwHi - fwLo + 1; for (const a of [FW.P, FW.V, FW.A, FW.C, FW.L]) { a.addUpdateRange(fwLo * a.itemSize, n * a.itemSize); a.needsUpdate = true; } fwLo = 1e9; fwHi = -1; }
 }
 
@@ -1290,7 +1296,8 @@ function hit(d, u = 0, v = 0, { vel = 1, kid = true, delay = 0 } = {}) {
   if (st.climaxes && st.phase !== 'hush' && S - st.fwT > .26) { st.fwT = S; if (st.phase === 'climax' || st.hits % 2 === 0) kidFirework(d); if (st.phase === 'after') { st.fest += min(1.2, iti / .3); if (st.fest > 46) startRoll(true); } }
   return ok;
 }
-const KIDFW = ['big', 'glit', 'kiku', 'star', 'ring', 'flower', 'heart'];
+/* 叩いた太鼓の皮の絵が、そのまま花火になる */
+const KIDFW = ['tomoe', 'sun', 'star', 'clover', 'wave', 'flower', 'heart'];
 function kidFirework(d) { const x = d.x * 2.6 + (R0() - .5) * 4 + (d.i ? 0 : (R0() - .5) * 8), y = 12.5 + R0() * 4.5; d.g.localToWorld(_dv.set(0, 0, .2)); launch({ x, y, x0: _dv.x, y0: _dv.y, z0: _dv.z, rise: .55, type: KIDFW[d.i], hue: d.hue, hue2: '#fff0b8', R: 2.6 + d.r * 1.5, hyu: false }); }
 
 /* ── 近づいてくる:一打ごとに一歩 ── */
@@ -1412,7 +1419,7 @@ function touchWorld(x, y) {
   { const f = nearFire(x, y); if (f) { f.puff = 1.6; audio.fx('flare', { v: .5, pan: f.x / 9 }); for (let i = 0; i < 14; i++) bit({ type: P_DOT, x: f.x + (R0() - .5) * .7, y: f.y + .4, z: f.z + .6, vx: (R0() - .5) * 2, vy: 2.5 + R0() * 3.4, drag: .6, s: .14 + R0() * .16, life: .9 + R0() * .8, col: i % 3 ? '#ffb347' : '#ff7a3c' }); return; } }
   let bl = null, bd = CH * .05; for (const l of lamps) { toScreen(l.p, _c); const d = hypot(x - _c.x, y - _c.y); if (d < bd) { bd = d; bl = l; } } if (bl) { bl.sv += x < CW / 2 ? 3.2 : -3.2; bl.fl = 1; audio.note('bell', penta(74, lamps.indexOf(bl) % 8), audio.now, .5, .6, 1.2); if (!bl.on) bl.ch = min(.95, bl.ch + .3); return; }
   for (const w of wheels) { toScreen(w.p, _c); if (hypot(x - _c.x, y - _c.y) < CH * .05) { w.v = 22; audio.fx('kane', { v: .14, rate: .8 }); return; } }
-  if (y < CH * .42) { atZ(x, y, -27, _r); if (st.climaxes && st.phase !== 'hush') { launch({ x: _r.x, y: max(6, _r.y), rise: .6, type: ['kiku', 'heart', 'star', 'flower', 'face', 'ring'][floor(R0() * 6)], hue: DRUMS[floor(R0() * 7)].hue, R: 2.7 }); } else { bit({ type: P_STAR, x: _r.x, y: _r.y, z: -27, s: 1.5, life: 1.1, col: '#fff4c4' }); sparkle(_r.x, _r.y, -27, '#fff4c4', 9, 4, .7); audio.note('bell', penta(74, floor((1 - y / CH) * 8)), audio.now, .5, .45, 1.2); } return; }
+  if (y < CH * .42) { atZ(x, y, -27, _r); if (st.climaxes && st.phase !== 'hush') { launch({ x: _r.x, y: max(6, _r.y), rise: .6, type: ['kiku', 'heart', 'star', 'flower', 'face', 'bunny', 'neko', 'ring'][floor(R0() * 8)], hue: DRUMS[floor(R0() * 7)].hue, R: 2.7 }); } else { bit({ type: P_STAR, x: _r.x, y: _r.y, z: -27, s: 1.5, life: 1.1, col: '#fff4c4' }); sparkle(_r.x, _r.y, -27, '#fff4c4', 9, 4, .7); audio.note('bell', penta(74, floor((1 - y / CH) * 8)), audio.now, .5, .45, 1.2); } return; }
   const r = setRay(x, y), t = (.05 - r.origin.y) / r.direction.y; if (t > 0) { _r.copy(r.origin).addScaledVector(r.direction, t); bit({ type: P_RING, x: _r.x, y: _r.y + .1, z: _r.z, s: .4, grow: 2.6, life: .5, col: '#ffe0a8', al: .6 }); sparkle(_r.x, _r.y + .15, _r.z, '#ffe7a0', 6, 1.1, .2); audio.note('koto', penta(62, floor(x / CW * 8)), audio.now, .3, .5, .6); }
 }
 function move(e) {
@@ -1440,7 +1447,7 @@ const HU = () => DRUMS[floor(R0() * 7)].hue, SHOW = [];
   for (let k = 0; k < 5; k++) A(6.9 + k * .26, { x: -13 + k * 6.5, y: 13 + sin(k / 4 * PI) * 3.4, type: 'kiku', hue: ['#ff5a4a', '#ffc23a', '#7ed957', '#45c8ff', '#a98bff'][k], R: 3.8 });
   A(9.4, { x: 6.5, y: 15.4, type: 'star', hue: '#ffd84a', R: 4.2 }); A(10.2, { x: -6.5, y: 15.4, type: 'flower', hue: '#ff8ac0', R: 4.2 }); A(11.4, { x: 0, y: 15.8, type: 'big', hue: '#ff5a4a', hue2: '#ffe9a0', R: 7.2 });
   for (let k = 0; k < 5; k++) A(13.2 + k * .26, { x: 13 - k * 6.5, y: 13 + sin(k / 4 * PI) * 3.4, type: 'kiku', hue: ['#ff8ac0', '#a98bff', '#45c8ff', '#7ed957', '#ffc23a'][k], R: 3.8 });
-  A(15.5, { x: -7.5, y: 15, type: 'face', hue: '#ff9ab8', R: 4.2 }); A(16.1, { x: 7.5, y: 15, type: 'face', hue: '#8fd8ff', R: 4.2 }); A(17.5, { x: 0, y: 15.4, type: 'heart', hue: '#ff5a7a', R: 5.0 });
+  A(15.5, { x: -7.5, y: 14.2, type: 'bunny', hue: '#ff9ab8', R: 4.0 }); A(16.1, { x: 7.5, y: 14.6, type: 'neko', hue: '#8fd8ff', R: 4.2 }); A(17.5, { x: 0, y: 15.4, type: 'heart', hue: '#ff5a7a', R: 5.0 });
   for (let k = 0; k < 15; k++) A(19.2 + k * .32, { x: ((k * .382) % 1 - .5) * 27, y: 12 + hash2(k, 2) * 5.5, type: ['kiku', 'glit', 'ring', 'big'][k % 4], hue: DRUMS[k % 7].hue, R: 3.8 + hash2(k, 3) * 1.8 });
   A(24.7, { x: -9, y: 17, type: 'willow', R: 6.0 }); A(25.1, { x: 9, y: 17, type: 'willow', R: 6.0 }); A(25.8, { x: 0, y: 18, type: 'willow', R: 7.6 }); A(27.3, { x: 0, y: 15, type: 'big', hue: '#ffc23a', hue2: '#ff8a5a', R: 7.4 }); A(27.5, { x: -11, y: 13.4, type: 'heart', hue: '#ff8ac0', R: 3.4 }); A(27.7, { x: 11, y: 13.4, type: 'heart', hue: '#45c8ff', R: 3.4 }); }
 function stage(dt) {
