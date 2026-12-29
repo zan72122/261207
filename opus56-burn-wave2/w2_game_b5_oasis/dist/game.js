@@ -1,6 +1,6 @@
 (() => {
   // <define:SIZES>
-  var define_SIZES_default = { dune: 1634646, far: 4248779, fine: 15136695, fox: 90412, ground: 3052574, near: 16316989, objs: 662342, princess: 893450, tex: 1958446 };
+  var define_SIZES_default = { dune: 1634646, far: 4248967, fine: 15139128, fox: 90412, ground: 3024280, near: 16322438, objs: 662342, princess: 1028871, tex: 1958446 };
 
   // src/gl.js
   var gl = null;
@@ -2629,7 +2629,7 @@ void main(){int per=(uS.x-1)/uS.z+1,j=gl_InstanceID*uS.w+gl_VertexID/(per*2),v=g
  if(uPass>0.5){vec3 sd=normalize(cross(T,KD.xyz));gl_Position=uVP*vec4((p+sd*sx*max(0.0014,uW.x*uW.z*1.5))*PS,1.0);return;}
  vec3 hc=pose(vec3(0.0,1.480,0.030),5),nv=normalize(p-vec3(hc.x,min(p.y,hc.y),hc.z)+uHD*0.02*step(p.y,hc.y));if(p.y<hc.y-0.12)nv=normalize(mix(nv,normalize(p-vec3(hc.x,p.y,hc.z)+uHD*0.10),0.6));vec3 sd=normalize(cross(T,normalize(nv+(h.xyz-0.5)*1.1)));vP=(p+sd*sx*w*1.22)*PS;vT=T;vQ=vec4(s,sa,sx,h.y);vN=nv;gl_Position=VP*vec4(vP,1.0);}`;
   var FHR = LIT + LITF + `centroid in vec3 vP;centroid in vec3 vT;centroid in vec4 vQ;centroid in vec3 vN;uniform vec4 uW;out vec4 o;
-const vec3 H0=${col(0.47, 0.08, 62)},H1=${col(0.66, 0.1, 72)},H2=${col(0.79, 0.095, 82)},BRW=${col(0.45, 0.055, 60)},LSH=${col(0.24, 0.03, 45)};
+const vec3 H0=${col(0.47, 0.08, 62)},H1=${col(0.66, 0.1, 72)},H2=${col(0.79, 0.095, 82)},BRW=${col(0.56, 0.07, 62)},LSH=${col(0.31, 0.035, 48)};
 void main(){vec3 V=normalize(eye.xyz-vP),L=KD.xyz,T=normalize(vT);float s=vQ.x,rnd=vQ.w;vec3 sd=normalize(cross(T,V)),N=normalize(normalize(vN)*0.75+cross(sd,T)*0.55+sd*vQ.z*0.5);if(uW.w>0.5){vec3 c=uW.w>1.5?LSH:BRW;float sh=shadowAt(vP,N);o=vec4(fin(c*(KC.rgb*sh*0.45+ambient(vec3(0.0,0.6,0.8),1.0)),vP),0.0);return;}
  vec3 c=mix(H0,H1,smoothstep(0.02,0.40,s+(vQ.y-0.5)*0.45));c=mix(c,H2,smoothstep(0.40,1.05,s+(vQ.y-0.5)*0.6));c*=0.84+0.32*rnd;float s0=shadowAt(vP+V*0.002,N),sh=mix(0.22,1.0,s0),tl=dot(T,L),tv=dot(T,V),sl=sqrt(max(0.0,1.0-tl*tl)),nl=dot(N,L),ao=mix(0.66,1.0,smoothstep(0.0,0.22,s))*mix(0.86,1.0,rnd);vec3 amb=ambient(N,ao)+LAMPC*AT.w*0.3*ao+dynLight(vP,N),ab=warm(amb,1.0);
  float dif=sl*mix(sat(nl*0.7+0.3),0.55,0.25),sf=(rnd-0.5)*0.10,a1=tl+tv,r1=exp(-pow((a1-0.10-sf)/0.13,2.0)),r2=exp(-pow((a1+0.16-sf)/0.22,2.0)),tt=exp(-pow(a1/0.30,2.0))*pow(sat(dot(-V,L)*0.6+0.4),3.0),vis=smoothstep(-0.35,0.35,nl);
@@ -2780,7 +2780,7 @@ void main(){vec3 V=normalize(eye.xyz-vP),L=KD.xyz,T=normalize(vT);float s=vQ.x,r
       gl.uniform4f(L.uC, s.c[0], s.c[1], s.c[2], s.h);
       gl.uniform4i(L.uS, s.m, kids, skip, G2);
       gl.uniform4f(L.uW, ...w);
-      if (L.uK) gl.uniform1f(L.uK, this.blink * 0.75);
+      if (L.uK) gl.uniform1f(L.uK, 0.1 + this.blink * 0.65);
       if (L.uEye) gl.uniform4fv(L.uEye, this.eu);
       if (L.uHD) gl.uniform3fv(L.uHD, this.hd);
       gl.uniform1f(L.uPass, vp ? 1 : 0);
@@ -2812,7 +2812,7 @@ void main(){vec3 V=normalize(eye.xyz-vP),L=KD.xyz,T=normalize(vT);float s=vQ.x,r
       let t = 0;
       for (const k of ks) {
         const q = this.mesh[k];
-        if (L.uK) gl.uniform1f(L.uK, k === "skin" ? this.blink * 0.75 : 0);
+        if (L.uK) gl.uniform1f(L.uK, k === "skin" ? 0.1 + this.blink * 0.65 : 0);
         gl.uniform4f(L.uC, q.c[0], q.c[1], q.c[2], q.h);
         gl.bindVertexArray(q.vao);
         gl.drawElements(gl.TRIANGLES, q.ni, q.it, 0);
@@ -2849,8 +2849,8 @@ void main(){vec3 V=normalize(eye.xyz-vP),L=KD.xyz,T=normalize(vT);float s=vQ.x,r
         t += this.braid.n / 3;
       }
       t += this.strands(P2.hr, "hair", near ? [85e-5, 3e-3, 1, 0] : mid ? [11e-4, 3e-3, 1.35, 0] : [14e-4, 3e-3, 2.6, 0], near ? q > 1 ? 4 : 3 : mid ? 2 : 1, near ? 1 : 2);
-      if (mm < 6) t += this.strands(P2.hr, "brow", [16e-5, 6e-4, 1, 1], 1, 1);
-      if (mm < 4) t += this.strands(P2.hr, "lash", [2e-4, 0, 1, 2], 1, 1);
+      if (mm < 6) t += this.strands(P2.hr, "brow", [11e-5, 5e-4, 1, 1], 1, 1);
+      if (mm < 4) t += this.strands(P2.hr, "lash", [12e-5, 0, 1, 2], 1, 1);
       this.tri = t;
       return t;
     }
@@ -2882,10 +2882,7 @@ void main(){vec3 V=normalize(eye.xyz-vP),L=KD.xyz,T=normalize(vT);float s=vQ.x,r
       const P2 = this.pr;
       gl.disable(gl.CULL_FACE);
       this.meshes(P2.mS, ["skin", "bodice"], 0, vp);
-      this.grid(P2.gS, "ov", this.gv.ov, 4, vp);
-      this.grid(P2.gS, "sl", this.gv.sl, 5, vp);
-      this.grid(P2.gS, "sr", this.gv.sl, 5, vp);
-      this.grid(P2.gS, "vl", this.gv.vl, 6, vp);
+      this.grid(P2.gS, "sk", this.gv.sk, 3, vp);
       this.strands(P2.hS, "hair", [14e-4, 3e-3, 2.2, 0], 1, 2, vp);
     }
   };

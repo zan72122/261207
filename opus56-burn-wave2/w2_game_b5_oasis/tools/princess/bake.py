@@ -20,11 +20,26 @@ parts = {}
 def put(k, P, N, F, C, A, W): i, w = top4(W); parts[k] = dict(P=P.astype('f4'), N=unit(N).astype('f4'), F=F.astype('u4'), C=np.clip(C, 0, 1), A=np.clip(A, 0, 1), bi=i, bw=w); print(f'{k}: 頂点 {len(P)} 三角形 {len(F)}', flush=True)
 # ---------------- 肌：衣の下に隠れる所を外し、顔は細かく・体は粗く
 P, F, N, C, R = L('skin0_P').astype('f8'), L('skin0_F').astype('i8'), L('skin0_N').astype('f8'), L('skin0_C').astype('f8'), L('skin0_R')
+# 前腕と手：書き出しの肌は袖の中で切れているので、全身の面から同じ点で継ぎ足す。指は自然に軽く曲げる
+F0, NP = F.copy(), [P]; NN, NC_, NR, NF, off_ = [N], [C], [R], [], len(P); keep = np.ones(len(F), bool)
+aW_ = bW[:, [i for i, b in enumerate(J['bones']) if b['n'].split('.')[0] in ('shoulder', 'elbow', 'wrist')]].sum(1)
+for s in 'LR':
+    e, w0, kn = JJ[f'lowerarm01.{s}'], JJ[f'wrist.{s}'], JJ[f'finger3-1.{s}']; Ln = np.linalg.norm(w0 - e); u = (w0 - e) / Ln
+    def tt_(X): t = (X - e) @ u / Ln; d = np.linalg.norm(X - e - ((X - e) @ u)[:, None] * u, axis=1); return t, d
+    t, d = tt_(P[F].mean(1)); near_ = (d < .075) & (t > .12); keep &= ~near_; q = P[np.unique(F[(d < .06) & (t > -.1) & (t < .3)])]; base = C[np.unique(F[(d < .06) & (t > -.1) & (t < .3)])].mean(0); rb = R[np.unique(F[(d < .06) & (t > -.1) & (t < .3)])].mean(0)
+    t, d = tt_(bP[bT].mean(1)); Fh = bT[(t > .12) & (d < np.where(t < 1.0, .075, .16)) & (aW_[bT].min(1) > .5)]; Fh, X, Xn = compact(Fh, bP, bN); X = X.copy(); hd_ = (X - w0) @ u > .02; ax = unit(kn - w0); K_ = X[(X - kn) @ ax > -.03]; K_ = K_ - K_.mean(0); K_ = K_ - (K_ @ ax)[:, None] * ax; nrm_ = np.linalg.svd(K_[::5], full_matrices=False)[2][1]; nrm_ = unit(nrm_ - (nrm_ @ ax) * ax); nrm_ *= -np.sign(nrm_[0]) * np.sign(w0[0]); lat = np.cross(ax, nrm_)
+    v = X - kn; s_, n_, l_ = v @ ax, v @ nrm_, v @ lat; pos = np.maximum(s_ + .004, 0); tip = pos.max(); l2 = l_ * (1 - .22 * ss(0, tip, pos)); phi_k = .85 / tip; ph_ = pos * phi_k * (.7 + .5 * ss(0, tip, pos)); r_ = 1 / phi_k; X2 = np.where((pos > 0)[:, None], kn + ax * (-.004 + np.sin(ph_) * (r_ - n_))[:, None] + nrm_ * (r_ - np.cos(ph_) * (r_ - n_))[:, None] + lat * l2[:, None], X); c_ = np.repeat(base[None], len(X), 0); pk = (.35 * ss(tip * .55, tip, pos) + .25 * np.exp(-(s_ / .012) ** 2) * (n_ < 0))[:, None]; c_ = c_ * (1 - pk) + c_ * np.array([1.04, .82, .84]) * pk; print('手', s, len(X), len(Fh), 'tip', tip, 'normal', nrm_, 'ax', ax)
+    NP.append(X2); NN.append(normals(X2, Fh)); NC_.append(c_); NR.append(np.repeat(rb[None], len(X), 0).astype(R.dtype)); NF.append(Fh + off_); off_ += len(X)
+P, N, C, R = np.concatenate(NP), np.concatenate(NN), np.concatenate(NC_), np.concatenate(NR); F = np.concatenate([F[keep], *NF])
 ny = JJ['neck01'][1]; arm = np.minimum(np.linalg.norm(P - JJ['lowerarm01.L'], axis=1), np.linalg.norm(P - JJ['lowerarm01.R'], axis=1)); hid = (P[:, 1] < 1.262) & (P[:, 1] > .50) & (np.abs(P[:, 0]) < .172) & ~((P[:, 1] < 1.05) & (np.abs(P[:, 0]) > .150))
+BNM = [b['n'] for b in J['bones']]; aw = weights(P)[:, [i for i, n in enumerate(BNM) if n.split('.')[0] in ('elbow', 'wrist', 'hand', 'fingers')]].sum(1); hid &= aw < .25; print('骨', BNM, '腕', (aw > .25).sum())
+# 口もとをほんの少し微笑ませる（口角を上げ、頬を持ち上げる）
+_e = np.array([e['c'] for e in J['eyes']]); _c = srgb(C); _l = (_c[:, 0] - _c[:, 1] > .20) & (np.abs(P[:, 0]) < .035) & (P[:, 1] < _e[0, 1] - .045) & (P[:, 1] > _e[0, 1] - .085) & (P[:, 2] > .13); _x = np.percentile(np.abs(P[_l, 0]), 98); _k = _l & (np.abs(P[:, 0]) > _x * .92); cn = P[_k].mean(0) * [0, 1, 1]; print('口角', _x, cn, _e[0])
+for sx in (-1, 1): d_ = P - np.array([sx * _x, cn[1], cn[2]]); g_ = np.exp(-(d_[:, 0] ** 2 / .010 ** 2 + d_[:, 1] ** 2 / .010 ** 2 + d_[:, 2] ** 2 / .02 ** 2)); d2 = P - np.array([sx * _x * 1.45, cn[1] + .020, cn[2]]); g2 = np.exp(-((d2 ** 2).sum(1)) / .015 ** 2); P = P + g_[:, None] * np.array([sx * .0022, .0042, -.0008]) + g2[:, None] * np.array([sx * .0006, .0014, .0012])
 F = F[~hid[F].all(1)]; hr = np.concatenate([L('hair0_P')[L('hair0_O')[:-1]][:, :3], L('hair2_P')[L('hair2_O')[:-1]][:, :3]]); hd = cKDTree(hr).query(P)[0]; dens = np.array([len(x) for x in cKDTree(hr).query_ball_point(P, .010, workers=-1)]); scalp = ss(3, 40, dens) * (P[:, 1] > 1.40)
 face = (P[:, 1] > 1.36) & (P[:, 2] > .045); eyes = np.array([e['c'] for e in J['eyes']]); ER = J['eyeR']; de = np.min(np.linalg.norm(P[:, None] - eyes[None], axis=2), 1)
 Cs = srgb(C); Cs = Cs * (1 - scalp[:, None]) + srgb(np.array([.150, .080, .036]))[None] * scalp[:, None]
-fv = face[F].any(1); Fa, e1 = simp(P, F[fv], 15000, .0025, np.c_[N * .5, Cs], [.35] * 3 + [.55] * 3, lock=np.isin(np.arange(len(P)), np.intersect1d(F[fv], F[~fv])).astype('u1')); Fb, e2 = simp(P, F[~fv], 9000, .01, np.c_[N * .5, Cs], [.35] * 3 + [.3] * 3, lock=np.isin(np.arange(len(P)), np.intersect1d(F[fv], F[~fv])).astype('u1')); print('誤差', e1, e2)
+fv = face[F].any(1); Fa, e1 = simp(P, F[fv], 15000, .0025, np.c_[N * .5, Cs], [.35] * 3 + [.55] * 3, lock=np.isin(np.arange(len(P)), np.intersect1d(F[fv], F[~fv])).astype('u1')); Fb, e2 = simp(P, F[~fv], 15000, .01, np.c_[N * .5, Cs], [.35] * 3 + [.3] * 3, lock=np.isin(np.arange(len(P)), np.intersect1d(F[fv], F[~fv])).astype('u1')); print('誤差', e1, e2)
 FF = np.concatenate([Fa, Fb]); FF, P, N, Cs, R, scalp, de = compact(FF, P, N, Cs, R, scalp, de)
 lid = np.zeros(len(P))
 for e in eyes: v = P - e; el = np.degrees(np.arctan2(v[:, 1], v[:, 2])); d = np.linalg.norm(v, axis=1); lid = np.maximum(lid, ss(2, 14, el) * ss(78, 40, el) * ss(ER * 2.15, ER * 1.45, d) * ss(ER * 1.42, ER * .75, np.abs(v[:, 0])) * (v[:, 2] > 0))
@@ -44,7 +59,7 @@ neck = Jz['neck01']; rn = np.hypot(G[..., 0] - neck[0], (G[..., 1] - neck[1] + .
 top = z.max(); bod = np.maximum.reduce([E - .0095, cut, WZ - .022 - z, np.where(z > 1.17, .074 - rn, -.12), z - 1.315]); yoke = np.maximum.reduce([E - .0160, np.abs(rn - .110) - .046, 1.15 - z, z - 1.305, np.where(onarm, (tt - .25) * .28, -.12)])
 def dress(k, f, target, mat, lo=lo, h=h, W=None, err=.004):
     V, Fc = iso(f, lo, h); Fs, e = simp(V, Fc, target, err, normals(V, Fc) * .5, [.4] * 3); Fs, V = compact(Fs, V); P = Yi(V); N = normals(P, Fs); W = weights(P, 6) if W is None else W(P); put(k, P, N, Fs, np.zeros((len(P), 3)) + mat / 16, np.c_[np.ones(len(P)), np.zeros((len(P), 3))], W); return P, N, Fs
-dress('bodice', bod, 5200, 1); dress('yoke', yoke, 3000, 2)
+dress('bodice', bod, 5200, 1); YP = dress('yoke', yoke, 5200, 2, err=.002)[0]
 # ---------------- 腰の輪（スカートの付け根）と、上腕の袖口の輪
 def ring(zt, pts, n=64): c = pts.mean(0); a = np.arctan2(pts[:, 0] - c[0], pts[:, 2] - c[2]); r = np.hypot(pts[:, 0] - c[0], pts[:, 2] - c[2]); t = np.arange(n) / n * 2 * np.pi; R_ = np.array([np.max(r[np.abs(np.angle(np.exp(1j * (a - x)))) < .16]) for x in t]); [R_.__setitem__(slice(None), (np.roll(R_, 1) + 2 * R_ + np.roll(R_, -1)) / 4) for _ in range(6)]; return c, R_
 q = Yi(iso(np.maximum.reduce([E - .0095, WZ - .022 - z, z - 1.05, np.abs(G[..., 0]) - .165]), lo, h)[0]); q = q[np.abs(q[:, 1] - WZ) < .010]; wc, wr = ring(WZ, q); wc[1] = WZ; print('腰', wc, wr.min(), wr.max())
@@ -69,6 +84,17 @@ for s in 'LR':
     for q_, rr in ((-.020, .0275), (-.008, .0285), (.004, .0275)): V, F_ = tube([w0 + u * q_ + rr * (math.cos(t) * a1 * .90 + math.sin(t) * a2 * 1.10) for t in np.arange(20) / 20 * 2 * np.pi], .0020, 5); add(V, F_, 4, np.tile(W_, (len(V), 1)))
 wth = np.arange(64) / 64 * 2 * np.pi; pt = lambda k, dy, off: wc + np.array([math.sin(wth[k]) * (wr[k] + off), dy, math.cos(wth[k]) * (wr[k] + off)])
 for dy, r, m, off in ((.004, .0155, 7, .004), (.022, .0040, 4, .012), (-.014, .0040, 4, .012)): V, F_ = tube([pt(k, dy, off) for k in range(0, 64, 2)], r, 7); add(V, F_, m, np.tile(np.eye(20)[1] * .6 + np.eye(20)[0] * .4, (len(V), 1)))
+# 襟ぐりの縁飾り：肩飾りの内側の縁をなぞる、二本撚りの金の紐
+nk = JJ['neck01']; na = np.arctan2(YP[:, 0] - nk[0], YP[:, 2] - nk[2]); nr = np.hypot(YP[:, 0] - nk[0], YP[:, 2] - nk[2]); NA = np.arange(72) / 72 * 2 * np.pi; nR, nY = [], []
+for t in NA:
+    j = np.nonzero(np.abs(np.angle(np.exp(1j * (na - t)))) < .13)[0]
+    if len(j) < 6: nR.append(np.nan); nY.append(np.nan); continue
+    j = j[np.argsort(nr[j])[:6]]; nR.append(np.median(nr[j])); nY.append(YP[j, 1].max())
+nR, nY = np.array(nR), np.array(nY); ok = ~np.isnan(nR); nR, nY = [np.interp(np.arange(72), np.nonzero(ok)[0], v[ok], period=72) for v in (nR, nY)]
+for _ in range(10): nR = (np.roll(nR, 1) + 2 * nR + np.roll(nR, -1)) / 4; nY = (np.roll(nY, 1) + 2 * nY + np.roll(nY, -1)) / 4
+print('襟', ok.sum(), nR.min(), nR.max(), nY.min(), nY.max()); TT = np.arange(216) / 216 * 2 * np.pi; cR, cY = np.interp(TT, np.r_[NA, 2 * np.pi], np.r_[nR, nR[0]]), np.interp(TT, np.r_[NA, 2 * np.pi], np.r_[nY, nY[0]])
+yk = parts['yoke']; yp = yk['P'].astype('f8'); r_ = np.hypot(yp[:, 0] - nk[0], yp[:, 2] - nk[2]); ta = np.arctan2(yp[:, 0] - nk[0], yp[:, 2] - nk[2]) % (2 * np.pi); rc, yc = np.interp(ta, TT, cR), np.interp(ta, TT, cY); m_ = r_ < rc + .012; rr = np.where(m_, np.maximum(r_, rc + .0015), r_); yk['P'] = np.stack([nk[0] + np.sin(ta) * rr, np.where(m_, np.minimum(yp[:, 1], yc - .001), yp[:, 1]), nk[2] + np.cos(ta) * rr], 1).astype('f4')  # 縁のぎざぎざを紐の下へ収める
+for ph in (0, np.pi): a_ = TT * 27 + ph; q_ = np.stack([nk[0] + np.sin(TT) * (cR + .0008 + .0030 * np.cos(a_)), cY - .0010 + .0030 * np.sin(a_), nk[2] + np.cos(TT) * (cR + .0008 + .0030 * np.cos(a_))], 1); V, F_ = tube(q_, .0040, 6); add(V, F_, 4, weights(V, 6))
 f0 = pt(0, .004, .022); a = np.linspace(.62, 2 * np.pi - .62, 22); w = np.sin(np.linspace(0, np.pi, 22)) * .0085 + .0012; V = []; 
 for i, t in enumerate(a): c = f0 + np.array([math.sin(t) * .024, math.cos(t) * .024, 0]); d = np.array([math.sin(t), math.cos(t), 0]); V += [c + d * w[i], c + [0, 0, .006], c - d * w[i], c - [0, 0, .003]]
 i, j = np.meshgrid(np.arange(21), np.arange(4), indexing='ij'); q = np.stack([i * 4 + j, i * 4 + (j + 1) % 4, (i + 1) * 4 + (j + 1) % 4, (i + 1) * 4 + j], -1).reshape(-1, 4); add(np.array(V), np.concatenate([q[:, [0, 2, 1]], q[:, [0, 3, 2]]]), 4, np.tile(np.eye(20)[1] * .6 + np.eye(20)[0] * .4, (len(V), 1)))

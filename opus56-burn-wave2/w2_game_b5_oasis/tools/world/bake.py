@@ -42,7 +42,7 @@ lvl = lambda v, k: next((v['lv'][j] for j in list(range(k, 9)) + list(range(k, -
 G = np.load(os.path.join(OUT, 'ground.npz')); D = np.load(os.path.join(OUT, 'dune.npz')); sc, sw = Scene(), Scene(); h = G['near_h']
 def grid_mesh(h, c, st):
     q = h[::st, ::st]; n = q.shape[0]; v = (np.arange(n) * st - h.shape[0] / 2) * c; X, Zz = np.meshgrid(v, v); P = np.stack([X, q, Zz], -1).reshape(-1, 3); j, i = np.mgrid[0:n - 1, 0:n - 1]; a = (j * n + i).ravel(); return P, np.concatenate([np.stack([a, a + n, a + 1], 1), np.stack([a + 1, a + n, a + n + 1], 1)])
-P, F = grid_mesh(h, .125, 4); sc.add(P, F); dP, dF = D['P'], D['F']; sc.add(dP - [0, .15, 0], dF)
+P, F = grid_mesh(h, .125, 4); sc.add(P, F); dP, dF = D['P'].copy(), D['F']; dP[:, 1] -= .15 + 6. * (np.maximum(np.abs(dP[:, 0]), np.abs(dP[:, 2])) < 128.5); sc.add(dP, dF)  # 遠い網は、近い砂の上へ顔を出さないよう内側だけ沈める
 for v in PR:
     for i in range(len(v['X'])):
         m = lvl(v, int(v['base'][i]))
@@ -97,7 +97,7 @@ IP = np.concatenate([v['pos'] + [0, 0, 0] + np.stack([np.zeros(len(v['X'])), np.
 for v in PR: n = len(v['X']); v['il'], v['ia'] = il[o:o + n], ia[o:o + n]; o += n; r = v['pk']; v['ilm'] = np.where(v['single'], 1., np.clip(v['il'] / max(v['il'][r].mean(), .02), 0, 3)); v['iam'] = np.where(v['single'], 1., np.clip(v['ia'] / max(v['ia'][r].mean(), .2), .55, 1.25))
 log('頂点へ焼いた')
 # 5) 地面：AO・灯り、歩ける面
-g = np.arange(1024) * .25 - 128; X, Zz = np.meshgrid(g, g); hq = h[::2, ::2]; gx, gz = np.gradient(nd.gaussian_filter(h, 1.), .125)[1][::2, ::2], np.gradient(nd.gaussian_filter(h, 1.), .125)[0][::2, ::2]; N = np.stack([-gx, np.ones_like(gx), -gz], -1).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True); P = np.stack([X, hq + .02, Zz], -1).reshape(-1, 3); gao = sc.ao(P, N, 40, 3.5).reshape(1024, 1024); gla = sc.lamps(P, N, LP, RL).reshape(1024, 1024); log('地面へ焼いた', gao.mean(), gla.max())
+g = np.arange(1024) * .25 - 128; X, Zz = np.meshgrid(g, g); hq = h[::2, ::2]; gx, gz = np.gradient(nd.gaussian_filter(h, 1.), .125)[1][::2, ::2], np.gradient(nd.gaussian_filter(h, 1.), .125)[0][::2, ::2]; N = np.stack([-gx, np.ones_like(gx), -gz], -1).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True); hm = nd.map_coordinates(h[::4, ::4], [(Zz + 128) / .5, (X + 128) / .5], order=1, mode='nearest'); P = np.stack([X, np.maximum(hq, hm) + .04, Zz], -1).reshape(-1, 3); gao = sc.ao(P, N, 40, 3.5).reshape(1024, 1024); gla = sc.lamps(P, N, LP, RL).reshape(1024, 1024); log('地面へ焼いた', gao.mean(), gla.max())
 Q = 512; gw = np.arange(Q) * .25 - 64; X, Zz = np.meshgrid(gw, gw); H0 = nd.map_coordinates(h, [(Zz + 128) / .125, (X + 128) / .125], order=1); PP = np.stack([X, H0 + 1.05, Zz], -1).reshape(-1, 3); y = sw.probe(PP, -1., 1.6).reshape(Q, Q); y = np.where(np.isfinite(y), np.maximum(y, H0), H0); bl = sw.block(np.stack([X, y, Zz], -1).reshape(-1, 3), .24, .34, 1.35).reshape(Q, Q).astype(bool)
 ok = np.zeros((Q, Q), bool); import collections; s0 = (int((38.2 + 64) / .25), int((-1.3 + 64) / .25)); dq = collections.deque()
 for dj in range(-6, 7):
