@@ -44,6 +44,8 @@ void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);if(dot(n,v)<0.)n=refl
  vec3 fo=${v3('foam')}*(uSunCol*sh*(.10+.62*df)+amb*(.62+.42*clamp(nf.z*.5+.5,0.,1.)))*mix(.66,1.04,smoothstep(.15,.75,pat));
  float back=pow(max(dot(-v,uSun),0.),3.);fo+=${v3('foam')}*uSunCol*sh*back*.25;
  colr=mix(colr,fo,m*mix(.95,.90,steep));
+ // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
+ {float g=abs(dot(normalize(vN),v));float fr=steep*smoothstep(1.2,2.6,sp);float cv=smoothstep(.0,.55,g+(st-.5)*.55);colr=mix(textureLod(uCol,uv,0.).rgb,colr,mix(1.,cv,fr*.92));}
  float edge=smoothstep(0.,.018,th);colr=mix(textureLod(uCol,uv,0.).rgb,colr,max(edge,m*.6));
  o=vec4(max(colr,0.),1.);}
 `;
