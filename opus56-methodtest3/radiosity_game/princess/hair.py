@@ -15,12 +15,14 @@ clo=np.concatenate([np.asarray(p) for p,m in zip(O.P,O.M) if m[0] in(SKIN,CLOTH,
 def push(P,gap):
     d,k=ct.query(P,k=6);w=1/(d+.003);w/=w.sum(1,keepdims=True);n=nrm((cln[k]*w[...,None]).sum(1));c=(clo[k]*w[...,None]).sum(1);h=((P-c)*n).sum(1);near=d[:,0]<.10;P=P+n*(np.clip(gap-h,0,.06)*near)[:,None];return P
 slerp=lambda a,b,t:nrm(a*(1-t)[:,None]+b*t[:,None])
-AF=lambda f:np.interp(f,[0,.40,.70,1],[.0,.60,1.02,1.30]);EF=lambda f:np.interp(f,[0,.22,.45,.70,.85,1],[.500,.490,.415,.215,.045,-.20])
+AF=lambda f:np.interp(f,[0,.40,.70,1],[.0,.60,1.02,1.30]);EF=lambda f:np.interp(f,[0,.22,.45,.70,.85,1],[.452,.446,.388,.205,.045,-.20])
 hl=lambda side,f:np.array([side*np.sin(AF(f))*np.cos(EF(f)),np.sin(EF(f)),np.cos(AF(f))*np.cos(EF(f))])
 WV=[]
 def strand(side,f,ga,layer,length,wave,front,s0=None):
     """生え際 f（0=額の真ん中、1=耳の前）から頭の上を後ろへ流れ、方位 ga（0=真横、-=後ろ）で落ちる"""
-    m=13;t=np.linspace(0,1,m);s0=hl(side,f) if s0 is None else s0;s1=nrm(np.array([[side*np.cos(ga),-.06-.10*f,np.sin(ga)]]))[0]
+    m=13;t=np.linspace(0,1,m)
+    if s0 is None:s0=hl(side,f);s0=nrm(s0+np.array([0,1.,0])*(.012+.020*layer)*(1-.55*f)*rng.uniform(.3,1.6)-np.array([0,0,.5])*.02*layer*f)
+    s1=nrm(np.array([[side*np.cos(ga),-.06-.10*f,np.sin(ga)]]))[0]
     mid=nrm(np.array([side*(.10+.62*f),1.0-.78*f,-.12-.10*f]));D=nrm(s0*((1-t)**2)[:,None]+mid*(2*t*(1-t))[:,None]*1.25+s1*(t**2)[:,None]);P=surf(D,(.0030+layer*.0040)*(.20+.80*ss(0,.30,t))+(.024-.014*f)*np.sin(np.pi*np.clip(t*1.15,0,1))**1.1+.004*t+.0022*np.sin(ga*31+layer*2.1)*ss(.1,.4,t))
     y1=P[-1,1];n=36;ye=length;q=np.linspace(0,1,n)[1:];y=y1+(ye-y1)*q**1.05
     # 落ちた先の目標：前の房は胸の前、後ろの房は背中
@@ -60,17 +62,25 @@ def ribbon(P,w,sd,dep,solid=0.,roll=0.):
 sd=0
 for side in(-1,1):
     for layer in range(4):
-        N_=[25,27,27,24][layer]
+        N_=[27,34,40,40][layer]
         for i in range(N_):
             f=np.clip((i+.5+rng.uniform(-.3,.3))/N_,0,1);front=f>(.80-.04*(layer%2));ga=(np.interp(f,[.72,1],[-.42,-.12]) if front else np.interp(f,[0,.4,.8,1],[-1.50,-1.12,-.62,-.42]))+rng.uniform(-.06,.06);ln=(rng.uniform(1.00,1.15) if front else rng.uniform(.90,1.08))+.02*layer
-            P,m=strand(side,f,ga,layer,ln,(1.3*side+(0. if front else ga*2.6)+(.12 if front else .5)*layer+rng.uniform(-.28,.28)*(.55 if front else 1),rng.uniform(.021,.032)),front);ribbon(P,rng.uniform(.0145,.0215)*(1.2 if layer==0 else 1.),(sd*37%61)/61,[.50,.70,.88,1.][layer],0.,rng.uniform(-.25,.25));sd+=1
+            P,m=strand(side,f,ga,layer,ln,(1.3*side+(0. if front else ga*2.6)+(.12 if front else .5)*layer+rng.uniform(-.28,.28)*(.55 if front else 1),rng.uniform(.021,.032)),front);ribbon(P,rng.uniform(.0145,.0215)*[1.2,.88,.70,.58][layer],(sd*37%61)/61,[.50,.70,.88,1.][layer],0.,rng.uniform(-.25,.25));sd+=1
     # 耳の後ろとうなじから落ちる房：首すじを隠し、肩の前へも回す
     for i in range(16):
         f=(i+.5)/16;front=i%3==0;s0=nrm(np.array([side*np.cos(-.25-1.1*f),-.10-.25*f,np.sin(-.25-1.1*f)]));ga=-.25-1.1*f if not front else -.18-.2*f;P,m=strand(side,1.,ga,i%3,rng.uniform(.95,1.10),(1.3*side+(0. if front else ga*2.6)+rng.uniform(-.28,.28)*(.55 if front else 1),rng.uniform(.020,.030)),front,s0);ribbon(P,rng.uniform(.015,.021),(sd*37%61)/61,.55+.1*(i%3),0.,rng.uniform(-.2,.2));sd+=1
+# 髪の流れから浮く、細い毛の束（同じ道すじを少しずらしてなぞる）
+for side in(-1,1):
+    for i in range(64):
+        f=rng.uniform(.02,1.);front=f>.78;ga=(np.interp(f,[.72,1],[-.42,-.12]) if front else np.interp(f,[0,.4,.8,1],[-1.50,-1.12,-.62,-.42]))+rng.uniform(-.09,.09);ln=(rng.uniform(.98,1.18) if front else rng.uniform(.88,1.10));P,m=strand(side,f,ga,3.4+rng.uniform(0,.9),ln,(1.3*side+(0. if front else ga*2.6)+(.12 if front else .5)*3+rng.uniform(-.55,.55),rng.uniform(.022,.038)),front);ribbon(P,rng.uniform(.0016,.0042),(sd*37%61)/61,rng.uniform(.85,1.05),0.,rng.uniform(-.4,.4));sd+=1
 # 生え際：額の線をぼかす短く細い房
 for side in(-1,1):
     for i in range(30):
-        f=(i+.5)/30;m=12;t=np.linspace(0,1,m);s0=hl(side,f);ga=np.interp(f,[0,.4,.8,1],[-1.45,-1.0,-.55,-.35]);s1=nrm(np.array([side*np.cos(ga),.35-.45*f,np.sin(ga)]));mid=nrm(np.array([side*(.10+.62*f),1.0-.78*f,-.12-.10*f]));D=nrm(s0*((1-t)**2)[:,None]+mid*(2*t*(1-t))[:,None]*1.25+s1*(t**2)[:,None]);P=surf(D,-.0040+.0050*ss(0,.16,t)+(.0150-.010*f)*np.sin(np.pi*np.clip(t*1.1,0,1))+.004*t);ribbon(P,rng.uniform(.0085,.0125),(sd*37%61)/61,.74+.2*(i%2),0.,0.);sd+=1
+        f=(i+.5)/30;m=12;t=np.linspace(0,1,m);s0=hl(side,f);ga=np.interp(f,[0,.4,.8,1],[-1.45,-1.0,-.55,-.35]);s1=nrm(np.array([side*np.cos(ga),.35-.45*f,np.sin(ga)]));mid=nrm(np.array([side*(.10+.62*f),1.0-.78*f,-.12-.10*f]));D=nrm(s0*((1-t)**2)[:,None]+mid*(2*t*(1-t))[:,None]*1.25+s1*(t**2)[:,None]);P=surf(D,-.0030+.0050*ss(0,.30,t)+(.0150-.010*f)*np.sin(np.pi*np.clip(t*1.1,0,1))+.004*t);ribbon(P,rng.uniform(.0085,.0125),(sd*37%61)/61,.74+.2*(i%2),0.,0.);sd+=1
+# 生え際の細い毛：額の肌から一本ずつ立ち上がり、後ろへ寝て髪へまぎれる。始まりの高さをばらばらにして、線をなくす
+for side in(-1,1):
+    for i in range(300):
+        f=np.clip((i+rng.uniform(0,1))/300,0,1)**.92;m=11;t=np.linspace(0,1,m);s0=hl(side,f);s0=nrm(s0+np.array([0,-1.,0])*(np.abs(rng.normal(0,.040))-.012)*(1-.45*f)+np.array([side*f,0,1-f])*.0);ga=np.interp(f,[0,.4,.8,1],[-1.45,-1.0,-.55,-.35])+rng.uniform(-.22,.22);s1=nrm(np.array([side*np.cos(ga),.55-.55*f,np.sin(ga)*.8]));mid=nrm(np.array([side*(.10+.62*f)+rng.uniform(-.10,.10),1.0-.78*f,-.02-.10*f]));tt=t*rng.uniform(.42,.75);D=nrm(s0*((1-tt)**2)[:,None]+mid*(2*tt*(1-tt))[:,None]*1.25+s1*(tt**2)[:,None]);P=surf(D,.0006+.0050*ss(0,.55,t)+(.0150-.009*f)*np.sin(np.pi*np.clip(tt*1.1,0,1))**1.4);ribbon(P,rng.uniform(.0005,.0012),(sd*37%61)/61,rng.uniform(.80,1.05),0.,0.);sd+=1
 # こめかみから頬へ、ほつれた細い巻き毛
 for side in(-1,1):
     for i in range(4):
@@ -86,11 +96,11 @@ for side in(-1,1):
     for f in np.linspace(0,1,nb_):
         if f<.52:s0=hl(side,f/.52)
         else:g_=(f-.52)/.48;a_=1.34+(2.55-1.34)*g_;e_=-.16-.62*g_**.8;s0=np.array([side*np.sin(a_)*np.cos(e_),np.sin(e_),np.cos(a_)*np.cos(e_)])
-        e1=.30-1.15*f;s1=np.array([-side*.02,np.sin(e1),-np.cos(e1)]);om=np.arccos(np.clip(s0@s1,-1,1));w_=min(f/.52,1.);up_=np.array([side*.25*w_,1.,0])*.42*(1-w_)*np.sin(np.pi*t)[:,None];D=nrm((np.sin((1-t)*om)[:,None]*s0+np.sin(t*om)[:,None]*s1)/np.sin(om)+up_);PP.append(surf(D,.0008+.0062*ss(0,.30,t)+(.0105*(1-w_)+.002)*np.sin(np.pi*np.clip(t*1.1,0,1))))
-    PP=np.array(PP);TT=nrm(np.gradient(PP,axis=1));NNc=nrm(PP-HC);Uc=np.stack([np.tile(np.linspace(0,9,nb_)[:,None],(1,nt_)),np.tile(t*.5,(nb_,1))],-1);Cc=np.concatenate([np.full((nb_,nt_,1),.46)+.16*ss(0,.3,t)[None,:,None],np.full((nb_,nt_,1),.5),np.ones((nb_,nt_,1)),np.ones((nb_,nt_,1))],-1);O.add('scalp'+str(side),PP.reshape(-1,3),grid(nt_,nb_),HAIR,N=NNc.reshape(-1,3),UV=Uc.reshape(-1,2),C=Cc.reshape(-1,4),T=TT.reshape(-1,3),W=hairw(PP.reshape(-1,3)))
+        e1=.30-1.15*f;s1=np.array([-side*.02,np.sin(e1),-np.cos(e1)]);om=np.arccos(np.clip(s0@s1,-1,1));w_=min(f/.52,1.);up_=np.array([side*.25*w_,1.,0])*.42*(1-w_)*np.sin(np.pi*t)[:,None];D=nrm((np.sin((1-t)*om)[:,None]*s0+np.sin(t*om)[:,None]*s1)/np.sin(om)+up_);PP.append(surf(D,.0002+.0066*ss(.02,.42,t)+(.0105*(1-w_)+.002)*np.sin(np.pi*np.clip(t*1.1,0,1))))
+    PP=np.array(PP);TT=nrm(np.gradient(PP,axis=1));NNc=nrm(PP-HC);Uc=np.stack([np.tile(np.linspace(0,9,nb_)[:,None],(1,nt_)),np.tile(t*.5,(nb_,1))],-1);Cc=np.concatenate([np.full((nb_,nt_,1),.46)+.16*ss(0,.3,t)[None,:,None],np.full((nb_,nt_,1),.5),np.ones((nb_,nt_,1)),np.broadcast_to(ss(0,.15,t)[None,:,None],(nb_,nt_,1))],-1);O.add('scalp'+str(side),PP.reshape(-1,3),grid(nt_,nb_),HAIR,N=NNc.reshape(-1,3),UV=Uc.reshape(-1,2),C=Cc.reshape(-1,4),T=TT.reshape(-1,3),W=hairw(PP.reshape(-1,3)))
 # ---- 冠：金の細い輪に、小さな弧と真珠と宝石 ----
 hw_=one('head');ta=np.linspace(-1.42,1.42,73);tilt=.30;RB=sq(lch(.50,.195,20))
-def crown(a,h):a=np.asarray(a,float);h=np.asarray(h,float);d=nrm(np.stack([np.sin(a)*1.02,np.cos(a)*np.cos(tilt)+.10,np.cos(a)*np.sin(tilt)],-1));return surf(d,.020)+h[...,None]*nrm(d*np.array([.55,.55,.30])+np.array([0,.80,.10]))
+def crown(a,h):a=np.asarray(a,float);h=np.asarray(h,float);d=nrm(np.stack([np.sin(a)*1.02,np.cos(a)*np.cos(tilt)+.10,np.cos(a)*np.sin(tilt)],-1));return surf(d,.0238)+h[...,None]*nrm(d*np.array([.55,.55,.30])+np.array([0,.80,.10]))
 hd=lambda n:np.tile(hw_,(n,1));tube('tiara_band',crown(ta,0*ta),.0023,GOLD,GC,hd(73),6);tube('tiara_band2',crown(ta*.985,0*ta+.0078),.0014,GOLD,GC,hd(73),5)
 np_=46;ap_=np.linspace(-1.36,1.36,np_);balls('tiara_pearls',crown(ap_,0*ap_+.0040),.0028,GEM,PC,hd(np_),1)
 npk=9;pk=np.linspace(-1.12,1.12,npk);gm=[];gr=[];gc_=[];dx=pk[1]-pk[0]
@@ -106,3 +116,5 @@ for s,sg in(('l',1),('r',-1)):
     I=np.where((np.abs(V[:nb,0]-sg*.071)<.012)&(V[:nb,1]>1.47)&(V[:nb,1]<1.53)&(np.abs(V[:nb,2]-.03)<.03))[0];p=V[I[np.argmin(V[I,1])]] if len(I) else np.array([sg*.07,1.49,.035]);p=p+[sg*.002,-.004,.002];balls('ear_'+s,np.array([p,p-[0,.0085,0]]),np.array([.0024,.0046]),GEM,np.array([RB,PC]),np.tile(hw_,(2,1)),2)
 nk=trimesh.Trimesh(Vs,tri(F1),process=False);n=72;a=np.linspace(0,2*np.pi,n,endpoint=False);Y=1.330-.022*np.cos(a)-.020*np.exp(-((a+np.pi)%(2*np.pi)-np.pi)**2/.18);o=np.stack([0*a,Y,0*a+.012],1);d=np.stack([np.sin(a),0*a,np.cos(a)],1);loc,ir,_=nk.ray.intersects_location(o,d);r=np.zeros(n);np.maximum.at(r,ir,np.linalg.norm(loc-o[ir],axis=1));r=np.where(r>.12,np.median(r[r<.12]),r);r=np.convolve(np.r_[r[-3:],r,r[:3]],np.ones(7)/7,'valid')+.0016;NP=o+d*r[:,None];cl,nn,ww,mm=bind(NP);NP=cl+nn*.0018;ww=np.pad(ww,((0,0),(0,len(names)-ww.shape[1])));tube('necklace',np.r_[NP,NP[:1]],.0009,GOLD,GC,np.r_[ww,ww[:1]],4);balls('pendant',np.array([NP[0]-[0,.006,-.0025],NP[0]-[0,.0135,-.0035]]),np.array([.0026,.0050]),GEM,np.array([PC,RB]),ww[[0,0]],2)
 k_=np.array([5,10,15,20,-5,-10,-15,-20]);balls('neck_drops',NP[k_]-np.array([0,.0052,-.0015]),.0025,GEM,RB,ww[k_],2)
+# 額の肌へ落ちる髪の影：生え際からの近さを、肌の色の三番目へ
+_sk=O.P[0];_d=nrm(_sk-HC);_az=np.abs(np.arctan2(_d[:,0],_d[:,2]));_el=np.arcsin(np.clip(_d[:,1],-1,1));_fs=np.linspace(0,1,200);_he=np.interp(_az,AF(_fs),EF(_fs));_hp=np.concatenate([surf(np.array([hl(s,f) for f in _fs]),0.) for s in(-1,1)]);_dd=cKDTree(_hp).query(_sk)[0];O.C[0][:,2]=np.where((_el>_he)&(_az<1.35),1.,np.exp(-(_dd/.011)**1.15))*(_sk[:,1]>1.45)

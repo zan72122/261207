@@ -35,6 +35,7 @@ void main(){vec3 N=normalize(vN),v=normalize(uEye-vW);if(!gl_FrontFacing)N=-N;ui
    float ear=smoothstep(.062,.072,abs(p.x))*smoothstep(1.47,1.50,p.y)*smoothstep(1.57,1.55,p.y); al0=mix(al0,lch(.78,.085,28.),ear*.5);
    float lp=smoothstep(.42,.70,vC.r)*face; vec3 lc=mix(lch(.665,.098,22.),lch(.630,.100,20.),vC.g); al0=mix(al0,lc,lp*.88);
    float line=exp(-pow((p.y-lipP.y)/max(.0016,.6*fwidth(p.y)),2.))*lp*min(1.,.0016/max(.6*fwidth(p.y),1e-5)+.35); al0*=1.-.35*line;
+   {float hs=vC.b*(.84+.28*vn(vec3(atan(p.x,p.z-.03)*46.,p.y*22.,1.))); al0*=mix(vec3(1.),vec3(.52,.38,.30),clamp(hs,0.,1.)*.78);}   // 生え際：髪の根もとの色と影
    al0*=1.+.02*vn(p*900.)+.03*(vn(p*60.)-.5);
    vec3 w3=vec3(.36,.25,.21); vec3 dl=clamp((vec3(nl)+w3)/(1.+w3),0.,1.); dl*=dl*mix(vec3(1.),vec3(1.05,.95,.92),.5)+(1.-dl)*vec3(.40,.31,.28); float a1=max(ao,.05); vec3 aoC=pow(vec3(a1),vec3(.62,1.0,1.05))+vec3(.050,.012,.014);
    c=al0*(A0*aoC*1.22+S*.86*dl); float ro=mix(.46,.26,lp); float F=.028+.97*pow(1.-nv,5.);
@@ -56,8 +57,8 @@ void main(){vec3 N=normalize(vN),v=normalize(uEye-vW);if(!gl_FrontFacing)N=-N;ui
  } else if(m==3u){ // 髪：繊維に沿った二本の照り
    S=mix(S,vec3(dot(S,vec3(.30,.50,.20))),.42);ao=mix(.40,1.,ao); A0=mix(A0,vec3(dot(A0,vec3(.3,.5,.2)))*vec3(1.06,1.,.98),.45);
    float sd=vC.g*61.; float u=vUV.x; float s1=vn(vec3(u*18.+sd,vUV.y*1.3,sd)),s2=vn(vec3(u*52.+sd*3.,vUV.y*2.2,sd+4.)),s3=vn(vec3(u*130.+sd*7.,vUV.y*3.,sd+9.)); float fw=fwidth(u); s1*=smoothstep(.10,.03,fw); s2*=smoothstep(.034,.010,fw); s3*=smoothstep(.014,.004,fw); float st=s1*.35+s2*.4+s3*.35;
-   float ed=1.-pow(abs(u*2.-1.),1.0); al=vC.b>.5?1.:smoothstep(.02,.34,ed+.26*(s2+.6*s3)+.10-smoothstep(.62,1.,vUV.y)*.62); al=vC.b>.5?1.:clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.)*mix(1.,sqrt(vC.a),.6);
-   float dep=vC.r; vec3 base=mix(lch(.350,.048,58.),lch(.590,.080,68.),clamp(.10+.50*st+.40*smoothstep(.05,.80,vUV.y),0.,1.)); base*=mix(.40,1.22,dep); base=mix(base,lch(.66,.086,74.),.26*clamp(s1,0.,1.));
+   float ed=1.-pow(abs(u*2.-1.),1.0); al=vC.b>.5?1.:smoothstep(.02,.34,ed+.26*(s2+.6*s3)+.10-smoothstep(.62,1.,vUV.y)*.62-smoothstep(.055,.0,vUV.y)*.55); if(vC.b>.5){float g=vC.a*1.35-.12-vn(vec3(u*46.,vUV.y*3.,2.))*.62-vn(vec3(u*120.,vUV.y*5.,7.))*.30;al=clamp(g/max(fwidth(g),.05)+.5,0.,1.);}else al=clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.)*mix(1.,sqrt(vC.a),.6);
+   float dep=vC.r; vec3 base=mix(lch(.350,.048,58.),lch(.590,.080,68.),clamp(.10+.50*st+.40*smoothstep(.05,.80,vUV.y),0.,1.)); base*=mix(.40,1.22,dep);base=mix(base,lch(.56,.062,55.),(1.-step(.5,vC.b))*smoothstep(.10,.0,vUV.y)*.55); base=mix(base,lch(.66,.086,74.),.26*clamp(s1,0.,1.));
    vec3 t=normalize(T+N*(.22*st)); float tl=dot(t,L),tv=dot(t,v); float dif=sqrt(max(0.,1.-tl*tl)); float wrap=clamp((nl+.45)/1.45,0.,1.);
    vec3 rgb=base; c=rgb*(A0*ao*.98+S*dif*wrap*.62*(.35+.65*ao)); float th=dot(t,h); float k1=pow(max(1.-pow(th+.06+.10*s2,2.),0.),220.),k2=pow(max(1.-pow(th-.10+.12*s3,2.),0.),60.); float back=pow(max(dot(-v,L),0.),3.);
    c+=S*(vec3(.30,.27,.22)*k1*.30+rgb*k2*.85)*wrap*ao; c+=rgb*S*back*.75*(1.-ao*.3)*(.5+.5*st); vec3 r=reflect(-v,normalize(N+t*.0)); float ta=dot(t,normalize(v+vec3(0,1,0)));float ks=pow(max(1.-pow(ta+.08*s2,2.),0.),26.); c+=dot(A0,vec3(.33))*vec3(1.04,1.,.92)*ks*.13*ao*(.6+.6*st); c+=rgb*A0*pow(1.-nv,3.)*.4*ao;

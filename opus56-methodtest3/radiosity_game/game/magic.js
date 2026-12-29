@@ -2,6 +2,8 @@
 'use strict';
 const TREES=[[-4.15,4.15],[4.2,-4.1],[4.2,4.2]],ARC=[[5,-2.5],[5,0],[5,2.5],[-2.5,5],[0,5],[2.5,5]],PALE=lch(.90,.055,72);
 const nrmC=c=>{const m=Math.max(...c);return c.map(x=>x/m);};
+// 幾つかの光を合わせた色。平均では灰に寄るので、もとの光の平均の鮮やかさまで戻す
+const mixC=L=>{const s=c=>1-Math.min(...c)/Math.max(...c),m=nrmC([0,1,2].map(i=>L.reduce((a,x)=>a+x[i],0)/L.length)),t=L.reduce((a,x)=>a+s(x),0)/L.length*.85,k=clamp(t/Math.max(s(m),.02),1,3);return m.map(x=>1-(1-x)*k).map(x=>Math.max(x,.05));};
 Object.assign(Play.prototype,{
   // 床の一点に日を通している開口。染まっていなければ -1
   beamAt(x,z,y=.02){const d=this.W.sunD,tx=(-5-x)/d[0],tz=(-5-z)/d[2],t=Math.min(tx>0?tx:1e9,tz>0?tz:1e9);if(t>1e8)return-1;const h=y+d[1]*t;if(h>6.4||h<.3)return-1;const k=tx<tz?clamp(Math.floor((5-(z+d[2]*t))/2.5),0,3):4+clamp(Math.floor((x+d[0]*t+5)/2.5),0,3),s=this.W.slot[k],u=tx<tz?z+d[2]*t-s.c[2]:x+d[0]*t-s.c[0];return this.at[k]>=0&&Math.abs(u)<.90?k:-1;},
@@ -46,7 +48,7 @@ Object.assign(Play.prototype,{
     else if(j.k==='tree'){const p=TREES[j.v];this.gz=[p[0],1.65,p[1]];this.pose(this.arm.length?'hold':'reach');if(on(.7)){S.noise(0,.5,2200,3600,.8,.05,this.pan([p[0],1,p[1]]),.4);S.harp(16,.04,.1,0,1.4);L.petals([p[0],1.75,p[1]],[lch(.93,.022,95),lch(.90,.030,85)],9,.35,.5,{r:.42,delay:.9});this.shake=[j.v,this.time];}if(t>2.7)this.end();}
     else if(j.k==='stone'){const c=j.c,q=[c[0]-(c[0]>4?.21:0),1.12,c[1]-(c[1]>4?.21:0)];this.gz=t<1.5?q:v3.add(q,[0,clamp((t-1.5)*.7,0,1.1),0]);this.pose(this.arm.length?'hold':'touch');if(on(.75)){this.W.pour(q,this.last||PALE,.95,.30);S.harp(12,.05,0,this.pan(q),2.2);S.harp(19,.035,.18,this.pan(q),2);S.harp(24,.025,.36,this.pan(q),1.8);this.note('stone',1);}if(t>3.0)this.end();}},
   // 光が届いた先で起こること
-  give(to,v,c,p){const W=this.W,L=this.LT,S=this.S,m=[0,1,2].map(i=>c.reduce((a,x)=>a+x[i],0)/c.length),mc=nrmC(m);this.last=c[c.length-1];S.bloom(this.pan(p));this.note('pour:'+to,Array.isArray(v)?v.map(x=>+x.toFixed(1)):v);
+  give(to,v,c,p){const W=this.W,L=this.LT,S=this.S,mc=mixC(c);this.last=c[c.length-1];S.bloom(this.pan(p));this.note('pour:'+to,Array.isArray(v)?v.map(x=>+x.toFixed(1)):v);
     const spread=(q,R,g)=>c.forEach((x,i)=>{const a=i*2.1+.6,o=c.length>1?R*.42:0;W.pour([q[0]+Math.sin(a)*o,q[1],q[2]+Math.cos(a)*o],x,R*(c.length>1?.82:1),g);});
     if(to==='rose'){this.roseC[v]={c:c.length>1?mc:c[0],t:0};this.roseB[v]=1;spread([p[0],.02,p[2]],.95,.45);L.petals([p[0],1.0,p[2]],c,9,.7,.7,{r:.25});}
     else if(to==='tree'){this.fruC[v]={c:mc,t:0};L.petals([p[0],1.75,p[2]],c,18,.4,.6,{r:.45,delay:1.2});spread([p[0],.02,p[2]],.9,.35);}
