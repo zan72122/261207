@@ -142,13 +142,14 @@ impl Lock {
 }
 pub struct Hair { pub l: Vec<Lock>, pub cap: Option<Arc<Body>>, pub hx: Xf, pub k: f32 }
 pub fn hairline(h: V3) -> f32 { // >0 が生え際より上（髪の側）。頭の座標
-    let x = h.x.abs(); let front = h.y - (7.0 - 0.050 * x * x - 0.0016 * x.powi(4) + 0.3 * (-((x - 0.) / 1.2).powi(2)).exp() * -1.0); let side = -(h.z - (3.6 + 0.35 * (h.y - 2.))); if h.z > 0. { smax(front, side, 0.8) } else { smax(front, side, 0.8).max(h.y + 6.5) } }
+    let x = h.x.abs(); let front = h.y - (7.0 - 0.050 * x * x - 0.0016 * x.powi(4) + 0.3 * (-((x - 0.) / 1.2).powi(2)).exp() * -1.0); let side = -(h.z - (3.6 + 0.35 * (h.y - 2.))); // 下の縁：もみあげは耳の前で短く、耳の後ろからうなじへゆるく下がる
+    let lo = h.y - mix(-6.2, -1.4, smooth(-6.5, -0.5, h.z)); smin(smax(front, side, 0.8), lo, 0.9) }
 impl Hair {
     fn capd(&self, p: V3) -> f32 { match &self.cap { None => 1e3, Some(b) => { let h = b.hx.inv(p); let mut c = b.head.base(h) - 0.30 - 0.85 * smooth(5.0, 9.5, h.y) * smooth(9.0, 6.0, h.z); c = smax(c, -hairline(h), 0.5); c * b.hx.s } } }
     pub fn dist(&self, p: V3) -> f32 { let mut d = self.capd(p); for l in &self.l { if l.c.boxd(p) * 1.0 < d + self.k + 3. { d = smin(d, l.ev(p).0, self.k) } }
         // 分け目：浅い溝を1本通し、左右の房の端をそろえる
         if d < 1.5 && p.y > 151. { let h = self.hx.inv(p); if h.y > 6.5 { let x = h.x - (1.3 - 0.9 * clamp((7.4 - h.z) / 10.9, 0., 1.)); d += 0.17 * (-(x / 0.26).powi(2)).exp() * smooth(-4.6, -3.0, h.z) * smooth(6.5, 7.5, h.y) } } d }
-    pub fn pick(&self, p: V3) -> Option<(usize, f32, f32, usize, f32, f32)> { let mut b = f32::MAX; let mut r = None; for (i, l) in self.l.iter().enumerate() { if l.c.boxd(p) < b + 1. { let e = l.ev(p); if e.0 < b { b = e.0; r = Some((i, e.1, e.2, e.3, e.4, e.5)) } } } r }
+    pub fn pick(&self, p: V3) -> Option<(usize, f32, f32, usize, f32, f32)> { let mut b = f32::MAX; let mut r = None; for (i, l) in self.l.iter().enumerate() { if l.c.boxd(p) < b + 1. { let e = l.ev(p); if e.0 < b { b = e.0; r = Some((i, e.1, e.2, e.3, e.4, e.5)) } } } if self.capd(p) < b - 0.05 { r = Some((self.l.len(), 0., 0., 0, 0., 0.)) } r }
 }
 impl Field for Hair { fn d(&self, p: V3) -> f32 { self.dist(p) }
     fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { let u = self.l.iter().map(|q| q.ev(c).0).fold(self.capd(c), f32::min); let l = u + 2.4 * r + 2. * self.k + 0.5; Some(Box::new(Hair { l: self.l.iter().filter(|q| q.c.boxd(c) <= l + 1. && q.ev(c).0 <= l).map(|q| { let mut q = q.clone(); q.sp = q.c.span(c, r); q }).collect(), cap: if self.capd(c) <= l + 1. { self.cap.clone() } else { None }, hx: self.hx, k: self.k })) } }
@@ -182,6 +183,8 @@ pub fn hair_attr(h: &Hair, p: V3) -> Attr { let i = h.pick(p).map_or(0, |x| x.0)
 /// 決めた房 i の座標で測った属性。毛筋の座標（u,v）だけが房ごとに切り替わり、色と毛の向きは近い房どうしで溶け合う
 pub fn hair_attr_of(h: &Hair, p: V3, i: usize) -> Attr {
     let (root, mid, tip) = (oklch(0.56, 0.078, 66.), oklch(0.65, 0.088, 73.), oklch(0.76, 0.088, 82.));
+    // 下地（耳のまわり）：耳の前から後ろ上へとかした毛流れ。毛筋は画素側で位置から描く（番号 1 が目印）
+    if i >= h.l.len() { let g = h.hx.inv(p); let c = cmix(root, mid, 0.30 + 0.25 * smooth(-4., 3., g.y)); return at(c, 0.46).tan(v3(0., 0.36, -1.).norm()).metal(0.5).sheen(0.5).sss(1.).det(3).w(1., 0.) }
     let l = &h.l[i]; let (d0, _, _, _, u, vv) = l.ev(p); let (mut col, mut tan, mut ws) = (sp(0.), sp(0.), 0f32);
     for (k, q) in h.l.iter().enumerate() {
         if k != i && q.c.boxd(p) > d0 + 1.2 { continue }
@@ -189,7 +192,7 @@ pub fn hair_attr_of(h: &Hair, p: V3, i: usize) -> Attr {
         let m = q.c.p.len() - 1; let tn = |k: usize| (q.c.p[(k + 1).min(m)] - q.c.p[k.max(1) - 1]).norm(); let t = (tn(sg) + tn(sg + 1)).norm();
         let c = cmix(cmix(root, mid, smooth(0.0, 0.25, s)), tip, smooth(0.40, 1.0, s)); let c = cmix(c, if q.id > 0.5 { oklch(0.76, 0.100, 80.) } else { oklch(0.47, 0.085, 54.) }, 0.22 * (q.id - 0.5).abs() * 2.);
         col += c * w; tan += t * w; ws += w }
-    at(col / ws, 0.42).tan(tan.norm()).metal(0.5 + 0.38 * clamp(u, -1.3, 1.3)).sheen(0.5 + 0.38 * clamp(vv, -1.3, 1.3)).sss(l.id).det(3).w(1., 0.) }
+    at(col / ws, 0.42).tan(tan.norm()).metal(0.5 + 0.38 * clamp(u, -1.3, 1.3)).sheen(0.5 + 0.38 * clamp(vv, -1.3, 1.3)).sss(l.id * 0.96).det(3).w(1., 0.) }
 pub struct ArcF<T: Field>(pub Arc<T>); impl<T: Field> Field for ArcF<T> { fn d(&self, p: V3) -> f32 { self.0.d(p) } fn cull(&self, c: V3, r: f32) -> Option<Box<dyn Field>> { self.0.cull(c, r) } }
 
 pub fn parts(b: &Arc<Body>) -> Vec<Part> {
