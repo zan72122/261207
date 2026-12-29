@@ -3,7 +3,7 @@ import sys,os; from princess import *; from packio import srgb
 wd=sys.argv[1]; sk=sys.argv[2] if len(sys.argv)>2 else wd+'/skirt.npy'; P=Princess(); P.wd=wd; G=P.mats(1.)
 if os.path.exists(sk): X=np.load(sk)
 else: X,_=simulate_skirt(P,G); np.save(sk,X)
-parts=assemble(P,X,G,nclump=int(os.environ.get('CLUMP',250)),per=int(os.environ.get('PER',20))); J=P.J
+parts=assemble(P,X,G,nclump=int(os.environ.get('CLUMP',230)),per=int(os.environ.get('PER',20))); J=P.J
 jp=lambda n:P.place(P.apply(P.J[n][:1],P.near(P.J[n][:1]),G))[0]
 br,sp,nk=jp('breast.L')[2],jp('spine04')[2],jp('neck01')[2]; bx=P.place(P.apply(P.v0[P.body],P.W[P.body],G)); axis=bx[(bx[:,2]>br-.05)&(bx[:,2]<br+.05)].mean(0); fw=np.array([HEAD[0],HEAD[1],0]); tb=cKDTree(bx)
 def breath(w): # spatial weight so skin, cloth and hair move together
