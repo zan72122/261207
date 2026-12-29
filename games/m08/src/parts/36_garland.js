@@ -13,7 +13,7 @@ PARTS.Garland = class {
   }
   where(i) { return this.flags[i % this.n].f.getWorldPosition(new THREE.Vector3()); }
   add({ map, uv = [0, 0, 1, 1], gold = false }) {
-    const i = this.count % this.n, o = this.flags[i]; if (this.count >= this.n || gold) o.m.material = this.gold; const g = o.d.geometry.clone(), a = g.attributes.uv; for (let k = 0; k < a.count; k++) a.setXY(k, uv[0] + a.getX(k) * uv[2], uv[1] + a.getY(k) * uv[3]); o.d.geometry = g; o.d.material.map = map; o.d.material.needsUpdate = true; o.f.visible = true; o.s.x = 0; o.s.t = 1; o.w.kick(5); this.count++; return i;
+    const i = this.count % this.n, o = this.flags[i]; if (this.count >= this.n || gold) o.m.material = this.gold; const g = (this.face ??= new THREE.PlaneGeometry(.86, .86)).clone(), a = g.attributes.uv; o.d.geometry.dispose(); for (let k = 0; k < a.count; k++) a.setXY(k, uv[0] + a.getX(k) * uv[2], uv[1] + a.getY(k) * uv[3]); o.d.geometry = g; o.d.material.map = map; o.d.material.needsUpdate = true; o.f.visible = true; o.s.x = 0; o.s.t = 1; o.w.kick(5); this.count++; return i;
   }
   /* 顔の絵が受ける明るさ */
   set lit(c) { for (const o of this.flags) o.d.material.color.copy(c); }
