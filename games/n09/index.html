@@ -252,7 +252,7 @@ vec3 shade(vec3 P,vec3 N,vec3 alb,float ao,vec4 m,float lit){
   vec3 e=mix(uAmbG.rgb,uAmbS.rgb,N.y*.5+.5)*aoc;
   e+=uMoonC.rgb*pow(clamp(dot(N,uMoonD.xyz)*.5+.5,0.,1.),2.)*mix(1.,ao,.6);
   vec3 sp=vec3(0.);
-  for(int i=0;i<3;i++){ vec3 L=mix(uFd[i].xyz,normalize(vec3(uFd[i].xy,.55)),far); float d=dot(N,L); e+=uFc[i].rgb*pow(clamp((d+.55)/1.55,0.,1.),1.4)*mix(ao,1.,.35)*(1.-.45*far); if(m.x>.01){ vec3 H=normalize(L+V); sp+=uFc[i].rgb*pow(max(dot(N,H),0.),mix(8.,90.,m.x))*m.x*2.2; } }
+  for(int i=0;i<3;i++){ vec3 L=mix(uFd[i].xyz,normalize(vec3(uFd[i].xy,.55)),far); float d=dot(N,L); e+=uFc[i].rgb*pow(clamp((d+.55)/1.55,0.,1.),1.4)*mix(ao,1.,.35)*(1.-.60*far); if(m.x>.01){ vec3 H=normalize(L+V); sp+=uFc[i].rgb*pow(max(dot(N,H),0.),mix(8.,90.,m.x))*m.x*2.2; } }
   for(int i=0;i<3;i++){ if(uLc[i].a<=0.)continue; vec3 v=uLp[i].xyz-P; float d2=dot(v,v); vec3 L=v/sqrt(d2); float a=1./(1.+d2*uLc[i].a); e+=uLc[i].rgb*a*pow(clamp((dot(N,L)+.45)/1.45,0.,1.),1.2)*mix(ao,1.,.3); if(m.x>.01){ vec3 H=normalize(L+V); sp+=uLc[i].rgb*a*pow(max(dot(N,H),0.),mix(8.,90.,m.x))*m.x*1.6; } }
   e*=1.-.30*far*(1.-uK.y); e+=WARM*far*uK.y*(.10+.16*clamp(1.-P.y*.12,0.,1.))*ao; // 祭りのあかりの照り返し
   e+=WARM*m.y*lit*.86*(.55+.45*ao);
@@ -354,7 +354,7 @@ vec3 at(float t){
 }
 void main(){
   float t=uF0.w,life=uF2.x,al,tl=uF1.w,rnd=iD.y;
-  if(uF3.z>.5){ float L=uF4.z; float u=mod(t+rnd*L,L); if(t-u<-.001&&t<u)al=0.; else al=1.; float born=t-u; if(born<0.||born>life-L)al=0.; al*=smoothstep(0.,.1,u)*smoothstep(L,L*.45,u); t=u; }
+  if(uF3.z>.5){ float L=uF4.z; float u=mod(t+rnd*L,L); if(t-u<-.001&&t<u)al=0.; else al=1.; float born=t-u; if(born<0.||born>life-L)al=0.; al*=smoothstep(0.,.1,u)*smoothstep(L,L*.66,u); t=u; }
   else { float dl=iA.w; al=smoothstep(0.,.15,t)*(1.-smoothstep(life*(.46+.22*rnd),life*(.74+.26*rnd),t)); if(length(iB.xyz)>.001){ float on=smoothstep(dl,dl+.10,t); al=mix(step(rnd,.06)*.8,on*(1.-smoothstep(dl+.7+.4*rnd,dl+1.0+.6*rnd,t)),step(dl,t)); } }
   float tw=mix(1.,step(.42,h11(floor(uCam.w*13.+rnd*71.)+rnd*913.))*1.5+.12,uF3.y*smoothstep(life*.38,life*.62,t)); al*=tw;
   float fr=aQ.x<-.5?1.:0.,bk=aQ.x>1.5?1.:0.,s=clamp(aQ.x,0.,1.); vec3 P=at(t-s*tl),Q=at(t-min(s+.12,1.12)*tl); vec4 c=uVP*vec4(P,1.),q=uVP*vec4(Q,1.),h0=uVP*vec4(at(t),1.); vec2 S=uScr.xy*.5; vec2 a=c.xy/c.w*S,b=q.xy/q.w*S; vec4 e0=uVP*vec4(at(t-tl),1.); vec2 hs=h0.xy/h0.w*S; vec2 d=a-b; float l=length(d); d=normalize((l>.6?d/l:vec2(0.))+(hs-e0.xy/e0.w*S)*.02+vec2(0.,-.0004)); vec2 n=vec2(-d.y,d.x);
@@ -370,7 +370,7 @@ float star(vec2 p,float r){ const vec2 k1=vec2(.809016994,-.587785252),k2=vec2(-
 void main(){ float r=length(vQ); vec3 c=vC.rgb; float a=0.; int k=int(vK.x+.5);
   if(k==0){ if(r>1.)discard; a=exp(-r*r*7.)*(1.-r*r); }
   else if(k==1){ float d=star(vQ*1.18,.92),w=fwidth(vQ.x)*1.2; a=smoothstep(w,-w,d); c=mix(c,vec3(1.,.97,.88),smoothstep(-.05,-.42,d)*.55)*(1.+vK.w*smoothstep(-.16,-.02,d)); }
-  else if(k==2){ if(r>1.)discard; float d=(r-.80)/.10; a=exp(-d*d)+.16*smoothstep(1.,.2,r)*smoothstep(0.,.8,r); }
+  else if(k==2){ if(r>1.)discard; float d=(r-.80)/mix(.10,.055,vK.w); a=exp(-d*d)+.16*(1.-vK.w)*smoothstep(1.,.2,r)*smoothstep(0.,.8,r); }
   else if(k==3){ a=exp(-vQ.x*vQ.x*5.)*exp(-vQ.y*vQ.y*4.)*smoothstep(1.,.7,max(abs(vQ.x),abs(vQ.y))); }
   else if(k==4){ if(r>1.)discard; a=exp(-r*r*60.)*1.6+exp(-r*r*9.)*.50*(1.-r); c=mix(c,vec3(1.,.97,.9),.6*exp(-r*r*46.)); }
   else { if(r>1.)discard; a=(1.-r*r); a*=a*.7; }
@@ -457,12 +457,12 @@ const SHAPES = {
   kamuro: () => sph(330).map(p => [V.mul([p[0], Math.abs(p[1]) * .30 + .08 * p[1] + .02, p[2]], rr(.42, 1)), RN() < .12 ? 1 : 0, rr(.8, 1.15)]),
   niji: () => { const o = []; for (let k = 0; k < 7; k++) { const r = 1 - k * .072, n = 88 - k * 5; for (let i = 0; i < n; i++) { const a = PI * (i + .5) / n; o.push([[Math.cos(a) * r, Math.sin(a) * r * .62, 0], k, 1.1]); } } return o.filter(p => p[1] < 4); },
   niji2: () => { const o = []; for (let k = 4; k < 7; k++) { const r = 1 - k * .072, n = 88 - k * 5; for (let i = 0; i < n; i++) { const a = PI * (i + .5) / n; o.push([[Math.cos(a) * r, Math.sin(a) * r * .62, 0], k - 4, 1.1]); } } return o; },
-  taki: () => Array.from({ length: 420 }, (_, i) => [[-1 + 2 * ((i * .61803) % 1), rr(-.004, .004), rr(-.02, .02)], i % 5 === 0 ? 1 : 0, rr(.8, 1.2)])
+  taki: () => Array.from({ length: 420 }, (_, i) => [(x => [x, .030 * x * x - .015 + rr(-.004, .004), rr(-.02, .02)])(-1 + 2 * ((i * .61803) % 1)), i % 5 === 0 ? 1 : 0, rr(.8, 1.2)])
 };
 const FWT = { // 形ごとの動き：ひろがる速さ・落ち方・尾の長さ・寿命・線の太さ
   kiku: { k: 2.6, g: .55, tail: .62, life: 2.0, w: 2.1, sh: 1 }, botan: { k: 3.4, g: .45, tail: .16, life: 1.8, w: 3.0 }, yanagi: { k: 2.0, g: 1.75, tail: 1.05, life: 2.9, w: 2.1, sh: .35 }, yashi: { k: 2.7, g: .95, tail: .55, life: 2.0, w: 3.6 }, senrin: { k: 3.6, g: .30, tail: .12, life: 2.2, w: 2.6, r2: .19, k2: 4 },
   heart: { k: 4.2, g: .34, tail: .09, life: 2.2, w: 3.5, pic: 1 }, hoshi: { k: 4.2, g: .34, tail: .11, life: 2.2, w: 3.2, pic: 1 }, niko: { k: 4.4, g: .30, tail: .08, life: 2.3, w: 3.2, pic: 1 }, kitsune: { k: 4.4, g: .30, tail: .08, life: 2.3, w: 3.1, pic: 1 }, chou: { k: 4.4, g: .30, tail: .08, life: 2.3, w: 3.1, pic: 1 }, hana: { k: 4.0, g: .32, tail: .12, life: 2.2, w: 3.2, pic: 1 }, dosei: { k: 4.0, g: .32, tail: .10, life: 2.2, w: 3.0, pic: 1 }, uzu: { k: 3.4, g: .32, tail: .13, life: 2.2, w: 3.1, pic: 1 }, sakana: { k: 4.4, g: .30, tail: .08, life: 2.3, w: 3.1, pic: 1 },
-  kamuro: { k: 1.5, g: 1.75, tail: 1.5, life: 4.6, w: 2.3, sh: .3 }, niji: { k: 3.0, g: .22, tail: .16, life: 3.4, w: 3.2, pic: 1 }, taki: { k: 1, g: 2.6, tail: .55, life: 5.2, w: 2.0, mode: 1, L: 1.7 }
+  kamuro: { k: 1.5, g: 1.75, tail: 1.5, life: 4.6, w: 2.3, sh: .3 }, niji: { k: 3.0, g: .22, tail: .16, life: 3.4, w: 3.2, pic: 1 }, taki: { k: 1, g: 2.6, tail: .55, life: 5.2, w: 2.0, mode: 1, L: 2.1 }
 };
 const FC = { au: [1, .40, .07], pk: [1, .07, .25], bl: [.06, .27, 1], gr: [.07, 1, .18], vi: [.33, .11, 1], rd: [1, .05, .025], or: [1, .19, .02], wh: [1, .76, .50], aq: [.03, .76, .86], ye: [1, .64, .07], ro: [1, .25, .36] };
 const TYPES = [['kiku', ['au', 'rd'], ['wh', 'pk'], ['au', 'bl'], ['ye', 'gr']], ['heart', ['pk', 'ro'], ['rd', 'pk'], ['ro', 'wh']], ['botan', ['bl', 'wh'], ['pk', 'ye'], ['gr', 'wh'], ['vi', 'aq']], ['hoshi', ['ye', 'or'], ['aq', 'wh'], ['ye', 'pk']], ['niko', ['ye', 'or', 'pk'], ['aq', 'wh', 'pk']], ['hana', ['ro', 'ye', 'pk'], ['vi', 'ye', 'aq'], ['wh', 'ye', 'pk']], ['yanagi', ['au', 'au'], ['wh', 'au']], ['chou', ['aq', 'vi', 'ye'], ['pk', 'or', 'wh']], ['senrin', ['pk', 'ye', 'aq', 'gr'], ['vi', 'ro', 'bl', 'wh']], ['sakana', ['or', 'ye', 'wh'], ['aq', 'bl', 'wh']], ['dosei', ['or', 'aq'], ['vi', 'ye'], ['ye', 'pk']], ['kitsune', ['or', 'wh', 'pk'], ['wh', 'ye', 'pk']], ['yashi', ['gr', 'ye'], ['or', 'ye'], ['pk', 'wh']], ['uzu', ['pk', 'ye', 'aq'], ['bl', 'aq', 'wh']]];
@@ -669,13 +669,13 @@ const group = () => LG[S.round % 4];
 function sparksFrom(b) {
   const g = group(); for (let i = 0; i < NSP[b.lv]; i++) {
     let L = null; if (S.climax) { const c = g.filter(l => l.on); L = c.length ? c[RN() * c.length | 0] : null; if (L) { spark(b, L, i, 2); continue; } }
-    if (!S.climax && S.rest <= 0 && S.tok >= COST[b.lv]) { L = pickLight(b); if (L) { S.tok -= COST[b.lv]; S.assigned++; L.res = 1; spark(b, L, i, 0); continue; } }
+    if (!S.climax && S.rest <= 0 && (S.tok >= COST[b.lv] || (S.want && S.want.k === 'yatai' && !S.want.goal && !S.want.res && S.tok > -2))) { L = pickLight(b); if (L) { S.tok -= COST[b.lv]; S.assigned++; L.res = 1; spark(b, L, i, 0); continue; } }
     let B0 = null, bd = 1e9; for (const q of BEANS) { if (q.goal >= S.beanSt) continue; const d = Math.abs(scr([q.x, q.y, BANK])[0] - b.sx) + RN() * 30; if (d < bd) { bd = d; B0 = q; } } if (!B0) { S.beanSt++; B0 = BEANS[RN() * NB | 0]; } B0.goal = S.beanSt; spark(b, { p: [B0.x, B0.y, BANK + .08], bean: B0, k: 'bean' }, i, 1);
   }
 }
 function pickLight(b) {
   const g = group(), free = g.filter(l => !l.goal && !l.res); if (!free.length) return null; let c = free; if (S.round % 4 === 0) { const st = free.filter(l => l.k === 'yatai'), la = free.filter(l => l.k !== 'yatai'); c = (S.assigned % 6 === 3 && st.length) || !la.length ? st : la; }
-  if (S.want && c.includes(S.want)) { const w = S.want; S.want = null; return w; } let best = null, bd = 1e9; for (const l of c) { const s = scr(lpos(l)), d = Math.hypot(s[0] - b.sx, (s[1] - b.sy) * .35); if (d < bd) { bd = d; best = l; } } return best;
+  if (S.want && free.includes(S.want)) { const w = S.want; S.want = null; return w; } let best = null, bd = 1e9; for (const l of c) { const s = scr(lpos(l)), d = Math.hypot(s[0] - b.sx, (s[1] - b.sy) * .35); if (d < bd) { bd = d; best = l; } } return best;
 }
 const lpos = l => { if (l.k === 'wheel') { const a = l.a + S.wheelRot; return [-19.6 + l.rad * Math.cos(a), 12.4 + l.rad * Math.sin(a) - (1 - S.wheelUp) * 26, -42]; } if (l.k === 'mi') return [l.p[0], l.p[1] - (1 - S.treeUp) * 26, l.p[2]]; if (l.k === 'hasu') return [l.p[0], .05 + .03 * Math.sin(S.t * 1.1 + l.ph), l.p[2]]; return l.p; };
 function spark(b, L, i, mode) { // mode 0:灯す 1:豆あかり 2:きらめかせる
@@ -725,10 +725,14 @@ function script(n) {
   comet(2.75, .27, 175, 330, 'yashi', ['gr', 'ye']); comet(2.75, .73, 175, 330, 'yashi', ['or', 'ye']); comet(3.25, .5, 200, 390, 'senrin', ['pk', 'ye', 'aq', 'gr']);
   const col = ['rd', 'or', 'ye', 'gr', 'aq', 'bl', 'vi', 'pk'], up = [250, 200, 165, 145, 145, 165, 200, 250]; for (let i = 0; i < 8; i++) comet(4.0 + i * .19, .08 + i * .12, up[i], 230, i % 2 ? 'botan' : 'kiku', [col[i], 'wh']); for (let i = 0; i < 6; i++) comet(5.65 + i * .15, .90 - i * .16, up[i + 1] + 15, 210, 'botan', [col[7 - i], 'ye']);
   const pics = [['heart', ['pk', 'ro']], ['niko', ['ye', 'or', 'pk']], ['hoshi', ['aq', 'wh']], ['chou', ['aq', 'vi', 'ye']], ['hana', ['ro', 'ye', 'pk']], ['kitsune', ['or', 'wh', 'pk']], ['sakana', ['or', 'ye', 'wh']], ['dosei', ['vi', 'ye']]]; for (let i = 0; i < 3; i++) { const q = pics[(n * 3 + i) % 8]; comet(7.0, [.5, .19, .81][i], [160, 150, 150][i], i ? 262 : 292, q[0], q[1]); }
+  // 川の上にも、花がひらく（連発に合わせて左右から／しめの光が落ちてくるころ、金色で）
+  const suimen = (t, xf, z, px, c) => at(t, () => { const d = 13 - z, x = C.x + (xf - .5) * C.w * d / C.k1; S.rip.push({ x, z, t: 0 }); if (S.rip.length > 8) S.rip.shift(); fire('splash', { x: (xf - .5) * 8 }); burst({ type: 'suichu', x, y: 0, z, R: px * C.u / 2 / (C.k1 / d), px, lv: 1, cols: c.map(k => FC[k]), water: 1, big: 1 }); });
+  for (let i = 0; i < 4; i++) suimen(5.75 + i * .22, [.34, .66, .42, .58][i], [-3, -3, -6.5, -6.5][i], [230, 230, 170, 170][i], [[col[1], 'wh', 'ye'], [col[6], 'wh', 'ye'], [col[3], 'wh', 'ye'], [col[4], 'wh', 'ye']][i]);
+  for (let i = 0; i < 5; i++) suimen(11.3 + i * .16, [.50, .38, .62, .29, .71][i], [-3.5, -5, -5, -7.5, -7.5][i], [250, 190, 190, 140, 140][i], n === 3 ? ['ro', 'wh', 'ye'] : ['au', 'wh', 'ye']);
   if (n === 0) { comet(9.2, .5, 215, 540, 'kiku', ['ye', 'or']); now(9.55, .5, 205, 1150, 'kamuro', ['au', 'wh']); }
   if (n === 1) { now(9.1, .5, 459, 1110, 'niji', ['rd', 'or', 'ye', 'gr', 'aq', 'bl', 'vi']); for (const s of [-1, 1]) { comet(9.9, .5 + s * .37, 125, 215, 'heart', ['pk', 'ro']); comet(10.7, .5 + s * .22, 80, 130, 'kiku', ['ye', 'wh']); } comet(11.1, .5, 60, 110, 'hoshi', ['ye', 'wh']); }
   if (n === 2) { now(8.7, .5, 90, 1130, 'taki', ['au', 'wh']); comet(9.9, .5, 200, 500, 'kiku', ['aq', 'wh']); comet(10.6, .22, 190, 340, 'botan', ['pk', 'ye']); comet(10.6, .78, 190, 340, 'botan', ['vi', 'ye']); }
-  if (n === 3) { [[.5, 185, 360, ['ro', 'ye', 'pk']], [.27, 235, 260, ['aq', 'ye', 'wh']], [.73, 235, 260, ['vi', 'ye', 'aq']], [.11, 150, 250, ['ye', 'or', 'wh']], [.89, 150, 250, ['pk', 'ye', 'ro']], [.30, 100, 170, ['wh', 'ye', 'pk']], [.70, 100, 170, ['ro', 'ye', 'wh']]].forEach((q, i) => comet(9.0 + i * .13, q[0], q[1], q[2], 'hana', q[3])); now(10.3, .5, 205, 1100, 'kamuro', ['ro', 'ye'], { bright: .8 }); }
+  if (n === 3) { [[.5, 185, 360, ['ro', 'ye', 'pk']], [.27, 235, 260, ['aq', 'ye', 'wh']], [.73, 235, 260, ['vi', 'ye', 'aq']], [.11, 150, 250, ['ye', 'or', 'wh']], [.89, 150, 250, ['pk', 'ye', 'ro']], [.30, 100, 170, ['or', 'ye', 'pk']], [.70, 100, 170, ['gr', 'ye', 'wh']]].forEach((q, i) => comet(9.0 + i * .13, q[0], q[1], q[2], 'hana', q[3])); now(10.3, .5, 205, 1100, 'kamuro', ['ro', 'ye'], { bright: .8 }); }
   at(9.3, () => fire('finale', { n })); at(11.5, () => { if (S.round >= 3) releaseGroup(LG[(S.round + 1) % 4]); });
   return e.sort((a, b) => a.t - b.t);
 }
@@ -787,10 +791,11 @@ function audioInit() {
   const out = c.createGain(); out.gain.value = 0; out.gain.linearRampToValueAtTime(.85, c.currentTime + 1.2);
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .3; const cp = c.createDynamicsCompressor(); cp.threshold.value = -20; cp.ratio.value = 5; cp.attack.value = .008; cp.release.value = .25;
   out.connect(lp); lp.connect(cp); cp.connect(c.destination); AU.out = out;
-  const L = c.sampleRate * 2.8 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < L; i++) { const t = i / L, w = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2); y += (w - y) * lerp(.55, .10, t); d[i] = y * smooth(0, 300, i); } }
+  if (c.sampleRate !== PRE_SR) { PRE_SR = c.sampleRate; WAVE = {}; } // 前もって作った波形と、機械の周波数がちがうときだけ作り直す
+  const ir = c.createBuffer(2, PRE_SR * 2.8 | 0, PRE_SR); for (let k = 0; k < 2; k++) ir.copyToChannel(wave('ir' + k), k);
   const rv = c.createConvolver(); rv.buffer = ir; const rg = c.createGain(); rg.gain.value = .9; rv.connect(rg); rg.connect(out); AU.rv = rv;
-  const N = c.sampleRate * 4, nb = c.createBuffer(1, N, c.sampleRate), nd = nb.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < N; i++) { const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .03; b1 = .96 * b1 + w * .10; b2 = .7 * b2 + w * .2; nd[i] = (b0 + b1 + b2) * .6; } for (let i = 0; i < 4000; i++) { const t = i / 4000; nd[N - 4000 + i] = nd[N - 4000 + i] * (1 - t) + nd[i] * t; } AU.noise = nb;
-  const ws = c.createBufferSource(); ws.buffer = nb; ws.loop = true; ws.loopStart = 4000 / c.sampleRate; ws.loopEnd = N / c.sampleRate; const wf = c.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 340; const wg = c.createGain(); wg.gain.value = .016; ws.connect(wf); wf.connect(wg); wg.connect(out); ws.start(); AU.wf = wf; AU.wg = wg;
+  const nb = c.createBuffer(1, PRE_SR * 4, PRE_SR), N = PRE_SR * 4; nb.copyToChannel(wave('noise'), 0); AU.noise = nb;
+  const ws = c.createBufferSource(); ws.buffer = nb; ws.loop = true; ws.loopStart = 4000 / PRE_SR; ws.loopEnd = 4; const wf = c.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 340; const wg = c.createGain(); wg.gain.value = .016; ws.connect(wf); wf.connect(wg); wg.connect(out); ws.start(); AU.wf = wf; AU.wg = wg;
   AU.nv = 0; mkInst(c); AU.on = true; AU.beat = c.currentTime + .4; AU.n = 0; AU.last = {};
 }
 function pan(x) { const c = AU.ctx; if (!c.createStereoPanner) return null; const p = c.createStereoPanner(); p.pan.value = clamp((x || 0) / 5.5, -.7, .7); return p; }
@@ -798,15 +803,21 @@ function tone(f, t, dur, g, o) { // ひとつの音
   o = o || {}; g *= AU.m == null ? 1 : AU.m; const c = AU.ctx, s = c.createOscillator(), a = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.gt || dur)); const at = o.at || .006;
   a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + at); a.gain.setTargetAtTime(0, t + at + (o.hold || 0), dur / 4); s.connect(a); const p = pan(o.x); let e = a; if (p) { a.connect(p); e = p; } e.connect(AU.out); if (o.rv) { const r = c.createGain(); r.gain.value = o.rv; e.connect(r); r.connect(AU.rv); } s.start(t); s.stop(t + at + (o.hold || 0) + dur * 1.6); AU.nv++; s.onended = () => { AU.nv--; };
 }
-// 楽器の音は、最初にいちど作っておいて鳴らす（軽くて、ひびきが豊か）
-function mkInst(c) {
-  const sr = c.sampleRate, mk = (sec, f) => { const n = sr * sec | 0, b = c.createBuffer(1, n, sr), d = b.getChannelData(0); f(d, n); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (sr * .08)) / m; return b; };
-  const r = mulberry(77), F = 523.25;
-  AU.cel = mk(2.4, (d, n) => { for (const [k, g, T] of [[1, 1, .72], [2.003, .30, .36], [3.01, .12, .20], [4.96, .05, .09]]) for (let i = 0; i < n; i++) { const t = i / sr; d[i] += g * Math.sin(TAU * F * k * t) * Math.exp(-t / T) * Math.min(1, t / .004); } });
-  AU.koto = mk(2.0, (d, n) => { const P = sr / 261.63, L = Math.floor(P), fr = P - L, q = new Float32Array(L + 2); let y = 0; for (let i = 0; i < q.length; i++) { y += ((r() * 2 - 1) - y) * .34; q[i] = y; } const q0 = q.slice(); for (let i = 0; i < q.length; i++) q[i] = q0[i] - .82 * q0[(i + (L * .19 | 0)) % q.length]; let p = 0, z = 0; for (let i = 0; i < n; i++) { const a = q[p], b = q[(p + 1) % q.length], v = a + (b - a) * (1 - fr) * .5; z = z * .46 + v * .54; const o = z * .9965; d[i] = a * Math.min(1, i / 90); q[p] = o; p = (p + 1) % q.length; } });
-  AU.mar = mk(.9, (d, n) => { for (const [k, g, T] of [[1, 1, .17], [3.93, .16, .035], [2, .10, .10]]) for (let i = 0; i < n; i++) { const t = i / sr; d[i] += g * Math.sin(TAU * F * k * t) * Math.exp(-t / T) * Math.min(1, t / .005); } });
-  AU.taiko = mk(.7, (d, n) => { let ph = 0, y = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += TAU * (128 + 46 * Math.exp(-t / .045)) / sr; y += ((r() * 2 - 1) - y) * .05; d[i] = (Math.sin(ph) + .22 * Math.sin(ph * 1.59) * Math.exp(-t / .06)) * Math.exp(-t / .16) * Math.min(1, t / .010) + y * .5 * Math.exp(-t / .03); } });
-}
+// 楽器の音・ひびき・風は、起動したあとのひまな時間に波形を作っておく（はじめの指で、ひっかからないように）
+let PRE_SR = 48000, WAVE = {};
+const mk = (sec, f, norm) => { const sr = PRE_SR, n = sr * sec | 0, d = new Float32Array(n); f(d, n, sr); if (norm) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (sr * .08)) / m; } return d; };
+const irWave = () => mk(2.8, (d, L) => { let y = 0; for (let i = 0; i < L; i++) { const t = i / L, w = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2); y += (w - y) * lerp(.55, .10, t); d[i] = y * smooth(0, 300, i); } });
+const F = 523.25, WAVES = {
+  cel: () => mk(2.4, (d, n, sr) => { for (const [k, g, T] of [[1, 1, .72], [2.003, .30, .36], [3.01, .12, .20], [4.96, .05, .09]]) for (let i = 0; i < n; i++) { const t = i / sr; d[i] += g * Math.sin(TAU * F * k * t) * Math.exp(-t / T) * Math.min(1, t / .004); } }, 1),
+  koto: () => mk(2.0, (d, n, sr) => { const P = sr / 261.63, L = Math.floor(P), fr = P - L, q = new Float32Array(L + 2); let y = 0; for (let i = 0; i < q.length; i++) { y += ((Math.random() * 2 - 1) - y) * .34; q[i] = y; } const q0 = q.slice(); for (let i = 0; i < q.length; i++) q[i] = q0[i] - .82 * q0[(i + (L * .19 | 0)) % q.length]; let p = 0, z = 0; for (let i = 0; i < n; i++) { const a = q[p], b = q[(p + 1) % q.length], v = a + (b - a) * (1 - fr) * .5; z = z * .46 + v * .54; const o = z * .9965; d[i] = a * Math.min(1, i / 90); q[p] = o; p = (p + 1) % q.length; } }, 1),
+  mar: () => mk(.9, (d, n, sr) => { for (const [k, g, T] of [[1, 1, .17], [3.93, .16, .035], [2, .10, .10]]) for (let i = 0; i < n; i++) { const t = i / sr; d[i] += g * Math.sin(TAU * F * k * t) * Math.exp(-t / T) * Math.min(1, t / .005); } }, 1),
+  taiko: () => mk(.7, (d, n, sr) => { let ph = 0, y = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += TAU * (128 + 46 * Math.exp(-t / .045)) / sr; y += ((Math.random() * 2 - 1) - y) * .05; d[i] = (Math.sin(ph) + .22 * Math.sin(ph * 1.59) * Math.exp(-t / .06)) * Math.exp(-t / .16) * Math.min(1, t / .010) + y * .5 * Math.exp(-t / .03); } }, 1),
+  ir0: irWave, ir1: irWave,
+  noise: () => mk(4, (d, N) => { let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < N; i++) { const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .03; b1 = .96 * b1 + w * .10; b2 = .7 * b2 + w * .2; d[i] = (b0 + b1 + b2) * .6; } for (let i = 0; i < 4000; i++) { const t = i / 4000; d[N - 4000 + i] = d[N - 4000 + i] * (1 - t) + d[i] * t; } })
+};
+const wave = k => WAVE[k] || (WAVE[k] = WAVES[k]());
+function preAudio() { const l = Object.keys(WAVES).filter(k => !WAVE[k]); if (!l.length || AU.ctx) return; wave(l[0]); setTimeout(preAudio, 40); }
+function mkInst(c) { for (const k of ['cel', 'koto', 'mar', 'taiko']) { const d = wave(k), b = AU[k] = c.createBuffer(1, d.length, PRE_SR); b.copyToChannel(d, 0); } }
 function play(b, base, f, t, g, x, rv, dur) { const c = AU.ctx, s = c.createBufferSource(), a = c.createGain(); g *= AU.m == null ? 1 : AU.m; s.buffer = b; s.playbackRate.value = f / base; a.gain.value = g; s.connect(a); const p = pan(x); let e = a; if (p) { a.connect(p); e = p; } e.connect(AU.out); if (rv) { const r = c.createGain(); r.gain.value = rv; e.connect(r); r.connect(AU.rv); } if (dur) { a.gain.setValueAtTime(g, t); a.gain.setTargetAtTime(0, t + dur * .45, dur * .30); } s.start(t); s.stop(t + Math.min(b.duration * base / f, dur ? dur * 2.2 : 9)); AU.nv++; s.onended = () => { AU.nv--; }; }
 const bell = (f, t, g, x, d) => play(AU.cel, 523.25, f, t, g * 1.15, x, .5, d), marimba = (f, t, g, x) => play(AU.mar, 523.25, f, t, g, x, .32), koto = (f, t, g, x) => play(AU.koto, 261.63, f, t, g, x, .42), taiko = (f, t, g, x) => play(AU.taiko, 128, f, t, g, x, .22);
 function breath(t, d, g, f0, f1, x) { const c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(); s.buffer = AU.noise; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * (AU.m == null ? 1 : AU.m), t + d * .3); a.gain.linearRampToValueAtTime(0, t + d); s.connect(f); f.connect(a); const p = pan(x); if (p) { a.connect(p); p.connect(AU.out); } else a.connect(AU.out); s.start(t, Math.random() * 3); s.stop(t + d + .05); }
@@ -931,7 +942,10 @@ function place() { // 毎フレーム、物と光を並べる
   // 空へのぼった灯りの群れ
   S.flock.forEach((f, i) => { if (f.t < 0) return; const e = easeIO(sat(f.t / 3.4)), s0 = scr(f.a), j = f.k % 116, x1 = ((j * .618034 + t * .0006 * (1 + j % 3)) % 1) * C.w, y1 = (16 + (j * 7.31 % 1) * 6 + (j % 4) * 9) * u + 5 * u * Math.sin(t * .5 + f.ph), px = lerp(s0[0], x1, e * e) + Math.sin(f.t * 1.3 + f.ph) * 14 * u * Math.sin(e * PI), py = lerp(s0[1], y1, e), w = unp(px, py, FWZ), z = lerp(17, 5.2, e) * u * kf; sp('A', w[0], w[1], FWZ, z * 2.0, f.c, .34, 0); sp('A', w[0], w[1], FWZ, z, V.mix(f.c, W1, .3), 1.1, 4); });
   // さそいの輪
-  if (S.hint > .02) { const h = hintPos(), w = unp(h[0], h[1], FWZ), e = .5 + .5 * Math.sin(t * 2.6), q = S.hintSq, r = lerp(66 + 9 * e, 20, smooth(0, .7, q)) * u * kf; sp('A', w[0], w[1], FWZ, r * 1.25, [1, .84, .46], S.hint * (.70 + .5 * e + q * .6), 2); sp('A', w[0], w[1], FWZ, r * 1.5, [1, .74, .34], S.hint * (.16 + .16 * e), 0); sp('A', w[0], w[1], FWZ, 15 * u * kf * (1 + .25 * e), [1, .92, .6], S.hint * .95, 1, t * .5); }
+  if (S.hint > .02) { // 「ここだよ」：細い金の輪が、星へむかって、ゆっくり集まる
+    const h = hintPos(), w = unp(h[0], h[1], FWZ), e = .5 + .5 * Math.sin(t * 2.6), G1 = [1, .60, .14]; for (let k = 0; k < 2; k++) { const v = (t * .42 + k * .5) % 1; sp('A', w[0], w[1], FWZ, lerp(78, 22, v) * u * kf, G1, S.hint * smooth(0, .3, v) * smooth(1, .8, v) * 1.15, 2, 0, 1, 1); }
+    sp('A', w[0], w[1], FWZ, 60 * u * kf, G1, S.hint * (.20 + .14 * e), 0); sp('A', w[0], w[1], FWZ, 17 * u * kf * (1 + .22 * e), [1, .80, .34], S.hint * 1.15, 1, t * .5);
+  }
   // 玉
   for (const s of S.shots) if (s.p) { const z = (6.5 + 4.6 * s.size) * u * kf, q = s.held != null && s.t > s.dur ? 1 + .12 * Math.sin(t * 30) : 1; sp('A', s.p[0], s.p[1], FWZ, z * 2.5 * q, [1, .80, .46], 1.0, 4); sp('A', s.p[0], s.p[1], FWZ, z * 4.2 * q, s.cols[0], .34, 0); }
   for (const q of S.sparks) if (q.p && q.t > 0) { const z = (q.mode === 1 ? 10 : 15) * q.k, L = q.f && q.px[1] > C.wl * C.h ? 'B' : 'U'; sp(L, q.p[0], q.p[1], q.p[2], z * 1.5, [1, .84, .50], 1.1, 4); sp(L, q.p[0], q.p[1], q.p[2], z * 3.0, V.mix(q.c, GOLD, .5), .34, 0); }
@@ -940,7 +954,7 @@ function place() { // 毎フレーム、物と光を並べる
   for (const b of S.B) { const L = b.water ? 'B' : 'A', e = smooth(0, .16, b.t) * Math.exp(-b.t * 2.6), sm = smooth(.2, .8, b.t) * Math.exp(-b.t * .9); if (b.type !== 'taki' && b.type !== 'niji') { sp(L, b.x, b.y, b.z, b.R * (.5 + .5 * smooth(0, .3, b.t)), V.mix(b.cols[0], W1, .25), e * .34 * b.flash, 0); sp(L, b.x, b.y - .1 * b.R, b.z, b.R * (b.type === 'kamuro' ? 1.0 : 1.25), b.cols[0], sm * .055, 5, 0, b.type === 'kamuro' ? .5 : 1); } }
 }
 function drawBursts(front) {
-  const u = use('fw'), pw = R.w / 1194; for (const b of S.B) { if (!!b.water !== front) continue; const T = b.T, G = FWM[b.type]; gl.bindVertexArray(G.vao); const s = b.R / (90 * C.u / FK()); gl.uniform4f(u.uF0, b.x, b.y, b.z, b.t); gl.uniform4f(u.uF1, b.R, T.k, T.g * (b.big && T.pic ? 1.0 : 1), T.tail); gl.uniform4f(u.uF2, b.life, T.w * pw * (.82 + .18 * Math.min(3, s)), (T.r2 || 0) * b.R, T.k2 || 3); gl.uniform4f(u.uF3, b.rot, T.pic ? .55 : .85, T.mode || 0, 1.75 * (b.bright || 1)); const c = b.cols; gl.uniform3fv(u.uC0, c[0]); gl.uniform3fv(u.uC1, c[1] || c[0]); gl.uniform3fv(u.uC2, c[2] || c[1] || c[0]); gl.uniform3fv(u.uC3, c[3] || c[1] || c[0]);
+  const u = use('fw'), pw = R.w / 1194; for (const b of S.B) { if (!!b.water !== front) continue; const T = b.T, G = FWM[b.type]; gl.bindVertexArray(G.vao); const s = b.R / (90 * C.u / FK()); gl.uniform4f(u.uF0, b.x, b.y, b.z, b.t); gl.uniform4f(u.uF1, b.R, T.k, T.g * (b.big && T.pic ? 1.0 : 1), T.tail); gl.uniform4f(u.uF2, b.life, T.w * pw * (.82 + .18 * Math.min(3, s)), (T.r2 || 0) * b.R, T.k2 || 3); gl.uniform4f(u.uF3, b.rot, T.pic ? .55 : .85, T.mode || 0, 1.75 * (b.bright || 1) * (b.type === 'kamuro' ? .22 + .78 * smooth(.25, 1.7, b.t) : T.pic || T.mode ? 1 : .55 + .45 * smooth(.1, .55, b.t))); const c = b.cols; gl.uniform3fv(u.uC0, c[0]); gl.uniform3fv(u.uC1, c[1] || c[0]); gl.uniform3fv(u.uC2, c[2] || c[1] || c[0]); gl.uniform3fv(u.uC3, c[3] || c[1] || c[0]);
     if (b.type === 'niji') { gl.uniform4f(u.uF4, 0, 1, 0, 0); drawNiji(u, G, c); continue; }
     if (b.water) { gl.uniform4f(u.uF4, 1, .36, 0, 0); gl.uniform4f(u.uF3, b.rot * 0, .85, 0, .55); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, SCN.fwN, G.n); gl.uniform4f(u.uF3, 0, .85, 0, 1.75); gl.uniform4f(u.uF4, 0, 1, 0, 0); } else gl.uniform4f(u.uF4, 0, 1, T.L || 0, T.sh ? b.life : 0);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, SCN.fwN, G.n); }
@@ -992,7 +1006,7 @@ function loop(now) {
   requestAnimationFrame(loop); if (paused) return; const raw = last ? (now - last) / 1000 : 1 / 60; last = now; const dt = clamp(raw, .001, .05);
   if (raw < .2) { acc += raw; cnt++; if (cnt >= 50) { const m = acc / cnt; acc = cnt = 0; if (m > .0195 && !R.lock) { slowN++; if (slowN >= 2) { slowN = 0; if (R.shells > 6) R.shells = 6; else if (R.scale > .5) R.scale = Math.max(.5, R.scale * .86); } } else slowN = 0; } }
   if ((saveT += dt) > 5) { saveT = 0; save(); }
-  resize(cv); advance(dt); render(); if (++R.fr === 4) document.getElementById('veil').className = 'off';
+  resize(cv); advance(dt); render(); if (++R.fr === 4) { document.getElementById('veil').className = 'off'; setTimeout(preAudio, 700); }
 }
 function boot() {
   if (!renderInit(cv)) return; const t0 = performance.now(); buildShapes(); buildScene(); applyLight(); for (const A of ANIMALS) buildAnimal(A); R.boot = Math.round(performance.now() - t0); resize(cv, true); restore(); camCalc(); S.nextAuto = S.t + 1.4; requestAnimationFrame(loop);
