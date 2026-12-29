@@ -3885,6 +3885,7 @@ void main() {
 <script type="module">
 // ───────────────────────── アイスクリームやさん ─────────────────────────
 // 1. 道具箱：数学・乱数・ノイズ・バネ
+await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); // 先に幕を見せる
 const { PI, sin, cos, abs, min, max, sqrt, pow, floor, ceil, round, hypot, exp, atan2, sign, random } = Math;
 const TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
@@ -4038,7 +4039,7 @@ const sun = new T.DirectionalLight(0xfff0da, 2.9); sun.position.set(-7, 13, 9); 
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -11, near: 1, far: 44 });
 sun.shadow.bias = -.0003; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
 const rimL = new T.DirectionalLight(0xffe6f2, .9); rimL.position.set(6, 7, -9); scene.add(rimL);
-const partyL = new T.PointLight(0xffc98a, 0, 16, 1.4); partyL.position.set(0, 5, -4); scene.add(partyL);
+const partyL = new T.PointLight(0xffe3c2, 0, 16, 1.4); partyL.position.set(0, 5, -4); scene.add(partyL);
 
 const U = { time: { value: 0 }, light: { value: 1 }, ringR: { value: 0 }, ringA: { value: 0 } };
 
@@ -4079,7 +4080,7 @@ function fancy(m, { tex, scale = 1, bump = .5, rim = .3, fill = 0, soft = 0, glo
 }
 const std = (o = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, ...o });
 const M = {
-  felt: fancy(std({ roughness: .92 }), { tex: feltTex, scale: 1.15, bump: .34, rim: .42, fill: .05 }),
+  felt: fancy(std({ roughness: .92 }), { tex: feltTex, scale: 1.75, bump: .24, rim: .46, fill: .06 }),
   ice: fancy(std({ roughness: .5 }), { tex: iceTex, scale: 1.05, bump: .62, rim: .34, fill: .1 }),
   waffle: fancy(std({ roughness: .72 }), { tex: cakeTex, scale: 2.2, bump: .25, rim: .18, fill: .06 }),
   satin: fancy(std({ roughness: .42 }), { rim: .16, fill: .03 }),
@@ -4090,11 +4091,12 @@ const M = {
   jelly: fancy(std({ roughness: .08, transparent: true, opacity: .86 }), { rim: .5, fill: .16 }),
   glow: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
 };
-const glassMat = new T.MeshPhysicalMaterial({ color: 0xe9f7ff, roughness: .04, metalness: 0, transparent: true, opacity: .15, depthWrite: false, clearcoat: 1, clearcoatRoughness: .03, side: T.DoubleSide, envMapIntensity: 3 });
+const glassMat = (m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float gf=1.-abs(dot(normal,normalize(vViewPosition)));diffuseColor.a=mix(.07,.62,pow(gf,2.2));outgoingLight+=vec3(.75,.9,1.)*pow(gf,3.)*.35;\n#include <opaque_fragment>'); }; return m; })(new T.MeshPhysicalMaterial({ color: 0xe9f7ff, roughness: .04, metalness: 0, transparent: true, opacity: .15, depthWrite: false, clearcoat: 1, clearcoatRoughness: .03, side: T.DoubleSide, envMapIntensity: 2.4 }));
 
 // 小さな部品をひとつの網目にまとめる
 const PRIM = {
   ball: new T.SphereGeometry(1, 22, 16), bead: new T.SphereGeometry(1, 10, 7), box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 26), cone: new T.ConeGeometry(1, 1, 20),
+  bit: new T.SphereGeometry(1, 6, 4), rod: new T.CylinderGeometry(1, 1, 1, 5), spike: new T.ConeGeometry(1, 1, 4), dot: new T.SphereGeometry(1, 14, 10),
   ico: new T.IcosahedronGeometry(1, 0), chunk: new T.DodecahedronGeometry(1, 0), disc: new T.CylinderGeometry(1, 1, 1, 34), cap: new T.CapsuleGeometry(1, 2, 5, 12)
 };
 const rbox = (w, h, d, r = .05, s = 3) => new T.RoundedBoxGeometry(w, h, d, s, r);
@@ -4153,7 +4155,7 @@ const FLAV = [
   { id: 'cookie', a: 0xf4eee6, b: 0xd2c6bb, mix: .4, bits: [['crumb', 0x2f211d, 20], ['crumb', 0x5c4138, 8]] },
   { id: 'rainbow', a: 0xffa6d3, b: 0x8fd6ff, c: 0xfff09a, mix: .5, bits: [['stick', 0xff4f7b, 7], ['stick', 0x36b3ff, 7], ['stick', 0xffd21f, 7], ['stick', 0x5ad469, 6]] },
 ];
-const SR = .305, GAP = .335; // 玉の半径と、積んだときの間隔
+const SR = .305, GAP = .358; // 玉の半径と、積んだときの間隔
 function flavColor(f, x, y, z, dent, out) {
   const w = fbm(x * 3 + 9, y * 3, z * 3, 2) * 2.2, n = noise(x * 4.5 + w, y * 7 + w * 1.3, z * 4.5 + 5);
   out.set(f.a); const t = smooth(.5 - f.mix * .1, .78, n + (f.mix - .5) * .5);
@@ -4179,7 +4181,7 @@ function scoopGeo(f, rows, cols, bitK, sd) {
     let r, y; const ca = cos(a), sa = sin(a);
     if (t < .7) { const th = t / .7 * 1.86; r = sin(th); y = cos(th); }
     else { const u = (t - .7) / .3, r0 = sin(1.86), y0 = cos(1.86); // すそ
-      const fr = .1 + .19 * noise(ca * 3.4 + o, sa * 3.4, 2) + .06 * noise(ca * 9 + o, sa * 9, 5), drop = .1 + .2 * noise(ca * 2.6, sa * 2.6 + o, 8);
+      const fr = .06 + .18 * noise(ca * 3.4 + o, sa * 3.4, 2) + .06 * noise(ca * 9 + o, sa * 9, 5), drop = .1 + .2 * noise(ca * 2.6, sa * 2.6 + o, 8);
       if (u < .62) { const q = u / .62; r = r0 + sin(q * PI * .5) * fr; y = y0 - drop * (1 - cos(q * PI * .5)) - .02; }
       else { const q = (u - .62) / .38; r = lerp(r0 + fr, .5, q * q); y = y0 - drop - .02 - .12 * sin(q * PI * .5); } }
     const x = r * ca, z = r * sa;
@@ -4193,11 +4195,11 @@ function scoopGeo(f, rows, cols, bitK, sd) {
   putBits(kit, f, bitK, 1, () => { const p = surf(rnd(.06, .8), rnd(TAU)); return [p[0] * .985, p[1] * .985, p[2] * .985]; });
   return kit.build();
 }
-FLAV.forEach((f, i) => { seed = 7000 + i * 91; f.hi = [scoopGeo(f, 42, 60, 1, i * 3 + 1), scoopGeo(f, 42, 60, 1, i * 3 + 2)]; f.lo = scoopGeo(f, 20, 28, .4, i * 3 + 1); f.col = hex(f.a).lerp(hex(f.b), .3); });
+FLAV.forEach((f, i) => { seed = 7000 + i * 91; f.hi = [scoopGeo(f, 38, 52, 1, i * 3 + 1), scoopGeo(f, 38, 52, 1, i * 3 + 2)]; f.lo = scoopGeo(f, 20, 28, .4, i * 3 + 1); f.col = hex(f.a).lerp(hex(f.b), .3); });
 
 const CONE_H = .74, CONE_R = .25;
 const coneGeo = (() => {
-  const rows = 54, cols = 72, c1 = hex(0xe9a850), c2 = hex(0xb56a26), c3 = hex(0xf6c67d);
+  const rows = 44, cols = 60, c1 = hex(0xe9a850), c2 = hex(0xb56a26), c3 = hex(0xf6c67d);
   const surf = (t, a) => {
     if (t < .06) { const q = t / .06; return [cos(a) * CONE_R * (.8 + .2 * q), CONE_H - .012 * (1 - q) - .05 * (1 - q), sin(a) * CONE_R * (.8 + .2 * q), .5]; }
     const u = (t - .06) / .94, r = lerp(CONE_R, .028, pow(u, 1.02)), y = CONE_H * (1 - u);
@@ -4212,7 +4214,7 @@ const coneGeo = (() => {
 function tubGeo(f, i) {
   seed = 9100 + i * 7; const col = new T.Color(), R = .245, arms = 3, o = i * 5.1;
   const surf = (t, a) => {
-    const r = R * pow(t, .8), sw = sin(a * arms - t * 7.5 + o), hump = (1 - t * t) * .13 + .035 * sw * smooth(0, .25, t) * smooth(1, .8, t);
+    const r = R * pow(t, .8), sw = sin(a * arms - t * 7.5 + o), hump = (1 - t * t) * .165 + .035 * sw * smooth(0, .25, t) * smooth(1, .8, t);
     const x = cos(a) * r, z = sin(a) * r, d = (fbm(x * 9 + o, 1, z * 9, 3) - .5) * .05 + sw * .012; return [x, hump + d, z, d * .9];
   };
   const kit = new Kit().add(loopGrid(24, 60, surf, (x, y, z, t, a, d) => flavColor(f, x * 1.1 + i, y, z * 1.1, d, col).clone(), true, false), null);
@@ -4269,12 +4271,12 @@ const GEO = {};
 function speciesGeo(id) {
   if (GEO[id]) return GEO[id];
   const s = SPEC[id], g = GEO[id] = {}; seed = 400 + id.length * 77;
-  const head = s.head(); g.prims = head; g.head = sculpt(head, 46);
-  g.body = sculpt(s.body, 34);
-  if (s.ear) g.ear = sculpt(s.ear.g, 24);
+  const head = s.head(); g.prims = head; g.head = sculpt(head, 38);
+  g.body = sculpt(s.body, 27);
+  if (s.ear) g.ear = sculpt(s.ear.g, 18);
   const c = s.arm, h = s.hand || c;
-  g.arm = s.wing ? sculpt([EL(0, -.17, 0, .055, .22, .13, c), PT(0, -.4, 0, .1, .1, .2, h)], 22) : sculpt([CP([0, 0, 0], [.015, -.25, 0], .085, .088, c), EL(.015, -.29, 0, .1, .095, .1, h, { k: .04 })], 22);
-  const f = s.foot || s.leg; g.leg = s.wing ? sculpt([CP([0, 0, 0], [0, -.12, 0], .045, .04, s.leg), EL(0, -.15, .07, .12, .045, .15, f, { k: .03 })], 22) : sculpt([CP([0, .02, 0], [0, -.09, .01], .115, .11, s.leg), EL(0, -.115, .06, .125, .085, .165, f, { k: .05 })], 22);
+  g.arm = s.wing ? sculpt([EL(0, -.17, 0, .055, .22, .13, c), PT(0, -.4, 0, .1, .1, .2, h)], 15) : sculpt([CP([0, 0, 0], [.015, -.25, 0], .085, .088, c), EL(.015, -.29, 0, .1, .095, .1, h, { k: .04 })], 15);
+  const f = s.foot || s.leg; g.leg = s.wing ? sculpt([CP([0, 0, 0], [0, -.12, 0], .045, .04, s.leg), EL(0, -.15, .07, .12, .045, .15, f, { k: .03 })], 15) : sculpt([CP([0, .02, 0], [0, -.09, .01], .115, .11, s.leg), EL(0, -.115, .06, .125, .085, .165, f, { k: .05 })], 15);
   const at = (x, y, out = 0) => { const z = faceZ(head, x, y), n = faceN(head, x, y, z); return { p: v3(x, y, z).addScaledVector(n, out), q: new T.Quaternion().setFromUnitVectors(v3(0, 0, 1), n) }; };
   const es = s.eyeS || 1, ec = s.eyeC || 0x2a1a1c;
   g.eye = new Kit().add('ball', ec, [0, 0, 0], [.062 * es, .08 * es, .034]).add('bead', 0xffffff, [.02 * es, .032 * es, .029], [.021, .024, .01]).add('bead', 0xffffff, [-.02 * es, -.03 * es, .028], [.011, .012, .007]).build();
@@ -4412,7 +4414,7 @@ const world = group(scene);
 // 地面
 const terrain = (() => {
   const xs = [], zs = []; for (let i = 0; i <= 124; i++) { const u = i / 62 - 1; xs.push(sign(u) * (abs(u) * 16 + pow(abs(u), 3) * 42)); } for (let j = 0; j <= 150; j++) { const u = j / 150; zs.push(5 - u * 40 - u * u * 40); }
-  const nx = xs.length, nz = zs.length, P = [], C = [], I = [], c = new T.Color();
+  const nx = xs.length, nz = zs.length, P = [], C = [], Q = [], I = [], c = new T.Color();
   const g1 = hex(0x93cf70), g2 = hex(0x6fb866), g3 = hex(0xbbdc85), sand = hex(0xf3d9a8), sandD = hex(0xe0b988), forest = hex(0x5ea466), snow = hex(0xf4faff), snowB = hex(0x9cc3ee), beach = hex(0xf3dca0);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = xs[i], z = zs[j], y = ground(x, z); P.push(x, y, z);
@@ -4420,16 +4422,19 @@ const terrain = (() => {
     c.lerp(forest, smooth(-19, -23, z) * smooth(-32, -28, z) * .75);
     const dl = hypot(x - LAKE.x, (z - LAKE.z) * 1.35); c.lerp(beach, smooth(LAKE.r + 1.6, LAKE.r + .2, dl));
     const sn = smooth(-40.5, -43.5, z + (n - .5) * 5); c.lerp(snow, sn); if (sn > 0) { const s = ground(x + .6, z) - ground(x - .6, z); c.lerp(snowB, clamp(.34 + s * .55 + (n - .5) * .8 + smooth(9, 4, y) * smooth(-48, -56, z) * .5) * sn); }
-    const w = 1.0 + (n - .5) * .5 + smooth(-10, -45, z) * .35, d = abs(x - pathX(z)); const pt = smooth(w + .3, w - .1, d) * smooth(-49, -45, z); c.lerp(sand, pt * (1 - sn * .55)); c.lerp(sandD, pt * smooth(.5, .75, m) * .35 * (1 - sn));
-    C.push(c.r, c.g, c.b);
+    C.push(c.r, c.g, c.b); Q.push(x - pathX(z), 1.0 + smooth(-10, -45, z) * .35, smooth(-49, -45, z) * (1 - sn * .5));
   }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; I.push(a, b, d, b, e, d); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('way', new T.Float32BufferAttribute(Q, 3)); g.setIndex(I); g.computeVertexNormals();
   const m = std({ roughness: .95 });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTex: { value: feltTex }, uR: U.ringR, uA: U.ringA, uLight: U.light });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D uTex;uniform float uR,uA,uLight;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.86+.28*mix(texture2D(uTex,vW.xz*.42).b,texture2D(uTex,vW.xz*.11).b,.5);')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vQ;attribute vec3 way;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vQ=way;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vQ;uniform sampler2D uTex;uniform float uR,uA,uLight;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float t1=texture2D(uTex,vW.xz*.42).b,t2=texture2D(uTex,vW.xz*.11).b,t3=texture2D(uTex,vW.xz*.045).b;
+        float pd=abs(vQ.x)+(t2-.5)*.5+(t3-.5)*.9,pm=smoothstep(vQ.y+.07,vQ.y-.07,pd)*vQ.z,pe=smoothstep(vQ.y+.34,vQ.y+.02,pd)*vQ.z;
+        diffuseColor.rgb*=.86+.28*mix(t1,t2,.5);diffuseColor.rgb*=1.-.16*pe*(1.-pm);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.90,.70,.43),vec3(.80,.55,.30),smoothstep(.45,.75,t1)*.5+smoothstep(vQ.y-.45,vQ.y,pd)*.35),pm);`)
       .replace('#include <opaque_fragment>', 'float rd=length(vW.xz-vec2(0.,-.2));float rg=exp(-pow((rd-uR)/(.35+uR*.05),2.))*uA;outgoingLight+=vec3(1.,.82,.62)*rg*.75+diffuseColor.rgb*.05*uLight;\n#include <opaque_fragment>'); };
   const t = meshOf(g, m, world, 0, 0, 0, false, true); return t;
 })();
@@ -4441,7 +4446,7 @@ const sky = new T.Mesh(new T.SphereGeometry(150, 32, 24), new T.ShaderMaterial({
   float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
   void main(){vec3 n=normalize(d);float y=n.y;
     vec3 a=mix(vec3(1.,.95,.86),vec3(.70,.90,1.),smoothstep(-.02,.13,y));a=mix(a,vec3(.33,.70,.97),smoothstep(.1,.62,y));
-    vec3 b=mix(vec3(1.,.66,.42),vec3(.98,.50,.60),smoothstep(-.02,.13,y));b=mix(b,vec3(.50,.32,.70),smoothstep(.1,.32,y));b=mix(b,vec3(.16,.17,.45),smoothstep(.28,.75,y));
+    vec3 b=mix(vec3(1.,.55,.36),vec3(.90,.36,.55),smoothstep(-.02,.10,y));b=mix(b,vec3(.33,.20,.58),smoothstep(.06,.22,y));b=mix(b,vec3(.10,.11,.38),smoothstep(.18,.5,y));
     vec3 c=mix(a,b,dusk);float s=max(0.,dot(n,normalize(vec3(-.5,.34,-1.))));c+=vec3(1.,.85,.6)*(pow(s,40.)*.22+pow(s,5.)*.09)*(1.-dusk*.4);
     vec3 g=floor(n*90.),f=fract(n*90.)-.5;float r=h(g);float st=step(.982,r)*smoothstep(.34,.0,length(f))*(.6+.4*sin(time*2.+r*900.));c+=st*dusk*smoothstep(.08,.3,y)*1.1;
     gl_FragColor=vec4(c,1.);
@@ -4461,7 +4466,7 @@ seed = 5150;
 const onCloth = (x, z) => hypot(abs(x) - 4.8, z + 10.2) < 3.15;
 const clearOf = (x, z, r) => abs(x - pathX(z)) > r && hypot(x - LAKE.x, (z - LAKE.z) * 1.35) > LAKE.r + 1.2 && hypot(x + 7.5, z + 15.5) > 3.2 && hypot(x - 8, z + 24) > 2.6 && hypot(x - 8, z + 45) > 3;
 (() => {
-  const trunk = new Kit().add(new T.CylinderGeometry(.09, .14, 1, 12), 0xb27a48, [0, .42, 0]).build(), puff = sculpt([EL(0, 1.25, 0, .62, .56, .6, 0xffffff, { k: .03 }), EL(.34, 1.02, .16, .4, .36, .4, 0xf2f2f2, { k: .12 }), EL(-.36, 1.05, .1, .4, .37, .4, 0xf2f2f2, { k: .12 }), EL(.05, 1.02, -.32, .42, .38, .36, 0xe8e8e8, { k: .12 }), EL(-.1, 1.62, .08, .36, .32, .36, 0xffffff, { k: .12 })], 30, (c, x, y, z) => { { const k = .74 + .36 * smooth(.6, 1.8, y) + (noise(x * 7, y * 7, z * 7) - .5) * .12; c.r *= k; c.g *= k; c.b *= k; } });
+  const trunk = new Kit().add(new T.CylinderGeometry(.09, .14, 1, 12), 0xb27a48, [0, .42, 0]).build(), puff = sculpt([EL(0, 1.25, 0, .62, .56, .6, 0xffffff, { k: .03 }), EL(.34, 1.02, .16, .4, .36, .4, 0xf2f2f2, { k: .12 }), EL(-.36, 1.05, .1, .4, .37, .4, 0xf2f2f2, { k: .12 }), EL(.05, 1.02, -.32, .42, .38, .36, 0xe8e8e8, { k: .12 }), EL(-.1, 1.62, .08, .36, .32, .36, 0xffffff, { k: .12 })], 16, (c, x, y, z) => { { const k = .74 + .36 * smooth(.6, 1.8, y) + (noise(x * 7, y * 7, z * 7) - .5) * .12; c.r *= k; c.g *= k; c.b *= k; } });
   const fir = new Kit().add('cyl', 0xa8703f, [0, .2, 0], [.09, .4, .09]); for (let i = 0; i < 4; i++) fir.add(loopGrid(7, 22, (t, a) => { const r = (.62 - i * .13) * pow(t, .85) * (1 + .1 * sin(a * 7 + i) * t); return [cos(a) * r, .95 + i * .36 - t * .62 - .05 * sin(a * 7 + i) * t, sin(a) * r]; }, (x, y, z, t) => hex(0xffffff).multiplyScalar(.74 + .34 * (1 - t))), null);
   const firG = fir.build(), greens = [0x6fcf6a, 0x8fdc6d, 0x57bd74, 0xa9e077, 0x7fd68d], sweet = [0xffb3cf, 0xffc7a0], T1 = [], T2 = [];
   let n = 0; while (T1.length < 82 && n++ < 3000) { const z = rnd(-11, -39), x = rnd(-1, 1) * (13 - z * .62); if (!clearOf(x, z, 2.6)) continue; const wood = z < -19 && z > -30; if (!wood && rnd() < .8) continue; if (abs(x) < 8 && z > -14.5) continue; if (z < -29 && x < -2 && x > -17) continue; const s = rnd(.75, 1.15) * (wood ? 1.1 : .9); T1.push({ x, y: ground(x, z) - .05, z, s: [s, s * rnd(.9, 1.2), s], ry: rnd(TAU), c: rnd() < .14 ? pick(sweet) : pick(greens) }); }
@@ -4469,20 +4474,20 @@ const clearOf = (x, z, r) => abs(x - pathX(z)) > r && hypot(x - LAKE.x, (z - LAK
   // 店の両わきの大きな木
   T1.push({ x: -8.6, y: ground(-8.6, -7.6), z: -7.6, s: 2.1, ry: 1, c: 0x7fd36c }, { x: 8.9, y: ground(8.9, -8), z: -8, s: 2.3, ry: 4, c: 0x92dc6e }, { x: 11.5, y: ground(11.5, -11), z: -11, s: 2, ry: 2, c: 0xffb3cf }, { x: -11.8, y: ground(-11.8, -12), z: -12, s: 2.2, ry: 0, c: 0x68c874 });
   plant(puff, matLeaf, T1); plant(trunk, M.matte, T1.map(o => ({ ...o, c: 0xffffff }))); plant(firG, matLeaf, T2);
-  const bush = sculpt([EL(0, .22, 0, .42, .34, .36, 0xffffff), EL(.36, .16, .04, .3, .25, .28, 0xeeeeee), EL(-.36, .17, .02, .32, .27, .3, 0xeeeeee), EL(.12, .4, -.05, .27, .22, .25, 0xffffff)], 24, (c, x, y, z) => { const k = .74 + .4 * smooth(0, .6, y) + (noise(x * 8, y * 8, z * 8) - .5) * .14; c.r *= k; c.g *= k; c.b *= k; }), B = [];
+  const bush = sculpt([EL(0, .22, 0, .42, .34, .36, 0xffffff), EL(.36, .16, .04, .3, .25, .28, 0xeeeeee), EL(-.36, .17, .02, .32, .27, .3, 0xeeeeee), EL(.12, .4, -.05, .27, .22, .25, 0xffffff)], 15, (c, x, y, z) => { const k = .74 + .4 * smooth(0, .6, y) + (noise(x * 8, y * 8, z * 8) - .5) * .14; c.r *= k; c.g *= k; c.b *= k; }), B = [];
   n = 0; while (B.length < 60 && n++ < 2000) { const z = rnd(-3.5, -40), x = rnd(-1, 1) * (8 - z * .6); if (!clearOf(x, z, 2.2) || (abs(x) < 6.6 && z > -13)) continue; const s = rnd(.7, 1.5); B.push({ x, y: ground(x, z) - .04, z, s, ry: rnd(TAU), c: pick(greens) }); }
   plant(bush, matLeaf, B);
-  const petal = new Kit(); for (let i = 0; i < 6; i++) petal.add('bead', 0xffffff, [cos(i * TAU / 6) * .07, .2, sin(i * TAU / 6) * .07], [.05, .02, .05]); petal.add('bead', 0xffc93c, [0, .215, 0], [.04, .025, .04]).add('cyl', 0x62b653, [0, .09, 0], [.012, .2, .012]);
+  const petal = new Kit(); for (let i = 0; i < 6; i++) petal.add('bit', 0xffffff, [cos(i * TAU / 6) * .07, .2, sin(i * TAU / 6) * .07], [.05, .02, .05]); petal.add('bit', 0xffc93c, [0, .215, 0], [.04, .025, .04]).add('rod', 0x62b653, [0, .09, 0], [.012, .2, .012]);
   const F = []; n = 0; while (F.length < 260 && n++ < 4000) { const z = -2.8 - pow(rnd(), 1.5) * 26, x = rnd(-1, 1) * (6 - z * .75); if (!clearOf(x, z, 1.35) || onCloth(x, z)) continue; if (noise(x * .5, 2, z * .5) < .45) continue; F.push({ x, y: ground(x, z) - .02, z, s: rnd(.65, 1.15), ry: rnd(TAU), rx: .25, c: pick([0xffffff, 0xffb3cf, 0xfff0a8, 0xcdb8ff, 0xffc9a3, 0xaadcff]) }); }
   plant(petal.build(), M.matte, F);
-  const blade = new Kit(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; blade.add('cone', 0xffffff, [cos(a) * .035, .07, sin(a) * .035], [.018, .17, .018], [sin(a) * .35, 0, -cos(a) * .35]); }
+  const blade = new Kit(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; blade.add('spike', 0xffffff, [cos(a) * .035, .07, sin(a) * .035], [.018, .17, .018], [sin(a) * .35, 0, -cos(a) * .35]); }
   const G = []; n = 0; while (G.length < 620 && n++ < 6000) { const z = -2.4 - pow(rnd(), 1.4) * 19, x = rnd(-1, 1) * (6 - z * .75); if (!clearOf(x, z, 1.25) || onCloth(x, z)) continue; G.push({ x, y: ground(x, z) - .015, z, s: rnd(.8, 1.7), ry: rnd(TAU), c: pick([0x7ecb55, 0x92d862, 0x69bb52, 0xb2e070]) }); }
   const bg = blade.build(); bg.attributes.normal.array.forEach((v, i, a) => { a[i] = i % 3 === 1 ? .95 : v * .3; }); plant(bg, M.matte, G);
 })();
 // 雲
 const clouds = (() => {
   seed = 88; const mat = fancy(std({ roughness: 1 }), { rim: .15, fill: .4 }), list = [];
-  const mk = n => { const p = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; const r = (1 - u * u * .6) * rnd(.6, .82); p.push(EL(u * 1.35, r * .72 + rnd(-.04, .1), rnd(-.12, .12), r * .92, r * .92, r * .8, 0xffffff, { k: .07 })); } p.push(EL(0, .1, .1, 1.75, .3, .6, 0xffffff, { k: .1 }), EL(-.4, .22, .4, .5, .36, .4, 0xffffff, { k: .08 }), EL(.45, .2, .42, .46, .33, .38, 0xffffff, { k: .08 })); return sculpt(p, 34, (c, x, y) => { const k = smooth(-.25, .55, y); c.setRGB(lerp(.72, 1, k), lerp(.84, 1, k), lerp(.98, 1, k)); }); };
+  const mk = n => { const p = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; const r = (1 - u * u * .6) * rnd(.6, .82); p.push(EL(u * 1.35, r * .72 + rnd(-.04, .1), rnd(-.12, .12), r * .92, r * .92, r * .8, 0xffffff, { k: .07 })); } p.push(EL(0, .1, .1, 1.75, .3, .6, 0xffffff, { k: .1 }), EL(-.4, .22, .4, .5, .36, .4, 0xffffff, { k: .08 }), EL(.45, .2, .42, .46, .33, .38, 0xffffff, { k: .08 })); return sculpt(p, 28, (c, x, y) => { const k = smooth(-.25, .55, y); c.setRGB(lerp(.72, 1, k), lerp(.84, 1, k), lerp(.98, 1, k)); }); };
   const gs = [mk(5), mk(6), mk(4)];
   [[-22, 13, -56, 2.3], [17, 14.5, -58, 2.6], [-36, 17, -66, 3.2], [36, 12, -60, 2.4], [3, 17.5, -80, 3.6], [-14, 21, -80, 3], [26, 21, -80, 3.8], [-46, 11, -70, 2.6], [8, 24, -80, 2.4]].forEach(([x, y, z, s], i) => { const m = meshOf(gs[i % 3], mat, world, x, y, z, false, false); m.scale.setScalar(s); m.userData = { x, s, w: rnd(TAU), v: rnd(.06, .16), wig: new Spring(1, 120, 6) }; list.push(m); });
   return { list, mat, geo: gs };
@@ -4502,7 +4507,7 @@ const homes = [];
   // 1 きのこの村
   { const h = home(-7.6, -15.6, .45); const mush = (x, z, s, col) => { const k = new Kit(); k.add(loopGrid(12, 26, (t, a) => { const r = .62 + .1 * cos(t * PI) + .06 * t; return [cos(a) * r, 1.05 * (1 - t), sin(a) * r]; }, () => hex(0xfff3dc)), null).add(new T.SphereGeometry(1.12, 30, 14, 0, TAU, 0, PI * .5), col, [0, .92, 0], [1, .82, 1]).add('disc', 0xffe9cc, [0, .93, 0], [1.1, .05, 1.1]); for (let i = 0; i < 9; i++) { const a = i * 2.4, e = .25 + (i % 3) * .42, r = 1.11; k.add('ball', 0xffffff, [cos(a) * sin(e) * r, .92 + cos(e) * r * .82, sin(a) * sin(e) * r], [.17, .06, .17], [sin(a) * e, 0, -cos(a) * e]); } k.add('disc', 0xa8683a, [0, .4, .6], [.25, .1, .25], [PI / 2, 0, 0]).add('box', 0xa8683a, [0, .2, .6], [.5, .42, .1]).add('ball', 0xffd257, [.14, .36, .67], .035).add('ball', 0xbfe8ff, [.47, .62, .42], [.12, .12, .05], [0, .85, 0]); const m = k.mesh(M.satin, h.g, false); m.position.set(x, ground(h.at.x + x, h.at.z + z) - h.g.position.y - .05, z); m.scale.setScalar(s); m.rotation.y = -x * .12; }; mush(0, 0, 1.35, 0xff6f6a); mush(-2.6, -1.4, 1, 0xffa14d); mush(2.2, -1.9, .85, 0xb68cf0); h.door = v3(-6.4, 0, -13.9); homes.push(h); }
   // 2 森の切り株の家
-  { const h = home(8, -24, -.5); const k = new Kit().add(loopGrid(16, 40, (t, a) => { const f = 1 + .34 * pow(t, 5) * (1 + .6 * sin(a * 5)); const r = .95 * f + .04 * sin(a * 11); return [cos(a) * r, 2.1 * (1 - t), sin(a) * r]; }, (x, y, z, t, a) => hex(0xa9713f).multiplyScalar(.86 + .2 * abs(sin(a * 11)))), null).add('disc', 0xf2cf94, [0, 2.1, 0], [.96, .06, .96]).add(new T.TorusGeometry(.55, .03, 6, 30), 0xcf9a5b, [0, 2.14, 0], 1, [PI / 2, 0, 0]).add(new T.TorusGeometry(.28, .03, 6, 24), 0xcf9a5b, [0, 2.14, 0], 1, [PI / 2, 0, 0]).add('disc', 0x5b9f58, [0, .72, .98], [.4, .1, .4], [PI / 2, 0, 0]).add('box', 0x5b9f58, [0, .36, .98], [.8, .72, .1]).add('ball', 0xffd257, [.22, .6, 1.05], .05).add('ball', 0xfff2ad, [-.62, 1.45, .74], [.2, .2, .06], [0, -.7, 0]).add('ball', 0xfff2ad, [.62, 1.45, .74], [.2, .2, .06], [0, .7, 0]); for (let i = 0; i < 4; i++) k.add('ball', [0x7fd36c, 0x92dc6e, 0x68c874, 0x7fd36c][i], [cos(i * 1.6) * .85, 2.35 + (i % 2) * .2, sin(i * 1.6) * .8 - .15], [.62, .5, .6]); const m = k.mesh(M.matte, h.g, false); m.scale.setScalar(1.45); h.door = v3(6.4, 0, -22); homes.push(h); }
+  { const h = home(8, -24, -.5); const k = new Kit().add(loopGrid(16, 40, (t, a) => { const f = 1 + .34 * pow(t, 5) * (1 + .6 * sin(a * 5)); const r = .95 * f + .04 * sin(a * 11); return [cos(a) * r, 2.1 * (1 - t), sin(a) * r]; }, (x, y, z, t, a) => hex(0xa9713f).multiplyScalar(.86 + .2 * abs(sin(a * 11)))), null).add('disc', 0xf2cf94, [0, 2.1, 0], [.96, .06, .96]).add(new T.TorusGeometry(.55, .03, 6, 30), 0xcf9a5b, [0, 2.14, 0], 1, [PI / 2, 0, 0]).add(new T.TorusGeometry(.28, .03, 6, 24), 0xcf9a5b, [0, 2.14, 0], 1, [PI / 2, 0, 0]).add('disc', 0x4d8f55, [0, .72, 1.08], [.42, .5, .42], [PI / 2, 0, 0]).add('box', 0x4d8f55, [0, .36, 1.08], [.84, .72, .5]).add('disc', 0x74bd6f, [0, .72, 1.12], [.33, .48, .33], [PI / 2, 0, 0]).add('box', 0x74bd6f, [0, .38, 1.12], [.66, .68, .48]).add('ball', 0xffd257, [.2, .6, 1.38], .05).add('ball', 0xfff2ad, [-.62, 1.45, .74], [.2, .2, .06], [0, -.7, 0]).add('ball', 0xfff2ad, [.62, 1.45, .74], [.2, .2, .06], [0, .7, 0]); for (let i = 0; i < 4; i++) k.add('ball', [0x7fd36c, 0x92dc6e, 0x68c874, 0x7fd36c][i], [cos(i * 1.6) * .85, 2.35 + (i % 2) * .2, sin(i * 1.6) * .8 - .15], [.62, .5, .6]); const m = k.mesh(M.matte, h.g, false); m.scale.setScalar(1.45); h.door = v3(6.4, 0, -22); homes.push(h); }
   // 3 湖の小舟
   { const h = home(-9.6, -31.6, .6, lakeY(-31.6) - .06); const k = new Kit().add(loopGrid(10, 30, (t, a) => { const w = sin((1 - t) * PI * .5), x = cos(a) * (1.55 * (.62 + .38 * (1 - t))), z = sin(a) * .74 * (.45 + .55 * (1 - t)); return [x * (1 + .0 * w), .55 - t * .62 + .16 * pow(abs(cos(a)), 3), z]; }, (x, y, z, t) => hex(t < .22 ? 0xffffff : 0xff7d6b), true), null).add('cyl', 0xc98d4f, [0, 1.35, 0], [.05, 2.3, .05]).add(shapeGeo(new T.Shape([new T.Vector2(0, 0), new T.Vector2(1.15, .1), new T.Vector2(0, 1.75)]), .05, .02), 0xfffdf4, [.1, .72, 0]).add(shapeGeo(new T.Shape([new T.Vector2(0, 0), new T.Vector2(-.75, .1), new T.Vector2(0, 1.4)]), .05, .02), 0xffd76b, [-.1, .72, 0]).add('ball', 0xffffff, [.5, 1.2, .06], [.15, .15, .03]); const m = k.mesh(M.satin, h.g, false); m.scale.setScalar(1.2); h.bob = m; h.door = v3(-5.6, 0, -30.4); homes.push(h);
     const lil = new Kit(); seed = 12; for (let i = 0; i < 9; i++) { const a = rnd(TAU), r = rnd(1.8, 5); const x = cos(a) * r, z = sin(a) * r / 1.35; lil.add('disc', 0x6cc56a, [x, .03, z], [.4, .03, .4]); if (i % 3 === 0) for (let q = 0; q < 6; q++) lil.add('ball', 0xffb3d1, [x + cos(q) * .12, .14, z + sin(q) * .12], [.11, .14, .11], [.4, q, 0]); } const lm = lil.mesh(M.satin, world, false); lm.position.set(LAKE.x, LAKE.y - .09, LAKE.z); lm.rotation.x = Math.atan(.17); }
@@ -4526,19 +4531,19 @@ const lamps = (() => {
   const poles = [[-7.2, -4.6], [-6.4, -13], [6.6, -13], [7.4, -4.6]], k = new Kit(), pts = []; poles.forEach(([x, z]) => { const y = ground(x, z); k.add('cyl', 0xfff6ea, [x, y + 2.05, z], [.065, 4.1, .065]).add('ball', 0xff8fae, [x, y + 4.16, z], .13); });
   for (let i = 0; i < 3; i++) { const [ax, az] = poles[i], [bx, bz] = poles[i + 1], ay = ground(ax, az) + 4, by = ground(bx, bz) + 4, n = 13; const c = []; for (let j = 0; j <= n; j++) { const t = j / n, y = lerp(ay, by, t) - sin(t * PI) * .8; c.push(v3(lerp(ax, bx, t), y, lerp(az, bz, t))); if (j && j < n) pts.push(c.at(-1).clone().add(v3(0, -.13, 0))); } const g = new T.TubeGeometry(new T.CatmullRomCurve3(c), 40, .014, 5); g.deleteAttribute('uv'); k.add(g, 0x8a6a5a); }
   k.mesh(M.satin, world, true); const cols = [0xffd98a, 0xff9fbf, 0xa5e8ff, 0xfff0b0, 0xc9b2ff];
-  const mat = new T.MeshBasicMaterial({ toneMapped: false }); const im = plant(PRIM.ball, mat, pts.map((p, i) => ({ x: p.x, y: p.y, z: p.z, s: [.085, .11, .085], c: cols[i % 5] })), false, false);
+  const mat = new T.MeshBasicMaterial({ toneMapped: false }); const im = plant(PRIM.dot, mat, pts.map((p, i) => ({ x: p.x, y: p.y, z: p.z, s: [.085, .11, .085], c: cols[i % 5] })), false, false);
   const g = new T.BufferGeometry().setFromPoints(pts); const c = []; pts.forEach((p, i) => { const q = hex(cols[i % 5]); c.push(q.r, q.g, q.b); }); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-  const halo = new T.Points(g, new T.PointsMaterial({ size: 1.5, map: glowTex(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, vertexColors: true, opacity: 0, toneMapped: false })); world.add(halo); return { im, mat, halo };
+  const halo = new T.Points(g, new T.PointsMaterial({ size: 2.6, map: glowTex(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, vertexColors: true, opacity: 0, toneMapped: false })); world.add(halo); return { im, mat, halo };
 })();
 function glowTex() { if (glowTex.t) return glowTex.t; const n = 64, a = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const r = clamp(1 - hypot(i - 31.5, j - 31.5) / 32), q = (j * n + i) * 4, k = 255 * (pow(r, 3) * .75 + pow(r, 12) * .25); a[q] = a[q + 1] = a[q + 2] = 255; a[q + 3] = k; } const t = new T.DataTexture(a, n, n); t.magFilter = T.LinearFilter; t.needsUpdate = true; return glowTex.t = t; }
 // ちょうちょ
 const flies = (() => { seed = 31; const wing = new Kit().add('ball', 0xffffff, [.075, 0, .02], [.075, .008, .06]).add('ball', 0xeeeeee, [.06, 0, -.055], [.05, .008, .045]).build(); return [0xffb3cf, 0xfff0a0, 0xa9dcff].map((c, i) => { const g = group(world), mt = fancy(new T.MeshStandardMaterial({ color: c, roughness: .8, vertexColors: true }), { rim: .1, fill: .1 }); const L = meshOf(wing, mt, g, 0, 0, 0, false, false), R = meshOf(wing, mt, g, 0, 0, 0, false, false); R.scale.x = -1; g.scale.setScalar(1.5); return { g, L, R, o: i * 2.1 }; }); })();
 let dusk = 0, duskT = 0;
-const DAY = { hemi: hex(0xeaf4ff), gnd: hex(0xffdcc8), sun: hex(0xfff0da), fog: hex(0xcfeafc) }, EVE = { hemi: hex(0xcdb2ff), gnd: hex(0xff9e8a), sun: hex(0xffb48a), fog: hex(0xe79fb4) };
+const DAY = { hemi: hex(0xeaf4ff), gnd: hex(0xffdcc8), sun: hex(0xfff0da), fog: hex(0xcfeafc) }, EVE = { hemi: hex(0xa99cff), gnd: hex(0xff9aa0), sun: hex(0xffa98e), fog: hex(0xc98fc4) };
 function worldStep(dt) {
   const t = U.time.value; if (abs(dusk - duskT) > .0005) dusk = damp(dusk, duskT, .75, dt); else dusk = duskT;
-  skyU.dusk.value = dusk; hemi.color.copy(DAY.hemi).lerp(EVE.hemi, dusk); hemi.groundColor.copy(DAY.gnd).lerp(EVE.gnd, dusk); hemi.intensity = lerp(.85, .85, dusk); sun.color.copy(DAY.sun).lerp(EVE.sun, dusk); sun.intensity = lerp(2.9, 1.5, dusk); rimL.intensity = lerp(.9, 1.6, dusk); scene.fog.color.copy(DAY.fog).lerp(EVE.fog, dusk); scene.environmentIntensity = lerp(.34, .32, dusk); U.light.value = lerp(1, .72, dusk); partyL.intensity = dusk * 26;
-  lamps.mat.color.setScalar(lerp(.82, 1.25, dusk) * (1 + .06 * sin(t * 3))); lamps.halo.material.opacity = dusk * (.62 + .08 * sin(t * 2.3));
+  skyU.dusk.value = dusk; hemi.color.copy(DAY.hemi).lerp(EVE.hemi, dusk); hemi.groundColor.copy(DAY.gnd).lerp(EVE.gnd, dusk); hemi.intensity = lerp(.85, .62, dusk); sun.color.copy(DAY.sun).lerp(EVE.sun, dusk); sun.intensity = lerp(2.9, 1.05, dusk); rimL.intensity = lerp(.9, 1.6, dusk); scene.fog.color.copy(DAY.fog).lerp(EVE.fog, dusk); scene.environmentIntensity = lerp(.34, .26, dusk); U.light.value = lerp(1, .72, dusk); partyL.intensity = dusk * 60;
+  lamps.mat.color.setScalar(lerp(.82, 1.25, dusk) * (1 + .06 * sin(t * 3))); lamps.halo.material.opacity = dusk * (.85 + .1 * sin(t * 2.3));
   for (const c of clouds.list) { const u = c.userData; u.x += u.v * dt; if (u.x > 46) u.x = -46; const w = u.wig.step(dt); c.position.x = u.x; c.scale.set(u.s / w, u.s * w, u.s); }
   for (const h of homes) { const w = h.wig.step(dt), b = h.base || 1; h.g.scale.set(b / sqrt(w), b * w, b / sqrt(w)); if (h.bob) { h.bob.position.y = sin(t * 1.2) * .06; h.bob.rotation.z = sin(t * .9) * .05; } if (h.moon) h.g.rotation.z = sin(t * .6) * .05; }
   flies.forEach((f, i) => { const a = t * .32 + f.o; const x = sin(a * 1.3) * 4.6 + sin(a * 3.1) * .7, z = -4.5 + cos(a) * 1.8, y = ground(x, z) + 1.55 + sin(a * 4.2) * .35; _v.set(x, y, z); f.g.rotation.y = atan2(x - f.g.position.x, z - f.g.position.z); f.g.position.copy(_v); const w = sin(t * 17 + i) * .9; f.L.rotation.z = w; f.R.rotation.z = -w; });
@@ -4549,7 +4554,7 @@ const snd = (() => {
   const SCALE = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88, 89, 91, 93];
   function build(c) {
     ctx = c; const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .2;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7200; lp.Q.value = .4; const g = ctx.createGain(); g.gain.value = .62; comp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7200; lp.Q.value = .4; const g = ctx.createGain(); g.gain.value = .62; const lim = ctx.createWaveShaper(), cv0 = new Float32Array(1025); for (let i = 0; i <= 1024; i++) cv0[i] = Math.tanh((i / 512 - 1) * 1.9) * .5; lim.curve = cv0; comp.connect(lp); lp.connect(g); g.connect(lim); lim.connect(ctx.destination); // どれだけ連打しても -6dB を超えない
     out = ctx.createGain(); out.connect(comp); musG = ctx.createGain(); musG.gain.value = .5; musG.connect(out);
     const n = floor(ctx.sampleRate * 1.5), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { l += ((random() * 2 - 1) - l) * .35; d[i] = l * pow(1 - i / n, 3.2) * min(1, i / 300); } }
     const cv = ctx.createConvolver(); cv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .55; wet.connect(cv); cv.connect(out);
@@ -4569,7 +4574,7 @@ const snd = (() => {
     get ctx() { return ctx; }, get on() { return on; }, build,
     wake() { if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { build(new C()); } catch (e) { return; } } if (ctx.state !== 'running') ctx.resume().catch(() => {}); },
     sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
-    scoop() { const t = now(); hush(t, .05, .13, 700, 1500, 1.2); tone(300, t, .07, .12, { to: 520 }); },
+    scoop() { const t = now(); hush(t, .12, .13, 700, 1500, 1.2); tone(300, t, .09, .12, { to: 520 }); },
     land(n) { const t = now(), m = SCALE[min(n, SCALE.length - 1)]; tone(210, t, .2, .13, { to: 95, send: .05 }); marimba(m, t, .26); music(m + 12 > 96 ? m : m + 12, t + .015, .05); if (n && n % 4 === 3) music(m - 12, t, .1); },
     jiggle() { const t = now(); tone(260, t, .09, .16, { to: 390 }); tone(390, t + .07, .06, .14, { to: 300 }); },
     pick() { const t = now(); tone(330, t, .1, .16, { to: 560 }); },
@@ -4577,10 +4582,10 @@ const snd = (() => {
     spot(z) { const t = now(), b = 72 + z * 2; [0, 4, 7, 12, 16].forEach((d, i) => music(b + d - (b + d > 90 ? 12 : 0), t + i * .07, .1)); },
     give() { const t = now(); [60, 64, 67, 72, 76, 79].forEach((m, i) => music(m, t + i * .055, .13)); pad(48, t, .08, 1.2, out); },
     voice(p, kind = 'hi') { const t = now(); if (!on) return; const C = { hi: [[1, 1.35, .13], [1.3, 1.1, .14]], yay: [[.95, 1.5, .16], [1.5, 1.62, .3]], yum: [[1.05, .92, .16], [1.0, 1.28, .22]], tee: [[1.4, 1.2, .08], [1.5, 1.25, .08], [1.62, 1.3, .1]] }[kind]; let q = t; const base = 330 * p; for (const [a, b, d] of C) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), vb = ctx.createOscillator(), vg = ctx.createGain(); o.type = 'triangle'; o2.type = 'sine'; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(700 + 260 * p, q); f.frequency.linearRampToValueAtTime(1150 + 260 * p, q + d); for (const x of [o, o2]) { x.frequency.setValueAtTime(base * a, q); x.frequency.exponentialRampToValueAtTime(base * b, q + d * .8); } vb.frequency.value = 11; vg.gain.value = base * .025; vb.connect(vg); vg.connect(o.frequency); g.gain.setValueAtTime(.0001, q); g.gain.linearRampToValueAtTime(.17, q + .025); g.gain.setValueAtTime(.15, q + d * .6); g.gain.exponentialRampToValueAtTime(.0001, q + d + .05); const h = ctx.createGain(); h.gain.value = .5; o.connect(f); o2.connect(h); h.connect(g); f.connect(g); g.connect(out); const s = ctx.createGain(); s.gain.value = .2; g.connect(s); s.connect(wet); for (const x of [o, o2, vb]) { x.start(q); x.stop(q + d + .08); } q += d + .012; } },
-    candy(i = 0) { music(pick([84, 86, 88, 91]) - (i % 2 ? 12 : 0), now(), .035); },
+    candy(i = 0) { music(pick([84, 86, 88, 91]) - (i % 2 ? 12 : 0), now(), .06); },
     hello() { const t = now(); music(79, t, .11); music(76, t + .16, .11); },
-    step(p, v) { tone(150 + 30 * p, now(), .055 * v, .07, { to: 80, send: 0 }); },
-    munch() { const t = now(); hush(t, .05, .07, 900, 500, 1); hush(t + .11, .045, .07, 800, 450, 1); tone(420, t, .05, .1, { to: 640 }); },
+    step(p, v) { tone(150 + 30 * p, now(), .1 * v, .07, { to: 80, send: 0 }); },
+    munch() { const t = now(); hush(t, .1, .07, 900, 500, 1); hush(t + .11, .09, .07, 800, 450, 1); tone(420, t, .06, .1, { to: 640 }); },
     rise() { const t = now(); tone(65, t, .16, 2.4, { to: 130, a: .6, curve: 2.2 }); [48, 55, 60, 64, 67, 72, 76, 79, 84].forEach((m, i) => music(m, t + .3 + i * .17, .09)); },
     toss() { const t = now(); hush(t, .05, .32, 500, 1500, 1.4); tone(300, t, .06, .3, { to: 620 }); },
     plop(i) { const t = now(), m = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86][i % 12]; tone(150, t, .26, .24, { to: 62, send: .15 }); hush(t, .07, .12, 500, 240, .7, 'lowpass'); marimba(m, t + .01, .24); marimba(m - 12, t + .01, .14); music(m + 7 > 88 ? m : m + 7, t + .08, .07); },
@@ -4593,7 +4598,7 @@ const snd = (() => {
     setSong(s) { this.song = s; this.bpm = s === 'party' ? 122 : s === 'build' ? 108 : 96; this.step16 = 0; this.start = now() + .12; this.simStart = U.time.value; this.next = this.start; },
     tick() {
       if (!on || ctx.state !== 'running') return; if (!this.next) this.setSong(this.song); const d16 = 60 / this.bpm / 4; if (this.next < ctx.currentTime - .5) { const k = ceil((ctx.currentTime - this.next) / d16 / 16) * 16; this.next += k * d16; this.step16 += k; }
-      musG.gain.setTargetAtTime(this.duck * (this.song === 'party' ? .72 : .5), ctx.currentTime, .4);
+      musG.gain.setTargetAtTime(this.duck * (this.song === 'party' ? .78 : .72), ctx.currentTime, .4);
       while (this.next < ctx.currentTime + .22) { SONGS[this.song](this.step16, this.next, d16); this.next += d16; this.step16++; }
     }
   };
@@ -4616,11 +4621,11 @@ const fx = (() => {
   class Pool {
     constructor(geo, mat, n) { this.n = n; this.m = new T.InstancedMesh(geo, mat, n); this.m.frustumCulled = false; this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.p = Array.from({ length: n }, () => ({ l: 0 })); this.i = 0; for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, _im.makeScale(0, 0, 0)); this.m.setColorAt(i, _c.set(0xffffff)); } scene.add(this.m); this.live = 0; }
     add(o) { const p = this.p[this.i], i = this.i; this.i = (this.i + 1) % this.n; Object.assign(p, { vx: 0, vy: 0, vz: 0, g: 0, d: .5, L: 1, s: .1, rx: rnd(TAU), ry: rnd(TAU), wx: 0, wy: 0, face: 0, grow: .12, floor: -99 }, o); p.l = p.L; this.m.setColorAt(i, _c.set(o.c)); this.m.instanceColor.needsUpdate = true; }
-    step(dt) { let any = 0; for (let i = 0; i < this.n; i++) { const p = this.p[i]; if (p.l <= 0) { if (p.z0) { p.z0 = 0; this.m.setMatrixAt(i, _im.makeScale(0, 0, 0)); any = 1; } continue; } any = 1; p.z0 = 1; p.l -= dt; const k = exp(-p.d * dt); p.vx *= k; p.vy = p.vy * k - p.g * dt; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy *= -.35; } p.rx += p.wx * dt; p.ry += p.wy * dt; const u = 1 - p.l / p.L, s = p.s * min(1, u / p.grow) * (1 - pow(u, 4)); if (p.face) _iq.copy(cam.quaternion).multiply(_q.setFromAxisAngle(_w.set(0, 0, 1), p.rx)); else _iq.setFromEuler(_ie.set(p.rx, p.ry, 0)); this.m.setMatrixAt(i, _im.compose(_v.set(p.x, p.y, p.z), _iq, _w.set(s, s, s))); } if (any) this.m.instanceMatrix.needsUpdate = true; }
+    step(dt) { let any = 0, live = 0; for (const p of this.p) if (p.l > 0) { live = 1; break; } if (!live && !this.m.visible) return; this.m.visible = !!live; for (let i = 0; i < this.n; i++) { const p = this.p[i]; if (p.l <= 0) { if (p.z0) { p.z0 = 0; this.m.setMatrixAt(i, _im.makeScale(0, 0, 0)); any = 1; } continue; } any = 1; p.z0 = 1; p.l -= dt; const k = exp(-p.d * dt); p.vx *= k; p.vy = p.vy * k - p.g * dt; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy *= -.35; } p.rx += p.wx * dt; p.ry += p.wy * dt; const u = 1 - p.l / p.L, s = p.s * min(1, u / p.grow) * (1 - pow(u, 4)); if (p.face) _iq.copy(cam.quaternion).multiply(_q.setFromAxisAngle(_w.set(0, 0, 1), p.rx)); else _iq.setFromEuler(_ie.set(p.rx, p.ry, 0)); this.m.setMatrixAt(i, _im.compose(_v.set(p.x, p.y, p.z), _iq, _w.set(s, s, s))); } if (any) this.m.instanceMatrix.needsUpdate = true; }
   }
   const col = o => new T.MeshStandardMaterial({ roughness: .5, emissive: 0xffffff, emissiveIntensity: 0, ...o });
-  const star = new Pool(shapeGeo(starShape(1), .3, .12), fancy(col({}), { rim: .3, fill: .35 }), 160), heart = new Pool(shapeGeo(heartShape(.9), .3, .16, 3), fancy(col({ roughness: .3 }), { rim: .3, fill: .3 }), 90);
-  const puff = new Pool(new T.SphereGeometry(1, 10, 8), fancy(col({ roughness: 1 }), { rim: .1, fill: .25 }), 110), conf = new Pool(rbox(1, .62, .12, .05, 1), fancy(col({ side: T.DoubleSide }), { rim: 0, fill: .3 }), 260);
+  const star = new Pool(shapeGeo(starShape(1), .3, .12), fancy(col({}), { rim: .3, fill: .35 }), 160), heart = new Pool(shapeGeo(heartShape(.9), .3, .16, 2, 6), fancy(col({ roughness: .3 }), { rim: .3, fill: .3 }), 90);
+  const puff = new Pool(new T.SphereGeometry(1, 10, 8), fancy(col({ roughness: 1 }), { rim: .1, fill: .25 }), 110), conf = new Pool(new T.BoxGeometry(1, .62, .1), fancy(col({ side: T.DoubleSide }), { rim: 0, fill: .3 }), 260);
   // 光の粒
   const N = 700, pos = new Float32Array(N * 3).fill(-999), cl = new Float32Array(N * 3), sz = new Float32Array(N), P = Array.from({ length: N }, () => ({ l: 0 })); const g = new T.BufferGeometry(); const A = [['position', pos, 3], ['color', cl, 3], ['size', sz, 1]].map(([n, a, k]) => { const b = new T.BufferAttribute(a, k); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b; });
   const pm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { map: { value: glowTex() }, H: { value: 800 } }, vertexShader: 'attribute float size;attribute vec3 color;varying vec3 c;uniform float H;void main(){c=color;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*H/-m.z;}', fragmentShader: 'uniform sampler2D map;varying vec3 c;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(c*a,a);\n#include <colorspace_fragment>\n}' });
@@ -4634,7 +4639,7 @@ const fx = (() => {
     hearts(x, y, z, n = 6, s = .12) { for (let i = 0; i < n; i++) heart.add({ x: x + rnd(-.45, .45), y: y + rnd(-.1, .3), z: z + rnd(0, .3), c: pick([0xff5f8a, 0xff86a8, 0xffa3bb, 0xff7a6e]), s: s * rnd(.7, 1.2), vx: rnd(-.5, .5), vy: rnd(.8, 1.7), vz: .15, d: .9, L: rnd(1, 1.7), face: 1, rx: rnd(-.35, .35), wx: rnd(-.6, .6) }); },
     confetti(x, y, z, n, spread = 4) { for (let i = 0; i < n; i++) conf.add({ x: x + rnd(-spread, spread), y: y + rnd(0, 2.5), z: z + rnd(-spread, spread) * .7, c: pick(PASTEL), s: rnd(.07, .13), vx: rnd(-.6, .6), vy: rnd(-.4, .4), vz: rnd(-.4, .4), g: .75, d: .9, L: rnd(3, 5.4), wx: rnd(-5, 5), wy: rnd(-5, 5), grow: .04 }); },
     crumbs(x, y, z, cols, n = 10, s = .05, sp = 1.4) { for (let i = 0; i < n; i++) puff.add({ x, y, z, c: pick(cols), s: s * rnd(.6, 1.3), vx: rnd(-sp, sp), vy: rnd(.6, 2.2) * sp * .7, vz: rnd(-.4, 1) * sp, g: 6, d: .6, L: rnd(.4, .75), grow: .02 }); },
-    firework(x, y, z, k = 1) { const c = pick([0xffb3cf, 0xffe08a, 0xa5e8ff, 0xc9b2ff, 0xa9f0c0]), c2 = pick([0xffffff, 0xfff0b0, 0xffc0d8]), n = 54, shape = floor(rnd(3)); for (let i = 0; i < n; i++) { let a = i / n * TAU, r = 1, vx, vy; if (shape === 1) { const t = a; vx = pow(sin(t), 3) * 1.05; vy = (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16; } else { r = shape === 2 ? (.62 + .38 * abs(cos(a * 2.5))) : (i % 2 ? 1 : .62); vx = cos(a) * r; vy = sin(a) * r; } glow({ x, y, z, c: i % 3 ? c : c2, s: .55 * k, vx: vx * 5.2 * k, vy: vy * 5.2 * k + .4, vz: rnd(-.3, .3), g: .8, d: 2.1, L: rnd(1.2, 1.9), tw: 1 }); } glow({ x, y, z, c: 0xffffff, s: 3.2 * k, L: .35, d: 0 }); },
+    firework(x, y, z, k = 1) { const c = pick([0xff5f9a, 0xffb52e, 0x3fb8ff, 0xa070ff, 0x3fe08a]), c2 = pick([0xfff0c0, 0xffd45e, 0xff9ac4]), n = 54, shape = floor(rnd(3)); for (let i = 0; i < n; i++) { let a = i / n * TAU, r = 1, vx, vy; if (shape === 1) { const t = a; vx = pow(sin(t), 3) * 1.05; vy = (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16; } else { r = shape === 2 ? (.62 + .38 * abs(cos(a * 2.5))) : (i % 2 ? 1 : .62); vx = cos(a) * r; vy = sin(a) * r; } glow({ x, y, z, c: i % 3 ? c : c2, s: 1.05 * k, vx: vx * 7.4 * k, vy: vy * 7.4 * k + .4, vz: rnd(-.3, .3), g: .8, d: 2.1, L: rnd(1.2, 1.9), tw: 1 }); } glow({ x, y, z, c: 0xffffff, s: 3.2 * k, L: .35, d: 0 }); },
     step(dt) { star.step(dt); heart.step(dt); puff.step(dt); conf.step(dt); const t = U.time.value; for (let i = 0; i < N; i++) { const p = P[i]; if (p.l <= 0) { sz[i] = 0; continue; } p.l -= dt; const k = exp(-p.d * dt); p.vx *= k; p.vy = p.vy * k - p.g * dt; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; pos.set([p.x, p.y, p.z], i * 3); const u = max(0, p.l / p.L), f = u * (p.tw ? .72 + .28 * sin(t * 24 + i * 7) : 1); cl.set([p.q.r * f, p.q.g * f, p.q.b * f], i * 3); sz[i] = p.s * (.4 + .6 * u); } A.forEach(a => a.needsUpdate = true); }
   };
 })();
@@ -4643,17 +4648,19 @@ const CY = .92, STAND = v3(0, CY + .05, .15), CONE_TOP = CONE_H + .11;
 const shop = group(scene); shop.userData.drop = 0;
 const tubs = [];
 (() => {
-  const wood = hex(0xf0ca98), wood2 = hex(0xd9a470), k = new Kit();
+  const k = new Kit();
   k.add(rbox(8.2, .16, 2.25, .07, 4), 0xffffff, [0, CY - .08, .48]);
-  k.mesh(M.satin, shop, true, true, (c, x, y, z) => { const n = noise(x * .8, 3, z * 9) * .7 + noise(x * 3, 7, z * 30) * .3; c.copy(wood).lerp(wood2, smooth(.35, .8, n) * .65); });
+  k.mesh(M.satin, shop, true, true, c => c.set(0xfff4ec)); // 砂糖つぶを散らした天板
+  new Kit().add(rbox(8.28, .07, .1, .03), 0xff9db9, [0, CY - .05, -.64]).add(rbox(8.28, .07, .1, .03), 0xff9db9, [0, CY - .05, 1.6]).mesh(M.satin, shop, false);
+  seed = 808; const chips = []; for (let i = 0; i < 330; i++) chips.push({ x: rnd(-4, 4), y: CY - .0035, z: rnd(-.55, 1.52), s: [rnd(.012, .05), .006, rnd(.012, .036)], ry: rnd(TAU), c: pick([0xffa9c2, 0xffc9a8, 0xffe08f, 0xa9e6cf, 0xaad8ff, 0xd2bcff, 0xf0b99a]) }); plant(new Kit().add('ico', 0xffffff).build(), M.matte, chips, false, true, shop);
   const b = new Kit(); for (let i = 0; i < 16; i++) { const x = -3.75 + i * .5; b.add(rbox(.5, .78, .08, .03), i % 2 ? 0xfff7ee : 0xff9db9, [x, CY - .54, -.56]).add(rbox(.5, .78, .08, .03), i % 2 ? 0xfff1e2 : 0xffc2a1, [x, CY - .54, 1.42]); }
   b.add(rbox(8.1, .1, 1.95, .03), 0xe9b987, [0, .06, .45]); b.mesh(M.satin, shop);
   const fl = new Kit(); for (let i = -7; i < 7; i++) for (let j = 0; j < 7; j++) fl.add('box', (i + j) & 1 ? 0xffe9d6 : 0xf7c9b4, [i * 1.05 + .5, .02, 2.1 + j * 1.05], [1.05, .06, 1.05]); fl.mesh(M.matte, shop, false);
   // 味のバット
   FLAV.forEach((f, i) => {
     const sd = i < 5 ? -1 : 1, q = i < 5 ? 4 - i : i - 5, x = sd * (.6 + q * .485), z = 1.04 - q * .012; const g = group(shop, x, CY, z);
-    const r = new Kit().add(new T.TorusGeometry(.232, .026, 10, 40), 0xffffff, [0, .022, 0], 1, [PI / 2, 0, 0]).add('disc', 0xf2f6fa, [0, .004, 0], [.225, .02, .225]); r.mesh(M.gloss, g, false);
-    const m = meshOf(tubGeo(f, i), M.ice, g, 0, .018, 0, true, true); m.scale.setScalar(.9); tubs.push({ f, i, g, m, x, z, wig: new Spring(1, 240, 9) });
+    const r = new Kit().add(loopGrid(9, 40, (t, a) => { const r = t < .5 ? lerp(.205, .236, t * 2) : lerp(.236, .19, (t - .5) * 2), y = t < .5 ? .062 + .018 * sin(t * TAU) : lerp(.062, 0, (t - .5) * 2); return [cos(a) * r, y, sin(a) * r]; }, () => hex(0xffffff), false, false), null).add('disc', 0xf2f6fa, [0, .03, 0], [.21, .02, .21]); r.mesh(M.gloss, g, false);
+    const m = meshOf(tubGeo(f, i), M.ice, g, 0, .038, 0, true, true); m.scale.setScalar(.9); tubs.push({ f, i, g, m, x, z, wig: new Spring(1, 240, 9) });
   });
   // コーン立て
   const st = new Kit().add(loopGrid(10, 36, (t, a) => { const r = lerp(.17, .31, pow(t, 1.6)); return [cos(a) * r, .1 * (1 - t), sin(a) * r]; }, () => hex(0xffffff)), null).add(new T.TorusGeometry(.142, .03, 10, 34), 0xff8fae, [0, .4, 0], 1, [PI / 2, 0, 0]); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; st.add('cyl', 0xffffff, [cos(a) * .17, .24, sin(a) * .17], [.02, .34, .02], [sin(a) * .12, 0, -cos(a) * .12]); }
@@ -4667,7 +4674,7 @@ const jar = (() => {
   const g = group(shop, 3.02, CY, -.12), R = .335, H = .92; const prof = [[0, .01], [R, .01], [R + .02, .05], [R + .03, H * .75], [R - .03, H * .87], [R - .03, H], [R + .02, H + .01]];
   const gl = meshOf(new T.LatheGeometry(prof.map(p => new T.Vector2(...p)), 40), glassMat, g, 0, 0, 0, false, false); gl.renderOrder = 6;
   new Kit().add(new T.TorusGeometry(R + .005, .028, 10, 40), 0xff8fae, [0, H + .01, 0], 1, [PI / 2, 0, 0]).add('disc', 0xe6f6ff, [0, .012, 0], [R, .02, R]).add(shapeGeo(heartShape(.12), .02, .02), 0xff6d8f, [0, .42, R + .035]).mesh(M.gloss, g, false);
-  const kp = new T.IcosahedronGeometry(1, 2), p = kp.attributes.position; for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const k = 1 + .2 * (max(...[[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, 1.6, .4], [1.6, .4, 0], [.4, 0, 1.6]].map(a => abs(_v.dot(_w.set(...a).normalize())))) - .8) * 3.2; p.setXYZ(i, _v.x * k, _v.y * k, _v.z * k); } kp.computeVertexNormals();
+  const kp = new T.IcosahedronGeometry(1, 1), p = kp.attributes.position; for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const k = 1 + .2 * (max(...[[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, 1.6, .4], [1.6, .4, 0], [.4, 0, 1.6]].map(a => abs(_v.dot(_w.set(...a).normalize())))) - .8) * 3.2; p.setXYZ(i, _v.x * k, _v.y * k, _v.z * k); } kp.computeVertexNormals();
   const N = 170, r = .066, im = new T.InstancedMesh(kp, fancy(new T.MeshStandardMaterial({ roughness: .28 }), { rim: .3, fill: .16 }), N); im.castShadow = true; im.frustumCulled = false; g.add(im);
   // つみあがる位置を先に求めておく
   seed = 77; const sp = []; for (let i = 0; i < N; i++) { let best = null; for (let k = 0; k < 90; k++) { const a = rnd(TAU), q = sqrt(rnd()) * (R - r * 1.15), x = cos(a) * q, z = sin(a) * q; let y = r + .02; for (const o of sp) { const d2 = (o[0] - x) ** 2 + (o[2] - z) ** 2; if (d2 < 4 * r * r) y = max(y, o[1] + sqrt(4 * r * r - d2)); } if (!best || y < best[1]) best = [x, y, z]; } sp.push(best); }
@@ -4725,7 +4732,7 @@ const board = (() => {
     resetFaces() { R.forEach((s, i) => later(i * .06, () => { if (s.on) s.d.remove(s.on); s.on = null; s.b.geometry = pawG; B.swing(s); })); },
     // 山場を越えた数だけ、軒先に金の星
     stars: 0, addStar() { const i = B.stars++; if (i > 6) return; const m = new Kit().add(shapeGeo(starShape(.026), .008, .004), 0xffcf3f).mesh(M.gloss, hud, false, false); m.position.set((i % 2 ? 1 : -1) * ceil(i / 2) * .062, .578, .03); const w = new Spring(0, 160, 9); w.t = 1; B.sw.push([m, w]); }, sw: [],
-    update(dt) { const t = U.time.value; hud.position.y = hud.userData.y.step(dt); for (const s of [...L, ...R]) { s.g.rotation.z = s.sw.step(dt) * .35 + sin(t * 1.3 + s.ph) * .035; s.d.scale.setScalar(max(.2, s.pop.step(dt))); } for (const [m, w] of B.sw) { m.scale.setScalar(max(.01, w.step(dt))); m.rotation.y = sin(t * 1.2) * .5; } } };
+    update(dt) { const t = U.time.value; hud.position.y = hud.userData.y.step(dt) + .6308 * (1 - hud.scale.x); for (const s of [...L, ...R]) { s.g.rotation.z = s.sw.step(dt) * .35 + sin(t * 1.3 + s.ph) * .035; s.d.scale.setScalar(max(.2, s.pop.step(dt))); } for (const [m, w] of B.sw) { m.scale.setScalar(max(.01, w.step(dt))); m.rotation.y = sin(t * 1.2) * .5; } } };
   return B;
 })();
 // お手本の手
@@ -4735,7 +4742,7 @@ const PZ = -9.2, PROF = [[0, 0], [.98, .02], [1.04, .08], [.98, .14], [.4, .24],
 const glassR = y => { for (let i = 7; i < PROF.length; i++) if (y <= PROF[i][1]) { const a = PROF[i - 1], b = PROF[i]; return lerp(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]))) - .05; } return 1.5; };
 const berryGeo = (() => { const k = new Kit().add(loopGrid(16, 26, (t, a) => { const r = .5 * sin(pow(t, .72) * PI * .97 + .06) * (1 - .1 * t); return [cos(a) * r, .45 - t * 1.05, sin(a) * r]; }, (x, y, z, t) => hex(0xf5284e).lerp(hex(0xff7a6b), smooth(.35, 0, t) * .5)), null); for (let i = 0; i < 42; i++) { const t = .14 + .74 * (i / 42), a = i * 2.4, r = .5 * sin(pow(t, .72) * PI * .97 + .06) * (1 - .1 * t); k.add('ico', 0xffe08a, [cos(a) * r, .45 - t * 1.05, sin(a) * r], [.018, .032, .018]); } for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.add('ball', 0x5cb84e, [cos(a) * .17, .45, sin(a) * .17], [.17, .03, .07], [0, -a, .25]); } return k.add('cyl', 0x5cb84e, [0, .54, 0], [.03, .16, .03]).build(); })();
 const sliceGeo = (() => { const s = n => { const h = new T.Shape(); h.moveTo(0, -.55 * n); h.bezierCurveTo(-.5 * n, -.1 * n, -.52 * n, .42 * n, -.1 * n, .42 * n); h.bezierCurveTo(-.03 * n, .42 * n, -.03 * n, .36 * n, 0, .36 * n); h.bezierCurveTo(.03 * n, .36 * n, .03 * n, .42 * n, .1 * n, .42 * n); h.bezierCurveTo(.52 * n, .42 * n, .5 * n, -.1 * n, 0, -.55 * n); return h; }; return new Kit().add(shapeGeo(s(1), .05, .03), 0xf5284e).add(shapeGeo(s(.74), .1, .02), 0xff8c96).add(shapeGeo(s(.42), .14, .02), 0xfff2ee).build(); })();
-const creamGeo = (R = 1, H = 1.25, turns = 2.7) => loopGrid(64, 90, (t, a) => { const env = pow(1 - t, .0001) * (t < .08 ? 1 : 1); const k = 1 - t, coil = .5 + .5 * sin((k * turns) * TAU - a), r = R * pow(1 - k * .97, .82) * (.9 + .13 * pow(coil, .6)) * (1 + .055 * cos(a * 9 + k * 13)); return [cos(a) * r * env, H * k + .06 * sin((k * turns) * TAU - a) * (1 - k), sin(a) * r]; }, (x, y, z) => hex(0xfffaf0));
+const creamGeo = (R = 1, H = 1.25, turns = 2.7) => loopGrid(64, 90, (t, a) => { const env = pow(1 - t, .0001) * (t < .08 ? 1 : 1); const k = 1 - t, coil = .5 + .5 * sin((k * turns) * TAU - a), r = R * pow(1 - k * .97, .82) * (.8 + .26 * pow(coil, .55)) * (1 + .06 * cos(a * 8 + k * 15)); return [cos(a) * r * env, H * k + .06 * sin((k * turns) * TAU - a) * (1 - k), sin(a) * r]; }, (x, y, z, t, a) => { const c = .5 + .5 * sin(((1 - t) * turns) * TAU - a); return hex(0xe9d3c4).lerp(hex(0xffffff), smooth(.05, .5, c)); });
 const cherryGeo = new Kit().add(loopGrid(18, 30, (t, a) => { const th = t * PI, dip = .16 * exp(-pow(th / .5, 2)); const r = sin(th) * .5; return [cos(a) * r, cos(th) * .47 - dip, sin(a) * r]; }, () => hex(0xe8173c)), null).add(new T.TubeGeometry(new T.CatmullRomCurve3([v3(0, .3, 0), v3(.05, .7, 0), v3(.24, 1.12, .04)]), 12, .028, 7), 0x7a9a3a).add('ball', 0x8a5a2a, [.245, 1.14, .04], .05).build();
 const stickGeo = (() => new Kit().add(loopGrid(30, 22, (t, a) => { const r = .13 + .012 * (sin(a - t * 24) > .2 ? 1 : 0); return [cos(a) * r, 1.05 - t * 2.1, sin(a) * r, sin(a - t * 24)]; }, (x, y, z, t, a, d) => hex(d > .2 ? 0x8a5128 : 0xf3cd8e)), null).build())();
 const boxC = rbox(1, 1, 1, .14, 3);
@@ -4760,7 +4767,7 @@ class Parfait {
     if (s.k === 'flake') this.layer(s.h, s.c, s.c2, M.matte, (k, H, at) => { for (let q = 0; q < 170; q++) { const a = rnd(TAU), y = rnd(.05, H + .03); k.add('chunk', pick([0xf5bf62, 0xe09a3c, 0xffd389, 0xc9822f]), at(a, y, -.01), [rnd(.05, .1), rnd(.015, .03), rnd(.05, .09)], [rnd(TAU), rnd(TAU), rnd(TAU)]); } });
     if (s.k === 'cream') this.layer(s.h, s.c, s.c2, M.cream);
     if (s.k === 'berry') this.layer(s.h, s.c, s.c2, M.cream, (k, H, at) => { for (let q = 0; q < 11; q++) { const a = q / 11 * TAU + .15, p = at(a, H * .52, -.012); k.add(sliceGeo, null, p, [.44, .44, .22], [0, PI / 2 - a, (q % 2 ? .25 : -.2)]); } });
-    if (s.k === 'jelly') this.layer(s.h, s.c, s.c2, M.jelly, (k, H, at) => { for (let q = 0; q < 26; q++) { const a = rnd(TAU), y = rnd(.12, H * .9); k.add(rnd() < .5 ? shapeGeo(starShape(.1), .02, .02) : 'bead', pick([0xffffff, 0xd9f5ff, 0xfff2a8, 0xffc0d8]), at(a, y, .0), rnd() < .5 ? .9 : .06, [0, PI / 2 - a, rnd(TAU)]); } });
+    if (s.k === 'jelly') this.layer(s.h, s.c, s.c2, M.jelly, (k, H, at) => { for (let q = 0; q < 26; q++) { const a = rnd(TAU), y = rnd(.12, H * .9); const st = q % 2; k.add(st ? shapeGeo(starShape(.12), .02, .02) : 'bead', pick([0xffffff, 0xd9f5ff, 0xfff2a8, 0xffc0d8]), at(a, y, .0), st ? .9 : rnd(.03, .07), [0, PI / 2 - a, rnd(TAU)]); } });
     if (s.k === 'mango') this.layer(s.h, s.c, s.c2, M.cream, (k, H, at) => { for (let q = 0; q < 34; q++) { const a = rnd(TAU), y = rnd(.1, H * .95); k.add(boxC, pick([0xffa51f, 0xffb93e, 0xff9412]), at(a, y, -.05), rnd(.15, .22), [rnd(TAU), rnd(TAU), rnd(TAU)]); } });
     if (s.k === 'brownie') this.layer(s.h, s.c, s.c2, M.waffle, (k, H, at) => { for (let q = 0; q < 24; q++) { const a = rnd(TAU); k.add(boxC, pick([0x6c3719, 0x8a4d2a, 0x552811]), at(a, rnd(.08, H * .9), -.06), rnd(.14, .24), [rnd(TAU), rnd(TAU), rnd(TAU)]); } for (let q = 0; q < 14; q++) k.add('bead', 0xfff4e4, at(rnd(TAU), rnd(.08, H), .0), .045); });
     if (s.k === 'scoop') { const m = meshOf(f.hi[i % 2], M.ice, g, ...s.at); m.scale.setScalar(s.s); m.rotation.y = i * 2; this.pop(m, 170, 9); top = s.at[1]; }
@@ -4781,7 +4788,8 @@ const G = { phase: 'shop', given: 0, gathered: 0, cyc: 0, running: 0, parties: 0
 const crowd = [], slots = [null, null, null, null], SLOTX = [-1.18, 1.18, -2.32, 2.32], spots = Array(14).fill(null), held = [];
 let tower = null, camH = 1.8, idle = 0, bag = [], lastF = -1, spare = [];
 const zoneOf = n => min(5, floor(n / 4)), REACH = [9, 18, 27, 37, 50, 58];
-const waiting = () => crowd.filter(a => a.slot != null && a.mode !== 'travel' && !a.served);
+const canGive = a => a.here && a.slot != null && !a.served && a.mode !== 'travel'; // 店先に着いている子だけ
+const waiting = () => crowd.filter(canGive);
 const nextFlavor = () => { if (!bag.length) { bag = shuffle(FLAV.map((_, i) => i)); if (bag.at(-1) === lastF) bag.unshift(bag.pop()); } return lastF = bag.pop(); };
 
 function newCone(delay = 0) {
@@ -4816,12 +4824,12 @@ function call(zone, quiet) {
 }
 function spotFor(a) { let i = spots.findIndex(s => !s); if (i < 0) i = floor(rnd(14)); spots[i] = a; a.spot = i; return v3(SPOTS[i][0], 0, SPOTS[i][1]); }
 function arrived(a) {
-  G.running--; G.gathered++; G.cyc++; a.happy = 1.2; a.set(a.slot != null ? 'wait' : 'sit'); a.yawT = a.slot != null ? 0 : -a.pos.x * .05; snd.hello(); later(.12, () => snd.voice(a.s.voice, 'hi')); fx.hearts(a.pos.x, a.pos.y + 1.7, a.pos.z + .3, 3);
+  G.running = max(0, G.running - 1); a.here = true; G.gathered++; G.cyc++; a.happy = 1.2; a.set(a.slot != null ? 'wait' : 'sit'); a.yawT = a.slot != null ? 0 : -a.pos.x * .05; snd.hello(); later(.12, () => snd.voice(a.s.voice, 'hi')); fx.hearts(a.pos.x, a.pos.y + 1.7, a.pos.z + .3, 3);
   board.addFace(G.cyc - 1, a.id); if (G.cyc <= FULL) { const w = board.where(board.R[G.cyc - 1], v3()); fx.glow({ x: w.x, y: w.y, z: w.z, c: 0xffe9a8, s: .28, L: .6, d: 0 }); }
 }
 // 渡す
 function giveTo(a) {
-  const t = tower; if (!t || t.busy || !t.ready || t.count === 0 || a.served) return; t.finish(); t.busy = true; tower = null; a.served = true; a.side = a.pos.x < 0 ? -1 : 1; a.set('reach'); snd.pick(); const from = t.base.clone(), n = t.n; const h = v3();
+  const t = tower; if (!t || t.busy || !t.ready || t.count === 0 || !canGive(a)) return; t.finish(); t.busy = true; tower = null; a.served = true; a.side = a.pos.x < 0 ? -1 : 1; a.set('reach'); snd.pick(); const from = t.base.clone(), n = t.n; const h = v3();
   tween(.42, k => { a.handPos(h); h.y -= .24; const e = inOut(k); t.base.lerpVectors(from, h, e); t.base.y += sin(k * PI) * .35; }, () => received(a, t, n));
 }
 function received(a, t, n) {
@@ -4858,6 +4866,7 @@ function startParty() {
     if (a.tower) { const t = a.tower; a.tower = null; held.splice(held.indexOf(a), 1); tween(.5, k => { t.scale = 1 - k * .99; }, () => t.dispose()); } a.served = false; a.slot = null; a.spot = null; a.side = 1;
     const [deg, r] = RING[i % 7], an = deg * PI / 180, x = sd * sin(an) * r, z = PZ + cos(an) * r; a.ringYaw = atan2(-x, PZ - z) * .42; a.ringYaw = clamp(-x * .22, -.75, .75); const go = () => a.go([a.pos.clone(), v3((a.pos.x + x) / 2 + sd * 1.2, 0, (a.pos.z + z) / 2 + .4), v3(x, 0, z)], 1.7 + i * .12, () => { a.set('ring'); a.yawT = a.ringYaw; });
     if (a.mode === 'travel') { a.trip.done = () => go(); } else later(.35 + i * .1, go); }));
+  for (const a of crowd) if (!a.here) { a.here = true; G.gathered++; G.cyc++; board.addFace(G.cyc - 1, a.id); } G.running = 0;
   P1.order = []; const m = max(L.length, R.length); for (let i = 0; i < m; i++) { if (L[i]) P1.order.push(L[i]); if (R[i]) P1.order.push(R[i]); }
   // いちばん多く渡した味が、上にのる
   const top = [...G.tally.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]); while (top.length < 3) { const f = pick(FLAV); if (!top.includes(f)) top.push(f); } P1.top = top;
@@ -4925,7 +4934,7 @@ function down(e) {
   if (G.phase !== 'shop') { sparkAt(x, y); return; }
   const tb = tubHit(x, y); if (tb) { f.kind = 'tub'; f.tub = tb; tb.wig.v -= 2; return; }
   if (towerHit(x, y)) { f.kind = 'tower'; tower.wig.v -= 1.2; if (tower.count === 0) { addScoop(); f.kind = 'done'; } return; }
-  const a = animalAt(x, y); if (a) { f.kind = 'animal'; if (a.slot != null && a.mode !== 'travel' && !a.served && tower && tower.ready && tower.count > 0) { giveTo(a); return; } a.poke(); snd.voice(a.s.voice, 'tee'); if (a.slot != null && tower && tower.ready && !tower.count) { tower.wig.v -= 3; } fx.hearts(a.pos.x, a.pos.y + 1.8 * a.size, a.pos.z + .3, 2, .1); return; }
+  const a = animalAt(x, y); if (a) { f.kind = 'animal'; if (canGive(a) && tower && tower.ready && tower.count > 0) { giveTo(a); return; } a.poke(); snd.voice(a.s.voice, 'tee'); if (canGive(a) && tower && tower.ready && !tower.count) { tower.wig.v -= 3; } fx.hearts(a.pos.x, a.pos.y + 1.8 * a.size, a.pos.z + .3, 2, .1); return; }
   const j = toScreen(v3(3.02, CY + .45, -.12)); if (hypot(j.x - x, j.y - y) < pxAt(v3(3.02, CY, 0)) * .5) { jar.wig.v += 4; for (let i = 0; i < 4; i++) later(i * .05, () => snd.candy(i)); return; }
   onPlane(x, y, 0); for (const c of clouds.list) { const s = toScreen(c.position); if (hypot(s.x - x, (s.y - y) * 1.6) < pxAt(c.position) * c.userData.s * 1.7) { c.userData.wig.v += 4; for (let i = 0; i < 8; i++) fx.glow({ x: c.position.x + rnd(-3, 3), y: c.position.y - 1, z: c.position.z + 2, c: pick(PASTEL), s: 1.7, vy: -rnd(1, 3), g: 1, L: rnd(1, 2), tw: 1 }); snd.flower(); return; } }
   for (const h of homes) { const s = toScreen(_v.copy(h.g.position).add(_w.set(0, 1, 0)).clone()); if (hypot(s.x - x, s.y - y) < max(36, pxAt(h.g.position) * 1.6)) { h.wig.v += 4; fx.burst(h.g.position.x, h.g.position.y + 2, h.g.position.z + 1, 6, undefined, 2, .16); snd.flower(); return; } }
@@ -4962,11 +4971,11 @@ for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => sn
 document.addEventListener('visibilitychange', () => document.hidden ? snd.sleep() : snd.on && snd.wake());
 
 // 15. ほうっておくと、白い手がお手本を見せる（しばらくすると本当に積んで渡す）
-let demo = null;
+let demo = null, demoCd = 0;
 function hideHand() { demo = null; }
 function handAt(p, press) { _v.copy(p).applyMatrix4(cam.matrixWorldInverse); const k = 1.9 / max(.5, -_v.z); hand.m.position.set(_v.x * k + .0075, _v.y * k - .03 - .012 * (1 - press), 0); hand.m.scale.setScalar(.095 * (1 - .1 * press)); hand.m.rotation.set(-.25, -.15, .12); }
 function demoStep(dt) {
-  if (!fingers.size) idle += dt; const real = idle > 13; if (!demo && idle > 5.5) {
+  if (!fingers.size) idle += dt; const real = idle > 13; demoCd -= dt; if (!demo && idle > 5.5 && demoCd <= 0) {
     if (G.phase === 'shop' && tower && tower.ready && !tower.busy) { const w = waiting()[0], n = tower.count; if (n < 3 + G.given % 3 || !w) demo = { k: 'tap', t: 0, d: 1.5 }; else demo = { k: 'give', t: 0, d: 2.3, a: w }; }
     else if (G.phase === 'build') demo = { k: 'ani', t: 0, d: 1.5 }; else if (G.phase === 'cherry') demo = { k: 'cherry', t: 0, d: 1.5 };
   }
@@ -4975,7 +4984,7 @@ function demoStep(dt) {
     if (o.k === 'give') { const e = inOut(clamp((u - .28) / .42)), a = o.a; if (a.served && !o.did) { demo = null; } else { handAt(v3(lerp(STAND.x, a.pos.x, e), lerp(CY + .5, 1.15, e), lerp(STAND.z + .3, a.pos.z + .6, e)), u > .2 && u < .78 ? 1 : 0); if (real && !o.did && u > .3) { o.did = 1; if (tower && tower.ready && tower.count && !a.served) giveTo(a); } } }
     if (o.k === 'ani' && P1.order.length) { const a = o.a || (o.a = P1.order[P1.turn % P1.order.length]); handAt(v3(a.pos.x, a.pos.y + .9, a.pos.z + .5), smooth(.42, .5, u) * smooth(.66, .56, u)); }
     if (o.k === 'cherry' && P1.cherry) { const c = P1.cherry.g.position; handAt(v3(c.x, c.y - .1, c.z + .6), smooth(.42, .5, u) * smooth(.66, .56, u)); }
-    if (demo && u >= 1) { demo = null; if (!real) idle = max(idle, 5.5) - 1.6; else idle = 12.2; } }
+    if (demo && u >= 1) { demo = null; demoCd = real ? .5 : 1.5; } }
   hand.a = damp(hand.a, on, 14, dt); hand.m.visible = hand.a > .02; hand.m.material.opacity = hand.a;
 }
 // 16. まわす
@@ -4994,8 +5003,8 @@ function step(dt) {
   if (PF) PF.update(dt); for (const r of relics) r.update(dt); fx.step(dt); board.update(dt); framing(dt); snd.tick();
 }
 const PTOP = v3(), jobsTowers = [];
-let pr = min(devicePixelRatio || 1, 2), slow = 0, fast = 0;
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fx.pm.uniforms.H.value = h * pr / (2 * Math.tan(cam.fov * PI / 360)); lamps.halo.material.size = 1.5; }
+let hudK = 1; let pr = min(devicePixelRatio || 1, 2), slow = 0, fast = 0;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); hudK = min(1, cam.aspect / 1.42); hud.scale.setScalar(hudK); fx.pm.uniforms.H.value = h * pr / (2 * Math.tan(cam.fov * PI / 360)); lamps.halo.material.size = 1.5; }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 resize();
 let last = 0, running = true;
@@ -5005,13 +5014,14 @@ function frame(now) {
 }
 // はじまり：一匹目が丘の家から出てくる
 framing(0, true); newCone(.5); later(.6, () => call(0, true));
-// つぎの動物は、手のあいているときに一匹ずつ形を作っておく
+// 山場で使う質感も含めて、幕のうらで先に準備しておく
 const ready = Object.keys(SPEC).sort((a, b) => SPEC[a].zone - SPEC[b].zone);
-speciesGeo('rabbit'); (function warm() { const id = ready.find(i => !headIcon[i]); if (!id) return; if (!fingers.size) iconOf(id); setTimeout(warm, 70); })();
-renderer.compile(scene, cam); renderer.render(scene, cam);
+for (const id of ready) { iconOf(id); await new Promise(r => setTimeout(r)); }
+{ const w = group(scene), g = PRIM.ico; g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); for (const k in M) { const m = new T.Mesh(g, M[k]); m.castShadow = m.receiveShadow = true; w.add(m); } w.add(new T.Mesh(g, glassMat)); w.position.set(0, -3, 0); renderer.compile(scene, cam); renderer.render(scene, cam); scene.remove(w); }
+step(1 / 60); renderer.render(scene, cam);
 const veil = document.getElementById('veil'); veil.classList.add('off'); setTimeout(() => veil.remove(), 900);
-requestAnimationFrame(frame);
-window.__m04 = { G, step, render: () => renderer.render(scene, cam), stop() { running = false; }, go() { running = true; last = performance.now(); requestAnimationFrame(frame); }, get tower() { return tower; }, crowd, cam, toScreen, snd, jar, homes, renderer, get PF() { return PF; }, scene, P1, v3, STAND, tubs, get idle() { return idle; }, relics, board, get camH() { return camH; } };
+last = performance.now(); requestAnimationFrame(frame);
+window.__m04 = { bootMs: performance.now(), G, step, render: () => renderer.render(scene, cam), stop() { running = false; }, go() { running = true; last = performance.now(); requestAnimationFrame(frame); }, get tower() { return tower; }, crowd, cam, toScreen, snd, jar, homes, renderer, get PF() { return PF; }, scene, P1, v3, STAND, tubs, get idle() { return idle; }, relics, board, get camH() { return camH; }, call, startParty, toss, addScoop, giveTo, dropCherry, waiting, framing, newCone, endParty, Animal, SPEC };
 </script>
 </body>
 </html>
