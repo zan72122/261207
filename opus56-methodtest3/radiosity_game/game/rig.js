@@ -45,6 +45,13 @@ const POSES={ // 手の位置は体の向きを基準にした座標（前が +z
  touch:{Rx:-.10,Ry:.98,Rz:.55,RNx:.15,RNy:-.35,RNz:.70,RFx:.12,RFy:.10,RFz:.98,Rc:.20,Re:.3,pp:.16,sp:.20,py:-.03,pz:-.03,smile:.7},
  smell:{Lx:.14,Ly:1.0,Lz:.45,Rx:-.14,Ry:1.0,Rz:.45,LNx:-.8,LNy:.35,LNz:.2,RNx:.8,RNy:.35,RNz:.2,LFx:-.1,LFy:.35,LFz:.9,RFx:.1,RFy:.35,RFz:.9,Lc:.3,Rc:.3,pp:.34,sp:.36,py:-.08,pz:-.06,smile:.8,squint:.7},
  invite:{Rx:-.23,Ry:1.20,Rz:.43,RNx:.10,RNy:.95,RNz:-.05,RFx:-.22,RFy:.26,RFz:.92,Rc:.20,Re:.25,sp:-.02,smile:.95,open:.18,browUp:.45,lk:.9},
+ // 光をすくう・両手に受けて持つ・注ぐ・投げかける・頭上から浴びる・木の葉に触れる
+ scoop:{Lx:.085,Ly:.235,Lz:.600,Rx:-.085,Ry:.235,Rz:.600,LNx:-.42,LNy:.88,LNz:-.10,RNx:.42,RNy:.88,RNz:-.10,LFx:-.22,LFy:-.10,LFz:.95,RFx:.22,RFy:-.10,RFz:.95,Lc:.42,Rc:.42,Le:.45,Re:.45,pp:.66,sp:.56,py:-.365,pz:-.175,smile:.6,hp:.06},
+ cup:{Lx:.066,Ly:1.130,Lz:.335,Rx:-.066,Ry:1.130,Rz:.335,LNx:-.40,LNy:.90,LNz:-.16,RNx:.40,RNy:.90,RNz:-.16,LFx:-.24,LFy:.16,LFz:.94,RFx:.24,RFy:.16,RFz:.94,Lc:.40,Rc:.40,Le:.55,Re:.55,smile:.62,sp:-.005,lk:.95},
+ pour:{Lx:.075,Ly:1.150,Lz:.480,Rx:-.075,Ry:1.150,Rz:.480,LNx:-.30,LNy:.62,LNz:.70,RNx:.30,RNy:.62,RNz:.70,LFx:-.14,LFy:-.52,LFz:.82,RFx:.14,RFy:-.52,RFz:.82,Lc:.22,Rc:.22,Le:.40,Re:.40,pp:.10,sp:.12,py:-.02,smile:.8,open:.12},
+ give:{Lx:.17,Ly:1.42,Lz:.510,Rx:-.17,Ry:1.42,Rz:.510,LNx:-.10,LNy:.62,LNz:.75,RNx:.10,RNy:.62,RNz:.75,LFx:.06,LFy:.62,LFz:.76,RFx:-.06,RFy:.62,RFz:.76,Lc:.10,Rc:.10,Le:.30,Re:.30,sp:-.06,smile:.9,open:.25,browUp:.5},
+ shower:{Lx:.095,Ly:1.800,Lz:.190,Rx:-.095,Ry:1.800,Rz:.190,LNx:-.30,LNy:-.35,LNz:-.85,RNx:.30,RNy:-.35,RNz:-.85,LFx:-.25,LFy:.90,LFz:.28,RFx:.25,RFy:.90,RFz:.28,Lc:.22,Rc:.22,Le:.55,Re:.55,sp:-.09,pp:-.02,smile:.9,open:.15,browUp:.3,squint:.55,hp:-.05},
+ reach:{Rx:-.12,Ry:1.52,Rz:.480,RNx:.10,RNy:-.10,RNz:.95,RFx:.08,RFy:.90,RFz:.40,Rc:.16,Re:.30,Lx:.24,Ly:.93,Lz:.16,sp:-.05,smile:.8,browUp:.3,lk:1},
  curtsy:{Lx:.42,Ly:.86,Lz:.10,Rx:-.42,Ry:.86,Rz:.10,Lc:.9,Rc:.9,py:-.12,pp:.12,sp:.10,sr:.02,smile:.7,squint:.2},
 };
 class Rig{

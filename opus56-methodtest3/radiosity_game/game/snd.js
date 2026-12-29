@@ -19,6 +19,10 @@ class Snd{
   whoosh(pan){this.noise(0,1.7,420,1500,.6,.11,pan,.5);this.noise(.2,1.5,2400,4200,.7,.040,pan,.5);}
   pick(i,pan){this.cloth(1,pan);this.harp(NOTE[i]+12,.10,.05,pan,1.9);this.harp(NOTE[i]+19,.05,.16,pan,1.6);}
   lit(i,n,pan){this.on[i]=true;for(let k=0;k<4;k++)this.harp(NOTE[i]+[0,7,12,16][k]+(k>1?0:0),.12-.02*k,k*.13,pan,3);this.pad([NOTE[i]],5.5,.050);}
+  // すくう：下から上へ、水のように。注ぐ：上から下へ。染みて咲く：高い音がぽつぽつと
+  scoop(pan){[0,4,7,11,14,19].forEach((n,k)=>this.harp(n+12,.050,k*.085,pan,1.6));this.noise(.05,.9,700,2400,.9,.035,pan,.6);}
+  pour(pan){[23,19,16,14,11,7].forEach((n,k)=>this.harp(n+7,.045,k*.10,pan,1.8));this.noise(0,1.3,2600,900,1.1,.045,pan,.6);}
+  bloom(pan){[24,31,28,35].forEach((n,k)=>this.harp(n,.030,.12+k*.21+Math.random()*.06,pan,2.4));}
   coo(pan){if(!this.ok)return;const c=this.c,t=this.t();for(const[a,d,f0,f1]of[[0,.28,410,455],[.34,.52,500,430],[.92,.30,430,410]]){const o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t+a);o.frequency.linearRampToValueAtTime(f1,t+a+d);l.frequency.value=24;lg.gain.value=9;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(.0001,t+a);g.gain.exponentialRampToValueAtTime(.030,t+a+.07);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);o.connect(g);o.start(t+a);l.start(t+a);o.stop(t+a+d+.03);l.stop(t+a+d+.03);this.out(g,pan,.8);}}
   wings(pan,n=7,v=1){for(let i=0;i<n;i++)this.noise(i*.085,.085,1100,620,.8,.050*v*(1-i/(n+3)),pan,.5);}
   pad(ns,dur,v){if(!this.ok)return;const c=this.c,t=this.t();for(const n of ns){const g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1300,t+dur*.45);f.frequency.linearRampToValueAtTime(420,t+dur*1.2);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+dur*.42);g.gain.linearRampToValueAtTime(.0001,t+dur*1.3);f.connect(g);for(const[d,a]of[[1,.6],[1.0035,.5],[.4995,.35]]){const o=c.createOscillator(),q=c.createGain();o.type='triangle';o.frequency.value=this.hz(n)*d;q.gain.value=a;o.connect(q);q.connect(f);o.start(t);o.stop(t+dur*1.32);}this.out(g,_s(n)*.5,.9);}}

@@ -15,6 +15,7 @@ if [ -x core/rad ]; then
   if newer build/world.bin build/main/scene.bin core/rad forge/pack.py; then echo "・八つの開口ごとに光を焼く"; ./core/rad build/main build/main/bake stage=slots in=build/main rays=${RAYS:-384} final=${FINAL:-400} fvert=${FINAL:-400} fpoint=512 sunspp=64 > build/bake.log 2>&1; echo "・梱包"; python3 -W ignore forge/pack.py main build/world.bin | tail -1; fi
   cmp -s build/world.bin assets/world.bin || cp build/world.bin assets/world.bin; cp build/main/sem.json assets/courtyard.json
 fi
+if newer assets/vine.bin forge/vine.py; then echo "・象嵌の下絵を描く"; python3 -W ignore forge/vine.py assets/vine.bin; fi
 echo "・意味マップ"; node tools/semantics.mjs
 echo "・まとめる"; mkdir -p dist; node tools/page.mjs dist/index.html
 echo "できあがり：dist/index.html（ファイルをそのまま開いても、http で配っても動く）"

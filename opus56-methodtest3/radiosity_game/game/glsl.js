@@ -37,3 +37,18 @@ vec3 amb(vec3 p,vec3 n){float y=p.y,j=0.;for(int i=0;i<5;i++)if(y>uPrY[i])j=floa
  #define PB(d) texture(uPrb,vec3(u.xy,(u.z+float(d)*9.)/54.)).rgb
  return PB(n.x>0.?0:1)*w.x+PB(n.y>0.?2:3)*w.y+PB(n.z>0.?4:5)*w.z;}
 `;
+
+// 手の中の光・注いだ光・水を通ってゆらめく光。どれも、日なたの石より明るくしない
+const G_MAGIC=`
+uniform vec4 uHp;uniform vec3 uHc,uWt;uniform int uPn;uniform vec4 uPo[6];uniform vec3 uPc[6];
+vec3 handL(vec3 p,vec3 n){vec3 d=uHp.xyz-p;float l=length(d)+1e-4;return uHc*max(dot(n,d/l)*.75+.25,0.)/(1.+l*l*13.);}
+float wavy(vec2 p,float t){vec2 q=p+.16*vec2(sin(p.y*3.1+t*1.1),cos(p.x*2.7-t*.9));float a=1.-abs(vn(vec3(q*2.6,t*.55))*2.-1.),b=1.-abs(vn(vec3(q*4.4+3.7,t*.75))*2.-1.);return pow(a,7.)*.75+pow(b,6.)*.45;}
+vec3 magic(vec3 p,vec3 n){vec3 c=handL(p,n);for(int i=0;i<6;i++){if(i>=uPn)break;vec3 d=p-uPo[i].xyz;float l=length(d);if(l<uPo[i].w+.4){float r=uPo[i].w,e=l+(vn(p*3.3)-.5)*.34+(vn(p*9.)-.5)*.10;c+=uPc[i]*smoothstep(r+.02,r*.35-.05,e)*(.55+.45*clamp(dot(n,-d/max(l,.05))+.6,0.,1.));}}
+ if(uWt.r+uWt.g+uWt.b>.002){vec3 d=vec3(1.875,.75,1.25)-p;float l=length(d);if(l<3.6&&p.y<3.4){vec2 q=abs(n.y)>.6?p.xz:abs(n.x)>abs(n.z)?p.zy:p.xy;c+=uWt*wavy(q*1.7,uTimeW)*smoothstep(3.5,.9,l)*max(dot(n,d/l)*.6+.4,0.);}}return c;}
+`.replace('uniform vec4 uHp;','uniform vec4 uHp;uniform float uTimeW;');
+// 光の象嵌：色石を嵌めた蔓草。b=染みの色×量。根もとから順に育つ
+const G_VINE=`
+vec3 vine(vec3 A,vec2 p,vec2 gx,vec2 gy,vec3 b){float m=max(b.r,max(b.g,b.b));vec3 h=b/m;vec4 v=textureGrad(uVine,p*.4,gx,gy);float k=smoothstep(0.,.20,m*1.32-v.a*1.05-.06);vec3 h2=h*h;float y=dot(h2,vec3(.25,.6,.15));
+ float K=.55+.45*smoothstep(.25,.95,m);vec3 pt=mix(h,h2,.52)*(.80+.08*y),lf=mix(mix(h,h2,.5)*.72,lch(.80,.040,160.),.50),go=lch(.74,.080,78.);A*=mix(vec3(1.),h,.12*smoothstep(.1,.8,m));
+ A=mix(A,lf,v.r*k*.78*K);A=mix(A,pt,v.g*k*.92*K);return mix(A,go,v.b*k*.72*K);}
+`;

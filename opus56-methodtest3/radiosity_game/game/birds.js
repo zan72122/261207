@@ -11,12 +11,12 @@ void main(){vec3 p=aP,n=aN;vL=aP;int k=int(aA.x+.5);
  else if(k==4){vec3 o=vec3(0.,.040,.085);p-=o;p=ry(uH.y)*rx(uH.x)*p;n=ry(uH.y)*rx(uH.x)*n;p+=o+vec3(0.,uH.z,uH.w);}
  else if(k==5){float t=1.-uB.y;p.y=mix(p.y,-.055+(p.y+.055)*.25,t);p.z-=.05*t;}
  vec4 w=uM*vec4(p,1.);vP=w.xyz;vN=mat3(uM)*n;vA=aA;if(k==1||k==2)vA.w=uB.y;gl_Position=uVP*w;}`;
-const BFS=`in vec3 vP,vN,vL;in vec4 vA;out vec4 o;uniform vec3 uEye;uniform float uOut;${G_COL}${G_NOISE}${G_SUN}${G_AMB}void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;int k=int(vA.x+.5);vec3 A=lch(.93,.010,85.);float ao=1.;
+const BFS=`in vec3 vP,vN,vL;in vec4 vA;out vec4 o;float k_(vec4 a){int k=int(a.x+.5);return k==1||k==2?smoothstep(.22,.80,a.y)*.85+.15*smoothstep(.3,.9,a.z):k==3?smoothstep(.15,.9,a.z):k==0?.16:0.;}uniform vec3 uEye;uniform float uOut;uniform vec4 uDb;${G_COL}${G_NOISE}${G_SUN}${G_AMB}void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;int k=int(vA.x+.5);vec3 A=lch(.93,.010,85.);float ao=1.;
  if(k==1||k==2){float s=vA.y,c=vA.z;float f=abs(fract(s*13.+c*.35)-.5)*2.;float w=fwidth(s*13.);A*=1.-.16*smoothstep(.72,1.,f)*smoothstep(.30,.55,c)*clamp(1.5-w*2.,0.,1.);A*=1.-.10*smoothstep(.28,.33,c)*(1.-smoothstep(.33,.42,c));A*=mix(1.,.92,c);if(vA.w>.5){float q=c*6.+s*2.2,h=abs(fract(q)-.5)*2.,hw=fwidth(q);A=lch(.93,.010,85.)*(1.-.17*smoothstep(.70,1.,h)*smoothstep(.32,.60,s)*clamp(1.4-hw*1.6,0.,1.))*(1.-.10*smoothstep(.0,.10,c)*(1.-smoothstep(.10,.22,c))*0.)*(1.-.16*(1.-smoothstep(.0,.07,c)));}}
  else if(k==3){float f=abs(fract(vA.y*7.)-.5)*2.;A*=1.-.18*smoothstep(.7,1.,f);}
  else if(k==4){if(vA.w>1.5)A=lch(.74,.075,35.);else if(vA.w>.5)A=lch(.20,.03,30.);}
  else if(k==5)A=lch(.62,.11,25.);else ao=.72+.28*smoothstep(-.05,.03,vL.y);
- A*=1.+.05*(vn(vL*260.)-.5);vec3 S=uSunC*statVis(vP,N)*silkT(vP);S*=herVis(vP,N);float nl=dot(N,uSunD);float tr=(k==1||k==2||k==3)?.42:.0;vec3 c=A*(amb(vP,N)*ao*(1.-tr*.4)+amb(vP,-N)*tr*.5+S*(max(nl*.85+.15,0.)*(1.-tr*.3)+max(-nl,0.)*tr));c+=A*amb(vP,N)*pow(1.-max(dot(N,V),0.),3.)*.3;o=vec4(uOut>.5?sqrt(min(c,4.)*.25):develop(c),1.);}`;
+ if(uDb.a>.003){float k=k_(vA)*uDb.a;A*=mix(vec3(1.),uDb.rgb,k*.90);}A*=1.+.05*(vn(vL*260.)-.5);vec3 S=uSunC*statVis(vP,N)*silkT(vP);S*=herVis(vP,N);float nl=dot(N,uSunD);float tr=(k==1||k==2||k==3)?.42:.0;vec3 c=A*(amb(vP,N)*ao*(1.-tr*.4)+amb(vP,-N)*tr*.5+S*(max(nl*.85+.15,0.)*(1.-tr*.3)+max(-nl,0.)*tr));c+=A*amb(vP,N)*pow(1.-max(dot(N,V),0.),3.)*.3;o=vec4(uOut>.5?sqrt(min(c,4.)*.25):develop(c),1.);}`;
 const BTF=`out vec4 o;void main(){o=vec4(.42,.43,.48,gl_FragCoord.z);}`;
 class Birds{
   constructor(W,n=6){this.W=W;const G=W.G,g=W.g,P=[],N=[],A=[],I=[];const grid=(nu,nv,f,k,close)=>{const b=P.length/3;for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const u=i/(nu-1),v=j/(nv-1),[p,a]=f(u,v),e=.002,pu=v3.sub(f(Math.min(1,u+e),v)[0],f(Math.max(0,u-e),v)[0]),pv=v3.sub(f(u,Math.min(1,v+e))[0],f(u,Math.max(0,v-e))[0]);let nn=v3.nrm(v3.cross(pu,pv));if(!isFinite(nn[0])||v3.len(nn)<.1)nn=[0,1,0];P.push(...p);N.push(...nn);A.push(k,...a);}for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=b+j*nu+i;I.push(a,a+1,a+nu,a+1,a+nu+1,a+nu);}};
@@ -52,7 +52,7 @@ class Birds{
         if(b.mode==='sit'&&her&&b.at!==undefined&&Math.hypot(her[0]-b.p[0],her[2]-b.p[2])<.80&&!b.tame&&b.p[1]<1){const i=this.spot(b,(s)=>Math.abs(Math.hypot(s[0]-b.p[0],s[2]-b.p[2])-2.4)+(Math.hypot(s[0]-her[0],s[2]-her[2])<1.6?9:0));if(i!==null)this.to(b,i);}}
       b.flap=b.mode==='fly'?_s(b.ph)*(b.amp||.8)+.18:0;}}
   mat(b){const cy=Math.cos(b.yaw),sy=Math.sin(b.yaw),R=m3.mul([cy,0,-sy,0,1,0,sy,0,cy],m3.mul(m3.rot([1,0,0],b.pit),m3.rot([0,0,1],b.rol))),s=b.sc;const y=b.mode==='fly'?b.p[1]+.075*s+(-_s(b.ph)*.010):b.p[1]+.075*s;return new Float32Array([R[0]*s,R[1]*s,R[2]*s,0,R[3]*s,R[4]*s,R[5]*s,0,R[6]*s,R[7]*s,R[8]*s,0,b.p[0],y,b.p[2],1]);}
-  all(P,...u){const g=this.W.g,G=this.W.G;G.use(P,...u);g.bindVertexArray(this.v);for(const b of this.b){G.use(P,{uM:this.mat(b),uB:[b.flap,b.fold,b.mode==='fly'?Math.cos(b.ph)*(b.amp||.8)*.55:0,b.tail],uH:[b.hx-b.pit*.8,b.hy,b.hz,b.hw]});g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}}
+  all(P,...u){const g=this.W.g,G=this.W.G;G.use(P,...u);g.bindVertexArray(this.v);for(const b of this.b){G.use(P,{uM:this.mat(b),uB:[b.flap,b.fold,b.mode==='fly'?Math.cos(b.ph)*(b.amp||.8)*.55:0,b.tail],uH:[b.hx-b.pit*.8,b.hy,b.hz,b.hw],uDb:b.dye||[1,1,1,0]});g.drawElements(g.TRIANGLES,this.n,g.UNSIGNED_SHORT,0);}}
   draw(W,VP,cam){this.all(this.p,W.common(),{uVP:VP,uEye:cam.e,uOut:0});}
   mirror(W,VP,e){this.all(this.p,W.common(),{uVP:VP,uEye:e,uOut:1});}
   tint(W,M,m){if(m)this.all(this.pt,{uVP:M});}
