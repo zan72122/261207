@@ -93,7 +93,8 @@ float contact(vec3 p){ float k=1.; for(int i=0;i<3;i++){ vec3 q=(p-u_foot[i].xyz
 vec3 bumpN(vec3 N,vec3 g){ return normalize(N-(g-N*dot(g,N))); }
 `;
 const FGEN = (def) => GH + def + GFS + `
-void main(){ vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o;
+uniform float u_near;
+void main(){ if(u_near>.5){ float dn=length(u_eye-v_p); if(dn<1.9){ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(n>smoothstep(.55,1.9,dn)*1.02)discard; } } vec3 N=normalize(v_n); if(!gl_FrontFacing)N=-N; vec3 E=u_eye-v_p; float dist=length(E); vec3 V=E/dist; vec3 col=max(v_c.rgb,vec3(.001)); float ao=sat(v_c.a),rough=v_m.x,metal=v_m.y,sss=v_m.z,sheen=v_m.w; int det=v_det; vec3 p=v_o;
 #ifdef DYN
  vec3 G=amb(N);
 #else

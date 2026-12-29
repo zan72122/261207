@@ -1,21 +1,22 @@
 //! プリンセスの頭部。単位 cm、原点＝両目の中点の高さで頭の中心、+z=顔の前、+x=本人の左
 use crate::{part::*, sdf::*, vec::*}; use std::sync::Arc;
-pub const EYE: V3 = v3(3.30, 0.0, 5.50); pub const ER: f32 = 2.04; pub const EYAW: f32 = 7.0;
+/// 目の拡大率（まわりのまぶた・まつ毛ごと）
+pub const ES: f32 = 1.20; pub const EYE: V3 = v3(3.46, -0.30, 5.12); pub const ER: f32 = 2.04; pub const EYAW: f32 = 7.0;
 /// 目の開き：眼球の正面座標 (u,v) での上まぶた・下まぶたの縁の高さ。u は鼻側が −
 pub const U0: f32 = -1.86; pub const U1: f32 = 1.94;
-pub fn lid_line(u: f32) -> (f32, f32) { let s = clamp((u - U0) / (U1 - U0) * 2. - 1., -1., 1.); let c = mix(-0.36, 0.38, (s + 1.) * 0.5);
-    let su = s + 0.10 * (1. - s * s); let up = c + 0.84 * (1. - su.abs().powf(2.3)).max(0.).powf(0.78); let sl = s - 0.14 * (1. - s * s); let lo = c - 0.80 * (1. - sl.abs().powf(2.3)).max(0.).powf(0.86); (up, lo) }
-#[inline] pub fn eye_local(p: V3) -> V3 { let m = M3::ry(EYAW.to_radians()); m.tmul(p - EYE) }
+pub fn lid_line(u: f32) -> (f32, f32) { let s = clamp((u - U0) / (U1 - U0) * 2. - 1., -1., 1.); let c = mix(-0.26, 0.30, (s + 1.) * 0.5);
+    let su = s + 0.10 * (1. - s * s); let up = c + 0.94 * (1. - su.abs().powf(2.3)).max(0.).powf(0.78); let sl = s - 0.14 * (1. - s * s); let lo = c - 0.82 * (1. - sl.abs().powf(2.3)).max(0.).powf(0.86); (up, lo) }
+#[inline] pub fn eye_local(p: V3) -> V3 { let m = M3::ry(EYAW.to_radians()); m.tmul(p - EYE) * (1. / ES) }
 fn stroke(p: V3, c: V3, r: V3, a: f32) -> f32 { let q = (p - c) / r; let e = q.len2(); if e > 9. { 0. } else { a * (-e).exp() } }
 /// 口の合わせ目の線（x→ y,z）
-pub fn mouth(x: f32) -> (f32, f32) { let t = x / 2.10; let t2 = t * t; (-5.52 + 0.05 * (-t2 * 14.).exp() * -1.0 + 0.52 * t2 * t2.sqrt().max(0.0) , 8.47 - 0.165 * x * x - 0.04 * t2 * t2) }
+pub fn mouth(x: f32) -> (f32, f32) { let t = x / 2.70; let t2 = t * t; (-5.24 - 0.04 * (-t2 * 14.).exp() + 1.02 * t2 * t2.powf(0.25), 8.20 - 0.135 * x * x - 0.05 * t2 * t2) }
 pub struct Lips { pub up: Curve, pub lo: Curve, pub seam: Curve }
 pub fn lips() -> Lips {
     let m = |x: f32, dy: f32, dz: f32| { let (y, z) = mouth(x); v3(x, y + dy, z + dz) };
     // 左右対称なので片側だけ持ち、|x| で評価する
-    let up = catmull(&[m(-0.45, 0.25, 0.03), m(0.0, 0.20, 0.08), m(0.42, 0.29, 0.03), m(0.95, 0.22, -0.01), m(1.5, 0.11, -0.05), m(1.98, 0.02, -0.12)], &[0.25, 0.26, 0.27, 0.23, 0.16, 0.05], 6);
-    let lo = catmull(&[m(-0.6, -0.41, 0.0), m(0.0, -0.43, -0.01), m(0.6, -0.41, 0.0), m(1.15, -0.29, -0.05), m(1.6, -0.15, -0.10), m(1.98, -0.03, -0.14)], &[0.37, 0.36, 0.37, 0.30, 0.19, 0.06], 6);
-    let seam = catmull(&[m(-0.5, 0., 0.30), m(0.0, 0., 0.32), m(0.5, 0., 0.30), m(1.15, 0., 0.17), m(1.7, 0., 0.07), m(2.15, 0.02, -0.05)], &[0.05, 0.05, 0.05, 0.045, 0.04, 0.02], 6);
+    let up = catmull(&[m(-0.45, 0.25, 0.03), m(0.0, 0.20, 0.08), m(0.50, 0.25, 0.03), m(1.22, 0.18, 0.02), m(1.95, 0.10, 0.0), m(2.62, 0.02, -0.02)], &[0.21, 0.21, 0.23, 0.20, 0.15, 0.07], 6);
+    let lo = catmull(&[m(-0.6, -0.41, 0.0), m(0.0, -0.43, -0.01), m(0.72, -0.37, 0.0), m(1.46, -0.26, 0.0), m(2.06, -0.14, -0.02), m(2.62, -0.03, -0.04)], &[0.32, 0.32, 0.32, 0.26, 0.18, 0.07], 6);
+    let seam = catmull(&[m(-0.5, 0., 0.30), m(0.0, 0., 0.32), m(0.5, 0., 0.30), m(1.46, 0., 0.22), m(2.15, 0., 0.15), m(2.82, 0.05, 0.05)], &[0.05, 0.05, 0.05, 0.045, 0.04, 0.02], 6);
     Lips { up, lo, seam }
 }
 pub struct Head { l: Lips, ear_m: M3 }
@@ -25,41 +26,41 @@ impl Head {
     pub fn base(&self, p: V3) -> f32 {
         let q = v3(sabs(p.x, 0.25), p.y, p.z); let mut d = ell(p, v3(0., 2.7, -1.3), v3(7.15, 8.7, 9.2));
         d = smin(d, ell(p, v3(0., -2.0, 1.5), v3(6.0, 6.8, 6.6)), 4.0);
-        d = smin(d, cone(q, v3(3.80, -4.5, 0.8), v3(0.75, -7.80, 6.3), 1.40, 1.05), 3.6); // 下顎の線
-        d = smin(d, ell(q, v3(3.30, -2.5, 4.9), v3(2.25, 2.5, 2.45)), 3.2); // 頬
-        d = smin(d, ell(p, v3(0., -7.90, 7.20), v3(1.22, 1.02, 1.25)), 2.5); // あご先
-        d = smin(d, ell(p, v3(0., -5.35, 6.15), v3(2.50, 2.3, 2.20)), 1.9); // 口もとの丘
+        d = smin(d, cone(q, v3(3.80, -4.4, 0.8), v3(0.80, -7.35, 6.0), 1.45, 1.05), 3.6); // 下顎の線
+        d = smin(d, ell(q, v3(3.35, -2.75, 4.75), v3(2.50, 2.55, 2.55)), 3.2); // 頬
+        d = smin(d, ell(p, v3(0., -7.40, 6.95), v3(1.20, 1.00, 1.20)), 2.5); // あご先
+        d = smin(d, ell(p, v3(0., -5.00, 5.95), v3(2.60, 2.2, 2.18)), 1.9); // 口もとの丘
         d
     }
     pub fn skin(&self, p: V3) -> f32 {
         let ax = sabs(p.x, 0.04); let q = v3(ax, p.y, p.z); let mut d = self.base(p); if d > 5. { return d }
         // 眉の下の丘と眼窩
         d -= stroke(q, v3(2.6, 2.35, 7.9), v3(2.2, 0.7, 1.6), 0.22);
-        d = ssub(d, ell(q, v3(3.05, 0.15, 9.3), v3(2.35, 1.5, 2.0)), 2.2);
+        d = ssub(d, ell(q, v3(3.15, -0.10, 9.2), v3(2.45, 1.7, 1.9)), 2.2);
         // 鼻：鼻筋・鼻先・小鼻を溶かす
-        let mut n = cone(p, v3(0., 1.5, 6.98), v3(0., -1.8, 8.52), 0.52, 0.52);
-        n = smin(n, sphere(p, v3(0., -2.36, 8.98), 0.70), 1.10);
-        n = smin(n, ell(q, v3(0.80, -2.72, 8.34), v3(0.48, 0.46, 0.66)), 0.66);
-        n = smin(n, cone(p, v3(0., -2.86, 8.95), v3(0., -3.36, 8.1), 0.27, 0.32), 0.45);
+        let mut n = cone(p, v3(0., 1.2, 6.78), v3(0., -1.7, 8.12), 0.50, 0.46);
+        n = smin(n, sphere(p, v3(0., -2.16, 8.52), 0.62), 1.10);
+        n = smin(n, ell(q, v3(0.68, -2.46, 7.98), v3(0.42, 0.40, 0.60)), 0.62);
+        n = smin(n, cone(p, v3(0., -2.60, 8.46), v3(0., -3.02, 7.75), 0.24, 0.30), 0.45);
         d = smin(d, n, 1.15);
-        d = ssub(d, cone(q, v3(0.42, -3.36, 8.68), v3(0.50, -3.16, 8.32), 0.075, 0.09), 0.20); // 鼻の穴
+        d = ssub(d, cone(q, v3(0.36, -3.02, 8.26), v3(0.43, -2.84, 7.98), 0.05, 0.06), 0.17); // 鼻の穴
         // 人中
-        d += stroke(p, v3(0., -4.42, 8.55), v3(0.28, 0.52, 0.9), 0.055); d -= stroke(q, v3(0.42, -4.45, 8.5), v3(0.22, 0.5, 0.9), 0.018);
+        d += stroke(p, v3(0., -4.05, 8.25), v3(0.28, 0.46, 0.9), 0.045);
         // 唇
         let lx = v3(ax, p.y, p.z); let lu = self.l.up.d(lx); let ll = self.l.lo.d(lx); let lp = smin(lu, ll, 0.10);
-        d += stroke(p, v3(0., -6.66, 8.15), v3(1.3, 0.35, 0.9), 0.13); // 下唇の下のくぼみ
+        d += stroke(p, v3(0., -6.28, 7.85), v3(1.3, 0.34, 0.9), 0.11); // 下唇の下のくぼみ
         d = smin(d, lp, 0.42); d = ssub(d, self.l.seam.d(lx), 0.16);
-        d += stroke(q, v3(2.24, -5.14, 7.15), v3(0.36, 0.38, 0.8), 0.07); // 口角
-        d -= stroke(q, v3(3.2, -4.0, 6.9), v3(1.1, 1.3, 1.6), 0.10); // ほほえみの頬
+        d += stroke(q, v3(2.98, -4.18, 6.85), v3(0.34, 0.40, 0.9), 0.10); // 口角
+        d -= stroke(q, v3(3.65, -3.05, 6.6), v3(1.2, 1.1, 1.6), 0.16); // ほほえみの頬
         // まぶた：眼球の外側の殻を顔に溶かし、アーモンド形に彫り抜く
         let e = eye_local(q); if e.len() < 4.5 {
             let er = e.len(); let (up, lo) = lid_line(e.x);
-            let shell = ell(e, v3(0., 0.08, 0.), v3(ER + 0.24, ER + 0.20, ER + 0.24)); d = smin(d, shell, 0.55);
+            let shell = ell(e, v3(0., 0.08, 0.), v3(ER + 0.24, ER + 0.20, ER + 0.24)) * ES; d = smin(d, shell, 0.55);
             // 二重の線
             if e.z > 0. { let sx = sat(1. - (e.x / 2.0).powi(2)); d += 0.10 * (-((e.y - up - 0.36 * sx - 0.05) / 0.10).powi(2)).exp() * smooth(0.0, 0.5, sx) - 0.05 * (-((e.y - up - 0.62 * sx) / 0.22).powi(2)).exp() * smooth(0., 0.6, sx);
                 d += 0.035 * (-((e.y - lo + 0.34 * sx) / 0.12).powi(2)).exp() * smooth(0., 0.6, sx); }
-            let side = (e.x - U1).max(U0 - e.x); let ap = smax(smax(e.y - up, lo - e.y, 0.10), side, 0.10); let ap = if e.z > 0.2 { ap } else { ap.max(0.2 - e.z) };
-            d = ssub(d, ap, 0.09); d = d.max(-(er - ER - 0.004));
+            let side = (e.x - U1).max(U0 - e.x); let ap = smax(smax(e.y - up, lo - e.y, 0.10), side, 0.10); let ap = (if e.z > 0.2 { ap } else { ap.max(0.2 - e.z) }) * ES;
+            d = ssub(d, ap, 0.09); d = d.max(-(er - ER - 0.004) * ES);
         }
         // 耳
         let ec = v3(6.95, -0.9, -0.9); let o = self.ear_m.tmul(q - ec); if o.len() < 6. {
@@ -73,19 +74,19 @@ impl Head {
     pub fn lip_w(&self, p: V3) -> f32 { let q = v3(sabs(p.x, 0.04), p.y, p.z); let lp = self.l.up.d(q).min(self.l.lo.d(q)); 1. - smooth(-0.02, 0.10, lp) }
 }
 pub struct SkinPal { pub base: V3, pub warm: V3, pub blush: V3, pub lip: V3, pub lid: V3 }
-pub fn pal() -> SkinPal { SkinPal { base: oklch(0.725, 0.066, 54.), warm: oklch(0.695, 0.082, 44.), blush: oklch(0.68, 0.118, 26.), lip: oklch(0.575, 0.155, 16.), lid: oklch(0.67, 0.066, 46.) } }
+pub fn pal() -> SkinPal { SkinPal { base: oklch(0.785, 0.056, 53.), warm: oklch(0.750, 0.078, 40.), blush: oklch(0.715, 0.118, 20.), lip: oklch(0.600, 0.150, 14.), lid: oklch(0.715, 0.066, 40.) } }
 pub fn skin_attr(h: &Head, p: V3) -> Attr {
     let c = pal(); let q = v3(p.x.abs(), p.y, p.z); let mut col = c.base; let g = |c0: V3, r: V3| (-((q - c0) / r).len2()).exp();
-    col = cmix(col, c.blush, 0.50 * g(v3(4.1, -2.9, 6.6), v3(2.1, 1.6, 2.6))); col = cmix(col, c.warm, 0.55 * g(v3(0., -2.7, 9.8), v3(1.3, 1.2, 1.2))); col = cmix(col, c.warm, 0.45 * g(v3(7.4, -1., -1.), v3(1.6, 3.4, 2.4))); col = cmix(col, c.warm, 0.25 * g(v3(0., -8.8, 8.), v3(2., 1.3, 2.)));
+    col = cmix(col, c.blush, 0.62 * g(v3(4.2, -3.1, 6.4), v3(1.9, 1.35, 2.6))); col = cmix(col, c.warm, 0.45 * g(v3(0., -2.4, 9.3), v3(1.2, 1.1, 1.2))); col = cmix(col, c.warm, 0.45 * g(v3(7.4, -1., -1.), v3(1.6, 3.4, 2.4))); col = cmix(col, c.warm, 0.25 * g(v3(0., -8.8, 8.), v3(2., 1.3, 2.)));
     let e = eye_local(q); let mut rough = 0.46; if e.z > 0.2 && e.len() < 3.2 { let (up, lo) = lid_line(e.x); let sx = sat(1.05 - (e.x / 1.9).powi(2)); col = cmix(col, c.lid, 0.75 * (-((e.y - up - 0.2) / 0.38).powi(2)).exp() * sx); col = cmix(col, c.lid, 0.35 * (-((e.y - lo + 0.12) / 0.22).powi(2)).exp() * sx);
         let rim = (e.y - up).min(lo - e.y); let rr = e.len() - ER; if rr < 0.17 && rim < 0.12 { let t = 1. - smooth(0.10, 0.17, rr); col = cmix(col, if e.y > 0.5 * (up + lo) { oklch(0.42, 0.06, 35.) } else { oklch(0.72, 0.09, 25.) }, 0.8 * t); rough = 0.3 } }
-    if p.z > 4. && p.y > 1.2 && p.y < 4.4 { col = cmix(col, oklch(0.52, 0.072, 54.), 0.80 * brow_ink(p.x.abs(), p.y)) } // 眉の下地：毛のすき間から肌色が切れ目のように見えるのを防ぐ
+    if p.z > 4. && p.y > 1.4 && p.y < 4.8 { col = cmix(col, oklch(0.60, 0.075, 58.), 0.75 * brow_ink(p.x.abs(), p.y)) } // 眉の下地：毛のすき間から肌色が切れ目のように見えるのを防ぐ
     let l = h.lip_w(p); col = cmix(col, c.lip, l * 0.92); rough = mix(rough, 0.27, l);
-    if (q - v3(0.45, -3.28, 8.6)).len() < 0.5 { let t = smooth(0.38, 0.18, (q - v3(0.45, -3.17, 8.6)).len()); col = cmix(col, oklch(0.50, 0.105, 30.), 0.62 * t) }
+    if (q - v3(0.39, -2.95, 8.18)).len() < 0.45 { let t = 0.8 * smooth(0.30, 0.14, (q - v3(0.39, -2.88, 8.18)).len()); col = cmix(col, oklch(0.50, 0.105, 30.), 0.62 * t) }
     at(col, rough).sss(1.).det(1)
 }
 /// 眼球（白目＋くぼんだ虹彩＋瞳孔の穴）。眼球ローカル座標 +z=視線
-pub const IR: f32 = 1.20; pub const PR: f32 = 0.55;
+pub const IR: f32 = 1.27; pub const PR: f32 = 0.54;
 pub fn eyeball(p: V3) -> f32 {
     let r = (p.x * p.x + p.y * p.y).sqrt(); let mut d = p.len() - ER; let zl = (ER * ER - IR * IR).sqrt(); if p.z > 0. {
         let an = p.y.atan2(p.x); let t = sat((r - PR) / (IR - PR)); let fib = 0.012 * (an * 46. + (an * 7.).sin() * 2.).sin() * (1. - t) * t * 4. + 0.010 * (an * 29. + 1.7).sin() * t * (1. - t) * 4.;
@@ -115,7 +116,7 @@ pub fn lashes() -> Vec<Curve> {
 /// 上まぶたの縁の濃い線（まつ毛の生え際）
 pub fn liner() -> Curve { let mut p = vec![]; let mut r = vec![]; for i in 0..=14 { let t = i as f32 / 14.; let u = mix(U0 + 0.12, U1 + 0.10, t); let (up, _) = lid_line(u); let rr = ER + 0.15; let y = up + if t > 0.93 { 0.05 } else { 0.0 }; p.push(v3(u, y, (rr * rr - u * u - y * y).sqrt())); r.push(0.020 + 0.055 * smooth(0.05, 0.75, t) * (1. - 0.75 * smooth(0.92, 1.0, t))) } catmull(&p, &r, 2) }
 /// 眉の中心線（x, y）と半幅
-pub fn brow_path(t: f32) -> (f32, f32, f32) { let x = mix(1.55, 5.6, t); let y = 2.74 + 0.44 * (t * 1.35).min(1.0).powf(0.9) - 1.35 * smooth(0.55, 1.15, t) * (t - 0.5).max(0.) * 1.6; let w = 0.27 * (1. - smooth(0.30, 1.02, t) * 0.85) * smooth(-0.06, 0.20, t); (x, y, w) }
+pub fn brow_path(t: f32) -> (f32, f32, f32) { let x = mix(1.55, 5.6, t); let y = 3.02 + 0.46 * (t * 1.35).min(1.0).powf(0.9) - 1.35 * smooth(0.55, 1.15, t) * (t - 0.5).max(0.) * 1.6; let w = 0.25 * (1. - smooth(0.30, 1.02, t) * 0.85) * smooth(-0.06, 0.20, t); (x, y, w) }
 /// 眉の濃さ：中心で1、縁と両端で薄い（肌の色へ溶かす）
 pub fn brow_ink(x: f32, y: f32) -> f32 { let t = clamp((x - 1.55) / 4.05, 0., 1.05); let (_, yc, w) = brow_path(t); let o = (y - yc).abs() / (w + 0.05); (1. - smooth(0.45, 1.15, o)) * smooth(-0.02, 0.16, t) }
 /// 眉（+x 側、頭の座標）。顔の面 f の上に沿わせて生やす

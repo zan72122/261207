@@ -14,7 +14,8 @@ fn groove(p: V3) -> f32 { let r = p.x.hypot(p.z); let u = (r - RM).abs(); let v 
 /// 溝の断面（丸底の樋）。負が溝の中
 fn trough(p: V3) -> f32 { let u = p.x.hypot(p.z) - RM; let v = (p.y - (GY + GW * 0.62)).min(0.); u.hypot(v / 0.62) - GW }
 fn stone(p: V3) -> Attr { let t = 0.5 + 0.5 * fbm(p * 5., 3); let c = cmix(oklch(0.87, 0.026, 76.), oklch(0.79, 0.034, 58.), t); at(cmix(c, oklch(0.66, 0.040, 42.), 0.35 * smooth(0.018, 0.0, p.y)), 0.50).det(6) }
-pub fn copper() -> Attr { at(oklch(0.70, 0.105, 48.), 0.27).metal(1.).det(8) }
+/// 型・溝・器の内張り：薄荷色のほうろう。空のときに4つの味のどれとも見分けがつく
+pub fn enamel() -> Attr { at(oklch(0.865, 0.045, 178.), 0.24) }
 pub fn trays() -> Part {
     let mut it = Items::default();
     for k in 0..NM { let x = mold_xf(k); let lo = x.t - v3(0.5, 0.03, 0.5); let hi = x.t + v3(0.5, 0.075, 0.5);
@@ -25,10 +26,10 @@ pub fn trays() -> Part {
                 let g = smax(trough(p), 0.16 - r, 0.03); d = ssub(d, g, 0.010); // 溝が台の縁を切って、くぼみへつながる
                 d.max(-0.02 - q.y) * 0.8 },
             move |p| { let q = x.inv(p); let s = forms::sil(k, q.x, q.z); let r = q.x.hypot(q.z); if s < 0.003 && q.y < TOP - 0.002 { 1 } else if trough(p) < 0.002 && r > 0.16 && q.y < TOP - 0.004 { 1 } else if (s - 0.020).abs() < 0.0055 && q.y > TOP - 0.012 { 2 } else { 0 } },
-            move |p, j| match j { 1 => copper(), 2 => at(gold(), 0.25).metal(1.), _ => stone(p) }); }
+            move |p, j| match j { 1 => enamel(), 2 => at(gold(), 0.25).metal(1.), _ => stone(p) }); }
     for k in 0..NM { let (a0, a1) = (ang((k + 1) % NM), ang(k)); let mut am = (a0 + a1) * 0.5; if (a0 - a1).abs() > PI { am += PI } let c = v3(am.cos(), 0., am.sin()) * RM; let half = 20f32.to_radians(); let cut = 0.415 / RM;
         it.paint(c - v3(1.15, 0.03, 1.15), c + v3(1.15, 0.06, 1.15), move |p| { let r = p.x.hypot(p.z); let mut da = p.z.atan2(p.x) - am; da -= (da / (2. * PI)).round() * 2. * PI; let side = (da.abs() - (half - cut)) * RM; let mut d = smax((r - RM).abs() - 0.098, p.y - CTOP, 0.018); d = ssub(d, trough(p), 0.008); d.max(side).max(-0.02 - p.y) * 0.85 },
-            move |p| if trough(p) < 0.002 && p.y < CTOP - 0.003 { 1 } else { 0 }, move |p, j| if j == 1 { copper() } else { stone(p) }); }
+            move |p| if trough(p) < 0.002 && p.y < CTOP - 0.003 { 1 } else { 0 }, move |p, j| if j == 1 { enamel() } else { stone(p) }); }
     it.part("mold", "trays", 0.0078).ne(0.0022).err(0.0009).smooth(1).weights(0.25, 0.3)
 }
 /// 石畳の色（描画では石の並びを画素側で作る。ここは光の照り返しの計算用の平均色）
