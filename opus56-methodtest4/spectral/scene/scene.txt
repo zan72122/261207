@@ -1,0 +1,222 @@
+haze 0.018 g=0.55
+material wall type=princ tex=data/damask.tex bump=data/damask_b.tex bumph=0.0008 rough=0.62 f0=0.035
+material screen type=princ lch=0.9,0.018,85 rough=0.8 f0=0.02
+material panel type=princ tex=data/woodpanel.tex bump=data/woodpanel_b.tex bumph=0.0006 rough=0.36 f0=0.045
+material table type=princ tex=data/woodtable.tex bump=data/woodtable_b.tex bumph=0.00012 rough=0.2 f0=0.045
+material floor type=princ tex=data/parquet.tex bump=data/parquet_b.tex bumph=0.0006 rough=0.3 f0=0.045
+material rug type=princ tex=data/rug.tex bump=data/rug_b.tex bumph=0.0012 rough=0.9 f0=0.0 sheen=0.25 sheenlch=0.75,0.05,20 sheenr=0.4
+material ceil type=princ lch=0.55,0.03,75 rough=0.8 f0=0.02
+material stone type=princ lch=0.72,0.022,80 rough=0.7 f0=0.03
+material brass type=cond n=n_brass k=k_brass rough=0.24
+material goldp type=cond n=n_au k=k_au rough=0.16
+material silver type=cond n=n_ag k=k_ag rough=0.14
+material mirror type=cond n=n_ag k=k_ag rough=0.0
+material prism type=diel n=sf11 caster=1
+material diamond type=diel n=diamond caster=2
+material sapphire type=diel n=corundum caster=3 abs=a_sapphire absscale=0.85
+material ruby type=diel n=corundum caster=4 abs=a_ruby absscale=0.75
+material emerald type=diel n=beryl caster=5 abs=a_emerald absscale=0.55
+material amethyst type=diel n=quartz caster=6 abs=a_amethyst absscale=0.65
+material aqua type=diel n=beryl caster=7 abs=a_aqua absscale=0.55
+material topaz type=diel n=spinel caster=8 abs=a_topaz absscale=0.4
+material crystal type=diel n=bk7 caster=10
+material velvet type=princ lch=0.26,0.085,290 rough=0.9 f0=0 sheen=0.55 sheenlch=0.62,0.12,292 sheenr=0.32
+material curtain type=princ lch=0.34,0.105,12 rough=0.9 f0=0 sheen=0.45 sheenlch=0.6,0.12,15 sheenr=0.35
+material wax type=sss lch=0.93,0.035,85 mfp=0.0022 rough=0.42 f0=0.035
+material wick type=princ lch=0.16,0.01,50 rough=0.9 f0=0
+material flame type=emit emit=flame lum=1500 photon=1 vcol=1
+material film type=shell film=water
+material oilwater type=filmw film=oil n=water abs=a_aqua absscale=0.01
+material obsidian type=princ lch=0.17,0.012,285 rough=0.14 f0=0.05
+material paper type=princ lch=0.88,0.03,85 rough=0.8 f0=0.02
+material book0 type=princ lch=0.38,0.09,25 rough=0.5 f0=0.04
+material book1 type=princ lch=0.36,0.07,255 rough=0.5 f0=0.04
+material book2 type=princ lch=0.42,0.07,150 rough=0.5 f0=0.04
+material book3 type=princ lch=0.45,0.08,75 rough=0.5 f0=0.04
+material book4 type=princ lch=0.34,0.08,320 rough=0.5 f0=0.04
+mesh floor file=data/floor.msh mat=floor
+mesh ceil file=data/ceil.msh mat=ceil
+mesh walls file=data/walls.msh mat=wall
+mesh wains file=data/wains.msh mat=panel
+mesh mold file=data/mold.msh mat=panel
+mesh rug file=data/rug.msh mat=rug
+mesh table_top file=data/table_top.msh mat=table
+mesh table_leg file=data/table_leg.msh mat=table
+mesh table_foot0 file=data/table_foot0.msh mat=table
+mesh table_foot1 file=data/table_foot1.msh mat=table
+mesh table_foot2 file=data/table_foot2.msh mat=table
+mesh prism file=data/prism.msh mat=prism
+mesh rig0 file=data/rig0.msh mat=brass
+mesh rig1 file=data/rig1.msh mat=brass
+mesh rig2 file=data/rig2.msh mat=brass
+mesh rig3 file=data/rig3.msh mat=brass
+mesh cushion file=data/cushion.msh mat=velvet
+mesh tray_rim file=data/tray_rim.msh mat=goldp
+mesh tray_base file=data/tray_base.msh mat=goldp
+mesh gem_diamond file=data/gem_diamond.msh mat=diamond
+mesh gem_sapphire file=data/gem_sapphire.msh mat=sapphire
+mesh gem_ruby file=data/gem_ruby.msh mat=ruby
+mesh gem_emerald file=data/gem_emerald.msh mat=emerald
+mesh gem_amethyst file=data/gem_amethyst.msh mat=amethyst
+mesh gem_aqua file=data/gem_aqua.msh mat=aqua
+mesh gem_topaz file=data/gem_topaz.msh mat=topaz
+mesh dish file=data/dish.msh mat=obsidian
+mesh oil file=data/oil.msh mat=oilwater
+mesh cb1_b file=data/cb1_b.msh mat=brass
+mesh cb1_c0_wax file=data/cb1_c0_wax.msh mat=wax
+mesh cb1_c0_wick file=data/cb1_c0_wick.msh mat=wick
+mesh cb1_c0_flame file=data/cb1_c0_flame.msh mat=flame
+mesh cb1_a0 file=data/cb1_a0.msh mat=brass
+mesh cb1_p0 file=data/cb1_p0.msh mat=brass
+mesh cb1_c1_wax file=data/cb1_c1_wax.msh mat=wax
+mesh cb1_c1_wick file=data/cb1_c1_wick.msh mat=wick
+mesh cb1_c1_flame file=data/cb1_c1_flame.msh mat=flame
+mesh cb1_a1 file=data/cb1_a1.msh mat=brass
+mesh cb1_p1 file=data/cb1_p1.msh mat=brass
+mesh cb1_c2_wax file=data/cb1_c2_wax.msh mat=wax
+mesh cb1_c2_wick file=data/cb1_c2_wick.msh mat=wick
+mesh cb1_c2_flame file=data/cb1_c2_flame.msh mat=flame
+mesh cb1_a2 file=data/cb1_a2.msh mat=brass
+mesh cb1_p2 file=data/cb1_p2.msh mat=brass
+mesh cb1_c3_wax file=data/cb1_c3_wax.msh mat=wax
+mesh cb1_c3_wick file=data/cb1_c3_wick.msh mat=wick
+mesh cb1_c3_flame file=data/cb1_c3_flame.msh mat=flame
+mesh cb2_b file=data/cb2_b.msh mat=brass
+mesh cb2_c0_wax file=data/cb2_c0_wax.msh mat=wax
+mesh cb2_c0_wick file=data/cb2_c0_wick.msh mat=wick
+mesh cb2_c0_flame file=data/cb2_c0_flame.msh mat=flame
+mesh cb2_a0 file=data/cb2_a0.msh mat=brass
+mesh cb2_p0 file=data/cb2_p0.msh mat=brass
+mesh cb2_c1_wax file=data/cb2_c1_wax.msh mat=wax
+mesh cb2_c1_wick file=data/cb2_c1_wick.msh mat=wick
+mesh cb2_c1_flame file=data/cb2_c1_flame.msh mat=flame
+mesh cb2_a1 file=data/cb2_a1.msh mat=brass
+mesh cb2_p1 file=data/cb2_p1.msh mat=brass
+mesh cb2_c2_wax file=data/cb2_c2_wax.msh mat=wax
+mesh cb2_c2_wick file=data/cb2_c2_wick.msh mat=wick
+mesh cb2_c2_flame file=data/cb2_c2_flame.msh mat=flame
+mesh cb2_a2 file=data/cb2_a2.msh mat=brass
+mesh cb2_p2 file=data/cb2_p2.msh mat=brass
+mesh cb2_c3_wax file=data/cb2_c3_wax.msh mat=wax
+mesh cb2_c3_wick file=data/cb2_c3_wick.msh mat=wick
+mesh cb2_c3_flame file=data/cb2_c3_flame.msh mat=flame
+mesh side_top file=data/side_top.msh mat=table
+mesh side_body file=data/side_body.msh mat=panel
+mesh bk0 file=data/bk0.msh mat=book0
+mesh bk1 file=data/bk1.msh mat=book1
+mesh bk2 file=data/bk2.msh mat=book2
+mesh bk3 file=data/bk3.msh mat=book3
+mesh bk4 file=data/bk4.msh mat=book4
+mesh bk5 file=data/bk5.msh mat=book0
+mesh bk6 file=data/bk6.msh mat=book1
+mesh mirror file=data/mirror.msh mat=mirror
+mesh mirror_f file=data/mirror_f.msh mat=goldp
+mesh mf0 file=data/mf0.msh mat=goldp
+mesh mf1 file=data/mf1.msh mat=goldp
+mesh mf2 file=data/mf2.msh mat=goldp
+mesh mf3 file=data/mf3.msh mat=goldp
+mesh mf4 file=data/mf4.msh mat=goldp
+mesh mf5 file=data/mf5.msh mat=goldp
+mesh mf6 file=data/mf6.msh mat=goldp
+mesh mf7 file=data/mf7.msh mat=goldp
+mesh mf8 file=data/mf8.msh mat=goldp
+mesh mf9 file=data/mf9.msh mat=goldp
+mesh mf10 file=data/mf10.msh mat=goldp
+mesh mf11 file=data/mf11.msh mat=goldp
+mesh mf12 file=data/mf12.msh mat=goldp
+mesh mf13 file=data/mf13.msh mat=goldp
+mesh mf14 file=data/mf14.msh mat=goldp
+mesh mf15 file=data/mf15.msh mat=goldp
+mesh mf16 file=data/mf16.msh mat=goldp
+mesh mf17 file=data/mf17.msh mat=goldp
+mesh mf18 file=data/mf18.msh mat=goldp
+mesh mf19 file=data/mf19.msh mat=goldp
+mesh mf20 file=data/mf20.msh mat=goldp
+mesh mf21 file=data/mf21.msh mat=goldp
+mesh mf22 file=data/mf22.msh mat=goldp
+mesh mf23 file=data/mf23.msh mat=goldp
+mesh mf24 file=data/mf24.msh mat=goldp
+mesh mf25 file=data/mf25.msh mat=goldp
+mesh mf26 file=data/mf26.msh mat=goldp
+mesh mf27 file=data/mf27.msh mat=goldp
+mesh mf28 file=data/mf28.msh mat=goldp
+mesh mf29 file=data/mf29.msh mat=goldp
+mesh mf30 file=data/mf30.msh mat=goldp
+mesh mf31 file=data/mf31.msh mat=goldp
+mesh mf32 file=data/mf32.msh mat=goldp
+mesh mf33 file=data/mf33.msh mat=goldp
+mesh mf34 file=data/mf34.msh mat=goldp
+mesh mf35 file=data/mf35.msh mat=goldp
+mesh mf36 file=data/mf36.msh mat=goldp
+mesh mf37 file=data/mf37.msh mat=goldp
+mesh mf38 file=data/mf38.msh mat=goldp
+mesh mf39 file=data/mf39.msh mat=goldp
+mesh shut0 file=data/shut0.msh mat=panel
+mesh shut1 file=data/shut1.msh mat=panel
+mesh shut2 file=data/shut2.msh mat=panel
+mesh shut3 file=data/shut3.msh mat=panel
+mesh shut4 file=data/shut4.msh mat=panel
+material hole type=emit emit=sun lum=60
+aperture sunA c=-1.872143,2.223979,-0.290000 u=-0.006511,-0.005464,0.000000 v=0,0,0.048 E=5200 spd=sun frac=3 glint=0.02
+mesh hole_sunA file=data/hole_sunA.msh mat=hole
+mesh holef_sunA file=data/holef_sunA.msh mat=brass
+aperture sunB c=-2.014000,2.510569,0.372000 u=-0.012257,-0.010285,0.000000 v=0,0,0.018 E=2600 spd=sun frac=2 glint=0.02
+mesh hole_sunB file=data/hole_sunB.msh mat=hole
+mesh holef_sunB file=data/holef_sunB.msh mat=brass
+sundir sun d=0.642788,-0.766044,0.000000
+mesh bub0 file=data/bub0.msh mat=film
+mesh bub1 file=data/bub1.msh mat=film
+mesh bub2 file=data/bub2.msh mat=film
+mesh bub3 file=data/bub3.msh mat=film
+mesh bub4 file=data/bub4.msh mat=film
+mesh bub5 file=data/bub5.msh mat=film
+material key type=emit emit=curtain lum=6.5
+material skyl type=emit emit=sky lum=2.0
+material skyb type=emit emit=sky lum=2.6
+mesh L_key file=data/L_key.msh mat=key
+mesh L_sky file=data/L_sky.msh mat=skyl
+mesh L_top file=data/L_top.msh mat=skyb
+caster 1 s=-0.75000,0.90500,-0.29000,0.07500
+caster 2 s=-0.57000,0.78968,0.37200,0.01313
+caster 3 s=-0.51800,0.78898,0.39000,0.01208
+caster 4 s=-0.46600,0.78794,0.37800,0.01050
+caster 5 s=-0.48800,0.78889,0.33000,0.01313
+caster 6 s=-0.54500,0.78759,0.32000,0.00997
+caster 7 s=-0.42200,0.78826,0.33800,0.01208
+caster 8 s=-0.41500,0.78711,0.40000,0.00924
+material skin type=skin vcol=1 rough=0.52 f0=0.028 epi=0.006 sat=0.78 musscale=1.0
+material sclera type=princ lch=1,0,0 vcol=1 rough=0.16 f0=0.035
+material cornea type=diel clear=1 
+material iris type=princ lch=1,0,0 vcol=1 rough=0.6 f0=0.02
+material pupil type=princ lch=0.1,0.02,290 rough=0.5 f0=0.0
+material lash type=hair eum=7.5 phe=0.3 bm=0.3 bn=0.35
+material brow type=hair eum=3.2 phe=0.6 bm=0.35 bn=0.4
+mesh p_body file=data/p_body.msh mat=skin
+curves p_brow file=data/p_brow.crv mat=brow
+curves p_lash file=data/p_lash.crv mat=lash
+mesh p_l_sclera file=data/p_l_sclera.msh mat=sclera
+mesh p_l_cornea file=data/p_l_cornea.msh mat=cornea
+mesh p_l_iris file=data/p_l_iris.msh mat=iris
+mesh p_l_pupil file=data/p_l_pupil.msh mat=pupil
+mesh p_r_sclera file=data/p_r_sclera.msh mat=sclera
+mesh p_r_cornea file=data/p_r_cornea.msh mat=cornea
+mesh p_r_iris file=data/p_r_iris.msh mat=iris
+mesh p_r_pupil file=data/p_r_pupil.msh mat=pupil
+material satin type=princ lch=0.9,0.022,75 rough=0.5 ry=0.3 f0=0.055 spec=0.98,0.012,80 sheen=0.12 sheenlch=0.9,0.02,80 weave=1 weavescale=420
+material satin2 type=princ lch=0.8,0.05,305 rough=0.48 ry=0.3 f0=0.055 spec=0.96,0.02,300 sheen=0.12 sheenlch=0.85,0.04,300
+material gold type=cond n=n_au k=k_au rough=0.22
+mesh p_bodice file=data/p_bodice.msh mat=satin2
+mesh p_trim0 file=data/p_trim0.msh mat=gold
+mesh p_trim1 file=data/p_trim1.msh mat=gold
+mesh p_skirt file=data/p_skirt.msh mat=satin
+mesh p_sleeveL file=data/p_sleeveL.msh mat=satin2
+mesh p_sleeveR file=data/p_sleeveR.msh mat=satin2
+material hair type=hair eum=0.62 phe=0.85 bm=0.24 bn=0.32 hvar=0.28
+curves p_hair file=data/p_hair.crv mat=hair
+camera main p=0.12,1.42,3.45 at=0.10,1.22,-0.4 fov=36 w=1600 h=1000 lens=0.004 fp=0.30000,1.30000,-0.40000
+camera face p=-0.12189,1.60123,0.78810 at=0.49811,1.50623,-0.46190 fov=19 w=1000 h=1200 lens=0.006 fp=0.47811,1.55123,-0.40190
+camera prism p=-0.50000,1.20500,0.76000 at=-0.53000,0.95500,-0.29000 fov=30 w=1400 h=900 lens=0.004 fp=-0.75000,0.90500,-0.23000
+camera wall p=0.9,1.75,1.4 at=2.05,1.85,-0.29 fov=42 w=1400 h=900
+camera gems p=-0.47000,0.97968,0.64200 at=-0.51500,0.78968,0.37000 fov=26 w=1400 h=900 lens=0.0035 fp=-0.57000,0.79368,0.38000
+camera bubble p=0.15,1.75,0.95 at=-0.12,1.86,-0.10 fov=13 w=1200 h=1000 lens=0.004 fp=-0.12,1.86,-0.05
+camera oil p=0.02,1.05,0.62 at=-0.13,0.79,0.22 fov=24 w=1200 h=900 lens=0.003 fp=-0.13,0.79,0.22
