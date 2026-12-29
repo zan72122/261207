@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # プリズムと宝石の小部屋とプリンセス — 一括ビルド
 #   ./build.sh            : コンパイル → シーン生成 → 低画質で全カット → dist-quick/ (十数分)
-#   ./build.sh full       : 納品画質(4コアで約4時間)。塊ごとに保存し、中断しても続きから再開する
+#   ./build.sh full       : 納品画質(4コアで約5時間半)。塊ごとに保存し、中断しても続きから再開する
 #   ./build.sh verify     : 検証(プリズム解析解・薄膜・炉試験・色票・肌色) 約1分
 #   ./build.sh viewer     : dist/ のビューワーだけ作り直す
 set -euo pipefail; cd "$(dirname "$0")"; mode=${1:-quick}
