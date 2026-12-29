@@ -639,6 +639,14 @@ function puffStep(dt){
     s.x=m.x+s.hid[0]+Math.sin(t*.8+s.ph)*1.6;s.y=m.y+s.hid[1]+ty*.8+4;s.rot+=(s.rr+Math.sin(t*.9+s.ph)*.06-s.rot)*damp(3,dt);
     if(G.open&&!G.puffs.some(p=>p.on&&!p.off&&hyp(p.x-s.x,p.y-s.y)<p.r*.86)){s.state='loose';s.wake=1;s.hop=1;s.sq=1;s.vx=(s.hid[0]<0?-1:1)*rnd(60,210)+rnd(-90,90);s.vy=rnd(150,420);s.kick=1;tink(rnd(),.03);}}
 }
+const breath=[]; // あくびの息：これがとどいた星からねむってこぼれる
+function breathStep(dt){
+  const q=G.t-G.yawnT;
+  if(q>-.05&&q<.95&&moon.yawn>.2){for(let n=dt*52+rnd();n>=1;n--){const a=rnd(TAU),sp=YV*rnd(.72,1.02);breath.push({x:moon.x,y:moon.y+30*moon.s,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.92,t:0,d:rnd(.95,1.5),r:rnd(24,38),v:Math.random()*3|0,f:rnd()<.5?-1:1});}
+    if(!G.puffed){G.puffed=1;burstWind(moon.x,moon.y,90,460,0);}}
+  else if(q>1.5||q<-1)G.puffed=0;
+  for(let i=breath.length-1;i>=0;i--){const b=breath[i];b.t+=dt/b.d;if(b.t>=1){breath.splice(i,1);continue;}b.x+=b.vx*dt;b.y+=b.vy*dt;}
+}
 function puffTouch(x,y,vx,vy){
   let hit=false;for(const p of G.puffs){if(!p.on||p.off||p.a<.7)continue;if(hyp(p.x-x,(p.y-y+14)*1.15)<p.r*.55+36){hit=true;if(G.open)puffOff(p,vx,vy);else{p.vx+=clamp(vx,-700,700)*.10;p.vy+=clamp(vy,-700,700)*.07;}}}
   if(hit&&!G.open&&G.t-G.mumT>1.3&&hyp(vx,vy)>140){ // まだゆるんでいない：月がむにゃむにゃ
@@ -699,7 +707,7 @@ function meteor(x,y,ang,sp,len,w,col,front){meteors.push({x,y,vx:Math.cos(ang)*s
 
 /* 山場：びんがいっぱい → ふたがとぶ → 星くずが月をくすぐる → 笑う → 集めた数だけ流れ星 → 笑いつかれて、あくび */
 const BEAT=.54,T_BURST=3.3,T_TICK=4.1,T_LAUGH=5.5,BEATS=32,T_SONG=T_LAUGH+BEATS*BEAT,T_TIRED=T_SONG+1.5,T_YAWN=T_TIRED+1.0,T_END=T_YAWN+.75;
-const PER=[3,1,2,1]; // 1拍ごとの本数。32拍で 56 = 集めた星の数
+const perBeat=b=>b%16===0?8:b%8===0?6:1; // 月が笑う拍にどっと降る。32拍で 8+6+8+6+28 = 56 = 集めた星の数
 function finaleStep(dt){
   const f=G.pt;
   G.dim+=((f>2.4&&f<T_LAUGH?1:0)-G.dim)*damp(3,dt);G.fin+=((f>T_LAUGH&&f<T_TIRED?1:0)-G.fin)*damp(1.8,dt);
@@ -729,7 +737,7 @@ function beatHit(b){
   if(i>=0){const s=SONG[0][i];bell(hz(s),.20);bell(hz(s+12),hi?.09:.035,.004,1.3);if(hi)bell(hz(s+4>12?s-3:s+4),.06,.01,1.2);}
   const ch=CHD[q>>1];
   if(q%2===0)soft(hz(ch[0]-24),.15,0,1.3);for(const [k,n] of [[0,0],[1,1],[2,2],[3,1]])bell(hz(ch[n]-12),.045,k*BEAT/4,.8,.5);
-  for(let k=0;k<PER[q%4];k++)after(k*BEAT/3.2,()=>radiant());
+  for(let k=0,n=perBeat(b);k<n;k++)after(.05+k*.075,()=>radiant());
   for(let k=0;k<(q%2?3:5);k++)after(rnd(BEAT),()=>{const a=rnd(-.15,1.15)*PI,R=rnd(160,330);meteors.push({x:W/2+Math.cos(a)*R*1.3,y:H*.4+Math.sin(a)*R,vx:Math.cos(a)*rnd(420,640),vy:Math.sin(a)*rnd(420,640),len:rnd(90,170),w:1.3,col:Math.random()*6|0,t:0,life:rnd(.7,1.2),front:false,thin:1});}); // 遠くの空も、つられて笑う
   for(const c of G.cons)c.poke=Math.max(c.poke,.7);moon.sq=Math.max(moon.sq,.5);for(const l of G.lant)l.v+=(q%2?1:-1)*1.6;
   if(b===8||b===16||b===24)moonLaugh(false);
@@ -765,6 +773,7 @@ function update(dt){
       if(q>=1){s.state=s.hid?'hid':'loose';s.sq=.7;s.x=s.tx;s.y=s.ty;s.vx=s.vy=0;if(rnd()<.35)tink(rnd(),.012);}
     }else if(s.state==='loose'){
       const fx=samp(u,s.x/CS-.5,s.y/CS-.5),fy=samp(v,s.x/CS-.5,s.y/CS-.5),k=damp(s.kick?1.9:2.2,dt);s.vx+=(fx*.32-s.vx)*k;s.vy+=(fy*.32-s.vy)*k;s.x+=s.vx*dt;s.y+=s.vy*dt;keep(s);
+      if(!G.open&&G.puffs.length){const ex=(s.x-G.moonHome.x)/205,ey=(s.y-G.moonHome.y-75)/150;if(ex*ex+ey*ey<1&&t-G.yawnT>4){s.vx+=(ex<0?-1:1)*120*dt;s.vy+=150*dt;}} // ふとんの上には残らない
       s.rot+=(s.rr+Math.sin(t*.9+s.ph)*.07-s.rot)*damp(3,dt);
     }else if(s.state==='swept'){
       s.x+=s.vx*dt;s.y+=s.vy*dt;const d=Math.exp(-2.6*dt);s.vx*=d;s.vy*=d;s.rot+=s.vr*dt;keep(s);
@@ -793,7 +802,7 @@ function update(dt){
     for(const s of st)if((s.state==='loose'||s.state==='fall'||s.state==='hid')&&!w.hit.has(s)&&hyp(s.x-w.x,s.y-w.y)<w.r){w.hit.add(s);s.wake=Math.max(s.wake,.35+w.lv*.22);s.hop=1;s.sq=.6;tink(rnd(),.022);rings.push({x:s.x,y:s.y,t:0,d:.9,r:52,col:s.col,w:2.5});}
     for(const l of G.lant){const j=G.lant.indexOf(l),[lx,ly]=lantPos(j);if(!w.hit.has(l)&&hyp(lx-w.x,ly-w.y)<w.r){w.hit.add(l);l.v+=rnd()<.5?1.8:-1.8;}}
     if(w.r>W*1.25)G.wave.splice(i,1);}
-  puffStep(dt);consStep(dt);moonStep(dt);
+  puffStep(dt);consStep(dt);moonStep(dt);breathStep(dt);
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt/r.d;if(r.t>=1)rings.splice(i,1);}
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){sparks.splice(i,1);continue;}const d=Math.exp(-2.2*dt);s.vx*=d;s.vy=s.vy*d+26*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.a+=dt*3;}
   for(let i=meteors.length-1;i>=0;i--){const m=meteors[i];m.t+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(!m.thin&&rnd()<dt*18)spark(m.x,m.y,m.vx*.08+rnd(-20,20),m.vy*.08+rnd(-20,20),m.col,rnd(.4,.9),rnd(4,8));if(m.t>m.life||m.y>H+200)meteors.splice(i,1);}
@@ -831,7 +840,7 @@ function moonStep(dt){
   const tx=lerp(G.moonHome.x,W/2,big),ty=lerp(G.moonHome.y,H*.405,big),ts=lerp(.8,1.5,big);
   moon.x+=(tx-moon.x)*k;moon.y+=(ty-moon.y)*k;moon.s+=(ts-moon.s)*damp(2.6,dt);
   const ya=t-G.yawnT;moon.yawn=sm(-.75,-.1,ya)*(1-sm(.7,1.25,ya));
-  const tq=G.tugT>0?t-G.tugT:-1,w=fi?1:G.phase==='intro'?(ya<-.2?1:0):tq>=0?(tq<.45?1:tq<1.5?0:1):lv===2?.42:0;
+  const tq=G.tugT>0?t-G.tugT:-1,w=fi?(f>T_TIRED-.2?.42:1):G.phase==='intro'?(ya<-.2?1:0):tq>=0?(tq<.45?1:tq<1.5?0:1):lv===2?.42:0;
   moon.wake+=((moon.poke>0?1:w)-moon.wake)*damp(tq>=0&&tq<2.4?9:4,dt);moon.smile+=((G.phase==='intro'&&ya<0?.7:gone&&lv===3?.9:lv/4)-moon.smile)*damp(2,dt);
   moon.laugh+=((((f>T_LAUGH-.1&&f<T_TIRED-.3)||moon.tickle||moon.poke>.2)?1:0)-moon.laugh)*damp(8,dt);moon.glow+=((f>T_LAUGH&&f<T_TIRED?1.15:lv*.16)-moon.glow)*damp(1.5,dt);
   moon.poke=Math.max(0,moon.poke-dt);moon.sq*=Math.exp(-4*dt);moon.blink-=dt;if(moon.blink<-.15)moon.blink=rnd(2.5,6);
@@ -858,7 +867,7 @@ function updateBroom(dt){
   B.x=nx;B.y=ny;const vk=damp(16,dt);B.vx+=(clamp(vx,-3000,3000)-B.vx)*vk;B.vy+=(clamp(vy,-3000,3000)-B.vy)*vk;B.speed=hyp(B.vx,B.vy);
   if(input.down&&G.fin>.4&&B.speed>260&&hyp(B.x-moon.x,B.y-30-moon.y)<150*moon.s&&G.t-G.mumT>.75){G.mumT=G.t;moon.sq=1.2;moonLaugh(false);for(let i=0;i<3;i++)radiant(true);} // 月をくすぐる
   // かたむき・しなり
-  const top=clamp(1-(B.y-40)/250),lean=(B.x<W/2?1:-1)*top*1.15,ta=clamp(B.vx*.00062,-.58,.58)+.10+lean-(top>0?.1:0);
+  const top=clamp(1-(B.y-40)/250),lean=(B.x<W/2?1:-1)*top*1.62,ta=clamp(B.vx*.00062,-.58,.58)+.10+lean-(top>0?.1:0);
   B.av+=((ta-B.ang)*150-B.av*17)*dt;B.ang+=B.av*dt;
   const tb=clamp(-B.vx*.045,-50,50);B.bv+=((tb-B.bend)*210-B.bv*13)*dt;B.bend+=B.bv*dt;
   if(Math.abs(B.vx)>60)B.side+=((B.vx>0?-1:1)-B.side)*damp(5,dt);
@@ -876,7 +885,7 @@ function sweepAt(x,y,vx,vy){
   for(const s of G.stars){if(s.state!=='loose'&&s.state!=='swept'&&!(s.state==='fall'&&s.q>.35&&!s.hid&&s.tx))continue;
     const rx=s.x-x,ry=s.y-(y-12),p=clamp(rx*ca+ry*sa,-hl,hl),qx=rx-p*ca,qy=ry-p*sa,d=hyp(qx,qy),r=R+s.r*.85;
     if(d<r){const sp=hyp(vx,vy)||1,nx=d>.5?qx/d:vx/sp,ny=d>.5?qy/d:vy/sp,m=Math.min(1,900/sp);
-      if(s.state!=='swept'){if(!mayTake())continue;touchStar(s,vx*m*.55+nx*60,vy*m*.55+ny*60);}
+      if(s.state!=='swept'){if(!mayTake()){if(s.wake<.9||s.hop<=0){s.wake=1;s.hop=1;s.sq=.8;s.vx+=clamp(vx,-300,300)*.5;s.vy-=30;tink(.8,.03);}continue;}touchStar(s,vx*m*.55+nx*60,vy*m*.55+ny*60);}
       else{s.vx+=(vx*m*.92+nx*50-s.vx)*.32;s.vy+=(vy*m*.92+ny*50-s.vy)*.32;}
       const push=(r-d)*.4;s.x+=nx*push;s.y+=ny*push;}
   }
@@ -925,6 +934,7 @@ function drawMoon(){
   else{const w=8+m.smile*17,d=5+m.smile*12;g.lineWidth=5;g.beginPath();g.moveTo(-w,20);g.quadraticCurveTo(0,20+d*1.5,w,20);g.stroke();}
   g.restore();halo(false);
 }
+function drawBreath(){for(const b of breath){const q=b.r*(1+b.t*2.4);g.globalAlpha=.42*Math.sin(Math.min(1,b.t*5)*PI/2)*(1-b.t);g.save();g.translate(b.x,b.y);g.scale(b.f,1);g.drawImage(SP.cloud[b.v],-q,-q*.9,q*2,q*1.8);g.restore();}g.globalAlpha=1;}
 function drawBlanket(){
   const L=[];for(const p of G.puffs)if(p.on&&p.a>0)L.push(p);for(const s of G.stars)if(s.state==='hid')L.push(s);if(!L.length)return;
   L.sort((a,b)=>(a.hid?a.y+26:a.y)-(b.hid?b.y+26:b.y));
@@ -1041,11 +1051,11 @@ function drawBroom(){
   for(const s of BR){const q=tip(s.f,s.j,s.k);g.strokeStyle=s.c;g.lineWidth=s.w;g.beginPath();g.moveTo(s.f*13,-64);g.quadraticCurveTo(s.f*33+bd*.16,-34,q[0],q[1]);g.stroke();}
   // 先にうつる星あかり
   g.globalCompositeOperation='lighter';const sh=.10+B.shine*.55;for(let i=0;i<9;i++){const q=tip(-1+i/4,0,1);glow(SP.glow[i%6],q[0],q[1],13+B.shine*9,sh);}g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  // 柄(首より先に)
+  const T=-236;g.strokeStyle='#8f5530';g.lineWidth=13;g.beginPath();g.moveTo(0,-88);g.lineTo(0,T);g.stroke();g.strokeStyle='#cd8b52';g.lineWidth=9;g.beginPath();g.moveTo(-.8,-88);g.lineTo(-.8,T);g.stroke();g.strokeStyle='rgba(255,226,176,.85)';g.lineWidth=2.4;g.beginPath();g.moveTo(-3,-94);g.lineTo(-3,T+3);g.stroke();
   // 首と赤いひも
   const nk=g.createLinearGradient(-18,0,18,0);nk.addColorStop(0,'#c98a3c');nk.addColorStop(.35,'#f8d184');nk.addColorStop(1,'#a9682b');g.fillStyle=nk;g.beginPath();g.moveTo(-7,-90);g.quadraticCurveTo(-18,-80,-17,-60);g.quadraticCurveTo(0,-54,17,-60);g.quadraticCurveTo(18,-80,7,-90);g.closePath();g.fill();
   for(const y of [-62,-71,-80]){g.strokeStyle='#c8324c';g.lineWidth=5;const w=y===-80?14:17;g.beginPath();g.moveTo(-w,y);g.quadraticCurveTo(0,y+6,w,y);g.stroke();g.strokeStyle='rgba(255,170,175,.85)';g.lineWidth=1.4;g.beginPath();g.moveTo(-w+3,y-1);g.quadraticCurveTo(-3,y+4,3,y+3);g.stroke();}
-  // 柄
-  const T=-236;g.strokeStyle='#8f5530';g.lineWidth=13;g.beginPath();g.moveTo(0,-88);g.lineTo(0,T);g.stroke();g.strokeStyle='#cd8b52';g.lineWidth=9;g.beginPath();g.moveTo(-.8,-88);g.lineTo(-.8,T);g.stroke();g.strokeStyle='rgba(255,226,176,.85)';g.lineWidth=2.4;g.beginPath();g.moveTo(-3,-94);g.lineTo(-3,T+3);g.stroke();
   // 柄の星かざり
   g.save();g.translate(0,T+6);g.rotate(-B.ang+cat.cap*.9);g.strokeStyle='#ffd9df';g.lineWidth=2;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(10,8,12,18);g.stroke();g.translate(12,27);g.drawImage(SP.body[0],-11,-11,22,22);g.restore();
   drawCat();g.restore();
@@ -1084,7 +1094,7 @@ function drawHand(){ // はじめの一回だけ：指でひっぱるお手本
 function render(){
   const t=G.t;skyRender(t);
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,C.width,C.height);base();
-  drawMeteors(false);drawMoon();drawBlanket();
+  drawMeteors(false);drawMoon();drawBreath();drawBlanket();
   for(const w of G.wave){g.globalCompositeOperation='lighter';const a=clamp(1-w.r/(W*1.2));for(const [d,l,q] of [[0,5,.5],[-14,16,.16],[-34,30,.07]]){if(w.r+d<=0)continue;g.globalAlpha=a*q;g.strokeStyle='#fff3cf';g.lineWidth=l;g.beginPath();g.arc(w.x,w.y,w.r+d,0,TAU);g.stroke();}g.globalCompositeOperation='source-over';}
   drawCons();drawMeteors(true);drawGround();
   for(const s of G.stars)if(s.state==='loose'||s.state==='fall')drawStar(s);
@@ -1113,7 +1123,7 @@ function onDown(x,y){
   const d=hyp(x-B.x,y-B.y);input.down=true;input.x=x;input.y=y;input.sx=x;input.sy=y;input.t0=G.t;input.moved=0;if(d>150)B.lift=1;B.swish=0;
   poke(x,y);if(G.fin>.3){meteor(x+140,y-150,PI*.76,900,260,4,Math.random()*6|0,true);for(let i=0;i<18;i++){const a=rnd(TAU),v=rnd(60,260);spark(x,y,Math.cos(a)*v,Math.sin(a)*v,i%6,rnd(.6,1.3),rnd(6,14),i%3===0?1:0);}bell(hz(12+pick(PENTA)),.06,0,1);}
 }
-function onUp(){input.down=false;B.tx=input.x;B.ty=input.y-4;if(input.moved<16&&G.t-input.t0<.45){B.swish=.5;}else G.dragged=true;demo.wait=.6;G.idle=0;}
+function onUp(){input.down=false;B.tx=input.x;B.ty=input.y-4;if(input.moved<16&&G.t-input.t0<.45){B.swish=.5;}else G.dragged=true;demo.wait=G.dragged?.6:3;G.idle=0;}
 C.addEventListener('pointerdown',e=>{e.preventDefault();audioUnlock();const [x,y]=pos(e);ptr.set(e.pointerId,[x,y]);act=e.pointerId;try{C.setPointerCapture(e.pointerId);}catch(_){}onDown(x,y);});
 C.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const [x,y]=pos(e);ptr.set(e.pointerId,[x,y]);if(e.pointerId!==act)return;input.moved=Math.max(input.moved,hyp(x-input.sx,y-input.sy));input.x=x;input.y=y;if(input.moved>40)G.dragged=true;});
 const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);audioUnlock();if(e.pointerId!==act)return;const k=[...ptr.keys()].pop();if(k!==undefined){act=k;[input.x,input.y]=ptr.get(k);}else{act=null;onUp();}};
