@@ -207,9 +207,9 @@ mesh bub2 file=data/bub2.msh mat=film
 mesh bub3 file=data/bub3.msh mat=film
 mesh bub4 file=data/bub4.msh mat=film
 mesh bub5 file=data/bub5.msh mat=film
-material key type=emit emit=curtain lum=16 vcol=1
-material skyl type=emit emit=sky lum=2.6 vcol=1
-material dusk type=emit emit=sky lum=0.9 vcol=1
+material key type=emit emit=curtain lum=28 vcol=1
+material skyl type=emit emit=sky lum=4.2 vcol=1
+material dusk type=emit emit=sky lum=0.4 vcol=1
 material skyb type=emit emit=sky lum=2.6
 mesh wk_glass file=data/wk_glass.msh mat=key
 mesh wk_frame file=data/wk_frame.msh mat=panel
@@ -262,8 +262,8 @@ mesh p_r_sclera file=data/p_r_sclera.msh mat=sclera
 mesh p_r_cornea file=data/p_r_cornea.msh mat=cornea
 mesh p_r_iris file=data/p_r_iris.msh mat=iris
 mesh p_r_pupil file=data/p_r_pupil.msh mat=pupil
-material satin type=princ lch=0.9,0.022,75 rough=0.5 ry=0.3 f0=0.055 spec=0.98,0.012,80 sheen=0.12 sheenlch=0.9,0.02,80 weave=1 weavescale=420
-material satin2 type=princ lch=0.8,0.05,305 rough=0.48 ry=0.3 f0=0.055 spec=0.96,0.02,300 sheen=0.12 sheenlch=0.85,0.04,300
+material satin type=princ lch=0.86,0.03,78 rough=0.46 ry=0.25 f0=0.1 spec=0.98,0.012,80 sheen=0.12 sheenlch=0.9,0.02,80 weave=1 weavescale=420
+material satin2 type=princ lch=0.75,0.068,305 rough=0.46 ry=0.27 f0=0.085 spec=0.96,0.02,300 sheen=0.12 sheenlch=0.85,0.04,300
 material gold type=cond n=n_au k=k_au rough=0.22
 mesh p_bodice file=data/p_bodice.msh mat=satin2
 mesh p_trim0 file=data/p_trim0.msh mat=gold

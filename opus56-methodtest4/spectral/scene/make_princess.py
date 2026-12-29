@@ -30,8 +30,8 @@ def build(s,world=(np.eye(3),np.zeros(3)),skirt='lo',hair=True,subd=2,jewels=Tru
         for n,mm in princess.eyeball(cw,g,Re,seed=5): s.mesh(f'p_{sd}_{n}',put(mm),n)
         info['eye_'+sd]=w(cw)
     # --- 身頃 ---
-    s.mat('satin',type='princ',lch=(0.90,0.022,75),rough=0.50,ry=0.30,f0=0.055,spec=(0.98,0.012,80),sheen=0.12,sheenlch=(0.9,0.02,80),weave=1,weavescale=420)
-    s.mat('satin2',type='princ',lch=(0.80,0.050,305),rough=0.48,ry=0.30,f0=0.055,spec=(0.96,0.02,300),sheen=0.12,sheenlch=(0.85,0.04,300))
+    s.mat('satin',type='princ',lch=(0.86,0.030,78),rough=0.46,ry=0.25,f0=0.10,spec=(0.98,0.012,80),sheen=0.12,sheenlch=(0.9,0.02,80),weave=1,weavescale=420)
+    s.mat('satin2',type='princ',lch=(0.75,0.068,305),rough=0.46,ry=0.27,f0=0.085,spec=(0.96,0.02,300),sheen=0.12,sheenlch=(0.85,0.04,300))
     s.mat('gold',type='cond',n='n_au',k='k_au',rough=0.22)
     bo,Rb=dress.bodice(b,V);u=np.arctan2(bo.P[:,0],bo.P[:,2])/(2*np.pi);bo.UV=np.stack([u*0.9,bo.P[:,1]],1);s.mesh('p_bodice',put(bo),'satin2')
     L=dress.loops(bo.F)[:2]

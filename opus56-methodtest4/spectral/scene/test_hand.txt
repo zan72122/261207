@@ -1,0 +1,35 @@
+material skin type=skin vcol=1 rough=0.52 f0=0.028 epi=0.006 sat=0.78 musscale=1.0
+material sclera type=princ vcol=1 rough=0.16 f0=0.035
+material cornea type=diel clear=1 
+material iris type=princ vcol=1 rough=0.6 f0=0.02
+material pupil type=princ lch=0.1,0.02,290 rough=0.5 f0=0.0
+material lash type=hair eum=7.5 phe=0.3 bm=0.3 bn=0.35
+material brow type=hair eum=0.6 phe=0.4 bm=0.35 bn=0.4
+mesh p_body file=data/p_body.msh mat=skin
+curves p_brow file=data/p_brow.crv mat=brow
+curves p_lash file=data/p_lash.crv mat=lash
+mesh p_l_sclera file=data/p_l_sclera.msh mat=sclera
+mesh p_l_cornea file=data/p_l_cornea.msh mat=cornea
+mesh p_l_iris file=data/p_l_iris.msh mat=iris
+mesh p_l_pupil file=data/p_l_pupil.msh mat=pupil
+mesh p_r_sclera file=data/p_r_sclera.msh mat=sclera
+mesh p_r_cornea file=data/p_r_cornea.msh mat=cornea
+mesh p_r_iris file=data/p_r_iris.msh mat=iris
+mesh p_r_pupil file=data/p_r_pupil.msh mat=pupil
+material satin type=princ lch=0.9,0.022,75 rough=0.5 ry=0.3 f0=0.055 spec=0.98,0.012,80 sheen=0.12 sheenlch=0.9,0.02,80 weave=1 weavescale=420
+material satin2 type=princ lch=0.8,0.05,305 rough=0.48 ry=0.3 f0=0.055 spec=0.96,0.02,300 sheen=0.12 sheenlch=0.85,0.04,300
+material gold type=cond n=n_au k=k_au rough=0.22
+mesh p_bodice file=data/p_bodice.msh mat=satin2
+mesh p_trim0 file=data/p_trim0.msh mat=gold
+mesh p_trim1 file=data/p_trim1.msh mat=gold
+mesh p_skirt file=data/p_skirt.msh mat=satin
+mesh p_sleeveL file=data/p_sleeveL.msh mat=satin2
+mesh p_sleeveR file=data/p_sleeveR.msh mat=satin2
+material l type=emit emit=curtain lum=5
+material l2 type=emit emit=sky lum=2
+material fl type=princ lch=0.4,0.05,50 rough=0.3
+mesh pp_l file=data/pp_l.msh mat=l
+mesh pp_l2 file=data/pp_l2.msh mat=l2
+mesh pp_b file=data/pp_b.msh mat=fl
+camera a p=0.23672,0.94906,0.80435 at=0.33672,0.82906,0.18435 fov=24 w=420 h=420
+camera b p=-0.21328,0.92906,0.53435 at=0.33672,0.82906,0.18435 fov=24 w=420 h=420

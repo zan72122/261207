@@ -27,7 +27,7 @@ class Poser:
 def fingers(b,sd,curl,spread=0,thumb=(8,10,8)):
     """指の曲げ。curl: 4本指の (付け根,中,先) 角度"""
     r={};J=lambda n,e='head':b.joint(b.bones[n][e])
-    k=J(f'finger2-1.{sd}');l=J(f'finger5-1.{sd}');w=J(f'wrist.{sd}');m=J(f'finger3-1.{sd}');pn=nrm(np.cross(k-l,m-w))   # 手の甲/掌の法線
+    k=J(f'finger2-1.{sd}');l=J(f'finger5-1.{sd}');w=J(f'wrist.{sd}');m=J(f'finger3-1.{sd}');pn=nrm(np.cross(k-l,m-w))*(1 if sd=='R' else -1)   # 左右で符号を合わせる。 手の甲/掌の法線
     # 指の曲がる向き: 指先が掌側へ。掌側 = 親指の付け根から判定
     for f in range(2,6):
         for j,a in enumerate(curl[f-2] if isinstance(curl[0],(tuple,list)) else curl):
@@ -46,7 +46,7 @@ def princess_pose(b):
     p.aim('upperarm01.L','lowerarm01.L',[0.40,-0.91,-0.02],twist=0)
     p.aim('lowerarm01.L','wrist.L',[0.26,-0.83,0.49],twist=0)
     r1,_=fingers(b,'R',[(6,10,8),(9,14,10),(12,18,12),(14,20,14)],spread=5,thumb=(0,-4,-6))
-    r2,_=fingers(b,'L',[(12,20,12),(18,27,16),(24,33,20),(28,37,22)],spread=-5,thumb=(8,10,10));ex.update(r1);ex.update(r2)
+    r2,_=fingers(b,'L',[(8,14,8),(12,20,12),(17,25,14),(22,28,16)],spread=-4,thumb=(4,8,8));ex.update(r1);ex.update(r2)
     ex['clavicle.R']=rotm([0,0,1],-3);return p,ex
 def palm(b,V,sd):
     """掌の法線(掌側が正)。静止姿勢で指先がわずかに曲がる側を掌側とみなす"""

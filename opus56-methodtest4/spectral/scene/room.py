@@ -80,7 +80,7 @@ def oil_dish(s,c,r):
     rr=np.hypot(W[:,0]-0.12,W[:,1]+0.08);d=300*np.exp(-(rr/0.50)**2)+205+85*np.sin(5*W[:,0]+3*np.sin(3*W[:,1]))+34*np.sin(11*W[:,1]+2*W[:,0]);rim=np.hypot(X[:,0],X[:,1]);d=d*(1-ss(0.86,0.99,rim)*0.9)
     if m.N[:,1].mean()<0: m.F=m.F[:,::-1];m.N=-m.N
     m.C=np.stack([np.clip(d,5,1300)]*3,1);s.mesh('oil',m.xf(t=c),'oilwater')
-def film_loop(s,I,c=(-0.165,0.945,0.02),R=0.056,cam=(0.12,1.42,3.45),win=(-1.95,1.85,2.25)):
+def film_loop(s,I,c=(-0.165,0.945,0.02),R=0.056,cam=(0.12,1.42,3.45),win=(-1.95,1.86,1.55)):
     """真鍮の輪に張った石けん膜。重力で排液し、上端は数十nm(黒い膜)、下へ向かって楔状に厚くなる"""
     c=np.array(c,float);z=nrm(nrm(np.array(cam)-c)+nrm(np.array(win)-c));x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);M=np.stack([x,y,z],1);I['film']=c;I['filmn']=z;q=np.random.default_rng(12)
     m=grid(360,200,lambda U,V:np.stack([R*V*np.cos(2*np.pi*U),R*V*np.sin(2*np.pi*U),0*U],-1));X=m.P[:,0]/R;Y=m.P[:,1]/R;r=np.hypot(X,Y);W=np.stack([X,Y],1)
@@ -195,7 +195,7 @@ def build(s):
     # シャボン玉
     for k,(c,r) in enumerate([((-0.12,1.86,-0.10),0.062),((0.20,2.12,-0.55),0.045),((1.28,1.86,-0.30),0.070),((1.02,1.30,0.42),0.048),((-0.42,1.45,0.30),0.030),((-1.15,1.75,-0.75),0.055)]): bubble(s,f'bub{k}',c,r,30+k,t0=[220,300,180,260,340,240][k],t1=[640,780,560,700,860,620][k])
     # 窓: 実際の桟・額縁・カーテンを持つ面光源。鏡・泡・油膜・石にはこの形が写る
-    s.mat('key',type='emit',emit='curtain',lum=16,vcol=1);s.mat('skyl',type='emit',emit='sky',lum=2.6,vcol=1);s.mat('dusk',type='emit',emit='sky',lum=0.9,vcol=1);s.mat('skyb',type='emit',emit='sky',lum=2.6)
+    s.mat('key',type='emit',emit='curtain',lum=28,vcol=1);s.mat('skyl',type='emit',emit='sky',lum=4.2,vcol=1);s.mat('dusk',type='emit',emit='sky',lum=0.4,vcol=1);s.mat('skyb',type='emit',emit='sky',lum=2.6)
     def window(n,p0,p1,ctr,w,y0,h,mat,nx=3,ny=5,cur=True,g=(1.15,0.85)):
         a=np.array([p0[0],0,p0[1]],float);b=np.array([p1[0],0,p1[1]],float);u=nrm(b-a);nn=nrm(np.cross(u,[0,1,0]));o=a+u*ctr+np.array([0,y0,0]);R=w/2;h1=h-R;M=np.stack([u,[0,1,0],nn],1);put=lambda m:Mesh(m.P@M.T+o,m.F[:,::-1] if np.linalg.det(M)<0 else m.F,None if m.N is None else m.N@M.T,m.UV,m.C)
         def pane(U,V): x=(U*2-1)*R*0.985;t=h1+np.sqrt(np.maximum(0,R*R-x*x));return np.stack([x,V*t,np.full_like(x,0.004)],-1)
@@ -208,7 +208,7 @@ def build(s):
         j=join([Mesh(q.P,q.F,q.N) for q in B]);j.UV=np.stack([j.P[:,0],j.P[:,1]],1);s.mesh(n+'_frame',put(j),'panel')
         if cur:
             drape(s,n,put,R,h+0.14,y0)
-    P=pts;window('wk',P[0],P[1],1.35,0.88,0.98,1.76,'key');window('ws',P[4],P[5],1.45,1.00,0.80,2.05,'skyl');window('wf',P[5],P[6],2.95,1.00,0.80,2.05,'dusk')
+    P=pts;window('wk',P[0],P[1],2.05,0.88,0.98,1.76,'key');window('ws',P[4],P[5],1.45,1.00,0.80,2.05,'skyl');window('wf',P[5],P[6],2.95,1.00,0.80,2.05,'dusk')
     def quad(c,to,w,h): 
         z=nrm(np.array(to,float)-np.array(c));x=nrm(np.cross([0,1,0],z));y=np.cross(z,x);c=np.array(c,float);return Mesh([c-x*w-y*h,c+x*w-y*h,c+x*w+y*h,c-x*w+y*h],[[0,1,2],[0,2,3]])
     s.mesh('L_top',quad([0.4,3.18,-1.35],[0.45,0,-0.9],0.45,0.30),'skyb',flat=True);s.mesh('L_topf',join([rounded_box([0.4+dx,3.165,-1.35],[0.012,0.012,0.36],0.004) for dx in (-0.46,-0.155,0.155,0.46)]+[rounded_box([0.4,3.165,-1.35+dz],[0.47,0.012,0.012],0.004) for dz in (-0.33,0,0.33)]),'panel')
