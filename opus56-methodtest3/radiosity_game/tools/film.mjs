@@ -1,0 +1,11 @@
+// 遊びの通しをコマ送りで撮る：node tools/film.mjs <出力の頭> <幅x高> '<手順 JSON：[[秒, 種類, 対象], …]>' '<撮る秒の並び>'
+import http from 'http';import fs from 'fs';import path from 'path';import{createRequire}from'module';const require=createRequire(import.meta.url);const{chromium}=require('playwright');
+const R=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'),[,,pre,size,plan,at]=process.argv,[w,h]=size.split('x').map(Number);
+const srv=http.createServer((q,s)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{s.writeHead(e?404:200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});s.end(b);});}).listen(0);const port=srv.address().port;
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>{console.log('[pageerror]',e.message);process.exit(1);});p.on('console',m=>{if(m.type()==='error')console.log('[console]',m.text().slice(0,900));});
+await p.goto(`http://localhost:${port}/build/dev.html?shot`);await p.waitForFunction('window.READY||window.ERR',null,{timeout:100000,polling:200});const er=await p.evaluate('window.ERR');if(er){console.log(er);await b.close();srv.close();process.exit(1);}
+const P=JSON.parse(plan),A=JSON.parse(at);const out=[];
+for(let i=0;i<A.length;i++){const u=await p.evaluate(async([P,t,w,h])=>{window.CT=window.CT||0;while(CT<t){const o=CT;CT+=1/30;for(const[s,k,v]of P)if(s>=o&&s<CT){if(k==='auto'){window.AUTO=v;}else if(k==='js')new Function(v)();else PL.do_(k,v);}
+   if(window.AUTO&&!PL.job&&PL.phase==='play'&&PL.hung<8){const c=PL.nearSilk();if(PL.arm.length<Math.min(AUTO,3)&&c>=0)PL.do_('pick',c);else if(PL.arm.length)PL.do_('slot',PL.nearSlot());}
+   step(1/30);}{const d=CT-(window.CL||0);window.CL=CT;for(let q=0;q<3;q++){W.compose(d/3);}}return[shot({dt:.001},w,h),PL.time.toFixed(1),PL.phase,PL.hung,PL.arm.join(''),PL.job&&PL.job.k+':'+PL.job.st,RG.x.toFixed(2)+','+RG.z.toFixed(2)];},[P,A[i],w,h]);const f=`${pre}${String(i).padStart(2,'0')}.png`;fs.writeFileSync(f,Buffer.from(u[0].split(',')[1],'base64'));out.push(f);console.log(f,u.slice(1).join(' '));}
+console.log(JSON.stringify(await p.evaluate('PL.log.slice(-60)')));await b.close();srv.close();

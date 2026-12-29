@@ -67,7 +67,7 @@ class Play{
         const c=S.s[old<0?j.c||0:old];if(t<.6){this.pose('toss');this.gz=this.slotP(j.v,5.2,0);if(old<0&&!j.c){this.end();return;}}if(on(.45)&&old>=0){j.c=c.i;this.free_(c,[R.x-s.n[0]*.25,R.z-s.n[2]*.25]);}const q=S.s[j.c===undefined?0:j.c];if(t>.6&&t<3.1){this.pose('wonder');this.gz=S.center(q.i);}if(on(3.1)&&q.mode==='fall'){S.take(q,0);this.arm.push(q.i);this.S.pick(q.i,0);}if(t>3.1)this.pose('hold');if(t>3.9)this.end();return;}
       if(t<.55){this.pose('ready');this.gz=this.slotP(j.v,6.0,0);}
       if(on(.55)){if(old>=0)this.free_(S.s[old],this.place());}
-      if(t>=.55&&t<1.9)this.pose('toss');if(on(.68)){j.c=this.arm.pop();const c=S.s[j.c];S.fly(c,j.v);this.S.whoosh(this.pan(this.slotP(j.v)));this.note('toss',[j.v,j.c]);this.guide({yaw:YAW0+(j.v<4?.30:-.10),pitch:.17,dist:6.6,home:true,dur:7,k:.7,up:.5});}
+      if(t>=.55&&t<1.9)this.pose('toss');if(on(.68)){j.c=this.arm.pop();const c=S.s[j.c];S.fly(c,j.v);this.S.whoosh(this.pan(this.slotP(j.v)));this.note('toss',[j.v,j.c]);this.guide({yaw:YAW0+(j.v<4?.30:-.10),pitch:.02,dist:7.4,home:true,dur:6.2,k:.9,up:1.75,fov:4});}
       if(t<3.4)this.gz=this.slotP(j.v,t<1.9?6.2:5.0-1.2*(t-1.9),0);if(t>=1.9)this.pose(this.arm.length?'hold':'wonder');if(on(2.4)&&!this.arm.length)R.joy=2.4;if(on(3.0))R.face=wrapA(R.yaw+(j.v<4?-1:1)*1.9);if(t>3.0){const q=this.W.slot[j.v];this.gz=v3.add(v3.mix(q.fa,q.fb,.4),[0,.2,0]);if(!this.arm.length)this.pose('idle');}if(t>2.7&&(this.next||t>4.4))this.end();if(t>2.2&&j.lock&&this.next)j.lock=false;}
     else if(j.k==='gaze'){// 何も持たずに開口へ：光に手をかざす
       this.pose('light');this.gz=v3.add([R.x,1.5,R.z],[W_s(this.W,j.v).n[0]*-2,1.1,W_s(this.W,j.v).n[2]*-2]);if(t>2.8)this.end();}
