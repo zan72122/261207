@@ -36,10 +36,10 @@
     }
   });
 
-  // main.js
+  // ../../../../../../home/user/261207/games/n01/src/main.js
   var THREE16 = __toESM(require_three());
 
-  // util.js
+  // ../../../../../../home/user/261207/games/n01/src/util.js
   var PI = Math.PI;
   var TAU = Math.PI * 2;
   var clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -121,7 +121,7 @@ float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 `
   );
 
-  // sky.js
+  // ../../../../../../home/user/261207/games/n01/src/sky.js
   var THREE2 = __toESM(require_three());
   var k = (a, s = 1) => a.map((v) => v * s);
   var PAL = [
@@ -230,10 +230,10 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
     }
   };
 
-  // land.js
+  // ../../../../../../home/user/261207/games/n01/src/land.js
   var THREE5 = __toESM(require_three());
 
-  // store.js
+  // ../../../../../../home/user/261207/games/n01/src/store.js
   var THREE3 = __toESM(require_three());
   var S = globalThis.N01 ||= {};
   var clouds = () => S.clouds || null;
@@ -290,7 +290,7 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
     return g;
   }
 
-  // sdf.js
+  // ../../../../../../home/user/261207/games/n01/src/sdf.js
   function rotInv(e) {
     const [x, y, z] = e, a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), f = Math.cos(z), g = Math.sin(z);
     return [c * f, a * g + b * f * d, b * g - a * f * d, -c * g, a * f - b * g * d, b * f + a * g * d, d, -b * c, a * c];
@@ -600,7 +600,7 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
   };
   var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  // kit.js
+  // ../../../../../../home/user/261207/games/n01/src/kit.js
   var THREE4 = __toESM(require_three());
   function toGeo(P) {
     P.fix();
@@ -685,7 +685,7 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
     return m;
   }
 
-  // land.js
+  // ../../../../../../home/user/261207/games/n01/src/land.js
   var V3 = THREE5.Vector3;
   var X0 = -256;
   var Z0 = -400;
@@ -1263,10 +1263,10 @@ attribute vec4 aI; attribute vec3 aV; varying vec3 vG; uniform float uTime,uWind
     }
   };
 
-  // clouds.js
+  // ../../../../../../home/user/261207/games/n01/src/clouds.js
   var THREE7 = __toESM(require_three());
 
-  // cloudbake.js
+  // ../../../../../../home/user/261207/games/n01/src/cloudbake.js
   var THREE6 = __toESM(require_three());
   var HX = 1.6;
   var HY = 1;
@@ -1442,7 +1442,7 @@ void main(){ float al=0.; vec3 c=vec3(0.); const int N=${q.steps}; float K=1.-po
     }
   };
 
-  // clouds.js
+  // ../../../../../../home/user/261207/games/n01/src/clouds.js
   var CLOUD = { small: 0, wide: 1, tall: 2, long: 3, heap: 4, puff: 5, whale: 6, rabbit: 7, heart: 8, duck: 9, elephant: 10, dino: 11, fish: 12, star: 13, bear: 14, butterfly: 15 };
   var CloudAtlas = class {
     constructor(renderer2) {
@@ -1508,6 +1508,9 @@ void main(){ float al=0.; vec3 c=vec3(0.); const int N=${q.steps}; float K=1.-po
       g.setAttribute("position", q.attributes.position);
       this.P = new Float32Array(max * 4);
       this.S = new Float32Array(max * 4);
+      this.T = new Float32Array(max * 3).fill(1);
+      this.aT = new THREE7.InstancedBufferAttribute(this.T, 3);
+      g.setAttribute("aT", this.aT.setUsage(THREE7.DynamicDrawUsage));
       this.aP = new THREE7.InstancedBufferAttribute(this.P, 4);
       this.aS = new THREE7.InstancedBufferAttribute(this.S, 4);
       this.aP.setUsage(THREE7.DynamicDrawUsage);
@@ -1524,18 +1527,18 @@ void main(){ float al=0.; vec3 c=vec3(0.); const int N=${q.steps}; float K=1.-po
         blendSrc: THREE7.OneFactor,
         blendDst: THREE7.OneMinusSrcAlphaFactor,
         blendEquation: THREE7.AddEquation,
-        vertexShader: `attribute vec4 aP,aS; varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform vec3 uSunDir; uniform vec2 uNear;
+        vertexShader: `attribute vec4 aP,aS; attribute vec3 aT; varying vec3 vT; varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform vec3 uSunDir; uniform vec2 uNear;
 uniform vec4 uRect[${SHAPES.length}];
 void main(){ vec4 mv=viewMatrix*vec4(aP.xyz,1.); float f=sign(aS.z), k=floor(abs(aS.z)-.5+.001); vec4 R=uRect[int(k)]; vec2 h=position.xy*.5+.5; vec2 q=vec2(f>0.?mix(R.x,R.z,h.x):mix(R.z,R.x,h.x),mix(R.y,R.w,h.y));
  mv.xy+=vec2(q.x*f,q.y)*aS.xy; gl_Position=projectionMatrix*mv; vU=(vec2(mod(k,${COLS}.),floor(k/${COLS}.))+clamp(q*.5+.5,.004,.996))/vec2(${COLS}.,${ROWS}.);
- vD=-mv.z; vA=aP.w*smoothstep(uNear.x,uNear.y,vD); vF=aS.w; vec3 l=normalize((viewMatrix*vec4(uSunDir,0.)).xyz); vL=vec3(l.x*f,l.yz); vR=normalize(mv.xyz); }`,
-        fragmentShader: `varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform sampler2D tA,tB; uniform vec3 uSunCol,uCloudHi,uCloudLo,uFog,uGlow,uSunDir; uniform float uHaze,uAll;
+ vT=aT; vD=-mv.z; vA=aP.w*smoothstep(uNear.x,uNear.y,vD); vF=aS.w; vec3 l=normalize((viewMatrix*vec4(uSunDir,0.)).xyz); vL=vec3(l.x*f,l.yz); vR=normalize(mv.xyz); }`,
+        fragmentShader: `varying vec3 vT; varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform sampler2D tA,tB; uniform vec3 uSunCol,uCloudHi,uCloudLo,uFog,uGlow,uSunDir; uniform float uHaze,uAll;
 void main(){ vec4 a=texture2D(tA,vU); if(a.a*vA*uAll<.004) discard; vec4 b=texture2D(tB,vU); vec3 A=a.rgb/a.a,B=b.rgb/max(b.a,.001);
  vec3 L=normalize(vL),w=L*L; A=A*(.55+.45*A); B=B*(.55+.45*B); float li=w.x*(L.x>0.?A.r:A.g)+w.y*(L.y>0.?A.b:B.r)+w.z*(L.z>0.?B.g:B.b);
  float to=max(dot(vR,normalize((viewMatrix*vec4(uSunDir,0.)).xyz)),0.); float back=B.b*max(-L.z,0.);
  vec3 c=uSunCol*(li*.98+.07)+mix(uCloudLo,uCloudHi,clamp(A.b*.62+B.g*.3,0.,1.));
  c+=uSunCol*back*(pow(to,6.)*.55+pow(to,40.)*1.4)*(1.25-a.a*.55);
- float f=1.-exp(-vD*uHaze*vF); c=mix(c,uFog+uGlow*pow(to,7.)*.5,f);
+ c*=vT; float f=1.-exp(-vD*uHaze*vF); c=mix(c,uFog+uGlow*pow(to,7.)*.5,f);
  float al=vA*uAll; gl_FragColor=vec4(c*a.a,a.a)*al; }`
       });
       this.mesh = new THREE7.Mesh(g, m);
@@ -1567,14 +1570,18 @@ void main(){ vec4 a=texture2D(tA,vU); if(a.a*vA*uAll<.004) discard; vec4 b=textu
         S2[o + 1] = c.w * c.sy * HY / HX;
         S2[o + 2] = c.flip * (c.kind + 1);
         S2[o + 3] = c.haze;
+        const t = c.tint, k2 = o / 4 * 3;
+        this.T[k2] = t ? t[0] : 1;
+        this.T[k2 + 1] = t ? t[1] : 1;
+        this.T[k2 + 2] = t ? t[2] : 1;
       }
       this.geo.instanceCount = n;
-      this.aP.needsUpdate = this.aS.needsUpdate = true;
+      this.aP.needsUpdate = this.aS.needsUpdate = this.aT.needsUpdate = true;
       this.mesh.visible = n > 0 && this.u.uAll.value > 3e-3;
     }
   };
 
-  // post.js
+  // ../../../../../../home/user/261207/games/n01/src/post.js
   var THREE8 = __toESM(require_three());
   var VS = "varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }";
   var Post = class {
@@ -1670,7 +1677,7 @@ void main(){
     }
   };
 
-  // kite.js
+  // ../../../../../../home/user/261207/games/n01/src/kite.js
   var THREE9 = __toESM(require_three());
   var V32 = THREE9.Vector3;
   var U = 1.75;
@@ -2369,13 +2376,13 @@ void main(){
     }));
   });
 
-  // flock.js
+  // ../../../../../../home/user/261207/games/n01/src/flock.js
   var THREE12 = __toESM(require_three());
 
-  // shows.js
+  // ../../../../../../home/user/261207/games/n01/src/shows.js
   var THREE10 = __toESM(require_three());
 
-  // props.js
+  // ../../../../../../home/user/261207/games/n01/src/props.js
   var INK2 = lch(0.2, 0.03, 40);
   var WHITE2 = lch(0.98, 8e-3, 90);
   var BLUSH2 = lch(0.74, 0.14, 15);
@@ -2534,7 +2541,7 @@ void main(){
     return toGeo(P);
   });
 
-  // shows.js
+  // ../../../../../../home/user/261207/games/n01/src/shows.js
   var V33 = THREE10.Vector3;
   var Qt = THREE10.Quaternion;
   var M4 = THREE10.Matrix4;
@@ -3361,7 +3368,7 @@ void main(){ float r=length(u); if(r>1.||vQ.y<.01) discard; float z=sqrt(max(0.,
     }
   };
 
-  // birds.js
+  // ../../../../../../home/user/261207/games/n01/src/birds.js
   var THREE11 = __toESM(require_three());
   var INK3 = lch(0.2, 0.03, 40);
   var W = lch(0.97, 0.01, 90);
@@ -3538,7 +3545,7 @@ varying vec2 vMat; varying vec3 vBi; uniform vec3 uRim,uSunCol;${GLSL_NOISE}`).r
     return m;
   }
 
-  // flock.js
+  // ../../../../../../home/user/261207/games/n01/src/flock.js
   var V34 = THREE12.Vector3;
   var MEET = [["sparrow"], ["sparrow", "mejiro"], ["mejiro", "bluebird"], ["swallow", "swallow"], ["dove", "bluebird"], ["dove", "gull"], ["duck", "gull"], ["duck", "parrot"], ["parrot", "swallow"], ["flamingo", "crane"], ["crane", "flamingo", "sparrow"], ["swan", "eagle", "mejiro"]];
   var TOTAL = MEET.reduce((s, a) => s + a.length, 0);
@@ -3846,7 +3853,7 @@ varying vec2 vMat; varying vec3 vBi; uniform vec3 uRim,uSunCol;${GLSL_NOISE}`).r
     }
   };
 
-  // fx.js
+  // ../../../../../../home/user/261207/games/n01/src/fx.js
   var THREE13 = __toESM(require_three());
   var blend = { transparent: true, depthWrite: false, blending: THREE13.CustomBlending, blendSrc: THREE13.OneFactor, blendDst: THREE13.OneMinusSrcAlphaFactor, blendEquation: THREE13.AddEquation };
   var FX = class {
@@ -4046,10 +4053,10 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float c=cos(vS.y),s=sin(vS.y); p=mat2(c
     }
   };
 
-  // friends.js
+  // ../../../../../../home/user/261207/games/n01/src/friends.js
   var THREE15 = __toESM(require_three());
 
-  // animals.js
+  // ../../../../../../home/user/261207/games/n01/src/animals.js
   var THREE14 = __toESM(require_three());
   var B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, earL: 7, earR: 8, tail: 9, tail2: 10, eyes: 11 };
   var PARENT = [-1, 0, 1, 1, 1, 0, 0, 2, 2, 1, 9, 2];
@@ -4314,7 +4321,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     return { mesh, b, rest };
   }
 
-  // friends.js
+  // ../../../../../../home/user/261207/games/n01/src/friends.js
   var V35 = THREE15.Vector3;
   var CAST = [
     { sp: "rabbit", v: 0, size: 1.7, x: 0, z: 0, yaw: 0, voice: 0, flyer: true },
@@ -4477,7 +4484,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     return m;
   }
 
-  // audio.js
+  // ../../../../../../home/user/261207/games/n01/src/audio.js
   var N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   var hz = (n) => {
     const m = /^([A-G])([#b]?)(\d)$/.exec(n);
@@ -4923,7 +4930,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
   };
 
-  // main.js
+  // ../../../../../../home/user/261207/games/n01/src/main.js
   var V36 = THREE16.Vector3;
   var D2R = PI / 180;
   var MAX = 12;
@@ -5005,11 +5012,13 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
   var halfW = () => Math.tan(camera.fov * D2R / 2) * camera.aspect * 14;
   var ZOO = [[8.6, 32, -15, 5.4, 1], [-8.8, 39.5, -14, 5, 1], [9.2, 47, -13, 5, 1], [-8.2, 55, -13, 4.6, 1], [-13, 68, -24, 8, -1], [12.5, 77, -25, 7.4, 1], [12, 89, -34, 6.6, 1]];
   var CAST2 = [[CLOUD.whale, CLOUD.rabbit, CLOUD.elephant, CLOUD.bear, CLOUD.dino, CLOUD.duck, CLOUD.star], [CLOUD.fish, CLOUD.bear, CLOUD.duck, CLOUD.butterfly, CLOUD.whale, CLOUD.elephant, CLOUD.heart], [CLOUD.duck, CLOUD.star, CLOUD.dino, CLOUD.heart, CLOUD.elephant, CLOUD.fish, CLOUD.rabbit], [CLOUD.elephant, CLOUD.duck, CLOUD.fish, CLOUD.rabbit, CLOUD.dino, CLOUD.whale, CLOUD.bear]];
-  var EYES = { [CLOUD.whale]: [[-0.82, 0.06, 1.1]], [CLOUD.rabbit]: [[-0.13, 0.2, 0.8], [0.13, 0.2, 0.8]], [CLOUD.duck]: [[-0.56, 0.52, 0.9]], [CLOUD.elephant]: [[-0.42, 0.3, 0.9]], [CLOUD.dino]: [[-0.86, 0.74, 0.75]], [CLOUD.fish]: [[-0.6, 0.08, 1]], [CLOUD.star]: [[-0.14, 0.08, 0.9], [0.14, 0.08, 0.9]], [CLOUD.bear]: [[-0.15, 0.34, 0.8], [0.15, 0.34, 0.8]], [CLOUD.heart]: [[-0.18, 0.1, 1], [0.18, 0.1, 1]], [CLOUD.butterfly]: [] };
+  var EYES = { [CLOUD.whale]: [[-0.82, 0.06, 1.1]], [CLOUD.rabbit]: [[-0.13, 0.2, 0.8], [0.13, 0.2, 0.8]], [CLOUD.duck]: [[-0.56, 0.52, 0.9]], [CLOUD.elephant]: [[-0.42, 0.3, 0.9]], [CLOUD.dino]: [[-0.86, 0.74, 0.75]], [CLOUD.fish]: [[-0.6, 0.08, 1]], [CLOUD.star]: [[-0.14, 0.08, 0.9], [0.14, 0.08, 0.9]], [CLOUD.bear]: [[-0.15, 0.34, 0.8], [0.15, 0.34, 0.8]], [CLOUD.heart]: [[-0.18, 0.1, 1], [0.18, 0.1, 1]], [CLOUD.butterfly]: [[-0.045, 0.46, 0.42], [0.045, 0.46, 0.42]] };
+  var CANDY = { [CLOUD.whale]: [0.66, 0.86, 1.04], [CLOUD.rabbit]: [1.05, 0.76, 0.85], [CLOUD.duck]: [1.06, 0.93, 0.56], [CLOUD.elephant]: [0.86, 0.77, 1.05], [CLOUD.dino]: [0.68, 0.97, 0.76], [CLOUD.fish]: [1.06, 0.78, 0.62], [CLOUD.star]: [1.08, 0.92, 0.5], [CLOUD.bear]: [1, 0.82, 0.64], [CLOUD.heart]: [1.08, 0.68, 0.78], [CLOUD.butterfly]: [0.95, 0.76, 1.05] };
   function zoo() {
     const L = midC.filter((c) => c.shape), k2 = CAST2[G.cycle % 4];
     L.sort((a, b) => a.y - b.y).forEach((c, i) => {
       c.kind = k2[i];
+      c.tint = CANDY[k2[i]];
     });
   }
   function eyesUpdate(dt) {
@@ -5045,9 +5054,21 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     sea.u.uNear = { value: new THREE16.Vector2(19, 34) };
     sea.mesh.material.uniforms.uNear = sea.u.uNear;
     mid = new CloudLayer(atlas, shared, 60, 3);
+    const clash = (x, y, z, w) => ZOO.some(([X, Y, dz, W3]) => {
+      const cam2 = zAt(Y) + 16, d = cam2 - z, D = 16 - dz;
+      return d > 4 && Math.abs(x / d - X / D) < (w / d + W3 / D) * 0.82 && Math.abs((y - Y) / d) < (w / d + W3 / D) * 0.6;
+    });
     for (let i = 0; i < 26; i++) {
-      const y = 33 + r() * 30, s = i % 2 ? 1 : -1;
-      midC.push(mid.add({ x: s * (11 + r() * 34), y, z: zAt(y) - 14 - r() * 60, w: 6 + r() * 8, kind: [0, 1, 2, 4, 5][r() * 5 | 0], flip: r() < 0.5 ? -1 : 1, v: 0.4 + r() * 0.4 }));
+      let y, x, z, w;
+      const s = i % 2 ? 1 : -1;
+      for (let k2 = 0; k2 < 60; k2++) {
+        y = 33 + r() * 30;
+        x = s * (11 + r() * 34);
+        z = zAt(y) - 14 - r() * 60;
+        w = 6 + r() * 8;
+        if (!clash(x, y, z, w)) break;
+      }
+      midC.push(mid.add({ x, y, z, w, kind: [0, 1, 2, 4, 5][r() * 5 | 0], flip: r() < 0.5 ? -1 : 1, v: 0.4 + r() * 0.4 }));
     }
     for (const [x, y, dz, w, flip] of ZOO) midC.push(mid.add({ x, y, z: zAt(y) + dz, w, kind: 0, flip, v: 0.1, shape: true, wink: Math.random() * 5 }));
     zoo();
@@ -6049,6 +6070,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     get shows() {
       return shows;
     },
+    zoo,
     get clouds() {
       return { near: nearC, mid: midC, sea: sea.items.length };
     },

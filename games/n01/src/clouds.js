@@ -26,23 +26,23 @@ export class CloudAtlas {
 export class CloudLayer {
   constructor(atlas, shared, max, order) {
     this.max = max; this.n = 0; const g = this.geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.setIndex(q.index); g.setAttribute('position', q.attributes.position);
-    this.P = new Float32Array(max * 4); this.S = new Float32Array(max * 4); this.aP = new THREE.InstancedBufferAttribute(this.P, 4); this.aS = new THREE.InstancedBufferAttribute(this.S, 4);
+    this.P = new Float32Array(max * 4); this.S = new Float32Array(max * 4); this.T = new Float32Array(max * 3).fill(1); this.aT = new THREE.InstancedBufferAttribute(this.T, 3); g.setAttribute('aT', this.aT.setUsage(THREE.DynamicDrawUsage)); this.aP = new THREE.InstancedBufferAttribute(this.P, 4); this.aS = new THREE.InstancedBufferAttribute(this.S, 4);
     this.aP.setUsage(THREE.DynamicDrawUsage); this.aS.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', this.aP); g.setAttribute('aS', this.aS); g.instanceCount = 0;
     this.u = { ...shared, tA: { value: atlas.rt[0].texture }, tB: { value: atlas.rt[1].texture }, uAll: { value: 1 }, uRect: { value: atlas.rect }, uNear: { value: new THREE.Vector2(3, 11) } };
     const m = new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-      vertexShader: `attribute vec4 aP,aS; varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform vec3 uSunDir; uniform vec2 uNear;
+      vertexShader: `attribute vec4 aP,aS; attribute vec3 aT; varying vec3 vT; varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform vec3 uSunDir; uniform vec2 uNear;
 uniform vec4 uRect[${SHAPES.length}];
 void main(){ vec4 mv=viewMatrix*vec4(aP.xyz,1.); float f=sign(aS.z), k=floor(abs(aS.z)-.5+.001); vec4 R=uRect[int(k)]; vec2 h=position.xy*.5+.5; vec2 q=vec2(f>0.?mix(R.x,R.z,h.x):mix(R.z,R.x,h.x),mix(R.y,R.w,h.y));
  mv.xy+=vec2(q.x*f,q.y)*aS.xy; gl_Position=projectionMatrix*mv; vU=(vec2(mod(k,${COLS}.),floor(k/${COLS}.))+clamp(q*.5+.5,.004,.996))/vec2(${COLS}.,${ROWS}.);
- vD=-mv.z; vA=aP.w*smoothstep(uNear.x,uNear.y,vD); vF=aS.w; vec3 l=normalize((viewMatrix*vec4(uSunDir,0.)).xyz); vL=vec3(l.x*f,l.yz); vR=normalize(mv.xyz); }`,
-      fragmentShader: `varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform sampler2D tA,tB; uniform vec3 uSunCol,uCloudHi,uCloudLo,uFog,uGlow,uSunDir; uniform float uHaze,uAll;
+ vT=aT; vD=-mv.z; vA=aP.w*smoothstep(uNear.x,uNear.y,vD); vF=aS.w; vec3 l=normalize((viewMatrix*vec4(uSunDir,0.)).xyz); vL=vec3(l.x*f,l.yz); vR=normalize(mv.xyz); }`,
+      fragmentShader: `varying vec3 vT; varying vec2 vU; varying float vF,vA,vD; varying vec3 vL,vR; uniform sampler2D tA,tB; uniform vec3 uSunCol,uCloudHi,uCloudLo,uFog,uGlow,uSunDir; uniform float uHaze,uAll;
 void main(){ vec4 a=texture2D(tA,vU); if(a.a*vA*uAll<.004) discard; vec4 b=texture2D(tB,vU); vec3 A=a.rgb/a.a,B=b.rgb/max(b.a,.001);
  vec3 L=normalize(vL),w=L*L; A=A*(.55+.45*A); B=B*(.55+.45*B); float li=w.x*(L.x>0.?A.r:A.g)+w.y*(L.y>0.?A.b:B.r)+w.z*(L.z>0.?B.g:B.b);
  float to=max(dot(vR,normalize((viewMatrix*vec4(uSunDir,0.)).xyz)),0.); float back=B.b*max(-L.z,0.);
  vec3 c=uSunCol*(li*.98+.07)+mix(uCloudLo,uCloudHi,clamp(A.b*.62+B.g*.3,0.,1.));
  c+=uSunCol*back*(pow(to,6.)*.55+pow(to,40.)*1.4)*(1.25-a.a*.55);
- float f=1.-exp(-vD*uHaze*vF); c=mix(c,uFog+uGlow*pow(to,7.)*.5,f);
+ c*=vT; float f=1.-exp(-vD*uHaze*vF); c=mix(c,uFog+uGlow*pow(to,7.)*.5,f);
  float al=vA*uAll; gl_FragColor=vec4(c*a.a,a.a)*al; }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.items = [];
   }
@@ -51,7 +51,7 @@ void main(){ vec4 a=texture2D(tA,vU); if(a.a*vA*uAll<.004) discard; vec4 b=textu
   sort() { this.items.sort((a, b) => a.z - b.z); return this; }
   flush() {
     let n = 0; const { P, S } = this;
-    for (const c of this.items) { if (c.a <= .003 || n >= this.max) continue; const o = n++ * 4; P[o] = c.x; P[o + 1] = c.y; P[o + 2] = c.z; P[o + 3] = c.a; S[o] = c.w * c.sx; S[o + 1] = c.w * c.sy * HY / HX; S[o + 2] = c.flip * (c.kind + 1); S[o + 3] = c.haze; }
-    this.geo.instanceCount = n; this.aP.needsUpdate = this.aS.needsUpdate = true; this.mesh.visible = n > 0 && this.u.uAll.value > .003;
+    for (const c of this.items) { if (c.a <= .003 || n >= this.max) continue; const o = n++ * 4; P[o] = c.x; P[o + 1] = c.y; P[o + 2] = c.z; P[o + 3] = c.a; S[o] = c.w * c.sx; S[o + 1] = c.w * c.sy * HY / HX; S[o + 2] = c.flip * (c.kind + 1); S[o + 3] = c.haze; const t = c.tint, k = o / 4 * 3; this.T[k] = t ? t[0] : 1; this.T[k + 1] = t ? t[1] : 1; this.T[k + 2] = t ? t[2] : 1; }
+    this.geo.instanceCount = n; this.aP.needsUpdate = this.aS.needsUpdate = this.aT.needsUpdate = true; this.mesh.visible = n > 0 && this.u.uAll.value > .003;
   }
 }
