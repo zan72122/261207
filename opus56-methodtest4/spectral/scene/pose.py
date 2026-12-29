@@ -46,7 +46,7 @@ def princess_pose(b):
     p.aim('upperarm01.L','lowerarm01.L',[0.40,-0.91,-0.02],twist=0)
     p.aim('lowerarm01.L','wrist.L',[0.26,-0.83,0.49],twist=0)
     r1,_=fingers(b,'R',[(6,10,8),(9,14,10),(12,18,12),(14,20,14)],spread=5,thumb=(0,-4,-6))
-    r2,_=fingers(b,'L',[(12,18,10),(18,24,14),(22,28,16),(24,30,18)],spread=2,thumb=(4,8,8));ex.update(r1);ex.update(r2)
+    r2,_=fingers(b,'L',[(12,20,12),(18,27,16),(24,33,20),(28,37,22)],spread=-5,thumb=(8,10,10));ex.update(r1);ex.update(r2)
     ex['clavicle.R']=rotm([0,0,1],-3);return p,ex
 def palm(b,V,sd):
     """掌の法線(掌側が正)。静止姿勢で指先がわずかに曲がる側を掌側とみなす"""

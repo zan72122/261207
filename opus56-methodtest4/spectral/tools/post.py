@@ -37,6 +37,17 @@ def gamut(rgb):
     for _ in range(14):
         m=(lo+hi)/2;t=lab2lin(np.column_stack([q[:,0],q[:,1]*m,q[:,2]*m]));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
     q[:,1]*=lo;q[:,2]*=lo;lab[bad]=q;return np.clip(lab2lin(lab),0,1)
+def gamut2(rgb,L0=0.60):
+    """純色用: 明度も一緒に下げて彩度を残す(無彩色軸上の L0 へ向けて縮める)"""
+    lab=lin2lab(rgb);bad=((rgb<-1e-4)|(rgb>1.0001)).any(-1);q=lab[bad];lo=np.zeros(len(q));hi=np.ones(len(q));f=lambda t:np.column_stack([L0+(q[:,0]-L0)*t,q[:,1]*t,q[:,2]*t])
+    for _ in range(14):
+        m=(lo+hi)/2;t=lab2lin(f(m));ok=((t>=-1e-4)&(t<=1.0001)).all(-1);lo=np.where(ok,m,lo);hi=np.where(ok,hi,m)
+    lab[bad]=f(lo);return np.clip(lab2lin(lab),0,1)
+def pure(x2020,r,share,k0=0.62,k1=0.98,sat=1.0):
+    """分光色(sRGB の外側に近い純色)は、チャンネル別の階調曲線だと橙→鮭色のように転ぶ。
+    そこだけ、輝度に対してだけ階調をかけて色度を保った版へ、純度と「日射の光子が占める割合」に応じて滑らかに寄せる"""
+    s=np.asarray(x2020,float)@M_20202X.T@M_X2S.T;mx=s.max(-1);pu=1-s.min(-1)/np.maximum(mx,1e-6);w=np.clip((pu-k0)/(k1-k0),0,1);w=w*w*(3-2*w)*np.clip(mx/0.02,0,1)*np.clip((share-0.25)/0.35,0,1)
+    o=lin2lab(s);Lr=lin2lab(r)[...,0];q=o*(Lr/np.maximum(o[...,0],1e-4))[...,None];q[...,0]=Lr*0.93;v=gamut2(lab2lin(q));return r*(1-w[...,None])+v*w[...,None]
 def grade(r,Lmin=0.040,Lmax=0.985):
     """色の約束: 影の底は純黒にせず暗い青紫へ、明部の頂は純白にせずわずかな暖色へ寄せる(OKLCH で)"""
     o=lin2lab(np.clip(r,0,1));L=o[...,0];t=np.clip(1-L/0.34,0,1);t=t*t*(3-2*t);h=np.radians(285);o[...,1]+=t*0.020*np.cos(h);o[...,2]+=t*0.020*np.sin(h);o[...,0]=Lmin+(Lmax-Lmin)*L
@@ -57,7 +68,7 @@ def bloom(x,amt,H):
         o+=w*cv2.GaussianBlur(x,(0,0),max(0.6,s*H),borderType=cv2.BORDER_REPLICATE);ws+=w
     return x*(1-amt)+o/ws*amt
 def main():
-    p=argparse.ArgumentParser();p.add_argument('out');p.add_argument('raw',nargs='+');p.add_argument('--ev',type=float,default=0);p.add_argument('--wb',type=float,default=4400);p.add_argument('--nodn',action='store_true');p.add_argument('--nograde',action='store_true');p.add_argument('--sat',type=float,default=1.12);p.add_argument('--con',type=float,default=1.12);p.add_argument('--bloom',type=float,default=0.06);p.add_argument('--blend',type=float,default=1.0,help='ノイズ除去の混合率');p.add_argument('--scale',type=float,default=1);p.add_argument('--dncaus',type=int,default=1);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('out');p.add_argument('raw',nargs='+');p.add_argument('--ev',type=float,default=0);p.add_argument('--wb',type=float,default=4400);p.add_argument('--nodn',action='store_true');p.add_argument('--nograde',action='store_true');p.add_argument('--nopure',action='store_true');p.add_argument('--sat',type=float,default=1.12);p.add_argument('--con',type=float,default=1.12);p.add_argument('--bloom',type=float,default=0.06);p.add_argument('--blend',type=float,default=1.0,help='ノイズ除去の混合率');p.add_argument('--scale',type=float,default=1);p.add_argument('--dncaus',type=int,default=1);a=p.parse_args()
     A,N=load(a.raw);main_,caus,haze,alb,nrm,m2=A
     c=np.maximum(main_@M_X22020.T,0)
     if not a.nodn: d=denoise(c,alb,nrm);c=c*(1-a.blend)+d*a.blend
@@ -68,11 +79,12 @@ def main():
             src=(caus,haze)[q];v=denoise(np.maximum(src,0),alb,nrm) if (a.dncaus and q==0) else (denoise(np.maximum(src,0),np.ones_like(alb),np.zeros_like(nrm)) if q==1 else src)
             if q==0: cc=v@M_X22020.T
             else: hz=v@M_X22020.T
+    Yv=M_20202X[1];share=np.maximum((cc+hz)@Yv,0)/np.maximum((c+cc+hz)@Yv,1e-6)   # 光子(分散を通った日射)が占める割合
     x=(c+cc+hz)@M_20202X.T; x=cat(x,a.wb)@M_X22020.T*2.0**a.ev; x=bloom(x.astype(np.float32),a.bloom,x.shape[0])
     y=agx(x); y=(0.5+(y-0.5)*a.con) if False else y
     y=np.clip(y,0,1); g=0.42; y=np.where(y<g,g*(np.maximum(y,0)/g)**a.con,1-(1-g)*((1-y)/(1-g))**a.con)   # 肩と足を保ったコントラスト
     l=np.maximum(y@AO.T,-0.05); l=np.sign(l)*np.abs(l)**2.2; r=l@M_20202X.T@M_X2S.T
-    o=lin2lab(r);o[...,1:]*=a.sat;r=gamut(lab2lin(o));r=r if a.nograde else grade(r); s=srgb(r)
+    o=lin2lab(r);o[...,1:]*=a.sat;r=gamut(lab2lin(o));r=r if a.nopure else pure(x,r,share);r=r if a.nograde else grade(r); s=srgb(r)
     rng=np.random.default_rng(1);im=Image.fromarray(np.clip(s*255+rng.random(s.shape),0,255).astype(np.uint8))
     if a.scale!=1: im=im.resize((int(im.width*a.scale),int(im.height*a.scale)),Image.LANCZOS)
     im.save(a.out);print(a.out,im.size,'Y median %.4f p99 %.3f'%(np.median(x[...,1]),np.percentile(x[...,1],99)))

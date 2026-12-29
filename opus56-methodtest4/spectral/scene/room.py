@@ -190,7 +190,7 @@ def build(s):
         x=apx(target[2])+0.060;t=(target[0]-x)/SUND[0];c=np.array(target)-SUND*t;v=np.cross(SUND,[0,0,1.]);s.raw(f"aperture {name} c={','.join('%.6f'%q for q in c)} u={','.join('%.6f'%q for q in v*hw)} v=0,0,{hz} E={E} spd=sun frac={frac} glint=0.02");I[name]=c
         q=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]);P=np.array([c+v*hw*a_+np.array([0,0,1])*hz*b_-SUND*0.004 for a_,b_ in q]);s.mesh('hole_'+name,Mesh(P,[[0,1,2],[0,2,3]]).flat(),'hole',flat=True);fr=np.vstack([P*1.0,P[:1]]);s.mesh('holef_'+name,tube(np.array([c+(p-c)*1.12 for p in fr])-SUND*0.004,0.006,8,cap=False),'brass')
     s.mat('hole',type='emit',emit='sun',lum=60)
-    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,760,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,300,2)
+    ap('sunA',PR+np.array([-0.0195*np.cos(np.radians(-16)),0.004,0]),0.0080,0.060,400,3);d=I['gems']['diamond'][0];ap('sunB',d,0.0125,0.0125,190,2)
     s.raw(f"sundir sun d={','.join('%.6f'%q for q in SUND)}")
     # シャボン玉
     for k,(c,r) in enumerate([((-0.12,1.86,-0.10),0.062),((0.20,2.12,-0.55),0.045),((1.28,1.86,-0.30),0.070),((1.02,1.30,0.42),0.048),((-0.42,1.45,0.30),0.030),((-1.15,1.75,-0.75),0.055)]): bubble(s,f'bub{k}',c,r,30+k,t0=[220,300,180,260,340,240][k],t1=[640,780,560,700,860,620][k])

@@ -13,9 +13,9 @@ FACE=[('macrodetails/caucasian-female-young',0.62),('macrodetails/asian-female-y
  ('nose/nose-scale-horiz-decr',0.45),('nose/nose-volume-decr',0.55),('nose/nose-point-width-decr',0.30),('nose/nose-point-up',0.30),('nose/nose-width2-decr',0.4),('nose/nose-width3-decr',0.12),('nose/nose-curve-concave',0.25),('nose/nose-flaring-decr',0.15),('nose/nose-scale-depth-decr',0.15),('nose/nose-scale-vert-decr',0.15),('nose/nose-hump-decr',0.3),
  ('mouth/mouth-upperlip-volume-incr',0.45),('mouth/mouth-lowerlip-volume-incr',0.55),('mouth/mouth-cupidsbow-incr',0.35),('mouth/mouth-scale-horiz-decr',0.20),('mouth/mouth-angles-up',0.35),('mouth/mouth-philtrum-volume-incr',0.1),
  ('neck/neck-scale-horiz-decr',0.45),('neck/neck-scale-depth-decr',0.35),('neck/neck-scale-vert-incr',0.25),
- (C+'eye-left-slit',0.16),(C+'eye-right-slit',0.16),(C+'mouth-corner-puller',0.42),(C+'mouth-part-later',0.0),(C+'eyebrows-left-inner-up',0.12),(C+'eyebrows-right-inner-up',0.12)]
+ (C+'eye-left-slit',0.30),(C+'eye-right-slit',0.30),(C+'mouth-corner-puller',0.42),(C+'mouth-part-later',0.0),(C+'eyebrows-left-inner-up',0.12),(C+'eyebrows-right-inner-up',0.12)]
 for sd in 'lr':
-    FACE+=[(f'eyes/{sd}-eye-scale-incr',0.62),(f'eyes/{sd}-eye-height2-incr',0.35),(f'eyes/{sd}-eye-height1-incr',0.15),(f'eyes/{sd}-eye-height3-incr',0.25),(f'eyes/{sd}-eye-corner2-up',0.35),(f'eyes/{sd}-eye-bag-decr',0.6),(f'eyes/{sd}-eye-trans-out',0.10),(f'eyes/{sd}-eye-eyefold-up',0.0),(f'cheek/{sd}-cheek-volume-incr',0.18),(f'cheek/{sd}-cheek-bones-incr',0.12),(f'ears/{sd}-ear-scale-decr',0.45),(f'ears/{sd}-ear-wing-decr',0.5)]
+    FACE+=[(f'eyes/{sd}-eye-scale-incr',0.62),(f'eyes/{sd}-eye-height2-incr',0.18),(f'eyes/{sd}-eye-height1-incr',0.15),(f'eyes/{sd}-eye-height3-incr',0.25),(f'eyes/{sd}-eye-corner2-up',0.35),(f'eyes/{sd}-eye-bag-decr',0.6),(f'eyes/{sd}-eye-trans-out',0.10),(f'eyes/{sd}-eye-eyefold-up',0.0),(f'cheek/{sd}-cheek-volume-incr',0.18),(f'cheek/{sd}-cheek-bones-incr',0.12),(f'ears/{sd}-ear-scale-decr',0.45),(f'ears/{sd}-ear-wing-decr',0.5)]
 FACE=[(p,w) for p,w in FACE if w]
 def tris(F): return np.concatenate([F[:,[0,1,2]],F[:,[0,2,3]]])
 def quadmesh(P,F,UV=None,C=None):
@@ -54,7 +54,7 @@ def eyeball(c,gaze,R,iris=(0.5,0.12,265),seed=1):
     def fs(U,V):
         th=tl*0.96+(np.pi-tl*0.96)*V;a=2*np.pi*U;return np.stack([R*np.sin(th)*np.cos(a),R*np.sin(th)*np.sin(a),R*np.cos(th)],-1)
     m=grid(96,64,fs,flip=False);th=np.arccos(np.clip(m.P[:,2]/R,-1,1));a=np.arctan2(m.P[:,1],m.P[:,0]);k=np.clip((th-tl*0.96)/(tl*0.22),0,1);k=k*k*(3-2*k)
-    side=np.clip((th-tl*1.25)/0.7,0,1)*np.abs(np.cos(a));base=oklch(0.905-0.05*side,0.012+0.03*side,60-25*side);lim=oklch(0.46,0.035,265);m.C=lim+(base-lim)*k[:,None]; out.append(('sclera',m))
+    side=np.clip((th-tl*1.25)/0.7,0,1)*np.abs(np.cos(a));base=oklch(0.86-0.06*side,0.012+0.03*side,60-25*side);lim=oklch(0.46,0.035,265);m.C=lim+(base-lim)*k[:,None]; out.append(('sclera',m))
     if np.einsum('ij,ij->i',m.N,m.P).mean()<0: m.F=m.F[:,::-1];m.N=-m.N
     # 角膜: 縁から前へ膨らむキャップ + 眼球内に沈む背面 (閉じた固体)
     Rc=R*0.64;zc=zl-np.sqrt(max(1e-9,Rc**2-(ri*1.02)**2));tc=np.arcsin(ri*1.02/Rc)
@@ -115,9 +115,9 @@ def brows(b,V,rng,facef):
     for sg in (-1,1):
         e=b.center('helper-l-eye' if sg>0 else 'helper-r-eye',V)
         ctr=spline(np.array([[sg*0.0125,e[1]+0.0170],[sg*0.022,e[1]+0.0205],[sg*0.034,e[1]+0.0242],[sg*0.045,e[1]+0.0232],[sg*0.0555,e[1]+0.0165]]),200);ctr=np.column_stack([ctr,np.zeros(200)])
-        for k in range(430):
-            t=rng.beta(1.05,1.15);i=int(t*199);w=0.0032*np.clip(t/0.10,0.35,1)*(1-0.78*np.clip((t-0.42)/0.58,0,1)**1.1);off=rng.uniform(-1,1);p=ctr[i]+np.array([0,off*w,0]);tan=nrm(ctr[min(199,i+3)]-ctr[max(0,i-3)])
-            up=np.array([0,1.0,0]);ang=(0.95-1.0*min(1,t/0.45))*0.9-off*0.28;d=tan*np.cos(ang)+up*np.sin(ang);L=0.0074*(0.7+0.4*np.sin(np.pi*min(1,t*1.1)))*rng.uniform(.7,1.1);s=np.linspace(0,1,6)
+        for k in range(360):
+            t=rng.beta(1.05,1.15);i=int(t*199);w=0.0030*np.clip(t/0.10,0.35,1)*(1-0.62*np.clip((t-0.42)/0.58,0,1)**1.1);off=rng.uniform(-1,1);p=ctr[i]+np.array([0,off*w,0]);tan=nrm(ctr[min(199,i+3)]-ctr[max(0,i-3)])
+            up=np.array([0,1.0,0]);ang=(0.95-1.0*min(1,t/0.45))*0.9-off*0.28;d=tan*np.cos(ang)+up*np.sin(ang);L=0.0074*(0.7+0.4*np.sin(np.pi*min(1,t*1.1)))*rng.uniform(.55,1.1)*(1-0.35*max(0,t-0.75)/0.25);s=np.linspace(0,1,6)
             q=p[None]+np.outer(s,d)*L+np.outer(s**2,tan-d)*L*0.35;P=facef(q);n=0.0002+0.0012*np.sin(np.pi*np.clip(s,0,1))*0.6;P[:,2]+=n;st.append(P)
     return st
 class FaceSurf:
@@ -129,7 +129,7 @@ class FaceSurf:
 def skin_material(s): s.mat('skin',type='skin',vcol=1,rough=0.52,f0=0.028,epi=0.006,sat=0.78,musscale=1.0)
 def eye_materials(s):
     s.mat('sclera',type='princ',vcol=1,rough=0.16,f0=0.035);s.mat('cornea',type='diel',clear=1);s.L[-1]+=' ';s.mat('iris',type='princ',vcol=1,rough=0.6,f0=0.02);s.mat('pupil',type='princ',lch=(0.10,0.02,290),rough=0.5,f0=0.0)
-    s.mat('lash',type='hair',eum=7.5,phe=0.3,bm=0.3,bn=0.35);s.mat('brow',type='hair',eum=0.80,phe=0.4,bm=0.35,bn=0.4)
+    s.mat('lash',type='hair',eum=7.5,phe=0.3,bm=0.3,bn=0.35);s.mat('brow',type='hair',eum=0.60,phe=0.4,bm=0.35,bn=0.4)
 def build_head_preview(s):
     b=Body(FACE);V=b.V;F,FT=b.G['body'];A=skin_attr(b);P,Fq,UV,A2=subdivide(V,F,b.T,FT,A,2);m=quadmesh(P,Fq,UV,A2);skin_material(s);eye_materials(s);s.mesh('pf_body',m,'skin')
     rng=np.random.default_rng(3);fs=FaceSurf(P[(P[:,1]>1.3)],b.center('helper-l-eye')[2]-0.03);s.curves('pf_brow',brows(b,V,rng,fs),'brow',0.00005,0.3);s.curves('pf_lash',lashes(b,V,rng),'lash',0.00006,0.25)

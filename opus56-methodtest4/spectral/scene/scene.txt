@@ -1,4 +1,4 @@
-haze 0.055 g=0.55
+haze 0.105 g=0.55
 material wall type=princ tex=data/damask.tex bump=data/damask_b.tex bumph=0.0006 rough=0.52 f0=0.04 sheen=0.1 sheenlch=0.7,0.05,250 sheenr=0.4
 material screen type=princ lch=0.7,0.016,85 rough=0.8 f0=0.02
 material panel type=princ tex=data/woodpanel.tex bump=data/woodpanel_b.tex bumph=0.0006 rough=0.36 f0=0.045
@@ -194,10 +194,10 @@ mesh shut_rod file=data/shut_rod.msh mat=goldp
 material leak type=emit emit=sun lum=1.6
 mesh shut_glow file=data/shut_glow.msh mat=leak
 material hole type=emit emit=sun lum=60
-aperture sunA c=-1.690821,2.007888,-0.264000 u=-0.006128,-0.005142,0.000000 v=0,0,0.06 E=760 spd=sun frac=3 glint=0.02
+aperture sunA c=-1.690821,2.007888,-0.264000 u=-0.006128,-0.005142,0.000000 v=0,0,0.06 E=400 spd=sun frac=3 glint=0.02
 mesh hole_sunA file=data/hole_sunA.msh mat=hole
 mesh holef_sunA file=data/holef_sunA.msh mat=brass
-aperture sunB c=-1.819286,2.288399,0.390000 u=-0.009576,-0.008035,0.000000 v=0,0,0.0125 E=300 spd=sun frac=2 glint=0.02
+aperture sunB c=-1.819286,2.288399,0.390000 u=-0.009576,-0.008035,0.000000 v=0,0,0.0125 E=190 spd=sun frac=2 glint=0.02
 mesh hole_sunB file=data/hole_sunB.msh mat=hole
 mesh holef_sunB file=data/holef_sunB.msh mat=brass
 sundir sun d=0.642788,-0.766044,0.000000
@@ -245,12 +245,12 @@ caster 6 s=-0.56200,0.78794,0.34600,0.01050
 caster 7 s=-0.46400,0.78857,0.36000,0.01260
 caster 8 s=-0.46900,0.78759,0.42000,0.00997
 material skin type=skin vcol=1 rough=0.52 f0=0.028 epi=0.006 sat=0.78 musscale=1.0
-material sclera type=princ lch=1,0,0 vcol=1 rough=0.16 f0=0.035
+material sclera type=princ vcol=1 rough=0.16 f0=0.035
 material cornea type=diel clear=1 
-material iris type=princ lch=1,0,0 vcol=1 rough=0.6 f0=0.02
+material iris type=princ vcol=1 rough=0.6 f0=0.02
 material pupil type=princ lch=0.1,0.02,290 rough=0.5 f0=0.0
 material lash type=hair eum=7.5 phe=0.3 bm=0.3 bn=0.35
-material brow type=hair eum=0.8 phe=0.4 bm=0.35 bn=0.4
+material brow type=hair eum=0.6 phe=0.4 bm=0.35 bn=0.4
 mesh p_body file=data/p_body.msh mat=skin
 curves p_brow file=data/p_brow.crv mat=brow
 curves p_lash file=data/p_lash.crv mat=lash
@@ -303,6 +303,7 @@ camera face p=-0.12189,1.60123,0.78810 at=0.49811,1.50623,-0.46190 fov=19 w=1000
 camera dress p=-0.10,1.42,1.75 at=0.40,1.10,-0.45 fov=41 w=1200 h=1500 lens=0.004 fp=0.49811,1.35123,-0.41190
 camera prism p=-0.35000,1.14500,0.53600 at=-0.63500,0.92700,-0.26400 fov=26 w=1400 h=900 lens=0.0018 fp=-0.75000,0.90500,-0.21400
 camera wall p=0.53486,1.70000,0.48891 at=1.68486,1.82000,-0.26109 fov=42 w=1400 h=900 lens=0.003 fp=1.68486,1.80000,-0.26109
+camera dia p=-0.53200,0.88202,0.48200 at=-0.56000,0.78902,0.39000 fov=19 w=1200 h=1000 lens=0.0010 fp=-0.56200,0.79602,0.39400
 camera gems p=-0.50600,0.90202,0.56200 at=-0.52600,0.78602,0.38600 fov=26 w=1400 h=900 lens=0.0016 fp=-0.54200,0.79402,0.39400
 camera bubble p=0.56,1.76,0.92 at=-0.125,1.862,-0.10 fov=9.6 w=1200 h=1000 lens=0.004 fp=-0.12,1.86,-0.05
 camera oil p=-0.33183,1.29183,0.62776 at=-0.20500,0.79100,0.28900 fov=21 w=1200 h=900 lens=0.002 fp=-0.20500,0.79100,0.28500
