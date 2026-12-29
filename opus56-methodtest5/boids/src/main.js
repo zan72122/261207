@@ -43,7 +43,7 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
   $$('input[name=tier]').forEach(r=>{r.checked=r.value===tier;r.onchange=()=>{tier=r.value;geo=1;apply();scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8);fit()}});
   addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body){e.preventDefault();pb.click()}if(e.key==='h')document.body.classList.toggle('bare')});
   // ---- 写真：今の一瞬を止め、光と画素の位置をずらして積み重ねる ----
-  let pn=0,PN=96;const ph=$('#photo'),save=$('#save');function stopPhoto(){if(!photo)return;photo=false;W.photo=false;ph.textContent='写真を撮る';save.hidden=true;fit()}
+  let pn=0,PN=+(Q.get('pn')||96);const ph=$('#photo'),save=$('#save');function stopPhoto(){if(!photo)return;photo=false;W.photo=false;ph.textContent='写真を撮る';save.hidden=true;fit()}
   ph.onclick=()=>{if(photo){stopPhoto();return}photo=true;pn=0;W.photo=true;const s=Math.min(devicePixelRatio||1,2);eng.resize(innerWidth,innerHeight,s);S.update()};save.onclick=()=>{eng.post(eng.acc[0]);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='princess-murmuration.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)})};
   // ---- 毎枚 ----
   let ft=33,cool=0,busy=false;const info=$('#info');let it=0;
