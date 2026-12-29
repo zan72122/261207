@@ -4401,7 +4401,7 @@ function pathX(z) { if (z >= PATHZ[0]) return PATHX[0]; for (let i = 0; i < PATH
 const LAKE = { x: -10.5, z: -32.5, r: 6.4, y: 2.7 }, lakeY = z => LAKE.y + (LAKE.z - z) * .17;
 const PEAKS = [[12, -61, 7.2, 9.5], [-11, -63, 5.6, 9], [27, -64, 4.6, 10], [-26, -62, 6.4, 10.5], [44, -60, 4.6, 11], [-44, -58, 4.2, 11], [2, -70, 3.4, 8]];
 function ground(x, z) {
-  const t = max(0, -z - 3.5); let y = .05 * t + .0019 * t * t - .0062 * pow(max(0, t - 40), 1.75); if (t <= 0) return .34 * smooth(-2.9, -2.1, z) * smooth(-.6, -.85, z);
+  const t = max(0, -z - 3.5); let y = .115 * t + .0008 * t * t - .0062 * pow(max(0, t - 40), 1.75); if (t <= 0) return .34 * smooth(-2.9, -2.1, z) * smooth(-.6, -.85, z);
   const off = abs(x - pathX(z)); y += (fbm(x * .085 + 4, 1, z * .085, 3) - .45) * 4.2 * smooth(5, 22, t) * smooth(1.2, 8, off); y += .0035 * x * x * smooth(5, 26, t);
   const dl = hypot(x - LAKE.x, (z - LAKE.z) * 1.35); y = lerp(lakeY(z) - .5 * smooth(LAKE.r, LAKE.r - 1.5, dl), y, smooth(LAKE.r, LAKE.r + 4, dl));
   if (z < -42) for (const [px, pz, h, r] of PEAKS) { const d = hypot(x - px, z - pz); if (d < r) { const k = 1 - d / r, a = atan2(z - pz, x - px); y += h * pow(k, 1.25) * (1 + .1 * sin(a * 2 + k * 16) * smooth(0, .25, k) * smooth(1, .7, k)); } }
@@ -4413,14 +4413,14 @@ const world = group(scene);
 const terrain = (() => {
   const xs = [], zs = []; for (let i = 0; i <= 124; i++) { const u = i / 62 - 1; xs.push(sign(u) * (abs(u) * 16 + pow(abs(u), 3) * 42)); } for (let j = 0; j <= 150; j++) { const u = j / 150; zs.push(5 - u * 40 - u * u * 40); }
   const nx = xs.length, nz = zs.length, P = [], C = [], I = [], c = new T.Color();
-  const g1 = hex(0x93cf70), g2 = hex(0x6fb866), g3 = hex(0xbbdc85), sand = hex(0xf3d9a8), sandD = hex(0xe0b988), forest = hex(0x5ea466), snow = hex(0xf4faff), snowB = hex(0xb4d3f3), beach = hex(0xf3dca0);
+  const g1 = hex(0x93cf70), g2 = hex(0x6fb866), g3 = hex(0xbbdc85), sand = hex(0xf3d9a8), sandD = hex(0xe0b988), forest = hex(0x5ea466), snow = hex(0xf4faff), snowB = hex(0x9cc3ee), beach = hex(0xf3dca0);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = xs[i], z = zs[j], y = ground(x, z); P.push(x, y, z);
     const n = fbm(x * .35, 3, z * .35, 3), m = noise(x * 1.7, 9, z * 1.7); c.copy(g1).lerp(g2, smooth(.35, .7, n)).lerp(g3, smooth(.62, .85, m) * .5);
     c.lerp(forest, smooth(-19, -23, z) * smooth(-32, -28, z) * .75);
     const dl = hypot(x - LAKE.x, (z - LAKE.z) * 1.35); c.lerp(beach, smooth(LAKE.r + 1.6, LAKE.r + .2, dl));
-    const sn = smooth(-40.5, -43.5, z + (n - .5) * 5); c.lerp(snow, sn); if (sn > 0) { const s = ground(x + .6, z) - ground(x - .6, z); c.lerp(snowB, clamp(.25 + s * .35 + (n - .5)) * sn * .8); }
-    const w = 1.0 + (n - .5) * .5 + smooth(-10, -45, z) * .35, d = abs(x - pathX(z)); const pt = smooth(w + .3, w - .1, d); c.lerp(sand, pt * (1 - sn * .55)); c.lerp(sandD, pt * smooth(.5, .75, m) * .35 * (1 - sn));
+    const sn = smooth(-40.5, -43.5, z + (n - .5) * 5); c.lerp(snow, sn); if (sn > 0) { const s = ground(x + .6, z) - ground(x - .6, z); c.lerp(snowB, clamp(.34 + s * .55 + (n - .5) * .8 + smooth(9, 4, y) * smooth(-48, -56, z) * .5) * sn); }
+    const w = 1.0 + (n - .5) * .5 + smooth(-10, -45, z) * .35, d = abs(x - pathX(z)); const pt = smooth(w + .3, w - .1, d) * smooth(-49, -45, z); c.lerp(sand, pt * (1 - sn * .55)); c.lerp(sandD, pt * smooth(.5, .75, m) * .35 * (1 - sn));
     C.push(c.r, c.g, c.b);
   }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; I.push(a, b, d, b, e, d); }
@@ -4458,7 +4458,7 @@ function plant(geo, mat, list, cast = false, recv = true, parent = world) {
 }
 const matLeaf = fancy(std({ roughness: .85 }), { rim: .3, fill: .06 });
 seed = 5150;
-const onCloth = (x, z) => hypot(abs(x) - 4.05, z + 7.8) < 3.05;
+const onCloth = (x, z) => hypot(abs(x) - 4.8, z + 10.2) < 3.15;
 const clearOf = (x, z, r) => abs(x - pathX(z)) > r && hypot(x - LAKE.x, (z - LAKE.z) * 1.35) > LAKE.r + 1.2 && hypot(x + 7.5, z + 15.5) > 3.2 && hypot(x - 8, z + 24) > 2.6 && hypot(x - 8, z + 45) > 3;
 (() => {
   const trunk = new Kit().add(new T.CylinderGeometry(.09, .14, 1, 12), 0xb27a48, [0, .42, 0]).build(), puff = sculpt([EL(0, 1.25, 0, .62, .56, .6, 0xffffff, { k: .03 }), EL(.34, 1.02, .16, .4, .36, .4, 0xf2f2f2, { k: .12 }), EL(-.36, 1.05, .1, .4, .37, .4, 0xf2f2f2, { k: .12 }), EL(.05, 1.02, -.32, .42, .38, .36, 0xe8e8e8, { k: .12 }), EL(-.1, 1.62, .08, .36, .32, .36, 0xffffff, { k: .12 })], 30, (c, x, y, z) => { { const k = .74 + .36 * smooth(.6, 1.8, y) + (noise(x * 7, y * 7, z * 7) - .5) * .12; c.r *= k; c.g *= k; c.b *= k; } });
@@ -4481,8 +4481,8 @@ const clearOf = (x, z, r) => abs(x - pathX(z)) > r && hypot(x - LAKE.x, (z - LAK
 })();
 // 雲
 const clouds = (() => {
-  seed = 88; const mat = fancy(std({ roughness: 1 }), { rim: .15, fill: .32 }), list = [];
-  const mk = n => { const p = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; const r = (1 - u * u * .72) * rnd(.62, .9); p.push(EL(u * 1.7, r * .42 + rnd(-.05, .05), rnd(-.2, .2), r * .95, r * .8, r * .8, 0xffffff, { k: .14 })); } p.push(EL(0, -.02, 0, 1.9, .3, .55, 0xf4f8ff, { k: .2 })); return sculpt(p, 34, (c, x, y) => { const k = smooth(-.3, .6, y); c.setRGB(lerp(.80, 1, k), lerp(.87, 1, k), lerp(.97, 1, k)); }); };
+  seed = 88; const mat = fancy(std({ roughness: 1 }), { rim: .15, fill: .4 }), list = [];
+  const mk = n => { const p = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; const r = (1 - u * u * .6) * rnd(.6, .82); p.push(EL(u * 1.35, r * .72 + rnd(-.04, .1), rnd(-.12, .12), r * .92, r * .92, r * .8, 0xffffff, { k: .07 })); } p.push(EL(0, .1, .1, 1.75, .3, .6, 0xffffff, { k: .1 }), EL(-.4, .22, .4, .5, .36, .4, 0xffffff, { k: .08 }), EL(.45, .2, .42, .46, .33, .38, 0xffffff, { k: .08 })); return sculpt(p, 34, (c, x, y) => { const k = smooth(-.25, .55, y); c.setRGB(lerp(.72, 1, k), lerp(.84, 1, k), lerp(.98, 1, k)); }); };
   const gs = [mk(5), mk(6), mk(4)];
   [[-22, 13, -56, 2.3], [17, 14.5, -58, 2.6], [-36, 17, -66, 3.2], [36, 12, -60, 2.4], [3, 17.5, -80, 3.6], [-14, 21, -80, 3], [26, 21, -80, 3.8], [-46, 11, -70, 2.6], [8, 24, -80, 2.4]].forEach(([x, y, z, s], i) => { const m = meshOf(gs[i % 3], mat, world, x, y, z, false, false); m.scale.setScalar(s); m.userData = { x, s, w: rnd(TAU), v: rnd(.06, .16), wig: new Spring(1, 120, 6) }; list.push(m); });
   return { list, mat, geo: gs };
@@ -4512,10 +4512,10 @@ const homes = [];
   { const h = home(-9.5, -46, 0, 16.6); const s = new T.Shape(); s.absarc(0, 0, 3, PI * .38, PI * 1.72, false); s.absarc(1.45, .35, 2.45, PI * 1.6, PI * .52, true); s.closePath(); const g = shapeGeo(s, .5, .35, 5, 30); const m = meshOf(g, fancy(new T.MeshStandardMaterial({ color: 0xffe184, roughness: .6, emissive: 0xffc94d, emissiveIntensity: .28 }), { rim: .3, fill: .2 }), h.g, 0, 0, 0, false, false); m.rotation.z = .12; const kf = new Kit().add(new T.TorusGeometry(.26, .045, 8, 18, 2.4), 0x9a6428, [-1.6, .15, .62], 1, [0, 0, .4]).add(new T.TorusGeometry(.3, .045, 8, 18, 2), 0x9a6428, [-1.35, -.75, .62], 1, [0, 0, PI + .75]).add('ball', 0xffa77e, [-2.1, -.42, .58], [.26, .17, .05]); kf.mesh(M.satin, h.g, false, false); const c = meshOf(clouds.geo[1], clouds.mat, h.g, .6, -2.6, .8, false, false); c.scale.setScalar(1.15); h.moon = m; h.door = v3(-8.2, 15.8, -44); h.g.scale.setScalar(.8); h.base = .8; homes.push(h); }
 })();
 // ピクニックの敷物
-const SPOTS = [[-2.5, -6.6], [2.5, -6.6], [-4.2, -6.2], [4.2, -6.2], [-3.3, -8.3], [3.4, -8.3], [-5.2, -8.2], [5.3, -8.2], [-1.9, -9.9], [2.1, -9.9], [-4.1, -10.4], [4.3, -10.4], [-6.2, -10.6], [6.4, -10.6]];
+const SPOTS = [[-2.6, -8.9], [2.8, -8.9], [-4.6, -8.6], [4.8, -8.6], [-3.7, -10.8], [3.9, -10.8], [-5.8, -10.6], [6, -10.6], [-6.6, -8.4], [6.8, -8.4], [-4.9, -12.6], [5.1, -12.6], [-2.8, -12.7], [3, -12.7]];
 (() => {
   const n = 64, tex = (r, g, b) => { const a = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = (i % 32) < 16 ? 1 : 0, v = (j % 32) < 16 ? 1 : 0, k = (u + v) / 2, q = (j * n + i) * 4, w = 1 - .05 * ((i + j) % 2); a[q] = lerp(255, r, k) * w; a[q + 1] = lerp(252, g, k) * w; a[q + 2] = lerp(246, b, k) * w; a[q + 3] = 255; } const t = new T.DataTexture(a, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  [[-4, -7.8, 3.0, [244, 110, 130]], [4.1, -7.8, 3.0, [92, 168, 236]]].forEach(([cx, cz, r, c]) => {
+  [[-4.7, -10.2, 3.1, [244, 110, 130]], [4.9, -10.2, 3.1, [92, 168, 236]]].forEach(([cx, cz, r, c]) => {
     const P = [], N = [], uv = [], I = [], R = 14, A = 56; for (let j = 0; j <= R; j++) for (let i = 0; i < A; i++) { const a = i / A * TAU, q = r * j / R * (1 + (j === R ? .02 * sin(a * 24) : 0)), x = cx + cos(a) * q, z = cz + sin(a) * q * .95; P.push(x, ground(x, z) + .035, z); N.push(0, 1, .1); uv.push(x * .42, z * .42); }
     for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) { const a = j * A + i, b = j * A + (i + 1) % A; I.push(a, b, a + A, b, b + A, a + A); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(I); const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: tex(...c), roughness: .9, side: T.DoubleSide })); m.receiveShadow = true; world.add(m);
@@ -4808,7 +4808,7 @@ function call(zone, quiet) {
   const have = new Set(crowd.map(a => a.id)), all = Object.keys(SPEC), own = all.filter(i => SPEC[i].zone === zone && !have.has(i)), any = all.filter(i => !have.has(i) && SPEC[i].zone <= max(zone, 1));
   const id = own.length ? pick(own) : any.length ? pick(any) : pick(all.filter(i => !have.has(i))); const hs = homes.filter(h => zone === 0 ? h.at.z > -10 : true), h = zone === 0 ? pick(hs) : homes[zone + 1];
   const a = new Animal(id); crowd.push(a); G.running++; h.wig.v += 3.4; const d = h.door, y = zone === 5 ? d.y : ground(d.x, d.z); a.pos.set(d.x, y, d.z); a.yaw = a.yawT = d.x > 0 ? -.5 : .5; const s0 = [1, 1.12, 1.25, 1.35, 1.5, 1.6][zone]; a.grow = .01; a.set('idle'); a.zone = zone;
-  if (!quiet) snd.spot(zone); fx.burst(d.x, y + 1.2, d.z, 10, [0xfff2a0, 0xffffff, 0xffc0d8], 2.4 + zone * .5, .1 + zone * .055); for (let i = 0; i < 5; i++) fx.glow({ x: d.x, y: y + 1.2, z: d.z, c: 0xfff0b0, s: 2 + zone * .9, L: .5 + i * .12, d: 0 });
+  if (!quiet) snd.spot(zone); fx.burst(d.x, y + 1.2, d.z, 10, [0xfff2a0, 0xffffff, 0xffc0d8], 2.4 + zone * .5, .1 + zone * .055); for (let i = 0; i < 2; i++) fx.glow({ x: d.x, y: y + 1.2, z: d.z, c: 0xfff0b0, s: .9 + zone * .45, L: .4 + i * .1, d: 0 });
   tween(.45, k => { a.grow = s0 * max(.01, outBack(k)); }, () => { a.jump = .5; });
   let sl = slots.findIndex(s => !s); if (sl >= 0) { slots[sl] = a; a.slot = sl; } const end = sl >= 0 ? v3(SLOTX[sl], 0, -1.36) : spotFor(a);
   later(.85, () => { const P = [v3(d.x, y, d.z)]; if (zone === 5) P.push(v3(-4.2, 13.4, -34), v3(1.2, 8.4, -23), v3(.4, 3.4, -13)); else if (zone > 0) for (let z = d.z + 3; z < -7; z += 3.2) P.push(v3(pathX(z), 0, z)); if (sl >= 0) P.push(v3(end.x * (zone ? .5 : 1.35), 0, -4.4)); P.push(end); a.go(P, [2.1, 3.1, 4.1, 5, 5.8, 6.2][zone], arrived, { s0, s1: 1, fly: zone === 5 }); });
@@ -4832,7 +4832,7 @@ function received(a, t, n) {
   for (const b of crowd) if (b !== a && b.mode === 'wait') { b.after = 'wait'; b.set('clap'); } else if (b.mode === 'sit') b.happy = 1.5;
   if (slots[a.slot] === a) slots[a.slot] = null; later(.5, () => call(zoneOf(n)));
   later(.2, () => { if (crowd.length + 1 >= FULL && G.cyc + G.running + 1 >= FULL) { G.pending = true; G.pendT = 0; } else newCone(.35); });
-  later(1.9, () => { if (G.phase !== 'shop') return; a.slot = null; const p = spotFor(a); a.go([a.pos.clone(), v3(a.pos.x * 1.25, 0, -3.4), v3((a.pos.x * 1.2 + p.x) / 2, 0, (-3.4 + p.z) / 2), p], 2.4, () => { a.set('sit'); a.yawT = -a.pos.x * .05; a.eatT = 1; t.low(); a.home = 1; fillSlots(); }); });
+  later(1.9, () => { if (G.phase !== 'shop') return; a.slot = null; const p = spotFor(a); a.go([a.pos.clone(), v3(a.pos.x * 1.3, 0, -3.4), v3((a.pos.x * 1.2 + p.x) / 2, 0, (-3.4 + p.z) / 2), p], 2.6, () => { a.set('sit'); a.yawT = -a.pos.x * .05; a.eatT = 1; t.low(); a.home = 1; fillSlots(); }); });
 }
 function fillSlots() { for (const a of crowd) if (a.slot == null && !a.served && a.mode === 'sit') { const i = slots.findIndex(s => !s); if (i < 0) return; slots[i] = a; a.slot = i; spots[a.spot] = null; a.go([a.pos.clone(), v3(SLOTX[i] * 1.2, 0, -3.6), v3(SLOTX[i], 0, -1.36)], 1.7, () => { a.set('wait'); a.yawT = 0; }); } }
 // つぶの流れ
