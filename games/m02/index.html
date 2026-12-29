@@ -4817,6 +4817,8 @@ const FISH_FMAP = /* glsl */`
      diffuseColor.rgb = e; }
    else if (vK.x < 2.5) diffuseColor.rgb = vec3(.80,.83,.88);
    else diffuseColor.rgb = vc; }`;
+/* 金の仕上げ：明るさを 琥珀 → 金 → 明るい金 → 照り に割り当てる。空や光が変わっても金色のまま */
+const GOLD_RAMP = `{ float l = dot(outgoingLight, vec3(.30,.55,.15)); vec3 gr = mix(vec3(.20,.045,.003), vec3(.74,.27,.012), smoothstep(.05,.40,l)); gr = mix(gr, vec3(.98,.58,.055), smoothstep(.40,.86,l)); gr = mix(gr, vec3(1.35,1.12,.52), smoothstep(.98,1.7,l)); outgoingLight = mix(outgoingLight, gr, GK); }`;
 function fishBodyMat(sp, tex) {
   const n = TEX.scaleN.clone(); n.repeat.set(...sp.scale); n.needsUpdate = true;
   const m = new THREE.MeshPhysicalMaterial({ map: tex, vertexColors: true, normalMap: n, normalScale: new THREE.Vector2(1, 1).multiplyScalar(sp.sk ?? .55), roughness: sp.gold ? .30 : .40, metalness: 0, clearcoat: sp.gold ? .7 : .45, clearcoatRoughness: .22, envMap: sp.gold ? TEX.envGold : TEX.envWater, envMapIntensity: sp.gold ? 1.15 : 1 });
@@ -4826,13 +4828,14 @@ function fishBodyMat(sp, tex) {
     fNormal: 'vec3 nBase = normal; if (vK.x < .5) {\n#include <normal_fragment_maps>\n normal = normalize(mix(nBase, normal, smoothstep(.16,.32,vS))); }',
     fEmis: `if (vK.x > .5 && vK.x < 1.5) { totalEmissiveRadiance += vec3(1.5)*smoothstep(.20,.13,length(vFuv-vec2(.20,.27))) + vec3(.7)*smoothstep(.10,.05,length(vFuv-vec2(-.20,-.18))); }
       totalEmissiveRadiance += diffuseColor.rgb*(.07 + uNight*.32) + vec3(1.,.62,.12)*max(vTn.w,0.)*(.14 + .42*diffuseColor.rgb);${sp.gold ? 'if (vK.x < .5) { float sw = fract(vS*.55 - uTime*.20 + vFuv.y*.25); totalEmissiveRadiance += diffuseColor.rgb*vec3(.10,.055,.0) + vec3(1.,.80,.34)*exp(-pow((sw-.5)*15.,2.))*.42; }' : ''}`,
-    fPre: `{ float fr = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${sp.gold ? 'vec3(1.,.74,.30)' : '(vWP.y < 0. ? uWTop : vec3(.8,.9,1.))'} * fr * (.25 + .5*max(normal.y,0.)) * .6; }`,
+    fPre: `{ float fr = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${sp.gold ? 'vec3(1.,.74,.30)' : '(vWP.y < 0. ? uWTop : vec3(.8,.9,1.))'} * fr * (.25 + .5*max(normal.y,0.)) * .6; }` + (sp.gold ? 'if (vK.x < .5) ' + GOLD_RAMP.replace('GK', '.82') : ''),
     fEnd: 'if (vTn.w < 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.055,.20,.30), -vTn.w);' });
 }
 function fishFinMat(sp) {
   const m = new THREE.MeshStandardMaterial({ map: TEX.fin, vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .42, metalness: 0, envMap: TEX.envWater, envMapIntensity: .6 });
   return patch(m, { key: 'fishF' + (sp.gold ? 'g' : ''), vPars: FISH_VPARS, vNormal: FISH_VN, vPos: FISH_VP, fPars: 'varying vec3 vK; varying vec4 vTn; varying vec2 vFuv; varying float vS;',
     fMap: 'diffuseColor.rgb *= vTn.rgb;', fEmis: `totalEmissiveRadiance += diffuseColor.rgb*(${sp.gold ? '.28' : '.20'} + uNight*.35) + vec3(1.,.62,.12)*max(vTn.w,0.)*.28;`,
+    fPre: sp.gold ? GOLD_RAMP.replace('GK', '.70') + ' diffuseColor.a = min(1., diffuseColor.a*1.45);' : '',
     fEnd: 'if (vTn.w < 0.) { gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.055,.20,.30), -vTn.w); gl_FragColor.a = mix(gl_FragColor.a, smoothstep(.12,.42,gl_FragColor.a), -vTn.w); }' });
 }
 /* ---- インスタンス描画：魚はどこに居ても同じ仕組みで描く ---- */
@@ -5371,7 +5374,11 @@ function tryAttract(dt) {
     if (!canCatch || bd > R) { f.att = Math.max(0, f.att - dt * .5); continue; }
     field = Math.max(field, 1 - bd / R * .6); if (f.pos.z < -3.4) { f.att += dt * (f.cls === 2 ? .8 : 1.2); f.tg.set(pole.x, pole.y, 0); f.lane = 0; f.tt = 3; f.dash = .3; f.glow = Math.max(f.glow, .25); if (f.pos.z < -2.5) continue; }
     const s = bd / R; if (!best || s < best.s) best = { f, s }; }
-  M.fieldT = canCatch ? field : 0; if (!best || G.cool > 0) return; const free = G.hook.findIndex(h => !h), w = G.hook.reduce((a, h) => a + (h ? VOL[Math.min(2, h.cls)] : 0), 0); const inb = fish.reduce((a, q) => a + (q.state === 'fly' && q.end === land ? VOL[q.cls] : 0), G.vol); if (free < 0 || (w > 0 && w + VOL[best.f.cls] > 6.2) || (G.phase === 'play' && inb >= CAP)) { best.f.wig = Math.max(best.f.wig, .4); return; }
+  M.fieldT = canCatch ? field : 0; if (!best) G.wait = Math.max(0, (G.wait || 0) - dt * 2); if (!best || G.cool > 0) return; const free = G.hook.findIndex(h => !h), w = G.hook.reduce((a, h) => a + (h && h.state !== 'fly' ? VOL[Math.min(2, h.cls)] : 0), 0); const inb = fish.reduce((a, q) => a + (q.state === 'fly' && q.end === land ? VOL[q.cls] : 0), G.vol); const fullB = G.phase === 'play' && inb >= CAP;
+  if (fullB || free < 0 || (w > 0 && w + VOL[best.f.cls] > 6.2)) { best.f.wig = Math.max(best.f.wig, .4); if (fullB || G.hook.some(h => h && h.state === 'fly')) return;
+    /* 磁石がいっぱいでも、ねらい続ければ、先についた魚が1匹バケツへ跳ねて場所をあける */
+    G.wait = (G.wait || 0) + dt; if (G.wait > (free < 0 ? 2 : 1.1)) { const h = G.hook.filter(h => h && h.state === 'hook').sort((a, b) => b.ht - a.ht)[0]; if (h) { G.wait = 0; toBucket(h, 0); } } return; }
+  G.wait = 0;
   const f = best.f; f.state = 'pull'; f.slot = free; f.pt = 0; G.hook[free] = f; G.cool = .42 + nn * .16; f.face = Math.cos(f.yaw) >= 0 ? 1 : -1; sfx('tug'); if (G.demo) G.auto++;
 }
 function hookPose(f, dt, qOut, pOut) { const s = SLOTS[f.slot], th = f.phi + PI / 2; _qz.setFromAxisAngle(_Z, th); qOut.copy(_qz); if (f.face < 0) qOut.multiply(_qx); slotWorld(f.slot, _p); _f.set(.5 + f.sp.ring * 1.55, f.sp.ringY || 0, 0).multiplyScalar(f.scale).applyQuaternion(qOut); pOut.copy(_p).sub(_f); }
