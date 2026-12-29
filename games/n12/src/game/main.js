@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadModels, GEO } from './assets.js';
+import { loadFirst, loadRest, LOAD, GEO } from './assets.js';
 import { World } from './world.js';
 import { G } from './mats.js';
 import { Water } from './water.js';
@@ -14,7 +14,7 @@ import { Play } from './play.js';
 import { KINDS, ISLES, byId, isleH } from './shared.js';
 import { clamp, lerp, ss, sin, cos, exp, PI, TAU, max, min, abs, hypot, floor, atan2 } from './util.js';
 import { POSES } from './poses.js';
-const DBG = /[#&]dbg/.test(location.hash), KEY = 'n12-fune';
+const PACKS = ['far', 'sea', 'palm', 'snow', 'mead', 'mush', 'volc', 'light'], DBG = /[#&]dbg/.test(location.hash), KEY = 'n12-fune';
 class Cam {
   constructor(c, g) { this.c = c; this.g = g; this.p = new V3; this.l = new V3; this.f = 40; this.t = this.d = 1; this.sway = 1; this.n = 'home'; this.cut('home'); }
   ev(n) { const q = POSES[n](this.g); return q; }
@@ -27,7 +27,7 @@ class Cam {
 }
 class Game {
   constructor() {
-    loadModels(); const cv = this.cv = document.getElementById('c'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
+    loadFirst('harbor'); const cv = this.cv = document.getElementById('c'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
     this.time = 0; this.fl = 0; this.voyage = 0; this.pool = {}; this.world = new World(r); const sc = this.world.scene; this.water = new Water(r); sc.add(this.water.mesh); this.fx = new Fx(sc); this.post = new Post(r); this.audio = new Audio; this.ship = new Ship(sc, this.water, this.fx); this.climax = new Climax(this); this.play = new Play(this); this.cam = new Cam(this.world.cam, this);
     this.q = min(devicePixelRatio || 1, 2); this.qs = min(this.q, 1.6); this.resize(); addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
     document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) { this.audio.c && this.audio.c.suspend && this.audio.c.suspend(); } else if (this.audio.c) this.audio.unlock(); }); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
@@ -51,6 +51,6 @@ class Game {
 }
 let g; const boot = () => {
   g = new Game; const pl = document.getElementById('p'); if (pl) { pl.className = 'o'; setTimeout(() => pl.remove(), 1200); } window.__game = { state: () => ({ t: +g.time.toFixed(2), ...g.play.state(), cam: g.cam.n, q: +g.qs.toFixed(2), draws: g.r.info.render.calls, tris: g.r.info.render.triangles }) };
-  if (DBG) { window.__g = g; window.__THREE = THREE; window.__H = { isleH, G, KINDS, ISLES, byId, POSES, GEO, toy, V3, Rider }; window.__step = (s, d = 1 / 30) => { for (let i = 0; i < Math.round(s / d); i++) g.update(d); g.render(); return window.__game.state(); }; g.render(); return; }
-  const loop = n => { requestAnimationFrame(loop); g.frame(n); }; requestAnimationFrame(loop);
+  if (DBG) { window.__g = g; window.__THREE = THREE; window.__H = { isleH, G, KINDS, ISLES, byId, POSES, GEO, toy, V3, Rider }; window.__step = (s, d = 1 / 30) => { for (let i = 0; i < Math.round(s / d); i++) g.update(d); g.render(); return window.__game.state(); }; g.render(); loadRest(PACKS); window.__load = LOAD; return; }
+  loadRest(PACKS); const loop = n => { requestAnimationFrame(loop); g.frame(n); }; requestAnimationFrame(loop);
 }; requestAnimationFrame(() => setTimeout(boot, 30));

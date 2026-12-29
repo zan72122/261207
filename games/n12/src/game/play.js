@@ -5,6 +5,7 @@ import { G, lin } from './mats.js';
 import { KINDS, ISLES, byId, world, isleH, dockD, outline, QUAY, PIER, SLOTS, CAP } from './shared.js';
 import { HC } from './crew.js';
 import { DECOS } from './ship.js';
+import { LOAD } from './assets.js';
 import { sin, cos, PI, TAU, min, max, exp, lerp, rnd, clamp, abs, ss, hypot, atan2, damp, pick, floor, random } from './util.js';
 const _a = new V3, _b = new V3, _v = new V3, wrap = a => ((a + PI) % TAU + TAU) % TAU - PI, HOME = byId.home;
 const quaySpot = i => { const row = i < 8 ? 2 : i < 16 ? 1 : 0, k = i % 8; return new V3(...world(HOME, (k - 3.5) * QUAY.dx, QUAY.y[row], QUAY.z[row] - .1)); };
@@ -13,7 +14,7 @@ const TOD = [0, .6, 1.3, 1.95, 2.5, 3.0];
 export class Play {
   constructor(g) {
     this.g = g; this.st = 'none'; this.q = []; this.idle = 0; this.ptr = new Map; this.carried = new Set; this.home = byId.home; this.aboard = Array(CAP).fill(null); this.log = { deliv: [], visited: [] }; this.voyage = 0; this.tod = 0; this.camYaw = 0; this.ray = new THREE.Raycaster; this.nd = new THREE.Vector2; this.pl = new THREE.Plane(new V3(0, 1, 0), 0); this.goal = null; this.wait = []; this.rg = [];
-    const s = g.world.scene; this.hand = toy('hand', { cast: false, refl: false }); this.hand.visible = false; this.hand.mats.forEach(m => { m.u.uSelf.value = 1; m.u.uFogK.value = 0; }); s.add(this.hand); this.hk = 0;
+    const s = g.world.scene; this.hand = toy('hand', { cast: false, refl: false }); this.hand.visible = false; { const f = m => { m.u.uSelf.value = 1; m.u.uFogK.value = 0; }; this.hand.mats.forEach(f); this.hand.onMat = f; } s.add(this.hand); this.hk = 0;
     this.rings = [...Array(7)].map((_, i) => { const r = toy('ring', { cast: false }); r.visible = false; s.add(r); r.i = i; return r; });
     this.stars = KINDS.map((K, i) => { const p = quaySpot(i), st = toy('medal', { cast: false, refl: false }); st.position.set(p.x + .30, p.y + .07, p.z + .62); st.rotation.x = -.95; st.scale.setScalar(1.15); st.visible = false; s.add(st); return st; });
     this.gift = glow(1.6); this.gift.visible = false; s.add(this.gift);
@@ -39,7 +40,7 @@ export class Play {
   }
   unboard(r, p, ry, at, cb) { const g = this.g, i = this.aboard.indexOf(r); if (i >= 0) this.aboard[i] = null; r.at = at; r.gT = 0; g.audio.hop(); const s = g.ship, q = s.slotAnchor(max(i, 0)); s.vy += .5 * r.K.w; s.vr += q.x * r.K.w * .5; this.recount(); r.hop(null, p, ry, { d: .85, h: 2.4, cb }); }
   depart() {
-    if (this.st !== 'home' && this.st !== 'port' || this.leaving) return; const g = this.g, s = g.ship; for (const P of this.ptr.values()) if (P.r?.drag) { P.r.drag = false; P.r.lively = 1; this.back(P.r); P.r = null; } this.leaving = true; this.idle = 0; this.hk = 0; s.bellGlow = 0; s.ring(1.2); g.audio.bellRing(1); this.crew.forEach((r, i) => this.later(.1 + i * .07, () => r.cheer(.9))); const from = this.st;
+    if (this.st !== 'home' && this.st !== 'port' || this.leaving) return; const g = this.g, s = g.ship; if (!LOAD.done) { s.ring(.6); g.audio.bellRing(.5); if (!this.hurry) { this.hurry = true; LOAD.on.push(() => { this.hurry = false; this.later(.2, () => this.depart()); }); } return; } for (const P of this.ptr.values()) if (P.r?.drag) { P.r.drag = false; P.r.lively = 1; this.back(P.r); P.r = null; } this.leaving = true; this.idle = 0; this.hk = 0; s.bellGlow = 0; s.ring(1.2); g.audio.bellRing(1); this.crew.forEach((r, i) => this.later(.1 + i * .07, () => r.cheer(.9))); const from = this.st;
     this.later(.55, () => { s.upT = 1; g.audio.sailUp(); }); this.later(1.3, () => { g.audio.horn(.8); (from === 'home' ? this.quay.filter(r => r.at === 'quay') : this.stay || []).forEach((r, i) => this.later(i * .05, () => r.cheer(1))); });
     this.later(2.0, () => { this.leaving = false; s.still = false; this.wait.forEach(r => { if (r.at === 'wait') r.at = 'gone'; }); const left = DECOS.filter(d => !this.log.visited.includes(d)); if (left.length) { this.st = 'sail'; this.goal = this.nearest(left); this.hold = 0; this.sailT = 0; this.aimT = 0; this.mine = undefined; s.spd = .6; g.cam.to('sail', 3.4); this.camYaw = s.ry; g.audio.mode = 'sail'; this.layRings(); } else this.dusk(); });
   }

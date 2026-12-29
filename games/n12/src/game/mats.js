@@ -45,11 +45,11 @@ const CLOTH = `uniform float uCloth,uTime; uniform vec3 uClothA;`, CLOTHV = `#in
  {float w=uCloth*(.35*sin(position.z*uClothA.x+position.y*uClothA.y-uTime*uClothA.z)+.2*sin(position.z*uClothA.x*2.1-uTime*uClothA.z*1.7+position.y*2.)); transformed.x+=w*min(1.,length(position.yz)*.8);}`;
 export function toyMat({ glass = false, cloth = null, double = false, tint = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, side: double ? THREE.DoubleSide : THREE.FrontSide, transparent: glass, depthWrite: !glass });
-  const uni = { uEmis: { value: new THREE.Color(0, 0, 0) }, uTintC: { value: new THREE.Color(1, 1, 1) }, uTintK: { value: 0 }, uSelf: { value: 0 }, uGl: { value: 1 }, uAlpha: { value: 1 }, uFogK: { value: 1 } }; m.u = uni;
+  const uni = { uEmis: { value: new THREE.Color(0, 0, 0) }, uTintC: { value: new THREE.Color(1, 1, 1) }, uTintK: { value: 0 }, uSelf: { value: 0 }, uGl: { value: 1 }, uAlpha: { value: 1 }, uFogK: { value: 1 }, uHaze: { value: 0 } }; m.u = uni;
   if (cloth) { uni.uCloth = { value: cloth[0] }; uni.uClothA = { value: new THREE.Vector3(cloth[1], cloth[2], cloth[3]) }; uni.__v = { value: v => v.replace('#include <begin_vertex>', CLOTHV) }; }
   return patch(m, {
     key: 'toy' + (glass ? 'g' : '') + (cloth ? 'c' : '') + (tint ? 't' : ''), uni, vpars: TOY_VP + (cloth ? CLOTH : '') + (tint ? 'attribute vec3 aTint; varying vec3 vTint;' : ''), vert: TOY_V + (tint ? 'vTint=aTint;' : ''),
-    pars: `varying vec4 vC,vMt; varying vec3 vWp,vLp; uniform vec3 uEmis,uTintC; uniform float uTintK,uSelf,uAlpha,uGl,uFogK; ${tint ? 'varying vec3 vTint;' : ''}`,
+    pars: `varying vec4 vC,vMt; varying vec3 vWp,vLp; uniform vec3 uEmis,uTintC; uniform float uHaze,uTintK,uSelf,uAlpha,uGl,uFogK; ${tint ? 'varying vec3 vTint;' : ''}`,
     frag: {
       '#include <color_fragment>': `vec3 alb=pow(vC.rgb,vec3(2.2)); alb=mix(alb,uTintC,uTintK); ${tint ? 'alb*=vTint;' : ''} float kind=vMt.z; if(kind>3.5&&kind<4.5){float y=vLp.y,w=fwidth(y)*.8+.002; vec3 red=mix(vec3(1.,.105,.085),vec3(.80,.05,.05),smoothstep(.1,-.5,y)); vec3 cr=mix(alb,vec3(1.,.86,.66),0.); float ln=0.; for(int i=0;i<4;i++){ln=max(ln,1.-smoothstep(.011,.011+w,abs(y-(-.24+.12*float(i)))));} red=mix(red,vec3(1.,.88,.76),ln); alb=mix(red,vec3(1.,.96,.90),smoothstep(.150-w,.150+w,y)); float pl=abs(fract((y+.02)/.13)-.5); alb=mix(alb,mix(vec3(1.,.86,.66),vec3(.72,.56,.38),smoothstep(.455,.49,pl)*.75),smoothstep(.215-w,.215+w,y));} diffuseColor.rgb=alb;`,
       '#include <roughnessmap_fragment>': 'float roughnessFactor=mix(vMt.y,.55,uTintK);', '#include <metalnessmap_fragment>': 'float metalnessFactor=vMt.x*(1.-uTintK);',
@@ -63,7 +63,7 @@ export function toyMat({ glass = false, cloth = null, double = false, tint = fal
   vec3 fr=textureLod(envMap,reflect(-Vw,Nw),0.).rgb*(.05+.95*pow(1.-nv,4.)); float tw=pow(saturate(dot(reflect(-Vw,Nw),uSunW)),50.)*2.; outgoingLight=bodyC+min(fr,vec3(2.))*.8+tw;}
  vec3 pul; float lt=lightField(vWp,pul); lt=max(lt,uSelf); vec3 day=outgoingLight; outgoingLight=grade(outgoingLight,lt);
  outgoingLight+=pul*(alb*.34+.05)*(.55+.45*Nw.y)*uNight; outgoingLight+=uSkyM*pow(1.-nv,3.)*(.10+.55*uNight)*(alb*.5+.5)*ao; outgoingLight+=uEmis*(.05+.40*alb+1.0*pow(1.-nv,2.6))+alb*vMt.w*2.*uGlow*uGl;
- outgoingLight=mix(outgoingLight,fogged(outgoingLight,vWp),uFogK);
+ outgoingLight=mix(outgoingLight,fogged(outgoingLight,vWp),uFogK); if(uHaze>0.)outgoingLight=mix(outgoingLight,skyCol(normalize(vWp-cameraPosition)),uHaze);
  ${glass ? 'diffuseColor.a=saturate(.16+.8*pow(1.-nv,2.2)+dot(outgoingLight,vec3(.12)))*uAlpha;' : ''}
  #include <opaque_fragment>`,
     }
