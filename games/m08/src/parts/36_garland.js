@@ -15,6 +15,8 @@ PARTS.Garland = class {
   add({ map, uv = [0, 0, 1, 1], gold = false }) {
     const i = this.count % this.n, o = this.flags[i]; if (this.count >= this.n || gold) o.m.material = this.gold; const g = o.d.geometry.clone(), a = g.attributes.uv; for (let k = 0; k < a.count; k++) a.setXY(k, uv[0] + a.getX(k) * uv[2], uv[1] + a.getY(k) * uv[3]); o.d.geometry = g; o.d.material.map = map; o.d.material.needsUpdate = true; o.f.visible = true; o.s.x = 0; o.s.t = 1; o.w.kick(5); this.count++; return i;
   }
+  /* 顔の絵が受ける明るさ */
+  set lit(c) { for (const o of this.flags) o.d.material.color.copy(c); }
   breeze(v = 1.5) { this.flags.forEach((o, i) => o.w.kick(v * Math.sin(i))); }
   update(dt) { this.t += dt; this.flags.forEach((o, i) => { if (!o.f.visible) return; o.f.scale.setScalar(Math.max(.001, o.s.step(dt)) * this.size); o.f.rotation.set(Math.sin(this.t * 1.1 + i * .7) * .07, 0, o.w.step(dt) * .4 + Math.sin(this.t * .9 + i) * .03); }); }
 };

@@ -56,7 +56,7 @@ def ball(c,r,mat,col,n=24,**k):
 def quad(p,mat,col,**k): push(np.array(p,float),np.array([[0,1,2],[0,2,3]]),mat,col,**k)
 C=lambda *a:oklch(*a)
 # ---- 色
-wallBlue=C(.845,.048,205); cream=C(.935,.028,88); honey=C(.80,.095,72); honeyD=C(.66,.095,60); teal=C(.62,.075,195); brass=C(.80,.12,85); terra=C(.66,.12,42); leaf=C(.62,.13,138); leaf2=C(.72,.14,128); linen=C(.90,.030,80); red=C(.62,.17,28)
+wallBlue=C(.845,.048,205); cream=C(.935,.028,88); honey=C(.80,.095,72); honeyD=C(.66,.095,60); teal=C(.62,.075,195); brass=C(.80,.12,85); terra=C(.66,.12,42); leaf=C(.70,.13,140); leaf2=C(.78,.14,128); linen=C(.90,.030,80); red=C(.62,.17,28)
 X0,X1,Z0,Z1,H=-3.6,3.6,-1.95,4.6,3.3; DX0,DX1,DH=1.86,2.90,1.72 # 扉の穴
 json_=dict(door=[DX0,DX1,DH],zback=Z0)
 # ---- 床・壁
@@ -75,7 +75,7 @@ def arch(off0,off1,z0,z1,mat,col,**k):
             t=0 if s==0 else 1 if s==1 else (b/abs(off1-off0) if s==b else 1-b/abs(off1-off0)); V.append([p[0]*(1-t)+q[0]*t,p[1]*(1-t)+q[1]*t,z])
     F=[]
     for i in range(len(prof)-1):
-        for j in range(m-1): F+=[[i*m+j,(i+1)*m+j+1,i*m+j+1],[i*m+j,(i+1)*m+j,(i+1)*m+j+1]]
+        for j in range(m-1): F+=[[i*m+j,i*m+j+1,(i+1)*m+j+1],[i*m+j,(i+1)*m+j+1,(i+1)*m+j]]
     push(np.array(V),np.array(F),mat,col,**k)
 arch(-.05,.11,Z0-.16,Z0+.075,'paint',C(.60,.085,190),rough=.45,var=0)
 box(DX0-.02,DX1+.02,-.01,.03,Z0-.25,Z0+.10,'wood',honeyD,.01)
@@ -125,13 +125,13 @@ def plant(c,s,seed):
         v=[];F=[]; m=9
         for t in np.linspace(0,1,m): w=np.sin(np.pi*min(1,t*.98+.02))**.8*.052*s; y=(t-.25)*.21*s; v+=[[-w,y,.012*s*np.cos(t*3)],[0,y,-.012*s+.012*s*np.cos(t*3)],[w,y,.012*s*np.cos(t*3)]]
         for j in range(m-1): F+=[[3*j,3*j+1,3*j+4],[3*j,3*j+4,3*j+3],[3*j+1,3*j+2,3*j+5],[3*j+1,3*j+5,3*j+4]]
-        v=np.array(v); MM=np.array(M); v=v@MM[:3,:3].T+MM[:3,3]; F=np.array(F); push(np.concatenate([v,v+1e-4]),np.concatenate([F,F[:,::-1]+len(v)]),'paint',leaf if i%2 else leaf2,rough=.45,var=.12)
+        v=np.array(v); MM=np.array(M); v=v@MM[:3,:3].T+MM[:3,3]; F=np.array(F); fn=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); vn=np.zeros_like(v); [np.add.at(vn,F[:,k],fn) for k in range(3)]; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-9; push(v+vn*.004*s,F,'paint',leaf if i%2 else leaf2,rough=.45,var=.10); push(v-vn*.004*s,F[:,::-1],'paint',leaf if i%2 else leaf2,rough=.45,var=.10)
 plant((1.72,.0,-1.66),1.15,2); plant((3.12,0,-1.60),1.5,5)
 def sack(c,s,col,seed): 
     M=Matrix.Translation(c)@Matrix.Scale(s,4); lathe([(.001,0),(.17,.0),(.215,.05),(.225,.18),(.205,.33),(.15,.42),(.085,.455),(.075,.475),(.12,.53),(.11,.54),(.05,.49),(.001,.485)],'paint',col,M=M,n=30,rough=.95); tube([[np.sin(q)*.084*s+c[0],.463*s+c[1],np.cos(q)*.084*s+c[2]] for q in np.linspace(0,2*np.pi,20)],.014*s,'paint',terra,n=8)
 sack((-3.18,0,.10),1.25,linen,1); sack((-2.98,0,.72),1.0,C(.84,.045,75),2)
 # 吊りランプ
-lamps=[(-1.30,2.30,-.95),(1.86,2.30,-.95)]
+lamps=[(-.98,2.52,-.95),(1.38,2.52,-.95)]
 for lx,ly,lz in lamps:
     tube([[lx,ly+.16,lz],[lx,H,lz]],.009,'paint',C(.35,.03,60),n=8); lathe([(.030,.19),(.034,.15),(.075,.125),(.155,.045),(.205,-.035),(.212,-.05),(.200,-.047),(.148,.032),(.07,.105),(.001,.115)],'paint',teal,c=(lx,ly,lz),n=40,rough=.28)
 json_['lamps']=lamps
