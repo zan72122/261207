@@ -19,11 +19,11 @@ export class Sound {
     const c = this.ctx = ctx || new AC();
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -16; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .22; lim.knee.value = 12;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000; lp.Q.value = .3;
-    this.out = c.createGain(); this.out.gain.value = .85; this.out.connect(lp); lp.connect(lim); lim.connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = .74; this.out.connect(lp); lp.connect(lim); lim.connect(c.destination);
     const len = c.sampleRate * 2.8 | 0, ir = c.createBuffer(2, len, c.sampleRate); // 空の、長くうすい残響
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < len; i++) { const t = i / len; y += ((Math.random() * 2 - 1) - y) * mix(.45, .07, t); d[i] = y * Math.pow(1 - t, 3); } }
     const rv = c.createConvolver(); rv.buffer = ir; this.wet = c.createGain(); this.wet.gain.value = .5; this.wet.connect(rv); rv.connect(this.out);
-    this.music = c.createGain(); this.music.gain.value = .6; this.music.connect(this.out); this.sfx = c.createGain(); this.sfx.gain.value = .8; this.sfx.connect(this.out);
+    this.music = c.createGain(); this.music.gain.value = .6; this.music.connect(this.out); this.sfx = c.createGain(); this.sfx.gain.value = .68; this.sfx.connect(this.out);
     const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // 風：低いうなりと、凧を動かした時の「ふわっ」
     const wind = (rate, type, f, q) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = rate; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.out); s.start(); return [b, g]; };

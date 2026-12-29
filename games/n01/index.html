@@ -4018,7 +4018,7 @@ float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   var k = (a, s = 1) => a.map((v) => v * s);
   var PAL = [
     { top: lch(0.58, 0.125, 248), mid: lch(0.74, 0.1, 238), hor: lch(0.92, 0.045, 218), glow: k(lch(0.95, 0.05, 90), 0.25), sun: k(lch(0.98, 0.045, 88), 1.28), sky: k(lch(0.84, 0.065, 240), 0.62), gnd: k(lch(0.78, 0.07, 125), 0.38), chi: k(lch(0.96, 0.02, 235), 0.62), clo: k(lch(0.82, 0.045, 245), 0.5), fog: lch(0.85, 0.075, 230), dir: [-0.62, 0.74, 0.46], ex: 1, bloom: 0.06, haze: 115e-5, star: 0, sea: lch(0.6, 0.11, 222), deep: lch(0.42, 0.1, 240) },
-    { top: lch(0.56, 0.12, 256), mid: lch(0.79, 0.07, 240), hor: lch(0.95, 0.06, 84), glow: k(lch(0.9, 0.1, 75), 0.6), sun: k(lch(0.95, 0.085, 78), 1.36), sky: k(lch(0.82, 0.06, 260), 0.55), gnd: k(lch(0.82, 0.07, 75), 0.4), chi: k(lch(0.95, 0.03, 50), 0.6), clo: k(lch(0.8, 0.055, 300), 0.46), fog: lch(0.9, 0.055, 80), dir: [-0.78, 0.5, -0.1], ex: 1, bloom: 0.08, haze: 15e-4, star: 0, sea: lch(0.62, 0.08, 215), deep: lch(0.44, 0.08, 245) },
+    { top: lch(0.56, 0.12, 256), mid: lch(0.79, 0.07, 240), hor: lch(0.94, 0.08, 72), glow: k(lch(0.9, 0.11, 68), 0.7), sun: k(lch(0.95, 0.085, 78), 1.36), sky: k(lch(0.82, 0.06, 260), 0.55), gnd: k(lch(0.82, 0.07, 75), 0.4), chi: k(lch(0.95, 0.04, 40), 0.64), clo: k(lch(0.82, 0.06, 335), 0.5), fog: lch(0.89, 0.08, 62), dir: [-0.78, 0.5, -0.1], ex: 1, bloom: 0.08, haze: 15e-4, star: 0, sea: lch(0.62, 0.08, 215), deep: lch(0.44, 0.08, 245) },
     { top: lch(0.42, 0.12, 283), mid: lch(0.66, 0.14, 5), hor: lch(0.83, 0.15, 62), glow: k(lch(0.8, 0.17, 55), 1.35), sun: k(lch(0.8, 0.16, 52), 1.75), sky: k(lch(0.64, 0.12, 320), 0.6), gnd: k(lch(0.72, 0.12, 40), 0.5), chi: k(lch(0.66, 0.12, 345), 0.42), clo: k(lch(0.48, 0.1, 305), 0.42), fog: lch(0.74, 0.125, 40), dir: [0, 0.125, -1], ex: 1, bloom: 0.13, haze: 21e-4, star: 0.15, sea: lch(0.6, 0.13, 40), deep: lch(0.36, 0.1, 300) },
     { top: lch(0.27, 0.09, 278), mid: lch(0.45, 0.12, 320), hor: lch(0.72, 0.13, 35), glow: k(lch(0.68, 0.17, 35), 0.8), sun: k(lch(0.68, 0.15, 30), 0.8), sky: k(lch(0.52, 0.1, 295), 0.62), gnd: k(lch(0.55, 0.09, 330), 0.42), chi: k(lch(0.52, 0.1, 315), 0.42), clo: k(lch(0.36, 0.08, 290), 0.42), fog: lch(0.52, 0.1, 330), dir: [0, 0.02, -1], ex: 1.05, bloom: 0.14, haze: 3e-3, star: 1, sea: lch(0.45, 0.1, 320), deep: lch(0.28, 0.08, 285) }
   ];
@@ -4079,8 +4079,12 @@ void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(uHor,uMid,smoothstep(
       u.uStar.value = mix(A.star, B2.star, t);
       const ve = this.veil || 0;
       if (ve > 1e-3) {
-        u.uVeilC.value.copy(u.uCloudHi.value).add(u.uCloudLo.value).multiplyScalar(0.5).add(s0.copy(u.uSunCol.value).multiplyScalar(0.34));
-        u.uHaze.value = mix(u.uHaze.value, 0.16, ve * ve);
+        u.uVeilC.value.copy(u.uCloudHi.value).add(u.uCloudLo.value).multiplyScalar(0.5).add(s0.copy(u.uSunCol.value).multiplyScalar(0.3));
+        {
+          const c = u.uVeilC.value, m = Math.max(c.r, c.g, c.b, 1e-4);
+          c.multiplyScalar(0.92 / m).lerp(s0.setRGB(0.95, 0.9, 0.92), 0.72);
+        }
+        u.uHaze.value = mix(u.uHaze.value, 0.055, ve * ve);
         u.uFog.value.lerp(u.uVeilC.value, Math.min(1, ve * 1.6));
         u.uGlow.value.multiplyScalar(1 - ve);
       }
@@ -6150,7 +6154,7 @@ void main(){
       v: 0
     },
     { id: "mejiro", n: 3, size: 0.56, b: [0.26, 0.26, 0.4], h: [0.13, 0.35, 0.245], col: lch(0.73, 0.155, 122), belly: lch(0.95, 0.05, 105), beak: ["cone", 0.14, INK2], wing: { L: 0.68, c: 0.4, shape: "round", col: [lch(0.68, 0.15, 125), lch(0.55, 0.1, 130), lch(0.42, 0.06, 130)] }, tail: [0.36, 0.15, 0.04, lch(0.5, 0.09, 130)], leg: 0.15, ring: W, flap: 11, v: 1 },
-    { id: "bluebird", n: 2, size: 0.66, b: [0.26, 0.27, 0.43], h: [0.14, 0.37, 0.25], col: lch(0.58, 0.17, 255), belly: W, beak: ["cone", 0.12, INK2], wing: { L: 0.78, c: 0.42, shape: "round", col: [lch(0.56, 0.18, 256), lch(0.45, 0.15, 262), lch(0.32, 0.08, 265)] }, tail: [0.46, 0.18, 0, lch(0.45, 0.15, 262)], leg: 0.15, flap: 9, paint: [{ col: lch(0.36, 0.09, 265), f: (x, y, z) => z > 0.1 ? sp(-y - z * 0.1, -0.1, 0.02) * sp(-y, 0.22, 0.1) : 0 }], v: 2 },
+    { id: "bluebird", n: 2, size: 0.66, b: [0.26, 0.27, 0.43], h: [0.14, 0.37, 0.25], col: lch(0.58, 0.17, 255), belly: W, beak: ["cone", 0.12, INK2], wing: { L: 0.78, c: 0.42, shape: "round", col: [lch(0.56, 0.18, 256), lch(0.45, 0.15, 262), lch(0.32, 0.08, 265)] }, tail: [0.46, 0.18, 0, lch(0.45, 0.15, 262)], leg: 0.15, flap: 9, paint: [{ col: lch(0.78, 0.14, 62), f: (x, y, z) => sp(-y, -0.1, 0.04) * sp(-y, 0.2, 0.1) * sp(z, -0.34, -0.12) * sp(-z, -0.2, 0) * 0.85 }], v: 2 },
     { id: "swallow", n: 3, size: 0.74, b: [0.21, 0.2, 0.45], h: [0.08, 0.4, 0.21], col: lch(0.36, 0.09, 265), belly: W, beak: ["cone", 0.1, INK2], wing: { L: 1.12, c: 0.34, shape: "point", sweep: 0.42, col: [lch(0.4, 0.1, 262), lch(0.32, 0.07, 265), lch(0.26, 0.05, 265)] }, tail: [0.72, 0.12, 0.8, lch(0.32, 0.07, 265)], leg: 0.1, flap: 7.5, paint: [{ col: lch(0.62, 0.15, 38), f: (x, y, z) => z > 0.46 ? sp(Math.hypot(x * 0.8, (y - 0) * 1.5, z - 0.6), 0.15, 0.09) : 0 }], v: 3 },
     { id: "dove", n: 2, size: 0.86, b: [0.27, 0.27, 0.48], h: [0.17, 0.42, 0.22], col: W, belly: W, beak: ["cone", 0.12, lch(0.82, 0.09, 30)], wing: { L: 0.98, c: 0.5, shape: "round", col: [W, lch(0.95, 0.015, 260), lch(0.9, 0.025, 260)] }, tail: [0.5, 0.3, 0, lch(0.95, 0.012, 260)], leg: 0.14, legCol: lch(0.72, 0.13, 20), flap: 6.8, v: 4 },
     { id: "gull", n: 2, size: 1, b: [0.25, 0.25, 0.52], h: [0.13, 0.46, 0.22], col: W, belly: W, beak: ["hook", 0.2, lch(0.85, 0.16, 85)], wing: { L: 1.3, c: 0.42, shape: "point", sweep: 0.25, col: [lch(0.78, 0.025, 255), lch(0.8, 0.025, 255), INK2], tip: 0.8 }, tail: [0.4, 0.2, 0, W], leg: 0.18, legCol: lch(0.82, 0.15, 80), flap: 4.4, v: 5 },
@@ -7276,7 +7280,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       lp.frequency.value = 7e3;
       lp.Q.value = 0.3;
       this.out = c.createGain();
-      this.out.gain.value = 0.85;
+      this.out.gain.value = 0.74;
       this.out.connect(lp);
       lp.connect(lim);
       lim.connect(c.destination);
@@ -7300,7 +7304,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
       this.music.gain.value = 0.6;
       this.music.connect(this.out);
       this.sfx = c.createGain();
-      this.sfx.gain.value = 0.8;
+      this.sfx.gain.value = 0.68;
       this.sfx.connect(this.out);
       const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0);
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -7914,17 +7918,17 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     const str = G.stage === "fly" && onLine(x, y) < 46 * U2(), kd = near2(kite.p, x, y);
     if (b && bd < 40 * U2() && !(str && G.taut)) return bird(b);
     if (kd < 100 * U2()) return tapKite();
-    if (str) return extend();
-    if (b) return bird(b);
     for (const f of friends) if (G.h < 34 && near2(new V35(f.p.x, f.p.y + f.size * 0.55, f.p.z), x, y) < Math.max(40 * U2(), f.size * 0.5 * project(f.p).ppu)) {
       f.cheer(1);
       sound.critter(f.voice);
       fx.spark(new V35(f.p.x, f.p.y + f.size * 1.1, f.p.z), 6, 1.4, 0.3, [1.7, 1, 1.1]);
       return;
     }
+    if (str) return extend();
+    if (b) return bird(b);
     for (const o of balloons) if (o.near) {
       const q = project(new V35(o.g.position.x, o.g.position.y + 5, o.g.position.z));
-      if (Math.hypot(q.x - x, (q.y - y) * 0.8) < 3.6 * q.ppu) {
+      if (q.d > 3 && Math.hypot(q.x - x, (q.y - y) * 0.8) < 3.6 * q.ppu) {
         o.tap();
         sound.horn();
         sound.whoosh(0.05);
@@ -7933,7 +7937,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
     }
     for (const c of nearC) if (!c.gone && c.a > 0.3) {
       const q = project(new V35(c.x, c.y, c.z));
-      if (Math.hypot((q.x - x) * 0.8, q.y - y) < c.w * 0.62 * q.ppu) return popCloud(c);
+      if (q.d > 3 && Math.hypot((q.x - x) * 0.8, q.y - y) < c.w * 0.62 * q.ppu) return popCloud(c);
     }
     for (let i = midC.length - 1; i >= 0; i--) {
       const c = midC[i], q = project(new V35(c.x, c.y, c.z));
@@ -8266,8 +8270,8 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
         show(new V35(first ? x + 0.25 : K.x + Math.sin(u * 2) * 2.4, K.y - 1.35 * s2, K.z + 0.9), s2);
         G.taps = 0;
       }
-    } else if (G.stage === "circle" && G.idle > 7) {
-      const p = new V35(C2.p.x + Math.sin(u * 2) * 5, C2.p.y - 3, C2.p.z + 6), s2 = 118 * U2() / project(p).ppu;
+    } else if (G.stage === "circle" && G.idle > 10) {
+      const p = new V35(C2.p.x + Math.sin(u * 2) * 5, C2.p.y - 8, C2.p.z + 6), s2 = 118 * U2() / project(p).ppu;
       show(p, s2);
     } else G.taps = 0;
     const s = damp(glove.scale.x, on, 9, dt);
@@ -8278,7 +8282,7 @@ outgoingLight += (diffuseColor.rgb*.75+.12)*uRim*fr*sat1(vMat.y+.15)*(.55+.45*cl
   }
   function budUpdate(dt) {
     const L = line.len;
-    let t = 0.62;
+    let t = 0.42;
     if (G.h > 7) {
       for (let i = 4; i < 60; i++) {
         const q2 = i / 60;
