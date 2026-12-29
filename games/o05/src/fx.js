@@ -24,7 +24,7 @@ class Pool {
     this.i = (k + 1) % this.n;
     this.a[k] = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: -9, drag: 1.2, s: 0.2, life: 1, t: 1, a: rnd(TAU), b: rnd(TAU), c: rnd(TAU), wa: rnd(-7, 7), wb: rnd(-7, 7), wc: rnd(-7, 7), flat: false, grow: 0 }, o);
     this.a[k].t = this.a[k].life;
-    this.im.setColorAt(k, col.set(o.col || 0xffffff));
+    this.im.setColorAt(k, col.set(o.col || 0xffffff).multiplyScalar(o.dim || 1));
     this.im.instanceColor.needsUpdate = true;
   }
   step(dt) {
@@ -53,11 +53,11 @@ export class FX {
   constructor(scene) {
     const basic = (o = {}) => new MeshBasicMaterial({ color: 0xffffff, ...o });
     const conf = new BoxGeometry(1, 0.62, 0.06);
-    this.conf = new Pool(scene, conf, new MeshLambertMaterial({ color: 0xffffff, emissive: 0x555555 }), 340);
+    this.conf = new Pool(scene, conf, basic(), 340);
     this.star = new Pool(scene, puff(star(1), 0.3, 0.12, 2, 2), basic(), 110);
     this.heart = new Pool(scene, puff(heart(0.8), 0.35, 0.14, 2, 5), basic(), 40);
     this.puff = new Pool(scene, new SphereGeometry(1, 10, 8), new MeshLambertMaterial({ color: 0xffffff, emissive: 0x999999 }), 70);
-    this.ring = new Pool(scene, new TorusGeometry(1, 0.07, 8, 36), basic({ transparent: true, opacity: 0.85, depthTest: false }), 26);
+    this.ring = new Pool(scene, new TorusGeometry(1, 0.045, 8, 44), basic({ transparent: true, opacity: 0.8, depthTest: false }), 32);
     this.ring.im.renderOrder = 20;
     this.all = [this.conf, this.star, this.heart, this.puff, this.ring];
   }
@@ -77,13 +77,13 @@ export class FX {
   confetti(x, y, z, n = 60, sp = 7, floor) {
     for (let i = 0; i < n; i++) {
       const a = rnd(TAU), v = sp * rnd(0.25, 1);
-      this.conf.spawn({ x, y, z, vx: cos(a) * v, vy: sin(a) * v * 0.8 + sp * 0.35, vz: rnd(-0.2, 0.7) * sp * 0.6, g: -5.5, drag: 1.5, s: rnd(0.12, 0.22), life: rnd(2, 3.8), col: pick(CANDY), floor });
+      this.conf.spawn({ x, y, z, vx: cos(a) * v, vy: sin(a) * v * 0.8 + sp * 0.35, vz: rnd(-0.2, 0.7) * sp * 0.6, g: -5.5, drag: 1.5, s: rnd(0.12, 0.22), life: rnd(2, 3.8), col: pick(CANDY), dim: rnd(0.82, 1), floor });
     }
   }
   halo(x, y, z, c, size = 0.4, grow = 1.6, life = 0.45) {
     this.ring.spawn({ x, y, z, g: 0, drag: 0, s: size, life, grow, flat: true, wc: 0, col: c });
   }
   rainbow(x, y, z) {
-    [0xff6f9f, 0xffb23f, 0xffe75a, 0x7fe07a, 0x58c8ff, 0xb98bff].forEach((c, i) => this.halo(x, y, z - i * 0.01, c, 0.35 + i * 0.16, 2.6, 0.8 + i * 0.03));
+    [0xff6f9f, 0xffb23f, 0xffe75a, 0x7fe07a, 0x58c8ff, 0xb98bff].forEach((c, i) => this.halo(x, y, z - i * 0.01, c, 0.7 - i * 0.055, 2.2, 0.62));
   }
 }

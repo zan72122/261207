@@ -41,12 +41,13 @@ class Sound {
   build() {
     const c = this.ctx;
     this.out = c.createGain();
-    this.out.gain.value = 0.85;
+    this.out.gain.value = 1.35;
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
     this.out.connect(comp).connect(c.destination);
+    this.end = comp;
     this.sfx = c.createGain(); this.sfx.gain.value = 0.9; this.sfx.connect(this.out);
-    this.bgm = c.createGain(); this.bgm.gain.value = 0.42; this.bgm.connect(this.out);
+    this.bgm = c.createGain(); this.bgm.gain.value = 0.27; this.bgm.connect(this.out);
     // Room: a second of soft noise.
     const n = floor(c.sampleRate * 1.1), ir = c.createBuffer(2, n, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -73,6 +74,7 @@ class Sound {
     return true;
   }
   tone(f, t, dur, vol, { type = 'sine', to = 0, wet = 0.2, att = 0.003, bus = this.sfx, pan = 0, curve = 0 } = {}) {
+    if (f > 15000) return null; // beyond hearing, and beyond what the output can carry
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
     o.type = type;
     o.frequency.setValueAtTime(f, t);
@@ -185,7 +187,7 @@ class Sound {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
     if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05;
-    while (this.next < c.currentTime + 0.18) {
+    while (this.next < c.currentTime + 0.24) {
       this.beat(this.pos, this.next);
       const sw = this.pos & 1 ? 0.88 : 1.12; // light swing
       this.next += STEP * sw;

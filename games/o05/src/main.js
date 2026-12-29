@@ -1,7 +1,7 @@
 // ふたりで おかいもの
 import {
   Scene, PerspectiveCamera, WebGLRenderer, NeutralToneMapping, PCFSoftShadowMap, DirectionalLight, HemisphereLight,
-  Color, Mesh, Group, Vector2, Vector3, Quaternion, Euler, Raycaster, Plane, CylinderGeometry, MeshBasicMaterial,
+  Color, Mesh, Group, Vector2, Vector3, Quaternion, Euler, Raycaster, Plane, CylinderGeometry, MeshLambertMaterial,
 } from 'three';
 import { PI, TAU, sin, cos, abs, min, max, sqrt, hypot, floor, clamp, mix, smooth, damp, outBack, outCubic, outElastic, rnd, pick, shuffle, tween, after, runTweens, Spring, atan2, sign } from './util.js';
 import { clay, glowClay, Kit, box, V } from './geo.js';
@@ -59,7 +59,7 @@ till.g.position.set(REG + 4.4, 2.0, 0.05);
 till.g.scale.setScalar(0.95);
 scene.add(till.g);
 const bags = [paperBag(PINK), paperBag(SKY)];
-bags.forEach((b, i) => { b.position.set(REG + (i ? 5.25 : -5.25), -0.35, 5.15); b.rotation.y = i ? -0.12 : 0.12; b.sq = new Spring(0, 240, 10); b.in = []; scene.add(b); });
+bags.forEach((b, i) => { b.position.set(REG + (i ? 5.2 : -5.2), 0.12, 5.0); b.rotation.y = i ? -0.12 : 0.12; b.sq = new Spring(0, 240, 10); b.in = []; scene.add(b); });
 const riser = new Kit().add(box(13, 1, 1.05, 0.1, 2), 0xffd0dd, { rough: 0.45 }).add(box(13.05, 0.16, 1.1, 0.07, 2), 0xffffff, { p: [0, 0.45, 0], rough: 0.4 }).mesh({ ao: 0.2 });
 riser.position.set(REG, 1.4, 1.62);
 riser.visible = false;
@@ -82,10 +82,11 @@ function placeCam() {
   sun.position.set(view.x - 6.5, 15, 13.5);
   sun.target.position.set(view.x, 3.2, 0.5);
 }
-let pr = min(window.devicePixelRatio || 1, 2);
+let pr = 1, prCap = 9; // prCap drops only when that really makes frames faster
 function resize() {
   view.w = window.innerWidth;
   view.h = window.innerHeight;
+  pr = min(window.devicePixelRatio || 1, 2, sqrt(4.3e6 / (view.w * view.h)), prCap);
   gl.setPixelRatio(pr);
   gl.setSize(view.w, view.h);
   cam.aspect = view.w / view.h;
@@ -261,7 +262,7 @@ function carry(g, dt) {
   let tx, ty, tz;
   if (g.moved) {
     const w = worldAt(p.x, p.y, HOLD_Z);
-    tx = w.x; ty = max(0.55, w.y + 0.28); tz = HOLD_Z;
+    tx = clamp(w.x, -6, 6); ty = clamp(w.y + 0.28, 0.55, 8.6); tz = HOLD_Z;
     // Keep it out of the pile: over the basket it hovers above the goods.
     if (abs(tx - W.bk.x) < BK.hw + W.bk.d + 0.3 && ty < BK.rim + 0.75) ty = BK.rim + 0.75;
   } else { tx = g.home.x; ty = g.home.y + 0.12; tz = g.home.z + 0.55; }
@@ -278,6 +279,7 @@ function carry(g, dt) {
 const qa = new Quaternion(), qb = new Quaternion(), eu = new Euler();
 
 /* ---------- two hands on one thing: half each ---------- */
+const strandMat = (c) => new MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.35) });
 const strandGeo = () => new CylinderGeometry(1, 1, 1, 14, 12, true).rotateZ(PI / 2);
 function startPair(g, a, b) {
   g.state = 'pair';
@@ -295,7 +297,7 @@ function startPair(g, a, b) {
   S.wobble(pan(g.b.x));
 }
 let pairId = 0;
-const SPLIT = 1.65;
+const SPLIT = 2.1;
 function runPair(q, dt) {
   const { g, a, b } = q;
   const pa = worldAt(a.x, a.y, HOLD_Z).clone(), pb = worldAt(b.x, b.y, HOLD_Z).clone();
@@ -313,8 +315,8 @@ function runPair(q, dt) {
       scene.add(m);
       return m;
     });
-    const col = new Color(g.def.col).lerp(new Color(0xfff2d8), 0.55);
-    q.strand = new Mesh(strandGeo(), new MeshBasicMaterial({ color: col }));
+    const col = new Color(g.def.col).lerp(new Color(0xfff6e0), 0.72);
+    q.strand = new Mesh(strandGeo(), strandMat(col));
     q.base = q.strand.geometry.attributes.position.array.slice();
     scene.add(q.strand);
   }
@@ -322,7 +324,7 @@ function runPair(q, dt) {
     const on = q.k > 0.03;
     g.mesh.visible = !on;
     q.strand.visible = on;
-    const off = 0.24 + ext * 0.5, shake = q.k * 0.05;
+    const off = 0.24 + ext * 0.56, shake = q.k * 0.05;
     q.halves.forEach((m, i) => {
       const s = i ? 1 : -1;
       m.visible = on;
@@ -332,11 +334,11 @@ function runPair(q, dt) {
     });
     const A = q.strand.geometry.attributes.position, arr = A.array, L = off * 2;
     for (let i = 0; i < arr.length; i += 3) {
-      const u = q.base[i] * 2, r = mix(0.4, 0.13, q.k) * (1 - 0.72 * q.k * (1 - u * u));
+      const u = q.base[i] * 2, r = mix(0.5, 0.4, q.k) * (1 - 0.74 * sqrt(q.k) * (1 - u * u));
       arr[i] = q.base[i] * L; arr[i + 1] = q.base[i + 1] * r + sin(u * 5 + time * 30) * 0.02 * q.k; arr[i + 2] = q.base[i + 2] * r;
     }
     A.needsUpdate = true;
-    q.strand.position.set(body.x, body.y, HOLD_Z - 0.18);
+    q.strand.position.set(body.x, body.y, HOLD_Z - 0.1);
     q.strand.rotation.z = atan2(dir.y, dir.x);
     if (on) S.stretch(q.k, q.id, pan(body.x));
   }
@@ -424,7 +426,8 @@ function kickPile(v) {
 }
 function runBasket(dt) {
   const bk = W.bk, hasBig = goods.some((g) => g.big && g.state === 'in');
-  let tx = bk.x, ts = hasBig ? 0.92 : 0, k = 0, vmax = 30;
+  // The more it holds, the wider it grows: an overflowing pile stays in.
+  let tx = bk.x, ts = max(hasBig ? 0.92 : 0, clamp((G.order.length + (hasBig ? 3 : 0) - 10) * 0.13, 0, 1.7)), k = 0, vmax = 30;
   if (hold.length === 2) {
     const [a, b] = hold;
     const wa = worldAt(a.x, a.y, LANE + 1).x, wb = worldAt(b.x, b.y, LANE + 1).x;
@@ -440,12 +443,14 @@ function runBasket(dt) {
     tx = worldAt(p.x, p.y, LANE + 1).x + p.off;
     k = 20;
     G.noHold = 0;
+  } else if (hint.push) {
+    tx = hint.pushX; k = 6; vmax = 7; // the sky-blue mitten shows how
   } else {
     G.noHold += dt;
     const t = dogTarget(dt);
     if (t !== null) { tx = t; k = 7; vmax = duo() ? 2.6 : 5.2; }
   }
-  const lim = 4.25 - bk.d * 0.86;
+  const lim = 4.3 - bk.d;
   tx = clamp(tx, -lim, lim);
   let v = clamp((tx - bk.x) * k, -vmax, vmax);
   if (hold.length === 0) v = damp(bk.vx, v, 9, dt);
@@ -483,6 +488,7 @@ function enter(g) {
   if (!G.first) G.first = nm;
   G.last = nm;
   G.order.push(g);
+  showHat();
   const caught = b.air && !g.scooped;
   if (caught && hold.length) {
     G.combo++;
@@ -533,10 +539,34 @@ function checkGoods(dt) {
       if (dx < hw + b.R * 0.55 + 0.1 && b.y < BK.rim && b.out) hopIn(g);
     }
   }
-  if (loose > 13) { const o = goods.filter((g) => g.state === 'free' && g.b && !g.b.air).sort((a, b) => b.age - a.age)[0]; if (o) hopIn(o); }
+  if (loose > 7) { const o = goods.filter((g) => g.state === 'free' && g.b && !g.b.air).sort((a, b) => b.age - a.age)[0]; if (o) hopIn(o); }
 }
 
 /* ================= puppy: the second pair of hands when you are alone ================= */
+// The puppy wears whatever there is most of in the basket right now. That is
+// also the hat the souvenir will wear, so the rule can be seen before the checkout.
+const dogHat = new Mesh(itemGeo('berry', false), clay);
+dogHat.castShadow = true;
+dogHat.visible = false;
+puppy.head.add(dogHat);
+const hatSq = new Spring(1, 260, 9);
+let hatName = null;
+function showHat() {
+  const c = {};
+  let best = null;
+  for (const g of G.order) { const n = g.big ? g.def.mini : g.name; c[n] = (c[n] || 0) + (g.big ? 1.5 : 1); }
+  for (const n in c) if (!best || c[n] > c[best] || (c[n] === c[best] && n === hatName)) best = n;
+  if (best === hatName) return;
+  hatName = best;
+  dogHat.visible = !!best;
+  if (!best) return;
+  const d = ITEMS[best];
+  dogHat.geometry = itemGeo(best, false);
+  dogHat.position.set(0, 0.73 + d.bot * 0.56, 0);
+  dogHat.rotation.set(-0.08, (d.turn || 0) * 0.6, 0.1);
+  hatSq.x = 0.2;
+  fx.stars(puppy.root.position.x, puppy.root.position.y + 1.7, puppy.root.position.z + 0.5, 5, 0xffffff, 2.4);
+}
 let dogSide = -1, dogX = -3;
 function dogTarget() {
   if (phase !== 'shop' || G.noHold < 0.7) return null;
@@ -550,6 +580,7 @@ function dogTarget() {
   return best;
 }
 function runDog(dt) {
+  dogHat.scale.setScalar(0.56 * max(0.05, hatSq.step(dt)));
   const c = puppy, r = c.root, bk = W.bk;
   if (c.busy) { c.update(dt); return; }
   if (phase === 'shop' || phase === 'full') {
@@ -655,18 +686,18 @@ function bigJump() {
 }
 
 /* ================= friends on the shelf ================= */
-const spot = (i) => { const s = i % 2 ? 1 : -1, n = floor(i / 2); return V(s * (1.86 + n * 0.94), TOP_Y, 0.42 + (n % 2) * 0.18); };
-const KEY = 'o05-friends';
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(friends.map((f) => f.d))); } catch (e) { /* private mode */ } };
+const spot = (i) => { const s = i % 2 ? 1 : -1, n = floor(i / 2); return V(s * (1.72 + n * 1.02), TOP_Y + 0.1, 0.5 + (n % 2) * 0.15); };
+const KEY = 'o05-friends', FS = 0.8;
+const save = (more = []) => { try { localStorage.setItem(KEY, JSON.stringify([...friends.map((f) => f.d), ...more].slice(-10))); } catch (e) { /* private mode */ } };
 function addFriend(d, c) {
-  c = c || new Critter(d.kin, 0.6).dress(d.hat, d.hold, d.gem);
+  c = c || new Critter(d.kin, FS).dress(d.hat, d.hold, d.gem);
   const f = { d, c, cool: 0 };
   friends.push(f);
   scene.add(c.root);
   return f;
 }
 function seatFriends() {
-  friends.forEach((f, i) => { f.c.root.position.copy(spot(i)); f.c.root.rotation.set(0, 0, 0); f.c.root.scale.setScalar(0.6); f.c.scale = 0.6; });
+  friends.forEach((f, i) => { f.c.root.position.copy(spot(i)); f.c.root.rotation.set(0, 0, 0); f.c.root.scale.setScalar(FS); });
 }
 function friendToss(f, quiet) {
   f.cool = 2.6;
@@ -688,7 +719,11 @@ function basketFull() {
   friends.forEach((f) => f.c.cheer(2));
   // Nothing is left behind: loose things on the floor jump in as well.
   releaseAll();
-  after(0.25, () => goods.filter((g) => g.state === 'free').forEach((g, i) => after(i * 0.06, () => g.state === 'free' && g.b && hopIn(g))));
+  after(0.25, () => goods.filter((g) => g.state === 'free').forEach((g, i) => after(i * 0.06, () => {
+    if (g.state !== 'free' || !g.b) return;
+    if (G.order.length < 21) hopIn(g);
+    else { fx.stars(g.b.x, g.b.y, g.b.z, 5); g.kill(); }
+  })));
   after(1.45, travel);
 }
 function releaseAll() {
@@ -725,7 +760,7 @@ function pour() {
   const g0 = basket.g, x0 = g0.position.x;
   view.x = REG;
   puppy.walk = 0;
-  tween(0.5, (k) => { puppy.root.position.set(mix(x0 - 2.4, REG - 2.9, k), sin(k * PI) * 0.8, 5.3); puppy.root.rotation.y = mix(1.3, 0.5, k); }, { done: () => (puppy.busy = false) });
+  tween(0.5, (k) => { puppy.root.position.set(mix(x0 - 2.4, REG - 2.9, k), mix(0, 0.82, k) + sin(k * PI) * 0.8, mix(LANE + 0.6, 5.0, k)); puppy.root.rotation.y = mix(1.3, 0.5, k); }, { done: () => (puppy.busy = false) });
   S.toss(-0.6);
   tween(0.75, (k) => {
     g0.position.set(mix(x0, REG, k), mix(0, 5.2, k) + sin(k * PI) * 1.6, mix(LANE, 2.3, k));
@@ -743,7 +778,7 @@ function lineUp() {
   const two = tot > 10.5, rows = [[], []];
   if (two) { let acc = 0; for (const g of list) { (acc < tot / 2 ? rows[0] : rows[1]).push(g); acc += wt(g); } } else rows[0] = list;
   riser.visible = two;
-  if (two) tween(0.3, (k) => (riser.position.y = mix(1.4, 2.62, k)), { ease: outBack });
+  if (two) tween(0.3, (k) => { riser.position.y = mix(1.4, 2.62, k); keeper.root.position.y = mix(1.35, 2.25, k); }, { ease: outBack });
   belts = [];
   rows.forEach((row, r) => {
     const w = row.reduce((s, g) => s + wt(g), 0), gap = min(1.36, 12.3 / max(1, w));
@@ -767,7 +802,7 @@ function lineUp() {
     tween(0.62, (k, t) => {
       g.mesh.position.lerpVectors(p0, g.to, k).addScaledVector(up, sin(t * PI) * 0.8);
       g.mesh.quaternion.slerpQuaternions(q0, q1, smooth(t * 1.1));
-    }, { delay: 0.08 + i * 0.055, ease: (t) => t * t * (2 - t), done: () => { g.sq.v -= 5; S.beepless ? 0 : S.bump(3 + rnd(3), pan(g.to.x)); fx.dust(g.to.x, g.to.y - 0.5, g.to.z + 0.3, 2, 0.8); } });
+    }, { delay: 0.08 + i * 0.055, ease: (t) => t * t * (2 - t), done: () => { g.sq.v -= 5; S.bump(3 + rnd(3), pan(g.to.x)); fx.dust(g.to.x, g.to.y - 0.5, g.to.z + 0.3, 2, 0.8); } });
   });
   fx.confetti(REG, 5.2, 2.6, 20, 5);
   const g0 = basket.g, n = belts.length;
@@ -780,7 +815,7 @@ function scan(g, p) {
   if (g.state !== 'line') return;
   g.state = 'bag';
   G.idle = 0;
-  const i = G.scanN++, both = p && G.scanWho !== null && G.scanWho !== p.id && time - G.scanT < 0.26 && p.partner !== i;
+  const i = G.scanN++, both = p && G.scanWho !== null && G.scanWho !== p.id && time - G.scanT < 0.26;
   G.scanWho = p ? p.id : null;
   G.scanT = time;
   if (both) { G.chords++; fx.rainbow(g.to.x, g.to.y, g.to.z + 0.8); keeper.cheer(1); puppy.cheer(0.8); }
@@ -819,7 +854,7 @@ function pay() {
   tween(0.4, (k) => (till.drawer.position.z = 1.14 - k), { delay: 1.8 });
   for (let i = 0; i < 16; i++) fx.star.spawn({ x: REG + 4.4 + rnd(-0.6, 0.6), y: 2.9, z: 1.6, vx: rnd(-3, 2), vy: rnd(4, 8), vz: rnd(0, 2), g: -12, drag: 0.6, s: rnd(0.13, 0.2), life: rnd(0.8, 1.3), flat: true, col: 0xffd23f });
   keeper.cheer(2);
-  if (riser.visible) tween(0.4, (k) => (riser.position.y = mix(2.62, 1.4, k)), { delay: 0.2, done: () => (riser.visible = false) });
+  if (riser.visible) tween(0.4, (k) => { riser.position.y = mix(2.62, 1.4, k); keeper.root.position.y = mix(2.25, 1.35, k); }, { delay: 0.2, done: () => (riser.visible = false) });
   after(0.9, ballDown);
 }
 
@@ -829,7 +864,7 @@ const PB = { y: 14, vy: 0, on: false, open: 0, tilt: new Spring(0, 60, 5), solo:
 const GRIP = { x: 4.15, y: 4.75, z: 4.1, run: 1.7 };
 function ballDown() {
   setPhase('ball');
-  Object.assign(PB, { on: true, open: 0, solo: 0, tries: 0, done: false });
+  Object.assign(PB, { on: true, open: 0, wait: 0, solo: 0, tries: 0, done: false });
   ball.half.forEach((h) => (h.rotation.z = 0));
   tween(0.95, (k) => { PB.y = mix(12.5, 6.55, k); PB.ropeUp = 1 - k; }, { ease: outElastic });
   S.roll();
@@ -866,6 +901,11 @@ function runBall(dt) {
     }
     // Both ropes down together: this is what two people came for.
     if (a > 0.62 && b > 0.62 && phase === 'ball') burst(G.dogRope === null);
+    else if (phase === 'ball' && held === 0 && (PB.wait += dt) > 9) {
+      // Nobody pulls: the puppy takes one rope, and in the end does the job alone.
+      if (G.dogRope === null) dogToRope(1);
+      if (PB.wait > 17) burst(false);
+    }
     else if (held === 1 && max(a, b) > 0.5) { PB.solo += dt; if (PB.solo > 1.15 && G.dogRope === null) dogToRope(a > b ? 1 : 0); }
   }
   ball.ropes.forEach((r, i) => {
@@ -888,7 +928,7 @@ function dogToRope(i) {
   c.busy = true;
   c.walk = 1;
   S.yip(pan(x1));
-  tween(0.55, (k) => { r.position.set(mix(x0, x1, k), 0, 5.3); r.rotation.y = sign(x1 - x0) * 1.2; }, {
+  tween(0.55, (k) => { r.position.set(mix(x0, x1, k), 0.82 * (1 - k) + sin(k * PI) * 0.5, 5.3); r.rotation.y = sign(x1 - x0) * 1.2; }, {
     done: () => {
       tween(0.34, (k) => r.position.set(x1, k * 3.0 + sin(k * PI) * 0.7, mix(5.3, GRIP.z + 0.5, k)), {
         done: () => { G.dogRope = i; c.walk = 0.6; r.rotation.y = 0; c.hang = i; },
@@ -912,7 +952,7 @@ function burst(together) {
   if (puppy.hang !== undefined) {
     const r = puppy.root, y0 = r.position.y;
     puppy.hang = undefined;
-    tween(0.45, (k) => (r.position.y = y0 * (1 - k * k)), { done: () => { puppy.busy = false; puppy.walk = 0; r.position.y = 0; } });
+    tween(0.45, (k) => (r.position.y = y0 * (1 - k * k)), { done: () => { const x = r.position.x, z = r.position.z; tween(0.5, (k) => { r.position.set(mix(x, REG - 2.9, k), 0.82 * k + sin(k * PI) * 0.8, mix(z, 5, k)); }, { done: () => { puppy.busy = false; puppy.walk = 0; } }); } });
   }
   puppy.cheer(3);
   G.dogRope = null;
@@ -927,7 +967,11 @@ function giftTime(two) {
   const n = belts.length, gem = G.air >= max(3, n * 0.4);
   const a = { kin: ITEMS[G.first].kin, hat: names[0], hold: G.last, gem };
   const list = [a];
-  if (two) list.push({ kin: ITEMS[names[1] || G.last].kin, hat: names[1] || names[0], hold: G.first, gem });
+  if (two) {
+    // The pair is always two different animals, taken from the rest of the shopping when possible.
+    const kins = [names[1], ...G.order.map((g) => (g.big ? g.def.mini : g.name))].filter(Boolean).map((k) => ITEMS[k].kin).filter((k) => k !== a.kin);
+    list.push({ kin: kins[0] || pick(['bunny', 'bear', 'mouse', 'frog', 'penguin'].filter((k) => k !== a.kin)), hat: names[1] || names[0], hold: G.first, gem });
+  }
   caps = list.map((d, i) => {
     const g = capsule(i ? SKY : PINK), x = REG + (two ? (i ? 1.75 : -1.75) : 0);
     g.position.set(REG, PB.y - 0.5, 3.0);
@@ -964,6 +1008,7 @@ function hatFly(c, i) {
 function openCap(c) {
   if (c.open || !c.ready) return;
   c.open = true;
+  save(caps.filter((q) => q.open).map((q) => q.d)); // kept even if the tablet is put away right now
   G.idle = 0;
   S.pop();
   const f = new Critter(c.d.kin, 0.6).dress(c.d.hat, c.d.hold, c.d.gem);
@@ -985,6 +1030,7 @@ function openCap(c) {
     after(1.0, () => caps.forEach((q) => fx.hearts(q.f.root.position.x, 4.6, 3.4, 5)));
     G.byeT = 0;
     after(0.8, () => setPhase('hello'));
+    tween(0.9, (k) => { view.zoom = mix(1, 0.74, k); view.y = mix(3.95, 3.75, k); }, { delay: 0.35, ease: smooth });
   }
 }
 function goHome() {
@@ -1006,14 +1052,16 @@ function goHome() {
   S.toss(0);
   tween(1.9, (k) => {
     view.x = mix(REG, 0, smooth(k));
+    view.zoom = mix(0.74, 1, smooth(k * 1.5));
+    view.y = mix(3.75, 3.95, smooth(k * 1.5));
     all.forEach((f, i) => {
       const to = spot(friends.indexOf(f)), r = f.c.root;
       r.position.set(mix(from[i].x, to.x, smooth(k)), mix(from[i].y, to.y, k) + sin(k * PI) * 1.6 + abs(sin(k * 9)) * 0.5, mix(from[i].z, to.z, smooth(k)));
-      r.scale.setScalar(mix(1.75, 0.6, smooth(k)));
+      r.scale.setScalar(mix(1.75, FS, smooth(k)));
       r.rotation.y = 0;
       f.c.walk = 1;
     });
-    puppy.root.position.set(mix(REG - 2.9, -3.2, smooth(k * 1.03)), 0, 4.6);
+    puppy.root.position.set(mix(REG - 2.9, -3.2, smooth(k * 1.03)), 0.82 * max(0, 1 - k * 6), 4.6);
     puppy.root.rotation.y = -1.3;
   }, {
     done: () => {
@@ -1023,7 +1071,7 @@ function goHome() {
       seatFriends();
       S.chime(false);
       setPhase('shop');
-      if (friends.length === 10) parade();
+      if (friends.length === 10 && !G.paraded) { G.paraded = true; parade(); }
     },
   });
 }
@@ -1031,12 +1079,13 @@ function parade() {
   friends.forEach((f, i) => after(i * 0.16, () => { f.c.cheer(2.5); friendToss(f, false); fx.confetti(f.c.root.position.x, TOP_Y + 1, 1.6, 14, 4); }));
 }
 function newTrip() {
-  Object.assign(G, { fill: 0, cap: 8 + min(5, G.trip) + floor(friends.length * 0.3), order: [], first: null, last: null, air: 0, combo: 0, paid: false, dogRope: null, scanN: 0, wantStretch: 0 });
+  Object.assign(G, { fill: 0, cap: min(14, 8 + G.trip * 2 + floor(friends.length * 0.3)), order: [], first: null, last: null, air: 0, combo: 0, paid: false, dogRope: null, scanN: 0, wantStretch: 0 });
   Object.assign(W.bk, { x: 0, vx: 0, ax: 0, d: 0, vd: 0 });
   stretch.x = stretch.v = stretch.to = 0;
   basket.g.visible = true;
   basket.g.rotation.set(0, 0, 0);
   basket.g.position.set(0, 0, LANE);
+  showHat();
   stockShelf(G.trip === 0);
   setBig();
 }
@@ -1195,12 +1244,13 @@ window.addEventListener('blur', () => { for (const id of [...ptr.keys()]) up(id,
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { for (const id of [...ptr.keys()]) up(id, true); S.hush(true); } else { S.hush(false); lastT = 0; }
 });
+el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 
 /* ================= wordless hints with the pair of mittens ================= */
 const hint = { t: 0, kind: null, cool: 2.5, slot: null };
-function hideMits() { hint.kind = null; mits.forEach((m) => (m.visible = false)); }
+function hideMits() { hint.kind = null; hint.push = false; mits.forEach((m) => (m.visible = false)); }
 function runHints(dt) {
   if (phase !== 'shop') return;
   const active = [...ptr.values()].some((p) => p.used);
@@ -1226,13 +1276,12 @@ function runHints(dt) {
       a.visible = b.visible = true;
       a.position.set(s.x + 0.35, s.y - 0.25 - tap * -0.25, 2.1 - tap * 0.7);
       a.rotation.set(-0.35 - tap * 0.3, 0, 0.35);
-      const bx = mix(0, s.x, smooth((t - 1.0) / 0.8));
-      b.position.set(bx + BK.hw + 0.55, 1.55, LANE + 1.1);
+      b.position.set(W.bk.x + BK.hw + 0.55, 1.55, LANE + 1.1);
       b.rotation.set(-0.15, 0, -0.3);
       const sc = smooth(min(t * 4, (2.7 - t) * 4)) * 1.15;
       a.scale.setScalar(max(0.001, sc)); b.scale.setScalar(max(0.001, sc));
       if (t > 0.72 && !hint.did) { hint.did = true; if (s.front && s.front.ready && s.front.state === 'shelf') toss(s.front); }
-      if (t > 1.0 && hold.length === 0) { hint.pushX = s.x; G.noHold = 0; W.bk.vx = clamp((s.x - W.bk.x) * 6, -6, 6); hint.push = true; }
+      if (t > 1.0 && t <= 2.7) { hint.pushX = s.x; hint.push = true; }
       if (t > 2.7) { hint.push = false; hideMits(); hint.cool = 9; }
     } else if (hint.kind === 'wide') {
       if (hold.length) { hideMits(); hint.cool = 12; return; }
@@ -1281,13 +1330,12 @@ function update(dt) {
     for (const s of slots) if (!s.front && (s.wait -= dt) <= 0) refill(s);
     for (const g of goods) if (g.state === 'held') carry(g, dt);
     for (const q of [...pairs]) runPair(q, dt);
-    if (!hint.push) runBasket(dt);
+    runBasket(dt);
     W.step(dt);
     afterBasket(dt);
     checkGoods(dt);
     runHints(dt);
   }
-  if (phase !== 'shop') hint.push = false;
   for (const g of goods) if (g.state !== 'ride') syncGood(g, dt);
   if (big && big.g.state === 'top') {
     const w = big.wob.step(dt), m = big.g.mesh;
@@ -1309,7 +1357,7 @@ function update(dt) {
       if (G.idle > 6.5 && time - G.scanT > 0.7) { const g = belts.find((q) => q.state === 'line'), i = G.idle; if (g) { scan(g, null); G.idle = i; } }
     }
     if (phase === 'gift') caps.forEach((c) => { if (c.ready && !c.open) { c.wait = (c.wait || 0) + dt; if (c.wait > 5) openCap(c); } });
-    if (phase === 'hello' && (G.byeT += dt) > 3.4) { G.byeT = -99; goHome(); }
+    if (phase === 'hello' && (G.byeT += dt) > 3.6 && (G.idle > 1.3 || G.byeT > 10)) { G.byeT = -99; goHome(); }
   } else if (ball.g.visible) { PB.on = false; ball.g.visible = false; ball.ropes.forEach((r) => (r.visible = false)); }
   if (phase === 'door') doors.forEach((d, i) => {
     d.shake.step(dt);
@@ -1327,7 +1375,7 @@ function update(dt) {
 }
 
 /* ================= start ================= */
-let lastT = 0, slow = 0, frames = 0;
+let lastT = 0, slow = 0, frames = 0, tried = 0, before = 2, adapt = true;
 function loop(t) {
   requestAnimationFrame(loop);
   const raw = lastT ? (t - lastT) / 1000 : 1 / 60;
@@ -1336,10 +1384,17 @@ function loop(t) {
   const dt = clamp(raw, 1 / 125, 1 / 28);
   update(dt);
   gl.render(scene, cam);
-  // If the tablet is hot or old, trade sharpness for smoothness.
-  if (++frames > 60 && raw < 0.25) {
-    slow = mix(slow, raw, 0.04);
-    if (slow > 0.0245 && pr > 1) { pr = max(1, pr - 0.25); slow = 0; frames = 0; gl.setPixelRatio(pr); }
+  // If the tablet is hot or old, trade sharpness for smoothness, and undo it when it did not help
+  // (in low power mode the browser itself holds the frame rate down).
+  if (raw < 0.2 && ++frames > 90) {
+    slow += raw;
+    if (frames === 210) {
+      const ms = slow / 120;
+      if (tried) { if (ms > tried * 0.9) { prCap = before; adapt = false; resize(); } tried = 0; }
+      if (adapt && ms > 0.0225 && pr > 1.05) { tried = ms; before = pr; prCap = max(1, pr * 0.8); resize(); }
+      slow = 0;
+      frames = 0;
+    }
   }
   warm();
 }
@@ -1358,6 +1413,10 @@ try {
 seatFriends();
 puppy.root.position.set(-3.2, 0, LANE + 1);
 newTrip();
+// Draw one of everything rare behind the closed doors, so nothing compiles in the middle of a laugh.
+const seed = [new Mesh(strandGeo(), strandMat(new Color(0xffffff))), new Mesh(itemGeo('apple', true), hot), new Mesh(itemGeo('apple', true), shine)];
+seed.forEach((m) => { m.position.set(0, 3, 1); m.scale.setScalar(0.01); m.frustumCulled = false; scene.add(m); });
+after(1, () => seed.forEach((m) => m.removeFromParent()));
 ball.g.visible = false;
 ball.ropes.forEach((r) => (r.visible = false));
 placeCam();

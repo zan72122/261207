@@ -52,8 +52,14 @@ export function buildShop(scene) {
     k.add(box(0.3, 7, 2.46, 0.1, 2), WOOD, { p: [s * 6.2, 3.5, 0], rough: 0.55 });
     k.add(ball(20), 0xffcf4f, { p: [s * 6.2, 7.14, 1.0], s: 0.24, rough: 0.2 });
   }
+  // Ten little cushions on top, waiting for ten friends.
+  for (let i = 0; i < 10; i++) {
+    const n = floor2(i / 2), x = (i % 2 ? 1 : -1) * (1.72 + n * 1.02), z = 0.5 + (n % 2) * 0.15;
+    k.add(ball(20), [0xffb3cb, 0xbfe3ff, 0xffe59a, 0xc8f0b8, 0xdcc8ff][n], { p: [x, TOP_Y + 0.05, z], s: [0.44, 0.075, 0.4], rough: 0.85, grain: 0.15 });
+  }
   /* ----- awning: a row of striped scallops across the top ----- */
-  awning(k, 0, 9.02, 2.1, 15, 0.98, [0xff86ab, 0xfffaf4]);
+  const aw = new Kit(); // its own mesh, so it does not throw a hard shadow over the wall
+  awning(aw, 0, 9.36, 2.1, 17, 0.98, [0xff86ab, 0xfffaf4]);
   // Side corners for wide windows: plants, balloons.
   for (const s of [-1, 1]) plant(k, s * 7.7, 0, 1.2, 1.25);
   lamp(k, -8.2, 6.8, 0.6, 0xffd66b);
@@ -73,7 +79,10 @@ export function buildShop(scene) {
   }
   for (const z of [0.98, 3.74]) k.add(box(14.7, 0.26, 0.2, 0.09, 2), 0xff7fa6, { p: [X, 2.1, z], rough: 0.3 });
   k.add(box(14.6, 0.08, 2.6, 0.03, 1), 0x4c5f86, { p: [X, 2.03, 2.36], rough: 0.65 });
-  awning(k, X, 9.02, 2.1, 15, 0.98, [0x6fd0ea, 0xfffaf4]);
+  awning(aw, X, 9.36, 2.1, 17, 0.98, [0x6fd0ea, 0xfffaf4]);
+  // A stool so the puppy can see over the bags.
+  k.add(cyl(0.72, 0.66, 0.2, 28), 0xff9dbd, { p: [X - 2.9, 0.72, 5.0], rough: 0.4 });
+  for (const a of [0.8, 2.4, 3.9, 5.5]) k.add(cyl(0.07, 0.07, 0.7, 8), WOOD, { p: [X - 2.9 + sin(a) * 0.5, 0.33, 5.0 + cos(a) * 0.5] });
   // Shelf of presents behind the shopkeeper.
   for (const s of [-1, 1]) {
     for (const y of [3.3, 5.35]) {
@@ -85,7 +94,7 @@ export function buildShop(scene) {
   for (const s of [-1, 1]) plant(k, X + s * 8.1, 0, 1.2, 1.25);
   const m = k.mesh({ ao: 0, cast: true });
   m.frustumCulled = false;
-  scene.add(m);
+  scene.add(m, aw.mesh({ ao: 0, cast: false }));
 
   const ridge = new Kit();
   for (let i = 0; i < 38; i++) ridge.add(box(0.05, 0.03, 2.5, 0.012, 1), 0x6d83ad, { p: [-7.4 + i * 0.4, 2.075, 2.36], rough: 0.5 });
@@ -154,13 +163,16 @@ export class Basket {
     const n = 12;
     for (let i = 0; i <= n; i++) for (const s of [-1, 1]) slat(mix(-hw + 0.12, hw - 0.12, i / n), s * (hd - 0.01));
     for (let i = 1; i < 7; i++) for (const s of [-1, 1]) slat(s * (hw - 0.01), mix(-hd, hd, i / 7));
-    // Bow on the front and one big grip for each pair of hands.
-    for (const s of [-1, 1]) k.add(puff(poly([[0, 0], [0.42 * s, 0.24], [0.42 * s, -0.24]], 0.09), 0.16, 0.07, 3, 5), 0xffffff, { p: [0, rim - 0.12, hd + 0.2], rough: 0.4 });
-    k.add(ball(14), 0xff5f93, { p: [0, rim - 0.12, hd + 0.28], s: [0.12, 0.13, 0.1], rough: 0.3 });
+    // One big grip for each pair of hands.
     for (const s of [-1, 1]) {
       k.add(limb([[s * (hw + 0.06), rim, 0.62], [s * (hw + 0.42), rim + 0.12, 0.44], [s * (hw + 0.55), rim + 0.16, 0], [s * (hw + 0.42), rim + 0.12, -0.44], [s * (hw + 0.06), rim, -0.62]], [0.12, 0.15, 0.17, 0.15, 0.12], 20, 12), s < 0 ? PINK : SKY, { rough: 0.35 });
       k.add(puff(heart(0.13), 0.08, 0.03, 3, 6), 0xffffff, { p: [s * (hw + 0.55), rim + 0.17, 0.16], rough: 0.4 });
     }
+    // The bow stays the same size while the basket stretches behind it.
+    const bow = new Kit();
+    for (const s of [-1, 1]) bow.add(puff(poly([[0, 0], [0.42 * s, 0.24], [0.42 * s, -0.24]], 0.09), 0.16, 0.07, 3, 5), 0xffffff, { p: [0, rim - 0.12, hd + 0.2], rough: 0.4 });
+    bow.add(ball(14), 0xff5f93, { p: [0, rim - 0.12, hd + 0.28], s: [0.12, 0.13, 0.1], rough: 0.3 });
+    this.g.add(bow.mesh({ ao: 0 }));
     this.m = k.mesh({ ao: 0.1 });
     this.base = this.m.geometry.attributes.position.array.slice();
     this.g.add(this.m);
@@ -209,8 +221,8 @@ export function paperBag(col) {
   side(d, PI / 2, w, 0);
   side(d, PI / 2, -w, 0);
   k.add(box(w * 2, 0.06, d * 2, 0.02, 1), 0xe8b87f, { p: [0, 0.04, 0] });
-  k.add(puff(heart(0.5), 0.12, 0.05, 3, 10), col, { p: [0, 1.0, d + 0.06], rough: 0.4 });
-  k.add(box(w * 1.98, 0.14, 0.05, 0.02, 1), col, { p: [0, 0.3, d + 0.02], rough: 0.5 });
+  k.add(puff(heart(0.42), 0.12, 0.05, 3, 10), col, { p: [0, 1.12, d + 0.06], rough: 0.4 });
+  k.add(box(w * 1.98, 0.14, 0.05, 0.02, 1), col, { p: [0, 0.42, d + 0.02], rough: 0.5 });
   return k.mesh({ ao: 0.25 });
 }
 
@@ -343,8 +355,9 @@ export function buildDoors() {
         k.add(geo, cols[d][i], { p: [px, py, 0.37], s: size, r: [0, 0, sin(i * 3.3) * 0.07], rough: 0.28 });
       }
     });
-    const m = k.mesh({ ao: 0 });
-    g.add(m);
+    const aw = new Kit();
+    awning(aw, cx, 9.7, 1.0, 12, 0.95, s < 0 ? [0xff7fa6, 0xfffaf4] : [0x5fbdf0, 0xfffaf4]);
+    g.add(k.mesh({ ao: 0 }), aw.mesh({ ao: 0, cast: false }));
     const mt = mitten(s < 0 ? PINK : SKY, s < 0 ? 1 : -1);
     mt.scale.setScalar(1.7);
     mt.position.set(s * 1.25, 2.3, 0.75);
