@@ -16,7 +16,7 @@ export function hairMat() { // 頭の丸みに沿う、つやの輪（天使の�
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .7 });
   return patch(m, 'hair', { uniforms: env, fHead: 'uniform vec3 uRim;', fEnd: VIEW + `
     vec3 qUp = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 qT = normalize(qUp - normal*dot(qUp,normal) + 1e-4);
-    vec3 qH = normalize(qV + normalize(qUp*.95 + qV*.35)); float qs = sqrt(max(0.,1.-pow(dot(qT,qH),2.)));
+    vec3 qH = normalize(qV + normalize(qUp*.95 + qV*.35)); float qs = sqrt(max(0.,1.-sq2(dot(qT,qH))));
     outgoingLight += (diffuseColor.rgb*.75+vec3(.12,.10,.08))*(pow(qs,46.)*.62*saturate(dot(normal,qUp)*.8+.55)) + diffuseColor.rgb*uRim*pow(qF,2.6)*.55;` });
 }
 export const goldMat = () => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .55, envMapIntensity: 1.35 }), 'gold', { uniforms: env, fEmis: 'totalEmissiveRadiance += diffuseColor.rgb*.10;' });

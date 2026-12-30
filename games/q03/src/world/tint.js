@@ -29,7 +29,7 @@ const VMAIN = `
   #endif
   qO = modelMatrix * qO;
   #ifdef I_BORN
-  { float qa = clamp((uTime - iBorn) / .85, 0., 1.); float qs = qa <= 0. ? 0. : 1. + 2.2*pow(qa-1.,3.) + 1.2*pow(qa-1.,2.); transformed *= qs; }
+  { float qa = clamp((uTime - iBorn) / .85, 0., 1.); float qe = qa - 1.; float qs = qa <= 0. ? 0. : 1. + qe*qe*(2.2*qe + 1.2); transformed *= qs; }
   #endif
   vec4 qW = vec4(transformed, 1.);
   #ifdef USE_INSTANCING
@@ -37,7 +37,7 @@ const VMAIN = `
   #endif
   qW = modelMatrix * qW; float qd = distance(qW.xz, uSrc);
   #ifndef NO_POP
-  { float qb = exp(-pow((vR - qd - .5)/1.1, 2.)) * vGlowMe; transformed.y += qb * .10 * (.4 + position.y); transformed.xz *= 1. + qb*.03; }
+  { float qb = exp(-sq2((vR - qd - .5)/1.1)) * vGlowMe; transformed.y += qb * .10 * (.4 + position.y); transformed.xz *= 1. + qb*.03; }
   #endif
   #ifdef SWAY
   { float qp = qO.x*.7 + qO.z*.9; float w = sin(uTime*1.5 + qp) * .6 + sin(uTime*2.7 + qp*1.7) * .3;
@@ -51,17 +51,17 @@ const VMAIN = `
   #endif
   vWp = qW.xyz;`;
 export const PALE = `
-vec3 paleOf(vec3 c){ float l = dot(c, vec3(.33,.52,.15)); vec3 p = mix(vec3(.50,.455,.56), vec3(.80,.755,.765), smoothstep(.10,.72,pow(l,.5))); return mix(p, c, .10); }
+vec3 paleOf(vec3 c){ float l = dot(c, vec3(.33,.52,.15)); vec3 p = mix(vec3(.56,.51,.62), vec3(.80,.755,.765), smoothstep(.10,.70,pow(l,.5))); return mix(p, c, .10); }
 float qn(vec2 p){ return sin(p.x*1.7+sin(p.y*2.3))*.5 + sin(p.y*3.1+p.x*.9)*.3 + sin(p.x*7.+p.y*5.)*.12; }
 float revealAt(vec3 wp, float r){ float d = distance(wp.xz, uSrc) - wp.y*.12 + qn(wp.xz)*.75; return smoothstep(-.35, .9, r - d); }`;
 const FHEAD = `varying float vR; varying vec3 vWp; varying vec3 vHueC; varying float vGlowMe; uniform vec2 uSrc; uniform float uGlow, uNight; uniform vec3 uRim;` + PALE;
 const FCOLOR = `float qK = revealAt(vWp, vR); vec3 qTrue = diffuseColor.rgb; diffuseColor.rgb = mix(paleOf(qTrue), qTrue, qK);`;
-const FEMIS = `{ float qd2 = distance(vWp.xz, uSrc) - vWp.y*.12 + qn(vWp.xz)*.75; float qg = exp(-pow((vR - qd2 - .3)/.75, 2.)) * vGlowMe * uGlow; totalEmissiveRadiance += vHueC * qg * .85; }`;
+const FEMIS = `{ float qd2 = distance(vWp.xz, uSrc) - vWp.y*.12 + qn(vWp.xz)*.75; float qg = exp(-sq2((vR - qd2 - .3)/.75)) * vGlowMe * uGlow; totalEmissiveRadiance += vHueC * qg * .85; }`;
 // o: 標準マテリアルの設定、f: {sway,iband,born,nopop,lamp}
 export function tint(o = {}, f = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .8, ...o }); m.defines = { ...(m.defines || {}) };
   if (f.sway) m.defines.SWAY = ''; if (f.iband) m.defines.I_BAND = ''; if (f.born) m.defines.I_BORN = ''; if (f.nopop) m.defines.NO_POP = '';
-  return patch(m, 'tint' + JSON.stringify(f), { uniforms: U, vHead: VERT, vMain: VMAIN, fHead: FHEAD, fColor: FCOLOR + (f.color || ''), fEmis: FEMIS + (f.emis || ''), fEnd: 'float qRim = pow(1.-saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * uRim * qRim * ' + (f.rim ?? .28).toFixed(2) + ';' + (f.end || '') });
+  return patch(m, 'tint' + JSON.stringify(f), { uniforms: U, vHead: VERT, vMain: VMAIN, fHead: FHEAD, fColor: FCOLOR + (f.color || ''), fNorm: f.noflip ? 'normal = normalize(vNormal); nonPerturbedNormal = normal;' : '', fEmis: FEMIS + (f.emis || ''), fEnd: 'float qRim = pow(1.-saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * uRim * qRim * ' + (f.rim ?? .28).toFixed(2) + ';' + (f.end || '') });
 }
 // 影の描画でも同じ揺れ・開花を使う
 export function depthFor(f = {}) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.defines = {}; if (f.born) m.defines.I_BORN = ''; if (f.iband) m.defines.I_BAND = ''; m.defines.NO_POP = ''; return patch(m, 'dep' + JSON.stringify(f), { uniforms: U, vHead: VERT, vMain: VMAIN }); }

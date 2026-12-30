@@ -19,7 +19,7 @@ export class Hero {
     if (this.state === 'ready') { const f = this.track.at(SEAT); this.frame = f; this.p = f.p; this.v = 0; this.s = SEAT; d = { ...f, r: TROUGH.r, phi: 0, slope: -f.t[1], look: this.look }; if (this.t > (this.autoStart ?? 16)) this.start(); }
     if (this.state === 'slide') {
       const f = this.track.at(this.s), slope = -f.t[1], end = this.track.length - .12, vt = (2.3 + slope * 5.8) * (this.pace ?? PACE[this.stage]); this.v += (vt - this.v) * damp(.95, dt); this.v = Math.max(1, this.v); this.s += this.v * dt;
-      const eq = clamp(-this.v * this.v * f.k / 11, -.75, .75), aim = input.steer == null ? eq : clamp(input.steer * .95 + eq * .25, -.98, .98), w = input.steer == null ? 4.2 : 9.5; this.dphi += (w * w * (aim - this.phi) - 2 * .62 * w * this.dphi) * dt; this.phi = clamp(this.phi + this.dphi * dt, -1.02, 1.02);
+      const eq = clamp(-this.v * this.v * f.k / 15, -.5, .5), aim = input.steer == null ? eq : clamp(input.steer * .8 + eq * .3, -.88, .88), w = input.steer == null ? 4.2 : 9.5; this.dphi += (w * w * (aim - this.phi) - 2 * .62 * w * this.dphi) * dt; this.phi = clamp(this.phi + this.dphi * dt, -1.02, 1.02);
       const g = this.track.at(this.s); this.frame = g; this.p = V.add(g.p, V.add(V.mul(g.n, TROUGH.r * (1 - Math.cos(this.phi))), V.mul(g.b, TROUGH.r * Math.sin(this.phi)))); this.yaw = Math.atan2(g.t[0], g.t[2]);
       if (this.s >= end) { const sp = this.track.at(end); this.from = V.mad(sp.p, sp.n, .02); this.go('hop', 'hop', .22); this.ev.push(['jump']); } else d = { ...g, r: TROUGH.r, phi: this.phi, v: this.v, side: -this.dphi, slope: -g.t[1], cheer: this.cheerT > 0 ? 1 : 0, look: this.look };
     }

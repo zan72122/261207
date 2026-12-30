@@ -36,8 +36,8 @@ const horse = () => { // ばねの木馬（公園の遊具）
 const drop = () => [lock([[0, -.04, 0], [0, .03, 0], [0, .085, 0], [0, .115, 0]], [.08, .066, .032, .012], { col: W }), ell([0, -.035, 0], .1, { col: W, k: .06 })];
 const star = () => [...[0, 1, 2, 3, 4].map(i => { const a = i * 72 * D; return lock([[0, 0, 0], [sin(a) * .05, cos(a) * .05, 0], [sin(a) * .1, cos(a) * .1, 0]], [.036, .03, .01], { col: hex(0xffd45a), k: .03 }); })];
 
-const F = {}; for (const [n, f] of Object.entries(A)) F['f_' + n] = () => { EX = []; const p = f(); return append(mesh(p, .0165, { aoScale: .5 }), EX, 12); };
+const F = {}; for (const [n, f] of Object.entries(A)) F['f_' + n] = () => { EX = []; const p = f(); return append(mesh(p, .0205, { aoScale: .5 }), EX, 12); };
 export const TASKS = {
-  ...F, cloud1: () => mesh(cloud(77), .05, { aoScale: 1.6 }), cloud2: () => mesh(cloud(4242), .05, { aoScale: 1.6 }), trunk: () => mesh(trunk(), .05, { aoScale: 1.2, clipY: -.12 }),
-  shroom: () => append(mesh(shroom(), .034, { aoScale: .5, clipY: -.04 }), DOTS.map(([x, y, z, r]) => { const n = [x / .04, (y - .2) / .0196, z / .04], l = hypot(x / .2, (y - .2) / .14, z / .2); return { c: [x / l, .2 + (y - .2) / l, z / l], r: [r, r, .012], dir: n, col: hex(0xfff5ea) }; }), 12), rock: () => mesh(rock(), .032, { aoScale: .8, clipY: -.03 }), horse: () => mesh(horse(), .022, { aoScale: .6 }), drop: () => mesh(drop(), .031, { aoScale: .1 }), star: () => mesh(star(), .012, { aoScale: .2 }),
+  ...F, cloud1: () => mesh(cloud(77), .065, { aoScale: 1.6 }), cloud2: () => mesh(cloud(4242), .065, { aoScale: 1.6 }), trunk: () => mesh(trunk(), .085, { aoScale: 1.2, clipY: -.12 }),
+  shroom: () => append(mesh(shroom(), .058, { aoScale: .5, clipY: -.04 }), DOTS.map(([x, y, z, r]) => { const n = [x / .04, (y - .2) / .0196, z / .04], l = hypot(x / .2, (y - .2) / .14, z / .2); return { c: [x / l, .2 + (y - .2) / l, z / l], r: [r, r, .012], dir: n, col: hex(0xfff5ea) }; }), 9), rock: () => mesh(rock(), .06, { aoScale: .8, clipY: -.03 }), horse: () => mesh(horse(), .022, { aoScale: .6 }), drop: () => mesh(drop(), .031, { aoScale: .1 }), star: () => mesh(star(), .012, { aoScale: .2 }),
 };

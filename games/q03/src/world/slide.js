@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { STAGES, TROUGH, STEP, PLAT, hill, FINALE } from '../core/layout.js';
 import { Track } from '../core/track.js';
-import { v as V, smooth, clamp } from '../core/m.js';
+import { v as V, smooth, clamp, rng } from '../core/m.js';
 import { tint, HUES, U } from './tint.js';
 import { Kit, attr, xf, col, inst } from './kit.js';
 import { patch } from '../core/patch.js';
@@ -10,22 +10,22 @@ import { baked } from '../core/baked.js';
 const C = h => new THREE.Color(h);
 export function troughGeo(track, { lanes = HUES, thick = .075, s0 = 0, s1 = track.length, lip = '#fff6ee', gold = '#ffcf6a', soft = 0 } = {}) {
   const r = TROUGH.r, H = TROUGH.half, prof = [], p = (a, rr, c, na) => prof.push({ a, rr, c, na }); // 断面：内側7色 → ふち → 外側
-  for (let i = 0; i < 7; i++) for (let k = 0; k <= 3; k++) { const a = -H + 2 * H * (i + k / 3) / 7, c = C(lanes[i]); p(a, r, c.clone().lerp(C('#ffffff'), .0 + soft + .07 * Math.cos((k / 3 - .5) * Math.PI)), 'in'); }
-  const n = track.length / .14 | 0, pos = [], nor = [], cl = [], au = [], ce = [], idx = []; const inside = prof.length, LP = 9, OUT = 12, W = inside + LP * 2 + OUT; const lc = C(lip), gc = C(gold), wc = C('#ffe9f1'), wd = C('#f3c6dc');
+  for (let i = 0; i < 7; i++) for (let k = 0; k <= 2; k++) { const a = -H + 2 * H * (i + k / 2) / 7, c = C(lanes[i]); p(a, r, c.clone().lerp(C('#ffffff'), .0 + soft + .07 * Math.cos((k / 2 - .5) * Math.PI)), 'in'); }
+  const n = track.length / .19 | 0, pos = [], nor = [], cl = [], au = [], ce = [], idx = []; const inside = prof.length, LP = 8, OUT = 8, W = inside + LP * 2 + OUT; const lc = C(lip), gc = C(gold), wc = C('#ffe9f1'), wd = C('#f3c6dc');
   for (let j = 0; j <= n; j++) {
     const s = s0 + (s1 - s0) * j / n, f = track.at(s), c = V.mad(f.p, f.n, r), dir = a => V.add(V.mul(f.n, -Math.cos(a)), V.mul(f.b, Math.sin(a))), put = (q, N, k) => { pos.push(...q); nor.push(...N); cl.push(k.r, k.g, k.b); au.push(j / n); ce.push(...f.p); };
     for (const q of prof) { const d = dir(q.a); put(V.mad(c, d, r), V.mul(d, -1), q.c); }
-    for (const sd of [-1, 1]) { const a = sd * H, d = dir(a), t = V.norm(V.add(V.mul(f.n, Math.sin(Math.abs(a))), V.mul(f.b, sd * Math.cos(a)))), o = V.mad(c, d, r + thick * .5), R = thick * .92; for (let k = 0; k < LP; k++) { const g = k / (LP - 1) * Math.PI * 1.5 - Math.PI * .25, N = V.norm(V.add(V.mul(d, -Math.cos(g)), V.mul(t, Math.sin(g)))); put(V.mad(o, N, R), N, k > 2 && k < 6 ? gc : lc); } }
+    for (const sd of [-1, 1]) { const a = sd * H, d = dir(a), t = V.norm(V.add(V.mul(f.n, Math.sin(Math.abs(a))), V.mul(f.b, sd * Math.cos(a)))), o = V.mad(c, d, r + thick * .5), R = thick * .92; for (let k = 0; k < LP; k++) { const g = k / (LP - 1) * Math.PI * 1.5 - Math.PI * .25, N = V.norm(V.add(V.mul(d, -Math.cos(g)), V.mul(t, Math.sin(g)))); put(V.mad(o, N, R), N, k > 2 && k < 5 ? gc : lc); } }
     for (let k = 0; k < OUT; k++) { const a = H - 2 * H * k / (OUT - 1), d = dir(a); put(V.mad(c, d, r + thick), d, wc.clone().lerp(wd, smooth(.9, .1, Math.abs(a) / H))); }
   }
   const strip = (a, b, fl) => { for (let j = 0; j < n; j++) for (let i = a; i < b; i++) { const p0 = j * W + i, p1 = p0 + 1, p2 = p0 + W, p3 = p2 + 1; fl ? idx.push(p0, p2, p3, p0, p3, p1) : idx.push(p0, p1, p3, p0, p3, p2); } };
-  for (let i = 0; i < 7; i++) strip(i * 4, i * 4 + 3, false); strip(inside, inside + LP - 1, false); strip(inside + LP, inside + LP * 2 - 1, true); strip(inside + LP * 2, W - 1, false);
+  for (let i = 0; i < 7; i++) strip(i * 3, i * 3 + 2, false); strip(inside, inside + LP - 1, false); strip(inside + LP, inside + LP * 2 - 1, true); strip(inside + LP * 2, W - 1, false);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aC', new THREE.Float32BufferAttribute(ce, 3)); g.setIndex(idx); return g;
 }
 export function slideMat(u, magic = 0) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, envMapIntensity: .5, side: THREE.DoubleSide });
   return patch(m, 'slide' + magic, { uniforms: { ...u, uTime: U.uTime, uNight: U.uNight }, vHead: 'attribute float aU; attribute vec3 aC; uniform float uGrow; varying float vU; varying vec3 vW3;', vMain: 'vU = aU; { float g = smoothstep(uGrow, uGrow-.05, aU); transformed = mix(aC, transformed, g*g*(1.+.35*(1.-g))); } vW3 = transformed;',
-    fHead: 'varying float vU; varying vec3 vW3; uniform float uTime,uRide,uGrow,uNight;', fEmis: `if (vU > uGrow) discard; { float w = exp(-pow((vU-uRide)*26.,2.)); float tr = smoothstep(uRide-.28,uRide,vU)*step(vU,uRide); float sh = pow(.5+.5*sin(vU*${magic ? '90.' : '46.'} - uTime*2.4),18.); totalEmissiveRadiance += diffuseColor.rgb*(w*.7 + tr*.30 + sh*${magic ? '.45' : '.10'} + uNight*${magic ? '.55' : '.22'}); }`,
+    fHead: 'varying float vU; varying vec3 vW3; uniform float uTime,uRide,uGrow,uNight;', fEmis: `if (vU > uGrow) discard; { float w = exp(-sq2((vU-uRide)*26.)); float tr = smoothstep(uRide-.28,uRide,vU)*step(vU,uRide); float sh = pow(.5+.5*sin(vU*${magic ? '90.' : '46.'} - uTime*2.4),18.); totalEmissiveRadiance += diffuseColor.rgb*(w*.7 + tr*.30 + sh*${magic ? '.45' : '.10'} + uNight*${magic ? '.55' : '.22'}); }`,
     fEnd: 'float qf = pow(1.-saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += (diffuseColor.rgb*.5+vec3(.5))*qf*.26;' });
 }
 const BR = '#fff3ea', BR2 = '#f7d9d6', GOLD = '#ffcb5e', ROSE = '#ff8fb0', ROSE2 = '#ffd9e2';
@@ -33,7 +33,8 @@ function tower(st) {
   const k = new Kit(), x = PLAT.x, z = PLAT.z, h = st.h, R = 1.02, body = (X, Y) => col('#f3cfd3', '#fff4ec', smooth(-h / 2, h / 2, Y) * .75 + .2);
   k.lathe([[R + .3, 0], [R + .3, .14], [R + .16, .22], [R + .06, .3], [R, .5], [R * .93, h * .5], [R * .93, h - .75], [R * .98, h - .5], [R + .2, h - .24], [R + .22, h - .13], [R + .02, h - .13]], (X, Y) => col('#f1c9d0', '#fff4ec', smooth(0, h * .8, Y)), 7, [x, 0, z], 48);
   // ところどころ浮き出たれんが
-  for (let i = 0; i < 15 + st.i * 9; i++) { const a = i * 2.399, y = .6 + (i * .618 % 1) * (h - 1.6), r = R * .945; k.box([.3, .15, .08], i % 3 ? '#ffe3dc' : '#f6cfd4', 7, [x + Math.sin(a) * r, y, z + Math.cos(a) * r], [0, a, 0], .03, 1); }
+  const RB = rng(41 + st.i);
+  for (let i = 0; i < 15 + st.i * 9; i++) { const a = -1.5 + RB() * 3, y = .75 + Math.round((i + RB() * .7) / (15 + st.i * 9) * (h - 1.8) / .17) * .17, r = R * .945; if (Math.abs(Math.sin(a)) < .5 && y < 1.6) continue; k.box([.3, .15, .08], i % 3 ? '#ffe3dc' : '#f6cfd4', 7, [x + Math.sin(a) * r, y, z + Math.cos(a) * r], [0, a, 0], .03, 1); }
   for (const y of [.42, h - .62]) k.torus(R * (y > 1 ? 1.0 : 1.05), .045, GOLD, 7, [x, y, z]);
   // 扉と窓（手前側）
   const arch = (w, hh, d) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(-w, hh - w); s.absarc(0, hh - w, w, Math.PI, 0, true); s.lineTo(w, 0); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2, curveSegments: 14 }); };

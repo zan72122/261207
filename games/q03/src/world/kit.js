@@ -17,7 +17,7 @@ export class Kit {
   ball(r, color, band, p, s = 1, seg = 16) { return this.add(new THREE.SphereGeometry(r, seg, Math.round(seg * .7)), color, band, xf(p, [0, 0, 0], s)); }
   lathe(pts, color, band, p, seg = 40, r) { return this.add(new THREE.LatheGeometry(pts.map(a => new THREE.Vector2(...a)), seg), color, band, xf(p, r)); }
   tube(pts, r, color, band, seg = 40, rs = 8, closed = false) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(a => new THREE.Vector3(...a)), closed), seg, r, rs, closed), color, band); }
-  torus(R, r, color, band, p, rot = [Math.PI / 2, 0, 0], seg = R < .3 ? 18 : 32) { return this.add(new THREE.TorusGeometry(R, r, 7, Math.min(seg, 32)), color, band, xf(p, rot)); }
+  torus(R, r, color, band, p, rot = [Math.PI / 2, 0, 0], seg = R < .3 ? 14 : 32) { return this.add(new THREE.TorusGeometry(R, r, r < .032 ? 5 : 7, Math.min(seg, R < .2 ? 13 : 32)), color, band, xf(p, rot)); }
   geo() { return mergeGeometries(this.l); }
 }
 export const col = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
