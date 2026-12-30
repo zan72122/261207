@@ -1,5 +1,5 @@
 // 配置の生成。種から町を1つ作る。建物の形は作らず「どこに何を置くか」だけを決める
-import {rng,TAU,obbHit,polyAt,polyLen,toWorld,inObb,ss} from './util.js';
+import {ensureKinds} from './validate.js'; import {rng,TAU,obbHit,polyAt,polyLen,toWorld,inObb,ss} from './util.js';
 import {FACILITIES,ROADS,CANAL,CANAL_W,canalAt,PLAZA,TOWN_R,ground,STAIR_R,OASIS_C} from './plan.js';
 import {PROP_R,PROPS} from './layout.js';
 export function generate(seed,opt={}){ const R=rng(seed); const t={seed,fac:{},houses:[],bridges:[],lamps:[],trees:[],props:[],drifts:[]};
@@ -26,6 +26,7 @@ export function generate(seed,opt={}){ const R=rng(seed); const t={seed,fac:{},h
   // 小物: 家の前や脇
   for(const h of t.houses){ if(h.far)continue; const m=1+R.i(3); for(let i=0;i<m;i++){ const kn=R.p(['barrel','crate','pot','pot','jar','bench','hay','jar','laundry']),c=PROP_R[kn],sx=R.b(.5)?1:-1,side=R.b(.62); const[x,z]=side?toWorld(h,sx*R.r(h.w*.27,h.w*.46),h.d/2+.35+c):toWorld(h,sx*(h.w/2+.35+c),R.r(-.3,.4)*h.d); if(roadD(x,z)<-.35||!clear(x,z,c*.6)||door(x,z,.75+c)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<PLAZA.r-1)continue; t.props.push({k:PROPS.indexOf(kn),x,z,r:h.r+R.r(-.25,.25),c}); } }
   for(const[kn,x,z,r]of[['stall',-9.5,22,1.9],['stall',9.8,20.6,-1.7],['cart',-31.4,-6.6,.4],['well',-26,-12.5,0],['well',22,-32,0],['cart',19.5,-20.6,1.2],['birdbath',17,36.6,0],['bench',-4.6,16.6,0],['bench',4.6,16.6,0],['bench',4.4,35.3,Math.PI],['signpost',-14,8,0],['signpost',3.6,40,0],['cart',4.4,58,2.6]]){ if(clear(x,z,PROP_R[kn]*.7))t.props.push({k:PROPS.indexOf(kn),x,z,r,c:PROP_R[kn]}); }
+  ensureKinds(t);
   // 砂だまり
   for(const q of roads)for(let s=6+R()*5;s<q.L-3;s+=R.r(11,17)){ const p=polyAt(q.p,s),sd=R.b(.5)?1:-1,x=p.x-p.dz*sd*(q.w/2-.55),z=p.z+p.dx*sd*(q.w/2-.55); if(!clear(x,z,.3)||t.drifts.some(d=>Math.hypot(d.x-x,d.z-z)<9)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<PLAZA.r)continue; t.drifts.push({x,z,s:R.r(.8,1.3)}); }
   // 砂の海の村（遠景だけで済む家）

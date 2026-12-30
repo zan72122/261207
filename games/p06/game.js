@@ -32494,6 +32494,7 @@ vec4 gN;`
   // src/layout.js
   var PROP_R = { barrel: 0.45, crate: 0.55, bench: 0.75, pot: 0.4, stall: 1.5, cart: 1.25, well: 1.2, hay: 0.8, jar: 0.42, signpost: 0.3, birdbath: 0.5, laundry: 0.4 };
   var PROPS = Object.keys(PROP_R);
+  var TREES = ["round", "palm", "bush", "olive"];
   function unpack(j) {
     const D = (v) => v / 10, A2 = (v) => v / 100;
     return {
@@ -32768,6 +32769,9 @@ vec4 gN;`
     const cnt = { house: near.length, bridge: t.bridges.length, lamp: t.lamps.length, tree: t.trees.filter((p) => !p.far).length, drift: t.drifts.length };
     ck.counts = cnt;
     for (const k in MIN) if (cnt[k] < MIN[k]) e.push(`few:${k}:${cnt[k]}<${MIN[k]}`);
+    const mk = missingKinds(t);
+    ck.kinds = PROPS.length + TREES.length - mk.length;
+    for (const [, n] of mk) e.push("missing-kind:" + n);
     const L = Object.entries(t.fac).filter(([k]) => k !== "plaza" && k !== "fountain" && k !== "table" && k !== "timetree").map(([k, f]) => ({ n: k, ...f }));
     let ov = 0;
     for (let i = 0; i < near.length; i++) {
@@ -32825,6 +32829,28 @@ vec4 gN;`
     if (dr < t.drifts.length) e.push("drifts-unreachable:" + (t.drifts.length - dr));
     return { ok: !e.length, errors: e, checks: ck, nav: h, seen };
   }
+  var missingKinds = (t) => [...PROPS.map((n, i) => ["props", n, i]).filter(([, , i]) => !t.props.some((p) => p.k === i)), ...TREES.map((n, i) => ["trees", n, i]).filter(([, , i]) => !t.trees.some((p) => p.k === i && !p.far))];
+  function ensureKinds(t) {
+    const out = [];
+    for (const [L, n, k] of missingKinds(t)) {
+      const m = (L === "props" ? PROP_R[n] : 0.8) + 0.55;
+      const sol = solids(t);
+      let done = false;
+      for (let r = 14.5; r < 46 && !done; r += 0.8) for (let a = 0; a < 48; a++) {
+        const w = a / 48 * Math.PI * 2 + r, x = Math.cos(w) * r, z = 25 + Math.sin(w) * r, R = Math.hypot(x, z);
+        if (R > TOWN_R - 5 || R < 16 || canalAt(x, z).d < CANAL_W / 2 + 1.2 + m || t.bridges.some((b) => inObb(b, x, z, 1.4)) || ROADS.some((q) => polyDist(q[1], x, z).d < q[0] / 2 + m * 0.6) || sol.some((s) => s.c ? Math.hypot(s.x - x, s.z - z) < s.c + m + 0.5 : inObb(s, x, z, m + 0.5)) || t.houses.some((h) => {
+          if (h.far) return false;
+          const [u, v] = toWorld(h, 0, h.d / 2 + 0.9);
+          return Math.hypot(u - x, v - z) < 1.6 + m;
+        })) continue;
+        t[L].push(L === "props" ? { k, x, z, r: w, c: PROP_R[n] } : { k, x, z, s: 1, far: false });
+        done = true;
+        break;
+      }
+      out.push((done ? "" : "\u5931\u6557:") + n);
+    }
+    return out;
+  }
   function repair(t) {
     const fixed = [];
     for (const k in FACILITIES) {
@@ -32839,6 +32865,7 @@ vec4 gN;`
       t.houses = t.houses.filter((h) => h.far || !Object.entries(t.fac).some(([k, f]) => !["plaza", "fountain", "table", "timetree"].includes(k) && obbHit(h, f, 0.3)));
       if (n !== t.houses.length) fixed.push("houses-moved:" + (n - t.houses.length));
     }
+    fixed.push(...ensureKinds(t));
     return fixed;
   }
 
@@ -39632,9 +39659,9 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.g.green = 1;
       this.g.blossom = 1;
       this.g.dust = 0.08;
-      const R = Object.values(this.res), P = [[-1.6, 33.6], [-0.2, 31.4], [-3.4, 32.4], [1, 30.6], [0.2, 33.9], [1.6, 32], [-1.4, 31.6], [2.9, 31]];
+      const R = Object.values(this.res), P = [[-1.9, 33.9], [-1.6, 30.6], [-3, 32.3], [-0.2, 29.6], [-0.4, 33.8], [0.9, 31.3], [-1, 32.2], [1.9, 30.4]];
       R.forEach((r, i) => this.sendRes(r, ...P[i], "watch"));
-      this.goTo(2.6, 33.4);
+      this.goTo(0.9, 32.7);
       this.after(5.2, () => {
         this.h.fy = -1.5;
       });
@@ -39651,7 +39678,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.play([{ d: 4.2, f: (k) => {
         const f = this.layout.fac.timetree;
         return [v32(mix(2.5, 0.8, k), mix(5.4, 6.2, k), mix(41.5, 43, k)), v32(f.x - 2.2, mix(6.6, 7.4, k), f.z)];
-      } }, { d: 9.2, f: (k) => [v32(mix(7.4, 6.4, k), mix(4.95, 5.1, k), mix(34.4, 34.8, k)), v32(-6, mix(5.6, 6.8, k), mix(32.4, 31.6, k))] }], () => {
+      } }, { d: 9.2, f: (k) => [v32(mix(5, 4.4, k), mix(5, 5.25, k), mix(33.2, 33.5, k)), v32(-6, mix(5.3, 6.5, k), mix(32, 31.2, k))] }], () => {
         this.go("bellows");
         this.after(2, () => this.sendHome());
         this.snd.play("sleep");
@@ -41006,6 +41033,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       const f = repair(t);
       v = validate(t);
       v.fixed = f;
+    }
+    {
+      const c = ch[NAMES.indexOf("kohituji")].g.attributes.col;
+      if (c) for (let i = 0; i < c.count; i++) for (let k2 = 0; k2 < 3; k2++) c.array[i * 4 + k2] *= 0.87;
     }
     const scene = new Scene();
     scene.fog = new Fog(0, 1, 2);
