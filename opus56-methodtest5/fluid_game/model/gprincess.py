@@ -70,12 +70,12 @@ def build(put,wd):
     for sg,b,fj,tj in ((1,13,'foot.L','toe1-1.L'),(-1,16,'foot.R','toe1-1.R')):
         a=J[fj][0]; x=a[0]; ys=a[1]; Vb=P.v0[P.body]; fv=Vb[(Vb[:,2]<foot+.07)&(Vb[:,0]*sg>0)]; y0,y1=fv[:,1].min(),fv[:,1].max(); xt=fv[fv[:,1]<y0+.05][:,0].mean(); xh=fv[fv[:,1]>y1-.05][:,0].mean(); ps=[Part([xh,y1-.030,foot+.040],[xh*.7+xt*.3,ys-.02,foot+.045],.037,.040,(.80,.10,8),0,.03),Part([xh*.6+xt*.4,ys-.02,foot+.045],[xt,y0+.055,foot+.030],.040,.047,(.80,.10,8),0,.03,(1,1,.8)),Part([xt,y0+.055,foot+.030],[xt*1.0,y0+.018,foot+.025],.046,.026,(.80,.10,8),0,.03,(1,1,.8))]
         V,Fc,N_,col,_,_=blob.model(ps,.0075,C); V[:,2]=np.maximum(V[:,2],foot+.002); i=np.zeros((len(V),4),int); i[:,0]=b; w=np.zeros((len(V),4)); w[:,0]=1; grp['silk'].append((V-org,Fc,N_,col,np.zeros((len(V),4)),i,w,np.full(len(V),.4),None,None))
-    simp=dict(skin=[.0009,.13],skirt=[.0025,.26],silk=[.0014,.22],gold=[.0010,.17],pearl=[.0012,.14],petal=[.0016,.22],hairfine=[.0005,.34],hairb=None,hair=None,eye=[.0005,.25],gem=[.0008,.22])
+    simp=dict(skin=[.0010,.10],skirt=[.0028,.20],silk=[.0016,.17],gold=[.0012,.13],pearl=[.0014,.10],petal=[.0018,.18],hairfine=[.0007,.28],hairb=[.0014,.5],hair=[.0014,.46],eye=[.0005,.25],gem=[.0010,.16]); nosh=dict(eye=1,hairfine=1,pearl=1,gem=1,gold=1)
     for k,l in grp.items():
         off=np.cumsum([0]+[len(q[0]) for q in l]); cat=lambda j:np.concatenate([q[j] for q in l]); f=np.concatenate([q[1]+o for q,o in zip(l,off)]); tan=cat(9) if l[0][9] is not None else None; mat={'skirt':'silk','hairb':'hair'}.get(k,k)
         n=cat(2); v=cat(0); tn=tan
         if k in('silk','skirt'): pass
-        put('p_'+k,mat,v,f,np.clip(cat(3),0,1),n=n,rough=cat(7),msk=cat(4),bones=(cat(5),cat(6)),tan=tn,uv=cat(8) if k=='skirt' else None,solo='princess',nb=len(BONES),live=1,**({'simp':simp[k]} if simp.get(k) else {}))
+        put('p_'+k,mat,v,f,np.clip(cat(3),0,1),n=n,rough=cat(7),msk=cat(4),bones=(cat(5),cat(6)),tan=tn,uv=cat(8) if k=='skirt' else None,solo='princess',nb=len(BONES),live=1,**({'simp':simp[k]} if simp.get(k) else {}),**({'noShadow':1} if nosh.get(k) else {}))
     jt=lambda n,e=0:(J[n][e]-org).round(4).tolist(); hip=(P.hip-org).round(4); sk=[[.0,.0,0]]*4
     R=dict(pelvis=hip.tolist(),spine=jt('spine04'),chest=jt('spine02'),neck=jt('neck01'),head=jt('head'),armL=jt('upperarm01.L'),foreL=jt('lowerarm01.L'),handL=jt('wrist.L'),armR=jt('upperarm01.R'),foreR=jt('lowerarm01.R'),handR=jt('wrist.R'),legL=jt('upperleg01.L'),shinL=jt('lowerleg01.L'),footL=jt('foot.L'),legR=jt('upperleg01.R'),shinR=jt('lowerleg01.R'),footR=jt('foot.R'),hair=[0,float((J['neck01'][0]-org)[1])+.05,float(J['neck03'][0][2]-foot)])
     for q in ('skFL','skFR','skBL','skBR'): R[q]=[0,0,float(zw-foot-.05)]

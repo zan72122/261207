@@ -41,7 +41,7 @@ def ground(x,y,smooth=False):
     # level ground for the mill house, behind the race
     k=ss(16.7,17.1,x)*ss(21.0,20.6,x)*ss(8.1,8.3,y)*ss(11.6,11.1,y); z=z*(1-k)+1.95*k
     # spring pool with a rim; sill to the left keeps its level
-    px,py,ra,rb=POOL; q=np.hypot((x-px)/ra,(y-py)/rb)+noise(x,y,1.1,8)*.16; z=np.where((q<1.45)&(y<8.7),np.maximum(z,3.46*ss(1.45,1.15,q)+z*(1-ss(1.45,1.15,q))),z); z=z*(1-ss(1.06,.86,q))+(2.92+.06*noise(x,y,2,9))*ss(1.06,.86,q)
+    px,py,ra,rb=POOL; q=np.hypot((x-px)/ra,(y-py)/rb)+noise(x,y,1.1,8)*.16; z=np.where((q<1.45)&(y<8.7),np.maximum(z,3.46*ss(1.45,1.15,q)+z*(1-ss(1.45,1.15,q))),z); z=z*(1-ss(1.06,.86,q))+(3.02+.05*noise(x,y,2,9))*ss(1.06,.86,q)
     d,t=seg(x,y,[(1.6,7.2),(.9,7.0),(-.3,6.9)]); k=ss(.30,.16,d); z=z*(1-k)+np.minimum(z,LEVEL['pool']-.02-.40*t)*k
     # beds: shallow basins
     for bx,by,br in BEDS:
@@ -54,7 +54,7 @@ def ground(x,y,smooth=False):
     wx,wy,_=WHEEL['c']; m=ss(1.06,.94,np.abs(x-wx-.02))*ss(.62,.50,np.abs(y-wy)); z=z*(1-m)+np.minimum(z,-.30)*m; z=cut(z,TAIL,[-.20,-.21,-.22,-.25],.36,.4)
     lx,ly,la,lb=LAKE; q=np.hypot((x-lx)/la,(y-ly)/lb)+noise(x,y,.7,13)*.16; m=ss(1.06,.70,q); z=z*(1-m)+np.minimum(z,-.25+.03*noise(x,y,2,14))*m
     ix,iy,ir=ISLE; q=np.hypot(x-ix,y-iy)/ir+noise(x,y,1.5,15)*.2; z=np.maximum(z,-.45+.95*ss(1.15,.45,q))
-    z=cut(z,LEAK,[-.20,-.24,-.34,-.40,-.5],.24,.3); z=cut(z,SPILL,[LEVEL['lake']-.07,LEVEL['lake']-.14,-.3],.3,.4)
+    z=cut(z,LEAK,[-.27,-.36,-.50,-.62,-.80],.34,.34); z=cut(z,SPILL,[LEVEL['lake']-.07,LEVEL['lake']-.14,-.3],.3,.4)
     return z
 def base_out(x,y):
     """ground without any water works, defined everywhere (the land around the playable grid)"""

@@ -3,7 +3,7 @@ let e,mem,nx,ny,n,L,on=false,speed=1,iters=3,last=0,acc=0,T=0,k=0,pool=[],pours=
 const ms={step:0,surf:0,late:0};
 const U8=(p,l)=>new Uint8Array(mem.buffer,p,l),F=(p,l)=>new Float32Array(mem.buffer,p,l),smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
 function spring(r){emitRate=r;e.emitter(0,3.0,8.62,5.9,.38,0,-.25,-.5,r);}
-function start(full){e.init(nx,ny,L.cell,L.d);F(e.base_ptr(),n).set(L.base);F(e.soft_ptr(),n).set(L.soft);e.ground_reset();e.limit(L.limit||14000);spring(100);
+function start(full){e.init(nx,ny,L.cell,L.d);F(e.base_ptr(),n).set(L.base);F(e.soft_ptr(),n).set(L.soft);e.ground_reset();e.limit(L.limit||14500);spring(100);
   e.sink(0,-.1,5,0,.15,9,9);e.sink(1,17,-1,-2,20,.15,5);e.sink(2,30.7,4,-2,40,8,5);e.sink(3,24,-1,-2,27,.15,5);
   const w=L.wheel;e.wheel(w.c[0],w.c[1],w.c[2],w.R,w.Ri,w.hw,w.n,26,1.2);if(full)for(let i=0;i<L.start.length;i+=3)e.add(L.start[i],L.start[i+1],L.start[i+2],0,0,0,0);
   wet=new Float32Array(n);grow=new Float32Array(n);sand=new Uint8Array(n);own=new Uint8Array(n);for(let i=0;i<n;i++)sand[i]=L.soft[i]>.03?1:0;T=0;pours=[];boost=[];}
