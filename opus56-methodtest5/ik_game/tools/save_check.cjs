@@ -1,7 +1,7 @@
 // 保存と再開の検査：通常の起動（時計は実時間）で実際に触り、端末内の保存 → 開き直しで同じ状態に戻ることを確かめる。通信が無いことも見る
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
-  const url = await require('./serve.cjs').serve('dist');
+  const url = await require('./serve.cjs').serve(process.env.DIST || 'dist');
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 683, height: 512 }, hasTouch: true }), p = await c.newPage(), errs = [], net = []; p.on('pageerror', e => errs.push(String(e.stack).slice(0, 400))); p.on('request', r => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(url)) net.push(r.url()); });
   await p.goto(url + '?test=1&q=4&dpr=.4'); await p.waitForFunction('window.READY', null, { timeout: 110000 }); const st = await p.evaluate(() => { const G = window.G; for (let i = 0; i < 120; i++) G.fl.add(Math.cos(i) * (2 + i * .1), Math.sin(i) * (2 + i * .1), { k: i % 3, silent: true }); Object.assign(G.S, { stage: 1, friend: 11, berry: 4, power: 30 }); G.comp = [true, false, false]; G.w.bud[0].n = 8; G.w.bud[0].open = 1; G.w.bud[1].n = 5; return JSON.stringify(G.save()); });
   await p.evaluate(s => localStorage.setItem('hikari-no-mori-1', s), st); await p.goto(url + '?q=4&dpr=.12'); await p.waitForFunction('window.READY', null, { timeout: 110000 }); await p.waitForTimeout(3000); const H = [683 - 50 * 1.65, 512 - 50 * 1.35]; await p.touchscreen.tap(...H); const a = JSON.parse(st); let o; for (let k = 0; k < 90; k++) { await p.waitForTimeout(1000); o = JSON.parse(await p.evaluate(() => localStorage.getItem('hikari-no-mori-1'))); if (o.S.friend > a.S.friend) break; }

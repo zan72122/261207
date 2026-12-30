@@ -1,13 +1,13 @@
 {
  "trail0": {
   "pass": true,
-  "swipe": 22,
-  "trail": 22,
+  "swipe": 23,
+  "trail": 23,
   "rub": 0,
   "pet": 0,
   "bad": [],
-  "onDeer": 4,
-  "sec": 25
+  "onDeer": 3,
+  "sec": 4
  },
  "trail1": {
   "pass": true,
@@ -16,7 +16,7 @@
   "rub": 26,
   "pet": 26,
   "bad": [],
-  "sec": 30
+  "sec": 5
  },
  "sky": {
   "pass": true,
@@ -29,7 +29,37 @@
    [
     "down",
     true,
-    0.19
+    0.72
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.21
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.1
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.2
    ],
    [
     false,
@@ -49,40 +79,10 @@
    [
     "down",
     true,
-    0.72
-   ],
-   [
-    false,
-    true,
     0.1
-   ],
-   [
-    "down",
-    true,
-    0.72
-   ],
-   [
-    false,
-    true,
-    0.1
-   ],
-   [
-    "down",
-    true,
-    0.72
-   ],
-   [
-    false,
-    true,
-    0.1
-   ],
-   [
-    "down",
-    true,
-    0.72
    ]
   ],
-  "sec": 36
+  "sec": 7
  },
  "mount1": {
   "pass": true,
@@ -100,30 +100,30 @@
    0,
    0
   ],
-  "sec": 52
+  "sec": 18
  },
  "antler": {
   "pass": true,
-  "min": 0.31,
+  "min": 0.32,
   "all": [
    0.32,
    0.32,
    0.32,
    0.32,
+   0.33,
    0.32,
-   0.31,
    0.32,
    0.32,
    0.32,
    0.32
   ],
-  "sec": 38
+  "sec": 16
  },
  "hint0": {
   "pass": true,
   "0bush": {
    "n": 16,
-   "はじめ": 6,
+   "はじめ": 7,
    "四秒後": 16
   },
   "1trail": {
@@ -133,10 +133,10 @@
   },
   "1bush": {
    "n": 16,
-   "はじめ": 7,
+   "はじめ": 8,
    "四秒後": 16
   },
-  "sec": 39
+  "sec": 18
  },
  "hint1": {
   "pass": true,
@@ -147,21 +147,21 @@
   },
   "2light": {
    "n": 16,
-   "はじめ": 10,
+   "はじめ": 12,
    "四秒後": 16
   },
   "2root": {
    "n": 16,
-   "はじめ": 3,
+   "はじめ": 2,
    "四秒後": 16
   },
-  "sec": 34
+  "sec": 20
  },
  "eyes": {
   "pass": true,
-  "taps": 47,
-  "drags": 26,
-  "wait": 631,
+  "taps": 41,
+  "drags": 24,
+  "wait": 532,
   "tl": [
    [
     0,
@@ -169,32 +169,32 @@
    ],
    [
     1,
-    102
+    81
    ],
    [
     2,
-    582
+    483
    ],
    [
     3,
-    905
+    753
    ],
    [
     0,
-    931
+    802
    ],
    [
     1,
-    938
+    809
    ]
   ],
-  "t": 938,
+  "t": 809,
   "day": 1,
-  "friend": 17,
+  "friend": 14,
   "fl": 900,
-  "fed": 20,
-  "grown": 367,
-  "sec": 69
+  "fed": 14,
+  "grown": 337,
+  "sec": 70
  },
  "random1": {
   "pass": true,
@@ -202,21 +202,20 @@
   "on": 0.89,
   "ride": 0,
   "stage": 2,
-  "maxMount": 0,
-  "friend": 18,
+  "maxMount": 3,
+  "friend": 22,
   "after": true,
-  "sec": 51
+  "sec": 56
  },
  "random0": {
   "pass": true,
   "n": 420,
-  "on": 0.86,
+  "on": 0.88,
   "ride": 0,
   "stage": 2,
-  "maxMount": 3,
+  "maxMount": 1,
   "friend": 24,
-  "after": true,
-  "sec": 61
+  "sec": 55
  },
  "mount2": {
   "pass": true,
@@ -234,7 +233,7 @@
    1,
    1
   ],
-  "sec": 43
+  "sec": 13
  },
  "mount0": {
   "pass": true,
@@ -246,13 +245,13 @@
    1,
    1,
    1,
-   1,
+   0,
    1,
    0,
    1,
-   1
+   0
   ],
-  "sec": 47
+  "sec": 16
  },
  "mount3": {
   "pass": true,
@@ -265,19 +264,19 @@
    1,
    1,
    1,
-   1,
+   0,
    1,
    1,
    1
   ],
-  "sec": 59
+  "sec": 14
  },
  "air": {
   "pass": true,
-  "jump": 0.059,
+  "jump": 0.073,
   "inside": 0,
-  "minGap": 0.284,
-  "sec": 20
+  "minGap": 0.283,
+  "sec": 5
  },
  "wobble": {
   "pass": true,
@@ -286,7 +285,7 @@
   "basket": 24,
   "look": 24,
   "bad": [],
-  "sec": 37
+  "sec": 5
  },
  "first": {
   "pass": true,
@@ -302,13 +301,13 @@
    true
   ],
   "bush": true,
-  "sec": 13
+  "sec": 2
  },
  "ridepet": {
   "pass": true,
   "ride": true,
   "rp": true,
-  "cm": 4.3,
+  "cm": 4,
   "friend": 3,
   "back": true,
   "parts": {
@@ -321,12 +320,12 @@
     12
    ],
    "tail": [
-    7,
+    4,
     3
    ],
    "antler": [
-    12,
-    25
+    11,
+    11
    ],
    "leg": [
     5,
@@ -334,26 +333,26 @@
    ],
    "cheek": [
     61,
-    10
+    9
    ]
   },
-  "sec": 31
+  "sec": 6
  },
  "rub0": {
-  "pass": false,
+  "pass": true,
   "n": 18,
   "pet": 18,
-  "friend": 11,
+  "friend": 18,
   "bad": [],
-  "sec": 82
+  "sec": 15
  },
  "rub1": {
-  "pass": false,
+  "pass": true,
   "n": 18,
   "pet": 18,
-  "friend": 11,
+  "friend": 18,
   "bad": [],
-  "sec": 91
+  "sec": 15
  },
  "rub2": {
   "pass": true,
@@ -361,6 +360,93 @@
   "pet": 18,
   "friend": 18,
   "bad": [],
-  "sec": 93
+  "sec": 20
+ },
+ "hand2": {
+  "pass": true,
+  "n": 18,
+  "far": 0,
+  "deep": 0,
+  "med": [
+   -0.2,
+   -1.7,
+   -0.4,
+   -1.4,
+   -0.8,
+   -1.4,
+   -0.6,
+   -0.1,
+   -1.2,
+   0.6,
+   -0.4,
+   -0.9,
+   -0.6,
+   -0.6,
+   -1.1,
+   0.7,
+   -0.5,
+   -0.7
+  ],
+  "chin": 9,
+  "horn": 0.31,
+  "sec": 13
+ },
+ "hand0": {
+  "pass": true,
+  "n": 18,
+  "far": 0,
+  "deep": 0,
+  "med": [
+   -1.4,
+   -1.8,
+   -1.3,
+   -1.7,
+   -1.3,
+   -0.9,
+   -1.5,
+   -1,
+   -0.9,
+   1.3,
+   -0.9,
+   -0.6,
+   0.1,
+   -0.6,
+   -1.1,
+   0.5,
+   1,
+   -0.6
+  ],
+  "chin": 0.66,
+  "horn": 0.91,
+  "sec": 24
+ },
+ "hand1": {
+  "pass": true,
+  "n": 18,
+  "far": 0,
+  "deep": 0,
+  "med": [
+   0.3,
+   -0.4,
+   -1.3,
+   -0.4,
+   -1,
+   0.1,
+   1.1,
+   -0.3,
+   0.1,
+   -0.4,
+   -1,
+   -0.3,
+   -1.4,
+   -0.3,
+   -0.4,
+   -0.1,
+   -1.1,
+   -0.2
+  ],
+  "chin": 9,
+  "horn": 0.18,
+  "sec": 27
  }
 }

@@ -48,7 +48,7 @@ const setup = () => {
   // 表と実装の突き合わせ
   window.SETS = () => ({ map: G.meaning.map(m => m.id), act: Object.keys(G.ACT), things: [...new Set(w.things.map(t => t.id))] });
 };
-(async () => { const BASE = await require('./serve.cjs').serve('dist'), N = 4;
+(async () => { const BASE = await require('./serve.cjs').serve(process.env.DIST || 'dist'), N = 4;
   const b = await chromium.launch(), errs = [], pages = await Promise.all(Array.from({ length: N }, async () => { const p = await b.newPage({ viewport: { width: 1366, height: 1024 }, hasTouch: true }); p.on('pageerror', e => { errs.push(String(e.stack).slice(0, 500)); console.log('ERR', String(e.stack).slice(0, 400)); }); await p.goto(BASE + '?test=1&q=4&dpr=.25&nd=1'); await p.waitForFunction('window.READY', null, { timeout: 110000 }); await p.evaluate(setup); return p; })), p = pages[0];
   const X = await p.evaluate('SETS()'), M = await p.evaluate('G.meaning'), only = process.argv[2]?.split(','), miss = [...X.act.filter(i => !X.map.includes(i)).map(i => '反応にあって表にない: ' + i), ...X.map.filter(i => !X.act.includes(i)).map(i => '表にあって反応にない: ' + i), ...X.things.filter(i => !X.map.includes(i)).map(i => '森にあって表にない: ' + i)], out = {}, res0 = {}; let bad = miss.length; miss.forEach(m => console.log(m));
   const todo = M.filter(m => !only || only.includes(m.id)); let at = 0;

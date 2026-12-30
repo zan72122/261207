@@ -64,7 +64,7 @@ export class Game {
   dropAt(x, z, y = .5) { this.S.berry--; this.dirty = true; const f = this.addFood(0, g3(x, z, y)); this.au.pop(5); return f; }
   // ------- 視点
   look3(p, dist, T, pitch, yaw = null) { this.cine = { p, dist, T, t: 0, pitch, yaw }; }
-  lookTree(T) { this.look3({ x: HILL[0], y: groundH(HILL[0], HILL[1]) + 4.3, z: HILL[1] }, 14, T, -.13, Math.PI / 2 + .05); this.cine.low = 1; }
+  lookTree(T) { this.look3({ x: HILL[0], y: groundH(HILL[0], HILL[1]) + 3.5, z: HILL[1] }, 15.5, T, -.085, Math.PI / 2 + .05); this.cine.low = 1; }
   // ------- 鹿
   deerGo(x, z, cb, o = {}) { const r = this.deer.pose.r, p = this.pr.pose.r, ex = this.ride || h2(r, p) < .6 ? null : [[p.x, p.z, .24]]; this.dm.go(this.nav.path(r.x, r.z, x, z, .40, ex), cb, o); }
   deerFree(w = 1.5) { this.ds = { m: 'free', wait: w }; const c = this.deer.pose.c; c.mouth = null; c.lids = 0; c.lean = 0; c.headUp = 0; c.dipF = c.dipR = 0; c.jaw = 0; c.roll = 0; c.happy = 0; c.bounce = 0; c.wag = 0; }
