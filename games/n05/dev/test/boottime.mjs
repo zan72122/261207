@@ -1,0 +1,1 @@
+import { open } from './t.mjs'; const r = []; for (let i = 0; i < 3; i++) { const t = Date.now(), g = await open({}); r.push(Math.round(await g.page.evaluate(() => performance.getEntriesByType('navigation')[0].loadEventEnd))); await g.b.close(); void t; } console.log(process.env.HTML ? '旧' : '新', '読み込み〜準備完了 ms', r.join(', '));
