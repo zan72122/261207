@@ -414,7 +414,7 @@ export function createGame(ctx = {}, parts = {}) {
     if (!soft) call(P.rig, 'snap', pos, S.yaw + Math.PI); else if (P.rig) P.rig.yaw = S.yaw + Math.PI; call(P.audio, 'stage', n); save(); bus.emit('stage', { n, jump: true }); return api.state();
   }
   function begin(n) {
-    n = n || 1; goStage(n, n === 1 && !began); if (n > 1) { call(P.hud, 'fade', 1, .01); after(.12, () => call(P.hud, 'fade', 0, 1.2)); } s.hint = 0;      // 題名の絵からは、姫がふりむきながらカメラが後ろへ回る if (s.stage === 1) { s.hint = 1; after(1.6, () => { if (s.hint === 1) call(P.hud, 'hand', V(-20, 1.1, 22.6), 'tap'); }); } sfx('begin'); return api.state();
+    n = n || 1; goStage(n, n === 1 && !began); if (n > 1) { call(P.hud, 'fade', 1, .01); after(.12, () => call(P.hud, 'fade', 0, 1.2)); } s.hint = 0; if (s.stage === 1) { s.hint = 1; after(1.6, () => { if (s.hint === 1) call(P.hud, 'hand', V(-20, 1.1, 22.6), 'tap'); }); } sfx('begin'); return api.state();
   }
   const savedStage = () => { const v = store.get(); return v && v.v === 1 && v.stage >= 1 && v.stage <= STAGES.length ? v.stage : 0; };
   /** 意味マップと突き合わせる件数。実装が実際に持っている物を数える（部品が無い試験中は台本の数） */

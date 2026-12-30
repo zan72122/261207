@@ -28,7 +28,12 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5p
 <div id="res"></div>
 <textarea id="json" hidden readonly></textarea>
 <script type="module">
-import { runBench, installProbe, CONDITIONS, condById } from './src/bench.js';
+import { runBench, installProbe, CONDITIONS, condById, VIEWS } from './src/bench.js';
+// the three fixed cameras used for every number and still in METHOD.md
+Object.assign(VIEWS, {
+  quay: { label: '西の波止場', princess: [-25.9, 1.2, 2.7, .5], cam: [-27.2, 3.3, 7.6], look: [-26.4, 1.7, 1.2], fov: 45 },
+  plaza: { label: '広場のはし', princess: [22.6, 1.2, -2.4, .4], cam: [21.2, 3.5, 3], look: [22.9, 1.6, -4], fov: 45 },
+  harbour: { label: '桟橋から町', princess: [-20, 1.02, 21, 3.1], cam: [-20.6, 3.6, 27.6], look: [-14, 3.2, 0], fov: 50 } });
 const Q = new URLSearchParams(location.search), $ = i => document.getElementById(i), W = +(Q.get('w') || 1194), H = +(Q.get('h') || 834), scale = Math.min(.5, 700 / W);
 const f = document.createElement('iframe'); f.id = 'stage'; f.style.width = W + 'px'; f.style.height = H + 'px'; f.style.transform = `scale(${scale})`; $('box').style.width = W * scale + 'px'; $('box').style.height = H * scale + 'px'; $('box').append(f);
 // The real page is written into the frame with two additions: the allocation probe, and ?dev (fixed resolution, no automatic loop).

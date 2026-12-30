@@ -49,8 +49,9 @@ vec3 applyFog(vec3 c,vec3 P){ vec3 v=P-cameraPosition; float d=length(v); float 
 `;
 /** ShaderMaterial helper: merges the shared uniforms BY REFERENCE (so one update reaches all materials). */
 export function material({ vert, frag, uniforms = {}, defines = {}, chunks = '', ...rest }) {
+  const nf = s => s.replace(/\bflat\s+(in|out)\b/g, '$1');      // iPad Safari: flat varyings make ANGLE/Metal rebuild the index buffer on every draw; the values are equal at all three corners anyway
   return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...uniforms }, defines,
-    vertexShader: 'precision highp float;\n' + GLSL + chunks + vert,
-    fragmentShader: 'precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;\nlayout(location=0) out vec4 outColor;\n' + GLSL + chunks + frag, toneMapped: false, ...rest });
+    vertexShader: nf('precision highp float;\n' + GLSL + chunks + vert),
+    fragmentShader: nf('precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;\nlayout(location=0) out vec4 outColor;\n' + GLSL + chunks + frag), toneMapped: false, ...rest });
 }
 export class Bus { constructor() { this.m = {}; } on(k, f) { (this.m[k] ||= []).push(f); return this; } emit(k, d) { for (const f of this.m[k] || []) f(d); for (const f of this.m['*'] || []) f(k, d); } }

@@ -2,7 +2,7 @@
 // The only place where tone mapping and the sRGB encode happen. Full-resolution work is the single composite pass.
 import * as THREE from 'three';
 
-const HEAD = 'precision highp float; precision highp sampler2D;\n#define sat(x) clamp(x,0.,1.)\nin vec2 vUv; layout(location=0) out vec4 outColor;\n';
+const HEAD = 'precision highp float; precision highp sampler2D;\n#define sat(x) clamp(x,0.,1.)\nin vec2 vUv; layout(location=0) out vec4 outColor;\n// by bits, because fast math on Metal may drop comparisons with NaN\nbool bad(vec3 c){ uvec3 b=floatBitsToUint(c); return any(greaterThanEqual(b&0x7fffffffu,uvec3(0x47c35000u)))||min(c.r,min(c.g,c.b))<-1e-3; }\n';
 const VERT = 'out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 const COC = /* glsl */`
 uniform sampler2D tDepth; uniform vec4 uCam; uniform vec4 uDof; // near, far, _, _ ; amount, focus m, sharp range, radius px
@@ -12,7 +12,7 @@ const DOWN = /* glsl */`
 uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uKnee;
 #ifdef FIRST
 // smooth knee: a surface at .1 gives almost nothing, a lamp at 6 almost everything, so the dark parts never go milky. Broken values cannot spread.
-vec3 S(vec2 o){ vec3 c=texture(tSrc,vUv+o*uTexel).rgb; if(!(c.r>=0.&&c.g>=0.&&c.b>=0.&&c.r+c.g+c.b<1e5)) c=vec3(0); c=min(c,vec3(30.)); float m=max(c.r,max(c.g,c.b)); return c*(m*m/(m*m+uKnee*m+1e-5)); }
+vec3 S(vec2 o){ vec3 c=texture(tSrc,vUv+o*uTexel).rgb; if(bad(c)) c=vec3(0); c=min(c,vec3(30.)); float m=max(c.r,max(c.g,c.b)); return c*(m*m/(m*m+uKnee*m+1e-5)); }
 vec4 K(vec3 c,float w){ w/=1.+.6*max(c.r,max(c.g,c.b)); return vec4(c,1.)*w; }   // weighted average: single glitter pixels do not flicker
 #else
 vec3 S(vec2 o){ return texture(tSrc,vUv+o*uTexel).rgb; }
@@ -49,7 +49,7 @@ vec3 tone(vec3 c){
 }
 vec3 hash3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
 void main(){
-  vec3 c=texture(tSrc,vUv).rgb; if(!(c.r>=0.&&c.g>=0.&&c.b>=0.&&c.r+c.g+c.b<1e5)) c=vec3(0);
+  vec3 c=texture(tSrc,vUv).rgb; if(bad(c)) c=vec3(0);
 #ifdef DOF
   float k=coc(vUv); vec2 o=uTexel*.9; vec3 b=(texture(tDof,vUv+o).rgb+texture(tDof,vUv-o).rgb+texture(tDof,vUv+vec2(o.x,-o.y)).rgb+texture(tDof,vUv+vec2(-o.x,o.y)).rgb)*.25; c=mix(c,b,smoothstep(.03,.30,k));
 #endif

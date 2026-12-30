@@ -48,6 +48,7 @@ export async function followOnce(h, o = {}) {
   let a = null; const w = h.page.viewportSize(), ok = p => p && p.x > 12 && p.y > 12 && p.x < w.width - 12 && p.y < w.height - 12;
   if (l.goalSeen && ok(l.goal) && l.goal.d < 48) a = { ...l.goal, why: '目標 ' + l.kind + ' ' + (l.id || '') };
   else { const t = l.trail.filter(ok).at(-1); if (t) a = { ...t, why: '光の道' }; }
+  if (!a && (h.blind = (h.blind || 0) + 1) > 3) { h.blind = 0; (h.blindAt ||= []).push([s.step, ...s.pos.map(v => +v.toFixed(1)), +(l.trailTurn ?? 0).toFixed(2), l.trail.length]); a = { x: w.width * .5, y: w.height * .45, why: '手がかりが見えず前をさわる' }; } if (a) h.blind = 0;
   if (!a) { const turn = l.trailTurn ?? l.turn ?? 1; const px = Math.max(-520, Math.min(520, -turn / .00157)); await h.drag(Math.abs(px) < 120 ? 120 * Math.sign(px || 1) : px, 0); await h.run(.7); h.looks = (h.looks || 0) + 1; return l; }
   const hit = await h.tap(a.x, a.y, a.why); if (a.why.startsWith('目標')) { const good = l.kind === 'gather' ? hit.kind === 'ground' : l.kind === 'sail' ? hit.kind === 'ferry' || (hit.kind === 'ground' && l.dist < 60) : hit.id === l.id || String(hit.id || '').endsWith('_' + l.id) || (hit.kind === 'ground' && hit.wall); if (!good) h.misses.push([s.step, a.why, '→', hit.kind, hit.id, `距離${a.d.toFixed(1)}m`, `見かけ${Math.round(l.goalPx)}px`, Math.round(a.x), Math.round(a.y)]); }
   await h.run(.3); await h.run(o.patience ?? 14, '(!s.walking&&!s.busy)||s.busy||s.show||s.done||s.sailing'); await h.run(o.think ?? (.5 + h.rnd() * .8)); return l;

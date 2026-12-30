@@ -17,10 +17,10 @@ export function createMirror(ctx) {
 // x = metres from the water point to the thing, y = picture height of the thing's foot on the water: water beyond the foot cannot mirror it
 vec2 geo(vec2 u){ vec2 t=1.3/vec2(textureSize(tD,0)); float z=min(texture(tD,u).r,min(min(texture(tD,u+t).r,texture(tD,u-t).r),min(texture(tD,u+vec2(t.x,-t.y)).r,texture(tD,u+vec2(-t.x,t.y)).r)));   // nearest of five: soft edges belong to the thing in front
   if(z>.99999) return vec2(160.,2.); vec4 X=uInv*vec4(vec3(u,z)*2.-1.,1.); vec3 P=X.xyz/X.w; vec4 f=uPV*vec4(P.x,0.,P.z,1.); return vec2(min(distance(P,uCam)*clamp(P.y/(P.y-uCam.y),0.,1.),160.),f.w>.1?clamp(f.y/f.w*.5+.5,-1.,2.):-1.); }
-void main(){ vec4 s=vec4(0); float w=0.,l2=0.,f2=0.,hs=0.,hw=0.; for(int i=-4;i<=4;i++){ float x=float(i), g=uFirst>.5?exp(-x*x*.14):exp(-abs(x)*.42); vec2 u=vec2(vU.x,vU.y+x*uStep); if(u.y<0.||u.y>1.) g*=.35; vec4 c=texture(tA,u); float ft;
-  if(uFirst>.5){ vec2 q=geo(u); float l=dot(c.rgb,vec3(.3,.5,.2)); c.rgb*=min(1.,9./max(l,1e-3)); hs+=g/(q.x+.03); hw+=g; ft=q.y; } else ft=texture(tF,u).r;
+void main(){ vec4 s=vec4(0); float w=0.,l2=0.,f2=0.; for(int i=-4;i<=4;i++){ float x=float(i), g=uFirst>.5?exp(-x*x*.14):exp(-abs(x)*.42); vec2 u=vec2(vU.x,vU.y+x*uStep); if(u.y<0.||u.y>1.) g*=.35; vec4 c=texture(tA,u); float ft;
+  if(uFirst>.5){ vec2 q=geo(u); float l=dot(c.rgb,vec3(.3,.5,.2)); c.rgb*=min(1.,9./max(l,1e-3)); c.a=q.x; ft=q.y; } else ft=texture(tF,u).r;
   float k=dot(c.rgb,vec3(.3,.5,.2)); k=(k*k+1e-4)*g; l2+=k; f2+=ft*k;
-  g*=smoothstep(-.016,.006,ft-vU.y)+.0005; s+=c*g; w+=g; } o=s/w; o.a=uFirst>.5?hw/hs:f2/max(l2,1e-6);   o2=vec4(f2/max(l2,1e-6),0.,0.,1.); }` }));
+  g*=smoothstep(-.016,.006,ft-vU.y)+.0005; s+=c*g; w+=g; } o=s/w; if(uFirst<.5) o.a=f2/max(l2,1e-6);   o2=vec4(f2/max(l2,1e-6),0.,0.,1.); }` }));
   quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add(quad); qs.matrixWorldAutoUpdate = false; const qc = new THREE.Camera();
   const size = (w, h, smp) => { rt?.depthTexture?.dispose(); rt?.dispose(); a?.dispose(); b?.dispose(); const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; rt = mk(w, h, { depthBuffer: true, depthTexture: d, samples: smp }); a = mk(w >> 1, h >> 1, { count: 2 }); for (const t of a.textures) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; b = mk(w >> 1, h >> 2); valid = false; out.sharp.value = rt.texture; out.streakA.value = a.textures[0]; out.foot.value = a.textures[1]; out.streakB.value = b.texture; };
   const out = { foot: { value: null }, sharp: { value: null }, streakA: { value: null }, streakB: { value: null }, mat: { value: new THREE.Matrix4() } };

@@ -1,5 +1,6 @@
 // 意味マップの照合。1件でも違えば終了コード 1。
 //   node tools/check_map.mjs            本番ページ（index.html?dev）をヘッドレスで開き、動いている実装の数と突き合わせる
+//   node tools/check_map.mjs --js x.js  game.js の代わりに別の束を使う（取り込む前の確認用）
 //   node tools/check_map.mjs --static   ページを開かず、JSON の中の辻褄だけを見る
 //   node tools/check_map.mjs --md       SEMANTIC_MAP.md を semantic_map.json から作り直す
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
@@ -24,7 +25,7 @@ if (has('md')) {
 if (!has('static') && !has('md')) {
   // ---- 2. 動いている実装との照合
   const { chromium } = createRequire(opt('playwright', '/opt/node22/lib/node_modules') + '/x.js')('playwright'), mime = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css' };
-  const srv = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) { s.statusCode = 403; return s.end(); } fs.readFile(f, (e, d) => { if (e) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream'); s.end(d); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u === '/game.js' && opt('js') ? path.resolve(opt('js')) : path.join(root, u); if (!f.startsWith(root) && u !== '/game.js') { s.statusCode = 403; return s.end(); } fs.readFile(f, (e, d) => { if (e) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream'); s.end(d); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); try {
     const pg = await b.newPage({ viewport: { width: 597, height: 417 }, hasTouch: true }), errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await pg.goto(`http://127.0.0.1:${srv.address().port}/${opt('page', 'index.html')}?dev`); await pg.waitForFunction('window.__ready===true', null, { timeout: +opt('timeout', 240) * 1000, polling: 300 });

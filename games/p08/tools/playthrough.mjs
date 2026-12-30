@@ -12,7 +12,7 @@ export default async function run(page) {
   const h = await hands(page, { seed, dir, fs, shots: E.PT_SHOTS !== '0', shake: kid === 'A' ? 10 : kid === 'B' ? 26 : 18 }); let extra = {}, crash = null;
   try { await h.ready(); extra = await KIDS[kid](h, { limit: +(E.PT_LIMIT || (kid === 'A' ? 1800 : 2700)), followOnce, seed }) || {}; } catch (e) { crash = e.stack; console.log('試験の停止:', e.stack); }
   let r = {}; try { r = await h.report(); } catch (e) { crash ||= String(e); }
-  const out = { kid, seed, real: +((Date.now() - t0) / 1000).toFixed(0), shotSeconds: +h.shotSeconds.toFixed(0), taps: h.taps, drags: h.drags, lookArounds: h.looks || 0, lost: h.lost, noResp: h.noResp, misses: h.misses, errors: h.errs, crash, ...extra, ...r, shots: h.shotsTaken };
+  const out = { kid, seed, real: +((Date.now() - t0) / 1000).toFixed(0), shotSeconds: +h.shotSeconds.toFixed(0), taps: h.taps, drags: h.drags, lookArounds: h.looks || 0, blind: h.blindAt || [], lost: h.lost, noResp: h.noResp, misses: h.misses, errors: h.errs, crash, ...extra, ...r, shots: h.shotsTaken };
   fs.writeFileSync(dir + '/report.json', JSON.stringify(out, null, 1)); const m = v => (v / 60).toFixed(1) + '分';
   console.log(`[${kid} 種${seed}] ${r.state?.done ? '段階4まで到達' : '未完 ' + r.state?.step}  ゲーム内 ${m(r.t || 0)}（実時間 ${out.real}秒）  タップ ${h.taps} ドラッグ ${h.drags}  無反応 ${h.noResp.length}  外れ ${h.misses.length}  エラー ${h.errs.length}  歩けない場所 ${r.wall}  しずく不足 ${r.state?.helped}  静止の最長 ${r.stillTapMax?.toFixed(1)}秒`);
 }

@@ -139,7 +139,7 @@ def main_pack():
         old=[dict(p) for p in P]; A2=A//div; scale=layout(P,A2,1); NA=np.zeros((A2,A2,3),np.uint8); NB=NA.copy()
         for o,p in zip(old,P):
             for s,d in((IA,NA),(IB,NB)):
-                a=s[o['ay']:o['ay']+o['ny'],o['ax']:o['ax']+o['nx']].astype(float); a=np.transpose(a,(1,0,2)) if o['rot']!=p['rot'] else a; b=np.einsum('ij,jkc,lk->ilc',tent(a.shape[0],p['ny']),a,tent(a.shape[1],p['nx'])); d[p['ay']-1:p['ay']+p['ny']+1,p['ax']-1:p['ax']+p['nx']+1]=np.round(np.pad(b,((1,1),(1,1),(0,0)),'edge'))
+                a=s[o['ay']:o['ay']+o['ny'],o['ax']:o['ax']+o['nx']].astype(float); a=np.transpose(a,(1,0,2)) if o['rot']!=p['rot'] else a; b=np.einsum('ij,jkc,lk->ilc',tent(a.shape[0],p['ny']),a,tent(a.shape[1],p['nx']),optimize=True); d[p['ay']-1:p['ay']+p['ny']+1,p['ax']-1:p['ax']+p['nx']+1]=np.round(np.pad(b,((1,1),(1,1),(0,0)),'edge'))
         IA,IB,A=NA,NB,A2
     qt=[[max(1,round(v*q)) for v in [16,11,10,16,24,40,51,61,12,12,14,19,26,58,60,55,14,13,16,24,40,57,69,56,14,17,22,29,51,87,80,62,18,22,37,56,68,109,103,77,24,35,55,64,81,104,113,92,49,64,78,87,103,121,120,101,72,92,95,98,112,100,103,99]] for q in(.16,.16)]
     for n,I in(('lmA',IA),('lmB',IB)): Image.fromarray(I).save(f'{out}/{n}.jpg',qtables=qt,subsampling=0,optimize=True)

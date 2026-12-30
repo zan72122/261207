@@ -1,6 +1,6 @@
 // One finger, made for a five-year-old: forgiving taps, drags that never jump, and nothing left behind by palms or interruptions.
 const TAP = [[14, 350], [24, 450], [10, 900]];          // [most movement px, longest ms]: a tap, a tap that slid, a slow careful press
-const SLOP = 8, PALM = 90, RESTING = 700;
+const SLOP = 8, PALM = 170, RESTING = 700;
 export function createInput(dom, { onTap, onDrag, onDown, onUp, onGesture } = {}) {
   let id = null, x0 = 0, y0 = 0, x = 0, y = 0, far = 0, t0 = 0, moved = 0, mx = 0, my = 0, dragging = false, kind = ''; const now = () => performance.now(), off = [], ignored = new Set();
   const on = (el, ev, f, o) => { el.addEventListener(ev, f, o); off.push(() => el.removeEventListener(ev, f, o)); }, local = e => { const r = dom.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -15,7 +15,7 @@ export function createInput(dom, { onTap, onDrag, onDown, onUp, onGesture } = {}
     id = e.pointerId; kind = e.pointerType; [x0, y0] = [x, y] = [mx, my] = local(e); far = 0; t0 = moved = now(); dragging = false; try { dom.setPointerCapture?.(id); } catch { } onDown?.(x, y);
   });
   on(dom, 'pointermove', e => {
-    if (e.pointerId !== id) return; if (kind === 'mouse' && e.buttons === 0) return stop(); if (palm(e)) { ignored.add(id); return stop(); }
+    if (e.pointerId !== id) return; if (kind === 'mouse' && e.buttons === 0) return stop();
     const [nx, ny] = local(e); if (nx === x && ny === y) return; const d = Math.hypot(nx - x0, ny - y0); if (d > far) far = d; if (Math.hypot(nx - mx, ny - my) > 4) { moved = now(); mx = nx; my = ny; }      // trembling is not moving
     if (!dragging) { if (d <= SLOP) return; dragging = true; x = x0 + (nx - x0) * SLOP / d; y = y0 + (ny - y0) * SLOP / d; }   // only the slop is swallowed: the view starts without a jump
     const ex = nx - x, ey = ny - y; x = nx; y = ny; onDrag?.(ex, ey);

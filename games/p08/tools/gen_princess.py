@@ -285,7 +285,7 @@ def build_hair():
             lock(pts,w,1.15,seg=12,col=c,root=.2,peak=.50,ln=.55,hang=True,sway=(0,.55),twist=s*.7)
 # ================================================================== CLOTH (metres)
 def Wlow(P):
-    x,y=P[:,0],P[:,1]; L=.80*ss(.70,.16,y); l=ss(-.105,.105,x); up=ss(.74,.84,y); k=.50*ss(.42,.10,y); return Wmix(len(P),legL=L*l*(1-k),shinL=L*l*k,legR=L*(1-l)*(1-k),shinR=L*(1-l)*k,hips=(1-L)*(1-up),spine=up)
+    x,y=P[:,0],P[:,1]; L=.80*ss(.70,.16,y); l=ss(-.12,.12,x); up=ss(.74,.84,y); return Wmix(len(P),legL=L*l,legR=L*(1-l),hips=(1-L)*(1-up),spine=up)
 SKY=[.800,.788,.765,.72,.66,.58,.48,.37,.26,.16,.085,.032]; SKR=PchipInterpolator(SKY[::-1],[.083,.086,.103,.137,.168,.194,.217,.238,.257,.273,.285,.293][::-1])
 NF=16
 def fold(th): return np.sin(NF*(th+.055*np.sin(3*th+1)+.035*np.sin(5*th)))

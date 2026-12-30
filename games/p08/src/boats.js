@@ -17,7 +17,7 @@ const PAINT = { teal: ['#3d8296', '#f0e6cd', '#c9603f'], red: ['#ab4c3a', '#f0e6
 // berths. yaw is the heading alongside; way = the course from the fog bank through the moon road; tie = where the ropes go
 const S = PI, W = -PI / 2, E = PI / 2;
 const FLEET = [     // off = where the lane lies beside the berth, turn = [radius, degrees] of the last bend
-  { kind: 'fishing', paint: 'teal', x: -22.95, z: 11.2, yaw: S, tie: 'westpier-', off: [-1.9, 0], T: 21, turn: [10, 66], way: [[24, 76], [4, 57], [-16, 46], [-30, 38], [-35.4, 28.5]] },
+  { kind: 'fishing', paint: 'teal', x: -22.95, z: 11.2, yaw: S, tie: 'westpier-', off: [-1.9, 0], T: 21, turn: [10, 45], way: [[24, 76], [4, 57.5], [-14, 46], [-31, 37.6], [-35, 31.2], [-33, 26.2]] },
   { kind: 'sailing', paint: 'navy', x: -10.8, z: 7.42, yaw: W, tie: 'quay', off: [0, 2.7], T: 20, turn: [9, 85], way: [[28, 78], [16, 56], [6, 38], [2.4, 27]] },
   { kind: 'fishing', paint: 'red', x: 12.4, z: 7.32, yaw: W, tie: 'quay', off: [0, 2.6], T: 19.5, turn: [8, 85], way: [[36, 82], [31, 60], [25.4, 41], [23.4, 28]] },
   { kind: 'fishing', paint: 'ochre', x: 4.2, z: 7.32, yaw: W, tie: 'quay', off: [0, 2.6], T: 19.5, turn: [9, 85], way: [[28, 82], [23, 60], [18, 41], [16.2, 28]] },

@@ -46,7 +46,7 @@ async function boot() {
   const tag = (n, kind) => { for (; n < ctx.casters.length; n++) ctx.casters[n].userData.kind ||= kind; };
   tag(0, 'resident'); princess.mesh.userData.kind = 'princess'; let n0 = ctx.casters.length;
   const boats = await createBoats(ctx, parts.water); tag(n0, 'boat'); n0 = ctx.casters.length;
-  const items = await createItems(ctx); tag(n0, 'item'); n0 = ctx.casters.length; const animals = Animals.createAnimals ? await Animals.createAnimals(ctx, nav) : { cats: [], gulls: [], pickables: [], update() {}, poke() {}, wakeCats() {}, setFollow() {}, counts: { cats: 0, gulls: 0 } }; tag(n0, 'animal');
+  ctx.water = parts.water; const items = await createItems(ctx); tag(n0, 'item'); n0 = ctx.casters.length; const animals = Animals.createAnimals ? await Animals.createAnimals(ctx, nav) : { cats: [], gulls: [], pickables: [], update() {}, poke() {}, wakeCats() {}, setFollow() {}, counts: { cats: 0, gulls: 0 } }; tag(n0, 'animal');
   Object.assign(parts, { boats, items, animals }); track('d', 2);
   for (const p of [boats, items, animals]) if (p.root && !p.root.parent) scene.add(p.root);
   princess.lantern?.(items.lantern);
@@ -54,10 +54,11 @@ async function boot() {
   hud.fade = (to, s) => { fade.to = to; fade.k = 1 / Math.max(s, .01); };
   const game = parts.game = createGame(ctx, parts);
   resize(); addEventListener('resize', resize);
-  createInput(canvas, { onTap: (x, y) => { audio.unlock(); if (mode === 'play') game.tap(x, y); }, onDrag: (dx, dy) => { if (mode === 'play') parts.rig.drag(dx, dy); }, onDown: () => { if (mode === 'play') parts.rig.down?.(); }, onUp: () => { if (mode === 'play') parts.rig.up?.(); } });
+  createInput(canvas, { onTap: (x, y) => { audio.unlock(); if (mode === 'play') game.tap(x, y); }, onDrag: (dx, dy) => { if (mode === 'play') parts.rig.drag(dx, dy); }, onDown: () => { if (mode === 'play') parts.rig.down?.(); }, onUp: () => { if (mode === 'play') parts.rig.up?.(); }, onGesture: () => audio.unlock() });
   hud.onMute = m => audio.setVolume(m ? 0 : 1);
   document.addEventListener('visibilitychange', () => { document.hidden ? audio.suspend() : audio.resume(); last = 0; });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); let n = 9; try { n = +sessionStorage.getItem('p08lost') || 0; sessionStorage.setItem('p08lost', n + 1); } catch { } if (n > 2) return; const go = () => location.replace(location.pathname + (n ? '?dpr=1' : '')); document.hidden ? document.addEventListener('visibilitychange', go, { once: true }) : setTimeout(go, 400); });   // at most three reloads, the later ones at low resolution
+  setTimeout(() => { try { sessionStorage.removeItem('p08lost'); } catch { } }, 60000);
   const saved = game.savedStage?.() || 0;
   const begin = s => { audio.unlock(); mode = 'play'; hud.show(true); parts.rig.release?.(); parts.post.params.dof = 0; game.begin(s); };
   const start = () => hud.title(true, { saved: saved > 1, onGo: () => begin(saved || 1), onAgain: () => { game.reset?.(); begin(1); } });

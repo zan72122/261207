@@ -5,9 +5,9 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
 export const args = () => { const a = process.argv.slice(2), o = {}; for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const n = a[i + 1]; o[a[i].slice(2)] = n === undefined || n.startsWith('--') ? true : (i++, n); } return o; };
 
-/** --entry x.js : bundle x.js instead of src/main.js (a stand-in scene). --built : serve the game.js on disk. */
+/** --js file : serve this bundle, so that every run measures the same build. --entry x.js : bundle x.js instead of src/main.js (a stand-in scene). --built : serve the game.js on disk. */
 async function gameJs(o) {
-  if (o.built) return fs.readFileSync(ROOT + '/game.js'); const esbuild = createRequire(WORK + '/x.js')('esbuild');
+  if (o.js) return fs.readFileSync(path.resolve(o.js)); if (o.built) return fs.readFileSync(ROOT + '/game.js'); const esbuild = createRequire(WORK + '/x.js')('esbuild');
   const r = await esbuild.build({ entryPoints: [o.entry ? path.resolve(o.entry) : ROOT + '/src/main.js'], bundle: true, write: false, format: 'iife', target: 'es2022', nodePaths: [WORK + '/node_modules'], alias: { '@src': ROOT + '/src' }, logLevel: 'error' }); return Buffer.from(r.outputFiles[0].contents);
 }
 export async function open(o, { w, h, dpr = 1 }) {

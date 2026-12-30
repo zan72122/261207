@@ -686,3 +686,17 @@ def sailor():
     for _ in range(5): d=g.d(r); a=(t>.18)&(t<.86); r[a]+=(g.g(r)*np.clip(.012-d,-.02,.02)[:,None])[a]
     d=f.d(r); r+=f.g(r)*np.clip(.010-d,0,.02)[:,None]; c.add(tube(r,.0085,5),lin('#c4a873'),CLOTH,'body')
     c.hand(sk,1.14); return c
+ORDER='fisher granny bridge baker child clock flower ferry light sailor'.split()
+def run(n):
+    t=time.time(); c=globals()[n](); m=c.pack(); print(n,'tris',m['extra']['tris'],'verts',len(m['attrs']['position']),[(BN and len(q['F'])) for q in c.parts],round(time.time()-t,1),'s',flush=True); return m
+NORM=('normal','aX','skinWeight','aBlink','aSmile')
+def compact(m):
+    """normalised integers for everything that does not need float32 (the loader turns them back into 0..1 / -1..1)"""
+    a=m['attrs']; q=np.round(a['skinWeight']*255).astype(int); q[np.arange(len(q)),q.argmax(1)]+=255-q.sum(1); a['skinWeight']=q.astype(np.uint8); a['normal']=np.round(a['normal']*127).astype(np.int8); a['aX']=np.round(a['aX'].clip(0,1)*255).astype(np.uint8)
+    for k in('aBlink','aSmile'): a[k]=np.round(a[k]*32767).astype(np.int16)
+    return m
+if __name__=='__main__':
+    out=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','residents.bin'); names=sys.argv[2].split(',') if len(sys.argv)>2 else [n for n in ORDER if n in globals()]
+    from multiprocessing import Pool
+    with Pool(2) as p: ms=[compact(m) for m in p.map(run,names,chunksize=1)]
+    meshpack.save(out,ms,dict(bones=BN,parents=PAR,materials='skin hair cloth metal eye leather velvet wool silk lip'.split(),uv='metres',order=names),norm=NORM)

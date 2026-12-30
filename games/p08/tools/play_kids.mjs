@@ -1,10 +1,10 @@
 // 3人の子どもの遊びかた。A 素直な子 ／ B 気ままな子 ／ C あわてる子
-const ST = { stepShots: /./ };
+const T0 = Date.now();
 
 /** 目標を追って最後まで。手順が変わるたびに画像を残す */
 async function follow(h, { limit, followOnce, until = s => s.done, stuck = 150, each, shotSteps = true, think }) {
   let last = '', since = 0, n = 0; const stucks = []; for (;;) {
-    const s = await h.state(), t = await h.ev(() => window.__pt.t); if (s.step !== last) { last = s.step; since = t; if (shotSteps && !s.busy) { await h.run(.8); await h.shot('手順_' + s.step); } } if (until(s)) return { ok: true, stucks };
+    const s = await h.state(), t = await h.ev(() => window.__pt.t); if (s.step !== last) { console.log(`  ${s.step}  ゲーム内${t.toFixed(0)}秒  実時間${((Date.now() - T0) / 1000).toFixed(0)}秒`); last = s.step; since = t; if (shotSteps && !s.busy) { await h.run(.8); await h.shot('手順_' + s.step); } } if (until(s)) return { ok: true, stucks };
     if (t - since > stuck) { const l = await h.look(); stucks.push({ step: s.step, t, pos: s.pos, goal: s.goal, seen: l.goalSeen, trail: l.trail.length }); await h.shot('詰まり_' + s.step); since = t; if (stucks.length > 2) return { ok: false, stucks }; await h.drag(400); }
     if (t > limit) return { ok: false, stucks, why: '時間切れ' }; if (each) await each(++n); await followOnce(h, { think });
   }

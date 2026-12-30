@@ -24,7 +24,7 @@ export function installRecorder() {
   /** 世界の点 → 画面。seen = 画面の内側にあり、建物に隠れていない */
   R.project = (x, y, z, slack = .8) => {
     camera.updateMatrixWorld(); eye.setFromMatrixPosition(camera.matrixWorld); const D = Math.hypot(x - eye.x, y - eye.y, z - eye.z); q.set(x, y, z).project(camera); const [w, h] = h2(), sx = (q.x * .5 + .5) * w, sy = (-q.y * .5 + .5) * h, front = q.z < 1;
-    const inn = front && sx > 0 && sy > 0 && sx < w && sy < h; let clear = false; if (inn) { const l = nav.clear(eye.x, eye.y, eye.z, (x - eye.x) / D, (y - eye.y) / D, (z - eye.z) / D, D, .15); clear = l >= D - slack; }
+    const inn = front && sx > 0 && sy > 0 && sx < w && sy < h; let clear = false; if (inn) { clear = true; for (let l = .4; l < D - slack; l += .2) { const k = l / D; if (nav.insideAt(eye.x + (x - eye.x) * k, eye.y + (y - eye.y) * k, eye.z + (z - eye.z) * k)) { clear = false; break; } } }
     return { x: sx, y: sy, d: D, front, inn, clear, seen: inn && clear, px: h / (2 * Math.tan(camera.fov * Math.PI / 360)) / D };
   };
   /** 目標が画面のどこにどう見えるか、光の道のどこまでが見えるか */
