@@ -42,14 +42,14 @@ export function buildGround(pk) {
  float R=g.r,th=smoothstep(.40,.60,R+(ns.x*.55+n2.y*.45-.5)*.95*(1.-abs(2.*R-1.))),slush=smoothstep(.10,.42,R)*(1.-th),wet=g.g*smoothstep(.15,.6,H.a);
  /* 歩いた跡: 裾がなでた、やわらかなくぼみ */
  float tr=g.a*(1.-th);vec2 e_=vec2(1.4/192.,1.4/240.);vec2 dt_=vec2(texture(uGm,guv(p)+vec2(e_.x,0.)).a-texture(uGm,guv(p)-vec2(e_.x,0.)).a,texture(uGm,guv(p)+vec2(0.,e_.y)).a-texture(uGm,guv(p)-vec2(0.,e_.y)).a);
- vec2 bump=(s1.xy-.5)*1.05*f1*(1.-.55*tr)+(s2.xy-.5)*.75+(s1.zw-.5)*.0+(nf.xy-.5)*.30*f2;
+ vec2 bump=(s1.xy-.5)*.50*f1*(1.-.55*tr)+(s2.xy-.5)*.34+(nf.xy-.5)*.22*f2;
  vec3 n=normalize(vec3(H.y,1.,H.z)+vec3(bump.x,0.,bump.y)*mix(1.,.55,slush)*(1.-.35*th)+vec3(dt_.x,0.,dt_.y)*.42*(1.-th));
  float ao=L.a*occl(vP+vec3(0.,.02,0.),vec3(0.,1.,0.));vec3 E=aoTint(warm(L.rgb),ao)*(1.+1.0*dot(n-vec3(0.,1.,0.),normalize(vec3(.75,.55,-.28))));vec3 sl=sunLight(vP+vec3(0.,.02,0.),2.6);
  vec3 snow=mix(${O(.915, .022, 238)},${O(.968, .012, 92)},.45+.45*s1.z);snow=mix(snow,snow*${O(.84, .045, 226)}*1.45,slush*.8+tr*.10);
  float mo=n2.x*.55+nf.z*.45;vec3 mos=mix(${O(.47, .080, 138)},${O(.71, .125, 122)},smoothstep(.22,.80,mo));mos=mix(mos,${O(.80, .135, 112)},smoothstep(.62,.85,ns.z)*.45);mos=mix(mos,${O(.44, .040, 66)},smoothstep(.62,.80,n2.w)*.55);mos*=.72+.62*nf.w;
  mos=mix(mos,${O(.50, .035, 95)}*(.7+.6*nf.x),wet);                                              /* 水の底は小石と砂 */
  vec3 alb=mix(snow,mos,th);float eg=th*(1.-th)*4.;float nl=dot(n,uSun);
- vec3 c=alb*(E*(1.-.42*eg*step(.5,th))+sl*(sat(nl*1.35+.05)*mix(1.55,1.75,th))+lamps(vP,n));
+ vec3 c=alb*(E*(1.-.42*eg*step(.5,th))+sl*(sat(nl*.95+.16)*mix(1.62,1.75,th))+lamps(vP,n));
  c+=${O(.80, .075, 220)}*sat(1.-ao)*lum(E)*.10*(1.-th);c+=(E*.5+sl*.6)*eg*(1.-th)*.32;                 /* 雪のふちは光を透かす */
  c+=envR(vP,reflect(-v,normalize(n+vec3(0.,2.,0.))),.34)*F_S(.02,sat(v.y))*(.22+slush*1.1+wet)*ao;
  {vec3 q=vP*vec3(74.,20.,74.),i=floor(q),z=hash33(i);if(z.x>.955&&th<.5){vec3 m=normalize(n+(z-.5)*1.5);float s=pow(sat(dot(m,normalize(v+uSun))),80.)+.4*pow(sat(dot(m,normalize(v+vec3(0.,.4,-.9)))),60.);c+=(sl*3.4+E*2.0)*s*smoothstep(.36,.10,length(fract(q).xz-.5))*smoothstep(8.,2.,d);}}
