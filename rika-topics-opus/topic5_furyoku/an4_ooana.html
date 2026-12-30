@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
 原理：お姫様が入る前、その場所にいた水も、まわりの水がずっと支えていた。入れかわって入ったお姫様も、同じ強さで支えられる（浮力＝その場所にいた水の重さ）。
-担い手：お姫様と同じ形の「水のドレス」と、それを下から支える大きな水の手。主役は「押しのけられた水」のほう。
-見どころ：ドレスが抜けると水面が下がり、お姫様が入るとぴったり元へ戻る。外へ出たドレスとお姫様は、クッションを同じだけへこませる。
+担い手：お姫様の首から下と同じ形の「みずのこ」と、お風呂の水そのものである「大きな水の子」。大きな水の子が、どちらも同じ高さまで「たかいたかい」する。
+見どころ：みずのこが抜けると水面が下がり、お姫様が入るとぴったり元へ戻る。外へ出たみずのことお姫様は、クッションを同じだけへこませる。
 -->
 <html lang="ja">
 <head>
@@ -25,47 +25,49 @@
   <path id="cloudB" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
 </g>
 <path fill="#B49BE8" d="M0 300Q110 196 240 280Q360 180 496 268Q640 172 764 266Q868 200 960 262V540H0Z"/>
-<g transform="translate(880 226)" fill="#A287DF"><rect x="-62" y="0" width="44" height="150"/><rect x="-24" y="-44" width="58" height="190"/><rect x="28" y="-8" width="60" height="150"/>
+<g transform="translate(858 238) scale(.86)" fill="#A287DF"><rect x="-62" y="0" width="44" height="150"/><rect x="-24" y="-44" width="58" height="190"/><rect x="28" y="-8" width="60" height="150"/>
   <path fill="#8B6ED0" d="M-70 2L-42-50Q-40-54-38-50L-10 2ZM-34-42L2-108Q5-112 8-108L44-42ZM20-6L55-62Q58-66 61-62L96-6Z"/><rect x="-5" y="-22" width="20" height="32" rx="10" fill="#FFF3C9"/></g>
 <path fill="#8E74D2" d="M0 372Q120 300 268 356T560 344T960 352V540H0Z"/>
 <g fill="#7A60C2"><circle cx="26" cy="398" r="48"/><circle cx="250" cy="396" r="40"/><circle cx="720" cy="398" r="44"/><circle cx="938" cy="392" r="50"/></g>
 <rect y="418" width="960" height="122" fill="#7A60C2"/>
 <path fill="#F7C6DA" d="M0 482H960V540H0Z"/><rect y="474" width="960" height="16" rx="8" fill="#FFE1EB"/>
 <!-- the bath, cut open -->
-<path fill="#DDF4F8" d="M286 306H674V446Q674 508 612 508H348Q286 508 286 446Z"/>
-<clipPath id="inside"><path d="M286 100H674V446Q674 508 612 508H348Q286 508 286 446Z"/></clipPath>
-<g clip-path="url(#inside)"><rect id="water" x="280" width="400" height="300" fill="#2C9DE4"/></g>
+<path fill="#DDF4F8" d="M278 270H682V446Q682 512 616 512H344Q278 512 278 446Z"/>
+<clipPath id="inside"><path d="M278 100H682V446Q682 512 616 512H344Q278 512 278 446Z"/></clipPath>
+<g clip-path="url(#inside)"><rect id="water" x="270" width="420" height="300" fill="#2C9DE4"/></g>
 <g id="cushA"><path id="padA" fill="#FFC94D"/><path id="seamA" fill="#F2A530"/></g>
 <g id="cushB"><path id="padB" fill="#FFC94D"/><path id="seamB" fill="#F2A530"/></g>
-<g clip-path="url(#inside)">
-  <g id="palms">
-    <g id="palmL"><path fill="none" stroke="#5FC2EF" stroke-width="44" stroke-linecap="round" d="M-226 -52Q-190 22 -130 30"/>
-      <g fill="none" stroke="#5FC2EF" stroke-linecap="round"><path stroke-width="24" d="M-84 42H-12"/></g>
-      <g fill="none" stroke="#9BE6FF" stroke-linecap="round"><path stroke-width="58" d="M-128 28Q-104 32 -92 30"/><path stroke-width="24" d="M-92 13H-17"/><path stroke-width="22" d="M-92 33H-13M-92 52H-22"/><path stroke-width="25" d="M-128 14L-112 -28"/></g>
-      <path fill="none" stroke="#5FC2EF" stroke-width="4" stroke-linecap="round" d="M-78 23H-20M-78 43H-22"/></g>
-    <use href="#palmL" transform="scale(-1 1)"/>
-  </g>
-</g>
+<!-- the water of the bath itself: one big child who lifts whoever is in that place -->
+<g clip-path="url(#inside)"><g fill="#66C7F2">
+  <g id="big"><path fill="#66C7F2" d="M-124 90C-130 26-86-14 0-14S130 26 124 90Z"/>
+    <g id="bigEyes" fill="#1D3B66"><ellipse cx="-30" rx="7.500" ry="11.500"/><ellipse cx="30" rx="7.500" ry="11.500"/></g>
+    <ellipse cx="-56" cy="37" rx="11" ry="7" fill="#3FA9E2"/><ellipse cx="56" cy="37" rx="11" ry="7" fill="#3FA9E2"/>
+    <path id="bigMouth" fill="none" stroke="#1D3B66" stroke-width="5" stroke-linecap="round"/></g>
+  <path id="bigArmL" fill="none" stroke="#66C7F2" stroke-width="38" stroke-linecap="round"/><path id="bigArmR" fill="none" stroke="#66C7F2" stroke-width="38" stroke-linecap="round"/>
+  <g id="mittL"><ellipse rx="33" ry="25"/><ellipse cx="-24" cy="-20" rx="10.500" ry="17" transform="rotate(-24 -24 -20)"/></g>
+  <g id="mittR"><ellipse rx="33" ry="25"/><ellipse cx="24" cy="-20" rx="10.500" ry="17" transform="rotate(24 24 -20)"/></g>
+</g></g>
+<path fill="#FFF8EA" d="M248 278H278V446Q278 512 344 512H616Q682 512 682 446V278H712V446Q712 540 616 540H344Q248 540 248 446Z"/>
+<rect x="236" y="264" width="54" height="26" rx="13" fill="#F0788E"/><rect x="670" y="264" width="54" height="26" rx="13" fill="#F0788E"/>
 <g id="double">
-<path fill="#E2F9FF" d="M-33 233 H-5 V261 H-33Z M5 233 H33 V261 H5Z"/>
-<path fill="#52BDEB" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253 M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
-<path fill="#74D2F7" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
-<path fill="#9BE6FF" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
-<path fill="#52BDEB" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
-<path fill="#52BDEB" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
-<path fill="#9BE6FF" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
-<path fill="#9BE6FF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
-<circle cx="0" cy="155" r="5.8" fill="#9BE6FF"/>
-<g fill="#C3F1FF"><path d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/><path d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/></g>
-<path fill="#52BDEB" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
-<path fill="#9BE6FF" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141 M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
-<ellipse cy="146" rx="25" ry="10" fill="#9BE6FF"/>
-<g id="dressFace"><g id="dressEyes" fill="#1D3B66"><ellipse cx="-14" rx="4.4" ry="7"/><ellipse cx="14" rx="4.4" ry="7"/></g><g fill="#52BDEB"><ellipse cx="-25" cy="10" rx="5.5" ry="3.6"/><ellipse cx="25" cy="10" rx="5.5" ry="3.6"/></g><path fill="none" stroke="#1D3B66" stroke-width="3" stroke-linecap="round" d="M-7 11Q0 18 7 11"/></g>
+<path fill="#B4F0FF" d="M-33 233 H-5 V261 H-33Z M5 233 H33 V261 H5Z"/>
+<path fill="#86D9F6" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253 M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+<path fill="#B4F0FF" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+<path fill="#B4F0FF" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+<path fill="#86D9F6" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+<path fill="#86D9F6" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+<path fill="#B4F0FF" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+<path fill="#B4F0FF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+<circle cx="0" cy="155" r="5.8" fill="#B4F0FF"/>
+<g fill="#B4F0FF"><path d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/><path d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/></g>
+<path fill="#86D9F6" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+<path fill="#B4F0FF" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141 M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+<path fill="#B4F0FF" d="M-44 160C-40 142-22 138 0 138S40 142 44 160V178H-44Z"/>
+<g id="dressFace"><g id="dressEyes" fill="#1D3B66"><ellipse cx="-16" rx="4.6" ry="7.2"/><ellipse cx="16" rx="4.6" ry="7.2"/></g><g fill="#6FD0F3"><ellipse cx="-29" cy="10" rx="6" ry="4"/><ellipse cx="29" cy="10" rx="6" ry="4"/></g><path fill="none" stroke="#1D3B66" stroke-width="3.2" stroke-linecap="round" d="M-7 9Q0 17 7 9"/></g>
 </g>
 <g id="drips" fill="#8FE0FF"></g>
 <g id="duck"><path fill="#FFCE34" d="M-40-14C-54-30-50-40-40-38C-30-30-20-28-6-28H22C44-28 46 6 18 10H-18C-38 10-42-2-40-14Z"/><circle cx="16" cy="-42" r="24" fill="#FFCE34"/>
   <path fill="#FF8A2B" d="M36-48Q58-46 56-38Q50-30 34-34Z"/><ellipse id="duckEye" cx="23" cy="-48" rx="3.8" ry="6" fill="#251925"/><path fill="#F5AE1E" d="M-22-16Q-4-26 10-14Q2 4-14 0Q-22-4-22-16Z"/><ellipse cx="14" cy="-36" rx="5.5" ry="3.4" fill="#FF9F78"/></g>
-<g fill="#2C9DE4"><ellipse id="ripL" ry="5"/><ellipse id="ripR" ry="5"/></g>
 <g id="princess">
 <g id="hairBack">
 <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
@@ -119,8 +121,6 @@
     <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
 </g>
 </g>
-<path fill="#FFF8EA" d="M256 314H286V446Q286 508 348 508H612Q674 508 674 446V314H704V446Q704 536 612 536H348Q256 536 256 446Z"/>
-<rect x="244" y="300" width="54" height="26" rx="13" fill="#F0788E"/><rect x="662" y="300" width="54" height="26" rx="13" fill="#F0788E"/>
 </svg>
 <script>
 (() => {
@@ -181,8 +181,8 @@
     return 15271;
   }
   const duration = 32;
-  const S=1.02, L0=322, WIDE=388, FLOOR=506;
-  const AX=122, BX=838, MID=480, HOLD=172;          // HOLD: height of the crown when the water carries it
+  const S=1.02, L0=292, WIDE=404, FLOOR=506;
+  const AX=118, BX=842, MID=480, HOLD=142;          // HOLD: height of the crown when the water carries it
   const FULL=below(140);
   const PLUMP=92, PRESSED=46;                         // cushion height, empty and loaded
   const seat=FLOOR-PRESSED-270*S;                     // crown height on a loaded cushion
@@ -199,13 +199,15 @@
   // The hands dip by the same amount and give the same push, whoever lands on them.
   const catchDip=(t,a)=>{ const u=t-a; return u<0?0:13*Math.exp(-1.5*u)*Math.sin(2.6*u); };
   const rise=t=>8*(dent(t,W1+.2,P1+LEAP-.15)+dent(t,P2+.2,W2+LEAP-.15));
-  const hand=t=>HOLD+catchDip(t,P1+LEAP)+catchDip(t,W2+LEAP)+3*wave(t,8);
+  const LIFT=12;                                      // the same slow "up you go" for both
+  const lifting=t=>1-hold(t,W1-.9,W1-.1,P1+LEAP+1.2,P1+LEAP+2.2)-hold(t,P2-.9,P2-.1,W2+LEAP+1.2,W2+LEAP+2.2);
+  const hand=t=>HOLD+catchDip(t,P1+LEAP)+catchDip(t,W2+LEAP)+LIFT*wave(t,10)*lifting(t);
 
   function path(u,x0,y0,x1,y1,top) {
     const v=mix(u,ease(u),.55), y=mix(y0,y1,v)-4*v*(1-v)*((y0+y1)/2-top);
     return [mix(x0,x1,v),y];
   }
-  const inTub=x=>x>300&&x<660;
+  const inTub=x=>x>330&&x<630;
 
   const drops=[]; for (let i=0;i<8;i++) { const c=document.createElementNS('http://www.w3.org/2000/svg','ellipse'); get('drips').appendChild(c); drops.push(c); }
 
@@ -219,9 +221,9 @@
     const cradle=hand(t);
     // The water that was in her place
     let dx=MID, dy=cradle+7, wob=0, da=0;
-    if (t>=W1&&t<W1+LEAP) { const u=leap(t,W1); [dx,dy]=path(u,MID,hand(W1)+7,BX,crownB(W1+LEAP),-74); wob=1; da=9*Math.sin(Math.PI*u); }
+    if (t>=W1&&t<W1+LEAP) { const u=leap(t,W1); [dx,dy]=path(u,MID,hand(W1)+7,BX,crownB(W1+LEAP),-60); wob=1; da=9*Math.sin(Math.PI*u); }
     else if (t>=W1+LEAP&&t<W2) { dx=BX; dy=crownB(t); wob=1; }
-    else if (t>=W2&&t<W2+LEAP) { const u=leap(t,W2); [dx,dy]=path(u,BX,crownB(W2),MID,hand(W2+LEAP)+7,-74); wob=1; da=-9*Math.sin(Math.PI*u); }
+    else if (t>=W2&&t<W2+LEAP) { const u=leap(t,W2); [dx,dy]=path(u,BX,crownB(W2),MID,hand(W2+LEAP)+7,-60); wob=1; da=-9*Math.sin(Math.PI*u); }
     // The princess
     let px=AX, py=crownA(t), air=0, lean=0;
     if (t>=P1&&t<P1+LEAP) { const u=leap(t,P1); [px,py]=path(u,AX,crownA(P1),MID,hand(P1+LEAP),14); air=arc(u); lean=5*Math.sin(Math.PI*2*u); }
@@ -236,31 +238,36 @@
     }
     set('water','y',L);
 
-    move('duck',628,L+3,3*wave(t,6),-.6,.6);
-    const shown=step(t,1.1,3)*(1-step(t,29.6,31.4));
+    move('duck',638,L+3,3*wave(t,6),-.6,.6);
+    const shown=step(t,.9,2.7)*(1-step(t,30,31.6));
     const jelly=wob*(1.6+3*(bump(t,W1,W1+LEAP)+bump(t,W1+LEAP,W1+LEAP+1.6)+bump(t,W2,W2+LEAP)));
     tr('double',`translate(${dx} ${dy}) scale(${S}) rotate(${da+.5*jelly*Math.sin(t*4.2)} 0 200)`);
     set('double','opacity',shown);
     const de=blink(t,4.3,8.1,12.7,15.9,18.8,23.7,28.8);
-    tr('dressFace',`translate(${keys(t,[[0,-4],[4,-4],[7.6,-4],[9.4,-7],[13,-6],[15,-8],[20,-8],[22.6,-6],[24.6,0],[27.6,-3],[32,-4]])} 208)`);
+    tr('dressFace',`translate(${keys(t,[[0,-4],[4,-4],[7.6,-4],[9.4,-7],[13,-6],[15,-8],[20,-8],[22.6,-6],[24.6,0],[27.6,-3],[32,-4]])} 176)`);
     tr('dressEyes',`scale(1 ${de})`);
     drops.forEach((c,i)=>{
       const born=(i<5?W1+.55+i*.34:W2+.15+(i-5)*.4), life=.9, u=(t-born)/life, on=u>0&&u<1;
       c.setAttribute('display',on?'inline':'none'); if (!on) return;
-      const base=i<5?path(leap(born,W1),MID,HOLD,BX,seat,-74):path(leap(born,W2),BX,seat,MID,HOLD,-74);
+      const base=i<5?path(leap(born,W1),MID,HOLD,BX,seat,-60):path(leap(born,W2),BX,seat,MID,HOLD,-60);
       c.setAttribute('cx',base[0]+(i%3-1)*26); c.setAttribute('cy',base[1]+262+150*u*u);
       const r=(7-(i%3))*(1-.5*u); c.setAttribute('rx',r*.85); c.setAttribute('ry',r*1.15);
     });
 
-    // The hands: open and waiting when nobody is there, cupped and pushing when somebody is.
+    // The big child keeps the same arms, the same height and the same smile for both of them.
     const empty=hold(t,W1+.15,W1+1.1,P1+LEAP-.7,P1+LEAP)+hold(t,P2+.15,P2+1.1,W2+LEAP-.7,W2+LEAP);
-    tr('palms',`translate(${MID} ${cradle+270*S+2-7*empty})`);
+    const raise=cradle-HOLD, hy=409+raise-6*empty, hx=64+16*empty;
+    for (const [k,v] of [['L',-1],['R',1]]) {
+      move('mitt'+k,MID+v*hx,hy+4,v*-8);
+      set('bigArm'+k,'d',`M${MID+v*112} 520Q${MID+v*(168+6*empty)} ${462+raise*.4} ${MID+v*(hx+14)} ${hy+10}`);
+    }
+    move('big',MID,454+raise*.35,0,1,1-raise*.004);
+    const gaze=keys(t,[[0,0],[W1,0],[W1+1.6,8],[P1,8],[P1+.6,-8],[P1+LEAP,0],[P2,0],[P2+1.6,-8],[W2,6],[W2+LEAP,0],[32,0]]);
+    const be=blink(t,3.4,8.8,14.9,18.2,23.4,29.2);
+    tr('bigEyes',`translate(${gaze} ${19-2*wave(t,10)*lifting(t)}) scale(1 ${be})`);
+    set('bigMouth','d',`M${-12+gaze*.7} 35Q${gaze*.7} ${48-6*empty} ${12+gaze*.7} 35`);
 
     cushion('A',AX,height(loadA(t))); cushion('B',BX,height(loadB(t)));
-
-    const u=(L-py)/S, dip=inTub(px)?clamp((262-u)/70):0;
-    const half=(u>232?66:u>205?mix(57,66,(u-205)/27):57)*S, r=(18+3*Math.sin(t*2.1))*dip;
-    move('ripL',px-half-r*.6,L+1); move('ripR',px+half+r*.6,L+1); set('ripL','rx',r); set('ripR','rx',r);
 
     const cosy=hold(t,P1+LEAP+.6,P1+LEAP+2.2,P2-1.2,P2-.2);
     const crouch=bump(t,P1-.7,P1+.02)+bump(t,P2-.7,P2+.02);
