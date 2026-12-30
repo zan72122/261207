@@ -32195,7 +32195,7 @@ var Nav = class {
     return o;
   }
   // (x,z) にいちばん近い歩ける升目。comp を指定すればその島の中で
-  near(x, z, comp = -1, max = 60) {
+  near(x, z, comp = -1, max = 130) {
     let best = -1, bd = 1e9;
     const c = this.c, i0 = Math.floor((x - this.x0) / c), j0 = Math.floor((z - this.z0) / c);
     for (let r = 0; r < max / c; r++) {
