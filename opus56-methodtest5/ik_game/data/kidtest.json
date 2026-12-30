@@ -2,12 +2,25 @@
  "trail0": {
   "pass": true,
   "swipe": 23,
-  "trail": 23,
+  "trail": 22,
   "rub": 0,
   "pet": 0,
-  "bad": [],
+  "bad": [
+   [
+    "pet",
+    [
+     348,
+     489,
+     1
+    ],
+    [
+     259,
+     724
+    ]
+   ]
+  ],
   "onDeer": 3,
-  "sec": 4
+  "sec": 10
  },
  "trail1": {
   "pass": true,
@@ -16,7 +29,7 @@
   "rub": 26,
   "pet": 26,
   "bad": [],
-  "sec": 5
+  "sec": 13
  },
  "sky": {
   "pass": true,
@@ -245,13 +258,13 @@
    1,
    1,
    1,
-   0,
    1,
    0,
    1,
-   0
+   1,
+   1
   ],
-  "sec": 16
+  "sec": 14
  },
  "mount3": {
   "pass": true,
@@ -276,7 +289,7 @@
   "jump": 0.073,
   "inside": 0,
   "minGap": 0.283,
-  "sec": 5
+  "sec": 11
  },
  "wobble": {
   "pass": true,
@@ -320,7 +333,7 @@
     12
    ],
    "tail": [
-    4,
+    7,
     3
    ],
    "antler": [
@@ -333,10 +346,10 @@
    ],
    "cheek": [
     61,
-    9
+    11
    ]
   },
-  "sec": 6
+  "sec": 13
  },
  "rub0": {
   "pass": true,

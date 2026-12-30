@@ -12,7 +12,7 @@ export class Gait {
   stomp(L) { if (!L.sw) this.start(L, .26, this.o.lift(1.6)); }
   // r: { x,z,yaw, v:前進速度, w:旋回速度(rad/s) }
   update(dt, r) {
-    const o = this.o, sp = Math.abs(r.v) + Math.abs(r.w) * o.turnR, mv = sp > .05; this.time += dt; this.mv += ((mv ? 1 : 0) - this.mv) * Math.min(1, dt * 7); const duty = this.duty = o.duty(sp), f = this.f = mv ? Math.max(o.minF, sp / o.step(sp)) * (o.fk || 1) : 0, k = o.trot(sp); this.ph += f * dt; this.k = k; let swing = 0; for (const L of this.legs) if (L.sw) swing++;
+    const o = this.o, sp = Math.abs(r.v) + Math.abs(r.w) * o.turnR, mv = sp > .05; this.time += dt; this.mv += ((mv ? 1 : 0) - this.mv) * Math.min(1, dt * 7); const duty = this.duty = o.duty(sp), f = this.f = mv ? Math.max(o.minF, sp / o.step(sp), Math.abs(r.w) * (o.turnF || 0)) * (o.fk || 1) : 0, k = o.trot(sp); this.ph += f * dt; this.k = k; let swing = 0; for (const L of this.legs) if (L.sw) swing++;
     const start = (L, T) => this.start(L, T, o.lift(sp));
     let worst = null, wd = o.idleTol;
     for (const L of this.legs) {
@@ -20,6 +20,7 @@ export class Gait {
       if (!L.sw) {
         if (mv) { if (ph < 1 - duty && L.lp > ph + .3 || ph < (1 - duty) * .5 && L.t0 > .9 * (1 - duty) / f + .35 / f) start(L, (1 - duty) / f); }
         const [hx, hz] = this.home(L, r.x, r.z, r.yaw), d = Math.hypot(hx - L.x, hz - L.z), dy = Math.abs(Math.atan2(Math.sin(r.yaw - L.yaw), Math.cos(r.yaw - L.yaw))) * .12; if (!mv && d + dy > wd) { wd = d + dy; worst = L; }
+        if (mv && !L.sw && o.maxLat && !this.legs.some(q => q !== L && q.sw && q.hind === L.hind) && Math.abs((L.z - hz) * Math.cos(r.yaw) - (L.x - hx) * Math.sin(r.yaw)) > o.maxLat) start(L, .24);   // 曲がる時、横に開きすぎる前に踏みかえる
         if (mv && d > (o.maxOff || .52) && !L.sw) start(L, .22);                                                    // 急に向きを変えて置き去りになった脚は、順番を待たずに踏み直す
       } L.lp = ph;
       if (L.sw) {
