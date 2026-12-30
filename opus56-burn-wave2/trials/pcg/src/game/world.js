@@ -29,7 +29,7 @@ const grassMat = inject(new T.MeshStandardMaterial({ vertexColors: true, roughne
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.05,.78),smoothstep(.52,.72,fbm(vWP*.45+9.)));` });
 
 function bankGeo(xOut, seed, dir) { // dir=+1: 右がわが川 (手前の岸) / -1: 左がわが川
-  const Z0 = -15, Z1 = 13, n = 190, prof = [[0, .3, 0], [.16, .3, 0], [.07, .29, 0], [.015, .24, .35], [0, .16, 1], [.03, .02, 1], [.05, -.4, 1]];
+  const Z0 = -27, Z1 = 19, n = 310, prof = [[0, .3, 0], [.16, .3, 0], [.07, .29, 0], [.015, .24, .35], [0, .16, 1], [.03, .02, 1], [.05, -.4, 1]];
   const top = ok(.77, .145, 128), lip = ok(.70, .15, 132), soil = ok(.58, .075, 62), wet = ok(.44, .06, 62);
   const pos = [], col = [], idx = [], N = prof.length;
   for (let i = 0; i <= n; i++) { const z = Z0 + (Z1 - Z0) * i / n, e = edge(z, seed);
@@ -39,7 +39,7 @@ function bankGeo(xOut, seed, dir) { // dir=+1: 右がわが川 (手前の岸) / 
   if (dir < 0) { g.scale(-1, 1, 1); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } g.computeVertexNormals(); }
   return g;
 }
-export function filler() { const g = new T.PlaneGeometry(14, 28, 1, 1); g.rotateX(-Math.PI / 2); g.translate(0, BANK_Y, -1); const c = ok(.77, .145, 128); g.setAttribute('color', new T.Float32BufferAttribute(new Array(4).fill([c.r, c.g, c.b]).flat(), 3)); const m = new T.Mesh(g, grassMat); m.receiveShadow = true; return m; }
+export function filler() { const g = new T.PlaneGeometry(14, 46, 1, 1); g.rotateX(-Math.PI / 2); g.translate(0, BANK_Y, -4); const c = ok(.77, .145, 128); g.setAttribute('color', new T.Float32BufferAttribute(new Array(4).fill([c.r, c.g, c.b]).flat(), 3)); const m = new T.Mesh(g, grassMat); m.receiveShadow = true; return m; }
 
 const deep = ok(.60, .115, 222), shal = ok(.76, .10, 200), foam = ok(.965, .018, 200), glint = ok(.90, .06, 195);
 const waterColor = `
@@ -115,7 +115,7 @@ export function buildLevel(board, cb, seed, deco = true) {
   const s1 = (seed % 97) * .31;
   const L = new T.Mesh(keep(bankGeo(-SPAN / 2, s1, 1)), grassMat), R = new T.Mesh(keep(bankGeo(-SPAN / 2, s1 + 4, -1)), grassMat); R.position.x = W1; [L, R].forEach(m => { m.receiveShadow = true; g.add(m); });
   const uRocks = Array.from({ length: 24 }, (_, i) => board.rocks[i] ? new T.Vector2(board.rocks[i][0], board.rocks[i][1] - half) : new T.Vector2(99, 99));
-  const wg = keep(new T.PlaneGeometry(W1, 28)); wg.rotateX(-Math.PI / 2); wg.translate(W1 / 2, 0, -1);
+  const wg = keep(new T.PlaneGeometry(W1, 46)); wg.rotateX(-Math.PI / 2); wg.translate(W1 / 2, 0, -4);
   const wm = keep(inject(new T.MeshStandardMaterial({ roughness: .22, envMapIntensity: .5 }), { uRocks: { value: uRocks }, uN: { value: board.rocks.length }, uSeed: { value: s1 }, uW: { value: W1 } }, { color: waterColor, normal: waterNormal }));
   const water = new T.Mesh(wg, wm); water.receiveShadow = true; g.add(water);
   const rocks = board.rocks.map(([x, y], i) => { const m = new T.Mesh(Q.rock[(i + seed) % 4], lumpMat); m.position.set(x, .06, y - half); m.rotation.y = r() * 6.3; m.castShadow = m.receiveShadow = true; g.add(m); return m; });

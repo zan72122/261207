@@ -16,8 +16,15 @@ export const CLASSES = {
 };
 export const classOf = i => ['S', 'M', 'L'][i % 3];
 export const plankLen = r => { const u = r(); return u < 0.35 ? 1 : u < 0.8 ? 2 : 3; };
+// feasible = true にすると、どう置いても渡れない板の組を最初から引かない (付随実験用。本計測は false)。
+// 板の長さの最大公約数が「岸から岸までの距離」を割り切らない組は、絶対に渡れない。
+export const opts = { feasible: false };
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
 export function drawSpec(r, cls) {
   const c = CLASSES[cls];
+  for (;;) { const s = draw(r, cls, c); if (!opts.feasible || (c.w + 1) % s.lens.reduce(gcd) === 0) return s; }
+}
+function draw(r, cls, c) {
   return { cls, w: c.w, h: c.h, rocks: r.int(...c.rocks), lens: Array.from({ length: r.int(...c.planks) }, () => plankLen(r)).sort() };
 }
 

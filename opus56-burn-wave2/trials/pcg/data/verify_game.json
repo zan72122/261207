@@ -5,7 +5,10 @@
  "moves": 3316,
  "hintMoves": 3550,
  "maxHint": 12,
- "taps": 25,
+ "taps": 28,
+ "returns": 6684,
+ "putback": 1272,
+ "twofinger": 1272,
  "bad": [],
  "badCount": 0,
  "pageErrors": []
