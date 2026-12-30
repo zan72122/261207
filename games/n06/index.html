@@ -4781,11 +4781,13 @@ function chorus(a){
 let outT=14;
 const bowPt=(x0,z0,x1,z1,u,b)=>{const q=sin(u*PI)*b,dx=x1-x0,dz=z1-z0,l=hypot(dx,dz)||1;return [mix(x0,x1,u)-dz/l*q,mix(z0,z1,u)+dx/l*q];};
 /* 通り道の空きぐあい：ほかの動物・花の横・葉の舟にぶつからない弧をさがす */
-function bestBow(a,x1,z1,skip,del=0,plans=[]){let B=0,M=-9;const len=hypot(x1-a.x,z1-a.z)*1.1/1.3;for(let b=-2.2;b<=2.21;b+=.2){let m=9;for(let i=1;i<16;i++){const [x,z]=bowPt(a.x,a.z,x1,z1,i/16,b);for(const o of animals)if(!skip.includes(o)&&o.st!=='come')m=min(m,hypot(o.x-x,(o.z-z)*1.1)-.42*(o.s+a.s)/2);for(const l of leaves)if(l.big)m=min(m,hypot(l.x-x,l.z-z)-.2);if(abs(x)>6.6||z>4.6||z<-5)m-=1;
+const SHORE=puds.flatMap(p=>p.seat.filter(s=>!s.swim).map(s=>s.xz)); // 岸の席。まだ来ていない子の場所もあけておく
+function bestBow(a,x1,z1,skip,del=0,plans=[]){let B=0,M=-9;const len=hypot(x1-a.x,z1-a.z)*1.1/1.3;for(let b=-2.2;b<=2.21;b+=.2){let m=9;for(let i=1;i<16;i++){const [x,z]=bowPt(a.x,a.z,x1,z1,i/16,b);for(const o of animals)if(!skip.includes(o)&&o.st!=='come')m=min(m,hypot(o.x-x,(o.z-z)*1.1)-.42*(o.s+a.s)/2);for(const [sx,sz] of SHORE)m=min(m,hypot(sx-x,(sz-z)*1.1)-.42*(1+a.s)/2);for(const l of leaves)if(l.big)m=min(m,hypot(l.x-x,l.z-z)-.2);if(abs(x)>6.6||z>4.6||z<-5)m-=1;
     for(const p of plans){const u=clamp((i/16*len+del-p.del)/p.len),[X,Z]=bowPt(p.x,p.z,p.x1,p.z1,u,p.b);m=min(m,hypot(X-x,Z-z)-.42*(a.s+p.s)/2);}}m-=abs(b)*.03;if(m>M){M=m;B=b;}}return [B,M];}
 function walkTo(a,seat,p,delay,bow){const i=a.p.list.indexOf(a);if(i>=0)a.p.list.splice(i,1);a.p=p;a.seat=seat;p.list.push(a);[a.tx,a.tz]=seat.xz;a.fx=a.x;a.fz=a.z;let d=0,q=[a.x,a.z];for(let i=1;i<=8;i++){const r=bowPt(a.fx,a.fz,a.tx,a.tz,i/8,bow);d+=hypot(r[0]-q[0],r[1]-q[1]);q=r;}
   a.bow=bow;a.st='come';a.walk=true;a.t=-delay;a.d=d/1.3;a.n=max(3,Math.round(d/(KIND.duck.step*a.s)));a.ln=0;a.seen=false;a.wet=1;a.ty=0;}
 function outing(){
+  if(animals.some(a=>a.st==='come'))return false;
   const D=animals.filter(a=>a.k==='duck'&&!a.baby&&a.st==='stay');let B=null;
   for(const a of D)for(const b of D){if(a.i>=b.i||!a.p.near.includes(b.p)||game.lastOut===a.i*100+b.i)continue;
     const kid=p=>animals.find(q=>q.baby&&q.k==='duck'&&q.p===p&&q.st==='stay'),ka=kid(a.p),kb=kid(b.p),W=[[a,b,.1],[b,a,.5]];if(ka&&kb)W.push([ka,kb,.85],[kb,ka,1.25]);
@@ -4893,9 +4895,10 @@ function down(e){
   audioOn();const x=e.clientX,y=e.clientY,a={k:'none',x,y,x0:x,y0:y,p:null};ptr.set(e.pointerId,a);game.idle=0;game.touched=true;hand.off();
   const an=animalAt(x,y),g=groundAt(x,y);
   if(an){pet(an);a.k='water';a.p=an.p;a.l=g||[an.x,an.z];const p=an.p,q=g&&pudD(p,g[0],g[1])<0?g:[an.x+(p.x-an.x)*.6,an.z+(p.z-an.z)*.6];after(.12,()=>ripple(p,q[0],q[1]));return;}
+  if(!(g&&pudAt(g[0],g[1],.3))&&touchFly(x,y))return; // 手前を飛ぶトンボが先
   if(touchMore(x,y,g))return;
   {const q=scr(brolly.x,brolly.y,brolly.z),u=unitPx(brolly.x,brolly.y,brolly.z);if(hypot(q[0]-x,q[1]-y)<u*.95){brolly.sp=9;for(let i=0;i<12;i++){const t=rnd()*TAU;drops.push({x:brolly.x+cos(t)*.8,y:1+.5*sin(t),z:brolly.z,vx:cos(t)*2.2,vy:sin(t)*2+1.5,vz:rr(0,1.2),s:.05,t:0});}chime(7,4,.05);peekaboo(hides[0]);return;}}
-  if(!(g&&pudAt(g[0],g[1],.3))&&touchFly(x,y)||!(g&&pudAt(g[0],g[1],.34))&&touchProp(x,y))return;
+  if(!(g&&pudAt(g[0],g[1],.34))&&touchProp(x,y))return;
   if(g){const p=pudAt(g[0],g[1],.34);if(p){a.k='water';a.p=p;a.l=g;const h=pudD(p,g[0],g[1])<-.02?mirrorHit(x,y):null;ripple(p,g[0],g[1]);if(h)touchMirror(h,p,g[0],g[1]);return;}
     a.k='land';a.l=g;sprout(g);return;}
   a.k='sky';_v.set(x/view.w*2-1,1-y/view.h*2,.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(14).add(camera.position);burst(_v.x,_v.y,_v.z,9,[1,.95,.7],2);chime(8,3,.045);
