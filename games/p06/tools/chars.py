@@ -354,11 +354,7 @@ def animal(name,o):
         s.clay(S(f),K(*lo),K(*hi),.0068*sc,tris,cc,w,ly='cloth',us=2/sc)
     th=lambda p:np.arctan2(p[:,0],p[:,2])
     for k,*a in o.get('wear',[]):
-        if k=='apron': # 角を丸めた前掛け。胸当てから腰へなめらかに広がる
-            def ap(p):
-                w=(.098+.070*ss(.545,.455,p[:,1]))*(.6+.4*fat); r=.045; q=np.stack([np.abs(p[:,0])-w+r,np.abs(p[:,1]-.455)-.205+r],1)
-                return np.maximum(np.hypot(np.maximum(q[:,0],0),np.maximum(q[:,1],0))+np.minimum(q.max(1),0)-r,-p[:,2])
-            cloth(ap,a[0],trim=a[1],tris=6400)
+        if k=='apron': cloth(lambda p:np.maximum(np.maximum(np.abs(p[:,0])-np.where(p[:,1]<.50,.165,.105)*(.6+.4*fat),np.abs(p[:,1]-.455)-.205),-p[:,2]+.0),a[0],trim=a[1]); s.lathe([(.186*fat*.985,.488),(.194*fat*.985,.497),(.186*fat*.985,.506)],solid(*a[1]),WB,40,rf=lambda t,y:1/np.sqrt((np.sin(t))**2+(np.cos(t)*1.125)**2),ly='cloth',us=2) if sc>0 and False else None
         if k=='overall': cloth(lambda p:np.minimum(p[:,1]-.52,np.maximum(np.minimum(np.abs(p[:,0])-.085,np.abs(np.abs(p[:,0])-.075)-.018+ (p[:,1]<.60)*9),p[:,1]-.70+ (np.abs(np.abs(p[:,0])-.075)>.018)*.09)) ,a[0],tris=5200,lo=(-.27,.12,-.25),trim=a[1])
         if k=='vest': cloth(lambda p:np.maximum(np.abs(p[:,1]-.565)-.115,.045+.12*np.clip(.62-p[:,1],-.1,1)-np.abs(p[:,0])+(p[:,2]<0)*-9),a[0],trim=a[1],tris=4200)
         if k=='dress': cloth(lambda p:np.abs(p[:,1]-.46)-.215,a[0],trim=a[1],tris=4400,t1=.020,by=lambda p:smin(body(p),(np.hypot(p[:,0],p[:,2])-(.13+.42*np.clip(.62-p[:,1],0,1))*(1+.05*np.cos(th(p)*11)*ss(.5,.28,p[:,1])))*.85,.03),lo=(-.34,.18,-.32),hi=(.34,.76,.32))
