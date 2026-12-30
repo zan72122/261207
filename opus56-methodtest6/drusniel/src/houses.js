@@ -30,4 +30,10 @@ const PEARL = { ...COTTAGE, seed: 37, size: { w: 6.2, d: 4.6, eave: 3.9 }, gable
   front: [{ kind: 'window', x: 0.85, y: 1.35, w: 0.95, h: 1.5, box: { blooms: ['0.72 0.17 10', '0.82 0.10 330', '0.90 0.06 90'] } }, { kind: 'door', x: 2.58, y: 0.42, w: 1.04, h: 2.3 }, { kind: 'window', x: 4.4, y: 1.35, w: 0.95, h: 1.5, box: { blooms: ['0.72 0.17 10', '0.82 0.10 330', '0.90 0.06 90'] } }],
   right: [{ kind: 'window', x: 1.82, y: 1.35, w: 0.95, h: 1.5 }], attic: null, annex: null, chimney: null };
 
-export const HOUSES = { cottage: COTTAGE, quay: QUAY, ochre: OCHRE, pearl: PEARL };
+/** 広場（b7）の三階建て：生成りの漆喰、青い鎧戸、桟瓦。 */
+const SQUARE = { ...OCHRE, seed: 53, size: { w: 7.6, d: 7.0, eave: 8.3 }, surfaces: { plaster: variant('plaster-lime', { seed: 98, shape: { base: '0.88 0.050 84', shade: '0.82 0.058 76', pale: '0.93 0.034 88' } }), tile: 'roof-pantile' },
+  colours: { ...COTTAGE.colours, shutters: '0.55 0.080 238', door: '0.42 0.070 150' }, roof: { ...OCHRE.roof, pitch: 38 }, lit: 0.9,
+  front: [{ kind: 'window', x: 1.0, y: 1.3, w: 1.05, h: 1.25 }, { kind: 'door', x: 3.25, y: 0.42, w: 1.1, h: 2.15 }, { kind: 'window', x: 5.55, y: 1.3, w: 1.05, h: 1.25 }, ...[3.9, 6.45].flatMap((y) => row(3, 1.0, 2.28, { y, w: 1.0, h: 1.25, shutters: true, box: y < 4 }))],
+  right: [1.3, 3.9, 6.45].flatMap((y) => row(3, 0.9, 2.05, { y, w: 0.95, h: 1.2 })) };
+
+export const HOUSES = { cottage: COTTAGE, quay: QUAY, ochre: OCHRE, pearl: PEARL, square: SQUARE };

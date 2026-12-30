@@ -7,5 +7,6 @@ export const SHOTS = {
   'close-door': { eye: [1.55, 1.75, 5.7], look: [0.1, 1.55, 2.4], fov: 34 },
   'mid-quay': { house: 'quay', time: 'winter', snow: 1, eye: [17.0, 2.0, 14.8], look: [0.6, 4.9, 0], fov: 38, reach: 13 },
   'mid-ochre': { house: 'ochre', time: 'dusk', eye: [9.2, 2.0, 15.0], look: [0, 3.7, 0], fov: 34, reach: 11 },
+  'mid-square': { house: 'square', time: 'dusk', eye: [17.5, 6.5, 20.5], look: [0.4, 5.4, 0], fov: 34, reach: 13 },
   'mid-pearl': { house: 'pearl', time: 'overcast', eye: [7.6, 2.0, 13.2], look: [0, 3.9, 0], fov: 38, reach: 10 }
 };

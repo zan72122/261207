@@ -1,0 +1,15 @@
+// export-glb.html?house=<name>&lod=middle&size=512&colour=maps|vertex   Writes a house as one GLB (standard PBR); `_SKY` holds the share of sky each vertex sees.
+import * as THREE from 'three';
+import { assemble, surfaceSet } from './house.js';
+import { HOUSES } from './houses.js';
+import { bakeSky } from './scene/light.js';
+import { makeSurfaces } from './scene/stage.js';
+import { paintVertices } from './scene/paint.js';
+import { writeGLB } from './scene/glb.js';
+
+const q = new URLSearchParams(location.search), name = q.get('house') || 'cottage', house = HOUSES[name], set = surfaceSet(house.surfaces), vertex = q.get('colour') === 'vertex', size = +(q.get('size') || 512), quality = +(q.get('q') || 0.88), renderer = new THREE.WebGLRenderer(); const { surfaces } = await makeSurfaces(renderer, set, { size: 1024, from: q.get('maps') || 'gpu' });
+const b = assemble(house, { lod: q.get('lod') || 'middle', set }), geo = b.geometries(); bakeSky(renderer, geo); if (vertex) paintVertices(renderer, geo, surfaces);
+/** A map as a WebP. glTF counts green downwards in the image, so the normals' second axis turns over. */
+function image(texture, flip) { const target = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false }), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: texture } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 u; uniform sampler2D t; void main(){ vec4 c = texture2D(t, u); ${texture.colorSpace === THREE.SRGBColorSpace ? 'c.rgb = mix(c.rgb*12.92, 1.055*pow(max(c.rgb, 1e-5), vec3(1./2.4)) - .055, step(.0031308, c.rgb));' : ''} ${flip ? 'c.g = 1. - c.g;' : ''} gl_FragColor = vec4(c.rgb, 1.); }` })), scene = new THREE.Scene(); quad.frustumCulled = false; scene.add(quad); renderer.setRenderTarget(target); renderer.render(scene, new THREE.Camera()); const px = new Uint8ClampedArray(size * size * 4); renderer.readRenderTargetPixels(target, 0, 0, size, size, px); renderer.setRenderTarget(null); target.dispose(); const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').putImageData(new ImageData(px, size, size), 0, 0); return new Promise((done) => c.toBlob(done, 'image/webp', quality)); }
+const parts = []; for (const [slot, geometry] of Object.entries(geo)) { const s = !vertex && surfaces[slot]; parts.push({ name: slot, geometry, material: { colour: slot === 'glass' ? [0.05, 0.07, 0.08] : slot === 'snow' ? [0.84, 0.86, 0.92] : [1, 1, 1], roughness: slot === 'glass' ? 0.08 : 0.8, doubleSided: slot === 'plain' }, images: s ? { color: await image(s.color), normal: await image(s.normal, true), arm: await image(s.arm) } : null }); }
+const bytes = await writeGLB(parts); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); window.glb = btoa(s); window.info = { house: name, lod: b.lod, triangles: b.triangles, bytes: bytes.length }; window.done = true;
