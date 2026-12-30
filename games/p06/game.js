@@ -31785,6 +31785,8 @@ void main() {
     uGnd: { value: new Color() },
     uGlow: { value: new Color() },
     uAmb: { value: 1 },
+    uFill: { value: 1 },
+    uSee: { value: new Vector4(0, 0, 0, 0) },
     uNight: { value: 0 },
     uTime: { value: 0 },
     uCloudT: { value: 0 },
@@ -31805,10 +31807,10 @@ void main() {
   var COMMON = (
     /*glsl*/
     `
-uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform float uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
+uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform vec4 uSee; uniform float uFill,uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
 uniform vec4 uPL[4]; uniform vec3 uPC[4]; uniform highp sampler2DShadow uSh0,uSh1; uniform mat4 uShM0,uShM1;
 vec3 skyEnv(vec3 d,float rough){ float y=d.y; float h=1.-abs(y); vec3 up=mix(uZen,uHor,smoothstep(.0,1.,pow(h,mix(3.,1.4,rough)))); vec3 c=mix(uGnd,up,smoothstep(-.22-.5*rough,.10+.5*rough,y)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*pow(s,mix(220.,5.,sqrt(rough)))*mix(1.2,.05,rough)*step(0.,uSunDir.y+.1); return c*uAmb; }
-vec3 skyIrr(vec3 n){ float t=n.y*.5+.5; vec3 c=mix(uGnd,mix(uHor,uZen,smoothstep(.35,1.,t)),smoothstep(0.,.75,t)); c+=uGlow*.35*max(dot(n,normalize(uSunDir*vec3(1.,.25,1.))),0.); return c*uAmb*3.14159265; }
+vec3 skyIrr(vec3 n){ float t=n.y*.5+.5; vec3 c=mix(uGnd,mix(uHor,uZen,smoothstep(.35,1.,t)*.74),smoothstep(0.,.75,t)); c+=uGlow*.35*max(dot(n,normalize(uSunDir*vec3(1.,.25,1.))),0.); return c*uAmb*uFill*3.14159265; }
 float shTap(highp sampler2DShadow m,vec3 c,float r){ vec2 t=vec2(r)/2048.; float s=texture(m,c)*.28; s+=texture(m,c+vec3(t.x,t.y*.4,0.))*.18; s+=texture(m,c+vec3(-t.x*.4,t.y,0.))*.18; s+=texture(m,c+vec3(-t.x,-t.y*.4,0.))*.18; s+=texture(m,c+vec3(t.x*.4,-t.y,0.))*.18; return s; }
 float sunShadow(vec3 wp,vec3 wn){ if(uShOn<.5)return 1.; float nl=clamp(dot(wn,uSunDir),0.,1.); vec3 p=wp+wn*(.035+.05*(1.-nl)); vec3 c=(uShM0*vec4(p,1.)).xyz; vec3 e=abs(c-.5); float m=max(e.x,e.y); float s1=1.; if(m>.42){ vec3 q=(uShM1*vec4(wp+wn*(.16+.2*(1.-nl)),1.)).xyz; vec3 f=abs(q-.5); if(max(f.x,f.y)<.495&&q.z<1.)s1=shTap(uSh1,q,1.3); if(m>=.49)return s1; } float s0=shTap(uSh0,c,1.5); return mix(s0,s1,smoothstep(.42,.49,m)); }
 vec3 ptLights(vec3 wp,vec3 wn){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uPL[i].xyz-wp; float q=dot(d,d),r=uPL[i].w; float a=clamp(1.-q/(r*r),0.,1.); c+=uPC[i]*a*a*(.25+.75*max(dot(wn,d)*inversesqrt(q+.01),0.))/(1.+q*.35); } return c; }
@@ -31823,7 +31825,7 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
 #endif
  vWPos=(modelMatrix*q_).xyz; }`;
   C3.fog_pars_fragment = "varying vec3 vWPos;\n" + COMMON;
-  C3.fog_fragment = "gl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWPos);";
+  C3.fog_fragment = "{ vec3 q_=gl_FragColor.rgb; float s_=q_.r+q_.g+q_.b; if(isnan(s_)||isinf(s_))q_=vec3(.05); gl_FragColor.rgb=applyFog(clamp(q_,0.,24.),vWPos); }";
   C3.lights_fragment_begin = C3.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=sunShadow(vWPos,normalize(inverseTransformDirection(vNormal,viewMatrix)));").replace("vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );", "vec3 nW_=inverseTransformDirection(normal,viewMatrix); vec3 irradiance = skyIrr(nW_)+ptLights(vWPos,nW_)*3.14159;").replace("vec3 radiance = vec3( 0.0 );", "vec3 radiance = skyEnv(reflect(normalize(vWPos-cameraPosition),nW_),material.roughness);");
   function patch(m, edit, key = "") {
     m.fog = true;
@@ -31836,9 +31838,9 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
   }
   var K = [
     // S, 仰角, 方位, 太陽色, 天頂, 水平線, 地面の照り返し, 太陽のにじみ, 強さ, 環境
-    [0, -14, 2.95, [0.6, 0.05, 275], [0.27, 0.08, 285], [0.42, 0.08, 295], [0.24, 0.05, 290], [0.18, 0.05, 300], 0, 0.72],
-    [0.1, -3, 2.86, [0.68, 0.13, 42], [0.42, 0.095, 292], [0.69, 0.13, 28], [0.38, 0.06, 330], [0.62, 0.17, 38], 0.55, 0.95],
-    [0.22, 7, 2.72, [0.8, 0.13, 57], [0.58, 0.08, 280], [0.84, 0.105, 55], [0.55, 0.065, 50], [0.76, 0.15, 57], 2.7, 1],
+    [0, -14, 2.95, [0.6, 0.05, 275], [0.33, 0.085, 272], [0.47, 0.075, 282], [0.29, 0.045, 285], [0.22, 0.05, 300], 0, 0.8],
+    [0.1, -3, 2.86, [0.74, 0.09, 50], [0.47, 0.09, 276], [0.68, 0.085, 345], [0.44, 0.045, 320], [0.66, 0.13, 42], 0.55, 1],
+    [0.22, 7, 2.72, [0.82, 0.115, 60], [0.6, 0.08, 275], [0.84, 0.092, 58], [0.57, 0.055, 50], [0.76, 0.14, 57], 2.7, 1],
     [0.45, 20, 2.4, [0.9, 0.085, 77], [0.7, 0.085, 250], [0.9, 0.06, 84], [0.68, 0.055, 72], [0.8, 0.1, 77], 3.6, 1.05],
     [0.72, 37, 1.9, [0.96, 0.045, 87], [0.72, 0.1, 246], [0.93, 0.032, 215], [0.74, 0.045, 80], [0.7, 0.05, 85], 3.9, 1.05],
     [1, 50, 1.3, [0.98, 0.032, 92], [0.73, 0.108, 244], [0.94, 0.034, 220], [0.77, 0.045, 82], [0.6, 0.04, 90], 4.1, 1.1]
@@ -31884,6 +31886,7 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
         U.uSunDir.value.normalize();
       }
     }
+    U.uFill.value = 1 + 0.62 * ss(0.03, 0.16, S) * (1 - ss(0.34, 0.62, S)) + 0.18 * (1 - ss(0.03, 0.16, S));
     U.uAmb.value = mix(a[9], b[9], t);
     sun.I = I;
     sun.real = sun.dir;
@@ -31983,7 +31986,7 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
       this.s.add(this.q);
       this.c = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
       const M2 = (f, u) => new ShaderMaterial({ vertexShader: VS, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
-      this.down = M2(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float th; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.); vec3 s=min(texture2D(t,vUv+o*px).rgb,vec3(12.)); float l=max(s.r,max(s.g,s.b)); c+=s*(th>0.?smoothstep(th,th+1.1,l):1.); } gl_FragColor=vec4(c*.25,1.); }`, { t: { value: null }, px: { value: new Vector2() }, th: { value: 0 } });
+      this.down = M2(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float th; void main(){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.); vec3 s=min(texture2D(t,vUv+o*px).rgb,vec3(12.)); float l=max(s.r,max(s.g,s.b)); if(!(l>=0.)){ s=vec3(0.); l=0.; } float k=th>0.?1./(1.+.35*l):1.; w+=k; c+=s*k*(th>0.?smoothstep(th,th+1.1,l):1.); } gl_FragColor=vec4(c/w,1.); }`, { t: { value: null }, px: { value: new Vector2() }, th: { value: 0 } });
       this.up = M2(`varying vec2 vUv; uniform sampler2D t,b; uniform vec2 px; uniform float k; void main(){ vec3 c=texture2D(t,vUv+px*vec2(-1,-1)).rgb+texture2D(t,vUv+px*vec2(1,-1)).rgb+texture2D(t,vUv+px*vec2(-1,1)).rgb+texture2D(t,vUv+px*vec2(1,1)).rgb+2.*(texture2D(t,vUv+px*vec2(1.4,0)).rgb+texture2D(t,vUv-px*vec2(1.4,0)).rgb+texture2D(t,vUv+px*vec2(0,1.4)).rgb+texture2D(t,vUv-px*vec2(0,1.4)).rgb); gl_FragColor=vec4(c/12.*k+texture2D(b,vUv).rgb,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new Vector2() }, k: { value: 1 } });
       this.fin = M2(`varying vec2 vUv; uniform sampler2D t,b; uniform float uExp,uSat,uVig,uFlash,uAsp; uniform vec3 uTint; 
       vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
@@ -32474,7 +32477,8 @@ vec4 gN;`
   if(aux.z>3.5&&aux.z<4.5){ vC.rgb=mix(vC.rgb*vec3(.30,.34,.14)+vec3(.03,.04,.01),vC.rgb,uBlossom); }`);
       if (o.vert) s.vertexShader = o.vert(s.vertexShader);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + TOWN_FRAG_P).replace("#include <map_fragment>", (o.fade ? `{ float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(bn>uFade)discard; }
-` : "") + `vec4 aT=texture(tA,vT); gN=texture(tN,vT); diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
+` : "") + (o.far || o.noDust ? "" : `if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=max(smoothstep(.6,1.05,sr/(uSee.w*(.3+.7*max(sa,0.)/sl))),step(sl-.7,sa))*smoothstep(.8,2.2,length(sv)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=k*1.01-.004)discard; } }
+`) + `vec4 aT=texture(tA,vT); gN=texture(tN,vT); diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
    vec3 gW=normalize(inverseTransformDirection(vNormal,viewMatrix)); float du=uDust*smoothstep(.72,1.,gW.y+(gN.w-.5)*.35)*.6+uDust*.22*exp(-max(vWPos.y-1.5,0.)*.35); if(${o.noDust ? "false" : "vX.y<100.&&vX.z<.5"})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.42,.20),clamp(du,0.,.8));`).replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(gN.z*(vX.z>.5&&vX.z<1.5?.18:1.),.06,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vX.y/255.;").replace("#include <normal_fragment_maps>", "{ vec2 xy=(gN.xy*2.-1.)*1.05; if(vX.z>.5&&vX.z<1.5)xy*=.1; normal=pn(normal,xy,vT.xy,-vViewPosition); }").replace("#include <emissivemap_fragment>", `if(vX.z>.5&&vX.z<1.5){ float id=vX.w; float on=step(fract(id*.618),.72)*smoothstep(.25+fract(id*.37)*.5,.55+fract(id*.37)*.5,uNight); totalEmissiveRadiance+=vec3(1.7,.86,.30)*on*(.75+.25*gN.w); }
    else if(vX.z>1.5&&vX.z<2.5)totalEmissiveRadiance+=vec3(2.6,1.45,.50)*${o.lit ? "(vX.w/255.)" : "uLampOn"}*(.55+.75*uNight); else if(vX.z>2.5&&vX.z<3.5)totalEmissiveRadiance+=uFire*(.8+.2*sin(uTime*11.+vWPos.x*9.)*sin(uTime*7.3+vWPos.y*13.)); else if(vX.z>5.5)totalEmissiveRadiance+=vC.rgb*1.4;`).replace("#include <aomap_fragment>", `float ao_=vC.a; reflectedLight.indirectDiffuse*=ao_*mix(vec3(1.10,1.0,.93),vec3(1.),ao_); reflectedLight.indirectSpecular*=ao_*smoothstep(0.,.6,ao_); reflectedLight.directDiffuse*=mix(.62,1.,ao_);`);
       if (o.frag) s.fragmentShader = o.frag(s.fragmentShader);
@@ -32519,7 +32523,7 @@ vec4 gN;`
     tower: { x: 0, z: 0, r: 0, w: 27, d: 27, use: [0, 14.6] },
     plaza: { x: 0, z: 25, r: 0, w: 25, d: 25, use: [4, 30] },
     fountain: { x: 0, z: 25, r: 0, w: 6.4, d: 6.4, use: [2, 29.4] },
-    table: { x: -6.8, z: 31.2, r: 0.55, w: 6.4, d: 3, use: [-3.6, 31.9] },
+    table: { x: -6.8, z: 31.2, r: 0.55, w: 6.4, d: 3, use: [-5.4, 33.2] },
     timetree: { x: 9.4, z: 32.2, r: 0, w: 4.6, d: 4.6, use: [6.3, 31] },
     watergate: { x: -42.6, z: -45.6, r: 0.12, w: 5, d: 4.4, use: [-41.2, -41.4] },
     mill: { x: -39.6, z: -5.5, r: 1.62, w: 8.4, d: 7.4, use: [-34.2, -3.4] },
@@ -34034,25 +34038,44 @@ vec3 bend(vec3 n,vec3 t,vec3 b,vec2 xy){ return normalize(t*xy.x+b*xy.y+n*sqrt(m
     const G = new Geo(4e4), R = rng(8);
     for (const b of br) {
       G.push().move(b.x, 0, b.z).ry(b.r);
-      const L = b.w, D = b.d, n = 18;
+      const L = b.w, D = b.d, n = 26;
+      const AR = {};
+      for (const k of [1, -1]) {
+        const dd = (x) => {
+          const [a, c] = toWorld(b, x, k * D / 2);
+          return canalAt(a, c).d;
+        };
+        let m = 1e9, l = 0, h = 0, xc = 0;
+        for (let x = -L / 2; x <= L / 2; x += 0.05) {
+          const q = dd(x);
+          if (q < m) {
+            m = q;
+            xc = x;
+          }
+        }
+        l = h = xc;
+        while (l > -L / 2 && dd(l) < CANAL_W / 2 + 0.5) l -= 0.05;
+        while (h < L / 2 && dd(h) < CANAL_W / 2 + 0.5) h += 0.05;
+        AR[k] = [(l + h) / 2, (h - l) / 2];
+      }
       const H = (x) => 1.42 + 0.95 * (1 - (x / (L / 2)) ** 2);
       for (let i = 0; i < n; i++) {
         const x0 = -L / 2 + L * i / n, x1 = x0 + L / n, y0 = H(x0), y1 = H(x1);
         G.set(c3(STONE, (R() - 0.5) * 0.07 - 0.02), LY.ashlar);
         G.quad([x0, y0, D / 2], [x1, y1, D / 2], [x1, y1, -D / 2], [x0, y0, -D / 2]);
-        const arch = (x) => {
-          const u = Math.abs(x) / (CANAL_W / 2 + 0.55);
-          return u < 1 ? -0 + 1.55 * Math.sqrt(1 - u * u) * 0.95 : -0.8;
+        const arch = (x, k) => {
+          const [xc, r] = AR[k];
+          const u = Math.abs(x - xc) / r;
+          return u < 1 ? 1.47 * Math.sqrt(1 - u * u) : -0.8;
         };
         for (const k of [1, -1]) {
-          const z = k * D / 2, a = [x0, Math.min(arch(x0), y0 - 0.2), z], bb = [x1, Math.min(arch(x1), y1 - 0.2), z], c = [x1, y1, z], d = [x0, y0, z];
+          const z = k * D / 2, a = [x0, Math.min(arch(x0, k), y0 - 0.2), z], bb = [x1, Math.min(arch(x1, k), y1 - 0.2), z], c = [x1, y1, z], d = [x0, y0, z];
           G.set(c3(STONE, -0.03), LY.ashlar);
           if (k > 0) G.quad(a, bb, c, d, { ao: [0.7, 0.7, 1, 1] });
           else G.quad(bb, a, d, c, { ao: [0.7, 0.7, 1, 1] });
         }
         G.set(c3(STONE, -0.12), LY.rubble);
-        const ya = arch(x0), yb = arch(x1);
-        G.quad([x0, ya, -D / 2], [x1, yb, -D / 2], [x1, yb, D / 2], [x0, ya, D / 2], { ao: [0.35, 0.35, 0.35, 0.35] });
+        G.quad([x0, arch(x0, -1), -D / 2], [x1, arch(x1, -1), -D / 2], [x1, arch(x1, 1), D / 2], [x0, arch(x0, 1), D / 2], { ao: [0.35, 0.35, 0.35, 0.35] });
         for (const k of [1, -1]) {
           const z = k * (D / 2 - 0.16), xm = (x0 + x1) / 2, ym = (y0 + y1) / 2, an = Math.atan2(y1 - y0, x1 - x0);
           G.set(c3(STONE, (R() - 0.5) * 0.08), LY.ashlar);
@@ -34062,8 +34085,9 @@ vec3 bend(vec3 n,vec3 t,vec3 b,vec2 xy){ return normalize(t*xy.x+b*xy.y+n*sqrt(m
         }
       }
       for (let i = 0; i < 9; i++) {
-        const a0 = Math.PI * i / 9 + 0.02, a1 = Math.PI * (i + 1) / 9 - 0.02, r = CANAL_W / 2 + 0.55, P = (a, q) => [Math.cos(a) * (r + q), Math.sin(a) * (1.47 + q)];
+        const a0 = Math.PI * i / 9 + 0.02, a1 = Math.PI * (i + 1) / 9 - 0.02, P0 = (k, a, q) => [AR[k][0] + Math.cos(a) * (AR[k][1] + q), Math.sin(a) * (1.47 + q)];
         for (const k of [1, -1]) {
+          const P = (a, q) => P0(k, a, q);
           G.push().move(0, 0, k > 0 ? D / 2 : -D / 2 - 0.09);
           G.set(c3(STONE, (R() - 0.5) * 0.1), LY.ashlar);
           G.prism([P(a0, 0), P(a0, 0.32), P(a1, 0.32), P(a1, 0)], 0, 0.09);
@@ -36846,7 +36870,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     }
     return { h, g, f };
   }
-  var chrMat = (tex) => townMat(tex, { noDust: true, key: "chr", frag: (s) => s.replace("vec4 aT=texture(tA,vT); gN=texture(tN,vT);", "bool skin=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5; vec4 aT=texture(tA,vT); gN=texture(tN,vT); if(skin){ aT.rgb=mix(aT.rgb,vec3(.70),.85); gN.xy=mix(gN.xy,vec2(.5),.8); }").replace("float roughnessFactor=", "float roughnessFactor=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5?.74:").replace("vX.z>.5&&vX.z<1.5){ float id", "false){ float id").replace("float ao_=vC.a;", "float ao_=vC.a; if(skin){ float l=dot(reflectedLight.indirectDiffuse,vec3(.3,.5,.2))/max(dot(diffuseColor.rgb,vec3(.3,.5,.2)),.01); reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*l*vec3(1.06,.99,.93),.8); reflectedLight.indirectSpecular*=.35; } { float nv=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); float sh=vX.w/255.*(1.-vX.y/255.); vec3 lz=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.6; reflectedLight.indirectDiffuse+=(lz*.30+diffuseColor.rgb*skyIrr(gW)*.06)*sh*nv*nv*nv; reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*vec3(.16,.07,.05)*sh; }") });
+  var chrMat = (tex) => townMat(tex, { noDust: true, key: "chr", frag: (s) => s.replace("vec4 aT=texture(tA,vT); gN=texture(tN,vT);", "bool skin=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5; vec4 aT=texture(tA,vT); gN=texture(tN,vT); if(skin){ aT.rgb=mix(aT.rgb,vec3(.70),.85); gN.xy=mix(gN.xy,vec2(.5),.8); }").replace("float roughnessFactor=", "float roughnessFactor=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5?.74:").replace("vX.z>.5&&vX.z<1.5){ float id", "false){ float id").replace("float ao_=vC.a;", "float ao_=vC.a; if(skin){ float l=dot(reflectedLight.indirectDiffuse,vec3(.3,.5,.2))/max(dot(diffuseColor.rgb,vec3(.3,.5,.2)),.01); reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*l*vec3(1.13,1.0,.90),.66); reflectedLight.indirectSpecular*=.35; } { float nv=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); float sh=vX.w/255.*(1.-vX.y/255.); vec3 lz=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.6; reflectedLight.indirectDiffuse+=(lz*.30+diffuseColor.rgb*skyIrr(gW)*.06)*sh*nv*nv*nv; reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*vec3(.16,.07,.05)*sh; }") });
   var cvec = (L, C2, H) => {
     const c = lch(L, C2, H);
     return `vec3(${c.map((v) => v.toFixed(4)).join(",")})`;
@@ -38177,6 +38201,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.snd.play("sandup", p);
       const T = 2 + d * 0.01;
       this.after(T, () => {
+        gain *= clamp2(1.3 - this.S, 0.2, 1.1);
         const a = { v: gain };
         this.tw(1.8, (k) => {
           const s = gain * k;
@@ -38225,7 +38250,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       const hero = this.hero = new Actor(this.chr.hime, this.cm, { kind: "hime" });
       hero.carry = 1;
       this.scene.add(hero.root);
-      this.h = { x: -11.4, z: 29.4, y: 0, yaw: 0.6, path: null, i: 0, sp: 0, goal: null };
+      this.h = { x: -9.6, z: 27.5, y: 0, yaw: 0.6, path: null, i: 0, sp: 0, goal: null };
       {
         const G = new Geo(2500);
         G.set(c3([0.42, 0.035, 200]), LY.metal, 0.6);
@@ -38247,8 +38272,8 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       A2("toki", () => this.toki.root.position, 0.62);
       A2("hime", () => v3(this.h.x, this.h.y + 0.75, this.h.z), 0.62);
       this.res = {};
-      const homes = { kuma: ["bakery", -0.2, 3.6, 3.2, "knead"], usagi: ["mill", 0.75, 4.3, 3.4, "tend"], risu: ["garden", 0, 8.4, 0, "water"], neko: ["glassworks", 0.4, 4.2, 2.9, "tend"], kokuma: ["table", 3.4, -2.6, 1, "sway"], kousagi: ["fountain", -2.2, -4.2, 3, "sway"], kitsune: ["timetree", 0.8, -3, 2.6, "sway"], kohituji: ["home", -1.6, 4.4, 0, "sway"] };
-      const seats = [[-1.9, 1.75], [-0.65, 1.8], [0.65, 1.8], [1.9, 1.75], [-1.9, -1.75], [-0.65, -1.8], [0.65, -1.8], [1.9, -1.75]];
+      const homes = { kuma: ["bakery", -0.2, 3.6, 3.2, "knead"], usagi: ["mill", 0.75, 4.3, 3.4, "tend"], risu: ["garden", 0, 8.4, 0, "water"], neko: ["glassworks", 0.4, 4.2, 2.9, "tend"], kokuma: ["table", 3.4, -2.6, 1, "sway"], kousagi: ["fountain", -2.2, -4.8, 3, "sway"], kitsune: ["timetree", 0.8, -3, 2.6, "sway"], kohituji: ["home", -1.6, 4.4, 0, "sway"] };
+      const seats = [[-3.45, 0.95, 0], [-2.45, -1.95, 0], [2.45, -1.95, 0], [3.45, 0.95, 0], [-1.5, -1.05, 0.49], [-0.5, -1.05, 0.49], [0.5, -1.05, 0.49], [1.5, -1.05, 0.49]];
       let i = 0;
       for (const n in homes) {
         const [f, x, z, yaw, job] = homes[n];
@@ -38258,7 +38283,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         w = this.nav.near(w[0], w[1], 8) || w;
         const s = toWorld(F2.table, ...seats[i]);
         const sp = this.nav.near(s[0], s[1], 4) || s;
-        const R = this.res[n] = { n, a, i, home: w, seat: sp, job, hy: F2[f].r + yaw, x: w[0], z: w[1], yaw: F2[f].r + yaw, sleep: 1, path: null, mode: "sleep", wait: 0 };
+        const R = this.res[n] = { n, a, i, home: w, seat: sp, sx: s[0], sz: s[1], sy: seats[i][2], ob: 0, job, hy: F2[f].r + yaw, x: w[0], z: w[1], yaw: F2[f].r + yaw, sleep: 1, path: null, mode: "sleep", wait: 0 };
         a.sleep = 1;
         a.t = i * 1.7;
         A2(n, () => v3(R.x, a.root.position.y + a.H * (R.sleep > 0.5 ? 0.38 : 0.52), R.z), a.H * 0.46, { res: R });
@@ -39077,10 +39102,9 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       });
       this.snd.play("gush");
       this.play([{ d: D - 0.6, f: (k, t) => {
-        const s = this.waterS || f0, a = at(s + 3), b = at(s - 13);
-        const w = ss(0, 0.12, k);
-        return [v32(b.x * 0.86, mix(4.2, 9.5, w), b.z * 0.86).add(v32(0, 0, 0)), a.add(v32(0, 0.6, 0))];
-      } }, { d: 3.6, f: (k) => [v32(mix(7, 4, k), mix(6, 5.4, k), mix(40, 37.5, k)), v32(0, mix(4.2, 5.4, k), 25)] }], () => {
+        const s = this.waterS || f0, a = at(s + 2.5), b = at(s - 9.5);
+        return [b.setY(mix(4.4, 6.2, ss(0, 0.15, k))), a.setY(0.9)];
+      } }, { d: 3.6, f: (k) => [v32(mix(1.5, 0, k), mix(6.2, 5.3, k), mix(41, 37, k)), v32(0, mix(4.2, 6.4, k), 25)] }], () => {
         this.go("sheaf");
         this.wakeOne("usagi");
       });
@@ -39409,7 +39433,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         this.wakeOne(r.n);
         this.after(0.8, () => this.sendRes(r, r.seat[0], r.seat[1], "party"));
       }));
-      this.play([{ d: 4.2, f: (k) => [v32(mix(2.5, 3.5, k), mix(6.2, 8.6, k), mix(37.5, 40, k)), v32(-6.8, mix(4.4, 5, k), 30.5)] }], () => {
+      this.play([{ d: 4.2, f: (k) => [v32(mix(2.5, 3.5, k), mix(6.2, 8.6, k), mix(37.5, 40, k)), v32(-6.8, mix(4.4, 5, k), 30.5)] }, { d: 30, f: (k, t) => {
+        const T0 = this.layout.fac.table, q = ss(0, 14, t), [a, b] = toWorld(T0, mix(3.4, 2.2, q), mix(6.6, 6, q)), [c, d] = toWorld(T0, -0.2, -0.6);
+        return [v32(a, mix(6.6, 5.7, q), b), v32(c, 4.5, d)];
+      } }], () => {
       });
       this.job(T, 0.25, 170);
       this.g.dust = 0.42;
@@ -39420,9 +39447,14 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
           this.after(0.5, chk);
           return;
         }
+        this.face(-2.2, 37.6);
         this.cheerAll();
         this.snd.play("fanfare");
-        this.play([{ d: 4.4, f: (k) => [v32(mix(-1.5, -2.6, k), mix(5.6, 6.4, k), mix(36.5, 37.5, k)), v32(-7, 4.3, 30.6)] }], () => {
+        const T0 = this.layout.fac.table, W = (x, y, z) => {
+          const [a, b] = toWorld(T0, x, z);
+          return v32(a, 3.5 + y, b);
+        };
+        this.play([{ d: 5.2, f: (k) => [W(mix(2, 1.3, k), mix(2.1, 1.8, k), mix(6.3, 5.9, k)), W(-0.1, 0.95, -0.3)] }], () => {
           this.go("bud");
           this.after(1.5, () => this.sendHome());
         });
@@ -39600,13 +39632,17 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.g.green = 1;
       this.g.blossom = 1;
       this.g.dust = 0.08;
-      const R = Object.values(this.res), P = [[-1.2, 33.2], [0.4, 34], [-2.8, 34.4], [2, 33.4], [-0.6, 31.9], [1.2, 32.2], [-2.2, 32.2], [3.2, 32.2]];
+      const R = Object.values(this.res), P = [[-1.6, 33.6], [-0.2, 31.4], [-3.4, 32.4], [1, 30.6], [0.2, 33.9], [1.6, 32], [-1.4, 31.6], [2.9, 31]];
       R.forEach((r, i) => this.sendRes(r, ...P[i], "watch"));
+      this.goTo(2.6, 33.4);
+      this.after(5.2, () => {
+        this.h.fy = -1.5;
+      });
       this.after(3.6, () => {
         const s = this.S;
         this.falling = true;
         this.tw(8.5, (k) => {
-          this.S = mix(s, 0.17, ss(0, 1, k));
+          this.S = mix(s, 0.105, ss(0, 1, k));
           this.vS = -3;
         }, () => {
           this.falling = false;
@@ -39614,12 +39650,13 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       });
       this.play([{ d: 4.2, f: (k) => {
         const f = this.layout.fac.timetree;
-        return [v32(mix(3.5, 2, k), mix(6, 7.2, k), mix(41, 42.5, k)), v32(f.x - 1, mix(6, 7, k), f.z)];
-      } }, { d: 9.2, f: (k) => [v32(mix(9.5, 8.2, k), mix(6, 6.6, k), mix(33.5, 34.5, k)), v32(mix(-6, -9, k), mix(6, 7.6, k), mix(32.6, 33.2, k))] }], () => {
+        return [v32(mix(2.5, 0.8, k), mix(5.4, 6.2, k), mix(41.5, 43, k)), v32(f.x - 2.2, mix(6.6, 7.4, k), f.z)];
+      } }, { d: 9.2, f: (k) => [v32(mix(7.4, 6.4, k), mix(4.95, 5.1, k), mix(34.4, 34.8, k)), v32(-6, mix(5.6, 6.8, k), mix(32.4, 31.6, k))] }], () => {
         this.go("bellows");
         this.after(2, () => this.sendHome());
         this.snd.play("sleep");
       });
+      this.cine.walk = true;
     },
     // ---- 段階3 あかり ----
     mouth() {
@@ -39652,7 +39689,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
             this.snd.play("glass", m);
           });
         });
-        this.job(t.p, 0.02, 30);
+        this.job(t.p, 8e-3, 30);
         if (n === 3) this.after(2.4, () => {
           this.bubT.hide = false;
           this.fx.sparkle(this.bub.position.x, this.bub.position.y + 0.4, this.bub.position.z, 24, 0.8);
@@ -39733,7 +39770,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.after(0.55, () => {
         this.chain = { n: 14 };
         this.lightLamp(t, 0);
-        this.job(t.p, 0.02, 40);
+        this.job(t.p, 0.014, 40);
       });
       this.say("lamp", "a");
     },
@@ -40212,7 +40249,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       const S0 = this.lastS ?? this.S;
       if (!this.falling && !this.flipping && !this.reviving) {
         const idx = STEPS.indexOf(this.step);
-        const rate = this.cine ? 0 : idx < 2 ? 1 / 900 : idx < 13 ? 1 / 420 : idx < 17 ? 1 / 700 : 1 / 300;
+        const rate = this.cine ? 0 : idx < 2 ? 1 / 900 : idx < 13 ? 1 / 360 : idx < 17 ? 1 / 700 * ss(0.055, 0.1, this.S) : 1 / 280;
         this.S = Math.max(0, this.S - rate * dt);
       }
       const dS = (this.S - S0) / Math.max(dt, 1e-3);
@@ -40273,7 +40310,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     moveHero(dt) {
       const h = this.h, a = this.hero;
       let sp = 0;
-      if (h.path && !(this.cine && !this.cine.soft)) {
+      if (h.path && !(this.cine && !this.cine.walk)) {
         h.run += dt;
         const v = mix(2.5, h.long > 14 ? 4.5 : 3.3, ss(0, 1.6, h.run));
         let left = v * dt;
@@ -40385,8 +40422,8 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         a.job = null;
         if (!r.path && r.sleep < 0.3) {
           if (r.mode === "party") {
-            const T = this.layout.fac.table;
-            r.yaw = Math.atan2(T.x - r.x, T.z - r.z);
+            const c = this.tc || (this.tc = toWorld(this.layout.fac.table, 0.2, 2.2));
+            r.yaw = Math.atan2(c[0] - r.sx, c[1] - r.sz);
             if (Math.random() < dt * 0.25) {
               a.play("nod", 0.8);
             }
@@ -40423,7 +40460,9 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         }
         const d = angDiff(a.root.rotation.y, r.yaw);
         a.root.rotation.y += d * (1 - Math.exp(-6 * dt));
-        a.root.position.set(r.x, r.y, r.z);
+        r.ob = damp2(r.ob, r.mode === "party" ? 1 : 0, r.mode === "party" ? 4 : 7, dt);
+        const o_ = r.ob;
+        a.root.position.set(mix(r.x, r.sx, o_), mix(r.y, r.y + r.sy, o_) + (r.sy ? 0.5 : 0.12) * 4 * o_ * (1 - o_) * 0.6, mix(r.z, r.sz, o_));
         const vis = _a.copy(a.root.position).sub(this.cam.position).length() < 75;
         a.root.visible = vis;
         if (vis) a.update(dt, { speed: sp, look });
@@ -40691,6 +40730,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       } else {
         this.camP.lerp(P, e);
         this.camL.lerp(L, e);
+      }
+      {
+        const v = U.uSee.value;
+        v.set(h.x, h.y + 0.85, h.z, this.cine ? 0 : 0.95);
       }
       cam.position.copy(this.camP);
       cam.up.copy(UP);

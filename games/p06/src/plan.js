@@ -7,7 +7,7 @@ export const CANAL=smoothPoly(CANAL_RAW,5), CANAL_W=3.2, WATER_Y=.72;
 // 必須施設の表。生成器はこれを必ず置き、検査器はこれと突き合わせる。w,d は敷地（建物本体は生成側で小さくとる）
 export const FACILITIES={
   tower:{x:0,z:0,r:0,w:27,d:27,use:[0,14.6]}, plaza:{x:0,z:25,r:0,w:25,d:25,use:[4,30]}, fountain:{x:0,z:25,r:0,w:6.4,d:6.4,use:[2,29.4]},
-  table:{x:-6.8,z:31.2,r:.55,w:6.4,d:3,use:[-3.6,31.9]}, timetree:{x:9.4,z:32.2,r:0,w:4.6,d:4.6,use:[6.3,31]},
+  table:{x:-6.8,z:31.2,r:.55,w:6.4,d:3,use:[-5.4,33.2]}, timetree:{x:9.4,z:32.2,r:0,w:4.6,d:4.6,use:[6.3,31]},
   watergate:{x:-42.6,z:-45.6,r:.12,w:5,d:4.4,use:[-41.2,-41.4]}, mill:{x:-39.6,z:-5.5,r:1.62,w:8.4,d:7.4,use:[-34.2,-3.4]},
   bakery:{x:-20.6,z:17.6,r:1.2,w:9,d:7,use:[-14.8,19.4]}, garden:{x:33.4,z:12.4,r:-1.45,w:17,d:15,use:[24.4,11.6]},
   glassworks:{x:31,z:-22.5,r:-.95,w:10,d:9,use:[25.2,-18.2]}, home:{x:-16.2,z:31.8,r:2,w:5.6,d:5.2,use:[-11.4,29.4]}, gate:{x:0,z:67.5,r:Math.PI,w:12,d:5,use:[0,62.5]} };
