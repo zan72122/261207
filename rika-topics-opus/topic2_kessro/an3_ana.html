@@ -34,7 +34,7 @@
 <!-- palm and sand -->
 <g>
   <path fill="#C27A48" d="M52 470Q28 300 66 118L92 122Q66 300 98 470Z"/>
-  <g fill="#1FA97C">
+  <g id="palm" fill="#1FA97C">
     <path d="M78 118Q10 40 -70 84Q-10 84 78 118Z"/><path d="M78 118Q20 130 -40 210Q50 190 78 118Z"/><path d="M78 118Q150 30 244 62Q160 76 78 118Z"/><path d="M78 118Q160 110 214 186Q120 178 78 118Z"/><path d="M78 118Q60 20 130 -30Q120 50 78 118Z"/>
   </g>
   <g fill="#8E5230"><circle cx="64" cy="126" r="15"/><circle cx="92" cy="132" r="15"/></g>
@@ -69,13 +69,13 @@
 <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
 </g>
 <g class="aL" id="princess-aL"><g class="fL">
-<path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+<path id="princess-hL" fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
 <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
 </g>
 <path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
 </g>
 <g class="aR" id="princess-aR"><g class="fR">
-<path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+<path id="princess-hR" fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
 <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
 </g>
 <path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
@@ -211,7 +211,7 @@ function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
   return [x + s * p[0], y + s * p[1]];
 }
 
-const duration = 31;
+const duration = 32;
 const girl = rig(get("princess"));
 const CUP = [590, 432], S = 1.4;
 const WARM = "#FFB59A", BELLY = "#FFDCCB", COOL = "#9DB6F2", COOLBELLY = "#D5E1FF", WATER = "#1F7FE4", VAPOR = "#FFFFFF";
@@ -237,19 +237,22 @@ function fluff(rx, ry, puff, t) {
 }
 // seats of the five water balls in a warm, wide belly
 const SEAT = [[-40, 6], [40, 8], [-21, 44], [22, 44], [0, 9]];
-// each bag: way to the cup, moment it touches, side it leans on, and where its four balls land
+// each bag: way to the cup, moment it touches, side it leans on, and where its four balls land.
+// they float in the sky from the beginning; first they cannot be seen
 const bags = [
-  { way: [[2.2, 1050, 120], [5.6, 372, 150], [6.7, 330, 236], [8, 338, 246], [9.4, 0, 0]], hit: 9.4, slow: 1.35, side: -1, y: 268, land: [[-92, -196], [-84, -132], [-48, -168], [-42, -96]] },
-  { way: [[8.6, 1060, 150], [12.9, 0, 0]], hit: 12.9, slow: 1, side: 1, y: 252, land: [[92, -204], [84, -140], [50, -172], [44, -104]] },
-  { way: [[11.4, 1060, 90], [15.8, 0, 0]], hit: 15.8, slow: .95, side: 0, x: 600, y: 226, land: [[2, -212], [-6, -138], [8, -62], [-58, -230]] },
-  { way: [[13.6, 1070, 60], [16.2, 640, 70], [18.4, 0, 0]], hit: 18.4, slow: .95, side: -1, y: 330, land: [[-76, -66], [-38, -40], [-10, -14], [-70, -20]] },
-  { way: [[14.8, 1070, 260], [19.2, 0, 0]], hit: 19.2, slow: .95, side: 1, y: 342, land: [[78, -74], [42, -48], [22, -20], [68, -18]] },
+  { way: [[7, 362, 214], [8.1, 334, 238], [9.1, 338, 246], [10.4, 0, 0]], hit: 10.4, slow: 1.3, side: -1, y: 268, land: [[-92, -196], [-84, -132], [-48, -168], [-42, -96]] },
+  { way: [[11.6, 776, 150], [13.8, 0, 0]], hit: 13.8, slow: 1, side: 1, y: 258, land: [[92, -204], [84, -140], [50, -172], [44, -104]] },
+  { way: [[15.6, 440, 84], [17.8, 392, 250], [19, 0, 0]], hit: 19, slow: .9, side: -1, y: 340, land: [[-76, -66], [-38, -40], [-10, -14], [-70, -20]] },
+  { way: [[18.4, 890, 250], [20.6, 0, 0]], hit: 20.6, slow: .9, side: 1, y: 342, land: [[78, -74], [42, -48], [22, -20], [68, -18]] },
+  { way: [[14.6, 616, 84], [16.8, 0, 0]], hit: 16.8, slow: .9, side: 0, x: 584, y: 222, land: [[2, -212], [-6, -138], [8, -62], [-58, -230]] },
+  { way: [[90, 286, 56], [99, 286, 56]], hit: 99, slow: 1, side: 1, y: 0, land: [] },      // two that stay up in the warm air
+  { way: [[90, 912, 84], [99, 912, 84]], hit: 99, slow: 1, side: 1, y: 0, land: [] },
 ].map((b, i) => {
   const layer = make("g", {}, get("bags"));       // a bag and its own water stay together in depth
   const el = make("g", {}, layer);
   const arms = make("g", {}, el);
   const aL = make("ellipse", { rx: 15, ry: 24 }, arms), aR = make("ellipse", { rx: 15, ry: 24 }, arms);
-  const body = make("path", { "fill-opacity": .86 }, el), belly = make("ellipse", {}, el);
+  const body = make("path", {}, el), belly = make("ellipse", {}, el);
   const face = make("g", {}, el);
   make("ellipse", { cx: -30, cy: 9, rx: 7, ry: 4.4, fill: "#FF8E7D" }, face);
   make("ellipse", { cx: 30, cy: 9, rx: 7, ry: 4.4, fill: "#FF8E7D" }, face);
@@ -257,65 +260,70 @@ const bags = [
   make("ellipse", { cx: -17, rx: 4.6, ry: 8 }, eyes); make("ellipse", { cx: 17, rx: 4.6, ry: 8 }, eyes);
   const mouth = make("path", { fill: "none", stroke: "#632D32", "stroke-width": 3.4, "stroke-linecap": "round" }, face);
   const balls = SEAT.map((seat, j) => ({ seat, el: make("path", {}, layer) }));
-  return { ...b, i, el, arms, aL, aR, body, belly, face, eyes, mouth, balls };
+  return { ...b, i, layer, el, arms, aL, aR, body, belly, face, eyes, mouth, balls };
 });
 
 function draw(t) {
   put(get("wave"), 40 * Math.sin(t * TAU / duration * 3), 0);
   put(get("ice"), 0, 2.4 * Math.sin(t * 1.5));
+  const wind = hold(t, 4.6, 5.6, 8, 10);
+  get("palm").setAttribute("transform", `rotate(${(1.5 * Math.sin(t * 1.2) + 4 * Math.sin(t * 2.6) * wind).toFixed(2)} 78 118)`);
 
   // princess: the cup is so cold that she shrinks too; she steps back; later she finds the water
-  const x = keys(t, [[0, 372], [3.6, 372], [5.4, 196], [22.6, 196], [24.4, 372], [31, 372]]);
+  const x = keys(t, [[0, 372], [3.6, 372], [5.4, 196], [23.6, 196], [25.4, 372], [32, 372]]);
   let stride = 0, hop = 0;
-  for (const [a, b] of [[3.6, 5.4], [22.6, 24.4]]) if (t > a && t < b) {
+  for (const [a, b] of [[3.6, 5.4], [23.6, 25.4]]) if (t > a && t < b) {
     const e = Math.min(1, 6 * ramp(t, a, b), 6 * (1 - ramp(t, a, b)));
     stride = Math.sin(ramp(t, a, b) * Math.PI * 4) * e; hop = Math.abs(stride) * 7;
   }
-  const reach = hold(t, .7, 1.5, 1.9, 2.3) + hold(t, 24.4, 25.3, 27.4, 28.3);
+  const reach = hold(t, .7, 1.5, 1.9, 2.3) + hold(t, 25.4, 26.3, 28.4, 29.3);
   const brr = hold(t, 1.7, 2.1, 3, 3.6);
-  const breeze = hold(t, 6, 6.8, 7.8, 8.8);
-  const oh = hold(t, 10.6, 11.1, 12.2, 12.9) + hold(t, 24.6, 25, 25.7, 26.2);
-  const joy = .5 * breeze + .5 * hold(t, 13, 14, 23, 24) + hold(t, 25.9, 26.7, 29.6, 30.8);
+  const breeze = hold(t, 7.2, 7.9, 9, 9.9);
+  const oh = .8 * hold(t, 5.2, 5.7, 6.6, 7.3) + hold(t, 11.6, 12.1, 13.2, 13.9) + hold(t, 25.6, 26, 26.7, 27.2);
+  const joy = .5 * breeze + .5 * hold(t, 14, 15, 24, 25) + hold(t, 26.9, 27.7, 30.6, 31.8);
   const body = {
     x: x + 1.5 * Math.sin(t * 30) * brr, y: 128 - hop + 9 * brr, s: S,
     R: [6 + 2.5 * Math.sin(t * 1.5 + 1) + 47 * reach - 34 * brr + 16 * breeze + 26 * oh * (1 - reach), 12 * reach - 26 * brr + 8 * breeze],
-    L: [6 + 2.5 * Math.sin(t * 1.5) - 34 * brr + 16 * breeze + 22 * oh + 20 * hold(t, 26, 26.7, 28.6, 29.6), -26 * brr + 8 * breeze],
+    L: [6 + 2.5 * Math.sin(t * 1.5) - 34 * brr + 16 * breeze + 22 * oh + 20 * hold(t, 27, 27.7, 29.6, 30.6), -26 * brr + 8 * breeze],
   };
   pose(girl, {
     ...body, stride, sy: S * (1 - .035 * brr),
-    tilt: keys(t, [[0, 3], [1.5, 6], [2.1, 0], [3.4, 0], [5, -4], [6.8, -7], [8, -6], [9.4, 3], [11, 6], [13, 3], [16, 6], [19, 2], [22, 5], [25, 7], [26.6, 3], [27.6, 8], [29, 5], [31, 3]]),
-    look: keys(t, [[0, 6], [2, 6], [2.4, 0], [3.4, 0], [4, 5], [6, 5], [7, 0], [8.4, 0], [9.4, 6], [31, 6]]),
-    down: keys(t, [[0, 2], [1.4, 3], [3, 2], [6, -2], [8, -1], [9.6, 2], [14, 1], [24, 3], [28, 4], [30, 5], [31, 2]]),
-    eyes: Math.min(blink(t, .4, 4.6, 10.2, 14.3, 17.8, 21.2, 23.8, 27.2, 29.9), 1 - .9 * hold(t, 1.85, 2.1, 2.9, 3.3), 1 - .9 * hold(t, 6.6, 6.9, 7.6, 8)),
+    tilt: keys(t, [[0, 3], [1.5, 6], [2.1, 0], [3.4, 0], [4.6, -7], [5.8, 6], [7, 0], [8, -7], [9, -6], [10.4, 3], [12, 6], [14, 3], [17, 6], [20, 2], [23, 5], [26, 7], [27.6, 3], [28.6, 8], [30, 5], [32, 3]]),
+    look: keys(t, [[0, 6], [2, 6], [2.4, 0], [3.4, 0], [4.6, -5], [5.8, 6], [6.8, 5], [8, 1], [9.2, 1], [10.4, 6], [32, 6]]),
+    down: keys(t, [[0, 2], [1.4, 3], [3, 2], [4.4, -5], [6.4, -5], [8, -1], [10.6, 2], [15, 1], [25, 3], [29, 4], [31, 5], [32, 2]]),
+    eyes: Math.min(blink(t, .4, 5.3, 11.2, 15.3, 18.8, 22.2, 24.8, 28.2, 30.9), 1 - .9 * hold(t, 1.85, 2.1, 2.9, 3.3), 1 - .9 * hold(t, 7.7, 8, 8.8, 9.2)),
     brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh + .8 * brr), smile: joy, breath: Math.sin(t * 1.9),
   });
   get("grip").setAttribute("transform", girl.root.getAttribute("transform"));
   get("shade").setAttribute("cx", x);
 
   // when the cup is full of drops they grow heavy and run down
-  const dropOff = i => { const a = 27.2 + 1.7 * rnd(i + 3); return ramp(t, a, a + 1.9); };
+  const dropOff = i => { const a = 28.3 + 1.6 * rnd(i + 3); return ramp(t, a, a + 1.9); };
 
   for (const b of bags) {
     const h = b.hit, k = b.slow;
-    const start = b.way[0][0], end = h + 3.6 * k + 4;
-    const on = t > start && t < end;
+    // the air shows itself where it is; after its work the small cold bag sinks and fades from sight
+    const born = 4.9 + .16 * b.i, gone = Math.min(24.4 + .3 * (b.i % 2), h + 3.3 * k + (b.side ? 1.7 : .4)), end = gone + 1.3;
+    const sight = hold(t, born, born + 1.5, gone, end);
+    const on = sight > 0;
+    b.el.setAttribute("opacity", sight.toFixed(3));
     show(b.el, on);
     const small = step(t, h + .5 * k, h + 3.1 * k), size = mix(1, .54, small);
     const chillU = step(t, h + .1, h + 1.6 * k);
-    const R = 82 * size;
+    const R = 76 * size;
     const wall = y => 98 - 16 * (y + 0) / 260;                      // half width of the cup at a height
     const half = wall(b.y - (CUP[1] - 260));
     const lean = b.side ? [CUP[0] + b.side * (half + R * .9), b.y + 18 * small] : [b.x + 8 * Math.sin(t), b.y + 22 * small];
     const pts = b.way.slice(0, -1).concat([[h, ...lean]]);
     let [px, py] = t < h ? track(t, pts) : lean;
     // cold air is heavy: it sinks away
-    const sink = ramp(t, h + 3.3 * k, end), sk = sink * sink;
-    px += (b.side < 0 ? -20 : 60) * step(t, h + 3.3 * k, h + 3.3 * k + 1.8) + (b.side < 0 ? -30 : 150) * sk;
-    py += 330 * sk * (b.side < 0 ? 1.15 : 1);
-    py += 7 * Math.sin(t * 1.3 + b.i) * (1 - small);
+    const sk = h > 90 ? 0 : step(t, h + 3.3 * k, end);
+    px += (b.side || -1) * (b.side ? 34 : 20) * sk;
+    py += (438 - lean[1]) * sk * (b.side ? 1 : .35);
+    py += 7 * Math.sin(t * 1.3 + b.i) * (1 - small); px += 5 * Math.sin(t * .8 + 2 * b.i) * (1 - small) * (1 - step(t, h - 1, h));
     const press = b.side ? hold(t, h - .3, h + .5, h + 3.2 * k, h + 3.7 * k) : 0;
     const shiver = 1.8 * Math.sin(t * 30) * hold(t, h + .3, h + .7, h + 2.6 * k, h + 3.2 * k);
-    const brush = b.i ? 0 : hold(t, 6.3, 6.9, 7.7, 8.4);
+    const brush = b.i ? 0 : hold(t, 7.7, 8.1, 8.9, 9.4);
     if (on) {
       put(b.el, px + shiver, py, 3 * Math.sin(t * 1.1 + b.i) * (1 - small));
       const rx = R * (1 - .1 * press - .07 * brush), ry = R * (1.02 + .06 * press + .05 * brush);
@@ -333,12 +341,13 @@ function draw(t) {
       b.mouth.setAttribute("d", `M-8 9Q0 ${(9 + 1.6 * m).toFixed(2)} 8 9`);
     }
     b.balls.forEach((o, j) => {
-      const spill = j < 4 ? h + (1.15 + .5 * j) * k : 1e9;          // the fifth still fits
+      const spill = j < b.land.length ? h + (1.15 + .5 * j) * k : 1e9;          // the fifth still fits
       const jig = (1 - small) * 3.4;
       const inX = px + shiver + (o.seat[0] * size * (j < 4 ? 1.08 : 1)) + jig * Math.sin(t * 3.1 + j * 1.9);
       const inY = py + o.seat[1] * size + (j === 4 ? 14 * small : 0) + jig * Math.cos(t * 2.7 + j * 2.3);
       if (t < spill) {
         show(o.el, on);
+        o.el.setAttribute("opacity", sight.toFixed(3));
         if (!on) return;
         const pop = 1 + .1 * step(t, spill - .5, spill);
         put(o.el, inX, inY, 0, pop * (j === 4 ? mix(1, .86, small) : 1));
@@ -350,6 +359,7 @@ function draw(t) {
         const run = off * off, bottom = 8 - b.land[j][1];
         const narrow = mix(1, .84, run * bottom / 250);
         const X = CUP[0] + b.land[j][0] * narrow;
+        o.el.setAttribute("opacity", 1);
         const splat = bump(t, spill + .75, spill + 1.45);
         const gone = 1 - step(off, .86, 1);
         put(o.el, mix(inX, off ? X : gx, u), mix(inY, gy + bottom * run, u) - 26 * Math.sin(Math.PI * u), 0, (1.08 + .12 * splat) * mix(.3, 1, gone), (1.08 - .1 * splat) * gone);

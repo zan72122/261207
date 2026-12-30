@@ -76,13 +76,13 @@
 <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
 </g>
 <g class="aL" id="princess-aL"><g class="fL">
-<path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+<path id="princess-hL" fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
 <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
 </g>
 <path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
 </g>
 <g class="aR" id="princess-aR"><g class="fR">
-<path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+<path id="princess-hR" fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
 <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
 </g>
 <path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
@@ -130,7 +130,7 @@
   <g id="wet" fill="#A5D6FA"></g>
 </g>
 <g id="towelKids"></g>
-<use id="gripL" href="#princess-aL"/><use id="gripR" href="#princess-aR"/>
+<use id="gripL" href="#princess-hL"/><use id="gripR" href="#princess-hR"/>
 <g id="airKids"></g>
 </svg>
 <script>
@@ -245,7 +245,7 @@ function waterKid(i) {
 const kids = [
   { slot: [-46, 152], site: [-72, -148], way: [[118, 226], [196, 116], [360, 66], [560, 84], [664, 160]] },
   { slot: [2, 160], site: [30, -138], way: [[164, 220], [262, 128], [430, 112], [600, 56], [748, 84]] },
-  { slot: [48, 150], site: [-26, -112], way: [[214, 238], [288, 160], [330, 268], [470, 236], [640, 244]] },
+  { slot: [48, 150], site: [-26, -112], way: [[214, 238], [288, 150], [380, 126], [500, 170], [640, 244]] },
   { slot: [-22, 114], site: [73, -106], way: [[126, 190], [250, 74], [420, 40], [640, 62], [868, 120]] },
   { slot: [28, 112], site: [-60, -62], way: [[196, 196], [312, 104], [500, 140], [580, 210], [634, 300]] },
   { slot: [-50, 76], site: [18, -64], way: [[88, 190], [220, 110], [380, 90], [570, 118], [700, 92]] },
@@ -270,6 +270,19 @@ function soft(cx, cy, rx, ry, t, n, amp) {
   for (let i = 1; i <= n; i++) d += `Q${P[i % n][0].toFixed(1)} ${P[i % n][1].toFixed(1)} ${m(i)}`;
   return d + "Z";
 }
+// the towel's top centre: it goes round the outside of her, never across her face
+function towelAt(t, x, y) {
+  const takenY = hold(t, 16.7, 17.5, 26.2, 27), takenX = hold(t, 16.9, 17.9, 25.9, 26.7);
+  const overX = hold(t, 19.8, 20.7, 23, 23.9), overY = hold(t, 20.3, 21.4, 22.5, 23.4);
+  return [mix(mix(146, x, takenX), CUP[0] + 5, overX), mix(mix(186, y + S * 178, takenY), CUP[1] - 208, overY),
+          Math.min(takenX, takenY) * .5 + Math.max(takenX, takenY) * .5, overY];
+}
+// the moment the rising towel covers each drop
+kids.forEach(k => {
+  const goal = CUP[1] + k.site[1] - 30;
+  k.wiped = 20.3;
+  while (k.wiped < 21.4 && towelAt(k.wiped, 618, 168)[1] > goal) k.wiped += .01;
+});
 function into(kid, layer) { if (kid.layer !== layer) { kid.layer = layer; get(layer).appendChild(kid.el); } }
 
 function draw(t) {
@@ -307,19 +320,18 @@ function draw(t) {
     down: keys(t, [[0, 2], [2, 1], [7, 3], [8, -4], [10.2, -5], [11.6, 0], [14.2, 1], [18, 2], [23, 3], [25.9, 0], [29.5, 2]]),
     eyes: blink(t, 1.4, 4.4, 8.9, 12.3, 15.3, 17.9, 21.8, 24.6, 27.7), brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh), smile: joy, breath: Math.sin(t * 1.9),
   });
-  const gt = girl.root.getAttribute("transform");
-  get("gripL").setAttribute("transform", gt); get("gripR").setAttribute("transform", gt);
+  // only her hands are drawn again in front of the towel
+  const tf = el => el.getAttribute("transform");
+  get("gripL").setAttribute("transform", [girl.root, girl.aL, girl.fL].map(tf).join(" "));
+  get("gripR").setAttribute("transform", [girl.root, girl.aR, girl.fR].map(tf).join(" "));
   get("shade").setAttribute("cx", x);
 
   // the towel: on the bar, folded in her hands, over the cup, back again
-  const taken = hold(t, 16.7, 17.7, 25.9, 27), over = hold(t, 19.9, 21, 22.5, 23.9);
-  const held = [x, body.y + S * 178];
-  let tx = mix(146, held[0], taken), ty = mix(186, held[1], taken);
-  tx = mix(tx, CUP[0] + 5 + 9 * Math.sin(t * 7) * rub, over); ty = mix(ty, CUP[1] - 214 + 14 * rub, over);
-  const lift = 26 * (bump(t, 16.7, 17.7) + bump(t, 25.9, 27));
+  const [tx, ty, taken, over] = towelAt(t, x, body.y);
+  const rubX = 9 * Math.sin(t * 7) * rub;
   const fold = mix(1, .5, taken * (1 - over)), wide = mix(1, .9, taken * (1 - over));
   const sway = (1 - taken) * (2 + 3 * step(t, 7, 9)) * Math.sin(t * 1.6);
-  put(get("towel"), tx, ty - lift);
+  put(get("towel"), tx + rubX, ty);
   const W = 80 * wide, H = 200 * fold;
   const edge = (y, g) => `${(y / 200 * fold * sway * 1.4 + g * W).toFixed(1)}`;
   get("cloth").setAttribute("d", `M${edge(0, -1)} 8Q${edge(0, -1)} 0 ${(-W + 8).toFixed(1)} 0H${(W - 8).toFixed(1)}Q${W} 0 ${W} 8L${edge(200, 1)} ${H - 8}Q${edge(200, .97)} ${H} ${edge(200, .86)} ${H}H${edge(200, -.86)}Q${edge(200, -.97)} ${H} ${edge(200, -1)} ${H - 8}Z`);
@@ -329,15 +341,16 @@ function draw(t) {
   for (const k of kids) {
     const T = k.go, end = T + k.fly, rest = end + 1.1;
     const site = [CUP[0] + k.site[0], CUP[1] + k.site[1]];
-    const slot = [tx + k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4, ty - lift + k.slot[1] * fold];
-    const soak = step(t, 21.3 + .1 * k.i, 21.9 + .1 * k.i);
+    const slot = [tx + rubX + k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4, ty + k.slot[1] * fold];
+    const soak = step(t, k.wiped, k.wiped + .5), settle = step(t, k.wiped + .3, k.wiped + 1.4);
     const wake = step(t, T - 1.3, T - .5);
     let px, py, a = 0, s = 1, tip = 0, solid = 1, color = WATER, eye = 1, grin = 1;
-    if (t < T || t > 21.2) {                         // in the towel
+    if (t < T || t > k.wiped) {                         // in the towel
       into(k, "towelKids");
       [px, py] = slot;
-      s = t > 21.2 ? soak : 1 + .1 * bump(t, T - 1, T);
-      eye = t > 21.2 ? mix(.14, 1, hold(t, 23, 23.6, 28, 29)) : mix(.14, 1, wake);
+      if (t > k.wiped) { px = mix(site[0], px, settle); py = mix(site[1], py, settle); tip = 1 - soak; }
+      s = 1 + .1 * bump(t, T - 1, T) + .1 * bump(t, k.wiped, k.wiped + .8);
+      eye = t > k.wiped ? mix(.14, 1, hold(t, 23, 23.6, 28, 29)) : mix(.14, 1, wake);
       a = 5 * Math.sin(t * 5 + k.i) * hold(t, T - 1.2, T - .6, T + 9, T + 10);
       show(k.el, s > .01);
     } else {
@@ -357,7 +370,6 @@ function draw(t) {
       eye = mix(blink(t, T + 3 + .4 * (k.i % 4), T + 5.6), .16, step(t, end + .2, end + 1));
       grin = mix(1, .5, cool) + .3 * tip;
       s *= 1 + .1 * bump(t, end + .1, end + .9);
-      px = mix(px, CUP[0] + 5 + .62 * k.site[0], step(t, 20.7, 21.15));      // swept under the towel
       into(k, t > rest ? "cupKids" : "airKids");
     }
     put(k.el, px, py, a, s);
@@ -365,9 +377,10 @@ function draw(t) {
     k.body.setAttribute("fill", color); k.body.setAttribute("fill-opacity", solid.toFixed(3));
     k.eyes.setAttribute("transform", `translate(0 -3) scale(1 ${eye.toFixed(3)})`);
     k.mouth.setAttribute("d", `M-4.6 5.6Q0 ${(5.6 + 5.6 * grin).toFixed(2)} 4.6 5.6`);
-    const damp = t < 21.2 ? 1 - step(t, T - .1, T + 1.1) : soak;
+    const damp = t < k.wiped ? 1 - step(t, T - .1, T + 1.1) : soak;
     k.damp.setAttribute("rx", 37 * damp * wide); k.damp.setAttribute("ry", 35 * damp * fold);
-    k.damp.setAttribute("cx", k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4); k.damp.setAttribute("cy", k.slot[1] * fold);
+    const moved = t > k.wiped ? 1 - settle : 0;
+    k.damp.setAttribute("cx", mix(k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4, site[0] - tx - rubX, moved)); k.damp.setAttribute("cy", mix(k.slot[1] * fold, site[1] - ty, moved));
   }
 }
 

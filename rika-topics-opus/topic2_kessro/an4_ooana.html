@@ -44,13 +44,13 @@
 <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
 </g>
 <g class="aL" id="blue-aL"><g class="fL">
-<path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+<path id="blue-hL" fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
 <path fill="#3643A5" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
 </g>
 <path fill="#6EBAFF" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
 </g>
 <g class="aR" id="blue-aR"><g class="fR">
-<path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+<path id="blue-hR" fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
 <path fill="#3643A5" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
 </g>
 <path fill="#6EBAFF" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
@@ -138,13 +138,13 @@
 <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
 </g>
 <g class="aL" id="princess-aL"><g class="fL">
-<path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+<path id="princess-hL" fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
 <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
 </g>
 <path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
 </g>
 <g class="aR" id="princess-aR"><g class="fR">
-<path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+<path id="princess-hR" fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
 <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
 </g>
 <path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
@@ -290,7 +290,7 @@ function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
   return [x + s * p[0], y + s * p[1]];
 }
 
-const duration = 34;
+const duration = 34.6;
 const girl = rig(get("princess"));
 const NEAR = 11;                       // the small world is drawn eleven times larger
 const EDGE = [593, 300], PANE = [500, 126], LAST = [742, 352];
@@ -324,9 +324,9 @@ dancers.forEach((d, i) => { d.i = i; if (d.spot) d.pool = make("ellipse", { cx: 
 
 // the other drops on the cup, each one the same kind of huddle
 const beads = [
-  [EDGE[0] - 5, 214, 1.05, 18.2, 1], [EDGE[0] + 7, 378, 1.15, 19, 1], [640, 262, 1.2, 19.4, 1], [648, 330, 1.1, 20, 1], [622, 408, 1.1, 21, 1],
-  [688, 214, .95, 21.4], [700, 292, 1.2, 21.8], [LAST[0], LAST[1], 1.55, 22.2], [688, 392, 1.25, 22.6], [756, 252, 1.15, 23],
-  [806, 214, 1.05, 23.6], [800, 306, 1.2, 24.1], [792, 402, 1.15, 24.6], [742, 432, 1, 25], [660, 446, .95, 25.4], [736, 196, .8, 25.8], [640, 196, .75, 26.2], [772, 446, .75, 26.6],
+  [EDGE[0] - 5, 214, 1.05, 18.2, 1], [EDGE[0] + 7, 378, 1.15, 19, 1], [640, 262, 1.2, 23.4, 1], [648, 330, 1.1, 23.7, 1], [622, 408, 1.1, 23.2, 1],
+  [688, 214, .95, 24.1], [700, 292, 1.2, 23.9], [LAST[0], LAST[1], 1.55, 24.3], [688, 392, 1.25, 24], [756, 252, 1.15, 24.4],
+  [806, 214, 1.05, 24.6], [800, 306, 1.2, 24.8], [792, 402, 1.15, 25], [742, 432, 1, 25], [660, 446, .95, 25.4], [736, 196, .8, 25.8], [640, 196, .75, 26.2], [772, 446, .75, 26.6],
 ].map(([x, y, s, at, mini]) => {
   const el = make("g", {}, get("beads"));
   make("use", { href: "#bead" }, el);
@@ -352,8 +352,8 @@ function band(x, t, amp) {
 
 function draw(t) {
   // ---- camera: out of the window's sky, into the air beside the glass, out again, into a drop ----
-  const a = step(t, 0, 2.6), dive = keys(t, [[5.2, 0], [9, .81], [13.4, .81], [17.5, .935], [22.8, .935], [27.2, 0]]);
-  const end = ramp(t, 30.2, 34);
+  const a = 1 - Math.pow(1 - ramp(t, 0, 3), 2.2), dive = keys(t, [[5.2, 0], [9, .81], [13.4, .81], [17.5, .935], [22.8, .935], [27.2, 0]]);
+  const end = ramp(t, 29.9, 34.6);
   let focus, at, zoom;
   if (t < 4) { focus = PANE; zoom = Math.pow(9, 1 - a); at = [mix(480, PANE[0], a), mix(270, PANE[1], a)]; }
   else if (t < 29) {
@@ -362,15 +362,15 @@ function draw(t) {
     at = [mix(mix(EDGE[0], 800, ease(near)), 640, hug), mix(mix(EDGE[1], 270, ease(near)), 306, hug)];
   } else { focus = LAST; const e = ease(end); zoom = Math.pow(22, e); at = [mix(LAST[0], 480, e), mix(LAST[1], 262, e)]; }
   get("camera").setAttribute("transform", `translate(${at[0].toFixed(2)} ${at[1].toFixed(2)}) scale(${zoom.toFixed(4)}) translate(${-focus[0]} ${-focus[1]})`);
-  const sky = get("blueSky"), veil = step(t, 32.8, 33.8);
+  const sky = get("blueSky"), veil = step(t, 33.5, 34.4);
   show(sky, veil > 0); sky.setAttribute("opacity", veil);
 
   // ---- the princess at her own size ----
   const oh = hold(t, 26.4, 27, 27.8, 28.4), wonder = hold(t, 3.2, 3.8, 5.6, 6.4);
-  const joy = hold(t, 27.9, 28.7, 33, 34);
+  const joy = hold(t, 27.9, 28.7, 33.6, 34.6);
   const swing = Math.sin(t * 3.4) * joy;
   pose(girl, {
-    x: 292 + 34 * hold(t, 26.4, 27.6, 33.7, 34), y: 66 - 8 * Math.abs(Math.sin(t * 3.4)) * joy, s: 1.5,
+    x: 292 + 34 * hold(t, 26.4, 27.6, 34.3, 34.6), y: 66 - 8 * Math.abs(Math.sin(t * 3.4)) * joy, s: 1.5,
     tilt: 5 * wonder + 5 * step(t, 25.4, 26.4) * (1 - joy) + 6 * swing,
     look: 6, down: mix(2, 3, joy), eyes: blink(t, 2.9, 4.7, 26.6, 29.3, 31.4), brow: 5 * oh + 2 * joy,
     mouth: Math.min(1, oh + .4 * wonder), smile: joy, breath: Math.sin(t * 1.9),
@@ -434,7 +434,7 @@ function draw(t) {
     put(b.el, b.x, b.y, 0, b.s * mix(.3, 1, g) * plop, b.s * mix(.3, 1, g) * (2 - plop));
     if (b.inside) { const v = step(zoom, 1.9, 4); show(b.inside, v > 0 && t < 27.4); b.inside.setAttribute("opacity", v); }
   }
-  get("beads").setAttribute("fill", t < 29 ? flat : tint(WATER, SKY, step(t, 31.2, 32.8)));
+  get("beads").setAttribute("fill", t < 29 ? flat : tint(WATER, SKY, step(t, 32, 33.4)));
 }
 
 // ---- clock: starts by itself, loops, and waits while the page is hidden ----
