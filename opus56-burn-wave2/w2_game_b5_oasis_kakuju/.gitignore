@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+work/
+shots/tmp/
+assets/near.bin
+assets/fine.bin
+assets/far.bin
+assets/ground.bin
+assets/dune.bin
+assets/objs.bin
+node_modules

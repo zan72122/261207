@@ -1,0 +1,4 @@
+// 使い方：node tests/live.mjs  ：試験用の印を付けず、実際の時計で動かす。読み込みの幕 → 遊べる → 重ければ段が下がる、を見る
+import { open } from './page.mjs'; const { pg, close, err } = await open({ q: '', w: 420, h: 300, touch: true, wait: false }); const t0 = Date.now(), S = () => pg.evaluate('(()=>{const g=window.__game;const v=document.getElementById("w");return {幕:!!v,用意:!!(g&&g.ready),段:g&&g.tier,時計:g&&+(g.time||0).toFixed(1),ms:g&&g.perf&&+g.perf.ms.toFixed(0),失敗:g&&g.error}})()');
+await pg.waitForTimeout(300); let last = ''; for (let i = 0; i < 34; i++) { const s = await S(), k = JSON.stringify({ ...s, 時計: 0, ms: 0 }); if (k !== last || i % 8 === 0) console.log(((Date.now() - t0) / 1000).toFixed(1) + '秒', JSON.stringify(s)); last = k; if (i === 12) { await pg.touchscreen.tap(250, 235); } await pg.waitForTimeout(1000); }
+console.log('例外', err.length, err.slice(0, 3)); await close();
