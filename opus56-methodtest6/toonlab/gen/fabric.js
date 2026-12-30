@@ -127,14 +127,15 @@ export function compileFabric(p, seed, ctx) {
     const i = (y - y0) * size + x;
     const c0 = u * N[0];
     const c1 = v * N[1];
-    const floorZ = -amp - rad[0] * 0.55;
+    const floorZ = knit ? rad[0] * 0.22 : -amp - rad[0] * 0.55; // 編み地のすき間の底は裏側の糸で、浅い
     hit.k = -1;
     let z = knit ? knitStitch(c0, c1, floorZ) : yarn(0, c0, c1, floorZ);
     if (!knit) z = yarn(1, c1, c0, z);
     const cloud = fbm2(sCloud, u * cP, v * cP, cP, cP, 3);
     let R, G, B, rough = p.roughness;
     if (hit.k < 0) { // 糸のすき間：奥は暗い
-      R = cols[0][0] * 0.14; G = cols[0][1] * 0.14; B = cols[0][2] * 0.14;
+      const back = knit ? 0.72 : 0.14;
+      R = cols[0][0] * back; G = cols[0][1] * back; B = cols[0][2] * back;
       out.h = floorZ;
     } else {
       const k = hit.k;
@@ -143,7 +144,9 @@ export function compileFabric(p, seed, ctx) {
       // 撚り：糸の表面を斜めに走る繊維
       const tq = hit.a * pr.tw / along[k] + hit.dx * 0.55 * (1 + 0.35 * hit.dx * hit.dx);
       const fib = fiberSeen * (0.65 * noise2(sF + q * 7, tq * 3, hit.dx * 1.4, pr.tw * 3, 0) + 0.5 * noise2(sF + q * 7 + 3, tq * 7, hit.dx * 2.2, pr.tw * 7, 0));
-      const dye = p.variation * (0.30 * (unit2(sYarn, q, 1) - 0.5) + 0.22 * noise1(sDye, q, hit.a * pr.dye / along[k], pr.dye));
+      // 編み地では、針 1 本ごとの差が縦の筋になる
+      const needle = knit ? 0.55 * (unit2(sYarn, mod(Math.floor(c0), N[0]), 2) - 0.5) - 0.12 * (unit2(sYarn, q, 1) - 0.5) : 0;
+      const dye = p.variation * (needle + 0.30 * (unit2(sYarn, q, 1) - 0.5) + 0.22 * noise1(sDye, q, hit.a * pr.dye / along[k], pr.dye));
       const main = k === 0 || knit;
       const col = cols[main ? 0 : 1];
       R = col[0]; G = col[1]; B = col[2];
@@ -152,7 +155,7 @@ export function compileFabric(p, seed, ctx) {
         R = mix(R, core[0], f); G = mix(G, core[1], f); B = mix(B, core[2], f);
       }
       const edge = 1 - 0.42 * hit.dx * hit.dx * hit.dx * hit.dx; // 糸の側面は隣の糸に隠れて暗い
-      const depth = 0.55 + 0.45 * smooth(floorZ, amp * 0.4 + rad[k] * 0.6, z);
+      const depth = knit ? 0.8 + 0.2 * smooth(floorZ, rad[0] * 0.55 + amp, z) : 0.55 + 0.45 * smooth(floorZ, amp * 0.4 + rad[k] * 0.6, z);
       const g = (1 + dye + 0.42 * p.fiber * fib + 0.05 * cloud) * edge * depth;
       R *= g; G *= g; B *= g;
       out.h = z + 0.16 * rad[k] * p.fiber * fib;

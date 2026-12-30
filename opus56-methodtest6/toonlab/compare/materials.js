@@ -5,7 +5,7 @@ import { toTextures, toMaterial, BakePool, PRESETS, createRecipe } from '../gen/
 export const SETS = {
   wood: { label: '木目', tileMm: 1200, extra: { side: 2 }, ref: 'WoodFloor061', recipe: 'laminated-wood' },
   fabric: { label: '布', tileMm: 200, extra: { sheen: 0.12, sheenRoughness: 0.5, sheenColor: 0xb8c4d8, side: 2 }, ref: 'Fabric081A', recipe: 'blue-cloth' },
-  metal: { label: '金属', tileMm: 250, extra: { side: 2 }, ref: 'Metal049A', recipe: 'satin-metal' },
+  metal: { label: '金属', tileMm: 300, extra: { side: 2 }, ref: 'Metal049C', recipe: 'satin-metal' },
 };
 
 let pool;
@@ -33,6 +33,6 @@ export async function refMaterial(THREE, key) {
     return t;
   };
   const t0 = performance.now();
-  const [map, normalMap, ormMap] = await Promise.all([load('Color', true), load('NormalGL'), load('ORM')]);
-  return { material: toMaterial(THREE, { map, normalMap, ormMap }, { tileMm: s.tileMm, extra: { ...s.extra } }), ms: performance.now() - t0 };
+  const [map, normalMap, ormMap, scale] = await Promise.all([load('Color', true), load('NormalGL'), load('ORM'), fetch(new URL('./refs/scale.json', import.meta.url)).then((r) => r.json())]);
+  return { material: toMaterial(THREE, { map, normalMap, ormMap, normalScale: scale[s.ref].normalScale }, { tileMm: s.tileMm, extra: { ...s.extra } }), ms: performance.now() - t0 };
 }

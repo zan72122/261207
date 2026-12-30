@@ -37,7 +37,7 @@ export function compileWood(p, seed, ctx) {
         tone: (u(7) + u(8) - 1) * p.variation,
         warm: (u(9) - 0.5) * p.variation,
         con: 1 + p.variation * (1.5 * u(16) * u(16) * u(16) - 0.45), // 年輪がくっきり出る板と、ほとんど見えない板
-        lift: (u(10) - 0.5) * 0.25,
+        lift: (u(10) - 0.5) * 0.2 * clamp01(p.gap),
         dir: u(11) < 0.5 ? -1 : 1,
         knot: u(12) < p.knots ? { s: (0.15 + 0.7 * u(13)) * L, t: (u(14) - 0.5) * W * 0.7, r: Math.min(W * 0.16, 3 + 9 * u(15)) } : null,
         n: hash2(sBoard, id, 99),
@@ -105,19 +105,23 @@ export function compileWood(p, seed, ctx) {
     }
     let rho = Math.sqrt(dt * dt + dz * dz) / bd.ring;
     if (knotM > 0.5) rho = knotR / Math.max(0.9, bd.ring * 0.35);
-    rho += 0.6 * noise1(sRing ^ bd.n, 0, rho * 0.31);
+    rho += 1.5 * noise1(sRing ^ bd.n, 0, rho * 0.23) + 0.35 * noise1(sRing ^ bd.n, 5, rho * 0.9); // 広い年と狭い年
     const ri = Math.floor(rho);
     const ph = rho - ri;
-    const strength = 0.45 + 0.55 * unit2(sRing ^ bd.n, ri, 1);
-    const lateW = smooth(0.25, 0.88, ph) * (1 - smooth(0.93, 1, ph)) * strength;
+    const seenRing = clamp01(bd.ring / px * 0.5 - 0.6); // 年輪が画素に近づいたら平均色へ
+    // 1 本の年輪も、場所によって濃くなったり消えかけたりする
+    const along = noise2(derive(sRing, 9) ^ bd.n, s / 95, rho * 0.8);
+    const strength = clamp01(0.25 + 0.75 * unit2(sRing ^ bd.n, ri, 1) + 0.45 * along) * seenRing;
+    const lateW = smooth(0.15, 0.86, ph) * (1 - smooth(0.9, 1, ph)) * strength;
 
     // --- 繊維・色むら
     const f1 = noise2(sFib ^ bd.n, tl / fine, s / 38) * aFine;
     const f2 = noise2(derive(sFib, 2) ^ bd.n, tl / mid, s / 90) * aMid;
     const streak = noise2(sTone ^ bd.n, s / 420, tl / 13);
+    const vein = noise2(derive(sTone, 4) ^ bd.n, s / 140 + wob * 0.05, tl / 4.2) * 0.6 + noise2(derive(sTone, 5) ^ bd.n, s / 70, tl / 2.1) * 0.4; // 年輪とは別に走る、にじんだ筋
     const cloud = noise2(derive(sTone, 3) ^ bd.n, s / 110, tl / 45);
 
-    const m = clamp01(lateW * p.ringContrast * bd.con + 0.10 + 0.16 * streak * p.ringContrast + 0.10 * f2);
+    const m = clamp01(lateW * p.ringContrast * bd.con + 0.14 + (0.18 * streak + 0.42 * vein) * p.ringContrast + 0.10 * f2);
     let g = 1 + bd.tone * 0.42 + 0.17 * f1 + 0.10 * f2 + 0.07 * cloud;
     let R = mix(early[0], late[0], m);
     let G = mix(early[1], late[1], m);
@@ -132,7 +136,7 @@ export function compileWood(p, seed, ctx) {
     }
 
     // --- 導管は早材に集まる
-    const po = p.pores > 0 ? poreField[i] * (1 - 0.8 * smooth(0.12, 0.5, ph)) * (1 - knotM) : 0;
+    const po = p.pores > 0 ? poreField[i] * (1 - 0.7 * smooth(0.2, 0.6, ph)) * (1 - knotM) : 0;
     const pd = po * 0.62;
     R = mix(R, pore[0], pd); G = mix(G, pore[1], pd); Bl = mix(Bl, pore[2], pd);
 
@@ -142,13 +146,14 @@ export function compileWood(p, seed, ctx) {
     const eEnd = s0 < s1 ? s0 : s1;
     if (eEnd < e) e = eEnd;
     e -= p.gap * 0.5;
-    const inGap = 1 - clamp01(e / px + 0.5);
+    // 目地が 1 画素より細いときは、画素に占める割合だけ暗くする
+    const inGap = (1 - clamp01(e / px + 0.5)) * (p.gap < px ? p.gap / px : 1);
     const bev = p.bevel > 0 ? clamp01(1 - e / p.bevel) : 0;
     const scr = p.wear > 0 ? scratchField[i] : 0;
     const edgeWear = p.wear * bev * (1 - inGap) * clamp01(0.5 + cloud + f2);
 
-    let h = bd.lift + 0.05 * lateW * strength + 0.022 * f1 + 0.03 * f2 - 0.11 * po - 0.05 * scr;
-    h += 0.12 * (2 * t / W) * (2 * t / W) * (bd.warm > 0 ? 1 : -1); // 反り
+    let h = bd.lift + 0.014 * lateW + 0.010 * vein + 0.022 * f1 + 0.022 * f2 - 0.11 * po - 0.05 * scr;
+    h += 0.0010 * W * (2 * t / W) * (2 * t / W) * (bd.warm > 0 ? 1 : -1); // 反り
     h -= bev * bev * p.bevel * 0.45;
     h = mix(h, -p.bevel * 0.5 - 0.9, inGap);
 

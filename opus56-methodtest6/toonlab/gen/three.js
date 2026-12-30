@@ -1,6 +1,6 @@
 // three.js (r160) への橋渡し。three 本体は引数で受け取り、このフォルダは three に依存しない。
 
-/** bake() の結果 -> { map, normalMap, ormMap } */
+/** bake() の結果 -> { map, normalMap, ormMap, normalScale } */
 export function toTextures(THREE, maps, { anisotropy = 8 } = {}) {
   const make = (data, srgb) => {
     const t = new THREE.DataTexture(data, maps.size, maps.size, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -13,7 +13,7 @@ export function toTextures(THREE, maps, { anisotropy = 8 } = {}) {
     t.needsUpdate = true;
     return t;
   };
-  return { map: make(maps.albedo, true), normalMap: make(maps.normal, false), ormMap: make(maps.orm, false) };
+  return { map: make(maps.albedo, true), normalMap: make(maps.normal, false), ormMap: make(maps.orm, false), normalScale: maps.normalScale };
 }
 
 /**
@@ -26,6 +26,7 @@ export function toMaterial(THREE, tex, { tileMm, extra = {} }) {
   return new THREE.MeshPhysicalMaterial({
     map: tex.map,
     normalMap: tex.normalMap,
+    normalScale: new THREE.Vector2(1, 1).multiplyScalar(tex.normalScale ?? 1),
     aoMap: tex.ormMap,
     roughnessMap: tex.ormMap,
     metalnessMap: tex.ormMap,

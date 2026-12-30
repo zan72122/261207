@@ -2,9 +2,9 @@
 
 export const PRESETS = {
   // 比較用：基準素材とタイル寸法・板幅・目数・色味を揃えたもの
-  'laminated-wood': { material: 'wood', seed: 11, params: { tile: 1200, rows: 48, boards: 4, lengthJitter: 0.6, gap: 0.12, bevel: 0.35, ringWidth: 2.6, cut: 0.25, figure: 0.6, pores: 0.5, knots: 0.02, variation: 0.45, ringContrast: 0.5, roughness: 0.48, roughVar: 0.35, wear: 0.12, early: '#d08a49', late: '#96551f', pore: '#5a3010' } },
-  'blue-cloth': { material: 'fabric', seed: 14, params: { tile: 200, weave: 'knit', warpCount: 400, weftCount: 533, warpFill: 1.05, warpColor: '#4a8cba', weftColor: '#6fa6cb', coreColor: '#a8cbe2', fade: 0.12, slub: 0.5, fuzz: 0.35, variation: 0.35, crimp: 0.45, roughness: 0.88 } },
-  'satin-metal': { material: 'metal', seed: 4, params: {} },
+  'laminated-wood': { material: 'wood', seed: 11, params: { tile: 1200, rows: 48, boards: 4, lengthJitter: 0.6, gap: 0.15, bevel: 0.15, ringWidth: 3, cut: 0.35, figure: 0.7, pores: 0.6, knots: 0.02, variation: 0.4, ringContrast: 0.66, fiber: 0.7, relief: 2, roughness: 0.48, roughVar: 0.35, wear: 0.12, early: '#cc8545', late: '#8e501c', pore: '#5a3010' } },
+  'blue-cloth': { material: 'fabric', seed: 14, params: { tile: 200, weave: 'knit', warpCount: 400, weftCount: 533, warpFill: 1.2, warpColor: '#488dbd', weftColor: '#7db0d2', coreColor: '#a8cbe2', fade: 0.1, slub: 0.15, fuzz: 0.4, variation: 0.11, crimp: 0.05, relief: 1.4, roughness: 0.88 } },
+  'satin-metal': { material: 'metal', seed: 4, params: { tile: 300, color: '#e4e2de', brush: 0, wipe: 0.75, spots: 0.4, scratches: 0.12, smudge: 0.5, wave: 0.12, roughness: 0.18, roughVar: 0.4 } },
   'oak-floor': { material: 'wood', seed: 7, params: {} },
   'walnut-board': { material: 'wood', seed: 12, params: { early: '#8a5e3c', late: '#4c2f1d', pore: '#24140c', ringWidth: 4, rows: 6, pores: 0.45, roughness: 0.36 } },
   'pine-weathered': { material: 'wood', seed: 21, params: { early: '#b3a994', late: '#7d715f', pore: '#3c342b', pores: 0.1, ringContrast: 0.75, ringWidth: 4.5, wear: 0.7, knots: 0.6, gap: 3, bevel: 3, rows: 7, roughness: 0.78 } },

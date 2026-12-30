@@ -10,7 +10,7 @@ function roundedBox(w, h, d, r, seg = 10) {
   const faces = [
     [[1, 0, 0], [0, 1, 0], [0, 0, 1], w, h, d], [[-1, 0, 0], [0, 1, 0], [0, 0, -1], w, h, d],
     [[0, 0, -1], [0, 1, 0], [1, 0, 0], d, h, w], [[0, 0, 1], [0, 1, 0], [-1, 0, 0], d, h, w],
-    [[1, 0, 0], [0, 0, -1], [0, 1, 0], w, d, h], [[1, 0, 0], [0, 0, 1], [0, -1, 0], w, d, h],
+    [[1, 0, 0], [0, 0, -1], [0, 1, 0], w, d, h, (h + d) / 2 - r * (2 - Math.PI / 2)], [[1, 0, 0], [0, 0, 1], [0, -1, 0], w, d, h],
   ];
   const line = (L) => { // 角の丸みは細かく、平らな所は粗く刻む
     const a = [];
@@ -18,14 +18,14 @@ function roundedBox(w, h, d, r, seg = 10) {
     for (let i = 0; i <= seg; i += 1) a.push([L / 2 - r, (i / seg) * Math.PI / 4]);
     return a;
   };
-  for (const [U, V, N, a, b, c] of faces) {
+  for (const [U, V, N, a, b, c, shift = 0] of faces) { // shift：天面の模様を前面から続ける
     const base = pos.length / 3;
     const lu = line(a), lv = line(b);
     for (const [cv, av] of lv) for (const [cu, au] of lu) {
       const n = new THREE.Vector3(Math.tan(au), Math.tan(av), 1).normalize();
       const p = [cu + n.x * r, cv + n.y * r, c / 2 - r + n.z * r];
       for (let k = 0; k < 3; k += 1) { pos.push(U[k] * p[0] + V[k] * p[1] + N[k] * p[2]); nor.push(U[k] * n.x + V[k] * n.y + N[k] * n.z); }
-      uv.push(cu + au * r, cv + av * r);
+      uv.push(cu + au * r, cv + av * r + shift);
     }
     const nu = lu.length, nv = lv.length;
     for (let j = 0; j < nv - 1; j += 1) for (let i = 0; i < nu - 1; i += 1) { const q = base + j * nu + i; idx.push(q, q + 1, q + nu, q + 1, q + nu + 1, q + nu); }
@@ -97,8 +97,8 @@ function sheet(w, l) {
     let y, zz;
     const L1 = l * 0.62;
     if (a < L1) { y = L1 - a + R; zz = 0; } else { const q = (a - L1) / R; if (q < Math.PI / 2) { y = R - Math.sin(q) * R; zz = R - Math.cos(q) * R; } else { y = 0; zz = R + a - L1 - R * Math.PI / 2; } }
-    const up = Math.min(1, y / 0.08);
-    return o.set(x, y + (1 - up) * Math.max(0, z + 0.012) * 0.7, zz + z * up);
+    const q = Math.min(1, y / 0.16), up = q * q * (3 - 2 * q); // 台に近づくほど波がほどける
+    return o.set(x, y + (1 - up) * (0.012 + z * 0.45), zz + z * up);
   }, (s, t) => [s * w * 1.05, (1 - t) * l], 200, 160, -1);
 }
 
@@ -149,7 +149,7 @@ export function createStage(canvas, w, h, dpr = 1) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8d8f92);
   scene.environment = buildStudio(renderer);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b8d90, roughness: 0.95, envMapIntensity: 0.8 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x84898f, roughness: 0.95, envMapIntensity: 0.9 }));
   floor.receiveShadow = true;
   scene.add(floor);
   scene.fog = new THREE.Fog(0x8d8f92, 1.5, 5.5);
