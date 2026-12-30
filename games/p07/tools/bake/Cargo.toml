@@ -1,0 +1,11 @@
+[package]
+name = "bake"
+version = "0.1.0"
+edition = "2024"
+description = "Sky visibility, sun bounce and lantern light at every vertex of the village"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true

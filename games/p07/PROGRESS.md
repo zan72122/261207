@@ -5,7 +5,8 @@
 | 時刻 | 世代 | したこと |
 |---|---|---|
 | 12:33 | ― | 着手。リポジトリと過去作を確認。MapSynth（xirtus/Mapsynth, MPL-2.0）を入手 |
-| 12:45 | ― | WORLDVIEW.md を書き出し |
+| 12:40 | ― | WORLDVIEW.md を書き出し |
+| 13:03 | ― | MapSynth で素材19種（`tools/matgen`）、村・風車・窯・橋・羊小屋・小物の造形（30万三角形、`tools/model/village.py`）、木4種・麦・花、光の焼き込み器（`tools/bake`、空の見え方・照り返し・灯り）、書き出しまで通した |
 
 ## 世代チェックポイント（PDCA）
 
