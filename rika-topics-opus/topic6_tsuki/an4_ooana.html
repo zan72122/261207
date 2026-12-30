@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-原理：月の形は「いつ」ではなく「どこから見るか」で決まる。月は太陽の光をはね返しているだけで、明るい半分のうち自分のほうへ届いた光の分だけが、その人に見える月の形になる。
-担い手：時間を止めた一つの月と、三人が持つ丸いお皿。月ではね返った光のつぶがまっすぐ飛んでお皿に積もり、同じ瞬間なのに、くまは空っぽ、お姫様は半分、うさぎはまんまるになる。
-お姫様が席を動くと、月は変わらないのにお皿の形だけが変わる。雲が太陽をかくすと全員のお皿が暗くなる（月は自分で光らない）。間に地球はなく、影のせいではない。
+原理：月は太陽の光をはね返しているだけ。月と太陽に対してどこにいるかで、自分のほうへ届く「月の明るい面」の分が変わり、月の形が違って見える（地球も日ごとに、月との並び方が変わる）。
+担い手：宇宙にうかぶ三つの星と丸いお皿。月ではね返った光のつぶがお皿に積もり、同じ瞬間でも、月の裏にいるくまは空っぽ、横の地球は半分、太陽側のうさぎはまんまるになる。
+地球の影ではない：地球が月のまわりを動くと、月も光も変わらないのに地球で受ける形だけが変わる。地球は光をさえぎらず、雲が太陽を隠すと月も全員のお皿も暗くなる（月は自分で光らない）。
 -->
 <html lang="ja">
 <head>
@@ -11,7 +11,7 @@
 <title></title>
 <style>
   * { margin:0 }
-  html,body { width:100%; height:100%; overflow:hidden; background:#14505F }
+  html,body { width:100%; height:100%; overflow:hidden; background:#123E55 }
   body { display:grid; place-items:center }
   svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
 </style>
@@ -23,24 +23,23 @@
     <clipPath id="plateShape"><path id="plateLit"/></clipPath>
     <clipPath id="fullShape"><circle r="42"/></clipPath>
     <path id="cloud" d="M-150 60C-196 60-192-4-134-2C-124-58-52-66-26-28C2-74 92-62 96-12C152-22 184 18 160 60Z"/>
-    <g id="bush"><circle cx="-44" cy="4" r="34"/><circle r="46" cy="-14"/><circle cx="46" cy="2" r="36"/></g>
+    <clipPath id="globe"><circle r="56"/></clipPath>
   </defs>
-  <rect width="960" height="540" fill="#14505F"/>
-  <circle cx="480" cy="150" r="330" fill="#1A5D6C"/>
+  <rect width="960" height="540" fill="#123E55"/>
+  <circle cx="480" cy="452" r="470" fill="#17495F"/>
+  <circle cx="480" cy="452" r="352" fill="#1C566B"/>
+  <circle cx="480" cy="452" r="210" fill="#236679"/>
+  <circle cx="40" cy="60" r="150" fill="#17495F"/>
   <g id="stars" fill="#9FDCD2"/>
-  <circle id="halo" cx="985" cy="418" fill="#3C7F74"/>
-  <path d="M0 262Q120 176 250 244Q360 170 500 236Q640 160 760 232Q860 180 960 226V400H0Z" fill="#1C6F75"/>
-  <path d="M0 312Q150 236 330 296Q520 240 690 292Q830 236 960 286V430H0Z" fill="#248380"/>
-  <g fill="#1A6A6E"><use href="#bush" transform="translate(52 298) scale(1.15)"/><use href="#bush" transform="translate(916 268) scale(1.2)"/></g>
-  <rect y="318" width="960" height="222" fill="#2F9A86"/>
-  <ellipse cx="480" cy="404" rx="470" ry="122" fill="#43B391"/>
-  <ellipse cx="480" cy="410" rx="352" ry="84" fill="#5BC49B"/>
-  <ellipse cx="818" cy="376" rx="122" ry="42" fill="#2F9A86"/>
-  <ellipse cx="480" cy="508" rx="176" ry="30" fill="#1D7C86"/>
-  <ellipse cx="480" cy="506" rx="138" ry="20" fill="#2A96A0"/>
+  <circle id="halo" cx="985" cy="440" fill="#3E7A72"/>
   <g id="sun"><g id="corona" fill="#FFB52E"/><circle r="112" fill="#FFD23C"/></g>
   <g id="cover"><g fill="#8FC7C4"><use href="#cloud" transform="translate(16 -58) scale(1.05)"/></g><g fill="#B9E0DB"><use href="#cloud" transform="translate(4 14) scale(1.15)"/><use href="#cloud" transform="translate(40 76) scale(1.05)"/></g></g>
-  <ellipse id="shade" rx="66" ry="9" fill="#43B391"/>
+  <g id="earth" clip-path="url(#globe)">
+    <circle r="56" fill="#3E9FE0"/>
+    <g fill="#5CC76A"><ellipse cx="-30" cy="-26" rx="26" ry="17"/><ellipse cx="26" cy="2" rx="21" ry="24"/><ellipse cx="-20" cy="34" rx="17" ry="13"/><circle cx="24" cy="-44" r="11"/></g>
+  </g>
+  <g transform="translate(118 474)"><circle r="46" fill="#A56BC4"/><g fill="#8D54AE"><circle cx="-20" cy="6" r="10"/><circle cx="16" cy="22" r="8"/><circle cx="22" cy="-8" r="6"/></g></g>
+  <g transform="translate(846 286)"><circle r="46" fill="#F08A6B"/><g fill="#DB6F55"><circle cx="-18" cy="12" r="9"/><circle cx="14" cy="24" r="8"/><circle cx="24" cy="-4" r="6"/></g></g>
   <g id="princess">
     <g id="bob">
       <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
@@ -231,9 +230,9 @@
     if (r>.2) { e.setAttribute('cx',x.toFixed(1)); e.setAttribute('cy',y.toFixed(1)); }
     e.setAttribute('r',r>.2?r.toFixed(1):0);
   }
-  const S = 1.05, MOON = [480,420], RABBIT = [812,358], BEAR = [128,446], PLATE = 48;
+  const S = 1.01, MOON = [480,452], RABBIT = [846,246], BEAR = [118,434], PLATE = 48, SUN = [985,440];
   for (let i=0; i<14; i++) make('corona','circle',{cx:111*Math.cos(i/14*TAU),cy:111*Math.sin(i/14*TAU),r:27});
-  [[60,60,5],[180,120,4],[262,44,4],[352,128,3],[118,200,3],[604,50,4],[716,118,5],[820,48,4],[900,140,5],[660,190,3],[420,30,3],[770,206,3]]
+  [[60,60,5],[180,120,4],[262,44,4],[352,128,3],[70,216,4],[604,50,4],[716,118,4],[760,34,5],[930,60,5],[660,214,3],[420,30,3],[930,190,3],[232,250,3],[210,400,4],[36,340,3],[330,470,4],[262,520,3],[640,500,4],[740,380,3],[590,300,3]]
     .forEach(([cx,cy,r]) => make('stars','circle',{cx,cy,r}));
   // Light piles up in spots until they join.
   const seeds = Array.from({length:44},(_,i) => { const q = Math.sqrt((i+.5)/44); return [q*Math.cos(i*2.39996),q*Math.sin(i*2.39996),(i*17%44)/44]; });
@@ -254,10 +253,10 @@
   const grin = (w,y,d) => `M${-w} ${y}Q0 ${y+d} ${w} ${y}Q${w+2} ${y+3} ${w-1} ${y+3.4}Q0 ${y+d+4.5} ${1-w} ${y+3.4}Q${-w-2} ${y+3} ${-w} ${y}Z`;
   function draw(t) {
     const day = hold(t,2,4,30.2,32.2);
-    set('cover','transform',`translate(${900+330*hold(t,.9,4.1,29,32)} 400)`);
+    set('cover','transform',`translate(${904+330*hold(t,.9,4.1,29,32)} 424)`);
     get('halo').setAttribute('r',150+130*day);
     set('corona','transform',`rotate(${360/14*2*t/duration})`);
-    move('sun',985,418,0,1+.012*wave(t,8));
+    move('sun',...SUN,0,1+.012*wave(t,8));
 
     const float = 4*wave(t,5), moon = [MOON[0],MOON[1]+float];
     move('moon',...moon);
@@ -267,22 +266,23 @@
     rays.forEach((g,i) => {
       const u = flying(t,i,14,1.9,ON,OFF), off = .86*Math.sin(i*2.4+.4);
       if (u<0) return place(g,0,0,0);
-      place(g,mix(890,moon[0]+74*Math.sqrt(1-off*off),u),mix(418,moon[1],u)+off*71,8*Math.min(1,u*8)*clamp((1-u)*12));
+      place(g,mix(890,moon[0]+74*Math.sqrt(1-off*off),u),mix(SUN[1],moon[1],u)+off*71,8*Math.min(1,u*8)*clamp((1-u)*12));
     });
 
-    // The princess walks round behind the moon; her place decides how much of the bright side she meets.
+    // The earth carries her round behind the moon; their place decides how much of the bright side she meets.
     const x = keys(t,[[0,480],[11,480],[15,296],[17,296],[24.4,664],[26.6,664],[29.6,480],[35,480]]);
     const k = (x-480)/184, angle = 90+54*k, facing = -Math.cos(angle/DEG);
-    const going = hold(t,11,11.8,14.2,15)+hold(t,17,17.8,23.6,24.4)+hold(t,26.6,27.3,28.9,29.6), pace = wave(t,40);
-    const y = 314+16*k*k-270*S-6*Math.abs(pace)*going;
+    const going = hold(t,11,11.8,14.2,15)+hold(t,17,17.8,23.6,24.4)+hold(t,26.6,27.3,28.9,29.6);
+    const sway = -4*hold(t,11.2,12.4,13.6,14.8)+4*hold(t,17.4,19,22.4,24)-4*hold(t,26.8,27.6,28.6,29.4);
+    const y = 282+(k<0?58:8)*k*k+3*wave(t,6)-270*S;
     const glad = hold(t,8.4,9.2,10.2,11)+hold(t,24.4,25.2,26,26.8), puzzled = hold(t,14.6,15.4,16.6,17.6), wait = 1-step(t,1.4,3)+step(t,31,33);
     const nearBear = hold(t,15,15.7,16.4,17.2), nearRabbit = hold(t,24.5,25.1,25.9,26.6);
-    move('shade',x,y+270*S);
-    pose({x,y,s:S,stride:pace*going,breath:.9*wave(t,9),
+    move('earth',x,y+270*S+50,14*k);
+    pose({x,y,s:S,breath:.9*wave(t,9),
       look:-7*nearBear+7*nearRabbit+3.5*k*going+4*hold(t,2,2.8,5,6),
       down:4.5*hold(t,6,7,10,11)+3*going+3*hold(t,4,4.8,5.6,6.4)+4*hold(t,31.6,32.4,33.4,34.6),
-      tilt:-4*nearBear+4*nearRabbit+3*hold(t,6.6,7.4,9.4,10.4), brow:2.4*glad+2.4*puzzled,
-      smile:1+.4*glad-.4*puzzled-.45*wait, left:-24, right:-24, eyes:blink(t,1.7,5.4,9.9,13.2,17.4,20.6,23.8,28.2,33.2)});
+      tilt:-.7*sway-4*nearBear+4*nearRabbit+3*hold(t,6.6,7.4,9.4,10.4), brow:2.4*glad+2.4*puzzled,
+      smile:1+.4*glad-.4*puzzled-.45*wait, left:-20, right:-20, eyes:blink(t,1.7,5.4,9.9,13.2,17.4,20.6,23.8,28.2,33.2)});
     const plate = [x,y+200*S];
     move('plate',plate[0],plate[1],0,1);
     set('plateLit','d',lit(PLATE+.4,0,facing));

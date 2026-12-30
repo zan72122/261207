@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-原理：月は特別に光るものではなく、ただの丸い球。丸いものは何でも、同じ太陽に照らされれば太陽の側だけが明るく、太陽から見て同じ向きにあれば同じ形に光って見える。
-担い手：お姫様の手の中の、ふつうのボール。昼の空の月のとなりに掲げると、いつも月と同じ形に光る（丸い木も同じ）。太陽から届く光のつぶが、その全部に同じように当たる。
-地球の影ではない：手の中のボールと太陽の間には何もないのに、ボールも月も同じように欠ける。暗いのは「自分の裏側」だと手元で分かる。
+原理：月は特別に光るものではなく、ただの丸い球。丸いものはどれも、同じ太陽に照らされた半分だけが明るい。その明るい面がこちらを向く分だけ、月もボールも同じ形に見える。
+担い手：お姫様のボール。太陽を向いた面の真ん中に花が咲いていて、花が向こう側なら細く、横なら半分、こちらを向けばまんまるに光る。日が沈むたびに月は先へ進み、追いかけて掲げるとまた同じ形になる。
+地球の影ではない：手の中のボールと太陽の間には何もないのに、ボールも月と同じように欠ける。暗いのは「自分の裏側」だと手元で分かる。
 -->
 <html lang="ja">
 <head>
@@ -20,36 +20,47 @@
 <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <defs>
     <clipPath id="ballLit"><path id="ballShape"/></clipPath>
+    <clipPath id="ballEdge"><circle r="43"/></clipPath>
+    <clipPath id="moonSunny"><path id="moonShape"/></clipPath>
     <path id="cloud" d="M-150 60C-196 60-192-4-134-2C-124-58-52-66-26-28C2-74 92-62 96-12C152-22 184 18 160 60Z"/>
-    <g id="dots"><circle cx="-20" cy="-18" r="7.5"/><circle cx="8" cy="-27" r="6.5"/><circle cx="26" cy="-6" r="7.5"/><circle r="8"/><circle cx="-28" cy="9" r="6.5"/><circle cx="-8" cy="26" r="7.5"/><circle cx="19" cy="22" r="6.5"/></g>
+    <g id="bloom"><rect x="-17" y="-3" width="18" height="6" rx="3" fill="#2F9159"/><g id="petals" fill="#FFFFFF"/><circle r="7" fill="#F0457A"/></g>
   </defs>
-  <rect width="960" height="540" fill="#79C6EA"/>
-  <circle cx="868" cy="296" r="286" fill="#92D3EE"/>
-  <circle cx="868" cy="296" r="176" fill="#FFE8B4"/>
-  <circle cx="868" cy="296" r="118" fill="#FFD98C"/>
-  <g fill="#D9F2FA" id="clouds">
+  <rect id="sky" width="960" height="540"/>
+  <circle id="glow0" cx="868" cy="296" fill="#92D3EE"/>
+  <circle id="glow1" cx="868" cy="296" fill="#FFE8B4"/>
+  <circle id="glow2" cx="868" cy="296" fill="#FFD98C"/>
+  <g id="clouds">
     <use href="#cloud" transform="translate(300 250) scale(.8 .62)"/><use href="#cloud" transform="translate(594 286) scale(.6 .5)"/><use href="#cloud" transform="translate(40 268) scale(.7 .6)"/>
   </g>
   <g id="sun"><g id="corona" fill="#FFAA2B"/><circle r="58" fill="#FFCB2E"/></g>
   <g id="lightFar" fill="#FFB51F"/>
-  <path d="M0 334H960V460H0Z" fill="#3E9FD6"/>
-  <path d="M0 334H960V348H0Z" fill="#5FB6E2"/>
-  <g fill="#FFE08A"><rect x="800" y="344" width="136" height="12" rx="6"/><rect x="826" y="364" width="96" height="11" rx="5.5"/><rect x="812" y="384" width="80" height="11" rx="5.5"/></g>
-  <path d="M176 336Q190 292 236 300Q262 262 306 290Q356 288 364 336Z" fill="#4C9F9B"/>
-  <path d="M0 384Q210 340 430 376T960 398V540H0Z" fill="#59BE6E"/>
+  <path id="sea" d="M0 334H960V460H0Z"/>
+  <path id="shore" d="M0 334H960V348H0Z"/>
+  <g id="sparkle" fill="#FFE08A"><rect x="-68" y="344" width="136" height="12" rx="6"/><rect x="-42" y="364" width="96" height="11" rx="5.5"/><rect x="-56" y="384" width="80" height="11" rx="5.5"/></g>
+  <path d="M176 336Q190 292 236 300Q262 262 306 290Q356 288 364 336Z" id="isle"/>
+  <path id="field" d="M0 384Q210 340 430 376T960 398V540H0Z"/>
   <g id="trees"/>
-  <path d="M0 456Q240 408 520 446T960 440V540H0Z" fill="#3FA763"/>
-  <g fill="#2F9159"><ellipse cx="60" cy="548" rx="150" ry="44"/><ellipse cx="900" cy="552" rx="170" ry="52"/><ellipse cx="470" cy="560" rx="190" ry="34"/></g>
+  <path id="meadow" d="M0 456Q240 408 520 446T960 440V540H0Z"/>
+  <g id="grass"><ellipse cx="60" cy="548" rx="150" ry="44"/><ellipse cx="900" cy="552" rx="170" ry="52"/><ellipse cx="470" cy="560" rx="190" ry="34"/></g>
   <g id="flowers"/>
+  <g id="stars" fill="#DCE6FF"/>
   <g id="lightBehind" fill="#FFB51F"/>
-  <g id="moon"><circle id="moonDark" r="45" fill="#4F97C6"/><path id="moonLit" fill="#FFF9DC"/></g>
+  <g id="moon">
+    <circle id="moonDark" r="45"/>
+    <g id="moonMarks"><circle cx="-15" cy="-17" r="9"/><circle cx="12" cy="-2" r="6.5"/><circle cx="-10" cy="16" r="7.5"/><circle cx="20" cy="21" r="5"/><circle cx="21" cy="-24" r="4.5"/></g>
+    <g clip-path="url(#moonSunny)"><circle r="46" fill="#FFF9DC"/><g fill="#F0DC9A"><circle cx="-15" cy="-17" r="9"/><circle cx="12" cy="-2" r="6.5"/><circle cx="-10" cy="16" r="7.5"/><circle cx="20" cy="21" r="5"/><circle cx="21" cy="-24" r="4.5"/></g></g>
+  </g>
   <rect id="stick" x="-4" y="0" width="8" height="1" rx="4" fill="#FFF3D0"/>
   <g id="ball">
-    <circle r="43" fill="#9A4F86"/><g fill="#83406F"><use href="#dots"/></g>
-    <g clip-path="url(#ballLit)"><circle r="44" fill="#FFD3DC"/><g fill="#FF94AC"><use href="#dots"/></g></g>
+    <use id="bloomBack" href="#bloom"/>
+    <g clip-path="url(#ballEdge)">
+      <circle r="44" fill="#9A4F86"/><g id="dotsDark" fill="#83406F"/>
+      <g clip-path="url(#ballLit)"><circle id="ballSkin" r="44"/><g id="dotsLit"/></g>
+    </g>
+    <use id="bloomFront" href="#bloom"/>
   </g>
   <g id="lightFront" fill="#FFB51F"/>
-  <ellipse id="shade" rx="68" ry="9" fill="#2F9159"/>
+  <ellipse id="shade" rx="68" ry="9"/>
   <g id="princess">
     <g id="bob">
       <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
@@ -127,7 +138,7 @@
 <script>
 (() => {
   "use strict";
-  const duration = 30;
+  const duration = 35;
   const cache = {};
   const get = id => cache[id] || (cache[id] = document.getElementById(id));
   const set = (id,name,value) => get(id).setAttribute(name,value);
@@ -197,37 +208,75 @@
     if (r>.2) { e.setAttribute('cx',x.toFixed(1)); e.setAttribute('cy',y.toFixed(1)); }
     e.setAttribute('r',r>.2?r.toFixed(1):0);
   }
-  // The picture is a half circle of sky. The sun stays low on the right, and
+  // The picture is a half circle of sky. The evening sun stands low on the right, and
   // a ball's place tells how far it is from the sun: beside it, a quarter turn away, or opposite.
   const SUN = [868,296], HALF = 742, S = 1.1;
   const away = x => (SUN[0]-x)/HALF*Math.PI;
-  function shine(r,x,y) {
-    const e = away(x), tilt = .5*Math.cos(e/2)*Math.cos(e/2);
-    return lit(r,e>=0?tilt:Math.PI-tilt,-Math.cos(e));
+  const lean = e => .5*Math.cos(e/2)*Math.cos(e/2);
+  const shine = (r,e) => lit(r,e>=0?lean(e):Math.PI-lean(e),-Math.cos(e));
+  const blend = (a,b,u) => '#'+[1,3,5].map(i => Math.round(mix(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),u)).toString(16).padStart(2,'0')).join('');
+  // Every flat colour of the land has a night colour. Without the sun nothing here shines.
+  const NIGHT = '#26356F', painted = [];
+  const paint = (colour,e,depth=.6) => painted.push([e,colour,blend(colour,NIGHT,depth)]);
+  [['sky','#79C6EA',.72],['clouds','#D9F2FA'],['sea','#3E9FD6'],['shore','#5FB6E2'],['isle','#4C9F9B'],['field','#59BE6E'],['meadow','#3FA763'],['grass','#2F9159'],['shade','#2F9159'],['petals','#FFFFFF',.4]]
+    .forEach(([id,colour,depth]) => paint(colour,get(id),depth));
+  let shown = -1;
+  function nightfall(u) {
+    if (u===shown) return;
+    shown = u;
+    for (const [e,a,b] of painted) e.setAttribute('fill',blend(a,b,u));
   }
   for (let i=0; i<12; i++) make('corona','circle',{cx:58*Math.cos(i/12*TAU),cy:58*Math.sin(i/12*TAU),r:15});
+  for (let i=0; i<8; i++) make('petals','circle',{cx:12*Math.cos(i/8*TAU),cy:12*Math.sin(i/8*TAU),r:6.4});
+  [[60,40],[210,120],[330,34],[420,150],[560,40],[600,190],[760,60],[850,150],[920,40],[30,190],[270,210],[700,250]]
+    .forEach(([cx,cy],i) => make('stars','circle',{cx,cy,id:'star'+i}));
+  // The flower always looks at the sun. How it is seen from here depends on where the ball is.
+  function bloomAt(e,r) {
+    const wide = mix(.62,1,Math.abs(Math.cos(e)));
+    return `translate(${((r+13)*Math.sin(e)).toFixed(2)} 0) scale(${wide.toFixed(3)} 1)`;
+  }
   // Round trees show the same thing all along the shore.
   const TREES = [[60,344,46],[497,338,46],[668,340,45]];
   TREES.forEach(([x,y,r]) => {
-    make('trees','rect',{x:x-7,y:y+r-8,width:14,height:52,rx:7,fill:'#8A5A3C'});
-    make('trees','circle',{cx:x,cy:y,r,fill:'#24795A'});
-    make('trees','path',{d:shine(r+.4,x,y),transform:`translate(${x} ${y})`,fill:'#B6EA72'});
+    const e = away(x), bloom = () => make('trees','use',{href:'#bloom',transform:`translate(${x} ${y}) rotate(${lean(e)*DEG}) ${bloomAt(e,r)}`});
+    paint('#8A5A3C',make('trees','rect',{x:x-7,y:y+r-8,width:14,height:52,rx:7}));
+    if (Math.cos(e)>.02) bloom();
+    paint('#24795A',make('trees','circle',{cx:x,cy:y,r}));
+    paint('#B6EA72',make('trees','path',{d:shine(r+.4,e),transform:`translate(${x} ${y})`}),.86);
+    if (Math.cos(e)<=.02) bloom();
   });
   [[330,500,'#FFD84D'],[372,520,'#FF8FA6'],[700,486,'#FF8FA6'],[748,510,'#FFF6DF'],[106,494,'#FFF6DF'],[600,522,'#FFD84D'],[30,476,'#FF8FA6'],[846,478,'#FFD84D']]
-    .forEach(([x,y,fill]) => { for (let k=0;k<5;k++) make('flowers','circle',{cx:x+8*Math.cos(k*TAU/5),cy:y+8*Math.sin(k*TAU/5),r:6.5,fill}); make('flowers','circle',{cx:x,cy:y,r:5,fill:'#F49B21'}); });
+    .forEach(([x,y,fill]) => { for (let k=0;k<5;k++) paint(fill,make('flowers','circle',{cx:x+8*Math.cos(k*TAU/5),cy:y+8*Math.sin(k*TAU/5),r:6.5})); paint('#F49B21',make('flowers','circle',{cx:x,cy:y,r:5})); });
+  // Dots painted on the ball: [angle from the flower, height, size]
+  const dots = [[42,24,.16],[-40,28,.15],[-34,-30,.16],[38,-32,.15],[4,58,.14],[0,-60,.14],[86,2,.17],[-86,-4,.17],[92,46,.14],[-94,42,.14],[88,-46,.14],[-90,-48,.14],
+    [134,22,.16],[-136,24,.15],[180,4,.17],[142,-28,.15],[-140,-26,.16],[178,56,.14],[180,-52,.14]]
+    .map(([a,h,r]) => ({a:a/DEG,h:h/DEG,r,dark:make('dotsDark','ellipse',{}),lit:make('dotsLit','ellipse',{})}));
+  function turnBall(e) {
+    for (const p of dots) {
+      const x = Math.sin(e+p.a)*Math.cos(p.h), y = -Math.sin(p.h), near = -Math.cos(e+p.a)*Math.cos(p.h);
+      for (const g of [p.dark,p.lit]) {
+        g.setAttribute('display',near>.02?'inline':'none');
+        g.setAttribute('rx',(43*p.r*Math.max(0,near)).toFixed(2));
+        g.setAttribute('ry',(43*p.r).toFixed(2));
+        g.setAttribute('transform',`translate(${(43*x).toFixed(2)} ${(43*y).toFixed(2)}) rotate(${(Math.atan2(y,x)*DEG).toFixed(1)})`);
+      }
+    }
+    const front = Math.cos(e)<=.02;
+    visible('bloomFront',front); visible('bloomBack',!front);
+    set(front?'bloomFront':'bloomBack','transform',`rotate(${lean(e)*DEG}) ${bloomAt(e,43)}`);
+  }
   const streams = [12,12,4,4,4].map(n => Array.from({length:n},() => [make('lightBehind','circle',{r:0}),make('lightFront','circle',{r:0})]));
 
   // Light leaves the far sun small, grows as it comes nearer, and passes over us to things on the left.
-  function stream(all,t,tx,ty,r,shift,gain=1) {
-    const e = Math.abs(away(tx)), over = 1-Math.cos(e), dir = away(tx)<0?-1:1;
-    const tilt = .5*Math.cos(e/2)*Math.cos(e/2), c = dir*Math.cos(tilt), s = Math.sin(tilt);
+  function stream(all,t,tx,ty,r,shift,gain) {
+    const e = away(tx), c = Math.cos(lean(e)), s = Math.sin(lean(e)), over = 1-Math.cos(e);
     const hidden = e<1.35;                                                // the sunny side is turned away from us
     all.forEach((pair,i) => {
-      const u = frac(t*7/duration+i/all.length+shift), off = .82*Math.sin(i*2.4+1);
+      const u = frac(t*8/duration+i/all.length+shift), off = .82*Math.sin(i*2.4+1);
       const rim = r*Math.sqrt(1-off*off)*mix(hidden?.86:.8,.1+.7*Math.cos(i*1.7),clamp((e-1.5)/1.2));
-      const ex = tx+c*rim-s*off*r*dir, ey = ty+s*rim+Math.cos(tilt)*off*r;
+      const ex = tx+c*rim-s*off*r, ey = ty+s*rim+c*off*r;
       const ax = SUN[0]-54*Math.cos(.7*off), ay = SUN[1]+40*off;
-      const kx = mix(ax,ex,.55), ky = Math.min(ay,ey)-10-105*Math.sin(e/2)*Math.sin(e/2);
+      const kx = mix(ax,ex,.55), ky = Math.min(ay,ey)-6-58*Math.sin(e/2)*Math.sin(e/2);
       const x = (1-u)*(1-u)*ax+2*u*(1-u)*kx+u*u*ex, y = (1-u)*(1-u)*ay+2*u*(1-u)*ky+u*u*ey;
       const size = (3+4.5*u+5.5*Math.pow(over/2,2)*4*u*(1-u))*Math.min(1,u*8)*clamp((1-u)*12)*clamp(e*5-.6)*gain;
       place(pair[0],x,y,hidden?size:0); place(pair[1],x,y,hidden?0:size);
@@ -235,39 +284,62 @@
   }
 
   const at = (t,p) => [1,2].map(j => keys(t,p.map(q => [q[0],q[j]])));
+  // Three evenings. Between them the sun goes down and comes over the sky again.
+  const DUSKS = [[6.8,8.2,9.2,10.8],[15.4,16.8,17.8,19.4],[29.5,30.8,32.5,34.1]];
   function draw(t) {
-    // Evening after evening the moon is farther from the sun.
-    const [mx,my] = at(t,[[0,1016,150],[5.4,668,88],[8.8,668,88],[12.6,497,66],[15.8,497,66],[20.4,126,66],[24,126,66],[27.8,-70,96],[30,-70,96]]);
-    const e = away(mx);
-    move('moon',mx,my);
-    set('moonLit','d',shine(45.5,mx,my));
-
-    const x = keys(t,[[0,548],[3.4,548],[5.4,552],[8.8,552],[12.6,380],[15.8,380],[20.4,214],[24.4,214],[29.4,548],[30,548]]);
-    const [bx,by] = at(t,[[0,646,286],[3.8,646,286],[6,668,204],[8.8,668,204],[12.6,497,180],[15.8,497,180],[20.4,126,172],[24.2,126,172],[26.6,330,162],[28.5,604,190],[29.6,646,286],[30,646,286]]);
-    const going = hold(t,8.9,9.7,11.8,12.6)+hold(t,15.9,16.7,19.6,20.4)+hold(t,24.5,25.3,28.6,29.4);
-    const pace = wave(t,38), glad = [7,14.1,22].reduce((v,b) => v+hold(t,b-.9,b-.1,b+1,b+1.9),0);
-    const hop = [6.5,13.7,21.5].reduce((v,b) => v+bump(t,b,b+.65),0);
-    const p = {x,y:512-270*S-7*Math.abs(pace)*going-11*hop,s:S,right:clamp((330-by)*.62,8,84)};
-    const [hx,hy] = hand(p,1);
-    const len = Math.hypot(bx-hx,by-hy), a = Math.atan2(bx-hx,hy-by)*DEG;
-    get('stick').setAttribute('height',len+26);
-    set('stick','transform',`translate(${bx} ${by}) rotate(${a})`);
-    move('ball',bx,by);
-    set('ballShape','d',shine(43.5,bx,by));
-
-    stream(streams[0],t,mx,my,45,0,step(t,.2,1.6)*(1-step(t,26,27.8)));
-    stream(streams[1],t,bx,by,43,.04);
-    TREES.forEach(([tx,ty,r],i) => stream(streams[2+i],t,tx,ty,r,.3*i));
-
-    const toMoon = clamp((mx-x)/150,-1,1), seek = hold(t,1.6,2.8,24.2,26), home = hold(t,24.6,25.4,28.8,29.6);
-    move('shade',x,512);
-    pose({...p,stride:pace*going,tilt:5*toMoon*seek-3*glad+4*home,
-      look:7*toMoon*seek+6*(1-seek),down:-5*seek+1*(1-seek),brow:2.4*glad+2*hold(t,2.6,3.4,5.4,6.4),
-      smile:1-.45*hold(t,2.4,3.2,5.4,6.4)+.4*glad,left:12+44*glad+10*wave(t,38)*going,
-      eyes:blink(t,1.4,4.6,8.2,11.2,15.3,18.2,23.4,27),breath:.9*wave(t,9)});
+    let sunY = SUN[1], night = 0, halo = 1;
+    for (const [a,b,c,d] of DUSKS) {
+      if (t>a && t<c) sunY = mix(SUN[1],424,step(t,a,b));
+      else if (t>=c && t<d) sunY = mix(-90,SUN[1],Math.sin(ramp(t,c,d)*Math.PI/2));
+      night += hold(t,a+.2,b+.1,c,d-.3);
+      halo -= hold(t,a-.2,a+1,d-.5,d+.9);
+    }
+    const day = 1-night, beam = DUSKS.reduce((v,[a,b,c,d]) => v-hold(t,a-.5,a+.3,d-.3,d+.8),1);
+    move('sun',SUN[0],sunY,0,1+.015*wave(t,7));
     set('corona','transform',`rotate(${60*t/duration})`);
-    move('sun',SUN[0],SUN[1],0,1+.015*wave(t,7));
+    [286,176,118].forEach((r,i) => { get('glow'+i).setAttribute('r',(r*Math.max(0,halo)).toFixed(1)); });
+    move('sparkle',SUN[0],0,0,Math.max(0,halo),1);
+    nightfall(night);
+    for (let i=0; i<12; i++) get('star'+i).setAttribute('r',(night*(3+i%3)).toFixed(2));
     move('clouds',10*wave(t),0);
+
+    // While the night passes the moon moves on, a little farther from the sun each time.
+    const [mx,my] = t<31.6 ? at(t,[[0,668,98],[7.6,668,98],[9.8,497,68],[16.2,497,68],[19,126,98],[29.9,126,98],[31.5,-60,130]])
+      : at(t,[[31.6,1016,150],[34.4,668,98],[35,668,98]]);
+    move('moon',mx,my);
+    set('moonShape','d',shine(45.6,away(mx)));
+    set('moonDark','fill',blend('#62A9D4','#4B62A6',night));
+    set('moonMarks','fill',blend('#5597C4','#405595',night));
+
+    // She notices the moon has gone ahead, walks after it, and holds the ball beside it again.
+    const x = keys(t,[[0,548],[11,548],[13.2,380],[19.6,380],[22,264],[25,264],[29.4,548],[35,548]]);
+    const [bx,by] = at(t,[[0,646,290],[1,646,290],[3,668,212],[11,668,212],[13.2,497,182],[19.6,497,182],[20.6,392,160],[22.2,126,212],[25,126,212],[26.4,230,164],[27.6,484,160],[28.6,616,190],[29.5,646,290],[35,646,290]]);
+    const e = away(bx);
+    const side = keys(t,[[0,1],[20.2,1],[21.4,-1],[26,-1],[27.4,1],[35,1]]);      // the stick changes hands
+    const going = hold(t,11.1,11.8,12.6,13.2)+hold(t,19.7,20.4,21.4,22)+hold(t,25.1,26,28.6,29.4);
+    const pace = wave(t,44), glad = [4,14.2,23.2].reduce((v,b) => v+hold(t,b-.8,b,b+1.2,b+2.1),0);
+    const hop = [3.4,13.6,22.6].reduce((v,b) => v+bump(t,b,b+.65),0), up = clamp((330-by)*.62,8,70);
+    const p = {x,y:512-270*S-7*Math.abs(pace)*going-11*hop,s:S,right:mix(12+26*glad,up,(side+1)/2),left:mix(up,12+36*glad,(side+1)/2)};
+    const R = hand(p,1), L = hand(p,-1), hx = mix(L[0],R[0],(side+1)/2), hy = mix(L[1],R[1],(side+1)/2);
+    const len = Math.hypot(bx-hx,by-hy);
+    get('stick').setAttribute('height',(len+24).toFixed(1));
+    set('stick','transform',`translate(${bx} ${by}) rotate(${Math.atan2(bx-hx,hy-by)*DEG})`);
+    move('ball',bx,by);
+    set('ballShape','d',shine(43.5,e));
+    set('ballSkin','fill',blend('#9A4F86','#FFD3DC',day)); set('dotsLit','fill',blend('#83406F','#FF94AC',day));
+    turnBall(e);
+
+    stream(streams[0],t,mx,my,45,0,beam);
+    stream(streams[1],t,bx,by,43,.04,beam);
+    TREES.forEach(([tx,ty,r],i) => stream(streams[2+i],t,tx,ty,r,.3*i,beam));
+
+    const notice = hold(t,8.6,9.8,11.4,12.4)+hold(t,17.6,18.8,20.4,21.4), toBall = hold(t,24.8,25.6,28.8,29.8);
+    const eyeX = mix(clamp((mx-x)/130,-1,1),clamp((bx-x)/130,-1,1),toBall), seek = 1-hold(t,29.6,30.6,33.6,34.8);
+    move('shade',x,512);
+    pose({...p,stride:pace*going,tilt:5*eyeX*seek-2*glad,
+      look:7*eyeX*seek,down:-5*seek,brow:2.4*glad+2.6*notice,
+      smile:1-.55*notice+.4*glad,
+      eyes:blink(t,1.4,5.6,8.6,12.2,16.4,18.4,21.2,24.6,28.2,31.4,33.8),breath:.9*wave(t,10)});
   }
 
   // Keep the same point in the story when the page goes into the background.

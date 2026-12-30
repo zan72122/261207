@@ -22,7 +22,9 @@
     <clipPath id="pane"><circle cx="160" cy="306" r="133"/></clipPath>
     <clipPath id="globe"><circle cx="560" cy="650" r="196"/></clipPath>
     <clipPath id="seenLit"><path id="seenShape"/></clipPath>
-    <g id="ball"><circle r="48" fill="#5866B4"/><path id="ballLit" fill="#FFE070"/></g>
+    <clipPath id="ballSunny"><path id="ballLit"/></clipPath>
+    <clipPath id="ballEdge"><circle r="48"/></clipPath>
+    <g id="ball" clip-path="url(#ballEdge)"><circle r="49" fill="#5866B4"/><g id="spotsDark" fill="#4450A0"/><g clip-path="url(#ballSunny)"><circle r="49" fill="#FFE070"/><g id="spotsLit" fill="#EFB52F"/></g></g>
     <g id="puff"><circle cx="-46" cy="6" r="30"/><circle r="44"/><circle cx="48" cy="8" r="28"/><rect x="-74" y="4" width="150" height="32" rx="16"/></g>
   </defs>
   <rect width="960" height="540" fill="#232C6B"/>
@@ -228,11 +230,16 @@
   const beams = Array.from({length:LIGHT},() => [make('light','circle',{r:0}),make('lightBack','circle',{r:0})]);
   const echoes = Array.from({length:GLOW},() => make('glow','circle',{r:0}));
 
+  const spots = [[-30,-34,20],[26,-6,14],[-20,30,16],[36,42,10],[42,-46,9]].map(([x,y,r]) => {
+    const u = x/88, v = y/88;
+    return {u,v,w:Math.sqrt(1-u*u-v*v),r:r/88*1.1,dark:make('spotsDark','ellipse',{}),lit:make('spotsLit','ellipse',{})};
+  });
+
   // Where the moon is on its way round, in degrees from the side of the sun.
   const path = [[0,0],[1.4,0],[5,45],[6,45],[9.6,90],[11.4,90],[14.8,135],[15.4,135],[18.8,180],[21.6,180],
                 [24.6,225],[27.6,270],[28.4,270],[31.2,315],[34,360]];
   // The way round leans: sunlight reaches the far side above her head and the near side below her face.
-  const HEIGHTS = [300,186,98,62,108,352,408,392];
+  const HEIGHTS = [296,186,98,62,108,400,476,424];
   function height(e) {
     let y = 0;
     for (let k=0; k<=4; k++) for (let j=0; j<8; j++)
@@ -241,15 +248,23 @@
   }
   function draw(t) {
     const turnDeg = keys(t,path), e = turnDeg/DEG, c = Math.cos(e), s = Math.sin(e);
-    const mx = 560+218*c, my = height(e);
+    const mx = 560+(c>0?192:218)*c, my = height(e);
     const beat = [5.5,10.5,15.1,20.2,28].reduce((v,b)=>v+bump(t,b-.75,b+.75),0);   // both moons breathe together
     const size = 1-.08*s+.1*beat, r = 48*size;
     const toSun = Math.atan2(SUN[1]-my,SUN[0]-mx);
     set('ballLit','d',lit(48.4,toSun,0));                               // from outside: always exactly half
     visible('far',s>=0); visible('near',s<0);
     move(s>=0?'far':'near',mx,my,0,size);
-    const under = turnDeg>=180 && turnDeg<222;                           // light goes round behind her here
-    visible('lightBack',under); visible('light',!under);
+    // The moon keeps one face to the earth: the same marks as in her window.
+    for (const m of spots) {
+      const x = m.u*s-m.w*c, near = m.u*c+m.w*s, flat = Math.hypot(x,m.v);
+      for (const g of [m.dark,m.lit]) {
+        g.setAttribute('display',near>.02?'inline':'none');
+        g.setAttribute('rx',(48*m.r*Math.sqrt(Math.max(0,1-flat*flat))).toFixed(2));
+        g.setAttribute('ry',(48*m.r).toFixed(2));
+        g.setAttribute('transform',`translate(${(48*x).toFixed(2)} ${(48*m.v).toFixed(2)}) rotate(${(Math.atan2(m.v,x)*DEG).toFixed(1)})`);
+      }
+    }
 
     // The same ball at the same moment, from where the princess stands.
     move('seen',160,292,0,1+.05*beat);
@@ -262,7 +277,9 @@
       const ex = mx+r*(sx*reach-sy*off), ey = my+r*(sy*reach+sx*off);
       const bx = 884, by = Math.min(335,250-62*full+(s<0?-s*190:0))+off*r;
       const v = Math.pow(u,1.05);
-      g.forEach(c => place(c,mix(bx,ex,v),mix(by,ey,v),7.5*Math.min(1,u*9)*clamp((1-u)*12)));
+      // Each grain chooses at its start to pass in front of her or behind her.
+      const start = keys((t-u*duration/10+duration)%duration,path), behind = start>=180 && start<222 ? 1 : 0;
+      g.forEach((dot,k) => place(dot,mix(bx,ex,v),mix(by,ey,v),k===behind?7.5*Math.min(1,u*9)*clamp((1-u)*12):0));
     });
     // Only the bright part that faces the princess sends light on to her.
     const px = EYES[0]-mx, py = EYES[1]-my, pl = Math.hypot(px,py), qx = px/pl, qy = py/pl;
@@ -275,7 +292,7 @@
       place(g,mix(ax,EYES[0]-qy*off*r*.5,v),mix(ay,EYES[1]+qx*off*r*.5,v),6.6*on*Math.min(1,u*7)*clamp((1-u)*7));
     });
 
-    const low = 1-.4*Math.max(0,-s), gaze = clamp((my-240)/170,-1,1), glad = hold(t,17.8,19.2,21.8,23.4);
+    const low = 1-.4*Math.max(0,-s), gaze = clamp((my-240)/190,-1,1), glad = hold(t,17.8,19.2,21.8,23.4);
     const wonder = hold(t,.2,1,2.4,4.2)+hold(t,31.2,32.4,33.6,34);
     pose({x:HOME[0],y:HOME[1]-270*SIZE-9*bump(t,19.1,19.8)-6*bump(t,19.8,20.4),s:SIZE,
       tilt:7*c*low-3*glad, look:7*c, down:gaze<0?6*gaze:5*gaze,
