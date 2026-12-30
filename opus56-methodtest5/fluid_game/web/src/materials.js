@@ -172,6 +172,9 @@ vec3 gw_=S(vC.rgb);
  #ifdef GLOW
  c+=gw_*(uGlow.x*vM.z+uGlow.y);
  #endif
+ #ifdef ARC
+ {float e=smoothstep(.0,.16,vM.y)*smoothstep(1.,.80,vM.y),en=smoothstep(uTint.x,uTint.x-.05,vM.w)*smoothstep(0.,.10,vM.w)*smoothstep(1.,.90,vM.w);float sh=.82+.18*sin(vM.w*60.-uTime*1.7+vM.y*9.)*sin(vM.w*23.+uTime*.9);float a=e*en*uGlow.x;o=vec4(aerial(gw_*sh*1.15,vP)*a,a*.62);return;}
+ #endif
  o=vec4(aerial(max(c,0.),vP),cov);}`;
 const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',far:'FAR',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS',fur:'FUR',gloss:'GLOSS'};
 export const NB=20;

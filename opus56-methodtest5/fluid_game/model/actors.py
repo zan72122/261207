@@ -82,10 +82,12 @@ def props():
     f+= [[0,k_+1,k_] for k_ in range(1,7)]; f=np.array(f); vf=v[f].reshape(-1,3); fn=np.cross(v[f][:,1]-v[f][:,0],v[f][:,2]-v[f][:,0]); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9; put('drop','gem',vf*np.array([1,1,1.]),np.arange(len(vf)).reshape(-1,3),(1.,1.,1.),n=np.repeat(fn,3,0),rough=.08,msk=np.tile([0,0,0,1.],(len(vf),1)),tinted=1,glow=1)
     oc=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1.8],[0,0,-1.8]],float); of=np.array([[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]]); vf=oc[of].reshape(-1,3); fn=np.cross(oc[of][:,1]-oc[of][:,0],oc[of][:,2]-oc[of][:,0]); fn/=np.linalg.norm(fn,axis=1,keepdims=True); A.add('spark','gem',vf,np.arange(24).reshape(-1,3),np.repeat(fn,3,0),np.tile([1,1,1,.1],(24,1)),np.tile([0,0,1.,1.],(24,1)),np.ones((24,4)),extra=dict(proto=1,actor=1,dyn=1,glow=1,noShadow=1))
     m=PL.leaf(1.,.75,4,.25,.5,None,(-.5,0,0),0,0); A.add('petal','leaf',m['v'],m['f'],m['n'],np.tile([1,1,1,.6],(len(m['v']),1)),np.tile([0,1,0,1.],(len(m['v']),1)),np.ones((len(m['v']),4)),extra=dict(proto=1,actor=1,dyn=1,noShadow=1)); m=rock((0,0,0),(1,.85,.75),71,1,.15,3,.1,0,smooth=.1); A.add('clod','petal',m['v'],m['f'],normals(m),np.tile([1,1,1,.9],(len(m['v']),1)),np.zeros((len(m['v']),4)),np.ones((len(m['v']),4)),extra=dict(proto=1,actor=1,dyn=1))
-    # rainbow: seven round bands, half circle of radius 1 in the xz plane
-    a=np.linspace(0,np.pi,97); o=[]; 
-    for k_ in range(7): R_=1.-.030*k_; o.append((tube(np.stack([-np.cos(a)*R_,0*a,np.sin(a)*R_],1),.0165,7),pal(f'drop{k_+1}')))
-    vv=np.concatenate([m['v'] for m,_ in o]); ang=np.arctan2(vv[:,2],-vv[:,0])/np.pi; putm('rainbow','petal',o,noShadow=1,glow=1,arc=1,msk=np.stack([0*ang,0*ang,np.ones(len(ang)),np.clip(ang,0,1)],1))
+    # rainbow: one round, flat arch, half circle of outer radius 1 in the xz plane; the seven colours run into each other across it
+    A_,B_=145,20; a=np.linspace(0,np.pi,A_); b=np.linspace(0,2*np.pi,B_,endpoint=False); rr=.89+.11*np.cos(b); yy=.035*np.sin(b); v=np.stack([-np.cos(a)[:,None]*rr,np.tile(yy,(A_,1)),np.sin(a)[:,None]*rr],-1).reshape(-1,3); nr=np.cos(b)*.3; nn=np.stack([-np.cos(a)[:,None]*nr,np.tile(np.sin(b),(A_,1)),np.sin(a)[:,None]*nr],-1).reshape(-1,3); nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+    I,J_=np.meshgrid(np.arange(A_-1),np.arange(B_),indexing='ij'); p,q=(I*B_+J_).ravel(),(I*B_+(J_+1)%B_).ravel(); f=np.concatenate([np.stack([p,q,p+B_],1),np.stack([q,q+B_,p+B_],1)]); w=(1-(rr-.78)/.22)  # 0 outside (red) .. 1 inside (violet)
+    K=np.array([PAL[f'drop{k_+1}'][:3] for k_ in range(7)],float); K[:,2]=np.unwrap(np.radians(K[:,2]))*180/np.pi; xk=(np.arange(7)+.5)/7; lab=np.stack([K[:,0],K[:,1]*np.cos(np.radians(K[:,2])),K[:,1]*np.sin(np.radians(K[:,2]))],1); cc=[]
+    for t in w: l_,a_1,b_1=[np.interp(t,xk,lab[:,c]) for c in range(3)]; cc.append((l_,float(np.hypot(a_1,b_1))*1.08,float(np.degrees(np.arctan2(b_1,a_1)))))
+    cv=np.array([oklch(*x) for x in cc]); put('rainbow','petal',v,f,np.tile(cv,(A_,1)),n=nn,rough=.5,noShadow=1,glow=1,arc=1,msk=np.stack([0*v[:,0],np.tile(w,A_),np.ones(A_*B_),np.repeat(a/np.pi,B_)],1))
 def animals():
     W=(.95,.018,80)
     def animal(name,ps,h,eyes,extra=()):

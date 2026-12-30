@@ -116,13 +116,15 @@ EX(step) void step(float dt,int iters){
   // wheel: torque of the hits, load grows with speed
   if(wh[11]>0){float m=d_*d_*d_*1000.f;float tq=wtorque*m/iters*1.0f;tq=clampf(tq,-900.f,900.f);wh[7]+=(tq/wh[9])*dt;wh[7]*=1-fmin_(wh[10]*dt,.5f);wh[7]=clampf(wh[7],-2.6f,2.6f);wh[8]+=wh[7]*dt;if(wh[8]>6.2831853f)wh[8]-=6.2831853f;if(wh[8]<0)wh[8]+=6.2831853f;stat[6]=tq;}
   stat[0]=N;stat[3]=N?ek/N:0;}
+// water racing down a cliff is drawn as threads, not as a height field
+static inline int steep(v4 x){int i=(int)(x[0]*igc+.5f),j=(int)(x[1]*igc+.5f);if(i<1||j<1||i>nx-2||j>ny-2)return 1;int c=j*nx+i;float a=fabs_(H[c+1]-H[c-1]),b=fabs_(H[c+nx]-H[c-nx]);return(a>b?a:b)>3.2f*gc;}
 // ---- the visible surface: height, speed and foam on the ground grid; loose falling water goes to out_ as single particles
 EX(surface) int surface(float keep){int n=nx*ny;for(int i=0;i<n;i++){sw[i]=0;sz[i]=0;su[i]=0;sv_[i]=0;sf[i]=0;sm[i]=-99;}
   int no=0;float R=d_*1.55f,iR2=1/(R*R);int rc=(int)(R*igc)+1;
-  for(int i=0;i<N;i++){v4 x=X[i],v=Vv[i];float s=air2[i];int loose=(deg[i]<7&&s>d_*1.3f)||(v[2]<-1.5f&&s>d_*2.2f);if(wh[11]>0){float dx=x[0]-wh[0],dz=x[2]-wh[2],dy=x[1]-wh[1];if(fabs_(dy)<wh[5]+.05f&&dx*dx+dz*dz<(wh[3]+.12f)*(wh[3]+.12f)&&s>.12f)loose=2;}
+  for(int i=0;i<N;i++){v4 x=X[i],v=Vv[i];float s=air2[i];int loose=(deg[i]<7&&s>d_*1.3f)||(v[2]<-1.5f&&s>d_*2.2f)||(v[2]<-1.1f&&steep(x));if(wh[11]>0){float dx=x[0]-wh[0],dz=x[2]-wh[2],dy=x[1]-wh[1];if(fabs_(dy)<wh[5]+.05f&&dx*dx+dz*dz<(wh[3]+.12f)*(wh[3]+.12f)&&s>.12f)loose=2;}
     if(loose){float*o=out_+no*8;o[0]=x[0];o[1]=x[1];o[2]=x[2];o[3]=kind[i]+(loose-1)*65536.f;o[4]=v[0];o[5]=v[1];o[6]=v[2];o[7]=air[i];no++;continue;}
     int ci=(int)(x[0]*igc+.5f),cj=(int)(x[1]*igc+.5f);for(int j=cj-rc;j<=cj+rc;j++)for(int k=ci-rc;k<=ci+rc;k++){if(j<0||k<0||j>=ny||k>=nx)continue;float dx=k*gc-x[0],dy=j*gc-x[1];float q=(dx*dx+dy*dy)*iR2;if(q>=1)continue;float w=1-q;w=w*w;int c=j*nx+k;float top=x[2]+w*.0f;if(top>sm[c])sm[c]=top;}}
-  for(int i=0;i<N;i++){v4 x=X[i],v=Vv[i];float s=air2[i];int loose=(deg[i]<7&&s>d_*1.3f)||(v[2]<-1.5f&&s>d_*2.2f);if(loose)continue;if(wh[11]>0){float dx=x[0]-wh[0],dz=x[2]-wh[2],dy=x[1]-wh[1];if(fabs_(dy)<wh[5]+.05f&&dx*dx+dz*dz<(wh[3]+.12f)*(wh[3]+.12f)&&s>.12f)continue;}
+  for(int i=0;i<N;i++){v4 x=X[i],v=Vv[i];float s=air2[i];int loose=(deg[i]<7&&s>d_*1.3f)||(v[2]<-1.5f&&s>d_*2.2f)||(v[2]<-1.1f&&steep(x));if(loose)continue;if(wh[11]>0){float dx=x[0]-wh[0],dz=x[2]-wh[2],dy=x[1]-wh[1];if(fabs_(dy)<wh[5]+.05f&&dx*dx+dz*dz<(wh[3]+.12f)*(wh[3]+.12f)&&s>.12f)continue;}
     int ci=(int)(x[0]*igc+.5f),cj=(int)(x[1]*igc+.5f);for(int j=cj-rc;j<=cj+rc;j++)for(int k=ci-rc;k<=ci+rc;k++){if(j<0||k<0||j>=ny||k>=nx)continue;float dx=k*gc-x[0],dy=j*gc-x[1];float q=(dx*dx+dy*dy)*iR2;if(q>=1)continue;int c=j*nx+k;float dt=(sm[c]-x[2])/(d_*1.1f);if(dt>=1)continue;float w=1-q;w=w*w*(1-dt*dt);sw[c]+=w;sz[c]+=w*x[2];su[c]+=w*v[0];sv_[c]+=w*v[1];sf[c]+=w*air[i];}}
   for(int c=0;c<n;c++){if(sw[c]>.02f){float w=1/sw[c];sz[c]=sz[c]*w+d_*.38f;su[c]*=w;sv_[c]*=w;sf[c]*=w;sm[c]=clampf(sw[c]*1.4f,0,1);}else{sm[c]=0;sz[c]=0;su[c]=sv_[c]=sf[c]=0;}}
   // smooth inside the water only, never across a step; two passes spread it a little under the banks
