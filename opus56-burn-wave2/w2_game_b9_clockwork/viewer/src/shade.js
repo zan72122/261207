@@ -40,6 +40,9 @@ float sunDyn(vec3 p,vec3 n){if(uShOn.y<.5)return 1.;return min(sunBox(uShDM,p+n*
 // 姫の足もとの、日陰でも消えない淡い影
 float footAO(vec3 p,vec3 n){vec3 d=p-uFoot.xyz;float q=dot(d.xz,d.xz);if(q>1.4||uFoot.w<=0.)return 1.;return 1.-uFoot.w*exp(-q*6.5)*smoothstep(.45,.0,abs(d.y))*clamp(n.y,0.,1.);}
 vec2 envUv(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
+// 広場の床を映す向きは、写した点と映す点のずれを直す（環境画は (0,2.2,-3) から写した）
+vec3 gP=vec3(0.,1e4,0.);float gW=0.;
+vec3 envFix(vec3 d){gW=0.;if(gP.y<50.&&gP.y>.0&&d.y<-.03){vec3 h=gP-d*(gP.y/d.y);float w=smoothstep(9.8,8.6,length(h.xz));gW=w;if(w>0.)d=normalize(mix(d,normalize(h-vec3(0.,2.2,-3.)),w));}return d;}
 vec3 envRad(vec3 d,float rough){return decE(textureLod(uEnv,envUv(d),sqrt(clamp(rough,0.,1.))*6.5).rgb);}
 vec3 ambient(vec3 n){return mix(uSkyDn,uSkyUp,n.y*.5+.5);}
 // 元作品の空気遠近（60 m から）＋ゲームの朝もや
@@ -51,7 +54,7 @@ void putFar(vec3 c,vec3 p){vec3 v=p-uCam;float D=length(v);if(uHaze.x>.001){floa
 void put(vec3 c,vec3 p){vec3 e=encE(air(c,p));outC=vec4(e+(hash12(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.,1.);}
 // 金属・塗り物の実時間の陰影（歯車、姫の飾り、鍵）
 vec3 pbr(vec3 alb,float rough,float metal,vec3 n,vec3 v,vec3 amb,float sun){float nv=max(dot(n,v),.02),nl=max(dot(n,uSunDir),0.);vec3 h=normalize(v+uSunDir);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);float a=max(rough*rough,.004),a2=a*a;float d=nh*nh*(a2-1.)+1.;float D=min(a2/(3.14159*d*d),60.);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f0=mix(vec3(.04),alb,metal);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);vec3 c=(alb*(1.-metal)*.31831+F*(D*G))*uSunE*(nl*sun);
-  vec3 r=reflect(-v,n);float hz=clamp(1.+r.y*1.4,.25,1.);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));c+=alb*(1.-metal)*amb+envRad(r,rough)*Fe*min(1.,ao*1.25+.10)*hz*mix(vec3(1.),mix(st,vec3(1.),min(1.,ao*1.1+.35)),metal);return c;}
+  vec3 r=reflect(-v,n);float hz=clamp(1.+r.y*1.4,.25,1.);r=envFix(r);hz=mix(hz,1.,gW*.9);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));c+=alb*(1.-metal)*amb+envRad(r,rough)*Fe*mix(min(1.,ao*1.25+.10),1.,gW*.7)*hz*mix(vec3(1.),mix(st,vec3(1.),min(1.,ao*1.1+.35+gW)),metal);return c;}
 // 旋盤で挽いた面：溝は円周に走るので、映り込みは半径の向きへ扇形に伸びる
 vec3 brushed(vec3 alb,float rough,vec3 n,vec3 v,vec3 rd,vec3 amb,float sun){vec3 tg=cross(n,rd);float nl=max(dot(n,uSunDir),0.),nv=max(dot(n,v),.03);vec3 h=normalize(v+uSunDir);float a=max(rough*rough,.012),ar=min(1.,a*2.6+.05),at=max(.02,a*.45);float hr=dot(h,rd)/ar,ht=dot(h,tg)/at,hn=dot(n,h);float q=hr*hr+ht*ht+hn*hn;float D=min(.3183/(ar*at*q*q),40.);vec3 F=alb+(1.-alb)*pow(1.-max(dot(v,h),0.),5.);vec3 c=F*D*uSunE*(nl*sun)/(4.*max(nv,.12)*max(nl,.12)+.02)*.9;
   float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 e=vec3(0.);float w=.42*sqrt(rough);for(int i=-1;i<=1;i++){vec3 m=normalize(n+rd*(float(i)*w));vec3 r=reflect(-v,m);if(dot(r,n)<0.)r=reflect(r,n);e+=envRad(r,rough*.85);}e*=.3333;vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));vec3 Fe=alb+(max(vec3(1.-rough),alb)-alb)*pow(1.-nv,5.);return c+e*1.22*Fe*min(1.,ao*1.25+.10)*mix(st,vec3(1.),min(1.,ao*1.1+.35));}

@@ -27,7 +27,7 @@ export class Plus {
   // ---- 花に水をやる
   get busy() { return !['idle', 'loose'].includes(this.w.st); }
   get holding() { return ['take2', 'walk', 'pour', 'back'].includes(this.w.st); }
-  ask() { const g = this.g, w = this.w; if (g.phase === 'noon' || g.phase === 'back' || w.st !== 'idle' || !g.pr) return; g.wind = null; if (g.go(this.P1.x, this.P1.z, this)) { if (w.st === 'idle') { w.st = 'go'; w.t = 0; } } }
+  ask() { const g = this.g, w = this.w; if (g.phase === 'noon' || g.phase === 'back' || !g.pr) return; if (w.st === 'loose') { /* 床に置いたままなら、台へ片付けてから取りに行く */ g.fx.burst(V(w.p.x, w.p.y + .2, w.p.z), 8, { c: [1, .7, .45], s: .025, v: .7, k: 1 }); w.st = 'idle'; this.can.rest(); } if (w.st !== 'idle') return; g.wind = null; if (g.go(this.P1.x, this.P1.z, this)) { if (w.st === 'idle') { w.st = 'go'; w.t = 0; } } }
   arrive() { const w = this.w; w.t = 0; if (w.st === 'go' || w.st === 'idle') w.st = 'take'; else if (w.st === 'walk') w.st = 'pour'; else if (w.st === 'back') w.st = 'put'; }
   // ほかの事を頼まれた：手に持っていれば、その場の床へ下ろす
   cancel() { const w = this.w; if (w.st === 'idle' || w.st === 'loose') return; if (this.holding || w.st === 'put' && w.t < .45) { w.st = 'loose'; w.t = 0; w.vy = 0; const q = this.can.at.elements; w.p = V(q[12], q[13], q[14]); w.yaw = this.g.yaw; w.b = 0; } else { w.st = 'idle'; if (!this.holding) this.can.rest(); } if (this.g.pr) this.g.pr.can = null; }

@@ -33978,6 +33978,9 @@ float sunDyn(vec3 p,vec3 n){if(uShOn.y<.5)return 1.;return min(sunBox(uShDM,p+n*
 // \u59EB\u306E\u8DB3\u3082\u3068\u306E\u3001\u65E5\u9670\u3067\u3082\u6D88\u3048\u306A\u3044\u6DE1\u3044\u5F71
 float footAO(vec3 p,vec3 n){vec3 d=p-uFoot.xyz;float q=dot(d.xz,d.xz);if(q>1.4||uFoot.w<=0.)return 1.;return 1.-uFoot.w*exp(-q*6.5)*smoothstep(.45,.0,abs(d.y))*clamp(n.y,0.,1.);}
 vec2 envUv(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
+// \u5E83\u5834\u306E\u5E8A\u3092\u6620\u3059\u5411\u304D\u306F\u3001\u5199\u3057\u305F\u70B9\u3068\u6620\u3059\u70B9\u306E\u305A\u308C\u3092\u76F4\u3059\uFF08\u74B0\u5883\u753B\u306F (0,2.2,-3) \u304B\u3089\u5199\u3057\u305F\uFF09
+vec3 gP=vec3(0.,1e4,0.);float gW=0.;
+vec3 envFix(vec3 d){gW=0.;if(gP.y<50.&&gP.y>.0&&d.y<-.03){vec3 h=gP-d*(gP.y/d.y);float w=smoothstep(9.8,8.6,length(h.xz));gW=w;if(w>0.)d=normalize(mix(d,normalize(h-vec3(0.,2.2,-3.)),w));}return d;}
 vec3 envRad(vec3 d,float rough){return decE(textureLod(uEnv,envUv(d),sqrt(clamp(rough,0.,1.))*6.5).rgb);}
 vec3 ambient(vec3 n){return mix(uSkyDn,uSkyUp,n.y*.5+.5);}
 // \u5143\u4F5C\u54C1\u306E\u7A7A\u6C17\u9060\u8FD1\uFF0860 m \u304B\u3089\uFF09\uFF0B\u30B2\u30FC\u30E0\u306E\u671D\u3082\u3084
@@ -33989,7 +33992,7 @@ void putFar(vec3 c,vec3 p){vec3 v=p-uCam;float D=length(v);if(uHaze.x>.001){floa
 void put(vec3 c,vec3 p){vec3 e=encE(air(c,p));outC=vec4(e+(hash12(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.,1.);}
 // \u91D1\u5C5E\u30FB\u5857\u308A\u7269\u306E\u5B9F\u6642\u9593\u306E\u9670\u5F71\uFF08\u6B6F\u8ECA\u3001\u59EB\u306E\u98FE\u308A\u3001\u9375\uFF09
 vec3 pbr(vec3 alb,float rough,float metal,vec3 n,vec3 v,vec3 amb,float sun){float nv=max(dot(n,v),.02),nl=max(dot(n,uSunDir),0.);vec3 h=normalize(v+uSunDir);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);float a=max(rough*rough,.004),a2=a*a;float d=nh*nh*(a2-1.)+1.;float D=min(a2/(3.14159*d*d),60.);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f0=mix(vec3(.04),alb,metal);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);vec3 c=(alb*(1.-metal)*.31831+F*(D*G))*uSunE*(nl*sun);
-  vec3 r=reflect(-v,n);float hz=clamp(1.+r.y*1.4,.25,1.);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));c+=alb*(1.-metal)*amb+envRad(r,rough)*Fe*min(1.,ao*1.25+.10)*hz*mix(vec3(1.),mix(st,vec3(1.),min(1.,ao*1.1+.35)),metal);return c;}
+  vec3 r=reflect(-v,n);float hz=clamp(1.+r.y*1.4,.25,1.);r=envFix(r);hz=mix(hz,1.,gW*.9);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));c+=alb*(1.-metal)*amb+envRad(r,rough)*Fe*mix(min(1.,ao*1.25+.10),1.,gW*.7)*hz*mix(vec3(1.),mix(st,vec3(1.),min(1.,ao*1.1+.35+gW)),metal);return c;}
 // \u65CB\u76E4\u3067\u633D\u3044\u305F\u9762\uFF1A\u6E9D\u306F\u5186\u5468\u306B\u8D70\u308B\u306E\u3067\u3001\u6620\u308A\u8FBC\u307F\u306F\u534A\u5F84\u306E\u5411\u304D\u3078\u6247\u5F62\u306B\u4F38\u3073\u308B
 vec3 brushed(vec3 alb,float rough,vec3 n,vec3 v,vec3 rd,vec3 amb,float sun){vec3 tg=cross(n,rd);float nl=max(dot(n,uSunDir),0.),nv=max(dot(n,v),.03);vec3 h=normalize(v+uSunDir);float a=max(rough*rough,.012),ar=min(1.,a*2.6+.05),at=max(.02,a*.45);float hr=dot(h,rd)/ar,ht=dot(h,tg)/at,hn=dot(n,h);float q=hr*hr+ht*ht+hn*hn;float D=min(.3183/(ar*at*q*q),40.);vec3 F=alb+(1.-alb)*pow(1.-max(dot(v,h),0.),5.);vec3 c=F*D*uSunE*(nl*sun)/(4.*max(nv,.12)*max(nl,.12)+.02)*.9;
   float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.3);vec3 e=vec3(0.);float w=.42*sqrt(rough);for(int i=-1;i<=1;i++){vec3 m=normalize(n+rd*(float(i)*w));vec3 r=reflect(-v,m);if(dot(r,n)<0.)r=reflect(r,n);e+=envRad(r,rough*.85);}e*=.3333;vec3 st=alb/max(max(alb.r,alb.g),max(alb.b,.02));vec3 Fe=alb+(max(vec3(1.-rough),alb)-alb)*pow(1.-nv,5.);return c+e*1.22*Fe*min(1.,ao*1.25+.10)*mix(st,vec3(1.),min(1.,ao*1.1+.35));}
@@ -34508,14 +34511,14 @@ Wear wear(inout vec3 a,inout float ro,inout float me,vec3 q,vec3 qn,float bev,fl
  vec4 A=tri(q,qn,.83),B=tri(q+7.3,qn,3.9);float n1=A.r*.62+B.r*.38,n2=A.a*.45+B.a*.55;
  if(me>.5){
   // (e) \u66C7\u308A\uFF1A\u96F2\u306E\u3088\u3046\u306A\u6FC3\u6DE1\u3002\u771F\u936E\u3068\u91D1\u306F\u8336\u3068\u30AA\u30EA\u30FC\u30D6\u3078\u3001\u8D64\u9285\u306F\u7126\u3052\u8336\u3078\u3001\u92FC\u306F\u3054\u304F\u5F31\u304F\u7070\u9752\u3078
-  float t=smoothstep(.40,.72,n1)*fd;vec3 base=a;vec3 olive=a*vec3(.72,.64,.44),brown=a*vec3(.66,.50,.36);vec3 tar=mix(mix(olive,brown,smoothstep(.35,.65,B.r)),a*vec3(.42,.32,.29),cu);tar=mix(tar,a*vec3(.80,.86,.96),steel);
+  float t=smoothstep(.40,.72,n1)*fd;vec3 base=a;vec3 olive=a*vec3(.80,.68,.44),brown=a*vec3(.74,.54,.36);vec3 tar=mix(mix(olive,brown,smoothstep(.35,.65,B.r)),a*vec3(.42,.32,.29),cu);tar=mix(tar,a*vec3(.80,.86,.96),steel);
   a=mix(a,tar,t*mix(.72,.36,steel));ro=mix(ro,min(.72,ro+.20),t);
   // (d) \u62ED\u3044\u305F\u8DE1\uFF1A\u5E2F\u72B6\u306B\u623B\u3063\u305F\u8276\u3002\u64E6\u308A\u50B7\uFF1A\u5411\u304D\u306E\u305D\u308D\u3063\u305F\u7D30\u3044\u7DDA
   float wipe=smoothstep(.60,.70,tri(q.yzx*vec3(1.,.35,1.)+2.1,qn.yzx,.55).r)*fd;a=mix(a,base*1.05,wipe*.6);ro=mix(ro,max(.14,ro-.13),wipe);
   if(D<9.){float near=smoothstep(9.,3.,D);vec3 u=abs(qn.y)>.7?q.xzy:abs(qn.x)>.7?q.zyx:q;float s1=texture(uTexN,vec2(u.x*17.+u.y*5.1,u.y*.41-u.x*.13)).a,s2=texture(uTexN,vec2(u.y*23.-u.x*9.,u.x*.37+u.y*.12)+.37).a;float s=smoothstep(.80,.93,s1)+.7*smoothstep(.82,.94,s2);w.lines=s*near*k;a*=1.+.30*w.lines*(1.-t);ro=clamp(ro+.16*w.lines*(B.g-.35),.10,.9);}
  }else{a*=1.+(n1-.5)*.22*fd;ro=clamp(ro+(n2-.5)*.20*fd,.08,.9);}
  // (b) \u51F9\u307F\u306E\u6CB9\u6C5A\u308C\uFF1A\u958B\u3051\u305F\u6240\u304B\u3089\u5965\u3078\u3001\u8336 \u2192 \u9752\u7D2B
- float deep=smoothstep(.80,.22,ao+(n2-.5)*.34);if(me>.5){vec3 oil=mix(vec3(.105,.066,.038),vec3(.040,.034,.052),smoothstep(.55,1.,deep));a=mix(a,oil,deep*.74*fd);ro=mix(ro,.56,deep*.6*fd);me=mix(me,.55,deep*.7*fd);}
+ float deep=smoothstep(.62,.12,ao+(n2-.5)*.34);if(me>.5){vec3 oil=mix(vec3(.150,.086,.044),vec3(.046,.037,.054),smoothstep(.55,1.,deep));a=mix(a,oil,deep*.52*fd);ro=mix(ro,.56,deep*.55*fd);me=mix(me,.70,deep*.6*fd);}
  // (a) \u89D2\uFF1A\u4F4E\u3044\u5468\u6CE2\u6570\u306E\u3080\u3089\u3067\u3001\u78E8\u304B\u308C\u305F\u533A\u9593\u3068\u6B8B\u3063\u305F\u533A\u9593\u306B\u5206\u3051\u308B
  float e=bev*smoothstep(.40,.60,A.r*.70+B.a*.34);w.edge=e*k;
  if(me>.5){vec3 lit=mix(a,vec3(1.)*max(a.r,max(a.g,a.b)),.0);lit=clamp(a*1.55+.03*vec3(1.,.86,.62),0.,.97);a=mix(a,lit,e*.80*fd);ro=mix(ro,.17,e*.72*fd);me=mix(me,1.,e*fd);}
@@ -34615,8 +34618,8 @@ void main(){vec3 n=normalize(vN);vec3 c=decE(vR);if(vL>.5){/* \u9060\u3044\u307B
     vs: `in vec2 aN;in vec4 aC,aR;in vec2 aU;out vec3 vP,vN,vA,vQ,vM;out vec4 vK,vD;out float vG;out vec2 vT;${OUT_ID}
 void main(){vT=aU/4096.;vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,q=p;vec3 n=unoct(aN);vec3 n0=n;ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);spin(id.y,p,n);float gl,aux;poke(id.x,p,n,gl,aux);float mk=aR.a;float me=mod(mk,16.);vK=vec4(aC.a,me/15.,floor(mk/16.),aux);vA=aC.rgb*aC.rgb;vM=aR.rgb/255.;vQ=q;vD=vec4(0.);vec4 ax4=id.y>=0?fetch(uShaft,id.y*3+1):vec4(1.);if(ax4.w<.5){vec3 o=fetch(uShaft,id.y*3).xyz,ax=normalize(ax4.xyz+vec3(0.,1e-5,0.));vec3 rd=p-o;rd-=ax*dot(rd,ax);vD=vec4(rd,smoothstep(.80,.95,abs(dot(n,ax))));}vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `in vec3 vP,vN,vA,vQ,vM;in vec4 vK,vD;in float vG;in vec2 vT;uniform float uWear;${IN_ID}
-void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float D=distance(uCam,vP);vec3 qx=dFdx(vQ),qy=dFdy(vQ),qn=normalize(cross(qx,qy));vec3 a=vA,amb=decE(vM);float ro=vK.x,me=vK.y;float wb=0.,ln=0.;
- if(vK.z>14.5||me>.5||abs(vK.z-2.)<.5){float bv=bevelOf(vN,vP);if(vK.z>14.5){float sl=slope(qx,qy,qn,vT.y);bv=max(bv,smoothstep(.28,.46,sl)*smoothstep(.97,.88,sl));}float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.);Wear w=wear(a,ro,me,vQ,qn,bv,ao,vId.y<0?smoothstep(.70,.97,n.y):0.,uWear,D);wb=w.edge;ln=w.lines;}else{vec4 t=tri(vQ,qn,1.3);a*=1.+(t.r-.5)*.35/(1.+D*.05);}float fd=1./(1.+D*.05);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=amb*.92+ambient(n)*.04;vec3 c;if(vK.y>.5&&vD.w>.02){float rl=length(vD.xyz);c=mix(pbr(a,ro,me,n,v,am,s),brushed(a*(1.+.10*(texture(uTexN,vec2(rl*2.7,.37)).r-.5)*fd),ro,n,v,vD.xyz/max(rl,.02),am,s),vD.w*smoothstep(.05,.2,rl)*(1.-.75*smoothstep(22.,75.,D))*smoothstep(.15,.7,me));}else{if(abs(vK.z-8.)<.5)a=pow(a,vec3(1.7));c=pbr(a,ro,me,n,v,am,s);}if(abs(vK.z-8.)<.5){/* \u82B1\u3073\u3089\u306F\u8584\u3044\u306E\u3067\u3001\u88CF\u304B\u3089\u306E\u65E5\u3082\u900F\u3051\u308B */float bk=max(0.,dot(-n,uSunDir));vec3 tc=a*a/max(.05,max(a.r,max(a.g,a.b)));c=c*.78+tc*(uSunE*(.05+.13*bk)*sunStatic(vP,uSunDir)+amb*.28);}c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`,
+void main(){gP=vP;vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float D=distance(uCam,vP);vec3 qx=dFdx(vQ),qy=dFdy(vQ),qn=normalize(cross(qx,qy));vec3 a=vA,amb=decE(vM);float ro=vK.x,me=vK.y;float wb=0.,ln=0.;
+ if(me>.5&&a.r>a.b*1.18)a*=vec3(1.09,.965,.88);/* \u539F\u7248\u306E\u91D1\u5C5E\u306F\u3001\u4E92\u3044\u306E\u6620\u308A\u8FBC\u307F\u3067\u5C11\u3057\u8D64\u307F\u306B\u5BC4\u308B */if(vK.z>14.5||me>.5||abs(vK.z-2.)<.5){float bv=bevelOf(vN,vP);if(vK.z>14.5){float sl=slope(qx,qy,qn,vT.y);bv=max(bv,smoothstep(.28,.46,sl)*smoothstep(.97,.88,sl));}float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.);Wear w=wear(a,ro,me,vQ,qn,bv,ao,vId.y<0?smoothstep(.70,.97,n.y):0.,uWear,D);wb=w.edge;ln=w.lines;}else{vec4 t=tri(vQ,qn,1.3);a*=1.+(t.r-.5)*.35/(1.+D*.05);}float fd=1./(1.+D*.05);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=amb*.92+ambient(n)*.04;vec3 c;if(vK.y>.5&&vD.w>.02){float rl=length(vD.xyz);c=mix(pbr(a,ro,me,n,v,am,s),brushed(a*(1.+.10*(texture(uTexN,vec2(rl*2.7,.37)).r-.5)*fd),ro,n,v,vD.xyz/max(rl,.02),am,s),vD.w*smoothstep(.05,.2,rl)*(1.-.75*smoothstep(22.,75.,D))*smoothstep(.15,.7,me));}else{if(abs(vK.z-8.)<.5)a=pow(a,vec3(1.7));c=pbr(a,ro,me,n,v,am,s);}if(abs(vK.z-8.)<.5){/* \u82B1\u3073\u3089\u306F\u8584\u3044\u306E\u3067\u3001\u88CF\u304B\u3089\u306E\u65E5\u3082\u900F\u3051\u308B */float bk=max(0.,dot(-n,uSunDir));vec3 tc=a*a/max(.05,max(a.r,max(a.g,a.b)));c=c*.78+tc*(uSunE*(.05+.13*bk)*sunStatic(vP,uSunDir)+amb*.28);}c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`,
     two: true
   },
   far: {
@@ -36338,7 +36341,7 @@ var lch = (L2, C, h) => {
   const a = C * Math.cos(h), b = C * Math.sin(h), l = (L2 + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L2 - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L2 - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => Math.max(8e-4, v));
 };
-var M = { bronze: { c: lch(0.56, 0.078, 66), r: 0.4, m: 1 }, iron: { c: lch(0.4, 0.035, 240), r: 0.34, m: 0 }, wood: { c: lch(0.52, 0.075, 62), r: 0.62, m: 0 }, dark: { c: lch(0.26, 0.035, 50), r: 0.7, m: 0 }, gold: { c: lch(0.8, 0.125, 84), r: 0.24, m: 1 }, brass: { c: lch(0.7, 0.1, 78), r: 0.34, m: 1 }, copper: { c: lch(0.62, 0.11, 45), r: 0.32, m: 1 }, steel: { c: lch(0.66, 0.018, 250), r: 0.28, m: 1 }, stone: { c: lch(0.84, 0.022, 82), r: 0.7, m: 0 }, marble: { c: lch(0.9, 0.014, 90), r: 0.34, m: 0 }, enamel: (h) => ({ c: lch(0.62, 0.13, h), r: 0.16, m: 0 }), pale: (h) => ({ c: lch(0.82, 0.075, h), r: 0.24, m: 0 }), glow: (h) => ({ c: lch(0.8, 0.13, h), r: 0.15, m: 0, e: 1 }) };
+var M = { bronze: { c: lch(0.56, 0.078, 66), r: 0.4, m: 1 }, iron: { c: lch(0.4, 0.035, 240), r: 0.34, m: 0 }, wood: { c: lch(0.52, 0.075, 62), r: 0.62, m: 0 }, dark: { c: lch(0.26, 0.035, 50), r: 0.7, m: 0 }, gold: { c: lch(0.8, 0.125, 84), r: 0.24, m: 1 }, brass: { c: lch(0.74, 0.118, 74), r: 0.3, m: 1 }, copper: { c: lch(0.62, 0.11, 45), r: 0.32, m: 1 }, steel: { c: lch(0.66, 0.018, 250), r: 0.28, m: 1 }, stone: { c: lch(0.84, 0.022, 82), r: 0.7, m: 0 }, marble: { c: lch(0.9, 0.014, 90), r: 0.34, m: 0 }, enamel: (h) => ({ c: lch(0.62, 0.13, h), r: 0.16, m: 0 }), pale: (h) => ({ c: lch(0.82, 0.075, h), r: 0.24, m: 0 }), glow: (h) => ({ c: lch(0.8, 0.13, h), r: 0.15, m: 0, e: 1 }) };
 var Kit = class {
   at(i2) {
     this.part = i2;
@@ -36451,8 +36454,8 @@ function propMat(o = {}) {
     u.uPg = { value: new Float32Array(N3) };
   }
   const VS4 = `in vec3 position,normal;in vec4 aC,aK;uniform mat4 modelMatrix;${N3 ? `uniform mat4 uB[${N3}];uniform float uPg[${N3}];` : ""}out vec3 vP,vN,vC,vK,vQ;out vec2 vO;void main(){mat4 M=modelMatrix${N3 ? "*uB[int(aK.w+.5)]" : ""};vec4 p=M*vec4(position,1.);vP=p.xyz;vQ=position;vN=normalize(mat3(M)*normal);vC=aC.rgb;vO=vec2(aC.a,${N3 ? "uPg[int(aK.w+.5)]" : "0."});vK=aK.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
-  const m = mat({ uniforms: u, vs: VS4, fs: LIT_F + `in vec3 vP,vN,vC,vK,vQ;in vec2 vO;uniform float uGlow,uEmit,uDim;uniform vec3 uTint;uniform vec4 uWr;void main(){${o.solid ? "" : "cutAway(vP);"}vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.05)n=-n;vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec3 a=vC;float ro=vK.x,me=vK.y;if(vK.z>.5)a*=uTint;else if(me>.5||ro<.30)wear(a,ro,me,vQ*uWr.y+uWr.w,qn,bevelOf(vN,vP*uWr.y),clamp(.62+.38*n.y,.3,1.)*vO.x,smoothstep(.75,.97,n.y)*uWr.z,uWr.x,distance(uCam,vP));else a*=.90+tri(vQ,qn,2.6).r*.2;float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=ambient(n)*vO.x;vec3 c=pbr(a,ro,me,n,v,am,s);if(vK.z>.5)c+=a*uEmit*(1.2+.8*pow(max(dot(n,v),0.),2.));c+=(c*1.6+vec3(.22,.14,.04))*(uGlow+vO.y);c+=ringLight(vP,c);put(c,vP);}`, ...o });
-  return { m, u, depth: mat({ vs: VS4, fs: `void main(){outC=vec4(1.);}`, side: DoubleSide }) };
+  const m = mat({ uniforms: u, vs: VS4, fs: LIT_F + `in vec3 vP,vN,vC,vK,vQ;in vec2 vO;uniform float uGlow,uEmit,uDim;uniform vec3 uTint;uniform vec4 uWr;void main(){gP=vP;${o.solid ? "" : "cutAway(vP);"}vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.05)n=-n;vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec3 a=vC;float ro=vK.x,me=vK.y;if(vK.z>.5)a*=uTint;else if(me>.5||ro<.30)wear(a,ro,me,vQ*uWr.y+uWr.w,qn,bevelOf(vN,vP*uWr.y),clamp(.62+.38*n.y,.3,1.)*vO.x,smoothstep(.75,.97,n.y)*uWr.z,uWr.x,distance(uCam,vP));else a*=.90+tri(vQ,qn,2.6).r*.2;float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=ambient(n)*vO.x;vec3 c=pbr(a,ro,me,n,v,am,s);if(vK.z>.5)c+=a*uEmit*(1.2+.8*pow(max(dot(n,v),0.),2.));c+=(c*1.6+vec3(.22,.14,.04))*(uGlow+vO.y);c+=ringLight(vP,c);put(c,vP);}`, ...o });
+  return { m, u, depth: mat({ uniforms: u, vs: VS4, fs: `void main(){outC=vec4(1.);}`, side: DoubleSide }) };
 }
 function bakeAO(g, k = 0.8, cells = 72) {
   const P = g.attributes.position, N3 = g.attributes.normal, C = g.attributes.aC, K = g.attributes.aK, I = g.index.array;
@@ -37175,7 +37178,7 @@ var Stations = class {
       const g = new Group();
       g.position.set(...d.pos);
       g.rotation.y = d.yaw;
-      const a = propMat(), b = propMat({});
+      const a = propMat({ wear: 0.45 }), b = propMat({ wear: 0.45 });
       a.u.uTint.value.set(1, 1, 1);
       const s = new Mesh(bakeAO(stand(HUES[i2])), a.m), w = new Mesh(bakeAO(wheel(HUES[i2])), b.m);
       w.position.y = 0.985;
@@ -37291,7 +37294,7 @@ void main(){float ly=aS.z,op=iB.x,rs=iB.y,wob=iB.w;vec3 p,n;float H=1.02*rs;floa
  else if(ly<6.5){float u=aS.x,v=aS.y;vec3 e=vec3(sin(aS.w),0.,cos(aS.w)),s=vec3(cos(aS.w),0.,-sin(aS.w));float a=.55+1.25*v,L=.74*rs;float w=.115*rs*sin(3.14159*(.06+.94*v*.98))*1.5;p=vec3(0.,.10+.22*H,0.)+(e*(1.-cos(a)+v*.25)*.62+vec3(0.,1.,0.)*(sin(a)-sin(.55))*.8)*L;vec3 nn=normalize(vec3(0.,1.,0.)*sin(a)-e*cos(a)*.6);p+=s*u*w+nn*abs(u)*w*.45;n=normalize(nn-s*u*.6);}
  else{float th=aS.y*1.45,r=.105*mix(.4,1.,op)*rs;p=top+vec3(cos(aS.x)*sin(th)*r,.02+cos(th)*r*.7,sin(aS.x)*sin(th)*r);p+=normalize(vec3(cos(aS.x)*sin(th),cos(th),sin(aS.x)*sin(th)))*.012*sin(aS.x*10.)*sin(aS.y*18.);n=normalize(vec3(cos(aS.x)*sin(th),cos(th),sin(aS.x)*sin(th)));}
  float sw=sin(uTime*1.3+iA.w*3.)*.03+wob*sin(uTime*22.)*.16;float y=max(0.,p.y);p.x+=sw*y*y;p.z+=cos(uTime*1.1+iA.w*5.)*.02*y*y;float yw=-iA.w;mat2 m=mat2(cos(yw),sin(yw),-sin(yw),cos(yw));float lean=.20*op;p.yz=mat2(cos(lean),sin(lean),-sin(lean),cos(lean))*(p.yz-vec2(top.y*.6,0.))+vec2(top.y*.6,0.);n.yz=mat2(cos(lean),sin(lean),-sin(lean),cos(lean))*n.yz;p.xz=m*p.xz;n.xz=m*n.xz;p*=step(.001,rs);vP=iA.xyz+p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
-    const FS2 = LIT_F + `in vec3 vP,vN;in vec4 vC;in vec2 vU;in float vB;void main(){cutAway(vP);vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float ly=vC.w;vec3 a;float tr=.6;float V=vU.y;if(ly<3.5){float vein=.5+.5*sin(vU.x*26.+sin(V*9.)*1.2);float in_=smoothstep(.0,.42,V);vec3 warm=vec3(.93,.60,.16);a=mix(warm,vC.rgb,in_);a=mix(a,mix(vC.rgb,vec3(.93,.86,.80),.42),smoothstep(.55,1.,V)*.75+.18*abs(vU.x));a*=.90+.10*vein*(1.-V*.5);a*=1.-.10*ly;tr=.95;}else if(ly<6.5){a=vec3(.13,.30,.075)*(1.+.5*V);if(ly>5.5)a*=.9+.4*(1.-smoothstep(.0,.08,abs(vU.x)));}else{a=vec3(.86,.50,.10)*(.8+.4*sin(vU.x*10.)*sin(V*18.));tr=.2;}
+    const FS2 = LIT_F + `in vec3 vP,vN;in vec4 vC;in vec2 vU;in float vB;void main(){gP=vP;cutAway(vP);vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float ly=vC.w;vec3 a;float tr=.6;float V=vU.y;if(ly<3.5){float vein=.5+.5*sin(vU.x*26.+sin(V*9.)*1.2);float in_=smoothstep(.0,.42,V);vec3 warm=vec3(.93,.60,.16);a=mix(warm,vC.rgb,in_);a=mix(a,mix(vC.rgb,vec3(.93,.86,.80),.42),smoothstep(.55,1.,V)*.75+.18*abs(vU.x));a*=.90+.10*vein*(1.-V*.5);a*=1.-.10*ly;tr=.95;}else if(ly<6.5){a=vec3(.13,.30,.075)*(1.+.5*V);if(ly>5.5)a*=.9+.4*(1.-smoothstep(.0,.08,abs(vU.x)));}else{a=vec3(.86,.50,.10)*(.8+.4*sin(vU.x*10.)*sin(V*18.));tr=.2;}
  float s=min(sunStatic(vP,vec3(0.,1.,0.)*.5),sunDyn(vP,vec3(0.,1.,0.)));float d=dot(n,uSunDir);vec3 c=a*(ambient(n)*.95+uSunE*.3183*s*(max(0.,(d+.2)/1.2)+max(0.,-d)*tr+.05));float f=pow(1.-max(dot(n,v),0.),3.);c+=ambient(v)*.10*f+uSunE*s*.03*pow(max(0.,dot(normalize(v+uSunDir),n)),30.);if(ly<3.5)c+=a*vec3(1.2,.8,.45)*.22*(1.-V)*(1.-V);if(ly>6.5)c+=a*(.5+1.4*vB);c+=(c*1.4+vec3(.10,.07,.03))*vB;c+=ringLight(vP,c);put(c,vP);}`;
     this.fl = new Mesh(g, mat({ vs: VS4, fs: FS2, side: DoubleSide }));
     this.fl.frustumCulled = false;
@@ -37328,7 +37331,7 @@ void main(){float ly=aS.z,op=iB.x,rs=iB.y,wob=iB.w;vec3 p,n;float H=1.02*rs;floa
     };
     this.props = [];
     const mk = (geo, y) => {
-      const p = propMat(), m = new Mesh(geo, p.m);
+      const p = propMat({ wear: 0.5 }), m = new Mesh(geo, p.m);
       m.position.y = y;
       this.group.add(m);
       this.props.push({ mesh: m, depth: p.depth, main: p.m, u: p.u });
@@ -37715,8 +37718,8 @@ var Carillon = class {
       s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r2, -d / 2);
       K.add(extr(s, h, b, 3, 6), m2, mul(T(0, y0 + h / 2, 0), RX(PI5 / 2)));
     };
-    slab(2.74, 0.86, 0.1, -0.02, M.stone);
-    slab(2.56, 0.7, 0.09, 0.08, M.marble);
+    slab(2.74, 0.86, 0.1, -0.02, { c: lch(0.74, 0.028, 78), r: 0.75, m: 0 });
+    slab(2.56, 0.7, 0.09, 0.08, { c: lch(0.8, 0.026, 80), r: 0.55, m: 0 });
     slab(2.585, 0.725, 0.016, 0.108, M.brass, 5e-3);
     for (const s of [-1, 1]) {
       K.add(creased(lathe([[0, 0.165], [0.105, 0.165], [0.108, 0.19], [0.092, 0.215], [0.06, 0.235], [0.052, 0.27], [0.058, 0.4], [0.05, 0.55], [0.043, 1.05], [0.041, 1.7], [0.046, 1.86], [0.06, 1.9], [0.06, 1.94], [0.046, 1.96], [0.046, 2.12], [0, 2.12]], 32)), iron, T(s * 1.13, 0, 0));
@@ -38114,7 +38117,7 @@ var Boats = class {
         K.add(new CylinderGeometry(32e-4, 32e-4, 0.034, 10), M.gold, mul(T(0, 0.066, -0.115), RX(PI6 / 2)));
         K.add(creased(lathe([[0, -0.034], [0.01, -0.034], [0.011, -0.028], [8e-3, 4e-3], [0, 4e-3]], 16)), M.brass, T(0, 0.054, -0.098));
       }
-      this.D.push({ i: i2, a: A0 + 0.045 + i2 * 0.066, v: 0, r: (i2 - 1) * 0.045, wound: 0, key: 0, kv: 0, pad: 0, hop: 0, yaw: 0, up: 0, y: -0.22 });
+      this.D.push({ i: i2, a: A0 + 0.045 + i2 * 0.066, v: 0, r: (i2 - 1) * 0.045, wound: 0, dir: 1, key: 0, kv: 0, pad: 0, hop: 0, yaw: 0, up: 1, y: -0.04 });
     }
     this.r = new Rigid(K, 12, { solid: true, wear: 0.5, scale: 3, cells: 130, ao: 0.7 });
     this.mesh = this.r.mesh;
@@ -38131,30 +38134,33 @@ var Boats = class {
     const d = this.D[i2];
     d.hop = 1;
     d.kv -= 14 * k;
-    if (this.wet > 0.5) d.wound = Math.min(12, d.wound + 6.5 * k);
+    d.wound = Math.min(12, d.wound + 6.5 * k);
+    if (this.wet < 0.3) d.dir = d.a - A0 > A1 - d.a ? -1 : 1;
   }
-  // wet：水が来ているか 0..1、back：庭が巻き戻る間は真
-  update(dt, wet, back) {
+  // flow：水車が回って水が流れているか 0..1（水そのものは、いつも張ってある）、back：庭が巻き戻る間は真
+  update(dt, flow, back) {
     this.t += dt;
-    this.wet = wet;
+    this.wet = flow;
     const D2 = this.D;
     for (const d of D2) {
-      const fl2 = wet > 0.5 && !back ? 0.22 : 0;
+      const wet = flow > 0.5 && !back;
+      if (wet) d.dir = -1;
       d.wound = Math.max(0, d.wound - dt);
-      const run = clamp5(d.wound / 1.2, 0, 1);
-      let v = fl2 - run * 0.62;
-      if (back) v = -0.9 * clamp5((d.a - (A0 + 0.045 + d.i * 0.066)) * 6, 0, 1);
-      if (wet < 0.3 && !back) v = 0;
+      const run = clamp5(d.wound / 1.2, 0, 1), home = A0 + 0.045 + d.i * 0.066;
+      let v = (wet ? 0.22 : 0) + run * 0.4 * (wet ? -1.5 : d.dir);
+      if (back) v = -0.9 * clamp5((d.a - home) * 6, 0, 1);
       d.v += (v - d.v) * (1 - Math.exp(-dt * 2.6));
       d.a += d.v * dt / RR;
       const lo = A0 + 0.02, hi = A1 - 0.02;
       if (d.a < lo) {
         d.a = lo;
         d.v = Math.max(0, d.v);
+        d.dir = 1;
       }
       if (d.a > hi) {
         d.a = hi;
         d.v = Math.min(0, d.v);
+        d.dir = -1;
       }
       for (const e of D2) if (e !== d) {
         const g = (d.a - e.a) * RR, sep = Math.abs(d.r - e.r) > 0.17 ? 0.02 : 0.37;
@@ -38169,11 +38175,13 @@ var Boats = class {
       const kt = d.wound > 0 ? 3.2 : 0;
       d.kv += (kt - d.kv) * (1 - Math.exp(-dt * 3));
       d.key += d.kv * dt;
-      d.pad += (run * -13 + (d.v - run * 0) * 3) * dt;
+      d.pad += (run * -13 + d.v * 3) * dt;
       d.hop = Math.max(0, d.hop - dt * 1.9);
-      const w = ss2(0.25, 0.8, wet), bed = WY(d.a) - 0.082, up2 = WY(d.a) + 4e-3 + Math.sin(this.t * 1.7 + d.i * 2) * 4e-3;
-      d.y = bed + 0.048 + (up2 - bed - 0.048) * w;
-      d.up = w;
+      d.y = WY(d.a) + 0.014 + Math.sin(this.t * 1.7 + d.i * 2) * 3e-3;
+      d.up = 1;
+      const up2 = d.wound > 0.2 ? d.dir < 0 ? 1 : 0 : wet || back ? 0 : d.face ?? 0;
+      d.face = up2;
+      d.turn = (d.turn ?? 0) + clamp5(up2 - (d.turn ?? 0), -dt * 0.7, dt * 0.7);
     }
     this.write();
   }
@@ -38181,8 +38189,7 @@ var Boats = class {
     for (const d of this.D) {
       const o = d.i * 4, B = this.r.B, r2 = RR + d.r, w = d.up, t = this.t, h = Math.sin(PI6 * d.hop);
       const yaw = Math.atan2(-Math.sin(d.a), -Math.cos(d.a)) + Math.sin(t * 0.5 + d.i * 1.9) * 0.12 * w, roll = (1 - w) * 0.2 * (d.i & 1 ? 1 : -1) + Math.sin(t * 1.4 + d.i) * 0.045 * w + Math.sin(d.hop * 14) * 0.16 * h, pit = Math.sin(t * 1.9 + d.i * 2.2) * 0.03 * w - clamp5(d.v, -0.5, 0.5) * 0.1;
-      d.turn = (d.turn ?? 0) + ((d.wound > 0.2 && w > 0.5 ? 1 : 0) - (d.turn ?? 0)) * 0.035;
-      const q = mul(T(Math.cos(d.a) * r2, d.y + h * 0.018, -Math.sin(d.a) * r2), RY(yaw + PI6 * ss2(0, 1, d.turn)), RX(pit), RZ(roll)), s = sm(1.06, 1.06, 1.06);
+      const q = mul(T(Math.cos(d.a) * r2, d.y + h * 0.018, -Math.sin(d.a) * r2), RY(yaw + PI6 * ss2(0, 1, d.turn ?? 0)), RX(pit), RZ(roll)), s = sm(1.06, 1.06, 1.06);
       q.multiply(s);
       B[o].copy(q);
       B[o + 1].copy(q).multiply(T(0, 0.02, 0.03)).multiply(RX(-0.03 * Math.sin(t * 1.3 + d.i))).multiply(T(0, -0.02, -0.03));
@@ -38206,8 +38213,8 @@ var Fountain = class {
     g.setIndex(I);
     const J = [];
     const add2 = (r2, a, yy, vr, vy, rad, end, d, va = 0) => J.push([x2 + Math.cos(a) * r2, yy, z + Math.sin(a) * r2, Math.cos(a) * vr - Math.sin(a) * va, vy, Math.sin(a) * vr + Math.cos(a) * va, rad, end, d]);
-    for (let i2 = 0; i2 < 7; i2++) add2(0.02, i2 * PI6 * 2 / 7 + 0.2, gy + 2.5, 0.2 + 0.05 * (i2 & 1), 4.5 - 0.25 * (i2 & 1), 0.03, gy + 2.06, 0.3);
-    add2(0, 0, gy + 2.5, 0.01, 4.9, 0.042, gy + 2.4, 0.3);
+    for (let i2 = 0; i2 < 7; i2++) add2(0.02, i2 * PI6 * 2 / 7 + 0.2, gy + 2.5, 0.2 + 0.05 * (i2 & 1), 5.4 - 0.5 * (i2 & 1), 0.036, gy + 2.06, 0.3);
+    add2(0, 0, gy + 2.5, 0.01, 6.2, 0.055, gy + 2.4, 0.3);
     for (let i2 = 0; i2 < 20; i2++) add2(0.605, i2 * PI6 / 10, gy + 2.075, 0.42, 0.1, 0.034, gy + 1.42, 0.22 + i2 % 3 * 0.01);
     for (let i2 = 0; i2 < 6; i2++) add2(1.25, i2 * PI6 / 3, gy + 1.335, 1.02, 0.25, 0.036, gy + 0.13, 0.1);
     for (let i2 = 0; i2 < 24; i2++) add2(1.165, (i2 + 0.5) * PI6 / 12, gy + 1.435, 0.3, 0.05, 0.026, gy + 0.13, 0.16);
@@ -38229,7 +38236,7 @@ var Fountain = class {
       side: DoubleSide,
       vs: `in vec2 aS;in vec4 iA,iB,iC;uniform float uOn;out vec3 vP,vN;out vec4 vU;
 void main(){float k=clamp((uOn-iC.x)*2.4,0.,1.);k=k*k*(3.-2.*k);vec3 v=iB.xyz*vec3(mix(.35,1.,k),sqrt(k),mix(.35,1.,k));float G=9.2,h=iA.y-iB.w;float te=(v.y+sqrt(max(0.,v.y*v.y+2.*G*h)))/G;float t=te*aS.x;vec3 p=iA.xyz+v*t-vec3(0.,.5*G*t*t,0.);vec3 d=normalize(v-vec3(0.,G*t,0.)+vec3(1e-4));vec3 e=normalize(uCam-p),s=normalize(cross(d,e));float r=iA.w*(1.+1.5*aS.x*aS.x)*(.55+.45*k);vN=normalize(s*aS.y*.9+cross(s,d)*sign(dot(cross(s,d),e))*sqrt(1.-.81*aS.y*aS.y));p+=s*aS.y*r;vP=p;vU=vec4(aS.x,aS.y,k,iC.y+t);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fs: LIT_F + `in vec3 vP,vN;in vec4 vU;void main(){if(vU.z<.01)discard;vec3 n=normalize(vN),v=normalize(uCam-vP);float q=(vU.w-fract(uTime*.5)*2.);float a=texture(uTexN,vec2(vU.y*.13+vU.w*0.+floor(vU.w)*.0+.21,q*1.7)).a,b=texture(uTexN,vec2(vU.y*.31+.6,q*3.9)).a;float f=a*.6+b*.4;float br=smoothstep(.15,1.,vU.x);float al=smoothstep(1.,.55,abs(vU.y))*mix(.80,smoothstep(.38,.62,f),br*.9+.1);al*=vU.z*(1.-.35*br);float s=sunStatic(vP,vec3(0.,1.,0.));vec3 r=reflect(-v,n);float fr=.05+.95*pow(1.-max(dot(n,v),0.),4.);vec3 foam=vec3(.80,.86,.88)*(ambient(n)*.95+uSunE*.3183*s*(.42+.40*max(dot(n,uSunDir),0.)+.5*pow(max(dot(-v,uSunDir),0.),3.)));vec3 gl=envRad(r,.12)*(.25+fr);vec3 c=mix(gl+foam*.30,foam,smoothstep(.40,.72,f)*(.45+.55*br));c+=uSunE*s*pow(max(dot(normalize(v+uSunDir),n),0.),60.)*.7;al=clamp(al,0.,.94);if(al<.02)discard;put(c,vP);outC.a=al;}`
+      fs: LIT_F + `in vec3 vP,vN;in vec4 vU;void main(){if(vU.z<.01)discard;vec3 n=normalize(vN),v=normalize(uCam-vP);float q=(vU.w-fract(uTime*.5)*2.);float a=texture(uTexN,vec2(vU.y*.13+vU.w*0.+floor(vU.w)*.0+.21,q*1.7)).a,b=texture(uTexN,vec2(vU.y*.31+.6,q*3.9)).a;float f=a*.6+b*.4;float br=smoothstep(.15,1.,vU.x);float al=smoothstep(1.,.55,abs(vU.y))*mix(.80,smoothstep(.38,.62,f),br*.9+.1);al*=vU.z*(1.-.35*br);float s=sunStatic(vP,vec3(0.,1.,0.));vec3 r=reflect(-v,n);float fr=.05+.95*pow(1.-max(dot(n,v),0.),4.);vec3 foam=vec3(.84,.90,.92)*(ambient(n)*1.35+uSunE*.3183*s*(.42+.40*max(dot(n,uSunDir),0.)+.5*pow(max(dot(-v,uSunDir),0.),3.)));vec3 gl=envRad(r,.12)*(.25+fr);vec3 c=mix(gl+foam*.30,foam,smoothstep(.40,.72,f)*(.45+.55*br));c+=uSunE*s*pow(max(dot(normalize(v+uSunDir),n),0.),60.)*.7;al=clamp(al,0.,.94);if(al<.02)discard;put(c,vP);outC.a=al;}`
     });
     m.blending = CustomBlending;
     m.blendSrc = SrcAlphaFactor;
@@ -38320,6 +38327,38 @@ var Can = class {
     return V6(...CAN.grip).applyMatrix4(this.at);
   }
 };
+var Contacts = class {
+  constructor(n) {
+    this.n = n;
+    const g = new InstancedBufferGeometry();
+    g.setAttribute("aS", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
+    g.setIndex([0, 2, 1, 0, 3, 2]);
+    this.A = new InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    this.B = new InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    this.A.usage = this.B.usage = DynamicDrawUsage;
+    g.setAttribute("iA", this.A);
+    g.setAttribute("iB", this.B);
+    g.instanceCount = n;
+    const m = mat({ transparent: true, depthWrite: false, side: DoubleSide, vs: `in vec2 aS;in vec4 iA,iB;out vec2 vS;out vec4 vB;void main(){vB=iB;vec2 q=aS*(iB.xy+vec2(iB.z));vS=q;float c=cos(iA.w),s=sin(iA.w);vec3 p=iA.xyz+vec3(q.x*c+q.y*s,.006,-q.x*s+q.y*c);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fs: `in vec2 vS;in vec4 vB;void main(){vec2 d=abs(vS)-vB.xy;float r=length(max(d,0.))+min(max(d.x,d.y),0.);float a=1.-smoothstep(-vB.z*.55,vB.z,r);a*=a*vB.w;if(a<.004)discard;outC=vec4(vec3(.055,.050,.075),a);}` });
+    m.blending = CustomBlending;
+    m.blendSrc = SrcAlphaFactor;
+    m.blendDst = OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = ZeroFactor;
+    m.blendDstAlpha = OneFactor;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -4;
+    this.mesh = new Mesh(g, m);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+  }
+  // 中心・向き・半幅・半奥行き・ぼかし・濃さ
+  set(i2, x2, y, z, yaw, w, d, soft, k) {
+    this.A.array.set([x2, y, z, yaw], i2 * 4);
+    this.B.array.set([w, d, soft, k], i2 * 4);
+    this.A.needsUpdate = this.B.needsUpdate = true;
+  }
+};
 
 // viewer/src/plus.js
 var V7 = (x2, y, z) => new Vector3(x2, y, z);
@@ -38352,6 +38391,12 @@ var Plus = class {
     this.w = { st: "idle", t: 0 };
     this.group = new Group();
     this.group.add(this.ducks.mesh, this.car.mesh, this.boats.mesh, this.can.mesh, this.fount.mesh);
+    this.con = new Contacts(14);
+    this.group.add(this.con.mesh);
+    const cc = CARILLON;
+    this.con.set(4, cc.x, h(cc.x, cc.z), cc.z, cc.yaw, 1.34, 0.4, 0.22, 0.62);
+    this.con.set(5, sd.x, h(sd.x, sd.z), sd.z, 0, 0.11, 0.11, 0.15, 0.6);
+    g.st.S.forEach((s, i2) => this.con.set(6 + i2, s.pos[0], s.pos[1], s.pos[2], 0, 0.34, 0.34, 0.2, 0.55));
     this.props = [this.ducks.prop, this.car.prop, this.boats.prop, this.can.prop];
     this.wet = touch.idx.get("plaza.rill");
   }
@@ -38442,10 +38487,9 @@ var Plus = class {
     if (i2 >= I.boat && i2 < I.boat + 3) {
       this.boats.wind(i2 - I.boat, 1);
       for (let q = 0; q < 3; q++) S2.play("ratchet", 0, 0.4, q * 0.07);
-      if (this.boats.wet > 0.4) {
-        S2.play("splash", 6, 0.7 * k);
-        fx.splash(V7(m.x, m.y - 0.06, m.z), 10, 1.1);
-      } else S2.play("wood", 5, 0.6 * k);
+      S2.play("splash", 6, 0.7 * k);
+      S2.play("wood", 5, 0.3 * k);
+      fx.splash(V7(m.x, m.y - 0.06, m.z), 8, 0.8);
       T2.ripple(V7(m.x, m.y - 0.1, m.z), WATER, 0.8 * k);
       return true;
     }
@@ -38469,7 +38513,13 @@ var Plus = class {
   }
   ask() {
     const g = this.g, w = this.w;
-    if (g.phase === "noon" || g.phase === "back" || w.st !== "idle" || !g.pr) return;
+    if (g.phase === "noon" || g.phase === "back" || !g.pr) return;
+    if (w.st === "loose") {
+      g.fx.burst(V7(w.p.x, w.p.y + 0.2, w.p.z), 8, { c: [1, 0.7, 0.45], s: 0.025, v: 0.7, k: 1 });
+      w.st = "idle";
+      this.can.rest();
+    }
+    if (w.st !== "idle") return;
     g.wind = null;
     if (g.go(this.P1.x, this.P1.z, this)) {
       if (w.st === "idle") {
@@ -38515,6 +38565,10 @@ var Plus = class {
       g.pos.z += (z - g.pos.z) * Math.min(1, dt * 5);
     };
     if (w.st === "idle") {
+      if (this.zd != null) {
+        if (Math.abs(g.rig.tDist - Math.min(this.zd, 4.3)) < 0.01) g.rig.tDist = this.zd;
+        this.zd = null;
+      }
       if (this.nudge > 0) C.at.copy(C.seat).multiply(new Matrix4().makeRotationZ(Math.sin(this.nudge * 20) * 0.05 * this.nudge)), C.r.B[1].copy(C.at);
       return;
     }
@@ -38558,17 +38612,25 @@ var Plus = class {
     }
     if (w.st === "pour") {
       const f = this.f, q = g.clock, u = Math.min(1, w.t / 0.55) * Math.min(1, Math.max(0, 3.5 - w.t) / 0.45), e = u * u * (3 - 2 * u);
+      const rig = g.rig;
+      if (rig.idle > 1) {
+        if (this.zd == null) this.zd = rig.tDist;
+        rig.tDist = Math.min(this.zd, 4.3);
+        const o = [1.95, -1.95].map((v) => wrap2(f.yaw + v - rig.tYaw)).sort((x2, y) => Math.abs(x2) - Math.abs(y))[0];
+        rig.tYaw += o * (1 - Math.exp(-dt * 2.4));
+        rig.idle = 1.2;
+      }
       face(f.yaw);
       slide(f.x, f.z);
       pr.can = { m: "pour", k: e, look: g.clock.pos[f.k] };
       this.held(e * 0.66, e);
       if (w.t > 0.55 && w.t < 3.05) {
         const o = C.rose(), s = Math.sin(g.yaw), c2 = Math.cos(g.yaw);
-        w.acc = (w.acc || 0) + dt * 130;
+        w.acc = (w.acc || 0) + dt * 84;
         while (w.acc > 1) {
           w.acc--;
-          const a = (R3() - 0.5) * 0.3, b = R3();
-          this.g.fx.glow({ x: o.x + (R3() - 0.5) * 0.03, y: o.y + (R3() - 0.5) * 0.03, z: o.z + (R3() - 0.5) * 0.03 }, { x: (s * c2 * 0 + s) * (0.35 + b * 0.45) + c2 * a, y: 0.1 - b * 0.25, z: c2 * (0.35 + b * 0.45) - s * a }, { s: 85e-4 + R3() * 5e-3, c: [0.62, 0.78, 0.86], k: 2, L: 0.46, gr: 9, dr: 0.1, a: 0.85, floor: this.g.pos.y + 0.01 });
+          const a = (R3() - 0.5) * 0.62, b = R3();
+          this.g.fx.glow({ x: o.x + (R3() - 0.5) * 0.062, y: o.y + (R3() - 0.5) * 0.055, z: o.z + (R3() - 0.5) * 0.062 }, { x: (s * c2 * 0 + s) * (0.35 + b * 0.45) + c2 * a, y: 0.1 - b * 0.25, z: c2 * (0.35 + b * 0.45) - s * a }, { s: 5e-3 + R3() * 45e-4, c: [0.34, 0.43, 0.48], k: 2, L: 0.46, gr: 9, dr: 0.1, a: 0.8, floor: this.g.pos.y + 0.01 });
         }
         if ((w.sn = (w.sn || 0) - dt) < 0) {
           w.sn = 0.3;
@@ -38672,6 +38734,10 @@ var Plus = class {
     const g = this.g, S2 = g.sound;
     this.car.update(dt, S2.beatNow(), S2.ev, S2.c ? S2.c.currentTime : 0, S2);
     this.ducks.update(dt);
+    this.ducks.D.forEach((d, i2) => {
+      const q = this.ducks.pos(i2), S3 = i2 ? 0.42 : 0.76, y = g.ground(q.x, q.z), up2 = Math.max(0, Math.min(1, 1 - (d.hop || 0) * 0.5));
+      this.con.set(i2, q.x, y, q.z, d.yaw ?? 0, 0.06 * S3, 0.1 * S3, 0.13 * S3, 0.66 * up2);
+    });
     const k = g.touch.aux[this.wet] || 0;
     this.boats.update(dt, k, g.phase === "back");
     this.fount.update(dt, g.fx, g.rig.cam.position, g.touch, S2);
@@ -38739,13 +38805,13 @@ var Game = class {
     };
     for (const s of ST) block(s.x, s.z, 0.42);
     for (const p of this.clock.pos) block(p.x, p.z, 0.16);
+    this.pos = V8(-0.9, 0, 3.4);
+    this.pos.y = nav.height(this.pos.x, this.pos.z, 0);
     const pl = this.plus = new Plus(this);
     pl.block(block);
     nav.renear();
     this.group.add(pl.group);
     this.props.push(...pl.props);
-    this.pos = V8(-0.9, 0, 3.4);
-    this.pos.y = nav.height(this.pos.x, this.pos.z, 0);
     this.yaw = PI8 * 0.92;
     this.base0 = touch.base;
     touch.special = { pos: (i2) => this.addPos(i2), fire: (i2, p, k, g) => this.addFire(i2, p, k, g) };
@@ -39080,16 +39146,16 @@ var Game = class {
     this.wind = null;
     this.struck = 0;
     this.sound.music(2, 0.28);
-    const L2 = 27.4;
-    this.rig.play({ L: L2, in: 1.8, out: 2.2, fov: 43, eye: (u) => {
+    const L2 = 28.2;
+    this.rig.play({ L: L2, in: 1.8, out: 2.4, fov: 43, eye: (u) => {
       const a = u * 0.1 - 0.3, e = [Math.sin(a) * 12.4, 8.6 - ss3(0, 9, u) * 1.4, Math.cos(a) * 12.4];
-      const b = [0.35, 3.5, 11.2], w = ss3(9.6, 13.6, u), h = ss3(14.3, 18.6, u), t = ss3(18.8, 24, u) * PI8, r2 = mix3(17, 8.4, ss3(18.8, 24, u));
-      const f = [Math.sin(t) * r2 + 0.2 * Math.cos(t), mix3(8.2, 3.9, ss3(18.8, 24.2, u)), Math.cos(t) * r2];
-      return u < 18.8 ? mix32(mix32(e, b, w), [0.2, 8.2, 17], h) : f;
+      const b = [0.35, 3.5, 11.2], w = ss3(9.6, 13.6, u), h = ss3(14, 17.8, u), t = ss3(18, 22.8, u) * PI8, r2 = mix3(17, 8, ss3(18, 22.8, u));
+      if (u < 18) return mix32(mix32(e, b, w), [0, 8.2, 17], h);
+      return mix32([Math.sin(t) * r2, mix3(8.2, 5.2, ss3(18, 22.8, u)), Math.cos(t) * r2], [0.7, 2.2, 18.2], ss3(21.2, 26, u));
     }, look: (u) => {
-      if (u < 18.8) return mix32(mix32([0, 0.5, -0.6], [0.7, 0.9, -20], ss3(9.2, 13, u)), [0.4, 1.6, -34], ss3(14.3, 18.6, u));
-      const t = ss3(18.8, 24, u), d = mix3(51, 36, t), a = t * PI8;
-      return [0.4 * (1 - t) - Math.sin(a) * d * 0.62, mix3(1.6, 1, t), mix3(17 - 51, 27.5, t)];
+      if (u < 18) return mix32(mix32([0, 0.5, -0.6], [0.7, 0.9, -20], ss3(9.2, 13, u)), [0, 1.6, -34], ss3(14, 17.8, u));
+      const t = ss3(18, 22.8, u), d = mix3(51, 36, t), a = t * PI8;
+      return [-Math.sin(a) * d * 0.62, mix3(1.6, 1.5, t), mix3(17 - 51, 27.5, t)];
     } });
     this.after(1.5, () => {
       const p = this.pos;
@@ -39103,9 +39169,9 @@ var Game = class {
       }
       this.plus.noonWarp(V8(p.x, 0, p.z));
     });
-    this.after(21, () => {
+    this.after(19.5, () => {
       this.turnTo = V8(0, 1.6, 27.5);
-      this.pr?.play("point", { target: this.turnTo, dur: 4.2 });
+      this.pr?.play("point", { target: this.turnTo, dur: 4.6 });
     });
   }
   noonStep(dt) {
@@ -39155,7 +39221,7 @@ var Game = class {
       far.sort((a, b) => T2.mid[a].z < T2.mid[b].z ? 1 : -1);
       far.slice(0, 40).forEach((i2, k) => T2.q.push({ i: i2, t: T2.t + 0.4 + k * 0.16, k: 0.7 }));
     }
-    if (t > 25.9) {
+    if (t > 26.6) {
       this.turnTo = null;
       this.plus.ducks.free();
       this.phase = "after";
@@ -41579,7 +41645,8 @@ G2.draw = () => {
   if (q.mv && g.power.sp > 0.01 && fc % q.mv === 0) G2.shad.movers(drawFor);
   const noon = g.phase === "noon", me = new Vector3(g.pos.x, g.pos.y + 0.75, g.pos.z);
   U.uFoot.value.set(g.pos.x, g.pos.y, g.pos.z, 0.42);
-  G2.shad.people(me, noon ? new Vector3(0, 0.5, 0) : me, noon ? 10.5 : 7.5, drawFor);
+  const ey = cam.position, fw = new Vector3(0, 0, -1).applyQuaternion(cam.quaternion), fl2 = Math.hypot(fw.x, fw.z) || 1, near2 = Math.min(8.5, Math.max(3, Math.hypot(ey.x - g.pos.x, ey.z - g.pos.z) + 2.5));
+  G2.shad.people(me, noon && g.pt < 14 ? new Vector3(0, 0.5, 0) : new Vector3(ey.x + fw.x / fl2 * near2, g.pos.y + 0.5, ey.z + fw.z / fl2 * near2), 10.5, drawFor);
   G2.world.lodK = post.rt.height / (2 * Math.tan(cam.fov * Math.PI / 360));
   G2.veg.setPass("main");
   G2.tris = G2.world.setPass("main", cam);
