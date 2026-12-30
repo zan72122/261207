@@ -46,6 +46,8 @@ export function buildWorld(scene) {
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = mix(x0, x1, i / nx), z = mix(z0, z1, j / nz); p.push(x, ground(x, z), z); c.push(...gcol(x, z)); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; ix.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); g.setIndex(ix); g.computeVertexNormals(); add(g, mSolid, false);
+    // 手前のつづき（縦長の画面でだけ見える）
+    { const nx = 48, nz = 14, p = [], c = [], ix = [], h9 = (x) => ground(x, 9); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = mix(x0, x1, i / nx), z = 8.8 + j * 1.3; p.push(x, z < 9 ? ground(x, z) - 0.02 : h9(x) - (z - 9) * 0.35, z); c.push(...gcol(x, z)); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; ix.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); g.setIndex(ix); g.computeVertexNormals(); add(g, mSolid, false); }
   }
   // 草
   {
@@ -156,7 +158,7 @@ export class Flowers {
     this.im = new InstancedMesh(B.geo(), m, cap); this.im.frustumCulled = false; this.im.castShadow = true; this.im.receiveShadow = true; for (let i = 0; i < cap; i++) { this.im.setMatrixAt(i, M.makeScale(0, 0, 0)); this.im.setColorAt(i, C.setHex(0xffffff)); } scene.add(this.im); this.L = []; this.cap = cap; this.k = 0;
   }
   ok(x, z) { return pondE(x, z) > 1.4 && hyp(x - NEST.x, z - NEST.z) > 1.95 && hyp((x - BED.x) / 1.25, z - BED.z) > 1.35 && hyp(x - SLAB.x, z - SLAB.z) > 1.6 && hyp(x - PEAK.x, z - PEAK.z) > 0.95 && Math.abs(x) < 7.6 && z > -4.4 && z < 5.2 && !(x < -3.8 && z < -2); }
-  add(x, z, color, delay = 0) { if (!this.ok(x, z)) return false; for (const f of this.L) if (hyp(f.x - x, f.z - z) < 0.24) return false; const f = { x, z, y: ground(x, z), s: rnd(0.72, 1.12), a: rnd(TAU), t: -delay }; const i = this.k++ % this.cap; this.L[i] = f; this.im.setColorAt(i, C.setHex(color)); this.im.instanceColor.needsUpdate = true; return true; }
+  add(x, z, color, delay = 0, keep) { if (!keep) { if (!this.ok(x, z)) return false; for (const f of this.L) if (hyp(f.x - x, f.z - z) < 0.24) return false; } const f = { x, z, y: ground(x, z), s: rnd(0.72, 1.12), a: rnd(TAU), t: -delay }; const i = this.k++ % this.cap; this.L[i] = f; this.im.setColorAt(i, C.setHex(color)); this.im.instanceColor.needsUpdate = true; return true; }
   ring(x, z, cols, n = 9, r0 = 0.75, r1 = 1.35) { let k = 0; for (let i = 0; i < n * 2 && k < n; i++) { const a = (i / n) * TAU * 1.31 + rnd(0.5), r = rnd(r0, r1) + (r0 > 0.6 && r0 < 1.5 ? 0.5 * Math.max(0, Math.sin(a)) ** 3 : 0); if (this.add(x + Math.cos(a) * r, z + Math.sin(a) * r * 0.9, cols[k % cols.length], k * 0.07)) k++; } return k; }
   step(dt) { let ch = false; this.L.forEach((f, i) => { if (f.t > 1.2) return; ch = true; f.t += dt; const s = f.t <= 0 ? 0 : f.s * ease.elastic(clamp(f.t / 1.1)); this.im.setMatrixAt(i, M.compose(P.set(f.x, f.y - 0.02, f.z), Q.setFromEuler(E.set(0.2, f.a, 0.1)), S.set(s, s, s))); }); if (ch) this.im.instanceMatrix.needsUpdate = true; this.im.count = this.L.length; this.im.visible = this.L.length > 0; }
 }

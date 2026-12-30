@@ -7,7 +7,7 @@ import { TYPES } from './egg.js';
 import { EYE, KIND } from './actors.js';
 import { FAIL } from './fails.js';
 
-const M = new Matrix4(), M2 = new Matrix4(), Q = new Quaternion(), Q2 = new Quaternion(), P = new Vector3(), S = new Vector3(), E = new Euler(), C = new Color();
+const M = new Matrix4(), M2 = new Matrix4(), Q = new Quaternion(), Q2 = new Quaternion(), HP = new Vector3(), P = new Vector3(), S = new Vector3(), E = new Euler(), C = new Color();
 export const KIN = { nest: 0, wool: 1, pants: 2, captain: 3 }; // ヒナの育ち
 const BACK = [[0, 1.42, 0.02], [-0.4, 1.32, -0.5], [0.42, 1.31, -0.46]]; // ひつじの背中の3つの席。新しい子が、いつも手前の0番
 
@@ -41,7 +41,7 @@ export function makeDetour(X) {
   const hopTo = (e, tx, ty, tz, H, T, done, o = {}) => { const a = { x: e.x, y: e.y, z: e.z, t: 0, q: e.q.clone() }; e.st = 'show'; e.piv = 0; e.t = 0; e.f = (e, d) => { a.t += d; const u = clamp(a.t / T), v = (q) => (typeof q === 'function' ? q() : q); e.x = mix(a.x, v(tx), u); e.z = mix(a.z, v(tz), u); e.y = mix(a.y, v(ty), u) + H * 4 * u * (1 - u); e.q.slerpQuaternions(a.q, Q.identity(), ease.io(u)); if (o.spin) e.q.multiply(Q2.setFromEuler(E.set(0, 0, o.spin * TAU * u))); if (u >= 1) { e.f = null; done(e); } }; };
   const stand = (e, fn) => { e.f = (e, d) => { const a = e.tx.step(d), b = e.tz.step(d); fn(e, d); e.q.setFromEuler(E.set(a, e.yaw || 0, b)); }; };
   const knockIn = (e, i) => { e.tx.kick(rnd(-5, 5)); e.tz.kick((i % 2 ? 1 : -1) * 6); e.ring = Math.min(1, e.ring + 0.3); e.glow = 0.3 + 0.2 * i; snd.play('knock', i * 3); snd.play('peep'); };
-  const shell = (e, cup) => { const i = eggs.indexOf(e); if (i >= 0) eggs.splice(i, 1); if (e.type === 6) G.goldOut = 0; e.q.identity(); piece('cap', e, rnd(-1.4, 1.4), 6, rnd(-0.4, 0.6)); if (cup) piece('cup', e, cup * rnd(1.9, 2.6), 3, 0.9); fx.burst('petal', e.x, e.y + 0.3, e.z, 14, 5, { s: 0.09, life: 2.6, g: 2.8, drag: 1.1, lo: 0.6, floor: 1, cols: CONF }); fx.burst('star', e.x, e.y + 0.3, e.z, 9, 4.6, { s: 0.11, life: 0.8, g: 4, cols: [0xffe26a, 0xffffff, TYPES[e.type].chick] }); };
+  const shell = (e, cup) => { const i = eggs.indexOf(e); if (i >= 0) eggs.splice(i, 1); if (e.type === 6) G.goldOut = 0; e.q.identity(); piece('cap', e, (cup || -1) * -rnd(2.2, 3), 6, -rnd(0.6, 1.2)); if (cup) piece('cup', e, cup * rnd(1.9, 2.6), 3, 0.9); fx.burst('petal', e.x, e.y + 0.3, e.z, 14, 5, { s: 0.09, life: 2.6, g: 2.8, drag: 1.1, lo: 0.6, floor: 1, cols: CONF }); fx.burst('star', e.x, e.y + 0.3, e.z, 9, 4.6, { s: 0.11, life: 0.8, g: 4, cols: [0xffe26a, 0xffffff, TYPES[e.type].chick] }); };
 
   // ── ひつじが おかあさん
   const riders = () => chicks.L.filter((c) => c.on === 'sheep');
@@ -67,13 +67,13 @@ export function makeDetour(X) {
 
   // ── あしの はえた たまご
   function toStone(e) {
-    const first = begin('stone'), T = plan('stone', first), n = eggs.filter((q) => q.st === 'show' && q.stone).length, sd = sheep.x > SLAB.x ? 1 : -1, tx = SLAB.x + clamp((e.x - SLAB.x) * -sd, 0.15, 0.8) * -sd + (n ? 0.5 : 0), tz = clamp(e.z, SLAB.z - 0.35, SLAB.z + 0.4); e.stone = 1; shot('stone', first, tx, 0.92, tz, 1.32); sheep.tx = sd > 0 ? 2.0 : -2.7; sheep.tz = -0.15; sheep.wait = 0; sheep.sp = 1.7; sheep.calm = 0; after(2.5, () => (sheep.sp = 0.55));
+    const first = begin('stone'), T = plan('stone', first), n = eggs.filter((q) => q.st === 'show' && q.stone).length, sd = sheep.x > SLAB.x ? 1 : -1, tx = SLAB.x + clamp((e.x - SLAB.x) * -sd, 0.15, 0.8) * -sd + (n ? 0.5 : 0), tz = clamp(e.z, SLAB.z - 0.35, SLAB.z + 0.4); e.stone = 1; shot('stone', first, tx, 0.92, tz, 1.32); G.noChase = G.t + FAIL.stone.beat.run[first ? 0 : 1] + 0.2; if (!hen.busy && !hen.base && !hen.tw && hen.act !== 'lay' && G.phase === 'play') { hen.act = null; G.stay = G.noChase; hen.go(SLAB.x - 2.25, SLAB.z + 0.35, () => { hen.yt = 1.2; }, first ? 4.6 : 6.5); } sheep.tx = sd > 0 ? 2.0 : -2.7; sheep.tz = -0.15; sheep.wait = 0; sheep.sp = 1.7; sheep.calm = 0; after(2.5, () => (sheep.sp = 0.55));
     hopTo(e, tx, SLAB.y + EB * e.s, tz, 0.35, T('land', () => {}), (e) => { e.piv = 1; snd.play('pop', 0.8); snd.play('sizzle', first ? 1.5 : 0.5); fx.ring(tx, SLAB.y + 0.05, tz, 0.8, 0.35, 0xffe0b0); see(tx, 0.9, tz); stand(e, (e, d) => { e.y = SLAB.y + (EB + 0.33 * (e.lg || 0)) * e.s + (e.up || 0); if (!e.lg && e.t > 0.3) { e.tz.kick(rnd(-1, 1) * 28 * d); } if (rnd() < d * 9) fx.add('puff', tx + rnd(-0.4, 0.4), SLAB.y + 0.1, tz + rnd(0, 0.4), { s: 0.05, grow: 0.14, life: 1.1, g: -1, vy: 0.5, drag: 0.8 }); if (e.dance) { const u = G.t * 13; e.up = Math.abs(Math.sin(u)) * 0.2; e.yaw = 0.5 * Math.sin(u * 0.5); if (Math.floor(u / Math.PI) !== e.fs) { e.fs = Math.floor(u / Math.PI); snd.play('step', e.fs % 2); fx.add('puff', e.x + (e.fs % 2 ? 0.15 : -0.15), SLAB.y + 0.05, e.z + 0.1, { s: 0.05, grow: 0.12, life: 0.6, g: -0.8, vy: 0.4 }); } } }); });
     T('notice', () => { e.crack = 0.5; e.bl = 2; snd.play('tinycrack'); for (let k = 0; k < 6; k++) fx.add('water', e.x + rnd(-0.4, 0.4), e.y + 0.5, e.z + 0.3, { s: 0.055, vx: rnd(-1.5, 1.5), vy: 1.9, life: 0.7 }); });
     T('ma', () => { e.tx.v = e.tz.v = 0; e.bl = 0; snd.play('blink'); log('stone', 'ma'); });
     T('punch', () => { ochi('stone'); e.crack = 0.5; e.lgT = 1; e.legs = 1; e.up = 0; snd.play('pop', 1.5); snd.play('up', 0.25); slow([[0.12, 0.25]]); e.tz.kick(5); fx.burst('star', e.x, SLAB.y + 0.2, e.z, 9, 3.4, { s: 0.09, life: 0.6, g: 4, cols: [0xffffff, 0xffe26a] }); hen.setEye(EYE.shock, 1.4); hen.open.x = 1; hen.jump(4); hen.flapT = 0.7; snd.play('shock'); sheep.setEye(EYE.shock, 1.2, EYE.oh); for (const c of chicks.L) { c.eye = EYE.shock; c.eT = 1.2; chicks.jump(c, 3); } });
     T('dance', () => { e.dance = 1; snd.play('atchi'); });
-    T('laugh', () => { laughAll('stone', e.x, e.y, e.z); found('stone', 1.2); });
+    T('laugh', () => { cz.at = 0.8; laughAll('stone', e.x, e.y, e.z); found('stone', 1.2); });
     T('run', () => { e.dance = 0; e.stone = 0; e.up = 0; log('stone', 'guide'); startRun(e, 10); });
     return true;
   }
@@ -88,11 +88,13 @@ export function makeDetour(X) {
     else { nextWay(e); e.rs = rnd(0.75, 1.15); snd.play('peep'); }
     const o = { x: e.x, z: e.z }; if (!home) G.avoid(o, 0.45); e.x = damp(e.x, o.x, 20, d); e.z = damp(e.z, o.z, 20, d); e.hop += d * (mv ? 17 : 12); const f = Math.floor(e.hop / Math.PI); if (f !== e.fs) { e.fs = f; snd.play('step', f % 2); if (mv) fx.add('puff', e.x, gy(e.x, e.z) + 0.05, e.z, { s: 0.04, grow: 0.12, life: 0.5, g: -0.4, vy: 0.3 }); }
     e.vy -= 14 * d; e.up = Math.max(0, (e.up || 0) + e.vy * d); if (e.up <= 0) e.vy = 0; const g = gy(e.x, e.z); e.gyy = damp(e.gyy ?? g, g, 14, d); e.y = e.gyy + (EB + 0.33 * (e.lg || 0)) * e.s + Math.abs(Math.sin(e.hop)) * 0.09 + e.up; e.q.setFromEuler(E.set(mv * 0.2 + a, e.yaw || 0, 0.13 * Math.sin(e.hop) + b, 'YXZ')); E.order = 'XYZ';
-    see(e.x, e.y, e.z); apart(d); if (G.phase === 'play' && !hen.busy && !hen.act && (e.hc = (e.hc || 0) - d) < 0) { e.hc = 0.45; hen.go(clamp(e.x - Math.sin(e.yaw) * 1.3, -5, 5), clamp(e.z - Math.cos(e.yaw) * 1.3, -2.4, 1.7), null, 3.1); }
+    for (const q of eggs) if (q !== e && (q.st === 'run' || q.st === 'show' && q.stone)) { const ax = e.x - q.x, az = e.z - q.z, m = hyp(ax, az) || 0.01; if (m < 1.2) { e.x += (ax / m) * (1.2 - m) * Math.min(1, 6 * d); e.z += (az / m) * (1.2 - m) * Math.min(1, 6 * d); } }
+    see(e.x, e.y, e.z); if (G.phase === 'play' && !(G.noChase > G.t) && !hen.busy && !hen.act && (e.hc = (e.hc || 0) - d) < 0) { e.hc = 0.45; hen.go(clamp(e.x - Math.sin(e.yaw) * 1.3, -5, 5), clamp(e.z - Math.cos(e.yaw) * 1.3, -2.4, 1.7), null, 3.1); }
     let i = 0; for (const c of chicks.L) if (c.st === 'walk' && i < 9) { const k = 1.0 + i * 0.42; c.run = 1; c.fol = 0; c.wait = 0; c.tx = e.x - Math.sin(e.yaw) * k + Math.sin(i * 2.4) * 0.3; c.tz = e.z - Math.cos(e.yaw) * k + Math.cos(i * 2.4) * 0.3; i++; }
     if (hyp(e.x - sheep.x, e.z - sheep.z) < 1.7 && sheep.y <= 0 && rnd() < d * 3) { sheep.jump(2.6); sheep.setEye(EYE.shock, 0.6, EYE.oh); }
   }
-  const apart = (d) => { const dx = hen.x - sheep.x, dz = hen.z - sheep.z, q = hyp(dx, dz) || 0.01; if (q < 1.55 && hen.y < 0.5 && !hen.base) { const v = (1.55 - q) * Math.min(1, 9 * d); hen.x += (dx / q) * v; hen.z += (dz / q) * v; } };
+  // めんどりが歩く時は、ひつじがよける。ひつじが背中で温めている時は、めんどりがよける
+  const apart = (d) => { const dx = hen.x - sheep.x, dz = hen.z - sheep.z, q = hyp(dx, dz) || 0.01, R = 1.95; if (q >= R || hen.base || hen.tw) return; const v = (R - q) * Math.min(1, 10 * d), ux = dx / q, uz = dz / q; if (sheep.sit || sheep.calm > 1 || eggs.some((e) => e.seat !== undefined)) { hen.x += ux * v; hen.z += uz * v; } else { sheep.x = clamp(sheep.x - ux * v, -3, 2.6); sheep.z = clamp(sheep.z - uz * v - v * 0.3, -1.3, 0.5); sheep.tx = sheep.x; sheep.tz = sheep.z; } };
   const stopRun = (e) => { if (G.runner === e) G.runner = null; for (const c of chicks.L) c.run = 0; if (!hen.busy && G.phase === 'play') hen.go(...hen.home, () => { hen.yt = 0.6; refill(); }, 4.6); };
   function caught(e) { stopRun(e); e.piv = 0; e.up = 0; G.caught++; G.miss = 0; snd.play('catch'); snd.play('giggle', 1.35); fx.burst('star', e.x, e.y, e.z, 12, 3.8, { s: 0.12, life: 0.8, g: 4, cols: [0xffe26a, 0xffffff, 0xffa8c4] }); hen.jump(3.6); hen.flapT = 0.6; hen.setEye(EYE.happy, 1); for (const c of chicks.L) { chicks.jump(c, 2.8); c.eye = EYE.happy; c.eT = 1; } }
   // 足のあるたまごは割れない。落ちても足で着地して、また走る
@@ -118,7 +120,7 @@ export function makeDetour(X) {
 
   // ── うんだ人に かえす：1こが 3こに
   const henFree = () => !hen.busy && !hen.walk && !hen.tw && !hen.base && hen.act !== 'faint' && hen.act !== 'lay' && hen.y < 0.05 && G.phase === 'play' && !yolks.L.some((y) => y.par === hen);
-  const PATH = [[-2.35, 1.0], [-1.25, 0.95], [-2.0, 3.6], [1.5, 0.75], [-1.0, 4.35]];
+  const PATH = [[-2.35, 1.0], [-1.25, 0.95], [0.1, 0.9], [1.5, 0.75], [-2.7, 3.7]];
   function toHen(e) {
     if (!henFree()) return false; const first = begin('hen'), T = plan('hen', first), V = V3(), top = () => { hen.headTop(M); return V.setFromMatrixPosition(M); }; hen.busy = 1; hen.act = null; hen.do('sit'); hen.yt = 0.45; shot('hen', first, hen.x + 0.9, 1.2, hen.z + 0.5, first ? 0.9 : 0.65);
     hopTo(e, () => top().x, () => V.y + 0.42, () => V.z, 0.7, T('land', () => {}), (e) => { snd.play('pop', 0.7); hen.sq.kick(-4); hen.setEye(EYE.shock, 1); hen.open.x = 0.6; see(hen.x + 0.3, 3, hen.z + 0.6); stand(e, (e, d) => { top(); e.x = V.x; e.y = V.y + 0.42; e.z = V.z; e.tz.kick(rnd(-1, 1) * 22 * d); }); });
@@ -132,7 +134,7 @@ export function makeDetour(X) {
       ochi('hen');       hen.strain = 0; hen.setEye(EYE.tight, 1.1); const out = eggs.filter((q) => q !== e && (q.st === 'rest' || q.st === 'bed')).length, n = out > 5 ? 1 : out > 4 ? 2 : 3; eggs.splice(eggs.indexOf(e), 1); if (e.type === 6) G.goldOut = 0; const L = [], used = new Set(eggs.filter((q) => q.st === 'bed' || q.st === 'lay').map((q) => q.slot)); hen.warmT = 0;
       const free = PATH.filter(([x, z]) => !eggs.some((q) => hyp(q.x - x, q.z - z) < 0.85) && !yolks.L.some((q) => !q.par && hyp(q.x - x, q.z - z) < 0.8)); for (let k = 0; k < n; k++) after(k * 0.24, () => {
         const q = newEgg({ type: k ? X.nextType() : e.type, st: 'bed', x: hen.x + 0.3, y: 0.7, z: hen.z + 0.4, big: k ? 0 : e.big, s: k ? 1 : e.s0 || 1 }); L.push(q); hen.jump(3.6 + k * 0.5); hen.flapT = 0.35; snd.play('pop', 1 + k * 0.25); snd.play('lay2', k); fx.burst('petal', q.x, 0.7, q.z, 9, 3.6, { s: 0.08, life: 1.4, g: 3, drag: 1, cols: CONF });
-        const sp = k ? free.shift() : null, bs = sp ? -1 : [2, 1, 0].find((i) => !used.has(i)); if (bs !== undefined && bs >= 0) used.add(bs); const to = sp || (bs !== undefined ? bedSlot(bs) : free.shift() || [-2.9 + rnd(0.4), 3.4]); q.hopping = 1;
+        const sp = k ? free.shift() : null, bs = sp ? -1 : [2, 1, 0].find((i) => !used.has(i)); if (bs !== undefined && bs >= 0) used.add(bs); const to = sp || (bs !== undefined ? bedSlot(bs) : free.shift() || X.clearSpot(-2.9 + rnd(0.4), 3.4)); q.hopping = 1;
         hopTo(q, to[0], gy(to[0], to[1]) + EB * q.s, to[1], 1.5, 0.62, (q) => { q.st = 'rest'; q.t = 0; q.fq = null; q.hopping = 0; q.tz.kick(5); snd.play('straw'); if (!sp) toBed(q); }, { spin: -1 }); }); hen.born = L; act('link.hen3');
     });
     T('count', () => { hen.setEye(EYE.shock, 0.8); hen.open.x = 1; hen.jump(4.6); hen.flapT = 0.8; snd.play('shock'); });
@@ -157,7 +159,7 @@ export function makeDetour(X) {
   function boo(e) { // 巣に着いた。みんなが喜びかけて……
     const first = begin('joke'), T = plan('joke', first), full = eggs.filter((q) => q.st === 'nest'), free = [...Array(CAP()).keys()].filter((i) => !full.some((q) => q.slot === i)), hid = (i) => { const [x, z] = slot(i); return full.filter((q) => { const [a, b] = slot(q.slot); return b > z + 0.1 && Math.abs(a - x) < 0.75; }).length; };
     const i = free.sort((a, b) => hid(a) - hid(b))[0] ?? 0; let [x, z] = slot(i), g = 0.19 + EB; e.slot = i; e.jn = 1; if (hid(i) && full.length) { g += 0.52; x = mix(x, NEST.x, 0.6); z = mix(z, NEST.z, 0.5); } // 見えない所しか空いていなければ、みんなの上にのる
- hopTo(e, x, g, z, 0.55, T('land', () => {}), (e) => { e.piv = 1; snd.play('place', G.count); snd.play('straw'); e.tz.kick(3); hen.jump(2.6); hen.flapT = 0.4; hen.setEye(EYE.happy, 1); for (const c of chicks.L) if (rnd() < 0.6) chicks.jump(c, 2.6); see(x, 0.8, z); shot('joke', first, NEST.x - 0.2, 1.05, NEST.z + 0.2, 0.95); stand(e, (e) => { e.x = x; e.y = g; e.z = z; }); });
+ hopTo(e, x, g, z, 0.55, T('land', () => {}), (e) => { e.piv = 1; snd.play('place', G.count); snd.play('straw'); e.tz.kick(3); hen.flapT = 0.4; hen.setEye(EYE.happy, 1); if (!hen.busy && !hen.base && !hen.tw && hen.act !== 'lay') { hen.act = null; G.stay = G.t + FAIL.joke.beat.end[0]; hen.go(NEST.x - 2.75, NEST.z - 0.55, () => { hen.yt = 0.9; }, 7.5); } else hen.jump(2.6); for (const c of chicks.L) if (rnd() < 0.6) chicks.jump(c, 2.6); see(x, 0.8, z); shot('joke', first, NEST.x - 0.2, 1.05, NEST.z + 0.2, 0.95); stand(e, (e) => { e.x = x; e.y = g; e.z = z; }); });
     T('stop', () => { snd.hush(FAIL.joke.hush); hen.setEye(EYE.open, 2); hen.flapT = 0; sheep.setEye(EYE.open, 2, EYE.flat); for (const c of chicks.L) { c.eye = EYE.open; c.eT = 0; } });
     T('giggle', () => { snd.play('kusu'); for (let k = 0; k < 6; k++) after(k * 0.08, () => e.tz.kick(k % 2 ? 4 : -4)); });
     T('ma', () => { e.gapT = 0.55; snd.play('blink'); log('joke', 'ma'); });
@@ -176,12 +178,22 @@ export function makeDetour(X) {
   function huddling(d) { const H = G.hud; H.t += d; const n = H.L.filter((c) => c.st === 'tuck' && c.inn).length; if (n > H.n) { hen.sq.kick(4); snd.play('chirp', n % 8, 0.12); snd.play('mofu', 0.4); H.n = n; } hen.lift = damp(hen.lift, n ? 0.16 + n * 0.035 : 0, 6, d); hen.base = Math.max(0.0001, hen.lift + 0.02 * Math.sin(G.rt * 2.6)); const all = n >= H.L.filter((c) => c.st === 'tuck').length || H.t > 3.4; if (all) H.s = (H.s || 0) + d; if (H.s > 0.5 && !H.z1) { H.z1 = 1; for (const c of H.L) { c.eye = EYE.sleep; c.eT = 9; } hen.setEye(EYE.sleep, 9); if (H.L.length) snd.play('lull'); for (let i = 0; i < 6; i++) after(i * 0.4, () => G.hud === H && fx.add('heart', hen.x + rnd(-0.6, 0.6), 2.1 + hen.lift, hen.z + 0.4, { s: 0.11, vy: 0.8, g: 0, life: 1.4, col: 0xff9db5, spin: 1.4 })); } if (H.s > (H.L.length ? 3.4 : 1.2)) endHuddle(); }
 
   // ── スプーンの下に何があるか → 行き先
-  const over = (c) => { const e = c.egg, u = ppu(), f = (o, h) => { const q = toScreen(o.x, h, o.z); return hyp(q[0] - c.sx, q[1] - c.sy) / u; }; if (f(sheep, 1.0) < 1.05 && sheep.y < 0.6) return 'sheep'; if (f(hen, 1.1) < 1.0) return 'hen'; if (hyp((e.x - SLAB.x) / 1.42, (e.z - SLAB.z) / 1.02) < 0.98) return 'stone'; if (pondE(e.x, e.z) < 0.99) return 'pond'; return null; };
-  const go = (w, e) => { if (G.phase !== 'play') return false; if (e.joke) { act('to.joke_out'); log('joke', 'start'); const y = burstOut(e, 1.9); react('shock', y, 0.6, 'joke'); found('joke', 3.4); return true; } return w === 'sheep' ? toSheep(e) : w === 'stone' ? toStone(e) : w === 'pond' ? toPond(e) : toHen(e); };
+  const over = (c) => {
+    const e = c.egg, u = ppu(), f = (o, h) => { const q = toScreen(o.x, h, o.z); return hyp(q[0] - c.sx, q[1] - c.sy) / u; }, a = toScreen(e.x, e.y, e.z), b = toScreen(e.x, e.y - 0.5, e.z);
+    // 指・たまごの中心・たまごの底の、どれかが石（池）の上に見えていれば乗ったことにする。まん中ほど小さい値
+    const on = (h, x, z, rx, rz) => { let m = hyp((e.x - x) / rx, (e.z - z) / rz); for (const [sx, sy] of [[c.sx, c.sy], a, b]) if (X.hit(sx, sy, h, HP)) m = Math.min(m, hyp((HP.x - x) / rx, (HP.z - z) / rz)); return m; };
+    const s = sheep.y < 0.6 ? f(sheep, 1.0) : 9, st = on(SLAB.y, SLAB.x, SLAB.z, 1.42, 1.02), pd = on(-0.05, POND.x, POND.z, POND.rx, POND.rz);
+    if (s < 1.05 && (st > 1 || s < 0.68)) return 'sheep'; if (f(hen, 1.1) < 1.0) return 'hen'; if (st < 1) return 'stone'; if (pd < 1) return 'pond'; return null; };
+  // めんどりが忙しい時：頭でぽんとはじいて、空いている所へ
+  function notNow(e) { const [x, z] = X.clearSpot(clamp(e.x + 1.6, -3.1, 3), clamp(e.z + 1.4, 0.8, 1.2), e); act('to.ground'); hen.sq.kick(4); hen.open.kick(8); snd.play('cluck', 3); snd.play('boing', 1.4); hopTo(e, x, gy(x, z) + EB * e.s, z, 1.3, 0.6, (e) => { e.st = 'rest'; e.t = 0; e.fq = null; e.tz.kick(5); snd.play('straw'); }, { spin: -1 }); e.hopping = 1; after(0.7, () => (e.hopping = 0)); return true; }
+  // お手本の手が来た時の「おいで」
+  function beckon(i) { if (i === 0) { sheep.jump(2.2); sheep.sq.kick(4); sheep.setEye(EYE.happy, 1.2, EYE.oh); snd.play('baa', 1.1); } if (i === 1) { snd.play('sizzle', 0.4); for (let k = 0; k < 8; k++) fx.add('puff', SLAB.x + rnd(-0.6, 0.6), SLAB.y + 0.08, SLAB.z + rnd(-0.3, 0.4), { s: 0.05, grow: 0.16, life: 1.1, g: -1, vy: 0.6, t: -k * 0.05 }); } if (i === 2) { rip(POND.x, POND.z, 1.2); snd.play('bubble'); } if (i === 3) { hen.jump(3); hen.flapT = 0.4; hen.setEye(EYE.happy, 1); snd.play('cluck', 2); } }
+  const go = (w, e) => { if (G.phase !== 'play') return false; e.way = w; if (e.joke) { act('to.joke_out'); log('joke', 'start'); const y = burstOut(e, 1.9); react('shock', y, 0.6, 'joke'); found('joke', 3.4); return true; } return w === 'sheep' ? toSheep(e) : w === 'stone' ? toStone(e) : w === 'pond' ? toPond(e) : toHen(e); };
   // 近くへ来ると、行き先のほうが「おいで」をする
   function invite(c, d) { const w = c.egg && c.egg.st === 'carry' ? over(c) : null; if (w && w !== c.inv) { c.inv = w; if (w === 'sheep') { sheep.sq.kick(3); sheep.setEye(EYE.open, 0.8, EYE.oh); snd.play('huh', 0.5); } if (w === 'hen') { hen.setEye(EYE.happy, 0.8); hen.wing.kick(5); snd.play('cluck', 1); } if (w === 'stone') snd.play('sizzle', 0.3); if (w === 'pond') { rip(c.x, c.z, 0.9); snd.play('bubble'); } } if (!w) c.inv = null; if (w === 'stone' && rnd() < d * 10) fx.add('puff', c.x + rnd(-0.6, 0.6), SLAB.y + 0.1, c.z + rnd(-0.3, 0.3), { s: 0.04, grow: 0.12, life: 0.9, g: -1, vy: 0.5 }); if (w === 'pond' && rnd() < d * 3) rip(c.x, c.z, 0.5); if (w === 'sheep') sheep.calm = Math.max(sheep.calm, 0.5); }
 
   function step(d) {
+    if (hen.walk || G.runner) apart(d); if (rnd() < d * 1.1) fx.add('puff', SLAB.x + rnd(-0.9, 0.9), SLAB.y + 0.06, SLAB.z + rnd(-0.5, 0.5), { s: 0.035, grow: 0.1, life: 1.5, g: -0.5, vy: 0.35, drag: 0.6 }); /* 石はいつも、うっすら湯気 */
     look.t2 += d; if (look.t2 > 2.2 && G.look === look) G.look = null;
     hen.strainK = damp(hen.strainK || 0, hen.strain ? 1 : 0, hen.strain ? 1.6 : 20, d); if (hen.strain) { hen.tilt.t = 0.07 * hen.strainK * Math.sin(G.rt * 55); hen.sq.t = -0.18 * hen.strainK; if (rnd() < d * 14 * hen.strainK) fx.add('water', hen.x + rnd(-0.4, 0.4), 2.1, hen.z + 0.4, { s: 0.055, vx: rnd(-1.6, 1.6), vy: 1.7, life: 0.6 }); } else if (hen.busy && !hen.act) { hen.tilt.t = 0; hen.sq.t = 0; } if (hen.busy && !hen.strain && hen.strainK > 0.01) { hen.sq.t = 0; hen.tilt.t = 0; }
     if (G.hud) huddling(d); const pt = G.phase === 'party' || G.dance > 0;
@@ -198,5 +210,5 @@ export function makeDetour(X) {
   const end = () => { dress(); legM.count = ln; legM.visible = ln > 0; if (ln) legM.instanceMatrix.needsUpdate = true; for (const m of [woolM, woolS]) { m.count = wn; m.visible = wn > 0; if (wn) m.instanceMatrix.needsUpdate = true; } ln = wn = 0; };
   // 続きから
   const restore = (c, w) => { if (w === 1) { const u = new Set(riders().map((q) => q.seat)), i = [0, 1, 2].find((i) => !u.has(i)); if (i !== undefined) ride(c, i); } if (w === 2 && boats.length < 2) { const b = launch(c, c.type, 0.3, boats.length * Math.PI); [b.x, b.z] = boatAt(b); b.sail = 1; b.yaw = 0; } };
-  return { over, go, invite, step, end, leg, running, caught, onFeet, stopRun, disguise, boo, find, burstOut, huddle, endHuddle, restore, boats, riders, startRun, log, guide };
+  return { over, notNow, beckon, go, invite, step, end, leg, running, caught, onFeet, stopRun, disguise, boo, find, burstOut, huddle, endHuddle, restore, boats, riders, startRun, log, guide };
 }
