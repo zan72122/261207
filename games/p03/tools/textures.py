@@ -281,6 +281,6 @@ def veg():
             W = f(w); B = np.dstack([f(cc[..., k]) for k in range(3)]) / np.maximum(W, 1e-5)[..., None]; q = (~m) & (W > 1e-3); c[q] = B[q]; m |= q; w = m.astype(float); cc = c * w[..., None]
         y, x = (i // 4) * A, (i % 4) * A; rgb[y:y + A, x:x + A] = c; al[y:y + A, x:x + A] = a
     Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('u1')).save(f'{OUT}/tex/veg_rgb.webp', quality=88, method=5); Image.fromarray((al * 255).astype('u1')).save(f'{OUT}/tex/veg_a.png', optimize=True)
-    bg = np.array([.55, .62, .68]); Image.fromarray(((bg + (rgb - bg) * al[..., None]) * 255).astype('u1')).save('/tmp/claude-0/s/533835740997/scratchpad/veg.jpg', quality=90)
+    bg = np.array([.55, .62, .68]); Image.fromarray(((bg + (rgb - bg) * al[..., None]) * 255).astype('u1')).save(__import__('os').path.join(__import__('tempfile').gettempdir(), 'p03_veg.jpg'), quality=90)
 for k, f in (('terrain', terrain), ('props', props), ('veg', veg)):
     if what in ('all', k): f()
