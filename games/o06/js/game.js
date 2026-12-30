@@ -299,7 +299,7 @@ const Game = (() => {
   function treeLife(a) {
     let l = null; for (const o of S.lamps) if (o.tree && o.lit && !o.held && (!l || o.litT > l.litT)) l = o; if (!l) { if (a.lamp && !S.lamps.includes(a.lamp)) a.lamp = null; return; }
     if (l.tree === a.tree) { a.lamp = l; return; } if (a.stT < 1.6 || !free() || S.phase === 'hush' || S.phase === 'thread' || S.phase === 'sleep') return;
-    const t0 = a.tree, t1 = l.tree, H1 = treeH(t1), side = l.x > t1.x ? -1 : 1, top = Math.max(a.y + .1, t0.y + treeH(t0) * .86), D0 = Math.hypot(t1.x - t0.x, t1.z - t0.z);
+    const t0 = a.tree, t1 = l.tree, H1 = treeH(t1), side = Math.abs(t1.x) > 9.5 ? -Math.sign(t1.x) : l.x > t1.x ? -1 : 1, top = Math.max(a.y + .1, t0.y + treeH(t0) * .86), D0 = Math.hypot(t1.x - t0.x, t1.z - t0.z);
     let f = clamp((l.gy + l.h - t1.y + .30) / H1, .30, .72); f = clamp(Math.min(f, (top - .45 - t1.y) / H1), .20, .72); const q = bough(t1, f, side); // すべるだけなので、出発の枝より低い所にしか着けない
     a.seat = { ...q }; a.lamp = l; a.tree = t1; a.path = { glide: 1, x0: a.x, y0: a.y, z0: a.z, top, t: 0, climb: 1.1 + (top - a.y) * .5, d: Math.max(2.2, D0 * 1.5 / QUIET.maxGlide) }; a.perch = 0; setSt(a, 'walk'); a.sleepy = 0; ev('climb', 'micro');
   }
@@ -324,7 +324,7 @@ const Game = (() => {
   }
   // ---- 遠くのふくろうの返事 ----
   function echo() {
-    S.echoAt = 0; S.echoT = S.t; const T = World.props.filter(p => p.z < -14), o = S.animals.find(a => a.sp === 'owl'), p = T.sort((a, b) => Math.abs(b.x - o.x) - Math.abs(a.x - o.x))[rnd() < .5 ? 0 : 1]; S.far = { t: 0, x: p.x, y: p.y + treeH(p) * .80, z: p.z + .5 * p.s };
+    S.echoAt = 0; S.echoT = S.t; const T = World.props.filter(p => p.z < -13.5 && Math.abs(p.x) < 11.5), o = S.animals.find(a => a.sp === 'owl'), p = T.sort((a, b) => Math.abs(b.x - o.x) - Math.abs(a.x - o.x))[rnd() < .5 ? 0 : 1]; S.far = { t: 0, x: p.x, y: p.y + treeH(p) * .80, z: p.z + .5 * p.s };
     Sound.farOwl(panOf(p.x)); ev('echo', 'micro'); for (const a of S.animals) if (a.found && a.st === 'rest' && a.sleepy <= 1) { a.look = [p.x, S.far.y, p.z]; a.lookT = 3.2; a.twitch = .6; }
   }
   function step(a, dx, dz, D, dt, calm, d) { // 一歩ずつ。さわがしいと立ち止まる

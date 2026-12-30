@@ -19,7 +19,8 @@ function run(style, seed, limit, micro) { // micro=false で「小さな変化�
   const L = S.log.filter(e => e[1] !== 'input' || style !== 'idle'), T = L.map(e => e[0]).filter(t => t > 1.5), g = T.slice(1).map((t, i) => t - T[i]).sort((a, b) => a - b), mj = L.filter(e => e[1] === 'major').map(e => e[0]), mg = mj.slice(1).map((t, i) => t - mj[i]).filter(x => x > 0).sort((a, b) => a - b), q = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : NaN, f = n => (L.find(e => e[2] === n) || [NaN])[0];
   return Object.assign(out, { first: f('kindle'), shadow: f('shadow'), found: f('found'), crystal: f('crystalSeen'), gMed: q(g, .5), g95: q(g, .95), gMax: g[g.length - 1], majMed: q(mg, .5), bad, freeze: walkT ? freeze / walkT : 0, lamps: S.lamps.length, animals: S.animals.filter(a => a.found).length, prints: S.stamps.length, nights: S.night, pets: S.count.pets, end: S.t });
 }
-module.exports = run;
+function sandbox() { const c = vm.createContext({ Math, console, Float32Array, Int32Array, Uint8Array, Int8Array, Uint16Array, Uint32Array, ArrayBuffer }); vm.runInContext(src, c); return c; }
+module.exports = run; run.sandbox = sandbox;
 if (require.main === module) {
   const styles = process.argv[2] ? process.argv[2].split(',') : ['gentle', 'explore', 'mash', 'idle', 'fuzz'], n = +process.argv[3] || 5, lim = +process.argv[4] || 300, F = v => v === undefined || Number.isNaN(v) ? '  -  ' : v.toFixed(1).padStart(5);
   for (const st of styles) for (let i = 0; i < n; i++) { const o = run(st, 11 + i * 17, lim); console.log(st.padEnd(8), 'seed', String(o.seed).padStart(3), '| 灯', F(o.first), '影', F(o.shadow), '発見', F(o.found), '結晶', F(o.crystal), 'オーロラ', F(o.aurora), `(灯${o.lampsAt || '-'} 動物${o.foundAt ?? '-'})`, '| 変化の間隔 中央', F(o.gMed), '95%', F(o.g95), '最長', F(o.gMax), '| 大きな変化 中央', F(o.majMed), '| 立ち止まり', (o.freeze * 100).toFixed(0) + '%', '異常', o.bad, '夜', o.nights, '跡', o.prints); }
