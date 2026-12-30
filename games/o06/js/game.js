@@ -17,7 +17,7 @@ const AZ = Math.PI / 180;
 const Game = (() => {
   const S = {
     t: 0, phase: 'play', phaseT: 0, seed: 1, night: 0, lamps: [], animals: [], queue: [], kindleCd: 0, cells: [], cov: 0,
-    pointers: new Map(), activity: 0, hush: 1, lastEvent: 0, lastMajor: -9, loud: -9, lastInput: 0, waveT: 14, waveX: -99, rise: 0, fall: 0, fallV: 1, aur: 0,
+    pointers: new Map(), activity: 0, hush: 1, lastEvent: 0, lastMajor: -9, loud: -9, lastInput: 0, waveT: 14, waveX: -99, windEnd: -9, rise: 0, fall: 0, fallV: 1, aur: 0,
     crystals: [], stars: 0, starList: [], stamps: [], newStamps: [], clearTrace: true, sprites: [], puffs: [], shoot: null, constel: {}, fade: 1, fadeTo: 0, moon: 0, moonAsk: 0, lift: 0, liftTo: 0, warmth: 0,
     dark: null, log: [], lampSeq: 0, title: 1, holdBreath: 0, skyTouch: { az: 0, el: 0, w: 0 }, count: { taps: 0, drags: 0, moved: 0, pets: 0 }
   };
@@ -379,7 +379,7 @@ const Game = (() => {
     // 風のうた：左から右へ、明かりが順に そっと息をする
     S.waveT -= dt; const lit = S.lamps.filter(l => l.lit); if (S.waveT < 0 && lit.length >= 3 && (S.phase === 'play' || S.phase === 'after')) { S.waveX = -15; S.waveT = 17 + rnd() * 5; ev('wave', 'micro', lit.length); S.waveShed = 2; Sound.gust(); }
     const wx0 = S.waveX; if (S.waveX > -90) { S.waveX += dt * 3.6; if (S.waveX > 15) S.waveX = -99; }
-    if (S.waveX > -90) { // 地吹雪：明かりの上を通るときだけ、その色に見える
+    if (S.waveX > -90) { S.windEnd = S.t; // 地吹雪：明かりの上を通るときだけ、その色に見える
       S.smoke = (S.smoke || 0) + dt * 15; while (S.smoke > 1) { S.smoke--; const z = rnd.range(-15, 3.5), x = S.waveX + rnd.range(-1.4, .6), [m, w] = lightAt(x, z), c = w ? w.col : [0, 0, 0]; puff(x, World.ground(x, z) + rnd.range(.06, .4), z, 1.7, .10, rnd.range(-.1, .1), rnd.range(.45, .95), rnd.range(1.3, 2.1), [.16 + c[0] * m * .7, .20 + c[1] * m * .7, .30 + c[2] * m * .7], .15, 1); }
       for (const p of World.props) if (S.waveShed > 0 && p.kind[0] === 'f' && p.z > -13 && wx0 < p.x && S.waveX >= p.x && rnd() < .4) { S.waveShed--; shed(p); }
     }
@@ -407,6 +407,7 @@ const Game = (() => {
       // 全部灯っても、すぐには始めない。手を止めて待つと、みんなが出てきて空がひらく。さわがしいままでも、いずれ必ずひらく
       S.allLit = S.allLit || S.t; const w = S.t - S.allLit; if (S.lamps.some(l => l.st === 'ember' || (l.st === 'kindle' && l.t < 2.2)) && w < 60) return;
       if ((S.lamps.some(l => l.held) && w < 24) || !free()) return; if (S.hush < .75 && w < 16) return; if (S.animals.some(a => a.st === 'greet' || a.st === 'walk' || a.st === 'shadow') && w < 22) return;
+      S.waveT = Math.max(S.waveT, 6); if (S.t - S.windEnd < 1.9) return; // 風が渡りきって、雪けむりが消えてから
       S.allLit = 0; S.phase = 'hush'; S.phaseT = 0; ev('hush'); Sound.hush();
     } else if (S.cov < .7) S.allLit = 0;
   }
