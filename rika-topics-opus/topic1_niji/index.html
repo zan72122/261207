@@ -36,9 +36,9 @@
 <main>
   <section style="--c:#2473B8">
     <div class="stage"><iframe title="定番のアニメ" srcdoc="&lt;!doctype html&gt;
-&lt;!-- 原理：白い日の光は、雨粒に入る・奥ではね返る・外へ出るたびに向きが変わる。曲がり方が色ごとに違うので、七色に分かれて出てくる（分散）。
-     担い手：お日さまから伸びる一本の白い光のリボン。大きな一粒の中で縁からほどけ、七色の扇になって、お日さまを背にしたお姫様へ届く。
-     粒が空へ帰ると、同じことをしている粒の集まりが虹になる。 --&gt;
+&lt;!-- 原理：白い日の光は、雨粒に入る・奥ではね返る・外へ出るたびに向きが変わる。曲がり方が色ごとに違うので、七色に分かれて出てくる。
+     担い手：お日さまから伸びる、一本の白い光のリボン。大きく近づいた一粒の中で、ふちからほどけて七色の扇になる。
+     空じゅうの粒にも光が届き、どの粒も同じように色を出す。その粒の集まりが虹。 --&gt;
 &lt;html lang=&quot;ja&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -60,29 +60,29 @@
     &lt;clipPath id=&quot;show3&quot;&gt;&lt;path id=&quot;front3&quot;/&gt;&lt;/clipPath&gt;
     &lt;path id=&quot;puff&quot; d=&quot;M-150 46C-196 46 -204 -14 -156 -22C-160 -72 -98 -92 -66 -58C-44 -112 44 -112 62 -52C98 -78 150 -52 142 -10C192 -8 190 46 146 46Z&quot;/&gt;
   &lt;/defs&gt;
-  &lt;path fill=&quot;#8AD0F0&quot; d=&quot;M0 0H960V540H0Z&quot;/&gt;
-  &lt;g fill=&quot;#A2DCF5&quot;&gt;
+  &lt;path id=&quot;sky&quot; d=&quot;M0 0H960V540H0Z&quot;/&gt;
+  &lt;g id=&quot;haze&quot;&gt;
     &lt;use href=&quot;#puff&quot; transform=&quot;translate(470 292) scale(1.05 .8)&quot;/&gt;
     &lt;use href=&quot;#puff&quot; transform=&quot;translate(905 232) scale(1.2 .95)&quot;/&gt;
   &lt;/g&gt;
-  &lt;path id=&quot;mist&quot; fill=&quot;#6FC0E8&quot;/&gt;
+  &lt;path id=&quot;mist&quot;/&gt;
   &lt;g id=&quot;bow&quot;&gt;&lt;/g&gt;
-  &lt;path fill=&quot;#6ABEE8&quot; d=&quot;M0 372C70 318 150 322 214 366C300 300 420 306 500 372C590 322 690 330 760 380C830 330 900 322 960 340V540H0Z&quot;/&gt;
+  &lt;path id=&quot;hill1&quot; d=&quot;M0 372C70 318 150 322 214 366C300 300 420 306 500 372C590 322 690 330 760 380C830 330 900 322 960 340V540H0Z&quot;/&gt;
   &lt;g transform=&quot;translate(20 74)&quot;&gt;
-    &lt;path fill=&quot;#4FACDD&quot; d=&quot;M31 248H65V330H31Z M54 215H96V330H54Z M85 240H117V330H85Z&quot;/&gt;
-    &lt;path fill=&quot;#3795CE&quot; d=&quot;M47 221 Q48 219 49 221 L69 248H27Z M74 175 Q75 173 76 175 L98 216H52Z M100 220 Q101 218 102 220 L121 240H81Z&quot;/&gt;
-    &lt;path fill=&quot;#3795CE&quot; d=&quot;M74 182V155L98 161L77 168V182Z M44 267V259 A4 4 0 0 1 52 259V267Z M70 243V232 A5 5 0 0 1 80 232V243Z M97 259V251 A4 4 0 0 1 105 251V259Z&quot;/&gt;
+    &lt;path id=&quot;walls&quot; d=&quot;M31 248H65V330H31Z M54 215H96V330H54Z M85 240H117V330H85Z&quot;/&gt;
+    &lt;path id=&quot;roofs&quot; d=&quot;M47 221 Q48 219 49 221 L69 248H27Z M74 175 Q75 173 76 175 L98 216H52Z M100 220 Q101 218 102 220 L121 240H81Z M74 182V155L98 161L77 168V182Z M44 267V259 A4 4 0 0 1 52 259V267Z M70 243V232 A5 5 0 0 1 80 232V243Z M97 259V251 A4 4 0 0 1 105 251V259Z&quot;/&gt;
   &lt;/g&gt;
-  &lt;path fill=&quot;#3F9FD5&quot; d=&quot;M0 402C60 366 130 372 176 412C260 366 380 372 446 416C540 368 640 372 720 420C800 372 890 372 960 398V540H0Z&quot;/&gt;
-  &lt;path fill=&quot;#1F7DB9&quot; d=&quot;M0 452C26 420 66 420 88 446C108 420 150 424 164 452C330 440 560 440 700 454C716 418 764 414 786 444C806 400 872 398 892 438C912 420 944 422 960 436V540H0Z&quot;/&gt;
-  &lt;path fill=&quot;#A6E3F8&quot; d=&quot;M0 468Q240 446 480 456T960 458V540H0Z&quot;/&gt;
-  &lt;g fill=&quot;#CFF2FD&quot;&gt;
+  &lt;path id=&quot;hill2&quot; d=&quot;M0 402C60 366 130 372 176 412C260 366 380 372 446 416C540 368 640 372 720 420C800 372 890 372 960 398V540H0Z&quot;/&gt;
+  &lt;path id=&quot;bushes&quot; d=&quot;M0 452C26 420 66 420 88 446C108 420 150 424 164 452C330 440 560 440 700 454C716 418 764 414 786 444C806 400 872 398 892 438C912 420 944 422 960 436V540H0Z&quot;/&gt;
+  &lt;path id=&quot;ground&quot; d=&quot;M0 468Q240 446 480 456T960 458V540H0Z&quot;/&gt;
+  &lt;g id=&quot;puddles&quot;&gt;
     &lt;ellipse cx=&quot;560&quot; cy=&quot;508&quot; rx=&quot;112&quot; ry=&quot;15&quot;/&gt;
     &lt;ellipse cx=&quot;846&quot; cy=&quot;488&quot; rx=&quot;72&quot; ry=&quot;9&quot;/&gt;
     &lt;ellipse cx=&quot;66&quot; cy=&quot;522&quot; rx=&quot;64&quot; ry=&quot;9&quot;/&gt;
   &lt;/g&gt;
-  &lt;ellipse fill=&quot;#6DC5EC&quot; cx=&quot;250&quot; cy=&quot;522&quot; rx=&quot;80&quot; ry=&quot;9&quot;/&gt;
-  &lt;path id=&quot;rain&quot; fill=&quot;#3F9FD5&quot;/&gt;
+  &lt;path id=&quot;ripples&quot;/&gt;
+  &lt;ellipse id=&quot;stand&quot; cx=&quot;264&quot; cy=&quot;522&quot; rx=&quot;84&quot; ry=&quot;9&quot;/&gt;
+  &lt;path id=&quot;rain&quot;/&gt;
   &lt;g id=&quot;sun&quot;&gt;
     &lt;path id=&quot;petals&quot; fill=&quot;#FFDC57&quot;/&gt;
     &lt;circle r=&quot;90&quot; fill=&quot;#FFFDEE&quot;/&gt;
@@ -95,9 +95,11 @@
     &lt;g clip-path=&quot;url(#show2)&quot;&gt;&lt;g id=&quot;part&quot;&gt;&lt;/g&gt;&lt;g id=&quot;fold&quot;&gt;&lt;/g&gt;&lt;/g&gt;
   &lt;/g&gt;
   &lt;g id=&quot;skin&quot;&gt;&lt;/g&gt;
+  &lt;path id=&quot;darts&quot; fill=&quot;#FFFDEE&quot;/&gt;
+  &lt;g id=&quot;minis&quot;&gt;&lt;/g&gt;
   &lt;path id=&quot;glints&quot; fill=&quot;#FFE27A&quot;/&gt;
   &lt;path id=&quot;grains&quot; fill=&quot;#FFFDEE&quot;/&gt;
-  &lt;g id=&quot;cloud&quot; fill=&quot;#5FA9D6&quot;&gt;&lt;use href=&quot;#puff&quot; transform=&quot;translate(0 0) scale(1.35 1.3)&quot;/&gt;&lt;use href=&quot;#puff&quot; fill=&quot;#74B9E2&quot; transform=&quot;translate(96 40) scale(1.1 .95)&quot;/&gt;&lt;/g&gt;
+  &lt;g id=&quot;cloud&quot;&gt;&lt;use id=&quot;cloud1&quot; href=&quot;#puff&quot; transform=&quot;scale(1.35 1.3)&quot;/&gt;&lt;use id=&quot;cloud2&quot; href=&quot;#puff&quot; transform=&quot;translate(96 40) scale(1.1 .95)&quot;/&gt;&lt;/g&gt;
   &lt;g id=&quot;princess&quot;&gt;
     &lt;g id=&quot;bob&quot;&gt;
       &lt;path fill=&quot;#743337&quot; d=&quot;M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z&quot;/&gt;
@@ -170,9 +172,13 @@
 &lt;script&gt;
 (() =&gt; {
   &#x27;use strict&#x27;;
-  const duration = 33;
-  const get = id =&gt; document.getElementById(id);
-  const set = (id, name, value) =&gt; get(id).setAttribute(name, value);
+  const duration = 34;
+  const nodes = {}, kept = {};
+  const get = id =&gt; nodes[id] || (nodes[id] = document.getElementById(id));
+  const set = (id, name, value) =&gt; {                    // 値が変わったときだけ書きかえる
+    const key = id + &#x27; &#x27; + name;
+    if (kept[key] !== value) get(id).setAttribute(name, kept[key] = value);
+  };
   const tr = (id, value) =&gt; set(id, &#x27;transform&#x27;, value);
   const n1 = v =&gt; Math.round(v * 10) / 10;
   const move = (id, x, y, a = 0, s = 1, sy = s) =&gt;
@@ -232,7 +238,7 @@
 
   // ---- 一粒の中の光の道すじ ----
   // 光は粒のまんなかより少し上に当たる。色ごとに曲がり方が少しずつちがい、赤がいちばん小さく、紫がいちばん大きい。
-  // 実際の差はごくわずかなので、目で見て分かる大きさまで広げている。並び順と向きは屈折の式どおり。
+  // 実際の差はごくわずかなので、目で見て分かる大きさまで広げている。色の並び順は実際と同じ。
   const strike = 30 * rad;
   const bend = RAINBOW.map((_, i) =&gt; (24.2 - .78 * i) * rad);
   const turnBack = b =&gt; 4 * b - 2 * strike;
@@ -241,7 +247,7 @@
   const unit = (p, q) =&gt; { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / d, (q[1] - p[1]) / d, d]; };
   const poly = p =&gt; &#x27;M&#x27; + p.map(q =&gt; n1(q[0]) + &#x27; &#x27; + n1(q[1])).join(&#x27;L&#x27;) + &#x27;Z&#x27;;
 
-  function optics(cx, cy, r, sink) {
+  function optics(cx, cy, r) {
     let a = 0;
     const at = q =&gt; {
       const u = Math.cos(q), v = Math.sin(q);
@@ -255,7 +261,7 @@
       enter: at(Math.PI - strike),
       back: bend.map(b =&gt; at(2 * b - strike)),
       leave: bend.map(b =&gt; at(4 * b - strike - Math.PI)),
-      heading: bend.map(b =&gt; Math.PI + a - turnBack(b) - sink)
+      heading: bend.map(b =&gt; Math.PI + a - turnBack(b))
     };
   }
 
@@ -271,7 +277,7 @@
   for (const [id, list] of Object.entries(layers))
     get(id).innerHTML = list.map((c, i) =&gt; `&lt;path id=&quot;${id}${i}&quot; fill=&quot;${typeof c === &#x27;number&#x27; ? RAINBOW[c] : WHITE}&quot;/&gt;`).join(&#x27;&#x27;);
 
-  function weave(o, cx, cy, r, w, fine, gone) {
+  function weave(o, cx, cy, r, w, gone) {
     const mid = 3, side = u =&gt; [u[1], -u[0]];          // 進む向きの左手側
     const across = (p, n) =&gt; p[0] * n[0] + p[1] * n[1];
     // 一本目：入口（全部まっ白）→ 奥の壁（赤は上、紫は下のふちから見えはじめる）
@@ -313,9 +319,8 @@
     });
     const go = rim.map((_, i) =&gt; { const q = mix(o.heading[0], o.heading[6], i / 7); return [Math.cos(q), Math.sin(q)]; });
     const goal = rim.map((p, i) =&gt; Math.min((p[0] - home.x - 8) / -go[i][0], (489 - p[1]) / go[i][1]));
-    const start = rim.map((p, i) =&gt; add(p, go[i], mix(-Math.min(3, r * .1), goal[i], gone))), end = rim.map((p, i) =&gt; add(p, go[i], goal[i]));
-    // 粒が遠ざかると、お姫様の目に届くのは一色だけになる
-    strand(&#x27;fan&#x27;, [start, end], fine[0] &gt; .99 ? seven : seven.map(([i]) =&gt; [i + .5 - fine[i] / 2, i + .5 + fine[i] / 2]));
+    const start = rim.map((p, i) =&gt; add(p, go[i], Math.min(goal[i], mix(-Math.min(3, r * .1), Math.max(...goal), gone)))), end = rim.map((p, i) =&gt; add(p, go[i], goal[i]));
+    strand(&#x27;fan&#x27;, [start, end], seven);
     // 粒の表面をまたぐところの継ぎ目をふさぐ
     const u0 = unit(sun, o.enter), s0 = side(u0), lip = [1, -1].map(k =&gt; {
       const p = add(o.enter, s0, k * w), q = [p[0] - cx, p[1] - cy], b = q[0] * u0[0] + q[1] * u0[1];
@@ -340,82 +345,112 @@
     return `M0 ${-h}Q${x * .42} ${mix(-h, y, .55)} ${x} ${y}A1 1 0 1 1 ${-x} ${y}Q${-x * .42} ${mix(-h, y, .55)} 0 ${-h}Z`;
   }
 
+  // しずく：k が大きさ。まるい腹のまん中が (x, y)
+  const shapes = {};
+  const tear = (x, y, k) =&gt; {
+    const key = Math.round(k * 50), z = key / 50;
+    if (!shapes[key]) {
+      const [a, b, c, d, e, f] = [3, 6, 7, 9, 14, 5].map(v =&gt; Math.round(v * z * 100) / 100);
+      shapes[key] = `c${a} ${b} ${c} ${d} ${c} ${e}a${c} ${c} 0 1 1 ${-e} 0c0 ${-f} ${n1(4 * z)} ${n1(-8 * z)} ${c} ${-e}Z`;
+    }
+    return `M${n1(x)} ${n1(y - 14 * k)}${shapes[key]}`;
+  };
+
   // ---- 空にのこった雨粒 ----
-  const centre = [760, 520], place = [700, 150];
-  const mist = [], beads = [{x: place[0], y: place[1], k: 3, wait: -.4}];
+  // 弧にそってならぶ粒が虹になる。赤が外、紫が内。はじめの一粒の場所は、弧の右よりのまん中の列
+  const arch = [640, 490], ringOf = k =&gt; 318 - 20 * k;
+  const onRing = (q, k) =&gt; [arch[0] + ringOf(k) * Math.cos(q * rad), arch[1] - ringOf(k) * Math.sin(q * rad)];
+  const place = onRing(75, 3), dash = 340, noon = 21.8;       // noon：空じゅうの粒へ光が出発する時刻
+  const reachAt = (x, y) =&gt; noon + (Math.hypot(x - sun[0], y - sun[1]) - 90) / dash;
+  const mist = [], beads = [];
   let seed = 7;
   const random = () =&gt; (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let k = -5; k &lt;= 15; k++) {
-    const R = 441 - 22 * k, gap = 23 / R;
+  for (let k = -17; k &lt;= 13; k++) {
+    const R = ringOf(k), gap = 21.5 / R;
     for (let q = Math.PI + gap * (k % 2 ? .5 : 0); q &gt; 0; q -= gap) {
-      const x = centre[0] + R * Math.cos(q) + (random() - .5) * 5, y = centre[1] - R * Math.sin(q) + (random() - .5) * 5;
-      if (x &gt; 985 || y &lt; -12 || y &gt; 470 || x &lt; 330) continue;
-      const far = Math.hypot(x - place[0], y - place[1]);
-      if (far &lt; 14) continue;
+      const x = arch[0] + R * Math.cos(q) + (random() - .5) * 4, y = arch[1] - R * Math.sin(q) + (random() - .5) * 4;
       const lit = k &gt;= 0 &amp;&amp; k &lt;= 6;
-      if (lit || random() &lt; .8) mist.push([x, y, 4.4 * step(x + random() * 60, 360, 520)]);
-      if (lit) beads.push({x, y, k, wait: far * .0062 + Math.abs(k - 3) * .1});
+      if (x &gt; 985 || y &lt; -12 || y &gt; 400 || x &lt; 300) continue;
+      if (Math.hypot(x - place[0], y - place[1]) &lt; 14) continue;
+      if (lit || random() &lt; .62) mist.push([x, y, .66 * step(x + random() * 90, 330, 470)]);
+      if (lit) beads.push([x, y, k, reachAt(x, y)]);
     }
   }
-  set(&#x27;mist&#x27;, &#x27;d&#x27;, mist.map(p =&gt; p[2] &gt; .4 ? disc(...p) : &#x27;&#x27;).join(&#x27;&#x27;));
+  beads.push([...place, 3, reachAt(...place)]);
+  set(&#x27;mist&#x27;, &#x27;d&#x27;, mist.map(p =&gt; p[2] &gt; .1 ? tear(...p) : &#x27;&#x27;).join(&#x27;&#x27;));
   get(&#x27;bow&#x27;).innerHTML = RAINBOW.map((c, i) =&gt; `&lt;path id=&quot;bow${i}&quot; fill=&quot;${c}&quot;/&gt;`).join(&#x27;&#x27;);
+  // 弧の上から選んだ粒。大きな一粒と同じことを、小さくして見せる
+  get(&#x27;minis&#x27;).innerHTML = RAINBOW.map((c, i) =&gt; `&lt;path id=&quot;mini${i}&quot; fill=&quot;${c}&quot;/&gt;`).join(&#x27;&#x27;) + &#x27;&lt;path id=&quot;chosen&quot; fill=&quot;#2589DD&quot;/&gt;&#x27;;
+  const units = [[153, 0], [143, 3], [131, 1], [120, 5], [109, 2], [98, 6], [87, 1], [63, 5], [52, 0], [41, 3], [30, 0]].map(([q, k]) =&gt; {
+    const p = onRing(q, k);
+    return beads.reduce((a, b) =&gt; b[2] === k &amp;&amp; Math.hypot(b[0] - p[0], b[1] - p[1]) &lt; a[0] ? [Math.hypot(b[0] - p[0], b[1] - p[1]), b] : a, [1e9])[1];
+  }).concat([beads[beads.length - 1]]).sort((a, b) =&gt; Math.atan2(a[1] - sun[1], a[0] - sun[0]) - Math.atan2(b[1] - sun[1], b[0] - sun[0]))
+    .map(([x, y, k, at], i) =&gt; [x, y, .42 * (i % 3), at + .42 * (i % 3)]);      // 近い向きの光が重ならないように、少しずつずらす
 
-  const showers = Array.from({length: 26}, (_, i) =&gt; [(i * 137) % 600 - 10, random(), .7 + .5 * random()]);
+  const showers = Array.from({length: 60}, (_, i) =&gt; [(i * .618) % 1 * 950 + 5, random(), .8 + .45 * random()]);
+  const splashes = Array.from({length: 13}, (_, i) =&gt; [(i * .618 + .3) % 1 * 940 + 10, 482 + random() * 48, random()]);
+
+  const skin = {};
+  const paint = (id, rainy, day, u) =&gt; { const c = tint(day, rainy, u); if (skin[id] !== c) set(id, &#x27;fill&#x27;, skin[id] = c); };
 
   function draw(t) {
-    // 雲がどくと、お日さまが出る
-    const cover = 1 - step(t, .7, 3.4) + step(t, 30, 32.8);
+    // 雨が止み、雲がどくと、お日さまが出る
+    const cover = 1 - step(t, 1.9, 4.6) + step(t, 29.8, 32.4), grey = 1 - step(t, 2.3, 4.8) + step(t, 30.2, 32.6);
+    paint(&#x27;sky&#x27;, &#x27;#6FA8CC&#x27;, &#x27;#8AD0F0&#x27;, grey); paint(&#x27;haze&#x27;, &#x27;#7FB4D4&#x27;, &#x27;#A2DCF5&#x27;, grey);
+    paint(&#x27;mist&#x27;, &#x27;#5590BA&#x27;, &#x27;#4FAFE4&#x27;, grey); paint(&#x27;hill1&#x27;, &#x27;#5796BF&#x27;, &#x27;#6ABEE8&#x27;, grey);
+    paint(&#x27;walls&#x27;, &#x27;#4587B3&#x27;, &#x27;#4FACDD&#x27;, grey); paint(&#x27;roofs&#x27;, &#x27;#34739F&#x27;, &#x27;#3795CE&#x27;, grey);
+    paint(&#x27;hill2&#x27;, &#x27;#3C7FAD&#x27;, &#x27;#3F9FD5&#x27;, grey); paint(&#x27;bushes&#x27;, &#x27;#22668F&#x27;, &#x27;#1F7DB9&#x27;, grey);
+    paint(&#x27;ground&#x27;, &#x27;#8CC2DC&#x27;, &#x27;#A6E3F8&#x27;, grey); paint(&#x27;puddles&#x27;, &#x27;#A9D3E8&#x27;, &#x27;#CFF2FD&#x27;, grey);
+    paint(&#x27;ripples&#x27;, &#x27;#7DB4D2&#x27;, &#x27;#A6E3F8&#x27;, grey); paint(&#x27;stand&#x27;, &#x27;#669FC2&#x27;, &#x27;#6DC5EC&#x27;, grey);
+    paint(&#x27;rain&#x27;, &#x27;#2A6C9C&#x27;, &#x27;#3F9FD5&#x27;, grey); paint(&#x27;cloud1&#x27;, &#x27;#48799E&#x27;, &#x27;#5FA9D6&#x27;, grey); paint(&#x27;cloud2&#x27;, &#x27;#5B8DB1&#x27;, &#x27;#74B9E2&#x27;, grey);
     move(&#x27;cloud&#x27;, mix(-330, 118, cover) + 5 * wave(t, 6), mix(40, 76, cover));
     move(&#x27;sun&#x27;, ...sun, 0, 1);
     set(&#x27;petals&#x27;, &#x27;d&#x27;, Array.from({length: 14}, (_, i) =&gt; {
       const q = (i / 14 + t / duration * 2 / 14) * 2 * Math.PI;
       return disc(96 * Math.cos(q), 96 * Math.sin(q), 25);
     }).join(&#x27;&#x27;));
-    const wet = 1 - step(t, .3, 2.6) + step(t, 31.3, 33);
-    set(&#x27;rain&#x27;, &#x27;d&#x27;, showers.map(([x, p, k], i) =&gt; {
-      if (wet * 26 &lt;= i) return &#x27;&#x27;;
-      const y = ((p + t * 11 / duration) % 1) * 640 - 40;
-      return `M${n1(x)} ${n1(y - 13 * k)}c${n1(3 * k)} ${n1(7 * k)} ${n1(7 * k)} ${n1(11 * k)} ${n1(7 * k)} ${n1(16 * k)}a${n1(7 * k)} ${n1(7 * k)} 0 1 1 ${n1(-14 * k)} 0c0 ${n1(-5 * k)} ${n1(4 * k)} ${n1(-9 * k)} ${n1(7 * k)} ${n1(-16 * k)}Z`;
+    const falls = (p, laps) =&gt; { const u = (t * laps / duration + p) % 1, born = (t - u * duration / laps + duration) % duration; return born &gt; 30.6 || born &lt; 2 ? u : -1; };
+    set(&#x27;rain&#x27;, &#x27;d&#x27;, showers.map(([x, p, k]) =&gt; { const u = falls(p, 12); return u &lt; 0 ? &#x27;&#x27; : tear(x, -24 + 600 * u, k); }).join(&#x27;&#x27;));
+    set(&#x27;ripples&#x27;, &#x27;d&#x27;, splashes.map(([x, y, p]) =&gt; {
+      const u = falls(p, 20), a = u &lt; 0 ? 0 : 17 * Math.sin(Math.PI * u), b = a * .22;
+      return a &gt; .5 ? `M${n1(x - a)} ${n1(y)}a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z` : &#x27;&#x27;;
     }).join(&#x27;&#x27;));
 
-    // しずくが一粒落ちてきて、空にとどまり、近づいて大きくなる。あとで空の自分の場所へもどる
-    const near = step(t, 3.6, 6.6) - step(t, 20.6, 24);
-    const r = mix(9.8, 136, near);
+    // さいごの一粒が落ちてきて空にとどまり、近づいて大きくなる。あとで空の自分の場所へもどる
+    const near = step(t, 4.5, 7.3) - step(t, 20.5, 22.6);
+    const r = mix(t &lt; 10 ? 10 : 7, 136, near);
     const cx = mix(place[0], 716, near) + near * 2 * wave(t, 9);
-    const cy = mix(mix(-60, place[1], 1 - (1 - ramp(t, .9, 3.4)) ** 2), 156, near) + near * 3 * wave(t, 7);
-    const since = t - 11.3;
+    const cy = mix(mix(-60, place[1], 1 - (1 - ramp(t, 1.9, 4.4)) ** 2), 158, near) + near * 3 * wave(t, 7);
+    const since = t - 11.6;
     const jelly = near * (.007 * wave(t, 13) + (since &gt; 0 ? .035 * Math.exp(-since * 1.5) * Math.sin(since * 9) : 0));
+    const point = t &lt; 12 ? mix(1, .24, step(t, 4.6, 7)) * (1 - step(t, 8.4, 9.8)) : step(t, 20.6, 22.3);
     tr(&#x27;drop&#x27;, `translate(${n1(cx)} ${n1(cy)}) scale(${(r * (1 - jelly)).toFixed(2)} ${(r * (1 + jelly)).toFixed(2)})`);
-    set(&#x27;drop&#x27;, &#x27;d&#x27;, dropShape(t &lt; 12 ? 1 - step(t, 3.5, 5.4) : 0));
-    set(&#x27;drop&#x27;, &#x27;fill&#x27;, tint(&#x27;#2589DD&#x27;, RAINBOW[3], step(t, 23.4, 24.2)));
-    show(&#x27;drop&#x27;, t &lt; 24.4);
+    set(&#x27;drop&#x27;, &#x27;d&#x27;, dropShape(point));
+    show(&#x27;drop&#x27;, t &gt; 1.9 &amp;&amp; t &lt; 22.6);
     set(&#x27;insideShape&#x27;, &#x27;r&#x27;, n1(r + .8));
     tr(&#x27;insideShape&#x27;, `translate(${n1(cx)} ${n1(cy)}) scale(${(1 - jelly).toFixed(4)} ${(1 + jelly).toFixed(4)})`);
 
-    // 光が届く時刻：お日さま → 粒 → 奥の壁 → 出口 → お姫様
-    const T = [6.6, 9.6, 11.3, 13.2, 15.7];
-    const on = t &gt; T[0] &amp;&amp; t &lt; 25;
-    for (const id of [&#x27;ribbon&#x27;, &#x27;fan&#x27;]) show(id, on);
-    for (const id of [&#x27;light&#x27;, &#x27;skin&#x27;]) show(id, on &amp;&amp; t &lt; 24.05);
+    // 光の先頭と、光のおしまいが通る時刻：お日さま → 粒 → 奥の壁 → 出口 → お姫様
+    const T = [7.3, 10.1, 11.7, 13.4, 15.7], Q = [18, 19.3, 19.8, 20.3, 21.1];
+    const on = t &gt; T[0] &amp;&amp; t &lt; Q[4], inside = on &amp;&amp; t &lt; Q[3];
+    show(&#x27;ribbon&#x27;, on &amp;&amp; t &lt; Q[1]); show(&#x27;fan&#x27;, on); show(&#x27;light&#x27;, inside); show(&#x27;skin&#x27;, inside);
     let glints = &#x27;&#x27;, grains = &#x27;&#x27;;
     if (on) {
-      const o = optics(cx, cy, r, .14 * (1 - near) * step(t, 20, 21)), w = r / 136 * 17;
+      const o = optics(cx, cy, r), w = r / 136 * 17;
       const [sx, sy, sd] = unit(sun, o.enter);
-      const tip = ramp(t, T[0], T[1]) * (sd + 12) - 17 * (1 - ramp(t, T[0], T[1]));
-      const left = step(t, 23.3, 24.1), tail = left * (sd - 4);
-      set(&#x27;ribbon&#x27;, &#x27;d&#x27;, left &lt; 1 ? `M${n1(sun[0] + sx * tail)} ${n1(sun[1] + sy * tail)}L${n1(sun[0] + sx * tip)} ${n1(sun[1] + sy * tip)}` : &#x27;&#x27;);
+      const tip = ramp(t, T[0], T[1]) * (sd + 12) - 17 * (1 - ramp(t, T[0], T[1])), tail = ramp(t, Q[0], Q[1]) * (sd - 2);
+      set(&#x27;ribbon&#x27;, &#x27;d&#x27;, `M${n1(sun[0] + sx * tail)} ${n1(sun[1] + sy * tail)}L${n1(sun[0] + sx * tip)} ${n1(sun[1] + sy * tip)}`);
       set(&#x27;ribbon&#x27;, &#x27;stroke-width&#x27;, n1(2 * w));
-      const fine = RAINBOW.map((_, i) =&gt; { const d = Math.abs(i - 3) * .32; return d ? 1 - step(t, 21.9 - d, 23.4 - d) : mix(1, .34, step(t, 21, 23.2)); });
-      const {u1, u2, rim, go, goal} = weave(o, cx, cy, r, w * (1 - step(t, 23.5, 24.1)), fine, step(t, 23.6, 24.5));
+      const {u1, u2, rim, go, goal} = weave(o, cx, cy, r, w, ramp(t, Q[3], Q[4]));
       const p1 = ramp(t, T[1], T[2]), p2 = ramp(t, T[2], T[3]), p3 = ramp(t, T[3], T[4]), open = r * .26;
-      set(&#x27;front1&#x27;, &#x27;d&#x27;, p1 &gt; 0 ? capsule(o.enter, u1, -r * .5, p1 * (u1[2] + r * .5) - open, open) : &#x27;&#x27;);
-      set(&#x27;front2&#x27;, &#x27;d&#x27;, p2 &gt; 0 ? capsule(o.back[3], u2, -r * .5, p2 * (u2[2] + r * .6) - open, r * .42) : &#x27;&#x27;);
-      show(&#x27;skin0&#x27;, p1 &gt; .06);
-      for (let i = 1; i &lt; 8; i++) show(&#x27;skin&#x27; + i, p3 &gt; .02 &amp;&amp; fine[0] &gt; .99);
+      set(&#x27;front1&#x27;, &#x27;d&#x27;, p1 &gt; 0 ? capsule(o.enter, u1, mix(-r * .5, u1[2] + 3, ramp(t, Q[1], Q[2])), p1 * (u1[2] + r * .5) - open, open) : &#x27;&#x27;);
+      set(&#x27;front2&#x27;, &#x27;d&#x27;, p2 &gt; 0 ? capsule(o.back[3], u2, mix(-r * .5, u2[2] + r * .1, ramp(t, Q[2], Q[3])), p2 * (u2[2] + r * .52) - r * .42, r * .42) : &#x27;&#x27;);
+      show(&#x27;skin0&#x27;, p1 &gt; .06 &amp;&amp; t &lt; Q[1]);
+      for (let i = 1; i &lt; 8; i++) show(&#x27;skin&#x27; + i, p3 &gt; .02);
       set(&#x27;front3&#x27;, &#x27;d&#x27;, p3 &gt; 0 ? disc(o.leave[3][0], o.leave[3][1], Math.max(1, p3 * 520)) : &#x27;&#x27;);
 
       // 流れているのが見えるように、光のつぶを乗せる
-      const flow = step(t, 15.2, 16.2) - step(t, 20, 20.8);
+      const flow = step(t, 15, 15.9) - step(t, 17.4, 18);
       if (flow &gt; 0) {
         const every = 128, run = (t * 112) % every;
         for (let s = run; s &lt; sd - 6; s += every) if (s &gt; 84) glints += disc(sun[0] + sx * s, sun[1] + sy * s, 5.5 * flow);
@@ -428,27 +463,49 @@
     }
     set(&#x27;glints&#x27;, &#x27;d&#x27;, glints); set(&#x27;grains&#x27;, &#x27;d&#x27;, grains);
 
-    // 同じことをしている粒の集まりが虹
-    const gone = t =&gt; step(t, 30, 31.6);
+    // 空じゅうの粒へ光が届き、どの粒も七つの色を出す。大きな一粒と同じこと
+    const minis = RAINBOW.map(() =&gt; &#x27;&#x27;);
+    let darts = &#x27;&#x27;, chosen = &#x27;&#x27;;
+    if (t &gt; 20.8 &amp;&amp; t &lt; 28) for (const [x, y, late, at] of units) {
+      const [ux, uy, d] = unit(sun, [x, y]), s = (t - noon - late) * dash + 90;
+      const b = Math.min(s, d - 6), a = Math.max(70, s - 74);
+      if (s &gt; 90 &amp;&amp; b - a &gt; 1) {
+        const w = 3.6 * step(b - a, 0, 16), nx = -uy * w, ny = ux * w, p = add(sun, [ux, uy], a), q = add(sun, [ux, uy], b);
+        darts += `M${n1(p[0] + nx)} ${n1(p[1] + ny)}L${n1(q[0] + nx)} ${n1(q[1] + ny)}L${n1(q[0] - nx)} ${n1(q[1] - ny)}L${n1(p[0] - nx)} ${n1(p[1] - ny)}Z` + disc(q[0], q[1], w) + disc(p[0], p[1], w);
+      }
+      const mine = x === place[0], size = 1.5 * (mine ? (t &gt; 22.58 ? 1 : 0) : step(t, 20.9, 22.1)) * (1 - step(t, at + 1, at + 1.9));
+      if (size &gt; .05) chosen += tear(x, y, mine ? Math.max(size, 1) : size);
+      const u = (t - at) / 1.9;
+      if (u &gt; 0 &amp;&amp; u &lt; 1) {
+        const [ex, ey] = unit([x, y], eye), mid = Math.atan2(ey, ex), out = 9 + 66 * step(u, 0, .6), inn = 6 + 69 * step(u, .5, 1);
+        for (let i = 0; i &lt; 7; i++) {
+          const q0 = mid + (i - 3.5) / 7 * .62, q1 = q0 + .62 / 7;
+          minis[i] += `M${n1(x + inn * Math.cos(q0))} ${n1(y + inn * Math.sin(q0))}L${n1(x + out * Math.cos(q0))} ${n1(y + out * Math.sin(q0))}L${n1(x + out * Math.cos(q1))} ${n1(y + out * Math.sin(q1))}L${n1(x + inn * Math.cos(q1))} ${n1(y + inn * Math.sin(q1))}Z`;
+        }
+      }
+    }
+    minis.forEach((d, i) =&gt; set(&#x27;mini&#x27; + i, &#x27;d&#x27;, d)); set(&#x27;darts&#x27;, &#x27;d&#x27;, darts); set(&#x27;chosen&#x27;, &#x27;d&#x27;, chosen);
+
+    // その粒の集まりが虹
     const rows = RAINBOW.map(() =&gt; &#x27;&#x27;);
-    for (const b of beads) {
-      const lit = step(t, 23.6 + b.wait, 24.5 + b.wait) * (1 - gone(t - (b.x - 330) * .0012));
-      if (lit &gt; .02) rows[b.k] += disc(b.x, b.y, 10.2 * lit + .35 * lit * Math.sin(t * 1.6 + b.x * .05));
+    if (t &gt; 23 &amp;&amp; t &lt; 33.4) for (const [x, y, k, at] of beads) {
+      const lit = step(t, at + 1.7, at + 2.6) * (1 - step(t, 30 + (x - 320) * .0016, 31.2 + (x - 320) * .0016));
+      if (lit &gt; .03) rows[k] += tear(x, y, 1.24 * lit + .04 * lit * Math.sin(t * 1.6 + x * .05));
     }
     rows.forEach((d, i) =&gt; set(&#x27;bow&#x27; + i, &#x27;d&#x27;, d));
 
     // お姫様
     const k = p =&gt; keys(t, p);
-    const glad = hold(t, 15.2, 16.4, 20.4, 21.4), cheer = hold(t, 25, 26.4, 29.8, 31);
+    const glad = hold(t, 15.2, 16.4, 18.4, 19.6), cheer = hold(t, 25.2, 26.6, 29.4, 30.6);
     pose({...home,
-      hop: 7 * bump(t, 15.9, 16.7) + 5 * bump(t, 16.9, 17.6) + 7 * bump(t, 26.1, 26.9) + 5 * bump(t, 27.1, 27.8),
-      look: k([[0, -5], [2.6, -5], [3.8, 7], [6.4, 7], [7.2, -4], [8, -1], [9.6, 7], [31, 7], [32.6, -5], [33, -5]]),
-      down: k([[0, -3], [6.4, -3], [7.2, -4], [9.6, -3], [13.2, -1], [15.4, 1], [20.4, 1], [22.4, -4], [31, -4], [33, -3]]),
-      tilt: k([[0, -5], [2.6, -5], [3.9, 4], [6.6, 4], [7.4, -4], [9.4, 3], [12, 5], [15.4, 1], [31, 2], [33, -5]]) + 3.5 * (glad + cheer) * wave(t, 12),
-      brow: 3 * hold(t, 4, 5.2, 14, 15.6) + 2 * hold(t, 23.4, 24.2, 25.4, 26.4),
-      eyes: blink(t, 1.6, 5.1, 8.6, 12.4, 16.6, 19.3, 22.6, 26.6, 29.4, 31.8),
-      smile: k([[0, .75], [3.4, .75], [4.6, .45], [13.4, .5], [15.8, 1.3], [20.4, 1.3], [22.4, .7], [25.2, 1.35], [30, 1.3], [33, .75]]),
-      left: 6 + 4 * wave(t, 8) + 46 * glad + 62 * cheer, right: 6 - 4 * wave(t, 8) + 34 * hold(t, 4.4, 5.6, 14.6, 15.4) + 60 * glad + 66 * cheer,
+      hop: 7 * bump(t, 15.9, 16.7) + 5 * bump(t, 16.9, 17.6) + 7 * bump(t, 26.4, 27.2) + 5 * bump(t, 27.4, 28.1),
+      look: k([[0, 2], [2, 2], [3, -5], [4.2, -5], [5.2, 7], [6.9, 7], [7.7, -4], [8.5, -1], [10.1, 7], [21, 7], [21.9, -4], [22.4, -4], [23.6, 7], [30, 7], [31, -5], [32.4, -5], [34, 2]]),
+      down: k([[0, -4], [6.9, -3], [7.7, -4], [10.1, -3], [13.4, -1], [15.6, 1], [19.8, 1], [21.4, -4], [31, -4], [34, -4]]),
+      tilt: k([[0, -3], [2, -3], [3, -5], [4.2, -5], [5.3, 4], [6.9, 4], [7.8, -4], [9.8, 3], [12.2, 5], [15.6, 1], [20.8, 3], [21.9, -4], [22.4, -4], [23.8, 3], [30, 2], [31.2, -4], [32.6, -4], [34, -3]]) + 3.5 * (glad + cheer) * wave(t, 12),
+      brow: 3 * hold(t, 4.8, 5.8, 14.2, 15.8) + 3 * hold(t, 22, 22.8, 25, 26),
+      eyes: blink(t, 1.5, 5.6, 8.9, 12.6, 16.8, 19.4, 21.4, 24.4, 28.6, 31.4),
+      smile: k([[0, .5], [2.6, .55], [4, .8], [5.4, .5], [13.6, .5], [16, 1.3], [19.2, 1.2], [21.4, .75], [23.6, .9], [25.4, 1.35], [29.6, 1.3], [31.6, .6], [34, .5]]),
+      left: 6 + 4 * wave(t, 8) + 46 * glad + 62 * cheer, right: 6 - 4 * wave(t, 8) + 34 * hold(t, 5.2, 6.4, 14.8, 15.6) + 60 * glad + 20 * hold(t, 22, 23, 25, 26.2) + 66 * cheer,
       breath: .9 * wave(t, 9)});
   }
 
@@ -487,7 +544,7 @@
         <dt>どの原理を</dt>
         <dd>白い光は、雨粒に入るとき、奥ではね返るとき、外へ出るときに向きが変わります。入るときと出るときの曲がり方が色ごとに少しちがうため、出てくるときには七つの色に分かれています。</dd>
         <dt>どう見せたか</dt>
-        <dd>空に残った一粒を、画面の半分の大きさまで近づけます。白い光のリボンが粒の中で縁からほどけ、七色の扇になってお姫様に届きます。粒が空へ帰ると、同じことをしているたくさんの粒が虹になります。</dd>
+        <dd>空に残った一粒を、画面の半分の大きさまで近づけます。白い光のリボンが粒の中で縁からほどけ、七色の扇になってお姫様に届きます。粒が空へ帰ると、こんどは空じゅうの粒に光が届き、どの粒も七つの色を出します。その粒の集まりが虹になります。</dd>
       </dl>
       <p class="note">色が並ぶ順番は実際と同じです。色の開き方や光の当たる場所は、見て分かるように変えています。</p>
     </div>
@@ -627,8 +684,12 @@
 (() =&gt; {
   &#x27;use strict&#x27;;
   const duration = 34;
-  const get = id =&gt; document.getElementById(id);
-  const set = (id, name, value) =&gt; get(id).setAttribute(name, value);
+  const nodes = {}, kept = {};
+  const get = id =&gt; nodes[id] || (nodes[id] = document.getElementById(id));
+  const set = (id, name, value) =&gt; {                    // 値が変わったときだけ書きかえる
+    const key = id + &#x27; &#x27; + name;
+    if (kept[key] !== value) get(id).setAttribute(name, kept[key] = value);
+  };
   const tr = (id, value) =&gt; set(id, &#x27;transform&#x27;, value);
   const n1 = v =&gt; Math.round(v * 10) / 10;
   const move = (id, x, y, a = 0, s = 1, sy = s) =&gt;
@@ -716,8 +777,15 @@
   for (let c = 0; c &lt; 27; c++) for (let k = 0; k &lt; 17; k++)
     drops.push([(c + .5) / 27 * 2 * half - half + (random() - .5) * 5, (k + (c % 2) / 2 + random() * .22) / 17]);
   const splashes = Array.from({length: 26}, (_, i) =&gt; [((i * .382) % 1 - .5) * 2 * half, Math.round(466 + random() * 66), random()]);
-  const tear = (x, y, k) =&gt;
-    `M${n1(x)} ${n1(y - 11 * k)}c${n1(3 * k)} ${n1(6 * k)} ${n1(7 * k)} ${n1(9 * k)} ${n1(7 * k)} ${n1(14 * k)}a${n1(7 * k)} ${n1(7 * k)} 0 1 1 ${n1(-14 * k)} 0c0 ${n1(-5 * k)} ${n1(4 * k)} ${n1(-8 * k)} ${n1(7 * k)} ${n1(-14 * k)}Z`;
+  const shapes = {};
+  const tear = (x, y, k) =&gt; {
+    const key = Math.round(k * 50), z = key / 50;
+    if (!shapes[key]) {
+      const [a, b, c, d, e, f] = [3, 6, 7, 9, 14, 5].map(v =&gt; Math.round(v * z * 100) / 100);
+      shapes[key] = `c${a} ${b} ${c} ${d} ${c} ${e}a${c} ${c} 0 1 1 ${-e} 0c0 ${-f} ${n1(4 * z)} ${n1(-8 * z)} ${c} ${-e}Z`;
+    }
+    return `M${n1(x)} ${n1(y - 11 * k)}${shapes[key]}`;
+  };
 
   // 雨粒の色。となりの色へは、あいだの色を三つ通って替わる
   const tones = RAINBOW.flatMap((c, i) =&gt; i &lt; 6 ? [0, .25, .5, .75].map(u =&gt; tint(c, RAINBOW[i + 1], u)) : [c]);
@@ -836,7 +904,7 @@
       const x = cx + drop[0], y = fallen(drop[1], t);
       if (x &lt; -12 || x &gt; 972 || (drop === chosen &amp;&amp; t &gt; T[0] &amp;&amp; t &lt; 33)) continue;
       if (roofR &gt; 8 &amp;&amp; Math.abs(x - roof[0]) &lt; roofR + 4 &amp;&amp; y &gt; roof[1] - 74 * home.s * Math.sqrt(Math.max(0, 1 - ((x - roof[0]) / (roofR + 4)) ** 2))) continue;
-      const r = Math.hypot(x - centre[0], y - centre[1]), v = (ring(0) - r) / 23.5 + .5;
+      const r = Math.sqrt((x - centre[0]) ** 2 + (y - centre[1]) ** 2), v = (ring(0) - r) / 23.5 + .5;
       let glow = 0;
       if (t &gt; 18 &amp;&amp; v &gt; 0 &amp;&amp; v &lt; 7) {
         const far = Math.abs(Math.atan2(centre[1] - y, centre[0] - x) - lean) * r;
@@ -942,8 +1010,8 @@
   </section>
   <section style="--c:#1B7A73">
     <div class="stage"><iframe title="穴のアニメ" srcdoc="&lt;!doctype html&gt;
-&lt;!-- 原理：雨粒は色ごとに違う向きへ光を返すので、一粒が目に届けるのは、その高さで決まる一色だけ。高さの違う粒が並んで、虹の帯になる。
-     担い手：葉先から落ちる一粒と、粒が広げる七色の光の扇。落ちるにつれて、目に届く色が赤から紫へ替わる。
+&lt;!-- 原理：雨粒は色ごとに違う向きへ光を返すので、一粒が目に届けるのは一色だけ。どの色かは、お姫様から見た粒の向きで決まる。
+     担い手：葉先から落ちる一粒と、粒から出る七本の光。粒が落ちるにつれて、目に届く一本が赤から紫へ替わる。
      つづく粒が色を受けつぐので、粒は落ちつづけても虹は同じ場所に立っている。 --&gt;
 &lt;html lang=&quot;ja&quot;&gt;
 &lt;head&gt;
@@ -982,15 +1050,18 @@
     &lt;path id=&quot;petals&quot; fill=&quot;#FFDC57&quot;/&gt;
     &lt;circle r=&quot;138&quot; fill=&quot;#FFFDEE&quot;/&gt;
   &lt;/g&gt;
+  &lt;path id=&quot;shower&quot; fill=&quot;#2F8C97&quot;/&gt;
+  &lt;g id=&quot;storm&quot;&gt;
+    &lt;path fill=&quot;#3F9B98&quot; d=&quot;M-120 -140H60C120 -140 158 -92 146 -44C196 -52 232 -4 214 40C250 58 246 116 200 120H-120Z&quot;/&gt;
+    &lt;path fill=&quot;#58ADA8&quot; d=&quot;M-120 40C-90 -2 -28 6 -8 48C22 14 84 26 92 74C134 60 168 96 154 134C204 134 206 206 158 206H-120Z&quot;/&gt;
+  &lt;/g&gt;
   &lt;path id=&quot;mist&quot;/&gt;
   &lt;g id=&quot;bow&quot;&gt;&lt;/g&gt;
-  &lt;g id=&quot;fan&quot;&gt;&lt;/g&gt;
+  &lt;g id=&quot;fan&quot; clip-path=&quot;url(#above)&quot;&gt;&lt;/g&gt;
   &lt;g id=&quot;threads&quot;&gt;&lt;/g&gt;
   &lt;path id=&quot;ring&quot; fill=&quot;#C9F0EA&quot; fill-rule=&quot;evenodd&quot;/&gt;
-  &lt;path id=&quot;wet&quot;/&gt;
   &lt;g id=&quot;chain&quot;&gt;&lt;/g&gt;
-  &lt;g clip-path=&quot;url(#above)&quot;&gt;&lt;path id=&quot;drop&quot; fill=&quot;#2B83C4&quot;/&gt;&lt;/g&gt;
-  &lt;path id=&quot;core&quot;/&gt;
+  &lt;g clip-path=&quot;url(#above)&quot;&gt;&lt;path id=&quot;drop&quot; fill=&quot;#2B83C4&quot;/&gt;&lt;path id=&quot;core&quot;/&gt;&lt;/g&gt;
   &lt;g id=&quot;leaf&quot;&gt;
     &lt;path fill=&quot;#1B756F&quot; d=&quot;M1010 -96C880 -120 770 -84 712 6C790 66 920 62 1010 14Z&quot;/&gt;
     &lt;path fill=&quot;#2A948A&quot; d=&quot;M1010 -52C870 -98 716 -56 646 40C760 96 910 90 1010 40Z&quot;/&gt;
@@ -1070,8 +1141,12 @@
 (() =&gt; {
   &#x27;use strict&#x27;;
   const duration = 34;
-  const get = id =&gt; document.getElementById(id);
-  const set = (id, name, value) =&gt; get(id).setAttribute(name, value);
+  const nodes = {}, kept = {};
+  const get = id =&gt; nodes[id] || (nodes[id] = document.getElementById(id));
+  const set = (id, name, value) =&gt; {                    // 値が変わったときだけ書きかえる
+    const key = id + &#x27; &#x27; + name;
+    if (kept[key] !== value) get(id).setAttribute(name, kept[key] = value);
+  };
   const tr = (id, value) =&gt; set(id, &#x27;transform&#x27;, value);
   const n1 = v =&gt; Math.round(v * 10) / 10;
   const move = (id, x, y, a = 0, s = 1, sy = s) =&gt;
@@ -1126,29 +1201,41 @@
   const WATER = &#x27;#2B83C4&#x27;;
   const rad = Math.PI / 180;
   const home = {x: 190, y: 205, s: 1.2};
-  const eye = [232, home.y + 100 * home.s];
+  const eye = [236, home.y + 100 * home.s];
 
-  // 光の通り道と、しずくの落ちる線。高さ40ごとに、目に届く色が一つずつ替わる
-  const line = 650, top = 62, zone = 40, bottom = top + zone * 7, slope = Math.tan(12 * rad);
-  // 粒から出る光の扇。色ごとの向きは、粒がどこにあっても変わらない
-  const rays = Array.from({length: 8}, (_, b) =&gt; Math.atan2(eye[1] - (top + zone * b), eye[0] - line));
-  const colourAt = v =&gt; {                              // v = 上から数えた色の位置（0〜7）
-    const i = Math.max(0, Math.min(6, Math.floor(v))), f = v - i;
-    if (f &gt; .88 &amp;&amp; i &lt; 6) return tint(RAINBOW[i], RAINBOW[i + 1], (f - .88) / .24);
-    if (f &lt; .12 &amp;&amp; i &gt; 0) return tint(RAINBOW[i - 1], RAINBOW[i], .5 + f / .24);
-    return RAINBOW[i];
-  };
+  // しずくの落ちる線。お姫様から見た向きが少し下がるたび（ここでは高さ40ごと）、目に届く色が一つずつ替わる
+  const line = 650, tip = 26, top = 64, zone = 40, bottom = top + zone * 7, slope = Math.tan(12 * rad);
+  // 粒から出る七本の光。色ごとの向きは、粒がどこにあっても変わらない
+  const reach = 442;
+  const rays = Array.from({length: 8}, (_, b) =&gt; (Math.atan2(eye[1] - (top + zone * b), eye[0] - line) + 2 * Math.PI) % (2 * Math.PI));
 
-  get(&#x27;fan&#x27;).innerHTML = RAINBOW.map((c, i) =&gt; `&lt;path id=&quot;fan${i}&quot; fill=&quot;${c}&quot;/&gt;`).join(&#x27;&#x27;);
-  get(&#x27;threads&#x27;).innerHTML = RAINBOW.map((c, i) =&gt; `&lt;path id=&quot;thread${i}&quot; fill=&quot;${c}&quot;/&gt;`).join(&#x27;&#x27;);
-  // 空の粒の色。となりの色へは、あいだの色を三つ通って替わる
+  // となりの色へは、あいだの色を三つ通って替わる
   const tones = RAINBOW.flatMap((c, i) =&gt; i &lt; 6 ? [0, .25, .5, .75].map(u =&gt; tint(c, RAINBOW[i + 1], u)) : [c]);
   const toneAt = v =&gt; { const i = Math.floor(v + .5), u = (v - i + .15) / .3; return i &lt; 1 || u &lt; 0 || u &gt;= 1 || i &gt; 6 ? 4 * Math.max(0, Math.min(6, Math.floor(v))) : 4 * (i - 1) + Math.floor(u * 5); };
+  const BEADS = 24;
+  get(&#x27;fan&#x27;).innerHTML = RAINBOW.map((c, i) =&gt; `&lt;path id=&quot;ray${i}&quot; fill=&quot;${c}&quot;/&gt;`).join(&#x27;&#x27;);
+  get(&#x27;threads&#x27;).innerHTML = Array.from({length: BEADS}, (_, j) =&gt; `&lt;path id=&quot;thread${j}&quot;/&gt;`).join(&#x27;&#x27;);
   get(&#x27;bow&#x27;).innerHTML = tones.map((c, i) =&gt; `&lt;path id=&quot;bow${i}&quot; fill=&quot;${c}&quot;/&gt;`).join(&#x27;&#x27;);
-  get(&#x27;chain&#x27;).innerHTML = Array.from({length: 18}, (_, i) =&gt; `&lt;path id=&quot;bead${i}&quot;/&gt;`).join(&#x27;&#x27;);
+  get(&#x27;chain&#x27;).innerHTML = Array.from({length: BEADS}, (_, j) =&gt; `&lt;path id=&quot;wet${j}&quot; fill=&quot;${WATER}&quot;/&gt;&lt;path id=&quot;bead${j}&quot;/&gt;`).join(&#x27;&#x27;);
 
-  // 空いっぱいの粒。同じ高さの決まりを、弧にそってひろげたもの。まん中の列は、はじめの粒の列がそのまま受けもつ
-  const centre = [line, 424], outer = centre[1] - top, speed = 40, gap = 31;
+  // しずく：まるい腹のまん中が (x, y)、h は先のとがりの高さ
+  const shapes = {};
+  const drip = (x, y, r, h) =&gt; {
+    const key = `${Math.round(r * 20)}/${Math.round(h * 40)}`;
+    if (!shapes[key]) {
+      const b = -1 / h, a = Math.sqrt(1 - b * b), c = mix(-h, b, .55), to = (u, v) =&gt; `${Math.round(u * r * 100) / 100} ${Math.round(v * r * 100) / 100}`;
+      shapes[key] = `q${to(a * .42, c + h)} ${to(a, b + h)}a${n1(r)} ${n1(r)} 0 1 1 ${to(-2 * a, 0)}q${to(a * .58, c - b)} ${to(a, -h - b)}Z`;
+    }
+    return `M${n1(x)} ${n1(y - h * r)}${shapes[key]}`;
+  };
+  // 粒 (x, y) から q の向きへのびる光。近いはしが a、遠いはしが b
+  const ray = (x, y, q, w, a, b) =&gt; {
+    const at = (r, s) =&gt; `${n1(x + r * Math.cos(q + s * w))} ${n1(y + r * Math.sin(q + s * w))}`;
+    return `M${at(a, -1)}L${at(b, -1)}A${n1(b)} ${n1(b)} 0 0 1 ${at(b, 1)}L${at(a, 1)}Z`;
+  };
+
+  // 空いっぱいの粒。同じ決まりを、弧にそってひろげたもの。まん中の列は、葉先から落ちる粒の列がそのまま受けもつ
+  const centre = [line, 424], outer = centre[1] - top, speed = 48, gap = 31, span = 540;
   let seed = 5;
   const random = () =&gt; (seed = (seed * 16807) % 2147483647) / 2147483647;
   const field = [];
@@ -1157,105 +1244,113 @@
     field.push({x, p: (k + (Math.abs(c) * .5) % 1 + (random() - .5) * .22) / 17,
       wait: Math.abs(x - line) / 400 + random() * .25, edge: step(x, 214, 292)});
   }
-  const bandAt = (x, y) =&gt; (outer - (y &lt; centre[1] ? Math.hypot(x - centre[0], y - centre[1]) : Math.abs(x - centre[0]))) / zone;
+  const bandAt = (x, y) =&gt; (outer - (y &lt; centre[1] ? Math.sqrt((x - centre[0]) ** 2 + (y - centre[1]) ** 2) : Math.abs(x - centre[0]))) / zone;
+  const shower = Array.from({length: 48}, (_, i) =&gt; [(i * .618) % 1 * 940 + 10, random(), 5.6 + random() * 2.6]);
+
+  // はじめの一粒の高さ：葉先にとまり、手をはなしてからは同じ速さでゆっくり落ちる
+  const R = 31, letGo = 5.4, hang = tip + 1.95 * R, away = letGo + 1 + (bottom + 4 - hang - 17) / 34;
+  const fallAt = t =&gt; t &lt; letGo ? hang : t &lt; letGo + 1 ? hang + 17 * (t - letGo) ** 2 : t &lt; away ? hang + 17 + 34 * (t - letGo - 1) : bottom + 4 + 34 * (t - away) + 40 * (t - away) ** 2;
 
   function draw(t) {
-    // 雲のすきまの光。あとで大きくひらいて、景色ぜんぶに日がさす
-    const wide = step(t, 20.2, 22.8) - step(t, 29.6, 32);
-    const yT = mix(top, -330, wide), yB = mix(bottom, 900, wide);
-    set(&#x27;beamShape&#x27;, &#x27;d&#x27;, `M0 ${n1(yT - line * slope)}L960 ${n1(yT + (960 - line) * slope)}V${n1(yB + (960 - line) * slope)}L0 ${n1(yB - line * slope)}Z`);
-    const sy = (top + bottom) / 2 - (line + 14) * slope;
-    move(&#x27;sun&#x27;, -14, sy);
+    const k = p =&gt; keys(t, p);
+    // 雨雲がお日さまの前からどくと光がさしこみ、あとで景色ぜんぶに日がさす
+    const off = step(t, .5, 2.9) - step(t, 27.4, 30);
+    const wide = step(t, 19.4, 22), mid = (tip + bottom + 2) / 2, half = mix((bottom + 10 - tip) / 2, 620, wide);
+    const front = t &lt; 20 ? mix(-60, 1040, step(t, 1.7, 3.4)) : 1100, tail = mix(-200, 1240, step(t, 28.7, 31.2)), sunlit = wide * (1 - step(t, 29.2, 31));
+    const at = (x, c) =&gt; [x - c * Math.sin(12 * rad), mid + (x - line) * slope + c];
+    set(&#x27;beamShape&#x27;, &#x27;d&#x27;, front - tail &lt; 1 &amp;&amp; t &lt; 20 ? &#x27;&#x27; : `M${[at(tail, -half), at(front, -half), at(front, half), at(tail, half)].map(p =&gt; p.map(n1).join(&#x27; &#x27;)).join(&#x27;L&#x27;)}Z`);
+    const litAt = (x, y) =&gt; {
+      const c = y - mid - (x - line) * slope, a = x + c * Math.sin(12 * rad) * Math.cos(12 * rad) ** 2;
+      return step(half - Math.abs(c), 0, 26) * step(a - tail, 0, 60) * step(front - a, 0, 60);
+    };
+    move(&#x27;sun&#x27;, -14, mid - (line + 14) * slope);
     set(&#x27;petals&#x27;, &#x27;d&#x27;, Array.from({length: 18}, (_, i) =&gt; {
       const q = (i / 18 + t / duration * 2 / 18) * 2 * Math.PI;
       return disc(142 * Math.cos(q), 142 * Math.sin(q), 28);
     }).join(&#x27;&#x27;));
-    set(&#x27;stand&#x27;, &#x27;fill&#x27;, tint(&#x27;#6FBDB6&#x27;, &#x27;#B4E4D2&#x27;, wide));
+    show(&#x27;storm&#x27;, off &lt; 1);
+    move(&#x27;storm&#x27;, 24 - 300 * off + 3 * wave(t, 6), 12 + 2 * wave(t, 5));
+    set(&#x27;stand&#x27;, &#x27;fill&#x27;, tint(&#x27;#6FBDB6&#x27;, &#x27;#B4E4D2&#x27;, sunlit));
+    set(&#x27;shower&#x27;, &#x27;d&#x27;, shower.map(([x, p, r]) =&gt; {
+      const u = (t * 11 / duration + p) % 1, born = (t - u * duration / 11 + duration) % duration;
+      return born &gt; 30.1 || born &lt; 1.3 ? drip(x, -20 + 590 * u, r, 2) : &#x27;&#x27;;
+    }).join(&#x27;&#x27;));
 
-    // はじめの一粒：葉先でふくらみ、ゆっくり落ちる
-    const fall = t &lt; 2.8 ? 48 : t &lt; 3.8 ? 48 + 14 * ramp(t, 2.8, 3.8) ** 2 : t &lt; 11.8 ? top + (t - 3.8) * 35 : bottom + 35 * (t - 11.8) + 14.5 * (t - 11.8) ** 2;
-    const grown = t &lt; 20 ? mix(.45, 1, step(t, 0, 2.4)) : .45 * step(t, 31.6, 34);
-    const hero = t &lt; 14.6;
-    const r = 31 * grown, dy = t &gt; 20 ? 48 : fall;
-    const v = (dy - top) / zone, inLight = step(dy, top - 8, top + 6) - step(dy, bottom - 6, bottom + 12);
-    const tip = 1 - step(t, 2.6, 3.8);
-    const h = 1.002 + .95 * (t &gt; 20 ? 1 : tip), q = Math.acos(1 / h), a = Math.sin(q), b = -Math.cos(q);
-    set(&#x27;drop&#x27;, &#x27;d&#x27;, `M0 ${-h}Q${a * .42} ${mix(-h, b, .55)} ${a} ${b}A1 1 0 1 1 ${-a} ${b}Q${-a * .42} ${mix(-h, b, .55)} 0 ${-h}Z`);
-    show(&#x27;drop&#x27;, hero || t &gt; 31.6);
-    move(&#x27;drop&#x27;, line, dy, 0, n1(r * 10) / 10 || .1);
-    set(&#x27;core&#x27;, &#x27;d&#x27;, hero &amp;&amp; inLight &gt; .02 ? disc(line, dy, r * inLight) : &#x27;&#x27;);
-    set(&#x27;core&#x27;, &#x27;fill&#x27;, colourAt(v));
+    // はじめの一粒：葉先でふくらみ、日が当たると色づき、ゆっくり落ちる
+    const grown = t &lt; 20 ? mix(.45, 1, step(t, 0, 2.6)) : .45 * step(t, 31.4, 34);
+    const h = mix(1.95, 1.3, t &lt; 20 ? step(t, letGo, letGo + .8) : 0), r = R * grown;
+    const dy = t &lt; letGo || t &gt; 20 ? tip + h * r : fallAt(t), v = (dy - top) / zone;
+    const glow = t &lt; 20 ? step(t, 2.7, 3.4) - step(v, 6.95, 7.4) : 0, seen = t &lt; away + 1.9 || t &gt; 31.4;
+    set(&#x27;drop&#x27;, &#x27;d&#x27;, seen &amp;&amp; glow &lt; 1 &amp;&amp; r &gt; .3 ? drip(line, dy, r, h) : &#x27;&#x27;);
+    set(&#x27;core&#x27;, &#x27;d&#x27;, seen &amp;&amp; glow &gt; .02 ? drip(line, dy, r * glow, h) : &#x27;&#x27;);
+    set(&#x27;core&#x27;, &#x27;fill&#x27;, tones[toneAt(v)]);
 
-    // 扇：お姫様の目の高さに来た色だけが、目まで届く
-    const spread = step(t, 3.9, 5.2) - step(t, 11.2, 12);
-    rays.slice(0, 7).forEach((q, i) =&gt; {
-      if (spread &lt; .01) return set(&#x27;fan&#x27; + i, &#x27;d&#x27;, &#x27;&#x27;);
-      const near = 1 - step(Math.abs(v - i - .5), .42, 1);
-      const L = spread * mix(236, Math.abs((line - 238) / Math.cos((rays[i] + rays[i + 1]) / 2)), near);
-      const p = [q, rays[i + 1]].map(w =&gt; `${n1(line + L * Math.cos(w))} ${n1(fall + L * Math.sin(w))}`);
-      set(&#x27;fan&#x27; + i, &#x27;d&#x27;, `M${line} ${n1(fall)}L${p[0]}A${n1(L)} ${n1(L)} 0 0 1 ${p[1]}Z`);
+    // 七本の光は同じ長さ。お姫様の目に向いた一本だけが届く
+    const out = reach * step(t, 3.2, 4.5), gone = reach * step(t, away - .1, away + .9);
+    RAINBOW.forEach((c, i) =&gt; {
+      const near = 1 - step(Math.abs(v - i - .5), .36, .72), q = (rays[i] + rays[i + 1]) / 2, w = (rays[i + 1] - rays[i]) / 2 * mix(.5, .97, near);
+      set(&#x27;ray&#x27; + i, &#x27;d&#x27;, out &gt; 1 &amp;&amp; gone &lt; reach - 1 ? ray(line, dy, q, w, gone, out) : &#x27;&#x27;);
     });
 
     // 水たまりの輪
-    const w1 = ramp(t, 13.95, 16.6);
+    const w1 = ramp(t, away + 1.4, away + 4.1);
     show(&#x27;ring&#x27;, w1 &gt; 0 &amp;&amp; w1 &lt; 1);
     if (w1 &gt; 0 &amp;&amp; w1 &lt; 1) {
-      const R = 22 + 82 * (1 - (1 - w1) ** 2), rim = 1 - w1 - (1 - step(w1, 0, .14)), oval = (a, b) =&gt; `M${n1(line - a)} 502a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z`;
-      set(&#x27;ring&#x27;, &#x27;d&#x27;, oval(R, R * .15) + oval(R - 14 * Math.max(0, rim), Math.max(.1, R * .15 - 3.6 * Math.max(0, rim))));
+      const a = 22 + 82 * (1 - (1 - w1) ** 2), rim = Math.max(0, step(w1, 0, .14) - w1), oval = (a, b) =&gt; `M${n1(line - a)} 502a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z`;
+      set(&#x27;ring&#x27;, &#x27;d&#x27;, oval(a, a * .15) + oval(a - 14 * rim, Math.max(.1, a * .15 - 3.6 * rim)));
     }
 
-    // つづく粒：前の粒が替えた色を、うしろの粒が受けつぐ
-    const from = 13.2, calm = 1 - step(t, 30.4, 31.6), slim = mix(15, 13.2, step(t, 21, 23));
-    const threads = RAINBOW.map(() =&gt; &#x27;&#x27;);
-    let wet = &#x27;&#x27;;
-    for (let j = 0; j &lt; 18; j++) {
-      const s = t - from - j, by = Math.max(48, 48 + s * speed), z = (by - top) / zone;
-      const size = slim * step(s, -.9, .1) * calm * (1 - step(by, 486, 500));
-      const glow = size &gt; .3 ? step(z, 0, .3) - step(z, 6.85, 7.15) : 0;
-      set(&#x27;bead&#x27; + j, &#x27;d&#x27;, glow &gt; .02 ? disc(line, by, size * glow) : &#x27;&#x27;);
-      if (size &lt;= .3) continue;
-      if (glow &lt; 1) wet += disc(line, by, size);
-      set(&#x27;bead&#x27; + j, &#x27;fill&#x27;, colourAt(z));
-      const g = step(glow, .4, 1) * (1 - step(t, 20.6, 21.8));
-      if (z &gt; 0 &amp;&amp; z &lt; 7 &amp;&amp; g &gt; .02) {
-        const p = [eye[0] + 48, eye[1]], u = [p[0] - line, p[1] - by], d = Math.hypot(...u), nx = -u[1] / d, ny = u[0] / d;
-        threads[Math.floor(z)] += `M${n1(line + nx * 7 * g)} ${n1(by + ny * 7 * g)}L${n1(p[0] + nx * 1.6)} ${n1(p[1] + ny * 1.6)}L${n1(p[0] - nx * 1.6)} ${n1(p[1] - ny * 1.6)}L${n1(line - nx * 7 * g)} ${n1(by - ny * 7 * g)}Z`;
-      }
+    // つづく粒：前の粒が替えた色を、うしろの粒が受けつぐ。色づいた粒から、光が目へのびていく
+    const from = 13.6, every = .79, calm = 1 - step(t, 30, 31.2), slim = mix(12.4, 9.8, step(t, 20.4, 22.4));
+    const pass = step(t, 19.3, 20.4), pale = tint(&#x27;#4FA6AA&#x27;, &#x27;#A8DDD8&#x27;, sunlit), plain = tint(WATER, pale, wide);
+    for (let j = 0; j &lt; BEADS; j++) {
+      const s = t - from - j * every, size = from + j * every &lt; 28.6 ? slim * step(s, -.75, .05) * calm : 0;
+      const by = tip + 1.6 * size + Math.max(0, s) * speed * Math.min(1, .4 + Math.max(0, s)), z = (by - top) / zone;
+      const alive = size &gt; .3 &amp;&amp; by &lt; 500, sink = 1 - step(by, 482, 500);
+      const lamp = alive ? (step(z, 0, .3) - step(z, 6.85, 7.15)) * litAt(line, by) : 0;
+      set(&#x27;wet&#x27; + j, &#x27;d&#x27;, alive &amp;&amp; lamp &lt; 1 ? drip(line, by, size * sink * mix(1, .54, wide), 1.6 + .3 * wide) : &#x27;&#x27;);
+      set(&#x27;wet&#x27; + j, &#x27;fill&#x27;, plain);
+      set(&#x27;bead&#x27; + j, &#x27;d&#x27;, lamp &gt; .02 ? drip(line, by, size * lamp, 1.6) : &#x27;&#x27;);
+      set(&#x27;bead&#x27; + j, &#x27;fill&#x27;, tones[toneAt(z)]);
+      const last = Math.max(step(z, 6.8, 7.4), pass), head = step(z, 0, .6);
+      const long = alive &amp;&amp; s &gt; 0 &amp;&amp; head - last &gt; .01;
+      if (long) {
+        const d = Math.hypot(eye[0] - line, eye[1] - by), ux = (eye[0] - line) / d, uy = (eye[1] - by) / d, to = (u, side) =&gt; `${n1(line + ux * d * u - uy * side)} ${n1(by + uy * d * u + ux * side)}`;
+        const wa = mix(4.2, 2.6, last), wb = mix(4.2, 2.6, head);
+        set(&#x27;thread&#x27; + j, &#x27;d&#x27;, `M${to(last, -wa)}L${to(head, -wb)}L${to(head, wb)}L${to(last, wa)}Z`);
+        set(&#x27;thread&#x27; + j, &#x27;fill&#x27;, tones[toneAt(z)]);
+      } else set(&#x27;thread&#x27; + j, &#x27;d&#x27;, &#x27;&#x27;);
     }
-    threads.forEach((d, i) =&gt; set(&#x27;thread&#x27; + i, &#x27;d&#x27;, d));
-    set(&#x27;wet&#x27;, &#x27;d&#x27;, wet);
-    set(&#x27;wet&#x27;, &#x27;fill&#x27;, tint(WATER, &#x27;#B5E3DC&#x27;, wide));
 
     // 空いっぱいの粒。粒は落ちつづけ、色の帯は動かない
     const rows = tones.map(() =&gt; &#x27;&#x27;);
     let mist = &#x27;&#x27;;
-    if (t &gt; 20 &amp;&amp; t &lt; 33) for (const f of field) {
-      const g = f.edge * (step(t, 20.8 + f.wait * 1.7, 21.9 + f.wait * 1.7) - step(t, 30 + (1 - f.wait) * .5, 31.4 + (1 - f.wait) * .5));
+    if (t &gt; 19.8 &amp;&amp; t &lt; 32) for (const f of field) {
+      const g = f.edge * (step(t, 19.9 + f.wait * 1.7, 21 + f.wait * 1.7) - step(t, 30 + (1 - f.wait) * .5, 31.3 + (1 - f.wait) * .5));
       if (g &lt; .02) continue;
-      const y = -24 + ((f.p + t * speed / 527) % 1) * 527, size = g * (1 - step(y, 478, 503));
-      const v = bandAt(f.x, y), glow = y &gt; yT + (f.x - line) * slope &amp;&amp; y &lt; yB + (f.x - line) * slope ? step(v, 0, .3) - step(v, 6.7, 7) : 0;
-      if (glow &lt; .6) mist += disc(f.x, y, 7.5 * size);
-      if (glow &gt; .03) rows[toneAt(v)] += disc(f.x, y, 13.2 * size * glow);
+      const y = -24 + ((f.p + t * speed / span) % 1) * span, size = g * (1 - step(y, 482, 506));
+      const v = bandAt(f.x, y), lamp = (step(v, 0, .3) - step(v, 6.7, 7)) * litAt(f.x, y);
+      if (lamp &lt; .7) mist += drip(f.x, y, 5.2 * size, 1.9);
+      if (lamp &gt; .03) rows[toneAt(v)] += drip(f.x, y, 9.8 * size * lamp, 1.6);
     }
-    set(&#x27;mist&#x27;, &#x27;d&#x27;, mist); set(&#x27;mist&#x27;, &#x27;fill&#x27;, tint(&#x27;#5DB2B4&#x27;, &#x27;#B5E3DC&#x27;, wide));
+    set(&#x27;mist&#x27;, &#x27;d&#x27;, mist); set(&#x27;mist&#x27;, &#x27;fill&#x27;, pale);
     rows.forEach((d, i) =&gt; set(&#x27;bow&#x27; + i, &#x27;d&#x27;, d));
 
     // お姫様
-    const k = p =&gt; keys(t, p);
     const follow = clamp((dy - 40) / 450);
-    const watch = t &lt; 14.4 ? mix(-6, 4, follow) : 0;
-    const glad = hold(t, 14.6, 15.4, 16.6, 17.6), cheer = hold(t, 23, 24.4, 28.8, 30.4);
+    const wow = hold(t, 4.2, 4.9, 5.4, 6.2), glad = hold(t, 14.9, 15.7, 16.6, 17.6), cheer = hold(t, 22, 23.4, 27.2, 28.6);
     pose({...home,
-      hop: 5 * bump(t, 14.8, 15.5) + 7 * bump(t, 24, 24.8) + 5 * bump(t, 25, 25.7),
-      look: k([[0, 7], [14.6, 7], [15.4, 3], [16.6, 7], [34, 7]]),
-      down: t &lt; 14.4 ? watch : k([[14.4, 4], [15.4, 0], [16.8, -5], [20.4, -3], [22.6, -5], [31, -5], [34, -6]]),
-      tilt: k([[0, 3], [3, 5], [8, 1], [12, 6], [14.4, 7], [15.6, 0], [17, 4], [20.6, 2], [23, 2], [30, 3], [34, 3]]) + 3.2 * (glad + cheer) * wave(t, 13),
-      brow: 3 * hold(t, 4, 5, 10.8, 12),
-      eyes: blink(t, 1.7, 5.6, 9, 12.9, 15.9, 18.6, 21.3, 26.2, 29.2, 32.3),
-      smile: k([[0, .7], [3.6, .5], [8, .7], [11.8, .9], [14.5, .7], [15.4, 1.25], [17, .8], [21, .7], [23.6, 1.35], [29, 1.3], [32, .8], [34, .7]]),
-      left: 6 + 4 * wave(t, 9) + 40 * glad + 60 * cheer,
-      right: 6 - 4 * wave(t, 9) + 26 * hold(t, 4, 5.2, 11.4, 12.6) + 46 * glad + 30 * hold(t, 17, 18, 21, 22) + 64 * cheer,
+      hop: 5 * bump(t, 4.5, 5.2) + 5 * bump(t, 15.1, 15.8) + 7 * bump(t, 23, 23.8) + 5 * bump(t, 24, 24.7),
+      look: k([[0, 7], [.7, 7], [1.5, -4], [2.2, -4], [3, 7], [14.9, 7], [15.7, 3], [16.8, 7], [28.2, 7], [29.2, -4], [30.6, -4], [31.8, 7], [34, 7]]),
+      down: t &lt; 14.9 &amp;&amp; t &gt; 3.1 ? mix(-5, 4, follow) : k([[0, -5.6], [.7, -5.6], [1.5, -5], [2.2, -5], [3.1, -4.6], [14.9, 4], [15.8, 0], [17, -5], [19.6, -3], [22, -5], [28.2, -4], [29.2, -5], [30.6, -5], [31.8, -5.6], [34, -5.6]]),
+      tilt: k([[0, 4], [.7, 4], [1.6, -4], [2.2, -4], [3.2, 4], [4.6, -2], [5.8, 2], [9, 0], [13, 5], [14.9, 7], [16, 0], [17.4, 4], [20.4, 2], [22.6, 2], [28.2, 3], [29.4, -3], [30.6, -3], [32, 4], [34, 4]]) + 3.2 * (glad + cheer) * wave(t, 13),
+      brow: 3 * hold(t, 1.4, 2, 3.2, 3.8) + 4 * wow + 2 * hold(t, 28.8, 29.6, 30.6, 31.4),
+      eyes: blink(t, 1.4, 3.7, 6.6, 9.4, 12.4, 15.9, 18.4, 20.8, 25.6, 28.6, 31.1, 33.2),
+      smile: k([[0, .55], [2, .6], [3.4, .8], [4.8, 1.3], [6.4, .9], [9, .8], [13, .9], [14.9, .7], [15.8, 1.25], [17.6, .8], [20, .7], [22.8, 1.35], [27.6, 1.3], [29.6, .8], [34, .55]]),
+      left: 6 + 4 * wave(t, 9) + 24 * wow + 40 * glad + 60 * cheer,
+      right: 6 - 4 * wave(t, 9) + 34 * hold(t, 3.8, 4.8, 13.4, 14.6) + 46 * glad + 30 * hold(t, 16.8, 17.8, 20, 21) + 64 * cheer,
       breath: .9 * wave(t, 10)});
+    tr(&#x27;leaf&#x27;, `translate(4 -14)`);
   }
 
   // 画面が隠れている間は、お話の時間を止めておく。
@@ -1293,7 +1388,7 @@
         <dt>どの原理を</dt>
         <dd>雨粒は色ごとにちがう向きへ光を返します。だから一粒からお姫様の目に届くのは一色だけです。どの色が届くかは、お姫様から見た粒の向きで決まります。粒が落ちつづけても、虹が同じ場所に見えるのはこのためです。</dd>
         <dt>どう見せたか</dt>
-        <dd>葉先から落ちる一粒が、下がるにつれて赤から紫へと色を替えます。うしろの粒が前の粒の色を受けつぎ、空いっぱいに粒がふえると、動く粒の中に動かない虹が立ちます。</dd>
+        <dd>葉先の一粒から、七本の色の光が出ています。お姫様の目に向いているのは一本だけです。粒が下がるにつれて、届く色は赤から紫へ替わります。うしろの粒が前の粒の色を受けつぎ、空いっぱいに粒がふえると、動く粒の中に動かない虹が立ちます。</dd>
       </dl>
     </div>
   </section>
@@ -1414,8 +1509,12 @@
 (() =&gt; {
   &#x27;use strict&#x27;;
   const duration = 34;
-  const get = id =&gt; document.getElementById(id);
-  const set = (id, name, value) =&gt; get(id).setAttribute(name, value);
+  const nodes = {}, kept = {};
+  const get = id =&gt; nodes[id] || (nodes[id] = document.getElementById(id));
+  const set = (id, name, value) =&gt; {                    // 値が変わったときだけ書きかえる
+    const key = id + &#x27; &#x27; + name;
+    if (kept[key] !== value) get(id).setAttribute(name, kept[key] = value);
+  };
   const tr = (id, value) =&gt; set(id, &#x27;transform&#x27;, value);
   const n1 = v =&gt; Math.round(v * 10) / 10;
   const move = (id, x, y, a = 0, s = 1, sy = s) =&gt;
@@ -1506,8 +1605,15 @@
   }).join(&#x27;&#x27;);
 
   // 向こうの空にふる雨粒。ゆっくり落ちつづけ、光の当たるところを通るときだけ色づく
-  const tear = (x, y, k) =&gt;
-    `M${n1(x)} ${n1(y - 11 * k)}c${n1(3 * k)} ${n1(6 * k)} ${n1(7 * k)} ${n1(9 * k)} ${n1(7 * k)} ${n1(14 * k)}a${n1(7 * k)} ${n1(7 * k)} 0 1 1 ${n1(-14 * k)} 0c0 ${n1(-5 * k)} ${n1(4 * k)} ${n1(-8 * k)} ${n1(7 * k)} ${n1(-14 * k)}Z`;
+  const shapes = {};
+  const tear = (x, y, k) =&gt; {
+    const key = Math.round(k * 50), z = key / 50;
+    if (!shapes[key]) {
+      const [a, b, c, d, e, f] = [3, 6, 7, 9, 14, 5].map(v =&gt; Math.round(v * z * 100) / 100);
+      shapes[key] = `c${a} ${b} ${c} ${d} ${c} ${e}a${c} ${c} 0 1 1 ${-e} 0c0 ${-f} ${n1(4 * z)} ${n1(-8 * z)} ${c} ${-e}Z`;
+    }
+    return `M${n1(x)} ${n1(y - 11 * k)}${shapes[key]}`;
+  };
   let seed = 23;
   const random = () =&gt; (seed = (seed * 16807) % 2147483647) / 2147483647;
   const drops = [];
@@ -1582,7 +1688,7 @@
       if (x &gt; 590 || y &gt; 446) continue;
       let i = 0, near = 1e9, j = 0, next = 1e9;
       for (let n = 0; n &lt; 7; n++) {
-        const d = Math.abs(Math.hypot(x - bow[0], y - bow[1] - lift(n, s)) - ring(n));
+        const dy = y - bow[1] - lift(n, s), d = Math.abs(Math.sqrt((x - bow[0]) ** 2 + dy * dy) - ring(n));
         if (d &lt; near) { next = near; j = i; near = d; i = n; } else if (d &lt; next) { next = d; j = n; }
       }
       if (near &gt; 19) continue;

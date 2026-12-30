@@ -114,8 +114,12 @@
 (() => {
   'use strict';
   const duration = 34;
-  const get = id => document.getElementById(id);
-  const set = (id, name, value) => get(id).setAttribute(name, value);
+  const nodes = {}, kept = {};
+  const get = id => nodes[id] || (nodes[id] = document.getElementById(id));
+  const set = (id, name, value) => {                    // 値が変わったときだけ書きかえる
+    const key = id + ' ' + name;
+    if (kept[key] !== value) get(id).setAttribute(name, kept[key] = value);
+  };
   const tr = (id, value) => set(id, 'transform', value);
   const n1 = v => Math.round(v * 10) / 10;
   const move = (id, x, y, a = 0, s = 1, sy = s) =>
@@ -206,8 +210,15 @@
   }).join('');
 
   // 向こうの空にふる雨粒。ゆっくり落ちつづけ、光の当たるところを通るときだけ色づく
-  const tear = (x, y, k) =>
-    `M${n1(x)} ${n1(y - 11 * k)}c${n1(3 * k)} ${n1(6 * k)} ${n1(7 * k)} ${n1(9 * k)} ${n1(7 * k)} ${n1(14 * k)}a${n1(7 * k)} ${n1(7 * k)} 0 1 1 ${n1(-14 * k)} 0c0 ${n1(-5 * k)} ${n1(4 * k)} ${n1(-8 * k)} ${n1(7 * k)} ${n1(-14 * k)}Z`;
+  const shapes = {};
+  const tear = (x, y, k) => {
+    const key = Math.round(k * 50), z = key / 50;
+    if (!shapes[key]) {
+      const [a, b, c, d, e, f] = [3, 6, 7, 9, 14, 5].map(v => Math.round(v * z * 100) / 100);
+      shapes[key] = `c${a} ${b} ${c} ${d} ${c} ${e}a${c} ${c} 0 1 1 ${-e} 0c0 ${-f} ${n1(4 * z)} ${n1(-8 * z)} ${c} ${-e}Z`;
+    }
+    return `M${n1(x)} ${n1(y - 11 * k)}${shapes[key]}`;
+  };
   let seed = 23;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const drops = [];
@@ -282,7 +293,7 @@
       if (x > 590 || y > 446) continue;
       let i = 0, near = 1e9, j = 0, next = 1e9;
       for (let n = 0; n < 7; n++) {
-        const d = Math.abs(Math.hypot(x - bow[0], y - bow[1] - lift(n, s)) - ring(n));
+        const dy = y - bow[1] - lift(n, s), d = Math.abs(Math.sqrt((x - bow[0]) ** 2 + dy * dy) - ring(n));
         if (d < near) { next = near; j = i; near = d; i = n; } else if (d < next) { next = d; j = n; }
       }
       if (near > 19) continue;
