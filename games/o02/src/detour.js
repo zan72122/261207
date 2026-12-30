@@ -9,7 +9,7 @@ import { FAIL } from './fails.js';
 
 const M = new Matrix4(), M2 = new Matrix4(), Q = new Quaternion(), Q2 = new Quaternion(), P = new Vector3(), S = new Vector3(), E = new Euler(), C = new Color();
 export const KIN = { nest: 0, wool: 1, pants: 2, captain: 3 }; // ヒナの育ち
-const BACK = [[0, 1.42, -0.1], [-0.3, 1.34, -0.62], [0.32, 1.32, -0.56]]; // ひつじの背中の3つの席
+const BACK = [[0, 1.42, 0.02], [-0.4, 1.32, -0.5], [0.42, 1.31, -0.46]]; // ひつじの背中の3つの席。新しい子が、いつも手前の0番
 
 // 毛糸玉のような毛のチョッキ（めえヒナ）
 function woolGeo() {
@@ -45,18 +45,18 @@ export function makeDetour(X) {
 
   // ── ひつじが おかあさん
   const riders = () => chicks.L.filter((c) => c.on === 'sheep');
-  const backAt = (i, v) => { sheep.body.updateWorldMatrix(true, false); return v.set(...BACK[i]).applyMatrix4(sheep.body.matrixWorld); };
-  const ride = (c, i) => { c.on = 'sheep'; c.seat = i; c.st = 'ride'; c.pos = (c) => { backAt(c.seat, P); c.x = P.x; c.y = P.y - 0.16; c.z = P.z; c.yt = sheep.yaw * 0.6 + (c.lookY || 0); }; };
+  const backAt = (o, v) => { const b = BACK[o.seat ?? 0], q = (o.sb ||= [...b]), k = 1 - Math.exp(-7 * (G.dt || 0.016)); for (let i = 0; i < 3; i++) q[i] += (b[i] - q[i]) * k; sheep.body.updateWorldMatrix(true, false); return v.set(...q).applyMatrix4(sheep.body.matrixWorld); };
+  const ride = (c, i, sb) => { c.on = 'sheep'; c.seat = i; c.sb = sb; c.st = 'ride'; c.pos = (c) => { backAt(c, P); c.x = P.x; c.y = P.y - 0.16; c.z = P.z; c.yt = sheep.yaw * 0.6 + (c.lookY || 0); }; };
   function toSheep(e) {
-    const used = new Set([...riders().map((c) => c.seat), ...eggs.filter((q) => q.seat !== undefined).map((q) => q.seat)]); let i = [0, 1, 2].find((i) => !used.has(i)); if (i === undefined) { const o = riders()[0]; if (!o) return false; i = o.seat; offSheep(o); }
-    const first = begin('sheep'), T = plan('sheep', first), V = V3(); e.seat = i; sheep.calm = first ? 8.4 : 4.2; sheep.hp.t = 0; sheep.yt = 0.28; sheep.sp = 0.55; shot('sheep', first, sheep.x, 1.25, sheep.z, first ? 0.95 : 0.7); snd.play('swish', 0.7);
-    const at = (dy) => () => { backAt(i, V); return V.y + dy; };
-    hopTo(e, () => backAt(i, V).x, at(0.2), () => V.z, 0.9, T('land', () => {}), (e) => { snd.play('mofu'); sheep.sq.kick(-4.5); for (let k = 0; k < 9; k++) fx.add('puff', e.x + rnd(-0.4, 0.4), e.y - 0.15, e.z + rnd(-0.2, 0.4), { s: 0.06, grow: 0.13, vx: rnd(-1.3, 1.3), vy: rnd(0.6, 1.6), vz: rnd(0, 0.8), g: 1.5, drag: 2, life: 0.9 }); e.tz.kick(3); stand(e, (e) => { backAt(i, V); e.x = V.x; e.y = V.y + 0.2; e.z = V.z; }); see(e.x, e.y, e.z); sheep.setEye(EYE.open, 9, EYE.flat); });
+    const all = () => [...riders(), ...eggs.filter((q) => q.seat !== undefined)]; if (all().length > 2) { const o = riders()[0]; if (!o) return false; offSheep(o); } const front = all().find((q) => q.seat === 0); if (front) { front.seat = [1, 2].find((i) => !all().some((q) => q.seat === i)); if (front.sq && front.eye) { front.sq.kick(5); front.eye = EYE.happy; front.eT = 1; } }
+    const first = begin('sheep'), T = plan('sheep', first), V = V3(); e.seat = 0; e.sb = null; sheep.calm = first ? 8.4 : 4.2; sheep.hp.t = 0; sheep.yt = 0.28; sheep.sp = 0.55; shot('sheep', first, sheep.x, 1.25, sheep.z, first ? 0.95 : 0.7); snd.play('swish', 0.7);
+    const at = (dy) => () => { backAt(e, V); return V.y + dy; };
+    hopTo(e, () => backAt(e, V).x, at(0.2), () => V.z, 0.9, T('land', () => {}), (e) => { snd.play('mofu'); sheep.sq.kick(-4.5); for (let k = 0; k < 9; k++) fx.add('puff', e.x + rnd(-0.4, 0.4), e.y - 0.15, e.z + rnd(-0.2, 0.4), { s: 0.06, grow: 0.13, vx: rnd(-1.3, 1.3), vy: rnd(0.6, 1.6), vz: rnd(0, 0.8), g: 1.5, drag: 2, life: 0.9 }); e.tz.kick(3); stand(e, (e) => { backAt(e, V); e.x = V.x; e.y = V.y + 0.2; e.z = V.z; }); see(e.x, e.y, e.z); sheep.setEye(EYE.open, 9, EYE.flat); });
     T('notice', () => { sheep.lookAt = e; snd.play('blink'); hen.setEye(EYE.shock, 1.2); hen.open.kick(9); });
     T('huh', () => { sheep.setEye(EYE.shock, 0.6, EYE.oh); snd.play('huh'); });
     T('sit', () => { sheep.sit = 1; sheep.setEye(EYE.happy, 3, EYE.smile); snd.play('warm'); for (let k = 0; k < 7; k++) after(k * 0.2, () => fx.add('heart', sheep.x + rnd(-0.7, 0.7), 1.5, sheep.z + 0.5, { s: 0.11, vy: 1.2, g: 0, life: 1.2, col: 0xff7d9d, spin: 2 })); });
     ['k1', 'k2', 'k3'].forEach((n, k) => T(n, () => { if (!eggs.includes(e)) return; knockIn(e, k); sheep.sq.kick(2.5); }));
-    let c; T('out', () => { if (!eggs.includes(e)) return; slow([[0.05, 0.05], [0.3, 0.5]]); if (first) snd.hush(1.5); snd.play('crack', 0.6); snd.play('hatch', 2); shell(e, -1); e.seat = undefined; c = chicks.add(e.x, e.y, e.z, { type: e.type, kin: KIN.wool, st: 'ride', eye: EYE.tight, eT: 0.35, grow: 0.25, gold: e.type === 6 }); ride(c, i); c.sq.kick(9); G.hatched++; act('grow.chick_wool'); after(0.36, () => { c.eye = EYE.star; c.eT = 1.2; }); sheep.setEye(EYE.open, 9, EYE.flat); });
+    let c; T('out', () => { if (!eggs.includes(e)) return; slow([[0.05, 0.05], [0.3, 0.5]]); if (first) snd.hush(1.5); snd.play('crack', 0.6); snd.play('hatch', 2); shell(e, -1); const st = e.seat, sb = e.sb; e.seat = undefined; c = chicks.add(e.x, e.y, e.z, { type: e.type, kin: KIN.wool, st: 'ride', eye: EYE.tight, eT: 0.35, grow: 0.25, gold: e.type === 6 }); ride(c, st, sb); c.sq.kick(9); G.hatched++; act('grow.chick_wool'); after(0.36, () => { c.eye = EYE.star; c.eT = 1.2; }); sheep.setEye(EYE.open, 9, EYE.flat); });
     T('ma', () => { c.lookY = 0.7; sheep.lookAt = c; c.eye = EYE.open; c.eT = 0; c.bl = 0; snd.play('blink'); log('sheep', 'ma'); });
     T('punch', () => { ochi('sheep'); c.lookY = 0.4; chicks.jump(c, 4.4); c.eye = EYE.happy; c.eT = 2.4; snd.play('mee'); fx.burst('note', c.x, c.y + 0.9, c.z, 4, 2.4, { s: 0.15, life: 1.2, g: -0.3, drag: 1.2, cols: CONF, lo: 0.8 }); sheep.setEye(EYE.shock, 0.45, EYE.oh); hen.setEye(EYE.shock, 1.2); hen.open.x = 1; after(0.42, () => { sheep.setEye(EYE.happy, 2.6, EYE.laugh); sheep.jump(3); snd.play('baa', 0.95); if (first) { hen.jump(4.2); hen.flapT = 0.8; snd.play('shock'); } }); });
     T('laugh', () => { sheep.lookAt = null; laughAll('sheep', sheep.x, 1.6, sheep.z); fx.burst('heart', sheep.x, 1.9, sheep.z, 10, 3.2, { r: 0.4, s: 0.12, life: 1.5, g: -0.6, drag: 1.3, lo: 0.4, hi: 1.2, col: 0xff7d9d }); flowers.ring(sheep.x, sheep.z, pick(FLW), 7, 1.15, 1.7); found('sheep'); save(); });

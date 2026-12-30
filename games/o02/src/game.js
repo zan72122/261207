@@ -50,7 +50,7 @@ const cz = { k: 0, kt: 0, hold: 0, f: V3(0, 0, 0), shake: 0, amt: 1 };
 function punch(x, y, z, hold = 1.6, amt = 1) { if (carr.some((c) => c.egg)) return; cz.f.set(x, y, z); cz.kt = 1; cz.hold = hold; cz.amt = amt; }
 function camera(dt) {
   if (cz.hold > 0 && (cz.hold -= dt) <= 0) cz.kt = 0; if (carr.length) cz.kt = Math.min(cz.kt, 0.001); cz.k = damp(cz.k, cz.kt, cz.kt ? 9 : 3.2, dt); cz.shake = damp(cz.shake, 0, 7, dt);
-  const k = cz.k * cz.amt, p = 0.565 - 0.1 * k, d = camB.d * (1 - 0.47 * k), b = 0.55; camT.set(mix(0, cz.f.x, 0.8 * k), mix(b, cz.f.y, 0.7 * k), mix(0.32, cz.f.z, 0.8 * k)); const sx = cz.shake * Math.sin(G.rt * 71) * 0.11, sy = cz.shake * Math.sin(G.rt * 57) * 0.11;
+  const k = (chicks.zoom = cz.k * cz.amt), p = 0.565 - 0.1 * k, d = camB.d * (1 - 0.47 * k), b = 0.55; camT.set(mix(0, cz.f.x, 0.8 * k), mix(b, cz.f.y, 0.7 * k), mix(0.32, cz.f.z, 0.8 * k)); const sx = cz.shake * Math.sin(G.rt * 71) * 0.11, sy = cz.shake * Math.sin(G.rt * 57) * 0.11;
   cam.position.set(camT.x * 0.92 + sx + 0.12 * Math.sin(G.rt * 0.23), camT.y + d * Math.sin(p) + sy, camT.z + d * Math.cos(p)); cam.lookAt(camT.x + sx, camT.y + sy, camT.z);
 }
 const toScreen = (x, y, z) => { P.set(x, y, z).project(cam); return [(P.x * 0.5 + 0.5) * innerWidth, (-P.y * 0.5 + 0.5) * innerHeight]; };

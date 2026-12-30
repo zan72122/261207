@@ -90,7 +90,7 @@ export class Sheep {
 export class Chicks {
   constructor(scene, cap = 30) {
     this.cap = cap; this.L = []; const o = { len: 0.085, dens: 40, thick: 0.72 }, g = baked('chick', 0xc88a4a), wg = baked('chickwing', 0xc88a4a); const mk = (geo, mat, n, cast) => { const m = new InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.instanceMatrix.setUsage(DynamicDrawUsage); m.count = 0; for (let i = 0; i < n; i++) m.setColorAt(i, C.setHex(0xffffff)); scene.add(m); return m; };
-    this.b = mk(g, fur(o), cap, true); this.s = mk(shells(g, 8), fur({ ...o, shell: true }), cap, false); this.w = mk(wg, fur({ len: 0.05, dens: 44 }), cap * 2, true); this.ws = mk(shells(wg, 4), fur({ len: 0.05, dens: 44, thick: 0.72, shell: true }), cap * 2, false);
+    this.b = mk(g, fur(o), cap, true); this.s = mk(shells(g, 8), fur({ ...o, shell: true }), cap, false); this.near = this.s.geometry; this.far = shells(g, 6); this.zoom = 0; this.w = mk(wg, fur({ len: 0.05, dens: 44 }), cap * 2, true); this.ws = mk(shells(wg, 4), fur({ len: 0.05, dens: 44, thick: 0.72, shell: true }), cap * 2, false);
     const B = new Builder(); B.add(new ConeGeometry(0.052, 0.13, 14), trs([0, 0.6, 0.335], [Math.PI / 2 - 0.05, 0, 0], [1.15, 1, 0.75]), 0xffa22b); B.add(new ConeGeometry(0.04, 0.09, 12), trs([0, 0.563, 0.32], [Math.PI / 2 + 0.25, 0, 0], [1, 1, 0.7]), 0xf28a1c); for (const s of [-1, 1]) { B.add(new CylinderGeometry(0.02, 0.02, 0.16, 6), trs([s * 0.1, 0.07, 0.0]), 0xf59a2b); for (let i = 0; i < 3; i++) B.add(new SphereGeometry(1, 7, 5), trs([s * 0.1 + (i - 1) * 0.036, 0.012, 0.055 - Math.abs(i - 1) * 0.01], [0, (i - 1) * 0.5, 0], [0.019, 0.017, 0.06]), 0xffa62b); }
     this.h = mk(B.geo(), soft({ roughness: 0.45 }), cap, true); this.F = null;
   }
@@ -98,6 +98,7 @@ export class Chicks {
   jump(c, v) { if (c.st === 'ride') { c.rv = Math.max(c.rv || 0, v * 0.62); c.sq.kick(4); return; } if (c.st === 'tuck') { c.sq.kick(3); return; } if (c.st !== 'air' && c.st !== 'egg') { c.vy = v; c.st = 'air'; c.sq.kick(4); } }
   step(dt, F, eggs, t, G) {
     let n = 0; const L = this.L;
+    this.s.geometry = L.length > 12 && this.zoom < 0.25 ? this.far : this.near; // 大ぜいで、引いて見ている時は毛の層をへらす
     for (const c of L) {
       if (c.eT > 0 && (c.eT -= dt) <= 0) c.eye = EYE.open; if ((c.bl -= dt) < -0.11) c.bl = rnd(1.2, 4.5);
       if (c.st === 'air') { c.vy -= 11 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.flap = 1; const g = G.floor(c.x, c.z); if (c.y < g && c.vy < 0) { c.y = g; c.sq.kick(c.vy * 1.6); if (c.vy < -3.6) { c.vy *= -0.3; } else { c.st = 'walk'; c.wait = rnd(0.3, 1); c.vx = c.vz = 0; c.land && c.land(c); } } }
