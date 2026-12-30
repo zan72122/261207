@@ -138,7 +138,7 @@ export const TASKS = {
   head: () => mesh(headPrims(), .0165, { aoScale: .6, clipY: -.07 }),
   eyeL: () => facePatch(headF(), .016, .222, .083, .334, 20), mouth: () => facePatch(headF(), -.075, .075, .046, .142, 12),
   hand: () => mesh(handPrims(), .0062, { aoScale: .25 }),
-  ...Object.fromEntries([...'ABC'].flatMap(id => [['hair' + id, () => mesh(hairPrims(id), .0125, { aoScale: .55, aoPow: 1.2 })], ['shoe' + id, () => mesh(shoePrims(id), .0072, { aoScale: .3 })]])),
+  ...Object.fromEntries([...'ABC'].flatMap(id => [['hair' + id, () => mesh(hairPrims(id), .0142, { aoScale: .55, aoPow: 1.2 })], ['shoe' + id, () => mesh(shoePrims(id), .0072, { aoScale: .3 })]])),
   tiara: () => mesh(tiaraPrims(), .0062, { aoScale: .2 }),
   bow: () => mesh(bowPrims(hex(0x3fa4ea), hex(0xaee3ff)), .0085, { aoScale: .4 }),
   bowP: () => mesh(bowPrims(hex(0xff6f9d), hex(0xffd0dd)), .0095, { aoScale: .4 }),
