@@ -6,7 +6,7 @@ export const FL = { x0: -6.4, z0: -7.6, w: 12.8, d: 16, W: 320, H: 400 };
 export const U = {
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') }, uWarm: { value: 0 }, uShM: { value: new T.Matrix4() }, uShD: { value: null }, uShC: { value: null },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uN3: { value: null }, uSn: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uSH: { value: v4(3) },
-  uFH: { value: null }, uFLm: { value: null }, uGm: { value: null }, uOcc: { value: v4(8, () => new T.Vector4(0, -50, 0, .01)) }, uHer: { value: new T.Vector4(0, 0, 0, .6) }, uRip: { value: v4(8, () => new T.Vector4(0, 0, -99, 0)) }, uLamp: { value: v4(6, () => new T.Vector4(0, -50, 0, 0)) }, uFar: { value: 0 },
+  uFH: { value: null }, uFLm: { value: null }, uGm: { value: null }, uOcc: { value: v4(8, () => new T.Vector4(0, -50, 0, .01)) }, uHer: { value: new T.Vector4(0, 0, 0, .6) }, uRip: { value: v4(8, () => new T.Vector4(0, 0, -99, 0)) }, uLamp: { value: v4(6, () => new T.Vector4(0, -50, 0, 0)) }, uFar: { value: 0 }, uBg: { value: null }, uBgOn: { value: 0 }, uVP: { value: new T.Matrix4() },
 };
 export const COMMON = /* glsl */`
 precision highp float;precision highp int;precision highp sampler3D;precision highp samplerCube;precision highp sampler2DShadow;
