@@ -112,7 +112,7 @@
 - Node 20 以上、`bash build.sh`（npm から three 0.188.0 と esbuild 0.28.2 だけを取得。約1〜2分）
 - 乱数はすべて種を固定。同じ g と t なら同じ画になる
 - 納品画：`node tools/shots.cjs all 1600 1000 56`（Playwright と Chromium が必要。ソフトウェア描画で9枚 約20分。末尾の数は積算回数で、背景ぼけのある画は 48 以上）
-- 比較図：`node tools/compare_seq.cjs`。動画：`node tools/walk_video.cjs pair` と `compare`（ffmpeg が必要）
+- 比較図：`node tools/compare_seq.cjs`。動画：`node tools/walk_video.cjs pair` と `compare`（ffmpeg が必要。4並列で合計20〜30分）
 - 人間の素体は CC0 の `ara3d-data@1.4.0` 由来。加工済みを `assets/` に同梱しているので取得は不要
 
 ### 別の動物に移すときに変えるもの
