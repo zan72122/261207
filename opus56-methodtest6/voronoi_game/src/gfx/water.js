@@ -98,7 +98,7 @@ export function createWater(ctx, { level = 0, ground = ctx.ground, size = 12, ma
       vec3 fo=fogged(c/max(al,.02),vW)*al; oC=vec4(mix(c,fo,smoothstep(.0,.1,al)),al);
     }`,
   });
-  const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.name = 'water';
+  const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.name = 'water'; mesh.userData.sem = { one: 'water' };
   let now = 0, next = 0;
   return {
     mesh, uniforms: u, map, level, cells, triangles: I.length / 3, bounds: [[bb[0], level - 0.25, bb[1]], [bb[2], level + 0.01, bb[3]]],

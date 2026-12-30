@@ -1,0 +1,112 @@
+{
+ "source": "dist/index.html",
+ "summary": {
+  "ok": false,
+  "seeds": 1,
+  "passed": 0,
+  "stages": [
+   {
+    "stage": 1,
+    "clearSecMedian": 166.6,
+    "clearSecMin": 166.6,
+    "clearSecMax": 166.6,
+    "tapsMedian": 95
+   },
+   {
+    "stage": 2,
+    "clearSecMedian": 173.1,
+    "clearSecMin": 173.1,
+    "clearSecMax": 173.1,
+    "tapsMedian": 104
+   },
+   {
+    "stage": 3,
+    "clearSecMedian": null,
+    "clearSecMin": null,
+    "clearSecMax": null,
+    "tapsMedian": null
+   }
+  ],
+  "chainBest": 1,
+  "stalls": 0,
+  "maxBodies": 190
+ },
+ "runs": [
+  {
+   "seed": 1,
+   "ok": false,
+   "reached": "段階3 の途中",
+   "stages": [
+    {
+     "stage": 0,
+     "taps": 95,
+     "acts": {
+      "aim": 19,
+      "random": 33,
+      "wait": 28,
+      "drag": 37,
+      "mash": 3,
+      "two": 1,
+      "gate": 1
+     },
+     "chainBest": 1,
+     "maxBodies": 182,
+     "gateAt": 134.9,
+     "clearSec": 166.6
+    },
+    {
+     "stage": 1,
+     "taps": 104,
+     "acts": {
+      "aim": 17,
+      "random": 53,
+      "wait": 22,
+      "drag": 45,
+      "mash": 2,
+      "two": 3,
+      "gate": 4
+     },
+     "chainBest": 0,
+     "maxBodies": 186,
+     "gateAt": 155.9,
+     "clearSec": 173.1
+    }
+   ],
+   "stalls": [],
+   "reaction": {
+    "framesMedian": 8,
+    "framesP95": 36,
+    "framesMax": 36,
+    "secMedian": 0.133,
+    "note": "岩のひび・開きが state に出るまでのコマ数（1コマ=1/60秒）",
+    "firstDrawMsHere": 286.3,
+    "wallMsMedian": 10.4,
+    "worstStepMsMedian": 2.1,
+    "worstStepMsMax": 39.5,
+    "fractureMsMedian": 0,
+    "fractureMsMax": 21.6
+   },
+   "problems": [
+    "実時間 50 秒で打ち切り（最後まで見るなら --wall 900）"
+   ],
+   "cut": true,
+   "totalSec": 416.7,
+   "taps": 199,
+   "chainBest": 1,
+   "maxBodies": 190,
+   "birds": 3,
+   "realTouches": 57,
+   "realTouchDeaf": 0,
+   "twoFinger": 2,
+   "twoFingerDeaf": 0,
+   "aimed": 49,
+   "aimedNoReaction": 4,
+   "aimedLate": 8,
+   "stepMs": {
+    "avg": 0.462,
+    "max": 280.82
+   },
+   "wallSec": 55.6
+  }
+ ]
+}

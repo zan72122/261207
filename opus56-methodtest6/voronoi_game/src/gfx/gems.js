@@ -217,7 +217,7 @@ export function createGems(ctx, { max = 64 } = {}) {
     const m = mat({ vs: VS, fs: FS, uniforms: { uP: { value: P }, uNP: { value: s.P.length }, uIor: { value: k.ior }, uDisp: { value: k.disp ?? 0.018 }, uLift: { value: k.lift ?? 0.13 }, uSig: { value: new THREE.Vector3(...k.tr.map((v) => -Math.log(Math.min(0.97, Math.max(v, 0.01))) * k.dens)) }, uCol: { value: new THREE.Vector3(...k.color) } } });
     // 宝石は不透明、地面の光は足し算（1つの描画で両方）
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.visible = false; mesh.name = 'gem_' + k.name; group.add(mesh); parts.push({ mesh, A, n: 0, tris: s.pos.length / 9 + 2, dim: s.box });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.visible = false; mesh.name = 'gem_' + k.name; mesh.userData.sem = { instances: 'gem_' + k.name }; group.add(mesh); parts.push({ mesh, A, n: 0, tris: s.pos.length / 9 + 2, dim: s.box });
   });
   // 影は全種類まとめて1回で描く（本番のカメラには映らない層に置く）
   const sg = new THREE.InstancedBufferGeometry(), sp = [], si = []; { const n = 10; sp.push(0, 0.5, 0, 0, -0.5, 0); for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI; sp.push(cos(a) * 0.5, 0.16, sin(a) * 0.5); } for (let i = 0; i < n; i++) { const a = 2 + i, b = 2 + ((i + 1) % n); si.push(0, b, a, 1, a, b); } }

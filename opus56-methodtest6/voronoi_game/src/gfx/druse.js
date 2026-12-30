@@ -38,8 +38,8 @@ export function buildDruse(result, shape, { pal = 0, seed = 1, max = 180 } = {})
         let g = j < big ? e * 1.6 : d0 * 3; for (let q = s0; q < k; q++) { const d = Math.hypot(x - px[q], y - py[q], z - pz[q]) - pr[q] * 0.55; if (d < g) g = d; }
         if (g > bs) { bs = g; bx = x; by = y; bz = z; be = Math.max(0, e); }
       }
-      const isBig = j < big, room = Math.min(1, 0.42 + (be / d0) * 0.75); // ふちでは小さく（となりのかけらへはみ出さない）
-      const rad = d0 * (isBig ? r.range(0.72, 1.0) : r.range(0.4, 0.62)) * room, hgt = rad * (isBig ? r.range(1.9, 2.7) : r.range(1.3, 2.3));
+      const isBig = j < big, room = Math.min(1, 0.3 + (be / d0) * 0.95); // ふちでは小さく（となりのかけらへはみ出さない）
+      const rad = d0 * (isBig ? r.range(0.7, 0.95) : r.range(0.44, 0.7)) * room, hgt = rad * (isBig ? r.range(2.1, 3.1) : r.range(1.5, 2.7));
       // 面に垂直な向きと、空洞の中心への向きを混ぜ、少しずつ傾ける
       const l = Math.hypot(bx, by, bz) || 1, j0 = isBig ? 0.2 : 0.34; let dx = nx * 0.55 - (bx / l) * 0.45 + r.gauss() * j0, dy = ny * 0.55 - (by / l) * 0.45 + r.gauss() * j0, dz = nz * 0.55 - (bz / l) * 0.45 + r.gauss() * j0;
       const up = dx * nx + dy * ny + dz * nz; if (up < 0.5) { dx += nx * (0.6 - up); dy += ny * (0.6 - up); dz += nz * (0.6 - up); }

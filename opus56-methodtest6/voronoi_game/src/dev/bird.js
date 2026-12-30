@@ -29,4 +29,9 @@ if (v === 'peck') { rock(11, 0.6, 0, 0.3); cam(0.1, 1.15, 0.3, 0.14, 30, 0.35, 0
 if (v === 'joy') { cam(0.3, 0.75, 0.14, 0.1); hold(0.2); birds.cheer({ x: 0.3, y: 1.4, z: 0.6 }); run(T || 0.5); }
 if (v === 'spin') { cam(0.1, 0.75, 0.2, 0.1); hold(0.1); birds.poke(0); run(T || 0.85); }
 if (v === 'crowd') { ctx.look(0.1, 0.55, 2.4, 0.1, 0.08, 0, 34); run(T || 2.2); }
+if (q.get('check')) { // 全部の呼び出しを続けて行い、数が壊れないか・宙に残らないかを見る
+  let bad = 0, far = 0, low = 0; const see = (n) => { for (let i = 0; i < n * 60; i++) { birds.update(1 / 60); for (const o of birds.list) { if (![o.x, o.y, o.z, o.yaw, o.hy, o.hp, o.sq, o.pitch, o.open].every(Number.isFinite)) bad++; if (Math.hypot(o.x, o.z) > 9) far++; if (o.y < ctx.ground.h(o.x, o.z) - 0.03) low++; } } };
+  see(20); birds.setCount(5); see(12); birds.hint({ x: 1, y: 0.2, z: 1, r: 0.3 }); see(6); birds.startle(1, 1); see(5); birds.hint({ x: -2, y: 0.2, z: -1, r: 0.5 }); see(5); birds.cheer({ x: 0, y: 2, z: 0 }); see(4); for (let i = 0; i < 5; i++) birds.poke(i); see(5); birds.hint(null); birds.setPerches([[2, 0, 2], [-2, 0, 2], [0, 0, -3], [1, 0.4, 0], [-1, 0, -2]]); see(20); birds.startle(1, 0); see(3);
+  const p = birds.list[2], ray = new THREE.Ray(ctx.cam.position.clone(), new THREE.Vector3(p.x, p.y + 0.08, p.z).sub(ctx.cam.position).normalize()); window.check = { bad, far, low, pick: birds.pickAt(ray), air: birds.list.map((o) => +(o.y - ctx.ground.h(o.x, o.z)).toFixed(2)), pecks: log.filter((l) => l[0] === 'birdPeck').length, chirps: log.filter((l) => l[0] === 'birdChirp').length };
+}
 ctx.env(0, 0.3, 0.6); ctx.frame(1); window.info = { made: Math.round(made), ...birds.stats(), pipe: ctx.pipe.stats, act: b.act?.k, t: b.act?.t, p: [b.x, b.y, b.z], log: log.slice(-4), sem: birds.semantics().length }; ctx.done();

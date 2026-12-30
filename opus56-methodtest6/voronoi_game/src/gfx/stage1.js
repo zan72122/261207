@@ -7,7 +7,7 @@ import { makeGround } from '../core/ground.js';
 import { makeRock, computeNormals } from '../core/rockshape.js';
 import { rng, fbm, vnoise, smooth, clamp, mix } from '../core/rng.js';
 import { createGrass, createFlowers, createFluff } from './plants.js';
-const createSky = null; // SKY（空の部品ができたら import に差しかえる）
+import { createSky } from './sky.js';
 
 const HALF = 18;
 export const LIGHT = {
@@ -136,7 +136,7 @@ export function createStage(ctx) {
         s.alb*=mix(1.,.74,smoothstep(.12,.5,q.a+f.a*.18)*(1.-up)*.8);
         float mo=up*smoothstep(-.05,.35,q.b+f.a*.45+.1); s.alb=mix(s.alb,mix({oklch(.55,.062,118)},{oklch(.70,.065,104)},f.a*.5+.5),mo*.62); s.rough=mix(s.rough,.95,mo);
         float sa=smoothstep(.42,.02,vG.x+f.a*.28)*smoothstep(-.2,.45,gN.y+.35); s.alb=mix(s.alb,{oklch(.77,.05,76)},sa*.8); }`));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'wall'; mesh.frustumCulled = false; group.add(mesh); casts.push([mesh, keep(staticDepth(THREE.DoubleSide))]);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'wall'; mesh.userData.sem = { in: ['boulder'] }; mesh.frustumCulled = false; group.add(mesh); casts.push([mesh, keep(staticDepth(THREE.DoubleSide))]);
   }
 
   // ---- 小石（立体）。坂のすそ・道のふち・岩壁の根もとに集まる
@@ -173,7 +173,7 @@ export function createStage(ctx) {
         vec3 k=vC.x<.42?{oklch(.74,.055,70)}:vC.x<.66?{oklch(.65,.055,52)}:vC.x<.9?{oklch(.82,.036,84)}:{oklch(.60,.022,330)}; s.alb=k*mix(.8,1.14,vC.y)*(1.+.22*b.a+.25*c.a); s.alb=mix(s.alb,{oklch(.84,.04,82)},smoothstep(.1,.45,st.a)*.4);
         s.alb=mix(s.alb,{oklch(.76,.05,76)},smoothstep(.55,.95,gN.y+c.a*.3)*.3); s.rough=.8; s.f0=.035; s.ao=vC.z*aoAt(vW); s.wrap=0.; s.trans=vec3(0.); s.emit=vec3(0.); oC=vec4(fogged(shade(s,vW,V,gN),vW),1.); }`,
     }));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'stones'; mesh.frustumCulled = false; group.add(mesh); casts.push([mesh, keep(staticDepth())]);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'stones'; mesh.userData.sem = { in: ['pebbles'] }; mesh.frustumCulled = false; group.add(mesh); casts.push([mesh, keep(staticDepth())]);
   }
 
   // ---- 草。低い芝の株・背の高い株（穂つき）
@@ -181,7 +181,7 @@ export function createStage(ctx) {
   const tuft = (x, z, s, r, dry, li, L) => { const y = ground.h(x, z); ground.n(x, z, n3); L.push({ x, y, z, s, r, n: [...n3], seed: R1.range(0, 9), dry, li, ao: clamp(0.35 + 0.65 * occl(x, y, z, 0, 1, 0, null), 0.4, 1) }); };
   const free = (x, z, k) => !inside(x, ground.h(x, z) + 0.08, z, k);
   const farT = [];
-  for (let i = 0; i < 60000 && tufts.length + farT.length < 2750; i++) {
+  for (let i = 0; i < 60000 && tufts.length + farT.length < 2100; i++) {
     const x = R1.range(-12.5, 12.5), z = R1.range(-13, 10), r = Math.hypot(x, z), d = pathD(x, z); if (r > 12.6 || d < 0.95) continue;
     const k = dens(x, z), dc = Math.hypot(x, z - 6), nr = Math.abs(x) < 6.5 && z > -2.5; if (R1() > (k * k * k * 0.95 + 0.006) * (nr ? 1 : 0.6) || !clear(x, z, 0.02) || !free(x, z, 1.0)) continue;
     const big = R1(), hump = 0.5 + 0.5 * vnoise(x * 0.75 + 3, 4, z * 0.75, 75); tuft(x, z, mix(0.1, 0.34, k * hump * (0.4 + 0.6 * big)) * (nr ? 1 : 1.15), mix(0.09, 0.22, big) * (nr ? 1 : 1.4), clamp(0.3 - 0.3 * k + 0.5 * vnoise(x * 0.35, 5, z * 0.35, 71) + 0.12, 0, 1), 0.4 * vnoise(x * 0.8, 3, z * 0.8, 72), nr && dc < 9 ? tufts : farT);
@@ -190,7 +190,7 @@ export function createStage(ctx) {
   for (const q of rocks) { const m = q.size === 'S' ? 3 : 6; for (let i = 0; i < m; i++) { const a = R1.range(0, 6.28), d = RAD[q.size] * R1.range(1.12, 1.4), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (pathD(x, z) > 1.0) tuft(x, z, R1.range(0.12, 0.24), 0.07, R1.range(0.1, 0.5), 0, tufts); } }
   for (let i = 0, k = 0; i < 4000 && k < 190; i++) { const o = wall[R1.int(wall.length)], a = R1.range(0, 6.28), d = o.r * R1.range(0.85, 1.5), x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d; if (Math.hypot(x, z) > 11.8 || !free(x, z, 1.0) || free(x, z, 1.3) || vnoise(x * 0.8, 1, z * 0.8, 73) < -0.25) continue; k++; if (R1() < 0.72) tuft(x, z, R1.range(0.16, 0.36), 0.12, R1.range(0.1, 0.6), 0, tufts); else tuft(x, z, R1.range(0.4, 0.62), 0.12, R1.range(0.3, 0.8), 0, talls); }
   for (let i = 0; i < 6000 && talls.length < 130; i++) { const x = R1.range(-9.5, 9.5), z = R1.range(-10.5, 8.8); if (dens(x, z) < 0.5 || pathD(x, z) < 1.9 || vnoise(x * 0.42 + 2, 8, z * 0.42, 74) < 0.12 || !clear(x, z, 0.25) || !free(x, z, 1.08) || talls.some((q) => Math.hypot(q.x - x, q.z - z) < 0.28)) continue; tuft(x, z, R1.range(0.34, 0.56), R1.range(0.07, 0.14), R1.range(0.25, 0.85), 0, talls); }
-  const G1 = createGrass(tufts, { blades: 8, seg: 3 }), G2 = createGrass(talls, { blades: 11, seg: 3, ears: 3 }), G3 = createGrass(farT, { blades: 8, seg: 2, width: 1.5 }); G1.name = 'grass'; G2.name = 'tallgrass'; G3.name = 'fargrass'; G3.material.uniforms.uVivid = G1.material.uniforms.uVivid;
+  const G1 = createGrass(tufts, { blades: 8, seg: 3 }), G2 = createGrass(talls, { blades: 11, seg: 3, ears: 3 }), G3 = createGrass(farT, { blades: 8, seg: 2, width: 1.5 }); G1.name = 'grass'; G2.name = 'tallgrass'; G3.name = 'fargrass'; G1.userData.sem = G3.userData.sem = { in: ['grass'], pad: 0.02 }; G2.userData.sem = { in: ['tallgrass'], pad: 0.02 }; G3.material.uniforms.uVivid = G1.material.uniforms.uVivid;
   for (const q of [G1, G2, G3]) { keep(q.geometry); keep(q.material); group.add(q); }
 
   // ---- 花。道ばたの花は s（道の手前から奥 0..1）の順に咲く。坂の花は初めから咲いている
@@ -204,8 +204,8 @@ export function createStage(ctx) {
   }
   const nPath = flowers.length;
   for (let i = 0; i < 5000 && flowers.length < nPath + 55; i++) { const x = R2.range(-9, 9), z = R2.range(-9.5, 8), c = vnoise(x * 0.55, 6, z * 0.55, 96); if (c < 0.22 || pathD(x, z) < 1.8 || dens(x, z) < 0.3 || !clear(x, z, 0.12) || !free(x, z, 1.1) || !spaced(x, z, 0.13)) continue; flower(x, z, Math.floor(clamp(vnoise(x * 0.35 + 9, 1, z * 0.35, 97) * 3 + 2, 0, 3.99)), null); }
-  const F = createFlowers(flowers); F.name = 'flowers'; keep(F.geometry); keep(F.material); group.add(F);
-  const fluff = createFluff(110, 77); fluff.name = 'fluff'; keep(fluff.geometry); keep(fluff.material); group.add(fluff);
+  const F = createFlowers(flowers); F.name = 'flowers'; F.userData.sem = { in: ['path-flowers', 'meadow-flowers'], pad: 0.02, all: true }; keep(F.geometry); keep(F.material); group.add(F);
+  const fluff = createFluff(110, 77); fluff.name = 'fluff'; fluff.userData.sem = { one: 'fluff' }; keep(fluff.geometry); keep(fluff.material); group.add(fluff);
 
   // ---- 地面の見た目
   const grit = gravelTexture(); grit.forEach(keep);
@@ -241,10 +241,10 @@ export function createStage(ctx) {
         Surf s; float fd=mix(1.,.45,smoothstep(3.,16.,dist)); s.N=normalize(gN-vec3(sl.x,0.,sl.y)*fd*(1.-gw*.5)); s.N=bump(s.N,b.xyz*.25+c.xyz*.5+d.xyz*(.28+.5*gw),.34); s.alb=col; s.rough=mix(.94,.78,max(st,s2)); s.f0=.03; s.ao=ao*vM.y*aoAt(vW); s.wrap=.08*gw; s.trans=vec3(0.); s.emit=vec3(0.);
         oC=vec4(fogged(shade(s,vW,V,gN),vW),1.); }`,
     }));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'ground'; mesh.frustumCulled = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'ground'; mesh.userData.sem = { one: 'ground' }; mesh.frustumCulled = false; group.add(mesh);
   }
 
-  const sky = ctx.noSky || !createSky ? null : createSky(ctx, { kind: 'valley', seed: 11 }); if (sky) group.add(sky.group);
+  const sky = ctx.noSky ? null : createSky(ctx, { kind: 'valley', seed: 11 }); if (sky) group.add(sky.group);
   for (const [m, d] of casts) pipe.cast(m, d);
 
   // ---- 当たりの球（大岩1つを1〜3個で近似）と、歩ける所

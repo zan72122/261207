@@ -160,7 +160,7 @@ vec3 furLit(vec3 alb,vec3 p,vec3 N,vec3 G,vec3 V,float h,float oc){
   vec3 sun=sunAt(p+uSun*.075,uSun); float nl=dot(N,uSun), gl=dot(G,uSun), d=sat((nl+.28)/1.28); d*=mix(d,1.,.45)*smoothstep(-.55,.25,gl);
   float nv=abs(dot(G,V)), rim=pow(1.-nv,1.6), back=pow(sat(dot(-V,uSun)*.5+.5),2.5);
   vec3 c=alb*sun*(d*mix(.55,1.,oc)+back*rim*h*1.7*smoothstep(-.75,.1,gl)+.10*smoothstep(-.5,.4,gl)*rim*h)/PI; // 逆光で縁が明るく透ける
-  vec3 A=ambient(N); c+=alb*A*mix(.42,1.,oc)*mix(vec3(1.),vec3(1.05,.99,.94),1.-oc);
+  vec3 A=ambient(N); A=mix(A,vec3(dot(A,vec3(.2126,.7152,.0722))),.45)*vec3(1.16,1.12,1.07); c+=alb*A*mix(.42,1.,oc)*mix(vec3(1.),vec3(1.05,.99,.94),1.-oc);
   for(int i=0;i<4;i++){ vec3 l=uPt[i].xyz-p; float q=dot(l,l); l*=inversesqrt(q); c+=uPtC[i]/(q+uPt[i].w)*alb*sat((dot(N,l)+.4)/1.4)/PI; }
   return c;
 }
@@ -188,8 +188,8 @@ export function createBirds(ctx, { max = 5, count = 1, seed = 1 } = {}) {
         Surf s; s.alb=mix({oklch(.20,.03,45)},{oklch(.13,.02,50)},smoothstep(.2,.8,r)); s.N=N; s.rough=.16; s.f0=.045; s.ao=mix(.9,.35,smoothstep(.75,1.,r)); s.wrap=0.; s.trans=vec3(0.); s.emit=vec3(1.,.97,.90)*2.6*hl+{oklch(.52,.05,60)}*h2*.30;
         c=shade(s,vW+uSun*.07,V,N);
         // まぶた：上から閉じる／にっこりは下から上がる
-        float up=vS.y+.10*vS.x*vS.x, ul=1.12-2.05*vE.x, lo=vS.y+.42*vS.x*vS.x, ll=-1.15+1.25*vE.y; float w=fwidth(vS.y)+.02, lid=max(smoothstep(ul-w,ul+w,up),1.-smoothstep(ll-w,ll+w,lo)), ln=max(1.-smoothstep(.0,.16,abs(up-ul)),1.-smoothstep(.0,.16,abs(lo-ll))*1.);
-        vec3 lc=furLit(mix({oklch(.90,.018,85)},{oklch(.42,.04,55)},ln*.8),vW,N,N,V,.3,.8); c=mix(c,lc,lid);
+        float up=vS.y+.10*vS.x*vS.x, ul=1.12-2.05*vE.x, lo=vS.y+.42*vS.x*vS.x, ll=-1.15+.55*vE.y; float w=fwidth(vS.y)+.02, lid=max(smoothstep(ul-w,ul+w,up),1.-smoothstep(ll-w,ll+w,lo)), ln=max(1.-smoothstep(.0,.16,abs(up-ul)),1.-smoothstep(.0,.16,abs(lo-ll))*1.);
+        vec3 lc=furLit(mix({oklch(.80,.03,70)},{oklch(.36,.04,55)},ln*.85),vW,N,N,V,.3,.8); c=mix(c,lc,lid);
       } else {
         Surf s; s.N=N; s.ao=1.; s.wrap=.25; s.trans=vec3(0.); s.emit=vec3(0.); s.f0=.035; s.rough=.55;
         if(ty<=2){ // 羽：軸・羽枝・白いふち
@@ -199,14 +199,14 @@ export function createBirds(ctx, { max = 5, count = 1, seed = 1 } = {}) {
           float wh=vC.z*(ty==2?smoothstep(-.1,.35,ed*(vC.w)*1.+(vC.z>.9?.35:-.3)):smoothstep(.34,.72,at)*smoothstep(.06,.4,sL));
           if(ty==2) wh=vC.z*smoothstep(.05,.3,(vC.w>0.?t:-t)+(vC.z>.9?.15:-.35));
           vec3 dk=mix({oklch(.225,.018,55)},{oklch(.33,.028,60)},.35*vC.y+.3*fil*aa+.25*sat(jag+.4)); s.alb=mix(dk,{oklch(.90,.018,85)}*(.9+.1*fil),sat(wh)); s.alb*=1.-.35*(1.-smoothstep(.02,.07+w,at))*(1.-wh);
-          s.N=normalize(N+dFdx(vW)*0.+cross(N,normalize(cross(N,vec3(0.,1.,.01))))*t*.22); s.rough=.5; s.f0=.04; s.trans=s.alb*.8; s.ao=mix(.62,1.,smoothstep(0.,.55,sL))*mix(1.,.8,smoothstep(.6,1.,at)*(1.-vE.w));
+          s.N=normalize(N+dFdx(vW)*0.+cross(N,normalize(cross(N,vec3(0.,1.,.01))))*t*.22); s.rough=.5; s.f0=.04; s.trans=s.alb*.3; s.ao=mix(.62,1.,smoothstep(0.,.55,sL))*mix(1.,.8,smoothstep(.6,1.,at)*(1.-vE.w));
         } else if(ty<=5){ s.alb=mix({oklch(.30,.02,60)},{oklch(.22,.018,50)},vS.x); s.rough=.34; s.f0=.05; s.wrap=0.; s.ao=mix(.55,1.,smoothstep(.1,.5,vS.x)); }
         else { s.alb={oklch(.33,.032,45)}*(.85+.3*sat(nz(vW*30.).a+.5)); s.rough=.5; s.ao=mix(1.,.5,vS.z); s.wrap=0.; }
         c=shade(s,vW+uSun*.07,V,N);
       }
       oC=vec4(fogged(c,vW),al); }`,
   });
-  const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; group.add(parts);
+  const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; parts.userData.sem = { instances: 'bird' }; group.add(parts);
   ctx.pipe.cast(parts, depthMat(POSE + PARTV + 'void main(){ vec3 w,n,a; part(w,n,a); if(aC.x<.5) w+=n*.007; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }', uni, THREE.DoubleSide));
   // 羽毛の殻。近い鳥ほど枚数を多く、外がわから描いて無駄な塗りを省く
   const bm = bodyMesh(14, 28), gF = new THREE.InstancedBufferGeometry(), SH = Math.floor(8.3 * max) + 15, aSh = new THREE.InstancedBufferAttribute(new Float32Array(SH * 2), 2); aSh.setUsage(THREE.DynamicDrawUsage);
@@ -227,7 +227,7 @@ export function createBirds(ctx, { max = 5, count = 1, seed = 1 } = {}) {
   // ───────── 動き ─────────
   const G = ctx.ground, R0 = rng(seed * 97 + 13), B = [], aoRow = allocRows(max); let perches = [], hintT = null, hintI = -1, now = 0;
   const gy = (x, z) => (ctx.ground || G).h(x, z), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
-  const spring = (o, k, to, w, z, dt) => { const v = 'v_' + k; o[v] = o[v] || 0; const a = w * w * (to - o[k]) - 2 * z * w * o[v]; o[v] += a * dt; o[k] += o[v] * dt; };
+  const spring = (o, k, to, w, z, dt) => { const v = 'v_' + k; o[v] = ((o[v] || 0) + w * w * dt * (to - o[k])) / (1 + 2 * z * w * dt + w * w * dt * dt); o[k] += o[v] * dt; }; // 陰的に解く（速いばねでも発散しない）
   const ease = (x) => x * x * (3 - 2 * x), pulse = (x, a, b) => (x < a ? smooth(0, a, x) : 1 - smooth(a, b, x)), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
   const FT = (() => { const t = [0]; for (let i = 0; i < 64; i++) { const x = (i + 0.5) / 64, v = Math.min(1, 0.15 + x / 0.16) * mix(1, 0.1, smooth(0.5, 1, x)); t.push(t[i] + v); } return t.map((v) => v / t[64]); })(), flyU = (x) => { const a = clamp(x, 0, 1) * 64, i = Math.min(63, a | 0); return mix(FT[i], FT[i + 1], a - i); };
   const sound = (b, name, v = 1, p = 0) => { const c = ctx.cam; if (!c) return ctx.audio?.play(name, { v, p }); V1.set(b.x, b.y + 0.1, b.z).sub(c.position); const d = V1.length(); V2.setFromMatrixColumn(c.matrixWorld, 0); ctx.audio?.play(name, { v: v * clamp(1.25 / (1 + 0.05 * d * d), 0.3, 1), p, pan: clamp((V1.dot(V2) / (d + 0.3)) * 1.2, -1, 1) }); };
@@ -243,7 +243,7 @@ export function createBirds(ctx, { max = 5, count = 1, seed = 1 } = {}) {
   };
   const freePerch = (b) => { const n = Math.max(perches.length, B.length), l = []; for (let i = 0; i < n; i++) if (!B.some((o) => o !== b && o.perch === i)) l.push(i); return l; };
   const camYaw = (b) => { const c = ctx.cam?.position; return c ? Math.atan2(c.x - b.x, c.z - b.z) : 0; };
-  const lookAt = (b, x, y, z, rl = 0) => { const dx = x - b.x, dz = z - b.z, dy = y - b.y - 0.1; b.T.hy = clamp(wrap(Math.atan2(dx, dz) - b.yaw), -1.45, 1.45); b.T.hp = clamp(Math.atan2(dy, Math.hypot(dx, dz)) - b.pitch * 0.6, -0.9, 0.95); b.T.hr = rl; };
+  const lookAt = (b, x, y, z, rl = 0) => { const dx = x - b.x, dz = z - b.z, dy = y - b.y - 0.1; b.T.hy = clamp(wrap(Math.atan2(dx, dz) - b.yaw), -1.45, 1.45); b.T.hp = clamp(Math.atan2(dy, Math.hypot(dx, dz)) - b.pitch * 0.6, -0.9, 0.55); b.T.hr = rl; };
   const lookCam = (b, rl = 0) => { const c = ctx.cam.position; lookAt(b, c.x, c.y, c.z, rl); };
   const hop = (b, x, z, yaw, o = {}) => ({ k: 'hop', x, z, y: o.y ?? null, yaw, d: o.d ?? 0.36, H: o.H ?? 0.035 + 0.12 * Math.hypot(x - b.x, z - b.z), wing: o.wing || 0, spin: o.spin || 0 });
   const turnTo = (b, yaw) => { const n = Math.max(1, Math.ceil(Math.abs(wrap(yaw - b.yaw)) / 1.3)), y0 = b.yaw, dy = wrap(yaw - b.yaw); return Array.from({ length: n }, (_, i) => hop(b, null, null, y0 + (dy * (i + 1)) / n)); };
@@ -293,7 +293,7 @@ export function createBirds(ctx, { max = 5, count = 1, seed = 1 } = {}) {
     },
     joy(b, a) { // 見上げて、小さく跳ねて、羽をふるわせる
       const T = a.P, n = a.t / 0.3, i = Math.floor(n), v = n - i, on = a.t < a.d - 0.35 && i % 3 !== 2; b.y = a.y0; if (on) { if (v > 0.25) { const h = (v - 0.25) / 0.75; b.y = a.y0 + 0.034 * 4 * h * (1 - h); b.T.sq = 1.07; b.air = 1; a.w = 1; } else { b.T.sq = 0.86; if (a.w) { a.w = 0; b.v_sq = -1.8; } } }
-      if (T) lookAt(b, T.x, T.y, T.z, 0.18 * Math.sin(a.t * 5)); else { b.T.hp = 0.7; b.T.hy = 0.35 * Math.sin(a.t * 3.1); b.T.hr = 0.25 * Math.sin(a.t * 5); } b.T.open = 0.3; b.flapA = 0.24; b.flapF = 19; b.T.fluff = 0.22; b.T.smile = 0.85; b.T.ts = 0.4; b.T.pitch = 0.16; if (i % 3 === 0 && a.c !== i) { a.c = i; if (i === 0 || b.r() < 0.6) chirp(b); }
+      if (T) lookAt(b, T.x, T.y, T.z, 0.18 * Math.sin(a.t * 5)); else { b.T.hp = 0.5; b.T.hy = 0.35 * Math.sin(a.t * 3.1); b.T.hr = 0.25 * Math.sin(a.t * 5); } b.T.open = 0.3; b.flapA = 0.24; b.flapF = 19; b.T.fluff = 0.22; b.T.smile = 0.85; b.T.ts = 0.4; b.T.pitch = 0.16; if (i % 3 === 0 && a.c !== i) { a.c = i; if (i === 0 || b.r() < 0.6) chirp(b); }
     },
     tilt(b, a) { lookCam(b, a.s * 0.62 * smooth(0, 0.12, a.t)); b.T.smile = 0.3; if (!a.c) { a.c = 1; chirp(b); } },
     see(b, a) { lookAt(b, a.P[0], b.y + 0.06, a.P[1], 0.4 * Math.sin(Math.min(1, a.t / 0.3) * 1.57) * (a.t % 1.3 < 0.65 ? 1 : -1)); b.T.pitch = -0.08; b.T.smile = 0.2; b.T.fluff = 0.08; },

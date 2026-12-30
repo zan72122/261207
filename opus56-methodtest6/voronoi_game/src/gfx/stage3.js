@@ -248,7 +248,7 @@ export function createStage(ctx) {
     rm.fragmentShader = rm.fragmentShader.replace('in float vA;', 'in float vA; in vec3 vBo,vGl,vTi; uniform float uGl; ' + WAVE).replace('vec3(.5,.46,.56)', 'vec3(.85,.82,.90)').replace('1.-pit*.35', '1.-pit*.12').replace('grain*.45', 'grain*.2').replace('mi*.5)', 'mi*.2)').replace('uKind<.5?.72:.5)', 'uKind<.5?.72:.62)').replace('d.xyz*.24', 'd.xyz*.5').replace('.12*d.a', '.26*d.a').replace('oC=vec4(fogged(shade(s,', 's.alb*=vTi; s.emit+=(vBo+wave(vW,vGl))*s.alb*mix(1.,vA,.75)+' + withColors('{oklch(.62,.1,288)}') + '*s.alb*(1.-vA)*.55; oC=vec4(fogged(shade(s,'); rm.uniforms.uGl = uGl; rm.uniforms.uWake = uWake;
   } else for (let i = 0; i < tv; i++) aA[i] *= 1 + (bo[i * 3 + 1] + gl[i * 3 + 1]) * 1.6;
   attr(rg, 'aAO', aA, 1);
-  const rockMesh = new THREE.Mesh(rg, rm); rockMesh.frustumCulled = false; group.add(rockMesh);
+  const rockMesh = new THREE.Mesh(rg, rm); rockMesh.frustumCulled = false; rockMesh.name = 'cave-rock'; rockMesh.userData.sem = { in: ['cave-wall', 'stone', 'pebbles'], pad: 1.6 }; group.add(rockMesh);
 
   // ---- 床：砂と小石。水晶の粉がきらめく
   const gm = ground.mesh(), gi = [], gv = gm.p.length / 3, gA = new Float32Array(gv), gb = new Float32Array(gv * 3), gg = new Float32Array(gv * 3);
@@ -281,7 +281,7 @@ export function createStage(ctx) {
       float tw=pow(sat(dot(fn,H)),90.)*(1.-smoothstep(.12,.3,dot(fq,fq)))*step(.55,f.a)*smoothstep(.0,.55,a.a*.6+b.a*.8+dot(vGl,vec3(.5))); s.emit+=tw*mix(vec3(1.),{oklch(.86,.09,320)},f.a)*vec3(4.2)*s.ao;
       oC=vec4(fogged(shade(s,vW,V,gN),vW),1.); }`,
   }));
-  const floor = new THREE.Mesh(fg, fm); floor.frustumCulled = false; group.add(floor);
+  const floor = new THREE.Mesh(fg, fm); floor.frustumCulled = false; floor.userData.sem = { one: 'sand-floor' }; group.add(floor);
 
   // ---- 水晶（動かない群れ＋道のそばで育つ小さな列）
   const cg = crystalGeometry(TIP), mkCry = (o, m) => { const n = o.s.length / 4, g = keep(instanced(cg, { iPos: [new Float32Array(o.pos), 3], iDir: [new Float32Array(o.dir), 3], iCol: [new Float32Array(o.col), 3], iS: [new Float32Array(o.s), 4] }, n)), h = new THREE.Mesh(g, m); h.frustumCulled = false; group.add(h); return h; };
@@ -294,7 +294,7 @@ export function createStage(ctx) {
     for (let j = 0; j < n; j++) { const a = a0 + (j / (n - 1)) * 6.28, t = j ? r.range(0.25, 0.85) : lean, e = j ? L * r.range(0.3, 0.78) : L; cp.pos.push(x + Math.cos(a) * (j ? L * 0.13 : 0), y - 0.03, z + Math.sin(a) * (j ? L * 0.13 : 0)); cp.dir.push(...norm([Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)])); cp.col.push(...crystalColor(r, hue)); cp.s.push(-1.22, e * r.range(0.12, 0.2), e, r() * 6.28); }
     b.count = cp.s.length / 4 - b.first; buds.push(b); k++;
   }
-  const budMesh = mkCry(cp, cm); ctx.pipe.cast(budMesh, keep(depthMat(CRY_VS, { uWake }, THREE.FrontSide, 'in vec3 vW,vN,vL,vCol; in float vG; void main(){}')));
+  const budMesh = mkCry(cp, cm); cryMesh.userData.sem = { in: ['crystal-cluster'], pad: 0.7 }; budMesh.userData.sem = { in: ['path-crystal'], pad: 0.2 }; ctx.pipe.cast(budMesh, keep(depthMat(CRY_VS, { uWake }, THREE.FrontSide, 'in vec3 vW,vN,vL,vCol; in float vG; void main(){}')));
 
   // ---- つる草と小さな花（天窓の縁から垂れる）
   const vg = { p: [], n: [], c: [], w: [] }, vines = [];
@@ -328,7 +328,7 @@ export function createStage(ctx) {
     vs: 'uniform float uTime; in vec3 aC; in float aSw; out vec3 vW,vN,vC; void main(){ vC=aC; vN=normal; vW=position+vec3(sin(uTime*.9+position.x*1.7+position.y*.6),0.,cos(uTime*.7+position.z*1.9+position.y*.5))*aSw; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }',
     fs: 'in vec3 vW,vN,vC; void main(){ vec3 V=normalize(cameraPosition-vW),N=normalize(vN); if(dot(N,V)<0.) N=-N; Surf s; s.N=N; s.alb=vC; s.rough=.5; s.f0=.03; s.ao=1.; s.wrap=.5; s.trans=vC*1.1; s.emit=vC*(.12+.3*sat(-N.y+.2)); oC=vec4(fogged(shade(s,vW,V,N),vW),1.); }',
   }));
-  const vineMesh = new THREE.Mesh(vgeo, vm); vineMesh.frustumCulled = false; group.add(vineMesh);
+  const vineMesh = new THREE.Mesh(vgeo, vm); vineMesh.frustumCulled = false; vineMesh.userData.sem = { in: ['vine', 'grass-tuft'], pad: 0.4 }; group.add(vineMesh);
 
   // ---- 開口から見える朝の空と、かすむ山なみ（岩で隠れない画素だけを塗る）
   const skyM = keep(mat({
@@ -341,7 +341,7 @@ export function createStage(ctx) {
         vec3 m=mix({oklch(.86,.045,235)},{oklch(.70,.095,138)},smoothstep(0.,3.,k)); m*=1.12+(.12+.1*k)*w.a+.25*smoothstep(h-.05,h,y)*k*.33; m=mix(m,{oklch(.95,.035,85)}*1.35,(1.-smoothstep(0.,.13,h-y))*0.+smoothstep(.02,.2,h-y)*(.5-k*.12)); c=mix(c,m,smoothstep(h+.0035,h-.0035,y)); }
       oC=vec4(c,1.); }`,
   }));
-  const sky = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(1, 3)), skyM); sky.frustumCulled = false; sky.renderOrder = 5; group.add(sky);
+  const sky = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(1, 3)), skyM); sky.frustumCulled = false; sky.userData.sem = { one: ['sky-view', 'skylight', 'opening', 'opening'] }; sky.renderOrder = 5; group.add(sky);
 
   // ---- 光の柱：カメラを向いた薄い板を重ねる。1枚ずつ奥行きを比べるので、中の物とも自然に重なり、柱の中へ入っても破れない
   const SL = 6, sp = [], si = [], sH = 12.5; for (let i = 0; i < SL; i++) { const t = ((i + 0.5) / SL) * 2 - 1; for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) sp.push(x, y, t); si.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
@@ -355,7 +355,7 @@ export function createStage(ctx) {
       float e=abs(dot(v,vF)); den*=smoothstep(.02,.4,e)/max(e,.45); den*=smoothstep(.25,2.2,d);
       oC=vec4(mix(uSunCol,uFogSun*4.,.35)*(.35+.65*pow(sat(dot(v,uSun)*.5+.5),2.))*den*uGlow*${(0.27 / SL).toFixed(4)},0.); }`,
   }));
-  const shaft = new THREE.Mesh(sg, sm); shaft.frustumCulled = false; shaft.renderOrder = 20; group.add(shaft);
+  const shaft = new THREE.Mesh(sg, sm); shaft.frustumCulled = false; shaft.userData.sem = { one: 'light-shaft' }; shaft.renderOrder = 20; group.add(shaft);
 
   // ---- 舞う光の粒
   const ND = 300, dp = [], ds = []; for (let i = 0; i < ND; i++) { const wide = i % 3 === 0, a = r() * 6.283, q = Math.sqrt(r()) * (wide ? 9 : BEAM[2] * 0.95); dp.push(Math.cos(a) * q, r() * (wide ? 5 : 9), Math.sin(a) * q); ds.push(r(), r.range(0.5, 1), wide ? 0 : 1); }
@@ -366,7 +366,7 @@ export function createStage(ctx) {
       vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; float s=uPx*projectionMatrix[1][1]*.5*.017*aS.y/max(-v.z,.2); gl_PointSize=clamp(s,1.8,9.); vK=min(1.,s/1.8)*smoothstep(.4,1.4,-v.z)*smoothstep(0.,.6,y)*smoothstep(H,H-1.,y)*(.35+.65*pow(.5+.5*sin(uTime*(1.1+aS.x*1.7)+aS.x*90.),3.))*mix(uMote,1.,aS.z); }`,
     fs: 'in float vK; uniform float uGlow; void main(){ vec2 q=gl_PointCoord*2.-1.; float k=max(0.,1.-dot(q,q)); oC=vec4(vec3(1.,.9,.72)*(k*k*vK*2.6*uGlow),0.); }',
   }));
-  const dust = new THREE.Points(dg, dm); dust.frustumCulled = false; dust.renderOrder = 21; group.add(dust);
+  const dust = new THREE.Points(dg, dm); dust.frustumCulled = false; dust.userData.sem = { one: 'light-motes' }; dust.renderOrder = 21; group.add(dust);
 
   // ---- 壁までの距離（歩ける所）
   const NA = 144, lim = new Float32Array(NA); for (let i = 0; i < NA; i++) { const a = (i / NA) * 6.283185; let m = 99; for (const y of [0.7, 1.2, 1.8]) { const p = cast(a, y); m = Math.min(m, Math.hypot(p[0], p[2])); } lim[i] = m; }
@@ -407,7 +407,7 @@ export function createStage(ctx) {
     get awake() { return wk; },
     semantics() {
       const o = [], it = (id, type, p, h, collision = 'none') => o.push({ id: 'cave-' + id, type, position: p.map((v) => +v.toFixed(3)), bounds: [p.map((v, i) => +(v - h[i]).toFixed(3)), p.map((v, i) => +(v + h[i]).toFixed(3))], movable: false, interact: 'none', collision });
-      it('floor', 'sand-floor', [0, 0.4, 0], [15.5, 1.2, 15.5], 'ground'); it('wall', 'cave-wall', [0, 5, 0], [13, 6, 13], 'solid');
+      it('floor', 'sand-floor', [0, 0.4, 0], [15.5, 1.2, 15.5], 'ground'); it('wall', 'cave-wall', [0, 5, 0], [17, 8, 17], 'solid');
       const kx = axis(9.5); it('skylight', 'skylight', [kx[0], 9.5, kx[1]], [HOLE, 1.2, HOLE]); C.DOORS.forEach((d, i) => it('opening-' + i, 'opening', [0, d.h / 2, d.z * 11.5], [d.w, d.h / 2, 1.5]));
       it('beam', 'light-shaft', [(BEAM[0] + kx[0]) / 2, 4.75, (BEAM[1] + kx[1]) / 2], [BEAM[2], 4.75, BEAM[2]]); it('dust', 'light-motes', [BEAM[0], 4.5, BEAM[1]], [9, 4.5, 9]); it('sky', 'sky-view', [0, 0, 0], [60, 60, 60]);
       clusters.forEach((c, i) => it('crystal-' + i, 'crystal-cluster', [c.p[0] + c.n[0] * c.size * 0.4, c.p[1] + c.n[1] * c.size * 0.4, c.p[2] + c.n[2] * c.size * 0.4], [c.size * 0.6, c.size * 0.6, c.size * 0.6], c.tag === 'wall' ? 'none' : 'solid'));

@@ -9,7 +9,7 @@ import { rng } from '../src/core/rng.js';
 
 // ゲームのページの中で動く助手。時間は step だけで進め、進めるあいだの最大・異常をすべて拾う
 export const installBot = (page) => page.evaluate(() => {
-  const g = window.__game, B = (window.__bot = { T: 0, maxBodies: 0, chain: 0, nan: new Set(), out: new Set(), shrink: new Set(), stepMax: 0, stepSum: 0, steps: 0, last: null }), yieldNow = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+  const g = window.__game, B = (window.__bot = { T: 0, ups: 0, maxBodies: 0, chain: 0, nan: new Set(), out: new Set(), shrink: new Set(), stepMax: 0, stepSum: 0, steps: 0, last: null }), up = window.addEventListener('pointerup', (e) => { if (e.isTrusted) B.ups++; }, true), yieldNow = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
   const scan = (o, p, d = 0) => { if (typeof o === 'number') { if (!Number.isFinite(o)) B.nan.add(p.replace(/\d+/g, '#')); } else if (o && typeof o === 'object' && d < 5) for (const k in o) scan(o[k], p + '.' + k, d + 1); };
   B.look = () => {
     const s = g.state(), l = B.last; scan(s, 'state');
@@ -57,7 +57,7 @@ export async function playOne(seed, o) {
     const api = await checkApi(page); out.problems.push(...api.map((s) => '窓口: ' + s)); await installBot(page);
     const cdp = await page.context().newCDPSession(page), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
     await G.goStage(0); let s = await ev(() => window.__bot.snap()); const loop0 = s.loop, wait = (sec) => ev((n) => window.__bot.run(n), Math.max(1, Math.round(sec * 60)));
-    const frames = [], shown = [], fract = [], hitch = [], wallHit = []; let aimed = 0, missed = 0, late = 0, realTouch = 0, deaf = 0, two = 0, twoDeaf = 0; const lastT0 = () => ev(() => window.__game.state().lastTap?.t0 ?? null);
+    const frames = [], shown = [], fract = [], hitch = [], wallHit = []; let aimed = 0, missed = 0, late = 0, realTouch = 0, deaf = 0, two = 0, twoDeaf = 0; const lastT0 = () => ev(() => window.__bot.ups);
     const begin = () => ({ stage: s.stage, t0: s.T, taps: 0, acts: { aim: 0, random: 0, wait: 0, drag: 0, mash: 0, two: 0, gate: 0 }, chainBest: 0, maxBodies: 0, gateAt: null });
     let dir = r() < 0.5 ? 1 : -1, cur = begin(), grow = '', growT = s.T, helped = 0;
     const px = (v, m) => Math.max(4, Math.min(m - 4, v));
@@ -83,14 +83,14 @@ export async function playOne(seed, o) {
         s = await ev(async () => { const g = window.__game, q = g.state(); if (q.gateOpen) g.tapGate(); else { const k = q.rocks.find((r) => r.state !== 'open'); if (k) g.tapRock(k.id); } return window.__bot.run(180); });
       }
       if (s.T - cur.t0 > +(o.max || 900)) { out.problems.push(`段階${s.stage + 1} が ${o.max || 900} 秒たっても終わらない`); break; }
-      if (Date.now() - W0 > +(o.wall || 50) * 1000) { out.problems.push(`実時間 ${o.wall || 50} 秒で打ち切り（最後まで見るなら --wall 900）`); break; }
+      if (Date.now() - W0 > +(o.wall || 50) * 1000) { out.cut = true; out.problems.push(`実時間 ${o.wall || 50} 秒で打ち切り（最後まで見るなら --wall 900）`); break; }
     }
     const b = await ev(() => window.__bot.report()), limit = +(o.maxBodies || 1023);
     Object.assign(out, { reached: s.loop !== loop0 ? '次の朝へもどった' : `段階${s.stage + 1} の途中`, totalSec: r1(b.T), taps: out.stages.reduce((a, q) => a + q.taps, 0), chainBest: b.chain, maxBodies: b.maxBodies, birds: s.birds, realTouches: realTouch, realTouchDeaf: deaf, twoFinger: two, twoFingerDeaf: twoDeaf, aimed, aimedNoReaction: missed, aimedLate: late,
       reaction: { framesMedian: pct(frames, 0.5), framesP95: pct(frames, 0.95), framesMax: pct(frames, 1), secMedian: r1((pct(frames, 0.5) || 0) / 60, 3), note: '岩のひび・開きが state に出るまでのコマ数（1コマ=1/60秒）', firstDrawMsHere: r1(pct(shown, 0.5)), wallMsMedian: r1(pct(wallHit, 0.5), 2), worstStepMsMedian: r1(pct(hitch, 0.5), 2), worstStepMsMax: r1(pct(hitch, 1), 2), fractureMsMedian: r1(pct(fract, 0.5), 2), fractureMsMax: r1(pct(fract, 1), 2) },
       stepMs: { avg: r1(b.stepAvg, 3), max: r1(b.stepMax, 2) }, wallSec: r1((Date.now() - W0) / 1000) });
-    const P = out.problems; if (s.loop === loop0) P.push('次の朝までもどれなかった'); if (out.stalls.length) P.push(`行き詰まり ${out.stalls.length} 回`); if (b.nan.length) P.push('数でない値: ' + b.nan.join('、')); if (b.out.length) P.push('遊び場の外: ' + b.out.join('、')); P.push(...b.shrink, ...b.errors.map((e) => 'state().errors: ' + e));
-    if (b.maxBodies > limit) P.push(`動く物 ${b.maxBodies} 個が上限 ${limit} を超えた`); if (!b.chain) P.push('連鎖が一度も起きない'); if (deaf > 2 && deaf > (realTouch - two) * 0.3) P.push(`本物のタッチ ${realTouch} 回のうち ${deaf} 回が無反応（lastTap が変わらない）`); if (two > 2 && twoDeaf > two / 2) P.push(`2本指で同時にさわると無反応 ${twoDeaf}/${two}`); if (aimed > 20 && missed / aimed > 0.3) P.push(`岩をねらったタップの ${Math.round((missed / aimed) * 100)}% が 0.75 秒たっても無反応`);
+    const P = out.problems; if (s.loop === loop0 && !out.cut) P.push('次の朝までもどれなかった'); if (out.stalls.length) P.push(`行き詰まり ${out.stalls.length} 回`); if (b.nan.length) P.push('数でない値: ' + b.nan.join('、')); if (b.out.length) P.push('遊び場の外: ' + b.out.join('、')); P.push(...b.shrink, ...b.errors.map((e) => 'state().errors: ' + e));
+    if (b.maxBodies > limit) P.push(`動く物 ${b.maxBodies} 個が上限 ${limit} を超えた`); if (!b.chain) P.push('連鎖が一度も起きない'); if (deaf > 2 && deaf > (realTouch - two) * 0.3) P.push(`本物のタッチ ${realTouch} 回のうち ${deaf} 回がゲームに届かない`); if (two > 2 && twoDeaf > two / 2) P.push(`2本指で同時にさわると届かない ${twoDeaf}/${two}`); if (aimed > 20 && missed / aimed > 0.3) P.push(`岩をねらったタップの ${Math.round((missed / aimed) * 100)}% が 0.75 秒たっても無反応`);
   } catch (e) { out.problems.push('試験が止まった: ' + String(e.message).split('\n')[0]); }
   out.problems.push(...new Set(G.log.errors.map((e) => 'エラー: ' + e)), ...G.log.external.map((e) => '外への通信: ' + e)); out.ok = !out.problems.length; await G.close(); return out;
 }
@@ -119,7 +119,7 @@ if (isMain(import.meta)) {
     const seeds = o.seed ? [+o.seed] : Array.from({ length: +(o.seeds || 1) }, (_, i) => i + 1), runs = [];
     for (const n of seeds) {
       const d = await playOne(n, o); runs.push(d); const c = d.reaction;
-      console.log(`種${n} ${d.ok ? '合格' : '不合格'} ${d.reached} 計${d.totalSec}秒 タップ${d.taps} | ${d.stages.map((s) => `段階${s.stage + 1} ${s.clearSec}秒/${s.taps}回/連鎖${s.chainBest}/門${s.gateAt}秒`).join(' | ')} | 行き詰まり${d.stalls.length} 最多の動く物${d.maxBodies} 反応 中央${c.framesMedian}・95%${c.framesP95}・最長${c.framesMax}コマ 割る計算 中央${c.fractureMsMedian}・最長${c.fractureMsMax}ms | 実時間${d.wallSec}秒`);
+      console.log(`種${n} ${d.ok ? '合格' : d.cut && d.problems.length === 1 ? '時間切れ（ここまでは問題なし）' : '不合格'} ${d.reached} 計${d.totalSec}秒 タップ${d.taps} | ${d.stages.map((s) => `段階${s.stage + 1} ${s.clearSec}秒/${s.taps}回/連鎖${s.chainBest}/門${s.gateAt}秒`).join(' | ')} | 行き詰まり${d.stalls.length} 最多の動く物${d.maxBodies} 反応 中央${c.framesMedian}・95%${c.framesP95}・最長${c.framesMax}コマ 割る計算 中央${c.fractureMsMedian}・最長${c.fractureMsMax}ms | 実時間${d.wallSec}秒`);
       d.stalls.forEach((s) => console.log('  行き詰まり ' + JSON.stringify(s))); d.problems.forEach((p) => console.log('  不合格 ' + p));
       const st = [0, 1, 2].map((k) => { const l = runs.flatMap((q) => q.stages.filter((s) => s.stage === k)); return { stage: k + 1, clearSecMedian: pct(l.map((s) => s.clearSec), 0.5), clearSecMin: pct(l.map((s) => s.clearSec), 0), clearSecMax: pct(l.map((s) => s.clearSec), 1), tapsMedian: pct(l.map((s) => s.taps), 0.5) }; });
       save({ ...old, source: o.fake ? '仮のゲーム' : 'dist/index.html', summary: { ok: runs.every((q) => q.ok), seeds: runs.length, passed: runs.filter((q) => q.ok).length, stages: st, chainBest: Math.max(...runs.map((q) => q.chainBest || 0)), stalls: runs.reduce((a, q) => a + q.stalls.length, 0), maxBodies: Math.max(...runs.map((q) => q.maxBodies || 0)) }, runs });

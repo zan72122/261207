@@ -12,11 +12,11 @@ import { oklch } from '../gfx/color.js';
 
 //            半径   網目  破片  たたく回数 宝石 道へ行く数 空洞
 export const SIZE = {
-  S: { r: 0.34, level: 3, n: 12, hp: 1, gems: 1, tiles: 4, cavity: 0.34, peel: 0 },
-  M: { r: 0.6, level: 4, n: 26, hp: 2, gems: 2, tiles: 7, cavity: 0.42, peel: 4 },
-  L: { r: 0.95, level: 4, n: 44, hp: 3, gems: 4, tiles: 11, cavity: 0.46, peel: 7 },
-  G: { r: 2.0, level: 5, n: 110, hp: 7, gems: 8, tiles: 12, cavity: 0.62, peel: 11 },
-  B: { r: 0.2, level: 3, n: 9, hp: 1, gems: 1, tiles: 2, cavity: 0, peel: 0 }, // ころがり玉
+  S: { r: 0.34, level: 3, n: 12, hp: 1, gems: 1, tiles: 3, cavity: 0.34, peel: 0 },
+  M: { r: 0.6, level: 4, n: 26, hp: 2, gems: 1, tiles: 5, cavity: 0.42, peel: 4 },
+  L: { r: 0.95, level: 4, n: 44, hp: 3, gems: 2, tiles: 8, cavity: 0.46, peel: 7 },
+  G: { r: 2.0, level: 5, n: 110, hp: 7, gems: 5, tiles: 10, cavity: 0.62, peel: 11 },
+  B: { r: 0.2, level: 3, n: 9, hp: 1, gems: 1, tiles: 1, cavity: 0, peel: 0 }, // ころがり玉
 };
 const REST_MAX = 150; // 地面に残しておくかけらの上限（超えたら古い岩のかけらから光になって消える）
 const freeLayers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
@@ -37,13 +37,13 @@ export class Rock {
     this.geo = new THREE.BufferGeometry(); const nv = this.shape.pos.length / 3;
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.shape.pos, 3)); this.geo.setAttribute('normal', new THREE.BufferAttribute(this.shape.nrm, 3));
     this.geo.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(nv).fill(9), 1)); this.geo.setAttribute('aId', new THREE.BufferAttribute(new Uint8Array(nv * 4), 4)); this.geo.setIndex(new THREE.BufferAttribute(this.shape.idx, 1));
-    this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.userData.sem = 'rock'; field.group.add(this.mesh);
+    this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.userData.sem = 'rock'; this.mesh.userData.kind = o.size === 'B' ? 'rolling_geode' : o.size === 'G' ? 'great_geode' : 'rock'; this.mesh.userData.whole = true; field.group.add(this.mesh);
     this.depth = rockDepth(u); field.ctx.pipe.cast(this.mesh, this.depth);
     this.rows = 1; this.base = allocRows(1); u.uBase.value = this.base;
     this.born = o.grow ? 0 : 1; this.crackT = 0; this.reach = 0; this.frags = null; this.res = null; this.pending = null; this.body = null; this.openT = 0;
     if (o.size === 'B') { this.body = field.world.add({ x: this.x, y: this.y, z: this.z, r: S.r, rc: S.r, m: 40, sphere: true, roll: 0.0035, e: 0.3, mu: 0.8, drag: 0.1, ref: this }); this.body.isBall = true; }
     else { this.stat = { x: this.x, y: this.y, z: this.z, r: S.r * 0.93, ref: this }; field.world.statics.push(this.stat); }
-    if (o.size === 'G') field.fracturer.warm?.(this.shape); // 大きな晶洞だけは裏方が割る。形を先に覚えさせる
+    if (o.size !== 'S' && !q) field.fracturer.warm?.(this.shape, this.opts([0, S.r, 0])); // 裏方に形を覚えさせ、計算を温める
     this.writeWhole();
   }
   writeWhole() {
@@ -63,7 +63,7 @@ export class Rock {
   prepare(world) {
     if (this.res || this.pending || this.state === 'open') return;
     const l = this.toLocal(world), d = depth(this.shape, l[0], l[1], l[2]) || 1; this.impact = l.map((v) => v / d);
-    if (this.size === 'G') { this.pending = this.f.fracturer.later(this.shape, this.opts(this.impact), { urgent: true }).then((r) => { this.res = r; this.pending = null; }); return; }
+    if (this.size !== 'S' && this.size !== 'B') { const t = performance.now(); this.f.stats.fractureN = this.S.n; this.pending = this.f.fracturer.later(this.shape, this.opts(this.impact), { urgent: true }).then((r) => { this.res = r; this.pending = null; this.f.stats.fractureMs = performance.now() - t; }); return; } // 中・大は裏方で割り、つちの振り（0.13秒）の間に受け取る
     const t = performance.now(); this.res = this.f.fracturer.now(this.shape, this.opts(this.impact)); this.f.stats.fractureMs = performance.now() - t; this.f.stats.fractureN = this.S.n;
   }
   // ひび割れた形に取りかえる（見た目は1画素も変わらない）
@@ -74,7 +74,7 @@ export class Rock {
     this.f.ctx.pipe.uncast(this.mesh); this.geo.dispose();
     const g = this.geo = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(r.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(r.normal, 4, true)); g.setAttribute('aEdge', new THREE.BufferAttribute(r.edge, 1)); g.setAttribute('aId', new THREE.BufferAttribute(r.id, 4)); g.setIndex(new THREE.BufferAttribute(r.index, 1));
-    this.mesh.geometry = g; this.f.ctx.pipe.cast(this.mesh, this.depth);
+    this.mesh.geometry = g; this.mesh.userData.whole = false; this.f.ctx.pipe.cast(this.mesh, this.depth);
     releaseRows(this.base, this.rows); this.base = rows; this.rows = r.n; this.u.uBase.value = rows;
     const Q = this.body ? [this.body.qx, this.body.qy, this.body.qz, this.body.qw] : [0, 0, 0, 1], R = this.body?.R;
     this.frags = r.frags.map((q, i) => {
@@ -93,7 +93,7 @@ export class Rock {
     const gy = this.f.ground.h(a.x, a.z), held = a.state === 'held';
     d[o] = a.x; d[o + 1] = a.y; d[o + 2] = a.z; d[o + 3] = a.scale; d[o + 4] = a.Q[0]; d[o + 5] = a.Q[1]; d[o + 6] = a.Q[2]; d[o + 7] = a.Q[3];
     d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = held ? 0 : Math.max(0.0011, a.glow);
-    d[o + 12] = Math.max(0, a.y - gy - a.q.r * 0.8); d[o + 13] = a.q.rmax * (held ? 1.2 : 0.9) * a.scale; d[o + 14] = held ? (c[1] < 0 ? 0.6 : 0) : 0.95; d[o + 15] = gy;
+    d[o + 12] = Math.max(0, a.y - gy - a.q.r * 0.8); d[o + 13] = a.q.rmax * (held ? 1.2 : 0.9) * a.scale; d[o + 14] = held ? (c[1] < 0 ? 0.6 : 0) : 0.95; // 地面の影の濃さ。割れて動いた破片だけ 0.95 d[o + 15] = gy;
   }
   release(a, cam, kick, up) {
     const r = this.f.rand, dx = a.x - this.x, dy = a.y - this.y, dz = a.z - this.z, l = Math.hypot(dx, dy, dz) || 1, k = kick * r.range(0.7, 1.25);

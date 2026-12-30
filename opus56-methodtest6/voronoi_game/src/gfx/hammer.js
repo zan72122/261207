@@ -73,7 +73,7 @@ void main(){
 
 export function createHammer(ctx) {
   const group = new THREE.Group(); group.name = 'hammer'; const uFlex = { value: 0 }, geo = geometry();
-  const mesh = new THREE.Mesh(geo, mat({ vs: VS, fs: FS, uniforms: { uFlex }, side: THREE.DoubleSide })); mesh.name = 'hammer'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; group.add(mesh); mesh.visible = false;
+  const mesh = new THREE.Mesh(geo, mat({ vs: VS, fs: FS, uniforms: { uFlex }, side: THREE.DoubleSide })); mesh.name = 'hammer'; mesh.userData.sem = { one: 'hammer' }; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; group.add(mesh); mesh.visible = false;
   ctx.pipe.cast(mesh, depthMat(`in vec3 aM; uniform float uFlex; void main(){ ${BEND} gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(P,1.); }`, { uFlex }, THREE.DoubleSide));
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), n = new THREE.Vector3(), F = new THREE.Vector3(), R = new THREE.Vector3(), Up = new THREE.Vector3(), q = new THREE.Vector3(), pv = new THREE.Vector3(), B = new THREE.Matrix4(), S = new THREE.Matrix4();
   let age = -1, cb = null, size = 1, prev = 0, m = 1;
@@ -112,7 +112,7 @@ export function createHammer(ctx) {
       pose();
     },
     get busy() { return age >= 0; }, get pending() { return !!cb; },
-    semantics() { const b = new THREE.Box3().setFromObject(mesh); return [{ id: 'hammer', type: 'hammer', position: q.toArray(), bounds: [b.min.toArray(), b.max.toArray()], movable: true, interact: 'none', collision: 'none' }]; },
+    semantics() { if (!mesh.visible) return []; const b = new THREE.Box3().setFromObject(mesh); return [{ id: 'hammer', type: 'hammer', position: q.toArray(), bounds: [b.min.toArray(), b.max.toArray()], movable: true, interact: 'none', collision: 'none' }]; },
     tris: geo.index.count / 3,
     dispose() { cb = null; ctx.pipe.uncast(mesh); geo.dispose(); mesh.material.dispose(); group.removeFromParent(); },
   };

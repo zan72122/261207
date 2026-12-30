@@ -196,14 +196,14 @@ export function createSky(ctx, { kind = 'valley', seed = 1 } = {}) {
       oC=vec4(c,1.);
     }`,
   });
-  const dome = new THREE.Mesh(g, m); dome.frustumCulled = false; dome.renderOrder = -10; group.add(dome);
+  const dome = new THREE.Mesh(g, m); dome.frustumCulled = false; dome.renderOrder = -10; dome.userData.sem = { one: ['sky', 'cloud'] }; group.add(dome);
   const own = [rt, g, m], items = [['sky-dome', 'sky', [0, 0, 0], 120], ['sky-clouds', 'cloud', [0, 60, 0], 110]];
   dome.onBeforeRender = () => { gain.value = EX / (ctx.pipe.mFin.uniforms.ex.value || EX); };
   let info = [];
   if (LAYERS[kind]) {
     const b = buildMountains(kind, seed); info = b.info;
     const mm = mat({ uniforms: { ...col, uFar: V(look(...K.far)), tRel: { value: b.tex }, uNL: { value: b.n }, uHaze: { value: K.haze } }, vs: 'in vec4 aT; out vec3 vW,vN; out vec4 vT; void main(){ vW=position; vN=normal; vT=aT; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fs: SKY + MFS, side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-    const mo = new THREE.Mesh(b.g, mm); mo.frustumCulled = false; mo.renderOrder = -9; group.add(mo); own.push(b.g, b.tex, mm);
+    const mo = new THREE.Mesh(b.g, mm); mo.frustumCulled = false; mo.renderOrder = -9; mo.userData.sem = { one: Array(b.n).fill('mountain') }; group.add(mo); own.push(b.g, b.tex, mm);
   }
   return {
     group,

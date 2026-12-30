@@ -18,7 +18,7 @@ export const optA = (z, seed) => ({ n: SIZES[z].n, cavity: SIZES[z].cavity, seed
 export const optB = (z, seed, impact, focus = SIZES[z].focus) => ({ n: SIZES[z].n, cavity: SIZES[z].cavity, seed, impact, focus });
 export const med = (a) => pct(a, 0.5);
 export const pct = (a, p) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(b.length * p))] : NaN; };
-export const stat = (a) => ({ 中央: +med(a).toFixed(3), p95: +pct(a, 0.95).toFixed(3), 最大: +Math.max(...a).toFixed(3) });
+export const stat = (a) => ({ 最小: +Math.min(...a).toFixed(3), 中央: +med(a).toFixed(3), p95: +pct(a, 0.95).toFixed(3), 最大: +Math.max(...a).toFixed(3) });
 // ArrayBuffer の合計（同じ入れ物を2度数えない）
 export function bytes(o, seen = new Set()) {
   let b = 0;

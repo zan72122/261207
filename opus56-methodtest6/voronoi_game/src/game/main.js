@@ -18,13 +18,15 @@ import { createFx } from '../gfx/fx.js';
 import { createHammer } from '../gfx/hammer.js';
 import { createAudio } from './audio.js';
 import { createHud } from './hud.js';
-import { RockField, SIZE } from './rocks.js';
+import { RockField } from './rocks.js';
+import { sceneCount } from './scenecount.js';
 import { Walker } from './camera.js';
 import { PALS } from '../gfx/textures.js';
 import { oklch, mul } from '../gfx/color.js';
 
 const Q = new URLSearchParams(location.search);
 const STAGES = [stage1, stage2, stage3], LOOK = [LOOKS.valley, LOOKS.waterside, LOOKS.cave], KIND = ['valley', 'waterside', 'cave'];
+const SAND = [{}, { sand: oklch(0.76, 0.026, 95), sand2: oklch(0.68, 0.024, 110) }, { sand: oklch(0.86, 0.03, 320), sand2: oklch(0.78, 0.036, 305) }]; // 道の目地は、その場所の砂の色
 const PALE = oklch(0.93, 0.05, 80);
 const errors = [];
 addEventListener('error', (e) => errors.push(String(e.message).slice(0, 200))); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason).slice(0, 200)));
@@ -33,7 +35,7 @@ class Game {
   constructor() {
     this.canvas = document.querySelector('canvas'); this.pipe = new Pipeline(this.canvas); initTextures();
     this.audio = createAudio(); this.hud = createHud(document.getElementById('hud'));
-    this.world = new World({ h: () => 0, n: (x, z, o) => { o[0] = 0; o[1] = 1; o[2] = 0; return o; } }); this.world.mode = MODE.SPHERE;
+    this.world = new World({ h: () => 0, n: (x, z, o) => { o[0] = 0; o[1] = 1; o[2] = 0; return o; } }); this.world.mode = MODE.THICK; // METHOD.md 問い3：地面には角で当て、破片どうしは厚み1回だけ
     this.ctx = { pipe: this.pipe, scene: this.pipe.scene, cam: this.pipe.cam, ground: this.world.ground, world: this.world, U, audio: this.audio };
     this.fracturer = createFracturer({ worker: Q.get('worker') !== '0' });
     this.walker = new Walker(this.pipe.cam);
@@ -55,16 +57,17 @@ class Game {
     this.pipe.scene.add(s.group); applyLight(this.pipe, s.light);
     this.gate = createGate(this.ctx, { ...s.gate, look: LOOK[i], cells: 14, seed: [1, 2, 3][i] }); this.pipe.scene.add(this.gate.group); for (const q of this.gate.statics) this.world.statics.push({ ...q });
     if (i === 2) U.uWinS.value.z = 1;
-    this.path = createPath(this.ctx, { ...s.path, seed: i + 1, ground: s.ground, look: LOOK[i] }); this.pipe.scene.add(this.path.group);
+    this.path = createPath(this.ctx, { ...s.path, seed: i + 1, ground: s.ground, look: { ...LOOK[i], ...SAND[i] } }); this.pipe.scene.add(this.path.group);
     this.field = new RockField(this.ctx, { look: LOOK[i], ground: s.ground, seed, fracturer: this.fracturer }); this.pipe.scene.add(this.field.group);
     this.spots = s.rocks; this.palBag = [];
     s.rocks.forEach((o, k) => this.field.add({ ...o, seed: seed * 13 + k * 17 + 1, pal: this.nextPal(), spot: k }));
+    if (!this.warm) { this.warm = true; for (const q of this.field.rocks.slice(0, 8)) if (q.size !== 'G') this.fracturer.now(q.shape, q.opts([0, q.S.r, 0])); } // 最初の1回だけ遅い計算を、暗いうちに慣らしておく
     // 窓のガラスは、まん中に近い所から埋まる
     const c = this.gate.cells2D; this.slots = c.map((_, k) => k).sort((a, b) => Math.hypot(...c[a].c) - Math.hypot(...c[b].c)); this.slotUsed = 0; this.gemsSet = 0; this.tileUsed = 0;
     this.live = []; this.gateK = 0; this.done = false; this.leaving = false; this.chain = { now: 0, best: 0, t: 9 }; this.finale = null; this.regrowT = 0; this.kindBag = [];
-    this.hud.setWindow(c); this.hud.setTiles(0, this.path.count); this.hud.reset?.(); this.hud.show(true);
+    this.hud.setWindow(c); this.hud.setTiles(0, this.path.count, [0.92, 1.08, 1].map((k) => mul(LOOK[i].c, k))); this.hud.reset?.(); this.hud.show(true);
     this.walker.place(s.start, s); this.userT = this.t; this.hinted = false; this.target = null;
-    this.birds.setCount(Math.min(5, 1 + this.cleared)); this.birds.setPerches(this.perches());
+    this.birds.setCount(Math.min(5, 1 + this.cleared)); this.birds.setPerches(this.perches(), { snap: true });
     this.audio.setStage(KIND[i]); s.progress?.(0, 0);
     this.walker.update(0.001, [], null); for (const q of [this.stage, this.gate, this.path, this.birds]) q.update(0.001, this.t);
     this.world.step(1 / 120);
@@ -135,7 +138,7 @@ class Game {
   open(r, chain) {
     const S = r.S, big = r.size === 'L' || r.size === 'G', R = S.r;
     this.audio.play('burst', { v: r.size === 'S' || r.size === 'B' ? 0.6 : 0.9, p: big ? 0 : 1, pan: this.pan(r) }); this.slow = big ? 0.45 : r.size === 'M' ? 0.25 : 0;
-    this.fx.glowAt(r.x, r.y, r.z, { color: r.glow, size: R * 2.4, life: 0.55 }); this.fx.puff(r.x, r.y + R * 0.2, r.z, { color: r.glow, size: R * 1.1, n: Math.round(5 + R * 6) });
+    this.fx.glowAt(r.x, r.y, r.z, { color: r.glow, size: R * 2.4, life: 0.55 }); this.fx.puff(r.x, r.y + R * 0.2, r.z, { color: r.glow, size: R * 1.5, n: Math.round(8 + R * 9) });
     this.fx.sparkle(r.x, r.y + R * 0.3, r.z, { color: r.glow, n: Math.round(14 + R * 16), spread: R * 1.3 }); this.fx.chips(r.x, r.y + R * 0.3, r.z, { color: r.core, n: Math.round(10 + R * 16), speed: 2.1, dir: [0, 1, 0] });
     for (let i = 0; i < S.gems; i++) this.pop(r, i, S.gems);
     if (chain > 0) { this.chain.now = Math.max(this.chain.now, chain); this.chain.best = Math.max(this.chain.best, chain); this.chain.t = 0; this.audio.play('chain', { p: chain, v: 0.9 }); this.fx.ring(r.x, r.gy + 0.04, r.z, { color: r.glow, radius: 1.1 + chain * 0.35, normal: [0, 1, 0] }); if (this.t - this.userT < 6) this.walker.lookAt(r.x, r.y, r.z, 0.34, 1.0); if (chain >= 3) this.birds.cheer(); }
@@ -282,12 +285,12 @@ class Game {
       tapRock: (id) => { const r = G.field.rocks.find((q) => q.id === id); if (!r || r.state === 'open') return false; const o = G.pipe.cam.position, d = new THREE.Vector3(r.x - o.x, r.y + r.S.r * 0.25 - o.y, r.z - o.z).normalize(); G.userT = G.t; G.knock({ rock: r, ...G.field.surface(r, new THREE.Ray(o.clone(), d)) }, performance.now()); return true; },
       tapGem: (i) => { const l = G.live.filter((q) => q.state !== 'fly')[i]; if (l) G.collect(l, true); return !!l; }, tapGate: () => { if (G.done) G.leave(); return G.done; }, goStage: (n) => { G.veil = null; G.hud.veil(0); G.load(n); },
       step: (dt, n = 1) => { for (let i = 0; i < n; i++) G.tick(dt); }, render: () => G.draw(), pause: (b) => { G.paused = b; }, project: (x, y, z) => G.project(x, y, z), view: (x, z, yaw, pitch) => { Object.assign(G.walker, { x, z, yaw, pitch, y: null, goal: null, face: null, path: null, vy: 0, vp: 0 }); G.walker.update(0.0001, [], null); },
-      semantics: () => [...G.field.rocks.map((r) => ({ id: r.id, type: r.size === 'B' ? 'rolling_geode' : r.size === 'G' ? 'great_geode' : 'rock', position: [r.x, r.y, r.z], bounds: box(r.x, r.y, r.z, r.S.r), movable: r.size === 'B', interact: 'tap', collision: 'solid' })), ...[G.stage, G.gate, G.path, G.birds, G.gems, G.fx, G.hammer, G.hud].flatMap((p) => p.semantics?.() || [])],
-      sceneCount: () => G.sceneCount?.() || {},
+      semantics: () => [...G.field.rocks.filter((r) => r.state !== 'open').map((r) => ({ id: r.id, type: r.size === 'B' ? 'rolling_geode' : r.size === 'G' ? 'great_geode' : 'rock', position: [r.x, r.y, r.z], bounds: box(r.x, r.y, r.z, r.S.r), movable: r.size === 'B', interact: 'tap', collision: 'solid' })), ...G.field.rocks.flatMap((r) => (r.frags || []).filter((a) => a && a.state !== 'held' && a.state !== 'gone' && a.scale > 0).map((a) => ({ id: `${r.id}_shard_${a.i}`, type: 'shard', position: [a.x, a.y, a.z], bounds: box(a.x, a.y, a.z, a.q.rmax * a.scale), movable: true, interact: 'none', collision: 'solid' }))), ...[G.stage, G.gate, G.path, G.birds, G.gems, G.fx, G.hammer, G.hud].flatMap((p) => p.semantics?.() || [])],
+      sceneCount: () => sceneCount([G.stage.group, G.gate.group, G.path.group, G.birds.group, G.gems.group, G.hammer.group], G.field, G.api_.semantics()),
     };
   }
 }
 const pathLen = (p) => p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0);
 function spin(g, dt, w) { const h = w * dt * 0.5, { qx, qy, qz, qw } = g; g.qx = qx + h * qz; g.qy = qy + h * qw; g.qz = qz - h * qx; g.qw = qw - h * qy; const l = Math.hypot(g.qx, g.qy, g.qz, g.qw) || 1; g.qx /= l; g.qy /= l; g.qz /= l; g.qw /= l; }
 
-const G = new Game(); G.load(clamp(+(Q.get('stage') || 0), 0, 2)); window.__game = G.api(); if (Q.get('pause')) { G.paused = true; } G.draw(); window.__done = true; requestAnimationFrame((t) => G.frame(t));
+const G = new Game(); G.load(clamp(+(Q.get('stage') || 0), 0, 2)); window.__game = G.api_ = G.api(); if (Q.get('pause')) { G.paused = true; } G.draw(); window.__done = true; requestAnimationFrame((t) => G.frame(t));

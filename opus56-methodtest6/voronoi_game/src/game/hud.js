@@ -51,7 +51,7 @@ export function createHud(root = document.body) {
   if (root !== document.body && root !== document.documentElement && !root.querySelector('canvas')) root.style.pointerEvents = 'none';
   const el = (cls, tag = 'div', p) => { const e = document.createElement(tag); if (cls) e.className = cls; e.setAttribute('aria-hidden', 'true'); if (p) p.appendChild(e); return e; };
   const layer = el('vh', 'div', root), hintE = el('vh-hint', 'div', layer);
-  const hud = el('vh-hud', 'div', layer), body = el('vh-body', 'div', hud), halo = el('vh-halo', 'canvas', body), pic = el('vh-pic', 'canvas', body), hit = el('vh-hit', 'div', hud), veilC = el('vh-veil', 'canvas', layer), breath = el('vh-breath', 'div', layer);
+  const hud = el('vh-hud', 'div', layer), _s = hud.dataset.sem = 'hud-window', body = el('vh-body', 'div', hud), halo = el('vh-halo', 'canvas', body), pic = el('vh-pic', 'canvas', body), hit = el('vh-hit', 'div', hud), veilC = el('vh-veil', 'canvas', layer), breath = el('vh-breath', 'div', layer);
   pic.width = pic.height = PX; halo.width = halo.height = 128;
   const g2 = pic.getContext('2d'), img = g2.createImageData(PX, PX), D = img.data;
 

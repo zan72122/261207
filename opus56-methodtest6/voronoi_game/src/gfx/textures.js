@@ -57,35 +57,56 @@ function tex3(d, N, mip) {
 }
 
 // 岩の中の色。横＝表面からの深さ（0=外皮, 1=中心）、縦＝色の組
-// 本物のめのうの順番に学ぶ：外皮 → 細い同心のしま → 白い石英 → 水晶
+// 本物のめのうの順番に学ぶ：外皮 → 広い帯と細い線の束がかわるがわる → 白い石英 → 水晶（空洞は 0.58 あたりから）
+// H,C,L=主役の色  H2=差し色  A=差し色の[明るさ,あざやかさ]  D=締めの細い線[明るさ,あざやかさ,色]  M=乳白の色み  wide=広い帯の太さ  fine=細い線の束の多さ
 export const PALS = [
-  { name: 'もも', H: 8, C: 0.13, L: 0.68, H2: 40 }, { name: 'だいだい', H: 58, C: 0.14, L: 0.74, H2: 25 },
-  { name: 'はちみつ', H: 85, C: 0.13, L: 0.82, H2: 60 }, { name: 'わかば', H: 152, C: 0.115, L: 0.72, H2: 185 },
-  { name: 'みずいろ', H: 212, C: 0.1, L: 0.76, H2: 175 }, { name: 'あお', H: 256, C: 0.14, L: 0.62, H2: 225 },
-  { name: 'すみれ', H: 303, C: 0.14, L: 0.62, H2: 340 }, { name: 'ばら', H: 350, C: 0.16, L: 0.64, H2: 310 },
+  { name: 'もも', H: 26, C: 0.125, L: 0.77, H2: 62, A: [0.84, 0.105], D: [0.63, 0.15, 22], M: 72, wide: 1, fine: 0.5 },
+  { name: 'だいだい', H: 58, C: 0.155, L: 0.76, H2: 38, A: [0.66, 0.17], D: [0.55, 0.15, 32], M: 82, wide: 1.25, fine: 0.4 },
+  { name: 'はちみつ', H: 82, C: 0.145, L: 0.82, H2: 62, A: [0.72, 0.145], D: [0.58, 0.12, 55], M: 95, wide: 0.8, fine: 0.65 },
+  { name: 'わかば', H: 155, C: 0.115, L: 0.73, H2: 190, A: [0.78, 0.09], D: [0.52, 0.1, 168], M: 120, wide: 1.1, fine: 0.5 },
+  { name: 'みずいろ', H: 210, C: 0.1, L: 0.78, H2: 180, A: [0.83, 0.085], D: [0.57, 0.115, 232], M: 195, wide: 1, fine: 0.7 },
+  { name: 'あお', H: 258, C: 0.15, L: 0.63, H2: 222, A: [0.77, 0.1], D: [0.48, 0.16, 266], M: 235, wide: 1.3, fine: 0.55 },
+  { name: 'すみれ', H: 302, C: 0.15, L: 0.63, H2: 338, A: [0.77, 0.115], D: [0.48, 0.16, 296], M: 330, wide: 1.1, fine: 0.5 },
+  { name: 'ばら', H: 356, C: 0.165, L: 0.67, H2: 322, A: [0.75, 0.13], D: [0.54, 0.18, 2], M: 25, wide: 0.9, fine: 0.6 },
 ];
 export function rampTexture() {
-  const W = 512, d = new Uint8Array(W * PALS.length * 4);
+  const W = 1024, d = new Uint8Array(W * PALS.length * 4), Z = 0.445;
   PALS.forEach((p, row) => {
-    const r = rng(row * 31 + 5), bands = [];
-    let u = 0.0;
-    while (u < 0.62) {
-      const w = r() < 0.55 ? r.range(0.006, 0.016) : r.range(0.02, 0.055), k = r();
-      // 明るい帯と濃い帯を、だいたい交互に。ときどき乳白とへり色が入る
-      const pale = bands.length % 2 === 0;
-      bands.push({ u, w, L: pale ? r.range(0.86, 0.94) : p.L + r.range(-0.1, 0.1), C: pale ? r.range(0.02, 0.05) : p.C * r.range(0.75, 1.1), H: k < 0.25 ? p.H2 : p.H + r.range(-10, 10) });
-      u += w;
+    const r = rng(row * 31 + 5), B = [];
+    let u = 0.03, kind = 0;
+    const add = (w, L, C, H, soft, dL = 0) => { B.push({ u, w, L, C, H, soft, dL }); u += w; };
+    const milk = (w, k = 1) => add(w, r.range(0.865, 0.92), r.range(0.03, 0.055) * k, p.M + r.range(-12, 12), r.range(0.001, 0.004), r.range(-0.03, 0.02));
+    add(0.014, 0.88, 0.05, p.M, 0.002);
+    while (u < Z) {
+      const q = r();
+      if (kind % 2 === 0) { // 広い帯：中でゆっくり濃くなる
+        const w = r.range(0.026, 0.058) * p.wide;
+        if (q < 0.62) add(w, p.L + r.range(-0.03, 0.05), p.C * r.range(0.9, 1.1), p.H + r.range(-7, 7), r.range(0.002, 0.008), r.range(-0.1, 0.12));
+        else add(w * 0.8, p.A[0], p.A[1], p.H2, r.range(0.002, 0.008), r.range(-0.07, 0.08));
+        if (r() < 0.6) add(r.range(0.003, 0.006), ...p.D, 0.0012);
+        if (r() < 0.55) add(r.range(0.01, 0.028), p.L + 0.11, p.C * 0.55, r() < 0.4 ? p.H2 : p.H, 0.005, -0.05); // うすく色づいて透ける帯
+        milk(r.range(0.005, 0.014));
+      } else if (q < p.fine) { // 細い線の束
+        const n = 3 + r.int(4), w = r.range(0.0035, 0.0065);
+        for (let i = 0; i < n; i++) { const t = i / n; add(w * r.range(0.7, 1.5), p.L + 0.09 - t * 0.05, p.C * (0.55 + 0.4 * t), i % 3 === 2 ? p.H2 : p.H, 0.0012); milk(w * r.range(0.6, 1.6), 1.3); }
+      } else milk(r.range(0.014, 0.03)); // 広い乳白
+      kind++;
     }
+    const lab = (b, x) => { const t = Math.min(1, Math.max(0, (x - b.u) / b.w)), h = (b.H * Math.PI) / 180; return [b.L + b.dL * (t - 0.5), b.C * Math.cos(h), b.C * Math.sin(h)]; };
     for (let i = 0; i < W; i++) {
-      const x = i / W;
-      let b = bands[0];
-      for (const q of bands) if (q.u <= x) b = q;
-      let c, a;
-      if (x < 0.62) {
-        const fine = 0.012 * Math.sin(x * 900) + 0.01 * Math.sin(x * 2100);
-        c = oklch(b.L + fine, b.C, b.H); a = 0;
-        if (x > 0.5) a = (x - 0.5) / 0.12;
-      } else { const t = (x - 0.62) / 0.38; c = oklch(0.92 - t * 0.2, 0.035 + t * p.C * 0.9, p.H); a = 1; }
+      const x = (i + 0.5) / W; let c, a = 0;
+      if (x < 0.02) c = oklch(p.L, p.C * 1.1, p.H); // いちばん外は、その石を代表する色（ひび・筋に使う。外皮にかくれて見えない）
+      else if (x < Z) {
+        let j = 0; while (j < B.length - 1 && B[j + 1].u <= x) j++;
+        let v = lab(B[j], x); const nx = B[j + 1], pv = B[j - 1];
+        const mixTo = (o, k) => { const w = lab(o, x); v = v.map((q, n) => q + (w[n] - q) * k); };
+        if (nx && nx.u - x < nx.soft) mixTo(nx, 0.5 * (1 - (nx.u - x) / nx.soft)); else if (pv && x - B[j].u < B[j].soft) mixTo(pv, 0.5 * (1 - (x - B[j].u) / B[j].soft));
+        c = oklch(v[0] + 0.007 * Math.sin(x * 1300), Math.hypot(v[1], v[2]), (Math.atan2(v[2], v[1]) * 180) / Math.PI);
+        a = Math.max(0, (x - Z + 0.03) / 0.03) * 0.35;
+      } else { // 白い石英から、色づいた水晶へ
+        const t = Math.min(1, (x - Z) / 0.13), k = t * t * (3 - 2 * t); a = 0.35 + 0.65 * Math.min(1, t * 2.4);
+        c = oklch(0.95 + (p.L + 0.06 - 0.95) * k, 0.02 + p.C * 0.95 * k, p.M + ((((p.H - p.M) % 360) + 540) % 360 - 180) * Math.min(1, k * 1.6));
+      }
       const e = (v) => Math.round(Math.sqrt(Math.min(1, v)) * 255); // 平方根で入れて、読むときに二乗する
       const o = (row * W + i) * 4; d[o] = e(c[0]); d[o + 1] = e(c[1]); d[o + 2] = e(c[2]); d[o + 3] = a * 255;
     }

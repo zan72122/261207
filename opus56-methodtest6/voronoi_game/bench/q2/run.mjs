@@ -17,7 +17,7 @@ res.温まっていない1回目 = {};
 for (const z of ['M', 'L', 'G']) { const c = [], w = []; for (let i = 0; i < (quick ? 1 : 2); i++) { c.push(await run('cold', { z })); w.push(await run('cold', { z, warm: true })); }
   res.温まっていない1回目[z] = { その場_1回目: med(c.map((q) => q.now[0])), その場_2回目: med(c.map((q) => q.now[1])), その場_12回目: med(c.map((q) => q.now[11])), 裏方_慣らしなしの1回目: med(c.map((q) => q.later)), 裏方_12個を慣らしたあと: med(w.map((q) => q.later)) }; }
 res.温まったあと = await run('warm', { reps: quick ? 12 : 30 });
-const ld = []; for (let i = 0; i < (quick ? 1 : 2); i++) ld.push(await run('load')); ld.sort((x, y) => x.読み込み.A同じスレッド - y.読み込み.A同じスレッド); Object.assign(res, ld[(ld.length - 1) >> 1]);
+const ld = []; for (let i = 0; i < 1; i++) ld.push(await run('load')); ld.sort((x, y) => x.読み込み.A同じスレッド - y.読み込み.A同じスレッド); Object.assign(res, ld[(ld.length - 1) >> 1]);
 res.破片の数とその場計算 = await run('sweep', { reps: quick ? 6 : 12 }); res.連鎖 = await run('chain'); res.GPUへ送る時間_参考 = await run('upload');
 res.混み具合.終わり = load(); res.どの環境でも動くか = await modes(b); await b.close(); free();
 res.割れ方の質 = {}; for (const z of ['S', 'M', 'L', 'G']) { res.割れ方の質[z] = quality(z, quick ? 3 : z === 'G' ? 3 : 8, z === 'G' ? 3 : 4); console.log('quality', z, ((Date.now() - T0) / 1000).toFixed(1) + 's'); }

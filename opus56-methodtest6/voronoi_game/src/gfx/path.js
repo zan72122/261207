@@ -218,7 +218,7 @@ export function createPath(ctx, opts) {
   const mTile = mat({ uniforms: { ...sh, tBand: { value: bandTex } }, fs: TILE_FS, vs: `${TILE_VS} out vec3 vW,vN,vL; out float vE; flat out vec4 vA,vP,vO,vD0,vD1,vD2; flat out float vG;
     void main(){ vec4 a=st(0), b=st(1); vL=position; vE=aT.y; vA=vec4(b.x,a.w,b.y,0.); vP=st(4); vO=st(5); vD0=st(6); vD1=st(7); vD2=st(8); vG=st(3).w; vW=place(position,normal.xyz,vN); gl_Position=b.y<.5?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(vW,1.); }` });
   const mBed = mat({ uniforms: { ...sh, tSdf: { value: sdfTex }, uMap: { value: new THREE.Vector4(-mg, -mg - width / 2, L + mg * 2, width + mg * 2) } }, vs: BED_VS, fs: BED_FS, transparent: true, depthWrite: false });
-  const tileMesh = new THREE.Mesh(geo, mTile), bed = new THREE.Mesh(bg, mBed); tileMesh.name = 'path-tiles'; bed.name = 'path-bed'; bed.renderOrder = -1; tileMesh.frustumCulled = bed.frustumCulled = false; group.add(bed, tileMesh);
+  const tileMesh = new THREE.Mesh(geo, mTile), bed = new THREE.Mesh(bg, mBed); tileMesh.name = 'path-tiles'; bed.name = 'path-bed'; bed.userData.sem = { one: 'path' }; tileMesh.userData.sem = { in: ['tile'], ids: 'aT' }; bed.renderOrder = -1; tileMesh.frustumCulled = bed.frustumCulled = false; group.add(bed, tileMesh);
   const dep = depthMat(`${TILE_VS} void main(){ vec3 n; vec3 w=place(position,normal.xyz,n); gl_Position=st(1).y<.5?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`, { tSt: sh.tSt });
   ctx.pipe?.cast(tileMesh, dep); tileMesh.visible = false; stTex.needsUpdate = true;
 

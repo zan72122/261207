@@ -43,7 +43,7 @@ export class World {
       c0: 0, cn: 0, px: 0, py: 0, pz: 0, quiet: 0, touch: 0, gnx: 0, gny: 1, gnz: 0, balls: null,
     };
     // 薄いかけらは慣性がゼロに近い向きを持ち、そこで回転が暴れる。下限を足して防ぐ
-    const k = 0.4 * b.r * b.r, I = b.I ? [b.I[0] + k * 0.2, b.I[1] + k * 0.2, b.I[2] + k * 0.2, b.I[3], b.I[4], b.I[5]] : [k, k, k, 0, 0, 0];
+    const k = 0.4 * b.r * b.r, I = b.I && sane(b.I, b.r) ? [b.I[0] + k * 0.2, b.I[1] + k * 0.2, b.I[2] + k * 0.2, b.I[3], b.I[4], b.I[5]] : [k, k, k, 0, 0, 0];
     b.Ii = inv3(I); b.R = new Float64Array(9); b.W = new Float64Array(6);
     if (!b.rmax) b.rmax = b.hull ? reach(b.hull) : b.r;
     // 球として扱うときの半径。破片は平たいので、体積から出す半径と角までの距離の間をとる
@@ -312,6 +312,8 @@ export function ballsOf(b) {
   }
   return new Float64Array(out.length ? out : [0, 0, 0, b.rc]);
 }
+// 慣性として成り立つ値か（ごくまれに、かけらの網目のすき間で壊れた値が来る。そのまま使うと、はじけ飛ぶ）
+function sane([a, b, c, d, e, f], r) { const k = r * r * 0.02; return a > k && b > k && c > k && a + b > c && b + c > a && c + a > b && a * b > d * d && b * c > e * e && a * c > f * f && a * (b * c - e * e) - d * (d * c - e * f) + f * (d * e - b * f) > k * k * k; }
 function inv3([a, b, c, d, e, f]) { // 対称行列 xx,yy,zz,xy,yz,zx
   const A = b * c - e * e, B = f * e - d * c, C = d * e - b * f, D = a * A + d * B + f * C;
   return [A / D, (a * c - f * f) / D, (a * b - d * d) / D, B / D, (d * f - a * e) / D, C / D];

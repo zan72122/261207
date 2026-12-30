@@ -199,7 +199,7 @@ export function createGate(ctx, { x = 0, z = -9.5, rotY = 0, look, cells = 14, s
   const own = { uGem: { value: Array.from({ length: NG }, () => new THREE.Vector4(0, 0, 0, 0)) }, uOpen: { value: 0 }, uGX: { value: new THREE.Vector3(co, 0, -si) }, uGN: { value: new THREE.Vector3(si, 0, co) }, uGO: { value: new THREE.Vector3(x, y0, z) }, uKindG: { value: look.kind } };
 
   // 岩
-  const rocks = buildRocks(seed, gh), rockM = staticRockMaterial(look, 0.9), rock = new THREE.Mesh(mergeRocks(rocks), rockM); rock.name = 'gate-rock';
+  const rocks = buildRocks(seed, gh), rockM = staticRockMaterial(look, 0.9), rock = new THREE.Mesh(mergeRocks(rocks), rockM); rock.name = 'gate-rock'; rock.userData.sem = { in: ['gate-pillar', 'gate-base', 'gate-shoulder', 'gate-cap', 'gate-window-rock', 'gate-step', 'gate-pebble'] };
   rockM.fragmentShader = rockM.fragmentShader.replace('smoothstep(.6,.0,abs(gN.y-1.))', `smoothstep(.6,.0,abs(gN.y-1.))*smoothstep(${(y0 + 0.45).toFixed(3)},${(y0 + 0.2).toFixed(3)},vW.y)`); // 接触の影は根もとだけ
   ctx.pipe.cast(rock, staticDepth()); group.add(rock);
 
@@ -217,7 +217,7 @@ export function createGate(ctx, { x = 0, z = -9.5, rotY = 0, look, cells = 14, s
       vec3 c=ev*F*(.55+.55*smoothstep(-.4,.7,N.y))+vec3(dot(ambient(N),vec3(.33)))*vec3(1.08,1.,.86)*F0*.34+F0*hi*(uFogSun*.55+uAmb[2]*.3)+uSunCol*shadowAt(vW,gN)*nl*(F0*.18+F*min(ggx(sat(dot(N,H)),ro*ro)*.25,8.));
       // となりのガラスの色が、桟の横はらに映る
       for(int i=0;i<2;i++){ vec4 g=uGem[clamp(i==0?vC.x:vC.y,0,${NG - 1})]; c+=F0*tintOf(g.rgb)*g.w*(1.-abs(dot(gN,uGN)))*uSunCol*.12; }
-      c*=mix(.5,1.,smoothstep(-.1,.75,f)); oC=vec4(fogged(c,vW),1.); }` })); came.name = 'gate-came'; group.add(came);
+      c*=mix(.5,1.,smoothstep(-.1,.75,f)); oC=vec4(fogged(c,vW),1.); }` })); came.name = 'gate-came'; came.userData.sem = { one: 'window-came' }; group.add(came);
 
   // ガラス
   const glassG = buildGlass(V), glass = new THREE.Mesh(glassG, mat({ uniforms: own, transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide,
@@ -246,7 +246,7 @@ export function createGate(ctx, { x = 0, z = -9.5, rotY = 0, look, cells = 14, s
       float fr=.06+.94*pow(1.-sat(dot(N,V)),5.); vec3 refl=envAt(reflect(-V,N),.1)*fr;
       vec3 c=mix(e,cg,k); float al=mix(sat(ea),.985,k); float wave=k*(1.-k)*4.*step(.0005,g.w)*step(g.w,.9995); c+=pow(t,vec3(.5))*wave*uSunCol*.16;
       c=c+refl; oC=vec4(fogged(c,vW)*al,al);
-    }` })); glass.name = 'gate-glass'; glass.renderOrder = 3; group.add(glass);
+    }` })); glass.name = 'gate-glass'; glass.userData.sem = { in: ['window-glass'], ids: 'aE' }; glass.renderOrder = 3; group.add(glass);
 
   // くぐり口の光
   const doorM = mat({ uniforms: own, vs: 'out vec3 vW,vL; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vL=position; gl_Position=projectionMatrix*viewMatrix*w; }',
@@ -270,12 +270,12 @@ export function createGate(ctx, { x = 0, z = -9.5, rotY = 0, look, cells = 14, s
       vec3 vc=mix({oklch(.95,.035,90)},{oklch(.88,.04,215)},sat(f1.a*.8+f2.a*.5+.42))*(.78+.14*f2.a+.40*glow); c=mix(c,vc,veil*(.34+.22*f1.a)); c+=uFogSun*rim*.3;
       float side=smoothstep(.62,1.02,abs(vL.x)+f2.a*.04), top=smoothstep(1.45,2.,vL.y); c*=1.-(.42*side+.14*top)*(1.-k*.55);
       oC=vec4(fogged(c,vW),1.); }` });
-  const door = new THREE.Mesh(buildDoor(), doorM); door.name = 'gate-door'; group.add(door);
+  const door = new THREE.Mesh(buildDoor(), doorM); door.name = 'gate-door'; door.userData.sem = { one: 'gate-door' }; group.add(door);
 
   // 草
   const gk = look.kind, gr = buildGrass(seed, gh, gk), grass = new THREE.Mesh(gr.geo, mat({ uniforms: { uCa: { value: new THREE.Vector3(...(gk < 0.5 ? oklch(0.52, 0.075, 122) : gk < 1.5 ? oklch(0.46, 0.075, 150) : oklch(0.5, 0.05, 185))) }, uCb: { value: new THREE.Vector3(...(gk < 0.5 ? oklch(0.80, 0.08, 104) : gk < 1.5 ? oklch(0.66, 0.08, 135) : oklch(0.72, 0.055, 310))) } }, side: THREE.DoubleSide,
     vs: 'in vec3 aG; uniform float uTime; out vec3 vW,vN,vG; void main(){ vec4 w=modelMatrix*vec4(position,1.); float s=aG.x*aG.x; w.x+=sin(uTime*1.3+aG.z*1.7+aG.y*2.)*.016*s; w.z+=cos(uTime*1.1+aG.z+aG.y*3.)*.012*s; vW=w.xyz; vN=mat3(modelMatrix)*normal; vG=aG; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fs: 'in vec3 vW,vN,vG; uniform vec3 uCa,uCb; void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN); Surf s; s.N=N; s.alb=mix(uCa,uCb,sat(vG.x*.75+(vG.y-.5)*.6))*(.85+.3*vG.y); s.alb=mix({oklch(.50,.05,80)},s.alb,smoothstep(.0,.35,vG.x)); s.rough=.6; s.f0=.03; s.ao=mix(.4,1.,smoothstep(0.,.5,vG.x))*aoAt(vW); s.wrap=.4; s.trans=s.alb*2.2; s.emit=vec3(0.); oC=vec4(fogged(shade(s,vW,V,vec3(0.,1.,0.)),vW),1.); }' })); grass.name = 'gate-grass'; group.add(grass);
+    fs: 'in vec3 vW,vN,vG; uniform vec3 uCa,uCb; void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN); Surf s; s.N=N; s.alb=mix(uCa,uCb,sat(vG.x*.75+(vG.y-.5)*.6))*(.85+.3*vG.y); s.alb=mix({oklch(.50,.05,80)},s.alb,smoothstep(.0,.35,vG.x)); s.rough=.6; s.f0=.03; s.ao=mix(.4,1.,smoothstep(0.,.5,vG.x))*aoAt(vW); s.wrap=.4; s.trans=s.alb*2.2; s.emit=vec3(0.); oC=vec4(fogged(shade(s,vW,V,vec3(0.,1.,0.)),vW),1.); }' })); grass.name = 'gate-grass'; grass.userData.sem = { in: ['gate-grass'], pad: 0.02 }; group.add(grass);
 
   // 窓の絵（色の光）
   const rt = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });

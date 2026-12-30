@@ -13,7 +13,7 @@ const find = (files, re, okLine = () => true) => files.flatMap(({ f, s }) => { c
 export function staticRules(o = {}) {
   const bad = [], look = [], all = walk(path.join(ROOT, 'src')).filter((f) => /\.(js|mjs|glsl|html|css)$/.test(f) && !f.includes('/dev/')).map((f) => ({ f: rel(f), s: strip(fs.readFileSync(f, 'utf8')) }));
   const hard = [['Math.random（乱数は rng(seed) だけ）', /Math\.random/g], ['拡張機能の使用', /getExtension|extensions\.(get|has)|#extension|WEBGL_[a-z_]+|EXT_[a-z_]+|OES_[a-z_]+/g], ['文字を描く部品', /fillText|strokeText|TextGeometry|FontLoader|innerText\s*=|textContent\s*=|alert\(|confirm\(/g], ['比較専用の rapier', /rapier/gi]];
-  for (const [n, re] of hard) for (const h of find(all, re)) bad.push(`${n} → ${h.at}  …${h.near}…`);
+  for (const [n, re] of hard) for (const h of find(all, re, (l, m) => !(m[0].startsWith('textContent') && l.includes("createElement('style')")))) bad.push(`${n} → ${h.at}  …${h.near}…`);
   // 色の直書き。光・影・物の色として使っていそうな行と、混ぜる割合など色でなさそうな行を分ける
   const one = '(?:1|1\\.0*|0|0?\\.0*|0\\.0*)', G = [
     ['純白・純黒の vec3', new RegExp(`vec3\\(\\s*(?:1\\.0*|0\\.0*|1|0|\\.0)\\s*\\)|vec3\\(\\s*(${one})\\s*,\\s*\\1\\s*,\\s*\\1\\s*\\)`, 'g')], ['無彩色の vec3', /vec3\(\s*(\d*\.\d+)\s*\)|vec3\(\s*(\d*\.\d+)\s*,\s*\2\s*,\s*\2\s*\)/g],

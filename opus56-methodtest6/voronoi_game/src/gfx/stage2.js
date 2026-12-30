@@ -129,7 +129,7 @@ export function createStage(ctx) {
     const fs = m.fragmentShader; m.fragmentShader = fs.replace('void main(){', () => WATER_GLSL + withColors(`void wetRock(inout Surf s, vec3 p, vec3 V, vec3 g){ vec4 n=nz(p*.29+.3), f=nz(p*3.1); s.N=bump(s.N,f.xyz,.3); s.alb*=1.+.3*f.a; float up=smoothstep(.25,.8,g.y+n.a*.45+f.a*.12), lo=smoothstep(2.6,.2,p.y+n.a*1.2);
         float mo=up*smoothstep(-.35,.25,n.a+lo*.35+f.a*.3); vec3 mc=mix({oklch(.47,.066,142)},{oklch(.66,.074,122)},sat(f.a*.8+.45+.25*n.b)); s.alb=mix(s.alb,mc*(1.+.25*f.a),mo*.86); s.N=normalize(mix(s.N,bump(g,f.xyz,.55),mo*.6)); s.rough=mix(s.rough,.92,mo);
         float w=wetAt(p,n.a+f.a*.5); s.alb*=mix(1.,.72,w); s.rough=mix(s.rough,.3,w*.8); vec2 r=vec2(0.); if(p.y<uWater) underwater(p,V,ripA(p.xz),s); }\nvoid main(){`)).replace('oC=vec4(fogged(shade(s,vW', 'wetRock(s,vW,V,gN); oC=vec4(fogged(shade(s,vW');
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'boulders'; mesh.frustumCulled = false; group.add(mesh); const d = keep(staticDepth(THREE.DoubleSide)); casts.push([mesh, d]);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'boulders'; mesh.userData.sem = { in: ['boulder'] }; mesh.frustumCulled = false; group.add(mesh); const d = keep(staticDepth(THREE.DoubleSide)); casts.push([mesh, d]);
   }
 
   // ---- 段階の岩（割れる岩）の並び。egg の列は左の岸の坂を、奥から手前へ下る
@@ -174,7 +174,7 @@ export function createStage(ctx) {
         s.rough=.68; s.f0=.035; s.ao=vC.z*aoAt(vW); s.wrap=0.; s.trans=vec3(0.); s.emit=vec3(0.); float w=wetAt(vW,b.a); s.alb*=mix(1.,.6,w); s.rough=mix(s.rough,.2,w); if(vW.y<uWater) underwater(vW,V,ripA(vW.xz),s);
         oC=vec4(fogged(shade(s,vW,V,gN),vW),1.); }`,
     }));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'stones'; mesh.frustumCulled = false; group.add(mesh); casts.push([mesh, keep(depthMat('void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }'))]);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'stones'; mesh.userData.sem = { in: ['pebbles'], pad: 0.6 }; mesh.frustumCulled = false; group.add(mesh); casts.push([mesh, keep(depthMat('void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }'))]);
   }
 
   // ---- 草・しだ・水草：1枚の網にまとめる
@@ -232,7 +232,7 @@ export function createStage(ctx) {
         s.rough=.5; s.f0=.03; s.ao=mix(.35,1.,smoothstep(.0,.6,vC.z))*aoAt(vW); s.wrap=.45; s.trans=c*vec3(1.05,1.1,.6)*1.35*mix(.4,1.,vC.z); s.emit=vec3(0.);
         if(vW.y<uWater) underwater(vW,V,vec2(0.),s); oC=vec4(fogged(shade(s,vW,V,vec3(0.,.4,0.)+gN*.2+uSun*.4),vW),1.); }`,
     }));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'plants'; mesh.frustumCulled = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'plants'; mesh.userData.sem = { in: ['reed', 'fern', 'grass'], pad: 0.4 }; mesh.frustumCulled = false; group.add(mesh);
     casts.push([mesh, keep(depthMat(`in vec3 aK; uniform float uTime; ${SW} void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(sway(position,aK),1.); }`, {}, THREE.DoubleSide))]);
   }
 
@@ -276,7 +276,7 @@ export function createStage(ctx) {
         else { vec4 a=nz(vW*.7+k*5.); float an=atan(vN.x,vN.z), ve=smoothstep(.10,.0,abs(fract(an*2.6)-.5)*vK.z)*.5; c=mix({oklch(.56,.068,146)},{oklch(.68,.074,122)},sat(k*.7+a.a*.6+.1)); c=mix(c,c*1.28+.02,ve*smoothstep(1.,.3,vK.z)); c=mix(c,{oklch(.58,.06,60)},smoothstep(.86,1.,vK.z)*.45); c*=.86+.4*a.a-.12*smoothstep(.35,.0,vK.z); s.N=bump(gN,a.xyz,.3); s.rough=.4; s.f0=.045; s.trans=c*.4; s.ao=.95; }
         s.alb=c; if(dot(s.N,uSun)<0.&&vK.x>.5&&vK.x<2.5) s.wrap=.7; s.ao*=vK.x>2.5?1.:aoAt(vW); oC=vec4(fogged(shade(s,vW,V,vec3(0.,.5,0.)+uSun*.5),vW),1.); }`,
     }));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'flowers'; mesh.frustumCulled = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'flowers'; mesh.userData.sem = { in: ['flowers', 'lily', 'lilypad'], pad: 0.5 }; mesh.frustumCulled = false; group.add(mesh);
   }
 
   // ---- 地面：小石・しめった砂・こけ。水の中はゆらめく
@@ -309,7 +309,7 @@ export function createStage(ctx) {
         s.alb=alb; s.N=N; s.ao*=mix(.3,1.,g.b)*aoAt(vW); if(dep>0.) underwater(vW,V,w,s);
         oC=vec4(fogged(shade(s,vW,V,gN),vW),1.); }`,
     }));
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'ground'; mesh.frustumCulled = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'ground'; mesh.userData.sem = { one: 'ground' }; mesh.frustumCulled = false; group.add(mesh);
   }
 
   // ---- 水面
@@ -414,7 +414,7 @@ function createFall(inside, foot, map) {
         vec3 clear={oklch(.80,.04,200)}, white={oklch(.95,.016,215)}; vec3 k=mix(clear,white,foam); vec3 col=k*(am*.8+L*(.16+.12*sat(dot(N,uSun))+.3*pow(sat(dot(-V,uSun)*.5+.5),4.)));
         vec3 R=reflect(-V,N); float sp=pow(sat(dot(normalize(uSun+V),N)),90.)*1.8+pow(sat(dot(normalize(uSun+V),normalize(N+c.xyz*.5))),400.)*7.; al=sat(al*mix(.42,.92,foam)); vec3 o=col*al+(envAt(R,.12)*F*.8+L*sp*.16)*ed*vK.w; al=max(al,F*ed*.6); oC=vec4(fogged(o/max(al,.03),vW)*al,al); }`,
   });
-  const mesh = new THREE.Mesh(g, m); mesh.name = 'waterfall'; mesh.frustumCulled = false; mesh.renderOrder = 6; own.push(g, m);
+  const mesh = new THREE.Mesh(g, m); mesh.name = 'waterfall'; mesh.userData.sem = { one: 'waterfall' }; mesh.frustumCulled = false; mesh.renderOrder = 6; own.push(g, m);
 
   // 霧・しずく・虹：カメラを向く小さな面を1回で描く。iS = (種類, 大きさ, 位相, 速さ)
   const iP = [], iS = []; const add = (x, y, z, ...s) => { iP.push(x, y, z); iS.push(...s); }, mx = FALL.x + D[0] * 0.66, mz = FALL.z + D[1] * 0.66;
@@ -439,6 +439,6 @@ function createFall(inside, foot, map) {
         else { // 虹：外から赤、内へ紫。ごくうすく、上のほうだけ
           float x=(r-.80)/.15; if(x<-.3||x>1.3||vU.y<0.) discard; vec3 c=exp(-pow(vec3(x-.80,x-.50,x-.20)/vec3(.22,.21,.22),vec3(2.)))*vec3(1.,.86,1.05); c+=vec3(.3,.0,.12)*exp(-pow((x-.02)/.1,2.)); float a=smoothstep(.12,.55,vU.y)*smoothstep(1.,.75,abs(vU.x))*vS.y*(.8+.2*sin(uTime*.6)); oC=vec4(c*a*.115,0.); } }`,
   });
-  const mist = new THREE.Mesh(q, mm); mist.name = 'mist'; mist.frustumCulled = false; mist.renderOrder = 7; own.push(q, mm);
+  const mist = new THREE.Mesh(q, mm); mist.name = 'mist'; mist.userData.sem = { one: ['mist', 'rainbow'] }; mist.frustumCulled = false; mist.renderOrder = 7; own.push(q, mm);
   return { sheet: mesh, mist, uGem, own };
 }
