@@ -32432,6 +32432,17 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
       for (let j = 0; j < n; j++) this.tri(b, b + 1 + j, b + 2 + j);
       return this;
     }
+    // 別の作業役(Worker)から渡すための素の配列
+    raw() {
+      const n = this.nv, P = this.P.slice(0, n * 3);
+      const a = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+      for (let i = 0; i < n * 3; i++) {
+        const k = i % 3;
+        if (P[i] < a[k]) a[k] = P[i];
+        if (P[i] > a[k + 3]) a[k + 3] = P[i];
+      }
+      return { P, N: this.N.slice(0, n * 4), T: this.T.slice(0, n * 2), C: this.C.slice(0, n * 4), X: this.X.slice(0, n * 4), I: n < 65536 ? new Uint16Array(this.I.subarray(0, this.ni)) : this.I.slice(0, this.ni), a };
+    }
     build() {
       const g = new BufferGeometry(), n = this.nv;
       g.setAttribute("position", new BufferAttribute(this.P.slice(0, n * 3), 3));
@@ -32448,6 +32459,19 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
       return this.nv * 32 + this.ni * (this.nv < 65536 ? 2 : 4);
     }
   };
+  function fromRaw(r) {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(r.P, 3));
+    g.setAttribute("normal", new BufferAttribute(r.N, 4, true));
+    g.setAttribute("uv", new BufferAttribute(r.T, 2));
+    g.setAttribute("col", new BufferAttribute(r.C, 4, true));
+    g.setAttribute("aux", new BufferAttribute(r.X, 4));
+    g.setIndex(new BufferAttribute(r.I, 1));
+    const a = r.a;
+    g.boundingBox = new Box3(new Vector3(a[0], a[1], a[2]), new Vector3(a[3], a[4], a[5]));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new Sphere());
+    return g;
+  }
   var geoBytes = (g) => {
     let b = g.index ? g.index.array.byteLength : 0;
     for (const k in g.attributes) b += g.attributes[k].array.byteLength;
@@ -36521,6 +36545,9 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.stat.built++;
       this.stat.ms += ms;
       this.stat.maxMs = Math.max(this.stat.maxMs, ms);
+      return this.keep(i, g);
+    }
+    keep(i, g) {
       this.cache.set(i, g);
       if (this.cache.size > this.maxCache && this.mode === "two") {
         for (const [k, v] of this.cache) if (!this.near.has(k)) {
@@ -36530,6 +36557,29 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         }
       }
       return g;
+    }
+    // 家づくりを別の作業役へ頼む（歩いているあいだの引っかかりを無くす）。使えない環境ではその場で作る
+    hire(url) {
+      try {
+        const w = new Worker(url);
+        w.onmessage = (e) => {
+          const { i, r, ms } = e.data;
+          this.wait.delete(i);
+          if (!this.cache.has(i)) {
+            this.stat.built++;
+            this.stat.wms = (this.stat.wms || 0) + ms;
+            this.keep(i, fromRaw(r));
+          }
+        };
+        w.onerror = () => {
+          this.w = null;
+          this.wait.clear();
+        };
+        this.wait = /* @__PURE__ */ new Set();
+        this.w = w;
+      } catch (_) {
+        this.w = null;
+      }
     }
     spawn(i, fade) {
       const h = this.houses[i], m = new Mesh(this.geo(i), fade ? this.fadeMat() : this.mat);
@@ -36584,7 +36634,15 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       });
       c.sort((a, b) => a[0] - b[0]);
       for (const [d, i] of c) {
-        if (n++ >= budget) break;
+        if (n >= budget) break;
+        if (this.w && budget < 5 && !this.cache.has(i)) {
+          if (this.wait.size < 3 && !this.wait.has(i)) {
+            this.wait.add(i);
+            this.w.postMessage({ i, h: this.houses[i] });
+          }
+          continue;
+        }
+        n++;
         this.spawn(i, budget < 5);
         ch = true;
       }
@@ -37838,7 +37896,8 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     }
     start() {
       if (this.ctx) {
-        if (this.ctx.state === "suspended") this.ctx.resume();
+        if (this.ctx.state !== "running") this.ctx.resume().catch(() => {
+        });
         return;
       }
       const A2 = window.AudioContext || window.webkitAudioContext;
@@ -38985,12 +39044,12 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       const nx = this.next();
       let best = null, bs = 1e9;
       for (const t of this.T) {
-        if (t.hide || t.box || t.dead) continue;
-        const p = t.p, x = p.x - O.x, y = p.y - O.y, z = p.z - O.z, d = x * D.x + y * D.y + z * D.z;
+        if (t.hide || t.box && t !== nx || t.dead) continue;
+        const p = t.box ? this.tk.p : t.p, x = p.x - O.x, y = p.y - O.y, z = p.z - O.z, d = x * D.x + y * D.y + z * D.z;
         if (d < 0.3) continue;
         const m = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d));
         const big = t === nx ? 1.35 : 1;
-        const rr = t.r * big + d * (t === nx ? 0.034 : 0.014);
+        const rr = (t.box ? 0.9 : t.r) * big + d * (t === nx ? 0.034 : 0.014);
         if (m > rr || t !== nx && d - t.r - (t.k === "wheel" ? 3 : 0.9) > lim) continue;
         const s = d - t.r * 0.6 + m / rr * 1.2 - (t === nx ? 1e4 : 0) - (t.res ? 1.2 : 0) + (t.k === "wall" || t.k === "greenhouse" ? 2 : 0) + (t.k === "hime" && D.y < -0.5 ? 1 : 0);
         if (s < bs) {
@@ -39762,6 +39821,24 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     },
     on_house(t) {
       const n = this.spot[t.i].length;
+      if (this.step === "house" && this.st.basket.flower && (t.bloom || !n)) {
+        const q = this.houseT.filter((q2) => q2 && !q2.bloom && this.spot[q2.i].length > 2).sort((a, b) => a.p.distanceTo(t.p) - b.p.distanceTo(t.p))[0];
+        if (q) {
+          this.act("touch", 0.8);
+          this.snd.play("knock", t.p);
+          this.fx.petals(t.p.x, t.p.y + 1.6, t.p.z, 16, 1.4);
+          this.fx.fly(this.bkPos(), v32(t.p.x, t.p.y + 1, t.p.z), 8, 0.7, PETC, SH.petal);
+          this.after(0.7, () => {
+            if (!q.bloom) {
+              this.bloomHouse(q, t.p.clone().add(v32(0, 1, 0)), 1);
+              this.job(q.p.clone().add(v32(0, 2, 0)), 0.03, 40);
+              this.after(1.8, () => this.houseDone());
+            }
+          });
+          this.say("house", "a");
+          return;
+        }
+      }
       if (this.st.basket.flower && !t.bloom && n) {
         this.act("touch", 0.8);
         this.bloomHouse(t, this.bkPos(), 0);
@@ -39770,16 +39847,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
           if (!q.bloom) this.bloomHouse(q, t.p.clone().add(v32(0, 1, 0)), i + 1);
         }));
         this.job(t.p.clone().add(v32(0, 2, 0)), 0.05, 60);
-        this.after(2.4, () => {
-          this.growGarland(Math.ceil(this.st.houses / 15 * this.gl.length));
-          if (this.step === "house" && this.st.houses >= 15) {
-            this.growGarland(99);
-            this.go("timetree");
-            this.snd.play("fanfare");
-            this.hero.joy = 1;
-            this.hero.play("spin", 1.2);
-          }
-        });
+        this.after(2.4, () => this.houseDone());
         this.say("house", "a");
         return;
       }
@@ -39794,6 +39862,16 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         this.fx.add({ x, y: y + 1.8, z, size: 1.8, life: 1.1, k: SH.dot, c: C(0.86, 0.12, 70), a: 0.5 });
       });
       this.say("house", "b");
+    },
+    houseDone() {
+      this.growGarland(Math.ceil(this.st.houses / 15 * this.gl.length));
+      if (this.step === "house" && this.st.houses >= 15) {
+        this.growGarland(99);
+        this.go("timetree");
+        this.snd.play("fanfare");
+        this.hero.joy = 1;
+        this.hero.play("spin", 1.2);
+      }
     },
     bloomHouse(t, from, k) {
       t.bloom = true;
@@ -41234,8 +41312,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
   }
 
   // src/main.js
-  var Q = new URLSearchParams(location.search);
-  var cv = document.getElementById("c");
+  var SELF = typeof document === "undefined" ? "" : document.currentScript?.src;
+  var WK = typeof document === "undefined";
+  var Q = new URLSearchParams(WK ? "" : location.search);
+  var cv = WK ? null : document.getElementById("c");
   var NAMES = ["hime", "toki", "rakuda", "kuma", "usagi", "risu", "neko", "kokuma", "kousagi", "kitsune", "kohituji"];
   var bar = (v) => {
     const e = document.getElementById("lsand");
@@ -41333,6 +41413,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     };
     size();
     addEventListener("resize", size);
+    cv.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      setTimeout(() => location.reload(), 400);
+    });
     new Input(cv, { any: () => {
       game.snd.start();
       game.idle = 0;
@@ -41352,6 +41436,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     const ld = document.getElementById("ld");
     if (Q.get("manual")) {
       ld && ld.remove();
+      if (Q.get("wk")) o.town.hire(SELF);
       return;
     }
     if (Q.get("bench")) {
@@ -41367,6 +41452,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       ld.classList.add("off");
       setTimeout(() => ld.remove(), 1300);
     }
+    if (SELF && !Q.get("nowk")) o.town.hire(SELF);
     let last = performance.now(), acc = [], slow = 0, fast = 0;
     const L = (now2) => {
       requestAnimationFrame(L);
@@ -41408,7 +41494,19 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       }
     });
   }
-  boot().catch((e) => {
+  if (WK) {
+    const g = new Geo(6e4);
+    self.onmessage = (e) => {
+      const t = performance.now(), { i, h } = e.data;
+      g.nv = g.ni = 0;
+      g.uo = g.vo = 0;
+      g.us = 1;
+      g.ao = 1;
+      nearHouse(h, g);
+      const r = g.raw();
+      self.postMessage({ i, r, ms: performance.now() - t }, [r.P.buffer, r.N.buffer, r.T.buffer, r.C.buffer, r.X.buffer, r.I.buffer]);
+    };
+  } else boot().catch((e) => {
     console.error(e);
     window.__err = String(e.stack || e);
   });
