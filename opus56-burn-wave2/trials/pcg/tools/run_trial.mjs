@@ -34,7 +34,7 @@ export function summarize(rows) {
   const lens = ok.map(r => r.len), by = {};
   for (const c of 'SML') { const x = rows.filter(r => r.cls === c); by[c] = { n: x.length, pass: x.filter(r => r.ok).length, hist: hist(x.filter(r => r.ok).map(r => r.len)) }; }
   const genMs = rows.reduce((s, r) => s + r.genMs, 0), verMs = rows.reduce((s, r) => s + r.verMs, 0);
-  const s = { n: rows.length, pass: ok.length, capped: rows.filter(r => r.capped).length, ship: ship.length, duplicates: ok.length - ship.length - ok.filter(r => r.len > 8 || r.len < 1).length, tooLong: ok.filter(r => r.len > 8).length,
+  const s = { n: rows.length, pass: ok.length, capped: rows.filter(r => r.capped).length, ship: ship.length, shipGe3: ship.filter(r => r.len >= 3).length, shipGe5: ship.filter(r => r.len >= 5).length, duplicates: ok.length - ship.length - ok.filter(r => r.len > 8 || r.len < 1).length, tooLong: ok.filter(r => r.len > 8).length,
     failStaticDisconnected: ng.filter(r => !r.conn).length, failOnlySearchFinds: ng.filter(r => r.conn).length,
     len: { hist: hist(lens), mean: mean(lens), median: q(lens, .5), p90: q(lens, .9), max: Math.max(...lens), ge3: lens.filter(l => l >= 3).length, ge5: lens.filter(l => l >= 5).length }, byClass: by,
     attempts: { mean: mean(rows.map(r => r.attempts)), max: Math.max(...rows.map(r => r.attempts)) },

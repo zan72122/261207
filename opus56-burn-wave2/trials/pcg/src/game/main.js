@@ -163,15 +163,26 @@ function showTargets(i) {
   clearTargets(); ghosts = targets(lv.cb, lv.st, i).map(t => { const m = makeGhost(lv.cb.lens[i]), p = poseOf(i, t.to); m.position.set(p.x, p.y + (t.to === lv.cb.STACK ? -.03 : .03), p.z); m.rotation.y = p.r; m.userData.to = t.to; m.userData.p = p; lv.g.add(m); return m; });
 }
 function clearTargets() { ghosts.forEach(m => { m.userData.fill.geometry.dispose(); m.userData.tube.geometry.dispose(); m.parent?.remove(m); }); ghosts = []; }
-function nearest(g, i, cur) { const len = lv.cb.lens[i], h = hintMove(), pref = h.i === i ? h.to : null; // 十字に重なる置き場は中心が同じ。迷ったらヒントの向きを選ぶ
-  // 指の真下と、指の少し上 (板が見えている所) の近いほう
-  let b = null, bd = 1e9, raw = 1e9; for (const m of ghosts) { const p = m.userData.p, c = (gx, gz) => .55 * Math.hypot(gx - p.x, gz - p.z) + .45 * segDist(gx, gz, p, len); let d = Math.min(c(g.x, g.z), c(g.x, g.z - .45) + .2); if (m.userData.to === lv.cb.STACK) d = g.x < -.35 ? Math.min(d, .5) : d + .5; const plain = d; if (m === cur) d -= .1; if (m.userData.to === pref && Math.hypot(g.x - p.x, g.z - p.z) < .35) d -= .17; if (d < bd) { bd = d; raw = plain; b = m; } }
-  if (drag?.p && drag.g0) { const p = poseOf(i), back = Math.min(.8 * Math.hypot(g.x - drag.g0.x, g.z - drag.g0.z), .55 * Math.hypot(g.x - p.x, g.z - p.z) + .45 * segDist(g.x, g.z, p, len)); if (back <= raw) return null; } // 元の場所
+// どこに置くつもりか。見えている板の位置 (= 元の場所 + 指の動き) と、指そのものの位置の両方で判定する。
+// 元の場所も候補の1つ。元の場所がいちばん近ければ null (動かさない)。
+function nearest(g, i, cur) {
+  const len = lv.cb.lens[i], h = hintMove(), pref = h.i === i ? h.to : null, home = poseOf(i), held = drag?.p && drag.g0;
+  const score = (x, zz, p) => .55 * Math.hypot(x - p.x, zz - p.z) + .45 * segDist(x, zz, p, len);
+  const img = held ? { x: home.x + g.x - drag.g0.x, z: home.z + g.z - drag.g0.z } : null;
+  let b = null, bd = 1e9, raw = 1e9;
+  for (const m of ghosts) {
+    const p = m.userData.p; let d = score(g.x, g.z, p) + (held ? .25 : 0); if (img) d = Math.min(d, score(img.x, img.z, p));
+    if (m.userData.to === lv.cb.STACK) d = g.x < -.35 ? Math.min(d, .5) : d + .5;
+    const plain = d; if (m === cur) d -= .08;
+    if (m.userData.to === pref && Math.hypot(g.x - p.x, g.z - p.z) < .35 && ghosts.some(n => n !== m && Math.hypot(n.userData.p.x - p.x, n.userData.p.z - p.z) < .1)) d -= .17; // 十字に重なる置き場は中心が同じ。迷ったらヒントの向き
+    if (d < bd) { bd = d; raw = plain; b = m; }
+  }
+  if (held && Math.min(.8 * Math.hypot(g.x - drag.g0.x, g.z - drag.g0.z), score(g.x, g.z, home)) <= raw) return null;
   return bd < .85 ? b : null;
 }
 function down(e) {
   unlock(); hideHint(); idleT = 0; if (phase !== 'play') return;
-  if (drag) { const resting = drag.dead || (!drag.moved && performance.now() - (drag.t0 || 0) > 350); if (!resting) return; if (drag.p) clearTargets(); drag = null; }
+  if (drag) { const q = drag.dead ? null : hitPlank(e.clientX, e.clientY), resting = drag.dead || (!drag.moved && performance.now() - (drag.t0 || 0) > 350 && q && q !== drag.p && canTake(lv.cb, lv.st, q.i)); if (!resting) return; if (drag.p) clearTargets(); drag = null; }
   const x = e.clientX, y = e.clientY, g = ground(x, y);
   if (sel) { // タップで選んだ板 → 光っている所をタップ
     const s = sel, len = lv.cb.lens[s.i], m = nearest(g, s.i, null), over = hitPlank(x, y); const dm = m ? segDist(g.x, g.z, m.userData.p, len) : 9, dp = over ? segDist(g.x, g.z, poseOf(over.i), lv.cb.lens[over.i]) : 9;
@@ -184,7 +195,7 @@ function down(e) {
   if (near2(g, walker.p.x, walker.p.z - .12, p ? .26 : .45) && !walker.q.length) { drag = { id: e.pointerId, hero: true, x0: x, y0: y, t0: performance.now(), moved: false }; return; }
   if (p) {
     if (!canTake(lv.cb, lv.st, p.i)) { p.shake = 1; sfx.no(); walker.want = Math.atan2(poseOf(p.i).x - walker.p.x, poseOf(p.i).z - walker.p.z); drag = { dead: true, id: e.pointerId }; return; }
-    drag = { id: e.pointerId, p, x0: x, y0: y, g, g0: g, t0: performance.now(), far: 0, off: { x: poseOf(p.i).x - g.x, z: poseOf(p.i).z - g.z }, moved: false, to: null, was: s0(p) }; showTargets(p.i); sfx.lift(); return;
+    drag = { id: e.pointerId, p, x0: x, y0: y, g, g0: g, t0: performance.now(), far: 0, moved: false, to: null, was: s0(p) }; showTargets(p.i); sfx.lift(); return;
   }
   drag = { dead: true, id: e.pointerId };
   if (near2(g, pl.x, pl.z, .6)) { sfx.tap(); lv.friend.userData.jump = 1; showHint(true); return; }
@@ -251,7 +262,7 @@ function tick(dt) {
   if (phase === 'play') { if (!drag) idleT += dt; const wait = first ? 2.2 : lv.solLen === 1 ? 6 : 11; if (!hint && !sel && idleT > wait) showHint(false); if (sel && idleT > 14) { sel = null; clearTargets(); } }
   // 板
   for (const p of lv.planks) { const home = poseOf(p.i), held = drag && drag.p === p && drag.moved, chosen = sel === p || (drag && drag.p === p); let x = home.x, zz = home.z, r = home.r, y = home.y;
-    if (held) { const g = drag.to !== null ? ghosts.find(m => m.userData.to === drag.to) : null; if (g) { const q = g.userData.p; x = q.x; zz = q.z; r = q.r; y = q.y + .16; } else { x = drag.g.x + drag.off.x * .5; zz = drag.g.z + Math.min(0, drag.off.z * .5) - .35; y = .75; r = p.m.rotation.y; } }
+    if (held) { const g = drag.to !== null ? ghosts.find(m => m.userData.to === drag.to) : null; if (g) { const q = g.userData.p; x = q.x; zz = q.z; r = q.r; y = q.y + .16; } else { const lift = .4 / (cam.position.y - .35); x = home.x + drag.g.x - drag.g0.x; zz = home.z + drag.g.z - drag.g0.z; x += (cam.position.x - lv.ox - x) * lift; zz += (cam.position.z - zz) * lift; y = .75; r = p.m.rotation.y; } }
     else if (chosen) y += .2 + Math.sin(t * 6) * .03;
     const k = Math.min(1, dt * (held ? 24 : 15)); p.m.position.x += (x - p.m.position.x) * k; p.m.position.z += (zz - p.m.position.z) * k; p.m.position.y += (y - p.m.position.y) * Math.min(1, dt * 17); let dr = r - p.m.rotation.y; p.m.rotation.y += dr * k;
     p.shake = Math.max(0, (p.shake || 0) - dt * 2.2); p.drop = Math.max(0, (p.drop || 0) - dt * 2.6); p.m.userData.inner.rotation.x = Math.sin(p.shake * 26) * .12 * p.shake; p.m.userData.inner.position.y = p.drop > 0 ? -Math.sin(p.drop * Math.PI * 3) * .05 * p.drop : 0;
@@ -296,5 +307,5 @@ window.__game = {
   boards: BOARDS.length, fast,
   state: () => ({ idx: lv.idx, code: lv.code, phase, pos: lv.st.pos.slice(), at: lv.st.at, win: isWin(lv.cb, lv.st), solLen: lv.solLen, hint: hint && { i: hint.i, to: hint.to }, hints, n: save.n, tier: save.tier, sel: sel?.i ?? null, dragTo: drag?.to ?? null, dragging: !!drag?.p, targets: ghosts.map(g => g.userData.to), walker: { node: walker.node, queue: walker.q.length, x: walker.p.x, z: walker.p.z }, stack: lv.cb.STACK, friends: friends.length, info: renderer.info.render, mem: renderer.info.memory }),
   load: (i, light = true) => { start(i, { light }); }, pause: p => { paused = p; }, tick: (s, dt = 1 / 30) => { for (let q = 0; q < s; q += dt) tick(dt); }, render: () => renderer.render(scene, cam),
-  plankXY: i => { const p = poseOf(i); return scr(p.x, .35, p.z); }, slotXY: (i, to, k = 0) => { const p = poseOf(i, to), h = Math.abs(p.r) < .1; return scr(p.x + (h ? k : 0), .35, p.z + (h ? 0 : k)); }, plankAt: (i, k) => { const p = poseOf(i), h = Math.abs(p.r) < .1; return scr(p.x + (h ? k : 0), .35, p.z + (h ? 0 : k)); }, lens: () => lv.cb.lens.slice(), fog: () => { const f = scene.fog, o = []; for (const n of [START, GOAL, ...lv.cb.nodes.keys()]) { const q = nodeFoot(n, 0); o.push((new T.Vector3(lv.ox + q.x, .3, q.z).applyMatrix4(cam.matrixWorldInverse).z * -1 - f.near) / (f.far - f.near)); } return Math.max(...o); }, nodeXY: n => { const p = nodeFoot(n, 0); return scr(p.x, .35, p.z); }, friendXY: () => scr(lv.friend.position.x, .4, lv.friend.position.z), heroXY: () => scr(walker.p.x, .45, walker.p.z), hintMove, legal: () => lv.planks.flatMap(p => targets(lv.cb, lv.st, p.i).map(t => [p.i, t.to])), solution: () => decode(lv.code).solution, unitPx, showHint,
+  plankXY: i => { const p = poseOf(i); return scr(p.x, .35, p.z); }, slotXY: (i, to, k = 0) => { const p = poseOf(i, to), h = Math.abs(p.r) < .1; return scr(p.x + (h ? k : 0), .35, p.z + (h ? 0 : k)); }, overlay: (i, to, k = 0, jx = 0, jz = 0) => { const a = poseOf(i), b = poseOf(i, to), h = Math.abs(a.r) < .1; return scr(a.x + (h ? k : 0) + b.x - a.x + jx, .35, a.z + (h ? 0 : k) + b.z - a.z + jz); }, imageXY: i => { const m = lv.planks[i].m.position; return scr(m.x, m.y, m.z); }, plankAt: (i, k) => { const p = poseOf(i), h = Math.abs(p.r) < .1; return scr(p.x + (h ? k : 0), .35, p.z + (h ? 0 : k)); }, lens: () => lv.cb.lens.slice(), fog: () => { const f = scene.fog, o = []; for (const n of [START, GOAL, ...lv.cb.nodes.keys()]) { const q = nodeFoot(n, 0); o.push((new T.Vector3(lv.ox + q.x, .3, q.z).applyMatrix4(cam.matrixWorldInverse).z * -1 - f.near) / (f.far - f.near)); } return Math.max(...o); }, nodeXY: n => { const p = nodeFoot(n, 0); return scr(p.x, .35, p.z); }, friendXY: () => scr(lv.friend.position.x, .4, lv.friend.position.z), heroXY: () => scr(walker.p.x, .45, walker.p.z), hintMove, legal: () => lv.planks.flatMap(p => targets(lv.cb, lv.st, p.i).map(t => [p.i, t.to])), solution: () => decode(lv.code).solution, unitPx, showHint,
 };

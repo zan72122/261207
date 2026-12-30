@@ -1,0 +1,21 @@
+{
+ "solve": 1272,
+ "wander": 0,
+ "boards": 1272,
+ "moves": 3316,
+ "hintMoves": 0,
+ "maxHint": 0,
+ "taps": 6,
+ "fingers": 3316,
+ "finger": 1272,
+ "heroEnd": 561,
+ "corrected": 13,
+ "lays": 0,
+ "overlay": 0,
+ "returns": 0,
+ "putback": 0,
+ "twofinger": 0,
+ "bad": [],
+ "badCount": 0,
+ "pageErrors": []
+}

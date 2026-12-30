@@ -19,19 +19,24 @@ if (mode === 'ablation') { // (a) に全体連結の前ふるいを足す / (b) 
   out.b_nodecoy = summarize(run((r, c) => genReverse(r, c, false), 20261230)).s;
 }
 const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
-function timed(g, seed, n, reps, key) { // 同じ盤面を reps 回作り直し、時間は中央値
-  let s; const gen = [], ver = []; for (let j = 0; j < reps; j++) { s = summarize(run(key ? r => g(r, key) : g, seed, n)).s; gen.push(s.genMs); ver.push(s.verMs); }
-  const t = med(gen) + med(ver);
-  return { n, pass: s.pass, ship: s.ship, hist: s.len.hist, meanLen: s.len.mean, maxLen: s.len.max, ge3: s.len.ge3, ge5: s.len.ge5, genMs: med(gen), verMs: med(ver), genMsPer: med(gen) / n, verMsPer: med(ver) / n, msPerPass: t / s.pass, msPerShip: t / s.ship, msPerGe3: t / s.len.ge3, msPerGe5: t / s.len.ge5, statesMax: s.states.max, capped: s.capped, bound: s.bound && { violations: s.bound.violations, tight: s.bound.tight } };
+// 種を変えて何組も作り、組ごとの値の中央値と範囲を出す。1組だけだと、(a) の重い盤面が混ざるかどうかで大きく振れる。
+// 「3手以上」「5手以上」も出荷できる盤面 (重複と8手超を除く) で数える。
+function multi(g, seeds, n, key) {
+  const x = seeds.map(q => summarize(run(key ? r => g(r, key) : g, q, n)).s), t = x.map(s => s.genMs + s.verMs), sum = f => x.reduce((a, s) => a + f(s), 0), T = t.reduce((a, b) => a + b, 0);
+  const per = x.map((s, i) => t[i] / s.ship);
+  return { seeds: seeds.length, nPerSeed: n, passRate: sum(s => s.pass) / (n * seeds.length), ship: sum(s => s.ship), meanLen: sum(s => s.len.mean * s.pass) / sum(s => s.pass),
+    msPerShip: { median: med(per), min: Math.min(...per), max: Math.max(...per) }, genMsPer: sum(s => s.genMs) / (n * seeds.length), verMsPer: sum(s => s.verMs) / (n * seeds.length),
+    msPerShipGe3: T / sum(s => s.shipGe3), msPerShipGe5: sum(s => s.shipGe5) ? T / sum(s => s.shipGe5) : null, shipGe5: sum(s => s.shipGe5), statesMax: Math.max(...x.map(s => s.states.max)), capped: sum(s => s.capped), boundViolations: x[0].bound && sum(s => s.bound.violations) };
 }
-if (mode === 'fair') { // 成立しない板の組を両方式から除いた比較 (監査1回目の指摘を受けて追加)
+const SEEDS = [4242, 5151, 6060, 7373, 8484, 9595, 10101];
+if (mode === 'fair') { // どう置いても渡れない板の組を両方式から除いた比較 (監査1回目の指摘を受けて追加)
   opts.feasible = true; run(a, 1, 300); run(b, 1, 300);
-  out.a = timed(a, 20261230, 3000, 5); out.b = timed(b, 20261230, 3000, 5);
+  out.a = multi(a, SEEDS, 1000); out.b = multi(b, SEEDS, 1000);
 }
-if (mode === 'scale') { // 盤面を大きくしたとき、両方式の合格率と検証コストがどう変わるか (成立しない組は除く)
+if (mode === 'scale') { // 盤面を大きくしたとき、両方式の合格率と検証コストがどう変わるか (渡れない組は除く)
   const sizes = { '4x3': 'S', '5x4': 'M', '6x5': 'L',
     '7x6': { w: 7, h: 6, rocks: [12, 14], planks: [4, 5], T: [5, 10] }, '8x7': { w: 8, h: 7, rocks: [16, 18], planks: [5, 6], T: [6, 12] } };
   opts.feasible = true; run(a, 1, 300); run(b, 1, 300);
-  for (const [name, c] of Object.entries(sizes)) { const key = typeof c === 'string' ? c : (CLASSES.X = c, 'X'); out[name] = { a: timed(a, 4242, 600, 3, key), b: timed(b, 4242, 600, 3, key) }; }
+  for (const [name, c] of Object.entries(sizes)) { const key = typeof c === 'string' ? c : (CLASSES.X = c, 'X'); out[name] = { a: multi(a, SEEDS, 400, key), b: multi(b, SEEDS, 400, key) }; }
 }
 fs.writeFileSync(D + `extra_${mode}.json`, JSON.stringify(out, null, 1)); console.log(mode, JSON.stringify(out));
