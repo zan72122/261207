@@ -27,6 +27,73 @@
    },
    "took": 135.9,
    "at": "2026-12-30T07:31:55.512Z"
+  },
+  "errors": {
+   "found": [],
+   "states": [
+    {
+     "t": 61.70000000000029,
+     "born": 165,
+     "grown": 3,
+     "merges": 114,
+     "climaxes": 1,
+     "pearls": 163,
+     "jars": 0,
+     "floating": 37,
+     "motes": 1329,
+     "flowers": 120,
+     "lampsLit": 3,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 3,
+     "combo": 5,
+     "emitQ": 0,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 62.96666666666688,
+     "born": 184,
+     "grown": 4,
+     "merges": 133,
+     "climaxes": 1,
+     "pearls": 182,
+     "jars": 0,
+     "floating": 38,
+     "motes": 50,
+     "flowers": 120,
+     "lampsLit": 4,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 8,
+     "combo": 18,
+     "emitQ": 0.049999999999847944,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 63.150000000000205,
+     "born": 205,
+     "grown": 4,
+     "merges": 170,
+     "climaxes": 1,
+     "pearls": 203,
+     "jars": 0,
+     "floating": 34,
+     "motes": 38,
+     "flowers": 46,
+     "lampsLit": 4,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 7.566666666665515,
+     "guided": 8,
+     "combo": 169,
+     "emitQ": 0,
+     "idle": 0.01666666666666424
+    }
+   ],
+   "took": 53.7,
+   "at": "2026-12-30T07:34:01.718Z"
   }
  }
 }

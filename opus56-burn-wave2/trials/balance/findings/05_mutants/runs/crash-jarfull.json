@@ -1,0 +1,9 @@
+{
+ "id": "crash-jarfull",
+ "suites": {
+  "errors": {
+   "skip": "壊した場所を通らない（結果は原本と同じ）",
+   "found": []
+  }
+ }
+}

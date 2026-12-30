@@ -1,0 +1,63 @@
+{
+ "id": "blow-seven",
+ "suites": {
+  "script": {
+   "found": [
+    {
+     "where": "起動しおわる前にタップ",
+     "id": "例外（起動前の入力の段階）",
+     "detail": "TypeError: Cannot read properties of undefined (reading '5') |     at pick (http://game.test/index.html?seed=1&n=57:1438:47) |     at down (http://game.test/index.html?seed=1&n=57:1442:56)",
+     "must": true
+    }
+   ],
+   "ran": [
+    "ストローをタップ → 玉が9個",
+    "ストローを3秒長押し → 出続ける",
+    "ストローを1秒に12回連打",
+    "起動しおわる前にタップ"
+   ],
+   "reached": 24,
+   "got": {
+    "ストローをタップ → 玉が9個": {
+     "t": 1,
+     "born": 12,
+     "pearls": 9,
+     "floating": 12,
+     "motes": -22,
+     "idle": -1.133
+    },
+    "ストローを3秒長押し → 出続ける": {
+     "t": 3.3,
+     "born": 36,
+     "merges": 6,
+     "pearls": 37,
+     "floating": 30,
+     "motes": -22,
+     "combo": 6,
+     "emitQ": 0.15,
+     "idle": -1.767
+    },
+    "ストローを1秒に12回連打": {
+     "t": 7,
+     "born": 126,
+     "merges": 56,
+     "pearls": 117,
+     "floating": 69,
+     "combo": 56,
+     "emitQ": 4,
+     "idle": -1
+    },
+    "起動しおわる前にタップ": {
+     "t": 1.7,
+     "born": 18,
+     "pearls": 12,
+     "floating": 18,
+     "motes": -22,
+     "idle": 0.567
+    }
+   },
+   "took": 58,
+   "at": "2026-12-30T07:33:17.987Z"
+  }
+ }
+}

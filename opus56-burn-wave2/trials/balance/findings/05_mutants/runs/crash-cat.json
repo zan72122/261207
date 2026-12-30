@@ -49,6 +49,86 @@
    },
    "took": 68.2,
    "at": "2026-12-30T07:30:47.809Z"
+  },
+  "errors": {
+   "found": [
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種1",
+     "detail": "TypeError: Cannot set properties of undefined (setting 't') |     at pokeAnimal (http://game.test/index.html?seed=1&n=60:857:152)",
+     "n": 2
+    },
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種3",
+     "detail": "TypeError: Cannot set properties of undefined (setting 't') |     at pokeAnimal (http://game.test/index.html?seed=3&n=63:857:152)",
+     "n": 1
+    }
+   ],
+   "states": [
+    {
+     "t": 61.70000000000029,
+     "born": 181,
+     "grown": 3,
+     "merges": 140,
+     "climaxes": 1,
+     "pearls": 180,
+     "jars": 0,
+     "floating": 39,
+     "motes": 170,
+     "flowers": 46,
+     "lampsLit": 3,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 10.849999999998312,
+     "guided": 3,
+     "combo": 140,
+     "emitQ": 0.049999999998100675,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 62.96666666666688,
+     "born": 184,
+     "grown": 4,
+     "merges": 133,
+     "climaxes": 1,
+     "pearls": 182,
+     "jars": 0,
+     "floating": 38,
+     "motes": 50,
+     "flowers": 120,
+     "lampsLit": 4,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 8,
+     "combo": 18,
+     "emitQ": 0.049999999999847944,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 63.150000000000205,
+     "born": 183,
+     "grown": 4,
+     "merges": 143,
+     "climaxes": 1,
+     "pearls": 181,
+     "jars": 0,
+     "floating": 31,
+     "motes": 1860,
+     "flowers": 46,
+     "lampsLit": 4,
+     "phase": 0.33777777777772916,
+     "inClimax": 1,
+     "climaxT": 14.133333333331109,
+     "guided": 8,
+     "combo": 20,
+     "emitQ": 0,
+     "idle": 0.01666666666666424
+    }
+   ],
+   "took": 40.5,
+   "at": "2026-12-30T07:33:07.980Z"
   }
  }
 }

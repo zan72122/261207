@@ -33,8 +33,8 @@
       for (const k of a.counters || []) if (s[k] < prev[k]) { hit(`数が減った: ${k}`, `${prev[k]} → ${s[k]}`); found.push({ id: `数が減った: ${k}`, at: +now.toFixed(2), detail: `${prev[k]} → ${s[k]}` }); }
       for (const [k, v] of Object.entries(L)) { max[k] = Math.max(max[k] || 0, s[k]); if (s[k] > v) hit(`上限こえ: ${k}`, `${s[k]} > ${v}`); }
       for (const k in s) if (typeof s[k] === 'number' && !Number.isFinite(s[k])) hit('数でない値: ' + k, String(s[k]));
-      if (deep && a.roots) for (const b of K.badNumbers(a.roots(), '')) hit('数でない値: ' + b.split(' = ')[0], b);
-      for (const [id, b] of bad) if (!seen.has(id)) bad.delete(id); prev = s;
+      if (deep && a.roots) for (const b of K.badNumbers(a.roots(), '')) { const id = '数でない値: ' + b.split(' = ')[0]; hit(id, b); bad.get(id).deep = true; }
+      for (const [id, b] of bad) if (!seen.has(id) && (deep || !b.deep)) bad.delete(id); prev = s; // 深い見回りで見つけた物は、つぎの深い見回りまで覚えておく
     };
     return { look, found, max };
   }

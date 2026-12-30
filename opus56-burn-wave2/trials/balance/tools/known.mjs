@@ -40,12 +40,12 @@ const METRICS = {
 function change(code, who, m) { // K との差（同じ種どうし）
   const M = METRICS[m], X = rowsOf(code).filter(r => r.who === who), Y = new Map(rowsOf('K').filter(r => r.who === who).map(r => [r.seed, r]));
   if (M.pooled) { const x = X.flatMap(M.pooled), y = [...Y.values()].flatMap(M.pooled); if (!x.length || !y.length) return { dir: null, k: y.length ? median(y) : null, v: x.length ? median(x) : null }; const d = median(x) / median(y) - 1; return { dir: d > M.rel ? '+' : d < -M.rel ? '-' : '0', d, k: median(y), v: median(x), agree: null }; }
-  const P = X.map(r => [M.read(r), M.read(Y.get(r.seed))]), D = P.map(([x, y]) => M.abs ? x - y : x / Math.max(1e-9, y) - 1), d = M.abs ? mean(D) : median(D), t = M.abs || M.rel, dir = d >= t ? '+' : d <= -t ? '-' : '0';
+  const P = X.filter(r => Y.has(r.seed)).map(r => [M.read(r), M.read(Y.get(r.seed))]); if (!P.length) return { dir: null }; const D = P.map(([x, y]) => M.abs ? x - y : x === y ? 0 : x / Math.max(1e-9, y) - 1), d = M.abs ? mean(D) : median(D), t = M.abs || M.rel, dir = d >= t ? '+' : d <= -t ? '-' : '0';
   return { dir, d, k: median(P.map(p => p[1])), v: median(P.map(p => p[0])), agree: D.filter(q => dir === '0' ? Math.abs(q) < t : Math.sign(q) === Math.sign(d)).length, n: D.length };
 }
 if (cmd === 'direction') {
   const pred = JSON.parse(readFileSync(join(DIR, 'prediction.json')))['予想'], T = []; for (const [code, p] of Object.entries(pred)) for (const m of Object.keys(METRICS)) for (const who of WHO) { const c = change(code, who, m); T.push({ code, m, who, want: p[m][who], got: c.dir, d: c.d === undefined ? null : +c.d.toFixed(3), k: c.k, v: c.v, agree: c.agree, n: c.n }); }
-  const V = T.filter(t => t.got !== null), hit = L => `${L.filter(t => t.want === t.got).length}/${L.length}`; const opp = V.filter(t => t.want !== '0' && t.got !== '0' && t.want !== t.got);
+  const V = T.filter(t => t.got !== null && t.got !== undefined), hit = L => `${L.filter(t => t.want === t.got).length}/${L.length}`; const opp = V.filter(t => t.want !== '0' && t.got !== '0' && t.want !== t.got);
   console.log(`くらべられた組 ${V.length}（間が無くて外した組 ${T.length - V.length}）。当たり ${hit(V)}。「変わる」と予想した組 ${hit(V.filter(t => t.want !== '0'))}、「変わらない」と予想した組 ${hit(V.filter(t => t.want === '0'))}、向きが逆だった組 ${opp.length}`);
   const tab = (name, vals, get) => console.log(`${name}： ` + vals.map(v => { const L = V.filter(t => get(t) === v); return `${v} ${hit(L)}`; }).join('、')); tab('版ごと', Object.keys(pred), t => t.code); tab('数ごと', Object.keys(METRICS), t => t.m); tab('遊び手ごと', WHO, t => t.who);
   // まぐれの割合：版の名前を入れかえた予想でも、どれだけ当たるか（全部の入れかえを同じ重さで平均）
@@ -57,13 +57,13 @@ if (cmd === 'direction') {
 // ── 判定 ──
 const linesOf = () => { const L = JSON.parse(readFileSync(join(ROOT, 'games/m09/lines.json'))); return Array.isArray(L) ? L : L.lines; };
 const score = J => +J.items.reduce((s, i) => s + (i.side === 'hard' ? i.off : i.side === 'easy' ? -i.off : 0), 0).toFixed(3);
-const verdictOf = (code, seeds, lines) => judge(summarize(rowsOf(code, seeds), B), lines);
+const verdictOf = (code, seeds, lines) => { const R = rowsOf(code, seeds), J = R.length ? judge(summarize(R, B), lines) : { verdict: '未測定', penalty: null, items: [] }; if (J.items.some(i => i.side === 'なし')) J.verdict = '未測定の線あり：' + J.verdict; return J; };
 const rank = L => { const s = [...L].sort((x, y) => x - y); return L.map(v => (s.indexOf(v) + s.lastIndexOf(v)) / 2); }, spearman = (x, y) => { const p = rank(x), q = rank(y), mp = mean(p), mq = mean(q); return p.reduce((s, v, i) => s + (v - mp) * (q[i] - mq), 0) / Math.sqrt(p.reduce((s, v) => s + (v - mp) ** 2, 0) * q.reduce((s, v) => s + (v - mq) ** 2, 0)); };
-if (cmd === 'table') { const cols = ['first', 'reached', 'gap', 'goals', 'born', 'vsIdle_born', 'vsIdle_merges', 'loses_born', 'loses_merges']; console.log(['版', '遊び手', ...cols, '漂う数', '小鳥の回数', '自分以外の玉'].join('\t')); for (const v of variants) { const R = rowsOf(v.code), s = summarize(R, B); for (const w of WHO) { const L = R.filter(r => r.who === w); console.log([v.code, w, ...cols.map(c => f2(s.who[w][c])), f2(median(L.map(r => r.floatMean))), f2(median(L.map(r => r.ear.bird))), f2(median(L.map(r => r.ear.birdN + r.ear.autoN)))].join('\t')); } } }
+if (cmd === 'table') { const cols = ['first', 'reached', 'gap', 'goals', 'born', 'vsIdle_born', 'vsIdle_merges', 'loses_born', 'loses_merges']; console.log(['版', '遊び手', ...cols, '漂う数', '小鳥の回数', '自分以外の玉'].join('\t')); for (const v of variants) { const R = rowsOf(v.code), s = summarize(R, B); for (const w of WHO) { const L = R.filter(r => r.who === w); if (L.length) console.log([v.code, w, ...cols.map(c => f2(s.who[w][c])), f2(median(L.map(r => r.floatMean))), f2(median(L.map(r => r.ear.bird))), f2(median(L.map(r => r.ear.birdN + r.ear.autoN)))].join('\t')); } } }
 if (cmd === 'judge') {
-  const lines = linesOf(), out = variants.map(v => { const J = verdictOf(v.code, SEEDS, lines); return { code: v.code, verdict: J.verdict, penalty: J.penalty, score: score(J), items: J.items }; }); writeFileSync(join(DIR, 'verdicts.json'), JSON.stringify(out, null, 1));
+  const lines = linesOf(), out = variants.map(v => { const J = verdictOf(v.code, SEEDS, lines); return { code: v.code, verdict: J.verdict, penalty: J.penalty, score: score(J), n: Object.fromEntries(WHO.map(w => [w, rowsOf(v.code).filter(r => r.who === w).length])), items: J.items }; }); writeFileSync(join(DIR, 'verdicts.json'), JSON.stringify(out, null, 1));
   console.log(['版', '判定', '外れ具合', '難しさの点', '外れた線'].join('\t')); for (const o of out) console.log([o.code, o.verdict, o.penalty, o.score, o.items.filter(i => i.off > 0 || !['よい', 'なし'].includes(i.side)).map(i => `${i.id}[${i.side} ${f2(i.value)}]`).join(' ') || 'なし'].join('\t'));
-  const guess = JSON.parse(readFileSync(join(DIR, 'prediction.json')))['並びの予想（簡単→難しい）']['順'], by = Object.fromEntries(out.map(o => [o.code, o])), kid = (c, k) => median(KIDS.map(w => summarize(rowsOf(c), B).who[w][k]));
+  const guess = JSON.parse(readFileSync(join(DIR, 'prediction.json')))['並びの予想（簡単→難しい）']['順'], by = Object.fromEntries(out.map(o => [o.code, o])), kid = (c, k) => median(KIDS.map(w => (summarize(rowsOf(c), B).who[w] || {})[k]).filter(v => v != null));
   const X = guess.map((_, i) => i), show = (n, g) => console.log(`${n}： 並び ${[...guess].sort((p, q) => g(p) - g(q)).join(' < ')}　予想との順位相関 ${spearman(X, guess.map(g)).toFixed(2)}`); console.log('予想： ' + guess.join(' < ')); show('難しさの点', c => by[c].score); show('最初の山場（子ども3人の中央）', c => kid(c, 'first')); show('山場の回数（少ないほど難しい）', c => -kid(c, 'goals'));
 }
 if (cmd === 'stable') {

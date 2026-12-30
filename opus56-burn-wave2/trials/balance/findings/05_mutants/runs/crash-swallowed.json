@@ -1,0 +1,109 @@
+{
+ "id": "crash-swallowed",
+ "suites": {
+  "errors": {
+   "found": [
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種1",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'push') |     at advance (http://game.test/index.html?seed=1&n=69:1484:197)",
+     "n": 13
+    },
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種1",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'push') |     at advance (http://game.test/index.html?seed=1&n=69:1484:197)",
+     "n": 1
+    },
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種2",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'push') |     at advance (http://game.test/index.html?seed=2&n=70:1484:197)",
+     "n": 35
+    },
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種2",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'push') |     at advance (http://game.test/index.html?seed=2&n=70:1484:197)",
+     "n": 1
+    },
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種3",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'push') |     at advance (http://game.test/index.html?seed=3&n=71:1484:197)",
+     "n": 2
+    },
+    {
+     "id": "例外（でたらめ入力）",
+     "where": "種3",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'push') |     at advance (http://game.test/index.html?seed=3&n=71:1484:197)",
+     "n": 29
+    }
+   ],
+   "states": [
+    {
+     "t": 61.70000000000029,
+     "born": 182,
+     "grown": 3,
+     "merges": 141,
+     "climaxes": 1,
+     "pearls": 182,
+     "jars": 0,
+     "floating": 39,
+     "motes": 176,
+     "flowers": 46,
+     "lampsLit": 3,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 11.1333333333316,
+     "guided": 3,
+     "combo": 141,
+     "emitQ": 0.7499999999981444,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 62.96666666666688,
+     "born": 190,
+     "grown": 4,
+     "merges": 141,
+     "climaxes": 1,
+     "pearls": 188,
+     "jars": 0,
+     "floating": 37,
+     "motes": 231,
+     "flowers": 120,
+     "lampsLit": 4,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 8,
+     "combo": 18,
+     "emitQ": 0.34999999999980425,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 63.150000000000205,
+     "born": 181,
+     "grown": 4,
+     "merges": 135,
+     "climaxes": 1,
+     "pearls": 179,
+     "jars": 0,
+     "floating": 34,
+     "motes": 1221,
+     "flowers": 120,
+     "lampsLit": 4,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 8,
+     "combo": 11,
+     "emitQ": 0,
+     "idle": 0.01666666666666424
+    }
+   ],
+   "took": 46.5,
+   "at": "2026-12-30T07:33:35.047Z"
+  }
+ }
+}
