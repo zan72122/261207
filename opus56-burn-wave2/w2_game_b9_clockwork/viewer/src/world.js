@@ -44,9 +44,9 @@ const G = {
     vs: `in vec2 aU;in vec4 aN;out vec2 vU;out vec3 vP,vN;flat out vec2 vC;${OUT_ID}
 void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);vId=id;vU=aU*3.99993896;vP=p;vN=n;vC=vec2(aN.z,gl);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `uniform sampler2D uTex;in vec2 vU;in vec3 vP,vN;flat in vec2 vC;${IN_ID}
-void main(){vec3 c=decE(texture(uTex,vU,-.35).rgb);vec3 n=normalize(vN);{float D=distance(uCam,vP),f=smoothstep(15.,2.5,D);if(f>0.&&vC.x<18.5){bool gd=vC.x>3.5&&vC.x<4.5||vC.x>17.5;vec4 t=tri(vP,n,gd?.9:2.1),t2=tri(vP,n,gd?3.7:7.3);float q=(t.r-.5)*.55+(t2.g-.5)*.6;c*=1.+q*f*(gd?1.05:vC.x<1.5?.34:.5);}}c=shadeDyn(c,vP,n);float k=vC.x;if(k>1.5&&k<2.5||k>14.5&&k<15.5){vec3 v=normalize(uCam-vP);vec3 r=reflect(-v,n);float f=pow(1.-max(dot(n,v),0.),3.);vec3 tint=c/max(.02,dot(c,vec3(.4,.4,.2)));c=c*(.80-.2*f)+envRad(r,.42)*tint*(.13+.30*f);}
+void main(){vec3 c=decE(texture(uTex,vU,-.35).rgb);vec3 n=normalize(vN);if(!gl_FrontFacing){/* 一枚布や丸屋根の内側：裏からも見える。光は表より少し弱い */n=-n;c*=.80;}{float D=distance(uCam,vP),f=smoothstep(15.,2.5,D);if(f>0.&&vC.x<18.5){bool gd=vC.x>3.5&&vC.x<4.5||vC.x>17.5;vec4 t=tri(vP,n,gd?.9:2.1),t2=tri(vP,n,gd?3.7:7.3);float q=(t.r-.5)*.55+(t2.g-.5)*.6;c*=1.+q*f*(gd?1.05:vC.x<1.5?.34:.5);}}c=shadeDyn(c,vP,n);float k=vC.x;if(k>1.5&&k<2.5||k>14.5&&k<15.5){vec3 v=normalize(uCam-vP);vec3 r=reflect(-v,n);float f=pow(1.-max(dot(n,v),0.),3.);vec3 tint=c/max(.02,dot(c,vec3(.4,.4,.2)));c=c*(.80-.2*f)+envRad(r,.42)*tint*(.13+.30*f);}
  if(k>12.5&&k<13.5){vec3 v=normalize(uCam-vP);float f=pow(1.-max(dot(n,v),0.),4.);c=mix(c,envRad(reflect(-v,n),.05),.12+.5*f);c+=vec3(1.9,1.15,.42)*uLamp*(.55+.45*sin(float(vId.x)*7.))*.8;}
- c+=(c*1.5+vec3(.10,.065,.025))*vC.y;c+=ringLight(vP,c);put(c,vP);}`,
+ c+=(c*1.5+vec3(.10,.065,.025))*vC.y;c+=ringLight(vP,c);put(c,vP);}`, two: true,
   },
   card: {
     vs: `in vec4 aC;in vec4 aN;out vec2 vU;out vec3 vP,vR,vN;out float vG;${OUT_ID}
@@ -73,8 +73,8 @@ void main(){gP=vP;vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n
   far: {
     vs: `out vec3 vP,vQ;out float vG;${OUT_ID}
 void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,n=vec3(0.,1.,0.);vQ=p;vId=ivec2(fetch(uPart,int(aP.w)).xy);float aux;poke(vId.x,p,n,vG,aux);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fs: `uniform sampler2D uFar0,uFar1;uniform vec3 uFarC;in vec3 vP,vQ;in float vG;${IN_ID}
-void main(){vec3 d=vQ-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;c=decE(c);c+=(c*1.6+vec3(.13,.085,.035))*vG+ringLight(vP,c)*.6;putFar(c,vP);}`, two: true,
+    fs: `uniform sampler2D uFar0,uFar1,uSkyT;uniform vec3 uFarC;in vec3 vP,vQ;in float vG;${IN_ID}
+void main(){vec3 d=vQ-uFarC;float az=atan(d.x,-d.z)/6.2831853;az=fract(az);float el=degrees(atan(d.y,length(d.xz)));vec2 u=vec2(az*2.,(27.-el)/34.);float wa=az*2.;vec2 dx=vec2(dFdx(d.x),dFdx(d.z)),dy=vec2(dFdy(d.x),dFdy(d.z));float r2=dot(d.xz,d.xz);vec2 gx=vec2((dx.x*-d.z+dx.y*d.x)/r2/3.14159265,dFdx(u.y)),gy=vec2((dy.x*-d.z+dy.y*d.x)/r2/3.14159265,dFdy(u.y));vec3 c=u.x<1.?textureGrad(uFar0,u,gx,gy).rgb:textureGrad(uFar1,u-vec2(1.,0.),gx,gy).rgb;/* 遠景の絵のうち、空が写っている所は捨てて、本当の空を見せる（木が空の板を背負わない） */float al=1.;if(el>-1.5){vec3 q=abs(c-textureLod(uSkyT,vec2(az,(90.-el)/96.),0.).rgb);al=smoothstep(.030,.070,max(q.r,max(q.g,q.b)));if(al<.05)discard;}c=decE(c);c+=(c*1.6+vec3(.13,.085,.035))*vG+ringLight(vP,c)*.6;putFar(c,vP);outC.a=al;}`, two: true, a2c: true,
   },
   water: {
     vs: `in vec4 aN,aC,aR;in vec2 aU;out vec3 vP,vN,vB,vR;out vec2 vU;out float vF,vG;flat out vec2 vK;${OUT_ID}
@@ -102,7 +102,7 @@ export class World {
   }
   data(a, h) { const t = new THREE.DataTexture(a, 256, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
   matFor(g, pass, pg, cut) {
-    const k = (cut ? 'cut-' : '') + g + pass + (g === 'solid' && pass === 'main' ? pg : ''); if (this.mats[k]) return this.mats[k]; const d = G[g], u = {}; if (g === 'solid') u.uTex = { value: this.tex.pages[pg] }; if (g === 'far' || g === 'tree') { u.uFar0 = { value: this.tex.far[0] }; u.uFar1 = { value: this.tex.far[1] }; u.uFarC = { value: new THREE.Vector3(0, 4.5, -8) }; }
+    const k = (cut ? 'cut-' : '') + g + pass + (g === 'solid' && pass === 'main' ? pg : ''); if (this.mats[k]) return this.mats[k]; const d = G[g], u = {}; if (g === 'solid') u.uTex = { value: this.tex.pages[pg] }; if (g === 'far' || g === 'tree') { u.uFar0 = { value: this.tex.far[0] }; u.uFar1 = { value: this.tex.far[1] }; u.uFarC = { value: new THREE.Vector3(0, 4.5, -8) }; u.uSkyT = { value: this.tex.sky }; }
     const fs = pass === 'main' ? LIT_F + d.fs : pass === 'depth' ? `${d.fsAlpha || ''}void main(){${d.alpha || ''}outC=vec4(1.);}` : `${ID_F}${d.fsAlpha || ''}${IN_ID}in vec3 vP;void main(){${d.alpha || ''}int s=vId.x+1;outC=idOut(s,vP);}`;
     const m = mat({ vs: PART_V + d.vs, fs: cut ? fs.replace('void main(){', 'void main(){cutAway(vP);') : fs, uniforms: u, side: d.two ? THREE.DoubleSide : THREE.FrontSide, a2c: pass === 'main' && d.a2c }); this.mats[k] = m; return m;
   }

@@ -5,7 +5,7 @@ const PI = Math.PI;
 export const FR = 7.46;
 export class FlowerClock {
   constructor(ground) {
-    this.group = new THREE.Group(); this.open = new Float32Array(12); this.rise = new Float32Array(12); this.tO = new Float32Array(12); this.tR = new Float32Array(12); this.glow = new Float32Array(12); this.poke = new Float32Array(12); this.pos = [];
+    this.group = new THREE.Group(); this.open = new Float32Array(12); this.rise = new Float32Array(12); this.tO = new Float32Array(12); this.tR = new Float32Array(12); this.glow = new Float32Array(12); this.poke = new Float32Array(12); this.tall = new Float32Array(12); this.pos = [];
     // 花弁：u -1..1, v 0..1 の板を、頂点側で曲げる。aS = u, v, 層, 角度
     const S = [], I = [], pet = (ly, n, off, nu, nv) => { for (let k = 0; k < n; k++) { const b = S.length / 4; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) S.push(i / nu * 2 - 1, j / nv, ly, (k + off) / n * 2 * PI); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * (nu + 1) + i; I.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); } } }; pet(0, 8, 0, 6, 12); pet(1, 8, .5, 6, 12); pet(2, 7, .2, 4, 10); pet(3, 5, 0, 4, 8); pet(4, 6, .5, 2, 6);/* 萼 */
     { const b = S.length / 4, n = 10, m = 10; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) S.push(i / n * 2 * PI, j / m, 5, 0); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = b + j * (n + 1) + i; I.push(a, a + n + 1, a + n + 2, a, a + n + 2, a + 1); } } // 茎
@@ -29,5 +29,5 @@ void main(){float ly=aS.z,op=iB.x,rs=iB.y,wob=iB.w;vec3 p,n;float H=1.02*rs;floa
   }
   // time: 時（10 〜 12）
   setTime(h) { this.time = h; this.hh.rotation.y = -h / 12 * 2 * PI; this.hm.rotation.y = -(h % 1) * 2 * PI; }
-  update(dt, t) { for (let k = 0; k < 12; k++) { this.open[k] += (this.tO[k] - this.open[k]) * (1 - Math.exp(-dt * (this.tO[k] > this.open[k] ? 3.2 : 1.4))); this.rise[k] += (this.tR[k] - this.rise[k]) * (1 - Math.exp(-dt * 2.4)); this.glow[k] *= Math.exp(-dt * 1.6); this.poke[k] *= Math.exp(-dt * 3); this.B.array.set([this.open[k], this.rise[k], this.glow[k], this.poke[k]], k * 4); } this.B.needsUpdate = true; for (const p of this.props) { p.u.uGlow.value *= Math.exp(-dt * 2.2); p.u.uEmit.value = .9 + .4 * Math.sin(t * 2.2); } }
+  update(dt, t) { for (let k = 0; k < 12; k++) { this.open[k] += (this.tO[k] - this.open[k]) * (1 - Math.exp(-dt * (this.tO[k] > this.open[k] ? 3.2 : 1.4))); this.rise[k] += (this.tR[k] + (this.tR[k] > .1 ? this.tall[k] : 0) - this.rise[k]) * (1 - Math.exp(-dt * 2.4)); this.glow[k] *= Math.exp(-dt * 1.6); this.poke[k] *= Math.exp(-dt * 3); this.B.array.set([this.open[k], this.rise[k], this.glow[k], this.poke[k]], k * 4); } this.B.needsUpdate = true; for (const p of this.props) { p.u.uGlow.value *= Math.exp(-dt * 2.2); p.u.uEmit.value = .9 + .4 * Math.sin(t * 2.2); } }
 }

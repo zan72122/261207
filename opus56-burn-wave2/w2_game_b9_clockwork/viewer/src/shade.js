@@ -45,12 +45,14 @@ vec3 gP=vec3(0.,1e4,0.);float gW=0.;
 vec3 envFix(vec3 d){gW=0.;if(gP.y<50.&&gP.y>.0&&d.y<-.03){vec3 h=gP-d*(gP.y/d.y);float w=smoothstep(9.8,8.6,length(h.xz));gW=w;if(w>0.)d=normalize(mix(d,normalize(h-vec3(0.,2.2,-3.)),w));}return d;}
 vec3 envRad(vec3 d,float rough){return decE(textureLod(uEnv,envUv(d),sqrt(clamp(rough,0.,1.))*6.5).rgb);}
 vec3 ambient(vec3 n){return mix(uSkyDn,uSkyUp,n.y*.5+.5);}
+// 朝もやの色：地平は日に染まった桃色、上へ行くほど青い
+vec3 mistC(float y){return uMist*mix(vec3(1.17,.955,.83),vec3(.76,.97,1.20),smoothstep(-.03,.34,y));}
 // 元作品の空気遠近（60 m から）＋ゲームの朝もや
 vec3 air(vec3 c,vec3 p){vec3 v=p-uCam;float D=length(v);float h=max(0.,D-60.);vec3 tr=exp(-vec3(.80,1.,1.28)*(h*.5/5200.));vec3 sk=uMist*vec3(.80,.93,1.12);c=c*tr+sk*(1.-tr);
-  if(uHaze.x>.001){float y0=max(uCam.y,-2.),y1=p.y,H=uHaze.y;float dy=y1-y0;float k=abs(dy)<.05?exp(-y0/H):H*(exp(-y0/H)-exp(-max(y1,-6.)/H))/dy;float t=uHaze.x*max(0.,D-uHaze.z*.12)*k*.0105;vec3 w=vec3(.90,1.,1.10);vec3 a=exp(-w*t);vec3 sd=normalize(v);float s=pow(max(dot(sd,uSunDir),0.),4.);c=c*a+(uMist+vec3(.50,.34,.16)*s)*(1.-a);}
+  if(uHaze.x>.001){float y0=max(uCam.y,-2.),y1=p.y,H=uHaze.y;float dy=y1-y0;float k=abs(dy)<.05?exp(-y0/H):H*(exp(-y0/H)-exp(-max(y1,-6.)/H))/dy;float t=uHaze.x*max(0.,D-uHaze.z*.12)*k*.0088;vec3 w=vec3(.90,1.,1.10);vec3 a=exp(-w*t);vec3 sd=normalize(v);float s=pow(max(dot(sd,uSunDir),0.),4.);c=c*a+(mistC(normalize(v).y)+vec3(.50,.34,.16)*s)*(1.-a);}
   return c*uGrade.rgb;}
 // 遠景の絵には空気遠近が焼き込んであるので、朝もやだけを足す
-void putFar(vec3 c,vec3 p){vec3 v=p-uCam;float D=length(v);if(uHaze.x>.001){float y0=max(uCam.y,-2.),y1=p.y,H=uHaze.y;float dy=y1-y0;float k=abs(dy)<.05?exp(-y0/H):H*(exp(-y0/H)-exp(-max(y1,-6.)/H))/dy;float t=uHaze.x*max(0.,D-uHaze.z*.12)*k*.0105;vec3 w=vec3(.90,1.,1.10);vec3 a=exp(-w*t);float s=pow(max(dot(normalize(v),uSunDir),0.),4.);c=c*a+(uMist+vec3(.50,.34,.16)*s)*(1.-a);}vec3 e=encE(c*uGrade.rgb);outC=vec4(e+(hash12(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.,1.);}
+void putFar(vec3 c,vec3 p){vec3 v=p-uCam;float D=length(v);if(uHaze.x>.001){float y0=max(uCam.y,-2.),y1=p.y,H=uHaze.y;float dy=y1-y0;float k=abs(dy)<.05?exp(-y0/H):H*(exp(-y0/H)-exp(-max(y1,-6.)/H))/dy;float t=uHaze.x*max(0.,D-uHaze.z*.12)*k*.0088;vec3 w=vec3(.90,1.,1.10);vec3 a=exp(-w*t);float s=pow(max(dot(normalize(v),uSunDir),0.),4.);c=c*a+(mistC(normalize(v).y)+vec3(.50,.34,.16)*s)*(1.-a);}vec3 e=encE(c*uGrade.rgb);outC=vec4(e+(hash12(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.,1.);}
 void put(vec3 c,vec3 p){vec3 e=encE(air(c,p));outC=vec4(e+(hash12(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.,1.);}
 // 金属・塗り物の実時間の陰影（歯車、姫の飾り、鍵）
 vec3 pbr(vec3 alb,float rough,float metal,vec3 n,vec3 v,vec3 amb,float sun){float nv=max(dot(n,v),.02),nl=max(dot(n,uSunDir),0.);vec3 h=normalize(v+uSunDir);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);float a=max(rough*rough,.004),a2=a*a;float d=nh*nh*(a2-1.)+1.;float D=min(a2/(3.14159*d*d),60.);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f0=mix(vec3(.04),alb,metal);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);vec3 c=(alb*(1.-metal)*.31831+F*(D*G))*uSunE*(nl*sun);
