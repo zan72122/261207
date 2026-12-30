@@ -61,10 +61,12 @@ float a=vA;float fallw=steep*smoothstep(.55,3.3,sp);
  vec3 fo=${v3('foam')}*(uSunCol*sh*mix(.03+.50*df*df+.10*df,.08+.54*df,fl)+amb*(.44+.50*clamp(nf.z*.5+.5,0.,1.)))*mix(mix(.50,1.06,smoothstep(.30,.74,pat)),mix(.46,1.10,smoothstep(.05,.95,st)),fl);
  float back=pow(max(dot(-v,uSun),0.),3.);fo+=${v3('foam')}*uSunCol*sh*back*.25;
  {float cl=steep*smoothstep(.30,.42,vP.z)*smoothstep(.25,.9,sp);vec3 up=textureLod(uEnv,normalize(vec3(n.xy*.5+(f3.xy-.5)*2.2,.85)),2.).rgb*uEnvK;colr=mix(colr,up*.95+uSunCol*sh*.10,cl*(.06+.62*smoothstep(.38,.95,st)));}
+ // the further the water has fallen, the more air it holds: no clear, dark pieces below the first metre
+ float aer=steep*smoothstep(2.95,2.1,vP.z)*smoothstep(.34,.6,vP.z)*smoothstep(1.2,2.8,sp);m=max(m,aer*(.34+.34*f3.b+.22*st));
  colr=mix(colr,fo,m*mix(.95,.90,steep));
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
  {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.0,.95,g*1.05+(st-.5)*1.1);fa*=mix(1.,cv,fr*.92);float lg=steep*smoothstep(.5,.7,vP.z)*(1.-fr)*smoothstep(2.9,2.6,vP.z);fa*=mix(1.,smoothstep(.02,.70,g*.9+(st-.5)*.7),lg*.85);}
- float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);if(fa<.02)discard;
+ float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.30+.70*smoothstep(.30,.75,m),aer);if(fa<.02)discard;
  o=vec4(max(colr,0.),fa);}
 `;
 export class WaterStream{

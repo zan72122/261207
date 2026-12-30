@@ -42,7 +42,7 @@ def compact(v,F,attrs=()):
 def eyeball(c,r,gaze,n=(40,56)):
     """sphere with cornea bulge; returns mesh, per-vertex angle from the gaze axis (deg) and azimuth"""
     R=rot_to(gaze,[0,0,1]); t=np.concatenate([np.linspace(0,.62,22)[:-1],np.linspace(.62,np.pi*.62,16)]); a=np.linspace(0,2*np.pi,n[1],endpoint=False); T,Az=np.meshgrid(t,a,indexing='ij'); bul=1+.075*ss(.60,.0,T)**.8; p=np.stack([np.sin(T)*np.cos(Az),np.sin(T)*np.sin(Az),np.cos(T)],-1)*bul[...,None]*r; id=np.arange(T.size).reshape(T.shape); A,B=id[:-1],id[1:]; f=np.concatenate([np.stack([A,B,np.roll(B,-1,1)],-1).reshape(-1,3),np.stack([A,np.roll(B,-1,1),np.roll(A,-1,1)],-1).reshape(-1,3)]); return M(p.reshape(-1,3)@R.T+c,f),np.degrees(T.ravel()),Az.ravel()
-IRIS=[(.27,.055,245),(.52,.085,225),(.66,.080,190)]  # rim, body, centre
+IRIS=[(.25,.045,250),(.46,.062,238),(.60,.058,205)]  # rim, body, centre
 def eye_colors(th,az,iris=33.5):
     s=oklch(.93,.012,60)*np.ones((len(th),1)); s=s*(1-.35*ss(45,85,th)[:,None]*np.array([.4,1,1.])); r=th/iris; k=.5+.5*np.sin(az*37+3*np.sin(az*9)); body=oklch(*IRIS[1])*(.65+.55*k[:,None]); inn=oklch(*IRIS[2])*(.75+.4*k[:,None]); w=ss(.72,.36,r)[:,None]; ir=body*(1-w)+inn*w; rm=ss(.80,1.,r)[:,None]; ir=ir*(1-rm)+oklch(*IRIS[0])*rm; pu=ss(.45,.39,r)[:,None]; ir=ir*(1-pu)+oklch(.12,.02,260)*pu; w=ss(1.06,.97,r)[:,None]; return s*(1-w)+ir*w
 def hairs(roots,dirs,L,r,curl,k=6,n=3,seed=0):

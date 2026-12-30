@@ -60,7 +60,7 @@ float triN(float l,vec3 p,inout vec3 n,vec3 gn,float sc,float k){vec3 w=pow(abs(
 const FS=/*glsl*/`${COMMON}${TEXF}
 in vec3 vP,vN,vL,vT;in vec2 vU;in vec4 vC,vM,vA;out vec4 o;
 vec3 S(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
-void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=normalize(uCam-vP);vec3 alb=S(vC.rgb);float rough=vC.a;vec3 F0=vec3(.04);vec3 amb=vA.rgb;float ao=clamp(vA.a,0.,1.);vec3 c;
+void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=normalize(uCam-vP);vec3 alb=S(vC.rgb);float rough=vC.a;vec3 F0=vec3(.04);vec3 amb=vA.rgb;float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
 #if defined(ROCK)
  float h1=triN(0.,vP,n,gn,.62,.95),h2=triN(0.,vP+3.1,n,gn,2.1,.65);float lf=vn(vP*1.3),lg=vn(vP*3.7+9.);float h=h1*.55+h2*.45;alb*=mix(.50,1.42,smoothstep(.12,.88,h));alb=mix(alb,alb*vec3(1.12,.98,.82),lf*.8);alb=mix(alb,alb*vec3(.86,.97,1.08),smoothstep(.55,.8,lg)*.7);
  float li=smoothstep(.62,.80,vn(vP*11.)*.6+vn(vP*27.)*.4)*smoothstep(.45,.75,lf)*(1.-vM.x);alb=mix(alb,${v3('lichen')},li*.45);
@@ -90,7 +90,8 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
 #elif defined(EYE)
  float sh=max(shadowAt(vP,gn),.35);float th=vM.x*113.;float lid=smoothstep(.0,.55,dot(n,vec3(0.,0.,-1.))*-1.+.0);c=alb*(uSunCol*sh*clamp(dot(n,uSun)*.5+.5,0.,1.)*.70+amb*1.1);if(th<34.){vec3 k=uSun-n*dot(uSun,n);vec3 ax=normalize(cross(vec3(0,0,1),n)),ay=cross(n,ax);c*=.80+.75*smoothstep(6.,30.,th);}c*=mix(1.,.55,smoothstep(.10,.55,n.z));vec3 H=normalize(uSun+v);float nv=max(dot(n,v),0.);float F=.03+.97*pow(1.-nv,5.);c=c*(1.-F)+textureLod(uEnv,reflect(-v,n),.8).rgb*uEnvK*(F*1.6+.02);c+=uSunCol*min(ggx(max(dot(n,H),0.),.075)*.045,9.);vec3 H2=normalize(normalize(vec3(-.20,-.55,.62))+v);c+=${v3('skyHorizon',1.)}*smoothstep(.9945,.9968,dot(n,H2))*.55*step(th,40.);
 #elif defined(HAIR)
- vec3 T=normalize(vT);float sh=.5*shadowAt(vP+uSun*.030,vec3(0))+.5*shadowAt(vP+uSun*.012+n*.010,vec3(0));float tl=dot(T,uSun),tv=dot(T,v);float sl=sqrt(max(1.-tl*tl,0.)),sv=sqrt(max(1.-tv*tv,0.));float wr=clamp(dot(n,uSun)*.5+.5,0.,1.);c=alb*(uSunCol*sh*sl*wr*.62+amb*.95);vec3 H=normalize(uSun+v);float jit=(vM.w-.5)*.16;float th1=dot(normalize(T+n*(-.10+jit)),H),th2=dot(normalize(T+n*(.13+jit)),H);float s1=pow(sqrt(max(1.-th1*th1,0.)),110.),s2=pow(sqrt(max(1.-th2*th2,0.)),26.);c+=uSunCol*sh*wr*(s1*.17+s2*.46*alb*1.6);float bk=pow(max(dot(-v,uSun),0.),3.);c+=alb*uSunCol*sh*bk*.5;vec3 R=reflect(-v,n);c+=textureLod(uEnv,R,4.5).rgb*uEnvK*.045*ao;
+ vec3 T=normalize(vT);float hx=dot(normalize(vN),normalize(cross(T,v))),hw=1.-smoothstep(.45,1.3,fwidth(hx));/* one modelled strand stands for a few hairs: finer lines across its width, a frayed outline (alpha to coverage) */float hf=hw>.01?vn(vec3(hx*2.7+vM.w*37.,vM.w*91.,dot(vL,vec3(31.,17.,23.))*.5)):.5;alb*=mix(1.,.50+1.0*hf,hw);cov=mix(1.,smoothstep(1.06,.62,abs(hx)+(hf-.5)*.75),hw);
+ float sh=.5*shadowAt(vP+uSun*.030,vec3(0))+.5*shadowAt(vP+uSun*.012+n*.010,vec3(0));float tl=dot(T,uSun),tv=dot(T,v);float sl=sqrt(max(1.-tl*tl,0.)),sv=sqrt(max(1.-tv*tv,0.));float wr=clamp(dot(n,uSun)*.5+.5,0.,1.);c=alb*(uSunCol*sh*sl*wr*.62+amb*.95);vec3 H=normalize(uSun+v);float jit=(vM.w-.5)*.16+(hf-.5)*.22*hw;float th1=dot(normalize(T+n*(-.10+jit)),H),th2=dot(normalize(T+n*(.13+jit)),H);float s1=pow(sqrt(max(1.-th1*th1,0.)),110.),s2=pow(sqrt(max(1.-th2*th2,0.)),26.);c+=uSunCol*sh*wr*(s1*.17+s2*.46*alb*1.6);float bk=pow(max(dot(-v,uSun),0.),3.);c+=alb*uSunCol*sh*bk*.5;vec3 R=reflect(-v,n);c+=textureLod(uEnv,R,4.5).rgb*uEnvK*.045*ao;
 #elif defined(SILK)
  vec3 em=vec3(0);float gold=0.;
  #ifdef HASUV
@@ -105,9 +106,9 @@ void main(){vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=nor
 #else
  c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);
 #endif
- o=vec4(aerial(max(c,0.),vP),1.);}`;
+ o=vec4(aerial(max(c,0.),vP),cov);}`;
 const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',far:'FAR',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS'};
 const defs=m=>{const D=DEF[m.mat];return(D?`#define ${D}\n`:'')+(m.extra&&m.extra.live?'#define LIVE\n':'')+(m.inst?'#define INST\n':'')+(m.attrs.some(a=>a.name==='aTan')?'#define GRAIN\n':'')+(m.attrs.some(a=>a.name==='aUV')?'#define HASUV\n':'');};
 export async function detailTexture(url){const b=await createImageBitmap(await(await fetch(url)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});const w=b.width,n=b.height/w;const c=document.createElement('canvas');c.width=w;c.height=w;const x=c.getContext('2d',{willReadFrequently:true});const d=new Uint8Array(w*w*n*4);for(let i=0;i<n;i++){x.clearRect(0,0,w,w);x.drawImage(b,0,-i*w);d.set(x.getImageData(0,0,w,w).data,i*w*w*4);}const t=new THREE.DataArrayTexture(d,w,w,n);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;}
-export function worldMaterials(U){return{get(m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+VS,fragmentShader:defs(m)+FS,uniforms:{...U,...u},side:m.mat==='rock'||m.mat==='ground'?THREE.FrontSide:THREE.DoubleSide});}};}
+export function worldMaterials(U){return{get(m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+VS,fragmentShader:defs(m)+FS,uniforms:{...U,...u},side:m.mat==='rock'||m.mat==='ground'?THREE.FrontSide:THREE.DoubleSide,alphaToCoverage:m.mat==='hair'});}};}
 export function depthMaterial(U,m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+DVS,fragmentShader:'precision mediump float;void main(){}',uniforms:{...u,uTime:U.uTime},side:THREE.DoubleSide,colorWrite:false});}

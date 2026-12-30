@@ -128,14 +128,14 @@ def bodice(P,G):
 def sleeves(P):
     o=[]
     for sd,sg in (('L',1),('R',-1)):
-        a,b=P.J[f'upperarm01.{sd}'][0],P.J[f'lowerarm01.{sd}'][0]; ax=(b-a)/np.linalg.norm(b-a); L=np.linalg.norm(b-a); R=rot_to(ax,[0,-1,0]); na=120; t=np.linspace(.06,.62,34); ph=np.linspace(0,2*np.pi,na,endpoint=False); q=(t-t[0])/(t[-1]-t[0]); base=np.interp(t,[0,.3,.62],[.052,.043,.039]); puff=base+.004+.036*np.sin(np.pi*q**.85)**.62; pl=np.cos(ph*17)[None]*(.0050*(1-.65*np.sin(np.pi*q))+.0008)[:,None]+np.cos(ph*7+1)[None]*.0022*np.sin(np.pi*q)[:,None]; r=puff[:,None]+pl; C=a+ax*(t*L)[:,None]+np.array([0,0,1])*(.010*np.sin(np.pi*q))[:,None]; X=C[:,None]+(R[:,0]*np.cos(ph)[:,None]+R[:,1]*np.sin(ph)[:,None])[None]*r[...,None]; o.append(ringgrid(X)+('silk',))
-        t2=np.linspace(0,1,9); r2=base[-1]+.003+.020*t2[:,None]**1.2+.0065*t2[:,None]*np.cos(ph*15)[None]; C=a+ax*((t[-1]*L)+t2*.030)[:,None]; X=C[:,None]+(R[:,0]*np.cos(ph)[:,None]+R[:,1]*np.sin(ph)[:,None])[None]*r2[...,None]; o.append(ringgrid(X)+('lace',)); th=np.linspace(0,2*np.pi,na,endpoint=False); C=a+ax*(t[-1]*L); X=C+(R[:,0]*np.cos(th)[:,None]+R[:,1]*np.sin(th)[:,None])*(base[-1]+.006); m=closed_tube(X,.0035,8,120); o.append((m['v'],m['f'],'gold'))
+        a,b=P.J[f'upperarm01.{sd}'][0],P.J[f'lowerarm01.{sd}'][0]; ax=(b-a)/np.linalg.norm(b-a); L=np.linalg.norm(b-a); R=rot_to(ax,[0,-1,0]); na=120; t=np.linspace(.06,.62,34); ph=np.linspace(0,2*np.pi,na,endpoint=False); q=(t-t[0])/(t[-1]-t[0]); base=np.interp(t,[0,.06,.3,.62],[.049,.049,.043,.039]); puff=base+.004+.036*np.sin(np.pi*q**.85)**.62; pl=np.cos(ph*17)[None]*(.0050*(1-.65*np.sin(np.pi*q))+.0008)[:,None]*ss(-.02,.14,q)[:,None]+np.cos(ph*7+1)[None]*.0022*np.sin(np.pi*q)[:,None]; r=puff[:,None]+pl; C=a+ax*(t*L)[:,None]+np.array([0,0,1])*(.010*np.sin(np.pi*q))[:,None]; X=C[:,None]+(R[:,0]*np.cos(ph)[:,None]+R[:,1]*np.sin(ph)[:,None])[None]*r[...,None]; o.append(ringgrid(X)+('silk',))
+        th=np.linspace(0,2*np.pi,na,endpoint=False); Xb=C[0]+(R[:,0]*np.cos(th)[:,None]+R[:,1]*np.sin(th)[:,None])*r[0].mean(); mb=closed_tube(Xb,.0042,8,120); o.append((mb['v'],mb['f'],'silk')); t2=np.linspace(0,1,9); r2=base[-1]+.003+.020*t2[:,None]**1.2+.0065*t2[:,None]*np.cos(ph*15)[None]; C=a+ax*((t[-1]*L)+t2*.030)[:,None]; X=C[:,None]+(R[:,0]*np.cos(ph)[:,None]+R[:,1]*np.sin(ph)[:,None])[None]*r2[...,None]; o.append(ringgrid(X)+('lace',)); th=np.linspace(0,2*np.pi,na,endpoint=False); C=a+ax*(t[-1]*L); X=C+(R[:,0]*np.cos(th)[:,None]+R[:,1]*np.sin(th)[:,None])*(base[-1]+.006); m=closed_tube(X,.0035,8,120); o.append((m['v'],m['f'],'gold'))
     r=[]
     for v,f,k in o: r.append((v,tri(f) if f.shape[1]==4 else f,P.near(v,10),k))
     return r
 def sash(P,ang,rad,c):
     zz=np.linspace(-.022,.026,12); na=len(ang); X=[]
-    for i,z in enumerate(zz): k=i/11; r=rad+.0165+.0035*np.sin(k*np.pi)+.0014*np.sin(k*np.pi*6+ang*2)-.016*k; X.append(np.stack([c[0]+r*np.cos(ang),c[1]+r*np.sin(ang),np.full(na,c[2]+z)],1))
+    for i,z in enumerate(zz): k=i/11; r=rad+.0215+.0035*np.sin(k*np.pi)+.0014*np.sin(k*np.pi*6+ang*2)-.016*k; X.append(np.stack([c[0]+r*np.cos(ang),c[1]+r*np.sin(ang),np.full(na,c[2]+z)],1))
     v,q=ringgrid(np.array(X)); return v,tri(q)
 def bow(c,R,s=1.):
     """soft ribbon bow: two loops, knot, two tails; closed thin strips"""
@@ -187,25 +187,31 @@ def hair(P,pv,pf,G,seed=5,nclump=230,per=22,seg=20,band=None):
     Tn2=np.gradient(FA,axis=1); Tn2/=np.linalg.norm(Tn2,axis=2,keepdims=True); M1=np.cross(Tn2,up0); M1/=np.linalg.norm(M1,axis=2,keepdims=True)+1e-9; nmain=len(PA); PA=np.concatenate([PA,FA]);N1=np.concatenate([N1,M1]);N2=np.concatenate([N2,np.cross(Tn2,M1)]); root0=np.concatenate([root0,Vh[ft]])
     cs_side=np.concatenate([side,np.repeat([1.,-1.],17)]); P3=[];RR=[];SH=[]; near=cKDTree(root0).query(Vh,1)[1]
     # rings are dense over the head, where the curve is tight, and sparse in the hanging lengths; positions come from a cubic through the integrated guide
-    si=np.linspace(0,1,SEG+1); si=.42*si+.58*si**2.1; res=lambda X:CubicSpline(s,X,axis=1)(si); PG=res(PA); N1=res(N1); N2=res(N2)
+    si=np.linspace(0,1,SEG+1); si=.60*si+.40*si**2.; res=lambda X:CubicSpline(s,X,axis=1)(si); PG=res(PA); N1=res(N1); N2=res(N2)
     for c in range(len(PA)):
         mem=Vh[near==c]; bang=c>=nmain; mem=Vh[np.argsort(np.linalg.norm(Vh-root0[c],axis=1))[:5]] if bang else mem; 
         for j in range(per):
-            ro=mem[r.integers(len(mem))] if len(mem) else root0[c]; ro=ro+r.normal(0,.0022,3); o0=T(ro[None])[0]-PG[c,0]; rad=(.0062 if bang else .0125)*np.sqrt(r.random()); th=r.uniform(0,6.28); tw=th+si*r.uniform(-2.5,2.5); loose=j<per*.45; gather=1-ss(.10,.80,si) if loose else 1-ss(0,.38,si); bd=(np.sin(np.pi*np.clip(si*1.02,0,1))**.5*.85+.15)*(1-.72*ss(.7,1,si)); q=PG[c]+o0*gather[:,None]+(N1[c]*np.cos(tw)[:,None]+N2[c]*np.sin(tw)[:,None])*(rad*bd*(1-gather*.8))[:,None]; q=q+np.stack([np.sin(si*r.uniform(8,22)+r.uniform(0,6.28)) for _ in range(3)],1)*.0016*si[:,None]; cut=r.uniform(.80,1.0); 
+            ro=mem[r.integers(len(mem))] if len(mem) else root0[c]; ro=ro+r.normal(0,.0022,3)
+            if not bang and abs(root0[c,0]-part)<.034 and ay[sc][near==c].min(initial=9)<1.2 and j%3==0: t_=np.array([part+cs_side[c]*abs(r.normal(0,.0025)),ro[1],ro[2]]); ro=Vh[np.argmin(np.linalg.norm((Vh-t_)*[1.6,1,.6],axis=1))]+[cs_side[c]*abs(r.normal(0,.0022)),r.normal(0,.002),0]
+            o0=T(ro[None])[0]-PG[c,0]; rad=(.0062 if bang else .0125)*np.sqrt(r.random()); th=r.uniform(0,6.28); tw=th+si*r.uniform(-2.5,2.5); loose=j<per*.45; gather=1-ss(.10,.80,si) if loose else 1-ss(0,.38,si); bd=(np.sin(np.pi*np.clip(si*1.02,0,1))**.5*.85+.15)*(1-.72*ss(.7,1,si)); q=PG[c]+o0*gather[:,None]+(N1[c]*np.cos(tw)[:,None]+N2[c]*np.sin(tw)[:,None])*(rad*bd*(1-gather*.8))[:,None]; q=q+np.stack([np.sin(si*r.uniform(8,22)+r.uniform(0,6.28)) for _ in range(3)],1)*.0016*si[:,None]; cut=r.uniform(.80,1.0); 
             if cut<1: q=np.stack([np.interp(si*cut,si,q[:,k]) for k in range(3)],1)
-            P3.append(q); RR.append(r.uniform(.00055,.00105)); SH.append((c,r.random()))
+            P3.append(q); RR.append(r.uniform(.00050,.00095)); SH.append((c,r.random()))
     P3=np.array(P3); ns=len(P3); lift=.0045*ss(.015,.10,si)-.0022 # the root starts inside the scalp
     if band is not None: # the wreath presses the hair down: allowed height above the scalp near the band
         dd=np.concatenate([cKDTree(band).query(P3[i:i+400].reshape(-1,3))[0] for i in range(0,ns,400)]).reshape(ns,-1); cap=.0065+.05*ss(.012,.050,dd)
     else: cap=np.full(P3.shape[:2],1.)
     vary=np.array([x[1] for x in SH])[:,None]; sd3=cs_side[np.array([x[0] for x in SH])][:,None]*np.ones((1,P3.shape[1]))
-    for it in range(7): # resolve body contact and the wreath, then relax the kinks this leaves along each strand
+    for it in range(11): # resolve body contact and the wreath, then relax the kinks this leaves along each strand
         lo_=np.broadcast_to(lift+.0016*vary*(si>.05),cap.shape); hi=np.maximum(cap*(.45+.55*vary),lo_+.0004); r0=P3[:,:1].copy()
         P3=push(P3.reshape(-1,3),lo_.ravel(),hi.ravel())[0].reshape(P3.shape)
-        if it<5: P3=face(P3,sd3)
-        if it<6: P3[:,1:-1]=(P3[:,:-2]+2*P3[:,1:-1]+P3[:,2:])/4
-        if it<6: P3[:,:1]=r0
-    return P3,np.array(RR),np.array(SH),si,PG
+        if it<9: P3=face(P3,sd3)
+        if it<10:
+            for _ in range(1+(it>4)): P3[:,1:-1]=(P3[:,:-2]+2*P3[:,1:-1]+P3[:,2:])/4
+            P3[:,:1]=r0
+    for _ in range(12): # what is left of sharp bends (a strand meeting the chest or a sleeve) is rounded off
+        a_=P3[:,1:-1]-P3[:,:-2]; b_=P3[:,2:]-P3[:,1:-1]; co=(a_*b_).sum(2)/(np.linalg.norm(a_,axis=2)*np.linalg.norm(b_,axis=2)+1e-9); w_=(.5*ss(.985,.94,co))[...,None]; P3[:,1:-1]=P3[:,1:-1]*(1-w_)+(P3[:,:-2]+P3[:,2:])*.5*w_
+    a_=P3[:,1:-1]-P3[:,:-2]; b_=P3[:,2:]-P3[:,1:-1]; ok=((a_*b_).sum(2)/(np.linalg.norm(a_,axis=2)*np.linalg.norm(b_,axis=2)+1e-9)).min(1)>.955; print('hair strands',ns,'dropped for sharp bends',int((~ok).sum()))
+    return P3[ok],np.array(RR)[ok],np.array(SH)[ok],si,PG
 def strands(P3,R,si,sides=3):
     """tapered closed-section strands as one mesh. returns v,f,tangent,t"""
     ns,nk=P3.shape[:2]; T=np.gradient(P3,axis=1); T/=np.linalg.norm(T,axis=2,keepdims=True)+1e-12; u=np.where(np.abs(T[...,2:3])<.9,np.array([0,0,1.]),np.array([1.,0,0])); N=np.cross(T,u); N/=np.linalg.norm(N,axis=2,keepdims=True); B=np.cross(T,N); a=np.linspace(0,2*np.pi,sides,endpoint=False); rr=R[:,None]*(1-.8*si[None]**3)*np.interp(si,[0,.03,.12],[.12,.5,1])[None]; off=(N[:,:,None]*np.cos(a)[None,None,:,None]+B[:,:,None]*np.sin(a)[None,None,:,None]); v=P3[:,:,None]+off*rr[...,None,None]; id=np.arange(ns*nk*sides).reshape(ns,nk,sides); A,A1=id[:,:-1],id[:,1:]; f=np.concatenate([np.stack([A,np.roll(A,-1,2),np.roll(A1,-1,2)],-1).reshape(-1,3),np.stack([A,np.roll(A1,-1,2),A1],-1).reshape(-1,3)]); return v.reshape(-1,3),f,off.reshape(-1,3),np.repeat(T.reshape(-1,3),sides,0),np.tile(np.repeat(si,sides),ns)
@@ -262,7 +268,7 @@ def assemble(P,X,G,nclump=230,per=22):
     # hair on the posed body incl. dress; it runs under the wreath
     TI=tiara(P,G)
     bv2,bf2,(bw2,),_=compact(v0,F,[P.W]); pb=A(bv2,bw2); pf=tri(bf2); P3,R,SH,si,PA=hair(P,pb,pf,G,nclump=nclump,per=per,band=TI[3]); hv,hf,hn,ht_,hs=strands(P3,R,si,3); L0=np.clip(.66+.07*(SH[:,1]-.5)*2+.03*np.sin(SH[:,0]*2.4),.4,.82); hcol=np.repeat(oklch(L0,.085+.02*SH[:,1],72+5*np.sin(SH[:,0])),len(si)*3,0)*(.55+.75*hs[:,None]**.7); add('hair','hair',hv,hf,hcol,n=hn,tan=ht_,rough=.38,t=hs)
-    ur=np.interp(si,[0,.05,.13,.45,.7,1],[.0002,.0009,.0022,.0022,.0011,.0003]); PA=PA[:nclump]; uv,uf,un,ut,us=[],[],[],[],[]; q=strands(PA,np.ones(len(PA)),si*0,6); vv=q[0].reshape(len(PA),len(si),6,3); ce=PA[:,:,None]; vv=ce+(vv-ce)*ur[None,:,None,None]/.6; add('hairbase','hair',vv.reshape(-1,3),q[1],C(.55,.082,70),n=q[2],tan=q[3],rough=.6,t=q[4])
+    ur=np.interp(si,[0,.05,.13,.30,.42,1],[.0002,.0009,.0022,.0018,.0,.0]); PA=PA[:nclump]; uv,uf,un,ut,us=[],[],[],[],[]; q=strands(PA,np.ones(len(PA)),si*0,6); vv=q[0].reshape(len(PA),len(si),6,3); ce=PA[:,:,None]; vv=ce+(vv-ce)*ur[None,:,None,None]/.6; add('hairbase','hair',vv.reshape(-1,3),q[1],C(.55,.082,70),n=q[2],tan=q[3],rough=.6,t=q[4])
     g,p,j,band,up=TI; m=merge(g); add('tiara','gold',m['v'],m['f'],C(*GOLD),rough=.22); m=merge(p); add('pearl','pearl',m['v'],m['f'],C(.94,.015,70),rough=.2); m=merge(j); add('gem','gem',m['v'],m['f'],C(.62,.15,235),rough=.06)
     # wreath of small flowers behind the tiara
     r=np.random.default_rng(4); hw=Hm; ez=eye_frames(h,v0)[0][0][2]; hc=hx(np.array([[0,-.018,ez+.045]]))[0]; fl=[];cn=[];lf=[]
