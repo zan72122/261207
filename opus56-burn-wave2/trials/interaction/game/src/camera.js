@@ -7,16 +7,16 @@ export const MIN_D = 1.25, MAX_D = 135;
 // 見下ろし角の下限：近くでは見上げられる。引くほど丘のふもとへ潜らない角度に上げる
 export const minPitch = (D) => lerp(-0.30, 0.10, sstep(24, 80, D));
 export class Camera {
-  constructor() { this.yaw = 0; this.pitch = 0.3; this.dist = 10; this.tyaw = 0; this.tpitch = 0.3; this.tdist = 10; this.pan = [0, 0]; this.tgt = [0, 53, 0]; this.d = 10; this.eye = [0, 60, 10]; this.fov = 0.80; this.solids = []; this.limbs = []; this.canopy = null; this.w = 4; this.h = 3; this.lift = 0; this.aim = [0, 0, 0]; this.ck = 0; this.cine = null; this.look = [0, 0, 0]; this.fy = this.fov; this.gm = 0.32; this.top = null; this.frozen = false; this.follow = 1; }
+  constructor() { this.yaw = 0; this.pitch = 0.3; this.dist = 10; this.tyaw = 0; this.tpitch = 0.3; this.tdist = 10; this.pan = [0, 0]; this.tgt = [0, 53, 0]; this.d = 10; this.eye = [0, 60, 10]; this.fov = 0.80; this.solids = []; this.limbs = []; this.canopy = null; this.w = 4; this.h = 3; this.lift = 0; this.aim = [0, 0, 0]; this.ck = 0; this.cine = null; this.look = [0, 0, 0]; this.fy = this.fov; this.gm = 0.32; this.top = null; this.frozen = false; this.follow = 1; this.catch = false; }
   // 物をつかんでいる間は止める。離したら、向きと距離はすぐ、姫を追う動きはゆっくり戻す
-  freeze(v) { this.frozen = v; if (v) this.follow = 0; }
+  freeze(v) { this.frozen = v; if (v) { this.follow = 0; this.catch = true; } }
   // 目標値へなめらかに寄せる。p：姫の位置
   update(dt, p, hold) {
     if (this.frozen) return this.cineMix(dt); if (this.follow < 1) this.follow = Math.min(1, this.follow + dt / 2.2); const fo = sstep(0, 1, this.follow);
     const k = 1 - Math.exp(-dt * 9); let dy = this.tyaw - this.yaw; this.yaw += dy * k; this.pitch += (this.tpitch - this.pitch) * k; this.dist *= Math.pow(this.tdist / this.dist, k);
     const nr = 1 - sstep(1.6, 9, this.dist), far = sstep(14, 90, this.dist); // 近いほど顔へ、遠いほど丘の中心へ
     const px = p[0] + this.pan[0], pz = p[2] + this.pan[1], cx = lerp(px, px * 0.52, far), cz = lerp(pz, pz * 0.52, far), gy = W.H(cx, cz), pan = Math.hypot(this.pan[0], this.pan[1]), own = 1 - sstep(0.4, 3, pan);
-    const ty = lerp(gy, p[1], own * (1 - far)) + lerp(1.12, 1.50, nr) * (1 - far) + far * (pan < 3 ? 1.5 : 1) + this.lift; const s = hold ? 1 : 1 - Math.exp(-dt * 7 * fo); const want = [cx + this.aim[0], ty + this.aim[1], cz + this.aim[2]]; for (let i = 0; i < 3; i++) this.tgt[i] += (want[i] - this.tgt[i]) * s;
+    const ty = lerp(gy, p[1], own * (1 - far)) + lerp(1.12, 1.50, nr) * (1 - far) + far * (pan < 3 ? 1.5 : 1) + this.lift; const s = hold ? 1 : 1 - Math.exp(-dt * 7 * fo); const want = [cx + this.aim[0], ty + this.aim[1], cz + this.aim[2]]; let q = s; if (this.catch) { /* 物を離したあと、姫が遠くにいても急に飛ばない。速さの上限は、引いて見ているほど大きい */ const L = V.dist(want, this.tgt), m = (6 + this.dist) * dt; if (hold || (this.follow >= 1 && L < 0.6)) this.catch = false; else if (L * s > m) q = m / L; } for (let i = 0; i < 3; i++) this.tgt[i] += (want[i] - this.tgt[i]) * q;
     // 上り坂の側から見るとき、手前の斜面が姫を隠さない高さまで見下ろす
     let mn = -9; if (far < 0.9) { const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), x0 = this.tgt[0], z0 = this.tgt[2], y0 = this.tgt[1] - lerp(0.75, 0.25, nr); for (let t = 0.8; t < this.dist; t += 0.5 + t * 0.12) mn = Math.max(mn, Math.atan2(W.H(x0 + dx * t, z0 + dz * t) + 0.42 - y0, t) + 0.05); } const P = Math.max(this.pitch, minPitch(this.dist), mn > -2 ? lerp(mn, this.pitch, far) : -9); if (this.ep === undefined || hold) this.ep = P; this.ep += (P - this.ep) * (1 - Math.exp(-dt * 6));
     this.solve(dt); this.cineMix(dt);
