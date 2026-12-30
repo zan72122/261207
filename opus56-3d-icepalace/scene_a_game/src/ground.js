@@ -12,6 +12,8 @@ export function buildGround(pk) {
   /* 水の通る溝と池の底を、水面より必ず低く整える */
   const zone = (x, z) => { const w = (nz(x * 2.2, z * 2.2) - .5) * .10; let d = 9; for (let k = 0; k < 4; k++) d = Math.min(d, chanD(x, z, k) + w); const e = Math.min(ell(x, z, POOL) + w * 1.3, ell(x, z, LPOOL) + w); return Math.max(1 - sm(.09, .27, d), 1 - sm(.80, 1.12, e)); };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = FL.x0 + FL.w * i / (W - 1), z = FL.z0 + FL.d * j / (H - 1), k = j * W + i; if (Math.abs(x) > 4.2 || z < -4 || z > 4.2) continue; const q = zone(x, z); wz[k] = q; if (q > 0) { const b = sm(0, .45, q); h[k] = h[k] * (1 - b) + b * (slope(x, z) + .014 - .062 * q); } }
+  /* 右の窓の間の柱は、足もとを吹きだまりに埋める */
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = FL.x0 + FL.w * i / (W - 1), z = FL.z0 + FL.d * j / (H - 1); if (x < 4.1 || x > 5.7) continue; let b = 0; for (const [z0, z1] of [[-6.4, -4.98], [-.86, .98], [5.24, 6.9]]) b = Math.max(b, sm(z0 - .75, z0 + .15, z) * (1 - sm(z1 - .15, z1 + .75, z))); if (b > 0) { const k = j * W + i, u = nz(x * 1.1, z * .9 + 2), t = sm(4.25 + .25 * u, 5.0, x); h[k] = Math.max(h[k], h[k] * (1 - b * t) + b * t * (.13 + .17 * u + .05 * nz(x * 1.7 - 3, z * 1.7 + 4 + (z < 0 ? 6 : 0)))); } }
   const hf = new Uint16Array(W * H * 4), at = (i, j) => h[Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))], ex = FL.w / (W - 1), ez = FL.d / (H - 1);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, nx = (at(i - 1, j) - at(i + 1, j)) / (2 * ex), nz_ = (at(i, j - 1) - at(i, j + 1)) / (2 * ez); hf[k * 4] = toH(h[k]); hf[k * 4 + 1] = toH(nx); hf[k * 4 + 2] = toH(nz_); hf[k * 4 + 3] = toH(wz[k]); }
   U.uFH.value = halfTex(hf, W, H); U.uFLm.value = halfTex(l, W, H);
@@ -45,7 +47,7 @@ export function buildGround(pk) {
  vec2 bump=(s1.xy-.5)*.40*f1*(1.-.55*tr)+(s2.xy-.5)*.13+(nf.xy-.5)*.22*f2;
  float zk=(1.-th)*smoothstep(.0,.12,H.a);vec3 n=normalize(vec3(H.y*(1.-.88*zk),1.,H.z*(1.-.88*zk))+vec3(bump.x,0.,bump.y)*mix(1.,.55,slush)*(1.-.35*th)+vec3(dt_.x,0.,dt_.y)*.42*(1.-th));
  float ao=L.a*occl(vP+vec3(0.,.02,0.),vec3(0.,1.,0.));vec3 E=aoTint(warm(L.rgb),ao)*(1.+1.0*dot(n-vec3(0.,1.,0.),normalize(vec3(.75,.55,-.28))));vec3 sl=sunLight(vP+vec3(0.,.02,0.),2.6);
- E*=mix(vec3(.90,.985,1.17),vec3(1.),max(th,sat(lum(sl)*1.2)));vec3 snow=mix(${O(.915, .022, 238)},${O(.968, .012, 92)},.45+.45*s1.z);snow=mix(snow,snow*${O(.84, .045, 226)}*1.45,slush*.8+tr*.10);
+ float lit=sat(lum(sl)*1.2)*sat(dot(n,uSun)*1.8+.05);E*=mix(vec3(.90,.985,1.17),vec3(1.),max(th,lit));/* 朝日に背を向けた斜面は、雪の中を抜けた光で青く明るい */E+=sl*(1.-th)*sat(.42-dot(n,uSun))*vec3(.36,.56,1.02);vec3 snow=mix(${O(.915, .022, 238)},${O(.968, .012, 92)},.45+.45*s1.z);snow=mix(snow,snow*${O(.84, .045, 226)}*1.45,slush*.8+tr*.10);
  float mo=n2.x*.55+nf.z*.45;vec3 mos=mix(${O(.52, .085, 142)},${O(.76, .115, 122)},smoothstep(.22,.80,mo*.7+nf.y*.3));mos=mix(mos,${O(.84, .115, 108)},smoothstep(.55,.85,ns.z*.6+n2.y*.4)*.55);mos=mix(mos,${O(.62, .065, 165)},smoothstep(.55,.80,ns.y)*.45);mos=mix(mos,${O(.50, .045, 70)},smoothstep(.66,.84,n2.x)*.40);mos*=mix(1.,.66+.68*nf.w,f2*.8+.2);
  mos=mix(mos,${O(.60, .045, 110)}*(.75+.5*nf.x),wet);                                              /* 水の底は小石と砂 */
  vec3 alb=mix(snow,mos,th);float eg=th*(1.-th)*4.;float nl=dot(n,uSun);
@@ -53,8 +55,8 @@ export function buildGround(pk) {
  c+=${O(.80, .075, 220)}*sat(1.-ao)*lum(E)*.10*(1.-th);c+=(E*.5+sl*.6)*eg*(1.-th)*.32;                 /* 雪のふちは光を透かす */
  c+=envR(vP,reflect(-v,normalize(n+vec3(0.,2.,0.))),.34)*F_S(.02,sat(v.y))*(.22+slush*1.1+wet)*ao;
  {vec3 q=vP*vec3(74.,20.,74.),i=floor(q),z=hash33(i);if(z.x>.955&&th<.5){vec3 m=normalize(n+(z-.5)*1.5);float s=pow(sat(dot(m,normalize(v+uSun))),80.)+.4*pow(sat(dot(m,normalize(v+vec3(0.,.4,-.9)))),60.);c+=(sl*3.4+E*2.0)*s*smoothstep(.36,.10,length(fract(q).xz-.5))*smoothstep(8.,2.,d);}}
- /* 光の道: 流れる金の粒 */
- {float b=g.b;if(b>.01){float w=n3(vec3(p*3.1-vec2(0.,uTime*.10),uTime*.12)).x,k=n3(vec3(p*13.,uTime*.35)).y;c+=${O(.86, .125, 80)}*b*(.34+1.3*smoothstep(.52,.80,w)+3.4*smoothstep(.74,.90,k));}}
+ /* 光の道: 白い雪の上でも見えるよう、床を金色に染めて、粒を流す */
+ {float b=g.b;if(b>.01){float w=n3(vec3(p*3.1-vec2(0.,uTime*.10),uTime*.12)).x,k=n3(vec3(p*13.,uTime*.35)).y,q=sat(b*(1.05+.7*(w-.5)));c=mix(c,(lum(c)*.62+.16)*${O(.84, .150, 74, 1.25)},q*.82);c+=${O(.88, .125, 82)}*b*(.10+2.6*smoothstep(.72,.90,k));}}
  oC=vec4(c,1.);}` });
   const floor = new T.Mesh(fg, fm); floor.frustumCulled = false; floor.name = 'floor'; G.group.add(floor); G.floor = floor;
   /* 水面 */

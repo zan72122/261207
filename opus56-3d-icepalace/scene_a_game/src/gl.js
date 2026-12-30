@@ -6,11 +6,11 @@ export const FL = { x0: -6.4, z0: -7.6, w: 12.8, d: 16, W: 320, H: 400 };
 export const U = {
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') }, uWarm: { value: 0 }, uShM: { value: new T.Matrix4() }, uShD: { value: null }, uShC: { value: null },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uN3: { value: null }, uSn: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uSH: { value: v4(3) },
-  uFH: { value: null }, uFLm: { value: null }, uGm: { value: null }, uOcc: { value: v4(8, () => new T.Vector4(0, -50, 0, .01)) }, uHer: { value: new T.Vector4(0, 0, 0, .6) }, uRip: { value: v4(8, () => new T.Vector4(0, 0, -99, 0)) }, uLamp: { value: v4(6, () => new T.Vector4(0, -50, 0, 0)) }, uFar: { value: 0 }, uBg: { value: null }, uBgOn: { value: 0 }, uVP: { value: new T.Matrix4() },
+  uFH: { value: null }, uFLm: { value: null }, uGm: { value: null }, uOcc: { value: v4(8, () => new T.Vector4(0, -50, 0, .01)) }, uHer: { value: new T.Vector4(0, 0, 0, .6) }, uRip: { value: v4(8, () => new T.Vector4(0, 0, -99, 0)) }, uLamp: { value: v4(6, () => new T.Vector4(0, -50, 0, 0)) }, uFar: { value: 0 }, uBg: { value: null }, uBgOn: { value: 0 }, uRnd: { value: 0 }, uVP: { value: new T.Matrix4() },
 };
 export const COMMON = /* glsl */`
 precision highp float;precision highp int;precision highp sampler3D;precision highp samplerCube;precision highp sampler2DShadow;
-uniform float uTime,uWarm,uEnvLod;uniform vec3 uSun,uSunCol;uniform mat4 uShM;uniform sampler2DShadow uShD;uniform sampler2D uShC,uSn;uniform sampler3D uPrR,uPrG,uPrB,uN3;uniform samplerCube uEnv;uniform vec4 uSH[3],uOcc[8],uLamp[6];
+uniform float uTime,uWarm,uEnvLod,uRnd;uniform vec3 uSun,uSunCol;uniform mat4 uShM;uniform sampler2DShadow uShD;uniform sampler2D uShC,uSn;uniform sampler3D uPrR,uPrG,uPrB,uN3;uniform samplerCube uEnv;uniform vec4 uSH[3],uOcc[8],uLamp[6];
 float sat(float x){return clamp(x,0.,1.);}float sq(float x){return x*x;}float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec4 n3(vec3 p){return texture(uN3,p);}float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 hash33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
