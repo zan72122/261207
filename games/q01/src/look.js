@@ -25,10 +25,10 @@ export const PALETTES = {
     skyTop: C(0.235, 0.095, 275), skyMid: C(0.37, 0.105, 268), skyLow: C(0.53, 0.095, 262),
     sunCol: C(0.82, 0.070, 258), sunInt: 1.12, sunDir: [0.52, 0.72, 0.46],
     amb: C(0.50, 0.105, 266), ambG: C(0.44, 0.085, 285), ambInt: 1.38,
-    fog: C(0.42, 0.095, 266), fogD: 0.0100, warm: 1.75, stars: 1, aurora: 0, expo: 1.08, glow: 1.0, rim: 0.30, flake: C(0.93, 0.035, 255),
+    fog: C(0.42, 0.095, 266), fogD: 0.0100, warm: 1.75, stars: 1, aurora: 0.22, expo: 1.24, glow: 1.0, rim: 0.30, flake: C(0.93, 0.035, 255),
   },
   finale: {
-    skyTop: C(0.255, 0.105, 280), skyMid: C(0.40, 0.115, 265), skyLow: C(0.57, 0.100, 240),
+    skyTop: C(0.215, 0.100, 280), skyMid: C(0.33, 0.115, 268), skyLow: C(0.52, 0.105, 245),
     sunCol: C(0.86, 0.065, 230), sunInt: 1.25, sunDir: [0.42, 0.76, 0.50],
     amb: C(0.54, 0.105, 262), ambG: C(0.48, 0.085, 300), ambInt: 1.48,
     fog: C(0.45, 0.095, 262), fogD: 0.0075, warm: 2.0, stars: 1, aurora: 1, expo: 1.12, glow: 1.1, rim: 0.34, flake: C(0.94, 0.035, 250),
@@ -127,6 +127,7 @@ export const mats = {
   prop: () => patch(std({ vertexColors: true }), { surf: true }),
   // 人物・毛並み：積雪なし、縁の光を強め
   toy: (p = {}) => patch(std({ vertexColors: true, ...p }), { dust: 0, rim: 1.7, surf: true }),
+  sled: () => patch(std({ vertexColors: true }), { dust: 0, rim: 1.2, surf: true, key: 'sled' }),
   plain: (p = {}, o = {}) => patch(std(p), { dust: 0, ...o }),
 };
 

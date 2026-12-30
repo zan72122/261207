@@ -17,7 +17,7 @@ export function h0(x, z) {
   const side = Math.max(0, ax - 11.5);
   y += lerp(0.10, 0.035, smooth(-30, -42, z)) * Math.pow(side, 1.35) * (0.75 + 0.5 * noise2(x * 0.09 + 3, z * 0.09));
   const back = Math.max(0, -37.5 - z);
-  y += 0.030 * Math.pow(back, 1.4) * (0.6 + 0.8 * noise2(x * 0.07, z * 0.07 + 5));
+  y += 0.012 * Math.pow(back, 1.35) * (0.6 + 0.8 * noise2(x * 0.07, z * 0.07 + 5));
   y += 0.16 * (fbm2(x * 0.23, z * 0.23, 3) - 0.5) * smooth(0, 3, ax < 11.5 ? 3 : 3);
   // 手前へなだらかに落とす
   if (z > 9) y -= 0.07 * (z - 9) ** 1.6;
@@ -273,9 +273,9 @@ export function buildGround(scene) {
       gN = normalize(vec3(-grad.x, 1.0, -grad.y));
       gRough = mix(mix(0.72, 0.93, gSnow), 0.10, gIce);
       // 雪のきらめき
-      vec3 vd = normalize(cameraPosition - vWPos); gSpark = vec3(0.0);
+      vec3 vd = cameraPosition - vWPos; float vl = length(vd); vd /= vl; gSpark = vec3(0.0);
       { vec2 cell = vWPos.xz * 15.0; vec4 q = texture2D(uNoise, (floor(cell) + 0.5) / 256.0); vec2 f = fract(cell) - 0.5; float a = q.b * 6.283 + uTime * (0.25 + q.g * 0.5);
-        float tw = pow(max(0.0, sin(a + dot(vd.xz, vec2(37.0, 53.0)))), 26.0); gSpark = vec3(tw * q.a * smoothstep(0.42, 0.05, length(f)) * gSnow * (1.0 - fieldS.g * 0.6) * smoothstep(0.55, 0.85, gN.y)); }
+        float tw = pow(max(0.0, sin(a + dot(vd.xz, vec2(37.0, 53.0)))), 26.0); gSpark = vec3(tw * q.a * smoothstep(0.42, 0.05, length(f)) * gSnow * (1.0 - fieldS.g * 0.6) * smoothstep(0.55, 0.85, gN.y) * smoothstep(33.0, 21.0, vl)); }
     `,
   });
   const inner = mat.onBeforeCompile;

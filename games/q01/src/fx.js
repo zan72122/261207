@@ -18,7 +18,7 @@ export class Glows {
 }
 // 電球（全部で1描画）
 export class Bulbs {
-  constructor(max) { this.n = 0; const g = new THREE.SphereGeometry(1, 10, 8); g.scale(1, 1.25, 1); this.lit = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); this.lit.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iLit', this.lit);
+  constructor(max) { this.n = 0; const g = new THREE.SphereGeometry(1, 7, 5); g.scale(1, 1.25, 1); this.lit = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); this.lit.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iLit', this.lit);
     const m = patch(new THREE.MeshStandardMaterial({ roughness: .25 }), { key: 'bulb', dust: 0, vertPars: 'attribute float iLit; varying float vLit;', vert: 'vLit = iLit;', fragPars: 'varying float vLit; uniform float uGlow;', frag: 'diffuseColor.rgb *= mix(.42, 1., vLit); totalEmissiveRadiance += vColor.rgb * vColor.rgb * vLit * (.55 + uGlow * 1.6) + vec3(.10,.07,.03) * vLit * uGlow;' });
     this.mesh = new THREE.InstancedMesh(g, m, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.max = max; }
   add(p, col, r = .055) { const i = this.n++; this.m.makeScale(r, r, r).setPosition(p); this.mesh.setMatrixAt(i, this.m); this.mesh.setColorAt(i, col); this.mesh.count = this.n; return i; }

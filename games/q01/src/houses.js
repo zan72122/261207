@@ -56,7 +56,7 @@ function shingles(B, S, col, { w = 0.27, h = 0.36, rows = 7, th = 0.05, seed = 1
 
 // 屋根雪：aN 方向に uDepth だけ厚くなり、uSlide で軒へ滑り落ちる
 export function snowCap(list, { nu = 26, nv = 14, thick = 0.42, drip = 0.06, seed = 0, wrap = false } = {}) {
-  const P = [], D = [], Dn = [], Vv = [], I = [], ref = []; let base = 0;
+  const P = [], D = [], Dn = [], Vv = [], Ev = [], Ex = [], I = [], ref = []; let base = 0;
   for (const S of list) {
     const eave = S(0.5, 1), top = S(0.5, 0), slope = eave.distanceTo(top);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
@@ -67,7 +67,7 @@ export function snowCap(list, { nu = 26, nv = 14, thick = 0.42, drip = 0.06, see
       const eu = wrap ? 1 : Math.pow(1 - Math.pow(Math.abs(2 * cu - 1), 9), 0.45), ev = Math.pow(Math.max(0, 1 - Math.pow(cv, 10)), 0.42);
       const lump = 0.80 + 0.42 * noise3(p.x * 1.25 + seed, p.y * 1.25, p.z * 1.25) + 0.10 * noise3(p.x * 3.7, p.y * 3.7 + seed, p.z * 3.7);
       const t = thick * eu * ev * lump * (0.82 + 0.28 * cv), dir = f.n.clone().multiplyScalar(0.75).add(V(0, 0.42, 0)).multiplyScalar(t);
-      P.push(p.x, p.y - 0.02, p.z); D.push(dir.x, dir.y, dir.z); Dn.push(f.d.x, f.d.y, f.d.z); Vv.push((1 - v) * slope); ref.push(p.x + dir.x * 0.6, p.y + dir.y * 0.6, p.z + dir.z * 0.6);
+      P.push(p.x, p.y - 0.02, p.z); D.push(dir.x, dir.y, dir.z); Dn.push(f.d.x, f.d.y, f.d.z); Vv.push(Math.max(0, 1 - v) * slope); { const e = v < 1 ? frame(S, clamp(uu), 1, wrap) : null, q = e ? e.p : p, ed = e ? e.d : f.d; Ev.push(q.x, q.y, q.z); Ex.push(ed.x, ed.y, ed.z); } ref.push(p.x + dir.x * 0.6, p.y + dir.y * 0.6, p.z + dir.z * 0.6);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
     base += (nu + 1) * (nv + 1);
@@ -75,19 +75,20 @@ export function snowCap(list, { nu = 26, nv = 14, thick = 0.42, drip = 0.06, see
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(ref, 3)); rg.setIndex(I); rg.computeVertexNormals();
   if (wrap) { const n = rg.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * (nu + 1), b = a + nu, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z); n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', rg.attributes.normal);
-  g.setAttribute('aN', new THREE.Float32BufferAttribute(D, 3)); g.setAttribute('aDown', new THREE.Float32BufferAttribute(Dn, 3)); g.setAttribute('aRun', new THREE.Float32BufferAttribute(Vv, 1)); g.setIndex(I);
+  g.setAttribute('aN', new THREE.Float32BufferAttribute(D, 3)); g.setAttribute('aDown', new THREE.Float32BufferAttribute(Dn, 3)); g.setAttribute('aRun', new THREE.Float32BufferAttribute(Vv, 1)); g.setAttribute('aEave', new THREE.Float32BufferAttribute(Ev, 3)); g.setAttribute('aOut', new THREE.Float32BufferAttribute(Ex, 3)); g.setIndex(I);
   g.computeBoundingSphere(); g.boundingSphere.radius += 1.2;
   const uniforms = { uDepth: { value: 0.4 }, uSlide: { value: 0 }, uWig: { value: 0 } };
   const mesh = new THREE.Mesh(g, snowMaterial(uniforms)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.u = uniforms;
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial(); mesh.customDepthMaterial.onBeforeCompile = sh => { Object.assign(sh.uniforms, uniforms); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + CAPV).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + CAPB); };
   return mesh;
 }
-const CAPV = `attribute vec3 aN, aDown; attribute float aRun; uniform float uDepth, uSlide, uWig;`;
-const CAPB = `transformed += aN * uDepth; { float over = max(0.0, uSlide - aRun); transformed += aDown * uSlide - vec3(0.0, 1.0, 0.0) * over * over * 1.1; transformed -= aN * uDepth * smoothstep(0.0, 1.6, over) * 0.8; transformed += aDown * uWig * 0.05; }`;
+const CAPV = `attribute vec3 aN, aDown, aEave, aOut; attribute float aRun; uniform float uDepth, uSlide, uWig;`;
+const CAPB = `{ float over = max(0.0, uSlide - aRun), k = clamp(uSlide / max(aRun, 0.02), 0.0, 1.0); if (uSlide > 0.0) { vec3 c1 = position + aDown * aRun * 0.45; transformed = mix(mix(position, c1, k), mix(c1, aEave, k), k); transformed += aOut * 0.62 * (1.0 - exp(-over * 1.5)) - vec3(0.0, 1.0, 0.0) * over * over * 1.15; } transformed += aN * uDepth * (1.0 - smoothstep(0.0, 1.7, over) * 0.8) + aDown * uWig * 0.05; }`;
 export function snowMaterial(uniforms = {}, cap = true) {
   return patch(new THREE.MeshStandardMaterial({ color: C(0.945, 0.016, 255), roughness: 0.93, side: cap ? THREE.DoubleSide : THREE.FrontSide }), {
     key: cap ? 'cap' : 'snow', dust: 0, rim: 1.2, uniforms, vertPars: cap ? CAPV : '', vert: cap ? CAPB : '',
-    frag: SNOWF, fragPars: '',
+    // 薄いあいだは、まだらに積もる（穴から屋根の色が見える）
+    frag: (cap ? '{ float th = smoothstep(0.02, 0.30, uDepth); vec4 qh = texture2D(uNoise, vWPos.xz * 0.19 + vWPos.y * 0.13); vec4 qh2 = texture2D(uNoise, vWPos.xz * 0.61); if (qh.r * 0.72 + qh2.g * 0.28 > th * 0.86 + 0.02) discard; }\n' : '') + SNOWF, fragPars: cap ? 'uniform float uDepth;' : '',
   });
 }
 export const SNOWF = `

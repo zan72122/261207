@@ -23,23 +23,26 @@ export class Input {
   // 物の見た目の矩形（画面px）
   rect(points) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of points) { const q = this.project(p); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a, b, c, d]; }
   static dist(r, x, y) { return Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3])); }
-  pickItem(x, y) { // どの荷物に触れたか
-    let best = null, bd = 1e9; const lim = this.ux.snap ? SNAP.item * this.k : 0;
-    for (const it of this.h.items()) { const r = this.rect(it.points), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { bd = d + c * .05; best = it.item; } }
+  pickItem(x, y) { // どの荷物に触れたか（距離も this.itemD に残す）
+    let best = null, bd = 1e9; this.itemD = 0; const lim = this.ux.snap ? SNAP.item * this.k : 0;
+    for (const it of this.h.items()) { const r = this.rect(it.points), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { bd = d + c * .05; best = it.item; this.itemD = d; } }
     return best;
   }
   pickHouse(x, y, held, current = null) { // どの置き場か。吸着ありなら近くまで広げ、いま寄っている家はさらに離れにくくする
-    let best = null, bd = 1e9; const s = this.ux.snap;
+    let best = null, bd = 1e9; const s = this.ux.snap; this.houseD = 1e9;
     for (const h of this.h.targets()) {
       const d0 = Math.min(...h.rects.map(q => Input.dist(this.rect(q), x, y))); const lim = s ? (h.house === current ? SNAP.keep : SNAP.enter) * this.k * (h.scale || 1) : 0; if (d0 > lim) continue;
-      const d = s && held && h.house.kind === held.kind ? d0 * SNAP.bias : d0; if (d < bd) { bd = d; best = h.house; }
+      const d = s && held && h.house.kind === held.kind ? d0 * SNAP.bias : d0; if (d < bd) { bd = d; best = h.house; this.houseD = d0; }
     }
     return best;
   }
   down(e) {
     if (this.id !== null) { this.ignored++; return; } // 2本目以降の指・手のひらは無視
     this.id = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { } const x = e.clientX, y = e.clientY; this.pt = { x, y }; this.idle = 0; this.hover = null; this.h.touch(x, y);
-    const it = this.h.canGrab() ? this.pickItem(x, y) : null; this.press = { x, y, moved: false, item: it, t: 0 }; if (it) this.h.lift(it, x, y);
+    let it = this.h.canGrab() ? this.pickItem(x, y) : null; const had = this.h.held();
+    // 手に持っているときは、吸着で拾った別の荷物より「家そのもの」を優先する
+    if (it && had && this.itemD > 0) { const t = this.pickHouse(x, y, had); if (t && this.houseD < this.itemD) it = null; }
+    this.press = { x, y, moved: false, item: it, again: !!it && it === had, t: 0 }; if (it) this.h.lift(it, x, y);
   }
   move(e) {
     if (e.pointerId !== this.id || !this.press) return; const x = e.clientX, y = e.clientY; this.pt = { x, y }; this.idle = 0; const P = this.press;
@@ -49,6 +52,7 @@ export class Input {
   up(e, cancel) {
     if (e.pointerId !== this.id) return; this.id = null; const P = this.press; this.press = null; this.idle = 0; if (!P) return; const x = cancel ? this.pt.x : e.clientX, y = cancel ? this.pt.y : e.clientY, held = this.h.held(), hv = this.hover; this.hover = null;
     if (P.moved) { this.h.dragEnd(); if (!held) return; const t = this.pickHouse(x, y, held, hv); if (t) this.h.deliver(t, 'drag'); else if (this.ux.dual) this.h.keep('drag-released'); else this.h.giveBack('drag-released'); return; }
+    if (P.item && P.again && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t && (this.houseD === 0 || t.kind === held.kind)) { this.h.deliver(t, 'tap'); return; } } // 掲げた荷物が家に重なって見えるとき
     if (P.item) { if (this.ux.dual) this.h.keep('tap'); else this.h.giveBack('tap'); return; }
     if (held && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t) { this.h.deliver(t, 'tap'); return; } }
     this.h.tap(x, y);

@@ -76,7 +76,7 @@ export function fence(len, seed = 1) { const B = new Builder(), r = rng(seed), w
 
 export function rocks(propMat) { // 段差の石垣
   const g = new THREE.Group();
-  for (let k = 0; k < 2; k++) { const B = new Builder(), r = rng(60 + k); for (let row = 0; row < 5; row++) for (let x = -15; x < 15;) { const w = r.range(.55, 1.05), h = r.range(.46, .58), xx = x + w / 2, t = (row + .5) / 5, cz = cliffZ[k](xx) + lerp(.50, -.22, t); const off = row % 2 ? .3 : 0; B.add(G.rbox(w * .98, h, .58, .15, 2), shade(mixc(C(.60, .028, 285), C(.64, .035, 60), r()), r.range(.78, 1.12)), T(xx + off, k * STEP + t * (STEP - .02), cz, -.20, r.range(-.12, .12), r.range(-.05, .05)), { vary: .10, rough: .92 }); x += w; } const m = new THREE.Mesh(B.build({ aoRange: .4, grid: .16, ground: false }), propMat); m.receiveShadow = true; m.castShadow = true; g.add(m); }
+  for (let k = 0; k < 2; k++) { const B = new Builder(), r = rng(60 + k); for (let row = 0; row < 5; row++) for (let x = -15; x < 15;) { const w = r.range(.55, 1.05), h = r.range(.46, .58), xx = x + w / 2, t = (row + .5) / 5, cz = cliffZ[k](xx) + lerp(.50, -.22, t); const off = row % 2 ? .3 : 0; B.add(G.rbox(w * .98, h, .58, .15, 1), shade(mixc(C(.60, .028, 285), C(.64, .035, 60), r()), r.range(.78, 1.12)), T(xx + off, k * STEP + t * (STEP - .02), cz, -.20, r.range(-.12, .12), r.range(-.05, .05)), { vary: .10, rough: .92 }); x += w; } const m = new THREE.Mesh(B.build({ aoRange: .4, grid: .16, ground: false }), propMat); m.receiveShadow = true; g.add(m); }
   return g;
 }
 

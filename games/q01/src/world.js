@@ -31,6 +31,8 @@ export function buildWorld(scene) {
     W.obstacles.push({ x, z, r: Math.max(hw, hd) + .28 });
     H.light = addLight(f.x, f.z + .3, 4.1, .82); H.lightB = addLight(x, z, 3.2, .42);
   }));
+  W.sledL = STAGES.map(S => addLight(S.sled[0], S.sled[1] - .3, 4.6, .30));
+  W.heroL = addLight(.35, -25.8, 5.6, .55);
   buildGround(scene); scene.add(rocks(prop));
   // 木
   const r = rng(21), near = [[], [], []], T3 = [
@@ -40,7 +42,7 @@ export function buildWorld(scene) {
   T3.forEach((L, s) => L.forEach(([x, z, sc]) => { const y = h0(x, z); near[s].push({ x, y: y - .03, z, s: sc, snow: [.35, .55, .7][s], stage: s }); stampAO(x, z, 1.5 * sc, .42, .1); W.obstacles.push({ x, z, r: .55 * sc }); }));
   const gn = treeGeos(4, 32, 5, 30, 5), gf = treeGeos(3, 16, 2, 14, 2);
   W.forests = near.map(L => { const f = new Forest(L, gn, true); scene.add(f.g, f.c); W.trees.push(...L); return f; });
-  const far = []; for (let i = 0; i < 6000 && far.length < 150; i++) { const x = r.range(-34, 34), z = r.range(-50, 4), ax = Math.abs(x); const side = ax > 12.0 + r() * 1.2, back = z < -36.8 && ax > 2.5 + (z + 37) * -.2; if (!(side || back)) continue; if (z < -37 ? r() < .25 : ax > 26) continue; if (far.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 2.3)) continue; far.push({ x, z, y: h0(x, z) + .15, s: r.range(.85, 1.55) * (z < -37 ? .85 : 1), snow: r.range(.6, 1) }); }
+  const far = []; for (let i = 0; i < 9000 && far.length < 178; i++) { const x = r.range(-34, 34), z = r.range(-50, 4), ax = Math.abs(x); const side = ax > 12.0 + r() * 1.2, back = z < -36.8 && ax > 2.6 - (z + 37) * -.25; if (!(side || back)) continue; if (z < -37 ? r() < .25 : ax > 26) continue; if (far.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 2.3)) continue; far.push({ x, z, y: h0(x, z) + .15, s: r.range(.85, 1.55) * (z < -37 ? .85 : 1), snow: r.range(.6, 1) }); }
   const ff = new Forest(far, gf, false); scene.add(ff.g, ff.c); W.far = ff;
   // 大木
   const bt = bigTree(prop); bt.group.position.set(TREE.x, h0(TREE.x, TREE.z) - .05, TREE.z); scene.add(bt.group); W.big = bt; stampAO(TREE.x, TREE.z, 2.6, .5, .2); W.obstacles.push({ x: TREE.x, z: TREE.z, r: 1.7 }); bt.group.updateMatrixWorld();
