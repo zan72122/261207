@@ -1,0 +1,18 @@
+[package]
+name = "bake"
+version = "0.1.0"
+edition = "2024"
+description = "Bakes three layers of light (sky, sun bounce, lamps) into lightmaps and vertices, and paints relightable clouds"
+
+[[bin]]
+name = "bake"
+path = "src/main.rs"
+
+[[bin]]
+name = "clouds"
+path = "src/clouds.rs"
+
+[profile.release]
+opt-level = 3
+debug = false
+lto = true
