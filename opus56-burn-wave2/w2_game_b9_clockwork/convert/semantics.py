@@ -19,11 +19,15 @@ EFF = {
  'wind': ['巻き歯車が回り、姫が歩いて来て最後まで巻く。受け持ちの装置が目を覚ます', '力の波が庭園を渡り、装置・音楽・灯・花時計のつぼみが一段ずつ増える'],
  'flower': ['大きな花がふるえて光り、花びらと鐘の音を出す', '隣の花時計の花へ音が渡る'],
  'coil': ['ぜんまいが震えて虹色に光り、低い弦の音がする', '香箱の歯車が続けて回る'],
+ 'engine': ['梁や腕や桶がぐいっと動いて、機械の音がする。つながった歯車列がいっしょに少し進む', '動力をくれる歯車と、となりの機械へ順に光と音が伝わる'],
+ 'cam': ['足もとの軸が回り、カムに押されて機械の花が開いたり閉じたりする。花びらと蝶が舞う', '同じ軸の花へ、開く波が順に渡る'],
  'princess': ['姫が手を振ったり、くるりと回ったり、お辞儀をする', '足もとから光の輪が広がり、まわりの花が開く'],
  'sky': ['空に光の星がはじけ、鳥の群れが渡る', '塔の鐘がひとつ遠くで答える'],
 }
 def eff(n, t, mv, re):
     if n == 'spring.mainspring': return 'coil', 'shaft'
+    if n in ('pumphouse.beam-engine', 'northline.trip-hammer.lever', 'northline.pump.engine', 'westslope.fruit-lift', 'eastgarden.water-organ', 'westgarden.musicbox.cylinder'): return 'engine', 'chime' if 'organ' in n or 'music' in n else 'gear'
+    if '.flower.' in n or 'cam-flower.' in n or 'camrow' in n and n.count('.') == 2: return 'cam', 'bloom'
     if t in ('gear', 'flowerbed-gear', 'wheel') or 'sails' in mv or (t == 'mill'): return 'spin', 'gear'
     if t == 'shaft': return 'glint', 'shaft'
     if 'cam-flower' in mv or t == 'flowerbed' and ('lawn' not in n and 'grass' not in n): return 'bloom', 'bloom'
@@ -53,7 +57,7 @@ for a, b in M['pairs']:
     if a >= 0 and b >= 0: adj[a].append(b); adj[b].append(a)
 def dist(p, q):  # 箱どうしの隙間＋中心の近さを少し
     g = sum(max(0, p['b'][k] - q['b'][k + 3], q['b'][k] - p['b'][k + 3]) ** 2 for k in range(3)); return math.sqrt(g) + .12 * math.dist(p['c'], q['c'])
-FAM = {'spin': ('spin', 'glint'), 'glint': ('spin', 'glint'), 'bloom': ('bloom', 'rustle'), 'rustle': ('rustle', 'bloom'), 'splash': ('splash', 'bob'), 'bob': ('splash',), 'bell': ('bell', 'chime', 'open'), 'open': ('bell',), 'chime': ('chime', 'bell', 'hop'), 'lamp': ('lamp', 'bell'), 'hop': ('hop', 'chime', 'rustle'), 'ring': ('chime', 'hop', 'lamp', 'bloom', 'splash'), 'wave': ('wave', 'rustle'), 'coil': ('spin',)}
+FAM = {'spin': ('spin', 'glint'), 'glint': ('spin', 'glint'), 'bloom': ('bloom', 'rustle'), 'rustle': ('rustle', 'bloom'), 'splash': ('splash', 'bob'), 'bob': ('splash',), 'bell': ('bell', 'chime', 'open'), 'open': ('bell',), 'chime': ('chime', 'bell', 'hop'), 'lamp': ('lamp', 'bell'), 'hop': ('hop', 'chime', 'rustle'), 'ring': ('chime', 'hop', 'lamp', 'bloom', 'splash'), 'wave': ('wave', 'rustle'), 'coil': ('spin',), 'engine': ('spin', 'engine', 'glint'), 'cam': ('cam', 'glint', 'bloom')}
 byE = collections.defaultdict(list)
 for i in range(base): byE[ST[i]['effect']].append(i)
 for i in range(base):

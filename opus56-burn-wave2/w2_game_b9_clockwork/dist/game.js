@@ -33938,6 +33938,8 @@ var U = {
   // 庭の影（めったに描き直さない）
   uShD: { value: null },
   uShDM: { value: new Matrix4() },
+  uShPM: { value: new Matrix4() },
+  uFoot: { value: new Vector4(0, -99, 0, 0) },
   // 動く人・蝶の影（毎コマ）
   uShOn: { value: new Vector2(1, 1) },
   uHaze: { value: new Vector4(0, 40, 60, 0) },
@@ -33958,7 +33960,7 @@ var COMMON_F = (
   `
 precision highp float; precision highp int; precision highp sampler2D;
 uniform vec4 uCut; uniform float uTime; uniform vec3 uCam, uSunDir, uSunE, uSkyUp, uSkyDn, uMist; uniform vec4 uHaze, uGrade; uniform vec2 uShOn;
-uniform sampler2D uEnv, uShS, uShD; uniform mat4 uShSM, uShDM;
+uniform sampler2D uEnv, uShS, uShD; uniform mat4 uShSM, uShDM, uShPM; uniform vec4 uFoot;
 layout(location=0) out vec4 outC;
 vec3 encE(vec3 x){x=max(x,0.)*1.3;return sqrt(x/(x+1.));}
 vec3 decE(vec3 e){e=min(e*e,vec3(.9965));return e/(1.-e)/1.3;}
@@ -33971,7 +33973,10 @@ void cutAway(vec3 p){vec3 a=p-uCam;float k=smoothstep(.45,1.15,length(a));if(uCu
 float shPcf(sampler2D t,vec3 q,float b){vec2 s=vec2(textureSize(t,0));vec2 u=q.xy*s-.5,f=fract(u);u=(floor(u)+.5)/s;vec2 d=1./s;vec4 v=vec4(texture(t,u).r,texture(t,u+vec2(d.x,0.)).r,texture(t,u+vec2(0.,d.y)).r,texture(t,u+d).r);v=step(vec4(q.z-b),v);return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);}
 float shSoft(sampler2D t,vec3 q,float b,float r){vec2 d=r/vec2(textureSize(t,0));return (shPcf(t,q+vec3(-d.x,-d.y*.4,0.),b)+shPcf(t,q+vec3(d.x*.4,-d.y,0.),b)+shPcf(t,q+vec3(d.x,d.y*.4,0.),b)+shPcf(t,q+vec3(-d.x*.4,d.y,0.),b))*.25;}
 float sunStatic(vec3 p,vec3 n){if(uShOn.x<.5)return 1.;vec4 q=uShSM*vec4(p+n*.05,1.);vec3 c=q.xyz*.5+.5;if(any(lessThan(c.xy,vec2(.002)))||any(greaterThan(c.xy,vec2(.998)))||c.z>1.)return 1.;return shSoft(uShS,c,.0007,1.2);}
-float sunDyn(vec3 p,vec3 n){if(uShOn.y<.5)return 1.;vec4 q=uShDM*vec4(p+n*.012,1.);vec3 c=q.xyz*.5+.5;vec2 e=abs(c.xy-.5)*2.;float k=smoothstep(1.,.86,max(e.x,e.y));if(k<=0.||c.z>1.)return 1.;return mix(1.,shSoft(uShD,c,.0007,1.4),k);}
+float sunBox(mat4 M,vec3 p,float ox,float b,float r){vec3 c=(M*vec4(p,1.)).xyz*.5+.5;vec2 e=abs(c.xy-.5)*2.;float k=smoothstep(.995,.86,max(e.x,e.y));if(k<=0.||c.z>1.)return 1.;return mix(1.,shSoft(uShD,vec3(c.x*.5+ox,c.y,c.z),b,r),k);}
+float sunDyn(vec3 p,vec3 n){if(uShOn.y<.5)return 1.;return min(sunBox(uShDM,p+n*.008,0.,.0008,2.2),sunBox(uShPM,p+n*.012,.5,.0007,1.4));}
+// \u59EB\u306E\u8DB3\u3082\u3068\u306E\u3001\u65E5\u9670\u3067\u3082\u6D88\u3048\u306A\u3044\u6DE1\u3044\u5F71
+float footAO(vec3 p,vec3 n){vec3 d=p-uFoot.xyz;float q=dot(d.xz,d.xz);if(q>1.4||uFoot.w<=0.)return 1.;return 1.-uFoot.w*exp(-q*6.5)*smoothstep(.45,.0,abs(d.y))*clamp(n.y,0.,1.);}
 vec2 envUv(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
 vec3 envRad(vec3 d,float rough){return decE(textureLod(uEnv,envUv(d),sqrt(clamp(rough,0.,1.))*6.5).rgb);}
 vec3 ambient(vec3 n){return mix(uSkyDn,uSkyUp,n.y*.5+.5);}
@@ -34514,7 +34519,7 @@ vec3 unoct(vec2 e){vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(n.y<0.){vec2 s=v
 float s8(float v){return (v>127.5?v-256.:v)/127.;}
 // \u89E6\u308C\u305F\u7269\u306E\u5F3E\u307F\uFF1AS0 = \u652F\u70B9 xyz\u30FB\u706F\u308A, S1 = \u4F38\u3073\u30FB\u50BE\u304D\u30FB\u50BE\u304F\u8EF8\u306E\u5411\u304D\u30FB\u6C34\u3084\u82B1\u306E\u91CF
 void poke(int sem,inout vec3 p,inout vec3 n,out float glow,out float aux){vec4 a=fetch(uSem,sem*2),b=fetch(uSem,sem*2+1);glow=a.w;aux=b.w;if(b.x!=0.||b.y!=0.){vec3 q=p-a.xyz;q.y*=1.+b.x;q.xz*=1.-b.x*.45;vec3 ax=vec3(cos(b.z),0.,sin(b.z));q=turn(q,ax,b.y);n=turn(n,ax,b.y);p=a.xyz+q;}}
-void spin(int sh,inout vec3 p,inout vec3 n){if(sh<0)return;vec4 a=fetch(uShaft,sh*2),b=fetch(uShaft,sh*2+1);p=a.xyz+turn(p-a.xyz,b.xyz,a.w);n=turn(n,b.xyz,a.w);}
+void spin(int sh,inout vec3 p,inout vec3 n){if(sh<0)return;vec4 a=fetch(uShaft,sh*3),b=fetch(uShaft,sh*3+1);p=a.xyz+turn(p-a.xyz,b.xyz,a.w)+fetch(uShaft,sh*3+2).xyz;n=turn(n,b.xyz,a.w);}
 float bloomAt(vec2 x){float o=0.;for(int i=0;i<${NB};i++){vec4 b=uBloom[i];if(b.z>0.)o=max(o,smoothstep(b.z+b.w,b.z-b.w,distance(x,b.xy)));}return o;}
 vec3 ripple(vec3 p,float soft){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=uRip[i].w;if(t>4.)continue;vec3 d=p-uRip[i].xyz;float r=length(d.xz)+abs(d.y)*.6;float f=r-t*5.5;float k=exp(-f*f*.9)*exp(-t*1.1)*exp(-r*.10);vec2 u=d.xz/max(.2,length(d.xz));o.xz+=u*k*soft*sin(f*2.6+1.2);o.y-=k*soft*.35;}return o;}
 vec3 sway(vec3 p,float ph,float k){float t=uTime;vec2 w=uWind.xy;float g=sin(p.x*.21+p.z*.17-t*1.1)*.5+sin(p.x*.07-p.z*.11-t*.53)*.5;float s=sin(t*(1.7+ph)+ph*17.+p.x*.6)*.5+sin(t*3.1+ph*39.)*.22;return vec3(w.x,0.,w.y)*(g*.7+s*.5)*k*uWind.z+vec3(s*.3,abs(s)*.1,-s*.24)*k*uWind.z;}
@@ -34527,7 +34532,7 @@ uniform vec4 uRip[${NR}],uRipC[${NR}],uPulse[4];uniform float uLamp;uniform samp
 // \u89E6\u308C\u305F\u6240\u304B\u3089\u5149\u306E\u8F2A\u304C\u9762\u3092\u3064\u305F\u3063\u3066\u5E83\u304C\u308B\u3002\u529B\u306E\u6CE2\u306F\u5730\u9762\u3092\u91D1\u8272\u306B\u6E21\u3063\u3066\u3044\u304F
 vec3 ringLight(vec3 p,vec3 c){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=uRip[i].w;if(t>2.6)continue;float r=distance(p,uRip[i].xyz),f=r-t*4.2;float k=exp(-f*f*(f>0.?16.:2.2))*exp(-t*1.5)*uRipC[i].w;o+=uRipC[i].rgb*k;}
  for(int i=0;i<4;i++){vec4 u=uPulse[i];if(u.w<=0.)continue;float r=distance(p.xz,u.xy),f=r-u.z;float k=exp(-f*f*(f>0.?1.2:.10))*u.w;o+=vec3(1.25,.80,.30)*k;}return (c*2.2+vec3(.05,.035,.02))*o;}
-vec3 shadeDyn(vec3 c,vec3 p,vec3 n){float s=sunDyn(p,n);if(s<.995){float l=sunStatic(p,n)*smoothstep(-.05,.12,dot(n,uSunDir));vec3 sh=mix(vec3(1.),vec3(.40,.47,.60),l*(1.-s));c*=sh;}return c;}
+vec3 shadeDyn(vec3 c,vec3 p,vec3 n){float s=sunDyn(p,n);if(s<.995){float l=sunStatic(p,n)*smoothstep(-.05,.12,dot(n,uSunDir));vec3 sh=mix(vec3(1.),vec3(.40,.47,.60),l*(1.-s));c*=sh;}return c*footAO(p,n);}
 vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s)*w.x+texture(uTexN,p.xz*s)*w.y+texture(uTexN,p.xy*s)*w.z;}
 `
 );
@@ -34559,12 +34564,12 @@ void main(){vec4 t=texture(uLeaf,vU);vec2 g=fwidth(vU)*vec2(2048.,1536.);float l
 void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);p+=ripple(p,.22);vL=aN.z<4.5?1.:0.;if(aN.z>4.5&&aN.z<5.5){float op=bloomAt(p.xz);vR=mix(aC.rgb*vec3(.66,.78,.62),aC.rgb,op);}else vR=aC.rgb;vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `uniform sampler2D uMass;in vec3 vP,vR,vN;in float vG;flat in float vL;${IN_ID}
 vec3 mass(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;return texture(uMass,p.zy*s).rgb*w.x+texture(uMass,p.xz*s+.37).rgb*w.y+texture(uMass,p.xy*s+.71).rgb*w.z;}
-void main(){vec3 n=normalize(vN);vec3 c=decE(vR);if(vL>.5){float D=distance(uCam,vP);vec3 m=mass(vP,n,2.1)*2.;float f=smoothstep(7.,24.,D);if(f>0.)m*=mix(vec3(1.),mass(vP,n,.83)*2.,f*.62);m=mix(m,m*m*.92,.45*(1.-.5*f));float q=tri(vP,n,.33).r;c*=m*(.74+.52*q);}else{vec4 t=tri(vP,n,5.);c*=.86+.28*t.r;}c=shadeDyn(c,vP,n);c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);}`,
+void main(){vec3 n=normalize(vN);vec3 c=decE(vR);if(vL>.5){float D=distance(uCam,vP);vec3 m=mass(vP,n,2.3)*2.;float f=smoothstep(7.,24.,D);if(f>0.)m=mix(m,sqrt(m)*mass(vP,n,1.15)*2.,f*.6);m=mix(m,m*m*.92,.40*(1.-f));m=mix(m,vec3(1.),.28*f);float q=tri(vP,n,.33).r;c*=m*(.74+.52*q);}else{vec4 t=tri(vP,n,5.);c*=.86+.28*t.r;}c=shadeDyn(c,vP,n);c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);}`,
     two: true
   },
   mover: {
     vs: `in vec2 aN;in vec4 aC,aR;in vec2 aU;out vec3 vP,vN,vA,vQ,vM;out vec4 vK,vD;out float vG;${OUT_ID}
-void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,q=p;vec3 n=unoct(aN);vec3 n0=n;ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);spin(id.y,p,n);float gl,aux;poke(id.x,p,n,gl,aux);float mk=aR.a;float me=mod(mk,16.);vK=vec4(aC.a,me/15.,floor(mk/16.),aux);vA=aC.rgb*aC.rgb;vM=aR.rgb/255.;vQ=q;vD=vec4(0.);if(id.y>=0){vec3 o=fetch(uShaft,id.y*2).xyz,ax=normalize(fetch(uShaft,id.y*2+1).xyz+vec3(0.,1e-5,0.));vec3 rd=p-o;rd-=ax*dot(rd,ax);vD=vec4(rd,smoothstep(.80,.95,abs(dot(n,ax))));}vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,q=p;vec3 n=unoct(aN);vec3 n0=n;ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);spin(id.y,p,n);float gl,aux;poke(id.x,p,n,gl,aux);float mk=aR.a;float me=mod(mk,16.);vK=vec4(aC.a,me/15.,floor(mk/16.),aux);vA=aC.rgb*aC.rgb;vM=aR.rgb/255.;vQ=q;vD=vec4(0.);vec4 ax4=id.y>=0?fetch(uShaft,id.y*3+1):vec4(1.);if(ax4.w<.5){vec3 o=fetch(uShaft,id.y*3).xyz,ax=normalize(ax4.xyz+vec3(0.,1e-5,0.));vec3 rd=p-o;rd-=ax*dot(rd,ax);vD=vec4(rd,smoothstep(.80,.95,abs(dot(n,ax))));}vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `in vec3 vP,vN,vA,vQ,vM;in vec4 vK,vD;in float vG;${IN_ID}
 void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float D=distance(uCam,vP);vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec4 t=tri(vQ,qn,1.3),t2=tri(vQ,qn,6.);float fd=1./(1.+D*.05);vec3 a=vA;float ro=vK.x,me=vK.y;if(me>.5){float w=(t.r-.5)*fd;a*=1.+w*.55;ro=clamp(ro+(t.g-.5)*.34*fd+(t2.b-.5)*.22*fd,.10,.9);a=mix(a,a*vec3(.55,.62,.50),smoothstep(.62,.86,t.b)*.55*fd);}else a*=1.+(t.r-.5)*.35*fd;
  vec3 amb=decE(vM);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=amb*.92+ambient(n)*.04;vec3 c;if(me>.5&&vD.w>.02){float rl=length(vD.xyz);c=mix(pbr(a,ro,me,n,v,am,s),brushed(a*(1.+.10*(texture(uTexN,vec2(rl*2.7,.37)).r-.5)*fd),ro,n,v,vD.xyz/max(rl,.02),am,s),vD.w*smoothstep(.05,.2,rl));}else c=pbr(a,ro,me,n,v,am,s);c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`,
@@ -34603,10 +34608,10 @@ var World = class {
     this.tex = tex;
     this.tris = 0;
     this.shafts = M2.shafts;
-    const ns = M2.shafts.length * 2, hs = Math.ceil(ns / 256);
+    const ns = M2.shafts.length * 3, hs = Math.ceil(ns / 256);
     this.shA = new Float32Array(256 * hs * 4);
     M2.shafts.forEach((s, i2) => {
-      this.shA.set([s[0], s[1], s[2], 0, s[3], s[4], s[5], 0], i2 * 8);
+      this.shA.set([s[0], s[1], s[2], 0, s[3], s[4], s[5], s[6] === 0 ? 1 : 0, 0, 0, 0, 0], i2 * 12);
     });
     this.shT = this.data(this.shA, hs);
     U.uShaft.value = this.shT;
@@ -34714,7 +34719,28 @@ var World = class {
     return n;
   }
   setAngle(i2, a) {
-    this.shA[i2 * 8 + 3] = a;
+    this.shA[i2 * 12 + 3] = a;
+    this.shaftDirty = true;
+  }
+  // 回転（四元数）と平行移動で動く部品：リンク・カム花・桶
+  setPose(i2, x2, y, z, w, dx, dy, dz) {
+    const o = i2 * 12, a = this.shA;
+    if (w < 0) {
+      x2 = -x2;
+      y = -y;
+      z = -z;
+      w = -w;
+    }
+    const s = Math.sqrt(x2 * x2 + y * y + z * z);
+    if (s > 1e-5) {
+      a[o + 4] = x2 / s;
+      a[o + 5] = y / s;
+      a[o + 6] = z / s;
+    }
+    a[o + 3] = 2 * Math.atan2(s, w);
+    a[o + 8] = dx;
+    a[o + 9] = dy;
+    a[o + 10] = dz;
     this.shaftDirty = true;
   }
   setSem(i2, glow, stretch, tilt, dir, aux) {
@@ -36117,6 +36143,26 @@ vec3 n=normalize(vN);float d=dot(n,uSunDir);vec3 r=c*(ambient(n)+uSunE*.3183*sun
 
 // viewer/src/power.js
 var RATE = [4.2, 3, 3.4, 2, 3.2, 4.6];
+var chainAt = (c2, s) => {
+  const { L: L2, U: U2, R: R4 } = c2, dx = U2[0] - L2[0], dy = U2[1] - L2[1], D2 = Math.hypot(dx, dy), ux = dx / D2, uy = dy / D2;
+  let nx = -uy, ny = ux;
+  if (ny < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const P = 2 * D2 + 2 * Math.PI * R4;
+  s = (s % P + P) % P;
+  if (s < D2) return [L2[0] + nx * R4 + ux * s, L2[1] + ny * R4 + uy * s];
+  s -= D2;
+  if (s < Math.PI * R4) {
+    const a2 = s / R4;
+    return [U2[0] + (nx * Math.cos(a2) + ux * Math.sin(a2)) * R4, U2[1] + (ny * Math.cos(a2) + uy * Math.sin(a2)) * R4];
+  }
+  s -= Math.PI * R4;
+  if (s < D2) return [U2[0] - nx * R4 - ux * s, U2[1] - ny * R4 - uy * s];
+  const a = (s - D2) / R4;
+  return [L2[0] - (nx * Math.cos(a) + ux * Math.sin(a)) * R4, L2[1] - (ny * Math.cos(a) + uy * Math.sin(a)) * R4];
+};
 var Power = class {
   constructor(shafts, world) {
     this.sh = shafts;
@@ -36126,6 +36172,35 @@ var Power = class {
     shafts.forEach((s, i2) => this.by[s[7]].push(i2));
     this.clock = 0;
     this.clockShown = -1;
+  }
+  // リンク仕掛け：受け持ちの軸の一回転ぶんの姿（32 コマ）を滑らかにつないで再生する。chain は二つの輪に掛かった鎖の桶
+  setLinks(M2, buf) {
+    const L2 = M2.links;
+    this.nk = L2.nk;
+    this.key = new Int16Array(buf);
+    this.lk = Array.from({ length: 7 }, () => []);
+    L2.s.forEach((s, i2) => this.lk[this.sh[s][7]].push({ s, d: L2.d[i2], o: i2 * L2.nk * 7, k: L2.sc[i2] / 32767 }));
+    this.ch = Array.from({ length: 7 }, () => []);
+    for (const c2 of M2.chain || []) for (const [s, s0] of c2.b) this.ch[this.sh[s][7]].push({ s, s0, c: c2 });
+    this.q = new Float32Array(7);
+  }
+  links(g) {
+    const t = this.g[g].tau, K = this.key, n = this.nk, q = this.q;
+    if (!K) return;
+    for (const l of this.lk[g]) {
+      let f = this.sh[l.d][6] * t / (2 * Math.PI);
+      f = (f - Math.floor(f)) * n;
+      const i1 = Math.min(n - 1, f | 0), u = f - i1, i0 = (i1 + n - 1) % n, i2 = (i1 + 1) % n, i3 = (i1 + 2) % n, a = l.o + i0 * 7, b = l.o + i1 * 7, c2 = l.o + i2 * 7, d = l.o + i3 * 7;
+      const w0 = u * (-0.5 + u * (1 - 0.5 * u)), w1 = 1 + u * u * (-2.5 + 1.5 * u), w2 = u * (0.5 + u * (2 - 1.5 * u)), w3 = u * u * (-0.5 + 0.5 * u);
+      const sg = (p) => K[p] * K[b] + K[p + 1] * K[b + 1] + K[p + 2] * K[b + 2] + K[p + 3] * K[b + 3] < 0 ? -1 : 1, sa2 = sg(a), sc = sg(c2), sd = sg(d);
+      for (let j = 0; j < 4; j++) q[j] = (K[a + j] * sa2 * w0 + K[b + j] * w1 + K[c2 + j] * sc * w2 + K[d + j] * sd * w3) / 32767;
+      for (let j = 4; j < 7; j++) q[j] = (K[a + j] * w0 + K[b + j] * w1 + K[c2 + j] * w2 + K[d + j] * w3) * l.k;
+      this.w.setPose(l.s, q[0], q[1], q[2], q[3], q[4], q[5], q[6]);
+    }
+    for (const { s, s0, c: c2 } of this.ch[g]) {
+      const a = chainAt(c2, s0), b = chainAt(c2, s0 + c2.v * t);
+      this.w.setPose(s, 0, 0, 0, 1, b[0] - a[0], b[1] - a[1], 0);
+    }
   }
   kick(g, k) {
     const q = this.g[g];
@@ -36153,7 +36228,8 @@ var Power = class {
       this.sp += Math.min(1, q.v / q.full) / 6;
       if (q.d === 0) continue;
       q.tau += q.d;
-      for (const s of this.by[i2]) this.w.setAngle(s, this.sh[s][6] * q.tau);
+      for (const s of this.by[i2]) if (this.sh[s][6]) this.w.setAngle(s, this.sh[s][6] * q.tau);
+      this.links(i2);
     }
     const c2 = clockSec - 1200;
     if (Math.abs(c2 - this.clockShown) > 0.01) {
@@ -36706,18 +36782,19 @@ var Shadows = class {
     this.r = r2;
     this.base = this.mk(4096);
     this.S = this.mk(4096);
-    this.D = this.mk(2048);
+    this.D = this.mk(4096, 2048);
     this.cs = this.cam(38, 150);
-    this.cd = this.cam(7.5, 44);
+    this.cd = this.cam(2.7, 24);
+    this.cp = this.cam(7.5, 44);
     this.n = 0;
     U.uShS.value = this.S.depthTexture;
     U.uShD.value = this.D.depthTexture;
     U.uShOn.value.set(0, 0);
   }
-  mk(n) {
-    const t = new DepthTexture(n, n, UnsignedShortType);
+  mk(n, m = n) {
+    const t = new DepthTexture(n, m, UnsignedShortType);
     t.minFilter = t.magFilter = NearestFilter;
-    return new WebGLRenderTarget(n, n, { depthTexture: t, format: RedFormat, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false });
+    return new WebGLRenderTarget(n, m, { depthTexture: t, format: RedFormat, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false });
   }
   cam(h, far) {
     const c2 = new OrthographicCamera(-h, h, h, -h, 0.1, far);
@@ -36768,18 +36845,27 @@ var Shadows = class {
     draw(this.cs, "mover");
     this.r.setRenderTarget(null);
   }
-  people(p, h, draw) {
-    const c2 = this.cd;
+  // 左半分：姫（半幅 2.7 m、1 画素 2.6 mm）。右半分：支度の台と花時計
+  people(p, q, h, draw) {
+    const c2 = this.cp, D2 = this.D, r2 = this.r;
     if (Math.abs(c2.right - h) > 0.01) {
       c2.left = c2.bottom = -h;
       c2.right = c2.top = h;
       c2.updateProjectionMatrix();
     }
-    this.aim(c2, p, U.uShDM.value, 2048);
-    this.r.setRenderTarget(this.D);
-    this.r.clear();
-    draw(c2, "people");
-    this.r.setRenderTarget(null);
+    this.aim(this.cd, p, U.uShDM.value, 2048);
+    this.aim(c2, q, U.uShPM.value, 2048);
+    const half = (x2, cam2, what) => {
+      D2.viewport.set(x2, 0, 2048, 2048);
+      D2.scissor.set(x2, 0, 2048, 2048);
+      D2.scissorTest = true;
+      r2.setRenderTarget(D2);
+      r2.clear();
+      draw(cam2, what);
+    };
+    half(0, this.cd, "princess");
+    half(2048, c2, "props");
+    r2.setRenderTarget(null);
     U.uShOn.value.y = 1;
   }
 };
@@ -39703,8 +39789,8 @@ var load = loading2(document.getElementById("load"));
 F.onProgress = load.set;
 async function boot() {
   const tb = new TexBaker(r), dec = new TextDecoder(), json = async (n) => JSON.parse(dec.decode(await F.bytes(n)));
-  F.want = 60335798;
-  const near2 = F.gz("near.bin"), mid = F.gz("mid.bin"), far = F.gz("far.bin"), nv = F.gz("nav.bin"), vx = F.gz("vox.bin"), vb = F.gz("veg.bin"), prP = loadPrincess("assets/princess/").catch((e) => {
+  F.want = 60417075;
+  const near2 = F.gz("near.bin"), mid = F.gz("mid.bin"), far = F.gz("far.bin"), nv = F.gz("nav.bin"), vx = F.gz("vox.bin"), vb = F.gz("veg.bin"), lb = F.gz("links.bin"), prP = loadPrincess("assets/princess/").catch((e) => {
     console.error("princess", e);
     return null;
   });
@@ -39741,7 +39827,7 @@ async function boot() {
   G2.texBytes = bytes2;
   const nav = G2.nav = new Nav(await nv, await vx), sound = G2.sound = new Sound(), fx = G2.fx = new Fx();
   scene.add(fx.group);
-  const power = G2.power = new Power(M2.shafts, w), touch = G2.touch = new Touch({ world: w, sem, power, sound, fx, mech: M2, wsem: W2.sems });
+  const power = G2.power = new Power(M2.shafts, w), _l = power.setLinks(M2, await lb), touch = G2.touch = new Touch({ world: w, sem, power, sound, fx, mech: M2, wsem: W2.sems });
   const rig = G2.rig = new Rig(cam, nav);
   const pr = G2.pr = await prP;
   const game = G2.game = new Game({ nav, world: w, touch, power, sound, fx, rig, pr });
@@ -39802,15 +39888,15 @@ function drawFor(c2, what) {
   show(false);
   G2.veg.group.visible = false;
   G2.spring.mesh.visible = false;
-  w.group.visible = what !== "people";
-  g.group.visible = what === "people";
-  if (pr) pr.group.visible = what === "people";
+  w.group.visible = what === "static" || what === "mover";
+  g.group.visible = what === "props";
+  if (pr) pr.group.visible = what === "princess";
   let undo = null;
   if (what === "static") w.setPass("depth", c2, (e) => (e.g === "solid" || e.g === "card" || e.g === "hull") && e.c.d < 60);
   else if (what === "mover") {
     w.setPass("depth", c2, (e) => e.g === "mover" && e.c.d < 50);
     G2.spring.mesh.visible = false;
-  } else if (what === "people") {
+  } else {
     const L2 = [...g.props];
     for (const p of L2) p.mesh.material = p.depth;
     g.clock.fl.material = g.clock.fd;
@@ -39864,8 +39950,9 @@ G2.draw = () => {
   r.info.reset();
   fc++;
   if (q.mv && g.power.sp > 0.01 && fc % q.mv === 0) G2.shad.movers(drawFor);
-  const noon = g.phase === "noon";
-  G2.shad.people(noon ? new Vector3(0, 0.5, 0) : new Vector3(g.pos.x, g.pos.y + 0.6, g.pos.z), noon ? 10.5 : 7.5, drawFor);
+  const noon = g.phase === "noon", me = new Vector3(g.pos.x, g.pos.y + 0.75, g.pos.z);
+  U.uFoot.value.set(g.pos.x, g.pos.y, g.pos.z, 0.42);
+  G2.shad.people(me, noon ? new Vector3(0, 0.5, 0) : me, noon ? 10.5 : 7.5, drawFor);
   G2.world.lodK = post.rt.height / (2 * Math.tan(cam.fov * Math.PI / 360));
   G2.veg.setPass("main");
   G2.tris = G2.world.setPass("main", cam);

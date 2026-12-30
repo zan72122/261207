@@ -13,7 +13,7 @@ const TIER = [{ d: 1.0, ms: 2, veg: .55, mv: 0, pr: 0, px: 3, thin: 2 }, { d: 1.
 G.tier = Q.has('q') ? +Q.get('q') : 2; const load = loading(document.getElementById('load')); F.onProgress = load.set;
 async function boot() {
   const tb = new TexBaker(r), dec = new TextDecoder(), json = async n => JSON.parse(dec.decode(await F.bytes(n))); F.want = __TOTAL__;
-  const near = F.gz('near.bin'), mid = F.gz('mid.bin'), far = F.gz('far.bin'), nv = F.gz('nav.bin'), vx = F.gz('vox.bin'), vb = F.gz('veg.bin'), prP = loadPrincess('assets/princess/').catch(e => { console.error('princess', e); return null; });
+  const near = F.gz('near.bin'), mid = F.gz('mid.bin'), far = F.gz('far.bin'), nv = F.gz('nav.bin'), vx = F.gz('vox.bin'), vb = F.gz('veg.bin'), lb = F.gz('links.bin'), prP = loadPrincess('assets/princess/').catch(e => { console.error('princess', e); return null; });
   const [W, M, sem] = await Promise.all([json('world.json'), json('mech.json'), json('../semantics.json')]); const tex = { pages: [], far: [] }; const aniso = 4;
   const T = async (n, o) => tb.make(await F.image(n), o); let bytes = 0;
   tex.sky = await T('sky.webp', { repeatS: true, mips: true, levels: 5 }); U.uEnv.value = await T('env.webp', { compress: false, repeatS: true }); U.uLeaf.value = await T('leaf.webp', { compress: false, levels: 7, aniso }); U.uMass.value = await T('mass.webp', { compress: false, repeatS: true, repeatT: true, mips: true, levels: 8, aniso }); U.uTexN.value = noiseTex();
@@ -21,7 +21,7 @@ async function boot() {
   for (let i = 0; i < W.pages; i++) { tex.pages[i] = await T(`page${i}.webp`, { levels: 6, aniso }); bytes += tex.pages[i].userData.bytes; }
   const w = G.world = new World(r, W, M, tex); const bufs = [await near, await mid, await far]; let k = 0; for (const c of W.chunks) { await w.addChunk(c, bufs[c.f]); if (++k % 60 === 0) await new Promise(f => setTimeout(f)); } scene.add(w.group);
   const sp = G.spring = makeSpring(); sp.u.uSemI.value = W.sems.findIndex(s => s[0] === 'spring.mainspring'); scene.add(sp.mesh); const vg = G.veg = new Veg(await vb, ST.map(s => [s.x, s.z, .72])); scene.add(vg.group); const sky = G.sky = makeSky(tex.sky); scene.add(sky); G.texBytes = bytes;
-  const nav = G.nav = new Nav(await nv, await vx), sound = G.sound = new Sound(), fx = G.fx = new Fx(); scene.add(fx.group); const power = G.power = new Power(M.shafts, w), touch = G.touch = new Touch({ world: w, sem, power, sound, fx, mech: M, wsem: W.sems }); const rig = G.rig = new Rig(cam, nav); const pr = G.pr = await prP;
+  const nav = G.nav = new Nav(await nv, await vx), sound = G.sound = new Sound(), fx = G.fx = new Fx(); scene.add(fx.group); const power = G.power = new Power(M.shafts, w), _l = power.setLinks(M, await lb), touch = G.touch = new Touch({ world: w, sem, power, sound, fx, mech: M, wsem: W.sems }); const rig = G.rig = new Rig(cam, nav); const pr = G.pr = await prP;
   const game = G.game = new Game({ nav, world: w, touch, power, sound, fx, rig, pr }); scene.add(game.group); if (pr) { scene.add(pr.group); pr.onStep = (f, p) => { const soft = game.pos.y < -1 || Math.hypot(p.x, p.z) > 8.7; sound.play(soft ? 'grass' : 'step', 0, .7); }; pr.pos.copy(game.pos); pr.yaw = game.yaw; }
   G.pick = new Picker(r); G.shad = new Shadows(r); size(); rig.at.copy(game.pos); warm(); await new Promise(f => setTimeout(f)); G.shad.garden(drawFor); G.ready = true; if (!DEV) start(); else load.off();
 }
@@ -32,9 +32,9 @@ addEventListener('resize', size); addEventListener('orientationchange', () => se
 // ---- 影や「指の下の番号」のための描き分け
 function show(v) { G.sky.visible = G.fx.group.visible = v; }
 function drawFor(c, what) {
-  const g = G.game, pr = G.pr, w = G.world; const st = [G.spring.mesh.visible, G.veg.group.visible, w.group.visible, g.group.visible, pr?.group.visible]; show(false); G.veg.group.visible = false; G.spring.mesh.visible = false; w.group.visible = what !== 'people'; g.group.visible = what === 'people'; if (pr) pr.group.visible = what === 'people'; let undo = null;
+  const g = G.game, pr = G.pr, w = G.world; const st = [G.spring.mesh.visible, G.veg.group.visible, w.group.visible, g.group.visible, pr?.group.visible]; show(false); G.veg.group.visible = false; G.spring.mesh.visible = false; w.group.visible = what === 'static' || what === 'mover'; g.group.visible = what === 'props'; if (pr) pr.group.visible = what === 'princess'; let undo = null;
   if (what === 'static') w.setPass('depth', c, e => (e.g === 'solid' || e.g === 'card' || e.g === 'hull') && e.c.d < 60); else if (what === 'mover') { w.setPass('depth', c, e => e.g === 'mover' && e.c.d < 50); G.spring.mesh.visible = false; }
-  else if (what === 'people') { const L = [...g.props]; for (const p of L) p.mesh.material = p.depth; g.clock.fl.material = g.clock.fd; const hid = []; if (pr) { for (const p of pr.all) if (p.depthMaterial) { p._m = p.mesh.material; p.mesh.material = p.depthMaterial; } else if (p.mesh.visible) { p.mesh.visible = false; hid.push(p.mesh); } } undo = () => { for (const p of L) p.mesh.material = p.main; g.clock.fl.material = g.clock.flm; if (pr) { for (const p of pr.all) if (p.depthMaterial) p.mesh.material = p._m; for (const m of hid) m.visible = true; } }; }
+  else { const L = [...g.props]; for (const p of L) p.mesh.material = p.depth; g.clock.fl.material = g.clock.fd; const hid = []; if (pr) { for (const p of pr.all) if (p.depthMaterial) { p._m = p.mesh.material; p.mesh.material = p.depthMaterial; } else if (p.mesh.visible) { p.mesh.visible = false; hid.push(p.mesh); } } undo = () => { for (const p of L) p.mesh.material = p.main; g.clock.fl.material = g.clock.flm; if (pr) { for (const p of pr.all) if (p.depthMaterial) p.mesh.material = p._m; for (const m of hid) m.visible = true; } }; }
   r.render(scene, c); undo?.(); show(true);[G.spring.mesh.visible, G.veg.group.visible, w.group.visible, g.group.visible] = st; if (pr) pr.group.visible = st[4];
 }
 function drawId(c) { const g = G.game, pr = G.pr, w = G.world, sp = G.spring.mesh, m = sp.material; show(false); g.group.visible = false; if (pr) pr.group.visible = false; w.setPass('id', c); G.veg.setPass('id'); sp.material = G.spring.id; r.render(scene, c); sp.material = m; G.veg.setPass('main'); g.group.visible = true; if (pr) pr.group.visible = true; show(true); }
@@ -42,7 +42,7 @@ let fc = 0;
 G.draw = () => {
   cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld); G.world.flush(); G.veg.update(cam); const g = G.game, q = TIER[G.tier]; r.info.reset(); fc++;
   if (q.mv && g.power.sp > .01 && fc % q.mv === 0) G.shad.movers(drawFor);
-  const noon = g.phase === 'noon'; G.shad.people(noon ? new THREE.Vector3(0, .5, 0) : new THREE.Vector3(g.pos.x, g.pos.y + .6, g.pos.z), noon ? 10.5 : 7.5, drawFor);
+  const noon = g.phase === 'noon', me = new THREE.Vector3(g.pos.x, g.pos.y + .75, g.pos.z); U.uFoot.value.set(g.pos.x, g.pos.y, g.pos.z, .42); G.shad.people(me, noon ? new THREE.Vector3(0, .5, 0) : me, noon ? 10.5 : 7.5, drawFor);
   G.world.lodK = post.rt.height / (2 * Math.tan(cam.fov * Math.PI / 360)); G.veg.setPass('main'); G.tris = G.world.setPass('main', cam); G.sky.userData.update(cam); post.begin(); r.clear(); r.render(scene, cam); post.end();
 };
 G.view = (p, t, fov = 43) => { cam.position.set(...p); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...t); G.draw(); r.getContext().finish(); return { calls: r.info.render.calls, tris: G.tris }; };

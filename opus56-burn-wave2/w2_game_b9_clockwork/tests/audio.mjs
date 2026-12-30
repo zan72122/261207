@@ -1,6 +1,6 @@
 // audio.mjs — 音を耳の代わりに数で確かめる：段ごとの大きさ・割れ・無音。wav も書き出す
-import { createRequire } from 'module'; import { build } from 'esbuild'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const { chromium } = createRequire(import.meta.url)('playwright');
-const H = path.dirname(fileURLToPath(import.meta.url)), out = process.argv[2]; const js = (await build({ entryPoints: [path.join(H, '../viewer/src/audio.js')], bundle: true, write: false, format: 'iife', globalName: 'A' })).outputFiles[0].text;
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const { chromium } = createRequire(import.meta.url)('playwright');
+const H = path.dirname(fileURLToPath(import.meta.url)), { build } = createRequire(path.join(H, '../viewer/'))('esbuild'), out = process.argv[2]; const js = (await build({ entryPoints: [path.join(H, '../viewer/src/audio.js')], bundle: true, write: false, format: 'iife', globalName: 'A' })).outputFiles[0].text;
 const b = await chromium.launch(), p = await b.newPage(); await p.addScriptTag({ content: js });
 const r = await p.evaluate(async () => {
   const T = 44, SR = 24000; const c = new OfflineAudioContext(2, SR * T, SR); window.AudioContext = function () { return c; }; c.resume = () => Promise.resolve(); const rs = OfflineAudioContext.prototype.resume; const s = new A.Sound(); s.start(); const ev = []; for (let k = 0; k <= 7; k++) ev.push([k * 4, () => s.music(k, k === 7 ? .7 : .55)]);
