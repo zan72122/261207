@@ -1,0 +1,393 @@
+<!doctype html>
+<!--
+対抗「きえた みずの かえりみち」
+原理：水はあたためられると見えない水蒸気になって空気にまじり、冷やされると見える水に戻る。コップの水滴は中身ではなく、空気が運んできた水（保存と可逆）。
+担い手：りぼんを付けた「みずのこ」。ぬれタオル→（体が透けてりぼんだけ見える）空気→冷たいコップの水滴→ふいたタオルへと、同じ子が一周する。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#C9F1E4 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs>
+  <path id="cloud" d="M-74 0C-96 -1 -94 -37 -59 -33C-49 -72 -4 -76 16 -47C36 -58 57 -41 57 -29C89 -32 95 -1 72 0Z"/>
+</defs>
+<rect width="960" height="540" fill="#BDEDE2"/>
+<g fill="#E4FBF4">
+  <use href="#cloud" transform="translate(470 96) scale(1.25)"/>
+  <use href="#cloud" transform="translate(622 214) scale(.85)"/>
+</g>
+<!-- warm air under the sun, cold air around the iced cup -->
+<path id="warm0" fill="#FFF0B3"/>
+<path id="warm1" fill="#FFE07C"/>
+<path id="chill0" fill="#DCEBFF"/>
+<path id="chill1" fill="#BCD9FF"/>
+<circle id="sun" cx="86" cy="66" r="54" fill="#FF9F2E"/>
+<path fill="#8FDDB2" d="M0 420V352Q86 296 176 344Q286 280 392 346Q500 292 604 348Q716 290 812 344Q900 306 960 336V440H0Z"/>
+<path fill="#5CC78C" d="M0 540V424Q240 384 480 414T960 410V540Z"/>
+<g fill="#45B27A"><ellipse cx="352" cy="504" rx="92" ry="12" id="shade"/><ellipse cx="146" cy="494" rx="124" ry="13"/><ellipse cx="786" cy="500" rx="140" ry="15"/></g>
+<!-- drying stand -->
+<g fill="#C8744B">
+  <rect x="36" y="186" width="16" height="306" rx="8"/><rect x="240" y="186" width="16" height="306" rx="8"/>
+  <rect x="18" y="480" width="52" height="16" rx="8"/><rect x="222" y="480" width="52" height="16" rx="8"/>
+</g>
+<rect x="22" y="180" width="248" height="17" rx="8.5" fill="#E39561"/>
+<!-- table and iced strawberry milk -->
+<g fill="#E39561"><rect x="772" y="400" width="28" height="92" fill="#C8744B"/><rect x="722" y="484" width="128" height="17" rx="8.5" fill="#C8744B"/><rect x="652" y="392" width="268" height="24" rx="12"/></g>
+<g id="cup" transform="translate(786 394)">
+  <path fill="#5B8DEF" d="M18 -266Q20 -273 27 -271T33 -262L16 -60H4Z"/>
+  <path fill="#E3F1FF" d="M-80 -196Q-80 -204 -72 -204H72Q80 -204 80 -196L67 -15Q65 0 50 0H-50Q-65 0 -67 -15Z"/>
+  <path fill="#FF94B4" d="M-69 -158H69L58 -19Q57 -9 47 -9H-47Q-57 -9 -58 -19Z"/>
+  <g id="ice">
+    <rect x="-27" y="-27" width="54" height="54" rx="12" fill="#FFFFFF" transform="translate(-30 -150) rotate(-14)"/>
+    <rect x="-25" y="-25" width="50" height="50" rx="12" fill="#CDE6FF" transform="translate(29 -153) rotate(15)"/>
+  </g>
+</g>
+<g id="cupKids"></g>
+<g id="princess">
+<g class="bob">
+<path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+<path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+</g>
+<g class="sL">
+<path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+<path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/>
+</g>
+<g class="sR">
+<path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+<path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+</g>
+<g class="gown">
+<path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+<path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+<path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+<path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+<path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+<path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+<circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+</g>
+<g class="aL" id="princess-aL"><g class="fL">
+<path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+<path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
+</g>
+<path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
+</g>
+<g class="aR" id="princess-aR"><g class="fR">
+<path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+<path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+</g>
+<path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+</g>
+<g class="head">
+<g fill="#FFBD80">
+<ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+<ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+</g>
+<path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+<g fill="#FF9F78">
+<ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+<ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+</g>
+<g class="look">
+<path class="br" fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/>
+<g class="ey">
+<g fill="#251925">
+<ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+<ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+</g>
+<g fill="#FFFEF6">
+<circle cx="-26.5" cy="96" r="2.7"/>
+<circle cx="23.5" cy="96" r="2.7"/>
+</g>
+</g>
+<path class="mo" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+</g>
+<path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+<path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+<path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+<path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+<g fill="#FFCE34">
+<circle cy="5" r="5"/>
+<circle cx="-33.5" cy="14.5" r="4.7"/>
+<circle cx="33.5" cy="14.5" r="4.7"/>
+</g>
+<path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+</g>
+</g>
+<g id="towel">
+  <path id="cloth" fill="#FFFDF4"/>
+  <path id="band0" fill="#FFB84D"/>
+  <path id="band1" fill="#FFB84D"/>
+  <g id="wet" fill="#A5D6FA"></g>
+</g>
+<g id="towelKids"></g>
+<use id="gripL" href="#princess-aL"/><use id="gripR" href="#princess-aR"/>
+<g id="airKids"></g>
+</svg>
+<script>
+(() => {
+"use strict";
+// ---- small tools (time in seconds, stage 960 x 540) ----
+const NS = "http://www.w3.org/2000/svg";
+const get = id => document.getElementById(id);
+const make = (tag, attrs, parent) => {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+};
+const put = (el, x, y, a = 0, s = 1, sy = s) =>
+  el.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${a.toFixed(2)}) scale(${s.toFixed(4)} ${sy.toFixed(4)})`);
+const show = (el, on) => { if (el.__on !== on) { el.__on = on; el.setAttribute("display", on ? "inline" : "none"); } };
+const mix = (a, b, u) => a + (b - a) * u;
+const clamp = v => Math.max(0, Math.min(1, v));
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const ease = u => u * u * (3 - 2 * u);
+const step = (t, a, b) => ease(ramp(t, a, b));
+const hold = (t, a, b, c, d) => step(t, a, b) - step(t, c, d);
+const bump = (t, a, b) => { const u = step(t, a, b); return 4 * u * (1 - u); };
+const TAU = Math.PI * 2;
+function keys(t, points) {
+  let [a, v] = points[0];
+  for (let i = 1; i < points.length; i++) {
+    const [b, w] = points[i];
+    if (t <= b) return mix(v, w, step(t, a, b));
+    a = b; v = w;
+  }
+  return v;
+}
+const track = (t, points) => [1, 2].map(j => keys(t, points.map(p => [p[0], p[j]])));
+const blink = (t, ...at) =>
+  1 - .94 * Math.max(0, ...at.map(b => hold(t, b - .12, b - .02, b + .02, b + .13)));
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const tint = (a, b, u) => {
+  const p = rgb(a), q = rgb(b);
+  return "#" + p.map((v, i) => Math.round(mix(v, q[i], clamp(u))).toString(16).padStart(2, "0")).join("");
+};
+// repeatable "random" number for the i-th thing
+const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// ---- the princess: every shape is the reference vector; only whole parts turn or slide ----
+function rig(root) {
+  const q = c => root.querySelector("." + c);
+  return { root, bob: q("bob"), head: q("head"), look: q("look"), ey: q("ey"), br: q("br"), mo: q("mo"),
+           aL: q("aL"), aR: q("aR"), fL: q("fL"), fR: q("fR"), sL: q("sL"), sR: q("sR"), gown: q("gown") };
+}
+// arm / fore: degrees the arm (shoulder) and forearm (elbow) are raised from the reference pose
+function pose(r, { x, y, s, lean = 0, tilt = 0, look = 0, down = 0, eyes = 1, brow = 0, smile = 0, mouth = 0,
+                   L = [0, 0], R = [0, 0], breath = 0, stride = 0, sy = s }) {
+  r.root.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s} ${sy}) rotate(${lean.toFixed(2)} 0 262)`);
+  const nod = `translate(0 ${breath.toFixed(2)}) rotate(${tilt.toFixed(2)} 0 141)`;
+  r.bob.setAttribute("transform", nod);
+  r.head.setAttribute("transform", nod);
+  r.look.setAttribute("transform", `translate(${look.toFixed(2)} ${down.toFixed(2)})`);
+  r.br.setAttribute("transform", `translate(0 ${(-brow).toFixed(2)})`);
+  r.ey.setAttribute("transform", `translate(0 100.5) scale(1 ${eyes.toFixed(3)}) translate(0 -100.5)`);
+  // smile 0 is exactly the reference mouth; mouth 1 is a small round "oh"
+  const w = mix(15.5 + 2.5 * smile, 5.5, mouth), d = mix(8 + 4 * smile, 4.5, mouth), m = 122 + 2 * mouth - smile;
+  r.mo.setAttribute("d", `M${-w} ${m} C${-w * .516} ${m + d} ${w * .516} ${m + d} ${w} ${m}`);
+  r.aL.setAttribute("transform", `rotate(${L[0].toFixed(2)} -38 156)`);
+  r.fL.setAttribute("transform", `rotate(${L[1].toFixed(2)} -50 174)`);
+  r.aR.setAttribute("transform", `rotate(${(-R[0]).toFixed(2)} 38 156)`);
+  r.fR.setAttribute("transform", `rotate(${(-R[1]).toFixed(2)} 50 174)`);
+  r.sL.setAttribute("transform", `translate(${-5 * stride} ${-9 * Math.max(0, stride)})`);
+  r.sR.setAttribute("transform", `translate(${5 * stride} ${9 * Math.min(0, stride)})`);
+}
+// where the hand is on the stage for the same numbers
+function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
+  const [a, f] = side < 0 ? L : R;
+  const turn = (p, c, deg) => {
+    const k = deg * Math.PI / 180, dx = p[0] - c[0], dy = p[1] - c[1];
+    return [c[0] + dx * Math.cos(k) - dy * Math.sin(k), c[1] + dx * Math.sin(k) + dy * Math.cos(k)];
+  };
+  let p = turn([side * 67, 189], [side * 50, 174], -side * f);
+  p = turn(p, [side * 38, 156], -side * a);
+  p = turn(p, [0, 262], lean);
+  return [x + s * p[0], y + s * p[1]];
+}
+
+const duration = 29;
+const girl = rig(get("princess"));
+const WATER = "#2B96EE", CUP = [786, 394], S = 1.22;
+const RIBBON = ["#F2396C", "#FF8A1F", "#8449D8", "#0E9E68", "#FFC400", "#FF6FB0", "#12479E", "#A9402A"];
+
+// one body that can be a round ball (tip 0) or a hanging drop (tip 1)
+function blob(r, k) {
+  const c = .552 * r, f = v => v.toFixed(2);
+  const ty = -r * (1 + .42 * k), hx = mix(.552, .2, k) * r, hy = mix(-1, -.82, k) * r, my = .1 * k * r, my2 = mix(-.552, -.42, k) * r;
+  return `M0 ${f(ty)}C${f(hx)} ${f(hy)} ${f(r)} ${f(my2)} ${f(r)} ${f(my)}C${f(r)} ${f(my + c)} ${f(c)} ${f(r)} 0 ${f(r)}C${f(-c)} ${f(r)} ${f(-r)} ${f(my + c)} ${f(-r)} ${f(my)}C${f(-r)} ${f(my2)} ${f(-hx)} ${f(hy)} 0 ${f(ty)}Z`;
+}
+function waterKid(i) {
+  const el = make("g", {}, get("towelKids"));
+  const body = make("path", {}, el);
+  const face = make("g", {}, el);
+  make("ellipse", { cx: -11.5, cy: 5.5, rx: 3.6, ry: 2.4, fill: "#FF9F9A" }, face);
+  make("ellipse", { cx: 11.5, cy: 5.5, rx: 3.6, ry: 2.4, fill: "#FF9F9A" }, face);
+  const eyes = make("g", { fill: "#251925" }, face);
+  make("ellipse", { cx: -6.4, rx: 2.3, ry: 4 }, eyes);
+  make("ellipse", { cx: 6.4, rx: 2.3, ry: 4 }, eyes);
+  const mouth = make("path", { fill: "none", stroke: "#632D32", "stroke-width": 1.9, "stroke-linecap": "round" }, face);
+  const bow = make("g", { fill: RIBBON[i], transform: "translate(11.5 -17) rotate(28)" }, el);
+  make("path", { d: "M0 0C-6 -9 -15 -9 -14 -1S-7 8 0 0C6 -9 15 -9 14 -1S7 8 0 0Z" }, bow);
+  make("circle", { r: 4.2 }, bow);
+  return { el, body, face, eyes, mouth, bow };
+}
+// place on the towel (from its top centre), place on the cup (from its foot), way through the air
+const kids = [
+  { slot: [-46, 152], site: [-72, -148], way: [[118, 226], [196, 116], [360, 66], [560, 84], [664, 160]] },
+  { slot: [2, 160], site: [30, -138], way: [[164, 220], [262, 128], [430, 112], [600, 56], [748, 84]] },
+  { slot: [48, 150], site: [-26, -112], way: [[214, 238], [288, 160], [330, 268], [470, 236], [640, 244]] },
+  { slot: [-22, 114], site: [73, -106], way: [[126, 190], [250, 74], [420, 40], [640, 62], [868, 120]] },
+  { slot: [28, 112], site: [-60, -62], way: [[196, 196], [312, 104], [500, 140], [580, 210], [634, 300]] },
+  { slot: [-50, 76], site: [18, -64], way: [[88, 190], [220, 110], [380, 90], [570, 118], [700, 92]] },
+  { slot: [50, 72], site: [-18, -26], way: [[222, 186], [330, 130], [486, 72], [620, 128], [640, 190]] },
+  { slot: [0, 70], site: [60, -30], way: [[150, 170], [280, 58], [470, 96], [690, 48], [892, 170]] },
+].map((k, i) => ({ ...k, i, go: 2.3 + .72 * i, fly: 7.4 + .25 * (i % 3), ...waterKid(i) }));
+kids.forEach(k => { k.damp = make("ellipse", { cx: k.slot[0], cy: k.slot[1] }, get("wet")); });
+
+function along(P, u) {
+  const n = P.length - 1, i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i;
+  const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)];
+  return [0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f));
+}
+function soft(cx, cy, rx, ry, t, n, amp) {
+  const P = [];
+  for (let i = 0; i < n; i++) {
+    const a = TAU * i / n, k = 1 + amp * Math.sin(t * 1.1 + i * 2.4);
+    P.push([cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a)]);
+  }
+  const m = i => { const p = P[i % n], q = P[(i + 1) % n]; return ((p[0] + q[0]) / 2).toFixed(1) + " " + ((p[1] + q[1]) / 2).toFixed(1); };
+  let d = "M" + m(0);
+  for (let i = 1; i <= n; i++) d += `Q${P[i % n][0].toFixed(1)} ${P[i % n][1].toFixed(1)} ${m(i)}`;
+  return d + "Z";
+}
+function into(kid, layer) { if (kid.layer !== layer) { kid.layer = layer; get(layer).appendChild(kid.el); } }
+
+function draw(t) {
+  const beam = hold(t, .6, 2.6, 9, 11.5);
+  get("warm0").setAttribute("d", soft(116, 170, 236 + 34 * beam, 250 + 40 * beam, t, 14, .04));
+  get("warm1").setAttribute("d", soft(104, 130, 168 + 40 * beam, 176 + 54 * beam, t + 2, 12, .045));
+  get("sun").setAttribute("r", 54 + 7 * beam + 2.5 * Math.sin(t * 2.2) * beam);
+  get("chill0").setAttribute("d", soft(CUP[0], CUP[1] - 118, 176, 196, t + 4, 14, .04));
+  get("chill1").setAttribute("d", soft(CUP[0], CUP[1] - 108, 134, 154, t + 1, 13, .045));
+  put(get("ice"), 0, 2 * Math.sin(t * 1.5));
+
+  // the princess: feels the towel, finds the cup, wipes it, hangs the towel again
+  const x = keys(t, [[0, 372], [5.4, 372], [6.9, 318], [15.3, 318], [15.9, 318], [17.6, 318], [20, 618], [23.2, 618], [25.6, 318], [27, 318], [28.4, 372], [29, 372]]);
+  const go = [[5.4, 6.9, 2], [17.6, 20, 5], [23.2, 25.6, 5], [27, 28.4, 2]];
+  let stride = 0, hop = 0;
+  for (const [a, b, n] of go) if (t > a && t < b) {
+    const q = Math.sin(ramp(t, a, b) * Math.PI * n), e = Math.min(1, 6 * ramp(t, a, b), 6 * (1 - ramp(t, a, b)));
+    stride = q * e; hop = Math.abs(q) * 7 * e;
+  }
+  const feel = hold(t, 6.7, 7.5, 9.6, 10.4), grab = hold(t, 16.2, 16.9, 17.1, 17.7), hang = hold(t, 25.7, 26.4, 26.5, 27.2);
+  const carry = hold(t, 16.9, 17.6, 20.1, 20.9) + hold(t, 22.9, 23.5, 25.7, 26.3);
+  const wipe = hold(t, 20.2, 21, 22.7, 23.4);
+  const oh = hold(t, 7.7, 8.2, 9.4, 10.1) + hold(t, 14.2, 14.7, 15.7, 16.4);
+  const joy = .35 * hold(t, 16, 16.8, 20, 21) + .9 * hold(t, 21.6, 22.6, 27.4, 28.6);
+  const rub = hold(t, 20.9, 21.2, 22.4, 22.7);
+  const body = {
+    x, y: 168 - hop, s: S,
+    L: [6 + 2.5 * Math.sin(t * 1.5) + 72 * feel + 84 * grab + 84 * hang - 4 * carry + 26 * oh * (1 - feel), 6 * feel + 10 * grab + 10 * hang + 26 * carry],
+    R: [6 + 2.5 * Math.sin(t * 1.5 + 1) - 4 * carry + 66 * wipe + 5 * Math.sin(t * 7) * rub + 34 * hold(t, 14.2, 14.8, 15.8, 16.4), 26 * carry + 16 * wipe],
+  };
+  pose(girl, {
+    ...body, stride,
+    tilt: keys(t, [[0, -3], [1.8, -5], [5, 3], [7.4, -6], [8.6, 5], [9.6, 5], [11, -4], [13, -4], [14.4, 7], [16, 4], [17, -5], [18, 0], [20.4, 6], [21.4, 3], [22, 7], [23, 3], [25.6, -5], [26.8, -6], [28.4, -3], [29, -3]]),
+    look: keys(t, [[0, -6], [7.6, -6], [8.3, 0], [9.4, 4], [10.4, 3], [11.4, -5], [13.2, -5], [14.2, 6], [15.8, 6], [16.4, -6], [17.4, -5], [18.2, 6], [23, 6], [23.8, -4], [29, -6]]),
+    down: keys(t, [[0, 2], [2, 1], [7, 3], [8, -4], [10.2, -5], [11.6, 0], [14.2, 1], [18, 2], [23, 3], [25.6, 0], [29, 2]]),
+    eyes: blink(t, 1.4, 4.4, 8.9, 12.3, 15.3, 17.9, 21.8, 24.6, 27.7), brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh), smile: joy, breath: Math.sin(t * 1.9),
+  });
+  const gt = girl.root.getAttribute("transform");
+  get("gripL").setAttribute("transform", gt); get("gripR").setAttribute("transform", gt);
+  get("shade").setAttribute("cx", x);
+
+  // the towel: on the bar, folded in her hands, over the cup, back again
+  const taken = hold(t, 16.7, 17.6, 25.7, 26.6), over = hold(t, 20.1, 21, 22.7, 23.4);
+  const held = [x, body.y + S * 178];
+  let tx = mix(146, held[0], taken), ty = mix(186, held[1], taken);
+  tx = mix(tx, CUP[0] + 5 + 9 * Math.sin(t * 7) * rub, over); ty = mix(ty, CUP[1] - 214 + 14 * rub, over);
+  const lift = 26 * (bump(t, 16.7, 17.6) + bump(t, 25.7, 26.6));
+  const fold = mix(1, .5, taken * (1 - over)), wide = mix(1, .9, taken * (1 - over));
+  const sway = (1 - taken) * (2 + 3 * step(t, 7, 9)) * Math.sin(t * 1.6);
+  put(get("towel"), tx, ty - lift);
+  const W = 80 * wide, H = 200 * fold;
+  const edge = (y, g) => `${(y / 200 * fold * sway * 1.4 + g * W).toFixed(1)}`;
+  get("cloth").setAttribute("d", `M${edge(0, -1)} 8Q${edge(0, -1)} 0 ${(-W + 8).toFixed(1)} 0H${(W - 8).toFixed(1)}Q${W} 0 ${W} 8L${edge(200, 1)} ${H - 8}Q${edge(200, .97)} ${H} ${edge(200, .86)} ${H}H${edge(200, -.86)}Q${edge(200, -.97)} ${H} ${edge(200, -1)} ${H - 8}Z`);
+  [[20, 0], [176, 1]].forEach(([y, i]) => get("band" + i).setAttribute("d", `M${edge(y, -1)} ${y * fold}H${edge(y, 1)}V${(y + 12) * fold}H${edge(y, -1)}Z`));
+
+  // water children
+  for (const k of kids) {
+    const T = k.go, end = T + k.fly, rest = end + 1.1;
+    const site = [CUP[0] + k.site[0], CUP[1] + k.site[1]];
+    const slot = [tx + k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4, ty - lift + k.slot[1] * fold];
+    const soak = step(t, 21.3 + .1 * k.i, 21.9 + .1 * k.i);
+    const wake = step(t, T - 1.3, T - .5);
+    let px, py, a = 0, s = 1, tip = 0, solid = 1, color = WATER, eye = 1, grin = 1;
+    if (t < T || t > 21.2) {                         // in the towel
+      into(k, "towelKids");
+      [px, py] = slot;
+      s = t > 21.2 ? soak : 1 + .1 * bump(t, T - 1, T);
+      eye = t > 21.2 ? mix(.14, 1, hold(t, 23, 23.6, 27.6, 28.4)) : mix(.14, 1, wake);
+      a = 5 * Math.sin(t * 5 + k.i) * hold(t, T - 1.2, T - .6, T + 9, T + 10);
+      show(k.el, s > .01);
+    } else {
+      show(k.el, true);
+      const u = ramp(t, T, end), v = mix(u, ease(u), .55);
+      const P = [slot, ...k.way, site];
+      [px, py] = along(P, v);
+      const free = hold(t, T + 1.2, T + 2.2, end - 1.6, end - .3);
+      px += 9 * Math.sin(t * 1.7 + k.i) * free; py += 9 * Math.cos(t * 1.4 + 2 * k.i) * free;
+      const cool = step(t, end - 2.1, end - .9);
+      const thin = hold(t, T + .2, T + 1.5, end - 2.1, end - .9);
+      solid = 1 - .8 * thin; color = tint(WATER, "#FFFFFF", clamp(thin * 1.6));
+      a = 13 * Math.sin(t * 1.9 + k.i) * free;
+      s = 1 + .14 * thin;
+      px += 1.6 * Math.sin(t * 26 + k.i) * hold(t, end - 1.7, end - 1.3, end - .6, end - .1);
+      tip = step(t, end - .3, rest);
+      eye = mix(blink(t, T + 3 + .4 * (k.i % 4), T + 5.6), .16, step(t, end + .2, end + 1));
+      grin = mix(1, .5, cool) + .3 * tip;
+      s *= 1 + .1 * bump(t, end + .1, end + .9);
+      into(k, t > rest ? "cupKids" : "airKids");
+    }
+    put(k.el, px, py, a, s);
+    k.body.setAttribute("d", blob(23, tip));
+    k.body.setAttribute("fill", color); k.body.setAttribute("fill-opacity", solid.toFixed(3));
+    k.eyes.setAttribute("transform", `translate(0 -3) scale(1 ${eye.toFixed(3)})`);
+    k.mouth.setAttribute("d", `M-4.6 5.6Q0 ${(5.6 + 5.6 * grin).toFixed(2)} 4.6 5.6`);
+    const damp = t < 21.2 ? 1 - step(t, T - .1, T + 1.1) : soak;
+    k.damp.setAttribute("rx", 37 * damp * wide); k.damp.setAttribute("ry", 35 * damp * fold);
+    k.damp.setAttribute("cx", k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4); k.damp.setAttribute("cy", k.slot[1] * fold);
+  }
+}
+
+// ---- clock: starts by itself, loops, and waits while the page is hidden ----
+let origin = performance.now(), last = origin;
+function tick() {
+  const now = performance.now();
+  if (!document.hidden) draw(((now - origin) / 1000) % duration);
+  last = now;
+}
+function frame() { tick(); requestAnimationFrame(frame); }
+let hiddenAt = document.hidden ? origin : null;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = performance.now();
+  else if (hiddenAt !== null) { origin += performance.now() - hiddenAt; hiddenAt = null; tick(); }
+});
+draw(0);
+requestAnimationFrame(frame);
+// some embedded views pause frame callbacks while still showing the page
+setInterval(() => { if (!document.hidden && performance.now() - last > 90) tick(); }, 50);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!doctype html>
+<!--
+穴「くうきの ふくろ」
+原理：あたたかい空気は水蒸気をたくさん抱えられるが、冷えると少ししか抱えられない（飽和）。抱えきれずにあふれた分が、冷たい面で水滴になる。
+担い手：水の玉をおなかに抱えた「くうきのふくろ」。暖かい所では大きいまま一つもこぼさず、冷たいコップにさわると縮んで玉があふれ、重くなって沈んでいく。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#9FE3F7 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs>
+  <path id="cloud" d="M-74 0C-96 -1 -94 -37 -59 -33C-49 -72 -4 -76 16 -47C36 -58 57 -41 57 -29C89 -32 95 -1 72 0Z"/>
+</defs>
+<rect width="960" height="540" fill="#9FE3F7"/>
+<circle cx="820" cy="84" r="58" fill="#FFD23F"/>
+<g fill="#E9FBFF">
+  <use href="#cloud" transform="translate(430 120) scale(1.2)"/>
+  <use href="#cloud" transform="translate(690 178) scale(.95)"/>
+  <use href="#cloud" transform="translate(930 226) scale(1.1)"/>
+</g>
+<!-- sea -->
+<path fill="#35B7D8" d="M0 262Q60 250 120 262T240 262T360 262T480 262T600 262T720 262T840 262T960 262V420H0Z"/>
+<path id="wave" fill="#1F9DC6" d="M-120 318Q-60 302 0 318T120 318T240 318T360 318T480 318T600 318T720 318T840 318T960 318T1080 318V430H-120Z"/>
+<!-- palm and sand -->
+<g>
+  <path fill="#C27A48" d="M52 470Q28 300 66 118L92 122Q66 300 98 470Z"/>
+  <g fill="#1FA97C">
+    <path d="M78 118Q10 40 -70 84Q-10 84 78 118Z"/><path d="M78 118Q20 130 -40 210Q50 190 78 118Z"/><path d="M78 118Q150 30 244 62Q160 76 78 118Z"/><path d="M78 118Q160 110 214 186Q120 178 78 118Z"/><path d="M78 118Q60 20 130 -30Q120 50 78 118Z"/>
+  </g>
+  <g fill="#8E5230"><circle cx="64" cy="126" r="15"/><circle cx="92" cy="132" r="15"/></g>
+</g>
+<path fill="#FFE6A8" d="M0 540V396Q170 356 380 384T760 380T960 392V540Z"/>
+<path fill="#FAD283" d="M0 540V486Q240 456 500 480T960 470V540Z"/>
+<g fill="#F4BE68"><ellipse id="shade" cx="200" cy="507" rx="100" ry="12"/><ellipse cx="590" cy="516" rx="190" ry="14"/></g>
+<!-- the box and the cold cup -->
+<rect x="446" y="440" width="288" height="78" rx="20" fill="#F0705E"/>
+<rect x="446" y="474" width="288" height="16" fill="#FFF3DF"/>
+<rect x="430" y="428" width="320" height="28" rx="14" fill="#FFF3DF"/>
+<g id="princess">
+<g class="bob">
+<path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+<path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+</g>
+<g class="sL">
+<path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+<path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/>
+</g>
+<g class="sR">
+<path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+<path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+</g>
+<g class="gown">
+<path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+<path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+<path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+<path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+<path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+<path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+<circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+</g>
+<g class="aL" id="princess-aL"><g class="fL">
+<path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+<path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
+</g>
+<path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
+</g>
+<g class="aR" id="princess-aR"><g class="fR">
+<path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+<path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+</g>
+<path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+</g>
+<g class="head">
+<g fill="#FFBD80">
+<ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+<ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+</g>
+<path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+<g fill="#FF9F78">
+<ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+<ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+</g>
+<g class="look">
+<path class="br" fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/>
+<g class="ey">
+<g fill="#251925">
+<ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+<ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+</g>
+<g fill="#FFFEF6">
+<circle cx="-26.5" cy="96" r="2.7"/>
+<circle cx="23.5" cy="96" r="2.7"/>
+</g>
+</g>
+<path class="mo" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+</g>
+<path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+<path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+<path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+<path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+<g fill="#FFCE34">
+<circle cy="5" r="5"/>
+<circle cx="-33.5" cy="14.5" r="4.7"/>
+<circle cx="33.5" cy="14.5" r="4.7"/>
+</g>
+<path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+</g>
+</g>
+<g id="cup" transform="translate(590 432)">
+  <path fill="#FF7A45" d="M26 -330Q28 -338 36 -336T43 -326L22 -70H8Z"/>
+  <path fill="#E2F6FF" d="M-98 -250Q-98 -260 -88 -260H88Q98 -260 98 -250L82 -18Q80 0 62 0H-62Q-80 0 -82 -18Z"/>
+  <path fill="#7ED95B" d="M-86 -204H86L72 -23Q71 -11 59 -11H-59Q-71 -11 -72 -23Z"/>
+  <g id="ice">
+    <rect x="-33" y="-33" width="66" height="66" rx="15" fill="#FFFFFF" transform="translate(-42 -194) rotate(-13)"/>
+    <rect x="-31" y="-31" width="62" height="62" rx="15" fill="#C9EEFB" transform="translate(32 -198) rotate(16)"/>
+    <rect x="-27" y="-27" width="54" height="54" rx="13" fill="#E8FAFF" transform="translate(-6 -152) rotate(36)"/>
+  </g>
+</g>
+<g id="bags"></g>
+<use id="grip" href="#princess-aR"/>
+</svg>
+<script>
+(() => {
+"use strict";
+// ---- small tools (time in seconds, stage 960 x 540) ----
+const NS = "http://www.w3.org/2000/svg";
+const get = id => document.getElementById(id);
+const make = (tag, attrs, parent) => {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+};
+const put = (el, x, y, a = 0, s = 1, sy = s) =>
+  el.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${a.toFixed(2)}) scale(${s.toFixed(4)} ${sy.toFixed(4)})`);
+const show = (el, on) => { if (el.__on !== on) { el.__on = on; el.setAttribute("display", on ? "inline" : "none"); } };
+const mix = (a, b, u) => a + (b - a) * u;
+const clamp = v => Math.max(0, Math.min(1, v));
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const ease = u => u * u * (3 - 2 * u);
+const step = (t, a, b) => ease(ramp(t, a, b));
+const hold = (t, a, b, c, d) => step(t, a, b) - step(t, c, d);
+const bump = (t, a, b) => { const u = step(t, a, b); return 4 * u * (1 - u); };
+const TAU = Math.PI * 2;
+function keys(t, points) {
+  let [a, v] = points[0];
+  for (let i = 1; i < points.length; i++) {
+    const [b, w] = points[i];
+    if (t <= b) return mix(v, w, step(t, a, b));
+    a = b; v = w;
+  }
+  return v;
+}
+const track = (t, points) => [1, 2].map(j => keys(t, points.map(p => [p[0], p[j]])));
+const blink = (t, ...at) =>
+  1 - .94 * Math.max(0, ...at.map(b => hold(t, b - .12, b - .02, b + .02, b + .13)));
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const tint = (a, b, u) => {
+  const p = rgb(a), q = rgb(b);
+  return "#" + p.map((v, i) => Math.round(mix(v, q[i], clamp(u))).toString(16).padStart(2, "0")).join("");
+};
+// repeatable "random" number for the i-th thing
+const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// ---- the princess: every shape is the reference vector; only whole parts turn or slide ----
+function rig(root) {
+  const q = c => root.querySelector("." + c);
+  return { root, bob: q("bob"), head: q("head"), look: q("look"), ey: q("ey"), br: q("br"), mo: q("mo"),
+           aL: q("aL"), aR: q("aR"), fL: q("fL"), fR: q("fR"), sL: q("sL"), sR: q("sR"), gown: q("gown") };
+}
+// arm / fore: degrees the arm (shoulder) and forearm (elbow) are raised from the reference pose
+function pose(r, { x, y, s, lean = 0, tilt = 0, look = 0, down = 0, eyes = 1, brow = 0, smile = 0, mouth = 0,
+                   L = [0, 0], R = [0, 0], breath = 0, stride = 0, sy = s }) {
+  r.root.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s} ${sy}) rotate(${lean.toFixed(2)} 0 262)`);
+  const nod = `translate(0 ${breath.toFixed(2)}) rotate(${tilt.toFixed(2)} 0 141)`;
+  r.bob.setAttribute("transform", nod);
+  r.head.setAttribute("transform", nod);
+  r.look.setAttribute("transform", `translate(${look.toFixed(2)} ${down.toFixed(2)})`);
+  r.br.setAttribute("transform", `translate(0 ${(-brow).toFixed(2)})`);
+  r.ey.setAttribute("transform", `translate(0 100.5) scale(1 ${eyes.toFixed(3)}) translate(0 -100.5)`);
+  // smile 0 is exactly the reference mouth; mouth 1 is a small round "oh"
+  const w = mix(15.5 + 2.5 * smile, 5.5, mouth), d = mix(8 + 4 * smile, 4.5, mouth), m = 122 + 2 * mouth - smile;
+  r.mo.setAttribute("d", `M${-w} ${m} C${-w * .516} ${m + d} ${w * .516} ${m + d} ${w} ${m}`);
+  r.aL.setAttribute("transform", `rotate(${L[0].toFixed(2)} -38 156)`);
+  r.fL.setAttribute("transform", `rotate(${L[1].toFixed(2)} -50 174)`);
+  r.aR.setAttribute("transform", `rotate(${(-R[0]).toFixed(2)} 38 156)`);
+  r.fR.setAttribute("transform", `rotate(${(-R[1]).toFixed(2)} 50 174)`);
+  r.sL.setAttribute("transform", `translate(${-5 * stride} ${-9 * Math.max(0, stride)})`);
+  r.sR.setAttribute("transform", `translate(${5 * stride} ${9 * Math.min(0, stride)})`);
+}
+// where the hand is on the stage for the same numbers
+function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
+  const [a, f] = side < 0 ? L : R;
+  const turn = (p, c, deg) => {
+    const k = deg * Math.PI / 180, dx = p[0] - c[0], dy = p[1] - c[1];
+    return [c[0] + dx * Math.cos(k) - dy * Math.sin(k), c[1] + dx * Math.sin(k) + dy * Math.cos(k)];
+  };
+  let p = turn([side * 67, 189], [side * 50, 174], -side * f);
+  p = turn(p, [side * 38, 156], -side * a);
+  p = turn(p, [0, 262], lean);
+  return [x + s * p[0], y + s * p[1]];
+}
+
+const duration = 31;
+const girl = rig(get("princess"));
+const CUP = [590, 432], S = 1.4;
+const WARM = "#FFB59A", BELLY = "#FFDCCB", COOL = "#9DB6F2", COOLBELLY = "#D5E1FF", WATER = "#1F7FE4", VAPOR = "#FFFFFF";
+
+function blob(r, k) {
+  const c = .552 * r, f = v => v.toFixed(2);
+  const ty = -r * (1 + .42 * k), hx = mix(.552, .2, k) * r, hy = mix(-1, -.82, k) * r, my = .1 * k * r, my2 = mix(-.552, -.42, k) * r;
+  return `M0 ${f(ty)}C${f(hx)} ${f(hy)} ${f(r)} ${f(my2)} ${f(r)} ${f(my)}C${f(r)} ${f(my + c)} ${f(c)} ${f(r)} 0 ${f(r)}C${f(-c)} ${f(r)} ${f(-r)} ${f(my + c)} ${f(-r)} ${f(my)}C${f(-r)} ${f(my2)} ${f(-hx)} ${f(hy)} 0 ${f(ty)}Z`;
+}
+// a fluffy edge: nine round bumps that breathe a little
+function fluff(rx, ry, puff, t) {
+  const n = 9, P = [];
+  for (let i = 0; i < n; i++) {
+    const a = TAU * (i + .5) / n + .05 * Math.sin(t * .9 + i), k = .93 + .02 * Math.sin(t * 1.7 + i * 2);
+    P.push([rx * k * Math.cos(a), ry * k * Math.sin(a)]);
+  }
+  let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+  for (let i = 1; i <= n; i++) {
+    const p = P[i - 1], q = P[i % n], r = Math.hypot(q[0] - p[0], q[1] - p[1]) * puff;
+    d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  }
+  return d + "Z";
+}
+// seats of the five water balls in a warm, wide belly
+const SEAT = [[-40, 6], [40, 8], [-21, 44], [22, 44], [0, 9]];
+// each bag: way to the cup, moment it touches, side it leans on, and where its four balls land
+const bags = [
+  { way: [[2.2, 1050, 120], [5.6, 372, 150], [6.7, 330, 236], [8, 338, 246], [9.4, 0, 0]], hit: 9.4, slow: 1.35, side: -1, y: 268, land: [[-92, -196], [-84, -132], [-48, -168], [-42, -96]] },
+  { way: [[8.6, 1060, 150], [12.9, 0, 0]], hit: 12.9, slow: 1, side: 1, y: 252, land: [[92, -204], [84, -140], [50, -172], [44, -104]] },
+  { way: [[11.4, 1060, 90], [15.8, 0, 0]], hit: 15.8, slow: .95, side: 0, x: 600, y: 226, land: [[2, -212], [-6, -138], [8, -62], [-58, -230]] },
+  { way: [[13.6, 1070, 60], [16.2, 640, 70], [18.4, 0, 0]], hit: 18.4, slow: .95, side: -1, y: 330, land: [[-76, -66], [-38, -40], [-10, -14], [-70, -20]] },
+  { way: [[14.8, 1070, 260], [19.2, 0, 0]], hit: 19.2, slow: .95, side: 1, y: 342, land: [[78, -74], [42, -48], [22, -20], [68, -18]] },
+].map((b, i) => {
+  const layer = make("g", {}, get("bags"));       // a bag and its own water stay together in depth
+  const el = make("g", {}, layer);
+  const arms = make("g", {}, el);
+  const aL = make("ellipse", { rx: 15, ry: 24 }, arms), aR = make("ellipse", { rx: 15, ry: 24 }, arms);
+  const body = make("path", { "fill-opacity": .86 }, el), belly = make("ellipse", {}, el);
+  const face = make("g", {}, el);
+  make("ellipse", { cx: -30, cy: 9, rx: 7, ry: 4.4, fill: "#FF8E7D" }, face);
+  make("ellipse", { cx: 30, cy: 9, rx: 7, ry: 4.4, fill: "#FF8E7D" }, face);
+  const eyes = make("g", { fill: "#251925" }, face);
+  make("ellipse", { cx: -17, rx: 4.6, ry: 8 }, eyes); make("ellipse", { cx: 17, rx: 4.6, ry: 8 }, eyes);
+  const mouth = make("path", { fill: "none", stroke: "#632D32", "stroke-width": 3.4, "stroke-linecap": "round" }, face);
+  const balls = SEAT.map((seat, j) => ({ seat, el: make("path", {}, layer) }));
+  return { ...b, i, el, arms, aL, aR, body, belly, face, eyes, mouth, balls };
+});
+
+function draw(t) {
+  put(get("wave"), 40 * Math.sin(t * TAU / duration * 3), 0);
+  put(get("ice"), 0, 2.4 * Math.sin(t * 1.5));
+
+  // princess: the cup is so cold that she shrinks too; she steps back; later she finds the water
+  const x = keys(t, [[0, 372], [3.6, 372], [5.4, 196], [22.6, 196], [24.4, 372], [31, 372]]);
+  let stride = 0, hop = 0;
+  for (const [a, b] of [[3.6, 5.4], [22.6, 24.4]]) if (t > a && t < b) {
+    const e = Math.min(1, 6 * ramp(t, a, b), 6 * (1 - ramp(t, a, b)));
+    stride = Math.sin(ramp(t, a, b) * Math.PI * 4) * e; hop = Math.abs(stride) * 7;
+  }
+  const reach = hold(t, .7, 1.5, 1.9, 2.3) + hold(t, 24.4, 25.3, 27.4, 28.3);
+  const brr = hold(t, 1.7, 2.1, 3, 3.6);
+  const breeze = hold(t, 6, 6.8, 7.8, 8.8);
+  const oh = hold(t, 10.6, 11.1, 12.2, 12.9) + hold(t, 24.6, 25, 25.7, 26.2);
+  const joy = .5 * breeze + .5 * hold(t, 13, 14, 23, 24) + hold(t, 25.9, 26.7, 29.6, 30.8);
+  const body = {
+    x: x + 1.5 * Math.sin(t * 30) * brr, y: 128 - hop + 9 * brr, s: S,
+    R: [6 + 2.5 * Math.sin(t * 1.5 + 1) + 47 * reach - 34 * brr + 16 * breeze + 26 * oh * (1 - reach), 12 * reach - 26 * brr + 8 * breeze],
+    L: [6 + 2.5 * Math.sin(t * 1.5) - 34 * brr + 16 * breeze + 22 * oh + 20 * hold(t, 26, 26.7, 28.6, 29.6), -26 * brr + 8 * breeze],
+  };
+  pose(girl, {
+    ...body, stride, sy: S * (1 - .035 * brr),
+    tilt: keys(t, [[0, 3], [1.5, 6], [2.1, 0], [3.4, 0], [5, -4], [6.8, -7], [8, -6], [9.4, 3], [11, 6], [13, 3], [16, 6], [19, 2], [22, 5], [25, 7], [26.6, 3], [27.6, 8], [29, 5], [31, 3]]),
+    look: keys(t, [[0, 6], [2, 6], [2.4, 0], [3.4, 0], [4, 5], [6, 5], [7, 0], [8.4, 0], [9.4, 6], [31, 6]]),
+    down: keys(t, [[0, 2], [1.4, 3], [3, 2], [6, -2], [8, -1], [9.6, 2], [14, 1], [24, 3], [28, 4], [30, 5], [31, 2]]),
+    eyes: Math.min(blink(t, .4, 4.6, 10.2, 14.3, 17.8, 21.2, 23.8, 27.2, 29.9), 1 - .9 * hold(t, 1.85, 2.1, 2.9, 3.3), 1 - .9 * hold(t, 6.6, 6.9, 7.6, 8)),
+    brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh + .8 * brr), smile: joy, breath: Math.sin(t * 1.9),
+  });
+  get("grip").setAttribute("transform", girl.root.getAttribute("transform"));
+  get("shade").setAttribute("cx", x);
+
+  // when the cup is full of drops they grow heavy and run down
+  const dropOff = i => { const a = 27.2 + 1.7 * rnd(i + 3); return ramp(t, a, a + 1.9); };
+
+  for (const b of bags) {
+    const h = b.hit, k = b.slow;
+    const start = b.way[0][0], end = h + 3.6 * k + 4;
+    const on = t > start && t < end;
+    show(b.el, on);
+    const small = step(t, h + .5 * k, h + 3.1 * k), size = mix(1, .54, small);
+    const chillU = step(t, h + .1, h + 1.6 * k);
+    const R = 82 * size;
+    const wall = y => 98 - 16 * (y + 0) / 260;                      // half width of the cup at a height
+    const half = wall(b.y - (CUP[1] - 260));
+    const lean = b.side ? [CUP[0] + b.side * (half + R * .9), b.y + 18 * small] : [b.x + 8 * Math.sin(t), b.y + 22 * small];
+    const pts = b.way.slice(0, -1).concat([[h, ...lean]]);
+    let [px, py] = t < h ? track(t, pts) : lean;
+    // cold air is heavy: it sinks away
+    const sink = ramp(t, h + 3.3 * k, end), sk = sink * sink;
+    px += (b.side < 0 ? -20 : 60) * step(t, h + 3.3 * k, h + 3.3 * k + 1.8) + (b.side < 0 ? -30 : 150) * sk;
+    py += 330 * sk * (b.side < 0 ? 1.15 : 1);
+    py += 7 * Math.sin(t * 1.3 + b.i) * (1 - small);
+    const press = b.side ? hold(t, h - .3, h + .5, h + 3.2 * k, h + 3.7 * k) : 0;
+    const shiver = 1.8 * Math.sin(t * 30) * hold(t, h + .3, h + .7, h + 2.6 * k, h + 3.2 * k);
+    const brush = b.i ? 0 : hold(t, 6.3, 6.9, 7.7, 8.4);
+    if (on) {
+      put(b.el, px + shiver, py, 3 * Math.sin(t * 1.1 + b.i) * (1 - small));
+      const rx = R * (1 - .1 * press - .07 * brush), ry = R * (1.02 + .06 * press + .05 * brush);
+      b.body.setAttribute("d", fluff(rx, ry, mix(.6, .72, small), t + b.i));
+      b.body.setAttribute("fill", tint(WARM, COOL, chillU));
+      b.belly.setAttribute("rx", rx * .78); b.belly.setAttribute("ry", ry * .56); b.belly.setAttribute("cy", ry * .32);
+      b.belly.setAttribute("fill", tint(BELLY, COOLBELLY, chillU));
+      const c = tint(WARM, COOL, chillU);
+      b.arms.setAttribute("fill", c);
+      put(b.aL, -rx * .98, ry * .2, mix(28, -20, small), size); put(b.aR, rx * .98, ry * .2, mix(-28, 20, small), size);
+      put(b.face, 0, -ry * .42, 0, mix(1, .7, small));
+      const shut = blink(t, h - 3.4, h - 1.2) * (1 - .86 * hold(t, h + .3, h + .7, h + 3.4 * k, h + 3.9 * k));
+      b.eyes.setAttribute("transform", `scale(1 ${shut.toFixed(3)})`);
+      const m = mix(7, -1.5, hold(t, h + .1, h + .6, h + 3.2 * k, h + 3.8 * k));
+      b.mouth.setAttribute("d", `M-8 9Q0 ${(9 + 1.6 * m).toFixed(2)} 8 9`);
+    }
+    b.balls.forEach((o, j) => {
+      const spill = j < 4 ? h + (1.15 + .5 * j) * k : 1e9;          // the fifth still fits
+      const jig = (1 - small) * 3.4;
+      const inX = px + shiver + (o.seat[0] * size * (j < 4 ? 1.08 : 1)) + jig * Math.sin(t * 3.1 + j * 1.9);
+      const inY = py + o.seat[1] * size + (j === 4 ? 14 * small : 0) + jig * Math.cos(t * 2.7 + j * 2.3);
+      if (t < spill) {
+        show(o.el, on);
+        if (!on) return;
+        const pop = 1 + .1 * step(t, spill - .5, spill);
+        put(o.el, inX, inY, 0, pop * (j === 4 ? mix(1, .86, small) : 1));
+        o.el.setAttribute("d", blob(17, 0)); o.el.setAttribute("fill", tint(VAPOR, "#8EC3F7", step(t, spill - .7, spill)));
+      } else {
+        const u = step(t, spill, spill + .95), off = dropOff(b.i * 4 + j);
+        show(o.el, off < 1);
+        const gx = CUP[0] + b.land[j][0], gy = CUP[1] + b.land[j][1];
+        const run = off * off, bottom = 8 - b.land[j][1];
+        const narrow = mix(1, .84, run * bottom / 250);
+        const X = CUP[0] + b.land[j][0] * narrow;
+        const splat = bump(t, spill + .75, spill + 1.45);
+        const gone = 1 - step(off, .86, 1);
+        put(o.el, mix(inX, off ? X : gx, u), mix(inY, gy + bottom * run, u) - 26 * Math.sin(Math.PI * u), 0, (1.08 + .12 * splat) * mix(.3, 1, gone), (1.08 - .1 * splat) * gone);
+        o.el.setAttribute("d", blob(17, step(t, spill + .5, spill + 1.5)));
+        o.el.setAttribute("fill", tint("#8EC3F7", WATER, u * 1.4));
+      }
+    });
+  }
+}
+
+// ---- clock: starts by itself, loops, and waits while the page is hidden ----
+let origin = performance.now(), last = origin;
+function tick() {
+  const now = performance.now();
+  if (!document.hidden) draw(((now - origin) / 1000) % duration);
+  last = now;
+}
+function frame() { tick(); requestAnimationFrame(frame); }
+let hiddenAt = document.hidden ? origin : null;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = performance.now();
+  else if (hiddenAt !== null) { origin += performance.now() - hiddenAt; hiddenAt = null; tick(); }
+});
+draw(0);
+requestAnimationFrame(frame);
+// some embedded views pause frame callbacks while still showing the page
+setInterval(() => { if (!document.hidden && performance.now() - last > 90) tick(); }, 50);
+})();
+</script>
+</body>
+</html>
