@@ -6,12 +6,12 @@ const v4 = (n, f) => Array.from({ length: n }, () => new THREE.Vector4(...f));
 export const NPL = 6, NBL = 14;
 export const U = {
   uTime: { value: 0 }, uWind: { value: new THREE.Vector4(.8, .3, 1, 0) }, uSun: { value: new THREE.Vector3(-.5, .55, -.6).normalize() }, uSunCol: { value: okv(.93, .06, 82, 3.2) }, uSky: { value: okv(.82, .035, 220, 1) }, uGnd: { value: okv(.6, .06, 110, .6) },
-  uFogA: { value: okv(.92, .06, 86, 1) }, uFogB: { value: okv(.62, .04, 175, .5) }, uFogP: { value: new THREE.Vector4(.012, .25, 0, 0) }, uRim: { value: .35 }, uGlow: { value: 0 },
+  uFogA: { value: okv(.92, .06, 86, 1) }, uFogB: { value: okv(.62, .04, 175, .5) }, uFogP: { value: new THREE.Vector4(.012, .25, 0, 0) }, uRim: { value: .35 }, uGlow: { value: 0 }, uTone: { value: 0 },
   uStat: { value: null }, uStatM: { value: new THREE.Matrix4() }, uDyn: { value: null }, uDynM: { value: new THREE.Matrix4() }, uShT: { value: new THREE.Vector4(1 / 2048, 1 / 1024, 1, 1) },
   uPL: { value: v4(NPL, [0, -99, 0, 1]) }, uPLc: { value: Array.from({ length: NPL }, () => new THREE.Vector3()) }, uPLn: { value: 0 }, uBlob: { value: v4(NBL, [0, -99, 0, .01]) }, uFoc: { value: new THREE.Vector3(0, -99, 0) }, uCamP: { value: new THREE.Vector3(0, -99, 0) }, uCut: { value: 2.1 },
 };
 export const LIGHT = /* glsl */`
-uniform vec3 uSun,uSunCol,uSky,uGnd,uFogA,uFogB;uniform vec4 uFogP,uShT;uniform float uTime,uRim,uGlow;uniform mat4 uStatM,uDynM;uniform vec3 uFoc;uniform highp sampler2DShadow uStat,uDyn;uniform vec4 uPL[${NPL}],uBlob[${NBL}];uniform vec3 uPLc[${NPL}];uniform int uPLn;
+uniform vec3 uSun,uSunCol,uSky,uGnd,uFogA,uFogB;uniform vec4 uFogP,uShT;uniform float uTime,uRim,uGlow,uTone;uniform mat4 uStatM,uDynM;uniform vec3 uFoc;uniform highp sampler2DShadow uStat,uDyn;uniform vec4 uPL[${NPL}],uBlob[${NBL}];uniform vec3 uPLc[${NPL}];uniform int uPLn;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float h31(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));} float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float tap(highp sampler2DShadow m,vec3 c,float r){ if(any(lessThan(c.xy,vec2(.004)))||any(greaterThan(c.xy,vec2(.996)))||c.z>1.)return 1.; float s=texture(m,c); s+=texture(m,c+vec3(.9,.3,0.)*r)+texture(m,c+vec3(-.4,.9,0.)*r)+texture(m,c+vec3(-.9,-.35,0.)*r)+texture(m,c+vec3(.35,-.9,0.)*r); s+=texture(m,c+vec3(1.5,-1.1,0.)*r)+texture(m,c+vec3(-1.4,1.2,0.)*r); return s/7.;}
