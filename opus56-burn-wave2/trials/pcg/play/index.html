@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>かわわたり</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--water:oklch(.74 .10 215);--grass:oklch(.80 .15 130);--stone:oklch(.76 .025 80);--leaf:oklch(.68 .15 134);--p0:oklch(.82 .155 78);--p1:oklch(.70 .18 22);--p2:oklch(.62 .16 285);--f0:oklch(.96 .02 90);--f1:oklch(.84 .11 5);--f2:oklch(.80 .11 300);--ink:oklch(.42 .06 50);--card:oklch(.97 .025 95)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:oklch(.83 .07 205);touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.btn{position:fixed;top:max(14px,env(safe-area-inset-top));width:68px;height:68px;border:0;border-radius:24px;background:var(--card);box-shadow:0 5px 0 oklch(.80 .06 80),0 10px 22px oklch(.35 .06 250/.28);padding:12px;z-index:5;touch-action:manipulation}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 oklch(.80 .06 80)}
+.btn svg{display:block;width:100%;height:100%}
+#home{left:max(14px,env(safe-area-inset-left))}
+#snd{right:max(14px,env(safe-area-inset-right));width:52px;height:52px;border-radius:19px;padding:10px}
+#snd .x{display:none}#snd.off .w{display:none}#snd.off .x{display:block}
+#hand{position:fixed;left:0;top:0;width:76px;height:76px;display:none;pointer-events:none;z-index:4;transform-origin:22px 6px;filter:drop-shadow(0 6px 6px oklch(.3 .06 250/.4))}
+#map{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;background:oklch(.62 .09 215/.55);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#map.open{display:flex}
+#isles{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;max-width:min(94vw,900px);padding:92px 0 20px}
+.isle{width:min(27vw,250px);min-width:150px;aspect-ratio:4/3;border:0;padding:9px;border-radius:38px;background:var(--card);box-shadow:0 8px 0 oklch(.80 .06 80),0 18px 34px oklch(.3 .06 250/.3);touch-action:manipulation}
+.isle.on{outline:9px solid var(--p0)}
+.isle:active{transform:translateY(6px);box-shadow:0 2px 0 oklch(.80 .06 80)}
+.isle svg{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button class="btn" id="home" aria-label="map"><svg viewBox="0 0 44 44"><path d="M3 30Q12 17 22 24T41 20V39Q41 42 38 42H6Q3 42 3 39Z" fill="var(--water)"/><path d="M8 24L22 9L36 24V33Q36 35 34 35H10Q8 35 8 33Z" fill="var(--f0)" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/><path d="M5 25L22 7L39 25" fill="none" stroke="var(--p1)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="24" width="8" height="11" rx="4" fill="var(--p0)" stroke="var(--ink)" stroke-width="2"/></svg></button>
+<button class="btn" id="snd" aria-label="sound"><svg viewBox="0 0 32 32"><path d="M4 12H10L17 6V26L10 20H4Z" fill="var(--ink)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path class="w" d="M21 11Q24 16 21 21M25 8Q30 16 25 24" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/><path class="x" d="M22 12L29 20M29 12L22 20" stroke="var(--p1)" stroke-width="3" stroke-linecap="round"/></svg></button>
+<svg id="hand" viewBox="0 0 76 76"><path d="M17 8q5-4 9 2l9 22 4-2q4-2 7 2 5-3 8 2 5-2 8 3l5 12q5 14-7 20-13 6-22-3L20 49q-3-5 2-7 3-1 8 3L15 15q-2-5 2-7Z" fill="var(--card)" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round"/></svg>
+<div id="map"><div id="isles"></div></div>
+<script src="boards.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
