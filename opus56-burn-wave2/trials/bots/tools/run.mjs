@@ -46,6 +46,7 @@ async function main() {
       for (const raw of list) {
         const bot = raw.replace('!', ''), cfg = { bot, gameSeed: j.seed, botSeed: j.seed, secs, rate, keepLog: j.needLog && bot === 'shortest', log: bot === 'twin' ? log : undefined };
         const r = await playOnce(browser, j.build, cfg); if (r.log) log = r.log; delete r.log; if (raw.endsWith('!')) continue;
+        r.series = r.series.map((m, i) => ({ t: i + 1, m })).filter(x => x.t % 10 === 0); // 途中経過は10秒ごとに残す
         appendFileSync(out, JSON.stringify({ build: j.build, bot, seed: j.seed, secs, rate, ...r }) + '\n'); doneN++;
         if (r.errors.length || r.problems.length) console.log('! ', j.build, bot, j.seed, r.errors[0] || '', r.problems[0] || '');
         if (A.verbose) console.log(j.build.padEnd(16), bot.padEnd(9), String(j.seed).padStart(3), JSON.stringify(r.metrics), 'tap', r.hand.taps, r.ms.boot + '+' + r.ms.play + 'ms'); else if (doneN % 40 === 0) console.log(`${doneN}/${total}  ${((Date.now() - t0) / 1000).toFixed(0)}秒`);
