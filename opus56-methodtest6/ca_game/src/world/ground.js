@@ -38,22 +38,22 @@ export class Ground {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 3; P[k] = ox + i * step; P[k + 1] = at(i, j); P[k + 2] = oz + j * step; const a = at(i - 1, j) - at(i + 1, j), b = at(i, j - 1) - at(i, j + 1), l = Math.hypot(a, 2 * step, b); N[k] = a / l; N[k + 1] = 2 * step / l; N[k + 2] = b / l; }
     let q = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (Math.abs(H[a] - H[d]) < Math.abs(H[b] - H[c])) { I[q++] = a; I[q++] = c; I[q++] = d; I[q++] = a; I[q++] = d; I[q++] = b; } else { I[q++] = a; I[q++] = c; I[q++] = b; I[q++] = b; I[q++] = c; I[q++] = d; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); this.normals = N;
-    const m = material({ fade: 1, defines: { FADEK: 'smoothstep(.35,.8,vP.y)' }, uniforms: { mA: { value: TEX.mossA }, mN: { value: TEX.mossN }, lA: { value: TEX.litA }, lN: { value: TEX.litN }, rA: { value: TEX.rockA }, rN: { value: TEX.rockN } },
+    const m = material({ uniforms: { mA: { value: TEX.mossA }, mN: { value: TEX.mossN }, lA: { value: TEX.litA }, lN: { value: TEX.litN }, rA: { value: TEX.rockA }, rN: { value: TEX.rockN } },
       vs: 'void vert(inout vec3 P, inout vec3 N){ P=position; N=normal; }', decl: 'uniform sampler2D mA,mN,lA,lN,rA,rN;',
       fs: /* glsl */`void frag(inout Surf s){
         vec4 st=texture2D(uStat,gridUV(vP)); vec2 p=vP.xz; vec3 N=s.n; float big=texture2D(uNoise,p*.023).r, mid=texture2D(uNoise,p*.11).g;
-        vec3 ma=texture2D(mA,p*.62).rgb, mn=texture2D(mN,p*.62).rgb; vec3 la=texture2D(lA,p*.40).rgb, ln=texture2D(lN,p*.40).rgb;
+        vec3 ma=texture2D(mA,p*.62).rgb, mn=texture2D(mN,p*.62).rgb; vec2 lp=p*.43+(big-.5)*.5; vec3 la=texture2D(lA,lp).rgb, ln=texture2D(lN,lp).rgb; vec3 l2=texture2D(lA,p.yx*.23+.4).rgb; la=mix(la,l2*1.1,smoothstep(.45,.62,mid)*.55)*vec3(1.08,1.,.9);
         float steep=smoothstep(.80,.52,N.y); vec2 sp=abs(N.x)>abs(N.z)?vP.zy:vP.xy; vec3 ra=texture2D(rA,sp*.45).rgb, rn=texture2D(rN,sp*.45).rgb;
         vec3 tuft=texture2D(mA,p*.17+.3).rgb; ma*=.72+.7*big; ma=mix(ma,ma*vec3(1.25,1.08,.72),smoothstep(.5,.75,mid)); 
         vec3 ms=texture2D(mA,sp*.62).rgb, mk=texture2D(mN,sp*.62).rgb; float side=smoothstep(.86,.66,N.y); ma=mix(ma,ms*(.72+.7*big),side); mn=mix(mn,mk,side); float wear=st.b; float kL=smoothstep(.36,.64,wear+(ln.b-mn.b)*.34+(mid-.5)*.25); 
         vec3 alb=mix(ma*1.12,la*1.15,kL); vec3 nn=mix(mn,ln,kL); float h=mix(mn.b,ln.b,kL);
-        float hang=smoothstep(.35,.7,mid+mn.b*.35); float kR=steep*(1.-hang*.85); vec3 earth=mix(ra*vec3(1.05,.95,.82),la*.9,.25); alb=mix(alb,earth,kR); nn=mix(nn,rn,kR); 
+        float hang=smoothstep(.35,.7,mid+mn.b*.35); float kR=steep*(1.-hang*.85); vec3 earth=mix(ra*vec3(.86,.76,.64),la*.75,.25); alb=mix(alb,earth,kR); nn=mix(nn,rn,kR); 
         vec2 d=(nn.xy-.5)*2.; s.n=normalize(N+vec3(d.x,0.,d.y)*(.75-.35*kL)*(N.y));
         float wetk=smoothstep(.02,-.05,vP.y)*uWet; alb*=mix(1.,.55,wetk); s.rough=mix(.95,.45,wetk); s.spec=mix(.35,.9,wetk);
         s.alb=alb*(.62+.38*smoothstep(.1,.6,h)); s.fuzz=(1.-kL)*.75; s.ao=mix(.75,1.,h);
         // 光がうつった苔
         float g=texture2D(uGlow,gridUV(vP)).a; if(g>.002){ float tips=smoothstep(.42,.85,mn.b+(big-.5)*.3)*(1.-kL*.75)*(1.-kR*.7); vec2 c=p*5.2; vec2 id=floor(c); vec2 o=vec2(h21(id),h21(id+7.3))*.7+.15; float dd=length(fract(c)-o); float on=step(.58,h21(id+3.1)); float star=smoothstep(.13,.02,dd)*on*(.65+.35*sin(uTime*1.7+h21(id)*40.)); float edge=smoothstep(.02,.35,g)*smoothstep(1.,.45,g);
-          s.emi=uGlowCol*(tips*.20*g+star*1.7*smoothstep(.25,.8,g)*(1.-kR)+edge*tips*.55); }
+          s.emi=uGlowCol*(tips*.34*g+star*2.4*smoothstep(.25,.8,g)*(1.-kR)+edge*tips*.55); }
       }` .replace('void frag', 'uniform float uWet;\nvoid frag') });
     m.uniforms.uWet = { value: 0 }; m.uniforms.uWet.value = this.b.stage && this.wet.some(v => v > .1) ? 1 : 0;
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false;
@@ -66,7 +66,7 @@ export class Ground {
       const k = j * nx + i, x = this.ox + i * this.step, z = this.oz + j * this.step, f = b.field.F[k]; const ao = Math.min(1, Math.max(.3, 1 - Math.max(0, A[k] - H[k]) * .85));
       const near = Math.max(ss(5.5, 1.5, Math.hypot(x - b.start.x, z - b.start.z)), ss(b.stage.plaza ? 12 : 6.5, b.stage.plaza ? 6 : 2, Math.hypot(x - b.goal.x, z - b.goal.z)));
       const op = this.open[k] = Math.min(1, Math.max(ss(.42, .68, n.fbm(x * .13 + 60, z * .13, 3) + (1 - f) * .12), near)); const q = n.fbm(x * .8 + 5, z * .8, 3);
-      const wear = ss(.40, .06, f + (q - .5) * .5) * (.45 + .55 * ss(.35, .6, n.fbm(x * .3, z * .3 + 33, 3)));
+      const wear = ss(.30, .02, f + (q - .5) * .55) * ss(.38, .60, n.fbm(x * .27, z * .27 + 33, 3)) * .95;
       T[k * 4] = ao * 255; T[k * 4 + 1] = (.3 + .7 * op) * 255; T[k * 4 + 2] = Math.min(1, wear) * 255; T[k * 4 + 3] = Math.min(1, f) * 255;
     }
     const t = new THREE.DataTexture(T, nx, nz); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.stat = t;

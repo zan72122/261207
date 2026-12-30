@@ -30,6 +30,8 @@ uniform sampler2DShadow uShadow; uniform mat4 uShadowM; uniform sampler2D uGlow,
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 gridUV(vec3 P){ return (P.xz-uGrid.xy)*uGrid.zw; }
+// カメラと主人公を結ぶ線から c までの距離で、0（見せる）〜1（消す）
+float segFade(vec2 c,float r){ if(uFade.z<0.) return 0.; vec2 a=uFade.xy, b=uPlayer.xz, d=b-a; float l=length(d)+1e-3; d/=l; float t=dot(c-a,d); if(t>l+r*.4) return 0.; t=clamp(t,-.5,l); return smoothstep(r+.55,r+.15,length(c-a-d*t)); }
 `;
 
 const FRAG = /* glsl */`
@@ -72,11 +74,11 @@ vec3 shade(Surf s, vec3 P){
 /** プレイヤーの手前をふさぐ物を、点描で透かす */
 const FADE = /* glsl */`
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
-void fadeNear(float k){ vec2 q=(gl_FragCoord.xy*uFade.w-uFade.xy); float d=length(q*vec2(1.,.8)); float z=smoothstep(uFade.z-.9,uFade.z-2.2,vZ); float r=(1.-smoothstep(.26,.5,d))*z; r=max(r,smoothstep(1.7,.7,vZ)); r*=FADEK; if(r*k>ign(gl_FragCoord.xy)*.94+.03) discard; }
+void fadeNear(float k){ float r=max(vFd,smoothstep(1.3,.6,vZ)*step(0.,uFade.z)); if(r>ign(gl_FragCoord.xy)*.94+.03) discard; }
 `;
 
 const VMAIN = /* glsl */`
-void main(){ vec3 P=vec3(0.), N=vec3(0.,1.,0.); vert(P,N); vP=P; vN=N; vec4 v=viewMatrix*vec4(P,1.); vZ=-v.z; gl_Position=projectionMatrix*v; }`;
+void main(){ vec3 P=vec3(0.), N=vec3(0.,1.,0.); vFd=0.; vert(P,N); vP=P; vN=N; vec4 v=viewMatrix*vec4(P,1.); vZ=-v.z; gl_Position=projectionMatrix*v; }`;
 
 export const lib = { mats: [] };
 /**
@@ -85,8 +87,8 @@ export const lib = { mats: [] };
  */
 export function material({ vs, fs, decl = '', vdecl = '', uniforms = {}, side = THREE.FrontSide, alpha = false, fade = 0, defines = {}, unlit = false, transparent = false, blending = THREE.NormalBlending, depthWrite = true, shadow = true, fog = true, polygonOffset = false }) {
   const all = { ...U, ...uniforms };
-  const vert = COMMON + 'varying vec3 vP,vN; varying float vZ;\n' + decl + vdecl + vs + VMAIN;
-  const frag = COMMON + 'varying vec3 vP,vN; varying float vZ;\n' + decl + FRAG + FADE + fs + /* glsl */`
+  const vert = COMMON + 'varying vec3 vP,vN; varying float vZ,vFd;\n' + decl + vdecl + vs + VMAIN;
+  const frag = COMMON + 'varying vec3 vP,vN; varying float vZ,vFd;\n' + decl + FRAG + FADE + fs + /* glsl */`
   void main(){ Surf s; s.alb=vec3(.5); s.n=normalize(vN)*(gl_FrontFacing?1.:FLIP); s.rough=.9; s.ao=1.; s.trans=0.; s.fuzz=0.; s.spec=1.; s.emi=vec3(0.); s.a=1.;
   ${fade ? `fadeNear(${fade.toFixed(2)});` : ''}
   frag(s);
@@ -95,8 +97,8 @@ export function material({ vs, fs, decl = '', vdecl = '', uniforms = {}, side = 
   const m = new THREE.ShaderMaterial({ uniforms: all, vertexShader: vert, fragmentShader: frag, side, transparent, blending, depthWrite, defines: { FADEK: '1.', FLIP: side === THREE.DoubleSide ? '-1.' : '1.', ...defines }, polygonOffset, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   if (alpha) m.alphaToCoverage = true;
   if (shadow) {
-    const dv = COMMON + 'varying vec3 vP,vN; varying float vZ;\n' + decl + vdecl + vs + VMAIN;
-    const df = COMMON + 'varying vec3 vP,vN; varying float vZ;\n' + decl + FRAG + (alpha ? fs : '') + `void main(){ ${alpha ? 'Surf s; s.a=1.; s.n=vec3(0.,1.,0.); frag(s); if(s.a<.5) discard;' : ''} gl_FragColor=vec4(1.); }`;
+    const dv = COMMON + 'varying vec3 vP,vN; varying float vZ,vFd;\n' + decl + vdecl + vs + VMAIN;
+    const df = COMMON + 'varying vec3 vP,vN; varying float vZ,vFd;\n' + decl + FRAG + (alpha ? fs : '') + `void main(){ ${alpha ? 'Surf s; s.a=1.; s.n=vec3(0.,1.,0.); frag(s); if(s.a<.5) discard;' : ''} gl_FragColor=vec4(1.); }`;
     m.userData.depth = new THREE.ShaderMaterial({ uniforms: all, vertexShader: dv, fragmentShader: df, side: THREE.DoubleSide, defines: { FADEK: '1.', FLIP: '1.', DEPTH_PASS: '', ...defines } });
   }
   lib.mats.push(m); return m;

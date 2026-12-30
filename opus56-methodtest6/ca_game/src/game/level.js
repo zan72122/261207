@@ -8,7 +8,7 @@ export class Level {
     if (this.plaza) { // 起こしたキノコは、広場の木のまわりに輪になって残る
       const n = Math.min(26, save.shrooms), r = rng32(b.seed ^ 5); for (let i = 0, k = 0; i < 400 && k < n; i++) { const a = b.goal.fx * 0 + i * 2.39996, d = 3.3 + (i % 9) * .52 + r() * .3, x = b.goal.x + Math.sin(a) * d, z = b.goal.z + Math.cos(a) * d; const dx = x - b.goal.x, dz = z - b.goal.z; if ((dx * b.goal.fx + dz * b.goal.fz) / d > .72) continue; if (b.big.concat(b.small).some(o => Math.hypot(o.x - x, o.z - z) < 1.15)) continue; const o = { x, z, cell: 0 }; (k % 3 === 0 ? b.big : b.small).push(o); k++; } }
     const G = this.G = new Ground(b, L), F = this.F = new Flora(b, G, L); this.glow = new Glow(G, b, L); const S = view.scene; this.objs = [backdrop(), G.mesh, F.group]; view.caster(G.mesh); F.cast.forEach(m => view.caster(m)); this.shafts = shafts(b, G, L); this.motes = motes(b, G, L); this.objs.push(this.shafts, this.motes); if (G.water) this.objs.push(G.water);
-    this.sh = new Shrooms(b, G, L, view); this.tree = new GreatTree(b, G, L, view, this.plaza ? 5 : st.big); this.objs.push(this.sh.group, this.tree.group);
+    this.sh = new Shrooms(b, G, L, view); this.tree = new GreatTree(b, G, L, view, this.plaza ? 5 : st.big, F.leafy); this.objs.push(this.sh.group, this.tree.group);
     // かくれが：動物が入っているしげみ
     this.hide = this.plaza ? null : hides(b, G, L, view); if (this.hide) this.objs.push(this.hide.mesh);
     this.objs.forEach(o => S.add(o)); this.N = b.nav; this.reach = flood(b.nav, b.start.x, b.start.z).d; this.path = new Pather(b.nav);

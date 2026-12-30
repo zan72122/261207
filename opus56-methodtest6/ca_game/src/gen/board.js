@@ -64,7 +64,7 @@ export function flood(N, x, z) {
   return { d, count: b };
 }
 
-export const REACH = { big: 1.5, small: 1.25, animal: 1.4, goal: 0.6 };
+export const REACH = { big: 1.6, small: 1.25, animal: 1.4, goal: 0.6 };
 
 /**
  * 到達可能性の検査。入口から、全部の大きなキノコ・小さなキノコ・動物・出口の前まで、
@@ -139,8 +139,12 @@ export function tryBoard(st, seed, tm = null) {
   const all = [...taken, ...sm]; const empty = dead.filter(q => !q.far && Math.hypot(q.cell % w - ex, ((q.cell / w) | 0) - ey) > 4.5 && d[q.cell] > 3 && !all.some(c => Math.hypot(c % w - q.cell % w, ((c / w) | 0) - ((q.cell / w) | 0)) <= 3.2));
   if (empty.length) { lap('place'); return { fail: 'emptyend', rawComps }; }
   lap('place');
-  const field = makeField(g, w, h, seed); lap('field');
-  const obstacles = [{ x: goal.x, z: goal.z, r: goal.r }, ...big.map(o => ({ x: o.x, z: o.z, r: 0.42 })), ...small.map(o => ({ x: o.x, z: o.z, r: 0.2 })), ...animals.map(o => ({ x: o.x, z: o.z, r: 0.38 }))];
+  const field = makeField(g, w, h, seed);
+  // 土手に埋まらないよう、場 F の低いほうへ少しずつ寄せる
+  const Fat = (x, z) => { const i = Math.round((x - field.ox) / field.step), j = Math.round((z - field.oz) / field.step); return field.F[j * field.nx + i]; };
+  const ease = (o, lim) => { for (let k = 0; k < 14 && Fat(o.x, o.z) > lim; k++) { const e = .4, gx = Fat(o.x + e, o.z) - Fat(o.x - e, o.z), gz = Fat(o.x, o.z + e) - Fat(o.x, o.z - e), l = Math.hypot(gx, gz) || 1; o.x -= gx / l * .13; o.z -= gz / l * .13; } };
+  big.forEach(o => ease(o, .13)); small.forEach(o => ease(o, .27)); animals.forEach(o => ease(o, .24)); lap('field');
+  const obstacles = [{ x: goal.x, z: goal.z, r: goal.r }, ...big.map(o => ({ x: o.x, z: o.z, r: 0.5 })), ...small.map(o => ({ x: o.x, z: o.z, r: 0.2 })), ...animals.map(o => ({ x: o.x, z: o.z, r: 0.38 }))];
   const nav = makeNav(field, obstacles); lap('nav');
   const b = { stage: st, seed, w, h, grid: g, rawGrid, rawComps, area, span: d[e], start, goal, big, small, animals, field, nav, obstacles, dead, dist: d };
   const bad = verifyBoard(b); lap('verify');

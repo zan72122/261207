@@ -135,7 +135,7 @@ def girl():
     def ckbone(v, nn, col, fur, gl): return col * (1 + .05 * noise(v, 45)[:, None]), fur, gl
     ck = Part([F(cloak, (-.31, .20, -.33), (.31, .71, .31), 1, red)], .0050, 9000, paint=ckbone, kind=3); m0 = ck.mesh
     def m1():
-        v, nn, t, c, f, g, w, a, k = m0(); W = np.zeros((len(v), 15)); q = ss(.62, .26, v[:, 1]) * .92; th = np.arctan2(v[:, 0], v[:, 2]); bk = np.clip(np.cos(th - np.pi), 0, 1) ** 1; L = np.clip(np.sin(th), 0, 1); R = np.clip(-np.sin(th), 0, 1); s = bk + L + R + 1e-6; W[:, 9] = q * bk / s; W[:, 10] = q * L / s; W[:, 11] = q * R / s; W[:, 1] = 1 - q; e = ss(.30, .235, v[:, 1]); c = mixc(c, srgb(.74, .11, 78), ss(.254, .250, v[:, 1] - .012 * np.cos(th * 5 + 1)) * .85); return v, nn, t, c, f, g, W, a, k
+        v, nn, t, c, f, g, w, a, k = m0(); W = np.zeros((len(v), 15)); q = ss(.62, .26, v[:, 1]) * .92; th = np.arctan2(v[:, 0], v[:, 2]); bk = np.clip(np.cos(th - np.pi), 0, 1) ** 1; L = np.clip(np.sin(th), 0, 1); R = np.clip(-np.sin(th), 0, 1); s = bk + L + R + 1e-6; W[:, 9] = q * bk / s; W[:, 10] = q * L / s; W[:, 11] = q * R / s; W[:, 1] = 1 - q; e = ss(.30, .235, v[:, 1]); return v, nn, t, c, f, g, W, a, k
     ck.mesh = m1
     # ずきん：頭を包む殻。うしろに小さくとがる
     hc = A(0, .862, -.006)
