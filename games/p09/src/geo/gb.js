@@ -39,7 +39,7 @@ export class GB {
     }
     const g = (ax, s) => id[`${ax}${s}`];
     for (const s of [-1, 1]) for (let ax = 0; ax < 3; ax++) { const k = (a, c) => { const sg = [0, 0, 0]; sg[ax] = s; sg[(ax + 1) % 3] = a; sg[(ax + 2) % 3] = c; return g(ax, sg); }; s > 0 ? this.q(k(-1, -1), k(1, -1), k(1, 1), k(-1, 1)) : this.q(k(-1, -1), k(-1, 1), k(1, 1), k(1, -1)); }
-    for (let ax = 0; ax < 3; ax++) { const a2 = (ax + 1) % 3, a3 = (ax + 2) % 3; for (const s2 of [-1, 1]) for (const s3 of [-1, 1]) { const mk = (v) => { const sg = [0, 0, 0]; sg[ax] = v; sg[a2] = s2; sg[a3] = s3; return sg; }; const A = g(a2, mk(-1)), B = g(a2, mk(1)), Cc = g(a3, mk(1)), D = g(a3, mk(-1)); s2 * s3 > 0 ? this.q(A, B, Cc, D) : this.q(A, D, Cc, B); } }
+    for (let ax = 0; ax < 3; ax++) { const a2 = (ax + 1) % 3, a3 = (ax + 2) % 3; for (const s2 of [-1, 1]) for (const s3 of [-1, 1]) { const mk = (v) => { const sg = [0, 0, 0]; sg[ax] = v; sg[a2] = s2; sg[a3] = s3; return sg; }; const A = g(a2, mk(-1)), B = g(a2, mk(1)), Cc = g(a3, mk(1)), D = g(a3, mk(-1)); s2 * s3 > 0 ? this.q(A, D, Cc, B) : this.q(A, B, Cc, D); } }
     for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const s = [x, y, z], A = g(0, s), B = g(1, s), Cc = g(2, s); x * y * z > 0 ? this.t(A, B, Cc) : this.t(A, Cc, B); }
     return this;
   }
@@ -72,8 +72,8 @@ export class GB {
       for (let j = 0; j <= sd; j++) { const a = j / sd * Math.PI * 2 + tw, c = Math.cos(a), s = Math.sin(a), fl = o.flat || 1, w = o.wob ? o.wob(a, t) : 1; row.push(this.v(pts[i].x + (S.x * c + U.x * s * fl) * r * w, pts[i].y + (S.y * c + U.y * s * fl) * r * w, pts[i].z + (S.z * c + U.z * s * fl) * r * w, S.x * c + U.x * s, S.y * c + U.y * s, S.z * c + U.z * s, len + (o.uo || 0), a * Math.max(r, .02) * 1.2, col)); }
       rows.push(row);
     }
-    for (let i = 0; i < N - 1; i++) for (let j = 0; j < sd; j++) this.q(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
-    if (o.caps !== false && !o.closed) for (const e of [0, N - 1]) { const d = V().subVectors(pts[e], pts[e ? N - 2 : 1]).normalize(); const r = R(e / (N - 1)); if (r < .002) continue; const c = this.v(pts[e].x + d.x * r * .5, pts[e].y + d.y * r * .5, pts[e].z + d.z * r * .5, d.x, d.y, d.z); for (let j = 0; j < sd; j++) e ? this.t(rows[e][j], rows[e][j + 1], c) : this.t(rows[e][j + 1], rows[e][j], c); }
+    for (let i = 0; i < N - 1; i++) for (let j = 0; j < sd; j++) this.q(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]);
+    if (o.caps !== false && !o.closed) for (const e of [0, N - 1]) { const d = V().subVectors(pts[e], pts[e ? N - 2 : 1]).normalize(); const r = R(e / (N - 1)); if (r < .002) continue; const c = this.v(pts[e].x + d.x * r * .5, pts[e].y + d.y * r * .5, pts[e].z + d.z * r * .5, d.x, d.y, d.z); for (let j = 0; j < sd; j++) e ? this.t(rows[e][j + 1], rows[e][j], c) : this.t(rows[e][j], rows[e][j + 1], c); }
     return this;
   }
   // 曲面 f(u,v)->[x,y,z] 両面・厚みあり
