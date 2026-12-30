@@ -85,7 +85,7 @@ const panX = x => clamp((x / W - .5) * 1.5, -.8, .8);
   if (i < 0) i = floor(random() * P.T.length); const t = P.T[i], c = P.track, info = P.info; P.tap(i); t.glow = 1; const s = music.tap(c, i, panX(x)); const a = ani[c]; a.pt = 1; a.sleep = false; a.wob = 1; S.idle = 0; if (P.gone) a.sing = 1; else { P.hot = gt; S.focus = 1; S.near = P; }
   fx.ring(t.wp, c, 1.25); fx.spark(t.wp, c, 9, { speed: 2.2, size: .3 }); if (info.water) { world.ripple(t.wp.x, t.wp.z, 1.3); fx.bits(t.wp, info.bits, 7, { kind: 2, size: .1, up: 2.8, grav: 5, life: .9, side: .45 }); } else fx.bits(t.wp, info.bits, info.leafy ? 26 : 9, { kind: info.bk ?? 0, size: info.leafy ? .24 : .15, up: info.leafy ? 3 : 1.5, spread: info.leafy ? 1 : .3, grav: 1.3, life: 2 });
   if (s >= 0) fx.toss(t.wp, wheel.slot(c, s), c, .85, v => { const L = music.pat.get(c); if (L) wheel.sync(c, L); else if (((music.rec.get(c) || {}).notes || L0).has(s)) wheel.set(c, s, 1); wheel.fl[TRACKS.indexOf(c) * 16 + s] = 1; fx.spark(v, c, 5, { speed: 1, size: .35 }); bearStir(.4); });
-  if (P.gone) S.tphi = S.phi; else { const q = ang(P.phi - S.phi), w = P.info.water ? .2 : .17; if (abs(abs(q) - w) > .06) S.tphi = P.phi - (q < 0 && abs(q) < .34 ? -w : w); else S.tphi = S.phi; } S.hold = false;
+  if (!P.gone) { const q = ang(P.phi - S.phi), w = P.info.water ? .2 : .17; if (abs(abs(q) - w) > .06) S.tphi = P.phi - (q < 0 && abs(q) < .34 ? -w : w); else S.tphi = S.phi; S.hold = false; }
 }
 /*@意味 指：なかまをさわる*/ function hitAnimal(a, x) { S.idle = 0; a.joy = .7; a.wob = .6; const n = ROLE[a.name].lanes.length; a.lane = ((a.lane ?? -1) + 1) % n; TV2.copy(a.p).y += a.e.h * .8; fx.ring(TV2, a.name, 1.2); fx.spark(TV2, a.name, 8, { speed: 1.8, up: 1 });
   if (music.scene === 'finale' || music.scene === 'await' || music.scene === 'fermata') { music.cheer(a.name); a.sing = 1; return; }
@@ -97,26 +97,28 @@ function down(id, x, y) {
   unlock(); S.idle = 0; S.touchT = gt; if (!ready) { S.want = 1; return; } if (S.mode === 'title') { start(); ptr.set(id, { x, y, x0: x, y0: y, t: gt, kind: 'none' }); return; }
   const o = { x, y, x0: x, y0: y, t: gt, kind: 'walk', last: null }; ptr.set(id, o); const sc = music.scene;
   if (sc === 'await' || sc === 'fermata') { o.kind = 'sky'; cue(); return; }
-  const h = pick(x, y); if (h && h.P) { o.kind = 'play'; o.last = h.P.T[h.i]; hitPlace(h.P, h.i, x); return; } if (h && h.a) { o.kind = 'play'; o.last = h.a; hitAnimal(h.a, x); return; }
-  if (S.mode === 'walk') { if (h && h.bear) { bearStir(1); music.play('bear', 'snore:0', gt, .12, { rate: 1.25, stop: .3 }); TV2.copy(bear.p).y += 2.4; fx.ring(TV2, 'bear', 1.6); o.kind = 'none'; return; } /*@意味 指：女の子をさわる*/ if (h && h.girl) { girl.joy = .8; girl.sing = .8; music.play('hum', `hum:${[71, 74, 79][floor(random() * 3)]}:0`, gt, .2, { hand: true }); music.roll(); o.kind = 'none'; return; } if (touchForest(x, y, o)) { o.kind = 'forest'; return; } walkTo(x, y); S.hold = true; return; }
+  const h = pick(x, y); if (h && h.P) { o.kind = 'play'; o.soft = h.P.gone; o.last = h.P.T[h.i]; hitPlace(h.P, h.i, x); if (h.P.gone && atEdge(x)) { o.kind = 'walk'; walkTo(x); S.hold = true; } return; } if (h && h.a) { o.kind = 'play'; o.last = h.a; hitAnimal(h.a, x); return; }
+  if (S.mode === 'walk') { if (h && h.bear) { bearStir(1); music.play('bear', 'snore:0', gt, .12, { rate: 1.25, stop: .3 }); TV2.copy(bear.p).y += 2.4; fx.ring(TV2, 'bear', 1.6); o.kind = 'forest'; return; } /*@意味 指：女の子をさわる*/ if (h && h.girl) { girl.joy = .8; girl.sing = .8; music.play('hum', `hum:${[71, 74, 79][floor(random() * 3)]}:0`, gt, .2, { hand: true }); music.roll(); o.kind = 'girl'; return; } if (touchForest(x, y, o)) { o.kind = 'forest'; return; } walkTo(x, y); S.hold = true; return; }
   o.kind = 'sky'; if (h && h.bear) { hitBear(); return; } if (S.mode === 'encore' && moonHit(x, y)) { dawn(); return; } sky(x, y, 1, o);
 }
 // 森にふれる：花・木・しげみ・きのこは鳴り、遠くの空はやまびこを返す。true なら歩かない（なぞると、ふれた物が順に鳴る）
-function touchForest(x, y, f, slide) { const edge = abs(x / W - .5) > .3, stay = !edge; // 画面のはしは、何にふれてもそちらへ歩く
+function touchForest(x, y, f, slide) { const stay = !atEdge(x); // 画面のはしは、何にふれてもそちらへ歩く
   /*@意味 指：おとの花をさわる*/ { let b = -1, bd = min(W, HH) * .055; const o = {}; for (let i = 0; i < 128; i++) if (flowers.on[i] && abs(ang(flowers.phi[i] - S.camPhi)) < .6) { scr(flowers.head(i, TV3), o); const d = hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = i; } } if (b >= 0) { if (f.last !== b) { f.last = b; ringFlower(b); } return stay; } }
   /*@意味 指：木やきのこをさわる*/ { const o = nature.pick(x, y, S.camPhi, scr, pxAt, cam.position); if (o) { if (f.last === o) return stay; f.last = o; const s = o.s ?? 1, big = clamp(1 - (s - .6) / (o.k === 'tree' ? .8 : 1), 0, 1); music.nature(o.k, big, panX(x)); nature.shake(o, gt, 1); nature.top(o, TV3); const m = music.moodI;
     if (o.k === 'tree') { fx.bits(TV3, [['#9ccb4a', '#c9dd62', '#6fae3c'], ['#ff8a3c', '#ffc24a', '#e8622c'], ['#8fd6e0', '#c9b6ff', '#6fb8d0']][m], 9, { spread: 2.2, up: .3, grav: .5, life: 3.4, size: .19 }); fx.spark(TV3, '#fff0b8', 7, { speed: 1.6, size: .26 }); } else if (o.k === 'bush') { fx.bits(TV3, [['#9ccb4a', '#c9dd62'], ['#ff9a3c', '#ffd24a'], ['#8fd6e0', '#c9b6ff']][m], 7, { spread: .7, up: 1.9, grav: 1.1, life: 1.6, size: .15 }); fx.spark(TV3, '#fff0b8', 4, { speed: 1.2, size: .2 }); } else { fx.ring(TV3, '#ffd9a0', .8, { life: .6 }); fx.spark(TV3, '#ffd9a0', 8, { speed: 1.8, size: .24 }); }
     return o.k !== 'tree' && stay; } }
-  if (slide) return stay;
+  if (slide) return null;
   /*@意味 指：遠くの空へよぶ*/ if (y < HH * .3) { const v = worldAt(x, y, 24); music.yodel(1 - y / (HH * .3), panX(x)); girl.sing = 1; girl.joy = .5; TV2.copy(girl.p).y += 1.5; fx.ring(TV2, 'girl', 1.8, { life: 1 }); fx.spark(v, 'girl', 8, { speed: 1.4, size: .4 }); return stay; }
   return false;
 }
-const TV3 = new Vector3(), L0 = new Map(), laneOf = (k, s) => { const P = music.pat.get(k) || (music.rec.get(k) || {}).notes; return (P && P.get(s)) ?? 0; };
+const atEdge = x => abs(x / W - .5) > .3, TV3 = new Vector3(), L0 = new Map(), laneOf = (k, s) => { const P = music.pat.get(k) || (music.rec.get(k) || {}).notes; return (P && P.get(s)) ?? 0; };
 function ringFlower(i) { const k = TRACKS[i >> 4], s = i & 15; if (flowers.st[i * 3 + 2] > .6) return; flowers.hit(k, s); music.voice(k, laneOf(k, s), music.chordAt(music.stepN - 1), 0, gt, .95, 1, null, false, 3); flowers.head(i, TV3); fx.ring(TV3, k, .9); fx.spark(TV3, k, 7, { speed: 1.5, size: .26 }); const a = ani[k]; if (a && a.state === 'follow') a.sing = .8; }
 /*@意味 指：くまをさわる*/ function hitBear() { bear.sing = 1; bear.joy = .5; const i = (S.bb = ((S.bb || 0) + 1) % 2); bear.hit = [gt, i]; const q = music.scene === 'finale' ? 0 : 0; music.play('bear', 'drum:' + i, gt + q, .5, { level: 1 }); TV2.copy(bear.p).y += 1.1; fx.ring(TV2, 'bear', 2.6); fx.spark(TV2, 'bear', 12, { speed: 3 }); }
 function move(id, x, y) { const o = ptr.get(id); if (!o) return; const dx = x - o.x, dy = y - o.y; o.x = x; o.y = y; S.idle = 0; S.touchT = gt; if (S.mode === 'title') return;
-  if (o.kind === 'walk' && S.mode === 'walk') { const h = pick(x, y, 1); if (h && h.P && h.i >= 0 && h.P.T[h.i] !== o.last && hypot(x - o.x0, y - o.y0) > 24) { o.last = h.P.T[h.i]; o.kind = 'play'; hitPlace(h.P, h.i, x); return; } walkTo(x, y); return; }
-  if (o.kind === 'forest') { o.d = (o.d || 0) + hypot(dx, dy); if (o.d > 10) { o.d = 0; touchForest(x, y, o, 1); } return; }
+  if (S.mode === 'walk') { const far = hypot(x - o.x0, y - o.y0), road = k => y > HH * k && far > 40;   // 女の子を引っぱる・道へすべらせる → 歩く
+    if ((o.kind === 'girl' && far > 24) || (o.kind === 'forest' && road((o.miss || 0) > 5 ? .72 : .84)) || (o.kind === 'play' && o.soft && road(.78) && !(pick(x, y, 1) || L0).P)) { o.kind = 'walk'; S.hold = true; } }
+  if (o.kind === 'walk' && S.mode === 'walk') { const h = pick(x, y, 1); if (h && h.P && h.i >= 0 && h.P.T[h.i] !== o.last && hypot(x - o.x0, y - o.y0) > 24) { o.last = h.P.T[h.i]; hitPlace(h.P, h.i, x); if (!h.P.gone) { o.kind = 'play'; return; } } walkTo(x, y); return; }
+  if (o.kind === 'forest') { const h = pick(x, y, 1); if (h && h.P && h.i >= 0) { if (h.P.T[h.i] !== o.last) { o.last = h.P.T[h.i]; if (!h.P.gone) o.kind = 'play'; hitPlace(h.P, h.i, x); } o.miss = 0; return; } o.d = (o.d || 0) + hypot(dx, dy); if (o.d > 10) { o.d = 0; o.miss = touchForest(x, y, o, 1) === null ? (o.miss || 0) + 1 : 0; } return; }
   if (o.kind === 'play') { const h = pick(x, y, 1); if (h && h.P && h.i >= 0 && h.P.T[h.i] !== o.last) { o.last = h.P.T[h.i]; hitPlace(h.P, h.i, x); } else if (h && h.a && h.a !== o.last) { o.last = h.a; hitAnimal(h.a, x); } }
   if (o.kind === 'sky') { o.d = (o.d || 0) + hypot(dx, dy); if (o.d > 14) { o.d = 0; sky(x, y, 0, o); } } }
 function up(id) { ptr.delete(id); if (![...ptr.values()].some(o => o.kind === 'walk')) S.hold = false; }
