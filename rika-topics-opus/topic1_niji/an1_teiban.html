@@ -204,7 +204,7 @@
   const unit = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / d, (q[1] - p[1]) / d, d]; };
   const poly = p => 'M' + p.map(q => n1(q[0]) + ' ' + n1(q[1])).join('L') + 'Z';
 
-  function optics(cx, cy, r) {
+  function optics(cx, cy, r, sink) {
     let a = 0;
     const at = q => {
       const u = Math.cos(q), v = Math.sin(q);
@@ -218,7 +218,7 @@
       enter: at(Math.PI - strike),
       back: bend.map(b => at(2 * b - strike)),
       leave: bend.map(b => at(4 * b - strike - Math.PI)),
-      heading: bend.map(b => Math.PI + a - turnBack(b))
+      heading: bend.map(b => Math.PI + a - turnBack(b) - sink)
     };
   }
 
@@ -234,7 +234,7 @@
   for (const [id, list] of Object.entries(layers))
     get(id).innerHTML = list.map((c, i) => `<path id="${id}${i}" fill="${typeof c === 'number' ? RAINBOW[c] : WHITE}"/>`).join('');
 
-  function weave(o, cx, cy, r, w, reach, fine) {
+  function weave(o, cx, cy, r, w, fine, gone) {
     const mid = 3, side = u => [u[1], -u[0]];          // 進む向きの左手側
     const across = (p, n) => p[0] * n[0] + p[1] * n[1];
     // 一本目：入口（全部まっ白）→ 奥の壁（赤は上、紫は下のふちから見えはじめる）
@@ -275,9 +275,10 @@
       return add(p, u, -b + Math.sqrt(Math.max(0, b * b - (q[0] * q[0] + q[1] * q[1] - r * r))));
     });
     const go = rim.map((_, i) => { const q = mix(o.heading[0], o.heading[6], i / 7); return [Math.cos(q), Math.sin(q)]; });
-    const start = rim.map((p, i) => add(p, go[i], -Math.min(3, r * .1))), end = rim.map((p, i) => add(p, go[i], reach + 80));
-    // 遠くの小さな一粒になると、七本の細いすじに見える。お姫様の目に届くのはそのうちの一本
-    strand('fan', [start, end], fine > .98 ? seven : seven.map(([i]) => [i + .5 - fine / 2, i + .5 + fine / 2]));
+    const goal = rim.map((p, i) => Math.min((p[0] - home.x - 8) / -go[i][0], (489 - p[1]) / go[i][1]));
+    const start = rim.map((p, i) => add(p, go[i], mix(-Math.min(3, r * .1), goal[i], gone))), end = rim.map((p, i) => add(p, go[i], goal[i]));
+    // 粒が遠ざかると、お姫様の目に届くのは一色だけになる
+    strand('fan', [start, end], fine[0] > .99 ? seven : seven.map(([i]) => [i + .5 - fine[i] / 2, i + .5 + fine[i] / 2]));
     // 粒の表面をまたぐところの継ぎ目をふさぐ
     const u0 = unit(sun, o.enter), s0 = side(u0), lip = [1, -1].map(k => {
       const p = add(o.enter, s0, k * w), q = [p[0] - cx, p[1] - cy], b = q[0] * u0[0] + q[1] * u0[1];
@@ -287,7 +288,7 @@
     set('skin0', 'd', poly([add(lip[0], u0, -thin), add(lip[0], u1, thin), add(lip[1], u1, thin), add(lip[1], u0, -thin)]));
     const inner = rim.map(p => add(p, u2, -thin)), outer = rim.map((p, i) => add(p, go[i], thin));
     seven.forEach(([i, j], n) => set('skin' + (n + 1), 'd', poly([on(inner, i), on(outer, i), on(outer, j), on(inner, j)])));
-    return {u1, u2, rim, go};
+    return {u1, u2, rim, go, goal};
   }
   // 光の先頭から後ろだけを見せる窓。先は丸い。
   function capsule(p, u, a, b, r) {
@@ -357,30 +358,32 @@
     // 光が届く時刻：お日さま → 粒 → 奥の壁 → 出口 → お姫様
     const T = [6.6, 9.6, 11.3, 13.2, 15.7];
     const on = t > T[0] && t < 25;
-    for (const id of ['ribbon', 'fan', 'light', 'skin']) show(id, on);
+    for (const id of ['ribbon', 'fan']) show(id, on);
+    for (const id of ['light', 'skin']) show(id, on && t < 24.05);
     let glints = '', grains = '';
     if (on) {
-      const o = optics(cx, cy, r), w = r / 136 * 17 * (1 - step(t, 24, 25));
+      const o = optics(cx, cy, r, .14 * (1 - near) * step(t, 20, 21)), w = r / 136 * 17;
       const [sx, sy, sd] = unit(sun, o.enter);
       const tip = ramp(t, T[0], T[1]) * (sd + 12) - 17 * (1 - ramp(t, T[0], T[1]));
-      set('ribbon', 'd', `M${sun[0]} ${sun[1]}L${n1(sun[0] + sx * tip)} ${n1(sun[1] + sy * tip)}`);
+      const left = step(t, 23.3, 24.1), tail = left * (sd - 4);
+      set('ribbon', 'd', left < 1 ? `M${n1(sun[0] + sx * tail)} ${n1(sun[1] + sy * tail)}L${n1(sun[0] + sx * tip)} ${n1(sun[1] + sy * tip)}` : '');
       set('ribbon', 'stroke-width', n1(2 * w));
-      const reach = mix(430, 820, step(t, 22.3, 23.5));
-      const fine = mix(.1, 1, 1 - step(t, 21, 23.6)) * (1 - step(t, 24, 25));
-      const {u1, u2, rim, go} = weave(o, cx, cy, r, w, reach, fine);
+      const fine = RAINBOW.map((_, i) => { const d = Math.abs(i - 3) * .32; return d ? 1 - step(t, 21.9 - d, 23.4 - d) : mix(1, .34, step(t, 21, 23.2)); });
+      const {u1, u2, rim, go, goal} = weave(o, cx, cy, r, w * (1 - step(t, 23.5, 24.1)), fine, step(t, 23.6, 24.5));
       const p1 = ramp(t, T[1], T[2]), p2 = ramp(t, T[2], T[3]), p3 = ramp(t, T[3], T[4]), open = r * .26;
       set('front1', 'd', p1 > 0 ? capsule(o.enter, u1, -r * .5, p1 * (u1[2] + r * .5) - open, open) : '');
       set('front2', 'd', p2 > 0 ? capsule(o.back[3], u2, -r * .5, p2 * (u2[2] + r * .6) - open, r * .42) : '');
       show('skin0', p1 > .06);
-      for (let i = 1; i < 8; i++) show('skin' + i, p3 > .02 && fine > .98);
-      set('front3', 'd', p3 > 0 ? disc(o.leave[3][0], o.leave[3][1], Math.max(1, p3 * reach)) : '');
+      for (let i = 1; i < 8; i++) show('skin' + i, p3 > .02 && fine[0] > .99);
+      set('front3', 'd', p3 > 0 ? disc(o.leave[3][0], o.leave[3][1], Math.max(1, p3 * 520)) : '');
 
       // 流れているのが見えるように、光のつぶを乗せる
       const flow = step(t, 15.2, 16.2) - step(t, 20, 20.8);
       if (flow > 0) {
         const every = 128, run = (t * 112) % every;
         for (let s = run; s < sd - 6; s += every) if (s > 84) glints += disc(sun[0] + sx * s, sun[1] + sy * s, 5.5 * flow);
-        for (let s = run + every - (sd % every); s < reach; s += every) for (let i = 0; i < 7; i++) {
+        for (let s = run + every - (sd % every); s < 430; s += every) for (let i = 0; i < 7; i++) {
+          if (s > goal[i]) continue;
           const p = lerp(add(rim[i], go[i], s), add(rim[i + 1], go[i + 1], s), .5);
           grains += disc(p[0], p[1], 5 * flow * step(s, 6, 70));
         }

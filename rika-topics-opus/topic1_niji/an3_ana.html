@@ -241,7 +241,7 @@
     rays.slice(0, 7).forEach((q, i) => {
       if (spread < .01) return set('fan' + i, 'd', '');
       const near = 1 - step(Math.abs(v - i - .5), .42, 1);
-      const L = spread * mix(236, Math.abs((line - 262) / Math.cos((rays[i] + rays[i + 1]) / 2)), near);
+      const L = spread * mix(236, Math.abs((line - 238) / Math.cos((rays[i] + rays[i + 1]) / 2)), near);
       const p = [q, rays[i + 1]].map(w => `${n1(line + L * Math.cos(w))} ${n1(fall + L * Math.sin(w))}`);
       set('fan' + i, 'd', `M${line} ${n1(fall)}L${p[0]}A${n1(L)} ${n1(L)} 0 0 1 ${p[1]}Z`);
     });
