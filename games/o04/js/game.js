@@ -43,7 +43,7 @@ function landed(f, v) {
   if (soft) { f.hop = f.ghost = false; return; } f.sx = s.hx; f.sz = s.hz;
   if (E > .25 && !S.chain && S.fest !== 1) { if (f.G < 1) { s.flatten(.055*E*(.35 + W)); work(f, (.02 + .06*W)*E, 2); } else { if (f.C < .4) f.ck = v3.norm([rnd(-.5,.5), .25, 1]); work(f, (.07 + .19*W)*E, 2); } }
   if (P < .05) return; S.shake = Math.max(S.shake||0, .045*P); g.gust = [s.hx, s.hz, .55*P, .2];
-  for (const o of fruits) if (o.on && o !== f && !o.s.air && !o.s.contacts.length && o.i !== GIANT) { const q = Math.max(0, dist(o, f) - 3*s.S), k = P*Math.exp(-q/2.4), vy = Math.min(3.4, 3.02*k); if (vy > .35) later(.03 + dist(o, f)*.018, () => { if (!o.on || o.s.air) return; o.hop = true; o.s.air = true; o.s.fy = 1e-4; o.s.fv[1] = vy; o.s.awake = 1; if (o.ripe && !S.chain) work(o, .11*k, 2); }); }
+  for (const o of fruits) if (o.on && o !== f && !o.s.air && !o.s.contacts.length && o.i !== GIANT) { const q = Math.max(0, dist(o, f) - 3*s.S), k = P*Math.exp(-q/1.7), vy = Math.min(3.5, 3.12*Math.pow(k, .58)); if (vy > .35) later(.03 + dist(o, f)*.018, () => { if (!o.on || o.s.air) return; o.hop = true; o.s.air = true; o.s.fy = 1e-4; o.s.fv[1] = vy; o.s.awake = 1; if (o.ripe && !S.chain) work(o, .11*k, 2); }); }
   for (const b of gums) if (!b.home) { const q = Math.hypot(b.p[0]-s.hx, b.p[2]-s.hz); if (q < 5) { b.v[1] += 5.2*P/(1 + q*.45); b.kv += 5*P; } }
 }
 /* 落ちてきた実が、ほかの実に当たる：両方ぷにっとつぶれて、ころんと横へよける */

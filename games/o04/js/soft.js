@@ -25,9 +25,9 @@ const FEEL = {
   /* ---- 重さ感。[軽い W=0, 重い W=1]。目標との対応は METHOD2.md の W1〜W7 ---- */
   fallG: [11, 30.5], fallV: [6, 40],     // W1 落ちる速さ：引かれる強さと、空気で頭打ちになる速さ
   landSink: [0.145, 0.44],               // W2 着地で縮む割合（1.5R から落とした時）
-  landHz: [1.06, 0.46],                  // W3 沈んで返る速さ（bodyHz の何倍か。戻り速度は第1弾の量と連動する）
+  landHz: [1.06, 0.50],                  // W3 沈んで返る速さ（bodyHz の何倍か。戻り速度は第1弾の量と連動する）
   landZeta: [0.12, 0.50],                // W3 沈みが消えるまでの粘り
-  bounce: 1.0,                           // W4 はね返る速さの割合（軽い時。重いほど減って0）
+  bounce: 0.89,                          // W4 はね返る速さの割合（軽い時。重いほど減って0）
   sag: [0, 0.09],                        // W5 置いた時の平たさ
   lift: [0.98, 1.16], hang: [0.34, 0.62], carry: [15, 8], // 持ち上がるまでの伸び、ぶら下がりの長さ、指への付いて来かた
   inert: 0.55                            // 運んでいる時、身が遅れてゆれる強さ
@@ -140,7 +140,7 @@ class Soft {
     if (fv[0] || fv[1] || fv[2]) { this.shift(fv[0]*dt, fv[1]*dt, fv[2]*dt); if (Math.abs(this.hx) >= this.lim[0]) fv[0] *= -.4; if (this.hz <= this.lim[1] || this.hz >= this.lim[2]) fv[2] *= -.4; }
     const w = 6.2832 * F.bodyHz * expW(F.landHz, W) / Math.sqrt(Math.max(.5, S)), ze = mixW(F.landZeta, W), z0 = this.air || this.fy > .02 ? -.03 * Math.min(1, Math.abs(fv[1]) / 6) : this.sag(), zo = this.z;
     if (this.air && this.fy <= 0 && fv[1] < 0) { // 着地：落ちてきた勢いを、つぶれに変える
-      const vi = -fv[1], ref = 4.1 + 4.56*W, pk = Math.min(.5, mixW(F.landSink, W) * Math.pow(vi / ref, .8)); this.air = false; this.hit = Math.max(this.hit, vi);
+      const vi = -fv[1], ref = 4.1 + 4.56*W, pk = Math.min(.5, mixW(F.landSink, Math.pow(W, 1.45)) * Math.pow(vi / ref, .8)); this.air = false; this.hit = Math.max(this.hit, vi);
       this.zv = pk * w * Math.exp(ze * (1.5 - .58*ze)); this.reb = vi > 1.1 ? vi * F.bounce * Math.pow(1 - W, 1.08) : 0; fv[1] = 0; const kick = Math.min(1.1, vi * .10); for (let i = 1; i < N*3; i += 3) v[i] -= kick * Math.min(1, (x[i] - this.fy) / S); }
     this.zv += (-w*w * (this.z - z0) - 2*ze*w * this.zv) * dt; this.z = clamp(this.z + this.zv*dt, -.22, .55);
     if (this.reb > .5 && this.zv < 0 && this.z <= z0 + .02) { fv[1] = this.reb; this.reb = 0; this.air = true; this.fy = 1e-4; }

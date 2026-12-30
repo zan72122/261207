@@ -8,7 +8,7 @@ root.BEACH = function (C) {
   const { g, S, A, fruits, gums, part, puffs, disp, later, SLOT } = C, dents = [], flora = [];
   const B = { dents, flora, crest, front: .3, vz: 0, wet: 0, wetZ: 0, rain: 0, cl: 0, wave: null, wind: 0, dir: 1 };
   /* ---- 砂 ---- */
-  B.dent = (x, z, r, d) => { g.stamp(x, z, r, d); if (d > .16 && r > .5) { dents.push({ x, z, r, d }); if (dents.length > 14) dents.shift(); } };
+  B.dent = (x, z, r, d) => { g.stamp(x, z, r, d); if (d > .12 && r > .5) { dents.push({ x, z, r, d }); if (dents.length > 14) dents.shift(); } };
   B.finger = (p, q) => { const l = p.sandAt; if (l) { const d = Math.hypot(q[0]-l[0], q[2]-l[2]); if (d < .05) return; const n = Math.min(24, Math.ceil(d/.06)); for (let i = 1; i <= n; i++) g.groove(l[0] + (q[0]-l[0])*i/n, l[2] + (q[2]-l[2])*i/n, .21, .62); A.sand(d); } else g.groove(q[0], q[2], .25, .70); p.sandAt = q; };
   /* くぼみは、まわりのグミを集める */
   B.roll = (b, dt) => { for (const h of dents) { const dx = h.x - b.p[0], dz = h.z - b.p[2], d = Math.hypot(dx, dz); if (d < h.r*1.15 && d > .12) { const a = 9 * h.d * dt / d; b.v[0] += dx*a; b.v[2] += dz*a; } } };
