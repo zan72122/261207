@@ -60,7 +60,7 @@ def crab():
 
 # ------------------------------------------------------------------ タコ
 def octo():
-    m=Model('octo'); A='#c65fb4'; B='#e58ac6'
+    m=Model('octo'); A='#dd7fc0'; B='#f3a9d4'
     m.bone('head',(0,.55,0))
     m.ell((0,1.06,-.10),(.50,.56,.49),A,'head',R=rot(-10,0,0))
     m.ell((0,.62,.02),(.47,.35,.44),A,'head',k=.22,kb=.2)
@@ -242,8 +242,8 @@ def rocks():
     m=Model('rocks'); K='#b89a8c'
     for c,r in (((6.9,.3,-1.3),(1.75,1.55,1.5)),((6.35,.9,-1.05),(1.42,1.42,1.18)),((8.3,.1,-.4),(1.4,1.2,1.3)),((4.6,.1,-.15),(1.38,1.20,1.12)),((5.5,0,.75),(1.1,.75,.7)),((2.95,-.25,-1.25),(1.28,.92,1.08)),((5.2,-.2,-1.9),(1.3,.9,.9)),((7.6,1.6,-2.1),(.95,1.25,.8)),((8.6,1.0,-1.8),(.9,1.1,.9))): m.ell(c,r,K,k=.35)
     for (x,y,z,rx,rz) in POOLS:   # 平らな縁とくぼみ
-        m.fn((lambda x,y,z:lambda p:np.maximum(p[:,1]-(y+.11),np.hypot(p[:,0]-x,p[:,2]-z)-1.45).astype(F)*.0+9)(x,y,z),K)
-        m.ell((x,y+1.02,z),(rx*1.28,.95,rz*1.30),K,op='s',k=.12)
+        m.fn((lambda x,y,z,rx,rz:lambda p:(np.hypot((np.hypot((p[:,0]-x)/rx,(p[:,2]-z)/rz)-1.16)*min(rx,rz),(p[:,1]-(y-.06))*.9)-.20).astype(F))(x,y,z,rx,rz),K,k=.16)
+        m.ell((x,y+1.02,z),(rx*1.28,.86,rz*1.30),K,op='s',k=.05)
         m.ell((x,y+.02,z),(rx,.50,rz),'#8fb6a8',op='s',k=.09,kc=.12)
     # 注ぎ口：1→2, 2→3, 3→海
     for a,b in (((5.62,2.02,-.72),(5.05,1.86,-.45)),((3.86,1.15,-.55),(3.45,.98,-.85)),((2.25,.50,-1.72),(1.75,.34,-2.15))): m.cone(a,b,.24,.24,K,op='s',k=.08)
@@ -270,14 +270,8 @@ def rocks():
 def isle():
     m=Model('isle'); m.ell((0,-.15,0),(2.6,.75,1.5),'#c9ad97',k=.2); m.ell((1.0,.25,-.1),(1.2,.75,.95),'#b59a90',k=.3); m.ell((-1.2,.05,.1),(1.0,.5,.8),'#c9ad97',k=.3)
     m.ell((.9,.86,-.1),(1.05,.36,.80),'#7fb45a',k=.10,kc=.06); m.ell((-1.1,.40,.1),(.85,.26,.62),'#8cc063',k=.10,kc=.06)
-    def cyl(y0,y1,r0,r1,x=.95,z=-.1):
-        def f(p):
-            t=np.clip((p[:,1]-y0)/(y1-y0),0,1); return (np.maximum(np.hypot(p[:,0]-x,p[:,2]-z)-(r0+(r1-r0)*t),np.abs(p[:,1]-(y0+y1)/2)-(y1-y0)/2)*.95).astype(F)
-        return f
-    m.fn(cyl(.9,2.55,.30,.21),'#fbf3e6',k=.03); m.fn(cyl(2.52,2.62,.31,.31),'#d8574a',k=.01); m.fn(cyl(2.6,2.90,.15,.15),'#ffe9a8',k=.005); m.fn(cyl(2.88,3.16,.25,.02),'#d8574a',k=.01)
     for x,z,r in ((-.6,.0,.24),(-.95,.25,.18),(-1.45,.0,.27),(.15,.2,.2),(1.75,.1,.2)): m.ell((x,.62+(.38 if x>0 else 0),z),(r,r*.95,r),'#5d9a4c',k=.05,kc=.02)
     m.disp=lambda p:(fbm(p*2.2,3,4)-.5)*.16*ss(1.1,.5,p[:,1])
-    m.paint=lambda v,n,c: mix(c,hexc('#d8574a'),((((v[:,1]-.95)/.42).astype(int)%2)==1)*(v[:,1]>.98)*(v[:,1]<2.5)*(np.hypot(v[:,0]-.95,v[:,2]+.1)<.36))
     return m.mesh((-3.,-.9,-1.9),(3.,3.3,1.9),170,14000,aoR=1.)
 def post():
     m=Model('post'); W='#b79c83'
@@ -286,7 +280,13 @@ def post():
     m.paint=lambda v,n,c: mix(mix(c,hexc('#7d6555'),ss(.42,.25,noise3(v*np.array([16,1.6,16],F),2))*.8),hexc('#d9c5ab'),ss(.6,.8,noise3(v*np.array([16,1.6,16],F),2))*.6)
     return m.mesh((-.35,-.55,-.35),(.5,2.45,.35),140,5000)
 
-ALL=dict(crab=crab,octo=octo,turtle=turtle,dolphin=dolphin,whale=whale,gull=gull,fish=fish,star=star,scallop=scallop,spiral=spiral,cowrie=cowrie,hand=hand,rocks=rocks,isle=isle,post=post)
+def _cloud(name,B,lo,hi):
+    m=Model(name)
+    for x,y,z,r in B: m.ell((x,y,z),(r,r*.86,r*.9),'#fffaf2',k=.30)
+    m.ell((0,-.62,0),(4,.6,3),'#fffaf2',op='s',k=.22); m.disp=lambda p:(fbm(p*2.6,3,6)-.5)*.13; return m.mesh(lo,hi,130,7000,aoR=1.1)
+def cloud1(): return _cloud('cloud1',[(-1.2,.2,0,.55),(-.5,.5,.1,.75),(.3,.72,-.1,.88),(1.0,.42,.1,.66),(1.6,.12,0,.46),(-1.8,.05,.1,.34),(.1,.25,.45,.6)],(-2.4,-.4,-1.2),(2.4,1.8,1.3))
+def cloud2(): return _cloud('cloud2',[(-.8,.15,0,.45),(-.1,.36,.05,.62),(.6,.22,0,.50),(1.1,.02,.05,.34),(-1.3,.0,0,.3)],(-1.8,-.4,-.9),(1.7,1.2,.9))
+ALL=dict(cloud1=cloud1,cloud2=cloud2,crab=crab,octo=octo,turtle=turtle,dolphin=dolphin,whale=whale,gull=gull,fish=fish,star=star,scallop=scallop,spiral=spiral,cowrie=cowrie,hand=hand,rocks=rocks,isle=isle,post=post)
 def run(n):
     import pickle; r=ALL[n](); pickle.dump(r,open(f'{CACHE}/{n}.pkl','wb')); return n
 CACHE=os.environ.get('CACHE','/tmp/q05cache'); os.makedirs(CACHE,exist_ok=True)
