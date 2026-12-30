@@ -22,7 +22,7 @@
   <g id="air"></g>
   <g id="rock">
     <path fill="#38AE84" d="M772 150C750 112 776 80 808 90C812 54 852 42 874 60C884 26 932 20 948 48C962 38 976 42 986 52V160Z"/>
-    <path fill="#5B4B9C" d="M752 148Q752 134 765.4 129.8L828.6 110.2Q842 106 853.2 97.6L886.8 72.4Q898 64 911.8 66.1L976.2 75.9Q990 78 990 92L990 546Q990 560 976 560L766 560Q752 560 752 546Z"/>
+    <path fill="#6E5EB6" d="M752 148Q752 134 765.4 129.8L828.6 110.2Q842 106 853.2 97.6L886.8 72.4Q898 64 911.8 66.1L976.2 75.9Q990 78 990 92L990 546Q990 560 976 560L766 560Q752 560 752 546Z"/>
     <path fill="#A99BE3" d="M752 148Q752 134 765.4 129.9L822.6 112.1Q836 108 838.7 121.7L847.3 164.3Q850 178 845.6 191.3L838.4 212.7Q834 226 820.1 224L765.9 216Q752 214 752 200Z"/>
     <path fill="#7F6EC2" d="M850.3 116.8Q848 103 859 94.4L887 72.6Q898 64 911.8 66.1L976.2 75.9Q990 78 990 92L990 198Q990 212 976.1 210.7L915.9 205.3Q902 204 890.4 196.2L871.6 183.8Q860 176 857.7 162.2Z"/>
     <path fill="#8F7FD0" d="M752 240Q752 226 765.9 227.9L818.1 235.1Q832 237 840.4 248.2L869.6 286.8Q878 298 872.7 311L865.3 329Q860 342 846.2 339.9L765.8 328.1Q752 326 752 312Z"/>
@@ -144,7 +144,7 @@
   }
   const blink = (t,...at) =>
     1-.94*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.03,b+.15)));
-  // One flat colour at every instant; never a gradient.
+  // Each piece shows one flat colour at any instant.
   const rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
   const tint = stops => {
     const c = stops.map(rgb), n = c.length-1;
@@ -280,10 +280,13 @@
     else if (pausedAt!==null) { origin += performance.now()-pausedAt; pausedAt = null; tick(); }
   };
   document.addEventListener('visibilitychange',settle);
-  if ('IntersectionObserver' in window) {
+  // Embedded in a longer page, a story waits until it is in view and opens from its beginning.
+  if (window!==window.parent && 'IntersectionObserver' in window) {
     new IntersectionObserver(list => {
-      onScreen = list[list.length-1].isIntersecting; settle();
-    }).observe(document.querySelector('svg'));
+      const seen = list[list.length-1].intersectionRatio;
+      onScreen = seen>=.6; settle();
+      if (seen===0) { origin = pausedAt; draw(0); }
+    },{threshold:[0,.6]}).observe(document.querySelector('svg'));
   }
   const frame = () => { tick(); requestAnimationFrame(frame); };
   draw(0);
