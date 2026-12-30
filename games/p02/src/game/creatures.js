@@ -33,7 +33,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); if (dot(N, V) < 0
   else if (kd < 2.5) { c = uBeak[vSp] * (.75 + .25 * vI.w); s.rough = .3; s.sheen = 0.; }
   else if (kd < 3.5) { c = vec3(.012, .010, .012); s.rough = .08; s.sheen = 0.; }
   else if (kd < 4.5) { c = vec3(.42, .22, .14); s.rough = .5; s.sheen = 0.; }
-  else if (kd < 5.8) { float r = abs(vI.w); c = mix(uPal[b + 3], uPal[b], .30 + .3 * smoothstep(.5, 1., r)); if (vSp == 3) c = mix(c, vec3(.90, .66, .20), smoothstep(.80, .95, vI.z) * .8); if (vSp == 1) c = mix(c, vec3(.62, .66, .14), smoothstep(.8, .96, vI.z) * .6); c *= .86 + .14 * r; }
+  else if (kd < 5.8) { float r = abs(vI.w); c = mix(uPal[b + 3], uPal[b], .30 + .3 * smoothstep(.5, 1., r)); if (vSp == 3) c = mix(c, vec3(.90, .66, .20), smoothstep(.80, .95, vI.z) * .8); if (vSp == 1) c = mix(c, vec3(.62, .66, .14), smoothstep(.8, .96, vI.z) * .6); c *= .86 + .14 * r; if (kd > 5.2) { /* 羽が重なった うろこ模様 */ float q = vI.z * 6.5, w0 = 0.; vec3 tn = vec3(0.); for (int k = 0; k < 2; k++) { float ro = floor(q) - float(k), g = (vI.w * 2.2) + .5 * mod(ro, 2.), x = fract(g) - .5, y = q - ro, e = y - 1.25 + 2.2 * x * x; if (e < 0.) { w0 = smoothstep(-.42, -.04, e); c = mix(c * (.84 + .10 * fract(sin(ro * 7. + floor(g) * 13.) * 43.)), k == 0 ? mix(uPal[b], c, .35) * 1.12 : c, .55); c *= mix(1., mix(1.18, .62, smoothstep(.55, 1., w0)), w0 * far); c *= 1. - .16 * far * smoothstep(.05, .0, abs(x)); break; } } } }
   else { c = mix(uPal[b + 2], uPal[b], .35 + .35 * abs(vI.w)); if (vSp == 2) c = mix(c, vec3(.75, .85, .9), smoothstep(.85, .97, vI.z) * .7); }
   c *= .92 + .16 * fract(vSd * 57.); s.alb = c; s.trans = kd > .5 && kd < 2. || kd > 5. ? .85 : 0.; { float bk = pow(max(dot(-V, uSunDir), 0.), 2.); s.alb = mix(s.alb, sqrt(s.alb) * .85, bk * .55); } vec3 L = lit(s, vP); if (kd > 2.5 && kd < 3.5) { vec3 up = vec3(0., 1., 0.); float g = pow(max(dot(N, normalize(V + up * .8)), 0.), 60.); L += g * (vL3.r * uSky + vL3.b * uLamp) * 1.2; } outC = fogged(L, vP); }`;
 
@@ -45,10 +45,11 @@ export class BirdMesh {
   }
   // S: {n, a(pos,scale), q, b, c} 4 本の Float32Array(4n)。カメラに近い順に細かい形で描く
   draw(S, cam) {
-    const { d, near } = this, n = S.n, cx = cam.x, cy = cam.y, cz = cam.z; for (let i = 0; i < n; i++) { const k = i * 4, x = S.a[k] - cx, y = S.a[k + 1] - cy, z = S.a[k + 2] - cz; d[i] = x * x + y * y + z * z; }
+    const { d, near } = this, n = S.n, m = cam.matrixWorld.elements, cx = m[12], cy = m[13], cz = m[14], F = this.R.focus, sr = (this.R.shadowR + 2) ** 2, ty = Math.tan(cam.fov * Math.PI / 360) * 1.04, tx = ty * cam.aspect; // 画面にも影にも入らない鳥は描かない
+    for (let i = 0; i < n; i++) { const k = i * 4, x = S.a[k] - cx, y = S.a[k + 1] - cy, z = S.a[k + 2] - cz, D = x * x + y * y + z * z, w = -(x * m[8] + y * m[9] + z * m[10]); d[i] = D; if (D < 2) continue; const a = Math.abs(x * m[0] + y * m[1] + z * m[2]), b = Math.abs(x * m[4] + y * m[5] + z * m[6]); if (w < -.4 || a > w * tx + .6 || b > w * ty + .6) { const X = S.a[k] - F.x, Z = S.a[k + 2] - F.z; if (X * X + Z * Z > sr) d[i] = Infinity; } }
     // 近い near 羽の境目の距離を、段ごとの数え上げで決める
-    const H = (this.h ??= new Uint16Array(64)); H.fill(0); for (let i = 0; i < n; i++) H[Math.min(63, Math.sqrt(d[i]) * 4 | 0)]++; let lim = 0, s = 0; while (lim < 56 && s + H[lim] <= near) s += H[lim++]; const L2 = (lim / 4) ** 2; const [A, B] = this.lod; let i0 = 0, i1 = 0;
-    for (let i = 0; i < n; i++) { const hi = d[i] < L2 && i0 < near, L = hi ? A : B, j = (hi ? i0++ : i1++) * 4, k = i * 4; for (let e = 0; e < 4; e++) { L.at.iA.array[j + e] = S.a[k + e]; L.at.iQ.array[j + e] = S.q[k + e]; L.at.iB.array[j + e] = S.b[k + e]; L.at.iC.array[j + e] = S.c[k + e]; } }
+    const H = (this.h ??= new Uint16Array(64)); H.fill(0); for (let i = 0; i < n; i++) H[d[i] < 240 ? Math.sqrt(d[i]) * 4 | 0 : 63]++; let lim = 0, s = 0; while (lim < 56 && s + H[lim] <= near) s += H[lim++]; const L2 = (lim / 4) ** 2; const [A, B] = this.lod; let i0 = 0, i1 = 0;
+    for (let i = 0; i < n; i++) { if (d[i] === Infinity) continue; const hi = d[i] < L2 && i0 < near, L = hi ? A : B, j = (hi ? i0++ : i1++) * 4, k = i * 4; for (let e = 0; e < 4; e++) { L.at.iA.array[j + e] = S.a[k + e]; L.at.iQ.array[j + e] = S.q[k + e]; L.at.iB.array[j + e] = S.b[k + e]; L.at.iC.array[j + e] = S.c[k + e]; } }
     for (const [L, c] of [[A, i0], [B, i1]]) { L.g.instanceCount = c; L.m.visible = c > 0; for (const k in L.at) { L.at[k].clearUpdateRanges(); L.at[k].addUpdateRange(0, c * 4); L.at[k].needsUpdate = true; } } this.nearN = i0;
   }
 }

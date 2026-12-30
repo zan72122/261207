@@ -78,11 +78,26 @@ def settle(sc, off, pt):
         pt[o:o + n] = L
 
 
+def ground(sc, nav):
+    """歩ける所の高さを、実際に描く地面の面に合わせる（姫の足と、おりた鳥の足が沈まないように）"""
+    n, st, hf = nav.n, nav.step, nav.half; best = np.full((n, n), -99.0); T = np.concatenate([p.pos[p.tri] for p in sc.patches if p.mat in GROUND and not p.group.startswith('node:')]).astype(float)
+    lo = np.floor((T[:, :, [0, 2]].min(1) + hf) / st + .5).astype(int); hi = np.floor((T[:, :, [0, 2]].max(1) + hf) / st - .5).astype(int)
+    for (a, b, c), (i0, j0), (i1, j1) in zip(T, lo, hi):
+        if i1 < i0 or j1 < j0: continue
+        D = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        if abs(D) < 1e-9: continue
+        x, z = np.meshgrid((np.arange(i0, i1 + 1) + .5) * st - hf, (np.arange(j0, j1 + 1) + .5) * st - hf, indexing='ij'); u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / D; w = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / D; y = u * a[1] + w * b[1] + (1 - u - w) * c[1]; h = nav.h[i0:i1 + 1, j0:j1 + 1]; m = (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (y < h + .16) & (y > h - .12); q = best[i0:i1 + 1, j0:j1 + 1]; q[m] = np.maximum(q[m], y[m])
+    m = (best > -90) & (nav.ok > 0); d = best[m] - nav.h[m]; nav.h[m] = best[m]; print('ground', m.sum(), 'of', (nav.ok > 0).sum(), 'cells, moved', np.abs(d).mean().round(4), 'max', np.abs(d).max().round(3)); return m
+
+
+GROUND = {'meadow', 'mossstone', 'flags', 'setts', 'sand', 'star_floor', 'woodland', 'rug_a', 'rug_b'}
+
+
 def pack(work, out):
     from PIL import Image
     sc, nav, off, extra, vb = pickle.load(open(f'{work}/scene.pkl', 'rb')); raw = np.fromfile(f'{work}/bake.out', '<f4').reshape(-1, 3); W = WHOLE; img = raw[:W * W].reshape(W, W, 3); pt = raw[W * W:]
     print('light mean', img[img[..., 0] >= 0].mean(0), 'p99', np.percentile(img[img[..., 0] >= 0], 99, axis=0), 'pts p99', np.percentile(pt, 99, axis=0))
-    settle(sc, off, pt); os.makedirs(out, exist_ok=True); Image.fromarray(enc(np.maximum(img, 0))).save(f'{out}/light.webp', quality=92, method=6)
+    ground(sc, nav); settle(sc, off, pt); os.makedirs(out, exist_ok=True); Image.fromarray(enc(np.maximum(img, 0))).save(f'{out}/light.webp', quality=92, method=6)
     blob = bytearray(); meshes = []
     # 動く部品：焼いたときの姿勢で影になる所にも、最低限の光を残す
     floor = {'node:clamUp': (.55, .40, .02), 'node:clamLow': (.55, .40, .02), 'node:arm0': (.42, .22, .10), 'node:arm1': (.42, .22, .10), 'node:arm2': (.42, .22, .10), 'node:armCore': (.42, .22, .10), 'node:ring': (.30, .16, .22)}

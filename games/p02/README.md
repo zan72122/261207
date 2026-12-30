@@ -15,13 +15,13 @@ iPad 横画面、指でのタップとドラッグだけで遊ぶ。
 | [PROGRESS.md](PROGRESS.md) | 世代と進み方、監査の記録、既知の制限 |
 | [CREDITS.md](CREDITS.md) | 使ったもの |
 
-手もとで動かす：
+手もとで動かす（リポジトリの一番上から）：
 
 ```bash
 cd games/p02 && npm ci && npm run build && node tools/serve.mjs dist 8092
 ```
 
-検査：
+検査（別の端末で、リポジトリの一番上から。Playwright と Chromium が要る。約 1 分半）：
 
 ```bash
 node games/p02/tools/check_semantics.mjs

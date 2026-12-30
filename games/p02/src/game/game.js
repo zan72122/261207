@@ -109,6 +109,6 @@ export class Game {
     const a = this.nav.tag(P.pos.x, P.pos.z), c = this.birdCenter, s = SPOT[a - 1], on = s && Math.hypot(P.pos.x, P.pos.z) > 19; const tx = on ? Math.sin(s.a) * s.d * .85 : 0, tz = on ? Math.cos(s.a) * s.d * .85 : 0; c.x = damp(c.x, tx, .4, dt); c.z = damp(c.z, tz, .4, dt); c.k = damp(c.k, on ? .62 : 1, .4, dt); this._guide(dt); this.birds.update(dt); this.story.update(dt); this.things.update(dt); this.critters.update(dt); this.fx.update(dt); this.cam.update(dt); this.world.nature.foot?.value?.set?.(P.pos.x, P.pos.y, P.pos.z, .45); U.uFeet.value.set(P.pos.x, P.pos.y, P.pos.z, .40);
     if (this.nightK === 1 && this.sunBase) { const cp = this.R.cam.position, w = Math.hypot(cp.x, cp.z) < 9.4 ? .22 : 1; this.moonIn = cp.distanceTo(this.camWas ??= cp.clone()) > 3 ? w : damp(this.moonIn ?? w, w, 2, dt); this.camWas.copy(cp); U.uSunCol.value.copy(this.sunBase).multiplyScalar(this.moonIn); } this.sky.u.uLiftK.value = this.lift * 9; this.sky.puffU.uLiftY.value = -this.lift * 46; this.sound.wind(this.indoor() ? .012 : .03);
   }
-  draw(dt) { this.birds.draw(this.R.cam); this.R.render(dt); }
+  draw(dt) { this.world.nature.lod(this.R.cam.position); this.birds.draw(this.R.cam); this.R.render(dt); }
 }
 const PV = V(); function sphere(o, d, x, y, z, r) { const a = x - o.x, b = y - o.y, c = z - o.z, t = a * d.x + b * d.y + c * d.z, e = a * a + b * b + c * c - t * t; if (t < 0 || e > r * r) return null; return Math.max(.21, t - Math.sqrt(r * r - e)); }
