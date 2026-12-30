@@ -82,6 +82,7 @@ EX(reset) void reset(i32 n,u s){N=n>MAXN?MAXN:n;tick=0;seed_(s);for(i32 i=0;i<N;
 EX(resize) void resize(i32 n){if(n>MAXN)n=MAXN;for(i32 i=N;i<n;i++){spawn(i);i32 j=N>0?(i32)(rnd()*N):0;if(N>0){px[i]=px[j]+rnd()*2-1;py[i]=py[j]+rnd()*2-1;pz[i]=pz[j]+rnd()*2-1;vx[i]=vx[j];vy[i]=vy[j];vz[i]=vz[j];}}N=n;for(i32 i=0;i<N;i++){i32 c=0;for(i32 k=0;k<nn[i];k++)if(nb[i][k]<N)nb[i][c++]=nb[i][k];nn[i]=c;}}
 EX(alarm_at) i32 alarm_at(f x,f y,f z,f r){i32 c=0;for(i32 i=0;i<N;i++){f a=px[i]-x,b=py[i]-y,d=pz[i]-z;if(a*a+b*b+d*d<r*r&&alarm_[i]<0&&refr[i]<=0){alarm_[i]=0;again[i]=1;asign[i]=rnd()<.5f?-1:1;c++;}}return c;}
 #define M_ .08f
+#define BODY .50f /* 翼を広げた一羽の幅。これより近いと強く離れる */
 #define GR 9.81f
 EX(step) void step(f dt){
   // 格子は群れの外接箱に合わせて毎回置き直す（中心から左右 128 m・上下 64 m を超えた鳥は端の升へ）
@@ -100,7 +101,7 @@ EX(step) void step(f dt){
     // 密の波：間合いが縮む帯が、群れの中を約 11 m/s で渡る
     f cr=P[CORE];f isg_=isg,cw=1.f;if(cr>0){f q_=.5f+.5f*sn(px[i]*.118f-pz[i]*.071f-T*1.5f+1.6f*sn(pz[i]*.09f+py[i]*.06f+T*.4f));q_*=q_;f s=sig*(1.12f-.52f*cr*q_);isg_=1.f/(s*s);cw=1.f+1.1f*cr*q_;}
     for(i32 k=0;k<n;k++){i32 j=nb[i][k];f a=px[j]-px[i],b=py[j]-py[i],c=pz[j]-pz[i];f d=sq(a*a+b*b+c*c+1e-6f),l=1.f/d;
-      f g=d<.2f?1.f:ex_(-(d-.2f)*(d-.2f)*isg_);Sx-=a*l*g;Sy-=b*l*g;Sz-=c*l*g; if(d>.2f){Cx+=a*l;Cy+=b*l;Cz+=c*l;}
+      f g=d<BODY?1.f+6.f*(BODY-d):ex_(-(d-BODY)*(d-BODY)*isg_);Sx-=a*l*g;Sy-=b*l*g;Sz-=c*l*g; if(d>BODY){Cx+=a*l;Cy+=b*l;Cz+=c*l;}
       f w=1.f/sq(vx[j]*vx[j]+vy[j]*vy[j]+vz[j]*vz[j]+1e-6f);Ax+=vx[j]*w-ex;Ay+=vy[j]*w-ey;Az+=vz[j]*w-ez;
       if(alarm_[j]>.075f&&alarm_[j]<.14f&&again[j]>fa){fa=again[j];fromAl=alarm_[j];fs_=asign[j];}}
     f Fx=0,Fy=0,Fz=0;
@@ -122,12 +123,14 @@ EX(step) void step(f dt){
         if(P[CALL]>0&&seed[i]<.20f&&rnd()<P[CALL]*dt*.6f){ // 呼びかけに応えるのは二割ほど。残りは上で舞い続ける
           f a=px[i]-P[CX],c=pz[i]-P[CZ];if(a*a+c*c<45.f*45.f)role[i]=1;}
       }else{ // 姫のまわりの渦：上から回りながら降り、手もとを過ぎて外側を昇って帰る
-        f a=px[i]-P[CX],c=pz[i]-P[CZ];f d=sq(a*a+c*c)+1e-3f,h=py[i]-P[CY];f nx=a/d,nz=c/d;f rt=(role[i]==1?2.3f+.42f*mx(h,0):4.2f+.62f*mx(h,0))*(.8f+.5f*seed[i]);
+        f a=px[i]-P[CX],c=pz[i]-P[CZ];f d=sq(a*a+c*c)+1e-3f,h=py[i]-P[CY];f nx=a/d,nz=c/d;f s2=seed[i]*5.f;s2-=fl(s2);f s3=seed[i]*41.f;s3-=fl(s3);f rt=(role[i]==1?2.7f+.45f*mx(h,0):4.6f+.62f*mx(h,0))*(.75f+.95f*s2);
         f vs=P[V0]*.86f;f wx=-nz*vs+nx*cl((rt-d)*1.7f,-6,6),wz=nx*vs+nz*cl((rt-d)*1.7f,-6,6),wy=role[i]==1?-cl(h*.32f+.5f,.6f,4.4f):2.4f+.10f*h;
         f w=M_*2.6f;Fx+=(wx-vx[i])*w;Fy+=(wy-vy[i])*w;Fz+=(wz-vz[i])*w;
-        if(role[i]==1&&h<.45f+seed[i]*1.6f)role[i]=2;if(role[i]==2&&h>P[CTOP]*(.7f+.6f*seed[i]))role[i]=0;if(P[CALL]<=0&&role[i]==1)role[i]=2;}
-      // 地面
-      f ga=ground(px[i]+vx[i]*.8f,pz[i]+vz[i]*.8f);f cl_=(role[i]?.9f:P[GROUND]);f hh=py[i]+vy[i]*.5f-mx(ga,gnd);if(hh<cl_)Fy+=mn((cl_-hh)/cl_*1.6f,2.4f)*ext;
+        if(role[i]==1&&h<.9f+7.f*s3*s3)role[i]=2;if(role[i]==2&&h>P[CTOP]*(.7f+.6f*seed[i]))role[i]=0;if(P[CALL]<=0&&role[i]==1)role[i]=2;}
+      // 姫の顔と手のまわりは空ける
+      if(P[CALL]>0||role[i]){f a=px[i]+vx[i]*.25f-P[CX]+.25f,b=py[i]+vy[i]*.25f-P[CY]-.45f,c=pz[i]+vz[i]*.25f-P[CZ];f d2=a*a+b*b+c*c;if(d2<9.f){f d=sq(d2)+1e-3f;f w=(1-d/3.f)*4.2f;Fx+=a/d*w;Fy+=(b/d*.8f+.35f)*w;Fz+=c/d*w;}}
+      // 地面：硬い床にせず、個体ごとに違う高さで持ち上げる
+      f ga=ground(px[i]+vx[i]*.8f,pz[i]+vz[i]*.8f);f cl_=(role[i]?.9f:P[GROUND]*(.55f+1.5f*seed[i]));f hh=py[i]+vy[i]*.5f-mx(ga,gnd);if(hh<cl_)Fy+=mn((cl_-hh)/cl_*1.6f,2.4f)*ext;
       // 風車
       for(i32 o=0;o<nobs;o++){f*O=obs+o*6;f a=px[i]+vx[i]*.55f-O[0],c=pz[i]+vz[i]*.55f-O[1];f d=sq(a*a+c*c)+1e-3f;f R=O[4]+2.2f;if(d<R&&py[i]<O[3]+1.5f&&py[i]>O[2]-2){f w=(1-d/R)*2.6f*ext;f lat=-ez*a+ex*c;f sg=lat>=0?1:-1;Fx+=a/d*w-ez*sg*w*.5f;Fz+=c/d*w+ex*sg*w*.5f;Fy+=(py[i]>O[3]-3.f?.6f:0)*w;}}
       // 隼
@@ -153,7 +156,7 @@ EX(step) void step(f dt){
     px[i]+=(vx[i]+gx_)*dt;py[i]+=vy[i]*dt;pz[i]+=(vz[i]+gz_)*dt;if(py[i]<gnd+.35f){py[i]=gnd+.35f;if(vy[i]<0)vy[i]=.5f;}
     f um=.35f;ux[i]+=(Ux-ux[i])*um;uy[i]+=(Uy-uy[i])*um;uz[i]+=(Uz-uz[i])*um;
     // 羽ばたき：はばたく時間と滑る時間が交互に来る。昇りや急旋回では休まない
-    glide[i]-=dt;f eff=vy[i]*iv*2.2f+ab(bk)*.35f+(P[V0]-v)*.12f;if(glide[i]<-(.10f+.32f*seed[i])||(eff>.30f&&glide[i]<0))glide[i]=.45f+1.3f*rnd();
+    glide[i]-=dt;f eff=vy[i]*iv*2.2f+ab(bk)*.35f+(P[V0]-v)*.12f;if(glide[i]<-(.14f+.46f*seed[i])||(eff>.48f&&glide[i]<0))glide[i]=.40f+1.2f*rnd();
     f ta=glide[i]>0?cl(.82f+eff*.5f,.55f,1.15f):.0f;if(alarm_[i]>=0)ta=1.1f;amp[i]+=(ta-amp[i])*mn(1.f,14.f*dt);phase[i]+=freq[i]*(.90f+.18f*ta)*dt;phase[i]-=fl(phase[i]);
   }
   tick++;}

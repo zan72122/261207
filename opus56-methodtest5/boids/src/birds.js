@@ -18,7 +18,7 @@ void pose(inout vec3 p,inout vec3 n,vec4 J,float t,float ph,float am,float sd,fl
     JN(S,rz,el*ku) p.x*=sg;n.x*=sg;}
   else if(J.w>.002){vec3 O=vec3(0.,.004,-.050);float sp=.35+.9*turn+.25*(1.-am);p.x+=sign(p.x)*0.+(p.x)*sp*smoothstep(-.05,-.115,p.z);JN(O,rx,(-.10-.22*turn)*J.w)}
   p.y-=am*c*.0050*(1.-w*.0);}
-void frame(vec3 vel,vec3 up,float sd,float tm,out mat3 M){vec3 f=normalize(vel);f=normalize(f+.075*vec3(sin(tm*2.3+sd*41.),1.25*sin(tm*3.1+sd*67.)+.35,sin(tm*1.9+sd*23.)));up+=.16*vec3(sin(tm*2.7+sd*31.),0.,cos(tm*2.2+sd*53.));vec3 r=normalize(cross(up,f));M=mat3(r,cross(f,r),f);}
+void frame(vec3 vel,vec3 up,float sd,float tm,out mat3 M){vec3 f=normalize(vel);f=normalize(f+.075*vec3(sin(tm*2.3+sd*41.),1.25*sin(tm*3.1+sd*67.)+.35,sin(tm*1.9+sd*23.)));up+=.42*vec3(sin(tm*2.7+sd*31.),0.,cos(tm*2.2+sd*53.));vec3 r=normalize(cross(up,f));M=mat3(r,cross(f,r),f);}
 `;
 const ATT='in vec4 aN,aJ,aU;in vec4 i0,i1,i2,i3;';
 export const PLUME=`
@@ -43,7 +43,7 @@ void plume(vec4 U,vec3 lp,vec3 n,vec3 v,float px,float sd,out vec3 al,out vec3 f
 }`;
 export class Birds{
   constructor(eng,flock,data,{cap0=700,cap1=2600}={}){this.f=flock;this.eng=eng;this.cap=[cap0,cap1,flock.max,flock.max];this.tri=data.meta.tri;this.geo=[];this.items=[];this.th=[190,54,13];
-    const vert=ATT+POSE+`out vec3 vP,vN,vL;out vec4 vU;flat out float vS;uniform float uL;void main(){vec3 p=position,n=aN.xyz;vL=p;float ph=(i0.w+i1.w*uDt)*6.2831853;float turn=sat(1.-i2.y);pose(p,n,aJ,aU.x,ph,i2.w,i3.x,turn);mat3 M;frame(i1.xyz,i2.xyz,i3.x,uTime+uDt,M);vec3 P=i0.xyz+(i1.xyz-uPan)*uDt+M*(p*i3.y*uBS);vN=M*n;vP=P;vU=aU;vS=i3.x;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
+    const vert=ATT+POSE+`out vec3 vP,vN,vL;out vec4 vU;flat out float vS;uniform float uL;void main(){vec3 p=position,n=aN.xyz;vL=p;float ph=(i0.w+i1.w*uDt)*6.2831853;float turn=sat(1.-i2.y);pose(p,n,aJ,aU.x,ph,i2.w*(.78+.40*fract(i3.x*7.3)),i3.x,turn);mat3 M;frame(i1.xyz,i2.xyz,i3.x,uTime+uDt,M);vec3 P=i0.xyz+(i1.xyz-uPan)*uDt+M*(p*i3.y*uBS);vN=M*n;vP=P;vU=aU;vS=i3.x;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
     const frag=PLUME+`in vec3 vP,vN,vL;in vec4 vU;flat in float vS;void main(){vec3 v=uCam-vP;float d=length(v);v/=d;vec3 n=normalize(vN);UD=step(dot(n,v),0.)*step(.5,vU.w)*step(vU.w,1.5)+step(5.5,vU.w)*step(vU.w,6.5)*step(vL.y,.0118)*step(.018,abs(vL.x));if(!gl_FrontFacing)n=-n;vec3 al,f0;float ro,tr;plume(vU,vL,n,v,d*uPix,vS,al,f0,ro,tr);
       float sv=sunVis(vP,n*.35,gl_FragCoord.xy);float nl=dot(n,uSun);float ao=vU.w<.5?mix(.75,1.15,sat(n.y*.5+.6)):.95;
       vec3 c=al/PI*uSunC*max(nl,0.)*sv+al*amb(vP,n,n*.35,ao);c+=${V(.76,.052,74)}*tr*uSunC*sqrt(max(-nl,0.)*.8)*sv*.21; // 逆光で羽が透ける

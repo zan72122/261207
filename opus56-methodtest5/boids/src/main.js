@@ -8,10 +8,11 @@ let tier=Q.get('q')||(touch?'mid':'high');const N0=+(Q.get('n')||TIER[tier].n);
 const VIEWS={
   丘:{p:[2.6,1.05,6.4],t:[-7,6.2,-20],fov:56,tall:{p:[2.4,1.2,7.6],t:[-3.8,6.8,-20],fov:74},o:[0,1.2,0]},
   風車:{p:[-2.6,.95,8.6],t:[4.2,6.4,-20],fov:54,o:[0,1.4,0]},
-  姫:{p:[-1.75,1.62,1.15],t:[-.14,1.42,.05],fov:30,o:[-.06,1.45,0]},
-  指の一羽:{p:[-1.02,1.62,.36],t:[-.42,1.49,.05],fov:24,o:[-.42,1.49,.05]},
+  姫:{p:[-1.05,1.58,2.05],t:[-.20,1.36,.08],fov:33,tall:{p:[-1.05,1.60,2.25],t:[-.16,1.42,.08],fov:46},o:[-.16,1.42,.05]},
+  後ろ姿:{p:[2.3,1.35,2.8],t:[-.1,1.95,.0],fov:34,tall:{p:[2.3,1.35,2.8],t:[.05,2.05,.0],fov:58},o:[0,1.4,0]},
+  指の一羽:{p:[-1.3,1.70,.60],t:[-.30,1.52,.07],fov:24,o:[-.42,1.49,.05]},
   群れの中:{ride:true,fov:62},
-  谷:{p:[2,14,14],t:[10,2,-80],fov:50,o:[4,3,-20]}};
+  谷:{p:[7,13,13],t:[-26,9,-70],fov:52,o:[4,3,-20]}};
 build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].density}).then(S=>{const{eng,F,W,P,B,show}=S;
   if(Q.has('bench'))return bench(S);
   let scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8),paused=false,speed=1,acc=0,last=0,photo=false,ui=true;
@@ -22,7 +23,7 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
   const C={o:new T.Vector3(),yaw:0,pit:0,d:1,fov:50,to:null,mode:'丘',cruise:!Q.has('still')};const pos=new T.Vector3(),tgt=new T.Vector3();
   const off=new T.Vector3();
   // 見る向きは注視点の方向とは別に持つ（構図をそのまま守る）
-  const setView=(name,cut)=>{const v=VIEWS[name];C.mode=name;$$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));if(v.ride){C.ride={i:Math.floor(F.n*.37),k:0};if(cut)C.rp=null;return}C.ride=null;const q=innerHeight>innerWidth*1.1&&v.tall||v;const p=new T.Vector3(...q.p),t=new T.Vector3(...q.t),o=new T.Vector3(...v.o);const g={p:p.clone(),dir:t.sub(p).normalize(),fov:innerHeight>innerWidth*1.1&&!v.tall?q.fov*1.35:q.fov,o,yaw:0,pit:0,z:1};C.from={p:pos.clone(),dir:new T.Vector3(0,0,-1).applyQuaternion(eng.cam.quaternion),fov:eng.cam.fov};C.g=g;C.k=cut?1:0;C.t0=F.t};
+  const setView=(name,cut)=>{const v=VIEWS[name];C.mode=name;show.look=name==='指の一羽'?'bird':'';$$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));if(v.ride){C.ride={i:Math.floor(F.n*.37),k:0};if(cut)C.rp=null;return}C.ride=null;const q=innerHeight>innerWidth*1.1&&v.tall||v;const p=new T.Vector3(...q.p),t=new T.Vector3(...q.t),o=new T.Vector3(...v.o);const g={p:p.clone(),dir:t.sub(p).normalize(),fov:innerHeight>innerWidth*1.1&&!v.tall?q.fov*1.35:q.fov,o,yaw:0,pit:0,z:1};C.from={p:pos.clone(),dir:new T.Vector3(0,0,-1).applyQuaternion(eng.cam.quaternion),fov:eng.cam.fov};C.g=g;C.k=cut?1:0;C.t0=F.t};
   const $$=q=>[...document.querySelectorAll(q)];
   const camera=dt=>{const c=eng.cam;if(C.ride){// 群れの中：一羽の斜め後ろを、同じ速さで飛ぶ
       const i=C.ride.i,x=new T.Vector3(F.x[i],F.y[i],F.z[i]);C.pv=C.pv||x.clone();const v=x.clone().sub(C.pv);if(v.length()>3)v.set(0,0,0);C.pv.copy(x);C.rv=C.rv||v.clone();C.rv.lerp(v,.06);const f=C.rv.clone().normalize();if(!C.rp)C.rp=x.clone();const want=x.clone().addScaledVector(f,-2.6).add(new T.Vector3(f.z*1.0,.75,-f.x*1.0));C.rp.add(C.rv);C.rp.lerp(want,.035);if(C.rp.distanceTo(want)>9)C.rp.copy(want);const y0=W.H(C.rp.x,C.rp.z)+1;if(C.rp.y<y0)C.rp.y=y0;c.position.copy(C.rp);C.rl=C.rl||f.clone();C.rl.lerp(show.c.clone().sub(C.rp).normalize().multiplyScalar(.5).add(f).normalize(),.03);c.fov=C.g?C.g.fov+(62-C.g.fov):62;c.lookAt(C.rp.clone().add(C.rl));c.updateProjectionMatrix();pos.copy(c.position);return}
@@ -48,7 +49,7 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
   // ---- 毎枚 ----
   let ft=33,cool=0,busy=false;const info=$('#info');let it=0;
   const tick=async now=>{requestAnimationFrame(tick);if(busy)return;const dt=Math.min(.1,(now-last)/1000||.016);last=now;
-    if(photo){if(pn<PN){busy=true;await eng.photo(pn+1,{k0:pn,ap:C.mode==='指の一羽'?.006:C.mode==='姫'?.007:0,fd:C.mode==='指の一羽'?.70:1.9});pn++;ph.textContent=`写真 ${Math.round(pn/PN*100)}%`;if(pn===PN){ph.textContent='戻る';save.hidden=false}busy=false}return}
+    if(photo){if(pn<PN){busy=true;await eng.photo(pn+1,{k0:pn,ap:C.mode==='指の一羽'?.006:C.mode==='姫'?.007:0,fd:C.mode==='指の一羽'?1.0:2.2});pn++;ph.textContent=`写真 ${Math.round(pn/PN*100)}%`;if(pn===PN){ph.textContent='戻る';save.hidden=false}busy=false}return}
     if(!paused){acc+=dt*speed;let n=0;while(acc>=DT&&n<4){S.step();acc-=DT;n++}if(n===4)acc=0}
     camera(dt);S.update(acc,dt);eng.r.info.reset();eng.frame();
     // 品質：一枚の時間をならし、遅ければ画素を減らし、余れば増やす
