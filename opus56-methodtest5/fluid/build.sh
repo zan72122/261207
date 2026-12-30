@@ -1,6 +1,6 @@
 #!/bin/bash
 # build.sh          : rebuild dist/ from a clean clone (geometry, cloth, baked light, textures, viewer). The solver result
-#                     (dist/data/water.*, drops.*, tracks.*) and the settled particle state (cache/settled.ck.xz) are kept from the repository.
+#                     (dist/data/water.*, drops.*, veil.*, tracks.*) and the settled particle state (cache/settled.ck.xz) are kept from the repository.
 # build.sh --sim    : additionally recompute the water itself: coarse run to steady state, refinement, fine run, surfaces (hours)
 # build.sh --quick  : like --sim with a very coarse particle size, only to prove that the whole chain works (minutes)
 # needs: bash, g++ (AVX2 or AVX-512 host), python >=3.11 with venv, node >= 20, network for pip/npm. Results go to dist/ (or $OUT)
@@ -15,7 +15,7 @@ if [ "$MODE" = --sim ] || [ "$MODE" = --quick ]; then . sim/preset.sh; [ "$MODE"
   say "3/6 water, coarse run to steady state d=$DC"; tools/runsim.sh "$W" "$W/coarse" $DC $HC tend=$TC rec=999,999 $AIR > "$W/coarse.log" 2>&1; cp "$W/coarse/ck.bin" "$W/settled.ck"
   say "    fine run d=$DF"; tools/runsim.sh "$W" "$W/fine" $DF $HF refine=$W/settled.ck,$DC tend=$TF rec=$R0,$TF fps=$FPS $FINE $AIR > "$W/fine.log" 2>&1
   say "    surfaces, drops, tracks"; OUT=$OUT tools/water.sh "$W" "$W/fine" "$W/sdf_$HF.sdf" $DF $G $N $M $FPS $ERR $RATIO $DROPS
-else say "3/6 water: kept from the repository"; xz -dkc cache/settled.ck.xz > "$W/settled.ck"; [ "$OUT" = dist ] || cp dist/data/{water,drops,tracks}.* "$OUT/data/"; fi
+else say "3/6 water: kept from the repository"; xz -dkc cache/settled.ck.xz > "$W/settled.ck"; [ "$OUT" = dist ] || cp dist/data/{water,drops,tracks,veil}.* "$OUT/data/"; fi
 say "4/6 textures"; python model/textures.py "$OUT/data/detail.webp" > /dev/null
 say "5/6 geometry, plants, path-traced ambient light"; OUT=$OUT tools/geo.sh "$W" "$W/settled.ck" ${SPP:-96}
 say "6/6 viewer"; OUT=$OUT tools/dev.sh; du -sh "$OUT"; say done

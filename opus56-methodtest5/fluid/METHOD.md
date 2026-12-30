@@ -35,7 +35,7 @@ sim/bake            空と太陽の照り返しを光線追跡で頂点に焼く
 web/                three.js（自作シェーダ）で実時間描画
 ```
 
-`build.sh` は粗い計算の最終状態（`cache/settled.ck.xz`）と水の結果（`dist/data/`）を再利用して残り全部を作り直す。`build.sh --sim` は水から計算し直す。`build.sh --quick` は粗い粒子で全工程が通ることだけを確かめる。
+`build.sh` は粗い計算の最終状態（`cache/settled.ck.xz`）と水の結果（`dist/data/`）を再利用して残り全部を作り直す。`build.sh --sim` は水から計算し直す。`build.sh --quick` は粗い粒子（45 mm）で全工程が通ることだけを確かめる。水は十分に落ち着く前で粒も大きいので、見た目の確認には使えない。
 
 ## 2. ソルバ（`sim/sph.cpp`、依存なしの C++ 1ファイル）
 
