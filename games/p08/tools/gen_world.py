@@ -47,7 +47,7 @@ def lamp(p,power,g,r=9,d=None): LAMPS.append((T(p),power,g,r,D(d) if d is not No
 def bulb(p,r,g,order,kind=0,h=None):
     """glass globe or lantern glass"""
     h=h or r*2.3; prof=[(1e-3,-h*.5),(r*.62,-h*.46),(r*.95,-h*.22),(r,0),(r*.82,h*.28),(r*.45,h*.48),(1e-3,h*.5)]
-    BU.lathe(prof,p,8,'paint',(1,1,1),x=(g,order,kind,0))
+    BU.lathe(prof,p,12,'paint',(1,1,1),x=(g,order,kind,0))
 def pbox(c,s,lay,tint,**k): return ST.box(c,s,lay,tint,ch=0.004,seg=1,**k)
 WOODD=hexc('#5a4535')*1.1; WOODL=np.array([1.05,1,.95]); IRON=np.array([1,1,1.]); STONE=np.array([1,1,1.])
 # ------------------------------------------------------------------ small parts
@@ -126,24 +126,24 @@ FLC=[hexc(c) for c in('#e8a0b8','#f4d9e2','#c98adf','#f2c46a','#e9705f')]
 def leafq(p,n,up,s,tint,sway,bend=.25):
     n=norm(n);u=norm(np.cross(up,n)+1e-6);v=np.cross(n,u); P=[p-u*s*.0,p+u*s*.32+v*s*.45+n*s*bend*.2,p+v*s-n*s*bend,p-u*s*.32+v*s*.45+n*s*bend*.2]
     LF.add(P,np.tile(n,(4,1)),[(.5,0),(1,.5),(.5,1),(0,.5)],[(0,1,2),(0,2,3)],'grass',tint,x=(sway,0,0,0),obj=LF._cur)
-def bush(c,r,n,flower=0,sq=.8,tint=(.62,.95,.55),sway=.4):
+def bush(c,r,n,flower=0,sq=.8,tint=(.62,.95,.55),sway=.4,ls=1.):
     LF._cur=LF.newobj(); c=np.asarray(c,float)
     for i in range(n):
         d=norm(rng.standard_normal(3)*[1,1,1]+[0,.35,0]); p=c+d*r*(.45+.55*rng.random())*[1,sq,1]
-        leafq(p,norm(d+rng.standard_normal(3)*.45),norm(rng.standard_normal(3)+[0,.8,0]),r*(.34+.2*rng.random()),np.array(tint)*(.6+.6*rng.random()),sway)
+        leafq(p,norm(d+rng.standard_normal(3)*.45),norm(rng.standard_normal(3)+[0,.8,0]),r*ls*(.34+.2*rng.random()),np.array(tint)*(.6+.6*rng.random()),sway)
     if flower:
         LF._cur=LF.newobj(); col=FLC[(flower-1)%5]
         for i in range(n//4):
             d=norm(rng.standard_normal(3)+[0,.7,0]); p=c+d*r*1.02*[1,sq,1]; u=norm(np.cross(d,(.3,1,.2))); v=np.cross(d,u); s=.035+.02*rng.random()
             for k in range(5): a=k*2*math.pi/5; w=u*math.cos(a)+v*math.sin(a); leafq(p,norm(d+w*.25),w,s*1.5,col*(.9+.25*rng.random()),sway,.1)
-def tree(x,z,y,h=4.2,r=1.6,seed=0,tint=(.55,.80,.50),lean=.0,n=780):
+def tree(x,z,y,h=4.2,r=1.6,seed=0,tint=(.55,.80,.50),lean=.0,n=1750):
     q=np.random.default_rng(seed); o=ST.newobj(); base=np.array([x,y,z]); top=base+[lean*h,h*.62,.1]
     pts=[base+(top-base)*t+[math.sin(t*5+seed)*.09,0,math.cos(t*4)*.07] for t in np.linspace(0,1,7)]; ST.tube(pts,.17,9,'wood',WOODD*1.1,obj=o,rf=lambda t:1.35-1.0*t**.7+.5*max(0,.12-t)*6)
     cl=[]
     for k in range(6):
         a=k*1.05+seed; e=pts[-1]+[math.cos(a)*r*.72,h*.12+.24*h*q.random(),math.sin(a)*r*.72]; s=pts[4+k%3]; m=(s+e)/2+[0,.12,0]; ST.tube([s,m,e],.055,6,'wood',WOODD*1.1,obj=o,rf=lambda t:1-.7*t); cl.append(e)
     cl.append(pts[-1]+[0,h*.32,0])
-    for e in cl: bush(e,r*.62,n//7,0,.72,tint,1.)
+    for e in cl: bush(e,r*.62,n//7,0,.72,tint,1.,.50)
     BLOCK.append(('c',x,z,.35))
 # ------------------------------------------------------------------ crest shapes (house marks), 1 unit tall
 def crest(M,kind,s=1.,d=.05,col=None):
@@ -339,7 +339,7 @@ def house(key,x,z,rot,W,De,fl,y0=Q,g=None,wall='#e9dcc4',roof='#ffffff',shut='#4
             x0=-aw/2+aw*(k+.5)/n; col=c1 if k%2 else c2; w=aw/n
             pts=[(y,.04),(y-.10,.35),(y-.25,.72),(y-.42,1.06)]
             for (a,b),(c,e) in zip(pts,pts[1:]): ST.beam((x0,a,b),(x0,c,e),w*1.0,.018,'rope',col*1.25,ch=.002,seg=1,up=(0,1,0))
-            ST.lathe([(1e-3,-.012),(w*.5,-.012),(w*.5,.012),(1e-3,.012)],(x0,y-.44,1.07),10,'rope',col*1.25,R=rotX(math.pi/2)@np.eye(3))
+            ST.push(t=(x0,y-.42,1.07)); ST.prism([(-w*.5,.02)]+[(-w*.5*math.cos(q),-w*.62*math.sin(q)) for q in np.linspace(0,math.pi,9)]+[(w*.5,.02)],.018,'rope',col*1.25); ST.pop()
         for s in(-1,1): ST.beam((s*(aw/2),y-.42,1.05),(s*(aw/2),y-.95,.03),.025,.025,'iron')
         ST.beam((-aw/2,y-.41,1.05),(aw/2,y-.41,1.05),.03,.03,'iron')
     if ivy:

@@ -49,7 +49,8 @@ class Mesh:
         s._top[n]=np.array(f); return s._top[n]
     def box(s,c,size,lay='wood',tint=(1,1,1),R=None,ch=.012,seg=None,obj=None,x=None,uvs=1.,axis=None):
         """chamfered box; the long axis carries the grain. c = centre"""
-        size=np.asarray(size,float); a=int(np.argmax(size)) if axis is None else axis; b,d=(a+1)%3,(a+2)%3
+        size=np.asarray(size,float); lay='rock' if lay=='ashlar' and np.sort(size)[1]<.75 else lay   # a single cut stone, not a wall of them
+        a=int(np.argmax(size)) if axis is None else axis; b,d=(a+1)%3,(a+2)%3
         L,W,H=size[a],size[b],size[d]; ch=min(ch,.45*min(L,W,H)); n=max(1,int(round(L/.9))) if seg is None else seg
         w,h=W/2,H/2
         ring=[( w,-h+ch,1,0),(w,h-ch,1,0),(w-ch,h,0,1),(-w+ch,h,0,1),(-w,h-ch,-1,0),(-w,-h+ch,-1,0),(-w+ch,-h,0,-1),(w-ch,-h,0,-1)]
@@ -78,7 +79,7 @@ class Mesh:
         return s.add(P,np.broadcast_to(n,P.shape),UV,f,lay,tint,x,obj)
     def lathe(s,prof,c=(0,0,0),seg=12,lay='iron',tint=(1,1,1),R=None,obj=None,x=None,smooth=True,uvs=1.,a0=0,a1=2*math.pi,fn=None):
         """prof = [(r,y)...] bottom to top; breaks in the profile stay sharp when the turn is > 40 deg"""
-        pr=np.asarray(prof,float); segs=np.diff(pr,axis=0); ln=np.linalg.norm(segs,axis=1); keep=ln>1e-6; 
+        lay='rock' if lay=='ashlar' else lay; pr=np.asarray(prof,float); segs=np.diff(pr,axis=0); ln=np.linalg.norm(segs,axis=1); keep=ln>1e-6; 
         nn=np.stack([segs[:,1],-segs[:,0]],1)/np.maximum(ln,1e-9)[:,None]
         rows=[]; vl=np.concatenate([[0],np.cumsum(ln)])
         for i in range(len(pr)):
@@ -106,7 +107,7 @@ class Mesh:
             else: pr=[(1e-4,0)]+pr+[(1e-4,L)]
         return s.lathe(pr,p0,seg,lay,tint,R=R,obj=obj,x=x,uvs=uvs)
     def tube(s,path,r,seg=6,lay='rope',tint=(1,1,1),obj=None,x=None,closed=False,uvs=1.,rf=None,flat=1.):
-        P0=np.asarray(path,float); n=len(P0); t=np.gradient(P0,axis=0) if not closed else np.roll(P0,-1,0)-np.roll(P0,1,0); t=norm(t)
+        lay='rock' if lay=='ashlar' else lay; P0=np.asarray(path,float); n=len(P0); t=np.gradient(P0,axis=0) if not closed else np.roll(P0,-1,0)-np.roll(P0,1,0); t=norm(t)
         if closed: P0=np.concatenate([P0,P0[:1]]); t=np.concatenate([t,t[:1]]); n+=1
         u=np.cross(t[0],(0,1,0)); u=np.cross(t[0],(1,0,0)) if np.linalg.norm(u)<.1 else u; u=norm(u); Ps=[];Ns=[];UV=[]; d=0; T=TS[LAY[lay] if isinstance(lay,str) else lay]/uvs
         th=np.linspace(0,2*np.pi,seg+1); obj=s.newobj() if obj is None else obj
