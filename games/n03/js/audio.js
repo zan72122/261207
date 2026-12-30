@@ -43,14 +43,25 @@ const Snd = {
   cream(i) { if (!this.ready) return; const t = this.t; this.note(i, .10, 0, 2); this.note(Math.max(0, i - 2), .05, .04, 1.8); this.tone(mtof(LNOTE[i]) / 2, t, { to: mtof(LNOTE[i]) / 2.4, d: .8, gl: .7, v: .045, a: .06, vib: [5, 4] }); this.hiss(t, 380, 220, .7, .05, .5); },
   munch(k) { if (!this.ready) return; const t = this.t; this.tone(230 + k * 25, t, { to: 170, d: .09, v: .06, type: 'triangle', gl: .06 }); this.tone(260 + k * 25, t + .13, { to: 190, d: .09, v: .05, type: 'triangle', gl: .06 }); this.hiss(t, 600, 420, .12, .03, .8); },
   poof() { if (this.ready) { this.hiss(this.t, 500, 260, .4, .07, .6); this.tone(mtof(pick([77, 79, 81, 84])), this.t + .02, { d: .8, v: .035 }); } },
-  voice(kind, pitch = 1, happy = 1) { // どうぶつの小さな声（ことばではない）
-    if (!this.ready) return; const t = this.t, T = (f, to, d, at = 0, v = .07, type = 'triangle', gl) => this.tone(f * pitch, t + at, { to: to * pitch, d, v, type, gl: gl ?? d * .6, a: .02, vib: [6.5, 5 * pitch] });
+  voice(kind, pitch = 1, vol = 1) { // どうぶつの小さな声（ことばではない）
+    if (!this.ready) return; const t = this.t, T = (f, to, d, at = 0, v = .07, type = 'triangle', gl) => this.tone(f * pitch, t + at, { to: to * pitch, d, v: v * vol, type, gl: gl ?? d * .6, a: .02, vib: [6.5, 5 * pitch] });
     switch (kind) {
       case 'piyo': T(900, 1250, .12, 0, .045, 'sine'); T(880, 1200, .13, .17, .045, 'sine'); break; case 'nya': T(420, 620, .16, 0, .06); T(620, 430, .26, .13, .055); break; case 'wan': T(300, 420, .1, 0, .08); T(330, 440, .11, .19, .08); break;
-      case 'gao': T(180, 260, .22, 0, .09); T(260, 190, .3, .18, .08); break; case 'bo': T(230, 300, .16, 0, .08); T(270, 330, .18, .2, .07); break; case 'bu': T(210, 250, .1, 0, .08); T(230, 280, .12, .14, .08); break; case 'mee': this.tone(400 * pitch, t, { to: 370 * pitch, d: .5, v: .06, type: 'triangle', a: .03, vib: [11, 24] }); break;
+      case 'gao': T(180, 260, .22, 0, .09); T(260, 190, .3, .18, .08); break; case 'bo': T(230, 300, .16, 0, .08); T(270, 330, .18, .2, .07); break; case 'bu': T(210, 250, .1, 0, .08); T(230, 280, .12, .14, .08); break; case 'mee': this.tone(400 * pitch, t, { to: 370 * pitch, d: .5, v: .06 * vol, type: 'triangle', a: .03, vib: [11, 24] }); break;
       case 'kero': for (let i = 0; i < 4; i++) T(300 + i * 30, 380 + i * 30, .06, i * .075, .065); break; case 'pon': T(260, 200, .14, 0, .1, 'sine'); T(300, 230, .16, .18, .1, 'sine'); break; case 'kon': T(480, 640, .11, 0, .06); T(520, 700, .13, .17, .06); break; case 'chu': T(820, 1050, .08, 0, .04, 'sine'); T(900, 1150, .08, .11, .04, 'sine'); T(860, 1200, .1, .22, .04, 'sine'); break;
-      case 'kira': [79, 84, 88].forEach((m, i) => this.tone(mtof(m), t + i * .08, { bell: 1, d: .7, v: .05 })); T(500, 700, .2, .02, .04); break; case 'pao': T(300, 520, .22, 0, .07); T(520, 460, .34, .18, .06); break; default: T(520, 760, .13, 0, .055); T(640, 860, .14, .16, .05);
+      case 'kira': [79, 84, 88].forEach((m, i) => this.tone(mtof(m), t + i * .08, { bell: 1, d: .7, v: .05 * vol })); T(500, 700, .2, .02, .04); break; case 'pao': T(300, 520, .22, 0, .07); T(520, 460, .34, .18, .06); break; default: T(520, 760, .13, 0, .055); T(640, 860, .14, .16, .05);
     } },
+  // ── 第2次で ふえた音 ──
+  chord() { return (this.ch || [41, 65, 69, 72]).slice(1); },
+  box(li, k, v = .04) { // オルゴール：段が高いほど 高い音。いま流れている 和音の音だけを つかう
+    if (!this.ready) return false; const t = this.t; if (t - (this.boxT ?? -1) < .07) return false; this.boxT = t; const c = this.chord(), m = c[li % 3] + 12 * Math.floor(li / 3) - (li > 8 ? 12 : 0); this.tone(mtof(m), t, { d: .9, v, a: .003 }); this.tone(mtof(m) * 2, t, { d: .28, v: v * .28 }); if (k % 3 === 0) this.tone(mtof(m) * 3, t, { d: .1, v: v * .12 }); return true;
+  },
+  ask() { if (!this.ready) return; const t = this.t; [72, 77, 76].forEach((m, i) => this.tone(mtof(m), t + i * .13, { d: .55, v: .05, a: .012 })); },
+  yes(i = 0) { if (!this.ready) return; const t = this.t; [69 + i * 3, 72 + i * 2, 77 + i * 2].forEach((m, k) => this.tone(mtof(m), t + k * .07, { bell: 1, d: .9, v: .055 })); },
+  thanks() { if (!this.ready) return; const t = this.t; [65, 69, 72, 77, 76, 77].forEach((m, i) => this.tone(mtof(m), t + [0, .1, .2, .32, .5, .62][i], { bell: 1, d: 1.2, v: .06 })); this.tone(mtof(53), t, { d: 1.1, v: .06, a: .01 }); },
+  bloom(n) { if (!this.ready) return; const t = this.t; this.tone(mtof(PENTA[Math.abs(n) % 8]), t, { d: .7, v: .05, a: .02 }); this.hiss(t, 700, 500, .16, .025, .7); },
+  wood(n) { if (!this.ready) return; const t = this.t; this.tone(330, t, { to: 300, d: .1, v: .07, gl: .05 }); this.tone(440, t + .09, { to: 410, d: .1, v: .05, gl: .05 }); },
+  glass(n) { if (!this.ready) return; const t = this.t; [77, 81, 84, 89].slice(0, 2 + Math.min(2, n >> 1)).forEach((m, i) => this.tone(mtof(m), t + i * .05, { d: 1.1, v: .034 })); },
   wind(a) { if (this.ready && Math.abs(a - (this._w ?? 0)) > .03) { this._w = a; this.windN.g.gain.setTargetAtTime(a * .13, this.t, .5); this.windN.b.frequency.setTargetAtTime(260 + a * 420, this.t, .6); } },
   // ── 音楽：台所のオルゴール（4拍子）。段がふえるほど 楽器がふえていく ──
   tick() {
@@ -59,7 +70,7 @@ const Snd = {
   },
   beat(s, t) {
     const CH = [[41, 65, 69, 72], [38, 65, 69, 74], [46, 65, 70, 74], [36, 64, 67, 72], [41, 65, 69, 72], [45, 64, 69, 72], [43, 65, 70, 74], [41, 65, 69, 72], [46, 65, 70, 74], [45, 65, 69, 72], [43, 62, 67, 70], [36, 64, 67, 70], [41, 65, 69, 72], [38, 65, 69, 74], [43, 62, 70, 74], [41, 65, 69, 72]];
-    const bar = Math.floor(s / 8) % 16, i = s % 8, ch = CH[bar], n = this.layer, P = this.party, M = this.mus, pz = (m, v, d = .28) => this.tone(mtof(m), t, { d, v, out: M, type: 'triangle', a: .004 });
+    const bar = Math.floor(s / 8) % 16, i = s % 8, ch = this.ch = CH[bar], n = this.layer, P = this.party, M = this.mus, pz = (m, v, d = .28) => this.tone(mtof(m), t, { d, v, out: M, type: 'triangle', a: .004 });
     if (i === 0) this.tone(mtof(ch[0]), t, { d: .7, v: .09, out: M, a: .01 }); if (i === 4 && (n > 0 || P)) this.tone(mtof(ch[0] + (bar % 2 ? 7 : 12)), t, { d: .5, v: .055, out: M, a: .01 });
     if ((i === 2 || i === 6) && (P || n >= 1 || bar % 2 === 0)) for (let k = 1; k < 4; k++) pz(ch[k], .018);
     if (i === 0 && bar % 2 === 0) this.pad(ch, t, P ? .022 : .011 + n * .0008);

@@ -39,12 +39,12 @@ function updateDrift(dt) { for (const c of drift) { c.x += c.v * dt; if (c.x > 9
 const matFluff = plushMat({ scale: 1.1, bump: .035, rim: .9, roughness: 1, envMapIntensity: .5 });
 const matGlow = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: 0xffc56a, emissiveIntensity: .25 });
 const matGlaze = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .2, envMapIntensity: 1.15 });
-const HOUSE = V3(-5.0, 0, -3.5);
+const HOUSE = V3(-5.0, 0, -3.5); let houseG = null;
 function buildStage() {
   const R = rng(12), l = [{ e: [0, -.62, -1.2, 6.6, .72, 3.6], c: 0xffffff, k: .4 }]; for (let i = 0; i < 34; i++) { const a = i / 34 * TAU + R() * .1, r = .62 + R() * .5; l.push({ e: [Math.cos(a) * 6.5, -.62 - R() * .2, -1.2 + Math.sin(a) * 3.5, r * 1.15, r * .82, r], c: 0xffffff, k: .22 }); } for (let i = 0; i < 24; i++) l.push({ e: [(R() * 2 - 1) * 5, -1.15 - R() * .7, -1.2 + (R() * 2 - 1) * 2.4, .9 + R() * .9], c: 0xffffff, k: .3 });
   for (let i = 0; i < 9; i++) { const x = -5.4 + i * 1.35 + R() * .5; l.push({ e: [x, -.02, -4.5 - R() * .3, .55 + R() * .3], c: 0xffffff, k: .2 }); }
   const g = bakeSDF(l, [], .19, { ao: .5 }), c = g.attributes.color, p = g.attributes.position; for (let i = 0; i < c.count; i++) { const k = sstep(-2.6, -.2, p.getY(i)); const e = sstep(.55, 1, Math.max(Math.abs(p.getX(i)) / 7.2, Math.abs(p.getZ(i) + 1.2) / 4.0)); c.setXYZ(i, c.getX(i) * lerp(.86, 1, k), c.getY(i) * lerp(.80, lerp(.80, .95, e), k), c.getZ(i) * lerp(.97, lerp(.875, .97, e), k)); }
-  const m = mesh(g, matFluff, false); world.add(m);
+  const m = mesh(g, matFluff, false); world.add(m); lawn.build(g);
 }
 function buildHouse() { // クリームの屋根に いちごの えんとつ
   const g = new THREE.Group(), P = [], a = (q, c, m) => P.push(tinted(q, c, m)), box = (w, h, d, r = .06) => new THREE.RoundedBoxGeometry(w, h, d, 4, r);
@@ -58,7 +58,7 @@ function buildHouse() { // クリームの屋根に いちごの えんとつ
     const Q = [], n = 9, w = 3.2 / n; for (let i = 0; i < n; i++) { const x = -1.6 + (i + .5) * w, c = i % 2 ? 0xfffaf4 : 0xff9db8; Q.push(tinted(box(w, .05, .72, .02), c, TRS([x, 1.93, 1.32], [.42, 0, 0])), tinted(new THREE.CylinderGeometry(w / 2, w / 2, .05, 20), c, TRS([x, 1.78, 1.655], [Math.PI / 2 - .1, 0, 0]))); } g.add(mesh(merge(Q), matPaint)); }
   const roof = [{ e: [0, 2.45, 0, 1.78, .5, 1.35], c: 0xfffaf4, k: .12 }, { e: [0, 2.85, 0, 1.25, .42, .98], c: 0xfffaf4, k: .16 }, { e: [-.05, 3.18, 0, .72, .36, .6], c: 0xfffaf4, k: .14 }], R = rng(3); for (let i = 0; i < 22; i++) { const t = i / 22 * TAU, x = Math.sin(t) * 1.68, z = Math.cos(t) * 1.25; roof.push({ s: [x, 2.35, z, .25, x * 1.01, 2.2 - R() * .28, z * 1.01, .17], c: 0xfffaf4, k: .1 }); } g.add(mesh(bakeSDF(roof, [], .075, { ao: .4 }), matWhip));
   const st = decoGeo(DID.strawberry).clone(); st.applyMatrix4(TRS([-.1, 3.38, .05], [.1, 0, .12], .92)); g.add(mesh(st, matFruit)); const S = []; for (let i = 0; i < 26; i++) { const t = R() * TAU, q = .35 + R() * .6, x = Math.sin(t) * 1.7 * q, z = Math.abs(Math.cos(t)) * 1.3 * q, F = 2.45 + Math.sqrt(Math.max(0, 1 - q * q)) * .55 + (q < .7 ? .38 : .08); S.push(tinted(new THREE.CapsuleGeometry(.028, .1, 4, 8), [0xff8fa8, 0xffd45e, 0x86ccff, 0x93e2a6, 0xc9a6ff][i % 5], TRS([x, F, z], [R() * 3, R() * 3, R() * 3]))); } g.add(mesh(merge(S), matFruit, false));
-  const win = tinted(new THREE.CircleGeometry(.42, 30), 0xffeeb4, TRS([.72, 1.12, 1.062])); g.add(mesh(win, matGlow, false)); g.position.copy(HOUSE); g.rotation.y = .3; world.add(g);
+  const win = tinted(new THREE.CircleGeometry(.42, 30), 0xffeeb4, TRS([.72, 1.12, 1.062])); g.add(mesh(win, matGlow, false)); g.position.copy(HOUSE); g.rotation.y = .3; world.add(g); houseG = g;
 }
 // できあがったケーキを かざる たな
 const SHELF = V3(4.35, 0, -2.6), minis = [];
@@ -67,9 +67,9 @@ function buildShelf() {
   for (const x of [-.86, .86]) { a(new THREE.CylinderGeometry(.055, .065, 2.3, 14), 0xff9db8, TRS([x * .84, 1.05, -.18], [0, 0, x * -.13])); } world.add((() => { const m = mesh(merge(P), matPaint); m.position.copy(SHELF); m.rotation.y = -.28; return (minis.root = m); })());
 }
 const MINI_POS = [[-.85, .55], [0, .55], [.85, .55], [-.68, 1.33], [0, 1.33], [.68, 1.33], [-.42, 2.07], [.42, 2.07]];
-function addMini(layers, quiet) { // 作ったケーキの 小さな うつし
-  const P = []; let y = 0; const k = 1 / 11; layers.forEach((L, i) => { const R = layR(i) * k * 1.5, h = layH(i) * k * .95, c = HUES[L.cols[0]].clone().lerp(hex(0xffffff), .12); P.push(tinted(lathe([[0, 0], [R - .012, 0], [R, .012], [R, h - .015], [R - .015, h], [0, h]], 18), c, TRS([0, y, 0]))); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; P.push(tinted(_lowG, RAIN7[(j + i) % 7], TRS([Math.sin(a) * R, y + h * .82, Math.cos(a) * R], [0, 0, 0], [.028, .034, .02]))); } y += h; });
-  P.push(tinted(decoGeo(DID.star), 0xffd23f, TRS([0, y + .07, 0], [0, 0, 0], .19))); const n = minis.count = (minis.count ?? -1) + 1, i = n % MINI_POS.length; if (minis[i]) { minis.root.remove(minis[i].g); minis[i].g.geometry.dispose(); } const g = mesh(merge(P), matFruit, false); g.position.set(MINI_POS[i][0], MINI_POS[i][1], .02); g.scale.setScalar(.001); minis.root.add(g); minis[i] = { g, s: new Spring(quiet ? 1 : 0, 110, 8), y }; return i;
+function addMini(layers, quiet) { // 作ったケーキの 小さな うつし（かたちの雲・島の雲の段には 型ぬきも のこる）
+  const P = []; let y = 0; const k = 1 / 11; layers.forEach((L, i) => { const R = layR(i) * k * 1.5, h = layH(i) * k * .95, c = HUES[L.cols[0]].clone().lerp(hex(0xffffff), .12); P.push(tinted(lathe([[0, 0], [R - .012, 0], [R, .012], [R, h - .015], [R - .015, h], [0, h]], 18), c, TRS([0, y, 0]))); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; P.push(tinted(_lowG, RAIN7[(j + i) % 7], TRS([Math.sin(a) * R, y + h * .82, Math.cos(a) * R], [0, 0, 0], [.028, .034, .02]))); } if ((L.mo ?? -1) >= 0) for (const a of [-.62, 0, .62]) { const s = Math.min(.17, h * 1.25); P.push(motifF.geos[L.mo].clone().applyMatrix4(TRS([Math.sin(a) * (R + .012), y + h * .5, Math.cos(a) * (R + .012)], [0, a, 0], s))); } y += h; });
+  P.push(tinted(decoGeo(DID.star), 0xffd23f, TRS([0, y + .07, 0], [0, 0, 0], .19))); const n = minis.count = (minis.count ?? -1) + 1, i = n % MINI_POS.length; if (minis[i]) { minis.root.remove(minis[i].g); minis[i].g.geometry.dispose(); } const g = mesh(merge(P), matFruit, false); g.position.set(MINI_POS[i][0], MINI_POS[i][1], .02); g.scale.setScalar(.001); minis.root.add(g); minis[i] = { g, s: new Spring(quiet ? 1 : 0, 110, 8), y, cols: layers.map((L) => L.cols[0]) }; return i;
 }
 // ボウル
 const BOWL = V3(-2.35, .60, 1.35), bowl = new THREE.Group(); const DOUGH_Y = .56;
@@ -129,7 +129,7 @@ function buildIsles() {
 }
 
 // ───────────────────────── 15. 星の かざりひも（来てくれた動物が 1つずつ のこしていく） ─────────────────────────
-const garland = { pts: [], n: 0, s: [], im: null, max: 48 };
+const garland = { pts: [], n: 0, s: [], who: [], im: null, max: 48 };
 const POLE = V3(6.0, 0, -3.3);
 function garlandPos(i, out) { const row = Math.floor(i / 24) % 2, u = ((i % 24) + .5 + row * .0) / 24, A = _b.set(HOUSE.x + 1.2, 3.75, HOUSE.z), B = _c.set(POLE.x, 4.5, POLE.z); out.lerpVectors(A, B, u); out.y -= Math.sin(u * Math.PI) * (row ? 1.55 : .8); return out; }
 function buildGarland() {
