@@ -15,8 +15,8 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;backgr
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .7s}
 .ready #game{opacity:1}
 #hud{position:absolute;left:max(0px,env(safe-area-inset-left));top:0;width:170px;height:100%;pointer-events:none}
-#wait{position:absolute;left:50%;top:44%;width:150px;height:210px;margin:-105px 0 0 -75px;transition:opacity .6s;animation:up 2.6s ease-in-out infinite alternate}
-.ready #wait{opacity:0}
+#wait{pointer-events:none;position:absolute;left:50%;top:44%;width:150px;height:210px;margin:-105px 0 0 -75px;transition:opacity .6s;animation:up 2.6s ease-in-out infinite alternate}
+.ready #wait{opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s;animation:none}
 @keyframes up{from{transform:translateY(16px) rotate(-3deg)}to{transform:translateY(-16px) rotate(3deg)}}
 #hand{position:absolute;left:-14px;top:-8px;width:84px;height:96px;pointer-events:none;opacity:0;transform-origin:16px 10px;will-change:transform,opacity;filter:drop-shadow(0 6px 6px rgba(50,60,100,.35))}
 </style>

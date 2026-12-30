@@ -44,7 +44,7 @@ function makeSound(ac) {
   o.mill = () => { const t = now(); noise(t, 1.9, .10, 260, .5, sfx, 'lowpass', .5, 900); PENTA.slice(0, 8).forEach((n, i) => VO.glock(midi(F + n), t + .1 + i * .085, .085, sfx)); };
   o.train = () => { const t = now(); for (const [d, l] of [[0, .22], [.32, .6]]) for (const [f, g] of [[440, .10], [523.3, .085], [349.2, .06]]) { osc('triangle', f, t + d, l, g, sfx, .05, 1.015, .08); osc('sine', f * 2, t + d, l * .7, g * .16, sfx, .06); } for (let i = 0; i < 4; i++) noise(t + 1.0 + i * .19, .13, .05, 420, .8, sfx, 'lowpass', .02); };
   o.boat = (i) => { const t = now(); VO.bell(midi(i ? 72 : 69), t, .24, sfx); VO.bell(midi(i ? 77 : 74), t + .22, .2, sfx); noise(t, 1.2, .05, 420, .6, sfx, 'lowpass', .3, 800); };
-  o.cloth = () => { const t = now(); for (let i = 0; i < 3; i++) noise(t + i * .13, .17, .10 - i * .025, 520 + i * 120, .7, sfx, 'bandpass', .03); };
+  o.cloth = () => { const t = now(); for (let i = 0; i < 3; i++) noise(t + i * .13, .17, .42 - i * .09, 520 + i * 120, .7, sfx, 'bandpass', .03); };
   o.sheep = (i = 0) => { const t = now(), f = 300 + (i % 4) * 34; for (let j = 0; j < 5; j++) osc('triangle', f * (1 + (j % 2) * .05), t + j * .07, .11, .085, sfx, .02, .96, .06); };
   o.water = () => { const t = now(); osc('sine', 420, t, .16, .16, sfx, .008, 1.9, .10); osc('sine', 620, t + .11, .13, .10, sfx, .008, 1.7, .09); };
   o.cotton = (n = 0) => { const t = now(); osc('sine', 250, t, .22, .16, sfx, .02, 1.5, .16); VO.reed(midi(F + PENTA[n % 11]), t + .05, .2, sfx); };

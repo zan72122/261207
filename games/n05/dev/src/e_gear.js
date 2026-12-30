@@ -74,7 +74,7 @@ class Rig {
   constructor(kind) {
     this.g = new T.Group(); this.env = new Envelope({ kind }); this.env.g.position.y = BK.mouth; this.g.add(this.env.g); this.basket = new T.Mesh(basketGeo, M.toy); this.basket.castShadow = this.basket.receiveShadow = true; this.g.add(this.basket);
     this.pull = new T.Group(); const pm = new T.Mesh(pullGeo, M.toy); pm.castShadow = true; this.pull.add(pm); this.pull.position.set(.5, 2.1, .56); this.g.add(this.pull); this.pullY = 0; this.pullV = 0;
-    this.flame = new Flame(); this.flame.g.position.y = 2.36; this.g.add(this.flame.g); this.light = new T.PointLight(0xffa85a, 0, 22, 1.4); this.light.position.y = 2.9; this.g.add(this.light); this.fk = 0; this.fT = 0; this.tilt = 0; this.tiltV = 0; this.lift = 0; this.dp = []; this.anim = []; this.decos = []; scene.add(this.g);
+    this.flame = new Flame(); this.flame.g.position.y = 2.36; this.g.add(this.flame.g); this.light = new T.PointLight(0xffa85a, 0, 22, 1.4); scene.add(this.light); /* かごを隠しても光は消さない。光の数が変わると、全部の材質の準備がやり直しになって一瞬止まる */ this.fk = 0; this.fT = 0; this.tilt = 0; this.tiltV = 0; this.lift = 0; this.dp = []; this.anim = []; this.decos = []; scene.add(this.g);
   }
   fire(a = 1) { this.fT = max(this.fT, .34 + a * .16); this.pullV -= 5; this.env.puff(.075 + a * .035); }
   addDeco(d) { const n = this.dp.length, f = d.make(this); this.decos.push(d); this.anim.push(f); const q = this.dp.slice(n); q.forEach((x) => { x.t = 0; }); f(0, 0); this.scaleD(q, 0); }

@@ -45,7 +45,7 @@ const dome = (w = 16, h = 8) => cached('d' + w + '_' + h, () => new T.SphereGeom
 const cyl = (seg = 16) => cached('c' + seg, () => new T.CylinderGeometry(1, 1, 1, seg));
 const cone = (seg = 16) => cached('co' + seg, () => new T.ConeGeometry(1, 1, seg));
 const box = () => cached('b', () => new T.BoxGeometry(1, 1, 1));
-const rbox = (w, h, d, r = .06, seg = 2) => cached(`rb${w}_${h}_${d}_${r}_${seg}`, () => new T.RoundedBoxGeometry(w, h, d, seg, min(r, w / 2.01, h / 2.01, d / 2.01)));
+let rbSeg = 2; const rbox = (w, h, d, r = .06, seg = rbSeg) => cached(`rb${w}_${h}_${d}_${r}_${seg}`, () => new T.RoundedBoxGeometry(w, h, d, seg, min(r, w / 2.01, h / 2.01, d / 2.01)));
 const torus = (r, t, a = 8, b = 20, arc = TAU) => cached(`t${r}_${t}_${a}_${b}_${arc}`, () => new T.TorusGeometry(r, t, a, b, arc));
 const caps = (r, l, a = 4, b = 10) => cached(`cp${r}_${l}_${a}_${b}`, () => new T.CapsuleGeometry(r, l, a, b));
 const lathe = (pts, seg = 28) => new T.LatheGeometry(pts.map((p) => new T.Vector2(max(p[0], .0001), p[1])), seg);
@@ -152,7 +152,7 @@ function toyMat(opt = {}, kind = '') {
       transformed.x += sin(uTime * 1.4 + ip.x * 0.6 + ip.z * 0.45) * 0.022 * sw * uWind;
       transformed.z += cos(uTime * 1.1 + ip.x * 0.4 - ip.z * 0.5) * 0.016 * sw * uWind;` : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; uniform float uGlow, uRim, uTime;${has('lit') ? ' varying float vLit;' : ''}${has('fade') ? ' varying float vFade; float by2(vec2 a){ a = floor(a); return fract(a.x*.5 + a.y*a.y*.75); } float by8(vec2 a){ return ((by2(a*.25)*.25 + by2(a*.5))*.25 + by2(a)); }' : ''}`)
-      .replace('#include <color_fragment>', `${has('fade') ? 'float bq = by8(gl_FragCoord.xy); if (vFade >= 0. ? bq >= vFade : bq < 1. + vFade) discard;' : ''}\n#include <color_fragment>\n${has('lit') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.40,.55,.86) * .92, step(.45, vSurf.z) * (1. - vLit));' : ''}`)
+      .replace('#include <color_fragment>', `${has('fade') ? 'float bq = by8(gl_FragCoord.xy); if (vFade >= 0. ? bq >= vFade : bq < 1. + vFade) discard;' : ''}\n#include <color_fragment>\n${has('lit') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.37,.51,.79), vec3(1.,.74,.34), vLit), step(.45, vSurf.z));' : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * ' + (has('lit') ? 'mix(.05, vSurf.z < .45 ? 1.5 + uGlow : .75 + uGlow, vLit);' : '(0.18 + uGlow);'))
