@@ -29,7 +29,7 @@ export function step(dt = 1 / 60) {
 }
 
 const px = new Uint8Array(4);
-export function draw(sync) { const t0 = performance.now(); if (mode === 'hybrid') W.upload(); if (mode === 'particles') flM.userData.sync(); W.syncBottle(); if (mode !== 'hybrid') W.dropMesh.visible = false; pipe.render(W.A, W.B, G.cam, W.exp); const t1 = performance.now(); if (sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [t1 - t0, performance.now() - t0]; }
+export function draw(sync) { const t0 = performance.now(); W.syncEnv(); if (mode === 'hybrid') W.upload(); if (mode === 'particles') flM.userData.sync(); W.syncBottle(); if (mode !== 'hybrid') W.dropMesh.visible = false; pipe.render(W.A, W.B, G.cam, W.exp); const t1 = performance.now(); if (sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [t1 - t0, performance.now() - t0]; }
 /** m を台本どおり sec 秒ぶん進め、every 歩ごとに描いて測る */
 export function measure(m, { sec = 6, every = 9 } = {}) { boot(m); draw(true); const sim = [], cpu = [], tot = []; const n = Math.round(sec * 60); for (let i = 1; i <= n; i++) { sim.push(step()); if (i % every === 0) { const [c, t] = draw(true); cpu.push(c); tot.push(t); } } const f = a => { const s = [...a].sort((x, y) => x - y); return { mean: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2), p95: +s[Math.floor(s.length * .95)].toFixed(2), med: +s[s.length >> 1].toFixed(2) }; }; const inf = pipe.r.info; inf.autoReset = false; inf.reset(); draw(true); const calls = inf.render.calls, tris = inf.render.triangles; inf.autoReset = true; return { calls, tris,  mode: m, sim: f(sim), submit: f(cpu), render: f(tot), frames: tot.length, w: cv.width, h: cv.height, n: m === 'particles' ? fl.n : m === 'hybrid' ? W.drops.max : 0 }; }
 /** 画面の画素を取り出す（縮小なし） */

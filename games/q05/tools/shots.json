@@ -1,8 +1,20 @@
 {
-  "01_hama_nami": { "js": "W2([-1.3,0,-4],[-1.3,0,1]); __game.step(110); W2([-2.6,0,-4],[-2.0,0,1]); __game.step(78);" },
-  "02_iwa_shibuki": { "js": "playBeach(); until(g=>g.stage==='pools',900); __game.step(40); playPools(g=>g.st>3); W2([1.2,0,-3.4],[4.2,1,-.6]); __game.step(12); W2([1,0,-3.4],[6.2,2,-1]); __game.step(8);" },
-  "03_oki_iruka": { "js": "playBeach(); until(g=>g.stage==='pools',900); playPools(); until(g=>g.stage==='sea',900); __game.step(90); playSea(g=>g.dol[1].join); until(g=>g.dol[1].leap&&g.dol[1].leap.t>.42,60);" },
-  "04_kujira_shio": { "js": "__game.G.setStage('leap'); until(g=>g.f.sp,600); __game.step(26);" },
-  "05_tegami_niji": { "js": "__game.G.round=0; __game.G.setStage('finale'); __game.step(430);" },
-  "06_hosita_tegami": { "js": "for(let i=0;i<4;i++) lap(); __game.step(330);" }
+ "01_hama_nami": {
+  "js": "W2([-1.3,0,-4],[-1.3,0,1]); __game.step(110); W2([-2.6,0,-4],[-2.0,0,1]); __game.step(78);"
+ },
+ "02_iwa_shibuki": {
+  "js": "playBeach(); until(g=>g.stage==='pools',900); __game.step(40); playPools(g=>g.st>3); W2([1.2,0,-3.4],[4.2,1,-.6]); __game.step(12); W2([1,0,-3.4],[6.2,2,-1]); __game.step(8);"
+ },
+ "03_oki_iruka": {
+  "js": "playBeach(); until(g=>g.stage==='pools',900); playPools(); until(g=>g.stage==='sea',900); __game.step(90); playSea(g=>g.dol[1].join); until(g=>g.dol[1].leap&&g.dol[1].leap.t>.42,60);"
+ },
+ "04_kujira_shio": {
+  "js": "__game.G.setStage('leap'); until(g=>g.f.sp,600); __game.step(26);"
+ },
+ "05_tegami_niji": {
+  "js": "const G=__game.G; const got=(r)=>{ for(let i=0;i<9;i++) G.addTreasure(-3+i*.3,3,(i*7+r)%5,true); __game.step(10); G.treas.filter(o=>o.st===1).slice(0,9).forEach(o=>G.collect(o)); __game.step(60); }; got(0); got(1); G.round=0; G.setStage('leap'); G.bot='float'; until(g=>g.f.deco,2500); __game.step(150);"
+ },
+ "06_hosita_tegami": {
+  "js": "const G=__game.G; const got=(r)=>{ for(let i=0;i<9;i++) G.addTreasure(-3+i*.3,3,(i*7+r)%5,true); __game.step(10); G.treas.filter(o=>o.st===1).slice(0,9).forEach(o=>G.collect(o)); __game.step(60); }; for(let r=0;r<5;r++){ got(r); G.setStage('leap'); G.bot='float'; until(g=>g.stage==='back',2500); until(g=>g.stage==='beach',2500); } __game.step(330);"
+ }
 }

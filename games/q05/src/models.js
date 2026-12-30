@@ -40,8 +40,8 @@ export function creature(name, mat) {
     const dir = new THREE.Vector3(name === 'dolphin' || name === 'gull' || name === 'fish' ? s * .82 : (name === 'whale' ? s * .55 : -.22 + s * .10), .46, name === 'dolphin' || name === 'gull' || name === 'fish' ? .30 : .80).normalize();
     hl.position.copy(dir).multiplyScalar(r * .93); hl.lookAt(dir.clone().multiplyScalar(9)); eye.add(hl);
     const h2 = new THREE.Mesh(eyeG, glM); h2.scale.set(r * .13, r * .13, r * .07); const d2 = dir.clone().add(new THREE.Vector3(.35, -.75, 0)).normalize(); h2.position.copy(d2).multiplyScalar(r * .95); eye.add(h2);
-    const fd = (name === 'dolphin' || name === 'gull' || name === 'fish' ? new THREE.Vector3(s, .12, .25) : name === 'whale' ? new THREE.Vector3(s * .62, .06, .78) : name === 'turtle' ? new THREE.Vector3(s * .55, .25, .8) : new THREE.Vector3(s * .10, .08, 1)).normalize();
-    const arc = new THREE.Mesh(arcG, arcM); arc.scale.setScalar(r); arc.position.copy(fd).multiplyScalar(r * .74); arc.lookAt(fd.clone().multiplyScalar(r * 9)); arc.visible = false; eye.add(arc);
+    const fd = (name === 'dolphin' || name === 'gull' || name === 'fish' ? new THREE.Vector3(s, .12, .25) : name === 'whale' ? new THREE.Vector3(s * .85, .35, .40) : name === 'turtle' ? new THREE.Vector3(s * .55, .25, .8) : new THREE.Vector3(s * .10, .08, 1)).normalize();
+    const arc = new THREE.Mesh(arcG, arcM); arc.scale.set(r, r, name === 'whale' ? r * .6 : r); arc.position.copy(fd).multiplyScalar(r * (name === 'whale' ? .50 : .74)); arc.lookAt(fd.clone().multiplyScalar(r * 9)); arc.visible = false; eye.add(arc);
     eye.userData = { r, ball, hl, h2, arc }; bones[bn].add(eye); root.userData.eyes.push(eye);
   }
   return root;
