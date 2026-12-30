@@ -56,7 +56,7 @@ vec3 shade(Surf s, vec3 P){
   #endif
   float sun=sh*dapple(P)*mix(st.g,1.,hi*.6);
   float dif=max(0.,(nl+.25)/1.25); dif*=dif*.5+.5; float back=pow(max(dot(-V,uSunDir),0.),3.);
-  vec3 L=uSunCol*sun*(dif+s.trans*(max(0.,-nl)*.45+back*.9));
+  vec3 L=uSunCol*sun*(dif+s.trans*(max(0.,-nl)*.45+back*.5));
   vec3 amb=mix(uGround,uSky,N.y*.5+.5)*ao; amb+=uFogHigh*.25*ao*(1.-abs(N.y));
   // 光の地図：キノコや苔の光が、壁にさえぎられながら広がったもの
   vec3 g=texture2D(uGlow,uv).rgb; vec3 lw=vec3(.33); vec2 e=uGlowPx*1.5; float gx=dot(texture2D(uGlow,uv+vec2(e.x,0.)).rgb-texture2D(uGlow,uv-vec2(e.x,0.)).rgb,lw), gz=dot(texture2D(uGlow,uv+vec2(0.,e.y)).rgb-texture2D(uGlow,uv-vec2(0.,e.y)).rgb,lw);
@@ -65,9 +65,9 @@ vec3 shade(Surf s, vec3 P){
   vec3 ld=uLamp.xyz-P; float ll=length(ld); ld/=ll; float at=pow(max(0.,1.-pow(ll/uLamp.w,2.)),2.)/(1.+ll*ll*.55); float ln=max(0.,(dot(N,ld)+.35)/1.35); L+=uLampCol*at*(ln+s.trans*.35)*mix(1.,ao,.5);
   vec3 col=s.alb*(L+amb);
   float sm=1.-s.rough, pw=exp2(1.5+sm*8.); vec3 H=normalize(V+uSunDir); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.); 
-  col+=s.spec*(uSunCol*sun*pow(max(dot(N,H),0.),pw)*(pw+8.)*.035*max(nl,0.)*4.+uLampCol*at*pow(max(dot(N,normalize(V+ld)),0.),pw)*(pw+8.)*.03);
+  col+=s.spec*mix(.03,1.,smoothstep(.1,.7,sm))*(uSunCol*sun*pow(max(dot(N,H),0.),pw)*(pw+8.)*.035*max(nl,0.)*4.+uLampCol*at*pow(max(dot(N,normalize(V+ld)),0.),pw)*(pw+8.)*.03);
   vec3 R=reflect(-V,N); vec3 env=mix(uFogLow*.6,uSky+uFogHigh*.8,smoothstep(-.2,.6,R.y))*ao+g*gw*.5; col+=env*s.spec*mix(fr,.0,s.rough*.75)*1.4;
-  float rim=pow(1.-max(dot(N,V),0.),3.); col+=s.fuzz*rim*(amb*.9+uSunCol*sun*(.18+back*.6)+g*gw*.45+uLampCol*at*.4)*(s.alb*1.6+.05);
+  float rim=pow(1.-max(dot(N,V),0.),3.); col+=s.fuzz*rim*(amb*.9+uSunCol*sun*(.16+back*.3)+g*gw*.45+uLampCol*at*.4)*(s.alb*1.6+.05);
   return col+s.emi; }
 `;
 
@@ -93,7 +93,7 @@ export function material({ vs, fs, decl = '', vdecl = '', uniforms = {}, side = 
   ${fade ? `fadeNear(${fade.toFixed(2)});` : ''}
   frag(s);
   ${alpha ? 'float aa=clamp((s.a-.5)/max(fwidth(s.a),.0001)+.5,0.,1.); if(aa<.02) discard;' : 'float aa=s.a;'}
-  vec3 c=${unlit ? 's.emi' : 'shade(s,vP)'}; ${fog ? 'c=fogged(c,vP);' : ''} gl_FragColor=vec4(c,aa); }`;
+  vec3 c=${unlit ? 's.emi' : 'shade(s,vP)'}; ${fog ? 'c=fogged(c,vP);' : ''} gl_FragColor=vec4(clamp(c,0.,14.),aa); }`;
   const m = new THREE.ShaderMaterial({ uniforms: all, vertexShader: vert, fragmentShader: frag, side, transparent, blending, depthWrite, defines: { FADEK: '1.', FLIP: side === THREE.DoubleSide ? '-1.' : '1.', ...defines }, polygonOffset, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   if (alpha) m.alphaToCoverage = true;
   if (shadow) {

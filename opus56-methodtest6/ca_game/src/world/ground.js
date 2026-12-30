@@ -42,18 +42,18 @@ export class Ground {
       vs: 'void vert(inout vec3 P, inout vec3 N){ P=position; N=normal; }', decl: 'uniform sampler2D mA,mN,lA,lN,rA,rN;',
       fs: /* glsl */`void frag(inout Surf s){
         vec4 st=texture2D(uStat,gridUV(vP)); vec2 p=vP.xz; vec3 N=s.n; float big=texture2D(uNoise,p*.023).r, mid=texture2D(uNoise,p*.11).g;
-        vec3 ma=texture2D(mA,p*.62).rgb, mn=texture2D(mN,p*.62).rgb; vec2 lp=p*.43+(big-.5)*.5; vec3 la=texture2D(lA,lp).rgb, ln=texture2D(lN,lp).rgb; vec3 l2=texture2D(lA,p.yx*.23+.4).rgb; la=mix(la,l2*1.1,smoothstep(.45,.62,mid)*.55)*vec3(1.08,1.,.9);
+        vec3 ma=texture2D(mA,p*.62).rgb, mn=texture2D(mN,p*.62).rgb; vec2 lp=p*.60+(big-.5)*.5; vec3 la=texture2D(lA,lp).rgb, ln=texture2D(lN,lp).rgb; vec3 l2=texture2D(lA,p.yx*.37+.4).rgb; la=mix(la,l2*1.1,smoothstep(.45,.62,mid)*.55)*vec3(1.08,1.,.9);
         float steep=smoothstep(.80,.52,N.y); vec2 sp=abs(N.x)>abs(N.z)?vP.zy:vP.xy; vec3 ra=texture2D(rA,sp*.45).rgb, rn=texture2D(rN,sp*.45).rgb;
         vec3 tuft=texture2D(mA,p*.17+.3).rgb; ma*=.72+.7*big; ma=mix(ma,ma*vec3(1.25,1.08,.72),smoothstep(.5,.75,mid)); 
         vec3 ms=texture2D(mA,sp*.62).rgb, mk=texture2D(mN,sp*.62).rgb; float side=smoothstep(.86,.66,N.y); ma=mix(ma,ms*(.72+.7*big),side); mn=mix(mn,mk,side); float wear=st.b; float kL=smoothstep(.36,.64,wear+(ln.b-mn.b)*.34+(mid-.5)*.25); 
         vec3 alb=mix(ma*1.12,la*1.15,kL); vec3 nn=mix(mn,ln,kL); float h=mix(mn.b,ln.b,kL);
-        float hang=smoothstep(.35,.7,mid+mn.b*.35); float kR=steep*(1.-hang*.85); vec3 earth=mix(ra*vec3(.86,.76,.64),la*.75,.25); alb=mix(alb,earth,kR); nn=mix(nn,rn,kR); 
+        float hang=smoothstep(.35,.7,mid+mn.b*.35); float kR=steep*(1.-hang*.92)*.65; vec3 earth=mix(ra*vec3(.52,.47,.39),ms*.8,.45); alb=mix(alb,earth,kR); nn=mix(nn,rn,kR); 
         vec2 d=(nn.xy-.5)*2.; s.n=normalize(N+vec3(d.x,0.,d.y)*(.75-.35*kL)*(N.y));
         float wetk=smoothstep(.02,-.05,vP.y)*uWet; alb*=mix(1.,.55,wetk); s.rough=mix(.95,.45,wetk); s.spec=mix(.35,.9,wetk);
         s.alb=alb*(.62+.38*smoothstep(.1,.6,h)); s.fuzz=(1.-kL)*.75; s.ao=mix(.75,1.,h);
         // 光がうつった苔
         float g=texture2D(uGlow,gridUV(vP)).a; if(g>.002){ float tips=smoothstep(.42,.85,mn.b+(big-.5)*.3)*(1.-kL*.75)*(1.-kR*.7); vec2 c=p*5.2; vec2 id=floor(c); vec2 o=vec2(h21(id),h21(id+7.3))*.7+.15; float dd=length(fract(c)-o); float on=step(.58,h21(id+3.1)); float star=smoothstep(.13,.02,dd)*on*(.65+.35*sin(uTime*1.7+h21(id)*40.)); float edge=smoothstep(.02,.35,g)*smoothstep(1.,.45,g);
-          s.emi=uGlowCol*(tips*.34*g+star*2.4*smoothstep(.25,.8,g)*(1.-kR)+edge*tips*.55); }
+          vec3 gc=uGlowCol/max(uGlowCol.r,max(uGlowCol.g,uGlowCol.b)); s.emi=uGlowCol*gc*gc*(tips*.40*g+star*2.4*smoothstep(.25,.8,g)*(1.-kR)+edge*tips*.55); }
       }` .replace('void frag', 'uniform float uWet;\nvoid frag') });
     m.uniforms.uWet = { value: 0 }; m.uniforms.uWet.value = this.b.stage && this.wet.some(v => v > .1) ? 1 : 0;
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false;
@@ -81,7 +81,7 @@ export class Ground {
     const m = material({ transparent: true, shadow: false, depthWrite: false, uniforms: { uRip: { value: this.ripples }, uW: { value: look.sky.clone().multiplyScalar(.13) } }, decl: 'uniform vec4 uRip[6]; uniform vec3 uW;', vs: 'void vert(inout vec3 P, inout vec3 N){ P=position; }',
       fs: /* glsl */`void frag(inout Surf s){ vec2 p=vP.xz; vec2 g=(texture2D(uNoise,p*.21+uTime*vec2(.013,.009)).rg-.5)+(texture2D(uNoise,p*.47-uTime*vec2(.017,.011)).gr-.5)*.6; g*=.16;
         for(int i=0;i<6;i++){ float a=uTime-uRip[i].z; if(a<0.||a>2.6) continue; vec2 d=p-uRip[i].xy; float r=length(d)+1e-3; float w=sin((r-a*.75)*24.)*exp(-pow((r-a*.75)*3.2,2.))*exp(-a*1.3)*uRip[i].w; g+=d/r*w*.5; }
-        s.n=normalize(vec3(g.x,1.,g.y)); s.alb=uW; s.rough=.12; s.spec=2.2; vec3 V=normalize(cameraPosition-vP); float f=pow(1.-max(dot(V,s.n),0.),4.); vec3 gl=texture2D(uGlow,gridUV(vP)+s.n.xz*.02).rgb; s.emi=gl*(.10+f*.8)+uFogHigh*f*.35; s.a=clamp(.50+f*.45,0.,1.); }` });
+        s.n=normalize(vec3(g.x,1.,g.y)); s.alb=uW; s.rough=.12; s.spec=.8; vec3 V=normalize(cameraPosition-vP); float f=pow(1.-max(dot(V,s.n),0.),4.); vec3 gl=texture2D(uGlow,gridUV(vP)+s.n.xz*.02).rgb; vec3 R=reflect(-V,s.n); float az=atan(R.x,R.z)*1.9; float tk=texture2D(uNoise,vec2(az*.35+vP.x*.012,.31)).r, tk2=texture2D(uNoise,vec2(az*1.7,R.y*.22+vP.z*.01)).g; float wood=smoothstep(.44,.52,tk)*smoothstep(.85,.3,R.y)+smoothstep(.46,.60,tk2)*smoothstep(.10,.45,R.y)*.8; wood=clamp(wood,0.,1.); s.emi=gl*(.10+f*.8)+mix(uFogHigh*.95,uFogLow*uFogLow*.22,wood)*(.16+f*.84); s.a=clamp(.50+f*.45,0.,1.); }` });
     this.water = new THREE.Mesh(g, m); this.water.renderOrder = 5; this.water.frustumCulled = false;
   }
   ripple(x, z, k = 1) { if (!this.ripples) return; const r = this.ripples[this.ri++ % 6]; r.set(x, z, U.uTime.value, k); }
