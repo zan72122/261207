@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gunzipSync } from 'fflate';
 const T = { float32: Float32Array, uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array, int16: Int16Array, uint32: Uint32Array };
 /** ArrayBuffer -> { meta, get(name) -> {geometry, extra}, names } */
 export function parsePack(buf) {
@@ -12,4 +13,7 @@ export function parsePack(buf) {
   }
   return { meta: j.meta, names: [...map.keys()], get: n => { const r = map.get(n); if (!r) throw new Error('no mesh ' + n); return r; }, has: n => map.has(n) };
 }
-export const loadPack = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return parsePack(await r.arrayBuffer()); };
+// The published page ships x.bin.gz (tools/build.mjs --release writes them and defines P08_GZ); development reads x.bin.
+export const binUrl = url => (typeof P08_GZ !== 'undefined' && P08_GZ ? url + '.gz' : url);
+export const fetchBin = async url => { const r = await fetch(binUrl(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); return b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b).buffer : b.buffer; };
+export const loadPack = async url => parsePack(await fetchBin(url));

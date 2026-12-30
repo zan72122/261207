@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>p08 影の実測</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0f17;color:#dfe6f2;font:15px/1.6 -apple-system,"Hiragino Sans",IPAPGothic,sans-serif;padding:16px 20px 60px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 6px}p{margin:4px 0;max-width:62em}
+button{font:600 17px/1 inherit;font-family:inherit;padding:14px 26px;border:0;border-radius:10px;background:#f0a24a;color:#1a1206;margin:10px 10px 10px 0}
+button.sub{background:#26324a;color:#dfe6f2;font-weight:400;font-size:15px}button:disabled{opacity:.4}
+#stage{position:relative;width:1194px;height:834px;transform-origin:0 0;border:0;display:block;background:#000}
+#box{overflow:hidden;width:597px;height:417px;border-radius:8px;margin:10px 0}
+#st{min-height:1.6em;color:#9fb2cf}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}th,td{padding:4px 10px;border-bottom:1px solid #223049;text-align:right;white-space:nowrap}th{color:#9fb2cf;font-weight:400}td:first-child,th:first-child{text-align:left}
+.wrap{overflow-x:auto}textarea{width:100%;height:160px;background:#0f1522;color:#9fb2cf;border:1px solid #26324a;border-radius:8px;font:12px/1.4 ui-monospace,monospace;padding:8px}
+.warn{color:#ffb86b}
+</style>
+</head>
+<body>
+<h1>影の実測（p08 月夜の港町と姫）</h1>
+<p>動かない町の影を焼いておく方式（混成）と、全部をその場で描く方式を、同じ場面・同じカメラで比べます。ボタンを1回押すと最後まで自動で進みます。</p>
+<p>計測中は画面にさわらず、ほかのアプリを閉じ、低電力モードを切ってください。</p>
+<button id="go" disabled>計測をはじめる</button><button id="quick" class="sub" disabled>短い版（主な条件だけ）</button><button id="copy" class="sub" hidden>結果をコピー</button>
+<div id="st">ゲームを読み込み中…</div>
+<div id="box"></div>
+<div id="res"></div>
+<textarea id="json" hidden readonly></textarea>
+<script type="module">
+import { runBench, installProbe, CONDITIONS, condById } from './src/bench.js';
+const Q = new URLSearchParams(location.search), $ = i => document.getElementById(i), W = +(Q.get('w') || 1194), H = +(Q.get('h') || 834), scale = Math.min(.5, 700 / W);
+const f = document.createElement('iframe'); f.id = 'stage'; f.style.width = W + 'px'; f.style.height = H + 'px'; f.style.transform = `scale(${scale})`; $('box').style.width = W * scale + 'px'; $('box').style.height = H * scale + 'px'; $('box').append(f);
+// The real page is written into the frame with two additions: the allocation probe, and ?dev (fixed resolution, no automatic loop).
+window.__installProbe = installProbe;
+const html = await (await fetch('index.html')).text(), d = f.contentDocument, dpr = Q.get('dpr') || Math.min(devicePixelRatio, 1.6);
+const inject = `<script>parent.__installProbe(window);history.replaceState(null,'','?dev&dpr=${dpr}');<\/script>`;
+d.open(); d.write(html.replace(/<head[^>]*>/i, m => m + inject)); d.close();
+const win = f.contentWindow, t0 = performance.now(), limit = +(Q.get('wait') || 180) * 1000;
+while (!(win.__ready && win.__p08) && performance.now() - t0 < limit) await new Promise(r => setTimeout(r, 200));
+if (!win.__p08) { $('st').innerHTML = '<span class="warn">ゲームを読み込めませんでした。</span>'; window.__benchError = 'engine did not start'; throw new Error('engine did not start'); }
+const E = win.__p08;
+/** the busiest scene of the game: everyone out, every lamp lit, all boats home */
+async function prepare(stage = 4) { try { win.__game?.goStage?.(stage); E.setMode?.('play'); } catch (e) { console.warn('goStage: ' + e.message); } for (let i = 0; i < 90; i++) { E.step ? E.step(1, 1 / 15) : E.frame(1 / 15); if (i % 15 === 14) await new Promise(r => setTimeout(r, 0)); } E.frame(0); }
+window.__bench = { win, E, prepare, run: (o = {}) => runBench(E, { win, ...o }) };
+$('st').textContent = '準備ができました。'; $('go').disabled = $('quick').disabled = false; window.__benchReady = true;
+const n1 = x => x == null ? '—' : x >= 100 ? x.toFixed(0) : x.toFixed(2), int = x => Math.round(x).toLocaleString();
+function table(r) {
+  const s = m => m ? `${n1(m.med)} <small>(${n1(m.q1)}–${n1(m.q3)})</small>` : '—'; let h = '';
+  for (const v of Object.keys(r.meta.views)) { h += `<h2>${r.meta.views[v].label}</h2><div class=wrap><table><tr><th>条件<th>描画命令<th>うち影<th>三角形<th>うち影<th>影の書込み(万texel)<th>1枚の時間 ms 中央値(四分位)<th>最悪<th>JS ms<th>影だけ ms</tr>`;
+    for (const k of r.meta.conditions) { const c = r.counts.find(x => x.view === v && x.cond === k.id), t = r.timing.find(x => x.view === v && x.cond === k.id), sh = c?.passes.shadow; h += `<tr><td>${k.id} ${k.label}<td>${c ? c.total.draws.toFixed(1) : '—'}<td>${sh ? sh.draws.toFixed(1) : 0}<td>${c ? int(c.total.tris) : '—'}<td>${sh ? int(sh.tris) : 0}<td>${c ? (c.shadowWrites / 1e4).toFixed(1) : '—'}<td>${s(t?.total)}<td>${n1(t?.worst)}<td>${n1(t?.js.med)}<td>${n1(t?.shadowOnly?.med)}</tr>`; } h += '</table></div>'; }
+  return `<p>${r.meta.renderer}　${r.meta.canvas.join('×')}　まとめ描き ${r.meta.batch} 枚/標本　時計の刻み ${r.meta.timerGranularityMs.toFixed(3)} ms${r.meta.software ? '　<span class=warn>GPU を使わない描画です。iPad の時間ではありません。</span>' : ''}</p>` + h;
+}
+async function go(o) {
+  $('go').disabled = $('quick').disabled = true; $('st').textContent = '場面を用意しています…'; await prepare();
+  const r = window.__result = await runBench(E, { win, onProgress: m => { $('st').textContent = m; }, ...o });
+  $('st').textContent = '終わりました。'; $('res').innerHTML = table(r); $('json').hidden = $('copy').hidden = false; $('json').value = JSON.stringify(r); $('go').disabled = $('quick').disabled = false;
+}
+$('go').onclick = () => go({ reps: 3, frames: 8 }); $('quick').onclick = () => go({ reps: 3, frames: 6, views: ['quay'], conds: CONDITIONS.filter(k => k.group === 'mode').map(k => k.id) });
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); } catch { $('json').select(); document.execCommand('copy'); } $('copy').textContent = 'コピーしました'; };
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ import { createWater } from './water.js';
 import { createSky } from './sky.js';
 import { createPost } from './post.js';
 import { createCharacter } from './character.js';
-import { createAnimals } from './animals.js';
+import * as Animals from './animals.js';
 import { createBoats } from './boats.js';
 import { createItems } from './items.js';
 import { createGame } from './game.js';
@@ -36,7 +36,7 @@ const track = (() => { const n = {}; return (k, p) => { n[k] = p; const v = Obje
 async function boot() {
   ctx.onProgress = p => track('world', p * 3);
   ctx.anchors = await (await fetch('assets/anchors.json')).json();
-  const [world, nav, pp, rp] = await Promise.all([createWorld(ctx), loadNav('assets/nav.bin'), loadPack('assets/princess.bin').then(r => (track('p', 1), r)), loadPack('assets/residents.bin').then(r => (track('r', 1), r))]);
+  const [world, nav, pp, rp] = await Promise.all([createWorld(ctx), loadNav('assets/nav.bin'), loadPack('assets/princess.bin').then(r => (track('p', 1), r)), loadPack('assets/residents.bin').then(r => (track('r', 1), r)).catch(e => (console.warn('residents', e.message), { has: () => false }))]);
   track('world', 3); parts.world = world; parts.nav = nav; if (world.root && !world.root.parent) scene.add(world.root);
   parts.sky = createSky(ctx); parts.water = createWater(ctx); parts.shadows = createShadows(ctx); parts.post = createPost(ctx);
   for (const k of ['sky', 'water']) { const m = parts[k].mesh; if (m && !m.parent) scene.add(m); }
@@ -46,7 +46,7 @@ async function boot() {
   const tag = (n, kind) => { for (; n < ctx.casters.length; n++) ctx.casters[n].userData.kind ||= kind; };
   tag(0, 'resident'); princess.mesh.userData.kind = 'princess'; let n0 = ctx.casters.length;
   const boats = await createBoats(ctx, parts.water); tag(n0, 'boat'); n0 = ctx.casters.length;
-  const items = await createItems(ctx); tag(n0, 'item'); n0 = ctx.casters.length; const animals = await createAnimals(ctx, nav); tag(n0, 'animal');
+  const items = await createItems(ctx); tag(n0, 'item'); n0 = ctx.casters.length; const animals = Animals.createAnimals ? await Animals.createAnimals(ctx, nav) : { cats: [], gulls: [], pickables: [], update() {}, poke() {}, wakeCats() {}, setFollow() {}, counts: { cats: 0, gulls: 0 } }; tag(n0, 'animal');
   Object.assign(parts, { boats, items, animals }); track('d', 2);
   for (const p of [boats, items, animals]) if (p.root && !p.root.parent) scene.add(p.root);
   princess.lantern?.(items.lantern);

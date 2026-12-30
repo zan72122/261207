@@ -364,13 +364,13 @@ for x0,x1 in((-38,-5),(-1,35)):
         a=x0+2.3+i*4.6
         if abs(a+20)<2 or abs(a-28.2)<1.8: continue
         ST.box((a,.35,6.10),(.20,1.5,.17),'wood',WOODD*.8,ch=.03); 
-        t=np.linspace(0,2*np.pi,13)[:-1]; ST.tube(np.stack([a+1.6+.11*np.cos(t),.62+.11*np.sin(t),6.07+0*t],1),.018,5,'iron',closed=True)
+        t=np.linspace(0,2*np.pi,13)[:-1]; ST.tube(np.stack([a+1.6+.11*np.cos(t),.60+.11*np.sin(t),6.045+.012*np.sin(t)],1),.018,6,'iron',closed=True); ST.box((a+1.6,.72,6.03),(.07,.09,.07),'iron',ch=.01,seg=1)
 # quay ends, terrace side
 for x,s_,z0,z1,y1 in((35,1,6,-14.3,Q),(35,1,-14.3,-30,UP),(-38,-1,6,-13.4,Q)):
     n=3
     for i in range(n):
         a=z0+(z1-z0)*i/n;b=z0+(z1-z0)*(i+1)/n; o,d=((x,.1,a),(0,0,b-a)) if s_>0 else ((x,.1,b),(0,0,a-b)); patch(o,d,(0,y1-.1,0),'ashlar',(.95,.95,.95),8,world_uv=True); patch((o[0],-2.2,o[2]),d,(0,2.3,0),'ashlar',(.36,.46,.38),5,world_uv=True)
-patch((-38,Q,-14.0),(33,0,0),(0,1.0,0),'ashlar',(.9,.9,.9),8,world_uv=True); patch((-5,UP+.35,-16),(4.2,0,0),(0,0,-15),'grass',(1,1.1,.95),5)
+patch((-38,Q,-14.0),(33,0,0),(0,1.0,0),'ashlar',(.9,.9,.9),8,world_uv=True); [ST.box((-38+33*(i+.5)/11,1.55,-14.24),(3.0,1.5,.44),'ashlar',(.85,.85,.85),ch=.03,axis=0) for i in range(11)]; [ST.box((-38+33*(i+.5)/22,2.24,-14.2),(1.49,.12,.62),'ashlar',np.array([1.15,1.12,1.08])*(.85+.25*rng.random()),ch=.03) for i in range(22)]; patch((-5,UP+.35,-16),(4.2,0,0),(0,0,-15),'grass',(1,1.1,.95),5)
 # canal walls
 for sx,x in((1,-5),(-1,-1)):
     for z0,z1 in((6,0),(0,-7),(-7,-16)):
@@ -381,7 +381,7 @@ for sx,x in((1,-5),(-1,-1)):
         if z<-14: break
         if -1.7<z<2.9 and sx>0 or -1.4<z<2.6 and sx<0: continue
         ST.box((x-sx*.20,Q-.10,z),(.46,.28,1.13),'ashlar',np.array([1.18,1.15,1.1])*(.82+.3*rng.random()),ch=.035,seg=1,axis=2)
-patch((-5,-2.2,-16),(4,0,0),(0,7,0),'ashlar',(.7,.72,.7),8)
+patch((-5,-2.2,-16),(4,0,0),(0,7,0),'ashlar',(.7,.72,.7),8); ST.box((-3,1.3,-16.32),(4.3,7.1,.6),'ashlar',(.8,.8,.8),ch=.04,axis=0); ST.box((-3,4.86,-16.2),(4.4,.14,.95),'ashlar',(1.15,1.12,1.08),ch=.03)
 # terrace retaining wall and stairs
 patch((-1,Q,-14.3),(12,0,0),(0,UP-Q,0),'ashlar',(1,1,1),14,world_uv=True); patch((16,Q,-14.3),(19,0,0),(0,UP-Q,0),'ashlar',(1,1,1),14,world_uv=True); patch((-1,Q-2,-30),(0,0,16),(0,UP-Q+2,0),'ashlar',(.9,.9,.9),8)
 NS=18
@@ -433,7 +433,7 @@ def tower(x,z,y):
             ST.box((sx*1.68,h+1.25,sz*1.68),(.55,2.1,.55),'ashlar',(1.2,1.16,1.08),ch=.03)
     for yy,o in((7.6,.16),(h+.08,.30),(h+2.38,.32)): 
         for k in range(4): a=k*math.pi/2; push(rotY(a),(0,yy,0)); ST.box((0,0,2+o/2-.05),(4+2*o,.18,o+.1),'ashlar',(1.3,1.25,1.15),ch=.03); pop()
-    ST.box((0,h+.06,0),(4.2,.12,4.2),'ashlar',(1,1,1)); ST.box((0,h+2.4,0),(4.2,.12,4.2),'wood',WOODD)
+    ST.box((0,h+.06,0),(4.2,.12,4.2),'ashlar',(1,1,1)); ST.box((0,h+2.4,0),(4.2,.12,4.2),'wood',WOODD); ST.box((0,h+2.475,0),(4.86,.05,4.86),'wood',WOODD*.8,ch=.01,seg=5)
     for k in range(4):
         a=k*math.pi/2; push(rotY(a),(0,h,0)); t=np.linspace(0,np.pi,11); 
         ST.prism([(-1.42,2.32),(-1.42,1.35)]+[(-1.30*math.cos(q),1.2+1.0*math.sin(q)) for q in t]+[(1.42,1.35),(1.42,2.32)],.3,'ashlar',(1.15,1.1,1.02)) if False else None
@@ -626,7 +626,7 @@ def terrain(xs,zs,hf,lay,tint,b=14):
                 for i in range(w-1): a=j*w+i; f+=[(a,a+w,a+1),(a+1,a+w,a+w+1)]
             P=np.stack([X,Y,Z],-1).reshape(-1,3); c=tint(P) if callable(tint) else tint; ST.add(P,n.reshape(-1,3),P[:,[0,2]]/6,f,lay,c)
 hc=lambda P:np.array([1.0,1.15,.95])*(.75+.35*np.sin(P[:,:1]*.7+P[:,2:]*.5)*.5+.12)
-sh_t=lambda P:np.where(P[:,1:2]<1.0+.4*np.sin(P[:,:1]),np.array([[1.7,1.7,1.8]]),hc(P)); terrain(np.linspace(-95,-5,50),np.linspace(-70,-13.6,34),hill_h,'grass',sh_t); terrain(np.linspace(-5,100,54),np.linspace(-74,-30,28),hill_h,'grass',sh_t)
+sh_t=lambda P:(lambda k:hc(P)*k+np.array([[1.2,1.2,1.25]])*(1-k))(np.clip((P[:,1:2]-.2-.4*np.sin(P[:,:1]))/1.6,0,1)); terrain(np.linspace(-95,-5,50),np.linspace(-70,-13.6,34),hill_h,'grass',sh_t); terrain(np.linspace(-5,100,54),np.linspace(-74,-30,28),hill_h,'grass',sh_t)
 patch((-38,Q-3,-5),(0,0,0.001),(0,.01,0),'ashlar') if False else None
 def lump(v,ff,ph,k=1.):
     w=np.random.default_rng(int(abs(ph)*1000)%99991); C=norm(w.standard_normal((26,3))); d=.72+.42*k*np.max(np.clip(1-np.linalg.norm(v[:,None]-C[None],axis=2)/.62,0,1)**.7,axis=1)+.05*np.sin(v@np.array([17.,-13,11]))
@@ -670,7 +670,7 @@ for k in range(70):
 def head(cx,cz,rx,rz,hh,seed):
     s=np.random.default_rng(seed); ph=s.random(6)*6
     hf=lambda X,Z:(lambda r:np.where(r<1,hh*(1-r**2.2)**.8,-(r-1)*14)*(1+.18*np.sin(X*.13+ph[0])*np.cos(Z*.11+ph[1]))+.6*np.sin(X*.45+ph[2])*np.sin(Z*.5+ph[3])*(r<1.05)-.4)(np.hypot((X-cx)/rx,(Z-cz)/rz)*(1+.10*np.sin(np.arctan2(Z-cz,X-cx)*5+ph[4])))
-    tint=lambda P:np.where(P[:,1:2]>1.6,np.array([[.8,1.0,.8]]),np.array([[1.6,1.6,1.7]])); terrain(np.linspace(cx-rx*1.15,cx+rx*1.15,34),np.linspace(cz-rz*1.15,cz+rz*1.15,34),hf,'grass',tint,11)
+    tint=lambda P:(lambda k:np.array([[.8,1.0,.8]])*k+np.array([[1.15,1.15,1.2]])*(1-k))(np.clip((P[:,1:2]-.4+.5*np.sin(P[:,:1]*.6))/2.6,0,1)); terrain(np.linspace(cx-rx*1.15,cx+rx*1.15,45),np.linspace(cz-rz*1.15,cz+rz*1.15,45),hf,'grass',tint,11)
     for k in range(34):
         a=s.random()*6.28; r=s.random()**.6*.8; x,z=cx+rx*r*math.cos(a),cz+rz*r*math.sin(a); y=float(hf(np.array(x),np.array(z)))
         if y<1.5: continue
