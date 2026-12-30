@@ -1,0 +1,30 @@
+mapsynth 1
+name sato_ishidatami
+scan sato_ishidatami
+engine masonry
+align_grain 0
+seed 14
+size_m 2.6
+bond ashlar
+courses 5
+aspect 1.25
+irregular 0.85
+joint_w 5
+joint_d 0.012
+round_r 26
+corner 34
+wobble 9
+dome 0.006
+tilt 0.008
+rough_amp 0.006
+chip 0.12
+plaster 0
+plaster_d 0.005
+wet 0
+stone0 0.165 0.158 0.145
+stone1 0.265 0.255 0.235
+stone2 0.36 0.345 0.315
+mortar 0.085 0.095 0.035
+plaster_col 0.3 0.3 0.3
+swatches 0.20 0.195 0.18 0.25 0.27 0.262 0.245 0.3 0.33 0.315 0.285 0.25 0.24 0.235 0.235 0.2
+finish 0.16 4 0.16 0.06 0.12 0.145 0.055

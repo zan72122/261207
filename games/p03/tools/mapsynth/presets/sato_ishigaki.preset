@@ -1,0 +1,29 @@
+mapsynth 1
+name sato_ishigaki
+scan sato_ishigaki
+engine masonry
+align_grain 0
+seed 17
+size_m 2.6
+bond cobble
+courses 6
+aspect 1.2
+irregular 0.7
+joint_w 4
+joint_d 0.045
+round_r 60
+corner 40
+wobble 12
+dome 0.04
+tilt 0.03
+rough_amp 0.012
+chip 0.18
+plaster 0
+plaster_d 0.005
+wet 0
+stone0 0.15 0.145 0.13
+stone1 0.245 0.235 0.21
+stone2 0.35 0.33 0.29
+mortar 0.05 0.052 0.03
+plaster_col 0.3 0.3 0.3
+finish 0.2 3 0.26 0.06 0.095 0.125 0.04

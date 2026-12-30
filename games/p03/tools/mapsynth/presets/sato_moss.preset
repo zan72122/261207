@@ -1,0 +1,15 @@
+mapsynth 1
+name sato_moss
+scan sato_moss
+engine ground
+align_grain 0
+seed 21
+size_m 1.5
+soil_rough 0.95
+bed_relief 0.07
+soil 0.075 0.095 0.026
+soil_damp 0.045 0.055 0.018
+fall crumb 16000 0.003 0.009 0 0.6 0.2 0.2 0.10 0.145 0.030 0.065 0.09 0.022
+fall crumb 9000 0.002 0.006 0 0.6 0.4 0.3 0.15 0.20 0.045 0.09 0.12 0.028
+fall leaf_lance 90 0.05 0.11 0.2 0.8 0.3 0.4 0.44 0.35 0.20 0.28 0.20 0.11
+finish 0.2 3 0 0.04 0.1 0.12 0.03

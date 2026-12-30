@@ -1,0 +1,25 @@
+mapsynth 1
+name sato_iwa
+scan sato_iwa
+engine rock
+align_grain 0
+seed 23
+size_m 2.4
+facets 7
+block_step 0.05
+facet_tilt 0.0004
+rough_amp 0.05
+round_r 14
+round_d 0.012
+joint_d 0.012
+chips 60
+stain_w 16
+rock0 0.13 0.127 0.118
+rock1 0.225 0.218 0.20
+rock2 0.34 0.33 0.30
+chip0 0.27 0.26 0.235
+chip1 0.36 0.33 0.28
+joint 0.4 0.25 3 0 1.2
+joint 1.9 0.3 3 0 0.9
+joint 1.1 0.7 6 170 0.6
+finish 0.2 3 0.30 0.07 0.095 0.135 0.038

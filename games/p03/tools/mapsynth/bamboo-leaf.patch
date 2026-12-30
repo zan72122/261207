@@ -1,0 +1,50 @@
+diff --git a/src/ground.rs b/src/ground.rs
+index cd0685f..0b7992a 100644
+--- a/src/ground.rs
++++ b/src/ground.rs
+@@ -22,6 +22,8 @@ pub enum LeafShape {
+     Palmate,
+     /// Three round leaflets around a point (clover, wood sorrel).
+     Trefoil,
++    /// Long narrow blade (bamboo).
++    Lance,
+ }
+ 
+ /// One group of fallen or growing things.
+@@ -369,6 +371,7 @@ fn stamp(cv: &mut Canvas, rng: &mut Rng, f: &Fall, cx: f32, cy: f32, len: f32, a
+                 let half = len * 0.5;
+                 let wid = match shape {
+                     LeafShape::Ellipse => rng.range(0.3, 0.45),
++                    LeafShape::Lance => rng.range(0.11, 0.17),
+                     LeafShape::Lobed => rng.range(0.45, 0.6),
+                     LeafShape::Palmate => 0.95,
+                     LeafShape::Trefoil => 1.0,
+@@ -421,7 +424,7 @@ fn stamp(cv: &mut Canvas, rng: &mut Rng, f: &Fall, cx: f32, cy: f32, len: f32, a
+ /// u along the midrib from stem (-1) to tip (1).
+ fn leaf_shape(shape: LeafShape, u: f32, v: f32, wid: f32) -> (f32, f32) {
+     match shape {
+-        LeafShape::Ellipse | LeafShape::Lobed => {
++        LeafShape::Ellipse | LeafShape::Lobed | LeafShape::Lance => {
+             if !(-1.0..=1.0).contains(&u) {
+                 return (0.0, 0.0);
+             }
+diff --git a/src/preset.rs b/src/preset.rs
+index a98d8f3..fc6d339 100644
+--- a/src/preset.rs
++++ b/src/preset.rs
+@@ -165,6 +165,7 @@ fn kind_name(k: Kind) -> &'static str {
+         Kind::Tuft => "tuft",
+         Kind::Rosette => "rosette",
+         Kind::Leaf(LeafShape::Ellipse) => "leaf_ellipse",
++        Kind::Leaf(LeafShape::Lance) => "leaf_lance",
+         Kind::Leaf(LeafShape::Lobed) => "leaf_lobed",
+         Kind::Leaf(LeafShape::Palmate) => "leaf_palmate",
+         Kind::Leaf(LeafShape::Trefoil) => "leaf_trefoil",
+@@ -180,6 +181,7 @@ fn kind_parse(s: &str) -> Option<Kind> {
+         "tuft" => Kind::Tuft,
+         "rosette" => Kind::Rosette,
+         "leaf_ellipse" => Kind::Leaf(LeafShape::Ellipse),
++        "leaf_lance" => Kind::Leaf(LeafShape::Lance),
+         "leaf_lobed" => Kind::Leaf(LeafShape::Lobed),
+         "leaf_palmate" => Kind::Leaf(LeafShape::Palmate),
+         "leaf_trefoil" => Kind::Leaf(LeafShape::Trefoil),

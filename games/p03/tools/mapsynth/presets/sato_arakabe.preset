@@ -1,0 +1,14 @@
+mapsynth 1
+name sato_arakabe
+scan sato_arakabe
+engine ground
+align_grain 0
+seed 51
+size_m 1.6
+soil_rough 0.93
+bed_relief 0.006
+soil 0.36 0.275 0.175
+soil_damp 0.28 0.21 0.13
+fall crumb 6000 0.0015 0.004 0.2 0.8 0 0.2 0.47 0.35 0.21 0.36 0.26 0.155
+fall straw 900 0.012 0.04 0.3 1 0.1 0.3 0.56 0.44 0.26 0.36 0.27 0.155
+finish 0.10 3 0 0.02 0.3 0.2 0.12
