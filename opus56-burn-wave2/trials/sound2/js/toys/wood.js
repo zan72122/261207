@@ -1,0 +1,1 @@
+Toy.define('wood', { r: .62, h: 1.2, build() { return { body: { mesh: Mesh().mat({ color: '#d9a066', rough: .55, pat: 1 }).move(0, .6, 0).box(1, 1, .9, .12).build() }, ...Face.parts(.5) }; }, pose(st) { const b = M4.trs(0, 0, 0, 0, 0, 0, 1 + st.hit * .2, 1 - st.hit * .2, 1 + st.hit * .2); return [['body', b], ...Face.pose(st, M4.mul(b, M4.trs(0, .65, .46)))]; } });

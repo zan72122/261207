@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>部品の確認</title><style>html,body{margin:0;height:100%;background:#cfd8dc}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script src="js/mesh.js"></script><script src="js/gl.js"></script><script src="js/toys/face.js"></script>
+<script>
+/* ?toy=wood&hit=0.4&awake=1&t=1&yaw=0.3&day=0 ／ ?toys=1 で全部並べる ／ &live=1 で動かす */
+const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'];
+const load = s => new Promise(k => { const e = document.createElement('script'); e.src = s; e.onload = () => k(true); e.onerror = () => k(false); document.head.append(e); });
+(async () => {
+  for (const i of IDS) await load(`js/toys/${i}.js`);
+  GL.init(c); const ids = Q.has('toys') ? IDS.filter(i => Toy.all[i]) : [Q.get('toy') || 'wood'], up = {};
+  for (const i of ids) { const b = Toy.all[i].build(); up[i] = {}; for (const k in b) up[i][k] = GL.mesh(b[k].mesh, { glass: b[k].glass }); }
+  const floor = GL.mesh(Mesh().mat({ color: '#e8d3b0', rough: .8, pat: 2 }).disc(9).build());
+  const frame = t => {
+    const many = ids.length > 1, y = num('yaw', 0);
+    GL.begin({ eye: many ? [0, 5.4, 11.5] : [Math.sin(y) * 4.6, 2.3, Math.cos(y) * 4.6], at: [0, many ? .5 : .6, 0], fov: .56, time: t, day: num('day', 0) });
+    GL.draw(floor, M4.id());
+    ids.forEach((i, k) => { const at = many ? M4.trs((k % 4 - 1.5) * 2.2, 0, k < 4 ? -1.4 : 1.4) : M4.id(), st = { t, hit: num('hit', 0) * (Q.has('live') ? Math.sin(t * 9) : 1), awake: num('awake', 1), blink: num('blink', 0), beat: num('beat', 0), hot: num('hot', 0), seed: k }; for (const [part, m, o] of Toy.all[i].pose(st)) GL.draw(up[i][part], M4.mul(at, m), o); });
+    GL.end();
+  };
+  if (Q.has('live')) { const loop = n => { frame(n / 1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } else { frame(num('t', 1)); frame(num('t', 1)); document.title = 'ready'; }
+})();
+</script>

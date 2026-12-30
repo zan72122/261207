@@ -12,7 +12,7 @@ STATUS: IN PROGRESS
 - どちらも文章として読んだだけで、実行も流用もしていない
 - 連打の比較相手：plinkfx 方式。先に終わった試行 `trials/audio`（枝 `claude/festive-knuth-knl7xn`）の記録を使う
 
-## 結果を見る前に決めた合格の線（15:58）
+## 結果を見る前に決めた合格の線（15:52）
 
 **問い1 らしい音**
 - 作った8種を特徴だけで見分けられる：90%以上（高さと強さを変えた、線引きに使っていない音で）
@@ -38,5 +38,28 @@ STATUS: IN PROGRESS
 
 ## 記録（日本時間）
 - 15:46 着手。リポジトリと先行試行を確認
-- 15:52 sensory-sound と Timbre を読了
-- 15:58 合格の線を決めた
+- 15:50 sensory-sound と Timbre を読了
+- 15:52 合格の線を決めた
+- 16:01 所有者の決定を受け、サブエージェント15個の同時使用に切り替え。つなぎ目の約束（API.md）、形づくりの部品（mesh.js）、共通の顔（face.js）、仮の描画、確認ページ、ブラウザの順番待ち（tools/slot.sh）を先に用意
+- 16:10 第1陣の15担当を同時に起動
+
+## サブエージェントの担当（第1陣、16:10 起動）
+互いに重ならない。書いてよいのは自分のファイルだけ。成果物は本体（このセッション）が検収してから取り込む。
+
+| 番号 | 担当 | 成果物 | 検収 |
+|---|---|---|---|
+| A01 | 描画：材質・影・映り込み・ガラスと水・光のにじみ・朝夕夜 | `js/gl.js` | |
+| A02 | おもちゃ：木・金属 | `js/toys/wood.js` `metal.js` | |
+| A03 | おもちゃ：水・ガラス | `js/toys/water.js` `glass.js` | |
+| A04 | おもちゃ：紙・太鼓 | `js/toys/paper.js` `drum.js` | |
+| A05 | おもちゃ：ゴム・豆 | `js/toys/rubber.js` `beans.js` | |
+| A06 | 部屋とおもちゃ箱、電球かざり、シール | `js/scene/room.js` | |
+| A07 | 回る舞台と、夜空・星の絵 | `js/scene/stage.js` `night.js` | |
+| A08 | ガラスびんの粒の山と、花火・光の粒 | `js/scene/jar.js` `fx.js` | |
+| A09 | 遊びの決まり（段階・連鎖・蓄積）と、5歳児の模擬プレイ | `js/rules.js` `measure/playsim.mjs` `results/playsim.json` | |
+| A10 | 指の受け取り（複数の指・てのひら・すべり）と、手の合図 | `js/input.js` `js/hint.js` `measure/input.mjs` `results/input.json` | |
+| A11 | 問い1：本物の録音との照らし合わせ（作る側とは独立） | `measure/ref/` `results/likeness.json` | |
+| A12 | 問い1：素材の表の調整、音量そろえ、パラメータ表 | `js/snd/material.js` `measure/calibrate.mjs` `measure/inspect.mjs` `PARAMS.md` | |
+| A13 | 問い2：連打の比較（plinkfx 方式の写し・抑制なし・自作・部品抜き） | `measure/mash.mjs` `measure/policies.js` `results/mash.json` | |
+| A14 | 問い3：容量・生成時間・1回の手間・最初の音の出方 | `js/snd/start.js` `measure/size.mjs` `cost.mjs` `unlock.mjs` と結果 | |
+| A15 | 合奏の曲と、出来事の音 | `js/snd/band.js` `js/snd/cues.js` `measure/band.mjs` `results/band.json` | |
