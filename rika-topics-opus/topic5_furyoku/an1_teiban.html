@@ -1,0 +1,306 @@
+<!doctype html>
+<!--
+原理：水に入ると、からだが入った場所の水がどく。そのどいた水と同じ重さの分だけ、水は下から押し上げる（浮力）。
+担い手：どいた水のかたまり「みずのこ」。沈んだ面積とみずのこの面積は実寸で等しく、2つ・4つ・6つと増えるほど板を強く押し上げる。
+重さの読み取り：板をつるす鳥の羽ばたきとロープの張り。みずのこが増えるほど楽になり、最後は手を離して休める。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#FFD3AE }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs>
+  <g id="kid">
+    <circle r="28.6" fill="#A9EDFF"/>
+    <ellipse cx="-15.5" cy="6.5" rx="4.6" ry="3" fill="#6FD0F3"/><ellipse cx="15.5" cy="6.5" rx="4.6" ry="3" fill="#6FD0F3"/>
+  </g>
+  <g id="towel"><rect x="-46" y="-34" width="92" height="34" rx="17"/><circle cx="-29" cy="-17" r="17" fill="#FFF8EA"/><circle cx="-29" cy="-17" r="8"/></g>
+  <path id="leafy" d="M0 0C-50-14-70-62-52-84C-24-92-6-58 0-30C-8-84 6-124 28-124C52-116 40-60 12-28C34-66 66-74 76-56C80-28 44-2 0 0Z"/>
+  <g id="frond"><path d="M0 0C-46-20-56-66-40-80C-14-82 0-44 0 0ZM0 0C46-20 56-66 40-80C14-82 0-44 0 0Z"/></g>
+</defs>
+<rect width="960" height="540" fill="#FFD3AE"/>
+<path fill="#FFF1D8" d="M206 344V226A274 236 0 0 1 754 226V344Z"/>
+<path fill="#A8E6F6" d="M226 344V226A254 216 0 0 1 734 226V344Z"/>
+<g fill="#EDFCFF">
+  <path transform="translate(330 208) scale(1.08)" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+  <path transform="translate(655 176) scale(.92)" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+</g>
+<path fill="#7CD8C4" d="M226 344V262Q300 214 372 262Q478 194 584 258Q660 214 734 256V344Z"/>
+<path fill="#3DBB9F" d="M226 344V292Q290 252 352 290Q418 256 488 296Q566 250 632 292Q690 262 734 284V344Z"/>
+<rect y="404" width="960" height="136" fill="#F6A67E"/>
+<rect y="392" width="960" height="16" fill="#FFF1D8"/>
+<g transform="translate(0 6)">
+  <rect x="-20" y="186" width="176" height="18" rx="9" fill="#E2895B"/>
+  <use href="#towel" transform="translate(58 186)" fill="#5AC3C0"/>
+  <use href="#towel" transform="translate(44 152)" fill="#F58FA0"/>
+  <g transform="translate(126 186)"><rect x="-17" y="-48" width="34" height="48" rx="14" fill="#8F7BD8"/><rect x="-8" y="-64" width="16" height="22" rx="7" fill="#FFF8EA"/></g>
+</g>
+<g transform="translate(0 6)">
+  <rect x="804" y="186" width="176" height="18" rx="9" fill="#E2895B"/>
+  <g transform="translate(886 190)"><use href="#leafy" transform="translate(-4 -34) scale(.92)" fill="#22A883"/><use href="#frond" transform="translate(4 -34) scale(.95)" fill="#0E7F6E"/><path d="M-38-46H38L30-10Q28-4 20-4H-20Q-28-4-30-10Z" fill="#FFF8EA"/></g>
+</g>
+<ellipse cx="480" cy="532" rx="470" ry="26" fill="#EE8F69"/>
+<!-- the bath, cut open to show the water -->
+<g fill="#FFC53A"><path d="M196 508H262L250 532Q230 540 212 532ZM698 508H764L748 532Q730 540 710 532Z"/></g>
+<path fill="#FFF8EA" d="M112 292H848V432Q848 530 750 530H210Q112 530 112 432Z"/>
+<path fill="#D3F1F8" d="M136 292H824V430Q824 512 742 512H218Q136 512 136 430Z"/>
+<clipPath id="inside"><path d="M136 200H824V430Q824 512 742 512H218Q136 512 136 430Z"/></clipPath>
+<g clip-path="url(#inside)"><rect id="water" x="130" width="700" height="260" fill="#2C9DE4"/></g>
+<g id="ropes" fill="none" stroke="#C77B45" stroke-width="7" stroke-linecap="round"><path id="ropeL"/><path id="ropeR"/></g>
+<g id="kids">
+  <g id="k0L"><g id="h0L" fill="#6FD0F3"><circle cx="-17" cy="-20" r="8"/><circle cx="17" cy="-20" r="8"/></g><use href="#kid"/><g id="f0L"/></g><g id="k0R"><g id="h0R" fill="#6FD0F3"><circle cx="-17" cy="-20" r="8"/><circle cx="17" cy="-20" r="8"/></g><use href="#kid"/><g id="f0R"/></g>
+  <g id="k1L"><g id="h1L" fill="#6FD0F3"><circle cx="-17" cy="-20" r="8"/><circle cx="17" cy="-20" r="8"/></g><use href="#kid"/><g id="f1L"/></g><g id="k1R"><g id="h1R" fill="#6FD0F3"><circle cx="-17" cy="-20" r="8"/><circle cx="17" cy="-20" r="8"/></g><use href="#kid"/><g id="f1R"/></g>
+  <g id="k2L"><g id="h2L" fill="#6FD0F3"><circle cx="-17" cy="-20" r="8"/><circle cx="17" cy="-20" r="8"/></g><use href="#kid"/><g id="f2L"/></g><g id="k2R"><g id="h2R" fill="#6FD0F3"><circle cx="-17" cy="-20" r="8"/><circle cx="17" cy="-20" r="8"/></g><use href="#kid"/><g id="f2R"/></g>
+</g>
+<g id="plank"><rect x="-172" width="344" height="14" rx="7" fill="#E9A052"/><circle cx="-154" cy="5" r="9" fill="#C77B45"/><circle cx="154" cy="5" r="9" fill="#C77B45"/></g>
+<g id="princess">
+<g id="hairBack">
+<path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+    <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+</g>
+<g id="footL"><path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/><path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/></g>
+<g id="footR"><path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/><path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/></g>
+<g id="gown">
+<path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+<path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+<path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+<path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+<path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+<path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+<circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+</g>
+<g id="slot"></g>
+<g id="armL"><g fill="#FFCB89"><path d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/></g><path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/><path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/></g>
+<g id="armR"><g fill="#FFCB89"><path d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/></g><path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/><path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/></g>
+<g id="head">
+<g fill="#FFBD80">
+<ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+<ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+</g>
+<path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+<g fill="#FF9F78">
+<ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+<ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+</g>
+<g id="brows"><path fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/></g>
+<g id="look"><g id="eyes">
+<g fill="#251925">
+<ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+<ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+</g>
+<g fill="#FFFEF6">
+<circle cx="-26.5" cy="96" r="2.7"/>
+<circle cx="23.5" cy="96" r="2.7"/>
+</g>
+</g></g>
+<path id="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+<path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+    <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+<path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+    <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+    <g fill="#FFCE34">
+      <circle cy="5" r="5"/>
+      <circle cx="-33.5" cy="14.5" r="4.7"/>
+      <circle cx="33.5" cy="14.5" r="4.7"/>
+    </g>
+    <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+</g>
+</g>
+<g id="ripples" fill="#A9EDFF"><ellipse id="ripL" ry="4.5"/><ellipse id="ripR" ry="4.5"/></g>
+<rect x="100" y="280" width="48" height="26" rx="13" fill="#FFC53A"/><rect x="812" y="280" width="48" height="26" rx="13" fill="#FFC53A"/>
+<g id="birdL"><path fill="#6A4FC0" d="M-30 4C-58-14-78-8-74 4C-82 10-74 24-62 20Q-44 24-28 16Z"/>
+  <ellipse rx="41" ry="36" fill="#8E72E0"/><ellipse cx="9" cy="13" rx="26" ry="20" fill="#E3D8FF"/>
+  <path fill="#FF9B2F" d="M35-13Q62-9 60-2Q54 6 36 6Z"/><g id="lidL" fill="#251925"><ellipse cx="20" cy="-10" rx="4.4" ry="7"/></g><ellipse cx="22" cy="5" rx="6" ry="3.6" fill="#FF9F9A"/>
+  <path id="wingL" fill="#6A4FC0" d="M14-4C10-40-18-78-42-70C-62-60-46-12-18 8C0 16 14 10 14-4Z"/></g>
+<g id="birdR"><path fill="#6A4FC0" d="M-30 4C-58-14-78-8-74 4C-82 10-74 24-62 20Q-44 24-28 16Z"/>
+  <ellipse rx="41" ry="36" fill="#8E72E0"/><ellipse cx="9" cy="13" rx="26" ry="20" fill="#E3D8FF"/>
+  <path fill="#FF9B2F" d="M35-13Q62-9 60-2Q54 6 36 6Z"/><g id="lidR" fill="#251925"><ellipse cx="20" cy="-10" rx="4.4" ry="7"/></g><ellipse cx="22" cy="5" rx="6" ry="3.6" fill="#FF9F9A"/>
+  <path id="wingR" fill="#6A4FC0" d="M14-4C10-40-18-78-42-70C-62-60-46-12-18 8C0 16 14 10 14-4Z"/></g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.02,b+.14)));
+  }
+
+  // The figure is the reference vector, shape for shape. A pose only turns its parts
+  // about the neck and shoulders, shuts the eyes, and deepens the arc of the mouth.
+  function pose({x,y,s,lean=0,tilt=0,look=0,down=0,eyes=1,smile=0,brow=0,
+                 left=0,right=0,footL=0,footR=0,breath=0}) {
+    tr('princess',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 250)`);
+    const nod=`translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hairBack',nod); tr('head',nod);
+    tr('look',`translate(${look} ${down+100.5*(1-eyes)}) scale(1 ${eyes})`);
+    tr('brows',`translate(0 ${-brow})`);
+    const w=15.5+2.5*smile, d=8+4.5*smile;
+    set('mouth','d',`M${-w} 122 C${-w*.52} ${122+d} ${w*.52} ${122+d} ${w} 122`);
+    tr('armL',`rotate(${left} -38 157)`);
+    tr('armR',`rotate(${-right} 38 157)`);
+    tr('footL',`rotate(${footL} -20 236)`);
+    tr('footR',`rotate(${-footR} 20 236)`);
+  }
+
+  // Area of the figure that lies below height u (measured from the crown), in its own units.
+  // Taken from the reference silhouette, so the water that is pushed aside is drawn true to size.
+  const profile=[[270,0],[260,790],[250,1498],[240,2438],[230,3785],[220,5083],[210,6296],[200,7412],
+    [190,8753],[180,10059],[170,11253],[160,12401],[150,13761],[140,15271]];
+  function below(u) {
+    if (u>=270) return 0;
+    for (let i=1; i<profile.length; i++) if (u>=profile[i][0])
+      return mix(profile[i-1][1],profile[i][1],(profile[i-1][0]-u)/(profile[i-1][0]-profile[i][0]));
+    return 15271;
+  }
+  const duration = 32;
+  const S=1.1, X=480, L0=335, WIDE=688, R=28.6;      // six water children = the whole dipped part
+  const PAIR=2*Math.PI*R*R;
+
+  // Water level for a crown at height T: the bath rises by exactly what the figure takes up.
+  function level(T) {
+    let L=L0;
+    for (let i=0;i<9;i++) L=L0-below((L-T)/S)*S*S/WIDE;
+    return L;
+  }
+  const crown=t=>keys(t,[[0,14],[2.4,14],[5.4,79],[8.2,79],[10,109],[12.6,109],[14.4,140],
+    [25.6,140],[26.8,109],[27.8,109],[28.8,79],[29.6,79],[31.5,14],[32,14]]);
+  // Each pair swells out where the dress goes in, then swims below the board; later it goes home.
+  const under=[[5.6,7.8,28.8,29.8],[10.1,12.2,26.9,27.9],[14.5,16.6,24.7,25.8]];
+  const swim=(t,i)=>{ const [a,b,c,d]=under[i]; return ramp(t,a,b)*(1-ramp(t,c,d)); };
+  const pushing=(t,i)=>{ const [,b,c]=under[i]; return hold(t,b-.35,b+.35,c-.1,c+.5); };
+  const load=t=>1-(pushing(t,0)+pushing(t,1)+pushing(t,2))/3;
+  // Wing beats: the heavier the board, the quicker. Whole number of beats per loop.
+  const beat=[0];
+  for (let i=1;i<=1600;i++) { const t=i*duration/1600; beat[i]=beat[i-1]+.42+.95*load(t); }
+  const turns=Math.round(beat[1600]*duration/1600);
+  const beats=t=>{ const p=t/duration*1600, i=Math.min(1599,Math.floor(p)); return mix(beat[i],beat[i+1],p-i)/beat[1600]*turns; };
+
+  const hw=u=>u>232?66:u>205?mix(57,66,(u-205)/27):57;
+  const faces={};
+  for (const i of [0,1,2]) for (const k of 'LR') {
+    get('f'+i+k).innerHTML='<g fill="#1D3B66"><ellipse cx="-9" rx="3.6" ry="5.6"/><ellipse cx="9" rx="3.6" ry="5.6"/></g><path fill="none" stroke="#1D3B66" stroke-width="2.6" stroke-linecap="round"/>';
+    faces[i+k]=get('f'+i+k);
+  }
+
+  function kid(t,i,side,T,L,board) {
+    const id=i+(side<0?'L':'R'), u=(L-T)/S;
+    const size=Math.sqrt(clamp((below(u)*S*S-i*PAIR)/PAIR));
+    const g=ease(swim(t,i)), push=pushing(t,i);
+    const slot=29+58*i, beatPush=push*Math.sin(2*Math.PI*(t*.62)+i*.5);
+    const x0=hw(u)*S+R*size*.86, y0=Math.min(L+R*size+7,board-18-R*size);
+    const x3=slot, y3=board+R+1;
+    const a=1-g, x=a*a*a*x0+3*a*a*g*(x0+105)+3*a*g*g*(slot+175)+g*g*g*x3;
+    const y=a*a*a*y0+3*a*a*g*(y0+14)+3*a*g*g*(y3+4)+g*g*g*y3;
+    visible('k'+id,size>.02);
+    move('k'+id,X+side*x,y+.8*beatPush,0,size*(1+.018*beatPush+.035*push),size*(1-.026*beatPush-.03*push));
+    tr('h'+id,`translate(0 ${mix(16,-1.5+1.5*beatPush,push)})`);
+    const look=side*-3*g, up=-4*push+3*(1-push)*(1-g);
+    tr('f'+id,`translate(${look} ${up})`);
+    const e=mix(1,.62+.2*beatPush,push)*blink(t,3.7+i*4.6,9.2+i*1.3,20.1+i*.6,24+i*.3);
+    faces[id].firstChild.setAttribute('transform',`translate(0 ${-3*(1-e)}) scale(1 ${e})`);
+    const m=mix(3.5,5,push);
+    faces[id].lastChild.setAttribute('d',`M${-m} 9Q0 ${9+mix(3.5,5.5,push)} ${m} 9`);
+  }
+
+  function bird(t,side,T,L) {
+    const k=side<0?'L':'R', w=load(t), rest=hold(t,16.9,18.7,23.2,24.7);
+    const b=2*Math.PI*(beats(t)+(side<0?0:.08)), up=Math.sin(b);
+    const strain=w*(1-rest);
+    const fx=X+side*(206-9*w), fy=96+(T-14)*.93-10*(1-w)*(1-rest)+4*Math.cos(b)*(1-rest);
+    const px=X+side*356, py=246;
+    const x=mix(fx,px,rest), y=mix(fy,py,rest)-26*arc(rest);
+    move('bird'+k,x,y,side*(-9*strain),-side,1);
+    const flap=mix(.35+.65*up,-.42,rest);
+    tr('wing'+k,`translate(-2 -4) scale(${mix(1,.8,rest)} ${flap}) rotate(${mix(0,-24,rest)})`);
+    const e=mix(1,.3,ease(clamp(strain*1.25-.2)))*blink(t,7.1,13.6,19.6+(side>0?.7:0),22.2);
+    tr('lid'+k,`translate(0 ${-10*(1-e)}) scale(1 ${e})`);
+    // The rope: straight while it carries, hanging loose when it does not.
+    const ax=X+side*154, ay=T+270*S+4, bx=x-side*2, by=y+34, loose=1-w;
+    const mx=(ax+bx)/2+side*(10+26*rest)*loose, my=(ay+by)/2+(34+44*rest)*loose;
+    set('rope'+k,'d',`M${ax} ${ay}Q${mx} ${my} ${bx} ${by}`);
+    if (rest>0) return;
+  }
+
+  function draw(t) {
+    const w=load(t), float=hold(t,16.6,18.2,23.6,25);
+    const lift=[0,1,2].reduce((s,i)=>s+bump(t,under[i][1]-.2,under[i][1]+1),0);
+    const T=crown(t)-8*lift+3*w*Math.cos(2*Math.PI*beats(t))+4*float*Math.sin(2*Math.PI*t*.31);
+    const L=level(T), board=T+270*S+14, dip=clamp((L-board)/20);
+    set('water','y',L);
+    move('plank',X,T+270*S);
+    for (const i of [0,1,2]) for (const side of [-1,1]) kid(t,i,side,T,L,board);
+    bird(t,-1,T,L); bird(t,1,T,L);
+    const wide=hw((L-T)/S)*S, r=(20+3*Math.sin(t*2.2))*dip;
+    for (const [id,side] of [['ripL',-1],['ripR',1]]) {
+      move(id,X+side*(wide+r*.6),L+1); set(id,'rx',r); }
+    const glance=keys(t,[[0,0],[1.2,-4],[2.2,3],[3.4,0],[6,-4],[7,4],[8.6,0],[10.6,4],[11.8,-4],[13,0],[15,-4],[16,4],
+      [17.4,-5],[18.6,5],[20,0],[23.4,0],[24.4,-4],[25.6,4],[27,0],[32,0]]);
+    const down=keys(t,[[0,3],[2.4,5],[5.4,7],[9,6],[13,5],[16.4,5],[17.2,-3],[19,-1],[22,1],[24,-3],[25.6,3],[29,4],[32,3]]);
+    pose({x:X,y:T,s:S,look:glance,down,
+      tilt:4*wave(t,3)*(1-float)+6*float*Math.sin(t*1.25),
+      brow:3*lift+3*float, smile:-.55+.5*step(t,6.6,8)+.45*step(t,11.5,12.6)+.9*float-.4*step(t,25,28)-.0*w,
+      left:12*w+10*lift+float*(56+14*Math.sin(t*1.9)), right:12*w+10*lift+float*(56+14*Math.sin(t*1.9+.8)),
+      footL:7*float*Math.sin(t*2.1), footR:7*float*Math.sin(t*2.1+1.5), breath:1.2*Math.sin(t*2),
+      eyes:blink(t,1.6,6.3,11.1,15.4,19.4,22.7,27.4,30.6)});
+  }
+
+  // Keep the same point in the story when the app goes into the background.
+  let origin = performance.now(), last = origin;
+  function tick() {
+    const now = performance.now();
+    if (!document.hidden) draw(((now-origin)/1000) % duration);
+    last = now;
+  }
+  function frame() {
+    tick();
+    requestAnimationFrame(frame);
+  }
+  let hiddenAt = document.hidden ? origin : null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (hiddenAt !== null) {
+      origin += performance.now() - hiddenAt;
+      hiddenAt = null;
+      tick();
+    }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  // Some embedded views pause frame callbacks while still showing the page.
+  setInterval(() => { if (!document.hidden && performance.now()-last > 90) tick() }, 50);
+})();
+</script>
+</body>
+</html>

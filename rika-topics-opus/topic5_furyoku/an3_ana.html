@@ -1,0 +1,256 @@
+<!doctype html>
+<!--
+原理：同じ重さでも、大きいものほど水をたくさんどかし、たくさん押し上げられる。軽くなる分を決めるのは重さではなく、どかした水の量（浮力）。
+担い手：それぞれのお風呂の上に増えた明るい水の層。厚みは沈んだ面積から実寸で計算してあり、てんびんの傾きと同時に増えたり減ったりする。
+見どころ：空中でつりあっていたお姫様と小さな鉄の玉が、水に入ると大きいお姫様の側だけふわっと上がり、出るとまたつりあう。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#FFE3C2 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<rect width="960" height="540" fill="#FFDCC0"/>
+<circle cx="480" cy="250" r="150" fill="#FFF0CF"/>
+<path fill="#F9B9B4" d="M0 268Q112 156 236 246Q352 150 480 252Q610 154 724 246Q846 160 960 262V540H0Z"/>
+<path fill="#D49AD0" d="M0 330Q86 240 186 306Q292 226 392 308T592 306Q690 232 776 308Q880 244 960 318V540H0Z"/>
+<g fill="#FFF7E9">
+  <path id="cloudA" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+  <path id="cloudB" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+</g>
+<path fill="#A874BE" d="M0 420Q120 366 250 402T520 398T780 400T960 404V540H0Z"/>
+<rect y="486" width="960" height="54" fill="#FFCB7D"/><rect y="480" width="960" height="14" rx="7" fill="#FFE2A6"/>
+<!-- the scales, let down slowly on one rope -->
+<g id="cable"><rect x="-6" y="-300" width="12" height="300" fill="#8D5A3B"/></g>
+<g id="hangL">
+  <path fill="none" stroke="#B9774A" stroke-width="7" stroke-linecap="round" d="M0 0V18M-104 24V322M104 24V322"/>
+  <rect x="-114" y="14" width="228" height="15" rx="7.5" fill="#E9A052"/>
+  <rect x="-122" y="316" width="244" height="15" rx="7.5" fill="#E9A052"/><circle cx="-104" cy="322" r="9" fill="#B9774A"/><circle cx="104" cy="322" r="9" fill="#B9774A"/>
+</g>
+<!-- two baths of the same size, cut open -->
+<g id="bathL"><path fill="#D5F2F6" d="M88 296H352V454Q352 508 298 508H142Q88 508 88 454Z"/>
+  <clipPath id="inL"><path d="M88 200H352V454Q352 508 298 508H142Q88 508 88 454Z"/></clipPath>
+  <g clip-path="url(#inL)"><rect id="upL" x="80" width="280" height="300" fill="#8FE0FF"/><rect x="80" y="352" width="280" height="200" fill="#2C9DE4"/></g></g>
+<g id="bathR"><path fill="#D5F2F6" d="M608 296H872V454Q872 508 818 508H662Q608 508 608 454Z"/>
+  <clipPath id="inR"><path d="M608 200H872V454Q872 508 818 508H662Q608 508 608 454Z"/></clipPath>
+  <g clip-path="url(#inR)"><rect id="upR" x="600" width="280" height="300" fill="#8FE0FF"/><rect x="600" y="352" width="280" height="200" fill="#2C9DE4"/></g></g>
+<use href="#hangL"/>
+<g id="hangR">
+  <path fill="none" stroke="#B9774A" stroke-width="7" stroke-linecap="round" d="M0 0V218"/>
+  <circle cy="224" r="13" fill="#6A7596"/><circle cy="224" r="5.5" fill="#D5F2F6"/>
+  <circle cy="256" r="27" fill="#46506E"/>
+</g>
+<g id="beam"><rect x="-282" y="-13" width="564" height="26" rx="13" fill="#D97F3E"/><circle cx="-260" r="12" fill="#FFCE34"/><circle cx="260" r="12" fill="#FFCE34"/><circle r="25" fill="#FFCE34"/><circle r="10" fill="#D97F3E"/></g>
+<g id="princess">
+<g id="hairBack">
+<path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+    <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+</g>
+<g id="footL"><path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/><path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/></g>
+<g id="footR"><path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/><path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/></g>
+<g id="gown">
+<path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+<path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+<path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+<path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+<path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+<path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+<circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+</g>
+<g id="slot"></g>
+<g id="armL"><g fill="#FFCB89"><path d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/></g><path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/><path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/></g>
+<g id="armR"><g fill="#FFCB89"><path d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/></g><path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/><path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/></g>
+<g id="head">
+<g fill="#FFBD80">
+<ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+<ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+</g>
+<path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+<g fill="#FF9F78">
+<ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+<ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+</g>
+<g id="brows"><path fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/></g>
+<g id="look"><g id="eyes">
+<g fill="#251925">
+<ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+<ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+</g>
+<g fill="#FFFEF6">
+<circle cx="-26.5" cy="96" r="2.7"/>
+<circle cx="23.5" cy="96" r="2.7"/>
+</g>
+</g></g>
+<path id="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+<path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+    <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+<path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+    <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+    <g fill="#FFCE34">
+      <circle cy="5" r="5"/>
+      <circle cx="-33.5" cy="14.5" r="4.7"/>
+      <circle cx="33.5" cy="14.5" r="4.7"/>
+    </g>
+    <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+</g>
+</g>
+<g fill="#8FE0FF"><ellipse id="ripL" ry="4.5"/><ellipse id="ripR" ry="4.5"/></g>
+<g fill="#FFF8EA"><path d="M62 304H88V454Q88 508 142 508H298Q352 508 352 454V304H378V454Q378 534 298 534H142Q62 534 62 454Z"/><path d="M582 304H608V454Q608 508 662 508H818Q872 508 872 454V304H898V454Q898 534 818 534H662Q582 534 582 454Z"/></g>
+<g fill="#EF6F84"><rect x="50" y="288" width="50" height="24" rx="12"/><rect x="340" y="288" width="50" height="24" rx="12"/><rect x="570" y="288" width="50" height="24" rx="12"/><rect x="860" y="288" width="50" height="24" rx="12"/></g>
+<!-- a bear watches from the middle -->
+<g id="bear" fill="#C97B47">
+  <ellipse cy="-34" rx="38" ry="36"/><ellipse cy="-28" rx="23" ry="23" fill="#FFE3B8"/>
+  <ellipse cx="-21" cy="-5" rx="18" ry="10"/><ellipse cx="21" cy="-5" rx="18" ry="10"/>
+  <g id="bearHead"><circle cx="-38" cy="-118" r="17"/><circle cx="38" cy="-118" r="17"/><circle cx="-38" cy="-118" r="9" fill="#9E5630"/><circle cx="38" cy="-118" r="9" fill="#9E5630"/>
+    <path d="M-52-86C-52-114-30-128 0-128S52-114 52-86S30-52 0-52S-52-58-52-86Z"/><ellipse cy="-73" rx="22" ry="16" fill="#FFE3B8"/>
+    <g id="bearLook"><g id="bearEyes" fill="#251925"><ellipse cx="-20" cy="-90" rx="4.6" ry="7.4"/><ellipse cx="20" cy="-90" rx="4.6" ry="7.4"/></g></g>
+    <ellipse cx="-34" cy="-76" rx="7" ry="4.5" fill="#F0936B"/><ellipse cx="34" cy="-76" rx="7" ry="4.5" fill="#F0936B"/>
+    <ellipse cy="-81" rx="6.5" ry="4.6" fill="#5A2F24"/><path d="M-7-71Q0-64 7-71" fill="none" stroke="#5A2F24" stroke-width="3" stroke-linecap="round"/></g>
+  <ellipse id="bearL" cx="-37" cy="-42" rx="12" ry="19" transform="rotate(16 -37 -42)"/><ellipse id="bearR" cx="37" cy="-42" rx="12" ry="19" transform="rotate(-16 37 -42)"/>
+</g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.02,b+.14)));
+  }
+
+  // The figure is the reference vector, shape for shape. A pose only turns its parts
+  // about the neck and shoulders, shuts the eyes, and deepens the arc of the mouth.
+  function pose({x,y,s,lean=0,tilt=0,look=0,down=0,eyes=1,smile=0,brow=0,
+                 left=0,right=0,footL=0,footR=0,breath=0}) {
+    tr('princess',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 250)`);
+    const nod=`translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hairBack',nod); tr('head',nod);
+    tr('look',`translate(${look} ${down+100.5*(1-eyes)}) scale(1 ${eyes})`);
+    tr('brows',`translate(0 ${-brow})`);
+    const w=15.5+2.5*smile, d=8+4.5*smile;
+    set('mouth','d',`M${-w} 122 C${-w*.52} ${122+d} ${w*.52} ${122+d} ${w} 122`);
+    tr('armL',`rotate(${left} -38 157)`);
+    tr('armR',`rotate(${-right} 38 157)`);
+    tr('footL',`rotate(${footL} -20 236)`);
+    tr('footR',`rotate(${-footR} 20 236)`);
+  }
+
+  // Area of the figure that lies below height u (measured from the crown), in its own units.
+  // Taken from the reference silhouette, so the water that is pushed aside is drawn true to size.
+  const profile=[[270,0],[260,790],[250,1498],[240,2438],[230,3785],[220,5083],[210,6296],[200,7412],
+    [190,8753],[180,10059],[170,11253],[160,12401],[150,13761],[140,15271]];
+  function below(u) {
+    if (u>=270) return 0;
+    for (let i=1; i<profile.length; i++) if (u>=profile[i][0])
+      return mix(profile[i-1][1],profile[i][1],(profile[i-1][0]-u)/(profile[i-1][0]-profile[i][0]));
+    return 15271;
+  }
+  const duration = 30;
+  const S=1, SURF=352, WIDE=264, ARM=260, BALL=27;
+
+  // Part of a disc lying below the surface.
+  function dipped(cy,L,r) {
+    const h=Math.max(0,Math.min(2*r,cy+r-L)); if (!h) return 0;
+    return r*r*Math.acos(1-h/r)-(r-h)*Math.sqrt(2*r*h-h*h);
+  }
+  function balance(low) {
+    // Both sides weigh the same. The beam leans by the difference in water pushed aside.
+    let tip=0, L=SURF, M=SURF, a=0, b=0;
+    for (let i=0;i<60;i++) {
+      const T=low+46-tip;                                  // crown of the princess
+      a=below((L-T)/S)*S*S; L=mix(L,SURF-a/WIDE,.5);
+      b=dipped(low+256+tip,M,BALL); M=mix(M,SURF-b/WIDE,.5);
+      tip=mix(tip,(a-b)*.0043,.35);
+    }
+    return {tip,L,M,a,b};
+  }
+  const lower=t=>keys(t,[[0,24],[3.4,24],[7.6,92],[9.8,92],[14.2,160],[20.6,160],[26.6,24],[30,24]]);
+
+  function draw(t) {
+    const y=lower(t)+1.6*wave(t,5), {tip,L,M,a,b}=balance(y);
+    const rock=mix(5.5,2.4,clamp(a/4000))*wave(t,8), lean=tip+rock;
+    const deg=Math.asin(lean/ARM)*180/Math.PI;
+    move('cable',480,y); move('beam',480,y,deg);
+    const sway=.7*wave(t,6);
+    move('hangL',220,y-lean,0); move('hangR',740,y+lean,-sway*(1-clamp(b/900)));
+    set('upL','y',L); set('upR','y',M);
+    const T=y-lean+46;
+    const wet=clamp(a/900), deep=clamp(a/11000);
+    const u=(L-T)/S, half=(u>232?66:u>205?mix(57,66,(u-205)/27):57)*S, r=(17+2.5*Math.sin(t*2.1))*wet;
+    move('ripL',220-half-r*.6,L+1); move('ripR',220+half+r*.6,L+1); set('ripL','rx',r); set('ripR','rx',r);
+    const up=hold(t,11.5,14,20.8,23.6);
+    pose({x:220,y:T,s:S,
+      tilt:3*wave(t,3)+5*up*Math.sin(t*1.2),
+      look:keys(t,[[0,5],[1.8,6],[2.8,0],[7.4,0],[8.2,5],[9.4,5],[10.4,0],[14.6,0],[15.6,6],[18,6],[19,0],[21,0],[24,-2],[26.8,5],[30,5]]),
+      down:keys(t,[[0,2],[2.8,2],[3.8,6],[9,6],[10.4,5],[13.4,3],[15.6,5],[18,5],[19,-1],[21,-1],[23,6],[26,5],[27,2],[30,2]]),
+      smile:-.1-.25*hold(t,3.4,4.4,6.6,8)+.9*up+.2*deep, brow:3*hold(t,5,6.4,8,9.4)+3*up,
+      left:4+24*deep+up*(26+13*Math.sin(t*1.7)), right:4+24*deep+up*(26+13*Math.sin(t*1.7+.9)),
+      footL:6*up*Math.sin(t*2), footR:6*up*Math.sin(t*2+1.3), breath:Math.sin(t*2),
+      eyes:blink(t,1.4,4.6,8.9,12.8,16.8,19.7,24.6,28.2)});
+
+    const nod=keys(t,[[0,0],[7,-4],[9,4],[10,0],[14,-7],[16.4,-7],[18,6],[19.6,-5],[22,0],[30,0]]);
+    move('bear',480,488,0,1.18);
+    tr('bearHead',`rotate(${nod} 0 -56)`);
+    tr('bearLook',`translate(${keys(t,[[0,-4],[1.4,-4],[2.2,4],[3.2,4],[4,-4],[7,-4],[8,4],[9.6,4],[10.6,-4],[15.6,-4],[16.6,4],[18.4,4],[19.4,-4],[25,-4],[26.4,4],[28,4],[29.4,-4],[30,-4]])} ${keys(t,[[0,-3],[4,-2],[8,2],[14,1],[20,1],[26,-3],[30,-3]])})`);
+    const e=blink(t,2.7,5.8,10.2,14.9,18.9,22.6,27.4);
+    tr('bearEyes',`translate(0 ${-90*(1-e)}) scale(1 ${e})`);
+  }
+
+  // Keep the same point in the story when the app goes into the background.
+  let origin = performance.now(), last = origin;
+  function tick() {
+    const now = performance.now();
+    if (!document.hidden) draw(((now-origin)/1000) % duration);
+    last = now;
+  }
+  function frame() {
+    tick();
+    requestAnimationFrame(frame);
+  }
+  let hiddenAt = document.hidden ? origin : null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (hiddenAt !== null) {
+      origin += performance.now() - hiddenAt;
+      hiddenAt = null;
+      tick();
+    }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  // Some embedded views pause frame callbacks while still showing the page.
+  setInterval(() => { if (!document.hidden && performance.now()-last > 90) tick() }, 50);
+})();
+</script>
+</body>
+</html>
