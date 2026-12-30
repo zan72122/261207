@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preload" href="game.js" as="script">
+<link rel="modulepreload" href="game.js">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3c6 0 10 9 10 15a10 10 0 0 1-20 0C6 12 10 3 16 3z' fill='%23fff1dc' stroke='%23f0a' stroke-width='1.500'/></svg>">
 <style>
 *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -36,6 +36,6 @@ html,body{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#4fb
 <canvas id="c"></canvas>
 <!--TITLE-->
 <svg id="hand" viewBox="0 0 88 88"><path d="M30 12c5 0 8 3.500 8 8v21l3-1c4-1.500 7 0 8.500 3 4-1.800 7.500-.5 9 3 4-1.500 8 .5 8.800 4.500C69 58 67 69 61 77c-3 4-8 6-15 6-9 0-14-3-18-9L15.500 57c-2.500-3.500-1.500-7.500 1.500-9.300 3-1.700 6-.7 8 1.800V20c0-4.500 1-8 5-8z" fill="#fff" stroke="#ff7f9f" stroke-width="4" stroke-linejoin="round"/></svg>
-<script defer src="game.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
