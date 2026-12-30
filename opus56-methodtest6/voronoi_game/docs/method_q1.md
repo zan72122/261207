@@ -111,6 +111,7 @@ cd opus56-methodtest6/voronoi_game
 NODE_PATH=$(npm root -g) node bench/q1/run.mjs   # → results/q1.json
 node bench/q1/show.mjs                           # 表で読む
 ```
+- 所要は、負荷5の混雑中に 114秒。その後、回数を減らした。減らした版の通しの所要時間は未確認
 - 前後の loadavg は区間ごとに JSON へ入る。区間ごとに保存するので、途中で止まってもそこまでは残る
 - `--only gen`（生成だけ）、`--only scene`（描画だけ）、`--quick`（粗く短く）、`--out 別名`
 

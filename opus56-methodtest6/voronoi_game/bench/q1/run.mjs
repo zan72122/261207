@@ -40,11 +40,11 @@ const webCold = async (d, rate = 1) => { const o = await open(gen); await o.go()
 const many = async (k, fn) => { const r = []; for (let i = 0; i < k; i++) r.push(await fn()); return coldSum(r); };
 
 if (only !== 'scene') {
-  await sec('nodeWarm', () => warmGen({ rocks: 32, reps: 1 }));
+  await sec('nodeWarm', () => warmGen({ cavities: [CAVITY], rocks: 32, reps: 1 }));
   await sec('nodeCold', async () => { const out = []; for (const level of [3, 4]) for (const n of level === 4 ? COUNTS : Q) out.push({ n, level, cavity: CAVITY, ...(await many(quick ? 2 : 3, () => nodeCold({ n, level }))) }); return out; });
   await sec('webWarm', async () => { const o = await open(gen); await o.go(); const step = await o.p.evaluate(() => window.__q1.step()), iso = await o.p.evaluate(() => crossOriginIsolated); const rows = await o.p.evaluate((d) => window.__q1.warm(d), { rocks: 32, reps: 1 }); await o.c.close(); return { clockStep: round(step, 4), isolated: iso, rows }; });
   await sec('webCold', async () => { const out = []; for (const n of COUNTS) out.push({ n, level: 4, cavity: CAVITY, ...(await many(quick ? 2 : 4, () => webCold({ n }))) }); return out; });
-  await sec('webColdWarmed', async () => { const out = []; for (const [warm, warmN] of [[4, 25], [12, 25]]) for (const n of Q) out.push({ n, warm, warmN, ...(await many(quick ? 2 : 3, () => webCold({ n, warm, warmN }))) }); return out; });
+  await sec('webColdWarmed', async () => { const out = []; for (const [warm, warmN] of [[12, 25]]) for (const n of Q) out.push({ n, warm, warmN, ...(await many(quick ? 2 : 3, () => webCold({ n, warm, warmN }))) }); return out; });
   await sec('throttle', async () => {
     const out = [];
     for (const rate of [1, 2, 4, 6]) {
