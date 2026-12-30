@@ -67,7 +67,7 @@ function askNext() { // いま いちばん見えやすい子が、ふきだし�
   b.order = makeOrder(); b.askT = 0; b.askS = new Spring(0, 110, 8); Snd.ask(); b.a.setMood('joy', 1); b.cheer = .9; b.bob.v += 1.5;
 }
 const askOf = () => Game.guests.find((q) => q.order && q !== (Ord.on ? Ord.q : null)) || null;
-function askPos(q, out) { const s = Math.sign(q.slot.x - CAKE.x), d = Math.abs(q.slot.x) < 3 ? s * 1.22 : -s * 1.2; return out.set(q.p.x + d, q.p.y + 1.45, q.p.z + 1.25); }
+function askPos(q, out) { const s = Math.sign(q.slot.x - CAKE.x), d = Math.abs(q.slot.x) < 3 ? s * 1.22 : -s * 1.2; const m = .78 * zf(); return out.set(clamp(q.p.x + d, viewR.x0 + m, viewR.x1 - m), Math.min(q.p.y + 1.45, viewR.y1 - m - .12), q.p.z + 1.25); } // 画面の はしで 切れないように
 
 // カップケーキ：紙のカップ → 雲のクリーム → かざり
 function buildOrder() {
@@ -85,6 +85,7 @@ function buildOrder() {
   ringG = new THREE.Mesh(new THREE.TorusGeometry(1, .026, 10, 72), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); ringG.renderOrder = 6; ordG.add(ringG); haloG = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 12, 60), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffb52e, emissiveIntensity: .5, roughness: .3, transparent: true, opacity: 0, depthWrite: false })); haloG.renderOrder = 6; ordG.add(haloG);
   askB = new THREE.Mesh(candyGeos[0], cloudMat({ near: 90, far: 260, amt: .2, bq: '2.2' })); askB.visible = false; actors.add(askB);
 }
+const DISH_HUE = HUES.map((c) => new THREE.Color(c.r ** 1.7, c.g ** 1.7, c.b ** 1.7)); // お皿の雲は、クリームと見くらべやすいように すこし濃く
 const _cm = new THREE.Matrix4(), _cs = new THREE.Matrix4(), _cc = new THREE.Color();
 function drawCup(M, c) { // c = {cloud, top, top2, sw, ts, t2}
   cupF.add(0, M); if (c.cloud >= 0 && c.sw > .02) { _cs.compose(_a.set(0, .335, 0), _q.set(0, 0, 0, 1), _s.set(c.sw, c.sw * (c.sy ?? 1), c.sw)); swF.add(0, _cs.premultiply(M), _cc.copy(HUES[c.cloud])); }
@@ -110,7 +111,7 @@ function ordDown(p) {
   if (h.kind === 'odish' && O.st === 'pick' && O.busy <= 0) { p.o = h.o; p.over = h.over; h.o.st = 'hold'; h.o.s.v += 3; Snd.pop(h.o.j); return; }
   if (h.kind === 'onear' && O.st === 'pick' && O.busy <= 0 && !demo) { h.o.s.v += 5; h.o.hv = 3; Snd.boing(); Sup.stumble('offset'); return; } // おしい所に さわった
   if (h.kind === 'obubble' || h.kind === 'oguest') { again(); return; } if (h.kind === 'oplate') { O.plate.v += 4; O.ringT = 1.2; Snd.glass(2); fx.burst(oW(p.x, p.y, .6), 6, { types: [1], v: .7, size: .5, g: 0 }); return; }
-  if (h.kind === 'oback' && O.st === 'pick' && O.t > .8 && O.busy <= 0) { if (O.backT > 0) { p.back = 1; Snd.pop(0); return; } if (demo) return; O.backT = 5; Game.layers.forEach((l) => (l.sq.v += 5 * Math.exp(-(Game.layers.length - 1 - l.i) * .2))); fx.burst(oW(p.x, p.y, .4), 10, { types: [1, 2], v: 1.2, size: .7, g: 0 }); Snd.glass(4); return; } // 1回目は ケーキが とばりの向こうで はずんで見える。もう1回で もどる fx.burst(oW(p.x, p.y, .4), 7, { types: [0, 1], v: .8, size: .55, g: 0 }); Snd.poof();
+  if (h.kind === 'oback' && O.st === 'pick' && O.t > .8 && O.busy <= 0) { if (O.backT > 0) { p.back = 1; Snd.pop(0); return; } if (demo) return; O.backT = 5; Game.layers.forEach((l) => (l.sq.v += 5 * Math.exp(-(Game.layers.length - 1 - l.i) * .2))); fx.burst(oW(p.x, p.y, .4), 10, { types: [1, 2], v: 1.2, size: .7, g: 0 }); Snd.glass(4); return; } /* 1回目は ケーキが とばりの向こうで はずんで見える。もう1回で もどる */ fx.burst(oW(p.x, p.y, .4), 7, { types: [0, 1], v: .8, size: .55, g: 0 }); Snd.poof();
 }
 function ordMove(p) { if (p.back && p.far > 40) p.back = 0; const o = p.o; if (!o || o.st !== 'hold') return; if (p.far > 14) { o.drag = 1; o.tx = p.x; o.ty = p.y - oc() * .16; } Ord.idle = 0; }
 function ordUp(p) {
@@ -128,7 +129,7 @@ function toCakeOrBowl(o) { // ちがった物も むだにならない：飾り�
   const g = Game, w = oW(o.x, o.y, .5); if (o.kind === 'top') { const s = autoSpot(); if (s) addDeco(o.v, s, w, oc() * oK() * .7); else fx.burst(w, 8, { types: [1], v: 1 }); return; } const c = new Candy(o.v, BOWL.x, BOWL.y + 3, w); c.s.x = .6; if (g.q.length < QMAX - 1) { c.st = 'bowl'; c.bt = 0; c.bd = .85; c.from = w.clone(); } else { const s = findSpot(.6 * zf(), null); c.hx = s.x; c.hy = s.y; } g.clouds.push(c);
 }
 function doneOrder() { // できた！ お客に わたして、おれいに 島の雲を ひとちぎり もらう
-  const O = Ord, q = O.q, o = q.order; O.st = 'thanks'; O.t = 0; O.gave = 0; Sup.finish(O.hand && !O.mine); q.a.setMood('joy', 3); q.a.jump(3); q.a.spinV = 7; q.cheer = 1.6; Snd.thanks(); baker.cheer = 1.4; baker.a.setMood('joy', 2); baker.hs.v += 4; const p = O.px('plate'); fx.burst(oW(p.x, p.y - oc() * .3, .8), 16, { types: [2, 1, 3], v: 1.7, size: .8, g: .4, colors: [0xff9ec4, 0xffe08a, 0xffffff, 0xbfe0ff] }); later(.5, () => { if (Game.phase === 'make') hello(q, 4); }); O.cupT = 0; O.gift = o;
+  const O = Ord, q = O.q, o = O.gift; O.st = 'thanks'; O.t = 0; O.gave = 0; Sup.finish(O.hand && !O.mine); q.a.setMood('joy', 3); q.a.jump(3); later(.55, () => { q.a.jump(2.2); q.bob.v += 1.5; }); q.cheer = 1.6; Snd.thanks(); baker.cheer = 1.4; baker.a.setMood('joy', 2); baker.hs.v += 4; const p = O.px('plate'); fx.burst(oW(p.x, p.y - oc() * .3, .8), 16, { types: [2, 1, 3], v: 1.7, size: .8, g: .4, colors: [0xff9ec4, 0xffe08a, 0xffffff, 0xbfe0ff] }); later(.5, () => { if (Game.phase === 'make') hello(q, 4); }); O.cupT = 0; O.gift = o;
 }
 function islandCloud(q) { const k = ISLES.indexOf(q.isl), s = findSpot(.6 * zf(), null), from = V3(q.p.x, q.p.y, q.p.z), c = new Candy(ISL_HUE[k], s.x, s.y, from, 3 + k); c.s.x = .25; c.v.set(rr(-1, 1), 3.4, -2); Game.clouds.push(c); fx.burst(from, 12, { types: [0, 0, 1], v: 1.3, size: .9, colors: [HUES[ISL_HUE[k]], 0xffffff], g: 0 }); Snd.poof(); Snd.notice(k); q.isl.gl = 1; q.ride && (q.bob.v -= 3); }
 
@@ -136,7 +137,8 @@ function islandCloud(q) { const k = ISLES.indexOf(q.isl), s = findSpot(.6 * zf()
 function updateOrder(dt, time) {
   const O = Ord, g = Game, c = oc(), k = oK(); O.a = damp(O.a, O.on ? 1 : 0, O.on ? 4.2 : 5, dt); if (!O.on && O.a < .012) O.a = 0; const A = O.a, cw = camera.matrixWorld;
   // 遠くの席の ふきだし雲
-  const w = askOf(); if (!w && !O.on && g.phase === 'make' && g.guests.some((q) => q.st === 'sit' && !q.cup && q.gift === null)) { O.wait -= dt; if (O.wait <= 0) { askNext(); O.wait = 4; } } if (g.phase !== 'make') { for (const q of g.guests) if (q.order) q.order = null; }
+  swF.im[0].material.color.setRGB(1 + .5 * pal.night, 1 + .66 * pal.night, 1); // 夜の むらさきの光で クリームの色が かわって見えないように
+  const w = askOf(); if (!w && !O.on && g.phase === 'make' && g.guests.some((q) => q.st === 'sit' && !q.cup && q.gift === null)) { O.wait -= dt; if (O.wait <= 0) { askNext(); O.wait = 4; } } if (g.phase !== 'make') { if (O.on) closeOrder(); for (const q of g.guests) if (q.order) q.order = null; }
   askB.visible = !!(w && w.st === 'sit' && A < .5); if (askB.visible) { w.askT += dt; const s = Math.max(.001, w.askS.step(1, dt)) * zf() * .92 * (1 - A * 2), p = askPos(w, V3()), hop = Math.abs(Math.sin(w.askT * 2.4)) * .05 * (Math.sin(w.askT * .8) > 0 ? 1 : .2); p.y += hop; askB.position.copy(p); askB.scale.set(.80 * s, .88 * s, .42 * s); _cm.compose(_c.set(p.x, p.y - .46 * s, p.z + .34 * s), _q.setFromEuler(_eu.set(.12, Math.sin(time * 1.1) * .3, 0)), _s.set(.66 * s, .66 * s, .66 * s)); drawCup(_cm, full(w.order)); for (let i = 0; i < 2; i++) { const u = .25 + i * .3; if (rnd() < dt * 5) fx.add(V3(lerp(w.p.x, p.x, u), lerp(w.p.y + 1.1, p.y - .2, u), p.z - .2), V3(0, .15, 0), { type: 0, size: .16 + i * .08, life: .6, g: 0, a: .9 }); } }
   ordG.visible = A > .004; if (!ordG.visible) { if (!O.on && O.q) { O.q = null; O.opts = []; } return; }
   O.t += dt; O.busy = O.busy > 5 ? O.busy : Math.max(0, O.busy - dt); O.ringT = Math.max(0, (O.ringT ?? 0) - dt); O.backT = Math.max(0, (O.backT ?? 0) - dt); O.tilt = damp(O.tilt, 0, 1.6, dt); const q = O.q, o = q.order || O.gift, sink = (1 - A) * H * .42, pos = V3();
@@ -157,7 +159,7 @@ function updateOrder(dt, time) {
     else if (p.st === 'hopoff') { p.t += dt / .55; const u = p.t, t = O.px('plate'); z = 1; p.x = t.x + u * c * 1.3; p.y = t.y - c * .62 - Math.sin(Math.min(1, u) * Math.PI) * c * .9 + u * c * .1; rot = u * 5; if (u >= 1) { toCakeOrBowl(p); p.st = 'on'; p.bad = 0; p.x = p.hx; p.y = p.hy; p.s.x = 0; p.s.v = 2; O.busy = .15; Sup.stumble('miss'); } }
     else if (p.st === 'cut') { p.t += dt / .5; if (p.t > 0) { const u = p.t; z = .7; p.y = p.fy - Math.sin(Math.min(1, u) * Math.PI * .75) * c * 1.5; p.x = p.fx + u * c * .7; rot = u * 6; if (u >= 1) { toCakeOrBowl(p); p.st = 'end'; continue; } } }
     const y = p.y - p.hop * c + (p.drag ? 0 : sink), D = p.kind === 'top' ? DECOS[p.v] : null; if (D) { const S = c * k * (D.up ? .84 : .80) * s * sz; oL(p.x, y - (D.up ? -.30 : .04) * c, z, pos); _m4.compose(pos, _q.setFromEuler(_eu.set(.16, rot, 0)), _s.set(S, S, S)).premultiply(cw); field.add(p.v, _m4); if (D.flame) { _M2.copy(_m4).multiply(_M4F); _M2.decompose(_P2, _Q2, _S2); flames.add(_P2, _S2.x, time); } }
-    else { const m = oCloud[p.m]; m.visible = true; oL(p.x, y, z, m.position); m.scale.setScalar(c * k * .60 * s * sz); m.rotation.set(0, 0, Math.sin(time * 1.4 + p.j) * .05); m.material.uniforms.tc.value.copy(HUES[p.v]); m.material.uniforms.gl.value = p.drag ? .3 : 0; }
+    else { const m = oCloud[p.m]; m.visible = true; oL(p.x, y, z, m.position); m.scale.setScalar(c * k * .60 * s * sz); m.rotation.set(0, 0, Math.sin(time * 1.4 + p.j) * .05); m.material.uniforms.tc.value.copy(DISH_HUE[p.v]); m.material.uniforms.gl.value = p.drag ? .3 : 0; }
     if (p.st !== 'cut') { const d = oDish[p.m]; d.visible = true; oL(p.hx, p.hy + sink + c * .38, .1, d.position); d.scale.setScalar(c * k * 1.12 * Math.min(1, s)); d.rotation.x = .16; if (O.hint && p.ok) { haloG.position.copy(d.position); haloG.position.y += c * k * .06; haloG.rotation.x = -Math.PI / 2 + .3; haloG.scale.setScalar(c * k * (.60 + .03 * Math.sin(time * 5))); O.halo = 1; } }
   }
   O.set = 0; haloG.material.opacity = damp(haloG.material.opacity, O.hint && O.st === 'pick' ? 1 : 0, 6, dt); haloG.visible = haloG.material.opacity > .02;
