@@ -86,6 +86,9 @@ class LadyW:
     def mesh(s,n,m,mat,flat=False):
         if n.startswith(SKIP): return
         if mat=='sapj': u,i=np.unique(np.round(m.P,6),axis=0,return_inverse=True);F=i.ravel()[m.F];F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])];m=Mesh(u,F).smooth();flat=False;mat='pearl' if n=='j_ear_sapj' else mat
+        if mat=='sclera':    # 目頭と目尻の結膜: 眼球とまぶたの間が眼窩の奥まで抜けて黒く見えるので、横長の肉色の面で塞ぐ
+            P=m.P;x=np.linalg.lstsq(np.column_stack([2*P,np.ones(len(P))]),(P**2).sum(1),rcond=None)[0];c=x[:3];R=np.sqrt(x[3]+c@c);g=nrm(P[m.UV[:,1]<1e-6].mean(0)-c);h=nrm(np.cross([0,1,0],g));q=sphere([0,0,0],1.,96,72);u=q.P[q.F].mean(1);q.F=q.F[(np.abs(u[:,0])>.40)|(u[:,2]<0)];t=np.clip((np.abs(q.P[:,0])*1.36-.62)/.56,0,1)[:,None]**1.6
+            q.P=c-g*.03*R+(q.P*[1.36,1.,.92])@np.stack([h,np.cross(g,h),g])*R;q=q.smooth();q.C=oklch(.855,.016,58)*(1-t)+oklch(.70,.070,28)*t;s.w.mesh(n.replace('sclera','conj'),q,mat)
         s.w.mesh(n,m,mat,flat)
 def necklace(s,info,put):
     """真珠3連とオパールの垂れ飾り"""
