@@ -14,11 +14,11 @@ class Flora:
     def out(s): return tuple(np.concatenate(q) for q in (s.p, s.n, s.c, s.w, s.i))
 
 
-def leaves(f, base, d, nrm, size, col, w, rich, g, shape=(.42, .30)):
+def leaves(f, base, d, nrm, size, col, w, rich, g, shape=(.37, .235)):
     """葉をまとめて置く。base=付け根 d=伸びる向き nrm=面の向き（すべて n×3）"""
     n = len(base); t = unit(np.cross(nrm, d)); u = unit(np.cross(d, t)); s = size[:, None]
     if rich: pts = [base, base + d * s * .34 + t * s * shape[0] + u * s * .05, base + d * s * .72 + t * s * shape[1] + u * s * .02, base + d * s, base + d * s * .72 - t * s * shape[1] + u * s * .02, base + d * s * .34 - t * s * shape[0] + u * s * .05, base + d * s * .5 - u * s * .05]; tri = [(6, 0, 1), (6, 1, 2), (6, 2, 3), (6, 3, 4), (6, 4, 5), (6, 5, 0)]; sh = [.8, .95, 1.05, 1.12, 1.05, .95, .86]
-    else: pts = [base, base + d * s * .5 + t * s * .46, base + d * s * 1.02, base + d * s * .5 - t * s * .46]; tri = [(0, 1, 2), (0, 2, 3)]; sh = [.8, 1, 1.12, 1]
+    else: pts = [base, base + d * s * .44 + t * s * .335, base + d * s * 1.20, base + d * s * .44 - t * s * .335]; tri = [(0, 1, 2), (0, 2, 3)]; sh = [.8, 1, 1.12, 1]
     m = len(pts); P = np.stack(pts, 1).reshape(-1, 3); N = np.repeat(nrm, m, 0); C = np.repeat(col, m, 0) * np.tile(sh, n)[:, None]; W = np.repeat(w, m, 0); I = (np.array(tri)[None] + (np.arange(n) * m)[:, None, None]).reshape(-1, 3); f.add(P, N, C, W, I)
 
 
@@ -54,7 +54,7 @@ def tree(name, seed, H, crown, trunk_h, trunk_r, col, leaf, n0, n1, spread=.75, 
         f = Flora(); k = g.choice(len(b), cnt * 3, p=br ** 2 / (br ** 2).sum()); o = unit(g.normal(size=(cnt * 3, 3)) + A(0, .25, 0)); rad = br[k] * (.62 + .40 * g.random(cnt * 3) ** .4); q = b[k] + o * rad[:, None]; inside = np.min(np.linalg.norm(q[:, None] - b[None], axis=2) / br[None], 1); sel = np.argsort(-inside + .25 * g.random(cnt * 3))[:cnt]; q, o, inside, k = q[sel], o[sel], inside[sel], k[sel]
         P = c + q * R; N = unit(o * .75 + unit(q) * .55 + g.normal(size=(cnt, 3)) * .22); D = unit(np.cross(N, g.normal(size=(cnt, 3))) + A(0, -.35, 0)); e = np.clip(np.linalg.norm(q, axis=1), 0, 1.15); ao = np.clip(.30 + .70 * ss(.62, 1.02, inside) * ss(.25, .95, e) + .16 * q[:, 1], .22, 1.1); hue = g.random((cnt, 1)); C = lerp(A(*col[0]), A(*col[1]), hue) * (.82 + .36 * g.random((cnt, 1))) * ao[:, None]; big = leaf * (1 if lod == '' else np.sqrt(n0 / n1) * 1.08); W = np.stack([.25 + .75 * e, g.random(cnt)], 1)
         cp, ci = icosphere(2 if lod == '' else 1)   # 葉むらの芯：中が透けないように、暗い緑の塊を入れる
-        for bb, rr_ in zip(b, br): qq = cp * (1 + .42 * fbm(cp * 2.9 + bb * 5, 3, seed))[:, None] * rr_ * .60; f.add(c + (bb + qq) * R, unit(cp + unit(bb + 1e-3) * .5), lerp(A(*col[0]) * .34, A(*col[0]) * .80, ss(-.7, .9, cp[:, 1:2] + bb[1] * .5)) * (.7 + .6 * g.random((len(cp), 1))), np.stack([.25 + .6 * np.clip(np.linalg.norm(bb + qq, axis=1), 0, 1), 0 * cp[:, 0] + .5], 1), ci)
+        for bb, rr_ in zip(b, br): qq = cp * (1 + .42 * fbm(cp * 2.9 + bb * 5, 3, seed))[:, None] * rr_ * .54; f.add(c + (bb + qq) * R, unit(cp + unit(bb + 1e-3) * .5), lerp(A(*col[0]) * .34, A(*col[0]) * .80, ss(-.7, .9, cp[:, 1:2] + bb[1] * .5)) * (.7 + .6 * g.random((len(cp), 1))), np.stack([.25 + .6 * np.clip(np.linalg.norm(bb + qq, axis=1), 0, 1), 0 * cp[:, 0] + .5], 1), ci)
         leaves(f, P, D, N, big * (.8 + .45 * g.random(cnt)), C, W, lod == '', g)
         if lod == '':   # 小枝ごとに 2 枚目
             leaves(f, P + D * leaf * .2, unit(D + np.cross(N, D) * .9), unit(N + g.normal(size=(cnt, 3)) * .3), big * (.7 + .4 * g.random(cnt)), C * .95, W, True, g)

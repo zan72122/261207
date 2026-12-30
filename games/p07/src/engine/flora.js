@@ -19,21 +19,24 @@ void main(){
   #ifdef DEPTH
   oC = vec4(1.); return;
   #endif
-  vec3 V = normalize(uCam - vW), N = normalize(vN); if (!gl_FrontFacing) N = mix(-N, N, .5); N = normalize(N + vec3(0., .15, 0.)); 
+  vec3 V = normalize(uCam - vW), N = normalize(vN); if (!gl_FrontFacing) N = mix(-N, N, .5); N = normalize(N + vec3(0., .15, 0.)); vec3 al = vC;
   if (uSee.w > 0.){ vec3 a = uSee.xyz - uCam; float L = length(a); vec3 d = a / L; float t = dot(vW - uCam, d); if (t < L - .5 && t > 0.){ float r = length(vW - uCam - d * t) / (t * .30 + .2); float k = uSee.w * (1. - smoothstep(.5, 1., r)); if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) < k * .94) discard; } }
   #ifdef CROP
   float ao = .30 + .70 * smoothstep(0., .75, vK.x);
   #else
   float ao = .62 + .38 * smoothstep(0., .8, vK.x);
+  #ifdef TREE
+  float dd = distance(uCam, vW), nr = 1. - smoothstep(16., 34., dd); if (nr > 0.){ vec3 g = vW * 8.5; float a1 = vn(g.xy + g.z * .8), a2 = vn(g.zy * 1.9 + g.x * 1.3); N = normalize(N + (vec3(a1, a2, a1 * .5 + a2 * .5) - .5) * 1.1 * nr); al *= mix(1., .58 + .46 * a1 + .42 * a2, nr); }
   #endif
-  float sh = shadow(vW, vec3(0., 1., 0.) * .5); vec3 c = lit(vC, N, vW, vec3(ao, .07 * ao, vK.y * .10), sh, .35, uTr * ao); float nv = max(dot(N, V), 0.); c += uSunC * sh * ggx(N, V, uSun, .5) * .10 * ao; oC = vec4(fogged(c, vW), 1.); }`;
+  #endif
+  float sh = shadow(vW, vec3(0., 1., 0.) * .5); vec3 c = lit(al, N, vW, vec3(ao, .07 * ao, vK.y * .10), sh, .35, uTr * ao); float nv = max(dot(N, V), 0.); c += uSunC * sh * ggx(N, V, uSun, .5) * .10 * ao; oC = vec4(fogged(c, vW), 1.); }`;
 const MD = {};
 function leafMat(d, sw, tr) { const k = JSON.stringify([d, sw, tr]); return MD[k] ||= mat({ v: LEAF_V, f: LEAF_F, d, side: T.DoubleSide, u: { uSw: { value: sw }, uTr: { value: tr } } }); }
 
 // 散らして置く物。{x,y,z,r,s,k(種類),c(色),d(消え具合)} を、離れ具合で二段の細かさに振り分ける
 export class Scatter {
   constructor(W, scene, kinds, items, o) {
-    this.items = items; this.o = o; this.k = kinds.map((n, i) => { const cap = items.filter(q => q.k === i).length || 1; return ['', '_1'].map((s, l) => { const d = W.flora[n + s], g = geom(W, d, 'flora'); return this.inst(g, leafMat(o.def || {}, o.sway, o.tr), deq(d), cap, scene, o.cast ? leafMat({ ...(o.def || {}), DEPTH: 1 }, o.sway, o.tr) : null, o, l); }).concat(o.trunk ? [this.inst(geom(W, W.trunk[n]), villageMat({ INST: 1 }), deq(W.trunk[n]), cap, scene, villageMat({ INST: 1, DEPTH: 1 }), { wide: true }, 0)] : []); });
+    this.items = items; this.o = o; this.k = kinds.map((n, i) => { const cap = items.filter(q => q.k === i).length || 1; return ['', '_1'].map((s, l) => { const d = W.flora[n + s], g = geom(W, d, 'flora'); return this.inst(g, leafMat({ ...(o.def || {}), ...(o.trunk ? { TREE: 1 } : {}) }, o.sway, o.tr), deq(d), cap, scene, o.cast ? leafMat({ ...(o.def || {}), DEPTH: 1 }, o.sway, o.tr) : null, o, l); }).concat(o.trunk ? [this.inst(geom(W, W.trunk[n]), villageMat({ INST: 1 }), deq(W.trunk[n]), cap, scene, villageMat({ INST: 1, DEPTH: 1 }), { wide: true }, 0)] : []); });
     this.M = new T.Matrix4(); this.R = new T.Matrix4(); this.last = new T.Vector3(1e9, 0, 0); this.dirty = true; this.V = new T.Vector3(); for (const q of items) { q.m = new T.Matrix4().makeRotationY(q.r).scale(this.V.set(q.s, q.s * (q.h || 1), q.s)).setPosition(q.x, q.y, q.z); }
   }
   inst(g, m, q, cap, scene, dm, o, l) { const a = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('iA', a); const i = new T.InstancedMesh(g, m, cap); i.frustumCulled = false; i.count = 0; i.renderOrder = 10; scene.add(i); if (dm) cast(i, dm, true, o.wide !== false); return { i, a, q, n: 0 }; }
