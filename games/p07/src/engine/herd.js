@@ -8,7 +8,7 @@ const BV = HEAD + /* glsl */`
 void main(){ float f = iQ.w; vec3 p = mix(aP.xyz, aP2.xyz, f) * uS.x, n = normalize(mix(aN.xyz, aN2.xyz, f)); vL = p; float pt = aK.x; float sg = pt > .9 ? -1. : 1.;
   if (pt > .7){ float t = uTime * (30. + 7. * fract(iC.w * 7.3)) + iC.w * 60.; float u = aK.y; float a = (sin(t - u * 1.1) * .95 + .22) * iQ.z + (1. - iQ.z) * .16; a *= f; float bend = -max(cos(t - .6), 0.) * .5 * iQ.z * u * f; vec3 h = vec3(sg * .016, .012, 0.); vec3 q = p - h; q = rz(q, sg * (a + bend)); p = q + h; n = rz(n, sg * (a + bend)); }
   if (f < .99){ float k = smoothstep(.022, .05, aP.y * uS.x) * (1. - f); vec3 pv = vec3(0., .034, -.006); float pk = iC.z * 1.15; p = mix(p, rx(p - pv, pk) + pv, k); n = mix(n, rx(n, pk), k); float hd = aK.w * k; vec3 np = vec3(0., .082, .036); float yw = iR.x * (1. - iC.z); p = mix(p, ry(p - np, yw) + np, hd); n = mix(n, ry(n, yw), hd); p.y += k * .0025 * sin(uTime * 2.6 + iC.w * 40.); if (pt > .05 && pt < .15) p.y += sin(uTime * 7. + iC.w * 50.) * max(0., sin(uTime * .7 + iC.w * 90.)) * .010 * smoothstep(-.04, -.11, p.z); }
-  p = rz(p, iQ.y * f); n = rz(n, iQ.y * f); p = rx(p, -iQ.x * f); n = rx(n, -iQ.x * f); p = ry(p, iP.w) * iC.y; n = ry(n, iP.w); vec3 w = iP.xyz + p; vW = w; vN = n; vC = aC.rgb * aC.rgb; vK = aK; vI = iC; vH = lampAt(iP.xz); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+  p = rz(p, iQ.y * f); n = rz(n, iQ.y * f); p = rx(p, -iQ.x * f); n = rx(n, -iQ.x * f); p = ry(p, iP.w) * iC.y; n = ry(n, iP.w); vec3 w = iP.xyz + p; vW = w; vN = n; vC = aC.rgb * aC.rgb; vK = aK; vI = iC; vH = lampAt(iP.xz) * exp(-max(iP.y - 4., 0.) * .28); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 const BF = /* glsl */`in vec3 vW, vN, vC, vL; in vec4 vK, vI; flat in float vH; void main(){
   #ifdef DEPTH
   oC = vec4(1.); return;
@@ -23,7 +23,7 @@ void main(){ vec3 p = aP.xyz * uS.x, n = aN.xyz; vL = p; float pt = aK.x, am = i
   if (pt > .4 && pt < .6){ float L = floor(aK.y * 4.); float of = L < .5 ? 0. : L < 1.5 ? .5 : L < 2.5 ? .75 : .25; float t = fract(ph + of) * 6.2832; float a = sin(t) * .48 * am; vec3 h = vec3(p.x, .345, L < 1.5 ? .145 : -.175); vec3 q = p - h; float lift = max(cos(t), 0.) * am; q.y += lift * .055 * aK.z; q = rx(q, a - lift * .35 * aK.z); n = rx(n, a); float fo = li; q = mix(q, vec3(q.x * 1.0, -.05 - .03 * aK.z, (L < 1.5 ? .10 : -.06) * aK.z), fo); p = q + h; }
   float hd = aK.w; if (hd > .01){ vec3 pv = vec3(0., .50, .17); float g = iQ.z * hd; p = rx(p - pv, g) + pv; n = rx(n, g); p.z += .03 * g; float y = iQ.w * hd; vec3 q2 = vec3(0., .55, .24); p = ry(p - q2, y) + q2; n = ry(n, y); }
   p.y -= li * .235; p.y += am * abs(sin(ph * 6.2832 * 2.)) * .016 + iR.y; p.x += am * sin(ph * 6.2832) * .008; p.y += li * .004 * sin(uTime * 1.6 + iC.w * 20.);
-  p = ry(p, iP.w) * iC.y; n = ry(n, iP.w); vec3 w = iP.xyz + p; vW = w; vN = n; vC = aC.rgb * aC.rgb; vK = aK; vI = vec4(iC.xyz, iR.z); vH = lampAt(iP.xz); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+  p = ry(p, iP.w) * iC.y; n = ry(n, iP.w); vec3 w = iP.xyz + p; vW = w; vN = n; vC = aC.rgb * aC.rgb; vK = aK; vI = vec4(iC.xyz, iR.z); vH = lampAt(iP.xz) * exp(-max(iP.y - 4., 0.) * .28); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 const SF = /* glsl */`in vec3 vW, vN, vC, vL; in vec4 vK, vI; flat in float vH; void main(){
   #ifdef DEPTH
   oC = vec4(1.); return;

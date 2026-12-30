@@ -111,7 +111,7 @@ class Mesh:
         for e, on in ((0, cap[0]), (-1, cap[1])):
             if on: s.disc((0, p[e, 1], 0), p[e, 0], n, mat, tint, up=1 if e else -1, grp=grp)
     def disc(s, c, r, n, mat, tint=(1, 1, 1), up=1, grp=0, r0=0.):
-        a = np.linspace(0, TAU, n + 1); rr = np.linspace(r0, r, max(2, int((r - r0) / .5) + 2)); P = np.stack([np.sin(a)[:, None] * rr, np.zeros((n + 1, len(rr))), np.cos(a)[:, None] * rr], -1) + np.asarray(c, float); s.grid(P, mat, tint, P[..., [0, 2]] / SIZE[mat], False, grp, N=np.broadcast_to(A(0, up, 0), P.shape)) if up > 0 else s.grid(P[::-1], mat, tint, P[::-1][..., [0, 2]] / SIZE[mat], False, grp, N=np.broadcast_to(A(0, up, 0), P.shape))
+        a = np.linspace(0, TAU, n + 1); rr = np.linspace(r0, r, max(2, int((r - r0) / .5) + 2)); P = np.stack([np.sin(a)[:, None] * rr, np.zeros((n + 1, len(rr))), np.cos(a)[:, None] * rr], -1) + np.asarray(c, float); s.grid(P, mat, tint, P[..., [0, 2]] / SIZE[mat], False, grp, N=np.broadcast_to(A(0, up, 0), P.shape)) if up < 0 else s.grid(P[::-1], mat, tint, P[::-1][..., [0, 2]] / SIZE[mat], False, grp, N=np.broadcast_to(A(0, up, 0), P.shape))
     def tube(s, path, rad, n, mat, tint=(1, 1, 1), cap=True, grp=0, uvv=None, flat=None):
         """道すじに沿った管。rad は数か並び"""
         p = np.asarray(path, float); r = np.broadcast_to(np.asarray(rad, float), (len(p),)); t = unit(np.gradient(p, axis=0)); u = np.cross(t[0], (0, 1, 0)); u = unit(u) if np.linalg.norm(u) > .1 else A(1, 0, 0); F = []

@@ -373,7 +373,7 @@ def garland(m, a, b, k):
     for i in range(1, n):
         u = i / n; q = a + (b - a) * u; q[1] -= .085 * L * 4 * u * (1 - u) * .55
         if i % 4 == 2: 
-            with m.at(q): m.lathe([(.03, -.235), (.085, -.20), (.105, -.14), (.085, -.075), (.035, -.045), (.02, -.03)], 10, 'glow', (1, .70, .34), grp=10); m.disc((0, -.235, 0), .032, 8, 'iron', up=-1); m.tube([(0, 0, 0), (0, -.045, 0)], .006, 4, 'iron'); lamp(m, (0, -.14, 0), .28)
+            with m.at(q): m.lathe([(.03, -.235), (.066, -.222), (.093, -.190), (.105, -.140), (.095, -.092), (.066, -.058), (.03, -.042)], 14, 'glow', (1, .70, .34), grp=10); m.disc((0, -.235, 0), .032, 8, 'iron', up=-1); m.tube([(0, 0, 0), (0, -.045, 0)], .006, 4, 'iron'); lamp(m, (0, -.14, 0), .28)
         else: s_ = .105; w = .05 * np.sin(i * 2.4); c = np.array(col[(i + k) % 4]) * 1.5; P = [q + d * s_, q - d * s_, q + A(0, -.25, 0) + np.cross(d, (0, 1, 0)) * w]; no = unit(np.cross(P[1] - P[0], P[2] - P[0])); uv = np.array([(0, 0), (.6, 0), (.3, .7)]); m.add(P, [no] * 3, uv, [(0, 1, 2)], 'canvas', c); m.add(P, [-no] * 3, uv, [(0, 2, 1)], 'canvas', c)
         if i % 1 == 0: PERCH.append([*(q + A(0, .012, 0))]) if i % 4 != 2 else None
 def bell(name, p, r, s, rope=0.):
@@ -453,7 +453,7 @@ def stonewall(pts, seed=0, h=.72):
     for sg in (1, -1): P.append(np.stack([np.stack([q[:, 0] + sg * n[:, 0] * w, Y + y, q[:, 1] + sg * n[:, 1] * w], -1) for w, y in prof], 1))
     S.grid(P[0][::-1] if False else P[0], 'rubble', flip=False) if False else None
     for k, G in enumerate(P): d = G + .05 * fbm(G * 2.2, 3, seed)[..., None]; f = np.cross(d[1, 0] - d[0, 0], d[0, 1] - d[0, 0]) @ A(n[0, 0], 0, n[0, 1]) * (1 if k == 0 else -1); S.grid(d if f > 0 else d[::-1], 'rubble')
-    for i in range(len(q) - 1): c = (q[i] + q[i + 1]) / 2; a = -np.arctan2(*(q[i + 1] - q[i])[::-1]); S.box((c[0], (Y[i] + Y[i + 1]) / 2 + h + .05 + .02 * g.random(), c[1]), (.47 + .05 * g.random(), .13 + .05 * g.random(), .52 + .08 * g.random()), 'cliff', (1.15, 1.1, 1.0), .04, r=ry(a + .1 * g.normal()) @ rotm((1, 0, 0), .05 * g.normal())); d = q[i + 1] - q[i]; solid_b(c[0], c[1], np.linalg.norm(d) / 2, .30, a, h, cam=False)
+    for i in range(len(q) - 1): c = (q[i] + q[i + 1]) / 2; a = -np.arctan2(*(q[i + 1] - q[i])[::-1]); le = float(np.linalg.norm(q[i + 1] - q[i])); S.box((c[0], (Y[i] + Y[i + 1]) / 2 + h + .03 + .02 * g.random(), c[1]), (le * 1.03, .13 + .04 * g.random(), .54 + .06 * g.random()), 'ashlar', (1.0 - .10 * g.random(), .96 - .10 * g.random(), .88 - .08 * g.random()), .035, r=ry(a + .02 * g.normal()) @ rotm((0, 0, 1), np.arctan2(Y[i + 1] - Y[i], le)) @ rotm((1, 0, 0), .025 * g.normal())); d = q[i + 1] - q[i]; solid_b(c[0], c[1], np.linalg.norm(d) / 2, .30, a, h, cam=False)
     for i in range(0, len(q) - 1, 2): PERCH.append([q[i][0], Y[i] + h + .13, q[i][1]])
 ROCKS = ((-34.4, -30.4, 1.6), (-32.6, -36.6, 1.1), (-16.0, -29.0, .9), (-19.4, -22.0, .8), (-30.6, -20.6, .7), (41.0, 11.6, 1.3), (57.6, -4.0, 1.5), (52.6, 11.4, .9), (-15.6, 24.2, .8), (20.0, 20.0, 1.0), (27.8, -9.2, .8), (38.6, -17.4, 1.2))
 def scatter():
@@ -471,7 +471,7 @@ def props():
     for i in range(64):
         a = g.random() * TAU; r = np.sqrt(g.random()); f = lambda y: r * (.055 + .16 * abs(y) ** 1.35); b = lambda y: A(np.sin(a) * f(y - .34), y, np.cos(a) * f(y - .34)); q = [b(y) for y in (0, .18, .34, .52, .70)]; q[-1] = q[-1] + A(np.sin(a), -.25, np.cos(a)) * .05; ear(m, q, g)
     m.tube([(np.sin(b) * .072, .34 + .012 * np.sin(b * 2), np.cos(b) * .072) for b in np.linspace(0, TAU, 13)], .015, 5, 'straw', (.75, .6, .4), cap=False)
-    m = prop('sack'); sack(m); m = prop('loaf'); loaf(m, .125, .115, 3); m = prop('batard'); loaf(m, .095, .085, 5, 1.75)
+    m = prop('sack'); sack(m); m = prop('loaf'); loaf(m, .125, .115, 3); m = prop('apple'); fruit(m, (0, 0, 0), .05, APPLE[0], 'apple', 2); m = prop('batard'); loaf(m, .095, .085, 5, 1.75)
     m = prop('wool'); P, I = icosphere(3); c = unit(np.random.default_rng(4).normal(size=(70, 3))); d = np.arccos(np.clip(P @ c.T, -1, 1)); b = np.sqrt(np.clip(1 - (d.min(1) / .28) ** 2, 0, 1)); Q = P * (.15 + .035 * b)[:, None]; N = np.zeros_like(Q); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); [np.add.at(N, I[:, k], fn) for k in range(3)]; m.add(Q, unit(N), P[:, :2], I, 'plain', np.array([.86, .80, .70]) * (.62 + .38 * b)[:, None])
     m = prop('roll'); m.tube([(-.42, 0, 0), (.42, 0, 0)], .085, 14, 'canvas', (1.2, 1.12, .98), uvv=3); m.tube([(-.40, .085, .0), (-.40, .0, .088)], .001, 3, 'canvas'); [m.tube([(x, np.cos(b) * .088, np.sin(b) * .088) for b in np.linspace(0, TAU, 11)], .008, 4, 'straw', (.6, .5, .4), cap=False) for x in (-.22, .22)]
     m = prop('basket'); basket(m, .15, .13); P, I = icosphere(2); m.boxmap(P * A(.115, .045, .115) + A(0, .10, 0), I, 'straw', (1.1, .85, .5)); m.tube([(np.cos(b) * .145, .12 + np.sin(b) * .16, 0) for b in np.linspace(0, np.pi, 11)], .011, 5, 'straw', (.7, .5, .34))
@@ -504,7 +504,59 @@ def misc():
     # 井戸端のおけ、果物かご
     with S.at((8.7, 0, -1.9), .3) as m: m.lathe([(.26, 0), (.30, .28), (.31, .29), (.28, .285), (.25, .04)], 18, 'weathered', uvk=2); m.disc((0, .20, 0), .275, 16, 'plain', (.10, .20, .25)); solid_c(8.7, -1.9, .33, .3, cam=False)
 m0 = S
+def fruit(m, c, r, col, k, sub=1):
+    """りんご・梨・かぼちゃ・キャベツ"""
+    P, I = icosphere(sub); y = P[:, 1:2]; h = np.hypot(P[:, 0], P[:, 2])[:, None]
+    if k == 'pumpkin': b = np.arctan2(P[:, 0], P[:, 2])[:, None]; Q = P * np.array([1, .72, 1]) * (1 - .10 * np.abs(np.sin(b * 4.5)) ** .5 * h) ; Q[:, 1:2] -= .22 * np.exp(-(h / .3) ** 2) * np.sign(y)
+    elif k == 'pear': Q = P * np.array([1, 1.25, 1]) * (1 - .30 * ss(-.1, 1, y) * np.array([1, 0, 1]))
+    else: Q = P.copy(); Q[:, 1:2] -= .20 * np.exp(-(h / .34) ** 2) * np.sign(y)
+    N = np.zeros_like(Q); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); [np.add.at(N, I[:, j], fn) for j in range(3)]; t = np.array(col)[None] * (.80 + .30 * ss(-.8, .8, y)); m.add(Q * r + A(*c), unit(N), P[:, :2], I, 'plain', t)
+    if sub > 0: m.tube([(c[0], c[1] + r * .62, c[2]), (c[0] + r * .10, c[1] + r * 1.18, c[2] + r * .05)], r * .07, 4, 'plain', (.16, .10, .05))
+APPLE = [(.62, .07, .035), (.70, .16, .05), (.55, .05, .04)]; PEAR = [(.50, .52, .12), (.58, .54, .16)]; PUMP = [(.72, .27, .04), (.66, .22, .04)]; CABB = [(.24, .38, .12), (.30, .44, .16)]
+def crate(m, p, r, fill=None, seed=0, tilt=0., n=9):
+    """すき間のある木箱"""
+    g = np.random.default_rng(seed)
+    with m.at(p, ry(r) @ rotm((1, 0, 0), tilt)):
+        w, d, h = .56, .40, .26; [m.box((0, .05 + .095 * j, sg * d / 2), (w, .075, .018), 'deal', (1.05, .95, .82), .004) for j in range(3) for sg in (-1, 1)]; [m.box((sg * w / 2, .05 + .095 * j, 0), (.018, .075, d), 'deal', (1, .9, .78), .004, 2) for j in range(3) for sg in (-1, 1)]; [m.box((sx * (w / 2 - .02), h / 2, sz * (d / 2 - .02)), (.035, h, .035), 'deal', (.85, .75, .62), .004, 1) for sx in (-1, 1) for sz in (-1, 1)]; m.box((0, .02, 0), (w, .02, d), 'deal', (.7, .6, .5), .004)
+        if fill: k, cols, fr = fill; nx, nz = max(2, int(w / (fr * 2.05))), max(2, int(d / (fr * 2.05))); [fruit(m, ((i - (nx - 1) / 2) * fr * 2 + .01 * g.normal(), h - fr * .35 + .02 * g.random(), (j - (nz - 1) / 2) * fr * 2 + .01 * g.normal()), fr * (.94 + .12 * g.random()), cols[g.integers(len(cols))], k) for i in range(nx) for j in range(nz)]; m.box((0, h - fr * 1.2, 0), (w - .03, .02, d - .03), 'straw', (.7, .6, .4), .004)
+def woodpile(m, w, h, d=.42, seed=0):
+    """壁ぎわに積んだ薪"""
+    g = np.random.default_rng(seed); rr = .062
+    for j in range(int(h / (rr * 1.72))):
+        for i in range(int(w / (rr * 2)) - j % 2): x = -w / 2 + rr + (i + .5 * (j % 2)) * rr * 2; y = rr + j * rr * 1.72; q = rr * (.92 + .10 * g.random()); e = .03 * g.normal(); m.tube([(x, y, -d / 2 + e), (x, y, d / 2 + e)], q, 7, 'weathered', [(1, .80, .60), (.85, .70, .56), (1.1, .9, .7)][g.integers(3)], uvv=1)
+    [m.box((sg * (w / 2 + .05), h * .55, 0), (.06, h * 1.1, .06), 'weathered', bev=.008, grain=1) for sg in (-1, 1)]
+def tub(m, seed, r=.36):
+    """たるを半分に切った花おけ"""
+    m.lathe([(r * .86, 0), (r * .96, .16), (r, .34), (r * .93, .345), (r * .90, .27)], 20, 'weathered', (1, .9, .8), uvk=2); [m.lathe([(r * (.862 + .1 * y / .16) + .004, y - .018), (r * (.862 + .1 * y / .16) + .008, y), (r * (.862 + .1 * y / .16) + .004, y + .018)], 20, 'iron') for y in (.07, .24 * .8)]; m.disc((0, .28, 0), r * .92, 18, 'tilth', (.6, .6, .6)); foliage_at(m, (0, .27, 0), r * 2.1, r * 2.1, .34, 90, FLOWER[seed % 3], seed + 40, nf=30)
+def dress():
+    """暮らしの小物：果物の台、木箱、薪、花おけ、牛乳入れ"""
+    PO = [(-11.6, -5.8), (-4.6, -12.0), (6.6, -11.4), (12.0, 1.8), (9.2, 10.0), (-3.0, 12.6), (-11.8, 4.2)]; tubs = []
+    for i, (x, z) in enumerate(PO):
+        o = unit(A(x, z)); t = A(-o[1], o[0]); 
+        for sg in ((-1, 1) if i % 2 else (1,)): q = A(x, z) + o * .25 + t * sg * .68; S_ = S.at((q[0], 0, q[1]), i * 1.7 + sg); m = S_.__enter__(); tub(m, i * 2 + (sg > 0)); S_.__exit__(None, None, None); solid_c(q[0], q[1], .42, .5, cam=False); tubs.append([q[0], .42, q[1]])
+    ANCH['tubs'] = np.array(tubs); box = []
+    with S.at((STALL[0], 0, STALL[1]), STALL_ROT) as m:   # 果物の台
+        w, d = 2.1, .95; m.box((0, .78, 0), (w, .05, d), 'weathered', (1.1, 1, .9), .012); [m.box((sx * (w / 2 - .06), 1.12 if sz > 0 else 1.22, sz * (d / 2 + .02)), (.075, 2.24 if sz > 0 else 2.44, .075), 'weathered', bev=.012, grain=1) for sx in (-1, 1) for sz in (-1, 1)]; [m.box((0, y, sz * (d / 2 + .02)), (w, .07, .05), 'weathered', bev=.01) for y, sz in ((.70, 1), (.70, -1), (2.22, 1), (2.42, -1))]; m.box((0, .20, 0), (w - .1, .04, d - .1), 'weathered', (.9, .8, .7), .01)
+        n = 11; W = w + .5; q = np.linspace(-.72, .78, 9); sag = -.05 * np.sin(np.linspace(0, np.pi, 9)); ya = 2.36 - .20 * (q + .0) + sag
+        for j in range(n):   # しまの日よけ
+            x0, x1 = -W / 2 + W * j / n, -W / 2 + W * (j + 1) / n; col = (1.25, .30, .20) if j % 2 == 0 else (1.35, 1.25, 1.08); X = np.linspace(x0, x1, 5); sc = .17 + .06 * np.sin(np.linspace(0, np.pi, 5)); G = np.array([[(x, y, z) for y, z in zip(ya, q)] + [(x, ya[-1] - s_ * .5, q[-1] + .02), (x, ya[-1] - s_, q[-1] + .015)] for x, s_ in zip(X, sc)]); uv = np.stack([G[..., 0], np.broadcast_to(np.arange(11) * .19, G.shape[:2])], -1) / .32 * .5; m.grid(G[::-1], 'canvas', col, uv[::-1]); m.grid(G - A(0, .008, .006), 'canvas', np.array(col) * .8, uv)
+        crate(m, (-.70, .84, .18), .0, ('apple', APPLE, .052), 1, .30); crate(m, (-.06, .84, .18), .0, ('pear', PEAR, .048), 2, .30); crate(m, (.62, .84, .16), .0, ('cabbage', CABB, .090), 3, .30)
+        for x, z, r_, s_ in ((-.72, .70, .20, 1), (-.28, .74, .15, 2), (.80, .72, .23, 3)): fruit(m, (x, r_ * .70, z), r_, PUMP[s_ % 2], 'pumpkin', 2)
+        with m.at((.28, 0, .78)): basket(m, .22, .20); g = np.random.default_rng(6); [fruit(m, (np.sin(a) * .11 * (k < 6), .19 + .05 * (k >= 6), np.cos(a) * .11 * (k < 6)), .055, APPLE[k % 3], 'apple') for k, a in enumerate(np.linspace(0, TAU, 7))]
+        crate(m, (-.45, .22, 0), .1, None, 4); crate(m, (.4, .22, 0), -.1, ('apple', APPLE, .052), 5); ANCH['stall'] = world(m, (-.3, 1.05, .25)); ANCH['stallTop'] = np.array([world(m, (x, 1.12, .3)) for x in (-.7, 0., .6)]); solid_b(STALL[0], STALL[1], w / 2 + .12, d / 2 + .28, STALL_ROT, 2.4, cam=False); PERCH.extend([[*world(m, (x, 2.36 + .16, -.70))] for x in np.linspace(-1.0, 1.0, 6)])
+    for i, b in enumerate(HOUSES):   # 家ごとに、薪・木箱・牛乳入れ
+        w, d = b['w'], b['d']
+        with S.at((b['p'][0], house_y(i), b['p'][1]), b['r']) as m:
+            if i in (1, 3, 5):
+                with m.at((-w / 2 - .36, 0, -.3), np.pi / 2): woodpile(m, 1.9, .95, .44, i); p = world(m, (0, 0, 0)); solid_b(p[0], p[2], 1.05, .32, b['r'] + np.pi / 2, 1.0, cam=False)
+            if i in (0, 2, 4):
+                f = [('apple', APPLE, .052), ('cabbage', CABB, .090), ('pear', PEAR, .048)][i // 2]; crate(m, (-w / 2 + .50, 0, d / 2 + .40), .12, None, i); crate(m, (-w / 2 + .53, .27, d / 2 + .39), -.10, f, i + 9); p = world(m, (-w / 2 + .5, .40, d / 2 + .4)); box.append(p); solid_c(p[0], p[2], .36, .6, cam=False)
+            if i in (0, 4):   # 牛乳入れ
+                with m.at((w / 2 - 1.12, 0, d / 2 + .34)): m.lathe([(.13, 0), (.135, .02), (.135, .34), (.10, .44), (.075, .48), (.075, .55), (.10, .57), (.095, .60), (0, .62)], 18, 'plain', (.42, .44, .46)); m.tube([(-.135, .30, 0), (-.18, .34, 0), (-.17, .42, 0), (-.105, .43, 0)], .009, 5, 'iron')
+    ANCH['boxes'] = np.array(box)
+
+
 def build():
-    mill(); [house(i, b) for i, b in enumerate(HOUSES)]; oven(); plaza(); bridge(); pasture(); scatter(); misc(); props(); return S
+    dress(); mill(); [house(i, b) for i, b in enumerate(HOUSES)]; oven(); plaza(); bridge(); pasture(); scatter(); misc(); props(); return S
 if __name__ == '__main__':
     build(); print('static', S.tris(), 'tris', S.n, 'verts', 'lamps', len(LAMPS), 'perch', len(PERCH)); print({k: v['mesh'].tris() for k, v in PARTS.items()}); print({k: v.tris() for k, v in PROPS.items()})
