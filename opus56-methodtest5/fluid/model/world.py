@@ -20,8 +20,18 @@ def bed(x,y):
     chn=np.maximum(np.abs(x-(LIP['x0']+LIP['x1'])/2)-(LIP['x1']-LIP['x0'])/2,0); chan=3.08+.5*ss(0,.4,chn)
     h=np.maximum(h,back); h=np.where((y>2.9)&(chn<.5),np.minimum(h,chan),h)+.30*ss(3.3,5.5,y)*(chn>.3)
     return h
-def terrain(x0,x1,y0,y1,s,zb=-2.2):
+def terrain(x0,x1,y0,y1,s,zb=-2.2,bed=bed):
     xs=np.arange(x0,x1+1e-6,s);ys=np.arange(y0,y1+1e-6,s); X,Yy=np.meshgrid(xs,ys,indexing='ij'); Z=bed(X,Yy); nx,ny=X.shape; v=np.stack([X,Yy,Z],-1).reshape(-1,3); id=np.arange(nx*ny).reshape(nx,ny); q=np.stack([id[:-1,:-1],id[1:,:-1],id[1:,1:],id[:-1,1:]],-1).reshape(-1,4); return M(v,np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])),id
+_bv=None
+def bed_view(x,y):
+    """the ground that is drawn: identical to bed() inside the simulated box, smoothed outside of it, and closed behind the boulders where the brook disappears"""
+    global _bv; x=np.asarray(x,float); y=np.asarray(y,float)
+    if _bv is None:
+        from scipy.ndimage import gaussian_filter; from scipy.interpolate import RegularGridInterpolator as RI
+        gx=np.arange(-11,11.01,.1); gy=np.arange(-13,10.01,.1); X,Y_=np.meshgrid(gx,gy,indexing='ij'); H=bed(X,np.maximum(Y_,-6.4)); d=np.abs(X-fcx(-6.4))-fhw(-6.4)
+        fill=ss(-6.05,-6.9,Y_)*ss(1.5,.2,d); H=H*(1-fill)+np.maximum(H,fbz(-6.4)+.86+.10*fbm(np.stack([X,Y_,0*X],-1)*.9,3,9))*fill
+        L=gaussian_filter(H,9,mode='nearest'); w=np.maximum(ss(3.45,5.2,np.abs(X)),ss(-6.2,-7.6,Y_))*ss(1.6,.2,Y_); _bv=(RI((gx,gy),w,bounds_error=False,fill_value=None),RI((gx,gy),fill,bounds_error=False,fill_value=None),RI((gx,gy),H,bounds_error=False,fill_value=None),RI((gx,gy),L,bounds_error=False,fill_value=None))
+    q=np.stack([np.clip(x,-11,11),np.clip(y,-13,10)],-1); w,f,H,L=[g(q) for g in _bv]; b=np.where((f>0)|(y<-6.4),H,bed(x,y)); n=noise(np.stack([x*3.1,y*3.1,0*x],-1),4)*.012; return b*(1-w)+(L+n)*w
 def closed(m,id,zb):
     v,f=m['v'],m['f']; per=np.concatenate([id[:,0],id[-1,1:],id[-2::-1,-1],id[0,-2:0:-1]]); k=len(per); o=len(v); b=v[per].copy(); b[:,2]=zb; c=v.mean(0)[None].copy();c[0,2]=zb; j=np.roll(np.arange(k),-1); i=np.arange(k); return M(np.concatenate([v,b,c]),np.concatenate([f,np.stack([per[i],o+i,o+j],1),np.stack([per[i],o+j,per[j]],1),np.stack([o+i,np.full(k,o+k),o+j],1)]))
 objs=[] # (name, group, mesh, collide)

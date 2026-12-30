@@ -14,7 +14,7 @@ for i,p in enumerate(parts):
     if mat=='eye': m[:,0]=np.clip(p['th']/113,0,1)
     if mat=='skin' and p.get('lip') is not None: m[:,2]=p['lip']
     if mat=='hair':
-        d=tb.query(v)[0]; m[:,1]=ss(.35,1.,p['t'])*ss(.004,.05,d); m[:,3]=np.repeat(np.random.default_rng(3).random(N//3+1),3)[:N] if p['name']!='hair' else np.repeat(np.random.default_rng(3).random(N//63+1),63)[:N]
+        d=tb.query(v)[0]; m[:,1]=ss(.35,1.,p['t'])*ss(.004,.05,d); m[:,3]=np.repeat(np.random.default_rng(3).random(N//3+1),3)[:N] if p['name']!='hair' else np.repeat(np.random.default_rng(3).random(N//((SEG+1)*3)+1),(SEG+1)*3)[:N]
     if p['name']=='skirt':
         d=tb.query(v)[0]; m[:,1]=ss(.45,1.,uv[:,1])*ss(.02,.10,d); u=uv[:,0]; t=f[(u[f].max(1)-u[f].min(1))>.5]; keep=f[(u[f].max(1)-u[f].min(1))<=.5]; ids=np.unique(t[u[t]<.5]); mp=np.arange(N); mp[ids]=N+np.arange(len(ids)); t=np.where(u[t]<.5,mp[t],t); f=np.concatenate([keep,t]); uv=np.vstack([uv,uv[ids]+[1,0]]); v=np.vstack([v,v[ids]]);n=np.vstack([n,n[ids]]);m=np.vstack([m,m[ids]]);col=np.vstack([col,col[ids]])
     if p['name']=='hem': d=tb.query(v)[0]; m[:,1]=ss(.02,.10,d)

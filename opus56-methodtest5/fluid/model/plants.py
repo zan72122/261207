@@ -103,7 +103,7 @@ def scatter(r,n,dens,bed,hm,lim,xr=(-6,6),yr=(-7,7),dmin=.05,keep=None):
 def plant_world(P,W,ex_meshes,ck,wd):
     """fill the pack with plants. W = world module, ex_meshes = [(v,f)] solid things that keep plants away, ck = (x,y,z) of settled water particles (wet map)"""
     from layout import SEAT
-    r=np.random.default_rng(21); solid=[(m['v'],m['f']) for nm,g,m,c in W.objs if g in('stone','cliff','pebble')]+ex_meshes; hm=HMap(solid); bed=lambda x,y:W.bed(np.asarray(x),np.asarray(y))
+    r=np.random.default_rng(21); solid=[(m['v'],m['f']) for nm,g,m,c in W.objs if g in('stone','cliff','pebble')]+ex_meshes; hm=HMap(solid); bed=lambda x,y:W.bed_view(np.asarray(x),np.asarray(y))
     wx=np.full((260,280),-9.); ix=((ck[0]+6.5)/.05).astype(int);iy=((ck[1]+7)/.05).astype(int); k=(ix>=0)&(iy>=0)&(ix<260)&(iy<280)&(ck[2]<1.); cnt=np.zeros_like(wx); np.add.at(cnt,(ix[k],iy[k]),1); np.maximum.at(wx,(ix[k],iy[k]),ck[2][k]); wet=cnt>=2
     from scipy.ndimage import distance_transform_edt as edt
     dw=edt(~wet)*.05; dW=lambda x,y:dw[np.clip(((x+6.5)/.05).astype(int),0,259),np.clip(((y+7)/.05).astype(int),0,279)]
@@ -148,6 +148,10 @@ def plant_world(P,W,ex_meshes,ck,wd):
     gk=lambda x,y,z:(dW(x,y)<.45)&(hm.at(x,y)<z+.02); p,n=scatter(r,16000,lambda x,y:np.clip(.25+ss(.35,.65,nz(x,y,2.1,51)),0,1)*ss(.45,.0,D(x,y))*ss(-6.2,-5.4,y),bed,hm,gk,(-3.6,3.6),(-6,2.3),.028); w=r.integers(0,3,len(p)); cg=['pebbleA','pebbleB','pebbleC']
     for k in range(3):
         m=rock((0,0,0),(1,.82,.56),900+k,1,.05,3,.06,0,smooth=.2); m['v']*=.5/np.abs(m['v']).max(); q=m['v']; nn_=normals(m); b=dict(v=q,f=m['f'],n=nn_,c=np.tile([*srgb(pal(cg[k])),.8],(len(q),1)),m=np.tile([.55,0,0,0],(len(q),1)).astype(float)); e=w==k; sz=r.beta(1.4,3.5,int(e.sum()))*.055+.012; a=r.uniform(0,6.283,int(e.sum())); tn=np.clip(1+r.normal(0,.14,(int(e.sum()),1))+r.normal(0,.05,(int(e.sum()),3)),.5,1.5); P.addInst(f'gravel{k}','rock',b,np.concatenate([p[e]+n[e]*(sz*.10)[:,None],sz[:,None]*1.6],1),quat(basis(n[e]+r.normal(0,.18,(int(e.sum()),3)),a,1.)),tn,0.,False,.55); sets.append((f'gravel{k}',int(e.sum()),int(e.sum())*len(m['f'])))
+    # meadow around the scene: larger tufts, only for the views from the sides and from far below
+    q_=np.random.default_rng(77); out=lambda x,y:np.maximum(ss(3.2,4.6,np.abs(x)),ss(-5.4,-6.6,y))*ss(2.4,1.2,y)*np.clip(.35+.9*nz(x,y,.8,13),0,1)
+    p,n=scatter(q_,9000,out,bed,hm,free,(-9.4,9.4),(-10.8,2.4),.115); w=q_.integers(0,2,len(p))
+    for k in range(2): inst(f'meadow{k}',tuft(40+k,(13,10)[k],(.15,.20)[k],(.07,.06)[k],(.0085,.0075)[k],3),p[w==k],n[w==k],.75,1.4,.4,.13,.006,1.2,shadow=False,drop=.55)
     return sets,hm,free,dW
 def crown(seed,sub=2):
     """far tree crown: closed blob built from many overlapping leaf clumps (one displaced sphere, sharp creases between clumps)"""

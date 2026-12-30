@@ -26,9 +26,9 @@ if __name__=='__main__':
     import plants as L; b=open(sys.argv[2],'rb').read(); k=int(np.frombuffer(b,'<u8',1)[0]); ck=np.frombuffer(b,'<f4',3*k,40).reshape(3,k); r_=np.random.default_rng(31)
     pz=np.load(wd+'/princess.npz'); pl=[i for i,a in enumerate(pz['names']) if a in('skirt','skin_body')]
     sets,hm,free,dW=L.plant_world(P,W,[(pz[f'{i}v'].astype(float),pz[f'{i}f'].astype(int)) for i in pl],[c.astype(float) for c in ck],wd); print('plants',sum(a[1] for a in sets),'tris',sum(a[2] for a in sets)); [print('  ',a) for a in sets]
-    m,_=W.terrain(-9.6,9.6,-11,9,.092); n=normals(m); g=ss(.10,.55,dW(m['v'][:,0],m['v'][:,1]))[:,None]; col=srgb(pal('soil')*(1-g)*1.3+pal('grassDark')*g); P.add('ground','ground',m['v'],m['f'],n,np.concatenate([col,np.full((len(col),1),.95)],1),np.stack([ss(.30,.02,dW(m['v'][:,0],m['v'][:,1])),g[:,0]*ss(.06,.30,dW(m['v'][:,0],m['v'][:,1])),ss(.55,.12,dW(m['v'][:,0],m['v'][:,1])),0*g[:,0]],1),hemi(n))
+    m,_=W.terrain(-9.6,9.6,-11,9,.092,bed=W.bed_view); gv=m['v']; n=normals(m); g=ss(.10,.55,dW(m['v'][:,0],m['v'][:,1]))[:,None]; col=srgb(pal('soil')*(1-g)*1.3+pal('grassDark')*g); P.add('ground','ground',m['v'],m['f'],n,np.concatenate([col,np.full((len(col),1),.95)],1),np.stack([ss(.30,.02,dW(m['v'][:,0],m['v'][:,1])),g[:,0]*ss(.06,.30,dW(m['v'][:,0],m['v'][:,1])),ss(.55,.12,dW(m['v'][:,0],m['v'][:,1])),0*g[:,0]],1),hemi(n))
     tm=L.trees(P,W,r_,TREES,hm); n=normals(tm); q=np.tile([*srgb(oklch(.36,.03,62)),.95],(len(n),1)); P.add('bark','bark',tm['v'],tm['f'],n,q,np.tile([0,.35,0,.4],(len(n),1)),hemi(n),more={'aTan':(np.tile(np.array([0,0,127,0],np.int8),(len(n),1)),4)})
-    hs,hp=L.hills(r_,W.bed); n=normals(hs); P.add('hills','ground',hs['v'],hs['f'],n,np.tile([*srgb(pal('grassDark')*.6),.95],(len(n),1)),np.tile([0,1.,0,0],(len(n),1)),hemi(n),extra=dict(noShadow=1,noBake=1,noOcc=1)); az=r_.uniform(0,6.28,len(hp)); dq=np.hypot(hp[:,0],hp[:,1]); w=np.where(dq<19,0,np.where(r_.random(len(hp))<.55,2,1))
+    hs,hp=L.hills(r_,W.bed_view); n=normals(hs); P.add('hills','ground',hs['v'],hs['f'],n,np.tile([*srgb(pal('grassDark')*.6),.95],(len(n),1)),np.tile([0,1.,0,0],(len(n),1)),hemi(n),extra=dict(noShadow=1,noBake=1,noOcc=1)); az=r_.uniform(0,6.28,len(hp)); dq=np.hypot(hp[:,0],hp[:,1]); w=np.where(dq<19,0,np.where(r_.random(len(hp))<.55,2,1))
     for i in range(3): e=w==i; kk=int(e.sum()); P.addInst(f'crown{i}','far',L.conifer(3) if i==2 else L.crown(i,3 if i==0 else 2),hp[e],L.quat(L.basis(np.tile([0,0,1.],(kk,1)),az[e])),1+r_.normal(0,.12,(kk,1))+r_.normal(0,.05,(kk,3)),0.,False,None); print('far',i,kk)
     e=w==0; cp,cn,_=L.clumps_on(hp[e],az[e],L.crown(0,3),r_); P.addInst('leafc','leaf',L.leafclump(5),cp,L.quat(L.basis(cn,r_.uniform(0,6.28,len(cp)),1.)),np.clip(1.0+r_.normal(0,.10,(len(cp),1))+r_.normal(0,.04,(len(cp),3)),.5,1.4),.35,False,.2); print('leaf tufts',len(cp))
     # princess: parts of one material become one mesh
@@ -40,11 +40,11 @@ if __name__=='__main__':
         ex=dict(live=1,noWet=1); 
         if b in('hairfine',) or (b=='hair' and k=='fine'): ex['noOcc']=1
         if k=='fine': # a quarter of the strands is enough for the shadow
-            h=len(f)//(20*6); w=np.arange(len(f)); S=nstr=len(v)//63; st=(f[:,0]//63); sel=(st%4==0)
+            from princess import SEG; K=(SEG+1)*3; nstr=len(v)//K
             # strands are stored in random order, so the viewer can draw any fraction of them (fewer and wider when far away)
-            pm=np.random.default_rng(8).permutation(nstr); ps=len(f)//nstr; f=f[np.argsort(f[:,0]//63,kind='stable')]; fs_=f.reshape(nstr,ps,3); assert (fs_//63==np.arange(nstr)[:,None,None]).all(); cen=v.reshape(-1,3,3).mean(1,keepdims=True); v=(cen+(v.reshape(-1,3,3)-cen)*1.22).reshape(-1,3)
+            pm=np.random.default_rng(8).permutation(nstr); ps=len(f)//nstr; f=f[np.argsort(f[:,0]//K,kind='stable')]; fs_=f.reshape(nstr,ps,3); assert (fs_//K==np.arange(nstr)[:,None,None]).all(); cen=v.reshape(-1,3,3).mean(1,keepdims=True); v=(cen+(v.reshape(-1,3,3)-cen)*1.22).reshape(-1,3)
             for ids_,tag in ((pm[:nstr//4],'A'),(pm[nstr//4:nstr*3//4],'B')):
-                u=(ids_[:,None]*63+np.arange(63)).ravel(); ff=(fs_[ids_]-(ids_*63)[:,None,None]+(np.arange(len(ids_))*63)[:,None,None]).reshape(-1,3); P.add('p_hair'+tag,b,v[u],ff,n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,strand=ps,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)},keepOrder=True); print('p_hair'+tag,len(ff))
+                u=(ids_[:,None]*K+np.arange(K)).ravel(); ff=(fs_[ids_]-(ids_*K)[:,None,None]+(np.arange(len(ids_))*K)[:,None,None]).reshape(-1,3); P.add('p_hair'+tag,b,v[u],ff,n[u],c[u],mk[u],hemi(n[u]),extra=dict(ex,strand=ps,**({'noShadow':1} if tag=='B' else {})),more={'aTan':(more['aTan'][0][u],4)},keepOrder=True); print('p_hair'+tag,len(ff))
             continue
         P.add(f'p_{b}{k}',b,v,f,n,c,mk,hemi(n),uv=cat('u') if k=='emb' else None,extra=dict(ex,**({'simp':[.0005,.5],'bk':3} if b=='skin' else {'simp':[.0007,.55]} if k=='emb' else {})),more=more); print(f'p_{b}{k}',len(f))
     # stand-in water sheets
@@ -66,4 +66,10 @@ if __name__=='__main__':
         F=m['f'];V=m['v']; pts=[V]; 
         for a in ((.5,.5,0),(.5,0,.5),(0,.5,.5),(.34,.33,.33)): pts.append(V[F[:,0]]*a[0]+V[F[:,1]]*a[1]+V[F[:,2]]*a[2])
         p=np.concatenate(pts); x=((p[:,0]+3.5)/7*w).astype(int);y=((p[:,1]+5.7)/9.8*h).astype(int);k=(x>=0)&(x<w)&(y>=0)&(y<h);np.maximum.at(H,(y[k],x[k]),p[k,2])
+    # height the camera has to stay above (ground, hills, cliff, mill), 0.5 m cells
+    from scipy.ndimage import maximum_filter,gaussian_filter,distance_transform_edt
+    cw,ch=60,48; CM=np.full((ch,cw),-9.); 
+    for q in [gv,hs['v']]+[o[2]['v'] for o in W.objs if o[1] in('stone','cliff')]+[b[0]['v'] for b in hh]:
+        x=np.floor((q[:,0]+15)*2).astype(int);y=np.floor((q[:,1]+17)*2).astype(int);k=(x>=0)&(x<cw)&(y>=0)&(y<ch);np.maximum.at(CM,(y[k],x[k]),q[k,2])
+    i_=distance_transform_edt(CM<-8,return_distances=False,return_indices=True); CM=CM[tuple(i_)]; CM=np.maximum(gaussian_filter(maximum_filter(CM,3),1.),gaussian_filter(CM,.6)); P.extra['cam']=dict(w=cw,h=ch,x=-15,y=-17,s=.5,data=np.round(CM.ravel(),2).tolist())
     P.extra['bed']=dict(w=w,h=h,data=np.round(H.ravel(),3).tolist()); P.close()
