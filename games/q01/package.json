@@ -1,0 +1,15 @@
+{
+  "name": "q01-yuki-no-yuubinya",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "trial": "node tools/trial.mjs",
+    "shots": "node tools/shots.mjs",
+    "test": "node tools/play.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
