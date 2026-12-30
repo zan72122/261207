@@ -45,7 +45,7 @@
     <rect x="-20" y="398" width="1000" height="13" rx="6" fill="#F3D9A8"/>
   </g>
   <g id="stream"/>
-  <g id="free"><use href="#wheel" x="-42" y="37"/><use href="#wheel" x="42" y="37"/><path id="freeBlue" fill="#2E6BE0"/><path id="freeRed" fill="#EC2F45"/></g>
+  <g id="free"><use href="#wheel" x="-42" y="37"/><use href="#wheel" x="42" y="37"/><path id="freeBlue" fill="#2E6BE0"/><path id="freeRed" fill="#DB1730"/></g>
   <g id="princess">
       <g id="hair"><path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
       <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/></g>
@@ -91,7 +91,7 @@
       <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
       </g>
       </g>
-  <g id="mine"><g id="mineWheels"/><path id="mineBlue" fill="#2E6BE0"/><path id="mineRed" fill="#EC2F45"/></g>
+  <g id="mine"><g id="mineWheels"/><path id="mineBlue" fill="#2E6BE0"/><path id="mineRed" fill="#DB1730"/></g>
   <g id="arms">
       <g id="handL"><path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/><path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/></g>
       <g id="sleeveL"><path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/></g>
@@ -140,6 +140,11 @@
     if (a<-180) a+=360;
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
+  }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
   }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
@@ -190,7 +195,7 @@
   const railY=343;
   const gripX=t=>keys(t,[[0,252],[3,252],[5.4,318],[13.3,318],[14.6,292],[17.6,292],[18.4,292],
     [21,372],[21.7,372],[24.2,436],[25.3,436],[28,252],[32,252]]);
-  const lift=t=>52*(hold(t,13.3,14.7,16.8,18)+hold(t,27.9,28.9,30.6,31.7));
+  const lift=t=>36*(hold(t,13.3,14.7,16.8,18)+hold(t,27.9,28.9,30.6,31.7));
   // Blue end forward at first; the flip brings the red end forward.
   const turn=t=>Math.PI*(1-step(t,14.5,17)+step(t,28.6,30.9));
   function mine(t) {
@@ -204,7 +209,7 @@
     if (t<5) return 824;
     if (t<10.9) return mix(824,318+1+L*1.5+1,Math.pow(ramp(t,5,10.9),2.35));
     const joined=318+2+L*1.5;
-    return keys(t,[[10.9,joined],[13.2,joined],[13.9,joined],[16.2,joined+14],[18.9,664],[19.4,672],[21.8,762],[22.6,772],[25,824],[32,824]]);
+    return keys(t,[[10.9,joined],[13.3,joined],[14.4,joined-15],[15.4,joined-13],[17.4,joined+34],[19,664],[19.4,672],[21.8,762],[22.6,772],[25,824],[32,824]]);
   }
 
   // --- the streams: every drop follows the direction of the field where it is ----
@@ -228,7 +233,7 @@
     const line=i%lines, start=Math.round((Math.floor(i/lines)+(line*.618+own*.2)%1)*every*30);
     const a=(line+.5)*2*Math.PI/lines;
     let p=table[start%table.length], x=p[own][0]+13*Math.cos(a), y=p[own][1]+13*Math.sin(a);
-    const path=[]; let ang=a, end=0;
+    const path=[]; let ang=a, end=0; const ahead=births[births.length-2*lines];
     for (let k=0;k<life*30;k++) {
       p=table[(start+k)%table.length];
       const [bx,by,near]=field(x,y,p), b=Math.hypot(bx,by)||1e-9;
@@ -242,6 +247,13 @@
       let da=Math.atan2(by,bx)-ang; da=Math.atan2(Math.sin(da),Math.cos(da)); ang+=da*.35;
       // The reach of a magnet: drops are large close by and vanish far away.
       let size=clamp((250-near)/115)*(own?1:Math.min(1,gap*1.6));
+      const now=((start+k)*dt)%duration;
+      // Her own stream rests while she turns the wagon; the joined pair has one stream, not two.
+      size*=own?1-.95*hold(now,10.7,11.9,13.2,14.2):1-.8*(hold(now,14,14.8,16.6,17.6)+hold(now,28.2,29,30.6,31.6));
+      // Drops caught up in a queue shrink instead of piling into a lump.
+      const lead=ahead&&ahead.own===own&&ahead.path[k+every*30];
+      if (lead) size*=.25+.75*clamp((Math.hypot(x-lead[0],y-lead[1])-7)/12);
+      size=Math.max(0,size-.2)/.8;
       path.push([x,y,ang*DEG,size,Math.min(1,.55+.45*v/74)]);
       x+=bx/b*v*dt; y+=by/b*v*dt;
       if ((Math.hypot(x-p[1][0],y-p[1][1])<15)||(Math.hypot(x-p[3][0],y-p[3][1])<15)) { end=1; break; }
@@ -258,7 +270,7 @@
       if (k>=b.path.length) continue;
       const p=b.path[k], q=b.path[Math.min(k+1,b.path.length-1)], u=age-k, i=b.own?1:0;
       const s=p[3]*Math.min(1,age/12,(b.path.length-age)/(b.end?5:14));
-      if (s<.06) continue;
+      if (s<.04) continue;
       const e=pool[i][used[i]++]; if (!e) continue;
       e.setAttribute('transform',`translate(${mix(p[0],q[0],u).toFixed(1)} ${mix(p[1],q[1],u).toFixed(1)}) rotate(${p[2].toFixed(1)}) scale(${(s*p[4]).toFixed(3)} ${s.toFixed(3)})`);
       e.removeAttribute('display');

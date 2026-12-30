@@ -91,15 +91,16 @@
   <path fill="#7B5298" d="M0 498a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0v-6H0Z"/>
   <ellipse cx="480" cy="464" rx="420" ry="26" fill="#8D64AB"/>
   <!-- the soft, unseen stuff around each end -->
-  <path id="outL"/><path id="outLin"/><path id="outR"/><path id="outRin"/>
-  <path id="inL"/><path id="inR"/><path id="inLin"/><path id="inRin"/>
+  <path id="outL"/><path id="outLin"/>
+  <path id="inL"/><path id="inLin"/>
+  <g id="setRsoft"><path id="outR"/><path id="outRin"/><path id="inR"/><path id="inRin"/></g>
   <g clip-path="url(#joined)">
     <rect x="0" y="220" width="480" height="320" fill="#FFA9BE"/>
     <rect x="480" y="220" width="480" height="320" fill="#9CD0FF"/>
     <ellipse id="blend" cx="480" cy="404" fill="#C7A8F2"/>
   </g>
-  <g id="magL"><path id="magLBlue" fill="#2E6BE0"/><path id="magLRed" fill="#EC2F45"/></g>
-  <g id="magR"><path id="magRBlue" fill="#2E6BE0"/><path id="magRRed" fill="#EC2F45"/></g>
+  <g id="magL"><path id="magLBlue" fill="#2E6BE0"/><path id="magLRed" fill="#DB1730"/></g>
+  <g id="magR"><path id="magRBlue" fill="#2E6BE0"/><path id="magRRed" fill="#DB1730"/></g>
   <g id="arms">
       <g id="handL"><path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/><path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/></g>
       <g id="sleeveL"><path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/></g>
@@ -149,6 +150,11 @@
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
   }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
+  }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
   function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,breath=0,stride=0,lean=0}) {
@@ -192,13 +198,16 @@
   const RED={soft:'#FFA9BE',core:'#FF7F9C'}, BLUE={soft:'#9CD0FF',core:'#6DB4FA'};
 
   // Half the distance between the two inner faces.
+  const LINK=20.9;
   function half(t) {
-    if (t>=20.6 && t<25.4) return mix(96,0,Math.pow(ramp(t,20.6,25.4),1.9));
-    return keys(t,[[0,far],[2.6,far],[5.2,62],[6.1,60],[7.5,116],[8.1,far],[8.7,far],
-      [11.4,51],[12.4,49],[13.9,118],[14.5,far],[18.8,far],[20.6,96],
-      [25.4,0],[28,0],[30,far],[34,far]]);
+    if (t>=LINK && t<25.6) return mix(97,0,Math.pow(ramp(t,LINK,25.6),1.9));
+    return keys(t,[[0,far],[2.9,far],[5.4,62],[6.2,60],[7.6,116],[8.2,far],[8.7,far],
+      [11.4,51],[12.6,49],[14,118],[14.6,far],[18.6,far],[20,97],[LINK,97],
+      [25.6,0],[28,0],[30,far],[34,far]]);
   }
-  const turn=t=>Math.PI*(1-step(t,15.9,18.3)+step(t,31,33.4));
+  // She lifts the right magnet a little and turns it over; the soft stuff turns with it.
+  const roll=t=>t<24?180*step(t,16,18.2):180*step(t,31,33.2);
+  const raise=t=>(hold(t,15.7,16.5,17.8,18.6)+hold(t,30.7,31.5,32.8,33.6));
 
   // Soft shapes are eight control points (upper half) mirrored below; x grows away from the face.
   const hf=H/2-3;
@@ -218,28 +227,27 @@
   }
 
   function draw(t) {
-    const g=half(t), f=turn(t), c=Math.cos(f), alike=t<17.1||t>32.2;
-    const quake=hold(t,5,5.4,6,6.4)+hold(t,11.2,11.6,12.3,12.7);
-    const kiss=bump(t,25.3,25.9);
-    const shake=1.6*quake*Math.sin(t*26);
-    const gl=g+shake-kiss*0, gr=g-shake*.4;
-    const xl=C-gl-L/2, xr=C+gr+L/2;
+    // Red meets red until the first turn is done, and again after the second.
+    const g=half(t), alike=t<18.2||t>=33.2;
+    const quake=hold(t,5.1,5.5,6.1,6.5)+hold(t,11.2,11.6,12.4,12.8);
+    const kiss=bump(t,25.5,26.1), shake=1.6*quake*Math.sin(t*26);
+    const gl=g+shake, gr=g-shake*.4, xl=C-gl-L/2, held=raise(t), up=46*held, xr=C+gr+L/2+58*held;
+    const spin=roll(t)%180, turned=`translate(0 ${-up}) rotate(${spin} ${xr} ${Y})`;
     drawBar('magL',0,L,H,D); move('magL',xl,Y);
-    drawBar('magR',f,L,H,D); move('magR',xr,Y);
+    drawBar('magR',alike?Math.PI:0,L,H,D);
+    tr('magR',`${turned} translate(${xr} ${Y})`); tr('setRsoft',turned);
 
     // ---- outer ends (the unseen stuff swells out of the magnets at the start)
-    const seen=hold(t,.5,2.3,32.9,33.9);
+    const seen=hold(t,.5,2.8,32.9,33.9);
     const breathe=1+.035*wave(t,11), jig=(a,b)=>t>a&&t<b?Math.sin((t-a)*9)*Math.exp(-(t-a)*1.7):0;
-    const jelly=jig(7.4,10.6)+1.25*jig(13.7,17)+.9*jig(29.7,32.6);
-    const base=puff(76*breathe,66,0);
+    const jelly=jig(7.5,10.6)+1.25*jig(13.8,17)+.9*jig(29.7,32.6);
+    const base=puff(78*breathe,62,0);
     soft('outL',xl-L/2,-1,base,BLUE,seen);
-    const kR=Math.abs(c);
-    const spans=barSpans(f,L,D), lo=Math.min(spans.red[0],spans.blue[0]), hi=Math.max(spans.red[1],spans.blue[1]);
-    soft('outR',xr+hi,1,base,alike?BLUE:RED,kR*seen);
+    soft('outR',xr+L/2,1,base,alike?BLUE:RED,seen*(1-.45*held));
 
     // ---- between the magnets
-    const linked=t>=20.55&&t<=29.55;
-    const reachOut=hold(t,18.7,20.5,29.5,30.3);
+    const linked=t>=LINK&&t<=29.55;
+    const reachOut=hold(t,19,LINK-.1,29.5,30.3);
     const e0=78*(breathe+.13*jelly), flat=clamp((e0-(g-2))/26);
     const e=Math.min(e0,g-2), v=62*Math.pow(e0/Math.max(20,e),.62)*(1-.1*jelly);
     let shape=puff(e,v,ease(flat));
@@ -247,38 +255,35 @@
     if (linked) {
       for (const id of ['inL','inR','inLin','inRin']) set(id,'d','');
       // One stretched piece: thin in the middle when long, thick when short.
-      const w=13+63*Math.pow(1-clamp(g/97),1.25)+5*jig(25.4,28), b=32*clamp((40-g)/40), x0=g+b;
+      const w=13+63*Math.pow(1-clamp(g/97),1.25)+5*jig(25.6,28), b=32*clamp((40-g)/40), x0=g+b;
       const up=mix(hf*.96,hf+16,clamp((40-g)/40));
       set('joinedShape','d',`M${C-x0-44} ${Y-hf*.5}L${C-x0-12} ${Y-hf*.92}C${C-g*.6-b*.7} ${Y-up} ${C-g*.5-b*.5} ${Y-w} ${C} ${Y-w}
         S${C+g*.6+b*.7} ${Y-up} ${C+x0+12} ${Y-hf*.92}L${C+x0+44} ${Y-hf*.5}V${Y+hf*.5}L${C+x0+12} ${Y+hf*.92}C${C+g*.6+b*.7} ${Y+up} ${C+g*.5+b*.5} ${Y+w} ${C} ${Y+w}
         S${C-g*.6-b*.7} ${Y+up} ${C-x0-12} ${Y+hf*.92}L${C-x0-44} ${Y+hf*.5}Z`);
-      const spread=hold(t,20.55,23.4,28.6,29.6);
+      const spread=hold(t,LINK,23.6,28.6,29.6);
       set('blend','rx',mix(6,Math.max(34,g*.62),spread)); set('blend','ry',mix(16,100,spread));
     } else {
       set('joinedShape','d','');
       soft('inL',C-gl,1,shape,RED,seen);
-      const turning=f>.001&&f<Math.PI-.001;
-      soft('inR',xr+lo,-1,turning?base:shape,alike?RED:BLUE,(turning?kR:1)*seen);
+      soft('inR',xr-L/2,-1,shape,alike?RED:BLUE,seen*(1-.45*held));
     }
 
-    // ---- the princess, whose hands go wherever the magnets take them
-    const aside=hold(t,15,15.9,18.3,19.1)+hold(t,30.2,31,33.4,34);
-    const y0=27, happy=hold(t,25.4,26.2,28,29), puzzled=hold(t,13.9,14.7,15.6,16.6);
-    const pushed=hold(t,6.2,6.8,7.6,8.4)+hold(t,12.5,13.2,14,15);
-    const strive=hold(t,3.2,4.8,6,6.6)+hold(t,9.3,11,12.3,12.9);
-    pose({x:C+58*aside+shake*.4,y:y0-3*pushed-3*kiss,s:S,
-      look:keys(t,[[0,0],[13.9,0],[14.8,4],[18.4,5],[19.4,0],[30,0],[31,5],[33,5],[34,0]]),
-      down:keys(t,[[0,3],[2.6,4],[6.2,4],[6.9,-1],[8.4,3],[12.4,4],[13.1,-2],[14.8,3],[25,4],[25.9,-1],[28,0],[28.8,3],[34,3]]),
-      tilt:keys(t,[[0,0],[5,3],[6.2,3],[7,-3],[8.6,0],[11.2,-4],[12.4,-4],[13.2,3],[14.8,9],[16,6],[18.6,3],[20.6,0],[25.2,0],[26,-5],[27.1,4],[28.2,0],[34,0]]),
-      eyes:blink(t,1.4,4.2,8.4,15.2,19.6,23.4,26.6,30.8)*(1+.08*pushed),
-      brow:3*pushed+2.4*happy+1.6*puzzled-1.5*strive,
-      smile:1-.45*strive-.4*puzzled-.2*pushed+.5*happy, breath:1.1*wave(t,11)});
-    const palm=H/2-9;
-    const wide=24+34*(1-clamp(g/60))*(linked?1:0), offL=[C-gl-wide,Y-palm], offR=[C+gr+wide,Y-palm];
-    const centre=[xr-10,Y-palm+1];
-    const m=(p,q,u)=>[mix(p[0],q[0],u),mix(p[1],q[1],u)];
-    arm(-1,m(offL,rest(-1,-4,-12),aside));
-    arm(1,m(offR,centre,aside));
+    // ---- the princess: she pushes, but she lets go whenever the magnets move by themselves
+    const aside=hold(t,14.8,15.7,18.5,19.3)+hold(t,30,30.8,33.3,34);
+    const away=hold(t,12.3,12.9,14.2,14.9), open=hold(t,20,20.8,26.8,27.7), free=away+open;
+    const happy=hold(t,25.7,26.5,28,29), puzzled=hold(t,14,14.8,15.4,16.2), marvel=hold(t,20.3,21.2,25.4,26);
+    const pushed=hold(t,6.3,6.9,7.8,8.6), strive=hold(t,3.4,5,6.1,6.7)+hold(t,9.3,11,12.2,12.6);
+    pose({x:C+80*aside+shake*.4,y:27-3*pushed-3*kiss-2*free,s:S,
+      look:keys(t,[[0,0],[14,0],[14.8,4],[18.4,5],[19.4,0],[30,0],[31,5],[33,5],[34,0]]),
+      down:keys(t,[[0,3],[2.9,4],[6.3,4],[7,-1],[8.6,3],[12.3,4],[13.1,1],[14.8,3],[25.4,4],[26.1,-1],[28,0],[28.8,3],[34,3]]),
+      tilt:keys(t,[[0,0],[5,3],[6.3,3],[7.1,-3],[8.7,0],[11.2,-4],[12.4,-4],[13.4,4],[14.9,8],[16,6],[18.6,3],[20.6,0],[22,4],[24.6,-3],[25.6,0],[26.2,-5],[27.3,4],[28.3,0],[34,0]]),
+      eyes:blink(t,1.4,4.2,8.5,15.2,19.6,23.4,26.8,30.4)*(1+.08*Math.max(pushed,away,marvel)),
+      brow:3*pushed+3*away+3*marvel+2.4*happy+1.6*puzzled-1.5*strive,
+      smile:1-.45*strive-.4*puzzled-.2*pushed-.25*away-.1*marvel+.5*happy, breath:1.1*wave(t,11)});
+    const palm=H/2-9, wide=24+14*(linked?1-clamp(g/60):0);
+    const lifted=2*wave(t,34);
+    const l=between(-1,[C-gl-wide,Y-palm],rest(-1,2,-34),aside), r=between(1,[C+gr+wide,Y-palm],[xr-20,Y-up+4],aside);
+    arm(-1,between(-1,l,rest(-1,2,-58+lifted),free)); arm(1,between(1,r,rest(1,2,-58-lifted),free));
   }
   // Keep the same point in the story when the app goes into the background.
   let origin=performance.now(), last=origin;

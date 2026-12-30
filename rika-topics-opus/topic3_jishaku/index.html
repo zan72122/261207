@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>磁石はなぜ触らずに動かせるのか ― 説明アニメ4案</title>
 <style>
-  :root { --ink:#3b2a45; --sub:#6d5a78; --paper:#fff8ec; --line:#ecd9bd; --red:#d9263c; --blue:#2458c4 }
+  :root { --ink:#3b2a45; --sub:#6d5a78; --paper:#fff8ec; --line:#ecd9bd; --red:#DB1730; --blue:#2458c4 }
   * { box-sizing:border-box; margin:0 }
   body { background:var(--paper); color:var(--ink); line-height:1.85; font-size:16px;
     font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Noto Sans JP",sans-serif }
@@ -86,7 +86,7 @@
     <rect x=&quot;-20&quot; y=&quot;398&quot; width=&quot;1000&quot; height=&quot;13&quot; rx=&quot;6&quot; fill=&quot;#F3D9A8&quot;/>
   </g>
   <g id=&quot;stream&quot;/>
-  <g id=&quot;free&quot;><use href=&quot;#wheel&quot; x=&quot;-42&quot; y=&quot;37&quot;/><use href=&quot;#wheel&quot; x=&quot;42&quot; y=&quot;37&quot;/><path id=&quot;freeBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;freeRed&quot; fill=&quot;#EC2F45&quot;/></g>
+  <g id=&quot;free&quot;><use href=&quot;#wheel&quot; x=&quot;-42&quot; y=&quot;37&quot;/><use href=&quot;#wheel&quot; x=&quot;42&quot; y=&quot;37&quot;/><path id=&quot;freeBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;freeRed&quot; fill=&quot;#DB1730&quot;/></g>
   <g id=&quot;princess&quot;>
       <g id=&quot;hair&quot;><path fill=&quot;#743337&quot; d=&quot;M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z&quot;/>
       <path fill=&quot;#A34B31&quot; d=&quot;M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152&quot;/></g>
@@ -132,7 +132,7 @@
       <path fill=&quot;#BD214B&quot; d=&quot;M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15&quot;/>
       </g>
       </g>
-  <g id=&quot;mine&quot;><g id=&quot;mineWheels&quot;/><path id=&quot;mineBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;mineRed&quot; fill=&quot;#EC2F45&quot;/></g>
+  <g id=&quot;mine&quot;><g id=&quot;mineWheels&quot;/><path id=&quot;mineBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;mineRed&quot; fill=&quot;#DB1730&quot;/></g>
   <g id=&quot;arms&quot;>
       <g id=&quot;handL&quot;><path fill=&quot;#FFCB89&quot; d=&quot;M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z&quot;/><path fill=&quot;#BD214B&quot; d=&quot;M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z&quot;/></g>
       <g id=&quot;sleeveL&quot;><path fill=&quot;#FF7772&quot; d=&quot;M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141&quot;/></g>
@@ -181,6 +181,11 @@
     if (a<-180) a+=360;
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
+  }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
   }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
@@ -231,7 +236,7 @@
   const railY=343;
   const gripX=t=>keys(t,[[0,252],[3,252],[5.4,318],[13.3,318],[14.6,292],[17.6,292],[18.4,292],
     [21,372],[21.7,372],[24.2,436],[25.3,436],[28,252],[32,252]]);
-  const lift=t=>52*(hold(t,13.3,14.7,16.8,18)+hold(t,27.9,28.9,30.6,31.7));
+  const lift=t=>36*(hold(t,13.3,14.7,16.8,18)+hold(t,27.9,28.9,30.6,31.7));
   // Blue end forward at first; the flip brings the red end forward.
   const turn=t=>Math.PI*(1-step(t,14.5,17)+step(t,28.6,30.9));
   function mine(t) {
@@ -245,7 +250,7 @@
     if (t<5) return 824;
     if (t<10.9) return mix(824,318+1+L*1.5+1,Math.pow(ramp(t,5,10.9),2.35));
     const joined=318+2+L*1.5;
-    return keys(t,[[10.9,joined],[13.2,joined],[13.9,joined],[16.2,joined+14],[18.9,664],[19.4,672],[21.8,762],[22.6,772],[25,824],[32,824]]);
+    return keys(t,[[10.9,joined],[13.3,joined],[14.4,joined-15],[15.4,joined-13],[17.4,joined+34],[19,664],[19.4,672],[21.8,762],[22.6,772],[25,824],[32,824]]);
   }
 
   // --- the streams: every drop follows the direction of the field where it is ----
@@ -269,7 +274,7 @@
     const line=i%lines, start=Math.round((Math.floor(i/lines)+(line*.618+own*.2)%1)*every*30);
     const a=(line+.5)*2*Math.PI/lines;
     let p=table[start%table.length], x=p[own][0]+13*Math.cos(a), y=p[own][1]+13*Math.sin(a);
-    const path=[]; let ang=a, end=0;
+    const path=[]; let ang=a, end=0; const ahead=births[births.length-2*lines];
     for (let k=0;k<life*30;k++) {
       p=table[(start+k)%table.length];
       const [bx,by,near]=field(x,y,p), b=Math.hypot(bx,by)||1e-9;
@@ -283,6 +288,13 @@
       let da=Math.atan2(by,bx)-ang; da=Math.atan2(Math.sin(da),Math.cos(da)); ang+=da*.35;
       // The reach of a magnet: drops are large close by and vanish far away.
       let size=clamp((250-near)/115)*(own?1:Math.min(1,gap*1.6));
+      const now=((start+k)*dt)%duration;
+      // Her own stream rests while she turns the wagon; the joined pair has one stream, not two.
+      size*=own?1-.95*hold(now,10.7,11.9,13.2,14.2):1-.8*(hold(now,14,14.8,16.6,17.6)+hold(now,28.2,29,30.6,31.6));
+      // Drops caught up in a queue shrink instead of piling into a lump.
+      const lead=ahead&amp;&amp;ahead.own===own&amp;&amp;ahead.path[k+every*30];
+      if (lead) size*=.25+.75*clamp((Math.hypot(x-lead[0],y-lead[1])-7)/12);
+      size=Math.max(0,size-.2)/.8;
       path.push([x,y,ang*DEG,size,Math.min(1,.55+.45*v/74)]);
       x+=bx/b*v*dt; y+=by/b*v*dt;
       if ((Math.hypot(x-p[1][0],y-p[1][1])<15)||(Math.hypot(x-p[3][0],y-p[3][1])<15)) { end=1; break; }
@@ -299,7 +311,7 @@
       if (k>=b.path.length) continue;
       const p=b.path[k], q=b.path[Math.min(k+1,b.path.length-1)], u=age-k, i=b.own?1:0;
       const s=p[3]*Math.min(1,age/12,(b.path.length-age)/(b.end?5:14));
-      if (s<.06) continue;
+      if (s<.04) continue;
       const e=pool[i][used[i]++]; if (!e) continue;
       e.setAttribute('transform',`translate(${mix(p[0],q[0],u).toFixed(1)} ${mix(p[1],q[1],u).toFixed(1)}) rotate(${p[2].toFixed(1)}) scale(${(s*p[4]).toFixed(3)} ${s.toFixed(3)})`);
       e.removeAttribute('display');
@@ -460,15 +472,16 @@
   <path fill=&quot;#7B5298&quot; d=&quot;M0 498a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0a40 20 0 0 0 80 0v-6H0Z&quot;/>
   <ellipse cx=&quot;480&quot; cy=&quot;464&quot; rx=&quot;420&quot; ry=&quot;26&quot; fill=&quot;#8D64AB&quot;/>
   <!-- the soft, unseen stuff around each end -->
-  <path id=&quot;outL&quot;/><path id=&quot;outLin&quot;/><path id=&quot;outR&quot;/><path id=&quot;outRin&quot;/>
-  <path id=&quot;inL&quot;/><path id=&quot;inR&quot;/><path id=&quot;inLin&quot;/><path id=&quot;inRin&quot;/>
+  <path id=&quot;outL&quot;/><path id=&quot;outLin&quot;/>
+  <path id=&quot;inL&quot;/><path id=&quot;inLin&quot;/>
+  <g id=&quot;setRsoft&quot;><path id=&quot;outR&quot;/><path id=&quot;outRin&quot;/><path id=&quot;inR&quot;/><path id=&quot;inRin&quot;/></g>
   <g clip-path=&quot;url(#joined)&quot;>
     <rect x=&quot;0&quot; y=&quot;220&quot; width=&quot;480&quot; height=&quot;320&quot; fill=&quot;#FFA9BE&quot;/>
     <rect x=&quot;480&quot; y=&quot;220&quot; width=&quot;480&quot; height=&quot;320&quot; fill=&quot;#9CD0FF&quot;/>
     <ellipse id=&quot;blend&quot; cx=&quot;480&quot; cy=&quot;404&quot; fill=&quot;#C7A8F2&quot;/>
   </g>
-  <g id=&quot;magL&quot;><path id=&quot;magLBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;magLRed&quot; fill=&quot;#EC2F45&quot;/></g>
-  <g id=&quot;magR&quot;><path id=&quot;magRBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;magRRed&quot; fill=&quot;#EC2F45&quot;/></g>
+  <g id=&quot;magL&quot;><path id=&quot;magLBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;magLRed&quot; fill=&quot;#DB1730&quot;/></g>
+  <g id=&quot;magR&quot;><path id=&quot;magRBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;magRRed&quot; fill=&quot;#DB1730&quot;/></g>
   <g id=&quot;arms&quot;>
       <g id=&quot;handL&quot;><path fill=&quot;#FFCB89&quot; d=&quot;M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z&quot;/><path fill=&quot;#BD214B&quot; d=&quot;M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z&quot;/></g>
       <g id=&quot;sleeveL&quot;><path fill=&quot;#FF7772&quot; d=&quot;M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141&quot;/></g>
@@ -518,6 +531,11 @@
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
   }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
+  }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
   function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,breath=0,stride=0,lean=0}) {
@@ -561,13 +579,16 @@
   const RED={soft:'#FFA9BE',core:'#FF7F9C'}, BLUE={soft:'#9CD0FF',core:'#6DB4FA'};
 
   // Half the distance between the two inner faces.
+  const LINK=20.9;
   function half(t) {
-    if (t>=20.6 &amp;&amp; t<25.4) return mix(96,0,Math.pow(ramp(t,20.6,25.4),1.9));
-    return keys(t,[[0,far],[2.6,far],[5.2,62],[6.1,60],[7.5,116],[8.1,far],[8.7,far],
-      [11.4,51],[12.4,49],[13.9,118],[14.5,far],[18.8,far],[20.6,96],
-      [25.4,0],[28,0],[30,far],[34,far]]);
+    if (t>=LINK &amp;&amp; t<25.6) return mix(97,0,Math.pow(ramp(t,LINK,25.6),1.9));
+    return keys(t,[[0,far],[2.9,far],[5.4,62],[6.2,60],[7.6,116],[8.2,far],[8.7,far],
+      [11.4,51],[12.6,49],[14,118],[14.6,far],[18.6,far],[20,97],[LINK,97],
+      [25.6,0],[28,0],[30,far],[34,far]]);
   }
-  const turn=t=>Math.PI*(1-step(t,15.9,18.3)+step(t,31,33.4));
+  // She lifts the right magnet a little and turns it over; the soft stuff turns with it.
+  const roll=t=>t<24?180*step(t,16,18.2):180*step(t,31,33.2);
+  const raise=t=>(hold(t,15.7,16.5,17.8,18.6)+hold(t,30.7,31.5,32.8,33.6));
 
   // Soft shapes are eight control points (upper half) mirrored below; x grows away from the face.
   const hf=H/2-3;
@@ -587,28 +608,27 @@
   }
 
   function draw(t) {
-    const g=half(t), f=turn(t), c=Math.cos(f), alike=t<17.1||t>32.2;
-    const quake=hold(t,5,5.4,6,6.4)+hold(t,11.2,11.6,12.3,12.7);
-    const kiss=bump(t,25.3,25.9);
-    const shake=1.6*quake*Math.sin(t*26);
-    const gl=g+shake-kiss*0, gr=g-shake*.4;
-    const xl=C-gl-L/2, xr=C+gr+L/2;
+    // Red meets red until the first turn is done, and again after the second.
+    const g=half(t), alike=t<18.2||t>=33.2;
+    const quake=hold(t,5.1,5.5,6.1,6.5)+hold(t,11.2,11.6,12.4,12.8);
+    const kiss=bump(t,25.5,26.1), shake=1.6*quake*Math.sin(t*26);
+    const gl=g+shake, gr=g-shake*.4, xl=C-gl-L/2, held=raise(t), up=46*held, xr=C+gr+L/2+58*held;
+    const spin=roll(t)%180, turned=`translate(0 ${-up}) rotate(${spin} ${xr} ${Y})`;
     drawBar('magL',0,L,H,D); move('magL',xl,Y);
-    drawBar('magR',f,L,H,D); move('magR',xr,Y);
+    drawBar('magR',alike?Math.PI:0,L,H,D);
+    tr('magR',`${turned} translate(${xr} ${Y})`); tr('setRsoft',turned);
 
     // ---- outer ends (the unseen stuff swells out of the magnets at the start)
-    const seen=hold(t,.5,2.3,32.9,33.9);
+    const seen=hold(t,.5,2.8,32.9,33.9);
     const breathe=1+.035*wave(t,11), jig=(a,b)=>t>a&amp;&amp;t<b?Math.sin((t-a)*9)*Math.exp(-(t-a)*1.7):0;
-    const jelly=jig(7.4,10.6)+1.25*jig(13.7,17)+.9*jig(29.7,32.6);
-    const base=puff(76*breathe,66,0);
+    const jelly=jig(7.5,10.6)+1.25*jig(13.8,17)+.9*jig(29.7,32.6);
+    const base=puff(78*breathe,62,0);
     soft('outL',xl-L/2,-1,base,BLUE,seen);
-    const kR=Math.abs(c);
-    const spans=barSpans(f,L,D), lo=Math.min(spans.red[0],spans.blue[0]), hi=Math.max(spans.red[1],spans.blue[1]);
-    soft('outR',xr+hi,1,base,alike?BLUE:RED,kR*seen);
+    soft('outR',xr+L/2,1,base,alike?BLUE:RED,seen*(1-.45*held));
 
     // ---- between the magnets
-    const linked=t>=20.55&amp;&amp;t<=29.55;
-    const reachOut=hold(t,18.7,20.5,29.5,30.3);
+    const linked=t>=LINK&amp;&amp;t<=29.55;
+    const reachOut=hold(t,19,LINK-.1,29.5,30.3);
     const e0=78*(breathe+.13*jelly), flat=clamp((e0-(g-2))/26);
     const e=Math.min(e0,g-2), v=62*Math.pow(e0/Math.max(20,e),.62)*(1-.1*jelly);
     let shape=puff(e,v,ease(flat));
@@ -616,38 +636,35 @@
     if (linked) {
       for (const id of ['inL','inR','inLin','inRin']) set(id,'d','');
       // One stretched piece: thin in the middle when long, thick when short.
-      const w=13+63*Math.pow(1-clamp(g/97),1.25)+5*jig(25.4,28), b=32*clamp((40-g)/40), x0=g+b;
+      const w=13+63*Math.pow(1-clamp(g/97),1.25)+5*jig(25.6,28), b=32*clamp((40-g)/40), x0=g+b;
       const up=mix(hf*.96,hf+16,clamp((40-g)/40));
       set('joinedShape','d',`M${C-x0-44} ${Y-hf*.5}L${C-x0-12} ${Y-hf*.92}C${C-g*.6-b*.7} ${Y-up} ${C-g*.5-b*.5} ${Y-w} ${C} ${Y-w}
         S${C+g*.6+b*.7} ${Y-up} ${C+x0+12} ${Y-hf*.92}L${C+x0+44} ${Y-hf*.5}V${Y+hf*.5}L${C+x0+12} ${Y+hf*.92}C${C+g*.6+b*.7} ${Y+up} ${C+g*.5+b*.5} ${Y+w} ${C} ${Y+w}
         S${C-g*.6-b*.7} ${Y+up} ${C-x0-12} ${Y+hf*.92}L${C-x0-44} ${Y+hf*.5}Z`);
-      const spread=hold(t,20.55,23.4,28.6,29.6);
+      const spread=hold(t,LINK,23.6,28.6,29.6);
       set('blend','rx',mix(6,Math.max(34,g*.62),spread)); set('blend','ry',mix(16,100,spread));
     } else {
       set('joinedShape','d','');
       soft('inL',C-gl,1,shape,RED,seen);
-      const turning=f>.001&amp;&amp;f<Math.PI-.001;
-      soft('inR',xr+lo,-1,turning?base:shape,alike?RED:BLUE,(turning?kR:1)*seen);
+      soft('inR',xr-L/2,-1,shape,alike?RED:BLUE,seen*(1-.45*held));
     }
 
-    // ---- the princess, whose hands go wherever the magnets take them
-    const aside=hold(t,15,15.9,18.3,19.1)+hold(t,30.2,31,33.4,34);
-    const y0=27, happy=hold(t,25.4,26.2,28,29), puzzled=hold(t,13.9,14.7,15.6,16.6);
-    const pushed=hold(t,6.2,6.8,7.6,8.4)+hold(t,12.5,13.2,14,15);
-    const strive=hold(t,3.2,4.8,6,6.6)+hold(t,9.3,11,12.3,12.9);
-    pose({x:C+58*aside+shake*.4,y:y0-3*pushed-3*kiss,s:S,
-      look:keys(t,[[0,0],[13.9,0],[14.8,4],[18.4,5],[19.4,0],[30,0],[31,5],[33,5],[34,0]]),
-      down:keys(t,[[0,3],[2.6,4],[6.2,4],[6.9,-1],[8.4,3],[12.4,4],[13.1,-2],[14.8,3],[25,4],[25.9,-1],[28,0],[28.8,3],[34,3]]),
-      tilt:keys(t,[[0,0],[5,3],[6.2,3],[7,-3],[8.6,0],[11.2,-4],[12.4,-4],[13.2,3],[14.8,9],[16,6],[18.6,3],[20.6,0],[25.2,0],[26,-5],[27.1,4],[28.2,0],[34,0]]),
-      eyes:blink(t,1.4,4.2,8.4,15.2,19.6,23.4,26.6,30.8)*(1+.08*pushed),
-      brow:3*pushed+2.4*happy+1.6*puzzled-1.5*strive,
-      smile:1-.45*strive-.4*puzzled-.2*pushed+.5*happy, breath:1.1*wave(t,11)});
-    const palm=H/2-9;
-    const wide=24+34*(1-clamp(g/60))*(linked?1:0), offL=[C-gl-wide,Y-palm], offR=[C+gr+wide,Y-palm];
-    const centre=[xr-10,Y-palm+1];
-    const m=(p,q,u)=>[mix(p[0],q[0],u),mix(p[1],q[1],u)];
-    arm(-1,m(offL,rest(-1,-4,-12),aside));
-    arm(1,m(offR,centre,aside));
+    // ---- the princess: she pushes, but she lets go whenever the magnets move by themselves
+    const aside=hold(t,14.8,15.7,18.5,19.3)+hold(t,30,30.8,33.3,34);
+    const away=hold(t,12.3,12.9,14.2,14.9), open=hold(t,20,20.8,26.8,27.7), free=away+open;
+    const happy=hold(t,25.7,26.5,28,29), puzzled=hold(t,14,14.8,15.4,16.2), marvel=hold(t,20.3,21.2,25.4,26);
+    const pushed=hold(t,6.3,6.9,7.8,8.6), strive=hold(t,3.4,5,6.1,6.7)+hold(t,9.3,11,12.2,12.6);
+    pose({x:C+80*aside+shake*.4,y:27-3*pushed-3*kiss-2*free,s:S,
+      look:keys(t,[[0,0],[14,0],[14.8,4],[18.4,5],[19.4,0],[30,0],[31,5],[33,5],[34,0]]),
+      down:keys(t,[[0,3],[2.9,4],[6.3,4],[7,-1],[8.6,3],[12.3,4],[13.1,1],[14.8,3],[25.4,4],[26.1,-1],[28,0],[28.8,3],[34,3]]),
+      tilt:keys(t,[[0,0],[5,3],[6.3,3],[7.1,-3],[8.7,0],[11.2,-4],[12.4,-4],[13.4,4],[14.9,8],[16,6],[18.6,3],[20.6,0],[22,4],[24.6,-3],[25.6,0],[26.2,-5],[27.3,4],[28.3,0],[34,0]]),
+      eyes:blink(t,1.4,4.2,8.5,15.2,19.6,23.4,26.8,30.4)*(1+.08*Math.max(pushed,away,marvel)),
+      brow:3*pushed+3*away+3*marvel+2.4*happy+1.6*puzzled-1.5*strive,
+      smile:1-.45*strive-.4*puzzled-.2*pushed-.25*away-.1*marvel+.5*happy, breath:1.1*wave(t,11)});
+    const palm=H/2-9, wide=24+14*(linked?1-clamp(g/60):0);
+    const lifted=2*wave(t,34);
+    const l=between(-1,[C-gl-wide,Y-palm],rest(-1,2,-34),aside), r=between(1,[C+gr+wide,Y-palm],[xr-20,Y-up+4],aside);
+    arm(-1,between(-1,l,rest(-1,2,-58+lifted),free)); arm(1,between(1,r,rest(1,2,-58-lifted),free));
   }
   // Keep the same point in the story when the app goes into the background.
   let origin=performance.now(), last=origin;
@@ -703,8 +720,8 @@
   <defs>
     <path id=&quot;cloud&quot; d=&quot;M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z&quot;/>
     <g id=&quot;mini&quot;>
-      <path fill=&quot;#3F7BEA&quot; d=&quot;M1 -11.5H-20Q-24 -11.5 -24 -7.5V7.5Q-24 11.5 -20 11.5H1Z&quot;/>
-      <path fill=&quot;#F2405A&quot; d=&quot;M0 -11.5H13A11.5 11.5 0 0 1 13 11.5H0Z&quot;/>
+      <path fill=&quot;#3F7BEA&quot; d=&quot;M1 -13.5H-22Q-27 -13.5 -27 -8.5V8.5Q-27 13.5 -22 13.5H1Z&quot;/>
+      <path fill=&quot;#EA2F48&quot; d=&quot;M0 -13.5H13.5A13.5 13.5 0 0 1 13.5 13.5H0Z&quot;/>
     </g>
     <g id=&quot;tuft&quot;><path d=&quot;M-34 0Q-40 -30 -20 -34Q-8 -58 8 -38Q34 -42 34 0Z&quot;/></g>
   </defs>
@@ -717,29 +734,29 @@
   <g fill=&quot;#4AA8A6&quot;><use href=&quot;#tuft&quot; transform=&quot;translate(262 420)&quot;/><use href=&quot;#tuft&quot; transform=&quot;translate(716 420) scale(1.1)&quot;/></g>
   <!-- the reach of the magnet -->
   <g id=&quot;reach&quot;><ellipse id=&quot;reachOuter&quot; fill=&quot;#FFF3B5&quot;/><ellipse id=&quot;reachInner&quot; fill=&quot;#FFE687&quot;/></g>
-  <!-- tree -->
-  <path fill=&quot;#8C5C45&quot; d=&quot;M-20 20Q230 58 480 30T980 22V52Q720 40 480 56T-20 54Z&quot;/>
-  <g fill=&quot;#3FA47E&quot;><ellipse cx=&quot;60&quot; cy=&quot;4&quot; rx=&quot;124&quot; ry=&quot;44&quot;/><ellipse cx=&quot;260&quot; cy=&quot;-6&quot; rx=&quot;130&quot; ry=&quot;46&quot;/><ellipse cx=&quot;480&quot; cy=&quot;-14&quot; rx=&quot;140&quot; ry=&quot;48&quot;/><ellipse cx=&quot;700&quot; cy=&quot;-6&quot; rx=&quot;130&quot; ry=&quot;46&quot;/><ellipse cx=&quot;910&quot; cy=&quot;2&quot; rx=&quot;124&quot; ry=&quot;46&quot;/></g>
-  <g fill=&quot;#2E8867&quot;><ellipse cx=&quot;150&quot; cy=&quot;-10&quot; rx=&quot;80&quot; ry=&quot;36&quot;/><ellipse cx=&quot;376&quot; cy=&quot;-18&quot; rx=&quot;84&quot; ry=&quot;38&quot;/><ellipse cx=&quot;592&quot; cy=&quot;-18&quot; rx=&quot;84&quot; ry=&quot;38&quot;/><ellipse cx=&quot;806&quot; cy=&quot;-10&quot; rx=&quot;80&quot; ry=&quot;36&quot;/></g>
   <!-- wooden ball -->
   <g id=&quot;wood&quot;>
     <rect x=&quot;-4&quot; y=&quot;0&quot; width=&quot;8&quot; height=&quot;240&quot; rx=&quot;4&quot; fill=&quot;#FFF1D0&quot;/>
     <g id=&quot;woodBall&quot;>
-      <circle r=&quot;88&quot; fill=&quot;#9C5F3B&quot;/><circle r=&quot;77&quot; fill=&quot;#F0C78E&quot;/>
-      <circle r=&quot;63&quot; fill=&quot;#DFA768&quot;/><circle r=&quot;51&quot; fill=&quot;#F0C78E&quot;/><circle cx=&quot;-3&quot; cy=&quot;2&quot; r=&quot;38&quot; fill=&quot;#DFA768&quot;/><circle cx=&quot;-4&quot; cy=&quot;3&quot; r=&quot;26&quot; fill=&quot;#F0C78E&quot;/><circle cx=&quot;-5&quot; cy=&quot;4&quot; r=&quot;12&quot; fill=&quot;#DFA768&quot;/>
+      <circle r=&quot;94&quot; fill=&quot;#9C5F3B&quot;/><circle r=&quot;83&quot; fill=&quot;#F0C78E&quot;/>
+      <circle r=&quot;67&quot; fill=&quot;#DFA768&quot;/><circle r=&quot;53&quot; fill=&quot;#F0C78E&quot;/><circle cx=&quot;-3&quot; cy=&quot;2&quot; r=&quot;38&quot; fill=&quot;#DFA768&quot;/><circle cx=&quot;-4&quot; cy=&quot;3&quot; r=&quot;26&quot; fill=&quot;#F0C78E&quot;/><circle cx=&quot;-5&quot; cy=&quot;4&quot; r=&quot;12&quot; fill=&quot;#DFA768&quot;/>
     </g>
-    <circle cy=&quot;231&quot; r=&quot;12&quot; fill=&quot;#9C5F3B&quot;/>
+    <circle cy=&quot;225&quot; r=&quot;12&quot; fill=&quot;#9C5F3B&quot;/>
   </g>
   <!-- iron ball -->
   <g id=&quot;iron&quot;>
     <rect x=&quot;-4&quot; y=&quot;0&quot; width=&quot;8&quot; height=&quot;240&quot; rx=&quot;4&quot; fill=&quot;#FFF1D0&quot;/>
     <g id=&quot;ironBall&quot;>
-      <path id=&quot;rimL&quot; d=&quot;M1 -88A88 88 0 0 0 1 88Z&quot;/><path id=&quot;rimR&quot; d=&quot;M0 -88A88 88 0 0 1 0 88Z&quot;/>
-      <circle r=&quot;77&quot; fill=&quot;#3C4866&quot;/>
+      <path id=&quot;rimL&quot; d=&quot;M1 -94A94 94 0 0 0 1 94Z&quot;/><path id=&quot;rimR&quot; d=&quot;M0 -94A94 94 0 0 1 0 94Z&quot;/>
+      <circle r=&quot;83&quot; fill=&quot;#3C4866&quot;/>
       <g id=&quot;minis&quot;/>
     </g>
-    <circle cy=&quot;231&quot; r=&quot;12&quot; fill=&quot;#8D98AC&quot;/>
+    <circle cy=&quot;225&quot; r=&quot;12&quot; fill=&quot;#8D98AC&quot;/>
   </g>
+  <!-- tree -->
+  <path fill=&quot;#8C5C45&quot; d=&quot;M-20 20Q230 58 480 30T980 22V52Q720 40 480 56T-20 54Z&quot;/>
+  <g fill=&quot;#3FA47E&quot;><ellipse cx=&quot;60&quot; cy=&quot;4&quot; rx=&quot;124&quot; ry=&quot;44&quot;/><ellipse cx=&quot;260&quot; cy=&quot;-6&quot; rx=&quot;130&quot; ry=&quot;46&quot;/><ellipse cx=&quot;480&quot; cy=&quot;-14&quot; rx=&quot;140&quot; ry=&quot;48&quot;/><ellipse cx=&quot;700&quot; cy=&quot;-6&quot; rx=&quot;130&quot; ry=&quot;46&quot;/><ellipse cx=&quot;910&quot; cy=&quot;2&quot; rx=&quot;124&quot; ry=&quot;46&quot;/></g>
+  <g fill=&quot;#2E8867&quot;><ellipse cx=&quot;150&quot; cy=&quot;-10&quot; rx=&quot;80&quot; ry=&quot;36&quot;/><ellipse cx=&quot;376&quot; cy=&quot;-18&quot; rx=&quot;84&quot; ry=&quot;38&quot;/><ellipse cx=&quot;592&quot; cy=&quot;-18&quot; rx=&quot;84&quot; ry=&quot;38&quot;/><ellipse cx=&quot;806&quot; cy=&quot;-10&quot; rx=&quot;80&quot; ry=&quot;36&quot;/></g>
   <g id=&quot;princess&quot;>
       <g id=&quot;hair&quot;><path fill=&quot;#743337&quot; d=&quot;M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z&quot;/>
       <path fill=&quot;#A34B31&quot; d=&quot;M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152&quot;/></g>
@@ -785,7 +802,7 @@
       <path fill=&quot;#BD214B&quot; d=&quot;M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15&quot;/>
       </g>
       </g>
-  <g id=&quot;mag&quot;><path id=&quot;magBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;magRed&quot; fill=&quot;#EC2F45&quot;/></g>
+  <g id=&quot;mag&quot;><path id=&quot;magBlue&quot; fill=&quot;#2E6BE0&quot;/><path id=&quot;magRed&quot; fill=&quot;#DB1730&quot;/></g>
   <g id=&quot;arms&quot;>
       <g id=&quot;handL&quot;><path fill=&quot;#FFCB89&quot; d=&quot;M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z&quot;/><path fill=&quot;#BD214B&quot; d=&quot;M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z&quot;/></g>
       <g id=&quot;sleeveL&quot;><path fill=&quot;#FF7772&quot; d=&quot;M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141&quot;/></g>
@@ -835,6 +852,11 @@
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
   }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
+  }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
   function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,breath=0,stride=0,lean=0}) {
@@ -874,45 +896,52 @@
     return {lo,hi};
   }
 
-  const NS='http://www.w3.org/2000/svg', S=1.45, Y0=112, L=180, H=68, D=62, R=88;
-  const TOP=28, CORD=319, WOOD=108, IRON=852;
+  const NS='http://www.w3.org/2000/svg', S=1.45, Y0=112, L=180, H=68, D=62, R=94;
+  const TOP=28, CORD=319, WOOD=104, IRON=848;
   // One in the middle, six around it; each dozes at its own angle.
-  const seats=[[0,0,152],[-52,0,38],[-26,-45,-118],[26,-45,64],[52,0,-152],[26,45,-44],[-26,45,104]];
+  const seats=[[0,0,152],[-55,0,38],[-27.5,-47.5,-118],[27.5,-47.5,64],[55,0,-152],[27.5,47.5,-44],[-27.5,47.5,104]];
   const minis=seats.map(()=>{ const e=document.createElementNS(NS,'use'); e.setAttribute('href','#mini'); get('minis').appendChild(e); return e; });
   const tint=(a,b,u)=>'rgb('+a.map((v,i)=>Math.round(mix(v,b[i],u))).join(' ')+')';
-  const GREY=[141,152,172], REDC=[236,47,69], BLUEC=[46,107,224];
+  const GREY=[141,152,172], REDC=[219,23,48], BLUEC=[46,107,224];
 
   // side: -1 = held out to the left, 0 = in front with both hands, 1 = held out to the right.
-  const sideAt=t=>keys(t,[[0,0],[2.4,0],[5.4,-1],[8.6,-1],[10.4,0],[13,1],[18.2,1],[20.6,0],[23,0],[25.2,1],[29.4,1],[31.5,0],[34,0]]);
-  const walkAt=t=>keys(t,[[0,480],[2.4,480],[5.4,470],[8.6,470],[13,474],[18.2,474],[20.6,462],[23,462],[25.2,474],[29.4,474],[31.5,476],[34,480]]);
-  // The bar is turned end for end between the two visits to the iron ball.
-  const turnAt=t=>Math.PI*(step(t,20.9,23)-step(t,31.6,33.6));
+  const sideAt=t=>keys(t,[[0,0],[2.4,0],[5.2,-1],[8.2,-1],[9.8,0],[11.6,1],[29.8,1],[31.4,0],[34,0]]);
+  // She stops walking before the iron ball starts to move, and steps back to let it go.
+  const walkAt=t=>keys(t,[[0,480],[2.4,480],[5.2,474],[8.2,474],[10,444],[12.6,432],[17.8,432],[19.8,346],[22.8,346],[25,432],[29.6,432],[31.6,472],[34,480]]);
+  // The bar is turned end for end, out in the open, between the two visits to the iron ball.
+  const turnAt=t=>Math.PI*(step(t,20,22.4)-step(t,31.5,33.6));
 
-  function magnet(t) {
+  function magnet(t,lo,hi) {
     const side=sideAt(t), px=walkAt(t), r=REACH*S, out=Math.abs(side), d=side<0?-1:1;
     const th=mix(120,0,out)/DEG, sx=px+d*PX*S, sy=Y0+PY*S;
     const palm=[sx+d*r*Math.cos(th),sy+r*Math.sin(th)];
-    return {px,side,d,out,palm,x:palm[0]+d*mix(r*.5-PX*S,60,out),y:palm[1],palmTo:(k)=>[px+k*(PX*S-r*.5),palm[1]]};
+    // Held out to a side, the near end stays in her palm even while the bar turns.
+    const grip=d>0?-30-lo:30-hi;
+    return {px,side,d,out,palm,x:palm[0]+mix(d*(r*.5-PX*S),grip,out),y:palm[1],palmTo:k=>[px+k*(PX*S-r*.5),palm[1]]};
   }
-  // How far the iron ball has swung towards the magnet (0..1).
-  function swingAt(t) {
-    const pull=(a,b)=>Math.pow(ramp(t,a,b),2.2);
-    if (t<14.2) { const u=t+3.95; return Math.cos(u*3.1)*Math.exp(-u*.72); }
-    if (t<16.4) return pull(14.2,16.4);
-    if (t<18.2) return 1;
-    if (t<26) { const u=t-18.9; return u<0?1:Math.cos(u*3.1)*Math.exp(-u*.62); }
-    if (t<28) return mix(Math.cos(7.1*3.1)*Math.exp(-7.1*.62),1,pull(26,28));
-    if (t<29.4) return 1;
-    const u=t-30.05; return u<0?1:Math.cos(u*3.1)*Math.exp(-u*.72);
+  // The iron ball: called, touching, and let go to swing until it hangs still again.
+  const CALL=[13.9,26.2], TOUCH=[16.2,28.5], DROP=[18.5,30.3];
+  function tip(t) {
+    const {red,blue}=barSpans(turnAt(t),L,D), lo=Math.min(red[0],blue[0]), hi=Math.max(red[1],blue[1]);
+    return magnet(t,lo,hi).x+hi+R+1;
+  }
+  function swingFree(k,u) { return IRON+(tip(DROP[k])-IRON)*Math.cos(u*3.1)*Math.exp(-u*1.3); }
+  function ballX(t) {
+    const k=t<CALL[1]&amp;&amp;t>=DROP[0]?0:1, idle=swingFree(k,k?(t-DROP[1]+duration)%duration:t-DROP[0]);
+    for (const i of [0,1]) {
+      if (t>=CALL[i]&amp;&amp;t<TOUCH[i]) return mix(swingFree(1-i,i?CALL[1]-DROP[0]:CALL[0]-DROP[1]+duration),tip(t),Math.pow(ramp(t,CALL[i],TOUCH[i]),2.1));
+      if (t>=TOUCH[i]&amp;&amp;t<DROP[i]) return tip(t);
+    }
+    return idle;
   }
 
   function draw(t) {
-    const m=magnet(t), f=turnAt(t), c=Math.cos(f);
-    const nudge=m.side<0?-3*Math.max(0,Math.sin((t-5.6)*3.4))*hold(t,5.6,5.9,8.2,8.5):0;
-    const x=m.x+nudge, {hi}=drawBar('mag',f,L,H,D);
+    const f=turnAt(t), c=Math.cos(f), {lo,hi}=drawBar('mag',f,L,H,D), m=magnet(t,lo,hi);
+    const nudge=m.side<0?-3*Math.max(0,Math.sin((t-5.4)*3.4))*hold(t,5.4,5.7,7.8,8.1):0;
+    const x=m.x+nudge;
     move('mag',x,m.y);
     // The reach goes with the magnet; it is the same towards the wood and the iron.
-    const puff=1+.025*wave(t,12), w=mix(.5,1,Math.abs(c));
+    const puff=1+.025*wave(t,12), w=mix(.62,1,Math.abs(c));
     for (const [id,a,b] of [['reachOuter',232,138],['reachInner',164,92]]) {
       set(id,'cx',x); set(id,'cy',m.y); set(id,'rx',a*puff*w); set(id,'ry',b*puff*w);
     }
@@ -920,40 +949,34 @@
     move('wood',WOOD,TOP,.55*wave(t,5)); move('woodBall',0,CORD);
 
     // ---- iron ball
-    const touch=x+hi+R+1, goal=Math.min(IRON,touch);
-    const sw=swingAt(t), near=m.side>.98&amp;&amp;t>14?goal:474+PX*S+REACH*S+60+L/2+R+1;
-    const ix=mix(IRON,near,sw), lean=Math.asin((ix-IRON)/CORD);
+    const ix=ballX(t), lean=Math.asin((ix-IRON)/CORD);
     move('iron',IRON,TOP,-lean*DEG); move('ironBall',0,CORD);
-    const edge=x+232*w, first=t<21, heading=first?0:180;
+    // Once the reach enters the ball, the order spreads through it from the near side to the far side.
+    const front=IRON-R+22+(x+232*w-IRON+R)*2.4, first=t<21, heading=first?0:180, from=first?11.2:23.6;
     let sum=0;
     seats.forEach(([sx,sy,doze],i)=>{
-      const here=IRON+(ix-IRON)+sx;
-      const late=.1*i;
-      // Turned while the reach covers it, dozing again once it has gone.
-      const a=ease(clamp((edge-here+72)/64))*(first?step(t,10.6+late,11.8+late*2):step(t,23.2+late,24.4+late*2));
+      const q=(sx+55)/110, late=from+1.1*q;
+      const a=ease(clamp((front-IRON-sx)/50))*step(t,late,late+.9);
       sum+=a/seats.length;
-      let base=doze+7*wave(t,7,i*2.1)*(1-a);
+      const base=doze+7*wave(t,7,i*2.1)*(1-a);
       let to=heading; while (to-base>180) to-=360; while (to-base<-180) to+=360;
       const settle=9*Math.sin(t*5+i)*(1-a)*a;
       minis[i].setAttribute('transform',`translate(${sx} ${sy}) rotate(${mix(base,to,a)+settle})`);
     });
     // When all point the same way the whole ball has two ends of its own.
-    const whole=ease(clamp((sum-.6)/.4));
+    const whole=ease(clamp((sum-.82)/.18));
     set('rimL','fill',tint(GREY,first?BLUEC:REDC,whole)); set('rimR','fill',tint(GREY,first?REDC:BLUEC,whole));
 
     // ---- princess
-    const puzzled=hold(t,6.4,7.2,8.6,9.6), wonder=hold(t,11.6,12.6,15.6,16.4)+hold(t,24.4,25.2,27.2,28);
-    const happy=hold(t,16.2,17,18.6,19.6)+hold(t,27.8,28.6,30,31);
+    const puzzled=hold(t,6.2,7,8.2,9.2), wonder=hold(t,11.6,12.6,15.6,16.4)+hold(t,24.2,25,27.8,28.6);
+    const happy=hold(t,16.3,17,18.6,19.6)+hold(t,28.6,29.3,30.6,31.6);
     const lead=clamp(Math.abs(m.side))*Math.sign(m.side);
     pose({x:m.px,y:Y0-2.5*happy*Math.abs(Math.sin(t*3)),s:S,
       look:6*lead, down:mix(3,0,Math.abs(lead))-1.5*happy,
       tilt:-9*puzzled+4*lead+3*wonder-7*happy*.6, brow:2*puzzled+2.4*wonder+2*happy,
       eyes:blink(t,1.5,4.6,7.4,10.2,13.6,17.6,21.8,26.4,29,32.8), smile:1-.55*puzzled-.3*wonder+.45*happy,
       breath:1.1*wave(t,11)});
-    const free=(k)=>{ const u=Math.pow(1-m.out,1.6), a=m.palmTo(k), b=rest(k,6*happy,-22*happy-8*wonder);
-      // swing the idle arm along its own circle
-      const [sx,sy]=shoulder(k), A=Math.atan2(a[1]-sy,k*(a[0]-sx)), B=Math.atan2(b[1]-sy,k*(b[0]-sx)), q=mix(B,A,u);
-      return [sx+k*Math.cos(q)*50,sy+Math.sin(q)*50]; };
+    const free=k=>between(k,rest(k,6*happy,-22*happy-8*wonder),m.palmTo(k),Math.pow(1-m.out,1.6));
     arm(m.d,m.palm); arm(-m.d,free(-m.d));
   }
   // Keep the same point in the story when the app goes into the background.
@@ -1018,17 +1041,21 @@
   <path fill=&quot;#A5B3F0&quot; d=&quot;M0 340Q140 246 280 304Q430 236 560 300Q720 240 960 306V540H0Z&quot;/>
   <use id=&quot;fir0&quot; href=&quot;#fir&quot;/><use id=&quot;fir1&quot; href=&quot;#fir&quot;/>
   <!-- the ground: snow on top, soft earth below -->
-  <path id=&quot;snow&quot; fill=&quot;#F6F9FF&quot;/>
   <path id=&quot;earth&quot; fill=&quot;#C3CEF6&quot;/>
   <g clip-path=&quot;url(#under)&quot;>
     <ellipse id=&quot;pullOuter&quot; fill=&quot;#93C7FF&quot;/><ellipse id=&quot;pullInner&quot; fill=&quot;#63A9F7&quot;/>
     <ellipse id=&quot;pushOuter&quot; fill=&quot;#FFB0C2&quot;/><ellipse id=&quot;pushInner&quot; fill=&quot;#FF8AA3&quot;/>
   </g>
   <!-- the burrow -->
-  <path fill=&quot;#474A8C&quot; d=&quot;M516 540V516A74 74 0 0 1 648 469H766A52 52 0 0 1 818 521V540Z&quot;/>
+  <path fill=&quot;#474A8C&quot; d=&quot;M514 540V520A76 76 0 0 1 652 476H778A50 50 0 0 1 828 526V540Z&quot;/>
   <g id=&quot;mole&quot;>
     <ellipse cx=&quot;0&quot; cy=&quot;44&quot; rx=&quot;44&quot; ry=&quot;46&quot; fill=&quot;#9B6F5B&quot;/>
     <ellipse cx=&quot;0&quot; cy=&quot;58&quot; rx=&quot;28&quot; ry=&quot;34&quot; fill=&quot;#E9C6A0&quot;/>
+  </g>
+  <path id=&quot;snow&quot; fill=&quot;#F6F9FF&quot;/>
+  <g id=&quot;big&quot;><path fill=&quot;#2E6BE0&quot; d=&quot;M-31 0V-49Q-31 -56 -24 -56H24Q31 -56 31 -49V0Z&quot;/><path fill=&quot;#DB1730&quot; d=&quot;M-31 0H31V29A31 27 0 0 1 -31 29Z&quot;/></g>
+  <g id=&quot;moleArms&quot; fill=&quot;#9B6F5B&quot;><rect id=&quot;armA&quot; x=&quot;0&quot; y=&quot;-11&quot; height=&quot;22&quot; rx=&quot;11&quot;/><rect id=&quot;armB&quot; x=&quot;0&quot; y=&quot;-11&quot; height=&quot;22&quot; rx=&quot;11&quot;/><g fill=&quot;#E9B79A&quot;><ellipse id=&quot;pawA&quot; rx=&quot;15&quot; ry=&quot;13&quot;/><ellipse id=&quot;pawB&quot; rx=&quot;15&quot; ry=&quot;13&quot;/></g></g>
+  <g id=&quot;moleTop&quot;>
     <g id=&quot;moleHead&quot;>
       <ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;43&quot; ry=&quot;35&quot; fill=&quot;#9B6F5B&quot;/>
       <ellipse cx=&quot;-14&quot; cy=&quot;9&quot; rx=&quot;22&quot; ry=&quot;15&quot; fill=&quot;#E9C6A0&quot;/>
@@ -1037,9 +1064,7 @@
       <ellipse cx=&quot;17&quot; cy=&quot;4&quot; rx=&quot;7&quot; ry=&quot;5&quot; fill=&quot;#C98E78&quot;/>
     </g>
   </g>
-  <g id=&quot;big&quot;><path fill=&quot;#2E6BE0&quot; d=&quot;M-31 0V-54Q-31 -62 -23 -62H23Q31 -62 31 -54V0Z&quot;/><path fill=&quot;#EC2F45&quot; d=&quot;M-31 0H31V34A31 28 0 0 1 -31 34Z&quot;/></g>
-  <g fill=&quot;#E9B79A&quot;><ellipse id=&quot;pawA&quot; rx=&quot;17&quot; ry=&quot;13&quot;/><ellipse id=&quot;pawB&quot; rx=&quot;17&quot; ry=&quot;13&quot;/></g>
-  <g id=&quot;sled&quot;><path fill=&quot;#EC2F45&quot; d=&quot;M-92 -15H92V-12Q92 1 78 1H-78Q-92 1 -92 -12Z&quot;/><path fill=&quot;#2E6BE0&quot; d=&quot;M-92 -15V-19Q-92 -31 -80 -31H80Q92 -31 92 -19V-15Z&quot;/></g>
+  <g id=&quot;sled&quot;><path fill=&quot;#DB1730&quot; d=&quot;M-94 -26H94C94 -8 80 1 58 1H-58C-80 1 -94 -8 -94 -26Z&quot;/><path fill=&quot;#2E6BE0&quot; d=&quot;M-94 -25V-34Q-94 -40 -88 -40H88Q94 -40 94 -34V-25Z&quot;/></g>
   <g id=&quot;princess&quot;>
       <g id=&quot;hair&quot;><path fill=&quot;#743337&quot; d=&quot;M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z&quot;/>
       <path fill=&quot;#A34B31&quot; d=&quot;M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152&quot;/></g>
@@ -1095,7 +1120,7 @@
 <script>
 (() => {
   &quot;use strict&quot;;
-  const duration=30;
+  const duration=26;
   const get = id => document.getElementById(id);
   const set = (id,name,value) => get(id).setAttribute(name, value);
   const tr = (id,value) => set(id,'transform',value);
@@ -1134,6 +1159,11 @@
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
   }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
+  }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
   function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,breath=0,stride=0,lean=0}) {
@@ -1150,13 +1180,14 @@
     tr('shoeR',`translate(${6*stride} ${7*Math.min(0,stride)})`);
   }
 
-  const BASE=373, MID=590, S=1.1, W=200;
+  const BASE=378, MID=590, S=1.1, W=200, THICK=40;
   // Upright = the red end below, blue end up. Half a turn shows the red end to the sky.
-  const turnAt=t=>Math.PI*(1-step(t,2.6,6.6)-step(t,15.4,19.4));
+  const turnAt=t=>Math.PI*(1-step(t,1.6,5.2)-step(t,14,17.4));
   const rise=x=>Math.pow(1+(x/W)*(x/W),-1.5);
   function ground(x,f) {
     const m=Math.cos(f), n=Math.sin(f), u=x-MID, r=rise(u);
-    return BASE+(m>0?70:62)*m*r+34*n*(u/W)*r;
+    // a little snow bank closes the left side
+    return BASE+(m>0?62:56)*m*r+48*n*(u/W)*r-34*ease(clamp((74-x)/110));
   }
   const slope=(x,f)=>(ground(x+40,f)-ground(x-40,f))/80;
   // A stiff board bridges a dip on its two ends and rests on a bump with its middle.
@@ -1166,52 +1197,57 @@
   const HZ=120, N=duration*HZ, track=new Float32Array(N);
   for (let round=0,x=196,v=0;round<4;round++) for (let i=0;i<N;i++) {
     const s=slope(x,turnAt(i/HZ));
-    let a=2000*s-3.6*v;
-    if (Math.abs(v)<2 &amp;&amp; Math.abs(s)<.008) { v*=.9; a=0; }
+    const a=2000*s-3.6*v+2.2*Math.max(0,212-x);     // the bank brings the sled softly to rest
     v+=a/HZ; x+=v/HZ;
-    if (x<180) { x=180; v=0; }
     track[i]=x;
   }
   const sledX=t=>{ const q=((t%duration)+duration)%duration*HZ, i=Math.floor(q)%N; return mix(track[i],track[(i+1)%N],q-Math.floor(q)); };
 
   function draw(t) {
     const f=turnAt(t), m=Math.cos(f), turning=Math.abs(Math.sin(f));
-    let top='', low='', inner='';
+    const top=[], low=[];
     for (let x=-20;x<=980;x+=20) {
-      const y=ground(x,f), r=rise(x-MID), depth=mix(30,m>0?mix(30,10,m):mix(30,22,-m),r);
-      top+=`${x} ${y.toFixed(1)} `; low+=`${x} ${(y+depth).toFixed(1)} `;
+      const y=ground(x,f), depth=mix(30,m>0?mix(30,10,m):mix(30,22,-m),rise(x-MID));
+      top.push(`${x} ${y.toFixed(1)}`); low.push(`${x} ${(y+depth).toFixed(1)}`);
     }
-    set('snow','d',`M${top.trim().replace(/ (?=-?\d+ )/g,' ')}V560H-20Z`.replace(/^M(\S+ \S+) /,'M$1L'));
-    const lowPath=`M${low.trim()}V560H-20Z`.replace(/^M(\S+ \S+) /,'M$1L');
-    set('earth','d',lowPath); set('underShape','d',lowPath);
+    const earth=`M${low.join('L')}V560H-20Z`;
+    set('earth','d',earth); set('underShape','d',earth);
+    set('snow','d',`M${top.join('L')}L${low.reverse().join('L')}Z`);
     // The part of the earth that the near end of the magnet has changed, in that end's colour.
     const breathe=1+.015*wave(t,10);
-    for (const [id,on,a,b] of [['pullOuter',m,250,150],['pullInner',m,160,104],['pushOuter',-m,250,190],['pushInner',-m,160,140]]) {
+    for (const [id,on,a,b] of [['pullOuter',m,250,138],['pullInner',m,160,96],['pushOuter',-m,250,206],['pushInner',-m,160,142]]) {
       const k=Math.max(0,on);
       set(id,'cx',MID); set(id,'cy',540); set(id,'rx',k<.02?0:a*(.35+.65*k)*breathe); set(id,'ry',k<.02?0:b*(.35+.65*k)*breathe);
     }
     [[838,.9],[912,1.12]].forEach(([x,s],i)=>move('fir'+i,x,ground(x,f)+8,slope(x,f)*24,s));
 
     // ---- the mole turns the big magnet
-    move('big',MID,518,f*DEG);
-    const work=hold(t,2.3,2.8,6.4,6.9)+hold(t,15.1,15.6,19.2,19.7), pat=Math.sin(t*5.2)*work;
-    move('mole',716,508+2*pat,-4*work);
-    move('moleHead',-3*work,2*pat+1.2*wave(t,11),mix(3,-7,work)+(work<.5?-9*hold(t,7.6,8.6,12.6,13.6):0));
-    tr('moleEyes',`translate(0 ${-13*(1-blink(t,1.2,4.4,8.2,11.6,14.4,18.2,22.7,27))}) scale(1 ${blink(t,1.2,4.4,8.2,11.6,14.4,18.2,22.7,27)})`);
-    move('pawA',mix(680,644,work),mix(540,500+13*pat,work)); move('pawB',mix(742,660,work),mix(544,530-13*pat,work));
+    move('big',MID,508,f*DEG);
+    const work=hold(t,1,1.5,5.3,5.8)+hold(t,13.4,13.9,17.5,18), pat=wave(t,21);
+    const HX=738, HY=512, peek=hold(t,7.2,8.4,11.6,12.8), wink=blink(t,1.2,4.4,8.2,11.6,16.4,20.7,24);
+    for (const id of ['mole','moleTop']) move(id,HX,HY+1.6*pat*work,-3*work);
+    move('moleHead',-2*work,1.6*pat*work+1.2*wave(t,9),mix(4,-5,work)-6*peek);
+    tr('moleEyes',`translate(0 ${-13*(1-wink)}) scale(1 ${wink})`);
+    // His paws stay on the side of the magnet while it goes round.
+    [['A',-24-9*pat,-26,22],['B',20+9*pat,-22,34]].forEach(([k,deg,ax,ay])=>{
+      const q=deg/DEG, c=Math.abs(Math.cos(q-f)), n=Math.abs(Math.sin(q-f)), edge=Math.min(31/Math.max(c,.01),56/Math.max(n,.01))+7;
+      const px=mix(HX+ax*1.1,MID+edge*Math.cos(q),work), py=mix(HY+ay+14,508+edge*Math.sin(q),work);
+      const sx=HX+ax, sy=HY+ay-2, len=Math.hypot(px-sx,py-sy);
+      move('paw'+k,px,py); set('arm'+k,'width',len+11); tr('arm'+k,`translate(${sx} ${sy}) rotate(${Math.atan2(py-sy,px-sx)*DEG}) translate(-11 0)`);
+    });
 
     // ---- the princess on her sled
     const x=sledX(t), v=(sledX(t+.05)-sledX(t-.05))/.1, [y,a]=board(x,f);
     move('sled',x,y,a*DEG);
     const fast=clamp(Math.abs(v)/110), dir=Math.sign(v)*fast;
-    const bx=x+31*Math.sin(a), by=y-31*Math.cos(a);
-    const glee=hold(t,9.4,11,13.8,15)+hold(t,19.4,20.4,24.4,26.4), ready=hold(t,2.8,4,6,7.4)+hold(t,15.8,17,18.6,19.6);
+    const bx=x+THICK*Math.sin(a), by=y-THICK*Math.cos(a);
+    const glee=hold(t,8.4,10,12.4,13.6)+hold(t,17.8,18.8,22.4,24.4), ready=hold(t,1.8,3,5,6.4)+hold(t,14.2,15.2,17,18);
     pose({x:bx,y:by-269*S,s:S,lean:a*DEG*.72-5*dir,
-      look:keys(t,[[0,4],[3,4],[8,5],[11,0],[15,1],[16.5,3],[19,-4],[22,-4],[25,0],[27,4],[30,4]]),
-      down:keys(t,[[0,1],[2.6,1],[4,3],[7,3],[10,0],[15,1],[16.4,3],[19,2],[22,-1],[26,0],[30,1]]),
-      tilt:-5*dir+4*ready, eyes:blink(t,1.6,5.2,10.4,13.9,17.8,23.2,28.1), brow:2.4*ready+2*glee,
+      look:keys(t,[[0,4],[2,4],[7,5],[10.6,0],[13.6,1],[15,3],[17.4,-4],[20,-4],[23,0],[25,4],[26,4]]),
+      down:keys(t,[[0,1],[1.8,1],[3.2,3],[6,3],[9.6,0],[13.4,1],[14.8,3],[17.4,2],[20.4,-1],[24,0],[26,1]]),
+      tilt:-5*dir+4*ready, eyes:blink(t,1.4,4.8,9.4,12.7,16.2,21.2,24.6), brow:2.4*ready+2*glee,
       smile:1-.35*ready+.45*glee, breath:1.1*wave(t,10)});
-    const sway=3*wave(t,20)*fast, up=clamp(.25*ready+fast*1.1+.35*glee);
+    const sway=3*wave(t,17)*fast, up=clamp(.25*ready+fast*1.1+.35*glee);
     arm(-1,rest(-1,6*up+4*dir,-(34+sway)*up-10*dir)); arm(1,rest(1,6*up-4*dir,-(34-sway)*up+10*dir));
   }
   // Keep the same point in the story when the app goes into the background.

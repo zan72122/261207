@@ -29,17 +29,21 @@
   <path fill="#A5B3F0" d="M0 340Q140 246 280 304Q430 236 560 300Q720 240 960 306V540H0Z"/>
   <use id="fir0" href="#fir"/><use id="fir1" href="#fir"/>
   <!-- the ground: snow on top, soft earth below -->
-  <path id="snow" fill="#F6F9FF"/>
   <path id="earth" fill="#C3CEF6"/>
   <g clip-path="url(#under)">
     <ellipse id="pullOuter" fill="#93C7FF"/><ellipse id="pullInner" fill="#63A9F7"/>
     <ellipse id="pushOuter" fill="#FFB0C2"/><ellipse id="pushInner" fill="#FF8AA3"/>
   </g>
   <!-- the burrow -->
-  <path fill="#474A8C" d="M516 540V516A74 74 0 0 1 648 469H766A52 52 0 0 1 818 521V540Z"/>
+  <path fill="#474A8C" d="M514 540V520A76 76 0 0 1 652 476H778A50 50 0 0 1 828 526V540Z"/>
   <g id="mole">
     <ellipse cx="0" cy="44" rx="44" ry="46" fill="#9B6F5B"/>
     <ellipse cx="0" cy="58" rx="28" ry="34" fill="#E9C6A0"/>
+  </g>
+  <path id="snow" fill="#F6F9FF"/>
+  <g id="big"><path fill="#2E6BE0" d="M-31 0V-49Q-31 -56 -24 -56H24Q31 -56 31 -49V0Z"/><path fill="#DB1730" d="M-31 0H31V29A31 27 0 0 1 -31 29Z"/></g>
+  <g id="moleArms" fill="#9B6F5B"><rect id="armA" x="0" y="-11" height="22" rx="11"/><rect id="armB" x="0" y="-11" height="22" rx="11"/><g fill="#E9B79A"><ellipse id="pawA" rx="15" ry="13"/><ellipse id="pawB" rx="15" ry="13"/></g></g>
+  <g id="moleTop">
     <g id="moleHead">
       <ellipse cx="0" cy="0" rx="43" ry="35" fill="#9B6F5B"/>
       <ellipse cx="-14" cy="9" rx="22" ry="15" fill="#E9C6A0"/>
@@ -48,9 +52,7 @@
       <ellipse cx="17" cy="4" rx="7" ry="5" fill="#C98E78"/>
     </g>
   </g>
-  <g id="big"><path fill="#2E6BE0" d="M-31 0V-54Q-31 -62 -23 -62H23Q31 -62 31 -54V0Z"/><path fill="#EC2F45" d="M-31 0H31V34A31 28 0 0 1 -31 34Z"/></g>
-  <g fill="#E9B79A"><ellipse id="pawA" rx="17" ry="13"/><ellipse id="pawB" rx="17" ry="13"/></g>
-  <g id="sled"><path fill="#EC2F45" d="M-92 -15H92V-12Q92 1 78 1H-78Q-92 1 -92 -12Z"/><path fill="#2E6BE0" d="M-92 -15V-19Q-92 -31 -80 -31H80Q92 -31 92 -19V-15Z"/></g>
+  <g id="sled"><path fill="#DB1730" d="M-94 -26H94C94 -8 80 1 58 1H-58C-80 1 -94 -8 -94 -26Z"/><path fill="#2E6BE0" d="M-94 -25V-34Q-94 -40 -88 -40H88Q94 -40 94 -34V-25Z"/></g>
   <g id="princess">
       <g id="hair"><path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
       <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/></g>
@@ -106,7 +108,7 @@
 <script>
 (() => {
   "use strict";
-  const duration=30;
+  const duration=26;
   const get = id => document.getElementById(id);
   const set = (id,name,value) => get(id).setAttribute(name, value);
   const tr = (id,value) => set(id,'transform',value);
@@ -145,6 +147,11 @@
     tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
     tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
   }
+  // Between two reaching directions the arm swings round the shoulder on its outer side.
+  function between(side,p,q,u) {
+    const [sx,sy]=shoulder(side), way=([X,Y])=>Math.atan2(Y-sy,side*(X-sx)), a=mix(way(p),way(q),u);
+    return [sx+side*60*Math.cos(a),sy+60*Math.sin(a)];
+  }
   // Where the palm rests when the arms hang as drawn.
   const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
   function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,breath=0,stride=0,lean=0}) {
@@ -161,13 +168,14 @@
     tr('shoeR',`translate(${6*stride} ${7*Math.min(0,stride)})`);
   }
 
-  const BASE=373, MID=590, S=1.1, W=200;
+  const BASE=378, MID=590, S=1.1, W=200, THICK=40;
   // Upright = the red end below, blue end up. Half a turn shows the red end to the sky.
-  const turnAt=t=>Math.PI*(1-step(t,2.6,6.6)-step(t,15.4,19.4));
+  const turnAt=t=>Math.PI*(1-step(t,1.6,5.2)-step(t,14,17.4));
   const rise=x=>Math.pow(1+(x/W)*(x/W),-1.5);
   function ground(x,f) {
     const m=Math.cos(f), n=Math.sin(f), u=x-MID, r=rise(u);
-    return BASE+(m>0?70:62)*m*r+34*n*(u/W)*r;
+    // a little snow bank closes the left side
+    return BASE+(m>0?62:56)*m*r+48*n*(u/W)*r-34*ease(clamp((74-x)/110));
   }
   const slope=(x,f)=>(ground(x+40,f)-ground(x-40,f))/80;
   // A stiff board bridges a dip on its two ends and rests on a bump with its middle.
@@ -177,52 +185,57 @@
   const HZ=120, N=duration*HZ, track=new Float32Array(N);
   for (let round=0,x=196,v=0;round<4;round++) for (let i=0;i<N;i++) {
     const s=slope(x,turnAt(i/HZ));
-    let a=2000*s-3.6*v;
-    if (Math.abs(v)<2 && Math.abs(s)<.008) { v*=.9; a=0; }
+    const a=2000*s-3.6*v+2.2*Math.max(0,212-x);     // the bank brings the sled softly to rest
     v+=a/HZ; x+=v/HZ;
-    if (x<180) { x=180; v=0; }
     track[i]=x;
   }
   const sledX=t=>{ const q=((t%duration)+duration)%duration*HZ, i=Math.floor(q)%N; return mix(track[i],track[(i+1)%N],q-Math.floor(q)); };
 
   function draw(t) {
     const f=turnAt(t), m=Math.cos(f), turning=Math.abs(Math.sin(f));
-    let top='', low='', inner='';
+    const top=[], low=[];
     for (let x=-20;x<=980;x+=20) {
-      const y=ground(x,f), r=rise(x-MID), depth=mix(30,m>0?mix(30,10,m):mix(30,22,-m),r);
-      top+=`${x} ${y.toFixed(1)} `; low+=`${x} ${(y+depth).toFixed(1)} `;
+      const y=ground(x,f), depth=mix(30,m>0?mix(30,10,m):mix(30,22,-m),rise(x-MID));
+      top.push(`${x} ${y.toFixed(1)}`); low.push(`${x} ${(y+depth).toFixed(1)}`);
     }
-    set('snow','d',`M${top.trim().replace(/ (?=-?\d+ )/g,' ')}V560H-20Z`.replace(/^M(\S+ \S+) /,'M$1L'));
-    const lowPath=`M${low.trim()}V560H-20Z`.replace(/^M(\S+ \S+) /,'M$1L');
-    set('earth','d',lowPath); set('underShape','d',lowPath);
+    const earth=`M${low.join('L')}V560H-20Z`;
+    set('earth','d',earth); set('underShape','d',earth);
+    set('snow','d',`M${top.join('L')}L${low.reverse().join('L')}Z`);
     // The part of the earth that the near end of the magnet has changed, in that end's colour.
     const breathe=1+.015*wave(t,10);
-    for (const [id,on,a,b] of [['pullOuter',m,250,150],['pullInner',m,160,104],['pushOuter',-m,250,190],['pushInner',-m,160,140]]) {
+    for (const [id,on,a,b] of [['pullOuter',m,250,138],['pullInner',m,160,96],['pushOuter',-m,250,206],['pushInner',-m,160,142]]) {
       const k=Math.max(0,on);
       set(id,'cx',MID); set(id,'cy',540); set(id,'rx',k<.02?0:a*(.35+.65*k)*breathe); set(id,'ry',k<.02?0:b*(.35+.65*k)*breathe);
     }
     [[838,.9],[912,1.12]].forEach(([x,s],i)=>move('fir'+i,x,ground(x,f)+8,slope(x,f)*24,s));
 
     // ---- the mole turns the big magnet
-    move('big',MID,518,f*DEG);
-    const work=hold(t,2.3,2.8,6.4,6.9)+hold(t,15.1,15.6,19.2,19.7), pat=Math.sin(t*5.2)*work;
-    move('mole',716,508+2*pat,-4*work);
-    move('moleHead',-3*work,2*pat+1.2*wave(t,11),mix(3,-7,work)+(work<.5?-9*hold(t,7.6,8.6,12.6,13.6):0));
-    tr('moleEyes',`translate(0 ${-13*(1-blink(t,1.2,4.4,8.2,11.6,14.4,18.2,22.7,27))}) scale(1 ${blink(t,1.2,4.4,8.2,11.6,14.4,18.2,22.7,27)})`);
-    move('pawA',mix(680,644,work),mix(540,500+13*pat,work)); move('pawB',mix(742,660,work),mix(544,530-13*pat,work));
+    move('big',MID,508,f*DEG);
+    const work=hold(t,1,1.5,5.3,5.8)+hold(t,13.4,13.9,17.5,18), pat=wave(t,21);
+    const HX=738, HY=512, peek=hold(t,7.2,8.4,11.6,12.8), wink=blink(t,1.2,4.4,8.2,11.6,16.4,20.7,24);
+    for (const id of ['mole','moleTop']) move(id,HX,HY+1.6*pat*work,-3*work);
+    move('moleHead',-2*work,1.6*pat*work+1.2*wave(t,9),mix(4,-5,work)-6*peek);
+    tr('moleEyes',`translate(0 ${-13*(1-wink)}) scale(1 ${wink})`);
+    // His paws stay on the side of the magnet while it goes round.
+    [['A',-24-9*pat,-26,22],['B',20+9*pat,-22,34]].forEach(([k,deg,ax,ay])=>{
+      const q=deg/DEG, c=Math.abs(Math.cos(q-f)), n=Math.abs(Math.sin(q-f)), edge=Math.min(31/Math.max(c,.01),56/Math.max(n,.01))+7;
+      const px=mix(HX+ax*1.1,MID+edge*Math.cos(q),work), py=mix(HY+ay+14,508+edge*Math.sin(q),work);
+      const sx=HX+ax, sy=HY+ay-2, len=Math.hypot(px-sx,py-sy);
+      move('paw'+k,px,py); set('arm'+k,'width',len+11); tr('arm'+k,`translate(${sx} ${sy}) rotate(${Math.atan2(py-sy,px-sx)*DEG}) translate(-11 0)`);
+    });
 
     // ---- the princess on her sled
     const x=sledX(t), v=(sledX(t+.05)-sledX(t-.05))/.1, [y,a]=board(x,f);
     move('sled',x,y,a*DEG);
     const fast=clamp(Math.abs(v)/110), dir=Math.sign(v)*fast;
-    const bx=x+31*Math.sin(a), by=y-31*Math.cos(a);
-    const glee=hold(t,9.4,11,13.8,15)+hold(t,19.4,20.4,24.4,26.4), ready=hold(t,2.8,4,6,7.4)+hold(t,15.8,17,18.6,19.6);
+    const bx=x+THICK*Math.sin(a), by=y-THICK*Math.cos(a);
+    const glee=hold(t,8.4,10,12.4,13.6)+hold(t,17.8,18.8,22.4,24.4), ready=hold(t,1.8,3,5,6.4)+hold(t,14.2,15.2,17,18);
     pose({x:bx,y:by-269*S,s:S,lean:a*DEG*.72-5*dir,
-      look:keys(t,[[0,4],[3,4],[8,5],[11,0],[15,1],[16.5,3],[19,-4],[22,-4],[25,0],[27,4],[30,4]]),
-      down:keys(t,[[0,1],[2.6,1],[4,3],[7,3],[10,0],[15,1],[16.4,3],[19,2],[22,-1],[26,0],[30,1]]),
-      tilt:-5*dir+4*ready, eyes:blink(t,1.6,5.2,10.4,13.9,17.8,23.2,28.1), brow:2.4*ready+2*glee,
+      look:keys(t,[[0,4],[2,4],[7,5],[10.6,0],[13.6,1],[15,3],[17.4,-4],[20,-4],[23,0],[25,4],[26,4]]),
+      down:keys(t,[[0,1],[1.8,1],[3.2,3],[6,3],[9.6,0],[13.4,1],[14.8,3],[17.4,2],[20.4,-1],[24,0],[26,1]]),
+      tilt:-5*dir+4*ready, eyes:blink(t,1.4,4.8,9.4,12.7,16.2,21.2,24.6), brow:2.4*ready+2*glee,
       smile:1-.35*ready+.45*glee, breath:1.1*wave(t,10)});
-    const sway=3*wave(t,20)*fast, up=clamp(.25*ready+fast*1.1+.35*glee);
+    const sway=3*wave(t,17)*fast, up=clamp(.25*ready+fast*1.1+.35*glee);
     arm(-1,rest(-1,6*up+4*dir,-(34+sway)*up-10*dir)); arm(1,rest(1,6*up-4*dir,-(34-sway)*up+10*dir));
   }
   // Keep the same point in the story when the app goes into the background.
