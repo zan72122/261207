@@ -85,15 +85,15 @@ def spiral(turns, W, rc, ar, L, n, seg, el=1., prof=None, ts=None):
     rc=巻きの中心までの距離, ar=管の太さ, L=口から殻頂までの長さ（口での大きさを 1 とした比）"""
     t = np.linspace(0, 1, n) if ts is None else ts; th = 2*PI*turns*(t-1); g = W**(turns*(t-1)); ph = np.linspace(0, 2*PI, seg+1)[:, None]; k, e, dx, dr = prof(t, th, ph) if prof else (1., el, 0., 0.)
     d = rc*g+(np.cos(ph)*ar*k+dr)*g; x = -L*(1-g)+(np.sin(ph)*ar*e*k+dx)*g; return t, th, g, ph, bst([x, d*np.cos(th), d*np.sin(th)], -1), bst([-L*(1-g), rc*g*np.cos(th), rc*g*np.sin(th)], -1)
-def conch(base=(.945, .026, 85), flame=(.80, .088, 62), dark=(.66, .080, 52), inner=(.93, .050, 72), deep=(.82, .088, 64), S=1., n=210, seg=44):
+def conch(base=(.945, .026, 85), flame=(.80, .088, 62), dark=(.66, .080, 52), inner=(.93, .050, 72), deep=(.82, .088, 64), S=1., n=210, seg=66):
     """ほら貝：重なりあう巻き、肩のこぶ、らせんの筋、火炎もよう、反りかえった口。口は +z、殻頂は -x、前の水管は +x"""
     m = Mesh(); T, WW, rc, ar, L = 6.6, 1.60, .40, .47, 2.15
     def prof(t, th, ph):
         f = ss(.945, 1, t); out = np.clip(np.cos(ph), 0, 1); so = np.sin(ph); sh = np.exp(-((ph-(2*PI-.95))/.42)**2); kn = np.clip(np.cos(th*9/2+.0), 0, 1)**2; big = ss(.35, .62, t)*(1-.85*f)
         cord = np.cos(ph*11)*ss(-.35, .25, np.cos(ph))*(1-.8*f); vx = np.exp(-(((th/(2*PI)*1.5) % 1-.5)/.055)**2)*ss(.3, .5, t)*(1-ss(.88, .92, t))
         k = 1+.10*sh+.17*sh*kn*big+.020*cord+.045*vx*ss(-.2, .5, np.cos(ph))+f*(.30*out**1.2+.10*np.clip(-so, 0, 1)); e = 1.22+f*(.18+.50*np.clip(so, 0, 1)**2); return k, e, f*.10, f*.10*out
-    t, th, g, ph, P, C0 = spiral(T, WW, rc, ar, L, n, seg, prof=prof)
-    co = .5+.5*np.cos(ph*11); nz = fbm(bst([th*np.ones_like(ph)*1.1, ph*1.6+0*th, 0*ph+0*th], -1), 3, 5); fl = ss(.52, .86, .5+.5*np.cos(th*5.5+1.1*np.sin(ph*2+.5)+2.2*nz))*ss(-.5, .3, np.cos(ph)); C = lerp(ok(*base), ok(*flame), np.clip(fl*(.55+.45*co), 0, 1)); C = lerp(C, ok(*dark), np.clip(ss(.60, .95, fl)*(1-co)*.75, 0, 1)); C = lerp(C, ok(.86, .055, 30), (1-ss(.05, .42, t))*.55*np.ones_like(ph)); C = C*(1-.16*np.clip(-np.cos(ph)*1.2+.1, 0, 1))[..., None]
+    u = np.linspace(0, 1, n); t, th, g, ph, P, C0 = spiral(T, WW, rc, ar, L, n, seg, prof=prof, ts=.45*u+.55*(1-(1-u)**2.2))  # 大きく育つ外の巻きほど、こまかく刻む
+    co = .5+.5*np.cos(ph*11); nz = fbm(bst([th*np.ones_like(ph)*1.1, 1.3*np.cos(ph)+0*th, 1.3*np.sin(ph)+0*th], -1), 2, 5); fl = ss(.52, .86, .5+.5*np.cos(th*5.5+1.1*np.sin(ph*2+.5)+2.2*nz))*ss(-.5, .3, np.cos(ph)); C = lerp(ok(*base), ok(*flame), np.clip(fl*(.55+.45*co), 0, 1)); C = lerp(C, ok(*dark), np.clip(ss(.60, .95, fl)*(1-co)*.75, 0, 1)); C = lerp(C, ok(.86, .055, 30), (1-ss(.05, .42, t))*.55*np.ones_like(ph)); C = C*(1-.16*np.clip(-np.cos(ph)*1.2+.1, 0, 1))[..., None]
     m.grid(P*S, C, bst([ph/6.283+0*t, t*6+0*ph], -1), closed=True, out=None)
     if (m.N[-1].reshape(P.shape)*(P-C0[None])).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
     # 口：ふちの厚み → 内側のなめらかな面が奥へ巻きこんでいく
@@ -267,12 +267,12 @@ def crab():
         m.tube([(s*.12, .10, .08), (s*.20, .13, .15), (s*.19, .16, .22)], [.024, .024, .03], red, 7, X=np.tile([0, s, 0, 0], (3, 1)).astype(float)); m.sphere((s*.185, .185, .26), .062, red, 12, sq=(.75, .75, 1.1), X=(0, s, 0, 0)); m.tube([(s*.16, .20, .30), (s*.15, .215, .345)], [.024, .012], lt, 6, X=np.tile([0, s, 0, 0], (2, 1)).astype(float)); m.tube([(s*.205, .19, .30), (s*.20, .195, .35)], [.022, .012], lt, 6, X=np.tile([0, s, 0, 0], (2, 1)).astype(float))
         m.tube([(s*.05, .17, .09), (s*.055, .235, .105)], .014, red, 6); m.sphere((s*.056, .255, .108), .036, ok(.96, .01, 90), 12); m.sphere((s*.058, .260, .132), .021, ok(.18, .03, 280), 10); m.sphere((s*.064, .269, .148), .007, ok(.97, .01, 90), 6)
     m.tube([(-.035, .115, .122), (0, .103, .127), (.035, .115, .122)], .006, ok(.40, .09, 20), 5); return m
-def pot_nautilus(n=120, seg=36):
+def pot_nautilus(n=170, seg=56):
     """オウムガイ：平らに巻き、巻きは前の巻きを包む。赤茶の火炎もよう、口の奥に真珠色の仕切り"""
     m = Mesh(); T, WW = 2.55, 3.05
     def prof(t, th, ph): f = ss(.95, 1, t); c = np.cos(ph); return 1+.05*f*np.clip(c, 0, 1)+.10*np.clip(-c, 0, 1)*(1-f), .90+.10*f-.10*np.clip(c, 0, 1)**2, 0., 0.
     t, th, g, ph, P, C0 = spiral(T, WW, .455, .475, 0., n, seg, prof=prof); al = 1.02; ca, sa = np.cos(al), np.sin(al); Rx = A([[1, 0, 0], [0, ca, -sa], [0, sa, ca]])
-    side = np.abs(np.sin(ph)); nz = fbm(bst([th*np.ones_like(ph)*.9, ph*1.3+0*th, 0*ph+0*th], -1), 3, 15); st = ss(.42, .70, .5+.5*np.cos(th*8+2.6*np.cos(ph)+2.0*nz))*(1-ss(.76, .93, t+.03*np.cos(ph)+.03*nz))*(.35+.65*ss(-.6, .2, np.cos(ph))); C = lerp(ok(.945, .022, 85), ok(.62, .118, 47), st*.92); C = lerp(C, ok(.90, .045, 60), .25*ss(.7, 1, t)*np.ones_like(ph)); C = lerp(C, ok(.45, .05, 45), ss(-.55, -.95, np.cos(ph))*ss(.6, .9, t)*.55)
+    side = np.abs(np.sin(ph)); nz = fbm(bst([th*np.ones_like(ph)*.9, 1.1*np.cos(ph)+0*th, 1.1*np.sin(ph)+0*th], -1), 2, 15); st = ss(.42, .70, .5+.5*np.cos(th*8+2.6*np.cos(ph)+2.0*nz))*(1-ss(.87, .985, t+.03*np.cos(ph)+.03*nz))*(.35+.65*ss(-.6, .2, np.cos(ph))); C = lerp(ok(.945, .022, 85), ok(.62, .118, 47), st*.92); C = lerp(C, ok(.90, .045, 60), .25*ss(.7, 1, t)*np.ones_like(ph)); C = lerp(C, ok(.45, .05, 45), ss(-.55, -.95, np.cos(ph))*ss(.6, .9, t)*.55)
     m.grid(P@Rx.T, C, bst([ph/6.283+0*t, t*4+0*ph], -1), closed=True, out=None)
     if (m.N[-1].reshape(P.shape)*((P-C0[None])@Rx.T)).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
     e = P[:, -1]; c0 = C0[-1]; tg = A([0, 0, 1.]); R = [e, e+(e-c0)*.035+tg*.018, e+(c0-e)*.03+tg*.030, e+(c0-e)*.075+tg*.004]; m.grid(bst(R, 1)@Rx.T, ok(.95, .02, 80), closed=True, out=Rx@tg)
