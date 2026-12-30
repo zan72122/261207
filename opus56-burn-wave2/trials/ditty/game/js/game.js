@@ -40,7 +40,7 @@ globalThis.Game = (() => {
     if (!free.length) { FX.orb(x, y, color, null, { delay }); if (R() < .5) flower(x, y, color); return; }
     const i = free[Math.min(free.length - 1, R() * Math.min(5, free.length) | 0)]; flying.add(i); FX.orb(x, y, color, i, { delay, onHit() { flying.delete(i); FX.setLit(i, color, Math.min(1, power(i) + .5)); Music.chime([0, 2, 3, 4, 5, 7][i % 6], .22); check(); } });
   }
-  function flower(x, y, color) { for (let k = 0; k < 9; k++) { const a = R() * TAU, r = 70 + R() * 90, fx = clamp(x + Math.cos(a) * r, -G.half, G.half), fy = clamp(y + Math.sin(a) * r / FLAT, 592, 965); if (Object.values(SEATS).some(([sx, sy]) => Math.abs(fx - sx) < 78 && fy > sy - 12 && fy < sy + 46)) continue; /* 楽器の前には咲かせない */ if (!Flora.flowers.some(f => Math.hypot(f.x - fx, (f.y - fy) * FLAT) < 26)) { Flora.plant(fx, fy, color); return; } } }
+  function flower(x, y, color) { for (let k = 0; k < 9; k++) { const a = R() * TAU, r = 70 + R() * 90, fx = clamp(x + Math.cos(a) * r, -G.half, G.half), fy = clamp(y + Math.sin(a) * r / FLAT, 592, 965); if (Object.values(SEATS).some(([sx, sy]) => Math.abs(fx - sx) < 78 && fy > sy - 14 && fy < sy + 84)) continue; /* 楽器の前には咲かせない */ if (!Flora.flowers.some(f => Math.hypot(f.x - fx, (f.y - fy) * FLAT) < 26)) { Flora.plant(fx, fy, color); return; } } }
 
   // 溜まりぐあいを見て、次の動物をのぞかせる・場面を進める
   function check() {
@@ -67,7 +67,7 @@ globalThis.Game = (() => {
   function startFinale() { G.stage = 'finale'; finale = { t0: now(), beat: -1, len: alive() ? 128 * Music.spt : 17 }; Flies.count = 14; Sky.concerts = G.concert + 1; Sky.trace(); FX.wave(); for (const a of on()) poke(a, 1); }
   function runFinale() {
     const u = now() - finale.t0, k = clamp(u / finale.len), b = Math.floor(beat()); FX.blossom = ease(k * 1.6); Flora.bloom(ease(k * 3));
-    if (b !== finale.beat) { finale.beat = b; if (b % 2 === 0) { const s = b % 4 ? 1 : -1; FX.firework(s * (470 + R() * 130), 130 + R() * 150, list[R() * 9 | 0].color); } if (b % 4 === 0) { FX.wave(); for (const a of on()) poke(a, .8); } if (b % 8 === 4) FX.petals(16); }
+    if (b !== finale.beat) { finale.beat = b; if (b % 2 === 0) { const s = Sky.tracing || b % 4 ? 1 : -1; /* 左上に星座を描いている間は右だけ */ FX.firework(s * (470 + R() * 130), s > 0 ? 275 + R() * 90 : 130 + R() * 150, list[R() * 9 | 0].color); } if (b % 4 === 0) { FX.wave(); for (const a of on()) poke(a, .8); } if (b % 8 === 4) FX.petals(16); }
     if (u >= finale.len) { G.stage = 'closing'; const T = alive() ? Music.finish() : 0, w = Math.max(.1, (T || now() + 1) - now()); later(w, () => { for (const a of on()) poke(a, 1); FX.petals(60); for (let i = 0; i < 5; i++) later(i * .22, () => FX.firework((i - 2) * 230, 150 + Math.abs(i - 2) * 30, list[i].color)); }); later(w + 4.2, morning); }
   }
   // 朝：灯りは花びらになって散り、動物たちは森へ帰る。空には星座が、草地には花が残る
@@ -139,6 +139,7 @@ globalThis.Game = (() => {
     G.idle += dt; if (G.stage !== 'play' || fingers.size) { hintT = 0; return; } const p = list.find(a => !a.on && a.spot >= 0), wait = p ? 2.5 : 6; if (p && G.t - p.peekT > 14) { joinIn(p); Guide.hide(); return; } if (G.idle < wait) return; hintT += dt;
     if (p) { const s = spotOf(p.spot); Guide.tap(s.x, s.y - 85 * s.s); return; } if (hintT > 7) { hintT = -4; hintN++; Guide.hide(); return; } if (hintT < 0) return; if (dirty) relink();
     const alone = nodes.find(n => n.a && !n.near.length), m = G.animals.mari; if (hintN % 2 && alone && nodes.length > 1) { const q = nodes.filter(n => n !== alone && n.a).sort((x, y) => dist(x, alone) - dist(y, alone))[0]; if (q) { const d = dist(alone, q), k = 1 - 150 / d; Guide.drag(alone.x, alone.y - 80, lerp(alone.x, q.x, k), lerp(alone.y, q.y, k) - 80); return; } }
+    if (hintN % 2 && nodes.length > 2) { Guide.drag(-240, 884, 230, 884); return; } // みんなつながっている時は、草地をなぞる見本（花とほたると動物が鳴る）
     const t = nodes.filter(n => n.a).sort((x, y) => y.near.length - x.near.length)[0]; if (t) Guide.tap(t.a.x, t.a.y - 90 * depth(t.a.y));
   }
   function update(dt) {

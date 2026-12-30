@@ -128,7 +128,7 @@ globalThis.FX = (() => {
     const dim = budSprite(false), bri = budSprite(true), show = 1 - clamp(bl * 1.3); g.globalAlpha = show; for (let i = 0; i < NL; i++) if (!lit[i] && L[i].tier !== api.tier) put(g, dim, lx[i], ly[i], -la[i], L[i].s, L[i].s);
     home(g); g.globalCompositeOperation = 'lighter'; const cg = U.glow(CREAM); for (let i = 0; i < NL; i++) if (!lit[i] && L[i].tier === api.tier) { g.globalAlpha = show * (.16 + .34 * (.5 + .5 * sin(t * 2.6 + L[i].ph * 2))); dot(g, cg, lx[i], ly[i], 21); }
     // 灯りのにじみ：数が増えるほど1つずつは控えめにして、白くとばさない
-    if (any) { g.globalAlpha = (.05 + .12 * clamp(any / NL)) * (.85 + .15 * hop) * (1 - .4 * bl); g.drawImage(U.glow('#ff9a62', .02), -640, -170, 1280, 800); }
+    if (any) { g.globalAlpha = (.05 + .12 * clamp(any / NL)) * (.85 + .15 * hop) * (1 - .4 * bl); g.drawImage(U.glow('#ff9a62', .02), -560, -105, 1120, 650); }
     const base = lerp(.72, .4, clamp(any / 90)) * (1 - .45 * bl), wp = waveT / 1.2 * 1.36 - .18;
     for (let i = 0; i < NL; i++) { if (!lit[i]) continue; const d = (wp - high[i]) / .15, w = waveT < 1.3 ? Math.exp(-d * d) : 0, p = pop[i] < .7 ? (1 - pop[i] / .7) * amp[i] : 0, h = power[i] < 1, tw = h && L[i].tier === api.tier ? .5 + .5 * sin(t * 2.6 + L[i].ph * 2) : 0; g.globalAlpha = Math.min(1, base * (h ? .3 + tw * .5 : .86 + hop * .28 + .1 * sin(t * 2 + L[i].ph)) + w * .2 + p * .45); dot(g, lgl[i], lx[i], ly[i], ((h ? 32 + tw * 5 : 44) + w * 12 + p * 34) * L[i].s); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -155,13 +155,16 @@ globalThis.FX = (() => {
     for (const f of fws) {
       if (!f.on) continue;
       if (f.wait > 0) { const u = 1 - f.wait / f.from, m = 10; for (let k = 0; k < m; k++) { const e = clamp(u - k * .03), q = 1 - (1 - e) * (1 - e); bx[k] = f.x + sin(e * 9) * 5; by[k] = lerp(f.y + 430, f.y, q); bw[k] = 5 * (1 - k / m); } g.globalAlpha = .7; g.fillStyle = f.c2; ribbon(g, m, 1); dot(g, f.g1, bx[0], by[0], 26); g.globalAlpha = 1; continue; }
+      // 明るい木の上では、足し算の光は白くとぶ。色をそのまま塗る
+      const solid = abs(f.x) < 520 && f.y < 460; g.globalCompositeOperation = solid ? 'source-over' : 'lighter';
       const t = f.t, fade = t < 1.25 ? 1 : ease(1 - (t - 1.25) / (FL_LIFE - 1.25)), lag = Math.min(t, .3 + t * .2);
       if (t < .7) { g.globalAlpha = .5 * (1 - t / .7); dot(g, f.g1, f.x, f.y, 60 + 150 * ease(t / .5)); }
       { const e = 1 - Math.exp(-3.6 * t); g.globalAlpha = .85 * clamp(1 - (t - .5) / 1.3); put(g, f.sp, f.x, f.y + 15 * t * t, f.rot, e, e); home(g); }
-      for (let L2 = 0; L2 < 2; L2++) { g.strokeStyle = L2 ? f.c2 : f.c1; const a = L2 ? OUT : 0, b = L2 ? FWN : OUT; for (let s = 0; s < 3; s++) { const t0 = Math.max(0, t - lag * (1 - s / 3)), t1 = Math.max(0, t - lag * (1 - (s + 1) / 3)); g.globalAlpha = fade * [.16, .34, .56][s]; g.lineWidth = [1.8, 2.8, 3.8][s]; g.beginPath(); for (let i = a; i < b; i++) { g.moveTo(fx_(f, i, t0), fy_(f, i, t0)); g.lineTo(fx_(f, i, t1), fy_(f, i, t1)); } g.stroke(); } }
+      for (let L2 = 0; L2 < 2; L2++) { g.strokeStyle = L2 ? f.c2 : f.c1; const a = L2 ? OUT : 0, b = L2 ? FWN : OUT; for (let s = 0; s < 3; s++) { const t0 = Math.max(0, t - lag * (1 - s / 3)), t1 = Math.max(0, t - lag * (1 - (s + 1) / 3)); g.globalAlpha = fade * (solid ? [.3, .6, .95] : [.16, .34, .56])[s]; g.lineWidth = [1.8, 2.8, 3.8][s] * (solid ? 1.25 : 1); g.beginPath(); for (let i = a; i < b; i++) { g.moveTo(fx_(f, i, t0), fy_(f, i, t0)); g.lineTo(fx_(f, i, t1), fy_(f, i, t1)); } g.stroke(); } }
       for (let i = 0; i < FWN; i++) { const tw = t > 1 ? .55 + .45 * sin(t * 13 + f.f[i] * 40) : 1; g.globalAlpha = fade * tw; dot(g, i < OUT ? f.g1 : f.g2, fx_(f, i, t), fy_(f, i, t), i < OUT ? 13 : 10); }
       g.globalAlpha = 1;
     }
+    g.globalCompositeOperation = 'lighter';
   }
 
   // ---- 指の光の尾 ----

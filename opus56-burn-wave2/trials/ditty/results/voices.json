@@ -1573,19 +1573,19 @@
   }
  },
  "real0": {
-  "at": "2026-12-30 16:14:14 JST",
-  "tookSec": 17.299,
+  "at": "2026-12-30 16:16:30 JST",
+  "tookSec": 28.032,
   "loadavg": [
-   "17.53 8.95 3.66 13/579 8118",
-   "15.73 9.08 3.82 14/513 8922"
+   "14.46 10.28 4.79 15/620 14187",
+   "14.50 10.69 5.10 14/524 15672"
   ],
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
    "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
-   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+   "music.js": "25b64bd816aae7037b2f88620991ee79b18b5c86c5f1209fbf910ce5356d2d9d"
   },
   "seed": 1,
-  "note": "本番の start・tick・sing・steps を毎秒60回で進めた 30秒。cry＝さわるたびに鳴き声（効果音）も重ねた場合",
+  "note": "9匹。本番の start・tick・sing・steps を毎秒60回で進めた30秒。_game＝ゲームの決まり（つながった全員への連鎖、木の実の鈴）も入れた場合",
   "none": {
    "all": {
     "mean": 16.38,
@@ -1610,8 +1610,8 @@
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
-   "load": 4.177,
-   "jsPerFrame": 0.02226,
+   "chains": 0,
+   "jsPerFrame": 0.02851,
    "peak": 0.767,
    "softShare": 0.00003
   },
@@ -1639,10 +1639,39 @@
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
-   "load": 5.81,
-   "jsPerFrame": 0.031,
+   "chains": 0,
+   "jsPerFrame": 0.027,
    "peak": 0.787,
    "softShare": 0.00008
+  },
+  "tap3_game": {
+   "all": {
+    "mean": 32.542,
+    "p95": 39,
+    "max": 43
+   },
+   "music": {
+    "mean": 16.38,
+    "p95": 21,
+    "max": 27
+   },
+   "tap": {
+    "mean": 16.162,
+    "p95": 21,
+    "max": 25
+   },
+   "notes": 816,
+   "tapNotes": 363,
+   "stolen": 0,
+   "stolenMusic": 0,
+   "liveMax": 50,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 9,
+   "jsPerFrame": 0.03879,
+   "peak": 0.93,
+   "softShare": 0.00051
   },
   "tap8": {
    "all": {
@@ -1668,10 +1697,39 @@
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
-   "load": 5.332,
-   "jsPerFrame": 0.04175,
-   "peak": 0.81,
-   "softShare": 0.00028
+   "chains": 0,
+   "jsPerFrame": 0.03375,
+   "peak": 0.822,
+   "softShare": 0.00032
+  },
+  "tap8_game": {
+   "all": {
+    "mean": 44.192,
+    "p95": 50,
+    "max": 56
+   },
+   "music": {
+    "mean": 16.38,
+    "p95": 21,
+    "max": 27
+   },
+   "tap": {
+    "mean": 27.812,
+    "p95": 31,
+    "max": 33
+   },
+   "notes": 1133,
+   "tapNotes": 680,
+   "stolen": 595,
+   "stolenMusic": 0,
+   "liveMax": 66,
+   "playedAtCut": 0.919,
+   "secAtCut": 1.168,
+   "late": 0,
+   "chains": 9,
+   "jsPerFrame": 0.05365,
+   "peak": 0.84,
+   "softShare": 0.00071
   },
   "tap15": {
    "all": {
@@ -1697,10 +1755,39 @@
    "playedAtCut": 0.98,
    "secAtCut": 0.968,
    "late": 0,
-   "load": 5.33,
-   "jsPerFrame": 0.04471,
-   "peak": 0.882,
-   "softShare": 0.00231
+   "chains": 0,
+   "jsPerFrame": 0.04795,
+   "peak": 0.888,
+   "softShare": 0.00243
+  },
+  "tap15_game": {
+   "all": {
+    "mean": 47.181,
+    "p95": 53,
+    "max": 62
+   },
+   "music": {
+    "mean": 16.38,
+    "p95": 21,
+    "max": 27
+   },
+   "tap": {
+    "mean": 30.801,
+    "p95": 34,
+    "max": 38
+   },
+   "notes": 1514,
+   "tapNotes": 1061,
+   "stolen": 1026,
+   "stolenMusic": 0,
+   "liveMax": 69,
+   "playedAtCut": 0.691,
+   "secAtCut": 0.832,
+   "late": 0,
+   "chains": 9,
+   "jsPerFrame": 0.06259,
+   "peak": 0.909,
+   "softShare": 0.0027
   },
   "chain": {
    "all": {
@@ -1722,72 +1809,14 @@
    "tapNotes": 227,
    "stolen": 0,
    "stolenMusic": 0,
-   "liveMax": 49,
+   "liveMax": 42,
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
-   "load": 4.32,
-   "jsPerFrame": 0.02772,
-   "peak": 0.874,
-   "softShare": 0.00033
-  },
-  "tap15_cry": {
-   "all": {
-    "mean": 41.686,
-    "p95": 49,
-    "max": 59
-   },
-   "music": {
-    "mean": 16.38,
-    "p95": 21,
-    "max": 27
-   },
-   "tap": {
-    "mean": 25.307,
-    "p95": 31,
-    "max": 38
-   },
-   "notes": 1554,
-   "tapNotes": 1101,
-   "stolen": 605,
-   "stolenMusic": 0,
-   "liveMax": 67,
-   "playedAtCut": 0.984,
-   "secAtCut": 0.672,
-   "late": 0,
-   "load": 7.288,
-   "jsPerFrame": 0.05945,
-   "peak": 0.937,
-   "softShare": 0.00319
-  },
-  "chain_cry": {
-   "all": {
-    "mean": 25.632,
-    "p95": 33,
-    "max": 39
-   },
-   "music": {
-    "mean": 16.38,
-    "p95": 21,
-    "max": 27
-   },
-   "tap": {
-    "mean": 9.252,
-    "p95": 15,
-    "max": 19
-   },
-   "notes": 828,
-   "tapNotes": 375,
-   "stolen": 64,
-   "stolenMusic": 0,
-   "liveMax": 59,
-   "playedAtCut": 0.888,
-   "secAtCut": 0.612,
-   "late": 0,
-   "load": 5.819,
-   "jsPerFrame": 0.03741,
-   "peak": 0.881,
-   "softShare": 0.00041
+   "chains": 7,
+   "jsPerFrame": 0.03059,
+   "peak": 0.882,
+   "softShare": 0.00037
   }
  },
  "cost": {

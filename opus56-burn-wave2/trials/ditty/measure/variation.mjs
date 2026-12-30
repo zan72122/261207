@@ -10,7 +10,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads'; import { fileURLToPath } from 'url'; import { readFileSync } from 'fs'; import { createHash } from 'crypto'; import vm from 'vm';
 import { ROOT, save, med, mean, q } from './lib.mjs';
 const SR = 16000, N = 4096, FR = 128, BT = 64, BAND = 24, SEC = 4, LMAX = 160; // FR＝8分音符ごとの枚数
-const SIZE = { fine: FR * 12, beat: BT * 12, tone: SEC * BAND, line: 1 + LMAX * 3 };
+const SIZE = { fine: FR * 12, mel: FR * 12, beat: BT * 12, tone: SEC * BAND, line: 1 + LMAX * 3 };
 
 if (!isMainThread) {
   const { compose, tone, desk, bank, sab, slots } = workerData;
@@ -31,16 +31,16 @@ if (!isMainThread) {
   }
   const win = Float64Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N)), COS = Float64Array.from({ length: N / 2 }, (_, k) => Math.cos(2 * Math.PI * k / N)), SIN = Float64Array.from({ length: N / 2 }, (_, k) => -Math.sin(2 * Math.PI * k / N)), REV = new Uint16Array(N); for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; REV[i] = j; }
   function fft(re, im) { for (let i = 0; i < N; i++) { const j = REV[i]; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } } for (let len = 2; len <= N; len <<= 1) { const h = len >> 1, st = N / len; for (let i = 0; i < N; i += len) for (let k = 0, w = 0; k < h; k++, w += st) { const a = i + k, b = a + h, x = re[b] * COS[w] - im[b] * SIN[w], y = re[b] * SIN[w] + im[b] * COS[w]; re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y; } } }
-  const PC = new Int8Array(N / 2).fill(-1), BD = new Int8Array(N / 2).fill(-1); for (let k = 1; k < N / 2; k++) { const f = k * SR / N, m = Math.round(69 + 12 * Math.log2(f / 440)), b = Math.floor(BAND * Math.log(f / 60) / Math.log(7000 / 60)); if (m >= 52 && m <= 98) PC[k] = m % 12; if (b >= 0 && b < BAND) BD[k] = b; }
+  const PC = new Int8Array(N / 2).fill(-1), MC = new Int8Array(N / 2).fill(-1), BD = new Int8Array(N / 2).fill(-1); for (let k = 1; k < N / 2; k++) { const f = k * SR / N, m = Math.round(69 + 12 * Math.log2(f / 440)), b = Math.floor(BAND * Math.log(f / 60) / Math.log(7000 / 60)); if (m >= 52 && m <= 98) PC[k] = m % 12; if (m >= 64 && m <= 90) MC[k] = m % 12; if (b >= 0 && b < BAND) BD[k] = b; }
   const unit = (a, o) => { let m = 0, s = 0; for (let i = 0; i < 12; i++) m += a[o + i] / 12; for (let i = 0; i < 12; i++) { a[o + i] -= m; s += a[o + i] ** 2; } s = Math.sqrt(s) || 1; for (let i = 0; i < 12; i++) a[o + i] /= s; };
   const re = new Float64Array(N), im = new Float64Array(N);
   function feature(slot, ev, bpm) {
-    const x = render(ev, bpm), H = 256 * 60 / bpm / 4 / FR * SR, fine = S.fine(slot), beat = S.beat(slot), tone = S.tone(slot); fine.fill(0); beat.fill(0); tone.fill(0);
+    const x = render(ev, bpm), H = 256 * 60 / bpm / 4 / FR * SR, fine = S.fine(slot), beat = S.beat(slot), tone = S.tone(slot), mel = S.mel(slot); mel.fill(0); fine.fill(0); beat.fill(0); tone.fill(0);
     for (let f = 0; f < FR; f += 2) { // 2枚を1回の変換でまとめて計算する
       const a = f * H | 0, b = (f + 1) * H | 0; for (let i = 0; i < N; i++) { re[i] = (x[a + i] || 0) * win[i]; im[i] = (x[b + i] || 0) * win[i]; } fft(re, im);
-      for (let k = 1; k < N / 2; k++) { const c = PC[k], d = BD[k]; if (c < 0 && d < 0) continue; const j = N - k, r1 = re[k] + re[j], i1 = im[k] - im[j], r2 = im[k] + im[j], i2 = re[j] - re[k], p = (r1 * r1 + i1 * i1) / 4, u = (r2 * r2 + i2 * i2) / 4; if (c >= 0) { fine[f * 12 + c] += p; fine[f * 12 + 12 + c] += u; } if (d >= 0) tone[(f * SEC / FR | 0) * BAND + d] += (p + u) * SEC / FR; }
+      for (let k = 1; k < N / 2; k++) { const c = PC[k], d = BD[k]; if (c < 0 && d < 0) continue; const j = N - k, r1 = re[k] + re[j], i1 = im[k] - im[j], r2 = im[k] + im[j], i2 = re[j] - re[k], p = (r1 * r1 + i1 * i1) / 4, u = (r2 * r2 + i2 * i2) / 4; if (c >= 0) { fine[f * 12 + c] += p; fine[f * 12 + 12 + c] += u; } if (MC[k] >= 0) { mel[f * 12 + MC[k]] += p; mel[f * 12 + 12 + MC[k]] += u; } if (d >= 0) tone[(f * SEC / FR | 0) * BAND + d] += (p + u) * SEC / FR; }
     }
-    for (let i = 0; i < fine.length; i++) { fine[i] = Math.sqrt(fine[i]); beat[(i / 24 | 0) * 12 + i % 12] += fine[i]; } for (let i = 0; i < FR; i++) unit(fine, i * 12); for (let i = 0; i < BT; i++) unit(beat, i * 12); for (let i = 0; i < tone.length; i++) tone[i] = 10 * Math.log10(tone[i] + 1e-2);
+    for (let i = 0; i < fine.length; i++) { fine[i] = Math.sqrt(fine[i]); beat[(i / 24 | 0) * 12 + i % 12] += fine[i]; } for (let i = 0; i < mel.length; i++) mel[i] = Math.sqrt(mel[i]); for (let i = 0; i < FR; i++) unit(mel, i * 12); for (let i = 0; i < FR; i++) unit(fine, i * 12); for (let i = 0; i < BT; i++) unit(beat, i * 12); for (let i = 0; i < tone.length; i++) tone[i] = 10 * Math.log10(tone[i] + 1e-2);
     const L = S.line(slot), lead = ev.filter(e => e.lead).slice(0, LMAX); L[0] = lead.length; lead.forEach((e, i) => { L[1 + i * 3] = Math.round(e.t); L[2 + i * 3] = e.n; L[3 + i * 3] = e.m; });
   }
 
@@ -57,13 +57,14 @@ if (!isMainThread) {
   function make(j) { const { ev, bpm, theme } = score(j), key = bpm + '|' + ev.map(e => [e.p, e.t.toFixed(3), e.n, e.m, e.v.toFixed(3)].join()).join(';'), old = seen.get(key); if (old !== undefined) for (const k in SIZE) S[k](j.slot).set(S[k](old)); else { feature(j.slot, ev, bpm); seen.set(key, j.slot); } return { slot: j.slot, theme: theme.map(n => [n.t, n.n, Compose.semi(n.d)]) }; }
 
   // ---- (a) 主題の聞き取り：ずらし幅ごとに、部分一致のいちばん良い点（満点1）。前半8小節と後半8小節の平均 ----
-  const row = new Float64Array(LMAX + 1), before = new Float64Array(LMAX + 1);
+  //   高さの差 0→1、半音→0.5、全音→0.1、それ以上→−0.7（exact は 0 だけ1）。刻みは 同じ→1、倍か半分→0.2、ほか→−0.5。重みは 高さ0.65・刻み0.35。音の抜け・飾りは1つ −0.35
+  const cur = new Float64Array(LMAX + 1), old_ = new Float64Array(LMAX + 1), PITCH = [0, 1].map(x => Float64Array.from({ length: 256 }, (_, D) => .65 * (D === 0 ? 1 : x ? -.7 : D === 1 ? .5 : D === 2 ? .1 : -.7))), RHY = Float64Array.from({ length: 4096 }, (_, i) => { const d = Math.abs(Math.log2(Math.max(1, i >> 6) / Math.max(1, i & 63))); return .35 * (d < .1 ? 1 : d < 1.05 ? .2 : -.5); }), RT = new Float64Array(LMAX * 16);
   function find(T, L, from, to, exact) {
-    const P = T.map(t => t[2]), M = T.length, gap = i => i < M - 1 ? T[i + 1][0] - T[i][0] : 32 - T[i][0], n = to - from; if (n < 2) return 0; let lo = 1e9, hi = -1e9, best = 0; for (let j = from; j < to; j++) { const m = L[3 + j * 3]; if (m < lo) lo = m; if (m > hi) hi = m; }
-    const ioi = new Float64Array(n); for (let j = 0; j < n; j++) ioi[j] = from + j + 1 < L[0] ? L[1 + (from + j + 1) * 3] - L[1 + (from + j) * 3] : 16;
-    const pl = Math.min(...P), ph = Math.max(...P);
-    for (const stretch of [1, 2]) { const R = P.map((_, i) => { const g = gap(i) * stretch; return Float64Array.from(ioi, x => { const d = Math.abs(Math.log2(x / g)); return d < .1 ? 1 : d < 1.05 ? .2 : -.5; }); });
-      for (let k = lo - ph + 4; k <= hi - pl - 4; k++) { before.fill(0); for (let i = 0; i < M; i++) { row[0] = 0; for (let j = 0; j < n; j++) { const D = Math.abs(L[3 + (from + j) * 3] - P[i] - k), s = .65 * (D < .5 ? 1 : exact ? -.7 : D < 1.5 ? .5 : D < 2.5 ? .1 : -.7) + .35 * R[i][j], v = Math.max(0, before[j] + s, before[j + 1] - .35, row[j] - .35); row[j + 1] = v; if (v > best) best = v; } before.set(row); } } }
+    const n = to - from, M = T.length; if (n < 2) return 0; let lo = 1e9, hi = -1e9, pl = 1e9, ph = -1e9, best = 0; const pit = PITCH[exact ? 1 : 0]; for (let j = from; j < to; j++) { const m = L[3 + j * 3]; if (m < lo) lo = m; if (m > hi) hi = m; } for (const t of T) { if (t[2] < pl) pl = t[2]; if (t[2] > ph) ph = t[2]; }
+    for (let stretch = 1; stretch < 3; stretch++) {
+      for (let i = 0; i < M; i++) { const g = Math.min(63, ((i < M - 1 ? T[i + 1][0] : 32) - T[i][0]) * stretch); for (let j = 0; j < n; j++) { const x = from + j + 1 < L[0] ? L[1 + (from + j + 1) * 3] - L[1 + (from + j) * 3] : 16; RT[i * LMAX + j] = RHY[Math.min(63, x) << 6 | g]; } }
+      for (let k = lo - ph + 4; k <= hi - pl - 4; k++) { old_.fill(0, 0, n + 1); for (let i = 0; i < M; i++) { const want = T[i][2] + k; let left = 0; cur[0] = 0; for (let j = 0; j < n; j++) { const D = L[3 + (from + j) * 3] - want; let v = old_[j] + pit[D < 0 ? -D : D] + RT[i * LMAX + j]; const u = old_[j + 1] - .35, w = left - .35; if (u > v) v = u; if (w > v) v = w; if (v < 0) v = 0; cur[j + 1] = left = v; if (v > best) best = v; } for (let j = 0; j <= n; j++) old_[j] = cur[j]; } }
+    }
     return best / M;
   }
   const themeIn = (T, L, exact) => { let h = 0; while (h < L[0] && L[1 + h * 3] < 128) h++; return (find(T, L, 0, h, exact) + find(T, L, h, L[0], exact)) / 2; };
@@ -75,7 +76,7 @@ if (!isMainThread) {
   const tone_ = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s / a.length); };
   parentPort.on('message', ({ id, make: m, compare, within }) => {
     if (m) return parentPort.postMessage({ id, out: m.map(make) });
-    if (compare) { const { from, refs, themes } = compare; return parentPort.postMessage({ id, out: from.map(i => ({ a: themes.map(T => themeIn(T, S.line(i), compare.exact)), b: refs.map(r => chroma(S.beat(i), S.beat(r))), t: themes.map(T => heard(T, S.fine(i))) })) }); }
+    if (compare) { const { from, refs, themes } = compare; return parentPort.postMessage({ id, out: from.map(i => ({ a: compare.skip ? [] : themes.map(T => themeIn(T, S.line(i), compare.exact)), b: refs.map(r => chroma(S.beat(i), S.beat(r))), t: compare.skip ? [] : themes.map(T => heard(T, S.mel(i))) })) }); }
     parentPort.postMessage({ id, out: within.map(([i, j]) => [1 - chroma(S.fine(i), S.fine(j)), tone_(S.tone(i), S.tone(j))]) });
   });
 } else {
@@ -106,7 +107,7 @@ if (!isMainThread) {
   const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
   const theme = []; for (const g of await all(chunk(jobs, nCyc).map(make => ({ make })))) for (const x of g) theme[x.slot] = x.theme;
   const T1 = Date.now(), cmp = async list => { // [{from:[...], refs:[...]}] → 同じ並びの {a,b}
-    return all(list.map(c => ({ compare: { ...c, themes: c.refs.map(r => theme[r]) } }))); };
+    return all(list.map(c => ({ compare: { ...c, themes: c.themes || c.refs.map(r => theme[r]) } }))); };
 
   // ---- 曲当て。z は「ほかの曲の1周目どうしの近さ」でそろえる ----
   const stat = v => { const m = mean(v); return [m, Math.sqrt(mean(v.map(x => (x - m) ** 2))) || 1]; };
@@ -120,7 +121,7 @@ if (!isMainThread) {
   // きびしい線：別の曲どうしの近さ（ab）の上位5%。これを超えれば「たまたま似た別の曲」では20回に1回しか起きない
   const strangers = LV.map((_, l) => R[l].flatMap((c, s) => c.slice(1).flatMap(x => x.zs.filter((_, r) => r !== s)))), LINE = q(strangers.slice(1).flat(), .95);
   // 直前の周とのつながり：その周が、ほかの曲の「直前の周」より、自分の直前の周に近いか
-  const chain = LV.map(() => []); { const list = [], who = []; LV.forEach((_, l) => { for (let n = 1; n < nCyc; n++) { list.push({ from: seeds.map((_, s) => at[`m/${l}/${s}/${n}`]), refs: seeds.map((_, s) => at[`m/${l}/${s}/${n - 1}`]) }); who.push([l, n]); } }); (await cmp(list)).forEach((M, i) => { const [l, n] = who[i], z = scaler(M); chain[l][n] = M.map((x, s) => verdict(z(x), s)); }); }
+  const chain = LV.map(() => []); { const list = [], who = []; LV.forEach((_, l) => { const skip = !Compose.LEVEL[l].drift; for (let n = 1; n < nCyc; n++) { list.push({ skip, from: seeds.map((_, s) => at[`m/${l}/${s}/${n}`]), refs: seeds.map((_, s) => at[`m/${l}/${s}/${n - 1}`]) }); who.push([l, n]); } }); (await cmp(list)).forEach((M, i) => { const [l, n] = who[i]; if (list[i].skip) M.forEach((x, s) => { x.a = R[l][s][n].raw.a; x.t = R[l][s][n].raw.t; }); const z = scaler(M); chain[l][n] = M.map((x, s) => verdict(z(x), s)); }); }
 
   // ---- 目盛り ----
   const marks = {}, mk = Object.keys(MARK), mc = await cmp(mk.map(k => ({ from: seeds.map((_, s) => at[`k/${k}/${s}`]), refs: refs1 }))), md = await all(mk.map(k => ({ within: seeds.map((_, s) => [refs1[s], at[`k/${k}/${s}`]]) })));
@@ -161,7 +162,15 @@ if (!isMainThread) {
   for (const w of W) w.terminate();
 
   const checks = { chance: +(100 / nSong).toFixed(1), strictLine: r3(LINE), strangerStrictPerLevel: LV.map((_, l) => pct(strangers[l].map(z => z > LINE))), correlationOfYardsticksOnStrangers: r3(corr), withoutScaling_to10: plain, exactPitchOnly: exact, wrongAnswers: wins, secondSeeds: second, rivals: wide.length - 1, manyRivals: many };
-  save(name + '.json', { question: '周ごとの自動変奏は、何周目まで「同じ曲の続き」か', compose12: sha(compose).slice(0, 12), composeSha256: sha(compose), toneSha256: sha(tone), measuredAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + ' JST', seconds: +((Date.now() - T0) / 1000).toFixed(1), conditions: { songs: nSong, cycles: nCyc, seeds, secondSeeds: seeds2, parts: 9, reverb: false, sampleRate: SR, desk, deskFrom, rendered: slots, threads: TH }, lines: { closeListening: lineNote, closeListening8: line8, backgroundDb: lineTone }, marks, levels, why: { cycles: whyN.map(n => n + 1), rates: why }, checks });
+  const limits = [
+    '人が聴いた試験ではない。物差しは「ほかの曲より自分の1周目に近いか」を見るだけで、続きとして心地よいか・飽きないかは測っていない',
+    '(a) は譜面から主旋律を取り出して比べるので、9つの楽器の中から歌を聞き分ける手間がなく、耳より有利。混ざった音だけから主題を探す控えの物差し (t) は、もとの1周目でも marks の値までしか当たらない弱いもので、判定には使っていない',
+    '曲どうしは同じ作り方・同じ楽器・近い速さ（1分100〜112拍）なので、曲当ては実際に別の作曲家の曲と聞き分けるより難しい。逆に、テンポと楽器が続いていることから来る「続いている感じ」は数えていない',
+    '残響なし、動物9匹が全員いる音で測った。ゲームの序盤は楽器が少なく、場面の進み方で周の途中から次へ飛ぶこともある',
+    `1つの周の割合は ${nSong} 曲から出したもの。全曲当たりでも、95%の信頼区間の下の端は約${Math.round(100 / (1 + 3.84 / nSong))}%`,
+    'きびしい線と「ほとんど同じ」の線の決め方は、本番とは別の種（9001〜）の下見で決めた'
+  ];
+  save(name + '.json', { question: '周ごとの自動変奏は、何周目まで「同じ曲の続き」か', compose12: sha(compose).slice(0, 12), composeSha256: sha(compose), toneSha256: sha(tone), measuredAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + ' JST', seconds: +((Date.now() - T0) / 1000).toFixed(1), conditions: { songs: nSong, cycles: nCyc, seeds, secondSeeds: seeds2, parts: 9, reverb: false, sampleRate: SR, desk, deskFrom, rendered: slots, threads: TH }, lines: { closeListening: lineNote, closeListening8: line8, backgroundDb: lineTone }, marks, levels, why: { cycles: whyN.map(n => n + 1), rates: why }, checks, limits });
 
   const f = (x, w = 6) => String(x ?? '-').padStart(w); console.log(`compose.js ${sha(compose).slice(0, 12)}  ${nSong}曲×${nCyc}周  音の計算 ${((T1 - T0) / 1000).toFixed(0)}秒 全体 ${((Date.now() - T0) / 1000).toFixed(0)}秒`);
   console.log('\n目盛り                     主題  響き  音の差 音色dB | 曲当て% 主題 響き 両方 それぞれ 音から主題 | きびしい線%'); for (const k in marks) { const m = marks[k]; console.log(k.padEnd(18, '　'), f(m.theme), f(m.sound), f(m.noteDiff), f(m.toneDiff), '|', f(m.same?.a), f(m.same?.b), f(m.same?.ab), f(m.same?.each), f(m.same?.t), '|', f(m.strict)); }

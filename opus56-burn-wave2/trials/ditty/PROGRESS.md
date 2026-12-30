@@ -32,12 +32,12 @@ STATUS: RUNNING
 | 02 | しか（角のハープ）・かえる（アコーディオン） | `game/js/animals_harp_acc.js` | 合格（9匹を並べ、線・目・頭身が手本とそろうことを画像で確認） |
 | 03 | りす（どんぐりのマラカス）・ふくろう（オカリナ） | `game/js/animals_shake_oca.js` | 合格（9匹を並べ、線・目・頭身が手本とそろうことを画像で確認） |
 | 04 | きつね（ヴァイオリン）・はりねずみ（トライアングル） | `game/js/animals_vln_glock.js` | 合格（9匹を並べ、線・目・頭身が手本とそろうことを画像で確認） |
-| 05 | 月・流れ星・星座・ほたる | `game/js/sky.js` | |
-| 06 | 花・すずらんの橋・きのこ・つるの飾り | `game/js/flora.js` | |
+| 05 | 月・流れ星・星座・ほたる | `game/js/sky.js` | 合格（5場面の月・星座・流れ星を画像で確認。ほたるの明るさと居場所だけ直しを依頼） |
+| 06 | 花・すずらんの橋・きのこ・つるの飾り | `game/js/flora.js` | 合格（山場で花が密集しても動物の顔と足もとが見え、朝に光が消えることを画像で確認） |
 | 07 | 木の実の灯り・光の音符・花火・満開 | `game/js/fx.js` | |
-| 08 | 手の見本・始まりの絵・縦向きの絵・アイコン | `game/js/guide.js`、`game/icon.png`、`measure/icon.mjs` | |
+| 08 | 手の見本・始まりの絵・縦向きの絵・アイコン | `game/js/guide.js`、`game/icon.png`、`measure/icon.mjs` | 合格（たたく手・運ぶ手・始まり・縦向き・アイコンを画像で確認。なぞる見本を本体で追加） |
 | 09 | 作曲の質（にごり・単調さ・歌いやすさの検査と調整） | `game/js/compose.js`、`measure/theory.mjs`、`results/theory.json` | 合格（300曲×12周で壊れた音0、強さ0は毎周まったく同じ・強さ1〜4は毎周ちがう、同じ種なら同じ譜面、gzip 8.6KB。旋律の幅と音のぶつかりの直しを採用） |
-| 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | |
+| 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | 合格（63個の波形を計算し直し、壊れた値0・12.3MB。音程のずれ・余韻の切れ・継ぎ目の直しを採用） |
 | 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | |
 | 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | |
 | 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | |
@@ -52,6 +52,10 @@ STATUS: RUNNING
 | 18 | Ditty の設計の読み取りと、自作との対応表・写しでないことの点検 | `DESIGN.md` | |
 | 19 | 描画の仕事量・引っかかり・メモリ・30分の安定を実測 | `measure/perf.mjs`、`results/perf.json` | |
 | 20 | 四季×5場面の見やすさ（明るさ・色の差、色の見え方のちがい） | `measure/see.mjs`、`results/see.json` | |
+| 21 | 1枚の HTML 版を作る道具と、いろいろな開き方の確認 | `measure/bundle.mjs`、`game/ongakukai.html`、`results/bundle.json` | |
+| 22 | さわった音と主旋律が合奏の中で聞き取れるか、匹数で厚みが増えるか | `measure/mix.mjs`、`results/mix.json` | |
+| 23 | 指・音・絵・拍のずれ | `measure/sync.mjs`、`results/sync.json` | |
+| 24 | iPad の Safari で使えない書き方・落とし穴の洗い出し、canvas の合計 | `measure/compat.mjs`、`results/compat.json` | |
 
 ## 記録（続き）
 - 16:08 進行と描画の本体 `game.js`・`main.js` を結合し、代役の部品でも場面2まで通しで動作（エラー0）

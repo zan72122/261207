@@ -3,7 +3,7 @@
 globalThis.Music = (() => {
   const { INST, SFX, SR, HEAD, HOLD } = Tone, LOOK = .32, MAX = 64, TAPMAX = 26, { min, max, ceil } = Math;
   //            音量   左右  残響
-  const DESK = { mari: [.9, 0, .22], bass: [.95, 0, .06], drum: [.72, 0, .08], harp: [.62, 0, .34], acc: [.6, 0, .2], shake: [.95, 0, .1], oca: [.62, 0, .38], vln: [.72, 0, .34], glock: [.5, 0, .42] };
+  const DESK = { mari: [1, 0, .22], bass: [.95, 0, .06], drum: [.72, 0, .08], harp: [.62, 0, .34], acc: [.6, 0, .2], shake: [.95, 0, .1], oca: [.62, 0, .38], vln: [.72, 0, .34], glock: [.6, 0, .42] };
   let ctx = null, desk = null, bank = {}, todo = Tone.tasks.slice(), started = false, onUnlock = null;
   const stats = { peak: 0, voices: 0, tickMs: 0, tickMax: 0, ticks: 0, composeMs: 0, composes: 0, bakeMs: 0, stolen: 0, late: 0, starts: 0, held: 0, revived: 0 };
 

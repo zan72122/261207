@@ -101,7 +101,7 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
   <div class="compare">
     <div class="set">
       <div class="field"><div class="top"><b>変奏の強さ</b></div><div class="seg" id="level"></div></div>
-      <div class="field"><div class="top"><b>周</b><output id="passOut"></output></div><div class="step"><button data-step="pass,-1" aria-label="前の周">−</button><input type="range" id="pass" min="1" max="32" aria-label="周"><button data-step="pass,1" aria-label="次の周">＋</button></div></div>
+      <div class="field"><div class="top"><b>聴く周</b><output id="passOut"></output></div><div class="step"><button data-step="pass,-1" aria-label="前の周">−</button><input type="range" id="pass" min="1" max="32" aria-label="周"><button data-step="pass,1" aria-label="次の周">＋</button></div></div>
       <div class="play"><button id="playFirst">1周目を鳴らす</button><button id="playPass" class="main"></button><button id="stop" class="wide quiet">止める</button></div>
       <div class="field"><div class="top"><b>1周が終わったら</b></div><div class="seg" id="after"><button data-v="on">次の周へ進む</button><button data-v="loop">同じ周をくり返す</button></div></div>
       <div class="field"><div class="top"><b>曲</b><output id="seedOut"></output></div><div class="step"><button data-step="seed,-1" aria-label="前の曲">−</button><input type="range" id="seed" min="1" max="24" aria-label="曲"><button data-step="seed,1" aria-label="次の曲">＋</button></div></div>
@@ -171,13 +171,13 @@ const running = () => new Promise(ok => { Music.unlock(); Music.mute('air', !air
 function setHere(list) { const want = new Set(list); for (const p of PARTS) if (want.has(p) !== Music.here.has(p)) Music.join(p, want.has(p)); }
 function hush() {
   jobId++; job = null; pend = null; Music.stop(); const d = Music.desk; if (!d) return; const now = Music.clock();
-  for (const v of d.live || []) try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, .02); v.s.stop(now + .12); v.end = Math.min(v.end, now + .12); } catch { }
+  for (const v of d.live || []) try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, .02); v.s.stop(now + .12); v.end = Math.min(v.end, now + .12); v.cut = true; } catch { }
 }
 // o＝{ seed, level, n:0から数えた周, parts, loop:()=>真偽, clip:鳴らす長さ（16分音符）, over, bpm, silent, end:()=>{}, who }
 async function play(o) {
   hush(); const id = jobId; if (!await running() || id !== jobId) return false;
-  setHere(o.parts); Music.load(o.seed, o.level); const s = Music.song, raw = s.pass;
-  s.pass = (k, opt = {}) => { const p = raw(o.loop && o.loop() ? o.n : o.n + k, { ...opt, over: { ...opt.over, ...o.over } }); if (o.clip) p.ev = p.ev.filter(e => e.t < o.clip); if (o.silent) p.ev = []; return p; };
+  setHere(o.parts); Music.load(o.seed, o.level); const s = Music.song, raw = s.pass, turn = []; // turn＝Music の何番目が、何周目か（同じ番号で書き直されることがあるので覚えておく）
+  s.pass = (k, opt = {}) => { const last = turn[k - 1], n = turn[k] ??= last === undefined ? o.n : o.loop && o.loop() ? last : last + 1, p = raw(n, { ...opt, over: { ...opt.over, ...o.over } }); if (o.clip) p.ev = p.ev.filter(e => e.t < o.clip); if (o.silent) p.ev = []; return p; };
   if (o.bpm) s.bpm = o.bpm;
   Music.start(); if (o.silent) { Music.stop(); return true; }
   job = o; if (o.show) o.show(Music.cur); return true;
@@ -230,7 +230,7 @@ $('#level').onclick = e => { const b = e.target.closest('button'); if (b) { sel.
 $('#after').onclick = e => { const b = e.target.closest('button'); if (b) { sel.after = b.dataset.v; paint(); } };
 $('#playFirst').onclick = () => compareAt(1); $('#playPass').onclick = () => compareAt(sel.pass);
 $('#stop').onclick = () => { if (cmp()) { hush(); $('#nowState').textContent = '止まっています'; clearHead(); } };
-const crowd = () => { paint(); if (cmp()) { setHere(sel.here); show(pend ? shown : Music.cur, Music.song, true); } else preview(); };
+const crowd = () => { paint(); if (cmp()) { setHere(sel.here); Music.tick(); show(pend ? shown : Music.cur, Music.song, true); } else preview(); };
 function setZoo(n) { for (const p of [...PARTS].reverse()) if (sel.here.size > n && p !== 'mari') sel.here.delete(p); for (const p of PARTS) if (sel.here.size < n) sel.here.add(p); crowd(); }
 $('#zoo').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.p === 'mari') return; sel.here.has(b.dataset.p) ? sel.here.delete(b.dataset.p) : sel.here.add(b.dataset.p); crowd(); };
 $('#zooN').oninput = e => setZoo(+e.target.value);
@@ -240,7 +240,7 @@ function clearHead() { barEls.forEach(b => b.classList.remove('on')); heads.forE
 let lastBar = -1;
 function follow() {
   if (!cmp()) return; if (pend && Music.clock() >= pend.T) { const c = pend.cur; pend = null; show(c.n === Music.cur.n ? Music.cur : c, Music.song, true); lastBar = -1; }
-  const t = pend ? 255 : Math.min(255, Music.beat() * 4), bar = t / 16 | 0; if (bar !== lastBar || !barEls[bar].classList.contains('on')) { barEls.forEach((b, i) => b.classList.toggle('on', i === bar)); lastBar = bar; }
+  const t = pend ? 255 : Music.beat() * 4 % Compose.LEN, bar = t / 16 | 0; if (bar !== lastBar || !barEls[bar].classList.contains('on')) { barEls.forEach((b, i) => b.classList.toggle('on', i === bar)); lastBar = bar; }
   heads.forEach((h, i) => { const x = (t - i * 64) * 10, on = x >= 0 && x < 320; h.setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) h.setAttribute('transform', `translate(${x.toFixed(1)} 0)`); });
 }
 

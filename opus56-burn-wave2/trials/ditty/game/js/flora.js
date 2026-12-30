@@ -121,7 +121,7 @@ globalThis.Flora = (() => {
     }
     poke(vel = 1) { this.v += 9.6 * clamp(vel, .3, 1.3); this.hit = 1; fling(this.x, this.y - 60 * this.size, this.color, 3, 110); }
   }
-  mush.push(new Mush(-382, 614, '#ee6460', .86), new Mush(384, 604, '#a57ae2', .84), new Mush(60, 950, '#ffbe48', 1));
+  mush.push(new Mush(-382, 614, '#ee6460', .86), new Mush(384, 604, '#a57ae2', .84), new Mush(306, 958, '#ffbe48', 1));
 
   // ---- つるの飾り。ふだんは控えめ、光の玉（pulse）が通った所だけ強く光る ----
   const bulbArt = c => get('u' + c, () => part(14, 16, 7, 9, g => { ell(g, 0, -4.4, 2, 2); g.fillStyle = col(shade(GREEN, -.35)); g.fill(); blob(g, [[0, -4.6], [3.9, -.4], [2.8, 3.8], [0, 5], [-2.8, 3.8], [-3.9, -.4]]); paint(g, shade2(c, -.05), -5, 5, 1); g.fillStyle = 'rgba(255,255,255,.7)'; ell(g, -1.3, -.9, 1, 1.5); g.fill(); }));

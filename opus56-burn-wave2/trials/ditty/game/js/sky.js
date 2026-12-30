@@ -122,18 +122,26 @@ globalThis.Sky = (() => {
   return { resize, update, draw, shoot, hit, tap, trace, get tracing() { return !!tr; }, get concerts() { return concerts; }, set concerts(n) { concerts = Math.max(0, n | 0); } };
 })();
 
-// ほたる：黄緑の光の玉。草地を8の字にただよい、指について来る。
+// ほたる：黄緑の光の玉。動物をよけて草地を8の字にただよい、指について来る。体に重なる時は、うしろを通ったようにうすくなる。
 globalThis.Flies = (() => {
   const { TAU, clamp, lerp, ease, rng, glow } = U, N = 16, COL = ['#cdf66a', '#e2f77e', '#a8f08a'], r = rng(61);
+  // ただよう場所 [x, y, よこはば, たてはば]：動物の席のすき間（木の下・しげみの上・手前の草むら）。前から順に使う
+  const HOME = [[-520, 562, 74, 26], [452, 918, 70, 20], [-330, 912, 78, 22], [505, 532, 84, 24], [20, 930, 62, 16], [572, 705, 34, 56], [-574, 745, 32, 54], [22, 522, 36, 24], [326, 852, 26, 28], [-306, 862, 28, 28], [-470, 506, 64, 14], [290, 492, 54, 10], [560, 902, 42, 22], [-560, 902, 42, 20], [-214, 490, 28, 8], [410, 498, 52, 12]];
   // st: 0 かくれている／1 ただよう／2 指について行く
-  const F = Array.from({ length: N }, (_, i) => ({ i, st: 0, w: .2 + i * .3, a: 0, k: 0, x: 0, y: 560, fx: 0, fy: 560, id: null, hx: ((i * .618 + .13) % 1 - .5) * 1060, hy: 545 + ((i * .382 + .3) % 1) * 300, A: 62 + r() * 62, B: 24 + r() * 26, v: .34 + r() * .22, ph: r() * TAU, bl: 1.1 + r() * .9, c: COL[i % 3] }));
+  const F = Array.from({ length: N }, (_, i) => ({ i, st: 0, w: .2 + i * .3, a: 0, k: 0, x: 0, y: 560, fx: 0, fy: 560, id: null, hx: HOME[i][0], hy: HOME[i][1], A: HOME[i][2], B: HOME[i][3], ox: 0, oy: 0, d: 1, v: .34 + r() * .22, ph: r() * TAU, bl: 1.1 + r() * .9, c: COL[i % 3] }));
   const chain = []; let count = 0;
   const leave = f => { const i = chain.indexOf(f); if (i >= 0) chain.splice(i, 1); f.id = null; };
+  // 動物の体（さわれる範囲と同じだ円）から押し出す量を px, py に、いちばん近い体までの近さを near に入れる（1＝体のふち）
+  let px = 0, py = 0, near = 9;
+  function bodies(x, y) { px = py = 0; near = 9; const G = globalThis.Game; if (!G || !G.list || !G.depth) return; for (const a of G.list) { const d = a.on && Animals.all[a.id]; if (!d) continue; const k = G.depth(a.y) * (d.size || 1), h = Math.min(d.h || 200, 240) * k, rx = Math.max(72, 82 * k) + 8, ry = Math.max(82, h * .62) + 8, dx = (x - a.x) / rx, dy = (y - (a.y - h * .46 - (a.air || 0))) / ry, n = Math.hypot(dx, dy) || .01; if (n < near) near = n; if (n < 1.3) { px += dx / n * (1.3 - n) * rx; py += dy / n * (1.3 - n) * ry; } }
+    // しずむきのこの上も空ける（指がきのこに取られて、ほたるが付いて来なくなるため）
+    const M = globalThis.Flora && Flora.mush; if (M) for (const m of M) { const R = 78 * m.size, dx = (x - m.x) / R, dy = (y - (m.y - 42 * m.size)) / R, n = Math.hypot(dx, dy) || .01; if (n < 1.35) { px += dx / n * (1.35 - n) * R; py += dy / n * (1.35 - n) * R; } } }
   function update(dt, t, fingers) {
     for (const f of F) {
+      if (f.st) { bodies(f.x, f.y); const to = lerp(f.st === 2 ? .5 : .12, 1, clamp((near - .78) / .3)); f.d += (to - f.d) * (1 - Math.exp(-dt * 6)); }
       const want = f.i < count; if (f.st === 0) { f.a = Math.max(0, f.a - dt * 4); if (want && (f.w -= dt) <= 0) { f.st = 1; f.k = 0; f.fx = f.x = (r() < .5 ? -1 : 1) * (50 + r() * 34); f.fy = f.y = 500 + r() * 40; f.a = 0; } continue; }
       f.a = clamp(f.a + (want ? dt / .9 : -dt / .9)); if (!want && f.a <= 0) { leave(f); f.st = 0; f.w = .3 + r() * 2; continue; }
-      if (f.st === 1) { f.k = Math.min(1, f.k + dt / 3); const q = t * f.v + f.ph, e = ease(f.k), x = f.hx + Math.sin(q) * f.A, y = clamp(f.hy + Math.sin(q * 2) * f.B, 484, 896); f.x = lerp(f.fx, x, e); f.y = lerp(f.fy, y, e) - Math.sin(e * Math.PI) * 26; if (want && fingers) for (const p of fingers) if (Math.hypot(p.x - f.x, p.y - f.y) < 90) { f.st = 2; f.id = p.id; chain.push(f); break; } }
+      if (f.st === 1) { f.k = Math.min(1, f.k + dt / 3); const q = t * f.v + f.ph, e = ease(f.k), x = f.hx + Math.sin(q) * f.A, y = f.hy + Math.sin(q * 2) * f.B, s = 1 - Math.exp(-dt * 2); bodies(x + f.ox * .5, y + f.oy * .5); f.ox += (px - f.ox) * s; f.oy += (py - f.oy) * s; f.x = lerp(f.fx, x + f.ox, e); f.y = lerp(f.fy, clamp(y + f.oy, 480, 950), e) - Math.sin(e * Math.PI) * 26; if (want && fingers) for (const p of fingers) if (Math.hypot(p.x - f.x, p.y - f.y) < 90) { f.st = 2; f.id = p.id; chain.push(f); break; } }
       else { let on = false; if (fingers) for (const p of fingers) if (p.id === f.id) on = true; if (!on) { leave(f); f.st = 1; f.k = 0; f.fx = f.x; f.fy = f.y; } }
     }
     // 前の光を追いかけて、1れつにつらなる
@@ -142,7 +150,7 @@ globalThis.Flies = (() => {
   function release(id) { const o = []; for (let i = 0; i < chain.length; i++) { const f = chain[i]; if (f.id !== id) continue; o.push({ x: f.x, y: f.y, color: f.c }); chain.splice(i--, 1); f.id = null; f.st = 0; f.w = 2 + r() * 3; f.a = 0; } return o; }
   function draw(g, t) {
     g.save();
-    for (const f of F) { if (f.a < .01) continue; const on = f.st === 2, d = .72 + clamp((f.y - 480) / 420) * .5, b = on ? .92 + .08 * Math.sin(t * 6 + f.ph) : .52 + .48 * (.5 + .5 * Math.sin(t * f.bl + f.ph)), y = f.y + (on ? Math.sin(t * 5 + f.ph * 3) * 4 : 0), c = glow(f.c, .22); let z = 190 * d; g.globalCompositeOperation = 'lighter'; g.globalAlpha = f.a * b * .18; g.drawImage(c, f.x - z / 2, y + 40 * d - z * .13, z, z * .26); g.globalCompositeOperation = 'source-over'; z = 120 * d * (.8 + .2 * b); g.globalAlpha = f.a * b; g.drawImage(c, f.x - z / 2, y - z / 2, z, z); g.globalCompositeOperation = 'lighter'; g.globalAlpha = f.a * b * .3; g.drawImage(c, f.x - z / 2, y - z / 2, z, z); z = 30 * d; g.globalAlpha = f.a * (.25 + .5 * b); g.drawImage(c, f.x - z / 2, y - z / 2, z, z); }
+    for (const f of F) { const A = f.a * f.d; if (A < .01) continue; const on = f.st === 2, d = .72 + clamp((f.y - 480) / 420) * .5, b = on ? .92 + .08 * Math.sin(t * 6 + f.ph) : .68 + .32 * (.5 + .5 * Math.sin(t * f.bl + f.ph)), y = f.y + (on ? Math.sin(t * 5 + f.ph * 3) * 4 : 0), c = glow(f.c, .22); let z = 160 * d; g.globalCompositeOperation = 'lighter'; g.globalAlpha = A * b * .16; g.drawImage(c, f.x - z / 2, y + 36 * d - z * .13, z, z * .26); g.globalCompositeOperation = 'source-over'; z = 114 * d * (.72 + .28 * b); g.globalAlpha = A * b * .92; g.drawImage(c, f.x - z / 2, y - z / 2, z, z); g.globalCompositeOperation = 'lighter'; g.globalAlpha = A * b * .16; g.drawImage(c, f.x - z / 2, y - z / 2, z, z); z = 24 * d; g.globalAlpha = A * (.25 + .4 * b); g.drawImage(c, f.x - z / 2, y - z / 2, z, z); }
     g.restore();
   }
   return { update, release, draw, list: F, get count() { return count; }, set count(n) { count = clamp(n | 0, 0, N); } };

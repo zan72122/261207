@@ -53,10 +53,10 @@ const total = (files, k, P) => P.reduce((a, x) => { for (const f of ['wav16', ..
 const old = existsSync(ROOT + 'results/size.json') ? JSON.parse(readFileSync(ROOT + 'results/size.json')) : {}, t0 = Date.now();
 const fresh = old.audio && JSON.stringify(old.audio.sha256) === JSON.stringify(sha0), files = fresh ? old.audio.files : {}; let left = 0, au = fresh ? old.audio : null;
 if (!CODE_ONLY) { const a = await audio(files); left = a.left; au = { sha256: sha0, source: { seed: SEED, level: LEVEL, animals: a.P.length, laps: { mix1: 1, mix8: LAPS, stems1: 1, stems8: LAPS }, tailSeconds: 1.5, encoder: (await run('ffmpeg', ['-version'])).split('\n')[0] }, left, files }; if (!left) Object.assign(au, { stems1: total(files, 'stems1', a.P), stems8: total(files, 'stems8', a.P) }); }
-rmSync(T, { recursive: true, force: true });
+rmSync(T, { recursive: true, force: true }); const unchanged = JSON.stringify(sha()) === JSON.stringify(sha0); if (!unchanged && au) au.sha256 = null; // 途中で書き換わったら、次は録り直す
 const g = code.total.plain.gzip, gm = code.total.min.gzip, ratio = b => Math.round(b / g);
 const result = {
-  question: '問い2（前半）：生成音楽の追加容量', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, filesUnchangedDuringRun: JSON.stringify(sha()) === JSON.stringify(sha0),
+  question: '問い2（前半）：生成音楽の追加容量', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, filesUnchangedDuringRun: unchanged,
   line: { gzipKB: LINE_KB, actualGzipKB: KB(g), minGzipKB: KB(gm), pass: g <= LINE_KB * 1024 },
   summary: au && au.stems8 && {
     note: 'KB は 1024 バイト。「倍」は、いま配っている形（縮めずに gzip）と比べた大きさ', codeKB: { raw: KB(code.total.plain.raw), gzip: KB(g), brotli: KB(code.total.plain.brotli), minRaw: KB(code.total.min.raw), minGzip: KB(gm), minBrotli: KB(code.total.min.brotli) },

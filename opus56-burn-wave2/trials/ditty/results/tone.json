@@ -58,18 +58,18 @@
    "drumSpeakerLoss": 3.8,
    "accBeatDepth": 12.1,
    "touchPeakMsMax": 371,
-   "bakeMs": 310.3,
+   "bakeMs": 453.8,
    "gzip": 4883,
    "seconds": 96.2
   },
   "after": {
-   "faults": 2,
+   "faults": 0,
    "pitchCentsMax": 1.5,
    "seamBendMax": 1.01,
    "stopDbMax": -36.4,
    "firstMax": 0,
    "readyMsMax": 29.1,
-   "harshDbMax": -25.9,
+   "harshDbMax": -26.2,
    "Kspread": {
     "mari": 1.3,
     "glock": 2.8,
@@ -95,9 +95,9 @@
    "bassSpeakerLoss": 2.4,
    "drumSpeakerLoss": 3.2,
    "accBeatDepth": 7.1,
-   "touchPeakMsMax": 16,
-   "bakeMs": 328.3,
-   "gzip": 5981,
+   "touchPeakMsMax": 9,
+   "bakeMs": 385.6,
+   "gzip": 5978,
    "seconds": 96.2
   }
  },
@@ -154,10 +154,7 @@
    "v_glock: 山までms 74",
    "v_glock: 急に止まる所の大きさdB -28.7"
   ],
-  "after": [
-   "harp90: 2〜5kHz dB -25.9",
-   "v_shake: 山までms 16"
-  ]
+  "after": []
  },
  "before": {
   "inst": {
@@ -2143,7 +2140,7 @@
    "samples": 3077120,
    "waves": 63
   },
-  "bakeMs": 310.3
+  "bakeMs": 453.8
  },
  "after": {
   "inst": {
@@ -2548,14 +2545,14 @@
     }
    },
    "harp": {
-    "Kmean": -16.6,
+    "Kmean": -17.8,
     "Kspread": 1.3,
     "toneJump": 1.12,
     "keys": {
      "60": {
-      "peak": 0.22,
-      "rms": -16.3,
-      "K": -16.3,
+      "peak": 0.19,
+      "rms": -17.5,
+      "K": -17.5,
       "first": 0,
       "slope2ms": 0.66,
       "last": 0,
@@ -2591,13 +2588,13 @@
       ],
       "centroid": 356,
       "b2k5k": -23.6,
-      "harsh": -33.7,
+      "harsh": -34.9,
       "down20ms": 1330
      },
      "66": {
-      "peak": 0.23,
-      "rms": -16.4,
-      "K": -16.3,
+      "peak": 0.2,
+      "rms": -17.6,
+      "K": -17.5,
       "first": 0,
       "slope2ms": 0.46,
       "last": 0,
@@ -2633,13 +2630,13 @@
       ],
       "centroid": 451,
       "b2k5k": -23.6,
-      "harsh": -33.3,
+      "harsh": -34.5,
       "down20ms": 1285
      },
      "72": {
-      "peak": 0.24,
-      "rms": -16.5,
-      "K": -16.3,
+      "peak": 0.21,
+      "rms": -17.7,
+      "K": -17.5,
       "first": 0,
       "slope2ms": 1.02,
       "last": 0,
@@ -2675,13 +2672,13 @@
       ],
       "centroid": 581,
       "b2k5k": -19.8,
-      "harsh": -32.3,
+      "harsh": -33.5,
       "down20ms": 1205
      },
      "78": {
-      "peak": 0.24,
-      "rms": -16.7,
-      "K": -16.3,
+      "peak": 0.21,
+      "rms": -17.9,
+      "K": -17.5,
       "first": 0,
       "slope2ms": 1.04,
       "last": 0,
@@ -2717,13 +2714,13 @@
       ],
       "centroid": 782,
       "b2k5k": -20.2,
-      "harsh": -30.5,
+      "harsh": -31.7,
       "down20ms": 1090
      },
      "84": {
-      "peak": 0.24,
-      "rms": -17.7,
-      "K": -16.8,
+      "peak": 0.21,
+      "rms": -18.9,
+      "K": -18,
       "first": 0,
       "slope2ms": 0.91,
       "last": 0,
@@ -2759,13 +2756,13 @@
       ],
       "centroid": 1070,
       "b2k5k": -16.8,
-      "harsh": -28.3,
+      "harsh": -29.5,
       "down20ms": 865
      },
      "90": {
-      "peak": 0.22,
-      "rms": -19.5,
-      "K": -17.6,
+      "peak": 0.19,
+      "rms": -20.7,
+      "K": -18.8,
       "first": 0,
       "slope2ms": 0.61,
       "last": 0,
@@ -2801,7 +2798,7 @@
       ],
       "centroid": 1477,
       "b2k5k": -24.4,
-      "harsh": -25.9,
+      "harsh": -27.1,
       "down20ms": 615
      }
     }
@@ -3634,14 +3631,14 @@
     }
    },
    "acc": {
-    "Kmean": -21.7,
+    "Kmean": -23.2,
     "Kspread": 1.3,
     "toneJump": 1.34,
     "keys": {
      "55": {
-      "peak": 0.19,
-      "rms": -20.7,
-      "K": -20.7,
+      "peak": 0.16,
+      "rms": -22.2,
+      "K": -22.2,
       "first": 0,
       "slope2ms": 0,
       "peakMs": 665,
@@ -3675,7 +3672,7 @@
       ],
       "centroid": 391,
       "b2k5k": -19.1,
-      "harsh": -38.2,
+      "harsh": -39.7,
       "beatDepth": 7.4,
       "seam": {
        "bend": 0.06,
@@ -3685,9 +3682,9 @@
       }
      },
      "60": {
-      "peak": 0.16,
-      "rms": -22.1,
-      "K": -22,
+      "peak": 0.14,
+      "rms": -23.6,
+      "K": -23.5,
       "first": 0,
       "slope2ms": 0,
       "peakMs": 325,
@@ -3721,7 +3718,7 @@
       ],
       "centroid": 698,
       "b2k5k": -14.3,
-      "harsh": -37.5,
+      "harsh": -39,
       "beatDepth": 6.9,
       "seam": {
        "bend": 0.3,
@@ -3731,9 +3728,9 @@
       }
      },
      "65": {
-      "peak": 0.15,
-      "rms": -22.2,
-      "K": -22,
+      "peak": 0.12,
+      "rms": -23.7,
+      "K": -23.5,
       "first": 0,
       "slope2ms": 0,
       "peakMs": 1330,
@@ -3767,7 +3764,7 @@
       ],
       "centroid": 866,
       "b2k5k": -12.7,
-      "harsh": -36.4,
+      "harsh": -37.9,
       "beatDepth": 7.1,
       "seam": {
        "bend": 0.07,
@@ -3777,9 +3774,9 @@
       }
      },
      "70": {
-      "peak": 0.14,
-      "rms": -22.4,
-      "K": -22,
+      "peak": 0.11,
+      "rms": -23.9,
+      "K": -23.5,
       "first": 0,
       "slope2ms": 0,
       "peakMs": 1005,
@@ -3813,7 +3810,7 @@
       ],
       "centroid": 1070,
       "b2k5k": -11.8,
-      "harsh": -35.5,
+      "harsh": -37,
       "beatDepth": 7.3,
       "seam": {
        "bend": 0.07,
@@ -3823,9 +3820,9 @@
       }
      },
      "75": {
-      "peak": 0.12,
-      "rms": -22.6,
-      "K": -22,
+      "peak": 0.1,
+      "rms": -24.1,
+      "K": -23.5,
       "first": 0,
       "slope2ms": 0.01,
       "peakMs": 1000,
@@ -3859,7 +3856,7 @@
       ],
       "centroid": 1298,
       "b2k5k": -11.8,
-      "harsh": -34.7,
+      "harsh": -36.2,
       "beatDepth": 7.1,
       "seam": {
        "bend": 0.67,
@@ -4057,16 +4054,16 @@
    },
    "v_shake": {
     "sec": 0.2,
-    "peakMs": 16,
-    "ready": 3.3,
-    "peak": 0.18,
+    "peakMs": 4,
+    "ready": 2.5,
+    "peak": 0.19,
     "K": -21.5,
-    "harsh": -30.7,
-    "centroid": 1420,
+    "harsh": -30.5,
+    "centroid": 1425,
     "first": 0,
-    "slope2ms": 0.19,
+    "slope2ms": 0.3,
     "last": 0,
-    "stopDb": -61.5
+    "stopDb": -63
    },
    "v_oca": {
     "sec": 0.55,
@@ -4124,12 +4121,12 @@
   },
   "broken": [],
   "size": {
-   "raw": 13072,
-   "gzip": 5981,
+   "raw": 13073,
+   "gzip": 5978,
    "samples": 3079040,
    "waves": 63
   },
-  "bakeMs": 328.3
+  "bakeMs": 385.6
  },
- "measureMs": 8598
+ "measureMs": 11289
 }
