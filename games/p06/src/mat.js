@@ -14,7 +14,7 @@ export const TOWN_VERT_P=/*glsl*/`
 #endif
 attribute vec4 col; attribute vec4 aux; varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform float uTime,uGreen,uBlossom; uniform vec3 uHero;
 #ifdef FAR_TIER
- attribute vec4 iCol; attribute vec4 iAux; uniform float uTile[17];
+ attribute vec4 iCol; attribute vec4 iAux; uniform float uTile[19];
 #endif
 `;
 export const TOWN_FRAG_P=/*glsl*/`varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform highp sampler2DArray tA,tN; uniform float uFade; uniform vec3 uFire;

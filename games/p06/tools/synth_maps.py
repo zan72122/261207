@@ -84,13 +84,13 @@ def rubble(s):
     h=d*.032+(tx[i]*rel[...,0]+ty[i]*rel[...,1])*s.size*d+.0024*n*d; L,C,H=pal(i,9,(.70,.075),(.030,.014),(74,8)); m=1-ss(0,.02,e)
     return h,oklch(L+.025*n-.13*m,C,H),.86+.03*n
 def timber(s):
-    g=s.noise(1.6,2,220,.035,1); g2=s.noise(2.2,2,30,.08,1); ring=np.sin(2*np.pi*(s.u*9+.35*s.noise(2.6,1,6,.25,1)))
-    cr=ss(1.5,2.6,s.noise(1.7,3,90,.05,1)); h=.0011*g+.0013*g2+.0008*ring-.004*cr
-    return h,oklch(.66+.035*g+.03*ring-.16*cr,.052+.006*g2,62-3*g2),.74+.05*g+.1*cr
+    g=s.noise(1.9,2,150,.030,1); g2=s.noise(2.4,2,24,.08,1); ring=np.sin(2*np.pi*(s.u*7+.35*s.noise(2.6,1,6,.25,1)))
+    cr=ss(2.0,3.0,s.noise(1.9,3,60,.045,1)); h=.00045*g+.0009*g2+.0004*ring-.0020*cr
+    return h,oklch(.68+.020*g+.022*ring-.10*cr,.052+.005*g2,62-3*g2),.72+.04*g+.1*cr
 def planks(s):
     n=5; x=s.u*n; k=np.floor(x).astype(int); f=x-k; e=np.minimum(f,1-f)/n*s.size; g=s.noise(1.6,2,220,.035,1); r=np.random.default_rng(4); o=r.random(n)
-    ring=np.sin(2*np.pi*(f*2.4+o[k]*7+.5*s.noise(2.6,1,6,.25,1))); b=ss(0,.007,e); h=b*.007+.0010*g+.0010*ring
-    return h,oklch(.70+.05*(o[k]-.5)+.03*g+.025*ring-.22*(1-b),.045,64-6*(o[k]-.5)),.70+.05*g+.1*(1-b)
+    ring=np.sin(2*np.pi*(f*2.4+o[k]*7+.5*s.noise(2.6,1,6,.25,1))); b=ss(0,.007,e); h=b*.007+.0005*g+.0005*ring
+    return h,oklch(.70+.05*(o[k]-.5)+.02*g+.02*ring-.22*(1-b),.045,64-6*(o[k]-.5)),.70+.05*g+.1*(1-b)
 def clay(s):
     n=s.noise(2.0,3,140); sp=ss(1.6,2.6,s.noise(1.0,24,120)); h=.0010*n+.0008*s.noise(1,40,240)-.0012*sp
     return h,oklch(.78+.030*n+.02*s.noise(2.6,1,5)-.09*sp,.03+0*n,52+5*s.noise(2.5,1,6)),.80+.05*n
@@ -128,8 +128,15 @@ def scallop(s):
         z=np.where(ins,row+10,-1); m=z>best; m=ins&(row>=0-9)&((best<0)|(row<best-10)); best=np.where(m,row+10,best); ids=np.where(m,((row%ny)*nx+k%nx).astype(int),ids); edge=np.where(m,1-np.hypot(fx/.5,(fy-.9)/1.05),edge)
     h=.012*ss(0,.25,edge)+.004*edge+.0008*s.noise(1.8,4,140); L,C,H=pal(ids,7,(.80,.07),(.03,.012),(180,16)); return h,oklch(L+.02*s.noise(2.2,3,60)-.2*(1-ss(0,.12,edge)),C,H),.42+.06*s.noise(1.8,4,120)
 
+def hair(s):
+    g=s.noise(1.5,6,200,.012,1); g2=s.noise(2.2,2,26,.03,1); h=.00016*g+.00035*g2; return h,oklch(.93+.020*g+.030*g2,.010+0*g,75+0*g),.55+.04*g
+def fur(s):
+    w=.03*s.noise(2.4,1,6); g=s.warp(s.noise(1.2,10,220,.16,1),w,w*0); g2=s.warp(s.noise(1.8,3,40,.3,1),w,w*0); h=.00040*g+.0008*g2; return h,oklch(.93+.020*g+.018*g2,.010+0*g,78+0*g),.86+.03*g
+def rockb(s):
+    n=s.noise(2.6,1,60); f=s.noise(1.4,30,300); st=s.noise(3.0,1,14,1,.22); p=s.relaxed(4,5,1.0); e,i,rel=s.cells(p,.05*s.noise(2.6,1,14),.05*s.noise(2.6,1,14)); e*=s.size; cr=ss(0,.05,e); L,C,H=pal(i,6,(.86,.018),(.032,.006),(74,5))
+    return .020*n+.0010*f+.010*st+.018*cr,oklch(L+.018*st+.016*n+.010*f-.10*(1-cr),C,H-2*st),.88+.02*n
 BUILD=[('plaster',2.4,plaster),('ashlar',2.4,ashlar),('rubble',2.0,rubble),('timber',1.0,timber),('planks',1.0,planks),('clay',1.0,clay),('rooftile',2.0,rooftile),('brick',1.0,brick),
- ('cloth',.6,cloth),('metal',1.0,metal),('wicker',.5,wicker),('sandfine',1.0,sandfine),('hay',.8,hay),('smooth',1.0,smooth),('leaf',.5,leaf),('scallop',2.0,scallop),('rockb',3.0,lambda s: rock(s))]
+ ('cloth',.6,cloth),('metal',1.0,metal),('wicker',.5,wicker),('sandfine',1.0,sandfine),('hay',.8,hay),('smooth',1.0,smooth),('leaf',.5,leaf),('scallop',2.0,scallop),('rockb',3.0,rockb),('hair',.35,hair),('fur',.4,fur)]
 
 # ---- 地面 1024px ----
 def joint_fill(s,h,b,depth): return h
