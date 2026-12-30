@@ -124,13 +124,13 @@
       <ellipse cx="-19" cy="-166" rx="6" ry="25" fill="#FFABA4" transform="rotate(-8 -19 -140)"/><ellipse cx="19" cy="-166" rx="6" ry="25" fill="#FFABA4" transform="rotate(8 19 -140)"/>
     </g>
     <ellipse cy="-36" rx="46" ry="40" fill="#FFFDF2"/><ellipse cx="-27" cy="-4" rx="23" ry="11" fill="#FFFDF2"/><ellipse cx="27" cy="-4" rx="23" ry="11" fill="#FFFDF2"/>
-    <ellipse cy="-108" rx="50" ry="41" fill="#FFFDF2"/>
+    <g transform="translate(0 -13)"><ellipse cy="-108" rx="50" ry="41" fill="#FFFDF2"/>
     <g id="rabbitFace">
       <ellipse cx="-30" cy="-97" rx="8" ry="5" fill="#FFB2A3"/><ellipse cx="30" cy="-97" rx="8" ry="5" fill="#FFB2A3"/>
       <g id="rabbitEyes" fill="#442531"><ellipse cx="-19" rx="5" ry="8"/><ellipse cx="19" rx="5" ry="8"/></g>
       <ellipse cy="-99" rx="5.5" ry="4" fill="#E77675"/>
       <path id="rabbitMouth" fill="#442531"/>
-    </g>
+    </g></g>
     <circle cy="-38" r="49" fill="#FFF3DC"/><circle cy="-38" r="42" fill="#2B4A78"/>
     <g transform="translate(0 -38)"><g clip-path="url(#fullShape)"><g id="fullFill" fill="#FFE070"/></g></g>
     <circle cx="-48" cy="-34" r="12" fill="#FFFDF2"/><circle cx="48" cy="-34" r="12" fill="#FFFDF2"/>
@@ -296,7 +296,7 @@
 
     const hopR = bump(t,8.2,8.8)+bump(t,8.9,9.5)+bump(t,25,25.6);
     move('rabbit',RABBIT[0],RABBIT[1]-9*hopR);
-    set('rabbitEars','transform',`rotate(${3*wave(t,9)} 0 -120)`);
+    set('rabbitEars','transform',`translate(0 -13) rotate(${3*wave(t,9)} 0 -120)`);
     fill(piles.full,step(t,ON+3.4,ON+6)*(1-step(t,OFF+2.2,OFF+3.4)));
     toRabbit.forEach(([g,a,b],i) => {
       const u = flying(t,i,16,2,ON+1.8,OFF+1.2);
@@ -311,7 +311,7 @@
 
     const seeHim = hold(t,14.2,15.2,17,18.2), ask = hold(t,8.8,9.8,12.4,13.6);
     move('bear',BEAR[0],BEAR[1]);
-    const nod = `rotate(${7*ask+4*seeHim} 0 -80)`;
+    const nod = `translate(0 -9) rotate(${7*ask+4*seeHim} 0 -80)`;
     set('bearHead','transform',nod); set('bearFace0','transform',nod);
     move('bearFace',7*Math.max(seeHim,.7*hold(t,2,3,8,9),.7*hold(t,18.4,19.4,31,32)),5*ask-5*seeHim);
     move('bearEyes',0,-117,0,1,blink(t,3.2,6.6,10.9,14.6,19.4,24.8,29.2,33.8));
