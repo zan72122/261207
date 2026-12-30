@@ -59,7 +59,8 @@
 | 09 | 音の実測と調整 | `src/game/audio.js` | `results/audio.json` | |
 | 10 | 描画の重さの内訳と軽量化 | `src/render/core.js` | `results/perf.json` | |
 | 11 | 5歳児のでたらめな操作への強さ | `src/main.js` | `tools/monkey.mjs` と結果、修正 | |
-| 12 | 問い1の追試（盤の大きさ・ばらつき・図）と、見える道と歩ける道のずれ | `tools/sweep.mjs`、`tools/fig_q1.py`、`tools/fit.mjs` | `results/`、`figs/` | |
+| 12 | 問い1の追試（盤の大きさ・ばらつき・図）と、見える道と歩ける道のずれ | `tools/sweep.mjs`、`tools/fig_q1.py`、`tools/fit.mjs` | `results/`、`figs/` | 合格（17:07）。元の値と一致。**私の「密度を上げると難しくなる」は誤りで、難しさを作るのは盤の大きさ**と分かり、METHOD.md を直した |
+| 16 | 問い3の追試：植物・木・仲間が、主人公や目的物をかくす割合（12番の完了後に補充） | `tools/occlude.mjs` | `results/occlude.json` | |
 | 13 | 問い2の追試（別の方法での検算、1万盤面、不合格の原因） | `tools/reach_cross.mjs` | `results/reach_cross.json` | |
 | 14 | 独立監査：見た目・世界観・安全 | なし（見るだけ） | `audit/round-1-visual.md` | |
 | 15 | 独立監査：遊び・5歳児・完了の定義 | なし（見るだけ） | `audit/round-1-play.md` | |

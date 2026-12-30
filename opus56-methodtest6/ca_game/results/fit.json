@@ -1,0 +1,390 @@
+{
+ "def": {
+  "lowM": 0.25,
+  "flatNy": 0.86,
+  "wall": 1.55,
+  "walkF": 0.44,
+  "agentR": 0.3,
+  "bodyReachM": 0.43,
+  "objectMarginM": 0.82,
+  "tree": 3.2
+ },
+ "rows": [
+  {
+   "stage": "dusk",
+   "boards": 100,
+   "all": {
+    "seeNoCenter": {
+     "v": 9.13,
+     "se": 0.16,
+     "max": 13.46
+    },
+    "seeNoBody": {
+     "v": 2.44,
+     "se": 0.08,
+     "max": 4.58
+    },
+    "seeFar1m": {
+     "v": 0.77,
+     "se": 0.05,
+     "max": 1.66
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "away": {
+    "seeNoCenter": {
+     "v": 2.77,
+     "se": 0.07,
+     "max": 4.73
+    },
+    "seeNoBody": {
+     "v": 0,
+     "se": 0,
+     "max": 0.08
+    },
+    "seeFar1m": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "tapGap": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0.26,
+    "max": 0.52
+   },
+   "pocket": {
+    "perBoard": 0,
+    "boardsWith": 0,
+    "largest": 0,
+    "nearObjectsPerBoard": 1
+   },
+   "why": {
+    "bank": 0.003,
+    "body": 0.997,
+    "cut": 0
+   },
+   "tree": {
+    "m2": 0.16,
+    "se": 0.02,
+    "max": 1.2,
+    "inBank": 0.16
+   },
+   "walkMaxH": 0.06,
+   "alt": {
+    "low15": {
+     "seeNoCenter": 2.77,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "low40": {
+     "seeNoCenter": 2.77,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "heightOnly25": {
+     "seeNoCenter": 7.8,
+     "seeNoBody": 0.9,
+     "walkLooksBank": 0
+    },
+    "heightOnly40": {
+     "seeNoCenter": 8.86,
+     "seeNoBody": 1.77,
+     "walkLooksBank": 0
+    }
+   }
+  },
+  {
+   "stage": "moon",
+   "boards": 100,
+   "all": {
+    "seeNoCenter": {
+     "v": 8.35,
+     "se": 0.13,
+     "max": 11.14
+    },
+    "seeNoBody": {
+     "v": 2.02,
+     "se": 0.06,
+     "max": 3.53
+    },
+    "seeFar1m": {
+     "v": 0.62,
+     "se": 0.04,
+     "max": 1.38
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "away": {
+    "seeNoCenter": {
+     "v": 2.62,
+     "se": 0.06,
+     "max": 4.44
+    },
+    "seeNoBody": {
+     "v": 0,
+     "se": 0,
+     "max": 0.02
+    },
+    "seeFar1m": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "tapGap": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0.26,
+    "max": 0.52
+   },
+   "pocket": {
+    "perBoard": 0,
+    "boardsWith": 0,
+    "largest": 0,
+    "nearObjectsPerBoard": 1.03
+   },
+   "why": {
+    "bank": 0.002,
+    "body": 0.998,
+    "cut": 0
+   },
+   "tree": {
+    "m2": 0.23,
+    "se": 0.02,
+    "max": 1.3,
+    "inBank": 0.16
+   },
+   "walkMaxH": 0.06,
+   "alt": {
+    "low15": {
+     "seeNoCenter": 2.62,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "low40": {
+     "seeNoCenter": 2.62,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "heightOnly25": {
+     "seeNoCenter": 7.41,
+     "seeNoBody": 0.83,
+     "walkLooksBank": 0
+    },
+    "heightOnly40": {
+     "seeNoCenter": 8.43,
+     "seeNoBody": 1.62,
+     "walkLooksBank": 0
+    }
+   }
+  },
+  {
+   "stage": "dawn",
+   "boards": 100,
+   "all": {
+    "seeNoCenter": {
+     "v": 8.38,
+     "se": 0.13,
+     "max": 11.5
+    },
+    "seeNoBody": {
+     "v": 1.89,
+     "se": 0.06,
+     "max": 3.54
+    },
+    "seeFar1m": {
+     "v": 0.52,
+     "se": 0.03,
+     "max": 1.14
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "away": {
+    "seeNoCenter": {
+     "v": 2.74,
+     "se": 0.06,
+     "max": 4.33
+    },
+    "seeNoBody": {
+     "v": 0,
+     "se": 0,
+     "max": 0.04
+    },
+    "seeFar1m": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "tapGap": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0.26,
+    "max": 0.74
+   },
+   "pocket": {
+    "perBoard": 0,
+    "boardsWith": 0,
+    "largest": 0,
+    "nearObjectsPerBoard": 1.07
+   },
+   "why": {
+    "bank": 0.002,
+    "body": 0.998,
+    "cut": 0
+   },
+   "tree": {
+    "m2": 0.23,
+    "se": 0.02,
+    "max": 1.1,
+    "inBank": 0.16
+   },
+   "walkMaxH": 0.06,
+   "alt": {
+    "low15": {
+     "seeNoCenter": 2.73,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "low40": {
+     "seeNoCenter": 2.74,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "heightOnly25": {
+     "seeNoCenter": 7.75,
+     "seeNoBody": 0.81,
+     "walkLooksBank": 0
+    },
+    "heightOnly40": {
+     "seeNoCenter": 8.85,
+     "seeNoBody": 1.63,
+     "walkLooksBank": 0
+    }
+   }
+  },
+  {
+   "stage": "plaza",
+   "boards": 100,
+   "all": {
+    "seeNoCenter": {
+     "v": 4.8,
+     "se": 0.04,
+     "max": 5.73
+    },
+    "seeNoBody": {
+     "v": 1.56,
+     "se": 0.01,
+     "max": 1.87
+    },
+    "seeFar1m": {
+     "v": 0.52,
+     "se": 0,
+     "max": 0.62
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "away": {
+    "seeNoCenter": {
+     "v": 2.6,
+     "se": 0.03,
+     "max": 3.33
+    },
+    "seeNoBody": {
+     "v": 0,
+     "se": 0,
+     "max": 0.05
+    },
+    "seeFar1m": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    },
+    "walkLooksBank": {
+     "v": 0,
+     "se": 0,
+     "max": 0
+    }
+   },
+   "tapGap": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0.26,
+    "max": 0.52
+   },
+   "pocket": {
+    "perBoard": 0,
+    "boardsWith": 0,
+    "largest": 0,
+    "nearObjectsPerBoard": 1
+   },
+   "why": {
+    "bank": 0.002,
+    "body": 0.998,
+    "cut": 0
+   },
+   "tree": {
+    "m2": 0,
+    "se": 0,
+    "max": 0,
+    "inBank": null
+   },
+   "walkMaxH": 0.06,
+   "alt": {
+    "low15": {
+     "seeNoCenter": 2.6,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "low40": {
+     "seeNoCenter": 2.6,
+     "seeNoBody": 0,
+     "walkLooksBank": 0
+    },
+    "heightOnly25": {
+     "seeNoCenter": 7.36,
+     "seeNoBody": 0.86,
+     "walkLooksBank": 0
+    },
+    "heightOnly40": {
+     "seeNoCenter": 8.32,
+     "seeNoBody": 1.62,
+     "walkLooksBank": 0
+    }
+   }
+  }
+ ]
+}
