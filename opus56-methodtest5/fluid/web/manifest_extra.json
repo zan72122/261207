@@ -5,7 +5,7 @@
   "part":"計算した粒そのもの（30 粒に 1 粒を表示）。色は速さ：青は遅く、橙は速い所です。"
  },
  "gallery":[
-  ["stills/01_wide.jpg","全景"],["stills/02_stream.jpg","渓流から見上げる"],["stills/03_lady.jpg","姫"],["stills/04_face.jpg","姫の顔"],["stills/05_fall.jpg","滝"],["stills/06_water.jpg","水の寄り：滝つぼ"],["stills/07_wheel.jpg","水車と桶の水"],["stills/08_hand.jpg","てのひらの水"],["stills/09_realtime_1sample.jpg","再生中の 1 コマそのまま（重ね描きなし。ほかの静止画は 16 回重ねたもの）"],
+  ["stills/01_wide.jpg","全景"],["stills/02_stream.jpg","渓流から見上げる"],["stills/03_lady.jpg","姫"],["stills/04_face.jpg","姫の顔"],["stills/05_fall.jpg","滝"],["stills/06_water.jpg","水の寄り：滝つぼ"],["stills/07_wheel.jpg","水車と桶の水"],["stills/08_hand.jpg","てのひらの水"],["stills/09_realtime_1sample.jpg","再生中の 1 コマそのまま（重ね描きなし。ほかの静止画は 12 回重ねたもの）"],
   ["compare/compare_wide.jpg","同じカメラで比べる：見た目だけの水／計算した粒／粒から作った水面"],["compare/compare_stream.jpg","同じ比較を渓流のカメラで"]
  ]
 }
