@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # まっさらな複製から dist/ を作る。 使い方: ./build.sh        全部を計算し直す（4 コアで約 6 分）
 #                                        ./build.sh --bake 名前...  一部だけ（flock bird land mill plants perch clouds princess）
-# 要る物: node 20+、python3.10+、clang（wasm32 を出せる版。lld 付き）
+# 要る物: node 20+、python3.12+、clang（wasm32 を出せる版。lld 付き）
 set -euo pipefail; cd "$(dirname "$0")"; mkdir -p work
 PY=${PYTHON:-python3}
 $PY - <<'P' || { [ -d .venv ] || python3 -m venv .venv; PY=.venv/bin/python; $PY -m pip -q install -r requirements.txt; }

@@ -14,7 +14,7 @@ princess/*.py（体・顔・布・髪・飾り）──► work/princess.bin ─
 src/*.js（three.js 0.188 の WebGLRenderer ＋ 自作シェーダー）──────┘
 ```
 
-- 作り直し：`./build.sh`。要る物は node 20+、python 3.10+、wasm32 を出せる clang と wasm-ld。版は `package-lock.json` と `requirements.txt` に固定。外から取る資産は無い（素体は `princess/mh/` に同梱）。
+- 作り直し：`./build.sh`。要る物は node 20+、python 3.12+、wasm32 を出せる clang と wasm-ld。版は `package-lock.json` と `requirements.txt` に固定。外から取る資産は無い（素体は `princess/mh/` に同梱）。
 - 見る：`python3 -m http.server -d dist 8000`。`file://` では開けない（モジュールと fetch を使うため）。
 - 同じ種・同じ刻み（1/60 秒）なら、群れは毎回同じ動きになる。撮影・計測・比較はこの性質に頼っている。
 - 納品画：`N=10000 node tools/photo.mjs shots/x 2560 1440 64 n1_hill …`（視点と時刻は `tools/views.json`）。
