@@ -1,9 +1,10 @@
 // every sound is made on the spot; no recordings
 export class Sound{constructor(){this.on=true;this.c=null;this.w=0;this.next=0;this.bird=3;this.beat=0;}
- start(){if(this.c){if(this.c.state==='suspended')this.c.resume();return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();const m=this.m=c.createGain();m.gain.value=this.on?.8:0;const cp=c.createDynamicsCompressor();m.connect(cp);cp.connect(c.destination);
+ start(){if(this.c){if(this.c.state!=='running'){const p=this.c.resume();p&&p.catch&&p.catch(()=>{});}return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();const m=this.m=c.createGain();m.gain.value=this.on?.8:0;const cp=c.createDynamicsCompressor();m.connect(cp);cp.connect(c.destination);
   const n=this.noise=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=n.getChannelData(0);let b0=0,b1=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.985*b0+.12*w;b1=.7*b1+.3*w;d[i]=b0*.55+b1*.35;}for(let i=0;i<4000;i++){const k=i/4000;d[i]=d[i]*k+d[d.length-4000+i]*(1-k);}
   const wv=(f,q,t)=>{const s=c.createBufferSource();s.buffer=n;s.loop=true;s.loopEnd=3-4000/c.sampleRate;const l=c.createBiquadFilter();l.type=t;l.frequency.value=f;l.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(l);l.connect(g);g.connect(m);s.start(0,Math.random()*2);return g;};this.fall=wv(900,.5,'lowpass');this.brook=wv(1500,1.3,'bandpass');this.dg=wv(520,.8,'lowpass');
   const rv=this.rv=c.createConvolver(),ir=c.createBuffer(2,c.sampleRate*1.8,c.sampleRate);for(let k=0;k<2;k++){const e=ir.getChannelData(k);for(let i=0;i<e.length;i++)e[i]=(Math.random()*2-1)*(1-i/e.length)**3.2;}rv.buffer=ir;const rg=c.createGain();rg.gain.value=.35;rv.connect(rg);rg.connect(m);}
+ wake(){if(!document.hidden)this.start();}
  mute(v){this.on=!v;if(this.m)this.m.gain.setTargetAtTime(v?0:.8,this.c.currentTime,.05);}
  // water level of sound: f = falling energy near the ear (0..1), b = brook near the ear (0..1), dig 0..1
  water(f,b,dig){if(!this.c)return;const t=this.c.currentTime;this.fall.gain.setTargetAtTime(.02+f*.42,t,.25);this.brook.gain.setTargetAtTime(b*.22,t,.25);this.dg.gain.setTargetAtTime(dig*.75,t,.05);}

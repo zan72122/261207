@@ -33,10 +33,13 @@ def props():
     # wooden gate on the way down to the lake: drawn up by the mill
     o=[]
     for s in (-1,1): o.append((pl([0,s*.98,-.4],[0,s*.98,2.25],.17,.17,[1,0,0],s+9),'woodDark')); o.append((sph([0,s*.98,2.32],[.12,.12,.11],2),C(.80,.13,82)))
-    o.append((pl([0,-1.1,2.10],[0,1.1,2.10],.16,.13,[1,0,0],12),'woodDark')); o.append((tube([[-.16,0,2.10],[.16,0,2.10]],.10,14),'wood')); putm('liftframe','wood',o)
-    o=[(pl([0,-.80+.2*k,.05],[0,-.80+.2*k,1.42+.16*np.cos((k-4)*.38)],.186,.05,[1,0,0],k+30),C(.62,.13,20) if k%2 else C(.93,.035,90)) for k in range(9)]+[(pl([-.045,-.90,z],[-.045,.90,z],.10,.04,[1,0,0],int(z*40)),'woodDark') for z in (.35,1.12)]; m=[]; putm('liftgate','wood',o)
+    o.append((pl([0,-1.1,2.10],[0,1.1,2.10],.16,.13,[1,0,0],12),'woodDark')); o.append((tube([[-.16,0,2.10],[.16,0,2.10]],.10,14),'wood')); putm('liftframe','wood',o,sieve=1)
+    o=[(pl([0,-.80+.2*k,.05],[0,-.80+.2*k,1.42+.16*np.cos((k-4)*.38)],.186,.05,[1,0,0],k+30),C(.62,.13,20) if k%2 else C(.93,.035,90)) for k in range(9)]+[(pl([-.045,-.90,z],[-.045,.90,z],.10,.04,[1,0,0],int(z*40)),'woodDark') for z in (.35,1.12)]; m=[]; putm('liftgate','wood',o,sieve=1)
     # giant bud that closes the first way down: petals open one by one
-    m=PL.leaf(1.30,.62,12,.55,-.95,lambda t:np.sin(np.pi*np.clip(t*.74+.17,0,1))**.75,(.10,0,0),0,1.42); t=np.clip(m['v'][:,2]/1.5,0,1); st=np.abs(np.sin(np.arctan2(m['v'][:,1],m['v'][:,0]+.35)*22)); col=C(.62,.17,350)*(1-t[:,None])+C(.86,.085,5)*t[:,None]; col=col*(1-.10*st[:,None]); v=np.concatenate([m['v'],m['v']-m['n']*.02]); f=np.concatenate([m['f'],m['f'][:,::-1]+len(m['v'])]); put('budpetal','silk',v,f,np.concatenate([col,col*.92]),n=np.concatenate([m['n'],-m['n']]),rough=.5,solo='bud')
+    # each petal is a piece of the bud's own egg shape; one edge lies outside its neighbour, the other inside, so that the closed petals wrap round without cutting through each other
+    nt,nu=20,15; t=np.linspace(0,1,nt); u=np.linspace(-1,1,nu); Rb=np.interp(t,[0,.08,.2,.38,.55,.72,.86,1.],[.10,.20,.33,.42,.40,.29,.15,.022]); Zb=1.46*t**.92; Wd=.40*np.sin(np.pi*np.clip(t*.80+.17,0,1))**.8+.02; ph=np.clip(Wd/np.maximum(Rb,.05),0,1.25)
+    TT,UU=np.meshgrid(np.arange(nt),u,indexing='ij'); ang=UU*ph[TT]; rr=Rb[TT]*(1.+.085*UU)+.012*np.cos(UU*np.pi*2)*Rb[TT]; zz=Zb[TT]-.10*np.abs(UU)**2.2*t[TT]; v0=np.stack([rr*np.cos(ang),rr*np.sin(ang),zz],-1).reshape(-1,3); id=np.arange(nt*nu).reshape(nt,nu); a_,b_,c_,d_=id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]; f0=np.concatenate([np.stack([a_,b_,c_],-1).reshape(-1,3),np.stack([a_,c_,d_],-1).reshape(-1,3)]); n0=normals(dict(v=v0,f=f0)); T_=t[TT].reshape(-1,1); st=np.abs(np.sin(UU.reshape(-1,1)*11)); col=C(.60,.18,352)*(1-T_)+C(.88,.080,8)*T_; col=col*(1-.10*st)
+    v=np.concatenate([v0+n0*.006,v0-n0*.006]); f=np.concatenate([f0,f0[:,::-1]+len(v0)]); put('budpetal','silk',v,f,np.concatenate([col,col*.94]),n=np.concatenate([n0,-n0]),rough=.5,solo='bud',sieve=1)
     P=PL.Plant()
     for k in range(9): P.add(PL.leaf(1.05,.42,8,.35,1.3,None,(.16,0,-.05),k*2*np.pi/9+.2,.75),C(.42,.10,142),C(.62,.13,128),vein=.15,rough=.45)
     P.add(tube([[0,0,-.3],[0,0,.18]],np.array([.30,.24]),16),C(.45,.10,140),C(.55,.12,130)); g=P.get(); put('budbase','leaf',g['v'],g['f'],C(.52,.115,134),n=g['n'],msk=g['m'],rough=.5,solo='bud')

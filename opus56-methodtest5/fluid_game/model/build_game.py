@@ -77,6 +77,9 @@ if __name__=='__main__':
     lx,ly,la,lb=L.LAKE; PR=np.stack([lx+la*1.17*np.cos(an),ly+lb*1.17*np.sin(an)],1); bank(PR,.02,.42,sz=(.10,.24),pr=.42,skip=lambda x,y:(x<24.3 and y>5.6) or (y<4.1 and 25.<x<27.) or (x>28.8 and 5<y<6.4) or (x<24.9 and y<5.2))
     ix,iy,ir=L.ISLE; 
     for a in np.arange(0,6.28,.52): R.append(((ix+np.cos(a)*ir*1.02,iy+np.sin(a)*ir*.98,.02),(.17+.06*r.random(),.16,.15),2900+int(a*20),2,.1,.2))
+    for bx_,by_,br_ in L.BEDS: # a ring of round stones holds each cushion
+        for n_,q_,z_,s_ in ((15,.78,.36,1.18),(16,.69,.12,1.)):
+            for a in np.arange(n_)*2*np.pi/n_+(.2 if n_==15 else 0): q=br_*q_*r.uniform(.98,1.03); a+=r.normal()*.025; R.append(((bx_+np.cos(a)*q,by_+np.sin(a)*q,L.BEDTOP-z_+r.normal()*.012),(r.uniform(.135,.16)*s_,r.uniform(.13,.15)*s_,r.uniform(.12,.145)*s_),3000+len(R),2,.12,.06))
     rocks(R,'banks',pn='rockLight',wetz=lambda v:ss(.10,-.02,v[:,2]-gz(v[:,0],v[:,1]))*.5)
     # ---- where the water leaves the picture: small stone arches
     def culvert(p,d,zf,w=.44):
@@ -192,6 +195,14 @@ if __name__=='__main__':
     sv=np.concatenate(sv); sf=np.concatenate(sf); n=np.tile([0,0,1.],(len(sv),1)); P.add('seam','ground',sv,sf,n,np.tile([*srgb(pal('grassDark')*1.05),.95],(len(sv),1)),np.tile([0,.55,0,0],(len(sv),1)),hemi(n),extra=dict(noShadow=1))
     # the ground itself, only to be baked: its light becomes a texture
     v=np.stack([L.X,L.Y,Zg],-1).reshape(-1,3); id=np.arange(v.shape[0]).reshape(L.NY,L.NX); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); n=normals(M(v,f)); tc=np.where(Sg.ravel()[:,None]>.03,pal('sand'),pal('grassDark')*1.4); P.add('terrain','ground',v,f,n,np.concatenate([srgb(np.clip(tc,0,1)),np.full((len(v),1),.95)],1),np.zeros((len(v),4)),hemi(n),extra=dict(bakeOnly=1))
+    # light on top of the wooden floors, for whoever stands there (the ground's own value is that of the dark space below)
+    dk=[]
+    for j in range(L.NY):
+        for i in range(L.NX):
+            x_,y_=i*L.CELL,j*L.CELL
+            for x0,y0,x1,y1,z_ in ((19.28,5.36,22.30,6.84,1.99),(18.76,6.95,19.64,8.25,2.04),(23.2,4.0,24.3,5.0,.38)):
+                if x0-.25<x_<x1+.25 and y0-.25<y_<y1+.25: dk.append((j*L.NX+i,x_,y_,z_)); break
+    dk=np.array(dk); dk[:,0].astype('<u4').tofile(wd+'/geo/deckpts.cell'); np.stack([dk[:,1],dk[:,2],dk[:,3]+.55],1).astype('<f4').tofile(wd+'/geo/deckpts.pos'); np.tile(np.array([0,0,1],'<f4'),(len(dk),1)).tofile(wd+'/geo/deckpts.nrm')
     # ---- trees
     r=np.random.default_rng(31); T=[(-1.6,10.4,4.2,1.9),(1.0,11.6,4.6,2.0),(7.4,11.3,4.3,1.9),(10.4,11.9,4.8,2.1),(13.6,11.3,4.2,1.9),(15.6,12.2,4.8,2.1),(22.6,11.7,4.6,2.0),(25.2,11.3,4.3,1.9),(28.4,11.6,4.9,2.1),(31.8,9.4,4.5,2.0),(-2.4,3.0,4.4,2.0),(33.4,2.0,4.3,1.9),(3.6,-8.6,4.6,2.0),(12.4,-9.4,4.9,2.1),(21.6,-9.0,4.5,2.0),(30.2,-7.8,4.6,2.0),(-4.6,-4.0,4.5,2.0)]
     BL=[(12.35,8.55,2.5,1.25),(29.9,9.0,2.4,1.2),(1.2,1.6,2.5,1.25),(22.6,1.0,2.4,1.2)]  # small blossoming trees inside the valley
@@ -199,6 +210,7 @@ if __name__=='__main__':
     for k,(x,y,h,Rr) in enumerate(T+BL):
         bl=k>=len(T); z=float(gz(x,y))-.08; m,p,d,e=PL.tree(r,(x,y,z),h,Rr,(r.normal()*.3,-.2),230 if not bl else 170); tr.append(m); z_=np.tile([0,0,1.],(len(d),1)); y_=np.cross(z_,d); y_/=np.linalg.norm(y_,axis=1,keepdims=True)+1e-9; j=int(bl); ps[j].append(np.concatenate([p,(r.uniform(.8,1.2,len(p))*(h/3.9 if not bl else .62))[:,None]],1)); qs[j].append(PL.quat(np.stack([d,y_,np.cross(d,y_)],2))); kk=np.clip(.42+.60*e,.42,1.05)*(1+r.normal(0,.07,len(p))); tn[j].append(np.stack([kk]*3,1)*(1+r.normal(0,.04,(len(p),3))))
         if bl: BLOCK.append((x,y,.30))
+    P.extra['trees']=[[round(float(q),2) for q in (x,y,gz(x,y),h,Rr)] for x,y,h,Rr in T+BL]
     tm=merge(tr); n=normals(tm); P.add('trunks','bark',tm['v'],tm['f'],n,np.tile([*srgb(oklch(.38,.035,62)),.95],(len(n),1)),np.tile([0,.35,0,.4],(len(n),1)),hemi(n),extra=dict(sieve=1),more={'aTan':(np.tile(np.array([0,0,127,0],np.int8),(len(n),1)),4)})
     def inst(name,b,pos,q,tint,mat='leaf',**e): P.addInst(name,mat,b,pos,q,np.clip(tint,.2,1.7),e.pop('wind',1.),e.pop('shadow',True),e.pop('drop',None)); P.m[-1]['extra'].update(e); print(name,len(pos),'x',len(b['f']),'=',len(pos)*len(b['f']))
     cat=np.concatenate; pp,qq,tt=cat(ps[0]),cat(qs[0]),cat(tn[0]); w=r.integers(0,2,len(pp))
@@ -217,7 +229,7 @@ if __name__=='__main__':
     chan=lambda x,y:np.minimum.reduce([L.seg(x,y,L.RIVER)[0]-.50,L.seg(x,y,L.RACE)[0]-.36,L.seg(x,y,L.TAIL)[0]-.55,L.seg(x,y,L.LEAK)[0]-.42,np.where(x>9.2,L.seg(x,y,L.BROOK)[0]-.42,9),np.where(x>28.6,L.seg(x,y,L.SPILL)[0]-.45,9)])
     def free(x,y):
         k=(gsoft(x,y)<.012)&(gn(x,y)[:,2]>.80)&(chan(x,y)>0); q=np.hypot((x-L.POOL[0])/L.POOL[2],(y-L.POOL[1])/L.POOL[3]); k&=q>1.10; q=np.hypot((x-lx)/la,(y-ly)/lb); k&=(q>.99)|(np.hypot(x-ix,y-iy)<ir*.62)
-        for bx_,by_,br_ in L.BEDS: k&=np.hypot(x-bx_,y-by_)>br_*1.05
+        for bx_,by_,br_ in L.BEDS: k&=np.hypot(x-bx_,y-by_)>br_*1.26
         for a_,b_,rr_ in BLOCK: k&=np.hypot(x-a_,y-b_)>rr_*.80
         for x0,y0,x1,y1 in BOX: k&=~((x>x0)&(x<x1)&(y>y0)&(y<y1))
         k&=~((x>19.3)&(x<22.5)&(y>5.3)&(y<8.4)); k&=~((x>18.5)&(x<19.8)&(y>6.9)&(y<8.4)); return k
@@ -241,9 +253,9 @@ if __name__=='__main__':
     # garden flowers on the three cushions
     kinds=[('tulipR','tulipP'),('daisyO','cosmos'),('daisyY','star')]
     for b,(bx_,by_,br_) in enumerate(L.BEDS):
-        q=np.arange(34); a=q*2.39996; d=br_*.50*np.sqrt((q+.5)/34); x=bx_+np.cos(a)*d+r.normal(0,.015,34); y=by_+np.sin(a)*d+r.normal(0,.015,34)
-        for j in range(2): e=(np.arange(34)//2%2)==j; put(f'bed{b}{j}',F.tall(10*b+j,kinds[b][j],(.40,.46,.44)[b]),x[e],y[e],.8,1.15,.15,.04,grow=2)
-        x,y=(lambda a:(bx_+np.cos(a)*br_*1.16,by_+np.sin(a)*br_*1.16))(np.linspace(0,6.283,26,endpoint=False)+r.normal(0,.05,26)); k=(gz(x,y)>2.9)&(chan(x,y)>0); put(f'rim{b}',F.wild(20+b,(3,1,2)[b],4,.14),x[k],y[k],.9,1.3,.2,.05,grow=2,shadow=False)
+        q=np.arange(34); a=q*2.39996; d=br_*.44*np.sqrt((q+.5)/34); x=bx_+np.cos(a)*d+r.normal(0,.015,34); y=by_+np.sin(a)*d+r.normal(0,.015,34)
+        for j in range(2): e=(np.arange(34)//2%2)==j; put(f'bed{b}{j}',F.tall(10*b+j,kinds[b][j],(.40,.46,.44)[b]),x[e],y[e],.8,1.15,.15,.04,grow=3)
+        x,y=(lambda a:(bx_+np.cos(a)*br_*1.34,by_+np.sin(a)*br_*1.34))(np.linspace(0,6.283,26,endpoint=False)+r.normal(0,.05,26)); k=(gz(x,y)>2.9)&(chan(x,y)>0); put(f'rim{b}',F.wild(20+b,(3,1,2)[b],4,.14),x[k],y[k],.9,1.3,.2,.05,grow=2,shadow=False)
     # island crown of flowers is left to the three lamp plants
     cx=np.arange(-20,51.1,.5); cy=np.arange(-20,33.1,.5); XX,YY=np.meshgrid(cx,cy); P.extra['cam']=dict(w=len(cx),h=len(cy),x=-20,y=-20,s=.5,data=np.round(L.outer(XX,YY).ravel(),2).tolist()); P.extra['block']=[[round(float(a),2) for a in q] for q in BLOCK]; P.extra['box']=[[round(float(a),2) for a in q] for q in BOX]; P.extra['amb']=dict(w=L.NX,h=L.NY)
     P.close()

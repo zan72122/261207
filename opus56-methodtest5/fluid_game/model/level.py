@@ -23,6 +23,7 @@ POOL=(3.0,7.55,1.80,1.45); BEDS=[(6.3,8.0,.95),(8.35,5.75,1.0),(5.3,4.3,.95)]
 BROOK=spline([(9.1,5.45),(9.9,5.05),(10.75,4.75),(11.3,4.65)]); RIVER=spline([(11.3,4.65),(12.6,4.5),(14.0,4.15),(15.4,3.55),(16.6,2.9),(17.6,2.0),(18.2,1.0),(18.4,-.4)])
 RACE=spline([(13.2,4.35),(13.75,5.1),(14.6,6.35),(16.0,7.35),(17.6,7.6),(19.2,7.6),(20.42,7.6)]); WHEEL=dict(c=[21.2,7.6,.66],R=.86,Ri=.60,hw=.36,n=12)
 TAIL=spline([(21.1,7.6),(22.2,7.5),(23.2,7.0),(24.2,6.5)]); LAKE=(26.3,5.9,3.1,2.25); ISLE=(27.9,6.75,.85); LEAK=spline([(26.0,4.3),(25.9,3.4),(25.7,2.2),(25.6,.8),(25.6,-.4)]); GATE=dict(p=[25.92,3.45],a=[1.,.06]); SPILL=spline([(29.0,5.7),(29.9,5.6),(31.2,5.5)])
+BEDTOP=3.40
 LEVEL=dict(pool=3.29,race=1.62,lake=.015)
 def terrace(x,y):
     a=3.24-.024*np.clip(x-4.3,0,6); b=1.96-.008*(x-10.5); c=.27+0*x
@@ -45,11 +46,13 @@ def ground(x,y,smooth=False):
     d,t=seg(x,y,[(1.6,7.2),(.9,7.0),(-.3,6.9)]); k=ss(.30,.16,d); z=z*(1-k)+np.minimum(z,LEVEL['pool']-.02-.40*t)*k
     # beds: shallow basins
     for bx,by,br in BEDS:
-        q=np.hypot(x-bx,y-by)/br+noise(x,y,1.3,11)*.12; g=floorplane(np.float64(bx),np.float64(by))-.03; z=z*(1-ss(1.0,.80,q))+g*ss(1.0,.80,q); z=z+.36*ss(.60,.36,q)
+        q=np.hypot(x-bx,y-by)/br+noise(x,y,1.3,11)*.12; g=floorplane(np.float64(bx),np.float64(by))-.03; z=z*(1-ss(1.20,.98,q))+g*ss(1.20,.98,q); m=ss(.76,.54,q); z=z*(1-m)+BEDTOP*m # a round cushion that stands above the highest water
+    # a low bank along the edge of the upper terrace: whatever runs over there leaves by the brook, never straight into the race
+    e1=10.75+.35*np.sin(y*.9+.5)+.25*np.sin(y*2.1); k=ss(.62,.22,np.abs(x-(e1-.62)))*ss(5.75,6.25,y)*ss(10.9,10.4,y); z=z+np.maximum(3.44+.05*noise(x,y,1.1,17)-z,0)*k
     def cut(z,P,zf,w,s=.34,**k):
         d,t=seg(x,y,P); f=np.interp(t,np.linspace(0,1,len(zf)),zf); m=ss(w+s,w,d); return np.where(m>0,np.minimum(z,z*(1-m)+f*m),z)
-    z=cut(z,BROOK,[2.80,2.76,2.70,1.40],.27); q=np.hypot(x-11.5,y-4.6)/.75; z=np.minimum(z,z*(1-ss(1.1,.75,q))+1.44*ss(1.1,.75,q))
-    z=cut(z,RIVER,[1.52,1.50,1.48,1.44,1.40,1.36,1.30,1.24],.20,.34); z=cut(z,RACE,[1.63,1.62,1.61,1.60,1.58,1.57,1.56],.20,.28)
+    z=cut(z,BROOK,[2.74,2.70,2.64,1.40],.36); q=np.hypot(x-11.5,y-4.6)/.75; z=np.minimum(z,z*(1-ss(1.1,.75,q))+1.44*ss(1.1,.75,q))
+    z=cut(z,RIVER,[1.46,1.42,1.38,1.33,1.28,1.22,1.16,1.10],.22,.50); z=cut(z,RACE,[1.74,1.72,1.70,1.67,1.63,1.59,1.56],.20,.28) # the race begins higher than the river: only a dam lifts the water into it
     # wheel pit, tail water, lake
     wx,wy,_=WHEEL['c']; m=ss(1.06,.94,np.abs(x-wx-.02))*ss(.62,.50,np.abs(y-wy)); z=z*(1-m)+np.minimum(z,-.30)*m; z=cut(z,TAIL,[-.20,-.21,-.22,-.25],.36,.4)
     lx,ly,la,lb=LAKE; q=np.hypot((x-lx)/la,(y-ly)/lb)+noise(x,y,.7,13)*.16; m=ss(1.06,.70,q); z=z*(1-m)+np.minimum(z,-.225+.025*noise(x,y,2,14))*m
@@ -75,6 +78,7 @@ def soft(x,y,z):
     pd=np.hypot((x-POOL[0])/POOL[2],(y-POOL[1])/POOL[3]); s=np.maximum(s,ss(.34,.18,np.abs(np.arctan2((y-7.0)*1.,x-3.0)+.10)*1.4)*ss(1.75,1.5,pd)*ss(.8,.95,pd)*(x>3.8))
     for P,w in ((RACE,0),): # a drift of sand in the mill race
         dd,t=seg(x,y,P); s=np.maximum(s,0*dd)
+    for bx,by,br in BEDS: s=s*ss(.74,.90,np.hypot(x-bx,y-by)/br) # the flower cushions stay
     return s*np.maximum(z-floorplane(x,y),0)
 def build():
     z=ground(X,Y); s=soft(X,Y,z)

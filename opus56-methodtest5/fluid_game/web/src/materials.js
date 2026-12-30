@@ -9,6 +9,8 @@ uniform sampler2D uMask,uSA;uniform vec4 uGrid;out float vG;
 float growth(vec3 o,float rnd){vec2 u=o.xy*uGrid.xy+uGrid.zw;vec2 qo=max(max(-u,u-1.),0.)/uGrid.xy;float qf=length(qo);u=clamp(u,.004,.996);vec4 m=textureLod(uMask,u,0.);m.b=mix(m.b,.8,smoothstep(1.,13.,qf));if(qf>0.)m.a=0.;vec4 w=qf>0.?vec4(0.):textureLod(uSA,u,0.);float dry=(1.-smoothstep(.02,.06,m.a))*(1.-smoothstep(.03,.09,(w.r-o.z)*step(.35,w.a)));
  #if GROW==1
  vG=smoothstep(.08+.3*rnd,.55+.4*rnd,m.b);return dry*mix(.52,1.,vG);
+ #elif GROW==3
+ float t=clamp((m.b-(.30+.45*rnd))/.15,0.,1.);vG=t;return mix(.42,1.,t)*(1.+.9*(1.-t)*t*2.);/* garden flowers sleep as small pale buds until the water comes */
  #else
  float t=clamp((m.b-(.30+.55*rnd))/.15,0.,1.);vG=1.;return dry*t*(1.+.9*(1.-t)*t*2.);
  #endif
@@ -75,7 +77,7 @@ vU=(aUV-32768.)/4096.;
 #endif
 #ifdef INST
 vC.rgb*=pow(iT.rgb*2.,vec3(.45));
-#if defined(GROW)&&GROW==1
+#if defined(GROW)&&(GROW==1||GROW==3)
 {float l=dot(vC.rgb,vec3(.3,.6,.1));vC.rgb=mix(vec3(.95,.86,.62)*(.30+1.05*l),vC.rgb,vG);}
 #endif
 vA=vec4(iA.rgb*iA.rgb*4.,iA.a*iA.a*4.);
@@ -104,8 +106,11 @@ vec3 S(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));
 void main(){
 #ifdef SIEVE
 sieve(vP);
+#ifndef LEAF
+if(smoothstep(.45,1.5,length(uCam-vP))<h12(floor(gl_FragCoord.xy)))discard;
+#endif
 #ifdef LEAF
-if(smoothstep(1.3,3.4,length(uCam-vP))<h12(floor(gl_FragCoord.xy)))discard;
+if(smoothstep(1.8,5.0,length(uCam-vP))<h12(floor(gl_FragCoord.xy)))discard;
 #endif
 #endif
 #ifdef ARC
@@ -113,7 +118,7 @@ if(vM.w>uTint.x)discard;
 #endif
 vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=normalize(uCam-vP);vec3 alb=S(vC.rgb);float rough=vC.a;vec3 F0=vec3(.04);vec3 amb=vA.rgb*uAmbK;
 #ifdef PROBE
-{vec4 q=texture(uAmbT,gridUV(vP.xy));amb*=mix(vec3(1.),q.rgb*q.rgb*4.,PROBE);}
+{vec4 q=texture(uAmbD,gridUV(vP.xy));vec3 pl=max(q.rgb*q.rgb*4.,vec3(.42,.37,.33));/* living things never sink into black */amb*=mix(vec3(1.),pl,PROBE);}
 #endif
 float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
 vec3 gw_=S(vC.rgb);
@@ -176,7 +181,7 @@ vec3 gw_=S(vC.rgb);
  c+=gw_*(uGlow.x*vM.z+uGlow.y);
  #endif
  #ifdef ARC
- {float e=smoothstep(.0,.16,vM.y)*smoothstep(1.,.80,vM.y),en=smoothstep(uTint.x,uTint.x-.05,vM.w)*smoothstep(0.,.10,vM.w)*smoothstep(1.,.90,vM.w);float sh=.82+.18*sin(vM.w*60.-uTime*1.7+vM.y*9.)*sin(vM.w*23.+uTime*.9);float a=e*en*uGlow.x;o=vec4(aerial(gw_*sh*1.15,vP)*a,a*.62);return;}
+ {float e=smoothstep(.0,.16,vM.y)*smoothstep(1.,.80,vM.y),en=smoothstep(uTint.x,uTint.x-.05,vM.w)*smoothstep(0.,.10,vM.w)*smoothstep(1.,.90,vM.w);float sh=.82+.18*sin(vM.w*60.-uTime*1.7+vM.y*9.)*sin(vM.w*23.+uTime*.9);float a=e*en*uGlow.x*smoothstep(3.5,9.,length(uCam-vP));o=vec4(aerial(gw_*sh*1.15,vP)*a,a*.62);return;}
  #endif
  o=vec4(aerial(max(c,0.),vP),cov);}`;
 const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',far:'FAR',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS',fur:'FUR',gloss:'GLOSS'};
