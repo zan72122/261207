@@ -1,0 +1,12 @@
+{
+  "name": "q06-takara-no-chizu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "trial": "node tools/trial.mjs",
+    "pool": "node tools/make-pool.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/test-board.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.28.0", "three": "^0.180.0" }
+}
