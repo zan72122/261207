@@ -99,7 +99,9 @@ const cached = (key, make) => {
   if (!memo.has(key)) memo.set(key, make());
   return memo.get(key);
 };
-export const ball = (seg = 20) => cached('b' + seg, () => new SphereGeometry(1, seg, max(6, round2(seg * 0.7))));
+// lod.k below 1 makes the same shapes with fewer triangles, for whoever stands far away.
+export const lod = { k: 1 };
+export const ball = (seg = 20) => (lod.k < 1 && (seg = max(7, round2(seg * lod.k))), cached('b' + seg, () => new SphereGeometry(1, seg, max(6, round2(seg * 0.7)))));
 const round2 = (x) => Math.round(x);
 export const dome = (seg = 20) => cached('d' + seg, () => new SphereGeometry(1, seg, round2(seg * 0.4), 0, TAU, 0, PI / 2));
 export const torus = (R, r, a = 10, b = 28, arc = TAU) => new TorusGeometry(R, r, a, b, arc);
@@ -150,6 +152,7 @@ export function spline2(prof, n = 4) {
 
 // Tube with a radius per control point and rounded ends.
 export function limb(points, radii, seg = 14, rad = 10) {
+  if (lod.k < 1) { seg = max(3, round2(seg * lod.k)); rad = max(5, round2(rad * lod.k * 1.4)); }
   const curve = new CatmullRomCurve3(points.map((p) => (Array.isArray(p) ? V(...p) : p)), false, 'centripetal');
   const fr = curve.computeFrenetFrames(seg, false);
   const rAt = (t) => {
@@ -232,6 +235,31 @@ export function star(r = 1, k = 0.52, n = 5, round = 0.12) {
     p.push([cos(a) * q, sin(a) * q]);
   }
   return poly(p, r * round);
+}
+
+// Several finished meshes frozen into one: [[geometry, matrix], ...]
+export function fuse(list) {
+  const out = new BufferGeometry(), nv = list.reduce((n, [g]) => n + g.attributes.position.count, 0), I = [];
+  for (const [name, w] of [['position', 3], ['normal', 3], ['color', 3], ['surf', 2]]) {
+    const A = new Float32Array(nv * w);
+    let o = 0;
+    for (const [g, m] of list) {
+      const a = g.attributes[name];
+      _n.copy(m).invert().transpose();
+      for (let i = 0; i < a.count; i++, o += w) {
+        if (w === 2) { A[o] = a.getX(i); A[o + 1] = a.getY(i); continue; }
+        _v.fromBufferAttribute(a, i);
+        if (name === 'position') _v.applyMatrix4(m); else if (name === 'normal') _v.transformDirection(_n);
+        A[o] = _v.x; A[o + 1] = _v.y; A[o + 2] = _v.z;
+      }
+    }
+    out.setAttribute(name, new BufferAttribute(A, w));
+  }
+  let b = 0;
+  for (const [g] of list) { for (const i of g.index.array) I.push(b + i); b += g.attributes.position.count; }
+  out.setIndex(I);
+  out.computeBoundingSphere();
+  return out;
 }
 
 /* ---------- material ---------- */

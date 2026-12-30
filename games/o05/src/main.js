@@ -6,10 +6,10 @@ import {
 import { PI, TAU, sin, cos, abs, min, max, sqrt, hypot, floor, clamp, mix, smooth, damp, outBack, outCubic, outElastic, rnd, pick, shuffle, tween, after, runTweens, Spring, atan2, sign, AREA } from './util.js';
 import { clay, glowClay, Kit, box, V, puff, heart } from './geo.js';
 import { ITEMS, NAMES, itemGeo, BIGS, bigGeo } from './items.js';
-import { Critter, mitten, PINK, SKY } from './critters.js';
+import { farFriend, Critter, mitten, PINK, SKY } from './critters.js';
 import { roomLight } from './light.js';
 import { buildShop, buildDoors, Basket, BK, LANE, REG, SLOTS, TOP_Y, paperBag, cashier, PartyBall, cordBetween, capsule, CUPS, Blind, wishCloud } from './stage.js';
-import { buildMeadow, Cloth, Flowers, PIC, CLOTH } from './picnic.js';
+import { buildMeadow, Cloth, Flowers, onHill, PIC, CLOTH } from './picnic.js';
 import { World } from './physics.js';
 import { FX, CANDY } from './fx.js';
 import { S } from './audio.js';
@@ -132,7 +132,7 @@ const pan = (x) => clamp((x - view.x) / 7, -1, 1);
 let time = 0, phase = 'door', phaseT = 0;
 const G = {
   trip: 0, fill: 0, cap: 8, order: [], first: null, last: null, air: 0, combo: 0, comboT: 0,
-  ev: {}, turn: 0, turnSide: -1, turnT: -9, first1: 0, blinds: 0, day: [], eaten: 0,
+  ev: {}, born: 1, turn: 0, turnSide: -1, turnT: -9, first1: 0, blinds: 0, day: [], eaten: 0,
   splits: 0, stretches: 0, bigs: 0, lifts: 0, chords: 0, bursts2: 0, helped: 0, duoT: 99, idle: 0, noHold: 9, showerT: 0,
 };
 const goods = [], pairs = [], friends = [];
@@ -404,8 +404,10 @@ function endPair(q, keep) {
 function splitPair(q, dir) {
   const { g, a, b } = q, x = g.b.x, y = g.b.y;
   endPair(q);
+  const twins = { e: null };
   [a, b].forEach((p, i) => {
     const s = i ? 1 : -1, h = new Good(g.name, 'half');
+    h.share = twins;
     h.mesh.position.set(x + dir.x * s * 0.95, y + dir.y * s * 0.95, HOLD_Z);
     h.state = 'free';
     h.moved = true;
@@ -805,7 +807,33 @@ function bigJump() {
 /* ================= friends on the shelf ================= */
 const spot = (i) => { const s = i % 2 ? 1 : -1, n = floor(i / 2); return V(s * (1.72 + n * 1.02), TOP_Y + 0.1, 0.5 + (n % 2) * 0.15); };
 const KEY = 'o05-friends', FS = 0.8;
-const save = (more = []) => { try { localStorage.setItem(KEY, JSON.stringify([...friends.map((f) => f.d), ...more].slice(-10))); } catch (e) { /* private mode */ } };
+// Ten seats in the shop. Nobody disappears: the one who came first moves out to live on the hills by the meadow.
+const FOLK = 'o05-folk', FOLKS = 24, folk = [];
+const eldest = (l) => l.reduce((a, b) => ((b.n || 0) < (a.n || 0) ? b : a));
+const save = (more = []) => {
+  const seats = [...friends.map((f) => f.d), ...more], out = folk.map((f) => f.d);
+  while (seats.length > 10) { const d = eldest(seats); seats.splice(seats.indexOf(d), 1); out.push(d); }
+  try { localStorage.setItem(KEY, JSON.stringify(seats)); localStorage.setItem(FOLK, JSON.stringify(out.slice(-FOLKS))); } catch (e) { /* private mode */ }
+};
+function settle(d) {
+  const i = folk.length, g = farFriend(d.kin, d.hat), p = onHill(i % 3 === 2 ? 1 : 2, PIC + mix(-6, 8.4, (i * 0.618034 + 0.35) % 1), 0.62 + ((i * 0.37) % 1) * 0.3);
+  if (folk.length >= FOLKS) { const f = folk.shift(); p.copy(f.p); f.g.removeFromParent(); }
+  g.position.copy(p);
+  g.scale.setScalar(1.02);
+  scene.add(g);
+  const f = { d, g, p, y: new Spring(0, 190, 9), t: rnd(9) };
+  folk.push(f);
+  return f;
+}
+function runFolk(dt) {
+  for (const f of folk) {
+    f.t += dt;
+    if (f.t > 4.5) { f.t = rnd(2.5); f.y.v += 3.4; }
+    const y = f.y.step(dt);
+    f.g.position.y = f.p.y + abs(y);
+    f.g.rotation.z = sin(f.t * 2.2) * 0.05 + y * 0.1;
+  }
+}
 function addFriend(d, c) {
   c = c || new Critter(d.kin, FS).dress(d.hat, d.hold, d.gem);
   const f = { d, c, cool: 0 };
@@ -1139,6 +1167,7 @@ function openCap(c) {
   if (c.open || !c.ready) return;
   c.open = true;
   note('gift');
+  c.d.n = G.born++;
   save(caps.filter((q) => q.open).map((q) => q.d)); // kept even if the tablet is put away right now
   G.idle = 0;
   S.pop();
@@ -1165,20 +1194,28 @@ function openCap(c) {
   }
 }
 function join() {
-  // The new friends take their places; the earliest of more than ten wave and make room.
-  const news = caps.map((c) => ({ d: c.d, c: c.f }));
-  while (friends.length + news.length > 10) { const f = friends.shift(); f.c.root.removeFromParent(); }
+  // The new friends take their places. With all ten seats taken, the one who came first gives up the seat and walks off to the meadow.
+  const news = caps.map((c) => ({ d: c.d, c: c.f })), leave = [];
   riders[0] = riders[1] = null;
   friends.forEach((f) => (f.ride = undefined));
-  const from = news.map((n) => n.c.root.position.clone()), all = news.map((n) => addFriend(n.d, n.c));
+  const from = news.map((n) => n.c.root.position.clone()), all = news.map((n) => {
+    if (friends.length < 10) return addFriend(n.d, n.c);
+    const old = friends.filter((f) => !news.some((m) => m.d === f.d)).reduce((a, b) => ((b.d.n || 0) < (a.d.n || 0) ? b : a)), i = friends.indexOf(old), f = addFriend(n.d, n.c);
+    friends.pop();
+    friends[i] = f;
+    leave.push(old);
+    note('moveOut');
+    return f;
+  });
   caps = [];
+  leave.forEach((f) => settle(f.d));
   save();
-  return { from, all };
+  return { from, all, leave };
 }
 function goHome() {
   setPhase('back');
   G.trip++;
-  const { from, all } = join();
+  const { from, all, leave } = join();
   seatFriends();
   // What was bought in the morning is kept for the picnic in the evening.
   G.day = belts.filter((g) => !g.used).map((g) => [g.name, g.big ? 'big' : g.half ? 'half' : 'whole']);
@@ -1190,6 +1227,14 @@ function goHome() {
   puppy.busy = true;
   puppy.walk = 1;
   S.toss(0);
+  leave.forEach((f, i) => {
+    // They come the other way, waving.
+    const r = f.c.root;
+    r.rotation.set(0, 1.1, 0);
+    r.scale.setScalar(1.2);
+    f.c.walk = 1;
+    tween(2.6, (k) => { r.position.set(mix(4.4 - i * 1.6, 24, k), abs(sin(k * 26)) * 0.25, 4.4); f.c.wave = 1; f.c.update(1 / 60); }, { ease: (t) => t, done: () => r.removeFromParent() });
+  });
   tween(1.9, (k) => {
     view.x = mix(REG, 0, smooth(k));
     view.zoom = mix(0.74, 1, smooth(k * 1.5));
@@ -1523,7 +1568,14 @@ function picnicSeat(i, n) {
 }
 function goPicnic() {
   setPhase('stroll');
-  const first = riders.filter(Boolean), { from, all } = join();
+  const first = riders.filter(Boolean), { from, all, leave } = join();
+  leave.forEach((f, i) => {
+    // Up the hill, hopping, to a place of their own.
+    const r = f.c.root, q = folk[folk.length - leave.length + i], x = PIC + 3 + i * 1.5;
+    q.g.visible = false;
+    r.scale.setScalar(PS);
+    tween(3.4, (k) => { const u = clamp(k * 1.5 - 0.5); r.position.set(mix(x, q.p.x, u), mix(0, q.p.y, u) + abs(sin(k * 24)) * 0.4, mix(2, q.p.z, u)); r.scale.setScalar(mix(PS, 1.02, u)); f.c.update(1 / 60); }, { ease: (t) => t, done: () => { r.removeFromParent(); q.g.visible = true; q.y.v += 5; fx.stars(q.p.x, q.p.y + 1, q.p.z + 0.5, 6); } });
+  });
   friends.sort((a, b) => (first.includes(b) || all.includes(b)) - (first.includes(a) || all.includes(a)));
   friends.forEach((f, i) => { f.ate = 0; f.seat = picnicSeat(i, friends.length + 1); f.c.up = 0; f.c.root.rotation.set(0, 0, 0); if (!all.includes(f)) { f.c.root.position.copy(f.seat); f.c.root.scale.setScalar(PS); } });
   guest.ate = 0;
@@ -1641,7 +1693,8 @@ function eaterNear(b, r) {
 const likes = (e, n) => e.d.hat === n || e.loves === n;
 function hungry(g) {
   const n = g.big ? g.def.mini : g.name;
-  return eaters().sort((a, b) => a.ate - b.ate - (likes(a, n) - likes(b, n)) * 1.5 || abs(a.c.root.position.x - g.mesh.position.x) - abs(b.c.root.position.x - g.mesh.position.x))[0];
+  const full = (e) => e.ate - likes(e, n) * 1.5 + (g.share && g.share.e === e ? 9 : 0);
+  return eaters().sort((a, b) => full(a) - full(b) || abs(a.c.root.position.x - g.mesh.position.x) - abs(b.c.root.position.x - g.mesh.position.x))[0];
 }
 function feed(g, e) {
   g.state = 'eat';
@@ -1651,7 +1704,12 @@ function feed(g, e) {
   G.eaten++;
   const n = g.name, m = g.mesh, p0 = m.position.clone(), s0 = g.size, best = likes(e, n), p1 = V(), h = pan(e.c.root.position.x);
   note(best ? 'favourite' : 'feed');
-  if (g.half && G.pairHalf) note('share');
+  if (g.share) {
+    // The two halves of one thing, eaten by two friends.
+    const o = g.share.e;
+    if (o && o !== e) { note('share'); after(0.95, () => { for (const q of [o, e]) { q.c.hop(2); q.c.cheer(2.4); mouth(q, mv); fx.hearts(mv.x, mv.y + 0.8, mv.z, 6); } S.yum(0); }); }
+    g.share.e = e;
+  }
   e.c.up = 1;
   e.c.look = 0;
   const at = () => mouth(e, p1);
@@ -1697,6 +1755,7 @@ function bloom(n) {
     note('bloom');
     const p = flowers.add();
     S.bloom(flowers.n);
+    if (folk.length) pick(folk).y.v += 5;
     if (p) fx.stars(p.x, 0.75, p.z + 0.2, 5, 0xffffff, 2);
     try { localStorage.setItem(FKEY, flowers.n); } catch (e) { /* private mode */ }
   });
@@ -1825,6 +1884,10 @@ function down(id, x, y) {
 }
 function pokePeople(p, u) {
   const c = near(p.x, p.y, [puppy, keeper, ...(phase === 'shop' ? [] : friends.map((f) => f.c))], (q) => ({ x: q.root.position.x, y: q.root.position.y + (q === keeper ? 2 : 0.8 * q.root.scale.x), z: q.root.position.z }), 1.0 * u);
+  if (!c && (phase === 'cloth' || phase === 'eat' || phase === 'eve')) {
+    const f = near(p.x, p.y, folk, (q) => ({ x: q.p.x, y: q.p.y + 0.8, z: q.p.z }), 0.7 * u);
+    if (f) { p.used = true; f.y.v += 6; S.friend(folk.indexOf(f) % 5, pan(f.p.x)); fx.hearts(f.p.x, f.p.y + 1.6, f.p.z + 0.5, 3); return true; }
+  }
   if (!c) return false;
   c.cheer(1.2);
   c.hop(1);
@@ -2006,12 +2069,14 @@ function runHints(dt) {
 
 function meadowHints() {
   mits.forEach((m) => (m.visible = false));
+  hint.kind = null;
   if (phase === 'cloth') {
     // One mitten at each corner, pulling outwards.
     spread.forEach((s, i) => {
       if (s.done || puppy.pull || [...ptr.values()].some((p) => p.kind === 'corner' && p.obj === i)) return;
       const m = mits[i], k = (time * 0.7) % 1, d = i ? 1 : -1;
       cloth.corner(i, cnr);
+      hint.kind = 'corner';
       m.visible = true;
       m.position.set(cnr.x + d * (0.15 + smooth(k * 1.5 - 0.2) * 1.3), cnr.y + 0.35, cnr.z + 0.5);
       m.rotation.set(-0.3, 0, -d * 0.5);
@@ -2022,6 +2087,7 @@ function meadowHints() {
     if (!g) return;
     const m = mits[0], e = hungry(g), k = clamp((G.idle - 2.2) / 2.6), t = smooth(k * 1.6 - 0.3);
     mouth(e, mv);
+    hint.kind = 'feed';
     m.visible = true;
     m.position.set(mix(g.b.x, mv.x, t), mix(g.b.y + 0.3, mv.y, t), mix(g.b.z + 0.8, 1.6, t));
     m.rotation.set(-0.3, 0, 0.25);
@@ -2076,7 +2142,7 @@ function update(dt) {
   }
   if (phase === 'cloth' || phase === 'eat') runHints(dt);
   if (view.x < 14) { runCups(dt); runWishes(dt); }
-  if (view.x > 38) { runCloth(dt); flowers.step(dt); }
+  if (view.x > 38) { runCloth(dt); flowers.step(dt); runFolk(dt); }
   runMarks();
   for (const g of goods) if (g.state !== 'ride') syncGood(g, dt);
   if (big && big.g.state === 'top') {
@@ -2154,7 +2220,9 @@ function warm() { if (later.length) later.shift()(); }
 resize();
 try {
   const old = JSON.parse(localStorage.getItem(KEY) || '[]');
-  for (const d of old.slice(-10)) if (ITEMS[d.hat] && ITEMS[d.hold] && /^(bunny|bear|mouse|frog|penguin)$/.test(d.kin)) addFriend(d);
+  const ok = (d) => d && ITEMS[d.hat] && ITEMS[d.hold] && /^(bunny|bear|mouse|frog|penguin)$/.test(d.kin);
+  for (const d of old.slice(-10)) if (ok(d)) { d.n = +d.n || 0; addFriend(d); G.born = max(G.born, d.n + 1); }
+  for (const d of JSON.parse(localStorage.getItem(FOLK) || '[]').slice(-FOLKS)) if (ok(d)) settle(d);
 } catch (e) { /* start with an empty shelf */ }
 try { const n = clamp(floor(+localStorage.getItem(FKEY) || 0), 0, flowers.cap); for (let i = 0; i < n; i++) flowers.add(true); } catch (e) { /* bare lawn */ }
 seatFriends();
@@ -2169,7 +2237,7 @@ ball.g.visible = false;
 ball.ropes.forEach((r) => (r.visible = false));
 placeCam();
 if (/[?&]debug/.test(location.search)) {
-  window.__o05 = { G, W, cups, blinds, wishes, riders, clashes, spread, cloth, flowers, eaters, mouth: (e) => { const v = V(); mouth(e, v); return v; }, PIC, CUPS, goods, slots, friends, hold, pairs, ptr, view, S, PB, pull, get caps() { return caps; }, get belts() { return belts; }, get big() { return big; }, get hint() { return hint; }, get phase() { return phase; }, basket, puppy, down, move, up, update, toScreen: (x, y, z) => { const s = toScreen(x, y, z); return [s.x, s.y]; }, render: () => gl.render(scene, cam), info: gl.info, GRIP, REG, LANE };
+  window.__o05 = { folk, G, W, cups, blinds, wishes, riders, clashes, spread, cloth, flowers, eaters, mouth: (e) => { const v = V(); mouth(e, v); return v; }, PIC, CUPS, goods, slots, friends, hold, pairs, ptr, view, S, PB, pull, get caps() { return caps; }, get belts() { return belts; }, get big() { return big; }, get hint() { return hint; }, get phase() { return phase; }, basket, puppy, down, move, up, update, toScreen: (x, y, z) => { const s = toScreen(x, y, z); return [s.x, s.y]; }, render: () => gl.render(scene, cam), info: gl.info, GRIP, REG, LANE };
 }
 if (!/[?&]debug=step/.test(location.search)) requestAnimationFrame(loop);
 else { update(1 / 60); while (later.length) warm(); gl.render(scene, cam); }

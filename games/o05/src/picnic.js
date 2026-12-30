@@ -10,6 +10,19 @@ const EDGE = 39; // where the shop floor ends
 export const CLOTH = { w: 4.7, z0: 1.25, z1: 4.45 };
 const quad = new PlaneGeometry(1, 1);
 
+// Three rows of hills, softer the farther they are.
+const HILLS = [];
+[[-13, 1.0, 0xc3b8d8, 7], [-10, 0.2, 0xa9c9a4, 6.4], [-7, -0.8, 0x9ed08a, 5.6]].forEach(([z, y, h, r], row) => {
+  for (let i = 0; i < 5; i++) HILLS.push({ row, h, r, ry: 4.1 + ((i * 7) % 3) * 0.7, x: PIC + (i - 2) * 6.6 + (z % 3) * 1.6, y: y - 2.2, z });
+});
+// A point on the face of the nearest hills, t = how far up.
+export function onHill(row, x, t) {
+  let best = null, by = -9;
+  for (const q of HILLS) if (q.row === row) { const d = 1 - ((x - q.x) / q.r) ** 2, top = d > 0 ? q.y + q.ry * Math.sqrt(d) : -9; if (top > by) { by = top; best = q; } }
+  const d = 1 - ((x - best.x) / best.r) ** 2, foot = row === 2 ? 0.5 : 1.6, y = mix(foot, by - 0.12, t), u = (y - best.y) / best.ry;
+  return V(x, y, best.z + 1.4 * Math.sqrt(max(0, d - u * u)));
+}
+
 export function buildMeadow(scene) {
   // Sky: painted, never shaded.
   const g = new PlaneGeometry(64, 26, 1, 24), P = g.attributes.position, C = new Float32Array(P.count * 3), c = new Color();
@@ -36,9 +49,9 @@ export function buildMeadow(scene) {
   scene.add(sun);
 
   const k = new Kit();
-  // Clouds and three rows of hills, softer the farther they are.
+  // Clouds and hills.
   for (const [x, y, s] of [[-9, 11, 1.5], [1.5, 12.3, 1.15], [11, 10.4, 1.3]]) for (const [a, b, r] of [[-1, 0, 0.8], [0, 0.25, 1.1], [1.1, 0, 0.85], [0.3, -0.15, 1.2]]) k.add(ball(16), 0xffe6de, { p: [PIC + x + a * s, y + b * s, -14.5], s: [r * s, r * 0.62 * s, 0.4], rough: 1 });
-  for (const [z, y, h, n, r] of [[-13, 1.0, 0xc3b8d8, 5, 7], [-10, 0.2, 0xa9c9a4, 5, 6.4], [-7, -0.8, 0x9ed08a, 5, 5.6]]) for (let i = 0; i < n; i++) k.add(ball(26), h, { p: [PIC + (i - (n - 1) / 2) * 6.6 + (z % 3) * 1.6, y - 2.2, z], s: [r, 4.1 + ((i * 7) % 3) * 0.7, 1.4], rough: 1 });
+  for (const q of HILLS) k.add(ball(26), q.h, { p: [q.x, q.y, q.z], s: [q.r, q.ry, 1.4], rough: 1 });
   scene.add(k.mesh({ ao: 0, cast: false, receive: false }));
   // Ground: one soft lawn with darker tufts.
   k.add(quad, 0x9ddb7d, { p: [PIC, 0, 0], r: [-PI / 2, 0, 0], s: [34, 15, 1], rough: 0.95, grain: 0.3 });
@@ -135,11 +148,12 @@ export class Flowers {
     this.im = [[0xff8fb2, 0xffe26b], [0xffffff, 0xffc23f], [0x7cc6f8, 0xfff0b0]].map(([a, b]) => { const m = new InstancedMesh(make(a, b), clay, cap / 3); m.count = 0; m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; });
     this.m = new Matrix4(); this.q = new Quaternion(); this.e = new Euler(); this.v = new Vector3(); this.s = new Vector3();
   }
-  // Rows from the back of the lawn to the front corners, never on the cloth.
+  // The first ones grow beside the cloth; then they climb the hills, where nobody's head is in the way.
   spot(i) {
     const u = (i * 0.618034 + 0.13) % 1, w = (i * 0.754877 + 0.4) % 1;
-    if (i % 4 === 3) { const s = i % 8 === 3 ? -1 : 1; return V(PIC + s * mix(5.5, 7.4, u), 0, mix(1.2, 5.6, w)); }
-    return V(PIC + mix(-5.6, 7.2, u), 0, mix(-1.7, -4.4, w));
+    if (i % 4 === 0) return V(PIC + (i % 8 ? -1 : 1) * mix(5.4, 7.6, u), 0, mix(-0.9, -4.2, w));
+    if (i % 4 === 1 && i < 30) return V(PIC + mix(-5.2, 6.6, u), 0, mix(-2.6, -4.8, w));
+    return onHill(i % 5 === 4 ? 1 : 2, PIC + mix(-6.4, 8.4, u), mix(0.1, 0.92, w));
   }
   add(quiet) {
     if (this.n >= this.cap) {
@@ -155,7 +169,7 @@ export class Flowers {
     return this.spot(i);
   }
   put(i) {
-    const p = this.spot(i), g = this.grow[i], k = (g < 1 ? 1 + sin(g * PI) * 0.35 : 1) * smooth(g) * (0.95 + ((i * 7) % 5) * 0.09) * 1.15;
+    const p = this.spot(i), g = this.grow[i], k = (g < 1 ? 1 + sin(g * PI) * 0.35 : 1) * smooth(g) * (0.95 + ((i * 7) % 5) * 0.09) * (p.z < -5 ? 1.45 : 1.15);
     this.m.compose(p, this.q.setFromEuler(this.e.set(-0.12, sin(i * 9) * 0.35, sin(i * 5) * 0.12)), this.s.set(k, k, k));
     this.im[i % 3].setMatrixAt(Math.floor(i / 3), this.m);
     this.im[i % 3].instanceMatrix.needsUpdate = true;

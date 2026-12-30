@@ -1,7 +1,7 @@
 // Everyone who lives in the shop. A critter is a handful of merged meshes
 // (body, head, two arms, eyes) so it can breathe, blink, wave and hop.
-import { Group, Mesh, MeshStandardMaterial, Color } from 'three';
-import { Kit, V, ball, dome, torus, cyl, box, turned, limb, puff, poly, heart, clay } from './geo.js';
+import { Group, Mesh, MeshStandardMaterial, Color, Matrix4 } from 'three';
+import { Kit, V, ball, dome, torus, cyl, box, turned, limb, puff, poly, heart, clay, lod, fuse } from './geo.js';
 import { PI, TAU, sin, cos, max, min, abs, clamp, smooth, rnd, Spring } from './util.js';
 import { itemGeo, ITEMS } from './items.js';
 
@@ -147,6 +147,25 @@ const mesh = (geo, cast = true) => {
   m.receiveShadow = true;
   return m;
 };
+
+// The same friend seen from far away: one mesh and a hat, arms up, for the hills behind the picnic.
+export function farFriend(kind, hat) {
+  const g = new Group(), at = (x, y, z, r = 0) => new Matrix4().makeRotationZ(r).setPosition(x, y, z);
+  const m = new Mesh(G('far' + kind, () => {
+    lod.k = 0.45;
+    const parts = [[bodyGeo(kind), at(0, 0, 0)], [headGeo(kind), at(0, 0.66, 0.02)], [eyeGeo(kind, true), at(0, 0.66 + EYE[kind][1], 0.02)]];
+    const arm = armGeo(kind);
+    lod.k = 1;
+    for (const s of [-1, 1]) parts.push([arm, new Matrix4().makeRotationZ(s * 2.2).scale(V(s, 1, 1)).setPosition(0.25 * s, 0.6, 0.06)]);
+    return fuse(parts);
+  }), clay);
+  const h = new Mesh(itemGeo(hat, false), clay), d = ITEMS[hat], s = 0.62;
+  h.scale.setScalar(s);
+  h.position.set(0, 0.66 + (kind === 'frog' ? 0.78 : kind === 'bunny' ? 0.76 : 0.8) + d.bot * s - 0.03, 0.05);
+  h.rotation.set(-0.08, d.turn ? d.turn * 0.6 : 0, 0.1);
+  g.add(m, h);
+  return g;
+}
 
 export class Critter {
   constructor(kind, scale = 1) {
