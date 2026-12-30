@@ -60,7 +60,7 @@ export class Mount {
   }
   // だれも乗っていない時の暮らし：満ちたら岸へ、引いたら帰る
   alone(dt) {
-    const g = this.g, C = this.C, H = this.home; if (g.phase === 'glow' && this.st === 'rest' && g.pt > 2.5 && !this.tried) { this.tried = 1; const q = this.shore(); if (q) { this.path = q.P; this.k = 1; this.pt = 0; this.st = 'go'; this.dk = q; } }
+    const g = this.g, C = this.C, H = this.home; this.greet(dt); if (g.phase === 'glow' && this.st === 'rest' && g.pt > 2.5 && !this.tried) { this.tried = 1; const q = this.shore(); if (q) { this.path = q.P; this.k = 1; this.pt = 0; this.st = 'go'; this.dk = q; } }
     if (g.phase !== 'glow') this.tried = 0;
     if (this.st === 'go' && !this.path) { this.st = 'drink'; this.face = this.dk.yaw; this.dt = 0; this.stamp(true); }
     else if (this.st === 'drink' && this.face === undefined) { this.dt += dt; const u = this.dt % 11, on = u > 0.4 && u < 7.5 && g.phase === 'glow'; if (on) { const y = C.yaw, r = 1.52 * CS; C.lip = [C.p[0] + Math.sin(y) * r, W.pool + 0.004, C.p[2] + Math.cos(y) * r]; C.lipA = 0.80; if (C.lk > 0.95 && (this.rt = (this.rt || 0) - dt) < 0) { this.rt = 0.85; const q = C.lips; g.ring(q[0], q[2], 0.45); g.audio('sip', { pan: g.pan(C.p) }); } C.chewT = C.lk > 0.95 ? 0.6 : 0; } else { C.lip = null; C.chewT = undefined; } if (g.phase !== 'glow' && this.dt > 0.5) { C.lip = null; C.chewT = undefined; if (C.lk <= 0.01) this.goHome(); } }
@@ -68,6 +68,8 @@ export class Mount {
     else if (this.st === 'turn' && this.face === undefined) { this.st = 'rest'; C.kT = 1; this.set = 1; }
     if (this.st === 'rest' && this.set && C.down) { this.set = 0; this.still(true); this.stamp(true); } if (this.st === 'rest' && C.kT === 0 && !this.path && !this.set) { C.kT = 1; this.set = 1; }
   }
+  // 姫が近くに来たら、そちらを向いて耳を動かし、鈴をひとつ鳴らす（ひとりで気づけるように）
+  greet(dt) { const C = this.C, p = this.A.pos, d = Math.hypot(C.p[0] - p[0], C.p[2] - p[2]), on = d < 7 && this.st === 'rest' && this.g.phase !== 'hush' && this.g.phase !== 'bloom'; if (on) { C.lookT = [p[0], p[1] + 1.1, p[2]]; if ((this.gt = (this.gt ?? 1.2) - dt) < 0 && !this.L.cur) { this.gt = 13; C.nod = 1; C.ear = [1, 1]; this.g.audio('jingle', { pan: this.g.pan(C.p) }); } } else if (this.gon) C.lookT = null; this.gon = on; }
   goHome() { const C = this.C, P = this.g.flow.walk([C.p[0], C.p[2]], [this.home[0], this.home[1]], 0.6, true); if (P) { P.push([this.home[0], this.home[1]]); this.path = P; this.k = 1; this.pt = 0; this.st = 'back'; } else { this.st = 'rest'; C.kT = 1; this.set = 1; } }
   // いちばん近い、乾いた広い所
   dry() { const f = this.g.flow, p = this.C.p, t = f.snap(p[0], p[2], 40, (k) => f.s[k] - W.pool > -0.03, f.okW); if (t < 0) return null; const P = f.walk([p[0], p[2]], [at(t % N), at(Math.floor(t / N))], 0.9, true); return P && P.length > 1 ? P : null; }

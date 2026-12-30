@@ -37,6 +37,8 @@ export class Life {
     if (this.tea && this.teaIds.has(root)) return 'tea'; if (this.seats.has(root)) return root === this.picnic ? 'stars' : 'rest'; return o.type(root) === 'tree' && DATES.test(o.name(i)) ? 'dates' : '';
   }
   map() { const m = {}; for (let i = 0; i < this.o.n; i++) { const w = this.what(i); if (w) (m[w] || (m[w] = [])).push(i); } return m; }
+  // 満ちた夜、手が止まっていたら、港の渡し舟がゆれて船頭がおじぎをする（舟に乗れることの合図）
+  beckon(dt) { const g = this.g; if (g.phase !== 'glow' || g.pt < 4 || g.pt > 58 || this.cur || g.goal || g.idle < 3) return; if (this._f && this._f.active) return; if ((this.bk = (this.bk || 0) - dt) > 0) return; this.bk = 8; const b = [...this.boats], F = this.A.floats.find((f) => f.boat && f.ride.includes(b[b.length - 1])); if (!F) return; g.react(F.g, 'boat', 1, 0.8); g.audio('wood', { pan: g.pan(this.o.at(F.g)) }); g.after(0.5, () => { for (const i of F.ride) g.react(i, 'bow', 1, 0.9); }); }
   // ---- 触られた物に、暮らしの続きがあるか
   begin(i) {
     const root = this.o.root(i), g = this.g, c = this.cur, w = this.what(i); if (w === 'ride') return this.mount.tap(); if (w === 'ferry') return g.phase === 'glow' && this.ferry.call();
@@ -61,7 +63,7 @@ export class Life {
   side(yaw, tgt, D, pit = 0.16, want = 0.75) { const f = (x, y, z) => W.block && this.A.cam.free([x, y, z]) >= 0; let b = yaw + want, bs = -1; for (const a of [want, -want, 0.35, -0.35, 1.2, -1.2, 1.7, -1.7, 0]) { const y = yaw + a; let n = 0; for (let t = 0.6; t <= D; t += 0.2) { if (!f(tgt[0] + Math.sin(y) * t * Math.cos(pit), tgt[1] + Math.sin(pit) * t, tgt[2] + Math.cos(y) * t * Math.cos(pit))) break; n = t; } if (n > bs + 0.35) { bs = n; b = y; } if (n > D - 0.3) break; } return { yaw: b, pitch: pit, dist: Math.min(D, Math.max(1.7, bs)), tgt }; }
   restView(s) { const t = [s.x, s.y + 0.42, s.z]; this.view(this.side(s.yaw, t, 3.4)); }
   // ---- 毎コマ
-  update(dt) {
+  update(dt) { this.beckon(dt);
     const c = this.cur, R = this.A.rig, g = this.g; if (this._f) this._f.update(dt); this.camStep(dt); this.falling(dt); if (!this.cur) return; if (c !== this.cur) return; c.t += dt; if (R.sk >= 1) c.k += dt;
     if (c.n === 'ride' && c.out && !c.exit) return; if (c.out) { c.ot += dt; c.busy -= dt; for (const k in c.obj) { const q = c.obj[k]; if (q.back !== undefined) q.back = Math.min(1, q.back + dt / 0.55); } if (c.busy <= 0) { if (R.seat && R.sd > 0) R.rise(c.exit); if (!R.seat) { this.cur = null; const f = this.next; this.next = null; if (f) f(); } } return; }
     if (c.n === 'tea') this.teaStep(dt, c); else if (c.n === 'stars') this.starStep(dt, c); else if (c.n === 'pick') this.pickStep(dt, c); else if (c.n === 'feed') { if (c.who === 'camel') this.mount.feedStep(dt, c); else this.feedStep(dt, c); } void g;
