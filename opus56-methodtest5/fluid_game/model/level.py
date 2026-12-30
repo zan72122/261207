@@ -23,7 +23,7 @@ POOL=(3.0,7.55,1.80,1.45); BEDS=[(6.3,8.0,.95),(8.35,5.75,1.0),(5.3,4.3,.95)]
 BROOK=spline([(9.1,5.45),(9.9,5.05),(10.75,4.75),(11.3,4.65)]); RIVER=spline([(11.3,4.65),(12.6,4.5),(14.0,4.15),(15.4,3.55),(16.6,2.9),(17.6,2.0),(18.2,1.0),(18.4,-.4)])
 RACE=spline([(13.2,4.35),(13.75,5.1),(14.6,6.35),(16.0,7.35),(17.6,7.6),(19.2,7.6),(20.42,7.6)]); WHEEL=dict(c=[21.2,7.6,.66],R=.86,Ri=.60,hw=.36,n=12)
 TAIL=spline([(21.1,7.6),(22.2,7.5),(23.2,7.0),(24.2,6.5)]); LAKE=(26.3,5.9,3.1,2.25); ISLE=(27.9,6.75,.85); LEAK=spline([(26.0,4.3),(25.9,3.4),(25.7,2.2),(25.6,.8),(25.6,-.4)]); GATE=dict(p=[25.92,3.45],a=[1.,.06]); SPILL=spline([(29.0,5.7),(29.9,5.6),(31.2,5.5)])
-LEVEL=dict(pool=3.29,race=1.62,lake=.10)
+LEVEL=dict(pool=3.29,race=1.62,lake=.015)
 def terrace(x,y):
     a=3.24-.024*np.clip(x-4.3,0,6); b=1.96-.008*(x-10.5); c=.27+0*x
     e1=10.75+.35*np.sin(y*.9+.5)+.25*np.sin(y*2.1); e2=20.78+.28*np.sin(y*1.1+2.)*ss(1.2,2.2,np.abs(y-7.6)); z=a+(b-a)*ss(-.16,.16,x-e1); z=z+(c-z)*ss(-.16,.16,x-e2); return z
@@ -52,9 +52,9 @@ def ground(x,y,smooth=False):
     z=cut(z,RIVER,[1.52,1.50,1.48,1.44,1.40,1.36,1.30,1.24],.20,.34); z=cut(z,RACE,[1.63,1.62,1.61,1.60,1.58,1.57,1.56],.20,.28)
     # wheel pit, tail water, lake
     wx,wy,_=WHEEL['c']; m=ss(1.06,.94,np.abs(x-wx-.02))*ss(.62,.50,np.abs(y-wy)); z=z*(1-m)+np.minimum(z,-.30)*m; z=cut(z,TAIL,[-.20,-.21,-.22,-.25],.36,.4)
-    lx,ly,la,lb=LAKE; q=np.hypot((x-lx)/la,(y-ly)/lb)+noise(x,y,.7,13)*.16; m=ss(1.06,.70,q); z=z*(1-m)+np.minimum(z,-.25+.03*noise(x,y,2,14))*m
+    lx,ly,la,lb=LAKE; q=np.hypot((x-lx)/la,(y-ly)/lb)+noise(x,y,.7,13)*.16; m=ss(1.06,.70,q); z=z*(1-m)+np.minimum(z,-.225+.025*noise(x,y,2,14))*m
     ix,iy,ir=ISLE; q=np.hypot(x-ix,y-iy)/ir+noise(x,y,1.5,15)*.2; z=np.maximum(z,-.45+.95*ss(1.15,.45,q))
-    z=cut(z,LEAK,[-.27,-.36,-.50,-.62,-.80],.34,.34); z=cut(z,SPILL,[LEVEL['lake']-.07,LEVEL['lake']-.14,-.3],.3,.4)
+    z=cut(z,LEAK,[-.27,-.36,-.50,-.62,-.80],.34,.34); z=cut(z,SPILL,[-.120,-.18,-.32],.36,.36)
     return z
 def base_out(x,y):
     """ground without any water works, defined everywhere (the land around the playable grid)"""
