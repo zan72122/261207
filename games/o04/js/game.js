@@ -92,8 +92,8 @@ function chainStep(dt) {
   if (c.k >= c.n && c.t > c.d + c.n*step + .1) { S.chain = null; if (c.n >= 3) { S.scale = .32; } finish(c); }
 }
 function burst(f, k, n) {
-  const s = f.s, m = s.m.slice(), T = tint(f.mix), big = f.i === GIANT, R = s.S; s.normals();
-  const sp = Math.random() < .5 ? 1 : -1, col = T.c, back = g.half(s, -1, f.seed), front = g.half(s, 1, f.seed), base = { c: col, r: T.r, seed: f.seed, kind: f.kind, rings: f.rings, S: R };
+  const s = f.s, m = s.m.slice(), T = tint(f.mix), big = f.i === GIANT, R = s.S, tidy = s.tidy();
+  const sp = Math.random() < .5 ? 1 : -1, col = T.c, back = g.half(tidy, -1, f.seed), front = g.half(tidy, 1, f.seed), base = { c: col, r: T.r, seed: f.seed, kind: f.kind, rings: f.rings, S: R };
   /* 奥の半分：断面を見せてから、ロープへ飛んでいく。大すいかはその場に残る */
   halves.push({ ...base, m: back, p: m.slice(), p0: m.slice(), t: 0, mode: big ? 'stay' : 'fly', slot: big ? -1 : S.count + k, d: big ? 0 : .62 + k*.10, sx: big ? -sp*1.75 : 0, sc: 1, lift: 1 });
   let hi = 0; { const u = g.up[1], w = -g.fw[1]; for (let i = 0; i < N*3; i += 3) { const a = [s.x[i]-m[0], s.x[i+1]-m[1], s.x[i+2]-m[2]]; hi = Math.max(hi, v3.dot(a, g.fw)*-w - v3.dot(a, g.up)*u); } } // うら返して立てたときの足もと
@@ -220,7 +220,7 @@ function update(rdt) {
   /* 押しつづける・ひっぱる */
   let strL = 0, strP = 0, strS = 1;
   for (const p of ptrs.values()) { const c = p.c; if (!c || !p.f.on) continue; const held = S.t - p.t0, f = p.f;
-    if (c.carry) { strL = .02 + Math.min(.05, Math.hypot(...f.s.fv)*.006); strP = c.pull*.6; strS = f.s.S; f.dirty = true; if (f.G < 1) { work(f, dt*.22, 1, c); f.s.creep(8 * Math.min(1, c.pull), dt, c); } }
+    if (c.carry) { strL = .02 + Math.min(.05, Math.hypot(...f.s.fv)*.006); strP = c.pull*.6; strS = f.s.S; f.dirty = true; if (f.G < 1) { work(f, dt*.22, 1, c); f.s.creep(8 * Math.min(1, c.pull), dt, c); const t = v3.sub(c.T, f.s.m), z = v3.dot(t, g.fw); f.s.droop(v3.norm(v3.sub(t, v3.mul(g.fw, z))), dt*.45*Math.min(1, c.pull)); } }
     else if (c.pull > .2) { const sp = Math.abs(c.pull - (p.lp || c.pull)) / rdt; work(f, dt*.17*Math.min(1.3, c.pull) + Math.min(.02, sp*dt*.05), 1, c); f.s.creep(2.3 * Math.min(1, c.pull) * (f.G < 1 ? 1 : .5), dt, c); f.dirty = true; strL = Math.max(strL, .02 + Math.min(.12, sp*.05)); strP = c.pull; strS = f.s.S; }
     else if (held > .26) { work(f, dt*.25, 2, c); f.s.creep(f.G < 1 ? .9 : .4, dt, c); if (Math.random() < dt*7) part(1, v3.add(c.T, [rnd(-.3,.3), rnd(0,.3), .2]), [rnd(-.3,.3), rnd(.7,1.4), .2], { l:.7, s:.07, s1:.02, a:.8, c: disp(tint(f.mix).c) }); }
     p.lp = c.pull; }

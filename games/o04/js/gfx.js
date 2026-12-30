@@ -103,6 +103,10 @@ class Gfx {
     for (let n = 0; n < 5; n++) { const o = alp.slice(); for (let i = 0; i < A; i++) alp[i] = (o[(i+A-1)%A] + 2*o[i] + o[(i+1)%A])/4; }
     const at = (i, al) => v3.norm(v3.add(v3.mul(flat[i%A], Math.cos(al)), v3.mul(m, Math.sin(al))));
     const rim = [], rimP = []; let off = 0; for (let i = 0; i <= A; i++) { const r = at(i, alp[i%A] + zz(i%A)); rim.push(r); this.sample(soft.x, r[0],r[1],r[2], t); rimP.push(v3.sub(t, cen)); if (i < A) off += v3.dot(rimP[i], m)/A; }
+    /* ふちが途中で逆もどりすると、断面が折れて破片に見える。角度がいつも前へ進むように、足りない所だけをならす */
+    { const st = 6.2832/A, th = [], rr = []; let pv = 0; for (let i = 0; i < A; i++) { const x = v3.dot(rimP[i], a), y = v3.dot(rimP[i], b); let h = Math.atan2(y, x); if (i) h -= 6.2832*Math.round((h - pv - st)/6.2832); th.push(pv = h); rr.push(Math.hypot(x, y)); }
+      for (let n = 0, bad = 1; n < 60 && bad; n++) { bad = 0; for (let i = 0; i < A; i++) { const j = (i+1)%A, up = i === A-1 ? 6.2832 : 0, e = st*.2 - (th[j] + up - th[i]); if (e > 1e-5) { bad = 1; th[i] -= e*.5; th[j] += e*.5; } } }
+      for (let i = 0; i < A; i++) { const z = v3.dot(rimP[i], m), c = Math.cos(th[i])*rr[i], s = Math.sin(th[i])*rr[i]; rimP[i] = [a[0]*c + b[0]*s + m[0]*z, a[1]*c + b[1]*s + m[1]*z, a[2]*c + b[2]*s + m[2]*z]; } rimP[A] = rimP[0]; }
     const mid = v3.mul(m, off);
     for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const u = j/B, al = alp[i%A] + zz(i%A), dr = j ? at(i, al + (side*1.5708 - al)*u) : rim[i]; let p; if (j) { this.sample(soft.x, dr[0],dr[1],dr[2], t); p = v3.sub(t, cen); } else p = rimP[i]; const n = v3.norm(this.sample(soft.nor, dr[0],dr[1],dr[2], t).slice()); put(p, n, dr, 0, 0, 0); }
     const cn = v3.mul(m, -side);

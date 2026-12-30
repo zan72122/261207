@@ -1,4 +1,11 @@
-/* 向き×長さで、のび（もとの形の長短比）／育ちを測る。別の版のフォルダを渡すと、同じ操作で比べられる。 node tools/pull.js [フォルダ] */
-const root = process.argv[2] || require('path').join(__dirname, '..');const {open}=require(root + '/tools/shot.js');
-(async()=>{const o=await open({w:1194,h:834});const r=await o.p.evaluate(()=>{const out=[];O04.S.touched=true;O04.H.cool=1e9;run(1);const el=f=>{const q=f.s.q;let mx=0,mn=9;for(let k=0;k<q.length;k+=3){const l=Math.hypot(q[k],q[k+1],q[k+2]);mx=Math.max(mx,l);mn=Math.min(mn,l)}return (mx/mn).toFixed(2)};
- const f=O04.fruits[5];for(const [n,a] of [['横',0],['ななめ',.8],['上',1.57],['下',-1.2]])for(const d of [1.5,2.5]){f.G=.1;f.C=0;f.ripe=f.seen=false;f.mix=[0,.2,0];f.s.reset(O04.size(f,.1));f.s.hx=f.sx=0;f.s.hz=f.sz=2;f.s.place();run(.5);for(let k=0;k<3;k++){drag(5,1,d*Math.cos(a),-d*Math.sin(a),.35,.6);ptr('up',1,0,0);run(1)}out.push(n+d+': '+el(f)+'/'+f.G.toFixed(2))}return out});console.log(root.slice(-4).padEnd(5),r.join('  '));await o.close();})();
+/* ひっぱった形がのこるか。向き×長さで3回ひっぱり、離して1秒あとの「画面の輪郭」と、割った「断面の輪郭」のとがり（いちばん遠いふち ÷ まん中の値。1.00＝まる）を測る。
+   第1弾など、別の版のフォルダを渡すと同じ操作で比べられる。 node tools/pull.js [フォルダ] */
+const root = process.argv[2] ? require('path').resolve(process.argv[2]) : require('path').join(__dirname, '..'), { open } = require(root + '/tools/shot.js');
+(async () => { const o = await open({ w: 1194, h: 834 }); const r = await o.p.evaluate(() => { const out = [], G = O04.g, F = O04.fruits, f = F[5], A = 72; O04.S.touched = true; O04.H.cool = 1e9; run(1);
+    const u = G.rt, m = [-G.fw[0], -G.fw[1], -G.fw[2]], w = [m[1]*u[2]-m[2]*u[1], m[2]*u[0]-m[0]*u[2], m[0]*u[1]-m[1]*u[0]], dot = (a, x, y, z) => a[0]*x + a[1]*y + a[2]*z;
+    const peak = L => { const b = new Float32Array(A); for (const [x, y] of L) { const i = Math.floor((Math.atan2(y, x)/6.2832 + 1) * A) % A; b[i] = Math.max(b[i], Math.hypot(x, y)); } const s = [...b].filter(v => v).sort((a, c) => a - c); return s[s.length-1] / s[s.length >> 1]; };
+    const skin = s => { const L = []; for (let j = 0; j < SOFT.N*3; j += 3) { const x = s.x[j]-s.m[0], y = s.x[j+1]-s.m[1], z = s.x[j+2]-s.m[2]; L.push([dot(u, x, y, z), dot(w, x, y, z)]); } return peak(L); };
+    let cut = 0; const b0 = G.buf, h0 = G.half; let on = false; G.buf = function (d, ...a) { if (on && d.length > 9000) { const L = []; for (let i = 0; i < G.HA; i++) L.push([dot(u, d[i*12], d[i*12+1], d[i*12+2]), dot(w, d[i*12], d[i*12+1], d[i*12+2])]); cut = peak(L); } return b0.call(this, d, ...a); }; G.half = function (...a) { on = true; const r = h0.apply(this, a); on = false; return r; };
+    for (const [n, a] of [['横', 0], ['ななめ', .8], ['上', 1.57], ['下', -1.2]]) for (const d of [1.5, 2.5]) { f.G = .1; f.C = 0; f.ripe = f.seen = false; f.mix = [0,.2,0]; f.s.reset(O04.size(f, .1)); f.s.hx = f.sx = 0; f.s.hz = f.sz = 2; f.s.place(); run(.5);
+      for (let k = 0; k < 3; k++) { drag(5, 1, d*Math.cos(a), -d*Math.sin(a), .35, .6); ptr('up', 1, 0, 0); run(1); } G.free(G.half(f.s.tidy ? f.s.tidy() : f.s, -1, 0)); out.push(n + d + ' 輪郭' + skin(f.s).toFixed(2) + ' 断面' + cut.toFixed(2) + ' 育ち' + f.G.toFixed(2)); } return out; });
+  console.log(root.split('/').pop() + '\n  ' + r.join('\n  ')); await o.close(); })();

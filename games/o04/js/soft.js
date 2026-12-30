@@ -108,6 +108,16 @@ function volume(p) {
   return v / 6;
 }
 const VOL1 = volume(DIR);
+/* 皮の折れをのばす。中心から見て面が裏返りかけた所だけを、まわりの平均と「球の上の本来の向き」へ寄せる。折れた皮を形に染みこませたり、断面にしたりしないため */
+const DET0 = new Float32Array(TRI.length / 3), MARK = new Uint8Array(N);
+function creased(p) { let n = 0; MARK.fill(0); for (let i = 0; i < TRI.length; i += 3) { const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3, ax = p[a], ay = p[a+1], az = p[a+2], bx = p[b], by = p[b+1], bz = p[b+2], cx = p[c], cy = p[c+1], cz = p[c+2];
+    const D = ax*(by*cz - bz*cy) + ay*(bz*cx - bx*cz) + az*(bx*cy - by*cx), L = (ax*ax + ay*ay + az*az) * (bx*bx + by*by + bz*bz) * (cx*cx + cy*cy + cz*cz), k = DET0[i/3]; if (D <= 0 || D*D < k*k*L) { MARK[TRI[i]] = MARK[TRI[i+1]] = MARK[TRI[i+2]] = 1; n++; } } return n; }
+for (let i = 0; i < TRI.length; i += 3) { const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3; DET0[i/3] = .12 * (DIR[a]*(DIR[b+1]*DIR[c+2] - DIR[b+2]*DIR[c+1]) + DIR[a+1]*(DIR[b+2]*DIR[c] - DIR[b]*DIR[c+2]) + DIR[a+2]*(DIR[b]*DIR[c+1] - DIR[b+1]*DIR[c])); }
+const UD = new Float32Array(N * 4);
+function unfold(p, most) { let k = 0; for (; k < most && creased(p); k++) { const g = k < 24 ? .02 : .20; /* 向きだけを、まわりの平均へほぐす。中心からの距離（つのの高さ）は残す。それでも残る折れは、球の上の本来の向きへもどす */
+  for (let i = 0, j = 0; i < N*3; i += 3, j += 4) { const l = Math.sqrt(p[i]*p[i] + p[i+1]*p[i+1] + p[i+2]*p[i+2]) || 1e-6; UD[j] = p[i]/l; UD[j+1] = p[i+1]/l; UD[j+2] = p[i+2]/l; UD[j+3] = l; }
+  for (let j = 0; j < N; j++) if (MARK[j]) { const i = j*3, o = j*4; let x = 0, y = 0, z = 0, r = 0; for (let h = 0; h < 6; h++) { const e = NB[j*6+h]*4; x += UD[e]; y += UD[e+1]; z += UD[e+2]; r += UD[e+3]; }
+    x = UD[o]*.4 + x*.1 + DIR[i]*g; y = UD[o+1]*.4 + y*.1 + DIR[i+1]*g; z = UD[o+2]*.4 + z*.1 + DIR[i+2]*g; const l = (UD[o+3]*.994 + r*.001) / Math.sqrt(x*x + y*y + z*z); p[i] = x*l; p[i+1] = y*l; p[i+2] = z*l; } } return k; }
 
 class Soft {
   constructor() {
@@ -168,8 +178,8 @@ class Soft {
     this.shapeDirty = true;
   }
   place() { const { q, x, S } = this; this.hy = -this.minY * S * .95; const ky = 1 - this.z, b = Math.pow(ky, -.42) * S; for (let i = 0; i < N*3; i += 3) { x[i] = this.hx + q[i]*b; x[i+1] = this.fy + Math.max(0, this.hy + q[i+1]*S)*ky; x[i+2] = this.hz + q[i+2]*b; } this.normals(); this.m = [this.hx, this.fy + this.hy*ky, this.hz]; }
-  normals() {
-    const { x, nor } = this; nor.fill(0);
+  normals(x = this.x, nor = this.nor) {
+    nor.fill(0);
     for (let i = 0; i < TRI.length; i += 3) {
       const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3;
       const ux = x[b]-x[a], uy = x[b+1]-x[a+1], uz = x[b+2]-x[a+2], wx = x[c]-x[a], wy = x[c+1]-x[a+1], wz = x[c+2]-x[a+2];
@@ -299,10 +309,15 @@ class Soft {
       let s = 0; for (let j = 0; j < 6; j++) { const h = NB[n+j]*3+k; s += q[h] - DIR[h]; }
       q[i+k] += (s/6 - (q[i+k] - DIR[i+k])) * Math.min(.5, A * W[i/3] * 1.1);
     }
-    this.rest();
+    unfold(q, 10); this.rest();
   }
+  /* 割れ口を作るための、折れのない写し */
+  tidy() { const x = this.x.slice(), nor = new Float32Array(N*3), m = this.m; for (let i = 0; i < N*3; i++) x[i] -= m[i%3]; unfold(x, 80); for (let i = 0; i < N*3; i++) x[i] += m[i%3]; this.normals(x, nor); return { x, nor, m }; }
   /* 着地のつぶれが、もとの形に少し残る（落とすほど、おまんじゅう形になる） */
   flatten(a) { const q = this.q; for (let i = 0; i < N*3; i += 3) { q[i] *= 1 + a*.45; q[i+1] *= 1 - a; q[i+2] *= 1 + a*.45; } this.rest(); }
+  /* ぶら下げている間、引いた向きへ、しずく形にのびる（生地をつまんで持ち上げた時の形） */
+  droop(ax, a) { const q = this.q; let far = 0; for (let i = 0; i < N*3; i += 3) far = Math.max(far, q[i]*ax[0] + q[i+1]*ax[1] + q[i+2]*ax[2]); a *= clamp((1.52 - far) * 5, 0, 1); if (a <= 0) return;
+    for (let i = 0; i < N*3; i += 3) { const h = q[i]*ax[0] + q[i+1]*ax[1] + q[i+2]*ax[2]; if (h <= 0) continue; const w = 1 - a*.75*Math.min(1.3, h), u = h*(1 + a) - h*w; for (let k = 0; k < 3; k++) q[i+k] = q[i+k]*w + ax[k]*u; } this.rest(); }
   /* もとの形を少し丸へ戻す（つつき育て） */
   rounder(a) { const q = this.q; for (let i = 0; i < N*3; i++) q[i] += (DIR[i] - q[i]) * a; this.rest(); }
 }
@@ -317,6 +332,6 @@ function volumeRel(x, mx, my, mz) {
   return v / 6;
 }
 
-const api = { Soft, FEEL, DT, N, DIR, TRI, NB, nearest, icosphere, clamp, smooth, mixW };
+const api = { Soft, FEEL, DT, N, DIR, TRI, NB, nearest, icosphere, clamp, smooth, mixW, unfold };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SOFT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
