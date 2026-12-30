@@ -1,7 +1,7 @@
 // 遠景の霧と木立、光の筋、ただよう光の粒
 import * as THREE from 'three'; import { material, U, v3 } from '../render/core.js'; import { CELL } from '../gen/board.js'; import { rnd32 } from './geo.js';
 export function backdrop() { const g = new THREE.SphereGeometry(60, 32, 20), m = material({ side: THREE.BackSide, unlit: true, fog: false, shadow: false, depthWrite: false, vs: 'void vert(inout vec3 P, inout vec3 N){ P=position+cameraPosition; }', fs: /* glsl */`void frag(inout Surf s){ vec3 d=normalize(vP-cameraPosition); float a=atan(d.x,d.z), y=d.y; vec3 c=mix(uFogLow,uFogHigh,smoothstep(-.15,.5,y)); float su=max(dot(d,uSunDir),0.); c+=uFogSun*(pow(su,5.)+pow(su,40.)*.8);
-    for(int i=0;i<3;i++){ float f=float(i), k=mix(26.,58.,f*.5), q=a*k+f*7.; float id=floor(q); float r=h11(id+f*91.); float w=.10+.18*h11(id+5.); float x=abs(fract(q)-.5+ (r-.5)*.5+sin(y*6.+r*9.)*.03); float t=smoothstep(w+.05,w,x)*step(.3,r); c=mix(c,c*mix(.62,.86,f*.5),t*smoothstep(-.3,.0,y)*(1.-smoothstep(.55,1.,y))); }
+    for(int i=0;i<3;i++){ float f=float(i), k=mix(26.,58.,f*.5), q=a*k+f*7.; float id=floor(q); float r=h11(id+f*91.); float w=.10+.18*h11(id+5.); float x=abs(fract(q)-.5+ (r-.5)*.5+sin(y*6.+r*9.)*.03); float t=smoothstep(w+.05,w,x)*step(.3,r); c=mix(c,c*mix(.80,.92,f*.5),t*smoothstep(-.3,.0,y)*(1.-smoothstep(.55,1.,y))); }
     float lf=texture2D(uNoise,vec2(a*1.1,y*1.3)).r*.6+texture2D(uNoise,vec2(a*3.3,y*3.7)).g*.4; float top=smoothstep(.12,.75,y); float leaf=smoothstep(.62-top*.28,.70-top*.28,lf); c=mix(c,c*vec3(.42,.50,.46),leaf*top); s.emi=c; }` }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = -10; return q; }
 
 /** 枝葉のすき間から落ちる光の筋 */

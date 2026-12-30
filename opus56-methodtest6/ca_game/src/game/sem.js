@@ -1,0 +1,3 @@
+// 意味マップ（semantics.json）と照合するための、実物の数えあげ
+import { STAGES } from '../gen/board.js';
+export function census(g) { const L = g.level, out = {}, add = (k, n) => { out[k] = (out[k] || 0) + n; }; g.view.scene.traverse(o => { const u = o.userData; if (u?.sem) add(u.sem, u.count ?? 1); }); add('ground', 1); if (L.G.water) add('water', 1); L.beasts.forEach(q => add('animal.' + q.kind, 1)); g.follow.forEach(q => { if (!L.beasts.includes(q)) add('animal.' + q.kind, 1); }); add('girl', 1); add('glowmoss', 1); add('guide', 1); return { stage: g.stage, id: L.st.id, counts: out, sounds: Object.keys(g.sound.count) }; }

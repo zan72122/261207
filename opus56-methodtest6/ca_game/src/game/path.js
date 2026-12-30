@@ -1,0 +1,15 @@
+// 歩く道さがし。壁ぎわを少し避け、見通せる所はまっすぐに
+import { navIndex } from '../gen/board.js';
+export class Pather {
+  constructor(N) { this.N = N; const n = N.nx * N.nz; this.g = new Float32Array(n); this.prev = new Int32Array(n); this.mark = new Int32Array(n); this.run = 0; this.hi = new Int32Array(n * 4); this.hf = new Float32Array(n * 4); }
+  /** 歩ける、いちばん近いマス（入口とつながっている所だけ） */
+  snap(x, z, reach) { const N = this.N, c = navIndex(N, x, z); if (reach[c] >= 0) return c; const ci = c % N.nx, cj = (c / N.nx) | 0; let b = -1, bd = 1e9; for (let r = 1; r < 60; r++) { for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= N.nx || j >= N.nz) continue; const k = j * N.nx + i; if (reach[k] < 0) continue; const d = Math.hypot(i - ci, j - cj); if (d < bd) { bd = d; b = k; } } if (b >= 0 && r > bd) break; } return b; }
+  pos(c) { const N = this.N; return [N.ox + (c % N.nx) * N.step, N.oz + ((c / N.nx) | 0) * N.step]; }
+  find(a, b) { const { N, g, prev, mark, hi, hf } = this, { nx, nz, blocked, clear } = N, run = ++this.run; let n = 0; const bx = b % nx, by = (b / nx) | 0, H = c => { const dx = Math.abs(c % nx - bx), dy = Math.abs(((c / nx) | 0) - by); return Math.max(dx, dy) + .414 * Math.min(dx, dy); };
+    const push = (c, f) => { let k = n++; while (k) { const p = (k - 1) >> 1; if (hf[p] <= f) break; hi[k] = hi[p]; hf[k] = hf[p]; k = p; } hi[k] = c; hf[k] = f; };
+    g[a] = 0; prev[a] = -1; mark[a] = run; push(a, H(a)); const nb = [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
+    while (n) { const c = hi[0], f = hf[0]; const lc = hi[--n], lf = hf[n]; if (n) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= n) break; if (q + 1 < n && hf[q + 1] < hf[q]) q++; if (hf[q] >= lf) break; hi[k] = hi[q]; hf[k] = hf[q]; k = q; } hi[k] = lc; hf[k] = lf; } if (c === b) break; if (f > g[c] + H(c) + 1e-3) continue; for (let k = 0; k < 8; k++) { const d = c + nb[k]; if (blocked[d]) continue; if (k >= 4 && (blocked[c + nb[k] - Math.sign(nb[k]) * nx] || blocked[c + Math.sign(nb[k]) * nx])) continue; const cl = clear[d], w = (k < 4 ? 1 : 1.414) * (1 + (cl < 3.2 ? (3.2 - cl) * .28 : 0)), ng = g[c] + w; if (mark[d] !== run || ng < g[d] - 1e-4) { mark[d] = run; g[d] = ng; prev[d] = c; if (n < hi.length - 1) push(d, ng + H(d)); } } }
+    if (mark[b] !== run) return []; const cells = []; for (let c = b; c >= 0; c = prev[c]) cells.push(c); cells.reverse();
+    const out = []; let i = 0; while (i < cells.length - 1) { let j = Math.min(cells.length - 1, i + 34); while (j > i + 1 && !this.see(cells[i], cells[j])) j--; out.push(this.pos(cells[j])); i = j; } return out; }
+  see(a, b) { const { nx, blocked, clear } = this.N, ax = a % nx, ay = (a / nx) | 0, bx = b % nx, by = (b / nx) | 0, n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2); for (let i = 0; i <= n; i++) { const t = i / n, c = Math.round(ay + (by - ay) * t) * nx + Math.round(ax + (bx - ax) * t); if (blocked[c] || (clear[c] < 1.7 && i > 2 && i < n - 2)) return false; } return true; }
+}
