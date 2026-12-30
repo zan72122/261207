@@ -28,9 +28,7 @@ put('nautilus', -10.4, 2.22, -21.6, .9, .9); put('conchblue', 10.4, 2.35, -23.6,
 for s in (-1, 1): bed(*sorted((s*10.0, s*11.6)), -49.6, -46.2, 3.4, 9, 3); bed(*sorted((s*10.0, s*11.4)), -68.2, -65.6, 3.4, 9, 4); bed(*sorted((s*6.4, s*12.4)), -75.4, -70.0, 6.6, 16, 5)
 put('nautilus', 3.3, 3.8, -46.4, .85, 3.8)
 # 祭壇のまわり
-for i in range(12):
-    a = PI/2+2*PI*(i+.5)/12+.26; 
-    if abs(((a-PI/2+PI) % (2*PI))-PI) < .30: continue
+for a in PI/2+np.deg2rad([45, 69, 93, 117, 143, 217, 243, 267, 291, 315]):
     x, z = np.cos(a)*9.0, -87+np.sin(a)*9.0
     for k in range(3): put(pick('flower1', 'flower2', 'flower3', 'grass2'), x+r.normal(0, .35), 6.6, z+r.normal(0, .35), r.uniform(.7, 1.1), g=5)
 for a in np.linspace(.5, PI-.5, 0): pass

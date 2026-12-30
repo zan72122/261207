@@ -9,7 +9,7 @@ L = dict(
     moat=dict(id=0, shape='rect', x0=-9, x1=9, z0=-13, z1=-8, bottom=-2.2, start=-1.85, full=-.22, area=90),
     spring=dict(id=1, shape='circle', c=[0, -28.5], r=5.0, bottom=.6, start=.78, full=2.05, area=round(math.pi*25, 1)),
     deep=dict(id=2, shape='rect', x0=-8, x1=8, z0=-64, z1=-51, bottom=-1.6, start=-1.2, full=3.24, mid=.70, area=208-20),
-    altar=dict(id=3, shape='ring', c=[0, -87], r0=3.0, r=4.6, bottom=5.7, start=5.85, full=6.48, area=round(math.pi*(4.6**2-9), 1))),
+    altar=dict(id=3, shape='ring', c=[0, -87], r0=3.0, r=4.6, bottom=5.7, start=5.85, full=6.67, area=round(math.pi*(4.6**2-9), 1))),
   # ---- 空中の水（粒子）。p=出口の中心, w=口の幅の向きと半分, v=初速
   falls=dict(
     gate=dict(p=[-8, 2.55, -4.42], w=[.50, 0, 0], v=[0, .1, -1.5], land='trough', y=1.12),
@@ -21,9 +21,9 @@ L = dict(
     tier=dict(p=[0, 3.28, -28.5], ring=1.28, v=[0, .1, 0], land='spring', radial=.55),
     bucketL=dict(p=[-3.95, 1.70, -39.2], w=[.24, 0, 0], v=[0, 0, -.9], land='y', y=.7),
     bucketR=dict(p=[3.95, 1.70, -39.2], w=[.24, 0, 0], v=[0, 0, -.9], land='y', y=.7),
-    great_a=dict(p=[-7.0, 9.3, -61.2], w=[0, 0, 1.35], v=[2.0, .4, 0], land='deep'),
-    great_b=dict(p=[7.0, 9.3, -61.2], w=[0, 0, 1.35], v=[-2.0, .4, 0], land='deep'),
-    chute=dict(p=[0, 3.55, -64.0], w=[1.2, 0, 0], v=[0, 0, 1.4], land='deep'),
+    great_a=dict(p=[-6.88, 8.98, -61.2], w=[0, 0, 1.30], v=[2.1, 0, 0], land='deep'),
+    great_b=dict(p=[6.88, 8.98, -61.2], w=[0, 0, 1.30], v=[-2.1, 0, 0], land='deep'),
+    chute=dict(p=[0, 3.36, -63.98], w=[1.36, 0, 0], v=[0, 0, 1.4], land='deep'),
     pearl=dict(p=[0, 8.9, -87], w=[.08, 0, 0], v=[0, 5.2, 0], land='altar', radial=1.75),
     s1b=None),
   valves=dict(
@@ -32,8 +32,8 @@ L = dict(
     d=dict(p=[7.72, 1.75, -57.6], yaw=-math.pi/2, wall=True, stand=[6.0, .8, -57.6])),
   springs=[dict(p=[-6.15, 1.8, -24.55], look=[0, -28.5], stand=[-7.1, 1.8, -23.75]), dict(p=[6.15, 1.8, -24.55], look=[0, -28.5], stand=[7.1, 1.8, -23.75]), dict(p=[-6.15, 1.8, -32.45], look=[0, -28.5], stand=[-7.1, 1.8, -33.25])],
   wheel=dict(p=[-8, -.02, -9.75], r=1.25, w=1.05),
-  shells=[dict(p=[-.35, -9.0], r=.98), dict(p=[.40, -10.5], r=.98), dict(p=[-.2, -12.05], r=.98)],
-  raft=dict(r=1.5, sleep=[-3.3, -57.6], dock=[[-3.3, -57.6], [6.0, -57.6], [0, -62.3]], south=[3.2, -52.7]),
+  shells=[dict(p=[-.22, -8.98], r=.76), dict(p=[.26, -10.5], r=.80), dict(p=[-.14, -12.04], r=.76)],
+  raft=dict(r=1.5, sleep=[-3.3, -57.6], dock=[[-3.3, -57.6], [5.6, -57.6], [0, -62.3]], south=[3.2, -52.7]),
   door=dict(p=[0, 1.8, -41], w=4.4, spring=2.5, hinge=-.45, r=5.35, blades=13),
   buckets=[[-3.95, -40.0], [3.95, -40.0]],
   altar=dict(p=[0, 6.6, -80.9], stand=[0, 6.6, -79.7]), oyster=dict(p=[0, 6.6, -87], r=1.9),

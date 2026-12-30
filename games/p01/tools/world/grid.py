@@ -153,7 +153,7 @@ class World:
             seg = fl*4; a = np.linspace(0, 2*np.pi, seg+1)[:, None]; p = A(pr); R = np.broadcast_to(p[None, :, 0], (seg+1, 7)); hgt = np.broadcast_to(p[None, :, 1], R.shape).copy()
             ca, sa = np.cos(a), np.sin(a); jag = .22*fbm(np.concatenate([ca*1.6+x, sa*1.6+z, ca*0], -1), 3, 9)+.18*ca[:, 0]; hgt += jag[:, None]*np.linspace(0, 1, 7)[None]**4
             RR = mod2(a, hgt, R); P = np.stack([x+ca*RR, y0+hgt, z+sa*RR], -1); s.grid(P, np.stack(np.broadcast_arrays(a/(2*np.pi)+x, p[None, :, 1]/2), -1), 'limestone', ('out', (x, y0+hb/2, z)), closed=True, **k)
-            w = np.linspace(1, 0, 4)[None]; e = P[:, -1:]; c = A([x, y0+hb, z]); Q = c+(e-c)*w[..., None]; Q[..., 1] += .05*fbm(Q*5, 3, 3)*(1-w); s.grid(Q, np.stack([Q[..., 0], Q[..., 2]], -1)/2, 'limestone', (0, 1, 0), closed=True, **k)
+            w = np.linspace(1, 0, 6)[None]; e = P[:, -1:]; c = A([x, e[..., 1].mean(), z]); Q = c+(e-c)*w[..., None]; q = Q*[2.2, 0, 2.2]; ti = fbm(q, 2, 7)*.30; Q[..., 1] = c[1]+(e[..., 1]-c[1])*w**1.6*.9+(ti+.05*fbm(Q*[7, 0, 7], 3, 3))*(1-w**3)-.05*(1-w); Q[:, 0] = e[:, 0]; Q[:, -1] = Q[:, -1].mean(0); s.grid(Q, np.stack([Q[..., 0], Q[..., 2]], -1)/2, 'limestone', (0, 1, 0), closed=True, **k)
         else:
             s.lathe(x, z, y0, pr, seg=fl*4, mod=mod, dens=1.0, **k); y0 += hs
             if cap:
@@ -228,8 +228,12 @@ class World:
         X = sm(np.interp(u, d, Q[:, 0])); Z = sm(np.interp(u, d, Q[:, 2])); T = np.stack([np.gradient(X), 0*X, np.gradient(Z)], -1); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.cross(T, [0, 1, 0]); H = htop(u/d[-1])[:, None]
         v = np.linspace(0, 1.22, nv+1)[None]; up = np.minimum(v, 1); over = np.clip(v-.93, 0, 1)/.29; yy = y0+(H-y0)*(up-.10*over**2); P = np.stack(np.broadcast_arrays(X[:, None], yy, Z[:, None]), -1).copy()
         big = fbm(P*[.22, .26, .22], 3, seed); st = P[..., 1]*.95+1.5*fbm(P*.10, 2, seed+3)+.25*fbm(P*.6, 2, seed+4); f = st-np.floor(st); ledge = ss(0, .30, f)*(1-ss(.45, 1, f)); cr = np.abs(fbm(P*[.55, .22, .55], 3, seed+9)); mid = fbm(P*[.8, 1.1, .8], 4, seed+7, .55)
-        off = amp*(big*1.1+.38*(ledge-.4)+.42*mid-.55*(1-ss(0, .13, cr)))-lean*(P[..., 1]-y0); off = off*np.maximum(ss(0, .14, v), .2)-back*(1 if bk is None else bk(u/d[-1])[:, None])*over**1.3
+        off = amp*(big*1.1+.38*(ledge-.4)+.42*mid-.42*(1-ss(0, .24, cr)))-lean*(P[..., 1]-y0); off = off*np.maximum(ss(0, .14, v), .2)-back*(1 if bk is None else bk(u/d[-1])[:, None])*over**1.3
         P = P+N[:, None]*off[..., None]; P[..., 1] += .55*fbm(P*.7, 3, seed+5)*ss(.5, 1, v)
+        for _ in range(160):   # へこんだ角で面が折り重なる所を、なだらかにほどく
+            e = np.einsum('ijk,ik->ij', P[1:]-P[:-1], (T[1:]+T[:-1])/2) < .30*step; bad = np.zeros(P.shape[:2], bool); bad[1:] |= e; bad[:-1] |= e; bad[1:] |= bad[:-1].copy(); bad[0] = bad[-1] = False
+            if not bad.any(): break
+            Q2 = P.copy(); Q2[1:-1] = (P[2:]+P[:-2])/2; P = np.where(bad[..., None], P*.4+Q2*.6, P)
         s.grid(P, np.stack(np.broadcast_arrays(u[:, None], y0+(H-y0)*v+0*u[:, None]), -1)/6, mat, None, dens=dens, **k); p = s.patches[-1]
         if (p['N'][:, :nv//2]*N[:, None]).sum() < 0: s.patches.pop(); s.grid(P[::-1], np.stack(np.broadcast_arrays(u[::-1, None], (y0+(H-y0)*v)[::-1]), -1)/6, mat, None, dens=dens, **k)
     def boulder(s, x, y, z, r, seed, sq=(1, .75, 1), mat='rock', dens=.8, seg=22, **k):
