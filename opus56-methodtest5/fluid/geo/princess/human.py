@@ -42,7 +42,7 @@ FACE={ # 顔立ちの台本。値を一つ変えれば一箇所だけ動く
  'eyebrows/eyebrows-trans-up':.18,'eyebrows/eyebrows-angle-up':.05,'eyebrows/eyebrows-trans-backward':.18,'forehead/forehead-trans-backward':.14,'forehead/forehead-scale-vert-decr':.30,
  'neck/neck-scale-horiz-decr':.26,'neck/neck-scale-depth-decr':.24,'neck/neck-scale-vert-incr':.06,'ears/@-ear-scale-decr':.35,'ears/@-ear-wing-decr':.45,
  'hands/@-hand-fingers-diameter-decr':.30,'hands/@-hand-fingers-length-incr':.34,'hands/@-hand-scale-decr':.04}
-EXPR=dict(mouthSmileLeft=.53,mouthSmileRight=.49,cheekSquintLeft=.24,cheekSquintRight=.22,mouthDimpleLeft=.06,mouthDimpleRight=.05,mouthStretchLeft=.06,mouthStretchRight=.06,browInnerUp=.22,browOuterUpLeft=.12,browOuterUpRight=.12,eyeLookDownLeft=.40,eyeLookDownRight=.40,eyeBlinkLeft=.10,eyeBlinkRight=.10,eyeSquintLeft=.16,eyeSquintRight=.16,jawOpen=.012)
+EXPR=dict(mouthSmileLeft=.43,mouthSmileRight=.39,cheekSquintLeft=.17,cheekSquintRight=.15,mouthDimpleLeft=.02,mouthDimpleRight=.02,mouthStretchLeft=.06,mouthStretchRight=.06,browInnerUp=.22,browOuterUpLeft=.12,browOuterUpRight=.12,eyeLookDownLeft=.40,eyeLookDownRight=.40,eyeBlinkLeft=.10,eyeBlinkRight=.10,eyeSquintLeft=.16,eyeSquintRight=.16,jawOpen=.012)
 def shape(face=FACE,expr=EXPR):
     V,F,b,reg=base()
     for r,w in (('caucasian',.62),('asian',.38)): add(V,f'macrodetails/{r}-female-young',w)
