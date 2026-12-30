@@ -1,6 +1,6 @@
 // 操作UXの比較試験。実物の index.html に、CDP経由の本物のタッチイベントを同じ筋書きで送り、4方式の失敗回数を数える。
 //   node tools/trial.mjs                 … 全部（並列、約5分）。生の結果は trial/raw.json、集計は trial_report.mjs
-//   node tools/trial.mjs --only tune     … 一部だけやり直す（sweep, early, mixed, broken, ground, tune）
+//   node tools/trial.mjs --only tune     … 一部だけやり直す（sweep, early, mixed, broken, ground, side, tune）
 // 1回の試み＝「荷物に触れる → 家へ運ぶ」の一連の動作。失敗＝その試みで、ねらった荷物がねらった家に届かなかったこと。
 import { open, ROOT } from './lib.mjs'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 export const MODES = ['drag', 'drag-snap', 'dual', 'dual-snap'];
@@ -18,6 +18,7 @@ async function bench(mode, stage) {
   const verdict = async kind => { const L = await A.log(), d = L.find(l => l.type === 'deliver' || l.type === 'wrong'); return !d ? 'none' : d.type === 'deliver' && d.kind === kind ? 'ok' : 'wrong'; };
   return { A, where, rewind, verdict, close: A.close };
 }
+const CUR = k => { const g = __game.g, i = g.items.find(q => q.kind === k && ['held', 'carry', 'sled'].includes(q.st)); if (!i) return null; const q = g.in.rect(g.itemPts(i)); return [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; };
 const quickDrag = (A, a, b) => A.drag(a[0], a[1], b[0], b[1], 8, 1);
 async function shakyTap(A, p, dx, dy) { await A.touch('touchStart', [p]); await A.step(2); for (const k of [.5, 1, .6]) { await A.touch('touchMove', [[p[0] + dx * k, p[1] + dy * k]]); await A.step(1); } await A.touch('touchEnd', []); await A.step(1); }
 
@@ -44,10 +45,17 @@ async function tune(mode, stage) { // 吸着範囲の広さを変えて、助け
 }
 // 途中で指が離れる：道のりの何割で離したかを変え、「離した時点」と「続きの動作のあと」を分けて記録する
 async function earlyRuns(B, w, F, out) {
-  const { A } = B; for (const it of w.items) { const h = w.houses.find(q => q.kind === it.kind); for (const f of F) for (const cont of ['drag', 'tap']) {
-    const m = [it.c[0] + (h.c[0] - it.c[0]) * f, it.c[1] + (h.c[1] - it.c[1]) * f]; await B.rewind(); await quickDrag(A, it.c, m); let v = await B.verdict(it.kind); if (v === 'ok') v = 'first'; if (v === 'none') { await A.step(20); if (cont === 'drag') await quickDrag(A, m, h.c); else await A.tap(...h.c, 3); v = await B.verdict(it.kind); } out.push(['early-' + cont, f, it.kind, v]); } }
+  const { A } = B; for (const it of w.items) { const h = w.houses.find(q => q.kind === it.kind); for (const f of F) for (const cont of ['drag', 're', 'tap']) {
+    const m = [it.c[0] + (h.c[0] - it.c[0]) * f, it.c[1] + (h.c[1] - it.c[1]) * f]; await B.rewind(); await quickDrag(A, it.c, m); let v = await B.verdict(it.kind); if (v === 'ok') v = 'first'; if (v === 'none') { await A.step(cont === 're' ? 45 : 20); if (cont === 'drag') await quickDrag(A, m, h.c); else if (cont === 're') await quickDrag(A, (await A.ev(CUR, it.kind)) || it.c, h.c); /* いま荷物がある所（手の上／そり）から取り直す */ else await A.tap(...h.c, 3); v = await B.verdict(it.kind); } out.push(['early-' + cont, f, it.kind, v]); } }
 }
 async function early(mode, stage) { const B = await bench(mode, stage), out = []; await B.rewind(); await earlyRuns(B, await B.where(), [.2, .3, .4, .5, .6, .7], out); const err = B.A.errors.length; await B.close(); return { out, err }; }
+async function side(mode, stage) { // 荷物を持ったあとの、ねらいの無いふれ方：手の荷物をさわる／同じ所を2回さわる／となりの荷物に持ちかえる
+  const B = await bench(mode, stage), { A } = B, out = []; await B.rewind(); const w = await B.where(); const act = async () => { const d = (await A.log()).find(l => ['deliver', 'wrong'].includes(l.type)); return d ? d.type : 'none'; };
+  for (const it of w.items) { for (const wait of [15, 70]) { await B.rewind(); await A.tap(...it.c, 3); await A.step(wait); await A.tap(...((await A.ev(CUR, it.kind)) || it.c), 3); out.push(['touch-held', wait, it.kind, await act()]); }
+    for (const [dx, dy] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) { await B.rewind(); await A.tap(...it.c, 3); await A.step(12); await A.tap(it.c[0] + dx, it.c[1] + dy, 3); await A.step(3); const k = (await A.state()).held, L = (await A.log()).filter(l => l.type === 'lift').map(l => l.kind); out.push(['double-tap', dx + dy, it.kind, L.some(q => q !== it.kind) || (k && k !== it.kind) ? 'swap' : await act()]); }
+    const o = w.items.find(q => q !== it); await B.rewind(); await A.tap(...it.c, 3); await A.step(60); await A.tap(...o.c, 3); await A.step(3); const L = (await A.log()).filter(l => l.type === 'lift').pop(); out.push(['change', 0, it.kind, L && L.kind === o.kind ? 'ok' : 'none']); }
+  const err = A.errors.length; await B.close(); return { out, err };
+}
 async function ground(mode, stage) { const B = await bench(mode, stage); await B.rewind(); const g = await groundTest(B, await B.where()), err = B.A.errors.length; await B.close(); return { ...g, err }; }
 async function groundTest(B, w) { // 荷物を持ったまま「地面を歩かせたい」と触れた点が、家への配達に化ける割合（画面の遊び場を格子で調べる）
   const { A } = B; let ground = 0, stolen = 0, stolenWrong = 0; const it = w.items[0]; for (let y = 440; y <= 640; y += 40) for (let x = 120; x <= 1080; x += 80) { const inside = w.houses.some(h => [h.r, h.m].some(r => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])); if (inside || w.items.some(i => x > i.r[0] - 46 && x < i.r[2] + 46 && y > i.r[1] - 46)) continue; await B.rewind(); await A.tap(...it.c, 3); await A.step(12); const L0 = (await A.log()).length; await A.tap(x, y, 3); ground++; const q = (await A.log()).slice(L0).find(l => ['deliver', 'wrong'].includes(l.type)); if (q) { stolen++; if (q.type === 'wrong') stolenWrong++; } } return { ground, stolen, stolenWrong };
@@ -82,9 +90,9 @@ async function mixed(mode, stage, seeds, sigmas) {
   const err = A.errors.length; await B.close(); return { rows, err };
 }
 if (process.argv[2] && process.argv[2] !== '--only') { // 子プロセス：1つの仕事
-  const [, , job, mode, stage] = process.argv; const f = { sweep, broken, early, ground, tune, mixed: (m, s) => mixed(m, s, 8, [3, 6, 9]) }[job]; console.log('@@' + JSON.stringify(await f(mode, +stage)));
+  const [, , job, mode, stage] = process.argv; const f = { sweep, broken, early, ground, side, tune, mixed: (m, s) => mixed(m, s, 8, [3, 6, 9]) }[job]; console.log('@@' + JSON.stringify(await f(mode, +stage)));
 } else {
-  const { spawn } = await import('node:child_process'), os = await import('node:os'); const only = process.argv[3]?.split(','), t0 = Date.now(), jobs = [], res = only ? JSON.parse(readFileSync(ROOT + '/trial/raw.json')) : {}; for (const j of ['mixed', 'sweep', 'tune', 'broken', 'early', 'ground']) if (!only || only.includes(j)) for (const s of [1, 2, 0]) for (const m of j === 'tune' ? ['30@0', '46@0', '64@0', '92@0', '120@0', '92@17', '92@34', '92@92'].map(n => 'dual-snap@' + n) : MODES) jobs.push([j, m, s]);
+  const { spawn } = await import('node:child_process'), os = await import('node:os'); const only = process.argv[3]?.split(','), t0 = Date.now(), jobs = [], res = only ? JSON.parse(readFileSync(ROOT + '/trial/raw.json')) : {}; for (const j of ['mixed', 'sweep', 'tune', 'broken', 'early', 'ground', 'side']) if (!only || only.includes(j)) for (const s of [1, 2, 0]) for (const m of j === 'tune' ? ['30@0', '46@0', '64@0', '92@0', '120@0', '92@17', '92@34', '92@92'].map(n => 'dual-snap@' + n) : MODES) jobs.push([j, m, s]);
   const run = J => new Promise(done => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname, ...J.map(String)]); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => process.stderr.write(d)); c.on('close', () => { const l = o.split('\n').find(l => l.startsWith('@@')); if (!l) console.log('失敗', J, o.slice(0, 500)); res[J.join('|')] = l ? JSON.parse(l.slice(2)) : null; done(); }); });
   await Promise.all(Array.from({ length: os.cpus().length }, async () => { while (jobs.length) await run(jobs.shift()); }));
   mkdirSync(ROOT + '/trial', { recursive: true }); writeFileSync(ROOT + '/trial/raw.json', JSON.stringify(res)); console.log('done', Math.round((Date.now() - t0) / 1000) + 's', 'missing', Object.values(res).filter(v => !v).length, 'errors', Object.values(res).reduce((a, v) => a + (v ? v.err : 0), 0));

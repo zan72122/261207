@@ -33,12 +33,13 @@ function clampStage(n) { return n >= 0 && n <= 2 ? n | 0 : 0; }
 function start() {
   const t0 = performance.now(); const W = buildWorld(scene); initSnow(); game = new Game({ W, scene, cam, sun, hemi, renderer, audio, wipe, ux: q.get('ux') || 'dual-snap', stage: first, seed: +(q.get('seed') || (test ? 7 : Date.now() % 1e9)) });
   // 使う材質を先に準備し、遊び始めの引っかかりを防ぐ
-  const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); game.update(1 / 60); const vis = new Map(); scene.traverse(o => { if (o.isMesh) { vis.set(o, [o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); if (!noDraw) { renderer.compile(scene, cam); draw(); } for (const [o, [f, v]] of vis) { o.frustumCulled = f; o.visible = v; } for (const o of hid) o.visible = false; game.reset(first); game.update(1 / 60); if (!noDraw) draw();
+  const gh = game.makeGhost(game.items[0]), hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); game.update(1 / 60); const vis = new Map(); scene.traverse(o => { if (o.isMesh) { vis.set(o, [o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); if (!noDraw) { renderer.compile(scene, cam); draw(); } for (const [o, [f, v]] of vis) { o.frustumCulled = f; o.visible = v; } for (const o of hid) o.visible = false; scene.remove(gh); game.reset(first); game.update(1 / 60); if (!noDraw) draw();
   ready = true; const L = el('l'); L.style.opacity = 0; setTimeout(() => L.remove(), 700); if (!test) raf = requestAnimationFrame(loop); window.__boot = Math.round(performance.now() - t0);
 }
 document.addEventListener('visibilitychange', () => { last = 0; if (audio.ctx) document.hidden ? audio.ctx.suspend() : audio.ctx.resume(); });
 // 描画の土台が失われたら、同じ段から読み直す
-const reload = () => { try { sessionStorage.setItem('q01-resume', '1'); } catch { } location.reload(); }; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); setTimeout(reload, 2500); }); canvas.addEventListener('webglcontextrestored', reload); document.addEventListener('visibilitychange', () => { if (!document.hidden && renderer.getContext().isContextLost()) reload(); });
+// （失い続けるときは、読み直しをくり返さず間をあける）
+let going = false; const reload = () => { if (going) return; going = true; let wait = 0; try { const L = JSON.parse(sessionStorage.getItem('q01-reloads') || '[]').filter(t => Date.now() - t < 60e3); if (L.length >= 3) wait = 60e3; L.push(Date.now() + wait); sessionStorage.setItem('q01-reloads', JSON.stringify(L)); sessionStorage.setItem('q01-resume', '1'); } catch { } setTimeout(() => location.reload(), wait); }; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); setTimeout(reload, 2500); }); canvas.addEventListener('webglcontextrestored', reload); document.addEventListener('visibilitychange', () => { if (!document.hidden && renderer.getContext().isContextLost()) reload(); });
 requestAnimationFrame(() => setTimeout(start, 30));
 
 // 検証用の窓口（画面には出ない）
