@@ -15,7 +15,7 @@ int main(int c,char**v){FILE*f=fopen(v[1],"rb");int NXx=311,NYy=125;float D=c>3?
   emitter(0,3.0f,8.62f,5.9f,.38f,0,-.25f,-.5f,rate); sink(0,-.1,5,0,.15,9,9); sink(1,17,-1,-2,20,.15,5); sink(2,30.7,4,-2,40,8,5); sink(3,24,-1,-2,27,.15,5);
   wheel(21.2f,7.6f,.66f,.86f,.60f,.36f,12,26.f,1.2f);
   for(float x=1.2f;x<4.8f;x+=D)for(float y=6.2f;y<8.9f;y+=D)for(float z=2.6f;z<3.12f;z+=D)if(z>height(x,y)+D*.5f&&hypotf((x-3)/1.8f,(y-7.55f)/1.45f)<1.f)add(x,y,z,0,0,0,0);
-  printf("start N=%d\n",N); run(6,"spring only");DUMP("a_start");
+  printf("start N=%d\n",N); run(6,"spring only");DUMP("a_start");if(getenv("START"))return 0;
   digline(4.2,7.5,5.7,7.9);run(3,"dug to bed 1");DUMP("b_bed1");run(7,"");
   digline(6.6,7.4,7.9,6.3);run(6,"dug bed1-bed2");digline(5.9,7.3,5.4,5.0);run(10,"dug bed1-bed3");DUMP("c_beds");run(15,"");run(15,"brook to river");DUMP("d_river");
   stone(0,14.75,3.86,.60,.72,1);run(4,"stone 1");run(8,"");DUMP("e_dam");run(15,"");run(15,"");DUMP("f_wheel");
