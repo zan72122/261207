@@ -84,7 +84,7 @@ class World:
         arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]); ox = (cx*3.7+cz*1.3) % 5
         uv = np.stack(np.broadcast_arrays(a*max(round(2*np.pi*R/t), 1)/(2*np.pi)+ox, arc[None]/t+ox*.3), -1)
         s.grid(P, uv, mat, hint or ('out', (cx, y0+pr[:, 1].mean(), cz)), closed=True, **k)
-    def sweep(s, path, prof, mat='limestone', closed=False, up=(0, 1, 0), nrm=None, hint=None, trimrow=None, uoff=0, wob=0, **k):
+    def sweep(s, path, prof, mat='limestone', closed=False, up=(0, 1, 0), nrm=None, hint=None, trimrow=None, uoff=0, wob=0, ends=False, **k):
         """path: 水平の点列 (n,3)。prof: [(外向き, 上)...]。外向き=進行方向の右"""
         P0 = A(path, float); pr = A(prof, float); T = np.gradient(P0, axis=0)
         if closed: T[0] = T[-1] = P0[1]-P0[-2]
@@ -95,6 +95,14 @@ class World:
         if trimrow is None: uv = np.stack(np.broadcast_arrays(L[:, None]/t, arc[None]/t), -1)
         else: v = arc/arc[-1]; uv = np.stack(np.broadcast_arrays(L[:, None]/t, 1-(trimrow+1)/4+.004+v[None]*.242), -1)
         s.grid(P, uv, mat, hint, closed=closed, **k)
+        if ends and not closed:   # 切り口をふさぐ：断面を中心線まで張る
+            w = np.linspace(0, 1, 3)[:, None, None]
+            for i, sg in ((0, -1), (-1, 1)): e = P[i][None]; o = (P0[i]+A(up, float)*pr[:, 1:])[None]; Q = e*(1-w)+o*w; lo = np.broadcast_to(pr[None, :, :1], Q.shape[:2]+(1,))*(1-w); s.grid(Q, np.concatenate([lo, np.broadcast_to(pr[None, :, 1:], lo.shape)], -1)/2, 'limestone', T[i]*sg, **k)
+    def disc2(s, c, U, V, r, hint, mat='limestone', n=9, bump=0, seed=3, **k):
+        """まるい切り口。四角い格子を円に写すので、光の地図も模様もつぶれない"""
+        g = np.linspace(-1, 1, n); X, Y = np.meshgrid(g, g, indexing='ij'); q = np.maximum(np.abs(X), np.abs(Y)); l = np.hypot(X, Y); f = np.where(l > 1e-6, q/np.maximum(l, 1e-6), 1); X = X*f; Y = Y*f; P = A(c, float)+(A(U, float)*X[..., None]+A(V, float)*Y[..., None])*r
+        if bump: P = P+A(hint, float)*(bump*(.6*(1-q)+fbm(P*3.1, 3, seed))*(1-q**6))[..., None]
+        s.grid(P, np.stack([X, Y], -1)*r/2+.37, mat, hint, **k)
     def box(s, cx, y0, cz, sx, sy, sz, b=.04, yaw=0, mat='limestone', top=True, bottom=False, wob=0, tilt=None, **k):
         """角を落とした石。側面の輪＋上面"""
         hx, hz = sx/2, sz/2; c = b
@@ -112,7 +120,7 @@ class World:
         s.grid(W(X, Y, Z), np.stack(np.broadcast_arrays(per[:, None]/t+o, (Y+y0)/t), -1), mat, ('out', (cx, y0+sy/2, cz)), closed=True, **k)
         for on, yy, sg in ((top, sy, 1), (bottom, 0, -1)):
             if not on: continue
-            gx = A([-hx, -hx+c, 0, hx-c, hx]); gz = A([-hz, -hz+c, 0, hz-c, hz]); GX, GZ = np.meshgrid(gx, gz, indexing='ij'); GY = np.full_like(GX, yy); e = (np.abs(GX) > hx-c/2) | (np.abs(GZ) > hz-c/2); GY[e] -= sg*b
+            gx = A([-hx, -hx+c, 0, hx-c, hx]); gz = A([-hz, -hz+c, 0, hz-c, hz]); GX, GZ = np.meshgrid(gx, gz, indexing='ij'); GY = np.full_like(GX, yy); e = (np.abs(GX) > hx-c/2) | (np.abs(GZ) > hz-c/2); GY[e] -= b if sg > 0 else 0
             cor = (np.abs(GX) > hx-c/2) & (np.abs(GZ) > hz-c/2); GX = np.where(cor, np.sign(GX)*(hx-c/2), GX); GZ = np.where(cor, np.sign(GZ)*(hz-c/2), GZ)
             P = W(GX, GY, GZ); s.grid(P, np.stack([GX/t+o, -GZ/t+o], -1), mat, ('out', (cx, y0+sy/2, cz)), **k)
     def stairs(s, x0, x1, z0, z1, y0, y1, n, mat='limestone', sidewalls=True, **k):
@@ -125,13 +133,13 @@ class World:
         P = np.stack(np.broadcast_arrays(x[:, None], pr[None, :, 1], pr[None, :, 0]), -1).copy()
         w = np.exp(-((x-(x0+x1)/2)/((x1-x0)*.28))**2)[:, None]; P[..., 1] -= .022*w*(np.arange(len(pr))[None] % 4 >= 2)
         arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]); t = TILE[mat]
-        s.grid(P, np.stack(np.broadcast_arrays(x[:, None]/t, arc[None]/t), -1), mat, (0, 1, .5), **k)
+        s.grid(P, np.stack(np.broadcast_arrays(x[:, None]/t, arc[None]/t), -1), mat, (0, 1, .5), **k); return pr
     # ---------- 建築の部品 ----------
     def column(s, x, z, y0, H, r=.42, broken=None, fl=16, block=True, cap=True, **k):
         ty = y0; s.box(x, y0, z, r*3.0, .18, r*3.0, .03, **k); y0 += .18
         # 礎盤：ふくらみ2段
-        t = np.linspace(-np.pi/2, np.pi/2, 6); prof = [(r*1.30, 0)]+[(r*1.30+.075*np.cos(a), .085+.085*np.sin(a)) for a in t]+[(r*1.20, .19), (r*1.12, .23)]+[(r*1.13+.05*np.cos(a), .285+.05*np.sin(a)) for a in t]+[(r*1.06, .36)]
-        s.lathe(x, z, y0, prof, seg=28, **k); y0 += .36
+        t = np.linspace(-np.pi/2, np.pi/2, 6); prof = [(r*1.30, 0)]+[(r*1.30+.075*np.cos(a), .085+.085*np.sin(a)) for a in t]+[(r*1.20, .19), (r*1.12, .23)]+[(r*1.13+.05*np.cos(a), .285+.05*np.sin(a)) for a in t]+[(r*1.06, .36), (r*.84, .372)]
+        s.lathe(x, z, y0, prof, seg=40, **k); y0 += .36
         hs = H-.18-.36-(.62 if cap else 0); hh = np.linspace(0, 1, 9); ent = r*(1.0-.15*hh**1.7)
         def flute(a, h, rr):
             e = np.clip(np.minimum(h/.12, (hs-h)/.12), 0, 1); return rr*(1-.075*e*np.abs(np.sin(a*fl/2))**.8*1.0+0)
@@ -150,7 +158,7 @@ class World:
             s.lathe(x, z, y0, pr, seg=fl*4, mod=mod, dens=1.0, **k); y0 += hs
             if cap:
                 # 柱頭：帆立貝のひだがひらく鐘
-                rt = r*.85; n = 10; v = np.linspace(0, 1, n); pc = [(rt*1.10, 0), (rt*1.16, .03), (rt*1.10, .06)]+[(rt*1.02+(r*.95)*q**1.9, .07+.40*q) for q in v]+[(rt*1.02+r*.90, .485)]
+                rt = r*.85; n = 10; v = np.linspace(0, 1, n); pc = [(rt*.90, -.01), (rt*1.10, 0), (rt*1.16, .03), (rt*1.10, .06)]+[(rt*1.02+(r*.95)*q**1.9, .07+.40*q) for q in v]+[(rt*1.02+r*.90, .485)]
                 def lob(a, h, rr): q = np.clip((h-.10)/.36, 0, 1); return rr*(1+.085*q*np.cos(a*12))
                 s.lathe(x, z, y0, pc, seg=72, mod=lob, **k); s.box(x, y0+.47, z, r*3.55, .15, r*3.55, .035, bottom=True, **k)
         if block: s.blocks.append(('c', x, z, r*1.5+.12))
@@ -162,9 +170,9 @@ class World:
         h = w/2; c = path.mean(0); ps = path
         rev = ps[::-1]
         for q in (ps, rev):
-            s.sweep(q, [(h-.10, 0), (h-.10, .16), (h-.06, .18), (h-.06, .34), (h-.02, .37), (h-.02, .40)], closed=cl, **k)
-            s.sweep(q, [(h-.02, .40), (h-.02, .88)], 'trim', trimrow=frieze, closed=cl, **k)
-            if cornice: s.sweep(q, [(h-.02, .88), (h+.04, .90), (h+.06, .96), (h+.16, 1.02), (h+.20, 1.06), (h+.20, 1.15), (h+.16, 1.20), (0, 1.24)], closed=cl, **k)
+            s.sweep(q, [(h-.10, 0), (h-.10, .16), (h-.06, .18), (h-.06, .34), (h-.02, .37), (h-.02, .40)], closed=cl, ends=True, **k)
+            s.sweep(q, [(h-.02, .40), (h-.02, .88)], 'trim', trimrow=frieze, closed=cl, ends=True, **k)
+            if cornice: s.sweep(q, [(h-.02, .88), (h+.04, .90), (h+.06, .96), (h+.16, 1.02), (h+.20, 1.06), (h+.20, 1.15), (h+.16, 1.20), (0, 1.24)], closed=cl, ends=True, **k)
             else: s.sweep(q, [(h-.02, .88), (h-.05, .92), (0, .92)], closed=cl, **k)
         s.sweep(ps, [(-h+.10, 0), (h-.10, 0)], closed=cl, hint=(0, -1, 0), **k)
         if not cl:   # 端面：折れた石
@@ -214,13 +222,13 @@ class World:
         U = np.linspace(0, L, n*6+1); V = A([-th/2, 0, th/2]); P = np.stack([W(U, tp(U)+(.03 if j == 1 else 0), V[j]) for j in range(3)], 1); s.grid(P, np.stack(np.broadcast_arrays(U[:, None], V[None]), -1)/2, 'limestone', (0, 1, 0), **k)
         for u, h in ((0, -T), (L, T)):
             V = np.linspace(0, 1, 3)*tp(A([u]))[0]; P = np.stack([W(np.full(3, u), V, o) for o in (-th/2, th/2)], 0); s.grid(P, np.stack(np.broadcast_arrays(A([[0], [th]]), V[None]), -1)/t, mat, h, **k)
-    def cliff(s, path, y0, htop, seed, nv=40, amp=1.1, dens=.6, lean=.10, mat='rock', back=4.0, step=.33, **k):
+    def cliff(s, path, y0, htop, seed, nv=40, amp=1.1, dens=.6, lean=.10, mat='rock', back=4.0, step=.33, bk=None, **k):
         """地層のある岩壁。path は水平の点列、外向き=進行方向の右。上端は奥へ back だけ回りこむ"""
         Q = A(path, float); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); n = max(4, int(d[-1]/step)); u = np.linspace(0, d[-1], n+1); sm = lambda a: np.convolve(np.pad(a, 6, mode='edge'), np.hanning(13)/np.hanning(13).sum(), 'valid') if n > 14 else a
         X = sm(np.interp(u, d, Q[:, 0])); Z = sm(np.interp(u, d, Q[:, 2])); T = np.stack([np.gradient(X), 0*X, np.gradient(Z)], -1); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.cross(T, [0, 1, 0]); H = htop(u/d[-1])[:, None]
         v = np.linspace(0, 1.22, nv+1)[None]; up = np.minimum(v, 1); over = np.clip(v-.93, 0, 1)/.29; yy = y0+(H-y0)*(up-.10*over**2); P = np.stack(np.broadcast_arrays(X[:, None], yy, Z[:, None]), -1).copy()
         big = fbm(P*[.22, .26, .22], 3, seed); st = P[..., 1]*.95+1.5*fbm(P*.10, 2, seed+3)+.25*fbm(P*.6, 2, seed+4); f = st-np.floor(st); ledge = ss(0, .30, f)*(1-ss(.45, 1, f)); cr = np.abs(fbm(P*[.55, .22, .55], 3, seed+9)); mid = fbm(P*[.8, 1.1, .8], 4, seed+7, .55)
-        off = amp*(big*1.1+.38*(ledge-.4)+.42*mid-.55*(1-ss(0, .13, cr)))-lean*(P[..., 1]-y0); off = off*np.maximum(ss(0, .14, v), .2)-back*over**1.3
+        off = amp*(big*1.1+.38*(ledge-.4)+.42*mid-.55*(1-ss(0, .13, cr)))-lean*(P[..., 1]-y0); off = off*np.maximum(ss(0, .14, v), .2)-back*(1 if bk is None else bk(u/d[-1])[:, None])*over**1.3
         P = P+N[:, None]*off[..., None]; P[..., 1] += .55*fbm(P*.7, 3, seed+5)*ss(.5, 1, v)
         s.grid(P, np.stack(np.broadcast_arrays(u[:, None], y0+(H-y0)*v+0*u[:, None]), -1)/6, mat, None, dens=dens, **k); p = s.patches[-1]
         if (p['N'][:, :nv//2]*N[:, None]).sum() < 0: s.patches.pop(); s.grid(P[::-1], np.stack(np.broadcast_arrays(u[::-1, None], (y0+(H-y0)*v)[::-1]), -1)/6, mat, None, dens=dens, **k)
