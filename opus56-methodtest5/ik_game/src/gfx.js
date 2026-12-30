@@ -25,7 +25,7 @@ export function mat(o = {}) {
 #include <skinning_pars_vertex>
 ${o.col === false ? '' : 'attribute vec4 col;'} varying vec3 vW,vN,vC;uniform float uTime;uniform vec4 uWind;
 #ifdef USE_INSTANCING
-${o.tint ? 'attribute vec3 iTint;' : ''}
+${o.tint && !/iTint;/.test(o.vp || '') ? 'attribute vec3 iTint;' : ''}
 #endif
 ${o.vp || ''}
 void main(){ vec3 p=position,n=normal; ${o.col === false ? 'vC=vec3(1.);' : 'vC=col.rgb*col.rgb;'} ${o.v0 || ''}
