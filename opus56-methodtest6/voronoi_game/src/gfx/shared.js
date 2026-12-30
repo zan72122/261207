@@ -60,7 +60,7 @@ vec3 sunAt(vec3 p, vec3 n){
   if(uCave>.5){ float d=length((p-uSun*(p.y/uSun.y)).xz-uBeam.xy); c*=1.-smoothstep(uBeam.z-uBeam.w,uBeam.z+uBeam.w,d); }
   if(uWinS.y>0.){
     float k=dot(uSun,uWinN), t=dot(uWinC-p,uWinN)/k; vec3 q=p+uSun*t-uWinC; vec2 w=vec2(dot(q,uWinR),dot(q,cross(uWinN,uWinR)))/uWinS.x; float r=length(w);
-    if(t>0.&&r<1.05){ vec4 g=textureLod(tWin,w*.5+.5,1.6+t*.11); c=mix(c,uSunCol*g.rgb*uWinS.y,smoothstep(1.05,.93,r)*g.a*(1.-smoothstep(.0,1.,0.))); }
+    if(t>.02&&r<1.){ vec3 g=textureLod(tWin,w*.5+.5,1.2+t*.12).rgb; float sh=max(c.g/max(uSunCol.g,1e-3),uWinS.z); c=mix(c,uSunCol*g*uWinS.y*sh,smoothstep(1.,.96,r)); } // uWinS.z = 影でも残す明るさ
   }
   return c;
 }
