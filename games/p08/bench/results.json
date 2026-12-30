@@ -1,0 +1,6200 @@
+{
+ "meta": {
+  "started": "2026-12-30T07:36:50.479Z",
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.112 Safari/537.36",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "software": true,
+  "canvas": [
+   398,
+   278
+  ],
+  "pixelRatio": 1,
+  "timerGranularityMs": 0.004999999888241291,
+  "wrapped": {
+   "shadow": true,
+   "reflection": true,
+   "post": true
+  },
+  "casterKinds": {
+   "princess": 1,
+   "resident": 10,
+   "boat": 25,
+   "item": 1,
+   "animal": 10,
+   "other": 1
+  },
+  "staticCasters": 24,
+  "baseRes": 1024,
+  "views": {
+   "quay": {
+    "label": "西の波止場",
+    "princess": [
+     -25.9,
+     1.2,
+     2.7,
+     0.5
+    ],
+    "cam": [
+     -27.2,
+     3.3,
+     7.6
+    ],
+    "look": [
+     -26.4,
+     1.7,
+     1.2
+    ],
+    "fov": 45
+   },
+   "plaza": {
+    "label": "広場のはし",
+    "princess": [
+     22.6,
+     1.2,
+     -2.4,
+     0.4
+    ],
+    "cam": [
+     21.2,
+     3.5,
+     3
+    ],
+    "look": [
+     22.9,
+     1.6,
+     -4
+    ],
+    "fov": 45
+   },
+   "harbour": {
+    "label": "桟橋から町",
+    "princess": [
+     -20,
+     1.02,
+     21,
+     3.1
+    ],
+    "cam": [
+     -20.6,
+     3.6,
+     27.6
+    ],
+    "look": [
+     -14,
+     3.2,
+     0
+    ],
+    "fov": 50
+   }
+  },
+  "conditions": [
+   {
+    "id": "A",
+    "label": "影なし",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "off"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "B",
+    "label": "ベイクだけ",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "baked"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "C1",
+    "label": "混成・月1枚",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": false,
+     "mode": "hybrid"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "C",
+    "label": "混成・月2枚",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "D",
+    "label": "混成＋灯り1枚",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": true,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "E",
+    "label": "全部動的・月2段",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "F",
+    "label": "全部動的＋灯り1枚",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": true,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "mode",
+    "casters": "all"
+   },
+   {
+    "id": "C@2048",
+    "label": "混成 2048",
+    "shadow": {
+     "res": 2048,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "C@512",
+    "label": "混成 512",
+    "shadow": {
+     "res": 512,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "C@256",
+    "label": "混成 256",
+    "shadow": {
+     "res": 256,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "C@128",
+    "label": "混成 128",
+    "shadow": {
+     "res": 128,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "E@2048",
+    "label": "全部動的 2048",
+    "shadow": {
+     "res": 2048,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "E@512",
+    "label": "全部動的 512",
+    "shadow": {
+     "res": 512,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "E@256",
+    "label": "全部動的 256",
+    "shadow": {
+     "res": 256,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "E@128",
+    "label": "全部動的 128",
+    "shadow": {
+     "res": 128,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "res",
+    "casters": "all"
+   },
+   {
+    "id": "C/1",
+    "label": "混成 1フレームごと",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      1
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "every",
+    "casters": "all"
+   },
+   {
+    "id": "C/2",
+    "label": "混成 2フレームごと",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      2,
+      2
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "every",
+    "casters": "all"
+   },
+   {
+    "id": "C/3",
+    "label": "混成 3フレームごと",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      3,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "every",
+    "casters": "all"
+   },
+   {
+    "id": "E/1",
+    "label": "全部動的 1フレームごと",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      1
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "every",
+    "casters": "all"
+   },
+   {
+    "id": "E/2",
+    "label": "全部動的 2フレームごと",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      2,
+      2
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "every",
+    "casters": "all"
+   },
+   {
+    "id": "E/3",
+    "label": "全部動的 3フレームごと",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      3,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "dynamic"
+    },
+    "group": "every",
+    "casters": "all"
+   },
+   {
+    "id": "C-p",
+    "label": "混成：姫だけ",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "casters",
+    "casters": "princess"
+   },
+   {
+    "id": "C-pr",
+    "label": "混成：姫＋住人",
+    "shadow": {
+     "res": 1024,
+     "every": [
+      1,
+      3
+     ],
+     "lamp": false,
+     "far": true,
+     "mode": "hybrid"
+    },
+    "group": "casters",
+    "casters": "people"
+   }
+  ],
+  "opts": {
+   "reps": 3,
+   "warm": 2,
+   "frames": 6,
+   "seed": 20261230
+  },
+  "warnings": [],
+  "timerQuery": false,
+  "finished": "2026-12-30T07:37:39.350Z",
+  "source": "src/main.js（本番の町）",
+  "gameJsBytes": 8076081,
+  "consoleProblems": [],
+  "cores": 4,
+  "cpuModel": "Intel(R) Xeon(R) Processor @ 2.80GHz"
+ },
+ "counts": [
+  {
+   "view": "quay",
+   "cond": "A",
+   "passes": {
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 48.5,
+    "tris": 661583.5,
+    "vertsIn": 1986881.4999999993,
+    "vertsUnique": 466581.49999999994,
+    "programs": 28,
+    "texBinds": 60,
+    "uniforms": 143.5,
+    "uploadBytes": 0,
+    "clears": 3.5,
+    "targetTexels": 497387.9999999999,
+    "targets": 14.5
+   },
+   "maxDraws": 55,
+   "maxTris": 739983,
+   "threeCalls": 48.5,
+   "shadowWrites": 0,
+   "reads": {
+    "readsPerPixel": 16.236912982177074,
+    "receiverShare": 0.14767181229890458,
+    "readingShare": 0.09686020028198547,
+    "edgeShare": 0.09686020028198547,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "B",
+   "passes": {
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 48.5,
+    "tris": 661583.5,
+    "vertsIn": 1986881.4999999993,
+    "vertsUnique": 466581.49999999994,
+    "programs": 28,
+    "texBinds": 60,
+    "uniforms": 143.5,
+    "uploadBytes": 0,
+    "clears": 3.5,
+    "targetTexels": 497387.9999999999,
+    "targets": 14.5
+   },
+   "maxDraws": 55,
+   "maxTris": 739983,
+   "threeCalls": 48.5,
+   "shadowWrites": 0,
+   "reads": {
+    "readsPerPixel": 13.994016846824048,
+    "receiverShare": 0.1311322801055638,
+    "readingShare": 0.08032066808864466,
+    "edgeShare": 0.08032066808864466,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C1",
+   "passes": {
+    "shadow": {
+     "draws": 12,
+     "tris": 131409,
+     "vertsIn": 394227,
+     "vertsUnique": 89303,
+     "programs": 3,
+     "texBinds": 5,
+     "uniforms": 32,
+     "uploadBytes": 0,
+     "clears": 1,
+     "targetTexels": 1048576,
+     "targets": 1
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 60.5,
+    "tris": 792992.5,
+    "vertsIn": 2381108.499999999,
+    "vertsUnique": 555884.5,
+    "programs": 31,
+    "texBinds": 65,
+    "uniforms": 175.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 67,
+   "maxTris": 871392,
+   "threeCalls": 60.5,
+   "shadowWrites": 571954,
+   "reads": {
+    "readsPerPixel": 14.442662955063085,
+    "receiverShare": 0.13112324210982973,
+    "readingShare": 0.13112324210982973,
+    "edgeShare": 0.09938180109178989,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 204380.66666666666,
+     "vertsIn": 613142,
+     "vertsUnique": 140209.66666666666,
+     "programs": 4,
+     "texBinds": 7.000000000000001,
+     "uniforms": 46.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 68.16666666666666,
+    "tris": 865964.1666666666,
+    "vertsIn": 2600023.499999999,
+    "vertsUnique": 606791.1666666666,
+    "programs": 32,
+    "texBinds": 67,
+    "uniforms": 190.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 68.16666666666666,
+   "shadowWrites": 639435,
+   "reads": {
+    "readsPerPixel": 14.442662955063085,
+    "receiverShare": 0.13112324210982973,
+    "readingShare": 0.13112324210982973,
+    "edgeShare": 0.09938180109178989,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "D",
+   "passes": {
+    "shadow": {
+     "draws": 24.666666666666664,
+     "tris": 265498.66666666657,
+     "vertsIn": 796496,
+     "vertsUnique": 182401.66666666666,
+     "programs": 7,
+     "texBinds": 8.999999999999998,
+     "uniforms": 69.33333333333331,
+     "uploadBytes": 0,
+     "clears": 2.3333333333333335,
+     "targetTexels": 1660245.3333333335,
+     "targets": 2.3333333333333335
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 73.16666666666666,
+    "tris": 927082.1666666665,
+    "vertsIn": 2783377.499999999,
+    "vertsUnique": 648983.1666666665,
+    "programs": 35,
+    "texBinds": 69,
+    "uniforms": 212.83333333333331,
+    "uploadBytes": 0,
+    "clears": 5.833333333333334,
+    "targetTexels": 2157633.3333333335,
+    "targets": 16.833333333333336
+   },
+   "maxDraws": 95,
+   "maxTris": 1151425,
+   "threeCalls": 73.16666666666666,
+   "shadowWrites": 820089,
+   "reads": {
+    "readsPerPixel": 14.524248942554498,
+    "receiverShare": 0.13112324210982973,
+    "readingShare": 0.13112324210982973,
+    "edgeShare": 0.10209319981200969,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "E",
+   "passes": {
+    "shadow": {
+     "draws": 40,
+     "tris": 697999,
+     "vertsIn": 2093997,
+     "vertsUnique": 480413.6666666666,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 76,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 88.5,
+    "tris": 1359582.5,
+    "vertsIn": 4080878.499999999,
+    "vertsUnique": 946995.1666666665,
+    "programs": 32,
+    "texBinds": 70.33333333333333,
+    "uniforms": 219.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 88.5,
+   "shadowWrites": 4033642,
+   "reads": {
+    "readsPerPixel": 15.231933046527603,
+    "receiverShare": 0.1369256353711001,
+    "readingShare": 0.1369256353711001,
+    "edgeShare": 0.10898015256136799,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "F",
+   "passes": {
+    "shadow": {
+     "draws": 52.99999999999999,
+     "tris": 1023837,
+     "vertsIn": 3071511,
+     "vertsUnique": 695460.6666666666,
+     "programs": 7,
+     "texBinds": 12.333333333333332,
+     "uniforms": 105.33333333333333,
+     "uploadBytes": 0,
+     "clears": 2.3333333333333335,
+     "targetTexels": 1660245.3333333335,
+     "targets": 2.3333333333333335
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 101.5,
+    "tris": 1685420.5,
+    "vertsIn": 5058392.499999999,
+    "vertsUnique": 1162042.1666666665,
+    "programs": 35,
+    "texBinds": 72.33333333333333,
+    "uniforms": 248.83333333333331,
+    "uploadBytes": 0,
+    "clears": 5.833333333333334,
+    "targetTexels": 2157633.3333333335,
+    "targets": 16.833333333333336
+   },
+   "maxDraws": 150,
+   "maxTris": 2395128,
+   "threeCalls": 101.50000000000001,
+   "shadowWrites": 5136143,
+   "reads": {
+    "readsPerPixel": 15.310979357217743,
+    "receiverShare": 0.13691659737536604,
+    "readingShare": 0.13691659737536604,
+    "edgeShare": 0.1115559813455768,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C@2048",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 204380.66666666666,
+     "vertsIn": 613142,
+     "vertsUnique": 140209.66666666666,
+     "programs": 4,
+     "texBinds": 7.000000000000001,
+     "uniforms": 46.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 5592405.333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 68.16666666666666,
+    "tris": 865964.1666666666,
+    "vertsIn": 2600023.499999999,
+    "vertsUnique": 606791.1666666666,
+    "programs": 32,
+    "texBinds": 67,
+    "uniforms": 190.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 6089793.333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 68.16666666666666,
+   "shadowWrites": 2555367,
+   "reads": {
+    "readsPerPixel": 14.460784136509888,
+    "receiverShare": 0.13112324210982973,
+    "readingShare": 0.13112324210982973,
+    "edgeShare": 0.10077365243483605,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C@512",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 204380.66666666666,
+     "vertsIn": 613142,
+     "vertsUnique": 140209.66666666666,
+     "programs": 4,
+     "texBinds": 7.000000000000001,
+     "uniforms": 46.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 349525.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 68.16666666666666,
+    "tris": 865964.1666666666,
+    "vertsIn": 2600023.499999999,
+    "vertsUnique": 606791.1666666666,
+    "programs": 32,
+    "texBinds": 67,
+    "uniforms": 190.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 846913.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 68.16666666666666,
+   "shadowWrites": 159910,
+   "reads": {
+    "readsPerPixel": 14.415576081848089,
+    "receiverShare": 0.13112324210982973,
+    "readingShare": 0.13112324210982973,
+    "edgeShare": 0.09731210006868876,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C@256",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 204380.66666666666,
+     "vertsIn": 613142,
+     "vertsUnique": 140209.66666666666,
+     "programs": 4,
+     "texBinds": 7.000000000000001,
+     "uniforms": 46.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 87381.33333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 68.16666666666666,
+    "tris": 865964.1666666666,
+    "vertsIn": 2600023.499999999,
+    "vertsUnique": 606791.1666666666,
+    "programs": 32,
+    "texBinds": 67,
+    "uniforms": 190.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 584769.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 68.16666666666666,
+   "shadowWrites": 39801,
+   "reads": {
+    "readsPerPixel": 14.389085716351541,
+    "receiverShare": 0.13111420411409566,
+    "readingShare": 0.13111420411409566,
+    "edgeShare": 0.09538700697733271,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C@128",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 204380.66666666666,
+     "vertsIn": 613142,
+     "vertsUnique": 140209.66666666666,
+     "programs": 4,
+     "texBinds": 7.000000000000001,
+     "uniforms": 46.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 21845.333333333332,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 68.16666666666666,
+    "tris": 865964.1666666666,
+    "vertsIn": 2600023.499999999,
+    "vertsUnique": 606791.1666666666,
+    "programs": 32,
+    "texBinds": 67,
+    "uniforms": 190.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 519233.33333333326,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 68.16666666666666,
+   "shadowWrites": 9961,
+   "reads": {
+    "readsPerPixel": 14.3260637720979,
+    "receiverShare": 0.13103286215248908,
+    "readingShare": 0.13103286215248908,
+    "edgeShare": 0.0912114529481942,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "E@2048",
+   "passes": {
+    "shadow": {
+     "draws": 40,
+     "tris": 697999,
+     "vertsIn": 2093997,
+     "vertsUnique": 480413.6666666666,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 76,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 5592405.333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 88.5,
+    "tris": 1359582.5,
+    "vertsIn": 4080878.499999999,
+    "vertsUnique": 946995.1666666665,
+    "programs": 32,
+    "texBinds": 70.33333333333333,
+    "uniforms": 219.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 6089793.333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 88.5,
+   "shadowWrites": 16140318,
+   "reads": {
+    "readsPerPixel": 14.953002422182857,
+    "receiverShare": 0.13472940240772208,
+    "readingShare": 0.13472940240772208,
+    "edgeShare": 0.10813058096236579,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "E@512",
+   "passes": {
+    "shadow": {
+     "draws": 40,
+     "tris": 697999,
+     "vertsIn": 2093997,
+     "vertsUnique": 480413.6666666666,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 76,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 349525.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 88.5,
+    "tris": 1359582.5,
+    "vertsIn": 4080878.499999999,
+    "vertsUnique": 946995.1666666665,
+    "programs": 32,
+    "texBinds": 70.33333333333333,
+    "uniforms": 219.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 846913.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 88.5,
+   "shadowWrites": 1008313,
+   "reads": {
+    "readsPerPixel": 15.466866707638914,
+    "receiverShare": 0.1388416904667221,
+    "readingShare": 0.1388416904667221,
+    "edgeShare": 0.10891688659122953,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "E@256",
+   "passes": {
+    "shadow": {
+     "draws": 40,
+     "tris": 697999,
+     "vertsIn": 2093997,
+     "vertsUnique": 480413.6666666666,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 76,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 87381.33333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 88.5,
+    "tris": 1359582.5,
+    "vertsIn": 4080878.499999999,
+    "vertsUnique": 946995.1666666665,
+    "programs": 32,
+    "texBinds": 70.33333333333333,
+    "uniforms": 219.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 584769.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 88.5,
+   "shadowWrites": 252539,
+   "reads": {
+    "readsPerPixel": 15.367421640576985,
+    "receiverShare": 0.13783847294024076,
+    "readingShare": 0.13783847294024076,
+    "edgeShare": 0.10810346697516358,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "E@128",
+   "passes": {
+    "shadow": {
+     "draws": 40,
+     "tris": 697999,
+     "vertsIn": 2093997,
+     "vertsUnique": 480413.6666666666,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 76,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 21845.333333333332,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 88.5,
+    "tris": 1359582.5,
+    "vertsIn": 4080878.499999999,
+    "vertsUnique": 946995.1666666665,
+    "programs": 32,
+    "texBinds": 70.33333333333333,
+    "uniforms": 219.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 519233.33333333326,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 88.5,
+   "shadowWrites": 63135,
+   "reads": {
+    "readsPerPixel": 15.647644698311703,
+    "receiverShare": 0.13941108419796827,
+    "readingShare": 0.13941108419796827,
+    "edgeShare": 0.11185423520480098,
+    "max": 255
+   }
+  },
+  {
+   "view": "quay",
+   "cond": "C/1",
+   "passes": {
+    "shadow": {
+     "draws": 35,
+     "tris": 350324,
+     "vertsIn": 1050972,
+     "vertsUnique": 242023.00000000003,
+     "programs": 6,
+     "texBinds": 10.999999999999998,
+     "uniforms": 76,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 2097152,
+     "targets": 2
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 83.5,
+    "tris": 1011907.5,
+    "vertsIn": 3037853.499999999,
+    "vertsUnique": 708604.5,
+    "programs": 34,
+    "texBinds": 71,
+    "uniforms": 219.5,
+    "uploadBytes": 0,
+    "clears": 5.5,
+    "targetTexels": 2594540,
+    "targets": 16.5
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 83.5,
+   "shadowWrites": 774397
+  },
+  {
+   "view": "quay",
+   "cond": "C/2",
+   "passes": {
+    "shadow": {
+     "draws": 17.5,
+     "tris": 175161.99999999997,
+     "vertsIn": 525486,
+     "vertsUnique": 121011.49999999999,
+     "programs": 3,
+     "texBinds": 5.5,
+     "uniforms": 38,
+     "uploadBytes": 0,
+     "clears": 0.9999999999999999,
+     "targetTexels": 1048575.9999999999,
+     "targets": 0.9999999999999999
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 66,
+    "tris": 836745.5,
+    "vertsIn": 2512367.499999999,
+    "vertsUnique": 587593,
+    "programs": 31,
+    "texBinds": 65.5,
+    "uniforms": 181.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 66,
+   "shadowWrites": 387199
+  },
+  {
+   "view": "quay",
+   "cond": "C/3",
+   "passes": {
+    "shadow": {
+     "draws": 11.666666666666666,
+     "tris": 116774.66666666666,
+     "vertsIn": 350324,
+     "vertsUnique": 80674.33333333333,
+     "programs": 2,
+     "texBinds": 3.6666666666666665,
+     "uniforms": 25.333333333333332,
+     "uploadBytes": 0,
+     "clears": 0.6666666666666666,
+     "targetTexels": 699050.6666666666,
+     "targets": 0.6666666666666666
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 60.166666666666664,
+    "tris": 778358.1666666666,
+    "vertsIn": 2337205.499999999,
+    "vertsUnique": 547255.8333333333,
+    "programs": 30,
+    "texBinds": 63.666666666666664,
+    "uniforms": 168.83333333333331,
+    "uploadBytes": 0,
+    "clears": 4.166666666666666,
+    "targetTexels": 1196438.6666666665,
+    "targets": 15.166666666666666
+   },
+   "maxDraws": 90,
+   "maxTris": 1090307,
+   "threeCalls": 60.166666666666664,
+   "shadowWrites": 258132
+  },
+  {
+   "view": "quay",
+   "cond": "E/1",
+   "passes": {
+    "shadow": {
+     "draws": 82,
+     "tris": 1329307,
+     "vertsIn": 3987921,
+     "vertsUnique": 931396.9999999997,
+     "programs": 6,
+     "texBinds": 21,
+     "uniforms": 150,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 2097152,
+     "targets": 2
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 130.5,
+    "tris": 1990890.5,
+    "vertsIn": 5974802.499999999,
+    "vertsUnique": 1397978.4999999995,
+    "programs": 34,
+    "texBinds": 81,
+    "uniforms": 293.5,
+    "uploadBytes": 0,
+    "clears": 5.5,
+    "targetTexels": 2594540,
+    "targets": 16.5
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 130.5,
+   "shadowWrites": 5869986
+  },
+  {
+   "view": "quay",
+   "cond": "E/2",
+   "passes": {
+    "shadow": {
+     "draws": 41,
+     "tris": 664653.5,
+     "vertsIn": 1993960.5,
+     "vertsUnique": 465698.4999999999,
+     "programs": 3,
+     "texBinds": 10.5,
+     "uniforms": 75,
+     "uploadBytes": 0,
+     "clears": 0.9999999999999999,
+     "targetTexels": 1048575.9999999999,
+     "targets": 0.9999999999999999
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 89.5,
+    "tris": 1326237,
+    "vertsIn": 3980841.999999999,
+    "vertsUnique": 932279.9999999998,
+    "programs": 31,
+    "texBinds": 70.5,
+    "uniforms": 218.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 89.5,
+   "shadowWrites": 2934993
+  },
+  {
+   "view": "quay",
+   "cond": "E/3",
+   "passes": {
+    "shadow": {
+     "draws": 27.333333333333332,
+     "tris": 443102.3333333333,
+     "vertsIn": 1329307,
+     "vertsUnique": 310465.6666666666,
+     "programs": 2,
+     "texBinds": 7,
+     "uniforms": 50,
+     "uploadBytes": 0,
+     "clears": 0.6666666666666666,
+     "targetTexels": 699050.6666666666,
+     "targets": 0.6666666666666666
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 75.83333333333333,
+    "tris": 1104685.8333333333,
+    "vertsIn": 3316188.499999999,
+    "vertsUnique": 777047.1666666665,
+    "programs": 30,
+    "texBinds": 67,
+    "uniforms": 193.5,
+    "uploadBytes": 0,
+    "clears": 4.166666666666666,
+    "targetTexels": 1196438.6666666665,
+    "targets": 15.166666666666666
+   },
+   "maxDraws": 137,
+   "maxTris": 2069290,
+   "threeCalls": 75.83333333333333,
+   "shadowWrites": 1956662
+  },
+  {
+   "view": "quay",
+   "cond": "C-p",
+   "passes": {
+    "shadow": {
+     "draws": 1,
+     "tris": 24627.99999999999,
+     "vertsIn": 73884,
+     "vertsUnique": 16291.000000000002,
+     "programs": 1,
+     "texBinds": 1,
+     "uniforms": 3,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1048576,
+     "targets": 1
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 49.5,
+    "tris": 686211.5,
+    "vertsIn": 2060765.4999999993,
+    "vertsUnique": 482872.49999999994,
+    "programs": 29,
+    "texBinds": 61,
+    "uniforms": 146.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 56,
+   "maxTris": 764611,
+   "threeCalls": 49.5,
+   "shadowWrites": 132422
+  },
+  {
+   "view": "quay",
+   "cond": "C-pr",
+   "passes": {
+    "shadow": {
+     "draws": 4,
+     "tris": 54535.333333333336,
+     "vertsIn": 163606,
+     "vertsUnique": 33524.99999999999,
+     "programs": 1,
+     "texBinds": 3.6666666666666665,
+     "uniforms": 28.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 6.499999999999999,
+     "tris": 78399.49999999999,
+     "vertsIn": 235204.5,
+     "vertsUnique": 95981.5,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 16.999999999999996,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 30,
+     "tris": 583172,
+     "vertsIn": 1751640.9999999993,
+     "vertsUnique": 370563.99999999994,
+     "programs": 19,
+     "texBinds": 41,
+     "uniforms": 110.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 52.5,
+    "tris": 716118.8333333333,
+    "vertsIn": 2150487.499999999,
+    "vertsUnique": 500106.49999999994,
+    "programs": 29,
+    "texBinds": 63.666666666666664,
+    "uniforms": 172.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 61,
+   "maxTris": 814495,
+   "threeCalls": 52.5,
+   "shadowWrites": 181676
+  },
+  {
+   "view": "plaza",
+   "cond": "A",
+   "passes": {
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 54.49999999999999,
+    "tris": 676676.9999999999,
+    "vertsIn": 2032161.9999999993,
+    "vertsUnique": 524795,
+    "programs": 28,
+    "texBinds": 62.99999999999999,
+    "uniforms": 171.5,
+    "uploadBytes": 0,
+    "clears": 3.5,
+    "targetTexels": 497387.99999999994,
+    "targets": 14.5
+   },
+   "maxDraws": 63,
+   "maxTris": 769343,
+   "threeCalls": 54.5,
+   "shadowWrites": 0,
+   "reads": {
+    "readsPerPixel": 9.232909150066881,
+    "receiverShare": 0.0977820758468602,
+    "readingShare": 0.05599942156827302,
+    "edgeShare": 0.05599942156827302,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "B",
+   "passes": {
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 54.49999999999999,
+    "tris": 676676.9999999999,
+    "vertsIn": 2032161.9999999993,
+    "vertsUnique": 524795,
+    "programs": 28,
+    "texBinds": 62.99999999999999,
+    "uniforms": 171.5,
+    "uploadBytes": 0,
+    "clears": 3.5,
+    "targetTexels": 497387.99999999994,
+    "targets": 14.5
+   },
+   "maxDraws": 63,
+   "maxTris": 769343,
+   "threeCalls": 54.5,
+   "shadowWrites": 0,
+   "reads": {
+    "readsPerPixel": 6.561521636961787,
+    "receiverShare": 0.07997722425075016,
+    "readingShare": 0.03819456997216297,
+    "edgeShare": 0.03819456997216297,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C1",
+   "passes": {
+    "shadow": {
+     "draws": 10,
+     "tris": 126120.99999999996,
+     "vertsIn": 378363,
+     "vertsUnique": 88755,
+     "programs": 2,
+     "texBinds": 3,
+     "uniforms": 30,
+     "uploadBytes": 0,
+     "clears": 1,
+     "targetTexels": 1048576,
+     "targets": 1
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 64.49999999999999,
+    "tris": 802797.9999999999,
+    "vertsIn": 2410524.999999999,
+    "vertsUnique": 613550,
+    "programs": 30,
+    "texBinds": 66,
+    "uniforms": 201.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 73,
+   "maxTris": 895464,
+   "threeCalls": 64.5,
+   "shadowWrites": 307748,
+   "reads": {
+    "readsPerPixel": 6.953336828025017,
+    "receiverShare": 0.07997722425075016,
+    "readingShare": 0.0783413470228842,
+    "edgeShare": 0.05598134557680489,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C",
+   "passes": {
+    "shadow": {
+     "draws": 17.999999999999996,
+     "tris": 196684.33333333334,
+     "vertsIn": 590053,
+     "vertsUnique": 137144.3333333333,
+     "programs": 2.999999999999999,
+     "texBinds": 6.333333333333333,
+     "uniforms": 49.333333333333336,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 72.49999999999999,
+    "tris": 873361.3333333333,
+    "vertsIn": 2622214.999999999,
+    "vertsUnique": 661939.3333333333,
+    "programs": 31,
+    "texBinds": 69.33333333333333,
+    "uniforms": 220.83333333333334,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 72.5,
+   "shadowWrites": 371275,
+   "reads": {
+    "readsPerPixel": 6.959473627128448,
+    "receiverShare": 0.07993203427207983,
+    "readingShare": 0.07993203427207983,
+    "edgeShare": 0.05659592928672138,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "D",
+   "passes": {
+    "shadow": {
+     "draws": 25,
+     "tris": 270363.3333333333,
+     "vertsIn": 811090,
+     "vertsUnique": 188166.3333333333,
+     "programs": 4.999999999999999,
+     "texBinds": 9.333333333333332,
+     "uniforms": 87,
+     "uploadBytes": 0,
+     "clears": 2.3333333333333335,
+     "targetTexels": 1660245.3333333335,
+     "targets": 2.3333333333333335
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 79.5,
+    "tris": 947040.3333333333,
+    "vertsIn": 2843251.999999999,
+    "vertsUnique": 712961.3333333333,
+    "programs": 33,
+    "texBinds": 72.33333333333333,
+    "uniforms": 258.5,
+    "uploadBytes": 0,
+    "clears": 5.833333333333334,
+    "targetTexels": 2157633.3333333335,
+    "targets": 16.833333333333336
+   },
+   "maxDraws": 104,
+   "maxTris": 1180833,
+   "threeCalls": 79.5,
+   "shadowWrites": 459264,
+   "reads": {
+    "readsPerPixel": 7.312100068688768,
+    "receiverShare": 0.07987780629767542,
+    "readingShare": 0.07987780629767542,
+    "edgeShare": 0.06646542062832146,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "E",
+   "passes": {
+    "shadow": {
+     "draws": 46.666666666666664,
+     "tris": 923936.3333333333,
+     "vertsIn": 2771809,
+     "vertsUnique": 627652,
+     "programs": 2.999999999999999,
+     "texBinds": 8.333333333333332,
+     "uniforms": 83.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 101.16666666666666,
+    "tris": 1600613.333333333,
+    "vertsIn": 4803970.999999999,
+    "vertsUnique": 1152447,
+    "programs": 31,
+    "texBinds": 71.33333333333333,
+    "uniforms": 254.83333333333331,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 101.16666666666666,
+   "shadowWrites": 5837681,
+   "reads": {
+    "readsPerPixel": 7.316338888688045,
+    "receiverShare": 0.0825440150392249,
+    "readingShare": 0.0825440150392249,
+    "edgeShare": 0.06003036766566646,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "F",
+   "passes": {
+    "shadow": {
+     "draws": 67.66666666666664,
+     "tris": 1461163.3333333335,
+     "vertsIn": 4383490,
+     "vertsUnique": 990556.9999999998,
+     "programs": 4.999999999999999,
+     "texBinds": 11.333333333333334,
+     "uniforms": 132,
+     "uploadBytes": 0,
+     "clears": 2.3333333333333335,
+     "targetTexels": 1660245.3333333335,
+     "targets": 2.3333333333333335
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 122.16666666666663,
+    "tris": 2137840.3333333335,
+    "vertsIn": 6415651.999999999,
+    "vertsUnique": 1515351.9999999998,
+    "programs": 33,
+    "texBinds": 74.33333333333333,
+    "uniforms": 303.5,
+    "uploadBytes": 0,
+    "clears": 5.833333333333334,
+    "targetTexels": 2157633.3333333335,
+    "targets": 16.833333333333336
+   },
+   "maxDraws": 172,
+   "maxTris": 2881133,
+   "threeCalls": 122.16666666666667,
+   "shadowWrites": 6953156,
+   "reads": {
+    "readsPerPixel": 7.651612378438958,
+    "receiverShare": 0.08251690105202271,
+    "readingShare": 0.08251690105202271,
+    "edgeShare": 0.06951122519070171,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C@2048",
+   "passes": {
+    "shadow": {
+     "draws": 17.999999999999996,
+     "tris": 196684.33333333334,
+     "vertsIn": 590053,
+     "vertsUnique": 137144.3333333333,
+     "programs": 2.999999999999999,
+     "texBinds": 6.333333333333333,
+     "uniforms": 49.333333333333336,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 5592405.333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 72.49999999999999,
+    "tris": 873361.3333333333,
+    "vertsIn": 2622214.999999999,
+    "vertsUnique": 661939.3333333333,
+    "programs": 31,
+    "texBinds": 69.33333333333333,
+    "uniforms": 220.83333333333334,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 6089793.333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 72.5,
+   "shadowWrites": 1483266,
+   "reads": {
+    "readsPerPixel": 6.971738187339575,
+    "receiverShare": 0.07994107226781388,
+    "readingShare": 0.07994107226781388,
+    "edgeShare": 0.05739127291131919,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C@512",
+   "passes": {
+    "shadow": {
+     "draws": 17.999999999999996,
+     "tris": 196684.33333333334,
+     "vertsIn": 590053,
+     "vertsUnique": 137144.3333333333,
+     "programs": 2.999999999999999,
+     "texBinds": 6.333333333333333,
+     "uniforms": 49.333333333333336,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 349525.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 72.49999999999999,
+    "tris": 873361.3333333333,
+    "vertsIn": 2622214.999999999,
+    "vertsUnique": 661939.3333333333,
+    "programs": 31,
+    "texBinds": 69.33333333333333,
+    "uniforms": 220.83333333333334,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 846913.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 72.5,
+   "shadowWrites": 92859,
+   "reads": {
+    "readsPerPixel": 6.934790860778714,
+    "receiverShare": 0.07992299627634576,
+    "readingShare": 0.07992299627634576,
+    "edgeShare": 0.054833520118578505,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C@256",
+   "passes": {
+    "shadow": {
+     "draws": 17.999999999999996,
+     "tris": 196684.33333333334,
+     "vertsIn": 590053,
+     "vertsUnique": 137144.3333333333,
+     "programs": 2.999999999999999,
+     "texBinds": 6.333333333333333,
+     "uniforms": 49.333333333333336,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 87381.33333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 72.49999999999999,
+    "tris": 873361.3333333333,
+    "vertsIn": 2622214.999999999,
+    "vertsUnique": 661939.3333333333,
+    "programs": 31,
+    "texBinds": 69.33333333333333,
+    "uniforms": 220.83333333333334,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 584769.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 72.5,
+   "shadowWrites": 23080,
+   "reads": {
+    "readsPerPixel": 6.915458587903546,
+    "receiverShare": 0.07992299627634576,
+    "readingShare": 0.07992299627634576,
+    "edgeShare": 0.05334225082245761,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C@128",
+   "passes": {
+    "shadow": {
+     "draws": 17.999999999999996,
+     "tris": 196684.33333333334,
+     "vertsIn": 590053,
+     "vertsUnique": 137144.3333333333,
+     "programs": 2.999999999999999,
+     "texBinds": 6.333333333333333,
+     "uniforms": 49.333333333333336,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 21845.333333333332,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 72.49999999999999,
+    "tris": 873361.3333333333,
+    "vertsIn": 2622214.999999999,
+    "vertsUnique": 661939.3333333333,
+    "programs": 31,
+    "texBinds": 69.33333333333333,
+    "uniforms": 220.83333333333334,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 519233.33333333326,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 72.5,
+   "shadowWrites": 5837,
+   "reads": {
+    "readsPerPixel": 6.878158779509056,
+    "receiverShare": 0.07984165431473916,
+    "readingShare": 0.07984165431473916,
+    "edgeShare": 0.05123639781642023,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "E@2048",
+   "passes": {
+    "shadow": {
+     "draws": 46.666666666666664,
+     "tris": 923936.3333333333,
+     "vertsIn": 2771809,
+     "vertsUnique": 627652,
+     "programs": 2.999999999999999,
+     "texBinds": 8.333333333333332,
+     "uniforms": 83.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 5592405.333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 101.16666666666666,
+    "tris": 1600613.333333333,
+    "vertsIn": 4803970.999999999,
+    "vertsUnique": 1152447,
+    "programs": 31,
+    "texBinds": 71.33333333333333,
+    "uniforms": 254.83333333333331,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 6089793.333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 101.16666666666666,
+   "shadowWrites": 23364936,
+   "reads": {
+    "readsPerPixel": 7.278343154622031,
+    "receiverShare": 0.08229998915440512,
+    "readingShare": 0.08229998915440512,
+    "edgeShare": 0.05950616391309063,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "E@512",
+   "passes": {
+    "shadow": {
+     "draws": 46.666666666666664,
+     "tris": 923936.3333333333,
+     "vertsIn": 2771809,
+     "vertsUnique": 627652,
+     "programs": 2.999999999999999,
+     "texBinds": 8.333333333333332,
+     "uniforms": 83.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 349525.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 101.16666666666666,
+    "tris": 1600613.333333333,
+    "vertsIn": 4803970.999999999,
+    "vertsUnique": 1152447,
+    "programs": 31,
+    "texBinds": 71.33333333333333,
+    "uniforms": 254.83333333333331,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 846913.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 101.16666666666666,
+   "shadowWrites": 1459715,
+   "reads": {
+    "readsPerPixel": 7.215239868406782,
+    "receiverShare": 0.08180289938903149,
+    "readingShare": 0.08180289938903149,
+    "edgeShare": 0.05977730378511261,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "E@256",
+   "passes": {
+    "shadow": {
+     "draws": 46.666666666666664,
+     "tris": 923936.3333333333,
+     "vertsIn": 2771809,
+     "vertsUnique": 627652,
+     "programs": 2.999999999999999,
+     "texBinds": 8.333333333333332,
+     "uniforms": 83.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 87381.33333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 101.16666666666666,
+    "tris": 1600613.333333333,
+    "vertsIn": 4803970.999999999,
+    "vertsUnique": 1152447,
+    "programs": 31,
+    "texBinds": 71.33333333333333,
+    "uniforms": 254.83333333333331,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 584769.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 101.16666666666666,
+   "shadowWrites": 365669,
+   "reads": {
+    "readsPerPixel": 7.2610986587614335,
+    "receiverShare": 0.08156791149994577,
+    "readingShare": 0.08156791149994577,
+    "edgeShare": 0.06447706156682693,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "E@128",
+   "passes": {
+    "shadow": {
+     "draws": 46.666666666666664,
+     "tris": 923936.3333333333,
+     "vertsIn": 2771809,
+     "vertsUnique": 627652,
+     "programs": 2.999999999999999,
+     "texBinds": 8.333333333333332,
+     "uniforms": 83.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 21845.333333333332,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 101.16666666666666,
+    "tris": 1600613.333333333,
+    "vertsIn": 4803970.999999999,
+    "vertsUnique": 1152447,
+    "programs": 31,
+    "texBinds": 71.33333333333333,
+    "uniforms": 254.83333333333331,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 519233.33333333326,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 101.16666666666666,
+   "shadowWrites": 91037,
+   "reads": {
+    "readsPerPixel": 7.4698944362098265,
+    "receiverShare": 0.08249882506055457,
+    "readingShare": 0.08249882506055457,
+    "edgeShare": 0.06918585734427533,
+    "max": 255
+   }
+  },
+  {
+   "view": "plaza",
+   "cond": "C/1",
+   "passes": {
+    "shadow": {
+     "draws": 33.99999999999999,
+     "tris": 337811,
+     "vertsIn": 1013433,
+     "vertsUnique": 233923.00000000003,
+     "programs": 5,
+     "texBinds": 13.000000000000002,
+     "uniforms": 87.99999999999999,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 2097152,
+     "targets": 2
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 88.49999999999999,
+    "tris": 1014487.9999999999,
+    "vertsIn": 3045594.999999999,
+    "vertsUnique": 758718,
+    "programs": 33,
+    "texBinds": 76,
+    "uniforms": 259.5,
+    "uploadBytes": 0,
+    "clears": 5.5,
+    "targetTexels": 2594540,
+    "targets": 16.5
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 88.5,
+   "shadowWrites": 498329
+  },
+  {
+   "view": "plaza",
+   "cond": "C/2",
+   "passes": {
+    "shadow": {
+     "draws": 16.999999999999996,
+     "tris": 168905.49999999997,
+     "vertsIn": 506716.5,
+     "vertsUnique": 116961.49999999999,
+     "programs": 2.4999999999999996,
+     "texBinds": 6.499999999999999,
+     "uniforms": 44,
+     "uploadBytes": 0,
+     "clears": 0.9999999999999999,
+     "targetTexels": 1048575.9999999999,
+     "targets": 0.9999999999999999
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 71.49999999999999,
+    "tris": 845582.4999999999,
+    "vertsIn": 2538878.499999999,
+    "vertsUnique": 641756.5,
+    "programs": 30.5,
+    "texBinds": 69.5,
+    "uniforms": 215.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545963.9999999998,
+    "targets": 15.5
+   },
+   "maxDraws": 80,
+   "maxTris": 921822,
+   "threeCalls": 71.5,
+   "shadowWrites": 249165
+  },
+  {
+   "view": "plaza",
+   "cond": "C/3",
+   "passes": {
+    "shadow": {
+     "draws": 11.333333333333332,
+     "tris": 112603.66666666666,
+     "vertsIn": 337811,
+     "vertsUnique": 77974.33333333333,
+     "programs": 1.6666666666666665,
+     "texBinds": 4.333333333333333,
+     "uniforms": 29.333333333333332,
+     "uploadBytes": 0,
+     "clears": 0.6666666666666666,
+     "targetTexels": 699050.6666666666,
+     "targets": 0.6666666666666666
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 65.83333333333333,
+    "tris": 789280.6666666665,
+    "vertsIn": 2369972.999999999,
+    "vertsUnique": 602769.3333333333,
+    "programs": 29.666666666666668,
+    "texBinds": 67.33333333333333,
+    "uniforms": 200.83333333333334,
+    "uploadBytes": 0,
+    "clears": 4.166666666666666,
+    "targetTexels": 1196438.6666666665,
+    "targets": 15.166666666666666
+   },
+   "maxDraws": 97,
+   "maxTris": 1107154,
+   "threeCalls": 65.83333333333334,
+   "shadowWrites": 166110
+  },
+  {
+   "view": "plaza",
+   "cond": "E/1",
+   "passes": {
+    "shadow": {
+     "draws": 87.99999999999999,
+     "tris": 1574562.9999999993,
+     "vertsIn": 4723689,
+     "vertsUnique": 1069690.0000000002,
+     "programs": 5,
+     "texBinds": 19,
+     "uniforms": 158,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 2097152,
+     "targets": 2
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 142.49999999999997,
+    "tris": 2251239.999999999,
+    "vertsIn": 6755850.999999999,
+    "vertsUnique": 1594485.0000000002,
+    "programs": 33,
+    "texBinds": 82,
+    "uniforms": 329.5,
+    "uploadBytes": 0,
+    "clears": 5.5,
+    "targetTexels": 2594540,
+    "targets": 16.5
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 142.5,
+   "shadowWrites": 7841695
+  },
+  {
+   "view": "plaza",
+   "cond": "E/2",
+   "passes": {
+    "shadow": {
+     "draws": 44,
+     "tris": 787281.4999999998,
+     "vertsIn": 2361844.5,
+     "vertsUnique": 534845,
+     "programs": 2.4999999999999996,
+     "texBinds": 9.5,
+     "uniforms": 79,
+     "uploadBytes": 0,
+     "clears": 0.9999999999999999,
+     "targetTexels": 1048575.9999999999,
+     "targets": 0.9999999999999999
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 98.5,
+    "tris": 1463958.4999999995,
+    "vertsIn": 4394006.499999999,
+    "vertsUnique": 1059640,
+    "programs": 30.5,
+    "texBinds": 72.5,
+    "uniforms": 250.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545963.9999999998,
+    "targets": 15.5
+   },
+   "maxDraws": 134,
+   "maxTris": 2158574,
+   "threeCalls": 98.5,
+   "shadowWrites": 3920848
+  },
+  {
+   "view": "plaza",
+   "cond": "E/3",
+   "passes": {
+    "shadow": {
+     "draws": 29.333333333333332,
+     "tris": 524854.3333333333,
+     "vertsIn": 1574563,
+     "vertsUnique": 356563.3333333333,
+     "programs": 1.6666666666666665,
+     "texBinds": 6.333333333333333,
+     "uniforms": 52.666666666666664,
+     "uploadBytes": 0,
+     "clears": 0.6666666666666666,
+     "targetTexels": 699050.6666666666,
+     "targets": 0.6666666666666666
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 83.83333333333333,
+    "tris": 1201531.333333333,
+    "vertsIn": 3606724.999999999,
+    "vertsUnique": 881358.3333333333,
+    "programs": 29.666666666666668,
+    "texBinds": 69.33333333333333,
+    "uniforms": 224.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.166666666666666,
+    "targetTexels": 1196438.6666666665,
+    "targets": 15.166666666666666
+   },
+   "maxDraws": 151,
+   "maxTris": 2343906,
+   "threeCalls": 83.83333333333333,
+   "shadowWrites": 2613898
+  },
+  {
+   "view": "plaza",
+   "cond": "C-p",
+   "passes": {
+    "shadow": {
+     "draws": 1,
+     "tris": 24627.99999999999,
+     "vertsIn": 73884,
+     "vertsUnique": 16291.000000000002,
+     "programs": 1,
+     "texBinds": 1,
+     "uniforms": 3,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1048576,
+     "targets": 1
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 55.49999999999999,
+    "tris": 701304.9999999999,
+    "vertsIn": 2106045.999999999,
+    "vertsUnique": 541086,
+    "programs": 29,
+    "texBinds": 63.99999999999999,
+    "uniforms": 174.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 64,
+   "maxTris": 793971,
+   "threeCalls": 55.5,
+   "shadowWrites": 119934
+  },
+  {
+   "view": "plaza",
+   "cond": "C-pr",
+   "passes": {
+    "shadow": {
+     "draws": 4.666666666666666,
+     "tris": 61518.33333333333,
+     "vertsIn": 184555,
+     "vertsUnique": 38833.33333333333,
+     "programs": 1,
+     "texBinds": 4.666666666666666,
+     "uniforms": 34.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "main": {
+     "draws": 33.99999999999999,
+     "tris": 583998.9999999999,
+     "vertsIn": 1754121.9999999993,
+     "vertsUnique": 388044,
+     "programs": 19,
+     "texBinds": 43.99999999999999,
+     "uniforms": 136.5,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    },
+    "reflection": {
+     "draws": 8.499999999999998,
+     "tris": 92665.99999999999,
+     "vertsIn": 278004,
+     "vertsUnique": 136715,
+     "programs": 4.999999999999999,
+     "texBinds": 6,
+     "uniforms": 19,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    }
+   },
+   "total": {
+    "draws": 59.16666666666666,
+    "tris": 738195.3333333333,
+    "vertsIn": 2216716.999999999,
+    "vertsUnique": 563628.3333333333,
+    "programs": 29,
+    "texBinds": 67.66666666666666,
+    "uniforms": 206.16666666666666,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 71,
+   "maxTris": 864452,
+   "threeCalls": 59.166666666666664,
+   "shadowWrites": 186700
+  },
+  {
+   "view": "harbour",
+   "cond": "A",
+   "passes": {
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 95.99999999999999,
+    "tris": 1042981,
+    "vertsIn": 3131073.9999999995,
+    "vertsUnique": 879627,
+    "programs": 33,
+    "texBinds": 80.99999999999999,
+    "uniforms": 336.5,
+    "uploadBytes": 0,
+    "clears": 3.5,
+    "targetTexels": 497387.9999999999,
+    "targets": 14.5
+   },
+   "maxDraws": 115,
+   "maxTris": 1271291,
+   "threeCalls": 96,
+   "shadowWrites": 0,
+   "reads": {
+    "readsPerPixel": 2.876061964498753,
+    "receiverShare": 0.11707819673909114,
+    "readingShare": 0.013936589421929792,
+    "edgeShare": 0.013936589421929792,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "B",
+   "passes": {
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 95.99999999999999,
+    "tris": 1042981,
+    "vertsIn": 3131073.9999999995,
+    "vertsUnique": 879627,
+    "programs": 33,
+    "texBinds": 80.99999999999999,
+    "uniforms": 336.5,
+    "uploadBytes": 0,
+    "clears": 3.5,
+    "targetTexels": 497387.9999999999,
+    "targets": 14.5
+   },
+   "maxDraws": 115,
+   "maxTris": 1271291,
+   "threeCalls": 96,
+   "shadowWrites": 0,
+   "reads": {
+    "readsPerPixel": 2.687393803550125,
+    "receiverShare": 0.11585806731499222,
+    "readingShare": 0.012716459997830882,
+    "edgeShare": 0.012716459997830882,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C1",
+   "passes": {
+    "shadow": {
+     "draws": 10,
+     "tris": 120806.00000000001,
+     "vertsIn": 362418,
+     "vertsUnique": 84080,
+     "programs": 3,
+     "texBinds": 4,
+     "uniforms": 12,
+     "uploadBytes": 0,
+     "clears": 1,
+     "targetTexels": 1048576,
+     "targets": 1
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 105.99999999999999,
+    "tris": 1163787,
+    "vertsIn": 3493491.9999999995,
+    "vertsUnique": 963707,
+    "programs": 36,
+    "texBinds": 85,
+    "uniforms": 348.5,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 125,
+   "maxTris": 1392097,
+   "threeCalls": 106,
+   "shadowWrites": 833034,
+   "reads": {
+    "readsPerPixel": 3.1277159177180867,
+    "receiverShare": 0.11585806731499222,
+    "readingShare": 0.056559777303785114,
+    "edgeShare": 0.033097140378149745,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 206256.99999999994,
+     "vertsIn": 618771,
+     "vertsUnique": 143157.99999999997,
+     "programs": 4,
+     "texBinds": 6.999999999999998,
+     "uniforms": 35.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 115.66666666666666,
+    "tris": 1249238,
+    "vertsIn": 3749844.9999999995,
+    "vertsUnique": 1022785,
+    "programs": 37,
+    "texBinds": 87.99999999999999,
+    "uniforms": 372.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 115.66666666666667,
+   "shadowWrites": 905871,
+   "reads": {
+    "readsPerPixel": 3.535971223021583,
+    "receiverShare": 0.11585806731499222,
+    "readingShare": 0.11510791366906475,
+    "edgeShare": 0.04412349517371028,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "D",
+   "passes": {
+    "shadow": {
+     "draws": 22.666666666666664,
+     "tris": 241692.99999999994,
+     "vertsIn": 725079,
+     "vertsUnique": 166530.99999999997,
+     "programs": 7,
+     "texBinds": 9,
+     "uniforms": 54.66666666666666,
+     "uploadBytes": 0,
+     "clears": 2.3333333333333335,
+     "targetTexels": 1660245.3333333335,
+     "targets": 2.3333333333333335
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 118.66666666666666,
+    "tris": 1284674,
+    "vertsIn": 3856152.9999999995,
+    "vertsUnique": 1046158,
+    "programs": 40,
+    "texBinds": 90,
+    "uniforms": 391.16666666666663,
+    "uploadBytes": 0,
+    "clears": 5.833333333333334,
+    "targetTexels": 2157633.3333333335,
+    "targets": 16.833333333333336
+   },
+   "maxDraws": 157,
+   "maxTris": 1683886,
+   "threeCalls": 118.66666666666667,
+   "shadowWrites": 924898,
+   "reads": {
+    "readsPerPixel": 3.56928527529735,
+    "receiverShare": 0.11585806731499222,
+    "readingShare": 0.11510791366906475,
+    "edgeShare": 0.04500921875564875,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "E",
+   "passes": {
+    "shadow": {
+     "draws": 39.666666666666664,
+     "tris": 676747.3333333333,
+     "vertsIn": 2030242,
+     "vertsUnique": 481058.3333333333,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 64.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 135.66666666666666,
+    "tris": 1719728.3333333333,
+    "vertsIn": 5161316,
+    "vertsUnique": 1360685.3333333333,
+    "programs": 37,
+    "texBinds": 91.33333333333331,
+    "uniforms": 400.8333333333333,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 135.66666666666666,
+   "shadowWrites": 3243209,
+   "reads": {
+    "readsPerPixel": 3.6772531723365027,
+    "receiverShare": 0.11630996710169553,
+    "readingShare": 0.11630996710169553,
+    "edgeShare": 0.049690900545894943,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "F",
+   "passes": {
+    "shadow": {
+     "draws": 47.66666666666667,
+     "tris": 899110.3333333334,
+     "vertsIn": 2697331,
+     "vertsUnique": 615542.3333333334,
+     "programs": 7,
+     "texBinds": 12.333333333333332,
+     "uniforms": 87.33333333333334,
+     "uploadBytes": 0,
+     "clears": 2.3333333333333335,
+     "targetTexels": 1660245.3333333335,
+     "targets": 2.3333333333333335
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 143.66666666666666,
+    "tris": 1942091.3333333333,
+    "vertsIn": 5828405,
+    "vertsUnique": 1495169.3333333335,
+    "programs": 40,
+    "texBinds": 93.33333333333331,
+    "uniforms": 423.83333333333337,
+    "uploadBytes": 0,
+    "clears": 5.833333333333334,
+    "targetTexels": 2157633.3333333335,
+    "targets": 16.833333333333336
+   },
+   "maxDraws": 208,
+   "maxTris": 2780412,
+   "threeCalls": 143.66666666666666,
+   "shadowWrites": 4002657,
+   "reads": {
+    "readsPerPixel": 3.71056722461227,
+    "receiverShare": 0.11630996710169553,
+    "readingShare": 0.11630996710169553,
+    "edgeShare": 0.05058566212356748,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C@2048",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 206256.99999999994,
+     "vertsIn": 618771,
+     "vertsUnique": 143157.99999999997,
+     "programs": 4,
+     "texBinds": 6.999999999999998,
+     "uniforms": 35.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 5592405.333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 115.66666666666666,
+    "tris": 1249238,
+    "vertsIn": 3749844.9999999995,
+    "vertsUnique": 1022785,
+    "programs": 37,
+    "texBinds": 87.99999999999999,
+    "uniforms": 372.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 6089793.333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 115.66666666666667,
+   "shadowWrites": 3622661,
+   "reads": {
+    "readsPerPixel": 3.576262608004049,
+    "receiverShare": 0.11585806731499222,
+    "readingShare": 0.11510791366906475,
+    "edgeShare": 0.047359097646505914,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C@512",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 206256.99999999994,
+     "vertsIn": 618771,
+     "vertsUnique": 143157.99999999997,
+     "programs": 4,
+     "texBinds": 6.999999999999998,
+     "uniforms": 35.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 349525.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 115.66666666666666,
+    "tris": 1249238,
+    "vertsIn": 3749844.9999999995,
+    "vertsUnique": 1022785,
+    "programs": 37,
+    "texBinds": 87.99999999999999,
+    "uniforms": 372.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 846913.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 115.66666666666667,
+   "shadowWrites": 226626,
+   "reads": {
+    "readsPerPixel": 3.5245652724051912,
+    "receiverShare": 0.11585806731499222,
+    "readingShare": 0.11510791366906475,
+    "edgeShare": 0.04327392357470807,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C@256",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 206256.99999999994,
+     "vertsIn": 618771,
+     "vertsUnique": 143157.99999999997,
+     "programs": 4,
+     "texBinds": 6.999999999999998,
+     "uniforms": 35.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 87381.33333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 115.66666666666666,
+    "tris": 1249238,
+    "vertsIn": 3749844.9999999995,
+    "vertsUnique": 1022785,
+    "programs": 37,
+    "texBinds": 87.99999999999999,
+    "uniforms": 372.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 584769.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 115.66666666666667,
+   "shadowWrites": 56521,
+   "reads": {
+    "readsPerPixel": 3.533422508224576,
+    "receiverShare": 0.11583095332779003,
+    "readingShare": 0.11508983767759662,
+    "edgeShare": 0.04405119120783775,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C@128",
+   "passes": {
+    "shadow": {
+     "draws": 19.666666666666664,
+     "tris": 206256.99999999994,
+     "vertsIn": 618771,
+     "vertsUnique": 143157.99999999997,
+     "programs": 4,
+     "texBinds": 6.999999999999998,
+     "uniforms": 35.666666666666664,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 21845.333333333332,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 115.66666666666666,
+    "tris": 1249238,
+    "vertsIn": 3749844.9999999995,
+    "vertsUnique": 1022785,
+    "programs": 37,
+    "texBinds": 87.99999999999999,
+    "uniforms": 372.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 519233.33333333326,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 115.66666666666667,
+   "shadowWrites": 14118,
+   "reads": {
+    "readsPerPixel": 3.580112794186761,
+    "receiverShare": 0.11582191533205596,
+    "readingShare": 0.11507176168612848,
+    "edgeShare": 0.047512743573985036,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "E@2048",
+   "passes": {
+    "shadow": {
+     "draws": 39.666666666666664,
+     "tris": 676747.3333333333,
+     "vertsIn": 2030242,
+     "vertsUnique": 481058.3333333333,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 64.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 5592405.333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 135.66666666666666,
+    "tris": 1719728.3333333333,
+    "vertsIn": 5161316,
+    "vertsUnique": 1360685.3333333333,
+    "programs": 37,
+    "texBinds": 91.33333333333331,
+    "uniforms": 400.8333333333333,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 6089793.333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 135.66666666666666,
+   "shadowWrites": 12967740,
+   "reads": {
+    "readsPerPixel": 3.6246249231770364,
+    "receiverShare": 0.11602075123820542,
+    "readingShare": 0.11602075123820542,
+    "edgeShare": 0.049184772784787244,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "E@512",
+   "passes": {
+    "shadow": {
+     "draws": 39.666666666666664,
+     "tris": 676747.3333333333,
+     "vertsIn": 2030242,
+     "vertsUnique": 481058.3333333333,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 64.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 349525.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 135.66666666666666,
+    "tris": 1719728.3333333333,
+    "vertsIn": 5161316,
+    "vertsUnique": 1360685.3333333333,
+    "programs": 37,
+    "texBinds": 91.33333333333331,
+    "uniforms": 400.8333333333333,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 846913.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 135.66666666666666,
+   "shadowWrites": 811052,
+   "reads": {
+    "readsPerPixel": 3.6925906510972126,
+    "receiverShare": 0.11648168902064278,
+    "readingShare": 0.11648168902064278,
+    "edgeShare": 0.04894074689996746,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "E@256",
+   "passes": {
+    "shadow": {
+     "draws": 39.666666666666664,
+     "tris": 676747.3333333333,
+     "vertsIn": 2030242,
+     "vertsUnique": 481058.3333333333,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 64.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 87381.33333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 135.66666666666666,
+    "tris": 1719728.3333333333,
+    "vertsIn": 5161316,
+    "vertsUnique": 1360685.3333333333,
+    "programs": 37,
+    "texBinds": 91.33333333333331,
+    "uniforms": 400.8333333333333,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 584769.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 135.66666666666666,
+   "shadowWrites": 202439,
+   "reads": {
+    "readsPerPixel": 3.7961841582010774,
+    "receiverShare": 0.11676186688839883,
+    "readingShare": 0.11676186688839883,
+    "edgeShare": 0.054327392357470805,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "E@128",
+   "passes": {
+    "shadow": {
+     "draws": 39.666666666666664,
+     "tris": 676747.3333333333,
+     "vertsIn": 2030242,
+     "vertsUnique": 481058.3333333333,
+     "programs": 4,
+     "texBinds": 10.333333333333332,
+     "uniforms": 64.33333333333333,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 21845.333333333332,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 135.66666666666666,
+    "tris": 1719728.3333333333,
+    "vertsIn": 5161316,
+    "vertsUnique": 1360685.3333333333,
+    "programs": 37,
+    "texBinds": 91.33333333333331,
+    "uniforms": 400.8333333333333,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 519233.33333333326,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 135.66666666666666,
+   "shadowWrites": 50547,
+   "reads": {
+    "readsPerPixel": 3.871326054734102,
+    "receiverShare": 0.11657206897798345,
+    "readingShare": 0.11657206897798345,
+    "edgeShare": 0.06246158851813022,
+    "max": 255
+   }
+  },
+  {
+   "view": "harbour",
+   "cond": "C/1",
+   "passes": {
+    "shadow": {
+     "draws": 39,
+     "tris": 377159,
+     "vertsIn": 1131477,
+     "vertsUnique": 261313.9999999999,
+     "programs": 6,
+     "texBinds": 13.000000000000002,
+     "uniforms": 83,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 2097152,
+     "targets": 2
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 135,
+    "tris": 1420140,
+    "vertsIn": 4262551,
+    "vertsUnique": 1140941,
+    "programs": 39,
+    "texBinds": 94,
+    "uniforms": 419.5,
+    "uploadBytes": 0,
+    "clears": 5.5,
+    "targetTexels": 2594540,
+    "targets": 16.5
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 135,
+   "shadowWrites": 1051545
+  },
+  {
+   "view": "harbour",
+   "cond": "C/2",
+   "passes": {
+    "shadow": {
+     "draws": 19.5,
+     "tris": 188579.49999999997,
+     "vertsIn": 565738.5,
+     "vertsUnique": 130656.99999999997,
+     "programs": 3,
+     "texBinds": 6.499999999999999,
+     "uniforms": 41.49999999999999,
+     "uploadBytes": 0,
+     "clears": 0.9999999999999999,
+     "targetTexels": 1048575.9999999999,
+     "targets": 0.9999999999999999
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 115.49999999999999,
+    "tris": 1231560.5,
+    "vertsIn": 3696812.4999999995,
+    "vertsUnique": 1010284,
+    "programs": 36,
+    "texBinds": 87.49999999999999,
+    "uniforms": 378,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 115.5,
+   "shadowWrites": 525773
+  },
+  {
+   "view": "harbour",
+   "cond": "C/3",
+   "passes": {
+    "shadow": {
+     "draws": 13,
+     "tris": 125719.66666666666,
+     "vertsIn": 377159,
+     "vertsUnique": 87104.66666666666,
+     "programs": 2,
+     "texBinds": 4.333333333333333,
+     "uniforms": 27.666666666666664,
+     "uploadBytes": 0,
+     "clears": 0.6666666666666666,
+     "targetTexels": 699050.6666666666,
+     "targets": 0.6666666666666666
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 108.99999999999999,
+    "tris": 1168700.6666666665,
+    "vertsIn": 3508232.9999999995,
+    "vertsUnique": 966731.6666666666,
+    "programs": 35,
+    "texBinds": 85.33333333333333,
+    "uniforms": 364.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.166666666666666,
+    "targetTexels": 1196438.6666666665,
+    "targets": 15.166666666666666
+   },
+   "maxDraws": 154,
+   "maxTris": 1648450,
+   "threeCalls": 109,
+   "shadowWrites": 350515
+  },
+  {
+   "view": "harbour",
+   "cond": "E/1",
+   "passes": {
+    "shadow": {
+     "draws": 85,
+     "tris": 1286758,
+     "vertsIn": 3860274,
+     "vertsUnique": 943777.0000000001,
+     "programs": 6,
+     "texBinds": 23,
+     "uniforms": 155,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 2097152,
+     "targets": 2
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 181,
+    "tris": 2329739,
+    "vertsIn": 6991348,
+    "vertsUnique": 1823404,
+    "programs": 39,
+    "texBinds": 104,
+    "uniforms": 491.5,
+    "uploadBytes": 0,
+    "clears": 5.5,
+    "targetTexels": 2594540,
+    "targets": 16.5
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 181,
+   "shadowWrites": 5080236
+  },
+  {
+   "view": "harbour",
+   "cond": "E/2",
+   "passes": {
+    "shadow": {
+     "draws": 42.5,
+     "tris": 643379,
+     "vertsIn": 1930137,
+     "vertsUnique": 471888.49999999994,
+     "programs": 3,
+     "texBinds": 11.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 0.9999999999999999,
+     "targetTexels": 1048575.9999999999,
+     "targets": 0.9999999999999999
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 138.5,
+    "tris": 1686360,
+    "vertsIn": 5061211,
+    "vertsUnique": 1351515.5,
+    "programs": 36,
+    "texBinds": 92.49999999999999,
+    "uniforms": 414,
+    "uploadBytes": 0,
+    "clears": 4.5,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 138.5,
+   "shadowWrites": 2540118
+  },
+  {
+   "view": "harbour",
+   "cond": "E/3",
+   "passes": {
+    "shadow": {
+     "draws": 28.333333333333332,
+     "tris": 428919.3333333333,
+     "vertsIn": 1286758,
+     "vertsUnique": 314592.3333333333,
+     "programs": 2,
+     "texBinds": 7.666666666666666,
+     "uniforms": 51.666666666666664,
+     "uploadBytes": 0,
+     "clears": 0.6666666666666666,
+     "targetTexels": 699050.6666666666,
+     "targets": 0.6666666666666666
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 124.33333333333331,
+    "tris": 1471900.3333333333,
+    "vertsIn": 4417832,
+    "vertsUnique": 1194219.3333333333,
+    "programs": 35,
+    "texBinds": 88.66666666666666,
+    "uniforms": 388.16666666666663,
+    "uploadBytes": 0,
+    "clears": 4.166666666666666,
+    "targetTexels": 1196438.6666666665,
+    "targets": 15.166666666666666
+   },
+   "maxDraws": 200,
+   "maxTris": 2558049,
+   "threeCalls": 124.33333333333334,
+   "shadowWrites": 1693412
+  },
+  {
+   "view": "harbour",
+   "cond": "C-p",
+   "passes": {
+    "shadow": {
+     "draws": 1,
+     "tris": 24627.99999999999,
+     "vertsIn": 73884,
+     "vertsUnique": 16291.000000000002,
+     "programs": 1,
+     "texBinds": 1,
+     "uniforms": 3,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1048576,
+     "targets": 1
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 96.99999999999999,
+    "tris": 1067609,
+    "vertsIn": 3204957.9999999995,
+    "vertsUnique": 895918,
+    "programs": 34,
+    "texBinds": 81.99999999999999,
+    "uniforms": 339.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1545964,
+    "targets": 15.5
+   },
+   "maxDraws": 116,
+   "maxTris": 1295919,
+   "threeCalls": 97,
+   "shadowWrites": 28415
+  },
+  {
+   "view": "harbour",
+   "cond": "C-pr",
+   "passes": {
+    "shadow": {
+     "draws": 2.666666666666667,
+     "tris": 41340.33333333333,
+     "vertsIn": 124021,
+     "vertsUnique": 26446.666666666664,
+     "programs": 1,
+     "texBinds": 2.666666666666667,
+     "uniforms": 15.999999999999998,
+     "uploadBytes": 0,
+     "clears": 1.3333333333333333,
+     "targetTexels": 1398101.3333333333,
+     "targets": 1.3333333333333333
+    },
+    "reflection": {
+     "draws": 19,
+     "tris": 228309.99999999997,
+     "vertsIn": 684936,
+     "vertsUnique": 269482,
+     "programs": 6,
+     "texBinds": 14.499999999999998,
+     "uniforms": 77.5,
+     "uploadBytes": 0,
+     "clears": 1.5,
+     "targetTexels": 202752,
+     "targets": 1.5
+    },
+    "main": {
+     "draws": 64.99999999999999,
+     "tris": 814659,
+     "vertsIn": 2446101.9999999995,
+     "vertsUnique": 610109,
+     "programs": 23,
+     "texBinds": 53.49999999999999,
+     "uniforms": 243,
+     "uploadBytes": 0,
+     "clears": 2,
+     "targetTexels": 110643.99999999996,
+     "targets": 1
+    },
+    "post": {
+     "draws": 12,
+     "tris": 12,
+     "vertsIn": 36,
+     "vertsUnique": 36,
+     "programs": 4,
+     "texBinds": 13.000000000000002,
+     "uniforms": 16,
+     "uploadBytes": 0,
+     "clears": 0,
+     "targetTexels": 183991.99999999997,
+     "targets": 12
+    }
+   },
+   "total": {
+    "draws": 98.66666666666666,
+    "tris": 1084321.3333333333,
+    "vertsIn": 3255094.9999999995,
+    "vertsUnique": 906073.6666666667,
+    "programs": 34,
+    "texBinds": 83.66666666666666,
+    "uniforms": 352.5,
+    "uploadBytes": 0,
+    "clears": 4.833333333333333,
+    "targetTexels": 1895489.3333333333,
+    "targets": 15.833333333333332
+   },
+   "maxDraws": 121,
+   "maxTris": 1346056,
+   "threeCalls": 98.66666666666667,
+   "shadowWrites": 31059
+  }
+ ],
+ "timing": [],
+ "order": [],
+ "memory": {
+  "textures": 197005120,
+  "renderbuffers": 19909264,
+  "buffers": 38317974,
+  "nTextures": 56,
+  "named": {
+   "uProbe": {
+    "w": 232,
+    "h": 156,
+    "d": 1,
+    "levels": 1,
+    "bytes": 144768,
+    "format": "0x8058"
+   },
+   "uAlb": {
+    "w": 1024,
+    "h": 1024,
+    "d": 12,
+    "levels": 11,
+    "bytes": 67108848,
+    "format": "0x8c43"
+   },
+   "uNrm": {
+    "w": 1024,
+    "h": 1024,
+    "d": 12,
+    "levels": 11,
+    "bytes": 67108848,
+    "format": "0x8058"
+   },
+   "uShN": {
+    "w": 1024,
+    "h": 1024,
+    "d": 1,
+    "levels": 1,
+    "bytes": 2097152,
+    "format": "0x81a5"
+   },
+   "uShF": {
+    "w": 1024,
+    "h": 1024,
+    "d": 1,
+    "levels": 1,
+    "bytes": 2097152,
+    "format": "0x81a5"
+   },
+   "uShL": {
+    "w": 512,
+    "h": 512,
+    "d": 1,
+    "levels": 1,
+    "bytes": 524288,
+    "format": "0x81a5"
+   },
+   "uLmA": {
+    "w": 2048,
+    "h": 2048,
+    "d": 1,
+    "levels": 1,
+    "bytes": 16777216,
+    "format": "0x8058"
+   },
+   "uLmB": {
+    "w": 2048,
+    "h": 2048,
+    "d": 1,
+    "levels": 1,
+    "bytes": 16777216,
+    "format": "0x8058"
+   },
+   "tMoon": {
+    "w": 512,
+    "h": 512,
+    "d": 1,
+    "levels": 10,
+    "bytes": 1398100,
+    "format": "0x8058"
+   },
+   "tCloud": {
+    "w": 1024,
+    "h": 1024,
+    "d": 1,
+    "levels": 11,
+    "bytes": 5592404,
+    "format": "0x8058"
+   },
+   "tBank": {
+    "w": 2048,
+    "h": 256,
+    "d": 1,
+    "levels": 12,
+    "bytes": 2796220,
+    "format": "0x8058"
+   },
+   "uWav": {
+    "w": 256,
+    "h": 256,
+    "d": 1,
+    "levels": 9,
+    "bytes": 699048,
+    "format": "0x881a"
+   },
+   "uSharp": {
+    "w": 768,
+    "h": 384,
+    "d": 1,
+    "levels": 1,
+    "bytes": 2359296,
+    "format": "0x881a"
+   },
+   "uStrA": {
+    "w": 384,
+    "h": 192,
+    "d": 1,
+    "levels": 1,
+    "bytes": 589824,
+    "format": "0x881a"
+   },
+   "uStrB": {
+    "w": 384,
+    "h": 96,
+    "d": 1,
+    "levels": 1,
+    "bytes": 294912,
+    "format": "0x881a"
+   },
+   "uFoot": {
+    "w": 384,
+    "h": 192,
+    "d": 1,
+    "levels": 1,
+    "bytes": 589824,
+    "format": "0x881a"
+   },
+   "uMap": {
+    "w": 1024,
+    "h": 546,
+    "d": 1,
+    "levels": 1,
+    "bytes": 2236416,
+    "format": "0x8058"
+   },
+   "uRip": {
+    "w": 512,
+    "h": 512,
+    "d": 1,
+    "levels": 1,
+    "bytes": 2097152,
+    "format": "0x881a"
+   },
+   "uLamp": {
+    "w": 176,
+    "h": 96,
+    "d": 1,
+    "levels": 1,
+    "bytes": 67584,
+    "format": "0x8058"
+   }
+  },
+  "attrs": {
+   "static.position": 3892464,
+   "static.normal8": 1788120,
+   "static.uv": 1720488,
+   "static.color8": 1705416,
+   "static.grp": 1705416,
+   "static.bakeA": 1693304,
+   "static.bakeB": 1693304,
+   "static.aP4": 2943792,
+   "static.index": 4403112,
+   "static.lm": 12112,
+   "static.sway": 233520,
+   "static.gx": 330816,
+   "static.order": 7536,
+   "static.tan": 22608,
+   "static.aOn": 7536,
+   "static.aC": 300672,
+   "other.position": 3458496,
+   "other.normal": 2571984,
+   "other.uv": 2194672,
+   "other.index": 2515608,
+   "other.aCol": 4314700,
+   "other.aS": 33808,
+   "other.aR": 2192,
+   "other.aX": 3650352,
+   "other.skinIndex": 328468,
+   "other.skinWeight": 588640,
+   "other.aBlink": 558108,
+   "other.aSmile": 558108,
+   "other.aTan": 920724,
+   "other.iA": 19136,
+   "other.iB": 19136,
+   "other.iC": 18944,
+   "other.aL": 48,
+   "other.aReg": 86240,
+   "other.aLit": 160
+  },
+  "files": [
+   {
+    "name": "hud.css",
+    "bytes": 3666,
+    "ms": 5.8
+   },
+   {
+    "name": "game.js",
+    "bytes": 8076081,
+    "ms": 77
+   },
+   {
+    "name": "assets/audio/bank.json",
+    "bytes": 5747,
+    "ms": 3.8
+   },
+   {
+    "name": "assets/anchors.json",
+    "bytes": 17256,
+    "ms": 3.5
+   },
+   {
+    "name": "assets/audio/inst.mp3",
+    "bytes": 556110,
+    "ms": 16.2
+   },
+   {
+    "name": "assets/audio/sfx.mp3",
+    "bytes": 408972,
+    "ms": 15.5
+   },
+   {
+    "name": "assets/audio/amb.mp3",
+    "bytes": 245925,
+    "ms": 18.1
+   },
+   {
+    "name": "assets/world.bin.gz",
+    "bytes": 6681764,
+    "ms": 432.3
+   },
+   {
+    "name": "assets/nav.bin",
+    "bytes": 56814,
+    "ms": 13.6
+   },
+   {
+    "name": "assets/princess.bin",
+    "bytes": 1975460,
+    "ms": 19.7
+   },
+   {
+    "name": "assets/residents.bin",
+    "bytes": 4429806,
+    "ms": 426.2
+   },
+   {
+    "name": "assets/alb.jpg",
+    "bytes": 2520497,
+    "ms": 382.7
+   },
+   {
+    "name": "assets/nrm.jpg",
+    "bytes": 3883946,
+    "ms": 388.6
+   },
+   {
+    "name": "assets/lmA.jpg",
+    "bytes": 1443247,
+    "ms": 53.1
+   },
+   {
+    "name": "assets/lmB.jpg",
+    "bytes": 520612,
+    "ms": 41.5
+   },
+   {
+    "name": "assets/boats.bin",
+    "bytes": 3847164,
+    "ms": 39.1
+   },
+   {
+    "name": "assets/sky_moon.jpg",
+    "bytes": 33926,
+    "ms": 14.5
+   },
+   {
+    "name": "assets/sky_cloud.jpg",
+    "bytes": 181570,
+    "ms": 18.7
+   },
+   {
+    "name": "assets/sky_bank.jpg",
+    "bytes": 139228,
+    "ms": 21.4
+   },
+   {
+    "name": "assets/water_map.png",
+    "bytes": 235855,
+    "ms": 21.8
+   },
+   {
+    "name": "assets/items.bin",
+    "bytes": 3673020,
+    "ms": 15.1
+   },
+   {
+    "name": "assets/animals.bin",
+    "bytes": 517792,
+    "ms": 5.9
+   }
+  ]
+ }
+}

@@ -4,7 +4,7 @@ const VIEWS = {
   // name: { stage, step (seconds to run first), pos (princess), yaw, cam: [eye, look, fov] | null = game camera, lit: extra groups }
   title:   { title: true, step: 2 },
   pier:    { stage: 1, step: 2 },
-  quay:    { stage: 2, step: 3, pos: [-19.5, 1.2, 2.6], cam: [[-13.5, 3.3, 9.6], [-22, 2.6, -4], 44] },
+  quay:    { stage: 2, step: 3, pos: [-19.5, 1.2, 2.6], cam: [[-20.6, 2.7, 8.6], [-20.9, 3.3, -4], 50] },
   plaza:   { stage: 3, step: 3, pos: [13.6, 1.2, -1.0], cam: [[19.5, 3.0, 2.6], [10.0, 3.1, -11.0], 48] },
   terrace: { stage: 3, step: 3, pos: [15.6, 4.4, -16.4], cam: [[12.4, 6.3, -19.4], [21.5, 3.4, 4], 46] },
   moonroad:{ stage: 4, step: 3, pos: [-19.6, 1.02, 25.8], cam: [[-23.6, 2.5, 19.6], [-9.0, 3.1, 46], 46] },
@@ -23,6 +23,7 @@ export default async (page, { out }) => {
       if (v.cam) { const [e, l, f] = v.cam, c = p.camera; c.fov = f; c.updateProjectionMatrix(); c.position.set(...e); c.lookAt(...l); c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); }
       p.renderFrame(); p.renderer.getContext().finish(); return { state: g.state(), stats: p.stats.total };
     }, v);
+    await page.waitForTimeout(2200);
     await page.screenshot({ path: out.replace(/\.png$/, '_' + n + '.png'), timeout: 90000 });
     console.log(n, Date.now() - t0 + 'ms', JSON.stringify(st.stats));
   }

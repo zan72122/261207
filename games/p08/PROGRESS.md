@@ -18,26 +18,26 @@
 
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
-| 1 | 焼き込みレイトレーサ | tools/bake.cpp, tools/pack_world.py, tools/bake_all.sh, assets/world.bin, lmA, lmB | |
-| 2 | 町の実行時描画（濡れた石・窓の内側・綱の灯り） | src/world.js | |
+| 1 | 焼き込みレイトレーサ | tools/bake.cpp, tools/pack_world.py, tools/bake_all.sh, assets/world.bin, lmA, lmB | 16:36 |
+| 2 | 町の実行時描画（濡れた石・窓の内側・綱の灯り） | src/world.js | 16:36 |
 | 3 | 動的影の仕組み（混成／全動的／なし） | src/shadows.js | 16:21 |
-| 4 | 海・月の道・水面の映り | src/water.js | |
+| 4 | 海・月の道・水面の映り | src/water.js | 16:36 |
 | 5 | 空・月・雲とポスト処理 | src/sky.js, src/post.js, tools/gen_sky.py, assets/sky_*.jpg | 16:19 |
-| 6 | 姫の造形とお礼の飾り7種 | tools/gen_princess.py, assets/princess.bin | |
-| 7 | 住人10人の造形 | tools/gen_residents.py, assets/residents.bin | |
-| 8 | 人の動き・肌・髪・布の描画 | src/character.js | |
-| 9 | ねこ3匹・かもめ6羽 | tools/gen_animals.py, assets/animals.bin, src/animals.js | |
-| 10 | 船・はね橋・戸・時計・レンズ | tools/gen_boats.py, assets/boats.bin, src/boats.js | |
-| 11 | 届けもの・しずく・灯籠・吹き出し | tools/gen_items.py, assets/items.bin, src/items.js | |
-| 12 | 遊びの進行・意味マップ・照合試験 | src/game.js, src/story.js, semantic_map.json, SEMANTIC_MAP.md, tools/check_map.mjs, tools/test_game.mjs | |
-| 13 | 歩ける面・カメラ・指の操作 | tools/gen_nav.py, assets/nav.bin, src/nav.js, src/camera.js, src/input.js | |
-| 14 | 曲（舟歌6/8・6声部）・効果音・環境音 | src/audio.js | |
+| 6 | 姫の造形とお礼の飾り7種 | tools/gen_princess.py, assets/princess.bin | 16:36 |
+| 7 | 住人10人の造形 | tools/gen_residents.py, assets/residents.bin | 16:38 |
+| 8 | 人の動き・肌・髪・布の描画 | src/character.js | 16:38 |
+| 9 | ねこ3匹・かもめ6羽 | tools/gen_animals.py, assets/animals.bin, src/animals.js | 16:36 |
+| 10 | 船・はね橋・戸・時計・レンズ | tools/gen_boats.py, assets/boats.bin, src/boats.js | 16:38 |
+| 11 | 届けもの・しずく・灯籠・吹き出し | tools/gen_items.py, assets/items.bin, src/items.js | 16:36 |
+| 12 | 遊びの進行・意味マップ・照合試験 | src/game.js, src/story.js, semantic_map.json, SEMANTIC_MAP.md, tools/check_map.mjs, tools/test_game.mjs | 16:38（照合118件一致） |
+| 13 | 歩ける面・カメラ・指の操作 | tools/gen_nav.py, assets/nav.bin, src/nav.js, src/camera.js, src/input.js | 16:36 |
+| 14 | 曲（舟歌6/8・6声部）・効果音・環境音 | src/audio.js | 16:38（組み込みのみ。耳では未確認） |
 | 15 | 実測の道具と METHOD.md | tools/bench*.mjs, bench.html, src/bench.js, METHOD.md, bench/ | |
 
 ## 第2波（空いた枠に順に割り当て）
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
-| 16 | iPad Safari 適合の点検と負荷の見積り | docs/IPAD.md, tools/lint_gl.mjs | |
+| 16 | iPad Safari 適合の点検と負荷の見積り | docs/IPAD.md, tools/lint_gl.mjs | 16:33（指摘4件を採用） |
 | 17 | 本番ページの通しプレイ試験（素直な子・気ままな子・あわてる子） | tools/playthrough.mjs, docs/PLAYTEST.md | |
 
 本体の担当：世界観の判断、町の造形（gen_world.py）、統合（engine.js, main.js, hud.js, index.html）、検収、最終の品質確認。
@@ -45,3 +45,8 @@
 - 16:14 島の灯台守の戸口の地面を直し、町の造形を固定
 - 16:19 空とポスト処理を検収（月・雲・水平線・灯りのにじみを目で確認）。第2波の割り当てを開始
 - 16:21 動的影を検収（影の位置の一致率 0.95 以上、二重の暗さなし、町全体の全動的描画でしみなし）
+- 16:24 町の細部を直し（時計塔の屋根裏、岬の波打ち際、もやい環、薄い壁）、町の造形を確定。最終の焼き込みは 16:30（2.75億光線）
+- 16:32 所有者の指示を受領：30分以内に終えられるかを判定し、拡充を止める。判定は「完了見込み」。以後サブエージェントは追加しない。各担当には今ある形での納品を依頼した
+- 16:33 iPad Safari の点検で出た S0 リスク1件（flat 変数）と S1 3件（再読込の繰り返し、手のひら判定、NaN の止め方）を直した
+- 16:35 全部品が揃った最初の版を組み立て。本番ページが起動し、題名・段階1〜4の画面を目で確認
+- 16:38 意味マップの照合を本番ページで実行：一致118・不一致0。静止画9枚を shots/ に保存

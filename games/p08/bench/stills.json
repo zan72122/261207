@@ -1,0 +1,116 @@
+{
+ "rows": [
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "A",
+   "ref": "E@2048",
+   "edgeMAE": 4.36462394650486,
+   "edgePx": 353342,
+   "shadowMAE": 22.761615721251882,
+   "shadowPx": 134050,
+   "fullMAE": 5.070817350998677,
+   "max": 127.05160140991211,
+   "ssimCrop": 0.910890319312088,
+   "ssimFull": 0.910890319312088
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "B",
+   "ref": "E@2048",
+   "edgeMAE": 3.053233304605569,
+   "edgePx": 353342,
+   "shadowMAE": 8.203140463368388,
+   "shadowPx": 134050,
+   "fullMAE": 2.6373203822339955,
+   "max": 109.94619369506836,
+   "ssimCrop": 0.9602351887133908,
+   "ssimFull": 0.9602351887133908
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "C",
+   "ref": "E@2048",
+   "edgeMAE": 2.757343727079558,
+   "edgePx": 353342,
+   "shadowMAE": 6.217765932520661,
+   "shadowPx": 134050,
+   "fullMAE": 2.2729927135918,
+   "max": 108.94619369506836,
+   "ssimCrop": 0.9659397071286676,
+   "ssimFull": 0.9659397071286676
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "D",
+   "ref": "E@2048",
+   "edgeMAE": 2.7731395812953648,
+   "edgePx": 353342,
+   "shadowMAE": 6.224177620257072,
+   "shadowPx": 134050,
+   "fullMAE": 2.287667332124616,
+   "max": 109.66139602661133,
+   "ssimCrop": 0.9658881611576107,
+   "ssimFull": 0.9658881611576107
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "E",
+   "ref": "E@2048",
+   "edgeMAE": 1.7556596273959484,
+   "edgePx": 353342,
+   "shadowMAE": 3.6413586234548383,
+   "shadowPx": 134050,
+   "fullMAE": 1.555362392008513,
+   "max": 114.51179885864258,
+   "ssimCrop": 0.9808532148433061,
+   "ssimFull": 0.9808532148433061
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "F",
+   "ref": "E@2048",
+   "edgeMAE": 1.774485854020883,
+   "edgePx": 353342,
+   "shadowMAE": 3.665322083690548,
+   "shadowPx": 134050,
+   "fullMAE": 1.5773598895323548,
+   "max": 113.29919815063477,
+   "ssimCrop": 0.9807475800791321,
+   "ssimFull": 0.9807475800791321
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "repeat C",
+   "ref": "C",
+   "max": 4.715198516845703
+  }
+ ],
+ "meta": {
+  "canvas": [
+   1024,
+   715
+  ],
+  "source": "src/main.js（本番の町）",
+  "bakeMaps": [
+   [
+    2048,
+    2048
+   ],
+   [
+    2048,
+    2048
+   ]
+  ],
+  "made": "2026-12-30T07:37:50.504Z",
+  "luminance": "0-255, display values",
+  "edge": "shadow outline +-2 px",
+  "ssim": "7x7 window on luminance"
+ }
+}

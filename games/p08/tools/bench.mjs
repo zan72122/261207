@@ -6,11 +6,15 @@ const S = await open(o, { w, h }), run = (p, extra = '') => S.pg.evaluate(`windo
 let release = null;
 try {
   await S.pg.evaluate(`window.__bench.prepare(${+(o.stage || 4)})`);
-  const base = { views: list('views'), conds: list('conds') }, r = await run({ ...base, timing: false, counts: true });
+  const base = { views: list('views'), conds: list('conds') }, r = o['timing-only'] ? JSON.parse(fs.readFileSync(out, 'utf8')) : await run({ ...base, timing: false, counts: true });
   if (!o['counts-only']) {
     if (!o['no-lock']) release = await lock(); const stop = watchLoad(S.pid), la = fs.readFileSync('/proc/loadavg', 'utf8').trim();
-    const t = await run({ conds: list('timeconds') || base.conds, views: list('timeviews') || base.views, reps: +(o.reps || 3), warm: +(o.warm || 2), frames: +(o.frames || 4), shadowOnly: +(o.shadowonly ?? 3), counts: false, timing: true }, ', cpu:()=>window.__cpu()');
-    r.timing = t.timing; r.order = t.order; r.meta.timing = { started: t.meta.started, finished: t.meta.finished, batch: t.meta.batch, opts: t.meta.opts, views: Object.keys(t.meta.views), warnings: t.meta.warnings, loadavgBefore: la, loadavgAfter: fs.readFileSync('/proc/loadavg', 'utf8').trim(), machine: stop() }; r.meta.batch = t.meta.batch;
+    // one call per repetition (each with its own random order), until the time budget for holding the machine is used up
+    const T0 = Date.now(), budget = +(o.budget || 330) * 1000, runs = []; let longest = 0;
+    for (let i = 0; i < +(o.reps || 3) && (i === 0 || Date.now() - T0 + longest * 1.05 < budget); i++) { const a = Date.now(); runs.push(await run({ conds: list('timeconds') || base.conds, views: list('timeviews') || base.views, reps: 1, seed: 20261230 + i, warm: +(o.warm || 2), frames: +(o.frames || 2), batch: 1, shadowOnly: +(o.shadowonly ?? 3), counts: false, timing: true }, ', cpu:()=>window.__cpu()')); longest = Math.max(longest, Date.now() - a); console.log(`repetition ${i + 1}: ${((Date.now() - a) / 1000).toFixed(0)} s`); }
+    const { stats } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(ROOT + '/src/bench.js', 'utf8'))), t = runs[0], pick = (v, c) => runs.map(x => x.timing.find(q => q.view === v && q.cond === c)).filter(Boolean);
+    r.timing = t.timing.map(({ view, cond }) => { const p = pick(view, cond), bl = p.flatMap((x, i) => x.blocks.map(b => ({ ...b, rep: i, js: x.js.med }))); return { view, cond, total: stats(bl.map(b => b.med)), js: stats(bl.map(b => b.js)), cpu: stats(bl.map(b => b.cpu)), shadowOnly: stats(bl.map(b => b.shadow)), shadowCpu: stats(bl.map(b => b.shadowCpu)), gpu: null, worst: Math.max(...p.map(x => x.worst)), blocks: bl }; }); r.order = runs.map(x => x.order);
+    r.meta.timing = { started: t.meta.started, finished: runs.at(-1).meta.finished, batch: 1, canvas: t.meta.canvas, opts: { ...t.meta.opts, reps: runs.length }, views: Object.keys(t.meta.views), warnings: runs.flatMap(x => x.meta.warnings), loadavgBefore: la, loadavgAfter: fs.readFileSync('/proc/loadavg', 'utf8').trim(), machine: stop() }; r.meta.batch = 1;
   }
   Object.assign(r.meta, { source: o.entry ? 'stand-in scene (tool check only)' : o.built ? 'game.js' : 'src/main.js（本番の町）', gameJsBytes: S.jsBytes, consoleProblems: S.log, cores: fs.readFileSync('/proc/cpuinfo', 'utf8').match(/^processor/gm).length, cpuModel: fs.readFileSync('/proc/cpuinfo', 'utf8').match(/model name\s*:\s*(.*)/)?.[1] });
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(r, null, 1)); console.log('saved', out);
