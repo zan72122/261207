@@ -28,6 +28,11 @@ precision highp sampler2DArray;uniform sampler2DArray uTex;
 vec3 tx(vec2 u,float l){return texture(uTex,vec3(u,l)).rgb;}
 float triN(float l,vec3 p,inout vec3 n,vec3 gn,float sc,float k){vec3 w=pow(abs(gn),vec3(5.));w/=w.x+w.y+w.z;vec3 a=tx(p.yz*sc,l),b=tx(p.xz*sc+.37,l),c=tx(p.xy*sc+.71,l);vec2 A=a.xy*2.-1.,B=b.xy*2.-1.,C=c.xy*2.-1.;n+=k*(w.x*vec3(0.,A.x,A.y)+w.y*vec3(B.x,0.,B.y)+w.z*vec3(C.x,C.y,0.));return dot(w,vec3(a.b,b.b,c.b));}
 `;
+export const TURF=/*glsl*/`
+// how green a place is: from the map inside the valley, fading to the green of the country beyond
+float greenAt(vec3 p){vec2 u=gridUV(p.xy);vec2 q=max(max(-u,u-1.),0.)/uGrid.xy;return mix(texture(uMask,clamp(u,.004,.996)).b,.80,smoothstep(1.,13.,length(q)));}
+vec3 turf(vec3 p,vec3 gn,float g,float mf,float s1,float s2,inout vec3 n,out float mh){float lf=vn2(p.xy*1.7),lp=vn2(p.xy*.55+3.)*.6+vn2(p.xy*1.35+8.)*.4;vec3 nt=gn;float m1=triN(1.,p,nt,gn,1.7,.85),m2=triN(1.,p+.6,nt,gn,5.1,.6);mh=m1*.6+m2*.4;float tf=vn2(p.xy*13.)*.6+vn2(p.xy*31.)*.4;float gr=smoothstep(.10,.85,g+(mf-.5)*.35+(tf-.5)*.2);vec3 dry=mix(${v3('dryGrassDark',.72)},${v3('dryGrass',.86)},smoothstep(.15,.9,mh*.5+tf*.5))*(.82+.32*lf);vec3 lush=mix(${v3('mossDark',.70)},${v3('grassTip',.72)},smoothstep(.2,.9,mh*.5+tf*.5)*(.45+.55*lf));lush=mix(lush,lush*vec3(1.30,1.04,.62),smoothstep(.50,.72,lp)*.6);lush=mix(lush,lush*vec3(.70,.86,.90),smoothstep(.46,.28,lp)*.6);vec3 tc=mix(dry,lush,gr);vec3 so=${v3('soil')}*mix(.6,1.35,s1*.5+s2*.5);n=nt;return mix(tc,so,.75*smoothstep(.62,.74,vn2(p.xy*2.7+21.)*.6+tf*.4)*(1.-.7*gr));}
+`;
 export const FOAMTEX=/*glsl*/`
 vec2 cell2(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y);vec2 q=o+vec2(h12(i+o),h12(i+o+17.3))-f;float d=dot(q,q);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(vec2(a,b));}
 `;

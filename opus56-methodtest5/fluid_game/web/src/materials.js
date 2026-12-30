@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import {COMMON,TEXF} from './glsl.js'; import {v3} from './color.js';
+import * as THREE from 'three'; import {COMMON,TEXF,TURF} from './glsl.js'; import {v3} from './color.js';
 const INST=/*glsl*/`
 #ifdef INST
 in vec4 iP,iQ,iT,iA;uniform vec3 iLo,iEx;
@@ -6,7 +6,7 @@ vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 #ifdef GROW
 // GROW 1: grass, low straw that rises and greens. GROW 2: flowers, nothing until the soil is green, then they pop up one after another
 uniform sampler2D uMask,uSA;uniform vec4 uGrid;out float vG;
-float growth(vec3 o,float rnd){vec2 u=o.xy*uGrid.xy+uGrid.zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.){vG=GROW==1?.55:.0;return GROW==1?.8:.0;}vec4 m=textureLod(uMask,u,0.);vec4 w=textureLod(uSA,u,0.);float dry=(1.-smoothstep(.02,.06,m.a))*(1.-smoothstep(.03,.09,(w.r-o.z)*step(.35,w.a)));
+float growth(vec3 o,float rnd){vec2 u=o.xy*uGrid.xy+uGrid.zw;vec2 qo=max(max(-u,u-1.),0.)/uGrid.xy;float qf=length(qo);u=clamp(u,.004,.996);vec4 m=textureLod(uMask,u,0.);m.b=mix(m.b,.8,smoothstep(1.,13.,qf));if(qf>0.)m.a=0.;vec4 w=qf>0.?vec4(0.):textureLod(uSA,u,0.);float dry=(1.-smoothstep(.02,.06,m.a))*(1.-smoothstep(.03,.09,(w.r-o.z)*step(.35,w.a)));
  #if GROW==1
  vG=smoothstep(.08+.3*rnd,.55+.4*rnd,m.b);return dry*mix(.52,1.,vG);
  #else
@@ -93,6 +93,9 @@ p=place(p,aMsk.x);
 #endif
 gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`;
 const FS=/*glsl*/`${COMMON}${TEXF}
+#ifdef GROUND
+${TURF}
+#endif
 uniform vec3 uHead,uTint;uniform vec2 uGlow;in vec3 vP,vN,vL,vT;in vec2 vU;in vec4 vC,vM,vA;out vec4 o;
 #ifdef FAR
 vec4 clump(vec3 p){vec3 i=floor(p-.5);float d=9.;vec3 q=vec3(0.,0.,1.);for(int k=0;k<8;k++){vec3 g=i+vec3(k&1,(k>>1)&1,k>>2);vec3 r=p-g-.5-(h33(g)-.5)*.8;float e=dot(r,r);if(e<d){d=e;q=r;}}d=sqrt(d);return vec4(q/max(d,1e-4),d);}
@@ -113,8 +116,7 @@ float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
  float mp=vn(vP*1.9+31.)*.30+vn(vP*5.3+11.)*.36+vn(vP*14.)*.34;float mo=smoothstep(.40,.62,vM.y*.80+(mp-.5)*1.7+(.5-h)*.60+(1.-ao)*.10+.01);if(mo>.01){vec3 mn=gn;float mh=triN(1.,vP,mn,gn,2.6,1.15);float mh2=triN(1.,vP+1.7,mn,gn,7.,.7);float q=mh*.6+mh2*.4;vec3 m=mix(${v3('mossDark',.62)},${v3('mossTip')},smoothstep(.18,.92,q)*(.55+.45*lf));m=mix(m,m*vec3(1.25,1.05,.6),smoothstep(.5,.8,lg)*.45);n=normalize(mix(n,mn,mo));alb=mix(alb,m,mo);rough=mix(rough,.97,mo);}n=normalize(n);
  float wet=vM.x*(1.-.55*mo);alb*=mix(vec3(1.),vec3(.40,.42,.44),wet);rough=mix(rough,.13+.22*(1.-h),wet);F0=mix(F0,vec3(.03),wet);ao*=mix(.7,1.,smoothstep(.1,.5,h));c=shade(alb,n,v,rough,F0,amb*mix(.75,1.,h),ao,vP,0.);c+=alb*mo*uSunCol*.10*pow(1.-clamp(dot(n,v),0.,1.),3.)*shadowAt(vP,gn);
 #elif defined(GROUND)
- vec3 ns=n,nr=n;float s1=triN(3.,vP,ns,gn,2.1,.42),s2=triN(3.,vP+2.,ns,gn,6.1,.34),r1=triN(0.,vP,nr,gn,.62,.95),r2=triN(0.,vP+3.1,nr,gn,2.1,.65);float rk=smoothstep(.90,.66,gn.z+(r1-.5)*.18);/* steep banks are bare rock */n=mix(ns,nr,rk);float h1=mix(s1,r1,rk),h2=mix(s2,r2,rk);float lf=vn(vP*1.7);float gr=smoothstep(.35,.62,vM.y+(h1-.5)*.4+(lf-.5)*.3);vec3 mn=gn;float mh=triN(1.,vP,mn,gn,1.9,1.)*.6+triN(1.,vP+.6,mn,gn,5.3,.7)*.4;float tf=vn(vP*13.)*.6+vn(vP*31.)*.4,lp=vn(vP*.55+3.)*.6+vn(vP*1.35+8.)*.4;vec3 m=mix(${v3('mossDark',.50)},${v3('grassTip',.62)},smoothstep(.2,.9,mh*.5+tf*.5)*(.4+.6*lf));m=mix(m,m*vec3(1.30,1.04,.62),smoothstep(.50,.72,lp)*.75);m=mix(m,m*vec3(.66,.80,.86),smoothstep(.46,.28,lp)*.7);gr*=1.-.80*smoothstep(.60,.70,vn(vP*2.7+21.)*.6+tf*.4)*smoothstep(.40,.60,lp);n=normalize(n+(vec3(tf,vn(vP*13.+7.),.5)-.5)*.6*gr);alb*=mix(.45,1.5,h1*.5+h2*.5);
- alb=mix(alb,${v3('rock',.95)}*mix(.55,1.35,smoothstep(.12,.88,h1*.55+h2*.45)),rk);gr*=1.-.6*rk;vec3 pb=mix(${v3('pebbleB')},${v3('pebbleC')},smoothstep(.35,.65,vn(vP*9.)));alb=mix(alb,pb*mix(.4,1.2,h1),vM.z*smoothstep(.35,.6,h1)*(1.-.8*rk));n=normalize(mix(n,mn,gr));alb=mix(alb,m,gr);float wet=vM.x*(1.-.5*gr);alb*=mix(1.,.5,wet);rough=mix(.95,.3,wet);c=shade(alb,n,v,rough,F0,amb,ao,vP,0.);
+ vec3 ns=gn,nr=gn,nt=gn;float mf=vn2(vP.xy*5.3+3.),mh;float s1=triN(3.,vP,ns,gn,1.35,.40),s2=triN(3.,vP+2.,ns,gn,4.7,.30),r1=triN(0.,vP,nr,gn,.62,.95),r2=triN(0.,vP+3.1,nr,gn,2.1,.65);float rk=smoothstep(.86,.62,gn.z+(r1-.5)*.18);alb=turf(vP,gn,greenAt(vP),mf,s1,s2,nt,mh);n=normalize(mix(nt,ns,.35));alb=mix(alb,${v3('rock',1.05)}*mix(.55,1.35,smoothstep(.12,.88,r1*.55+r2*.45)),rk);n=normalize(mix(n,nr,rk));c=shade(alb,n,v,.95,F0,amb*mix(.72,1.08,mh),ao,vP,0.);
 #elif defined(WOOD)
  vec3 T=normalize(vT);vec3 lg=normalize(cross(dFdx(vL),dFdy(vL))),wg=normalize(cross(dFdx(vP),dFdy(vP)));float eg=smoothstep(.75,.9,abs(dot(lg,T)));vec3 r0=abs(T.z)<.8?vec3(0.,0.,1.):vec3(1.,0.,0.),b1=normalize(cross(T,r0)),b2=cross(T,b1);vec3 ax=abs(dot(lg,b2))>.62?b1:b2; /* the grain axis depends on the part, not on the triangle: rounding of the vertices would shift it */float al=dot(vL,T),ac=dot(vL,ax);if(eg>.5){vec3 q=vL-T*al;al=length(q-vM.w*.03)*.5;ac=atan(q.y,q.x)*.05;}
  vec2 U1=vec2(ac*2.7+vM.w*7.3,al*.55+vM.w*3.1),U2=vec2(ac*8.3+vM.w,al*1.7);vec3 t=tx(U1,2.),t2=tx(U2,2.);vec2 b=(t.xy*2.-1.)*1.+(t2.xy*2.-1.)*.55;vec3 d1=dFdx(vP),d2=dFdy(vP);vec2 u1=dFdx(U1),u2=dFdy(U1);float dt=u1.x*u2.y-u1.y*u2.x;vec3 Ux=(d1*u2.y-d2*u1.y)*sign(dt),Uy=(d2*u1.x-d1*u2.x)*sign(dt);n=normalize(n+(normalize(Ux+1e-9)*b.x+normalize(Uy+1e-9)*b.y*.35)*(1.-vM.z)*.6);float h=t.b*.6+t2.b*.4;alb*=mix(.70,1.20,smoothstep(.15,.9,h))*mix(.90,1.10,vn(vP*vec3(5.)+vM.w*9.));alb=mix(alb,alb*vec3(.85,.95,1.02)+.012,smoothstep(.45,.75,vn(vP*2.3))*.5);float mo=smoothstep(.55,.75,vM.y+(h-.5)*.5)*(1.-vM.z);if(mo>.01){vec3 mn=gn;float mh=triN(1.,vP,mn,gn,3.6,1.);alb=mix(alb,mix(${v3('mossDark',.7)},${v3('mossTip',.8)},mh),mo);n=normalize(mix(n,mn,mo));rough=.97;}
@@ -152,7 +154,7 @@ float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
  if(gold>.01){vec3 G=${v3('goldc')};vec3 cg=G*(uSunCol*sh*max(nl,0.)*(.35+ggx(nh,.2)*.22)+textureLod(uEnv,reflect(-v,n),3.).rgb*uEnvK*.8+amb*.2);c=mix(c,cg,gold*.9);}
 #elif defined(FUR)
  // short hair: fine streaks along the coat, light that wraps round and a bright rim
- vec3 T=normalize(vT);float st=vn(vL*vec3(95.)+vM.w*7.)*.5+vn(vL*vec3(210.))*.5;vec3 b=normalize(cross(T,gn));n=normalize(n+b*(st-.5)*.9+T*(vn(vL*140.+5.)-.5)*.5);alb*=mix(.70,1.24,st);float sh=shadowAt(vP,gn),nl=dot(n,uSun),nv=clamp(dot(n,v),0.,1.);c=alb*(uSunCol*sh*clamp((nl+.35)/1.35,0.,1.)*.92+amb*mix(.65,1.05,ao));c+=(alb*.7+.12)*(uSunCol*sh*.22+amb*.35)*pow(1.-nv,2.6);vec3 H=normalize(uSun+v);float th=dot(T,H);c+=uSunCol*sh*pow(max(1.-th*th,0.),18.)*.045*smoothstep(-.1,.5,nl);
+ vec3 T=normalize(vT);float st=vn(vL*vec3(95.)+vM.w*7.)*.5+vn(vL*vec3(210.))*.5;vec3 b=normalize(cross(T,gn));float sl=1.-.82*vM.z;n=normalize(n+(b*(st-.5)*.9+T*(vn(vL*140.+5.)-.5)*.5)*sl);alb*=mix(1.,mix(.70,1.24,st),sl);float sh=shadowAt(vP,gn),nl=dot(n,uSun),nv=clamp(dot(n,v),0.,1.);c=alb*(uSunCol*sh*clamp((nl+.35)/1.35,0.,1.)*.92+amb*mix(.65,1.05,ao));c+=(alb*.7+.12)*(uSunCol*sh*.22+amb*.35)*pow(1.-nv,2.6);vec3 H=normalize(uSun+v);float th=dot(T,H);c+=uSunCol*sh*pow(max(1.-th*th,0.),18.)*.045*smoothstep(-.1,.5,nl);
 #elif defined(METAL)
  vec3 R=reflect(-v,n);float sh=shadowAt(vP,gn);vec3 H=normalize(uSun+v);float nv=clamp(dot(n,v),.02,1.);vec3 F=alb+(1.-alb)*pow(1.-nv,5.);c=F*textureLod(uEnv,R,rough*6.).rgb*uEnvK*mix(.45,1.15,ao)+F*uSunCol*sh*max(dot(n,uSun),0.)*min(ggx(clamp(dot(n,H),0.,1.),rough*rough+.01)*.25,14.)+alb*amb*.12;
 #elif defined(GLOSS)

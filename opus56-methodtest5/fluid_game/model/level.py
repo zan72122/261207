@@ -56,13 +56,22 @@ def ground(x,y,smooth=False):
     ix,iy,ir=ISLE; q=np.hypot(x-ix,y-iy)/ir+noise(x,y,1.5,15)*.2; z=np.maximum(z,-.45+.95*ss(1.15,.45,q))
     z=cut(z,LEAK,[-.20,-.24,-.34,-.40,-.5],.24,.3); z=cut(z,SPILL,[LEVEL['lake']-.07,LEVEL['lake']-.14,-.3],.3,.4)
     return z
+def base_out(x,y):
+    """ground without any water works, defined everywhere (the land around the playable grid)"""
+    xc=np.clip(x,0,31); yc=np.clip(y,0,12.4); z=terrace(xc,yc)+noise(x,y,.55,1)*.07+noise(x,y,1.7,2)*.025
+    z=z+ss(9.7,11.3,yc+noise(xc,yc,.8,5)*1.0+.35*np.sin(xc*.7))*(2.6+noise(xc,yc,.6,6)*1.2)*(1-.62*ss(12,30,xc))+ss(1.0,-.2,xc)*.9*ss(6.3,7.6,np.abs(yc-7.4)+6.3)
+    return z
+def outer(x,y):
+    dS=np.maximum(-y,0); dN=np.maximum(y-12.4,0); dW=np.maximum(-x,0); dE=np.maximum(x-31,0); z=base_out(x,y); q=np.hypot(np.maximum(dS,dN),np.maximum(dW,dE))
+    z=z+ss(0,9,dN)*(3.4+2.2*noise(x,y,.13,31))+ss(0,8,dW)*(2.6+1.5*noise(x,y,.17,32))-ss(1.5,8,dS)*.8+ss(9,24,dS)*(2.2+3.*noise(x,y,.09,33))-ss(1,9,dE)*.7+ss(12,30,dE)*(2.+3.*noise(x,y,.08,34))
+    return z+ss(18,60,q)*(5.+8.*noise(x,y,.045,35)+4.*noise(x,y,.11,36))
 def soft(x,y,z):
     """how deep the sand may be dug (0 = turf or rock)"""
     A=[(4.6,8.9),(7.6,9.2),(9.55,7.2),(9.7,5.0),(8.6,3.7),(6.2,2.9),(4.2,3.1),(3.7,4.6),(4.1,5.6),(3.9,6.5),(4.55,7.6)]
     ins=np.zeros(np.shape(x),bool); n=len(A)
     for i in range(n):
         (x0,y0),(x1,y1)=A[i],A[(i+1)%n]; c=((y0>y)!=(y1>y))&(x<(x1-x0)*(y-y0)/(y1-y0+1e-12)+x0); ins^=c
-    d,_=seg(x,y,A+[A[0]]); s=np.where(ins,ss(.0,.28,d),0)
+    d,_=seg(x,y,A+[A[0]]); d=np.where(ins,d,-d); k=ss(4.5,5.2,x); d=d+k*(.30*noise(x,y,1.3,41)+.16*noise(x,y,3.1,42)+.05); s=ss(.0,.28+.20*k,d)*(1-k*(1-ss(3.95,3.62,z)*ss(8.95,8.70,y)))
     pd=np.hypot((x-POOL[0])/POOL[2],(y-POOL[1])/POOL[3]); s=np.maximum(s,ss(.34,.18,np.abs(np.arctan2((y-7.0)*1.,x-3.0)+.10)*1.4)*ss(1.75,1.5,pd)*ss(.8,.95,pd)*(x>3.8))
     for P,w in ((RACE,0),): # a drift of sand in the mill race
         dd,t=seg(x,y,P); s=np.maximum(s,0*dd)

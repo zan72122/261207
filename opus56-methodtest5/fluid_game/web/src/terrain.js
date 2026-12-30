@@ -1,5 +1,5 @@
 // the ground: a fine mesh (5 cm) over the 10 cm grid of the solver, rounded with a Catmull-Rom surface. Digging updates only the touched rectangle.
-import * as THREE from 'three'; import {COMMON,TEXF} from './glsl.js'; import {v3} from './color.js';
+import * as THREE from 'three'; import {COMMON,TEXF,TURF} from './glsl.js'; import {v3} from './color.js';
 const cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
 export class Terrain{constructor(R,U,W){this.R=R;this.W=W;this.U=U;const nx=W.nx*2-1,ny=W.ny*2-1;this.nx=nx;this.ny=ny;this.h=new Float32Array(nx*ny);this.nh=new Uint16Array(nx*ny*4);
   const tz=new THREE.DataTexture(this.h,nx,ny,THREE.RedFormat,THREE.FloatType);tz.minFilter=tz.magFilter=THREE.NearestFilter;this.tz=tz;const tn=new THREE.DataTexture(this.nh,nx,ny,THREE.RGBAFormat,THREE.HalfFloatType);tn.minFilter=tn.magFilter=THREE.LinearFilter;this.tn=tn;U.uHz={value:tz};U.uHn={value:tn};
@@ -21,7 +21,7 @@ export class Terrain{constructor(R,U,W){this.R=R;this.W=W;this.U=U;const nx=W.nx
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,N);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y0);st.activeTexture(gl.TEXTURE0);st.bindTexture(gl.TEXTURE_2D,t1);gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,hh,gl.RED,gl.FLOAT,h);st.bindTexture(gl.TEXTURE_2D,t2);gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,hh,gl.RGBA,gl.HALF_FLOAT,this.nh);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);this.dirty=true;}
  cull(fr,cam,far=9){let n=0;for(const t of this.tiles){const v=fr.intersectsSphere(t.s);t.me.visible=v;if(v){const f=cam.distanceTo(t.s.center)>far+t.s.radius;t.me.geometry=this.g[f?1:0];n++;}}this.shown=n;}
 }
-const GROUND_FS=/*glsl*/`${COMMON}${TEXF}
+const GROUND_FS=/*glsl*/`${COMMON}${TEXF}${TURF}
 in vec3 vP;uniform sampler2D uHn,uStat;out vec4 o;
 void main(){vec2 u=gridUV(vP.xy);vec4 hn=texture(uHn,(vP.xy/.05+.5)/vec2(textureSize(uHn,0)));vec3 gn=normalize(vec3(hn.xy,1.));vec3 v=normalize(uCam-vP);vec3 n=gn;vec4 mk=texture(uMask,u),st=texture(uStat,u);float dug=hn.z;vec4 aa=texture(uAmbT,u);vec3 amb=aa.rgb*aa.rgb*4.*uAmbK;float ao=aa.a;float D=length(uCam-vP);
  float lf=vn2(vP.xy*1.7),mf=vn2(vP.xy*5.3+3.),lp=vn2(vP.xy*.55+3.)*.6+vn2(vP.xy*1.35+8.)*.4;
@@ -29,7 +29,7 @@ void main(){vec2 u=gridUV(vP.xy);vec4 hn=texture(uHn,(vP.xy/.05+.5)/vec2(texture
  // sand: pale and warm, fine wind ripples on the untouched top, darker and firmer inside a trench
  float sand=smoothstep(.02,.30,st.r+(mf-.5)*.12)*(1.-smoothstep(.30,.12,gn.z)*.0);float rp=sin((vP.x*.8+vP.y*1.3+lf*.9)*34.)*.5+.5;vec3 sc=mix(${v3('sand')},${v3('sandDeep')},smoothstep(.02,.22,dug)*.55+.25*(1.-s1));sc*=mix(.74,1.14,s1*.5+s2*.5);sc*=mix(1.,.90+.16*rp,(1.-smoothstep(.0,.04,dug))*smoothstep(14.,5.,D)*.8);vec3 nsd=normalize(ns+vec3(.8,1.3,0.)*(cos((vP.x*.8+vP.y*1.3+lf*.9)*34.))*.06*(1.-smoothstep(0.,.04,dug))*smoothstep(12.,4.,D));
  // turf: straw first, green where water has been near
- vec3 nt=gn;float m1=triN(1.,vP,nt,gn,1.7,.85),m2=triN(1.,vP+.6,nt,gn,5.1,.6);float mh=m1*.6+m2*.4,tf=vn2(vP.xy*13.)*.6+vn2(vP.xy*31.)*.4;float gr=smoothstep(.10,.85,mk.b+(mf-.5)*.35+(tf-.5)*.2);vec3 dry=mix(${v3('dryGrassDark',.72)},${v3('dryGrass',.86)},smoothstep(.15,.9,mh*.5+tf*.5))*(.82+.32*lf);vec3 lush=mix(${v3('mossDark',.70)},${v3('grassTip',.72)},smoothstep(.2,.9,mh*.5+tf*.5)*(.45+.55*lf));lush=mix(lush,lush*vec3(1.30,1.04,.62),smoothstep(.50,.72,lp)*.6);lush=mix(lush,lush*vec3(.70,.86,.90),smoothstep(.46,.28,lp)*.6);vec3 tc=mix(dry,lush,gr);vec3 so=${v3('soil')}*mix(.6,1.35,s1*.5+s2*.5);tc=mix(tc,so,.75*smoothstep(.62,.74,vn2(vP.xy*2.7+21.)*.6+tf*.4)*(1.-.7*gr));
+ vec3 nt=gn;float mh;vec3 tc=turf(vP,gn,mk.b,mf,s1,s2,nt,mh);
  // steep ground is rock; the beds of the streams are gravel
  vec3 nr=gn;float r1=triN(0.,vP,nr,gn,.62,.95),r2=triN(0.,vP+3.1,nr,gn,2.1,.65),rh=r1*.55+r2*.45;float rk=smoothstep(.86,.62,gn.z+(r1-.5)*.18);vec3 rc=${v3('rock',1.05)}*mix(.55,1.35,smoothstep(.12,.88,rh));rc=mix(rc,rc*vec3(1.12,.98,.82),lf*.8);float mo=smoothstep(.45,.75,mk.b*.55+gn.z*.45+(mf-.5)*.5)*rk;rc=mix(rc,mix(${v3('mossDark',.8)},${v3('mossTip',.8)},mh),mo*.75);
  float gv=st.g;vec2 pc=floor(vP.xy*15.);vec3 pb=mix(${v3('pebbleB')},${v3('pebbleC')},h12(pc+floor(mf*3.)));pb*=mix(.55,1.25,r2);
