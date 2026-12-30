@@ -191,7 +191,7 @@ def paint(P,N,r,E,ec,lids,x,y,z,ax,g,head,front,lip,lipm,lid,ear,nail,inm,near,r
     for s in 'LR':
         for q in range(1,6):
             for e_,w,rr in (('3',1,.010),('2',0,.008),('1',0,.010)): tint(np.exp(-(np.linalg.norm(P-r.J[f'finger{q}-{e_}.{s}'][w],axis=1)/rr)**2)*.7,-.018,.024,26)
-    sc=ss(1,8,hairline(np.stack([x,y,z],1)))*head*(ear<.2); ln_=np.exp(-(np.abs(x-part(z))/1.25)**4)*ss(30,42,y)*ss(-120,-100,z); tint(sc*(1-.70*ln_),-.34,.032,58)   # 地肌は毛の根元の色。分け目の芯 2.5 mm だけ肌を残す
+    sc=ss(1,8,hairline(np.stack([x,y,z],1)))*head*(ear<.2); ln_=np.exp(-(np.abs(x-part(z))/1.25)**4)*ss(30,42,y)*ss(-120,-100,z); tint(sc*(1-.22*ln_),-.34,.032,58)   # 地肌は毛の根元の色。分け目の芯だけ、わずかに肌を透かす（日が当たると赤い線に見えるので控えめに）
     tint(red,-.022,.020,26); nm=ss(.45,.62,nail)*(1-head); tint(np.exp(-((nail-.34)/.14)**2)*(1-head),-.04,.02,26); tint(nm,.02,.032,14)
     col=oklch(np.clip(L,.2,.93),np.clip(C,.012,.2),H)*(1-lipm[:,None])+oklch(*lc.T)*lipm[:,None]; mo=ss(.3,.7,inm)*(1-lipm)*head; col=col*(1-mo[:,None])+oklch(.42,.10,20)*mo[:,None]
     aux=np.clip(np.clip(1-front*.9-(1-head)*.0,0,1)*head+ss(.2,.8,np.clip(lid,0,1))*front*.6,0,1)*(1-np.clip(lipm+nm,0,1))+2*np.clip(lipm+nm,0,1); return col,aux

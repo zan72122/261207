@@ -116,17 +116,17 @@ def fine(F,H,nb=950,nf=800,m=12):
     for _ in range(3): X=X+F.n(X)*(lift-F.d(X))[...,None]*(t>0)[None,:,None]
     X=h2w(X); rad=rng.uniform(.000045,.000075,nb)[:,None]*(1-.75*t[None]**1.5); A=np.concatenate([X,rad[...,None]],-1); Ca=oklch(np.clip(.66+rng.normal(0,.04,nb),.5,.8),.085+rng.normal(0,.008,nb),66+rng.normal(0,4,nb))
     # 分け目の短い毛：両側へ低く寝る
-    np_=520; dp=np.abs(p[:,0]-part(p[:,2])); c=np.where((dp>.5)&(dp<3.2)&(p[:,1]>38)&(p[:,2]>-105)&(hairline(p)>1))[0]; i=rng.choice(c,np_); r,n=HP[i],HN[i]; sd=np.sign(p[i,0]-part(p[i,2])); dr=np.stack([sd*(.9+.2*rng.random(np_)),rng.normal(0,.1,np_),-.75+rng.normal(0,.35,np_)],1); dr=nrm(dr-n*(dr*n).sum(1)[:,None]); L=rng.uniform(.012,.030,np_); X=r[:,None]+dr[:,None]*(L[:,None]*t)[...,None]; lift=(.0004+.0021*np.sin(np.pi*t*.85)[None]*rng.random(np_)[:,None])
+    np_=1500; dp=np.abs(p[:,0]-part(p[:,2])); c=np.where((dp>.15)&(dp<3.2)&(p[:,1]>38)&(p[:,2]>-105)&(hairline(p)>1))[0]; i=rng.choice(c,np_); r,n=HP[i],HN[i]; sd=np.sign(p[i,0]-part(p[i,2])); dr=np.stack([sd*(.9+.2*rng.random(np_)),rng.normal(0,.1,np_),-.75+rng.normal(0,.35,np_)],1); dr=nrm(dr-n*(dr*n).sum(1)[:,None]); L=rng.uniform(.012,.030,np_); X=r[:,None]+dr[:,None]*(L[:,None]*t)[...,None]; lift=(.0004+.0021*np.sin(np.pi*t*.85)[None]*rng.random(np_)[:,None])
     for _ in range(3): X=X+F.n(X)*(lift-F.d(X))[...,None]*(t>0)[None,:,None]
-    A=np.concatenate([A,np.concatenate([h2w(X),(rng.uniform(.00007,.00012,np_)[:,None]*(1-.7*t[None]**1.5))[...,None]],-1)]); Ca=np.concatenate([Ca,oklch(np.clip(.58+rng.normal(0,.04,np_),.45,.72),.095+rng.normal(0,.008,np_),64+rng.normal(0,4,np_))])
+    A=np.concatenate([A,np.concatenate([h2w(X),(rng.uniform(.00009,.00016,np_)[:,None]*(1-.7*t[None]**1.5))[...,None]],-1)]); Ca=np.concatenate([Ca,oklch(np.clip(.58+rng.normal(0,.04,np_),.45,.72),.095+rng.normal(0,.008,np_),64+rng.normal(0,4,np_))])
     k=rng.integers(0,len(H),nf); S=arc(H[k][...,:3]); Lh=S[:,-1]; st=rng.uniform(.05,.72,nf)*Lh; ln=rng.uniform(.05,.15,nf); q=st[:,None]+ln[:,None]*t[None]; X=at(H[k][...,:3],S,np.minimum(q,Lh[:,None])); T=nrm(np.gradient(X,axis=1)); wH=(X-HM[:3,3])@HR; o=F.n(wH)@HR.T; o=nrm(o[:,:1]+rng.normal(0,.45,(nf,1,3))+[0,.25,0]); X=X+o*(ln[:,None]*t**1.6*rng.uniform(.10,.42,nf)[:,None])[...,None]+np.stack([gf(rng.normal(0,1,(nf,m)),2.6,axis=1)*2 for _ in range(3)],-1)*(.0040*t)[None,:,None]; X=np.where((q>Lh[:,None])[...,None],X+0,X); rad=rng.uniform(.000045,.00009,nf)[:,None]*(1-.7*t[None]**2); Bf=np.concatenate([X,rad[...,None]],-1); Cb=oklch(np.clip(.68+rng.normal(0,.05,nf),.5,.82),.090+rng.normal(0,.008,nf),68+rng.normal(0,5,nf)); return np.concatenate([A,Bf]),np.concatenate([Ca,Cb])
-def brows(n=530,m=8):
+def brows(n=820,m=8):
     p=(HP-E)*1e3; fm=(p[:,2]>-25)&(p[:,1]>-5)&(p[:,1]<45); kd=KD(p[fm][:,:2]); Pf,Nf=HP[fm],HN[fm]; out=[]
     for sx in (1,-1):
         t=rng.random(n)**.85; w=np.interp(t,[0,.12,.55,1],[2.9,4.2,3.3,.8]); v=rng.uniform(-1,1,n); cx=np.interp(t,[0,.35,.68,1],[12.5,25,38.5,50.]); cy=np.interp(t,np.linspace(0,1,9),gf(np.interp(np.linspace(0,1,9),[0,.35,.66,1],[17.6,21.6,23.6,18.8]),.6)); ang=np.radians(np.interp(t,[0,.15,.6,1],[64,30,2,-27])-v*16+rng.normal(0,8,n)); l=np.interp(t,[0,.2,.7,1],[4.6,6.8,6.4,4.2])*rng.uniform(.7,1.15,n); s=np.linspace(0,1,m); X=np.zeros((n,m,4))
         for k in range(m): a=ang-np.radians(22)*s[k]; x=cx+np.cos(ang-.2*s[k])*l*s[k]; y=cy+v*w+np.sin(a)*l*s[k]; i=kd.query(np.stack([sx*x,y],1))[1]; X[:,k,:3]=Pf[i]+Nf[i]*(.00012+.0009*np.sin(s[k]*2.6)*rng.uniform(.6,1.2,(n,1)))
-        X[...,:3]=gf(X[...,:3],.9,axis=1); X[...,3]=.000060*(1-.70*s**2); out.append(X)
-    X=np.concatenate(out); X[...,:3]=h2w(X[...,:3]); N=len(X); return X,oklch(np.clip(.400+rng.normal(0,.03,N),.3,.55),.052+0*rng.random(N),58+rng.normal(0,4,N))
+        X[...,:3]=gf(X[...,:3],.9,axis=1); X[...,3]=.000076*(1-.70*s**2); out.append(X)
+    X=np.concatenate(out); X[...,:3]=h2w(X[...,:3]); N=len(X); return X,oklch(np.clip(.485+rng.normal(0,.035,N),.38,.6),.062+0*rng.random(N),58+rng.normal(0,4,N))
 def lashes(m=8):
     """上は外ほど長く反る。下は短く疎ら。二、三本ずつ先が寄る"""
     out=[]

@@ -83,8 +83,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  #elif MAT==5
  {// 窓：奥の部屋の灯りと、手前に下がる布。視線を奥へ伸ばして当たった所の色を引くので、回り込むと見え方が変わる
   float vg=max(abs(dot(V,G)),.25);vec2 wc=vP.x<1.7?vec2(1.02,2.62):vP.x>3.?vec2(3.62,2.05):vec2(2.36,3.92);
-  vec3 q=vP-V*(1.3/vg);float r=length((q.xy-vec2(2.45,2.25))*vec2(.55,.8));float beam=smoothstep(.10,.14,abs(fract(q.x*.55+.2)-.5));vec3 room=mix(lch(.20,.035,50.),lch(.74,.120,72.),exp(-r*r*1.3))*(.30+.70*beam)*.42;
-  vec3 k=vP-V*(.07/vg);vec2 u=(k.xy-wc)/vec2(.27,.34);float ed=mix(.30,.78,smoothstep(.55,-.55,u.y))-.10*smoothstep(-.55,-1.,u.y);float m=smoothstep(ed-.02,ed+.02,abs(u.x)+.02*sin(u.y*9.));float fo=.5+.5*sin(abs(u.x)*30.+u.y*3.*sign(u.x)+sin(u.y*4.));
+  vec3 q=vP-V*(1.3/vg);float beam=smoothstep(.10,.14,abs(fract(q.x*.55+.2)-.5));vec2 lq=q.xy-wc-vec2(.10,-.02);float glw=exp(-dot(lq,lq)*3.2);float sh_=smoothstep(.02,.05,abs(lq.y+.30))*mix(1.,smoothstep(.02,.045,abs(fract(q.x*2.1)-.5)),step(lq.y,-.30));vec3 room=mix(lch(.17,.030,48.),lch(.78,.125,74.),glw)*(.35+.65*beam)*mix(.45,1.,sh_)*.42;
+  vec3 k=vP-V*(.07/vg);vec2 u=(k.xy-wc)/vec2(.27,.34);float ty=clamp((.95-u.y)/1.45,0.,1.);float ed=mix(.10,.70,ty)-.05*sin(ty*3.1416)-.22*smoothstep(-.50,-1.05,u.y);float m=smoothstep(ed-.02,ed+.02,abs(u.x)+.02*sin(u.y*9.));float fo=.5+.5*sin(abs(u.x)*30.+u.y*3.*sign(u.x)+sin(u.y*4.));
   vec3 cl=lch(.90,.025,85.)*((vE*.75+uSunE*shadow(vP,G,2.)*max(dot(G,uSun),0.)*.16)*(.55+.45*fo)+lch(.8,.10,72.)*.05);ex=mix(room,cl,m);ro=.05;al=vec3(.006);f0=vec3(.085);}
  #elif MAT==6||MAT==8
  {tcol=al*vec3(1.30,1.22,.50)*1.05;trans=MAT==6?.85:.75;ro=.52;float ao=vA;
