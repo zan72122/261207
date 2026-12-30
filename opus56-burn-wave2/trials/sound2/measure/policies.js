@@ -29,9 +29,10 @@ var POLICY = (() => {
   const plink = { cool: .03, voices: 4, fade: .01, semi: .4 }, o06 = { cool: .03, voices: 4, fade: .06, semi: .06, total: 12, calm: .3, crowd: .3 };
   const BASE = { ...Touch.CFG };
   /** この試行の Touch。cfg で部品を切る／値を差し替える */
-  const touch = cfg => () => { Object.assign(Touch.CFG, BASE, cfg); Touch.reset(); return { tap: (mat, o) => Touch.tap(mat, o) }; };
+  const set = cfg => { for (const k in Touch.CFG) if (!(k in BASE)) delete Touch.CFG[k]; Object.assign(Touch.CFG, BASE, cfg); };
+  const touch = cfg => () => { set(cfg); Touch.reset(); return { tap: (mat, o) => Touch.tap(mat, o) }; };
   return {
-    BASE, touch, limited, plinkCfg: plink, o06Cfg: o06,
+    BASE, set, touch, limited, plinkCfg: plink, o06Cfg: o06,
     list: {
       none: { ja: '抑制なし（Timbre・sensory-sound 相当）', make: none },
       plink: { ja: 'plinkfx 方式', make: s => limited(s, plink) },

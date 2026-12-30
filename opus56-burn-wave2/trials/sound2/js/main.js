@@ -3,7 +3,7 @@
   'use strict';
   const Q = new URLSearchParams(location.search), IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'];
   const COL = Object.fromEntries(Object.entries({ wood: '#e0a45c', metal: '#ffcb45', water: '#4fbdf0', paper: '#fff3df', glass: '#ff9ec7', drum: '#f0483f', rubber: '#58cc70', beans: '#ff8c36' }).map(([k, v]) => [k, hex(v)]));
-  const MORNING = { paper: [-3.55, 2.3], wood: [-1.2, 2.3], metal: [1.2, 2.3], glass: [3.55, 2.3], drum: [-2.5, .15], water: [0, .15], rubber: [2.5, .15], beans: [-4.1, -1.7] };
+  const MORNING = { paper: [-3.4, 2.25], wood: [-1.2, 2.3], metal: [1.2, 2.3], glass: [3.4, 2.25], drum: [-2.5, .15], water: [0, .15], rubber: [2.5, .15], beans: [-4.1, -1.7] };
   const WAIT = { wood: [-1.5, 3.05], metal: [1.5, 3.05], paper: [-3.7, 1.9], glass: [3.7, 1.9], drum: [-4, .1], rubber: [4, .1], beans: [-4.1, -1.6], water: [0, 3.15] };
   const CAM = [{ eye: [0, 6.6, 12.6], at: [0, 1.15, -.2], fov: .5 }, { eye: [0, 7.1, 12.3], at: [0, 1.1, -.2], fov: .5 }, { eye: [0, 5.2, 13.2], at: [0, 2.6, -.2], fov: .56 }];
   const CENTER = [0, 0, -.2], JAR = [4.1, 0, -1.7];
@@ -104,7 +104,7 @@
       else { const f = floorAt(x, y, .02); Fx.puff([f[0], .1, f[1]], [1, .95, .8], 6); }
     },
     grab(id) { const t = toys[id]; if (R.stage !== 1 || !t.show || t.hop) return false; t.drag = { x: t.x, z: t.z }; R.grab(id); return true; },
-    move(id, x, y) { const t = toys[id]; if (!t.drag) return; const f = floorAt(x, y + 24, .9); t.drag.x = f[0]; t.drag.z = f[1]; },
+    move(id, x, y) { const t = toys[id], f = floorAt(x, y + 24, .9); if (!t.drag || !isFinite(f[0] + f[1])) return; t.drag.x = f[0]; t.drag.z = f[1]; },
     drop(id) {
       const t = toys[id]; if (!t.drag) return; t.drag = null; let pad = null;
       if (Math.hypot(t.x - CENTER[0], t.z - CENTER[2]) < 3.15) { let bd = 9; for (let i = 0; i < 8; i++) { if (IDS.some(o => o !== id && toys[o].pad === i)) continue; const p = Stage.pad(i, W.spin, W.rise), d = Math.hypot(p[0] - t.x, p[2] - t.z); if (d < bd) { bd = d; pad = i; } } }

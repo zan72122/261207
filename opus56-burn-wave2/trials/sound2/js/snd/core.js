@@ -110,12 +110,13 @@ var Snd = (() => {
       const bp = node('BiquadFilter', { type: 'bandpass', Q: q.q }), e = ctx.createGain(); e.gain.value = 0; e.gain.setValueAtTime(0, t);
       // つぶは1つの雑音から切り出す。時刻をならべ、山の形に合わせて強さを決める
       const ts = Array.from({ length: n }, () => r()).sort((a, b) => a - b);
-      let last = 0;
+      let last = 0, top = 0;
       for (const u of ts) {
         const at = Math.max(last + .0012, u * span), j = Math.max(1, q.shape.findIndex(p => p[0] >= u)), [x0, y0] = q.shape[j - 1], [x1, y1] = q.shape[j], h = y0 + (y1 - y0) * (u - x0) / (x1 - x0);
         const a = q.lv * h * Math.pow(r(), q.pow);
         bp.frequency.setValueAtTime(q.f[0] * Math.pow(q.f[1] / q.f[0], r()) * tilt, t + at);
-        e.gain.setValueAtTime(a * .15, t + at); e.gain.linearRampToValueAtTime(a, t + at + .0008); e.gain.setTargetAtTime(0, t + at + .0008, q.len); last = at;
+        const tail = top * Math.exp(-(at - last - .0008) / q.len); top = Math.hypot(a, tail);   // 前のつぶの余韻を切らずに、力を足す
+        e.gain.setValueAtTime(tail, t + at); e.gain.linearRampToValueAtTime(top, t + at + .0008); e.gain.setTargetAtTime(0, t + at + .0008, q.len); last = at;
       }
       srcs.push(hiss(t, span + .06, [bp, e], out)); end = Math.max(end, t + span + .06);
     }

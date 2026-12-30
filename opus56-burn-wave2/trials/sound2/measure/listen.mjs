@@ -68,7 +68,9 @@ check('コピー用の文字に両方の結果が入る', told.text.includes('9�
 const mash = await p.evaluate(async () => { const out = []; for (const s of Listen.mash.sc) { const o = { scene: s.def.ja + '／' + s.def.sub, mat: s.mat, taps: s.taps.length }; for (const w of ['none', 'plink', 'touch']) { const b = await Listen.mashBuf(s, w); let pk = 0; for (let c = 0; c < 2; c++) for (const x of b.getChannelData(c)) pk = Math.max(pk, Math.abs(x)); o[w] = { rmsDb: +s.db[w].toFixed(1), peak: +pk.toFixed(3) }; } out.push(o); } return out; });
 check('連打3種×3場面の書き出しが無音でない・割れていない', mash.every(m => ['none', 'plink', 'touch'].every(w => m[w].rmsDb > -50 && m[w].peak < 1)), mash);
 check('触った数が約束の速さ', Math.abs(mash[0].taps - 30) <= 3 && Math.abs(mash[1].taps - 72) <= 6 && Math.abs(mash[2].taps - 48) <= 5, mash.map(m => m.taps));
-await p.press1('#mix'); const mixed = await p.evaluate(() => [Listen.mash.open, Listen.mash.sc.map(s => s.order.join())]); check('まぜ直すと、また目隠しに戻る', !mixed[0] && await p.evaluate(() => [...document.querySelectorAll('[data-who]')].every(x => x.hidden)));
+await p.press1('[data-mix=""]'); const mixed = await p.evaluate(() => [Listen.mash.open, Listen.mash.sc.map(s => s.order.join())]); check('まぜ直すと、また目隠しに戻る', !mixed[0] && await p.evaluate(() => [...document.querySelectorAll('[data-who]')].every(x => x.hidden)));
+const evenly = await p.evaluate(async () => { const s = Listen.mash.sc[0]; for (const w of s.order) await Listen.mashBuf(s, w); return Listen.even(s); });
+check('大きさをそろえると、3つの平均の大きさが同じになる', Math.max(...evenly) - Math.min(...evenly) < .1, evenly.map(v => +v.toFixed(2)));
 const orders = new Set(await p.evaluate(() => { const l = []; for (let i = 0; i < 1; i++) l.push(...Listen.mash.sc.map(s => s.order.join())); return l; })); for (let i = 0; i < 4; i++) { await p.reload(); await p.press1('[data-tab=mash]'); for (const o of await p.evaluate(() => Listen.mash.sc.map(s => s.order.join()))) orders.add(o); } check('A・B・C の順が毎回変わる', orders.size >= 3, orders.size);
 const wide = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth); check('横にはみ出さない（iPad）', wide);
 

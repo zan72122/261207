@@ -1,5 +1,6 @@
 /* 作った音を目と数字で見る（耳の代わり）。
- *   node measure/inspect.mjs [素材,素材…] [--png 出力.png] [--deg 段] [--v 強さ] [--n 回数]
+ *   node measure/inspect.mjs [素材,素材…] [--png 出力.png] [--deg 段] [--v 強さ] [--n 回数] [--dry] [--set '{"loss":0.00055}']
+ * --dry は部屋の響きなし。--set は表の数字を仮に変えて鳴らす（1つ変えると何が変わるかを見る）
  * calibrate.mjs も、ここの録り出しと計算を使う。計算はすべて自作。 */
 import fs from 'node:fs'; import { open, ROOT } from '../tools/lib.mjs';
 export const RATE = 48000, MATS = ['wood', 'metal', 'glass', 'water', 'paper', 'drum', 'rubber', 'beans'];
@@ -90,8 +91,8 @@ export async function picture(page, items, file, { sec = 1.2, cols = 4 } = {}) {
 
 if (process.argv[1]?.endsWith('inspect.mjs')) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf('--' + k); return i < 0 ? undefined : a.splice(i, 2)[1]; };
-  const png = opt('png'), deg = opt('deg'), v = +(opt('v') ?? 1), n = +(opt('n') ?? 6), sec = +(opt('sec') ?? 1.2), mats = a[0] ? a[0].split(',') : MATS, S = await studio();
-  const jobs = mats.flatMap(mat => Array.from({ length: n }, (_, i) => ({ mat, deg: deg == null ? undefined : +deg, v, seed: 101 + i * 7 }))), snd = await S.render(jobs), avg = k => k.reduce((p, q) => p + q, 0) / k.length;
+  const dry = a.includes('--dry') && a.splice(a.indexOf('--dry'), 1), patch = JSON.parse(opt('set') || '{}'), png = opt('png'), deg = opt('deg'), v = +(opt('v') ?? 1), n = +(opt('n') ?? 6), sec = +(opt('sec') ?? 1.2), mats = a[0] ? a[0].split(',') : MATS, S = await studio();
+  const jobs = mats.flatMap(mat => Array.from({ length: n }, (_, i) => ({ mat, deg: deg == null ? undefined : +deg, v, seed: 101 + i * 7, patch, dur: dry ? 5 : 2 }))), snd = await S.render(jobs, dry ? { wet: 0 } : {}), avg = k => k.reduce((p, q) => p + q, 0) / k.length;
   console.log('素材     LUFS(幅)      小SP   峰dB  立ms  -20ms -60ms 重心Hz 平坦dB | <200 -800 -2.5k -5k -12k >12k %');
   mats.forEach((mat, i) => {
     const L = snd.slice(i * n, i * n + n).map(look), A = k => avg(L.map(l => l[k])), sp = L.map(l => l.lufs);

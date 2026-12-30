@@ -45,7 +45,7 @@
       let o = crease(side, x, y) * in_ * calm; const e = .01 * zig(y * 2.3 + corner * .31) * clamp(y * 9) * (1 - in_) * (crush ? 3 : 1);
       if (crush) o += calm * (.042 * zig(y * 3.4 + a * .45 + side * .2) + .02 * zig(x * 2.2 + y * 2.6)) * in_;
       p[side % 2 ? 0 : 2] += o * (side === 0 || side === 1 ? 1 : -1); p[0] += Math.sign(p[0]) * e; p[2] += Math.sign(p[2]) * e;
-      if (crush) { const t = .12 * Math.sin((y - FY) * 5), q = p[0]; p[0] = q * Math.cos(t) + p[2] * Math.sin(t) * .5 + .03 * Math.sin((y - FY) * 7); p[1] = y * LOW + .02 * zig(a * 1.3 + side * .4) * clamp(y * 3) * in_; }
+      if (crush) { const t = .12 * Math.sin((y - FY) * 5), q = p[0]; p[0] = q * Math.cos(t) + p[2] * Math.sin(t) * .5 + .03 * Math.sin((y - FY) * 7); p[1] = Math.max(0, y * LOW + .02 * zig(a * 1.3 + side * .4) * clamp(y * 3) * in_); }
       return p;
     };
     const walls = (out, inside, COL, ROW, from) => {
@@ -100,7 +100,7 @@
 
   // 顔の板を、ふくろの丸みに沿わせる
   const bend = b => { const p = b.pos; for (let i = 0; i < p.length; i += 3) { const a = p[i] / halfW(FY); p[i + 2] -= PUFF * a * a; } return b; };
-  const FZ = halfD(FY) + PUFF + .01;
+  const FZ = halfD(FY) + PUFF + .015;
 
   Toy.define('paper', {
     r: .6, h: 1.35,
@@ -112,9 +112,9 @@
       const wide = (1 + (1 - w) * (.04 - .012 * br)) * (1 + .1 * press + .05 * puff - .03 * st.beat);
       const lean = .035 * idle + .1 * hit * Math.sin(st.seed * 2.4 + 1) + .07 * Math.sin(st.beat * Math.PI) + .05 * (1 - w);
       // 傾けた分だけ持ち上げて、底の角が床に入らないようにする
-      const base = M4.trs(0, Math.abs(Math.sin(lean)) * .46 * wide + .1 * Math.sin(st.beat * Math.PI), 0, 0, .1 * hit, lean), b = M4.mul(base, M4.trs(0, 0, 0, 0, 0, 0, wide, tall / (crush ? LOW : 1), wide));
+      const base = M4.trs(0, Math.abs(Math.sin(lean)) * .5 * wide + .1 * Math.sin(st.beat * Math.PI), 0, 0, .1 * hit, lean), b = M4.mul(base, M4.trs(0, 0, 0, 0, 0, 0, wide, tall / (crush ? LOW : 1), wide));
       const k = crush ? LOW : 1, spin = st.t * (.15 + .75 * w) + hit * 2.2 + st.beat * 2.6;
-      const pin = M4.apply(b, [PIN[0], PIN[1] * k, PIN[2] + .02]), fw = M4.trs(0, FY * k, FZ + (crush ? .035 : 0), -.03, 0, 0, crush ? .93 : 1, crush ? .95 : 1, 1);
+      const pin = M4.apply(b, [PIN[0], PIN[1] * k, PIN[2] + .02]), fw = M4.trs(0, FY * k, FZ + (crush ? .012 : 0), -.03, 0, 0, crush ? .93 : 1, crush ? .95 : 1, 1);
       return [[crush ? 'crush' : 'body', b, on], ['wheel', M4.mul(M4.trs(...pin, -.1, .1 * hit, lean), M4.trs(0, 0, 0, 0, 0, -spin)), on], ...Face.pose(crush ? { ...st, hit: hit * .4 } : st, M4.mul(b, fw))];
     },
   });

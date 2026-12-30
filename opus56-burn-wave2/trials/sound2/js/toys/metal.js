@@ -1,7 +1,8 @@
 /* 金属：鉤（かぎ）にぶら下がった、真ちゅうの鐘。
  * hit はすぐ止まるばねなので、それを合図に自前の振り子をゆらし、長い余韻を目で見せる。 */
 (() => {
-  const BRASS = { color: '#f2c14e', rough: .14, metal: 1, pat: 4 }, BAND = { color: '#d98f35', rough: .2, metal: 1, pat: 4 }, DARK = { color: '#9a6424', rough: .5, metal: .8 }, POST = { color: '#c08a3a', rough: .28, metal: 1, pat: 4 }, STEEL = { color: '#e8eef4', rough: .1, metal: 1, pat: 4 };
+  // 金属だけだと映り込みの暗い所がにごるので、地の色と発光をほんの少し足して、おもちゃらしい金色に保つ
+  const BRASS = { color: '#ffcb57', rough: .13, metal: .85, pat: 4, emit: .05 }, BAND = { color: '#f0a040', rough: .2, metal: .85, pat: 4, emit: .04 }, DARK = { color: '#9a6424', rough: .5, metal: .8 }, POST = { color: '#e4a544', rough: .22, metal: .88, pat: 4, emit: .04 }, STEEL = { color: '#ffffff', rough: .15, metal: .55, pat: 4, emit: .08 };
   /** 点の並びを、なめらかな曲線にする */
   const curve = (p, n) => { const o = []; for (let i = 0; i < p.length - 1; i++) for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, [a, b, c, d] = [p[i - 1] || p[i], p[i], p[i + 1], p[i + 2] || p[i + 1]]; o.push(b.map((v, j) => v + .5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * v + 4 * c[j] - d[j] + t * (3 * (v - c[j]) + d[j] - a[j]))))); } return o; };
   const TOP = 1.36, FACE = .43, FY = -.47;
@@ -49,7 +50,7 @@
       return { stand: { mesh: stand.build() }, bell: { mesh: bell.build() }, ball: { mesh: ball.build() }, ...face };
     },
     pose(st) {
-      const { t, hit, beat, awake: w } = st, S = Math.sin, p = swing(st), o = { glow: st.hot * .6 + beat * .1 }, breath = S(t * 1.7) * (1 - w);
+      const { t, hit, beat, awake: w } = st, S = Math.sin, p = swing(st), o = { glow: st.hot * .4 + beat * .08 }, breath = S(t * 1.7) * (1 - w);
       const idle = S(t * 1.25) * .035 * (.4 + .6 * w), pitch = -.13 * w + .07 * (1 - w) + breath * .012 - beat * .05;
       const a = M4.trs(0, TOP, 0, pitch, S(t * .9) * .06 * w, p.a + idle + hit * .05, 1 + breath * .012);
       const b = M4.trs(0, TOP, 0, pitch * .5, 0, p.b + S(t * 1.25 - .7) * .045 * (.4 + .6 * w));

@@ -1,7 +1,7 @@
 /* 木：引っぱって遊ぶ、つみきの犬。台車の前に音板が3枚あり、バチがそれを「こつん」とたたく。
  * 体は本当は曲がらないので、のびちぢみさせず、傾き・小さなはね・耳のゆれだけで動きを見せる。 */
 (() => {
-  const HONEY = { color: '#d9a066', rough: .42, pat: 1 }, PALE = { color: '#f6dfb4', rough: .5, pat: 1 }, BARK = { color: '#8f5230', rough: .36, pat: 1 }, CORD = { color: '#f4efe4', rough: .9 };
+  const HONEY = { color: '#e0aa6e', rough: .42, pat: 1 }, PALE = { color: '#f6dfb4', rough: .5, pat: 1 }, BARK = { color: '#8f5230', rough: .36, pat: 1 }, CORD = { color: '#f4efe4', rough: .9 };
   const FACE = .43, HEAD = [0, .66, -.06], EAR = [.47, .53, .04], ARM = [.36, .47, .06], HALF = .47;
   /** 点の並びを、なめらかな曲線にする */
   const curve = (p, n) => { const o = []; for (let i = 0; i < p.length - 1; i++) for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, [a, b, c, d] = [p[i - 1] || p[i], p[i], p[i + 1], p[i + 2] || p[i + 1]]; o.push(b.map((v, j) => v + .5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * v + 4 * c[j] - d[j] + t * (3 * (v - c[j]) + d[j] - a[j]))))); } return o; };
@@ -33,7 +33,7 @@
       return { body: { mesh: body.build() }, head: { mesh: head.build() }, ear: { mesh: ear.build() }, bat: { mesh: bat.build() }, ...face };
     },
     pose(st) {
-      const { t, hit, awake: w, beat } = st, S = Math.sin, o = { glow: st.hot * .7 + beat * .12 }, down = Math.max(0, hit, beat), up = Math.max(0, -hit);
+      const { t, hit, awake: w, beat } = st, S = Math.sin, o = { glow: st.hot * .42 + beat * .08 }, down = Math.max(0, hit, beat), up = Math.max(0, -hit);
       const tilt = hit * .15 + S(t * 2.1) * .012 * w, breath = S(t * 1.7) * (1 - w);
       // 傾いた分だけ持ち上げて、低い側の車輪を床にのせる。はね返りの時だけ宙にうく
       const b = M4.trs(0, Math.abs(S(tilt)) * HALF + up * .28 + S(beat * Math.PI) * .07, 0, 0, 0, tilt);

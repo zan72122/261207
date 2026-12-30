@@ -33,7 +33,7 @@ function png(file, w, secs = w[0].length / FS) {
 /* ---- 音を書き出す側（ブラウザの中） ---- */
 const o = await open('js/snd/material.js');
 for (const f of ['material', 'core', 'touch', 'band', 'cues']) await o.page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, `js/snd/${f}.js`), 'utf8') });
-await o.page.evaluate(() => {
+await o.page.evaluate(src => {
   window.VOL0 = Object.fromEntries(Object.entries(Band.part).map(([m, p]) => [m, p.v]));
   /** q = {secs, seed, scale, who, only, vol0:合奏を消す, tap0:触る音を消す, taps:[[t,mat]], cue:[名前,引数…], gap:[from,to], fin} */
   window.render = async q => {
@@ -41,7 +41,7 @@ await o.page.evaluate(() => {
     for (const m in VOL0) Band.part[m].v = q.vol0 || q.only && q.only !== m ? [0, 0] : VOL0[m];
     const out = { src: 0, notes: [], ms: 0, n: 0 }; if (q.tap0) Snd.tapOut.gain.value = 0;
     if (q.who) { Band.start(0, q.seed || 3); q.who.forEach(m => Band.join(m)); }
-    if (q.cue) { for (const a of q.cue) Cue[a[0]](...a.slice(1)); out.src = Snd.live.reduce((a, h) => a + h.n, 0); }
+    if (q.cue) { (0, eval)(src); for (const a of q.cue) Cue[a[0]](...a.slice(1)); out.src = Snd.live.reduce((a, h) => a + h.n, 0); }
     const taps = (q.taps || []).slice(); let fin = q.fin;
     for (let t = 0; t < q.secs - .3; t += .02) {
       if (q.gap && t > q.gap[0] && t < q.gap[1]) continue;
@@ -54,11 +54,11 @@ await o.page.evaluate(() => {
     Band.stop(); const b = await c.startRendering(), i8 = new Uint8Array(48000 * q.secs * 8), f = new Float32Array(i8.buffer); f.set(b.getChannelData(0)); f.set(b.getChannelData(1), 48000 * q.secs);
     let s = ''; for (let i = 0; i < i8.length; i += 32768) s += String.fromCharCode.apply(null, i8.subarray(i, i + 32768)); out.wav = btoa(s); return out;
   };
-});
+}, fs.readFileSync(path.join(ROOT, 'js/snd/cues.js'), 'utf8'));      // 間引きの時計を毎回新しくするため、読み直して使う
 async function render(q) { const r = await o.page.evaluate(q => window.render(q), q), b = Buffer.from(r.wav, 'base64'), f = new Float32Array(new Uint8Array(b).buffer), n = f.length / 2; return { ...r, w: [f.subarray(0, n), f.subarray(n)] }; }
 
-const file = path.join(ROOT, 'results/band.json'), R = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}; R.at = new Date().toISOString(); R.cal = await o.page.evaluate(() => Object.fromEntries(Object.entries(MATERIAL).map(([k, v]) => [k, v.cal])));
-const M = Object.keys(R.cal), T0 = Date.now(), lap = n => console.log(`-- ${n} ${((Date.now() - T0) / 1000).toFixed(1)}s`);
+const file = path.join(ROOT, 'results/band.json'), R = {}; R.at = new Date().toISOString(); R.cal = await o.page.evaluate(() => Object.fromEntries(Object.entries(MATERIAL).map(([k, v]) => [k, v.cal])));
+const M = Object.keys(R.cal), T0 = Date.now(), save = () => { const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}; fs.writeFileSync(file, JSON.stringify(Object.assign(old, { at: R.at, cal: R.cal }, ...want.concat('touchAll', 'bandOwner').map(k => R[k] ? { [k]: R[k] } : {})), null, 1)); }, lap = n => { save(); console.log(`-- ${n} ${((Date.now() - T0) / 1000).toFixed(1)}s`); };
 
 if (want.includes('growth')) {
   R.growth = [];
@@ -68,7 +68,7 @@ if (want.includes('growth')) {
 if (want.includes('solo')) { R.solo = {}; for (const m of ORDER) { const r = await render({ secs: 22, seed: 3, who: [m] }), l = loud(r.w); R.solo[m] = { LUFS: l.I, maxM: l.M, peak: peak(r.w), maxSources: r.src }; png('solo-' + m, r.w, 20); } console.table(R.solo); lap('solo'); }
 if (want.includes('parts')) {
   const E = {}, P = {}, tot = new Float64Array(BN.length);
-  for (const m of ORDER) { const r = await render({ secs: 42, seed: 3, who: ORDER, only: m }), l = loud(r.w); E[m] = bands(r.w); E[m].forEach((x, i) => tot[i] += x); P[m] = { LUFS: l.I, notesPerBar: r1(r.notes.filter(n => n[0] === m).length / 17) }; }
+  for (const m of ORDER) { const r = await render({ secs: 24, seed: 3, who: ORDER, only: m }), l = loud(r.w); E[m] = bands(r.w); E[m].forEach((x, i) => tot[i] += x); P[m] = { LUFS: l.I, notesPerBar: r1(r.notes.filter(n => n[0] === m).length / 9.8) }; }
   // 帯域ごとに、いちばん大きい子が全体の何割を占めるか＝1に近いほど、ぶつかっていない
   for (const m of ORDER) { const s = E[m].reduce((a, b) => a + b, 0), k = E[m].indexOf(Math.max(...E[m])); P[m].main = BN[k]; P[m].share = r2(E[m][k] / tot[k]); BN.forEach((b, i) => P[m][b] = Math.round(db(E[m][i] / s))); }
   R.parts = P; R.bandOwner = Object.fromEntries(BN.map((b, i) => { const a = ORDER.map(m => [m, E[m][i] / tot[i]]).sort((x, y) => y[1] - x[1]); return [b, a.slice(0, 2).map(x => `${x[0]} ${Math.round(x[1] * 100)}%`).join(' / ')]; }));
@@ -107,4 +107,4 @@ if (want.includes('late')) {
   const fl = loud(f.w.map(c => c.subarray(6 * FS)));
   R.late = { usualMostIn150ms: most(u.notes, 0, 14), afterStall: most(g.notes, 6.4, 7.2), finale: { t: r2(f.fin.t), end: r2(f.fin.end), LUFS: fl.I, maxM: fl.M, peak: peak(f.w), maxSources: f.src, lastNote: r2(Math.max(...f.notes.map(n => n[1]))) } }; console.log(R.late); lap('late');
 }
-if (o.errors.length) console.log(o.errors.join('\n')); fs.writeFileSync(file, JSON.stringify(R, null, 1)); await o.close();
+if (o.errors.length) console.log(o.errors.join('\n')); await o.close();

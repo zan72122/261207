@@ -18,14 +18,14 @@ var Stage = (() => {
     L('#e0a563', [[2.43, -.08], [2.475, -.072], [2.5, -.05], [2.5, -.03], [2.48, -.008], [2.44, 0], [2.3, 0]], { pat: 1 });
     // 帯の山もよう：クリーム色の半円
     for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * T; b.save().turn('y', a).move(0, -.235, 2.438).scale(.235, .115, .012).mat({ color: '#fbeccb', rough: .35 }).sphere(1, 14).load(); }
-    for (let i = 0; i < 24; i++) { const a = i / 24 * T; b.save().turn('y', a).move(0, -.115, 2.44).mat({ color: '#f2c14e', rough: .2, metal: 1, pat: 4 }).sphere(.034, 10).load(); }
-    b.mat({ color: '#f2c14e', rough: .22, metal: 1, pat: 4 }).save().move(0, -.247, 0).turn('x', Math.PI / 2).torus(2.465, .018, T, 72, 8).load();
+    for (let i = 0; i < 24; i++) { const a = i / 24 * T; b.save().turn('y', a).move(0, -.115, 2.44).mat({ color: '#f2c14e', rough: .2, metal: .7, pat: 4, emit: .05 }).sphere(.034, 10).load(); }
+    b.mat({ color: '#f2c14e', rough: .22, metal: .7, pat: 4, emit: .05 }).save().move(0, -.247, 0).turn('x', Math.PI / 2).torus(2.465, .018, T, 72, 8).load();
     return b.build();
   };
   const deck = () => {
     const b = Mesh();
     b.mat({ color: '#e9bd84', rough: .3, pat: 1 }).lathe([[2.31, -.02], [2.31, .004], [2.31, .004], [1.12, .004]], 72);
-    b.mat({ color: '#f2c14e', rough: .22, metal: 1, pat: 4 }).save().move(0, .004, 0).turn('x', Math.PI / 2).torus(2.305, .016, T, 72, 8).load();
+    b.mat({ color: '#f2c14e', rough: .22, metal: .7, pat: 4, emit: .05 }).save().move(0, .004, 0).turn('x', Math.PI / 2).torus(2.305, .016, T, 72, 8).load();
     for (let i = 0; i < 8; i++) {
       const [x, z] = at(i, 0); b.save().move(x, 0, z);
       // くぼみ：ふちが少し盛り上がり、中が一段低い
@@ -35,7 +35,7 @@ var Stage = (() => {
     // まん中：花びらの絵と、真ちゅうの小さなつまみ
     b.mat({ color: '#fbeccb', rough: .35 }).lathe([[1.13, .004], [1.12, .014], [1.09, .018], [0, .018]], 60);
     for (let i = 0; i < 8; i++) { b.save().turn('y', (i + .5) / 8 * T).move(0, .016, .66).scale(.2, .012, .36).mat({ color: COL[(i * 3) % 8 === 6 ? 7 : (i * 3) % 8], rough: .3 }).sphere(1, 16).load(); }
-    b.mat({ color: '#f2c14e', rough: .16, metal: 1, pat: 4 }).lathe([[.34, .016], [.33, .05], [.27, .07], [.2, .08], [.16, .11], [.15, .15], [.12, .19], [.06, .215], [0, .22]], 36);
+    b.mat({ color: '#f2c14e', rough: .16, metal: .7, pat: 4, emit: .05 }).lathe([[.34, .016], [.33, .05], [.27, .07], [.2, .08], [.16, .11], [.15, .15], [.12, .19], [.06, .215], [0, .22]], 36);
     return b.build();
   };
   const bulbs = odd => { const b = Mesh().mat({ color: '#ffd98a', rough: .15, emit: .5 }); for (let i = odd; i < BULBS; i += 2) { const a = (i + .5) / BULBS * T; b.save().move(Math.sin(a) * 2.4, .03, Math.cos(a) * 2.4).sphere(.048, 12).load(); } return b.build(); };

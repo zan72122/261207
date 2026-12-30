@@ -34,7 +34,7 @@ var Fx = (() => {
     },
     // 紙ふぶき。ゆれながら、ゆっくり舞いおりる
     paper(p, c) {
-      const C = [c, [.86, .16, .12], c, [.95, .5, .25], [.3, .55, .9]];
+      const C = [WHITE, [.86, .16, .12], WHITE, [.95, .5, .25], [.3, .55, .9]];
       for (let i = 0; i < 40; i++) { const a = rnd() * TAU, r = .35 + rnd() * 1.1; push(P, { p, v: [Math.cos(a) * r * 5, (Math.sin(a) * r * .8 + .4) * 5, sr() * 2], k: 3.4, g: 2, c: C[i % 5], life: 2.6 + rnd() * .7, age: 0, s: 1.5 + rnd() * 1.1, w: 2.5 + rnd() * 3, ph: rnd() * TAU }, MAXP); }
       for (let i = 0; i < 12; i++) spark(p, [sr() * 4, sr() * 3 + 1, sr()], WHITE, { k: 3, g: 1, life: 1.4, size: .12, kind: 1, tw: 14 });
     },
@@ -47,7 +47,7 @@ var Fx = (() => {
     // ドドン。二重の輪が、時間をずらして広がる
     drum(p, c) {
       open(p, ringPts(22, .72), GOLD, { life: 1.5, size: .16, g: .3, k: 4 }); open(p, ringPts(36, 1.45), mix(c, [1, .3, .15], .4), { life: 1.7, size: .2, g: .3, k: 4, d: .2, tail: 2, tau: .035 });
-      for (const [d, s] of [[0, 1], [.2, 1.9]]) spark(p, [0, 0, 0], mix(c, GOLD, d ? .2 : .8), { life: .7, d, size: .2, grow: s, kind: 2, a: .7 }); flash(p, GOLD, 1.1, .2);
+      for (const [d, s] of [[0, 1], [.2, 1.9]]) spark(p, [0, 0, 0], mix(c, GOLD, d ? .2 : .8), { life: .7, d, size: .2, grow: s, kind: 2, a: .38 }); flash(p, GOLD, 1.1, .2);
     },
     // ぽん、ぽん、ぽん。左右にはずみながら、だんだん大きく3段
     rubber(p, c) {
@@ -62,7 +62,7 @@ var Fx = (() => {
       open(p, ringPts(18, 1.2).map(q => q.map(v => v * (.4 + rnd() * .8))), c, { life: 1.1, g: 1.6, size: .1, tail: 2 });
     },
   };
-  const boom = r => { const p = at(r.to), c = r.c.map(v => Math.min(1, v * 1.15 + .02)); thin = S.length > 230 ? 1 : 0; Z = 1.6; flash(p, c, 1.5); (SHAPE[r.mat] || SHAPE.drum)(p, c); thin = 0; Z = 1; }; // 混んでいる時は粒を半分にして開く。前の花火を途中で消さないため
+  const boom = r => { const p = at(r.to), m = Math.min(...r.c), c = r.c.map(v => Math.min(1, Math.max(.03, v - m * .55) * 1.1)); thin = S.length > 230 ? 1 : 0; Z = 1.6; flash(p, c, 1.5); (SHAPE[r.mat] || SHAPE.drum)(p, c); thin = 0; Z = 1; }; // 色は少し濃くする（足し算の光は白っぽく見える）。混んでいる時は粒を半分にして開く。前の花火を途中で消さないため
   const run = (A, dt, end) => { let k = 0; const done = []; for (const o of A) { o.age += dt; if (o.age < o.life) A[k++] = o; else if (end) done.push(o); } A.length = k; for (const o of done) end(o); }; // 終わりの合図は並べ直した後に呼ぶ。合図の中で新しい粒が生まれるため
   const hopAt = (h, u) => { const a = h.from, b = h.end; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 4 * h.h * u * (1 - u), a[2] + (b[2] - a[2]) * u]; };
   const riseAt = (r, u) => { const e = 1 - (1 - u) ** 1.8, a = r.from, b = r.end, w = Math.sin(u * 9 + r.ph) * .09 * (1 - u); return [a[0] + (b[0] - a[0]) * e + w, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; };
@@ -110,8 +110,8 @@ var Fx = (() => {
         sp(where(s, s.age), size, s.c, a, s.kind); const n = Math.floor(s.tail * (s.tail > 5 ? long : short) + 1e-6); for (let i = 1; i <= n; i++) { const t = s.age - i * s.tau * (s.tail / n); if (t < 0) break; const k = 1 - i / (n + 1); sp(where(s, t), size * (.4 + .6 * k), s.c, a * k * .8, 0); }
       }
       for (const b of B) { const u = b.age / b.life, k = u > .7 ? (1 - u) / .3 : 1; bl([b.x, b.y, b.z], b.r * k, b.c, b.glow); }
-      for (const q of P) { const t = q.age, w = where(q, t), k = Math.min(1, t * 1.6), s = q.s * Math.min(1, (q.life - t) * 2.2); GL.draw(up.sheet, M4.trs(w[0] + Math.sin(t * q.w + q.ph) * .34 * k, w[1] + Math.cos(t * q.w * 2 + q.ph) * .05, w[2], t * q.w * 1.3 + q.ph, t * q.w * .7, Math.sin(t * q.w + q.ph) * .9, s), { tint: q.c, glow: .35 }); }
-      for (const r of rings) { const u = r.age / r.life, s = .15 + (r.size - .15) * (1 - (1 - u) ** 3); GL.draw(up.rings[Math.min(3, u * 4 | 0)], M4.trs(r.p[0], r.p[1], r.p[2], 0, 0, 0, s, s * .6, s), { tint: mix(r.c, WHITE, .15), glow: .5 }); }
+      for (const q of P) { const t = q.age, w = where(q, t), k = Math.min(1, t * 1.6), s = q.s * Math.min(1, (q.life - t) * 2.2); GL.draw(up.sheet, M4.trs(w[0] + Math.sin(t * q.w + q.ph) * .34 * k, w[1] + Math.cos(t * q.w * 2 + q.ph) * .05, w[2], t * q.w * 1.3 + q.ph, t * q.w * .7, Math.sin(t * q.w + q.ph) * .9, s), { tint: q.c, glow: .35, noShadow: true }); }
+      for (const r of rings) { const u = r.age / r.life, s = .15 + (r.size - .15) * (1 - (1 - u) ** 3); GL.draw(up.rings[Math.min(3, u * 4 | 0)], M4.trs(r.p[0], r.p[1], r.p[2], 0, 0, 0, s, s * .6, s), { tint: mix(r.c, WHITE, .15), glow: .5, noShadow: true }); }
       used = { spark: ns, ball: nb, sheet: P.length };
     },
     /** 飛んでいるビーズ・花火の数（0なら静か） */

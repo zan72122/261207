@@ -118,11 +118,11 @@ var Room = (() => {
     for (const [c, f, z] of [['#a9dba0', u => .5 + .1 * Math.sin(u * 5 + .6), 0], ['#7fc77e', u => .3 + .1 * Math.sin(u * 4.2 + 3.4), .008]]) { B.mat({ color: c, rough: 1, emit: .3 }); for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, X = u => x - w / 2 + u * w, b = y - h / 2; B.tri([X(u0), b, Z + z], [X(u1), b, Z + z], [X(u1), b + f(u1), Z + z]).tri([X(u0), b, Z + z], [X(u1), b + f(u1), Z + z], [X(u0), b + f(u0), Z + z]); } }
     return B.build();
   }
-  const orb = () => { const B = Mesh().mat({ color: '#ffffff', rough: 1, emit: 1 }); fan(B, circ(1, 0, 0, 1, 36)); return B.build(); };
+  const orb = () => { const B = Mesh().mat({ color: '#ffffff', rough: 1, emit: .3 }); fan(B, circ(1, 0, 0, 1, 36)); return B.build(); };
 
   // ---- 電球かざり ----
   // 壁から離すと影だけが別の所に落ちてしみに見える。壁ぎわに掛ける
-  const LZ = -4.78, wire = x => 3.74 - .5 * (1 - ((Math.abs(x) - 3.05) / 3.05) ** 2), lampAt = i => { const x = (i < 8 ? -1 : 1) * (.4 + (i < 8 ? 7 - i : i - 8) * .72); return [x, wire(x) - .19, LZ]; };
+  const LZ = -4.855, wire = x => 3.74 - .5 * (1 - ((Math.abs(x) - 3.05) / 3.05) ** 2), lampAt = i => { const x = (i < 8 ? -1 : 1) * (.4 + (i < 8 ? 7 - i : i - 8) * .72); return [x, wire(x) - .19, LZ]; };
   function string() {
     const B = Mesh().mat({ color: '#5d7a62', rough: .7 }), P = []; for (let i = 0; i <= 96; i++) { const x = -9.15 + i / 96 * 18.3; P.push([x, Math.abs(x) > 6.1 ? 3.74 - .5 * (1 - ((Math.abs(x) - 9.15) / 3.05) ** 2) : wire(x), LZ]); }
     B.tube(P, .018, 6); for (const x of [-6.1, 0, 6.1]) B.tube([[x, 3.73, LZ], [x, 9, LZ]], .014, 6);
@@ -152,7 +152,7 @@ var Room = (() => {
     B.mat({ color: '#ffb21c', rough: .25 }).save().move(0, -.005, 1.69); prism(B, star(.235, .56, 20), .07); B.load();
     return B.build();
   }
-  const inside = () => { const B = Mesh().mat({ rough: 1, emit: .5 }); B.save().turn('x', -PI / 2); for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) rect(B, -1.18 + 2.36 * i / 12, -.68 + 1.36 * j / 8, -1.18 + 2.36 * (i + 1) / 12, -.68 + 1.36 * (j + 1) / 8, .82); B.load(); const a = hex('#ffe48a'), b = hex('#e8842c'); return shade(B.build(), (x, y, z) => { const k = clamp(Math.hypot(x / 1.2, z / .75)); return a.map((v, i) => mix(v, b[i], k * k)); }); };
+  const inside = () => { const B = Mesh().mat({ rough: 1, emit: .2 }); B.save().turn('x', -PI / 2); for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) rect(B, -1.18 + 2.36 * i / 12, -.68 + 1.36 * j / 8, -1.18 + 2.36 * (i + 1) / 12, -.68 + 1.36 * (j + 1) / 8, .82); B.load(); const a = hex('#ffe48a'), b = hex('#e8842c'); return shade(B.build(), (x, y, z) => { const k = clamp(Math.hypot(x / 1.2, z / .75)); return a.map((v, i) => mix(v, b[i], k * k)); }); };
 
   return {
     build() { for (const [k, f] of Object.entries({ floor, rug, wall, sky, hills, orb, string, boxPaint, boxTrim, lidPaint, lidTrim, inside })) M[k] = GL.mesh(f()); stickers(0); },
@@ -171,14 +171,15 @@ var Room = (() => {
         GL.draw(M.sky, W, { tint: SKY(day), glow: mix(.35, 0, clamp(day)) * out }); GL.draw(M.hills, W, { tint: HILL(day) });
         // 日は右上から丘へ沈み、入れかわりに月がのぼる
         const sun = day < 1.4, u = clamp(day), v = sun ? clamp((day - 1) / .4) : ease(clamp((day - 1.4) / .6)), p = sun ? [WIN.x + mix(.28, .5, u), WIN.y + mix(.34, -.06, u) - v * .55] : [WIN.x - .45, WIN.y + mix(-.6, .3, v)], r = sun ? mix(.14, .2, u) : .14;
-        GL.draw(M.orb, M4.trs(p[0], p[1] + dy, -4.97, 0, 0, 0, r, r, 1), { tint: sun ? [1, mix(.80, .30, u), mix(.30, .05, u)] : [1, .93, .72], glow: sun ? .6 : .2 });
+        GL.draw(M.orb, M4.trs(p[0], p[1] + dy, -4.97, 0, 0, 0, r, r, 1), { tint: sun ? [1, mix(.80, .60, u), mix(.30, .16, u)] : [1, .93, .72], glow: mix(.3, .9, sun ? u : 0) });
         if (day > 1.4) [[.2, .44], [.72, .26], [-.12, .2], [-.72, .02], [.42, .04]].forEach(([x, y], i) => GL.spark({ x: WIN.x + x, y: WIN.y + y + dy, z: -4.9, size: .07, c: [1, .95, .8], a: (day - 1.4) * (.8 + .4 * Math.sin(t * 2 + i * 2)), kind: 1 }));
       }
       GL.draw(M.string, hang);
       for (let i = 0; i < 16; i++) {
         const p = Room.lamp(i), on = clamp(lamps[i] || 0), c = BULB[i % 6], tw = 1 + .1 * Math.sin(t * 2.2 + i * 1.9);
-        GL.ball({ x: p[0], y: p[1], z: p[2], r: .125 + .012 * on, c: c.map(v => mix(v * .62 + .06, v, on)), glow: on * .8 * tw });
-        if (on > .01) { GL.spark({ x: p[0], y: p[1], z: p[2] + .16, size: .5 * tw, c, a: .4 * on, kind: 0 }); }
+        // 明るくすると白へ飛びやすいので、灯った色は濃いめにする
+        GL.ball({ x: p[0], y: p[1], z: p[2], r: .125 + .012 * on, c: c.map(v => mix(v * .62 + .06, v ** 1.35, on)), glow: on * .55 * tw });
+        if (on > .01) { GL.spark({ x: p[0], y: p[1], z: p[2] + .16, size: .62 * tw, c: c.map(v => v ** 1.3), a: .3 * on, kind: 0 }); }
       }
       // 箱：がたがた＝左右の足で交互に跳ね、ふたが少し遅れて浮く
       const s = clamp(shake), hop = Math.abs(Math.sin(t * 15)) * .09 * s, m = M4.trs(0, hop, boxZ, 0, Math.sin(t * 7.5) * .03 * s, Math.sin(t * 15) * .035 * s, 1, 1 + Math.sin(t * 30) * .02 * s, 1), tint = PAINT[(round % 4 + 4) % 4], L = clamp(lid);
@@ -187,8 +188,8 @@ var Room = (() => {
       const whole = Math.min(36, Math.floor(n + 1e-6)), rest = n - whole; stickers(whole).forEach((g, i) => { if (g) GL.draw(g, i ? lm : m); });
       if (rest > .001 && whole < 36) { M['s' + whole] ||= (() => { const B = Mesh(); putSticker(B, whole); return GL.mesh(B.build()); })(); const k = ease(clamp(rest)); GL.draw(M['s' + whole], M4.mul(slot(whole).lid ? lm : m, slotMat(whole, k * (1 + .9 * Math.sin(k * PI)))), { glow: (1 - k) * .8 }); }
       const leak = clamp(a * 1.6); if (leak > .01) {
-        GL.draw(M.inside, m, { glow: leak * .4 }); const q = M4.apply(m, [0, 1.1, .1]), warm = [1, .72, .3];
-        GL.spark({ x: q[0], y: q[1] + .25 * L, z: q[2] + .2, size: 1.5, c: warm, a: .3 * leak, kind: 0 }); for (const k of [-1, 1]) GL.spark({ x: q[0] + k * .7, y: q[1], z: q[2] + .1, size: .9, c: warm, a: .2 * leak, kind: 0 });
+        GL.draw(M.inside, m, { glow: leak * .25 }); const q = M4.apply(m, [0, 1.1, .1]), warm = [1, .72, .3];
+        GL.spark({ x: q[0], y: q[1] + .25 * L, z: q[2] + .2, size: 1.5, c: warm, a: .22 * leak, kind: 0 }); for (const k of [-1, 1]) GL.spark({ x: q[0] + k * .7, y: q[1], z: q[2] + .1, size: .9, c: warm, a: .14 * leak, kind: 0 });
         if (L > .15) for (let i = 0; i < 7; i++) { const v = (t * .45 + i * .377) % 1, x = Math.sin(i * 4.7) * .95 + Math.sin(t * 1.3 + i) * .06; GL.spark({ x: q[0] + x, y: q[1] + v * 1.15, z: q[2] + Math.cos(i * 2.9) * .35, size: .09 + .05 * Math.sin(i * 3), c: [1, .86, .5], a: Math.sin(v * PI) * .9 * L, kind: 1 }); }
       }
     },

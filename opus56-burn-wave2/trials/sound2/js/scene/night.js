@@ -48,7 +48,7 @@ var Night = (() => {
         let prev = a;
         for (let j = 1; j <= 200; j++) {
           const t = j / 200, t2 = t * t, t3 = t2 * t, p = [0, 1].map(k => (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * ta[k] + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * tb[k]);
-          left += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; if (left >= .09) { left -= .09; out.push(p); }
+          left += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; if (left >= .11) { left -= .11; out.push(p); }
         }
       }
     }
@@ -102,7 +102,7 @@ var Night = (() => {
   };
   const one = i => puff(Mesh(), i, [0, 0, 1]).build();
 
-  const SIZE = (P, k) => P.eye.includes(k) ? .3 : .225, BACK = Array.from({ length: 80 }, (_, i) => [(rnd(i) - .5) * 26, .9 + rnd(i + 99) * 7.6, -11.8, .05 + .07 * rnd(i + 7) ** 3, i]);
+  const SIZE = (P, k) => P.eye.includes(k) ? .3 : .225, BACK = Array.from({ length: 64 }, (_, i) => [(rnd(i) - .5) * 26, .9 + rnd(i + 99) * 7.6, -11.8, .05 + .07 * rnd(i + 7) ** 3, i]);
   let up, cache = {};
   const book = r => { const n = PIC.indexOf(pic(r)); return cache[n] ||= { dots: trace(PIC[n]), full: Array.from({ length: N / G }, (_, g) => { const b = Mesh(); for (let i = g * G; i < g * G + G; i++) { const k = ord(i), p = PIC[n].p[k]; puff(b, i, [p[0], p[1], SIZE(PIC[n], k), Z]); } return GL.mesh(b.build()); }) }; };
 
@@ -119,18 +119,18 @@ var Night = (() => {
       for (const [x, y, z, s, i] of BACK) { const k = .55 + .45 * Math.sin(t * (.7 + rnd(i + 3) * 1.3) + i * 2.4); S({ x, y, z, size: s * (1 + .25 * k), c: i % 3 ? [.85, .9, 1] : [1, .88, .7], a: o * (.35 + .6 * k) * (1 - .55 * link), kind: 0 }); }
       for (const [x, y, z, s] of WIN) S({ x, y, z, size: s * .75, c: [1, .62, .22], a: .32 * o, kind: 0 });
 
-      const done = []; for (let g = 0; g < N / G; g++) { done[g] = true; for (let i = g * G; i < g * G + G; i++) if (!((stars[i] || 0) >= .999)) done[g] = false; if (done[g]) GL.draw(B.full[g], id, { glow: .3 + link * .2 }); }
+      const done = []; for (let g = 0; g < N / G; g++) { done[g] = true; for (let i = g * G; i < g * G + G; i++) if (!((stars[i] || 0) >= .999)) done[g] = false; if (done[g]) GL.draw(B.full[g], id, { glow: .12 }); }
       for (let i = 0; i < N; i++) {
         const v = cl(stars[i] || 0); if (v < .004) continue;
         const k = ord(i), [x, y] = P.p[k], r = SIZE(P, k), c = mix(hex(COL[i % 8]), [1, .86, .55], .4), tw = .5 + .5 * Math.sin(t * 1.7 + i * 1.9), born = Math.sin(v * Math.PI);
         // 生まれる時は、くるっと回りながら少し大きくふくらんで落ち着く
-        if (!done[(i / G) | 0]) GL.draw(up.one[i % 8], M4.trs(x, y, Z, 0, 0, (1 - v) * 3, r * (v + .7 * born)), { glow: .3 + 2 * born });
-        S({ x, y, z: Z + .1, size: r * (2.6 + .5 * tw + 2.5 * born), c, a: v * (.24 + .1 * tw + .14 * link) + born * .5, kind: 0 });
-        S({ x, y, z: Z + .12, size: r * (1.9 + 1.2 * tw + 3 * born), c: [1, .95, .8], a: v * (.05 + .22 * tw * tw) + born * .7, kind: 1 });
+        if (!done[(i / G) | 0]) GL.draw(up.one[i % 8], M4.trs(x, y, Z, 0, 0, (1 - v) * 3, r * (v + .7 * born)), { glow: .12 + 1.4 * born });
+        S({ x, y, z: Z + .1, size: r * (2.6 + .5 * tw + 2.5 * born), c, a: v * (.15 + .08 * tw) + born * .4, kind: 0 });
+        S({ x, y, z: Z + .12, size: r * (1.9 + 1.2 * tw + 3 * born), c: [1, .95, .8], a: v * (.04 + .2 * tw * tw) + born * .6, kind: 1 });
       }
       if (link > 0) {
         const D = B.dots, C = mix(hex(P.c), [1, .95, .85], .25), h = cl(link) * D.length, e = link >= 1 ? 1 : 0;
-        for (let i = 0; i < h && i < D.length; i++) { const n = h - i, new_ = e ? 0 : Math.exp(-n * .12), run = Math.max(0, Math.sin(i * .09 - t * 2.2)) ** 6; S({ x: D[i][0], y: D[i][1], z: Z + .05, size: .125 + .1 * new_, c: C, a: .46 + new_ + .35 * run, kind: 0 }); if (i % 7 === 3) S({ x: D[i][0], y: D[i][1], z: Z - .05, size: .62, c: C, a: .09 + .1 * run, kind: 0 }); }
+        for (let i = 0; i < h && i < D.length; i++) { const n = h - i, new_ = e ? 0 : Math.exp(-n * .17), run = Math.max(0, Math.sin(i * .13 - t * 2.2)) ** 6; S({ x: D[i][0], y: D[i][1], z: Z + .05, size: .15 + .1 * new_, c: C, a: .4 + .7 * new_ + .2 * run, kind: 0 }); if (i % 8 === 3) S({ x: D[i][0], y: D[i][1], z: Z - .05, size: .62, c: C, a: .05 + .06 * run, kind: 0 }); }
         if (!e) { const p = D[Math.min(D.length - 1, h | 0)]; S({ x: p[0], y: p[1], z: Z + .2, size: .9, c: [1, .92, .7], a: 1, kind: 1 }); S({ x: p[0], y: p[1], z: Z + .2, size: .7, c: [1, .8, .45], a: .8, kind: 0 }); }
       }
     },

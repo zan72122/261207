@@ -131,7 +131,7 @@ export function pageCode() {
   function most(list, from, to, w) { const ev = []; for (const h of list) { const a = from(h), b = to(h); if (b > a) ev.push([a, w(h)], [b, -w(h)]); } ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); let n = 0, m = 0; for (const [, d] of ev) m = Math.max(m, n += d); return m; }
 
   async function one(name, job, seed, cfg, full = true) {
-    const pol = cfg ? { make: POLICY.touch(cfg) } : POLICY.list[name], a = await render(pol, job, seed); Object.assign(Touch.CFG, POLICY.BASE);
+    const pol = cfg ? { make: POLICY.touch(cfg) } : POLICY.list[name], a = await render(pol, job, seed); POLICY.set({});
     const { g, ans } = a, log = a.list.map(o => o.h), fades = a.cuts.map(k => k.t), mono = mix(a), n = g.taps.length;
     let own = 0, quick = 0, ear = 0, merged = 0, lost = 0; const lag = [];
     g.taps.forEach((q, i) => {

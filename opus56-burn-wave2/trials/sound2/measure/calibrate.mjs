@@ -4,7 +4,7 @@
  * 出口（響き・丸め）まで通した、遊ぶ人の耳に届く形で測る。 */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { ROOT } from '../tools/lib.mjs'; import { studio, look, momentary, kweight, small, peak, MATS, RATE } from './inspect.mjs';
-const TARGET = -27, TOL = .5, CEIL = -6, N = 40, PER = 10, check = process.argv.includes('--check'), FILE = process.env.MAT || ROOT + '/js/snd/material.js', OUT = process.env.OUT || ROOT + '/results/calibrate.json';
+const TARGET = -27, TOL = .5, CEIL = -6, N = 32, PER = 8, check = process.argv.includes('--check'), FILE = process.env.MAT || ROOT + '/js/snd/material.js', OUT = process.env.OUT || ROOT + '/results/calibrate.json';
 const r1 = x => +x.toFixed(1), r2 = x => +x.toFixed(2), avg = a => a.reduce((p, q) => p + q, 0) / a.length, sd = a => { const m = avg(a); return Math.sqrt(avg(a.map(x => (x - m) ** 2))); };
 const S = await studio(), table = await S.table(), cal = {}, seed = i => 1000 + i * 17;
 

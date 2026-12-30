@@ -106,7 +106,7 @@ var Jar = (() => {
       if (p) pos = p; if (!ring) ring = { g: goal, to: goal }; if (goal !== ring.to) { if (goal > ring.to) joy = 1; ring.to = goal; }
       const y = 1 + clamp(sq, -.1, .1), s = 1 - clamp(sq, -.1, .1) * .5, m = M4.trs(pos[0], pos[1], pos[2], 0, 0, 0, s, y, s), pulse = .5 + .5 * Math.sin(t * 3.2);
       GL.draw(up.dish, M4.trs(...pos)); GL.draw(up.bow, m);
-      for (let i = 0; i < n; i++) { const b = P[i]; GL.ball({ x: pos[0] + b.x * s, y: pos[1] + b.y * y, z: pos[2] + b.z * s, r: R, c: b.c, glow: b.hot * b.hot * .7 + full * (.4 + .3 * Math.sin(t * 5 + i * 1.7)) }); }
+      for (let i = 0; i < n; i++) { const b = P[i]; GL.ball({ x: pos[0] + b.x * s, y: pos[1] + b.y * y, z: pos[2] + b.z * s, r: R, c: b.c, glow: b.hot * b.hot * .7 + full * (.22 + .2 * Math.sin(t * 5 + i * 1.7)) }); }
       if (goal > 0) {
         const near = clamp(n / Math.max(1, goal * MAX)), happy = near * near, gl = Math.max(joy, happy * (.35 + .45 * pulse), full), h = level(ring.g), r = at(OUT, h) + .03, rm = M4.mul(m, M4.trs(0, h, 0, 0, 0, 0, r * (1 + joy * .06)));
         GL.draw(up.ring, rm, { glow: gl }); GL.draw(up.star, M4.mul(m, M4.trs(0, h, r + .05, -.12, Math.sin(t * 2.1) * .12 * near, Math.sin(t * 6) * .16 * Math.max(joy, happy * .5), 1 + joy * .5 + happy * .12 * pulse)), { glow: gl });
@@ -117,7 +117,7 @@ var Jar = (() => {
       }
       GL.draw(up.glass, m, { glow: full * .06, tint: [1 + full * .2, 1 + full * .08, 1] });
       if (full > 0) {
-        for (const [y, r, a, z] of [[1.25, 1.25, .16, .9], [1.3, 1.3, .7, -.9], [2.1, 1.9, .3, -.9]]) GL.spark({ x: pos[0], y: pos[1] + y, z: pos[2] + z, size: r, c: [1, .74, .34], a: full * (a + .1 * pulse) * (n ? 1 : .25), kind: 0 }); // 床の下へ出る大きさにすると、床の線で光が切れて見える。強い光はびんの後ろに置き、粒の色を白くしない
+        for (const [y, r, a, z] of [[1.25, 1.25, .08, .9], [1.3, 1.3, .55, -.9], [2.1, 1.9, .25, -.9]]) GL.spark({ x: pos[0], y: pos[1] + y, z: pos[2] + z, size: r, c: [1, .74, .34], a: full * (a + .1 * pulse) * (n ? 1 : .25), kind: 0 }); // 床の下へ出る大きさにすると、床の線で光が切れて見える。強い光はびんの後ろに置き、粒の色を白くしない
         for (let i = 0; i < 7; i++) { const k = (t * .35 + i / 7) % 1, a = i * 2.4 + t * .5; GL.spark({ x: pos[0] + Math.sin(a) * .8, y: pos[1] + .5 + k * 2.3, z: pos[2] + Math.cos(a) * .8, size: .16, c: P.length ? P[i * 11 % P.length].c.map(v => v * .7 + .3) : [1, .8, .4], a: full * Math.sin(k * Math.PI), kind: 1 }); }
       }
     },

@@ -41,7 +41,7 @@ button:disabled{opacity:.4;cursor:default}
 .ask{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:18px}
 .ask h2{flex:1;margin:0}
 .ans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.ans button{display:flex;align-items:center;justify-content:center;gap:.2em;min-height:min(178px,22vh);border:3px solid var(--line);border-radius:26px;background:#fff;font-size:34px;font-weight:700}
+.ans button{display:flex;align-items:center;justify-content:center;gap:.2em;min-height:min(200px,24vh);border:3px solid var(--line);border-radius:26px;background:#fff;font-size:34px;font-weight:700}
 .ans button:active{background:#ffefd2;border-color:var(--ink)}
 .ans.wait button{opacity:.45;pointer-events:none}
 .foot{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px}
@@ -54,7 +54,7 @@ td{height:44px;text-align:center;border-radius:10px;background:#faf1e3;font-size
 td.ok{background:#bfe8d6}td.no{background:#ffc9a8}td.z{color:#cbb59a;font-weight:400}
 .miss{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
 .miss button{width:100%;text-align:left}
-textarea{width:100%;height:150px;margin-top:10px;padding:12px;border:2px solid var(--line);border-radius:14px;background:#fffdf8;color:inherit;font:16px/1.5 inherit;font-family:inherit}
+textarea{width:100%;height:150px;margin-top:10px;padding:12px;border:2px solid var(--line);border-radius:14px;background:#fffdf8;color:inherit;font-family:inherit;font-size:16px;line-height:1.5}
 .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:16px;margin-top:12px}
 .mats .card{padding:16px 16px 12px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
@@ -63,9 +63,10 @@ dl{margin:0;font-size:16.5px;line-height:1.5}
 dl div{display:flex;gap:8px;border-top:1px dashed var(--line);padding:3px 0}
 dt{flex:none;width:5.2em;color:var(--soft)}dd{margin:0}
 .scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0 18px}
-.scenes .card{padding:18px 16px}
-.row{margin-top:14px;padding-top:14px;border-top:2px dashed var(--line)}
-.row .play{width:100%;padding:13px 16px;border:0;border-radius:16px;background:var(--go);color:#fff;font-size:23px;font-weight:700}
+.scenes .card{padding:14px 16px}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.head h2{flex:1;margin:0}.head .big{padding:11px 26px;font-size:22px}
+.row{margin-top:11px;padding-top:11px;border-top:2px dashed var(--line)}
+.row .play{width:100%;padding:10px 16px;border:0;border-radius:16px;background:var(--go);color:#fff;font-size:23px;font-weight:700}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .pick button{padding:9px 0;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:18px;font-weight:700;white-space:nowrap}
 .pick button[aria-pressed=true].good{background:#bfe8d6;border-color:var(--go)}
@@ -82,7 +83,7 @@ dt{flex:none;width:5.2em;color:var(--soft)}dd{margin:0}
     <button role="tab" data-tab="mats">2 素材の聞き比べ</button>
     <button role="tab" data-tab="mash">3 連打の聞き比べ</button>
   </nav>
-  <label class="vol">音量 <input id="vol" type="range" min="0" max="100" value="55" aria-label="音量"></label>
+  <label class="vol">音量 <input id="vol" type="range" min="0" max="100" value="72" aria-label="音量"></label>
   <p id="warn" role="status" hidden></p>
 </header>
 <main>
@@ -131,16 +132,16 @@ var Listen = (() => {
     turn++; if (!cur) return; const { s, g, el } = cur, t = ctx.currentTime; cur = null; el.classList.remove('on');
     if (s) { g.gain.setTargetAtTime(0, t, .012); try { s.stop(t + .08); } catch (e) { /* もう止まっている */ } }
   }
-  async function play(making, el) {
+  async function play(making, el, level) {
     unlock(); stop(); const my = turn, me = cur = { el };
     const b = await making; if (my !== turn) return false;
-    const s = me.s = ctx.createBufferSource(), g = me.g = ctx.createGain(), t0 = ctx.currentTime; s.buffer = b; s.connect(g); g.connect(out); s.start();
+    const s = me.s = ctx.createBufferSource(), g = me.g = ctx.createGain(), t0 = ctx.currentTime; s.buffer = b; g.gain.value = level ? level() : 1; s.connect(g); g.connect(out); s.start();
     el.style.setProperty('--d', b.duration + 's'); el.classList.add('on'); s.onended = () => { if (my === turn) stop(); };
     // iPad では「鳴っている」と言いながら時計が止まることがある。黙って待たせない
     setTimeout(() => { const stuck = ctx.currentTime === t0; $('#warn').hidden = !stuck; if (stuck) { $('#warn').textContent = '音が始まりません。もう一度ボタンを押してください。'; if (my === turn) stop(); ctx.suspend().catch(() => {}); } }, 900);
     return true;
   }
-  const toggle = (making, el) => cur && cur.el === el ? stop() : play(making(), el);
+  const toggle = (making, el, level) => cur && cur.el === el ? stop() : play(making(), el, level);
 
   /* ---- 1 なんの音クイズ ---- */
   let quiz = null, peeked = false;
@@ -189,7 +190,7 @@ var Listen = (() => {
   }
   function quizResult() {
     const r = tally(quiz.list), wrong = quiz.list.filter(q => q.mat !== q.ans);
-    $('#quiz').innerHTML = `<h2>けっか</h2><div class="two"><div class="card">
+    $('#quiz').innerHTML = `<div class="head"><h2>けっか</h2><button class="big" data-copy>結果を文字でコピー</button></div><div class="two"><div class="card">
         <div class="score">${r.all}問中 ${r.ok}問 正解（${Math.round(r.rate * 100)}%）</div>
         <p class="note">でたらめに答えると、2問くらい当たります。</p>
         <table aria-label="答えの表"><tr><th class="r">鳴った音</th>${MATS.map(m => `<th>${NAME[m]}</th>`).join('')}</tr>
@@ -197,7 +198,7 @@ var Listen = (() => {
         <p class="note">横に見ます。みどり＝正解、オレンジ＝その素材とまちがえた回数。</p></div>
       <div class="card"><h3>${wrong.length ? 'まちがえた音（押すと聞けます）' : 'まちがいは ありません'}</h3>
         <ul class="miss">${wrong.map((q, k) => `<li><button class="sub play" data-miss="${k}">${dot(q.mat)}${NAME[q.mat]}　→　答え：${NAME[q.ans]}</button></li>`).join('')}</ul></div></div>
-      <div class="foot"><button class="big" data-copy>結果を文字でコピー</button><button class="sub" id="re">もう一回 やる</button><button class="sub" data-go="mats">素材の聞き比べへ</button><button class="sub" data-go="mash">連打の聞き比べへ</button></div>
+      <div class="foot"><button class="sub" id="re">もう一回 やる</button><button class="sub" data-go="mats">素材の聞き比べへ</button><button class="sub" data-go="mash">連打の聞き比べへ</button></div>
       <textarea readonly aria-label="結果の文字"></textarea>`;
     for (const b of document.querySelectorAll('[data-miss]')) b.onclick = () => toggle(() => soundOf(wrong[b.dataset.miss]), b);
     $('#re').onclick = () => { quizNew(); quizShow(); }; wire($('#quiz'));
@@ -209,10 +210,11 @@ var Listen = (() => {
   function facts(mat) {
     const m = MATERIAL[mat], [lo, n] = m.walk, mid = lo + (n - 1 >> 1), f = Snd.freq(mid), out = [];
     if (m.modes || m.bub) out.push(['高さ', `${hz(Snd.freq(lo))}〜${hz(Snd.freq(lo + n - 1))}`]);
-    if (m.modes) { out.push(['音の束', m.modes.map(x => x[0]).join(' : ')], ['にぶさ', `${m.loss}`], ['消えるまで', `約${sec(6.9 / (Math.PI * f * m.loss + 1 / m.ring))}（まん中）`]); }
+    if (m.modes) { out.push(m.wave ? ['音の束', '整数倍（弦と同じ）'] : ['音の束', m.modes.map(x => x[0]).join(' : ')], ['にぶさ', `${m.loss}`], ['消えるまで', `約${sec(6.9 / (Math.PI * f * m.loss + 1 / m.ring))}（まん中）`]); }
     if (m.split) out.push(['うなり', `1秒に ${m.split}回`]);
     if (m.bend) out.push(['鳴り始め', `高さ ${m.bend[0]}倍から`]);
     if (m.wob) out.push(['びよん', `1秒に ${m.wob[0]}→${m.wob[1]}回 ゆれる`]);
+    if (m.wah) out.push(['明るさ', `高さの ${m.wah[0]}倍→${m.wah[1]}倍`]);
     if (m.bub) out.push(['あわ', `${m.bub.n.join('〜')}個、高さが ${m.bub.rise}倍へ上がる`]);
     if (m.grain) out.push(['つぶ', `${m.grain.n.join('〜')}個を ${m.grain.span}秒に`], ['つぶの高さ', m.grain.f.map(hz).join('〜')]);
     if (m.hit) out.push(['ぶつかる音', `${KIND[m.hit[0]]} ${hz(m.hit[1])}`]);
@@ -268,24 +270,26 @@ var Listen = (() => {
   };
   const mashed = (sc, way) => render(sc.def.dur + 1.6, () => { const f = MAKE[way](); for (const q of sc.taps) f(q); }, sc.seed);
 
-  let mash = null, line = Promise.resolve();
-  function mashNew() {
+  let mash = null, past = [], line = Promise.resolve();
+  /** even＝音の大きさをそろえた回。「小さいから聞きやすい」だけなのかを見分けるため */
+  function mashNew(even = false) {
     const m2 = shuffle(REP);
-    mash = { open: false, sc: SCENE.map((def, i) => { const mat = def.one ? m2[i] : null; return { def, mat, taps: gesture(def, mat), seed: seedOf(), order: shuffle(Object.keys(WAY)), buf: {}, db: {}, heard: {}, best: null, bad: {} }; }) };
+    mash = { open: false, even, sc: SCENE.map((def, i) => { const mat = def.one ? m2[i] : null; return { def, mat, taps: gesture(def, mat), seed: seedOf(), order: shuffle(Object.keys(WAY)), buf: {}, db: {}, heard: {}, best: null, bad: {} }; }) };
   }
   const mashBuf = (sc, w) => sc.buf[w] ||= mashed(sc, w).then(b => { sc.db[w] = rmsDb(b, sc.def.dur); return b; });
+  const mashAll = sc => Promise.all(sc.order.map(w => mashBuf(sc, w))), evenOut = (sc, w) => 10 ** ((Math.min(...sc.order.map(x => sc.db[x])) - sc.db[w]) / 20);   // いちばん小さい物に合わせて下げる
   /** 押してから待たせないよう、裏で1つずつ作る */
   function mashAhead() { const my = mash; for (const sc of my.sc) for (const w of sc.order) line = line.then(() => my === mash && mashBuf(sc, w)); return line; }
   function mashShow() {
-    $('#mash').innerHTML = `<h2>連打の聞き比べ</h2><p class="lead">A・B・C は、指の動きがまったく同じで、連打の受け止め方だけが違います。3つとも聞いて、いちばん聞きやすい物を1つえらんでください。</p>
+    $('#mash').innerHTML = `<h2>連打の聞き比べ</h2><p class="lead">${mash.even ? '<b>音の大きさをそろえた回です。</b>' : ''}A・B・C は同じ指の動きです。3つとも聞いて、いちばん聞きやすい物を1つえらんでください。</p>
       <div class="scenes">${mash.sc.map((sc, i) => `<div class="card"><h3>${sc.def.ja}</h3><div class="note">${sc.mat ? NAME[sc.mat] + '・' : ''}${sc.def.sub}</div>
       ${sc.order.map((w, k) => `<div class="row"><button class="play" data-s="${i}" data-k="${k}">${'ABC'[k]} を聞く</button><div class="pick"><button class="good" data-good="${i},${k}">聞きやすい</button><button class="bad" data-bad="${i},${k}">聞きにくい</button></div><p class="who" data-who="${i},${k}" hidden></p></div>`).join('')}</div>`).join('')}</div>
       <div class="foot"><button class="big" id="open">種明かし</button><span class="note" id="need"></span></div>
       <div class="card" id="told" hidden style="margin-top:14px"></div>`;
-    for (const b of document.querySelectorAll('[data-s]')) b.onclick = () => { const sc = mash.sc[b.dataset.s], w = sc.order[b.dataset.k]; if (sc.mat) peek(); toggle(() => { sc.heard[w] = true; return mashBuf(sc, w); }, b); mashMark(); };
+    for (const b of document.querySelectorAll('[data-s]')) b.onclick = () => { const sc = mash.sc[b.dataset.s], w = sc.order[b.dataset.k]; if (sc.mat) peek(); toggle(() => { sc.heard[w] = true; return mash.even ? mashAll(sc).then(() => sc.buf[w]) : mashBuf(sc, w); }, b, mash.even && (() => evenOut(sc, w))); mashMark(); };
     for (const b of document.querySelectorAll('[data-good]')) b.onclick = () => { const [i, k] = b.dataset.good.split(','), sc = mash.sc[i], w = sc.order[k]; sc.best = sc.best === w ? null : w; delete sc.bad[w]; mashMark(); };
     for (const b of document.querySelectorAll('[data-bad]')) b.onclick = () => { const [i, k] = b.dataset.bad.split(','), sc = mash.sc[i], w = sc.order[k]; if (sc.bad[w]) delete sc.bad[w]; else { sc.bad[w] = true; if (sc.best === w) sc.best = null; } mashMark(); };
-    $('#open').onclick = () => { mash.open = true; mashMark(); $('#told').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+    $('#open').onclick = () => { mash.open = true; past.push(mashText()); mashMark(); $('#told').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
     mashMark(); mashAhead();
   }
   const votes = () => { const n = {}; for (const w in WAY) n[w] = mash.sc.filter(s => s.best === w).length; return n; };
@@ -301,12 +305,13 @@ var Listen = (() => {
     const n = votes();
     $('#told').innerHTML = `<h3>えらんだ数</h3><p class="tally">${Object.keys(WAY).map(w => `${WAY[w].ja} ${n[w]}回`).join('　／　')}</p>
       <dl>${Object.values(WAY).map(w => `<div><dt style="width:8em">${w.ja}</dt><dd>${w.ex}</dd></div>`).join('')}</dl>
-      <p class="note">3回だけなので、めやすです。音量のつまみと出口は同じです。音の大きさの違いも、方式の違いとしてそのまま残しています。</p>
-      <div class="foot"><button class="big" data-copy>結果を文字でコピー</button><button class="sub" id="mix">順番をまぜて、もう一回</button></div><textarea readonly aria-label="結果の文字"></textarea>`;
-    $('#told').hidden = false; $('#mix').onclick = () => { stop(); mashNew(); mashShow(); scrollTo(0, 0); }; wire($('#told'));
+      <p class="note">3回だけなので、めやすです。${mash.even ? '平均の大きさを、いちばん小さい物に合わせました。' : '大きさの違いは、方式の違いとしてそのまま残しています。「小さいから聞きやすい」だけなのかは、大きさをそろえた回で分かります。'}</p>
+      <div class="foot"><button class="big" data-copy>結果を文字でコピー</button><button class="sub" data-mix="1">大きさをそろえて、もう一回</button><button class="sub" data-mix="">そのままで、もう一回</button></div><textarea readonly aria-label="結果の文字"></textarea>`;
+    $('#told').hidden = false; for (const b of document.querySelectorAll('[data-mix]')) b.onclick = () => { stop(); mashNew(!!b.dataset.mix); mashShow(); scrollTo(0, 0); }; wire($('#told'));
   }
 
   /* ---- 結果を文字にする ---- */
+  const mashText = () => ['', `■ 連打の聞き比べ（目隠し${mash.even ? '・音の大きさをそろえた回' : ''}）`, ...mash.sc.map((s, i) => `${i + 1}) ${s.def.ja}（${s.mat ? NAME[s.mat] + '・' : ''}${s.def.sub}）　聞きやすい：${WAY[s.best].ja}　聞きにくい：${Object.keys(s.bad).map(w => WAY[w].ja).join('・') || 'なし'}　元の大きさ：${Object.keys(WAY).map(w => `${WAY[w].ja} ${s.db[w].toFixed(1)}dB`).join('、')}`)].join('\n');
   function report() {
     const l = ['【おとの 聞きくらべ 結果】', `${new Date().toLocaleString('ja-JP')}　音の表の印 ${VER}`];
     if (quiz && quiz.done) {
@@ -315,10 +320,7 @@ var Listen = (() => {
         r.miss.length ? `まちがい：${r.miss.map(x => `${NAME[x.from]}→${NAME[x.to]} ${x.n}回`).join('、')}` : 'まちがい：なし',
         `くわしく（鳴った音→答え、段、強さ、聞き直し）：${quiz.list.map((q, i) => `${i + 1}.${NAME[q.mat]}→${NAME[q.ans]} 段${q.deg} ${q.v.toFixed(2)} ${q.again}回`).join('／')}`);
     }
-    if (mash && mash.open) {
-      l.push('', '■ 連打の聞き比べ（目隠し）', ...mash.sc.map((s, i) => `${i + 1}) ${s.def.ja}（${s.mat ? NAME[s.mat] + '・' : ''}${s.def.sub}）　聞きやすい：${WAY[s.best].ja}　聞きにくい：${Object.keys(s.bad).map(w => WAY[w].ja).join('・') || 'なし'}　音の大きさ：${Object.keys(WAY).map(w => `${WAY[w].ja} ${s.db[w] == null ? '?' : s.db[w].toFixed(1)}dB`).join('、')}`));
-    }
-    return l.join('\n');
+    return [...l, ...past].join('\n');
   }
   function wire(box) {
     const area = box.querySelector('textarea'), btn = box.querySelector('[data-copy]'); area.value = report();
@@ -343,7 +345,7 @@ var Listen = (() => {
 
   /* 検査用ののぞき窓。画面には出さない */
   return {
-    get quiz() { return quiz; }, get mash() { return mash; }, get ctx() { return ctx; }, tally, report, one, mashBuf, MATS, NAME, WAY, VER,
+    get quiz() { return quiz; }, get mash() { return mash; }, get ctx() { return ctx; }, tally, report, one, mashBuf, MATS, even: s => s.order.map(w => s.db[w] + 20 * Math.log10(evenOut(s, w))), NAME, WAY, VER,
     /** いま実際に出口を通っている音の大きさ */
     now() { if (!meter) return 0; const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); return Math.max(...d.map(Math.abs)); },
   };

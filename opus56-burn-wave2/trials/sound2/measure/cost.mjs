@@ -33,27 +33,22 @@ const tap = p => p.evaluate(async () => {
   const tot = [...busy, ...upd, ...cue].reduce((a, b) => a + b, 0); Band.stop(); await c.close();
   return { '空いている時': sum(idle), '混んでいる時（合奏＋毎秒24回）': sum(busy), '合奏の1コマぶん': sum(upd), 'はねた音とびんの音': sum(cue), 'JavaScript の割合(%)': tot / D * 100, '音源の最大': peak };
 });
-/* 裏の計算：20秒の場面を、実時間の何倍で書き出せるか。本番と同じように、50ミリ秒ごとに止めて予約する */
+/* 裏の計算：20秒の場面を、実時間の何倍で書き出せるか。本番と同じように、50ミリ秒ごとに止めて予約する。ばらつくので3回の中央値 */
 const render = p => p.evaluate(async () => {
-  const SEC = 20, SR = 48000, out = {};
-  const go = async (name, plan) => { const c = new OfflineAudioContext(2, SR * SEC, SR); Snd.build(c, null, { seed: 3 }); Touch.reset(); let js = 0, peak = 0; const step = plan(c);
-    for (let q = 0; q < SEC * 20; q++) c.suspend(q / 20).then(() => { js += T(() => step(q / 20)); peak = Math.max(peak, Snd.live.reduce((a, h) => a + (h.end > q / 20 ? h.n : 0), 0)); c.resume(); });
-    const a = performance.now(); await c.startRendering(); const ms = performance.now() - a - js; Band.stop(); out[name] = { '書き出し(ms)': ms, '実時間の何倍': SEC * 1000 / ms, '1コアに占める割合(%)': ms / SEC / 10, '音源の最大': peak }; };
-  const band = () => { Band.start(0, 5); for (const m of MATS) Band.join(m); }, taps = (r, q, f) => { for (let i = 0; i < 24; i++) if (Math.floor((q * 20) * 24 / 20) + i < Math.floor((q * 20 + 1) * 24 / 20)) f(MATS[Math.floor(r() * 8)]); };
-  await go('何も鳴らさない（残響だけ）', () => () => {});
-  await go('合奏だけ（8人）', () => { band(); return t => Band.update(t); });
-  await go('合奏＋3本指の連打（毎秒24回）', () => { band(); const r = Snd.stream(7, 'x'); let n = 0; return t => { Band.update(t); taps(r, t, m => { Touch.tap(m); if (n++ % 3 === 0) { if (Touch.echo) Touch.echo(MATS[n % 8], 2); Cue.bead(n, 0); } }); }; });
-  await go('同じ連打を、抑えずに全部鳴らした時', () => { band(); const r = Snd.stream(7, 'x'); return t => { Band.update(t); taps(r, t, m => { const d = MATERIAL[m].walk[2]; Snd.strike({ mat: m, t, f: Snd.freq(d), deg: d, prio: 3 }); }); }; });
+  const SEC = 20, SR = 48000, out = {}, home = m => MATERIAL[m].walk[2], raw = (m, t) => Snd.strike({ mat: m, t, f: Snd.freq(home(m)), deg: home(m), prio: 3 });
+  const once = async ({ band, hit, echo }) => { const c = new OfflineAudioContext(2, SR * SEC, SR); Snd.build(c, null, { seed: 3 }); Touch.reset(); const r = Snd.stream(7, 'x'); let js = 0, peak = 0, n = 0; if (band) { Band.start(0, 5); for (const m of MATS) Band.join(m); }
+    for (let q = 0; q < SEC * 20; q++) c.suspend(q / 20).then(() => { js += T(() => { const t = q / 20; if (band) Band.update(t); for (let i = Math.floor((q + 1) * 1.2) - Math.floor(q * 1.2); hit && i > 0; i--) { hit(MATS[Math.floor(r() * 8)], t); if (n++ % 3 === 0) { echo(MATS[n % 8], t); Cue.bead(n, 0); } } peak = Math.max(peak, Snd.live.reduce((a, h) => a + (h.end > t ? h.n : 0), 0)); }); c.resume(); });
+    const a = performance.now(); await c.startRendering(); const ms = performance.now() - a - js; Band.stop(); return { ms, peak }; };
+  for (const [name, plan] of [['何も鳴らさない（残響だけ）', {}], ['合奏だけ（8人）', { band: 1 }], ['合奏＋3本指の連打（毎秒24回）', { band: 1, hit: m => Touch.tap(m), echo: m => Touch.echo(m, 2) }], ['同じ場面で、連打を抑えずに全部鳴らした時', { band: 1, hit: raw, echo: raw }]]) { const a = []; for (let i = 0; i < 3; i++) a.push(await once(plan)); a.sort((x, y) => x.ms - y.ms); const ms = a[1].ms; out[name] = { '実時間の何倍': SEC * 1000 / ms, '1コアに占める割合(%)': ms / SEC / 10, '3回の幅(%)': [a[0].ms / SEC / 10, a[2].ms / SEC / 10], '音源の最大': a[1].peak }; }
   return out;
 });
-/* 先に波形へ焼く方式（plinkfx と先行試行の考え方）にしたら。同じ音を1つずつ焼く */
+/* 先に波形へ焼く方式（plinkfx と先行試行の考え方）にしたら。同じ音を1本の長い書き出しに並べ、まとめて焼く（いちばん速い焼き方） */
 const bake = p => p.evaluate(async () => {
   const SR = 48000, r = {}; for (const [name, takes, all] of [['素材×音階の段×録り直し3つ', 3, true], ['素材ごとに1つずつ', 1, false]]) {
-    let n = 0, bytes = 0, worst = 0; const t0 = performance.now();
-    for (const m of MATS) { const [lo, len, home] = MATERIAL[m].walk; for (let d = lo; d < lo + len; d++) if (all || d === home) for (let k = 0; k < takes; k++) {
-      const a = performance.now(); let c = new OfflineAudioContext(1, 1, SR); Snd.build(c, null, { wet: 0 }); const end = Snd.strike({ mat: m, t: 0, f: Snd.freq(d), deg: d, seed: k * 97 + d + 1 }).end;
-      c = new OfflineAudioContext(1, Math.ceil(Math.min(end, 4) * SR), SR); Snd.build(c, c.createGain(), { wet: 0 }); const g = c.createGain(); g.connect(c.destination); Snd.strike({ mat: m, t: 0, f: Snd.freq(d), deg: d, seed: k * 97 + d + 1, out: g }); const b = await c.startRendering(); n++; bytes += b.length * 4; worst = Math.max(worst, performance.now() - a); } }
-    r[name] = { '波形の数': n, '焼く時間(秒)': (performance.now() - t0) / 1000, '1つの最悪(ms)': worst, 'メモリ(MB)': bytes / 1048576 }; }
+    const list = []; { const c = new OfflineAudioContext(1, 1, SR); Snd.build(c); let at = 0; for (const m of MATS) { const [lo, len, home] = MATERIAL[m].walk; for (let d = lo; d < lo + len; d++) if (all || d === home) for (let k = 0; k < takes; k++) { const seed = k * 97 + d + 1, end = Snd.strike({ mat: m, t: 0, f: Snd.freq(d), deg: d, seed }).end; list.push({ m, d, seed, at }); at += Math.ceil(end * 128) / 128; } } list.sec = at; }
+    const t0 = performance.now(), c = new OfflineAudioContext(1, Math.ceil(list.sec * SR), SR); Snd.build(c, null, { wet: 0 }); const g = c.createGain(); g.connect(c.destination);
+    for (const x of list) c.suspend(x.at).then(() => { Snd.strike({ mat: x.m, t: x.at, f: Snd.freq(x.d), deg: x.d, seed: x.seed, out: g }); Snd.prune(x.at); c.resume(); }); await c.startRendering();
+    r[name] = { '波形の数': list.length, '波形の長さ(秒)': list.sec, '焼く時間(秒)': (performance.now() - t0) / 1000, 'メモリ(MB)': list.sec * SR * 4 / 1048576 }; }
   r['今回の方式で持つ波形（雑音と残響）'] = { 'メモリ(MB)': (Math.floor(SR * 1.5) + 2 * Math.floor(SR * .85)) * 4 / 1048576 }; return r;
 });
 const run = async slow => { const r = { '起動の準備(ms)': await boot(slow) }; for (const [k, f] of [['1回鳴らす手間 Snd.strike(ms)', strike], ['触った時の手間 Touch.tap(ms)', tap]]) { const p = await page(slow); r[k] = await f(p); await p.close(); } return r; };

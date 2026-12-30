@@ -1,5 +1,5 @@
-/* びんの粒と、花火・光の粒の検査。node measure/jar.mjs → results/jar.json。描かずに計算だけを回す */
-import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+/* びんの粒と、花火・光の粒の検査。node measure/jar.mjs → results/jar.json。静かな機械で測る時は QUIET=1 をつける。描かずに計算だけを回す */
+import fs from 'node:fs'; import os from 'node:os'; import vm from 'node:vm'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), src = fs.readFileSync(root + '/js/scene/jar.js', 'utf8');
 const fresh = () => { const c = vm.createContext({ Math }); vm.runInContext(src, c); return c.Jar; };
 /** 内がわの線の内にいるか。粒の中心から線までの距離で見る（正なら内） */
@@ -18,6 +18,7 @@ const run = ({ dts, gap, n = 90, side = 0 }) => {
 const fill = () => { const J = fresh(), out = [.21]; for (let s = 1; s <= 7; s++) { while (J.count < Math.round(90 * s / 7)) { J.drop({ vy: -1.5 }); for (let i = 0; i < 12; i++) J.step(1 / 60); } for (let i = 0; i < 180; i++) J.step(1 / 60); const y = J.beads.map(b => b.y + J.R).sort((a, b) => b - a), k = Math.min(12, y.length); out.push(+(y.slice(0, k).reduce((a, b) => a + b) / k).toFixed(3)); } return out; };
 const res = {
   注意: '描画なし。node ' + process.version + ' の計算だけ。iPad の実機では測っていない',
+  時間の測り方: process.env.QUIET ? '静かな機械で測った値' : '混んでいる機械で測った値（ほかの作業と同時。時間は大きめに出る）', 測り始めの混み具合: `1分平均 ${os.loadavg()[0].toFixed(1)}／${os.cpus().length}コア`,
   条件: {
     'ふつう（1/60秒、0.15秒おき）': run({ dts: [1 / 60], gap: .15 }),
     '一気に90個（1/60秒、0.02秒おき）': run({ dts: [1 / 60], gap: .02 }),

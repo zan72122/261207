@@ -39,7 +39,8 @@
       const b = M4.mul(M4.trs(0, Math.abs(Math.sin(lean)) * .62 * wide + .12 * hop, 0, 0, 0, lean), M4.trs(0, 0, 0, 0, 0, 0, wide, tall, wide));
       const dip = 1 - 2.3 * Math.max(hit, st.beat * .7) + .6 * Math.max(0, -hit) + (1 - w) * .15 * br, sk = M4.mul(b, M4.trs(0, TOP, 0, 0, 0, 0, 1, Math.max(.03, dip > 0 ? dip : -dip), 1));
       const arm = s => { const up = .05 + w * (.1 + .07 * Math.sin(st.t * 3 + st.seed + s * 1.57)) + .8 * Math.abs(hit) + .55 * hop; return M4.mul(b, M4.mul(M4.trs(s * (R + .025), .985, .06, 0, s < 0 ? -.22 : Math.PI + .22, -s * up), M4.id())); };
-      return [['body', b, on], [dip > 0 ? 'skin' : 'dent', sk, on], ['stick', arm(-1), on], ['stick', arm(1), on], ...Face.pose(st, M4.mul(b, M4.trs(0, FY, R + .012)))];
+      // 笑顔の横のびは控えめに。胴が丸いので、大きくのばすとほっぺが浮く
+      return [['body', b, on], [dip > 0 ? 'skin' : 'dent', sk, on], ['stick', arm(-1), on], ['stick', arm(1), on], ...Face.pose({ ...st, hit: hit * .3 }, M4.mul(b, M4.trs(0, FY, R + .012)))];
     },
   });
 })();
