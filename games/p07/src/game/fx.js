@@ -1,7 +1,7 @@
 // 粒：煙・麦つぶ・粉・光・花びら・綿毛・水・羽。一度の描画でまとめて描く
 import * as T from 'three';
 import { mat, clamp } from '../engine/common.js';
-export const SMOKE = 0, GRAIN = 1, MOTE = 2, PETAL = 3, FLOUR = 4, FLUFF = 5, DROP = 6, FEATHER = 7, LEAF = 8, RING = 9, SPARK = 10;
+export const SMOKE = 0, GRAIN = 1, MOTE = 2, PETAL = 3, FLOUR = 4, FLUFF = 5, DROP = 6, FEATHER = 7, LEAF = 8, RING = 9, SPARK = 10, FLAME = 11;
 const V = /* glsl */`in vec3 position; in vec4 iP, iC, iV; out vec2 vQ; out vec4 vC; out vec3 vW, vN; flat out int vT; flat out float vA; flat out vec2 vS;
 void main(){ int t = int(iV.x + .5); vT = t; vA = iV.y; vS = vec2(iV.w, iP.w); vQ = position.xy; vC = iC; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec2 q = position.xy; float a = iV.z, c = cos(a), s = sin(a); q = mat2(c, s, -s, c) * q; vec3 w = iP.xyz;
   if (t == 9){ w += vec3(q.x, 0., q.y) * iP.w; vN = vec3(0., 1., 0.); } else if (t == 3 || t == 7 || t == 8){ float b = a * 1.7 + iV.w * 20.; vec3 x = vec3(cos(b), sin(a) * .6, sin(b)), y = normalize(cross(x, vec3(sin(b * .7), 1., .3))); w += (x * position.x + y * position.y * (t == 7 ? .34 : .72)) * iP.w; vN = normalize(cross(x, y)); } else { w += (r * q.x + u * q.y) * iP.w; vN = normalize(cross(r, u)); }
@@ -12,6 +12,7 @@ void main(){ float r = length(vQ); vec3 V = normalize(uCam - vW); vec3 up = skyE
   else if (vT == 1){ float e = length(vQ * vec2(1., 1.9)); if (e > 1.) discard; vec3 n = normalize(vec3(vQ, .8)); c *= up + uSunC * (.35 + .4 * n.y); c *= .8 + .3 * (1. - e); oC = vec4(c, 1.) * vC.a; }
   else if (vT == 2){ float g = exp(-r * r * 5.) + .9 * exp(-r * r * 40.); a = g * vC.a; oC = vec4(c * a, 0.); }
   else if (vT == 10){ float s = max(0., 1. - abs(vQ.x) * 9.) * (1. - abs(vQ.y)) + max(0., 1. - abs(vQ.y) * 9.) * (1. - abs(vQ.x)); s += exp(-r * r * 30.); a = s * vC.a; oC = vec4(c * a, 0.); }
+  else if (vT == 11){ vec2 q = vec2(vQ.x + .16 * sin(vQ.y * 4. + uTime * 13. + vS.x * 20.) * (vQ.y + 1.), vQ.y); float w = length(vec2(q.x * (1.45 + 1.1 * q.y), q.y)); a = smoothstep(1., .25, w) * vC.a; c = mix(c, vec3(3.4, 2.5, 1.1), smoothstep(.62, .05, length(vec2(q.x * 1.8, q.y + .42)))); oC = vec4(c * a, 0.); }
   else if (vT == 3 || vT == 8){ float w = vT == 3 ? length(vec2(vQ.x * 1.1, vQ.y * .95 + .18 * vQ.x * vQ.x)) : length(vec2(vQ.x, vQ.y * (1.6 + .8 * vQ.x))); if (w > .96) discard; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; c = lit(vC.rgb * (.78 + .3 * w), N, vW, vec3(.9, .1, 0.), 1., .4, .6) + uLampC * vC.rgb * uLzL() * .15; oC = vec4(fogged(c, vW), 1.) * vC.a; }
   else if (vT == 7){ float w = abs(vQ.y) - .85 * sqrt(max(0., 1. - vQ.x * vQ.x)) * (.6 + .4 * vQ.x); if (w > 0.) discard; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; c = lit(vC.rgb * (.85 + .15 * sin(vQ.x * 40. + abs(vQ.y) * 30.)), N, vW, vec3(.9, .1, 0.), 1., .4, .6); oC = vec4(fogged(c, vW), 1.) * vC.a; }
   else if (vT == 5){ float an = atan(vQ.y, vQ.x); float w = r + .12 * sin(an * 5. + vS.x * 30.) + .06 * sin(an * 11.); a = smoothstep(1., .55, w) * vC.a; c *= up * 1.1 + uSunC * .42 * (.7 + .4 * vQ.y); oC = vec4(c * a, a); }

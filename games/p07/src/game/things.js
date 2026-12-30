@@ -4,7 +4,7 @@ import { Props } from '../engine/world.js';
 import { ss } from '../engine/common.js';
 const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), E = new T.Euler(0, 0, 0, 'YXZ');
 export class Things {
-  constructor(w) { const W = w.W, mk = (n, k, wide) => new Props(W, W.props[n], k, w.scene, { wide }); this.P = { sheaf: mk('sheaf', 26, true), sack: mk('sack', 44, true), loaf: mk('loaf', 60), batard: mk('batard', 40), wool: mk('wool', 70), roll: mk('roll', 8), basket: mk('basket', 4), apple: mk('apple', 4) }; this.n = {}; this.fly = []; this.stub = new Props(W, W.props.stubble, 1400, w.scene, { shadow: false }); this.sn = 0; }
+  constructor(w) { const W = w.W, mk = (n, k, wide) => new Props(W, W.props[n], k, w.scene, { wide }); this.P = { sheaf: mk('sheaf', 26, true), sack: mk('sack', 44, true), loaf: mk('loaf', 60), batard: mk('batard', 40), wool: mk('wool', 70), roll: mk('roll', 8), basket: mk('basket', 4), apple: mk('apple', 4), brush: mk('brush', 1) }; this.n = {}; this.fly = []; this.stub = new Props(W, W.props.stubble, 1400, w.scene, { shadow: false }); this.sn = 0; }
   begin() { for (const k in this.P) this.n[k] = 0; }
   put(k, x, y, z, o = {}) { const p = this.P[k]; if (this.n[k] >= p.m.instanceMatrix.count) return; const s = o.s ?? 1; E.set(o.rx || 0, o.r || 0, o.rz || 0); Q.setFromEuler(E); S.set(s * (o.sx || 1), s * (o.sy || 1), s * (o.sx || 1)); P.set(0, -(o.pv || 0), 0).multiply(S).applyQuaternion(Q); P.x += x; P.y += y; P.z += z; M.compose(P, Q, S); const c = o.c || [1, 1, 1]; p.set(this.n[k]++, M, c[0], c[1], c[2], o.l || 0); }
   // 弧をえがいて動かす

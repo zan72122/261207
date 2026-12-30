@@ -25,6 +25,8 @@ void main(){
   if (w.x > .004) add(al, nm, vec3(uv, 0.), w.x, dx, dy, vec3(1.02, .98, .90) * (.86 + .3 * mac));
   if (w.y > .004) add(al, nm, vec3(uv, 2.), w.y, dx, dy, vec3(1.08, 1., .90) * (.84 + .34 * mac));
   if (w.w > .004){ vec3 q = vec3(uv, 3.); vec4 c = textureGrad(uTA, q, dx, dy), m = textureGrad(uTAn, q, dx, dy); float l = dot(c.rgb, vec3(.3, .6, .1)) / .115; float far = smoothstep(6., 34., dist); al += mix(c.rgb * tone / vec3(.115, .18, .045) * .85, tone * (.72 + .28 * l) * 1.05, .35 + .6 * far) * w.w; nm += vec3((m.xy * 2. - 1.) * (1. - .6 * far), .92) * w.w; }
+  // 急な岸では横から貼る（模様が縦に伸びないように）
+  vec3 gn = abs(vN); if (gn.y < .90 * length(vN)){ vec2 us = (gn.x > gn.z ? vW.zy : vW.xy) / 2.4; uv = us; dx = dFdx(us); dy = dFdy(us); }
   if (w.z > .004) add(al, nm, vec3(uv, 4.), w.z, dx, dy, vec3(1.05, .98, .88));
   if (wp > .004){ vec3 q = vec3(uv * 1.2, 10.); vec4 c = textureGrad(uTB, q, dx * 1.2, dy * 1.2), m = textureGrad(uTBn, q, dx * 1.2, dy * 1.2); al += c.rgb * wp; nm += vec3(m.xy * 2. - 1., m.b) * wp; }
   float ro = nm.z; vec3 N0 = normalize(vN), N = normalize(N0 + vec3(nm.x, 0., nm.y) * 1.15);

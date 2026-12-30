@@ -79,6 +79,7 @@ def tiles(m, w, L, tint=(1, 1, 1), tw=.27, ex=.35, seed=0, cut=None):
             for k in range(5): xx = x + a[k] * tw * 1.03 + dx; n = unit(A(nxn[k], 1, -(y1 - y0) / ex)); P.append((xx, y0 + hh[k] * .85, s0)); P.append((xx + .012 * j[3], y1 + hh[k], s1)); P.append((xx + .012 * j[3], y1 + hh[k], s1)); P.append((xx + .012 * j[3], y1 + hh[k] - .030, s1 - .004)); N += [n, n, A(0, .25, 1), A(0, -.3, 1)]; q = (k / 4 * .26 + uo[0], uo[1]); U += [q, (q[0], q[1] + .3), (q[0], q[1] + .3), (q[0], q[1] + .33)]; T += [tn * .82, tn, tn * .95, tn * .6]
             for k in range(4): b = c + k * 4; I += [(b, b + 5, b + 4), (b, b + 1, b + 5), (b + 2, b + 7, b + 6), (b + 2, b + 3, b + 7)]
     m.add(P, N, U, I, 'clay', np.array(T) * np.asarray(tint, float))
+    G = np.array([[(-w / 2, -.012, 0), (-w / 2, -.012, L)], [(w / 2, -.012, 0), (w / 2, -.012, L)]], float); xs = np.linspace(-w / 2, w / 2, max(2, int(w / .28) + 1)); zs = np.linspace(0, L, max(2, int(L / .30) + 1)); G = np.stack(np.broadcast_arrays(xs[:, None], -.010, zs[None]), -1); H = None if cut is None else np.array([[bool(cut((x0 + x1) / 2, (z0 + z1) / 2)) for z0, z1 in zip(zs[:-1], zs[1:])] for x0, x1 in zip(xs[:-1], xs[1:])]); m.grid(G if H is not None else G[[0, -1]][:, [0, -1]], 'clay', (.20, .13, .10), None, N=np.broadcast_to(A(0, 1, 0), (G if H is not None else G[[0, -1]][:, [0, -1]]).shape), hole=H)   # 瓦の下地
 def gable_roof(m, w, d, h, pitch, over=.42, eave=.40, tint=(1, 1, 1), seed=0, chim=None):
     """棟は x 方向。壁の上端 y=h。奥行 d"""
     rise = d / 2 * np.tan(pitch); L = (d / 2 + eave) / np.cos(pitch); W = w + 2 * over; top = h + rise + .10
@@ -218,7 +219,7 @@ def mill():
             for a in range(4):   # 漏斗
                 with m.at((0, 0, 0), a * np.pi / 2): G = np.array([[(-.10, 1.52, .10), (-.42, 2.08, .42)], [(.10, 1.52, .10), (.42, 2.08, .42)]]); m.grid(G, 'deal', (.95, .9, .85), np.stack([G[..., 1], G[..., 0]], -1) / 1.6); m.grid(G[::-1] - A(0, 0, .025), 'deal', (.7, .65, .6), np.stack([G[..., 1], G[..., 0]], -1) / 1.6); m.box((0, 2.08, .42), (.90, .05, .05), 'beam', (1.7, 1.55, 1.4), .008)
             m.beam((.30, 1.02, .62), (.52, .70, 1.02), .20, .05, 'deal', (.9, .85, .8)); [m.beam((.30 + q, 1.05, .62), (.52 + q, .73, 1.02), .025, .10, 'deal', (.85, .8, .75)) for q in (-.10, .10)]   # 粉の樋
-        ANCH.update(hopper=world(m, (0, 2.0, 1.35)), spout=world(m, (.53, .72, 2.40)), sackAt=world(m, (.55, .06, 2.50)), millStand=world(m, (-.62, .06, 3.05)), sackStand=world(m, (.2, .06, 3.6)), pile=world(m, (3.7, 0, 4.4)), millFront=world(m, (0, 0, 7.5)), hub=world(m, (0, HUB_Y, 0) + rotm((1, 0, 0), -TILT) @ A(0, 0, HUB_Z)))
+        ANCH.update(hopper=world(m, (0, 2.0, 1.35)), spout=world(m, (.53, .72, 2.40)), sackAt=world(m, (.55, .06, 2.50)), millStand=world(m, (-.62, .06, 3.05)), sackStand=world(m, (.2, .06, 3.6)), pile=world(m, (3.7, .116, 4.4)), millFront=world(m, (0, 0, 7.5)), hub=world(m, (0, HUB_Y, 0) + rotm((1, 0, 0), -TILT) @ A(0, 0, HUB_Z)))
         # 外の道具：手押し車、樽、積み場の台、織り機の小屋
         with m.at((-4.6, 0, 3.9), .5): cart(m)
         with m.at((-3.1, 0, 4.75), .2): barrel(m)
@@ -296,11 +297,19 @@ def basket(m, r, h, fill=None):
 def oven():
     with S.at((OVEN[0], .06, OVEN[1]), OVEN_ROT) as m:
         m.box((0, .36, -.55), (2.9, .82, 2.5), 'rubble', bev=.04, grain=0); m.box((0, .82, -.52), (3.06, .11, 2.66), 'ashlar', bev=.03)
-        a = np.linspace(0, TAU, 41); t = np.linspace(0, 1, 11); R = np.cos(t * np.pi / 2) ** .62; Y = np.sin(t * np.pi / 2); P = np.stack([np.sin(a)[:, None] * R * 1.18, .87 + Y * 1.12 + 0 * a[:, None], np.cos(a)[:, None] * R * 1.12 - .62], -1); P += .03 * fbm(P * 1.8, 3, 2)[..., None] * unit(P - A(0, .87, -.62)); P[-1] = P[0]; m.grid(P, 'limewash', (.95, .86, .74), np.stack(np.broadcast_arrays(a[:, None] / TAU * 2.5, t * .55), -1), closed=True)
+        w, h0, hh = .36, .87, .50
+        def dome(na, nt, sx, sy, sz, wob):
+            a = np.linspace(0, TAU, na); t = np.linspace(0, 1, nt); R = np.cos(t * np.pi / 2) ** .62; Y = np.sin(t * np.pi / 2); P = np.stack([np.sin(a)[:, None] * R * sx, h0 + Y * sy + 0 * a[:, None], np.cos(a)[:, None] * R * sz - .62], -1); P += wob * fbm(P * 1.8, 3, 2)[..., None] * unit(P - A(0, .87, -.62)); P[-1] = P[0]; c = (P[:-1, :-1] + P[1:, :-1] + P[1:, 1:] + P[:-1, 1:]) / 4; return P, (np.abs(c[..., 0]) < w + .11) & (c[..., 2] > -.62) & (c[..., 1] < h0 + .16 + np.sqrt(np.clip((w + .11) ** 2 - c[..., 0] ** 2, 0, 1)) * (hh - .05) / (w + .11)), np.stack(np.broadcast_arrays(a[:, None] / TAU * 2.5, t * .55), -1)
+        P, H, uv = dome(97, 27, 1.18, 1.12, 1.12, .03); m.grid(P, 'limewash', (.95, .86, .74), uv, closed=True, hole=H)
+        P, H, uv = dome(61, 17, .98, .80, .92, .0); so = lerp(A(.34, .22, .16), A(.10, .07, .06), ss(h0 + .1, h0 + .7, P[..., 1])[..., None]); m.grid(P, 'rubble', so, uv, closed=True, hole=H, flip=True); m.disc((0, h0 + .010, -.62), 1.0, 28, 'ashlar', (.42, .30, .24))
         m.box((0, 1.20, .42), (1.62, .68, .50), 'ashlar', (1, .95, .9), .04) if False else None
-        w, h0, hh = .36, .87, .50   # 焚き口：アーチの石組み
+        # 焚き口：アーチの石組み
         for j in range(9): b = -np.pi / 2 + np.pi * (j + .5) / 9; m.box((np.sin(b) * (w + .12), h0 + .16 + np.cos(b) * (hh - .16 + .12), .50), (.27, .175, .46), 'ashlar', (1, .92, .84), .02, r=rotm((0, 0, 1), np.pi / 2 - b))
-        [m.box((sg * (w + .13), h0 + .10, .50), (.28, .22, .46), 'ashlar', (1, .92, .84), .02) for sg in (-1, 1)]; g = [(-w, 0), (-w, .16)] + [(np.sin(b) * w, .16 + np.cos(b) * (hh - .16)) for b in np.linspace(-np.pi / 2, np.pi / 2, 11)] + [(w, .16), (w, 0)]; g = np.array(g); G = np.stack([np.c_[g[:, 0], h0 + g[:, 1], 0 * g[:, 0] + z] for z in (-.75, .5)], 1); m.grid(G, 'rubble', (.42, .33, .28)); m.box((0, h0 - .02, -.1), (.8, .05, 1.3), 'ashlar', (.6, .5, .42)); quad(m, -w, w, h0, h0 + hh, -.72, 'glow', (1, .42, .12), 2)
+        [m.box((sg * (w + .13), h0 + .10, .50), (.28, .22, .46), 'ashlar', (1, .92, .84), .02) for sg in (-1, 1)]; g = [(-w, 0), (-w, .16)] + [(np.sin(b) * w, .16 + np.cos(b) * (hh - .16)) for b in np.linspace(-np.pi / 2, np.pi / 2, 11)] + [(w, .16), (w, 0)]; g = np.array(g); G = np.stack([np.c_[g[:, 0], h0 + g[:, 1], 0 * g[:, 0] + z] for z in (.20, .42, .62)], 1); m.grid(G, 'rubble', (.42, .33, .28)); m.box((0, h0 - .02, .25), (.8, .05, .9), 'ashlar', (.6, .5, .42))
+        ge = np.random.default_rng(12)   # 奥の薪と熾火
+        for i, (x, z, r, l) in enumerate(((-.34, -.55, .5, .62), (.05, -.66, 1.4, .70), (.40, -.52, 2.5, .60), (-.10, -.44, .15, .66), (.20, -.78, .9, .55))): d_ = A(np.cos(r), .06 * (-1) ** i, np.sin(r)) * l / 2; c_ = A(x, h0 + .075 + .055 * (i % 3), z); m.tube([c_ - d_, c_ + d_], .050 + .008 * (i % 2), 8, 'weathered', (.34, .22, .16))
+        for i in range(34): r_ = .46 * np.sqrt(ge.random()); a_ = ge.random() * TAU; s_ = .035 + .045 * ge.random(); m.box((r_ * np.sin(a_) * 1.15, h0 + .02 + s_ * .35, -.60 + r_ * np.cos(a_) * .7), (s_ * 1.5, s_ * .8, s_), 'glow', (1, .30 + .22 * ge.random(), .05), .008, r=ry(ge.random() * TAU), grp=2)
+        lamp(m, (0, h0 + .30, -.45), .9); ANCH['fire'] = world(m, (0, h0 + .04, -.55))
         m.box((0, h0 - .015, .95), (1.2, .07, .50), 'ashlar', bev=.02)
         SMOKE.insert(0, chimney(m, 0, -1.45, 1.4, 3.75))
         # かやぶきの屋根と柱
@@ -316,7 +325,7 @@ def oven():
         with m.at((-1.45, 0, 1.25), .0): shelf(m)
         g_ = np.random.default_rng(5)
         for r in range(5): [m.tube([(1.38 + .165 * (q + .5 * (r % 2)) - .25, .12 + r * .135, .55 + .04 * g_.normal()), (1.38 + .165 * (q + .5 * (r % 2)) - .25, .12 + r * .135, 1.45 + .04 * g_.normal())], .072 + .012 * g_.random(), 8, 'weathered', (1, .8, .62) if q % 2 else (.8, .7, .6)) for q in range(4)]
-        _l(m, (0, 2.32, 1.55), .85, 2, 1.0); ANCH.update(ovenMouth=world(m, (0, 1.05, .45)), ovenStand=world(m, (.1, 0, 2.05)), ovenOut=world(m, (0, .92, .95)), shelf=world(m, (-1.45, .9, 1.25)), baker=world(m, (1.0, 0, 2.35)))
+        _l(m, (0, 2.32, 1.55), .85, 2, 1.0); ANCH.update(ovenMouth=world(m, (0, 1.05, .45)), ovenStand=world(m, (.1, 0, 2.05)), ovenOut=world(m, (0, .92, .95)), shelf=world(m, (-1.45, .9, 1.25)), baker=world(m, (1.12, 0, 1.75)))
         with m.at((1.55, 0, 2.55), .3): barrel(m, .26, .62)
         m.beam((1.05, .1, .70), (1.25, 2.2, .62), .04, .04, 'weathered'); m.box((1.03, .12, .72), (.30, .40, .03), 'weathered', bev=.01, grain=1)   # パンべら
         solid_b(OVEN[0], OVEN[1], 1.75, 1.9, OVEN_ROT, 4.5); [solid_c(*world(m, (sx * 1.95, 0, z))[[0, 2]], .2, 2.4, cam=False) for sx in (-1, 1) for z in (1.75, -2.05)]; solid_c(*world(m, (1.55, 0, 2.55))[[0, 2]], .32, .7, cam=False); solid_c(*world(m, (-1.45, 0, 1.25))[[0, 2]], .5, 1.4, cam=False); solid_c(*world(m, (1.4, 0, 1.0))[[0, 2]], .55, 1.4, cam=False)
@@ -354,7 +363,7 @@ def plaza():
         for j in range(11): b_ = -np.pi / 2 + np.pi * (j + .5) / 11; m.box((np.sin(b_) * .95, 2.62 + np.cos(b_) * .95, 0), (.50, .31, .54), 'ashlar', bev=.025, r=rotm((0, 0, 1), np.pi / 2 - b_))
         for sg in (1, -1):
             with m.at((0, 4.30, 0), ry(0 if sg > 0 else np.pi) @ rotm((1, 0, 0), .62)): tiles(m, 2.9, .66, seed=90 + sg)
-        m.box((0, 4.02, 0), (2.7, .26, .60), 'ashlar', bev=.03); m.tube([(-1.45, 4.34, 0), (1.45, 4.34, 0)], .09, 10, 'clay'); perch(m, (-1.3, 4.43, 0), (1.3, 4.43, 0), 8); m.box((0, 3.20, 0), (1.7, .16, .16), 'beam', (1.8, 1.6, 1.4), .02); ANCH['bigbell'] = world(m, (0, 3.10, 0)); ANCH['bellStand'] = world(m, (.35, 0, 1.15)); [solid_c(*world(m, (sg * .95, 0, 0))[[0, 2]], .42, 4.4, cam=False) for sg in (-1, 1)]
+        m.box((0, 4.02, 0), (2.7, .26, .60), 'ashlar', bev=.03); m.tube([(-1.45, 4.34, 0), (1.45, 4.34, 0)], .09, 10, 'clay'); perch(m, (-1.3, 4.43, 0), (1.3, 4.43, 0), 8); m.box((0, 3.20, 0), (1.7, .16, .16), 'beam', (1.8, 1.6, 1.4), .02); ANCH['bigbell'] = world(m, (0, 3.10, 0)); ANCH['bellStand'] = world(m, (.0, 0, .34)); [solid_c(*world(m, (sg * .95, 0, 0))[[0, 2]], .42, 4.4, cam=False) for sg in (-1, 1)]
     bell('bigbell', ANCH['bigbell'], 2.1, .46, rope=1.75)
     # 灯りの柱と、張り綱
     PO = [(-11.6, -5.8), (-4.6, -12.0), (6.6, -11.4), (12.0, 1.8), (9.2, 10.0), (-3.0, 12.6), (-11.8, 4.2)]
@@ -438,8 +447,8 @@ def pasture():
         with m.at((-4.6, 0, 3.4)): basket(m, .42, .40)
         solid_c(*world(m, (-4.6, 0, 3.4))[[0, 2]], .5, .4, cam=False)
     yb = float(height(*BELL))
-    with S.at((BELL[0], yb, BELL[1]), .6) as m: m.tube([(0, -.3, 0), (0, 2.45, 0)], [.085, .07], 10, 'weathered', uvv=1); m.beam((0, 2.30, 0), (.74, 2.42, 0), .09, .10, 'weathered', bev=.015); m.beam((0, 1.75, 0), (.48, 2.32, 0), .06, .07, 'weathered'); m.lathe([(.10, 2.44), (.12, 2.48), (.03, 2.60), (0, 2.6)], 10, 'weathered'); [m.rock((.24 * np.sin(a), .02, .24 * np.cos(a)), (.30, .22, .28), 'cliff', seed=int(a * 9), sub=1) for a in np.arange(6)]; ANCH['sheepbell'] = world(m, (.62, 2.34, 0)); ANCH['sheepbellStand'] = world(m, (.75, 0, .75)); solid_c(BELL[0], BELL[1], .3, 2.4, cam=False); PERCH.append([*world(m, (.4, 2.43, 0))])
-    bell('sheepbell', ANCH['sheepbell'], .6, .17, rope=.95)
+    with S.at((BELL[0], yb, BELL[1]), .6) as m: m.tube([(0, -.3, 0), (0, 2.45, 0)], [.085, .07], 10, 'weathered', uvv=1); m.beam((0, 2.30, 0), (.74, 2.42, 0), .09, .10, 'weathered', bev=.015); m.beam((0, 1.75, 0), (.48, 2.32, 0), .06, .07, 'weathered'); m.lathe([(.10, 2.44), (.12, 2.48), (.03, 2.60), (0, 2.6)], 10, 'weathered'); [m.rock((.24 * np.sin(a), .02, .24 * np.cos(a)), (.30, .22, .28), 'cliff', seed=int(a * 9), sub=1) for a in np.arange(6)]; ANCH['sheepbell'] = world(m, (.62, 2.34, 0)); ANCH['sheepbellStand'] = world(m, (.62, 0, .34)); solid_c(BELL[0], BELL[1], .3, 2.4, cam=False); PERCH.append([*world(m, (.4, 2.43, 0))])
+    bell('sheepbell', ANCH['sheepbell'], .6, .17, rope=1.30)
     fence(m0, [(30.6, 5.6), (33, 8), (37, 11.6)], seed=5); fence(m0, [(30.8, 1.0), (32.4, -2.5), (33.6, -7)], seed=6)
 def rack(m): [m.beam((sg * .72, 0, .0), (sg * .72, 1.0, .0), .07, .07, 'weathered', up=(0, 0, 1)) for sg in (-1, 1)]; [m.beam((-.72 + 1.44 * i / 9, .45, .05), (-.72 + 1.44 * i / 9, 1.0, .34), .025, .025, 'weathered', bev=.004) for i in range(10)]; m.beam((-.76, 1.0, .34), (.76, 1.0, .34), .05, .05, 'weathered'); m.beam((-.76, .45, .05), (.76, .45, .05), .05, .05, 'weathered'); haystack(m, (0, .86, .16), (1.4, .42, .40), 3)
 def haystack(m, c, size, seed):
@@ -475,6 +484,7 @@ def props():
     m = prop('wool'); P, I = icosphere(3); c = unit(np.random.default_rng(4).normal(size=(70, 3))); d = np.arccos(np.clip(P @ c.T, -1, 1)); b = np.sqrt(np.clip(1 - (d.min(1) / .28) ** 2, 0, 1)); Q = P * (.15 + .035 * b)[:, None]; N = np.zeros_like(Q); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); [np.add.at(N, I[:, k], fn) for k in range(3)]; m.add(Q, unit(N), P[:, :2], I, 'plain', np.array([.86, .80, .70]) * (.62 + .38 * b)[:, None])
     m = prop('roll'); m.tube([(-.42, 0, 0), (.42, 0, 0)], .085, 14, 'canvas', (1.2, 1.12, .98), uvv=3); m.tube([(-.40, .085, .0), (-.40, .0, .088)], .001, 3, 'canvas'); [m.tube([(x, np.cos(b) * .088, np.sin(b) * .088) for b in np.linspace(0, TAU, 11)], .008, 4, 'straw', (.6, .5, .4), cap=False) for x in (-.22, .22)]
     m = prop('basket'); basket(m, .15, .13); P, I = icosphere(2); m.boxmap(P * A(.115, .045, .115) + A(0, .10, 0), I, 'straw', (1.1, .85, .5)); m.tube([(np.cos(b) * .145, .12 + np.sin(b) * .16, 0) for b in np.linspace(0, np.pi, 11)], .011, 5, 'straw', (.7, .5, .34))
+    m = prop('brush'); m.box((0, .0, 0), (.058, .022, .125), 'deal', (1.05, .80, .55), .010); m.box((0, .020, 0), (.044, .020, .10), 'deal', (.85, .62, .42), .009); [m.box((x, -.026, z), (.0085, .032, .0085), 'straw', (.95, .82, .62), .002) for x in np.linspace(-.021, .021, 4) for z in np.linspace(-.052, .052, 8)]   # 羊のブラシ：背の木と、下向きの毛
     m = prop('stubble'); g = np.random.default_rng(3); [m.tube([(x, 0, z), (x + .02 * g.normal(), .07 + .05 * g.random(), z + .02 * g.normal())], .004, 3, 'straw', (1.1, .95, .65)) for x, z in g.normal(size=(9, 2)) * .05]
 def ear(m, q, g, k=1.0):
     """茎一本と穂。q=道すじ"""
