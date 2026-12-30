@@ -217,7 +217,7 @@ export function createStage(ctx) {
       M.set([dens(x, z), clamp(ao, 0.15, 1), pathD(x, z), smooth(0.9, 0.1, w)], i * 4);
     }
     const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(gm.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(gm.n, 3)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4));
-    const I = []; for (let t = 0; t < gm.i.length; t += 3) { const k = [gm.i[t], gm.i[t + 1], gm.i[t + 2]]; if (k.every((v) => (skirt.get(key(gm.p[v * 3], gm.p[v * 3 + 2])) ?? 9) < -0.9 || Math.hypot(gm.p[v * 3], gm.p[v * 3 + 2]) > 17.5)) continue; I.push(...k); } g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+    const I = []; for (let t = 0; t < gm.i.length; t += 3) { const k = [gm.i[t], gm.i[t + 1], gm.i[t + 2]]; if (k.every((v) => Math.hypot(gm.p[v * 3], gm.p[v * 3 + 2]) > 17.5)) continue; I.push(...k); } g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
     const m = keep(mat({
       uniforms: { uVivid: G1.material.uniforms.uVivid, tGr: { value: grit[0] }, tGc: { value: grit[1] } },
       vs: 'in vec4 aM; out vec3 vW,vN; out vec4 vM; void main(){ vW=position; vN=normal; vM=aM; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',

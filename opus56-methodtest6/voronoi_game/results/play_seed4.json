@@ -1,0 +1,126 @@
+{
+ "source": "dist/index.html",
+ "summary": {
+  "ok": true,
+  "seeds": 1,
+  "passed": 1,
+  "stages": [
+   {
+    "stage": 1,
+    "clearSecMedian": 111,
+    "clearSecMin": 111,
+    "clearSecMax": 111,
+    "tapsMedian": 61
+   },
+   {
+    "stage": 2,
+    "clearSecMedian": 67.3,
+    "clearSecMin": 67.3,
+    "clearSecMax": 67.3,
+    "tapsMedian": 68
+   },
+   {
+    "stage": 3,
+    "clearSecMedian": 98.9,
+    "clearSecMin": 98.9,
+    "clearSecMax": 98.9,
+    "tapsMedian": 56
+   }
+  ],
+  "chainBest": 1,
+  "stalls": 0,
+  "maxBodies": 200
+ },
+ "runs": [
+  {
+   "seed": 4,
+   "ok": true,
+   "reached": "次の朝へもどった",
+   "stages": [
+    {
+     "stage": 0,
+     "taps": 61,
+     "acts": {
+      "aim": 19,
+      "random": 20,
+      "wait": 15,
+      "drag": 21,
+      "mash": 1,
+      "two": 3,
+      "gate": 1
+     },
+     "chainBest": 1,
+     "maxBodies": 171,
+     "gateAt": 103.6,
+     "clearSec": 111
+    },
+    {
+     "stage": 1,
+     "taps": 68,
+     "acts": {
+      "aim": 9,
+      "random": 19,
+      "wait": 10,
+      "drag": 11,
+      "mash": 3,
+      "two": 2,
+      "gate": 1
+     },
+     "chainBest": 1,
+     "maxBodies": 199,
+     "gateAt": 63.5,
+     "clearSec": 67.3
+    },
+    {
+     "stage": 2,
+     "taps": 56,
+     "acts": {
+      "aim": 19,
+      "random": 19,
+      "wait": 13,
+      "drag": 25,
+      "mash": 1,
+      "two": 4,
+      "gate": 2
+     },
+     "chainBest": 1,
+     "maxBodies": 175,
+     "gateAt": 89,
+     "clearSec": 98.9
+    }
+   ],
+   "stalls": [],
+   "reaction": {
+    "framesMedian": 8,
+    "framesP95": 34,
+    "framesMax": 40,
+    "secMedian": 0.133,
+    "note": "岩のひび・開きが state に出るまでのコマ数（1コマ=1/60秒）",
+    "firstDrawMsHere": 175.2,
+    "wallMsMedian": 10.7,
+    "worstStepMsMedian": 1.7,
+    "worstStepMsMax": 71.9,
+    "fractureMsMedian": 0,
+    "fractureMsMax": 9.5
+   },
+   "problems": [],
+   "totalSec": 277.2,
+   "taps": 185,
+   "chainBest": 1,
+   "maxBodies": 200,
+   "birds": 4,
+   "realTouches": 47,
+   "realTouchDeaf": 0,
+   "twoFinger": 2,
+   "twoFingerDeaf": 0,
+   "aimed": 47,
+   "aimedNoReaction": 7,
+   "aimedLate": 10,
+   "stepMs": {
+    "avg": 0.708,
+    "max": 231.63
+   },
+   "wallSec": 50.2
+  }
+ ]
+}
