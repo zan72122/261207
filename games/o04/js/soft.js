@@ -120,10 +120,12 @@ class Soft {
   }
   reset(S) { this.q.set(DIR); this.S = this.St = S; this.vS = 0; this.contacts.length = 0; this.v.fill(0); this.puff = 0; this.held = 0; this.fy = 0; this.fv = [0, 0, 0]; this.air = this.lifted = false; this.buoy = 0; this.z = this.sag(); this.zv = this.reb = this.hit = 0; this.rest(); this.place(); this.awake = 1; }
   sag() { return this.feel.sag[0] + (this.feel.sag[1] - this.feel.sag[0]) * Math.pow(this.W, 1.6); }
+  /* 置ける横はば。手前ほどせまい（画面の外へ出さない） */
+  wide(z) { return this.lim[0] - (z - this.lim[1]) * .17; }
   /* 体ごと動かす（形は変えない） */
   shift(dx, dy, dz) {
     const { x, lim } = this; if (this.fy + dy < 0) dy = -this.fy; if (this.fy + dy > 3.4) dy = 3.4 - this.fy;
-    dx = clamp(this.hx + dx, -lim[0], lim[0]) - this.hx; dz = clamp(this.hz + dz, lim[1], lim[2]) - this.hz;
+    dz = clamp(this.hz + dz, lim[1], lim[2]) - this.hz; const lx = this.wide(this.hz + dz); dx = clamp(this.hx + dx, -lx, lx) - this.hx;
     this.hx += dx; this.hz += dz; this.fy += dy; for (let i = 0; i < N*3; i += 3) { x[i] += dx; x[i+1] += dy; x[i+2] += dz; }
     for (const c of this.contacts) { c.p0[0] += dx; c.p0[1] += dy; c.p0[2] += dz; c.d[0] -= dx; c.d[1] -= dy; c.d[2] -= dz; c.off[0] += dx; c.off[1] += dy; c.off[2] += dz; }
     this.m[0] += dx; this.m[1] += dy; this.m[2] += dz;
@@ -137,7 +139,7 @@ class Soft {
     else if (this.buoy > 0) { this.air = false; this.reb = 0; fv[1] += ((this.buoy - this.fy) * 70 - fv[1] * 7) * dt; const q = Math.exp(-dt * 1.2); fv[0] *= q; fv[2] *= q; }
     else if (this.fy > 0 || this.air) { const G = mixW(F.fallG, W), q = Math.exp(-dt * (1.6 - 1.2*W)); this.air = true; fv[1] += (-G - fv[1] * G / expW(F.fallV, W)) * dt; fv[0] *= q; fv[2] *= q; }
     else { const q = Math.exp(-dt * (3 + 13*W)); fv[0] *= q; fv[2] *= q; fv[1] = 0; if (Math.abs(fv[0]) + Math.abs(fv[2]) < .02) fv[0] = fv[2] = 0; }
-    if (fv[0] || fv[1] || fv[2]) { this.shift(fv[0]*dt, fv[1]*dt, fv[2]*dt); if (Math.abs(this.hx) >= this.lim[0]) fv[0] *= -.4; if (this.hz <= this.lim[1] || this.hz >= this.lim[2]) fv[2] *= -.4; }
+    if (fv[0] || fv[1] || fv[2]) { this.shift(fv[0]*dt, fv[1]*dt, fv[2]*dt); if (Math.abs(this.hx) >= this.wide(this.hz) - 1e-6 && fv[0]*this.hx > 0) fv[0] *= -.4; if (this.hz <= this.lim[1] || this.hz >= this.lim[2]) fv[2] *= -.4; }
     const w = 6.2832 * F.bodyHz * expW(F.landHz, W) / Math.sqrt(Math.max(.5, S)), ze = mixW(F.landZeta, W), z0 = this.air || this.fy > .02 ? -.03 * Math.min(1, Math.abs(fv[1]) / 6) : this.sag(), zo = this.z;
     if (this.air && this.fy <= 0 && fv[1] < 0) { // 着地：落ちてきた勢いを、つぶれに変える
       const vi = -fv[1], ref = 4.1 + 4.56*W, pk = Math.min(.5, mixW(F.landSink, Math.pow(W, 1.45)) * Math.pow(vi / ref, .8)); this.air = false; this.hit = Math.max(this.hit, vi);
