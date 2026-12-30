@@ -601,10 +601,10 @@
     return `M${P(back)}L${P([-9,-hf*.93])}C${P(o.c1)} ${P(o.c2)} ${P(o.p)}C${P(o.q)} ${P(o.q,-1)} ${P(o.p,-1)}C${P(o.c2,-1)} ${P(o.c1,-1)} ${P([-9,hf*.93])}L${P(back,-1)}Z`;
   }
   let o;
-  function soft(id,x,dir,shape,tint,k=1) {
+  function soft(id,x,dir,shape,tint,k=1,heart=1) {
     o=shape;
     set(id,'d',k>.03?outline(x,dir,k,1):''); set(id,'fill',tint.soft);
-    set(id+'in','d',k>.03?outline(x,dir,k*.5,.8):''); set(id+'in','fill',tint.core);
+    set(id+'in','d',k*heart>.03?outline(x,dir,k*.5*heart,.8):''); set(id+'in','fill',tint.core);
   }
 
   function draw(t) {
@@ -645,8 +645,8 @@
       set('blend','rx',mix(6,Math.max(34,g*.62),spread)); set('blend','ry',mix(16,100,spread));
     } else {
       set('joinedShape','d','');
-      soft('inL',C-gl,1,shape,RED,seen);
-      soft('inR',xr-L/2,-1,shape,alike?RED:BLUE,seen*(1-.45*held));
+      soft('inL',C-gl,1,shape,RED,seen,1-reachOut);
+      soft('inR',xr-L/2,-1,shape,alike?RED:BLUE,seen*(1-.45*held),1-reachOut);
     }
 
     // ---- the princess: she pushes, but she lets go whenever the magnets move by themselves
