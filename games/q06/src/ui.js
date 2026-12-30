@@ -16,21 +16,21 @@ export class Icons {
     this.scene = new THREE.Scene(); const s = new THREE.DirectionalLight(0xffffff, 2.6); s.position.set(-3, 6, 5); this.scene.add(s, new THREE.HemisphereLight(0xffffff, ok(0.8, 0.05, 70), 1.7)); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
   }
   // span: 絵の一辺が島の何ユニットか
-  shoot(key, obj, span, { elev = 0.62, yaw = 0, cy = 0.5, ink = true } = {}) {
+  shoot(key, obj, span, { elev = 0.62, yaw = 0, cy = 0.5, ink = true, N = this.size } = {}) {
     if (this.cache[key]) return this.cache[key];
-    const N = this.size, r = this.r, cam = this.cam; cam.left = -span / 2; cam.right = span / 2; cam.top = span / 2; cam.bottom = -span / 2; cam.updateProjectionMatrix();
+    const r = this.r, cam = this.cam, rt = N === this.size ? this.rt : new THREE.WebGLRenderTarget(N, N, { samples: 4 }), w = N / this.size, near8 = [[2, 0], [-2, 0], [0, 2], [0, -2]].map((q) => q.map((v) => Math.round(v * w))); cam.left = -span / 2; cam.right = span / 2; cam.top = span / 2; cam.bottom = -span / 2; cam.updateProjectionMatrix();
     cam.position.set(Math.sin(yaw) * 10 * Math.cos(elev), cy + 10 * Math.sin(elev), Math.cos(yaw) * 10 * Math.cos(elev)); cam.lookAt(0, cy, 0);
-    this.scene.add(obj); const old = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(); r.render(this.scene, cam);
-    const px = new Uint8Array(N * N * 4); r.readRenderTargetPixels(this.rt, 0, 0, N, N, px); r.setRenderTarget(old); r.setClearColor(cc, ca); r.shadowMap.enabled = sh; this.scene.remove(obj);
+    this.scene.add(obj); const old = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(this.scene, cam);
+    const px = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, px); if (rt !== this.rt) rt.dispose(); r.setRenderTarget(old); r.setClearColor(cc, ca); r.shadowMap.enabled = sh; this.scene.remove(obj);
     const c = canvas(N, N), g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data, A = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : px[((N - 1 - y) * N + x) * 4 + 3]);
     const enc = (v) => { v /= 255; return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const s = ((N - 1 - y) * N + x) * 4, q = (y * N + x) * 4, a = px[s + 3] / 255;
       if (a > 0.02) {
-        let R = enc(px[s]), G = enc(px[s + 1]), B = enc(px[s + 2]); const l = R * 0.35 + G * 0.5 + B * 0.15, n = noise2(x * 0.08, y * 0.08) * 0.1 + noise2(x * 0.4, y * 0.4) * 0.05, st = (Math.floor((l + n) * 5) + 0.5) / 5, k = lerp(1, st / Math.max(l, 0.05), 0.5) * 1.06;
-        R = lerp(l, R, 1.02) * k + 0.05; G = lerp(l, G, 1.02) * k + 0.035; B = lerp(l, B, 1.02) * k; let e = 0; for (const [i, j] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) e = Math.max(e, 255 - A(x + i, y + j)); const o = ink ? smooth(60, 200, e) * 0.75 : 0;
+        let R = enc(px[s]), G = enc(px[s + 1]), B = enc(px[s + 2]); const l = R * 0.35 + G * 0.5 + B * 0.15, n = noise2(x * 0.08 / w, y * 0.08 / w) * 0.1 + noise2(x * 0.4 / w, y * 0.4 / w) * 0.05, st = (Math.floor((l + n) * 5) + 0.5) / 5, k = lerp(1, st / Math.max(l, 0.05), 0.5) * 1.06;
+        R = lerp(l, R, 1.02) * k + 0.05; G = lerp(l, G, 1.02) * k + 0.035; B = lerp(l, B, 1.02) * k; let e = 0; for (const [i, j] of near8) e = Math.max(e, 255 - A(x + i, y + j)); const o = ink ? smooth(60, 200, e) * 0.75 : 0;
         d[q] = 255 * clamp(lerp(R, 0.3, o)); d[q + 1] = 255 * clamp(lerp(G, 0.19, o)); d[q + 2] = 255 * clamp(lerp(B, 0.12, o)); d[q + 3] = 255 * a;
-      } else if (ink) { let e = 0; for (const [i, j] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]]) e = Math.max(e, A(x + i, y + j)); d[q] = 76; d[q + 1] = 48; d[q + 2] = 31; d[q + 3] = e * 0.85; }
+      } else if (ink) { let e = 0; for (const [i, j] of near8) e = Math.max(e, A(x + i, y + j)); d[q] = 76; d[q + 1] = 48; d[q + 2] = 31; d[q + 3] = e * 0.85; }
     }
     g.putImageData(im, 0, 0); return (this.cache[key] = c);
   }
@@ -38,7 +38,7 @@ export class Icons {
   conch() { const o = castMesh(SHELLS[2]()); o.rotation.set(0.25, 0.3, -0.5); return this.shoot('conch', o, 0.62, { cy: 0, elev: 0.25 }); }
   hand() {
     const W = ok(0.97, 0.015, 80), R = ok(0.62, 0.2, 25), m = [0.6, 0, 0.12], g = new Geo().sdf([ell(0, 0, 0, 0.25, 0.25, 0.14, W, { m }), cap(-0.12, 0.12, 0, -0.13, 0.62, 0.03, 0.098, 0.088, W, { k: 0.05, m }), cap(0.03, 0.17, 0.04, 0.04, 0.25, 0.1, 0.092, 0.085, W, { k: 0.04, m }), cap(0.15, 0.12, 0.04, 0.17, 0.19, 0.09, 0.085, 0.078, W, { k: 0.04, m }), cap(-0.2, -0.06, 0.03, -0.3, 0.12, 0.09, 0.08, 0.07, W, { k: 0.05, m }), cap(0, -0.2, 0, 0, -0.4, 0, 0.17, 0.2, R, { k: 0.03, m })], 0.03, 0.1);
-    return this.shoot('hand', castMesh(g), 1.35, { cy: 0.1, elev: 0.1 });
+    return this.shoot('hand', castMesh(g), 1.35, { cy: 0.1, elev: 0.1, N: 512 });
   }
   chest() { const c = new Chest(0); return this.shoot('chest', c.root, 1.35, { cy: 0.36, elev: 0.5 }); }
 }
@@ -46,7 +46,7 @@ export class Icons {
 // ---- 地図を描く。中心(cx, cz)から s ピクセル/ユニット ------------------------------------------
 function paintMap(g, w, h, cx, cz, s, B, only) {
   const { T, theme, landmarks, icons } = B, lo = Math.max(2, Math.round(w / 170)), W = Math.ceil(w / lo), H = Math.ceil(h / lo), c = canvas(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), d = im.data;
-  const day = theme.stars > 0.5, sea = day ? ok(0.68, 0.075, 235) : theme.name === 'sunset' ? ok(0.78, 0.07, 215) : ok(0.83, 0.07, 205), sand = mixc(mixc(theme.sandA, PAPER, day ? 0.25 : 0.42), ok(0.94, 0.06, 84), 0.25), gr = mixc(theme.grassA, PAPER, 0.36);
+  const day = theme.stars > 0.5, night = day, sea = day ? ok(0.62, 0.1, 238) : theme.name === 'sunset' ? ok(0.78, 0.07, 215) : ok(0.83, 0.07, 205), sand = night ? ok(0.8, 0.055, 286) : theme.name === 'sunset' ? ok(0.88, 0.07, 58) : mixc(mixc(theme.sandA, PAPER, 0.42), ok(0.94, 0.06, 84), 0.25), gr = night ? ok(0.66, 0.095, 178) : theme.name === 'sunset' ? ok(0.79, 0.12, 82) : mixc(theme.grassA, PAPER, 0.3);
   const lin = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = cx + (i * lo - w / 2) / s, z = cz + (j * lo - h / 2) / s, e = T.edge(x, z), n = fbm(x * 1.3 + 5, z * 1.3, 3), f = noise2(i * 0.9, j * 0.9); let col;
@@ -110,26 +110,27 @@ export class Hud {
     g.save(); g.shadowColor = 'rgba(40,30,70,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 11; torn(g, N / 2, N / 2, N / 2 - 34, N / 2 - 34, seed, 150, 0.035); g.fillStyle = css(PAPER); g.fill(); g.restore();
     g.save(); torn(g, N / 2, N / 2, N / 2 - 34, N / 2 - 34, seed, 150, 0.035); g.clip(); const dots = [];
     if (clue.kind === 'p') {
-      const s = N / 5.0, near = new Set(clue.seen.map((o) => `${B.spots[B.chain[i]].c + o.dc},${B.spots[B.chain[i]].r + o.dr}`)); paintMap(g, N, N, sp.x, sp.z - 0.42, s, B, (m) => near.has(m.c + ',' + m.r)); const y = N / 2 + 0.42 * s;
+      const seenH = (d) => Math.max(0.9, ...B.landmarks.filter((m) => Math.max(Math.abs(m.c - sp.c), Math.abs(m.r - sp.r)) === 1 && d(m)).map((m) => sp.z - m.z + m.h * 0.78 + 0.28)), up = seenH(() => true), dn = Math.max(0.9, ...B.landmarks.filter((m) => Math.max(Math.abs(m.c - sp.c), Math.abs(m.r - sp.r)) === 1).map((m) => m.z - sp.z + 0.5)), s = N * 0.84 / clamp(up + dn, 4.3, 5.6), off = clamp((up - dn) / 2, 0, 0.9), near = new Set(clue.seen.map((o) => `${B.spots[B.chain[i]].c + o.dc},${B.spots[B.chain[i]].r + o.dr}`)); paintMap(g, N, N, sp.x, sp.z - off, s, B, (m) => near.has(m.c + ',' + m.r)); const y = N / 2 + off * s;
       if (last) { const ic = this.icons.chest(); g.globalAlpha = 1; cross(g, N / 2, y, 42, css(ok(0.86, 0.17, 88)), css(ok(0.45, 0.12, 48))); g.drawImage(ic, N / 2 - 40, y - 108, 80, 80); } else cross(g, N / 2, y, 36, css(ok(0.6, 0.22, 27)), css(PAPER, 0.92));
     } else {
       const l = g.createRadialGradient(N / 2, N / 2, 20, N / 2, N / 2, N * 0.6); l.addColorStop(0, css(ok(0.95, 0.04, 88))); l.addColorStop(1, css(ok(0.82, 0.07, 285))); g.fillStyle = l; g.fillRect(0, 0, N, N); paperGrain(g, N, N, 0.3); g.lineCap = 'round';
-      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { g.strokeStyle = css(ok(0.55, 0.13, 300), 0.85 - k * 0.2); g.lineWidth = 15 - k * 2; g.beginPath(); g.arc(N / 2 - s * 14, N * 0.42, 128 + k * 37, s > 0 ? -0.55 : Math.PI - 0.55, s > 0 ? 0.55 : Math.PI + 0.55); g.stroke(); }
-      const ic = this.icons.conch(); g.drawImage(ic, N / 2 - 150, N * 0.42 - 150, 300, 300); clue.heard.forEach((h, k) => dots.push({ x: N / 2 + (k - (clue.heard.length - 1) / 2) * 92, y: N * 0.81, type: h })); if (last) g.drawImage(this.icons.chest(), 52, 48, 96, 96);
-      for (const q of dots) { g.fillStyle = css(INK, 0.28); g.beginPath(); g.arc(q.x, q.y, 27, 0, TAU); g.fill(); g.strokeStyle = css(INK, 0.6); g.lineWidth = 5; g.stroke(); }
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { g.strokeStyle = css(ok(0.55, 0.13, 300), 0.85 - k * 0.2); g.lineWidth = 14 - k * 2; g.beginPath(); g.arc(N / 2 - s * 4, N * 0.29, 92 + k * 34, s > 0 ? -0.55 : Math.PI - 0.55, s > 0 ? 0.55 : Math.PI + 0.55); g.stroke(); }
+      const ic = this.icons.conch(); g.drawImage(ic, N / 2 - 112, N * 0.29 - 112, 224, 224); const cy = N * 0.685; g.setLineDash([3, 19]); g.lineWidth = 8; g.strokeStyle = css(INK, 0.45); g.beginPath(); g.arc(N / 2, cy, 92, 0, TAU); g.stroke(); g.setLineDash([]); if (last) { cross(g, N / 2, cy, 32, css(ok(0.86, 0.17, 88)), css(ok(0.45, 0.12, 48))); g.drawImage(this.icons.chest(), N / 2 - 34, cy - 76, 68, 68); } else cross(g, N / 2, cy, 31, css(ok(0.6, 0.22, 27)), css(PAPER, 0.95));
+      clue.heard.forEach((type, k) => dots.push({ type, a: -Math.PI / 2 + (k / clue.heard.length) * TAU, cy: cy / N - 0.5, pop: 0 }));
     }
     const e = g.createRadialGradient(N / 2, N / 2, N * 0.3, N / 2, N / 2, N * 0.56); e.addColorStop(0, 'rgba(120,70,30,0)'); e.addColorStop(1, 'rgba(110,60,25,.42)'); g.fillStyle = e; g.fillRect(0, 0, N, N); torn(g, N / 2, N / 2, N / 2 - 36, N / 2 - 36, seed, 150, 0.035); g.strokeStyle = css(ok(0.55, 0.1, 55), 0.8); g.lineWidth = 5; g.stroke(); g.restore();
-    const m = this.plane(c, 1, 1, 20); this.loose = { m, i, x: this.slot.x, y: this.slot.y, s: 1, rot: -0.03, wob: 0, busy: false, dots, N, clue }; return this.loose;
+    const m = this.plane(c, 1, 1, 20); for (const q of dots) { q.m = this.plane(canvas(128, 128), 0.145, 0.145, 21); m.add(q.m); this.bubble(q, null); } this.loose = { m, i, x: this.slot.x, y: this.slot.y, s: 1, rot: -0.03, wob: 0, busy: false, dots, N, clue }; return this.loose;
   }
-  // 音の手がかりを鳴らした時に、丸を声の色で灯す
-  lightDot(k, color) { const L = this.loose; if (!L?.dots[k]) return; const g = L.m.userData.c.getContext('2d'), q = L.dots[k]; g.fillStyle = css(color); g.beginPath(); g.arc(q.x, q.y, 27, 0, TAU); g.fill(); g.strokeStyle = css(INK, 0.75); g.lineWidth = 5; g.stroke(); L.m.userData.t.needsUpdate = true; }
-  dropLoose(L = this.loose) { const m = L?.m; if (m) { this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } if (L === this.loose) this.loose = null; if (L === this.away) this.away = null; }
+  // 音の玉。鳴らす前は紙の色、鳴ると声の色に灯る
+  bubble(q, color) { const g = q.m.userData.c.getContext('2d'); g.clearRect(0, 0, 128, 128); g.beginPath(); g.arc(64, 64, 52, 0, TAU); const f = g.createRadialGradient(48, 42, 4, 64, 64, 56), b = color || ok(0.86, 0.05, 80); f.addColorStop(0, css(mixc(b, ok(1, 0, 0), 0.65))); f.addColorStop(0.55, css(b)); f.addColorStop(1, css(mixc(b, INK, 0.22))); g.fillStyle = f; g.fill(); g.strokeStyle = css(INK, 0.85); g.lineWidth = 7; g.stroke(); g.fillStyle = css(INK, color ? 0.95 : 0.5); g.strokeStyle = g.fillStyle; g.save(); g.translate(56, 82); g.rotate(-0.35); g.beginPath(); g.ellipse(0, 0, 15, 11, 0, 0, TAU); g.fill(); g.restore(); g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(68, 79); g.lineTo(68, 36); g.quadraticCurveTo(74, 50, 87, 55); g.stroke(); q.m.userData.t.needsUpdate = true; }
+  lightDot(k, color) { const q = this.loose?.dots[k]; if (q) { this.bubble(q, color); q.pop = 1; } }
+  dropLoose(L = this.loose) { const m = L?.m; if (m) { for (const q of L.dots) { q.m.userData.t.dispose(); q.m.geometry.dispose(); q.m.material.dispose(); } this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } if (L === this.loose) this.loose = null; if (L === this.away) this.away = null; }
   settle(i) { if (!this.got.includes(i)) this.got.push(i); this.draw(); const p = this.spotOnMap(i); this.flash.position.set(p.x, -p.y, 0); this.flash.userData.k = 1; }
   hitLoose(x, y) { const L = this.loose; return L && !L.busy && Math.max(Math.abs(x - L.x), Math.abs(y - L.y)) < this.slot.s * 0.47; }
   hitMap(x, y) { return Math.abs(x - this.map.position.x) < this.mapW / 2 && Math.abs(y + this.map.position.y) < this.mapH / 2; }
   update(dt, t) {
     if (this.away) { const A = this.away, z = this.slot.s * A.s; A.m.scale.set(z, z, 1); A.m.position.set(A.x, -A.y, 0); A.m.rotation.z = A.rot; }
-    const L = this.loose; if (L) { L.wob = Math.max(0, L.wob - dt * 1.3); const z = this.slot.s * L.s * (1 + Math.sin(L.wob * 18) * L.wob * 0.09); L.m.scale.set(z, z, 1); L.m.position.set(L.x, -(L.y + (L.busy ? 0 : Math.sin(t * 1.6) * 3 * this.u)), 0); L.m.rotation.z = L.rot + (L.busy ? 0 : Math.sin(t * 1.1) * 0.012); this.halo.position.set(L.x, -L.y, 0); this.halo.scale.setScalar(z * 1.45); this.halo.material.opacity = L.busy ? 0 : 0.42 + Math.sin(t * 2.4) * 0.12; } else if (this.halo) this.halo.material.opacity = 0;
+    const L = this.loose; if (L) { for (const q of L.dots) { q.a += dt * 0.45; q.pop = Math.max(0, q.pop - dt * 1.6); q.m.position.set(Math.cos(q.a) * 92 / L.N, -(q.cy + Math.sin(q.a) * 92 / L.N), 0); q.m.scale.setScalar(0.145 * (1 + Math.sin(q.pop * Math.PI) * 0.55)); } L.wob = Math.max(0, L.wob - dt * 1.3); const z = this.slot.s * L.s * (1 + Math.sin(L.wob * 18) * L.wob * 0.09); L.m.scale.set(z, z, 1); L.m.position.set(L.x, -(L.y + (L.busy ? 0 : Math.sin(t * 1.6) * 3 * this.u)), 0); L.m.rotation.z = L.rot + (L.busy ? 0 : Math.sin(t * 1.1) * 0.012); this.halo.position.set(L.x, -L.y, 0); this.halo.scale.setScalar(z * 1.45); this.halo.material.opacity = L.busy ? 0 : 0.42 + Math.sin(t * 2.4) * 0.12; } else if (this.halo) this.halo.material.opacity = 0;
     if (this.flash) { const k = (this.flash.userData.k = Math.max(0, (this.flash.userData.k || 0) - dt * 1.2)); this.flash.material.opacity = k; this.flash.scale.setScalar((0.6 + (1 - k)) * 230 * this.u); }
     if (this.map) this.map.rotation.z = 0.018 + Math.sin(t * 0.9) * 0.004 + (this.shake || 0) * Math.sin(t * 40) * 0.03; this.shake = Math.max(0, (this.shake || 0) - dt);
   }

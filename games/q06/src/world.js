@@ -246,7 +246,7 @@ export const dogPos = { value: new THREE.Vector3(99, 0, 99) };
 function plantMat() {
   const m = uber({ grain: 0.4, side: THREE.DoubleSide }), old = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
-    old(s); s.uniforms.uDog = dogPos;
+    old(s); s.uniforms.uDog = dogPos; s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); // 葉の裏も表と同じ明るさにする
     s.vertexShader = s.vertexShader.replace('uniform float uT;', 'uniform float uT; uniform vec3 uDog;').replace('#include <project_vertex>', `
 #ifdef USE_INSTANCING
 { vec3 w = instanceMatrix[3].xyz; float k = max(position.y, 0.); float g = sin(uT * 1.7 + w.x * .9 + w.z * .6) * .5 + sin(uT * 3.1 + w.x * 2.3) * .2; transformed.x += g * k * k * 2.2; vec2 d = w.xz - uDog.xz; float r = length(d); transformed.xz += (d / (r + .01)) * k * 1.3 * smoothstep(.62, .15, r); transformed.y -= k * .4 * smoothstep(.5, .1, r); }
@@ -263,7 +263,7 @@ function tuftGeo() {
     for (let j = 0; j <= rows; j++) { const t = j / rows, ww = w * (1 - t * t * 0.96), o = lean * t * t + 0.025; for (const e of [-1, 1]) { p.push(c * o - s * ww * e, h * t, s * o + c * ww * e); n.push(c * 0.25, 1, s * 0.25); } }
     const ix = []; for (let j = 0; j < rows; j++) { const k = j * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); b.setIndex(ix);
-    g.add(b, { c: (q) => WHITE.clone().multiplyScalar(lerp(0.5, 1.12, q.y / 0.26)), m: [0.75, 0, 0] });
+    g.add(b, { c: (q) => WHITE.clone().multiplyScalar(lerp(0.66, 1.1, q.y / 0.26)), m: [0.75, 0, 0] });
   }
   return g.build();
 }
@@ -276,10 +276,11 @@ function flowerGeo() {
 }
 const pebbleGeo = () => new Geo().add(new THREE.IcosahedronGeometry(0.06, 1), { s: [1, 0.6, 0.85], c: WHITE, m: [0.7, 0, 0] }).build();
 
+const GAP = { frog: 0.3, geyser: 0.3, crystal: 0.16, lighthouse: 0.2, statue: 0.1, boat: 0.3 }; // 草が突き抜けないよう、足元の広い目印のまわりを空ける
 export class Flora {
   constructor(T, st, theme, landmarks, spots, seed) {
     this.group = new THREE.Group(); this.sets = []; const r = rand(seed + 9), L = layout(st), mat = plantMat(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    const free = (x, z, lm, sp) => landmarks.every((m) => Math.hypot(m.x - x, m.z - z) > lm) && spots.every((m) => Math.hypot(m.x - x, m.z - z) > sp);
+    const free = (x, z, lm, sp) => landmarks.every((m) => Math.hypot(m.x - x, m.z - z) > lm + (GAP[m.type] || 0)) && spots.every((m) => Math.hypot(m.x - x, m.z - z) > sp);
     const scatter = (geo, n, material, pick, scale, color, shadow) => {
       const list = [];
       for (let k = 0; k < n * 14 && list.length < n; k++) { const x = lerp(T.x0 + 1, T.x0 + T.w - 1, r()), z = lerp(T.z0 + 1, T.z0 + T.d - 1, r()); if (pick(x, z)) list.push({ x, z, s: scale(), a: r() * TAU, c: color(x, z) }); }
