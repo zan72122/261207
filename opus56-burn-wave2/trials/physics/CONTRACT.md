@@ -66,7 +66,8 @@ export default {
   env,                                          // 上記
   layers(R),                                    // → [{canvas, par}] 奥から順。先頭は不透明の空。canvas は 1600×1200 の全面用（空は半分の解像度可、手前は最大 2400×1800）。最大4枚。par 0〜1 は視差の強さ
   sprites(R),                                   // → {名前: canvas2d} 小物（最大12個、各512px以下）
-  draw(d, S, t, st)                             // 毎フレーム。d=draw（space('scene')済み）、S={名前: tex}。t 秒。動く物を描く
+  after(k, d, S, t, st)                         // 任意。層 k を描いた直後に、その層と同じ視差のまま呼ばれる（雲を木の後ろに流す等）
+  draw(d, S, t, st)                             // 毎フレーム、全層の後。d=draw（space('scene')済み）、S={名前: tex}。t 秒。動く物を描く
 }
 ```
 `st = { p:段階内の進み0..1, excite:0..1 直近のにぎやかさ, chain:連鎖中0..1, rnd:固定の乱数配列(64個 0..1) }`。

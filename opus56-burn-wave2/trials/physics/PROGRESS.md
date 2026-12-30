@@ -15,7 +15,7 @@ STATUS: IN PROGRESS ／ 締切 2026-12-30 22:00 JST
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
 | 1 | 物理の仕上げと問い2の実測（起こし漏れ・深いめり込み） | `src/physics.js` `test/q2.mjs` `results/q2-*.json` `results/q2.md` | |
-| 2 | WebGL2 描画の土台（座標系・スプライト束ね・文脈消失） | `src/gl.js` | |
+| 2 | WebGL2 描画の土台（座標系・スプライト束ね・文脈消失） | `src/gl.js` | 合格 16:10（約束どおり、画素試験 46/46×3画面） |
 | 3 | 溜まる物の質感と顔（玉・星・ハート・たまご） | `src/bodies.js` | |
 | 4 | Proton方式の粒子エンジンと粒子描画 | `src/particles.js` `src/particlepass.js` `test/particles.mjs` | |
 | 5 | 粒子の演出15種 | `src/fx.js` | |
@@ -29,3 +29,8 @@ STATUS: IN PROGRESS ／ 締切 2026-12-30 22:00 JST
 | 13 | 合成音（効果音15種と段階別の音楽） | `src/audio.js` `test/audio.mjs` | |
 | 14 | 遊びの規則（段階・連鎖・誘爆・満杯・やり直し） | `src/game.js` `test/game.mjs` | |
 | 15 | 単一ファイル化と自動遊び試験・撮影台本 | `build.mjs` `test/play.mjs` `test/shots.mjs` | |
+
+## 第2陣（空いた枠へ順次投入。計測・検証・批評）
+| # | 担当 | 成果物 | 検収 |
+|---|---|---|---|
+| 16 | 問い1：眠りの有無×100/300/600個のフレーム時間実測、実機用計測ページ | `src/bench_sleep.js` `test/q1.mjs` `results/q1*` | |
