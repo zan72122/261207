@@ -15,7 +15,7 @@ void main(){
   #ifdef DEPTH
   oC = vec4(1.); return;
   #endif
-  int m = int(vM + .5); vec3 V = normalize(uCam - vW), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 N0 = N, al = vC.rgb; float ao = max(vC.a, .30), ro = .8, f0 = .04, tr = 0., wrap = .0; vec3 ad = vec3(0.); float d = distance(uCam, vW); vec2 dx = dFdx(vU), dy = dFdy(vU); float fw = max(length(dx), length(dy));
+  int m = int(vM + .5); vec3 V = normalize(uCam - vW), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 N0 = N, al = vC.rgb * .86; float ao = max(vC.a, m == 6 ? .72 : m == 1 ? .46 : .34), ro = .8, f0 = .04, tr = 0., wrap = .0; vec3 ad = vec3(0.); float d = distance(uCam, vW); vec2 dx = dFdx(vU), dy = dFdy(vU); float fw = max(length(dx), length(dy));
   vec3 px = dFdx(vW), py = dFdy(vW), r1 = cross(py, N), r2 = cross(N, px), Tu = r1 * dx.x + r2 * dy.x, Tv = r1 * dx.y + r2 * dy.y; Tu = normalize(Tu + 1e-6); Tv = normalize(Tv + 1e-6);
   if (m == 1){ // 布：織り目と、うすい毛羽の光
     float k = clamp(1.5 - fw * 1500., 0., 1.); vec2 q = vU * 2600.; vec2 s = sin(q); float w = s.x * s.y; N = normalize(N + (Tu * cos(q.x) * s.y + Tv * s.x * cos(q.y)) * .10 * k); float bl = vn(vU * 26.) * .6 + vn(vU * 90.) * .4; al *= (.90 + .20 * bl) * (1. + .07 * w * k); float ra = pow(1. - max(dot(N, V), 0.), 3.); ad = al * ra * .55; tr = .10; ro = .85; wrap = .12;
@@ -38,7 +38,10 @@ export class Folk {
   constructor(B, name, scene) {
     const d = B[name], g = new T.BufferGeometry(), A = (n, a, k, z) => g.setAttribute(n, new T.BufferAttribute(B.get(a), k, z)); A('aP', d.pos, 4, false); A('aN', d.nrm, 4, true); A('aU', d.uv, 2, true); A('aC', d.col, 4, true); A('aBi', d.bi, 4, false); A('aBw', d.bw, 4, true); A('aL', d.lat, 4, true); A('m0', d.m_blink, 4, true); A('m1', d.m_smile, 4, true); A('m2', d.m_open, 4, true); g.setIndex(new T.BufferAttribute(B.get(d.idx), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, .7, 0), 1.6);
     this.rig = new Rig(B.bones, B.parent, d.J); this.meta = { ...d.meta, H: { hime: 1.24, miller: 1.52, baker: 1.5, boy: 1.27 }[name], braid: name === 'hime' }; const k = d.meta.k, nb = B.bones.length; this.u = { uB: { value: this.rig.out }, uQ: { value: new T.Vector4(d.s / 32767, d.ms, 0, 0) }, uMo: { value: new T.Vector3() }, uSway: { value: new T.Vector4() }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, uEnv: { value: new T.Vector3(1, .1, 0) }, uLook: { value: new T.Vector4() }, uK: { value: k } };
-    this.m = new T.Mesh(g, mat({ v: VS(nb), f: FS, u: this.u })); this.m.renderOrder = 1; scene.add(this.m); cast(this.m, mat({ v: VS(nb), f: FS, u: this.u, d: { DEPTH: 1 } }), true, false); this.name = name;
+    this.m = new T.Mesh(g, mat({ v: VS(nb), f: FS, u: this.u })); this.m.renderOrder = 1; scene.add(this.m); this.name = name;
+    // 細かさの段：近く＝全部、少し離れて＝中くらい、影＝いちばん粗い番号表
+    const ix = k => { const q = new T.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(new T.BufferAttribute(B.get(d[k]), 1)); q.boundingSphere = g.boundingSphere; return q; }; this.g = d.idx1 ? [g, ix('idx1'), ix('idx2')] : [g, g, g]; this.sh = new T.Mesh(this.g[2], this.m.material); this.m.add(this.sh); cast(this.sh, mat({ v: VS(nb), f: FS, u: this.u, d: { DEPTH: 1 } }), true, false); this.sh.layers.set(1); this.sh.frustumCulled = false;
   }
+  lod(d) { const k = d < (this.l0 || 4.2) ? 0 : d < 24 ? 1 : 2; if (this.m.geometry !== this.g[k]) this.m.geometry = this.g[k]; }
   commit() { this.rig.write(); const u = this.u.uLeg.value, r = this.rig; let i = 0; for (const s of 'LR') for (const b of ['thigh', 'shin', 'foot']) { const p = r.p(b + s); u[i++].set(p[0], p[1], p[2], .075); } }
 }

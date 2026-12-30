@@ -53,6 +53,8 @@ def tree(name, seed, H, crown, trunk_h, trunk_r, col, leaf, n0, n1, spread=.75, 
     for lod, cnt in (('', n0), ('_1', n1)):
         f = Flora(); k = g.choice(len(b), cnt * 3, p=br ** 2 / (br ** 2).sum()); o = unit(g.normal(size=(cnt * 3, 3)) + A(0, .25, 0)); rad = br[k] * (.62 + .40 * g.random(cnt * 3) ** .4); q = b[k] + o * rad[:, None]; inside = np.min(np.linalg.norm(q[:, None] - b[None], axis=2) / br[None], 1); sel = np.argsort(-inside + .25 * g.random(cnt * 3))[:cnt]; q, o, inside, k = q[sel], o[sel], inside[sel], k[sel]
         P = c + q * R; N = unit(o * .75 + unit(q) * .55 + g.normal(size=(cnt, 3)) * .22); D = unit(np.cross(N, g.normal(size=(cnt, 3))) + A(0, -.35, 0)); e = np.clip(np.linalg.norm(q, axis=1), 0, 1.15); ao = np.clip(.30 + .70 * ss(.62, 1.02, inside) * ss(.25, .95, e) + .16 * q[:, 1], .22, 1.1); hue = g.random((cnt, 1)); C = lerp(A(*col[0]), A(*col[1]), hue) * (.82 + .36 * g.random((cnt, 1))) * ao[:, None]; big = leaf * (1 if lod == '' else np.sqrt(n0 / n1) * 1.08); W = np.stack([.25 + .75 * e, g.random(cnt)], 1)
+        cp, ci = icosphere(2 if lod == '' else 1)   # 葉むらの芯：中が透けないように、暗い緑の塊を入れる
+        for bb, rr_ in zip(b, br): qq = cp * (1 + .42 * fbm(cp * 2.9 + bb * 5, 3, seed))[:, None] * rr_ * .60; f.add(c + (bb + qq) * R, unit(cp + unit(bb + 1e-3) * .5), lerp(A(*col[0]) * .34, A(*col[0]) * .80, ss(-.7, .9, cp[:, 1:2] + bb[1] * .5)) * (.7 + .6 * g.random((len(cp), 1))), np.stack([.25 + .6 * np.clip(np.linalg.norm(bb + qq, axis=1), 0, 1), 0 * cp[:, 0] + .5], 1), ci)
         leaves(f, P, D, N, big * (.8 + .45 * g.random(cnt)), C, W, lod == '', g)
         if lod == '':   # 小枝ごとに 2 枚目
             leaves(f, P + D * leaf * .2, unit(D + np.cross(N, D) * .9), unit(N + g.normal(size=(cnt, 3)) * .3), big * (.7 + .4 * g.random(cnt)), C * .95, W, True, g)
@@ -109,13 +111,14 @@ def far():
     """遠くの木：葉むらの塊だけ"""
     g = np.random.default_rng(77)
     for name, k, col in (('farA', (1, .86, 1), (.105, .160, .040)), ('farB', (.42, 1.6, .42), (.095, .150, .045))):
-        P, I = icosphere(2); d = 1 + .42 * fbm(P * 2.1 + len(name) + ord(name[-1]), 3, 7); Q = P * d[:, None] * np.array(k); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); N = np.zeros_like(Q); [np.add.at(N, I[:, j], fn) for j in range(3)]; N = unit(N + g.normal(size=N.shape) * .02); Q[:, 1] += k[1] * .92; f = Flora(); f.add(Q, N, np.array(col)[None] * (.45 + .75 * ss(-.9, .8, P[:, 1:2])) * (.8 + .5 * g.random((len(P), 1))), (.1, 0), I); FLORA[name] = f.out()
+      for lv, sf in ((2, ''), (1, '_1')):
+        P, I = icosphere(lv); d = 1 + .42 * fbm(P * 2.1 + len(name) + ord(name[-1]), 3, 7); Q = P * d[:, None] * np.array(k); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); N = np.zeros_like(Q); [np.add.at(N, I[:, j], fn) for j in range(3)]; N = unit(N + g.normal(size=N.shape) * .02); Q[:, 1] += k[1] * .92; f = Flora(); f.add(Q, N, np.array(col)[None] * (.45 + .75 * ss(-.9, .8, P[:, 1:2])) * (.8 + .5 * g.random((len(P), 1))), (.1, 0), I); FLORA[name + sf] = f.out()
 
 
 def build():
-    tree('linden', 3, 8.6, ((0, 5.9, 0), (3.5, 3.1, 3.5)), 2.7, .27, ((.105, .185, .030), (.205, .290, .055)), .235, 2300, 900)
-    tree('apple', 5, 4.4, ((0, 3.05, 0), (2.15, 1.5, 2.15)), 1.35, .15, ((.110, .190, .040), (.190, .280, .065)), .165, 1700, 620, spread=.95, fruit=((.62, .060, .040), .062, (.86, .34, .10)))
-    tree('poplar', 8, 11.5, ((0, 6.8, 0), (1.25, 5.6, 1.25)), 2.0, .19, ((.095, .170, .032), (.170, .265, .060)), .205, 1900, 800, spread=.35, up=1.3)
+    tree('linden', 3, 8.6, ((0, 5.9, 0), (3.5, 3.1, 3.5)), 2.7, .27, ((.105, .185, .030), (.205, .290, .055)), .205, 3300, 1150)
+    tree('apple', 5, 4.4, ((0, 3.05, 0), (2.15, 1.5, 2.15)), 1.35, .15, ((.110, .190, .040), (.190, .280, .065)), .150, 2300, 800, spread=.95, fruit=((.62, .060, .040), .062, (.86, .34, .10)))
+    tree('poplar', 8, 11.5, ((0, 6.8, 0), (1.25, 5.6, 1.25)), 2.0, .19, ((.095, .170, .032), (.170, .265, .060)), .185, 2000, 820, spread=.35, up=1.3)
     tree('olive', 11, 3.4, ((0, 2.35, 0), (1.75, 1.35, 1.75)), 1.0, .17, ((.150, .190, .085), (.260, .300, .150)), .135, 1700, 620, spread=.9)
     G = (.12, .21, .045)
     flower('poppy', 21, G, .046, (.80, .060, .028), (.05, .045, .03), 'cup', 5, .40); flower('daisy', 22, G, .030, (.88, .84, .74), (.86, .55, .06), 'star', 7, .24); flower('corn', 23, (.13, .22, .09), .028, (.10, .17, .66), (.12, .06, .30), 'star', 6, .42); flower('lav', 24, (.17, .24, .12), .013, (.30, .17, .56), (.3, .2, .5), 'spike', 13, .38, (.20, .27, .15))

@@ -19,7 +19,7 @@ const FRESH = () => ({ stage: 1, hold: null, pocket: 0, grain: 0, fill: 0, ord: 
 export class Game {
   constructor(w, PB, HB, snd) {
     this.w = w; this.L = w.L; this.A = w.L.anch; this.snd = snd; this.time = 0; this.S = FRESH(); this.nav = new Nav(w.L, w.gy); this.fx = new Fx(w.scene); this.things = new Things(w); this.wind = 0; this.gust = 0; this.nudge = 0; this.omega = 0; this.sail = 0; this.jig = {}; this.fire = 0; this.glow = 0; this.dayT = 0; this.busyT = 0; this.idle = 0; this.queue = null; this.spin = 0; this.R = rng(5); this.shown = {}; this.started = false; this.wv = 0; this.ripe = 0; this.bloomK = 0; this.festT = 0; this.stepD = 0; this.pull = 0; this.lampK = new Float32Array(16); this.hist = [];
-    const mk = (n, v, o) => new Walker(new Actor(new Folk(PB, n, w.scene), o), this.nav, { v }); this.hime = mk('hime', 2.55); this.miller = mk('miller', 1.4, { wide: .13 }); this.baker = mk('baker', 1.4, { wide: .13 }); this.boy = mk('boy', 1.8); this.folk = [this.miller, this.baker, this.boy]; this.birds = new Birds(this, HB); this.sheep = new Sheep(this, HB); this.flyH = new Herd(HB, ['butterfly'], w.scene, 16, 'fly', [1]);
+    const mk = (n, v, o) => new Walker(new Actor(new Folk(PB, n, w.scene), o), this.nav, { v }); this.hime = mk('hime', 2.55); this.miller = mk('miller', 1.4, { wide: .13, squint: .26, ey: -.13 }); this.baker = mk('baker', 1.4, { wide: .13, squint: .08, ey: -.06 }); this.boy = mk('boy', 1.8); this.folk = [this.miller, this.baker, this.boy]; this.birds = new Birds(this, HB); this.sheep = new Sheep(this, HB); this.flyH = new Herd(HB, ['butterfly'], w.scene, 16, 'fly', [1]);
     this.cam = new Cam(w, this.nav); this.places(); this.reset();
   }
   // 建物から、扉・鉢・たる・長いすの場所を出す（造形と同じ式）
@@ -170,6 +170,7 @@ export class Game {
     this.lay(dt); fx.update(dt, U.uWindD.value.x * (.3 + wd * 2), U.uWindD.value.y * (.3 + wd * 2)); this.motion(dt); this.grow(dt); this.light(dt);
     // 目と空
     this.cam.update(dt, a, this.hime.moving); B.draw(w.cam.position); this.sheep.draw(w.cam.position); this.flyH.begin(w.cam.position); for (const b of this.flies) this.flyH.add(b.x, b.y, b.z, b.yaw, 0, 0, b.sit ? .05 : 1, 1, b.k, 1.25, 0, b.sd); this.flyH.end(); U.uMe.value.set(a.x, a.z, 0, .72);
+    for (const f of [this.hime, ...this.folk]) f.a.f.lod(w.cam.position.distanceTo(f.a.f.m.position) * (w.cam.fov / 46));
     if (this.veil > 0) { this.veil -= dt * .8; const k = 1 - Math.abs(this.veil * 2 - 1); if (this.veil < .5 && this.dayT > 3) { this.dayT = .55; } w.white = ss(0, 1, k) ; if (this.veil <= 0) w.white = 0; }
     const g = this.goalDay(); this.dayT = damp(this.dayT, g, .35, dt); if (Math.abs(g - this.dayT) > .0004) setDay(this.dayT); this.sound(dt);
   }

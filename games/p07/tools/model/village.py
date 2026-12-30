@@ -338,7 +338,7 @@ def plaza():
     with m.at((TABLE[0], 0, TABLE[1]), TABLE_ROT):   # 長い食卓
         L = 7.4; [m.box((0, .66, -.40 + .20 * j), (L, .055, .195), 'weathered', (1.15, 1.05, .95), .012) for j in range(5)]
         for x in (-3.0, -1.0, 1.0, 3.0): m.box((x, .60, 0), (.10, .08, .92), 'weathered', bev=.012, grain=2); [m.beam((x, .02, sg * .42), (x, .60, -sg * .30), .09, .10, 'weathered', bev=.012) for sg in (-1, 1)]
-        m.box((0, .30, 0), (6.2, .09, .06), 'weathered', bev=.01); G = tablecloth(L); m.grid(G, 'canvas', cloth_tint(G), G[..., [0, 2]] / .32 * .5); m.grid(G[:, ::-1] - A(0, .006, 0), 'canvas', (.8, .75, .68), G[:, ::-1][..., [0, 2]] / .32 * .5)
+        m.box((0, .30, 0), (6.2, .09, .06), 'weathered', bev=.01); G = tablecloth(L); m.grid(G, 'canvas', cloth_tint(G), cloth_uv(G)); m.grid(G[:, ::-1] - A(0, .006, 0), 'canvas', (.8, .75, .68), G[:, ::-1][..., [0, 2]] / .32 * .5)
         for sg in (-1, 1):
             for x in (-1.9, 1.9):
                 with m.at((x, 0, sg * 1.02)): bench(m, 3.3)
@@ -365,6 +365,8 @@ def plaza():
         with m.at((x, 0, z), r): bench(m, 1.3, mat='weathered'); solid_b(x, z, .7, .2, r, .5, cam=False)
 def tablecloth(L):
     x = np.linspace(-L / 2 + .55, L / 2 - .55, 60); s = np.concatenate([np.linspace(-.86, -.505, 5), np.linspace(-.49, .49, 9), np.linspace(.505, .86, 5)]); X, Q = np.meshgrid(x, s, indexing='ij'); d = np.clip(np.abs(Q) - .50, 0, 1); w = np.sin(X * 7.3 + np.sin(X * 2.1) * 1.4); Z = np.clip(Q, -.505, .505) + np.sign(Q) * d * (.10 + .16 * w); Y = .694 - d * .97 + .002 * noise(np.stack([X * 6, Q * 6, 0 * X], -1), 2); return np.stack([X, Y, Z], -1)[:, ::-1]
+CS = np.concatenate([np.linspace(-.86, -.505, 5), np.linspace(-.49, .49, 9), np.linspace(.505, .86, 5)])
+def cloth_uv(G): return np.stack([G[..., 0], np.broadcast_to(CS, G.shape[:2])], -1) / .32 * .5
 def cloth_tint(G): a = np.abs(((G[..., 0] * 1.0) / .34) % 1 - .5) * 0; t = np.full((*G.shape[:2], 3), 1.18) * np.array([1, .97, .90]); q = np.broadcast_to(np.abs(np.concatenate([np.linspace(-.86, -.505, 5), np.linspace(-.49, .49, 9), np.linspace(.505, .86, 5)]))[None, ::-1], G.shape[:2]); band = (q > .74) & (q < .82); t[band] = np.array([.20, .34, .62]); return t
 def garland(m, a, b, k):
     a, b = A(*a), A(*b); L = np.linalg.norm(b - a); t = np.linspace(0, 1, 25); p = a + (b - a) * t[:, None]; p[:, 1] -= .085 * L * 4 * t * (1 - t) * .55; m.tube(p, .010, 4, 'straw', (.6, .5, .4), cap=False); d = unit(b - a); n = int(L / .46); col = [(.72, .13, .07), (.85, .60, .18), (.16, .30, .55), (.80, .74, .62)]

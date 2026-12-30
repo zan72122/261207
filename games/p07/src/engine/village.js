@@ -19,7 +19,7 @@ void main(){
   #ifdef SAILC
   float bil = sin(aU.x * 25.13 + 1.) ; w.xyz += n * uWind * .02 * sin(uTime * 7. + aP.x * .0004 + aP.y * .0003);
   #endif
-  vW = w.xyz; vN = n; vU = aU * 8.; vL = aP.w; vT = vec4(aT.rgb * aT.rgb * 2., aT.a); float lb = aB.b * aB.b * 6.; vB = vec4(aB.r, aB.g * aB.g * .5, lb * lampAt(w.xz), 0.);
+  vW = w.xyz; vN = n; vU = aU * 8.; vL = aP.w; vT = vec4(aT.rgb * aT.rgb * 2., aT.a); float lb = aB.b * aB.b * 6.; lb /= 1. + lb * .34; vB = vec4(aB.r, aB.g * aB.g * .5, lb * lampAt(w.xz), 0.);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FS = /* glsl */`
