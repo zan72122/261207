@@ -220,11 +220,11 @@ mesh p_body file=data/p_body.msh mat=skin
 curves p_brow file=data/p_brow.crv mat=brow
 curves p_lash file=data/p_lash.crv mat=lash
 mesh p_l_conj file=data/p_l_conj.msh mat=sclera
-mesh p_r_conj file=data/p_r_conj.msh mat=sclera
 mesh p_l_sclera file=data/p_l_sclera.msh mat=sclera
 mesh p_l_cornea file=data/p_l_cornea.msh mat=cornea
 mesh p_l_iris file=data/p_l_iris.msh mat=iris
 mesh p_l_pupil file=data/p_l_pupil.msh mat=pupil
+mesh p_r_conj file=data/p_r_conj.msh mat=sclera
 mesh p_r_sclera file=data/p_r_sclera.msh mat=sclera
 mesh p_r_cornea file=data/p_r_cornea.msh mat=cornea
 mesh p_r_iris file=data/p_r_iris.msh mat=iris
