@@ -239,6 +239,14 @@ export function hum(f, D = .5) {
 }
 // ───────── そのほか：足音・手拍子・きらめき・葉の雨
 export function step(seed) { const r = rng(40 + seed), b = buf(.16); modal(b, 0, [[118 + seed * 9, .9, .07]]); noise(b, 0, .09, t => Math.exp(-t * 60), () => 1500, .7, r, 1, .7); noise(b, .012, .1, t => Math.exp(-t * 45), () => 5200, 1, r, 1, .45); return normalize(b); }
+// 橋の板（コト）と、落ち葉の道（サク）
+export function stepWood(k) { const r = rng(44 + k), b = buf(.2); modal(b, 0, [[330 + k * 62, .9, .09], [905 + k * 120, .32, .045], [1720, .12, .02]]); noise(b, 0, .02, t => Math.exp(-t * 260), () => 2400, .9, r, 1, .35); return normalize(b); }
+export function stepLeaf(k) { const r = rng(47 + k), b = buf(.22); for (let i = 0; i < 9; i++) noise(b, r() * .11, .05, t => Math.exp(-t * 130), () => 2600 + r() * 4200, 1.1, r, 1, .4 + r() * .6); return normalize(b); }
+// 森の声：木は幹がコーンと鳴って葉がさわぐ／しげみはシャラッ／きのこはポン（手拍子と同じ主）
+function rustle(b, at, n, dur, lo, hi, g, r) { for (let i = 0; i < n; i++) { const u = r(), f = lo + r() * (hi - lo); noise(b, at + dur * u * u, .11, t => Math.min(1, t / .006) * Math.exp(-t * 42), () => f, 1.3, r, 1, g * (1 - u * .7) * (.4 + r() * .6)); } return b; }
+export function tree(f) { const r = rng(90), b = buf(.95); modal(b, 0, [[f, .8, .62], [f * 2.02, .2, .3], [f * 3.9, .1, .1], [f * 6.3, .05, .04]]); return normalize(rustle(b, .03, 16, .6, 2200, 5600, .3, r)); }
+export function bush(f) { const r = rng(91), b = buf(.6); modal(b, .01, [[f, .22, .2], [f * 2.01, .08, .1]]); return normalize(rustle(b, 0, 20, .38, 2600, 6400, .6, r)); }
+export function mush(f) { const r = rng(92), b = buf(.42); whistle(b, 0, .36, t => f * (1 + .55 * Math.exp(-t * 55) + .1 * Math.sin(t * 38) * Math.exp(-t * 9)), t => Math.min(1, t / .003) * Math.exp(-t * 13), [1, .22, .06], .8); noise(b, 0, .06, t => Math.exp(-t * 90), () => 1250, 1.3, r, 1, .5); return normalize(b); }
 export function clap(seed) { const r = rng(50 + seed), b = buf(.16); noise(b, 0, .14, t => Math.exp(-t * 48), () => 1150 + seed * 130, 1.4, r, 1, 1); noise(b, 0, .02, t => Math.exp(-t * 300), () => 2600, .8, r, 1, .5); return normalize(b); }
 export function shimmer() { const r = rng(60), b = buf(2.6); noise(b, 0, 2.5, t => Math.min(1, t / .004) * Math.exp(-t * 2.3), t => 9000 - 1200 * t, .6, r, 1, .8); for (let i = 0; i < 26; i++) { const f = 3000 + r() * 7000; modal(b, 0, [[f, .05, .5 + r()]]); } return normalize(b); }
 export function swell() { const r = rng(61), D = 2.2, b = buf(D + .05); noise(b, 0, D, t => Math.pow(t / D, 2.4), t => 2500 + 5500 * t / D, .7, r, 1, 1); return normalize(b); }

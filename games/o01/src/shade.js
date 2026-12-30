@@ -11,13 +11,14 @@ const u = v => ({ value: v });
 export const U = {
   uT: u(0), uBeat: u(0), uPulse: u(0), uSway: u(1), uNoise: u(null), uFog: u(new Color()), uFogSun: u(new Color()), uFogD: u(.02), uMist: u(0), uMistC: u(new Color()),
   uSun: u(new Vector3(0, 1, 0)), uSunC: u(new Color()), uRimC: u(new Color()), uDap: u(.5), uStage: u(new Vector4(0, 3, 0, 0)), uStageC: u(new Color(1, .62, .3)), uBloom: u(0), uDay: u(0),
-  uSkyT: u(new Color()), uSkyH: u(new Color()), uSkyS: u(new Color()), uStar: u(0), uMoon: u(0),
+  uSkyT: u(new Color()), uSkyH: u(new Color()), uSkyS: u(new Color()), uStar: u(0), uMoon: u(0), uMoA: u(new Color()), uMoB: u(new Color()), uMoK: u(0),
 };
 export function initShade() { U.uNoise.value = noiseTex(); }
 export const PARS = `
-uniform float uT,uBeat,uPulse,uSway,uFogD,uMist,uDap,uBloom,uDay,uStar,uMoon; uniform sampler2D uNoise; uniform vec3 uFog,uFogSun,uMistC,uSun,uSunC,uRimC,uStageC,uSkyT,uSkyH,uSkyS; uniform vec4 uStage;
+uniform float uT,uBeat,uPulse,uSway,uFogD,uMist,uDap,uBloom,uDay,uStar,uMoon,uMoK; uniform sampler2D uNoise; uniform vec3 uFog,uFogSun,uMistC,uSun,uSunC,uRimC,uStageC,uSkyT,uSkyH,uSkyS,uMoA,uMoB; uniform vec4 uStage;
 vec3 air(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float e=max(d-9.,0.); float f=1.-exp(-pow(e*uFogD,1.25)); vec3 dir=v/d; float s=pow(max(dot(dir,uSun),0.),5.); 
  float m=uMist*exp(-max(wp.y,0.)*.55)*(1.-exp(-max(d-7.,0.)*.06))*(.55+.9*texture2D(uNoise,wp.xz*.018+vec2(uT*.006,uT*.004)).r); vec3 fc=mix(uFog,uFogSun,s); c=mix(c,fc,f); return mix(c,uMistC,clamp(m,0.,.92)); }
+vec3 mood(vec3 c,vec3 wp,float k){ float n=texture2D(uNoise,wp.xz*.043+.37).g*.75+texture2D(uNoise,wp.xz*.21+wp.y*.13).r*.25; float l=dot(c,vec3(.34,.6,.06)); vec3 m=mix(uMoA,uMoB,smoothstep(.47,.63,n+l*.10))*l*2.5; return mix(c,m,uMoK*k*(.72+.28*smoothstep(.35,.6,n))); }
 float dapple(vec3 wp){ vec2 p=wp.xz-uSun.xz/max(uSun.y,.25)*wp.y; float n=texture2D(uNoise,p*.034+vec2(uT*.004,0.)).r*.6+texture2D(uNoise,p*.09-vec2(uT*.007,uT*.005)).g*.4; return mix(1.,smoothstep(.40,.58,n),uDap); }
 `;
 const VP = `

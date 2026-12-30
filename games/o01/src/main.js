@@ -5,6 +5,7 @@ import { World, at, ang, PHI, R, TOP, H, walkY } from './world.js';
 import { BUILD } from './cast.js';
 import { FX, Wheel, COLOR, colOf } from './fx.js';
 import { makePlace, ORDER } from './places.js';
+import { PathFlowers, Nature, Dream, moodTint } from './living.js';
 import { Music } from './music.js';
 import { TRACKS, ROLE, MOODS } from './score.js';
 const { sin, cos, abs, PI, min, max, floor, exp, hypot, random } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt));
@@ -57,7 +58,7 @@ const girl = new Actor('girl'); girl.sc = 1.06; const bear = new Actor('bear'); 
 bear.p.set(0, TOP, 0);
 function hideAt(a) { const P = places[a.name]; a.state = 'hide'; a.hp = P.hide; a.p.copy(P.hide); a.yaw = P.phi + (P.info.yaw || 0); a.sleep = !!P.info.sleep; a.sc = P.info.big ? .9 : .95; a.peek = 0; a.pt = 0; a.air = 0; a.mv = 0; }
 // 重い準備は、題名を見せながら少しずつ
-const jobs = [() => world.second(), ...ORDER.map(k => () => { places[k] = makePlace(k, scene); }), ...ORDER.map(k => () => { ani[k] = new Actor(k); hideAt(ani[k]); }), () => makeAudio(), () => stageProps()]; let ready = false, warm = null;
+const jobs = [() => world.second(), ...ORDER.map(k => () => { places[k] = makePlace(k, scene); }), ...ORDER.map(k => () => { ani[k] = new Actor(k); hideAt(ani[k]); }), () => makeAudio(), () => stageProps(), () => { flowers = new PathFlowers(scene); nature = new Nature(world); dream = new Dream(bear.e.bubble); moodTint((store.rounds || 0) % MOODS.length, 1); }]; let flowers, nature, dream; let ready = false, warm = null;
 function where(k) { const P = places[k]; if (!P) return { pan: 0, gain: .2 }; const d = ang(P.phi - S.camPhi); return { pan: clamp(sin(d) * 1.5, -.9, .9), gain: max(.13, 1 / (1 + (d / .5) ** 2)), d: abs(d) }; }
 
 /*@意味 舞台の灯り*/ // ── 舞台のかざり（合奏の夜だけ灯る）
@@ -97,9 +98,20 @@ function down(id, x, y) {
   const o = { x, y, x0: x, y0: y, t: gt, kind: 'walk', last: null }; ptr.set(id, o); const sc = music.scene;
   if (sc === 'await' || sc === 'fermata') { o.kind = 'sky'; cue(); return; }
   const h = pick(x, y); if (h && h.P) { o.kind = 'play'; o.last = h.P.T[h.i]; hitPlace(h.P, h.i, x); return; } if (h && h.a) { o.kind = 'play'; o.last = h.a; hitAnimal(h.a, x); return; }
-  if (S.mode === 'walk') { if (h && h.bear) { bearStir(1); music.play('bear', 'snore:0', gt, .12, { rate: 1.25, stop: .3 }); TV2.copy(bear.p).y += 2.4; fx.ring(TV2, 'bear', 1.6); o.kind = 'none'; return; } /*@意味 指：女の子をさわる*/ if (h && h.girl) { girl.joy = .8; girl.sing = .8; music.play('hum', `hum:${[76, 79, 84][floor(random() * 3)] - 5}:0`, gt, .16); o.kind = 'none'; return; } walkTo(x, y); S.hold = true; return; }
+  if (S.mode === 'walk') { if (h && h.bear) { bearStir(1); music.play('bear', 'snore:0', gt, .12, { rate: 1.25, stop: .3 }); TV2.copy(bear.p).y += 2.4; fx.ring(TV2, 'bear', 1.6); o.kind = 'none'; return; } /*@意味 指：女の子をさわる*/ if (h && h.girl) { girl.joy = .8; girl.sing = .8; music.play('hum', `hum:${[71, 74, 79][floor(random() * 3)]}:0`, gt, .2, { hand: true }); music.roll(); o.kind = 'none'; return; } if (touchForest(x, y)) return; walkTo(x, y); S.hold = true; return; }
   o.kind = 'sky'; if (h && h.bear) { hitBear(); return; } if (S.mode === 'encore' && moonHit(x, y)) { dawn(); return; } sky(x, y, 1, o);
 }
+// 森にふれる：花・木・しげみ・きのこは鳴り、遠くの空はやまびこを返す（true なら歩かない）
+function touchForest(x, y) { const edge = abs(x / W - .5) > .3; // 画面のはしは、何にふれてもそちらへ歩く
+  /*@意味 指：おとの花をさわる*/ { let b = -1, bd = min(W, HH) * .055; const o = {}; if (flowers) for (let i = 0; i < 128; i++) if (flowers.on[i] && abs(ang(flowers.phi[i] - S.camPhi)) < .6) { scr(flowers.head(i, TV3), o); const d = hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = i; } } if (b >= 0) { ringFlower(b); return true; } }
+  /*@意味 指：木やきのこをさわる*/ { const o = nature.pick(x, y, S.camPhi, scr, pxAt, cam.position); if (o) { const s = o.s ?? 1, big = o.k === 'tree' ? clamp(1 - (s - .6) / .8, 0, 1) : clamp(1 - (s - .6) / 1, 0, 1); music.nature(o.k, big, panX(x)); nature.shake(o, gt, 1); nature.top(o, TV3); const m = music.moodI;
+    if (o.k === 'tree') { fx.bits(TV3, [['#9ccb4a', '#c9dd62', '#6fae3c'], ['#ff8a3c', '#ffc24a', '#e8622c'], ['#8fd6e0', '#c9b6ff', '#6fb8d0']][m], 9, { spread: 2.2, up: .3, grav: .5, life: 3.4, size: .19 }); fx.spark(TV3, '#fff0b8', 7, { speed: 1.6, size: .26 }); } else if (o.k === 'bush') { fx.bits(TV3, [['#9ccb4a', '#c9dd62'], ['#ff9a3c', '#ffd24a'], ['#8fd6e0', '#c9b6ff']][m], 7, { spread: .7, up: 1.9, grav: 1.1, life: 1.6, size: .15 }); fx.spark(TV3, '#fff0b8', 4, { speed: 1.2, size: .2 }); } else { fx.ring(TV3, '#ffd9a0', .8, { life: .6 }); fx.spark(TV3, '#ffd9a0', 8, { speed: 1.8, size: .24 }); }
+    return o.k !== 'tree' && !edge; } }
+  /*@意味 指：遠くの空へよぶ*/ if (y < HH * .3) { const v = worldAt(x, y, 24); music.yodel(1 - y / (HH * .3), panX(x)); girl.sing = 1; girl.joy = .5; girl.call = gt; TV2.copy(girl.p).y += 1.5; fx.ring(TV2, 'girl', 1.8, { life: 1 }); fx.spark(v, 'girl', 8, { speed: 1.4, size: .4 }); return !edge; }
+  return false;
+}
+const TV3 = new Vector3(), laneOf = (k, s) => { const P = music.pat.get(k) || (music.rec.get(k) || {}).notes; return (P && P.get(s)) ?? 0; };
+function ringFlower(i) { const k = TRACKS[i >> 4], s = i & 15; if (flowers.e.array[i * 3 + 2] > .6) return; flowers.hit(k, s); music.voice(k, laneOf(k, s), music.chordAt(music.stepN - 1), 0, gt, .95, 1, null, false, 3); flowers.head(i, TV3); fx.ring(TV3, k, .9); fx.spark(TV3, k, 7, { speed: 1.5, size: .26 }); const a = ani[k]; if (a && a.state === 'follow') a.sing = .8; }
 /*@意味 指：くまをさわる*/ function hitBear() { bear.sing = 1; bear.joy = .5; const i = (S.bb = ((S.bb || 0) + 1) % 2); bear.hit = [gt, i]; const q = music.scene === 'finale' ? 0 : 0; music.play('bear', 'drum:' + i, gt + q, .5, { level: 1 }); TV2.copy(bear.p).y += 1.1; fx.ring(TV2, 'bear', 2.6); fx.spark(TV2, 'bear', 12, { speed: 3 }); }
 function move(id, x, y) { const o = ptr.get(id); if (!o) return; const dx = x - o.x, dy = y - o.y; o.x = x; o.y = y; S.idle = 0; S.touchT = gt; if (S.mode === 'title') return;
   if (o.kind === 'walk' && S.mode === 'walk') { const h = pick(x, y, 1); if (h && h.P && h.i >= 0 && h.P.T[h.i] !== o.last && hypot(x - o.x0, y - o.y0) > 24) { o.last = h.P.T[h.i]; o.kind = 'play'; hitPlace(h.P, h.i, x); return; } walkTo(x, y); return; }
@@ -115,7 +127,10 @@ for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) cv
 function on(e) {
   const a = ani[e.track];
   switch (e.type) {
-    case 'note': if (a && (a.state === 'follow' || a.state === 'seat' || a.state === 'leap')) { a.sing = max(a.sing, e.solo ? 1 : .8); a.dirty = 1; TV2.copy(a.p).y += a.e.h * .95; if (random() < .8) fx.spark(TV2, e.track, e.solo || e.fill ? 6 : 2, { speed: e.solo ? 1.8 : .7, up: .9, size: .24, life: .7 }); } if (e.s !== undefined) wheel.hit(e.track, e.s); break;
+    case 'note': if (a && (a.state === 'follow' || a.state === 'seat' || a.state === 'leap')) { a.sing = max(a.sing, e.solo ? 1 : .8); a.dirty = 1; TV2.copy(a.p).y += a.e.h * .95; if (random() < .8) fx.spark(TV2, e.track, e.solo || e.fill ? 6 : 2, { speed: e.solo ? 1.8 : .7, up: .9, size: .24, life: .7 }); } if (e.s !== undefined) { wheel.hit(e.track, e.s); flowers && flowers.hit(e.track, e.s); } dream && dream.hit(e.track); break;
+    case 'flower': { flowers.hit(e.track, e.s); if (a) a.sing = max(a.sing, .7); flowers.head(TRACKS.indexOf(e.track) * 16 + e.s, TV2); fx.ring(TV2, e.track, .8, { life: .7 }); fx.spark(TV2, e.track, 6, { speed: 1.2, up: .8, size: .26 }); break; }
+    /*@意味 やまびこ*/ case 'echo': { const v = at(S.camPhi + PI + (e.pan > 0 ? .5 : -.5) * (1 - e.i * .12), 17 + e.i * 6, 11.4 + e.i * .8); for (let i = 0; i < 2; i++) fx.ring(v, 'girl', 6.5 - e.i * .8, { delay: i * .2, life: 1.5, a: 1 - e.i * .2 }); fx.spark(v, 'girl', 10 - e.i * 3, { speed: 1.4, size: .5 }); break; }
+    /*@意味 地面の足音*/ case 'step': if (e.g === 2) fx.bits(TV2.copy(girl.p).setY(girl.p.y + .08), ['#e8562c', '#ff9a30', '#ffcf45'], 4, { kind: 1, up: 1.5, side: .6, size: .16, life: 1.1, grav: 1.6 }); else if (e.g === 1) { world.ripple(girl.p.x + cos(S.phi) * .4, girl.p.z - sin(S.phi) * .4 - .9, .6); } break;
     /*@意味 呼び声の輪*/ case 'call': { const P = places[e.track]; if (!P || P.gone) break; const w = P.world(0, 1.9, .6); for (let i = 0; i < 3; i++) fx.ring(w, e.track, 1.25 + i * .35, { delay: i * .24, life: 1.25, a: .8, thin: 1 }); P.T.forEach((t, i) => setTimeoutG(i * .12, () => { if (t.hit > .6) { t.hit = .12; t.glow = .8; fx.spark(t.wp, e.track, 2, { speed: .5, size: .3 }); } })); ani[e.track].pt = max(ani[e.track].pt || 0, .55); break; }
     case 'join': join(e); break;
     /*@意味 鼻ちょうちん*/ case 'snore': bear.sn = [e.t, e.k]; break;
@@ -129,7 +144,7 @@ function on(e) {
     case 'drum': { const i = e.i; bear.hit = [gt, i === 2 ? (S.rr = 1 - (S.rr || 0)) : i]; bear.sing = max(bear.sing, i === 0 ? .8 : .4); if (i === 0) { S.kick = 1; world.stumpU.uHit.value = 1; TV2.copy(bear.p); TV2.y = TOP + .06; fx.ring(TV2, 'bear', 4.4, { flat: 1, life: .8, a: .6 }); } break; }
     case 'bar': if (S.sec === 'C' || S.sec === 'end') burst(); break;
     case 'lead': if (S.mode === 'stage') { const u = (e.m - 64) / 20, v = new Vector3(lerp(-4.5, 4.5, random()), TOP + 3.2 + u * 2.6, -1.5).applyAxisAngle(UP, S.A0); fx.spark(v, '#ffe29a', 3, { speed: .5, size: .3, life: 1.1, grav: -.3 }); } break;
-    case 'clap': for (const k in ani) if (random() < .5) ani[k].wob = .3; break;
+    case 'clap': world.clapU.uClap.value = 1; for (const k in ani) if (random() < .5) ani[k].wob = .3; break;
     case 'fermata': S.sec = 'fermata'; S.awaitT = gt; break;
     case 'finish': S.sec = 'end'; S.flash = 1.4; S.secT = gt; petals(90); for (let i = 0; i < 6; i++) setTimeoutG(i * .22, burst); for (const k in ani) ani[k].joy = 5; girl.joy = 5; bear.joy = 5; break;
     case 'after': encore(); break;
@@ -146,6 +161,7 @@ function encore() { S.mode = 'encore'; S.sec = 'encore'; S.encT = gt; music.enco
 /*@意味 月*/ const moonV = new Vector3(), moonHit = (x, y) => { const o = scr(moonV); return o.z < 1 && hypot(o.x - x, o.y - y) < HH * .3 && gt - S.encT > 2; };
 /*@意味 指：月をさわる*/ function dawn() { if (S.mode !== 'encore') return; S.mode = 'dawn'; S.dawnT = gt; S.tkT = 6; girl.joy = 1; music.play('fx', 'swell', gt, .08); [72, 76, 79, 84, 88, 91].forEach((m, i) => music.play('fx', `bell:${m}`, gt + i * .16, .12)); fx.spark(worldAt(W / 2, HH * .3, 13), '#ffe6a0', 40, { speed: 4, size: .4 }); }
 function newRound() { S.round++; music.reset((store.rounds || S.round) % MOODS.length); for (const [k] of [...ani_()]) { wheel.sync(k, new Map()); } follow.length = 0; for (const k of ORDER) { const a = ani[k]; places[k].gone = false; fx.spark(a.p.clone().setY(a.p.y + .5), k, 14, { speed: 2.4 }); hideAt(a); a.vis = .01; } S.n = 0; S.tk = S.tkT = 0; S.tkT = .1; S.mode = 'walk'; S.sec = ''; S.phi = S.tphi = S.A0 - .36; S.camPhi = S.A0; S.base = min(.5, S.round * .2); bear.sleep = true; bear.e.bubble.visible = true; girl.state = 'walk'; wheelMode(0); S.solo = null; }
+const places_leaf = () => PHI[ORDER.indexOf('leaf')];
 const ani_ = () => Object.entries(ani);
 /*@意味 空に残る曲*/ // ── 空に残る曲（ちいさな輪の星）
 const stars = []; function addStar(song, fresh) { if (!wheel) return; const w = new Wheel(scene); w.m.scale.setScalar(.001); for (const [k, P] of song.p) w.sync(k, new Map(P)); const i = stars.length % 6; stars.push({ w, i, t: fresh ? 0 : 1, song }); if (stars.length > 6) { const o = stars.shift(); scene.remove(o.w.m); } }
@@ -175,7 +191,8 @@ function update(dt) {
   // 歩く（スキップのはねは音楽の拍に合わせる）
   if (S.mode === 'walk' || S.mode === 'title') {
     const d = ang(S.tphi - S.phi), go = abs(d) > .012; if (go) { S.dir = d > 0 ? 1 : -1; } if (S.hold) for (const o of ptr.values()) if (o.kind === 'walk') walkTo(o.x);
-    S.spd = damp(S.spd, go ? min(.2, abs(d) * 2.2) : 0, 7, dt); S.phi += clamp(d, -S.spd * dt, S.spd * dt); S.sdir = damp(S.sdir, S.dir, 2.4, dt); if (music) music.walking = S.spd > .05;
+    S.spd = damp(S.spd, go ? min(.2, abs(d) * 2.2) : 0, 7, dt); S.phi += clamp(d, -S.spd * dt, S.spd * dt); S.sdir = damp(S.sdir, S.dir, 2.4, dt); if (music) { music.walking = S.spd > .05; music.ground = abs(ang(S.phi - PHI[4])) < .105 ? 1 : abs(ang(S.phi - places_leaf())) < .2 ? 2 : 0; }
+    if (flowers && S.mode === 'walk') { if (S.phi0 !== undefined) for (const i of flowers.passed(S.phi0, S.phi)) music.bloom(TRACKS[i >> 4], laneOf(TRACKS[i >> 4], i & 15), i & 15); S.phi0 = S.phi; }
     girl.mv = damp(girl.mv, S.spd > .04 ? 1 : 0, 8, dt); girl.p.copy(pol(S.phi, R)); girl.face(S.phi + (girl.mv > .3 ? S.dir * 1.12 : S.mode === 'walk' && S.near && S.nd < .4 ? (ang(S.near.phi - S.phi) > 0 ? .42 : -.42) : S.dir * .3), 8, dt);
     let nr = null, nd = 9; for (const k of ORDER) { const P = places[k]; if (!P || P.gone) continue; const q = abs(ang(P.phi - S.phi)); if (q < nd) { nd = q; nr = P; } } S.near = nr; S.nd = nd; const at_ = nr && nd < .4 && S.mode === 'walk'; S.focus = damp(S.focus, at_ ? (gt - nr.hot < 6 ? 1 : .35) : 0, 2.2, dt);
     girl.lookY = at_ && girl.mv < .4 ? ang(nr.phi - S.phi) * 2.2 - S.dir * .1 : girl.mv < .4 && S.mode === 'title' ? -.1 : 0;
@@ -208,6 +225,7 @@ function update(dt) {
   S.stage = damp(S.stage, S.sec === 'gather' || S.sec === 'await' ? .7 : stageOn || S.sec === 'end' ? 1.45 : 0, 1.1, dt); U.uStage.value.set(sin(S.A0) * 7.4, TOP + 4.6, cos(S.A0) * 7.4, S.stage * 1.45 * (1 + .28 * S.kick + .5 * S.flash)); lampU.value = damp(lampU.value, S.sec === 'gather' || stageOn || S.mode === 'stage' ? 1.7 : 0, .7, dt); if (stageG) stageG.visible = lampU.value > .02;
   if ((S.sec === 'C' || S.sec === 'end') && random() < dt * 9) petals(1); if (S.mode === 'encore' && gt - S.encT > 70 && S.idle > 30) dawn(); if (S.mode === 'dawn' && gt - S.dawnT > 5.2) newRound();
   stars.forEach((s, i) => { s.t = min(1, s.t + dt * .35); const a = a0 + [-.52, .5, -.95, .9, -.3, .3][s.i], v = s.w.m, u = ss(0, 1, s.t), y = 9.6 + [0, .7, .2, .4, 2.3, 2.6][s.i]; v.position.set(sin(a + PI) * lerp(3, 19, u), lerp(6, y, u), cos(a + PI) * lerp(3, 19, u)); v.rotation.set(0, a0, 0); v.scale.setScalar(lerp(4.7, 1.25, u) * (s.on ? 1.15 : 1)); s.w.u.uA.value = .5 + .4 * U.uStar.value; s.w.update(dt, music && music.started ? music.pos(gt) : gt * 1.8); });
+  if (flowers) { flowers.m.visible = S.mode === 'walk' || S.mode === 'title' || S.mode === 'hush'; if (flowers.m.visible) flowers.update(dt, wheel, laneOf); nature.update(gt); dream.update(dt, music.order, music.started ? music.pos(gt) / 32 : 0); moodTint(S.mode === 'dawn' ? (store.rounds || 0) % MOODS.length : music.moodI, 1 - exp(-dt * .9)); world.clapU.uClap.value *= exp(-dt * 7); }
   for (const k of ORDER) if (places[k]) places[k].update(dt, b, U.uPulse.value);
   if (random() < dt * .8 && S.mode !== 'stage') { const v = at(S.camPhi + (random() - .5) * .8, 10 + random() * 7, 6.5); fx.bits(v, ['#9ccb4a', '#c9dd62', '#e9d56a'], 1, { life: 7, up: -.1, grav: .55, size: .16 }); }
   fx.uF.uC.value.set(sin(S.camPhi) * 11, stageOn ? 1.4 : 0, cos(S.camPhi) * 11); fx.update(dt); camera(dt); world.follow(C.phi, at(C.phi, S.mode === 'walk' || S.mode === 'title' ? 13.5 : 3));
@@ -218,7 +236,7 @@ function slotPos(a) { const N = S.near; if (S.mode === 'walk' && N && S.nd < .27
   const i = a.slot, row = i >> 1, col = i & 1; return pol(S.phi - S.sdir * (.085 + row * .066 + col * .022), R + (col ? .62 : -.72) - (1 - abs(S.sdir)) * (row * .25 + .2)); }
 function bearUp(b, dt, groove, on_) {
   const e = bear.e, A = e.parts.arm; bear.face(S.mode === 'walk' || S.mode === 'title' ? S.camPhi + .2 : C.phi, 1.2, dt); stir *= exp(-dt * 2.2); const nodT = bear.sleep ? .34 : 0; bear.nod = damp(bear.nod || 0, nodT, 3, dt); const g = bear.sleep ? 0 : groove * .8; bear.lookY = !bear.sleep && S.sec === 'B' && S.solo ? clamp(SEAT[S.solo][0] * .18, -.5, .5) : 0; bear.pose(b, dt, g); e.q.position.y = min(e.q.position.y, .14);
-  if (bear.sleep) { const [t0, k] = bear.sn || [gt - 1, 0], u = clamp((gt - t0) / 1.9, 0, 1), br = k ? 1 - ss(0, 1, u) : ss(0, 1, u); e.q.scale.set(1 + br * .035, 1 + br * .045, 1 + br * .05); e.head.rotation.x = .34 - br * .1; e.head.rotation.z = .12 + stir * .12 * sin(gt * 22); const bs = (k ? .1 + .3 * ss(0, .9, u) : .4 - .28 * ss(0, .6, u)) * (1 + S.n * .05) * (1 + .12 * stir * sin(gt * 30)); e.bubble.scale.setScalar(bs); e.bubble.position.set(.2, -.2 - bs * .1, .66 + bs * .8); e.bubble.visible = true; A.forEach(a => { a.rotation.z = a.userData.s * .1; a.rotation.x = -.25; }); }
+  if (bear.sleep) { const [t0, k] = bear.sn || [gt - 1, 0], u = clamp((gt - t0) / 1.9, 0, 1), br = k ? 1 - ss(0, 1, u) : ss(0, 1, u); e.q.scale.set(1 + br * .035, 1 + br * .045, 1 + br * .05); e.head.rotation.x = .34 - br * .1; e.head.rotation.z = .12 + stir * .12 * sin(gt * 22); const bs = (k ? .1 + .3 * ss(0, .9, u) : .4 - .28 * ss(0, .6, u)) * (1 + S.n * .1) * (1 + .12 * stir * sin(gt * 30)); e.bubble.scale.setScalar(bs); e.bubble.position.set(.2, -.2 - bs * .1, .66 + bs * .8); e.bubble.visible = true; A.forEach(a => { a.rotation.z = a.userData.s * .1; a.rotation.x = -.25; }); }
   else { const w = gt - (bear.wokeT || 0); if (w < 3.4 && S.sec === 'hush') { const y = ss(.3, 1.2, w) * (1 - ss(2.2, 3.2, w)); e.head.rotation.x = -.35 * y; e.head.open.visible = y > .1; e.head.smile.visible = y <= .1; e.head.open.scale.y = .1 + .2 * y; A.forEach(a => { a.rotation.z = a.userData.s * (.1 + 2.4 * y); }); e.head.eyes.forEach(q => q.scale.y = q.userData.s * (y > .2 ? .13 : 1)); }
     else if (on_ || S.sec === 'gather') { const h = bear.hit; A.forEach((a, i) => { const hit = h && h[1] === i ? exp(-(gt - h[0]) * 7) : 0, rdy = S.sec === 'gather' || S.mode === 'encore' ? .5 : 1; a.rotation.x = lerp(-.3, -1.35, rdy) + hit * .95; a.rotation.z = a.userData.s * (lerp(.1, .28, rdy) - hit * .75); if (bear.joy > .1 && S.sec === 'end') { a.rotation.z = a.userData.s * (2.3 + .3 * sin(gt * 12)); a.rotation.x = -.2; } }); const hh = h ? exp(-(gt - h[0]) * 9) : 0; e.q.scale.x += hh * .05; e.q.scale.z += hh * .06; e.q.scale.y -= hh * .05; } }
 }
@@ -232,5 +250,5 @@ function loop(t) {
   update(dt); if (S.half) { rd.shadowMap.autoUpdate = false; rd.shadowMap.needsUpdate = (S.hf = !S.hf); } render(); work(ready ? 5 : 14);
 }
 const api = window.__game = { S, perf, state: () => ({ mode: S.mode, sec: S.sec, n: S.n, scene: music && music.scene, t: gt, phi: S.phi, order: music ? [...music.order] : [], pats: music ? [...music.pat].map(([k, p]) => [k, [...p]]) : [], lift: music && music.lift, near: S.near && S.near.track, round: S.round, mood: music && music.moodI, songs: store.songs.length, beads: wheel.on.reduce((a, x) => a + (x ? 1 : 0), 0), calls: rd.info.render.calls, tris: rd.info.render.triangles, dpr, ctx: ctx && ctx.state }),
-  step(sec, dt = 1 / 30) { for (let i = 0, n = Math.round(sec / dt); i < n; i++) update(dt); return gt; }, draw() { render(); }, finishLoad() { while (!ready) work(1e9); }, down, move, up, targets: k => places[k].T.map(t => scr(t.wp)), animal: k => scr(ani[k].p.clone().setY(ani[k].p.y + .55)), moon: () => scr(moonV), bearXY: () => scr(bear.p.clone().setY(bear.p.y + 1.5)), goto(k) { S.phi = S.tphi = PHI[ORDER.indexOf(k)] - .17; S.camPhi = PHI[ORDER.indexOf(k)] - .05; follow.forEach(a => a.p.copy(slotPos(a))); }, get music() { return music; }, get ani() { return ani; }, girl, bear, world, fx, wheel, cam, rd, THREEinfo: rd.info };
+  step(sec, dt = 1 / 30) { for (let i = 0, n = Math.round(sec / dt); i < n; i++) update(dt); return gt; }, draw() { render(); }, finishLoad() { while (!ready) work(1e9); }, down, move, up, targets: k => places[k].T.map(t => scr(t.wp)), animal: k => scr(ani[k].p.clone().setY(ani[k].p.y + .55)), moon: () => scr(moonV), bearXY: () => scr(bear.p.clone().setY(bear.p.y + 1.5)), goto(k) { S.phi = S.tphi = PHI[ORDER.indexOf(k)] - .17; S.camPhi = PHI[ORDER.indexOf(k)] - .05; follow.forEach(a => a.p.copy(slotPos(a))); }, get music() { return music; }, get ani() { return ani; }, get living() { return { flowers, nature, dream }; }, girl, bear, world, fx, wheel, cam, rd, THREEinfo: rd.info };
 if (!MANUAL) requestAnimationFrame(loop); else { update(.001); render(); }
