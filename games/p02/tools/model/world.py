@@ -17,6 +17,15 @@ def scenes():
     try:
         import islands; islands.build(sc, nav)
     except ImportError: pass
+    # 島の止まり場所：岩・棚・柱の上向きの頂点から、間をあけて拾う
+    r = np.random.default_rng(4); P = list(sc.data.get('perch', []))
+    for z, (nm, mats) in enumerate(dict(forest=('cliff', 'bark', 'oak'), sea=('cliff', 'coral', 'oak'), star=('trim', 'cliff', 'ashlar')).items()):
+        cx, cz = islands.SPOT[nm][0], islands.SPOT[nm][1]; c = polar(cx, cz) if np.ndim(cx) == 0 else np.array(cx); q = [p.pos[p.nrm[:, 1] > .94] for p in sc.patches if p.group.split('.')[0] == nm and p.mat in mats]; q = np.concatenate(q); g = np.interp(np.hypot(q[:, 0] - c[0], q[:, 2] - c[2]), [0, 12], [0, 0]) + islands.SPOT[nm][2]; q = q[(q[:, 1] > g + .75) & (q[:, 1] < g + 6)]; got = []
+        for k in r.permutation(len(q)):
+            if all(np.linalg.norm(q[k] - o) > .42 for o in got): got.append(q[k])
+            if len(got) >= 46: break
+        print('perch', nm, len(got)); P += [(*o, r.uniform(0, TAU), 3 + z) for o in got]
+    sc.data['perch'] = P
     for p in sc.patches:   # 面の表裏を法線に合わせる
         a, b, c = p.pos[p.tri[:, 0]], p.pos[p.tri[:, 1]], p.pos[p.tri[:, 2]]; w = np.einsum('ij,ij->i', np.cross(b - a, c - a), p.nrm[p.tri].mean(1)) < 0
         if w.any(): p.tri = p.tri.copy(); p.tri[w] = p.tri[w][:, ::-1]
@@ -83,6 +92,13 @@ def pack(work, out):
         else: d['l3'] = put(np.concatenate([enc(np.concatenate([pt[o:o + len(p.pos)] for p, o in ps])), np.full((len(pos), 1), 255, np.uint8)], 1), 'u1')
         if any(p.anchor is not None for p, _ in ps): d['anchor'] = put(np.concatenate([p.anchor if p.anchor is not None else p.pos * 0 for p, _ in ps]), '<f4')
         d['idx'] = put(tri, '<u4' if len(pos) > 65535 else '<u2'); d['i32'] = len(pos) > 65535; meshes.append(d)
+    # 動くもの用の光：歩けないます目は、となりの歩けるます目で埋める
+    k = 4; n = nav.n // k; g0 = nav.ok.reshape(n, k, n, k).max((1, 3)) > 0; far = {'grid0': (.95, .30, .02), 'gridhi': (.95, .28, .02)}
+    for i, name in enumerate(('grid0', 'grid1', 'grid2', 'grid3', 'gridhi')):
+        o, m = extra[name]; G = pt[o:o + m].reshape(n, n, 3).copy(); ok = g0.copy()
+        for it in range(9):
+            pad = np.pad(np.where(ok[..., None], G, 0), ((1, 1), (1, 1), (0, 0))); w = np.pad(ok.astype(float), 1); S = sum(np.roll(pad, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1))[1:-1, 1:-1]; Wt = sum(np.roll(w, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1))[1:-1, 1:-1]; nw = ~ok & (Wt > 0); G[nw] = S[nw] / Wt[nw][:, None]; ok |= nw
+        G[~ok] = far.get(name, (.72, .34, .02)); pt[o:o + m] = G.reshape(-1, 3)
     inst = {}
     for name, a in sc.inst.items(): a = np.asarray(a, float); inst[name] = dict(d=put(a, '<f4'), w=a.shape[1])
     for name, (o, n) in extra.items(): inst['l3_' + name] = dict(d=put(enc(pt[o:o + n]), 'u1'), w=3)

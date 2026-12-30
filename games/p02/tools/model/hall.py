@@ -416,7 +416,7 @@ def furniture(sc, nav):
     # 花台
     for i, k in enumerate((1, 5, 7, 11)):
         a = (k + .5 * (1 if k in (1, 7) else -1)) * BAY
-    garden_props(sc, nav); lawn(sc)
+    garden_props(sc, nav); lawn(sc); birds_place(sc, nav)
 
 
 def stack(sc, base, n, seed, yaw=0.0):
@@ -444,7 +444,7 @@ def garden_props(sc, nav):
     # 種の鉢（鳥の餌場）：低い石の水盤。まわりが広く空いている
     c = v(0, 0, 18.7)
     bowl = join([lathe([(.30, 0), (.30, .08), (.20, .14), (.13, .22), (.12, .40), (.17, .48), (.44, .60), (.50, .68), (.52, .72)], n=40, uv=(1, np.linspace(.72, .98, 9))), lathe([(.52, .72), (.49, .735), (.45, .70), (.30, .63), (.0, .60)], n=40, uv=(1, np.linspace(.8, .9, 5)))])
-    sc.add(bowl.move(c), 'trim'); seed = lathe([(.44, .685), (.30, .705), (.0, .725)], n=32, uv=(2, 1)); seed.pos += (np.random.default_rng(1).random(seed.pos.shape) - .5) * .006; sc.add(seed.move(c), 'seed'); nav.block_disk(c[0], c[2], .62)
+    sc.add(bowl.move(c), 'trim'); seed = lathe([(.455, .700), (.30, .735), (.02, .755)], n=32, uv=(2, 1)); seed.pos += (np.random.default_rng(1).random(seed.pos.shape) - .5) * .006; sc.add(seed.move(c), 'seed'); nav.block_disk(c[0], c[2], .62)
     sc.touch('seedbowl', 'seeds', c + v(0, .6, 0), r=.62, stand=c + v(0, 0, 1.15))
     # 鐘
     c = polar(.40, 16.6); posts = [tube(np.stack([np.full(6, x), np.linspace(0, 1.95, 6), np.full(6, 0)], 1), np.linspace(.055, .042, 6), n=9, uv=(.3, .6)) for x in (-.55, .55)]
@@ -463,6 +463,26 @@ def garden_props(sc, nav):
     for s in (-1, 1):
         for a in (0, np.pi / 2, np.pi, np.pi * 1.5):
             c = polar(a + s * .205, 11.0); sc.add(urn.copy().move(c), 'trim'); nav.block_disk(c[0], c[2], .42); sc.inst.setdefault('urns', []).append((c[0], .78, c[2]))
+
+
+def birds_place(sc, nav):
+    """とまり木の輪（真鍮。鎖で天井から下がる）、ふくろうの止まり木、止まれる場所の一覧"""
+    R = 2.75; ps = []; a = np.linspace(0, TAU, 97); ps.append(tube(polar(a, R), np.full(97, .040), n=10, uv=(.3, 1))); ps.append(tube(polar(a, R, -.17), np.full(97, .018), n=7, uv=(.2, 1)))
+    for i in range(48): t = i / 48 * TAU; ps.append(tube(np.array([polar(t, R, -.03), polar(t + .02, R + .012, -.10), polar(t, R, -.165)]), np.full(3, .008), n=5, uv=(.1, 1)))
+    for i in range(4):
+        t = i / 4 * TAU + np.pi / 4; ps.append(ball(.095, 18, 12).move(polar(t, R, 0))); ps.append(lathe([(.0, -.40), (.018, -.385), (.035, -.33), (.016, -.28), (.012, -.17)], n=12, uv=(.2, 1)).move(polar(t, R)))
+        # 鎖：楕円の輪をつなぐ
+        L = 8.6; m = 62; d = norm(polar(t, 2.9 - R, L)); e = np.linspace(0, TAU, 8)
+        for j in range(m): c = polar(t, R, .09) + d * (L * (j + .5) / m); u = polar(t + (np.pi / 2 if j % 2 else 0), 1.0); ps.append(tube(c + u * (np.cos(e) * .034)[:, None] + d * (np.sin(e) * .086)[:, None], np.full(8, .0085), n=3, uv=(.1, 1)))
+    sc.node('ring', (0, 4.75, 0), 0, [(join(ps), 'brass')])
+    c = polar(-.74, 3.45); st = join([lathe([(.19, 0), (.19, .03), (.14, .06), (.055, .10), (.035, .18), (.05, .24), (.030, .32), (.028, .78), (.045, .84), (.030, .90), (.034, .97), (.0, .985)], n=24, uv=(.5, .6)), tube(np.stack([np.linspace(-.24, .24, 9), .985 + .012 * np.cos(np.linspace(-3, 3, 9)), np.zeros(9)], 1), np.interp(np.linspace(0, 1, 9), [0, .1, .9, 1], [.030, .022, .022, .030]), n=10, uv=(.2, .6))]); sc.add(st.turn(-.74).move(c), 'walnut'); nav.block_disk(c[0], c[2], .24); sc.data['owl'] = [(c[0], 1.0, c[2], -.74 + .25)]; sc.touch('owl', 'owl', c + v(0, 1.22, 0), r=.34, stand=polar(-.74, 4.35))
+    P = []; r = np.random.default_rng(6); arc = lambda R, y, a0, a1, n, z, inw: [P.append((*polar(t, R, y), t + (np.pi if r.random() < inw else 0), z)) for t in np.linspace(a0, a1, n)]
+    arc(8.14, 5.42 + .785, 0, TAU * 59 / 60, 60, 0, .8); gap = 1.25 / RT; S = .56
+    for a0, a1 in ((S, np.pi / 2 - gap), (np.pi / 2 + gap, np.pi - gap), (np.pi + gap, np.pi * 1.5 - gap), (np.pi * 1.5 + gap, TAU - S)): arc(RT, .745, a0 + .05, a1 - .05, 13, 1, .5)
+    arc(10.45, 10.14 + .705, 0, TAU * 71 / 72, 72, 2, .3)
+    c = polar(.40, 16.6); [P.append((*(c + rot_y(v(q * .7, 2.075 + .11 * np.cos(q * 1.57), 0), .40)), .40 + (np.pi if i % 2 else 0), 1)) for i, q in enumerate(np.linspace(-1, 1, 6))]; b = v(0, 0, 18.7); [P.append((*(b + polar(t, .505, .735)), t + np.pi, 6)) for t in np.arange(8) / 8 * TAU]
+    for q in sc.inst['urns']: P.append((q[0] + .33, .84, q[2], r.uniform(0, TAU), 1))
+    sc.data['perch'] = P
 
 
 def lawn(sc):

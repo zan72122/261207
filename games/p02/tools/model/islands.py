@@ -183,8 +183,8 @@ def table_coral(R, H, seed):
 
 def clam_half(R, up=True):
     """大きな二枚貝の片側。蝶番が原点、口は +z"""
-    u = np.linspace(-1, 1, 57); t = np.linspace(0, 1, 14); U, T = np.meshgrid(u, t, indexing='ij'); an = U * 1.38; rib = np.cos(U * np.pi * 5.0); Rr = R * (.86 + .14 * np.cos(U * 1.3)) * (1 + .10 * rib * T ** 2); d = Rr * T
-    X = np.sin(an) * d * 1.12; Z = (np.cos(an) * d + .16 * R * T) ; Y = R * (.60 * np.sin(T * np.pi * .56) * (1 - .55 * U ** 2) + .10 * rib * T ** 1.3) * 1.0; Y -= Y[:, -1:] * T ** 6 * (1.0 - .0) ; Y += .085 * R * rib * T ** 6
+    u = np.linspace(-1, 1, 57); t = np.linspace(0, 1, 14); U, T = np.meshgrid(u, t, indexing='ij'); an = U * 1.38; rib = np.cos(U * np.pi * 5.0); ry = rib if up else -rib; Rr = R * (.86 + .14 * np.cos(U * 1.3)) * (1 + .10 * rib * T ** 2); d = Rr * T
+    X = np.sin(an) * d * 1.12; Z = (np.cos(an) * d + .16 * R * T) ; Y = R * (.60 * np.sin(T * np.pi * .56) * (1 - .55 * U ** 2) + .10 * ry * T ** 1.3) * 1.0; Y -= Y[:, -1:] * T ** 6 * (1.0 - .0) ; Y += .085 * R * ry * T ** 6
     P = np.stack([X, Y, Z], -1); UV = np.stack([U * 2, T * 2], -1); o = orient(grid(P, UV), (0, -5 * R, 0)); lines = .80 + .20 * np.sin(T.ravel() * 46) * (T.ravel() > .15); o.tint((np.array([.98, .90, .78]) * lines[:, None])); P2 = P.copy(); P2[..., 1] -= .035 * R * (1 - T ** 8); P2[..., 0] *= .975; i = orient(grid(P2, UV), (0, 5 * R, 0)); i.tint(lerp(np.array([.80, .42, .46]), np.array([1.1, .98, .92]), T.ravel()[:, None] ** 1.5)); g = join([o, i])
     if not up: g.pos[:, 1] *= -1; g.nrm[:, 1] *= -1; g.tri = g.tri[:, ::-1].copy()
     return g
