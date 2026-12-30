@@ -24,7 +24,7 @@ export class Stations {
   update(dt, t, hint, play, eye, me) {
     for (const s of this.S) {
       if (!s.held) { s.vel *= Math.exp(-dt * (s.done ? .0 : 3.2)); if (s.done) s.vel += (1.5 - s.vel) * Math.min(1, dt * 1.5); s.ang += s.vel * dt; } s.wheel.rotation.z = -s.ang; s.pulse = Math.max(0, s.pulse - dt * 1.8); const call = s === hint && !s.done ? .5 + .5 * Math.sin(t * 3.1) : 0; s.wheel.scale.setScalar(1 + s.pulse * .10 + (s.held ? 0 : call * .08));
-      /* 回し終えた歯車は光を落として静かに回る。これからの歯車だけが、呼ぶように明滅する */ s.uw.uGlow.value = s.pulse * .8 + call * .34; s.us.uGlow.value = s.pulse * .3 + call * .08; s.uw.uEmit.value = s.done ? .38 : .30 + call * 1.7 + s.pulse * 1.5;
+      /* 回し終えた歯車は光を落として静かに回る。これからの歯車だけが、呼ぶように明滅する */ s.uw.uGlow.value = s.pulse * .8 + call * .34; const pt = s.done ? 0 : Math.min(1, s.turn); s.pet = (s.pet || 0) + (pt - (s.pet || 0)) * (1 - Math.exp(-dt * (s.done ? 1.2 : 9))); s.uw.uPet.value = s.pet; s.us.uGlow.value = s.pulse * .3 + call * .08; s.uw.uEmit.value = s.done ? .38 : .30 + call * 1.7 + s.pulse * 1.5;
       const D = eye ? Math.hypot(eye.x - s.center.x, eye.z - s.center.z) : 9, d = me ? Math.hypot(me.x - s.center.x, me.z - s.center.z) : 9, k = play && !s.done ? (s === hint ? 1 : .42) * Math.min(1, Math.max(0, (D - 1.6) / 3)) * Math.min(1, Math.max(.10, (d - .8) / 2.6)) : 0; s.bk += (k - s.bk) * (1 - Math.exp(-dt * 2.4)); this.pc.array[s.i * 4 + 3] = s.bk;
     } this.pc.needsUpdate = true; this.pm.visible = this.S.some(s => s.bk > .01);
   }
