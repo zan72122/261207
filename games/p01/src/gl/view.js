@@ -20,7 +20,7 @@ export class View {
     this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const a = cam.position, d = this.d.set(f.x, f.y, f.z).sub(a), L2 = d.lengthSq() || 1, on = f.w > .5;
     for (const o of scene.children) {
       const u = o.userData; if (u.cells) {
-        let key = ''; for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? '-' : on && c.b.max.y > f.y - .7 && this.seg(c.b, a, d) ? '1' : '0';
+        let key = ''; for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? '-' : on && c.b.max.y > f.y - .46 && this.seg(c.b, a, d) ? '1' : '0';
         if (key === u.key) continue; u.key = key; const g = o.geometry; g.clearGroups(); let i = 0; while (i < key.length) { const k = key[i]; let j = i; while (j + 1 < key.length && key[j + 1] === k) j++; if (k !== '-') { const A = u.cells[i], B = u.cells[j]; g.addGroup(A.s, B.s + B.n - A.s, +k); } i = j + 1; } o.visible = g.groups.length > 0; continue;
       }
       const P = o.material?.userData?.pair; if (!P || !o.visible) continue; let near; if (force != null) near = !!force; else if (!on) near = false; else if (o.isInstancedMesh) near = o.boundingSphere ? this.ball(o.boundingSphere, a, d, L2) : true; else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); near = this.ball(this.s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld), a, d, L2); }

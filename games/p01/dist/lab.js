@@ -29113,8 +29113,8 @@ var SEE = (
   `
 // \u59EB\u306E\u624B\u524D\u306B\u6765\u305F\u67F1\u3084\u58C1\u306F\u3001\u900F\u304B\u3059\u30024\u500D\u30B5\u30F3\u30D7\u30EB\u306E\u63CF\u753B\u3067\u306F\u30011\u753B\u7D20\u306E\u4E2D\u306E\u8986\u3046\u5272\u5408\u3067\u534A\u900F\u660E\u306B\u3059\u308B\uFF08\u7DB2\u76EE\u304C\u51FA\u306A\u3044\uFF09
 float seeThrough(vec3 wp,vec4 frag,vec3 cam){
-  if(uFocus.w<.5||wp.y<uFocus.y-.70)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t);
-  if(k<.02)return 1.; float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
+  float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* \u8DB3\u3082\u3068\u306E\u4F4E\u3044\u7269\u306F\u900F\u304B\u3055\u306A\u3044 */ if(uFocus.w<.5||low<=0.)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t)*low;
+  if(k<.02)return 1.; if(!gl_FrontFacing)discard; /* \u900F\u304B\u3057\u305F\u67F1\u306E\u4E2D\u306E\u9762\u306F\u898B\u305B\u306A\u3044 */ float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
 #ifdef A2C
   return clamp(1.-k*1.02+(n-.5)*.25,0.,1.);
 #else
@@ -29215,7 +29215,7 @@ var View = class {
       const u = o.userData;
       if (u.cells) {
         let key = "";
-        for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? "-" : on && c.b.max.y > f.y - 0.7 && this.seg(c.b, a, d) ? "1" : "0";
+        for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? "-" : on && c.b.max.y > f.y - 0.46 && this.seg(c.b, a, d) ? "1" : "0";
         if (key === u.key) continue;
         u.key = key;
         const g2 = o.geometry;
@@ -29464,7 +29464,7 @@ void main(){
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
   float mac=texture2D(tA,vUv*.173+.31).g; alb*=mix(1.,.62+.85*mac/.42*.42,uMacro); 
-  vec3 LA=sq(texture2D(tLA,vUv1).rgb)*2.4*uAmbT; vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
+  vec3 LA=max(sq(texture2D(tLA,vUv1).rgb)*2.4,vec3(.085,.105,.112))*uAmbT; /* \u5149\u306E\u5C4A\u304B\u306A\u3044\u6240\u3082\u3001\u307E\u3063\u9ED2\u306B\u3057\u306A\u3044 */ vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
   float occ=sat(dot(LA,vec3(.34))*1.25);
   float under; vec3 wl=vec3(0.);
 #ifdef USE_WATERLIGHT
@@ -31832,7 +31832,7 @@ var Falls = class {
       fragmentShader: (
         /* glsl */
         `precision highp float;uniform sampler2D tDepth;uniform vec2 uHRes,uNF;varying vec2 q;varying vec4 k;varying float vz;varying vec2 ax;
-      void main(){float r=dot(q,q);if(r>1.)discard;float z=texture2D(tDepth,gl_FragCoord.xy/uHRes).r;float zv=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(zv<vz-.06)discard;float w=(1.-r);float a0=q.x*5.5+k.w,i0=floor(a0),f0=fract(a0);f0=f0*f0*(3.-2.*f0);float st=mix(fract(sin(i0*12.9898)*43758.5),fract(sin((i0+1.)*12.9898)*43758.5),f0);w*=w*k.y*(.38+1.24*st*(.75+.25*sin(q.y*5.+k.w)));vec2 n=ax*q.y*.35+vec2(ax.y,-ax.x)*q.x;gl_FragColor=vec4(n*w,k.x*w,w);}`
+      void main(){float r=dot(q,q);if(r>1.)discard;float z=texture2D(tDepth,gl_FragCoord.xy/uHRes).r;float zv=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(zv<vz-.06)discard;float w=(1.-r);float a0=q.x*5.5+k.w,i0=floor(a0),f0=fract(a0);f0=f0*f0*(3.-2.*f0);float st=mix(fract(sin(i0*12.9898)*43758.5),fract(sin((i0+1.)*12.9898)*43758.5),f0);w*=smoothstep(.7,2.6,vz); /* \u76EE\u306E\u524D\u306E\u7C92\u306F\u6D88\u3059 */ w*=w*k.y*(.38+1.24*st*(.75+.25*sin(q.y*5.+k.w)));vec2 n=ax*q.y*.35+vec2(ax.y,-ax.x)*q.x;gl_FragColor=vec4(n*w,k.x*w,w);}`
       )
     });
     const mesh = new Mesh(q2, mat2);
@@ -32499,7 +32499,17 @@ var CamRig = class {
     this.shake = 0;
     this.fovBase = 42;
   }
+  // 次の仕掛けの方へ、姫のまわりをゆっくり回りこむ。指で回したらやめる
+  off(h, p) {
+    const d = Math.atan2(h.x - p[0], h.z - p[2]) - this.yaw;
+    return Math.atan2(Math.sin(d), Math.cos(d));
+  }
+  sweep(d, sec) {
+    this.sw = { a: this.yaw, d, t: 0, s: sec, p: this.pitch };
+  }
   drag(dx, dy) {
+    this.sw = null;
+    this.di = 0;
     this.yaw -= dx * 52e-4;
     this.pitch = Math.min(1.15, Math.max(-0.62, this.pitch + dy * 4e-3));
     this.idle = 0;
@@ -32522,11 +32532,19 @@ var CamRig = class {
   }
   update(dt, h, nav) {
     this.idle += dt;
+    this.di = (this.di ?? 9) + dt;
     const s = this.shot;
     this.tgt.x = damp(this.tgt.x, h.x, 7, dt);
     this.tgt.z = damp(this.tgt.z, h.z, 7, dt);
     this.tgt.y = damp(this.tgt.y, h.y + 0.92, 5, dt);
-    if (this.idle > 1.6 && h.speed > 0.3) {
+    if (this.sw) {
+      const w = this.sw;
+      w.t = Math.min(1, w.t + dt / w.s);
+      const e = ease(w.t);
+      this.yaw = w.a + w.d * e;
+      this.pitch = w.p + (0.2 - w.p) * e;
+      if (w.t >= 1) this.sw = null;
+    } else if (this.idle > 1.6 && h.speed > 0.3) {
       let d = h.yaw + Math.PI - this.yaw;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       const away = Math.abs(d) > 2.5 ? 0.25 : 1;
@@ -32541,8 +32559,15 @@ var CamRig = class {
       if (b < -1e-4) return (lo - a) / b;
       return 99;
     };
-    const xl = this.tgt.z < -76 ? 9.6 : 12;
+    const xl = this.tgt.z < -76 ? 9.6 : this.tgt.z < -48 && this.tgt.z > -69 ? 8.8 : 12;
     D = Math.min(D, Math.max(1.2, lim(this.tgt.x, dx, -xl, xl)), Math.max(1.2, lim(this.tgt.z, dz, -97.5, 19)));
+    for (const [w0, w1] of [[-41, -42.1]]) {
+      const near = this.tgt.z > (w0 + w1) / 2 ? w0 + 0.35 : w1 - 0.35, far = this.tgt.z > (w0 + w1) / 2 ? w1 : w0, end = this.tgt.z + dz * D;
+      if ((this.tgt.z - w0) * (end - w0) < 0 || (this.tgt.z - w1) * (end - w1) < 0) {
+        const u = (far - this.tgt.z) / dz, x = this.tgt.x + dx * Math.min(u, D);
+        if (Math.abs(x) > 1.75) D = Math.min(D, Math.max(1.5, (near - this.tgt.z) / dz));
+      }
+    }
     this.cd = this.cd === void 0 ? D : D < this.cd ? damp(this.cd, D, 9, dt) : damp(this.cd, D, 2, dt);
     D = this.cd;
     this.pos.set(this.tgt.x + dx * D, this.tgt.y + dy * D + 0.25, this.tgt.z + dz * D);
@@ -35195,6 +35220,24 @@ var Game = class {
       let y = k >= 0 && this.nav.k[k] && this.nav.k[k] !== 2 ? this.nav.H(k) : -3;
       return Math.max(y, z < -51 && z > -64 && Math.abs(x) < 8 ? W2.lv[2] : -3);
     } });
+    if (this.started && nx && !this.cam.manual && !this.busy && !this.cam.shot && !this.cam.sw && nx[0] !== "wait") {
+      const c = this.cam;
+      if (nx[0] !== this.nk) {
+        this.nk = nx[0];
+        this.nw = this.nk0 ? 0.8 : 0.35;
+        this.nk0 = true;
+      }
+      if (this.nw > 0) {
+        this.nw -= dt;
+        if (this.nw <= 0) {
+          const d = c.off(H, nx[1]);
+          if (c.di > 1.2 && Math.abs(d) > 0.45) c.sweep(d, 1.4 + Math.abs(d) * 0.75);
+        }
+      } else if (c.idle > 7 && c.di > 7 && H.speed < 0.1) {
+        const d = c.off(H, nx[1]);
+        if (Math.abs(d) > 0.8) c.sweep(d, 2.6 + Math.abs(d));
+      }
+    }
     this.idleT = (this.idleT ?? 0) + dt;
     if (this.idleT > 14 && nx && this.started) {
       this.idleT = 6;

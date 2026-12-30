@@ -70,8 +70,8 @@ export const CFG = { a2c: true };
 export const SEE = /* glsl */`
 // 姫の手前に来た柱や壁は、透かす。4倍サンプルの描画では、1画素の中の覆う割合で半透明にする（網目が出ない）
 float seeThrough(vec3 wp,vec4 frag,vec3 cam){
-  if(uFocus.w<.5||wp.y<uFocus.y-.70)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t);
-  if(k<.02)return 1.; float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
+  float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* 足もとの低い物は透かさない */ if(uFocus.w<.5||low<=0.)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t)*low;
+  if(k<.02)return 1.; if(!gl_FrontFacing)discard; /* 透かした柱の中の面は見せない */ float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
 #ifdef A2C
   return clamp(1.-k*1.02+(n-.5)*.25,0.,1.);
 #else

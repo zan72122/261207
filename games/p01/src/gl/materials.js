@@ -17,7 +17,7 @@ void main(){
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
   float mac=texture2D(tA,vUv*.173+.31).g; alb*=mix(1.,.62+.85*mac/.42*.42,uMacro); 
-  vec3 LA=sq(texture2D(tLA,vUv1).rgb)*2.4*uAmbT; vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
+  vec3 LA=max(sq(texture2D(tLA,vUv1).rgb)*2.4,vec3(.085,.105,.112))*uAmbT; /* 光の届かない所も、まっ黒にしない */ vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
   float occ=sat(dot(LA,vec3(.34))*1.25);
   float under; vec3 wl=vec3(0.);
 #ifdef USE_WATERLIGHT
