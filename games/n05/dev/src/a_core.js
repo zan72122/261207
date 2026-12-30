@@ -114,7 +114,7 @@ class Kit {
   at(x = 0, y = 0, z = 0, ry = 0, s = 1) { this.base = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), V(s, s, s)); return this; }
   frame(m) { this.base = m ? m.clone() : null; return this; }
   // 足もとを少し暗くして接地感を出す
-  ao(y0, y1, amt = .35) { for (let i = 0; i < this.n; i++) { const k = 1 - amt * (1 - sstep(y0, y1, this.pos[i * 3 + 1])); this.col[i * 3] *= k; this.col[i * 3 + 1] *= k; this.col[i * 3 + 2] *= k; } return this; }
+  ao(y0, y1, amt = .35, tint) { for (let i = 0; i < this.n; i++) { const u = 1 - sstep(y0, y1, this.pos[i * 3 + 1]), k = 1 - amt * u; for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= tint ? mix(1, tint[c], u) : k; } return this; }
   geo() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.nor, 3));
@@ -131,19 +131,23 @@ const RAINBOW = [0xff5d5d, 0xff9a3d, 0xffd93d, 0x62d26f, 0x4db8ff, 0x7b7bf0, 0xd
 const mTmp = new T.Matrix4(), qTmp = new T.Quaternion(), eTmp = new T.Euler(), cTmp = new T.Color();
 const pA = V(), pB = V(), pC = V(), fA = V(), fB = V(), fv = V();
 const scene = new T.Scene();
-const U = { uTime: { value: 0 }, uGlow: { value: 0 }, uRim: { value: .55 }, uWind: { value: 1 } };
+const U = { uTime: { value: 0 }, uGlow: { value: 0 }, uRim: { value: .55 }, uNight: { value: 0 }, uWind: { value: 1 } };
 function toyMat(opt = {}, kind = '') {
   const has = (k) => kind.split(' ').includes(k), m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: opt.env ?? .55, side: opt.side ?? T.FrontSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aSurf; varying vec4 vSurf; uniform float uTime, uWind;${has('lit') ? ' attribute float aLit; varying float vLit;' : ''}${has('quilt') ? ' uniform float uSew, uHop;' : ''}${has('fade') ? ' attribute float aFade; varying float vFade;' : ''}`)
+      attribute vec4 aSurf; varying vec4 vSurf; uniform float uTime, uWind;${has('lit') ? ' attribute float aLit; varying float vLit;' : ''}${has('quilt') ? ' uniform float uSew, uHop; uniform vec4 uQ; uniform vec2 uQy; uniform vec3 uFrom;' : ''}${has('fade') ? ' attribute float aFade; varying float vFade;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vSurf = aSurf;
       ${has('lit') ? 'vLit = aLit;' : ''}${has('fade') ? 'vFade = aFade;' : ''}${has('ribbon') ? `
       float rl = -transformed.y; transformed.x += sin(uTime*2.6 + rl*1.9 + aSurf.x*9.)*0.13*rl; transformed.z += cos(uTime*2.1 + rl*1.6 + aSurf.x*7.)*0.10*rl;` : ''}${has('cloth') ? `
       float cl = max(0., 2.2 - transformed.y), cw = .55 + .45 * uWind; transformed.z += (sin(uTime*2.3 + transformed.x*1.5 + aSurf.x*20.)*.11 + .05*uWind) * cl * cw; transformed.x += sin(uTime*1.7 + aSurf.x*31.) * .03 * cl * cw; transformed.y += .03 * cl * cl * (uWind - 1.);` : ''}${has('quilt') ? `
-      float qi = floor(aSurf.y * 32. + .5), qg = clamp(uSew - qi, 0., 1.), qe = 1. + 2.4*pow(qg-1.,3.) + 1.4*pow(qg-1.,2.); vSurf.y = 0.; transformed.y -= (1. - qe) * 5.; float qh = uHop - qi * .42; transformed.y += qh > 0. && qh < 1. ? sin(qh*3.1416) * 2.4 : 0.;` : ''}${has('sway') ? `
+      float qi = floor(aSurf.y * 32. + .5) - 1.; vSurf.y = 0.;
+      if (qi > -.5) { // 0〜17：模様。台（-1）はここを通らないので、いつも地面にある
+        float qv = (floor(qi/6.) + .5) / 3., qg = clamp((uSew - qi) / 5., 0., 1.), qe = qg*qg*(3.-2.*qg), qa = (1.-qe) * 1.25; vec3 qc = vec3(uQ.x - uQ.z*.5 + (mod(qi,6.)+.5)*uQ.z/6., uQy.x + uQy.y*qv, uQ.y + uQ.w*(.5-qv)), qr = transformed - qc;
+        qr.yz = mat2(cos(qa), sin(qa), -sin(qa), cos(qa)) * qr.yz; transformed = mix(uFrom, qc, qe) + qr * mix(.34, 1., qe*qe) * step(.001, qg); transformed.y += sin(qe*3.1416) * uQ.w * .5;
+        float qh = uHop - qi * .42; transformed.y += qh > 0. && qh < 1. ? sin(qh*3.1416) * uQ.w * .11 : 0.; }` : ''}${has('sway') ? `
       vec3 ip = vec3(0.0);
       #ifdef USE_INSTANCING
         ip = instanceMatrix[3].xyz;
@@ -151,8 +155,8 @@ function toyMat(opt = {}, kind = '') {
       float sw = max(transformed.y, 0.0);
       transformed.x += sin(uTime * 1.4 + ip.x * 0.6 + ip.z * 0.45) * 0.022 * sw * uWind;
       transformed.z += cos(uTime * 1.1 + ip.x * 0.4 - ip.z * 0.5) * 0.016 * sw * uWind;` : ''}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; uniform float uGlow, uRim, uTime;${has('lit') ? ' varying float vLit;' : ''}${has('fade') ? ' varying float vFade; float by2(vec2 a){ a = floor(a); return fract(a.x*.5 + a.y*a.y*.75); } float by8(vec2 a){ return ((by2(a*.25)*.25 + by2(a*.5))*.25 + by2(a)); }' : ''}`)
-      .replace('#include <color_fragment>', `${has('fade') ? 'float bq = by8(gl_FragCoord.xy); if (vFade >= 0. ? bq >= vFade : bq < 1. + vFade) discard;' : ''}\n#include <color_fragment>\n${has('lit') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.37,.51,.79), vec3(1.,.74,.34), vLit), step(.45, vSurf.z));' : ''}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; uniform float uGlow, uRim, uTime, uNight;${has('lit') ? ' varying float vLit;' : ''}${has('fade') ? ' varying float vFade; float by2(vec2 a){ a = floor(a); return fract(a.x*.5 + a.y*a.y*.75); } float by8(vec2 a){ return ((by2(a*.25)*.25 + by2(a*.5))*.25 + by2(a)); }' : ''}`)
+      .replace('#include <color_fragment>', `${has('fade') ? 'float bq = by8(gl_FragCoord.xy); if (vFade >= 0. ? bq >= vFade : bq < 1. + vFade) discard;' : ''}\n#include <color_fragment>\n${has('sway') || has('lit') || has('quilt') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, (diffuseColor.rgb * .72 + dot(diffuseColor.rgb, vec3(.3,.55,.15)) * .28) * vec3(.42,.50,.92), uNight * (1. - step(.45, vSurf.z)));' : ''}${has('lit') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.37,.51,.79), vec3(1.,.74,.34), vLit), step(.45, vSurf.z));' : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * ' + (has('lit') ? 'mix(.05, vSurf.z < .45 ? 1.5 + uGlow : .75 + uGlow, vLit);' : '(0.18 + uGlow);'))

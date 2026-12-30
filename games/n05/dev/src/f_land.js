@@ -2,18 +2,19 @@
    6. 地上：縫い目のあるパッチワークの大地と、気球の広場
    ============================================================ */
 const riverX = (z) => -44 + 26 * sin(z * .017 + .5) + 9 * sin(z * .041), LAKE = [36, -118, 24, 15], RAILW = [20, -62, 21, 14]; // 湖と線路は、のぼると見える所に置く
+const riverW = (z) => 4.6 - 7.6 * sstep(150, 205, -z), riverD = (x, z) => abs(x - riverX(z)) - riverW(z); // 川は、丘のふもとの泉から始まる
 const lakeD = (x, z) => (hypot((x - LAKE[0]) / LAKE[2], (z - LAKE[1]) / LAKE[3]) - 1) * LAKE[3], roadX = (z) => 9 * sin(z * .045) + 4 * sin(z * .11 + 1);
 const railD = (x, z) => abs(hypot((x - RAILW[0]) / RAILW[2], (z - RAILW[1]) / RAILW[3]) - 1) * RAILW[3];
 function landY(x, z) {
   const r = hypot(x, z), k = sstep(26, 120, r); let y = (sin(x * .021 + 1.3) * cos(z * .018 - .4) * 5.5 + sin(x * .047 + z * .031) * 2 + 1.5) * k;
-  y += sstep(230, 430, r) * (16 + 26 * noise2(x * .011 + 40, z * .011 + 40)); const w = min(abs(x - riverX(z)) - 4.6, lakeD(x, z)), f = 1 - sstep(0, 13, w); y = mix(y, -.2, f); y = mix(y, .5, (1 - sstep(2, 14, railD(x, z)))); return y;
+  y += sstep(230, 430, r) * (16 + 26 * noise2(x * .011 + 40, z * .011 + 40)); const w = min(riverD(x, z), lakeD(x, z)), wd = 13 + 85 * sstep(150, 330, r), f = (1 - sstep(0, wd, w)) * (1 - sstep(270, 420, -z) * sstep(230, 330, r)); y = mix(y, -.2, f); y = mix(y, .5, (1 - sstep(2, 14, railD(x, z)))); return y;
 }
 const LAND_C = { value: 1 };
 const landMat = new T.MeshStandardMaterial({ roughness: .95, metalness: 0, envMapIntensity: .3 });
-landMat.onBeforeCompile = (sh) => { sh.uniforms.uTime = U.uTime;
+landMat.onBeforeCompile = (sh) => { sh.uniforms.uTime = U.uTime; sh.uniforms.uNight = U.uNight;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 vWP; uniform float uTime; float gWater;
+    varying vec3 vWP; uniform float uTime, uNight; float gWater;
     vec2 h22(vec2 p){ vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q += dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
     float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h22(i).x,h22(i+vec2(1,0)).x,f.x),mix(h22(i+vec2(0,1)).x,h22(i+vec2(1,1)).x,f.x),f.y); }
     float stripe(float x, float w){ float fw = fwidth(x); return mix(smoothstep(.5-w-fw,.5-w+fw,abs(fract(x)-.5)), 2.*w, smoothstep(.35,.9,fw)); }
@@ -41,10 +42,10 @@ landMat.onBeforeCompile = (sh) => { sh.uniforms.uTime = U.uTime;
       // 小道・線路・川・湖
       float rx = 9.*sin(p.y*.045)+4.*sin(p.y*.11+1.); float rd = abs(p.x-rx)*.95; float rm = smoothstep(-7.,-12.,p.y)*(1.-smoothstep(262.,300.,r0)); float fr = fwidth(p.x)+fwidth(p.y); c = mix(c, vec3(.93,.80,.57)*(.94+.1*n2), rm*(1.-smoothstep(1.25,1.45+fr,rd)));
       vec2 le = (p-vec2(${f1(RAILW[0])},${f1(RAILW[1])}))/vec2(${f1(RAILW[2])},${f1(RAILW[3])}); float lr = abs(length(le)-1.)*${f1(RAILW[3])}; float la = atan(le.y,le.x); c = mix(c, vec3(.88,.79,.62), 1.-smoothstep(1.5,1.6+fr,lr)); c = mix(c, vec3(.55,.36,.24), (1.-smoothstep(1.,1.05+fr,lr))*stripe(la*24.,.2)); c = mix(c, vec3(.52,.56,.66), 1.-smoothstep(.09,.12+fr,abs(lr-.62)));
-      float rv = abs(p.x-(-44.+26.*sin(p.y*.017+.5)+9.*sin(p.y*.041)))-4.6; float lk = (length((p-vec2(${f1(LAKE[0])},${f1(LAKE[1])}))/vec2(${f1(LAKE[2])},${f1(LAKE[3])}))-1.)*${f1(LAKE[3])}; float wd = min(rv,lk)+(n2-.5)*.7;
+      float rv = abs(p.x-(-44.+26.*sin(p.y*.017+.5)+9.*sin(p.y*.041)))-4.6+7.6*smoothstep(150.,205.,-p.y)+40.*smoothstep(205.,260.,-p.y); float lk = (length((p-vec2(${f1(LAKE[0])},${f1(LAKE[1])}))/vec2(${f1(LAKE[2])},${f1(LAKE[3])}))-1.)*${f1(LAKE[3])}; float wd = min(rv,lk)+(n2-.5)*.7;
       c = mix(vec3(.97,.89,.68), c, smoothstep(.9,1.7+fr,wd)); gWater = 1.-smoothstep(-.1,.25+fr,wd); vec2 wq = p*.35+vec2(uTime*.12,-uTime*.2); float cau = smoothstep(.62,.80,vn(wq*1.7)*.6+vn(wq*3.1+4.)*.4); vec3 wc = mix(vec3(.32,.70,.90),vec3(.18,.52,.84),smoothstep(0.,-5.,wd)); c = mix(c, mix(wc,vec3(.92,.98,1.),cau*.55*(1.-smoothstep(.5,2.,fr))), gWater);
       return pow(c, vec3(2.05)); }`)
-    .replace('#include <color_fragment>', 'diffuseColor.rgb = landCol(vWP.xz);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.95,.22,gWater);'); };
+    .replace('#include <color_fragment>', 'diffuseColor.rgb = landCol(vWP.xz); diffuseColor.rgb = mix(diffuseColor.rgb, (diffuseColor.rgb * .72 + dot(diffuseColor.rgb, vec3(.3,.55,.15)) * .28) * vec3(.42,.50,.92), uNight);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.95,.22,gWater);'); };
 const land = new T.Group(); scene.add(land);
 { // 地面：広場のまわりは全周、遠くはカメラが向く側だけ
   const nr = 110, ns = 168, R = (j) => 760 * pow(j / nr, 2.05), mk = (j0, j1, i0, i1) => { const P = [], I = [], w = i1 - i0 + 1; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const r = R(j), a = i / ns * TAU, x = cos(a) * r, z = sin(a) * r; P.push(x, landY(x, z), z); } for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < i1 - i0; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; I.push(a, b, c, b, d, c); } const g = new T.BufferGeometry(), N = []; g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); for (let i = 0; i < P.length; i += 3) { const x = P[i], z = P[i + 2], e = max(.4, hypot(x, z) * .012); fA.set(landY(x - e, z) - landY(x + e, z), 2 * e, landY(x, z - e) - landY(x, z + e)).normalize(); N.push(fA.x, fA.y, fA.z); } g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); const m = new T.Mesh(g, landMat); m.receiveShadow = true; land.add(m); };
