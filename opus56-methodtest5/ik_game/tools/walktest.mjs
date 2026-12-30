@@ -1,0 +1,8 @@
+// 歩行の数値検査（描画なし）：曲がりくねった行き先を歩かせ、足のずれ・めり込み・届かなさ・計算時間を測る
+import { DeerPose } from '../src/core/rig.js'; import { groundH, streamD } from '../src/core/terrain.js';
+const res = {}; for (const [name, S, HS] of [['deer', 1, 1], ['fawn', .5, 1.3]]) for (const spd of [.6, 1.1, 2.2]) {
+  const d = new DeerPose({ S, HS }); d.place(0, 3, 0); let drift = 0, pen = 0, flo = 0, gap = 0, steps = 0, clr = 0, dist = 0, sink = 0; const dt = 1 / 60, held = d.gait.legs.map(() => null); d.gait.onStep = () => steps++; const t0 = performance.now(), N = 60 * 60; let minH = 9;
+  for (let i = 0; i < N; i++) { const t = i * dt, stop = (t % 14) > 11.5; d.r.v += ((stop ? 0 : spd * (S < 1 ? .8 : 1)) - d.r.v) * dt * 3; d.r.w = stop ? 0 : .55 * Math.sin(t * .37) + (Math.hypot(d.r.x, d.r.z) > 17 ? .9 : 0); d.update(dt); dist += d.r.v * dt; gap = Math.max(gap, d.gapMax); minH = Math.min(minH, d.P.chest.y - groundH(d.r.x, d.r.z)); d.gait.legs.forEach((L, k) => { const g = groundH(L.x, L.z); if (!L.sw) { if (held[k]) drift = Math.max(drift, Math.hypot(L.x - held[k][0], L.z - held[k][1])); held[k] ||= [L.x, L.z]; pen = Math.max(pen, g - L.y); flo = Math.max(flo, L.y - g); } else { held[k] = null; clr = Math.max(clr, L.up); pen = Math.max(pen, g - L.y); } }); }
+  const ms = (performance.now() - t0) / N; res[`${name}@${spd}`] = { drift_mm: +(drift * 1e3).toFixed(3), penetration_mm: +(pen * 1e3).toFixed(3), float_mm: +(flo * 1e3).toFixed(3), reach_gap_mm: +(gap * 1e3).toFixed(2), swing_max_mm: Math.round(clr * 1e3), step_m: +(dist / (steps / 4)).toFixed(2), min_chest_m: +minH.toFixed(2), ms_per_frame: +ms.toFixed(4) };
+}
+console.table(res); if (process.argv[2]) (await import('fs')).writeFileSync(process.argv[2], JSON.stringify(res, null, 1));
