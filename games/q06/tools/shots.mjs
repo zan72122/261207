@@ -1,0 +1,15 @@
+// 納品用の静止画。遊んでいる途中の画面をそのまま、iPad と同じ細かさ(2388×1668)で撮る。
+//   node tools/shots.mjs <html> <出力先> [番号,...]
+import { open } from './play.mjs';
+const [, , html, dir, only] = process.argv, want = (n) => !only || only.split(',').includes(String(n));
+const boot = async (s, b) => { const g = await open(html, { dpr: 2, hash: `#test&s=${s}&b=${b}` }); await g.until('bottle'); g.save = (n) => g.shot(`${dir}/${n}.png`).then(() => console.log(n, g.errors.slice(0, 2))); return g; };
+const ready = async (g) => { for (let i = 0; i < 90; i++) { await g.step(10); const r = await g.p.evaluate(() => { const G = __q06.G, L = G.hud.loose; return G.phase !== 'play' && G.phase !== 'busy' ? 'end' : G.phase === 'play' && L && !L.busy && !G.busy ? 'ready' : ''; }); if (r) return r; } };
+const hit = async (g) => { const t = await g.target(); await g.tap(t.x, t.y); }, decoy = async (g) => { const i = await g.p.evaluate(() => __q06.G.spots.findIndex((s) => !s.dug && s.chain < 0)); if (i < 0) return; const p = await g.spot(i); await g.tap(p.x, p.y); await g.step(300); await ready(g); };
+const jobs = {
+  1: async () => { const g = await boot(0, 2); await g.tap(600, 500); await ready(g); await g.step(40); await g.save('01-morning-map-piece'); await g.b.close(); },
+  2: async () => { const g = await boot(1, 3); await g.tap(600, 500); await ready(g); await hit(g); await g.step(60); await ready(g); for (let i = 0; i < 90; i++) { await g.step(2); if (await g.p.evaluate(() => __q06.G.sprites.list.filter((s) => s.kind === 1 && s.flat && s.t > 0.3).length > 1)) break; } await g.save('02-noon-sound-clue'); await g.b.close(); },
+  3: async () => { const g = await boot(2, 9); await g.tap(600, 500); await ready(g); await decoy(g); while ((await ready(g)) === 'ready') { await hit(g); await g.step(30); } for (let i = 0; i < 80; i++) { await g.step(4); if (await g.p.evaluate(() => !!__q06.G.big)) break; } await g.step(76); await g.save('03-sunset-treasure'); await g.b.close(); },
+  4: async () => { const g = await boot(3, 8); await g.tap(600, 500); await ready(g); for (let k = 0; k < 5; k++) await decoy(g); await g.step(200); await g.save('04-night-sandcastle'); while ((await ready(g)) === 'ready') { await hit(g); await g.step(30); } for (let i = 0; i < 200; i++) { await g.step(4); if ((await g.st()).phase === 'chain') break; } await g.step(150); await g.save('05-night-chain'); await g.b.close(); },
+  6: async () => { const g = await open(html, { dpr: 2 }); for (let r = 0; r < 900; r++) { await g.step(12); const q = await g.p.evaluate(() => { const G = __q06.G, L = G.hud.loose; if (G.phase === 'finale') return 'f'; if (G.phase === 'bottle') return { x: 600, y: 500 }; if (G.phase === 'play' && !G.busy && L && !L.busy) { const s = G.target(); return G.screen(s.x, s.y, s.z); } return null; }); if (q === 'f') break; if (q) await g.tap(q.x, q.y); } await g.step(500); await g.shot(`${dir}/06-voyage-end.png`); console.log('06', g.errors.slice(0, 2)); await g.b.close(); },
+};
+for (const k of Object.keys(jobs)) if (want(k)) await jobs[k]();
