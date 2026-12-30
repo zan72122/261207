@@ -51,8 +51,8 @@
    },
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 748.7,
-   "verMs": 952.6
+   "genMs": 376,
+   "verMs": 518.8
   },
   {
    "name": "1 元の3制約 (C1 C2 C3)",
@@ -95,8 +95,8 @@
    },
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 448,
-   "verMs": 298.5
+   "genMs": 424.9,
+   "verMs": 341.9
   },
   {
    "name": "2 1＋全体の連結",
@@ -138,8 +138,8 @@
    },
    "rejectedChecked": 3026,
    "rejectedSolvable": 0,
-   "genMs": 641.1,
-   "verMs": 244.4
+   "genMs": 523.1,
+   "verMs": 206.1
   },
   {
    "name": "3 2＋最初の1手が打てる",
@@ -182,8 +182,8 @@
    },
    "rejectedChecked": 3631,
    "rejectedSolvable": 0,
-   "genMs": 745.5,
-   "verMs": 242
+   "genMs": 849.9,
+   "verMs": 323.7
   },
   {
    "name": "4 3＋置きっぱなしの緩和",
@@ -224,8 +224,8 @@
    },
    "rejectedChecked": 4491,
    "rejectedSolvable": 0,
-   "genMs": 1085.9,
-   "verMs": 404.5
+   "genMs": 1299,
+   "verMs": 458.2
   },
   {
    "name": "5 4＋運びの緩和",
@@ -267,8 +267,8 @@
    },
    "rejectedChecked": 4816,
    "rejectedSolvable": 0,
-   "genMs": 1035.7,
-   "verMs": 273.4
+   "genMs": 1189.1,
+   "verMs": 381.8
   },
   {
    "name": "5b 必要条件だけ (C1 C2 を外す)",
@@ -308,8 +308,8 @@
    },
    "rejectedChecked": 11461,
    "rejectedSolvable": 0,
-   "genMs": 666.3,
-   "verMs": 338.5
+   "genMs": 801.4,
+   "verMs": 463
   },
   {
    "name": "3x 3＋使い回しを忘れた枚数の下限",
@@ -351,8 +351,8 @@
    },
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 4902.3,
-   "verMs": 285.8
+   "genMs": 4708.2,
+   "verMs": 285.6
   },
   {
    "name": "3z 3＋2枚で岸から2つ先へ進める",
@@ -394,8 +394,8 @@
    },
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 1318,
-   "verMs": 397.4
+   "genMs": 1106.9,
+   "verMs": 317.6
   },
   {
    "name": "6 3＋1枚運びで届く",
@@ -431,8 +431,8 @@
    "failCauses": {},
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 1602.9,
-   "verMs": 308.6
+   "genMs": 1024.3,
+   "verMs": 205
   },
   {
    "name": "6s 3＋一気がけで届く",
@@ -465,8 +465,8 @@
    "failCauses": {},
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 16700.7,
-   "verMs": 153.9
+   "genMs": 15252.6,
+   "verMs": 176.6
   },
   {
    "name": "(b) 逆向き生成 (比較用、判定なし)",
@@ -503,8 +503,8 @@
    "failCauses": {},
    "rejectedChecked": null,
    "rejectedSolvable": null,
-   "genMs": 1225.9,
-   "verMs": 123,
+   "genMs": 1850,
+   "verMs": 234.4,
    "stepsMean": 5.096,
    "boundViolations": 0,
    "tight": 234
@@ -1001,5 +1001,5 @@
    "reverseRejected": 0
   }
  ],
- "totalMs": 50241
+ "totalMs": 55081
 }

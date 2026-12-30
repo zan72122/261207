@@ -2,7 +2,7 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const REPO = '/home/user/261207/opus56-burn-wave2/trials/pcg';
+const REPO = '../..'; // このフォルダに入って node run.mjs
 const { compile, reach } = await import(REPO + '/src/rules.mjs');
 const { solve } = await import(REPO + '/src/solver.mjs');
 const { dupKey } = await import(REPO + '/src/codec.mjs');

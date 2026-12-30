@@ -74,7 +74,7 @@ const residualPool = { n: resPool.length, ofPool: pool.length, byClass: tally(in
 
 console.error('t', Math.round(now() - T0));
 // ---- 4. TRIAL.md の本計測 (a) 1,000盤面の不合格を、同じ判定にかけ直す ----
-const main = fs.readFileSync(new URL(P + 'data/boards_a.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l)).map(x => { const cb = compile({ w: x.w, h: x.h, rocks: x.rocks, planks: x.planks }); return { cb, ok: x.ok, bfs: solve(cb).solvable }; });
+const main = fs.readFileSync(new URL(P + 'data/boards_a.jsonl', import.meta.url), 'utf8').trim().split('\n').map(l => JSON.parse(l)).map(x => { const cb = compile({ w: x.w, h: x.h, rocks: x.rocks, planks: x.planks }); return { cb, ok: x.ok, bfs: solve(cb).solvable }; });
 const mBad = main.filter(x => !x.ok), trialRecheck = { n: main.length, bfsDisagrees: main.filter(x => x.ok !== x.bfs).length, solvable: main.length - mBad.length, unsolvable: mBad.length, causes: tally(mBad.map(x => cause(x.cb))), carryFalseReject: main.filter(x => x.ok && !F.carry(x.cb)).length, passRateWithCarry: pct(main.length - mBad.length, main.filter(x => F.carry(x.cb)).length) };
 
 console.error('t', Math.round(now() - T0));

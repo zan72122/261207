@@ -1,0 +1,748 @@
+[
+ {
+  "name": "元の(a) 一様ランダム / 局所チェックなし",
+  "set": "rnd",
+  "localCheck": false,
+  "method": "a",
+  "n": 2000,
+  "pass": 671,
+  "ship": 663,
+  "meanLen": 2.9225,
+  "hist": {
+   "0": 5,
+   "1": 64,
+   "2": 193,
+   "3": 222,
+   "4": 115,
+   "5": 53,
+   "6": 15,
+   "7": 3,
+   "9": 1
+  },
+  "ge3": 408,
+  "ge5": 71,
+  "attemptsMean": 1,
+  "statesTotal": 28774,
+  "statesMax": 2139,
+  "capped": 0,
+  "genMs": 75.5,
+  "verMs": 259.6,
+  "passRate": 0.3355,
+  "passCI95": [
+   0.3151,
+   0.3565
+  ],
+  "alreadyWon": 5,
+  "connected": 1109,
+  "connectedRate": 0.5545,
+  "passGivenConnected": 0.605,
+  "failOnlySearchFinds": 438,
+  "localOKshare": 0.4755,
+  "usableSlotsMean": 8.395,
+  "planksOnRiverMean": 1.288,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 199
+   },
+   "M": {
+    "n": 667,
+    "pass": 204
+   },
+   "L": {
+    "n": 666,
+    "pass": 268
+   }
+  }
+ },
+ {
+  "name": "地形・岩は隣り合わない / 局所チェックなし",
+  "set": "t0",
+  "localCheck": false,
+  "method": "a",
+  "n": 2000,
+  "pass": 738,
+  "ship": 642,
+  "meanLen": 2.5339,
+  "hist": {
+   "0": 9,
+   "1": 79,
+   "2": 241,
+   "3": 336,
+   "4": 66,
+   "5": 5,
+   "6": 2
+  },
+  "ge3": 380,
+  "ge5": 7,
+  "attemptsMean": 1,
+  "statesTotal": 22686,
+  "statesMax": 426,
+  "capped": 0,
+  "genMs": 264.1,
+  "verMs": 149.2,
+  "passRate": 0.369,
+  "passCI95": [
+   0.3481,
+   0.3904
+  ],
+  "alreadyWon": 9,
+  "connected": 1110,
+  "connectedRate": 0.555,
+  "passGivenConnected": 0.6649,
+  "failOnlySearchFinds": 372,
+  "localOKshare": 0.6055,
+  "usableSlotsMean": 8.4235,
+  "planksOnRiverMean": 1.2735,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 224
+   },
+   "M": {
+    "n": 667,
+    "pass": 229
+   },
+   "L": {
+    "n": 666,
+    "pass": 285
+   }
+  },
+  "randomAtSameSpecs": 0.3336,
+  "wfc": {
+   "runs": 7860,
+   "contradictions": 0,
+   "runsPerAccepted": 3.93,
+   "meanRocksBeforeCountFilter": 7.494,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "地形・岩の隣り合いも可 / 局所チェックなし",
+  "set": "t1",
+  "localCheck": false,
+  "method": "a",
+  "n": 2000,
+  "pass": 669,
+  "ship": 656,
+  "meanLen": 3.0179,
+  "hist": {
+   "0": 7,
+   "1": 61,
+   "2": 170,
+   "3": 229,
+   "4": 121,
+   "5": 51,
+   "6": 20,
+   "7": 8,
+   "8": 2
+  },
+  "ge3": 428,
+  "ge5": 81,
+  "attemptsMean": 1,
+  "statesTotal": 34411,
+  "statesMax": 1079,
+  "capped": 0,
+  "genMs": 203.1,
+  "verMs": 241.3,
+  "passRate": 0.3345,
+  "passCI95": [
+   0.3142,
+   0.3555
+  ],
+  "alreadyWon": 7,
+  "connected": 1098,
+  "connectedRate": 0.549,
+  "passGivenConnected": 0.6093,
+  "failOnlySearchFinds": 429,
+  "localOKshare": 0.483,
+  "usableSlotsMean": 8.492,
+  "planksOnRiverMean": 1.2185,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 226
+   },
+   "M": {
+    "n": 667,
+    "pass": 203
+   },
+   "L": {
+    "n": 666,
+    "pass": 240
+   }
+  },
+  "randomAtSameSpecs": 0.3366,
+  "wfc": {
+   "runs": 12425,
+   "contradictions": 0,
+   "runsPerAccepted": 6.2125,
+   "meanRocksBeforeCountFilter": 7.7561,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "岩は孤立しない(距離1〜3の相手が1つ以上) / 局所チェックなし",
+  "set": "c1",
+  "localCheck": false,
+  "method": "a",
+  "n": 2000,
+  "pass": 693,
+  "ship": 673,
+  "meanLen": 2.6436,
+  "hist": {
+   "0": 8,
+   "1": 87,
+   "2": 234,
+   "3": 234,
+   "4": 89,
+   "5": 31,
+   "6": 7,
+   "7": 2,
+   "8": 1
+  },
+  "ge3": 358,
+  "ge5": 41,
+  "attemptsMean": 1,
+  "statesTotal": 34793,
+  "statesMax": 1269,
+  "capped": 0,
+  "genMs": 438.7,
+  "verMs": 221.9,
+  "passRate": 0.3465,
+  "passCI95": [
+   0.326,
+   0.3676
+  ],
+  "alreadyWon": 8,
+  "connected": 1065,
+  "connectedRate": 0.5325,
+  "passGivenConnected": 0.6507,
+  "failOnlySearchFinds": 372,
+  "localOKshare": 0.5085,
+  "usableSlotsMean": 9.0575,
+  "planksOnRiverMean": 1.306,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 212
+   },
+   "M": {
+    "n": 667,
+    "pass": 222
+   },
+   "L": {
+    "n": 666,
+    "pass": 259
+   }
+  },
+  "randomAtSameSpecs": 0.3241,
+  "wfc": {
+   "runs": 12634,
+   "contradictions": 0,
+   "runsPerAccepted": 6.317,
+   "meanRocksBeforeCountFilter": 7.3095,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "同上、ただし手持ちの板の長さだけ数える / 局所チェックなし",
+  "set": "h1",
+  "localCheck": false,
+  "method": "a",
+  "n": 2000,
+  "pass": 1072,
+  "ship": 1029,
+  "meanLen": 2.7845,
+  "hist": {
+   "0": 9,
+   "1": 95,
+   "2": 352,
+   "3": 374,
+   "4": 165,
+   "5": 61,
+   "6": 14,
+   "7": 1,
+   "8": 1
+  },
+  "ge3": 595,
+  "ge5": 76,
+  "attemptsMean": 1,
+  "statesTotal": 39735,
+  "statesMax": 1992,
+  "capped": 0,
+  "genMs": 502.9,
+  "verMs": 225.4,
+  "passRate": 0.536,
+  "passCI95": [
+   0.5141,
+   0.5578
+  ],
+  "alreadyWon": 9,
+  "connected": 1635,
+  "connectedRate": 0.8175,
+  "passGivenConnected": 0.6557,
+  "failOnlySearchFinds": 563,
+  "localOKshare": 0.8225,
+  "usableSlotsMean": 10.813,
+  "planksOnRiverMean": 1.354,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 300
+   },
+   "M": {
+    "n": 667,
+    "pass": 356
+   },
+   "L": {
+    "n": 666,
+    "pass": 416
+   }
+  },
+  "randomAtSameSpecs": 0.3387,
+  "wfc": {
+   "runs": 11902,
+   "contradictions": 0,
+   "runsPerAccepted": 5.951,
+   "meanRocksBeforeCountFilter": 7.4308,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "手持ちの長さで相手が2つ以上(行き止まりなし) / 局所チェックなし",
+  "set": "h2",
+  "localCheck": false,
+  "method": "a",
+  "n": 2000,
+  "pass": 1153,
+  "ship": 1040,
+  "meanLen": 3.0338,
+  "hist": {
+   "1": 41,
+   "2": 323,
+   "3": 504,
+   "4": 174,
+   "5": 78,
+   "6": 23,
+   "7": 6,
+   "8": 3,
+   "9": 1
+  },
+  "ge3": 695,
+  "ge5": 96,
+  "attemptsMean": 5.05,
+  "statesTotal": 40438,
+  "statesMax": 1866,
+  "capped": 0,
+  "genMs": 746.3,
+  "verMs": 221.1,
+  "passRate": 0.5765,
+  "passCI95": [
+   0.5547,
+   0.598
+  ],
+  "alreadyWon": 0,
+  "connected": 1742,
+  "connectedRate": 0.871,
+  "passGivenConnected": 0.6619,
+  "failOnlySearchFinds": 589,
+  "localOKshare": 0.825,
+  "usableSlotsMean": 11.619,
+  "planksOnRiverMean": 1.3395,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 340
+   },
+   "M": {
+    "n": 667,
+    "pass": 390
+   },
+   "L": {
+    "n": 666,
+    "pass": 423
+   }
+  },
+  "randomAtSameSpecs": 0.3343,
+  "wfc": {
+   "runs": 74993,
+   "contradictions": 8352,
+   "runsPerAccepted": 7.425,
+   "meanRocksBeforeCountFilter": 5.0132,
+   "specsAbandoned": 135
+  }
+ },
+ {
+  "name": "元の(a) 一様ランダム / 局所チェックあり",
+  "set": "rnd",
+  "localCheck": true,
+  "method": "a",
+  "n": 2000,
+  "pass": 881,
+  "ship": 854,
+  "meanLen": 2.8683,
+  "hist": {
+   "1": 89,
+   "2": 294,
+   "3": 270,
+   "4": 137,
+   "5": 70,
+   "6": 13,
+   "7": 5,
+   "8": 1,
+   "10": 1,
+   "11": 1
+  },
+  "ge3": 491,
+  "ge5": 89,
+  "attemptsMean": 5.231,
+  "statesTotal": 30995,
+  "statesMax": 410,
+  "capped": 0,
+  "genMs": 210.8,
+  "verMs": 180.5,
+  "passRate": 0.4405,
+  "passCI95": [
+   0.4189,
+   0.4624
+  ],
+  "alreadyWon": 0,
+  "connected": 1417,
+  "connectedRate": 0.7085,
+  "passGivenConnected": 0.6217,
+  "failOnlySearchFinds": 536,
+  "localOKshare": 1,
+  "usableSlotsMean": 9.455,
+  "planksOnRiverMean": 1.288,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 311
+   },
+   "M": {
+    "n": 667,
+    "pass": 281
+   },
+   "L": {
+    "n": 666,
+    "pass": 289
+   }
+  }
+ },
+ {
+  "name": "地形・岩は隣り合わない / 局所チェックあり",
+  "set": "t0",
+  "localCheck": true,
+  "method": "a",
+  "n": 2000,
+  "pass": 862,
+  "ship": 679,
+  "meanLen": 2.4722,
+  "hist": {
+   "1": 101,
+   "2": 341,
+   "3": 352,
+   "4": 57,
+   "5": 5,
+   "6": 5,
+   "9": 1
+  },
+  "ge3": 361,
+  "ge5": 10,
+  "attemptsMean": 7.8035,
+  "statesTotal": 24485,
+  "statesMax": 433,
+  "capped": 0,
+  "genMs": 544.4,
+  "verMs": 142.6,
+  "passRate": 0.431,
+  "passCI95": [
+   0.4094,
+   0.4528
+  ],
+  "alreadyWon": 0,
+  "connected": 1407,
+  "connectedRate": 0.7035,
+  "passGivenConnected": 0.6127,
+  "failOnlySearchFinds": 545,
+  "localOKshare": 1,
+  "usableSlotsMean": 9.3715,
+  "planksOnRiverMean": 1.3575,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 314
+   },
+   "M": {
+    "n": 667,
+    "pass": 248
+   },
+   "L": {
+    "n": 666,
+    "pass": 300
+   }
+  },
+  "randomAtSameSpecs": 0.4785,
+  "wfc": {
+   "runs": 53451,
+   "contradictions": 0,
+   "runsPerAccepted": 3.4248,
+   "meanRocksBeforeCountFilter": 6.6585,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "地形・岩の隣り合いも可 / 局所チェックあり",
+  "set": "t1",
+  "localCheck": true,
+  "method": "a",
+  "n": 2000,
+  "pass": 874,
+  "ship": 855,
+  "meanLen": 2.8799,
+  "hist": {
+   "1": 95,
+   "2": 256,
+   "3": 303,
+   "4": 135,
+   "5": 61,
+   "6": 14,
+   "7": 8,
+   "8": 2
+  },
+  "ge3": 520,
+  "ge5": 85,
+  "attemptsMean": 6.077,
+  "statesTotal": 32922,
+  "statesMax": 744,
+  "capped": 0,
+  "genMs": 687.5,
+  "verMs": 188,
+  "passRate": 0.437,
+  "passCI95": [
+   0.4154,
+   0.4588
+  ],
+  "alreadyWon": 0,
+  "connected": 1412,
+  "connectedRate": 0.706,
+  "passGivenConnected": 0.619,
+  "failOnlySearchFinds": 538,
+  "localOKshare": 1,
+  "usableSlotsMean": 9.506,
+  "planksOnRiverMean": 1.317,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 298
+   },
+   "M": {
+    "n": 667,
+    "pass": 283
+   },
+   "L": {
+    "n": 666,
+    "pass": 293
+   }
+  },
+  "randomAtSameSpecs": 0.4447,
+  "wfc": {
+   "runs": 74279,
+   "contradictions": 0,
+   "runsPerAccepted": 6.1115,
+   "meanRocksBeforeCountFilter": 7.4428,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "岩は孤立しない(距離1〜3の相手が1つ以上) / 局所チェックあり",
+  "set": "c1",
+  "localCheck": true,
+  "method": "a",
+  "n": 2000,
+  "pass": 920,
+  "ship": 859,
+  "meanLen": 2.6033,
+  "hist": {
+   "1": 119,
+   "2": 354,
+   "3": 297,
+   "4": 93,
+   "5": 43,
+   "6": 9,
+   "7": 4,
+   "8": 1
+  },
+  "ge3": 431,
+  "ge5": 57,
+  "attemptsMean": 4.4225,
+  "statesTotal": 28808,
+  "statesMax": 780,
+  "capped": 0,
+  "genMs": 881,
+  "verMs": 150.2,
+  "passRate": 0.46,
+  "passCI95": [
+   0.4383,
+   0.4819
+  ],
+  "alreadyWon": 0,
+  "connected": 1388,
+  "connectedRate": 0.694,
+  "passGivenConnected": 0.6628,
+  "failOnlySearchFinds": 468,
+  "localOKshare": 1,
+  "usableSlotsMean": 9.921,
+  "planksOnRiverMean": 1.33,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 310
+   },
+   "M": {
+    "n": 667,
+    "pass": 303
+   },
+   "L": {
+    "n": 666,
+    "pass": 307
+   }
+  },
+  "randomAtSameSpecs": 0.4391,
+  "wfc": {
+   "runs": 52498,
+   "contradictions": 0,
+   "runsPerAccepted": 5.9353,
+   "meanRocksBeforeCountFilter": 6.8858,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "同上、ただし手持ちの板の長さだけ数える / 局所チェックあり",
+  "set": "h1",
+  "localCheck": true,
+  "method": "a",
+  "n": 2000,
+  "pass": 1203,
+  "ship": 1130,
+  "meanLen": 2.8329,
+  "hist": {
+   "1": 108,
+   "2": 392,
+   "3": 429,
+   "4": 175,
+   "5": 73,
+   "6": 20,
+   "7": 4,
+   "8": 2
+  },
+  "ge3": 671,
+  "ge5": 95,
+  "attemptsMean": 1.2845,
+  "statesTotal": 37553,
+  "statesMax": 1348,
+  "capped": 0,
+  "genMs": 284.3,
+  "verMs": 180.9,
+  "passRate": 0.6015,
+  "passCI95": [
+   0.5799,
+   0.6227
+  ],
+  "alreadyWon": 0,
+  "connected": 1785,
+  "connectedRate": 0.8925,
+  "passGivenConnected": 0.6739,
+  "failOnlySearchFinds": 582,
+  "localOKshare": 1,
+  "usableSlotsMean": 11.003,
+  "planksOnRiverMean": 1.331,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 362
+   },
+   "M": {
+    "n": 667,
+    "pass": 409
+   },
+   "L": {
+    "n": 666,
+    "pass": 432
+   }
+  },
+  "randomAtSameSpecs": 0.4389,
+  "wfc": {
+   "runs": 15338,
+   "contradictions": 0,
+   "runsPerAccepted": 5.9704,
+   "meanRocksBeforeCountFilter": 7.0837,
+   "specsAbandoned": 0
+  }
+ },
+ {
+  "name": "手持ちの長さで相手が2つ以上(行き止まりなし) / 局所チェックあり",
+  "set": "h2",
+  "localCheck": true,
+  "method": "a",
+  "n": 2000,
+  "pass": 1295,
+  "ship": 1113,
+  "meanLen": 3.1174,
+  "hist": {
+   "1": 62,
+   "2": 324,
+   "3": 544,
+   "4": 211,
+   "5": 99,
+   "6": 37,
+   "7": 11,
+   "8": 6,
+   "9": 1
+  },
+  "ge3": 765,
+  "ge5": 119,
+  "attemptsMean": 10.107,
+  "statesTotal": 40455,
+  "statesMax": 908,
+  "capped": 0,
+  "genMs": 980.1,
+  "verMs": 192.6,
+  "passRate": 0.6475,
+  "passCI95": [
+   0.6263,
+   0.6681
+  ],
+  "alreadyWon": 0,
+  "connected": 1937,
+  "connectedRate": 0.9685,
+  "passGivenConnected": 0.6686,
+  "failOnlySearchFinds": 642,
+  "localOKshare": 1,
+  "usableSlotsMean": 11.7435,
+  "planksOnRiverMean": 1.3355,
+  "byClass": {
+   "S": {
+    "n": 667,
+    "pass": 418
+   },
+   "M": {
+    "n": 667,
+    "pass": 429
+   },
+   "L": {
+    "n": 666,
+    "pass": 448
+   }
+  },
+  "randomAtSameSpecs": 0.4056,
+  "wfc": {
+   "runs": 135756,
+   "contradictions": 28636,
+   "runsPerAccepted": 6.7159,
+   "meanRocksBeforeCountFilter": 5.3409,
+   "specsAbandoned": 187
+  }
+ }
+]
