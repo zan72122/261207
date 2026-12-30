@@ -29059,8 +29059,8 @@ float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return 
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 // \u6D77\u306E\u8272\uFF1A\u898B\u4E0A\u3052\u308B\u307B\u3069\u660E\u308B\u3044\u3002\u7A7A\u306E\u304B\u308F\u308A
 vec3 seaBase(float y){
-  vec3 c=mix(vec3(.010,.050,.078),vec3(.030,.135,.190),smoothstep(-.35,.03,y));
-  c=mix(c,vec3(.085,.310,.385),smoothstep(-.02,.32,y)); c=mix(c,vec3(.30,.66,.70),smoothstep(.22,.72,y)); return mix(c,vec3(.72,.98,.92),smoothstep(.62,1.,y));
+  vec3 c=mix(vec3(.012,.075,.110),vec3(.034,.205,.265),smoothstep(-.35,.03,y));
+  c=mix(c,vec3(.085,.400,.470),smoothstep(-.02,.32,y)); c=mix(c,vec3(.30,.74,.76),smoothstep(.22,.72,y)); return mix(c,vec3(.72,.98,.92),smoothstep(.62,1.,y));
 }
 float domeExit(vec3 o,vec3 d){vec3 p=o-uDome.xyz;float b=dot(p,d),c=dot(p,p)-uDome.w*uDome.w;return -b+sqrt(max(b*b-c,0.));}
 // \u6CE1\u306E\u5916\u3092\u901A\u3063\u305F\u8DDD\u96E2\u3060\u3051\u3001\u6D77\u306E\u9752\u306B\u5438\u308F\u308C\u308B
@@ -29119,7 +29119,7 @@ var PROBE_LIGHT = (
   `
 struct Lit{vec3 amb;vec3 lamp;float sun;};
 Lit probeLit(vec3 wp){vec2 p=wp.xz;float o=step(abs(p.x),13.9)*step(-97.9,p.y)*step(p.y,17.9);vec3 A=probeA(p),B=probeB(p);vec2 l=uLamps[areaOf(wp)];Lit L;vec3 oA=vec3(.36,.80,.86)*1.15;
-  L.amb=mix(oA,A,o);L.lamp=uLampCol*(B.r*l.x+B.g*l.y)*o;L.sun=mix(1.,min(B.b/max(uSunDir.y,.1),1.),o);return L;}
+  L.amb=mix(oA,max(A,vec3(.085,.170,.190)),o);L.lamp=uLampCol*(B.r*l.x+B.g*l.y)*o;L.sun=mix(1.,min(B.b/max(uSunDir.y,.1),1.),o);return L;}
 `
 );
 function shared(extra = {}) {
@@ -33840,7 +33840,7 @@ var Game = class {
     const add = (o) => this.P.push({ k: 0, got: false, up: false, ...o, i: this.P.length });
     for (const p of L.pearls) {
       const k = this.nav.ix(p[0], p[2]);
-      add({ x: p[0], y: p[1], z: p[2], on: gate[p[3]] ?? gate[5] });
+      add({ x: p[0], y: p[1], z: p[2], y0: p[1], fl: this.inDeep(p[0], p[2]), on: gate[p[3]] ?? gate[5] });
     }
     L.floatpearls.forEach((f, i) => {
       if (f.pool === "spring") {
@@ -34202,6 +34202,7 @@ var Game = class {
       this.ringT = 0;
       this.ring.visible = true;
     }
+    if (this.inDeep(x, z) && !(g2 >= 0 && N.comp[g2] === cm && Math.hypot(N.px(g2) - x, N.pz(g2) - z) < 0.5) && this.canSail()) return this.run(this.sailTo(x, z, o), true);
     if (N.comp[g2] !== cm) {
       if (this.canFerry(N.comp[g2])) return this.run(this.ferry(g2, x, z, o), true);
       if (this.on.raft) {
@@ -34317,6 +34318,25 @@ var Game = class {
     this.on.raft = false;
     this.busy = null;
     this.goto(x, z, o);
+  }
+  // 舟は水の上なら好きな所へ行ける（滝の裏へも、浮いた真珠へも）
+  inDeep(x, z) {
+    return Math.abs(x) < 8 && z < -51 && z > -64;
+  }
+  canSail() {
+    if (this.on.raft) return true;
+    const cm = this.nav.comp[this.nav.near(this.hero.x, this.hero.z)];
+    return this.ports().some((p) => p.ok && p.c === cm);
+  }
+  *sailTo(x, z, o) {
+    const full = this.water.lv[2] > 3.05;
+    if (!this.on.raft) {
+      const cm = this.nav.comp[this.nav.near(this.hero.x, this.hero.z)], P = this.ports().filter((p) => p.ok && p.c === cm);
+      P.sort((a, b) => Math.hypot(a.s[0] - this.hero.x, a.s[1] - this.hero.z) - Math.hypot(b.s[0] - this.hero.x, b.s[1] - this.hero.z));
+      yield* this.board(P[0]);
+    }
+    yield* this.sail(clamp2(x, full ? -6.5 : -3.3, 6.4), clamp2(z, -62.4, -52.6));
+    if (o.face) this.faceTo(o.face);
   }
   boardRaft() {
     if (this.on.raft) {
@@ -34933,8 +34953,11 @@ var Game = class {
         if (this.t > 0.5) this.fx.sparkle([p.x, p.y + 0.2, p.z], 8, 0.2);
       }
       p.k = damp4(p.k, p.up ? 1 : 0, 4, dt);
-      if (p.pool) {
-        p.y = A3.lv[p.pool] - 0.03 + Math.sin(this.t * 1.2 + i) * 0.02;
+      if (p.pool) p.y = A3.lv[p.pool] - 0.03 + Math.sin(this.t * 1.2 + i) * 0.02;
+      else if (p.fl) {
+        const w = A3.lv[2] - 0.03;
+        p.y = Math.max(p.y0, w + Math.sin(this.t * 1.2 + i) * 0.02);
+        p.r = w > p.y0 ? 2 : 0.9;
       }
       const s = Math.max(p.k, 1e-4);
       this.dish.setMatrixAt(i, m.compose(new V33(p.x, p.y + 0.035 * s, p.z), q2.setFromEuler(new Euler(0, i * 2.4, 0)), new V33(0.25 * s, 0.25 * s, 0.25 * s)));

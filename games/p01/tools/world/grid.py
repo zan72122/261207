@@ -32,7 +32,7 @@ class World:
         q = np.cross(P[1:, :-1]-P[:-1, 1:], P[1:, 1:]-P[:-1, :-1])   # 面の法線（面積つき）
         if hint is not None:
             c = (P[:-1, :-1]+P[1:, 1:])/2
-            if isinstance(hint, tuple): d = c-A(hint[1], float); d = d if hint[0] == 'out' else -d; sgn = (q*d).sum()
+            if isinstance(hint[0], str): d = c-A(hint[1], float); d = d if hint[0] == 'out' else -d; sgn = (q*d).sum()
             else: sgn = (q*A(hint, float)).sum()
             if sgn < 0: P = P[::-1]; uv = uv[::-1]; q = -q[::-1]; col = None if col is None else col[::-1]
         N = np.zeros_like(P)

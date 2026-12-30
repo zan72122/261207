@@ -21,8 +21,8 @@ float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return 
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 // 海の色：見上げるほど明るい。空のかわり
 vec3 seaBase(float y){
-  vec3 c=mix(vec3(.010,.050,.078),vec3(.030,.135,.190),smoothstep(-.35,.03,y));
-  c=mix(c,vec3(.085,.310,.385),smoothstep(-.02,.32,y)); c=mix(c,vec3(.30,.66,.70),smoothstep(.22,.72,y)); return mix(c,vec3(.72,.98,.92),smoothstep(.62,1.,y));
+  vec3 c=mix(vec3(.012,.075,.110),vec3(.034,.205,.265),smoothstep(-.35,.03,y));
+  c=mix(c,vec3(.085,.400,.470),smoothstep(-.02,.32,y)); c=mix(c,vec3(.30,.74,.76),smoothstep(.22,.72,y)); return mix(c,vec3(.72,.98,.92),smoothstep(.62,1.,y));
 }
 float domeExit(vec3 o,vec3 d){vec3 p=o-uDome.xyz;float b=dot(p,d),c=dot(p,p)-uDome.w*uDome.w;return -b+sqrt(max(b*b-c,0.));}
 // 泡の外を通った距離だけ、海の青に吸われる
@@ -76,7 +76,7 @@ void seeThrough(vec3 wp,vec4 frag,vec3 cam){
 export const PROBE_LIGHT = /* glsl */`
 struct Lit{vec3 amb;vec3 lamp;float sun;};
 Lit probeLit(vec3 wp){vec2 p=wp.xz;float o=step(abs(p.x),13.9)*step(-97.9,p.y)*step(p.y,17.9);vec3 A=probeA(p),B=probeB(p);vec2 l=uLamps[areaOf(wp)];Lit L;vec3 oA=vec3(.36,.80,.86)*1.15;
-  L.amb=mix(oA,A,o);L.lamp=uLampCol*(B.r*l.x+B.g*l.y)*o;L.sun=mix(1.,min(B.b/max(uSunDir.y,.1),1.),o);return L;}
+  L.amb=mix(oA,max(A,vec3(.085,.170,.190)),o);L.lamp=uLampCol*(B.r*l.x+B.g*l.y)*o;L.sun=mix(1.,min(B.b/max(uSunDir.y,.1),1.),o);return L;}
 `;
 export function shared(extra = {}) { return { ...G, ...extra }; }
 export const defs = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `#define ${k} ${v === true ? '' : v}\n`).join('');

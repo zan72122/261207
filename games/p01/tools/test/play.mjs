@@ -1,0 +1,13 @@
+// 通しの自動プレイ：ポコの案内どおりに触り、最後まで行けるか・水の総量が保たれるか・真珠を全部拾えるかを確かめる（描画なし）
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); import { serve } from '../serve.mjs';
+const s = await serve(); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 320, height: 240 } }); const err = []; p.on('pageerror', e => err.push(e.stack?.slice(0, 700))); await p.goto(`http://localhost:${s.port}/?manual&scale=.25&msaa=0`); await p.waitForFunction(() => window.__game, null, { timeout: 60000 });
+const r = await p.evaluate(() => { const g = window.__game, W = g.water, log = [], dt = 1 / 30; const T0 = W.hy.total(); let last = '', stuck = 0, t0 = g.t, drift = 0, maxStep = 0, lh = [g.hero.x, g.hero.y, g.hero.z], levels = []; const step = n => { for (let i = 0; i < n; i++) { g.tick(dt); const H = g.hero, d = Math.hypot(H.x - lh[0], H.z - lh[2]); maxStep = Math.max(maxStep, d); lh = [H.x, H.y, H.z]; drift = Math.max(drift, Math.abs(W.hy.total() - T0)); } };
+  const act = k => { const it = g.items.find(i => i.key === k); if (!it) throw new Error('no item ' + k); it.act(); };
+  while (g.t - t0 < 600 && !g.S.end) { step(10); const n = g.next(); const key = n ? n[0] : 'end'; if (key !== last) { log.push([+(g.t - t0).toFixed(1), key, [g.hero.x, g.hero.y, g.hero.z].map(v => +v.toFixed(1)).join(','), W.lv.map(v => v.toFixed(2)).join('/')]); last = key; stuck = 0; } stuck += 10 * dt; if (stuck > 70) { log.push(['STUCK', key, !!g.busy, !!g.path, g.on.raft]); break; } if (n && key !== 'wait' && !g.busy && !g.path) act(key); }
+  const tEnd = g.t - t0; step(200); const pr = []; // 残りの真珠
+  for (const q of g.P) { let k = 0; while (!q.got && k++ < 60) { if (!g.busy && !g.path) g.goto(q.x, q.z); step(20); } if (!q.got) pr.push([q.i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), q.up, [g.hero.x, g.hero.z].map(v => +v.toFixed(1)).join()]); }
+  // 最初の場所まで戻れるか
+  let k = 0; while (k++ < 200 && Math.hypot(g.hero.x, g.hero.z - 10) > 1.2) { if (!g.busy && !g.path) g.goto(0, 10); step(20); }
+  return { log, tEnd, end: g.S.end, pearls: g.S.pearls.size, missing: pr, back: Math.hypot(g.hero.x, g.hero.z - 10) < 1.3, drift, T0, maxStep, levels: W.lv, full: ['moat', 'spring', 'deep', 'altar'].map(q => g.L.pools[q].full), tr: [...g.S.tr] }; });
+for (const l of r.log) console.log(l.join('  ')); delete r.log; console.log(JSON.stringify(r)); if (err.length) console.log('ERR', err.slice(0, 3).join('\n')); await b.close(); s.close();
+const ok = r.end && !r.missing.length && r.back && r.drift < 1e-6 * r.T0 && r.tr.length === 3 && !err.length; console.log(ok ? 'PASS 通しプレイ' : 'FAIL'); process.exit(ok ? 0 : 1);
