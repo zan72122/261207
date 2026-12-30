@@ -367,8 +367,8 @@ function draw(t) {
     get("chill" + i).setAttribute("d", cloudShape(a * 1.05, b * 1.05, t + i, 14, .045)));
 
   // princess
-  const lift = hold(t, 3.5, 4.9, 10.9, 12.2);
-  const stoop = bump(t, 2.5, 4.4) + bump(t, 11.2, 13.1);
+  const lift = hold(t, 3.5, 5, 10.9, 12.6);
+  const stoop = bump(t, 2.5, 4.4) + bump(t, 11.4, 13.5);
   const near = hold(t, 24.9, 26, 28.5, 29.5);
   const touch = hold(t, 25.7, 26.5, 27.9, 28.7);
   const wow = hold(t, 5, 5.5, 7, 7.9);
@@ -423,6 +423,7 @@ function draw(t) {
     const live = 1 - cool;
     kidAt(o.k, x, y, live * 12 * Math.sin(t * 2.4 + o.seed), 1 - .3 * u3, tint(VAPOR, WATER, cool),
       mix(blink(t, 5.3 + 3 * rnd(o.seed), 9.2 + 2 * rnd(o.seed + 3)), .25, step(t, m - .5, m)), 1 - .75 * cool + .6 * u2);
+    o.k.face.setAttribute("opacity", (1 - step(t, m + .15, m + .7)).toFixed(3));
   }
   for (const s of sites) {
     const g = step(t, s.meet, s.meet + .9);

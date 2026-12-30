@@ -215,7 +215,7 @@ function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
   return [x + s * p[0], y + s * p[1]];
 }
 
-const duration = 29;
+const duration = 29.5;
 const girl = rig(get("princess"));
 const WATER = "#2B96EE", CUP = [786, 394], S = 1.22;
 const RIBBON = ["#F2396C", "#FF8A1F", "#8449D8", "#0E9E68", "#FFC400", "#FF6FB0", "#12479E", "#A9402A"];
@@ -282,18 +282,18 @@ function draw(t) {
   put(get("ice"), 0, 2 * Math.sin(t * 1.5));
 
   // the princess: feels the towel, finds the cup, wipes it, hangs the towel again
-  const x = keys(t, [[0, 372], [5.4, 372], [6.9, 318], [15.3, 318], [15.9, 318], [17.6, 318], [20, 618], [23.2, 618], [25.6, 318], [27, 318], [28.4, 372], [29, 372]]);
-  const go = [[5.4, 6.9, 2], [17.6, 20, 5], [23.2, 25.6, 5], [27, 28.4, 2]];
+  const x = keys(t, [[0, 372], [5.4, 372], [6.9, 318], [15.3, 318], [15.9, 318], [17.6, 318], [20, 618], [23.5, 618], [25.9, 318], [27.3, 318], [28.8, 372], [29.5, 372]]);
+  const go = [[5.4, 6.9, 2], [17.6, 20, 5], [23.5, 25.9, 5], [27.3, 28.8, 2]];
   let stride = 0, hop = 0;
   for (const [a, b, n] of go) if (t > a && t < b) {
     const q = Math.sin(ramp(t, a, b) * Math.PI * n), e = Math.min(1, 6 * ramp(t, a, b), 6 * (1 - ramp(t, a, b)));
     stride = q * e; hop = Math.abs(q) * 7 * e;
   }
-  const feel = hold(t, 6.7, 7.5, 9.6, 10.4), grab = hold(t, 16.2, 16.9, 17.1, 17.7), hang = hold(t, 25.7, 26.4, 26.5, 27.2);
-  const carry = hold(t, 16.9, 17.6, 20.1, 20.9) + hold(t, 22.9, 23.5, 25.7, 26.3);
-  const wipe = hold(t, 20.2, 21, 22.7, 23.4);
+  const feel = hold(t, 6.7, 7.5, 9.6, 10.4), grab = hold(t, 16.2, 16.9, 17.1, 17.7), hang = hold(t, 26, 26.8, 26.9, 27.6);
+  const carry = hold(t, 16.9, 17.6, 20.1, 20.9) + hold(t, 22.9, 23.7, 26, 26.7);
+  const wipe = hold(t, 20.2, 21, 22.6, 23.7);
   const oh = hold(t, 7.7, 8.2, 9.4, 10.1) + hold(t, 14.2, 14.7, 15.7, 16.4);
-  const joy = .35 * hold(t, 16, 16.8, 20, 21) + .9 * hold(t, 21.6, 22.6, 27.4, 28.6);
+  const joy = .35 * hold(t, 16, 16.8, 20, 21) + .9 * hold(t, 21.6, 22.6, 27.8, 29.2);
   const rub = hold(t, 20.9, 21.2, 22.4, 22.7);
   const body = {
     x, y: 168 - hop, s: S,
@@ -302,9 +302,9 @@ function draw(t) {
   };
   pose(girl, {
     ...body, stride,
-    tilt: keys(t, [[0, -3], [1.8, -5], [5, 3], [7.4, -6], [8.6, 5], [9.6, 5], [11, -4], [13, -4], [14.4, 7], [16, 4], [17, -5], [18, 0], [20.4, 6], [21.4, 3], [22, 7], [23, 3], [25.6, -5], [26.8, -6], [28.4, -3], [29, -3]]),
-    look: keys(t, [[0, -6], [7.6, -6], [8.3, 0], [9.4, 4], [10.4, 3], [11.4, -5], [13.2, -5], [14.2, 6], [15.8, 6], [16.4, -6], [17.4, -5], [18.2, 6], [23, 6], [23.8, -4], [29, -6]]),
-    down: keys(t, [[0, 2], [2, 1], [7, 3], [8, -4], [10.2, -5], [11.6, 0], [14.2, 1], [18, 2], [23, 3], [25.6, 0], [29, 2]]),
+    tilt: keys(t, [[0, -3], [1.8, -5], [5, 3], [7.4, -6], [8.6, 5], [9.6, 5], [11, -4], [13, -4], [14.4, 7], [16, 4], [17, -5], [18, 0], [20.4, 6], [21.4, 3], [22, 7], [23, 3], [25.9, -5], [27.1, -6], [28.8, -3], [29.5, -3]]),
+    look: keys(t, [[0, -6], [7.6, -6], [8.3, 0], [9.4, 4], [10.4, 3], [11.4, -5], [13.2, -5], [14.2, 6], [15.8, 6], [16.4, -6], [17.4, -5], [18.2, 6], [23, 6], [24, -4], [29.5, -6]]),
+    down: keys(t, [[0, 2], [2, 1], [7, 3], [8, -4], [10.2, -5], [11.6, 0], [14.2, 1], [18, 2], [23, 3], [25.9, 0], [29.5, 2]]),
     eyes: blink(t, 1.4, 4.4, 8.9, 12.3, 15.3, 17.9, 21.8, 24.6, 27.7), brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh), smile: joy, breath: Math.sin(t * 1.9),
   });
   const gt = girl.root.getAttribute("transform");
@@ -312,11 +312,11 @@ function draw(t) {
   get("shade").setAttribute("cx", x);
 
   // the towel: on the bar, folded in her hands, over the cup, back again
-  const taken = hold(t, 16.7, 17.6, 25.7, 26.6), over = hold(t, 20.1, 21, 22.7, 23.4);
+  const taken = hold(t, 16.7, 17.7, 25.9, 27), over = hold(t, 19.9, 21, 22.5, 23.9);
   const held = [x, body.y + S * 178];
   let tx = mix(146, held[0], taken), ty = mix(186, held[1], taken);
   tx = mix(tx, CUP[0] + 5 + 9 * Math.sin(t * 7) * rub, over); ty = mix(ty, CUP[1] - 214 + 14 * rub, over);
-  const lift = 26 * (bump(t, 16.7, 17.6) + bump(t, 25.7, 26.6));
+  const lift = 26 * (bump(t, 16.7, 17.7) + bump(t, 25.9, 27));
   const fold = mix(1, .5, taken * (1 - over)), wide = mix(1, .9, taken * (1 - over));
   const sway = (1 - taken) * (2 + 3 * step(t, 7, 9)) * Math.sin(t * 1.6);
   put(get("towel"), tx, ty - lift);
@@ -337,7 +337,7 @@ function draw(t) {
       into(k, "towelKids");
       [px, py] = slot;
       s = t > 21.2 ? soak : 1 + .1 * bump(t, T - 1, T);
-      eye = t > 21.2 ? mix(.14, 1, hold(t, 23, 23.6, 27.6, 28.4)) : mix(.14, 1, wake);
+      eye = t > 21.2 ? mix(.14, 1, hold(t, 23, 23.6, 28, 29)) : mix(.14, 1, wake);
       a = 5 * Math.sin(t * 5 + k.i) * hold(t, T - 1.2, T - .6, T + 9, T + 10);
       show(k.el, s > .01);
     } else {
@@ -357,6 +357,7 @@ function draw(t) {
       eye = mix(blink(t, T + 3 + .4 * (k.i % 4), T + 5.6), .16, step(t, end + .2, end + 1));
       grin = mix(1, .5, cool) + .3 * tip;
       s *= 1 + .1 * bump(t, end + .1, end + .9);
+      px = mix(px, CUP[0] + 5 + .62 * k.site[0], step(t, 20.7, 21.15));      // swept under the towel
       into(k, t > rest ? "cupKids" : "airKids");
     }
     put(k.el, px, py, a, s);
