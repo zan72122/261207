@@ -1,0 +1,687 @@
+{
+ "game": "m09",
+ "title": "しゃぼんだま",
+ "at": "2026-12-30T06:55:07.886Z",
+ "took": {
+  "live": 34.9,
+  "script": 34.9
+ },
+ "live": {
+  "found": [],
+  "info": {
+   "touches": 1,
+   "answers": 4,
+   "frames": [
+    6,
+    15,
+    41
+   ],
+   "state": {
+    "t": 2.0166666666666644,
+    "born": 17,
+    "grown": 0,
+    "merges": 0,
+    "climaxes": 0,
+    "pearls": 9,
+    "jars": 0,
+    "floating": 17,
+    "motes": 47,
+    "flowers": 46,
+    "lampsLit": 0,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 1,
+    "combo": 0,
+    "emitQ": 3,
+    "idle": 0.09999999999999999
+   }
+  }
+ },
+ "script": [
+  {
+   "name": "ストローをタップ → 玉が9個",
+   "bad": [
+    {
+     "id": "効き目が足りない: born",
+     "detail": "何もしない回との差 4（8 以上のはず）"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 2.2,
+     "born": 17,
+     "pearls": 21,
+     "floating": 17,
+     "motes": -22,
+     "idle": 0.067
+    },
+    "返事": {
+     "blow": 1,
+     "born": 17,
+     "pearl": 5,
+     "auto": 4
+    }
+   }
+  },
+  {
+   "name": "ストローを3秒長押し → 出続ける",
+   "bad": [
+    {
+     "id": "効き目が足りない: born",
+     "detail": "何もしない回との差 18（20 以上のはず）"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 4,
+     "born": 37,
+     "merges": 8,
+     "pearls": 45,
+     "floating": 29,
+     "motes": -22,
+     "combo": 8,
+     "emitQ": 0.4,
+     "idle": -1.067
+    },
+    "返事": {
+     "blow": 1,
+     "born": 37,
+     "pearl": 9,
+     "auto": 3,
+     "level": 8,
+     "merge": 8
+    }
+   }
+  },
+  {
+   "name": "ストローから右上へドラッグ → 向きを変えて出続ける",
+   "bad": [
+    {
+     "id": "効き目が足りない: born",
+     "detail": "何もしない回との差 13（14 以上のはず）"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 3,
+     "born": 28,
+     "merges": 2,
+     "pearls": 36,
+     "floating": 26,
+     "motes": -22,
+     "combo": 2,
+     "emitQ": 0.4,
+     "idle": -1.067
+    },
+    "返事": {
+     "blow": 1,
+     "born": 28,
+     "pearl": 8,
+     "auto": 3,
+     "level": 2,
+     "merge": 2
+    }
+   }
+  },
+  {
+   "name": "空をドラッグ → 風",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 1.2,
+     "born": 4,
+     "merges": 1,
+     "floating": 3,
+     "motes": 42,
+     "guided": 1,
+     "combo": 1,
+     "idle": -7.55
+    },
+    "返事": {
+     "blow": 1,
+     "born": 4,
+     "auto": 1,
+     "level": 1,
+     "merge": 1,
+     "puff": 1,
+     "touch": 1
+    }
+   }
+  },
+  {
+   "name": "何もない所をタップ → 返事",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 1,
+     "floating": 1,
+     "motes": 47,
+     "guided": 1,
+     "idle": -7.633
+    },
+    "返事": {
+     "born": 1,
+     "auto": 1,
+     "puff": 1,
+     "touch": 1
+    }
+   }
+  },
+  {
+   "name": "玉をタップ → はずむ",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 1,
+     "floating": 1,
+     "motes": 65,
+     "guided": 1,
+     "idle": -9.633
+    },
+    "返事": {
+     "born": 1,
+     "auto": 1,
+     "touch": 1
+    }
+   }
+  },
+  {
+   "name": "玉をつかんで集める → 合体がふえる",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 7,
+     "born": 16,
+     "merges": 31,
+     "pearls": 15,
+     "floating": -15,
+     "motes": 36,
+     "guided": 1,
+     "combo": 31,
+     "idle": -11.05
+    },
+    "返事": {
+     "blow": 2,
+     "born": 16,
+     "pearl": 3,
+     "auto": 4,
+     "level": 14,
+     "merge": 31,
+     "touch": 1
+    }
+   }
+  },
+  {
+   "name": "ビンをタップ",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 31,
+     "guided": 1,
+     "idle": -4.633
+    },
+    "返事": {
+     "born": 2,
+     "pearl": 1,
+     "auto": 1,
+     "chime": 4
+    }
+   }
+  },
+  {
+   "name": "動物をタップ: bird",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "idle": -4.633
+    },
+    "返事": {
+     "born": 2,
+     "pearl": 1,
+     "auto": 1,
+     "animal": 1
+    }
+   }
+  },
+  {
+   "name": "動物をタップ: rabbit",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 37,
+     "guided": 1,
+     "idle": -4.633
+    },
+    "返事": {
+     "born": 2,
+     "pearl": 1,
+     "auto": 1,
+     "animal": 1
+    }
+   }
+  },
+  {
+   "name": "動物をタップ: bear",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 37,
+     "guided": 1,
+     "idle": -4.633
+    },
+    "返事": {
+     "born": 2,
+     "pearl": 1,
+     "auto": 1,
+     "animal": 1
+    }
+   }
+  },
+  {
+   "name": "動物をタップ: cat",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 37,
+     "guided": 1,
+     "idle": -4.633
+    },
+    "返事": {
+     "born": 2,
+     "pearl": 1,
+     "auto": 1,
+     "animal": 1
+    }
+   }
+  },
+  {
+   "name": "ランタンをタップ",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "grown": 1,
+     "merges": 1,
+     "pearls": 1,
+     "floating": -1,
+     "motes": 21,
+     "guided": 1,
+     "combo": 1,
+     "idle": -39.633
+    },
+    "返事": {
+     "level": 1,
+     "merge": 1,
+     "chime": 1
+    }
+   }
+  },
+  {
+   "name": "山場の玉をタップ",
+   "bad": [
+    {
+     "id": "空の時刻は、山場の回数だけ進む",
+     "at": 59.72,
+     "detail": "[object Object]"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 0.5,
+     "born": 1,
+     "merges": 1,
+     "motes": 1,
+     "climaxT": 0.5,
+     "combo": 1,
+     "idle": -63.217
+    },
+    "返事": {
+     "born": 1,
+     "auto": 1,
+     "merge": 1,
+     "chime": 1
+    }
+   }
+  },
+  {
+   "name": "山場のあいだにストロー",
+   "bad": [
+    {
+     "id": "空の時刻は、山場の回数だけ進む",
+     "at": 59.72,
+     "detail": "[object Object]"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 1.7,
+     "born": 10,
+     "merges": 6,
+     "pearls": 10,
+     "floating": 4,
+     "motes": -19,
+     "climaxT": 1.7,
+     "combo": 6,
+     "idle": -62.017
+    },
+    "返事": {
+     "blow": 1,
+     "born": 10,
+     "pearl": 2,
+     "auto": 1,
+     "level": 4,
+     "merge": 6
+    }
+   }
+  },
+  {
+   "name": "空まで引いた画でストロー",
+   "bad": [
+    {
+     "id": "空の時刻は、山場の回数だけ進む",
+     "at": 59.72,
+     "detail": "[object Object]"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 1.7,
+     "born": 9,
+     "merges": 3,
+     "pearls": 18,
+     "motes": 1531,
+     "phase": 0.227,
+     "climaxT": 1.7,
+     "combo": 3,
+     "idle": -70
+    },
+    "返事": {
+     "blow": 1,
+     "born": 9,
+     "pearl": 4,
+     "level": 2,
+     "merge": 3
+    }
+   }
+  },
+  {
+   "name": "2本指：ストロー長押し＋玉をつかむ",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 4.5,
+     "born": 32,
+     "merges": 30,
+     "pearls": 33,
+     "floating": 2,
+     "motes": 33,
+     "combo": 30,
+     "emitQ": 0.1,
+     "idle": -10.567
+    },
+    "返事": {
+     "blow": 1,
+     "born": 32,
+     "pearl": 7,
+     "level": 16,
+     "merge": 30,
+     "touch": 1
+    }
+   }
+  },
+  {
+   "name": "2本指で、同じ玉をつかむ",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 3.5,
+     "born": 14,
+     "merges": 11,
+     "pearls": 15,
+     "floating": 3,
+     "motes": 16,
+     "guided": 2,
+     "combo": 11,
+     "idle": -12.55
+    },
+    "返事": {
+     "blow": 3,
+     "born": 14,
+     "pearl": 3,
+     "level": 5,
+     "merge": 11,
+     "touch": 2
+    }
+   }
+  },
+  {
+   "name": "長押しの途中で OS に指を取りあげられる",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 4.2,
+     "born": 19,
+     "merges": 9,
+     "pearls": 23,
+     "floating": 10,
+     "combo": 9,
+     "emitQ": 0.9,
+     "idle": -2.067
+    },
+    "返事": {
+     "blow": 1,
+     "born": 19,
+     "pearl": 5,
+     "auto": 3,
+     "level": 9,
+     "merge": 9
+    }
+   }
+  },
+  {
+   "name": "玉をつかんだまま別アプリへ → 60秒後にもどる",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 3.617,
+     "born": 11,
+     "merges": 8,
+     "pearls": 12,
+     "floating": 3,
+     "motes": 17,
+     "guided": 1,
+     "combo": 8,
+     "idle": -11.033
+    },
+    "返事": {
+     "blow": 2,
+     "born": 11,
+     "pearl": 2,
+     "level": 3,
+     "merge": 8,
+     "touch": 1
+    }
+   }
+  },
+  {
+   "name": "ストロー長押しのまま別アプリへ → もどる",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 3.817,
+     "born": 16,
+     "merges": 7,
+     "pearls": 20,
+     "floating": 9,
+     "combo": 7,
+     "emitQ": 0.3,
+     "idle": -2.05
+    },
+    "返事": {
+     "blow": 1,
+     "born": 16,
+     "pearl": 4,
+     "auto": 3,
+     "level": 7,
+     "merge": 7
+    }
+   }
+  },
+  {
+   "name": "ストローを1秒に12回連打",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 7,
+     "born": 126,
+     "merges": 56,
+     "pearls": 117,
+     "floating": 69,
+     "combo": 56,
+     "emitQ": 4,
+     "idle": -1
+    },
+    "返事": {
+     "blow": 60,
+     "born": 126,
+     "pearl": 23,
+     "auto": 2,
+     "level": 40,
+     "merge": 56
+    }
+   }
+  },
+  {
+   "name": "画面の四すみをタップ",
+   "bad": [],
+   "got": {
+    "増えた数": {
+     "t": 1.3,
+     "born": 17,
+     "merges": 2,
+     "pearls": 9,
+     "floating": 15,
+     "motes": 87,
+     "guided": 4,
+     "combo": 2,
+     "emitQ": 1,
+     "idle": -5.433
+    },
+    "返事": {
+     "blow": 4,
+     "born": 17,
+     "pearl": 2,
+     "auto": 1,
+     "level": 2,
+     "merge": 2,
+     "puff": 4,
+     "touch": 4
+    }
+   }
+  },
+  {
+   "name": "起動しおわる前にタップ",
+   "bad": [
+    {
+     "id": "例外（起動前の入力の段階）",
+     "detail": "TypeError: Cannot read properties of undefined (reading '5') |     at pick (http://game.test/index.html:1438:47) |     at down (http://game.test/index.html:1442:56)",
+     "n": 2
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 1.7,
+     "born": 19,
+     "pearls": 14,
+     "floating": 19,
+     "motes": -22,
+     "idle": 0.567
+    },
+    "返事": {
+     "blow": 2,
+     "born": 19,
+     "pearl": 3,
+     "auto": 1
+    }
+   }
+  }
+ ],
+ "found": [
+  {
+   "suite": "script",
+   "where": "ストローをタップ → 玉が9個",
+   "id": "効き目が足りない: born",
+   "detail": "何もしない回との差 4（8 以上のはず）",
+   "must": true
+  },
+  {
+   "suite": "script",
+   "where": "ストローを3秒長押し → 出続ける",
+   "id": "効き目が足りない: born",
+   "detail": "何もしない回との差 18（20 以上のはず）",
+   "must": true
+  },
+  {
+   "suite": "script",
+   "where": "ストローから右上へドラッグ → 向きを変えて出続ける",
+   "id": "効き目が足りない: born",
+   "detail": "何もしない回との差 13（14 以上のはず）",
+   "must": true
+  },
+  {
+   "suite": "script",
+   "where": "山場の玉をタップ",
+   "id": "空の時刻は、山場の回数だけ進む",
+   "detail": "[object Object]",
+   "must": true,
+   "at": 59.72
+  },
+  {
+   "suite": "script",
+   "where": "山場のあいだにストロー",
+   "id": "空の時刻は、山場の回数だけ進む",
+   "detail": "[object Object]",
+   "must": true,
+   "at": 59.72
+  },
+  {
+   "suite": "script",
+   "where": "空まで引いた画でストロー",
+   "id": "空の時刻は、山場の回数だけ進む",
+   "detail": "[object Object]",
+   "must": true,
+   "at": 59.72
+  },
+  {
+   "suite": "script",
+   "where": "起動しおわる前にタップ",
+   "id": "例外（起動前の入力の段階）",
+   "detail": "TypeError: Cannot read properties of undefined (reading '5') |     at pick (http://game.test/index.html:1438:47) |     at down (http://game.test/index.html:1442:56)",
+   "must": true
+  }
+ ],
+ "pass": false
+}
