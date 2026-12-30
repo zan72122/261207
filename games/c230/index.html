@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <title>かみさまの まどぐちで はんこ</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="vendor/mochiy.woff" as="font" type="font/woff" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="play">
+      <canvas id="view" aria-label="かみさまの まどぐちで はんこ"></canvas>
+      <h1>
+        かみさまの まどぐちで
+        <strong>はんこ</strong>
+      </h1>
+      <div id="medals" aria-hidden="true"></div>
+      <nav>
+        <button id="audio" aria-label="音を切り替える">
+          <svg viewBox="0 0 48 48">
+            <path
+              fill="currentColor"
+              stroke="none"
+              d="M5 19Q5 16 9 16H14L23 8Q27 5 27 11V37Q27 43 23 40L14 32H9Q5 32 5 29Z"
+            />
+            <path class="on" d="M33 17Q39 24 33 31M38 11Q50 24 38 37" />
+            <path class="off" d="M33 19L43 29M43 19L33 29" />
+          </svg>
+        </button>
+        <button id="inspect" aria-label="村と窓口を切り替える">
+          <svg viewBox="0 0 48 48">
+            <circle cx="21" cy="21" r="13" />
+            <path d="M31 31L42 42M15 21H27" />
+            <path class="plus" d="M21 15V27" />
+          </svg>
+        </button>
+      </nav>
+      <div id="hand" hidden>
+        <svg viewBox="-12 -10 95 102">
+          <path
+            d="M19 46V9Q19 0 26 0Q34 0 34 9V30Q39 21 47 29Q55 24 61 34Q73 32 73 46Q73 71 61 84L26 84Q24 78 15 70L1 51Q-3 39 10 40L19 46Z"
+            stroke="#8e4724"
+            stroke-width="4.5"
+            stroke-linejoin="round"
+            fill="ivory"
+          />
+          <path d="M34 28V39M47 29V40M60 34V43" stroke="#cc8a59" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+      </div>
+      <button id="again" hidden aria-label="もういちど">
+        <svg viewBox="0 0 48 48"><path d="M9 21A16 16 0 1 1 11 34M8 8V22H21" /></svg>
+      </button>
+    </main>
+    <script src="vendor/three.min.js"></script>
+    <script src="shapes.js"></script>
+    <script src="prints.js"></script>
+    <script src="village.js"></script>
+    <script src="rules.js"></script>
+    <script src="desk.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
