@@ -21,7 +21,7 @@ def lid_up(u): return 1.40*(1-np.clip(np.abs(u-.06)/2.08, 0, 1)**2.2)+.09*u
 def lid_lo(u): return -1.30*(1-np.clip(np.abs(u+.02)/2.04, 0, 1)**2.6)+.10*u
 MW = 1.62
 def m_up(x): return -5.72+.40*np.clip(np.abs(x)/MW, 0, 1.4)**2
-def m_op(x): return 1.18*np.clip(1-(x/MW)**2, 0, 1)**.85
+def m_op(x): return 1.18*np.clip(1-(x/MW)**2, 0, 1)**1.5
 def m_lo(x): return m_up(x)-m_op(x)
 def head(p):
     x, y, z = p[..., 0], p[..., 1], p[..., 2]; ax = np.abs(x); q = np.stack([ax, y, z], -1).astype(F32)
@@ -32,7 +32,7 @@ def head(p):
     d = su(d, cap(q, (0, -.9, 7.65), (0, -3.05, 9.02), .42, .66), 1.15); d = su(d, sph(q, (.58, -3.28, 8.30), .40), .55)
     # くちびる（開いた形で彫り、閉じる動きは後で作る）
     for i in range(6):
-        t = i/6*MW; u = (i+1)/6*MW; zf = lambda t: 7.98-.30*(t/MW)**2; r0 = .25*(1-.55*(t/MW)**2); d = su(d, cap(q, (t, m_up(t)+.30, zf(t)-.10), (u, m_up(u)+.26, zf(u)-.10), r0, .25*(1-.55*(u/MW)**2)), .42); d = su(d, cap(q, (t, m_lo(t)-.34, zf(t)-.16), (u, m_lo(u)-.28, zf(u)-.16), .29*(1-.5*(t/MW)**2), .29*(1-.5*(u/MW)**2)), .46)
+        t = i/6*MW; u = (i+1)/6*MW; zf = lambda t: 7.74-.34*(t/MW)**2; r0 = .22*(1-.60*(t/MW)**2); d = su(d, cap(q, (t, m_up(t)+.30, zf(t)-.10), (u, m_up(u)+.26, zf(u)-.10), r0, .22*(1-.60*(u/MW)**2)), .50); d = su(d, cap(q, (t, m_lo(t)-.30, zf(t)-.42), (u, m_lo(u)-.26, zf(u)-.42), .26*(1-.55*(t/MW)**2), .26*(1-.55*(u/MW)**2)), .55)
     cut = np.maximum(np.maximum(y-m_up(x), m_lo(x)-y), 6.1-z)*.85; cut = np.maximum(cut, ax-MW); d = sd(d, cut, .10)
     # 耳
     e = ell(q, (8.15, -1.3, -.9), (.95, 2.25, 1.45), rotY(.35)); e = sd(e, ell(q, (8.95, -1.2, -.6), (.6, 1.5, .85), rotY(.35)), .5); d = su(d, e, .7)
@@ -113,14 +113,15 @@ def head_color(V, N):
     x, y, z = V.T; ax = np.abs(x); C = np.tile(SKIN, (len(V), 1)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .50*np.exp(-(((ax-4.7)/1.9)**2+((y+3.5)/1.35)**2))*(z > 3)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .20*np.exp(-((x/.9)**2+((y+3.2)/.7)**2))*(z > 8)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .30*(ax > 8.0)*(y < 2)*(y > -4))
     up = np.exp(-((y-(m_up(x)+.20))/.24)**4)*(ax < MW*.98); lo = np.exp(-((y-(m_lo(x)-.25))/.28)**4)*(ax < MW*.90); C = lerp(C, np.tile(LIP, (len(V), 1)), np.clip((up*ss(MW, MW*.75, ax)+lo*ss(MW*.95, MW*.6, ax)), 0, 1)*.62*(z > 6.9)); ins = (y < m_up(x)+.02) & (y > m_lo(x)-.02) & (ax < MW*1.02) & (z > 5.6) & (z < 7.75); C[ins] = ok(.42, .11, 18)
     u = ax-EYE[0]; v = y-EYE[1]; r = L(V*A([0, 1, 1])+np.stack([ax, y*0, z*0], -1)-EYE); near = (r < ER+.55)*(z > 5.3); e = np.abs(v-lid_up(u)); lw = np.exp(-(e/.20)**2)*(np.abs(u) < 2.15)*(v > -.4); C = lerp(C, np.tile(LINE, (len(V), 1)), np.clip(lw*near*1.1, 0, 1)); e = np.abs(v-lid_lo(u)); C = lerp(C, np.tile(ok(.62, .08, 35), (len(V), 1)), np.exp(-(e/.13)**2)*near*(np.abs(u) < 2.05)*.55); C = lerp(C, np.tile(ok(.80, .075, 35), (len(V), 1)), np.exp(-((v-lid_up(u)-.55)/.45)**2)*near*.45); return C
+def lerp1(a, b, t): return a*(1-t)+b*t
 def head_morphs(V):
     x, y, z = V.T; ax = np.abs(x); s = np.sign(x); M = np.zeros((3, len(V), 3))
     # まばたき：上まぶたの皮を眼球にそって回しおろす
     c = np.stack([s*EYE[0], np.full_like(x, EYE[1]), np.full_like(x, EYE[2])], -1); q = V-c; u = ax-EYE[0]; v = q[:, 1]; r = L(q); on = ss(ER+1.0, ER+.30, r)*ss(5.0, 5.9, z); top = lid_up(u); bot = lid_lo(u); w = on*np.where(v > (top+bot)/2, np.clip(1-(v-top)/1.5, 0, 1)**1.2, 0)*ss(2.35, 1.95, np.abs(u)); ang = (np.arcsin(np.clip(top/ER, -.9, .9))-np.arcsin(np.clip((bot+.12)/ER, -.9, .9)))*w*1.0; ca, sa = np.cos(ang), np.sin(ang); Q = q.copy(); Q[:, 1] = q[:, 1]*ca-q[:, 2]*sa; Q[:, 2] = q[:, 1]*sa+q[:, 2]*ca; rr = L(Q); k = np.where(w > .01, np.maximum(rr, ER+.12+(r-ER)*.8)/np.maximum(rr, 1e-6), 1); M[0] = Q*k[:, None]-q; lo = on*np.where(v <= (top+bot)/2, np.clip(1-(bot-v)/.8, 0, 1), 0)*ss(2.3, 1.9, np.abs(u)); M[0, :, 1] += lo*.12
     # 口を閉じる：下くちびるを上げる
-    reg = ss(MW*1.35, MW*.95, ax)*(z > 5.0); gap = m_op(x); mid = m_lo(x)+gap*.5; f = np.where(y < mid, np.exp(-np.clip(m_lo(x)-.35-y, 0, 9)/1.3), 0); M[1, :, 1] = reg*f*np.maximum(gap-.02, 0)*.97; inner = (y >= mid) & (y < m_up(x)-.02); M[1, inner, 1] = (reg*(m_up(x)-y))[inner]*.9
+    reg = ss(MW*1.35, MW*.95, ax)*(z > 5.0); gap = m_op(x); mid = m_lo(x)+gap*.5; dn = np.clip(m_lo(x)-.35-y, 0, 9); f = np.where(y < mid, np.exp(-(dn/1.55)**1.5), 0); bump = 1.18*np.exp(-(ax/1.15)**2.2); gp = lerp1(np.maximum(gap-.02, 0), bump, ss(.0, .9, dn)); M[1, :, 1] = ss(MW*2.0, MW*.9, ax)*(z > 4.4)*f*gp*.97; M[1, :, 2] = .24*M[1, :, 1]; inner = (y >= mid) & (y < m_up(x)-.02); M[1, inner, 1] = (reg*(m_up(x)-y))[inner]*.9; M[1, inner, 2] = 0
     # ほほえみ：口の端とほほを持ちあげる
-    g = np.exp(-(((ax-MW)/1.0)**2+((y+5.5)/1.0)**2))*(z > 5); M[2, :, 1] += .55*g; M[2, :, 0] += .38*g*s; M[2, :, 2] -= .12*g; g = np.exp(-(((ax-4.2)/2.0)**2+((y+3.3)/1.5)**2))*(z > 4); M[2, :, 1] += .28*g; M[2, :, 2] += .16*g; return M
+    g = np.exp(-(((ax-MW)/1.0)**2+((y+5.5)/1.0)**2))*(z > 5); M[2, :, 1] += .80*g; M[2, :, 0] += .55*g*s; M[2, :, 2] -= .12*g; g = np.exp(-(((ax-4.2)/2.0)**2+((y+3.3)/1.5)**2))*(z > 4); M[2, :, 1] += .28*g; M[2, :, 2] += .16*g; return M
 # ---------- 顔の部品 ----------
 def eyes():
     m = Mesh()
@@ -144,7 +145,7 @@ def surf_z(x, y, f=None):
         else: lo = k
     return (lo+hi)/2
 def mouth():
-    m = Mesh(); x = np.linspace(-MW*.80, MW*.80, 21)[:, None]; v = np.linspace(0, 1, 5)[None]; Y = m_up(x)+.10-.42*v*(1-.35*(x/MW)**2); Z = 7.24-.55*(x/MW)**2-.06*np.sin(v*PI)*0+.06*np.cos((v-.3)*2); m.grid(np.stack([x+0*v, Y, Z], -1), ok(.955, .012, 85), out=(0, 0, 1)); m.sphere((0, -6.42, 6.05), 1, ok(.70, .125, 18), 14, sq=(1.0, .36, .80)); return m.done()
+    m = Mesh(); x = np.linspace(-MW*.80, MW*.80, 21)[:, None]; v = np.linspace(0, 1, 5)[None]; Y = m_up(x)+.10-.42*v*(1-.35*(x/MW)**2); Z = 6.98-.55*(x/MW)**2-.06*np.sin(v*PI)*0+.06*np.cos((v-.3)*2); m.grid(np.stack([x+0*v, Y, Z], -1), ok(.955, .012, 85), out=(0, 0, 1)); m.sphere((0, -6.42, 5.90), 1, ok(.70, .125, 18), 14, sq=(1.0, .36, .80)); return m.done()
 # ---------- 髪 ----------
 def hair():
     r = np.random.default_rng(3); m = Mesh(); base, light = ok(.62, .110, 50), ok(.80, .105, 72); Vt = []

@@ -32552,13 +32552,23 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
     this.look = null;
     this.lx = 0;
     this.ly = 0;
-    this.smile = 0.35;
-    this.smileT = 0.35;
+    this.smile = 0.55;
+    this.smileT = 0.55;
     this.mouth = 0;
     this.hop = 0;
     this.arm = { L: { w: 0, t: new V3() }, R: { w: 0, t: new V3() } };
     this.spin = 0;
     this.happy = 0;
+    const Sd = CM.strand, od = Sd.map((p, i) => i).sort((a, b) => Math.abs(a - 11.6) - Math.abs(b - 11.6));
+    this.sp = od.map((i) => new V3(...Sd[i]).sub(this.b.chest.userData.q));
+    this.sk_ = Sd.map(() => 0);
+    const sg = new SphereGeometry(1, 12, 9);
+    sg.setAttribute("glow", new InstancedBufferAttribute(new Float32Array(24), 1));
+    this.strand = new InstancedMesh(sg, pearlMat({ hue: 0.1 }), 24);
+    this.strand.frustumCulled = false;
+    this.strand.count = 0;
+    this.b.chest.add(this.strand);
+    this.pearls = 0;
     this.ch = [];
     const chain2 = (names, o) => {
       const J = names.map((n, i) => {
@@ -32622,7 +32632,7 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
     let bob = (Math.abs(c) * 0.03 - 0.012) * w * (1 + run * 0.7), lean = 0.05 * w + 0.07 * run, tw = 0, jump = 0, sway = id * 0.012 * Math.sin(t * 0.9), hx = 0, hy = 0, hz = 0, crouch = 0;
     const arms = { L: [-s * (0.42 + 0.25 * run) * w - 0.02, 0, 0.06 * w + 0.05 * id + 0.02 * br * id], R: [s * (0.42 + 0.25 * run) * w - 0.02, 0, -0.06 * w - 0.05 * id - 0.02 * br * id] }, fo = { L: -0.28 * w - 0.22 - 0.35 * run, R: -0.28 * w - 0.22 - 0.35 * run };
     let gl = 0, gr = 0;
-    this.smileT = 0.3 + this.happy * 0.7;
+    this.smileT = 0.5 + this.happy * 0.5;
     this.happy = Math.max(0, this.happy - dt * 0.35);
     let open = this.happy > 0.3 ? 0.55 : 0;
     if (A3) {
@@ -32700,6 +32710,25 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
         open = e;
       }
     } else this.spin = 0;
+    {
+      const S3 = this.strand;
+      S3.count = this.pearls;
+      S3.visible = this.pearls > 0;
+      let ch = false;
+      for (let i = 0; i < 24; i++) {
+        const g2 = i < this.pearls ? 1 : 0;
+        if (this.sk_[i] !== g2) {
+          this.sk_[i] = g2 ? Math.min(1, this.sk_[i] + dt * 2.2) : 0;
+          ch = true;
+        }
+        if (g2) {
+          const k = this.sk_[i], e = k < 1 ? 1 + 1.6 * Math.sin(k * Math.PI) * (1 - k) : 1;
+          tm.makeScale(72e-4 * e * k ** 0.3, 72e-4 * e * k ** 0.3, 72e-4 * e * k ** 0.3).setPosition(this.sp[i]);
+          S3.setMatrixAt(i, tm);
+        }
+      }
+      if (ch) S3.instanceMatrix.needsUpdate = true;
+    }
     this.root.position.set(this.x, this.y + jump, this.z);
     this.root.rotation.set(0, this.yaw + this.spin, 0);
     const H = b.hips;
@@ -34897,6 +34926,7 @@ var Game = class {
         f.set(f.v);
       }
     }
+    H.pearls = this.S.pearls.size;
     this.pearlsTick(dt);
     this.treasTick(dt);
     this.casterSync();
