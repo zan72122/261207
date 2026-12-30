@@ -70,7 +70,7 @@ export class Gesture {
     }
     f.x = x; f.y = y; if (f.seen < f.calm) return this.origin(f);
     if (this.own[0] === f) { if (m === 'grab') this.h.carry(x, y); else if (m === 'pan') this.h.pan(dx, dy); else this.h.orbit(dx, dy); return; }
-    if (!f.moved) { f.trail.push([f.seen, x, y]); this.ease(f, f.seen); f.moved = Math.hypot(x - f.x0, y - f.y0) > this.slopOf(f); }
+    if (!f.moved) { f.trail.push([f.seen, x, y]); this.ease(f, f.seen); f.moved = Math.hypot(x - f.x0, y - f.y0) > this.slopOf(f) || f.far > this.slopOf(f) * 2; /* ゆっくりでも、触れた所から大きく離れたら動かしている */ }
     if (!f.moved) return;
     if (m === 'wait') this.decide(f);
     else if (m === 'orbit') this.pinch(this.own[0], f); // 回している途中で、別の指もはっきり動いた
@@ -98,7 +98,7 @@ export class Gesture {
   }
 
   // 指を「ここから数え直し・タップにはしない」に戻す
-  origin(f) { f.x0 = f.x; f.y0 = f.y; f.trail = [[this.now(), f.x, f.y]]; }
+  origin(f) { f.x0 = f.sx = f.x; f.y0 = f.sy = f.y; f.far = 0; f.trail = [[this.now(), f.x, f.y]]; }
   rest(f) { this.origin(f); f.moved = false; f.mute = true; f.thing = null; }
 
   up(id, x, y) {

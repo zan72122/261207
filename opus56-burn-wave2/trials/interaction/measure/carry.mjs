@@ -14,5 +14,5 @@ const r = await p.evaluate((seed) => { const M = __M, a = __game, g = a.game, c 
     M.fire('pointerup', 1, up[3], up[4]); window.REAL = 0; out.push({ kind, mode, sky, len: Math.hypot(cx - x0, cy - y0), now, still }); }
   return out; }, seed);
 if (errs.length) throw new Error(errs[0]); await b.close(); fs.writeFileSync(path.join(import.meta.dirname, `results/carry_${seed}.json`), JSON.stringify(r));
-const near = (e, k) => e[k] <= Math.max(44, e.r); // 指の下：当たりの半径か44px（押しやすいボタンの目安の大きさ）の、大きいほうより近い
+const near = (e, k) => e[k] <= Math.max(44, Math.min(0.13 * 820, e.r)); // 指の下：当たりの半径か44px（押しやすいボタンの目安の大きさ）の、大きいほうより近い。当たりの半径は、つかめる広さの上限（短い辺の13%＝106.6px）で切る
 for (const k of ['dragWisp', 'dragPrincess']) { const l = r.filter((x) => x.kind === k), g = l.filter((x) => x.mode === 'grab'), v = g.filter((x) => !x.sky && x.still), s = g.filter((x) => x.sky && x.still); console.log(seed, k, '回数', l.length, 'つかめた', g.length, '（運ぶ途中で姫が拾いきった', l.filter((x) => x.gone).length, '）', '｜地面を指した', v.length, '離す瞬間に指の下', v.filter((x) => near(x.now, 'd')).length, '1秒後', v.filter((x) => near(x.still, 'd')).length, '｜空・遠くを指した', s.length, '横が合う 離す瞬間', s.filter((x) => near(x.now, 'dx')).length, '1秒後', s.filter((x) => near(x.still, 'dx')).length); } process.exit(0);
