@@ -36,13 +36,13 @@ export const TALL = new Set(['palm', 'windmill', 'pillar', 'lighthouse', 'bell']
 // ---- 段階の定義 ---------------------------------------------------------
 // kinds: 手がかりの出し方。p=絵(切れ端に描いた周囲)、s=音(巻き貝から聞こえる周囲の音)
 export const STAGES = [
-  { id: 0, cols: 6, rows: 4, landmarks: ['palm', 'parasol', 'drum', 'bell', 'boat'],
+  { id: 0, cols: 5, rows: 4, landmarks: ['palm', 'parasol', 'drum', 'bell', 'boat'],
     kinds: 'ppp', decoys: 3 },
-  { id: 1, cols: 7, rows: 5, landmarks: ['mushroom', 'mushroom', 'frog', 'parrot', 'palm', 'palm', 'windmill'],
+  { id: 1, cols: 6, rows: 5, landmarks: ['mushroom', 'mushroom', 'frog', 'parrot', 'palm', 'palm', 'windmill'],
     kinds: 'pspp', decoys: 5 },
-  { id: 2, cols: 8, rows: 5, landmarks: ['statue', 'statue', 'pillar', 'pillar', 'drum', 'geyser', 'geyser', 'bell'],
+  { id: 2, cols: 7, rows: 6, landmarks: ['statue', 'statue', 'pillar', 'pillar', 'drum', 'geyser', 'geyser', 'bell'],
     kinds: 'pspsp', decoys: 6 },
-  { id: 3, cols: 9, rows: 6, landmarks: ['lighthouse', 'owl', 'owl', 'crystal', 'crystal', 'mushroom', 'mushroom', 'frog', 'frog', 'palm'],
+  { id: 3, cols: 8, rows: 7, landmarks: ['lighthouse', 'owl', 'owl', 'crystal', 'crystal', 'mushroom', 'mushroom', 'frog', 'frog', 'palm'],
     kinds: 'pspssp', decoys: 8 },
 ];
 

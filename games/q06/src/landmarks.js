@@ -62,11 +62,10 @@ const MAKE = {
     const g = new Geo(), b = new Geo();
     for (const s of [-1, 1]) { g.add(box(0.13, 1.36, 0.13, 0.03), { at: [s * 0.47, 0.67, 0], rot: [0, 0, s * 0.05], c: planks(C.wood, C.woodL), m: WOOD }); g.add(box(0.2, 0.12, 0.52, 0.035), { at: [s * 0.49, 0.06, 0], c: C.woodD, m: WOOD }); g.add(box(0.07, 0.42, 0.07, 0.02), { at: [s * 0.485, 0.22, 0.13], rot: [-0.62, 0, 0], c: C.woodD, m: WOOD }); g.add(box(0.07, 0.42, 0.07, 0.02), { at: [s * 0.485, 0.22, -0.13], rot: [0.62, 0, 0], c: C.woodD, m: WOOD }); }
     g.add(box(1.22, 0.14, 0.16, 0.035), { at: [0, 1.32, 0], c: C.woodD, m: WOOD });
-    for (const s of [-1, 1]) g.add(box(1.42, 0.05, 0.36, 0.02), { at: [0, 1.5, s * 0.14], rot: [s * 0.62, 0, 0], c: ok(0.6, 0.17, 30), m: [0.6, 0, 0] });
-    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) g.add(cyl(0.078, 0.078, 0.4, 10), { at: [-0.62 + i * 0.155, 1.525, s * 0.15], rot: [s * (0.62 + Math.PI / 2), 0, 0], s: [1, 1, 0.45], c: i % 2 ? ok(0.63, 0.18, 32) : ok(0.57, 0.17, 29), m: [0.5, 0, 0] });
+    for (const s of [-1, 1]) { g.add(ball(0.09, 16, 12), { at: [s * 0.62, 1.32, 0], c: C.red, m: [0.45, 0, 0] }); g.add(torus(0.075, 0.02, TAU, 16, 6), { at: [s * 0.44, 1.32, 0], rot: [0, Math.PI / 2, 0], c: C.rope, m: [0.9, 0, 0] }); }
     b.add(lathe([[0, 0.02], [0.1, 0.0], [0.17, -0.06], [0.205, -0.2], [0.235, -0.38], [0.31, -0.52], [0.345, -0.58], [0.335, -0.61], [0.29, -0.58], [0.2, -0.4], [0.15, -0.12], [0, -0.05]], 40), { c: (p) => (p.y < -0.44 && p.y > -0.49 ? C.goldD : p.y < -0.13 && p.y > -0.17 ? C.goldD : C.gold), m: GOLD });
     b.add(torus(0.055, 0.02, TAU, 18), { at: [0, 0.05, 0], c: C.goldD, m: GOLD }); b.add(ball(0.075), { at: [0, -0.63, 0], c: C.goldD, m: GOLD }); b.add(tube([[0, -0.68, 0], [0.01, -0.8, 0], [0, -0.92, 0]], 0.018, 8), { c: C.red, m: [0.8, 0, 0] }); b.add(ball(0.045), { at: [0, -0.95, 0], c: C.red, m: [0.8, 0, 0] });
-    return { parts: [{ g: g.ground() }, { g: b, at: [0, 1.2, 0], n: 'b' }], h: 1.7, anim: (o, k, t) => { o.b.rotation.x = Math.sin(t * 0.8) * 0.02; o.b.rotation.z = Math.sin(k * 17) * k * 0.62; } };
+    return { parts: [{ g: g.ground() }, { g: b, at: [0, 1.2, 0], n: 'b' }], h: 1.45, anim: (o, k, t) => { o.b.rotation.x = Math.sin(t * 0.8) * 0.02; o.b.rotation.z = Math.sin(k * 17) * k * 0.62; } };
   },
   boat() {
     const g = new Geo(), hull = [], ix = [], R = 14, S = 10, w = (t) => 0.31 * Math.pow(Math.sin(Math.PI * clamp(0.1 + t * 0.84)), 0.65);

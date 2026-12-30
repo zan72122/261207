@@ -9,27 +9,27 @@ export const cellPos = (st, q) => ({ x: (q.c - (st.cols - 1) / 2) * CW, z: (q.r 
 // 朝 → 昼 → 夕 → 夜。段階が進むと一日が進む。
 export const THEMES = [
   { name: 'morning', sun: ok(0.97, 0.05, 85), sunI: 3.3, sunDir: [-5.5, 8.5, 4.6], hemiS: ok(0.86, 0.07, 235), hemiG: ok(0.8, 0.07, 75), hemiI: 0.75, envI: 0.5, exposure: 0.98,
-    skyT: ok(0.66, 0.13, 240), skyH: ok(0.93, 0.05, 80), skyG: ok(0.75, 0.06, 190), cloud: ok(0.99, 0.015, 60),
+    skyT: ok(0.66, 0.13, 240), skyH: ok(0.93, 0.06, 65), skyG: ok(0.75, 0.06, 190), cloud: ok(0.99, 0.015, 60),
     shallow: ok(0.87, 0.1, 186), mid: ok(0.73, 0.125, 205), deep: ok(0.5, 0.115, 238), foam: ok(0.99, 0.012, 200),
-    sandA: ok(0.905, 0.055, 84), sandB: ok(0.845, 0.075, 74), wet: ok(0.67, 0.068, 68), dirt: ok(0.62, 0.075, 62), grassA: ok(0.76, 0.16, 128), grassB: ok(0.64, 0.14, 138), grass: 0.25, tuft: [ok(0.8, 0.17, 122), ok(0.7, 0.16, 135)], flowers: [ok(0.75, 0.17, 15), ok(0.93, 0.13, 95), ok(0.97, 0.02, 90)], glow: 0.6, stars: 0 },
+    sandA: ok(0.905, 0.075, 82), sandB: ok(0.84, 0.098, 72), wet: ok(0.67, 0.068, 68), dirt: ok(0.62, 0.075, 62), grassA: ok(0.76, 0.16, 128), grassB: ok(0.64, 0.14, 138), grass: 0.25, tuft: [ok(0.8, 0.17, 122), ok(0.7, 0.16, 135)], flowers: [ok(0.75, 0.17, 15), ok(0.93, 0.13, 95), ok(0.97, 0.02, 90)], glow: 0.6, stars: 0 },
   { name: 'noon', sun: ok(0.985, 0.03, 95), sunI: 3.4, sunDir: [-4.2, 10, 3.4], hemiS: ok(0.84, 0.09, 240), hemiG: ok(0.75, 0.1, 125), hemiI: 0.75, envI: 0.5, exposure: 0.95,
     skyT: ok(0.6, 0.16, 246), skyH: ok(0.9, 0.05, 220), skyG: ok(0.7, 0.09, 160), cloud: ok(1, 0.008, 220),
     shallow: ok(0.86, 0.12, 178), mid: ok(0.7, 0.14, 200), deep: ok(0.48, 0.13, 245), foam: ok(0.99, 0.01, 200),
-    sandA: ok(0.9, 0.06, 88), sandB: ok(0.83, 0.08, 78), wet: ok(0.66, 0.07, 72), dirt: ok(0.5, 0.075, 52), grassA: ok(0.77, 0.185, 130), grassB: ok(0.63, 0.165, 141), grass: 0.95, tuft: [ok(0.82, 0.19, 124), ok(0.68, 0.17, 138)], flowers: [ok(0.72, 0.19, 0), ok(0.9, 0.16, 92), ok(0.7, 0.15, 300)], glow: 0.6, stars: 0 },
-  { name: 'sunset', sun: ok(0.84, 0.13, 62), sunI: 4.0, sunDir: [-8.6, 5.2, -1.4], hemiS: ok(0.68, 0.12, 320), hemiG: ok(0.62, 0.11, 40), hemiI: 0.95, envI: 0.62, exposure: 1.0,
+    sandA: ok(0.9, 0.08, 86), sandB: ok(0.83, 0.1, 76), wet: ok(0.66, 0.07, 72), dirt: ok(0.5, 0.075, 52), grassA: ok(0.77, 0.185, 130), grassB: ok(0.63, 0.165, 141), grass: 0.95, tuft: [ok(0.82, 0.19, 124), ok(0.68, 0.17, 138)], flowers: [ok(0.72, 0.19, 0), ok(0.9, 0.16, 92), ok(0.7, 0.15, 300)], glow: 0.6, stars: 0 },
+  { name: 'sunset', sun: ok(0.84, 0.13, 62), sunI: 4.0, sunDir: [-8.4, 5.4, 1.6], hemiS: ok(0.68, 0.12, 320), hemiG: ok(0.62, 0.11, 40), hemiI: 0.95, envI: 0.62, exposure: 1.0,
     skyT: ok(0.45, 0.13, 292), skyH: ok(0.84, 0.15, 58), skyG: ok(0.55, 0.12, 330), cloud: ok(0.83, 0.13, 30),
     shallow: ok(0.8, 0.095, 40), mid: ok(0.62, 0.12, 350), deep: ok(0.39, 0.12, 293), foam: ok(0.95, 0.055, 60),
     sandA: ok(0.8, 0.1, 62), sandB: ok(0.72, 0.115, 50), wet: ok(0.54, 0.09, 38), dirt: ok(0.45, 0.09, 36), grassA: ok(0.72, 0.13, 95), grassB: ok(0.6, 0.12, 80), grass: 0.42, tuft: [ok(0.8, 0.14, 88), ok(0.66, 0.13, 70)], flowers: [ok(0.7, 0.2, 30), ok(0.88, 0.15, 80), ok(0.65, 0.17, 340)], glow: 1.1, stars: 0.25 },
-  { name: 'night', sun: ok(0.83, 0.075, 250), sunI: 1.9, sunDir: [-4.5, 9, -3.2], hemiS: ok(0.52, 0.12, 270), hemiG: ok(0.42, 0.09, 200), hemiI: 1.05, envI: 0.55, exposure: 1.12,
+  { name: 'night', sun: ok(0.86, 0.055, 245), sunI: 2.1, sunDir: [-5, 8.6, 5.2], hemiS: ok(0.66, 0.1, 268), hemiG: ok(0.52, 0.085, 215), hemiI: 1.35, envI: 0.75, exposure: 1.16,
     skyT: ok(0.24, 0.09, 275), skyH: ok(0.48, 0.12, 255), skyG: ok(0.3, 0.08, 240), cloud: ok(0.5, 0.09, 280),
     shallow: ok(0.68, 0.13, 195), mid: ok(0.44, 0.115, 232), deep: ok(0.26, 0.09, 268), foam: ok(0.86, 0.13, 195),
-    sandA: ok(0.75, 0.05, 260), sandB: ok(0.66, 0.065, 265), wet: ok(0.47, 0.07, 262), dirt: ok(0.4, 0.06, 285), grassA: ok(0.6, 0.12, 175), grassB: ok(0.48, 0.11, 200), grass: 0.9, tuft: [ok(0.68, 0.135, 170), ok(0.5, 0.12, 195)], flowers: [ok(0.85, 0.13, 200), ok(0.8, 0.15, 320), ok(0.9, 0.1, 110)], glow: 3.2, stars: 1 },
+    sandA: ok(0.76, 0.03, 285), sandB: ok(0.67, 0.045, 282), wet: ok(0.47, 0.06, 268), dirt: ok(0.4, 0.06, 285), grassA: ok(0.6, 0.12, 175), grassB: ok(0.48, 0.11, 200), grass: 0.9, tuft: [ok(0.68, 0.135, 170), ok(0.5, 0.12, 195)], flowers: [ok(0.85, 0.13, 200), ok(0.8, 0.15, 320), ok(0.9, 0.1, 110)], glow: 3.2, stars: 1 },
 ];
 
 // 岸からの内向きの距離。角の丸い島に、入り江のような揺らぎを足す。
 export function layout(st) {
   const a = st.cols / 2 * CW + 0.72, b = st.rows / 2 * CH + 0.66;
-  return { a, b, spit: { x: a + 1.25, z: b * 0.6, r: 1.42 }, ship: { x: a + 2.35, z: -b * 0.62 - 0.2 }, pier: { x: a - 0.2, z: -b * 0.3 } };
+  return { a, b, spit: { x: 0.794 * a + 0.92, z: 0.794 * b + 0.95, r: 1.42 }, ship: { x: a * 0.32 + 0.2, z: -b - 1.5 }, pier: { x: a * 0.32 - 0.55, z: -b - 0.05 }, bottle: { x: -a * 0.25, z: b + 0.55 } };
 }
 function makeEdge(st, seed) {
   const { a, b, spit } = layout(st), ox = seed % 97, oz = seed % 53;
@@ -60,10 +60,10 @@ export class Terrain {
       if (onSpit) g = 0;
       let ao = 1;
       for (const m of landmarks) { const r = Math.hypot(x - m.x, z - m.z); ao -= 0.42 * (1 - smooth(0.12, 0.72, r)); h = lerp(h, m.y0 ?? h, 0); }
-      for (const s of spots) { const r = Math.hypot(x - s.x, (z - s.z) * 1.05), n = noise2(x * 4, z * 4) * 0.14; g *= smooth(0.5, 0.74, r + n - 0.07); h += 0.145 * Math.pow(1 - smooth(0.05, 0.56, r + n * 0.4), 1.15) - 0.02 * (1 - smooth(0.5, 0.75, Math.abs(r - 0.62) * 4)); }
+      for (const s of spots) { const r = Math.hypot(x - s.x, (z - s.z) * 1.05), n = noise2(x * 4, z * 4) * 0.14; g *= smooth(0.5, 0.74, r + n - 0.07); h += 0.2 * Math.pow(1 - smooth(0.05, 0.58, r + n * 0.4), 1.1) - 0.02 * (1 - smooth(0.5, 0.75, Math.abs(r - 0.62) * 4)); }
       this.h[q] = h; this.splat[q * 4] = clamp(g); this.splat[q * 4 + 1] = d; this.splat[q * 4 + 2] = 0; this.splat[q * 4 + 3] = clamp(ao, 0.45, 1);
     }
-    for (const s of spots) this.paintMound(s, 0.34);
+    for (const s of spots) this.paintMound(s, 0.5);
     this.base = this.h.slice();
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const q = j * this.nx + i; this.pos[q * 3] = this.x0 + i * this.sx; this.pos[q * 3 + 2] = this.z0 + j * this.sz; }
     this.refresh(0, 0, this.nx - 1, this.nz - 1);
@@ -185,7 +185,7 @@ void main(){
   vec2 p = vW.xz, uv = (p - uRect.xy) / uRect.zw; vec2 q = max(abs(uv - .5) - .5, 0.) * uRect.zw; float out_ = length(q);
   float h = texture2D(uH, clamp(uv, .004, .996)).r; float depth = max(0., -h + out_ * .5);
   vec4 a = texture2D(uNoise, p * .06 + vec2(uT * .006, uT * .004)), b = texture2D(uNoise, p * .17 - vec2(uT * .013, -uT * .009)), c = texture2D(uNoise, p * .45 + vec2(-uT * .02, uT * .017));
-  vec2 nn = (b.ba - .5) * 1.5 + (c.ba - .5) * .9; float dist = length(cameraPosition - vW); nn *= mix(1., .35, smoothstep(20., 90., dist));
+  vec2 nn = (b.ba - .5) * 1.5 + (c.ba - .5) * .9; float dist = length(cameraPosition - vW); nn *= mix(1., .1, smoothstep(14., 70., dist)) * mix(1., .62, uNight);
   vec3 N = normalize(vec3(nn.x, 1., nn.y)), V = normalize(cameraPosition - vW);
   float k = 1. - exp(-depth * 2.1), k2 = 1. - exp(-max(depth - .55, 0.) * 1.05);
   vec3 col = mix(mix(uSh, uMid, k), uDeep, k2); col *= .92 + (a.r - .5) * .4;
@@ -193,7 +193,7 @@ void main(){
   float w1 = texture2D(uNoise, p * .33 + vec2(uT * .021, 0.)).r, w2 = texture2D(uNoise, p * .29 - vec2(0., uT * .018) + .4).r;
   float net = pow(1. - abs(w1 - w2) * 3.4, 6.); net = max(net, 0.) * (1. - smoothstep(.15, 1.25, depth)) * smoothstep(.02, .2, depth); col += uSh * net * mix(.34, .3, uNight);
   float fr = .03 + .97 * pow(1. - max(dot(N, V), 0.), 5.); col = mix(col, mix(uTop, uSky, .55), clamp(fr * 1.1, 0., .85));
-  vec3 H = normalize(uL + V); float sp = pow(max(dot(N, H), 0.), 240.) * 3.2 + pow(max(dot(N, H), 0.), 40.) * .12; col += uSun * sp * mix(1., .8, uNight);
+  vec3 H = normalize(uL + V); float sp = pow(max(dot(N, H), 0.), 260.) * 1.9 + pow(max(dot(N, H), 0.), 40.) * .1; sp *= smoothstep(.5, .62, a.g + (b.r - .5) * .6); col += uSun * sp * mix(1., .55, uNight);
   // 寄せる波: 岸へ向かって3本、呼吸するように
   float edge = depth + (b.r - .5) * .1 + (c.g - .5) * .05; float ph = uT * .34 + a.r * 2.4; float foam = 0.;
   for (int i = 0; i < 3; i++) { float f = fract(ph + float(i) / 3.); float d0 = mix(.62, -.02, f), wd = mix(.012, .05, f); foam += smoothstep(wd, wd * .3, abs(edge - d0)) * smoothstep(0., .35, f) * smoothstep(.42, .6, c.g + f * .28) * mix(.35, .95, f); }
@@ -201,7 +201,7 @@ void main(){
   vec2 sd = p - uShip.xy; sd.x *= .62; float sr = length(sd); foam += uShip.z * smoothstep(.16, .02, abs(sr - 1.12 - (c.g - .5) * .3 - .06 * sin(uT * 1.6))) * .8 * smoothstep(.3, .6, c.g + .1);
   foam = clamp(foam, 0., 1.); col = mix(col, uFoam * mix(1., 1.25, uNight), foam);
   float al = max(smoothstep(.0, .5, depth) * .62 + .3, foam); al = mix(al, 1., smoothstep(.45, 1.4, depth)); al *= smoothstep(-.03, .015, -h + out_);
-  col = mix(col, uSky * .55 + uDeep * .45, smoothstep(26., 120., length(p)) * .92);
+  col = mix(col, mix(uMid, uSky, .35), smoothstep(22., 60., dist) * .55); col = mix(col, uSky, smoothstep(45., 150., dist));
   gl_FragColor = vec4(col, al);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -221,7 +221,7 @@ export function makeSky(theme) {
 varying vec3 vD; uniform sampler2D uNoise; uniform float uT, uStars, uEnv; uniform vec3 uTop, uH, uG, uC, uSun, uL;
 void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(uH, uTop, pow(clamp(y, 0., 1.), .55)); c = mix(c, uG, smoothstep(0., -.18, y));
   float s = max(dot(d, uL), 0.); c += uSun * (pow(s, 900.) * 9. + pow(s, 24.) * .22);
-  if (y > .01) { vec2 q = d.xz / (y + .22); float n = texture2D(uNoise, q * .16 + uT * .0012).r * .65 + texture2D(uNoise, q * .47 + uT * .002).r * .35; c = mix(c, uC, smoothstep(.5, .72, n) * smoothstep(.01, .16, y) * .85);
+  if (y > .01) { vec2 q = d.xz / (y + .22); float n = texture2D(uNoise, q * .16 + uT * .0012).r * .65 + texture2D(uNoise, q * .47 + uT * .002).r * .35; c = mix(c, uC, smoothstep(.44, .62, n) * smoothstep(.0, .1, y) * .8);
     vec4 st = texture2D(uNoise, d.xz / (y + .6) * 1.9); c += uStars * smoothstep(.86, .93, st.g) * smoothstep(.05, .3, y) * vec3(.9, .95, 1.2) * (1. - smoothstep(.45, .65, n)); }
   c += uEnv * (smoothstep(.55, .95, d.y) * uH * .7);
   gl_FragColor = vec4(c, 1.);
