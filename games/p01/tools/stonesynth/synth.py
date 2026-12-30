@@ -12,6 +12,7 @@ import sys, os
 import numpy as np
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
+from scipy.interpolate import LinearNDInterpolator
 from PIL import Image, ImageDraw
 
 TAU = 2*np.pi
@@ -186,25 +187,45 @@ def limestone(T):
     cav = T.cavity(h, (.003, .010), 26); nx, ny = T.normal(h)
     return col*(.5+.5*cav)[..., None], nx, ny, (.62+.07*b+.18*pit-.06*vein).clip(.35, 1), h
 
+def _facets(T, n, seed_amp, wx=0, wy=0):
+    """割れ面：点の高さを三角の面でつなぐ。折れ目はまっすぐだが、段差はない（つながる）"""
+    g = np.stack(np.meshgrid(np.arange(n), np.arange(n)), -1).reshape(-1, 2); p = (g+.5+(T.rng.random(g.shape)-.5)*.95)/n*T.size; z = T.rng.standard_normal(len(p))*seed_amp
+    off = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)])*T.size; P = (p[None]+off[:, None]).reshape(-1, 2); Z = np.tile(z, 9); m = ((P > -T.size*.35) & (P < T.size*1.35)).all(1)
+    return LinearNDInterpolator(P[m], Z[m])(np.stack([T.x+wx, T.y+wy], -1).reshape(-1, 2)).reshape(T.n, T.n)
+
 def rock(T):
-    """海の岩：傾いた地層と、ちぎれた割れ目"""
-    a = T.fbm(2.3, 1, 30); b = T.fbm(1.9, 3, 120)
-    s = T.y+.22*T.size/6*T.fbm(2.6, 1, 6)
-    def band(p, sharp):
-        k = max(1, round(T.size/p)); f = (s/T.size*k) % 1
-        return ss(0, sharp, f)*(1-f)**.7
-    lay = .5*band(.75, .10)+.3*band(.31, .16)+.15*band(.12, .2)
-    w, _, _ = T.worley(6, 2, 1); wd = T.warp(w[..., 1]-w[..., 0], .10*a, .10*b)
-    w2, _, _ = T.worley(17, 2, 1); wd2 = T.warp(w2[..., 1]-w2[..., 0], .04*a, .04*b)
-    ridg = 1-np.abs(T.fbm(2.0, 2, 90))
-    h = .085*lay+.045*ss(0, .22, wd)+.012*ss(0, .10, wd2)+.030*a+.012*ridg+.005*T.fbm(1.6, 12, 300)
-    hi = h-T.blur(h, .12)
-    L = .62+.035*a+.55*np.clip(hi, -.08, .08)+.018*T.fbm(1.1, 20, 500)
-    col = oklch(L, np.clip(.030+.003*b, .012, .06), 76+5*a)
-    moss = ss(.2, 1.4, T.fbm(2.1, 2, 60)-6*hi); col = mix(col, oklch(L-.07, .034, 172), moss*.45)
-    pink = ss(1.0, 1.9, T.fbm(2.2, 2, 50)+4*hi); col = mix(col, oklch(L+.05, .038, 30), pink*.35)
-    cav = T.cavity(h, (.006, .02, .07), 13); nx, ny = T.normal(h, .8)
-    return col*(.34+.66*cav)[..., None], nx, ny, (.86-.10*moss+.04*b).clip(.5, 1), h
+    """海の岩：水平に積もった石灰岩の層。層ごとに厚みと出入りがちがい、縦の割れ目で切れ、水が上の角を丸め、下をえぐる。
+    2枚目の B には、ざらつきでなく高さ（0=くぼみ, 1=出っぱり）を入れる。materials.js の ROCK が、重ね方と堆積に使う"""
+    r = T.rng; S = T.size; a = T.fbm(2.3, 1, 24); b = T.fbm(1.9, 3, 110); g = T.fbm(1.25, 24, 420)
+    x = (T.x+.05*T.fbm(2.2, 3, 40)) % S; y = (T.y+.13*T.fbm(2.8, 1, 5)+.013*T.fbm(2.5, 6, 60)) % S; fade = .25+.75*ss(-.9, .7, T.fbm(2.4, 2, 14, ay=2))
+    hs = np.array([.66, .27, .92, .19, .50, .74, .31, .58, .17, .82, .40, .46]); hs = hs/hs.sum()*S; ys = np.concatenate([[0], np.cumsum(hs)])
+    h = np.zeros_like(x); tone = np.zeros_like(x); cool = np.zeros_like(x); gap = np.zeros_like(x); shelf = np.zeros_like(x); lam = np.zeros_like(x)
+    for j, H in enumerate(hs):
+        m = (y >= ys[j]) & (y < ys[j+1]); ay = y[m]-ys[j]; by = ys[j+1]-y[m]
+        ws = []
+        while sum(ws) < S-.5: ws.append(r.uniform(1.1, 3.6)*(.28+H*.75))
+        ws = np.array(ws)/sum(ws)*S; xs = np.concatenate([[0], np.cumsum(ws)]); n = len(ws); sl = r.normal(0, .30)
+        xx = (x[m]+sl*(ay-H/2)-r.uniform(0, S)) % S; k = np.clip(np.searchsorted(xs, xx, 'right')-1, 0, n-1); ax = xx-xs[k]; bx = xs[k+1]-xx
+        jw = np.where(r.random(n) < .55, r.uniform(.03, .06, n), .010); wl = jw[k]; wr = jw[(k+1) % n]; J = np.maximum(np.clip(1-ax/wl, 0, 1), np.clip(1-bx/wr, 0, 1))*np.where(np.minimum(ax, bx) == ax, wl, wr)/.06
+        o = r.normal(0, .032, n)[k]+(.028 if j % 2 else -.012); tl = r.normal(0, .10, n)[k]*(ax/ws[k]-.5)*np.minimum(ws[k], 1.0)
+        rt = np.minimum(.16, H*.42); top = np.clip(1-ay/rt, 0, 1)**2; bot = np.clip(1-by/.032, 0, 1)*fade[m]
+        h[m] = o+tl-.070*top*(.4+.6*fade[m])-.060*bot**1.5-.045*J**1.3
+        tone[m] = r.normal(0, .020)+r.normal(0, .014, n)[k]; cool[m] = 1.0*(j in (1, 4, 8, 10)); gap[m] = np.maximum(bot, J); shelf[m] = top
+        q = (ay/(.050+.03*r.random())) % 1; lam[m] = ss(0, .12, q)*ss(1, .55, q)*(1 if j in (0, 3, 5, 9) else .35)
+    h = T.blur(h, .007)
+    f1 = _facets(T, 12, .046, .04*b, .03*a); f2 = _facets(T, 32, .0125, .012*b, .01*b)
+    h += T.blur(f1+f2, .005)+.0045*lam*ss(-.2, 1, T.fbm(2.2, 2, 40))
+    run = T.fbm(2.0, 5, 60, ay=5); h -= .012*ss(.3, 1.6, run)*(1-shelf)                   # 流れ落ちる水がけずった、たての浅い溝
+    dish = ss(1.45, 2.3, T.fbm(2.4, 7, 34)); h -= .016*dish; h += .006*b+.0019*g         # まばらで大きめのくぼみと、石の肌
+    hi = h-T.blur(h, .10); hb = h-T.blur(h, .30); nx, ny = T.normal(h, 1.0)
+    # 色：層ごとの地色 → 角のすれ → 水のしみ → 藻 → サンゴ色の付着 → たなに積もった砂
+    L = .690+tone+.022*a+.45*np.clip(hi, -.07, .07)+.013*g; C = np.clip(.027+.004*b-.012*cool, .010, .045); col = oklch(L-.030*cool, C, 82+4*a+50*cool)
+    wet = ss(.4, 1.8, T.fbm(2.2, 3, 60, ay=4)); col = mix(col, oklch(L-.075, .022, 130), wet*.45)
+    alg = ss(.2, 1.7, T.fbm(2.3, 2, 60)+9*np.clip(-hi, -.05, .08)); col = mix(col, oklch(L-.045+.012*g, .040, 160), alg*.58)
+    crn = T.fbm(2.1, 4, 90); cr = ss(1.30, 2.0, crn+6*np.clip(hi, -.05, .05)); col = mix(col, oklch(L+.04+.02*g, .050, 30), cr*.62)
+    dep = T.blur(ss(.08, .45, ny), .008)*ss(-.6, .6, a+b); col = mix(col, oklch(.79+.012*g, .030, 86), dep*.55)
+    cav = T.cavity(h, (.006, .02, .07), 11); col = mix(col, oklch(.40, .030, 175), ss(.35, 1, gap)*.45)
+    return col*(.40+.60*cav)[..., None], nx, ny, (.5+hb/.16).clip(0, 1), h
 
 def sand(T):
     """海の砂：流れが作る左右非対称の砂紋"""
@@ -416,7 +437,7 @@ MATS = {  # 名前: (関数, 画素, 一辺の長さm, 種)
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for k in (sys.argv[2:] or MATS):
-        f, n, size, seed = MATS[k]; T = Tile(n, size, seed); alb, nx, ny, ro, h = f(T); pack(out, k, alb, nx, ny, ro)
+        f, n, size, seed = MATS[k]; T = Tile(n, size, seed); alb, nx, ny, ro, h = f(T); pack(out, k, alb, nx, ny, ro, *((85, 87) if k == 'rock' else ()))
         if os.environ.get('PREVIEW'):
             l = np.array([-.5, .6, .62]); l /= np.linalg.norm(l); nz = np.sqrt(np.clip(1-nx**2-ny**2, 0, 1))
             sh = np.clip(nx*l[0]+ny*l[1]+nz*l[2], 0, 1)*1.25+.18; im = (srgb(alb*sh[..., None])*255).astype(np.uint8)
