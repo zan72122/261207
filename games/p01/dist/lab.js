@@ -35505,7 +35505,7 @@ g.sound.sfx = () => {
 };
 g.save = () => {
 };
-g.restore({ g: true, sp: [true, true, true], c: false, d: false, a: false, p: [], t: ["conch"], at: [4, -22] });
+g.restore({ g: true, sp: [true, true, true], c: false, d: false, a: false, p: [], t: ["conch"], at: [9, -18.6] });
 $("ui").remove();
 var CAM = { eye: [5.4, 3.9, -21], look: [0, 2, -28.7], fov: 48 };
 var mod = await WebAssembly.compileStreaming?.(fetch("./assets/fullsim.wasm")).catch(() => null) ?? await WebAssembly.compile(await (await fetch("./assets/fullsim.wasm")).arrayBuffer());
@@ -35516,7 +35516,7 @@ var Full = class {
   constructor() {
     this.g = new BufferGeometry();
     this.u = { uR: { value: 0.1 }, uH: { value: 1 }, tDepth: pipe.uScene.tDepth, uNF: pipe.uScene.uNF, uRes: { value: new Vector2() } };
-    const m = new ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, blendEquationAlpha: AddEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor, vertexShader: `attribute vec3 vel;attribute float rho;uniform float uR,uH;varying float vz,fo;void main(){vec4 c=viewMatrix*vec4(position+vec3(0.,.6,-28.5),1.);vz=-c.z;fo=smoothstep(4.5,8.,length(vel))*smoothstep(.62,.18,rho)*.85;gl_Position=projectionMatrix*c;gl_PointSize=uR*2.*projectionMatrix[1][1]*uH*.5/max(vz,.1);}`, fragmentShader: `precision highp float;uniform float uR;uniform sampler2D tDepth;uniform vec2 uNF,uRes;varying float vz,fo;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float h=sqrt(1.-r)*uR;float z=texture2D(tDepth,gl_FragCoord.xy/uRes).r;float s=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(s<vz-h)discard;gl_FragColor=vec4(1./(vz-h),fo,0.,h*2.);}` });
+    const m = new ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, blendEquationAlpha: AddEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor, vertexShader: `attribute vec3 vel;attribute float rho;uniform float uR,uH;varying float vz,fo,vr;void main(){vec4 c=viewMatrix*vec4(position+vec3(0.,.6,-28.5),1.);vz=-c.z;float sp=smoothstep(.62,.16,rho);fo=smoothstep(3.2,7.,length(vel))*sp;vr=uR*mix(1.,.42,sp);/* \u6563\u3063\u305F\u7C92\u306F\u5C0F\u3055\u306A\u3057\u3076\u304D\u306B */gl_Position=projectionMatrix*c;gl_PointSize=vr*2.*projectionMatrix[1][1]*uH*.5/max(vz,.1);}`, fragmentShader: `precision highp float;uniform float uR;uniform sampler2D tDepth;uniform vec2 uNF,uRes;varying float vz,fo,vr;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float h=sqrt(1.-r)*vr;float z=texture2D(tDepth,gl_FragCoord.xy/uRes).r;float s=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(s<vz-h)discard;gl_FragColor=vec4(1./(vz-h),fo*(1.-r)*.8,0.,h*2.);}` });
     this.pts = new Points(this.g, m);
     this.pts.frustumCulled = false;
     this.s = new Scene();
@@ -35615,6 +35615,7 @@ async function set(m) {
 }
 var vis = () => {
   const h = mode === "h";
+  for (const o of [g.beasts.poco, g.beasts.pb, g.hero.root, g.hero.croot]) o.visible = false;
   for (const n of HY) if (!h) W.falls[n].mesh.visible = false;
   W.surf[1].visible = h;
   if (!h) {
