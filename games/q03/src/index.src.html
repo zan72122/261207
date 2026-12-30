@@ -26,7 +26,7 @@ html,body{position:fixed;inset:0;overflow:hidden;background:#f6e9f0}
 #hand.tap{animation:tap 1.15s infinite}
 #hand.drag{animation:drag 1.9s infinite ease-in-out}
 @keyframes tap{0%,100%{transform:translate(10px,14px) rotate(-6deg)}45%{transform:none}55%{transform:scale(.93)}}
-@keyframes drag{0%,100%{transform:translateY(-46px)}50%{transform:translateY(44px)}}
+@keyframes drag{0%,100%{transform:translate(calc(var(--x,0px)*-1),calc(var(--y,50px)*-1))}50%{transform:translate(var(--x,0px),var(--y,50px))}}
 #hand .r{transform-origin:30px 16px;opacity:0}#hand.tap .r{animation:rip 1.15s infinite}
 @keyframes rip{0%,45%{opacity:0;transform:scale(.3)}58%{opacity:.95}100%{opacity:0;transform:scale(1.5)}}
 #fade{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#fff8f3,#f3dfee);opacity:0;pointer-events:none;transition:opacity .7s}
