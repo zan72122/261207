@@ -75,6 +75,7 @@ button[aria-pressed=false] .dot { background: none; } .dot.hit { transform: scal
 .verdict { font-size: 18px; font-family: var(--head); font-weight: 600; margin: 4px 0 2px; }
 textarea { width: 100%; height: 150px; font: 13px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
 details summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; } details td button { min-height: 44px; font-size: 14px; padding: 4px 12px; }
+.view { position: sticky; top: 12px; } summary { list-style: none; } summary::-webkit-details-marker { display: none; } summary::before { content: "▸"; margin-right: 8px; } details[open] summary::before { content: "▾"; }
 .result { display: grid; gap: 14px; } [hidden] { display: none !important; }
 
 /* 3 音の見本 */
@@ -82,7 +83,7 @@ details summary { min-height: 48px; display: flex; align-items: center; cursor: 
 .card .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; line-height: 1.35; } .card .row { gap: 8px; } .card .row button { flex: 1; padding: 4px 6px; background: var(--card); }
 .sfx { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } h3.gap { margin-top: 22px; margin-bottom: 8px; }
 footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
-@media (max-width: 860px) { .compare { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr 1fr; } main, header { padding: 0 14px; } section { padding: 18px 16px; } }
+@media (max-width: 860px) { .compare { grid-template-columns: 1fr; } .view { position: static; } .cards { grid-template-columns: 1fr 1fr; } main, header { padding: 0 14px; } section { padding: 18px 16px; } }
 @media (max-width: 560px) { .cards, .figs { grid-template-columns: 1fr; } .answer button { font-size: 17px; } .seg button { font-size: 13px; } .compare { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .dot { transition: none; } }
 </style>
@@ -122,9 +123,9 @@ footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
 
 <section id="test">
   <h2>2　耳のテスト</h2>
-  <p class="sub">ある曲の1周目を聴いたあと、もう1つ聴きます。それが「同じ曲の何周目か」か「ほかの曲」かを答えてください。2つ目は伴奏の型・速さ・調をそろえてあるので、手がかりは旋律と和音だけです。</p>
+  <p class="sub">ある曲の1周目を聴いたあと、もう1つ聴きます。それが「同じ曲の何周目か」か「ほかの曲」かを答えてください。「ほかの曲」も伴奏の型・速さ・調をそろえてあるので、手がかりは旋律と和音だけです。</p>
   <div id="intro" class="quiz">
-    <div style="max-width:560px"><b>1つの長さ</b><div class="seg" id="bars8" style="margin-top:4px"><button data-v="8">8小節（6〜10分）</button><button data-v="4">4小節（3〜5分）</button></div></div>
+    <div style="max-width:560px"><b>1つの長さ</b><div class="seg" id="bars8" style="margin-top:4px"><button data-v="8">8小節（6〜10分）</button><button data-v="4">4小節（4〜5分）</button></div></div>
     <div class="row"><button class="main" id="begin" style="min-height:60px;padding:0 32px">15問を始める</button><span class="sub">2つ目が鳴り始めたら、途中でも答えられます。</span></div>
   </div>
   <div id="quiz" class="quiz" hidden>
@@ -198,12 +199,17 @@ function paint() {
 }
 const draw1 = d => 58 - (d + 2) * 5.4;
 function shape(notes, color, w) { let s = '', prev = null; for (const n of notes) { const x = n.t * 10 + 4, y = draw1(n.d), e = (n.t + n.n) * 10 - 5; if (prev) s += `<path d="M${prev[0]} ${prev[1]}L${x} ${y}" stroke="${color}" stroke-width="1.5" opacity=".6"/>`; s += `<path d="M${x} ${y}H${Math.max(x + 1, e)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`; prev = [e, y]; } return s; }
+// 主題は、和音に合わせて丸ごと上下にずれることがある。札には、計画の名前でなく、実際に聞こえる段の差を書く
+function heardAs(dev, notes, M) {
+  if (!['state', 'up', 'down', 'lift'].includes(dev)) return DEVN[dev] || dev;
+  const gap = notes.flatMap(n => { const o = M.find(q => q.t === n.t); return o ? [n.d - o.d] : []; }).sort((a, b) => a - b), k = gap[gap.length >> 1] || 0; return k ? `${Math.abs(k)}段${k > 0 ? '上げる' : '下げる'}` : 'そのまま';
+}
 function preview() { const s = Compose.song(sel.seed, sel.level); show(s.pass(sel.pass - 1, { here: sel.here }), s, false); }
 function show(cur, song, live) {
   shown = cur; base = song; const p = cur.plan, one = song.plan(0), M = song.motif;
   $('#nowName').textContent = `曲${song.seed}・${LEVELS[song.level]}・${cur.n + 1}周目`; $('#nowState').textContent = live ? '鳴っています' : '止まっています';
   const where = ['1〜2小節', '5〜6小節', '9〜10小節', '13〜14小節'], devs = [...p.a, ...p.b], figs = $('#figs'); figs.innerHTML = ''; heads = [];
-  devs.forEach((d, i) => { const at = [0, 64, 128, 192][i], notes = cur.line.filter(n => n.t >= at && n.t < at + 32).map(n => ({ ...n, t: n.t - at })); const f = el('div', 'fig', `<svg viewBox="0 0 320 74" preserveAspectRatio="none" role="img" aria-label="${where[i]}の旋律の形"><g fill="none">${shape(M, 'var(--was)', 9)}${shape(notes, 'var(--moss)', 4)}</g><path d="M0 0V74" stroke="var(--dusk)" stroke-width="2" visibility="hidden"/></svg><div class="cap"><span>${where[i]}</span><span>${DEVN[d] || d}</span></div>`); figs.append(f); heads.push(f.querySelector('svg > path')); });
+  devs.forEach((d, i) => { const at = [0, 64, 128, 192][i], notes = cur.line.filter(n => n.t >= at && n.t < at + 32).map(n => ({ ...n, t: n.t - at })); const f = el('div', 'fig', `<svg viewBox="0 0 320 74" preserveAspectRatio="none" role="img" aria-label="${where[i]}の旋律の形"><g fill="none">${shape(M, 'var(--was)', 9)}${shape(notes, 'var(--moss)', 4)}</g><path d="M0 0V74" stroke="var(--dusk)" stroke-width="2" visibility="hidden"/></svg><div class="cap"><span>${where[i]}</span><span>${heardAs(d, notes, cur.theme)}</span></div>`); figs.append(f); heads.push(f.querySelector('svg > path')); });
   const bars = $('#bars'); bars.innerHTML = ''; barEls = cur.chords.map(c => { const b = el('span', '', CHN[Compose.mod(cur.key + Compose.CHORD[c][0], 12)] + (MINOR[c] ? 'm' : '')); bars.append(b); return b; });
   const tags = [], tag = (k, v, diff) => tags.push(`<li class="${diff ? 'diff' : ''}"><small>${k}</small>${v}</li>`);
   tag('調', KEYN[Compose.mod(cur.key, 12)] + '長調', p.key !== one.key);
@@ -294,13 +300,13 @@ function tally() {
 }
 const felt = r => r.feltSameUntil === null ? 'まだ聴いていません' : !r.firstFeltDifferent ? `${r.feltSameUntil}周目まで（聴いた範囲すべて）` : r.feltSameUntil ? `${r.feltSameUntil}周目まで（${r.firstFeltDifferent}周目で「ちがう」）` : `${r.firstFeltDifferent}周目で、もう「ちがう」`;
 function report() {
-  const R = tally(), box = $('#result'), cell = c => c.asked ? `<td class="num" style="background:color-mix(in srgb, #8cc3ab ${Math.round(c.correct / c.asked * 100)}%, var(--paper))">${Math.round(c.correct / c.asked * 100)}%<br><small>${c.correct}/${c.asked}</small></td>` : '<td class="num">—</td>';
+  const R = tally(), box = $('#result'), cell = c => c.asked ? `<td class="num" style="background:rgba(73, 160, 124, ${(c.correct / c.asked * .6).toFixed(2)})">${Math.round(c.correct / c.asked * 100)}%<br><small>${c.correct}/${c.asked}</small></td>` : '<td class="num">—</td>';
   const o = R.otherSong, holes = R.table.some(r => r.byPass.some(b => !b.asked)), shaky = o.asked && o.correct / o.asked < .6;
   const json = JSON.stringify({ from: 'listen.html', question: '何周目まで同じ曲の続きと感じるか', pass: '1から数えた周', feltSameUntil: 'その周までの「同じ曲の続き」の答えが半分以上', animals: TESTPARTS.length, rounds, answered: done.length, summary: R, trials: done }, null, 1);
-  box.hidden = false; box.innerHTML = `<h3>結果（${done.length}問）</h3>
+  box.hidden = false; box.innerHTML = `<h3>「同じ曲の続き」と感じた範囲（${done.length}問の答えから）</h3>
   <div>${R.table.filter(r => r.feltSameUntil !== null).map(r => `<p class="verdict">${r.name}：${felt(r)}</p>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>変奏の強さ</th>${WEEKS.map(w => `<th class="num">${w}周目</th>`).join('')}<th class="num">ほかの曲</th></tr></thead><tbody>${R.table.map(r => `<tr><th>${r.name}</th>${r.byPass.map(cell).join('')}${cell(r.otherSong)}</tr>`).join('')}</tbody></table></div>
-  <p class="sub">数字は正解率です。周の列は「同じ曲の続き」、右端は「ちがう曲」と答えた割合です。${shaky ? '<b>ほかの曲にも「同じ」と答えた数が多いので、この回の「同じ」は当てになりません。</b>' : ''}${holes ? 'もう一度やると、空いた欄がうまります。' : ''}</p>
+  <p class="sub">数字は正解率です。周の列は「同じ曲の続き」、右端は「ちがう曲」と答えた割合です。${R.table.some(r => r.byPass.some(b => b.asked > 2)) ? '' : '1欄の問題が少ないので、目安として見てください。'}${shaky ? '<b>ほかの曲にも「同じ」と答えた数が多いので、この回の「同じ」は当てになりません。</b>' : ''}${holes ? 'もう一度やると、空いた欄がうまります。' : ''}</p>
   <div class="row"><button class="main" id="more">もう15問つづける</button><button id="copy">結果をコピー</button><span class="sub" id="copied" aria-live="polite"></span></div>
   <textarea id="json" readonly aria-label="結果のJSON"></textarea>
   <details><summary>1問ずつ聴きなおす</summary><div class="scroll"><table><thead><tr><th>問</th><th>強さ</th><th>つぎの曲の正体</th><th>答え</th><th></th></tr></thead><tbody>${done.map((d, i) => `<tr><td class="num">${i + 1}</td><td>${LEVELS[d.level]}</td><td>${d.kind === 'same' ? `曲${d.songA}の${d.pass}周目` : `ほかの曲（曲${d.songB}）`}</td><td>${d.answer === 'same' ? '同じ曲の続き' : 'ちがう曲'}　${d.correct ? '正解' : 'はずれ'}</td><td><div class="row"><button data-re="${i},A">はじめの曲</button><button data-re="${i},B">つぎの曲</button></div></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button class="quiet" id="reStop">止める</button></div></details>`;

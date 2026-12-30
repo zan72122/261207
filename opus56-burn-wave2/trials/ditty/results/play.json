@@ -1,0 +1,1446 @@
+{
+ "when": "2026-12-30T07:13:07.136Z",
+ "clock": "曲の切れ目を待つ時間も入れた早送り（にせの音声の時計）",
+ "seed": 1,
+ "stub": false,
+ "kids": {
+  "ていねい": {
+   "kid": "ていねい",
+   "reachedSecond": true,
+   "secondStart": 178.3,
+   "secondDone": true,
+   "thirdStart": 337.9,
+   "played": 337.9,
+   "scenes": {
+    "ほたるの夜": 35.3,
+    "月夜": 72,
+    "大えんそうかい": 106.8,
+    "山場": 148.3,
+    "朝": 170.8
+   },
+   "scenes2": {
+    "ほたるの夜": 206,
+    "月夜": 235,
+    "大えんそうかい": 272,
+    "山場": 307.3,
+    "朝": 330.8
+   },
+   "join": [
+    [
+     "bass",
+     12.5
+    ],
+    [
+     "drum",
+     23
+    ],
+    [
+     "harp",
+     42.5
+    ],
+    [
+     "acc",
+     53
+    ],
+    [
+     "shake",
+     81.5
+    ],
+    [
+     "oca",
+     93.5
+    ],
+    [
+     "vln",
+     116
+    ],
+    [
+     "glock",
+     131
+    ]
+   ],
+   "join2": [
+    [
+     "oca",
+     182
+    ],
+    [
+     "bass",
+     192.5
+    ],
+    [
+     "drum",
+     215
+    ],
+    [
+     "acc",
+     222.5
+    ],
+    [
+     "vln",
+     245
+    ],
+    [
+     "shake",
+     257
+    ],
+    [
+     "glock",
+     282.5
+    ],
+    [
+     "harp",
+     294.5
+    ]
+   ],
+   "lightsPerMin": 119,
+   "lightsByMin": [
+    80,
+    129,
+    148,
+    103,
+    143
+   ],
+   "touches": 224,
+   "chains": 123,
+   "longest": 9,
+   "drags": 0,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 2,
+    "longest": 9,
+    "chains": 61
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 2,
+    "live": 45,
+    "lamps": 112
+   },
+   "gaps": [],
+   "bugs": {},
+   "msPerMinute": [
+    2093,
+    1395,
+    1043,
+    480,
+    447
+   ],
+   "wallMs": 5884,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  },
+  "連打": {
+   "kid": "連打",
+   "reachedSecond": true,
+   "secondStart": 195.5,
+   "secondDone": true,
+   "thirdStart": 374.3,
+   "played": 374.3,
+   "scenes": {
+    "ほたるの夜": 44,
+    "月夜": 80.8,
+    "大えんそうかい": 124.3,
+    "山場": 165.8,
+    "朝": 188.3
+   },
+   "scenes2": {
+    "ほたるの夜": 232.8,
+    "月夜": 271.5,
+    "大えんそうかい": 308.5,
+    "山場": 343.5,
+    "朝": 367
+   },
+   "join": [
+    [
+     "bass",
+     18.3
+    ],
+    [
+     "drum",
+     33.8
+    ],
+    [
+     "harp",
+     61.3
+    ],
+    [
+     "acc",
+     76.8
+    ],
+    [
+     "shake",
+     98.6
+    ],
+    [
+     "oca",
+     114.1
+    ],
+    [
+     "vln",
+     143
+    ],
+    [
+     "glock",
+     157.3
+    ]
+   ],
+   "join2": [
+    [
+     "acc",
+     212
+    ],
+    [
+     "glock",
+     227.5
+    ],
+    [
+     "harp",
+     250
+    ],
+    [
+     "bass",
+     265.5
+    ],
+    [
+     "oca",
+     289.5
+    ],
+    [
+     "shake",
+     305
+    ],
+    [
+     "vln",
+     326.8
+    ],
+    [
+     "drum",
+     340.9
+    ]
+   ],
+   "lightsPerMin": 238,
+   "lightsByMin": [
+    216,
+    241,
+    256,
+    244,
+    261,
+    271
+   ],
+   "touches": 2234,
+   "chains": 299,
+   "longest": 9,
+   "drags": 0,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 2,
+    "longest": 9,
+    "chains": 145
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 3,
+    "live": 55,
+    "lamps": 112
+   },
+   "gaps": [],
+   "bugs": {},
+   "msPerMinute": [
+    1142,
+    1198,
+    1265,
+    998,
+    857,
+    586
+   ],
+   "wallMs": 6153,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  },
+  "三本指": {
+   "kid": "三本指",
+   "reachedSecond": true,
+   "secondStart": 179.5,
+   "secondDone": true,
+   "thirdStart": 358.1,
+   "played": 358.1,
+   "scenes": {
+    "ほたるの夜": 44,
+    "月夜": 89.8,
+    "大えんそうかい": 124.8,
+    "山場": 149.8,
+    "朝": 172
+   },
+   "scenes2": {
+    "ほたるの夜": 244.3,
+    "月夜": 273.3,
+    "大えんそうかい": 301,
+    "山場": 327.5,
+    "朝": 350.8
+   },
+   "join": [
+    [
+     "bass",
+     11.6
+    ],
+    [
+     "drum",
+     38
+    ],
+    [
+     "harp",
+     63.5
+    ],
+    [
+     "acc",
+     79
+    ],
+    [
+     "shake",
+     107.7
+    ],
+    [
+     "oca",
+     114.8
+    ],
+    [
+     "vln",
+     130
+    ],
+    [
+     "glock",
+     142.9
+    ]
+   ],
+   "join2": [
+    [
+     "glock",
+     205
+    ],
+    [
+     "harp",
+     225.6
+    ],
+    [
+     "drum",
+     253.2
+    ],
+    [
+     "oca",
+     260.1
+    ],
+    [
+     "bass",
+     282.8
+    ],
+    [
+     "acc",
+     288
+    ],
+    [
+     "shake",
+     308.8
+    ],
+    [
+     "vln",
+     312.8
+    ]
+   ],
+   "lightsPerMin": 180,
+   "lightsByMin": [
+    90,
+    204,
+    246,
+    37,
+    197
+   ],
+   "touches": 2673,
+   "chains": 125,
+   "longest": 9,
+   "drags": 313,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 9,
+    "longest": 9,
+    "chains": 68
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 10,
+    "live": 71,
+    "lamps": 112
+   },
+   "gaps": [],
+   "bugs": {},
+   "msPerMinute": [
+    959,
+    2085,
+    1450,
+    418,
+    863
+   ],
+   "wallMs": 6326,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  },
+  "なぞる": {
+   "kid": "なぞる",
+   "reachedSecond": true,
+   "secondStart": 265.5,
+   "secondDone": true,
+   "thirdStart": 546.3,
+   "played": 546.3,
+   "scenes": {
+    "ほたるの夜": 96.3,
+    "月夜": 142.3,
+    "大えんそうかい": 185.8,
+    "山場": 235.8,
+    "朝": 258
+   },
+   "scenes2": {
+    "ほたるの夜": 367.3,
+    "月夜": 425.5,
+    "大えんそうかい": 471.5,
+    "山場": 515.5,
+    "朝": 539
+   },
+   "join": [
+    [
+     "bass",
+     48.9
+    ],
+    [
+     "drum",
+     80.6
+    ],
+    [
+     "harp",
+     110.9
+    ],
+    [
+     "acc",
+     124.7
+    ],
+    [
+     "shake",
+     164.3
+    ],
+    [
+     "oca",
+     178.8
+    ],
+    [
+     "vln",
+     208.5
+    ],
+    [
+     "glock",
+     228.1
+    ]
+   ],
+   "join2": [
+    [
+     "vln",
+     304.3
+    ],
+    [
+     "bass",
+     351.2
+    ],
+    [
+     "acc",
+     396.7
+    ],
+    [
+     "oca",
+     413.7
+    ],
+    [
+     "harp",
+     439.4
+    ],
+    [
+     "shake",
+     463.6
+    ],
+    [
+     "drum",
+     491.5
+    ],
+    [
+     "glock",
+     506.4
+    ]
+   ],
+   "lightsPerMin": 73,
+   "lightsByMin": [
+    15,
+    51,
+    96,
+    128,
+    87,
+    20,
+    75,
+    127,
+    176
+   ],
+   "touches": 229,
+   "chains": 121,
+   "longest": 9,
+   "drags": 143,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 11,
+    "longest": 9,
+    "chains": 54
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 11,
+    "live": 55,
+    "lamps": 112
+   },
+   "gaps": [
+    {
+     "from": 311.3,
+     "to": 351.3,
+     "sec": 40,
+     "was": "場面0 灯り25/28 のぞき=bass"
+    }
+   ],
+   "bugs": {
+    "動物が重なっている": {
+     "n": 247,
+     "t": 112.7,
+     "scene": 1,
+     "stage": "play",
+     "concert": 0,
+     "detail": [
+      "mari",
+      "harp",
+      27
+     ]
+    }
+   },
+   "msPerMinute": [
+    633,
+    715,
+    1048,
+    1159,
+    545,
+    251,
+    301,
+    424,
+    380
+   ],
+   "wallMs": 5484,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  },
+  "運ぶ": {
+   "kid": "運ぶ",
+   "reachedSecond": true,
+   "secondStart": 221.8,
+   "secondDone": true,
+   "thirdStart": 455.6,
+   "played": 455.6,
+   "scenes": {
+    "ほたるの夜": 52.5,
+    "月夜": 98.5,
+    "大えんそうかい": 142.3,
+    "山場": 192,
+    "朝": 214.5
+   },
+   "scenes2": {
+    "ほたるの夜": 277.3,
+    "月夜": 326,
+    "大えんそうかい": 372,
+    "山場": 424.8,
+    "朝": 448.3
+   },
+   "join": [
+    [
+     "bass",
+     12.8
+    ],
+    [
+     "drum",
+     38
+    ],
+    [
+     "harp",
+     75.2
+    ],
+    [
+     "acc",
+     89.8
+    ],
+    [
+     "shake",
+     119
+    ],
+    [
+     "oca",
+     136.4
+    ],
+    [
+     "vln",
+     158.6
+    ],
+    [
+     "glock",
+     181.4
+    ]
+   ],
+   "join2": [
+    [
+     "bass",
+     248
+    ],
+    [
+     "harp",
+     267.8
+    ],
+    [
+     "glock",
+     302
+    ],
+    [
+     "drum",
+     316.4
+    ],
+    [
+     "acc",
+     348.8
+    ],
+    [
+     "oca",
+     363.2
+    ],
+    [
+     "shake",
+     383.6
+    ],
+    [
+     "vln",
+     407
+    ]
+   ],
+   "lightsPerMin": 90,
+   "lightsByMin": [
+    48,
+    95,
+    124,
+    94,
+    55,
+    116,
+    123
+   ],
+   "touches": 252,
+   "chains": 173,
+   "longest": 9,
+   "drags": 246,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 13,
+    "longest": 9,
+    "chains": 79
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 14,
+    "live": 48,
+    "lamps": 112
+   },
+   "gaps": [],
+   "bugs": {
+    "動物が重なっている": {
+     "n": 5,
+     "t": 149.7,
+     "scene": 3,
+     "stage": "play",
+     "concert": 0,
+     "detail": [
+      "bass",
+      "acc",
+      57
+     ]
+    }
+   },
+   "msPerMinute": [
+    947,
+    1184,
+    1435,
+    904,
+    331,
+    509,
+    293
+   ],
+   "wallMs": 5793,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  },
+  "ときどき": {
+   "kid": "ときどき",
+   "reachedSecond": true,
+   "secondStart": 662.3,
+   "secondDone": true,
+   "thirdStart": 1304.5,
+   "played": 1304.5,
+   "scenes": {
+    "ほたるの夜": 183.5,
+    "月夜": 385.5,
+    "大えんそうかい": 507.8,
+    "山場": 632.5,
+    "朝": 654.8
+   },
+   "scenes2": {
+    "ほたるの夜": 847,
+    "月夜": 1012.3,
+    "大えんそうかい": 1150.8,
+    "山場": 1273.8,
+    "朝": 1297.3
+   },
+   "join": [
+    [
+     "bass",
+     80.7
+    ],
+    [
+     "drum",
+     152.7
+    ],
+    [
+     "harp",
+     241.3
+    ],
+    [
+     "acc",
+     321.1
+    ],
+    [
+     "shake",
+     424.9
+    ],
+    [
+     "oca",
+     464.8
+    ],
+    [
+     "vln",
+     552.6
+    ],
+    [
+     "glock",
+     592.5
+    ]
+   ],
+   "join2": [
+    [
+     "glock",
+     728.1
+    ],
+    [
+     "oca",
+     799.9
+    ],
+    [
+     "bass",
+     887.7
+    ],
+    [
+     "vln",
+     951.4
+    ],
+    [
+     "harp",
+     1055.3
+    ],
+    [
+     "shake",
+     1103.2
+    ],
+    [
+     "acc",
+     1182.8
+    ],
+    [
+     "drum",
+     1214.9
+    ]
+   ],
+   "lightsPerMin": 24,
+   "lightsByMin": [
+    5,
+    6,
+    19,
+    12,
+    12,
+    23,
+    25,
+    34,
+    39,
+    36,
+    58,
+    6,
+    7,
+    17,
+    16,
+    21,
+    15,
+    30,
+    31,
+    49,
+    42
+   ],
+   "touches": 163,
+   "chains": 113,
+   "longest": 9,
+   "drags": 0,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 2,
+    "longest": 9,
+    "chains": 56
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 6,
+    "live": 45,
+    "lamps": 112
+   },
+   "gaps": [
+    {
+     "from": 152.8,
+     "to": 183.5,
+     "sec": 31,
+     "was": "場面0 灯り28/28 のぞき="
+    },
+    {
+     "from": 321.3,
+     "to": 385.5,
+     "sec": 64,
+     "was": "場面1 灯り48/48 のぞき="
+    },
+    {
+     "from": 465,
+     "to": 507.8,
+     "sec": 43,
+     "was": "場面2 灯り64/64 のぞき="
+    },
+    {
+     "from": 800,
+     "to": 847,
+     "sec": 47,
+     "was": "場面0 灯り28/28 のぞき="
+    },
+    {
+     "from": 951.5,
+     "to": 1012.3,
+     "sec": 61,
+     "was": "場面1 灯り48/48 のぞき="
+    },
+    {
+     "from": 1103.3,
+     "to": 1150.8,
+     "sec": 48,
+     "was": "場面2 灯り64/64 のぞき="
+    }
+   ],
+   "bugs": {},
+   "msPerMinute": [
+    428,
+    214,
+    236,
+    171,
+    268,
+    609,
+    238,
+    771,
+    465,
+    379,
+    634,
+    89,
+    212,
+    120,
+    116,
+    199,
+    188,
+    185,
+    208,
+    334,
+    413
+   ],
+   "wallMs": 6822,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  },
+  "放置": {
+   "kid": "放置",
+   "reachedSecond": false,
+   "secondStart": null,
+   "secondDone": false,
+   "thirdStart": null,
+   "played": 600,
+   "scenes": {
+    "ほたるの夜": null,
+    "月夜": null,
+    "大えんそうかい": null,
+    "山場": null,
+    "朝": null
+   },
+   "scenes2": {
+    "ほたるの夜": null,
+    "月夜": null,
+    "大えんそうかい": null,
+    "山場": null,
+    "朝": null
+   },
+   "join": [],
+   "join2": [],
+   "lightsPerMin": 0,
+   "lightsByMin": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "touches": 0,
+   "chains": 1,
+   "longest": 1,
+   "drags": 0,
+   "atMorning": null,
+   "end": {
+    "flowers": 0,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 0,
+    "bells": 0,
+    "live": 7,
+    "lamps": 1
+   },
+   "gaps": [
+    {
+     "from": 1,
+     "to": null,
+     "sec": 599,
+     "was": "場面0 灯り1/28 のぞき="
+    }
+   ],
+   "bugs": {},
+   "msPerMinute": [
+    315,
+    130,
+    48,
+    40,
+    39,
+    12,
+    53,
+    29,
+    34
+   ],
+   "wallMs": 740,
+   "logSizes": {
+    "join": 0,
+    "scene": 1
+   },
+   "errors": []
+  },
+  "空と地面": {
+   "kid": "空と地面",
+   "reachedSecond": false,
+   "secondStart": null,
+   "secondDone": false,
+   "thirdStart": null,
+   "played": 1500,
+   "scenes": {
+    "ほたるの夜": null,
+    "月夜": null,
+    "大えんそうかい": null,
+    "山場": null,
+    "朝": null
+   },
+   "scenes2": {
+    "ほたるの夜": null,
+    "月夜": null,
+    "大えんそうかい": null,
+    "山場": null,
+    "朝": null
+   },
+   "join": [
+    [
+     "bass",
+     907.8
+    ],
+    [
+     "drum",
+     1422.5
+    ]
+   ],
+   "join2": [],
+   "lightsPerMin": 1,
+   "lightsByMin": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    2,
+    0,
+    1,
+    4,
+    2,
+    1,
+    0,
+    1,
+    0,
+    3
+   ],
+   "touches": 1270,
+   "chains": 7,
+   "longest": 3,
+   "drags": 0,
+   "atMorning": null,
+   "end": {
+    "flowers": 12,
+    "bells": 2
+   },
+   "peak": {
+    "flowers": 12,
+    "bells": 2,
+    "live": 17,
+    "lamps": 14
+   },
+   "gaps": [
+    {
+     "from": 1,
+     "to": 306.3,
+     "sec": 305,
+     "was": "場面0 灯り1/28 のぞき="
+    },
+    {
+     "from": 306.3,
+     "to": 422,
+     "sec": 116,
+     "was": "場面0 灯り2/28 のぞき="
+    },
+    {
+     "from": 422,
+     "to": 760.5,
+     "sec": 339,
+     "was": "場面0 灯り3/28 のぞき="
+    },
+    {
+     "from": 760.5,
+     "to": 886.8,
+     "sec": 126,
+     "was": "場面0 灯り4/28 のぞき="
+    },
+    {
+     "from": 908,
+     "to": 1003.8,
+     "sec": 96,
+     "was": "場面0 灯り6/28 のぞき="
+    },
+    {
+     "from": 1003.8,
+     "to": 1053.3,
+     "sec": 50,
+     "was": "場面0 灯り7/28 のぞき="
+    },
+    {
+     "from": 1059.3,
+     "to": 1107.5,
+     "sec": 48,
+     "was": "場面0 灯り11/28 のぞき="
+    },
+    {
+     "from": 1107.8,
+     "to": 1146.5,
+     "sec": 39,
+     "was": "場面0 灯り13/28 のぞき="
+    },
+    {
+     "from": 1146.5,
+     "to": 1422.8,
+     "sec": 276,
+     "was": "場面0 灯り17/28 のぞき=drum"
+    },
+    {
+     "from": 1422.8,
+     "to": null,
+     "sec": 77,
+     "was": "場面0 灯り23/28 のぞき="
+    }
+   ],
+   "bugs": {},
+   "msPerMinute": [
+    376,
+    119,
+    184,
+    70,
+    84,
+    144,
+    99,
+    60,
+    50,
+    43,
+    44,
+    65,
+    50,
+    84,
+    91,
+    171,
+    122,
+    105,
+    66,
+    71,
+    46,
+    62,
+    59,
+    198
+   ],
+   "wallMs": 2586,
+   "logSizes": {
+    "join": 2,
+    "scene": 1
+   },
+   "errors": []
+  },
+  "手を置く": {
+   "kid": "手を置く",
+   "reachedSecond": false,
+   "secondStart": null,
+   "secondDone": false,
+   "thirdStart": null,
+   "played": 1500,
+   "scenes": {
+    "ほたるの夜": null,
+    "月夜": null,
+    "大えんそうかい": null,
+    "山場": null,
+    "朝": null
+   },
+   "scenes2": {
+    "ほたるの夜": null,
+    "月夜": null,
+    "大えんそうかい": null,
+    "山場": null,
+    "朝": null
+   },
+   "join": [],
+   "join2": [],
+   "lightsPerMin": 40,
+   "lightsByMin": [
+    40,
+    40,
+    40,
+    40,
+    41,
+    40,
+    40,
+    40,
+    40,
+    40,
+    41,
+    40,
+    40,
+    40,
+    40,
+    40,
+    41,
+    40,
+    40,
+    40,
+    40,
+    40,
+    41,
+    40
+   ],
+   "touches": 1000,
+   "chains": 1000,
+   "longest": 1,
+   "drags": 0,
+   "atMorning": null,
+   "end": {
+    "flowers": 68,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 68,
+    "bells": 0,
+    "live": 9,
+    "lamps": 14
+   },
+   "gaps": [
+    {
+     "from": 21,
+     "to": null,
+     "sec": 1479,
+     "was": "場面0 灯り28/28 のぞき=bass"
+    }
+   ],
+   "bugs": {},
+   "msPerMinute": [
+    402,
+    124,
+    158,
+    63,
+    64,
+    58,
+    73,
+    71,
+    87,
+    68,
+    65,
+    40,
+    88,
+    58,
+    95,
+    65,
+    56,
+    80,
+    47,
+    53,
+    75,
+    36,
+    58,
+    42
+   ],
+   "wallMs": 2104,
+   "logSizes": {
+    "join": 0,
+    "scene": 1
+   },
+   "errors": []
+  },
+  "まぜこぜ": {
+   "kid": "まぜこぜ",
+   "reachedSecond": true,
+   "secondStart": 213,
+   "secondDone": true,
+   "thirdStart": 429.3,
+   "played": 429.3,
+   "scenes": {
+    "ほたるの夜": 44,
+    "月夜": 89.7,
+    "大えんそうかい": 133.5,
+    "山場": 183.2,
+    "朝": 205.7
+   },
+   "scenes2": {
+    "ほたるの夜": 259.5,
+    "月夜": 317.7,
+    "大えんそうかい": 354.5,
+    "山場": 398.5,
+    "朝": 422
+   },
+   "join": [
+    [
+     "bass",
+     12.2
+    ],
+    [
+     "drum",
+     30
+    ],
+    [
+     "harp",
+     63.1
+    ],
+    [
+     "acc",
+     74.4
+    ],
+    [
+     "shake",
+     100.6
+    ],
+    [
+     "oca",
+     119.1
+    ],
+    [
+     "vln",
+     147.5
+    ],
+    [
+     "glock",
+     160.9
+    ]
+   ],
+   "join2": [
+    [
+     "drum",
+     222.8
+    ],
+    [
+     "shake",
+     247.9
+    ],
+    [
+     "vln",
+     285.5
+    ],
+    [
+     "acc",
+     297.6
+    ],
+    [
+     "bass",
+     330
+    ],
+    [
+     "oca",
+     342.3
+    ],
+    [
+     "harp",
+     369
+    ],
+    [
+     "glock",
+     391.9
+    ]
+   ],
+   "lightsPerMin": 94,
+   "lightsByMin": [
+    44,
+    106,
+    123,
+    102,
+    59,
+    123,
+    140
+   ],
+   "touches": 317,
+   "chains": 128,
+   "longest": 9,
+   "drags": 39,
+   "atMorning": {
+    "flowers": 150,
+    "bells": 7,
+    "longest": 9,
+    "chains": 55
+   },
+   "end": {
+    "flowers": 40,
+    "bells": 0
+   },
+   "peak": {
+    "flowers": 150,
+    "bells": 11,
+    "live": 51,
+    "lamps": 112
+   },
+   "gaps": [],
+   "bugs": {},
+   "msPerMinute": [
+    435,
+    700,
+    570,
+    341,
+    81,
+    123,
+    124
+   ],
+   "wallMs": 2399,
+   "logSizes": {
+    "join": 16,
+    "scene": 11
+   },
+   "errors": []
+  }
+ },
+ "real": {
+  "gameSec": 40.9,
+  "audioSec": 47.6,
+  "wallSec": 51.1,
+  "audio": "running",
+  "late": 0,
+  "peakVoices": 22,
+  "t0": 0.7160000000000002,
+  "join": [
+   [
+    "bass",
+    4
+   ],
+   [
+    "drum",
+    13.5
+   ],
+   [
+    "harp",
+    33.5
+   ]
+  ],
+  "scene": [
+   -0.2,
+   27.2
+  ],
+  "lit": 22,
+  "lights": 70,
+  "longest": 4,
+  "taps": 35,
+  "errors": []
+ },
+ "wallSec": 56.8
+}

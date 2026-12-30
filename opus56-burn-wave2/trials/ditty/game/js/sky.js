@@ -8,8 +8,8 @@ globalThis.Sky = (() => {
 
   // ---- 月 ----
   const MOON = [
-    { x: -592, y: 76, R: 46, thin: true, on: s => s === 1, hit: 84 },
-    { x: 581, y: 136, R: 78, thin: false, on: s => s === 2 || s === 3, hit: 104 }
+    { x: -556, y: 90, R: 46, thin: true, on: s => s === 1, hit: 84 },
+    { x: 585, y: 141, R: 76, thin: false, on: s => s === 2 || s === 3, hit: 104 }
   ].map(m => Object.assign(m, { a: 0, b: 9, tilt: 0 }));
   const rings = Array.from({ length: 5 }, () => ({ l: 0, x: 0, y: 0, r0: 0, r1: 0, m: 1 })); let ringK = 0;
   const ring = (x, y, r0, r1, m, wait = 0) => { const q = rings[ringK++ % rings.length]; q.x = x; q.y = y; q.r0 = r0; q.r1 = r1; q.m = m; q.l = m + wait; };
@@ -18,7 +18,7 @@ globalThis.Sky = (() => {
   function crescent(g, R) { const d = .33 * R, r = .97 * R, f = Math.atan2(-.42, -.9), a = (d * d + R * R - r * r) / (2 * d), A = Math.acos(a / R), I = Math.acos((a - d) / r); g.beginPath(); g.arc(0, 0, R, f + A, f + TAU - A); g.arc(Math.cos(f) * d, Math.sin(f) * d, r, f + TAU - I, f + I, true); g.closePath(); }
   function bakeMoon(m) {
     const R = m.R, z = S * 1.12, e = R + 6, c = cv(e * 2 * z, e * 2 * z), g = c.getContext('2d'), r = rng(31); g.scale(z, z); g.translate(e, e);
-    if (m.thin) { g.fillStyle = 'rgba(38,66,132,.86)'; ell(g, 0, 0, R - 1); g.fill(); crescent(g, R); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#fff0c4'; g.stroke(); } else ell(g, 0, 0, R);
+    if (m.thin) { g.fillStyle = 'rgba(25,44,98,.72)'; ell(g, 0, 0, R - 1); g.fill(); crescent(g, R); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#fff0c4'; g.stroke(); } else ell(g, 0, 0, R);
     let q = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R * 1.05); q.addColorStop(0, '#fffbe8'); q.addColorStop(.55, '#fff0cc'); q.addColorStop(.86, '#f6d9b8'); q.addColorStop(1, '#dcb6c4'); g.fillStyle = m.thin ? '#fff3cf' : q; g.fill();
     g.save(); g.clip();
     for (let k = 0; k < 230; k++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = Math.cos(a) * d, y = Math.sin(a) * d, up = clamp(.5 - (x + y) / R * .4), s = R * (.05 + r() * .09); g.fillStyle = col(r() < up ? '#fffdf0' : ['#f3cfae', '#e3bfd0', '#ffe6b8'][r() * 3 | 0], .1 + r() * .12); ell(g, x, y, s, s * .5, -.6 + (r() - .5)); g.fill(); }
@@ -55,8 +55,8 @@ globalThis.Sky = (() => {
     // 点がともる順番：線が着いた時
     s.at = s.p.map((_, i) => { let k = 99; s.e.forEach((e, j) => { if (e[0] === i) k = Math.min(k, j); if (e[1] === i) k = Math.min(k, j + 1); }); return k; }); return s;
   });
-  // 残る場所。木の葉と、まるい月・細い月をよける
-  const SLOT = [[-474, 46], [-612, 172], [446, 46], [457, 150], [-484, 148], [636, 38]], HALF = 35, STEPS = 8, STAGE = { x: -578, y: 142, h: 74 };
+  // 残る場所。木の葉・まるい月・細い月と、画面の上すみにかかる手前の葉（World の front）をよける
+  const SLOT = [[-474, 46], [-614, 176], [446, 46], [457, 150], [-484, 148], [529, 38]], HALF = 35, STEPS = 8, STAGE = { x: -566, y: 148, h: 73 };
   function drawCon(g, s, x, y, h, k, face) { // k＝何本めの線まで（小数）。face＝中の絵のうすさ 0〜1
     const X = i => x + s.p[i][0] * h, Y = i => y + s.p[i][1] * h, u = h / 40; g.save(); g.lineCap = g.lineJoin = 'round';
     if (face > .01) { g.fillStyle = col(s.c, .3 * face); if (s.loop) { blob(g, s.loop.map(p => [x + p[0] * h, y + p[1] * h])); g.fill(); if (s.ring) { g.fillStyle = col('#fff6e0', .22 * face); ell(g, x, y + .48 * h, .32 * h, .2 * h); g.fill(); } } else { for (const f of s.fill) { blob(g, f.map(i => [X(i), Y(i)])); g.fill(); } g.beginPath(); s.quad[0].forEach(i => g.lineTo(X(i), Y(i))); g.fill(); } }
@@ -101,7 +101,7 @@ globalThis.Sky = (() => {
     // 残った星座
     const n = Math.min(6, concerts); for (let i = 0; i < n; i++) { if (tr && tr.i === i) continue; const s = SHAPES[i], q = SLOT[i], e = HALF + 14, c = art.con[i] || (art.con[i] = bakeCon(s)), dim = tr && q[0] < 0 ? lerp(.12, 1, ease(tr.fly)) : 1; g.globalAlpha = conA * dim * (.8 + .2 * Math.sin(t * .9 + i * 2)); put(g, c, q[0], q[1], e * 2); const b = beat / 2 + i * .37, w = Math.floor(b), k = (w * 5 + i) % s.p.length, f = Math.sin((b - w) * Math.PI); g.globalAlpha = conA * dim * f * .9; put(g, art.tw[i % 3], q[0] + s.p[k][0] * HALF, q[1] + s.p[k][1] * HALF, 26 * (.6 + .4 * f)); }
     // 月：さわると、ゆっくりはずむ
-    MOON.forEach((m, i) => { if (m.a < .01) return; const a = ease(m.a), sp = Math.exp(-m.b * 1.5) * Math.sin(m.b * 5.2), y = m.y + (1 - a) * 70 - 26 * Math.exp(-m.b * 1.7) * Math.abs(Math.sin(m.b * 3.4)), k = 1 + .02 * Math.sin(t * .8), H = m.R * (m.thin ? 5.4 : 5.2) * (1 + .035 * pulse + .16 * Math.exp(-m.b * 1.4)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (m.thin ? .42 : .8); put(g, art.halo, m.x, y, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.save(); g.translate(m.x, y); g.rotate(.03 * Math.sin(t * .5) + sp * .1); g.scale(k * (1 + sp * .1), k * (1 - sp * .1)); put(g, art.moon[i], 0, 0, (m.R + 6) * 2); g.restore(); });
+    MOON.forEach((m, i) => { if (m.a < .01) return; const a = ease(m.a * 1.35), sp = Math.exp(-m.b * 1.5) * Math.sin(m.b * 5.2), y = m.y + (1 - ease(m.a)) * (m.thin ? -22 : 34) - 26 * Math.exp(-m.b * 1.7) * Math.abs(Math.sin(m.b * 3.4)), k = 1 + .02 * Math.sin(t * .8), H = m.R * (m.thin ? 5.4 : 5.2) * (1 + .035 * pulse + .16 * Math.exp(-m.b * 1.4)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (m.thin ? .42 : .8); put(g, art.halo, m.x, y, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.save(); g.translate(m.x, y); g.rotate(.03 * Math.sin(t * .5) + sp * .1); g.scale(k * (1 + sp * .1), k * (1 - sp * .1)); put(g, art.moon[i], 0, 0, (m.R + 6) * 2); g.restore(); });
     // 描いている途中の星座
     if (tr) { const s = SHAPES[tr.i], f = ease(tr.fly), q = SLOT[tr.i], x = lerp(STAGE.x, q[0], f), y = lerp(STAGE.y, q[1], f) - 40 * Math.sin(f * Math.PI), h = lerp(STAGE.h, HALF, f) * (1 + .1 * Math.sin(tr.f * Math.PI) + (tr.f >= 1 ? .025 * pulse * (1 - f) : 0)); g.globalAlpha = lerp(1, conA, f); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .3; put(g, glow(s.c, .25), x, y, h * 4.2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = lerp(1, conA, f); drawCon(g, s, x, y, h, tr.k, tr.f); const j = Math.floor(tr.k); if (j < s.e.length) { const e = s.e[j], v = tr.k - j, hx = x + lerp(s.p[e[0]][0], s.p[e[1]][0], v) * h, hy = y + lerp(s.p[e[0]][1], s.p[e[1]][1], v) * h; g.globalCompositeOperation = 'lighter'; put(g, art.tw[0], hx, hy, 58 + 10 * pulse); put(g, glow(s.c, .25), hx, hy, 74); g.globalCompositeOperation = 'source-over'; } }
     g.globalCompositeOperation = 'lighter';
@@ -111,7 +111,7 @@ globalThis.Sky = (() => {
     for (const b of bits) if (b.l > 0) { const k = b.l / b.m, z = b.s * (.6 + .4 * k) * 1.5, c = Math.cos(b.r) * z / 92 * 1, s = Math.sin(b.r) * z / 92; g.globalAlpha = clamp(k * 2.2); g.save(); g.transform(c, s, -s, c, b.x, b.y); put(g, art.star[b.c], 0, 0, 92); g.restore(); }
     g.globalCompositeOperation = 'lighter';
     // 流れ星：尾は、通ってきた道の光のつぶ
-    for (const o of shots) { const c = glow(o.color, .25), v = clamp(o.u * 9) * clamp((1 - o.u) * 6); for (let k = 26; k > 0; k--) { const u = o.u - k * .0125; if (u < 0) continue; const f = 1 - k / 27; g.globalAlpha = v * f * f * .42; put(g, c, px(o, u), py(o, u), 18 + 66 * f); } for (let k = 2; k < 9; k += 2) { const u = o.u - k * .034; if (u < 0) continue; g.globalAlpha = v * (.35 + .5 * Math.abs(Math.sin(t * 5 + k * 1.7))) * (1 - k / 10); put(g, art.tw[o.h === 1 ? 2 : o.h === 2 ? 1 : 0], px(o, u) + Math.sin(k * 9) * 11, py(o, u) + Math.cos(k * 7) * 11, 24); } g.globalAlpha = v * .62; put(g, c, o.x, o.y, 172 + 14 * pulse); g.globalCompositeOperation = 'source-over'; g.globalAlpha = v; g.save(); g.translate(o.x, o.y); g.rotate(Math.sin(t * 2.2) * .22 - o.s * .12); const z = 36 * 2.6 * (1 + .06 * pulse) * (.5 + .5 * v); put(g, art.star[o.h], 0, 0, z); g.restore(); g.globalCompositeOperation = 'lighter'; }
+    for (const o of shots) { const c = glow(o.color, .25), v = clamp(o.u * 9) * clamp((1 - o.u) * 6); for (let k = 18; k > 0; k--) { const u = o.u - k * .018; if (u < 0) continue; const f = 1 - k / 19; g.globalAlpha = v * f * f * .52; put(g, c, px(o, u), py(o, u), 18 + 66 * f); } for (let k = 2; k < 9; k += 2) { const u = o.u - k * .034; if (u < 0) continue; g.globalAlpha = v * (.35 + .5 * Math.abs(Math.sin(t * 5 + k * 1.7))) * (1 - k / 10); put(g, art.tw[o.h === 1 ? 2 : o.h === 2 ? 1 : 0], px(o, u) + Math.sin(k * 9) * 11, py(o, u) + Math.cos(k * 7) * 11, 24); } g.globalAlpha = v * .62; put(g, c, o.x, o.y, 172 + 14 * pulse); g.globalCompositeOperation = 'source-over'; g.globalAlpha = v; g.save(); g.translate(o.x, o.y); g.rotate(Math.sin(t * 2.2) * .22 - o.s * .12); const z = 36 * 2.6 * (1 + .06 * pulse) * (.5 + .5 * v); put(g, art.star[o.h], 0, 0, z); g.restore(); g.globalCompositeOperation = 'lighter'; }
     g.restore();
   }
 

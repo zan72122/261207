@@ -36,7 +36,7 @@ STATUS: RUNNING
 | 06 | 花・すずらんの橋・きのこ・つるの飾り | `game/js/flora.js` | |
 | 07 | 木の実の灯り・光の音符・花火・満開 | `game/js/fx.js` | |
 | 08 | 手の見本・始まりの絵・縦向きの絵・アイコン | `game/js/guide.js`、`game/icon.png`、`measure/icon.mjs` | |
-| 09 | 作曲の質（にごり・単調さ・歌いやすさの検査と調整） | `game/js/compose.js`、`measure/theory.mjs`、`results/theory.json` | |
+| 09 | 作曲の質（にごり・単調さ・歌いやすさの検査と調整） | `game/js/compose.js`、`measure/theory.mjs`、`results/theory.json` | 合格（300曲×12周で壊れた音0、強さ0は毎周まったく同じ・強さ1〜4は毎周ちがう、同じ種なら同じ譜面、gzip 8.6KB。旋律の幅と音のぶつかりの直しを採用） |
 | 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | |
 | 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | |
 | 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | |
@@ -51,8 +51,10 @@ STATUS: RUNNING
 | 17 | 本物の指の入力で、当たり・複数の指・画面サイズを試験 | `measure/touch.mjs`、`results/touch.json` | |
 | 18 | Ditty の設計の読み取りと、自作との対応表・写しでないことの点検 | `DESIGN.md` | |
 | 19 | 描画の仕事量・引っかかり・メモリ・30分の安定を実測 | `measure/perf.mjs`、`results/perf.json` | |
+| 20 | 四季×5場面の見やすさ（明るさ・色の差、色の見え方のちがい） | `measure/see.mjs`、`results/see.json` | |
 
 ## 記録（続き）
 - 16:08 進行と描画の本体 `game.js`・`main.js` を結合し、代役の部品でも場面2まで通しで動作（エラー0）
 - 16:08〜16:10 担当13と08が利用上限（429）で停止。作業は残っており、同じ担当を続きから再開した
 - 16:11 動物8匹を検収して取り込み。木の輪郭・夜桜の色・手前の草を本体で修正
+- 16:14 担当09を検収して取り込み、担当20を開始。1回の音楽会が約110秒と短く変奏を味わえないため、灯りの実を2段階（半分→満灯）にし、1場面に最短34秒とどまるよう変更（約170秒に）。席の並べかえ、楽器の前に花を咲かせない、朝に花の光を消す

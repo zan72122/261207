@@ -1,0 +1,218 @@
+{
+ "question": "問い2（前半）：生成音楽の追加容量",
+ "measuredAt": "2026-12-30 16:14:35 JST",
+ "sha256": {
+  "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+  "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+  "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+ },
+ "filesUnchangedDuringRun": false,
+ "line": {
+  "gzipKB": 30,
+  "actualGzipKB": 22.3,
+  "minGzipKB": 14.1,
+  "pass": true
+ },
+ "code": {
+  "files": {
+   "compose.js": {
+    "plain": {
+     "raw": 20771,
+     "gzip": 8624,
+     "brotli": 7565
+    },
+    "min": {
+     "raw": 10872,
+     "gzip": 5421,
+     "brotli": 4967
+    }
+   },
+   "tone.js": {
+    "plain": {
+     "raw": 14493,
+     "gzip": 5978,
+     "brotli": 5197
+    },
+    "min": {
+     "raw": 8381,
+     "gzip": 3860,
+     "brotli": 3503
+    }
+   },
+   "music.js": {
+    "plain": {
+     "raw": 19805,
+     "gzip": 8199,
+     "brotli": 7217
+    },
+    "min": {
+     "raw": 10471,
+     "gzip": 5114,
+     "brotli": 4749
+    }
+   }
+  },
+  "minifier": "npx esbuild@0.28.2 --minify",
+  "sameOutputAfterMinify": true,
+  "total": {
+   "plain": {
+    "raw": 55069,
+    "gzip": 22801,
+    "brotli": 19979
+   },
+   "min": {
+    "raw": 29724,
+    "gzip": 14395,
+    "brotli": 13219
+   }
+  },
+  "oneFile": {
+   "plain": {
+    "raw": 55069,
+    "gzip": 21483,
+    "brotli": 18891
+   },
+   "min": {
+    "raw": 29724,
+    "gzip": 13983,
+    "brotli": 12693
+   }
+  }
+ },
+ "audio": {
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+  },
+  "source": {
+   "seed": 1,
+   "level": 2,
+   "animals": 9,
+   "laps": {
+    "mix1": 1,
+    "mix8": 8,
+    "stems1": 1,
+    "stems8": 8
+   },
+   "tailSeconds": 1.5,
+   "encoder": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+  },
+  "left": 9,
+  "files": {
+   "mix1": {
+    "seconds": 36.4,
+    "notes": 525,
+    "wav16": 6422604,
+    "opus64k": 326866,
+    "opus96k": 493304,
+    "aac128k": 623143
+   },
+   "stems1/mari": {
+    "seconds": 36.4,
+    "notes": 64,
+    "wav16": 6422604,
+    "opus64k": 406440,
+    "opus96k": 565121,
+    "aac128k": 598844,
+    "opus32kMono": 202478
+   },
+   "stems1/bass": {
+    "seconds": 36.4,
+    "notes": 37,
+    "wav16": 6422604,
+    "opus64k": 375957,
+    "opus96k": 603495,
+    "aac128k": 597096,
+    "opus32kMono": 202124
+   },
+   "stems1/drum": {
+    "seconds": 36.4,
+    "notes": 74,
+    "wav16": 6422604,
+    "opus64k": 257612,
+    "opus96k": 390249,
+    "aac128k": 618027,
+    "opus32kMono": 127442
+   },
+   "stems1/harp": {
+    "seconds": 36.4,
+    "notes": 124,
+    "wav16": 6422604,
+    "opus64k": 434082,
+    "opus96k": 628739,
+    "aac128k": 604565,
+    "opus32kMono": 228485
+   },
+   "mix8": {
+    "seconds": 280.8,
+    "notes": 4733,
+    "wav16": 49528352,
+    "opus64k": 2614957,
+    "opus96k": 3881199,
+    "aac128k": 4774619
+   },
+   "stems1/acc": {
+    "seconds": 36.4,
+    "notes": 48,
+    "wav16": 6422604,
+    "opus64k": 309890,
+    "opus96k": 457394,
+    "aac128k": 595530,
+    "opus32kMono": 168450
+   },
+   "stems1/shake": {
+    "seconds": 36.4,
+    "notes": 128,
+    "wav16": 6422604,
+    "opus64k": 241028,
+    "opus96k": 362409,
+    "aac128k": 629522,
+    "opus32kMono": 123983
+   },
+   "stems1/oca": {
+    "seconds": 36.4,
+    "notes": 16,
+    "wav16": 6422604,
+    "opus64k": 228567,
+    "opus96k": 299141,
+    "aac128k": 335090,
+    "opus32kMono": 118749
+   },
+   "stems1/glock": {
+    "seconds": 36.4,
+    "notes": 12,
+    "wav16": 6422604,
+    "opus64k": 179525,
+    "opus96k": 216305,
+    "aac128k": 210819,
+    "opus32kMono": 85418
+   },
+   "stems1/vln": {
+    "seconds": 36.4,
+    "notes": 22,
+    "wav16": 6422604,
+    "opus64k": 407306,
+    "opus96k": 574170,
+    "aac128k": 588653,
+    "opus32kMono": 214947
+   }
+  }
+ },
+ "ditty": {
+  "version": "@simpllyf/ditty 0.6.0",
+  "minGzipKB": 17.5,
+  "minGzipFrom": "原典 README の記述「~17.5 KB min+gzip」（引用。こちらでは測っていない）",
+  "npmUnpackedBytes": 1044803,
+  "npmUnpackedFrom": "npm の公開情報 dist.unpackedSize（型定義・ソースマップなど、遊ぶ人には届かないものを含む）",
+  "note": "原典は楽器約20種・音階約20種・7つの様式を持つ汎用の部品。こちらは1つのゲーム用なので、同じ働きの大きさ比べではない"
+ },
+ "limits": [
+  "音声ファイルは1曲ぶん。ゲームは音楽会ごとに別の種で別の曲を作るので、音声ファイルなら曲の数だけ倍になる",
+  "9本のパートは、9匹そろった時の譜面をパートごとに録ったもの。動物が少ない時の代役（うさぎの左手、歌い手の交代）は含まないので、音声ファイル側に少し有利",
+  "Opus・AAC は可変の割り当てなので、曲が変われば数%動く",
+  "合わせて鳴らす・切り替えるためのプログラムは、音声ファイル側の大きさに含めていない",
+  "gzip は level 9、brotli は 11。配信する側の設定で数%変わる"
+ ],
+ "tookSeconds": 41.7
+}

@@ -9,23 +9,25 @@ globalThis.Music = (() => {
 
   // ---- 波形の用意。画面を止めないよう、数ミリ秒ずつ進める ----
   function bake(id) { const i = todo.findIndex(t => t.id === id); if (i < 0) return; const t0 = performance.now(), w = todo.splice(i, 1)[0].make(); bank[id] = { data: w }; if (ctx) bufferOf(ctx, id); stats.bakeMs += performance.now() - t0; if (id === 'air') air(); }
-  function bakeSlice(ms) { const end = performance.now() + ms; while (todo.length && performance.now() < end) bake(todo[0].id); return todo.length; }
+  function bakeSlice(ms) { const end = performance.now() + ms; while (todo.length && performance.now() < end) bake(todo[0].id); if (todo.length < 9) roomOf(48000, todo.length < 5 ? 1 : 0); return todo.length; }
+  // 部屋のひびきは作るのに時間がかかるので、iPad の標準（48kHz）の分は先に作っておく
+  const rooms = {}, roomOf = (R, k) => rooms[R + '/' + k] ||= Tone.room(k, R);
   function toBuffer(c, w) { const b = c.createBuffer(1, w.length, SR); b.copyToChannel(w, 0); return b; }
   const bufferOf = (c, id) => { if (!bank[id]) bake(id); const b = bank[id]; if (!b.buffer) { b.buffer = toBuffer(c, b.data); b.data = null; } return b.buffer; };
 
   // ---- 音の通り道。実時間でも録音用（OfflineAudioContext）でも同じものを組む ----
-  function build(c) {
+  function build(c, soon) {
     const out = c.createWaveShaper(), curve = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); curve[i] = Math.sign(x) * (a < .6 ? a : .6 + .36 * Math.tanh((a - .6) / .36)); } out.curve = curve; // −4dB を超えた所だけ丸める
-    const pre = c.createGain(), sum = c.createGain(), rev = c.createConvolver(), ret = c.createGain(), R = c.sampleRate, ir = c.createBuffer(2, 1.5 * R | 0, R);
-    [0, 1].forEach(k => ir.copyToChannel(Tone.room(k, R), k)); rev.normalize = false; rev.buffer = ir; pre.gain.value = .5; ret.gain.value = .55;
+    const pre = c.createGain(), sum = c.createGain(), rev = c.createConvolver(), ret = c.createGain(), fill = () => { const R = c.sampleRate, ir = c.createBuffer(2, 1.5 * R | 0, R); ir.copyToChannel(roomOf(R, 0), 0); ir.copyToChannel(roomOf(R, 1), 1); rev.buffer = ir; };
+    rev.normalize = false; soon ? setTimeout(fill, 250) : fill(); /* 最初のタップの返事を遅らせないよう、ひびきは少しあとから付ける */ pre.gain.value = .5; ret.gain.value = .55;
     sum.connect(pre).connect(out).connect(c.destination); rev.connect(ret).connect(sum);
     const bus = {}; for (const k of [...Object.keys(DESK), 'fx', 'air']) { const [g, p, s] = DESK[k] || [k === 'air' ? .5 : .8, 0, k === 'air' ? 0 : .2], gate = c.createGain(), lv = c.createGain(), pan = c.createStereoPanner(), send = c.createGain(); lv.gain.value = g; pan.pan.value = p; send.gain.value = s; gate.connect(lv).connect(pan).connect(sum); lv.connect(send).connect(rev); bus[k] = { gate, lv, pan }; }
     return { c, sum, bus, live: [], tapped: 0, max: MAX, tapMax: TAPMAX };
   }
-  // 1つの音を鳴らす。のびる楽器は長さぶんだけ回して、離したら短く消す
+  // 1つの音を鳴らす。のびる楽器は長さぶんだけ回して、離したら短く消す。消えかけの音も入れて多すぎる時（同じ瞬間に何十回もさわった時）は、さわった音をことわって null を返す
   function voice(d, id, kind, when, rate, vel, dur, busName, tap) {
+    let n = 0, all = 0; for (const o of d.live) if (o.when <= when && o.end > when) { all++; if (!o.cut) n++; } if (tap && all >= d.max + 16) { stats.stolen++; return null; } if (tap && d.tapped >= d.tapMax) { cut(d, when, true); n--; } if (n >= d.max) cut(d, when);
     const c = d.c, s = c.createBufferSource(), g = c.createGain(), I = INST[kind], v = { s, g, p: busName, when, end: 0, off: 0, rel: 0, tap, vel }; s.buffer = bufferOf(c, id); s.playbackRate.value = rate; g.gain.value = vel;
-    if (tap && d.tapped >= d.tapMax) cut(d, when, true); let n = 0; for (const o of d.live) if (!o.cut && o.when <= when && o.end > when) n++; if (n >= d.max) cut(d, when);
     s.connect(g).connect(d.bus[busName].gate); s.start(when);
     if (I && I.hold) { s.loop = true; s.loopStart = HEAD; s.loopEnd = HEAD + HOLD; v.rel = I.rel; release(v, when + max(.08, dur)); } else s.stop(v.end = when + s.buffer.duration / rate);
     d.live.push(v); if (tap) d.tapped++; stats.starts++; return v;
@@ -72,11 +74,11 @@ globalThis.Music = (() => {
   function tick() {
     if (!ctx) return; watch(); if (held.length && ctx.state === 'running') ran(); const a = performance.now(), now = ctx.currentTime; if (!started) { count(desk, now); return; }
     const gap = now - lastTick; lastTick = now; look = gap > look * .7 ? min(1.2, gap * 1.6) : look + (LOOK - look) * .002; // 描画が重い間は、先まで予約しておく
-    const far = now + look, wait = min(more.length ? more[0].t : 1e9, idx < cur.ev.length && cur.ev[idx].t < stopAt() ? cur.ev[idx].t : tail ? 1e9 : stopAt()), lost = tickAt(now) > wait ? now - (t0 + wait * spt) : 0;
+    const far = now + look, wait = min(more.length ? more[0].t : 1e9, idx < cur.ev.length && cur.ev[idx].t < stopAt() - .4 ? cur.ev[idx].t : tail ? 1e9 : stopAt()), lost = tickAt(now) > wait ? now - (t0 + wait * spt) : 0;
     if (lost > .02) { t0 += lost + .04; edge = now + .039; stats.late++; } // 予約が間に合わなかったら、まとめて鳴らさずに、曲の時刻をずらして続きから
     for (let guard = 0; guard < 4000; guard++) {
       if (dirty) rewrite();
-      const end = stopAt(), x = more[0], e = idx < cur.ev.length && cur.ev[idx].t < end ? cur.ev[idx] : null, t = min(x ? x.t : 1e9, e ? e.t : tail ? 1e9 : end), when = t0 + t * spt; if (when > far) break;
+      const end = stopAt() /* その拍より、ゆらぎで少し早く出る頭の音（−0.08）は、次の周のほうに任せる */, x = more[0], e = idx < cur.ev.length && cur.ev[idx].t < end - .4 ? cur.ev[idx] : null, t = min(x ? x.t : 1e9, e ? e.t : tail ? 1e9 : end), when = t0 + t * spt; if (when > far) break;
       if (e && e.t === t) { idx++; play(e, max(when, now), end); } else if (x && x.t === t && t !== end || tail) { more.shift(); play(x, max(when, now), tail ? 1e9 : end); }
       else { passNo++; if (jump) opts = jump.o; jump = null; more = []; beats += end / 4; tempo(); cur = compose(); idx = 0; t0 = when; edge = when - 1e-6; onPass && onPass(passNo, cur, when); }
     }
@@ -110,7 +112,7 @@ globalThis.Music = (() => {
   // iOS は、指を離した時だけ音を許す。unlock() は、触れた時・離した時のどちらから何度呼んでもよい
   let asleep = false, ok = false, airing = false, held = [], heldAt = 0, seenAt = 0, seenCt = -1, dead = 0;
   const ready = () => ctx && ctx.state === 'running' && !asleep;
-  function open() { const A = globalThis.AudioContext || globalThis.webkitAudioContext; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return false; } desk = build(ctx); ctx.onstatechange = turned; air(); balance(); return true; }
+  function open() { const A = globalThis.AudioContext || globalThis.webkitAudioContext; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return false; } desk = build(ctx, true); ctx.onstatechange = turned; air(); balance(); return true; }
   function air() { if (airing || !desk || !bank.air) return; airing = true; const s = ctx.createBufferSource(); s.buffer = bufferOf(ctx, 'air'); s.loop = true; s.connect(desk.bus.air.gate); s.start(); }
   function unlock() { asleep = false; if (!ctx && !open()) return; if (ctx.state === 'running') { if (!watch()) ran(); } else resume(); }
   function resume() { try { ctx.resume().then(ran, () => { }); } catch { } }
@@ -133,7 +135,7 @@ globalThis.Music = (() => {
     for (const [t, p, m, v] of taps) ev.push([t, { p, m, v, n: 3, tap: 1 }]); ev.sort((x, y) => x[0] - y[0]);
     // 本番と同じように、少し先の音だけを0.25秒ごとに予約する（先に全部予約すると、待っている音の分まで重く測れてしまう）
     const mark = [], STEP = .25; let i = 0, js = 0, peak = 0; stats.stolen = 0;
-    const feed = now => { const a = performance.now(); for (; i < ev.length && ev[i][0] < now + STEP + .05; i++) { const [t, e] = ev[i]; if (t >= total) continue; const v = note(d, e.p, e.m, Math.max(t, now), e.n * sp * .96, e.v, e.tap); mark.push(v); } peak = Math.max(peak, count(d, now)); js += performance.now() - a; };
+    const feed = now => { const a = performance.now(); for (; i < ev.length && ev[i][0] < now + STEP + .05; i++) { const [t, e] = ev[i]; if (t >= total) continue; const v = note(d, e.p, e.m, Math.max(t, now), e.n * sp * .96, e.v, e.tap); if (v) mark.push(v); } peak = Math.max(peak, count(d, now)); js += performance.now() - a; };
     feed(0); for (let t = STEP; t < total; t += STEP) c.suspend(t).then(() => { feed(c.currentTime); c.resume(); });
     const a = performance.now(), b = await c.startRendering(), ms = performance.now() - a; return { ms: ms - js, js, total, mark: mark.map(v => [v.when, v.end, v.p]), stolen: stats.stolen, channels: [b.getChannelData(0), b.getChannelData(1)], rate };
   }

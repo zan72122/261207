@@ -3,7 +3,9 @@
 // 溜まるもの：木の灯り（鳴らすと増える）と、草地の花（つながると増え、動物どうしの橋になって連鎖をのばす）。
 globalThis.Game = (() => {
   const { clamp, lerp, ease, rng, TAU } = U, L = World.LAMPS;
-  const SEATS = [[0, 800], [-305, 735], [300, 725], [150, 885], [-160, 890], [-150, 655], [160, 650], [425, 815], [-420, 820]];
+  // 席：背の高い動物は後ろ、小さい動物は前。だれの楽器も隠れないようにする
+  const STAY = 34; let since = 0, staying = 0; // 1つの場面にとどまる最短の秒数（曲のひとまわりは約36秒）
+  const SEATS = { mari: [0, 812], bass: [-322, 728], drum: [312, 738], harp: [168, 652], acc: [-172, 890], shake: [172, 902], oca: [-150, 650], vln: [438, 826], glock: [-424, 838] };
   const HOLLOW = 4, REACH = 245, REACHB = 205, FLAT = 1.6; // 奥行きは見た目より遠いので、縦の差を1.6倍して距離を測る
   const SPEED = [1, .95, 1, 1.05, 1.08], FLIES = [0, 9, 6, 10, 0];
   const G = { t: 0, scene: 0, stage: 'intro', concert: 0, intro: 1, animals: {}, chain: null, idle: 0, fade: 1, bg: null, prev: null, half: 520, log: { taps: 0, lights: 0, chains: 0, longest: 0, drags: 0, join: [], scene: [] } };
@@ -20,35 +22,37 @@ globalThis.Game = (() => {
   function setup(first) {
     const others = Compose.PARTS.filter(p => p !== 'mari'); if (first) order = ['bass', 'drum', 'harp', 'acc', 'shake', 'oca', 'vln', 'glock']; else { order = others; for (let i = order.length - 1; i; i--) { const j = R() * (i + 1) | 0;[order[i], order[j]] = [order[j], order[i]]; } }
     for (const a of list) { a.on = a.id === 'mari'; a.peek = 0; a.spot = -1; a.bye = 0; a.hop = 0; a.liftTo = a.lift = 0; a.color = (Animals.all[a.id] || {}).color || '#ffd45e'; }
-    const m = G.animals.mari; m.x = SEATS[0][0]; m.y = SEATS[0][1]; G.scene = 0; FX.tier = 0; Flies.count = 0; waitAdvance = 0; nextAt = null; finale = null; flying.clear(); dirty = true; for (const p of Compose.PARTS) Music.join(p, p === 'mari');
+    const m = G.animals.mari; m.x = SEATS.mari[0]; m.y = SEATS.mari[1]; G.scene = 0; FX.tier = 0; Flies.count = 0; waitAdvance = 0; nextAt = null; finale = null; flying.clear(); dirty = true; for (const p of Compose.PARTS) Music.join(p, p === 'mari');
     FX.blossom = 0; Flora.bloom(0);
   }
   // 音が許された時に、いちどだけ呼ばれる
-  function begin() { if (G.stage !== 'intro') return; G.stage = 'play'; G.log.scene.push(+G.t.toFixed(1)); Music.load(seed(), G.level ?? 2); Music.start(); poke(G.animals.mari, 1); say('mari'); FX.burst(0, 720, G.animals.mari.color, 18); later(.15, () => touchAnimal(G.animals.mari)); }
+  function begin() { if (G.stage !== 'intro') return; G.stage = 'play'; since = G.t; staying = 0; G.log.scene.push(+G.t.toFixed(1)); Music.load(seed(), G.level ?? 2); Music.start(); poke(G.animals.mari, 1); say('mari'); FX.burst(0, 720, G.animals.mari.color, 18); later(.15, () => touchAnimal(G.animals.mari)); }
   const seed = () => 11 + G.concert * 7;
   const say = (id, v = .8) => Music.fx('v_' + id, v, .97 + R() * .06);
   const poke = (a, k = 1) => { a.jump = Math.max(a.jump, k); a.glad = G.t + .9; };
 
   // ---- 光：木の実を1つ灯す。段がいっぱいなら花になる ----
   const tierEnd = () => World.TIERS.slice(0, Math.min(4, G.scene + 1)).reduce((a, b) => a + b, 0), tierFrom = () => tierEnd() - World.TIERS[Math.min(3, G.scene)];
-  const lit = () => { let n = 0; for (let i = tierFrom(); i < tierEnd(); i++) if (FX.lit[i]) n++; return n; };
+  const power = i => FX.power[i] || 0, lit = () => { let n = 0; for (let i = tierFrom(); i < tierEnd(); i++) n += power(i) * 2; return n; }, need = () => World.TIERS[Math.min(3, G.scene)] * 2; // 実1つは光2つで満灯
   function light(x, y, color, delay = 0) {
     G.log.lights++; if (G.stage !== 'play' || G.scene > 3) { FX.rise(x, y, color); return; }
-    const free = []; for (let i = tierFrom(); i < tierEnd(); i++) if (!FX.lit[i] && !flying.has(i)) free.push(i);
+    const free = []; for (const half of [0, .5]) if (!free.length) for (let i = tierFrom(); i < tierEnd(); i++) if (power(i) === half && !flying.has(i)) free.push(i); // まず全部のつぼみを開き、次に満灯にする
     if (!free.length) { FX.orb(x, y, color, null, { delay }); if (R() < .5) flower(x, y, color); return; }
-    const i = free[Math.min(free.length - 1, R() * Math.min(5, free.length) | 0)]; flying.add(i); FX.orb(x, y, color, i, { delay, onHit() { flying.delete(i); FX.setLit(i, color); Music.chime([0, 2, 3, 4, 5, 7][i % 6], .22); check(); } });
+    const i = free[Math.min(free.length - 1, R() * Math.min(5, free.length) | 0)]; flying.add(i); FX.orb(x, y, color, i, { delay, onHit() { flying.delete(i); FX.setLit(i, color, Math.min(1, power(i) + .5)); Music.chime([0, 2, 3, 4, 5, 7][i % 6], .22); check(); } });
   }
-  function flower(x, y, color) { for (let k = 0; k < 6; k++) { const a = R() * TAU, r = 70 + R() * 90, fx = clamp(x + Math.cos(a) * r, -G.half, G.half), fy = clamp(y + Math.sin(a) * r / FLAT, 592, 965); if (!Flora.flowers.some(f => Math.hypot(f.x - fx, (f.y - fy) * FLAT) < 26)) { Flora.plant(fx, fy, color); return; } } }
+  function flower(x, y, color) { for (let k = 0; k < 9; k++) { const a = R() * TAU, r = 70 + R() * 90, fx = clamp(x + Math.cos(a) * r, -G.half, G.half), fy = clamp(y + Math.sin(a) * r / FLAT, 592, 965); if (Object.values(SEATS).some(([sx, sy]) => Math.abs(fx - sx) < 78 && fy > sy - 12 && fy < sy + 46)) continue; /* 楽器の前には咲かせない */ if (!Flora.flowers.some(f => Math.hypot(f.x - fx, (f.y - fy) * FLAT) < 26)) { Flora.plant(fx, fy, color); return; } } }
 
   // 溜まりぐあいを見て、次の動物をのぞかせる・場面を進める
   function check() {
-    if (G.stage !== 'play' || G.scene > 3) return; const n = lit(), need = World.TIERS[G.scene], k = G.scene * 2;
-    [[.3, 0], [.7, 1]].forEach(([r, j]) => { const a = G.animals[order[k + j]]; if (n >= Math.round(need * r) && !a.on && a.spot < 0 && !list.some(b => b.spot >= 0 && !b.on)) peekOut(a); });
-    if (n >= need && order.slice(0, k + 2).every(id => G.animals[id].on) && !waitAdvance) { waitAdvance = 1; FX.wave(); Music.fx('star', .6); later(.7, advance); }
+    if (G.stage !== 'play' || G.scene > 3) return; const n = lit(), all = need(), k = G.scene * 2;
+    [[.22, 0], [.6, 1]].forEach(([r, j]) => { const a = G.animals[order[k + j]]; if (n >= Math.round(all * r) && !a.on && a.spot < 0 && !list.some(b => b.spot >= 0 && !b.on)) peekOut(a); });
+    if (n >= all && order.slice(0, k + 2).every(id => G.animals[id].on) && !waitAdvance) {
+      const rest = STAY - (G.t - since); if (rest > 0) { if (!staying) { staying = 1; FX.wave(); later(rest, () => { staying = 0; check(); }); } return; } // 曲をひとまわり聴いてから次の季節へ。待つ間の光は花になる
+      waitAdvance = 1; FX.wave(); Music.fx('star', .6); later(.7, advance); }
   }
   function peekOut(a) { const used = list.filter(b => b.spot >= 0).map(b => b.spot); a.spot = a.id === 'oca' ? HOLLOW : [0, 1, 2, 3].filter(i => !used.includes(i)).sort((p, q) => (G.lastSpot ?? 9) % 2 === p % 2 ? 1 : (G.lastSpot ?? 9) % 2 === q % 2 ? -1 : p - q)[0]; G.lastSpot = a.spot; a.peekT = G.t; Music.fx('rustle', 1); if (Animals.ready && !Animals.ready(a.id)) Animals.bake(a.id, World.S); }
   function joinIn(a) {
-    if (a.on || a.spot < 0) return; const s = spotOf(a.spot), i = 1 + order.indexOf(a.id), [x, y] = SEATS[i]; Object.assign(a, { on: true, hop: 1, x0: s.x, y0: s.y, x1: x, y1: y, x: s.x, y: s.y, peek: 0 }); a.spot = -1; G.log.join.push([a.id, +G.t.toFixed(1)]);
+    if (a.on || a.spot < 0) return; const s = spotOf(a.spot), [x, y] = SEATS[a.id]; Object.assign(a, { on: true, hop: 1, x0: s.x, y0: s.y, x1: x, y1: y, x: s.x, y: s.y, peek: 0 }); a.spot = -1; G.log.join.push([a.id, +G.t.toFixed(1)]);
     say(a.id, 1); Music.fx('lift', .8); Music.pan(a.id, clamp(x / 900, -.6, .6));[0, 2, 3, 5].forEach((d, k) => Music.chime(d, .3, now() + .08 + k * .09)); FX.burst(s.x, s.y - 70, a.color, 16);
   }
   function landed(a) { a.hop = 0; dirty = true; Music.join(a.id, true); Music.fx('drop', .7); FX.ring(a.x, a.y - 6, a.color); FX.burst(a.x, a.y - 60, a.color, 22); for (const b of on()) poke(b, .7); for (let k = 0; k < 3; k++) flower(a.x, a.y, a.color); later(.25, () => check()); }
@@ -59,7 +63,7 @@ globalThis.Game = (() => {
     const T = alive() ? Music.next(o) : 0; nextAt = { at: T || now() + 2.5, last };
   }
   function show(i, ms = 1e9) { const b = World.get(i, ms); if (!b || b === G.bg) return b; G.prev = G.bg; G.bg = b; G.fade = G.prev ? 0 : 1; G.look = i; return b; }
-  function enter(i) { G.scene = i; G.log.scene.push(+G.t.toFixed(1)); show(i); FX.tier = Math.min(3, i); Flies.count = FLIES[i]; waitAdvance = 0; FX.leaves(26, G.animals.mari.color); FX.wave(); for (const a of on()) poke(a, 1); if (i === 2) later(4, () => Sky.shoot()); }
+  function enter(i) { G.scene = i; since = G.t; staying = 0; G.log.scene.push(+G.t.toFixed(1)); show(i); FX.tier = Math.min(3, i); Flies.count = FLIES[i]; waitAdvance = 0; FX.leaves(26, G.animals.mari.color); FX.wave(); for (const a of on()) poke(a, 1); if (i === 2) later(4, () => Sky.shoot()); }
   function startFinale() { G.stage = 'finale'; finale = { t0: now(), beat: -1, len: alive() ? 128 * Music.spt : 17 }; Flies.count = 14; Sky.concerts = G.concert + 1; Sky.trace(); FX.wave(); for (const a of on()) poke(a, 1); }
   function runFinale() {
     const u = now() - finale.t0, k = clamp(u / finale.len), b = Math.floor(beat()); FX.blossom = ease(k * 1.6); Flora.bloom(ease(k * 3));
@@ -67,8 +71,8 @@ globalThis.Game = (() => {
     if (u >= finale.len) { G.stage = 'closing'; const T = alive() ? Music.finish() : 0, w = Math.max(.1, (T || now() + 1) - now()); later(w, () => { for (const a of on()) poke(a, 1); FX.petals(60); for (let i = 0; i < 5; i++) later(i * .22, () => FX.firework((i - 2) * 230, 150 + Math.abs(i - 2) * 30, list[i].color)); }); later(w + 4.2, morning); }
   }
   // 朝：灯りは花びらになって散り、動物たちは森へ帰る。空には星座が、草地には花が残る
-  function morning() { G.stage = 'morning'; G.scene = 4; show(4); Flies.count = 0; G.log.scene.push(+G.t.toFixed(1)); later(2.2, () => { FX.clearLamps(); FX.petals(40); }); later(3.2, () => { let k = 0; for (const a of on()) if (a.id !== 'mari') { const i = k++; later(i * .28, () => { a.bye = 1; const s = World.HIDE[(a.x < 0 ? 0 : 1) + (a.y > 760 ? 2 : 0)]; Object.assign(a, { hop: 1, x0: a.x, y0: a.y, x1: s.x, y1: s.y }); say(a.id, .55); Music.join(a.id, false); }); } }); later(7.4, again); }
-  function again() { G.concert++; World.season = G.concert % 4; Flora.clear(40); for (const b of Flora.bells.slice()) Flora.removeBell(b); setup(false); show(0); G.stage = 'play'; G.log.scene.push(+G.t.toFixed(1)); Music.stop(); Music.load(seed(), G.level ?? 2); Music.start(); poke(G.animals.mari, 1); say('mari'); }
+  function morning() { G.stage = 'morning'; G.scene = 4; show(4); Flora.bloom(0); Flies.count = 0; G.log.scene.push(+G.t.toFixed(1)); later(2.2, () => { FX.clearLamps(); FX.petals(40); }); later(3.2, () => { let k = 0; for (const a of on()) if (a.id !== 'mari') { const i = k++; later(i * .28, () => { a.bye = 1; const s = World.HIDE[(a.x < 0 ? 0 : 1) + (a.y > 760 ? 2 : 0)]; Object.assign(a, { hop: 1, x0: a.x, y0: a.y, x1: s.x, y1: s.y }); say(a.id, .55); Music.join(a.id, false); }); } }); later(7.4, again); }
+  function again() { G.concert++; World.season = G.concert % 4; Flora.clear(40); for (const b of Flora.bells.slice()) Flora.removeBell(b); setup(false); show(0); G.stage = 'play'; since = G.t; staying = 0; G.log.scene.push(+G.t.toFixed(1)); Music.stop(); Music.load(seed(), G.level ?? 2); Music.start(); poke(G.animals.mari, 1); say('mari'); }
 
   // ---- つながり：近い動物どうしと、すずらんの橋を、いちばん短い線で結ぶ ----
   function relink() {
@@ -151,6 +155,6 @@ globalThis.Game = (() => {
     if (G.scene >= 2 && G.stage === 'play' && t - (G.starT ?? t - 6) > 11) { G.starT = t; Sky.shoot(); }
   }
   const links = () => edges;
-  const state = () => ({ t: +G.t.toFixed(2), stage: G.stage, scene: G.scene, concert: G.concert, lit: lit(), need: World.TIERS[Math.min(3, G.scene)], here: on().map(a => a.id), peek: list.filter(a => !a.on && a.spot >= 0).map(a => ({ id: a.id, x: spotOf(a.spot).x, y: spotOf(a.spot).y - 85 * spotOf(a.spot).s })), animals: on().map(a => ({ id: a.id, x: a.x, y: a.y, hop: a.hop })), chain: G.chain ? G.chain.size : 0, flowers: Flora.flowers.length, bells: Flora.bells.length, edges: edges.length, pass: Music.passNo, log: G.log });
+  const state = () => ({ t: +G.t.toFixed(2), stage: G.stage, scene: G.scene, concert: G.concert, lit: lit(), need: need(), here: on().map(a => a.id), peek: list.filter(a => !a.on && a.spot >= 0).map(a => ({ id: a.id, x: spotOf(a.spot).x, y: spotOf(a.spot).y - 85 * spotOf(a.spot).s })), animals: on().map(a => ({ id: a.id, x: a.x, y: a.y, hop: a.hop })), chain: G.chain ? G.chain.size : 0, flowers: Flora.flowers.length, bells: Flora.bells.length, edges: edges.length, pass: Music.passNo, log: G.log });
   return { G, list, setup, begin, down, move, up, releaseAll, update, links, state, depth, spotOf, show, HOLLOW, get beat() { return G.beat || 0; } };
 })();

@@ -81,6 +81,34 @@ function crowdStats(C) {
   return out;
 }
 
+// 変奏の強さの約束が守られているか（強さ0は毎周まったく同じ、強さ1は主題と伴奏の型が動かない）
+function promise(C) {
+  let l0 = 0, th = 0, stay = 0, redo = 0, over = 0; const moved = new Set(), J = JSON.stringify, key = (P, p) => J(P.ev.filter(e => e.p === p && !e.lead).map(e => [Math.round(e.t), e.m, e.n]).sort());
+  for (let s = 1; s <= SEEDS; s++) for (const lv of [0, 1, 4]) {
+    const S = C.song(s, lv), S2 = C.song(s, lv); let a;
+    for (let n = 0; n < PASSES; n++) {
+      const P = S.pass(n); if (J(P) !== J(S2.pass(n))) redo++;
+      for (const e of P.ev) if (TUNED(e.p) && (e.t + .2) % 16 + e.n > 16.7) over++;
+      if (a) { if (lv === 0 && J(P.ev) !== J(a.ev)) l0++; if (lv === 4 && J(P.theme) === J(a.theme)) stay++; if (lv === 1) { const t = l => J(l.filter(x => x.t % 64 < 32)); if (t(P.line) !== t(a.line)) th++; for (const p of C.PARTS) if (key(P, p) !== key(a, p)) moved.add(p); } }
+      a = P;
+    }
+  }
+  return { '強さ0なのに前の周とちがった周（660のうち）': l0, '強さ1で主題が動いた周（660のうち）': th, '強さ1で動く伴奏': [...moved], '強さ4で主題が動かなかった周（660のうち）': stay, '同じ種でちがう譜面になった周': redo, '小節線をこえて次の和音に残る音（1周あたり）': r2(over / (3 * SEEDS * PASSES)) };
+}
+
+const FIXES = [
+  '旋律の幅：最大21半音（たいてい19）→ 14半音（ド〜1オクターブ上のレ）。A はド〜ド、B は1段高くレまで上がる',
+  '主題を和音に合わせる所を作り直し：弱拍の長い音が和音と半音でぶつかる段（IV と ii の上のミ、V と iii の上のド）を避ける。乱数は使わず、続きが変わっても主題は同じ',
+  '句の中の5度を超える跳びをなくした。跳んだあとは逆向きに戻りやすくした',
+  'B の対比：主題を高い側へ寄せ、続きに長い音の刻みをまぜた',
+  '低音の経過音を調の中の音にした（iii と vi の上などで調の外の音が出ていた）。「long」の低音が自分の飾りと重ならないようにした',
+  'ハープの小節最後の音が、次の小節の和音まで残っていたのを短くした',
+  'ふくろうの合いの手を3拍目から始め、小節の中で終わるようにした',
+  'アコーディオンの置き方は、旋律の下に収まるものを選びやすくした',
+  '強さ0でも、ふくろうの長い音だけ1周おきに変わっていたのを止めた（変奏の測定の基準が動いていた）',
+  '強さ4の主題の変化は、歌いにくくなる変え方を引き直す。何も変わらない周もなくした'
+];
+
 function measure(file) {
   const C = load(file), out = { 強さ: {} }, t0 = performance.now(), pairs = {};
   for (let lv = 0; lv <= 4; lv++) {
@@ -101,15 +129,16 @@ function measure(file) {
     for (const k in acc.pair) { const p = pairs[k] ??= { both: 0, m2: 0, M7: 0 }; for (const f in p) p[f] += acc.pair[k][f]; }
   }
   out['パートの組ごとのぶつかり（強さ0〜4の合計。両方が鳴る拍のうち）'] = Object.fromEntries(Object.entries(pairs).filter(([, p]) => p.m2 + p.M7).sort((a, b) => (b[1].m2 + b[1].M7) - (a[1].m2 + a[1].M7)).map(([k, p]) => [k, { 短2度: pct(p.m2, p.both), 長7度: pct(p.M7, p.both), 回数: p.m2 + p.M7 }]));
-  out['動物の数ごと（強さ2）'] = crowdStats(C); out.秒 = r2((performance.now() - t0) / 1000);
+  out.約束 = promise(C); out['動物の数ごと（強さ2）'] = crowdStats(C); out.秒 = r2((performance.now() - t0) / 1000);
   return out;
 }
 
-const view = o => { const k = Object.keys(o.強さ[2]).filter(k => k !== '調の外の音の内訳'); for (const f of k) console.log([0, 1, 2, 3, 4].map(l => String(o.強さ[l][f]).padStart(7)).join(' '), ' ', f); console.log(JSON.stringify(o.強さ[2]['調の外の音の内訳'])); for (const [a, b] of Object.entries(o).filter(([k]) => /組ごと|動物/.test(k))) { console.log(a); for (const f in b) console.log(' ', f, Object.values(b[f]).join('  ')); } console.log(o.秒 + '秒'); };
+const view = o => { const k = Object.keys(o.強さ[2]).filter(k => k !== '調の外の音の内訳'); for (const f of k) console.log([0, 1, 2, 3, 4].map(l => String(o.強さ[l][f]).padStart(7)).join(' '), ' ', f); console.log(JSON.stringify(o.強さ[2]['調の外の音の内訳'])); for (const [a, b] of Object.entries(o).filter(([k]) => /組ごと|動物/.test(k))) { console.log(a); for (const f in b) console.log(' ', f, Object.values(b[f]).join('  ')); } console.log(JSON.stringify(o.約束), o.秒 + '秒'); };
+
 const tryFile = arg('--try');
 if (tryFile) view(measure(tryFile));
 else {
-  const path = ROOT + 'results/theory.json', old = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}, b = arg('--before'), notes = { ...old.直した点 };
-  const res = { 説明: '60曲 × 強さ0〜4 × 12周の譜面の検査（音は鳴らしていない）。割合は0〜1', 直した点: old.直した点 || [], 前: b ? measure(b) : old.前, 後: measure(ROOT + 'game/js/compose.js') };
+  const path = ROOT + 'results/theory.json', old = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}, b = arg('--before');
+  const res = { 説明: '60曲 × 強さ0〜4 × 12周の譜面の検査（音は鳴らしていない）。割合は0〜1', 直した点: FIXES, 前: b ? measure(b) : old.前, 後: measure(ROOT + 'game/js/compose.js') };
   save('theory.json', res); view(res.後);
 }

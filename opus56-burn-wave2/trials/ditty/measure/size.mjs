@@ -1,10 +1,10 @@
 // 問い2の前半：音楽の仕組み（compose / tone / music）の大きさと、同じ音楽を音声ファイルで持つ場合の大きさ。
-// 使い方：node measure/size.mjs            … 全部（1分弱）
-//         node measure/size.mjs --code     … プログラムの大きさだけ（音声ファイルの結果は前回のものを残す）
+// 使い方：node measure/size.mjs            … 1回は40秒ほどで切り上げる。「残り」が 0 になるまでくり返す（3つのファイルが変わっていれば、最初から録り直す）
+//         node measure/size.mjs --code     … プログラムの大きさだけ
 // 音声の一時ファイルは DITTY_TMP（なければ OS の一時フォルダ）に作り、終わったら消す。
 import { readFileSync, writeFileSync, appendFileSync, statSync, mkdtempSync, rmSync, existsSync } from 'fs'; import { gzipSync, brotliCompressSync, constants as Z } from 'zlib'; import { createHash } from 'crypto'; import { execFileSync, execFile } from 'child_process'; import { tmpdir } from 'os'; import { join } from 'path'; import vm from 'vm';
 import { ROOT, save } from './lib.mjs'; import { serve, chromium } from './browser.mjs';
-const FILES = ['compose', 'tone', 'music'], ESBUILD = 'esbuild@0.28.2', CODE_ONLY = process.argv.includes('--code');
+const FILES = ['compose', 'tone', 'music'], ESBUILD = 'esbuild@0.28.2', CODE_ONLY = process.argv.includes('--code'), BUDGET = 40000;
 const SEED = 1, LEVEL = 2, LAPS = 8, LINE_KB = 30, r1 = x => Math.round(x * 10) / 10, KB = b => r1(b / 1024);
 const src = n => readFileSync(ROOT + `game/js/${n}.js`), sha = () => Object.fromEntries(FILES.map(n => [n + '.js', createHash('sha256').update(src(n)).digest('hex')])), sha0 = sha();
 const T = mkdtempSync(join(process.env.DITTY_TMP || tmpdir(), 'ditty-size-'));
@@ -26,7 +26,7 @@ code.total = { plain: sum(Object.fromEntries(FILES.map(n => [n, pack(src(n))])))
 code.oneFile = { plain: pack(Buffer.concat(FILES.map(src))), min: pack(Buffer.concat(FILES.map(n => min[n]))) }; // 3つを1つにつなげて配る場合
 
 // ---- 2. 音声ファイルで持つ場合 ----
-const run = (cmd, a) => new Promise((ok, ng) => execFile(cmd, a, { maxBuffer: 1 << 26 }, (e, so, se) => e ? ng(new Error(se.slice(-400))) : ok(so)));
+const run = (cmd, a) => new Promise((ok, ng) => execFile(cmd, a, { maxBuffer: 1 << 26 }, (e, so, se) => e ? ng(new Error(`${cmd}: ${e.signal || e.code} ${se.slice(-400)}`)) : ok(so)));
 const FORMS = { opus64k: ['-c:a', 'libopus', '-b:a', '64k', 'opus'], opus96k: ['-c:a', 'libopus', '-b:a', '96k', 'opus'], aac128k: ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'm4a'], opus32kMono: ['-ac', '1', '-c:a', 'libopus', '-b:a', '32k', 'opus'] };
 async function encode(wav, forms) { const o = {}; for (const f of forms) { const a = FORMS[f], out = wav.replace('.wav', `.${f}.${a.at(-1)}`); await run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', wav, ...a.slice(0, -1), out]); o[f] = statSync(out).size; rmSync(out); } return o; }
 // ページで録音し、16ビットにして少しずつ運ぶ。only＝そのパートだけを鳴らす（譜面と音量は9匹そろった時のまま）
@@ -41,34 +41,33 @@ async function record(b, url, name, passes, only) {
   const STEP = 6e6; for (let at = 0; at < m.bytes; at += STEP) { const s = await p.evaluate(([at, n]) => { const u = new Uint8Array(window.__pcm.buffer, at, Math.min(n, window.__pcm.byteLength - at)); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }, [at, STEP]); appendFileSync(f, Buffer.from(s, 'base64')); }
   await p.close(); if (m.peak < .01) throw new Error(name + ' が無音'); return { f, ...m };
 }
-async function audio() {
-  const srv = await serve(), b = await chromium.launch(), one = [0], all = [...Array(LAPS).keys()], out = { stems1: {}, stems8: {} };
-  const P = await (async () => { const p = await b.newPage(); await p.goto(srv.url + '/bare'); const l = await p.evaluate(() => Compose.PARTS); await p.close(); return l; })();
-  const meta = async (name, passes, only, forms) => { const r = await record(b, srv.url, name, passes, only), o = { seconds: r1(r.seconds), notes: r.notes, wav16: statSync(r.f).size, ...await encode(r.f, forms) }; rmSync(r.f); return o; };
-  const full = ['opus64k', 'opus96k', 'aac128k'], stem = [...full, 'opus32kMono'];
-  const jobs = [async () => { out.mix8 = await meta('mix8', all, null, full); }, async () => { out.mix1 = await meta('mix1', one, null, full); }, ...P.map(x => async () => { out.stems1[x] = await meta('s1_' + x, one, x, stem); }), ...P.map(x => async () => { out.stems8[x] = await meta('s8_' + x, all, x, stem); })];
-  const work = async () => { while (jobs.length) await jobs.shift()(); }; await Promise.all([work(), work()]); await b.close(); srv.close();
-  const add = o => Object.values(o).reduce((a, x) => { for (const k of ['wav16', ...stem]) a[k] = (a[k] || 0) + x[k]; return a; }, {});
-  for (const k of ['stems1', 'stems8']) { const total = add(out[k]); out[k] = { total, parts: Object.fromEntries(P.map(x => [x, out[k][x]])) }; }
-  return { source: { seed: SEED, level: LEVEL, animals: P.length, laps: { mix1: 1, mix8: LAPS, stems1: 1, stems8: LAPS }, tailSeconds: 1.5, encoder: (await run('ffmpeg', ['-version'])).split('\n')[0] }, ...out };
+const full = ['opus64k', 'opus96k', 'aac128k'], stem = [...full, 'opus32kMono'], one = [0], all = [...Array(LAPS).keys()];
+async function audio(done) {
+  const srv = await serve(), b = await chromium.launch(), p0 = await b.newPage(); await p0.goto(srv.url + '/bare'); const P = await p0.evaluate(() => Compose.PARTS); await p0.close();
+  const want = [['mix1', one, null, full], ['mix8', all, null, full], ...P.map(x => ['stems1/' + x, one, x, stem]), ...P.map(x => ['stems8/' + x, all, x, stem])].filter(j => !done[j[0]]), end = Date.now() + BUDGET;
+  const work = async () => { while (want.length && Date.now() < end) { const [name, passes, only, forms] = want.shift(), r = await record(b, srv.url, name.replace('/', '_'), passes, only); done[name] = { seconds: r1(r.seconds), notes: r.notes, wav16: statSync(r.f).size, ...await encode(r.f, forms) }; rmSync(r.f); } };
+  await Promise.all([work(), work()]); await b.close(); srv.close(); return { P, left: want.length };
 }
+const total = (files, k, P) => P.reduce((a, x) => { for (const f of ['wav16', ...stem]) a[f] = (a[f] || 0) + files[k + '/' + x][f]; return a; }, {});
 
 const old = existsSync(ROOT + 'results/size.json') ? JSON.parse(readFileSync(ROOT + 'results/size.json')) : {}, t0 = Date.now();
-const au = CODE_ONLY ? old.audio : { sha256: sha0, ...await audio() }; rmSync(T, { recursive: true, force: true });
+const fresh = old.audio && JSON.stringify(old.audio.sha256) === JSON.stringify(sha0), files = fresh ? old.audio.files : {}; let left = 0, au = fresh ? old.audio : null;
+if (!CODE_ONLY) { const a = await audio(files); left = a.left; au = { sha256: sha0, source: { seed: SEED, level: LEVEL, animals: a.P.length, laps: { mix1: 1, mix8: LAPS, stems1: 1, stems8: LAPS }, tailSeconds: 1.5, encoder: (await run('ffmpeg', ['-version'])).split('\n')[0] }, left, files }; if (!left) Object.assign(au, { stems1: total(files, 'stems1', a.P), stems8: total(files, 'stems8', a.P) }); }
+rmSync(T, { recursive: true, force: true });
 const g = code.total.plain.gzip, gm = code.total.min.gzip, ratio = b => Math.round(b / g);
 const result = {
   question: '問い2（前半）：生成音楽の追加容量', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, filesUnchangedDuringRun: JSON.stringify(sha()) === JSON.stringify(sha0),
   line: { gzipKB: LINE_KB, actualGzipKB: KB(g), minGzipKB: KB(gm), pass: g <= LINE_KB * 1024 },
-  summary: au && {
+  summary: au && au.stems8 && {
     note: 'KB は 1024 バイト。「倍」は、いま配っている形（縮めずに gzip）と比べた大きさ', codeKB: { raw: KB(code.total.plain.raw), gzip: KB(g), brotli: KB(code.total.plain.brotli), minRaw: KB(code.total.min.raw), minGzip: KB(gm), minBrotli: KB(code.total.min.brotli) },
-    lap1: { seconds: au.mix1.seconds, opus64kKB: KB(au.mix1.opus64k), opus96kKB: KB(au.mix1.opus96k), aac128kKB: KB(au.mix1.aac128k), timesOpus64k: ratio(au.mix1.opus64k) },
-    lap8: { seconds: au.mix8.seconds, opus64kKB: KB(au.mix8.opus64k), opus96kKB: KB(au.mix8.opus96k), aac128kKB: KB(au.mix8.aac128k), timesOpus64k: ratio(au.mix8.opus64k) },
-    nineStems1: { opus32kMonoKB: KB(au.stems1.total.opus32kMono), opus64kKB: KB(au.stems1.total.opus64k), opus96kKB: KB(au.stems1.total.opus96k), aac128kKB: KB(au.stems1.total.aac128k), timesOpus32kMono: ratio(au.stems1.total.opus32kMono), timesOpus64k: ratio(au.stems1.total.opus64k) },
-    nineStems8: { opus32kMonoKB: KB(au.stems8.total.opus32kMono), opus64kKB: KB(au.stems8.total.opus64k), opus96kKB: KB(au.stems8.total.opus96k), aac128kKB: KB(au.stems8.total.aac128k), timesOpus32kMono: ratio(au.stems8.total.opus32kMono), timesOpus64k: ratio(au.stems8.total.opus64k) }
+    lap1: { seconds: files.mix1.seconds, opus64kKB: KB(files.mix1.opus64k), opus96kKB: KB(files.mix1.opus96k), aac128kKB: KB(files.mix1.aac128k), timesOpus64k: ratio(files.mix1.opus64k) },
+    lap8: { seconds: files.mix8.seconds, opus64kKB: KB(files.mix8.opus64k), opus96kKB: KB(files.mix8.opus96k), aac128kKB: KB(files.mix8.aac128k), timesOpus64k: ratio(files.mix8.opus64k) },
+    nineStems1: { opus32kMonoKB: KB(au.stems1.opus32kMono), opus64kKB: KB(au.stems1.opus64k), opus96kKB: KB(au.stems1.opus96k), aac128kKB: KB(au.stems1.aac128k), timesOpus32kMono: ratio(au.stems1.opus32kMono), timesOpus64k: ratio(au.stems1.opus64k) },
+    nineStems8: { opus32kMonoKB: KB(au.stems8.opus32kMono), opus64kKB: KB(au.stems8.opus64k), opus96kKB: KB(au.stems8.opus96k), aac128kKB: KB(au.stems8.aac128k), timesOpus32kMono: ratio(au.stems8.opus32kMono), timesOpus64k: ratio(au.stems8.opus64k) }
   },
   code, audio: au,
   ditty: { version: '@simpllyf/ditty 0.6.0', minGzipKB: 17.5, minGzipFrom: '原典 README の記述「~17.5 KB min+gzip」（引用。こちらでは測っていない）', npmUnpackedBytes: 1044803, npmUnpackedFrom: 'npm の公開情報 dist.unpackedSize（型定義・ソースマップなど、遊ぶ人には届かないものを含む）', note: '原典は楽器約20種・音階約20種・7つの様式を持つ汎用の部品。こちらは1つのゲーム用なので、同じ働きの大きさ比べではない' },
   limits: ['音声ファイルは1曲ぶん。ゲームは音楽会ごとに別の種で別の曲を作るので、音声ファイルなら曲の数だけ倍になる', '9本のパートは、9匹そろった時の譜面をパートごとに録ったもの。動物が少ない時の代役（うさぎの左手、歌い手の交代）は含まないので、音声ファイル側に少し有利', 'Opus・AAC は可変の割り当てなので、曲が変われば数%動く', '合わせて鳴らす・切り替えるためのプログラムは、音声ファイル側の大きさに含めていない', 'gzip は level 9、brotli は 11。配信する側の設定で数%変わる'],
   tookSeconds: r1((Date.now() - t0) / 1000)
 };
-save('size.json', result); console.log(JSON.stringify({ line: result.line, summary: result.summary, same, unchanged: result.filesUnchangedDuringRun, took: result.tookSeconds }, null, 1));
+save('size.json', result); console.log(JSON.stringify({ line: result.line, summary: result.summary, same, unchanged: result.filesUnchangedDuringRun, 残り: left, took: result.tookSeconds }, null, 1));

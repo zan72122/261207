@@ -13,19 +13,19 @@ const SR = 16000, N = 4096, FR = 128, BT = 64, BAND = 24, SEC = 4, LMAX = 160; /
 const SIZE = { fine: FR * 12, beat: BT * 12, tone: SEC * BAND, line: 1 + LMAX * 3 };
 
 if (!isMainThread) {
-  const { compose, tone, desk, sab, slots } = workerData;
+  const { compose, tone, desk, bank, sab, slots } = workerData;
   vm.runInThisContext(compose, { filename: 'compose.js' }); vm.runInThisContext(tone, { filename: 'tone.js' });
   const { Compose, Tone } = globalThis, INST = Tone.INST, S = {}; { let o = 0; for (const k in SIZE) { S[k] = i => new Float32Array(sab, (S[k].o + i * SIZE[k]) * 4, SIZE[k]); S[k].o = o; o += SIZE[k] * slots; } }
 
-  // ---- 音：Tone の波形を半分の細かさ（16kHz）に落として使う。音量は music.js の卓のつまみと同じ ----
-  const half = w => { const H = 15, k = Array.from({ length: 2 * H + 1 }, (_, i) => { const x = i - H; return (x ? Math.sin(Math.PI * x * .47) / (Math.PI * x) : .47) * (.5 + .5 * Math.cos(Math.PI * x / (H + 1))); }), o = new Float32Array(w.length >> 1); for (let i = 0; i < o.length; i++) { let s = 0; for (let j = -H; j <= H; j++) s += (w[2 * i + j] || 0) * k[j + H]; o[i] = s; } return o; };
-  const bank = {}; for (const t of Tone.tasks) if (/^(mari|bass|drum|harp|acc|shake|oca|vln|glock)\d+$/.test(t.id)) bank[t.id] = half(t.make());
+  // ---- 音を混ぜる。音量は music.js の卓のつまみと同じ ----
+  // 1つの高さの波形は1度だけ作って使い回す。消えかけ（いちばん大きい所の −50dB より下）は切る
+  const cut = {}; function note(p, m) { const id = p + m; if (cut[id]) return cut[id]; const I = INST[p], b = I.fixed ? m : Tone.nearest(p, m), w = bank[p + b], r = I.fixed ? 1 : 2 ** ((m - b) / 12), L = Tone.HOLD * SR, n = I.hold ? 3.2 * SR | 0 : (w.length - 1) / r | 0, o = new Float32Array(n); let top = 0; for (let i = 0, p = 0; i < n; i++, p += r) { while (I.hold && p >= w.length - 1) p -= L; const j = p | 0, a = Math.abs(o[i] = w[j] + (w[j + 1] - w[j]) * (p - j)); if (a > top) top = a; } let e = n; while (e > 1 && Math.abs(o[e - 1]) < top * .003) e--; return cut[id] = o.subarray(0, e); }
+  const copy = (x, o, w, n, g) => { for (let i = 0; i < n; i++) x[o + i] += w[i] * g; };
   function render(ev, bpm) {
     const E = 60 / bpm / 4, x = new Float32Array((256 * E + .4) * SR | 0);
     for (const e of ev) {
-      const I = INST[e.p], b = I.fixed ? e.m : Tone.nearest(e.p, e.m), w = bank[e.p + b], r = I.fixed ? 1 : 2 ** ((e.m - b) / 12), o = e.t * E * SR | 0, g = e.v * desk[e.p];
-      if (I.hold) { const L = Tone.HOLD * SR, off = Math.max(.08, e.n * E * .96) * SR, k = Math.exp(-1 / (I.rel * .6 * SR)), end = Math.min(x.length - o, off + I.rel * 3 * SR); let a = g; for (let i = 0, p = 0; i < end; i++, p += r) { while (p >= w.length - 1) p -= L; const j = p | 0; if (i > off) a *= k; x[o + i] += (w[j] + (w[j + 1] - w[j]) * (p - j)) * a; } }
-      else { const end = Math.min(x.length - o, (w.length - 1) / r | 0); for (let i = 0, p = 0; i < end; i++, p += r) { const j = p | 0; x[o + i] += (w[j] + (w[j + 1] - w[j]) * (p - j)) * g; } }
+      const I = INST[e.p], w = note(e.p, e.m), o = e.t * E * SR | 0, g = e.v * desk[e.p], room = Math.min(w.length, x.length - o); if (!I.hold) { copy(x, o, w, room, g); continue; }
+      const off = Math.min(room, Math.max(.08, e.n * E * .96) * SR | 0), end = Math.min(room, off + I.rel * 3 * SR | 0), k = Math.exp(-1 / (I.rel * .6 * SR)); copy(x, o, w, off, g); let a = g; for (let i = off; i < end; i++) { a *= k; x[o + i] += w[i] * a; }
     }
     return x;
   }
@@ -82,7 +82,11 @@ if (!isMainThread) {
   const T0 = Date.now(), nSong = +process.argv[2] || 24, nCyc = +process.argv[3] || 32, first = +process.argv[4] || 101, name = process.argv[5] || 'variation';
   const read = f => readFileSync(ROOT + 'game/js/' + f, 'utf8'), compose = read('compose.js'), tone = read('tone.js'), sha = s => createHash('sha256').update(s).digest('hex');
   let desk = { mari: .9, bass: .95, drum: .72, harp: .62, acc: .6, shake: .95, oca: .62, vln: .72, glock: .5 }, deskFrom = '既定値'; { const m = read('music.js').match(/DESK\s*=\s*\{([^}]*)\}/); if (m) { const d = Object.fromEntries([...m[1].matchAll(/(\w+):\s*\[\s*([\d.]+)/g)].map(x => [x[1], +x[2]])); if (Object.keys(desk).every(k => d[k] > 0)) { desk = d; deskFrom = 'music.js の DESK'; } } }
-  vm.runInThisContext(compose, { filename: 'compose.js' }); const { Compose } = globalThis, LV = Compose.LEVEL.map(l => l.name);
+  vm.runInThisContext(compose, { filename: 'compose.js' }); vm.runInThisContext(tone, { filename: 'tone.js' }); const { Compose, Tone } = globalThis, LV = Compose.LEVEL.map(l => l.name);
+
+  // Tone の波形を、半分の細かさ（16kHz）に落として使う
+  const half = w => { const H = 15, k = Array.from({ length: 2 * H + 1 }, (_, i) => { const x = i - H; return (x ? Math.sin(Math.PI * x * .47) / (Math.PI * x) : .47) * (.5 + .5 * Math.cos(Math.PI * x / (H + 1))); }), o = new Float32Array(w.length >> 1); for (let i = 0; i < o.length; i++) { let s = 0; for (let j = -H; j <= H; j++) s += (w[2 * i + j] || 0) * k[j + H]; o[i] = s; } return o; };
+  const bank = {}; for (const t of Tone.tasks) if (/^(mari|bass|drum|harp|acc|shake|oca|vln|glock)\d+$/.test(t.id)) bank[t.id] = half(t.make());
 
   // ---- 測る周の一覧 ----
   const seeds = Array.from({ length: nSong }, (_, i) => first + i * 37), seeds2 = seeds.map((_, i) => first + 50000 + i * 101), extra = Array.from({ length: nSong * 2 }, (_, i) => first + 90000 + i * 53), other = i => seeds[(i + 7) % nSong] + 20000;
@@ -97,7 +101,7 @@ if (!isMainThread) {
   for (const k in MARK) seeds.forEach((seed, s) => push(`k/${k}/${s}`, { seed, level: 2, n: 0, ...MARK[k](s) }));
 
   // ---- 裏方3つに配る ----
-  const slots = jobs.length, sab = new SharedArrayBuffer(Object.values(SIZE).reduce((a, b) => a + b) * slots * 4), TH = Math.min(3, +process.env.THREADS || 3), W = Array.from({ length: TH }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { compose, tone, desk, sab, slots } }));
+  const slots = jobs.length, sab = new SharedArrayBuffer(Object.values(SIZE).reduce((a, b) => a + b) * slots * 4), TH = Math.min(3, +process.env.THREADS || 3), W = Array.from({ length: TH }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { compose, tone, desk, bank, sab, slots } }));
   const all = list => new Promise((done, bad) => { const out = []; let i = 0, left = list.length; if (!left) return done(out); for (const w of W) { const go = () => { if (i < list.length) { w.postMessage({ id: i, ...list[i] }); i++; } }; w.removeAllListeners('message'); w.removeAllListeners('error'); w.on('error', bad); w.on('message', ({ id, out: o }) => { out[id] = o; if (!--left) done(out); else go(); }); go(); } });
   const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
   const theme = []; for (const g of await all(chunk(jobs, nCyc).map(make => ({ make })))) for (const x of g) theme[x.slot] = x.theme;
@@ -157,7 +161,7 @@ if (!isMainThread) {
   for (const w of W) w.terminate();
 
   const checks = { chance: +(100 / nSong).toFixed(1), strictLine: r3(LINE), strangerStrictPerLevel: LV.map((_, l) => pct(strangers[l].map(z => z > LINE))), correlationOfYardsticksOnStrangers: r3(corr), withoutScaling_to10: plain, exactPitchOnly: exact, wrongAnswers: wins, secondSeeds: second, rivals: wide.length - 1, manyRivals: many };
-  save(name + '.json', { question: '周ごとの自動変奏は、何周目まで「同じ曲の続き」か', composeSha256: sha(compose), toneSha256: sha(tone), measuredAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + ' JST', seconds: +((Date.now() - T0) / 1000).toFixed(1), conditions: { songs: nSong, cycles: nCyc, seeds, secondSeeds: seeds2, parts: 9, reverb: false, sampleRate: SR, desk, deskFrom, rendered: slots, threads: TH }, lines: { closeListening: lineNote, closeListening8: line8, backgroundDb: lineTone }, marks, levels, why: { cycles: whyN.map(n => n + 1), rates: why }, checks });
+  save(name + '.json', { question: '周ごとの自動変奏は、何周目まで「同じ曲の続き」か', compose12: sha(compose).slice(0, 12), composeSha256: sha(compose), toneSha256: sha(tone), measuredAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + ' JST', seconds: +((Date.now() - T0) / 1000).toFixed(1), conditions: { songs: nSong, cycles: nCyc, seeds, secondSeeds: seeds2, parts: 9, reverb: false, sampleRate: SR, desk, deskFrom, rendered: slots, threads: TH }, lines: { closeListening: lineNote, closeListening8: line8, backgroundDb: lineTone }, marks, levels, why: { cycles: whyN.map(n => n + 1), rates: why }, checks });
 
   const f = (x, w = 6) => String(x ?? '-').padStart(w); console.log(`compose.js ${sha(compose).slice(0, 12)}  ${nSong}曲×${nCyc}周  音の計算 ${((T1 - T0) / 1000).toFixed(0)}秒 全体 ${((Date.now() - T0) / 1000).toFixed(0)}秒`);
   console.log('\n目盛り                     主題  響き  音の差 音色dB | 曲当て% 主題 響き 両方 それぞれ 音から主題 | きびしい線%'); for (const k in marks) { const m = marks[k]; console.log(k.padEnd(18, '　'), f(m.theme), f(m.sound), f(m.noteDiff), f(m.toneDiff), '|', f(m.same?.a), f(m.same?.b), f(m.same?.ab), f(m.same?.each), f(m.same?.t), '|', f(m.strict)); }
