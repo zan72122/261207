@@ -47,7 +47,7 @@ void main(){
  int K=vK;
  if(K==3){vec4 a=texture2D(uAtlas,vU);al=a.rgb*a.rgb*1.2*vC;metal=a.a*.85;rough=mix(.82,.34,a.a);vec3 m=texture(uAN,vec3(vU*vec2(34.,30.),11.)).rgb;vec3 T=normalize(cross(vec3(0.,1.,0.),n)+1e-4);n=normalize(n+(T*(m.r*2.-1.)+cross(n,T)*(m.g*2.-1.))*.30*(1.-a.a));}
  else if(K==7){vec3 m=texture(uAN,vec3(vU*1.6,11.)).rgb;vec3 T=normalize(cross(vec3(0.,1.,0.),n)+1e-4);n=normalize(n+(T*(m.r*2.-1.)+cross(n,T)*(m.g*2.-1.))*.28);rough=.82;}
- else if(K==1){rough=.46;wrap=.28;sss=vec3(.34,.085,.04);al*=.97+.06*n2(vO.xy*900.+vO.z*700.);}
+ else if(K==1){rough=.56;wrap=.34;sss=vec3(.15,.052,.030);spk=.45;al*=.97+.06*n2(vO.xy*900.+vO.z*700.);}
  else if(K==4){float q=n2(vU*46.)*.5+n2(vU*110.)*.5;al*=.72+.5*q;rough=.40+.28*q;}
  else if(K==5){metal=.95;rough=.27;}
  else if(K==10){float q=n2(vU*vec2(26.,26.))*.6+n2(vU*70.)*.4;al*=.70+.52*q;wrap=.35;sss=vec3(.16,.13,.10);rough=.95;n=normalize(n+(vec3(n2(vU*60.),n2(vU*60.+7.),n2(vU*60.+19.))-.5)*.7);}
@@ -66,12 +66,15 @@ void main(){
  float a=max(rough*rough,.02),f0=mix(.04,.9,metal);vec3 dif=amb*ao,sp=vec3(0.);
  #define LIT(l,c) {float nl=dot(n,l);float w0=max(nl,0.),w1=max((nl+wrap)/(1.+wrap),0.);dif+=c*mix(w0,w1*w1,step(.001,wrap));dif+=c*sss*ss(-.55,.15,nl)*ss(.75,-.05,nl);if(K==2){vec3 h=normalize(l+v);float th=dot(T,h);float s=sqrt(max(0.,1.-th*th));float th2=dot(normalize(T+n*.16),h);float s2=sqrt(max(0.,1.-th2*th2));float g=ss(-.35,.45,nl);sp+=c*g*(vec3(.22)*pow(s,140.)+al*1.5*pow(s2,26.))*(.35+str);}else{sp+=c*ggx(n,v,l,a,f0)*PI;}}
  LIT(uSunD,sun) LIT(uMoonD,moon)
- vec3 lampSum=vec3(0.);for(int i=0;i<3;i++){if(uLw[i]<=0.)continue;vec3 d=uLm[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q+.001);vec3 c=uLampC*uLw[i]/(q+1.1);lampSum+=c;LIT(l,c)}
+ vec3 lampSum=vec3(0.);for(int i=0;i<3;i++){if(uLw[i]<=0.)continue;vec3 d=uLm[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q+.001);vec3 c=uLampC*uLw[i]*1.15/(q+2.6);lampSum+=c;LIT(l,c)}
  {vec3 c=starLit(vW,n,.35);dif+=c;}float nv=max(dot(n,v),0.);float occ=bodyO(vW,n);dif*=occ;
  vec2 eb=envBRDF(rough,nv);vec3 fc=mix(vec3(.04),al,metal);vec3 r=reflect(-v,n);vec3 env=(metal>.05||rough<.55)?envD(r,rough)*(fc*eb.x+eb.y):vec3(0.);
  if(K==3||K==7){float fz=pow(1.-nv,3.);dif+=amb*fz*.9;}if(K==2||K==10||K==11)dif+=amb*pow(1.-nv,3.)*.6;
- sp=min(sp,vec3(5.));sp*=mix(1.,.55,metal);vec3 c=al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)*occ+env*mix(.45,1.,occ);
- if(K==6){vec3 r2=normalize(v+vec3(0.,.9,0.));vec3 key=normalize(cross(vec3(0.,1.,0.),v)*.55+vec3(0.,.75,0.)+v*.9);float g=ss(.984,.991,dot(n,normalize(key+v*.55)));c+=g*(amb*1.6+.10+lampSum*.25);c+=ss(.992,.996,dot(n,normalize(v*1.6-vec3(0.,.35,0.)-cross(vec3(0.,1.,0.),v)*.45)))*.35*(amb+.03);}
+ sp=min(sp,vec3(5.));sp*=spk*mix(1.,.55,metal);vec3 c=al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)*occ+env*mix(.45,1.,occ);
+ if(K==6){ // 瞳のきらめき：左右の目で同じ側に、大きいのと小さいのを一つずつ。見る向きで少しすべる
+  vec3 rt=normalize(cross(vec3(0.,1.,0.),v));vec2 pv=vec2(dot(n,rt),n.y-v.y);float up=ss(.0,.3,amb.g+lampSum.g*.2);
+  float g=ss(.175,.145,length((pv-vec2(.17,.20))*vec2(1.,.88)));float g2=ss(.085,.065,length(pv-vec2(-.19,-.20)));
+  c=mix(c,(amb*1.5+vec3(.16)+lampSum*.5+sun*.12),g*.92);c+=g2*(amb*.7+.05+lampSum*.2);}
  if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.80,.50)*uEm*pow(nv,5.)*.45;}
  if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;c+=al*uEm*(.25+.8*pow(1.-nv,2.))*.0;}
  if(K==1){float rim=pow(1.-nv,4.);c+=al*amb*rim*.5;}

@@ -31215,7 +31215,7 @@ var PANO = (
   `
 uniform sampler2D uSkyDay,uSkyDusk,uSkyNgt;
 vec2 pano(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.x,d.z)/(2.*PI)+.5,.5-.5*sign(e)*sqrt(abs(e)));}
-vec3 skyTex(vec3 d){vec2 u=pano(d);vec3 c=vec3(0.);if(uSky.x>.002){vec3 t=textureLod(uSkyDay,u,0.).rgb;c+=t*t*2.2*uSky.x;}if(uSky.y>.002){vec3 t=textureLod(uSkyDusk,u,0.).rgb;c+=t*t*2.2*uSky.y;}if(uSky.z>.002){vec3 t=textureLod(uSkyNgt,u,0.).rgb;c+=t*t*.45*uSky.z;}return c;}
+vec3 skyTex(vec3 d){vec2 u=pano(d);vec3 c=vec3(0.);if(uSky.x>.002){vec3 t=textureLod(uSkyDay,u,0.).rgb;c+=t*t*2.2*uSky.x;}if(uSky.y>.002){vec3 t=textureLod(uSkyDusk,u,0.).rgb;c+=t*t*2.2*uSky.y;}if(uSky.z>.002){vec3 t=textureLod(uSkyNgt,u,0.).rgb;c+=t*t*.30*uSky.z;}return c;}
 `
 );
 function makeSky() {
@@ -31236,7 +31236,10 @@ void main(){vec3 d=normalize(vD);vec3 c=skyTex(d);
  float q=dot(d,uMoonD);if(q>.995&&uSky.z>.01){vec3 x=normalize(cross(vec3(0.,1.,0.),uMoonD)),y=cross(uMoonD,x);vec2 p=vec2(dot(d,x),dot(d,y))/.030;float r=length(p);float e=1.-ss(.94,1.,r);if(e>0.){vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));float s=.62+.38*n3(n*3.1+4.);s*=.86+.2*n3(n*8.);s=mix(s,.55,.5*ss(.45,.75,n3(n*1.7+9.)));float ph=ss(-.25,.7,dot(n,normalize(vec3(-.55,.25,.75))));c=mix(c,vec3(1.05,1.0,.86)*(.12+1.25*s*ph),e*uSky.z);}
   c+=vec3(.5,.6,.8)*uSky.z*(.10*exp(-max(r-1.,0.)*1.6)+.05*exp(-r*.35));}
  // \u6700\u5F8C\u306E\u591C\u306E\u3001\u7A7A\u306E\u5DDD
- if(uRiver>.001){float a=atan(d.x,-d.z);float cen=.35*sin(d.y*3.2+.6)+.12*sin(d.y*9.+uTime*.12);float w=mix(.05,.30,ss(0.,1.,d.y));float x=(a-cen)/w;float s=exp(-x*x);float f=n3(vec3(a*9.,d.y*7.+uTime*.10,2.))*.6+n3(vec3(a*22.,d.y*19.+uTime*.22,7.))*.4;c+=(vec3(.30,.62,1.)*s*f+vec3(.95,.55,.9)*exp(-x*x*5.)*f*f)*uRiver*.55*ss(-.02,.10,d.y)*uSky.z*step(-.999,d.y)*ss(1.9,1.1,abs(a));}
+ if(uRiver>.001&&d.y>-.02){float a=atan(d.x,-d.z);float cen=.42*sin(d.y*2.6+.5)-.10;float w=mix(.13,.34,ss(0.,1.,d.y))/max(.25,sqrt(1.-d.y*d.y)+.1);float x=(a-cen)/w;float s=exp(-x*x*1.4);
+  float f=n3(vec3(x*2.2+d.y*3.,d.y*5.+uTime*.03,2.)),g=n3(vec3(x*7.-d.y*9.,d.y*16.+uTime*.05,7.)),q=n3(vec3(x*19.+d.y*30.,d.y*44.,3.));float dk=ss(.62,.30,n3(vec3(x*3.4+5.,d.y*8.,9.))+abs(x)*.28);
+  vec3 k=mix(vec3(.10,.26,.62),vec3(.42,.22,.58),ss(.25,.75,f));k=mix(k,vec3(.95,.66,.46),exp(-x*x*7.)*g*.75);float fr=ss(1.9,1.2,abs(a))*ss(-.01,.16,d.y)*uSky.z*uRiver;c+=k*s*(.25+.75*f)*(.35+.9*g)*(1.-.62*dk)*fr*.42;
+  vec2 gp=vec2(a*150.*sqrt(1.-d.y*d.y),asin(d.y)*150.);vec2 id=floor(gp);float h=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);vec2 of=vec2(fract(h*91.7),fract(h*37.3))*.6+.2;float st=exp(-dot(fract(gp)-of,fract(gp)-of)*60.)*step(.45,h);c+=mix(vec3(.6,.8,1.3),vec3(1.3,.95,.65),fract(h*17.))*st*s*(.5+.5*sin(uTime*(1.+3.*fract(h*7.))+h*40.))*fr*.75;}
  gl_FragColor=vec4(c,1.);}`
   }));
   dome.frustumCulled = false;
@@ -31519,8 +31522,8 @@ void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq
 vec2 wv(vec2 p,float a,float f,float s){vec2 d=vec2(cos(a),sin(a));return d*cos(dot(p,d)*f+uTime*s);}
 void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(p,3.6,17.,2.3)*.006+wv(p,5.1,29.,3.1)*.004;for(int i=0;i<6;i++){vec4 r=uRip[i];float t=uTime-r.z;if(t>0.&&t<4.){vec2 d=p-r.xy;float l=length(d)+1e-3;float x=l-t*.55;g+=d/l*cos(x*34.)*exp(-x*x*50.)*exp(-t*1.1)*.16*r.w;}}
  vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 v=normalize(cameraPosition-vW);float f=.02+.98*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 sky=skyTex(r);
- vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,900.)*9.+pow(m,90.)*.35);}}}
- vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),300.)*4.;float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}`
+ vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,1400.)*26.+pow(m,160.)*.9)*(f+.05);}}}
+ vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),500.)*22.*(f+.05);float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}`
   }));
   water.position.y = 0.365;
   water.renderOrder = 8;
@@ -31824,7 +31827,7 @@ void main(){
  int K=vK;
  if(K==3){vec4 a=texture2D(uAtlas,vU);al=a.rgb*a.rgb*1.2*vC;metal=a.a*.85;rough=mix(.82,.34,a.a);vec3 m=texture(uAN,vec3(vU*vec2(34.,30.),11.)).rgb;vec3 T=normalize(cross(vec3(0.,1.,0.),n)+1e-4);n=normalize(n+(T*(m.r*2.-1.)+cross(n,T)*(m.g*2.-1.))*.30*(1.-a.a));}
  else if(K==7){vec3 m=texture(uAN,vec3(vU*1.6,11.)).rgb;vec3 T=normalize(cross(vec3(0.,1.,0.),n)+1e-4);n=normalize(n+(T*(m.r*2.-1.)+cross(n,T)*(m.g*2.-1.))*.28);rough=.82;}
- else if(K==1){rough=.46;wrap=.28;sss=vec3(.34,.085,.04);al*=.97+.06*n2(vO.xy*900.+vO.z*700.);}
+ else if(K==1){rough=.56;wrap=.34;sss=vec3(.15,.052,.030);spk=.45;al*=.97+.06*n2(vO.xy*900.+vO.z*700.);}
  else if(K==4){float q=n2(vU*46.)*.5+n2(vU*110.)*.5;al*=.72+.5*q;rough=.40+.28*q;}
  else if(K==5){metal=.95;rough=.27;}
  else if(K==10){float q=n2(vU*vec2(26.,26.))*.6+n2(vU*70.)*.4;al*=.70+.52*q;wrap=.35;sss=vec3(.16,.13,.10);rough=.95;n=normalize(n+(vec3(n2(vU*60.),n2(vU*60.+7.),n2(vU*60.+19.))-.5)*.7);}
@@ -31843,12 +31846,15 @@ void main(){
  float a=max(rough*rough,.02),f0=mix(.04,.9,metal);vec3 dif=amb*ao,sp=vec3(0.);
  #define LIT(l,c) {float nl=dot(n,l);float w0=max(nl,0.),w1=max((nl+wrap)/(1.+wrap),0.);dif+=c*mix(w0,w1*w1,step(.001,wrap));dif+=c*sss*ss(-.55,.15,nl)*ss(.75,-.05,nl);if(K==2){vec3 h=normalize(l+v);float th=dot(T,h);float s=sqrt(max(0.,1.-th*th));float th2=dot(normalize(T+n*.16),h);float s2=sqrt(max(0.,1.-th2*th2));float g=ss(-.35,.45,nl);sp+=c*g*(vec3(.22)*pow(s,140.)+al*1.5*pow(s2,26.))*(.35+str);}else{sp+=c*ggx(n,v,l,a,f0)*PI;}}
  LIT(uSunD,sun) LIT(uMoonD,moon)
- vec3 lampSum=vec3(0.);for(int i=0;i<3;i++){if(uLw[i]<=0.)continue;vec3 d=uLm[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q+.001);vec3 c=uLampC*uLw[i]/(q+1.1);lampSum+=c;LIT(l,c)}
+ vec3 lampSum=vec3(0.);for(int i=0;i<3;i++){if(uLw[i]<=0.)continue;vec3 d=uLm[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q+.001);vec3 c=uLampC*uLw[i]*1.15/(q+2.6);lampSum+=c;LIT(l,c)}
  {vec3 c=starLit(vW,n,.35);dif+=c;}float nv=max(dot(n,v),0.);float occ=bodyO(vW,n);dif*=occ;
  vec2 eb=envBRDF(rough,nv);vec3 fc=mix(vec3(.04),al,metal);vec3 r=reflect(-v,n);vec3 env=(metal>.05||rough<.55)?envD(r,rough)*(fc*eb.x+eb.y):vec3(0.);
  if(K==3||K==7){float fz=pow(1.-nv,3.);dif+=amb*fz*.9;}if(K==2||K==10||K==11)dif+=amb*pow(1.-nv,3.)*.6;
- sp=min(sp,vec3(5.));sp*=mix(1.,.55,metal);vec3 c=al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)*occ+env*mix(.45,1.,occ);
- if(K==6){vec3 r2=normalize(v+vec3(0.,.9,0.));vec3 key=normalize(cross(vec3(0.,1.,0.),v)*.55+vec3(0.,.75,0.)+v*.9);float g=ss(.984,.991,dot(n,normalize(key+v*.55)));c+=g*(amb*1.6+.10+lampSum*.25);c+=ss(.992,.996,dot(n,normalize(v*1.6-vec3(0.,.35,0.)-cross(vec3(0.,1.,0.),v)*.45)))*.35*(amb+.03);}
+ sp=min(sp,vec3(5.));sp*=spk*mix(1.,.55,metal);vec3 c=al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)*occ+env*mix(.45,1.,occ);
+ if(K==6){ // \u77B3\u306E\u304D\u3089\u3081\u304D\uFF1A\u5DE6\u53F3\u306E\u76EE\u3067\u540C\u3058\u5074\u306B\u3001\u5927\u304D\u3044\u306E\u3068\u5C0F\u3055\u3044\u306E\u3092\u4E00\u3064\u305A\u3064\u3002\u898B\u308B\u5411\u304D\u3067\u5C11\u3057\u3059\u3079\u308B
+  vec3 rt=normalize(cross(vec3(0.,1.,0.),v));vec2 pv=vec2(dot(n,rt),n.y-v.y);float up=ss(.0,.3,amb.g+lampSum.g*.2);
+  float g=ss(.175,.145,length((pv-vec2(.17,.20))*vec2(1.,.88)));float g2=ss(.085,.065,length(pv-vec2(-.19,-.20)));
+  c=mix(c,(amb*1.5+vec3(.16)+lampSum*.5+sun*.12),g*.92);c+=g2*(amb*.7+.05+lampSum*.2);}
  if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.80,.50)*uEm*pow(nv,5.)*.45;}
  if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;c+=al*uEm*(.25+.8*pow(1.-nv,2.))*.0;}
  if(K==1){float rim=pow(1.-nv,4.);c+=al*amb*rim*.5;}
@@ -32177,6 +32183,15 @@ async function makePrincess(scene2) {
         const hgt = 0.56 + bob - p.y;
         if (hgt > 0.1 && hgt < 0.3) mA = Math.max(mA, Math.atan2(q - 0.075, hgt) - 0.46);
         else if (hgt > 0.28) mB = Math.max(mB, Math.atan2(q - 0.08, hgt) - 0.44);
+      }
+      {
+        const w = st.sit || 0;
+        if (w > 0.01) {
+          const fr = cl(dz * 1.35 + 0.25, 0, 1), bk = cl(-dz, 0, 1);
+          a = lp(a, 0.55 + 0.62 * fr + 0.3 * bk, w);
+          b = lp(b, 0.25 - 0.55 * fr + 0.3 * bk, w);
+          if (w > 0.3) mA = mB = -1;
+        }
       }
       a = Math.max(a, mA + 0.02);
       const n = 34, d = 7;
@@ -32619,9 +32634,9 @@ var Trail = class {
   }
 };
 var CONST = [
-  { id: "usagi", az: 150, alt: 46, size: 0.3, s: [[-0.52, -0.42], [-0.6, -0.02], [-0.3, 0.22], [0.1, 0.16], [0.34, 0.34], [0.3, 0.86], [0.52, 0.82], [0.62, 0.22], [0.36, -0.06], [0.3, -0.48]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [6, 7], [7, 8], [8, 9], [9, 0]] },
-  { id: "hakucho", az: 182, alt: 50, size: 0.33, s: [[0.02, -0.72], [0.02, -0.34], [0, 0.02], [0.03, 0.4], [0.16, 0.74], [-0.42, 0.16], [-0.86, 0.34], [0.44, 0.1], [0.88, 0.22]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [2, 7], [7, 8]] },
-  { id: "kujira", az: 214, alt: 44, size: 0.36, s: [[-0.86, 0.04], [-0.58, 0.34], [-0.12, 0.42], [0.3, 0.22], [0.62, 0.06], [0.8, 0.4], [0.98, 0.1], [0.3, -0.2], [-0.2, -0.36], [-0.66, -0.26]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [7, 8], [8, 9], [9, 0]] }
+  { id: "usagi", az: 146, alt: 37, size: 0.3, s: [[-0.52, -0.42], [-0.6, -0.02], [-0.3, 0.22], [0.1, 0.16], [0.34, 0.34], [0.3, 0.86], [0.52, 0.82], [0.62, 0.22], [0.36, -0.06], [0.3, -0.48]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [6, 7], [7, 8], [8, 9], [9, 0]] },
+  { id: "hakucho", az: 186, alt: 38, size: 0.33, s: [[0.02, -0.72], [0.02, -0.34], [0, 0.02], [0.03, 0.4], [0.16, 0.74], [-0.42, 0.16], [-0.86, 0.34], [0.44, 0.1], [0.88, 0.22]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [2, 7], [7, 8]] },
+  { id: "kujira", az: 224, alt: 35, size: 0.36, s: [[-0.86, 0.04], [-0.58, 0.34], [-0.12, 0.42], [0.3, 0.22], [0.62, 0.06], [0.8, 0.4], [0.98, 0.1], [0.3, -0.2], [-0.2, -0.36], [-0.66, -0.26]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [7, 8], [8, 9], [9, 0]] }
 ];
 function art(id) {
   const c = document.createElement("canvas");
@@ -32773,6 +32788,45 @@ function input(el, h) {
   el.addEventListener("pointercancel", (e) => up(e, mv > 18));
   for (const n of ["touchstart", "touchmove", "gesturestart", "contextmenu", "dblclick"]) document.addEventListener(n, (e) => e.preventDefault(), { passive: false });
 }
+function sealNav(x, z) {
+  const { S, NAV } = world, Q3 = [world.cellOf(...nearestFree(x, z))], ok = new Uint8Array(S * S);
+  ok[Q3[0]] = 1;
+  while (Q3.length) {
+    const c = Q3.pop();
+    for (const d of [1, -1, S, -S]) {
+      const q = c + d;
+      if (q < 0 || q >= S * S || ok[q] || !NAV[q]) continue;
+      ok[q] = 1;
+      Q3.push(q);
+    }
+  }
+  let n = 0;
+  for (let i = 0; i < S * S; i++) if (NAV[i] && !ok[i]) {
+    NAV[i] = 0;
+    n++;
+  }
+  return n;
+}
+function standFor(p, reach, r, hx, hz, h = 0.85) {
+  const Z2 = zoneWeights(p.x, p.z);
+  let b = null, bs = 1e9;
+  const o = new Vector3();
+  for (let k = 0; k < 20; k++) for (const e of [0, 0.22, 0.45]) {
+    const a = k * Math.PI / 10, x = p.x + (reach + e) * Math.sin(a), z = p.z + (reach + e) * Math.cos(a);
+    if (!world.free(x, z)) continue;
+    const y = zoneWeights(x, z);
+    if (Math.abs(y[0] - Z2[0]) > 0.5 || Math.abs(y[1] - Z2[1]) > 0.6) continue;
+    o.set(x, world.height(x, z) + h, z);
+    if (Math.abs(o.y - h - p.y) > 2.6) continue;
+    if (blocked(o, p, r + 0.25, 0.1)) continue;
+    const s = Math.hypot(x - hx, z - hz) + e * 1.5;
+    if (s < bs) {
+      bs = s;
+      b = [x, z];
+    }
+  }
+  return b;
+}
 function nearestFree(x, z, rmax = 6) {
   const { S, cell, R, NAV } = world, i0 = Math.floor((x + R) / cell), j0 = Math.floor((z + R) / cell);
   let b = null, bd = 1e9;
@@ -32800,6 +32854,7 @@ var gS;
 var from;
 var mark = 0;
 var stamp;
+var shut;
 function findPath(ax, az, bx, bz) {
   const { S, cell, R, NAV } = world;
   const a = nearestFree(ax, az), b = nearestFree(bx, bz, 12);
@@ -32808,6 +32863,7 @@ function findPath(ax, az, bx, bz) {
   gS ??= new Float32Array(S * S);
   from ??= new Int32Array(S * S);
   stamp ??= new Int32Array(S * S);
+  shut ??= new Int32Array(S * S);
   mark++;
   const s = world.cellOf(...a), g = world.cellOf(...b), gx = g % S, gy = g / S | 0;
   const hf = (c) => {
@@ -32847,6 +32903,11 @@ function findPath(ax, az, bx, bz) {
   let ok = false, n = 0;
   while (H2.length && n++ < 9e4) {
     const c = pop();
+    if (shut[c] === mark) {
+      n--;
+      continue;
+    }
+    shut[c] = mark;
     if (c === g) {
       ok = true;
       break;
@@ -32896,10 +32957,10 @@ function rayGround(o, d, max = 90) {
   }
   return null;
 }
-function blocked(o, p, pad = 0.45) {
+function blocked(o, p, pad = 0.45, t0 = 0.5) {
   const d = p.clone().sub(o), L2 = d.length();
   d.divideScalar(L2);
-  for (let t = 0.5; t < L2 - pad; t += 0.14) if (world.solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) return true;
+  for (let t = t0; t < L2 - pad; t += 0.14) if (world.solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) return true;
   return false;
 }
 var Cam = class {
@@ -33078,6 +33139,7 @@ async function startGame(app2, hud, audio) {
   const cam = new Cam(camera2), fx = new Particles(scene2), cons = makeConst(scene2);
   const owl = await makeOwl(dyn), sheep = await makeSheep(dyn, [[9.6, 9, 3.2, 1], [-8.6, -4.6, 2.6, 0.92], [11.6, -5, 3, 0.78]]);
   const wy = (x, z) => world.height(x, z);
+  sealNav(0, 6);
   const ARM = V2(lay.ARM[0], 1.72, lay.ARM[1]);
   const arm = ["arm0", "arm1", "arm2"].map((n) => {
     const m = prop(n, dyn, { h: 0.8 });
@@ -33184,7 +33246,13 @@ async function startGame(app2, hud, audio) {
   const objs = [];
   const reg = (id, o) => {
     if (!SEM[id]) throw new Error("\u610F\u5473\u306E\u7121\u3044\u7269\u306F\u7F6E\u3051\u307E\u305B\u3093: " + id);
-    objs.push({ id, r: 0.4, reach: 0.75, on: () => true, h: null, ...o, pos: typeof o.pos === "function" ? o.pos : () => o.pos });
+    const q = Object.assign(/* @__PURE__ */ Object.create(null), { id, r: 0.4, reach: 0.75, on: () => true, h: null });
+    Object.defineProperties(q, Object.getOwnPropertyDescriptors(o));
+    if (typeof o.pos !== "function") {
+      const p = o.pos;
+      q.pos = () => p;
+    }
+    objs.push(q);
     return objs[objs.length - 1];
   };
   const wake = (s) => {
@@ -33288,14 +33356,14 @@ async function startGame(app2, hud, audio) {
   } });
   const met = { on: false, t: 0, n: 0, p: V2(0, 0, 0) };
   const metPath = (t, o) => {
-    const a = met.n * 1.9, az = lerp2(214, 150, t) + 9 * Math.sin(a), al = lerp2(60, 27, t) + 4 * Math.cos(a);
+    const s = met.s || 1, az = (met.az || 180) + s * lerp2(4, 33, t), al = lerp2(met.al || 42, 14, t * t * 0.35 + t * 0.65) + 3 * Math.cos(met.n * 1.9);
     return o.copy(dirAz(az, al)).multiplyScalar(760);
   };
   reg("meteor", { pos: () => met.p.clone().normalize().multiplyScalar(60).add(camera2.position), r: 9, far: true, pri: 3, on: () => met.on, act: () => wish() });
   let treeK = 0, treeEm = 1;
   const bloom = () => {
     const t = trees[g.tree - 1];
-    return t ? t.a.position.clone().add(V2(0, [0.35, 1, 1.9][g.tree - 1], 0)) : V2(0, 0.6, 0);
+    return t ? t.a.position.clone().add(V2(0, [0.45, 1, 1.9][g.tree - 1], 0)) : V2(0, 0.6, 0);
   };
   reg("tree", { pos: () => bloom(), r: 0.65, reach: 1.75, h: 1, pri: 1, on: () => g.tree > 0, act: () => {
     treeK = 1;
@@ -33327,7 +33395,9 @@ async function startGame(app2, hud, audio) {
     });
     if (hime.st.pose === "twirl") hime.setPose("idle");
   };
-  reg("owl", { pos: () => owl.pos.clone().add(V2(0, 0.18, 0)), r: 0.42, far: true, pri: 1, act: () => {
+  reg("owl", { pos: () => owl.pos.clone().add(V2(0, 0.18, 0)), get r() {
+    return g.stall > 60 ? 0.62 : 0.42;
+  }, far: true, pri: 1, act: () => {
     owl.spin = 1;
     owl.puff = 1;
     owl.hop = 1;
@@ -33335,6 +33405,19 @@ async function startGame(app2, hud, audio) {
     snd("owl", "owl");
     spark("owl", owl.pos.clone().add(V2(0, 0.3, 0)), 8, { v: 0.5, cs: CS, s: 0.04 });
     guide();
+    const t = target();
+    if (t && t.perch) {
+      const q = t.p || t.perch, c = standFor(q, 0.95, 0.5, hime.pos.x, hime.pos.z) || nearestFree(q.x, q.z, 5);
+      if (c && Math.hypot(c[0] - hime.pos.x, c[1] - hime.pos.z) > 0.8) wait(0.7).then(() => {
+        if (!g.busy) {
+          g.lead = g.t;
+          walkTo(c[0], c[1], () => {
+            g.lead = 0;
+            g.turn = Math.atan2(q.x - hime.pos.x, q.z - hime.pos.z);
+          });
+        }
+      });
+    }
   } });
   sheep.forEach((s, i) => reg("sheep", { pos: () => s.pos.clone().add(V2(0, 0.42 * s.s, 0)), r: 0.46, reach: 0.8, h: 0.7, inst: s, act: () => {
     s.hop = 1;
@@ -33516,6 +33599,7 @@ async function startGame(app2, hud, audio) {
   const skyAct = (d) => {
     const p = camera2.position.clone().addScaledVector(d, 40);
     fb("sky", "m", "s");
+    if (g.phase === "wish") met.t = Math.max(met.t, -0.02);
     if (dark()) {
       spark("sky", p, 14, { r: 0.4, v: 3, cs: [[0.8, 0.9, 1.2], [1, 0.9, 0.7]], s: 1.1, L: 1.6, d: 2 });
       audio.play("note", { rate: NOTE[rnd3(7) | 0] * 1.5 });
@@ -33697,11 +33781,11 @@ async function startGame(app2, hud, audio) {
     hime.pos.set(0.35, wy(0.35, 4.6), 4.6);
     hime.yaw = Math.PI * 0.985;
     hime.setPose("up");
-    hime.st.look = sky(182, 45, 200);
+    hime.st.look = sky(CONST[g.day].az + 6, 42, 200);
     hime.rig.first = true;
     g.phase = "wish";
     met.n = 0;
-    met.t = -1.2;
+    met.t = -0.35;
     save();
     startWish();
     await fade(0, 1);
@@ -33711,14 +33795,15 @@ async function startGame(app2, hud, audio) {
     g.walk = null;
     hud.show(true);
     hudNow();
-    const p = hime.pos;
-    hime.yaw = 0;
+    const p = hime.pos, az = CONST[g.day].az;
+    hime.yaw = Math.PI - (az + 12) * D2R;
     cam.release(0.01);
-    cam.yaw = 182;
-    cam.pitch = 19;
+    cam.yaw = az + 9;
+    cam.pitch = 25;
     cam.idle = 0;
     cam.first = true;
     cam.d = cam.dist;
+    hud.show(false);
     owl.goto(V2(1.3, wy(1.3, 5.6), 5.6));
   }
   async function wish() {
@@ -33736,8 +33821,22 @@ async function startGame(app2, hud, audio) {
     t.m.material.uniforms.a.value = 1.4;
     const dy = Math.atan2(-hime.pos.x, -hime.pos.z);
     hime.st.look = null;
-    hime.setPose("pray");
+    hime.setPose("idle");
     const y0 = hime.yaw;
+    {
+      const r0 = Math.hypot(hime.pos.x, hime.pos.z), k = 2.08 / r0, from2 = hime.pos.clone(), to = V2(hime.pos.x * k, 0, hime.pos.z * k), D2 = Math.abs(r0 - 2.08), sec = Math.min(2.2, 0.4 + D2 / 1.9);
+      tween(sec, (k2) => {
+        hime.pos.lerpVectors(from2, to, k2);
+        hime.pos.y = wy(hime.pos.x, hime.pos.z);
+        hime.vel.copy(to).sub(from2).setY(0).normalize().multiplyScalar(k2 < 1 ? 1.5 * Math.sin(Math.PI * k2) : 0);
+      });
+      wait(sec).then(() => {
+        hime.vel.set(0, 0, 0);
+        hime.setPose("pray");
+      });
+      hime.goal = to;
+    }
+    const HP = V2(hime.goal.x, wy(hime.goal.x, hime.goal.z), hime.goal.z);
     let q = dy - y0;
     q -= Math.round(q / 6.28318) * 6.28318;
     tween(0.9, (k) => {
@@ -33750,9 +33849,9 @@ async function startGame(app2, hud, audio) {
     st.userData.rig.u.uEm.value = 3.2;
     const pos = V2(0, 0, 0);
     t.reset(a);
-    const face = hime.pos.clone().add(V2(0, 0.98, 0));
-    cam.play([{ p: hime.pos.clone().addScaledVector(side, -1.55).addScaledVector(per, 0.75).add(V2(0, 1.05, 0)), look: face, t: 1.5, fov: 40, hold: 1.7 }, { p: hime.pos.clone().addScaledVector(side, 2.3).addScaledVector(per, 1.5).add(V2(0, 1.75, 0)), look: () => V2(0, 1 + 0.5 * g.tree, 0), t: 1.8, fov: 50, hold: 6 + (g.day === 2 ? 1.5 : 0) }]);
-    await wait(2.6);
+    const face = HP.clone().add(V2(0, 0.97, 0));
+    cam.play([{ p: HP.clone().addScaledVector(side, -1.35).addScaledVector(per, 0.8).add(V2(0, 1.02, 0)), look: face, t: 2, fov: 40, hold: 1.7 }, { p: HP.clone().addScaledVector(side, 1.25 + 0.5 * g.day).addScaledVector(per, 1.15 + 0.2 * g.day).add(V2(0, 1.18, 0)), look: () => V2(HP.x * 0.16, 0.72 + 0.32 * g.day, HP.z * 0.16), t: 1.8, fov: 46 + 2 * g.day, hold: 6 + (g.day === 2 ? 1.5 : 0) }]);
+    await wait(3.1);
     await tween(2.5, (k) => {
       const u = 1 - k;
       pos.set(u * u * a.x + 2 * u * k * m.x + k * k * b.x, u * u * a.y + 2 * u * k * m.y + k * k * b.y, u * u * a.z + 2 * u * k * m.z + k * k * b.z);
@@ -33785,18 +33884,18 @@ async function startGame(app2, hud, audio) {
   async function grow(k) {
     audio.play("grow");
     const t = trees[k], o = trees[k - 1];
-    const s0 = [0.02, 0.34, 0.52][k];
+    const s0 = [0.02, 0.34, 0.52][k], M = k ? 1 : 1.7;
     t.a.visible = t.b.visible = true;
     g.tree = k + 1;
     fb("tree", "m", "l");
     await tween(3.4, (q) => {
-      const e = q + Math.sin(q * Math.PI) * 0.1, s = lerp2(s0, 1, e);
+      const e = q + Math.sin(q * Math.PI) * 0.1, s = lerp2(s0, 1, e) * M;
       t.s = s;
       t.a.scale.set(s, s * (1 + 0.1 * Math.sin(q * 9) * (1 - q)), s);
       t.b.scale.copy(t.a.scale);
       if (o) {
         const u = Math.max(1e-3, 1 - q * 2.2);
-        o.a.scale.setScalar(lerp2(0.75, 1, u));
+        o.a.scale.setScalar(lerp2(0.75, 1, u) * (k === 1 ? 1.7 : 1));
         o.b.scale.copy(o.a.scale);
         if (q > 0.42) o.a.visible = o.b.visible = false;
       }
@@ -33817,7 +33916,7 @@ async function startGame(app2, hud, audio) {
       wait(3.2).then(() => twirl(2));
       const c = V2(0, 0, 0);
       cam.release(0.01);
-      await cam.play([{ p: V2(3.6, 1, 5.6), look: V2(0, 2.3, -0.5), t: 2.4, fov: 58, hold: 2.6 }, { p: V2(5.2, 1.3, 8.2), look: V2(0, 5.6, -9), t: 3.6, fov: 64, hold: 4.4 }, { p: V2(-6.4, 2.6, 7.6), look: V2(0, 3.4, -9), t: 5, fov: 58, hold: 1.2 }]);
+      await cam.play([{ p: V2(1.9, 0.85, 5), look: V2(0, 1.75, 0), t: 2.4, fov: 56, hold: 2.8 }, { p: V2(2.6, 0.8, 7.6), look: V2(0, 5, -8), t: 3.6, fov: 66, hold: 4.6 }, { p: V2(-3.4, 1.7, 7.4), look: V2(0, 3.2, -8), t: 5, fov: 60, hold: 1.2 }]);
     }
     g.phase = "dawn";
     lock();
@@ -33883,6 +33982,10 @@ async function startGame(app2, hud, audio) {
       const t = trees[g.tree - 1];
       t.a.visible = t.b.visible = true;
       t.s = 1;
+      if (g.tree === 1) {
+        t.a.scale.setScalar(1.7);
+        t.b.scale.setScalar(1.7);
+      }
     }
     if (g.free) riverT = 1;
     if (g.phase === "light" && !lampsLeft().length) g.phase = "scope";
@@ -33909,6 +34012,10 @@ async function startGame(app2, hud, audio) {
   };
   const doAct = (o) => {
     const p = o.pos();
+    if (o.id === "sheep") {
+      o.inst.st = "look";
+      o.inst.t = 14;
+    }
     if (o.far) {
       g.lastAct = o.id;
       o.act(o);
@@ -33917,7 +34024,7 @@ async function startGame(app2, hud, audio) {
     let stand = o.stand;
     if (!stand) {
       const a = Math.atan2(hime.pos.x - p.x, hime.pos.z - p.z);
-      const c = nearestFree(p.x + o.reach * Math.sin(a), p.z + o.reach * Math.cos(a), 3);
+      const c = standFor(p, o.reach, o.r, hime.pos.x, hime.pos.z) || nearestFree(p.x + o.reach * Math.sin(a), p.z + o.reach * Math.cos(a), 3);
       stand = c || [p.x, p.z];
     }
     const here = Math.hypot(hime.pos.x - stand[0], hime.pos.z - stand[1]) < 0.22;
@@ -33981,6 +34088,14 @@ async function startGame(app2, hud, audio) {
   app2.pick = pick;
   app2.doAct = doAct;
   app2.objs = objs;
+  app2.cam = cam;
+  g.metOn = () => met.on;
+  g.metP = () => met.p;
+  g.targetP = () => {
+    const t = target();
+    return t && (t.p || (met.on ? met.p.clone().add(camera2.position) : null));
+  };
+  app2.starStates = () => stars.reduce((o, s) => (o[s.st] = (o[s.st] || 0) + 1, o), {});
   const tap = (x, y) => {
     audio.unlock();
     g.idle = 0;
@@ -34013,6 +34128,12 @@ async function startGame(app2, hud, audio) {
     }
     let q = nearestFree(p.x, p.z, 7);
     if (!q) return;
+    if (g.lead && g.t - g.lead < 5) {
+      mark2(V2(q[0], wy(...q), q[1]));
+      audio.play("tick");
+      return;
+    }
+    g.lead = 0;
     mark2(V2(q[0], wy(...q), q[1]));
     fb("ground", "m", "l", "s");
     g.lastAct = "ground";
@@ -34040,7 +34161,7 @@ async function startGame(app2, hud, audio) {
   };
   let sheepN = 0;
   const tmp2 = V2(0, 0, 0), look = V2(0, 0, 0);
-  const exOut = [0.9, 1.55, 2.7], exIn = [4.6, 5.2, 4.4], exGr = [2.5, 3.2, 3.4];
+  const exOut = [0.9, 1.55, 2.7], exIn = [8.2, 7.4, 4.4], exGr = [2.5, 3.2, 3.4];
   const lg = (a, u) => Math.exp(Math.log(a[0]) * u.x + Math.log(a[1]) * u.y + Math.log(a[2]) * u.z);
   g.step = (dt) => {
     g.t += dt;
@@ -34196,7 +34317,13 @@ async function startGame(app2, hud, audio) {
       SL.y = sum.y;
       SL.z = sum.z;
     }
-    SL.w = lerp2(SL.w, n ? (0.05 + 0.035 * n) * lerp2(0.25, 1, smooth(0.3, 0.9, g.tod)) : 0, 1 - Math.exp(-dt * 3));
+    if (g.phase === "wishing" && !n && app2.wishStar && hime.goal) {
+      const u2 = hime.goal, r = Math.hypot(u2.x, u2.z);
+      SL.x = u2.x - u2.x / r * 1.25 - u2.z / r * 0.5;
+      SL.y = u2.y + 1.75;
+      SL.z = u2.z - u2.z / r * 1.25 + u2.x / r * 0.5;
+    }
+    SL.w = lerp2(SL.w, g.phase === "wishing" && !n ? 0.22 : n ? (0.05 + 0.035 * n) * lerp2(0.25, 1, smooth(0.3, 0.9, g.tod)) : 0, 1 - Math.exp(-dt * 3));
     const nk = smooth(0.42, 0.82, g.tod);
     for (let i = 0; i < 8; i++) {
       lampSpin[i] = Math.max(0, lampSpin[i] - dt * 0.8);
@@ -34276,7 +34403,7 @@ async function startGame(app2, hud, audio) {
       const t2 = trees[g.tree - 1], a2 = 0.01 * Math.sin(g.t * 0.9) + Math.sin(g.t * 14) * 0.05 * treeK;
       t2.a.rotation.set(a2, 0, a2 * 0.7);
       t2.b.rotation.copy(t2.a.rotation);
-      const em = lerp2(0.3, 1.05, nk) * (1 + 0.15 * Math.sin(g.t * 1.6) + treeK) * ex;
+      const em = lerp2(0.3, 0.62, nk) * (1 + 0.15 * Math.sin(g.t * 1.6) + treeK) * ex;
       t2.a.userData.rig.u.uEm.value = em;
       if (nk > 0.5 && Math.random() < dt * 1.6 * g.tree) {
         const b2 = bloom();
@@ -34291,27 +34418,32 @@ async function startGame(app2, hud, audio) {
       c.group.visible = (own || act) && g.tod > 0.4;
       if (!c.group.visible) return;
       const k = act ? c.show2 || 0 : 1;
-      c.pic.material.uniforms.a.value = act ? k * 1.1 : inS ? 0.9 : 0.62;
+      c.pic.material.uniforms.a.value = act ? k * 0.62 : 0.34;
       c.pic.material.uniforms.t.value = act ? k * 1.4 : 2;
       c.stars.forEach((m, j) => {
         if (act && c.lit[j]) c.lit[j] = Math.min(1, c.lit[j] + dt * 2.4);
         const l = act ? c.lit[j] : 1, hint = act && !l && g.scope.idle > 5 && j === c.lit.findIndex((v) => !v) ? 0.5 + 0.5 * Math.sin(g.t * 4) : 0;
         m.material.uniforms.t.value = l;
-        m.material.uniforms.a.value = act ? 1 + hint * 1.6 : 1.1;
+        m.material.uniforms.a.value = act ? 0.62 + hint * 0.8 + 0.25 * l : 0.5;
         m.scale.setScalar((act ? 0.15 : 0.12) * (1 + 0.5 * Math.sin(Math.min(1, l) * 3.14) * (act ? 1 : 0) + hint * 0.7 + (act && !l ? 0.12 * Math.sin(g.t * 2.2 + j) : 0)));
       });
       c.lines.forEach((m, j) => {
         const [a2, b2] = c.C.l[j];
         const t2 = act ? Math.min(c.lit[a2], c.lit[b2]) : 1;
         m.material.uniforms.t.value = lerp2(m.material.uniforms.t.value, t2 >= 1 ? 1.1 : 0, act ? 1 - Math.exp(-dt * 5) : 1);
-        m.material.uniforms.a.value = act ? 1 : 0.55;
+        m.material.uniforms.a.value = act ? 0.7 : 0.3;
       });
     });
     if (g.phase === "wish" || g.free && dark() && !inS) {
       met.t += dt / (g.phase === "wish" ? 7.5 : 6);
       if (met.t > 1) {
-        met.t = g.phase === "wish" ? -0.16 : -2.2;
+        met.t = g.phase === "wish" ? -0.14 : -2.2;
         met.n++;
+        met.s = met.n % 2 ? -1 : 1;
+      }
+      if (met.t < 0) {
+        met.az = cam.yaw;
+        met.al = cl4(cam.pitch + 17, 30, 66);
       }
       const t2 = met.t;
       met.on = t2 > 0.02 && t2 < 0.97 && g.phase === "wish" && !g.busy;
@@ -34328,8 +34460,39 @@ async function startGame(app2, hud, audio) {
       mTrail.m.visible = false;
     }
     const t = target();
+    {
+      const pr = g.got.filter(Boolean).length + g.lit.filter(Boolean).length + g.day * 20 + g.phase.length;
+      if (pr !== g.pr) {
+        g.pr = pr;
+        g.stall = 0;
+      }
+      g.stall += dt;
+      if (g.stall > 40 && !g.busy && !g.walk?.then && t && t.p) {
+        const d = Math.hypot(t.p.x - h.pos.x, t.p.z - h.pos.z);
+        if (d < lerp2(1.6, 3.4, cl4((g.stall - 40) / 80, 0, 1)) && (g.helpT = (g.helpT || 0) + dt) > 0.5) {
+          g.helpT = 0;
+          const o = objs.filter((o2) => o2.on() && !o2.far && (g.phase === "collect" && o2.id === "star" || g.phase === "light" && o2.id === "lamp" && o2.inst === g.lt || g.phase === "turn" && o2.id === "arm" || g.phase === "scope" && o2.id === "scope")).sort((a2, b2) => a2.pos().distanceTo(h.pos) - b2.pos().distanceTo(h.pos))[0];
+          if (o) {
+            doAct(o);
+            g.stall = 20;
+          }
+        }
+      }
+    }
     owl.lookT = (owl.lookT || 0) - dt;
-    if (t && !g.busy) {
+    const call = g.stall > 60 && !g.lead && t && t.p && Math.hypot(t.p.x - h.pos.x, t.p.z - h.pos.z) > 4;
+    if (call && !g.busy) {
+      g.owlK = "call";
+      if (owl.t >= 1 && Math.hypot(owl.pos.x - h.pos.x, owl.pos.z - h.pos.z) > 2.6) {
+        const a2 = h.yaw + 0.75, c = nearestFree(h.pos.x + 1.35 * Math.sin(a2), h.pos.z + 1.35 * Math.cos(a2), 1.5);
+        if (c) owl.goto(V2(c[0], wy(...c), c[1]));
+      }
+      if (owl.t >= 1 && Math.random() < dt * 0.35) {
+        owl.hop = 1;
+        owl.puff = 1;
+        audio.play("owl", { vol: 0.4 });
+      }
+    } else if (t && !g.busy) {
       if (g.owlK !== t.k && (g.owlW = (g.owlW || 0) + dt) > 0.8) {
         g.owlK = t.k;
         g.owlW = 0;
@@ -34347,6 +34510,10 @@ async function startGame(app2, hud, audio) {
     if (g.idle > 11 && !g.busy && t && t.p && guideT < 0 && !cam.cine) {
       g.idle = 2;
       guide();
+      if (g.stall > 45 && !g.sit) {
+        const c = standFor(t.p, 1, 0.5, h.pos.x, h.pos.z);
+        if (c) walkTo(c[0], c[1]);
+      }
       if (Math.random() < 0.5) audio.play("owl", { vol: 0.35 });
     }
     if (guideT >= 0 && guideP) {
@@ -34368,7 +34535,6 @@ async function startGame(app2, hud, audio) {
       s.mesh.layers.set(Math.hypot(s.pos.x - h.pos.x, s.pos.z - h.pos.z) < 4.4 ? 0 : 1);
     });
     owl.mesh.layers.set(owl.pos.distanceTo(h.pos) < 4.4 ? 0 : 1);
-    R.obs_int.visible = Math.hypot(camera2.position.x, camera2.position.z + 17) < 23;
     updateRigs(dt, g.turning);
     ring.t = Math.min(1, ring.t + dt * 1.5);
     ring.m.material.uniforms.t.value = ring.t;
@@ -34399,10 +34565,10 @@ async function startGame(app2, hud, audio) {
     const [a, b] = inS ? [0, 0] : zoneWeights(cp.x, cp.z);
     const under = cp.y < 4.4 ? 1 : 0, wi = a * under, wg = b * (cp.y < 2.6 ? 1 : 0);
     const l2 = lampO[2], l4 = lampO[4];
-    exIn[2] = lerp2(8, 3.9, l2);
-    exIn[1] = lerp2(5.6, 4.6, l2);
+    exIn[2] = lerp2(8, 2.5, l2);
+    exIn[1] = lerp2(7.4, 4.6, l2);
     exGr[2] = lerp2(6.5, 3, l4);
-    const e = Math.exp(Math.log(lg(exOut, u)) * (1 - wi - wg) + Math.log(lg(exIn, u)) * wi + Math.log(lg(exGr, u)) * wg);
+    const e = inS ? lerp2(0.85, 1.7, u.z) : Math.exp(Math.log(lg(exOut, u)) * (1 - wi - wg) + Math.log(lg(exIn, u)) * wi + Math.log(lg(exGr, u)) * wg);
     g.ex = g.exF ? g.exF : lerp2(g.ex, e, 1 - Math.exp(-dt * 2));
     g.shut = lerp2(g.shut, g.tod > 0.72 ? 1 : 0, 1 - Math.exp(-dt * 0.9));
     fx.update(dt, post2.h, g.ex);
@@ -34419,7 +34585,7 @@ async function startGame(app2, hud, audio) {
         hime.pos.z = 4.6;
         startWish();
       }
-      cam.yaw = g.phase === "wish" ? 182 : 0;
+      if (g.phase !== "wish") cam.yaw = 0;
       owl.goto(V2(1.3, wy(1.3, 5.6), 5.6), true);
       updateRigs(1, true);
       g.ex = 1;
@@ -34579,17 +34745,19 @@ function makeAudio() {
       bgD = mk();
       bgN = mk();
       amb = mk();
-      const loop = (g) => (b) => {
+      const loop = (g, d) => (b) => {
         const s = ac.createBufferSource();
         s.buffer = b;
         s.loop = true;
+        s.loopStart = 0.2;
+        s.loopEnd = 0.2 + d;
         s.connect(g);
-        s.start();
+        s.start(0, 0.2);
       };
       SFX.forEach((n) => load(n));
-      load("day", loop(bgD));
-      load("nightm", loop(bgN));
-      load("amb", loop(amb));
+      load("day", loop(bgD, 72 * 60 / 92));
+      load("nightm", loop(bgN, 64));
+      load("amb", loop(amb, 26));
       ac.resume().catch(() => {
       });
     },
@@ -34681,6 +34849,8 @@ app.step = (dt, draw = true) => {
   else {
     setTimeOfDay(g.tod);
     syncLamps();
+    const p = app.hime.pos;
+    app.hime.rig.update(p.x, p.y, p.z, dt);
   }
 };
 app.look = (p, yaw, pitch, fov2 = 50) => {

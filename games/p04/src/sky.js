@@ -5,7 +5,7 @@ const C0 = COMMON.replace('precision highp sampler2DShadow;', '');
 export const PANO = /* glsl */`
 uniform sampler2D uSkyDay,uSkyDusk,uSkyNgt;
 vec2 pano(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.x,d.z)/(2.*PI)+.5,.5-.5*sign(e)*sqrt(abs(e)));}
-vec3 skyTex(vec3 d){vec2 u=pano(d);vec3 c=vec3(0.);if(uSky.x>.002){vec3 t=textureLod(uSkyDay,u,0.).rgb;c+=t*t*2.2*uSky.x;}if(uSky.y>.002){vec3 t=textureLod(uSkyDusk,u,0.).rgb;c+=t*t*2.2*uSky.y;}if(uSky.z>.002){vec3 t=textureLod(uSkyNgt,u,0.).rgb;c+=t*t*.45*uSky.z;}return c;}
+vec3 skyTex(vec3 d){vec2 u=pano(d);vec3 c=vec3(0.);if(uSky.x>.002){vec3 t=textureLod(uSkyDay,u,0.).rgb;c+=t*t*2.2*uSky.x;}if(uSky.y>.002){vec3 t=textureLod(uSkyDusk,u,0.).rgb;c+=t*t*2.2*uSky.y;}if(uSky.z>.002){vec3 t=textureLod(uSkyNgt,u,0.).rgb;c+=t*t*.30*uSky.z;}return c;}
 `;
 export function makeSky() {
   const g = new THREE.Group();
@@ -21,7 +21,10 @@ void main(){vec3 d=normalize(vD);vec3 c=skyTex(d);
  float q=dot(d,uMoonD);if(q>.995&&uSky.z>.01){vec3 x=normalize(cross(vec3(0.,1.,0.),uMoonD)),y=cross(uMoonD,x);vec2 p=vec2(dot(d,x),dot(d,y))/.030;float r=length(p);float e=1.-ss(.94,1.,r);if(e>0.){vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));float s=.62+.38*n3(n*3.1+4.);s*=.86+.2*n3(n*8.);s=mix(s,.55,.5*ss(.45,.75,n3(n*1.7+9.)));float ph=ss(-.25,.7,dot(n,normalize(vec3(-.55,.25,.75))));c=mix(c,vec3(1.05,1.0,.86)*(.12+1.25*s*ph),e*uSky.z);}
   c+=vec3(.5,.6,.8)*uSky.z*(.10*exp(-max(r-1.,0.)*1.6)+.05*exp(-r*.35));}
  // 最後の夜の、空の川
- if(uRiver>.001){float a=atan(d.x,-d.z);float cen=.35*sin(d.y*3.2+.6)+.12*sin(d.y*9.+uTime*.12);float w=mix(.05,.30,ss(0.,1.,d.y));float x=(a-cen)/w;float s=exp(-x*x);float f=n3(vec3(a*9.,d.y*7.+uTime*.10,2.))*.6+n3(vec3(a*22.,d.y*19.+uTime*.22,7.))*.4;c+=(vec3(.30,.62,1.)*s*f+vec3(.95,.55,.9)*exp(-x*x*5.)*f*f)*uRiver*.55*ss(-.02,.10,d.y)*uSky.z*step(-.999,d.y)*ss(1.9,1.1,abs(a));}
+ if(uRiver>.001&&d.y>-.02){float a=atan(d.x,-d.z);float cen=.42*sin(d.y*2.6+.5)-.10;float w=mix(.13,.34,ss(0.,1.,d.y))/max(.25,sqrt(1.-d.y*d.y)+.1);float x=(a-cen)/w;float s=exp(-x*x*1.4);
+  float f=n3(vec3(x*2.2+d.y*3.,d.y*5.+uTime*.03,2.)),g=n3(vec3(x*7.-d.y*9.,d.y*16.+uTime*.05,7.)),q=n3(vec3(x*19.+d.y*30.,d.y*44.,3.));float dk=ss(.62,.30,n3(vec3(x*3.4+5.,d.y*8.,9.))+abs(x)*.28);
+  vec3 k=mix(vec3(.10,.26,.62),vec3(.42,.22,.58),ss(.25,.75,f));k=mix(k,vec3(.95,.66,.46),exp(-x*x*7.)*g*.75);float fr=ss(1.9,1.2,abs(a))*ss(-.01,.16,d.y)*uSky.z*uRiver;c+=k*s*(.25+.75*f)*(.35+.9*g)*(1.-.62*dk)*fr*.42;
+  vec2 gp=vec2(a*150.*sqrt(1.-d.y*d.y),asin(d.y)*150.);vec2 id=floor(gp);float h=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);vec2 of=vec2(fract(h*91.7),fract(h*37.3))*.6+.2;float st=exp(-dot(fract(gp)-of,fract(gp)-of)*60.)*step(.45,h);c+=mix(vec3(.6,.8,1.3),vec3(1.3,.95,.65),fract(h*17.))*st*s*(.5+.5*sin(uTime*(1.+3.*fract(h*7.))+h*40.))*fr*.75;}
  gl_FragColor=vec4(c,1.);}` }));
   dome.frustumCulled = false; dome.renderOrder = 5; g.add(dome); g.userData.dome = dome;
   // 明るい星

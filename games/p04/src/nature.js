@@ -59,8 +59,8 @@ void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq
 vec2 wv(vec2 p,float a,float f,float s){vec2 d=vec2(cos(a),sin(a));return d*cos(dot(p,d)*f+uTime*s);}
 void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(p,3.6,17.,2.3)*.006+wv(p,5.1,29.,3.1)*.004;for(int i=0;i<6;i++){vec4 r=uRip[i];float t=uTime-r.z;if(t>0.&&t<4.){vec2 d=p-r.xy;float l=length(d)+1e-3;float x=l-t*.55;g+=d/l*cos(x*34.)*exp(-x*x*50.)*exp(-t*1.1)*.16*r.w;}}
  vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 v=normalize(cameraPosition-vW);float f=.02+.98*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 sky=skyTex(r);
- vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,900.)*9.+pow(m,90.)*.35);}}}
- vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),300.)*4.;float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}` }));
+ vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,1400.)*26.+pow(m,160.)*.9)*(f+.05);}}}
+ vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),500.)*22.*(f+.05);float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}` }));
   water.position.y = .365; water.renderOrder = 8; g.add(water);
   let ri = 0; const api = { group: g, water, patches, open: open.value, grass: cnt, flowers: fc, spots, ripple(x, z, s = 1) { rip.value[ri++ % 6].set(x, z, G.uTime.value, s); },
     lod(cam, q) { for (const [m, c, s] of chunks) { const d = Math.max(0, Math.hypot(cam.x - s.x, cam.z - s.z) - 5); const k = d < 4 ? 1 : d < 9 ? .6 : d < 16 ? .32 : .13; m.geometry.instanceCount = Math.max(1, c * k * q | 0); } } };

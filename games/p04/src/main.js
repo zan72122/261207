@@ -20,7 +20,7 @@ app.draw = (t, tod, ex) => {
   post.render(scene, camera, app.dynOn ? app.dyn : null);
 };
 // 一こま。撮影と試験では外から手で進める
-app.step = (dt, draw = true) => { const g = app.game; app.dt = dt; const ex = g.step(dt); if (draw) app.draw(undefined, g.tod, ex); else { setTimeOfDay(g.tod); syncLamps(); } };
+app.step = (dt, draw = true) => { const g = app.game; app.dt = dt; const ex = g.step(dt); if (draw) app.draw(undefined, g.tod, ex); else { setTimeOfDay(g.tod); syncLamps(); const p = app.hime.pos; app.hime.rig.update(p.x, p.y, p.z, dt); } };
 app.look = (p, yaw, pitch, fov = 50) => { camera.position.set(...p); camera.rotation.set(pitch * Math.PI / 180, -yaw * Math.PI / 180, 0, 'YXZ'); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
 app.place = (x, z, yawDeg, pose = 'idle', n = 60) => { const h = app.hime; h.pos.set(x, world.height(x, z), z); h.yaw = yawDeg * Math.PI / 180; h.setPose(pose); h.rig.first = true; for (let i = 0; i < n; i++) h.update(1 / 30); };
 async function boot() {

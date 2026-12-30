@@ -2,7 +2,7 @@
 """姫：身長約1.15m。+z が前、x=左右（+x が姫の左手側）。"""
 from figure import *
 F=Fig(); rng=np.random.default_rng(4)
-SK=V(.76,.485,.362); HAIR=V(.150,.066,.026); NAVY=V(.045,.062,.200); GOLD=V(.95,.64,.24); LEA=V(.150,.062,.028); CRM=V(.60,.535,.45)
+SK=V(.80,.545,.435); HAIR=V(.150,.066,.026); NAVY=V(.045,.062,.200); GOLD=V(.95,.64,.24); LEA=V(.150,.062,.028); CRM=V(.60,.535,.45)
 SKIN,HR,EMB,LTH,GLD,EYE,CLO=1,2,3,4,5,6,7
 HC=V(0,1.002,0)  # 頭の中心
 # ---- 骨 ----
@@ -24,12 +24,12 @@ def skull(q): return smin(ell(q,(0,.030,-.010),(.0865,.0960,.0985)),ell(q,(0,-.0
 def face(p):
     q=p-HC; m=q.copy(); m[...,0]=np.abs(q[...,0]); d=skull(q)
     d=smin(d,sph(m,(0,-.0855,.0445),.0195),.034); d=smin(d,sph(m,(.0385,-.0400,.0485),.0295),.034)
-    d=smin(d,cap(q,(0,.004,.0800),(0,-.024,.0905),.0045,.0062),.016); d=smin(d,sph(q,(0,-.0275,.0925),.0070),.009); d=smin(d,sph(m,(.0062,-.0292,.0868),.0045),.006)
+    d=smin(d,cap(q,(0,.004,.0800),(0,-.024,.0905),.0045,.0062),.016); d=smin(d,sph(q,(0,-.0265,.0915),.0066),.012); d=smin(d,sph(m,(.0058,-.0285,.0858),.0040),.009)
     d=smin(d,ell(m,(.030,.020,.0720),(.026,.010,.014)),.016)                                  # 眉の丘
     # 口：上下の唇のふくらみと、笑った細い溝
     x=m[...,0]; my=-.0530+.0070*(x/.0185)**2; dz=q[...,2]-.074; w=np.clip(1-(x/.0175)**2,0,1)
-    d=smin(d,cap(m,(0,-.0500,.0805),(.0125,-.0482,.0735),.0036,.0014),.0065); d=smin(d,cap(m,(0,-.0580,.0790),(.0100,-.0552,.0735),.0046,.0016),.0070)
-    g=np.sqrt((q[...,1]-my)**2+(np.maximum(np.abs(dz-.006)-.016,0))**2+np.maximum(x-.0190,0)**2)-.0010; d=smax(d,-g,.0026)
+    d=smin(d,cap(m,(0,-.0500,.0805),(.0125,-.0482,.0735),.0030,.0012),.0085); d=smin(d,cap(m,(0,-.0580,.0790),(.0100,-.0552,.0735),.0042,.0014),.0090)
+    g=np.sqrt((q[...,1]-my)**2+(np.maximum(np.abs(dz-.006)-.016,0))**2+np.maximum(x-.0190,0)**2)-.0002; d=smax(d,-g-.0022,.0050)
     # 目の穴：まぶたの縁がやわらかく残る杏形
     ex=m[...,0]-.0368; ey=q[...,1]+.0030-.0022*(ex/.02); lid=np.where(ey>0,.0168,.0148); r=np.sqrt((ex/.0212)**2+(np.abs(ey)/lid)**2+1e-9); hole=(r-1)*.0150; hole=np.maximum(hole,.030-q[...,2]); d=smax(d,-hole,.0042)
     # 耳
@@ -37,11 +37,16 @@ def face(p):
     n=cap(q,(0,-.070,-.020),(0,-.180,-.026),.0310,.0345); return smin(d,n,.022)
 v,t,n=mesh(face,HC-V(.105,.185,.125),HC+V(.105,.140,.115),.0020,20000); q=v-HC; x=np.abs(q[:,0]); c=np.tile(SK,(len(v),1))
 def tint(c,k,m): return c*(1-m[:,None])+np.asarray(k)*m[:,None]
-bl=np.exp(-((x-.045)/.020)**2-((q[:,1]+.040)/.014)**2)*(q[:,2]>.02); c=tint(c,(.84,.33,.27),.32*bl)
-c=tint(c,(.90,.42,.34),.30*np.exp(-(q[:,0]/.012)**2-((q[:,1]+.028)/.010)**2)*(q[:,2]>.08)); c=tint(c,(.90,.40,.32),.35*(np.abs(q[:,2]+.008)<.02)*(x>.085))
-my=-.0530+.0070*(x/.0185)**2; lp=ss(1.08,.90,np.sqrt((x/.0196)**2+((q[:,1]+.0540-.0052*(x/.0185)**2)/.0078)**2))*(q[:,2]>.055); c=tint(c,(.74,.215,.190),.80*lp); c=tint(c,(.30,.055,.05),.75*ss(.0019,.0005,np.abs(q[:,1]-my))*ss(.0215,.0180,x)*(q[:,2]>.055))
-ex=x-.0368; ey=q[:,1]+.003-.0022*(ex/.02); r=np.sqrt((ex/.0212)**2+(ey/np.where(ey>0,.0172,.0150))**2); c=tint(c,(.62,.27,.22),.42*np.exp(-((r-1.02)/.14)**2)*(q[:,2]>.045))
+bl=np.exp(-((x-.045)/.020)**2-((q[:,1]+.040)/.014)**2)*(q[:,2]>.02); c=tint(c,(.86,.36,.30),.26*bl)
+c=tint(c,(.90,.42,.34),.10*np.exp(-(q[:,0]/.012)**2-((q[:,1]+.028)/.010)**2)*(q[:,2]>.08)); c=tint(c,(.90,.40,.32),.35*(np.abs(q[:,2]+.008)<.02)*(x>.085))
+my=-.0530+.0070*(x/.0185)**2; lp=ss(1.12,.72,np.sqrt((x/.0196)**2+((q[:,1]+.0540-.0052*(x/.0185)**2)/.0078)**2))*(q[:,2]>.055); c=tint(c,(.80,.300,.265),.62*lp)
+ex=x-.0368; ey=q[:,1]+.003-.0022*(ex/.02); r=np.sqrt((ex/.0212)**2+(ey/np.where(ey>0,.0172,.0150))**2); c=tint(c,(.72,.40,.33),.30*np.exp(-((r-1.02)/.14)**2)*(q[:,2]>.045))
 nw=ss(-.075,-.112,q[:,1])*ss(.045,.0,q[:,2]); F.add(v,t,n,c,SKIN,{'head':1-nw,'neck':nw*ss(-.185,-.120,q[:,1]),'chest':nw*(1-ss(-.185,-.120,q[:,1]))})
+# 口の線：頂点の色では荒れるので、笑った細い線を面に沿わせて置く
+u=np.linspace(-1,1,25); X=.0182*u; Q=np.stack([X,-.0530+.0078*np.abs(u)**2.2,np.full(25,.105)],-1)+HC
+for _ in range(20): Q[:,2]-=np.clip(face(Q),-.004,.02)*.8
+q2=np.concatenate([Q[:1],Q,Q[-1:]]); Q[:,2]=np.maximum(Q[:,2],(q2[:-2,2]+q2[2:,2])/2)
+wd=.00105*np.clip(1-np.abs(u)**5,.12,1)+.00025*np.exp(-((np.abs(u)-.93)/.05)**2); vv,tt,nn,uv,_=tube(Q+V(0,0,.0010),np.stack([X*6,X*0,np.full(25,.07)],-1),wd,.0013,6); F.add(vv,tt,nn,(.36,.085,.075),SKIN,'head',uv)
 # ---- 目 ----
 def globe(R,n=26,m=40):
     a=np.linspace(0,np.pi*.62,n); b=np.linspace(0,2*np.pi,m,endpoint=False); P=np.stack([np.outer(np.sin(a),np.sin(b)),np.outer(np.sin(a),np.cos(b)),np.outer(np.cos(a),np.ones(m))],-1); v,t,nn=grid(P,True); 
@@ -78,7 +83,7 @@ def hcap(p):
     q=p-HC; m=q.copy(); m[...,0]=np.abs(q[...,0]); d=skull(q)-.0085; fy=.055+.030*np.clip(1-(q[...,0]/.075)**2,0,1); cut=(fy-q[...,1])*.8+ (q[...,2]-.0)*0; fr=np.where(q[...,2]>.018,cut,-(q[...,1]+.078)*.8*-1); fr=np.where(q[...,2]>.018,cut,(-.082-q[...,1])); b=ss(.0,.036,q[...,2]); cutb=(-.080-q[...,1]); return smax(d,lerp(cutb,cut,b),.006)
 v,t,n=mesh(hcap,HC-V(.11,.10,.13),HC+V(.11,.15,.12),.0034,3600); q=v-HC; tn=-np.stack([q[:,0]*.2,np.ones(len(q)),q[:,2]*.2+.02],-1); tn-=n*(tn*n).sum(1,keepdims=True); F.add(v,t,n,HAIR*.92,HR,'head',np.stack([np.arctan2(q[:,0],q[:,2])*4,q[:,1]*4],-1),tn/np.linalg.norm(tn,axis=1,keepdims=True))
 def lock(P,L,W,H,n=20,k=8,c=1.,w='head',side=0):
-    C,N=drape(P,L,n); u=np.linspace(0,1,n); wd=W*np.interp(u,[0,.12,.55,.88,1],[.55,.9,1,.62,.06]); th=H*np.interp(u,[0,.12,.6,1],[.6,1,.9,.1]); vv,tt,nn,uv,ta=tube(C+HC,N,wd,th,k); cc=(HAIR*c*rng.uniform(.86,1.18))[None]*lerp(.84,1.20,ss(.1,.7,uv[:,1]))[:,None]; F.add(vv,tt,nn,cc,HR,w,uv+rng.uniform(0,9),ta)
+    C,N=drape(P,L,n); u=np.linspace(0,1,n); wd=W*np.interp(u,[0,.07,.20,.55,.88,1],[.05,.55,.92,1,.62,.06]); th=H*np.interp(u,[0,.10,.22,.6,1],[.08,.6,1,.9,.1]); vv,tt,nn,uv,ta=tube(C+HC,N,wd,th,k); cc=(HAIR*c*rng.uniform(.86,1.18))[None]*lerp(.84,1.20,ss(.1,.7,uv[:,1]))[:,None]; F.add(vv,tt,nn,cc,HR,w,uv+rng.uniform(0,9),ta)
 PX=.018 # 分け目
 part=lambda z:V(PX*(1 if z>0 else 1-(-z/.11)),.13,z)
 for s in (1,-1):                                    # 分け目からうなじへ流れる束
@@ -96,7 +101,7 @@ for i in range(8):
 for i in range(5):
     f=i/4; x1=lerp(.026,.076,f); lock([V(PX,.13,.054-.008*f),V(lerp(.026,.056,f),.104,.080-.028*f),V(x1,lerp(.068,.058,f),.105),V(x1+.012+.006*f,lerp(.044,.010,f),.105-.030*f)],[.010,.0165,.0180,.0135],.0112+.003*np.cos(i*2.7),.0050,18,8,1.06)
 def free(P,W,H,wt,n=22,k=8,N=None,c=1.,tw=0.):
-    C=cr(P,n); u=np.linspace(0,1,n); N=np.tile(V(*N),(n,1)) if N is not None else C-V(0,C[:,1].mean(),0)*V(0,1,0); wd=W*np.interp(u,[0,.1,.5,.9,1],[.5,.9,1,.5,.05]); th=H*np.interp(u,[0,.1,.6,1],[.6,1,.9,.1]); vv,tt,nn,uv,ta=tube(C+HC,N,wd,th,k); cc=(HAIR*c*rng.uniform(.9,1.15))[None]*lerp(.84,1.22,ss(.1,.8,uv[:,1]))[:,None]; F.add(vv,tt,nn,cc,HR,wt,uv+rng.uniform(0,9),ta)
+    C=cr(P,n); u=np.linspace(0,1,n); N=np.tile(V(*N),(n,1)) if N is not None else C-V(0,C[:,1].mean(),0)*V(0,1,0); wd=W*np.interp(u,[0,.08,.2,.5,.9,1],[.05,.55,.9,1,.5,.05]); th=H*np.interp(u,[0,.1,.22,.6,1],[.08,.6,1,.9,.1]); vv,tt,nn,uv,ta=tube(C+HC,N,wd,th,k); cc=(HAIR*c*rng.uniform(.9,1.15))[None]*lerp(.84,1.22,ss(.1,.8,uv[:,1]))[:,None]; F.add(vv,tt,nn,cc,HR,wt,uv+rng.uniform(0,9),ta)
 for s in (1,-1):                                    # 顔の横の後れ毛
     free([V(s*.074,.045,.056),V(s*.087,.000,.050),V(s*.087,-.040,.045),V(s*.082,-.072,.049),V(s*.072,-.096,.058)],.0098,.0056,'head',N=(s,0,.45),c=1.08); free([V(s*.080,.040,.044),V(s*.092,-.010,.036),V(s*.091,-.048,.030),V(s*.084,-.086,.034)],.0086,.0054,'head',N=(s,0,.2),c=.98); free([V(s*.078,.05,.060),V(s*.0845,.010,.060),V(s*.0825,-.030,.058),V(s*.0740,-.070,.064)],.0040,.0028,'head',N=(s,0,.6),c=1.2)
 # 三つ編み
