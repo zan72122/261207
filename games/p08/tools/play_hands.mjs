@@ -9,7 +9,7 @@ export async function hands(page, { seed = 1, dir, shots = true, fs, shake = 10,
   const ev = (f, a) => page.evaluate(f, a);
   const h = {
     where: 'title', page, rnd, ev, errs, misses, noResp, shotsTaken, wait, get taps() { return taps; }, get lost() { return lost; }, get drags() { return drags; }, get shotSeconds() { return tShots; },
-    async ready() { await page.waitForFunction('window.__ready===true', null, { timeout: 240000, polling: 200 }); await ev(installRecorder); evN = 0; },
+    async ready() { await page.waitForFunction('window.__ready===true', null, { timeout: 240000, polling: 200 }); if (process.env.PT_CSS) await page.addStyleTag({ content: process.env.PT_CSS }); await ev(installRecorder); evN = 0; },
     /** 描いて1枚残す */
     async shot(name) {
       if (!shots) return; const t = Date.now(); await ev(() => { window.__p08.renderFrame(); }); await wait(80); const f = `${dir}/${String(shotsTaken.length).padStart(2, '0')}_${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 88, timeout: 120000 }); const l = await ev(() => { const l = window.__pt?.look(); return l && { step: l.step, seen: l.goalSeen, trail: l.trail.length, t: window.__pt.t }; }); shotsTaken.push({ f, ...l }); tShots += (Date.now() - t) / 1000;

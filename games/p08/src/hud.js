@@ -41,7 +41,7 @@ export function createHud(dom, camera) {
     ready() { $('.veil').classList.add('off'); setTimeout(() => $('.veil').remove(), 1400); },
     title(on, { saved = false, onGo, onAgain } = {}) {
       title.classList.toggle('show', on); if (!on) return; const go = $('.go'), ag = $('.again'); go.classList.toggle('pair', saved); ag.classList.toggle('pair', saved);
-      go.onclick = () => { title.classList.remove('show'); onGo?.(); }; ag.onclick = () => { title.classList.remove('show'); onAgain?.(); };
+      const once = f => () => { if (!title.classList.contains('show')) return; title.classList.remove('show'); f?.(); }; go.onclick = once(onGo); ag.onclick = once(onAgain);
     },
     show(on) { dom.classList.toggle('on', on); },
     setDrops(n) { if (n === shown) return; shown = n; dc.forEach((e, i) => e.setAttribute('opacity', i < n ? 1 : 0)); },

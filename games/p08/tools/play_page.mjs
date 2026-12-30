@@ -49,6 +49,7 @@ export function installRecorder() {
   R.noteTap = () => { if (cur) cur.taps++; R.tapPend = { t: R.t, v: R.vis }; tapIn = true; }; R.noteDrag = () => { if (cur) cur.drags++; see('drag', .3); };
   R.sample = dt => {
     const s = game.state(); R.s = s; if (s.step !== lastStep) { if (cur) { cur.t1 = +R.t.toFixed(2); cur.len = +(cur.t1 - cur.t0).toFixed(2); cur.helped = s.helped - cur.helped0; } lastStep = s.step; open(s); }
+    if (s.index < (R.idx ?? 0)) (R.regress ||= []).push([+R.t.toFixed(1), R.idx, s.index, s.step]); R.idx = s.index;
     const mv = Math.hypot(s.pos[0] - prevPos[0], s.pos[2] - prevPos[1]); prevPos = [s.pos[0], s.pos[2]]; R.maxBusy = Math.max(R.maxBusy, s.busyRun || 0);
     if (s.sailing) cur.sail += dt; else if (s.busy || s.show) cur.play += dt; else if (s.walking) cur.walk += dt; else cur.wait += dt;
     if (mv > .01) { R.visT = R.t; R.vis++; }
@@ -67,6 +68,6 @@ export function installRecorder() {
     const n = Math.max(1, Math.round(sec / dt)), f = typeof until === 'string' ? new Function('s', 'R', 'return ' + until) : null; let acc = 0;
     for (let i = 0; i < n; i++) { P8.step(1, dt); R.t += dt; acc += dt; if (acc >= .0999 || i === n - 1) { R.sample(acc); acc = 0; if (f && f(R.s, R)) break; } } return R.s;
   };
-  R.report = () => { const s = game.state(); if (cur) { cur.t1 = +R.t.toFixed(2); cur.len = +(cur.t1 - cur.t0).toFixed(2); cur.helped = s.helped - cur.helped0; } for (const c of R.steps) for (const k in c) if (typeof c[k] === 'number') c[k] = +c[k].toFixed(2); return { t: R.t, steps: R.steps, first: R.first, events: R.events, wall: R.wall, wallAt: R.wallAt, camWall: R.camWall, camAt: R.camAt || [], frames: R.frames, stillMax: R.stillMax, stillAt: R.stillAt, stillTapMax: R.stillTapMax, stillTapAt: R.stillTapAt, cueless: R.cueless, cuelessMax: R.cuelessMax, cuelessAt: R.cuelessAt, maxBusy: R.maxBusy, noise: R.noise, state: s }; };
+  R.report = () => { const s = game.state(); if (cur) { cur.t1 = +R.t.toFixed(2); cur.len = +(cur.t1 - cur.t0).toFixed(2); cur.helped = s.helped - cur.helped0; } for (const c of R.steps) for (const k in c) if (typeof c[k] === 'number') c[k] = +c[k].toFixed(2); return { regress: R.regress || [], t: R.t, steps: R.steps, first: R.first, events: R.events, wall: R.wall, wallAt: R.wallAt, camWall: R.camWall, camAt: R.camAt || [], frames: R.frames, stillMax: R.stillMax, stillAt: R.stillAt, stillTapMax: R.stillTapMax, stillTapAt: R.stillTapAt, cueless: R.cueless, cuelessMax: R.cuelessMax, cuelessAt: R.cuelessAt, maxBusy: R.maxBusy, noise: R.noise, state: s }; };
   R.sample(0); return true;
 }

@@ -22,8 +22,9 @@ html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;backgrou
 .btn{position:absolute;pointer-events:auto;border:0;background:none;cursor:pointer;opacity:0;transition:opacity .6s}
 .mute{left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:52px;height:52px;border-radius:50%;background:rgba(12,24,58,.40);display:grid;place-items:center}
 .mute svg{width:28px}.on .mute{opacity:.75}
-.title{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s}
-.title.show{opacity:1;pointer-events:auto}
+.title{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+.title.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .9s}
+.title:not(.show) .btn{pointer-events:none}      /* once the title is leaving, nothing on it can be pressed */
 .title .logo{position:absolute;left:50%;top:9%;width:min(56vw,620px);transform:translateX(-50%);filter:drop-shadow(0 4px 22px rgba(4,10,32,.7))}
 .title .go{position:absolute;left:50%;bottom:8%;width:132px;height:132px;transform:translateX(-50%);opacity:1;animation:breathe 2.6s ease-in-out infinite}
 .title .go.pair{left:calc(50% + 86px)}
