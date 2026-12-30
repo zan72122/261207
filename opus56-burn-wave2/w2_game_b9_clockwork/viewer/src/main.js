@@ -79,7 +79,7 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => {
   const p = pts.get(e.pointerId); if (!p) return; e.preventDefault(); const now = performance.now(), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.move = Math.max(p.move, hyp(p.x - p.x0, p.y - p.y0)); if (hyp(p.x - p.ax, p.y - p.ay) > 6) { p.ax = p.x; p.ay = p.y; p.still = now; } if (p.rest) { if (hyp(p.x - p.rx, p.y - p.ry) < 26) return; p.rest = false; pair(); return; } const act = active(), g = G.game, k = 2.6 / Math.min(innerWidth, innerHeight);
   if (act.length === 1) {
-    if (p.spin) { if (p.move <= 14 && !p.drag) return; p.drag = true; g.touched = g.t; const s = p.spin.s, c = scr(s.center); if (c && !s.done) { const a = Math.atan2(p.y - c[1], p.x - c[0]), d = Math.atan2(Math.sin(a - p.spin.a), Math.cos(a - p.spin.a)); p.spin.a = a; g.stroke(s, Math.max(Math.abs(d), hyp(dx, dy) / p.spin.R * .6)); } return; }
+    if (p.spin) { if (p.move <= 20 && !p.drag) return; p.drag = true; g.touched = g.t; const s = p.spin.s, c = scr(s.center); if (c && !s.done) { const a = Math.atan2(p.y - c[1], p.x - c[0]), d = Math.atan2(Math.sin(a - p.spin.a), Math.cos(a - p.spin.a)); p.spin.a = a; g.stroke(s, Math.max(Math.abs(d), hyp(dx, dy) / p.spin.R * .6)); } return; }
     if (p.move <= 20 && !p.drag) return; p.drag = true; g.touched = g.t; G.rig.rotate(dx * k, dy * k * .8); return; }
   const d = hyp(act[0].x - act[1].x, act[0].y - act[1].y); if (!gest.on && Math.abs(d - gest.d0) > 18) { gest.on = true; gest.d = d; act[0].pin = act[1].pin = true; } if (gest.on) { g.touched = g.t; G.rig.zoom(Math.max(.8, Math.min(1.25, gest.d / Math.max(20, d)))); gest.d = d; G.rig.rotate(dx * k * .5, dy * k * .4); }
 }, { passive: false });

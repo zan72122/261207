@@ -74,7 +74,8 @@ for i in range(base):
     cand = [j for e in FAM[s['effect']] for j in byE[e] if j != i and j not in ch]
     cand.sort(key=lambda j: dist(s, ST[j]) + (0 if ST[j]['effect'] == FAM[s['effect']][0] else 3)); need = max(1, 3 - len(ch)) if ch else 3; s['chain'] = ch + cand[:need]
 near = lambda pfx: [i for i in range(base) if ST[i]['id'].startswith(pfx)]
-STN = [['spring.mainspring', 'mainspring.barrel-wheel', 'spring.governor'], ['parterre.gear.3', 'parterre.bed.m1', 'parterre.tier.1'], ['scoopwheel.rim-gear', 'garden.cascade', 'terrace.cascade'], ['plaza.sun', 'plaza.ring', 'plaza.celestial'], ['northbank.crossing.b', 'parterre.camrow.north', 'canal.channel'], ['bridge.great-wheel.0', 'bridge.great-wheel.e1', 'bridge.clock.wheel.1']]
+# 並びは viewer/src/game.js の ST（0 広場・1 ぜんまい・2 花の歯車・3 水車・4 下の庭の東・5 下の庭の西）と同じ
+STN = [['plaza.sun', 'plaza.ring', 'plaza.celestial'], ['spring.mainspring', 'mainspring.barrel-wheel', 'spring.governor'], ['parterre.gear.3', 'parterre.bed.m1', 'parterre.tier.1'], ['scoopwheel.rim-gear', 'garden.cascade', 'terrace.cascade'], ['northbank.crossing.b', 'parterre.camrow.north', 'canal.channel'], ['bridge.great-wheel.0', 'bridge.great-wheel.e1', 'bridge.clock.wheel.1']]
 def find(n):
     if n in idx: return idx[n]
     c = near(n); return c[0] if c else None
@@ -87,9 +88,17 @@ for k in range(8): ch(f'game.carillon.bell.{k}', f'game.carillon.bell.{(k + 1) %
 ch('game.carillon.drum', 'game.carillon.songbird'); ch('game.carillon.frame', 'game.carillon.drum', 'terrace.wing.west'); ch('game.carillon.songbird', 'game.carillon.bell.7', 'game.carillon.bell.5', 'game.carillon.bell.3')
 for k in range(3): ch(f'game.boat.{k}', f'game.boat.{(k + 1) % 3}', 'plaza.rill')
 ch('game.watering-can', 'game.clock-flower.4', 'game.clock-flower.3'); ch('game.watering-stand', 'game.watering-can', 'game.clock-flower.4')
-# 足した仕掛けから元の庭へつなぐ：動力の軸・水・花時計が、足した物にも伝わる
+# 足した仕掛けと元の庭を、両方の向きへつなぐ：水・動力の軸・花時計が、足した物にも伝わる
+LINK = [('plaza.rill', 'game.boat.0'), ('plaza.rill.toy-boat', 'game.boat.1'), ('terrace.cascade', 'game.boat.2'), ('bridge.clock', 'game.carillon.drum'), ('spring.mainspring', 'game.carillon.drum'), ('terrace.wing.west', 'game.carillon.frame'), ('plaza.dais', 'game.princess'), ('plaza.ring', 'game.clock-hand.minute'), ('plaza.sun', 'game.clock-hand.hour'), ('terrace.apron', 'game.duck.0'), ('terrace.citrus.2', 'game.watering-can')]
+linked = 0
+for a, b in LINK:
+    i = find(a)
+    if i is None: print('no such structure:', a); continue
+    c = ST[i]['chain']; j = idx[b]
+    if j not in c: c.insert(1, j)
+    linked += 1
 ST[idx['game.princess']]['chain'].append(idx['game.duck.0'])
 out = dict(count=len(ST), generated=base, original=sum(not s['id'].startswith('grounds.') for s in ST[:base]), added=len(ADD), effects={k: dict(touch=v[0], then=v[1]) for k, v in EFF.items()}, structures=[dict(id=s['id'], type=s['type'], effect=s['effect'], sound=s['sound'], note=s['note'], chain=[ST[j]['id'] for j in s['chain']]) for s in ST])
 assert all(s['chain'] for s in ST), [s['id'] for s in ST if not s['chain']][:9]
 assert len(idx) == len(ST), 'duplicate id: %s' % [k for k, v in collections.Counter(s['id'] for s in ST).items() if v > 1][:9]
-json.dump(out, open(sys.argv[3], 'w'), ensure_ascii=False, separators=(',', ':')); print('structures', len(ST), '=', base, '+', len(ADD), collections.Counter(s['effect'] for s in ST))
+json.dump(out, open(sys.argv[3], 'w'), ensure_ascii=False, separators=(',', ':')); print('links to added things', linked, 'of', len(LINK)); print('structures', len(ST), '=', base, '+', len(ADD), collections.Counter(s['effect'] for s in ST))
