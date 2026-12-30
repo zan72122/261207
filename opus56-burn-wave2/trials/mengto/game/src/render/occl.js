@@ -14,10 +14,11 @@ export class Occl {
   // この塊を休ませてよいか。ついでに、このコマで尋ねる塊を選ぶ
   skip(c, eye) {
     if (!this.on) return false; const f = this.f; if (c.oe !== this.epoch || c.of !== f - 1) { c.miss = 0; c.oe = this.epoch; } c.of = f; const m = this.pad(c); let inside = true; for (let a = 0; a < 3; a++) if (Math.abs(eye[a] - c.b[a]) > c.h[a] + m + 1.5) inside = false; if (inside) { c.miss = 0; return false; }
-    const hid = c.miss >= this.need; if (!c.oq && ((c.i + f) & (hid ? Math.min(1, this.watch) : this.watch)) === 0) this.test.push(c); if (hid) this.hidden++; return hid;
+    const hid = c.miss >= this.need; if (!c.oq && ((c.i + f) & (hid ? (this.v > 0.02 ? 0 : 1) : this.watch)) === 0) this.test.push(c); if (hid) this.hidden++; return hid;
   }
   // 箱のふくらみ：遠いほど・目が速く動くほど大きくして、見え始めるより前に気づく
-  pad(c) { return 0.5 + Math.max(0, c.d) * 0.006 + this.v * 4; }
+  // 目が v m 動くと、手前の物の陰から現れる幅は遠いほど広がる（距離に比例）。そのぶんを足す
+  pad(c) { return 0.5 + this.v * 4 + Math.max(0, c.d) * (0.006 + Math.min(this.v, 0.2) * 0.3); }
   // 固体を描き終えた奥行きに対して、箱だけを（色も奥行きも書かずに）通す
   run() { if (!this.on || !this.test.length) return; const u = this.p.use(); gl.bindVertexArray(this.vao); gl.colorMask(false, false, false, false); gl.depthMask(false); for (const c of this.test) { const q = this.spare.pop() || { q: gl.createQuery() }, m = this.pad(c); q.c = c; q.f = this.f; q.ep = this.epoch; c.oq = true; gl.uniform3f(u.uC, c.b[0], c.b[1], c.b[2]); gl.uniform3f(u.uH, c.h[0] + m, c.h[1] + m, c.h[2] + m); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, q.q); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 14); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); this.wait.push(q); } gl.colorMask(true, true, true, true); gl.depthMask(true); }
 }
