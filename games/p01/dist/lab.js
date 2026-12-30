@@ -4476,12 +4476,27 @@ void main(){
 #endif
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
 #ifdef ROCK
-  vec3 pw=vW/6.,dX=dFdx(pw),dY=dFdy(pw),an=abs(ng); vec2 u1,u2,x1,y1,x2,y2; vec3 t1,b1,t2,b2; float wa,wb;
+  float xz=vW.x+vW.z; /* \u5C64\u3092\u3086\u308B\u304F\u3046\u306D\u3089\u305B\u308B\uFF1A6m \u3054\u3068\u306E\u304F\u308A\u8FD4\u3057\u304C\u3001\u540C\u3058\u9AD8\u3055\u306B\u4E26\u3070\u306A\u3044 */ vec3 pw=vW/6.;pw.y+=.115*sin(xz*.21+.6)+.045*sin(xz*.47+vW.y*.12);
+  /* \u672C\u5F53\u306E\u9762\u3068\u307B\u3068\u3093\u3069\u76F4\u89D2\u306B\u306A\u308B\u8CBC\u308A\u65B9\u306F\u4F7F\u308F\u306A\u3044\uFF08\u7D75\u304C\u5F15\u304D\u306E\u3073\u3066\u3001\u6BDB\u306E\u7B4B\u306B\u898B\u3048\u308B\u306E\u3092\u9632\u3050\uFF09 */ vec3 gn=cross(dFdx(vW),dFdy(vW));gn*=inversesqrt(max(dot(gn,gn),1e-24));
+  vec3 dX=dFdx(pw),dY=dFdy(pw),an=normalize(abs(ng)*smoothstep(.10,.50,abs(gn))+1e-4); vec2 u1,u2,x1,y1,x2,y2; vec3 t1,b1,t2,b2; float wa,wb;
   bool ax=an.x>=an.y&&an.x>=an.z, ay=!ax&&an.y>=an.z; const vec3 EX=vec3(1.,0.,0.),EY=vec3(0.,1.,0.),EZ=vec3(0.,0.,1.);
   if(ax){u1=pw.zy;x1=dX.zy;y1=dY.zy;t1=EZ;b1=EY;wa=an.x;}else if(ay){u1=pw.xz;x1=dX.xz;y1=dY.xz;t1=EX;b1=EZ;wa=an.y;}else{u1=pw.xy;x1=dX.xy;y1=dY.xy;t1=EX;b1=EY;wa=an.z;}
   bool sx=!ax&&(ay?an.x>=an.z:an.x>=an.y), sy=!ay&&(ax?an.y>an.z:an.y>an.x);
   if(sx){u2=pw.zy;x2=dX.zy;y2=dY.zy;t2=EZ;b2=EY;wb=an.x;}else if(sy){u2=pw.xz;x2=dX.xz;y2=dY.xz;t2=EX;b2=EZ;wb=an.y;}else{u2=pw.xy;x2=dX.xy;y2=dY.xy;t2=EX;b2=EY;wb=an.z;}
-  vec2 wq=clamp((vec2(wa,wb)-.5773)/(1.-.5773)+.02,0.,1.); wq/=wq.x+wq.y; vec3 alb=textureGrad(tA,u1,x1,y1).rgb*wq.x+textureGrad(tA,u2,x2,y2).rgb*wq.y; vec3 r1=textureGrad(tN,u1,x1,y1).rgb,r2=textureGrad(tN,u2,x2,y2).rgb; vec2 e1=(r1.xy*2.-1.)*uNs*wq.x,e2=(r2.xy*2.-1.)*uNs*wq.y; vec3 n=normalize(ng+t1*e1.x+b1*e1.y+t2*e2.x+b2*e2.y); float rough=r1.b*wq.x+r2.b*wq.y; float mac=texture2D(tA,vW.zy*.031+vW.xx*vec2(.021,.013)+.31).g;
+  vec2 wq=clamp((vec2(wa,wb)-.5773)/(1.-.5773)+.02,0.,1.); wq/=wq.x+wq.y; vec3 a1=textureGrad(tA,u1,x1,y1).rgb,a2=textureGrad(tA,u2,x2,y2).rgb,r1=textureGrad(tN,u1,x1,y1).rgb,r2=textureGrad(tN,u2,x2,y2).rgb;
+  // 2\u65B9\u5411\u306E\u7D75\u306F\u3001\u51FA\u3063\u3071\u3063\u3066\u3044\u308B\u65B9\u3092\u624B\u524D\u306B\u51FA\u3057\u3066\u5207\u308A\u304B\u3048\u308B\uFF08\u534A\u5206\u305A\u3064\u6DF7\u305C\u308B\u3068\u3001\u307C\u3051\u3066\u6BDB\u306E\u3088\u3046\u306B\u898B\u3048\u308B\uFF09\u3002b \u306F\u9AD8\u3055
+  float k2=smoothstep(.34,.66,wq.y+(r2.b-r1.b)*.30); wq=vec2(1.-k2,k2); vec3 alb=a1*wq.x+a2*wq.y; float hh=r1.b*wq.x+r2.b*wq.y;
+  vec2 e1=(r1.xy*2.-1.)*uNs*wq.x,e2=(r2.xy*2.-1.)*uNs*wq.y; float flat1=1.-.55*smoothstep(.55,.95,ng.y); vec3 n=normalize(ng+(t1*e1.x+b1*e1.y+t2*e2.x+b2*e2.y)*1.5*flat1); float rough=.93-.10*hh;
+  if(dist<7.){ /* \u8FD1\u304F\u3067\u898B\u305F\u6642\u3060\u3051\u3001\u540C\u3058\u7D75\u3092\u7D30\u304B\u304F\u91CD\u306D\u3066\u77F3\u306E\u808C\u3092\u51FA\u3059\u3002\u7D30\u304B\u3044\u7D75\u306F\u3001\u9762\u306E\u672C\u5F53\u306E\u5411\u304D\u3067\u8CBC\u308B\uFF08\u306E\u3073\u306A\u3044\uFF09 */
+    float nk=smoothstep(7.,2.5,dist);vec3 ag=abs(gn);bool gx=ag.x>=ag.y&&ag.x>=ag.z,gy=!gx&&ag.y>=ag.z;vec3 q=pw*4.7+.37,qx=dX*4.7,qy=dY*4.7;
+    vec3 d=(gx?textureGrad(tN,q.zy,qx.zy,qy.zy):gy?textureGrad(tN,q.xz,qx.xz,qy.xz):textureGrad(tN,q.xy,qx.xy,qy.xy)).rgb;d.xy=(d.xy*2.-1.)*.55*nk;
+    n=normalize(n+(gx?EZ:EX)*d.x+(gy?EZ:EY)*d.y);alb*=mix(1.,.66+.68*d.b,nk*.8);}
+  // \u5927\u304D\u306A\u8272\u306E\u5C64\uFF1A\u6A2A\u306B\u9577\u304F\u5F15\u304D\u306E\u3070\u3057\u305F\u540C\u3058\u7D75\u3067\u30016m \u3088\u308A\u5927\u304D\u3044\u6FC3\u6DE1\u3092\u4F5C\u308B
+  vec3 big=texture2D(tA,vec2(xz*.017+vW.x*.011+.31,pw.y*.36+.12)).rgb; float mac=big.g*1.35;
+  alb*=mix(vec3(1.),mix(vec3(big.g/.294),big/vec3(.322,.294,.229),.15),.60);
+  // \u4E0A\u3092\u5411\u3044\u305F\u6240\u306B\u306F\u6DE1\u3044\u7802\u3001\u4E0B\u3092\u5411\u3044\u305F\u6240\u3068\u304F\u307C\u307F\u306B\u306F\u9752\u7DD1\u306E\u304B\u3052
+  float upk=smoothstep(.30,.80,n.y*.55+ng.y*.55+(hh-.5)*.25), dnk=smoothstep(.05,-.55,ng.y)*.55+smoothstep(.42,.10,hh)*.35;
+  alb=mix(alb,vec3(.50,.45,.35)*(.75+.5*big.g/.294*.5),upk*.46); alb*=mix(vec3(1.),vec3(.62,.76,.76),dnk);
 #else
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
   float mac=texture2D(tA,vUv*.173+.31).g;
