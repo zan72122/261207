@@ -1,0 +1,6 @@
+[{"n":"a","js":"window.G=g.game;window.L=G.life;window.M=L.mount;window.C=g.camel;run(30);G.round=1;G.due=1.02;G.fill=.97;let n=0;while(G.phase!=='glow'&&n<1500){run(10);n+=10};run(280);G.idle=0;G.use(L.map().ferry[0]);n=0;while(!(L._f.st==='board')&&n<1500){run(1);n++};run(16);return [n,L._f.st,g.rig.sk,g.fox.p,g.pos]"},
+{"n":"b","js":"G.idle=0;const f0=g.fox.p.slice();const r=G.tap(.2,.95);run(1);return [r,L._f.st,L.cur&&L.cur.out,f0,g.fox.p]"},
+{"n":"c","js":"run(1);G.idle=0;const f0=g.fox.p.slice();if(L._f.st!=='off')G.walkTo(-12,40);run(1);return [L._f.st,f0,g.fox.p]"},
+{"n":"d","js":"run(12);return [L._f.st,g.rig.sk,g.fox.p]"},
+{"n":"e","js":"run(300);L.drop0();if(L._f.st!=='home')L._f.dockHome();G.phase='play';G.round=1;G.pt=0;g.place(-8,3,0);run(20);G.due=1.02;G.fill=.97;let n=0;while(G.phase!=='glow'&&n<2500){G.idle=0;run(5);n+=5};run(300);window.e0=g.cam.eye.slice();G.idle=0;G.use(3999);run(1);return [n,G.phase,G.pt,g.cam.eye]"},
+{"n":"f","js":"let mx=0,mt=0,p=g.cam.eye.slice(),r=[];for(let i=0;i<300;i++){run(1);const e=g.cam.eye,d=Math.hypot(e[0]-p[0],e[1]-p[1],e[2]-p[2]);if(d>mx){mx=d;mt=i}p=e.slice();if(i%15===0)r.push(+d.toFixed(2));if(L.cur&&!window.sat){window.sat=i}}return [mx,mt,r,window.sat,L.cur&&L.cur.n]"}]

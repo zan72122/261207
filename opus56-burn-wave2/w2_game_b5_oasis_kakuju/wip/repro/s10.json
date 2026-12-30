@@ -1,0 +1,8 @@
+[{"n":"a","js":"window.G=g.game;window.L=G.life;window.M=L.mount;window.C=g.camel;run(30);G.round=1;G.due=1.02;G.fill=.97;let n=0;while(G.phase!=='glow'&&n<1500){run(10);n+=10};run(280);G.idle=0;G.use(L.map().ferry[0]);n=0;while(!(L._f.st==='board')&&n<1500){run(1);n++};run(20);return [n,L._f.st,g.rig.sk,g.fox.p,g.pos]"},
+{"n":"b","js":"run(1);const p=g.pos;const f0=g.fox.p.slice();G.idle=0;G.tap(.5,.9);run(1);return [L._f.st,L.cur&&L.cur.out,f0,g.fox.p]"},
+{"n":"c","js":"run(20);return [L._f.st,g.rig.sk,g.fox.p,g.pos]"},
+{"n":"d","js":"run(60);return [L._f.st,g.rig.sk,g.fox.p,g.pos]"},
+{"n":"e","js":"G.idle=0;run(60);G.use(L.map().ferry[0]);let n=0;while(!(L._f.st==='sail')&&n<2500){run(5);n+=5};run(200);return [n,L._f.st,G.pt]","w":2388,"h":1668},
+{"n":"f","js":"G.idle=0;let n=0;while(!(L._f.land)&&n<2500){run(5);n+=5};while(L._f.st==='sail'&&n<4000){run(5);n+=5};run(40);return [n,L._f.st,G.pt,g.rig.sk]"},
+{"n":"g","js":"run(40);return [L._f.st,G.pt,g.rig.sk]","w":2388,"h":1668},
+{"n":"h","js":"run(60);return [L._f.st,G.pt,g.rig.sk,g.fox.p,g.pos]"}]

@@ -1,0 +1,7 @@
+[{"n":"a","js":"window.G=g.game;window.L=G.life;run(30);const s=L.seats.get(4006);g.place(14,-4,0);g.cam.yaw=g.cam.tyaw=Math.atan2(14-s.x,-4-s.z)-.35;run(60);return 1"},
+{"n":"b","js":"const s=L.seats.get(4006);const o=[];G.use=function(i){this._u=i;return this.rule(i)};G.walkTo=()=>true;const q=g.cam.project([s.x,s.y,s.z]);for(let u=q[0]-.1;u<q[0]+.1;u+=.015)for(let v=q[1]-.08;v<q[1]+.1;v+=.02){G._u=-1;G.tap(u,v);if(G._u>=0&&g.objs.root(G._u)===4006)o.push([+u.toFixed(3),+v.toFixed(3)])}delete G.use;delete G.walkTo;window.hw=o[o.length>>1]||null;let r=null,n=0;if(hw){G.goal=null;r=G.tap(hw[0],hw[1]);while(!(L.cur&&g.rig.sk>=1)&&n<1500){run(5);n+=5}run(200)}return [q,o.length,hw,r,n,L.cur&&L.cur.n,g.pos]"},
+{"n":"c","js":"const r=G.tap(.5,.92);run(200);return [r&&r[0],g.pos,!!L.cur]"},
+{"n":"d","js":"const r=G.tap(.8,.9);run(200);return [r&&r[0],g.pos,!!L.cur]"},
+{"n":"e","js":"const r=G.tap(.2,.85);run(200);return [r&&r[0],g.pos,!!L.cur]"},
+{"n":"f","js":"const r=G.tap(.6,.8);run(200);return [r&&r[0],g.pos,!!L.cur]"},
+{"n":"g","js":"const r=G.tap(.9,.75);run(200);return [r&&r[0],g.pos,!!L.cur]"}]
