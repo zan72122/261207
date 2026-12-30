@@ -1,0 +1,20 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>素材の焼き出し確認</title>
+<style>body{margin:0;background:#27242b}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { SurfaceBaker } from './src/surface/baker.js';
+import { PRESETS } from './src/surface/recipes.js';
+const q = new URLSearchParams(location.search), size = +(q.get('size') || 1024), list = (q.get('only') || Object.keys(PRESETS).join()).split(',');
+const mode = q.get('mode') || 'lit', repeat = +(q.get('repeat') || 1), cell = +(q.get('cell') || 512), cols = +(q.get('cols') || Math.min(4, list.length));
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); const rows = Math.ceil(list.length / cols); r.setSize(cols*cell, rows*cell); document.body.append(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; const baker = new SurfaceBaker(r); const gl = r.getContext(); const px = new Uint8Array(4);
+const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 10); cam.position.z = 3; const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-2, 2.2, 1.5); scene.add(sun, new THREE.HemisphereLight(0xbfd2ff, 0x9a8a78, 1.5));
+r.autoClear = false; r.setScissorTest(true); window.times = {}; window.maps = {};
+list.forEach((name, i) => { const t = performance.now(); const s = baker.bake(name, { size }); r.setRenderTarget(null); r.readRenderTargetPixels; gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); times[name] = Math.round(performance.now() - t);
+  const g = new THREE.PlaneGeometry(2, 2); const uv = g.attributes.uv; for(let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*repeat, uv.getY(k)*repeat);
+  const m = mode === 'lit' ? new THREE.MeshStandardMaterial({ map: s.color, normalMap: s.normal, roughnessMap: s.arm, aoMap: s.arm }) : new THREE.MeshBasicMaterial({ map: s[mode], toneMapped: false });
+  if (mode !== 'lit') { m.map.colorSpace = mode === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace; }
+  const mesh = new THREE.Mesh(g, m); scene.add(mesh); const x = (i % cols)*cell, y = (rows - 1 - Math.floor(i / cols))*cell; r.setViewport(x, y, cell, cell); r.setScissor(x, y, cell, cell); r.render(scene, cam); scene.remove(mesh); window.maps[name] = s; });
+window.done = true;
+</script></html>
