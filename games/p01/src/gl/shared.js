@@ -1,0 +1,80 @@
+// 全マテリアルが共有する値と GLSL。光・海の色・水ぎわの扱いを一か所で決める
+import * as THREE from 'three';
+export const ok = (L, C, H) => { // OKLCH → linear sRGB
+  const h = H * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h), l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+  return new THREE.Vector3(4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s);
+};
+export const G = {
+  uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(.46, .80, -.39).normalize() }, uSunCol: { value: new THREE.Vector3(1, .93, .78).multiplyScalar(3.1) },
+  uLampCol: { value: ok(.86, .105, 66).multiplyScalar(1.9) }, tCaus: { value: null }, tWave: { value: null }, tProbeA: { value: null }, tProbeB: { value: null },
+  uProbeBox: { value: new THREE.Vector4(-14, -98, 28, 116) }, uDome: { value: new THREE.Vector4(0, -6, -42, 78) },
+  uLamps: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector2(0, 0)) }, uAwake: { value: 0 },
+  uPoolRect: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPoolTile: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPoolLv: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+  tShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowOn: { value: 1 }, uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uFocus: { value: new THREE.Vector4(0, 0, 0, .0) }, uAspect: { value: 1.33 },
+};
+export const COMMON = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform float uTime; uniform vec3 uSunDir, uSunCol, uLampCol; uniform sampler2D tCaus, tWave, tProbeA, tProbeB; uniform vec4 uProbeBox, uDome; uniform vec2 uLamps[5]; uniform float uAwake;
+uniform vec4 uPoolRect[4], uPoolTile[4], uPoolLv[4]; uniform sampler2D tShadow; uniform mat4 uShadowM; uniform float uShadowOn; uniform vec4 uHero; uniform vec4 uFocus; uniform float uAspect;
+float sat(float x){return clamp(x,0.,1.);} vec3 sq(vec3 v){return v*v;}
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+// 海の色：見上げるほど明るい。空のかわり
+vec3 seaBase(float y){
+  vec3 c=mix(vec3(.010,.050,.078),vec3(.030,.135,.190),smoothstep(-.35,.03,y));
+  c=mix(c,vec3(.085,.310,.385),smoothstep(-.02,.32,y)); c=mix(c,vec3(.30,.66,.70),smoothstep(.22,.72,y)); return mix(c,vec3(.72,.98,.92),smoothstep(.62,1.,y));
+}
+float domeExit(vec3 o,vec3 d){vec3 p=o-uDome.xyz;float b=dot(p,d),c=dot(p,p)-uDome.w*uDome.w;return -b+sqrt(max(b*b-c,0.));}
+// 泡の外を通った距離だけ、海の青に吸われる
+vec3 applySea(vec3 col,vec3 wp,vec3 cam){
+  vec3 d=wp-cam;float L=length(d);d/=L;float ex=domeExit(cam,d);float w=max(L-ex,0.);
+  vec3 fog=seaBase(max(d.y,-.12)*.9+.02);
+  col=mix(fog*.55,col,exp(-L*.0042)); vec3 T=exp(-w*vec3(.075,.030,.024)); return col*T+fog*(1.-T);
+}
+float causAt(vec2 p){return texture2D(tCaus,p).r;}
+// 海面のゆらぎが落とす光の網。日なたの所だけに使う
+float seaCaustic(vec3 wp){vec2 p=wp.xz-uSunDir.xz/uSunDir.y*wp.y;float a=causAt(p*.115+vec2(uTime*.006,0.)),b=causAt(p.yx*.047-vec2(0.,uTime*.004));return .52+1.25*a*(.45+1.1*b);}
+int poolOf(vec3 p){for(int i=0;i<4;i++){vec4 r=uPoolRect[i];if(all(lessThan(abs(p.xz-r.xy),r.zw+.06)))return i;}return -1;}
+vec2 poolUV(int i,vec2 xz){vec4 r=uPoolRect[i],t=uPoolTile[i];return t.xy+(clamp((xz-r.xy)/r.zw,-.995,.995)*.5+.5)*t.zw;}
+#ifdef USE_WATERLIGHT
+// 池の近く：ぬれ・水中の光の網・水面からの照り返し
+vec3 waterLight(vec3 wp,vec3 n,inout vec3 alb,inout float rough,float sunV,out float under){
+  vec3 add=vec3(0.);under=0.;
+  for(int i=0;i<4;i++){vec4 r=uPoolRect[i];vec2 q=abs(wp.xz-r.xy)-r.zw;float d=length(max(q,0.));float lv=uPoolLv[i].x,act=uPoolLv[i].y,mx=uPoolLv[i].z;
+    if(d>5.)continue;
+    if(d<.10&&wp.y<mx+.12){
+      float wl=texture2D(tWave,poolUV(i,wp.xz)).r; float edge=lv+wl*.8+.035*noise(wp.xz*7.+wp.y*3.);
+      float wet=smoothstep(edge+.16,edge-.02,wp.y); float damp=smoothstep(mx+.12,mx-.05,wp.y)*step(.01,act)*.0; wet=max(wet,damp);
+      alb*=mix(1.,.62,wet*(1.-step(wp.y,edge)*.35)); rough=mix(rough,.16,wet*.85);
+      float dp=edge-wp.y; if(dp>0.){under=1.; vec2 o=uSunDir.xz/uSunDir.y*min(dp,2.); vec2 u=poolUV(i,wp.xz+o*.75); vec2 e=uPoolTile[i].zw/(r.zw*2.)*.10;
+        float c=texture2D(tWave,u).r*4.-texture2D(tWave,u+vec2(e.x,0)).r-texture2D(tWave,u-vec2(e.x,0)).r-texture2D(tWave,u+vec2(0,e.y)).r-texture2D(tWave,u-vec2(0,e.y)).r;
+        float foc=clamp(1.+c*(6.+7.*min(dp,1.5)),.25,3.2); float web=causAt(wp.xz*.21+uTime*.013+c*.4)*causAt(wp.zx*.16-uTime*.010)*2.6; float k=(.35+web*1.5)*foc;
+        add+=vec3(.55,.95,.92)*(.10+.42*sunV)*k*act*exp(-dp*.28); }
+    }
+    // 水面から上への照り返し
+    float h=wp.y-lv; if(h>0.&&h<6.){float f=exp(-d*.55)*exp(-h*.42)*act;f*=mix(.25,1.,sat(.65-n.y*.65));if(f>.01){vec2 p=wp.xz+n.xz*h*.6+vec2(wp.y*.5,wp.y*.8);float w=causAt(p*.24+vec2(uTime*.021,-uTime*.014))*causAt(p.yx*.19-vec2(uTime*.017,uTime*.012));add+=vec3(.50,.92,.90)*w*f*.95;}}
+  } return add;
+}
+#endif
+#ifdef USE_HEROSHADOW
+float heroShadow(vec3 wp,vec3 n){vec4 p=uShadowM*vec4(wp+n*.02,1.);vec3 q=p.xyz/p.w*.5+.5;if(q.x<.01||q.x>.99||q.y<.01||q.y>.99||q.z>1.)return 1.;float s=0.;const float e=1./768.;
+  for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*e*.9;s+=step(q.z-.0022,texture2D(tShadow,q.xy+o).r);}return mix(1.,s*.25,uShadowOn);}
+float heroAO(vec3 wp,vec3 n){vec3 d=wp-uHero.xyz;float r2=dot(d.xz,d.xz);return 1.-.55*exp(-r2*9.)*smoothstep(.35,0.,abs(d.y))*sat(n.y)*uHero.w;}
+#endif
+// 姫の手前に来た柱や壁は、網目状に透かす
+void seeThrough(vec3 wp,vec4 frag,vec3 cam){
+  if(uFocus.w<.5)return; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.9||t<0.)return;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.9,L-1.8,t);
+  if(k>.02){vec2 p=mod(frag.xy,4.);float b=mod(p.x*2.+floor(p.y)*3.+floor(p.x)*floor(p.y),8.)/8.;float m[16];m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;int q=int(p.x)+int(p.y)*4;for(int i=0;i<16;i++)if(i==q)b=(m[i]+.5)/16.;if(b<k*.93)discard;}
+}
+float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r;a*=a;float nh=sat(dot(n,h));float d=nh*nh*(a-1.)+1.;float k=(r+1.);k=k*k*.125;float nv=sat(dot(n,v)),nl=sat(dot(n,l));return min(a/(3.14159*d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)),24.)*nl;}
+vec3 probeA(vec2 xz){return sq(texture2D(tProbeA,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*2.4;} vec3 probeB(vec2 xz){return sq(texture2D(tProbeB,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*vec3(2.4,2.4,1.2);}
+int areaOf(vec3 p){return p.z>-17.4?0:p.z>-42.?1:p.z>-69.5?2:3;}
+`;
+// 物理寄りの簡略 PBR（動く物・部品）。光の地図から受けとる
+export const PROBE_LIGHT = /* glsl */`
+struct Lit{vec3 amb;vec3 lamp;float sun;};
+Lit probeLit(vec3 wp){vec2 p=wp.xz;float o=step(abs(p.x),13.9)*step(-97.9,p.y)*step(p.y,17.9);vec3 A=probeA(p),B=probeB(p);vec2 l=uLamps[areaOf(wp)];Lit L;vec3 oA=vec3(.36,.80,.86)*1.15;
+  L.amb=mix(oA,A,o);L.lamp=uLampCol*(B.r*l.x+B.g*l.y)*o;L.sun=mix(1.,min(B.b/max(uSunDir.y,.1),1.),o);return L;}
+`;
+export function shared(extra = {}) { return { ...G, ...extra }; }
+export const defs = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `#define ${k} ${v === true ? '' : v}\n`).join('');

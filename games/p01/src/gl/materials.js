@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import { G, COMMON, PROBE_LIGHT, shared, defs } from './shared.js';
+// ---------- 神殿：素材テクスチャ × 焼き込みの光 ----------
+const TV = /* glsl */`
+attribute vec2 uv1; varying vec2 vUv,vUv1; varying vec3 vW,vN;
+void main(){vUv=uv;vUv1=uv1;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+const TF = /* glsl */`
+uniform sampler2D tA,tN,tLA,tLB; uniform vec2 uLamp; uniform float uMetal,uGloss,uNs,uMacro; varying vec2 vUv,vUv1; varying vec3 vW,vN;
+vec3 bump(vec3 n,vec3 t){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vUv),u2=dFdy(vUv);vec3 a=cross(p2,n),b=cross(n,p1);vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*k*t.x+B*k*t.y+n*t.z);}
+void main(){
+  seeThrough(vW,gl_FragCoord,cameraPosition);
+  vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs; vec3 ng=normalize(vN);
+  vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
+  vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
+  float mac=texture2D(tA,vUv*.173+.31).g; alb*=mix(1.,.62+.85*mac/.42*.42,uMacro); 
+  vec3 LA=sq(texture2D(tLA,vUv1).rgb)*2.4; vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
+  float occ=sat(dot(LA,vec3(.34))*1.25);
+  float under; vec3 wl=vec3(0.);
+#ifdef USE_WATERLIGHT
+  wl=waterLight(vW,ng,alb,rough,LB.b,under);
+#endif
+  float gl=max(dot(ng,uSunDir),.12); float ratio=clamp(max(dot(n,uSunDir),0.)/gl,0.,2.2); float sh=heroShadow(vW,ng); float ca=seaCaustic(vW);
+  vec3 sun=uSunCol*LB.b*ratio*ca*sh/3.14159; 
+  vec3 sky=LA*clamp(1.+(n.y-ng.y)*.75+dot(n-ng,vec3(-.1,0.,.25)),.35,1.7)*heroAO(vW,ng);
+  float lk=LB.r*uLamp.x+LB.g*uLamp.y; vec3 lamp=uLampCol*lk*clamp(1.+dot(n-ng,V)*.6,.5,1.5);
+  vec3 col=alb*(sky+sun+lamp+wl);
+  float f0=.04;float fr=f0+(1.-f0)*pow(1.-sat(dot(n,V)),5.)*(1.-rough)*(1.-rough*.6);
+  vec3 R=reflect(-V,n); vec3 env=mix(seaBase(R.y*.8+.12),vec3(.16,.33,.36),rough*.8)*(.25+.75*occ)+uLampCol*lk*.35; col+=env*fr*(.4+occ*.8);
+  col+=uSunCol*LB.b/gl*sh*ca*ggx(n,V,uSunDir,max(rough,.12))*.35*f0*2.2;
+  col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,1.);
+}`;
+export function templeMat(tex, lm, area, o = {}) {
+  return new THREE.ShaderMaterial({ uniforms: shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new THREE.Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? .55 } }),
+    vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true }) + COMMON + TF, side: THREE.DoubleSide });
+}
+// ---------- 部品：頂点色 × 光の地図 ----------
+const PV = /* glsl */`
+attribute vec4 color; varying vec3 vW,vN,vC,vL; varying float vA; varying vec2 vUv;
+#ifdef FLOWER
+attribute vec4 aux; attribute float open;
+#endif
+#ifdef CRAB
+attribute vec4 aux; attribute float walk;
+#endif
+#ifdef SWAY
+uniform float uSway;
+#endif
+void main(){
+  vec3 p=position,n=normal; vC=color.rgb*color.rgb; vA=color.a; vUv=uv; vL=p;
+  mat4 M=modelMatrix;
+#ifdef USE_INSTANCING
+  M=modelMatrix*instanceMatrix;
+#endif
+  vec3 o=M[3].xyz;
+#ifdef FLOWER
+  float op=open; vA=op;
+  if(aux.w>.5){float br=.5+.5*sin(uTime*.9+o.x*2.+o.z);float th=mix(1.50,.24+.50*aux.z+.06*br,op)*(.62+.38*aux.y)+(1.-op)*aux.y*.35;float c=cos(th),s=sin(th);p=vec3(p.x*mix(.62,1.,op),p.y*c+p.z*s,p.z*c-p.y*s+.10*op+.05);n=vec3(n.x,n.y*c+n.z*s,n.z*c-n.y*s);float a=aux.x;float ca=cos(a),sa=sin(a);p=vec3(p.x*ca+p.z*sa,p.y+.23,p.z*ca-p.x*sa);n=vec3(n.x*ca+n.z*sa,n.y,n.z*ca-n.x*sa);}
+  p*=mix(.72,1.,op);
+#endif
+#ifdef CRAB
+  if(abs(aux.x)>.5){float ph=uTime*11.+aux.x*2.1;p.y+=max(sin(ph),0.)*.035*walk*step(.16,abs(p.x));p.z+=cos(ph)*.03*walk*step(.16,abs(p.x));} if(abs(aux.y)>.5){p.y+=(.5+.5*sin(uTime*3.+o.x))*.03+walk*.02;}
+#endif
+  vec4 w=M*vec4(p,1.);
+#ifdef SWAY
+  float k=color.a*uSway*length(M[1].xyz); w.x+=k*(sin(uTime*.8+o.x*.7+o.z*.35+w.y*.35)+.4*sin(uTime*1.7+o.z)); w.z+=k*.7*cos(uTime*.67+o.z*.6+w.y*.3);
+#endif
+  vW=w.xyz; vN=normalize(mat3(M)*n); gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+const PF = /* glsl */`
+uniform float uRough,uSpec,uIri,uTrans,uGlow,uMetal,uRipple; uniform vec3 uTint; varying vec3 vW,vN,vC,vL; varying float vA; varying vec2 vUv;
+#ifdef DETAIL
+uniform sampler2D tN; uniform float uDs;
+#endif
+void main(){
+#ifndef NOSEE
+  seeThrough(vW,gl_FragCoord,cameraPosition);
+#endif
+  vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
+#ifdef DETAIL
+  vec3 an=abs(n);vec3 d=texture2D(tN,(an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy))*uDs).rgb; n=normalize(n+(vec3(d.x,d.y,d.x)-.5)*.55*(1.-an*.6)); rough=clamp(rough*(.6+d.b*.6),.12,1.);
+#endif
+  Lit L=probeLit(vW); float under; vec3 wl=waterLight(vW,n,alb,rough,L.sun*uSunDir.y,under);
+  float nl=dot(n,uSunDir); float ca=seaCaustic(vW); float sh=heroShadow(vW,n); float wrap=uTrans*.6; float dif=max((nl+wrap)/(1.+wrap),0.)+uTrans*.35*max(-nl,0.);
+  vec3 amb=L.amb*mix(.42,1.12,n.y*.5+.5); vec3 lamp=L.lamp*(.75+.35*sat(dot(n,V)));
+  vec3 lit=amb+uSunCol*L.sun*dif*ca*sh/3.14159+lamp+wl; vec3 col=alb*lit*(1.-uMetal*.75);
+  vec3 R=reflect(-V,n); float nv=sat(dot(n,V)); vec3 f0=mix(vec3(.04+.05*uIri),alb,uMetal); vec3 F=f0+(1.-f0)*pow(1.-nv,5.)*(1.-rough*.7);
+  vec3 env=mix(seaBase(R.y*.85+.10)*1.15,L.amb*.8,rough)+L.lamp*.6; 
+  if(uIri>0.){float t=nv*1.6+.35*sin(vL.x*2.1+vL.y*3.)+vL.z*.4;vec3 ir=.5+.5*cos(6.2831*(t+vec3(.0,.33,.60)));col*=mix(vec3(1.),.72+.56*ir,uIri*.55);env*=mix(vec3(1.),.55+.9*ir,uIri);F+=uIri*.10;}
+  col+=env*F*uSpec*(.35+.65*sat(L.amb.g)); col+=uSunCol*L.sun*sh*ca*ggx(n,V,uSunDir,max(rough,.10))*F*uSpec*.55;
+  col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,1.);
+}`;
+export function propMat(o = {}) {
+  const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
+  if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; }
+  return new THREE.ShaderMaterial({ uniforms: shared(u), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV, fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee }) + COMMON + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide });
+}
+// ---------- 真珠と灯り ----------
+export function pearlMat(o = {}) {
+  return new THREE.ShaderMaterial({ uniforms: shared({ uLampK: { value: o.lamp ?? 0 }, uHue: { value: o.hue ?? 0 }, uSel: { value: 1 } }), vertexShader: COMMON + `
+  varying vec3 vW,vN,vL; varying float vG; 
+#ifdef USE_INSTANCING
+  attribute float glow;
+#endif
+  void main(){mat4 M=modelMatrix; vG=1.;
+#ifdef USE_INSTANCING
+  M=modelMatrix*instanceMatrix; vG=glow;
+#endif
+  vec4 w=M*vec4(position,1.);vW=w.xyz;vL=position;vN=normalize(mat3(M)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: COMMON + PROBE_LIGHT + `
+  uniform float uLampK,uHue; varying vec3 vW,vN,vL; varying float vG;
+  void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);Lit L=probeLit(vW);float nv=sat(dot(n,V));vec3 R=reflect(-V,n);
+   vec3 ir=.5+.5*cos(6.2831*(nv*.9+uHue+vec3(0.,.30,.62)));vec3 alb=mix(vec3(.90,.86,.80),ir,.20);
+   vec3 c=alb*(L.amb*mix(.55,1.1,n.y*.5+.5)+uSunCol*L.sun*max((dot(n,uSunDir)+.3)/1.3,0.)/3.14159+L.lamp);
+   c+=seaBase(R.y*.9+.1)*(.10+.75*pow(1.-nv,4.)); c+=uSunCol*L.sun*(ggx(n,V,uSunDir,.18)*.07); vec3 h=normalize(V+vec3(-.2,.9,.4));c+=vec3(1.,.97,.9)*pow(sat(dot(n,h)),90.)*.9;
+   float g=uLampK*vG; vec3 em=uLampCol*(1.0+1.2*pow(nv,1.5)); c=mix(c,em*1.45,g);
+   gl_FragColor=vec4(applySea(c,vW,cameraPosition),1.);}` });
+}
