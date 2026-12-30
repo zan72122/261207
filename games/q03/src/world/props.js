@@ -6,13 +6,13 @@ import { tint, U, HUE } from './tint.js';
 import { Kit, attr, xf, col, inst } from './kit.js';
 import { baked } from '../core/baked.js';
 const C = h => new THREE.Color(h), GOLD = '#ffcb5e', W = '#fff3ea';
-export const LAMPS = [[-9.4, -4.9], [-2.9, -6.7], [11.4, -5.6], [13.4, 5.4], [-16.4, -4.7], [17.0, -1.6]];
+export const LAMPS = [[-9.4, -4.9], [-2.9, -6.7], [11.4, -5.6], [13.4, 5.4], [-16.4, -4.7], [18.8, 1.6]];
 export class Props {
   constructor(scene) {
     // ばねの木馬（さわると揺れる）
     this.horses = [[15.0, 4.4, -.75, 1.25], [-12.2, 7.6, .5, 1.1]].map(([x, z, r, s], i) => { const g = attr(baked('horse'), null, i ? 5 : 0); if (i) { const c = g.attributes.color; for (let k = 0; k < c.count; k++) { const a = c.getX(k), b = c.getY(k), d = c.getZ(k); if (a > b * 1.9) c.setXYZ(k, b * 1.4, b * 1.9, a); } } const m = new THREE.Mesh(g, tint({ roughness: .38 }, {})); m.castShadow = m.receiveShadow = true; m.position.set(x, hill(x, z), z); m.rotation.y = r; m.scale.setScalar(s); scene.add(m); return { m, x, z, r, t: 9 }; });
     // ぶらんこ
-    const k = new Kit(), sx = -13.4, sz = -7.2 + 1.2, Y = hill(sx, sz); this.swing = new THREE.Group(); this.swing.position.set(12.6, hill(12.6, -1.4), -1.4); this.swing.rotation.y = -.35; for (const s of [-1, 1]) for (const d of [-1, 1]) k.tube([[s * 1.55, 0, d * .8], [s * 1.5, 1.3, d * .42], [s * 1.45, 2.5, 0]], .06, d > 0 ? '#ffb04a' : '#ffc67a', 1, 12, 10); k.tube([[-1.7, 2.52, 0], [0, 2.56, 0], [1.7, 2.52, 0]], .07, '#ff9a42', 1, 14, 12); for (const s of [-1.7, 1.7]) k.ball(.11, GOLD, 2, [s, 2.52, 0]); for (const s of [-1, 1]) k.tube([[s * 1.52, .9, -.5], [s * 1.52, .9, .5]], .04, '#ffd9a8', 1, 4, 8);
+    const k = new Kit(), sx = -13.4, sz = -7.2 + 1.2, Y = hill(sx, sz); this.swing = new THREE.Group(); this.swing.position.set(16.2, hill(16.2, -2.6), -2.6); this.swing.rotation.y = -.55; for (const s of [-1, 1]) for (const d of [-1, 1]) k.tube([[s * 1.55, 0, d * .8], [s * 1.5, 1.3, d * .42], [s * 1.45, 2.5, 0]], .06, d > 0 ? '#ffb04a' : '#ffc67a', 1, 12, 10); k.tube([[-1.7, 2.52, 0], [0, 2.56, 0], [1.7, 2.52, 0]], .07, '#ff9a42', 1, 14, 12); for (const s of [-1.7, 1.7]) k.ball(.11, GOLD, 2, [s, 2.52, 0]); for (const s of [-1, 1]) k.tube([[s * 1.52, .9, -.5], [s * 1.52, .9, .5]], .04, '#ffd9a8', 1, 4, 8);
     for (let i = 0; i <= 12; i++) { const X = -1.4 + i * .233; k.ball(.055, ['#ff7a94', '#ffd35c', '#8fd08a'][i % 3], [0, 2, 3][i % 3], [X, 2.42 - Math.abs(Math.sin(i * 1.57)) * .06, .05], 1, 8); } const f = new THREE.Mesh(k.geo(), tint({ roughness: .5 }, { nopop: 1 })); f.castShadow = f.receiveShadow = true; this.swing.add(f);
     this.seats = [-.62, .62].map((X, i) => { const q = new Kit(), c = i ? 4 : 0, ch = i ? '#4db4ff' : '#ff6b84'; for (const s of [-1, 1]) q.cyl(.014, .014, 1.75, '#f3e0c8', 2, [s * .24, -.9, 0], [0, 0, 0], 6); q.box([.62, .06, .3], ch, c, [0, -1.78, 0], [0, 0, 0], .03, 3); const m = new THREE.Mesh(q.geo(), tint({ roughness: .5 }, { nopop: 1 })); m.position.set(X, 2.52, 0); m.castShadow = m.receiveShadow = true; this.swing.add(m); return m; }); scene.add(this.swing); this.push = 0;
     // 灯り

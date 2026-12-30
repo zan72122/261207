@@ -11,15 +11,14 @@ function catmull(p0, p1, p2, p3, t) {
 }
 
 export class Track {
-  constructor(points, { step = .08, bank = 0 } = {}) {
+  constructor(points, { step = .08, bank = 0, soft = 0 } = {}) {
     const P = points, raw = [];
     const ext = [v.mad(P[0], v.sub(P[1], P[0]), -1), ...P, v.mad(P.at(-1), v.sub(P.at(-1), P.at(-2)), 1)];
     for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 40; k++) raw.push(catmull(ext[i], ext[i + 1], ext[i + 2], ext[i + 3], k / 40));
     raw.push(P.at(-1));
-    const L = [0]; for (let i = 1; i < raw.length; i++) L.push(L[i - 1] + v.dist(raw[i], raw[i - 1]));
-    this.length = L.at(-1);
-    const n = Math.ceil(this.length / step), pts = []; let j = 0;
-    for (let i = 0; i <= n; i++) { const s = this.length * i / n; while (j < L.length - 2 && L[j + 1] < s) j++; pts.push(v.lerp(raw[j], raw[j + 1], clamp((s - L[j]) / (L[j + 1] - L[j] || 1)))); }
+    // 等間隔に引き直す。soft>0 なら、通過点のところだけ曲がりがきつくなるのを、点列をならして消す（soft はならす幅 m）
+    const even = (R) => { const L = [0]; for (let i = 1; i < R.length; i++) L.push(L[i - 1] + v.dist(R[i], R[i - 1])); const len = L.at(-1), n = Math.ceil(len / step), out = []; let j = 0; for (let i = 0; i <= n; i++) { const s = len * i / n; while (j < L.length - 2 && L[j + 1] < s) j++; out.push(v.lerp(R[j], R[j + 1], clamp((s - L[j]) / (L[j + 1] - L[j] || 1)))); } this.length = len; return out; };
+    let pts = even(raw); for (let k = Math.round(2 * (soft / step) ** 2); k > 0; k--) pts = pts.map((p, i) => i && i < pts.length - 1 ? [0, 1, 2].map(c => p[c] * .5 + (pts[i - 1][c] + pts[i + 1][c]) * .25) : p); if (soft) pts = even(pts); const n = pts.length - 1;
     this.n = n; this.p = pts; this.t = []; this.up = []; this.b = []; this.k = [];
     for (let i = 0; i <= n; i++) this.t.push(v.norm(v.sub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])));
     // 水平面での曲がり（左曲がりが正）

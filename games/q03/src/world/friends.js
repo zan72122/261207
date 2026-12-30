@@ -6,9 +6,9 @@ import { tint, U } from './tint.js';
 import { patch } from '../core/patch.js';
 import { v as V, clamp, smooth, ease } from '../core/m.js';
 import { LAND } from '../core/layout.js';
-const KINDS = [['bunny', 1.0], ['fox', 1.05], ['chick', 1.0], ['turtle', 1.0], ['penguin', 1.05], ['cat', 1.05], ['unicorn', 1.12]], GAP = .92;
+const KINDS = [['bunny', 1.0], ['fox', 1.05], ['chick', 1.0], ['turtle', 1.0], ['penguin', 1.05], ['cat', 1.05], ['unicorn', 1.12]], GAP = .92, SG = .68; // 歩くとき／すべるときの間隔
 const HOME = [[13.6, 9.5], [15, -1], [5.2, 9.2], [14, 8.4], [6.5, -5.5], [3, 9.4], [15.5, 2.8]];
-const RING = [[-.95, 1.15], [.3, 1.55], [-1.9, .75], [-.35, 2.2], [-2.3, 1.75], [-1.35, 2.5], [-3.0, 1.1]];
+const RING = [[-.95, 1.15], [.35, 1.5], [-1.35, 2.0], [-.3, 2.15], [1.3, 1.9], [.75, 2.7], [-.9, 3.0]];
 export class Friends {
   constructor(scene) {
     this.trail = []; this.D = 0; this.list = KINDS.map(([n, s], i) => {
@@ -24,16 +24,18 @@ export class Friends {
   join(i, ground) { const f = this.list[i]; if (f.state !== 'away') return; f.state = 'come'; f.t = -.2; f.from = [HOME[i][0], ground(HOME[i][0], HOME[i][1]), HOME[i][1]]; f.me.visible = true; f.p = f.from.slice(); return f; }
   cheer() { for (const f of this.list) f.happy = 2.4 + f.i * .1; }
   poke(f) { f.jump = 1; f.happy = 1; }
-  reset() { for (const f of this.list) { f.state = 'away'; f.me.visible = false; } this.trail.length = 0; this.D = 0; }
-  update(dt, ground, resting, camPos, noFollow) {
+  reset() { for (const f of this.list) { f.state = 'away'; f.me.visible = false; } this.trail.length = 0; this.D = 0; this.boardD = null; for (const f of this.list) f.en = 0; }
+  update(dt, ground, resting, camPos, sliding) {
+    const vD = dt ? (this.D - (this.D0 ?? this.D)) / dt : 0; this.D0 = this.D; let prev = null;
     const M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), order = this.list.filter(f => f.state !== 'away'); let slot = 0;
     for (const f of order) {
       const old = f.p, k = slot++; f.t += dt; let yaw = f.yaw, up = [0, 1, 0], sit = 0, moving = 0, target;
+      if (f.state === 'ride' && this.boardD != null && this.D - this.boardD > SG * (k + 1)) { f.state = 'follow'; f.d = this.D - SG * (k + 1); f.last = 'slide'; f.off = 0; f.en = 1; f.ep = f.p.slice(); }
       if (f.state === 'ride') { f.me.visible = true; } else if (f.state === 'come') {
         const to = [LAND[0] + RING[f.i][0], 0, LAND[2] + RING[f.i][1]], u = clamp(f.t / 2.1), n = 5; if (f.t < 0) { continue; } const e = u; f.p = V.lerp(f.from, to, e); f.p[1] = ground(f.p[0], f.p[2]) + Math.abs(Math.sin(u * Math.PI * n)) * .42 * (1 - u * .4); yaw = u < 1 ? Math.atan2(to[0] - f.from[0], to[2] - f.from[2]) : 0; f.sq = .16 * Math.pow(1 - Math.abs(Math.sin(u * Math.PI * n)), 3); if (u >= 1) { f.state = 'follow'; f.d = this.D; f.off = 1; }
       } else {
-        const want = this.D - GAP * (k + 1), cur = this.at(f.d), gap = this.D - f.d; const onSlide = cur?.mode === 'slide'; let v = 0; const lim = onSlide ? this.D : want; if (f.d < lim) v = clamp((lim - f.d) * 3.2, onSlide ? 3.4 : .3, onSlide ? 9 : 7.5); const step = Math.min(v * dt, Math.max(0, lim - f.d)); f.d += step; f.spd += (step / dt - f.spd) * .2; const a = this.at(f.d); if (!a) continue;
-        if (a.mode === 'slide' && a.f) { const c = a.f, n = V.norm(c.n), w = Math.sin(f.d * 1.7 + f.i) * .1, b = V.norm(V.cross(n, V.norm(c.t))); f.p = V.add(c.p, V.add(V.mul(n, .02), V.mul(b, w))); up = n; f.t3 = V.norm(c.t); sit = 1; f.sq += (.1 - f.sq) * .2; f.last = 'slide'; }
+        const want = this.D - GAP * (k + 1), cur = this.at(f.d), gap = this.D - f.d; const onSlide = cur?.mode === 'slide'; let v = 0, lim = onSlide ? (sliding ? this.D - SG * (k + 1) : this.D) : want; if (onSlide && prev && prev.last === 'slide') lim = Math.min(lim, prev.d - SG * .9); /* すべり台の上では前の子を追い越さない */ if (f.d < lim) v = onSlide && sliding ? clamp(vD + (lim - f.d) * 3, 0, 12) : clamp((lim - f.d) * 3.2, onSlide ? 3.4 : .3, onSlide ? 9 : 7.5); const step = Math.min(v * dt, Math.max(0, lim - f.d)); f.d += step; f.spd += (step / dt - f.spd) * .2; const a = this.at(f.d); prev = f; if (!a) continue;
+        if (a.mode === 'slide' && a.f) { const c = a.f, n = V.norm(c.n), w = Math.sin(f.d * 1.7 + f.i) * .1, b = V.norm(V.cross(n, V.norm(c.t))); f.p = V.add(c.p, V.add(V.mul(n, .02), V.mul(b, w))); if (f.en > 0) { f.en = Math.max(0, f.en - dt / .5); const e = 1 - f.en; f.p = V.lerp(f.ep, f.p, smooth(0, 1, e)); f.p[1] += Math.sin(Math.PI * e) * .45; } up = n; f.t3 = V.norm(c.t); sit = 1; f.sq += (.1 - f.sq) * .2; f.last = 'slide'; }
         else { // 足をそろえて跳ねながらついていく。止まると、姫のまわりに輪になる
           const press = clamp(1 - (this.D - f.d) / (GAP * (k + 1))) * (resting ? 1 : .0), lane = (k % 2 ? 1 : -1) * .34; f.off = (f.off ?? 0) + (press - (f.off ?? 0)) * (1 - Math.exp(-dt * 4)); const l = [Math.cos(a.yaw), 0, -Math.sin(a.yaw)], stair = a.mode === 'climb', q = V.add(a.p, V.mul(l, lane * (stair ? .9 : 1) * (1 - f.off))); q[0] += RING[f.i][0] * f.off; q[2] += RING[f.i][1] * f.off; f.hop += step / (stair ? .5 : .62); const h = Math.abs(Math.sin(f.hop * Math.PI)); const g = stair ? ground(q[0], q[2]) : f.off > .05 || a.mode === 'walk' ? ground(q[0], q[2]) : q[1]; f.gy = f.gy == null || Math.abs(f.gy - g) > 2 ? g : f.gy + (g - f.gy) * (1 - Math.exp(-dt * 16)); if (f.last === 'slide') { f.last = 'walk'; f.jump = .9; f.gy = q[1]; } const go = clamp(f.spd / 1.2); target = [q[0], f.gy + h * (.1 + .05 * go) * go * (1 + (f.happy > 0 ? .5 : 0)), q[2]]; f.p = f.p && V.dist(f.p, target) < 3 ? V.lerp(f.p, target, 1 - Math.exp(-dt * 22)) : target; moving = go; yaw = go > .15 ? a.yaw : Math.atan2(camPos[0] - f.p[0], camPos[2] - f.p[2]) * .8; f.sq += ((1 - h) * .13 * go - f.sq) * .4; if (stair) moving = 1; }
       }

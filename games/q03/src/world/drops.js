@@ -20,6 +20,8 @@ export class Drops {
   pick(s, ph, reach, cb) { for (const d of this.list) if (d.st === 0 && d.t > 0 && Math.abs(d.s - s) < .5 && Math.abs(d.ph - ph) * TROUGH.r < reach) { d.st = 1; d.t = 0; d.x = d.p.slice(); d.from = d.p.slice(); cb(d); } }
   // 器へ順に飛ばす
   pour(mouth) { const c = this.list.filter(d => d.st === 1); c.forEach((d, i) => { d.st = 2; d.wait = .12 + i * Math.min(.06, 1.5 / c.length); d.t = 0; d.a = d.x.slice(); d.side = [(this.R() - .5) * 1.1, 1.5 + this.R() * 1.3, (this.R() - .5) * 1.1]; }); this.mouth = mouth; return c.length; }
+  // 取り残し：その場ではじけて消える
+  leave() { const c = this.list.filter(d => d.st === 0); for (const d of c) { d.st = 4; d.t = 0; } return c; }
   // follow(k): k番目が並ぶ、姫の後ろの位置
   update(dt, follow, onDrop) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), t = U.uTime.value, up = new THREE.Vector3(0, 1, 0); let ci = 0;
@@ -27,7 +29,7 @@ export class Drops {
       const d = this.list[i]; let s = 0, p = [0, -9, 0]; if (d) { d.t += dt; const base = d.big ? 1.75 : 1.12;
         if (d.st === 0) { const a = clamp(d.t / .45); s = base * (a <= 0 ? 0 : a * (1 + .6 * Math.sin(a * Math.PI))); const b = .045 * Math.sin(t * 3 + d.k * .7); p = V.mad(d.p, d.up, b); q.setFromUnitVectors(up, new THREE.Vector3(...d.up)); s *= 1 + .06 * Math.sin(t * 4 + d.k); }
         else if (d.st === 1) { const g = follow(ci++), k = 1 - Math.exp(-dt * (5 + 14 * Math.min(1, d.t * 1.6))); d.x = V.lerp(d.x, g, k); p = d.x; s = base * (.72 + .5 * Math.exp(-d.t * 5)); q.setFromAxisAngle(up, Math.sin(t + d.k) * .5); }
-        else if (d.st === 2) { d.wait -= dt; if (d.wait > 0) { p = d.a; s = base * .72; } else { d.u = (d.u || 0) + dt / .62; const u = Math.min(1, d.u), e = u * u * (3 - 2 * u), m = this.mouth(); p = V.add(V.lerp(d.a, m, e), V.mul(d.side, Math.sin(Math.PI * u))); p[1] += Math.sin(Math.PI * u) * 1.0; s = base * (.72 + .35 * Math.sin(Math.PI * u)); if (u >= 1) { d.st = 3; onDrop(d); } } } d.x = p; }
+        else if (d.st === 2) { d.wait -= dt; if (d.wait > 0) { p = d.a; s = base * .72; } else { d.u = (d.u || 0) + dt / .62; const u = Math.min(1, d.u), e = u * u * (3 - 2 * u), m = this.mouth(); p = V.add(V.lerp(d.a, m, e), V.mul(d.side, Math.sin(Math.PI * u))); p[1] += Math.sin(Math.PI * u) * 1.0; s = base * (.72 + .35 * Math.sin(Math.PI * u)); if (u >= 1) { d.st = 3; onDrop(d); } } } else if (d.st === 4) { const u = Math.min(1, d.t / .35); s = base * (1 + u * .5) * (1 - u); p = V.mad(d.p, d.up, u * .3); } d.x = p; }
       M.compose(new THREE.Vector3(...p), q, new THREE.Vector3(s, s, s)); this.m.setMatrixAt(i, M);
     } this.m.instanceMatrix.needsUpdate = true;
   }

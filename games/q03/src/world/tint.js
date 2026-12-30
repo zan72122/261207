@@ -16,13 +16,13 @@ attribute float iBand;
 #ifdef I_BORN
 attribute float iBorn;
 #endif
-uniform float uTime, uWave[8]; uniform vec2 uSrc; uniform vec4 uTap; uniform vec3 uWalker; varying float vR; varying vec3 vWp; varying vec3 vHueC; uniform vec3 uHue[8]; varying float vGlowMe;`;
+uniform float uTime, uWave[8]; uniform vec2 uSrc; uniform vec4 uTap; uniform vec3 uWalker; varying float vR; varying vec3 vWp; varying vec3 vHueC; uniform vec3 uHue[8]; varying float vGlowMe, vPre;`;
 const VMAIN = `
   float qBand = aBand;
   #ifdef I_BAND
   if (aBand < -.5) qBand = iBand;
   #endif
-  int qI = int(qBand + .5); vGlowMe = qI == 7 ? 0. : 1.; vR = uWave[qI]; vHueC = uHue[qI];
+  int qI = int(qBand + .5); vGlowMe = qI == 7 ? 0. : 1.; vPre = qI == 3 ? 1. : 0.; vR = uWave[qI]; vHueC = uHue[qI];
   vec4 qO = vec4(0.,0.,0.,1.); 
   #ifdef USE_INSTANCING
   qO = instanceMatrix * qO;
@@ -54,8 +54,8 @@ export const PALE = `
 vec3 paleOf(vec3 c){ float l = dot(c, vec3(.33,.52,.15)); vec3 p = mix(vec3(.56,.51,.62), vec3(.80,.755,.765), smoothstep(.10,.70,pow(l,.5))); return mix(p, c, .10); }
 float qn(vec2 p){ return sin(p.x*1.7+sin(p.y*2.3))*.5 + sin(p.y*3.1+p.x*.9)*.3 + sin(p.x*7.+p.y*5.)*.12; }
 float revealAt(vec3 wp, float r){ float d = distance(wp.xz, uSrc) - wp.y*.12 + qn(wp.xz)*.75; return smoothstep(-.35, .9, r - d); }`;
-const FHEAD = `varying float vR; varying vec3 vWp; varying vec3 vHueC; varying float vGlowMe; uniform vec2 uSrc; uniform float uGlow, uNight; uniform vec3 uRim;` + PALE;
-const FCOLOR = `float qK = revealAt(vWp, vR); vec3 qTrue = diffuseColor.rgb; diffuseColor.rgb = mix(paleOf(qTrue), qTrue, qK);`;
+const FHEAD = `varying float vR; varying vec3 vWp; varying vec3 vHueC; varying float vGlowMe, vPre; uniform vec2 uSrc; uniform float uWave[8]; uniform float uGlow, uNight; uniform vec3 uRim;` + PALE;
+const FCOLOR = `float qK = revealAt(vWp, vR); if (vPre > .5 && vR < 90.) qK = max(qK, .16*revealAt(vWp,uWave[0]) + .16*revealAt(vWp,uWave[1]) + .18*revealAt(vWp,uWave[2])); /* 草地は、赤・橙・黄の波でも少しずつ緑が芽ぶく */ vec3 qTrue = diffuseColor.rgb; diffuseColor.rgb = mix(paleOf(qTrue), qTrue, qK);`;
 const FEMIS = `{ float qd2 = distance(vWp.xz, uSrc) - vWp.y*.12 + qn(vWp.xz)*.75; float qg = exp(-sq2((vR - qd2 - .3)/.75)) * vGlowMe * uGlow; totalEmissiveRadiance += vHueC * qg * .85; }`;
 // o: 標準マテリアルの設定、f: {sway,iband,born,nopop,lamp}
 export function tint(o = {}, f = {}) {

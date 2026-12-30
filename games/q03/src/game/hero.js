@@ -32,7 +32,7 @@ export class Hero {
       if (c.p[0] >= PLAT.x + .5) { this.track = this.st.slide; this.go('settle', 'sit', .55); this.ev.push(['top']); d = null; }
     }
     if (this.state === 'settle') { const f = this.track.at(SEAT); this.frame = f; this.p = f.p; this.s = SEAT; this.phi = this.dphi = 0; d = { ...f, r: TROUGH.r, slope: -f.t[1], look: this.look }; if (this.t > .5) this.go('ready'); }
-    if (this.state === 'ride') { const c = this.cloud; this.p = c.p; this.yaw = c.yaw; const t = [Math.sin(c.yaw), 0, Math.cos(c.yaw)]; this.frame = { p: c.p, t, n: [0, 1, 0], b: [t[2], 0, -t[0]] }; d = { ...this.frame, r: 0, phi: 0, slope: 0, look: this.look }; }
+    if (this.state === 'ride') { const c = this.cloud; this.p = c.p; this.yaw = c.yaw; const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), a = .42, ca = Math.cos(a), sa = Math.sin(a); this.frame = { p: c.p, t: [sy * ca, -sa, cy * ca], n: [sy * sa, ca, cy * sa], b: [cy, 0, -sy] }; d = { ...this.frame, r: 0, phi: 0, slope: sa, look: this.look }; } // 雲の丸みの前側に、足をたらして座る
     this.drv = d; return this.pose = M.update(dt, d || this.fallback());
   }
   board() { this.go('ride', 'sit', .6); } // 雲に乗る

@@ -20,9 +20,11 @@ export class Skirt {
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; return { mesh, cols, rows, W, idx: g.index.array };
   }
   goals(P, wp, PL) {
-    const G = PL ? Math.hypot(PL[0], PL[1]) : 0, ux = G > .02 ? PL[0] / G : 0, uz = G > .02 ? PL[1] / G : 0, hill = smooth(.05, .6, G);
+    const G = PL ? Math.hypot(PL[0], PL[1]) : 0, ux = G > .02 ? PL[0] / G : 0, uz = G > .02 ? PL[1] / G : 0, hill = smooth(.05, .6, G) * (1 - (this.sit || 0));
     const s = this.s, HQ = P.q[J.hips], hp = wp[J.hips], g = this.sim.g, pitch = t => { const d = Q.rot(P.q[J[t]], [0, -1, 0]); return Math.atan2(d[2], -d[1]); }, aL = pitch('thighL'), aR = pitch('thighR'), avg = (aL + aR) / 2;
-    const sit = this.sit = smooth(.55, 1.25, avg), kL = V.sub(wp[J.shinL], hp), kR = V.sub(wp[J.shinR], hp), inv = Q.conj(HQ), KL = Q.rot(inv, kL), KR = Q.rot(inv, kR), AL = Q.rot(inv, V.sub(wp[J.footL], hp)), AR = Q.rot(inv, V.sub(wp[J.footR], hp)), legY = (K, A, D) => D < K[2] ? lerp(0, K[1], D / K[2]) : lerp(K[1], A[1], clamp((D - K[2]) / (A[2] - K[2] || 1))); this.dbg = { KL, KR };
+    const sit = this.sit = smooth(.55, 1.25, avg) * (1 - clamp(P.s[S.stand])), kL = V.sub(wp[J.shinL], hp), kR = V.sub(wp[J.shinR], hp), inv = Q.conj(HQ), KL = Q.rot(inv, kL), KR = Q.rot(inv, kR), AL = Q.rot(inv, V.sub(wp[J.footL], hp)), AR = Q.rot(inv, V.sub(wp[J.footR], hp)), legY = (K, A, D) => D < K[2] ? lerp(0, K[1], D / K[2]) : lerp(K[1], A[1], clamp((D - K[2]) / (A[2] - K[2] || 1))); 
+    // 立っている間の裾の高さの上限：もとの形か、腿の線の、高いほう＋布の厚み。前へ上げた腿には布が乗るが、それより上へはめくれない
+    const F = V.norm((d => [d[0], 0, d[2]])(Q.rot(HQ, [0, 0, 1]))), kn = [kL, kR].map(k => [V.dot(k, F), k[1]]), cap = this.cap ??= new Float32Array(NC * NR), over = f => { let h = -9; for (const [a, b] of kn) if (a > .05 && f > 0) h = Math.max(h, f <= a ? b * f / a : b - (f - a) * 1.3); return h; };
     for (let c = 0; c < NC; c++) {
       const th = c / NC * Math.PI * 2, sx = Math.sin(th), cz = Math.cos(th), L = s.len(th), Rh = s.hem(th), side = smooth(-.55, .55, sx), leg = lerp(aR, aL, side);
       for (let r = 0; r < NR; r++) {
@@ -33,14 +35,15 @@ export class Skirt {
         if (sit > 0) { // 座り姿：放射状にふわりと広げる
           const D = .1 + L * u * lerp(.86, 1, Math.max(0, cz)), fr = smooth(.25, .8, cz), ly = lerp(legY(KR, AR, D * cz), legY(KL, AL, D * cz), side) + .098 + .05 * smooth(.26, .4, D), y0 = lerp(.068, -.098, smooth(0, .42, u)), lap = fr * Math.max(0, ly - y0) * smooth(.0, .12, D), dome = Math.sin(Math.PI * clamp(u * 1.05)) * (s.puff ?? .05), q = [sx * D * .98, y0 + lap + dome * (1 - fr * .6), cz * D]; p = V.lerp(p, q, sit);
         }
-        const w = Q.rot(HQ, p); if (hill > 0) { const f = w[0] * ux + w[2] * uz, m = smooth(.05, .7, u) * hill; if (f > 0) { const d = f * .42 * m; w[0] -= ux * d; w[2] -= uz * d; w[1] += G * (f - d) * .95 * m; } else w[1] += G * f * .3 * m; } // 坂や階段では、前は斜面に沿って引き寄せ、後ろは少し垂らす
+        const w = Q.rot(HQ, p); if (hill > 0) { const f = w[0] * ux + w[2] * uz, m = smooth(.05, .7, u) * hill; if (f > 0) { const kf = lerp(kn[1][0], kn[0][0], side), d = Math.min(f * .42 * m, Math.max(0, f - kf - .075)); w[0] -= ux * d; w[2] -= uz * d; w[1] = Math.max(w[1], lerp(w[1], PL[2] + PL[0] * w[0] + PL[1] * w[2] + .03, m)); } else w[1] += G * f * .3 * m; } // 坂や階段では、前は体へ引き寄せて斜面に乗せ、後ろは少し垂らす
+        const fw = w[0] * F[0] + w[2] * F[2], top = Math.max(y, over(fw)) + (fw < 0 ? .1 : .085); cap[r * NC + c] = r < 2 ? 9 : hp[1] + top + .03; if (sit < 1 && r > 1 && w[1] > top) w[1] = lerp(top, w[1], sit);
         g[o] = hp[0] + w[0]; g[o + 1] = hp[1] + w[1]; g[o + 2] = hp[2] + w[2];
       }
     }
   }
   update(dt, P, wp, B) {
     // 支えの面の傾きと高さを、なめらかに追う（平地⇄階段で布が跳ねないように）
-    const flat = P.support.r <= 0, PL = this.plane ??= [0, 0, -.6]; if (flat) { const q = P.support, h = wp[J.hips], gx = -q.n[0] / q.n[1], gz = -q.n[2] / q.n[1], k = this.was ? 1 - Math.exp(-dt * 9) : 1; PL[0] += (gx - PL[0]) * k; PL[1] += (gz - PL[1]) * k; PL[2] += (q.p[1] + gx * (h[0] - q.p[0]) + gz * (h[2] - q.p[2]) - h[1] - PL[2]) * k; } this.was = flat;
+    const flat = P.support.r <= 0, upright = flat && P.s[S.stand] > .5, PL = this.plane ??= [0, 0, -.6]; if (flat) { const q = P.support, h = wp[J.hips], gx = -q.n[0] / q.n[1], gz = -q.n[2] / q.n[1], k = this.was ? 1 - Math.exp(-dt * 9) : 1; PL[0] += (gx - PL[0]) * k; PL[1] += (gz - PL[1]) * k; PL[2] += (q.p[1] + gx * (h[0] - q.p[0]) + gz * (h[2] - q.p[2]) - h[1] - PL[2]) * k; } this.was = flat;
     this.time += dt; this.goals(P, wp, flat ? PL : null); const s = this.s, wind = P.s[S.wind], T = P.support.t, N = P.support.n, t = this.time, sim = this.sim, fl = s.flutter ?? 1, sit = this.sit;
     const force = (i, f, o) => { const r = Math.floor(i / NC), u = r / (NR - 1), th = (i % NC) / NC * 6.283, e = u * u * wind * fl, n1 = Math.sin(th * 3 + t * 13 - u * 5) * .5 + Math.sin(th * 5 - t * 19) * .3, bk = .5 - .5 * Math.cos(th), Tk = -6 - 16 * bk, Nk = (2 + 9 * bk) + (8 + 20 * bk) * n1; f[0] = (T[0] * Tk + N[0] * Nk) * e; f[1] = (T[1] * Tk + N[1] * Nk) * e - 2.2 * u; f[2] = (T[2] * Tk + N[2] * Nk) * e; };
     const ax = wp[J.hips], sup = P.support;
@@ -48,20 +51,23 @@ export class Skirt {
       if (i < NC) return; const lr = .058 + .012;
       pushCapsule(x, o, B.thighL[0], B.thighL[1], lr); pushCapsule(x, o, B.thighR[0], B.thighR[1], lr); if (i > NC * 3) { pushCapsule(x, o, B.shinL[0], B.shinL[1], .056); pushCapsule(x, o, B.shinR[0], B.shinR[1], .056); }
       for (const h of [B.handL, B.handR]) { const dx = x[o] - h[0], dy = x[o + 1] - h[1] + .04, dz = x[o + 2] - h[2], d2 = dx * dx + dy * dy + dz * dz; if (d2 < .0072) { const ix = ax[0] - x[o], iz = ax[2] - x[o + 2], l = Math.hypot(ix, iz) || 1, k = .085 - Math.sqrt(d2); x[o] += ix / l * k; x[o + 2] += iz / l * k; } }
+      if (upright && x[o + 1] > this.cap[i]) x[o + 1] = Math.max(this.cap[i], x[o + 1] - .02);
       if (flat) { const y = PL[2] + ax[1] + PL[0] * (x[o] - ax[0]) + PL[1] * (x[o + 2] - ax[2]) + .012; if (x[o + 1] < y) x[o + 1] = Math.min(y, x[o + 1] + .02); } else pushSupport(x, o, sup, .012);
     };
     sim.step(dt, force, collide); this.render(this.outer, false); if (this.inner) this.render(this.inner, true);
   }
   render(S0, inner) {
     const { cols, rows, W, mesh, idx } = S0, s = this.s, X = this.sim.x, pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-    // 腰の軸（ひだの向きの基準）
-    let cx = 0, cy = 0, cz = 0; for (let c = 0; c < NC; c++) { cx += X[c * 3]; cy += X[c * 3 + 1]; cz += X[c * 3 + 2]; } cx /= NC; cy /= NC; cz /= NC;
+    // 布の面の向き（ひだは表へ、裏地は裏へずらす基準）。粒ごとに1こま1回だけ求める
+    const NM = this.nm ??= new Float32Array(NC * NR * 3); if (!inner) for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+      const o = (r * NC + c) * 3, e = (r * NC + (c + 1) % NC) * 3, w = (r * NC + (c + NC - 1) % NC) * 3, u = (Math.max(0, r - 1) * NC + c) * 3, d = (Math.min(NR - 1, r + 1) * NC + c) * 3, ax = X[d] - X[u], ay = X[d + 1] - X[u + 1], az = X[d + 2] - X[u + 2], bx = X[e] - X[w], by = X[e + 1] - X[w + 1], bz = X[e + 2] - X[w + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.hypot(nx, ny, nz) || 1; NM[o] = nx / l; NM[o + 1] = ny / l; NM[o + 2] = nz / l;
+    }
     for (let j = 0; j <= rows; j++) {
       const v = (j / rows) * (inner ? s.innerLen ?? .97 : 1), rr = v * (NR - 1), r1 = Math.min(NR - 2, Math.floor(rr)), rt = rr - r1, R0 = Math.max(0, r1 - 1) * NC, R1 = r1 * NC, R2 = (r1 + 1) * NC, R3 = Math.min(NR - 1, r1 + 2) * NC;
       for (let i = 0; i <= cols; i++) {
         const cc = (i % cols) / cols * NC, c1 = Math.floor(cc), ct = cc - c1, a = (c1 + NC - 1) % NC, b = c1 % NC, c = (c1 + 1) % NC, d = (c1 + 2) % NC, o = (j * W + i) * 3; let P = [0, 0, 0];
         for (let k = 0; k < 3; k++) { const row = R => cr(X[(R + a) * 3 + k], X[(R + b) * 3 + k], X[(R + c) * 3 + k], X[(R + d) * 3 + k], ct); P[k] = cr(row(R0), row(R1), row(R2), row(R3), rt); }
-        const th = (i % cols) / cols * Math.PI * 2, disp = inner ? -.016 - .01 * v : s.ruffle(th, j / rows); let ox = P[0] - cx, oy = (P[1] - cy) * .3 * (1 - this.sit) + (this.sit ? .12 * this.sit : 0), oz = P[2] - cz; const l = Math.hypot(ox, oy, oz) || 1;
+        const th = (i % cols) / cols * Math.PI * 2, fold = s.ruffle(th, inner ? v : j / rows), disp = inner ? Math.min(0, fold) - .013 - .006 * v : fold, n = k => { const A = NM[(R1 + b) * 3 + k], B = NM[(R1 + c) * 3 + k], C = NM[(R2 + b) * 3 + k], D = NM[(R2 + c) * 3 + k]; return (A + (B - A) * ct) * (1 - rt) + (C + (D - C) * ct) * rt; }, ox = n(0), oy = n(1), oz = n(2), l = Math.hypot(ox, oy, oz) || 1;
         pos[o] = P[0] + ox / l * disp; pos[o + 1] = P[1] + oy / l * disp; pos[o + 2] = P[2] + oz / l * disp;
       }
     }
