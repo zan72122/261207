@@ -119,14 +119,15 @@ export class Shallow {
   pack() {
     const { h, b, f, w, u, texA: A, texB: B, D: [d0, d1, d2, d3] } = this, n = NX * NZ;
     for (let c = 0, k = 0; c < n; c++, k += 4) { A[k] = h[c]; A[k + 1] = h[c] + b[c]; A[k + 2] = f[c]; A[k + 3] = w[c]; B[k] = d0[c]; B[k + 1] = d1[c]; B[k + 2] = d2[c]; B[k + 3] = d3[c]; }
+    for (let c = 0; this.hole && c < n; c++) if (this.hole[c]) { A[c * 4] = 0; A[c * 4 + 1] = .3; }
     for (const c of this.solid) { A[c * 4] = 0; A[c * 4 + 1] = .02; }
     for (const c of this.solid) { let n = 0, e = 0, hh = 0; for (const q of [c - 1, c + 1, c - NX, c + NX, c - NX - 1, c - NX + 1, c + NX - 1, c + NX + 1]) if (h[q] > .004 && b[q] < .5) { n++; e += h[q] + b[q]; hh += h[q]; } if (n) { A[c * 4] = hh / n; A[c * 4 + 1] = e / n; } }
   }
   /** 物を置いて水をよけさせる */
-  block(x, z, r, y) { for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const X = X0 + (i + .5) * DX - x, Z = Z0 + (j + .5) * DX - z, c = j * NX + i; if (X * X + Z * Z < r * r && this.b[c] < y) { this.b[c] = this.b0[c] = y; this.h[c] = 0; } } this.findSolid(); }
+  block(x, z, r, y, hole) { this.hole = this.hole || new Uint8Array(NX * NZ); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const X = X0 + (i + .5) * DX - x, Z = Z0 + (j + .5) * DX - z, c = j * NX + i; if (X * X + Z * Z < r * r && this.b[c] < y) { this.b[c] = this.b0[c] = y; this.h[c] = 0; if (hole) this.hole[c] = 1; } } this.findSolid(); }
   findSolid() { this.wall = this.wall || new Uint8Array(NX * NZ); for (let c = 0; c < this.b.length; c++) if (this.b[c] >= .85) this.wall[c] = 1;
     for (let r = 0; r < 4; r++) for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const c = j * NX + i, w = this.wall; if (!w[c] && w[c - 1] + w[c + 1] + w[c - NX] + w[c + NX] >= 3) { w[c] = 1; this.b[c] = this.b0[c] = 2.5; this.h[c] = 0; } }   // 袋小路は埋める
-    this.solid = []; for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const c = j * NX + i; if (this.b[c] > beach(X0 + (i + .5) * DX, Z0 + (j + .5) * DX) + .14 || this.wall[c]) this.solid.push(c); } }
+    this.solid = []; for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const c = j * NX + i; if (this.b[c] > beach(X0 + (i + .5) * DX, Z0 + (j + .5) * DX) + .14 || this.wall[c]) if (!(this.hole && this.hole[c])) this.solid.push(c); } }
 }
 
 /** 着水の輪。普通の2次元波動方程式 */

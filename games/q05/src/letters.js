@@ -36,6 +36,6 @@ export const TINTS = ['#8fe0d0', '#ffb7c4', '#ffd98a', '#b9c4ff', '#a8e6a0'];
 const LW = 1.36, LH = 1.0;
 /** 巻いた紙がほどける便せん。k=0 で巻物、1 で開ききる */
 export function makeLetter(tex) {
-  const nx = 10, ny = 30, g = new THREE.PlaneGeometry(LW, LH, nx, ny), m = new THREE.MeshStandardMaterial({ map: tex, roughness: .82, side: THREE.DoubleSide, envMapIntensity: .8 }); m.emissive.set('#fff'); m.emissiveMap = tex; m.emissiveIntensity = .10; const mesh = new THREE.Mesh(g, m); mesh.castShadow = true;
+  const nx = 10, ny = 30, g = new THREE.PlaneGeometry(LW, LH, nx, ny), m = new THREE.MeshStandardMaterial({ map: tex, roughness: .82, side: THREE.DoubleSide, envMapIntensity: .8 }); m.emissive.set('#fff'); m.emissiveMap = tex; m.emissiveIntensity = .30; const mesh = new THREE.Mesh(g, m); mesh.castShadow = true;
   mesh.userData.open = (k, sway = 0) => { const p = g.attributes.position; for (let j = 0; j <= ny; j++) { const v = j / ny * LH, half = k * LH * .5, c = v - LH / 2; let y, z; const over = Math.abs(c) - half; if (over <= 0) { y = c; z = Math.sin(c * 3 + sway) * .025 * k; } else { const r = .075, a = over / r; y = Math.sign(c) * (half + Math.sin(a) * r * (1 - a * .012)); z = (1 - Math.cos(a)) * r * (1 - a * .012); } for (let i = 0; i <= nx; i++) p.setXYZ((ny - j) * (nx + 1) + i, (i / nx - .5) * LW, y, z + .02 * Math.sin(i * .5 + sway) * k); } p.needsUpdate = true; g.computeVertexNormals(); }; mesh.userData.open(0); return mesh;
 }

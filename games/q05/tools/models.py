@@ -155,26 +155,16 @@ def whale():
     edge=lambda z:-.30+.20*ss(.2,2.2,z)-.20*ss(-.2,-1.6,z)
     def disp(p):
         z=p[:,2]; t=ss(edge(z)-.02,edge(z)-.14,p[:,1])*ss(-1.4,-.7,z); a=np.arctan2(p[:,0],-(p[:,1]-.1)); return -.022*t*ss(.45,.95,C(a*19))
-    P=[]
-    for u in np.linspace(-1,1,17):       # 大きな口の線
-        a=u*1.30; y=-.10-.17*(1-u*u)**1.0+.10*abs(u)**6; r=3.; q=np.array([[S(a)*r,y,.6+C(a)*r]],F); dr=np.array([-S(a),0,-C(a)],F)
-        for _ in range(140):
-            d=float(m.dist(q)[0]); q[0]+=dr*max(d*.75,.0008)
-            if d<.002: break
-        P.append(tuple(float(x) for x in q[0]))
-    m.tube(P,lambda t:.026*(1-.4*abs(2*t-1)**4),'#1f3f68','root',k=.008,kc=.01,n=44,kb=.05)
     def paint(v,n,c):
-        z=v[:,2]; dk=np.linalg.norm(c-hexc('#1f3f68'),axis=1)<.12
-        t=ss(edge(z)+.015,edge(z)-.015,v[:,1])*(np.abs(v[:,0])<1.34)*(z>-2.1)*(1-ss(-1.5,-2.1,z)); t=np.where((np.abs(v[:,0])>1.12)&(z<.95)&(v[:,1]<-.35),0,t)
-        c2=mix(c,hexc('#f7ecd6'),t); a=np.arctan2(v[:,0],-(v[:,1]-.1)); c2=mix(c2,hexc('#c9c7cc'),t*ss(.55,.95,C(a*19))*ss(-1.4,-.7,z)*.55)
+        z=v[:,2]; t=ss(edge(z)+.05,edge(z)-.05,v[:,1])*(np.abs(v[:,0])<1.34); c2=c   # 腹の白と口の線は src/gfx.js のシェーダーで描く
         s=noise3(v*2.6,5); c2=mix(c2,hexc('#6fa8e0'),ss(.70,.76,s)*ss(.25,.7,v[:,1])*(1-t)*.8)
         c2=mix(c2,hexc('#5f9ddb'),(1-t)*ss(.2,1.2,v[:,1])*.28)
         for x in (-1,1):
             q=np.sqrt((v[:,0]-x*1.02)**2+((v[:,1]-.02)*1.3)**2+(z-1.72)**2); c2=mix(c2,hexc('#f59f9f'),ss(.25,.12,q)*.85)
-        return np.where(dk[:,None],c,c2)
+        return c2
     m.paint=paint; m.disp=disp
     m.marks={'eyes':[['root',-1.02,.30,1.50,.19],['root',1.02,.30,1.50,.19]],'blow':[0,1.22,.55]}
-    return m.mesh((-2.4,-1.25,-4.1),(2.4,1.75,2.6),260,44000,aoR=1.4)
+    return m.mesh((-2.4,-1.25,-4.1),(2.4,1.75,2.6),240,30000,aoR=1.4)
 
 # ------------------------------------------------------------------ カモメ / 小魚
 def gull():
@@ -242,7 +232,7 @@ def rocks():
     m=Model('rocks'); K='#b89a8c'
     for c,r in (((6.9,.3,-1.3),(1.75,1.55,1.5)),((6.35,.9,-1.05),(1.42,1.42,1.18)),((8.3,.1,-.4),(1.4,1.2,1.3)),((4.6,.1,-.15),(1.38,1.20,1.12)),((5.5,0,.75),(1.1,.75,.7)),((2.95,-.25,-1.25),(1.28,.92,1.08)),((5.2,-.2,-1.9),(1.3,.9,.9)),((7.6,1.6,-2.1),(.95,1.25,.8)),((8.6,1.0,-1.8),(.9,1.1,.9))): m.ell(c,r,K,k=.35)
     for (x,y,z,rx,rz) in POOLS:   # 平らな縁とくぼみ
-        m.fn((lambda x,y,z,rx,rz:lambda p:(np.hypot((np.hypot((p[:,0]-x)/rx,(p[:,2]-z)/rz)-1.16)*min(rx,rz),(p[:,1]-(y-.06))*.9)-.20).astype(F))(x,y,z,rx,rz),K,k=.16)
+        m.fn((lambda x,y,z,rx,rz:lambda p:(np.hypot((np.hypot((p[:,0]-x)/rx,(p[:,2]-z)/rz)-1.16)*min(rx,rz),(p[:,1]-(y-.12))*.75)-.17).astype(F))(x,y,z,rx,rz),K,k=.42)
         m.ell((x,y+1.02,z),(rx*1.28,.86,rz*1.30),K,op='s',k=.05)
         m.ell((x,y+.02,z),(rx,.50,rz),'#8fb6a8',op='s',k=.09,kc=.12)
     # 注ぎ口：1→2, 2→3, 3→海
