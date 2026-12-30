@@ -1,12 +1,12 @@
 // バランスの測定と判定。
 //  測る：   node core/balance.mjs --game m09 --who idle,one,childA,childB,childC --seeds 1-6 [--set birdIdle=2,rest=16] [--secs 180] --out results/x.json
 //  判定：   node core/balance.mjs --game m09 --judge results/x.json
-import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, loadGame, openGame, closeBrowser, pool, argv } from './run.mjs';
 const INJECT = [join(ROOT, 'core/ops.js'), join(ROOT, 'core/hands.js')];
-export const loadBalance = async id => { const game = await loadGame(id), B = (await import(pathToFileURL(join(game.dir, 'balance.mjs')))).default; game.params = B.params; return { game, B }; };
+export const loadBalance = async id => { const game = await loadGame(id), B = (await import(pathToFileURL(join(game.dir, 'balance.mjs')))).default; game.params = B.params; const L = join(game.dir, 'lines.json'); if (!(B.lines && B.lines.length) && existsSync(L)) B.lines = JSON.parse(readFileSync(L)); return { game, B }; }; // 判定の線は games/<id>/lines.json
 
 // jobs: [{ who, seed, values, tweak, mutate, tag }]
 export async function measure(id, jobs, { secs = 180, par = 4, keepSeries = false, open = {} } = {}) {
