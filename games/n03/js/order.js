@@ -100,11 +100,11 @@ function guestSpot(out) { const p = Ord.px('guest'); return out.copy(oW(p.x, H *
 // ── さわる ──
 function optHit(x, y) { let b = null, bd = 9; const n = Ord.live().length, r = Math.min(oc() * .66, (Ord.sp || oc()) * .5); for (const o of Ord.opts) { if (o.st !== 'on') continue; const d = Math.hypot(o.x - x, (o.y - y) * .92) / r; if (d < bd) { bd = d; b = o; } } return { o: b, d: bd, n }; }
 const oBase = () => oc() * .98; // お皿の、もとの吸いつく範囲
-function giveDist(x, y) { const c = oBase(), p = Ord.px('plate'), g = Ord.px('guest'); return Math.min(Math.hypot(x - p.x, y - p.y) / c, Math.hypot(x - g.x, (y - g.y) * .75) / (c * 1.15)); }
+function giveDist(x, y) { const c = oBase(), p = Ord.px('plate'), g = Ord.px('guest'); return Math.min(Math.hypot(x - p.x, y - p.y) / c, Math.hypot(x - g.x, (y - g.y) * .75) / (c * 1.15), Math.hypot(x - Ord.px('bubble').x, y - Ord.px('bubble').y) / (c * 1.1)); } // お皿・お客・ふきだしの絵、どこで放しても とどく
 function again() { const q = Ord.q; Ord.bub.v += 4; Ord.partV = 1; q.a.setMood('happy', .8); q.bob.v += 1.6; Snd.voice(q.a.voice[0], q.a.voice[1], .6); } // もういちど、ほしい物を見せる
 function ordZone(x, y) { // 窓口で さわった物の名前
-  const O = Ord, h = optHit(x, y); if (h.o && h.d < Sup.range()) return { kind: 'odish', o: h.o, over: h.d > 1 }; const c = oc(), b = O.px('bubble'), p = O.px('plate'), g = O.px('guest'), k = O.px('back');
-  if (Math.hypot((x - b.x) * .8, y - b.y) < c * .95) return { kind: 'obubble' }; if (Math.hypot(x - p.x, y - p.y) < c * .85) return { kind: 'oplate' }; if (Math.hypot(x - g.x, (y - g.y) * .8) < c * 1.25) return { kind: 'oguest' }; if (h.o && h.d < 1.9) return { kind: 'onear', o: h.o }; if (x > W * .72 && y < H * .66) return { kind: 'oback' }; return { kind: 'omist' };
+  const O = Ord, h = optHit(x, y); if (h.o && h.d <= 1) return { kind: 'odish', o: h.o, over: false }; const c = oc(), b = O.px('bubble'), p = O.px('plate'), g = O.px('guest'), k = O.px('back');
+  if (Math.hypot((x - b.x) * .8, y - b.y) < c * .95) return { kind: 'obubble' }; if (Math.hypot(x - p.x, y - p.y) < c * .85) return { kind: 'oplate' }; if (Math.hypot(x - g.x, (y - g.y) * .8) < c * 1.25) return { kind: 'oguest' }; if (h.o && h.d < Sup.range()) return { kind: 'odish', o: h.o, over: true }; if (h.o && h.d < 1.9) return { kind: 'onear', o: h.o }; if (x > W * .72 && y < H * .66) return { kind: 'oback' }; return { kind: 'omist' };
 }
 function ordDown(p) {
   const O = Ord, h = ordZone(p.x, p.y), demo = p.id === 'demo'; p.mode = 'ord'; O.idle = demo ? O.idle : 0; O.tk = h.kind;
@@ -116,7 +116,7 @@ function ordDown(p) {
 function ordMove(p) { if (p.back && p.far > 40) p.back = 0; const o = p.o; if (!o || o.st !== 'hold') return; if (p.far > 14) { o.drag = 1; o.tx = p.x; o.ty = p.y - oc() * .16; } Ord.idle = 0; }
 function ordUp(p) {
   const O = Ord, o = p.o, demo = p.id === 'demo'; if (p.near) { if (!p.cancel && !pointers.size && (time - p.t0 < .7 || p.far > 60) && O.st === 'pick' && O.busy <= 0) Sup.stumble('offset'); return; } if (p.back) { if (O.on && O.st === 'pick' && O.busy <= 0) laterOrder(); return; } if (!o || o.st !== 'hold') return; p.o = null; const back = () => { o.st = 'on'; o.drag = 0; o.s.v += 3; }; if (!O.opts.includes(o)) return; if (!O.on || O.st !== 'pick' || O.busy > 0) { back(); return; } // べつの指が 先にわたしていたら、もどすだけ
-  if (p.cancel) { back(); return; } if (!o.drag || Math.hypot(p.x - o.hx, p.y - o.hy) < oc() * .62) { offer(o, p.over, demo); return; } // タップ（指が すこし すべっても タップ）
+  if (p.cancel) { back(); return; } if (!o.drag || p.far < oc() * .62) { offer(o, p.over, demo); return; } if (Math.hypot(p.x - o.hx, p.y - o.hy) < oc() * .8) { back(); Snd.pop(0); if (!demo) Sup.rec('cancel'); return; } // 気がついて 元のお皿へ もどした // タップ（指が すこし すべっても タップ）
   const d = giveDist(p.x, p.y); if (d < Sup.range()) { offer(o, p.over || d > 1, demo); return; } back(); Snd.boing(); if (demo) return; if (d < 2.6 && (o.hy - p.y) > (o.hy - O.px('plate').y) * .3) { O.ringT = 1.6; Sup.stumble('offset'); } else Sup.rec('cancel');
 }
 function offer(o, over, demo) { const O = Ord; o.st = 'give'; o.t = 0; o.fx = o.x; o.fy = o.y; o.drag = 0; O.busy = 9; if (demo) O.hand = true; else { O.mine = true; Sup.rec('give', { ok: o.ok ? 1 : 0 }); } if (o.ok) { if (!demo) Sup.right(over); else if (O.mine) Sup.as = true; } else o.bad = 1; Snd.pop(3); }
@@ -129,7 +129,7 @@ function toCakeOrBowl(o) { // ちがった物も むだにならない：飾り�
   const g = Game, w = oW(o.x, o.y, .5); if (o.kind === 'top') { const s = autoSpot(); if (s) addDeco(o.v, s, w, oc() * oK() * .7); else fx.burst(w, 8, { types: [1], v: 1 }); return; } const c = new Candy(o.v, BOWL.x, BOWL.y + 3, w); c.s.x = .6; if (g.q.length < QMAX - 1) { c.st = 'bowl'; c.bt = 0; c.bd = .85; c.from = w.clone(); } else { const s = findSpot(.6 * zf(), null); c.hx = s.x; c.hy = s.y; } g.clouds.push(c);
 }
 function doneOrder() { // できた！ お客に わたして、おれいに 島の雲を ひとちぎり もらう
-  const O = Ord, q = O.q, o = O.gift; O.st = 'thanks'; O.t = 0; O.gave = 0; Sup.finish(O.hand && !O.mine); q.a.setMood('joy', 3); q.a.jump(3); later(.55, () => { q.a.jump(2.2); q.bob.v += 1.5; }); q.cheer = 1.6; Snd.thanks(); baker.cheer = 1.4; baker.a.setMood('joy', 2); baker.hs.v += 4; const p = O.px('plate'); fx.burst(oW(p.x, p.y - oc() * .3, .8), 16, { types: [2, 1, 3], v: 1.7, size: .8, g: .4, colors: [0xff9ec4, 0xffe08a, 0xffffff, 0xbfe0ff] }); later(.5, () => { if (Game.phase === 'make') hello(q, 4); }); O.cupT = 0; O.gift = o;
+  const O = Ord, q = O.q, o = O.gift; O.st = 'thanks'; O.t = 0; O.gave = 0; if (O.hand) Sup.as = true; Sup.finish(O.hand && !O.mine); q.a.setMood('joy', 3); q.a.jump(3); later(.55, () => { q.a.jump(2.2); q.bob.v += 1.5; }); q.cheer = 1.6; Snd.thanks(); baker.cheer = 1.4; baker.a.setMood('joy', 2); baker.hs.v += 4; const p = O.px('plate'); fx.burst(oW(p.x, p.y - oc() * .3, .8), 16, { types: [2, 1, 3], v: 1.7, size: .8, g: .4, colors: [0xff9ec4, 0xffe08a, 0xffffff, 0xbfe0ff] }); later(.5, () => { if (Game.phase === 'make') hello(q, 4); }); O.cupT = 0; O.gift = o;
 }
 function islandCloud(q) { const k = ISLES.indexOf(q.isl), s = findSpot(.6 * zf(), null), from = V3(q.p.x, q.p.y, q.p.z), c = new Candy(ISL_HUE[k], s.x, s.y, from, 3 + k); c.s.x = .25; c.v.set(rr(-1, 1), 3.4, -2); Game.clouds.push(c); fx.burst(from, 12, { types: [0, 0, 1], v: 1.3, size: .9, colors: [HUES[ISL_HUE[k]], 0xffffff], g: 0 }); Snd.poof(); Snd.notice(k); q.isl.gl = 1; q.ride && (q.bob.v -= 3); }
 
