@@ -3,6 +3,8 @@
 Object.assign(QUIET, {
   kindleGap: 1.45,   // 明かりは一つずつ灯る（連打しても、順番に）
   majorGap: 0.9,     // 大きな変化どうしの最短間隔（秒）
+  lull: 1.7,         // 影の気配は、大きめの音からこれだけ間をおいて（秒）
+  lullMax: 1.2,      // ただし、待つのはここまで
   microAfter: 3.4,   // これだけ何も起きなければ、小さな変化を一つ
   maxWalk: 1.3,      // 動物の最高速度（m/s）
   maxGlide: 2.0,     // すべる・飛ぶときの最高速度（m/s）
@@ -15,7 +17,7 @@ const AZ = Math.PI / 180;
 const Game = (() => {
   const S = {
     t: 0, phase: 'play', phaseT: 0, seed: 1, night: 0, lamps: [], animals: [], queue: [], kindleCd: 0, cells: [], cov: 0,
-    pointers: new Map(), activity: 0, hush: 1, lastEvent: 0, lastMajor: -9, lastInput: 0, waveT: 14, waveX: -99, rise: 0, fall: 0, fallV: 1, aur: 0,
+    pointers: new Map(), activity: 0, hush: 1, lastEvent: 0, lastMajor: -9, loud: -9, lastInput: 0, waveT: 14, waveX: -99, rise: 0, fall: 0, fallV: 1, aur: 0,
     crystals: [], stars: 0, starList: [], stamps: [], newStamps: [], clearTrace: true, sprites: [], puffs: [], shoot: null, constel: {}, fade: 1, fadeTo: 0, moon: 0, moonAsk: 0, lift: 0, liftTo: 0, warmth: 0,
     dark: null, log: [], lampSeq: 0, title: 1, holdBreath: 0, skyTouch: { az: 0, el: 0, w: 0 }, count: { taps: 0, drags: 0, moved: 0, pets: 0 }
   };
@@ -47,8 +49,10 @@ const Game = (() => {
   const skyAt = (px, py) => { const d = ray(px, py); return { az: Math.atan2(d[0], -d[2]), el: Math.asin(d[1]) }; };
 
   // ---- 記録と「ひとつずつ」の指揮 ----
-  function ev(name, cls = 'major', data) { S.log.push([+S.t.toFixed(2), cls, name, data]); if (S.log.length > 6000) S.log.splice(0, 1000); S.lastEvent = S.t; if (cls === 'major') S.lastMajor = S.t; }
+  const LOUD = new Set(['kindle', 'found', 'touchLamp', 'touchAnimal', 'crystal', 'lift', 'iceSong', 'wave']);
+  function ev(name, cls = 'major', data) { S.log.push([+S.t.toFixed(2), cls, name, data]); if (S.log.length > 6000) S.log.splice(0, 1000); S.lastEvent = S.t; if (cls === 'major') S.lastMajor = S.t; if (LOUD.has(name)) S.loud = S.t; }
   const free = () => S.t - S.lastMajor > QUIET.majorGap;
+  const lull = (a, dt) => S.t - S.loud > QUIET.lull || (a.lw = (a.lw || 0) + dt) > QUIET.lullMax; // 前の音の余韻が消えるのを待ってから、気配を出す。にぎやかなときも、待つのは lullMax まで
 
   // 木の枝先（手前がわ）の席。f: 木の高さの割合  side: 左右
   const treeH = t => (t.kind === 'fir' ? 3.8 : t.kind === 'fir2' ? 2.9 : 3.0) * t.s;
@@ -229,7 +233,7 @@ const Game = (() => {
       crouch = .55; earDown = .45; a.eyeT -= dt; a.eye = damp(a.eye, a.eyeT > 0 ? 1 : 0, 2.2, dt);
       if (a.sp === 'kit') { const r = S.animals[0]; if (r.found && r.stT > 1.5 && r.st !== 'greet' && calm > .4) { a.stT = 9; if (free()) { reveal(a); } } }
       else if (a.sp === 'bird' && a.bi > 0) { const b = S.animals.find(o => o.sp === 'bird' && o.bi === 0); if (b.found && b.st !== 'greet' && b.stT > .5 + a.bi * 1.1 && free()) reveal(a); }
-      else if (m > .20 && free()) { setSt(a, 'shadow'); a.wait = 0; if (!a.shadowSeen) { a.shadowSeen = true; ev('shadow', 'major', a.sp); Sound.shadow(a.sp, panOf(a.x)); } }
+      else if (m > .20 && free() && lull(a, dt)) { a.lw = 0; setSt(a, 'shadow'); a.wait = 0; if (!a.shadowSeen) { a.shadowSeen = true; ev('shadow', 'major', a.sp); Sound.shadow(a.sp, panOf(a.x)); } }
     } else if (a.st === 'shadow') { // 影だけ見えている。静かにしていると出てくる
       a.eye = damp(a.eye, .35, 1.2, dt); crouch = .4 * (1 - calm); earDown = 1 - calm;
       if (m < .09) { setSt(a, 'hidden'); }
