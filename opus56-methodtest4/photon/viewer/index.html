@@ -41,7 +41,7 @@ dialog canvas{position:absolute;inset:0;width:100%;height:100%;display:block;tou
 .cap{max-width:50em;margin:8px 0 0}.num{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 h2{font:600 26px/1.5 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;margin:72px 0 8px}
 section>p{max-width:46em;margin:0 0 20px;color:var(--soft)}
-.row{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:12px}.row figure{margin:0}.row img{display:block;width:100%;border-radius:8px}
+.row{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:12px}.row figure{margin:0}.row img{display:block;width:100%;height:auto;border-radius:8px;background:var(--panel)}
 figcaption{font-size:14px;line-height:1.65;margin-top:7px;color:var(--soft)}figcaption b{color:var(--ink);font-weight:600;display:block}
 .tw{overflow-x:auto}table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;min-width:620px}th,td{text-align:left;padding:9px 22px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:500}
 @media(max-width:720px){header{padding-top:32px}.row{grid-template-columns:1fr}.ctl .big{margin-left:0}}
@@ -67,7 +67,7 @@ const src=(s,k)=>`img/${s.id}${k==='on'?'':'_'+k}.jpg`,org=(s,k)=>`full/${s.id}$
 D.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<img src="img/${s.id}_s.jpg" alt="" loading="lazy">${s.name}`;b.onclick=()=>show(i);$('pick').append(b)});
 function fit(){const s=D[cur],w=$('stage').clientWidth,h=Math.max(360,innerHeight*.86);const k=Math.min(w/s.w,h/s.h);$('frame').style.width=s.w*k+'px';$('frame').style.height=s.h*k+'px'}
 function show(i){cur=i;const s=D[i];[...$('pick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('cap').textContent=s.cap;$('num').textContent=s.num;
-$('org').innerHTML='劣化なしの原画　'+['on','off'].filter(k=>s.org[k]).map(k=>`<a href="${org(s,k)}" target="_blank" rel="noopener" style="color:inherit">${TAG[k]}（${mb(s.org[k])}）</a>`).join('　');$('org').hidden=!s.org.on;fit();draw()}
+$('org').innerHTML='劣化なしの原画　'+['on','off'].filter(k=>s.org[k]).map(k=>`<a href="${org(s,k)}" target="_blank" rel="noopener" style="color:inherit">${TAG[k]}（${mb(s.org[k])}）</a>`).join('　')+`　<a href="compare/${s.id}.jpg" target="_blank" rel="noopener" style="color:inherit">並べた比較画像</a>`;$('org').hidden=!s.org.on;fit();draw()}
 function draw(){const s=D[cur],solo=mode!=='cmp';$('frame').classList.toggle('solo',solo);const k=solo?mode:'off';$('off').src=src(s,k);$('off').alt=s.name;if(!solo){$('on').src=src(s,'on');$('on').alt=s.name+'（フォトンあり）'}
 $('tl').textContent=solo?TAG[mode]:TAG.on;$('tr').textContent=TAG.off;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
 function cut(v){split=Math.min(100,Math.max(0,v));$('frame').style.setProperty('--x',split+'%');$('rng').value=split}
@@ -85,7 +85,7 @@ function clamp(){const s=D[cur];k=Math.min(kmax(),Math.max(base(),k));const w=s.
 function scale(f,px,py){const o=k;k=Math.min(kmax(),Math.max(base(),k*f));x=px-(px-x)*k/o;y=py-(py-y)*k/o;clamp();paint()}
 function need(){const s=D[cur],id=s.id;for(const q of mode==='cmp'?['on','off']:[mode]){if(pics[q])continue;const p=pics[q]={},lo=new Image;lo.onload=()=>{if(!p.im){p.im=lo;paint()}};lo.src=src(s,q);
 if(!s.org[q])continue;busy++;const hi=new Image;hi.src=org(s,q);hi.decode().then(()=>{if(D[cur].id===id){p.im=hi;p.hi=1}}).catch(()=>{p.no=1}).finally(()=>{busy--;paint()})}}
-function zoom(){const o=$('dlg');pics={};W=0;o.showModal();document.documentElement.style.overflow='hidden';size();whole();cutX=x+D[cur].w*k*split/100;need();cv.focus({preventScroll:true})}
+function zoom(){const o=$('dlg');pics={};W=0;$('zn').textContent=D[cur].name;$('zs').textContent='';o.showModal();document.documentElement.style.overflow='hidden';size();whole();cutX=x+D[cur].w*k*split/100;need();cv.focus({preventScroll:true})}
 $('dlg').onclose=()=>{document.documentElement.style.overflow='';if(mode==='cmp')cut((cutX-x)/(D[cur].w*k)*100);pics={};cv.width=cv.height=1};
 function paint(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;if($('dlg').open)frame()})}
 function label(t,l,r,yy){cx.font='14px "Hiragino Sans","Noto Sans JP",sans-serif';const w=cx.measureText(t).width+24,X=l!=null?l:r-w;if(X<4||X+w>W-4)return;cx.fillStyle='oklch(.235 .034 232/.82)';cx.beginPath();if(cx.roundRect)cx.roundRect(X,yy,w,30,15);else cx.rect(X,yy,w,30);cx.fill();cx.fillStyle='oklch(.935 .022 82)';cx.textBaseline='middle';cx.fillText(t,X+12,yy+16)}
@@ -103,6 +103,8 @@ cv.onpointerup=cv.onpointercancel=e=>{if(!P.delete(e.pointerId)||P.size||mv>10||
 cv.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)},{passive:false});
 cv.onkeydown=e=>{const q=e.key;if(q==='+'||q===';'||q==='=')scale(1.4,W/2,H/2);else if(q==='-')scale(1/1.4,W/2,H/2);else if(q==='0')whole();else if(q==='ArrowLeft'||q==='ArrowRight'){cutX+=q==='ArrowLeft'?-W/60:W/60;clamp();paint()}else return;e.preventDefault()}}
 $('big').onclick=zoom;$('zx').onclick=()=>$('dlg').close();$('z1').onclick=()=>scale(1/1.5,W/2,H/2);$('z2').onclick=()=>scale(1.5,W/2,H/2);$('zf').onclick=whole;show(0);
+// 実験の図は、画面に近づいてから読む（loading=lazy は、かなり手前で全部読んでしまう）
+{const o=new IntersectionObserver(L=>L.forEach(e=>{if(e.isIntersecting){e.target.src=e.target.dataset.src;o.unobserve(e.target)}}),{rootMargin:'400px'});document.querySelectorAll('img[data-src]').forEach(i=>o.observe(i))}
 </script>
 </body>
 </html>
