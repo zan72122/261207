@@ -16,7 +16,7 @@ const out = { mode, seed: +seed };
 if (voyage) {
   const mem = []; out.secs = [];
   for (let v = 0; v < 2; v++) { for (let s = 0; s < 4; s++) { out.secs.push(Math.round(await g.p.evaluate(() => finish()))); await g.step(60); const m = await g.draw(); mem.push(`${m.geometries}/${m.textures}`); }
-    await g.step(400); const f = await g.st(); if (f.phase !== 'finale') out.noFinale = f; await g.p.evaluate(() => tap(500, 400)); await g.step(160); const a = await g.st(); if (a.stage !== 0 || a.jewels) out.noAgain = a; }
+    await g.step(400); const f = await g.st(); if (f.phase !== 'finale') out.noFinale = f; await g.p.evaluate(() => tap(500, 400)); await g.step(400); if ((await g.st()).phase !== 'finale') out.skipped = true; /* びん以外を触っても終わらない */ await g.p.evaluate(() => { const G = __q06.G, b = G.bottle.position, q = G.screen(b.x, 0.3, b.z); tap(q.x, q.y); }); await g.step(260); const a = await g.st(); if (a.stage !== 0 || a.jewels) out.noAgain = a; }
   out.mem = mem.join(' ');
 } else {
   const rnd = `let q=${seed}*7919+13; const R=()=>((q=Math.imul(q^q>>>15,2246822519)+0x9e3779b9|0),((q^q>>>13)>>>0)/4294967296);`;
