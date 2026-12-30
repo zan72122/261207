@@ -43,7 +43,7 @@ void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;bool back=!gl_
  float fd=1.-smoothstep(.0003,.0014,px);float wv=(sin(q.x*7000.)*sin(q.y*7000.))*fd;al*=1.+.05*wv;float hh;vec4 e=emb(vec2(vU.x*uDim.y,q.y),px,hh);float st=1.-smoothstep(.0004,.0018,px);vec3 ec=e.rgb*(1.+.22*st*sin((q.x+q.y)*2600.));if(!back)al=mix(al,ec,e.a);
  vec3 tr=al*.20;float ro=.54;vec3 f0=vec3(.032,.036,.050);float an=2.4;if(back){al=${V(.36,.105,264)}*(.9+.2*mo);f0=vec3(.02);ro=.6;}
  float cr=fbm(vec2(vU.x*150.,t*14.))-.47;n=bmp(vP,n,cr*.0016*(1.-smoothstep(.002,.012,px))+hh*.0006*(1.-smoothstep(.0006,.003,px))*(back?0.:1.));if(!back)ro=mix(ro,.50,e.a);
- float ao=mix(.55,1.,smoothstep(.0,.10,t));if(back)ao*=.45+.3*t;vec3 c=clothL(al,tr,n,g,normalize(vT),vP,v,ro,f0,an,al*1.1,ao);o=vec4(fog(c,vP),1.);}`;
+ float ao=mix(.55,1.,smoothstep(.0,.10,t));if(back)ao*=.45+.3*t;vec3 c=clothL(al,tr,n,g,normalize(vT),vP,v,ro,f0,an,al*.45,ao);o=vec4(fog(c,vP),1.);}`;
 const LINEN=`in vec3 vP,vN,vT;in vec2 vU;`+CLOTHL+`void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFacing)n=-n;vec3 g=n;float px=d*uPix;float ln=mix(uDim.x,uDim.y,vU.y);vec2 q=vec2(vU.x*ln,vU.y*uDim.z);float fd=1.-smoothstep(.0002,.0010,px);
  vec2 k=q*2600.;float slub=vn(vec2(q.x*2600.,q.y*60.))*vn(vec2(q.x*60.,q.y*2600.));float wv=(sin(k.x)*sin(k.y))*fd;vec3 al=${V(.925,.022,84)}*(.96+.05*wv+.10*(slub-.25)*fd);vec3 tr=al*vec3(.62,.50,.36)*step(.76,uG0);
  float ga=smoothstep(.16,.0,vU.y)+smoothstep(uG0,1.,vU.y);float r=vn(vec2(vU.x*uDim.x*260.,3.))*.6+vn(vec2(vU.x*uDim.x*520.,9.))*.4;float cr=fbm(vec2(q.x*70.,q.y*26.))-.47;n=bmp(vP,n,((r-.5)*.0030*ga+cr*.0022)*(1.-smoothstep(.0015,.008,px))+wv*.00003);
