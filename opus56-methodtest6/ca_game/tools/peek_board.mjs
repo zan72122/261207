@@ -1,0 +1,3 @@
+import { STAGES, PLAZA, makeBoard } from '../src/gen/board.js'; const [s, seed] = process.argv.slice(2).map(Number); const st = [...STAGES, PLAZA][s], b = makeBoard(st, seed);
+const m = b.grid.slice(), ch = {}; b.small.forEach(o => ch[o.cell] = '.'); b.big.forEach(o => ch[o.cell] = 'B'); b.animals.forEach(o => ch[o.cell] = 'a'); ch[b.start.cell] = 'S'; ch[Math.floor(b.goal.z / 1.3) * b.w + Math.floor(b.goal.x / 1.3)] = 'G';
+for (let y = 0; y < b.h; y++) console.log(Array.from({ length: b.w }, (_, x) => ch[y * b.w + x] || (m[y * b.w + x] ? '█' : ' ')).join('')); console.log('tries', b.tries, 'dead', b.dead.map(d => d.back.toFixed(0)).join(' '), 'span', b.span.toFixed(0), 'area', b.area);
