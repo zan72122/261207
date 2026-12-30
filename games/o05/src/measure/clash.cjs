@@ -6,17 +6,18 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const ROOT = path.join(__dirname, '..', '..');
 
 /* ---------------- runs inside the page ---------------- */
-function play({ seed, roles, follow, secs, start }) {
+function play({ seeds, ...rest }) { return seeds.map((seed) => pair({ seed, ...rest, start: seed % 2 }));
+function pair({ seed, roles, follow, secs, start }) {
   const swap = roles === 'swap', NEAR = 110; // points: 2.3 cm on an 11-inch iPad, two hands are in each other's way
-  const o = window.__o05, at = (x, y, z) => { const [a, b] = o.toScreen(x, y, z); return { x: a, y: b }; };
+  const o = window.__o05, at = (x, y, z) => { const [a, b] = o.toScreen(x, y, z); return { x: a, y: b }; }, was0 = { ...o.G.ev };
   let r = seed * 7919 + 13;
   const R = (a = 1, b) => { r = (r * 16807) % 2147483647; const u = r / 2147483647; return b === undefined ? u * a : a + u * (b - a); };
   let gr = seed * 104729 + 7; // the game has dice of its own, so that both designs see the same people
   Math.random = () => { gr = (gr * 16807) % 2147483647; return gr / 2147483647; };
   const gauss = (s) => (R() + R() + R() + R() - 2) * 1.73 * s;
   const u = 834 / 10.1; // pixels per unit
-  let nid = 1, clock = 0, shop = 0;
-  const out = { same: 0, tangle: 0, item: 0, basket: 0, blind: 0, lost: 0, wrong: 0, acts: 0, split: 0, nearSwap: 0, swaps: 0, got: 0, hands: 0, times: [] };
+  let nid = (window.fid = (window.fid || 0) + 1e6), clock = 0, shop = 0;
+  const out = { same: 0, tangle: 0, item: 0, basket: 0, blind: 0, lost: 0, wrong: 0, acts: 0, split: 0, nearSwap: 0, swaps: 0, got: 0, hands: 0, slip: 0, times: [] };
   let near = false;
   const mk = (name, side, role) => ({ name, side, role, want: role, wait: R(0.2, 0.8), f: null, last: null, lastT: -9,
     // Every pair is a different pair: how well they aim, how quick they are, how much the child copies.
@@ -42,7 +43,7 @@ function play({ seed, roles, follow, secs, start }) {
     // Both fingers on one thing although neither meant to?
     let tan = null;
     if (p && q) { if (p.kind === 'pair' && p.obj === q.obj) tan = 'item'; else if (p.kind === 'basket' && q.kind === 'basket') tan = 'basket'; else if (p.kind === 'blind' && q.kind === 'blind' && p.obj === q.obj) tan = 'blind'; }
-    if (tan) { out.tangle++; out[tan]++; out.times.push(+(shop - lastSwap).toFixed(2)); if (shop - lastSwap < 4) out.nearSwap++; a.f.tan = b.f.tan = clock; }
+    if (tan) { out.tangle++; if (!aimed) out.slip++; out[tan]++; out.times.push(+(shop - lastSwap).toFixed(2)); if (shop - lastSwap < 4) out.nearSwap++; a.f.tan = b.f.tan = clock; }
     else if (q && b.f.plan.drag && was && was.b !== undefined && q.kind === 'none') out.lost++;
     const mine = p && (p.kind === plan.kind && (plan.kind !== 'item' || !plan.good || p.obj === plan.good || p.obj.name === plan.good.name));
     mine ? out.got++ : tan || out.wrong++;
@@ -62,6 +63,7 @@ function play({ seed, roles, follow, secs, start }) {
     const ready = o.slots.filter((s) => s.front && s.front.state !== 'top');
     let list = mySide(ready), s = null;
     if (R() < a.mimic * 0.3 && on(b) === 'basket') { const q = bk(1.5); return { kind: 'basket', key: 'basket', x: q.x + (R() < follow ? a.side * 2.07 : R(-1.9, 1.9)) * u, y: q.y, hold: R(0.6, 1.6) }; }
+    { const t = on(b); if (t && t.b && !t.big && R() < a.mimic) { const q = at(t.b.x, t.b.y, t.b.z); return { kind: 'pair', key: t, x: q.x, y: q.y, drag: true }; } } // "I want that one"
     if (R() < a.mimic) { const k = on(b) || (clock - b.lastT < 1.2 && b.last); s = ready.find((q) => slotKey(q) === k); } // children want what the other one has
     s = s || list[(R() * list.length) | 0];
     const q = at(s.x, s.y + 0.45, s.z);
@@ -121,10 +123,14 @@ function play({ seed, roles, follow, secs, start }) {
     o.update(dt);
     clock += dt;
   }
-  out.split = o.G.ev.split || 0;
-  out.both = o.G.ev.both || 0;
+  A.forEach((a) => a.f && lift(a));
+  out.mimic = +A[0].mimic.toFixed(2);
+  out.split = (o.G.ev.split || 0) - (was0.split || 0);
+  out.both = (o.G.ev.both || 0) - (was0.both || 0);
   out.min = shop / 60;
+  out.seed = seed;
   return out;
+}
 }
 
 /* Deliberate cooperation: the second hand means to take the same thing. How often does it work? */
@@ -198,12 +204,12 @@ async function main() {
     if (bad.length) throw new Error(bad[0]);
     return res;
   };
-  const jobs = [], rows = [];
-  const seeds = +(process.env.SEEDS || 12), first = +(process.env.FIRST || 1), secs = +(process.env.SECS || 180);
+  const jobs = [], rows = []; // three pairs play one after the other on the same page
+  const seeds = +(process.env.SEEDS || 12), first = +(process.env.FIRST || 1), secs = +(process.env.SECS || 120);
   if (mode === 'coop') for (const area of [0, 1]) for (let s = first; s < first + seeds; s++) jobs.push([{ area, seed: s }, coop, { seed: s, n: 40 }]);
-  else for (const roles of ['fixed', 'swap', 'free']) for (const area of [0, 1]) for (const follow of (process.env.FOLLOW || '0,0.5,1').split(',').map(Number)) for (let s = first; s < first + seeds; s++) jobs.push([{ roles, area, follow, seed: s }, play, { seed: s, roles, follow, secs, start: s % 2 }]);
+  else for (const roles of ['fixed', 'swap', 'free']) for (const area of [0, 1]) for (const follow of (process.env.FOLLOW || '0,0.5,1').split(',').map(Number)) for (let s = first; s < first + seeds; s += 3) jobs.push([{ roles, area, follow }, play, { seeds: [s, s + 1, s + 2].filter((k) => k < first + seeds), roles, follow, secs }]);
   let k = 0;
-  await Promise.all(Array.from({ length: +(process.env.PAR || 4) }, async () => { while (k < jobs.length) { const [tag, fn, arg] = jobs[k++]; rows.push({ ...tag, ...(await one(tag.area, fn, arg)) }); } }));
+  await Promise.all(Array.from({ length: +(process.env.PAR || 4) }, async () => { while (k < jobs.length) { const [tag, fn, arg] = jobs[k++]; for (const r of [await one(tag.area, fn, arg)].flat()) rows.push({ ...tag, ...r }); } }));
   fs.writeFileSync(process.env.OUT || path.join(__dirname, mode === 'coop' ? 'coop.json' : 'clash.json'), JSON.stringify(rows));
   report(mode, rows);
   await b.close();
@@ -215,7 +221,7 @@ function report(mode, rows) {
     return;
   }
   const key = (r) => [r.roles, r.area ? 'on ' : 'off', r.follow].join(), cells = [...new Set(rows.map(key))].sort();
-  console.log('roles design follow |   n | acts/min | aimed at same | touched same /min (95% CI) | item basket blind | hands close | lost | wrong | both | near swap');
+  console.log('roles design follow |   n | acts/min | aimed at same | touched same /min (95% CI) | item basket blind | not meant | hands close | lost | wrong | both | near swap');
   for (const c of cells) {
     const q = rows.filter((r) => key(r) === c), m = (f) => q.reduce((n, r) => n + f(r) / r.min, 0) / q.length, v = q.map((r) => r.tangle / r.min);
     // Bootstrap over people (seeds), not over touches.
@@ -223,7 +229,7 @@ function report(mode, rows) {
     for (let i = 0; i < 2000; i++) { let s = 0; for (let j = 0; j < v.length; j++) s += v[(rnd() * v.length) | 0]; B.push(s / v.length); }
     B.sort((a, b) => a - b);
     const f = (n, w = 5, d = 2) => n.toFixed(d).padStart(w), sw = q.reduce((n, r) => n + r.nearSwap, 0), tt = q.reduce((n, r) => n + r.tangle, 0);
-    console.log(`${c.replace(/,/g, '    ').padEnd(18)} | ${f(q.length, 3, 0)} | ${f(m((r) => r.acts), 8, 1)} | ${f(m((r) => r.same), 8)} | ${f(m((r) => r.tangle), 6)} (${f(B[50], 4)}–${f(B[1949], 4)}) | ${f(m((r) => r.item))} ${f(m((r) => r.basket))} ${f(m((r) => r.blind))} | ${f(m((r) => r.hands), 11)} | ${f(m((r) => r.lost), 4)} | ${f(m((r) => r.wrong))} | ${f(m((r) => r.both), 4)} | ${sw}/${tt}`);
+    console.log(`${c.replace(/,/g, '    ').padEnd(18)} | ${f(q.length, 3, 0)} | ${f(m((r) => r.acts), 8, 1)} | ${f(m((r) => r.same), 8)} | ${f(m((r) => r.tangle), 6)} (${f(B[50], 4)}–${f(B[1949], 4)}) | ${f(m((r) => r.item))} ${f(m((r) => r.basket))} ${f(m((r) => r.blind))} | ${f(m((r) => r.slip), 9)} | ${f(m((r) => r.hands), 11)} | ${f(m((r) => r.lost), 4)} | ${f(m((r) => r.wrong))} | ${f(m((r) => r.both), 4)} | ${sw}/${tt}`);
   }
 }
 if (process.argv[2] === 'report') report(process.argv[3] === 'coop' ? 'coop' : 'table', JSON.parse(fs.readFileSync(path.join(__dirname, (process.argv[3] === 'coop' ? 'coop' : 'clash') + '.json'))));

@@ -1349,7 +1349,10 @@ function runMarks() {
     else if (p.kind === 'basket') {
       // Each hand has its own grip: the left one, or the right one.
       const o = hold.find((q) => q !== p), s = o ? (p.x < o.x ? -1 : 1) : p.hand ? 1 : -1;
-      ring(W.bk.x + s * (BK.hw + W.bk.d + 0.42), BK.rim + 0.14, LANE + 0.2, 0.56, o ? (s < 0 ? 0 : 1) : p.hand);
+      const grip = (q, r) => ring(W.bk.x + q * (BK.hw + W.bk.d + 0.42), BK.rim + 0.14, LANE + 0.2, r, q < 0 ? 0 : 1);
+      grip(s, 0.56);
+      // The free grip breathes in its own colour: this one is for the other hand. (METHOD2.md: hands meet at the basket.)
+      if (!o && duo()) grip(-s, 0.5 + 0.12 * sin(time * 5));
     }
   }
   for (; n < marks.length; n++) marks[n].visible = false;
@@ -1499,7 +1502,7 @@ function runWishes(dt) {
   g.it.scale.setScalar(0.56);
   g.it.position.set(0, 0.03 + (d.bot - 0.5) * 0.3, 0.24);
   pose(g.it, d);
-  g.position.set(f.c.root.position.x, 6.28, 1.9);
+  g.position.set(sign(f.c.root.position.x) * max(abs(f.c.root.position.x), 2.15), 6.34, 1.9); // clear of the little lamps in the middle
   g.visible = true;
   note('wish');
   S.wish(pan(g.position.x));
@@ -1960,7 +1963,8 @@ function downShop(p, u) {
   if (free) { p.used = true; pickUp(free, p); free.moved = true; free.scooped = false; return; }
   // 4. The basket, with generous edges around both grips, unless the finger is plainly on a cupboard.
   const w = worldAt(x, y, LANE + 1), bk = W.bk, bw = BK.hw + bk.d, dx = abs(w.x - bk.x), inY = w.y < BK.rim + 0.75 && w.y > -0.7, ci = cupAt(x, y);
-  if (dx < bw + 0.95 && inY && !(ci >= 0 && dx > bw + 0.62)) { p.used = true; clash(p, hold[0], 'basket'); grabBasket(p); return; }
+  const grip = AREA && dx < bw + 1.05 && w.y > BK.rim - 0.75; // the whole handle counts as basket, as it looks
+  if (dx < bw + (grip ? 1.05 : 0.95) && inY && (grip || !(ci >= 0 && dx > bw + 0.62))) { p.used = true; clash(p, hold[0], 'basket'); grabBasket(p); return; }
   // 5. The cupboards.
   if (ci >= 0) { const o = [...ptr.values()].find((q) => q !== p && q.kind === 'blind' && q.obj === ci); if (o && !(blinds[ci].open.x > 0.5)) clash(p, o, 'blind'); touchCup(ci, p); return; }
   // 6. A wish: the friend shows where it is.

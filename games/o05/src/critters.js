@@ -152,7 +152,7 @@ const mesh = (geo, cast = true) => {
 export function farFriend(kind, hat) {
   const g = new Group(), at = (x, y, z, r = 0) => new Matrix4().makeRotationZ(r).setPosition(x, y, z);
   const m = new Mesh(G('far' + kind, () => {
-    lod.k = 0.45;
+    lod.k = 0.55;
     const parts = [[bodyGeo(kind), at(0, 0, 0)], [headGeo(kind), at(0, 0.66, 0.02)], [eyeGeo(kind, true), at(0, 0.66 + EYE[kind][1], 0.02)]];
     const arm = armGeo(kind);
     lod.k = 1;
