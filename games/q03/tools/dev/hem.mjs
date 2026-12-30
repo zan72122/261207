@@ -1,13 +1,13 @@
-// 製品の画面で、布のいちばん高い点（腰から）・1こまで布が動いた量（腰から見て）・滑走中の友だちの間隔を測る。node tools/dev/hem.mjs
-import { chromium } from 'playwright';
+// 製品の画面で、布のいちばん高い点（腰から）・1こまで布が動いた量（腰から見て）・足首の高さ・滑走中の友だちの間隔を測る。node tools/dev/hem.mjs
+import { chromium } from 'playwright'; import { J } from '../../src/motion/rig.js';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
 const run = async (o, fast) => { const p = await b.newPage({ viewport: { width: 1194, height: 834 } }); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('file://' + (process.env.Q03_PAGE || new URL('../../index.html', import.meta.url).pathname) + '#dev-pause'); await p.waitForFunction(() => window.__ready || window.__err, null, { timeout: 90000 });
-  const r = await p.evaluate(([o, fast]) => { const { g, tick } = window.__q03; g.look.wear(o); const A = {}, F = [0, 0, 9]; let n = 0, last = null;
+  const r = await p.evaluate(([o, fast, fl, fr]) => { const { g, tick } = window.__q03; g.look.wear(o); const A = {}, F = [0, 0, 9]; let n = 0, last = null;
     while (n < 60 * 78) { const s = g.hero.state; if (n % 40 === 0 && s === 'ready') g.hero.tap(); if (fast && s === 'climb' && n % 18 === 0) g.hero.tap(); g.input.hold = fast && ['walk', 'climb'].includes(s); tick(1 / 60); n++;
       const X = g.look.now.skirt.outer.mesh.geometry.attributes.position.array, h = g.pose.wp[0], q = g.pose.wq[0], yaw = Math.atan2(2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] * q[0] + q[1] * q[1])), c = Math.cos(yaw), w = Math.sin(yaw), now = []; let top = -9, jump = 0;
       for (let k = 109 * 3 * 4; k < X.length; k += 21) { const x = X[k] - h[0], y = X[k + 1] - h[1], z = X[k + 2] - h[2], a = x * c - z * w, d = x * w + z * c; const i = now.length; now.push(a, y, d); if (y > top) top = y; if (last) jump = Math.max(jump, Math.hypot(a - last[i], y - last[i + 1], d - last[i + 2])); } last = now;
-      const S = A[s] ??= { top: [], jump: [] }; S.top.push(top); S.jump.push(jump);
+      const S = A[s] ??= { top: [], jump: [], foot: -9 }; S.foot = Math.max(S.foot, g.pose.wp[fl][1] - h[1], g.pose.wp[fr][1] - h[1]); S.top.push(top); S.jump.push(jump);
       if (s === 'slide') { const f = g.friends.list.filter(f => f.state === 'follow' && f.last === 'slide'); for (let i = 0; i < f.length; i++) for (let j = 0; j < i; j++) { const d = Math.hypot(f[i].p[0] - f[j].p[0], f[i].p[1] - f[j].p[1], f[i].p[2] - f[j].p[2]); F[2] = Math.min(F[2], d); F[0]++; if (d < .3) F[1]++; } } }
     const cm = x => +(x * 100).toFixed(0), pc = (a, f) => +(a.filter(f).length / a.length * 100).toFixed(1);
-    return { 周: g.n, 友だちの最小間隔cm: cm(F[2]), ...Object.fromEntries(['walk', 'climb', 'slide', 'hop'].filter(k => A[k]).map(k => [k, `最高 ${cm(Math.max(...A[k].top))}cm（10cm超 ${pc(A[k].top, x => x > .1)}%）　1こまの動き 最大${cm(Math.max(...A[k].jump))}cm　10cm超 ${pc(A[k].jump, x => x > .1)}%　20cm超 ${pc(A[k].jump, x => x > .2)}%　（${A[k].top.length}こま）`])) }; }, [o, fast]); await p.close(); console.log(['ばら', 'そら', 'すみれ'][o], fast ? '急ぐ' : 'ふつう', JSON.stringify(r, null, 1)); };
+    return { 周: g.n, 友だちの最小間隔cm: cm(F[2]), ...Object.fromEntries(['walk', 'climb', 'slide', 'hop'].filter(k => A[k]).map(k => [k, `最高 ${cm(Math.max(...A[k].top))}cm（10cm超 ${pc(A[k].top, x => x > .1)}%）　1こまの動き 最大${cm(Math.max(...A[k].jump))}cm　10cm超 ${pc(A[k].jump, x => x > .1)}%　20cm超 ${pc(A[k].jump, x => x > .2)}%　足首 最高${cm(A[k].foot)}cm（${A[k].top.length}こま）`])) }; }, [o, fast, J.footL, J.footR]); await p.close(); console.log(['ばら', 'そら', 'すみれ'][o], fast ? '急ぐ' : 'ふつう', JSON.stringify(r, null, 1)); };
 await Promise.all([run(0, true), run(1, true), run(2, true), run(+(process.argv[2] ?? 1), false)]); await b.close();
