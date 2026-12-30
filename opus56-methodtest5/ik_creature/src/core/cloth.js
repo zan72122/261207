@@ -1,5 +1,5 @@
 // スカートの布：輪×段の格子を Verlet＋距離拘束で解く。腰の輪だけが骨盤に留まり、残りは脚・地面・鹿との衝突で決まる。
-import { groundH, solidH } from './terrain.js';
+import { groundH, pushOut } from './terrain.js';
 export class Skirt {
   // ring(θ)->[x,y,z] 腰の輪（静立座標）
   constructor(ring, { NU = 96, NV = 30, len = .955, flare = .39 } = {}) {
@@ -23,7 +23,7 @@ export class Skirt {
   }
   solve() {
     const { NU, NV, p, ds, du } = this; const con = (a, b, L, k, wa) => { a *= 3; b *= 3; const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], l = Math.sqrt(x * x + y * y + z * z) || 1e-9, m = (l - L) / l * k, ka = wa ? 0 : .5, kb = wa ? 1 : .5; p[a] += x * m * ka; p[a + 1] += y * m * ka; p[a + 2] += z * m * ka; p[b] -= x * m * kb; p[b + 1] -= y * m * kb; p[b + 2] -= z * m * kb; };
-    for (let v = 1; v < NV; v++) { const o = v * NU, L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU, dv = ds * this.lf[u]; con(o - NU + u, o + u, dv, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .22); if (v > 1) con(o - 2 * NU + u, o + u, dv * 2, .24, v === 2); } }
+    for (let v = 1; v < NV; v++) { const o = v * NU, hem = Math.max(0, (v - NV + 11) / 10), L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU, dv = ds * this.lf[u]; con(o - NU + u, o + u, dv, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .22 + .30 * hem); if (hem) con(o + u, o + (u + 4) % NU, L * 3.86, .30 * hem); if (v > 1) con(o - 2 * NU + u, o + u, dv * 2, .24 + .4 * hem, v === 2); if (hem) con(o - 4 * NU + u, o + u, dv * 4, .4 * hem); } }
   }
   // 脚に押される分を、膝の一点ではなく「重ね着のペチコートが丸ごとたわむ」形で受ける：段ごとの張り出し量を上下に広げてならし、左右へは cos² で薄める
   bulge(cap) {
@@ -37,7 +37,7 @@ export class Skirt {
       for (const c of cap) { const dx = c[4] - c[0], dy = c[5] - c[1], dz = c[6] - c[2]; let t = ((x - c[0]) * dx + (y - c[1]) * dy + (z - c[2]) * dz) / (dx * dx + dy * dy + dz * dz + 1e-12); t = t < 0 ? 0 : t > 1 ? 1 : t; const X = x - c[0] - dx * t, Y = y - c[1] - dy * t, Z = z - c[2] - dz * t, r = c[3] + (c[7] - c[3]) * t, l2 = X * X + Y * Y + Z * Z; if (l2 < r * r) { const l = Math.sqrt(l2) || 1e-6, k = r / l; x = c[0] + dx * t + X * k; y = c[1] + dy * t + Y * k; z = c[2] + dz * t + Z * k; if (last) { q[i] += (x - q[i]) * .25; q[i + 2] += (z - q[i + 2]) * .25; } } }
       if (this.plane) { const P = this.plane, d = (x - P[0]) * P[2] + (z - P[1]) * P[3] - P[4]; if (d < 0) { x -= P[2] * d; z -= P[3] * d; } }   // 鹿の脇腹・脚の外側の面。布を横へだけ押すので、上がる脚に裾が引っ掛からない
       if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z) || 1e-6; let e = 0; for (const B of this.bg) { const c = (X * B[v * 3] + Z * B[v * 3 + 1]) / r; if (c > 0) e = Math.max(e, B[v * 3 + 2] * c * c); } const m = this.petti(s) + e; if (r < m) { const k = .24 * (m / r - 1); x += X * k; z += Z * k; } }
-      if (v > NV - 15) { const h = solidH(x, z) + .022; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
+      if (v > NV - 15) { const o = pushOut(x, y, z, .030); if (o) { x = o[0]; y = o[1]; z = o[2]; if (last) { q[i] = x - (x - q[i]) * .4; q[i + 1] = y - (y - q[i + 1]) * .4; q[i + 2] = z - (z - q[i + 2]) * .4; } } const h = groundH(x, z) + .022; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
   }
   petti(s) { return .115 + .085 * Math.min(1, s * 2.6) + .225 * s + .020 * Math.sin(Math.PI * s); }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
 }

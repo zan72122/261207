@@ -23,6 +23,18 @@ export function solidH(x, z) {                                          // 障�
   }
   return h;
 }
+// 布の点を倒木・石の外へ出す（m = 布と苔の厚み）。倒木は円柱の法線へ、少し上向きに逃がす
+const _pq = [0, 0, 0];
+export function pushOut(x, y, z, m) {
+  _pq[0] = x; _pq[1] = y; _pq[2] = z; let hit = false;
+  for (const o of OBST) {
+    if (Math.abs(x - o.cx) > o.R || Math.abs(z - o.cz) > o.R) continue;
+    if (o.type !== 'log') { const t = o.top(_pq[0], _pq[2]) + m; if (_pq[1] < t) { _pq[1] = t; hit = true; } continue; }
+    const dx = o.bx - o.ax, dy = o.yb - o.ya, dz = o.bz - o.az, t = Math.max(0, Math.min(1, ((_pq[0] - o.ax) * dx + (_pq[1] - o.ya) * dy + (_pq[2] - o.az) * dz) / (dx * dx + dy * dy + dz * dz))), X = _pq[0] - o.ax - dx * t, Y = _pq[1] - o.ya - dy * t, Z = _pq[2] - o.az - dz * t, d = Math.hypot(X, Y, Z), r = o.r + m;
+    if (d < r) { const e = r - d, l = d || 1e-6, u = X / l, v = Y / l + .55, w = Z / l, k = e / Math.max(.35, (u * X + v * Y + w * Z) / l); _pq[0] += u * k; _pq[1] += v * k; _pq[2] += w * k; hit = true; }
+  }
+  return hit ? _pq : null;
+}
 export function obstructed(x, z, m = 0) {
   for (const o of OBST) {
     if (Math.abs(x - o.cx) > o.R + m || Math.abs(z - o.cz) > o.R + m) continue;

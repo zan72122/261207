@@ -34,17 +34,19 @@ export class GaitPlanner {
     const jf = (hash2(i * 7.3 + 1, k * 1.7) - .5) * .03, jl = (hash2(i * 3.1 + 5, k * 2.9) - .5) * .018;
     let [x, z] = this.path.off(s + f.fwd + jf, this.lane + f.lat + jl);
     // 後肢は同側前肢の足跡をなぞる（direct register）。前の足跡が近ければそちらへ寄せる
-    if (f.register !== undefined) {
+    let front = null; if (f.register !== undefined) {
       const fr = this.feet[f.register], kf = Math.round(k + f.phase + f.duty / 2 - (fr.phase + fr.duty / 2) - (fr.fwd - f.fwd) / this.plan.stride);
-      const p = this.hold(f.register, kf), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), w = .75 * (1 - smooth((d - .10) / .22));
+      const p = front = this.hold(f.register, kf), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), w = .75 * (1 - smooth((d - .10) / .22));
       x += dx * w; z += dz * w;
     }
     // 候補点探索：平らで、足の裏のどの点も障害物に掛からない所を選ぶ（蹄先の1点だけで判定すると、後ろへ伸びる蹄底が石に刺さる）
     const dir = this.path.dir(s + f.fwd), yw = Math.atan2(dir[1], dir[0]) + f.yaw * Math.sign(f.lat), cy = Math.cos(yw), sy = Math.sin(yw), hit = (X, Z, m) => (f.sole || [[0, 0]]).some(([a, b]) => obstructed(X + cy * a - sy * b, Z + sy * a + cy * b, m)); let best = null;
-    for (let a = -8; a <= 8; a++) for (let b = -2; b <= 2; b++) {
+    // 後足は後ろへ 30cm まで探し、まだ離れきらない同じ側の前足の跡を追い越す所を避ける（追い越すと、後脚が前脚を突き抜ける）
+    for (let a = front ? -12 : -8; a <= 8; a++) for (let b = -2; b <= 2; b++) {
       const df = a / 8 * this.search, dl = b / 2 * this.search * .30, X = x + dir[0] * df - dir[1] * dl, Z = z + dir[1] * df + dir[0] * dl;
       const n = groundN(X, Z, .06), dev = df * df * 1.0 + dl * dl * 2.0;
       let c = dev * 40 + (1 - n[1]) * 1.2; if (hit(X, Z, .015)) c += 50; else if (hit(X, Z, .055)) c += .45;
+      if (front) c += 12 * smooth(((X - front.x) * dir[0] + (Z - front.z) * dir[1] - .06) / .10);
       if (!best || c < best.c) best = { c, x: X, z: Z, n };
     }
     const L = this.plan.strideAt(gm);
