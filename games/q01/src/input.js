@@ -7,8 +7,8 @@ export const UX = {
   'dual-snap': { dual: true, snap: true }, 'dual': { dual: true, snap: false }, 'drag-snap': { dual: false, snap: true }, 'drag': { dual: false, snap: false },
 };
 // 834px高のときの値。画面の高さに比例させる
-// enter=宛先の家への吸着 / other=ちがう家への吸着（狭くして、近くの家に吸い寄せられる間違いを防ぐ） / keep=いま寄っている家から離れにくくする幅
-export const SNAP = { item: 46, enter: 92, other: 34, keep: 132, bias: 0.55, slop: 16, slopStrict: 10 };
+// enter=宛先の家への吸着 / other=ちがう家への吸着（0＝家そのものに触れたときだけ。近くの家に吸い寄せられる間違いを防ぐ） / keep=いま寄っている家から離れにくくする幅
+export const SNAP = { item: 46, enter: 92, other: 0, keep: 132, bias: 0.55, slop: 16 };
 
 export class Input {
   constructor(el, cam, mode = 'dual-snap') {
@@ -16,6 +16,10 @@ export class Input {
     const o = { passive: false };
     el.addEventListener('pointerdown', e => { e.preventDefault(); this.down(e); }, o); el.addEventListener('pointermove', e => { e.preventDefault(); this.move(e); }, o);
     for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, e => { e.preventDefault(); this.up(e, k === 'pointercancel'); }, o);
+    // 「離した」の通知が届かなくても、操作が固まらないようにする
+    el.addEventListener('lostpointercapture', e => { if (e.pointerId === this.id) this.release(); }); for (const k of ['blur', 'pagehide']) addEventListener(k, () => this.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
+    document.addEventListener('touchstart', e => { const L = this.late; this.late = null; if (L && e.touches.length === 1 && this.id !== null && this.id !== L.pointerId) { this.release(); this.down(L); } }, o);
+    for (const k of ['touchend', 'click']) document.addEventListener(k, () => this.h && this.h.wake());
     for (const k of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(k, e => e.preventDefault(), o);
   }
   setMode(m) { this.mode = UX[m] ? m : 'dual-snap'; this.ux = UX[this.mode]; }
@@ -39,8 +43,9 @@ export class Input {
   }
   down(e) {
     if (this.id !== null) { // 2本目以降の指は無視。ただし先に触れていたのが「何もつかんでいない手のひら」なら、新しい指に主役を譲る
-      const P = this.press, held = this.h.held(), x = e.clientX, y = e.clientY;
-      if (P && !P.item && this.h.canGrab() && (this.pickItem(x, y) || (held && this.ux.dual && this.pickHouse(x, y, held)))) { if (P.moved) this.h.dragEnd(); this.id = null; this.press = null; this.hover = null; } else { this.ignored++; return; }
+      const P = this.press, held = this.h.held(), x = e.clientX, y = e.clientY, aim = this.h.canGrab() && (this.pickItem(x, y) || (held && this.ux.dual && this.pickHouse(x, y, held)));
+      // 置いたままの指（端を持つ親指・手のひら）からは、いつでも新しい指へ主役を譲る。荷物をつかんでいる指からは、動かず .3秒たったときだけ
+      if (!P || (P.item ? !P.moved && P.t > .3 && aim : !P.moved || aim)) this.release(); else { this.ignored++; this.late = e; return; }
     }
     this.id = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { } const x = e.clientX, y = e.clientY; this.pt = { x, y }; this.idle = 0; this.hover = null; this.h.touch(x, y);
     let it = this.h.canGrab() ? this.pickItem(x, y) : null; const had = this.h.held();
@@ -50,11 +55,14 @@ export class Input {
   }
   move(e) {
     if (e.pointerId !== this.id || !this.press) return; const x = e.clientX, y = e.clientY; this.pt = { x, y }; this.idle = 0; const P = this.press;
-    if (!P.moved && Math.hypot(x - P.x, y - P.y) > (this.ux.snap ? SNAP.slop : SNAP.slopStrict) * this.k) { P.moved = true; this.h.dragStart(P); }
+    if (!P.moved && Math.hypot(x - P.x, y - P.y) > SNAP.slop * this.k) { P.moved = true; this.h.dragStart(P); }
     if (P.moved) { const held = this.h.held(); this.hover = held && !this.h.busy() ? this.pickHouse(x, y, held, this.hover) : null; this.h.drag(x, y, this.hover); }
   }
+  release() { // 配達も歩きも起こさずに、指を離したことにする
+    if (this.id === null) return; const P = this.press, held = this.h.held(); this.id = null; this.press = null; this.hover = null; this.idle = 0; if (!P) return; if (P.moved) this.h.dragEnd(); if (held && (P.moved || P.item)) { if (this.ux.dual) this.h.keep('released'); else this.h.giveBack('released'); }
+  }
   up(e, cancel) {
-    this.h.wake(); if (e.pointerId !== this.id) return; this.id = null; const P = this.press; this.press = null; this.idle = 0; if (!P) return; const x = cancel ? this.pt.x : e.clientX, y = cancel ? this.pt.y : e.clientY, held = this.h.held(), hv = this.hover; this.hover = null;
+    this.h.wake(); if (e.pointerId !== this.id) return; if (cancel) return this.release(); this.id = null; const P = this.press; this.press = null; this.idle = 0; if (!P) return; const x = e.clientX, y = e.clientY, held = this.h.held(), hv = this.hover; this.hover = null;
     if (P.moved) { this.h.dragEnd(); if (!held) return; const t = this.pickHouse(x, y, held, hv); if (t) this.h.deliver(t, 'drag'); else if (this.ux.dual) this.h.keep('drag-released'); else this.h.giveBack('drag-released'); return; }
     if (P.item && P.again && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t && (this.houseD === 0 || t.kind === held.kind)) { this.h.deliver(t, 'tap'); return; } } // 掲げた荷物が家に重なって見えるとき
     if (P.item) { if (this.ux.dual) this.h.keep('tap'); else this.h.giveBack('tap'); return; }

@@ -47,7 +47,7 @@ export function buildWorld(scene) {
   // 大木
   const bt = bigTree(prop); bt.group.position.set(TREE.x, h0(TREE.x, TREE.z) - .05, TREE.z); scene.add(bt.group); W.big = bt; stampAO(TREE.x, TREE.z, 2.6, .5, .2); W.obstacles.push({ x: TREE.x, z: TREE.z, r: 1.7 }); bt.group.updateMatrixWorld();
   // 街灯・柵
-  const lg = lampPost(prop), LP = [[-7.9, 2.0, 0], [7.8, 2.0, 0], [2.75, -1.7, 0], [-8.7, -10.6, 1], [9.0, -10.4, 1], [.85, -15.9, 1], [-8.7, -24.9, 2], [9.0, -24.7, 2], [-8.0, -30.4, 2], [8.75, -30.2, 2]];
+  const lg = lampPost(prop), LP = [[-7.9, 2.0, 0], [7.8, 2.0, 0], [.95, -2.3, 0], [-8.7, -10.6, 1], [9.0, -10.4, 1], [1.66, -16.0, 1], [-8.7, -24.9, 2], [9.0, -24.7, 2], [-8.0, -30.4, 2], [8.75, -30.2, 2]];
   for (const [x, z, s] of LP) { const m = new THREE.Mesh(lg, prop); m.castShadow = m.receiveShadow = true; m.position.set(x, h0(x, z), z); scene.add(m); stampAO(x, z, .45, .4); W.lamps.push({ mesh: m, x, z, stage: s, y: h0(x, z), light: addLight(x, z, 3.0, .75) }); W.obstacles.push({ x, z, r: .32 }); }
   const fg = [fence(2.4, 1), fence(1.5, 2)]; for (const [x, z, ry, k] of [[-10.9, 2.6, .10, 0], [8.5, 2.35, -.10, 0], [-10.6, -9.6, .18, 0], [8.9, -9.15, -.18, 0], [-10.8, -23.6, .18, 0], [9.2, -23.2, -.18, 0], [-8.2, -.2, 1.35, 1], [7.7, .9, 1.75, 1]]) { const m = new THREE.Mesh(fg[k], prop); m.position.set(x, h0(x, z) - .02, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); }
   W.fx = new FX(scene, snowMaterial({}, false));

@@ -255,6 +255,7 @@ export function buildGround(scene) {
       vec3 snowC = mix(vec3(0.835,0.875,0.955), vec3(0.905,0.925,0.965), n1.r);
       snowC = mix(snowC, vec3(0.70,0.79,0.94), fieldS.g * 0.50);
       snowC *= 1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.25, sd));
+      { vec2 q = (vWPos.xz - vec2(${POND.x.toFixed(2)},${POND.z.toFixed(2)})) / vec2(${POND.rx.toFixed(2)},${POND.rz.toFixed(2)}); bare = mix(vec3(0.50,0.66,0.78), bare, smoothstep(1.10, 1.45, length(q))); } // 池の縁は凍った水の色
       diffuseColor.rgb = mix(bare, snowC, gSnow);
       if (gIce > 0.001) {
         vec2 p = vWPos.xz; float cr = abs(texture2D(uNoise, p * 0.060 + 0.2).r - 0.5); float cr2 = abs(texture2D(uNoise, p * 0.145 + 0.7).r - 0.5);

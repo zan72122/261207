@@ -104,8 +104,9 @@ export function patch(mat, opts = {}) {
         ${o.surf ? 'metalnessFactor = vSurf.y * (1.0 - dustK);' : ''}`)
       .replace('#include <opaque_fragment>', `
         ${o.warm ? `{
-          float hAbove = max(0.0, vWPos.y - floor((vWPos.y + 0.6) / 2.2) * 2.2);
-          float wK = fieldS.b * uWarmK * exp(-hAbove * 0.55);
+          float base = 2.2 * (2.0 - smoothstep(-5.7, -4.6, vWPos.z) - smoothstep(-20.4, -19.4, vWPos.z)); // その場所の段の高さ
+          float hAbove = max(0.0, vWPos.y - base);
+          float wK = fieldS.b * uWarmK * exp(-hAbove * 0.46);
           outgoingLight += diffuseColor.rgb * uWarmCol * wK * (0.55 + 0.45 * clamp(-normalize(vWNrm).y * 0.6 + 0.6, 0.0, 1.0));
         }` : ''}
         ${o.rim ? `{
