@@ -79,7 +79,7 @@ export class Game {
   camFor(dt) {
     const h = this.hero, p = h.pose ? h.pose.wp[J.chest] : h.p, st = h.st; switch (this.view) {
       case 'open': return { p: [2.4, 8.6, 27.2], l: [.6, 4.3, -1], w: 1.1, f: 37 };
-      case 'top': { const g = h.stage ? 1 : 0; return { p: [p[0] + 4.0 - g * 1.3, p[1] + 2.5 + g * 1.9, p[2] + 5.2 - g * .5], l: [p[0] + .95 - g * .35, p[1] - .28 - g * .1, p[2]], w: 2.1, f: 36 }; }
+      case 'top': { const g = h.stage ? 1 : 0; return { p: [p[0] + 4.0 - g * 1.3, p[1] + 2.5 + g * 1.9, p[2] + 5.2 - g * .5], l: [p[0] + .95 - g * 1.25, p[1] - .28 - g * .1, p[2]], w: 2.1, f: 36 }; }
       case 'slide': { // 追いかけるばねの遅れ(2/w秒)のぶんだけ先の位置を目標にして、選んだ構えどおりに見せる
         const T = h.track, w = 3.6, sa = Math.min(h.s + h.v * 2 / w, T.length), sb = Math.min(h.s + h.v * 1.6 / w, T.length), f = T.at(sa), q = V.mad(f.p, f.n, .62), e = T.at(sb), m = V.mad(e.p, e.n, .56), i = clamp(sa * 2, 0, this.sight.length - 1.001), j = Math.floor(i), g = V.lerp([...this.sight[j], 0], [...this.sight[j + 1], 0], i - j);
         return { p: [q[0] + f.t[0] * 1.9 + 1.0, Math.max(q[1] + g[0], 2.0), q[2] + g[1] + Math.max(0, f.t[2]) * 1.1], l: [m[0] + e.t[0] * 1.2, m[1] + e.t[1] * .8, m[2] + e.t[2] * .7], w, f: T === FINALE ? 40 : 37 }; }
