@@ -13,7 +13,7 @@ void main(){
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
   float mac=texture2D(tA,vUv*.173+.31).g; alb*=mix(1.,.62+.85*mac/.42*.42,uMacro); 
-  vec3 LA=sq(texture2D(tLA,vUv1).rgb)*2.4; vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
+  vec3 LA=sq(texture2D(tLA,vUv1).rgb)*2.4*uAmbT; vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
   float occ=sat(dot(LA,vec3(.34))*1.25);
   float under; vec3 wl=vec3(0.);
 #ifdef USE_WATERLIGHT
@@ -94,7 +94,7 @@ void main(){
 export function propMat(o = {}) {
   const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
   if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; }
-  return new THREE.ShaderMaterial({ uniforms: shared({ ...u, ...(o.u ?? {}) }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ uniforms: shared({ ...u, ...(o.u ?? {}) }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide });
 }
 // ---------- 真珠と灯り ----------
 export function pearlMat(o = {}) {

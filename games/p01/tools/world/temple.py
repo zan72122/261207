@@ -43,7 +43,7 @@ def court():
     for i, z in enumerate(zs): W.column(-7.2, z, 0, 5.2)
     W.beam(-7.2, 11.2+.8, -7.2, -.8-.8, 5.2, frieze=0)
     W.column(7.2, 11.2, 0, 5.2); W.column(7.2, 7.2, 0, 5.2); W.beam(7.2, 11.2+.8, 7.2, 7.2-1.5, 5.2, frieze=0); W.column(7.2, 3.2, 0, 5.2, broken=.52); W.column(7.2, -.8, 0, 5.2)
-    for s in (-1, 1): W.floor(*sorted((s*10.98, s*11.36)), -14.2, 14, 0, 'limestone')
+    for s in (-1, 1): W.floor(*sorted((s*11.0, s*11.36)), -14.2, 14, 0, 'limestone')
     # 倒れた柱の太鼓石
     for x, z, yw, r in ((8.7, 4.6, .4, .42), (5.7, 1.9, 1.3, .42)):
         c, s = np.cos(yw), np.sin(yw); a = np.linspace(0, 2*PI, 49)[:, None]; l = A([0, .02, .06, .5, .94, .98, 1.])[None]*.95-.475; rr = r*(1-.075*np.abs(np.sin(a*8))**.8)*(1-.08*(np.abs(l) > .46)); P = np.stack([x+l*c+np.cos(a)*rr*-s, r*.94+np.sin(a)*rr, z+l*s+np.cos(a)*rr*c], -1)
@@ -65,7 +65,9 @@ def court():
     # 溝：U字を北へ、口は堀の上へ
     z0, z1 = zf-.02, -8.45; pr = [(-.86, -1.02), (-.86, .52), (-.80, .58), (-.62, .58), (-.56, .52), (-.54, .06), (-.46, 0), (.46, 0), (.54, .06), (.56, .52), (.62, .58), (.80, .58), (.86, .52), (.86, -1.02)]
     W.sweep([(tx, 1.02, z0), (tx, 1.02, (z0+z1)/2), (tx, 1.02, -8.02)], pr, 'limestone', hint=(0, 1, 0))
-    pr2 = [(-.72, -.16), (-.72, .40), (-.64, .44), (-.56, .40), (-.54, .06), (-.46, 0), (.46, 0), (.54, .06), (.56, .40), (.64, .44), (.72, .40), (.72, -.16), (-.72, -.16)]
+    pr2 = [(-.72, -.16), (-.72, .40), (-.64, .44), (-.56, .40), (-.54, .06), (-.46, 0), (.46, 0), (.54, .06), (.56, .40), (.64, .44), (.72, .40), (.72, -.16)]; W.quad((tx-.72, .86, -8.45), (tx+.72, .86, -8.45), (tx+.72, .86, -8.02), (tx-.72, .86, -8.02), 'limestone', (0, -1, 0))
+    for z, bt, cs in ((-8.02, -1.02, ([(-.86, .52), (-.80, .58), (-.62, .58), (-.56, .52), (-.54, .06), (-.46, 0)], [(.86, .52), (.80, .58), (.62, .58), (.56, .52), (.54, .06), (.46, 0)], [(-.46, 0), (.46, 0)])), (-8.45, -.16, ([(-.72, .40), (-.64, .44), (-.56, .40), (-.54, .06), (-.46, 0)], [(.72, .40), (.64, .44), (.56, .40), (.54, .06), (.46, 0)], [(-.46, 0), (.46, 0)]))):
+        for q in cs: W.grid(A([[(tx+u, 1.02+bt, z) for u, _ in q], [(tx+u, 1.02+h, z) for u, h in q]]), A([[[u/2.4, bt/2.4] for u, _ in q], [[u/2.4, h/2.4] for u, h in q]]), 'limestone', (0, 0, -1))
     W.sweep([(tx, 1.02, -8.02), (tx, 1.02, -8.45)], pr2, 'limestone', hint=(0, 1, 0), closed=False); W.sweep([(tx+.865, .30, z0), (tx+.865, .30, -8.02)], [(0, 0), (0, .5)], 'trim', trimrow=0, hint=(1, 0, 0))
     # 堀
     m = L['pools']['moat']; x0, x1, za, zb, b = m['x0'], m['x1'], m['z0'], m['z1'], m['bottom']
@@ -84,13 +86,15 @@ def court():
 # ============================ 2 泉の間 ============================
 def hall():
     W.area = 1; y = 1.8; cx, cz = L['pools']['spring']['c']; r = L['pools']['spring']['r']; b = L['pools']['spring']['bottom']
-    W.floor(-12, -6.5, -41, -17.4, y); W.floor(6.5, 12, -41, -17.4, y); W.floor(-6.5, 6.5, -22, -17.4, y); W.sqring(-6.5, 6.5, -35, -22, cx, cz, r+.54, y)
-    for s in (-1, 1): W.floor(*sorted((s*.42, s*6.5)), -38.4, -35, y); W.floor(*sorted((s*4.55, s*6.5)), -41, -38.4, y)
-    W.floor(-3.35, 3.35, -41, -39.0, y)
+    W.floor(-12, -6.5, -41, -17.4, y); W.floor(6.5, 12, -41, -17.4, y); W.floor(-6.5, 6.5, -22, -17.4, y); W.sqring(-6.5, 6.5, -34.05, -22, cx, cz, r+.54, y)
+    for s in (-1, 1): W.floor(*sorted((s*.42, s*6.5)), -38.4, -34.05, y); W.floor(*sorted((s*4.55, s*6.5)), -41, -38.4, y)
+    W.floor(-3.35, 3.35, -41, -39.0, y); W.floor(-3, 3, -41.2, -41, y, 'limestone')
+    for s in (-1, 1): W.quad((s*4.25, y-.17, -39.0), (s*4.25, y-.17, -38.4), (s*4.25, y, -38.4), (s*4.25, y, -39.0), 'limestone', (-s, 0, 0))
     # 溝（泉→扉のおもり）
     ch = [(-.42, 0), (-.40, -.02), (-.38, -.14), (-.30, -.17), (.30, -.17), (.38, -.14), (.40, -.02), (.42, 0)]
     W.sweep([(0, y, -34.05), (0, y, -36), (0, y, -38.4)], ch, hint=(0, 1, 0)); 
-    for s in (-1, 1): W.sweep([(s*.0, y, -38.7), (s*2, y, -38.7), (s*4.25, y, -38.7)], [(-.30, 0), (-.28, -.14), (-.22, -.17), (.22, -.17), (.28, -.14), (.30, 0)], hint=(0, 1, 0)); W.floor(*sorted((s*4.25, s*4.55)), -39.0, -38.4, y); W.floor(*sorted((s*3.35, s*3.36)), -41, -39.0, y)
+    W.quad((-.42, y-.17, -38.4), (.42, y-.17, -38.4), (.42, y-.17, -39.0), (-.42, y-.17, -39.0), 'limestone', (0, 1, 0)); W.quad((-.42, y-.17, -39.0), (.42, y-.17, -39.0), (.42, y, -39.0), (-.42, y, -39.0), 'limestone', (0, 0, 1))
+    for s in (-1, 1): W.sweep([(s*.42, y, -38.7), (s*2, y, -38.7), (s*4.25, y, -38.7)], [(-.30, 0), (-.28, -.14), (-.22, -.17), (.22, -.17), (.28, -.14), (.30, 0)], hint=(0, 1, 0)); W.floor(*sorted((s*4.25, s*4.55)), -39.0, -38.4, y); W.floor(*sorted((s*3.35, s*3.36)), -41, -39.0, y)
     # おもりの井戸
     for s in (-1, 1):
         c = s*3.95; W.wall(c-.6, -39.0, c+.6, -39.0, -.6, 1.63, (0, 0, -1)); W.wall(c-.6, -41, c-.6, -39, -.6, y, (1, 0, 0)); W.wall(c+.6, -41, c+.6, -39, -.6, y, (-1, 0, 0)); W.wall(c-.6, -40.98, c+.6, -40.98, -.6, y, (0, 0, 1)); W.floor(c-.6, c+.6, -41, -39, -.6, 'limestone'); W.blocks.append(('r', c-.75, c+.75, -41, -38.95))
@@ -102,7 +106,7 @@ def hall():
     aa = np.linspace(-PI/2+.085, 1.5*PI-.085, 97); path = np.stack([cx+np.cos(aa)*r, np.full_like(aa, y), cz+np.sin(aa)*r], -1); nr = np.stack([np.cos(aa), aa*0, np.sin(aa)], -1)
     W.sweep(path, [(-.04, .22), (-.05, .30), (-.02, .36), (.10, .385), (.42, .385), (.52, .36), (.55, .30), (.50, .24)], nrm=nr, hint=(0, 1, 0)); W.sweep(path, [(.50, .24), (.50, 0)], nrm=nr, hint=('out', (cx, y, cz))); W.sweep(path, [(.58, .0), (.58, .05), (.50, .07)], nrm=nr, hint=(0, 1, 0))
     for sgn, e in ((1, aa[0]), (-1, aa[-1])):
-        n = A([np.cos(e), 0, np.sin(e)]); t = A([np.sin(e), 0, -np.cos(e)])*sgn; o = A([cx, y, cz]); pts = lambda q: o+n*(r+q[0])+A([0, q[1], 0]); W.grid(A([[pts((-.04, 0)), pts((.5, 0))], [pts((-.04, .37)), pts((.5, .37))]]), [[[0, 0], [.25, 0]], [[0, .2], [.25, .2]]], 'limestone', t)
+        n = A([np.cos(e), 0, np.sin(e)]); t = A([np.sin(e), 0, -np.cos(e)])*sgn; o = A([cx, y, cz]); pts = lambda q: o+n*(r+q[0])+A([0, q[1], 0]); pf = [(-.045, .30), (-.02, .36), (.10, .385), (.42, .385), (.52, .36), (.55, .30), (.56, .05)]; W.grid(A([[pts((u, -.26)) for u, _ in pf], [pts(q) for q in pf]]), A([[[u/2.4, -.11] for u, _ in pf], [[u/2.4, h/2.4] for u, h in pf]]), 'limestone', t)
     W.quad((-.42, y+.06, -33.45), (.42, y+.06, -33.45), (.42, y-.17, -34.1), (-.42, y-.17, -34.1), 'limestone', (0, 1, 0))
     W.blocks.append(('c', cx, cz, r+.62))
     # 中央の噴水：貝の受け皿 3段
@@ -183,8 +187,10 @@ def deep():
     pr += [(-76.2, 6.48)]; pr = A(pr); x = np.linspace(-1.35, 1.35, 5); P = np.stack(np.broadcast_arrays(x[:, None], pr[None, :, 1]-.0, pr[None, :, 0]), -1); arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]); W.grid(P, np.stack(np.broadcast_arrays(x[:, None], arc[None]), -1)/2.4, 'mosaic', (0, 1, .5))
     for s in (-1, 1):
         q = [(s*1.55, y, -68.9), (s*1.55, 6.6, -76.2)]; P0 = A(q); u = np.linspace(0, 1, 8)[:, None]; C = P0[0]+(P0[1]-P0[0])*u; pr3 = [(-.20, -.35), (-.20, .30), (-.15, .36), (.15, .36), (.20, .30), (.20, -.35)]; P = np.stack([C+A([o, h, 0]) for o, h in pr3], 1); W.grid(P, np.stack(np.broadcast_arrays(A([0, .3, .33, .5, .53, .85])[None], u*4), -1), 'limestone', (0, 1, 0)); 
-        P = P[0]; c = P.mean(0); W.grid(np.stack([P, np.broadcast_to(c, P.shape)], 1), 0, 'limestone', (0, 0, 1)); W.blocks.append(('r', *sorted((s*1.3, s*1.85)), -76.3, -68.6))
-        W.wall(s*5, -69, s*13, -69, y, 6.6, (0, 0, 1)); W.sweep([(s*5, 6.1, -69), (s*13, 6.1, -69)][::s], [(.02, 0), (.02, .5)], 'trim', trimrow=1, hint=(0, 0, 1)); W.wall(s*5, -69, s*5, -76.2, y, 6.6, (-s, 0, 0)); W.floor(*sorted((s*5, s*13)), -77.5, -69, 6.6, dens=.6); W.box(s*5.3, 6.55, -72.6, .6, .5, 7.2, .06); W.box(s*9.2, 6.55, -69.25, 7.6, .5, .55, .06); W.blocks.append(('r', *sorted((s*4.85, s*13)), -76.3, -68.9))
+        
+        for E, hz in ((P[0], 1), (P[-1], -1)): Q = np.stack([E[:3], E[:2:-1]], 1); W.grid(Q, np.stack([Q[..., 0], Q[..., 1]], -1)/2.4, 'limestone', (0, 0, hz))
+        W.blocks.append(('r', *sorted((s*1.3, s*1.85)), -76.3, -68.6))
+        W.wall(s*5, -69, s*13, -69, y, 6.6, (0, 0, 1)); W.sweep([(s*5, 6.1, -69), (s*13, 6.1, -69)][::s], [(.02, 0), (.02, .5)], 'trim', trimrow=1, hint=(0, 0, 1)); W.wall(s*5, -69, s*5, -76.2, y, 6.6, (-s, 0, 0)); W.floor(*sorted((s*5, s*13)), -77.5, -69, 6.592, dens=.6); W.box(s*5.3, 6.55, -72.6, .6, .5, 7.2, .06); W.box(s*9.2, 6.558, -69.25, 7.6, .5, .55, .06); W.blocks.append(('r', *sorted((s*4.85, s*13)), -76.3, -68.9))
         W.box(s*5.55, y, -68.5, 1.1, 1.1, 1.0, .06); W.lathe(s*5.55, -68.5, y+1.1, [(.34, 0), (.38, .06), (.24, .12), (.2, .2), (.40, .34), (.42, .37), (.36, .37), (.1, .28)], seg=24, mod=lambda a, h, r: r*(1+.09*ss(.2, .34, h)*np.cos(a*8))); lamp(s*5.55, y+1.63, -68.5, 1, .30); W.blocks.append(('c', s*5.55, -68.5, .8))
     # 滝口へ落ちる溝（北の回廊を横切る）
     W.floor(-1.35, 1.35, -69, -64.0, y-.12, 'mosaic') if False else None
@@ -194,7 +200,7 @@ def deep():
 # ============================ 4 真珠の祭壇 ============================
 def sanct():
     W.area = 3; y = 6.6; c = L['pools']['altar']; cx, cz = c['c']; r0, r1 = c['r0'], c['r']; R = 10.2
-    a0 = 0; W.disc(cx, cz, r1+.42, R, y, 'pave', seg=96, nr=3); x = np.linspace(-5, 5, 25)[:, None]; w = np.linspace(0, 1, 3)[None]; Z = -76.2*(1-w)+(cz+np.sqrt(R*R-x*x))*w; Q = np.stack([np.broadcast_to(x, Z.shape), np.full_like(Z, y), Z], -1); W.grid(Q, np.stack([Q[..., 0], -Q[..., 2]], -1)/5, 'pave', (0, 1, 0)); W.lathe(cx, cz, 0, [(R, 1.5), (R, y)], 'ashlar', seg=72, dens=.5)
+    a0 = 0; W.disc(cx, cz, r1+.42, R, y, 'pave', seg=96, nr=3); x = np.linspace(-5, 5, 25)[:, None]; w = np.linspace(0, 1, 3)[None]; Z = -76.2*(1-w)+(cz+np.sqrt(R*R-x*x)-.12)*w; Q = np.stack([np.broadcast_to(x, Z.shape), np.full_like(Z, y-.004), Z], -1); W.grid(Q, np.stack([Q[..., 0], -Q[..., 2]], -1)/5, 'pave', (0, 1, 0)); W.lathe(cx, cz, 0, [(R, 1.5), (R, y)], 'ashlar', seg=72, dens=.5)
     W.disc(cx, cz, r0-.02, r1+.02, c['bottom'], 'mosaic', seg=72, nr=2); W.lathe(cx, cz, 0, [(r1, c['bottom']), (r1, y-.05)], 'mosaic', seg=72, hint=('in', (cx, y, cz))); W.lathe(cx, cz, 0, [(r0, c['bottom']), (r0, y-.02)], 'mosaic', seg=60)
     W.lathe(cx, cz, y, [(r1, -.10), (r1-.04, -.06), (r1-.03, .02), (r1+.03, .05), (r1+.36, .05), (r1+.42, 0)], seg=72, hint=(0, 1, 0))
     W.lathe(cx, cz, y, [(r0, -.10), (r0+.05, -.05), (r0+.04, .06), (r0-.06, .10), (2.5, .10), (2.45, .14), (2.45, .30), (2.38, .36), (1.4, .38), (.0, .38)], seg=72, hint=(0, 1, .0)); W.blocks.append(('c', cx, cz, r1+.12))
@@ -211,7 +217,7 @@ def sanct():
     for a in (PI*.5+.75, PI*.5-.75, PI+.55, -.55, 1.5*PI+.45, 1.5*PI-.45): lamp_post(cx+np.cos(a)*7.1, cz+np.sin(a)*7.1, y, 0 if np.sin(a) > .5 else 1)
     W.cliff([(-13.2, 0, -70), (-12.6, 0, -77), (-12.4, 0, -88), (-8.5, 0, -97), (0, 0, -100), (8.5, 0, -97), (12.4, 0, -88), (12.6, 0, -77), (13.2, 0, -70)][::-1], 1.0, lambda u: 6.4+1.4*fbm(np.stack([u*9, u*0, u*0], -1), 3, 77)+0*u, 35, nv=16, dens=.45, step=.6, back=2.0)
     # 壇と崖のすきま
-    aa = np.linspace(0, 2*PI, 73)[:, None]; w = np.linspace(0, 1, 4)[None]; rx = R-.05+w*3.6; X = cx+np.cos(aa)*rx; Z = cz+np.sin(aa)*rx; Y = y-.12-w*.9+.35*fbm(np.stack([X*.8, X*0, Z*.8], -1), 3, 8)*ss(0, .3, w); W.grid(np.stack([X, Y, Z], -1), np.stack([X, -Z], -1)/6, 'rock', (0, 1, 0), closed=True, dens=.5)
+    aa = np.linspace(0, 2*PI, 73)[:, None]; w = np.linspace(0, 1, 4)[None]; rx = R-.05+w*3.6; X = cx+np.cos(aa)*rx; Z = cz+np.sin(aa)*rx; Y = y-.12-w*.9+.35*fbm(np.stack([X*.8, X*0, Z*.8], -1), 3, 8)*ss(0, .3, w); Y = Y-7*((Z > -77.4) & (np.abs(X) < 6.2)); W.grid(np.stack([X, Y, Z], -1), np.stack([X, -Z], -1)/6, 'rock', (0, 1, 0), closed=True, dens=.5)
     W.blocks.append(('ring', cx, cz, R-1.15))
 
 # ============================ 外の地形 ============================

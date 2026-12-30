@@ -47,8 +47,8 @@ void main(){ vec4 f=texture2D(tFalls,vUv); vec2 e=2.2/uRes; float a=0.; vec4 l=t
   a=smoothstep(.06,.42,w); vec2 gr=vec2(l.a-r.a,d.a-u.a)/(w+.25); vec2 nxy=clamp(f.xy/w*.55+gr*.8,-.95,.95); vec3 n=normalize(vec3(nxy,sqrt(max(1.-dot(nxy,nxy),.08)))); vec3 nw=normalize((vec4(n,0.)*viewMatrix).xyz);
   float foam=clamp(f.b/w,0.,1.2); float body=smoothstep(.10,1.6,w);
   vec3 bg=texture2D(tScene,clamp(vUv+n.xy*vec2(1./uAspect,1.)*.030*body,.002,.998)).rgb; vec3 V=vec3(0.,0.,1.); float fr=.03+.97*pow(1.-n.z,4.);
-  vec3 clear=bg*mix(vec3(1.),vec3(.72,.93,.93),body)+seaBase(nw.y*.7+.35)*(fr*.75+.05); vec3 li=uAmb*(.78+.30*nw.y)+uSunCol*.20*(.35+.65*sat(dot(nw,uSunDir)*.7+.3));
-  vec3 white=vec3(.86,.95,.96)*li; float k=foam*smoothstep(.08,.75,w)*.86; vec3 c=mix(clear,white,k); float sp=pow(sat(dot(reflect(-normalize(vec3(0.,.1,1.)),nw),uSunDir)),40.); c+=uSunCol*sp*.35*(1.-k*.7); c+=vec3(.8,.95,1.)*pow(1.-n.z,3.)*.10*body;
+  vec3 clear=bg*mix(vec3(1.),vec3(.72,.93,.93),body)+seaBase(nw.y*.7+.35)*(fr*.75+.05); vec3 li=uAmb*(.60+.26*nw.y)+uSunCol*.155*(.35+.65*sat(dot(nw,uSunDir)*.7+.3));
+  vec3 white=vec3(.86,.95,.96)*li; float k=foam*smoothstep(.08,.75,w)*.86; vec3 c=mix(clear,white,k); float sp=pow(sat(dot(reflect(-normalize(vec3(0.,.1,1.)),nw),uSunDir)),40.); c+=uSunCol*sp*.27*(1.-k*.7); c+=vec3(.8,.95,1.)*pow(1.-n.z,3.)*.10*body;
   gl_FragColor=vec4(c,a*mix(.80,.97,max(k,body*.6))); }`;
 // 水煙：着水点のまわりにただよう、やわらかい霧
 export class Mist { constructor(scene, depthU) { this.s = scene; this.u = depthU; this.items = []; }

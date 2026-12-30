@@ -162,9 +162,9 @@ def waterwheel(R=1.25, w=1.05, n=10):
     m = Mesh(); 
     def ring(x, rr, ra, rx, col, wob=0., k=0): a = np.linspace(0, 2*PI, 81); q = rr+wob*np.cos(a*k); P = bst([a*0+x, np.cos(a)*q, np.sin(a)*q], -1); an = np.linspace(0, 2*PI, 11)[None, :, None]; N = bst([a*0, np.cos(a), np.sin(a)], -1)[:, None]; G = P[:, None]+N*np.cos(an)*ra+A([1., 0, 0])*np.sin(an)*rx; C = lerp(col, VG, (np.clip(.45+.5*np.sin(a*7+1.3*np.sin(a*3)), 0, 1)*.55)[:, None]*(.5-.5*np.cos(an[..., 0]))); m.grid(G, C, closed=True, out=None); g = m.N[-1].reshape(G.shape); (g*(G-P[:, None])).sum() < 0 and (m.N.__setitem__(-1, -m.N[-1]), m.F.__setitem__(-1, m.F[-1][:, ::-1]))
     for s in (-1, 1):
-        x = s*w/2; ring(x, R*.97, .060, .042, BZ); ring(x, R*.60, .036, .030, BZ, .020, 20); ring(x+s*.030, R*.97, .020, .026, GD)
+        x = s*w/2; ring(x, R*.97, .060, .042, BZ); ring(x, R*.60, .036, .030, BZ); ring(x+s*.030, R*.97, .020, .026, GD)
         for i in range(n):   # 波の形にしなう支えと、輪の上の金の粒
-            b = (i+.5)*2*PI/n; t = np.linspace(0, 1, 9); r = R*(.10+.85*t); sw = b+.26*np.sin(t*PI); m.tube(bst([t*0+x, np.cos(sw)*r, np.sin(sw)*r], -1), .036-.012*np.sin(t*PI), lerp(BZ, VG, .25+.35*np.sin(t*PI)), 8); m.sphere((x+s*.045, np.cos(b)*R*.97, np.sin(b)*R*.97), .034, GD, 10)
+            b = (i+.5)*2*PI/n; t = np.linspace(0, 1, 9); r = R*(.10+.85*t); sw = b+.0*t; m.tube(bst([t*0+x, np.cos(sw)*r, np.sin(sw)*r], -1), .044-.016*np.sin(t*PI), lerp(BZ, VG, .15+.30*np.sin(t*PI)), 8); m.sphere((x+s*.045, np.cos(b)*R*.97, np.sin(b)*R*.97), .034, GD, 10)
         m.lathe([(0, -.10), (.19, -.10), (.23, -.05), (.23, .05), (.19, .10), (0, .10)], BZ, 28, axis='x', c=(x, 0, 0), mod=lambda t, h, r: r*(1+.05*np.cos(t*10)*(r > .2))); m.add(starfish(.19, (.80, .12, 80), (.88, .10, 92)), rotZ(-s*PI/2), (x+s*.105, 0, 0))
     m.tube([(-w*.75, 0, 0), (w*.75, 0, 0)], .065, BZ, 14)
     d = scallop_dish(.43, 9, .36, n=2, amax=1.22)

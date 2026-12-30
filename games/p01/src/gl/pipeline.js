@@ -32,8 +32,8 @@ export class Pipeline {
        vec2 g=vec2(-((a+b)-(d+f)),((a+d)-(b+f)));float mn=min(m,min(min(a,b),min(d,f))),mx=max(m,max(max(a,b),max(d,f)));
        if(mx-mn>max(.035,mx*.13)){float r=1./(min(abs(g.x),abs(g.y))+max((a+b+d+f)*.03,.008));g=clamp(g*r,-6.,6.)*e;vec3 p=.5*(texture2D(tC,vUv+g*(-.1667)).rgb+texture2D(tC,vUv+g*.1667).rgb);vec3 q=p*.5+.25*(texture2D(tC,vUv-g*.5).rgb+texture2D(tC,vUv+g*.5).rgb);float l=lu(q);c=(l<mn||l>mx)?p:q;}
        c+=texture2D(tB,vUv).rgb*.30; vec2 q=vUv-.5; c*=1.-dot(q,q)*.38; c*=uExp;
-       c=aces(c*1.05); float L=dot(c,vec3(.25,.65,.10)); c=mix(vec3(L),c,1.14); c=mix(c,c*c*(3.-2.*c),.18); c=mix(vec3(.012,.020,.045),vec3(1.,.992,.975),c);
-       c*=uFade; c=mix(12.92*c,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.; gl_FragColor=vec4(c,1.);}`, { ...G, tC: { value: null }, tB: { value: null }, e: { value: new THREE.Vector2() }, uFade: { value: 1 }, uExp: { value: 1.0 } });
+       c=aces(c*1.05); float L=dot(c,vec3(.25,.65,.10)); c=max(mix(vec3(L),c,uGrade.x),0.); c=mix(c,c*c*(3.-2.*c),uGrade.y); c=mix(vec3(.012,.020,.045),vec3(1.,.992,.975),c);
+       c*=uFade; c=mix(12.92*c,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.; gl_FragColor=vec4(c,1.);}`, { ...G, tC: { value: null }, tB: { value: null }, e: { value: new THREE.Vector2() }, uFade: { value: 1 }, uExp: { value: 1.06 } });
     this.pre = []; this.mid = []; this.stats = {};
   }
   resize(w, h, dpr) {
