@@ -6,8 +6,8 @@ import { face } from './buddies.js';
 
 const cream = '#fff7ec', gold = '#ffc62e';
 
-const step = (root, w, d) => { const g = new Geo(); g.add(rbox(w + .5, .3, d + .5, .13, 3), (x, y) => mix('#c98a48', '#eebf7f', clamp(y * 3 + .5)), { at: [0, .13, .1], rough: .85 }); g.add(rbox(w, .3, d, .12, 3), '#fff1de', { at: [0, .36, .05], rough: .7 }); for (let k = 0; k < 9; k++) g.add(sph(.07, .05, .05, 8, 5), KIND[(k * 2) % 7], { at: [(k - 4) * w / 9, .3, d / 2 + .07], rough: .3 }); root.add(g.mesh()); };
-export const STEP = .5;
+const step = (root, w, d, y0 = 0) => { const g = new Geo(); g.add(rbox(w + .5, .3, d + .5, .13, 3), (x, y) => mix('#c98a48', '#eebf7f', clamp(y * 3 + .5)), { at: [0, .13, .1], rough: .85 }); g.add(rbox(w, .3, d, .12, 3), '#fff1de', { at: [0, .36, .05], rough: .7 }); for (let k = 0; k < 9; k++) g.add(sph(.07, .05, .05, 8, 5), KIND[(k * 2) % 7], { at: [(k - 4) * w / 9, .3, d / 2 + .07], rough: .3 }); { const m = g.mesh(); m.position.y = y0; root.add(m); } };
+export const STEP = .5, HOUSE_Y = 1.02; // the houses stand on a tall biscuit so that the door shows above the marching line
 // ---- a biscuit house; the door is a separate part so it can be knocked open ----
 const HOUSE = [['#ff9dc0', '#ffd3e2', 5], ['#8fd3f7', '#d3efff', 2], ['#c3a4f4', '#e6d8ff', 4]];
 export function makeHouse(k) {
@@ -16,7 +16,7 @@ export function makeHouse(k) {
   // front wall with a real doorway, so the lit room shows when the door opens
   const f = new Shape(); f.moveTo(-1.2, 0); f.lineTo(-1.2, 1.55); f.lineTo(0, 2.55); f.lineTo(1.2, 1.55); f.lineTo(1.2, 0); f.lineTo(.42, 0); f.lineTo(.42, .78); f.absarc(0, .78, .42, 0, Math.PI, false); f.lineTo(-.42, 0); f.closePath();
   g.add(extrude(f, .16, .06, 14, 3), wc, { at: [0, .06, D - .1], rough: .85 }); g.add(rbox(2.4, 1.6, 1.5, .1, 2), wc, { at: [0, .82, -.05], scale: [1, 1, .62], rough: .85 });
-  g.add(rbox(.95, 1.3, .06, .02, 1), '#ffeab0', { at: [0, .68, D - .24], glow: .7 }); g.add(rbox(.2, .2, .03, .01, 1), c, { at: [0, .95, D - .19], glow: .3 });
+  g.add(rbox(.95, 1.3, .06, .02, 1), '#ffeab0', { at: [0, .68, D - .24], glow: .7 }); g.add(heart(.3, .25), c, { at: [0, .82, D - .19], glow: .3 });
   // roof: two frosted slabs that overhang the gable, with drops of icing along the front edge
   for (const q of [-1, 1]) { g.add(rbox(1.98, .2, 2.05, .09, 3), (x, y, z) => mix(c, c2, clamp(y * 3 + .2)), { at: [q * .74, 2.2, 0], rot: [0, 0, -q * .695], rough: .35 });
     for (let j = 0; j < 7; j++) { const t = (j + .5) / 7, x = q * t * 1.46, y = 2.83 - t * 1.24, l = .1 + S() * .16; g.add(tube(v => [0, -l * v, 0], 2, .085, 8), cream, { at: [x, y - .02, 1.05], rough: .4 }); }
@@ -28,8 +28,8 @@ export function makeHouse(k) {
   sq.add(g.mesh());
   const d = new Shape(); d.moveTo(0, 0); d.lineTo(0, .78); d.absarc(.4, .78, .4, Math.PI, 0, true); d.lineTo(.8, 0); d.closePath(); const dg = new Geo().add(extrude(d, .07, .025, 12, 2), (x, y) => mix('#7a3d1f', '#a9633a', clamp(y * .8)), { rough: .3 }); dg.add(heart(.34, .25), c, { at: [.4, .82, .08], rough: .2, glow: .1 }); dg.add(sph(.05, .05, .05, 10, 7), gold, { at: [.68, .5, .08], rough: .2, glow: .15 });
   const door = new Group(); door.add(dg.mesh()); door.position.set(-.4, .08, D + .06); sq.add(door);
-  sq.position.y = STEP; step(root, 2.9, 2.5);
-  return { type: 'house', kind, color: PAINT[kind], root, sq, door, r: 1.45, h: 2.9, open: 0, openT: 0, rattle: 0, s: 0, sv: 0 };
+  sq.position.y = HOUSE_Y; step(root, 3.3, 3.1); step(root, 2.9, 2.5, STEP);
+  return { type: 'house', up: HOUSE_Y, kind, color: PAINT[kind], root, sq, door, r: 1.45, h: 2.9, open: 0, openT: 0, rattle: 0, s: 0, sv: 0 };
 }
 
 // ---- balloons in the shapes of the sweets that buy them ----------------------

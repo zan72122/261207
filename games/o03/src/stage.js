@@ -1,6 +1,6 @@
 // Light, sky and environment. setMood() blends the whole look between times of day.
 import { Scene, Mesh, SphereGeometry, ShaderMaterial, BackSide, PMREMGenerator, DirectionalLight, HemisphereLight, Color, Fog, NeutralToneMapping, PCFShadowMap, SRGBColorSpace } from 'three';
-import { LAND, U, lerp } from './kit.js';
+import { LAND, U, lerp, ss } from './kit.js';
 
 export const MOODS = {
   day:  { land: '#ffffff', landK: 0, top: '#2f9df0', mid: '#8fd6ff', low: '#ffeef6', sun: '#fff0d2', sunI: 2.7, sky: '#bfe2ff', gnd: '#ffb9d0', hemiI: .62, env: .42, fog: '#cfeaff', lamp: .5, star: 0, exp: .96 },
@@ -30,9 +30,10 @@ export function setupEnv(r, scene) {
   const sun = new DirectionalLight('#fff', 2.5); sun.position.set(-9, 17, 13); sun.castShadow = true; const sh = sun.shadow; sh.mapSize.set(2048, 2048); sh.camera.left = -17; sh.camera.right = 13; sh.camera.top = 15; sh.camera.bottom = -11; sh.camera.near = 1; sh.camera.far = 60; sh.bias = -.0004; sh.normalBias = .035; sh.radius = 3.2;
   const hemi = new HemisphereLight('#fff', '#fff', 1); scene.add(sun, sun.target, hemi); scene.fog = new Fog('#fff', 34, 230);
   const A = {}, C = k => new Color(k), cur = {}; for (const k in MOODS) { A[k] = {}; for (const q in MOODS[k]) A[k][q] = typeof MOODS[k][q] === 'string' ? C(MOODS[k][q]) : MOODS[k][q]; }
-  const st = { sun, hemi, sky, u, from: 'day', to: 'day', k: 1,
+  const BUTTER = C('#ffe07a'), ROSE = C('#ff8fb0'), HOP = new Color(), st = { BUTTER, ROSE, sun, hemi, sky, u, from: 'day', to: 'day', k: 1,
     apply(a, b, k) { a = A[a]; b = A[b]; for (const q in a) cur[q] = typeof a[q] === 'number' ? lerp(a[q], b[q], k) : (cur[q] || new Color()).copy(a[q]).lerp(b[q], k);
-      u.t.value.copy(cur.top); u.m.value.copy(cur.mid); u.l.value.copy(cur.low); u.s.value = cur.star; sun.color.copy(cur.sun); sun.intensity = cur.sunI; hemi.color.copy(cur.sky); hemi.groundColor.copy(cur.gnd); hemi.intensity = cur.hemiI; scene.environmentIntensity = cur.env; scene.fog.color.copy(cur.fog); U.uLamp.value = cur.lamp; LAND.c.value.copy(cur.land); LAND.k.value = cur.landK; r.toneMappingExposure = cur.exp; },
+      u.t.value.copy(cur.top); u.m.value.copy(cur.mid); u.l.value.copy(cur.low); u.s.value = cur.star; sun.color.copy(cur.sun); sun.intensity = cur.sunI; hemi.color.copy(cur.sky); hemi.groundColor.copy(cur.gnd); hemi.intensity = cur.hemiI; scene.environmentIntensity = cur.env; scene.fog.color.copy(cur.fog); U.uLamp.value = cur.lamp; LAND.c.value.copy(cur.land); LAND.k.value = cur.landK; if (Math.abs(a.landK - b.landK) > .4) { const q = a.landK < b.landK ? k : 1 - k; HOP.copy(BUTTER).lerp(ROSE, ss(.3, .72, q)); LAND.c.value.copy(a.landK < b.landK ? b.land : a.land).lerp(HOP, 1 - ss(.6, 1, q)); LAND.k.value = lerp(Math.min(a.landK, b.landK), Math.max(a.landK, b.landK), ss(0, .8, q)); } // green turns violet by way of butter and rose, never through grey
+      r.toneMappingExposure = cur.exp; },
     go(m, sec = 4) { if (st.to === m) return; st.from = st.k >= 1 ? st.to : st.to; st.to = m; st.k = 0; st.sp = 1 / sec; },
     update(dt) { u.time.value += dt; if (st.k < 1) { st.k = Math.min(1, st.k + dt * st.sp); st.apply(st.from, st.to, st.k * st.k * (3 - 2 * st.k)); } } };
   st.apply('day', 'day', 1); return st;

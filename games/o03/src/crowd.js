@@ -2,7 +2,7 @@
 // A gathering place never has one meeting point. It offers many arrival spots, each child owns one,
 // and a light push keeps neighbours (and the big friends) from standing inside each other.
 import { InstancedMesh, DynamicDrawUsage, Object3D, Color } from 'three';
-import { Geo, TAU, sph, lathe, tube, torus, grid, candy, clamp, lerp, damp, rnd, ss } from './kit.js';
+import { Geo, TAU, sph, lathe, tube, torus, grid, flip, candy, clamp, lerp, damp, rnd, ss } from './kit.js';
 
 export const KID_R = .27, KID_H = .5;
 const DK = '#3b1622', O = new Object3D(), C = new Color();
@@ -25,7 +25,7 @@ function faces() {
     joy.add(tube(t => [q * .082 + (t - .5) * .075, .25 + (1 - (2 * t - 1) ** 2) * .032, .224], 6, .0095, 5), DK, { rough: .3 });
   }
   open.add(tube(t => [(t - .5) * .07, .205 - (1 - (2 * t - 1) ** 2) * .02, .236], 6, .008, 5), '#7a2438', { rough: .3 });
-  joy.add(sph(.03, .032, .012, 10, 6), '#8f1f3c', { at: [0, .195, .23], rough: .5 }); joy.add(sph(.019, .012, .008, 8, 4), '#ff7f98', { at: [0, .178, .239], rough: .5 });
+  { const D = grid(12, 4, (u, v) => { const x = u * 2 - 1; return [x * .05, .217 - v * .04 * Math.sqrt(Math.max(0, 1 - x * x)), .231 + .012 * (1 - x * x) * Math.sin(v * Math.PI) - Math.abs(x) * .008]; }); joy.add(D.n[2 + 3 * 20] < 0 ? flip(D) : D, '#8f1f3c', { rough: .5 }); joy.add(sph(.021, .009, .008, 8, 4), '#ff7f98', { at: [0, .188, .238], rough: .5 }); } // a wide smile: flat on top, round below
   return [open.build(), joy.build()];
 }
 const floatGeo = () => { const g = new Geo().add(torus(.3, .1, 22, 8), (x, y, z) => z > -.01 ? '#ff9cc6' : '#eab16a', { rot: [-Math.PI / 2, 0, 0], rough: .3 }); const cs = ['#fff07a', '#7fdcff', '#ffffff', '#c9a2ff']; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.add(sph(.03, .012, .012, 5, 3), cs[k % 4], { at: [Math.sin(a) * .3, .1, Math.cos(a) * .3], rot: [0, a * 3, 0] }); } return g.build(); };
@@ -34,10 +34,10 @@ const floatGeo = () => { const g = new Geo().add(torus(.3, .1, 22, 8), (x, y, z)
 const vdc = i => { let r = 0, f = .5; while (i) { r += f * (i & 1); i >>= 1; f /= 2; } return r; };
 // beside the marching line: rows on the near side of the road; spot i never moves when more children come
 export function marchSpot(i, front, back, big) { const Z = big ? [1.42, 1.92, 2.42, -1.55, -2.05] : [1.42, 1.92, 2.42], r = i % Z.length; return [lerp(front, back, vdc(i + 1)), Z[r] + Math.sin(i * 7.3) * .07]; } // no two children share the same x, so the row in front leaves gaps for the row behind
-// on the plaza: a honeycomb of candidates minus everything that must stay clear, thinned out so that n children fill it evenly
+// on the plaza: a honeycomb of candidates minus everything that must stay clear, thinned out so that n children fill it evenly as seen on the screen (depth counts less than width)
 export function plazaSpots(n, cx, busy) {
   const P = []; for (let r = 0; r < 30; r++) for (let c = 0; c < 34; c++) { const x = (c - 17 + (r % 2) * .5) * .58, z = -5.6 + r * .5; if (Math.hypot(x, z) > 8.9 || z > 6.45) continue; if (((x - .3) / 6.75) ** 2 + ((z - .9) / 4.75) ** 2 < 1) continue; if (Math.abs(x) < 2.1 && z < 0) continue; if (busy.some(b => Math.hypot(x - b[0], z - b[1]) < b[2])) continue; P.push([x + cx, z, 1e9]); }
-  const out = []; let last = P.length ? P[0] : [cx, 6, 0]; while (out.length < n && P.length) { out.push(last); let b = 0, bi = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p[2] = Math.min(p[2], (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2); if (p[2] > b) { b = p[2]; bi = i; } } last = P[bi]; if (b < .01) break; }
+  const out = []; let last = P.length ? P[0] : [cx, 6, 0]; while (out.length < n && P.length) { out.push(last); let b = 0, bi = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p[2] = Math.min(p[2], (p[0] - last[0]) ** 2 + ((p[1] - last[1]) * .62) ** 2); if (p[2] > b) { b = p[2]; bi = i; } } last = P[bi]; if (b < .01) break; }
   return out;
 }
 
