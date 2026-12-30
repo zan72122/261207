@@ -7,7 +7,7 @@ import { face } from './buddies.js';
 const cream = '#fff7ec', gold = '#ffc62e';
 
 const step = (root, w, d, y0 = 0) => { const g = new Geo(); g.add(rbox(w + .5, .3, d + .5, .13, 3), (x, y) => mix('#c98a48', '#eebf7f', clamp(y * 3 + .5)), { at: [0, .13, .1], rough: .85 }); g.add(rbox(w, .3, d, .12, 3), '#fff1de', { at: [0, .36, .05], rough: .7 }); for (let k = 0; k < 9; k++) g.add(sph(.07, .05, .05, 8, 5), KIND[(k * 2) % 7], { at: [(k - 4) * w / 9, .3, d / 2 + .07], rough: .3 }); { const m = g.mesh(); m.position.y = y0; root.add(m); } };
-export const STEP = .5, HOUSE_Y = 1.02; // the houses stand on a tall biscuit so that the door shows above the marching line
+export const STEP = .5, HOUSE_Y = .76, HOUSE_S = .82; // the houses stand on a biscuit step so that the door shows above the marching line; 3.3 high in all
 // ---- a biscuit house; the door is a separate part so it can be knocked open ----
 const HOUSE = [['#ff9dc0', '#ffd3e2', 5], ['#8fd3f7', '#d3efff', 2], ['#c3a4f4', '#e6d8ff', 4]];
 export function makeHouse(k) {
@@ -25,11 +25,11 @@ export function makeHouse(k) {
     for (let j = 0; j < 4; j++) g.add(sph(.1, .09, .1, 9, 6), cream, { at: [q * (.56 + j * .21), .1, D + .08], rough: .5 }); g.add(tube(t => [q * .56, .1 + t * .62, D + .08], 1, .05, 7), cream, { rough: .4 }); }
   for (let j = 0; j <= 8; j++) { const a = j / 8 * Math.PI; g.add(sph(.075, .075, .07, 8, 6), cream, { at: [Math.cos(a) * .53, .84 + Math.sin(a) * .53, D + .08], rough: .45 }); }
   g.add(kind === 5 ? heart(.36, .25) : star(.22, .4, .58), kind === 5 ? '#ff5f8f' : gold, { at: [0, 1.93, D + .1], rough: .2, glow: .1 }); g.add(tube(t => [.92, 2.1 + t * .85, -.3], 1, .13, 12), '#fffaf4', { rough: .2 }); g.add(tube(t => { const a = t * TAU * 2.5; return [.92 + Math.cos(a) * .115, 2.12 + t * .8, -.3 + Math.sin(a) * .115]; }, 34, .04, 5), '#ff6f8f', { rough: .2 });
-  sq.add(g.mesh());
+  const body = new Group(); body.scale.setScalar(HOUSE_S); sq.add(body); body.add(g.mesh());
   const d = new Shape(); d.moveTo(0, 0); d.lineTo(0, .78); d.absarc(.4, .78, .4, Math.PI, 0, true); d.lineTo(.8, 0); d.closePath(); const dg = new Geo().add(extrude(d, .07, .025, 12, 2), (x, y) => mix('#7a3d1f', '#a9633a', clamp(y * .8)), { rough: .3 }); dg.add(heart(.34, .25), c, { at: [.4, .82, .08], rough: .2, glow: .1 }); dg.add(sph(.05, .05, .05, 10, 7), gold, { at: [.68, .5, .08], rough: .2, glow: .15 });
-  const door = new Group(); door.add(dg.mesh()); door.position.set(-.4, .08, D + .06); sq.add(door);
-  sq.position.y = HOUSE_Y; step(root, 3.3, 3.1); step(root, 2.9, 2.5, STEP);
-  return { type: 'house', up: HOUSE_Y, kind, color: PAINT[kind], root, sq, door, r: 1.45, h: 2.9, open: 0, openT: 0, rattle: 0, s: 0, sv: 0 };
+  const door = new Group(); door.add(dg.mesh()); door.position.set(-.4, .08, D + .06); body.add(door);
+  sq.position.y = HOUSE_Y; step(root, 2.8, 2.7); step(root, 2.45, 2.1, HOUSE_Y - .51);
+  return { type: 'house', up: HOUSE_Y, kind, color: PAINT[kind], root, sq, door, r: 1.45, h: 2.5, open: 0, openT: 0, rattle: 0, s: 0, sv: 0 };
 }
 
 // ---- balloons in the shapes of the sweets that buy them ----------------------
