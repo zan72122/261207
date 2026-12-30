@@ -88,7 +88,7 @@ const fizzle = (N, rules = {}) => { const c = {}; for (let i = 0; i < N; i++) { 
 const N = 10000, noNet = STORYLETS.filter(x => !x.net), narrow = (st, s) => s.kind === 'finale' || s.win[0] === D.stageOf(st), H = st => { st.herb = { mint: 3, kami: 3, bell: 3 }; }, enough = (st, s) => { const u = USE[s.id]; return !u || st.herb[u[0]] >= u[1]; }, spend = (st, s) => { const u = USE[s.id]; if (u) st.herb[u[0]] -= u[1]; };
 // 条件の作り方をわざと崩して、どこで壊れるかを見る
 const V = {
-  'A 本番': {}, 'A− 安全弁だけ外す': { noValve: true }, 'B 受け皿（前提なしの出来事）を外す': { deck: noNet, noValve: true }, 'C 段階の窓をぴったり1つに狭める': { noValve: true, extra: narrow }, 'D B＋C': { noValve: true, deck: noNet, extra: narrow },
+  'A 本番': {}, 'A− 安全弁だけ外す': { noValve: true }, 'B1 受け皿だけ外す（安全弁あり）': { deck: noNet }, 'E1 薬草の残りを前提にし補充なし（安全弁あり）': { init: H, extra: enough, after: spend }, 'B 受け皿（前提なしの出来事）を外す': { deck: noNet, noValve: true }, 'C 段階の窓をぴったり1つに狭める': { noValve: true, extra: narrow }, 'D B＋C': { noValve: true, deck: noNet, extra: narrow },
   'E 薬草の残りを前提にし、補充なし': { noValve: true, init: H, extra: enough, after: spend }, 'F D＋E': { noValve: true, deck: noNet, init: H, extra: (st, s) => narrow(st, s) && enough(st, s), after: spend },
 };
 // 続けて3回：前に見た出来事を控えめにする働きの有無

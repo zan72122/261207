@@ -1,4 +1,5 @@
 // 音はすべてその場で合成する（音源ファイルなし）。なおした子が増えるほど、森の音楽の楽器が増える
+import { free } from './seed.js';
 import { clamp, lerp, rng } from './util.js';
 const N = n => 440 * 2 ** ((n - 69) / 12);
 export class Audio {
@@ -14,7 +15,7 @@ export class Audio {
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
   env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   osc(type, f, t, a, d, v, o = {}) { const c = this.ctx; if (!c) return; const s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.tt || d)); if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vd || .02); l.connect(lg); lg.connect(s.frequency); l.start(t); l.stop(t + a + d + .1); } this.env(g, t, a, d, v); let n = s; if (o.lp) { const q = c.createBiquadFilter(); q.type = o.ft || 'lowpass'; q.frequency.setValueAtTime(o.lp, t); if (o.lpTo) q.frequency.exponentialRampToValueAtTime(o.lpTo, t + d); q.Q.value = o.q || .7; s.connect(q); n = q; } n.connect(g); const bus = o.mus ? this.mus : this.sfx; g.connect(bus); if (o.rev !== 0) { const q = c.createGain(); q.gain.value = o.rev ?? .5; g.connect(q); q.connect(this.rev); } s.start(t); s.stop(t + a + d + .15); }
-  noise(t, a, d, v, f, o = {}) { const c = this.ctx; if (!c) return; const s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.nb; s.loop = true; q.type = o.ft || 'bandpass'; q.frequency.setValueAtTime(f, t); if (o.to) q.frequency.exponentialRampToValueAtTime(o.to, t + a + d); q.Q.value = o.q || 1; this.env(g, t, a, d, v); s.connect(q); q.connect(g); g.connect(o.mus ? this.mus : this.sfx); if (o.rev) { const r = c.createGain(); r.gain.value = o.rev; g.connect(r); r.connect(this.rev); } s.start(t, Math.random()); s.stop(t + a + d + .1); }
+  noise(t, a, d, v, f, o = {}) { const c = this.ctx; if (!c) return; const s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.nb; s.loop = true; q.type = o.ft || 'bandpass'; q.frequency.setValueAtTime(f, t); if (o.to) q.frequency.exponentialRampToValueAtTime(o.to, t + a + d); q.Q.value = o.q || 1; this.env(g, t, a, d, v); s.connect(q); q.connect(g); g.connect(o.mus ? this.mus : this.sfx); if (o.rev) { const r = c.createGain(); r.gain.value = o.rev; g.connect(r); r.connect(this.rev); } s.start(t, free()); s.stop(t + a + d + .1); }
   // ---- 楽器 ----
   kal(n, t, v = .2, o = {}) { const f = N(n); this.osc('sine', f, t, .003, .9, v, o); this.osc('sine', f * 2.01, t, .002, .28, v * .32, o); this.osc('sine', f * 5.4, t, .001, .06, v * .22, o); }
   mar(n, t, v = .2, o = {}) { const f = N(n); this.osc('sine', f, t, .003, .5, v, o); this.osc('sine', f * 3.98, t, .001, .1, v * .3, o); }
@@ -55,14 +56,14 @@ export class Audio {
   pop(p = 1) { const t = this.t; this.osc('sine', 300 * p, t, .002, .11, .34, { to: 900 * p, tt: .07 }); this.noise(t, .001, .03, .12, 2400); }
   pluck(k) { const t = this.t; this.osc('triangle', 170 + 260 * k, t, .003, .08, .14, { rev: .1 }); }
   grab() { const t = this.t; this.osc('sine', 520, t, .003, .08, .12, { to: 700 }); } drop() { const t = this.t; this.osc('sine', 420, t, .003, .1, .12, { to: 260 }); this.noise(t, .001, .04, .05, 700); }
-  munch() { const t = this.t; for (let i = 0; i < 2; i++) this.noise(t + i * .06, .004, .05, .22, 1300 + Math.random() * 900, { q: 1.4 }); this.osc('sine', 190, t, .005, .07, .1, { to: 120 }); }
+  munch() { const t = this.t; for (let i = 0; i < 2; i++) this.noise(t + i * .06, .004, .05, .22, 1300 + free() * 900, { q: 1.4 }); this.osc('sine', 190, t, .005, .07, .1, { to: 120 }); }
   gulp() { const t = this.t; this.osc('sine', 240, t, .01, .13, .26, { to: 480, tt: .09 }); this.osc('sine', 150, t + .02, .01, .1, .14); }
-  gurgle() { const t = this.t; for (let i = 0; i < 7; i++) this.osc('sawtooth', 62 + Math.random() * 60, t + i * .09, .02, .1, .17, { to: 55 + Math.random() * 80, lp: 240 + Math.random() * 260, q: 7, rev: .15 }); }
+  gurgle() { const t = this.t; for (let i = 0; i < 7; i++) this.osc('sawtooth', 62 + free() * 60, t + i * .09, .02, .1, .17, { to: 55 + free() * 80, lp: 240 + free() * 260, q: 7, rev: .15 }); }
   hic() { const t = this.t; this.osc('triangle', 380, t, .004, .08, .26, { to: 1000, tt: .06, lp: 2600 }); this.noise(t, .003, .03, .08, 1800); }
   sneeze() { const t = this.t; this.noise(t, .01, .28, .4, 2600, { to: 700, q: .7, rev: .3 }); this.osc('sawtooth', 620, t, .006, .16, .12, { to: 260, lp: 1800 }); } honk() { const t = this.t; for (const [d, f] of [[0, 233], [.16, 174]]) this.osc('sawtooth', f, t + d, .02, .17, .2, { vib: 24, vd: .06, lp: 1100, q: 3, ft: 'bandpass' }); }
   tick2(p = 1) { const t = this.t; this.osc('sine', 900 * p, t, .001, .04, .05); }
-  rub() { const t = this.t; this.noise(t, .05, .13, .085, 900 + Math.random() * 500, { q: .8 }); } grind() { const t = this.t; this.noise(t, .02, .1, .16, 500 + Math.random() * 500, { q: 1.5 }); this.osc('triangle', 260 + Math.random() * 60, t, .004, .05, .05); }
-  water() { const t = this.t; this.osc('sine', 700 + Math.random() * 900, t, .004, .07, .12, { to: 1500 + Math.random() * 900 }); } rustle() { const t = this.t; this.noise(t, .02, .16, .11, 3800, { q: .7 }); } whoosh(v = .2) { const t = this.t; this.noise(t, .12, .35, v, 400, { to: 1500, q: 1 }); }
+  rub() { const t = this.t; this.noise(t, .05, .13, .085, 900 + free() * 500, { q: .8 }); } grind() { const t = this.t; this.noise(t, .02, .1, .16, 500 + free() * 500, { q: 1.5 }); this.osc('triangle', 260 + free() * 60, t, .004, .05, .05); }
+  water() { const t = this.t; this.osc('sine', 700 + free() * 900, t, .004, .07, .12, { to: 1500 + free() * 900 }); } rustle() { const t = this.t; this.noise(t, .02, .16, .11, 3800, { q: .7 }); } whoosh(v = .2) { const t = this.t; this.noise(t, .12, .35, v, 400, { to: 1500, q: 1 }); }
   hop() { const t = this.t; this.osc('sine', 210, t, .004, .12, .14, { to: 420, tt: .1 }); } land() { const t = this.t; this.osc('sine', 130, t, .003, .1, .22, { to: 70 }); this.noise(t, .002, .05, .05, 600); }
   spark(i = 0) { this.bell(84 + [0, 2, 4, 7, 9, 12, 14, 16][i % 8], this.t, .10); } note(i, v = .26) { this.kal(72 + i, this.t, v, { rev: .7 }); }
   tada() { const t = this.t; [0, 4, 7, 12, 16].forEach((n, i) => { this.kal(72 + n, t + i * .075, .2, { rev: .8 }); }); this.bell(96, t + .4, .07); }
