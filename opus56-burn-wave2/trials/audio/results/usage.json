@@ -1,0 +1,62 @@
+[
+ {
+  "page": "/sfxonly",
+  "input": "マウス",
+  "state": "running",
+  "played": 1,
+  "on": false,
+  "bgmGain": false,
+  "peakdB": -13.9,
+  "errs": []
+ },
+ {
+  "page": "/sfxonly",
+  "input": "指",
+  "state": "running",
+  "played": 1,
+  "on": false,
+  "bgmGain": false,
+  "peakdB": -14.1,
+  "errs": []
+ },
+ {
+  "page": "/bgm-load",
+  "input": "マウス",
+  "state": "running",
+  "played": 38,
+  "on": true,
+  "bgmGain": 0.9816715121269226,
+  "peakdB": -23.3,
+  "errs": []
+ },
+ {
+  "page": "/bgm-tap",
+  "input": "マウス",
+  "state": "running",
+  "played": 18,
+  "on": true,
+  "bgmGain": 0.9817514419555664,
+  "peakdB": -29.4,
+  "errs": []
+ },
+ {
+  "page": "/bgm-tap",
+  "input": "指",
+  "state": "running",
+  "played": 18,
+  "on": true,
+  "bgmGain": 0.981778085231781,
+  "peakdB": -29.4,
+  "errs": []
+ },
+ {
+  "page": "/bgm-load",
+  "input": "指",
+  "state": "running",
+  "played": 41,
+  "on": true,
+  "bgmGain": 0.9816981554031372,
+  "peakdB": -23.3,
+  "errs": []
+ }
+]

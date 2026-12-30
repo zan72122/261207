@@ -7,5 +7,5 @@ const out = []; const work = async () => { for (let j; (j = jobs.shift());) { co
 await Promise.all([work(), work(), work()]); await b.close(); srv.close();
 out.sort((a, b) => a.style < b.style ? -1 : a.style > b.style ? 1 : a.version < b.version ? -1 : 1);
 save(`mash-${(only || ['all']).join('-')}.json`, out.map(({ line, mom, ...r }) => r));
-console.log('遊び方   版                 BGM 叩いた 鳴った 30ms内 最大重なり（消えかけを除く/同じ音） 平均重なり 平均LUFS 最大0.4s ピーク 山場前');
-for (const r of out) console.log(r.style.padEnd(8), r.version.padEnd(12), r.bgm ? 'あり' : 'なし', String(r.taps).padStart(5), String(r.sounds).padStart(6), String(r.close).padStart(6), String(r.maxVoices).padStart(8), `(${r.held ?? '-'}/${r.heldSame ?? '-'})`.padStart(9), String(r.meanVoices).padStart(10), String(r.I).padStart(9), String(r.M).padStart(8), String(r.peak).padStart(7), r.hush, r.hushAt, r.phase, r.stat ? JSON.stringify(r.stat) : '', r.errs.length ? r.errs : '');
+console.log('遊び方   版                 BGM 叩いた 鳴った 30ms内 最大重なり（消えかけを除く/同じ音/見つけた/BGM込み） 平均重なり 平均LUFS 最大0.4s ピーク 山場前');
+for (const r of out) console.log(r.style.padEnd(8), r.version.padEnd(12), r.bgm ? 'あり' : 'なし', String(r.taps).padStart(5), String(r.sounds).padStart(6), String(r.close).padStart(6), String(r.maxVoices).padStart(8), `(${r.held ?? '-'}/${r.heldSame ?? '-'}/${r.chime ?? '-'}/${r.withBgm ?? '-'})`.padStart(14), String(r.meanVoices).padStart(10), String(r.I).padStart(9), String(r.M).padStart(8), String(r.peak).padStart(7), r.hush, r.hushAt, r.phase, r.stat ? JSON.stringify(r.stat) : '', r.errs.length ? r.errs : '');

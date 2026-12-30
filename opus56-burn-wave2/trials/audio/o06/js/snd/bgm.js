@@ -11,10 +11,10 @@ const Bgm = (() => {
     pad: [[57, 66], f => T({ lv: -41 }, [{ f: f * .998, modes: [[1, 1, 1], [2, .16, 1]], a: .9, h: 1.1, d: 1.9, k: 2.5 }, { f: f * 1.003, modes: [[1, .8, 1], [3, .04, 1]], a: 1.1, h: .9, d: 1.9, k: 2.5 }])],
     bass: [[50], f => T({ lv: -39 }, [{ f, modes: [[1, 1, 1], [2, .42, .7], [3, .16, .5]], a: .05, h: .3, d: 2.1, k: 3.5 }])]
   };
-  const AHEAD = .8, bus = {}; let song = null, cyc = null, idx = 0, t0 = 0, n = 0, on = false, warm = 0, active = { pad: 1, bass: 1 }, seg = -1, log = null;
+  const AHEAD = .8, bus = {}; let song = null, cyc = null, idx = 0, t0 = 0, n = 0, on = false, warm = 0, active = { pad: 1, bass: 1 }, seg = -1, log = null, want = [0, 1];
   const defs = {}; for (const i in INST) for (const b of INST[i][0]) defs[i + b] = INST[i][1](hz(b)); Sfx.define(defs);
-  Core.onBuild(c => { bus.g = c.createGain(); bus.g.gain.value = 0; bus.g.connect(Core.bus.out); const s = c.createGain(); s.gain.value = .9; bus.g.connect(s); s.connect(Core.bus.rev); }); // BGM は1本の束にまとめ、いつでも一度に静かにできる
-  const ramp = (v, sec) => { const c = Core.ctx; if (!c || !bus.g) return; bus.g.gain.cancelScheduledValues(c.currentTime); bus.g.gain.setTargetAtTime(v, c.currentTime, sec / 3); };
+  Core.onBuild(c => { bus.g = c.createGain(); bus.g.gain.value = 0; bus.g.connect(Core.bus.out); const s = c.createGain(); s.gain.value = .9; bus.g.connect(s); s.connect(Core.bus.rev); if (on) ramp(...want); }); // BGM は1本の束にまとめ、いつでも一度に静かにできる
+  const ramp = (v, sec) => { want = [v, sec]; /* 最初の操作より前に start されても、配線ができた時に掛け直す */ const c = Core.ctx; if (!c || !bus.g) return; bus.g.gain.cancelScheduledValues(c.currentTime); bus.g.gain.setTargetAtTime(v, c.currentTime, sec / 3); };
   function note(e, when) { const B = INST[e.i][0], b = B.reduce((p, q) => Math.abs(q - e.m) < Math.abs(p - e.m) ? q : p); Sfx.play(e.i + b, { free: true, when, rate: 2 ** ((e.m - b) / 12), vol: e.v, pan: e.part === 'acc' ? .3 : e.part === 'lead' ? -.12 : 0, wet: 0, to: bus.g }); }
   function tick() {
     const c = Core.ready(); if (!on || !c) return; const now = c.currentTime, E = song.sec / song.len;
