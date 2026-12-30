@@ -5,6 +5,9 @@ export function newState(seed = 1, seen = {}) {
   return { v: 1, seed: seed >>> 0, rnd: seed >>> 0, cured: 0, tags: ['bed:mint'], done: [], hand: [], event: null, eventAt: 0,
     eventAge: 0, now: null, finale: null, ended: false, seen: { ...seen }, log: [] };
 }
+// 保存データの確かめ：版ちがい・欠け・知らない出来事が混じっていたら使わない
+export const valid = st => !!st && st.v === 1 && ['tags', 'done', 'hand', 'log'].every(k => Array.isArray(st[k])) && Number.isFinite(st.rnd) && Number.isFinite(st.cured)
+  && [...st.done, ...st.hand, ...st.log.map(e => e && e.id), st.event, st.finale].every(x => x === null || !!BY_ID[x]) && st.log.every(e => e && BY_ID[e.id] && Array.isArray(e.gain)) && !!st.seen;
 export function rand(st) { // mulberry32：状態に種を持つので、保存と再開で続きが変わらない
   let t = (st.rnd = (st.rnd + 0x6D2B79F5) >>> 0);
   t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -66,6 +69,11 @@ export function fill(st, rules = {}) {
     if (list.length) { st.finale = draw(st, list).id; st.event = null; came.push(st.finale); }
   }
   return { came, left };
+}
+// その出来事の前提のうち、自分のしたことが満たした札と、それを残した出来事（つながりの光と記録に使う）
+export function causes(log, tags, id) {
+  const s = BY_ID[id]; return [...(s.all || []), ...(s.any || [])].filter(t => tags.includes(t))
+    .map(tag => ({ tag, by: (log.find(e => e.gain.includes(tag)) || {}).id })).filter(c => c.by);
 }
 export const options = st => st.finale ? [st.finale] : [...st.hand, ...(st.event ? [st.event] : [])];
 export const isStuck = st => !st.ended && options(st).length === 0;

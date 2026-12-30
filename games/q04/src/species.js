@@ -1,5 +1,5 @@
 // 動物の設計図：形（距離関数）と色。すべて座った姿で、正面は +z
-import { okl, sstep, mix3, clamp } from './util.js';
+import { okl, sstep, mix3, clamp, lerp } from './util.js';
 import { sph, ell, cap, smin, smax } from './sdf.js';
 const PINK = okl(.80, .085, 18), PAD = okl(.74, .10, 20);
 const g2 = (x, y, a, b, r) => Math.exp(-((x - a) ** 2 + (y - b) ** 2) / (r * r));
@@ -7,7 +7,7 @@ const cheek = (x, y, z, cx, cy, r = .15) => z > 0 ? g2(Math.abs(x), y, cx, cy, r
 const eyeShort = (x, y, z, e, k = .22) => z > 0 ? 1 - .7 * g2(Math.abs(x), y, e[0], e[1], k) : 1; // 目のまわりは毛を短く
 
 // 足うら：大きな肉球1つと指3つ
-function padPaint(base, pad, toe = .6) { return (x, y, z, nx, ny, nz) => { if (nz < .35) return [...base, .8, 0]; const m = Math.max(sstep(1.12, .9, Math.hypot(x / .085, (y - .0) / .07)), sstep(1.12, .85, Math.hypot((Math.abs(x) - .075) / .036, (y - .10) / .042)), sstep(1.12, .85, Math.hypot(x / .036, (y - .135) / .042))); return [...mix3(base, pad, m), toe * (1 - m * .8), 0]; }; }
+const footPaint = base => (x, y, z, nx, ny, nz) => [...base, lerp(.85, .42, sstep(.2, .8, nz)), 0];
 const LEG = (sx = 1) => ({ f: (x, y, z) => smin(ell(x, y, z, 0, .02, .06, .22 * sx, .22, .27), smin(cap(x, y, z, 0, -.02, .1, 0, -.02, .46, .15 * sx, .14), ell(x, y, z, 0, .035, .53, .165 * sx, .2, .13), .12), .16), lo: [-.32, -.32, -.32], hi: [.32, .34, .76], cell: .058 });
 const ARM = (r = .125, l = .4) => ({ f: (x, y, z) => smin(cap(x, y, z, 0, 0, 0, 0, -l, .05, r * .92, r), sph(x, y, z, 0, -l - .02, .08, r * 1.18), .1), lo: [-.28, -l - .28, -.24], hi: [.28, .24, .34] });
 const bodyF = (w = .5, h = .5, d = .46, nw = .33) => (x, y, z) => smin(ell(x, y, z, 0, .46, .02, w, h, d), ell(x, y, z, 0, .88, -.03, nw, .34, nw * .95), .34);
@@ -26,7 +26,7 @@ function rabbit(o) {
       paint: (x, y, z) => { const m = z > .1 ? sstep(.34, .16, Math.hypot(x * .85, (y - .33) * 1.25)) : 0; return [...mix3(base, bel, m), (z > 0 ? 1 - .72 * m : 1) * eyeShort(x, y, z, eyes), cheek(x, y, z, .42, .33)]; } },
     ears: { f: (x, y, z) => smax(ell(x, y, z, 0, .48, 0, .165, .55, .10), -ell(x, y, z, 0, .48, .115, .10, .44, .075), .05), lo: [-.25, -.15, -.2], hi: [.25, 1.12, .2], paint: (x, y, z, nx, ny, nz) => { const m = nz > .1 && z > 0 ? sstep(1.05, .75, Math.hypot(x / .115, (y - .48) / .45)) : 0; return [...mix3(base, inn, m), .75 - .5 * m, 0]; }, pos: [.23, .95, -.05], rot: [-.08, 0, -.14], bend: [.05, .95] },
     body: { f: bodyF(.49, .49, .45, .31), ...BB, paint: belly(base, bel, .29, .4) },
-    leg: { ...LEG(1.05), paint: padPaint(base, PAD), pos: [.3, .19, .1], rot: [0, .26, 0] }, arm: { ...ARM(.12, .36), paint: solid(base), pos: [.34, .88, .08], rot: [-.35, 0, .42] },
+    leg: { ...LEG(1.05), paint: footPaint(base), pad: PAD, pos: [.3, .19, .1], rot: [0, .26, 0] }, arm: { ...ARM(.12, .36), paint: solid(base), pos: [.34, .88, .08], rot: [-.35, 0, .42] },
     tail: { f: (x, y, z) => sph(x, y, z, 0, 0, -.12, .2), lo: [-.3, -.3, -.42], hi: [.3, .3, .2], paint: solid(bel, 1.5), pos: [0, .28, -.42], rot: [0, 0, 0] },
   };
 }
@@ -43,7 +43,7 @@ function squirrel(o) {
       paint: (x, y, z) => { const m = z > 0 ? Math.max(sstep(.38, .22, Math.hypot((Math.abs(x) - .2) * .9, (y - .31) * 1.1)), sstep(.25, .12, Math.hypot(x, y - .4))) : 0, e = z > .1 ? sstep(.205, .165, Math.hypot(Math.abs(x) - eyes[0], (y - eyes[1]) * .95)) : 0; let c = mix3(base, bel, Math.max(m, e)); if (z > .05 && y > .62) c = mix3(c, dark, sstep(.05, .02, Math.abs(x)) * sstep(.62, .75, y)); if (z <= .05) c = stripe(x, y, z, c); return [...c, (1 - .5 * m) * eyeShort(x, y, z, eyes), cheek(x, y, z, .40, .38, .14)]; } },
     ears: { f: (x, y, z) => smax(ell(x, y, z, 0, .14, 0, .15, .24, .09), -ell(x, y, z, 0, .14, .1, .095, .17, .07), .04), lo: [-.25, -.15, -.2], hi: [.25, .5, .2], paint: (x, y, z, nx, ny, nz) => { const m = nz > .1 && z > 0 ? sstep(1, .7, Math.hypot(x / .1, (y - .14) / .17)) : 0; return [...mix3(mix3(base, dark, sstep(.22, .36, y)), bel, m), .7 + .9 * sstep(.2, .36, y), 0]; }, pos: [.32, .93, -.04], rot: [-.05, 0, -.28], bend: [.02, .4] },
     body: { f: bodyF(.44, .47, .42, .29), ...BB, paint: (x, y, z, nx, ny, nz) => { const c = belly(base, bel, .28, .44, .5)(x, y, z, nx, ny, nz); const s = z < .05 ? stripe(x * .7, y, z, c) : c; return [s[0], s[1], s[2], 1, 0]; } },
-    leg: { ...LEG(.95), paint: padPaint(base, PAD), pos: [.27, .18, .1], rot: [0, .3, 0] }, arm: { ...ARM(.105, .33), paint: solid(base), pos: [.3, .86, .1], rot: [-.55, 0, .3] },
+    leg: { ...LEG(.95), paint: footPaint(base), pad: PAD, pos: [.27, .18, .1], rot: [0, .3, 0] }, arm: { ...ARM(.105, .33), paint: solid(base), pos: [.3, .86, .1], rot: [-.55, 0, .3] },
     // 背中からくるりと巻き上がる大きなしっぽ
     tail: { f: (x, y, z) => { let d = 9; const P = [[0, 0, 0, .15], [0, .1, -.3, .24], [0, .5, -.5, .33], [0, 1.0, -.52, .36], [0, 1.42, -.34, .3], [0, 1.5, -.02, .2]]; for (let i = 0; i < 5; i++) d = smin(d, cap(x, y, z, P[i][0], P[i][1], P[i][2], P[i + 1][0], P[i + 1][1], P[i + 1][2], P[i][3], P[i + 1][3]), .12); return d; }, lo: [-.55, -.3, -1.05], hi: [.55, 1.95, .35], paint: (x, y, z) => { const m = sstep(.13, .05, Math.abs(x)); return [...mix3(base, bel, m * .75), 1.7, 0]; }, pos: [.12, .2, -.34], rot: [0, 0, -.42], cell: .09 },
   };
@@ -60,7 +60,7 @@ function bear(o) {
       paint: (x, y, z) => { const m = z > .3 ? sstep(1.18, .92, Math.hypot(x / .27, (y - .385) / .205)) : 0; return [...mix3(base, bel, m), (1 - .72 * m) * eyeShort(x, y, z, eyes), cheek(x, y, z, .44, .39) * (1 - m)]; } },
     ears: { f: (x, y, z) => smax(ell(x, y, z, 0, .12, 0, .215, .215, .12), -ell(x, y, z, 0, .12, .13, .135, .135, .09), .05), lo: [-.32, -.2, -.24], hi: [.32, .42, .24], paint: (x, y, z, nx, ny, nz) => { const m = nz > .1 && z > 0 ? sstep(1.05, .75, Math.hypot(x / .145, (y - .12) / .145)) : 0; return [...mix3(base, inn, m), 1 - .5 * m, 0]; }, pos: [.43, .91, -.03], rot: [0, .1, -.42], bend: [0, .4] },
     body: { f: bodyF(.57, .52, .5, .37), lo: [-.86, -.2, -.78], hi: [.86, 1.38, .8], paint: belly(base, bel, .33, .36, .5) },
-    leg: { ...LEG(1.15), paint: padPaint(base, okl(.78, .07, 45)), pos: [.36, .2, .1], rot: [0, .3, 0] }, arm: { ...ARM(.15, .38), paint: solid(base), pos: [.41, .9, .06], rot: [-.3, 0, .46] },
+    leg: { ...LEG(1.15), paint: footPaint(base), pad: okl(.78, .07, 45), pos: [.36, .2, .1], rot: [0, .3, 0] }, arm: { ...ARM(.15, .38), paint: solid(base), pos: [.41, .9, .06], rot: [-.3, 0, .46] },
     tail: { f: (x, y, z) => sph(x, y, z, 0, 0, -.06, .15), lo: [-.25, -.25, -.3], hi: [.25, .25, .2], paint: solid(base), pos: [0, .3, -.46], rot: [0, 0, 0] },
   };
 }
@@ -93,7 +93,7 @@ SPECIES.kitsune = () => {
       paint: (x, y, z) => { const a = Math.abs(x), edge = .40 + .30 * sstep(.05, .5, a) - .10 * sstep(.52, .75, a) - .05 * sstep(.25, 0, a); const m = z > -.05 ? sstep(edge + .03, edge - .03, y) : 0, top = z > .3 ? sstep(.14, .09, a) * sstep(.36, .42, y) : 0; return [...mix3(base, wh, m * (1 - top)), (1 - .4 * (z > .35 ? 1 : 0)) * eyeShort(x, y, z, eyes) * (1 + .5 * sstep(.4, .62, a) * m), cheek(x, y, z, .38, .4, .13)]; } },
     ears: { f: (x, y, z) => { const w = .235 * (1 - clamp((y + .05) / .56)) + .015; return smax(smin(ell(x, y, z, 0, .1, 0, .2, .22, .09), smax(Math.hypot(x / w, z / (.09 * (w / .235) + .02)) * .09 - .09, y - .5, .05), .06), -ell(x, y, z, 0, .14, .12, .115, .24, .085), .04); }, lo: [-.3, -.2, -.2], hi: [.3, .62, .22], paint: (x, y, z, nx, ny, nz) => { const m = nz > .05 && z > -.01 ? sstep(1.1, .7, Math.hypot(x / .125, (y - .14) / .26)) : 0; return [...mix3(mix3(base, dk, sstep(.2, .36, y) * (1 - m)), wh, m), .8 + .5 * m, 0]; }, pos: [.32, .88, -.05], rot: [-.05, .1, -.2], bend: [0, .55] },
     body: { f: bodyF(.44, .48, .42, .3), ...BB, paint: (x, y, z, nx, ny, nz) => { const m = z > 0 ? sstep(1.15, .85, Math.hypot(x / (.24 + .1 * sstep(.6, .95, y)), (y - .62) / .46)) : 0; return [...mix3(base, wh, m), 1 + .5 * m * sstep(.6, .9, y), 0]; } },
-    leg: { ...LEG(.92), paint: (x, y, z, nx, ny, nz) => { const p = padPaint(dk, okl(.62, .06, 30))(x, y, z, nx, ny, nz); return [...mix3(base, p.slice(0, 3), sstep(.22, .4, z)), p[3], 0]; }, pos: [.28, .18, .1], rot: [0, .28, 0] }, arm: { ...ARM(.105, .38), paint: (x, y) => [...mix3(dk, base, sstep(-.3, -.16, y)), .9, 0], pos: [.31, .86, .1], rot: [-.4, 0, .34] },
+    leg: { ...LEG(.92), pad: okl(.62, .06, 30), paint: (x, y, z, nx, ny, nz) => { const p = footPaint(dk)(x, y, z, nx, ny, nz); return [...mix3(base, p.slice(0, 3), sstep(.22, .4, z)), p[3], 0]; }, pos: [.28, .18, .1], rot: [0, .28, 0] }, arm: { ...ARM(.105, .38), paint: (x, y) => [...mix3(dk, base, sstep(-.3, -.16, y)), .9, 0], pos: [.31, .86, .1], rot: [-.4, 0, .34] },
     tail: { f: (x, y, z) => { const P = [[0, 0, 0, .1], [.22, -.02, -.22, .18], [.56, .1, -.26, .27], [.86, .42, -.16, .25], [.95, .76, -.08, .1]]; let d = 9; for (let i = 0; i < 4; i++) d = smin(d, cap(x, y, z, P[i][0], P[i][1], P[i][2], P[i + 1][0], P[i + 1][1], P[i + 1][2], P[i][3], P[i + 1][3]), .1); return d; }, lo: [-.2, -.42, -.66], hi: [1.3, 1.0, .3], paint: (x, y, z) => [...mix3(base, wh, sstep(.46, .56, y + (x - .8) * .3)), 1.8, 0], pos: [.06, .26, -.36], rot: [0, 0, 0], cell: .085 },
   };
 };
@@ -110,7 +110,7 @@ SPECIES.hari = () => {
     ears: { f: (x, y, z) => smax(ell(x, y, z, 0, .05, 0, .13, .13, .07), -ell(x, y, z, 0, .05, .08, .08, .08, .05), .03), lo: [-.2, -.12, -.15], hi: [.2, .24, .15], cell: .045, paint: (x, y, z, nx, ny, nz) => [...mix3(okl(.66, .05, 55), okl(.82, .07, 30), nz > .1 && z > 0 ? sstep(1, .7, Math.hypot(x, y - .05) / .09) : 0), .6, 0], pos: [.36, .74, .2], rot: [0, .25, -.5], bend: [0, .3] },
     body: { f: bodyF(.44, .46, .42, .3), ...BB, paint: solid(face, .9) },
     back: { f: (x, y, z) => smax(smin(ell(x, y, z, 0, .47, -.1, .53, .54, .47), ell(x, y, z, 0, .9, -.13, .4, .36, .34), .2), z - .04 - .12 * Math.abs(x), .06), lo: [-.75, -.2, -.8], hi: [.75, 1.36, .35], paint: solid(sp), cell: .085 },
-    leg: { ...LEG(.85), paint: padPaint(face, PAD), pos: [.25, .16, .1], rot: [0, .28, 0] }, arm: { ...ARM(.1, .3), paint: solid(face), pos: [.31, .78, .12], rot: [-.5, 0, .32] },
+    leg: { ...LEG(.85), paint: footPaint(face), pad: PAD, pos: [.25, .16, .1], rot: [0, .28, 0] }, arm: { ...ARM(.1, .3), paint: solid(face), pos: [.31, .78, .12], rot: [-.5, 0, .32] },
   };
 };
 // ---------------- たぬき ----------------
@@ -119,10 +119,10 @@ SPECIES.tanuki = () => {
   return {
     eyes, eyeR: .115, nose: { y: .42, w: .07, h: .052, col: okl(.24, .025, 40) }, mouth: { y: .345, w: .085 }, fur: { len: .1, freq: 1.65 }, iris: okl(.42, .07, 55), size: 1.05,
     head: { f: (x, y, z) => smin(smin(ell(x, y, z, 0, .54, 0, .6, .48, .49), ell(x, y, z, Math.sign(x) * .36, .36, .1, .3, .22, .26), .2), ell(x, y, z, 0, .37, .44, .17, .13, .16), .12), ...HB,
-      paint: (x, y, z) => { const a = Math.abs(x), ex = (a - .27) * .82 + (y - .47) * .57, ey = -(a - .27) * .57 + (y - .47) * .82, mk = z > .05 ? sstep(1.15, .85, Math.hypot(ex / .17, ey / .225)) : 0, m = z > .05 ? sstep(.44, .34, y + .1 * (a > .5 ? 1 : 0)) : 0, br = z > .1 ? sstep(.07, .03, Math.abs(y - .72 + .3 * (a - .25))) * sstep(.42, .3, a) * sstep(.06, .12, a) : 0; let c = mix3(base, bel, Math.max(m, br)); c = mix3(c, dk, mk * (1 - br)); return [...c, (z > .3 && y < .5 && a < .2 ? .4 : 1) * eyeShort(x, y, z, eyes), cheek(x, y, z, .47, .32, .13)]; } },
+      paint: (x, y, z) => { const a = Math.abs(x), ex = (a - .27) * .82 + (y - .47) * .57, ey = -(a - .27) * .57 + (y - .47) * .82, mk = z > .05 ? sstep(1.15, .85, Math.hypot(ex / .17, ey / .225)) : 0, m = z > .05 ? sstep(.44, .34, y + .1 * (a > .5 ? 1 : 0)) : 0, br = z > .1 ? sstep(.07, .03, Math.abs(y - .72 + .3 * (a - .25))) * sstep(.42, .3, a) * sstep(.06, .12, a) : 0; let c = mix3(base, bel, Math.max(m, br)); c = mix3(c, dk, mk * (1 - br)); return [...c, (z > .3 && y < .5 && a < .2 ? .4 : 1) * eyeShort(x, y, z, eyes), cheek(x, y, z, .50, .27, .10) * (1 - mk)]; } },
     ears: { f: (x, y, z) => smax(ell(x, y, z, 0, .1, 0, .18, .2, .1), -ell(x, y, z, 0, .1, .11, .105, .12, .08), .05), lo: [-.28, -.2, -.22], hi: [.28, .38, .22], paint: (x, y, z, nx, ny, nz) => { const m = nz > .1 && z > 0 ? sstep(1.05, .75, Math.hypot(x / .115, (y - .1) / .13)) : 0; return [...mix3(dk, bel, m * .8), 1 - .4 * m, 0]; }, pos: [.38, .88, -.02], rot: [0, .1, -.4], bend: [0, .4] },
     body: { f: bodyF(.58, .54, .54, .36), lo: [-.88, -.22, -.82], hi: [.88, 1.4, .9], paint: belly(base, bel, .4, .42, .48) }, bellyPuff: [0, .46, .5],
-    leg: { ...LEG(1.0), paint: (x, y, z, nx, ny, nz) => { const p = padPaint(dk, okl(.66, .05, 40))(x, y, z, nx, ny, nz); return [...mix3(base, p.slice(0, 3), sstep(.15, .32, z)), p[3], 0]; }, pos: [.36, .19, .12], rot: [0, .32, 0] }, arm: { ...ARM(.12, .36), paint: (x, y) => [...mix3(dk, base, sstep(-.2, -.05, y)), 1, 0], pos: [.4, .88, .08], rot: [-.25, 0, .5] },
+    leg: { ...LEG(1.0), pad: okl(.66, .05, 40), paint: (x, y, z, nx, ny, nz) => { const p = footPaint(dk)(x, y, z, nx, ny, nz); return [...mix3(base, p.slice(0, 3), sstep(.15, .32, z)), p[3], 0]; }, pos: [.36, .19, .12], rot: [0, .32, 0] }, arm: { ...ARM(.12, .36), paint: (x, y) => [...mix3(dk, base, sstep(-.2, -.05, y)), 1, 0], pos: [.4, .88, .08], rot: [-.25, 0, .5] },
     tail: { f: (x, y, z) => smin(cap(x, y, z, 0, 0, 0, .3, .12, -.3, .16, .24), sph(x, y, z, .5, .28, -.34, .22), .2), lo: [-.25, -.3, -.8], hi: [.85, .65, .3], paint: (x, y, z) => [...mix3(base, dk, sstep(.42, .55, x + y * .3)), 1.5, 0], pos: [.1, .25, -.44], rot: [0, 0, 0], cell: .085 },
   };
 };
@@ -168,7 +168,7 @@ SPECIES.fukurou = () => {
 };
 // ---------------- かえる ----------------
 SPECIES.kaeru = () => {
-  const base = okl(.74, .15, 135), bel = okl(.95, .055, 110), dk = okl(.60, .14, 142), eyes = [.33, .93];
+  const base = okl(.70, .175, 137), bel = okl(.93, .075, 112), dk = okl(.56, .15, 144), eyes = [.33, .93];
   return {
     eyes, eyeR: .17, eyeFwd: .1, noNose: true, mouth: { y: .42, w: .2, wide: true }, fur: { len: .022, freq: 2.0, smooth: true }, iris: okl(.36, .05, 60), size: .98,
     head: { f: (x, y, z) => smin(ell(x, y, z, 0, .46, 0, .68, .44, .52), sph(x, y, z, Math.sign(x) * .33, .88, .1, .215), .1), ...HB,
@@ -189,10 +189,12 @@ SPECIES.hoshi = () => {
 };
 // ---------------- おつきさま ----------------
 SPECIES.tsuki = () => {
-  const base = okl(.93, .07, 95), cr = okl(.86, .085, 88), eyes = [.42, .12];
+  const base = okl(.93, .105, 93), cr = okl(.84, .115, 82), eyes = [.42, .12], K = [[-.52, .74, .22], [.70, .56, .15], [.80, -.38, .19], [-.86, -.30, .15], [-.34, -.88, .17], [.26, .93, .11], [-.12, .62, .08]];
+  const z0 = (x, y) => Math.sqrt(Math.max(0, 1.2544 - x * x - y * y));
   return {
-    eyes, eyeR: .19, noNose: true, mouth: { y: -.2, w: .17 }, fur: { len: .06, freq: 1.2 }, iris: okl(.42, .06, 60), onlyHead: true, size: 1.0, glow: true,
-    head: { f: (x, y, z) => sph(x, y, z, 0, 0, 0, 1.12), lo: [-1.35, -1.35, -1.35], hi: [1.35, 1.35, 1.35], cell: .11, paint: (x, y, z) => { let s = 0; for (const p of [[-.55, .72, .22], [.7, .55, .15], [.78, -.35, .2], [-.8, -.3, .16], [-.35, -.85, .18], [.3, .92, .12]]) s = Math.max(s, z > 0 ? sstep(p[2], p[2] * .75, Math.hypot(x - p[0], y - p[1])) : 0); return [...mix3(base, cr, s), (1 - .25 * s) * eyeShort(x, y, z, eyes, .3), cheek(x, y, z, .72, -.1, .22)]; } },
+    eyes, eyeR: .19, noNose: true, mouth: { y: -.2, w: .17 }, fur: { len: .03, freq: 1.6, smooth: true }, iris: okl(.42, .06, 60), onlyHead: true, size: 1.0, glow: true,
+    // まるい月。クレーターは浅いくぼみとして彫る
+    head: { f: (x, y, z) => { let d = sph(x, y, z, 0, 0, 0, 1.12); if (z > 0) for (const p of K) d = smax(d, -sph(x, y, z, p[0] * 1.06, p[1] * 1.06, z0(p[0], p[1]) * 1.06, p[2] * 1.02), .07); return d; }, lo: [-1.35, -1.35, -1.35], hi: [1.35, 1.35, 1.35], cell: .078, paint: (x, y, z) => { let s = 0; for (const p of K) s = Math.max(s, z > 0 ? sstep(p[2] * 1.05, p[2] * .6, Math.hypot(x - p[0], y - p[1])) : 0); return [...mix3(base, cr, s), .5, cheek(x, y, z, .72, -.1, .22)]; } },
   };
 };
 // ---------------- もりのぬし（おおじか） ----------------

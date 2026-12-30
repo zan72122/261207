@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { v3, clamp, lerp, damp, sstep, TAU, ok, okl, mix3, mergeGeos, tint } from './util.js';
 import { sculpt, hit, grad } from './sdf.js';
 import { furMaterial, furMesh } from './fur.js';
-import { SPECIES } from './species.js';
+import { SPECIES } from './species.js'; import { matte } from './mat.js';
+let padMat;
 
 const cache = {}; let eyeMat, dotMat, lineMat, beakMat, mouthMat;
 function mats() {
@@ -55,7 +56,7 @@ export class Animal {
     mats(); const o = this.o = buildGeo(kind), S = this.S = o.S; this.kind = kind; this.size = S.size || 1;
     this.sick = { value: 0 }; this.blush = { value: .35 }; this.glow = { value: 0 }; this.mats = []; this.furs = [];
     this.root = new THREE.Group(); this.bob = new THREE.Group(); this.root.add(this.bob); const sc = this.size; this.bob.scale.setScalar(sc);
-    const fur = (geo, k = {}) => { const spine = k.spine, wool = k.wool; const m = furMaterial({ tip: spine ? S.spine.tip : null, len: spine ? S.spine.len : wool ? S.woolLen : S.fur.len, freq: spine ? S.spine.freq : wool ? 1.35 : S.fur.freq, dens: spine ? .95 : S.fur.smooth ? -.06 : wool ? .7 : .92, grav: spine ? .1 : .35, sick: this.sick, blush: this.blush, glow: this.glow }); const me = furMesh(geo, m, shells); me.userData.k = spine ? 1.5 : S.fur.smooth ? .35 : 1; this.mats.push(m); this.furs.push(me); return me; };
+    const fur = (geo, k = {}) => { const spine = k.spine, wool = k.wool; const m = furMaterial({ tip: spine ? S.spine.tip : null, len: spine ? S.spine.len : wool ? S.woolLen : S.fur.len, freq: spine ? S.spine.freq : wool ? 1.35 : S.fur.freq, smooth: S.fur.smooth && !spine, dens: spine ? .95 : S.fur.smooth ? -.06 : wool ? .7 : .92, grav: spine ? .1 : .35, sick: this.sick, blush: this.blush, glow: this.glow }); const me = furMesh(geo, m, shells); me.userData.k = spine ? 1.5 : S.fur.smooth ? .35 : 1; this.mats.push(m); this.furs.push(me); return me; };
     const put = (geo, p, k) => { const g = new THREE.Group(); g.add(fur(geo, k)); g.position.set(...p.pos); g.rotation.set(...p.rot); g.userData.r0 = g.rotation.clone(); return g; };
     this.torso = new THREE.Group(); this.bob.add(this.torso);
     this.neck = new THREE.Group(); this.headG = new THREE.Group(); this.neck.add(this.headG);
@@ -63,7 +64,7 @@ export class Animal {
     else {
       this.bodyM = fur(o.body, { wool: S.body.wool }); this.torso.add(this.bodyM); if (o.back) this.torso.add(fur(o.back, { spine: true }));
       this.neck.position.set(0, .93, .02); this.torso.add(this.neck);
-      this.legs = [-1, 1].map(s => { const g = put(o.leg, S.leg); g.position.x *= s; g.rotation.y *= s; g.rotation.z *= s; g.scale.x = s; g.userData.r0 = g.rotation.clone(); this.bob.add(g); return g; });
+      this.legs = [-1, 1].map(s => { const g = put(o.leg, S.leg); g.position.x *= s; g.rotation.y *= s; g.rotation.z *= s; g.scale.x = s; g.userData.r0 = g.rotation.clone(); this.bob.add(g); if (S.leg.pad) g.add(this.pads(S.leg.pad)); return g; });
       this.arms = [-1, 1].map(s => { const g = put(o.arm, S.arm); g.position.x *= s; g.rotation.y *= s; g.rotation.z *= s; g.scale.x = s; g.userData.r0 = g.rotation.clone(); this.torso.add(g); return g; });
       if (o.tail) { this.tail = put(o.tail, S.tail, { wool: S.tail.wool }); this.bob.add(this.tail); }
     }
@@ -72,7 +73,7 @@ export class Animal {
     // 顔
     this.eyes = o.eyeP.map((e, i) => { const g = new THREE.Group(); g.position.copy(e.p); g.lookAt(e.p.clone().add(e.dir)); const ball = new THREE.Group(); ball.add(new THREE.Mesh(o.eye, eyeMat)); const dots = new THREE.Mesh(o.dots, dotMat); ball.add(dots); const lid = new THREE.Mesh(o.lid, lineMat), hp = new THREE.Mesh(o.arcHappy, lineMat), sl = new THREE.Mesh(o.arcSleep, lineMat); hp.visible = sl.visible = false; g.add(ball, lid, hp, sl); g.scale.x = .92; this.headG.add(g); return { g, ball, lid, hp, sl, dots }; });
     if (o.nose) { this.nose = new THREE.Mesh(o.nose, eyeMat); this.headG.add(this.nose); this.headG.add(new THREE.Mesh(o.noseDot, lineMat)); }
-    if (o.mSmile) { this.mouths = { smile: new THREE.Mesh(o.mSmile, lineMat), sad: new THREE.Mesh(o.mSad, lineMat), open: new THREE.Mesh(o.mOpen, mouthMat) }; for (const k in this.mouths) this.headG.add(this.mouths[k]); }
+    if (o.mSmile) { this.mouths = { smile: new THREE.Mesh(o.mSmile, lineMat), sad: new THREE.Mesh(o.mSad, lineMat), open: new THREE.Mesh(o.mOpen, mouthMat) }; for (const k in this.mouths) this.headG.add(this.mouths[k]); if (S.noNose && !this.beak) { const f = S.fur.len * .5; this.mouths.open.position.z = kind === 'tsuki' ? .075 : .03 + f; this.mouths.smile.position.z = this.mouths.sad.position.z = kind === 'tsuki' ? .02 : f * .5; } }
     if (o.beakU) { this.beak = new THREE.Group(); this.beak.position.copy(o.beakP); const u = new THREE.Mesh(o.beakU, beakMat); this.beak.add(u); if (o.beakL) { this.beakL = new THREE.Mesh(o.beakL, beakMat); this.beakL.position.y = -.015; this.beak.add(this.beakL); } this.headG.add(this.beak); }
     // 表情と動きの値（目標と現在）
     this.t = Math.random() * 9; this.mood = 'ok'; this.eyeMode = 'open'; this.mouth = 'smile'; this.lid = 0; this.lidT = 0; this.blinkIn = 1 + Math.random() * 3; this.blinkA = 0;
@@ -85,6 +86,10 @@ export class Animal {
   }
   bump(v = -2.4) { this.sqV += v; } // ぷにっと縮んで戻る
   jump(v = 3.2) { if (this.y <= .001) { this.vy = v; this.y = .002; this.sqV += 1.5; } }
+  pads(c) { // 肉球：毛ではなく、つるんとした別の形で置く
+    const L = [[0, -.015, .672, .092, .074, .036], [-.088, .082, .645, .034, .038, .026], [0, .118, .655, .036, .040, .026], [.088, .082, .645, .034, .038, .026]]; const g = mergeGeos(L.map(([x, y, z, a, b, d]) => tint(new THREE.SphereGeometry(1, 18, 12).scale(a, b, d).translate(x, y, z), c)));
+    const m = padMat || (padMat = matte({ rough: .62, amt: .06 })); const o = new THREE.Mesh(g, m); o.receiveShadow = true; return o;
+  }
   mouthWorld(out = v3()) { return this.headG.localToWorld(out.copy(this.o.mouthP || v3(0, .3, .5))); }
   chestWorld(out = v3()) { return this.S.onlyHead ? this.headG.localToWorld(out.set(0, -.22, .32)) : this.torso.localToWorld(out.set(0, .62, .44)); }
   update(dt) {
@@ -104,7 +109,7 @@ export class Animal {
     // 腕・足・しっぽ
     if (this.arms) { this.arms.forEach((a, i) => { const p = this.poseT[i ? 'R' : 'L'] || [0, 0]; const q = this.pose[i] || (this.pose[i] = [0, 0]); q[0] = damp(q[0], p[0], 9, dt); q[1] = damp(q[1], p[1], 9, dt); const w = this.wave && this.wave[i] ? Math.sin(t * 11) * .28 : 0; a.rotation.x = a.userData.r0.x + q[0] + br * 2 + this.droop * .2; a.rotation.z = a.userData.r0.z + (i ? 1 : -1) * (q[1] + w - this.droop * .22 + (this.dance ? Math.abs(Math.sin((this.beat || 0) * Math.PI)) * .35 * this.dance : 0)); });
       this.legs.forEach((l, i) => { l.rotation.x = l.userData.r0.x - (this.legUp && this.legUp[i] || 0) + (this.dance ? Math.max(0, Math.sin((this.beat || 0) * Math.PI + i * Math.PI)) * -.25 * this.dance : 0); }); }
-    if (this.tail) { this.tail.rotation.y = this.tail.userData.r0.y + Math.sin(t * (this.mood === 'happy' ? 9 : 1.6)) * (this.mood === 'happy' ? .2 : .05); this.tail.rotation.x = this.tail.userData.r0.x + this.droop * (this.kind === 'risuko' ? -.55 : -.12); }
+    if (this.tail) { if (this.tailO !== (this.tailT || 0)) { const o = this.tailO = damp(this.tailO || 0, this.tailT || 0, 4, dt), r0 = this.tail.userData.r0; this.tail.userData.p0 = this.tail.userData.p0 || this.tail.position.clone(); this.tail.position.copy(this.tail.userData.p0).add(v3(.34 * o, .06 * o, .30 * o)); this.tail.rotation.z = r0.z - .34 * o; } this.tail.rotation.y = this.tail.userData.r0.y + Math.sin(t * (this.mood === 'happy' ? 9 : 1.6)) * (this.mood === 'happy' ? .2 : .05); this.tail.rotation.x = this.tail.userData.r0.x + this.droop * (this.kind === 'risuko' ? -.55 : -.12); }
     // まばたき
     this.blinkIn -= dt; if (this.blinkIn < 0) { this.blinkA = 1; this.blinkIn = 1.6 + Math.random() * 3.6; } this.blinkA = Math.max(0, this.blinkA - dt * 6.5); const bl = Math.sin(this.blinkA * Math.PI), L = Math.max(this.lid, bl);
     for (const e of this.eyes) { const op = this.eyeMode === 'open'; e.ball.visible = e.lid.visible = op; e.hp.visible = this.eyeMode === 'happy'; e.sl.visible = this.eyeMode === 'sleep'; if (op) { e.lid.rotation.set(lerp(-.62, 1.10, L), 0, (e === this.eyes[0] ? 1 : -1) * .34 * this.droop * (1 - bl));  e.lid.visible = L > .02; e.ball.rotation.set(-this.look.y * .22, this.look.x * .22, 0); const h = clamp(1 - (L - .12) * 2.6); e.dots.visible = h > .45; e.dots.position.y = -(1 - h) * S.eyeR * .34; } }

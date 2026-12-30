@@ -18,30 +18,30 @@ const WRAP = THREE.ShaderChunk.lights_lambert_pars_fragment.replace('saturate( d
 
 export function furMaterial(o = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const u = { uLen: { value: o.len ?? .07 }, uFreq: { value: (o.freq ?? 1.9) * 1.62 }, uSh: { value: o.shells ?? 18 }, uSick: o.sick || { value: 0 }, uBlush: o.blush || { value: 0 }, uBend: { value: new THREE.Vector4(0, 0, 0, 1) }, uDens: { value: o.dens ?? .92 }, uGlow: o.glow || { value: 0 }, uGrav: { value: o.grav ?? .35 }, uTip: { value: o.tip ? new THREE.Vector4(...o.tip, 1) : new THREE.Vector4(0, 0, 0, 0) }, uSq: { value: new THREE.Vector4(0, 0, 0, 0) }, uSq2: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const u = { uLen: { value: o.len ?? .07 }, uFreq: { value: (o.freq ?? 1.9) * 1.62 }, uSh: { value: o.shells ?? 18 }, uSick: o.sick || { value: 0 }, uBlush: o.blush || { value: 0 }, uBend: { value: new THREE.Vector4(0, 0, 0, 1) }, uDens: { value: o.dens ?? .92 }, uSm: { value: o.smooth ? 1 : 0 }, uGlow: o.glow || { value: 0 }, uGrav: { value: o.grav ?? .35 }, uTip: { value: o.tip ? new THREE.Vector4(...o.tip, 1) : new THREE.Vector4(0, 0, 0, 0) }, uSq: { value: new THREE.Vector4(0, 0, 0, 0) }, uSq2: { value: new THREE.Vector4(0, 0, 0, 0) } };
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, G, { uNz: { value: noiseTex() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 aFur; uniform float uLen,uSh,uTime,uWind,uGrav; uniform vec4 uBend; uniform vec4 uSq,uSq2; varying vec3 vSkin; varying float vH; varying float vBl;
+      attribute vec2 aFur; uniform float uLen,uSh,uTime,uWind,uGrav; uniform vec4 uBend; uniform vec4 uSq,uSq2; varying vec3 vSkin; varying float vH; varying float vBl; varying float vLn;
       // uBend: xy=曲げる向き z=根もとの高さ w=長さ。耳やしっぽを根もとから先へ曲げる
       vec3 bendP(vec3 p, inout vec3 n){ float t=clamp((p.y-uBend.z)/uBend.w,0.,1.5); vec2 a=uBend.xy*t*t; float ca=cos(a.x),sa=sin(a.x),cb=cos(a.y),sb=sin(a.y);
         vec3 q=p; q.y-=uBend.z; q.yz=mat2(ca,sa,-sa,ca)*q.yz; q.yx=mat2(cb,sb,-sb,cb)*q.yx; n.yz=mat2(ca,sa,-sa,ca)*n.yz; n.yx=mat2(cb,sb,-sb,cb)*n.yx; q.y+=uBend.z; return q; }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-      vSkin=position; vH=float(gl_InstanceID)/max(1.,uSh-1.); vBl=aFur.y; vec3 fp=position; fp+=normal*uSq.w*exp(-dot(position-uSq.xyz,position-uSq.xyz)*9.)+normal*uSq2.w*exp(-dot(position-uSq2.xyz,position-uSq2.xyz)*9.); fp=bendP(fp,objectNormal);`)
+      vSkin=position; vH=float(gl_InstanceID)/max(1.,uSh-1.); vBl=aFur.y; vLn=aFur.x; vec3 fp=position; fp+=normal*uSq.w*exp(-dot(position-uSq.xyz,position-uSq.xyz)*9.)+normal*uSq2.w*exp(-dot(position-uSq2.xyz,position-uSq2.xyz)*9.); fp=bendP(fp,objectNormal);`)
       .replace('#include <begin_vertex>', `float fl=uLen*aFur.x*vH; vec3 sway=vec3(sin(uTime*1.7+position.y*3.),0.,cos(uTime*1.3+position.x*4.))*.12*(1.+uWind);
       vec3 transformed=fp+objectNormal*fl+(vec3(0.,-uGrav,0.)+sway)*fl*vH;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler3D; uniform sampler3D uNz; uniform float uFreq,uDens,uSick,uBlush,uRimK,uGlow; uniform vec3 uRim; uniform vec3 uSunV; uniform vec4 uTip; varying vec3 vSkin; varying float vH; varying float vBl;`)
+      precision highp sampler3D; uniform sampler3D uNz; uniform float uSm,uFreq,uDens,uSick,uBlush,uRimK,uGlow; uniform vec3 uRim; uniform vec3 uSunV; uniform vec4 uTip; varying vec3 vSkin; varying float vH; varying float vBl; varying float vLn;`)
       .replace('#include <lights_lambert_pars_fragment>', WRAP)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 nz=texture(uNz,vSkin*uFreq).rgb; float cl=texture(uNz,vSkin*uFreq*.27).g; float ht=mix(nz.r,cl,.33*(1.-uTip.w));
       if(vH>.001 && ht<mix(.10+vH*uDens,.34+.62*pow(vH,.55),uTip.w)) discard;
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.16,.17),vBl*uBlush*.55);
-      diffuseColor.rgb=mix(diffuseColor.rgb,uTip.rgb,uTip.w*smoothstep(.52,.8,vH)); float tip=smoothstep(0.,1.,vH); diffuseColor.rgb*=mix(.42,1.14,tip)*(.88+.24*nz.b);
+      diffuseColor.rgb=mix(diffuseColor.rgb,uTip.rgb,uTip.w*smoothstep(.52,.8,vH)); float tip=max(smoothstep(0.,1.,vH),smoothstep(.42,.14,vLn)*.86); diffuseColor.rgb*=mix(.42,1.14,tip)*(.88+.24*nz.b);
       float gy=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(gy),vec3(gy)*vec3(.92,.97,1.08),.8)*.82,uSick*.52);`)
       .replace('#include <opaque_fragment>', `float fr=pow(1.-saturate(abs(dot(normalize(vViewPosition),normal))),2.6); float back=.35+.65*saturate(dot(normal,uSunV)+.55);
-      outgoingLight+=uRim*fr*back*uRimK*(.25+.75*vH)*(.30+diffuseColor.rgb); outgoingLight+=diffuseColor.rgb*uGlow;
+      outgoingLight+=uRim*fr*back*uRimK*(1.-.72*uSm)*(.25+.75*vH)*(.30+diffuseColor.rgb); outgoingLight+=diffuseColor.rgb*uGlow;
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'fur1'; return m;
