@@ -26,26 +26,27 @@ export function makeFx(P, R) {
   // ---- 共通の素材
   D('dust', { max: 180, add: 0.4, init: [life(18, 30), size(20, 36), zone(6), color([CREAM, PEACH, ROSE], { keep: 0.7 }), shape('dot')], act: [drag(0.07), gravity(-0.012), colorTo([CREAM]), fade(0.55, 0, 'out'), grow(0.5, 1.6, 'out')] });
   D('smoke', { max: 160, add: 0.3, init: [life(34, 58), size(60, 110), zone(18), speed(1.8, 5.4, 'out'), color([PEACH, ROSE, LILAC, CREAM]), shape('dot')], act: [drag(0.075), gravity(-0.02), fade(0.5, 0, 'in'), grow(0.35, 1.2, 'out')] });
-  D('glint', { max: 700, add: 0.55, init: [life(20, 38), size(16, 32), zone('circle', 28, 16), speed(1.4, 3.8, 'out'), color([CREAM, GOLD, PEACH], { keep: 0.25 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.04, 0.04, -0.3, 0.3)], act: [drag(0.075), grow(0, 1, 'early'), fade(1, 0, 'late')] });
-  D('burst', { max: 900, add: 0.45, init: [life(34, 62), size(16, 36), zone(30), speed(3, 10, 'out'), color([GOLD, CREAM, PEACH], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.08, 0.08)], act: [gravity(0.07), drag(0.055), grow(0.1, 1, u => Math.min(1, u * 3.2)), fade(0, 1, u => glitter(u) * 1.25)] });
-  D('glow', { max: 160, add: 0.9, init: [life(14, 22), size(200, 230), color([[0.90, 0.10, 85]]), shape('dot')], act: [fade(0.75, 0, 'out'), grow(0.35, 1, 'out')] });
-  D('ring', { max: 160, add: 0.5, init: [life(20, 26), size(96, 104), color([CREAM]), shape('ring')], act: [fade(0.95, 0, 'in'), grow(0.15, 1, 'out')] });
+  D('glint', { max: 700, add: 0.3, init: [life(20, 38), size(16, 32), zone('circle', 28, 16), speed(1.4, 3.8, 'out'), color([CREAM, GOLD, PEACH], { keep: 0.25 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.04, 0.04, -0.3, 0.3)], act: [drag(0.075), grow(0, 1, 'early'), fade(1, 0, 'late')] });
+  D('burst', { max: 900, add: 0.25, init: [life(34, 62), size(16, 36), zone(30), speed(3, 10, 'out'), color([GOLD, CREAM, PEACH], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.08, 0.08)], act: [gravity(0.07), drag(0.055), grow(0.1, 1, u => Math.min(1, u * 3.2)), fade(0, 1, u => glitter(u) * 1.25)] });
+  D('glow', { max: 160, add: 0.85, init: [life(14, 22), size(200, 230), color([[0.88, 0.12, 80]]), shape('dot')], act: [fade(0.6, 0, 'out'), grow(0.35, 1, 'out')] });
+  D('lit', { max: 80, add: 0.7, init: [life(16, 24), size(84, 100), color([CREAM]), shape('dot')], act: [fade(0.34, 0, 'out'), grow(0.6, 1.1, 'out')] }); // 起きた子の足もとの淡い光。顔を白く飛ばさない濃さ
+  D('ring', { max: 160, add: 0.3, init: [life(20, 26), size(96, 104), color([CREAM]), shape('ring')], act: [fade(0.85, 0, 'linear'), grow(0.15, 1, 'out')] });
   D('halo', { max: 60, add: 0.5, init: [life(44, 54), size(1000, 1000), color([MOON]), shape('ring')], act: [fade(0.8, 0, 'linear'), grow(0.05, 1, 'out')] });
   D('cross', { max: 60, add: 0.9, init: [life(16, 22), size(84, 104), color([CREAM, GOLD]), shape('sparkle'), spin(0.012, 0.03, 0, 0.5)], act: [fade(0.95, 0, 'out'), grow(0.3, 1, 'out')] });
   D('hearts', { max: 120, add: 0.1, init: [life(44, 70), size(20, 34), zone(20), speed(1.6, 4, PI * 0.2, PI * 0.8), color([[0.78, 0.17, 5], [0.84, 0.13, 0], [0.82, 0.14, 345]]), shape('heart'), spin(-0.01, 0.01, -0.4, 0.4)], act: [drag(0.03), gravity(-0.02), drift(10, 60), grow(0, 1, 'back'), fade(1, 0, 'late')] });
   // ---- 光の玉（くもへ飛ぶ）・流れ星・打ち上げ
-  D('tail', { max: 1100, add: 0.65, init: [life(20, 32), size(18, 27), speed(0, 0.35), color([CREAM, MOON, AQUA], { keep: 0.2 }), shape('dot')], act: [fade(0.8, 0, 'linear'), grow(1, 0.12, 'linear')] });
-  D('head', { max: 160, add: 0.85, init: [life(2, 2), size(46, 54), color([CREAM]), shape('dot')], act: [] });
-  D('core', { max: 160, add: 0.5, init: [life(2, 2), size(34, 40), color([CREAM]), shape('sparkle'), spin(0, 0, -0.2, 0.2)], act: [] });
-  D('fall', { max: 260, add: 0.6, init: [life(24, 44), size(9, 18), speed(0.2, 1.1), color([CREAM, GOLD], { keep: 0.4 }), shape('sparkle'), spin(-0.05, 0.05)], act: [gravity(0.05), drag(0.03), fade(0, 1, glitter)] });
+  D('tail', { max: 1100, add: 0.5, init: [life(20, 32), size(18, 27), speed(0, 0.35), color([CREAM, MOON, AQUA], { keep: 0.2 }), shape('dot')], act: [fade(0.8, 0, 'linear'), grow(1, 0.12, 'linear')] });
+  D('head', { max: 160, add: 0.65, init: [life(2, 2), size(46, 54), color([CREAM]), shape('dot')], act: [] });
+  D('core', { max: 160, add: 0.4, init: [life(2, 2), size(34, 40), color([CREAM]), shape('sparkle'), spin(0, 0, -0.2, 0.2)], act: [] });
+  D('fall', { max: 260, add: 0.4, init: [life(24, 44), size(9, 18), speed(0.2, 1.1), color([CREAM, GOLD], { keep: 0.4 }), shape('sparkle'), spin(-0.05, 0.05)], act: [gravity(0.05), drag(0.03), fade(0, 1, glitter)] });
   D('fly', { max: 120, add: 0.7, init: [life(46, 54), size(20, 26), speed(3, 6, PI * 0.15, PI * 0.85), color([CREAM]), shape('dot')], act: [attract(0, 0.9), fade(1, 0.5), grow(1, 0.6)] }); // 玉の席が足りない時の代役
   // ---- たまご
   D('shell', { max: 260, add: 0, init: [life(46, 74), size(32, 54), zone(24), speed(3.6, 8.4, PI * 0.1, PI * 0.9), color([[0.97, 0.03, 90], [0.95, 0.05, 70], [0.94, 0.05, 330], [0.95, 0.05, 210]], { keep: 0.6 }), shape('petal'), spin(-0.09, 0.09)], act: [gravity(0.21), drag(0.014), fade(1, 0, 'late'), grow(0.7, 1, 'early')] });
-  D('jet', { max: 200, add: 0.85, stretch: 0.5, init: [life(16, 26), size(9, 15), zone(10), speed(6, 13, PI * 0.18, PI * 0.82), color([CREAM, GOLD], { keep: 0.5 }), shape('streak')], act: [drag(0.1), fade(1, 0, 'in')] });
+  D('jet', { max: 200, add: 0.7, stretch: 0.5, init: [life(16, 26), size(9, 15), zone(10), speed(6, 13, PI * 0.18, PI * 0.82), color([CREAM, GOLD], { keep: 0.5 }), shape('streak')], act: [drag(0.1), fade(1, 0, 'in')] });
   // ---- 泡と流れ
   D('bub', { max: 320, add: 0.15, init: [life(70, 130), size(18, 58), speed(1.8, 5, PI * 0.42, PI * 0.58), color([AQUA, LILAC, MINT, ROSE]), shape('bubble')], act: [drift(12, 70), grow(0, 1, pop), fade(1, 0, u => u < 0.88 ? 0 : (u - 0.88) / 0.12)] });
   D('flow', { max: 260, add: 0.7, stretch: 0.45, init: [life(20, 34), size(8, 14), speed(5, 11, -PI * 0.56, -PI * 0.44), color([GOLD, CREAM, AQUA, ROSE]), shape('streak')], act: [gravity(0.12), fade(0, 1, 'bell')] });
-  D('mote', { max: 260, add: 0.55, init: [life(28, 50), size(14, 28), zone(30), speed(0.2, 0.9), color([CREAM, GOLD], { keep: 0.5 }), shape('sparkle', 'dot'), spin(-0.03, 0.03)], act: [gravity(0.045), drag(0.02), fade(0, 1, u => glitter(u) * Math.min(1, u * 8)), grow(0.4, 1, 'early')] });
+  D('mote', { max: 260, add: 0.35, init: [life(28, 50), size(14, 28), zone(30), speed(0.2, 0.9), color([CREAM, GOLD], { keep: 0.5 }), shape('sparkle', 'dot'), spin(-0.03, 0.03)], act: [gravity(0.045), drag(0.02), fade(0, 1, u => glitter(u) * Math.min(1, u * 8)), grow(0.4, 1, 'early')] });
   // ---- 段階の祝い
   D('bead', { max: 440, add: 0.75, init: [life(136, 160), size(24, 42), zone(9), color(RAIN), shape('dot', 'dot', 'dot', 'heart', 'sparkle')], act: [drag(0.075), fade(1, 0, u => u < 0.62 ? 0 : (u - 0.62) / 0.38), grow(0.4, 1, 'early')] });
   D('petal', { max: 420, add: 0, init: [life(140, 230), size(26, 46), zone(60, 20), speed(6, 21, PI * 0.3, PI * 0.7), color(PETALS), shape('petal'), spin(-0.05, 0.05)], act: [gravity(0.055), drag(0.028), drift(34, 95), fade(1, 0, 'late'), grow(0.3, 1, 'early')] });
@@ -55,14 +56,14 @@ export function makeFx(P, R) {
   D('spiral', { max: 420, add: 0.7, init: [life(80, 120), size(12, 38), zone(34), color([[0.88, 0.15, 90], [0.92, 0.12, 95], MOON, LILAC, AQUA]), shape('dot', 'dot', 'sparkle'), spin(-0.02, 0.02)], act: [drag(0.012), fade(0, 1, soft), grow(0.4, 1, 'out')] });
   D('bigbub', { max: 90, add: 0.12, init: [life(120, 200), size(44, 118), zone(60, 30), speed(2.2, 5, PI * 0.44, PI * 0.56), color([AQUA, LILAC, MOON, ROSE, MOONB]), shape('bubble')], act: [drag(0.004), drift(26, 130), grow(0, 1, pop), fade(1, 0, u => u < 0.9 ? 0 : (u - 0.9) * 10)] });
   // ---- 花火と満杯の祝い
-  D('fw', { max: 900, add: 0.75, stretch: 0.8, init: [life(48, 78), size(14, 20), color(RAIN, { keep: 0.1 }), speed(9.5, 12.5), shape('streak')], act: [drag(0.052), gravity(0.045), fade(1, 0, 'late'), grow(0.35, 1, 'early')] });
-  D('fwin', { max: 700, add: 0.7, init: [life(36, 66), size(14, 30), color([CREAM, GOLD, PEACH]), speed(1.5, 9), shape('sparkle', 'dot')], act: [drag(0.05), gravity(0.04), fade(0, 1, glitter)] });
-  D('fwdot', { max: 700, add: 0.6, init: [life(62, 82), size(24, 32), color(RAIN, { keep: 0.12 }), shape('dot')], act: [drag(0.06), gravity(0.022), fade(1, 0, 'late'), grow(0.5, 1, 'early')] });
-  D('gbead', { max: 200, add: 0.65, init: [life(56, 72), size(20, 28), color([[0.86, 0.17, 90], [0.82, 0.17, 74], [0.90, 0.15, 98]]), shape('dot')], act: [drag(0.06), fade(1, 0, 'late'), grow(0.4, 1, 'early')] });
-  D('willow', { max: 500, add: 0.8, stretch: 1.5, init: [life(90, 136), size(13, 20), speed(3, 14), color([GOLD, HONEY, MOON]), shape('streak')], act: [drag(0.034), gravity(0.07), fade(0, 1, u => hold(u) * (0.7 + 0.3 * Math.sin(u * 60))), grow(0.3, 1, 'early')] });
+  D('fw', { max: 900, add: 0.45, stretch: 0.8, init: [life(48, 78), size(14, 20), color(RAIN, { keep: 0.1 }), speed(9.5, 12.5), shape('streak')], act: [drag(0.052), gravity(0.045), fade(1, 0, 'late'), grow(0.35, 1, 'early')] });
+  D('fwin', { max: 700, add: 0.45, init: [life(36, 66), size(14, 30), color([CREAM, GOLD, PEACH]), speed(1.5, 9), shape('sparkle', 'dot')], act: [drag(0.05), gravity(0.04), fade(0, 1, glitter)] });
+  D('fwdot', { max: 700, add: 0.25, init: [life(62, 82), size(24, 32), color(RAIN, { keep: 0.12 }), shape('dot')], act: [drag(0.06), gravity(0.022), fade(1, 0, 'late'), grow(0.5, 1, 'early')] });
+  D('gbead', { max: 200, add: 0.35, init: [life(56, 72), size(20, 28), color([[0.86, 0.17, 90], [0.82, 0.17, 74], [0.90, 0.15, 98]]), shape('dot')], act: [drag(0.06), fade(1, 0, 'late'), grow(0.4, 1, 'early')] });
+  D('willow', { max: 500, add: 0.6, stretch: 1.5, init: [life(90, 136), size(13, 20), speed(3, 14), color([GOLD, HONEY, MOON]), shape('streak')], act: [drag(0.034), gravity(0.07), fade(0, 1, u => hold(u) * (0.7 + 0.3 * Math.sin(u * 60))), grow(0.3, 1, 'early')] });
   D('crackle', { max: 400, add: 0.7, init: [life(12, 26), size(14, 30), zone(190), color([CREAM, GOLD, MOON]), shape('sparkle')], act: [fade(0, 1, 'bell')] });
-  D('conf', { max: 900, add: 0, init: [life(200, 280), size(20, 36), speed(0.5, 3, -PI * 0.7, -PI * 0.3), color(CONF), shape('petal', 'petal', 'petal', 'heart'), spin(-0.07, 0.07)], act: [gravity(0.055), drag(0.014), drift(30, 90), fade(1, 0, 'late')] });
-  D('beam', { max: 60, add: 0.9, stretch: 8, init: [life(90, 140), size(90, 150), color([[0.86, 0.12, 85], [0.84, 0.10, 40], [0.84, 0.10, 210], [0.82, 0.11, 300], [0.86, 0.11, 150]]), shape('streak')], act: [fade(0, 0.5, 'bell')] });
+  D('conf', { max: 1100, add: 0, init: [life(200, 280), size(22, 42), speed(0.5, 3, -PI * 0.7, -PI * 0.3), color(CONF), shape('petal', 'petal', 'petal', 'heart'), spin(-0.07, 0.07)], act: [gravity(0.055), drag(0.014), drift(30, 90), fade(1, 0, 'late')] });
+  D('beam', { max: 60, add: 0.9, stretch: 8, init: [life(90, 140), size(90, 150), color([[0.86, 0.12, 85], [0.84, 0.10, 40], [0.84, 0.10, 210], [0.82, 0.11, 300], [0.86, 0.11, 150]]), shape('streak')], act: [fade(0, 0.42, 'bell')] });
   // ---- 場面の空気
   D('fluff', { max: 40, add: 0.5, init: [life(280, 420), size(16, 30), speed(0.25, 0.7, -0.1, 0.9), color([CREAM, [0.96, 0.04, 130], PEACH]), shape('dot')], act: [drift(26, 170), fade(0, 0.9, soft)] });
   D('wing', { max: 24, add: 0, init: [life(300, 420), size(26, 42), speed(0.7, 1.4, -0.35, 0.25), color(PETALS), shape('petal'), spin(-0.012, 0.012)], act: [drift(34, 150), fade(0, 0.95, soft)] });
@@ -154,19 +155,20 @@ export function makeFx(P, R) {
   const SHOTS = [[36, 0, 0.80, 2, 0, 1.15], [66, -0.62, 0.74, 0, 2, 1], [92, 0.62, 0.77, 4, 1, 1], [120, -0.25, 0.84, 5, 0, 0.9], [138, 0.3, 0.70, 3, 3, 1], [166, -0.7, 0.82, 1, 0, 1], [186, 0.72, 0.68, 0, 2, 0.95], [208, 0.05, 0.86, 4, 3, 1.1],
     [234, -0.45, 0.70, 2, 1, 1], [252, 0.5, 0.84, 5, 0, 1], [276, -0.75, 0.66, 3, 0, 0.9], [292, 0.15, 0.78, 0, 2, 1.25], [316, 0.75, 0.80, 1, 3, 1], [334, -0.35, 0.85, 4, 0, 1], [356, 0.4, 0.72, 2, 1, 1.05], [372, -0.6, 0.80, 5, 3, 1],
     [398, -0.55, 0.82, 0, 0, 1.15], [404, 0.55, 0.82, 4, 0, 1.15], [412, 0, 0.88, 2, 2, 1.5], [424, -0.3, 0.86, 2, 4, 1.1], [428, 0.3, 0.86, 2, 4, 1.1]];
+  for (const [i, x, y, c, k] of [[54, 0.9, 0.62, 5, 3], [80, -0.95, 0.60, 3, 0], [106, 0.1, 0.70, 1, 0], [152, 0.95, 0.80, 2, 2], [200, -0.92, 0.58, 4, 1], [222, 0.88, 0.60, 1, 0], [264, -0.1, 0.86, 3, 0], [304, -0.95, 0.80, 0, 3], [345, 0.95, 0.60, 5, 2], [386, 0.9, 0.84, 3, 1], [390, -0.92, 0.62, 1, 1]]) SHOTS.push([i, x, y, c, k, 0.85]); // 両わきの小さめの花火
   let fin = -1, lvl = 780;
   function finaleStep(i) {
-    const mid = (V.x0 + V.x1) / 2, w = V.x1 - V.x0, h = V.y1 - V.y0, half = Math.min(620, w / 2 - 60);
+    const mid = (V.x0 + V.x1) / 2, w = V.x1 - V.x0, h = V.y1 - V.y0, half = Math.min(860, w / 2 - 110);
     if (i === 0) { lvl = 790;                                                 // 幕開け：山の頂から光がふくらむ
       put('fx.glow', mid, lvl, 1, -1, 5); put('fx.burst', mid, lvl, 70, -1, 1.2, 1.7, 0, 3); put('fx.jet', mid, lvl, 26, -1, 1.6, 1.6);
       for (let k = 0; k < 4; k++) later(1 + k * 7, HALO, mid, lvl, 0.8 + k * 0.28, [2, 0, 4, 5][k]);
     }
-    if (i % 9 === 0 && i < 400) { const f = (i / 9 * 3 % 8) / 7 * 2 - 1; put('fx.beam', mid + f * half * 0.8, V.y0 + 90, 1, -1, 1, 1, -f * 0.55 + rr(-0.1, 0.1), -1.5); } // 底から扇のように立つ光の柱
-    if (i > 20 && i < 420) put('fx.conf', V.x0 + w * R(), V.y1 + 30, i > 390 ? 5 : 1.9, -1, rr(0.7, 1.1), 1);
+    if (i % 9 === 0 && i < 400) { const f = (i / 9 * 3 % 8) / 7 * 2 - 1; put('fx.beam', mid + f * Math.min(620, half) * 0.8, V.y0 + 40, 1, -1, 1, 1, -f * 0.55 + rr(-0.1, 0.1), -1.5); } // 底から扇のように立つ光の柱
+    if (i > 20 && i < 420) put('fx.conf', V.x0 + w * R(), V.y1 + 30, i > 390 ? 5.5 : 2.6, -1, rr(0.7, 1.1), 1);
     if (i > 10 && i < 440 && i % 3 === 0) put('fx.twink', V.x0 + w * R(), V.y0 + h * rr(0.55, 1), 1, -1, rr(0.6, 1.2));
-    if (i % 4 === 0 && i < 430) put('fx.moon', mid + rr(-half, half), lvl - 20, 2);
+    if (i % 4 === 0 && i < 430) put('fx.moon', mid + rr(-600, 600), lvl - 20, 2);
     if (i > 420 && i < 470) put('fx.shard', V.x0 + w * R(), V.y0 + h * rr(0.4, 1), 1, -1, 1.2);
-    for (let k = 0; k < SHOTS.length; k++) { const s = SHOTS[k]; if (s[0] - 28 === i) { const x = mid + s[1] * half * 0.92, y = V.y0 + h * s[2], z = s[5] * 1.32; if (!launch(2, x * 0.8, lvl - 10, x, y, s[3], 28, z, s[4])) later(28, FIREW, x, y, s[3], s[4], z); } }
+    for (let k = 0; k < SHOTS.length; k++) { const s = SHOTS[k]; if (s[0] - 28 === i) { const x = mid + s[1] * half * 0.92, y = V.y0 + h * s[2], z = s[5] * 1.32; if (!launch(2, Math.max(-560, Math.min(560, x * 0.8)), lvl - 10, x, y, s[3], 28, z, s[4])) later(28, FIREW, x, y, s[3], s[4], z); } }
   }
 
   let ambStage = -1;
@@ -179,7 +181,7 @@ export function makeFx(P, R) {
     wake(x, y, col, k = 0) {
       if (!k) { if (wakePt < 1) return; wakePt--; put('fx.glint', x, y, wakePt > 5 ? 3 : 1.5, col, 0.75, 0.9, 0, 0.6); if (wakePt > 7) put('fx.ring', x, y, 1, col, 0.7); return; }
       const q = thin(), s = Math.min(1.7, 0.95 + k * 0.03);                   // 連鎖が進むほど、輪が大きく・光が増え・時々ごほうび
-      put('fx.ring', x, y, 1, col, 1.05 * s); put('fx.glow', x, y, 1, col, 0.3 * s); put('fx.glint', x, y, (3 + Math.min(5, k * 0.25)) * q, col, s, 0.9 + k * 0.015);
+      put('fx.ring', x, y, 1, col, 1.05 * s); put('fx.lit', x, y, 1, col, s); put('fx.glint', x, y, (3 + Math.min(5, k * 0.25)) * q, col, s, 0.9 + k * 0.015);
       if (k % 5 === 0) { put('fx.cross', x, y, 1, -1, s); put('fx.ring', x, y, 1, -1, 1.7 * s); put('fx.burst', x, y, 6 * q, col, 0.8, 0.8, 0, 2); }
       if (k > 9 && k % 3 === 0) put('fx.hearts', x, y, 1, -1, 0.9);
     },
@@ -193,7 +195,7 @@ export function makeFx(P, R) {
       for (let i = 0; i < rings; i++) later(1 + i * 5, RING, x, y, i ? (i * 2 + 2) % 6 : -1, s * (2 + i * 0.75));
       put('fx.burst', x, y, (6 + Math.min(54, n * 2)) * q, -1, 0.8 + s * 0.2, 0.55 + s * 0.35, 0, 1.5);
       if (n >= 8) put('fx.hearts', x, y, Math.min(12, n * 0.5) * q, -1, 1, 1.3);
-      if (n >= 16) later(12, STARS, x, y, 26, -1, 1.25);
+      if (n >= 16 && q > 0.3) later(12, STARS, x, y, 26, -1, 1.25);
     },
     hatch(x, y, col) {
       const q = thin(); put('fx.glow', x, y, 1, -1, 1.35); put('fx.cross', x, y, 1, -1, 1.5); put('fx.ring', x, y, 1, col, 2.1); later(5, RING, x, y, -1, 3);

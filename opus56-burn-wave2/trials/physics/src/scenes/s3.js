@@ -143,7 +143,7 @@ const NAVY = { lit: [.62, .16, 285], mid: [.48, .17, 288], base: [.38, .16, 287]
 const GOLD = [.94, .095, 78];
 // 星座：うさぎ／ハート（線で結ぶ点の列）
 const RABBIT = [[0, 66], [-34, 56], [-52, 28], [-48, -2], [-28, -20], [-40, -58], [-34, -92], [-18, -88], [-10, -54], [-8, -26], [8, -26], [10, -54], [18, -88], [34, -92], [40, -58], [28, -20], [48, -2], [52, 28], [34, 56], [0, 66]], RX = 612, RY = 168;
-const HEART = [[0, 40], [-40, 2], [-36, -30], [-14, -36], [0, -16], [16, -36], [38, -28], [40, 4], [0, 40]], HX = 1262, HY = 122;
+const HEART = [[0, 40], [-40, 2], [-36, -30], [-14, -36], [0, -16], [16, -36], [38, -28], [40, 4], [0, 40]], HX = 1234, HY = 122;
 
 // 星雲：ねじれた雲のむらに、月の側から光を当てた厚塗り（高さ → 色と陰影）
 function nebula(R, w, h) {
@@ -244,7 +244,7 @@ function sprites(R) {
 const O = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1] }, W1 = [1, 1, 1], WARM = [1, .86, .72], PINK = [1, .72, .86], AQUA = [.72, .95, 1], TINTS = [W1, WARM, PINK, AQUA], M = { x: 0, y: 0, r: 0 };
 const RS = [2, 6, 13, 17];
 const GEMS = [[300, 90, 40, 0], [590, 330, 30, 1], [1282, 318, 34, 1], [72, 566, 64, 0], [1528, 520, 60, 1], [58, 742, 46, 1], [1540, 742, 54, 0], [820, 70, 24, 0], [1400, 430, 26, 0], [96, 890, 34, 0], [1504, 890, 34, 1]];
-function moonTo(st, o) { const p = clamp(st.p || 0), e = p * p * (3 - 2 * p) * .35 + p * .65; o.x = lerp(1000, 965, e); o.y = lerp(300, 362, e); o.r = lerp(190, 258, e); return o; }
+function moonTo(st, o) { const p = clamp(st.p || 0), e = p * p * (3 - 2 * p) * .35 + p * .65; o.x = lerp(1000, 965, e); o.y = lerp(300, 368, e); o.r = lerp(190, 258, e); return o; }
 function sp(d, t, x, y, w, h, rot, alpha, add, tint) { O.rot = rot; O.alpha = alpha; O.add = add; O.tint = tint || W1; d.sprite(t, x, y, w, h, O); }
 function heavens(d, S, t, st) {                        // 空のすぐ手前：星・惑星・月
   const p = clamp(st.p || 0), ex = clamp(st.excite || 0), rnd = st.rnd, sin = Math.sin, cos = Math.cos; moonTo(st, M); const { x, y, r } = M, br = sin(t * .9) * .5 + .5;

@@ -92,7 +92,7 @@ export const TESTS = {
   5: ['かき混ぜで山が動き、また眠る', async o => {
     const G = await o.boot(); await G.spawn(220); await G.settle(500); const s0 = await G.state(), cx = G.w / 2;
     const y = await G.ev(() => { const g = __game.g, w = g.world; __T.cy = Math.max(60, g.level * 0.6); __T.p0 = __T.items().filter(i => Math.hypot(w.vx[i], w.vy[i]) < 0.5 && w.y[i] < g.level).map(i => [i, w.x[i], w.y[i]]); return __game.screen(0, __T.cy)[1]; });
-    await G.drag([...line(cx - 200, y, cx + 200, y, 10), ...line(cx + 200, y, cx - 200, y, 10)], 4); const s1 = await G.state();
+    await G.drag([...line(cx - 200, y, cx + 200, y, 40), ...line(cx + 200, y, cx - 200, y, 40)], 1); const s1 = await G.state();
     const r = await G.ev(() => { const w = __game.g.world, m = []; let f = 0, fn = 0; for (const [i, x, y] of __T.p0) { const d = Math.hypot(w.x[i] - x, w.y[i] - y); if (Math.abs(x) < 220 && Math.abs(y - __T.cy) < 70) m.push(d); else if (Math.abs(x) > 480) { fn++; f += d; } } m.sort((a, b) => a - b); return { m, far: fn ? f / fn : 0, stir: __T.ev('stir').length }; });
     const back = await G.ev(() => __T.run(1200, () => __game.state().awake <= 12)), s2 = await G.state(), bad = await G.ev(() => __T.bad()), mv = r.m.filter(d => d > 8).length, q = k => Math.round(r.m[Math.floor((r.m.length - 1) * k)] || 0);
     o.d({ 指の近くの物: r.m.length, '8px以上動いた物': mv, '移動px 中央/9割/最大': [q(0.5), q(0.9), q(1)].join('/'), 遠くの平均px: +r.far.toFixed(1), '起きている数 前/直後/後': `${s0.awake}/${s1.awake}/${s2.awake}`, 待った秒: +(back / 60).toFixed(1), 全体の数: s2.bodies });

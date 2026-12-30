@@ -161,7 +161,7 @@ export class Sound {
     for (const n of ['T', 'M', 'G', 'P', 'S', 'D', 'A', 'E']) this['q' + n] = new Float64Array(QN);
     this.hT = new Float64Array(8).fill(-1); this.hK = new Int8Array(8); this.hP = new Int8Array(8); this.hC = new Array(8).fill(CH.I); this.hi = 0;      // 鳴っている和音の記録
     this.last = { land: -1, pour: -1, stir: -1, wake: -1, chain: -1, crack: -1, friend: -1, hatch: -1, pop: -1, chainEnd: -1, bonus: -1, plug: -1 };
-    this.rate = 0; this.rateT = 0; this.lv = 0; this.stat = { calls: 0, voices: 0, stolen: 0, cut: 0, peak: 0, late: 0, full: 0 };
+    this.rate = 0; this.rateT = 0; this.lv = 0; this.stat = { calls: 0, voices: 0, stolen: 0, cut: 0, peak: 0, late: 0, full: 0, lost: [0, 0, 0, 0, 0, 0, 0, 0], cuts: [0, 0, 0, 0, 0, 0, 0, 0] };
     this.stall = 0; this.ct = -1; this.kick = 0; this.tick = 0;
     if (ctx) { bake(); this._wire(ctx); } else if (typeof setTimeout !== 'undefined' && typeof AudioBuffer !== 'undefined') { const go = () => { if (!bake(6)) setTimeout(go, 16); }; setTimeout(go, 60); }
   }
@@ -204,10 +204,10 @@ export class Sound {
     for (let i = i0; i < i1; i++) {                                 // 空きがなければ、いま一番小さく聞こえている声をゆずってもらう（−42dBで切れる音なので、経過の割合×42dB だけ小さい）
       const v = V[i]; if (v.end <= now) { if (free < 0) free = i; continue; } const q = clamp((t - v.t) / (v.end - v.t), 0, 1), l = 20 * Math.log10(v.g + 1e-5) - (v.d ? 60 * Math.max(0, q - .8) : 42 * q); if (v.b === b) { n++; if (l < oe) { oe = l; old = i; } } const s = l + RANK[v.b] * 5; if (s < ls) { ls = s; low = i; }
     }
-    let k = free; if (n >= CAP[b] + (wide ? 10 : 0)) k = old; else if (k < 0) { if (RANK[V[low].b] > RANK[b]) return; k = low; }
+    let k = free; if (n >= CAP[b] + (wide ? 10 : 0)) k = old; else if (k < 0) { if (ls > 20 * Math.log10(gain + 1e-5) + RANK[b] * 5) { this.stat.lost[b]++; return; } k = low; }
     let x = vi; if (x < 0) { let d = 1e9; for (let i = 0; i < I.base.length; i++) { const e = Math.abs(I.base[i] - m); if (e < d) { d = e; x = i; } } } const B = I.buf[x]; if (!B) return;
     const v = V[k], ga = v.a.gain; if (wide && k < MUS) { gain /= this.duck; } if (t < now) { if (now - t > .03) this.stat.late++; t = now; }
-    ga.cancelScheduledValues(now); if (v.end > now && v.src) { this.stat.stolen++; if (!v.d && (t - v.t) / (v.end - v.t) < .4) this.stat.cut++; const x0 = v.d ? now : Math.max(now, t - .013), g0 = v.d ? ga.value : v.g; if (t < x0 + .013) t = x0 + .013; ga.setValueAtTime(g0, x0); ga.linearRampToValueAtTime(0, x0 + .01); v.src.stop(x0 + .012); }      // 横取りは10msで下げてから
+    ga.cancelScheduledValues(now); if (v.end > now && v.src) { this.stat.stolen++; if (!v.d && (t - v.t) / (v.end - v.t) < .4) { this.stat.cut++; this.stat.cuts[v.b]++; } const x0 = v.d ? now : Math.max(now, t - .013), g0 = v.d ? ga.value : v.g; if (t < x0 + .013) t = x0 + .013; ga.setValueAtTime(g0, x0); ga.linearRampToValueAtTime(0, x0 + .01); v.src.stop(x0 + .012); }      // 横取りは10msで下げてから
     const s = c.createBufferSource(), r = 2 ** ((m - I.base[x]) / 12); s.buffer = B; s.playbackRate.value = r; s.loop = I.loop; s.connect(v.a);
     if (dur > 0) { ga.setValueAtTime(0, t); ga.linearRampToValueAtTime(gain, t + atk); ga.setValueAtTime(gain, Math.max(t + atk, t + dur)); ga.linearRampToValueAtTime(0, Math.max(t + atk, t + dur) + rel); } else ga.setValueAtTime(gain, t);
     v.p.pan.setValueAtTime(clamp(pan, -.85, .85), t); v.s.gain.setValueAtTime(send, t);
@@ -241,7 +241,7 @@ export class Sound {
   _pour_(t, k, pan, v) { if (!this._gate('pour', t, .07)) return; const R = this.R; this._voice(G.pour, BANK.pour, R() * 2 | 0, t + R() * .02, this._pent(this._at(t), 5 + (R() * 5 | 0)), .10 * (.5 + v) * (.7 + .5 * R()), pan * .7, .07, 0, 0, 0); }
   _pop_(t, k, pan, v) { if (!this._gate('pop', t, .04)) return; this._voice(G.any, BANK.pop, 0, t, 69 + (this.R() - .5) * 4 + (k % 5), .2 + .22 * v, pan * .7, .1, 0, 0, 0); }
   _stir_(t, k, pan, v) { if (!this._gate('stir', t, .11)) return; const R = this.R; this._voice(G.stir, BANK.stir, R() * 4 | 0, t, 60 + (R() - .5) * 4, .09 + .16 * v, pan * .7, .1, 0, 0, 0); }
-  _wake_(t, k, pan, v) { if (!this._gate('wake', t, .075)) return; const h = this._at(t); this._voice(G.wake, BANK.bell, -1, t, this._pent(h, 7 + (Math.abs(k | 0) + (this.R() * 4 | 0)) % 6), .07 + .09 * v, pan * .7, .1, 0, 0, 0); }
+  _wake_(t, k, pan, v) { if (!this._gate('wake', t, .1)) return; const h = this._at(t); this._voice(G.wake, BANK.bell, -1, t, this._pent(h, 7 + (Math.abs(k | 0) + (this.R() * 4 | 0)) % 6), .07 + .09 * v, pan * .7, .1, 0, 0, 0); }
   _chain_(t, k, pan, v) {                                           // k 番目：五音音階を1段ずつ。10段(2オクターブ)を超えたら上下の層が入れ替わりながら昇り続け、和音が付く
     const L = this.last, fast = t - L.chain < .12; let at = Math.max(t, L.chain + .042); if (at > t + .13) return; if (L.chain > t + 1) at = t; L.chain = at;
     const h = this._at(at), V = (i, g, p, I = BANK.chi) => { if (g > .08) this._voice(G.chain, I, -1, at, i, g, p, g * .42, 0, 0, 0); }, a = (.32 + .1 * v) * (1 + .4 * clamp(1 - k / 6, 0, 1)); k = Math.max(0, k | 0);

@@ -45,8 +45,8 @@ function plush(box, S, shape, paint, o = {}) {
   const soft = o.soft ?? 0.5;                          // 縁のなだらかさ（単位）
   for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
     const d = D[i]; if (d < -1.2) continue;
-    const x = x0 + (k + 0.5) / S, y = y0 + (j + 0.5) / S, e = 1;
-    let nx = -(Z[k < W - e ? i + e : i] - Z[k > e ? i - e : i]) * S / 2, ny = -(Z[j < H - e ? i + W : i] - Z[j > e ? i - W : i]) * S / 2; const m = 1 / Math.hypot(nx, ny, 1); nx *= m; ny *= m; const nz = m;
+    const x = x0 + (k + 0.5) / S, y = y0 + (j + 0.5) / S;
+    let nx = -(Z[k < W - 1 ? i + 1 : i] - Z[k ? i - 1 : i]) * S / 2, ny = -(Z[j < H - 1 ? i + W : i] - Z[j ? i - W : i]) * S / 2; const m = 1 / Math.hypot(nx, ny, 1); nx *= m; ny *= m; const nz = m;
     const B = paint(x, y, nx, ny, nz, d), dif = nx * LX + ny * LY + nz * LZ, v = sst(-0.62, 0.92, dif);
     let L = B[0], a = B[1], b = B[2]; const sh = (1 - v), hi = sst(0.62, 1, v);
     L -= sh * (0.13 + 0.13 * sh) * (o.shade ?? 1); a = a * (1 + 0.35 * sh) + ta * sh; b = b * (1 + 0.15 * sh) + tb * sh; // 日陰は色が濃くなり、少し紫へ

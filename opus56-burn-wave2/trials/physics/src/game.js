@@ -14,15 +14,17 @@ const HOLD_EASE = 0.35, AUTO_EASE = 0.5, DRAG_GAIN = 0.2, DRAG_FULL = 12; // 量
 const COLOR_AUTO = 8, COLOR_HOLD = 14, COLOR_DRAG = 12;
 const CHAIN_GAP = 4, CHAIN_MAX = 80, CHAINS = 8, TOUCH_GAP = 5;
 const CRACK_STEPS = 15, BLAST_R = 130, BONUS_WAIT = 40, BONUS_MAX = 30;
-const FINALE_STEPS = 540, FRIEND_LEAVE = 210, PLUG_WAIT = 1200, REST_STEPS = 80;
+const FINALE_STEPS = 540, FRIEND_LEAVE = 210, PLUG_WAIT = 1200, REST_STEPS = 80, DRAIN_MAX = 350;
 
+// 扉の角度（ラジアン）の時間変化: 0.9秒で0.35（真ん中から流れ始める）→ 2.3秒で0.6（ザーッ）→ 3.5秒で1.5（全開）。途中で止めると橋ができて詰まるので必ず開け切る
+const drainAngle = s => { if (s < 0.9) { const q = s / 0.9; return 0.35 * q * q * (3 - 2 * q); } if (s < 2.3) return 0.35 + 0.25 * (s - 0.9) / 1.4; const q = Math.min(1, (s - 2.3) / 1.2); return 0.6 + 0.9 * q * q * (1.6 - 0.6 * q); };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export class Game {
   constructor({ seed = 1, sleepMode = 2, friend = 0, world = {} } = {}) {
     this._s = (seed * 2654435761) >>> 0;
     this.world = new World({ ...world, sleepMode });
-    this._mode0 = sleepMode; this._ms0 = this.world.motionSleep;
+    this._air = this.world.airFriction; this._mode0 = sleepMode; this._ms0 = this.world.motionSleep;
     this.world.onHit = (a, b, v) => this._hit(a, b, v);
     const F = () => new Float32Array(BODY_CAP), U = () => new Uint8Array(BODY_CAP), I = () => new Int32Array(BODY_CAP);
     this.color = U(); this.pattern = U(); this.kind = U();
@@ -64,7 +66,7 @@ export class Game {
   }
   tap(x, y) {                                        // 触った物の番号を返す（無ければ -1）
     const w = this.world, i = w.pick(x, y, 40); if (i < 0 || this.phase === 'drain') return -1;
-    if (i === this.friend) { this._hop((this._r() - 0.5) * 3, 6.5); this._ev('friendTap', w.x[i], w.y[i]); this._warm(0.1); return i; }
+    if (i === this.friend) { this._hop((this._r() - 0.5) * 3, 9); this._ev('friendTap', w.x[i], w.y[i]); this._warm(0.1); return i; }
     if (this.kind[i] === EGG && this.phase === 'play') { this._crackEgg(i, CRACK_STEPS, 0); w.impulse(i, 0, 2.4, (this._r() - 0.5) * 0.1); return i; }
     this._ev('wake', w.x[i], w.y[i], { color: this.color[i] });
     w.impulse(i, clamp((w.x[i] - x) * 0.06, -1.5, 1.5), 4.4, (this._r() - 0.5) * 0.16);
@@ -78,8 +80,8 @@ export class Game {
   }
   stir(x, y, dx, dy) {
     const L = Math.hypot(dx, dy); if (!(L > 0.3) || this.phase === 'drain') return;
-    const v = Math.min(9, L * 0.7), q = this._q; q.dx = dx / L * v; q.dy = dy / L * v;
-    this._touched = 0; this.world.within(x, y, 70, this._fStir);
+    const v = Math.min(13, L * 1.1), q = this._q; q.dx = dx / L * v; q.dy = dy / L * v;
+    this._touched = 0; this.world.within(x, y, 86, this._fStir);
     if (this._touched && this.steps - this._stirAt >= 5) { this._stirAt = this.steps; this._ev('stir', x, y, { vx: q.dx, vy: q.dy }); this._warm(0.03); }
   }
   pull() { if (this.phase !== 'plug') return false; this._setPhase('drain'); this._ev('drain', 0, 0); this.world.wakeAll(); return true; }
@@ -393,14 +395,18 @@ export class Game {
     if (t >= FINALE_STEPS) { this._setPhase('plug'); this._ev('plugReady', 0, -20); }
   }
   _drainStep() {
-    const w = this.world, t = this.phaseT; this.floor = Math.min(1, t / 26);
-    if (t === 8) { this._air = w.airFriction; w.airFriction = 0.965; w.setFloorOpen(true); w.wakeAll(); } // 少しゆっくり流して「ざばーっ」を見せる else if (t > 8 && t % 30 === 0) w.wakeAll();
-    let m = 0; for (let k = 0; k < w.n; k++) { const i = w.list[k]; if (w.y[i] < -250 || t > 900) this._kill[m++] = i; }
+    const w = this.world, t = this.phaseT;
+    if (w.setFloorTilt) {                            // 扉がV字に傾き、真ん中から崩れてザーッと流れる。角度は水槽の絵と同じ式
+      const th = drainAngle(t / 60); this.floor = Math.min(1, (th / 1.5) ** (1 / 2.1)); w.setFloorTilt(1.5 * this.floor ** 2.1);
+    } else { this.floor = Math.min(1, t / 26); if (t === 8) w.setFloorOpen(true); } // 傾く床が無い物理では一気に開き、少しゆっくり落とす
+    if (t === 1) { w.airFriction = 0.965; for (let k = 0; k < w.n; k++) w.fric[w.list[k]] = 0.03; } // 少しゆっくり、つるつると流す
+    if (t === 1 || t % 30 === 8) w.wakeAll();        // 眠ったまま宙に残る子を作らない
+    let m = 0; for (let k = 0; k < w.n; k++) { const i = w.list[k]; if (w.y[i] < -250 || t >= DRAIN_MAX) this._kill[m++] = i; }
     for (let k = 0; k < m; k++) this._gone(this._kill[k]);
-    if (t > 40 && !w.n) { w.airFriction = this._air; if (!this.done.includes(this.friendKind)) this.done.push(this.friendKind); this.loops++; this._raw.fill(0); this._setPhase('rest'); this._ev('rest', 0, 0); }
+    if (t > 26 && !w.n) { w.airFriction = this._air; if (!this.done.includes(this.friendKind)) this.done.push(this.friendKind); this.loops++; this._raw.fill(0); this._setPhase('rest'); this._ev('rest', 0, 0); }
   }
   _restStep() {                                      // 床が閉じて、次のおともだちが来る
-    this.floor = Math.max(0, 1 - this.phaseT / 45); if (this.phaseT === 45) this.world.setFloorOpen(false);
+    this.floor = Math.max(0, 1 - this.phaseT / 45); if (this.phaseT === 45) { this.floor = 0; if (this.world.setFloorTilt) this.world.setFloorTilt(0); else this.world.setFloorOpen(false); }
     if (this.phaseT < REST_STEPS) return;
     this.friendKind = (this.friendKind + 1) & 3; this.stage = 0; this.p = 0; this.count = 0; this._wave = -1; this._acc = 0; this._breath = 1; this._owed = this._pour ? 6 : 0; this._eggIn = 14; this._item.ready = false;
     this._setPhase('play'); this._addFriend(0, Math.min(this.cloud.y - 120, 700), 0, -2); this._ev('loop', 0, 0, { friend: this.friendKind });
@@ -422,7 +428,7 @@ export class Game {
     const w = this.world, aoStep = this.steps % 4 === 0, joy = this.phase === 'finale'; let m = 0;
     for (let k = 0; k < w.n; k++) {
       const i = w.list[k], x = w.x[i], y = w.y[i];
-      if (!(Math.abs(x) < 1500 && y < 9000 && y > -2000) || (y < -90 && !w.floorOpen)) { this._kill[m++] = i; continue; } // 万一の迷子を残さない
+      if (!(Math.abs(x) < 1500 && y < 9000 && y > -2000) || (y < -90 && this.floor === 0)) { this._kill[m++] = i; continue; } // 万一の迷子を残さない
       const age = ++this._age[i]; if (this.scale[i] < 1) { const q = 1 - Math.min(1, age / 13); this.scale[i] = Math.max(this.scale[i], 1 - q * q * q); }
       this.lit[i] += (this._base[i] - this.lit[i]) * 0.028;
       const e = this.eye[i], te = w.asleep[i] && !(joy && this._fin[i]) ? 1 : 0; this.eye[i] = te > e ? Math.min(1, e + 1 / 15) : Math.max(0, e - 1 / 12);

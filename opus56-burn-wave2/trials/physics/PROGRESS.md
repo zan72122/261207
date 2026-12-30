@@ -1,3 +1,5 @@
+**【優先度判定 16:3x JST】完了見込み** — 新規作業・拡充・批評・サブエージェント追加をすべて止め、凍結・正式計測・静止画・TRIAL.md・最終コミットだけを行う（所有者の指示による）。
+
 # PROGRESS — trials/physics（Matter.js＋Proton 方式の検証、『たまる たまる ボールプール』）
 
 STATUS: IN PROGRESS ／ 締切 2026-12-30 22:00 JST

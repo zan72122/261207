@@ -50,6 +50,7 @@ function react(e) {
     case 'drain': play('plug', 0); play('drain', 0); hide(); break;
     case 'loop': snd.music(0); play('friend', 0, e.friend); seen.egg = seen.stir = false; break;
     case 'friendPop': fx.friendPop(x, y); play('friend', x, g.friendKind); play('pop', x); break;
+    case 'friendTap': fx.wake(x, y, 0, 3); play('friend', x, g.friendKind); break;
     case 'friendLand': play('friend', x, g.friendKind, 0.5); break;
     case 'stir': fx.stir(x, y, e.vx || 0, e.vy || 0); play('stir', x, 0, 0.5); break;
   }

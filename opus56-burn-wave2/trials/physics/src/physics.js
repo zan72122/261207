@@ -38,7 +38,7 @@ export class World {
     this.slop = 0.4;
     this.margin = 0.8;                 // この距離までは「触れている」とみなす
     this.maxSpeed = 26;
-    this.floorOpen = false;
+    this.floorOpen = false; this.floorTilt = 0;
     // --- 眠りの設定（値は Matter.js の設計値に合わせた: 0.08 / 0.18 / 0.9 / 60歩）
     this.sleepMode = opt.sleepMode ?? SLEEP_PLUS;
     this.motionSleep = 0.08;
@@ -169,6 +169,13 @@ export class World {
     adj.head.fill(-1);
     for (let k = 0; k < this.nc; k++) { const A = c.a[k], B = c.b[k]; if (A < 0) continue; adj.na[k] = adj.head[A]; adj.head[A] = k; if (B < CAP) { adj.nb[k] = adj.head[B]; adj.head[B] = k; } }
   }
+  // 床が中央で割れて、左右の扉が柱ぎわを軸に下へ theta ラジアン開く（V字の漏斗）。0=平らな床、1.45以上=床なし
+  setFloorTilt(theta) {
+    theta = theta > 0 ? theta : 0; if (theta === this.floorTilt) return;
+    this.floorTilt = theta;
+    this.fric[FLOOR] = theta > 0 ? 0.064 : 0.5;        // 坂はすべりやすく（物の摩擦0.35との相乗平均で約0.15）
+    if (this.sleepMode === SLEEP_PLUS) this.wakeAll();
+  }
   setFloorOpen(v) { this.floorOpen = v; if (v && this.sleepMode === SLEEP_PLUS) this.wakeAll(); }
 
   _parts(i) {
@@ -262,12 +269,21 @@ export class World {
 
   _detect() {
     const { x, y, r, list, asleep, wx, wy, lr, np } = this, n = this.n, mg = this.margin;
-    const hw = this.width / 2;
+    const hw = this.width / 2, th = this.floorOpen ? 9 : this.floorTilt, tc = Math.cos(th), ts = Math.sin(th);
     // 境界（床・壁）
     for (let k = 0; k < n; k++) {
       const i = list[k]; if (asleep[i]) continue;
       const R = r[i] + mg, b = i * 8, e = b + np[i];
-      if (!this.floorOpen && y[i] < R && y[i] > -60)
+      if (th > 0 && th < 1.45 && y[i] < R) for (let side = 1; side >= -1; side -= 2) { // 開きかけの扉（左 side=1、右 side=-1）
+        // 扉の軸から測った、扉に沿った位置 s と、上向き法線方向の高さ d。中心が扉より下にある物は抜けた後なので引き戻さない
+        if ((x[i] * side + hw) * ts + y[i] * tc < -12) continue;
+        for (let q = b; q < e; q++) {
+          const hx = wx[q] * side + hw, s = hx * tc - wy[q] * ts, d = hx * ts + wy[q] * tc - lr[q];
+          if (s < 0 || s > hw || d > mg) continue;
+          this._push(i, q - b, FLOOR, side > 0 ? 1 : 2, -ts * side, -tc, -d, wx[q] - ts * side * lr[q], wy[q] - tc * lr[q]);
+        }
+      }
+      if (th === 0 && y[i] < R && y[i] > -60)
         for (let q = b; q < e; q++) { const d = wy[q] - lr[q]; if (d < mg) this._push(i, q - b, FLOOR, 0, 0, -1, -d, wx[q], wy[q] - lr[q]); }
       if (x[i] < -hw + R)
         for (let q = b; q < e; q++) { const d = wx[q] - lr[q] + hw; if (d < mg) this._push(i, q - b, WALL_L, 0, -1, 0, -d, wx[q] - lr[q], wy[q]); }
@@ -281,7 +297,7 @@ export class World {
     cell.fill(0); ca.fill(0);
     for (let k = 0; k < n; k++) {
       const i = list[k];
-      let cx = ((x[i] + hw) / cs | 0) + 1, cy = (y[i] + 400) / cs | 0;
+      let cx = ((x[i] + hw) / cs | 0) + 1, cy = (y[i] + 800) / cs | 0;
       if (cx < 0) cx = 0; else if (cx >= cols) cx = cols - 1;
       if (cy < 0) cy = 0; else if (cy >= rows) cy = rows - 1;
       const q = cy * cols + cx; cid[i] = q; cell[q]++; if (!asleep[i]) ca[q]++;
@@ -355,7 +371,7 @@ export class World {
     for (let q = 0; q < this.no; q++) {
       const A = o.a[q]; if (A < 0 || o.used[q]) continue;
       const B = o.b[q];
-      if (B === FLOOR && this.floorOpen) continue;
+      if (B === FLOOR && (this.floorOpen || this.floorTilt > 0)) continue;
       if (!o.frozen[q] && !(asleep[A] && asleep[B])) continue;
       this._copy(q);
     }

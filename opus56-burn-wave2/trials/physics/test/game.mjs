@@ -21,7 +21,7 @@ function watch(g, name) {
       const i = w.list[k]; if (i !== g.friend) n++;
       if (!Number.isFinite(w.x[i] + w.y[i] + w.a[i] + w.vx[i] + w.vy[i] + w.w[i] + g.lit[i] + g.eye[i] + g.scale[i] + g.ao[i] + g.squash[i])) return need(false, `${name}: NaN 歩${g.steps}`);
       if (g.lit[i] < 0 || g.lit[i] > 1.001 || g.eye[i] < 0 || g.eye[i] > 1 || g.scale[i] < 0 || g.scale[i] > 1.001 || g.ao[i] < 0 || g.ao[i] > 1) return need(false, `${name}: 見た目の値が範囲外 歩${g.steps}`);
-      if (Math.abs(w.x[i]) > 640 || (w.y[i] < -30 && !w.floorOpen) || w.y[i] > 3000) S.far = (S.far || 0) + 1;
+      if (Math.abs(w.x[i]) > 640 || (w.y[i] < -30 && g.floor === 0) || w.y[i] > 3000) S.far = (S.far || 0) + 1;
     }
     need(n === g.count, `${name}: 個数の数え違い ${n}/${g.count} 歩${g.steps}`); need(g.count <= FULL, `${name}: 上限超過 ${g.count}`);
     need(g.stage >= 0 && g.stage <= 3 && g.p >= 0 && g.p <= 1 && g.total <= 1 && g.floor >= 0 && g.floor <= 1, `${name}: 段階の値が範囲外`);
@@ -87,7 +87,7 @@ const tests = {
   '4.段階0→3→祝い→栓→再開を2周'() {
     const g = new Game({ seed: 7 }), S = watch(g, '2周'), seq = [], t = {}; let at = 0;
     play(g, 60 * 420, s => { g.pour(430 * Math.sin(s / 70), g.phase === 'play', 900); if (g.phase === 'plug' && g.loops === 0 && g.phaseT === 60) need(g.pull(), 'pull が効かない'); if (g.phase !== 'play' && g.phase !== 'plug') need(!g.pull(), '栓でない時に抜けた'); return g.loops < 2 || g.phase !== 'play'; },
-      (e, s) => { if (['stage', 'finale', 'plugReady', 'drain', 'rest', 'loop'].includes(e.type)) { seq.push(e.type + (e.to ?? e.friend ?? '')); if (e.type === 'drain') at = s; if (e.type === 'rest') { t['流れ切る秒' + g.loops] = +((s - at) / 60).toFixed(1); need(g.world.n === 0, `取り残し ${g.world.n}`); } if (e.type === 'loop') need(g.friend >= 0 && g.count === 0 && g.stage === 0 && g.world.n === 1, '再開時の状態'); } }, S);
+      (e, s) => { if (['stage', 'finale', 'plugReady', 'drain', 'rest', 'loop'].includes(e.type)) { seq.push(e.type + (e.to ?? e.friend ?? '')); if (e.type === 'drain') at = s; if (e.type === 'rest') { const d = t['流れ切る秒' + g.loops] = +((s - at) / 60).toFixed(1); need(d <= 6, `流れ切るまで ${d}秒`); need(g.world.n === 0, `取り残し ${g.world.n}`); } if (e.type === 'loop') need(g.friend >= 0 && g.count === 0 && g.stage === 0 && g.world.n === 1, '再開時の状態'); } }, S);
     const want = 'stage1,stage2,stage3,finale,plugReady,drain,rest,loop1,stage1,stage2,stage3,finale,plugReady,drain,rest,loop2'; need(seq.join() === want, '順番: ' + seq.join()); need(g.done.join() === '0,1' && g.friendKind === 2, 'done: ' + g.done);
     return { 順番: seq.join(' '), 月に残った子: g.done.join(), ...t };
   },

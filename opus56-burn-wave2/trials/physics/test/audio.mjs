@@ -24,7 +24,7 @@ const R = await h.page.evaluate(async () => {
     return o;
   }
   const once = (n, a) => (s, f) => { if (f === 3) { s._harm(0, 0, s.hC[0]); s.play(n, a); } }, rows = {}, imgs = [];
-  const add = async (label, sec, fn, st, w = 300) => { const r = await render(sec, fn, st), m = measure(r.b, w); imgs.push([label, m.cv]); delete m.cv; rows[label] = { ...m, voices: r.stat.voices, maxVoices: r.stat.peak, stolen: r.stat.stolen, cut: r.stat.cut, late: r.stat.late + r.stat.full, jsMs: +r.js.toFixed(3) }; return r; };
+  const add = async (label, sec, fn, st, w = 300) => { const r = await render(sec, fn, st), m = measure(r.b, w); imgs.push([label, m.cv]); delete m.cv; rows[label] = { ...m, voices: r.stat.voices, maxVoices: r.stat.peak, stolen: r.stat.stolen, cut: r.stat.cut, late: r.stat.late + r.stat.full, lost: r.stat.lost, cuts: r.stat.cuts, jsMs: +r.js.toFixed(3) }; return r; };
   await add('land v.2', 1, once('land', { v: .2 })); await add('land v.6', 1, once('land', { v: .6 })); await add('land v1', 1, once('land', { v: 1 }));
   for (const [n, sec, a] of [['pour', 1], ['pop', 1], ['wake', 1.6], ['stir', 1], ['crack', 1], ['hatch', 1.8], ['bonus', 2.6], ['chainEnd', 2, { k: 12 }], ['plug', 1.4], ['drain', 4.4]]) await add(n, sec, once(n, a));
   for (let k = 0; k < 4; k++) await add('friend ' + k, 1.2, once('friend', { k })); for (const k of [0, 5, 9, 14, 30]) await add('chain k' + k, 1.4, once('chain', { k })); for (const k of [1, 2, 3]) await add('stage ' + k, 4, once('stage', { k }));
@@ -37,6 +37,7 @@ const R = await h.page.evaluate(async () => {
   await add('連鎖40 (12/s)', 5, (s, f) => { if (!f) s.music(0); if (f > 30 && f % 5 === 0 && f <= 230) s.play('chain', { k: (f - 35) / 5, pan: Math.sin(f) }); if (f === 238) s.play('chainEnd', { k: 40 }); }, { chaining: true, excite: 1 }, 460);
   const mixr = m => (s, f, st) => { if (!f) s.music(m); rain(4)(s, f); st.chaining = f > 60 && f < 260; if (f > 60 && f % 6 === 0 && f <= 240) s.play('chain', { k: (f - 66) / 6, pan: Math.sin(f) }); if (f % 9 === 0) s.play('pour', { v: .5 }); if (f % 7 === 0) s.play('wake', { k: f }); if (f % 40 === 0) { s.play('crack', {}); s.play('hatch', { k: f / 40, pan: Math.sin(f) }); } if (f === 250) s.play('chainEnd', { k: 30 }); if (f === 280) s.play('bonus', {}); };
   for (const m of [0, 1, 2, 3]) await add('全部同時 場面' + m, 8, mixr(m), { pouring: true, excite: 1 }, 460);
+  await add('同時：ふつうの遊び', 8, (s, f, st) => { if (!f) s.music(1); if (rnd() < 10 / 60) s.play('land', { k: rnd() * 6 | 0, v: .3 + .6 * rnd(), pan: rnd() * 2 - 1 }); if (f % 4 === 0) s.play('pour', { v: .6 }); st.chaining = f >= 120 && f < 220; if (st.chaining && f % 7 === 0) s.play('chain', { k: (f - 126) / 7 }); if (f === 226) s.play('chainEnd', { k: 14 }); if (f === 300) { s.play('crack'); s.play('hatch', { k: 0 }); } if (f === 340) s.play('bonus', { k: 6 }); }, { pouring: true, excite: .5 }, 460);
   await add('段階の移り 0→1→2', 14, (s, f) => { if (!f) s.music(0); if (f === 200) { s.play('stage', { k: 1 }); s.music(1); } if (f === 520) s.music(2); }, {}, 460);
   await add('祝い＋雨＋音楽', 8, (s, f) => { if (!f) s.music(3); rain(4)(s, f); if (f === 90) { s.play('finale'); s.music('finale'); } if (f % 20 === 0) s.play('hatch', { k: f / 20 }); }, { excite: 1 }, 460);
   // 連鎖の音階：和音の種類がどう替わっても k 番目は必ず k-1 番目より高い
@@ -48,7 +49,7 @@ const R = await h.page.evaluate(async () => {
   return { bakeMs: Math.round(bakeMs), rise, rows, rep, png: cv.toDataURL('image/png') };
 });
 writeFileSync(out + 'spectrogram.png', Buffer.from(R.png.split(',')[1], 'base64')); delete R.png; writeFileSync(out + 'audio.json', JSON.stringify(R, null, 1));
-console.table(R.rows); console.log('波形づくり', R.bakeMs, 'ms  5分の小節', JSON.stringify(R.rep));
+const LG = Object.fromEntries(Object.entries(R.rows).map(([k, r]) => { const o = [r.lost, r.cuts]; delete r.lost; delete r.cuts; return [k, o]; })); console.table(R.rows); console.log('波形づくり', R.bakeMs, 'ms  5分の小節', JSON.stringify(R.rep));
 const V = Object.entries(R.rows), fx = V.filter(([k]) => !/music|雨|同時|連鎖|移り|祝い|\+/.test(k)), mu = V.filter(([k]) => /^music [0-3]/.test(k));
 say(V.every(([, r]) => r.peak < 1), `音割れなし：最大 ${Math.max(...V.map(([, r]) => r.peak))}`);
 say(V.every(([, r]) => r.soft < .5), `音割れ止め(0.6超)に触れた時間は 最大 ${Math.max(...V.map(([, r]) => r.soft))}%`);
@@ -57,7 +58,9 @@ const big = /stage|finale|drain/, sm = fx.filter(([k]) => !big.test(k) && !/land
 const ml = mu.map(([, r]) => r.loudA); say(Math.max(...ml) - Math.min(...ml) < 5, `段階ごとの音楽の音量差 ${(Math.max(...ml) - Math.min(...ml)).toFixed(1)} dB`);
 say(Math.max(...ml) < Math.min(...fx.filter(([k]) => /stage|finale|chain k|chainEnd|bonus/.test(k)).map(([, r]) => r.loudA)) + 2, `音楽は主役の効果音より小さい（音楽 最大 ${Math.max(...ml)}）`);
 say(V.every(([, r]) => r.over4k < 12 && r.over8k < 1), `高域の偏りなし：4kHz超 最大 ${Math.max(...V.map(([, r]) => r.over4k))}%  8kHz超 最大 ${Math.max(...V.map(([, r]) => r.over8k))}%`);
-say(V.every(([, r]) => r.maxVoices <= 32), `同時発音 最大 ${Math.max(...V.map(([, r]) => r.maxVoices))} / 32`); say(V.every(([, r]) => !r.late), '予約の遅れなし');
+say(V.every(([, r]) => r.maxVoices <= 32), `同時発音 最大 ${Math.max(...V.map(([, r]) => r.maxVoices))} / 32`); say(V.every(([, r]) => !r.late), '予約の遅れ・あふれなし');
+const mixL = Object.entries(LG).filter(([k]) => /同時|連鎖/.test(k)); say(mixL.every(([, [l]]) => !l[5] && !l[6] && !l[7]), '全部同時でも、連鎖・大きな音・音楽は1音も抜けない（譲るのは 着地 ' + mixL.map(([, [l]]) => l[1]).join('/') + ' 粒など）');
+{ const c = LG['同時：ふつうの遊び'][1]; say(c[5] + c[6] + c[7] <= 4, `ふつうの遊びで途中で切れる主役の音 ${c[5] + c[6] + c[7]}`); }
 say(R.rise, '連鎖の音は和音が替わっても必ず昇る'); say(Object.values(R.rep).every(r => r.distinct / r.bars > .45), '5分の繰り返し：' + Object.values(R.rep).map(r => `${r.distinct}/${r.bars}`).join(' ') + ' 小節が互いに違う');
 
 // 実際の AudioContext：指の操作で始まる・隠れたら止まる・戻ったら鳴る・中断からの復帰・後始末

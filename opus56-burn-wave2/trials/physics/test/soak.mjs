@@ -133,5 +133,90 @@ async function run(type, seed, minutes) {
   console.log(`${type} 種${seed} ${minutes}分 周回${g.loops} CPU${out.CPU秒}秒 実${out.実時間秒}秒 粒子最大${maxP.粒子} 終わり${pc0}→${P.count} 記憶${mem.map(m => m.MB).join('/')} あふれ${w.stats.overflow}`); console.log(' 最大', JSON.stringify(out.最大), '局面', JSON.stringify(maxPhase), JSON.stringify(lost));
   for (const k in issues) console.log(' ! ' + k, JSON.stringify(issues[k]));
 }
+
+// ================================================================ ブラウザの部
+async function openGame(seed, o = {}) {
+  const { chromium } = (await import('module')).createRequire(import.meta.url)('playwright'), { serve, GL_ARGS } = await import('../tools/page.mjs');
+  const srv = await serve(), br = await chromium.launch({ args: [...GL_ARGS, '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'] }), cx = await br.newContext({ viewport: { width: o.w || 1366, height: o.h || 1024 }, deviceScaleFactor: o.dpr || 1, hasTouch: true }), p = await cx.newPage(), errors = [];
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); p.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 600))); p.on('request', q => { if (!q.url().startsWith(srv.url) && !/^(data|blob):/.test(q.url())) errors.push('外部通信: ' + q.url()); });
+  await p.addInitScript(() => { // GL と音の資源を数える
+    const C = window.__cnt = {}, W = WebGL2RenderingContext.prototype; for (const k of ['Texture', 'Buffer', 'VertexArray', 'Program', 'Framebuffer', 'Shader']) { const a = W['create' + k], d = W['delete' + k]; C[k] = 0; W['create' + k] = function (...q) { C[k]++; return a.apply(this, q); }; W['delete' + k] = function (x) { if (x) C[k]--; return d.call(this, x); }; }
+    C.texImage = 0; const ti = W.texImage2D; W.texImage2D = function (...q) { C.texImage++; return ti.apply(this, q); }; C.bufferData = 0; const bd = W.bufferData; W.bufferData = function (...q) { C.bufferData++; return bd.apply(this, q); };
+    C.canvas = 0; const ce = document.createElement; document.createElement = function (t, ...q) { if (t === 'canvas') C.canvas++; return ce.call(this, t, ...q); };
+    C.audio = 0; const B = window.BaseAudioContext?.prototype; if (B) for (const k of Object.getOwnPropertyNames(B)) if (/^create(Gain|Osc|BufferSource|Biquad|Stereo|Panner|Dynamics|Convolver|Delay|WaveShaper)/.test(k)) { const f = B[k]; B[k] = function (...q) { C.audio++; return f.apply(this, q); }; }
+  });
+  const t0 = Date.now(); await p.goto(`${srv.url}/dev/soak/soak.html?seed=${seed}&shot=1`); await p.waitForFunction(() => window.__game && __game.ready, null, { timeout: 90000 }); const load = Date.now() - t0, cdp = await cx.newCDPSession(p);
+  await cdp.send('HeapProfiler.enable');
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 0]) => ({ x, y, id })) });
+  const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return r1((await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6); };
+  await p.evaluate(() => { window.__grab = () => { __game.draw(); const gl = __game.view.draw.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); const N = 48, o = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = [0, 0, 0], n = 0; for (let v = y * h / N | 0; v < ((y + 1) * h / N | 0); v += 3) for (let u = x * w / N | 0; u < ((x + 1) * w / N | 0); u += 3) { const i = (v * w + u) * 4; s[0] += b[i]; s[1] += b[i + 1]; s[2] += b[i + 2]; n++; } o.push(s[0] / n, s[1] / n, s[2] / n); } return o; }; window.__diff = (a, b) => { let m = 0, s = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); s += d; if (d > m) m = d; } return { 平均: +(s / a.length).toFixed(2), 最大: +m.toFixed(1) }; }; });
+  return { p, cdp, errors, touch, heap, load, close: async () => { await br.close(); srv.close(); } };
+}
+const BR = {
+  // 早送り＋本物の指。1本で何周もさせ、資源と時間の伸びを見る
+  async heap(seed) {
+    const h = await openGame(seed), { p } = h, R = rng(seed * 31), rows = [], t0 = Date.now(), limit = +(process.env.SEC || 38) * 1000; await p.evaluate(() => __game.freeze(true));
+    const snap = async () => { const e = await p.evaluate(() => { const g = __game, G = g.perf, n0 = G.steps, s0 = G.step, f0 = G.fx, d = []; let t = performance.now(); g.step(60); const st = (performance.now() - t) / 60, sg = (G.step - s0) / (G.steps - n0); const gl = g.view.draw.gl, px = new Uint8Array(4); for (let i = 0; i < 3; i++) { t = performance.now(); g.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); d.push(performance.now() - t); } d.sort((a, b) => a - b); return { ...g.state(), done: g.g.done.length, 歩ms: +st.toFixed(3), うち物理と規則: +sg.toFixed(3), 描画ms: +d[1].toFixed(1), 描画命令: g.view.draw.stats.draws, cnt: { ...__cnt } }; }); rows.push({ 周: e.loops, 段: e.stage, 局面: e.phase, 個数: e.count, 起きている: e.awake, 粒子: e.particles, 歩: e.tick, 歩ms: e.歩ms, 描画ms: e.描画ms, 描画命令: e.描画命令, ヒープMB: await h.heap(), 資源: e.cnt }); };
+    let down = false, tick = 0, want = [0, 50, 200, 350, 520], next = 0, laps = 0;
+    while (Date.now() - t0 < limit) {
+      const s = await p.evaluate(n => { __game.step(n); const s = __game.state(); return { phase: s.phase, count: s.count, loops: s.loops, pu: __game.screen(0, -10) }; }, 24); tick += 24;
+      if (s.loops !== laps) { laps = s.loops; next = 0; }
+      if (s.phase === 'plug') { if (down) { await h.touch('touchEnd', []); down = false; } await h.touch('touchStart', [[s.pu[0], s.pu[1]]]); for (let k = 1; k < 9; k++) await h.touch('touchMove', [[s.pu[0], Math.min(1020, s.pu[1] + k * 13)]]); await h.touch('touchEnd', []); await p.evaluate(() => __game.step(60)); continue; }
+      const x = 683 + 560 * Math.sin(tick / 70), y = 150 + 90 * Math.sin(tick / 40);
+      if (!down) { await h.touch('touchStart', [[x, y]]); down = true; } else if (R() < 0.04) { await h.touch('touchEnd', []); down = false; for (let k = 0; k < 3; k++) { const q = [100 + R() * 1160, 600 + R() * 380]; await h.touch('touchStart', [q]); await h.touch('touchMove', [[q[0] + 50, q[1] - 20]]); await h.touch('touchEnd', []); } } else await h.touch('touchMove', [[x, y]]);
+      if (s.phase === 'play' && next < want.length && s.count >= want[next]) { await snap(); next++; }
+    }
+    if (down) await h.touch('touchEnd', []); const end = await p.evaluate(() => { const s = __game.state(); return { ...s, inputPull: __game.input.pull, kick: __game.snd.stat }; }), f = await h.heap(); await h.close(); return { 読み込みms: h.load, 終わり: end, 最後のヒープMB: f, 記録: rows, 誤り: h.errors };
+  },
+  // 文脈消失 → 復帰で絵が戻るか
+  async context(seed) {
+    const h = await openGame(seed), { p } = h, out = []; await p.evaluate(() => { __game.freeze(true); __game.spawn(120); __game.step(120); });
+    for (let k = 0; k < 3; k++) {
+      const r = await p.evaluate(async () => { const g = __game, d = g.view.draw, gl = d.gl, x = window.__lx ||= gl.getExtension('WEBGL_lose_context'), wait = ms => new Promise(r => setTimeout(r, ms)), a = __grab(), c0 = { ...__cnt }, a2 = __grab(); x.loseContext(); let n = 0; while (!d.lost && n++ < 100) await wait(10); const lost = d.lost; let err = ''; try { g.step(30); g.draw(); } catch (e) { err = String(e.stack).slice(0, 400); } await wait(50); const t = performance.now(); let q = 0; const o = d.onRestore; d.onRestore = () => { const t1 = performance.now(); try { o(); } catch (e) { err += String(e.stack).slice(0, 400); } q = performance.now() - t1; }; x.restoreContext(); n = 0; while ((d.lost || !q) && n++ < 3000) await wait(10); d.onRestore = o; const ms = performance.now() - t; const b = __grab(); const ge = gl.getError(); return { 消えた: lost, 戻った: !d.lost, 作り直しms: Math.round(q), 復帰までms: Math.round(ms), 同じ絵どうしの差: __diff(a, a2), 前後の差: __diff(a, b), glの誤り: ge, 誤り: err, 個数: g.state().count, 資源の差: Object.fromEntries(Object.keys(c0).map(k => [k, __cnt[k] - c0[k]])) }; });
+      r.ヒープMB = await h.heap(); out.push(r); if (k === 0) await p.screenshot({ path: root + '/dev/soak/context.png' });
+    }
+    const live = await p.evaluate(async () => { const g = __game; g.freeze(false); const t0 = g.state().tick; window.__lx.loseContext(); await new Promise(r => setTimeout(r, 600)); const t1 = g.state().tick; window.__lx.restoreContext(); await new Promise(r => setTimeout(r, 4000)); return { 消失中に進んだ歩: t1 - t0, 復帰後に進んだ歩: g.state().tick - t1, lost: g.view.draw.lost }; });
+    await h.close(); return { 読み込みms: h.load, 回: out, 動いている最中: live, 誤り: h.errors };
+  },
+  // 画面の大きさ・向きが変わる
+  async resize(seed) {
+    const h = await openGame(seed), { p } = h, out = []; await p.evaluate(() => { __game.freeze(true); __game.spawn(150); __game.step(60); });
+    for (const [w, H] of [[1194, 834], [1366, 1024], [834, 1194], [1194, 834], [1024, 1366], [1366, 1024]]) {
+      await p.setViewportSize({ width: w, height: H }); await p.waitForTimeout(250);
+      const a = await p.evaluate(() => { const g = __game, v = g.view, c = v.canvas, top0 = v.top; g.step(1); const [px, py] = g.screen(300, v.top - 200), q = v.toWorld(px, py); return { 画布: [c.width, c.height], 見た目: [c.clientWidth, c.clientHeight], 窓: [innerWidth, innerHeight], 直後のtop: Math.round(top0), 次の歩のtop: Math.round(v.top), 見える横幅: Math.round(v.vw / v.cam.s), 往復の誤差: +Math.hypot(q[0] - 300, q[1] - (v.top - 200)).toFixed(4), 指: [px, py], くも: g.g.cloud.y, 絵: (() => { const o = __grab(); let s = 0; for (const x of o) s += x; return Math.round(s / o.length); })() }; });
+      await h.touch('touchStart', [a.指]); await h.touch('touchMove', [[a.指[0] + 2, a.指[1]]]); const b = await p.evaluate(() => { __game.step(40); return { cx: Math.round(__game.g.cloud.x), pour: __game.g._pour, count: __game.g.count }; }); await h.touch('touchEnd', []); const c = await p.evaluate(() => { __game.step(40); return { pour: __game.g._pour }; });
+      out.push({ 大きさ: `${w}x${H}`, ...a, 指へ来たくも: b, 離した後に降る: c.pour });
+    }
+    // 指を置いたまま回転
+    await h.touch('touchStart', [[600, 150]]); await p.setViewportSize({ width: 1194, height: 834 }); await p.waitForTimeout(200); await p.evaluate(() => __game.step(60)); await h.touch('touchEnd', []); const held = await p.evaluate(() => { __game.step(60); return { pour: __game.g._pour, count: __game.g.count, pull: __game.input.pull }; });
+    // 動かしたまま何度も変える
+    await p.evaluate(() => __game.freeze(false)); for (let k = 0; k < 6; k++) { await p.setViewportSize(k & 1 ? { width: 1194, height: 834 } : { width: 1366, height: 1024 }); await p.waitForTimeout(150); } const fin = await p.evaluate(() => ({ st: __game.state(), c: [__game.view.canvas.width, __game.view.canvas.height] })); await p.screenshot({ path: root + '/dev/soak/resize.png' });
+    await h.close(); return { 回: out, 指を置いたまま: held, 最後: fin, 誤り: h.errors };
+  },
+  // 隠れて戻る（別のタブ・ホーム画面）。指を置いたまま隠れる場合も
+  async tab(seed) {
+    const h = await openGame(seed), { p } = h, st = () => p.evaluate(() => ({ tick: __game.state().tick, count: __game.g.count, pour: __game.g._pour, hidden: document.hidden, audio: __game.snd.ctx?.state })); const out = {};
+    await h.touch('touchStart', [[500, 150]]); await p.waitForTimeout(1500); out.前 = await st();
+    const real = await (async () => { const q = await p.context().newPage(); await q.goto('about:blank'); await q.bringToFront(); await p.waitForTimeout(700); const s = await st(); await q.close(); return s.hidden; })(); out.本物のタブ切替で隠れた = real;
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(300); out.隠れた直後 = await st();
+    await p.waitForTimeout(2500); out.隠れて2_5秒 = await st(); await p.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(1500); out.戻って1_5秒 = await st(); await h.touch('touchEnd', []);
+    // 主スレッドが5秒止まった後に、溜まった時間を一気に進めないか
+    out.停止 = await p.evaluate(async () => { const a = __game.state().tick, t = performance.now(); while (performance.now() - t < 3000); const r = []; for (let i = 0; i < 4; i++) { await new Promise(r => requestAnimationFrame(r)); r.push(__game.state().tick - a); } return r; });
+    await h.touch('touchStart', [[700, 150]]); await p.waitForTimeout(600); await h.touch('touchEnd', []); out.戻った後も指が効く = await st(); await h.close(); return { ...out, 誤り: h.errors };
+  },
+  // そのままの速さで、音を出しながら指5本のでたらめ
+  async live(seed) {
+    const h = await openGame(seed, { w: 1194, h: 834 }), { p } = h, R = rng(seed * 97), T = new Map(), rows = [], t0 = Date.now(); await p.evaluate(() => { __game.freeze(true); __game.spawn(180); __game.freeze(false); });
+    const arr = () => [...T].map(([id, q]) => [...q, id]); let k = 0;
+    while (Date.now() - t0 < 30000) {
+      const id = R() * 5 | 0; if (R() < 0.35) { if (T.has(id)) { T.delete(id); await h.touch('touchEnd', arr()); } else { T.set(id, [R() * 1194, R() * 834]); await h.touch('touchStart', arr()); } } else if (T.size) { for (const q of T.values()) { q[0] = Math.max(0, Math.min(1193, q[0] + (R() - 0.5) * 200)); q[1] = Math.max(0, Math.min(833, q[1] + (R() - 0.5) * 200)); } await h.touch('touchMove', arr()); }
+      if (R() < 0.02) { T.clear(); await h.touch('touchCancel', []); } await p.waitForTimeout(20); if (++k % 120 === 0) rows.push({ 秒: r1((Date.now() - t0) / 1000), ...await p.evaluate(() => ({ count: __game.g.count, tick: __game.state().tick, 粒子: __game.P.count, 音の部品: __cnt.audio, 鳴っている: __game.snd.V ? __game.snd.V.filter(v => v.src).length : -1, tex: __cnt.Texture, buf: __cnt.Buffer })), ヒープMB: await h.heap() });
+    }
+    await h.touch('touchEnd', []); await p.waitForTimeout(500); const end = await p.evaluate(() => ({ ...__game.state(), pour: __game.g._pour, stat: __game.snd.stat })); await h.close(); return { 記録: rows, 終わり: end, 誤り: h.errors };
+  },
+};
+async function browser(name, seed = 1) { const t = Date.now(), r = { 項目: name, 種: seed, ...await BR[name](seed) }; r.実時間秒 = r1((Date.now() - t) / 1000); writeFileSync(`${OUT}/${process.env.TAG || ''}browser-${name}-${seed}.json`, JSON.stringify(r, null, 1)); console.log(name, JSON.stringify(r).slice(0, 6000)); }
+
 const [cmd, a, b, c] = process.argv.slice(2);
 if (cmd === 'run') await run(a, +b, +c);
+if (cmd === 'browser') { await browser(a, +(b || 1)); process.exit(0); }

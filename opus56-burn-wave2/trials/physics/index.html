@@ -73,7 +73,7 @@ class World {
     this.slop = 0.4;
     this.margin = 0.8;                 // この距離までは「触れている」とみなす
     this.maxSpeed = 26;
-    this.floorOpen = false;
+    this.floorOpen = false; this.floorTilt = 0;
     // --- 眠りの設定（値は Matter.js の設計値に合わせた: 0.08 / 0.18 / 0.9 / 60歩）
     this.sleepMode = opt.sleepMode ?? SLEEP_PLUS;
     this.motionSleep = 0.08;
@@ -204,6 +204,13 @@ class World {
     adj.head.fill(-1);
     for (let k = 0; k < this.nc; k++) { const A = c.a[k], B = c.b[k]; if (A < 0) continue; adj.na[k] = adj.head[A]; adj.head[A] = k; if (B < CAP) { adj.nb[k] = adj.head[B]; adj.head[B] = k; } }
   }
+  // 床が中央で割れて、左右の扉が柱ぎわを軸に下へ theta ラジアン開く（V字の漏斗）。0=平らな床、1.45以上=床なし
+  setFloorTilt(theta) {
+    theta = theta > 0 ? theta : 0; if (theta === this.floorTilt) return;
+    this.floorTilt = theta;
+    this.fric[FLOOR] = theta > 0 ? 0.064 : 0.5;        // 坂はすべりやすく（物の摩擦0.35との相乗平均で約0.15）
+    if (this.sleepMode === SLEEP_PLUS) this.wakeAll();
+  }
   setFloorOpen(v) { this.floorOpen = v; if (v && this.sleepMode === SLEEP_PLUS) this.wakeAll(); }
 
   _parts(i) {
@@ -297,12 +304,21 @@ class World {
 
   _detect() {
     const { x, y, r, list, asleep, wx, wy, lr, np } = this, n = this.n, mg = this.margin;
-    const hw = this.width / 2;
+    const hw = this.width / 2, th = this.floorOpen ? 9 : this.floorTilt, tc = Math.cos(th), ts = Math.sin(th);
     // 境界（床・壁）
     for (let k = 0; k < n; k++) {
       const i = list[k]; if (asleep[i]) continue;
       const R = r[i] + mg, b = i * 8, e = b + np[i];
-      if (!this.floorOpen && y[i] < R && y[i] > -60)
+      if (th > 0 && th < 1.45 && y[i] < R) for (let side = 1; side >= -1; side -= 2) { // 開きかけの扉（左 side=1、右 side=-1）
+        // 扉の軸から測った、扉に沿った位置 s と、上向き法線方向の高さ d。中心が扉より下にある物は抜けた後なので引き戻さない
+        if ((x[i] * side + hw) * ts + y[i] * tc < -12) continue;
+        for (let q = b; q < e; q++) {
+          const hx = wx[q] * side + hw, s = hx * tc - wy[q] * ts, d = hx * ts + wy[q] * tc - lr[q];
+          if (s < 0 || s > hw || d > mg) continue;
+          this._push(i, q - b, FLOOR, side > 0 ? 1 : 2, -ts * side, -tc, -d, wx[q] - ts * side * lr[q], wy[q] - tc * lr[q]);
+        }
+      }
+      if (th === 0 && y[i] < R && y[i] > -60)
         for (let q = b; q < e; q++) { const d = wy[q] - lr[q]; if (d < mg) this._push(i, q - b, FLOOR, 0, 0, -1, -d, wx[q], wy[q] - lr[q]); }
       if (x[i] < -hw + R)
         for (let q = b; q < e; q++) { const d = wx[q] - lr[q] + hw; if (d < mg) this._push(i, q - b, WALL_L, 0, -1, 0, -d, wx[q] - lr[q], wy[q]); }
@@ -316,7 +332,7 @@ class World {
     cell.fill(0); ca.fill(0);
     for (let k = 0; k < n; k++) {
       const i = list[k];
-      let cx = ((x[i] + hw) / cs | 0) + 1, cy = (y[i] + 400) / cs | 0;
+      let cx = ((x[i] + hw) / cs | 0) + 1, cy = (y[i] + 800) / cs | 0;
       if (cx < 0) cx = 0; else if (cx >= cols) cx = cols - 1;
       if (cy < 0) cy = 0; else if (cy >= rows) cy = rows - 1;
       const q = cy * cols + cx; cid[i] = q; cell[q]++; if (!asleep[i]) ca[q]++;
@@ -390,7 +406,7 @@ class World {
     for (let q = 0; q < this.no; q++) {
       const A = o.a[q]; if (A < 0 || o.used[q]) continue;
       const B = o.b[q];
-      if (B === FLOOR && this.floorOpen) continue;
+      if (B === FLOOR && (this.floorOpen || this.floorTilt > 0)) continue;
       if (!o.frozen[q] && !(asleep[A] && asleep[B])) continue;
       this._copy(q);
     }
@@ -546,18 +562,21 @@ const BALL = 0, STAR = 1, HEART = 2, EGG = 3, SHAPE = ['ball', 'star', 'heart', 
 const PX_PER_ITEM = 1.3;                             // 平均面積 ÷ 内幅 ÷ 詰まり具合 → 1個あたりの高さ
 const AUTO_RATE = 3 / 60, BURST_RATE = 14 / 60, HOLD_RATE = 6.5 / 60; // 1歩あたりの個数。押し始めは勢いよく、押し続けると落ち着く
 const HOLD_EASE = 0.35, AUTO_EASE = 0.5, DRAG_GAIN = 0.2, DRAG_FULL = 12; // 量は満杯に近いほど少し控えめ（最後の段階を味わう）。なぞると最大 +20%（1歩12px以上で最大）
-const COLOR_MIN = 8;
+// 同じ色を続けて降らせる最低の時間は1.2秒。塊が小さいと連鎖が育たない（実測: 8個ずつだと速くなぞった時の連鎖が平均2）ので、個数でも下限を持つ。大きくなぞるほど長くして、色の層を作る
+const COLOR_AUTO = 8, COLOR_HOLD = 14, COLOR_DRAG = 12;
 const CHAIN_GAP = 4, CHAIN_MAX = 80, CHAINS = 8, TOUCH_GAP = 5;
 const CRACK_STEPS = 15, BLAST_R = 130, BONUS_WAIT = 40, BONUS_MAX = 30;
-const FINALE_STEPS = 540, FRIEND_LEAVE = 210, PLUG_WAIT = 1200, REST_STEPS = 80;
+const FINALE_STEPS = 540, FRIEND_LEAVE = 210, PLUG_WAIT = 1200, REST_STEPS = 80, DRAIN_MAX = 350;
 
+// 扉の角度（ラジアン）の時間変化: 0.9秒で0.35（真ん中から流れ始める）→ 2.3秒で0.6（ザーッ）→ 3.5秒で1.5（全開）。途中で止めると橋ができて詰まるので必ず開け切る
+const drainAngle = s => { if (s < 0.9) { const q = s / 0.9; return 0.35 * q * q * (3 - 2 * q); } if (s < 2.3) return 0.35 + 0.25 * (s - 0.9) / 1.4; const q = Math.min(1, (s - 2.3) / 1.2); return 0.6 + 0.9 * q * q * (1.6 - 0.6 * q); };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 class Game {
   constructor({ seed = 1, sleepMode = 2, friend = 0, world = {} } = {}) {
     this._s = (seed * 2654435761) >>> 0;
     this.world = new World({ ...world, sleepMode });
-    this._mode0 = sleepMode; this._ms0 = this.world.motionSleep;
+    this._air = this.world.airFriction; this._mode0 = sleepMode; this._ms0 = this.world.motionSleep;
     this.world.onHit = (a, b, v) => this._hit(a, b, v);
     const F = () => new Float32Array(BODY_CAP), U = () => new Uint8Array(BODY_CAP), I = () => new Int32Array(BODY_CAP);
     this.color = U(); this.pattern = U(); this.kind = U();
@@ -599,7 +618,7 @@ class Game {
   }
   tap(x, y) {                                        // 触った物の番号を返す（無ければ -1）
     const w = this.world, i = w.pick(x, y, 40); if (i < 0 || this.phase === 'drain') return -1;
-    if (i === this.friend) { this._hop((this._r() - 0.5) * 3, 6.5); this._ev('friendTap', w.x[i], w.y[i]); this._warm(0.1); return i; }
+    if (i === this.friend) { this._hop((this._r() - 0.5) * 3, 9); this._ev('friendTap', w.x[i], w.y[i]); this._warm(0.1); return i; }
     if (this.kind[i] === EGG && this.phase === 'play') { this._crackEgg(i, CRACK_STEPS, 0); w.impulse(i, 0, 2.4, (this._r() - 0.5) * 0.1); return i; }
     this._ev('wake', w.x[i], w.y[i], { color: this.color[i] });
     w.impulse(i, clamp((w.x[i] - x) * 0.06, -1.5, 1.5), 4.4, (this._r() - 0.5) * 0.16);
@@ -613,8 +632,8 @@ class Game {
   }
   stir(x, y, dx, dy) {
     const L = Math.hypot(dx, dy); if (!(L > 0.3) || this.phase === 'drain') return;
-    const v = Math.min(9, L * 0.7), q = this._q; q.dx = dx / L * v; q.dy = dy / L * v;
-    this._touched = 0; this.world.within(x, y, 70, this._fStir);
+    const v = Math.min(13, L * 1.1), q = this._q; q.dx = dx / L * v; q.dy = dy / L * v;
+    this._touched = 0; this.world.within(x, y, 86, this._fStir);
     if (this._touched && this.steps - this._stirAt >= 5) { this._stirAt = this.steps; this._ev('stir', x, y, { vx: q.dx, vy: q.dy }); this._warm(0.03); }
   }
   pull() { if (this.phase !== 'plug') return false; this._setPhase('drain'); this._ev('drain', 0, 0); this.world.wakeAll(); return true; }
@@ -625,7 +644,7 @@ class Game {
   // 検証と撮影用：横いっぱいから n 個を一気に降らせる
   spawn(n) { this._wide = Math.min(FULL, this._wide + n); }
   set sleepMode(m) {
-    const w = this.world; if (w.setSleepMode) w.setSleepMode(m); else { w.sleepMode = m; w.motionSleep = m === this._mode0 ? this._ms0 : m === 2 ? 0.03 : 0.08; }
+    const w = this.world; if (w.setSleepMode) w.setSleepMode(m); else { w.sleepMode = m; w.motionSleep = m === this._mode0 ? this._ms0 : new World({ sleepMode: m }).motionSleep; }
     if (!m) w.wakeAll();
   }
   get sleepMode() { return this.world.sleepMode; }
@@ -714,7 +733,7 @@ class Game {
   }
   _rain() {
     this._colT++;
-    if (this._colT >= 72 && this._colN >= COLOR_MIN) this._newColor(); // 約1.2秒ずつ同じ色。ゆっくりの時も最低数は続ける（塊が小さいと連鎖が育たない）
+    if (this._colT >= 72 && this._colN >= (this.cloud.pouring ? COLOR_HOLD + COLOR_DRAG * Math.min(1, this._dragV / DRAG_FULL) : COLOR_AUTO)) this._newColor();
     const c = this.cloud, room = FULL - this.count - this._bonusLeft;
     if (room <= 0) { this._acc = 0; this._owed = 0; return; }
     // くもが指へ追いつく途中でも、くもの今の位置から同じ割合で降らせる。約束の数（_owed）は指の近くへ着いてから数える
@@ -858,7 +877,8 @@ class Game {
     w.w[i] += (-clamp(w.vx[i] * 0.07, -0.5, 0.5) - w.a[i]) * 0.02 - w.w[i] * 0.07;
     if (this.phase !== 'play' || this.steps % 4) return;
     const top = Math.max(this.surfaceAt(w.x[i] - 20), this.surfaceAt(w.x[i]), this.surfaceAt(w.x[i] + 20));
-    if (top > w.y[i] + FRIEND_R + 5) this._cover += 4; else this._cover = Math.max(0, this._cover - 8);
+    let near = 0; for (let k = -5; k <= 5; k++) near += this.surfaceAt(w.x[i] + k * COLW) / 11; // くぼみの底に取り残された時も「埋もれた」とみなす（いつも山の上に乗っている子でいる）
+    if (top > w.y[i] + FRIEND_R + 5 || near > w.y[i] + 30) this._cover += 4; else this._cover = Math.max(0, this._cover - 8);
     this.friendCovered = this._cover > 20;
     if (this._cover >= 72 && this.steps - this._popAt > 60) { this._friendPop(); return; }
     if ((this._hopIn -= 4) <= 0 && !this._cover && Math.abs(w.vy[i]) < 1) {
@@ -866,10 +886,10 @@ class Game {
       const s = this._r() < 0.5 + w.x[i] / 1100 ? -1 : 1; this._hop(s * (1.4 + this._r() * 1.6), 4.2 + this._r() * 1.6);
     }
   }
-  _friendPop() {                                     // 埋もれたら、近くで低くて空いている表面の上へ出し直す
+  _friendPop() {                                     // 埋もれたら、近くの高い所（くもの真下は避ける）の上へ出し直す
     const w = this.world, i = this.friend, fx = w.x[i], fy = w.y[i], R = FRIEND_R; let bx = 0, bc = 1e9;
     for (let k = -4; k <= 4; k++) {
-      const x = clamp(fx + k * 62, R + 4 - HALF, HALF - R - 4); let c = this._top(x, R) + Math.abs(k) * 14; if (Math.abs(x - this.cloud.x) < 100) c += 90;
+      const x = clamp(fx + k * 62, R + 4 - HALF, HALF - R - 4); let c = Math.abs(k) * 20 - this._top(x, R) * 0.7; if (Math.abs(x - this.cloud.x) < 110) c += 220;
       if (c < bc) { bc = c; bx = x; }
     }
     let y = this._top(bx, R) + R + 4, n = 0; while (!this._free(bx, y, R) && n++ < 90) y += 10;
@@ -927,16 +947,20 @@ class Game {
     if (t >= FINALE_STEPS) { this._setPhase('plug'); this._ev('plugReady', 0, -20); }
   }
   _drainStep() {
-    const w = this.world, t = this.phaseT; this.floor = Math.min(1, t / 26);
-    if (t === 8) { this._air = w.airFriction; w.airFriction = 0.965; w.setFloorOpen(true); w.wakeAll(); } // 少しゆっくり流して「ざばーっ」を見せる else if (t > 8 && t % 30 === 0) w.wakeAll();
-    let m = 0; for (let k = 0; k < w.n; k++) { const i = w.list[k]; if (w.y[i] < -250 || t > 900) this._kill[m++] = i; }
+    const w = this.world, t = this.phaseT;
+    if (w.setFloorTilt) {                            // 扉がV字に傾き、真ん中から崩れてザーッと流れる。角度は水槽の絵と同じ式
+      const th = drainAngle(t / 60); this.floor = Math.min(1, (th / 1.5) ** (1 / 2.1)); w.setFloorTilt(1.5 * this.floor ** 2.1);
+    } else { this.floor = Math.min(1, t / 26); if (t === 8) w.setFloorOpen(true); } // 傾く床が無い物理では一気に開き、少しゆっくり落とす
+    if (t === 1) { w.airFriction = 0.965; for (let k = 0; k < w.n; k++) w.fric[w.list[k]] = 0.03; } // 少しゆっくり、つるつると流す
+    if (t === 1 || t % 30 === 8) w.wakeAll();        // 眠ったまま宙に残る子を作らない
+    let m = 0; for (let k = 0; k < w.n; k++) { const i = w.list[k]; if (w.y[i] < -250 || t >= DRAIN_MAX) this._kill[m++] = i; }
     for (let k = 0; k < m; k++) this._gone(this._kill[k]);
-    if (t > 40 && !w.n) { w.airFriction = this._air; if (!this.done.includes(this.friendKind)) this.done.push(this.friendKind); this.loops++; this._raw.fill(0); this._setPhase('rest'); this._ev('rest', 0, 0); }
+    if (t > 26 && !w.n) { w.airFriction = this._air; if (!this.done.includes(this.friendKind)) this.done.push(this.friendKind); this.loops++; this._raw.fill(0); this._setPhase('rest'); this._ev('rest', 0, 0); }
   }
   _restStep() {                                      // 床が閉じて、次のおともだちが来る
-    this.floor = Math.max(0, 1 - this.phaseT / 45); if (this.phaseT === 45) this.world.setFloorOpen(false);
+    this.floor = Math.max(0, 1 - this.phaseT / 45); if (this.phaseT === 45) { this.floor = 0; if (this.world.setFloorTilt) this.world.setFloorTilt(0); else this.world.setFloorOpen(false); }
     if (this.phaseT < REST_STEPS) return;
-    this.friendKind = (this.friendKind + 1) & 3; this.stage = 0; this.p = 0; this.count = 0; this._wave = -1; this._acc = 0; this._breath = 1; this._eggIn = 14; this._item.ready = false;
+    this.friendKind = (this.friendKind + 1) & 3; this.stage = 0; this.p = 0; this.count = 0; this._wave = -1; this._acc = 0; this._breath = 1; this._owed = this._pour ? 6 : 0; this._eggIn = 14; this._item.ready = false;
     this._setPhase('play'); this._addFriend(0, Math.min(this.cloud.y - 120, 700), 0, -2); this._ev('loop', 0, 0, { friend: this.friendKind });
   }
 
@@ -956,7 +980,7 @@ class Game {
     const w = this.world, aoStep = this.steps % 4 === 0, joy = this.phase === 'finale'; let m = 0;
     for (let k = 0; k < w.n; k++) {
       const i = w.list[k], x = w.x[i], y = w.y[i];
-      if (!(Math.abs(x) < 1500 && y < 9000 && y > -2000) || (y < -90 && !w.floorOpen)) { this._kill[m++] = i; continue; } // 万一の迷子を残さない
+      if (!(Math.abs(x) < 1500 && y < 9000 && y > -2000) || (y < -90 && this.floor === 0)) { this._kill[m++] = i; continue; } // 万一の迷子を残さない
       const age = ++this._age[i]; if (this.scale[i] < 1) { const q = 1 - Math.min(1, age / 13); this.scale[i] = Math.max(this.scale[i], 1 - q * q * q); }
       this.lit[i] += (this._base[i] - this.lit[i]) * 0.028;
       const e = this.eye[i], te = w.asleep[i] && !(joy && this._fin[i]) ? 1 : 0; this.eye[i] = te > e ? Math.min(1, e + 1 / 15) : Math.max(0, e - 1 / 12);
@@ -1238,7 +1262,7 @@ void main(){
     H = K * log(S) - rr; g = q - vec2(dot(e, SX) + e5 * 0.7894, dot(e, SY) + e5 * 0.2565) / S;
   } else if (kind == 2) {
     // ふくらむ円4つから、上の谷を1つ彫る
-    const float K = 0.153; float b = -0.2122 + 0.700 * q.y, dy = q.y - 0.479; vec4 e = exp(vec4(b - 1.030 * q.x, b + 1.030 * q.x, 0.3279 - 0.080 * q.y, -0.6621 - 1.628 * q.y) / K);
+    const float K = 0.153; float b = -0.2182 + 0.700 * q.y, dy = q.y - 0.479; vec4 e = exp(vec4(b - 1.030 * q.x, b + 1.030 * q.x, 0.3279 - 0.080 * q.y, -0.6621 - 1.628 * q.y) / K);
     float ea = dot(e, vec4(1.)), c = exp(0.794 - 118.312 * q.x * q.x - 37.43 * dy * dy + rr / K), s0 = ea - c, S = max(s0, 1e-3);
     H = K * log(S) - rr; g = q * ea - vec2(0.515 * (e.y - e.x), 0.35 * (e.x + e.y) - 0.040 * e.z - 0.814 * e.w) - c * K * vec2(118.312 * q.x, 37.43 * dy);
     hd = .5 * K * (s0 - exp(rr / K)) / (length(g) + 1e-4); g /= S;
@@ -1285,7 +1309,7 @@ void main(){
     vec3 p = abs(mat3(.86, .30, -.41, -.17, .93, .32, .48, -.21, .85) * P); vec3 d3 = vec3(.5257 * p.y + .8507 * p.z, .5257 * p.z + .8507 * p.x, .5257 * p.x + .8507 * p.y);
     float d = max(d3.x, max(d3.y, d3.z)), w = aa * .5; pm = smoothstep(.945 - w, .945 + w, d) * (kind == 0 ? 1. : .9);
   } else if (pat == 3) {
-    float rad = sqrt(rr), an = atan(q.y, q.x), s = sin(an * 3. + 6.2 * asin(min(rad, .999))), w = 4.2 * aa / max(rad, .12);
+    float rad = sqrt(rr), an = atan(q.y, q.x + 1e-5), s = sin(an * 3. + 6.2 * asin(min(rad, .999))), w = 4.2 * aa / max(rad, .12);
     pm = smoothstep(-w, w, s) * smoothstep(.02, .16, rad);
   } else if (pat == 4) {
     // きらきら入り：透けた樹脂の中に、奥行きの違う2層のかけら
@@ -1345,7 +1369,7 @@ void main(){
     // 目：まぶたが上から下りて、閉じると下向きの弧になる
     vec2 e = vec2(f.x - sx * .275, f.y - .035) - vB.zw * .02; const float rx = .118, ry = .158;
     float el = (length(e / vec2(rx, ry)) - 1.) * rx, xc = clamp(e.x, -rx * 1.12, rx * 1.12), u = xc / rx;
-    float yl = mix(ry * 1.12 - .05 * u * u, -ry * .52 + .078 * u * u, cl), sl = mix(-.1, .156, cl) * u / rx;
+    float cv = mix(-.055, .078, smoothstep(.50, .92, cl)), yl = mix(ry * 1.12, -ry * .52, cl) + cv * u * u, sl = 2. * cv * u / rx;
     float open = smoothstep(a, -a, max(el, e.y - yl)) * (1. - smoothstep(.72, .95, cl));
     vec3 ec = mix(ink, mix(ink, cB, .42) , smoothstep(.02, -ry * 1.05, e.y) * .85); c = mix(c, ec * light, open * .97);
     vec2 lh = vec2(uL.x * vC.x + uL.y * vC.y, -uL.x * vC.y + uL.y * vC.x); lh = normalize(lh);
@@ -2074,8 +2098,8 @@ function plush(box, S, shape, paint, o = {}) {
   const soft = o.soft ?? 0.5;                          // 縁のなだらかさ（単位）
   for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
     const d = D[i]; if (d < -1.2) continue;
-    const x = x0 + (k + 0.5) / S, y = y0 + (j + 0.5) / S, e = 1;
-    let nx = -(Z[k < W - e ? i + e : i] - Z[k > e ? i - e : i]) * S / 2, ny = -(Z[j < H - e ? i + W : i] - Z[j > e ? i - W : i]) * S / 2; const m = 1 / Math.hypot(nx, ny, 1); nx *= m; ny *= m; const nz = m;
+    const x = x0 + (k + 0.5) / S, y = y0 + (j + 0.5) / S;
+    let nx = -(Z[k < W - 1 ? i + 1 : i] - Z[k ? i - 1 : i]) * S / 2, ny = -(Z[j < H - 1 ? i + W : i] - Z[j ? i - W : i]) * S / 2; const m = 1 / Math.hypot(nx, ny, 1); nx *= m; ny *= m; const nz = m;
     const B = paint(x, y, nx, ny, nz, d), dif = nx * LX + ny * LY + nz * LZ, v = sst(-0.62, 0.92, dif);
     let L = B[0], a = B[1], b = B[2]; const sh = (1 - v), hi = sst(0.62, 1, v);
     L -= sh * (0.13 + 0.13 * sh) * (o.shade ?? 1); a = a * (1 + 0.35 * sh) + ta * sh; b = b * (1 + 0.15 * sh) + tb * sh; // 日陰は色が濃くなり、少し紫へ
@@ -2675,12 +2699,13 @@ class Hint {
 return Object.freeze({ get Cloud() { return Cloud; }, get Hint() { return Hint; } });
 })();
 // ==== src/scenes/s0.js ====
-const __m12 = (() => { const { ok, oklin } = __m6; 
+const __m12 = (() => { const { ok: okBase, oklin } = __m6; 
 // 場面0「あさの のはら」。朝日が左奥から差す丘と花畑。すべて Canvas2D の筆致（レンズ形の筆あと）を調子ごとにまとめて塗る。
 // 水槽の柱が左右 x<120, x>1480 と下端を隠すので、見せ場は 130〜1470 に置く。山の下に隠れない丘の上ほど後から咲く。
 // 座標は背景座標 1600×1200（y 下向き）。光は左上の奥 SUN から。
 
 
+const ok = (L, C, H, a = 1) => okBase(L, C * 1.13, H, a); // 水槽の奥の板で少し沈むぶん、彩度を先に足しておく
 const W = 1600, H = 1200, TAU = Math.PI * 2, SUN = [470, 372];
 const MILL = [1216, 398], BL = 330;                       // 風車の軸と羽根の差し渡し
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => (t = cl(t)) * t * (3 - 2 * t);
@@ -3001,7 +3026,7 @@ function sprites(R) {
   patch('patchA', ['pink', 'white', 'cream', 'coral'], 1); patch('patchB', ['yellow', 'sky', 'white', 'lav'], 2);
   put('puff', 300, 300, c => { const N = 31, F = []; for (let i = 0; i < N; i++) { const a = i * 2.4 + R() * .5, v = Math.sqrt((i + .5) / N) * (104 + 26 * Math.sin(a * 3 + 1)) * (.82 + R() * .3); F.push([150 + Math.cos(a) * v, 150 + Math.sin(a) * v * .9, 10 + R() * 10 - (v > 95 ? 3 : 0), R() < .66 ? 'pink' : 'white']); } for (const [x, y, q, k] of F) { c.fillStyle = ok(.42, .09, 170, .28); c.beginPath(); c.ellipse(x + 4, y + 6, q * .95, q * .8, 0, 0, TAU); c.fill(); cosmos(c, R, x, y, q, k, .92); } });
   // 前で揺れる枝
-  put('branch', 360, 300, c => { c.strokeStyle = ok(.52, .08, 42); c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(4, 20); c.quadraticCurveTo(150, 30, 300, 210); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(150, 72); c.quadraticCurveTo(170, 150, 150, 220); c.stroke();
+  put('branch', 360, 300, c => { c.strokeStyle = ok(.52, .08, 42); c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(24, 24); c.quadraticCurveTo(150, 36, 300, 210); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(150, 72); c.quadraticCurveTo(170, 150, 150, 220); c.stroke();
     const P = paths(6); for (let i = 0; i < 90; i++) { const b = i % 3 === 0, v = R(), X = b ? mix(152, 150, v) + Math.sin(v * 3) * 14 : mix(20, 306, v), Y = b ? mix(80, 226, v) : 20 + 200 * v ** 1.9; const a = .7 + R() * 1.7, l = 19 + R() * 10; lens(P[cl(Math.round(4.2 - a * 1.4 + R() * 2), 0, 5)], Math.max(l + 3, X + Math.cos(a) * l), Y + Math.sin(a) * l, l, l * .3, a); } fillAll(c, P, ramp(LEAF, 6)); for (const [x, y] of [[27, 30], [120, 74], [196, 118], [262, 176], [306, 224], [150, 178], [148, 236], [70, 44]]) cosmos(c, R, x, y, 21 + R() * 5, 'pink', .88); });
   put('ray', 512, 128, c => { const im = c.createImageData(512, 128), d = im.data; for (let y = 0; y < 128; y++) for (let x = 0; x < 512; x++) { const u = x / 511, w = .10 + u * .88, v = Math.abs(y - 63.5) / 63.5 / w, a = v < 1 ? (1 - v * v) ** 2 * Math.min(1, u * 7) * (1 - u) ** 1.2 : 0, j = (y * 512 + x) * 4; d[j] = 255; d[j + 1] = 232; d[j + 2] = 176; d[j + 3] = a * 255; } c.putImageData(im, 0, 0); });
   put('petal', 64, 64, c => { c.translate(32, 32); c.beginPath(); c.moveTo(-24, 4); c.bezierCurveTo(-14, -22, 14, -22, 26, -6); c.quadraticCurveTo(20, 0, 25, 7); c.bezierCurveTo(8, 22, -14, 18, -24, 4); c.fillStyle = lg(c, -20, -18, 16, 18, [[0, ok(.97, .03, 30)], [.5, ok(.88, .08, 5)], [1, ok(.74, .13, 355)]]); c.fill(); });
@@ -3011,8 +3036,8 @@ function sprites(R) {
 
 // ---- 動く物 ----
 // 咲く場所 [x, 縁からの深さ, 幅, 種類(0,1 花だまり 2 木の花), 層, 反転, 丘]。並びは咲く順：手前から始まり、山が積もるにつれ奥の丘と木へ
-const BLOOM = [[262, 34, 230, 0, 3, 0, fF], [1338, 34, 230, 1, 3, 1, fF], [470, 48, 158, 1, 2, 0, fE], [150, 60, 200, 2, 3, 0], [1096, 62, 150, 0, 2, 1, fE], [360, 60, 180, 1, 3, 1, fF], [1236, 60, 180, 0, 3, 0, fF], [1492, 66, 176, 2, 3, 1], [610, 30, 118, 0, 2, 0, fE], [966, 24, 110, 1, 2, 1, fE],
-  [360, 0, 104, 2, 2, 0], [724, 46, 100, 0, 2, 1, fD], [944, 44, 92, 1, 2, 0, fD], [250, 116, 170, 2, 3, 1], [1456, 0, 122, 2, 2, 1], [232, 158, 116, 1, 2, 0, fC], [1284, 82, 92, 0, 1, 0, fB], [1118, 56, 78, 1, 1, 1, fB], [686, 56, 66, 0, 1, 0, fA], [748, 66, 92, 0, 2, 1, fC]];
+const BLOOM = [[262, 34, 230, 0, 3, 0, fF], [1338, 34, 230, 1, 3, 1, fF], [470, 48, 158, 1, 2, 0, fE], [150, 60, 200, 2, 3, 0], [1096, 62, 150, 0, 2, 1, fE], [360, 60, 180, 1, 3, 1, fF], [1236, 60, 180, 0, 3, 0, fF], [1492, 66, 176, 2, 3, 1], [604, 32, 132, 0, 2, 0, fE], [966, 26, 124, 1, 2, 1, fE],
+  [360, 0, 112, 2, 2, 0], [724, 46, 122, 0, 2, 1, fD], [944, 46, 112, 1, 2, 0, fD], [250, 116, 170, 2, 3, 1], [1456, 0, 132, 2, 2, 1], [236, 160, 140, 1, 2, 0, fC], [1284, 84, 120, 0, 1, 0, fB], [1112, 60, 98, 1, 1, 1, fB], [684, 60, 92, 0, 1, 0, fA], [752, 66, 112, 0, 2, 1, fC]];
 for (const b of BLOOM) b[1] = b[6] ? b[1] + b[6](b[0]) : b[1] || (b[0] < 800 ? fC(360) + 20 - 57 * 1.37 : fD(1456) + 34 - 68 * 1.37);
 const ORDER = BLOOM.map((b, i) => i).sort((a, b) => (BLOOM[b][3] === 2) - (BLOOM[a][3] === 2) || BLOOM[a][1] - BLOOM[b][1]);   // 木の花→奥の花→手前の花
 const grow = new Float32Array(BLOOM.length); let last = -9;
@@ -3400,8 +3425,9 @@ const __default = {
 
   after(k, d, S, t, st) {
     const rnd = st.rnd, ex = st.excite;
-    if (k === 1) {                                          // 遠景のすぐ後：流れる雲 → 虹 → 遠い気球 → 虹の足もとの雲
-      drift(d, S.puff, t, 5, 250, 300, 0.75, rnd[1] * 1900, WARM); drift(d, S.puff, t, 7, 395, 210, 0.7, rnd[1] * 1900 + 900, WARM);
+    if (k === 0) {                                          // 空のすぐ後：お城の後ろを流れる雲
+      drift(d, S.puff, t, 5, 235, 300, 0.8, rnd[1] * 1900, WARM); drift(d, S.puff, t, 7, 385, 210, 0.75, rnd[1] * 1900 + 900, WARM);
+    } else if (k === 1) {                                   // 遠景のすぐ後：虹 → 遠い気球 → 虹の足もとの雲
       rainbow(d, S, t, st);
       fly(d, S.bal1, t, 1212, 462, 40, 0.4, rnd[34], 0, HAZE); fly(d, S.bal0, t, 800, 486, 34, 0.43, rnd[35], 0, HAZE);
       fly(d, S.bal2, t, 1362, 306, 118, 0.31, rnd[30], ex); fly(d, S.bal3, t, 886, 338, 80, 0.37, rnd[31], ex);
@@ -3562,6 +3588,7 @@ function church(g, [x, y, s]) {
   g.fillStyle = ok(.36, .08, 270); g.strokeStyle = ok(.84, .05, 75); g.lineWidth = 1.5; for (const [yy, h] of [[-10, 16], [-52, 12]]) { g.beginPath(); g.moveTo(-5, yy); g.lineTo(-5, yy - h + 5); g.arc(0, yy - h + 5, 5, PI, 0); g.lineTo(5, yy); g.closePath(); g.fill(); g.stroke(); }
   g.fillStyle = ok(.92, .035, 212); g.beginPath(); g.roundRect(-18, -42, 36, 5.5, 2.7); g.fill();
   g.fillStyle = lg(g, -22, 0, 22, 0, [0, .95, .025, 205], [.48, .84, .06, 230], [.52, .60, .11, 275], [1, .50, .12, 285]); g.beginPath(); g.moveTo(0, -126); g.quadraticCurveTo(7, -96, 21, -74); g.quadraticCurveTo(14, -68, 7, -72); g.quadraticCurveTo(0, -67, -7, -72); g.quadraticCurveTo(-14, -68, -21, -74); g.quadraticCurveTo(-7, -96, 0, -126); g.fill();
+  for (const [ex, w] of [[-11, 13], [13, 12]]) { g.fillStyle = ok(.90, .04, 212); g.beginPath(); g.ellipse(ex, 2, w, 3.6, 0, 0, TAU); g.fill(); }
   blob(g, 0, -130, 20, 20, [.88, .14, 85], .8); g.fillStyle = ok(.93, .13, 92); star5(g, 0, -130, 9); g.fill(); g.restore();
 }
 
@@ -3593,8 +3620,12 @@ function land(R) {
   hill(x => 652 + 20 * sin(x * .0052 + .7) + 6 * sin(x * .018), [.85, .06, 225], [.60, .11, 265], 190, [[300, 440, 14, 60, 30], [1180, 1300, 14, 60, 30], [600, 700, 7, 52, 20], [900, 1000, 7, 52, 20]]);
   for (let i = 13; i < 16; i++) house(g, ...HOUSES[i]);
   hill(x => 770 + 30 * sin(x * .0045 + 2.4) + 9 * sin(x * .014), [.78, .075, 235], [.52, .12, 272], 260, [[200, 620, 26, 90, 60], [980, 1400, 26, 90, 60], [640, 960, 10, 80, 60]]);
-  // 下は通り抜けてきた雲：すみれ色の綿
-  for (let q = 0; q < 3; q++) for (let i = 0; i < 34; i++) { const x = i * 50 + R() * 40 - 30, y = 930 + q * 95 + 34 * sin(x * .008 + q * 2) + R() * 26, r = 70 + R() * 60; blob(g, x + 14, y + 22, r * 1.2, r, [.46, .13, 285], .55); blob(g, x, y, r, r * .8, [[.68, .10, 275], [.66, .11, 290], [.62, .12, 300]][q], .75); blob(g, x - 14, y - 20, r * .62, r * .42, [.86, .06, 230], .55); }
+  // 下は通り抜けてきた雲：月あかりの綿雲を3列
+  const PF = [[[.93, .035, 215], [.76, .08, 255], [.60, .12, 285]], [[.90, .045, 230], [.70, .10, 275], [.54, .14, 295]], [[.86, .06, 245], [.64, .12, 285], [.48, .14, 300]]];
+  for (let q = 0; q < 3; q++) { const [a, b, e] = PF[q];
+    for (let i = 0; i < 15; i++) { const bx = i * 118 - 30 + R() * 50, by = 905 + q * 105 + 26 * sin(i * 1.3 + q * 2) + R() * 20; blob(g, bx, by + 6, 150, 74, [.40, .13, 285], .5);
+      for (const [dx, dy, r0] of [[-62, 14, 40], [58, 16, 42], [-26, -12, 50], [28, -20, 56], [2, 22, 58]]) { const x = bx + dx, y = by + dy, r = r0 * (.85 + R() * .35), G = g.createRadialGradient(x - r * .35, y - r * .5, r * .08, x, y, r); G.addColorStop(0, ok(...a)); G.addColorStop(.55, ok(...b)); G.addColorStop(1, ok(...e)); g.fillStyle = G; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      blob(g, bx, by + 74, 150, 52, e, .9); } }
   // 谷にたまる光：村のぬくもりと、オーロラの緑
   g.globalCompositeOperation = 'source-atop'; blob(g, 800, 545, 330, 70, [.80, .13, 65], .20); blob(g, 360, 470, 260, 120, [.82, .13, 172], .22); blob(g, 1240, 460, 260, 120, [.76, .13, 320], .20); g.globalCompositeOperation = 'source-over';
   paper(g, c.width, c.height, .75); return c;
@@ -3614,7 +3645,7 @@ function tier(g, x, yb, hw, dr, R) {                      // 裾の広がった�
   // 雪の冠：ふち上がりのなめらかな垂れ
   const T = []; for (let i = 0; i <= m; i++) T.push(.52 + (i & 1 ? .22 : .02) + (R() - .5) * .14); T[0] = T[m] = .74;
   const cap = (dy, k) => { g.beginPath(); g.moveTo(x, y0 - dr * .03 + dy * .4); const a = side(-1, .84), z = side(1, .84); g.quadraticCurveTo(x - hw * .27, y0 + dr * .54, a[0] - 1, a[1] + dy * .6); let px = a[0], py = a[1] + dy * .6;
-    for (let i = 1; i <= m; i++) { const u = -1 + 2 * i / m, um = u - 1 / m, v = min(T[i], T[i - 1]) , yy = lerp(y0, arc(um), (T[i] + T[i - 1]) / 2 + .10) + dy, nx = i === m ? z[0] + 1 : x + clamp(hw * u * (.30 + .66 * T[i]), (x - side(1, max(0, v - .06))[0]) * .88, (side(1, max(0, v - .06))[0] - x) * .88), ny = i === m ? z[1] + dy * .6 : lerp(y0, arc(u), v - .06) + dy; g.bezierCurveTo(lerp(px, nx, .08), yy + dr * .10 * k, lerp(px, nx, .92), yy + dr * .10 * k, nx, ny); px = nx; py = ny; }
+    for (let i = 1; i <= m; i++) { const u = -1 + 2 * i / m, um = u - 1 / m, v = i === 1 || i === m - 1 ? .72 : min(T[i], T[i - 1]), yy = lerp(y0, arc(um), (T[i] + T[i - 1]) / 2 + .10) + dy, nx = i === m ? z[0] + 1 : x + clamp(hw * u * (.30 + .66 * T[i]), (x - side(1, max(0, v - .06))[0]) * .88, (side(1, max(0, v - .06))[0] - x) * .88), ny = i === m ? z[1] + dy * .6 : lerp(y0, arc(u), v - .06) + dy; g.bezierCurveTo(lerp(px, nx, .08), yy + dr * .10 * k, lerp(px, nx, .92), yy + dr * .10 * k, nx, ny); px = nx; py = ny; }
     g.quadraticCurveTo(x + hw * .27, y0 + dr * .54, x, y0 - dr * .03 + dy * .4); g.closePath(); };
   cap(dr * .055, 1.1); g.fillStyle = lg(g, x - hw, 0, x + hw, 0, [0, .56, .11, 262], [1, .32, .12, 288]); g.fill();
   cap(0, 1); g.fillStyle = lg(g, x - hw * .95, y0 + dr * .2, x + hw, yb, [0, .975, .022, 200], [.38, .93, .035, 212], [.62, .80, .07, 235], [1, .62, .11, 272]); g.fill(); g.save(); g.clip();
@@ -3839,17 +3870,17 @@ function moon(R) {
   // 丸みの陰：右下へ、桃 → すみれ
   g.globalCompositeOperation = 'multiply'; q = g.createRadialGradient(c + lx * r * .42, c + ly * r * .42, r * .55, c + lx * r * .30, c + ly * r * .30, r * 1.42); q.addColorStop(0, ok(.99, .015, 90, 0)); q.addColorStop(.40, ok(.93, .06, 60, .5)); q.addColorStop(.68, ok(.82, .11, 25, .85)); q.addColorStop(1, ok(.58, .16, 335, 1));
   g.fillStyle = q; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-atop';
-  // ---- 眠る顔
-  const ey = c - r * .06, ex = r * .235, ink = [.44, .105, 28];
+  // ---- 眠る顔（満杯の山に隠れないよう、やや上に）
+  const fy = c - r * .10, ey = fy - r * .06, ex = r * .235, ink = [.44, .105, 28];
   for (const s of [-1, 1]) {
-    puff(g, c + s * r * .37, c + r * .115, r * .17, [.76, .165, 18], .72, .78); puff(g, c + s * ex, ey - r * .03, r * .15, [.90, .10, 60], .55, .7);
+    puff(g, c + s * r * .37, fy + r * .115, r * .17, [.76, .165, 18], .72, .78); puff(g, c + s * ex, ey - r * .03, r * .15, [.90, .10, 60], .55, .7);
     const E = (w, a, cc) => { g.strokeStyle = col(cc, a); g.lineWidth = w; g.beginPath(); g.moveTo(c + s * ex - r * .098, ey - r * .008); g.quadraticCurveTo(c + s * ex, ey + r * .105, c + s * ex + r * .098, ey - r * .008); g.stroke(); };
     E(30, .10, [.66, .14, 35]); E(17, 1, ink); g.lineWidth = 11; g.strokeStyle = col(ink);
     for (const [k, l] of [[.62, .055], [1, .05]]) { const px = c + s * (ex + r * .098 * k), py = ey + (k === 1 ? -r * .004 : r * .036); g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + s * r * l * .5, py + r * l * .35, px + s * r * l, py + r * l * .35); g.stroke(); }
-    for (let i = 0; i < 2; i++) puff(g, c + s * r * .37 - 26 + i * 44, c + r * .085, 13, [.98, .03, 60], .55);
+    for (let i = 0; i < 2; i++) puff(g, c + s * r * .37 - 26 + i * 44, fy + r * .085, 13, [.98, .03, 60], .55);
   }
-  g.strokeStyle = col(ink); g.lineWidth = 15; g.beginPath(); g.moveTo(c - r * .068, c + r * .125); g.quadraticCurveTo(c, c + r * .205, c + r * .068, c + r * .125); g.stroke();
-  puff(g, c, c + r * .245, r * .09, [.76, .14, 40], .25, .4);
+  g.strokeStyle = col(ink); g.lineWidth = 15; g.beginPath(); g.moveTo(c - r * .068, fy + r * .125); g.quadraticCurveTo(c, fy + r * .205, c + r * .068, fy + r * .125); g.stroke();
+  puff(g, c, fy + r * .245, r * .09, [.76, .14, 40], .25, .4);
   // 縁の光：左上はクリーム、右下は星雲の照り返し
   q = g.createRadialGradient(c - lx * r * .07, c - ly * r * .07, r * .93, c - lx * r * .07, c - ly * r * .07, r * 1.07); q.addColorStop(0, ok(.99, .035, 100, 0)); q.addColorStop(1, ok(.99, .035, 100, .95)); g.fillStyle = q; g.fillRect(0, 0, S, S);
   q = g.createRadialGradient(c + lx * r * .06, c + ly * r * .06, r * .94, c + lx * r * .06, c + ly * r * .06, r * 1.06); q.addColorStop(0, ok(.86, .13, 350, 0)); q.addColorStop(1, ok(.88, .12, 345, .9)); g.fillStyle = q; g.fillRect(0, 0, S, S);
@@ -3894,8 +3925,8 @@ const TEAL = { lit: [.86, .11, 185], mid: [.68, .125, 205], base: [.49, .125, 24
 const NAVY = { lit: [.62, .16, 285], mid: [.48, .17, 288], base: [.38, .16, 287], deep: [.29, .13, 284], rim: [.78, .12, 310] };
 const GOLD = [.94, .095, 78];
 // 星座：うさぎ／ハート（線で結ぶ点の列）
-const RABBIT = [[0, 66], [-34, 56], [-52, 28], [-48, -2], [-28, -20], [-40, -58], [-34, -92], [-18, -88], [-10, -54], [-8, -26], [8, -26], [10, -54], [18, -88], [34, -92], [40, -58], [28, -20], [48, -2], [52, 28], [34, 56], [0, 66]], RX = 610, RY = 156;
-const HEART = [[0, 40], [-40, 2], [-36, -30], [-14, -36], [0, -16], [16, -36], [38, -28], [40, 4], [0, 40]], HX = 1318, HY = 118;
+const RABBIT = [[0, 66], [-34, 56], [-52, 28], [-48, -2], [-28, -20], [-40, -58], [-34, -92], [-18, -88], [-10, -54], [-8, -26], [8, -26], [10, -54], [18, -88], [34, -92], [40, -58], [28, -20], [48, -2], [52, 28], [34, 56], [0, 66]], RX = 612, RY = 168;
+const HEART = [[0, 40], [-40, 2], [-36, -30], [-14, -36], [0, -16], [16, -36], [38, -28], [40, 4], [0, 40]], HX = 1234, HY = 122;
 
 // 星雲：ねじれた雲のむらに、月の側から光を当てた厚塗り（高さ → 色と陰影）
 function nebula(R, w, h) {
@@ -3996,7 +4027,7 @@ function sprites(R) {
 const O = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1] }, W1 = [1, 1, 1], WARM = [1, .86, .72], PINK = [1, .72, .86], AQUA = [.72, .95, 1], TINTS = [W1, WARM, PINK, AQUA], M = { x: 0, y: 0, r: 0 };
 const RS = [2, 6, 13, 17];
 const GEMS = [[300, 90, 40, 0], [590, 330, 30, 1], [1282, 318, 34, 1], [72, 566, 64, 0], [1528, 520, 60, 1], [58, 742, 46, 1], [1540, 742, 54, 0], [820, 70, 24, 0], [1400, 430, 26, 0], [96, 890, 34, 0], [1504, 890, 34, 1]];
-function moonTo(st, o) { const p = clamp(st.p || 0), e = p * p * (3 - 2 * p) * .35 + p * .65; o.x = lerp(1000, 965, e); o.y = lerp(300, 362, e); o.r = lerp(196, 268, e); return o; }
+function moonTo(st, o) { const p = clamp(st.p || 0), e = p * p * (3 - 2 * p) * .35 + p * .65; o.x = lerp(1000, 965, e); o.y = lerp(300, 368, e); o.r = lerp(190, 258, e); return o; }
 function sp(d, t, x, y, w, h, rot, alpha, add, tint) { O.rot = rot; O.alpha = alpha; O.add = add; O.tint = tint || W1; d.sprite(t, x, y, w, h, O); }
 function heavens(d, S, t, st) {                        // 空のすぐ手前：星・惑星・月
   const p = clamp(st.p || 0), ex = clamp(st.excite || 0), rnd = st.rnd, sin = Math.sin, cos = Math.cos; moonTo(st, M); const { x, y, r } = M, br = sin(t * .9) * .5 + .5;
@@ -4109,7 +4140,8 @@ class View {
     this.mixEnv(ease(this.mix));
     // 役者
     const cl = g.cloud; this.cst = this.cst || {}; const cs = this.cst;
-    cs.x = cl.x; cs.y = cl.y; cs.pouring = cl.pouring; cs.charge = cl.charge; cs.stage = g.stage; cs.look = input.look; this.cloud.step(cs);
+    this.aside = (this.aside || 0) + ((full ? 1 : 0) - (this.aside || 0)) * 0.03; // 祝いの間は月の前を空ける
+    cs.x = lerp(cl.x, -430, this.aside); cs.y = cl.y; cs.pouring = cl.pouring; cs.charge = cl.charge; cs.stage = g.stage; cs.look = input.look; this.cloud.step(cs);
     this.hint.step();
     const f = this.friends[g.friendKind], fs = this.fst || (this.fst = {}), w = g.world, i = g.friend;
     fs.look = input.look || cl;
@@ -4200,43 +4232,44 @@ function makeFx(P, R) {
   // ---- 共通の素材
   D('dust', { max: 180, add: 0.4, init: [life(18, 30), size(20, 36), zone(6), color([CREAM, PEACH, ROSE], { keep: 0.7 }), shape('dot')], act: [drag(0.07), gravity(-0.012), colorTo([CREAM]), fade(0.55, 0, 'out'), grow(0.5, 1.6, 'out')] });
   D('smoke', { max: 160, add: 0.3, init: [life(34, 58), size(60, 110), zone(18), speed(1.8, 5.4, 'out'), color([PEACH, ROSE, LILAC, CREAM]), shape('dot')], act: [drag(0.075), gravity(-0.02), fade(0.5, 0, 'in'), grow(0.35, 1.2, 'out')] });
-  D('glint', { max: 700, add: 0.55, init: [life(20, 38), size(16, 32), zone(10), speed(1.2, 3.4, 'out'), color([CREAM, GOLD, PEACH], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.04, 0.04, -0.3, 0.3)], act: [drag(0.075), grow(0, 1, 'early'), fade(1, 0, 'late')] });
-  D('burst', { max: 900, add: 0.45, init: [life(34, 62), size(16, 36), zone(30), speed(3, 10, 'out'), color([GOLD, CREAM, PEACH], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.08, 0.08)], act: [gravity(0.07), drag(0.055), grow(0.1, 1, u => Math.min(1, u * 3.2)), fade(0, 1, u => glitter(u) * 1.25)] });
-  D('glow', { max: 160, add: 0.9, init: [life(14, 22), size(200, 230), color([[0.90, 0.10, 85]]), shape('dot')], act: [fade(0.75, 0, 'out'), grow(0.35, 1, 'out')] });
-  D('ring', { max: 160, add: 0.5, init: [life(20, 26), size(96, 104), color([CREAM]), shape('ring')], act: [fade(0.95, 0, 'in'), grow(0.15, 1, 'out')] });
+  D('glint', { max: 700, add: 0.3, init: [life(20, 38), size(16, 32), zone('circle', 28, 16), speed(1.4, 3.8, 'out'), color([CREAM, GOLD, PEACH], { keep: 0.25 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.04, 0.04, -0.3, 0.3)], act: [drag(0.075), grow(0, 1, 'early'), fade(1, 0, 'late')] });
+  D('burst', { max: 900, add: 0.25, init: [life(34, 62), size(16, 36), zone(30), speed(3, 10, 'out'), color([GOLD, CREAM, PEACH], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.08, 0.08)], act: [gravity(0.07), drag(0.055), grow(0.1, 1, u => Math.min(1, u * 3.2)), fade(0, 1, u => glitter(u) * 1.25)] });
+  D('glow', { max: 160, add: 0.85, init: [life(14, 22), size(200, 230), color([[0.88, 0.12, 80]]), shape('dot')], act: [fade(0.6, 0, 'out'), grow(0.35, 1, 'out')] });
+  D('lit', { max: 80, add: 0.7, init: [life(16, 24), size(84, 100), color([CREAM]), shape('dot')], act: [fade(0.34, 0, 'out'), grow(0.6, 1.1, 'out')] }); // 起きた子の足もとの淡い光。顔を白く飛ばさない濃さ
+  D('ring', { max: 160, add: 0.3, init: [life(20, 26), size(96, 104), color([CREAM]), shape('ring')], act: [fade(0.85, 0, 'linear'), grow(0.15, 1, 'out')] });
   D('halo', { max: 60, add: 0.5, init: [life(44, 54), size(1000, 1000), color([MOON]), shape('ring')], act: [fade(0.8, 0, 'linear'), grow(0.05, 1, 'out')] });
   D('cross', { max: 60, add: 0.9, init: [life(16, 22), size(84, 104), color([CREAM, GOLD]), shape('sparkle'), spin(0.012, 0.03, 0, 0.5)], act: [fade(0.95, 0, 'out'), grow(0.3, 1, 'out')] });
   D('hearts', { max: 120, add: 0.1, init: [life(44, 70), size(20, 34), zone(20), speed(1.6, 4, PI * 0.2, PI * 0.8), color([[0.78, 0.17, 5], [0.84, 0.13, 0], [0.82, 0.14, 345]]), shape('heart'), spin(-0.01, 0.01, -0.4, 0.4)], act: [drag(0.03), gravity(-0.02), drift(10, 60), grow(0, 1, 'back'), fade(1, 0, 'late')] });
   // ---- 光の玉（くもへ飛ぶ）・流れ星・打ち上げ
-  D('tail', { max: 1100, add: 0.65, init: [life(20, 32), size(18, 27), speed(0, 0.35), color([CREAM, MOON, AQUA], { keep: 0.2 }), shape('dot')], act: [fade(0.8, 0, 'linear'), grow(1, 0.12, 'linear')] });
-  D('head', { max: 160, add: 0.85, init: [life(2, 2), size(46, 54), color([CREAM]), shape('dot')], act: [] });
-  D('core', { max: 160, add: 0.5, init: [life(2, 2), size(34, 40), color([CREAM]), shape('sparkle'), spin(0, 0, -0.2, 0.2)], act: [] });
-  D('fall', { max: 260, add: 0.6, init: [life(24, 44), size(9, 18), speed(0.2, 1.1), color([CREAM, GOLD], { keep: 0.4 }), shape('sparkle'), spin(-0.05, 0.05)], act: [gravity(0.05), drag(0.03), fade(0, 1, glitter)] });
+  D('tail', { max: 1100, add: 0.5, init: [life(20, 32), size(18, 27), speed(0, 0.35), color([CREAM, MOON, AQUA], { keep: 0.2 }), shape('dot')], act: [fade(0.8, 0, 'linear'), grow(1, 0.12, 'linear')] });
+  D('head', { max: 160, add: 0.65, init: [life(2, 2), size(46, 54), color([CREAM]), shape('dot')], act: [] });
+  D('core', { max: 160, add: 0.4, init: [life(2, 2), size(34, 40), color([CREAM]), shape('sparkle'), spin(0, 0, -0.2, 0.2)], act: [] });
+  D('fall', { max: 260, add: 0.4, init: [life(24, 44), size(9, 18), speed(0.2, 1.1), color([CREAM, GOLD], { keep: 0.4 }), shape('sparkle'), spin(-0.05, 0.05)], act: [gravity(0.05), drag(0.03), fade(0, 1, glitter)] });
   D('fly', { max: 120, add: 0.7, init: [life(46, 54), size(20, 26), speed(3, 6, PI * 0.15, PI * 0.85), color([CREAM]), shape('dot')], act: [attract(0, 0.9), fade(1, 0.5), grow(1, 0.6)] }); // 玉の席が足りない時の代役
   // ---- たまご
   D('shell', { max: 260, add: 0, init: [life(46, 74), size(32, 54), zone(24), speed(3.6, 8.4, PI * 0.1, PI * 0.9), color([[0.97, 0.03, 90], [0.95, 0.05, 70], [0.94, 0.05, 330], [0.95, 0.05, 210]], { keep: 0.6 }), shape('petal'), spin(-0.09, 0.09)], act: [gravity(0.21), drag(0.014), fade(1, 0, 'late'), grow(0.7, 1, 'early')] });
-  D('jet', { max: 200, add: 0.85, stretch: 0.5, init: [life(16, 26), size(9, 15), zone(10), speed(6, 13, PI * 0.18, PI * 0.82), color([CREAM, GOLD], { keep: 0.5 }), shape('streak')], act: [drag(0.1), fade(1, 0, 'in')] });
+  D('jet', { max: 200, add: 0.7, stretch: 0.5, init: [life(16, 26), size(9, 15), zone(10), speed(6, 13, PI * 0.18, PI * 0.82), color([CREAM, GOLD], { keep: 0.5 }), shape('streak')], act: [drag(0.1), fade(1, 0, 'in')] });
   // ---- 泡と流れ
   D('bub', { max: 320, add: 0.15, init: [life(70, 130), size(18, 58), speed(1.8, 5, PI * 0.42, PI * 0.58), color([AQUA, LILAC, MINT, ROSE]), shape('bubble')], act: [drift(12, 70), grow(0, 1, pop), fade(1, 0, u => u < 0.88 ? 0 : (u - 0.88) / 0.12)] });
   D('flow', { max: 260, add: 0.7, stretch: 0.45, init: [life(20, 34), size(8, 14), speed(5, 11, -PI * 0.56, -PI * 0.44), color([GOLD, CREAM, AQUA, ROSE]), shape('streak')], act: [gravity(0.12), fade(0, 1, 'bell')] });
-  D('mote', { max: 260, add: 0.55, init: [life(28, 50), size(14, 28), zone(30), speed(0.2, 0.9), color([CREAM, GOLD], { keep: 0.5 }), shape('sparkle', 'dot'), spin(-0.03, 0.03)], act: [gravity(0.045), drag(0.02), fade(0, 1, u => glitter(u) * Math.min(1, u * 8)), grow(0.4, 1, 'early')] });
+  D('mote', { max: 260, add: 0.35, init: [life(28, 50), size(14, 28), zone(30), speed(0.2, 0.9), color([CREAM, GOLD], { keep: 0.5 }), shape('sparkle', 'dot'), spin(-0.03, 0.03)], act: [gravity(0.045), drag(0.02), fade(0, 1, u => glitter(u) * Math.min(1, u * 8)), grow(0.4, 1, 'early')] });
   // ---- 段階の祝い
-  D('bead', { max: 400, add: 0.3, init: [life(136, 160), size(38, 46), color(RAIN), shape('dot')], act: [drag(0.075), fade(1, 0, u => u < 0.62 ? 0 : (u - 0.62) / 0.38), grow(0.4, 1, 'early')] });
+  D('bead', { max: 440, add: 0.75, init: [life(136, 160), size(24, 42), zone(9), color(RAIN), shape('dot', 'dot', 'dot', 'heart', 'sparkle')], act: [drag(0.075), fade(1, 0, u => u < 0.62 ? 0 : (u - 0.62) / 0.38), grow(0.4, 1, 'early')] });
   D('petal', { max: 420, add: 0, init: [life(140, 230), size(26, 46), zone(60, 20), speed(6, 21, PI * 0.3, PI * 0.7), color(PETALS), shape('petal'), spin(-0.05, 0.05)], act: [gravity(0.055), drag(0.028), drift(34, 95), fade(1, 0, 'late'), grow(0.3, 1, 'early')] });
   D('lamp', { max: 260, add: 0.75, init: [life(140, 230), size(30, 58), zone(90, 50), speed(1, 7, PI * 0.3, PI * 0.7), color([[0.84, 0.20, 122], [0.86, 0.18, 104], [0.84, 0.18, 145]]), shape('dot')], act: [drag(0.016), drift(26, 110), fade(0, 1, blink)] });
   D('twink', { max: 200, add: 0.7, init: [life(34, 70), size(26, 64), color([CREAM, AQUA, LILAC, MOON]), shape('sparkle'), spin(0, 0.015, -0.1, 0.1)], act: [fade(0, 1, 'bell'), grow(0.3, 1, 'bell')] });
   D('moon', { max: 460, add: 0.65, init: [life(110, 190), size(12, 30), zone(80, 30), speed(2.5, 8, PI * 0.36, PI * 0.64), color([[0.92, 0.12, 95], MOON, MOONB, LILAC]), shape('dot', 'sparkle'), spin(-0.02, 0.02)], act: [drag(0.014), gravity(0.012), drift(20, 120), fade(0, 1, u => soft(u) * (0.65 + 0.35 * Math.sin(u * 40)))] });
-  D('spiral', { max: 420, add: 0.7, init: [life(80, 120), size(18, 36), zone(8), color([[0.92, 0.13, 95], MOON, MOON, MOONB, LILAC]), shape('dot', 'dot', 'sparkle'), spin(-0.02, 0.02)], act: [drag(0.012), fade(0, 1, soft), grow(0.4, 1, 'out')] });
+  D('spiral', { max: 420, add: 0.7, init: [life(80, 120), size(12, 38), zone(34), color([[0.88, 0.15, 90], [0.92, 0.12, 95], MOON, LILAC, AQUA]), shape('dot', 'dot', 'sparkle'), spin(-0.02, 0.02)], act: [drag(0.012), fade(0, 1, soft), grow(0.4, 1, 'out')] });
   D('bigbub', { max: 90, add: 0.12, init: [life(120, 200), size(44, 118), zone(60, 30), speed(2.2, 5, PI * 0.44, PI * 0.56), color([AQUA, LILAC, MOON, ROSE, MOONB]), shape('bubble')], act: [drag(0.004), drift(26, 130), grow(0, 1, pop), fade(1, 0, u => u < 0.9 ? 0 : (u - 0.9) * 10)] });
   // ---- 花火と満杯の祝い
-  D('fw', { max: 900, add: 0.75, stretch: 0.8, init: [life(48, 78), size(14, 20), color(RAIN, { keep: 0.1 }), speed(9.5, 12.5), shape('streak')], act: [drag(0.052), gravity(0.045), fade(1, 0, 'late'), grow(0.35, 1, 'early')] });
-  D('fwin', { max: 700, add: 0.7, init: [life(36, 66), size(14, 30), color([CREAM, GOLD, PEACH]), speed(1.5, 9), shape('sparkle', 'dot')], act: [drag(0.05), gravity(0.04), fade(0, 1, glitter)] });
-  D('fwdot', { max: 700, add: 0.6, init: [life(62, 82), size(24, 32), color(RAIN, { keep: 0.12 }), shape('dot')], act: [drag(0.06), gravity(0.022), fade(1, 0, 'late'), grow(0.5, 1, 'early')] });
-  D('gbead', { max: 200, add: 0.65, init: [life(56, 72), size(20, 28), color([[0.86, 0.17, 90], [0.82, 0.17, 74], [0.90, 0.15, 98]]), shape('dot')], act: [drag(0.06), fade(1, 0, 'late'), grow(0.4, 1, 'early')] });
-  D('willow', { max: 500, add: 0.8, stretch: 1.5, init: [life(90, 136), size(13, 20), speed(3, 14), color([GOLD, HONEY, MOON]), shape('streak')], act: [drag(0.034), gravity(0.07), fade(0, 1, u => hold(u) * (0.7 + 0.3 * Math.sin(u * 60))), grow(0.3, 1, 'early')] });
+  D('fw', { max: 900, add: 0.45, stretch: 0.8, init: [life(48, 78), size(14, 20), color(RAIN, { keep: 0.1 }), speed(9.5, 12.5), shape('streak')], act: [drag(0.052), gravity(0.045), fade(1, 0, 'late'), grow(0.35, 1, 'early')] });
+  D('fwin', { max: 700, add: 0.45, init: [life(36, 66), size(14, 30), color([CREAM, GOLD, PEACH]), speed(1.5, 9), shape('sparkle', 'dot')], act: [drag(0.05), gravity(0.04), fade(0, 1, glitter)] });
+  D('fwdot', { max: 700, add: 0.25, init: [life(62, 82), size(24, 32), color(RAIN, { keep: 0.12 }), shape('dot')], act: [drag(0.06), gravity(0.022), fade(1, 0, 'late'), grow(0.5, 1, 'early')] });
+  D('gbead', { max: 200, add: 0.35, init: [life(56, 72), size(20, 28), color([[0.86, 0.17, 90], [0.82, 0.17, 74], [0.90, 0.15, 98]]), shape('dot')], act: [drag(0.06), fade(1, 0, 'late'), grow(0.4, 1, 'early')] });
+  D('willow', { max: 500, add: 0.6, stretch: 1.5, init: [life(90, 136), size(13, 20), speed(3, 14), color([GOLD, HONEY, MOON]), shape('streak')], act: [drag(0.034), gravity(0.07), fade(0, 1, u => hold(u) * (0.7 + 0.3 * Math.sin(u * 60))), grow(0.3, 1, 'early')] });
   D('crackle', { max: 400, add: 0.7, init: [life(12, 26), size(14, 30), zone(190), color([CREAM, GOLD, MOON]), shape('sparkle')], act: [fade(0, 1, 'bell')] });
-  D('conf', { max: 900, add: 0, init: [life(200, 280), size(20, 36), speed(0.5, 3, -PI * 0.7, -PI * 0.3), color(CONF), shape('petal', 'petal', 'petal', 'heart'), spin(-0.07, 0.07)], act: [gravity(0.055), drag(0.014), drift(30, 90), fade(1, 0, 'late')] });
-  D('beam', { max: 60, add: 0.9, stretch: 8, init: [life(90, 140), size(90, 150), color([[0.86, 0.12, 85], [0.84, 0.10, 40], [0.84, 0.10, 210], [0.82, 0.11, 300], [0.86, 0.11, 150]]), shape('streak')], act: [fade(0, 0.5, 'bell')] });
+  D('conf', { max: 1100, add: 0, init: [life(200, 280), size(22, 42), speed(0.5, 3, -PI * 0.7, -PI * 0.3), color(CONF), shape('petal', 'petal', 'petal', 'heart'), spin(-0.07, 0.07)], act: [gravity(0.055), drag(0.014), drift(30, 90), fade(1, 0, 'late')] });
+  D('beam', { max: 60, add: 0.9, stretch: 8, init: [life(90, 140), size(90, 150), color([[0.86, 0.12, 85], [0.84, 0.10, 40], [0.84, 0.10, 210], [0.82, 0.11, 300], [0.86, 0.11, 150]]), shape('streak')], act: [fade(0, 0.42, 'bell')] });
   // ---- 場面の空気
   D('fluff', { max: 40, add: 0.5, init: [life(280, 420), size(16, 30), speed(0.25, 0.7, -0.1, 0.9), color([CREAM, [0.96, 0.04, 130], PEACH]), shape('dot')], act: [drift(26, 170), fade(0, 0.9, soft)] });
   D('wing', { max: 24, add: 0, init: [life(300, 420), size(26, 42), speed(0.7, 1.4, -0.35, 0.25), color(PETALS), shape('petal'), spin(-0.012, 0.012)], act: [drift(34, 150), fade(0, 0.95, soft)] });
@@ -4294,7 +4327,7 @@ function makeFx(P, R) {
       let u = w.t / w.T; u = w.mode === 0 ? u * u * (1.55 - 0.55 * u) * 0.75 + u * 0.25 : w.mode === 2 ? u * (1.6 - 0.6 * u) : u;
       const v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u, x = a * w.x0 + b * w.x1 + c * w.x2 + d * w.x3, y = a * w.y0 + b * w.y1 + c * w.y2 + d * w.y3;
       const e = w.e, dist = Math.hypot(x - e.x, y - e.y); e.x = x; e.y = y; e.perStep = Math.min(5, 0.3 + dist / (gap * w.sc));
-      put('fx.head', x, y, 1, w.color, w.sc * (w.mode ? 1 : 0.85 + 0.25 * Math.sin(w.t * 0.5))); put('fx.core', x, y, 1, -1, w.sc);
+      const z = w.sc * (w.mode ? 1 : Math.min(1, 0.35 + w.t * 0.05)); put('fx.head', x, y, 1, w.color, z * (w.mode ? 1 : 0.9 + 0.2 * Math.sin(w.t * 0.5))); put('fx.core', x, y, 1, -1, z); // 起きた子の顔を隠さないよう、小さく生まれて大きくなる
       if ((w.t + i) % (w.mode === 1 ? 2 : few ? 5 : 10) === 0) put('fx.fall', x, y, 1, w.color, w.sc);
       if (w.t < w.T) continue;
       w.on = false; e.on = false;
@@ -4311,7 +4344,7 @@ function makeFx(P, R) {
     OUT[2][i * 2] = Math.sin(a) ** 3; OUT[2][i * 2 + 1] = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16 + 0.08;
     OUT[3][i * 2] = c * fl; OUT[3][i * 2 + 1] = s * fl;
   }
-  let nextType = 0, bonusAt = -99;
+  let nextType = 0, bonusAt = -99, endAt = -99;
   function bloom(x, y, col, type, sc) {
     sc = sc || 1; const q = P.count > 2600 ? 0.5 : 1;
     put('fx.glow', x, y, 1, col, 1.9 * sc); put('fx.cross', x, y, 1, -1, 0.9 * sc);
@@ -4328,19 +4361,20 @@ function makeFx(P, R) {
   const SHOTS = [[36, 0, 0.80, 2, 0, 1.15], [66, -0.62, 0.74, 0, 2, 1], [92, 0.62, 0.77, 4, 1, 1], [120, -0.25, 0.84, 5, 0, 0.9], [138, 0.3, 0.70, 3, 3, 1], [166, -0.7, 0.82, 1, 0, 1], [186, 0.72, 0.68, 0, 2, 0.95], [208, 0.05, 0.86, 4, 3, 1.1],
     [234, -0.45, 0.70, 2, 1, 1], [252, 0.5, 0.84, 5, 0, 1], [276, -0.75, 0.66, 3, 0, 0.9], [292, 0.15, 0.78, 0, 2, 1.25], [316, 0.75, 0.80, 1, 3, 1], [334, -0.35, 0.85, 4, 0, 1], [356, 0.4, 0.72, 2, 1, 1.05], [372, -0.6, 0.80, 5, 3, 1],
     [398, -0.55, 0.82, 0, 0, 1.15], [404, 0.55, 0.82, 4, 0, 1.15], [412, 0, 0.88, 2, 2, 1.5], [424, -0.3, 0.86, 2, 4, 1.1], [428, 0.3, 0.86, 2, 4, 1.1]];
+  for (const [i, x, y, c, k] of [[54, 0.9, 0.62, 5, 3], [80, -0.95, 0.60, 3, 0], [106, 0.1, 0.70, 1, 0], [152, 0.95, 0.80, 2, 2], [200, -0.92, 0.58, 4, 1], [222, 0.88, 0.60, 1, 0], [264, -0.1, 0.86, 3, 0], [304, -0.95, 0.80, 0, 3], [345, 0.95, 0.60, 5, 2], [386, 0.9, 0.84, 3, 1], [390, -0.92, 0.62, 1, 1]]) SHOTS.push([i, x, y, c, k, 0.85]); // 両わきの小さめの花火
   let fin = -1, lvl = 780;
   function finaleStep(i) {
-    const mid = (V.x0 + V.x1) / 2, w = V.x1 - V.x0, h = V.y1 - V.y0, half = Math.min(620, w / 2 - 60);
+    const mid = (V.x0 + V.x1) / 2, w = V.x1 - V.x0, h = V.y1 - V.y0, half = Math.min(860, w / 2 - 110);
     if (i === 0) { lvl = 790;                                                 // 幕開け：山の頂から光がふくらむ
       put('fx.glow', mid, lvl, 1, -1, 5); put('fx.burst', mid, lvl, 70, -1, 1.2, 1.7, 0, 3); put('fx.jet', mid, lvl, 26, -1, 1.6, 1.6);
       for (let k = 0; k < 4; k++) later(1 + k * 7, HALO, mid, lvl, 0.8 + k * 0.28, [2, 0, 4, 5][k]);
     }
-    if (i % 9 === 0 && i < 400) { const f = (i / 9 * 3 % 8) / 7 * 2 - 1; put('fx.beam', mid + f * half * 0.8, V.y0 + 90, 1, -1, 1, 1, -f * 0.55 + rr(-0.1, 0.1), -1.5); } // 底から扇のように立つ光の柱
-    if (i > 20 && i < 420) put('fx.conf', V.x0 + w * R(), V.y1 + 30, i > 390 ? 5 : 1.9, -1, rr(0.7, 1.1), 1);
+    if (i % 9 === 0 && i < 400) { const f = (i / 9 * 3 % 8) / 7 * 2 - 1; put('fx.beam', mid + f * Math.min(620, half) * 0.8, V.y0 + 40, 1, -1, 1, 1, -f * 0.55 + rr(-0.1, 0.1), -1.5); } // 底から扇のように立つ光の柱
+    if (i > 20 && i < 420) put('fx.conf', V.x0 + w * R(), V.y1 + 30, i > 390 ? 5.5 : 2.6, -1, rr(0.7, 1.1), 1);
     if (i > 10 && i < 440 && i % 3 === 0) put('fx.twink', V.x0 + w * R(), V.y0 + h * rr(0.55, 1), 1, -1, rr(0.6, 1.2));
-    if (i % 4 === 0 && i < 430) put('fx.moon', mid + rr(-half, half), lvl - 20, 2);
+    if (i % 4 === 0 && i < 430) put('fx.moon', mid + rr(-600, 600), lvl - 20, 2);
     if (i > 420 && i < 470) put('fx.shard', V.x0 + w * R(), V.y0 + h * rr(0.4, 1), 1, -1, 1.2);
-    for (let k = 0; k < SHOTS.length; k++) { const s = SHOTS[k]; if (s[0] - 28 === i) { const x = mid + s[1] * half * 0.92, y = V.y0 + h * s[2], z = s[5] * 1.32; if (!launch(2, x * 0.8, lvl - 10, x, y, s[3], 28, z, s[4])) later(28, FIREW, x, y, s[3], s[4], z); } }
+    for (let k = 0; k < SHOTS.length; k++) { const s = SHOTS[k]; if (s[0] - 28 === i) { const x = mid + s[1] * half * 0.92, y = V.y0 + h * s[2], z = s[5] * 1.32; if (!launch(2, Math.max(-560, Math.min(560, x * 0.8)), lvl - 10, x, y, s[3], 28, z, s[4])) later(28, FIREW, x, y, s[3], s[4], z); } }
   }
 
   let ambStage = -1;
@@ -4353,7 +4387,7 @@ function makeFx(P, R) {
     wake(x, y, col, k = 0) {
       if (!k) { if (wakePt < 1) return; wakePt--; put('fx.glint', x, y, wakePt > 5 ? 3 : 1.5, col, 0.75, 0.9, 0, 0.6); if (wakePt > 7) put('fx.ring', x, y, 1, col, 0.7); return; }
       const q = thin(), s = Math.min(1.7, 0.95 + k * 0.03);                   // 連鎖が進むほど、輪が大きく・光が増え・時々ごほうび
-      put('fx.ring', x, y, 1, col, 1.05 * s); put('fx.glow', x, y, 1, col, 0.42 * s); put('fx.glint', x, y, (4 + Math.min(6, k * 0.3)) * q, col, s, 0.9 + k * 0.015);
+      put('fx.ring', x, y, 1, col, 1.05 * s); put('fx.lit', x, y, 1, col, s); put('fx.glint', x, y, (3 + Math.min(5, k * 0.25)) * q, col, s, 0.9 + k * 0.015);
       if (k % 5 === 0) { put('fx.cross', x, y, 1, -1, s); put('fx.ring', x, y, 1, -1, 1.7 * s); put('fx.burst', x, y, 6 * q, col, 0.8, 0.8, 0, 2); }
       if (k > 9 && k % 3 === 0) put('fx.hearts', x, y, 1, -1, 0.9);
     },
@@ -4361,20 +4395,21 @@ function makeFx(P, R) {
       if (!launch(0, x, y, tx, ty, col, 48 + (R() * 6 | 0), 1)) { O.n = 1; O.color = col; O.scale = O.power = 1; O.vx = O.vy = 0; O.tx = tx; O.ty = ty; P.emit('fx.fly', x, y, O); }
     },
     chainEnd(x, y, n) {
-      const q = thin(), s = 0.8 + Math.min(1.6, n * 0.055), rings = n < 4 ? 1 : n < 9 ? 2 : n < 16 ? 3 : 5;
+      const q = clock - endAt < 8 ? 0.3 : thin(), s = 0.8 + Math.min(1.6, n * 0.055), rings = n < 4 ? 1 : n < 9 ? 2 : n < 16 ? 3 : 5;
+      endAt = clock;                                                          // 同時に終わった連鎖の2つ目からは星を控えめに
       put('fx.glow', x, y, 1, -1, 0.9 * s); put('fx.cross', x, y, 1, -1, s);
       for (let i = 0; i < rings; i++) later(1 + i * 5, RING, x, y, i ? (i * 2 + 2) % 6 : -1, s * (2 + i * 0.75));
       put('fx.burst', x, y, (6 + Math.min(54, n * 2)) * q, -1, 0.8 + s * 0.2, 0.55 + s * 0.35, 0, 1.5);
       if (n >= 8) put('fx.hearts', x, y, Math.min(12, n * 0.5) * q, -1, 1, 1.3);
-      if (n >= 16) later(12, STARS, x, y, 26, -1, 1.25);
+      if (n >= 16 && q > 0.3) later(12, STARS, x, y, 26, -1, 1.25);
     },
     hatch(x, y, col) {
       const q = thin(); put('fx.glow', x, y, 1, -1, 1.35); put('fx.cross', x, y, 1, -1, 1.5); put('fx.ring', x, y, 1, col, 2.1); later(5, RING, x, y, -1, 3);
       put('fx.shell', x, y, 12 * q + 2, col); put('fx.jet', x, y, 9 * q, col); put('fx.burst', x, y, 13 * q, col, 0.9, 0.85, 0, 3);
     },
     bonus(x, y) {                                                             // 金の光の粒が、星の形にぱっと開く
-      put('fx.glint', x, y, 4, -1, 1, 1.2); if (clock - bonusAt < 24) return; bonusAt = clock;
-      const F = OUT[1], v = 8.2; for (let i = 0; i < N; i++) put('fx.gbead', x, y, 1, -1, 0.9, 1, F[i * 2] * v, F[i * 2 + 1] * v);
+      put('fx.glint', x, y, 4, -1, 1, 1.2); if (clock - bonusAt < 24) return; bonusAt = clock; y += 34;
+      const F = OUT[1], v = 12.2; for (let i = 0; i < N; i++) put('fx.gbead', x, y, 1, -1, 1.1, 1, F[i * 2] * v, F[i * 2 + 1] * v);
       put('fx.glow', x, y, 1, 2, 1.1); put('fx.cross', x, y, 1, -1, 1.1); put('fx.ring', x, y, 1, 2, 2); put('fx.mote', x, y, 6, 2, 1.1, 1.5, 0, -2);
     },
     friendPop(x, y) {
@@ -4465,8 +4500,8 @@ function bubble(o, sr, f0, f1, ts, td, g = 1, at = 0, ta = .002) {
 }
 // 帯域を絞った雑音。env(t)=音量、fc(t)=中心、q=鋭さ
 function noise(o, sr, R, fc, q, env, at = 0, len = 9, low = false) {
-  let a = 0, b = 0; const s = at * sr | 0, n = Math.min(o.length, s + len * sr | 0);
-  for (let i = s; i < n; i++) { const t = (i - s) / sr, f = 2 * Math.sin(Math.PI * Math.min(fc(t), sr / 6.5) / sr); b += f * a; const h = R() * 2 - 1 - b - a / q; a += f * h; o[i] += (low ? b : a) * env(t); }
+  let a = 0, b = 0, f = 0, e = env(0), de = 0; const s = at * sr | 0, n = Math.min(o.length, s + len * sr | 0);                                                    // 中心と音量は16標本ごとに計算し、間は直線でつなぐ
+  for (let i = s; i < n; i++) { if (!((i - s) & 15)) { const t = (i - s) / sr; f = 2 * Math.sin(Math.PI * Math.min(fc(t), sr / 6.5) / sr); de = (env(t + 16 / sr) - e) / 16; } b += f * a; const h = R() * 2 - 1 - b - a / q; a += f * h; e += de; o[i] += (low ? b : a) * e; }
 }
 // 声：倍音を口の形（フォルマント）で色付け。f0(t), form(t)=[[中心,幅,強さ]..], env(t)
 function voice(o, sr, f0, form, env, at = 0, len = .5) {
@@ -4536,15 +4571,19 @@ def('friend', [60, 60, 60, 60], (m, i) => {                       // おとも�
   if (i === 3) for (const [a, f, l] of [[0, 262, .16], [.19, 330, .3]]) voice(o, SR, t => f * (.9 + .16 * S(clamp(t / .12, 0, 1)) - .06 * clamp((t - .14) / .2, 0, 1)), t => F([[380, 170, 1], [850, 220, .4]], [[540, 200, 1], [980, 240, .42]], S(clamp(t / .14, 0, 1))), t => bump(t, l, .03, .12), a, l);
   lowpass(o, SR, 4200); return finish(b, .9, .004);
 });
-def('drain', [60], () => {                                        // ざばー：水のような流れ＋玉の転がり＋こぽこぽ
-  const T = 3.5, sr = 32000, b = buf(T, sr, 2), L = b.getChannelData(0), Q = b.getChannelData(1), R = rng(77);
+{                                                                  // ざばー：水のような流れ＋玉の転がり＋こぽこぽ。長いので4つの仕事に分けて作る
+  const T = 3.5, sr = 32000, I = BANK.drain = { base: [60], buf: [null], loop: false }; let b, L, Q; const R = rng(77);
   const E = t => clamp(t / .1, 0, 1) * (t < .5 ? 1 : Math.exp(-(t - .5) / 1.05)) * clamp((T - t) / .5, 0, 1), C = t => 380 + 1900 * clamp(t / .28, 0, 1) * Math.exp(-Math.max(0, t - .4) / .95);
-  for (const [o, s] of [[L, 1], [Q, 2]]) { const Z = rng(s * 501); let w = 0, W = 0; noise(o, sr, Z, C, .75, t => { if ((W = W + 1 & 255) === 0) w += (Z() - w) * .35; return E(t) * (.55 + .7 * w); }, 0, 9, true); }
-  const put = (at, fn) => { const x = Float32Array.from({ length: .16 * sr | 0 }, () => 0), p = R(), s = at * sr | 0; fn(x); for (let i = 0; i < x.length && s + i < L.length; i++) { L[s + i] += x[i] * Math.sqrt(1 - p); Q[s + i] += x[i] * Math.sqrt(p); } };
-  for (let j = 0; j < 120; j++) { const t = .06 + 2.9 * R() ** 1.5; put(t, x => modal(x, sr, 420 + 900 * R(), [[1, 1, .012 + .014 * R()], [2.6, .28, .006]], 0, .30 * (.35 + .65 * R()) * Math.exp(-t / 2.2))); }
-  for (let j = 0; j < 20; j++) { const t = .8 + 2.3 * R(), f = 170 + 220 * R(); put(t, x => bubble(x, sr, f, f * 1.9, .03, .03, .3 * (.4 + .6 * R()), 0, .004)); }
-  return finish(b, .9, .01, .2);
-});
+  const flow = k => () => { b ||= buf(T, sr, 2); const Z = rng(k * 501 + 501); let w = 0, W = 0; noise(b.getChannelData(k), sr, Z, C, .75, t => { if ((W = W + 1 & 15) === 0) w += (Z() - w) * .35; return E(t) * (.55 + .7 * w); }, 0, 9, true); };
+  const put = (at, x) => { const p = R(), s = at * sr | 0, l = Math.sqrt(1 - p), r = Math.sqrt(p); for (let i = 0; i < x.length && s + i < L.length; i++) { L[s + i] += x[i] * l; Q[s + i] += x[i] * r; } }, bit = () => new Float32Array(.16 * sr | 0);
+  JOBS.push(flow(0), flow(1), () => {
+    L = b.getChannelData(0); Q = b.getChannelData(1);
+    for (let j = 0; j < 120; j++) { const t = .06 + 2.9 * R() ** 1.5, x = bit(); modal(x, sr, 420 + 900 * R(), [[1, 1, .012 + .014 * R()], [2.6, .28, .006]], 0, .30 * (.35 + .65 * R()) * Math.exp(-t / 2.2)); put(t, x); }
+  }, () => {
+    for (let j = 0; j < 20; j++) { const t = .8 + 2.3 * R(), f = 170 + 220 * R(), x = bit(); bubble(x, sr, f, f * 1.9, .03, .03, .3 * (.4 + .6 * R()), 0, .004); put(t, x); }
+    I.buf[0] = finish(b, .9, .01, .2);
+  });
+}
 function impulse(SR) {                                             // 残響：木の部屋より少し広い、丸い響き（約1.8秒）。畳み込みは出口と同じ標本化周波数でないと受け付けない
   if (IR && IR.sampleRate === SR) return IR; const T = 1.8, b = buf(T, SR, 2); for (let c = 0; c < 2; c++) {
     const o = b.getChannelData(c), R = rng(1000 + c); let y = 0, z = 0; const s = .014 * SR | 0;
@@ -4553,7 +4592,7 @@ function impulse(SR) {                                             // 残響：�
   } return IR = b;
 }
 let baked = 0;
-function bake(ms = Infinity) { const t = now_(); while (baked < JOBS.length && now_() - t < ms) JOBS[baked++](); return baked >= JOBS.length; }
+function bake(ms = Infinity) { const t = now_(); do if (baked < JOBS.length) JOBS[baked++](); while (baked < JOBS.length && now_() - t < ms); return baked >= JOBS.length; }
 
 // ───────────── 旋律と和音
 // 主題「たまる・たまる」：3つの音が1段ずつ積み上がる（ドレミ・レミソ・ミソラ…）。1〜7=音階、8=上のド、9=上のレ、0=伸ばし
@@ -4590,7 +4629,7 @@ class Sound {
     for (const n of ['T', 'M', 'G', 'P', 'S', 'D', 'A', 'E']) this['q' + n] = new Float64Array(QN);
     this.hT = new Float64Array(8).fill(-1); this.hK = new Int8Array(8); this.hP = new Int8Array(8); this.hC = new Array(8).fill(CH.I); this.hi = 0;      // 鳴っている和音の記録
     this.last = { land: -1, pour: -1, stir: -1, wake: -1, chain: -1, crack: -1, friend: -1, hatch: -1, pop: -1, chainEnd: -1, bonus: -1, plug: -1 };
-    this.rate = 0; this.rateT = 0; this.lv = 0; this.stat = { calls: 0, voices: 0, stolen: 0, cut: 0, peak: 0, late: 0, full: 0 };
+    this.rate = 0; this.rateT = 0; this.lv = 0; this.stat = { calls: 0, voices: 0, stolen: 0, cut: 0, peak: 0, late: 0, full: 0, lost: [0, 0, 0, 0, 0, 0, 0, 0], cuts: [0, 0, 0, 0, 0, 0, 0, 0] };
     this.stall = 0; this.ct = -1; this.kick = 0; this.tick = 0;
     if (ctx) { bake(); this._wire(ctx); } else if (typeof setTimeout !== 'undefined' && typeof AudioBuffer !== 'undefined') { const go = () => { if (!bake(6)) setTimeout(go, 16); }; setTimeout(go, 60); }
   }
@@ -4633,10 +4672,10 @@ class Sound {
     for (let i = i0; i < i1; i++) {                                 // 空きがなければ、いま一番小さく聞こえている声をゆずってもらう（−42dBで切れる音なので、経過の割合×42dB だけ小さい）
       const v = V[i]; if (v.end <= now) { if (free < 0) free = i; continue; } const q = clamp((t - v.t) / (v.end - v.t), 0, 1), l = 20 * Math.log10(v.g + 1e-5) - (v.d ? 60 * Math.max(0, q - .8) : 42 * q); if (v.b === b) { n++; if (l < oe) { oe = l; old = i; } } const s = l + RANK[v.b] * 5; if (s < ls) { ls = s; low = i; }
     }
-    let k = free; if (n >= CAP[b] + (wide ? 10 : 0)) k = old; else if (k < 0) { if (RANK[V[low].b] > RANK[b]) return; k = low; }
+    let k = free; if (n >= CAP[b] + (wide ? 10 : 0)) k = old; else if (k < 0) { if (ls > 20 * Math.log10(gain + 1e-5) + RANK[b] * 5) { this.stat.lost[b]++; return; } k = low; }
     let x = vi; if (x < 0) { let d = 1e9; for (let i = 0; i < I.base.length; i++) { const e = Math.abs(I.base[i] - m); if (e < d) { d = e; x = i; } } } const B = I.buf[x]; if (!B) return;
     const v = V[k], ga = v.a.gain; if (wide && k < MUS) { gain /= this.duck; } if (t < now) { if (now - t > .03) this.stat.late++; t = now; }
-    ga.cancelScheduledValues(now); if (v.end > now && v.src) { this.stat.stolen++; if (!v.d && (t - v.t) / (v.end - v.t) < .4) this.stat.cut++; const x0 = v.d ? now : Math.max(now, t - .013), g0 = v.d ? ga.value : v.g; if (t < x0 + .013) t = x0 + .013; ga.setValueAtTime(g0, x0); ga.linearRampToValueAtTime(0, x0 + .01); v.src.stop(x0 + .012); }      // 横取りは10msで下げてから
+    ga.cancelScheduledValues(now); if (v.end > now && v.src) { this.stat.stolen++; if (!v.d && (t - v.t) / (v.end - v.t) < .4) { this.stat.cut++; this.stat.cuts[v.b]++; } const x0 = v.d ? now : Math.max(now, t - .013), g0 = v.d ? ga.value : v.g; if (t < x0 + .013) t = x0 + .013; ga.setValueAtTime(g0, x0); ga.linearRampToValueAtTime(0, x0 + .01); v.src.stop(x0 + .012); }      // 横取りは10msで下げてから
     const s = c.createBufferSource(), r = 2 ** ((m - I.base[x]) / 12); s.buffer = B; s.playbackRate.value = r; s.loop = I.loop; s.connect(v.a);
     if (dur > 0) { ga.setValueAtTime(0, t); ga.linearRampToValueAtTime(gain, t + atk); ga.setValueAtTime(gain, Math.max(t + atk, t + dur)); ga.linearRampToValueAtTime(0, Math.max(t + atk, t + dur) + rel); } else ga.setValueAtTime(gain, t);
     v.p.pan.setValueAtTime(clamp(pan, -.85, .85), t); v.s.gain.setValueAtTime(send, t);
@@ -4670,7 +4709,7 @@ class Sound {
   _pour_(t, k, pan, v) { if (!this._gate('pour', t, .07)) return; const R = this.R; this._voice(G.pour, BANK.pour, R() * 2 | 0, t + R() * .02, this._pent(this._at(t), 5 + (R() * 5 | 0)), .10 * (.5 + v) * (.7 + .5 * R()), pan * .7, .07, 0, 0, 0); }
   _pop_(t, k, pan, v) { if (!this._gate('pop', t, .04)) return; this._voice(G.any, BANK.pop, 0, t, 69 + (this.R() - .5) * 4 + (k % 5), .2 + .22 * v, pan * .7, .1, 0, 0, 0); }
   _stir_(t, k, pan, v) { if (!this._gate('stir', t, .11)) return; const R = this.R; this._voice(G.stir, BANK.stir, R() * 4 | 0, t, 60 + (R() - .5) * 4, .09 + .16 * v, pan * .7, .1, 0, 0, 0); }
-  _wake_(t, k, pan, v) { if (!this._gate('wake', t, .075)) return; const h = this._at(t); this._voice(G.wake, BANK.bell, -1, t, this._pent(h, 7 + (Math.abs(k | 0) + (this.R() * 4 | 0)) % 6), .07 + .09 * v, pan * .7, .1, 0, 0, 0); }
+  _wake_(t, k, pan, v) { if (!this._gate('wake', t, .1)) return; const h = this._at(t); this._voice(G.wake, BANK.bell, -1, t, this._pent(h, 7 + (Math.abs(k | 0) + (this.R() * 4 | 0)) % 6), .07 + .09 * v, pan * .7, .1, 0, 0, 0); }
   _chain_(t, k, pan, v) {                                           // k 番目：五音音階を1段ずつ。10段(2オクターブ)を超えたら上下の層が入れ替わりながら昇り続け、和音が付く
     const L = this.last, fast = t - L.chain < .12; let at = Math.max(t, L.chain + .042); if (at > t + .13) return; if (L.chain > t + 1) at = t; L.chain = at;
     const h = this._at(at), V = (i, g, p, I = BANK.chi) => { if (g > .08) this._voice(G.chain, I, -1, at, i, g, p, g * .42, 0, 0, 0); }, a = (.32 + .1 * v) * (1 + .4 * clamp(1 - k / 6, 0, 1)); k = Math.max(0, k | 0);
@@ -4820,6 +4859,7 @@ function react(e) {
     case 'drain': play('plug', 0); play('drain', 0); hide(); break;
     case 'loop': snd.music(0); play('friend', 0, e.friend); seen.egg = seen.stir = false; break;
     case 'friendPop': fx.friendPop(x, y); play('friend', x, g.friendKind); play('pop', x); break;
+    case 'friendTap': fx.wake(x, y, 0, 3); play('friend', x, g.friendKind); break;
     case 'friendLand': play('friend', x, g.friendKind, 0.5); break;
     case 'stir': fx.stir(x, y, e.vx || 0, e.vy || 0); play('stir', x, 0, 0.5); break;
   }
