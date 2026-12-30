@@ -197,9 +197,20 @@ export function toyMat({ rough = .5, sand = false, wet = 0, rock = false, whale 
   };
   m.customProgramCacheKey = () => `toy${sand}${wet}${rim}${rock}${whale}`; return m;
 }
+// 見える空だけの色（高さの sin で 0→.13→.34 の範囲が画面に入る）。海の反射・ガラス・環境光は SKY のまま変えない
+const TONES = [   // [時刻, 上, 中, 地平]。青→桃の途中が灰色に濁らないよう、間の時刻にも色を置く
+  [0, [.66, .125, 247], [.81, .085, 228], [.945, .035, 205]],
+  [1, [.65, .125, 250], [.81, .085, 235], [.955, .038, 80]],
+  [1.6, [.68, .105, 272], [.825, .070, 338], [.955, .070, 60]],
+  [2, [.69, .100, 322], [.830, .096, 34], [.945, .104, 72]],
+  [2.5, [.68, .100, 285], [.83, .072, 5], [.950, .055, 75]],
+  [3, [.66, .125, 247], [.81, .085, 228], [.945, .035, 205]],
+].map(([t, ...c]) => [t, ...c.map((v, i) => col(...v, i === 2 ? 1.14 : 1.03))]);
+const skyU = { uT: { value: TONES[0][1].clone() }, uM: { value: TONES[0][2].clone() }, uH: { value: TONES[0][3].clone() } };
+export function skyTone(f) { f = (f % 3 + 3) % 3; let i = 0; while (i < TONES.length - 2 && f > TONES[i + 1][0]) i++; const a = TONES[i], b = TONES[i + 1], t = (f - a[0]) / (b[0] - a[0]); skyU.uT.value.copy(a[1]).lerp(b[1], t); skyU.uM.value.copy(a[2]).lerp(b[2], t); skyU.uH.value.copy(a[3]).lerp(b[3], t); return skyU; }
 export function makeSky() {
-  const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*400.,1.); gl_Position.z=gl_Position.w*.99999; }',
-    fragmentShader: `varying vec3 vP; ${SKY} uniform sampler2D uTile; void main(){ vec3 d=normalize(vP); vec3 c=skyc(d); float y=max(d.y,.0); vec2 q=d.xz/(y+.22); float n=texture2D(uTile,q*.055+uTime*.0006).b*.6+texture2D(uTile,q*.16+uTime*.0011).b*.4; float k=smoothstep(.52,.78,n)*smoothstep(.02,.22,y)*.42; c=mix(c,uSkyHor*1.06+uSunCol*.05,k); float s=max(dot(d,uSunDir),0.); c+=uSunCol*(smoothstep(.9992,.9996,s)*3.+pow(s,900.)*.8); gl_FragColor=vec4(c,1e3); }` });
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...skyU }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*400.,1.); gl_Position.z=gl_Position.w*.99999; }',
+    fragmentShader: `varying vec3 vP; uniform vec3 uT,uM,uH,uSunCol,uSunDir; void main(){ vec3 d=normalize(vP); float y=max(d.y,0.); vec3 c=mix(uH,uM,smoothstep(-.02,.15,y)); c=mix(c,uT,smoothstep(.06,.36,y)); float s=max(dot(d,uSunDir),0.); float g=max(0.,dot(normalize(d.xz+1e-4),normalize(uSunDir.xz))*.5+.5); c+=uSunCol*(g*g*exp(-y*9.)*.030+pow(s,48.)*.10+smoothstep(.9992,.9996,s)*3.); c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.004; gl_FragColor=vec4(c,1e3); }` });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), m); mesh.frustumCulled = false; mesh.renderOrder = 100; return mesh;
 }
 
