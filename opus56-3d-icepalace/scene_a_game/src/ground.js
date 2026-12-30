@@ -46,7 +46,7 @@ export function buildGround(pk) {
  float zk=(1.-th)*smoothstep(.0,.12,H.a);vec3 n=normalize(vec3(H.y*(1.-.88*zk),1.,H.z*(1.-.88*zk))+vec3(bump.x,0.,bump.y)*mix(1.,.55,slush)*(1.-.35*th)+vec3(dt_.x,0.,dt_.y)*.42*(1.-th));
  float ao=L.a*occl(vP+vec3(0.,.02,0.),vec3(0.,1.,0.));vec3 E=aoTint(warm(L.rgb),ao)*(1.+1.0*dot(n-vec3(0.,1.,0.),normalize(vec3(.75,.55,-.28))));vec3 sl=sunLight(vP+vec3(0.,.02,0.),2.6);
  E*=mix(vec3(.90,.985,1.17),vec3(1.),max(th,sat(lum(sl)*1.2)));vec3 snow=mix(${O(.915, .022, 238)},${O(.968, .012, 92)},.45+.45*s1.z);snow=mix(snow,snow*${O(.84, .045, 226)}*1.45,slush*.8+tr*.10);
- float mo=n2.x*.55+nf.z*.45;vec4 nh=n3(vec3(p*29.,.6));vec3 mos=mix(${O(.52, .085, 142)},${O(.76, .115, 122)},smoothstep(.22,.80,mo*.7+nh.x*.3));mos=mix(mos,${O(.84, .115, 108)},smoothstep(.55,.85,ns.z*.6+n2.y*.4)*.55);mos=mix(mos,${O(.62, .065, 165)},smoothstep(.55,.80,ns.y)*.45);mos=mix(mos,${O(.50, .045, 70)},smoothstep(.66,.84,n2.x)*.40);mos*=mix(1.,.66+.68*nh.w,f2*.8+.2);
+ float mo=n2.x*.55+nf.z*.45;vec3 mos=mix(${O(.52, .085, 142)},${O(.76, .115, 122)},smoothstep(.22,.80,mo*.7+nf.y*.3));mos=mix(mos,${O(.84, .115, 108)},smoothstep(.55,.85,ns.z*.6+n2.y*.4)*.55);mos=mix(mos,${O(.62, .065, 165)},smoothstep(.55,.80,ns.y)*.45);mos=mix(mos,${O(.50, .045, 70)},smoothstep(.66,.84,n2.x)*.40);mos*=mix(1.,.66+.68*nf.w,f2*.8+.2);
  mos=mix(mos,${O(.60, .045, 110)}*(.75+.5*nf.x),wet);                                              /* 水の底は小石と砂 */
  vec3 alb=mix(snow,mos,th);float eg=th*(1.-th)*4.;float nl=dot(n,uSun);
  vec3 c=alb*(E*(1.-.42*eg*step(.5,th))+sl*(sat(nl*.95+.16)*mix(1.62,1.75,th))+lamps(vP,n));
