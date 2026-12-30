@@ -1,0 +1,6 @@
+// つなぎ目を連続写真で見る。引数：場面
+import { open } from './t.mjs'; const nm = process.argv[2]; const g = await open({ w: 796, h: 556 }); const { ev, step } = g; const full = 'G.n=18;G.mem=Array.from({length:18},(_,i)=>i%6);for(let i=0;i<18;i++){const [r,p]=ORDER[i];for(const q of [6+p,5-p,11-p,p])rig.env.setCell(q,r,i%6,.5)}rig.env.kT=1;rig.env.k=1;G.fill=1;for(let i=0;i<200;i++){G.idle=0;update(1/60)}'; await step(10);
+const seq = async (n, k) => { for (let i = 0; i < n; i++) { await g.shot(nm + String(i).padStart(2, '0')); await step(k); } };
+if (nm === 'lift') { await ev('G.fill=.93;for(let i=0;i<150;i++){G.idle=0;update(1/60)}G.cool=0;fire()'); await seq(9, 28); }
+else { await ev('G.fill=.99;for(let i=0;i<150;i++){G.idle=0;update(1/60)}G.cool=0;fire();for(let i=0;i<260;i++)update(1/60);' + full.replace('G.fill=1;', '')); await ev('while(G.d<6){G.unq++;unlock();for(let i=0;i<20;i++)update(1/60)}'); if (nm === 'break') { await step(130); await seq(12, 24); } else { await step(400); await ev('G.st="top";G.t=45.5;G.rise=11'); await step(40); if (nm === 'down') await seq(12, 30); else { await step(690); await seq(9, 26); } } }
+console.log(nm, g.errs.slice(0, 2).join('\n').slice(0, 700), await ev('G.st+G.t')); await g.b.close();

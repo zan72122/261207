@@ -1,0 +1,5 @@
+// 通しで動かして、要所を撮る。引数：名前 目標
+import { open } from './t.mjs'; const [, , nm, w = 1194, h = 834] = process.argv; const g = await open({ w: +w, h: +h }); const L = async (tag) => { console.log(tag, await g.ev(`JSON.stringify({st:G.st,t:+G.t.toFixed(1),h:+G.h.toFixed(1),n:G.n,d:G.d,cl:clouds.map(c=>c.st).join()})`)); };
+await g.step(5); if (nm === 'g') { await g.step(90); await g.shot('g0'); await g.ev('for(let i=0;i<4;i++){fire();for(let j=0;j<12;j++)update(1/60)}'); await g.shot('g1'); await g.ev('for(let i=0;i<5;i++){G.cool=0;fire();for(let j=0;j<20;j++)update(1/60)}'); await g.shot('g2'); await g.ev('for(let i=0;i<8;i++){G.cool=0;fire();for(let j=0;j<16;j++)update(1/60)}'); await g.step(60); await g.shot('g3'); await L('g'); }
+if (nm === 's') { await g.ev('G.fill=.99;[0,1,2].forEach(boardOne);for(let i=0;i<60;i++)update(1/60);G.cool=0;fire()'); await g.step(380); await L('s0'); await g.shot('s0'); await g.ev('for(let k=0;k<5;k++){const c=clouds.find(c=>c.st==="perch");absorb([c]);for(let i=0;i<30;i++)update(1/60)}'); await g.step(100); await L('s1'); await g.shot('s1'); }
+console.log(g.errs.slice(0, 3).map((e) => e.slice(0, 900)).join('\n')); await g.b.close();
