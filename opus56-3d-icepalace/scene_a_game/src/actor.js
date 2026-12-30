@@ -89,6 +89,6 @@ const POSE = [[[.082, .994, .234, .85, -.35, -.35, 0, 0, 0, -.09], [-.088, .980,
     { let hx = 0, hz = 0, r = 0; const a = px.a, o = (D.R - 1) * D.C; for (let i = 0; i < D.C; i++) { hx += a[(o + i) * 3] / D.C; hz += a[(o + i) * 3 + 2] / D.C; } for (let i = 0; i < D.C; i++) r += Math.hypot(a[(o + i) * 3] - hx, a[(o + i) * 3 + 2] - hz) / D.C; A.hem = [hx, hz, r]; G.occ[0].set(hx, A.y + .16, hz, .46); G.occ[1].set(hx, A.y + .02, hz, .40); } };
   const sp_ = (i, x, y, z, r) => { const c = Math.cos(A.yaw), s = Math.sin(A.yaw); sp.a.set([A.x + x * c + z * s, y + A.y, A.z - x * s + z * c, r], i * 4); };
   A.init = () => { for (const b of R.bones) if (parent[b]) follow(b); else { W[b].p.copy(by[b].position); } A.place(); for (let i = 0; i < 40; i++) A.step(1 / 60); };
-  A.pick = (o, d) => { let best = 1e9; for (let y = .2; y < 1.6; y += .1) { const r = y > 1.0 ? .17 : .20 + .30 * (1 - y); const cx = A.x - o.x, cy = y - o.y, cz = A.z - o.z, tt = cx * d.x + cy * d.y + cz * d.z, dd = Math.sqrt(Math.max(0, cx * cx + cy * cy + cz * cz - tt * tt)); if (dd < r) best = Math.min(best, tt - r); } return best < 1e8 ? best : -1; };
+  A.pick = (o, d) => { let best = 1e9; for (let y = .2; y < 1.6; y += .1) { const r = y > 1.0 ? .155 : .15 + .33 * (1 - y); const cx = A.x - o.x, cy = y - o.y, cz = A.z - o.z, tt = cx * d.x + cy * d.y + cz * d.z, dd = Math.sqrt(Math.max(0, cx * cx + cy * cy + cz * cz - tt * tt)); if (dd < r) best = Math.min(best, tt - r); } return best < 1e8 ? best : -1; };
   return A;
 }
