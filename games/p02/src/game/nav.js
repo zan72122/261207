@@ -41,3 +41,7 @@ function cyl(o, d, r) { const a = d.x * d.x + d.z * d.z, b = o.x * d.x + o.z * d
 export function wallT(o, d, top = 15, m = .12, ri = 9.0) { // 視線が壁に当たるまでの距離
   let best = Infinity; const test = (t) => { if (t > .02 && t < best) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < top && y > -3 && !inDoor(x, y, z, m)) best = t; } }; const a = cyl(o, d, ri), b = cyl(o, d, 10.2), r = Math.hypot(o.x, o.z); if (a) { if (r < ri) test(a[1]); else { const t = a[0]; if (t > 0) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (inDoor(x, y, z, m)) test(a[1]); } } } if (b && r > 10.2) test(b[0]); return best;
 }
+
+// 太い柱（木の幹・天球儀）に視線が当たるまでの距離
+const POSTS = [[0, 0, 1.15, 0, 9], [-34.1, 0, 1.5, .4, 7], [0, -31.5, 1.2, 1.8, 4.9], [-32.6, 6.7, .45, 1, 4], [-31, -6.9, .45, .7, 4], [-26.6, 6.9, .45, .6, 4], [-25.8, -6.3, .45, .6, 4]];
+export function postT(o, d) { let m = 1e9; for (const [x, z, r, y0, y1] of POSTS) { const X = o.x - x, Z = o.z - z, a = d.x * d.x + d.z * d.z, b = X * d.x + Z * d.z, c = X * X + Z * Z - r * r; if (c < 0 || b > 0) continue; const h = b * b - a * c; if (h < 0) continue; const t = (-b - Math.sqrt(h)) / a, y = o.y + d.y * t; if (t > 0 && t < m && y > y0 && y < y1) m = t; } return m; }

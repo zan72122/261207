@@ -39,7 +39,9 @@ export class Game {
   handPos() { return this.handV; }
   onRing(i) { this.story.onRing(i); }
   // ---- 島の育ち ----
-  _g(g, v) { this.world.growU(g).value = v; for (const o of this.world.groups[g] ?? []) o.visible = v > .004; }
+  _g(g, v) { // まだ生えていない物は描かない（縮めただけだと、遠くで点になって残る）
+    const u = this.world.growU(g); u.value = v; if (!this.gOf) { this.gOf = new Map(); const all = new Set(Object.values(this.world.grow)); this.R.scene.traverse((o) => { const U = o.material?.uniforms; if (!U) return; const us = [...new Set(Object.values(U).filter((q) => all.has(q)))]; if (us.length === 1 && !o.name.includes('/')) (this.gOf.get(us[0]) ?? this.gOf.set(us[0], []).get(us[0])).push(o); }); }
+    for (const o of this.world.groups[g] ?? []) o.visible = v > .004; for (const o of this.gOf.get(u) ?? []) o.visible = v > .03; }
   grown(a) { return this.world.growU(a + '.2').value; }
   areaOpen(k) { return this.nav.open[k + 1] === 1; }
   lampVisible(p) { const r = Math.hypot(p.x, p.z); if (r < 20) return true; const a = p.x < -15 ? 'forest' : p.x > 15 ? 'sea' : 'star'; return this.world.growU(a + '.3').value > .6 || (this.world.groups[a + '.3'] === undefined && this.areaOpen(AREAS.indexOf(a))); }
@@ -97,7 +99,7 @@ export class Game {
     this.time += dt; U.uTime.value += dt; if (!this.title) this.idle += dt; for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i--, 1); t.f(); } } for (let i = 0; i < this.tweens.length; i++) { const t = this.tweens[i]; t.t += dt; const u = Math.min(1, t.t / t.d); t.f(u); if (u >= 1) { this.tweens.splice(this.tweens.indexOf(t), 1); i--; t.end?.(); } }
     const P = this.princess; this.hero.update(dt); if (!P.look && this.idle > 3 && !this.story.busy) { const f = this.birds.f, i = this.guide; this.lookV ??= V(); P.look = this.lookV; } if (P.look === this.lookV && this.lookV) { const f = this.birds.f, i = this.guide; this.lookV.set(f.px[i], f.py[i], f.pz[i]); if (this.hero.v > .5) P.look = null; } P.update(dt, this.hero.v); P.hand(P.act?.hand ?? 'R', this.handV); this.handV.y += .035;
     const a = this.nav.tag(P.pos.x, P.pos.z), c = this.birdCenter, s = SPOT[a - 1], on = s && Math.hypot(P.pos.x, P.pos.z) > 19; const tx = on ? Math.sin(s.a) * s.d * .85 : 0, tz = on ? Math.cos(s.a) * s.d * .85 : 0; c.x = damp(c.x, tx, .4, dt); c.z = damp(c.z, tz, .4, dt); c.k = damp(c.k, on ? .62 : 1, .4, dt); this._guide(dt); this.birds.update(dt); this.story.update(dt); this.things.update(dt); this.critters.update(dt); this.fx.update(dt); this.cam.update(dt); this.world.nature.foot?.value?.set?.(P.pos.x, P.pos.y, P.pos.z, .45);
-    if (this.nightK === 1 && this.sunBase) { this.moonIn = damp(this.moonIn ?? 1, Math.hypot(this.R.cam.position.x, this.R.cam.position.z) < 9.4 ? .30 : 1, 2, dt); U.uSunCol.value.copy(this.sunBase).multiplyScalar(this.moonIn); } this.sky.u.uLiftK.value = this.lift * 9; this.sky.puffU.uLiftY.value = -this.lift * 26; this.sound.wind(this.indoor() ? .012 : .03);
+    if (this.nightK === 1 && this.sunBase) { const cp = this.R.cam.position, w = Math.hypot(cp.x, cp.z) < 9.4 ? .22 : 1; this.moonIn = cp.distanceTo(this.camWas ??= cp.clone()) > 3 ? w : damp(this.moonIn ?? w, w, 2, dt); this.camWas.copy(cp); U.uSunCol.value.copy(this.sunBase).multiplyScalar(this.moonIn); } this.sky.u.uLiftK.value = this.lift * 9; this.sky.puffU.uLiftY.value = -this.lift * 26; this.sound.wind(this.indoor() ? .012 : .03);
   }
   draw(dt) { this.birds.draw(this.R.cam); this.R.render(dt); }
 }

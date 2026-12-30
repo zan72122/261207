@@ -1,6 +1,6 @@
 // 三人称カメラ。ドラッグでどちらへも回せる。壁と幹をよけ、見せ場では決まった構図へ寄る
 import * as THREE from 'three';
-import { wallT } from './nav.js';
+import { postT, wallT } from './nav.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)); const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 const PILLARS = [[0, 0, .95, 6], [-34.1, 0, 1.35, 4.5]];
@@ -18,7 +18,7 @@ export class Cam {
     if (this.free > .02) { this.yaw += this.vy * Math.exp(-this.free * 7) * .9; if (this.free > .6) this.vy = 0; }
     this.wide = damp(this.wide, G.wideWant ?? 0, 1.2, dt); const base = (inside ? 4.1 : 4.7) + this.wide * (inside ? 1.5 : 3.2); const h = .92 + this.wide * .55; const t = V(pos.x, pos.y + h, pos.z); if (!this.init) { this.tgt.copy(t); this.init = 1; } this.tgt.x = damp(this.tgt.x, t.x, 9, dt); this.tgt.y = damp(this.tgt.y, t.y, 5, dt); this.tgt.z = damp(this.tgt.z, t.z, 9, dt);
     const pitch = this.pitch - this.wide * .10, cp = Math.cos(pitch), d = V(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp); let lim = base * (pitch < 0 ? 1 + pitch * .7 : 1);
-    { const w = wallT(this.tgt, d, 15, .62, 8.5); if (w < lim + .55) lim = Math.max(.9, w - .55); }
+    { const pt = postT(this.tgt, d), w = Math.min(wallT(this.tgt, d, 15, .62, 8.5), pt); if (w < lim + .55) lim = Math.max(.9, w - .55); /* 柱が近すぎるときは、柱のない側へそっと回りこむ */ if (pt < 3 && this.free > .5) { const e = .12, D = (q) => postT(this.tgt, V(Math.sin(this.yaw + q) * cp, d.y, Math.cos(this.yaw + q) * cp)); let s = 0; for (let k = 1; k < 9 && !s; k++) s = D(e * k) > 5 ? 1 : D(-e * k) > 5 ? -1 : 0; this.yaw += s * dt * 1.1; } }
     for (const [x, z, r, top] of PILLARS) { const ox = this.tgt.x - x, oz = this.tgt.z - z; if (Math.hypot(ox, oz) > 14) continue; const b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - r * r, a = d.x * d.x + d.z * d.z, q = b * b - a * c; if (q > 0 && c > 0) { const s = (-b - Math.sqrt(q)) / a; if (s > 0 && s < lim + .3 && this.tgt.y + d.y * s < top) lim = Math.max(.9, s - .3); } }
     if (d.y < 0) { const g = G.nav.height(this.tgt.x, this.tgt.z) + .28; const m = (g - this.tgt.y) / d.y; if (m > 0 && m < lim) lim = Math.max(.7, m); }
     this.d = lim < this.d ? damp(this.d, lim, 16, dt) : damp(this.d, lim, 2.2, dt); if (this.d > lim + .02) this.d = lim + .02;

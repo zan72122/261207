@@ -74,7 +74,7 @@ def pack(work, out):
     os.makedirs(out, exist_ok=True); Image.fromarray(enc(np.maximum(img, 0))).save(f'{out}/light.webp', quality=92, method=6)
     blob = bytearray(); meshes = []
     # 動く部品：焼いたときの姿勢で影になる所にも、最低限の光を残す
-    floor = {'node:clamUp': (.55, .40, .02), 'node:clamLow': (.55, .40, .02), 'node:arm0': (.7, .4, .30), 'node:arm1': (.7, .4, .30), 'node:arm2': (.7, .4, .30), 'node:armCore': (.7, .4, .30), 'node:ring': (.30, .16, .22)}
+    floor = {'node:clamUp': (.55, .40, .02), 'node:clamLow': (.55, .40, .02), 'node:arm0': (.42, .22, .10), 'node:arm1': (.42, .22, .10), 'node:arm2': (.42, .22, .10), 'node:armCore': (.42, .22, .10), 'node:ring': (.30, .16, .22)}
     for p, o in zip(sc.patches, off):
         if p.group in floor: pt[o:o + len(p.pos)] = np.maximum(pt[o:o + len(p.pos)], floor[p.group])
     def put(a, t):
