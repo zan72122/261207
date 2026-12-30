@@ -111,7 +111,7 @@ def hair_weights(V, root):
 SKIN = ok(.885, .060, 52); BLUSH = ok(.76, .115, 28); LIP = ok(.66, .135, 20); LINE = ok(.33, .055, 40)
 def head_color(V, N):
     x, y, z = V.T; ax = np.abs(x); C = np.tile(SKIN, (len(V), 1)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .50*np.exp(-(((ax-4.7)/1.9)**2+((y+3.5)/1.35)**2))*(z > 3)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .20*np.exp(-((x/.9)**2+((y+3.2)/.7)**2))*(z > 8)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .30*(ax > 8.0)*(y < 2)*(y > -4))
-    up = np.exp(-((y-(m_up(x)+.20))/.24)**4)*(ax < MW*.98); lo = np.exp(-((y-(m_lo(x)-.25))/.28)**4)*(ax < MW*.90); C = lerp(C, np.tile(LIP, (len(V), 1)), np.clip((up*ss(MW, MW*.75, ax)+lo*ss(MW*.95, MW*.6, ax)), 0, 1)*.62*(z > 6.6)); C = lerp(C, np.tile(ok(.47, .125, 20), (len(V), 1)), np.clip(np.exp(-((y-m_up(x)-.02)/.085)**2)+np.exp(-((y-m_lo(x)+.02)/.085)**2), 0, 1)*ss(MW*1.10, MW*.98, ax)*.80*(z > 6.0)); ins = (y < m_up(x)+.02) & (y > m_lo(x)-.02) & (ax < MW*1.02) & (z > 5.6) & (z < 7.75); C[ins] = ok(.42, .11, 18)
+    up = np.exp(-((y-(m_up(x)+.20))/.24)**4)*(ax < MW*.98); lo = np.exp(-((y-(m_lo(x)-.25))/.28)**4)*(ax < MW*.90); C = lerp(C, np.tile(LIP, (len(V), 1)), np.clip((up*ss(MW, MW*.75, ax)+lo*ss(MW*.95, MW*.6, ax)), 0, 1)*.62*(z > 6.6)); C = lerp(C, np.tile(ok(.575, .125, 20), (len(V), 1)), np.clip(np.exp(-((y-m_up(x)-.02)/.085)**2)+np.exp(-((y-m_lo(x)+.02)/.085)**2), 0, 1)*ss(MW*1.10, MW*.98, ax)*.80*(z > 6.0)); ins = (y < m_up(x)+.02) & (y > m_lo(x)-.02) & (ax < MW*1.02) & (z > 5.6) & (z < 7.75); C[ins] = ok(.50, .12, 18)
     u = ax-EYE[0]; v = y-EYE[1]; r = L(V*A([0, 1, 1])+np.stack([ax, y*0, z*0], -1)-EYE); near = (r < ER+.55)*(z > 5.3); e = np.abs(v-lid_up(u)); lw = np.exp(-(e/.20)**2)*(np.abs(u) < 2.15)*(v > -.4); C = lerp(C, np.tile(LINE, (len(V), 1)), np.clip(lw*near*1.1, 0, 1)); e = np.abs(v-lid_lo(u)); C = lerp(C, np.tile(ok(.62, .08, 35), (len(V), 1)), np.exp(-(e/.13)**2)*near*(np.abs(u) < 2.05)*.55); C = lerp(C, np.tile(ok(.80, .075, 35), (len(V), 1)), np.exp(-((v-lid_up(u)-.55)/.45)**2)*near*.45); return C
 def lerp1(a, b, t): return a*(1-t)+b*t
 def head_morphs(V):
@@ -237,13 +237,10 @@ def _scales(u, v):   # うろこ（青海波）の段差 0..1
 # ---------- 飾り ----------
 def jewels():
     m = Mesh(); W = []
-    # かんむり：貝と真珠
-    a = np.linspace(-1.25, 1.25, 41); R = lambda y: (9.6, 10.45); c = A([0, 0, -1.0]); band = lambda a, y, o=0: A([np.sin(a)*(9.15+o), y-1.3*(1-np.cos(a))*1.2, np.cos(a)*(8.5+o)-1.0]); tilt = rotX(-.32); piv = A([0, 3, -1.]); tf = lambda p: (A(p)-piv)@tilt.T+piv
-    m.tube([tf(band(q, 8.2)) for q in a], .22, GOLD, 7); m.tube([tf(band(q, 7.55)) for q in a], .14, GOLD, 6)
-    for i, q in enumerate(np.linspace(-1.05, 1.05, 9)):
-        h = 2.5*np.exp(-(q/.62)**2)+.75; p = band(q, 8.3); t = band(q, 8.3+h, .15); m.tube([tf(p+(band(q+.09, 8.3)-p)), tf(p*.5+t*.5+(band(q+.05, 8.3)-p)*.9), tf(t)], .12, GOLD, 5); m.tube([tf(p-(band(q+.09, 8.3)-p)), tf(p*.5+t*.5-(band(q+.05, 8.3)-p)*.9), tf(t)], .12, GOLD, 5); m.sphere(tf(t+A([0, .25, 0])), .42 if i != 4 else .75, ok(.94, .02, 60), 12, a=0.)
-    for q in np.linspace(-1.2, 1.2, 15): m.sphere(tf(band(q, 7.88, .12)), .26, ok(.94, .02, 60), 8, a=0.)
-    sh = scallop_dish(1.15, 9, .25, (.86, .06, 30), (.93, .03, 60), n=3); d = sh.done(); q = d['V']@rotX(-PI/2+.15).T; q = q*A([1, 1, 1])+A([0, 9.35, 9.55]); m.V.append(A([tf(z) for z in q])); m.N.append(d['N']@rotX(-PI/2+.15).T@tilt.T); m.U.append(d['U']); c4 = d['C'].copy(); c4[:, 3] = .5; m.C.append(c4); m.X.append(d['X']*0); m.F.append(d['F']+m.n); m.n += len(d['V']); W.append(('head', m.n))
+    # 髪かざり：左の耳の上に、小さな帆立貝と真珠（かんむりは、さいごに海からもらう）
+    R = rotY(1.02)@rotX(-.20); c = R@A([0, 0, 10.55])+A([0, 3.4, -1.0]); sh = scallop_dish(1.75, 11, .26, (.84, .075, 28), (.95, .025, 60), n=3); d = sh.done(); q = d['V']@(R@rotZ(-.35)@rotX(PI/2)@rotY(PI)@rotX(0)).T; m.V.append(q+c); m.N.append(d['N']@(R@rotZ(-.35)@rotX(PI/2)@rotY(PI)).T); m.U.append(d['U']); c4 = d['C'].copy(); c4[:, 3] = .5; m.C.append(c4); m.X.append(d['X']*0); m.F.append(d['F']+m.n); m.n += len(d['V'])
+    for x, y, r in ((-1.7, -1.7, .46), (-.95, -2.2, .60), (0, -2.35, .74), (.95, -2.2, .60), (1.7, -1.7, .46)): m.sphere(c+R@rotZ(-.35)@A([x, y, .25]), r, ok(.94, .02, 60), 12, a=0.)
+    W.append(('head', m.n))
     # 首かざりのくさり、腕輪、胸の貝、耳の真珠
     t = np.linspace(0, 2*PI, 49)[:-1]
     for q in np.linspace(0, 2*PI, 30, endpoint=False): m.sphere(neckpt(q), .40, ok(.94, .02, 60), 8, a=0.)

@@ -58,7 +58,7 @@ void main(){ vec3 n=normalize(vN),V=cameraPosition-vW;V=normalize(V);if(dot(n,V)
  vec3 g=alb*(env*1.5+amb*.35)+uSunCol*L.sun*sh*ggx(n,V,uSunDir,.28)*alb*.35;c=mix(c,g+alb*lamp,gold*.75);c+=rimc*rim*.10;
 #elif defined(JEWEL)
  float pearl=step(vA,.05),gold=step(.75,vA);vec3 ir=.5+.5*cos(6.2831*(nv*.9+vec3(.1,.40,.72)));vec3 pc=mix(alb,ir,.18)*(amb*1.05+sun*sat((nl+.3)/1.3)+lamp)+env*(.10+.7*pow(1.-nv,4.));vec3 h=normalize(V+vec3(-.2,.9,.4));pc+=vec3(1.,.97,.9)*pow(sat(dot(n,h)),70.)*.8;vec3 g=alb*(env*1.7+amb*.4+lamp+sun*.25)+uSunCol*L.sun*sh*ggx(n,V,uSunDir,.22)*alb*.6;vec3 s=alb*(amb+sun*sat((nl+.3)/1.3)+lamp)+ir*env*.35;c=mix(mix(s,g,gold),pc,pearl);
- float cr=step(1.10,vL.y);c+=cr*uCrown*(pearl*.9+gold*.35)*vec3(1.,.86,.60)*(.75+.25*sin(uTime*3.+vL.x*40.));
+ c+=uCrown*pearl*vec3(1.,.90,.72)*.18*(.75+.25*sin(uTime*3.+vL.x*40.));
 #else
  c=alb*(amb+sun*sat((nl+.3)/1.3)+lamp);c+=env*.04;
 #endif
@@ -90,7 +90,7 @@ export class Hero {
     if (A) { const u = A.t / A.d, e = sm(0, .22, u) * sm(1, .80, u); if (A.n === 'turn') { const an = (A.dir ?? 1) * A.t * 2.3, R = .30, c0 = A.p, ax = [Math.cos(this.yaw), -Math.sin(this.yaw)]; for (const [k, o] of [['L', 1], ['R', -1]]) { const a = Math.sin(an + (o > 0 ? 0 : Math.PI)) * .55 + (o > 0 ? 0 : Math.PI); this.arm[k].t.set(c0[0] + ax[0] * Math.cos(a) * R, c0[1] + Math.sin(a) * R, c0[2] + ax[1] * Math.cos(a) * R); } gl = gr = e; lean += .10 * e; tw = Math.sin(an) * .13 * e; hx = .08 * e; }
       if (A.n === 'touch') { gr = e; this.arm.R.t.set(...A.p); lean += .13 * e; hx = .05 * e; }
       if (A.n === 'offer') { gl = gr = e; const f = [Math.sin(this.yaw), Math.cos(this.yaw)], r = [Math.cos(this.yaw), -Math.sin(this.yaw)]; for (const [k, o] of [['L', .13], ['R', -.13]]) this.arm[k].t.set(this.x + f[0] * .34 + r[0] * o, this.y + .82 + .12 * u, this.z + f[1] * .34 + r[1] * o); hx = -.10 * e; }
-      if (A.n === 'raise') { const k = sm(.02, .20, u) * sm(1, .86, u); gl = gr = k; const f = [Math.sin(this.yaw), Math.cos(this.yaw)], r = [Math.cos(this.yaw), -Math.sin(this.yaw)]; for (const [q, o] of [['L', .15], ['R', -.15]]) this.arm[q].t.set(this.x + f[0] * .10 + r[0] * o, this.y + 1.11, this.z + f[1] * .10 + r[1] * o); hx = -.10 * k; this.happy = Math.max(this.happy, .9 * k); open = .6 * k; }
+      if (A.n === 'raise') { const k = sm(.02, .20, u) * sm(1, .86, u); gl = gr = k; const f = [Math.sin(this.yaw), Math.cos(this.yaw)], r = [Math.cos(this.yaw), -Math.sin(this.yaw)]; for (const [q, o] of [['L', .205], ['R', -.205]]) this.arm[q].t.set(this.x + f[0] * .05 + r[0] * o, this.y + 1.36, this.z + f[1] * .05 + r[1] * o); hx = -.16 * k; this.happy = Math.max(this.happy, .9 * k); open = .6 * k; }
       if (A.n === 'cheer') { const k = e; arms.L = [-.25 * k, 0, 2.05 * k + arms.L[2] * (1 - k)]; arms.R = [-.25 * k, 0, -2.05 * k + arms.R[2] * (1 - k)]; fo.L = fo.R = -.45 * k; jump = Math.abs(Math.sin(A.t * 5.6)) * .13 * k; hx = -.16 * k; this.happy = Math.max(this.happy, .9 * k); open = .9 * k; }
       if (A.n === 'spin') { this.spin = sm(.05, .95, u) * Math.PI * 4; arms.L = [0, 0, .95 * e + .05]; arms.R = [0, 0, -.95 * e - .05]; fo.L = fo.R = -.15; hx = -.12 * e; this.happy = Math.max(this.happy, e); open = .6 * e; jump = .02 * e; } else this.spin = 0;
       if (A.n === 'wave') { arms.R = [-.35 * e, 0, -2.3 * e - .05]; fo.R = -.5 * e; b.foreR.userData.wz = Math.sin(A.t * 9) * .45 * e; this.happy = Math.max(this.happy, .7 * e); hz = .08 * e; open = .4 * e; }
@@ -111,6 +111,8 @@ export class Hero {
       if (j.back) { tv.setFromMatrixPosition(back); const d = (j.p.x - tv.x) * fx + (j.p.z - tv.z) * fz; if (d > -.065) { j.p.x -= fx * (d + .065); j.p.z -= fz * (d + .065); } }
       dir.copy(j.p).sub(pw).normalize(); const an = Math.acos(Math.min(1, Math.max(-1, dir.dot(rd)))), lm = j.lim[j.i]; if (an > lm) { tq.setFromUnitVectors(rd, dir); tq2.identity().slerp(tq, lm / an); dir.copy(rd).applyQuaternion(tq2); } const np = tv2.copy(dir).multiplyScalar(j.l).add(pw); j.v.addScaledVector(tv3.copy(np).sub(j.p), .35 / h * .25); j.p.copy(np); dir.applyQuaternion(tq.copy(pq).invert()); j.b.quaternion.setFromUnitVectors(j.dn, dir); j.b.updateMatrix(); j.b.matrixWorld.multiplyMatrices(par, j.b.matrix); }
   }
+  // かんむりをのせる場所（頭の骨に合わせて動く）
+  crownAt(o, s) { tm.makeRotationFromEuler(new THREE.Euler(-.12, 0, 0)).scale(tv.set(s, s, s)).setPosition(0, .186, -.006); o.matrixAutoUpdate = false; o.matrix.multiplyMatrices(this.b.head.matrixWorld, tm); o.matrixWorldNeedsUpdate = true; }
   handPos(k = 'R', o = new V3()) { return o.setFromMatrixPosition(this.b['hand' + k].matrixWorld); }
   headPos(o = new V3()) { return o.set(0, .09, 0).applyMatrix4(this.b.head.matrixWorld); }
 }

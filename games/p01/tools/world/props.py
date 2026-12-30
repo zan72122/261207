@@ -75,17 +75,34 @@ def scallop_dish(R, ribs=11, depth=.20, outer=(.80, .075, 32), inner=(.90, .030,
     e = ss(.86, 1, q); up = bst([X, yb+thick*R*(1-.75*e), Z], -1); dn = bst([X, yb-thick*R*.3, Z], -1)
     m.grid(up, C0, bst([X, Z], -1), 1., out=(0, 1, 0)); m.grid(dn, C1, bst([X, Z], -1), 0., out=(0, -1, 0)); rim = bst([up[:, -1], (up[:, -1]+dn[:, -1])/2+A([0, 0, .012*R]), dn[:, -1]], 1); m.grid(rim, ok(.90, .03, 50), out=('out', (0, 0, 0)))
     for s in (0, -1): m.grid(bst([up[s], dn[s]], 0), ok(.88, .035, 50), out=('out', (0, 0, 0)))
-    ear = .46*R; m.box((0, -.02*R, -R*1.0), (ear*2, .10*R, .30*R), ok(.80, .07, 36), .03*R); return m
-def conch(col1=(.86, .055, 45), col2=(.72, .11, 25), S=1.):
-    """巻貝。口は +x 方向へひらき、殻頂は -x 側"""
-    m = Mesh(); turns = 4.6; n = 150; t = np.linspace(0, 1, n); th = t*turns*2*PI; g = np.exp(3.15*(t-1)); seg = 26; ph = np.linspace(0, 2*PI, seg+1)[:, None]
-    rad = .50*g; ax = -2.15*(1-g**.92)-.05; rr = .46*g*(1+.62*ss(.90, 1, t)); knob = 1+.17*np.maximum(np.cos(th*4.0), 0)**3*ss(.25, .5, t)*(1-ss(.93, 1, t)); el = 1.32+.45*ss(.86, 1, t)
-    cy, cz = np.cos(th), np.sin(th); bulge = np.where(np.sin(ph) < 0, 1, 1)
-    u = np.cos(ph)*rr*1.0; w = np.sin(ph)*rr*el; kk = 1+(knob-1)*np.clip(np.cos(ph-2.4), 0, 1)**2; d = rad+u*kk; P = bst([ax+w*kk, d*cy, d*cz], -1); band = .5+.5*np.cos(ph*3+th*.0); spot = ss(.2, 1.2, fbm(bst([w*7, d*cy*7, d*cz*7], -1), 3, 5)*2)
-    C = lerp(ok(*col1), ok(*col2), np.clip(.30*band+.55*spot+.25*(1-g), 0, 1)*np.ones_like(d)); m.grid(P*S, C, closed=True, out=None)
-    if (m.N[-1].reshape(P.shape)*(P-bst([ax, rad*cy, rad*cz], -1)[None])).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
-    # 口の内側（桃色の真珠層）
-    e = P[:, -1]; c0 = e.mean(0); k = np.linspace(0, 1, 8)[None, :, None]; tang = A([0, -np.sin(th[-1]), np.cos(th[-1])]); fl = e[:, None]*(1-k**1.0*.75)+c0*(k*.75)-tang*(ss(0, 1, k)*.55*g[-1]); fl[:, 0] = e; lip = e+(e-c0)*.06+tang*.035; m.grid(bst([e, lip, e*.96+c0*.04+tang*.02], 1)*S, ok(.90, .055, 30), closed=True, out=tang); fl[:, 0] = e*.96+c0*.04+tang*.02; m.grid(fl*S, lerp(ok(.90, .06, 25), ok(.70, .13, 12), np.linspace(0, 1, 8)[None]*np.ones((seg+1, 1))), closed=True, out=tang); return m
+    # ちょうつがい：左右の耳（細い肋）と、まん中のふくらみ（殻頂）
+    u = np.linspace(-1, 1, 41)[:, None]; w = np.linspace(0, 1, 7)[None]; X = u*.40*R*(1-.10*w); Z = -R*1.02+w*R*(.20+.10*np.abs(u)**1.5)-.035*R*(1-np.abs(u)**2); Yr = .010*R*np.cos(u*34)*(1-w)-.02*R*w; C = ok(outer[0]+.06+.03*np.cos(u*34)*np.ones_like(w), outer[1]*.75, outer[2])
+    for sg, o in ((1, .022*R), (-1, -.022*R)): m.grid(bst([X, Yr*np.ones_like(X)+o-.03*R, Z*np.ones_like(X)], -1), C, bst([X, Z*np.ones_like(X)], -1), out=(0, sg, 0))
+    e = bst([X[:, 0], Yr[:, 0], (Z*np.ones_like(X))[:, 0]], -1); m.grid(bst([e+[0, -.008*R, 0], e+[0, -.03*R, -.014*R], e+[0, -.052*R, 0]], 1), ok(.90, .035, 50), out=(0, 0, -1))
+    m.sphere((0, -.055*R, -.90*R), .13*R, lambda D: ok(outer[0]+.05+.03*np.cos(D[..., 0]*22), outer[1]*.8, outer[2]), 20, sq=(1.15, .55, 1.1)); return m
+def spiral(turns, W, rc, ar, L, n, seg, el=1., prof=None, ts=None):
+    """巻貝の骨格。1巻きで W 倍に育つ。軸は x、殻頂は -x、口は +z を向く（口の中心は y>0 側）。
+    rc=巻きの中心までの距離, ar=管の太さ, L=口から殻頂までの長さ（口での大きさを 1 とした比）"""
+    t = np.linspace(0, 1, n) if ts is None else ts; th = 2*PI*turns*(t-1); g = W**(turns*(t-1)); ph = np.linspace(0, 2*PI, seg+1)[:, None]; k, e, dx, dr = prof(t, th, ph) if prof else (1., el, 0., 0.)
+    d = rc*g+(np.cos(ph)*ar*k+dr)*g; x = -L*(1-g)+(np.sin(ph)*ar*e*k+dx)*g; return t, th, g, ph, bst([x, d*np.cos(th), d*np.sin(th)], -1), bst([-L*(1-g), rc*g*np.cos(th), rc*g*np.sin(th)], -1)
+def conch(base=(.945, .026, 85), flame=(.80, .088, 62), dark=(.66, .080, 52), inner=(.93, .050, 72), deep=(.82, .088, 64), S=1., n=210, seg=44):
+    """ほら貝：重なりあう巻き、肩のこぶ、らせんの筋、火炎もよう、反りかえった口。口は +z、殻頂は -x、前の水管は +x"""
+    m = Mesh(); T, WW, rc, ar, L = 6.6, 1.60, .40, .47, 2.15
+    def prof(t, th, ph):
+        f = ss(.945, 1, t); out = np.clip(np.cos(ph), 0, 1); so = np.sin(ph); sh = np.exp(-((ph-(2*PI-.95))/.42)**2); kn = np.clip(np.cos(th*9/2+.0), 0, 1)**2; big = ss(.35, .62, t)*(1-.85*f)
+        cord = np.cos(ph*11)*ss(-.35, .25, np.cos(ph))*(1-.8*f); vx = np.exp(-(((th/(2*PI)*1.5) % 1-.5)/.055)**2)*ss(.3, .5, t)*(1-ss(.88, .92, t))
+        k = 1+.10*sh+.17*sh*kn*big+.020*cord+.045*vx*ss(-.2, .5, np.cos(ph))+f*(.30*out**1.2+.10*np.clip(-so, 0, 1)); e = 1.22+f*(.18+.50*np.clip(so, 0, 1)**2); return k, e, f*.10, f*.10*out
+    t, th, g, ph, P, C0 = spiral(T, WW, rc, ar, L, n, seg, prof=prof)
+    co = .5+.5*np.cos(ph*11); nz = fbm(bst([th*np.ones_like(ph)*1.1, ph*1.6+0*th, 0*ph+0*th], -1), 3, 5); fl = ss(.52, .86, .5+.5*np.cos(th*5.5+1.1*np.sin(ph*2+.5)+2.2*nz))*ss(-.5, .3, np.cos(ph)); C = lerp(ok(*base), ok(*flame), np.clip(fl*(.55+.45*co), 0, 1)); C = lerp(C, ok(*dark), np.clip(ss(.60, .95, fl)*(1-co)*.75, 0, 1)); C = lerp(C, ok(.86, .055, 30), (1-ss(.05, .42, t))*.55*np.ones_like(ph)); C = C*(1-.16*np.clip(-np.cos(ph)*1.2+.1, 0, 1))[..., None]
+    m.grid(P*S, C, bst([ph/6.283+0*t, t*6+0*ph], -1), closed=True, out=None)
+    if (m.N[-1].reshape(P.shape)*(P-C0[None])).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
+    # 口：ふちの厚み → 内側のなめらかな面が奥へ巻きこんでいく
+    e = P[:, -1]; c0 = C0[-1]+A([.10, .06, 0]); tg = A([0, 0, 1.]); ph1 = ph[:, 0]; wv = .022*np.cos(ph1*13)*ss(-.6, .2, np.cos(ph1)); lip = e+(e-c0)*(.050+wv)[:, None]+tg*(.030+wv*.6)[:, None]; bar = ss(.1, .9, np.cos(ph1*13))*ss(-.4, .3, np.cos(ph1))
+    q = np.linspace(0, 1, 5); R = [e, (e+lip)/2+tg*.004, lip, e+(c0-e)*.07+tg*.036, e+(c0-e)*.14+tg*.006]; Cl = lerp(ok(*base)*np.ones((seg+1, 5, 3)), ok(*flame)*np.ones((seg+1, 5, 3)), np.clip(bar[:, None]*A([.9, .9, .8, .35, .1]), 0, 1)); m.grid(bst(R, 1)*S, Cl, closed=True, out=tg)
+    b = np.concatenate([np.linspace(1, .955, 9), np.linspace(.945, .80, 9)]); w = np.linspace(0, 1, 18); _, th2, g2, _, Po, mid = spiral(T, WW, rc, ar, L, 0, seg, prof=prof, ts=b); I = mid[None]+(Po-mid[None])*(.86-.06*w)[None, :, None]; I[:, 0] = R[-1]
+    ci = lerp(ok(*inner)*np.ones((seg+1, 18, 3)), ok(*deep)*np.ones((seg+1, 18, 3)), ss(.0, .55, w)[None]*np.ones((seg+1, 1)))*(1-.42*ss(.35, 1, w))[None, :, None]; m.grid(I*S, ci, closed=True, out=None); N2 = m.N[-1].reshape(I.shape)
+    if (N2*(I-mid[None])).sum() > 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
+    m.grid(bst([I[:, -1], np.broadcast_to(I[:, -1].mean(0), I[:, -1].shape)], 1)*S, ok(*deep)*.35, closed=True, out=(0, .5, 1)); return m
 def starfish(R=1., col=(.80, .13, 78), col2=(.88, .10, 92)):
     m = Mesh(); n = 80; q = np.linspace(0, 1, 14)[None]; a = np.linspace(0, 2*PI, n+1)[:, None]; k = np.abs(((a/(2*PI)*5) % 1)-.5)*2; arm = .36+.64*ss(.18, 1, k)**2.1; r = q*arm*R; ridge = (1-q**2.2)*.20*R*(.65+.35*ss(.3, 1, k)); bump = .012*R*np.cos(q*42)*ss(.5, 1, k)*(1-q)
     for s in (1, -1): P = bst([np.sin(a)*r, s*(ridge*(1 if s > 0 else .35)+(bump if s > 0 else 0)), np.cos(a)*r], -1); m.grid(P, lerp(ok(*col), ok(*col2), np.clip(ss(.55, 1, k)*(1-q)+.35*np.cos(q*42), 0, 1)), closed=True, out=(0, s, 0))
@@ -142,16 +159,68 @@ def kelp(seed, h=9., col=(.46, .080, 118), tip=(.70, .10, 105)):
     return m
 # ---------- 仕掛け ----------
 BZ = ok(.62, .085, 72); VG = ok(.58, .060, 178); GD = ok(.80, .115, 85); LS = ok(.83, .028, 82)
+def patina(P, seed=0, k=6.):
+    """青銅の色むら：くぼみは緑青、出た所はみがかれた金"""
+    n = fbm(P*k, 3, 31+seed); return np.clip(.42+.9*n, 0, 1)
+def bz(P, hi=0., seed=0, k=6.): q = patina(P, seed, k); return lerp(lerp(ok(.60, .080, 74), ok(.60, .055, 176), ss(.45, .95, q)*.62), GD, np.clip(np.asarray(hi)*np.ones(q.shape), 0, 1))
+def turned(m, p0, p1, prof, seg=14, hi=None, seed=0):
+    """p0→p1 の軸に沿うろくろ挽き。prof: [(半径, 位置0..1)]"""
+    p0, p1 = A(p0, float), A(p1, float); d = p1-p0; L = np.linalg.norm(d); d = d/L; u = np.cross(d, [0, 0, 1.] if abs(d[2]) < .9 else [1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(d, u); pr = A(prof, float); t = np.linspace(0, 2*PI, seg+1)[:, None, None]; c = p0+d*(pr[:, 1:]*L); G = c[None]+(np.cos(t)*u+np.sin(t)*v)*pr[None, :, :1]; mid = c[None]; C = bz(G, 0 if hi is None else np.interp(pr[:, 1], *hi)[None], seed); m.grid(G, C, bst([t[..., 0]*.1, pr[None, :, 1]*L], -1), closed=True)
+    if (m.N[-1].reshape(G.shape)*(G-mid)).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
 def valve():
-    """水門の輪：波と星のかたち。回転軸は +z"""
-    m = Mesh(); a = np.linspace(0, 2*PI, 73)
-    P = bst([np.cos(a)*(.50+.018*np.cos(a*12)), np.sin(a)*(.50+.018*np.cos(a*12)), 0*a], -1); an = np.linspace(0, 2*PI, 13)[None, :, None]; N = bst([np.cos(a), np.sin(a), 0*a], -1)[:, None]; G = P[:, None]+(N*np.cos(an)+A([0, 0, 1.])*np.sin(an))*.052; m.grid(G, BZ, bst([a[:, None]*.5, an[..., 0]*.05], -1), closed=True)
-    if (m.N[-1].reshape(G.shape)*(G-P[:, None])).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
+    """水門の輪。みがかれた金の外輪、縄目のかざり、ろくろ挽きの支え、まん中に帆立貝。回転軸は +z"""
+    m = Mesh(); a = np.linspace(0, 2*PI, 97)[:, None]; er = lambda q: bst([np.cos(a), np.sin(a), 0*a], -1)
+    sec = A([(-.046, -.026), (-.050, 0), (-.046, .026), (-.030, .040), (-.018, .034), (0, .046), (.018, .034), (.030, .040), (.048, .026), (.054, 0), (.048, -.026), (.030, -.040), (0, -.044), (-.030, -.040), (-.046, -.026)]); rr = .50+sec[None, :, 0]; zz = sec[None, :, 1]+.007*np.cos(a*48)*(np.abs(sec[None, :, 0]) < .012)*(sec[None, :, 1] > 0); G = bst([np.cos(a)*rr, np.sin(a)*rr, zz], -1); hi = ss(.02, .05, np.abs(sec[None, :, 0]))*.35+.55*(np.abs(sec[None, :, 0]) < .012)*(sec[None, :, 1] > 0); m.grid(G, bz(G, hi*np.ones_like(a)), bst([a*.5, zz*np.ones_like(a)], -1), closed=True)
+    if (m.N[-1].reshape(G.shape)*(G-bst([np.cos(a), np.sin(a), 0*a], -1)*.5)).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
     for i in range(6):
-        b = i*PI/3; d = A([np.cos(b), np.sin(b), 0]); m.tube([d*.10, d*.28, d*.49], [.040, .030, .036], BZ, 10); m.tube([d*.49, d*.60, d*.68], [.034, .030, .046], GD, 10); m.sphere(d*.70, .058, GD, 12)
-    s = starfish(.23, (.80, .12, 80), (.88, .10, 92)); m.add(s, rotX(PI/2), (0, 0, .055)); m.lathe([(0, -.10), (.10, -.10), (.125, -.05), (.12, .03), (.08, .06), (0, .07)], BZ, 20, axis='z'); m.lathe([(.045, -.45), (.045, -.05)], BZ, 14, axis='z'); return m
+        b = i*PI/3; d = A([np.cos(b), np.sin(b), 0]); turned(m, d*.13, d*.46, [(.034, 0), (.036, .06), (.024, .12), (.020, .24), (.030, .42), (.036, .52), (.030, .62), (.020, .80), (.026, .90), (.036, .96), (.036, 1)], 12, ([0, .4, .52, .64, 1], [.1, .1, .75, .1, .3]), i)
+        turned(m, d*.545, d*.80, [(.034, 0), (.036, .06), (.022, .12), (.019, .20), (.027, .40), (.032, .60), (.030, .78), (.022, .88), (.026, .92), (.030, .96), (.022, 1.0), (.0, 1.03)], 14, ([0, .15, .4, 1], [.3, .2, .95, 1]), i+9)
+    m.lathe([(0, -.10), (.13, -.10), (.150, -.075), (.150, -.03), (.135, -.015), (.140, .0), (.150, .02), (.140, .045), (.10, .055), (0, .055)], lambda t, h, r: bz(bst([np.cos(t)*r, np.sin(t)*r, h], -1), .5*ss(.140, .150, r)), 32, axis='z')
+    d = scallop_dish(.115, 9, .30, (.84, .105, 86), (.90, .09, 90), 1.22, 3); m.add(d, A([[1, 0, 0], [0, 0, 1], [0, -1, 0]]).T@rotY(PI), (0, .0, .105)); m.lathe([(.045, -.45), (.045, -.05)], bz(np.zeros((25, 2, 3))), 24, axis='z'); return m
 def valve_post():
-    m = Mesh(); m.lathe([(.34, 0), (.36, .05), (.34, .12), (.24, .18), (.17, .30), (.145, .60), (.17, .82), (.24, .92), (.25, 1.0), (.20, 1.08), (0, 1.12)], LS, 28, mod=lambda t, h, r: r*(1+.05*np.cos(t*10)*ss(.18, .3, h)*(1-ss(.7, .85, h)))); m.lathe([(.12, -.16), (.15, -.12), (.15, .10), (.12, .16), (0, .165)], BZ, 24, axis='z', c=(0, .98, .06)); return m
+    """水門の台：石の柱。八枚の貝のひだの足、ふくらんだ胴、青銅の軸受け"""
+    m = Mesh(); H = [(.0, .0), (.40, 0), (.415, .03), (.405, .075), (.355, .095), (.350, .115), (.372, .14), (.365, .175), (.30, .20), (.235, .25), (.190, .33), (.170, .44), (.165, .56), (.175, .66), (.200, .73), (.225, .765), (.222, .80), (.200, .815), (.215, .84), (.265, .875), (.285, .92), (.285, .985), (.270, 1.03), (.235, 1.075), (.17, 1.11), (.09, 1.13), (0, 1.135)]
+    P2 = []; 
+    for k in range(len(H)-1): 
+        for t in ((0, .5) if k > 0 else (0,)): P2.append((H[k][0]*(1-t)+H[k+1][0]*t, H[k][1]*(1-t)+H[k+1][1]*t))
+    P2.append(H[-1]); foot = lambda h: ss(.20, .24, h)*(1-ss(.60, .72, h))
+    def mod(t, h, r): return r*(1+.055*np.abs(np.cos(t*6))**.7*foot(h)-.03*foot(h)+.020*np.cos(t*24)*ss(.10, .13, h)*(1-ss(.17, .20, h))+.022*np.cos(t*16)*ss(.84, .90, h)*(1-ss(.98, 1.03, h)))
+    def col(t, h, r): P = bst([np.cos(t)*r, h, np.sin(t)*r], -1); n = fbm(P*5, 4, 61); al = np.clip(1.1*ss(.30, .0, h)+.6*n, 0, 1); gr = np.abs(np.cos(t*6))**.7*foot(h); c = lerp(ok(.80, .030, 80), ok(.88, .022, 86), np.clip(.5+n+.4*gr, 0, 1)); return lerp(c, ok(.60, .045, 165), al*.55)
+    m.lathe(P2, col, 72, mod=mod)
+    m.lathe([(.0, -.20), (.12, -.20), (.150, -.17), (.150, -.05), (.135, -.03), (.135, .05), (.155, .07), (.160, .18), (.145, .215), (.09, .225), (0, .225)], lambda t, h, r: bz(bst([np.cos(t)*r, np.sin(t)*r, h], -1), .6*ss(.148, .16, r)), 32, axis='z', c=(0, .98, .06)); return m
+def cradle():
+    """泉の巻貝をのせる石の台。ひだのある杯"""
+    m = Mesh(); H = [(0, 0), (.62, 0), (.64, .04), (.63, .10), (.56, .13), (.55, .16), (.575, .19), (.56, .225), (.44, .27), (.36, .34), (.335, .42), (.36, .48), (.42, .52), (.40, .55), (.46, .60), (.60, .70), (.70, .79), (.735, .84), (.72, .87), (.66, .865), (.50, .78), (.30, .72), (0, .70)]; pr = np.repeat(A(H), 2, 0)[:-1]; pr[1::2] = (A(H)[:-1]+A(H)[1:])/2
+    up = lambda h, r: ss(.56, .74, h)*ss(.3, .5, r)
+    def col(t, h, r): P = bst([np.cos(t)*r, h, np.sin(t)*r], -1); n = fbm(P*3.4, 4, 71); c = lerp(ok(.80, .030, 80), ok(.90, .022, 86), np.clip(.5+n+.4*np.cos(t*14)*up(h, r), 0, 1)); return lerp(c, ok(.58, .050, 168), np.clip(.9*ss(.22, 0, h)+.7*n, 0, 1)*.5)
+    m.lathe(pr, col, 84, mod=lambda t, h, r: r*(1+.055*np.cos(t*14)*up(h, r)+.022*np.cos(t*28)*ss(.14, .17, h)*(1-ss(.20, .23, h)))); return m
+def pulley(D=.97):
+    """くさりの滑車。壁（-z 側、D だけ奥）から出た腕と、溝のある車。車の軸は x、中心が原点"""
+    m = Mesh(); m.lathe([(0, -.075), (.21, -.075), (.225, -.06), (.215, -.035), (.175, -.012), (.175, .012), (.215, .035), (.225, .06), (.21, .075), (0, .075)], lambda t, h, r: bz(bst([h, np.cos(t)*r, np.sin(t)*r], -1), .5*ss(.20, .22, r)), 40, axis='x')
+    for s in (-1, 1):
+        m.tube([(s*.115, .0, .06), (s*.115, .0, 0), (s*.115, -.06, -.40), (s*.115, -.22, -D)], [.040, .046, .042, .050], bz(np.zeros((4, 3))), 12); m.sphere((s*.13, 0, 0), .062, GD, 16, sq=(.8, 1, 1))
+    m.lathe([(0, -.05), (.23, -.05), (.25, -.02), (.25, .02), (.21, .05), (0, .055)], lambda t, h, r: bz(bst([np.cos(t)*r, np.sin(t)*r, h], -1), .4*ss(.22, .25, r)), 36, axis='z', c=(0, -.19, .02-D)); m.lathe([(.085, 0), (.15, 0), (.175, .02), (.155, .055), (.12, .06), (.085, .02), (.080, -.10)], lambda t, h, r: bz(bst([np.cos(t)*r, np.sin(t)*r, h], -1), .4*ss(.14, .17, r)), 30, axis='z', c=(0, .19, .005-D)); m.lathe([(0, 0), (.10, 0)], ok(.10, .02, 220), 20, axis='z', c=(0, .19, .010-D)); return m
+def crown():
+    """さいごのかんむり。金の輪に、貝・珊瑚・ヒトデ・真珠。輪の半径 1、輪の下が y=0、正面 +z"""
+    m = Mesh(); G2 = ok(.84, .115, 86); n = 96; a = np.linspace(0, 2*PI, n+1)[:, None]; PE = ok(.95, .022, 62)
+    pr = A([(.94, .02), (1.02, .0), (1.06, .05), (1.02, .10), (1.03, .20), (1.02, .27), (1.06, .32), (1.02, .37), (.94, .35), (.93, .18), (.94, .02)]); G = bst([np.sin(a)*pr[None, :, 0], pr[None, :, 1]*np.ones_like(a), np.cos(a)*pr[None, :, 0]], -1); m.grid(G, lerp(G2*np.ones(G.shape), ok(.74, .115, 74), ss(.05, .0, np.abs(pr[None, :, 1]-.19)-.05)*.6*np.ones_like(a)), bst([a*.3, pr[None, :, 1]*np.ones_like(a)], -1), closed=True)
+    if (m.N[-1].reshape(G.shape)*(G-bst([np.sin(a), 0*a+.18, np.cos(a)], -1))).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
+    at = lambda q, r, y: A([np.sin(q)*r, y, np.cos(q)*r])
+    for i in range(20): m.sphere(at(i*PI/10, 1.03, .185), .072 if i % 2 else .05, PE, 12)
+    for i in range(10):   # 弓なりの金の線と、先の真珠
+        q0 = i*PI/5; q = q0+PI/10; h = .62+.22*np.cos(q); t = np.linspace(0, 1, 9)
+        for s in (-1, 1): m.tube([at(q+s*(PI/10)*(1-k)**1.6, 1.0+.10*np.sin(k*PI*.5), .33+h*np.sin(k*PI/2)) for k in t], np.interp(t, [0, 1], [.045, .030]), G2, 8)
+        m.sphere(at(q, 1.11, .37+h), .098, PE, 16)
+    def put(d, q, y, r, lean, sc):   # 部品を輪の上に立てる（部品の上 = y、正面 = z）
+        L = rotY(q)@rotX(lean); m.add(d, L*sc, at(q, r, y))
+    d = scallop_dish(1., 11, .30, (.80, .095, 30), (.95, .030, 60), 1.25, 3); m.add(d, (rotX(PI/2-.12)@rotX(PI))*.62, at(0, 1.02, .82)); m.sphere(at(0, 1.10, .56), .17, PE, 20)
+    st = starfish(1., (.82, .125, 78), (.93, .08, 88)); m.add(st, rotX(PI/2-.12)*.30, at(0, 1.00, 1.42))
+    for s in (-1, 1): m.add(st, rotY(s*2.05)@rotX(PI/2-.1)*.38, at(s*2.05, 1.04, .72))
+    put(staghorn(12, 1., (.76, .14, 10), (.95, .05, 50), 5), 1.10, .26, 1.0, .06, .86)
+    c2 = conch((.88, .050, 225), (.66, .120, 243), (.52, .125, 256), (.95, .030, 75), (.88, .060, 55), n=100, seg=20); m.add(c2, rotY(-1.08)@rotX(-.05)@rotZ(-PI/2)*.40, at(-1.08, .98, .86)); return m
+def tray():
+    """宝をのせてかかげる、金のふちの真珠貝の盆"""
+    m = scallop_dish(1., 13, .16, (.84, .100, 84), (.95, .022, 60), 1.28, 6, .05); return m
 def sluice():
     m = Mesh(); 
     for i in range(5): m.box((-.44+.22*i, .60, 0), (.215, 1.20, .09), ok(.50+.02*(i % 2), .045, 60), .02)
@@ -175,11 +244,11 @@ def bucket():
     m = Mesh(); m.lathe([(0, -.42), (.36, -.42), (.42, -.36), (.45, .10), (.48, .30), (.50, .34), (.47, .36), (.42, .30), (.39, -.32), (0, -.34)], BZ, 32, mod=lambda t, h, r: r*(1+.02*np.cos(t*16)*(h > -.3)*(r > .3)))
     for y in (-.22, .16): a = np.linspace(0, 2*PI, 33)
     m.tube([(-.47, .30, 0), (-.40, .62, 0), (-.16, .84, 0), (0, .88, 0), (.16, .84, 0), (.40, .62, 0), (.47, .30, 0)], .030, GD, 9); return m
-def door_blade(R=5.35, w=.30, ribs=1):
+def door_blade(R=6.45, w=.30, ribs=1):
     """扇のようにたたまれる貝の一枚。根元(0,0)から +y へ。"""
-    m = Mesh(); u = np.linspace(-1, 1, 11)[:, None]; v = np.linspace(.05, 1, 18)[None]; X = np.sin(u*w*.62)*v*R; Y = np.cos(u*w*.62)*v*R+(-.12*u*u*ss(.8, 1, v)); hg = .16*np.cos(u*PI/2)*ss(.02, .35, v)+.30*np.sin(np.clip(v, 0, 1)*PI*.7); gr = .5+.5*np.sin(v*60); C = lerp(ok(.86, .050, 40), ok(.74, .115, 20), np.clip((.5-.5*np.cos(u*PI/2)**1.0*1.2)+.12*gr+.30*(1-v), 0, 1)); C2 = lerp(ok(.92, .028, 80), ok(.86, .05, 10), np.clip(1-v, 0, 1)*np.ones_like(u))
-    m.grid(bst([X, Y, hg], -1), C, bst([X, Y], -1), 0., out=(0, 0, 1)); m.grid(bst([X, Y, hg-.07], -1), C2, bst([X, Y], -1), 1., out=(0, 0, -1)); e = bst([X[:, -1], Y[:, -1], hg[:, -1]], -1); m.grid(bst([e, e+[0, .035, -.035], e+[0, 0, -.07]], 1), ok(.93, .03, 70), out=(0, 1, 0))
-    for s in (0, -1): e = bst([X[s], Y[s], hg[s]], -1); m.grid(bst([e, e+[0, 0, -.07]], 0), ok(.90, .035, 60), out=(-1 if s == 0 else 1, 0, 0))
+    m = Mesh(); u = np.linspace(-1, 1, 13)[:, None]; v = np.linspace(.05, 1, 46)[None]; X = np.sin(u*w*.62)*v*R; Y = np.cos(u*w*.62)*v*R+(-.12*u*u*ss(.8, 1, v)); hg = .13*np.cos(u*PI/2)*ss(.02, .35, v)+.20*np.sin(np.clip(v, 0, 1)*PI*.7)+.012*np.cos(v*78)*ss(.12, .3, v); gr = .5+.5*np.sin(v*78+PI/2); C = lerp(ok(.92, .038, 62), ok(.78, .100, 34), np.clip((.5-.5*np.cos(u*PI/2)**1.0*1.2)+.12*gr+.30*(1-v), 0, 1)); C2 = lerp(ok(.92, .028, 80), ok(.86, .05, 10), np.clip(1-v, 0, 1)*np.ones_like(u))
+    m.grid(bst([X, Y, hg], -1), C, bst([X, Y], -1), 0., out=(0, 0, 1)); m.grid(bst([X, Y, hg-.06], -1), C2, bst([X, Y], -1), 1., out=(0, 0, -1)); e = bst([X[:, -1], Y[:, -1], hg[:, -1]], -1); m.grid(bst([e, e+[0, .035, -.035], e+[0, 0, -.06]], 1), ok(.93, .03, 70), out=(0, 1, 0))
+    for s in (0, -1): e = bst([X[s], Y[s], hg[s]], -1); m.grid(bst([e, e+[0, 0, -.06]], 0), ok(.90, .035, 60), out=(-1 if s == 0 else 1, 0, 0))
     return m
 def oyster_half(R=1.9, top=True):
     """真珠の大貝。蝶つがいは -z。top は上ふた"""
@@ -195,16 +264,28 @@ def crab():
         m.tube([(s*.12, .10, .08), (s*.20, .13, .15), (s*.19, .16, .22)], [.024, .024, .03], red, 7, X=np.tile([0, s, 0, 0], (3, 1)).astype(float)); m.sphere((s*.185, .185, .26), .062, red, 12, sq=(.75, .75, 1.1), X=(0, s, 0, 0)); m.tube([(s*.16, .20, .30), (s*.15, .215, .345)], [.024, .012], lt, 6, X=np.tile([0, s, 0, 0], (2, 1)).astype(float)); m.tube([(s*.205, .19, .30), (s*.20, .195, .35)], [.022, .012], lt, 6, X=np.tile([0, s, 0, 0], (2, 1)).astype(float))
         m.tube([(s*.05, .17, .09), (s*.055, .235, .105)], .014, red, 6); m.sphere((s*.056, .255, .108), .036, ok(.96, .01, 90), 12); m.sphere((s*.058, .260, .132), .021, ok(.18, .03, 280), 10); m.sphere((s*.064, .269, .148), .007, ok(.97, .01, 90), 6)
     m.tube([(-.035, .115, .122), (0, .103, .127), (.035, .115, .122)], .006, ok(.40, .09, 20), 5); return m
-def pot_nautilus():
-    m = Mesh(); n = 110; t = np.linspace(0, 1, n); th = t*2.35*2*PI; g = np.exp(2.55*(t-1)); seg = 22; ph = np.linspace(0, 2*PI, seg+1)[:, None]; R = .62*g; r = .40*g; d = R+np.cos(ph)*r*1.04; P = bst([np.sin(ph)*r*1.02, d*np.cos(th), d*np.sin(th)], -1); st = ss(-.1, .5, np.sin(th*7+1.2*np.cos(ph)))*ss(-.5, .4, np.cos(ph))*(1-ss(.62, .82, t)); C = lerp(ok(.93, .025, 85), ok(.66, .11, 45), st); m.grid(P, C, closed=True)
-    if (m.N[-1].reshape(P.shape)*(P-bst([0*t, R*np.cos(th), R*np.sin(th)], -1)[None])).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
-    e = P[:, -1]; c0 = e.mean(0); tg = A([0, -np.sin(th[-1]), np.cos(th[-1])]); k = np.linspace(0, 1, 6)[None, :, None]; m.grid(e[:, None]*(1-k*.9)+c0*k*.9-tg*.35*k, ok(.90, .04, 20), closed=True, out=tg); return m
+def pot_nautilus(n=120, seg=36):
+    """オウムガイ：平らに巻き、巻きは前の巻きを包む。赤茶の火炎もよう、口の奥に真珠色の仕切り"""
+    m = Mesh(); T, WW = 2.55, 3.05
+    def prof(t, th, ph): f = ss(.95, 1, t); c = np.cos(ph); return 1+.05*f*np.clip(c, 0, 1)+.10*np.clip(-c, 0, 1)*(1-f), .90+.10*f-.10*np.clip(c, 0, 1)**2, 0., 0.
+    t, th, g, ph, P, C0 = spiral(T, WW, .455, .475, 0., n, seg, prof=prof); al = 1.02; ca, sa = np.cos(al), np.sin(al); Rx = A([[1, 0, 0], [0, ca, -sa], [0, sa, ca]])
+    side = np.abs(np.sin(ph)); nz = fbm(bst([th*np.ones_like(ph)*.9, ph*1.3+0*th, 0*ph+0*th], -1), 3, 15); st = ss(.42, .70, .5+.5*np.cos(th*8+2.6*np.cos(ph)+2.0*nz))*(1-ss(.76, .93, t+.03*np.cos(ph)+.03*nz))*(.35+.65*ss(-.6, .2, np.cos(ph))); C = lerp(ok(.945, .022, 85), ok(.62, .118, 47), st*.92); C = lerp(C, ok(.90, .045, 60), .25*ss(.7, 1, t)*np.ones_like(ph)); C = lerp(C, ok(.45, .05, 45), ss(-.55, -.95, np.cos(ph))*ss(.6, .9, t)*.55)
+    m.grid(P@Rx.T, C, bst([ph/6.283+0*t, t*4+0*ph], -1), closed=True, out=None)
+    if (m.N[-1].reshape(P.shape)*((P-C0[None])@Rx.T)).sum() < 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
+    e = P[:, -1]; c0 = C0[-1]; tg = A([0, 0, 1.]); R = [e, e+(e-c0)*.035+tg*.018, e+(c0-e)*.03+tg*.030, e+(c0-e)*.075+tg*.004]; m.grid(bst(R, 1)@Rx.T, ok(.95, .02, 80), closed=True, out=Rx@tg)
+    b = np.linspace(1, .86, 12); w = np.linspace(0, 1, 12); _, th2, g2, _, Po, mid = spiral(T, WW, .455, .475, 0., 0, seg, prof=prof, ts=b); I = mid[None]+(Po-mid[None])*(.90-.04*w)[None, :, None]; I[:, 0] = R[-1]; m.grid(I@Rx.T, lerp(ok(.93, .035, 40)*np.ones((seg+1, 12, 3)), ok(.80, .065, 30)*np.ones((seg+1, 12, 3)), w[None]*np.ones((seg+1, 1))), closed=True, out=None)
+    if (m.N[-1].reshape(I.shape)*((I-mid[None])@Rx.T)).sum() > 0: m.N[-1] *= -1; m.F[-1] = m.F[-1][:, ::-1]
+    k = np.linspace(0, 1, 6)[None, :, None]; E = I[:, -1]; c1 = E.mean(0); nd = A([0, -np.sin(th2[-1]), np.cos(th2[-1])]); m.grid((E[:, None]*(1-k)+c1*k-nd*.16*(1-(1-k)**2))@Rx.T, ok(.93, .030, 200), closed=True, out=Rx@nd); d = np.concatenate(m.V)[:, 1].min(); m.V = [v-A([0, d+.47, 0]) for v in m.V]; return m
 
-def all_props():
-    P = dict(shell=scallop_dish(1., 11, .20), raft=scallop_dish(1., 13, .17, (.76, .095, 18), (.93, .026, 60)), conch=conch(), conchblue=conch((.80, .075, 235), (.58, .12, 250)), star=starfish(), starpink=starfish(1., (.74, .12, 18), (.88, .07, 45)),
-        stag1=staghorn(1), stag2=staghorn(2, 1., (.80, .10, 60), (.95, .04, 90)), stag3=staghorn(3, 1., (.68, .12, 350), (.92, .05, 20)), fan1=seafan(4, 1.4), fan2=seafan(5, 1.4, (.66, .125, 45), (.85, .10, 75)), plate1=plate(6), plate2=plate(7, .9, (.72, .08, 300), (.92, .04, 330)),
-        flower1=flower(), flower2=flower((.84, .10, 60), (.95, .04, 95), 13, (.74, .13, 20)), flower3=flower((.72, .11, 320), (.92, .04, 350), 12, (.88, .10, 95)), grass1=grass(8), grass2=grass(9, 20, .42, (.56, .08, 175), (.84, .08, 150)), kelp1=kelp(10), kelp2=kelp(11, 11),
-        valve=valve(), post=valve_post(), sluice=sluice(), wheel=waterwheel(), bucket=bucket(), blade=door_blade(), oystertop=oyster_half(1.9, True), oysterbot=oyster_half(1.9, False), cushion=pearl_cushion(), crab=crab(), nautilus=pot_nautilus(), coraltreasure=staghorn(12, 1., (.76, .14, 10), (.95, .05, 50), 6))
-    return {k: v.done() for k, v in P.items()}
+def all_props(only=None):
+    P = dict(shell=lambda: scallop_dish(1., 11, .20), raft=lambda: scallop_dish(1., 13, .17, (.76, .095, 18), (.93, .026, 60)), conch=lambda: conch(), conchblue=lambda: conch((.88, .050, 225), (.66, .120, 243), (.52, .125, 256), (.95, .030, 75), (.88, .060, 55)),
+        star=lambda: starfish(), starpink=lambda: starfish(1., (.74, .12, 18), (.88, .07, 45)), stag1=lambda: staghorn(1), stag2=lambda: staghorn(2, 1., (.80, .10, 60), (.95, .04, 90)),
+        stag3=lambda: staghorn(3, 1., (.68, .12, 350), (.92, .05, 20)), fan1=lambda: seafan(4, 1.4), fan2=lambda: seafan(5, 1.4, (.66, .125, 45), (.85, .10, 75)), plate1=lambda: plate(6),
+        plate2=lambda: plate(7, .9, (.72, .08, 300), (.92, .04, 330)), flower1=lambda: flower(), flower2=lambda: flower((.84, .10, 60), (.95, .04, 95), 13, (.74, .13, 20)), flower3=lambda: flower((.72, .11, 320), (.92, .04, 350), 12, (.88, .10, 95)),
+        grass1=lambda: grass(8), grass2=lambda: grass(9, 20, .42, (.56, .08, 175), (.84, .08, 150)), kelp1=lambda: kelp(10), kelp2=lambda: kelp(11, 11),
+        valve=lambda: valve(), post=lambda: valve_post(), cradle=lambda: cradle(), pulley=lambda: pulley(), crown=lambda: crown(), tray=lambda: tray(), sluice=lambda: sluice(), wheel=lambda: waterwheel(),
+        bucket=lambda: bucket(), blade=lambda: door_blade(), oystertop=lambda: oyster_half(1.9, True), oysterbot=lambda: oyster_half(1.9, False),
+        cushion=lambda: pearl_cushion(), crab=lambda: crab(), nautilus=lambda: pot_nautilus(), coraltreasure=lambda: staghorn(12, 1., (.76, .14, 10), (.95, .05, 50), 6))
+    return {k: v().done() for k, v in P.items() if only is None or k in only}
 if __name__ == '__main__':
     for k, d in all_props().items(): print(k, len(d['V']), len(d['F'])*2, d['V'].min(0).round(2), d['V'].max(0).round(2))

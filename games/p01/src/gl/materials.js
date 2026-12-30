@@ -76,6 +76,9 @@ const PF = /* glsl */`
 uniform float uRough,uSpec,uIri,uTrans,uGlow,uMetal,uRipple; uniform vec3 uTint; varying vec3 vW,vN,vC,vL; varying float vA; varying vec2 vUv;
 #ifdef DETAIL
 uniform sampler2D tN; uniform float uDs;
+#ifdef DETALB
+uniform sampler2D tA;
+#endif
 #endif
 void main(){
   float see=1.;
@@ -84,7 +87,11 @@ void main(){
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
 #ifdef DETAIL
-  vec3 an=abs(n);vec3 d=texture2D(tN,(an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy))*uDs).rgb; n=normalize(n+(vec3(d.x,d.y,d.x)-.5)*.55*(1.-an*.6)); rough=clamp(rough*(.6+d.b*.6),.12,1.);
+  vec3 an=abs(n);vec2 duv=(an.y>.6?vL.xz:(an.x>an.z?vL.zy:vL.xy))*uDs;vec3 d=texture2D(tN,duv).rgb;
+#ifdef DETALB
+  vec3 da=texture2D(tA,duv).rgb;alb*=mix(vec3(1.),da/vec3(.42,.38,.32),.75);
+#endif
+ n=normalize(n+(vec3(d.x,d.y,d.x)-.5)*.55*(1.-an*.6)); rough=clamp(rough*(.6+d.b*.6),.12,1.);
 #endif
   Lit L=probeLit(vW); float under; vec3 wl=waterLight(vW,n,alb,rough,L.sun*uSunDir.y,under);
   float nl=dot(n,uSunDir); float ca=seaCaustic(vW); float sh=heroShadow(vW,n); float wrap=uTrans*.6; float dif=max((nl+wrap)/(1.+wrap),0.)+uTrans*.35*max(-nl,0.);
@@ -98,8 +105,8 @@ void main(){
 }`;
 export function propMat(o = {}) {
   const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
-  if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; }
-  const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
+  if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; } if (o.da) u.tA = { value: o.da };
+  const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, DETALB: !!o.da, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
   return o.nosee ? mk(false) : pair(mk);
 }
 // ---------- 真珠と灯り ----------
@@ -119,6 +126,6 @@ export function pearlMat(o = {}) {
    vec3 ir=.5+.5*cos(6.2831*(nv*.9+uHue+vec3(0.,.30,.62)));vec3 alb=mix(vec3(.90,.86,.80),ir,.20);
    vec3 c=alb*(L.amb*mix(.55,1.1,n.y*.5+.5)+uSunCol*L.sun*max((dot(n,uSunDir)+.3)/1.3,0.)/3.14159+L.lamp);
    c+=seaBase(R.y*.9+.1)*(.10+.75*pow(1.-nv,4.)); c+=uSunCol*L.sun*(ggx(n,V,uSunDir,.18)*.07); vec3 h=normalize(V+vec3(-.2,.9,.4));c+=vec3(1.,.97,.9)*pow(sat(dot(n,h)),90.)*.9;
-   float g=uLampK*vG; vec3 em=uLampCol*(1.0+1.2*pow(nv,1.5)); c=mix(c,em*1.45,g);
+   float g=uLampK*vG; vec3 em=uLampCol*(.62+.62*pow(nv,1.5))*mix(vec3(1.),.70+.60*ir,.35); c=mix(c,em*.95+c*.30,min(g,1.25));
    gl_FragColor=vec4(applySea(c,vW,cameraPosition),1.);}` });
 }

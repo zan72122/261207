@@ -16,6 +16,13 @@ void emit(float id,float b,out vec3 p,out vec3 v,out float u){
   else{vec3 side=normalize(uWd+1e-5);v*=1.+.085*s+.03*(rnd-.5);v+=side*(s2*.16+(rn2-.5)*.10)*uSpread+vec3(0.,.10*s*uSpread,0.);}
   p.y+=(rnd-.5)*.05;
 }
+// 水の膜の出口：粒と同じ式から、粒ごとのばらつきだけを除いたもの。u=口の幅, b=生まれた時刻
+void src(float u,float b,out vec3 p,out vec3 v){
+  p=uP+uWd*u*mix(.55,1.,uFlow); v=uV; float a=u*3.14159; vec2 q=vec2(cos(a),sin(a)); float s=vn(vec2(u*4.+7.,b*2.6)),s2=vn(vec2(u*9.+31.,b*5.3)); if(uRing+uRadial>0.){s=vn(q*1.3+vec2(b*2.6,7.));s2=vn(q*2.6+vec2(31.,b*4.));}
+  if(uRing>0.){p=uP+vec3(q.x,0.,q.y)*uRing;v=vec3(q.x,0.,q.y)*uRadial*(1.+.25*s)+vec3(0.,uV.y,0.);}
+  else if(uRadial>0.)v=uV*(1.+.05*s)+vec3(q.x,0.,q.y)*uRadial*(.80+.25*s2);
+  else{v*=1.+.085*s;v+=normalize(uWd+1e-5)*s2*.12*uSpread+vec3(0.,.10*s*uSpread,0.);}
+}
 float landT(float py,float vy){float d=max(py-uLand,.02);return (vy+sqrt(vy*vy+2.*9.8*d))/9.8;}
 `;
 export class Falls {
@@ -34,7 +41,21 @@ export class Falls {
         vec4 c=viewMatrix*vec4(p,1.); vec3 vv=mat3(viewMatrix)*v; vec2 d=vv.xy; float l=length(d); d=l>1e-3?d/l:vec2(0.,1.); float st=rad*.95+l*.034; ax=d; c.xy+=(d*q.y*st+vec2(d.y,-d.x)*q.x*rad)*on; vz=-c.z; k=vec4(foam*uLight,wgt,on,h1(sid*3.7)*40.); gl_Position=on>0.?projectionMatrix*c:vec4(2.,2.,2.,1.); }`,
       fragmentShader: /* glsl */`precision highp float;uniform sampler2D tDepth;uniform vec2 uHRes,uNF;varying vec2 q;varying vec4 k;varying float vz;varying vec2 ax;
       void main(){float r=dot(q,q);if(r>1.)discard;float z=texture2D(tDepth,gl_FragCoord.xy/uHRes).r;float zv=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(zv<vz-.06)discard;float w=(1.-r);float a0=q.x*5.5+k.w,i0=floor(a0),f0=fract(a0);f0=f0*f0*(3.-2.*f0);float st=mix(fract(sin(i0*12.9898)*43758.5),fract(sin((i0+1.)*12.9898)*43758.5),f0);w*=smoothstep(.7,2.6,vz); /* 目の前の粒は消す */ w*=w*k.y*(.38+1.24*st*(.75+.25*sin(q.y*5.+k.w)));vec2 n=ax*q.y*.35+vec2(ax.y,-ax.x)*q.x;gl_FragColor=vec4(n*w,k.x*w,w);}` });
-    const mesh = new THREE.Mesh(q, mat); mesh.frustumCulled = false; mesh.visible = false; this.scene.add(mesh); const e = { name, d, u, mesh, o, flow: 0, open: false, land: 0 }; this.list.push(e); this[name] = e; return e;
+    const mesh = new THREE.Mesh(q, mat); mesh.frustumCulled = false; mesh.visible = false; this.scene.add(mesh); const e = { name, d, u, mesh, o, flow: 0, open: false, land: 0 }; if (o.sh) mesh.add(this.sheet(u, d, o.sh)); this.list.push(e); this[name] = e; return e;
+  }
+  // 水の膜：口の幅×落下時間の格子を、粒と同じ式で動かす。出口と着水の間を切れ目なくつなぐ
+  sheet(u, d, o) {
+    const nu = o.nu ?? 12, na = o.na ?? 36, V = [], I = []; for (let j = 0; j <= na; j++) for (let i = 0; i <= nu; i++) V.push(i / nu * 2 - 1, j / na, 0); for (let j = 0; j < na; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; I.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); const W = d.ring ? Math.PI * (d.ring + .1) : d.radial ? Math.PI * .45 : Math.hypot(...(d.w ?? [0, 0, 0])) + o.R;
+    const mat = new THREE.ShaderMaterial({ uniforms: shared({ ...u, uR: { value: o.R }, uAcross: { value: W }, uK: { value: o.k ?? 1 }, uRound: { value: d.ring || d.radial ? 1 : 0 }, uBreak: { value: (o.brk ?? u.uBreak.value) * 1.5 }, tDepth: this.uDepth, uHRes: this.uRes, uNF: this.uNF }), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+      vertexShader: COMMON + MOTION + /* glsl */`uniform float uBreak,uR,uAcross,uRound;varying vec4 k;varying float vz,tube,lnd;varying vec2 ax;
+      void main(){ float u=position.x; vec3 p,v; src(u,uTime,p,v); float T=landT(p.y,v.y); float a1=min(T,uTime-uT0),a0=max(0.,uTime-uT1); if(a1<=a0){gl_Position=vec4(2.,2.,2.,1.);return;} float age=mix(a0,a1,position.y),b=uTime-age; src(u,b,p,v); p+=v*age; p.y-=4.9*age*age; p.y=max(p.y,uLand-.02); v.y-=9.8*age; float f=clamp(age/uBreak,0.,1.);
+        vec4 c=viewMatrix*vec4(p,1.); vec2 d=(mat3(viewMatrix)*v).xy; float l=length(d); d=l>1e-3?d/l:vec2(0.,-1.); ax=vec2(d.y,-d.x); float w=dot((mat3(viewMatrix)*uWd).xy,ax); float sg=w<0.?-1.:1.; if(uRound<.5)c.xy+=ax*sg*u*uR*mix(1.,1.8,f); else c.xy+=vec2(0.); tube=uRound>.5?0.:uR/(uR+abs(w)); ax*=sg; vz=-c.z; lnd=smoothstep(T-.10,T-.01,age); k=vec4(u*uAcross,b,f,u); gl_Position=projectionMatrix*c; }`,
+      fragmentShader: COMMON + /* glsl */`uniform sampler2D tDepth;uniform vec2 uHRes,uNF;uniform float uK,uRound,uFlow;varying vec4 k;varying float vz,tube,lnd;varying vec2 ax;
+      void main(){ float z=texture2D(tDepth,gl_FragCoord.xy/uHRes).r;float zv=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)); if(zv<vz-.06)discard; float f=k.z,x=k.x; vec2 q=vec2(x*8.,k.y*4.2),q2=vec2(x*21.+5.,k.y*8.); float a=noise(q),b=noise(q2),c=noise(vec2(x*47.,k.y*15.)); float st=a*.48+b*.32+c*.20; float g=(noise(q+vec2(.12,0.))-a)*3.2+(noise(q2+vec2(.12,0.))-b)*2.;
+        float rag=(a-.5)*1.1+(b-.5)*.7; float ed=uRound>.5?1.:1.-smoothstep(.62,1.,abs(k.w)+rag*f); float th=mix(-.35,.62,pow(f,1.15)); float bd=smoothstep(th,th+.26,st); float w=ed*bd*mix(.95,.62,f)*uK*mix(.6,1.,uFlow); w*=1.+lnd*.3*smoothstep(.3,.6,b); w*=1.-smoothstep(.55,1.,lnd)*smoothstep(.62,.40,a*.6+c*.4)*.9; w*=smoothstep(.7,2.6,vz); if(w<.01)discard;
+        float foam=clamp(.03+f*f*.62+(st-.45)*f*1.3+(1.-abs(bd*2.-1.))*.45*f+lnd*.5,.03,1.); vec2 n=ax*(k.w*tube*.9+g*.42*(1.-f*.4)); gl_FragColor=vec4(n*w,foam*w,w); }` });
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   }
   set(name, flow, land, t) { const e = this[name]; if (!e) return; if (flow > .004 && !e.open) { e.open = true; e.u.uT0.value = t; e.u.uT1.value = 1e9; e.t0 = t; } if (flow <= .004 && e.open) { e.open = false; e.u.uT1.value = t; e.t1 = t; } if (flow > .004) e.flow = flow; e.u.uFlow.value = e.flow; e.u.uLand.value = e.land = land; e.mesh.visible = e.open || (e.t1 !== undefined && t - e.t1 < e.u.uPer.value + .6); }
   // CPU 側でも同じ弾道を解き、着水時刻と位置を返す（波と音に渡す）
