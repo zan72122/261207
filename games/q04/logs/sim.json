@@ -1,84 +1,120 @@
 {
  "explore": {
-  "states": 657106,
-  "ends": 44571,
+  "states": 619476,
+  "ends": 38236,
   "dead": 0,
   "minOpt": 2,
   "optHist": {
-   "2": 415916
+   "2": 415770
   },
   "finales": {
    "fin_tsuki": 6577,
-   "fin_nushi": 14544,
-   "fin_ki": 23450
+   "fin_nushi": 12106,
+   "fin_ki": 19553
   },
   "deadStates": []
  },
  "spread": {
   "N": 10000,
   "stuck": 0,
-  "uniq": 9999,
-  "sets": 4632,
-  "J": 0.4353360345562562,
-  "T": 0.46775972471972443,
+  "uniq": 9996,
+  "sets": 4107,
+  "J": 0.42279206880408665,
+  "T": 0.4583441580641586,
   "rate": {
    "usagi_mimi": 7602,
-   "kaze": 6649,
+   "kaze": 6429,
    "shika_ashi": 7304,
-   "hari_happa": 5921,
-   "ame": 6197,
-   "niji": 3543,
+   "hari_happa": 5709,
+   "ame": 6042,
+   "niji": 3385,
    "hitsuji_moko": 7490,
-   "ahiru_kushami": 7257,
-   "tanuki_taiko": 5410,
-   "usako_samui": 4915,
-   "hotaru_hikari": 3666,
-   "nagareboshi": 7262,
-   "kaeru_shakkuri": 5106,
-   "fin_nushi": 5036,
-   "risu_hoppe": 7709,
-   "kuma_onaka": 7792,
-   "hoshinoko": 4003,
-   "fin_tsuki": 2251,
-   "kitsune_koe": 6260,
-   "koguma_yoru": 4354,
-   "fukurou_nemu": 3028,
-   "risuko_shippo": 2183,
-   "fin_ki": 2713
+   "ahiru_kushami": 7258,
+   "tanuki_taiko": 5358,
+   "usako_samui": 4834,
+   "hotaru_hikari": 3508,
+   "kaeru_shakkuri": 4939,
+   "fin_nushi": 4662,
+   "risu_hoppe": 7708,
+   "nagareboshi": 5405,
+   "kuma_onaka": 7791,
+   "hoshinoko": 5164,
+   "koguma_yoru": 4105,
+   "fin_tsuki": 2919,
+   "kitsune_koe": 6165,
+   "fukurou_nemu": 2976,
+   "risuko_shippo": 2089,
+   "fin_ki": 2419
   },
-  "len": 12.3651
+  "len": 12.1261
  },
  "memoryOff": {
-  "J": 0.43581376421566126,
-  "tau": 0.47310279226945934,
-  "seen3": 19.645,
-  "finales3": 2.026666666666667
+  "J": 0.42301636268644793,
+  "tau": 0.464952204585538,
+  "seen3": 19.57,
+  "finales3": 2.07
  },
  "memoryOn": {
-  "J": 0.3778556133585671,
-  "tau": 0.46307954637954524,
-  "seen3": 20.517333333333333,
-  "finales3": 2.2796666666666665
+  "J": 0.3678516866289312,
+  "tau": 0.4569399711399698,
+  "seen3": 20.396,
+  "finales3": 2.303
+ },
+ "fizzle": {
+  "本番": {
+   "kaze": {
+    "touched": 6429,
+    "empty": 720,
+    "rate": 0.112
+   },
+   "ame": {
+    "touched": 6042,
+    "empty": 495,
+    "rate": 0.082
+   },
+   "nagareboshi": {
+    "touched": 5405,
+    "empty": 241,
+    "rate": 0.045
+   }
+  },
+  "max なし": {
+   "kaze": {
+    "touched": 6429,
+    "empty": 720,
+    "rate": 0.112
+   },
+   "ame": {
+    "touched": 6042,
+    "empty": 495,
+    "rate": 0.082
+   },
+   "nagareboshi": {
+    "touched": 7611,
+    "empty": 2447,
+    "rate": 0.322
+   }
+  }
  },
  "variants": {
   "A 本番": {
-   "states": 657106,
+   "states": 619476,
    "dead": 0,
    "minOpt": 2,
    "solo": 0,
    "stuckRate": 0,
-   "J": 0.4353360345562562,
-   "tau": 0.46775972471972443,
+   "J": 0.42279206880408665,
+   "tau": 0.4583441580641586,
    "sample": []
   },
   "A− 安全弁だけ外す": {
-   "states": 657298,
+   "states": 619814,
    "dead": 65,
    "minOpt": 1,
    "solo": 595,
-   "stuckRate": 0.0147,
-   "J": 0.43306905341476265,
-   "tau": 0.47254119658119687,
+   "stuckRate": 0.0184,
+   "J": 0.42031191278879104,
+   "tau": 0.46198816960817046,
    "sample": [
     {
      "done": [
@@ -187,13 +223,13 @@
    ]
   },
   "B 受け皿（前提なしの出来事）を外す": {
-   "states": 130764,
-   "dead": 884,
+   "states": 126640,
+   "dead": 730,
    "minOpt": 1,
    "solo": 1831,
-   "stuckRate": 0.2441,
-   "J": 0.4862126272566404,
-   "tau": 0.43465778665778615,
+   "stuckRate": 0.2447,
+   "J": 0.4739327147981,
+   "tau": 0.423026435786435,
    "sample": [
     {
      "done": [
@@ -321,8 +357,8 @@
    "minOpt": 1,
    "solo": 2135,
    "stuckRate": 0.3507,
-   "J": 0.42194216614311036,
-   "tau": 0.6345801043401067,
+   "J": 0.4219676785667032,
+   "tau": 0.634886981906985,
    "sample": [
     {
      "done": [
@@ -446,7 +482,7 @@
    "solo": 2423,
    "stuckRate": 0.929,
    "J": 0.37280139227559683,
-   "tau": 0.3998114862914853,
+   "tau": 0.39957685425685324,
    "sample": [
     {
      "done": [
@@ -529,13 +565,13 @@
    ]
   },
   "E 薬草の残りを前提にし、補充なし": {
-   "states": 239003,
+   "states": 226457,
    "dead": 129,
    "minOpt": 1,
    "solo": 1010,
-   "stuckRate": 0.1535,
-   "J": 0.45695108395044715,
-   "tau": 0.4919295904095914,
+   "stuckRate": 0.1688,
+   "J": 0.4456883463724078,
+   "tau": 0.48632480408480494,
    "sample": [
     {
      "done": [
@@ -660,7 +696,7 @@
    "solo": 1880,
    "stuckRate": 0.9781,
    "J": 0.382205046881222,
-   "tau": 0.2964894949494937,
+   "tau": 0.29643171717171585,
    "sample": [
     {
      "done": [

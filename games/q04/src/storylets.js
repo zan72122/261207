@@ -6,6 +6,7 @@
 //        ※「顔を出したあと」は段階が進んでも消えない。待っている子を置き去りにしない規則。
 // all  : すべて必要な札   any : どれか一つあればよい札
 // soon : 直前の出来事にすぐ続いてほしい子（抽選の重みだけ。前提ではない）
+// min/max : 治した人数がこの範囲のときだけ現れる（空の出来事）。max は「呼ばれる子が、まだ間に合うか」で決める
 // net  : 前提なしの受け皿（ほかに候補がないとき必ず残る）
 // eff  : 終わると状態に加わる札
 // pick : 子どもが選ぶ分かれ道。選んだ方だけが状態に加わる
@@ -53,7 +54,7 @@ export const STORYLETS = [
   { id: 'kaze', kind: 'event', win: [1, 2], ja: 'かぜの いたずら', min: 1, eff: ['flag:windy'] },
   { id: 'ame',  kind: 'event', win: [1, 2], ja: 'にわかあめ',     min: 2, eff: ['flag:rained'] },
   { id: 'niji', kind: 'event', win: [1, 2], ja: 'にじ',           min: 2, all: ['flag:rained'], eff: ['flag:rainbow'] },
-  { id: 'nagareboshi', kind: 'event', win: [2, 3], ja: 'ながれぼし', min: 5, eff: ['flag:starfall'] },
+  { id: 'nagareboshi', kind: 'event', win: [2, 3], ja: 'ながれぼし', min: 5, max: 6, soon: true, eff: ['flag:starfall'] },
 
   // ---- しめくくり ----
   { id: 'fin_ki',    kind: 'finale', cast: 'ki',    ja: 'おおきな きの おじいさん', net: true, eff: [] },

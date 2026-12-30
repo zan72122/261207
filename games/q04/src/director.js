@@ -22,6 +22,7 @@ export function isOpen(st, s, rules = {}) {
   if (s.kind === 'finale') { if (stageOf(st) < 4) return false; }
   else { const g = stageOf(st); if (g < s.win[0] || (g > s.win[1] && !rules.late)) return false; }
   if (s.min && st.cured < s.min) return false;
+  if (s.max && st.cured > s.max && !rules.noMax) return false;
   if (s.all && !s.all.every(t => has(st, t))) return false;
   if (s.any && !s.any.some(t => has(st, t))) return false;
   if (rules.extra && !rules.extra(st, s)) return false;
@@ -37,7 +38,7 @@ export function openList(st, kind, rules = {}) {
 }
 export function weight(st, s) {
   let w = 1;
-  if (s.soon) w *= 8;
+  if (s.soon) w *= 40;
   else if (s.all || s.any) w *= 2.6;                                   // 自分のしたことが呼んだ子は早めに来る
   else if (s.win && stageOf(st) > s.win[0]) w *= 0.4;             // 前の時間からの持ち越しは控えめ
   if (s.net) w *= s.kind === 'finale' ? 0.5 : 0.7;                // 受け皿は控えめ
@@ -49,6 +50,8 @@ function draw(st, list) {
   for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; }
   return list[list.length - 1];
 }
+// 空の出来事が去るとき：さわられないまま2人すぎた・時間帯が終わった・呼ばれる子がもう間に合わない
+export const leaves = (st, rules = {}) => { const s = BY_ID[st.event]; return st.cured - st.eventAge >= 2 || stageOf(st) > s.win[1] || (!!s.max && st.cured > s.max && !rules.noMax); };
 // 待合いを満たす。最後は残っている子だけで 9 人にそろうよう、補充を止める
 export function fill(st, rules = {}) {
   const came = [];
@@ -58,8 +61,7 @@ export function fill(st, rules = {}) {
   }
   // 空の出来事は一つずつ。さわられないまま2人すぎたら、ほかの出来事にゆずる
   let left = null;
-  if (st.event && st.cured - st.eventAge >= 2) { left = st.event; st.event = null; st.eventAt = st.cured; }
-  if (st.event && stageOf(st) > BY_ID[st.event].win[1]) { left = st.event; st.event = null; }
+  if (st.event && leaves(st, rules)) { left = st.event; st.event = null; st.eventAt = st.cured; }
   if (!st.event && stageOf(st) < 4 && st.hand.length) {
     const list = openList(st, 'event', rules).filter(s => s.id !== left);
     if (list.length) { const s = draw(st, list); st.event = s.id; st.eventAge = st.cured; came.push(s.id); }
