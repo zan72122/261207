@@ -466,7 +466,7 @@
   "warnings": [],
   "timerQuery": false,
   "finished": "2026-12-30T07:37:39.350Z",
-  "source": "src/main.js（本番の町）",
+  "source": "game.js（2026-12-30 16:35 JST の版）",
   "gameJsBytes": 8076081,
   "consoleProblems": [],
   "cores": 4,
@@ -978,7 +978,8 @@
     ]
    }
   },
-  "batch": 1
+  "batch": 1,
+  "removed": "counts[].reads: the counter was wrong (non-zero with no shadows), so the values were deleted"
  },
  "counts": [
   {
@@ -1041,14 +1042,7 @@
    "maxDraws": 55,
    "maxTris": 739983,
    "threeCalls": 48.5,
-   "shadowWrites": 0,
-   "reads": {
-    "readsPerPixel": 16.236912982177074,
-    "receiverShare": 0.14767181229890458,
-    "readingShare": 0.09686020028198547,
-    "edgeShare": 0.09686020028198547,
-    "max": 255
-   }
+   "shadowWrites": 0
   },
   {
    "view": "quay",
@@ -1110,14 +1104,7 @@
    "maxDraws": 55,
    "maxTris": 739983,
    "threeCalls": 48.5,
-   "shadowWrites": 0,
-   "reads": {
-    "readsPerPixel": 13.994016846824048,
-    "receiverShare": 0.1311322801055638,
-    "readingShare": 0.08032066808864466,
-    "edgeShare": 0.08032066808864466,
-    "max": 255
-   }
+   "shadowWrites": 0
   },
   {
    "view": "quay",
@@ -1192,14 +1179,7 @@
    "maxDraws": 67,
    "maxTris": 871392,
    "threeCalls": 60.5,
-   "shadowWrites": 571954,
-   "reads": {
-    "readsPerPixel": 14.442662955063085,
-    "receiverShare": 0.13112324210982973,
-    "readingShare": 0.13112324210982973,
-    "edgeShare": 0.09938180109178989,
-    "max": 255
-   }
+   "shadowWrites": 571954
   },
   {
    "view": "quay",
@@ -1274,14 +1254,7 @@
    "maxDraws": 90,
    "maxTris": 1090307,
    "threeCalls": 68.16666666666666,
-   "shadowWrites": 639435,
-   "reads": {
-    "readsPerPixel": 14.442662955063085,
-    "receiverShare": 0.13112324210982973,
-    "readingShare": 0.13112324210982973,
-    "edgeShare": 0.09938180109178989,
-    "max": 255
-   }
+   "shadowWrites": 639435
   },
   {
    "view": "quay",
@@ -1356,14 +1329,7 @@
    "maxDraws": 95,
    "maxTris": 1151425,
    "threeCalls": 73.16666666666666,
-   "shadowWrites": 820089,
-   "reads": {
-    "readsPerPixel": 14.524248942554498,
-    "receiverShare": 0.13112324210982973,
-    "readingShare": 0.13112324210982973,
-    "edgeShare": 0.10209319981200969,
-    "max": 255
-   }
+   "shadowWrites": 820089
   },
   {
    "view": "quay",
@@ -1438,14 +1404,7 @@
    "maxDraws": 137,
    "maxTris": 2069290,
    "threeCalls": 88.5,
-   "shadowWrites": 4033642,
-   "reads": {
-    "readsPerPixel": 15.231933046527603,
-    "receiverShare": 0.1369256353711001,
-    "readingShare": 0.1369256353711001,
-    "edgeShare": 0.10898015256136799,
-    "max": 255
-   }
+   "shadowWrites": 4033642
   },
   {
    "view": "quay",
@@ -1520,14 +1479,7 @@
    "maxDraws": 150,
    "maxTris": 2395128,
    "threeCalls": 101.50000000000001,
-   "shadowWrites": 5136143,
-   "reads": {
-    "readsPerPixel": 15.310979357217743,
-    "receiverShare": 0.13691659737536604,
-    "readingShare": 0.13691659737536604,
-    "edgeShare": 0.1115559813455768,
-    "max": 255
-   }
+   "shadowWrites": 5136143
   },
   {
    "view": "quay",
@@ -1602,14 +1554,7 @@
    "maxDraws": 90,
    "maxTris": 1090307,
    "threeCalls": 68.16666666666666,
-   "shadowWrites": 2555367,
-   "reads": {
-    "readsPerPixel": 14.460784136509888,
-    "receiverShare": 0.13112324210982973,
-    "readingShare": 0.13112324210982973,
-    "edgeShare": 0.10077365243483605,
-    "max": 255
-   }
+   "shadowWrites": 2555367
   },
   {
    "view": "quay",
@@ -1684,14 +1629,7 @@
    "maxDraws": 90,
    "maxTris": 1090307,
    "threeCalls": 68.16666666666666,
-   "shadowWrites": 159910,
-   "reads": {
-    "readsPerPixel": 14.415576081848089,
-    "receiverShare": 0.13112324210982973,
-    "readingShare": 0.13112324210982973,
-    "edgeShare": 0.09731210006868876,
-    "max": 255
-   }
+   "shadowWrites": 159910
   },
   {
    "view": "quay",
@@ -1766,14 +1704,7 @@
    "maxDraws": 90,
    "maxTris": 1090307,
    "threeCalls": 68.16666666666666,
-   "shadowWrites": 39801,
-   "reads": {
-    "readsPerPixel": 14.389085716351541,
-    "receiverShare": 0.13111420411409566,
-    "readingShare": 0.13111420411409566,
-    "edgeShare": 0.09538700697733271,
-    "max": 255
-   }
+   "shadowWrites": 39801
   },
   {
    "view": "quay",
@@ -1848,14 +1779,7 @@
    "maxDraws": 90,
    "maxTris": 1090307,
    "threeCalls": 68.16666666666666,
-   "shadowWrites": 9961,
-   "reads": {
-    "readsPerPixel": 14.3260637720979,
-    "receiverShare": 0.13103286215248908,
-    "readingShare": 0.13103286215248908,
-    "edgeShare": 0.0912114529481942,
-    "max": 255
-   }
+   "shadowWrites": 9961
   },
   {
    "view": "quay",
@@ -1930,14 +1854,7 @@
    "maxDraws": 137,
    "maxTris": 2069290,
    "threeCalls": 88.5,
-   "shadowWrites": 16140318,
-   "reads": {
-    "readsPerPixel": 14.953002422182857,
-    "receiverShare": 0.13472940240772208,
-    "readingShare": 0.13472940240772208,
-    "edgeShare": 0.10813058096236579,
-    "max": 255
-   }
+   "shadowWrites": 16140318
   },
   {
    "view": "quay",
@@ -2012,14 +1929,7 @@
    "maxDraws": 137,
    "maxTris": 2069290,
    "threeCalls": 88.5,
-   "shadowWrites": 1008313,
-   "reads": {
-    "readsPerPixel": 15.466866707638914,
-    "receiverShare": 0.1388416904667221,
-    "readingShare": 0.1388416904667221,
-    "edgeShare": 0.10891688659122953,
-    "max": 255
-   }
+   "shadowWrites": 1008313
   },
   {
    "view": "quay",
@@ -2094,14 +2004,7 @@
    "maxDraws": 137,
    "maxTris": 2069290,
    "threeCalls": 88.5,
-   "shadowWrites": 252539,
-   "reads": {
-    "readsPerPixel": 15.367421640576985,
-    "receiverShare": 0.13783847294024076,
-    "readingShare": 0.13783847294024076,
-    "edgeShare": 0.10810346697516358,
-    "max": 255
-   }
+   "shadowWrites": 252539
   },
   {
    "view": "quay",
@@ -2176,14 +2079,7 @@
    "maxDraws": 137,
    "maxTris": 2069290,
    "threeCalls": 88.5,
-   "shadowWrites": 63135,
-   "reads": {
-    "readsPerPixel": 15.647644698311703,
-    "receiverShare": 0.13941108419796827,
-    "readingShare": 0.13941108419796827,
-    "edgeShare": 0.11185423520480098,
-    "max": 255
-   }
+   "shadowWrites": 63135
   },
   {
    "view": "quay",
@@ -2845,14 +2741,7 @@
    "maxDraws": 63,
    "maxTris": 769343,
    "threeCalls": 54.5,
-   "shadowWrites": 0,
-   "reads": {
-    "readsPerPixel": 9.232909150066881,
-    "receiverShare": 0.0977820758468602,
-    "readingShare": 0.05599942156827302,
-    "edgeShare": 0.05599942156827302,
-    "max": 255
-   }
+   "shadowWrites": 0
   },
   {
    "view": "plaza",
@@ -2914,14 +2803,7 @@
    "maxDraws": 63,
    "maxTris": 769343,
    "threeCalls": 54.5,
-   "shadowWrites": 0,
-   "reads": {
-    "readsPerPixel": 6.561521636961787,
-    "receiverShare": 0.07997722425075016,
-    "readingShare": 0.03819456997216297,
-    "edgeShare": 0.03819456997216297,
-    "max": 255
-   }
+   "shadowWrites": 0
   },
   {
    "view": "plaza",
@@ -2996,14 +2878,7 @@
    "maxDraws": 73,
    "maxTris": 895464,
    "threeCalls": 64.5,
-   "shadowWrites": 307748,
-   "reads": {
-    "readsPerPixel": 6.953336828025017,
-    "receiverShare": 0.07997722425075016,
-    "readingShare": 0.0783413470228842,
-    "edgeShare": 0.05598134557680489,
-    "max": 255
-   }
+   "shadowWrites": 307748
   },
   {
    "view": "plaza",
@@ -3078,14 +2953,7 @@
    "maxDraws": 97,
    "maxTris": 1107154,
    "threeCalls": 72.5,
-   "shadowWrites": 371275,
-   "reads": {
-    "readsPerPixel": 6.959473627128448,
-    "receiverShare": 0.07993203427207983,
-    "readingShare": 0.07993203427207983,
-    "edgeShare": 0.05659592928672138,
-    "max": 255
-   }
+   "shadowWrites": 371275
   },
   {
    "view": "plaza",
@@ -3160,14 +3028,7 @@
    "maxDraws": 104,
    "maxTris": 1180833,
    "threeCalls": 79.5,
-   "shadowWrites": 459264,
-   "reads": {
-    "readsPerPixel": 7.312100068688768,
-    "receiverShare": 0.07987780629767542,
-    "readingShare": 0.07987780629767542,
-    "edgeShare": 0.06646542062832146,
-    "max": 255
-   }
+   "shadowWrites": 459264
   },
   {
    "view": "plaza",
@@ -3242,14 +3103,7 @@
    "maxDraws": 151,
    "maxTris": 2343906,
    "threeCalls": 101.16666666666666,
-   "shadowWrites": 5837681,
-   "reads": {
-    "readsPerPixel": 7.316338888688045,
-    "receiverShare": 0.0825440150392249,
-    "readingShare": 0.0825440150392249,
-    "edgeShare": 0.06003036766566646,
-    "max": 255
-   }
+   "shadowWrites": 5837681
   },
   {
    "view": "plaza",
@@ -3324,14 +3178,7 @@
    "maxDraws": 172,
    "maxTris": 2881133,
    "threeCalls": 122.16666666666667,
-   "shadowWrites": 6953156,
-   "reads": {
-    "readsPerPixel": 7.651612378438958,
-    "receiverShare": 0.08251690105202271,
-    "readingShare": 0.08251690105202271,
-    "edgeShare": 0.06951122519070171,
-    "max": 255
-   }
+   "shadowWrites": 6953156
   },
   {
    "view": "plaza",
@@ -3406,14 +3253,7 @@
    "maxDraws": 97,
    "maxTris": 1107154,
    "threeCalls": 72.5,
-   "shadowWrites": 1483266,
-   "reads": {
-    "readsPerPixel": 6.971738187339575,
-    "receiverShare": 0.07994107226781388,
-    "readingShare": 0.07994107226781388,
-    "edgeShare": 0.05739127291131919,
-    "max": 255
-   }
+   "shadowWrites": 1483266
   },
   {
    "view": "plaza",
@@ -3488,14 +3328,7 @@
    "maxDraws": 97,
    "maxTris": 1107154,
    "threeCalls": 72.5,
-   "shadowWrites": 92859,
-   "reads": {
-    "readsPerPixel": 6.934790860778714,
-    "receiverShare": 0.07992299627634576,
-    "readingShare": 0.07992299627634576,
-    "edgeShare": 0.054833520118578505,
-    "max": 255
-   }
+   "shadowWrites": 92859
   },
   {
    "view": "plaza",
@@ -3570,14 +3403,7 @@
    "maxDraws": 97,
    "maxTris": 1107154,
    "threeCalls": 72.5,
-   "shadowWrites": 23080,
-   "reads": {
-    "readsPerPixel": 6.915458587903546,
-    "receiverShare": 0.07992299627634576,
-    "readingShare": 0.07992299627634576,
-    "edgeShare": 0.05334225082245761,
-    "max": 255
-   }
+   "shadowWrites": 23080
   },
   {
    "view": "plaza",
@@ -3652,14 +3478,7 @@
    "maxDraws": 97,
    "maxTris": 1107154,
    "threeCalls": 72.5,
-   "shadowWrites": 5837,
-   "reads": {
-    "readsPerPixel": 6.878158779509056,
-    "receiverShare": 0.07984165431473916,
-    "readingShare": 0.07984165431473916,
-    "edgeShare": 0.05123639781642023,
-    "max": 255
-   }
+   "shadowWrites": 5837
   },
   {
    "view": "plaza",
@@ -3734,14 +3553,7 @@
    "maxDraws": 151,
    "maxTris": 2343906,
    "threeCalls": 101.16666666666666,
-   "shadowWrites": 23364936,
-   "reads": {
-    "readsPerPixel": 7.278343154622031,
-    "receiverShare": 0.08229998915440512,
-    "readingShare": 0.08229998915440512,
-    "edgeShare": 0.05950616391309063,
-    "max": 255
-   }
+   "shadowWrites": 23364936
   },
   {
    "view": "plaza",
@@ -3816,14 +3628,7 @@
    "maxDraws": 151,
    "maxTris": 2343906,
    "threeCalls": 101.16666666666666,
-   "shadowWrites": 1459715,
-   "reads": {
-    "readsPerPixel": 7.215239868406782,
-    "receiverShare": 0.08180289938903149,
-    "readingShare": 0.08180289938903149,
-    "edgeShare": 0.05977730378511261,
-    "max": 255
-   }
+   "shadowWrites": 1459715
   },
   {
    "view": "plaza",
@@ -3898,14 +3703,7 @@
    "maxDraws": 151,
    "maxTris": 2343906,
    "threeCalls": 101.16666666666666,
-   "shadowWrites": 365669,
-   "reads": {
-    "readsPerPixel": 7.2610986587614335,
-    "receiverShare": 0.08156791149994577,
-    "readingShare": 0.08156791149994577,
-    "edgeShare": 0.06447706156682693,
-    "max": 255
-   }
+   "shadowWrites": 365669
   },
   {
    "view": "plaza",
@@ -3980,14 +3778,7 @@
    "maxDraws": 151,
    "maxTris": 2343906,
    "threeCalls": 101.16666666666666,
-   "shadowWrites": 91037,
-   "reads": {
-    "readsPerPixel": 7.4698944362098265,
-    "receiverShare": 0.08249882506055457,
-    "readingShare": 0.08249882506055457,
-    "edgeShare": 0.06918585734427533,
-    "max": 255
-   }
+   "shadowWrites": 91037
   },
   {
    "view": "plaza",
@@ -4649,14 +4440,7 @@
    "maxDraws": 115,
    "maxTris": 1271291,
    "threeCalls": 96,
-   "shadowWrites": 0,
-   "reads": {
-    "readsPerPixel": 2.876061964498753,
-    "receiverShare": 0.11707819673909114,
-    "readingShare": 0.013936589421929792,
-    "edgeShare": 0.013936589421929792,
-    "max": 255
-   }
+   "shadowWrites": 0
   },
   {
    "view": "harbour",
@@ -4718,14 +4502,7 @@
    "maxDraws": 115,
    "maxTris": 1271291,
    "threeCalls": 96,
-   "shadowWrites": 0,
-   "reads": {
-    "readsPerPixel": 2.687393803550125,
-    "receiverShare": 0.11585806731499222,
-    "readingShare": 0.012716459997830882,
-    "edgeShare": 0.012716459997830882,
-    "max": 255
-   }
+   "shadowWrites": 0
   },
   {
    "view": "harbour",
@@ -4800,14 +4577,7 @@
    "maxDraws": 125,
    "maxTris": 1392097,
    "threeCalls": 106,
-   "shadowWrites": 833034,
-   "reads": {
-    "readsPerPixel": 3.1277159177180867,
-    "receiverShare": 0.11585806731499222,
-    "readingShare": 0.056559777303785114,
-    "edgeShare": 0.033097140378149745,
-    "max": 255
-   }
+   "shadowWrites": 833034
   },
   {
    "view": "harbour",
@@ -4882,14 +4652,7 @@
    "maxDraws": 154,
    "maxTris": 1648450,
    "threeCalls": 115.66666666666667,
-   "shadowWrites": 905871,
-   "reads": {
-    "readsPerPixel": 3.535971223021583,
-    "receiverShare": 0.11585806731499222,
-    "readingShare": 0.11510791366906475,
-    "edgeShare": 0.04412349517371028,
-    "max": 255
-   }
+   "shadowWrites": 905871
   },
   {
    "view": "harbour",
@@ -4964,14 +4727,7 @@
    "maxDraws": 157,
    "maxTris": 1683886,
    "threeCalls": 118.66666666666667,
-   "shadowWrites": 924898,
-   "reads": {
-    "readsPerPixel": 3.56928527529735,
-    "receiverShare": 0.11585806731499222,
-    "readingShare": 0.11510791366906475,
-    "edgeShare": 0.04500921875564875,
-    "max": 255
-   }
+   "shadowWrites": 924898
   },
   {
    "view": "harbour",
@@ -5046,14 +4802,7 @@
    "maxDraws": 200,
    "maxTris": 2558049,
    "threeCalls": 135.66666666666666,
-   "shadowWrites": 3243209,
-   "reads": {
-    "readsPerPixel": 3.6772531723365027,
-    "receiverShare": 0.11630996710169553,
-    "readingShare": 0.11630996710169553,
-    "edgeShare": 0.049690900545894943,
-    "max": 255
-   }
+   "shadowWrites": 3243209
   },
   {
    "view": "harbour",
@@ -5128,14 +4877,7 @@
    "maxDraws": 208,
    "maxTris": 2780412,
    "threeCalls": 143.66666666666666,
-   "shadowWrites": 4002657,
-   "reads": {
-    "readsPerPixel": 3.71056722461227,
-    "receiverShare": 0.11630996710169553,
-    "readingShare": 0.11630996710169553,
-    "edgeShare": 0.05058566212356748,
-    "max": 255
-   }
+   "shadowWrites": 4002657
   },
   {
    "view": "harbour",
@@ -5210,14 +4952,7 @@
    "maxDraws": 154,
    "maxTris": 1648450,
    "threeCalls": 115.66666666666667,
-   "shadowWrites": 3622661,
-   "reads": {
-    "readsPerPixel": 3.576262608004049,
-    "receiverShare": 0.11585806731499222,
-    "readingShare": 0.11510791366906475,
-    "edgeShare": 0.047359097646505914,
-    "max": 255
-   }
+   "shadowWrites": 3622661
   },
   {
    "view": "harbour",
@@ -5292,14 +5027,7 @@
    "maxDraws": 154,
    "maxTris": 1648450,
    "threeCalls": 115.66666666666667,
-   "shadowWrites": 226626,
-   "reads": {
-    "readsPerPixel": 3.5245652724051912,
-    "receiverShare": 0.11585806731499222,
-    "readingShare": 0.11510791366906475,
-    "edgeShare": 0.04327392357470807,
-    "max": 255
-   }
+   "shadowWrites": 226626
   },
   {
    "view": "harbour",
@@ -5374,14 +5102,7 @@
    "maxDraws": 154,
    "maxTris": 1648450,
    "threeCalls": 115.66666666666667,
-   "shadowWrites": 56521,
-   "reads": {
-    "readsPerPixel": 3.533422508224576,
-    "receiverShare": 0.11583095332779003,
-    "readingShare": 0.11508983767759662,
-    "edgeShare": 0.04405119120783775,
-    "max": 255
-   }
+   "shadowWrites": 56521
   },
   {
    "view": "harbour",
@@ -5456,14 +5177,7 @@
    "maxDraws": 154,
    "maxTris": 1648450,
    "threeCalls": 115.66666666666667,
-   "shadowWrites": 14118,
-   "reads": {
-    "readsPerPixel": 3.580112794186761,
-    "receiverShare": 0.11582191533205596,
-    "readingShare": 0.11507176168612848,
-    "edgeShare": 0.047512743573985036,
-    "max": 255
-   }
+   "shadowWrites": 14118
   },
   {
    "view": "harbour",
@@ -5538,14 +5252,7 @@
    "maxDraws": 200,
    "maxTris": 2558049,
    "threeCalls": 135.66666666666666,
-   "shadowWrites": 12967740,
-   "reads": {
-    "readsPerPixel": 3.6246249231770364,
-    "receiverShare": 0.11602075123820542,
-    "readingShare": 0.11602075123820542,
-    "edgeShare": 0.049184772784787244,
-    "max": 255
-   }
+   "shadowWrites": 12967740
   },
   {
    "view": "harbour",
@@ -5620,14 +5327,7 @@
    "maxDraws": 200,
    "maxTris": 2558049,
    "threeCalls": 135.66666666666666,
-   "shadowWrites": 811052,
-   "reads": {
-    "readsPerPixel": 3.6925906510972126,
-    "receiverShare": 0.11648168902064278,
-    "readingShare": 0.11648168902064278,
-    "edgeShare": 0.04894074689996746,
-    "max": 255
-   }
+   "shadowWrites": 811052
   },
   {
    "view": "harbour",
@@ -5702,14 +5402,7 @@
    "maxDraws": 200,
    "maxTris": 2558049,
    "threeCalls": 135.66666666666666,
-   "shadowWrites": 202439,
-   "reads": {
-    "readsPerPixel": 3.7961841582010774,
-    "receiverShare": 0.11676186688839883,
-    "readingShare": 0.11676186688839883,
-    "edgeShare": 0.054327392357470805,
-    "max": 255
-   }
+   "shadowWrites": 202439
   },
   {
    "view": "harbour",
@@ -5784,14 +5477,7 @@
    "maxDraws": 200,
    "maxTris": 2558049,
    "threeCalls": 135.66666666666666,
-   "shadowWrites": 50547,
-   "reads": {
-    "readsPerPixel": 3.871326054734102,
-    "receiverShare": 0.11657206897798345,
-    "readingShare": 0.11657206897798345,
-    "edgeShare": 0.06246158851813022,
-    "max": 255
-   }
+   "shadowWrites": 50547
   },
   {
    "view": "harbour",

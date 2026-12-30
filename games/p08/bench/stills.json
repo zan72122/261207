@@ -209,6 +209,387 @@
    "ssimFull": 0.9496732151643507,
    "vsBakeEdgeMAE": 6.446403876105262,
    "vsBakeSSIM": 0.8097482771352742
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "A",
+   "ref": "E@2048",
+   "edgeMAE": 7.230766920100551,
+   "edgePx": 156219,
+   "shadowMAE": 25.006182736501618,
+   "shadowPx": 120113,
+   "fullMAE": 4.619221606965248,
+   "max": 126.97939682006836,
+   "ssimCrop": 0.9173760487935145,
+   "ssimFull": 0.9173760487935145
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "B",
+   "ref": "E@2048",
+   "edgeMAE": 4.6781595118434876,
+   "edgePx": 156219,
+   "shadowMAE": 8.819541965547598,
+   "shadowPx": 120113,
+   "fullMAE": 2.1125893528384347,
+   "max": 107.87399673461914,
+   "ssimCrop": 0.9670612635732043,
+   "ssimFull": 0.9670612635732043
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "C",
+   "ref": "E@2048",
+   "edgeMAE": 4.002120063729775,
+   "edgePx": 156219,
+   "shadowMAE": 6.431102659900935,
+   "shadowPx": 120113,
+   "fullMAE": 1.7136787184208007,
+   "max": 106.94619369506836,
+   "ssimCrop": 0.9730894555266376,
+   "ssimFull": 0.9730894555266376
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "D",
+   "ref": "E@2048",
+   "edgeMAE": 4.019068617509368,
+   "edgePx": 156219,
+   "shadowMAE": 6.442390365307131,
+   "shadowPx": 120113,
+   "fullMAE": 1.734655637360484,
+   "max": 107.73359680175781,
+   "ssimCrop": 0.9730160861997341,
+   "ssimFull": 0.9730160861997341
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "E",
+   "ref": "E@2048",
+   "edgeMAE": 1.943824116453972,
+   "edgePx": 156219,
+   "shadowMAE": 3.447244248222628,
+   "shadowPx": 120113,
+   "fullMAE": 0.9503763955360005,
+   "max": 113.43959426879883,
+   "ssimCrop": 0.9881103288571004,
+   "ssimFull": 0.9881103288571004
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "F",
+   "ref": "E@2048",
+   "edgeMAE": 1.9690726087016113,
+   "edgePx": 156219,
+   "shadowMAE": 3.4793635157442013,
+   "shadowPx": 120113,
+   "fullMAE": 0.9815985680929014,
+   "max": 112.29919815063477,
+   "ssimCrop": 0.9880235927677039,
+   "ssimFull": 0.9880235927677039
+  },
+  {
+   "view": "quay",
+   "set": "modes",
+   "id": "repeat C",
+   "ref": "C",
+   "max": 1.9278106689453125
+  },
+  {
+   "view": "quay",
+   "set": "bake",
+   "id": "1/1",
+   "ref": "1/1",
+   "rect": [
+    644,
+    32,
+    300,
+    220
+   ],
+   "edgeMAE": 0,
+   "edgePx": 121338,
+   "shadowMAE": 0,
+   "shadowPx": 124661,
+   "fullMAE": 0,
+   "max": 0,
+   "ssimCrop": 1,
+   "ssimFull": 1
+  },
+  {
+   "view": "quay",
+   "set": "bake",
+   "id": "1/2",
+   "ref": "1/1",
+   "rect": [
+    644,
+    32,
+    300,
+    220
+   ],
+   "edgeMAE": 1.587570139813536,
+   "edgePx": 121338,
+   "shadowMAE": 2.7544853197199175,
+   "shadowPx": 124661,
+   "fullMAE": 0.9006792025249842,
+   "max": 81.78860473632812,
+   "ssimCrop": 0.9680908163993607,
+   "ssimFull": 0.9881705053699754
+  },
+  {
+   "view": "quay",
+   "set": "bake",
+   "id": "1/4",
+   "ref": "1/1",
+   "rect": [
+    644,
+    32,
+    300,
+    220
+   ],
+   "edgeMAE": 3.097807508603594,
+   "edgePx": 121338,
+   "shadowMAE": 4.784526904986954,
+   "shadowPx": 124661,
+   "fullMAE": 1.552348662951922,
+   "max": 93.28999710083008,
+   "ssimCrop": 0.9170912139783601,
+   "ssimFull": 0.9742242505522904
+  },
+  {
+   "view": "quay",
+   "set": "bake",
+   "id": "1/8",
+   "ref": "1/1",
+   "rect": [
+    644,
+    32,
+    300,
+    220
+   ],
+   "edgeMAE": 4.5770235467517875,
+   "edgePx": 121338,
+   "shadowMAE": 6.760546441564391,
+   "shadowPx": 124661,
+   "fullMAE": 2.540640735524622,
+   "max": 91.50259780883789,
+   "ssimCrop": 0.8866287154288789,
+   "ssimFull": 0.9639236705947767
+  },
+  {
+   "view": "harbour",
+   "set": "hybrid",
+   "id": "2048",
+   "ref": "C@2048",
+   "rect": [
+    476,
+    348,
+    260,
+    190
+   ],
+   "edgeMAE": 0,
+   "edgePx": 71448,
+   "shadowMAE": 0,
+   "shadowPx": 28542,
+   "fullMAE": 0,
+   "max": 0,
+   "ssimCrop": 1,
+   "ssimFull": 1
+  },
+  {
+   "view": "harbour",
+   "set": "hybrid",
+   "id": "1024",
+   "ref": "C@2048",
+   "rect": [
+    476,
+    348,
+    260,
+    190
+   ],
+   "edgeMAE": 1.426900013325236,
+   "edgePx": 71448,
+   "shadowMAE": 2.447253615058769,
+   "shadowPx": 28542,
+   "fullMAE": 0.5180320925867328,
+   "max": 68.61320495605469,
+   "ssimCrop": 0.9864285322301548,
+   "ssimFull": 0.9960144914573709
+  },
+  {
+   "view": "harbour",
+   "set": "hybrid",
+   "id": "512",
+   "ref": "C@2048",
+   "rect": [
+    476,
+    348,
+    260,
+    190
+   ],
+   "edgeMAE": 1.9756048004513238,
+   "edgePx": 71448,
+   "shadowMAE": 4.175359450762545,
+   "shadowPx": 28542,
+   "fullMAE": 0.5972217132591389,
+   "max": 83.69740295410156,
+   "ssimCrop": 0.9782161893547187,
+   "ssimFull": 0.994329375527711
+  },
+  {
+   "view": "harbour",
+   "set": "hybrid",
+   "id": "256",
+   "ref": "C@2048",
+   "rect": [
+    476,
+    348,
+    260,
+    190
+   ],
+   "edgeMAE": 2.6999347541356538,
+   "edgePx": 71448,
+   "shadowMAE": 6.115529975412639,
+   "shadowPx": 28542,
+   "fullMAE": 0.7138256403936686,
+   "max": 85.34039306640625,
+   "ssimCrop": 0.9714635676754587,
+   "ssimFull": 0.9920987771520126
+  },
+  {
+   "view": "harbour",
+   "set": "hybrid",
+   "id": "128",
+   "ref": "C@2048",
+   "rect": [
+    476,
+    348,
+    260,
+    190
+   ],
+   "edgeMAE": 3.474000395525611,
+   "edgePx": 71448,
+   "shadowMAE": 8.461679768423652,
+   "shadowPx": 28542,
+   "fullMAE": 0.8823038215052103,
+   "max": 90.41259765625,
+   "ssimCrop": 0.9597184883350467,
+   "ssimFull": 0.9894443066381167
+  },
+  {
+   "view": "harbour",
+   "set": "dynamic",
+   "id": "2048",
+   "ref": "E@2048",
+   "rect": [
+    272,
+    384,
+    260,
+    190
+   ],
+   "edgeMAE": 0,
+   "edgePx": 211218,
+   "shadowMAE": 0,
+   "shadowPx": 102264,
+   "fullMAE": 0,
+   "max": 0,
+   "ssimCrop": 1,
+   "ssimFull": 1,
+   "vsBakeEdgeMAE": 4.0883061801468745,
+   "vsBakeSSIM": 0.9489170665228278
+  },
+  {
+   "view": "harbour",
+   "set": "dynamic",
+   "id": "1024",
+   "ref": "E@2048",
+   "rect": [
+    272,
+    384,
+    260,
+    190
+   ],
+   "edgeMAE": 2.3901455046153988,
+   "edgePx": 211218,
+   "shadowMAE": 5.101431367804465,
+   "shadowPx": 102264,
+   "fullMAE": 1.1393064393355816,
+   "max": 87.64419555664062,
+   "ssimCrop": 0.9860229261452949,
+   "ssimFull": 0.9853102793079567,
+   "vsBakeEdgeMAE": 5.198909802613776,
+   "vsBakeSSIM": 0.9443139363083904
+  },
+  {
+   "view": "harbour",
+   "set": "dynamic",
+   "id": "512",
+   "ref": "E@2048",
+   "rect": [
+    272,
+    384,
+    260,
+    190
+   ],
+   "edgeMAE": 3.6713097463313638,
+   "edgePx": 211218,
+   "shadowMAE": 8.387152029829556,
+   "shadowPx": 102264,
+   "fullMAE": 1.7265240960044566,
+   "max": 116.87919616699219,
+   "ssimCrop": 0.9571283114537057,
+   "ssimFull": 0.9693469908860866,
+   "vsBakeEdgeMAE": 6.057339657248006,
+   "vsBakeSSIM": 0.9305698494766166
+  },
+  {
+   "view": "harbour",
+   "set": "dynamic",
+   "id": "256",
+   "ref": "E@2048",
+   "rect": [
+    272,
+    384,
+    260,
+    190
+   ],
+   "edgeMAE": 4.494955679572713,
+   "edgePx": 211218,
+   "shadowMAE": 10.989352954354429,
+   "shadowPx": 102264,
+   "fullMAE": 2.2384564273202647,
+   "max": 121.27920532226562,
+   "ssimCrop": 0.9319290939353193,
+   "ssimFull": 0.9588302184693795,
+   "vsBakeEdgeMAE": 6.624824676897998,
+   "vsBakeSSIM": 0.9203449761733803
+  },
+  {
+   "view": "harbour",
+   "set": "dynamic",
+   "id": "128",
+   "ref": "E@2048",
+   "rect": [
+    272,
+    384,
+    260,
+    190
+   ],
+   "edgeMAE": 5.269795412412654,
+   "edgePx": 211218,
+   "shadowMAE": 12.687246356194711,
+   "shadowPx": 102264,
+   "fullMAE": 2.684583217959356,
+   "max": 121.35139465332031,
+   "ssimCrop": 0.9074162080354647,
+   "ssimFull": 0.9513043643512543,
+   "vsBakeEdgeMAE": 7.024943570480525,
+   "vsBakeSSIM": 0.9118136281690149
   }
  ],
  "meta": {
@@ -216,7 +597,7 @@
    1024,
    715
   ],
-  "source": "src/main.js（本番の町）",
+  "source": "game.js（2026-12-30 16:35 JST の版）",
   "bakeMaps": [
    [
     2048,
@@ -227,7 +608,7 @@
     2048
    ]
   ],
-  "made": "2026-12-30T07:39:45.893Z",
+  "made": "2026-12-30T07:48:16.163Z",
   "grain": "film grain off (it changes every frame); the +-1 level dither of the final pass stays",
   "luminance": "0-255, display values",
   "edge": "shadow outline +-2 px",
