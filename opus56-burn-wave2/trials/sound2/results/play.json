@@ -2092,7 +2092,7 @@
    "おかしな様子": {},
    "エラー": [],
    "警告": [
-    "[.WebGL-0x3d0c00b7cc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    "[.WebGL-0xf9c003c7400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
    ],
    "検査の失敗": null,
    "音の仕組み": {
@@ -2880,7 +2880,7 @@
      ]
     ]
    },
-   "実時間の秒": 104.4
+   "実時間の秒": 103
   },
   "noseoroshi#1": {
    "型": "舞台に乗せたり下ろしたりばかりする子",
@@ -3480,6 +3480,6 @@
    "実時間の秒": 55.4
   }
  },
- "作った時刻": "2026-12-30T07:41:14.436Z",
+ "作った時刻": "2026-12-30T07:42:57.775Z",
  "方法": "Playwright の Chromium（1194×834）に CDP Input.dispatchTouchEvent で本物の指入力を送り、Game.step(1/60) で早送り。iPad の実機ではない。音の時計だけは実時間"
 }
