@@ -42,6 +42,8 @@ export class Audio {
     else if (n === 'laugh') [74, 77, 81].forEach((q, i) => this.pluck(q, t + i * 0.1, 0.12));
     else if (n === 'yip') { this.tone(900, t, 0.11, 0.035, { to: 1500, at: 0.015, rev: 0.5, pan: o.pan || 0 }); this.tone(1050, t + 0.14, 0.09, 0.025, { to: 1650, at: 0.015, rev: 0.5, pan: o.pan || 0 }); }
     else if (n === 'cloth') this.puff(1500, 0.7, 0.035, { at: 0.12, to: 700, q: 0.6 });
+    else if (n === 'oar') { this.puff(620, 0.7, 0.045, { at: 0.16, to: 1100, q: 0.9 }); this.drops(3, 0.010, 0.35); }
+    else if (n === 'wood') { this.puff(260, 0.10, 0.10, { q: 1.6 }); this.tone(120, t, 0.12, 0.03, { to: 90, rev: 0.3 }); }
     else if (n === 'clink') { const f = rnd(2300, 2700); this.tone(f, t, 0.22, 0.016 * (o.g || 1), { rev: 0.5, at: 0.002 }); this.tone(f * 1.52, t, 0.12, 0.007 * (o.g || 1), { rev: 0.5, at: 0.002 }); }
     else if (n === 'pour') { this.puff(1200, 1.4, 0.05, { at: 0.10, to: 2300, q: 2.2 }); this.drops(10, 0.010, 0.05, 0.12); }
     else if (n === 'fruit') this.puff(2100, 0.7, 0.07, { at: 0.08, to: 1100 });

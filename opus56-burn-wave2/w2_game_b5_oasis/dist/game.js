@@ -149,9 +149,9 @@
     const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
     return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
   }
-  function oklch(L, C3, H) {
+  function oklch(L, C4, H) {
     const h = H * Math.PI / 180;
-    let c2 = C3, rgb;
+    let c2 = C4, rgb;
     for (let i = 0; i < 24; i++) {
       rgb = oklabToLinear(L, c2 * Math.cos(h), c2 * Math.sin(h));
       if (Math.min(...rgb) >= -5e-4 && Math.max(...rgb) <= 1.0005) break;
@@ -229,8 +229,8 @@ vec3 ok2lin(vec3 c){float l=c.x+0.3963377774*c.y+0.2158037573*c.z,m=c.x-0.105561
 vec3 display(vec3 c){c=max(c*misc.y,1e-6);float Y=dot(c,vec3(0.2126,0.7152,0.0722)),T=Y*(1.0+Y/30.25)/(1.0+Y)*1.32;vec3 o=lin2ok(c*(T/Y));float L=0.5+(o.x-0.5)*1.06;L=L>0.71?0.71+0.245*(1.0-exp(-(L-0.71)/0.245)):L;L=0.03+max(L,0.0)*0.97;float k=1.06*clamp((1.02-L)/0.16,0.30,1.0),w=0.026*sat((0.66-L)/0.26)*sat((L-0.04)/0.12);o=vec3(L,o.y*k+w*0.14,o.z*k-w);vec3 r=clamp(ok2lin(o),0.0010,0.985);return mix(1.055*pow(r,vec3(1.0/2.4))-0.055,r*12.92,vec3(lessThanEqual(r,vec3(0.0031308))));}
 vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
 `;
-  function noiseData(N4 = 512, period = 64) {
-    const o = new Uint8Array(N4 * N4 * 4), h = (i, j, k) => {
+  function noiseData(N5 = 512, period = 64) {
+    const o = new Uint8Array(N5 * N5 * 4), h = (i, j, k) => {
       let x = Math.imul((i % period + period) % period, 374761393) ^ Math.imul((j % period + period) % period, 668265263) ^ Math.imul(k + 7, 1274126177);
       x = Math.imul(x ^ x >>> 13, 1274126177);
       return ((x ^ x >>> 16) >>> 0) / 4294967296;
@@ -239,12 +239,12 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
       const t = new Float32Array(period * period);
       for (let j = 0; j < period; j++) for (let i = 0; i < period; i++) t[j * period + i] = h(i, j, k);
       return t;
-    }), s = period / N4;
-    for (let y = 0; y < N4; y++) for (let x = 0; x < N4; x++) {
+    }), s = period / N5;
+    for (let y = 0; y < N5; y++) for (let x = 0; x < N5; x++) {
       const u = (x + 0.5) * s, v = (y + 0.5) * s, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = f * f * f * (f * (f * 6 - 15) + 10), b = g * g * g * (g * (g * 6 - 15) + 10), i1 = (i + 1) % period, j1 = (j + 1) % period;
       for (let k = 0; k < 4; k++) {
         const t = T[k], p = t[j * period + i], q = t[j * period + i1], r = t[j1 * period + i], w = t[j1 * period + i1];
-        o[(y * N4 + x) * 4 + k] = (p + (q - p) * a + (r - p) * b + (p - q - r + w) * a * b) * 255;
+        o[(y * N5 + x) * 4 + k] = (p + (q - p) * a + (r - p) * b + (p - q - r + w) * a * b) * 255;
       }
     }
     return o;
@@ -315,9 +315,9 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
         lt = tree(L);
         dt = tree(new Uint8Array(30).fill(5));
       } else {
-        const nl2 = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, C3 = new Uint8Array(19);
-        for (let i = 0; i < nc; i++) C3[OR[i]] = bits(3);
-        const ct = tree(C3), L = new Uint8Array(nl2 + nd);
+        const nl2 = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, C4 = new Uint8Array(19);
+        for (let i = 0; i < nc; i++) C4[OR[i]] = bits(3);
+        const ct = tree(C4), L = new Uint8Array(nl2 + nd);
         for (let i = 0; i < nl2 + nd; ) {
           const y = sym(ct);
           if (y < 16) L[i++] = y;
@@ -849,26 +849,26 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
   // src/base/unpack.js
   var meshReady = MeshoptDecoder.ready;
   function unplane(P2, t) {
-    const N4 = t.N, b = view(P2, t.d), n = N4 * N4, q = new Uint16Array(n), h = new Float32Array(n);
-    for (let j = 0, k = 0; j < N4; j++) {
+    const N5 = t.N, b = view(P2, t.d), n = N5 * N5, q = new Uint16Array(n), h = new Float32Array(n);
+    for (let j = 0, k = 0; j < N5; j++) {
       let l = 0, ul = 0;
-      for (let i = 0; i < N4; i++, k++) {
-        const z = b[k] | b[n + k] << 8, d = z & 1 ? -(z + 1 >> 1) : z >> 1, u = j ? q[k - N4] : 0, v = d + u + l - ul & 65535;
+      for (let i = 0; i < N5; i++, k++) {
+        const z = b[k] | b[n + k] << 8, d = z & 1 ? -(z + 1 >> 1) : z >> 1, u = j ? q[k - N5] : 0, v = d + u + l - ul & 65535;
         q[k] = v;
         h[k] = t.lo + v * t.s;
         l = v;
         ul = u;
       }
     }
-    return { N: N4, c: t.c, o: N4 / 2, h };
+    return { N: N5, c: t.c, o: N5 / 2, h };
   }
   function unchan(P2, t, ch = 4) {
-    const N4 = t.N, b = view(P2, t.d), n = N4 * N4, o = new Uint8Array(n * ch);
+    const N5 = t.N, b = view(P2, t.d), n = N5 * N5, o = new Uint8Array(n * ch);
     for (let c2 = 0; c2 < ch; c2++) {
       let k = c2 * n;
-      for (let j = 0; j < N4; j++) {
-        let a = 0, p = j * N4 * ch + c2;
-        for (let i = 0; i < N4; i++, k++, p += ch) {
+      for (let j = 0; j < N5; j++) {
+        let a = 0, p = j * N5 * ch + c2;
+        for (let i = 0; i < N5; i++, k++, p += ch) {
           a = a + b[k] & 255;
           o[p] = a;
         }
@@ -955,9 +955,9 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
     W.mid = unplane(P2, m.mid);
     W.block = unplane(P2, m.top);
     W.ceil = m.ceil ? unplane(P2, m.ceil) : null;
-    const b = view(P2, m.walk.d), N4 = m.walk.N, d = new Uint8Array(N4 * N4);
-    for (let i = 0; i < N4 * N4; i++) d[i] = b[i >> 3] >> 7 - (i & 7) & 1;
-    W.walk = { N: N4, c: m.walk.c, o: N4 / 2, d };
+    const b = view(P2, m.walk.d), N5 = m.walk.N, d = new Uint8Array(N5 * N5);
+    for (let i = 0; i < N5 * N5; i++) d[i] = b[i >> 3] >> 7 - (i & 7) & 1;
+    W.walk = { N: N5, c: m.walk.c, o: N5 / 2, d };
     W.meta = m;
     return W;
   }
@@ -1167,7 +1167,7 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
         const dx = Math.sin(yaw), dz = Math.cos(yaw), [x0, y0, z0] = this.tgt, yy = y0 - 0.45;
         for (let t = 0.7; t < D5; t += 0.4 + t * 0.12) mn = Math.max(mn, Math.atan2(W.H(x0 + dx * t, z0 + dz * t) + 0.35 - yy, t) + 0.04);
       }
-      const P2 = Math.max(pit, minPitch(D5), mn);
+      const P2 = c2 && c2.sky && m > 0 ? lerp(Math.max(this.pitch, minPitch(this.dist), mn), c2.pitch, m) : Math.max(pit, minPitch(D5), mn);
       if (this.ep === void 0 || snap) this.ep = P2;
       this.ep += (P2 - this.ep) * (1 - Math.exp(-dt * 5));
       this.solve(dt, snap);
@@ -1193,12 +1193,12 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
     }
     // その向きで、どこまで下がれるか。柱や塀のような薄い物（合わせて 0.9m まで）は点描で透けるので通り抜ける
     scan(yaw) {
-      const d = this.dir(yaw), T = this.tgt, D5 = this.D, t0 = 0.75, n = 44, st3 = (D5 - t0) / n, at2 = (t) => [T[0] + d[0] * t, T[1] + d[1] * t, T[2] + d[2] * t];
+      const d = this.dir(yaw), T = this.tgt, D5 = this.D, t0 = 0.75, n = 44, st3 = (D5 - t0) / n, at3 = (t) => [T[0] + d[0] * t, T[1] + d[1] * t, T[2] + d[2] * t];
       if (st3 <= 0) return D5;
       let cum = 0, ok = t0, hit = false;
       for (let i = 1; i <= n; i++) {
         const t = t0 + st3 * i;
-        if (this.free(at2(t)) >= 0) {
+        if (this.free(at3(t)) >= 0) {
           if (cum > 0.9) break;
           ok = t;
         } else {
@@ -1210,11 +1210,11 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
         let a = ok, b = ok + st3;
         for (let q = 0; q < 5; q++) {
           const m = (a + b) / 2;
-          this.free(at2(m)) < 0 ? b = m : a = m;
+          this.free(at3(m)) < 0 ? b = m : a = m;
         }
         ok = a;
       }
-      if (ok < D5 * 0.6 && D5 > 9 && this.free(at2(D5)) > 0.4) ok = D5;
+      if (ok < D5 * 0.6 && D5 > 9 && this.free(at3(D5)) > 0.4) ok = D5;
       return ok;
     }
     solve(dt, snap) {
@@ -1248,9 +1248,9 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
       this.sw += (want - this.sw) * (snap ? 1 : 1 - Math.exp(-dt * 2.4));
       if ((this.cm || 0) >= 0.02) this.sw *= 1 - this.cm;
       this.ey = y0 + this.sw;
-      const d = this.dir(), at2 = (t) => [this.tgt[0] + d[0] * t, this.tgt[1] + d[1] * t, this.tgt[2] + d[2] * t], ok = this.scan(this.ey);
+      const d = this.dir(), at3 = (t) => [this.tgt[0] + d[0] * t, this.tgt[1] + d[1] * t, this.tgt[2] + d[2] * t], ok = this.scan(this.ey);
       this.d = snap ? ok : ok < this.d ? lerp(this.d, ok, 1 - Math.exp(-dt * 7)) : lerp(this.d, ok, 1 - Math.exp(-dt * 3));
-      let e = at2(this.d);
+      let e = at3(this.d);
       const up = Math.max(0, -this.low(e));
       this.lift = snap ? up : up > this.lift ? up : lerp(this.lift, up, 1 - Math.exp(-dt * 3));
       e[1] += this.lift;
@@ -1645,11 +1645,11 @@ layout(location=0) in vec2 aG;layout(location=1) in vec4 aI;uniform mat4 uVP;voi
     return { t, w: n, h: n, target: gl.TEXTURE_2D };
   }
   var grad = (T) => {
-    const { N: N4, c: c2, h } = T, o = new Float32Array(N4 * N4 * 2), s = 1 / (2 * c2);
-    for (let j = 0; j < N4; j++) {
-      const a = Math.max(0, j - 1) * N4, b = Math.min(N4 - 1, j + 1) * N4, r = j * N4;
-      for (let i = 0; i < N4; i++) {
-        const l = i ? i - 1 : 0, q = i < N4 - 1 ? i + 1 : i;
+    const { N: N5, c: c2, h } = T, o = new Float32Array(N5 * N5 * 2), s = 1 / (2 * c2);
+    for (let j = 0; j < N5; j++) {
+      const a = Math.max(0, j - 1) * N5, b = Math.min(N5 - 1, j + 1) * N5, r = j * N5;
+      for (let i = 0; i < N5; i++) {
+        const l = i ? i - 1 : 0, q = i < N5 - 1 ? i + 1 : i;
         o[(r + i) * 2] = (h[r + q] - h[r + l]) * s;
         o[(r + i) * 2 + 1] = (h[b + i] - h[a + i]) * s;
       }
@@ -1657,7 +1657,7 @@ layout(location=0) in vec2 aG;layout(location=1) in vec4 aI;uniform mat4 uVP;voi
     return o;
   };
   function makeGround(tx, P2, R3, DP) {
-    const n = W.near, m = P2 ? P2.meta : null, one = new Uint8Array([0, 0, 0, 255]), u8 = (d, N4) => mipTex(view(P2, d), N4, 4);
+    const n = W.near, m = P2 ? P2.meta : null, one = new Uint8Array([0, 0, 0, 255]), u8 = (d, N5) => mipTex(view(P2, d), N5, 4);
     tx.hN = tex2D({ w: n.N, h: n.N, ifmt: gl.R32F, fmt: gl.RED, type: gl.FLOAT, data: n.h, min: gl.NEAREST, mag: gl.NEAREST });
     tx.nN = mipTex(grad(n), n.N, 2);
     const uc = (t) => mipTex(unchan(P2, t), t.N, 4);
@@ -1884,6 +1884,9 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
       this.hb = [1, -1].map((g) => inv(fromAxes(...handAxes([0.034 * g, -0.981, 0.194], [-g, 0, 0]))));
     }
     place(x, z, yaw) {
+      this.seat = null;
+      this.K = this.sk = 0;
+      this.cols = [];
       this.p = [x, PW.H(x, z), z];
       this.yaw = yaw;
       this.v = this.om = 0;
@@ -2066,11 +2069,11 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
       this.p = [lerp(this.p0[0], gx, e), lerp(this.p0[1], gy, e), lerp(this.p0[2], gz, e)];
       const ly = S2.yaw + S2.leg, c2 = Math.cos(ly), s = Math.sin(ly), kn = S2.kind === "kneel";
       for (let i = 0; i < 2; i++) {
-        const F = this.feet[i], g = F.s, lx = g * (kn ? 0.1 : 0.085 + (S2.side || 0) * g * 0.03), lz = kn ? -0.1 : 0.37 + (S2.reach || 0), fy = kn ? S2.floor + 0.075 : Math.max(S2.floor + AH, S2.y - 0.345 + (S2.side ? g * 0.03 : 0)), a = [S2.x + c2 * lx + s * lz, fy, S2.z - s * lx + c2 * lz], q = kn ? mul(qy(ly), qx(1.9)) : mul(qy(ly + g * 0.12), qx(S2.floor + AH < fy - 0.03 ? 0.45 : 0)), f = sstep(i ? 0.1 : 0, i ? 1 : 0.9, u);
+        const F = this.feet[i], g = F.s, lx = g * (kn ? 0.1 : 0.085 + (S2.side || 0) * g * 0.03), lz = kn ? -0.1 : 0.37 + (S2.reach || 0), fy = kn ? S2.floor + 0.075 : Math.max(S2.floor + AH, S2.y - 0.345 + (S2.side ? g * 0.03 : 0)), a = [S2.x + c2 * lx + s * lz, fy, S2.z - s * lx + c2 * lz], q = kn ? mul(qy(ly), qx(1.9)) : mul(qy(ly + g * 0.12), qx(S2.floor + AH < fy - 0.03 ? 0.45 : 0)), f = S2.seq ? sstep(i ? 0.42 : 0, i ? 1 : 0.58, u) : sstep(i ? 0.1 : 0, i ? 1 : 0.9, u);
         F.on = true;
         F.pit = 0;
         F.a = V.lerp(this.f0[i].a, a, f);
-        F.a[1] += Math.sin(Math.PI * f) * (0.02 + S2.hop * 0.5);
+        F.a[1] += Math.sin(Math.PI * f) * (0.02 + (S2.lift || 0));
         F.q = nlerp(this.f0[i].q, q, f);
         F.yaw = this.yaw + S2.leg * e;
       }
@@ -2334,12 +2337,12 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
     }
     // 手本を世界へ置いた this.tw を作り終えてから呼ぶ。hit(k)：1点の当たり
     step(h, sub, air, t, hit, far) {
-      const { nu, nv, x: X, o: O2, tw: TWx, pin, n, wrap: wrap3, k: K3 } = this, np = nu * pin;
+      const { nu, nv, x: X, o: O3, tw: TWx, pin, n, wrap: wrap3, k: K3 } = this, np = nu * pin;
       let mv = 0;
       for (let i = 0; i < np * 3; i += 3) mv = Math.max(mv, Math.abs(X[i] - TWx[i]) + Math.abs(X[i + 2] - TWx[i + 2]));
       if (this.first || mv > 1.2) {
         X.set(TWx);
-        O2.set(TWx);
+        O3.set(TWx);
         this.p0.set(TWx.subarray(0, np * 3));
         this.first = false;
       }
@@ -2348,13 +2351,13 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
         const f = s / sub;
         for (let i = 0; i < np * 3; i++) {
           X[i] = p0[i] + (TWx[i] - p0[i]) * f;
-          O2[i] = X[i];
+          O3[i] = X[i];
         }
         for (let j = pin; j < nv; j++) {
           const sj = j / (nv - 1), ks = lerp(K3.ks0, K3.ks1, sstep(0.05, 0.7, sj)) * h * 240 * (this.soft ?? 1), gu = 0.75 + 0.25 * Math.sin(t * 2.1 + sj * 4), wx = air[0] * gu, wz = air[2] * gu, wy = air[1];
           for (let i = 0; i < nu; i++) {
             const k = (j * nu + i) * 3, il = (j * nu + (wrap3 ? (i + nu - 1) % nu : Math.max(0, i - 1))) * 3, ir = (j * nu + (wrap3 ? (i + 1) % nu : Math.min(nu - 1, i + 1))) * 3, iu = k - nu * 3;
-            const vx = (X[k] - O2[k]) / h, vy = (X[k + 1] - O2[k + 1]) / h, vz = (X[k + 2] - O2[k + 2]) / h;
+            const vx = (X[k] - O3[k]) / h, vy = (X[k + 1] - O3[k + 1]) / h, vz = (X[k + 2] - O3[k + 2]) / h;
             const ax = X[ir] - X[il], ay = X[ir + 1] - X[il + 1], az = X[ir + 2] - X[il + 2], bx = X[k] - X[iu], by = X[k + 1] - X[iu + 1], bz = X[k + 2] - X[iu + 2];
             let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
             const l = Math.hypot(nx, ny, nz) || 1;
@@ -2366,9 +2369,9 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
             X[k] += clamp(vx + (nx * fn + (wx - vx) * dg) * h, -K3.mx, K3.mx) * h + (TWx[k] - x) * ks;
             X[k + 1] += clamp(vy + (ny * fn + (wy - vy) * dg - K3.g) * h, -K3.mx, K3.mx) * h + (TWx[k + 1] - y) * ks;
             X[k + 2] += clamp(vz + (nz * fn + (wz - vz) * dg) * h, -K3.mx, K3.mx) * h + (TWx[k + 2] - z) * ks;
-            O2[k] = x;
-            O2[k + 1] = y;
-            O2[k + 2] = z;
+            O3[k] = x;
+            O3[k + 1] = y;
+            O3[k + 2] = z;
           }
         }
         for (let e = 0; e < nc; e++) {
@@ -2380,7 +2383,7 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
           X[j + 1] -= dy * m * wb;
           X[j + 2] -= dz * m * wb;
         }
-        for (let i = np; i < n; i++) hit(X, i, O2);
+        for (let i = np; i < n; i++) hit(X, i, O3);
       }
       p0.set(TWx.subarray(0, np * 3));
       void far;
@@ -2395,12 +2398,12 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
       }
     }
   };
-  var rub = (X, O2, k, x0, y0, z0, f) => {
+  var rub = (X, O3, k, x0, y0, z0, f) => {
     const m = Math.hypot(X[k] - x0, X[k + 1] - y0, X[k + 2] - z0);
     if (m < 1e-6) return;
-    O2[k] += (X[k] - O2[k]) * f;
-    O2[k + 1] += (X[k + 1] - O2[k + 1]) * f;
-    O2[k + 2] += (X[k + 2] - O2[k + 2]) * f;
+    O3[k] += (X[k] - O3[k]) * f;
+    O3[k + 1] += (X[k + 1] - O3[k + 1]) * f;
+    O3[k + 2] += (X[k + 2] - O3[k + 2]) * f;
   };
   var place = (G2, q, org, c2) => {
     const [x, y, z, w] = q, m = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)], T = G2.T, o = G2.tw;
@@ -2508,17 +2511,17 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
       if (on) {
         const L = cap.slice(0, 2), P02 = r.T[r.B.pelvis], up = Q.rot(r.R[r.B.pelvis], [0, 1, 0]), h1 = r.T[r.leg[0].h], h2 = r.T[r.leg[1].h], k1 = r.T[r.leg[0].k], k2 = r.T[r.leg[1].k], mid = (a, b) => V.lerp(a, b, 0.5);
         void L;
-        const C3 = [];
-        for (const [a, b, ra, rb] of cap) C3.push([a, b, ra * 0.92, rb * 0.95]);
-        C3.push([mid(h1, h2), mid(k1, k2), 0.098, 0.074]);
-        C3.push([V.mad(P02, up, -0.01), V.mad(P02, up, 0.09), 0.135, 0.118]);
-        C3.push([h1, h2, 0.105, 0.105]);
-        if (seat.kind === "kneel") C3.push([mid(k1, k2), mid(r.T[r.leg[0].a], r.T[r.leg[1].a]), 0.07, 0.07]);
+        const C32 = [];
+        for (const [a, b, ra, rb] of cap) C32.push([a, b, ra * 0.92, rb * 0.95]);
+        C32.push([mid(h1, h2), mid(k1, k2), 0.098, 0.074]);
+        C32.push([V.mad(P02, up, -0.01), V.mad(P02, up, 0.09), 0.135, 0.118]);
+        C32.push([h1, h2, 0.105, 0.105]);
+        if (seat.kind === "kneel") C32.push([mid(k1, k2), mid(r.T[r.leg[0].a], r.T[r.leg[1].a]), 0.07, 0.07]);
         const cols = r.cols;
         solid = (X, k, m) => {
           let x = X[k], y = X[k + 1], z = X[k + 2];
-          for (let i = 0; i < C3.length; i++) {
-            const [a, b, ra, rb] = C3[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], u = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz + 1e-9), 0, 1), cx = x - a[0] - dx * u, cy = y - a[1] - dy * u, cz = z - a[2] - dz * u, l = Math.hypot(cx, cy, cz) || 1e-5, R3 = ra + (rb - ra) * u + m;
+          for (let i = 0; i < C32.length; i++) {
+            const [a, b, ra, rb] = C32[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], u = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz + 1e-9), 0, 1), cx = x - a[0] - dx * u, cy = y - a[1] - dy * u, cz = z - a[2] - dz * u, l = Math.hypot(cx, cy, cz) || 1e-5, R3 = ra + (rb - ra) * u + m;
             if (l < R3) {
               const q2 = R3 / l;
               x = a[0] + dx * u + cx * q2;
@@ -2534,19 +2537,19 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
               z = q2[2];
             }
           }
-          const f = flo(x, z) + 0.012 + m;
+          const f = flo(x, z) + 0.026 + m;
           if (y < f) y = f;
           X[k] = x;
           X[k + 1] = y;
           X[k + 2] = z;
         };
       }
-      this.sk.step(h, sub, air, t, (X, i, O2) => {
+      this.sk.step(h, sub, air, t, (X, i, O3) => {
         const k = i * 3;
         if (on) {
           const x0 = X[k], y0 = X[k + 1], z0 = X[k + 2];
           solid(X, k, 0.01);
-          rub(X, O2, k, x0, y0, z0, 0.35);
+          rub(X, O3, k, x0, y0, z0, 0.35);
           return;
         }
         let x = X[k], y = X[k + 1], z = X[k + 2];
@@ -2603,13 +2606,13 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
       };
       const fw = Q.rot(q, [0, 0, 1]);
       this.fa = Math.atan2(fw[0], fw[2]);
-      this.ov.step(h, sub, air, t, (X, i, O2) => {
+      this.ov.step(h, sub, air, t, (X, i, O3) => {
         const k = i * 3;
         if (on) {
           const x0 = X[k], y0 = X[k + 1], z0 = X[k + 2], j = Math.floor(i / OV.nu);
           hug(X, k, i % OV.nu / OV.nu, j / (OV.nv - 1) * (OV.L / SK.L) * 0.985, 0.011, 0.3);
           solid(X, k, 0.018);
-          rub(X, O2, k, x0, y0, z0, 0.35);
+          rub(X, O3, k, x0, y0, z0, 0.35);
           return;
         }
         const m = outer(X[k], X[k + 1], X[k + 2], 0.012);
@@ -2770,7 +2773,31 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
       const r = this.rig, B = r.B, h = Math.min(dt, 1 / 30), ka = 1 - Math.exp(-dt * 5);
       this.a[0] += (air[0] - this.a[0]) * ka;
       this.a[1] += (air[2] - this.a[1]) * ka;
-      const sp = Math.hypot(this.a[0], this.a[1]), t = r.time, D_ = this.raw, org = r.pt(B.upperchest, [0, 1.17, -0.02]), fw = Math.max(0, (this.a[0] * Math.sin(r.yaw) + this.a[1] * Math.cos(r.yaw)) / (sp + 0.1)), pw = clamp(sp * 0.2, 0, 1) * (1 - 0.62 * fw), ad2 = [this.a[0] / (sp + 0.1), 0.12, this.a[1] / (sp + 0.1)];
+      const sp = Math.hypot(this.a[0], this.a[1]), t = r.time, D_ = this.raw, fw = Math.max(0, (this.a[0] * Math.sin(r.yaw) + this.a[1] * Math.cos(r.yaw)) / (sp + 0.1)), pw = clamp(sp * 0.2, 0, 1) * (1 - 0.62 * fw), ad2 = [this.a[0] / (sp + 0.1), 0.12, this.a[1] / (sp + 0.1)];
+      const C4 = [r.pt(B.pelvis, [0, 0.76, -0.012]), r.pt(B.pelvis, [0, 0.9, -0.012]), r.pt(B.chest, [0, 1.03, -0.016]), r.pt(B.upperchest, [0, 1.17, -0.02]), r.pt(B.upperchest, [0, 1.32, -0.02])], RX = [0.15, 0.128, 0.128, 0.165, 0.15], RZ = [0.128, 0.112, 0.106, 0.108, 0.1], AX = [B.pelvis, B.spine1, B.chest, B.upperchest].map((b) => Q.rot(r.R[b], [1, 0, 0])), BK = [B.pelvis, B.spine1, B.chest, B.upperchest].map((b) => Q.rot(r.R[b], [0, 0, -1])), up = Q.rot(r.R[B.upperchest], [0, 1, 0]), tilt = sstep(0.1, 0.55, Math.acos(clamp(up[1], -1, 1)));
+      const keep = (p) => {
+        let bi = -1, bd = 1e9, bu = 0;
+        for (let i = 0; i < 4; i++) {
+          const d = V.sub(C4[i + 1], C4[i]), q = V.sub(p, C4[i]), u = V.dot(q, d) / V.dot(d, d);
+          if (i === 0 && u < 0 || i === 3 && u > 1) continue;
+          const c3 = clamp(u, 0, 1), e = V.len(V.sub(p, V.mad(C4[i], d, c3)));
+          if (e < bd) {
+            bd = e;
+            bi = i;
+            bu = c3;
+          }
+        }
+        if (bi < 0) return;
+        const c2 = V.lerp(C4[bi], C4[bi + 1], bu), v = V.sub(p, c2), x = V.dot(v, AX[bi]), rx = lerp(RX[bi], RX[bi + 1], bu), rz = lerp(RZ[bi], RZ[bi + 1], bu), z = V.dot(v, BK[bi]);
+        if (Math.abs(x) >= rx) return;
+        const zz = rz * Math.sqrt(1 - (x / rx) ** 2);
+        if (z < zz) {
+          const m = zz - z;
+          p[0] += BK[bi][0] * m;
+          p[1] += BK[bi][1] * m;
+          p[2] += BK[bi][2] * m;
+        }
+      };
       this.g.forEach((G2, gi) => {
         const tg = [], tb = [];
         for (let k = 0; k < NP; k++) {
@@ -2784,7 +2811,11 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
             continue;
           }
           const d = V.sub(tb[k], tb[k - 1]), L = V.len(d), w = pw * sstep(0.12, 0.85, s) * (1 + 0.22 * Math.sin(t * 2.3 + gi * 0.8 - s * 2.5));
-          tg.push(V.mad(tg[k - 1], V.norm(V.mad(V.mul(d, 1 / (L || 1)), ad2, w)), L));
+          let e = V.mul(d, 1 / (L || 1));
+          if (tilt > 0) e = V.lerp(e, [0, -1, 0], tilt * 0.92 * sstep(0.1, 0.4, s));
+          const q = V.mad(tg[k - 1], V.norm(V.mad(e, ad2, w)), L);
+          if (tilt > 0 && s > 0.2) keep(q);
+          tg.push(q);
         }
         if (!G2.p || V.dist(G2.p[0], tg[0]) > 1) {
           G2.p = tg.map((q) => q.slice());
@@ -2804,17 +2835,7 @@ const float DYNW=${DYNW.toFixed(1)},TRW=${TRW.toFixed(1)};uniform float uR;
               p[q] += (v[q] + f * h) * h;
             }
           }
-          if (s > 0.2) {
-            const p2 = G2.p[k], q = V.sub(p2, org), y = q[1];
-            if (y < 0.16 && y > -0.42) {
-              const rx = lerp(0.115, 0.165, sstep(-0.3, 0.05, y)), rz = 0.108, u = Q.rot([0, -Math.sin(r.yaw / 2), 0, Math.cos(r.yaw / 2)], [q[0], 0, q[2]]), e = Math.hypot(u[0] / rx, u[2] / rz);
-              if (e < 1) {
-                const zz = -rz * Math.sqrt(Math.max(0, 1 - (u[0] / rx) ** 2)), w = Q.rot([0, Math.sin(r.yaw / 2), 0, Math.cos(r.yaw / 2)], [u[0], 0, Math.min(u[2], zz)]);
-                p2[0] = org[0] + w[0];
-                p2[2] = org[2] + w[2];
-              }
-            }
-          }
+          if (s > 0.2) keep(G2.p[k]);
         }
         G2.t = tg;
         for (let k = 1; k < NP; k++) {
@@ -3006,13 +3027,13 @@ void main(){vec3 V=normalize(eye.xyz-vP),L=KD.xyz,T=normalize(vT);float s=vQ.x,r
         for (let g = 0; g < s.n; g++) {
           const b = v.length / 10;
           for (let i = 0; i < s.m; i++) {
-            const at2 = (k) => {
+            const at3 = (k) => {
               k = clamp(k, 0, s.m - 1);
               const o = (g * s.m + k) * 3;
               return [q[o], q[o + 1], q[o + 2]];
-            }, p = at2(i), T = V.norm(V.sub(at2(i + 1), at2(i - 1))), up = V.norm(V.sub(p, [0, 1.48, 0.02])), A = V.norm(V.cross(T, up)), N4 = V.cross(A, T), r = 74e-4 * sstep(0, 0.12, i / (s.m - 1)) * (1 - 0.45 * sstep(0.8, 1, i / (s.m - 1))) + 8e-4;
+            }, p = at3(i), T = V.norm(V.sub(at3(i + 1), at3(i - 1))), up = V.norm(V.sub(p, [0, 1.48, 0.02])), A = V.norm(V.cross(T, up)), N5 = V.cross(A, T), r = 74e-4 * sstep(0, 0.12, i / (s.m - 1)) * (1 - 0.45 * sstep(0.8, 1, i / (s.m - 1))) + 8e-4;
             for (let k = 0; k < S2; k++) {
-              const a = k / S2 * TAU, d = V.add(V.mul(A, Math.cos(a)), V.mul(N4, Math.sin(a))), tw = V.norm(V.mad(T, V.cross(T, d), 0.5));
+              const a = k / S2 * TAU, d = V.add(V.mul(A, Math.cos(a)), V.mul(N5, Math.sin(a))), tw = V.norm(V.mad(T, V.cross(T, d), 0.5));
               v.push(...V.mad(p, d, r), ...d, ...tw, (k * 0.37 + g * 0.21) % 1);
             }
           }
@@ -3299,6 +3320,22 @@ ${sh2 ? ` vec3 g=vL*vec3(620.0,620.0,620.0),i=floor(g);vec4 r=hash4(uint(int(i.x
     }
     // want：{yaw, v} 行きたい向きと速さ
     move(dt, want) {
+      if (this.ride) {
+        const r = this.ride, k2 = (q) => 1 - Math.exp(-dt * q);
+        this.t += dt;
+        this.v = 0;
+        this.p = r.p.slice();
+        this.yaw = wrap2(this.yaw + wrap2(r.yaw - this.yaw) * k2(7));
+        this.pitch = this.roll = 0;
+        this.dig = 0;
+        this.ek = 0;
+        this.sit += ((this.sitT ? 1 : 0) - this.sit) * k2(7);
+        this.wag = Math.max(0, this.wag - dt * 0.4);
+        this.ear[0] *= Math.exp(-dt * 7);
+        this.ear[1] *= Math.exp(-dt * 7);
+        this.pose(dt, k2);
+        return;
+      }
       this.t += dt;
       const k = (r) => 1 - Math.exp(-dt * r);
       if (this.sit > 0.25 && want.v > 0) want = { yaw: want.yaw, v: 0 };
@@ -3646,9 +3683,23 @@ ${sh2 ? ` vec3 g=vL*vec3(620.0,620.0,620.0),i=floor(g);vec4 r=hash4(uint(int(i.x
       }
     }
     gpu(tx) {
-      tx.gS = tex2D({ w: 256, h: 512, ifmt: gl.RGBA32F, fmt: gl.RGBA, type: gl.FLOAT, data: this.S, min: gl.NEAREST, mag: gl.NEAREST });
+      tx.gS = this.tS = tex2D({ w: 256, h: 512, ifmt: gl.RGBA32F, fmt: gl.RGBA, type: gl.FLOAT, data: this.S, min: gl.NEAREST, mag: gl.NEAREST });
       tx.gD = this.tD = tex2D({ w: 256, h: 128, ifmt: gl.RGBA32F, fmt: gl.RGBA, type: gl.FLOAT, data: this.D, min: gl.NEAREST, mag: gl.NEAREST });
       this.dirty = [999, -1];
+    }
+    // 物を別の場所へ（舟）。触る判定・人の向き・揺れの軸も、いっしょに動く
+    move(i, p, yaw) {
+      const B = 256 * 128 * 4, o = i * 4;
+      this.pos[i * 3] = p[0];
+      this.pos[i * 3 + 1] = p[1];
+      this.pos[i * 3 + 2] = p[2];
+      this.yaw[i] = yaw / D2R;
+      this.S[o] = p[0];
+      this.S[o + 1] = p[1];
+      this.S[o + 2] = p[2];
+      this.S[B + o] = Math.cos(yaw);
+      this.S[B + o + 2] = -Math.sin(yaw);
+      (this.sr = this.sr || /* @__PURE__ */ new Set()).add(i >> 8);
     }
     touch(i) {
       const r = i >> 8;
@@ -3669,6 +3720,12 @@ ${sh2 ? ` vec3 g=vL*vec3(620.0,620.0,620.0),i=floor(g);vec4 r=hash4(uint(int(i.x
       this.touch(i);
     }
     flush() {
+      if (this.sr && this.sr.size) {
+        gl.bindTexture(gl.TEXTURE_2D, this.tS.t);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        for (const r of this.sr) for (const b2 of [0, 128]) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r + b2, 256, 1, gl.RGBA, gl.FLOAT, this.S, (r + b2) * 1024);
+        this.sr.clear();
+      }
       const [a, b] = this.dirty;
       if (b < a) return;
       gl.bindTexture(gl.TEXTURE_2D, this.tD.t);
@@ -3959,6 +4016,7 @@ uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
         cnt.fill(0);
         for (let i = p.i[0], e = p.i[0] + p.i[1]; i < e; i++) {
           const o = i * 4, x = sph[o], y = sph[o + 1], z = sph[o + 2], r = sph[o + 3];
+          if (mode === 2 && R3.skip && R3.skip.has(i)) continue;
           if (pl2) {
             let out = false;
             for (let k2 = 0; k2 < 5; k2++) {
@@ -4107,6 +4165,31 @@ uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
         gl.disable(gl.CULL_FACE);
         flush(2, T.nd, L);
       },
+      // 影の一部だけを描き直す／動いている物だけを描く
+      shadowIn(M42, pl2) {
+        gather(2, { pl: pl2 }, [0, 0, 0], 0.55, 1, 22e-4);
+        const L = T.nd.use(tx);
+        gl.uniformMatrix4fv(L.uVP, false, M42);
+        gl.disable(gl.CULL_FACE);
+        flush(2, T.nd, L);
+      },
+      shadowOnly(M42, S2) {
+        const L2 = list[2];
+        L2.length = 0;
+        let n = 0;
+        for (const i of S2) {
+          const p = pr.find((q) => i >= q.i[0] && i < q.i[0] + q.i[1]), m = p.lv[lvOf(p, 1)];
+          ids[n] = i;
+          L2.push(p, 0, m[0], m[1], n, 1, 0);
+          n++;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, idb[2]);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, ids.subarray(0, n));
+        const L = T.nd.use(tx);
+        gl.uniformMatrix4fv(L.uVP, false, M42);
+        gl.disable(gl.CULL_FACE);
+        flush(2, T.nd, L);
+      },
       pick(cam, M42, eye) {
         gather(3, cam, eye, 1);
         let L = T.np.use(tx);
@@ -4221,8 +4304,8 @@ uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
             for (let q = l[1], e = l[1] + l[2]; q < e; q++) I[w++] = g.I[q] + d2;
             continue;
           }
-          const [qx4, qy4, qz4, qw] = inst.subarray(o + 4, o + 8), sx = inst[o + 8], sy = inst[o + 9], sz = inst[o + 10], go = inst[o + 3], v0 = v, X = inst[o], Y = inst[o + 1], Z = inst[o + 2], ex0 = p.ex[0] / 65535, ex1 = p.ex[1] / 65535, ex2 = p.ex[2] / 65535;
-          const r00 = 1 - 2 * (qy4 * qy4 + qz4 * qz4), r01 = 2 * (qx4 * qy4 - qz4 * qw), r02 = 2 * (qx4 * qz4 + qy4 * qw), r10 = 2 * (qx4 * qy4 + qz4 * qw), r11 = 1 - 2 * (qx4 * qx4 + qz4 * qz4), r12 = 2 * (qy4 * qz4 - qx4 * qw), r20 = 2 * (qx4 * qz4 - qy4 * qw), r21 = 2 * (qy4 * qz4 + qx4 * qw), r22 = 1 - 2 * (qx4 * qx4 + qy4 * qy4);
+          const [qx4, qy5, qz4, qw] = inst.subarray(o + 4, o + 8), sx = inst[o + 8], sy = inst[o + 9], sz = inst[o + 10], go = inst[o + 3], v0 = v, X = inst[o], Y = inst[o + 1], Z = inst[o + 2], ex0 = p.ex[0] / 65535, ex1 = p.ex[1] / 65535, ex2 = p.ex[2] / 65535;
+          const r00 = 1 - 2 * (qy5 * qy5 + qz4 * qz4), r01 = 2 * (qx4 * qy5 - qz4 * qw), r02 = 2 * (qx4 * qz4 + qy5 * qw), r10 = 2 * (qx4 * qy5 + qz4 * qw), r11 = 1 - 2 * (qx4 * qx4 + qz4 * qz4), r12 = 2 * (qy5 * qz4 - qx4 * qw), r20 = 2 * (qx4 * qz4 - qy5 * qw), r21 = 2 * (qy5 * qz4 + qx4 * qw), r22 = 1 - 2 * (qx4 * qx4 + qy5 * qy5);
           for (let s = l[3], e = l[3] + l[4]; s < e; s++) {
             const h = s * 8, b = s * 16, x = (p.lo[0] + V16[h] * ex0) * sx, y = (p.lo[1] + V16[h + 1] * ex1) * sy, z = (p.lo[2] + V16[h + 2] * ex2) * sz;
             let nx = N8[b + 8] / 127, ny = N8[b + 9] / 127, nz = 1 - Math.abs(nx) - Math.abs(ny);
@@ -4560,7 +4643,7 @@ void main(){int k=int(vK.x+0.5);vec3 N=normalize(vN),V=normalize(eye.xyz-vP);if(
     }
     return { v: new Float32Array(v), I: new Uint16Array(I) };
   }
-  function makeFlowers(tx, N4 = 26e3) {
+  function makeFlowers(tx, N5 = 26e3) {
     const pr = new Program("flower", VS6, FS5), F = RNG(515), D5 = [], cl2 = [];
     for (let t = 0; t < 3e4 && cl2.length < 620; t++) {
       const x = (F() - 0.5) * 150, z = (F() - 0.5) * 150 + 8, h = W.H(x, z);
@@ -4569,7 +4652,7 @@ void main(){int k=int(vK.x+0.5);vec3 N=normalize(vN),V=normalize(eye.xyz-vP);if(
       if (F() > sh2 * 0.9 + so + 0.07) continue;
       cl2.push([x, z, 0.7 + F() * F() * 3.4, F()]);
     }
-    for (let t = 0; t < N4 * 12 && D5.length < N4 * 8; t++) {
+    for (let t = 0; t < N5 * 12 && D5.length < N5 * 8; t++) {
       const c2 = cl2[F() * cl2.length | 0], a = F() * 6.283, lone = F() < 0.07, q = lone ? c2[2] * (1 + F() * 3) : Math.sqrt(-2 * Math.log(1 - F() * 0.97)) * c2[2] * 0.55, x = c2[0] + Math.cos(a) * q, z = c2[1] + Math.sin(a) * q, h = W.H(x, z);
       if (h < 0.06 || h > 11 || Math.abs(W.S(x, z) - h) > 0.04 || !W.free(x, z)) continue;
       D5.push(x, h - 0.01, z, 0, F(), 0.046 + 0.062 * Math.pow(F(), 1.8), (c2[3] + F() * 0.22) % 1, F());
@@ -4580,7 +4663,7 @@ void main(){int k=int(vK.x+0.5);vec3 N=normalize(vN),V=normalize(eye.xyz-vP);if(
       if (!cells.has(k)) cells.set(k, []);
       cells.get(k).push(i);
     }
-    const C3 = [...cells.values()].map((L) => {
+    const C4 = [...cells.values()].map((L) => {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
       const d = new Float32Array(L.length * 8);
       L.forEach((i, j) => {
@@ -4622,7 +4705,7 @@ void main(){int k=int(vK.x+0.5);vec3 N=normalize(vN),V=normalize(eye.xyz-vP);if(
         if (blm[2] <= 0.01) return 0;
         for (const m of M) m.c = 0;
         let t = 0;
-        for (const c2 of C3) {
+        for (const c2 of C4) {
           const e = Math.hypot(c2.x - blm[0], c2.z - blm[1]) - c2.r;
           if (e > blm[2] || e + 2 * c2.r + 6 < blm[3]) continue;
           if (!cam.sphere(c2.x, c2.y, c2.z, c2.r)) continue;
@@ -4652,8 +4735,8 @@ void main(){int v=gl_VertexID;vec2 q=vec2(float(v&1)*2.0-1.0,float((v>>1)&1)*2.0
   var FS6 = COMMON + `in vec2 vQ;in vec4 vC;out vec4 o;const vec3 A=${col(0.84, 0.125, 66)},B=${col(0.88, 0.1, 82)},C=${col(0.8, 0.1, 35)};void main(){float r=length(vQ);if(r>1.0)discard;float a=exp(-r*r*5.0)-0.0067;vec3 c=vC.x<0.6?A:vC.x<0.88?B:C;o=vec4(sqrt(c)*a*vC.y,a*vC.y*0.7);}`;
   function makeGlow(tx, objs) {
     const pr = new Program("glow", VS7, FS6), d = [];
-    const L = objs.lamps;
-    for (let i = 0; i < L.length; i += 4) if (L[i + 3] > 0.2) d.push(L[i], L[i + 1], L[i + 2], 0.1 + 0.1 * L[i + 3], 0, i * 0.618 % 1, 2.2, 0.55);
+    const L = objs.lamps, at3 = /* @__PURE__ */ new Map();
+    for (let i = 0; i < L.length; i += 4) if (L[i + 3] > 0.2) at3.set(i / 4, d.length) && d.push(L[i], L[i + 1], L[i + 2], 0.1 + 0.1 * L[i + 3], 0, i * 0.618 % 1, 2.2, 0.55);
     for (let i = 0; i < objs.n; i++) {
       const t = objs.type(i), p = objs.at(i), far = Math.max(Math.abs(p[0]), Math.abs(p[2])) > 122;
       if (!far || t !== "lamp" && t !== "window" && !(t === "door" && i % 3 === 0)) continue;
@@ -4671,21 +4754,31 @@ void main(){int v=gl_VertexID;vec2 q=vec2(float(v&1)*2.0-1.0,float((v>>1)&1)*2.0
       }
     }
     const n = d.length / 8, B = buf(new Float32Array(d)), va = vao([{ loc: 0, buf: B, size: 4, stride: 32, div: 1 }, { loc: 1, buf: B, size: 4, stride: 32, off: 16, div: 1 }]);
-    return { n, draw(cam) {
-      const L2 = pr.use(tx);
-      gl.uniform2f(L2.uA, cam.P[0], cam.P[5]);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.depthMask(false);
-      gl.disable(gl.CULL_FACE);
-      gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(-4, -40);
-      gl.bindVertexArray(va);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
-    } };
+    return {
+      n,
+      /* 動く舟のつり灯り */
+      shift(i, p) {
+        const o = at3.get(i);
+        if (o === void 0) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, B);
+        gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, new Float32Array(p));
+      },
+      draw(cam) {
+        const L2 = pr.use(tx);
+        gl.uniform2f(L2.uA, cam.P[0], cam.P[5]);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.depthMask(false);
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(-4, -40);
+        gl.bindVertexArray(va);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+    };
   }
 
   // src/render/paint.js
@@ -4759,26 +4852,26 @@ void main(){vec2 q=vQ*1.15;float e=0.05,d=D(q);vec2 g=vec2(D(q+vec2(e,0.0))-D(q-
         this.cx = Math.floor(p[0] * 2);
         this.cz = Math.floor(p[2] * 2);
       }
-      const X = Math.floor(p[0] * 2), Z = Math.floor(p[2] * 2), N4 = TRW * 2, px = this.T.n / N4;
+      const X = Math.floor(p[0] * 2), Z = Math.floor(p[2] * 2), N5 = TRW * 2, px = this.T.n / N5;
       if (X !== this.cx || Z !== this.cz) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.T.fb);
         gl.enable(gl.SCISSOR_TEST);
         gl.clearColor(...this.T.clr);
         const wipe = (c3, ax) => {
-          const k = ((c3 + N4 / 2) % N4 + N4) % N4 * px;
+          const k = ((c3 + N5 / 2) % N5 + N5) % N5 * px;
           ax ? gl.scissor(0, k, this.T.n, px) : gl.scissor(k, 0, px, this.T.n);
           gl.clear(gl.COLOR_BUFFER_BIT);
         };
         const sx = Math.sign(X - this.cx), sz = Math.sign(Z - this.cz);
         let c2 = 0;
-        while (this.cx !== X && c2++ < N4) {
+        while (this.cx !== X && c2++ < N5) {
           this.cx += sx;
-          wipe(this.cx + (sx > 0 ? N4 / 2 - 1 : -N4 / 2), 0);
+          wipe(this.cx + (sx > 0 ? N5 / 2 - 1 : -N5 / 2), 0);
         }
         c2 = 0;
-        while (this.cz !== Z && c2++ < N4) {
+        while (this.cz !== Z && c2++ < N5) {
           this.cz += sz;
-          wipe(this.cz + (sz > 0 ? N4 / 2 - 1 : -N4 / 2), 1);
+          wipe(this.cz + (sz > 0 ? N5 / 2 - 1 : -N5 / 2), 1);
         }
         gl.disable(gl.SCISSOR_TEST);
       }
@@ -5169,18 +5262,552 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     return q;
   };
 
-  // src/game/life.js
+  // src/game/ferry.js
+  var N4 = 256;
+  var C3 = 0.5;
+  var O2 = N4 / 2;
+  var at2 = (i) => (i - O2) * C3;
+  var ix2 = (x) => clamp(Math.round(x / C3 + O2), 1, N4 - 2);
   var qy3 = (t) => [0, Math.sin(t / 2), 0, Math.cos(t / 2)];
+  var SEAT = [-1.676, 0.262, 0];
+  var DECK = 0.1;
+  var Ferry = class {
+    constructor(g) {
+      this.g = g;
+      const A = this.A = g.app, o = this.o = g.o, f = this.f = A.floats.filter((q) => q.boat && q.ride.length).sort((a2, b) => b.ride.length - a2.ride.length)[0];
+      this.st = "home";
+      if (!f) return;
+      this.id = f.g;
+      const B = A.bnd.get(f.g), a = 2 * Math.atan2(B.q[1], B.q[3]);
+      this.p0 = B.p.slice();
+      this.y0 = wrapA(a);
+      this.x = B.p[0];
+      this.z = B.p[2];
+      this.y = this.y0;
+      this.v = 0;
+      this.w = 0;
+      this.bob = 0;
+      this.q = qy3(this.y);
+      const iq = Q.yaw(-this.y0);
+      this.on = f.ride.map((i) => {
+        const b = A.bnd.get(i), y = 2 * Math.atan2(b.q[1], b.q[3]);
+        return { i, inst: b.inst, l: Q.rot(iq, V.sub(b.p, B.p)), y: wrapA(y - this.y0) };
+      });
+      this.inst = B.inst;
+      this.lamp = -1;
+      let bd = 3.6;
+      for (let k = 0; k < o.lamps.length; k += 4) {
+        const d = V.sub([o.lamps[k], o.lamps[k + 1], o.lamps[k + 2]], B.p), l = Q.rot(iq, d), e = Math.abs(l[2]);
+        if (Math.hypot(...d) < bd && e < 0.5 && l[0] > 2) {
+          this.lamp = k / 4;
+          this.ll = l;
+        }
+      }
+      this.all = [...B.inst, ...this.on.flatMap((q) => q.inst)];
+    }
+    // 舟の向き：y は形の回転。舳先の向き h は h = y − 90°
+    dir(y = this.y) {
+      return [-Math.cos(y), Math.sin(y)];
+    }
+    pt(l, x = this.x, z = this.z, y = this.y) {
+      const c2 = Math.cos(y), s = Math.sin(y);
+      return [x + c2 * l[0] + s * l[2], l[1], z - s * l[0] + c2 * l[2]];
+    }
+    // ---- 水面の地図（はじめて使う時に作る）：舟の通れる升と、岸からの遠さ
+    chart() {
+      if (this.clr) return;
+      const n = N4 * N4, bad = new Uint8Array(n), fl = this.A.floats.filter((f) => f.g !== this.id).map((f) => {
+        const b = this.A.bnd.get(f.g);
+        return [(b.lo[0] + b.hi[0]) / 2, (b.lo[2] + b.hi[2]) / 2, f.boat ? 1.1 : 0.4, b.q, f.boat ? Math.max(b.hi[0] - b.lo[0], b.hi[2] - b.lo[2]) / 2 : 0.3];
+      });
+      this.wet = (x, z, d = 0.12) => {
+        const h = W.H(x, z);
+        if (h > -d || W.S(x, z) - h > 0.06) return false;
+        const b = W.block;
+        if (b) {
+          const i = Math.round(x / b.c + b.o), j = Math.round(z / b.c + b.o);
+          if (i > 0 && j > 0 && i < b.N && j < b.N && b.h[j * b.N + i] > 0.05) return false;
+        }
+        for (const f of fl) if (Math.hypot(x - f[0], z - f[1]) < f[4] + f[2] * 0.3) return false;
+        return true;
+      };
+      for (let j = 0; j < N4; j++) for (let i = 0; i < N4; i++) bad[j * N4 + i] = Math.abs(at2(i)) < 58 && Math.abs(at2(j)) < 58 && this.wet(at2(i), at2(j), 0.34) ? 0 : 1;
+      const D5 = (this.clr = new Float32Array(n)).fill(1e3);
+      for (let k = 0; k < n; k++) if (bad[k]) D5[k] = 0;
+      const s2 = Math.SQRT2;
+      for (let j = 1; j < N4 - 1; j++) for (let i = 1; i < N4 - 1; i++) {
+        const k = j * N4 + i;
+        D5[k] = Math.min(D5[k], D5[k - 1] + 1, D5[k - N4] + 1, D5[k - N4 - 1] + s2, D5[k - N4 + 1] + s2);
+      }
+      for (let j = N4 - 2; j > 0; j--) for (let i = N4 - 2; i > 0; i--) {
+        const k = j * N4 + i;
+        D5[k] = Math.min(D5[k], D5[k + 1] + 1, D5[k + N4] + 1, D5[k + N4 + 1] + s2, D5[k + N4 - 1] + s2);
+      }
+      for (let k = 0; k < n; k++) D5[k] *= C3;
+      const e = this.pt([4.2, 0, 0], this.p0[0], this.p0[2], this.y0), s = this.cell(e[0], e[2]);
+      this.sea = new Uint8Array(n);
+      if (s >= 0) {
+        const q = [s];
+        this.sea[s] = 1;
+        while (q.length) {
+          const k = q.pop();
+          for (const d of [1, -1, N4, -N4]) if (!this.sea[k + d] && D5[k + d] >= 1.45) {
+            this.sea[k + d] = 1;
+            q.push(k + d);
+          }
+        }
+      }
+      this.docks = [];
+      for (let j = 4; j < N4 - 4; j += 2) for (let i = 4; i < N4 - 4; i += 2) {
+        const x = at2(i), z = at2(j);
+        if (!W.free(x, z)) continue;
+        const y = W.S(x, z);
+        if (y < -0.13 || y > 0.75) continue;
+        let near = 0;
+        for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [0, -4], [6, 6], [-6, 6], [6, -6], [-6, -6]]) near |= this.clr[Math.min(n - 1, Math.max(0, (j + b) * N4 + i + a))] > 0;
+        if (!near) continue;
+        const d = this.berth(x, y, z);
+        if (d) this.docks.push(d);
+      }
+    }
+    cell(x, z, R3 = 12, min = 1.45) {
+      const i0 = ix2(x), j0 = ix2(z);
+      let b = -1, bd = 1e9;
+      for (let r = 0; r <= R3; r++) {
+        for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+          if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+          const p = i0 + i, q = j0 + j;
+          if (p < 1 || q < 1 || p > N4 - 2 || q > N4 - 2) continue;
+          const k = q * N4 + p;
+          if (this.clr[k] < min || this.sea && !this.sea[k]) continue;
+          const d = (at2(p) - x) ** 2 + (at2(q) - z) ** 2;
+          if (d < bd) {
+            bd = d;
+            b = k;
+          }
+        }
+        if (b >= 0 && r > 1) break;
+      }
+      return b;
+    }
+    berth(x, y, z) {
+      let best = null;
+      for (let a = 0; a < 16; a++) {
+        const th = a / 16 * TAU;
+        for (const s of [0.98, -0.98]) {
+          const l = [-1.72, 0, s], c2 = Math.cos(th), q = Math.sin(th), X = x - (c2 * l[0] + q * l[2]), Z = z - (-q * l[0] + c2 * l[2]);
+          let ok = true, m = 0;
+          for (let u = -2.2; u <= 2.75 && ok; u += 0.45) for (const v of [-0.62, 0, 0.62]) {
+            const p = this.pt([u, 0, v * Math.min(1, 1.35 - Math.abs(u) * 0.28)], X, Z, th);
+            if (!this.wet(p[0], p[2], u < -1.5 ? -0.04 : u < -0.7 ? 0.07 : 0.15)) {
+              ok = false;
+              break;
+            }
+            m += Math.min(1, -W.H(p[0], p[2]));
+          }
+          if (!ok) continue;
+          const e = this.pt([4, 0, 0], X, Z, th), k = this.cell(e[0], e[2], 3);
+          if (k < 0) continue;
+          const sc = m * 0.05 + (y > 0.3 ? 1.5 : 0) + sstep(-0.13, 0.02, y);
+          if (!best || sc > best.sc) best = { x: X, z: Z, y: th, px: x, pz: z, sc, out: [e[0], e[2]] };
+        }
+      }
+      return best;
+    }
+    // 水の道：岸から離れた所を好む
+    route(a, b) {
+      const s = this.cell(a[0], a[1]), t = this.cell(b[0], b[1], 40);
+      if (s < 0 || t < 0) return null;
+      const G2 = this.G || (this.G = new Float32Array(N4 * N4)), F = this.Fr || (this.Fr = new Int32Array(N4 * N4));
+      G2.fill(1e9);
+      G2[s] = 0;
+      F[s] = -1;
+      const H = /* @__PURE__ */ new Map(), ti = t % N4, tj = t / N4 | 0;
+      let open = [[0, s]], c2 = 0;
+      const h = (k) => Math.hypot(k % N4 - ti, (k / N4 | 0) - tj) * C3;
+      void H;
+      while (open.length && c2++ < 2e4) {
+        let m = 0;
+        if (open.length > 600) {
+          open.sort((p, q) => p[0] - q[0]);
+          open = open.slice(0, 500);
+        }
+        for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i;
+        const k = open.splice(m, 1)[0][1];
+        if (k === t) break;
+        for (const [p, q, l] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]]) {
+          const j = k + p + q * N4;
+          if (!this.sea[j]) continue;
+          const g = G2[k] + l * C3 * (1 + 1.6 * sstep(4, 1.4, this.clr[j]));
+          if (g < G2[j] - 1e-4) {
+            G2[j] = g;
+            F[j] = k;
+            open.push([g + h(j), j]);
+          }
+        }
+      }
+      if (G2[t] > 1e8) return null;
+      const P2 = [];
+      for (let k = t; k >= 0; k = F[k]) P2.push([at2(k % N4), at2(k / N4 | 0)]);
+      P2.reverse();
+      return smooth2(P2);
+    }
+  };
+  Object.defineProperties(Ferry.prototype, Object.getOwnPropertyDescriptors({
+    // d：着く場所 {x,z,y,out} または水面の一点 {x,z}
+    plan(d, vmax) {
+      this.chart();
+      const from = this.berthed ? this.berthed.out : [this.x, this.z], to = d.out || [d.x, d.z], R3 = this.route(from, to);
+      if (!R3) return false;
+      const P2 = [[this.x, this.z], ...this.berthed ? R3 : R3.slice(1)];
+      if (d.out) P2.push([d.x, d.z]);
+      const c2 = [0];
+      for (let i = 1; i < P2.length; i++) c2.push(c2[i - 1] + Math.hypot(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1]));
+      this.go = { P: P2, c: c2, L: c2[c2.length - 1], s: 0, k: 0, d, vmax, y0: this.berthed ? this.y : null, end: d.out ? d.y : null };
+      this.berthed = null;
+      return true;
+    },
+    along(s) {
+      const g = this.go;
+      while (g.k < g.c.length - 2 && g.c[g.k + 1] < s) g.k++;
+      const a = g.P[g.k], b = g.P[Math.min(g.P.length - 1, g.k + 1)], l = g.c[g.k + 1] - g.c[g.k] || 1, u = clamp((s - g.c[g.k]) / l, 0, 1);
+      return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), b[0] - a[0], b[1] - a[1]];
+    },
+    // 進む。着いたら true
+    step(dt) {
+      const g = this.go;
+      if (!g) {
+        this.v += (0 - this.v) * (1 - Math.exp(-dt * 1.5));
+        return true;
+      }
+      const rem = g.L - g.s, k0 = g.k, q = this.along(Math.min(g.L, g.s + 1.6));
+      g.k = k0;
+      let ty = Math.atan2(q[3], -q[2]);
+      if (g.y0 !== null && g.s < 3.4) ty = g.y0;
+      if (g.end !== null && rem < 4.6) ty = g.end;
+      const e = wrapA(ty - this.y), wm = 0.75, wt = clamp(e * 1.6, -wm, wm);
+      this.w += clamp(wt - this.w, -dt * 0.9, dt * 0.9);
+      this.y = wrapA(this.y + this.w * dt);
+      const slow = 1 - 0.86 * sstep(0.45, 1.5, Math.abs(e)), vt = Math.min(g.vmax * slow, 0.16 + rem * 0.62);
+      this.v += clamp(vt - this.v, -dt * 1.4, dt * 0.8);
+      g.s = Math.min(g.L, g.s + this.v * dt);
+      const p = this.along(g.s);
+      this.x = p[0];
+      this.z = p[1];
+      if (rem < 0.03 && (g.end === null || Math.abs(e) < 0.03)) {
+        this.go = null;
+        this.v = 0;
+        if (g.d.out) {
+          this.berthed = g.d;
+          this.x = g.d.x;
+          this.z = g.d.z;
+        }
+        return true;
+      }
+      return false;
+    },
+    get home() {
+      const o = this.pt([4.4, 0, 0], this.p0[0], this.p0[2], this.y0);
+      return { x: this.p0[0], z: this.p0[2], y: this.y0, out: [o[0], o[2]], home: 1 };
+    },
+    get active() {
+      return this.st !== "home";
+    },
+    get aboard() {
+      return this.st === "board" || this.st === "sail" || this.st === "land" || this.st === "off";
+    },
+    // ---- 呼ぶ：姫と舟の両方にとって近い岸で待ち合わせる
+    call() {
+      if (!this.f) return false;
+      const g = this.g, p = this.A.pos;
+      this.chart();
+      if (this.st === "come" || this.st === "wait") {
+        this.meet();
+        return true;
+      }
+      if (this.st !== "home" && this.st !== "return") return this.aboard;
+      if (this.st === "home") this.berthed = this.home;
+      const C4 = this.docks.map((d2) => {
+        const a = Math.hypot(d2.px - p[0], d2.pz - p[2]) / 1.9, b = Math.hypot(d2.out[0] - this.x, d2.out[1] - this.z) * 1.2 / 2.6 + 3;
+        return [Math.max(a, b) + a * 0.45, d2];
+      }).sort((a, b) => a[0] - b[0]);
+      let d = null;
+      for (const [, q] of C4.slice(0, 14)) {
+        if (Math.hypot(q.px - p[0], q.pz - p[2]) < 0.8) {
+          d = q;
+          break;
+        }
+        const w = g.flow.walk([p[0], p[2]], [q.px, q.pz], 0.16);
+        if (w && Math.hypot(w[w.length - 1][0] - q.px, w[w.length - 1][1] - q.pz) < 0.6) {
+          d = q;
+          break;
+        }
+      }
+      if (!d || !this.plan(d, 2.9)) return false;
+      this.st = "come";
+      this.t = 0;
+      this.dock = d;
+      if (!this.away) {
+        this.away = 1;
+        this.A.town.skip = new Set(this.all);
+        this.A.shadowPatch([this.p0[0], 0.6, this.p0[2]], 5);
+      }
+      this.g.audio("oar");
+      this.meet();
+      return true;
+    },
+    meet() {
+      const d = this.dock, g = this.g;
+      this.ready = 0;
+      const f = () => {
+        const q = this.A.pos;
+        if (Math.hypot(q[0] - d.px, q[2] - d.pz) < 1.2) this.ready = 1;
+      }, p = this.A.pos;
+      if (Math.hypot(p[0] - d.px, p[2] - d.pz) < 0.35) {
+        g.goal = null;
+        f();
+      } else g.life.leave(() => {
+        if (!g.walkTo(d.px, d.pz, { then: f, deep: 0.16 })) f();
+      });
+    },
+    // ---- 乗る・渡る・降りる
+    seat() {
+      const h = Math.atan2(-Math.cos(this.y), Math.sin(this.y)), p = this.world([SEAT[0], SEAT[1], 0]), f = this.world([SEAT[0] - 0.5, DECK, 0]);
+      return { x: p[0], y: p[1], z: p[2], yaw: h, floor: f[1] };
+    },
+    world(l) {
+      const r = Q.rot(this.q, l);
+      return [this.x + r[0], this.bob + r[1], this.z + r[2]];
+    },
+    far() {
+      const p = this.dock, C4 = this.docks.map((d) => {
+        const a = Math.hypot(d.px - p.px, d.pz - p.pz);
+        return [Math.abs(a - 24) - (d.py > 0.3 ? 3 : 0) + Math.random() * 5, d];
+      }).sort((a, b) => a[0] - b[0]);
+      for (const [, d] of C4.slice(0, 10)) if (this.route(p.out, d.out)) return d;
+      return p;
+    },
+    // 触った水面へ向かう
+    to(x, z) {
+      if (this.st !== "sail" || this.land) return false;
+      const k = this.cell(x, z, 60);
+      if (k < 0) return false;
+      if (this.plan({ x: at2(k % N4), z: at2(k / N4 | 0) }, 1.45)) {
+        this.tgt = "free";
+        this.rest = 0;
+      }
+      return true;
+    },
+    // 触った岸の近くに着ける。降りたら f
+    ashore(x, z, f) {
+      if (this.st === "off") {
+        this.then = f;
+        return;
+      }
+      const C4 = this.docks.map((d) => [Math.hypot(d.px - x, d.pz - z) + Math.hypot(d.out[0] - this.x, d.out[1] - this.z) * 0.15, d]).sort((a, b) => a[0] - b[0]);
+      for (const [, d] of C4.slice(0, 8)) {
+        if (this.berthed === d) {
+          this.dock = d;
+          this.then = f;
+          this.land = 1;
+          this.go = null;
+          return;
+        }
+        if (this.plan(d, 1.7)) {
+          this.dock = d;
+          this.then = f;
+          this.land = 1;
+          return;
+        }
+      }
+    },
+    update(dt) {
+      const A = this.A, g = this.g;
+      if (!this.f || this.st === "home") return;
+      this.t += dt;
+      const L = g.life, arrived = this.step(dt), T = A.time;
+      this.bob = 0.012 * Math.sin(T * 1.1 + this.x * 3);
+      const y = qy3(this.y), k = clamp(this.v / 1.4, 0, 1);
+      this.q = Q.mul(Q.mul(y, Q.axis([1, 0, 0], 0.016 * Math.sin(T * 1.15) - this.w * 0.05)), Q.axis([0, 0, 1], 0.01 * Math.sin(T * 0.83 + 1) - 0.012 * k));
+      this.k = (this.k || 0) + (clamp(this.v * 1.4 + Math.abs(this.w) * 1.4, 0, 1) - (this.k || 0)) * (1 - Math.exp(-dt * 2.5));
+      this.ph = (this.ph || 0) + dt * 2.35 * this.k;
+      const face = this.st === "home" ? 0 : 1;
+      this.fk = clamp((this.fk || 0) + (face ? dt : -dt) * 0.8, 0, 1);
+      this.write();
+      if (this.k > 0.35 && (this.rt = (this.rt || 0) - dt) < 0) {
+        this.rt = 1.15;
+        const s = this.world([2.1, 0, 0.35 * (this.sd = -(this.sd || 1))]);
+        g.ring(s[0], s[2], 0.45);
+        g.audio("oar");
+        const b = this.world([0.7, 0, -1.25]);
+        g.ring(b[0], b[2], 0.4);
+      }
+      if (this.st === "come") {
+        if (arrived) {
+          this.st = "wait";
+          this.wt = 0;
+        }
+      } else if (this.st === "wait") {
+        this.wt += dt;
+        if (this.ready && !L.cur) this.board();
+        else if (this.wt > 14 || !g.goal && this.wt > 5 && !this.ready) this.back();
+      } else if (this.st === "board") {
+        this.hold();
+        if (A.rig.sk >= 1) {
+          this.st = "sail";
+          this.t = 0;
+          this.land = 0;
+          this.dest = this.far();
+          const m = this.cell(0, 24, 30);
+          this.tgt = "mid";
+          this.rest = 0;
+          if (this.next) {
+            const n = this.next;
+            this.next = null;
+            n();
+          } else if (!this.plan({ x: at2(m % N4), z: at2(m / N4 | 0) }, 1.35)) this.ashore(this.dock.px, this.dock.pz, null);
+        }
+      } else if (this.st === "sail") {
+        this.hold();
+        if (this.land) {
+          if (arrived && this.berthed) {
+            this.st = "off";
+            this.g.emit("walk");
+            const d = this.dock;
+            L.cur.out = 1;
+            L.cur.busy = 0;
+            L.next = this.then;
+            this.then = null;
+            if (L.cam) L.free();
+            A.rig.seat.T = 1.9;
+            const a = this.world([SEAT[0], 0, 0]);
+            L.cur.exit = { x: d.px / PS, z: d.pz / PS, yaw: Math.atan2(d.px - a[0], d.pz - a[2]) };
+          }
+        } else if (arrived) {
+          this.rest += dt;
+          if (this.rest > (this.tgt === "mid" ? 2.5 : 5)) this.ashoreAt(this.dest);
+        }
+        if (!this.land && this.t > 62) this.ashore(this.x, this.z, null);
+      } else if (this.st === "off") {
+        this.hold();
+        if (!L.cur) this.back();
+      } else if (this.st === "return") {
+        if (arrived) this.dockHome();
+      }
+    },
+    ashoreAt(d) {
+      if (this.plan(d, 1.45)) {
+        this.dock = d;
+        this.land = 1;
+        this.then = null;
+      } else this.ashore(this.x, this.z, null);
+    },
+    board() {
+      const L = this.g.life, s = this.seat();
+      this.st = "board";
+      L.cur = { n: "ferry", spot: s, t: 0, k: 0, obj: {}, walk: 1 };
+      this.g.goal = null;
+      this.g.act = null;
+      L.sitDown({ kind: "chair", ...s, fx: this.dock.px, fz: this.dock.pz, ex: { T: 1.9, hop: 0.34, lift: 0.62, seq: 1, reach: 0.2 } });
+      A_audio(this, "wood");
+      const F = this.A.fox;
+      F.rf = F.p.slice();
+      F.rt = 0;
+      F.path = null;
+      const self2 = this;
+      L.view({ yaw: -0.12, pitch: 0.13, dist: 7.6, follow: () => self2.world([-0.6, 1, 0]) });
+    },
+    hold() {
+      const S2 = this.A.rig.seat;
+      if (!S2) return;
+      const s = this.seat(), u = 1 / PS;
+      S2.x = s.x * u;
+      S2.y = s.y * u;
+      S2.z = s.z * u;
+      S2.yaw = s.yaw;
+      S2.floor = s.floor * u;
+      S2.gx = S2.x;
+      S2.gz = S2.z;
+      S2.gy = S2.floor;
+      S2.floorAt = (x, z) => {
+        const l = Q.rot(Q.yaw(-this.y), [x * PS - this.x, 0, z * PS - this.z]), b = 0.8 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(l[0]) / 2.9, 2.6)), 0.75), a = Math.min(1, Math.abs(l[0]) / 2.95);
+        const in_ = Math.abs(l[2]) < b + 0.02 && a < 1, th = Math.abs(l[0] - SEAT[0]) < 0.12 && Math.abs(l[2]) < b * 0.9;
+        return (in_ ? th ? SEAT[1] : -0.13 + 1.3 * Math.pow(a, 3) + 0.42 * Math.pow(Math.abs(l[2]) / (b + 0.02), 3) : W.pool - 0.02) * u + this.bob * u;
+      };
+    },
+    back() {
+      this.g.life.view_ = null;
+      if (this.plan(this.home, 3.2)) {
+        this.st = "return";
+      } else {
+        this.x = this.p0[0];
+        this.z = this.p0[2];
+        this.y = this.y0;
+        this.dockHome();
+      }
+    },
+    dockHome() {
+      this.x = this.p0[0];
+      this.z = this.p0[2];
+      this.y = this.y0;
+      this.v = this.w = 0;
+      this.k = 0;
+      this.fk = 0;
+      this.q = qy3(this.y);
+      this.berthed = null;
+      this.go = null;
+      this.st = "home";
+      this.write();
+      this.away = 0;
+      this.A.town.skip = null;
+      this.A.shadowPatch([this.p0[0], 0.6, this.p0[2]], 5);
+    },
+    // 形・軸・灯りを、いまの場所へ
+    write() {
+      const A = this.A, o = this.o, B = A.bnd.get(this.id), T = A.town, dq = Q.mul(this.q, qy3(-this.y0));
+      for (const i of this.inst) T.put(i, [this.x, this.p0[1], this.z], Q.mul(dq, B.q));
+      o.move(this.id, [this.x, this.p0[1], this.z], this.y);
+      for (const m of this.on) {
+        const b = A.bnd.get(m.i), dy = wrapA(-Math.PI / 2 - m.y) * ease(this.fk), r = Q.rot(this.q, m.l), p = [this.x + r[0], r[1], this.z + r[2]], sw = 0.075 * Math.sin(this.ph) * this.k;
+        m.p = p;
+        const q = Q.mul(Q.mul(Q.mul(this.q, Q.axis([0, 0, 1], sw)), qy3(dy + m.y)), Q.mul(qy3(-m.y - this.y0), b.q));
+        for (const i of m.inst) T.put(i, p, q);
+        o.move(m.i, p, this.y + m.y + dy);
+      }
+      if (this.lamp >= 0) {
+        const r = Q.rot(this.q, this.ll);
+        A.glow.shift(this.lamp, [this.x + r[0], r[1], this.z + r[2]]);
+      }
+    },
+    // 櫂：舷を支点に、手もとが小さな輪を描き、先が水をかく
+    draw(P2) {
+      if (this.st === "home" || !this.on.length) return;
+      const k = ease(this.fk);
+      if (k < 0.02) return;
+      const a = this.ph, m = this.on[0].l, piv = [m[0] - 0.02, 0.5, -0.8], hd = [m[0] - 0.24 + 0.075 * Math.sin(a) * this.k, 0.98 + 0.05 * Math.cos(a) * this.k, m[2] - 0.27], d = V.norm(V.sub(piv, hd)), c2 = V.mad(piv, d, 0.42);
+      P2.put("oar", this.world(c2), Q.mul(this.q, Q.fromTo([0, -1, 0], d)), [1, k, 1], 0.1);
+    }
+  }));
+  var ease = (u) => u * u * (3 - 2 * u);
+  var A_audio = (f, n) => f.g.audio(n);
+  var smooth2 = (P2) => {
+    let q = P2;
+    for (let r = 0; r < 10; r++) q = q.map((p, i) => i && i < q.length - 1 ? [(q[i - 1][0] + p[0] * 2 + q[i + 1][0]) / 4, (q[i - 1][1] + p[1] * 2 + q[i + 1][1]) / 4] : p);
+    return q;
+  };
+
+  // src/game/life.js
+  var qy4 = (t) => [0, Math.sin(t / 2), 0, Math.cos(t / 2)];
   var qx3 = (t) => [Math.sin(t / 2), 0, 0, Math.cos(t / 2)];
   var qz3 = (t) => [0, 0, Math.sin(t / 2), Math.cos(t / 2)];
   var mul3 = Q.mul;
   var rnd = (a, b) => a + Math.random() * (b - a);
   var S = PS;
-  var ease = (u) => {
+  var ease2 = (u) => {
     u = clamp(u, 0, 1);
     return u * u * (3 - 2 * u);
   };
-  var span = (t, a, b) => ease((t - a) / (b - a));
+  var span = (t, a, b) => ease2((t - a) / (b - a));
   var nl = (a, b, t) => {
     const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1, q = a.map((v, i) => v + (b[i] * d - v) * t), l = Math.hypot(...q);
     return q.map((v) => v / l);
@@ -5196,8 +5823,8 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.fall = [];
       this.vis = null;
       this.off = /* @__PURE__ */ new Set();
-      const D22 = Math.PI / 180, at2 = (n) => o.kinds.indexOf(n), ids = (n) => {
-        const k = at2(n), r = [];
+      const D22 = Math.PI / 180, at3 = (n) => o.kinds.indexOf(n), ids = (n) => {
+        const k = at3(n), r = [];
         if (k >= 0) {
           for (let i = 0; i < o.n; i++) if (o.kind[i] === k && !o.par[i] && !g.far[i]) r.push(i);
         }
@@ -5255,12 +5882,20 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         for (const i of B.get(ti).inst) this.sink(i);
         const gs = this.near(T, 1.7).filter((i) => o.name(i).startsWith("p_sit"));
         this.guests = gs;
-        this.tea = { i: ti, seat: cs, T, F, L, yaw, tray: at22(-0.15, 0, 1e-3), pot: { p: at22(-0.24, -0.09, 9e-3), q: qy3(yaw) }, cup: { p: at22(-0.33, 0.01, 9e-3), q: qy3(yaw), fill: 0 }, dish: at22(-0.2, 0.12, 9e-3), dates: 5, cups: gs.map((i) => {
+        this.tea = { i: ti, seat: cs, T, F, L, yaw, tray: at22(-0.15, 0, 1e-3), pot: { p: at22(-0.24, -0.09, 9e-3), q: qy4(yaw) }, cup: { p: at22(-0.33, 0.01, 9e-3), q: qy4(yaw), fill: 0 }, dish: at22(-0.2, 0.12, 9e-3), dates: 5, cups: gs.map((i) => {
           const a = o.at(i), d = V.norm([a[0] - T[0], 0, a[2] - T[2]]);
           return [T[0] + d[0] * 0.33, T[1], T[2] + d[2] * 0.33];
         }) };
         this.teaIds = /* @__PURE__ */ new Set([ti, tb, cs, ...gs, ...this.near(T, 1.7).filter((i) => /cush|brazier|teaset/.test(o.name(i)))]);
       } else this.teaIds = /* @__PURE__ */ new Set();
+    }
+    // 場面を置き直す時に、していた事を片づける
+    drop0() {
+      this.cur = this.next = null;
+      this.free();
+    }
+    get ferry() {
+      return this._f || (this._f = new Ferry(this.g));
     }
     near(p, R3) {
       const o = this.o, r = [];
@@ -5278,6 +5913,9 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       const k = this.g.flow.snap(x, z, 5), fx = k < 0 ? x : (k % 256 - 128) * 0.5, fz = k < 0 ? z : ((k / 256 | 0) - 128) * 0.5;
       return { kind: "kneel", x, y, z, yaw, floor: Math.max(base, y - 0.1), r, fx: W.free(x, z) ? x : fx, fz: W.free(x, z) ? z : fz, base };
     }
+    get night() {
+      return this.g.day > 1.6 && this.g.day < 2.4;
+    }
     get busy() {
       return !!this.cur;
     }
@@ -5288,6 +5926,8 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     begin(i) {
       const o = this.o, n = o.name(i), root = o.root(i), g = this.g, c2 = this.cur;
       if (g.far[root]) return false;
+      if (g.phase === "glow" && this.o.name(root).includes("boat") && this.A.floats.some((f) => f.g === root)) return this.ferry.call();
+      if (g.phase === "glow" && this._f && this.ferry.on && this.ferry.on.some((q) => q.i === root)) return this.ferry.call();
       if (this.teaIds.has(root) && this.tea) {
         if (c2 && c2.n === "tea") {
           this.again();
@@ -5346,6 +5986,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     // やめて立つ。終わったら f をする
     leave(f) {
       const c2 = this.cur;
+      if (c2 && c2.n === "ferry" && !c2.out) {
+        this.ferry.ashore(...this.shore(), f);
+        return;
+      }
       this.next = f || null;
       if (!c2) {
         const n = this.next;
@@ -5367,15 +6011,28 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       }
       if (this.cam) this.free();
     }
+    shore() {
+      const p = this.A.pos;
+      return [p[0], p[2]];
+    }
     // 歩けと言われた時：すわっていれば、立ってから向かう
     walk(x, z, o) {
+      if (this.cur && this.cur.n === "ferry") {
+        this.ferry.ashore(x, z, () => this.g.walkTo(x, z, o));
+        return true;
+      }
       this.leave(() => this.g.walkTo(x, z, o));
       return true;
     }
     // ---- 見せ方：ゆっくり寄り、指で回せる。終わったら今の向きのまま、いつもの視点へ渡す
     view(v) {
       const c2 = this.A.cam, g = this.g;
-      if (g.phase === "hush" || g.phase === "bloom" || c2.cine && !this.cam) return;
+      this.pend = null;
+      if (g.phase === "hush" || g.phase === "bloom" || c2.cine && !this.cam && g.ckT) {
+        this.pend = v;
+        return;
+      }
+      if (c2.cine && !this.cam) this.free(true);
       const cur = c2.cine ? c2.cine.yaw : wrapA(c2.yaw);
       if (!c2.cine) {
         c2.ck = 0;
@@ -5383,28 +6040,31 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       const y = cur + wrapA(v.yaw - cur);
       if (c2.cine && this.cam) {
         this.cam = { ...v, yaw: y };
+        c2.cine.sky = c2.cine.sky || v.sky;
         return;
       }
-      c2.cine = { yaw: y, pitch: v.pitch, dist: v.dist, tgt: v.tgt.slice() };
+      c2.cine = { yaw: y, pitch: v.pitch, dist: v.dist, tgt: v.follow ? v.follow() : v.tgt.slice(), sky: v.sky };
       this.cam = { ...v, yaw: y };
       this.cs = 1 / clamp(1.8 + Math.abs(y - cur) * 0.9, 1.8, 4);
     }
-    free() {
+    free(any) {
       const c2 = this.A.cam;
-      if (!this.cam) return;
+      this.pend = null;
+      if (!this.cam && !any) return;
       this.cam = null;
       if (!c2.cine) return;
       const m = c2.ck * c2.ck * c2.ck * (c2.ck * (c2.ck * 6 - 15) + 10), q = c2.cine;
       const y = c2.yaw + wrapA(q.yaw - c2.yaw) * m;
       c2.yaw = c2.tyaw = y;
-      c2.pitch = c2.tpitch = lerp(c2.pitch, q.pitch, m);
+      c2.pitch = c2.tpitch = Math.max(-0.3, lerp(c2.pitch, q.pitch, m));
       c2.dist = c2.tdist = clamp(c2.dist * Math.pow(q.dist / c2.dist, m), 2.4, 40);
       c2.pan = [0, 0];
       c2.cine = null;
       c2.ck = 0;
     }
     camStep(dt) {
-      const c2 = this.A.cam;
+      const c2 = this.A.cam, g = this.g;
+      if (this.pend && this.cur && g.phase !== "hush" && g.phase !== "bloom" && !g.ckT) this.view(this.pend);
       if (!this.cam || !c2.cine) return;
       c2.ck = clamp(c2.ck + dt * this.cs, 0, 1);
       const v = this.cam, k = 1 - Math.exp(-dt * 1.6);
@@ -5412,7 +6072,8 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         v.set = 1;
         v.y0 = c2.cine.yaw;
       }
-      for (let i = 0; i < 3; i++) c2.cine.tgt[i] += (v.tgt[i] - c2.cine.tgt[i]) * k;
+      if (v.follow) c2.cine.tgt = v.follow();
+      else for (let i = 0; i < 3; i++) c2.cine.tgt[i] += (v.tgt[i] - c2.cine.tgt[i]) * k;
       if (v.move) {
         c2.cine.yaw += wrapA(v.yaw - c2.cine.yaw) * k * 0.6;
         c2.cine.pitch += (v.pitch - c2.cine.pitch) * k * 0.6;
@@ -5445,9 +6106,11 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     // ---- 毎コマ
     update(dt) {
       const c2 = this.cur, R3 = this.A.rig, g = this.g;
+      if (this._f) this._f.update(dt);
       this.camStep(dt);
       this.falling(dt);
-      if (!c2) return;
+      if (!this.cur) return;
+      if (c2 !== this.cur) return;
       c2.t += dt;
       if (R3.sk >= 1) c2.k += dt;
       if (c2.out) {
@@ -5554,7 +6217,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         o.held = t > 0.9 && t < 4.35 ? 1 : 0;
         const top = V.add(T.cup.p, V.add(V.add(V.mul(L, -0.175), V.mul(F, 0)), [0, 0.085 + 0.045 * tl2, 0]));
         o.p = V.add(V.lerp(T.pot.p, top, u), [0, 0.05 * Math.sin(Math.PI * u), 0]);
-        o.q = mul3(qy3(T.yaw), qz3(-0.62 * tl2));
+        o.q = mul3(qy4(T.yaw), qz3(-0.62 * tl2));
         c2.flow = t > 2 && t < 3.3 ? 1 : 0;
         if (c2.flow) T.cup.fill = Math.min(1, T.cup.fill + dt / 1.15);
         if (c2.flow && !c2.fs) {
@@ -5633,12 +6296,12 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     // 茶わんの持ち方：右手で横から、左手で底をささえる
     cupPose(c2) {
       const T = this.tea, R3 = this.A.rig, y = R3.yaw, F = [Math.sin(y), 0, Math.cos(y)], ch = V.mul(R3.T[R3.B.chest], S), low = V.add(ch, V.add(V.mul(F, 0.215), [0, -0.055, 0]));
-      if (c2.step === "take") return { p: V.lerp(T.cup.p, low, 0), q: qy3(T.yaw) };
+      if (c2.step === "take") return { p: V.lerp(T.cup.p, low, 0), q: qy4(T.yaw) };
       if (c2.step === "back") {
         const u2 = span(c2.s, 0, 0.8);
-        return { p: V.add(V.lerp(low, T.cup.p, u2), [0, 0.04 * Math.sin(Math.PI * u2), 0]), q: qy3(y) };
+        return { p: V.add(V.lerp(low, T.cup.p, u2), [0, 0.04 * Math.sin(Math.PI * u2), 0]), q: qy4(y) };
       }
-      const u = c2.sp === void 0 ? 0 : span(c2.sp, 0, 1.15) * (1 - span(c2.sp, 2.5, 3.5)), tl2 = c2.sp === void 0 ? 0 : span(c2.sp, 1, 1.6) * (1 - span(c2.sp, 2.2, 2.6)), up = span(c2.s, 0, 0.9), th = 0.12 * u + 0.62 * tl2, q = mul3(qy3(y), qx3(-th)), lp = this.lips(), rim = Q.rot(q, [0, 0.0555, -0.0335]), hi = V.add(V.sub(lp, rim), V.mul(F, 3e-3));
+      const u = c2.sp === void 0 ? 0 : span(c2.sp, 0, 1.15) * (1 - span(c2.sp, 2.5, 3.5)), tl2 = c2.sp === void 0 ? 0 : span(c2.sp, 1, 1.6) * (1 - span(c2.sp, 2.2, 2.6)), up = span(c2.s, 0, 0.9), th = 0.12 * u + 0.52 * tl2, q = mul3(qy4(y), qx3(-th)), lp = this.lips(), rim = Q.rot(q, [0, 0.0555, -0.0335]), hi = V.add(V.sub(lp, rim), V.mul(F, 3e-3));
       c2.tilt = tl2;
       return { p: V.lerp(V.lerp(T.cup.p, low, up), hi, u), q };
     }
@@ -5648,9 +6311,9 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       if (this.hold) this.carry();
       const back = (o) => {
         if (o.back === void 0) return;
-        o.p = V.lerp(o.b0.p, o.rest.p, ease(o.back));
+        o.p = V.lerp(o.b0.p, o.rest.p, ease2(o.back));
         o.p[1] += 0.03 * Math.sin(Math.PI * o.back);
-        o.q = nl(o.b0.q, o.rest.q, ease(o.back));
+        o.q = nl(o.b0.q, o.rest.q, ease2(o.back));
         if (o.back >= 1) o.held = 0;
       };
       back(pot);
@@ -5667,7 +6330,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       if (c2.out) {
         if (pot.held) gripPot(16);
         if (cup.held) gripCup(16);
-        R3.bendT = c2.busy > 0 ? 0.62 * ease(cup.back ?? pot.back ?? 0) : 0;
+        R3.bendT = c2.busy > 0 ? 0.62 * ease2(cup.back ?? pot.back ?? 0) : 0;
         return;
       }
       const s = c2.step;
@@ -5725,7 +6388,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     }
     // ---- 敷物から空と泉を見る
     starView() {
-      const s = this.seats.get(this.picnic), night = this.A.light.star > 0.3;
+      const s = this.seats.get(this.picnic), night = this.night;
       const c2 = this.cur;
       if (night && this.g.signs > 0.4) {
         c2.sg = Math.max(0, Math.ceil(this.g.signs) - 1);
@@ -5740,14 +6403,15 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       const c2 = this.cur, s = this.seats.get(this.picnic), d = signDir(c2.sg % SIGNS.length), y = Math.atan2(d[0], d[2]), el = Math.asin(d[1]);
       c2.dir = d;
       c2.pt = 0;
-      this.view({ yaw: y + Math.PI - 0.24, pitch: -Math.min(0.3, el * 0.5), dist: 2.5, tgt: [s.x + Math.sin(y) * 0.5, s.y + 0.92, s.z + Math.cos(y) * 0.5], move: 1 });
+      const pt = el - 0.23, D5 = 2.35, a = y + Math.PI - 0.2, q = [s.x - Math.sin(a) * 0.35, s.z - Math.cos(a) * 0.35], h = W.H(q[0] + Math.sin(a) * D5 * Math.cos(pt), q[1] + Math.cos(a) * D5 * Math.cos(pt)) + 0.36;
+      this.view({ yaw: a, pitch: -pt, dist: D5, tgt: [q[0], h + D5 * Math.sin(pt), q[1]], move: 1, sky: 1 });
       this.g.emit("star");
     }
     skyTap(d) {
       const c2 = this.cur;
       if (!c2 || c2.n !== "stars" || c2.out) return false;
       const n = Math.ceil(this.g.signs);
-      if (this.A.light.star < 0.3 || n < 1) return false;
+      if (!this.night || n < 1) return false;
       let b = -1, bd = 0.32;
       for (let i = 0; i < n; i++) {
         const q = V.dot(d, signDir(i));
@@ -5767,11 +6431,11 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         c2.pt += dt;
         const p = this.A.pos;
         this.g.look(p[0] + c2.dir[0] * 40, p[1] + 1 + c2.dir[1] * 40, p[2] + c2.dir[2] * 40, 0.3);
-        if (this.A.light.star < 0.2) {
+        if (!this.night) {
           c2.dir = null;
           this.starView();
         }
-      } else if (this.A.light.star > 0.3 && n > 0.4 && this.g.phase === "glow") this.starView();
+      } else if (this.night && n > 0.4 && this.g.phase === "glow") this.starView();
       c2.hands = () => {
         if (!c2.dir) return;
         const R3 = this.A.rig, u = span(c2.pt, 0.5, 1.4) * (1 - span(c2.pt, 5.2, 6.4));
@@ -5811,7 +6475,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.fall = this.fall.filter((f) => f.fox).slice(0, 4);
       for (let k = 0; k < n; k++) {
         const s = (k % 2 ? 1 : -1) * (0.09 + 0.1 * Math.ceil(k / 2)), r = 0.3 + 0.1 * (k % 3), x = p[0] - Math.sin(y) * r + Math.cos(y) * s, z = p[2] - Math.cos(y) * r - Math.sin(y) * s, h = Math.min(top, W.S(x, z) + 6);
-        this.fall.push({ p: [lerp(x, cx, 0.35), h + rnd(0, 0.5), lerp(z, cz, 0.35)], to: [x, z], v: 0, T: -k * 0.09, q: Q.mul(qy3(rnd(0, 6)), qx3(rnd(0, 6))), w: rnd(4, 9), n: 0, x0: lerp(x, cx, 0.35), z0: lerp(z, cz, 0.35), h0: 0 });
+        this.fall.push({ p: [lerp(x, cx, 0.35), h + rnd(0, 0.5), lerp(z, cz, 0.35)], to: [x, z], v: 0, T: -k * 0.09, q: Q.mul(qy4(rnd(0, 6)), qx3(rnd(0, 6))), w: rnd(4, 9), n: 0, x0: lerp(x, cx, 0.35), z0: lerp(z, cz, 0.35), h0: 0 });
       }
       this.A.audio.on("fruit");
     }
@@ -5836,7 +6500,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
           if (Math.abs(f.v) < 0.9) {
             f.done = 1;
             const a = rnd(0, 6.28);
-            f.q = mul3(qy3(a), qx3(Math.PI / 2));
+            f.q = mul3(qy4(a), qx3(Math.PI / 2));
           } else f.v = Math.abs(f.v) * 0.26;
         }
       }
@@ -5852,7 +6516,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.g.act = null;
       this.sitDown(s);
       const tg = [p[0] + Math.sin(yaw) * 0.18, y + 0.42, p[2] + Math.cos(yaw) * 0.18];
-      if (this.A.cam.D < 14) this.view(this.side(yaw, tg, 2.9, 0.26, 0.7));
+      if (this.A.cam.D < 14) this.view(this.side(yaw, tg, 2.9, 0.26, 1.25));
     }
     pickStep(dt, c2) {
       const R3 = this.A.rig;
@@ -5997,6 +6661,26 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         this.leave();
       }
     }
+    // 子ぎつねは、姫のとなりの板にとび乗る
+    foxRide(dt) {
+      const F = this.A.fox, y = this._f;
+      if (!y || !y.aboard || !this.cur || this.cur.n !== "ferry") {
+        if (F.ride) {
+          F.ride = null;
+          if (y && y.dock) F.place(y.dock.px + 0.5, y.dock.pz + 0.3, F.yaw);
+        }
+        return false;
+      }
+      const out = y.st === "off";
+      F.rt = clamp((F.rt || 0) + (out ? -dt : this.cur.t > 1.5 ? dt : 0) / 0.8, 0, 1);
+      const w = y.world([-1.66, 0.262, 0.43]), a = out && y.dock ? [y.dock.px + 0.5, W.S(y.dock.px + 0.5, y.dock.pz + 0.3), y.dock.pz + 0.3] : F.rf, u = ease2(F.rt), p = V.lerp(a, w, u);
+      p[1] += 0.45 * Math.sin(Math.PI * u);
+      F.ride = { p, yaw: Math.atan2(w[0] - a[0], w[2] - a[2]) * 0 + this.A.rig.yaw };
+      F.sitT = u > 0.98 ? 1 : 0;
+      F.lookT = [p[0] + Math.sin(F.yaw) * 6 + 2 * Math.sin(this.A.time * 0.4), p[1] + 0.5, p[2] + Math.cos(F.yaw) * 6];
+      F.move(dt, { yaw: null, v: 0 });
+      return true;
+    }
     // のこった実は、子ぎつねが食べる
     crumbs() {
       return this.fall.find((f) => f.fox && !f.gone && f.done);
@@ -6006,7 +6690,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       P2.begin();
       const eye = this.A.cam.eye, c2 = this.cur, T = this.tea;
       if (T && V.dist(eye, T.T) < 40) {
-        const y = qy3(T.yaw), pot = c2 && c2.obj.pot ? c2.obj.pot : T.pot, cup = c2 && c2.obj.cup ? c2.obj.cup : T.cup;
+        const y = qy4(T.yaw), pot = c2 && c2.obj.pot ? c2.obj.pot : T.pot, cup = c2 && c2.obj.cup ? c2.obj.cup : T.cup;
         P2.put("tray", T.tray, y);
         const G2 = this.A.rig.grip(1), wd2 = (v) => V.mul(v, S);
         let pp = pot.p, pq = pot.q, cp = cup.p, cq = cup.q;
@@ -6024,13 +6708,14 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         P2.put("dish", T.dish, y);
         for (let i = 0; i < T.dates; i++) {
           const a = i * 2.4 + 0.5, r = i < 5 ? 0.036 : 0.016;
-          P2.put("date", V.add(T.dish, [Math.cos(a) * r, 0.022 + (i < 5 ? 0 : 0.02), Math.sin(a) * r]), mul3(qy3(a * 1.7), qx3(1.45)));
+          P2.put("date", V.add(T.dish, [Math.cos(a) * r, 0.022 + (i < 5 ? 0 : 0.02), Math.sin(a) * r]), mul3(qy4(a * 1.7), qx3(1.45)));
         }
         if (c2 && c2.flow && !c2.out) {
           const tip = V.add(pp, Q.rot(pq, [0.169, 0.165, 0])), y1 = cup.p[1] + 0.012 + 0.036 * T.cup.fill, h = Math.max(0.01, tip[1] - y1);
           P2.put("stream", [tip[0], tip[1], tip[2]], qx3(Math.PI), [34e-4, h, 34e-4]);
         }
       }
+      if (this._f) this._f.draw(P2);
       for (const f of this.fall) {
         if (f.gone || f.T < 0) continue;
         let p = f.p;
@@ -6130,6 +6815,9 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       for (let i = 0; i < n; i++) if (!this.far[i] && !o.par[i] && this.rule(i).big && o.type(i) !== "door") this.src.push(i);
       this.src = this.src.filter((i) => !["noria_frame", "spill", "w_leak", "garden", "stonebridge", "gatehouse"].includes(o.name(i)));
       this.life = new Life(this);
+    }
+    audio(n, d) {
+      this.app.audio.on(n, d);
     }
     emit(n, d) {
       this.log.push([+this.t.toFixed(2), n]);
@@ -6466,7 +7154,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     }
     walkTo(x, z, x_ = {}) {
       if (this.life.cur) return this.life.walk(x, z, x_);
-      const p = this.app.pos, P2 = this.flow.walk([p[0], p[2]], [x, z], 0.42);
+      const p = this.app.pos, P2 = this.flow.walk([p[0], p[2]], [x, z], x_.deep || 0.42);
       if (!P2) return false;
       this.goal = { P: P2, k: 1, t: 0, ...x_ };
       if (this.act && this.act.n !== "joy") this.act = null;
@@ -6476,8 +7164,8 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.poi = [x, y, z];
       this.poiT = T;
     }
-    gesture(n, T, at2 = null) {
-      this.act = { n, t: 0, T, at: at2, y0: this.app.rig.yaw };
+    gesture(n, T, at3 = null) {
+      this.act = { n, t: 0, T, at: at3, y0: this.app.rig.yaw };
     }
     // 画面の (u,v) に触れた
     tap(u, v) {
@@ -6577,6 +7265,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     }
     waterTap(x, z) {
       this.ring(x, z, 1.1);
+      if (this.life.cur && this.life.cur.n === "ferry") this.life.ferry.to(x, z);
       this.app.audio.touch("water", this.pan([x, 0, z]));
       this.spray([x, W.pool + 0.03, z], 0.3, false);
       this.look(x, W.pool, z, 2.5);
@@ -6705,7 +7394,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
           const i = this.people[Math.random() * this.people.length | 0];
           o.set(i, this.t, 0.9);
         }
-        if (t > 17 + (this.keep || 0)) {
+        if (t > 17 + (this.keep || 0) && !(this.life._f && this.life._f.active && t < 190)) {
           this.phase = "ebb";
           this.pt = 0;
           this.emit("ebb");
@@ -6928,6 +7617,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       F.sitT = 0;
       F.digT = 0;
       F.lookT = [p[0], p[1] + 1.1 - 0.5 * this.app.rig.K, p[2]];
+      if (this.life.foxRide(dt)) return;
       {
         const s = this.life.foxSpot(), c2 = s ? null : this.life.crumbs();
         if (s || c2) {
@@ -7113,7 +7803,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     // 舟は水に浮いている間、ときどきかすかに揺れる（浮き沈みは src/floats.js とシェーダ）
     boat() {
       const o = this.o;
-      for (const f of this.app.floats) if (f.boat && W.pool > f.y0 + 0.15 && this.t - o.D[f.g * 4] > 5.5) o.set(f.g, this.t, 0.22);
+      for (const f of this.app.floats) if (f.boat && !(this.life._f && this.life._f.active && f.g === this.life._f.id) && W.pool > f.y0 + 0.15 && this.t - o.D[f.g * 4] > 5.5) o.set(f.g, this.t, 0.22);
     }
     // 近くの人は、姫のほうを向く
     folk() {
@@ -7158,18 +7848,18 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume();
     }
     build() {
-      const C3 = window.AudioContext || window.webkitAudioContext;
-      if (!C3) return;
-      const c2 = this.ctx = new C3(), out = this.out = c2.createGain();
+      const C4 = window.AudioContext || window.webkitAudioContext;
+      if (!C4) return;
+      const c2 = this.ctx = new C4(), out = this.out = c2.createGain();
       out.gain.value = 0.85;
       const lim = c2.createDynamicsCompressor();
       lim.threshold.value = -15;
       lim.ratio.value = 5;
       out.connect(lim);
       lim.connect(c2.destination);
-      const N4 = c2.sampleRate * 2, b = this.noise = c2.createBuffer(1, N4, c2.sampleRate), d = b.getChannelData(0);
+      const N5 = c2.sampleRate * 2, b = this.noise = c2.createBuffer(1, N5, c2.sampleRate), d = b.getChannelData(0);
       let z = 0;
-      for (let i = 0; i < N4; i++) {
+      for (let i = 0; i < N5; i++) {
         const w = Math.random() * 2 - 1;
         z = z * 0.94 + w * 0.06;
         d[i] = z * 2.4 + w * 0.1;
@@ -7236,7 +7926,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         o.start();
       }
     }
-    tone(f, t, dur, g, { type = "sine", at: at2 = 5e-3, rev = 0.5, to = 0, pan = 0 } = {}) {
+    tone(f, t, dur, g, { type = "sine", at: at3 = 5e-3, rev = 0.5, to = 0, pan = 0 } = {}) {
       const c2 = this.ctx;
       if (this.n > 30) return;
       const o = c2.createOscillator(), a = c2.createGain();
@@ -7244,7 +7934,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       o.frequency.setValueAtTime(f, t);
       if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.8);
       a.gain.setValueAtTime(1e-4, t);
-      a.gain.exponentialRampToValueAtTime(g, t + at2);
+      a.gain.exponentialRampToValueAtTime(g, t + at3);
       a.gain.exponentialRampToValueAtTime(1e-4, t + dur);
       o.connect(a);
       this.send(a, rev, pan);
@@ -7294,7 +7984,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         this.n--;
       };
     }
-    puff(f, dur, g, { q = 0.8, at: at2 = 0.01, to = 0, pan = 0, dl = 0, rev = 0 } = {}) {
+    puff(f, dur, g, { q = 0.8, at: at3 = 0.01, to = 0, pan = 0, dl = 0, rev = 0 } = {}) {
       const c2 = this.ctx, t = c2.currentTime + dl;
       if (this.n > 32) return;
       const s = c2.createBufferSource();
@@ -7306,7 +7996,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       if (to) b.frequency.exponentialRampToValueAtTime(to, t + dur);
       b.Q.value = q;
       a.gain.setValueAtTime(1e-4, t);
-      a.gain.exponentialRampToValueAtTime(g, t + at2);
+      a.gain.exponentialRampToValueAtTime(g, t + at3);
       a.gain.exponentialRampToValueAtTime(1e-4, t + dur);
       s.connect(b);
       b.connect(a);
@@ -7447,7 +8137,13 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         this.tone(900, t, 0.11, 0.035, { to: 1500, at: 0.015, rev: 0.5, pan: o.pan || 0 });
         this.tone(1050, t + 0.14, 0.09, 0.025, { to: 1650, at: 0.015, rev: 0.5, pan: o.pan || 0 });
       } else if (n === "cloth") this.puff(1500, 0.7, 0.035, { at: 0.12, to: 700, q: 0.6 });
-      else if (n === "clink") {
+      else if (n === "oar") {
+        this.puff(620, 0.7, 0.045, { at: 0.16, to: 1100, q: 0.9 });
+        this.drops(3, 0.01, 0.35);
+      } else if (n === "wood") {
+        this.puff(260, 0.1, 0.1, { q: 1.6 });
+        this.tone(120, t, 0.12, 0.03, { to: 90, rev: 0.3 });
+      } else if (n === "clink") {
         const f = rnd3(2300, 2700);
         this.tone(f, t, 0.22, 0.016 * (o.g || 1), { rev: 0.5, at: 2e-3 });
         this.tone(f * 1.52, t, 0.12, 7e-3 * (o.g || 1), { rev: 0.5, at: 2e-3 });
@@ -7474,13 +8170,13 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.i = [];
     }
     // 断面 [[半径, 高さ, 色番号?],…] を回す
-    lathe(p, n, C3, m, o = {}) {
-      const b = this.v.length / 13, k = p.length, at2 = o.at || [0, 0, 0], ov = o.oval || [1, 1];
+    lathe(p, n, C4, m, o = {}) {
+      const b = this.v.length / 13, k = p.length, at3 = o.at || [0, 0, 0], ov = o.oval || [1, 1];
       for (let j = 0; j < k; j++) {
         const a = p[Math.max(0, j - 1)], c2 = p[Math.min(k - 1, j + 1)], tx = c2[0] - a[0], ty = c2[1] - a[1], l = Math.hypot(tx, ty) || 1;
         for (let i = 0; i <= n; i++) {
-          const t = i / n * TAU, s = Math.sin(t), q = Math.cos(t), cl2 = typeof C3 === "function" ? C3(p[j][1], i / n, j) : C3;
-          this.v.push(q * p[j][0] * ov[0] + at2[0], p[j][1] + at2[1], s * p[j][0] * ov[1] + at2[2], q * ty / l, -tx / l, s * ty / l, ...cl2, ...m);
+          const t = i / n * TAU, s = Math.sin(t), q = Math.cos(t), cl2 = typeof C4 === "function" ? C4(p[j][1], i / n, j) : C4;
+          this.v.push(q * p[j][0] * ov[0] + at3[0], p[j][1] + at3[1], s * p[j][0] * ov[1] + at3[2], q * ty / l, -tx / l, s * ty / l, ...cl2, ...m);
         }
       }
       for (let j = 0; j + 1 < k; j++) for (let i = 0; i < n; i++) {
@@ -7489,7 +8185,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       }
       return this;
     }
-    tube(P2, r, n, C3, m) {
+    tube(P2, r, n, C4, m) {
       const b = this.v.length / 13, k = P2.length;
       let nx = null;
       for (let j = 0; j < k; j++) {
@@ -7499,7 +8195,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         const y = V.cross(T, nx), R3 = typeof r === "number" ? r : r[j];
         for (let i = 0; i <= n; i++) {
           const a = i / n * TAU, d = V.add(V.mul(nx, Math.cos(a)), V.mul(y, Math.sin(a)));
-          this.v.push(...V.mad(P2[j], d, R3), ...d, ...C3, ...m);
+          this.v.push(...V.mad(P2[j], d, R3), ...d, ...C4, ...m);
         }
       }
       for (let j = 0; j + 1 < k; j++) for (let i = 0; i < n; i++) {
@@ -7540,6 +8236,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       const w = 0.5 + 0.5 * Math.sin(u * TAU * 5 + y * 160);
       return DA.map((v, i) => v + (DB[i] - v) * w * 0.55);
     }, [0, 0.36, 0.35, 0]).lathe([[62e-4, 0.0175], [55e-4, 0.0215], [1e-4, 0.0225]], 8, CAP, [0, 0.8, 0, 0]);
+    S2.oar = new Shape().lathe([[1e-4, -1.42], [0.055, -1.4], [0.062, -1.2], [0.05, -0.98], [0.024, -0.86], [0.021, -0.4], [0.021, 0.72], [0.025, 0.9], [0.026, 1.02], [1e-4, 1.03]], 10, (y) => y < -0.9 ? oklch(0.46, 0.055, 55) : oklch(0.56, 0.065, 60), [0, 0.6, 0.15, 0], { oval: [1, 0.55] });
     S2.stream = new Shape().lathe([[1, 0], [1, 0.5], [0.8, 1]], 8, TEA, [0, 0.12, 0.8, 0]);
     return S2;
   }
@@ -7612,29 +8309,29 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     tx.noiseT = tex2D({ w: 512, h: 512, ifmt: gl.RGBA8, fmt: gl.RGBA, type: gl.UNSIGNED_BYTE, data: noiseData(), wrap: gl.REPEAT, mips: true, aniso: 4 });
     if (packs.ground) openGround(packs.ground);
     else {
-      const N4 = 1024, c2 = 0.25, h = new Float32Array(N4 * N4);
-      for (let j = 0; j < N4; j++) for (let i = 0; i < N4; i++) h[j * N4 + i] = W.fb((i - N4 / 2) * c2, (j - N4 / 2) * c2);
-      W.near = { N: N4, c: c2, o: N4 / 2, h };
+      const N5 = 1024, c2 = 0.25, h = new Float32Array(N5 * N5);
+      for (let j = 0; j < N5; j++) for (let i = 0; i < N5; i++) h[j * N5 + i] = W.fb((i - N5 / 2) * c2, (j - N5 / 2) * c2);
+      W.near = { N: N5, c: c2, o: N5 / 2, h };
       W.mid = null;
       W.H = /* @__PURE__ */ ((f) => (x, z) => f(x, z))(W.H);
     }
     tx.dynT = tex2D({ w: 1, h: 1, ifmt: gl.RGBA8, fmt: gl.RGBA, type: gl.UNSIGNED_BYTE, data: new Uint8Array(4) });
     tx.trT = tex2D({ w: 1, h: 1, ifmt: gl.RGBA8, fmt: gl.RGBA, type: gl.UNSIGNED_BYTE, data: new Uint8Array([128, 128, 0, 128]) });
     m("世界");
-    const f4 = 4, base = 16 * 4, names4 = ["eye", "KD", "KC", "AU", "AT", "AA", "AG", "HZ", "wind", "misc", "pool", "blm", "blm2", "prn", "shp"], O2 = { VP: 0, iVP: 16, SS: 32, SD: 48 };
+    const f4 = 4, base = 16 * 4, names4 = ["eye", "KD", "KC", "AU", "AT", "AA", "AG", "HZ", "wind", "misc", "pool", "blm", "blm2", "prn", "shp"], O3 = { VP: 0, iVP: 16, SS: 32, SD: 48 };
     let o = base;
     for (const n of names4) {
-      O2[n] = o;
+      O3[n] = o;
       o += f4;
     }
-    O2.rip = o;
+    O3.rip = o;
     o += NRIP * 4;
-    O2.dl = o;
+    O3.dl = o;
     o += NDL * 8;
-    O2.blob = o;
+    O3.blob = o;
     o += NBLOB * 4;
     const G2 = app.G = new Float32Array(o);
-    app.O = O2;
+    app.O = O3;
     const ubo = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
     gl.bufferData(gl.UNIFORM_BUFFER, G2.byteLength, gl.DYNAMIC_DRAW);
@@ -7684,6 +8381,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       PR.dress.reset();
       app.pos = [x, W.S(x, z), z];
       game.goal = null;
+      game.life.drop0();
       const fx = x - 1.1 * Math.cos(yaw), fz = z + 1.1 * Math.sin(yaw);
       fox.place(fx, fz, yaw);
     };
@@ -7700,13 +8398,13 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     app.lightSync = () => {
       const L = light, d = app.day;
       L.set(d, 1);
-      G2.set([...L.kd, 1], O2.KD);
-      G2.set([...L.kc, L.isMoon ? 1 : 0], O2.KC);
-      G2.set([...L.au, L.lamp], O2.AU);
-      G2.set([...L.at, L.lamp], O2.AT);
-      G2.set([...L.aa, L.star], O2.AA);
-      G2.set([...L.ag, 0], O2.AG);
-      G2.set([L.haze, 4e-3, L.hz, 60], O2.HZ);
+      G2.set([...L.kd, 1], O3.KD);
+      G2.set([...L.kc, L.isMoon ? 1 : 0], O3.KC);
+      G2.set([...L.au, L.lamp], O3.AU);
+      G2.set([...L.at, L.lamp], O3.AT);
+      G2.set([...L.aa, L.star], O3.AA);
+      G2.set([...L.ag, 0], O3.AG);
+      G2.set([L.haze, 4e-3, L.hz, 60], O3.HZ);
     };
     const PARTS = 8;
     let sM = null;
@@ -7714,18 +8412,36 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     app.shadowBegin = (moon) => {
       sM = sh2.stat(shDir(moon));
       sh2.end();
-      G2.set(sM, O2.SS);
+      G2.set(sM, O3.SS);
       app.shMoon = moon;
     };
     app.shadowPart = (k) => {
       if (k >= PARTS) return true;
       sh2.resume();
-      G2[O2.pool] = app.shMoon ? 0 : -1.78;
+      G2[O3.pool] = app.shMoon ? 0 : -1.78;
       app.push();
       if (k === 0) ground.shadow(sM);
       town.shadow(sM, k, PARTS);
       sh2.end();
       return k === PARTS - 1;
+    };
+    app.shadowPatch = (c2, r) => {
+      if (!sM || sh2.s.busy) return;
+      const p = [0, 1].map((a) => sM[a] * c2[0] + sM[4 + a] * c2[1] + sM[8 + a] * c2[2] + sM[12 + a]), ex = r / 128, ey = r * Math.abs(Math.hypot(sM[1], sM[5], sM[9])), S2 = [1 / ex, 0, 0, 0, 0, 1 / ey, 0, 0, 0, 0, 1, 0, -p[0] / ex, -p[1] / ey, 0, 1], w = sh2.s.n, h = sh2.s.m, x0 = Math.max(0, Math.floor((p[0] - ex + 1) * 0.5 * w)), y0 = Math.max(0, Math.floor((p[1] - ey + 1) * 0.5 * h)), x1 = Math.min(w, Math.ceil((p[0] + ex + 1) * 0.5 * w)), y1 = Math.min(h, Math.ceil((p[1] + ey + 1) * 0.5 * h));
+      if (x1 <= x0 || y1 <= y0) return;
+      sh2.resume();
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(x0, y0, x1 - x0, y1 - y0);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      const o0 = G2[O3.pool];
+      G2[O3.pool] = app.shMoon ? 0 : -1.78;
+      app.push();
+      ground.shadow(sM);
+      town.shadowIn(sM, planes(M4.mul(S2, sM)));
+      gl.disable(gl.SCISSOR_TEST);
+      sh2.end();
+      G2[O3.pool] = o0;
+      app.push();
     };
     app.staticShadow = () => {
       app.lightSync();
@@ -7762,20 +8478,20 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       cam.matrices(w, h);
       app.lightSync();
       const g = game, t = app.time, B = app.frozen ? app.fz || {} : null, blm = B ? B.blm || [0, 0, -9, -9] : g.blm, lampR = B ? B.lampR || 0 : g.lampR, fill = B ? B.fill ?? clamp(W.pool / 1.78 + 1, 0, 1) : g.fill, moonT = B ? B.moonT ?? 1 : g.moonT;
-      G2.set([...cam.eye, t], O2.eye);
-      G2.set([0.95, 0.31, game.air, clamp(game.air / 2.6, 0.2, 1.4)], O2.wind);
-      G2.set([cam.px, light.exp, lampR, light.night], O2.misc);
-      G2.set([W.pool, fill, 0, 0], O2.pool);
-      G2.set(blm, O2.blm);
-      G2.set([g.round, 1, 0, g.green], O2.blm2);
-      G2.set([...app.pos, 1 / sh2.d.n], O2.prn);
-      const r = cam.d < 2.2 ? 0.8 : cam.d < 7 ? 1.4 : 3.4;
-      G2.set([256 / 4096, 90 / 2048, 2 * r / sh2.d.n, h], O2.shp);
-      for (let i = 0; i < NBLOB; i++) G2.set([0, -99, 0, 0], O2.blob + i * 4);
-      G2.set([...app.pos, 0.3], O2.blob);
-      G2.set([fox.p[0], fox.p[1], fox.p[2], 0.17], O2.blob + 4);
-      G2.set(cam.VP, O2.VP);
-      G2.set(cam.iVP, O2.iVP);
+      G2.set([...cam.eye, t], O3.eye);
+      G2.set([0.95, 0.31, game.air, clamp(game.air / 2.6, 0.2, 1.4)], O3.wind);
+      G2.set([cam.px, light.exp, lampR, light.night], O3.misc);
+      G2.set([W.pool, fill, 0, 0], O3.pool);
+      G2.set(blm, O3.blm);
+      G2.set([g.round, 1, 0, g.green], O3.blm2);
+      G2.set([...app.pos, 1 / sh2.d.n], O3.prn);
+      const fy = game.life._f, bo = fy && fy.away, r = bo && fy.aboard ? 4.8 : cam.d < 2.2 ? 0.8 : cam.d < 7 ? 1.4 : 3.4;
+      G2.set([256 / 4096, 90 / 2048, 2 * r / sh2.d.n, h], O3.shp);
+      for (let i = 0; i < NBLOB; i++) G2.set([0, -99, 0, 0], O3.blob + i * 4);
+      G2.set([...app.pos, 0.3], O3.blob);
+      G2.set([fox.p[0], fox.p[1], fox.p[2], 0.17], O3.blob + 4);
+      G2.set(cam.VP, O3.VP);
+      G2.set(cam.iVP, O3.iVP);
       paint.flush(app.pos);
       objs.flush();
       app.push();
@@ -7784,8 +8500,9 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       PR.shadow(M);
       fox.shadow(M);
       props.shadow(M);
+      if (bo) town.shadowOnly(M, fy.all);
       sh2.end();
-      G2.set(M, O2.SD);
+      G2.set(M, O3.SD);
       sky.moon = [...moonDisc(moonT), light.isMoon ? sstep(0.5, 0.75, light.ks ?? 1) * (moonT > 0 || B ? 1 : 0) : 0];
       sky.sun = [...SUN, app.day < 1.5 || app.day > 2.5 ? 1 : 0];
       sky.signs = g.signs;
@@ -7800,11 +8517,11 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         mcam.VP = q.VP;
         mcam.px = cam.px / k;
         mcam.P = cam.P;
-        G2.set([...q.eye, t], O2.eye);
-        G2.set(q.VP, O2.VP);
-        G2.set(q.iVP, O2.iVP);
-        G2[O2.misc] = mcam.px;
-        G2[O2.pool + 3] = 1;
+        G2.set([...q.eye, t], O3.eye);
+        G2.set(q.VP, O3.VP);
+        G2.set(q.iVP, O3.iVP);
+        G2[O3.misc] = mcam.px;
+        G2[O3.pool + 3] = 1;
         app.push();
         water.begin();
         town.mirror(mcam, cam.eye, (T.lod ?? 1) * 1.6);
@@ -7814,16 +8531,16 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         sky.draw(w / h);
         glow.draw(mcam);
         water.end();
-        G2.set([...cam.eye, t], O2.eye);
-        G2.set(cam.VP, O2.VP);
-        G2.set(cam.iVP, O2.iVP);
-        G2[O2.misc] = cam.px;
-        G2[O2.pool + 3] = 0;
+        G2.set([...cam.eye, t], O3.eye);
+        G2.set(cam.VP, O3.VP);
+        G2.set(cam.iVP, O3.iVP);
+        G2[O3.misc] = cam.px;
+        G2[O3.pool + 3] = 0;
       } else if (k <= 0) water.target(0, 0);
       app.push();
       post.begin();
       town.feet = app.pos[1];
-      app.tris = PR.draw(cam, app.qual) + town.draw(cam, T.lod ?? 1, cam.ck > 0.5 ? null : cam.tgt, T.lite ?? 0) + ground.draw(cam, T.gr ?? 22);
+      app.tris = PR.draw(cam, app.qual) + town.draw(cam, T.lod ?? 1, cam.ck > 0.5 && !game.life.cam ? null : cam.tgt, T.lite ?? 0) + ground.draw(cam, T.gr ?? 22);
       app.draws = town.draws;
       app.tris += props.draw(cam) + fox.draw(cam, app.qual) + flowers.draw(cam, blm, T.lod ?? 1, T.fb ?? 0);
       sky.draw(w / h);
