@@ -12,4 +12,5 @@ rng=np.random.default_rng(1); print('isolated samples',len(I),'flights',len(s),'
 w=np.arange(len(s)); 
 if len(w)>cap: pr=life+.02; pr=pr/pr.sum(); w=rng.choice(len(s),cap,replace=False,p=pr)
 n=len(w); A=np.zeros((n,8),'<u2'); A[:,:3]=np.clip((p0[w]-LO)/EX,0,1)*65535; A[:,3]=np.clip(t0[w]/(N*dt),0,1)*65535; A[:,4:7]=np.clip(v0[w]/24+.5,0,1)*65535; rs=rng.beta(1.3,3.2,n); A[:,7]=(np.round(rs*255).astype(int)*256+np.clip(np.round(life[w]/1.2*255),1,255).astype(int))
-A=A[np.argsort(A[:,3])]; A.tofile(ob); json.dump(dict(n=n,lo=LO.tolist(),ex=EX,T=N*dt,r=r,flights_total=int(len(s)),isolated_samples=int(len(I))),open(oj,'w'))
+A=A[np.lexsort((A[:,3],np.digitize((A[:,7]&255)/255*1.2,[.09,.2,.45])))]; A.tofile(ob) # by length of flight, then by birth: the viewer skips whole groups that are not in the air
+json.dump(dict(n=n,lo=LO.tolist(),ex=EX,T=N*dt,r=r,flights_total=int(len(s)),isolated_samples=int(len(I))),open(oj,'w'))
