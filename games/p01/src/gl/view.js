@@ -16,15 +16,15 @@ export class View {
   // 箱と線分（カメラ→姫）が近いか
   seg(b, a, d) { let t0 = 0, t1 = 1; for (const k of ['x', 'y', 'z']) { const lo = b.min[k] - R - a[k], hi = b.max[k] + R - a[k]; if (Math.abs(d[k]) < 1e-6) { if (lo > 0 || hi < 0) return false; continue; } let u = lo / d[k], v = hi / d[k]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; } return true; }
   ball(s, a, d, L2) { const c = this.c.copy(s.center).sub(a), t = Math.min(1, Math.max(0, c.dot(d) / L2)), r = s.radius + R; return c.addScaledVector(d, -t).lengthSq() < r * r; }
-  update(scene, cam, f, force) {
+  update(scene, cam, f, force, cols = []) {
     this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const a = cam.position, d = this.d.set(f.x, f.y, f.z).sub(a), L2 = d.lengthSq() || 1, on = f.w > .5;
     for (const o of scene.children) {
       const u = o.userData; if (u.cells) {
-        let key = ''; for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? '-' : on && c.b.max.y > f.y - .46 && this.seg(c.b, a, d) ? '1' : '0';
+        let key = ''; for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? '-' : on && (c.b.max.y > f.y - .46 && this.seg(c.b, a, d) || cols.some(q => q.x > c.b.min.x - q.r && q.x < c.b.max.x + q.r && q.z > c.b.min.z - q.r && q.z < c.b.max.z + q.r)) ? '1' : '0';
         if (key === u.key) continue; u.key = key; const g = o.geometry; g.clearGroups(); let i = 0; while (i < key.length) { const k = key[i]; let j = i; while (j + 1 < key.length && key[j + 1] === k) j++; if (k !== '-') { const A = u.cells[i], B = u.cells[j]; g.addGroup(A.s, B.s + B.n - A.s, +k); } i = j + 1; } o.visible = g.groups.length > 0; continue;
       }
       const P = o.material?.userData?.pair; if (!P || !o.visible) continue; let near; if (force != null) near = !!force; else if (!on) near = false; else if (o.isInstancedMesh) near = o.boundingSphere ? this.ball(o.boundingSphere, a, d, L2) : true; else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); near = this.ball(this.s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld), a, d, L2); }
-      o.material = near ? P.see : P.plain;
+      o.material = near ? P.see : P.plain; if (near && !u.ball) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); u.ball = o.isInstancedMesh ? (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere.clone()) : o.geometry.boundingSphere; o.onBeforeRender = (r, s, c, g, m) => { const b = m.uniforms?.uBall; if (b) { b.value.set(u.ball.center.x, u.ball.center.y, u.ball.center.z, u.ball.radius); m.uniformsNeedUpdate = true; } }; }
     }
   }
 }

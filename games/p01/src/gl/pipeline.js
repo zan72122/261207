@@ -51,7 +51,7 @@ export class Pipeline {
     this.setScale(.12); for (const f of [0, 1]) { this.force = f; for (const [o] of S) o.visible = true; this.render(); } this.force = null; for (const [o, v, c] of S) { o.visible = v; o.frustumCulled = c; if (o.userData.cells) o.userData.key = ''; } this.setScale(s);
   }
   render() {
-    const r = this.r, gl = r.getContext(), cam = this.cam; r.info.reset(); cam.updateMatrixWorld(); this.view.update(this.opaque, cam, G.uFocus.value, this.force); this.uScene.uInvPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
+    const r = this.r, gl = r.getContext(), cam = this.cam; r.info.reset(); cam.updateMatrixWorld(); this.view.update(this.opaque, cam, G.uFocus.value, this.force, this.occl?.on); this.uScene.uInvPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
     this.pCaus.render(r, this.rtCaus); for (const f of this.pre) f(r);
     // 影
     const h = G.uHero.value, s = G.uSunDir.value, c = this.shCam; c.position.set(h.x + s.x * 7, h.y + .8 + s.y * 7, h.z + s.z * 7); c.lookAt(h.x, h.y + .8, h.z); c.updateMatrixWorld(); c.updateProjectionMatrix(); G.uShadowM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); r.setRenderTarget(this.rtSh); r.setClearColor(0xffffff, 1); r.clear(); r.render(this.casters, c);

@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy, props; from mathutils import Vector
 from PIL import Image
-OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); D = props.all_props()
+OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); D = props.all_props(['conchblue', 'coraltreasure', 'star', 'shell'])
 def rend(items, name, size, eye, tgt, lens=70):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
     for k, (d, rot, off, s, rough, met) in enumerate(items):
@@ -13,5 +13,5 @@ def rend(items, name, size, eye, tgt, lens=70):
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; g = lambda q: Vector((q[0], -q[2], q[1])); co.location = g(eye); co.rotation_euler = (g(tgt)-g(eye)).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens; sc.render.resolution_x = sc.render.resolution_y = size; sc.render.filepath = f'/tmp/_ic.png'; bpy.ops.render.render(write_still=True); im = Image.open('/tmp/_ic.png'); im.save(f'{OUT}/{name}.webp', quality=90); print(name, im.getbbox(), {k: (d['V'].min(0).round(2).tolist(), d['V'].max(0).round(2).tolist()) for k, d in [(name, items[0][0])]}, flush=True)
 from props import rotX, rotY, rotZ
 def fit(d, rot): V = d['V']@rot.T; lo, hi = V.min(0), V.max(0); s = 2/max(hi[0]-lo[0], hi[1]-lo[1]); return s, list(-(lo+hi)/2*s)
-for n, k, R, ro, me in (('conch', 'conchblue', rotY(-.6)@rotZ(.25), .25, 0), ('coral', 'coraltreasure', rotY(.4), .5, 0), ('star', 'star', rotX(1.25)@rotY(.0), .3, .35)): s, o = fit(D[k], R); rend([(D[k], R, o, s, ro, me)], n, 192, (0, .5, 7.2), (0, 0, 0), 112)
+for n, k, R, ro, me in (('conch', 'conchblue', rotX(.18)@rotY(.12)@rotZ(.30), .25, 0), ('coral', 'coraltreasure', rotY(.4), .5, 0), ('star', 'star', rotX(1.25)@rotY(.0), .3, .35)): s, o = fit(D[k], R); rend([(D[k], R, o, s, ro, me)], n, 192, (0, .5, 7.2), (0, 0, 0), 112)
 R = rotX(1.42); s, o = fit(D['shell'], R); rend([(D['shell'], R, o, s, .25, 0)], 'play', 512, (0, .2, 7.2), (0, 0, 0), 112)

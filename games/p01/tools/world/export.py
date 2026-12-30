@@ -61,5 +61,5 @@ if __name__ == '__main__':
         if rad: K[(np.hypot(X-x, Z-z) < rad+.1) & (np.abs(H-y) < 1)] = 0
     # 段差の行き来は 0.45m まで。つながらない島は消す
     json.dump(dict(x0=x0, z0=z0, c=c, nx=nx, nz=nz), open(f'{R}/nav.json', 'w')); (np.round(H*100).clip(-9900, 9900).astype(np.int16)).T.tofile(f'{R}/nav_h.raw'); K.T.tofile(f'{R}/nav_k.raw')
-    L['decor'] = decor.D; L['lmRange'] = [RA, RL, RS]; L['probe'] = dict(b=B.PB); json.dump(L, open(f'{R}/layout.json', 'w'), separators=(',', ':'))
+    L['decor'] = decor.D; L['lmRange'] = [RA, RL, RS]; L['probe'] = dict(b=B.PB); L['columns'] = temple.W.cols; json.dump(L, open(f'{R}/layout.json', 'w'), separators=(',', ':'))
     im = np.where(K.T[..., None] == 0, 20, 90)+((H.T[..., None]+2)*14).clip(0, 150)*(K.T[..., None] > 0); Image.fromarray(np.repeat(im.clip(0, 255).astype(np.uint8), 3, -1)[::-1].copy()).resize((nx*3, nz*3), 0).save(f'{S}/nav.png'); print('nav cells', (K > 0).sum())

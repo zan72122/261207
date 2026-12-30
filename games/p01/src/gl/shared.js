@@ -11,7 +11,7 @@ export const G = {
   uAmbT: { value: new THREE.Vector3(1.34, 1.06, 1.42) }, uGrade: { value: new THREE.Vector4(1.25, .28, 0, 0) },
   uLamps: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector2(0, 0)) }, uAwake: { value: 0 },
   uPoolRect: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPoolTile: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPoolLv: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
-  tShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowOn: { value: 1 }, uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uFocus: { value: new THREE.Vector4(0, 0, 0, .0) }, uAspect: { value: 1.33 },
+  tShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowOn: { value: 1 }, uHero: { value: new THREE.Vector4(0, 0, 0, 1) }, uFocus: { value: new THREE.Vector4(0, 0, 0, .0) }, uColA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -1, 0)) }, uColB: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, uAspect: { value: 1.33 },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler2D;
@@ -68,15 +68,26 @@ int areaOf(vec3 p){return p.z>-17.4?0:p.z>-42.?1:p.z>-69.5?2:3;}
 `;
 export const CFG = { a2c: true };
 export const SEE = /* glsl */`
-// 姫の手前に来た柱や壁は、透かす。4倍サンプルの描画では、1画素の中の覆う割合で半透明にする（網目が出ない）
-float seeThrough(vec3 wp,vec4 frag,vec3 cam){
-  float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* 足もとの低い物は透かさない */ if(uFocus.w<.5||low<=0.)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t)*low;
-  if(k<.02)return 1.; if(!gl_FrontFacing)discard; /* 透かした柱の中の面は見せない */ float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
+// 姫の手前に来た物は透かす。柱と小物は1つまるごと同じ濃さ、壁は姫のまわりだけ。
+// 4倍サンプルの描画では、1画素の中の覆う割合で半透明にする（網目が出ない）
+uniform vec4 uColA[4]; uniform vec2 uColB[4];
+float tube(vec3 p,vec3 cam,float m){vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=p-cam;float t=dot(d,a);float R=.95*clamp(t/L,0.,1.)+.25+m;return smoothstep(R*1.25,R*.55,length(d-a*t))*smoothstep(-.6-m,.1-m,t)*smoothstep(L-.42,L-.95,t);}
+float veil(float k,vec4 frag){
+  if(k<.02)return 1.; float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
 #ifdef A2C
   return clamp(1.-k*1.02+(n-.5)*.25,0.,1.);
 #else
   if(n<k*.95)discard; return 1.;
 #endif
+}
+float seeThrough(vec3 wp,vec4 frag,vec3 cam,float wall){ // 石
+  if(uFocus.w<.5)return 1.; float k=0.,c=0.;
+  for(int i=0;i<4;i++){vec4 A=uColA[i];if(A.z>0.&&length(wp.xz-A.xy)<A.z*1.12&&wp.y>uColB[i].x-.02&&wp.y<uColB[i].y){c=1.;k=A.w*.90*smoothstep(uColB[i].x+.10,uColB[i].x+.62,wp.y);}}
+  if(c<.5){float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* 足もとの低い物は透かさない */ k=tube(wp,cam,0.)*low;}
+  k=max(k,wall*smoothstep(1.55,.85,length(wp-cam))); if(k>=.02&&!gl_FrontFacing)discard; /* 透かした石の中の面は見せない */ return veil(k,frag);
+}
+float seeThing(vec4 o,vec4 frag,vec3 cam){ // 小物。o=中心と半径
+  if(uFocus.w<.5)return 1.; float k=tube(o.xyz,cam,o.w*.75)*step(uFocus.y-.62,o.y+o.w); return veil(max(k*.92,smoothstep(o.w+.75,o.w+.30,length(o.xyz-cam))),frag);
 }
 `;
 // 物理寄りの簡略 PBR（動く物・部品）。光の地図から受けとる

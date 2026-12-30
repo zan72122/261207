@@ -25,7 +25,7 @@ def fbm(P, oct=4, s=0, gain=.5):
 def ss(a, b, x): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
 
 class World:
-    def __init__(s): s.patches = []; s.blocks = []; s.area = 0
+    def __init__(s): s.patches = []; s.blocks = []; s.area = 0; s.cols = []
     # 追加の本体
     def grid(s, P, uv, mat, hint=None, dens=1., closed=False, tag=None, layer='lm', col=None):
         P = A(P, float); uv = np.broadcast_to(A(uv, float), P.shape[:2]+(2,)).copy()
@@ -136,7 +136,7 @@ class World:
         s.grid(P, np.stack(np.broadcast_arrays(x[:, None]/t, arc[None]/t), -1), mat, (0, 1, .5), **k); return pr
     # ---------- 建築の部品 ----------
     def column(s, x, z, y0, H, r=.42, broken=None, fl=16, block=True, cap=True, **k):
-        ty = y0; s.box(x, y0, z, r*3.0, .18, r*3.0, .03, **k); y0 += .18
+        s.cols.append([round(float(v), 3) for v in (x, z, y0, y0+(H*broken+.5 if broken else H), r)]); ty = y0; s.box(x, y0, z, r*3.0, .18, r*3.0, .03, **k); y0 += .18
         # 礎盤：ふくらみ2段
         t = np.linspace(-np.pi/2, np.pi/2, 6); prof = [(r*1.30, 0)]+[(r*1.30+.075*np.cos(a), .085+.085*np.sin(a)) for a in t]+[(r*1.20, .19), (r*1.12, .23)]+[(r*1.13+.05*np.cos(a), .285+.05*np.sin(a)) for a in t]+[(r*1.06, .36), (r*.84, .372)]
         s.lathe(x, z, y0, prof, seg=40, **k); y0 += .36

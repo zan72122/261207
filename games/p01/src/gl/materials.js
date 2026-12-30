@@ -11,12 +11,25 @@ vec3 bump(vec3 n,vec3 t){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vUv),u2=dFdy(
 void main(){
   float see=1.;
 #ifdef SEEON
-  see=seeThrough(vW,gl_FragCoord,cameraPosition);
+  see=seeThrough(vW,gl_FragCoord,cameraPosition,smoothstep(.75,.45,abs(vN.y)));
 #endif
-  vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs; vec3 ng=normalize(vN);
+  vec3 ng=normalize(vN);
+#ifndef ROCK
+  vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs;
+#endif
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
+#ifdef ROCK
+  vec3 pw=vW/6.,dX=dFdx(pw),dY=dFdy(pw),an=abs(ng); vec2 u1,u2,x1,y1,x2,y2; vec3 t1,b1,t2,b2; float wa,wb;
+  bool ax=an.x>=an.y&&an.x>=an.z, ay=!ax&&an.y>=an.z; const vec3 EX=vec3(1.,0.,0.),EY=vec3(0.,1.,0.),EZ=vec3(0.,0.,1.);
+  if(ax){u1=pw.zy;x1=dX.zy;y1=dY.zy;t1=EZ;b1=EY;wa=an.x;}else if(ay){u1=pw.xz;x1=dX.xz;y1=dY.xz;t1=EX;b1=EZ;wa=an.y;}else{u1=pw.xy;x1=dX.xy;y1=dY.xy;t1=EX;b1=EY;wa=an.z;}
+  bool sx=!ax&&(ay?an.x>=an.z:an.x>=an.y), sy=!ay&&(ax?an.y>an.z:an.y>an.x);
+  if(sx){u2=pw.zy;x2=dX.zy;y2=dY.zy;t2=EZ;b2=EY;wb=an.x;}else if(sy){u2=pw.xz;x2=dX.xz;y2=dY.xz;t2=EX;b2=EZ;wb=an.y;}else{u2=pw.xy;x2=dX.xy;y2=dY.xy;t2=EX;b2=EY;wb=an.z;}
+  vec2 wq=clamp((vec2(wa,wb)-.5773)/(1.-.5773)+.02,0.,1.); wq/=wq.x+wq.y; vec3 alb=textureGrad(tA,u1,x1,y1).rgb*wq.x+textureGrad(tA,u2,x2,y2).rgb*wq.y; vec3 r1=textureGrad(tN,u1,x1,y1).rgb,r2=textureGrad(tN,u2,x2,y2).rgb; vec2 e1=(r1.xy*2.-1.)*uNs*wq.x,e2=(r2.xy*2.-1.)*uNs*wq.y; vec3 n=normalize(ng+t1*e1.x+b1*e1.y+t2*e2.x+b2*e2.y); float rough=r1.b*wq.x+r2.b*wq.y; float mac=texture2D(tA,vW.zy*.031+vW.xx*vec2(.021,.013)+.31).g;
+#else
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
-  float mac=texture2D(tA,vUv*.173+.31).g; alb*=mix(1.,.62+.85*mac/.42*.42,uMacro); 
+  float mac=texture2D(tA,vUv*.173+.31).g;
+#endif
+  alb*=mix(1.,.62+.85*mac/.42*.42,uMacro); 
   vec3 LA=max(sq(texture2D(tLA,vUv1).rgb)*2.4,vec3(.085,.105,.112))*uAmbT; /* 光の届かない所も、まっ黒にしない */ vec3 LB=sq(texture2D(tLB,vUv1).rgb)*vec3(2.4,2.4,1.2);
   float occ=sat(dot(LA,vec3(.34))*1.25);
   float under; vec3 wl=vec3(0.);
@@ -35,7 +48,7 @@ void main(){
 }`;
 export function templeMat(tex, lm, area, o = {}) {
   const uniforms = shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new THREE.Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? .55 } });
-  return pair(see => new THREE.ShaderMaterial({ uniforms, vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, SEEON: see, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + TF, side: THREE.DoubleSide, alphaToCoverage: see && CFG.a2c }));
+  return pair(see => new THREE.ShaderMaterial({ uniforms, vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, ROCK: !!o.rock, SEEON: see, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + TF, side: THREE.DoubleSide, alphaToCoverage: see && CFG.a2c }));
 }
 // ---------- 部品：頂点色 × 光の地図 ----------
 const PV = /* glsl */`
@@ -50,6 +63,9 @@ attribute vec4 aux; attribute float walk;
 uniform float uSway;
 #endif
 /*ATTR*/
+#ifdef SEEON
+uniform vec4 uBall; varying vec4 vO;
+#endif
 void main(){
   vec3 p=position,n=normal; vC=color.rgb*color.rgb; vA=color.a; vUv=uv; vL=p;
   mat4 M=modelMatrix;
@@ -57,6 +73,9 @@ void main(){
   M=modelMatrix*instanceMatrix;
 #endif
   vec3 o=M[3].xyz;
+#ifdef SEEON
+  vO=vec4((M*vec4(uBall.xyz,1.)).xyz,uBall.w*length(M[0].xyz));
+#endif
 #ifdef FLOWER
   float op=open; vA=op;
   if(aux.w>.5){float br=.5+.5*sin(uTime*.9+o.x*2.+o.z);float th=mix(1.50,.24+.50*aux.z+.06*br,op)*(.62+.38*aux.y)+(1.-op)*aux.y*.35;float c=cos(th),s=sin(th);p=vec3(p.x*mix(.62,1.,op),p.y*c+p.z*s,p.z*c-p.y*s+.10*op+.05);n=vec3(n.x,n.y*c+n.z*s,n.z*c-n.y*s);float a=aux.x;float ca=cos(a),sa=sin(a);p=vec3(p.x*ca+p.z*sa,p.y+.23,p.z*ca-p.x*sa);n=vec3(n.x*ca+n.z*sa,n.y,n.z*ca-n.x*sa);}
@@ -73,6 +92,9 @@ void main(){
   vW=w.xyz; vN=normalize(mat3(M)*n); gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const PF = /* glsl */`
+#ifdef SEEON
+varying vec4 vO;
+#endif
 uniform float uRough,uSpec,uIri,uTrans,uGlow,uMetal,uRipple; uniform vec3 uTint; varying vec3 vW,vN,vC,vL; varying float vA; varying vec2 vUv;
 #ifdef DETAIL
 uniform sampler2D tN; uniform float uDs;
@@ -83,7 +105,7 @@ uniform sampler2D tA;
 void main(){
   float see=1.;
 #ifdef SEEON
-  see=seeThrough(vW,gl_FragCoord,cameraPosition);
+  see=seeThing(vO,gl_FragCoord,cameraPosition);
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
 #ifdef DETAIL
@@ -104,9 +126,9 @@ void main(){
   col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`;
 export function propMat(o = {}) {
-  const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
+  const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, .5) } };
   if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; } if (o.da) u.tA = { value: o.da };
-  const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, DETALB: !!o.da, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
+  const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway, SEEON: see }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, DETALB: !!o.da, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
   return o.nosee ? mk(false) : pair(mk);
 }
 // ---------- 真珠と灯り ----------
