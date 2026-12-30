@@ -7,4 +7,4 @@ S=dict(day=2.2,dusk=2.2,night=.45); r=np.random.default_rng(1)
 for n,s in S.items():
     a=np.fromfile(W+f'/hi/sky_{n}.f32',np.float32); h=int(round((len(a)/6)**.5)); a=a.reshape(h,2*h,3)
     if n=='dusk': a=a.reshape(h//2,2,h,2,3).mean((1,3))
-    v=np.sqrt(np.clip(a/s,0,1))*255; v=np.clip(v+r.uniform(-.5,.5,v.shape)+.5,0,255).astype(np.uint8); f=D+f'/sky_{n}.webp'; Image.fromarray(v).save(f,quality=88,method=5); print(n,v.shape,os.path.getsize(f)//1024,'KB')
+    v=np.sqrt(np.clip(a/s,0,1))*255; v=np.clip(v+r.uniform(-.5,.5,v.shape)+.5,0,255).astype(np.uint8); f=D+f'/sky_{n}.webp'; Image.fromarray(v).save(f,quality=96 if n=='night' else 88,method=5); print(n,v.shape,os.path.getsize(f)//1024,'KB')

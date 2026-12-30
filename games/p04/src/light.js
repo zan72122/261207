@@ -14,6 +14,7 @@ export const G = {
   uSunD: { value: v3() }, uMoonD: { value: v3() }, uSunC: { value: v3() }, uMoonC: { value: v3() },
   uLampA: { value: new THREE.Vector4() }, uLampB: { value: new THREE.Vector4() }, uLampC: { value: LAMP_COL },
   uLampP: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  uOutK: { value: 1 },                    // 部屋の中から見た外の明るさ（目の順応のかわりに、外だけを暗くする）
   uSky: { value: v3(1, 0, 0) },           // 昼・夕・夜の空の重み
   uShM: { value: new THREE.Matrix4() }, uShT: { value: null }, uShS: { value: v3() }, // x=太陽の影の強さ y=月の影
   uOcc: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 0)) },
@@ -30,6 +31,7 @@ export function initLight(h) {
 }
 const mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // t: 0=昼 .5=夕 1=夜。間は「昼の光が夕焼け色へ沈み、夜の光が立ち上がる」二枚の加重和
+export const INDOOR = 2.6;   // 室内の間接光の持ち上げ（静物・プローブ・映りこみで同じ値）
 export function setTimeOfDay(t) {
   const down = ss(0.0, 0.42, t), out = ss(0.34, 0.80, t);
   L.day = 1 - out; L.ngt = ss(0.42, 1.0, t); L.dusk = down * (1 - ss(0.55, 0.95, t));
@@ -51,7 +53,7 @@ float lsoft(float l){float a=max(l-.4,0.);return min(l,.4)+a/(1.+a*1.7);}  // �
 
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform float uTime; uniform vec3 uDayTint,uNgtTint,uSunD,uMoonD,uSunC,uMoonC,uLampC,uSky,uShS; uniform vec4 uLampA,uLampB; uniform vec4 uLampP[8]; uniform vec4 uOcc[6];
+uniform float uTime; uniform vec3 uDayTint,uNgtTint,uSunD,uMoonD,uSunC,uMoonC,uLampC,uSky,uShS; uniform float uOutK; uniform vec4 uLampA,uLampB; uniform vec4 uLampP[8]; uniform vec4 uOcc[6];
 uniform mat4 uShM; uniform sampler2DArray uEnv; uniform vec4 uStarL;
 vec3 cub(vec3 c){return c*c*c;}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}

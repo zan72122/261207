@@ -2,10 +2,11 @@
 import * as THREE from 'three'; import { world } from './world.js'; import { zoneWeights } from './probes.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), lp = (a, b, t) => a + (b - a) * t;
 export function input(el, h) {
-  let id = null, sx, sy, lx, ly, mv, t0;
-  el.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; sx = lx = e.clientX; sy = ly = e.clientY; mv = 0; t0 = performance.now(); try { el.setPointerCapture(id); } catch { } h.down && h.down(); });
-  el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; mv = Math.max(mv, Math.hypot(lx - sx, ly - sy)); if (mv > 18) h.drag(dx, dy); });
-  const up = (e, c) => { if (e.pointerId !== id) return; id = null; if (!c && mv <= 18) h.tap(e.clientX, e.clientY); }; el.addEventListener('pointerup', e => up(e, false)); el.addEventListener('pointercancel', e => up(e, mv > 18)); for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  // 指ごとに記録する。画面の端に置いたままの親指があっても、別の指のタップとドラッグを受けつける
+  const F = new Map(); let drag = null;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); for (const f of F.values()) f.rest = true; F.set(e.pointerId, { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, mv: 0, rest: false }); try { el.setPointerCapture(e.pointerId); } catch { } h.down && h.down(); });
+  el.addEventListener('pointermove', e => { const f = F.get(e.pointerId); if (!f) return; const dx = e.clientX - f.lx, dy = e.clientY - f.ly; f.lx = e.clientX; f.ly = e.clientY; f.mv = Math.max(f.mv, Math.hypot(f.lx - f.sx, f.ly - f.sy)); if (f.mv > 18) { if (drag === null || !F.has(drag)) drag = e.pointerId; if (drag === e.pointerId) h.drag(dx, dy); } });
+  const up = (e, c) => { const f = F.get(e.pointerId); if (!f) return; F.delete(e.pointerId); if (drag === e.pointerId) drag = null; if (!c && f.mv <= 18 && !f.rest) h.tap(e.clientX, e.clientY); }; el.addEventListener('pointerup', e => up(e, false)); el.addEventListener('pointercancel', e => up(e, true)); for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
 }
 // ---- 道さがし（0.2m格子の A*） ----
 // 広場から歩いて行けない升（壁の中のすき間など）は、はじめに塞いでおく
@@ -35,6 +36,7 @@ export class Cam {
     const c = this.c; this.idle += dt; const ref = hime.pos, [inn, gro] = zoneWeights(ref.x, ref.z), room = Math.max(inn, gro);
     if (this.cine) { const C = this.cine, s = C.shots[C.i]; C.t += dt * (fast || 1); const k = s.t ? cl(C.t / s.t, 0, 1) : 1, e = k * k * k * (k * (k * 6 - 15) + 10); const L = typeof s.look === 'function' ? s.look() : s.look, P = typeof s.p === 'function' ? s.p() : s.p; c.position.lerpVectors(C.p0, P, e); const l = C.l0.clone().lerp(L, e); c.up.set(0, 1, 0); c.lookAt(l); c.fov = lp(C.f0, s.fov || 50, e); c.updateProjectionMatrix(); c.updateMatrixWorld(); if (C.t >= s.t + (s.hold || 0)) { C.i++; C.t = 0; C.p0 = c.position.clone(); C.l0 = l; C.f0 = c.fov; s.end && s.end(); if (C.i >= C.shots.length) { const r = C.r; this.cine = null; this.last = { p: c.position.clone() }; r(); this.release(1.6); } } return; }
     // 歩いているあいだは、うしろへゆっくり回りこむ
+    if (!this.up && this.idle > 5 && this.pitch > 8) this.pitch = lp(this.pitch, -8, dt * .7);   // 見上げたまま迷子にならないよう、しばらくすると戻る
     if (moving && this.idle > 1.6) { let q = 180 - hime.yaw * 180 / Math.PI - this.yaw; q -= Math.round(q / 360) * 360; if (Math.abs(q) < 150) this.yaw += q * Math.min(1, dt * (.55 + .6 * room)); this.pitch = lp(this.pitch, room > .5 ? -9 : -11, dt * .35); }
     const D = lp(this.dist, 2.35, room); const t = new THREE.Vector3(ref.x, ref.y + lp(1.12, 1.05, room), ref.z); if (this.first) { this.tg.copy(t); this.first = false; } this.tg.lerp(t, 1 - Math.exp(-dt * 7)); const y = this.yaw * Math.PI / 180, p = this.pitch * Math.PI / 180; const f = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)); const o = this.tg.clone();
     let L = D; for (let q = .25; q <= D; q += .07) { const x = o.x - f.x * q, yy = o.y - f.y * q, z = o.z - f.z * q; if (world.solid(x, yy, z) || yy < world.height(x, z) + .16) { L = Math.max(.55, q - .22); break; } } this.d = L < this.d ? lp(this.d, L, 1 - Math.exp(-dt * 16)) : lp(this.d, L, 1 - Math.exp(-dt * 2.2)); if (this.d > L + .25) this.d = L + .25;

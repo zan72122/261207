@@ -1,7 +1,7 @@
 // SHライトプローブの空間補間（three.js の LightProbe は使わない）。
 // 三つの体積（外・天文台の中・岩屋の中）を持ち、体積どうしは境目でなめらかに混ぜる。
 // 体積の中は8点の三線形補間。壁の中に落ちた無効な点は重みを0にして、残りで割り直す。
-import { G, L, LAMP_COL } from './light.js';
+import { G, L, LAMP_COL, INDOOR } from './light.js';
 const CH = 96, K = new Float32Array(CH);
 let D, VOL, H, count = 0, spent = 0;
 export const stats = { get count() { return count; }, get ms() { return spent; }, reset() { count = 0; spent = 0; } };
@@ -27,7 +27,7 @@ export function zoneWeights(x, z) {
 export function sampleProbe(x, y, z, out, vis) {
   const t0 = performance.now(); K.fill(0); const [a, b] = zoneWeights(x, z), o = 1 - a - b;
   if (o > 0.002) addVol(VOL.out, x, y, z, o, true); if (a > 0.002) addVol(VOL.inn, x, y, z, a, false); if (b > 0.002) addVol(VOL.gro, x, y, z, b, false);
-  const d = G.uDayTint.value, n = G.uNgtTint.value.x, l = L.lamp, c = LAMP_COL, gd = 1 + 0.8 * a + 0.8 * b;
+  const d = G.uDayTint.value, n = G.uNgtTint.value.x, l = L.lamp, c = LAMP_COL, gd = 1 + (INDOOR - 1) * (a + b);
   for (let k = 0; k < 9; k++) { out[k * 3] = K[k * 3] * d.x * gd + K[27 + k * 3] * n; out[k * 3 + 1] = K[k * 3 + 1] * d.y * gd + K[28 + k * 3] * n; out[k * 3 + 2] = K[k * 3 + 2] * d.z * gd + K[29 + k * 3] * n; }
   for (let i = 0; i < 8; i++) { vis[i] = K[86 + i]; const w = l[i]; if (w > 0.001) for (let k = 0; k < 4; k++) { const s = K[54 + i * 4 + k] * w; out[k * 3] += s * c.x; out[k * 3 + 1] += s * c.y; out[k * 3 + 2] += s * c.z; } }
   count++; spent += performance.now() - t0; return out;

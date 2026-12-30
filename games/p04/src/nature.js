@@ -7,7 +7,7 @@ let seed = 1234; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748
 const LIT = /* glsl */`uniform vec4 uPoke;uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
 void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*lsoft(l);}
 `;
-const HZ = LIB.SURF.slice(LIB.SURF.indexOf('vec3 haze'));
+const HZ = LIB.SURF.slice(LIB.SURF.indexOf('float outK'));
 export function makeNature(world) {
   const h = world.h, g = new THREE.Group(), TW = world.get('t_w'), TP = world.get('t_pos'), TN = world.get('t_nrm'), n = 241, R = 34, ls = new THREE.Vector4(h.scale.SD, h.scale.SN, h.scale.SL, 0);
   const at = (x, z) => { const i = Math.min(n - 1, Math.max(0, Math.round((x + R) / (2 * R) * (n - 1)))), j = Math.min(n - 1, Math.max(0, Math.round((z + R) / (2 * R) * (n - 1)))); return j * n + i; };

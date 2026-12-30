@@ -1,6 +1,6 @@
 // 静物：焼き付け済みの世界を読みこんで描く
 import * as THREE from 'three';
-import { G, COMMON, SHADOW, BRDF } from './light.js';
+import { G, COMMON, SHADOW, BRDF, INDOOR } from './light.js';
 const A = 'assets/';
 const prog = { n: 0, total: 1, cb: null }; export const onProgress = f => { prog.cb = f; };
 const step = () => { prog.n++; prog.cb && prog.cb(prog.n / prog.total); };
@@ -46,8 +46,9 @@ vec3 shade(vec3 wp,vec3 ng,vec3 n,vec3 al,float rough,float metal,Lit b,vec3 ld)
  vec3 r=reflect(-v,n);float nv=max(dot(n,v),0.);vec2 eb=envBRDF(rough,nv);vec3 fc=mix(vec3(.04),al,metal);
  float open=clamp(dot(b.amb+b.lamp,vec3(.33))/(dot(uDayTint,vec3(.16))+uNgtTint.r*.028+.02),0.,1.);
  vec3 env=(metal>.05||rough<.62)?envS(r,rough,uZone)*(fc*eb.x+eb.y)*(uZone<.5?open:mix(open,1.,.75)):vec3(0.);
- return al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)+env;}
-vec3 haze(vec3 c,vec3 wp){float d=length(wp-cameraPosition);float f=1.-exp(-max(d-10.,0.)*.0032);vec3 h=vec3(.62,.76,.98)*uSky.x*.85+vec3(1.0,.56,.40)*uSky.y*.8+vec3(.055,.082,.15)*uSky.z;return mix(c,h,f);}
+ sp=min(sp,vec3(1.5));return al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)+env;}
+float outK(vec3 wp){return mix(1.,uOutK,ss(4.85,5.25,length(wp.xz-vec2(0.,-17.))));}
+vec3 haze(vec3 c,vec3 wp){float d=length(wp-cameraPosition);float f=1.-exp(-max(d-10.,0.)*.0032);vec3 h=vec3(.62,.76,.98)*uSky.x*.85+vec3(1.0,.56,.40)*uSky.y*.8+vec3(.055,.082,.15)*uSky.z;return mix(c,h,f)*outK(wp);}
 `;
 export const LIB = { LM, LAMPDIR, SURF };
 const U = extra => Object.assign({ ...G }, extra);
@@ -93,16 +94,17 @@ void main(){vec3 ng=normalize(vN),al=vec3(0.),nr=vec3(0.);float ws=1e-4;vec4 s=v
 }
 function leafMat(h) {
   return new THREE.ShaderMaterial({
-    uniforms: U({ uLS: { value: new THREE.Vector4(h.scale.SD, h.scale.SN, h.scale.SL, 0) }, uSway: { value: 1 }, uShake: { value: 0 } }), side: THREE.DoubleSide,
+    uniforms: U({ uLS: { value: new THREE.Vector4(h.scale.SD, h.scale.SN, h.scale.SL, 0) }, uSway: { value: 1 }, uShake: { value: 0 } }), side: THREE.DoubleSide, alphaToCoverage: true,
     vertexShader: COMMON.replace('precision highp sampler2DShadow;', '') + /* glsl */`
-attribute vec4 day4,ngt4,la4,lb4,col4;uniform vec4 uWind;uniform vec4 uLS;uniform float uSway,uShake;varying vec3 vC,vN,vS,vW;varying vec2 vV;
-void main(){vec3 p=position;float ph=dot(p,vec3(.9,.6,1.1));float g=sin(uTime*1.1+p.x*.35)*.5+.5;vec3 o=vec3(sin(uTime*2.3+ph*4.),sin(uTime*3.1+ph*6.)*.5,cos(uTime*2.7+ph*5.))*(.012+.022*g)*uSway;float hs=uShake*exp(-pow(length(p.xz-vec2(18.4,1.2))/3.4,4.));o+=vec3(sin(uTime*31.+ph*9.),cos(uTime*27.+ph*7.)*.6,sin(uTime*29.+ph*5.))*.07*hs;p+=o;
+attribute vec4 day4,ngt4,la4,lb4,col4;uniform vec4 uWind;uniform vec4 uLS;uniform float uSway,uShake;varying vec3 vC,vN,vS,vW;varying vec2 vV,vL;
+void main(){int k=gl_VertexID%4;vL=vec2(k<2?-1.:1.,k==1||k==2?1.:-1.);vec3 p=position;float ph=dot(col4.rgb,vec3(31.,47.,13.))+dot(day4.rgb,vec3(19.,7.,23.));float g=sin(uTime*1.1+p.x*.35)*.5+.5;vec3 o=vec3(sin(uTime*2.3+ph*4.),sin(uTime*3.1+ph*6.)*.5,cos(uTime*2.7+ph*5.))*(.012+.022*g)*uSway;float hs=uShake*exp(-pow(length(p.xz-vec2(18.4,1.2))/3.4,4.));o+=vec3(sin(uTime*31.+ph*9.),cos(uTime*27.+ph*7.)*.6,sin(uTime*29.+ph*5.))*.07*hs;p+=o;
  vec3 al=col4.rgb*col4.rgb;vN=normal;vW=p;vec3 e=cub(day4.rgb)*uLS.x*uDayTint+cub(ngt4.rgb)*uLS.y*uNgtTint+uLampC*(dot(cub(la4.rgb),uLampA.xyz)+la4.a*la4.a*la4.a*uLampA.w+dot(cub(lb4.rgb),uLampB.xyz)+lb4.a*lb4.a*lb4.a*uLampB.w)*uLS.z;
  vC=al*e;vS=al;vV=vec2(day4.a,ngt4.a);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: COMMON.replace('precision highp sampler2DShadow;', '') + SURF.slice(SURF.indexOf('vec3 haze')) + /* glsl */`
-varying vec3 vC,vN,vS,vW;varying vec2 vV;
-void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);vec3 g=vS*vec3(1.3,1.35,.6);float a=dot(n,uSunD),b=dot(n,uMoonD);
- vec3 c=vC+uSunC*vV.x*(vS*max(a,0.)+g*max(-a*.7+.15,0.)*.55*(.6+1.2*pow(max(dot(-v,uSunD),0.),3.)))+uMoonC*vV.y*(vS*max(b,0.)+g*max(-b*.7+.15,0.)*.5);gl_FragColor=vec4(haze(c,vW),1.);}`,
+    fragmentShader: COMMON.replace('precision highp sampler2DShadow;', '') + SURF.slice(SURF.indexOf('float outK')) + /* glsl */`
+varying vec3 vC,vN,vS,vW;varying vec2 vV,vL;
+// 四角い板の中に、先のとがった葉の形を切りぬく（縁は多重標本でならす）。中脈と、左右の折れで陰影をつける
+void main(){float w=.94*pow(max(1.-vL.x*vL.x,0.),.62)*(1.-.34*vL.x)-.02,ed=w-abs(vL.y),al=clamp(ed/max(fwidth(ed),1e-4)+.5,0.,1.);if(al<.04)discard;vec3 v=normalize(cameraPosition-vW),n=normalize(vN);float sh=(vL.y>0.?1.10:.88)*(1.-.20*ss(.10,.0,abs(vL.y)));vec3 g=vS*vec3(1.3,1.35,.6);float a=dot(n,uSunD),b=dot(n,uMoonD);
+ vec3 c=vC+uSunC*vV.x*(vS*max(a,0.)+g*max(-a*.7+.15,0.)*.55*(.6+1.2*pow(max(dot(-v,uSunD),0.),3.)))+uMoonC*vV.y*(vS*max(b,0.)+g*max(-b*.7+.15,0.)*.5);gl_FragColor=vec4(haze(c*sh,vW),al);}`,
   });
 }
 export const world = { regions: {}, group: new THREE.Group(), arrA: null, arrN: null };
@@ -119,7 +121,7 @@ export async function loadWorld(renderer, aniso) {
   await Promise.all(jobs); world.lm = lm; G.uTD.value = lm.t.day; G.uTN.value = lm.t.ngt; G.uT0.value = lm.t.m0; G.uT1.value = lm.t.m1; G.uT2.value = lm.t.m2;
   // 静物
   const at = { position: new BA(get('w_pos'), 3), normal: new BA(get('w_nrm'), 4, true), tan4: new BA(get('w_tan'), 4, true), uv: new BA(get('w_uv'), 2, true), lu: new BA(get('w_lu'), 2, true), col4: new BA(get('w_col'), 4, true) };
-  const ix = new BA(get('w_idx'), 1); const mats = { out: staticMat(lm.w, h, 0, 1), inn: staticMat(lm.w, h, 1, 1.8), gro: staticMat(lm.w, h, 2, 1.8) }; world.mats = mats;
+  const ix = new BA(get('w_idx'), 1); const mats = { out: staticMat(lm.w, h, 0, 1), inn: staticMat(lm.w, h, 1, INDOOR), gro: staticMat(lm.w, h, 2, INDOOR) }; world.mats = mats;
   for (const r of h.regions) {
     const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(ix); g.setDrawRange(r.start, r.count);
     const mn = new THREE.Vector3(...r.min), mx = new THREE.Vector3(...r.max); if (r.pivot && r.name.startsWith('mv')) { const p = new THREE.Vector3(...r.pivot); mn.sub(p); mx.sub(p); } const bs = new THREE.Box3(mn, mx).getBoundingSphere(new THREE.Sphere()); bs.radius += .3; g.boundingSphere = bs; g.boundingBox = new THREE.Box3(mn, mx);
@@ -131,7 +133,8 @@ export async function loadWorld(renderer, aniso) {
   const tm = terrainMat(lm.t, h), ta = { position: new BA(get('t_pos'), 3), normal: new BA(get('t_nrm'), 4, true), spl: new BA(get('t_w'), 4, true) }, ti = new BA(get('t_idx'), 1);
   h.terrain.forEach(([s, c], i) => { const g = new THREE.BufferGeometry(); for (const k in ta) g.setAttribute(k, ta[k]); g.setIndex(ti); g.setDrawRange(s, c); const sx = [1, -1, 1, -1][i], sz = [1, 1, -1, -1][i]; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(sx * 17, -4, sz * 17), 27); const m = new THREE.Mesh(g, tm); m.name = 'terrain' + i; world.group.add(m); });
   // 葉
-  const l4 = (n) => new BA(get(n), 4, true), la = { position: new BA(get('l_pos'), 3), normal: l4('l_nrm'), col4: l4('l_col'), day4: l4('l_day'), ngt4: l4('l_ngt'), la4: l4('l_la'), lb4: l4('l_lb') }, li = new BA(get('l_idx'), 1); world.leafMat = leafMat(h);
+  const lp = get('l_pos'); for (let q = 0; q < lp.length; q += 12) for (let k = 0; k < 3; k++) { const [a, b, c, d] = [lp[q + k], lp[q + 3 + k], lp[q + 6 + k], lp[q + 9 + k]], m = (a + c) / 2 * .8 + (b + d) / 2 * .2, x = (c - a) / 2, y = (b - d) / 2; lp[q + k] = m - x - y; lp[q + 3 + k] = m - x + y; lp[q + 6 + k] = m + x + y; lp[q + 9 + k] = m + x - y; } // ひし形→長方形（葉の形は画素側で切りぬく）
+  const l4 = (n) => new BA(get(n), 4, true), la = { position: new BA(lp, 3), normal: l4('l_nrm'), col4: l4('l_col'), day4: l4('l_day'), ngt4: l4('l_ngt'), la4: l4('l_la'), lb4: l4('l_lb') }, li = new BA(get('l_idx'), 1); world.leafMat = leafMat(h);
   for (const [s, c, sp] of [[0, h.leaves.treeIdx, new THREE.Sphere(new THREE.Vector3(18.4, 5.4, 1.2), 5)], [h.leaves.treeIdx, li.count - h.leaves.treeIdx, null]]) { const g = new THREE.BufferGeometry(); for (const k in la) g.setAttribute(k, la[k]); g.setIndex(li); g.setDrawRange(s, c); g.boundingSphere = sp || new THREE.Sphere(new THREE.Vector3(), 40); const m = new THREE.Mesh(g, world.leafMat); m.name = s ? 'shrub' : 'treeleaf'; world.group.add(m); }
   // 当たり・高さ
   const S = h.walk.S, R = h.walk.R, WH = get('walk_h'), WV = get('walk_v'), NAV = get('nav'), OCC = get('occ'), cell = 2 * R / S; world.S = S; world.cell = cell; world.R = R; world.NAV = NAV;

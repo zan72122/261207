@@ -25,7 +25,7 @@ void main(){vec3 d=normalize(vD);vec3 c=skyTex(d);
   float f=n3(vec3(x*2.2+d.y*3.,d.y*5.+uTime*.03,2.)),g=n3(vec3(x*7.-d.y*9.,d.y*16.+uTime*.05,7.)),q=n3(vec3(x*19.+d.y*30.,d.y*44.,3.));float dk=ss(.62,.30,n3(vec3(x*3.4+5.,d.y*8.,9.))+abs(x)*.28);
   vec3 k=mix(vec3(.10,.26,.62),vec3(.42,.22,.58),ss(.25,.75,f));k=mix(k,vec3(.95,.66,.46),exp(-x*x*7.)*g*.75);float fr=ss(1.9,1.2,abs(a))*ss(-.01,.16,d.y)*uSky.z*uRiver;c+=k*s*(.25+.75*f)*(.35+.9*g)*(1.-.62*dk)*fr*.42;
   vec2 gp=vec2(a*150.*sqrt(1.-d.y*d.y),asin(d.y)*150.);vec2 id=floor(gp);float h=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);vec2 of=vec2(fract(h*91.7),fract(h*37.3))*.6+.2;float st=exp(-dot(fract(gp)-of,fract(gp)-of)*60.)*step(.45,h);c+=mix(vec3(.6,.8,1.3),vec3(1.3,.95,.65),fract(h*17.))*st*s*(.5+.5*sin(uTime*(1.+3.*fract(h*7.))+h*40.))*fr*.75;}
- gl_FragColor=vec4(c,1.);}` }));
+ gl_FragColor=vec4(c*uOutK,1.);}` }));
   dome.frustumCulled = false; dome.renderOrder = 5; g.add(dome); g.userData.dome = dome;
   // 明るい星
   const N = 2600, p = new Float32Array(N * 3), a = new Float32Array(N * 4); let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -63,6 +63,6 @@ void main(){vec3 n0=normalize(vN);float d=length(vP.xz);vec3 w=abs(n0);w.y*=.8;w
  vec3 sd=normalize(vec3(uSunD.x,mix(uSunD.y,.12,ss(0.,1.,uSky.y+uSky.z)),uSunD.z));
  vec3 c=al*(uSunC*max(dot(nn,sd),0.)*1.05+uMoonC*max(dot(nn,uMoonD),0.)*1.1+(vec3(.42,.56,.86)*.50*uSky.x+vec3(.55,.36,.42)*.5*uSky.y+vec3(.05,.075,.14)*.8*uSky.z)*(.72+.28*nn.y));
  vec3 v=normalize(vP-cameraPosition);vec3 hz=vec3(.60,.74,.95)*uSky.x*.80+vec3(.95,.58,.46)*uSky.y*.72+vec3(.055,.085,.16)*uSky.z;float f=1.-exp(-d/2300.);f=mix(f,1.,.45*ss(70.,0.,vP.y));c=mix(c,hz,f);
- float q=ss(-18.,34.,vP.y+10.*sin(vP.x*.021+vP.z*.017)+7.*sin(vP.x*.06-vP.z*.05)+22.*g.y);if(q<.004)discard;gl_FragColor=vec4(c,q);}` }));
+ float q=ss(-18.,34.,vP.y+10.*sin(vP.x*.021+vP.z*.017)+7.*sin(vP.x*.06-vP.z*.05)+22.*g.y);if(q<.004)discard;gl_FragColor=vec4(c*uOutK,q);}` }));
   m.frustumCulled = false; m.renderOrder = 4; m.name = 'mountains'; return m;
 }
