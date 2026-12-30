@@ -32,6 +32,8 @@ button:disabled{opacity:.4;cursor:default}
 .dot{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;border:2px solid #0003;vertical-align:-.2em;margin-right:.35em;flex:none}
 .play{position:relative;overflow:hidden}
 .play.on::after{content:"";position:absolute;left:0;bottom:0;height:8px;width:100%;background:#ffb63d;transform-origin:left;animation:run var(--d,3s) linear both}
+/* まだ音を作っている間 */
+.play.prep{opacity:.55}
 @keyframes run{from{transform:scaleX(0)}}
 .start{text-align:center;padding:44px 24px;margin-top:16px}
 .start .big{margin:10px 0 18px;font-size:30px;padding:22px 54px}
@@ -134,7 +136,7 @@ var Listen = (() => {
   }
   async function play(making, el, level) {
     unlock(); stop(); const my = turn, me = cur = { el };
-    const b = await making; if (my !== turn) return false;
+    el.classList.add('prep'); const b = await making; el.classList.remove('prep'); if (my !== turn) return false;
     const s = me.s = ctx.createBufferSource(), g = me.g = ctx.createGain(), t0 = ctx.currentTime; s.buffer = b; g.gain.value = level ? level() : 1; s.connect(g); g.connect(out); s.start();
     el.style.setProperty('--d', b.duration + 's'); el.classList.add('on'); s.onended = () => { if (my === turn) stop(); };
     // iPad では「鳴っている」と言いながら時計が止まることがある。黙って待たせない
@@ -305,7 +307,7 @@ var Listen = (() => {
     const n = votes();
     $('#told').innerHTML = `<h3>えらんだ数</h3><p class="tally">${Object.keys(WAY).map(w => `${WAY[w].ja} ${n[w]}回`).join('　／　')}</p>
       <dl>${Object.values(WAY).map(w => `<div><dt style="width:8em">${w.ja}</dt><dd>${w.ex}</dd></div>`).join('')}</dl>
-      <p class="note">3回だけなので、めやすです。${mash.even ? '平均の大きさを、いちばん小さい物に合わせました。' : '大きさの違いは、方式の違いとしてそのまま残しています。「小さいから聞きやすい」だけなのかは、大きさをそろえた回で分かります。'}</p>
+      <p class="note" style="margin-top:12px">3回だけなので、めやすです。${mash.even ? '平均の大きさを、いちばん小さい物に合わせました。' : '大きさの違いは、方式の違いとしてそのまま残しています。「小さいから聞きやすい」だけなのかは、大きさをそろえた回で分かります。'}</p>
       <div class="foot"><button class="big" data-copy>結果を文字でコピー</button><button class="sub" data-mix="1">大きさをそろえて、もう一回</button><button class="sub" data-mix="">そのままで、もう一回</button></div><textarea readonly aria-label="結果の文字"></textarea>`;
     $('#told').hidden = false; for (const b of document.querySelectorAll('[data-mix]')) b.onclick = () => { stop(); mashNew(!!b.dataset.mix); mashShow(); scrollTo(0, 0); }; wire($('#told'));
   }
@@ -347,6 +349,7 @@ var Listen = (() => {
   return {
     get quiz() { return quiz; }, get mash() { return mash; }, get ctx() { return ctx; }, tally, report, one, mashBuf, MATS, even: s => s.order.map(w => s.db[w] + 20 * Math.log10(evenOut(s, w))), NAME, WAY, VER,
     /** いま実際に出口を通っている音の大きさ */
+    rms() { const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, x) => s + x * x, 0) / 2048); },
     now() { if (!meter) return 0; const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); return Math.max(...d.map(Math.abs)); },
   };
 })();

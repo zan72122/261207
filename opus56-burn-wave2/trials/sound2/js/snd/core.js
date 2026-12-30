@@ -1,10 +1,9 @@
-/* 音の土台。素材の表から、その場で音を組み立てて鳴らす。
- * 考え方の出どころは DESIGN.md。コードはすべて書き起こし。 */
+/* 素材の表から、その場で音を組み立てて鳴らす。なぜこの作りかは DESIGN.md */
 var Snd = (() => {
   'use strict';
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), dB = x => Math.pow(10, x / 20);
 
-  /* ---- 乱数：種から決まる。用途ごとに別の流れを使い、互いに影響させない ---- */
+  // 種から決まる乱数。用途ごとに別の流れ
   function stream(seed, label = '') {
     let s = (seed * 2654435761) >>> 0 || 1;
     for (const ch of label) s = Math.imul(s ^ ch.codePointAt(0), 1540483477) >>> 0;
@@ -15,7 +14,6 @@ var Snd = (() => {
     return r;
   }
 
-  /* ---- 音階：どの素材も同じ5音の上を歩くので、重なっても濁りにくい ---- */
   const SCALES = [[0, 2, 4, 7, 9], [0, 2, 5, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 7, 11]];
   let steps = SCALES[0], root = 73.42;
   function freq(deg) {
@@ -23,7 +21,6 @@ var Snd = (() => {
     return root * Math.pow(2, (steps[deg - o * n] + 12 * o) / 12);
   }
 
-  /* ---- 出口：残響 → 丸める曲線。圧縮器は音量を勝手に持ち上げるので使わない ---- */
   let ctx = null, R = stream(1), bus, taps, band, wet, master, noise, seed = 1, plays = 0;
   let live = [];
   const node = (type, props) => { const n = ctx['create' + type](); for (const k in props) n[k].value !== undefined ? n[k].value = props[k] : n[k] = props[k]; return n; };
@@ -33,7 +30,6 @@ var Snd = (() => {
     const len = Math.floor(c.sampleRate * 1.5), nb = c.createBuffer(1, len, c.sampleRate), d = nb.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = R() * 2 - 1;
     noise = nb;
-    // 小さな部屋の響き。消えるほど暗くなる
     const L = Math.floor(c.sampleRate * .85), ir = c.createBuffer(2, L, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const x = ir.getChannelData(ch); let lp = 0;
@@ -49,8 +45,7 @@ var Snd = (() => {
     master.connect(low); low.connect(clip); clip.connect(dest || c.destination);
   }
 
-  /* ---- 部品 ---- */
-  /** 0から立ち上がり、指数で消える音量。0に置いてから始めるので、頭にプチ音が出ない */
+  // 0に置いてから始める。頭にプチ音が出ない
   function env(p, t, peak, atk, tau) { p.value = 0; p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + atk); p.setTargetAtTime(0, t + atk, tau); }
   function hiss(t, dur, chain, out) {
     const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true;
@@ -58,7 +53,7 @@ var Snd = (() => {
     s.start(t, R() * 1.4); s.stop(t + dur); return s;
   }
 
-  /** 1つの音を鳴らす。o = {mat, t, f, v:強さ, damp:余韻の長さ0〜1, soft:やわらかさ0〜1, pan, out, seed, prio} */
+  /** o = {mat, t, f, v 強さ, damp 余韻0〜1, soft やわらかさ0〜1, pan, out, seed, prio} */
   function strike(o) {
     const m = o.table || MATERIAL[o.mat], t = Math.max(o.t, ctx.currentTime), f = o.f, r = stream(o.seed ?? ++plays, o.mat + seed);
     const damp = o.damp ?? 1, soft = o.soft ?? 0, v = o.v ?? 1;
@@ -66,7 +61,7 @@ var Snd = (() => {
     let out = g, end = t;
     if (soft > .02) { const lp = node('BiquadFilter', { type: 'lowpass', frequency: 14000 * Math.pow(.09, soft), Q: .4 }); lp.connect(g); out = lp; }
     const pan = node('StereoPanner', { pan: clamp(o.pan || 0, -1, 1) }); g.connect(pan); pan.connect(o.out || taps);
-    const tune = Math.pow(2, r.in(-4, 4) / 1200), spot = r.in(.12, .42);   // spot＝たたく場所。音の束の釣り合いが毎回少し変わる
+    const tune = Math.pow(2, r.in(-4, 4) / 1200), spot = r.in(.12, .42);   // spot＝たたく場所
 
     if (m.modes) {
       let to = out, lfo = null;
@@ -78,7 +73,7 @@ var Snd = (() => {
         lfo = ctx.createOscillator(); const dep = ctx.createGain(), u = r.in(.85, 1.15);
         lfo.frequency.setValueAtTime(m.wob[0] * u, t); lfo.frequency.exponentialRampToValueAtTime(m.wob[1] * u, t + .5);
         env(dep.gain, t, m.wob[2] * r.in(.8, 1.2), .012, m.wob[3]); lfo.connect(dep); lfo.start(t); srcs.push(lfo); lfo.depth = dep;
-        if (m.wob[4] && to !== out) { const mouth = node('Gain', { gain: m.wob[4] }); dep.connect(mouth); mouth.connect(to.detune); }   // 高さのゆれに合わせて、口も開け閉めする
+        if (m.wob[4] && to !== out) { const mouth = node('Gain', { gain: m.wob[4] }); dep.connect(mouth); mouth.connect(to.detune); }
       }
       m.modes.forEach(([ratio, lv], i) => {
         const fi = f * ratio * tune; if (fi > 15000) return;
@@ -104,18 +99,18 @@ var Snd = (() => {
         parts.push({ f: fk * 1.2, a: a * v * .5, tau, t: at }); end = Math.max(end, at + tau * 8); at += b.gap * r.in(.5, 1.5);
       }
     }
-    const tilt = o.deg != null ? Math.pow(2, (o.deg - m.walk[2]) / 14) : 1;   // 高さのない音は、段で明るさを変える
+    const tilt = o.deg != null ? Math.pow(2, (o.deg - m.walk[2]) / 14) : 1;
     if (m.grain) {
       const q = m.grain, n = Math.round(r.in(q.n[0], q.n[1]) * (.5 + .5 * damp)), span = q.span * (.45 + .55 * damp) * r.in(.88, 1.12);
       const bp = node('BiquadFilter', { type: 'bandpass', Q: q.q }), e = ctx.createGain(); e.gain.value = 0; e.gain.setValueAtTime(0, t);
-      // つぶは1つの雑音から切り出す。時刻をならべ、山の形に合わせて強さを決める
+      // つぶは1つの雑音から切り出す
       const ts = Array.from({ length: n }, () => r()).sort((a, b) => a - b);
       let last = 0, top = 0;
       for (const u of ts) {
         const at = Math.max(last + .0012, u * span), j = Math.max(1, q.shape.findIndex(p => p[0] >= u)), [x0, y0] = q.shape[j - 1], [x1, y1] = q.shape[j], h = y0 + (y1 - y0) * (u - x0) / (x1 - x0);
         const a = q.lv * h * Math.pow(r(), q.pow);
         bp.frequency.setValueAtTime(q.f[0] * Math.pow(q.f[1] / q.f[0], r()) * tilt, t + at);
-        const tail = top * Math.exp(-(at - last - .0008) / q.len); top = Math.hypot(a, tail);   // 前のつぶの余韻を切らずに、力を足す
+        const tail = top * Math.exp(-(at - last - .0008) / q.len); top = Math.hypot(a, tail);   // 前の余韻に足す
         e.gain.setValueAtTime(tail, t + at); e.gain.linearRampToValueAtTime(top, t + at + .0008); e.gain.setTargetAtTime(0, t + at + .0008, q.len); last = at;
       }
       srcs.push(hiss(t, span + .06, [bp, e], out)); end = Math.max(end, t + span + .06);
@@ -128,7 +123,6 @@ var Snd = (() => {
     live.push(h); return h;
   }
 
-  /** ひと吹きの風。o = {t, dur, f, to, q, v, pan} */
   function swish(o) {
     const t = Math.max(o.t ?? now(), ctx.currentTime), bp = node('BiquadFilter', { type: 'bandpass', Q: o.q ?? 1.2 }), e = ctx.createGain(), p = node('StereoPanner', { pan: clamp(o.pan || 0, -1, 1) });
     bp.frequency.setValueAtTime(o.f, t); bp.frequency.exponentialRampToValueAtTime(o.to, t + o.dur);
@@ -137,14 +131,12 @@ var Snd = (() => {
   }
 
   const now = () => ctx.currentTime;
-  /** 鳴っている音源の数と、いまの大きさ */
   function prune(t) { live = live.filter(h => h.end > t); }
   function sources(t) { prune(t); let n = 0; for (const h of live) n += h.n; return n; }
   const level = (h, t) => t < h.t ? h.v : h.v * Math.exp(-(t - h.t) / h.tau);
-  /** 音をなめらかに消して、音源を空ける */
   function fade(h, t, tau = .025) {
     h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, tau);
-    h.end = t + tau * 7; for (const s of h.srcs) try { s.stop(h.end); } catch (e) { /* もう止まっている */ }
+    h.end = t + tau * 7; for (const s of h.srcs) try { s.stop(h.end); } catch (e) {}
     h.gone = true;
   }
 

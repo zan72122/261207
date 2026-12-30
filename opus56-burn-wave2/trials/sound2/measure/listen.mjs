@@ -23,7 +23,9 @@ async function quiz(p, pick, shot) {
     loud.push(await p.evaluate(async () => { let m = 0; for (let k = 0; k < 6; k++) { m = Math.max(m, Listen.now()); await new Promise(r => setTimeout(r, 25)); } return m; }));
     if (i === 2 && shot) await p.shot(shot);
     if (i === 5) { await p.press1('#again'); await p.waitForTimeout(80); }
-    const a = pick(q.mat, i); want.push([q.mat, a]); await p.press1(`[data-ans=${a}]`);
+    const a = pick(q.mat, i);
+    if (i === 7) { await p.press1(`[data-ans=${q.mat === 'wood' ? 'drum' : 'wood'}]`); await ready(p); await p.press1('#back'); await ready(p); }   // 押しまちがえて、もどって直す
+    want.push([q.mat, a]); await p.press1(`[data-ans=${a}]`);
   }
   await p.waitForSelector('.score');
   const got = await p.evaluate(() => ({ score: document.querySelector('.score').textContent, cells: [...document.querySelectorAll('#quiz table tr')].slice(1).map(r => [...r.querySelectorAll('td')].map(d => +d.textContent || 0)), miss: [...document.querySelectorAll('[data-miss]')].map(x => x.textContent), text: document.querySelector('#quiz textarea').value, mats: Listen.MATS, name: Listen.NAME, again: Listen.quiz.list[5].again }));
@@ -68,6 +70,12 @@ check('コピー用の文字に両方の結果が入る', told.text.includes('9�
 const mash = await p.evaluate(async () => { const out = []; for (const s of Listen.mash.sc) { const o = { scene: s.def.ja + '／' + s.def.sub, mat: s.mat, taps: s.taps.length }; for (const w of ['none', 'plink', 'touch']) { const b = await Listen.mashBuf(s, w); let pk = 0; for (let c = 0; c < 2; c++) for (const x of b.getChannelData(c)) pk = Math.max(pk, Math.abs(x)); o[w] = { rmsDb: +s.db[w].toFixed(1), peak: +pk.toFixed(3) }; } out.push(o); } return out; });
 check('連打3種×3場面の書き出しが無音でない・割れていない', mash.every(m => ['none', 'plink', 'touch'].every(w => m[w].rmsDb > -50 && m[w].peak < 1)), mash);
 check('触った数が約束の速さ', Math.abs(mash[0].taps - 30) <= 3 && Math.abs(mash[1].taps - 72) <= 6 && Math.abs(mash[2].taps - 48) <= 5, mash.map(m => m.taps));
+/* 大きさをそろえた回も、最後まで進める */
+await p.press1('[data-mix="1"]'); check('大きさをそろえた回だと分かる表示が出る', (await p.textContent('#mash .lead')).startsWith('音の大きさをそろえた回')); const live2 = [];
+for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) { await p.press1(`[data-s="${i}"][data-k="${k}"]`); await p.waitForSelector(`[data-s="${i}"][data-k="${k}"].on`, { timeout: 30000 }); live2.push(await p.evaluate(async () => { let s = 0; const t = performance.now(); let n = 0; while (performance.now() - t < 2500) { await new Promise(z => setTimeout(z, 40)); s += Listen.rms() ** 2; n++; } return +(10 * Math.log10(s / n + 1e-12)).toFixed(1); })); }
+const gaps = [0, 1, 2].map(i => +(Math.max(...live2.slice(3 * i, 3 * i + 3)) - Math.min(...live2.slice(3 * i, 3 * i + 3))).toFixed(1)); check('そろえた回は、実際の出口でも3つの大きさの差が2dB以内', gaps.every(g => g <= 2), { dB: live2, gaps });
+for (let i = 0; i < 3; i++) await p.press1(`[data-good="${i},0"]`); await p.press1('#open'); await p.waitForTimeout(400);
+const both = await p.inputValue('#told textarea'); check('2回ぶんの結果が、両方とも文字に残る', both.split('■ 連打の聞き比べ').length === 3 && both.includes('そろえた回'));
 await p.press1('[data-mix=""]'); const mixed = await p.evaluate(() => [Listen.mash.open, Listen.mash.sc.map(s => s.order.join())]); check('まぜ直すと、また目隠しに戻る', !mixed[0] && await p.evaluate(() => [...document.querySelectorAll('[data-who]')].every(x => x.hidden)));
 const evenly = await p.evaluate(async () => { const s = Listen.mash.sc[0]; for (const w of s.order) await Listen.mashBuf(s, w); return Listen.even(s); });
 check('大きさをそろえると、3つの平均の大きさが同じになる', Math.max(...evenly) - Math.min(...evenly) < .1, evenly.map(v => +v.toFixed(2)));

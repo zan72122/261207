@@ -49,13 +49,13 @@ STATUS: IN PROGRESS
 | 番号 | 担当 | 成果物 | 検収 |
 |---|---|---|---|
 | A01 | 描画：材質・影・映り込み・ガラスと水・光のにじみ・朝夕夜 | `js/gl.js` | |
-| A02 | おもちゃ：木・金属 | `js/toys/wood.js` `metal.js` | |
+| A02 | おもちゃ：木・金属 | `js/toys/wood.js` `metal.js` | 16:28 合格（通しの絵で目視。床へのめりこみなし） |
 | A03 | おもちゃ：水・ガラス | `js/toys/water.js` `glass.js` | |
 | A04 | おもちゃ：紙・太鼓 | `js/toys/paper.js` `drum.js` | |
 | A05 | おもちゃ：ゴム・豆 | `js/toys/rubber.js` `beans.js` | 16:09 合格（絵を目視） |
-| A06 | 部屋とおもちゃ箱、電球かざり、シール | `js/scene/room.js` | |
-| A07 | 回る舞台と、夜空・星の絵 | `js/scene/stage.js` `night.js` | |
-| A08 | ガラスびんの粒の山と、花火・光の粒 | `js/scene/jar.js` `fx.js` | |
+| A06 | 部屋とおもちゃ箱、電球かざり、シール | `js/scene/room.js` | 16:29 合格（朝・夕・夜・大団円の通しの絵で目視） |
+| A07 | 回る舞台と、夜空・星の絵 | `js/scene/stage.js` `night.js` | 16:32 合格（通しの絵で目視） |
+| A08 | ガラスびんの粒の山と、花火・光の粒 | `js/scene/jar.js` `fx.js` | 16:34 合格（通しの絵と、粒90個の計算の検査） |
 | A09 | 遊びの決まり（段階・連鎖・蓄積）と、5歳児の模擬プレイ | `js/rules.js` `measure/playsim.mjs` `results/playsim.json` | 16:18 合格（8つの遊び方×24種で行き詰まり0。引き継ぎを main.js へ反映） |
 | A10 | 指の受け取り（複数の指・てのひら・すべり）と、手の合図 | `js/input.js` `js/hint.js` `measure/input.mjs` `results/input.json` | 16:17 合格（39/39） |
 | A11 | 問い1：本物の録音との照らし合わせ（作る側とは独立） | `measure/ref/` `results/likeness.json` | |
@@ -75,4 +75,10 @@ STATUS: IN PROGRESS
 | 番号 | 担当 | 成果物 | 検収 |
 |---|---|---|---|
 | B01 | 本物の指入力で1周を通す検査（5つの遊び方）。16:17 起動 | `measure/play.mjs` `results/play.json` | |
+| B03 | iPad の Safari で動くかの点検（機能の表との突き合わせ）。16:28 起動 | `measure/compat.mjs` `results/compat.json` | |
+| B04 | 1周まるごとの音の大きさと流れの実測。16:29 起動 | `measure/session.mjs` `results/session.json` `session.png` | |
+| B05 | 画面の大きさ・向きの検査。16:32 起動 | `measure/screens.mjs` `results/screens.json`（必要なら `js/turn.js`） | |
+| B06 | でたらめな多点入力と長時間の耐久。16:34 起動 | `measure/abuse.mjs` `results/abuse.json` | |
 | B02 | 1ファイル版（dist）とアイコン、元の版との一致の検査。16:18 起動 | `tools/build.mjs` `tools/check-dist.mjs` `dist/` `icon/` `results/dist.json` | |
+- 16:27 B01 の途中報告：本物の指で4つの遊び方が次の周まで到達。見つかった2件（跳んでいる途中に起こすと置き去り、片付けで中心に重なる）を main.js で直した
+- 16:33 音まわりの容量：注釈を文書へ移し、1つずつ gzip した合計が 16,919B → 14,225B（線は 15,360B）

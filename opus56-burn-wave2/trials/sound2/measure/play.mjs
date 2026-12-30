@@ -1,11 +1,11 @@
 /* 本物の指入力で、朝から次の周の始まりまで遊び切れるかの検査。
- * tools/slot.sh node measure/play.mjs [型 …] [--seed 1,2] [--photo 置き場所] [--limit 秒] → results/play.json（型と種ごとに書き足す）
+ * tools/slot.sh node measure/play.mjs [型 …] [--seed 1,2] [--photo 置き場所] [--limit 秒] [--rounds 周] → results/play.json（型と種ごとに書き足す）
  * 触るのは CDP の Input.dispatchTouchEvent だけ。Rules は読むだけで、直接は進めない。
  * 時計：ゲームは Game.step(1/60) で早送りし、指の受け取り（input.js）と手の合図（hint.js）の時計もゲームの時間に合わせる。
  * 音（AudioContext）だけは本当の時間で動くので、合奏の音と絵の同期はここでは確かめられない。 */
 import fs from 'node:fs'; import path from 'node:path'; import { open, ROOT } from '../tools/lib.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const LIMIT = +arg('limit', 1500), PHOTO = arg('photo', null), SEEDS = String(arg('seed', '1')).split(',').map(Number), OUT = path.join(ROOT, 'results/play.json');
+const LIMIT = +arg('limit', 1500), PHOTO = arg('photo', null), ROUNDS = +arg('rounds', 1), ONLY = arg('views', ''), SEEDS = String(arg('seed', '1')).split(',').map(Number), OUT = path.join(ROOT, 'results/play.json');
 const rng = s => { let a = s * 2654435761 | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const r1 = x => Math.round(x * 10) / 10, NAMES = ['朝', '夕方', '夜', '大団円と片付け'], IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'];
 
@@ -69,9 +69,13 @@ const KIDS = {
     const s = c.s; if (s.stage !== 1) { const l = s.toys.filter(t => t.ok), z = l.filter(t => !t.awake); if (l.length) await c.tap(c.any(z.length ? z : l)); return .8 + c.r() * .8; }
     const l = s.toys.filter(t => t.ok); if (!l.length) return .3; const t = c.any(l), on = t.pad != null, to = on ? [c.r() < .5 ? 130 + c.r() * 120 : 950 + c.r() * 120, 420 + c.r() * 330] : [470 + c.r() * 260, 330 + c.r() * 130]; c.moves[on ? '下ろす' : '乗せる']++;
     await c.drag([t.x, t.y], to, .5 + c.r() * .6); return .3 + c.r() * .5; } },
+  nazoru: { ja: '指を離さずに、画面じゅうをなぞる子（3〜8秒ずつ。夕方は、最初に触れた子を運んでしまう）', async act(c) {
+    const p = () => [150 + c.r() * 900, 120 + c.r() * 640], q = c.r() < .5 ? c.any(c.s.toys) : null; let [x, y] = q && q.show ? [q.x, q.y] : p(); await c.down([1, x, y]);
+    for (let left = 3 + c.r() * 5; left > 0;) { const [tx, ty] = p(), n = Math.max(3, Math.round(Math.hypot(tx - x, ty - y) / 45)); for (let i = 1; i <= n; i++) { await c.move([1, x + (tx - x) * i / n, y + (ty - y) * i / n]); await c.wait(.05); } left -= n * .05; x = tx; y = ty; }
+    await c.up(); return .2 + c.r() * .6; } },
   hanasanai: { ja: 'つかんだまま放さない子（6〜14秒持ち続ける。ほかの指は使わない）', async act(c) {
     const s = c.s, l = s.toys.filter(t => t.ok); if (!l.length) return .3; if (s.stage !== 1) { await c.tap(c.any(l)); return .8 + c.r() * .8; }
-    const t = c.any(l); await c.down([1, t.x, t.y]); const till = c.s.T + 6 + c.r() * 8; let a = 0; while (c.s.T < till && c.s.round === 0) { a += .35; await c.move([1, 597 + Math.cos(a) * 330, 470 + Math.sin(a) * 150]); await c.wait(.12); } await c.up(); return .4 + c.r(); } },
+    const t = c.any(l); await c.down([1, t.x, t.y]); const till = c.s.T + 6 + c.r() * 8; let a = 0; while (c.s.T < till && c.s.round < ROUNDS) { a += .35; await c.move([1, 597 + Math.cos(a) * 330, 470 + Math.sin(a) * 150]); await c.wait(.12); } await c.up(); return .4 + c.r(); } },
 };
 
 async function play(kid, seed) {
@@ -94,12 +98,12 @@ async function play(kid, seed) {
     if (e.type === 'stage' && e.n || e.type === 'finale' || e.type === 'next') marks.push(e.t);
   };
   const views = [['1朝_始まり', s => s.T > 3], ['2朝_連鎖', s => s.stage === 0 && s.toys.filter(t => t.awake).length >= 3 && s.ev.some(e => e.type === 'bead' && e.path.length >= 2), .35], ['3朝_箱が開く', () => ev.filter(e => e.type === 'out').length >= 2, 1.1], ['4朝_全員起きた', s => s.stage === 0 && s.toys.every(t => t.awake)], ['5夕方_引っぱる合図', s => s.stage === 1 && s.hint && s.hint.kind === 'drag' && s.hint.age > 1.2], ['6夕方_運んでいる', s => s.stage === 1 && s.toys.some(t => t.drag)], ['7夕方_電球が半分', s => s.lamps >= 8], ['8夕方_合奏', s => s.concert > .4], ['9夜_花火', s => s.stage === 2 && s.stars >= 4 && s.ev.some(e => e.type === 'bead'), 1.35], ['10夜_星が20', s => s.stars >= 20], ['11大団円', () => ev.some(e => e.type === 'finale'), 1.4], ['12片付け', () => ev.some(e => e.type === 'home'), 1.6], ['13次の周', s => s.round === 1 && ev.filter(e => e.type === 'out').length >= 5, 2]];
-  let hot = false; async function camera() { if (hot || shot >= views.length) return; const v = views[shot]; if (!v[1](c.s)) { const later = views.findIndex((w, i) => i > shot && w[1](c.s) && i >= shot + 2); if (later > 0) shot = later; else return; } hot = true; const w = views[shot++]; if (w[2]) { const s = await o.page.evaluate(n => SPY.go(n), Math.round(w[2] * 60)); for (const e of s.ev) { ev.push(e); note(e); } c.s = { ...s, got: [] }; } await o.page.evaluate(() => Game.draw()); fs.mkdirSync(PHOTO, { recursive: true }); await o.page.screenshot({ path: path.join(PHOTO, `${kid}_${w[0]}.png`) }); hot = false; }
+  let hot = false; async function camera() { if (hot || shot >= views.length) return; if (ONLY && !ONLY.split(',').some(k => views[shot][0].startsWith(k))) { shot++; return; } const v = views[shot]; if (!v[1](c.s)) { const later = views.findIndex((w, i) => i > shot && w[1](c.s) && i >= shot + 2); if (later > 0) shot = later; else return; } hot = true; const w = views[shot++]; if (w[2]) { const s = await o.page.evaluate(n => SPY.go(n), Math.round(w[2] * 60)); for (const e of s.ev) { ev.push(e); note(e); } c.s = { ...s, got: [] }; } await o.page.evaluate(() => Game.draw()); fs.mkdirSync(PHOTO, { recursive: true }); await o.page.screenshot({ path: path.join(PHOTO, `${kid}_${w[0]}.png`) }); hot = false; }
   await c.wait(.5); let crash = null;
-  try { while (c.s.round === 0 && c.s.T < LIMIT) { const w = await KIDS[kid].act(c); await c.wait(w); } if (c.s.round) { if (PHOTO) await c.wait(6); else await c.wait(4); } } catch (e) { crash = String(e.stack || e); }
+  try { while (c.s.round < ROUNDS && c.s.T < LIMIT * ROUNDS) { const w = await KIDS[kid].act(c); await c.wait(w); } if (c.s.round >= ROUNDS) { if (PHOTO) await c.wait(6); else await c.wait(4); } } catch (e) { crash = String(e.stack || e); }
   if (pts.length) await c.up(); const end = await o.page.evaluate(() => ({ bad: SPY.bad, curve: SPY.curve, held: SPY.joinWhileHeld, jarMax: SPY.jarMax, stuck: Start.ms, busy: Fx.busy }));
-  const at = [0, ...marks], done = ev.some(e => e.type === 'next'), first = k => ev.find(e => e.type === k), n = k => ev.filter(e => e.type === k).length, tail = done ? ev.findIndex(e => e.type === 'next') : ev.length;
-  const res = { 型: KIDS[kid].ja, 種: seed, 次の周まで行けた: done, 止まった所: done ? null : { 秒: r1(c.s.T), 段階: c.s.stage, びん: c.s.jar, 電球: c.s.lamps, 星: c.s.stars }, 段階ごとの秒: Object.fromEntries(NAMES.map((k, i) => [k, at[i + 1] == null ? null : r1(at[i + 1] - at[i])])), 一周の秒: done ? r1(marks[3]) : null,
+  const at = [0, ...marks], done = ev.some(e => e.type === 'next'), first = k => ev.find(e => e.type === k), n = k => ev.filter(e => e.type === k).length, tail = done ? ev.findIndex(e => e.type === 'next') : ev.length, laps = ev.filter(e => e.type === 'next').map(e => e.t);
+  const res = { 型: KIDS[kid].ja, 種: seed, 次の周まで行けた: done, 止まった所: done ? null : { 秒: r1(c.s.T), 段階: c.s.stage, びん: c.s.jar, 電球: c.s.lamps, 星: c.s.stars }, 段階ごとの秒: Object.fromEntries(NAMES.map((k, i) => [k, at[i + 1] == null ? null : r1(at[i + 1] - at[i])])), 一周の秒: done ? r1(marks[3]) : null, ...(ROUNDS > 1 ? { 頼んだ周: ROUNDS, 遊べた周: laps.length, 周ごとの秒: laps.map((t, i) => r1(t - (laps[i - 1] || 0))), 周ごとの段階の秒: laps.map((_, i) => [0, 1, 2, 3].map(k => r1(marks[i * 4 + k] - (marks[i * 4 + k - 1] || 0)))) } : {}),
     次の周の始まり: done ? { 周: c.s.round, 段階: c.s.stage, びん: c.s.jar, 電球: c.s.lamps, 星: c.s.stars, 箱から出た: n('out') - ev.slice(0, tail).filter(e => e.type === 'out').length } : null, ...L, 乗せ下ろし: c.moves,
     ビーズの組: n('bead'), びんの見た目の最大: end.jarMax, 電球: ev.slice(0, tail).filter(e => e.type === 'lamp').length, 星: ev.slice(0, tail).filter(e => e.type === 'star').length, 起きた: ev.slice(0, tail).filter(e => e.type === 'wake').length, 乗った: n('join'), 降りた: n('leave'),
     連鎖: Object.fromEntries(['朝', '夕方'].map((k, i) => [k, { 長さごとの回数: chains[i], 最長: chains[i].reduce((m, v, j) => v ? j : m, 0) }])), つかんでいる子が自分で舞台へ跳んだ: end.held, おかしな様子: end.bad, エラー: o.errors, 警告: warns, 検査の失敗: crash, 音の仕組み: end.stuck, 移り変わり: { 見出し: ['秒', '段階', 'びん（決まり）', 'びん（見た目）', '電球', '星'], 値: end.curve }, 実時間の秒: r1((Date.now() - started) / 1000) };
@@ -109,6 +113,6 @@ async function play(kid, seed) {
 const want = process.argv.slice(2).filter((a, i, l) => KIDS[a] && !/^--/.test(l[i - 1] || '')), kids = want.length ? want : Object.keys(KIDS);
 for (const seed of SEEDS) for (const kid of kids) {
   const v = await play(kid, seed), all = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { 項目: {} };
-  all.作った時刻 = new Date().toISOString(); all.方法 = 'Playwright の Chromium（1194×834）に CDP Input.dispatchTouchEvent で本物の指入力を送り、Game.step(1/60) で早送り。iPad の実機ではない。音の時計だけは実時間'; all.項目[`${kid}#${seed}`] = v; fs.writeFileSync(OUT, JSON.stringify(all, null, 1));
+  all.作った時刻 = new Date().toISOString(); all.方法 = 'Playwright の Chromium（1194×834）に CDP Input.dispatchTouchEvent で本物の指入力を送り、Game.step(1/60) で早送り。iPad の実機ではない。音の時計だけは実時間'; all.項目[`${kid}#${seed}${ROUNDS > 1 ? `×${ROUNDS}周` : ''}`] = v; fs.writeFileSync(OUT, JSON.stringify(all, null, 1));
   console.log(v.次の周まで行けた ? '○' : '×', kid, seed, JSON.stringify({ ...v, 移り変わり: undefined, 音の仕組み: undefined }));
 }

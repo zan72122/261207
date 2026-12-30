@@ -14,12 +14,12 @@ var GL = (() => {
 
   // ---- 時刻ごとの光。朝・夕方・夜の間はなめらかにまぜる
   const KEY = {
-    sunD: [[-.52, .76, .46], [-.74, .52, .46], [-.42, .80, .46]], sunC: [[1.08, .96, .74], [1.02, .62, .33], [.20, .29, .62]],
-    skyC: [[.24, .28, .345], [.215, .19, .27], [.085, .12, .30]], gndC: [[.25, .20, .15], [.22, .135, .10], [.05, .055, .14]],
+    sunD: [[-.52, .76, .46], [-.74, .52, .46], [-.42, .80, .46]], sunC: [[1.10, .98, .76], [1.24, .80, .46], [.15, .22, .48]],
+    skyC: [[.25, .29, .35], [.20, .195, .30], [.075, .105, .27]], gndC: [[.25, .20, .15], [.22, .135, .10], [.05, .055, .14]],
     winC: [[4.6, 4.7, 4.6], [5.2, 2.9, 1.25], [1.1, 1.6, 3.3]], wallC: [[.42, .37, .32], [.42, .25, .20], [.07, .085, .20]],
     ceilC: [[.85, .86, .86], [.72, .50, .40], [.13, .17, .38]], floorC: [[.44, .30, .17], [.42, .22, .11], [.10, .08, .13]],
     fillC: [[.08, .08, .08], [.20, .16, .13], [.86, .72, .54]], lampC: [[0, 0, 0], [2.2, 1.2, .45], [3.6, 2.1, .85]],
-    bgC: [[.62, .74, .84], [.80, .48, .33], [.018, .028, .085]], grade: [[1.02, 1.0, .985], [1.04, .985, .94], [.97, .99, 1.05]], look: [[.030, .10, .55], [.038, .16, .55], [.055, .22, 0]],
+    bgC: [[.62, .74, .84], [.80, .48, .33], [.018, .028, .085]], grade: [[1.02, 1.0, .985], [1.03, .995, .965], [.97, .99, 1.05]], look: [[.030, .10, .9], [.036, .18, .8], [.055, .30, 0]],
   };
   const light = d => { const o = {}, k = Math.min(1, Math.max(0, d)) + Math.min(1, Math.max(0, d - 1)), i = k < 1 ? 0 : 1, f = k - i; for (const n in KEY) o[n] = KEY[n][i].map((v, j) => v + (KEY[n][i + 1][j] - v) * f); o.sunD = unit(o.sunD); return o; };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -47,13 +47,13 @@ float slab(float x,float h,float s){return smoothstep(-h-s,-h+s,x)*(1.-smoothste
 vec2 onto(vec3 P,vec3 d,vec3 C,vec3 n,out float ok){float k=dot(d,n);ok=smoothstep(.02,.12,-k);vec3 h=P+d*(dot(C-P,n)/min(k,-.02))-C;vec3 u=normalize(vec3(-n.z,0,n.x));return vec2(dot(h,u),dot(h,cross(u,n)));}
 const vec3 W1=vec3(-7.2,7.4,7.6),N1=vec3(.6283,-.4538,-.6321),W2=vec3(8.6,4.2,1.4),N2=vec3(-.931,-.330,-.153);
 vec3 room(vec3 P,vec3 d,float r){float s=.03+r*.75,ok;
-vec3 c=mix(wallC,ceilC,smoothstep(.34-s,.5+s,d.y+.10*d.z));c=mix(floorC,c,smoothstep(-.10-s,.02+s*.8,d.y));
+vec3 c=mix(wallC,ceilC,smoothstep(.34-s,.5+s,d.y+.30*d.z));c=mix(floorC,c,smoothstep(-.10-s,.02+s*.8,d.y));
 float b=.07+r*r*8.,q=1./(1.+b*b*.10);vec2 u=onto(P,d,W1,N1,ok);
 float m=slab(u.x,3.1,b)*slab(u.y,2.5,b),bar=max(1.-smoothstep(.10,.16+b,abs(u.x)),1.-smoothstep(.10,.16+b,abs(u.y)));
 c+=winC*m*(1.-.85*bar*exp(-b*.9))*ok*q;
 u=onto(P,d,W2,N2,ok);c+=winC*.34*slab(u.x,1.1,b)*slab(u.y,3.2,b)*ok*q;
 if(lampC.r>.01&&r<.5){float a=atan(d.x,d.z)*3.2,f=fract(a)-.5,y=(d.y-.60+.10*cos(f*6.283))*5.5;c+=lampC*exp(-(f*f+y*y)*(60./(1.+r*r*90.)))/(1.+r*7.)*step(0.,d.z);}
-vec2 f=vec2(d.x-.05,d.y-.22);c+=fillC*1.5*exp(-dot(f,f)*(7./(1.+r*2.)))*smoothstep(0.,.5,d.z);return c;}
+vec2 f=vec2(d.x-.05,d.y-.34);c+=fillC*.9*exp(-dot(f,f)*(7./(1.+r*2.)))*smoothstep(0.,.5,d.z);return c;}
 vec3 amb(vec3 n){float w=dot(n,vec3(-.55,.42,.72))*.5+.5;return mix(gndC,skyC,smoothstep(-.9,.8,n.y))+winC*.036*w*w;}
 `;
   const SHADE = `
@@ -65,12 +65,14 @@ float shadow(vec3 P,vec3 n){vec3 q=(SM*vec4(P+n*.016,1.)).xyz*.5+.5;if(recv<.5||
 vec2 sl=clamp(-vec2(dot(n,lX),dot(n,lY))/max(dot(n,sunD),.28),-2.5,2.5);float a=ign()*6.2832,w=.055,s=0.;vec2 px=1./lS.xy;float zu=1./lS.z,far=0.;
 #if FIND>0
 float z=0.,k=0.;for(int i=0;i<FIND;i++){vec2 o=spot(i,float(FIND),a)*.24;float d=textureLod(shD,q.xy+o*px,0.).r;if(d<q.z-(dot(o,sl)+.03)*zu){z+=d;k++;}}
-if(k<.5)return 1.;far=(q.z-z/k)*lS.z;w=clamp(far*.085,.016,.24);
+// 何も見つからなくても、細い物の影を取りこぼして点々にならないよう少しだけ確かめる
+if(k<.5){for(int i=0;i<4;i++){vec2 o=spot(i,4.,0.)*.02;s+=textureLod(shT,vec3(q.xy+o*px,q.z-(dot(o,sl)+.006)*zu),0.);}return mix(s*.25,1.,smoothstep(2.3,3.1,P.y)*.9);}
+far=(q.z-z/k)*lS.z;w=clamp(far*.085,.016,.24);
 #endif
-for(int i=0;i<TAP;i++){vec2 o=spot(i,float(TAP),a)*w;s+=textureLod(shT,vec3(q.xy+o*px,q.z-(dot(o,sl)+.006)*zu),0.);}
-return mix(s/float(TAP),1.,smoothstep(1.4,4.,far)*.75);}
+a*=smoothstep(.02,.10,w);for(int i=0;i<TAP;i++){vec2 o=spot(i,float(TAP),a)*w;s+=textureLod(shT,vec3(q.xy+o*px,q.z-(dot(o,sl)+.006)*zu),0.);}
+return mix(s/float(TAP),1.,max(smoothstep(1.4,4.,far)*.75,smoothstep(2.3,3.1,P.y)*.9));}
 // 窓わくの影。床に明るい四角がならぶ
-float pane(vec3 P){vec2 u=vec2(dot(P,lX)+.1,dot(P,lY)-.55);float m=slab(u.x,4.6,.35)*slab(u.y,3.5,.35)*(1.-(1.-smoothstep(.02,.24,abs(u.x)))*.75)*(1.-(1.-smoothstep(.02,.24,abs(u.y)))*.75);return mix(1.,mix(.50,1.06,m),gobo);}
+float pane(vec3 P,float up){vec2 u=vec2(dot(P,lX)+.1,dot(P,lY)-.55);float m=slab(u.x,4.4,.28)*slab(u.y,3.1,.28)*(1.-(1.-smoothstep(.05,.24,abs(u.x)))*.85)*(1.-(1.-smoothstep(.05,.24,abs(u.y)))*.85);return mix(1.,mix(.52,1.10,m),gobo*(.25+.75*smoothstep(.6,.95,up)));}
 float ao(vec3 P,vec3 n){
 #ifdef AO
 vec2 k=vec2(1./13.,1./12.);float a=texture(hA,(P.xz+n.xz*.16)*k+.5).r*2.,b=texture(hB,(P.xz+n.xz*.42)*k+.5).r*2.;
@@ -115,7 +117,7 @@ vec3 c=vC*tint;float ro=vQ.x,me=vQ.y,h=0.,coat=0.;int k=int(vQ.z+.5);vec3 sn=n;
 if(k>0){pattern(k,vL,vO,c,ro,h,coat);n=bump(n,h,gx,gy);}
 #endif
 ro=clamp(ro,.05,1.);float nv=max(dot(n,v),.03),nl=dot(n,sunD);vec3 F0=mix(vec3(.045),c,me),df=c*(1.-me);
-float sh=(nl>-.05||k==3)?shadow(vP,sn)*pane(vP):0.,oc=ao(vP,sn);
+float sh=(nl>-.05||k==3)?shadow(vP,sn)*pane(vP,sn.y):0.,oc=ao(vP,sn);
 vec3 co=mix(vec3(oc),vec3(1),c*.35*oc);
 float d=k==3?max((nl+.35)/1.35,0.):k==2?max((nl+.15)/1.15,0.):max(nl,0.);
 vec3 L=amb(n)*co+sunC*d*sh;
@@ -123,7 +125,7 @@ vec3 L=amb(n)*co+sunC*d*sh;
 vec3 fl=normalize(vec3(.6,4.6,11.)-vP);float pool=1.-smoothstep(2.6,7.5,length(vP.xz-vec2(0,.4)));vec3 fc=fillC*(.16+.84*pool);L+=fc*max(dot(n,fl)*.8+.2,0.)*mix(1.,oc,.6);
 vec3 r=reflect(-v,n);float e5=pow(1.-nv,5.);vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*e5;
 float so=mix(1.,oc,.75)*mix(1.,smoothstep(-.35,.15,r.y+vP.y*.4),.35);
-vec3 en=room(vP,r,ro);en=mix(en,vec3(dot(en,vec3(.3,.5,.2)))*1.12,.65*me);vec3 s=en*F*so*mix(1.,.55,ro*(1.-me));s+=glint(n,v,sunD,max(ro,.12),F0)*sunC*2.4*sh+glint(n,v,fl,max(ro,.2),F0)*fc*2.;
+vec3 en=room(vP,r,ro);en=mix(en,dot(en,vec3(.3,.5,.2))*vec3(1.26,1.15,.98),.7*me);vec3 s=en*F*so*mix(1.,.55,ro*(1.-me));s+=glint(n,v,sunD,max(ro,.12),F0)*sunC*2.4*sh+glint(n,v,fl,max(ro,.2),F0)*fc*mix(2.,.8,me);
 if(coat>0.&&me<.5){vec3 cn=normalize(mix(sn,n,.25)),cr=reflect(-v,cn);float cf=(.04+.70*pow(1.-max(dot(cn,v),0.),5.))*coat*(1.-smoothstep(.45,.95,vQ.x));s=s*(1.-cf)+room(vP,cr,.10+vQ.x*.22)*cf*so;}
 if(k==2)L+=amb(n)*.5*pow(1.-nv,2.5);
 float gl=glow;
@@ -136,7 +138,7 @@ vec3 z=df*L+s;z+=c*(vQ.w*2.+gl)*(1.+.35*(1.-nv));o=enc(z*alpha,alpha);}`;
 in vec3 vP,vN,vC,vL,vO;in vec4 vQ;uniform vec3 tint,camX,camY;uniform vec2 res;uniform float glow,alpha,back;uniform sampler2D scn;out vec4 o;
 void main(){vec3 v=normalize(eye-vP),n=normalize(vN),f=cross(dFdx(vP),dFdy(vP));if(dot(f,v)<0.)f=-f;if(dot(n,f)<0.)n=-n;
 vec3 c=vC*tint;float nv=clamp(dot(n,v),0.,1.),e=1.-nv,ro=clamp(vQ.x,.03,.5);
-float dn=clamp(alpha*(.45+1.9*e*e),0.,.96);vec3 pale=mix(vec3(1),c/max(max(c.r,max(c.g,c.b)),.05),.92),T=mix(vec3(1),pale*pale,dn);
+float dn=clamp(alpha*(.45+1.9*e*e),0.,.96);vec3 pale=mix(vec3(1),c/max(max(c.r,max(c.g,c.b)),.05),.92),T=mix(vec3(1),pow(pale,vec3(1.3)),dn);
 float w=mix(.42,.94,smoothstep(.15,.85,e))*(1.-back*.35);
 vec3 bg;
 #ifdef REFR
@@ -145,9 +147,9 @@ vec2 u=gl_FragCoord.xy/res+vec2(dot(n,camX),dot(n,camY))*vec2(res.y/res.x,1.)*(.
 bg=amb(n)*pale*.8;w*=.45;
 #endif
 vec3 A=amb(n)+sunC*.35+fillC*.5;
-vec3 z=bg*T*w+c*A*alpha*(.30+.9*e*e);
-vec3 r=reflect(-v,n);float F=.085+.70*pow(e,4.);
-vec3 s=room(vP,r,ro)*F+glint(n,v,sunD,max(ro,.10),vec3(.05))*sunC*2.4+glint(n,v,normalize(vec3(.6,4.6,11.)-vP),max(ro,.12),vec3(.05))*fillC*2.;
+vec3 z=bg*T*w+c*A*alpha*(.30+.9*e*e)*(.22+.8*(1.-min(c.r,min(c.g,c.b))/max(max(c.r,max(c.g,c.b)),.05)));
+vec3 r=reflect(-v,n);float F=.05+.72*pow(e,4.);
+vec3 en=room(vP,r,ro),s=en*F+max(en-1.,0.)*.07+glint(n,v,sunD,max(ro,.10),vec3(.05))*sunC*2.4+glint(n,v,normalize(vec3(.6,4.6,11.)-vP),max(ro,.12),vec3(.05))*fillC*2.;
 s+=mix(c,vec3(1),.45)*A*pow(e,3.)*.42;
 z+=s*mix(1.,.38,back)+c*(vQ.w*2.+glow)*(.4+.8*e);o=enc(z,w);}`;
   const DV = HEAD + `layout(location=0)in vec3 p;
@@ -244,6 +246,7 @@ if(f<.002)discard;vec3 c=vC.rgb*vC.a*f;c+=vec3(dot(c,vec3(.33)))*f*f*.35;\n#ifde
     const q = Q[level], w = cv.width, h = cv.height, n = Math.min(q.ms, fmt.ms); T = { bl: [], level, w, h };
     const rb = (f) => { const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); n > 1 ? g.renderbufferStorageMultisample(g.RENDERBUFFER, n, f, w, h) : g.renderbufferStorage(g.RENDERBUFFER, f, w, h); return r; };
     const c = rb(fmt.i), z = rb(g.DEPTH_COMPONENT24), fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.RENDERBUFFER, c); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, z); T.ms = { fb, w, h, rbs: [c, z] };
+    if (!fmt.ldr && g.checkFramebufferStatus(g.FRAMEBUFFER) !== g.FRAMEBUFFER_COMPLETE && !g.isContextLost()) { fmt = { i: g.RGBA8, f: g.RGBA, t: g.UNSIGNED_BYTE, ldr: true, ms: 4 }; drop(T.ms); T = null; return allot(); }
     T.col = target(w, h);
     const sm = makeTex(q.sm, q.sm, g.DEPTH_COMPONENT24, g.DEPTH_COMPONENT, g.UNSIGNED_INT, g.NEAREST), sf = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, sf); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, sm, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); T.sh = { t: sm, fb: sf, w: q.sm, h: q.sm };
     if (q.ao) { const r8 = { i: g.R8, f: g.RED, t: g.UNSIGNED_BYTE }; T.top = target(256, 256, r8, true); T.a = target(256, 256, r8); T.a2 = target(256, 256, r8); T.b = target(128, 128, r8); T.b2 = target(128, 128, r8); }

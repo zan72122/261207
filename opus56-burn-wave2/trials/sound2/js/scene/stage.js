@@ -51,12 +51,12 @@ var Stage = (() => {
       GL.draw(up.base, m); GL.draw(up.deck, s);
       // 豆電球は1つおきに明滅。拍に合わせて全部が少し強くなる
       const p = .5 + .5 * Math.sin(t * 3), g = [p, 1 - p].map(k => on * (.25 + .7 * k + 1.1 * beat));
-      GL.draw(up.b0, m, { glow: g[0] }); GL.draw(up.b1, m, { glow: g[1] });
+      GL.draw(up.b0, m, { noShadow: 1, glow: g[0] }); GL.draw(up.b1, m, { noShadow: 1, glow: g[1] });
       if (on > .01) for (let i = 0; i < BULBS; i++) { const a = (i + .5) / BULBS * T; GL.spark({ x: Math.sin(a) * 2.41, y: y + .04, z: CZ + Math.cos(a) * 2.41, size: .11 + .07 * beat, c: [1, .72, .32], a: g[i & 1] * .4, kind: 0 }); }
       for (let i = 0; i < 8; i++) {
         const k = cl(pads[i] || 0); if (k < .02) continue;
         const [x, z] = at(i, spin, w), b = .78 + .22 * Math.sin(t * 4 + i * .4);
-        GL.draw(up.lit, M4.trs(x, y + .004 * k, CZ + z, 0, 0, 0, w, k, w), { tint: GLOW[i], glow: k * b * .55 });
+        GL.draw(up.lit, M4.trs(x, y + .004 * k, CZ + z, 0, 0, 0, w, k, w), { noShadow: 1, tint: GLOW[i], glow: k * b * .55 });
         for (let j = 0; j < 8; j++) { const a = (j / 8) * T + t * .8; GL.spark({ x: x + Math.sin(a) * PR, y: y + .07, z: CZ + z + Math.cos(a) * PR, size: .15, c: [1, .76, .36], a: .55 * k * b, kind: 0 }); }
         // 小さなきらめきが置き場から立ちのぼる
         for (let j = 0; j < 3; j++) { const v = (t * .5 + j / 3 + i * .13) % 1, a = j * 2.1 + i; GL.spark({ x: x + Math.sin(a) * .28, y: y + .12 + v * .75, z: CZ + z + Math.cos(a) * .28, size: .16, c: [1, .85, .5], a: Math.sin(v * Math.PI) * .8 * k, kind: 1 }); }

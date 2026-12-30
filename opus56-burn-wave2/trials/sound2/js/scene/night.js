@@ -114,17 +114,17 @@ var Night = (() => {
       if (open <= .001) return;
       const o = sm(open), P = pic(round), B = book(round), S = GL.spark, id = M4.id();
       // 夕やけの明るさから夜へ。壁が下り始めた時に急に暗くならないように
-      GL.draw(up.sky, id, { tint: mix([1.8, 1.3, 1.2], [1, 1, 1], o) });
-      const mx = 7.35, my = 4.95 - (1 - o) * 3.2 + Math.sin(t * .3) * .04; GL.draw(up.moon, M4.trs(mx, my, -10.6, -.06, -.3, .08, .92)); S({ x: mx, y: my, z: -10.8, size: 2.9, c: [1, .82, .5], a: .2 * o, kind: 0 });
+      GL.draw(up.sky, id, { noShadow: 1, tint: mix([1.8, 1.3, 1.2], [1, 1, 1], o) });
+      const mx = 7.35, my = 4.95 - (1 - o) * 3.2 + Math.sin(t * .3) * .04; GL.draw(up.moon, M4.trs(mx, my, -10.6, -.06, -.3, .08, .92), { noShadow: 1 }); S({ x: mx, y: my, z: -10.8, size: 2.9, c: [1, .82, .5], a: .2 * o, kind: 0 });
       for (const [x, y, z, s, i] of BACK) { const k = .55 + .45 * Math.sin(t * (.7 + rnd(i + 3) * 1.3) + i * 2.4); S({ x, y, z, size: s * (1 + .25 * k), c: i % 3 ? [.85, .9, 1] : [1, .88, .7], a: o * (.35 + .6 * k) * (1 - .55 * link), kind: 0 }); }
       for (const [x, y, z, s] of WIN) S({ x, y, z, size: s * .75, c: [1, .62, .22], a: .32 * o, kind: 0 });
 
-      const done = []; for (let g = 0; g < N / G; g++) { done[g] = true; for (let i = g * G; i < g * G + G; i++) if (!((stars[i] || 0) >= .999)) done[g] = false; if (done[g]) GL.draw(B.full[g], id, { glow: .12 }); }
+      const done = []; for (let g = 0; g < N / G; g++) { done[g] = true; for (let i = g * G; i < g * G + G; i++) if (!((stars[i] || 0) >= .999)) done[g] = false; if (done[g]) GL.draw(B.full[g], id, { noShadow: 1, glow: .12 }); }
       for (let i = 0; i < N; i++) {
         const v = cl(stars[i] || 0); if (v < .004) continue;
         const k = ord(i), [x, y] = P.p[k], r = SIZE(P, k), c = mix(hex(COL[i % 8]), [1, .86, .55], .4), tw = .5 + .5 * Math.sin(t * 1.7 + i * 1.9), born = Math.sin(v * Math.PI);
         // 生まれる時は、くるっと回りながら少し大きくふくらんで落ち着く
-        if (!done[(i / G) | 0]) GL.draw(up.one[i % 8], M4.trs(x, y, Z, 0, 0, (1 - v) * 3, r * (v + .7 * born)), { glow: .12 + 1.4 * born });
+        if (!done[(i / G) | 0]) GL.draw(up.one[i % 8], M4.trs(x, y, Z, 0, 0, (1 - v) * 3, r * (v + .7 * born)), { noShadow: 1, glow: .12 + 1.4 * born });
         S({ x, y, z: Z + .1, size: r * (2.6 + .5 * tw + 2.5 * born), c, a: v * (.15 + .08 * tw) + born * .4, kind: 0 });
         S({ x, y, z: Z + .12, size: r * (1.9 + 1.2 * tw + 3 * born), c: [1, .95, .8], a: v * (.04 + .2 * tw * tw) + born * .6, kind: 1 });
       }

@@ -1,4 +1,4 @@
-/* 音の始まり方：tools/slot.sh node measure/unlock.mjs
+/* 音の始まり方：tools/slot.sh node measure/unlock.mjs（約50秒。待ち時間の数字を本番の値にする時は --alone）
  * 自動再生の制限を効かせた Chromium に、本物と同じ指の入力（CDP）を送って確かめる。JavaScript で作った偽の指では、人の操作と認められない。
  * iPad の実機と WebKit では確かめていない。iOS だけの決まりは、写した条件で代わりにする：
  *   ios    触れた時は許さず、離した時だけ許す

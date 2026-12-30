@@ -1,12 +1,18 @@
-/* 配る形が元と同じ物かを確かめる：node tools/build.mjs && tools/slot.sh node tools/check-dist.mjs [写真の置き場] → results/dist.json
+/* 配る形を作り、元と同じ物かを確かめる：tools/slot.sh node tools/check-dist.mjs --build [写真の置き場] → dist/index.html・results/dist.json
+ * --build を付けなければ、いまある dist/index.html を確かめる。元は始めに写しを取り、途中で書きかえられても比べる相手が動かないようにする。
  * 同じ種・同じ歩数・同じ触り方で1周ぶん遊ばせ、状態（30歩ごと）・絵（場面ごと）・音（8素材）を元と比べる。
  * 見のがしを防ぐため、「元をもう一度開いた物」（差が0になるはず）と「種を変えた元」（差が出るはず）も同じ方法で比べる。 */
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import zlib from 'node:zlib'; import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url';
-import { ROOT, serve } from './lib.mjs'; import { build } from './build.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright'), KEEP = process.argv[2], DIST = path.join(ROOT, 'dist/index.html'), bad = [], t0 = Date.now();
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import zlib from 'node:zlib'; import os from 'node:os'; import http from 'node:http'; import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url';
+import { ROOT } from './lib.mjs'; import { build } from './build.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'), ARG = process.argv.slice(2), KEEP = ARG.find(a => !a.startsWith('--')), DIST = path.join(ROOT, 'dist/index.html'), bad = [], t0 = Date.now();
 const ask = (ok, name) => { if (!ok) bad.push(name); return ok; }, sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16), say = s => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}秒 ${s}`);
-if (!fs.existsSync(DIST)) throw Error('dist/index.html がない。先に node tools/build.mjs');
-const dist = fs.readFileSync(DIST), fresh = () => Buffer.from(build().html).equals(dist); if (!fresh()) throw Error('dist/index.html が今の元と合わない。先に node tools/build.mjs');
+
+// 元の写し（src）と、配る形だけを置いた空のフォルダ（alone）
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'oto-dist-')), SRC = path.join(TMP, 'src'), ALONE = path.join(TMP, 'alone', 'index.html'); process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
+for (const f of ['index.html', 'js', 'icon', 'manifest.webmanifest', 'manifest.json']) if (fs.existsSync(path.join(ROOT, f))) fs.cpSync(path.join(ROOT, f), path.join(SRC, f), { recursive: true });
+const made = Buffer.from(build(SRC).html); if (ARG.includes('--build')) { fs.mkdirSync(path.dirname(DIST), { recursive: true }); fs.writeFileSync(DIST, made); }
+if (!fs.existsSync(DIST) || !fs.readFileSync(DIST).equals(made)) { console.error('dist/index.html が今の元と合わない。--build を付けるか、先に node tools/build.mjs'); process.exit(1); }
+const dist = made; fs.mkdirSync(path.dirname(ALONE)); fs.writeFileSync(ALONE, dist);
 
 /** ページの中で動く。決まった触り方で1周と少し進め、途中の状態と絵を集める */
 const play = async cap => {
@@ -36,7 +42,8 @@ const play = async cap => {
 };
 const diffPng = async ([a, b]) => { const px = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; }; const [p, q] = [await px(a), await px(b)]; if (p.length !== q.length) return { '違う画素': -1, '最大の差': 255 }; let n = 0, m = 0; for (let i = 0; i < p.length; i += 4) { const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])); if (d) n++; if (d > m) m = d; } return { '違う画素': n, '最大の差': m }; };
 
-const srv = await serve(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
+const hit = [], TYPE = { html: 'text/html', js: 'text/javascript', png: 'image/png' }, srv = http.createServer((q, r) => { const f = path.join(TMP, decodeURIComponent(q.url.split('?')[0])); hit.push(q.url); if (!f.startsWith(TMP) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': (TYPE[f.split('.').pop()] || 'application/octet-stream') + ';charset=utf-8' }); r.end(fs.readFileSync(f)); });
+await new Promise(k => srv.listen(0, '127.0.0.1', k)); const HTTP = `http://127.0.0.1:${srv.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 /** 時計だけを止めて開く（目の動きなどの種が時刻から決まるため）。通信・エラーは全部記録する */
 async function visit(url, { offline = false, freeze = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, offline }), page = await ctx.newPage(), errors = [], net = [];
@@ -44,12 +51,12 @@ async function visit(url, { offline = false, freeze = true } = {}) {
   page.on('pageerror', e => errors.push(String(e.stack || e))); page.on('console', m => ['error', 'warning'].includes(m.type()) && errors.push(m.type() + '：' + m.text())); page.on('websocket', w => net.push(w.url()));
   ctx.on('request', r => { if (!/^(data|blob):/.test(r.url())) net.push(r.url()); }); await page.goto(url); return { page, ctx, errors, net };
 }
-const PAGES = { '元': srv.url + 'index.html?hold&seed=5', '元をもう一度': srv.url + 'index.html?hold&seed=5', '配る形 http': srv.url + 'dist/index.html?hold&seed=5', '配る形 file': pathToFileURL(DIST) + '?hold&seed=5', '元の種ちがい': srv.url + 'index.html?hold&seed=6' };
+const PAGES = { '元': HTTP + 'src/index.html?hold&seed=5', '元をもう一度': HTTP + 'src/index.html?hold&seed=5', '配る形 http': HTTP + 'alone/index.html?hold&seed=5', '配る形 file': pathToFileURL(ALONE) + '?hold&seed=5', '元の種ちがい': HTTP + 'src/index.html?hold&seed=6' };
 const run = {}, out = {}; let base, cmp;
 try {
   cmp = await (await browser.newContext()).newPage();
   for (const [name, url] of Object.entries(PAGES)) {
-    const file = url.startsWith('file:'), v = await visit(url, { offline: file }), r = await v.page.evaluate(play, 9000); r.errors = v.errors; r.net = v.net; await v.ctx.close(); run[name] = r;
+    const file = url.startsWith('file:'), h0 = hit.length, v = await visit(url, { offline: file }), r = await v.page.evaluate(play, 9000); r.errors = v.errors; r.net = v.net; r.hits = hit.length - h0; await v.ctx.close(); run[name] = r;
     if (KEEP) { fs.mkdirSync(KEEP, { recursive: true }); r.shots.forEach((s, i) => fs.writeFileSync(path.join(KEEP, `${name.replace(/ /g, '')}-${i + 1}.png`), Buffer.from(s.png.split(',')[1], 'base64'))); }
     if (!base) { base = r; say(`${name}：${r.n}歩、場面 ${r.shots.map(s => s.name + '=' + s.n).join(' ')}`); ask(!r.left.length, '1周の終わりまで進む'); out[name] = { '進めた歩数（1歩は1/30秒）': r.n, '写した場面と歩数': Object.fromEntries(r.shots.map(s => [s.name, s.n])), '画面の画素': r.size, 'エラーと警告': r.errors, '読んだファイル数': r.net.length, '音の山': +r.peak.toFixed(4) }; ask(!r.errors.length, '元のエラー0件'); continue; }
     const first = base.sums.findIndex((s, i) => s !== r.sums[i]), same = first < 0 && r.sums.length === base.sums.length && r.n === base.n, pics = {}; let most = 0, big = 0;
@@ -57,17 +64,17 @@ try {
     const A = Buffer.from(base.pcm, 'base64'), B = Buffer.from(r.pcm, 'base64'); let snd = 0; for (let i = 0; i < A.length; i += 2) snd = Math.max(snd, Math.abs(A.readInt16LE(i) - B.readInt16LE(i)));
     const extra = r.net.filter(u => u !== url), o = out[name] = { '状態が一致': same, '比べた点（30歩ごと）': r.sums.length, ...(first >= 0 && { '最初にずれた歩': (first + 1) * 30 }), '絵の違う画素（最大）': most, '絵の色の差（最大、255段）': big, '場面ごと': pics, '音の差（最大、32767段）': snd, 'エラーと警告': r.errors };
     if (name.startsWith('配る形')) {
-      Object.assign(o, { '自分以外の読みこみ': extra, '回線': file ? '切って開いた' : '手もとの配信役だけ' });
-      ask(same && Object.values(pics).every(p => p['状態が同じ']), name + '：状態が一致'); ask(most === 0, name + '：絵が一致'); ask(snd <= 1, name + '：音が一致'); ask(!extra.length, name + '：外への通信0件'); ask(!r.errors.length, name + '：エラー0件');
+      Object.assign(o, { '自分以外の読みこみ': extra, '配信役に届いた要求': r.hits, '回線': file ? '切って開いた' : '手もとの配信役だけ' });
+      ask(same && Object.values(pics).every(p => p['状態が同じ']), name + '：状態が一致'); ask(most === 0, name + '：絵が一致'); ask(snd <= 1, name + '：音が一致'); ask(!extra.length && r.hits === (file ? 0 : 1), name + '：外への通信0件'); ask(!r.errors.length, name + '：エラー0件');
     } else if (name === '元をもう一度') ask(same && most === 0, '元どうしは一致する（比べ方の確かさ）'); else ask(!same && most > 0, '種を変えると差が出る（比べ方の確かさ）');
     say(`${name}：状態${same ? '一致' : 'ちがう'} 絵の違う画素 ${most}（最大の差 ${big}） 音の差 ${snd} エラー ${r.errors.length} ほかの読みこみ ${name.startsWith('元') ? '-' : extra.length}`);
   }
   // ふつうに開いて、指で触って音が始まるか（file:// で、回線を切って）
-  const v = await visit(String(pathToFileURL(DIST)), { offline: true, freeze: false }); await v.page.waitForTimeout(1500); await v.page.touchscreen.tap(600, 420);
+  const v = await visit(String(pathToFileURL(ALONE)), { offline: true, freeze: false }); await v.page.waitForTimeout(1500); await v.page.touchscreen.tap(600, 420);
   const heard = await v.page.waitForFunction(() => Start.ready && Start.ctx.currentTime > .05, null, { timeout: 15000 }).then(() => true, () => false), at = await v.page.evaluate(() => [Game.T, Game.R.stage]);
-  out['ふつうに遊ぶ（file）'] = { '時間が進む': at[0] > 0, 'ひと触れで音が始まる': heard, 'エラーと警告': v.errors, '自分以外の読みこみ': v.net.filter(u => !u.startsWith(String(pathToFileURL(DIST)))) }; ask(at[0] > 0 && heard, 'file：動いて音が始まる'); ask(!v.errors.length, 'file：ふつうに遊んでエラー0件'); await v.ctx.close(); say(`ふつうに遊ぶ：${JSON.stringify(out['ふつうに遊ぶ（file）'])}`);
+  out['ふつうに遊ぶ（file）'] = { '時間が進む': at[0] > 0, 'ひと触れで音が始まる': heard, 'エラーと警告': v.errors, '自分以外の読みこみ': v.net.filter(u => !u.startsWith(String(pathToFileURL(ALONE)))) }; ask(at[0] > 0 && heard, 'file：動いて音が始まる'); ask(!v.errors.length, 'file：ふつうに遊んでエラー0件'); await v.ctx.close(); say(`ふつうに遊ぶ：${JSON.stringify(out['ふつうに遊ぶ（file）'])}`);
 } finally { await browser.close(); srv.close(); }
 const code = dist.toString().replace(/data:image[^"']*/g, ''), hits = code.match(/https?:\/\/[^\s"'`)]+|\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|\bimport\(|<link[^>]+href="(?!data:)[^"]*"|\ssrc="(?!data:)[^"]*"/g) || [], icons = (dist.toString().match(/<link[^>]*icon[^>]*href="data:image/g) || []).length;
-ask(!hits.length, 'dist の中に外を指す文字がない'); ask(fresh(), '確かめている間に元が変わっていない');
-const res = { '測った時刻': new Date().toISOString(), '合否': bad.length ? '不合格' : '合格', '通らなかった事': bad, 'dist': { 'バイト': dist.length, gzip: zlib.gzipSync(dist, { level: 9 }).length, 'アイコン抜きの gzip': zlib.gzipSync(code, { level: 9 }).length, sha256: sha(dist), 'data: のアイコン': icons, '外を指す文字': hits }, '結果': out };
-fs.writeFileSync(path.join(ROOT, 'results/dist.json'), JSON.stringify(res, null, 1) + '\n'); say(res['合否'] + (bad.length ? '：' + bad.join('／') : '') + '　results/dist.json'); process.exitCode = bad.length ? 1 : 0;
+ask(!hits.length, 'dist の中に外を指す文字がない'); let moved = false; try { moved = !Buffer.from(build().html).equals(dist); } catch (e) { moved = true; }
+const res = { '測った時刻': new Date().toISOString(), '合否': bad.length ? '不合格' : '合格', '通らなかった事': bad, '確かめた後に元が書きかわった': moved, 'dist': { 'バイト': dist.length, gzip: zlib.gzipSync(dist, { level: 9 }).length, 'アイコン抜きの gzip': zlib.gzipSync(code, { level: 9 }).length, sha256: sha(dist), 'data: のアイコン': icons, '外を指す文字': hits }, '結果': out };
+fs.writeFileSync(path.join(ROOT, 'results/dist.json'), JSON.stringify(res, null, 1) + '\n'); say(res['合否'] + (bad.length ? '：' + bad.join('／') : '') + (moved ? '　※確かめている間に元が書きかわった。もう一度 --build で流すこと' : '') + '　results/dist.json'); process.exitCode = bad.length ? 1 : 0;

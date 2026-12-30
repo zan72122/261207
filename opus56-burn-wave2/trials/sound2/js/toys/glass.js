@@ -21,7 +21,7 @@ Toy.define('glass', {
     return { frame: { mesh: frame.build() }, orb: { mesh: orb.build() }, inner: { mesh: inner.build(), glass: true }, cup: { mesh: cup.build(), glass: true }, ...face };
   },
   pose(st) {
-    const { t, hit, awake: a, beat, seed } = st, T = M4.trs, X = M4.mul, up = 1 - a, k = Math.abs(hit), g = { glow: st.hot * .55 };
+    const { t, hit, awake: a, beat, seed } = st, T = M4.trs, X = M4.mul, up = 1 - a, k = Math.abs(hit), g = { glow: st.hot * .32 };
     // 硬いので形はつぶさず、こまかいふるえと傾きで見せる。軸は足のへり
     const buzz = Math.sin(t * 74) * (k * .028 + beat * .03), lean = -hit * .15 + buzz + a * .012 * Math.sin(t * 1.5 + seed), px = lean > 0 ? -.4 : .4, s = 1 + up * .014 * Math.sin(t * 1.7) + beat * .04;
     const b = X(X(T(px, 0, 0, 0, 0, lean), T(-px)), T(0, 0, 0, 0, Math.sin(t * 61) * k * .03, 0, 2 - s, s, 2 - s)), out = [['frame', b, g]];

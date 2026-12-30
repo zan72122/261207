@@ -55,7 +55,7 @@
       });
       land(at, who, 0);
     },
-    wake(e) { const t = toys[e.id]; t.wakeTo = 1; cue('wake', e.id); knock(t, .9); Fx.puff(top(t), COL[e.id], 18); Fx.ring([t.x, .06, t.z], COL[e.id], 1.5); hop(t, [t.x, 0, t.z], .45, .7); },
+    wake(e) { const t = toys[e.id]; t.wakeTo = 1; cue('wake', e.id); knock(t, .9); Fx.puff(top(t), COL[e.id], 18); Fx.ring([t.x, .06, t.z], COL[e.id], 1.5); hop(t, waitAt(e.id), .45, .7); },
     goal() { cue('goal'); W.full = 1; W.shake = .6; },
     stage(e) {
       Input.release();
@@ -100,7 +100,7 @@
       if (!head) return;
       const m = Room.mouth(W.boxZ);
       if (near([m[0], m[1] * .5, m[2] + .6], x, y, 110)) { W.shake = Math.max(W.shake, .7); cue('out', 0); }
-      else if (near([JAR[0], 1.1, JAR[2]], x, y, 90)) { W.full = Math.max(W.full, .5); cue('bead', Jar.count, .6); }
+      else if (near([JAR[0], 1.1, JAR[2]], x, y, 90)) { Jar.poke(1); W.full = Math.max(W.full, .5); cue('bead', Jar.count, .6); }
       else { const f = floorAt(x, y, .02); Fx.puff([f[0], .1, f[1]], [1, .95, .8], 6); }
     },
     grab(id) { const t = toys[id]; if (R.stage !== 1 || !t.show || t.hop) return false; t.drag = { x: t.x, z: t.z }; R.grab(id); return true; },
@@ -119,7 +119,7 @@
     T += dt; R.tick(dt); pump();
     for (const l of later.filter(l => l.t <= T)) l.f(); later = later.filter(l => l.t > T);
     const to = (k, v, s) => { W[k] += (v - W[k]) * (1 - Math.exp(-dt * s)); }, st = W.down ? 0 : R.stage;
-    to('day', st + (st === 1 ? .55 * R.concert : 0), .9); to('open', st === 2 ? 1 : 0, 1.1); to('rise', st >= 1 ? 1 : 0, 2); to('boxZ', st >= 1 ? -3.7 : -2.7, 2); to('lid', W.lidTo, 9); to('shake', 0, 2.2); to('full', 0, 1.2); to('link', W.linkTo || 0, .8); to('beat', 0, 6);
+    to('day', st + (st === 1 ? .55 * R.concert : 0), .9); to('open', st === 2 ? 1 : 0, 1.1); to('rise', st >= 1 || W.down && IDS.some(id => toys[id].pad != null) ? 1 : 0, 2); to('boxZ', st >= 1 ? -3.7 : -2.7, 2); to('lid', W.lidTo, 9); to('shake', 0, 2.2); to('full', 0, 1.2); to('link', W.linkTo || 0, .8); to('beat', 0, 6);
     W.spin += dt * .12 * W.rise;
     // 灯る前の電球も、ビーズが入るたびに少しずつ明るくする。進んでいることが見えるように
     for (let i = 0; i < 16; i++) { const v = W.lampOn[i] || (st === 1 && i === R.lamps ? .08 + .55 * R.lampFill : 0); W.lampHit[i] *= Math.exp(-dt * 6); W.lamps[i] += (Math.min(1, v + W.lampHit[i] * .35) - W.lamps[i]) * (1 - Math.exp(-dt * 9)); }

@@ -74,7 +74,7 @@
       for (let j = 0; j < 5; j++) {
         P.push([]);
         for (let i = 0; i <= n; i++) {
-          const a = i / n * 2 - 1, top = RIM[side](a), y = [top - .001, top + .014, top - .004, top - .1, top - .175 - (i % 2 ? .055 : 0)][j], out = [-.014, .008, .028, .036, .052][j];
+          const a = i / n * 2 - 1, top = RIM[side](a), y = [top - .001, top + .014, top - .004, top - .1, top - .175 - (i % 2 ? .055 : 0)][j], out = [-.014, .008, .028, .036, .052][j] + (crush && j > 1 ? .03 : 0);
           P[j].push(at(side, a, y, out + .006 * (j > 2 ? rnd(side + 5, i % n ? i : 0, j) : 0)));
         }
       }
@@ -106,7 +106,7 @@
     r: .6, h: 1.35,
     build() { const f = Face.parts(S); for (const k in f) bend(f[k].mesh); return { body: { mesh: bag(false) }, crush: { mesh: bag(true) }, wheel: { mesh: wheel() }, ...f }; },
     pose(st) {
-      const w = st.awake, hit = clamp(st.hit, -1, 1), on = { glow: st.hot * .55 }, press = Math.max(0, hit), puff = Math.max(0, -hit);
+      const w = st.awake, hit = clamp(st.hit, -1, 1), on = { glow: st.hot * .22 }, press = Math.max(0, hit), puff = Math.max(0, -hit);
       const br = Math.sin(st.t * 1.5 + st.seed), idle = Math.sin(st.t * 2.6 + st.seed) * w;
       const tall = mix(.9 + .025 * br, 1 + .012 * idle, w) * (1 - .3 * press + .1 * puff) * (1 + .07 * st.beat), crush = press > .3;
       const wide = (1 + (1 - w) * (.04 - .012 * br)) * (1 + .1 * press + .05 * puff - .03 * st.beat);

@@ -33,7 +33,7 @@
       return { body: { mesh: body() }, skin: { mesh: skin([[R - .005, 0], [.5, .018], [.4, .034], [.375, .037], [.2, .052], [.001, .058]]) }, dent: { mesh: skin([[R - .005, 0], [.5, -.016], [.4, -.065], [.375, -.08], [.2, -.165], [.001, -.195]]) }, stick: { mesh: stick() }, ...f };
     },
     pose(st) {
-      const w = st.awake, hit = clamp(st.hit, -1, 1), on = { glow: st.hot * .5 }, br = Math.sin(st.t * 1.5 + st.seed), idle = Math.sin(st.t * 3 + st.seed) * w, hop = Math.sin(st.beat * Math.PI);
+      const w = st.awake, hit = clamp(st.hit, -1, 1), on = { glow: st.hot * .35 }, br = Math.sin(st.t * 1.5 + st.seed), idle = Math.sin(st.t * 3 + st.seed) * w, hop = Math.sin(st.beat * Math.PI);
       const tall = mix(.95 + .018 * br, 1, w) * (1 - .13 * hit) * (1 + .05 * st.beat), wide = (1 + (1 - w) * (.02 - .008 * br)) * (1 + .06 * hit);
       const lean = .03 * idle + .04 * (1 - w) + .06 * hit * Math.cos(st.seed * 1.7);
       const b = M4.mul(M4.trs(0, Math.abs(Math.sin(lean)) * .62 * wide + .12 * hop, 0, 0, 0, lean), M4.trs(0, 0, 0, 0, 0, 0, wide, tall, wide));
