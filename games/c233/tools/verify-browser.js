@@ -119,12 +119,12 @@ const pick = s => ({ outcome: s.outcome, steps: s.steps, fired: s.fired.join('>'
     await p.waitForTimeout(200); await H.shot('12-stage3-chain-midway.png');
     s = await H.toResult(); seq.push(['s3 run', pick(s)]);
     await H.shot('13-stage3-HAT_ON.png');
-    // 記録の掲示板と山を見る（カメラを掲示板側へ1本指ドラッグで回す）
+    // 記録の掲示板を見る（カメラを掲示板側へ1本指ドラッグで回す）
     await T.tap(await H.btn('.rbtns .btn:nth-child(2)')); await H.adv(3); await p.waitForTimeout(300);
     s = await H.st(); seq.push(['s3 retry (heap sweep)', pick(s)]);
     const c0 = { x: 600, y: 300 };
     await T.drag(c0, { x: 860, y: 230 }, 20); await H.adv(1.5); await p.waitForTimeout(200);
-    await H.shot('14-board-and-heap.png');
+    await H.shot('14-board-after-drag.png');
     s = await H.st(); seq.push(['camera after drag', { camera: s.camera }]);
     rec({ case: 'journey', seq, errors: errs });
     await ctx.close();

@@ -1,0 +1,663 @@
+[
+ {
+  "case": "trio",
+  "hold30s": {
+   "outcome": "MISS",
+   "trash": {
+    "x": 14,
+    "z": 4,
+    "landed": true
+   },
+   "mode": "result"
+  },
+  "input": {
+   "kind": "ball",
+   "cell": [
+    10,
+    8
+   ],
+   "dropPx": [
+    383,
+    681
+   ],
+   "fromTilePx": [
+    561,
+    778
+   ]
+  },
+  "placed": [
+   {
+    "kind": "ball",
+    "x": 10,
+    "z": 8,
+    "o": 3
+   }
+  ],
+  "before": {
+   "litter": 0,
+   "heap": 0,
+   "records": 0
+  },
+  "after": {
+   "outcome": "MISS",
+   "steps": 3,
+   "fired": "ball>seller>trash",
+   "trash": {
+    "x": 14,
+    "z": 4,
+    "landed": true
+   },
+   "foul": null,
+   "litter": 1,
+   "heap": 0,
+   "records": 0,
+   "resultShown": true,
+   "nextButton": false,
+   "placements": [
+    {
+     "kind": "ball",
+     "x": 10,
+     "z": 8,
+     "o": 3
+    }
+   ]
+  },
+  "shot": "03-trio-x10-MISS.png",
+  "errors": []
+ },
+ {
+  "case": "trio",
+  "hold30s": {
+   "outcome": "HAT_ON",
+   "trash": {
+    "x": 12,
+    "z": 2,
+    "landed": true
+   },
+   "mode": "result"
+  },
+  "input": {
+   "kind": "ball",
+   "cell": [
+    12,
+    8
+   ],
+   "dropPx": [
+    579,
+    692
+   ],
+   "fromTilePx": [
+    561,
+    778
+   ]
+  },
+  "placed": [
+   {
+    "kind": "ball",
+    "x": 12,
+    "z": 8,
+    "o": 3
+   }
+  ],
+  "before": {
+   "litter": 0,
+   "heap": 0,
+   "records": 0
+  },
+  "after": {
+   "outcome": "HAT_ON",
+   "steps": 3,
+   "fired": "ball>pigeons>trash",
+   "trash": {
+    "x": 12,
+    "z": 2,
+    "landed": true
+   },
+   "foul": null,
+   "litter": 0,
+   "heap": 0,
+   "records": 2,
+   "resultShown": true,
+   "nextButton": true,
+   "placements": [
+    {
+     "kind": "ball",
+     "x": 12,
+     "z": 8,
+     "o": 3
+    }
+   ]
+  },
+  "shot": "04-trio-x12-HAT_ON.png",
+  "errors": []
+ },
+ {
+  "case": "trio",
+  "hold30s": {
+   "outcome": "FIZZLE",
+   "trash": null,
+   "mode": "result"
+  },
+  "input": {
+   "kind": "ball",
+   "cell": [
+    14,
+    8
+   ],
+   "dropPx": [
+    777,
+    702
+   ],
+   "fromTilePx": [
+    561,
+    778
+   ]
+  },
+  "placed": [
+   {
+    "kind": "ball",
+    "x": 14,
+    "z": 8,
+    "o": 3
+   }
+  ],
+  "before": {
+   "litter": 0,
+   "heap": 0,
+   "records": 0
+  },
+  "after": {
+   "outcome": "FIZZLE",
+   "steps": 1,
+   "fired": "ball",
+   "trash": null,
+   "foul": null,
+   "litter": 1,
+   "heap": 0,
+   "records": 0,
+   "resultShown": true,
+   "nextButton": false,
+   "placements": [
+    {
+     "kind": "ball",
+     "x": 14,
+     "z": 8,
+     "o": 3
+    }
+   ]
+  },
+  "shot": "05-trio-x14-FIZZLE.png",
+  "errors": []
+ },
+ {
+  "case": "extra",
+  "placed": [
+   {
+    "kind": "ball",
+    "x": 11,
+    "z": 8,
+    "o": 3
+   },
+   {
+    "kind": "domino",
+    "x": 11,
+    "z": 2,
+    "o": 0
+   }
+  ],
+  "after": {
+   "outcome": "FOUL",
+   "steps": 2,
+   "fired": "ball>domino",
+   "trash": null,
+   "foul": {
+    "t": 3.6482352941176472,
+    "src": 28,
+    "eff": "hit",
+    "via": "bump"
+   },
+   "litter": 1,
+   "heap": 0,
+   "records": 0,
+   "resultShown": true,
+   "nextButton": false,
+   "placements": [
+    {
+     "kind": "ball",
+     "x": 11,
+     "z": 8,
+     "o": 3
+    },
+    {
+     "kind": "domino",
+     "x": 11,
+     "z": 2,
+     "o": 0
+    }
+   ]
+  },
+  "shot": "06-FOUL.png",
+  "errors": []
+ },
+ {
+  "case": "extra",
+  "placed": [
+   {
+    "kind": "ball",
+    "x": 13,
+    "z": 8,
+    "o": 3
+   },
+   {
+    "kind": "domino",
+    "x": 13,
+    "z": 4,
+    "o": 2
+   }
+  ],
+  "after": {
+   "outcome": "WRONG_HEAD",
+   "steps": 3,
+   "fired": "ball>domino>trash",
+   "trash": {
+    "x": 10,
+    "z": 4,
+    "landed": true
+   },
+   "foul": null,
+   "litter": 1,
+   "heap": 0,
+   "records": 0,
+   "resultShown": true,
+   "nextButton": false,
+   "placements": [
+    {
+     "kind": "ball",
+     "x": 13,
+     "z": 8,
+     "o": 3
+    },
+    {
+     "kind": "domino",
+     "x": 13,
+     "z": 4,
+     "o": 2
+    }
+   ]
+  },
+  "shot": "07-WRONG_HEAD.png",
+  "errors": []
+ },
+ {
+  "case": "extra",
+  "placed": [
+   {
+    "kind": "can",
+    "x": 6,
+    "z": 8,
+    "o": 0
+   },
+   {
+    "kind": "ball",
+    "x": 9,
+    "z": 8,
+    "o": 0
+   },
+   {
+    "kind": "alarm",
+    "x": 1,
+    "z": 0,
+    "o": 0
+   },
+   {
+    "kind": "skate",
+    "x": 6,
+    "z": 1,
+    "o": 1
+   }
+  ],
+  "after": {
+   "outcome": "HAT_SHORT",
+   "steps": 9,
+   "fired": "alarm>jogger>skate>can>napper>ball>dog>pigeons>trash",
+   "trash": {
+    "x": 12,
+    "z": 2,
+    "landed": true
+   },
+   "foul": null,
+   "litter": 1,
+   "heap": 0,
+   "records": 0,
+   "resultShown": true,
+   "nextButton": false,
+   "placements": [
+    {
+     "kind": "can",
+     "x": 6,
+     "z": 8,
+     "o": 0
+    },
+    {
+     "kind": "ball",
+     "x": 9,
+     "z": 8,
+     "o": 0
+    },
+    {
+     "kind": "alarm",
+     "x": 1,
+     "z": 0,
+     "o": 0
+    },
+    {
+     "kind": "skate",
+     "x": 6,
+     "z": 1,
+     "o": 1
+    }
+   ]
+  },
+  "shot": "08-HAT_SHORT-s3.png",
+  "errors": []
+ },
+ {
+  "case": "journey",
+  "seq": [
+   [
+    "s1 run1",
+    {
+     "outcome": "MISS",
+     "steps": 3,
+     "fired": "ball>seller>trash",
+     "trash": {
+      "x": 14,
+      "z": 4,
+      "landed": true
+     },
+     "foul": null,
+     "litter": 1,
+     "heap": 0,
+     "records": 0,
+     "resultShown": true,
+     "nextButton": false,
+     "placements": [
+      {
+       "kind": "ball",
+       "x": 10,
+       "z": 8,
+       "o": 3
+      }
+     ]
+    }
+   ],
+   [
+    "s1 retry",
+    {
+     "outcome": null,
+     "steps": 0,
+     "fired": "",
+     "trash": null,
+     "foul": null,
+     "litter": 1,
+     "heap": 1,
+     "records": 0,
+     "resultShown": false,
+     "nextButton": false,
+     "placements": [
+      {
+       "kind": "ball",
+       "x": 10,
+       "z": 8,
+       "o": 3
+      }
+     ]
+    }
+   ],
+   [
+    "s1 run2",
+    {
+     "outcome": "HAT_ON",
+     "steps": 3,
+     "fired": "ball>pigeons>trash",
+     "trash": {
+      "x": 12,
+      "z": 2,
+      "landed": true
+     },
+     "foul": null,
+     "litter": 1,
+     "heap": 1,
+     "records": 2,
+     "resultShown": true,
+     "nextButton": true,
+     "placements": [
+      {
+       "kind": "ball",
+       "x": 12,
+       "z": 8,
+       "o": 3
+      }
+     ]
+    }
+   ],
+   [
+    "s2 loaded",
+    {
+     "outcome": null,
+     "steps": 0,
+     "fired": "",
+     "trash": null,
+     "foul": null,
+     "litter": 1,
+     "heap": 2,
+     "records": 2,
+     "resultShown": false,
+     "nextButton": false,
+     "placements": []
+    }
+   ],
+   [
+    "s2 placed",
+    {
+     "outcome": null,
+     "steps": 0,
+     "fired": "",
+     "trash": null,
+     "foul": null,
+     "litter": 1,
+     "heap": 2,
+     "records": 2,
+     "resultShown": false,
+     "nextButton": false,
+     "placements": [
+      {
+       "kind": "bucket",
+       "x": 7,
+       "z": 8,
+       "o": 0
+      },
+      {
+       "kind": "ball",
+       "x": 9,
+       "z": 8,
+       "o": 0
+      }
+     ]
+    }
+   ],
+   [
+    "s2 run",
+    {
+     "outcome": "HAT_ON",
+     "steps": 6,
+     "fired": "bucket>napper>ball>dog>pigeons>trash",
+     "trash": {
+      "x": 12,
+      "z": 2,
+      "landed": true
+     },
+     "foul": null,
+     "litter": 1,
+     "heap": 2,
+     "records": 6,
+     "resultShown": true,
+     "nextButton": true,
+     "placements": [
+      {
+       "kind": "bucket",
+       "x": 7,
+       "z": 8,
+       "o": 0
+      },
+      {
+       "kind": "ball",
+       "x": 9,
+       "z": 8,
+       "o": 0
+      }
+     ]
+    }
+   ],
+   [
+    "s3 loaded",
+    {
+     "outcome": null,
+     "steps": 0,
+     "fired": "",
+     "trash": null,
+     "foul": null,
+     "litter": 1,
+     "heap": 4,
+     "records": 6,
+     "resultShown": false,
+     "nextButton": false,
+     "placements": []
+    }
+   ],
+   [
+    "s3 placed",
+    {
+     "outcome": null,
+     "steps": 0,
+     "fired": "",
+     "trash": null,
+     "foul": null,
+     "litter": 1,
+     "heap": 4,
+     "records": 6,
+     "resultShown": false,
+     "nextButton": false,
+     "placements": [
+      {
+       "kind": "bucket",
+       "x": 2,
+       "z": 0,
+       "o": 1
+      },
+      {
+       "kind": "can",
+       "x": 7,
+       "z": 8,
+       "o": 0
+      },
+      {
+       "kind": "ball",
+       "x": 9,
+       "z": 8,
+       "o": 0
+      }
+     ]
+    }
+   ],
+   [
+    "s3 run",
+    {
+     "outcome": "HAT_ON",
+     "steps": 11,
+     "fired": "bucket>jogger>vendor>fountain>pigeons>can>napper>ball>dog>pigeons>trash",
+     "trash": {
+      "x": 12,
+      "z": 2,
+      "landed": true
+     },
+     "foul": null,
+     "litter": 1,
+     "heap": 4,
+     "records": 14,
+     "resultShown": true,
+     "nextButton": false,
+     "placements": [
+      {
+       "kind": "bucket",
+       "x": 2,
+       "z": 0,
+       "o": 1
+      },
+      {
+       "kind": "can",
+       "x": 7,
+       "z": 8,
+       "o": 0
+      },
+      {
+       "kind": "ball",
+       "x": 9,
+       "z": 8,
+       "o": 0
+      }
+     ]
+    }
+   ],
+   [
+    "s3 retry (heap sweep)",
+    {
+     "outcome": null,
+     "steps": 0,
+     "fired": "",
+     "trash": null,
+     "foul": null,
+     "litter": 1,
+     "heap": 7,
+     "records": 14,
+     "resultShown": false,
+     "nextButton": false,
+     "placements": [
+      {
+       "kind": "bucket",
+       "x": 2,
+       "z": 0,
+       "o": 1
+      },
+      {
+       "kind": "can",
+       "x": 7,
+       "z": 8,
+       "o": 0
+      },
+      {
+       "kind": "ball",
+       "x": 9,
+       "z": 8,
+       "o": 0
+      }
+     ]
+    }
+   ],
+   [
+    "camera after drag",
+    {
+     "camera": {
+      "x": -29.635301319700392,
+      "y": 21.75839343980811,
+      "z": -3.153575258632415,
+      "yaw": -1.6899999999997777,
+      "pitch": 0.629583577224914,
+      "dist": 36.953276951503845
+     }
+    }
+   ]
+  ],
+  "errors": []
+ }
+]
