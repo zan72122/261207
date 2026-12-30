@@ -1,5 +1,6 @@
 // 盤面モジュールの試験。src/board.js の判定を信用せず、別の書き方の検証器と突き合わせる。
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
 import * as B from '../src/board.js';
 import { POOL } from '../src/pool.js';
 
@@ -61,5 +62,6 @@ assert.equal(caught, 1600); console.log(`手がかりと中身が食い違う盤
 
 // 本編プールを両方の検証器で全数確認
 let pool = 0;
-POOL.forEach((rows, id) => rows.forEach((r) => { const b = B.unpack(id, r); assert(B.shippable(b)); assert(solve2(b)); pool++; }));
-console.log(`本編プール: ${pool} 枚すべて、検証器2本で可解・隠れなし・形も正しい`);
+POOL.forEach((rows, id) => rows.forEach((r) => { const b = B.unpack(id, r); assert(B.shippable(b)); assert(B.friendly(b)); assert(solve2(b)); pool++; }));
+console.log(`本編プール: ${pool} 枚すべて、検証器2本で可解・隠れなし・形も正しい・5歳児向けの条件も満たす`);
+writeFileSync(new URL('../data/test-board.json', import.meta.url), JSON.stringify({ boards: n, solvable: agreeYes, duplicated: twins, tampered: caught, pool }));

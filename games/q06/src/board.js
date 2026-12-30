@@ -230,6 +230,27 @@ export function generateForward(stage, seed, cost = newCost()) {
   }
 }
 
+// ---- 比較実験だけで使う: 工夫したランダム -----------------------------------------
+// 目印を残したまま砂山だけを30回まで引き直し、だめと分かった所で見切る。手がかりも要る分だけ作る。
+// 「素直に書いたランダム」が不当に遅いのではないかを確かめるための対照。
+export function generateRedraw(stage, seed, cost = newCost(), { visible = true, tries = 30 } = {}) {
+  const rng = makeRng(seed), n = stage.kinds.length, all = n + stage.decoys;
+  for (;;) {
+    const landmarks = scatterLandmarks(stage, rng, cost), cells = freeCells(stage, landmarks);
+    for (let t = 0; t < tries; t++) {
+      cost.boards++; rng.shuffle(cells);
+      const spots = cells.slice(0, all);
+      if (visible && spots.some((q) => isHidden(landmarks, q, cost))) continue;
+      let ok = true;
+      for (let i = 0; ok && i < n; i++) {
+        const clue = makeClue(landmarks, spots[i], stage.kinds[i]);
+        ok = !clueIsEmpty(clue); for (let j = i + 1; ok && j < all; j++) if (fits(clue, landmarks, spots[j], cost)) ok = false;
+      }
+      if (ok) return assemble(stage, landmarks, spots.slice(0, n), spots.slice(n), 'redraw', seed);
+    }
+  }
+}
+
 // ---- 検証器: 手がかりだけで掘るプレイヤー ---------------------------------------
 // 受け取るのは「見えている物」と「掘ったら出てくる物」だけ。推測では掘らない。
 // 候補がちょうど1つのときだけ掘り、宝箱に着けば可解。生成方式の印(method)は見ない。
