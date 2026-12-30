@@ -17,12 +17,12 @@ const RAIN = 45, RAIN_EVERY = 6, PI = Math.PI, now = () => performance.now();
 const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const quant = (a, q) => { if (!a.length) return NaN; const s = Float64Array.from(a).sort(), k = (s.length - 1) * q, i = Math.floor(k); return s[i] + (s[Math.min(s.length - 1, i + 1)] - s[i]) * (k - i); };
 
-// ================================================================ 粒子：実際の演出（src/fx.js）の主な9種を写した混ぜ方。割合の合計は1
+// ================================================================ 粒子：実際の演出（src/fx.js）の主な9種を写した混ぜ方。割合の合計は1。1粒あたりの塗る面積も、満杯の祝いの実測（約4100px²）にそろえてある
 const CREAM = [0.97, 0.04, 92], GOLD = [0.88, 0.15, 88], MOON = [0.96, 0.07, 98], RAINBOW = [[0.74, 0.19, 12], [0.80, 0.16, 55], [0.91, 0.16, 98], [0.86, 0.17, 150], [0.82, 0.13, 215], [0.72, 0.16, 268]];
 const glitter = u => (1 - u) * (0.45 + 0.55 * Math.abs(Math.sin(u * PI * 5))), soft = u => Math.min(1, u * 5) * Math.min(1, (1 - u) * 2.5);
 export const MIX = [
   // 名前, 割合, 定義
-  ['burst', 0.20, { add: 0.45, init: [life(34, 62), size(16, 36), zone(30), speed(3, 10, 'out'), color([GOLD, CREAM], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.08, 0.08)], act: [gravity(0.07), drag(0.055), grow(0.1, 1, 'early'), fade(0, 1, glitter)] }],
+  ['burst', 0.17, { add: 0.45, init: [life(34, 62), size(16, 36), zone(30), speed(3, 10, 'out'), color([GOLD, CREAM], { keep: 0.3 }), shape('sparkle', 'sparkle', 'dot'), spin(-0.08, 0.08)], act: [gravity(0.07), drag(0.055), grow(0.1, 1, 'early'), fade(0, 1, glitter)] }],
   ['tail', 0.18, { add: 0.65, init: [life(20, 32), size(18, 27), speed(0, 0.35), color([CREAM, MOON], { keep: 0.2 }), shape('dot')], act: [fade(0.8, 0), grow(1, 0.12)] }],
   ['fw', 0.16, { add: 0.75, stretch: 0.8, init: [life(48, 78), size(14, 20), speed(6, 12.5), color(RAINBOW), shape('streak')], act: [drag(0.052), gravity(0.045), colorTo([MOON]), fade(1, 0, 'late'), grow(0.35, 1, 'early')] }],
   ['petal', 0.13, { add: 0, init: [life(140, 230), size(26, 46), zone(60, 20), speed(6, 21, PI * 0.3, PI * 0.7), color(RAINBOW), shape('petal'), spin(-0.05, 0.05)], act: [gravity(0.055), drag(0.028), drift(34, 95), fade(1, 0, 'late'), grow(0.3, 1, 'early')] }],
@@ -30,7 +30,7 @@ export const MIX = [
   ['conf', 0.10, { add: 0, init: [life(200, 280), size(20, 36), speed(0.5, 3, -PI * 0.7, -PI * 0.3), color(RAINBOW), shape('petal', 'petal', 'petal', 'heart'), spin(-0.07, 0.07)], act: [gravity(0.055), drag(0.014), drift(30, 90), fade(1, 0, 'late')] }],
   ['bub', 0.06, { add: 0.15, init: [life(70, 130), size(18, 58), speed(1.8, 5, PI * 0.42, PI * 0.58), color(RAINBOW), shape('bubble')], act: [drift(12, 70), grow(0, 1, 'early'), fade(1, 0, 'late')] }],
   ['wisp', 0.04, { add: 0.7, init: [life(46, 70), size(20, 26), speed(3, 6, PI * 0.15, PI * 0.85), color([CREAM]), shape('dot')], act: [attract(0.0004, 0.9), swirl(0.0004), fade(1, 0.5), grow(1, 0.6)] }],
-  ['glow', 0.01, { add: 0.9, init: [life(14, 22), size(200, 230), color([[0.90, 0.10, 85]]), shape('dot')], act: [fade(0.75, 0, 'out'), grow(0.35, 1, 'out')] }],
+  ['glow', 0.04, { add: 0.9, init: [life(14, 22), size(200, 230), color([[0.90, 0.10, 85]]), shape('dot')], act: [fade(0.75, 0, 'out'), grow(0.35, 1, 'out')] }],
 ];
 // いつも「ちょうど N 個」生きている噴水。死んだ分を毎歩、12個ずつ あちこちから補充する（本物の演出も十数個ずつの小さな爆発の集まり）
 export class Flow {
@@ -94,7 +94,9 @@ class Pile {
 // ================================================================ 1コマ
 export class Rig {
   constructor(canvas, { cap = 40000, vw = 64, vh = 48, dpr = 1 } = {}) {
-    this.draw = new Renderer(canvas); this.B = new BodyPass(this.draw); this.pp = new ParticlePass(this.draw, cap); this.pile = new Pile(); this.flows = new Map(); this.cap = cap;
+    this.draw = new Renderer(canvas); const gl = this.draw.gl, dr = gl.drawArraysInstanced.bind(gl); this.light = false;
+    gl.drawArraysInstanced = (a, b, c, n) => dr(a, b, c, this.light && n > 1 ? 1 : n);           // light: 命令も転送もそのまま、GPU 側の仕事だけ1個分に減らす（主スレッドの時間だけを濁りなく測るため）
+    this.B = new BodyPass(this.draw); this.pp = new ParticlePass(this.draw, cap); this.pile = new Pile(); this.flows = new Map(); this.cap = cap;
     this.cam = { x: 0, y: 571, s: 1 }; this.size(vw, vh, dpr); this.o = { pattern: 0, lit: 0, eye: 0, ao: 0, squash: 0, seed: 0, scale: 1, look: null }; this.px1 = new Uint8Array(4);
     this.env = { key: [1, 0.95, 0.85], keyDir: [-0.4, 0.7, 0.6], sky: [0.5, 0.6, 0.8], ground: [0.35, 0.3, 0.3], shadow: [0.08, 0.06, 0.16], glow: 0.4 }; this.t = 0; this.back = null;
     const seed = this.seed = new Float32Array(2000), R = rng(5); for (let i = 0; i < 2000; i++) seed[i] = R();
@@ -185,12 +187,12 @@ async function start(root) {
   const strip = el('div', `position:absolute;left:0;right:0;top:0;padding:12px 22px;background:${C.surf};font-variant-numeric:tabular-nums`); root.append(strip); const tell = (p, s) => { strip.innerHTML = `<b>${s}</b><div style="height:7px;border-radius:4px;background:${C.line};margin-top:6px"><div style="height:7px;border-radius:4px;width:${(p * 100).toFixed(0)}%;background:${C.btn}"></div></div>`; };
   tell(0, '画面の更新の速さを調べています'); await nap(300); const gap = await refresh(), hz = Math.round(1000 / gap), fps = hz > 90 ? 120 : 60, L = LIMITS[fps];
   // 1) 主スレッドの表（小さな画面に描いて、塗る時間を除く）
-  const rig = new Rig(cv, { cap: 60000 }), nB = [0, 300, 600, 900], nP = [0, 3000, 6000, 12000, 20000, 40000], cells = []; let k = 0; const total = 2 * nB.length * nP.length;
+  const rig = new Rig(cv, { cap: 60000 }); rig.light = true; const nB = [0, 300, 600, 900], nP = [0, 3000, 6000, 12000, 20000, 40000], cells = []; let k = 0; const total = 2 * nB.length * nP.length;
   for (const m of nP) { tell(0.02, `準備しています（粒子 ${num(m)} 個）`); await nap(); if (m) rig.flow(m); }
   for (const s of ['rain', 'shake']) for (const n of nB) { if (n) { tell(0.03 + 0.4 * k / total, `${n}個の山を作っています`); await nap(); rig.pile.build(n, s); }
     for (const m of nP) { k++; if (!n && s === 'shake') { cells.push({ ...cells.find(c => !c.n && c.m === m), state: s }); continue; } tell(0.03 + 0.4 * k / total, `主スレッドの時間：物体 ${n}個（${STATES[s]}）＋ 粒子 ${num(m)}個`); await nap(); cells.push(rig.cell(n, s, m, { frames: 80, min: 30, budget: 500 })); } }
   // 2) 本物の大きさで登る（塗る時間も含む）
-  const W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1); rig.size(W, H, D); rig.back = backdrop(rig.draw); const ups = [], plan = [[600, 'rain'], [600, 'shake'], [0, 'sleep']];
+  const W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1); rig.light = false; rig.size(W, H, D); rig.back = backdrop(rig.draw); const ups = [], plan = [[600, 'rain'], [600, 'shake'], [0, 'sleep']];
   for (let i = 0; i < plan.length; i++) { const [n, s] = plan[i]; tell(0.45 + 0.18 * i, `${n}個の山を作っています`); await nap(); ups.push(await climb(rig, n, s, gap, (q, log) => tell(0.45 + 0.18 * (i + Math.min(1, log.length / 16)), `コマ落ちを探しています：物体 ${n}個${n ? `（${STATES[s]}）` : ''} ＋ 粒子 ${num(q.m)}個　遅れたコマ ${(q.late * 100).toFixed(0)}%`))); }
   cv.remove(); root.style.pointerEvents = 'auto'; const res = { hz, fps, screen: [W, H, D], ua: navigator.userAgent, cells, ups }; window.__limit.result = res; report(root, res, L); return res;
 }
@@ -216,4 +218,4 @@ function report(root, R, L) {
   box.innerHTML = h;
 }
 
-if (typeof window !== 'undefined') { window.__limit = { Rig, Flow, Pile, probe, quant, crossing, climb, refresh, backdrop, BODIES, PARTS, result: null, start: () => document.querySelector('button').click() }; page(); }
+if (typeof window !== 'undefined') { window.__limit = { Rig, Flow, Pile, probe, coverage, quant, crossing, climb, refresh, backdrop, BODIES, PARTS, result: null, start: () => document.querySelector('button').click() }; page(); }

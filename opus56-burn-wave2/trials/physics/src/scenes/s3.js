@@ -87,17 +87,17 @@ function moon(R) {
   // 丸みの陰：右下へ、桃 → すみれ
   g.globalCompositeOperation = 'multiply'; q = g.createRadialGradient(c + lx * r * .42, c + ly * r * .42, r * .55, c + lx * r * .30, c + ly * r * .30, r * 1.42); q.addColorStop(0, ok(.99, .015, 90, 0)); q.addColorStop(.40, ok(.93, .06, 60, .5)); q.addColorStop(.68, ok(.82, .11, 25, .85)); q.addColorStop(1, ok(.58, .16, 335, 1));
   g.fillStyle = q; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-atop';
-  // ---- 眠る顔
-  const ey = c - r * .06, ex = r * .235, ink = [.44, .105, 28];
+  // ---- 眠る顔（満杯の山に隠れないよう、やや上に）
+  const fy = c - r * .10, ey = fy - r * .06, ex = r * .235, ink = [.44, .105, 28];
   for (const s of [-1, 1]) {
-    puff(g, c + s * r * .37, c + r * .115, r * .17, [.76, .165, 18], .72, .78); puff(g, c + s * ex, ey - r * .03, r * .15, [.90, .10, 60], .55, .7);
+    puff(g, c + s * r * .37, fy + r * .115, r * .17, [.76, .165, 18], .72, .78); puff(g, c + s * ex, ey - r * .03, r * .15, [.90, .10, 60], .55, .7);
     const E = (w, a, cc) => { g.strokeStyle = col(cc, a); g.lineWidth = w; g.beginPath(); g.moveTo(c + s * ex - r * .098, ey - r * .008); g.quadraticCurveTo(c + s * ex, ey + r * .105, c + s * ex + r * .098, ey - r * .008); g.stroke(); };
     E(30, .10, [.66, .14, 35]); E(17, 1, ink); g.lineWidth = 11; g.strokeStyle = col(ink);
     for (const [k, l] of [[.62, .055], [1, .05]]) { const px = c + s * (ex + r * .098 * k), py = ey + (k === 1 ? -r * .004 : r * .036); g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + s * r * l * .5, py + r * l * .35, px + s * r * l, py + r * l * .35); g.stroke(); }
-    for (let i = 0; i < 2; i++) puff(g, c + s * r * .37 - 26 + i * 44, c + r * .085, 13, [.98, .03, 60], .55);
+    for (let i = 0; i < 2; i++) puff(g, c + s * r * .37 - 26 + i * 44, fy + r * .085, 13, [.98, .03, 60], .55);
   }
-  g.strokeStyle = col(ink); g.lineWidth = 15; g.beginPath(); g.moveTo(c - r * .068, c + r * .125); g.quadraticCurveTo(c, c + r * .205, c + r * .068, c + r * .125); g.stroke();
-  puff(g, c, c + r * .245, r * .09, [.76, .14, 40], .25, .4);
+  g.strokeStyle = col(ink); g.lineWidth = 15; g.beginPath(); g.moveTo(c - r * .068, fy + r * .125); g.quadraticCurveTo(c, fy + r * .205, c + r * .068, fy + r * .125); g.stroke();
+  puff(g, c, fy + r * .245, r * .09, [.76, .14, 40], .25, .4);
   // 縁の光：左上はクリーム、右下は星雲の照り返し
   q = g.createRadialGradient(c - lx * r * .07, c - ly * r * .07, r * .93, c - lx * r * .07, c - ly * r * .07, r * 1.07); q.addColorStop(0, ok(.99, .035, 100, 0)); q.addColorStop(1, ok(.99, .035, 100, .95)); g.fillStyle = q; g.fillRect(0, 0, S, S);
   q = g.createRadialGradient(c + lx * r * .06, c + ly * r * .06, r * .94, c + lx * r * .06, c + ly * r * .06, r * 1.06); q.addColorStop(0, ok(.86, .13, 350, 0)); q.addColorStop(1, ok(.88, .12, 345, .9)); g.fillStyle = q; g.fillRect(0, 0, S, S);
@@ -119,11 +119,14 @@ function gem(R, hue, n) {                              // 宝石のような丸�
   F(I, [.88, .09, hue - 8]); puff(g, c - 10, c - 14, 34, [.98, .035, 90], .85); puff(g, c + 26, c + 32, 46, [.80, .13, hue + 50], .5);
   g.lineCap = 'round'; g.strokeStyle = ok(.98, .03, 90, .85); g.lineWidth = 6; g.beginPath(); g.arc(c, c, c * .72, -2.75, -2.0); g.stroke(); g.beginPath(); g.arc(c, c, c * .72, -1.85, -1.78); g.stroke(); return m;
 }
-function ringFront(R) {                                // 輪の手前半分（奥半分は 180°回して使う）
-  const w = 512, h = 110, m = mk(w, h), g = m.getContext('2d'), k = .37; g.scale(1, k);
-  const B = [[250, 236, [.80, .12, 330]], [236, 214, [.90, .08, 60]], [213, 204, [.72, .13, 300]], [200, 176, [.86, .09, 190]], [176, 162, [.78, .12, 220]], [158, 148, [.90, .09, 85]]];
-  for (const [o, i, cc] of B) for (let r = o; r > i; r -= 2) { const v = (R() - .5) * .07, q = g.createLinearGradient(6, 0, w - 6, 0); q.addColorStop(0, col([cc[0] - .22, cc[1] + .02, cc[2] + 12])); q.addColorStop(.45, col([cc[0] + v, cc[1], cc[2]])); q.addColorStop(.72, col([Math.min(.98, cc[0] + .08 + v), cc[1] * .8, cc[2] - 8])); q.addColorStop(1, col([cc[0] - .06, cc[1], cc[2]])); g.strokeStyle = q; g.lineWidth = 2.7; g.beginPath(); g.arc(256, 0, r, 0, Math.PI); g.stroke(); }
-  return m;
+function ringFull(R) {                                 // 惑星の輪。奥はだんだん暗く、惑星に隠れる所だけ抜いてある（1枚で前後が成り立ち、継ぎ目が出ない）
+  const w = 512, h = 208, cy = 104, m = mk(w, h), g = m.getContext('2d'), k = .37; g.save(); g.translate(256, cy); g.scale(1, k);
+  const B = [[246, 233, [.80, .12, 330]], [233, 212, [.90, .08, 60]], [211, 203, [.72, .13, 300]], [199, 176, [.86, .09, 190]], [176, 162, [.78, .12, 220]], [158, 148, [.90, .09, 85]]];
+  const sw = (cc, v, r, lw) => { const q = g.createLinearGradient(-250, 0, 250, 0); q.addColorStop(0, col([cc[0] - .16, cc[1] + .02, cc[2] + 12])); q.addColorStop(.4, col([cc[0] + v, cc[1], cc[2]])); q.addColorStop(.74, col([Math.min(.98, cc[0] + .08 + v), cc[1] * .8, cc[2] - 8])); q.addColorStop(1, col([cc[0] - .04, cc[1], cc[2]])); g.strokeStyle = q; g.lineWidth = lw; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); };
+  for (const [o, i, cc] of B) { sw(cc, 0, (o + i) / 2, o - i); for (let r = o - 4; r > i + 3; r -= 6) sw(cc, (R() - .5) * .10, r, 3.4); }
+  g.restore(); g.globalCompositeOperation = 'source-atop'; let q = g.createLinearGradient(0, cy - 92, 0, cy + 60); q.addColorStop(0, ok(.30, .14, 290, .72)); q.addColorStop(.45, ok(.32, .14, 295, .46)); q.addColorStop(.75, ok(.35, .14, 300, .12)); q.addColorStop(1, ok(.35, .14, 300, 0)); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  puff(g, 150, cy - 44, 110, [.24, .13, 288], .75, .42, .1); grain(g, w, h, R, .8);
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = ok(.3, .1, 280); g.beginPath(); g.arc(256, cy, 114.5, Math.PI, TAU); g.lineTo(256 + 114.5, cy); g.fill(); return m;
 }
 function drift(R, pal, near) {                         // 流れる星雲のひとひら（端は溶けて消える）
   const w = 512, h = 288, m = mk(w, h), g = m.getContext('2d');
@@ -139,8 +142,8 @@ const TEAL = { lit: [.86, .11, 185], mid: [.68, .125, 205], base: [.49, .125, 24
 const NAVY = { lit: [.62, .16, 285], mid: [.48, .17, 288], base: [.38, .16, 287], deep: [.29, .13, 284], rim: [.78, .12, 310] };
 const GOLD = [.94, .095, 78];
 // 星座：うさぎ／ハート（線で結ぶ点の列）
-const RABBIT = [[0, 66], [-34, 56], [-52, 28], [-48, -2], [-28, -20], [-40, -58], [-34, -92], [-18, -88], [-10, -54], [-8, -26], [8, -26], [10, -54], [18, -88], [34, -92], [40, -58], [28, -20], [48, -2], [52, 28], [34, 56], [0, 66]], RX = 610, RY = 156;
-const HEART = [[0, 40], [-40, 2], [-36, -30], [-14, -36], [0, -16], [16, -36], [38, -28], [40, 4], [0, 40]], HX = 1318, HY = 118;
+const RABBIT = [[0, 66], [-34, 56], [-52, 28], [-48, -2], [-28, -20], [-40, -58], [-34, -92], [-18, -88], [-10, -54], [-8, -26], [8, -26], [10, -54], [18, -88], [34, -92], [40, -58], [28, -20], [48, -2], [52, 28], [34, 56], [0, 66]], RX = 612, RY = 168;
+const HEART = [[0, 40], [-40, 2], [-36, -30], [-14, -36], [0, -16], [16, -36], [38, -28], [40, 4], [0, 40]], HX = 1262, HY = 122;
 
 // 星雲：ねじれた雲のむらに、月の側から光を当てた厚塗り（高さ → 色と陰影）
 function nebula(R, w, h) {
@@ -222,10 +225,14 @@ function sprites(R) {
   let m = mk(256, 256), g = m.getContext('2d'), q = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (let i = 0; i <= 10; i++) q.addColorStop(i / 10, ok(.93, .08, 85, Math.pow(1 - i / 10, 2.2))); g.fillStyle = q; g.fillRect(0, 0, 256, 256); S.glow = m;
   m = mk(160, 160); g = m.getContext('2d'); sparkle(g, 80, 80, 78, [.96, .06, 92], 1, .14); S.star = m;
   // 輪の惑星：珊瑚色のマーブル
-  S.saturn = planet(320, R, [.80, .14, 25], (g, c, r) => { bandsOn(g, c, r, [[-1, [.90, .09, 60]], [-.72, [.84, .13, 32]], [-.50, [.92, .08, 70]], [-.34, [.78, .165, 12]], [-.02, [.86, .12, 40]], [.16, [.93, .075, 72]], [.30, [.80, .15, 20]], [.55, [.74, .165, 355]], [.76, [.86, .11, 30]]], .42, 0, R, .022); }, .15);
-  S.ring = ringFront(R);
+  S.saturn = planet(320, R, [.80, .14, 25], (g, c, r) => { bandsOn(g, c, r, [[-1, [.90, .09, 60]], [-.72, [.84, .13, 32]], [-.50, [.92, .08, 70]], [-.34, [.78, .165, 12]], [-.02, [.86, .12, 40]], [.16, [.93, .075, 72]], [.30, [.80, .15, 20]], [.55, [.74, .165, 355]], [.76, [.86, .11, 30]]], .42, 0, R, .022); g.strokeStyle = ok(.40, .16, 340, .42); g.lineWidth = r * .16; g.beginPath(); g.ellipse(c, c - r * .06, r * 1.42, r * .50, 0, .1, Math.PI - .1); g.stroke(); }, .15);
+  S.ring = ringFull(R);
   // しまの惑星：ミントとあんず
-  S.stripe = planet(288, R, [.84, .12, 170], (g, c, r) => bandsOn(g, c, r, [[-1, [.88, .10, 165]], [-.70, [.95, .06, 95]], [-.52, [.76, .13, 190]], [-.26, [.86, .13, 68]], [-.08, [.95, .065, 92]], [.08, [.74, .14, 205]], [.36, [.88, .12, 75]], [.52, [.80, .12, 180]], [.76, [.64, .15, 235]]], .36, .38, R, .035), Math.PI + .1);
+  S.stripe = planet(448, R, [.84, .12, 170], (g, c, r) => {
+    bandsOn(g, c, r, [[-1, [.88, .10, 165]], [-.80, [.82, .12, 178]], [-.72, [.95, .06, 95]], [-.56, [.76, .13, 190]], [-.44, [.70, .135, 200]], [-.28, [.86, .13, 68]], [-.20, [.90, .11, 76]], [-.08, [.95, .065, 92]], [.06, [.80, .12, 190]], [.12, [.74, .14, 205]], [.34, [.80, .14, 50]], [.38, [.89, .12, 75]], [.52, [.80, .12, 180]], [.70, [.70, .14, 212]], [.80, [.62, .15, 240]]], .36, .38, R, .03);
+    g.save(); g.translate(c - r * .22, c + r * .20); g.rotate(.38); for (const [k, cc] of [[1.2, [.93, .075, 85]], [1, [.88, .115, 66]], [.62, [.92, .09, 78]], [.30, [.86, .12, 60]]]) { g.fillStyle = col(cc); g.beginPath(); g.ellipse(0, 0, r * .19 * k, r * .10 * k, 0, 0, TAU); g.fill(); } g.restore();
+    g.lineCap = 'round'; for (let i = 0; i < 60; i++) { const v = R() * 1.7 - .85, u = R() * 1.6 - .8; g.save(); g.translate(c, c); g.rotate(.38); g.strokeStyle = R() < .6 ? ok(.98, .04, 100, .22) : ok(.55, .13, 230, .14); g.lineWidth = 1.5 + R() * 4; g.beginPath(); g.ellipse(0, v * r * .93, Math.sqrt(1 - v * v) * r, Math.sqrt(1 - v * v) * r * .35, 0, 1.57 - u - .2, 1.57 - u + .15 + R() * .2); g.stroke(); g.restore(); }
+  }, Math.PI + .1);
   // 虹の小さな惑星
   S.rainbow = planet(224, R, [.80, .16, 15], (g, c, r) => bandsOn(g, c, r, [[-1, [.76, .17, 12]], [-.66, [.83, .15, 55]], [-.40, [.92, .13, 98]], [-.14, [.85, .15, 150]], [.12, [.80, .12, 215]], [.38, [.68, .15, 270]], [.64, [.72, .16, 320]]], .30, -.35, R, .012), .05);
   S.gemA = gem(R, 330, 7); S.gemB = gem(R, 205, 6);
@@ -234,10 +241,10 @@ function sprites(R) {
 }
 
 // ======== 動き ========
-const O = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1] }, W1 = [1, 1, 1], DIM = [.62, .55, .78], WARM = [1, .86, .72], PINK = [1, .72, .86], AQUA = [.72, .95, 1], TINTS = [W1, WARM, PINK, AQUA], M = { x: 0, y: 0, r: 0 };
+const O = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1] }, W1 = [1, 1, 1], WARM = [1, .86, .72], PINK = [1, .72, .86], AQUA = [.72, .95, 1], TINTS = [W1, WARM, PINK, AQUA], M = { x: 0, y: 0, r: 0 };
 const RS = [2, 6, 13, 17];
-const GEMS = [[300, 90, 40, 0], [590, 330, 30, 1], [1290, 300, 36, 1], [112, 566, 66, 0], [1496, 505, 62, 1], [74, 742, 46, 1], [1530, 742, 54, 0], [820, 70, 24, 0], [1400, 430, 26, 0], [180, 900, 34, 0], [1440, 900, 34, 1]];
-function moonTo(st, o) { const p = clamp(st.p || 0), e = p * p * (3 - 2 * p) * .35 + p * .65; o.x = lerp(1000, 965, e); o.y = lerp(300, 362, e); o.r = lerp(196, 268, e); return o; }
+const GEMS = [[300, 90, 40, 0], [590, 330, 30, 1], [1282, 318, 34, 1], [72, 566, 64, 0], [1528, 520, 60, 1], [58, 742, 46, 1], [1540, 742, 54, 0], [820, 70, 24, 0], [1400, 430, 26, 0], [96, 890, 34, 0], [1504, 890, 34, 1]];
+function moonTo(st, o) { const p = clamp(st.p || 0), e = p * p * (3 - 2 * p) * .35 + p * .65; o.x = lerp(1000, 965, e); o.y = lerp(300, 362, e); o.r = lerp(190, 258, e); return o; }
 function sp(d, t, x, y, w, h, rot, alpha, add, tint) { O.rot = rot; O.alpha = alpha; O.add = add; O.tint = tint || W1; d.sprite(t, x, y, w, h, O); }
 function heavens(d, S, t, st) {                        // 空のすぐ手前：星・惑星・月
   const p = clamp(st.p || 0), ex = clamp(st.excite || 0), rnd = st.rnd, sin = Math.sin, cos = Math.cos; moonTo(st, M); const { x, y, r } = M, br = sin(t * .9) * .5 + .5;
@@ -249,15 +256,12 @@ function heavens(d, S, t, st) {                        // 空のすぐ手前：�
   sp(d, S.glow, x, y, r * (4.4 + p * 1.4), r * (4.4 + p * 1.4), 0, .26 + p * .12 + ex * .08, 1, PINK); sp(d, S.glow, x, y, r * 3.0, r * 3.0, 0, .46 + p * .22 + br * .05, 1, WARM);
   const h1 = r * (3.05 + br * .05), h2 = r * (4.3 + (1 - br) * .08); sp(d, S.halo, x, y, h1, h1, t * .035, .45 + p * .27 + ex * .15, 1, W1); sp(d, S.halo, x, y, h2, h2, -t * .022, p * .17 + ex * .08, 1, WARM);
   const f1 = ((t * 5 + 500) % 2300) - 350, f2 = 1950 - ((t * 4 + 700) % 2300); sp(d, S.mistB, f1, 150, 760, 380, .08, .30, 0, W1); sp(d, S.mistA, f2, 505, 900, 400, -.05, .55, 0, W1);
-  // 輪の惑星：輪の上を光の粒が回る（奥 → 本体 → 手前）
-  const X = 432 + sin(t * .22) * 5, Y = 268 + sin(t * .31) * 7, q = 84, a = -.34, w = 372, h = w * 110 / 512, ca = cos(a), sa = sin(a), hx = sa * h / 2, hy = ca * h / 2; sp(d, S.glow, X, Y, 420, 420, 0, .22, 1, PINK);
-  sp(d, S.ring, X - hx, Y - hy, w, h, a + Math.PI, 1, 0, DIM);
-  for (let s = 0; s < 2; s++) {
-    if (s) { sp(d, S.saturn, X, Y, q * 2, q * 2, a, 1, 0, W1); sp(d, S.ring, X + hx, Y + hy, w, h, a, 1, 0, W1); }
-    for (let i = 0; i < 9; i++) { const u = i / 9 * TAU + t * .28, c = cos(u), v = sin(u); if ((v > 0) !== (s > 0)) continue; const R0 = i % 3 ? 138 : 158, lx = c * R0, ly = v * R0 * .37, z = (i % 3 ? 20 : 34) * (1 + v * .25); sp(d, S.star, X + ca * lx + sa * ly, Y - sa * lx + ca * ly, z, z, 0, .65 + v * .35, 1, i & 1 ? W1 : AQUA); }
-  }
-  sp(d, S.rainbow, 104, 358 + sin(t * .4 + 1) * 8, 96, 96, sin(t * .1) * .1, 1, 0, W1);
-  sp(d, S.glow, 1488, 262, 330, 330, 0, .20, 1, AQUA); sp(d, S.stripe, 1488, 262 + sin(t * .27 + 2) * 8, 148, 148, sin(t * .08) * .08, 1, 0, W1);
+  // 輪の惑星：輪の上を光の粒が回る（奥では惑星に隠れる）
+  const X = 432 + sin(t * .22) * 5, Y = 268 + sin(t * .31) * 7, a = -.34, w = 372, ca = cos(a), sa = sin(a); sp(d, S.glow, X, Y, 420, 420, 0, .22, 1, PINK);
+  sp(d, S.saturn, X, Y, 168, 168, a, 1, 0, W1); sp(d, S.ring, X, Y, w, w * 208 / 512, a, 1, 0, W1);
+  for (let i = 0; i < 9; i++) { const u = i / 9 * TAU + t * .28, c = cos(u), v = sin(u), R0 = i % 3 ? 138 : 158, lx = c * R0, ly = v * R0 * .37; if (v < 0 && lx * lx + ly * ly < 9000) continue; const z = (i % 3 ? 18 : 30) * (1 + v * .25); sp(d, S.star, X + ca * lx + sa * ly, Y - sa * lx + ca * ly, z, z, 0, .65 + v * .35, 1, i & 1 ? W1 : AQUA); }
+  sp(d, S.rainbow, 80, 352 + sin(t * .4 + 1) * 8, 92, 92, sin(t * .1) * .1, 1, 0, W1);
+  sp(d, S.glow, 1452, 278, 470, 470, 0, .20, 1, AQUA); sp(d, S.stripe, 1452, 278 + sin(t * .27 + 2) * 8, 226, 226, sin(t * .08) * .08, 1, 0, W1);
   // お月さま（すうすうと、ほんの少し揺れる）
   const ms = r * 2 * 1024 / 992; sp(d, S.moon, x, y, ms, ms, .10 + sin(t * .45) * .018, 1, 0, W1); sp(d, S.glow, x - r * .28, y - r * .34, r * 1.7, r * 1.7, 0, .05 + p * .10 + br * .03, 1, W1);
 }

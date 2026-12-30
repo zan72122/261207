@@ -13,8 +13,8 @@ export const FLOOR_MARGIN = 64;
 
 // 場面の切り替え中だけ使う、不透明度を掛ける薄い包み
 class Fade {
-  constructor(d) { this.d = d; this.a = 1; this.dy = 0; this.o = {}; this.s = { dx: 0, dy: 0, zoom: 1 }; }
-  space(n, o) { const s = this.s; s.dx = o?.dx ?? 0; s.dy = (o?.dy ?? 0) + (n === 'scene' ? this.dy : 0); s.zoom = o?.zoom ?? 1; this.d.space(n, s); }
+  constructor(d) { this.d = d; this.a = 1; this.dy = 0; this.dz = 0; this.o = {}; this.s = { dx: 0, dy: 0, zoom: 1 }; }
+  space(n, o) { const s = this.s; s.dx = o?.dx ?? 0; s.dy = (o?.dy ?? 0) + (n === 'scene' ? this.dy : 0); s.zoom = (o?.zoom ?? 1) + (n === 'scene' ? this.dz : 0); this.d.space(n, s); }
   sprite(t, x, y, w, h, o) { const q = this.o; for (const k in q) delete q[k]; if (o) for (const k in o) q[k] = o[k]; q.alpha = (o?.alpha ?? 1) * this.a; this.d.sprite(t, x, y, w, h, q); }
   tex(c, o) { return this.d.tex(c, o); }
 }
@@ -60,7 +60,7 @@ export class View {
   step(g, input) {
     this.tick++;
     // カメラ: 溜まるほどゆっくり引く
-    const aspect = this.vw / this.vh, want = Math.max(1385 / aspect, lerp(1035, 1270, g.total));
+    const aspect = this.vw / this.vh, full = g.phase !== 'play' && g.phase !== 'rest', want = Math.max(1385 / aspect, full ? 1480 : lerp(1035, 1390, g.total * g.total));
     this.viewH = this.viewH ? this.viewH + (want - this.viewH) * 0.02 : want;
     const c = this.cam; c.s = this.vh / this.viewH; c.x = 0; c.y = -FLOOR_MARGIN + this.viewH / 2;
     g.cloud.y = this.top - 118;
@@ -73,7 +73,8 @@ export class View {
     this.mixEnv(ease(this.mix));
     // 役者
     const cl = g.cloud; this.cst = this.cst || {}; const cs = this.cst;
-    cs.x = cl.x; cs.y = cl.y; cs.pouring = cl.pouring; cs.charge = cl.charge; cs.stage = g.stage; cs.look = input.look; this.cloud.step(cs);
+    this.aside = (this.aside || 0) + ((full ? 1 : 0) - (this.aside || 0)) * 0.03; // 祝いの間は月の前を空ける
+    cs.x = lerp(cl.x, -430, this.aside); cs.y = cl.y; cs.pouring = cl.pouring; cs.charge = cl.charge; cs.stage = g.stage; cs.look = input.look; this.cloud.step(cs);
     this.hint.step();
     const f = this.friends[g.friendKind], fs = this.fst || (this.fst = {}), w = g.world, i = g.friend;
     fs.look = input.look || cl;
@@ -96,8 +97,8 @@ export class View {
   render(g, P, al = 1) {
     const d = this.draw, t = (this.tick + al) / 60; d.camera(this.cam); d.begin();
     const m = ease(this.mix);
-    if (this.mix < 1 && this.prev >= 0) { this.drawScene(this.prev, 1, m * 420, t, g); this.drawScene(this.scene, clamp(m * 1.3, 0, 1), (m - 1) * 420, t, g); }
-    else this.drawScene(this.scene, 1, 0, t, g);
+    if (this.mix < 1 && this.prev >= 0) { this.drawScene(this.prev, 1, m * 170, m * 0.26, t, g); this.drawScene(this.scene, clamp(m * 1.3, 0, 1), (m - 1) * 170, (1 - m) * 0.26, t, g); }
+    else this.drawScene(this.scene, 1, 0, 0, t, g);
     d.space('world'); this.tank.back(this.tst);
     // 物
     const B = this.bodies, w = g.world, o = this.bo; B.begin();
@@ -119,8 +120,8 @@ export class View {
   }
   // 月の上の席（世界座標）
   seat(k) { const m = SCENES[3].moonAt(this.sst[3]), a = Math.PI / 2 + [0.32, -0.32, 0.95, -0.95][k], y = m.y - Math.sin(a) * m.r, x = m.x + Math.cos(a) * m.r; const p = this.sceneToWorld(x, y); p[1] += 34; return p; }
-  drawScene(k, alpha, dy, t, g) {
-    const d = this.draw, F = this.fade, S = SCENES[k], L = this.layers[k], lo = this.lo; F.a = alpha; F.dy = dy;
+  drawScene(k, alpha, dy, dz, t, g) { // dy ずらした分は dz の拡大で覆い、絵の端を見せない
+    const d = this.draw, F = this.fade, S = SCENES[k], L = this.layers[k], lo = this.lo; F.a = alpha; F.dy = dy; F.dz = dz;
     for (let i = 0; i < L.length; i++) {
       const p = L[i].par; lo.dx = -this.sway * 30 * p; lo.dy = this.rise * 46 * p; lo.zoom = 1.05; F.space('scene', lo);
       this.io.alpha = 1; F.sprite(L[i].tex, 800, 600, 1600, 1200, this.io);

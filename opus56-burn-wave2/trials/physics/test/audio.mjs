@@ -1,4 +1,4 @@
-// 合成音の検査：OfflineAudioContext で書き出し、音割れ・無音・音量のばらつき・高域の偏りを数字で確かめる。
+// 合成音の検査（loudA=最大の0.1秒のA特性音量dB、click=9.5kHz超の瞬間最大dB、cut=響いている途中で譲った声の数）：OfflineAudioContext で書き出し、音割れ・無音・音量のばらつき・高域の偏りを数字で確かめる。
 //   tools/slot.sh node test/audio.mjs          → 表と合否。画像は dev/audio/*.png、数値は dev/audio/audio.json
 import { open } from '../tools/page.mjs'; import { mkdirSync, writeFileSync } from 'fs';
 const out = new URL('../dev/audio/', import.meta.url).pathname; mkdirSync(out, { recursive: true });
@@ -15,20 +15,21 @@ const R = await h.page.evaluate(async () => {
   const Aw = new Float32Array(N / 2).map((_, i) => { const f = i * SR / N, f2 = f * f; if (!i) return 0; const a = 12194 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589; return a * a; });
   const db = x => +(10 * Math.log10(x + 1e-12)).toFixed(1);
   function measure(b, png) {
-    const L = b.getChannelData(0), Q = b.getChannelData(1), n = L.length; let pk = 0, e = 0, jump = 0, loud = 0; for (let i = 0; i < n; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(Q[i])); if (a > pk) pk = a; e += (L[i] ** 2 + Q[i] ** 2) / 2; if (i) jump = Math.max(jump, Math.abs(L[i] - L[i - 1])); }
+    const L = b.getChannelData(0), Q = b.getChannelData(1), n = L.length; let pk = 0, e = 0, soft = 0, loud = 0; for (let i = 0; i < n; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(Q[i])); if (a > pk) pk = a; e += (L[i] ** 2 + Q[i] ** 2) / 2; if (a > .6) soft++; }
     const H = 1024, F = (n - N) / H | 0, SP = new Float32Array(F * N / 2), t100 = 5; let click = 0, tot = 0, h4 = 0, h8 = 0, mid = 0, cen = 0, fmax = [], A = new Float32Array(F);
     for (let f = 0; f < F; f++) { for (let i = 0; i < N; i++) { re[i] = (L[f * H + i] + Q[f * H + i]) * .5 * win[i]; im[i] = 0; } fft(); let hf = 0; for (let k = 1; k < N / 2; k++) { const p = (re[k] ** 2 + im[k] ** 2) * 4 / (N * N) / .75 * 1, hzk = k * SR / N; SP[f * N / 2 + k] = p; tot += p; cen += p * hzk; if (hzk > 4000) h4 += p; if (hzk > 8000) h8 += p; if (hzk > 9500) hf += p; if (hzk > 2000 && hzk < 5000) mid += p; A[f] += p * Aw[k]; } if (hf > click) click = hf; }
     for (let f = 0; f + t100 <= F; f++) { let q = 0; for (let j = 0; j < t100; j++) q += A[f + j]; loud = Math.max(loud, q / t100 / 2 * 1); } if (F < t100) loud = A.reduce((a, b) => a + b, 0) / t100 / 2;
-    const o = { peak: +pk.toFixed(3), rms: db(e / n), loudA: db(loud), centroid: Math.round(cen / tot), over4k: +(100 * h4 / tot).toFixed(2), over8k: +(100 * h8 / tot).toFixed(3), mid2_5k: +(100 * mid / tot).toFixed(1), click: db(click) };
+    const o = { peak: +pk.toFixed(3), soft: +(100 * soft / n).toFixed(3), rms: db(e / n), loudA: db(loud), centroid: Math.round(cen / tot), over4k: +(100 * h4 / tot).toFixed(2), over8k: +(100 * h8 / tot).toFixed(3), mid2_5k: +(100 * mid / tot).toFixed(1), click: db(click) };
     if (png) { const W = png, HH = 190, c = document.createElement('canvas'); c.width = W; c.height = HH; const g = c.getContext('2d'), im2 = g.createImageData(W, HH); for (let x = 0; x < W; x++) { const f = Math.min(F - 1, x / W * F | 0); for (let y = 0; y < HH; y++) { const k0 = 60 * (12000 / 60) ** (1 - y / HH), k1 = 60 * (12000 / 60) ** (1 - (y - 1) / HH); let p = 0; for (let k = Math.max(1, k0 * N / SR | 0); k <= k1 * N / SR; k++) p = Math.max(p, SP[f * N / 2 + k]); const v = Math.max(0, Math.min(1, (10 * Math.log10(p + 1e-12) + 85) / 60)), i = (y * W + x) * 4; im2.data[i] = 255 * Math.min(1, v * 1.8) ** 1.5; im2.data[i + 1] = 235 * v ** 1.8; im2.data[i + 2] = 70 + 120 * Math.sin(v * 3.1); im2.data[i + 3] = 255; } } g.putImageData(im2, 0, 0); o.cv = c; }
     return o;
   }
   const once = (n, a) => (s, f) => { if (f === 3) { s._harm(0, 0, s.hC[0]); s.play(n, a); } }, rows = {}, imgs = [];
-  const add = async (label, sec, fn, st, w = 300) => { const r = await render(sec, fn, st), m = measure(r.b, w); imgs.push([label, m.cv]); delete m.cv; rows[label] = { ...m, voices: r.stat.voices, maxVoices: r.stat.peak, stolen: r.stat.stolen, cut: r.stat.cut, late: r.stat.late, jsMs: +r.js.toFixed(3) }; return r; };
+  const add = async (label, sec, fn, st, w = 300) => { const r = await render(sec, fn, st), m = measure(r.b, w); imgs.push([label, m.cv]); delete m.cv; rows[label] = { ...m, voices: r.stat.voices, maxVoices: r.stat.peak, stolen: r.stat.stolen, cut: r.stat.cut, late: r.stat.late + r.stat.full, jsMs: +r.js.toFixed(3) }; return r; };
   await add('land v.2', 1, once('land', { v: .2 })); await add('land v.6', 1, once('land', { v: .6 })); await add('land v1', 1, once('land', { v: 1 }));
   for (const [n, sec, a] of [['pour', 1], ['pop', 1], ['wake', 1.6], ['stir', 1], ['crack', 1], ['hatch', 1.8], ['bonus', 2.6], ['chainEnd', 2, { k: 12 }], ['plug', 1.4], ['drain', 4.4]]) await add(n, sec, once(n, a));
   for (let k = 0; k < 4; k++) await add('friend ' + k, 1.2, once('friend', { k })); for (const k of [0, 5, 9, 14, 30]) await add('chain k' + k, 1.4, once('chain', { k })); for (const k of [1, 2, 3]) await add('stage ' + k, 4, once('stage', { k }));
   await add('finale', 6, once('finale'));
+  await add('plug+drain', 4.8, (s, f) => { if (f === 3) { s.play('plug'); s.play('drain'); } });
   for (const m of [0, 1, 2, 3, 'finale', 'rest']) await add('music ' + m, 10, (s, f) => { if (!f) s.music(m); }, {}, 460);
   let q = 12345; const rnd = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const rain = n => (s, f) => { for (let i = 0; i < n; i++) if (rnd() < 100 / 60 / n * 1) s.play('land', { k: rnd() * 6 | 0, v: .2 + .7 * rnd(), pan: rnd() * 2 - 1 }); };
@@ -48,8 +49,9 @@ const R = await h.page.evaluate(async () => {
 });
 writeFileSync(out + 'spectrogram.png', Buffer.from(R.png.split(',')[1], 'base64')); delete R.png; writeFileSync(out + 'audio.json', JSON.stringify(R, null, 1));
 console.table(R.rows); console.log('波形づくり', R.bakeMs, 'ms  5分の小節', JSON.stringify(R.rep));
-const V = Object.entries(R.rows), fx = V.filter(([k]) => !/music|雨|同時|連鎖|移り|祝い/.test(k)), mu = V.filter(([k]) => /^music [0-3]/.test(k));
+const V = Object.entries(R.rows), fx = V.filter(([k]) => !/music|雨|同時|連鎖|移り|祝い|\+/.test(k)), mu = V.filter(([k]) => /^music [0-3]/.test(k));
 say(V.every(([, r]) => r.peak < 1), `音割れなし：最大 ${Math.max(...V.map(([, r]) => r.peak))}`);
+say(V.every(([, r]) => r.soft < .5), `音割れ止め(0.6超)に触れた時間は 最大 ${Math.max(...V.map(([, r]) => r.soft))}%`);
 say(V.every(([, r]) => r.loudA > -52), `無音なし：最小 ${Math.min(...V.map(([, r]) => r.loudA))} dBA相当`);
 const big = /stage|finale|drain/, sm = fx.filter(([k]) => !big.test(k) && !/land v.2|pour/.test(k)).map(([, r]) => r.loudA); say(Math.max(...sm) - Math.min(...sm) < 16, `小さな効果音の音量差 ${(Math.max(...sm) - Math.min(...sm)).toFixed(1)} dB`);
 const ml = mu.map(([, r]) => r.loudA); say(Math.max(...ml) - Math.min(...ml) < 5, `段階ごとの音楽の音量差 ${(Math.max(...ml) - Math.min(...ml)).toFixed(1)} dB`);

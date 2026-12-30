@@ -1,5 +1,5 @@
 // 水槽（ボールプールの器）。奥の板・ふかふかの柱・床の扉・絵の目盛り・栓。
-// 絵は起動時に「高さの地図 → 法線 → 光」で1画素ずつ陰影を計算して焼き、毎フレームはスプライトだけ（最大 約50枚）。
+// 絵は起動時に「高さの地図 → 法線 → 光」で1画素ずつ陰影を計算して焼き、毎フレームはスプライトだけ（最大 約55枚）。
 import { oklin, ok } from './color.js';
 
 const W = 620, TOP = 1290, CX = 656, HALF = 37;             // 内側の壁 x、柱の高さ、柱の中心 x、柱の半幅
@@ -177,10 +177,17 @@ function bakeRing() {                                       // 金色の輪。�
 
 // ---------- 光・ガラス ----------
 function radial(S, stops) { const c = canvas(S, S), g = c.getContext('2d'), q = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); for (const [p, col, a] of stops) q.addColorStop(p, ok(...col, a)); g.fillStyle = q; g.fillRect(0, 0, S, S); return c; }
-function bakeRays() {
+const inner = a => 0.5 + 0.5 * Math.cos(a);                 // 右向き(水槽の内側)=1、左向き=0
+function bakeRays(off) {                                    // 光の放射。山にかぶらないよう、内側は長さも明るさも半分
   const S = 256, c = canvas(S, S), g = c.getContext('2d'); g.translate(S / 2, S / 2);
-  for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); const L = i & 1 ? 92 : 124, q = g.createRadialGradient(0, 0, 40, 0, 0, L); q.addColorStop(0, ok(0.95, 0.12, 88, 0.85)); q.addColorStop(1, ok(0.95, 0.12, 88, 0)); g.fillStyle = q; for (let j = 0; j < 4; j++) { const w = 0.045 + j * 0.03; g.globalAlpha = 0.3; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -w, w); g.fill(); } }
+  for (let i = 0; i < 12; i++) {
+    const a = (i + off) * Math.PI / 6, n = sm(0.25, 0.8, inner(a)), R0 = 53, L = R0 + ((i & 1 ? 92 : 124) - R0) * (1 - 0.5 * n), q = g.createRadialGradient(0, 0, 40, 0, 0, L); g.save(); g.rotate(a);
+    q.addColorStop(0, ok(0.95, 0.12, 88, 0.85 * (1 - 0.5 * n))); q.addColorStop(1, ok(0.95, 0.12, 88, 0)); g.fillStyle = q; for (let j = 0; j < 4; j++) { const w = 0.045 + j * 0.03; g.globalAlpha = 0.3; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -w, w); g.fill(); } g.restore();
+  }
   return c;
+}
+function sided(c) {                                         // 光の輪の内側(右半分)を半分に弱める
+  const g = c.getContext('2d'), w = c.width, q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0.42, ok(0.9, 0.05, 90, 1)); q.addColorStop(0.72, ok(0.9, 0.05, 90, 0.42)); q.addColorStop(1, ok(0.9, 0.05, 90, 0.3)); g.globalCompositeOperation = 'destination-in'; g.fillStyle = q; g.fillRect(0, 0, w, c.height); return c;
 }
 function bakeSpark() {
   const S = 72, c = canvas(S, S), g = c.getContext('2d'), h = S / 2, q = g.createRadialGradient(h, h, 0, h, h, h); q.addColorStop(0, ok(0.96, 0.10, 92, 0.85)); q.addColorStop(0.5, ok(0.93, 0.13, 86, 0.18)); q.addColorStop(1, ok(0.9, 0.14, 80, 0)); g.fillStyle = q; g.fillRect(0, 0, S, S);
@@ -214,8 +221,8 @@ export class Tank {
     this.tPillar = T(bakePillar(MARKS[3])); this.tLeaf = T(bakeLeaf()); this.tKnob = T(bakeKnob());
     this.tOff = [0, 1, 2, 3].map(k => T(badge(k, false))); this.tOn = [0, 1, 2, 3].map(k => T(badge(k, true)));
     this.tPlug = T(bakePlug()); this.tRing = T(bakeRing()); this.tHole = T(radial(128, [[0, [0.28, 0.12, 285], 0.95], [0.72, [0.34, 0.13, 288], 0.92], [0.86, [0.40, 0.14, 290], 0.6], [1, [0.45, 0.14, 292], 0]]));
-    this.tBack = T(bakeBack()); this.tShine = T(bakeShine()); this.tWell = T(bakeWell()); this.tLiquid = T(bakeLiquid()); this.tSurf = T(bakeSurface()); this.tGlass = T(bakeGlass()); this.tRays = T(bakeRays());
-    this.tGlow = T(radial(128, [[0, [0.93, 0.13, 88], 0.9], [0.3, [0.90, 0.14, 82], 0.48], [0.62, [0.84, 0.15, 70], 0.14], [1, [0.80, 0.15, 60], 0]]));
+    this.tBack = T(bakeBack()); this.tShine = T(bakeShine()); this.tWell = T(bakeWell()); this.tLiquid = T(bakeLiquid()); this.tSurf = T(bakeSurface()); this.tGlass = T(bakeGlass()); this.tRays = T(bakeRays(0)); this.tRays2 = T(bakeRays(0.5));
+    const glow = () => radial(128, [[0, [0.93, 0.13, 88], 0.9], [0.3, [0.90, 0.14, 82], 0.48], [0.62, [0.84, 0.15, 70], 0.14], [1, [0.80, 0.15, 60], 0]]); this.tGlow = T(glow()); this.tHalo = T(sided(glow()));
     this.tSpark = T(bakeSpark()); this.tWave = T(radial(256, [[0.62, [0.95, 0.10, 90], 0], [0.80, [0.95, 0.11, 88], 0.30], [0.88, [0.97, 0.07, 92], 0.95], [0.94, [0.95, 0.11, 88], 0.30], [1, [0.93, 0.13, 84], 0]])); this.tBubble = T(radial(32, [[0, [0.99, 0.02, 95], 0.95], [0.55, [0.99, 0.03, 95], 0.75], [1, [0.98, 0.05, 95], 0]]));
     this.lv = -1; this.last = 0; this.on = new Float32Array(4); this.pop = new Float32Array(4); this.wave = 0; this.pl = 0; this.gone = false;
     this.o = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1], ax: 0.5, ay: 0.5 }; this.tint = [1, 1, 1]; this.white = [1, 1, 1]; this.tintB = [1, 1, 1]; this.dim = 1;
@@ -225,11 +232,11 @@ export class Tank {
     const e = st.env, T = this.tint; if (!e) return; let mx = 0.001; for (let i = 0; i < 3; i++) { T[i] = e.key[i] * 0.6 + e.sky[i] * 0.4; if (T[i] > mx) mx = T[i]; }
     const g = e.glow || 0, dim = 1 - 0.09 * g, B = this.tintB; this.dim = 1 - 0.5 * g; for (let i = 0; i < 3; i++) { const c = T[i] / mx; T[i] = mix(1, c, 0.13) * dim; B[i] = mix(1, c, 0.06) * (1 - 0.08 * g); }
   }
-  step(st) {                                                // 水位と灯りの動き（時刻の差で進む）
+  step(st) {                                                // 灯りとゆれの動き（描画回数でなく st.t の差で進む）
     const first = this.lv < 0, dt = clamp(st.t - this.last, 0, 0.1);
     if (!(st.plug > 0.02)) { this.pl = 0; this.gone = false; } else { if (st.plugPull >= 0.98 || st.open > 0.01) this.gone = true; this.pl = this.gone ? Math.min(1, Math.max(this.pl, st.plugPull || 0) + dt * 4) : st.plugPull || 0; }   // 抜けた栓は、消えるまで戻ってこない
     if (st.t === this.last && !first) return; this.last = st.t;
-    if (first) this.lv = st.level; const go = st.level - this.lv; this.lv += go * (1 - Math.exp(-dt * 2.6)); this.wave += (clamp(Math.abs(go) / 40) - this.wave) * (1 - Math.exp(-dt * 3));
+    const v = first || dt <= 0 ? 0 : Math.abs(st.level - this.lv) / dt; this.lv = st.level; this.wave += (clamp(v / 90) - this.wave) * (1 - Math.exp(-dt * 3));   // 水位は渡された高さそのまま（なめらかにするのは呼ぶ側）
     for (let k = 0; k < 4; k++) { const want = k < st.reached ? 1 : 0; if (first) this.on[k] = want; else { if (want && this.on[k] < 0.02 && !this.pop[k]) this.pop[k] = 1; this.on[k] += (want - this.on[k]) * (1 - Math.exp(-dt * (want ? 9 : 3))); } if (this.pop[k] > 0) this.pop[k] = Math.max(0, this.pop[k] - dt / 1.3); }
   }
   back(st) {
@@ -251,7 +258,7 @@ export class Tank {
     // 光の水位
     const tw = TUBE * 2, y0 = TUBE0 - 5, top = Math.max(y0 + 6, Math.min(lv, M[3])), hgt = top - y0, bob = Math.sin(t * 2.1) * (0.8 + this.wave * 2.2);
     const sy = top + bob, gz = 62 + Math.sin(t * 3) * 5;     // 同じ絵を左右続けて描き、描画の回数を減らす
-    for (let k = -1; k <= 1; k += 2) this.s(this.tGlow, k * CX, (y0 + sy) / 2, 74 + 50 * G, hgt + 70, 0, 0.30 + 0.16 * G + 0.25 * fin, 1, false, w);
+    for (let k = -1; k <= 1; k += 2) this.s(this.tGlow, k * CX, (y0 + sy) / 2, 74 + 26 * G, hgt + 70, 0, 0.30 + 0.16 * G + 0.25 * fin, 1, false, w);
     for (let k = -1; k <= 1; k += 2) this.s(this.tLiquid, k * CX, (y0 + sy - 8) / 2, tw, Math.max(1, sy - 8 - y0), 0, 1, 0, false, w);
     for (let k = -1; k <= 1; k += 2) this.s(this.tSurf, k * CX, sy - 4, tw, 20, Math.sin(t * 3.1 + k) * 0.05 * (1 + this.wave * 2), 1, 0, false, w);
     if (hgt > 40) for (let i = 0; i < 6; i++) { const u = (t * (0.16 + 0.03 * (i % 3)) + i * 0.37) % 1, z = 4 + (i % 3) * 1.5; this.s(this.tBubble, (i < 3 ? -CX : CX) + Math.sin(t * 2 + i * 2.4) * 3, y0 + 8 + u * (hgt - 24), z, z, 0, 0.75 * Math.sin(u * Math.PI), 0, false, w); }
@@ -261,8 +268,8 @@ export class Tank {
     for (let k = 0; k < 4; k++) {
       const x = -CX + 9, y = M[k], on = this.on[k], p = this.pop[k], next = k === st.reached ? 1 : 0, pu = 0.5 + 0.5 * Math.sin(t * 2.6), jump = fin ? Math.max(0, Math.sin(t * 5 - k * 0.8)) * fin : 0;
       let sc = 1 + next * 0.075 * pu + 0.42 * Math.sin(p * Math.PI) * p + jump * 0.10; const rot = on * Math.sin(t * 1.7 + k * 1.3) * 0.055 + Math.sin(p * 26) * p * 0.22, z = BM * 2 * sc * far;
-      if (next) this.s(this.tGlow, x, y, (146 + 30 * pu) * far, (146 + 30 * pu) * far, 0, 0.34 + 0.56 * pu, 0.45, false, w); for (let i = 0; next && i < 2; i++) { const u = (t * 0.41 + i * 0.5) % 1, q = (84 + 74 * u) * far; this.s(this.tWave, x, y, q, q, 0, (1 - u) * sm(0, 0.15, u) * 0.85, 0.35, false, w); }
-      if (on > 0.01) { const b = (1 + p * 0.9 + fin * 0.35) * far; this.s(this.tGlow, x, y, 176 * b, 176 * b, 0, on * (0.62 + 0.38 * p), 0.55, false, w); this.s(this.tRays, x, y, 204 * b, 204 * b, t * 0.22 + k, on * (0.70 + 0.30 * p), 0.6, false, w); }
+      if (next) this.s(this.tHalo, x, y, (146 + 30 * pu) * far, (146 + 30 * pu) * far, 0, 0.34 + 0.56 * pu, 0.45, false, w); for (let i = 0; next && i < 2; i++) { const u = (t * 0.41 + i * 0.5) % 1, q = (84 + 74 * u) * far; this.s(this.tWave, x, y, q, q, 0, (1 - u) * sm(0, 0.15, u) * 0.85, 0.35, false, w); }
+      if (on > 0.01) { const b = (1 + p * 0.9 + fin * 0.35) * far; const m = 0.5 + 0.5 * Math.sin(t * 1.3 + k * 1.1), ra = on * (0.78 + 0.22 * p), sw = Math.sin(t * 0.7 + k) * 0.06; this.s(this.tHalo, x, y, 176 * b, 176 * b, 0, on * (0.62 + 0.38 * p), 0.55, false, w); this.s(this.tRays, x, y, 204 * b, 204 * b, sw, ra * (0.3 + 0.7 * m), 0.6, false, w); this.s(this.tRays2, x, y, 204 * b, 204 * b, -sw, ra * (1 - 0.7 * m), 0.6, false, w); }
       if (on < 0.99) this.s(this.tOff[k], x, y, z, z, rot, 1, 0, false, this.tintB); if (on > 0.01) { this.s(this.tOn[k], x, y + jump * 5, z, z, rot, on, 0, false, w); for (let i = 0; i < 2; i++) { const u = (t * 0.42 + i * 0.5 + k * 0.23) % 1, a = Math.floor(t * 0.42 + i * 0.5 + k * 0.23) * 2.4 + i * 3 + k, q = Math.sin(u * Math.PI) * 21 * on; this.s(this.tSpark, x + Math.cos(a) * 42 * far, y + Math.sin(a) * 42 * far, q, q, u * 1.2, 1, 0.35, false, w); } }
     }
     if (st.plug > 0) this.plug(st, t, op, w, far);

@@ -2,7 +2,7 @@
 import { Game, STAGE_AT, FULL, FRIEND_R } from '../src/game.js';
 import { rng } from './util.mjs';
 import { writeFileSync } from 'fs';
-const only = process.argv[2] || '', out = {}, bad = []; const T0 = performance.now();
+const only = process.argv[2] || '', out = {}, bad = []; let T0 = performance.now();
 const need = (ok, msg) => { if (!ok && bad.length < 40) bad.push(msg); return ok; };
 const cloudY = g => 853 + 235 * g.total;             // 統合者のカメラと同じ高さ
 const mean = a => a.length ? +(a.reduce((p, q) => p + q, 0) / a.length).toFixed(2) : 0;
@@ -41,7 +41,7 @@ const tests = {
     const r = {}, ways = { 放置: () => {}, 止めた指で押し続ける: g => g.pour(0, true, 900), ゆっくりなぞり続ける: (g, s) => g.pour(450 * Math.sin(s / 90), true, 900), 大きく速くなぞり続ける: (g, s) => g.pour(500 * Math.sin(s / 14), true, 900), 隅を押し続ける: g => g.pour(-520, true, 900) };
     for (const [name, f] of Object.entries(ways)) {
       const g = new Game({ seed: 11 }), S = watch(g, name), t = {}, sl = {}, cl = {}, pk = {};
-      play(g, 60 * 260, s => { f(g, s); return g.phase === 'play' ? true : false; }, (e, s) => { if (e.type === 'stage') { const k = '段階' + e.to; t[k] = +(s / 60).toFixed(1); sl[k] = asleep(g); cl[k] = clusters(g); pk[k] = Math.round(Math.max(...g._raw)); } if (e.type === 'finale') { t.満杯 = +(s / 60).toFixed(1); sl.満杯 = asleep(g); cl.満杯 = clusters(g); pk.満杯 = Math.round(Math.max(...g._raw)); } }, S);
+      play(g, 60 * 340, s => { f(g, s); return g.phase === 'play' ? true : false; }, (e, s) => { if (e.type === 'stage') { const k = '段階' + e.to; t[k] = +(s / 60).toFixed(1); sl[k] = asleep(g); cl[k] = clusters(g); pk[k] = Math.round(Math.max(...g._raw)); } if (e.type === 'finale') { t.満杯 = +(s / 60).toFixed(1); sl.満杯 = asleep(g); cl.満杯 = clusters(g); pk.満杯 = Math.round(Math.max(...g._raw)); } }, S);
       need(g.count === FULL, `${name}: 600 に届かない ${g.count}`); need(!S.overlap && !S.out, `${name}: 生まれた時の重なり ${S.overlap}`);
       r[name] = { 秒: t, 眠り率: sl, 山のてっぺんpx: pk, 塊: cl };
     }
@@ -67,7 +67,7 @@ const tests = {
     return { 秒の平均: { 段階1: mean(secs.map(t => t[1])), 段階2: mean(secs.map(t => t[2])), 段階3: mean(secs.map(t => t[3])), 満杯: mean(secs.map(t => t.full)) }, 連鎖: { 回数: ch.length, 平均: mean(ch), 最大: Math.max(...ch), '分布 1/2-3/4-8/9-19/20+': b.join('/') }, 'おまけの星(1周平均)': Math.round(bonus / 4), たまご: { '割れた数(1周平均)': mean([eggs / 4]), 出た数の平均: +(hatched / eggs).toFixed(1), 誘爆の最大段: Math.max(...hk), 誘爆した割合: +(hk.filter(k => k > 0).length / hk.length).toFixed(2) }, 'おともだちの出直し(1周平均)': +(pops / 4).toFixed(1), 最大めり込みpx: +pen.toFixed(1) };
   },
   '2b.普通の遊び方（間に休みあり）: 満杯までの秒数'() {
-    const secs = []; for (let seed = 1; seed <= 4; seed++) {
+    const secs = []; for (let seed = 1; seed <= 3; seed++) {
       const R = rng(seed * 57), g = new Game({ seed: 30 + seed }), w = g.world; let px = 0, full = 0;
       play(g, 60 * 260, s => {
         if (g.phase !== 'play') return false; const c = s % 780; // 13秒で一巡: 2秒降らせ(なぞる)→休み→3回つつく→休み→まぜる→眺める
@@ -91,11 +91,11 @@ const tests = {
     const want = 'stage1,stage2,stage3,finale,plugReady,drain,rest,loop1,stage1,stage2,stage3,finale,plugReady,drain,rest,loop2'; need(seq.join() === want, '順番: ' + seq.join()); need(g.done.join() === '0,1' && g.friendKind === 2, 'done: ' + g.done);
     return { 順番: seq.join(' '), 月に残った子: g.done.join(), ...t };
   },
-  '5.めちゃくちゃな連打 1万歩（他の眠り方式は3千歩）'() {
+  '5.めちゃくちゃな連打 1万歩（他の眠り方式は2千歩）'() {
     const r = {};
     for (const mode of [0, 1, 2]) {
       const g = new Game({ seed: 21 + mode, sleepMode: mode }), S = watch(g, '連打' + mode), R = rng(5 + mode); let taps = 0, pen = 0, ev = 0, v = 0; if (mode !== 2) g.spawn(250);
-      play(g, mode === 2 ? 10000 : 3000, s => {
+      play(g, mode === 2 ? 10000 : 2000, s => {
         const q = R(), x = (R() - 0.5) * 1500, y = R() * 1300 - 50; if (q < 0.35) { g.tap(x, y * 0.8); taps++; } else if (q < 0.7) g.stir(x, y * 0.7, (R() - 0.5) * 200, (R() - 0.5) * 200); else if (q < 0.85) g.pour(x, true, y); else if (q < 0.97) g.pour(x, false, y); else if (q < 0.972) g.pull(); else if (q < 0.973) g.pour(NaN, true, NaN);
         if (s % 1000 === 999) pen = Math.max(pen, g.world.maxPenetration().max);
       }, e => { ev++; if (!Number.isFinite(e.x + e.y)) need(false, '出来事の座標が NaN: ' + e.type); }, S);

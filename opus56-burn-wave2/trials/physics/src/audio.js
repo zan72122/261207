@@ -32,8 +32,8 @@ function bubble(o, sr, f0, f1, ts, td, g = 1, at = 0, ta = .002) {
 }
 // 帯域を絞った雑音。env(t)=音量、fc(t)=中心、q=鋭さ
 function noise(o, sr, R, fc, q, env, at = 0, len = 9, low = false) {
-  let a = 0, b = 0; const s = at * sr | 0, n = Math.min(o.length, s + len * sr | 0);
-  for (let i = s; i < n; i++) { const t = (i - s) / sr, f = 2 * Math.sin(Math.PI * Math.min(fc(t), sr / 6.5) / sr); b += f * a; const h = R() * 2 - 1 - b - a / q; a += f * h; o[i] += (low ? b : a) * env(t); }
+  let a = 0, b = 0, f = 0, e = env(0), de = 0; const s = at * sr | 0, n = Math.min(o.length, s + len * sr | 0);                                                    // 中心と音量は16標本ごとに計算し、間は直線でつなぐ
+  for (let i = s; i < n; i++) { if (!((i - s) & 15)) { const t = (i - s) / sr; f = 2 * Math.sin(Math.PI * Math.min(fc(t), sr / 6.5) / sr); de = (env(t + 16 / sr) - e) / 16; } b += f * a; const h = R() * 2 - 1 - b - a / q; a += f * h; e += de; o[i] += (low ? b : a) * e; }
 }
 // 声：倍音を口の形（フォルマント）で色付け。f0(t), form(t)=[[中心,幅,強さ]..], env(t)
 function voice(o, sr, f0, form, env, at = 0, len = .5) {
@@ -81,7 +81,7 @@ def('box', [60, 67, 74, 81, 88], struck(3, [[1, 1, .62], [2.0, .17, .4], [3.01, 
 def('pad', [48, 55, 62, 69], looped([[1, 1, 0], [1, .7, 1], [1, .6, -1], [2, .34, .5], [2, .26, -1], [3, .15, 1], [4, .06, -.5], [5, .03, 1]]), true);
 def('oo', [67, 76, 85], looped([[1, 1, 0], [1, .18, 1.5], [2, .16, .5], [3, .05, 0]]), true);      // 夢の笛
 def('kick', [36], () => { const b = buf(.4), o = b.getChannelData(0); bubble(o, SR, 190, 84, .028, .075, 1, 0, .003); return finish(b, .9, .003); });
-def('shake', [60, 60], (m, i) => { const b = buf(.16), o = b.getChannelData(0); noise(o, SR, rng(31 + i), () => 4300, 1.1, t => (1 - Math.exp(-t / .008)) * Math.exp(-t / [.022, .036][i])); lowpass(o, SR, 6500); return finish(b); });
+def('shake', [60, 60], (m, i) => { const b = buf(.16), o = b.getChannelData(0); noise(o, SR, rng(31 + i), () => 3600, 1.1, t => (1 - Math.exp(-t / .008)) * Math.exp(-t / [.022, .036][i])); lowpass(o, SR, 5200); lowpass(o, SR, 6500); return finish(b); });
 def('pop', [69], () => { const b = buf(.4), o = b.getChannelData(0); bubble(o, SR, 210, 620, .022, .055, 1, 0, .002); bubble(o, SR, 120, 180, .03, .05, .5); noise(o, SR, rng(5), () => 1100, .9, t => .5 * Math.exp(-t / .009), 0, .08); return finish(b, .9, .001); });
 def('stir', [60, 60, 60, 60], (m, i) => {                         // しゃらしゃら：小さな粒の集まり
   const R = rng(90 + i), b = buf(.5), o = b.getChannelData(0); for (let j = 0; j < 16; j++) modal(o, SR, 1150 + 2100 * R() ** 1.4, [[1, .3 + .7 * R(), .018 + .03 * R()]], .03 + .3 * R() * (.6 + .4 * R()));
@@ -103,15 +103,19 @@ def('friend', [60, 60, 60, 60], (m, i) => {                       // おとも�
   if (i === 3) for (const [a, f, l] of [[0, 262, .16], [.19, 330, .3]]) voice(o, SR, t => f * (.9 + .16 * S(clamp(t / .12, 0, 1)) - .06 * clamp((t - .14) / .2, 0, 1)), t => F([[380, 170, 1], [850, 220, .4]], [[540, 200, 1], [980, 240, .42]], S(clamp(t / .14, 0, 1))), t => bump(t, l, .03, .12), a, l);
   lowpass(o, SR, 4200); return finish(b, .9, .004);
 });
-def('drain', [60], () => {                                        // ざばー：水のような流れ＋玉の転がり＋こぽこぽ
-  const T = 3.5, sr = 32000, b = buf(T, sr, 2), L = b.getChannelData(0), Q = b.getChannelData(1), R = rng(77);
+{                                                                  // ざばー：水のような流れ＋玉の転がり＋こぽこぽ。長いので4つの仕事に分けて作る
+  const T = 3.5, sr = 32000, I = BANK.drain = { base: [60], buf: [null], loop: false }; let b, L, Q; const R = rng(77);
   const E = t => clamp(t / .1, 0, 1) * (t < .5 ? 1 : Math.exp(-(t - .5) / 1.05)) * clamp((T - t) / .5, 0, 1), C = t => 380 + 1900 * clamp(t / .28, 0, 1) * Math.exp(-Math.max(0, t - .4) / .95);
-  for (const [o, s] of [[L, 1], [Q, 2]]) { const Z = rng(s * 501); let w = 0, W = 0; noise(o, sr, Z, C, .75, t => { if ((W = W + 1 & 255) === 0) w += (Z() - w) * .35; return E(t) * (.55 + .7 * w); }, 0, 9, true); }
-  const put = (at, fn) => { const x = Float32Array.from({ length: .16 * sr | 0 }, () => 0), p = R(), s = at * sr | 0; fn(x); for (let i = 0; i < x.length && s + i < L.length; i++) { L[s + i] += x[i] * Math.sqrt(1 - p); Q[s + i] += x[i] * Math.sqrt(p); } };
-  for (let j = 0; j < 120; j++) { const t = .06 + 2.9 * R() ** 1.5; put(t, x => modal(x, sr, 420 + 900 * R(), [[1, 1, .012 + .014 * R()], [2.6, .28, .006]], 0, .30 * (.35 + .65 * R()) * Math.exp(-t / 2.2))); }
-  for (let j = 0; j < 20; j++) { const t = .8 + 2.3 * R(), f = 170 + 220 * R(); put(t, x => bubble(x, sr, f, f * 1.9, .03, .03, .3 * (.4 + .6 * R()), 0, .004)); }
-  return finish(b, .9, .01, .2);
-});
+  const flow = k => () => { b ||= buf(T, sr, 2); const Z = rng(k * 501 + 501); let w = 0, W = 0; noise(b.getChannelData(k), sr, Z, C, .75, t => { if ((W = W + 1 & 15) === 0) w += (Z() - w) * .35; return E(t) * (.55 + .7 * w); }, 0, 9, true); };
+  const put = (at, x) => { const p = R(), s = at * sr | 0, l = Math.sqrt(1 - p), r = Math.sqrt(p); for (let i = 0; i < x.length && s + i < L.length; i++) { L[s + i] += x[i] * l; Q[s + i] += x[i] * r; } }, bit = () => new Float32Array(.16 * sr | 0);
+  JOBS.push(flow(0), flow(1), () => {
+    L = b.getChannelData(0); Q = b.getChannelData(1);
+    for (let j = 0; j < 120; j++) { const t = .06 + 2.9 * R() ** 1.5, x = bit(); modal(x, sr, 420 + 900 * R(), [[1, 1, .012 + .014 * R()], [2.6, .28, .006]], 0, .30 * (.35 + .65 * R()) * Math.exp(-t / 2.2)); put(t, x); }
+  }, () => {
+    for (let j = 0; j < 20; j++) { const t = .8 + 2.3 * R(), f = 170 + 220 * R(), x = bit(); bubble(x, sr, f, f * 1.9, .03, .03, .3 * (.4 + .6 * R()), 0, .004); put(t, x); }
+    I.buf[0] = finish(b, .9, .01, .2);
+  });
+}
 function impulse(SR) {                                             // 残響：木の部屋より少し広い、丸い響き（約1.8秒）。畳み込みは出口と同じ標本化周波数でないと受け付けない
   if (IR && IR.sampleRate === SR) return IR; const T = 1.8, b = buf(T, SR, 2); for (let c = 0; c < 2; c++) {
     const o = b.getChannelData(c), R = rng(1000 + c); let y = 0, z = 0; const s = .014 * SR | 0;
@@ -120,7 +124,7 @@ function impulse(SR) {                                             // 残響：�
   } return IR = b;
 }
 let baked = 0;
-function bake(ms = Infinity) { const t = now_(); while (baked < JOBS.length && now_() - t < ms) JOBS[baked++](); return baked >= JOBS.length; }
+function bake(ms = Infinity) { const t = now_(); do if (baked < JOBS.length) JOBS[baked++](); while (baked < JOBS.length && now_() - t < ms); return baked >= JOBS.length; }
 
 // ───────────── 旋律と和音
 // 主題「たまる・たまる」：3つの音が1段ずつ積み上がる（ドレミ・レミソ・ミソラ…）。1〜7=音階、8=上のド、9=上のレ、0=伸ばし
@@ -146,7 +150,7 @@ const ARR = {
 const NIGHT = [[[2, 0], [3, 1], [5, 2]], [[2, 0], [3, 1], [5, 2], [7, 1]], [[1, 2], [3, 0], [6, 1]], [[2, 1], [5, 0], [6, 2], [7, 1]]];   // 夜の合いの手 [位置, 和音の何番目]
 const FORM = [0, 8, 0, -1, 0, 8, -1, 8];                           // 8小節ずつ：主題・なか・主題・間奏…
 // ───────────── 本体
-const MV = .56, MUS = 13, ALL = 32, QN = 320, AHEAD = .26;                   // 音楽13声＋効果音19声＝32声
+const MV = .48, MUS = 13, ALL = 32, QN = 320, AHEAD = .26;                   // 音楽13声＋効果音19声＝32声
 const G = { any: 0, land: 1, pour: 2, stir: 3, wake: 4, chain: 5, big: 6, music: 7 }, CAP = [6, 6, 3, 3, 4, 13, 18, 13], RANK = [4, 0, 0, 1, 1, 3, 5, 9];
 
 export class Sound {
@@ -156,8 +160,8 @@ export class Sound {
     this.V = []; this.qn = 0; this.qI = new Array(QN).fill(null); this.qi = new Int8Array(QN); this.qB = new Int8Array(QN); this.qL = new Int8Array(QN);
     for (const n of ['T', 'M', 'G', 'P', 'S', 'D', 'A', 'E']) this['q' + n] = new Float64Array(QN);
     this.hT = new Float64Array(8).fill(-1); this.hK = new Int8Array(8); this.hP = new Int8Array(8); this.hC = new Array(8).fill(CH.I); this.hi = 0;      // 鳴っている和音の記録
-    this.last = { land: -1, pour: -1, stir: -1, wake: -1, chain: -1, crack: -1, friend: -1, hatch: -1, pop: -1, chainEnd: -1, bonus: -1 };
-    this.rate = 0; this.rateT = 0; this.lv = 0; this.stat = { calls: 0, voices: 0, stolen: 0, cut: 0, peak: 0, late: 0 };
+    this.last = { land: -1, pour: -1, stir: -1, wake: -1, chain: -1, crack: -1, friend: -1, hatch: -1, pop: -1, chainEnd: -1, bonus: -1, plug: -1 };
+    this.rate = 0; this.rateT = 0; this.lv = 0; this.stat = { calls: 0, voices: 0, stolen: 0, cut: 0, peak: 0, late: 0, full: 0 };
     this.stall = 0; this.ct = -1; this.kick = 0; this.tick = 0;
     if (ctx) { bake(); this._wire(ctx); } else if (typeof setTimeout !== 'undefined' && typeof AudioBuffer !== 'undefined') { const go = () => { if (!bake(6)) setTimeout(go, 16); }; setTimeout(go, 60); }
   }
@@ -210,7 +214,7 @@ export class Sound {
     const len = dur > 0 ? Math.max(atk, dur) + rel : B.duration / r; s.start(t); s.stop(t + len + .01); v.src = s; v.g = gain; v.t = t; v.end = t + len + .012; v.b = b; v.d = dur > 0; this.stat.voices++;
   }
   // 予約表へ：b 束, I 楽器, t 時刻, m 高さ, g 強さ, p 定位, s 残響, d 長さ(伸ばす楽器), L=1 なら「にぎやかさ」に応じて足す層
-  _q(b, I, t, m, g, p = 0, s = .2, d = 0, a = .02, e = .2, L = 0, vi = -1) { if (this.qn >= QN) return; const n = this.qn++; this.qB[n] = b; this.qI[n] = I; this.qi[n] = vi; this.qT[n] = t; this.qM[n] = m; this.qG[n] = g; this.qP[n] = p; this.qS[n] = s; this.qD[n] = d; this.qA[n] = a; this.qE[n] = e; this.qL[n] = L; }
+  _q(b, I, t, m, g, p = 0, s = .2, d = 0, a = .02, e = .2, L = 0, vi = -1) { if (this.qn >= QN) { this.stat.full++; return; } const n = this.qn++; this.qB[n] = b; this.qI[n] = I; this.qi[n] = vi; this.qT[n] = t; this.qM[n] = m; this.qG[n] = g; this.qP[n] = p; this.qS[n] = s; this.qD[n] = d; this.qA[n] = a; this.qE[n] = e; this.qL[n] = L; }
   _flush(now, ahead) {
     for (let i = 0; i < this.qn; i++) if (this.qT[i] < now + ahead) {
       const L = this.qL[i], g = this.qG[i] * (L ? this.lay : 1); if (g > .004) this._voice(this.qB[i], this.qI[i], this.qi[i], this.qT[i], this.qM[i], g, this.qP[i], this.qS[i], this.qD[i], this.qA[i], this.qE[i]);
@@ -232,18 +236,18 @@ export class Sound {
     this.rate = this.rate * Math.exp(-(t - this.rateT) / .35) + 1 / .35; this.rateT = t; const busy = clamp((this.rate - 6) / 50, 0, 1);
     if (!this._gate('land', t, mix(.022, .046, busy) * (v > this.lv + .3 ? .4 : 1))) return; this.lv = v;
     const R = this.R, h = this._at(t), i = ((Math.abs(k | 0) * 3 + (R() * 5 | 0)) % 7) + (v > .75 ? 0 : 2);
-    this._voice(G.land, BANK.land, R() * 3 | 0, t + R() * mix(.004, .03, busy), this._pent(h, i) + (R() - .5) * .5, (.06 + .46 * v ** 1.2) * mix(1, .55, busy) * (.8 + .4 * R()), pan * .7 + (R() - .5) * .2, .05 + .05 * busy, 0, 0, 0);
+    this._voice(G.land, BANK.land, R() * 3 | 0, t + R() * mix(.004, .03, busy), this._pent(h, i) + (R() - .5) * .5, (.025 + .5 * v ** 1.1) * mix(1, .55, busy) * (.8 + .4 * R()), pan * .7 + (R() - .5) * .2, .05 + .05 * busy, 0, 0, 0);
   }
   _pour_(t, k, pan, v) { if (!this._gate('pour', t, .07)) return; const R = this.R; this._voice(G.pour, BANK.pour, R() * 2 | 0, t + R() * .02, this._pent(this._at(t), 5 + (R() * 5 | 0)), .10 * (.5 + v) * (.7 + .5 * R()), pan * .7, .07, 0, 0, 0); }
   _pop_(t, k, pan, v) { if (!this._gate('pop', t, .04)) return; this._voice(G.any, BANK.pop, 0, t, 69 + (this.R() - .5) * 4 + (k % 5), .2 + .22 * v, pan * .7, .1, 0, 0, 0); }
   _stir_(t, k, pan, v) { if (!this._gate('stir', t, .11)) return; const R = this.R; this._voice(G.stir, BANK.stir, R() * 4 | 0, t, 60 + (R() - .5) * 4, .09 + .16 * v, pan * .7, .1, 0, 0, 0); }
   _wake_(t, k, pan, v) { if (!this._gate('wake', t, .075)) return; const h = this._at(t); this._voice(G.wake, BANK.bell, -1, t, this._pent(h, 7 + (Math.abs(k | 0) + (this.R() * 4 | 0)) % 6), .07 + .09 * v, pan * .7, .1, 0, 0, 0); }
   _chain_(t, k, pan, v) {                                           // k 番目：五音音階を1段ずつ。10段(2オクターブ)を超えたら上下の層が入れ替わりながら昇り続け、和音が付く
-    const L = this.last; let at = Math.max(t, L.chain + .042); if (at > t + .13) return; if (L.chain > t + 1) at = t; L.chain = at;
-    const h = this._at(at), V = (i, g, p, I = BANK.chi) => { if (g > .05) this._voice(G.chain, I, -1, at, i, g, p, g * .42, 0, 0, 0); }, a = (.3 + .1 * v) * (1 + .4 * clamp(1 - k / 6, 0, 1)); k = Math.max(0, k | 0);
+    const L = this.last, fast = t - L.chain < .12; let at = Math.max(t, L.chain + .042); if (at > t + .13) return; if (L.chain > t + 1) at = t; L.chain = at;
+    const h = this._at(at), V = (i, g, p, I = BANK.chi) => { if (g > .08) this._voice(G.chain, I, -1, at, i, g, p, g * .42, 0, 0, 0); }, a = (.32 + .1 * v) * (1 + .4 * clamp(1 - k / 6, 0, 1)); k = Math.max(0, k | 0);
     if (k < 10) { V(this._pent(h, k), a, pan * .6); if (k >= 5) V(this._pent(h, k - 5), a * .28, -pan * .6); return; }
     const s = 5 + (k - 5) % 5; for (let o = 0; o < 3; o++) { const m = this._pent(h, s + o * 5 - 0), x = (m - 72 - this.hK[h] * .5) / 24; if (x > 0 && x < 1) V(m, a * .95 * Math.sin(Math.PI * x) ** 1.3, pan * .6 + (o - 1) * .15); }
-    V(this._pent(h, s + 3) - (s + 3 >= 10 ? 12 : 0), a * .36, .35); if (k % 5 === 0) { V(this._pent(h, 0), a * .5, -.3, BANK.pluck); V(this._pent(h, 12), a * .2, .4, BANK.bell); }
+    if (!fast || k & 1) V(this._pent(h, s + 3) - (s + 3 >= 10 ? 12 : 0), a * .36, .35); if (k % 5 === 0) { V(this._pent(h, 0), a * .5, -.3, BANK.pluck); V(this._pent(h, 12), a * .2, .4, BANK.bell); }
   }
   _chainEnd_(t, k, pan) {                                           // 鳴っている和音をほどいて、きらきらと置く。数が多いほど長く厚い
     if (!this._gate('chainEnd', t, .3)) return; const h = this._at(t), n = 5 + Math.min(7, k / 4 | 0), b = G.big, c = this.hC[h][0], r = 60 + this.hK[h]; t += .05;
@@ -257,8 +261,9 @@ export class Sound {
   }
   _bonus_(t, k, pan) { if (!this._gate('bonus', t, .25)) return; const R = this.R, h = this._at(t); for (let i = 0; i < 11; i++) this._q(G.big, i % 3 ? BANK.bell : BANK.box, t + i * .078 + R() * .014, this._pent(h, 13 - i), .15 * (1 - i * .035), Math.sin(i * 1.9) * .65, .13); }
   _friend_(t, k, pan, v) { if (!this._gate('friend', t, .12)) return; this._voice(G.big, BANK.friend, Math.abs(k | 0) % 4, t, 60 + (this.R() - .5) * 1.6, .19 + .1 * v, pan * .6, .09, 0, 0, 0); }
-  _plug_(t, k, pan) { this._voice(G.big, BANK.plug, 0, t, 60, .52, pan * .5, .12, 0, 0, 0); }
-  _drain_(t, k, pan) { this._voice(G.big, BANK.drain, 0, t, 60, .62, pan * .3, .08, 0, 0, 0); const h = this._at(t); for (let i = 0; i < 16; i++) this._q(G.big, i & 1 ? BANK.box : BANK.chi, t + .15 + i * .15 + i * i * .002, this._pent(h, 14 - i * .8 | 0), .12 * (1 - i / 22), Math.sin(i * 1.3) * .6, .1); }
+  _plug_(t, k, pan) { this.last.plug = t; this._voice(G.big, BANK.plug, 0, t, 60, .52, pan * .5, .12, 0, 0, 0); }
+  // 栓と同時に呼ばれたら「きゅぽん」の後から流れ出す
+  _drain_(t, k, pan) { if (t - this.last.plug < .3) t = this.last.plug + .3; this._voice(G.big, BANK.drain, 0, t, 60, .62, pan * .3, .08, 0, 0, 0); const h = this._at(t); for (let i = 0; i < 16; i++) this._q(G.big, i & 1 ? BANK.box : BANK.chi, t + .15 + i * .15 + i * i * .002, this._pent(h, 14 - i * .8 | 0), .12 * (1 - i / 22), Math.sin(i * 1.3) * .6, .1); }
   // 段階が上がる：主題の「3つの音」を積み上げて新しい調の和音に着地。k=1〜3 で段数・厚み・調が変わる。終わりに合わせて次の音楽が始まる
   _stage_(t, k) {
     k = clamp(k | 0, 1, 3); const A = ARR[k], q = .44, C = [[1, 2, 3], [2, 3, 5], [3, 5, 8]].slice(k === 1 ? 1 : 0), b = G.big, r = 72 + A.key; this._fade(.07); this._harm(t, A.key, CH.I);
@@ -321,7 +326,7 @@ export class Sound {
     }
     const now = c.currentTime, V = this.V; let n = 0; for (let i = 0; i < ALL; i++) { const v = V[i]; if (v.src) { if (v.end <= now) { v.src.disconnect(); v.src = null; } else n++; } } if (n > this.stat.peak) this.stat.peak = n;     // 使い終えた音源を外す
     const ex = s ? clamp(Math.max(s.excite || 0, s.pouring ? .7 : 0), 0, 1) : 0; this.lay += (ex - this.lay) * .03;
-    const dk = s && s.chaining ? .38 : MV; if (dk !== this.duck) { this.duck = dk; this.mBus.gain.setTargetAtTime(dk, now, dk < MV ? .08 : .5); this.mSend.gain.setTargetAtTime(dk, now, .3); }                                          // 連鎖の間は音楽が一歩下がる
+    const dk = s && s.chaining ? .32 : MV; if (dk !== this.duck) { this.duck = dk; this.mBus.gain.setTargetAtTime(dk, now, dk < MV ? .08 : .5); this.mSend.gain.setTargetAtTime(dk, now, .3); }                                          // 連鎖の間は音楽が一歩下がる
     if (baked >= JOBS.length && now + AHEAD >= this.tBar) {
       if (this.cur !== this.want) { this.cur = this.want; this.bar = 0; } if (this.cur !== null && ARR[this.cur]) { if (this.tBar < now) this.tBar = now + .06; this.tBar += this._bar(this.tBar, this.cur); }
     }

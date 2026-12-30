@@ -9,8 +9,9 @@ const HALF = 620, COLS = 40, COLW = HALF * 2 / COLS;
 const BALL = 0, STAR = 1, HEART = 2, EGG = 3, SHAPE = ['ball', 'star', 'heart', 'egg'];
 const PX_PER_ITEM = 1.3;                             // 平均面積 ÷ 内幅 ÷ 詰まり具合 → 1個あたりの高さ
 const AUTO_RATE = 3 / 60, BURST_RATE = 14 / 60, HOLD_RATE = 6.5 / 60; // 1歩あたりの個数。押し始めは勢いよく、押し続けると落ち着く
-const HOLD_EASE = 0.35, DRAG_GAIN = 0.2, DRAG_FULL = 12; // 押し続けの量は満杯に近いほど少し控えめ（最後の段階を味わう）。なぞると最大 +20%（1歩12px以上で最大）
-const COLOR_MIN = 8;
+const HOLD_EASE = 0.35, AUTO_EASE = 0.5, DRAG_GAIN = 0.2, DRAG_FULL = 12; // 量は満杯に近いほど少し控えめ（最後の段階を味わう）。なぞると最大 +20%（1歩12px以上で最大）
+// 同じ色を続けて降らせる最低の時間は1.2秒。塊が小さいと連鎖が育たない（実測: 8個ずつだと速くなぞった時の連鎖が平均2）ので、個数でも下限を持つ。大きくなぞるほど長くして、色の層を作る
+const COLOR_AUTO = 8, COLOR_HOLD = 14, COLOR_DRAG = 12;
 const CHAIN_GAP = 4, CHAIN_MAX = 80, CHAINS = 8, TOUCH_GAP = 5;
 const CRACK_STEPS = 15, BLAST_R = 130, BONUS_WAIT = 40, BONUS_MAX = 30;
 const FINALE_STEPS = 540, FRIEND_LEAVE = 210, PLUG_WAIT = 1200, REST_STEPS = 80;
@@ -89,7 +90,7 @@ export class Game {
   // 検証と撮影用：横いっぱいから n 個を一気に降らせる
   spawn(n) { this._wide = Math.min(FULL, this._wide + n); }
   set sleepMode(m) {
-    const w = this.world; if (w.setSleepMode) w.setSleepMode(m); else { w.sleepMode = m; w.motionSleep = m === this._mode0 ? this._ms0 : m === 2 ? 0.03 : 0.08; }
+    const w = this.world; if (w.setSleepMode) w.setSleepMode(m); else { w.sleepMode = m; w.motionSleep = m === this._mode0 ? this._ms0 : new World({ sleepMode: m }).motionSleep; }
     if (!m) w.wakeAll();
   }
   get sleepMode() { return this.world.sleepMode; }
@@ -178,12 +179,12 @@ export class Game {
   }
   _rain() {
     this._colT++;
-    if (this._colT >= 72 && this._colN >= COLOR_MIN) this._newColor(); // 約1.2秒ずつ同じ色。ゆっくりの時も最低数は続ける（塊が小さいと連鎖が育たない）
+    if (this._colT >= 72 && this._colN >= (this.cloud.pouring ? COLOR_HOLD + COLOR_DRAG * Math.min(1, this._dragV / DRAG_FULL) : COLOR_AUTO)) this._newColor();
     const c = this.cloud, room = FULL - this.count - this._bonusLeft;
     if (room <= 0) { this._acc = 0; this._owed = 0; return; }
     // くもが指へ追いつく途中でも、くもの今の位置から同じ割合で降らせる。約束の数（_owed）は指の近くへ着いてから数える
     const near = Math.abs(this._shift - c.x) < 70, held = c.pouring, hold = HOLD_RATE * (1 - HOLD_EASE * this.total) * (1 + DRAG_GAIN * Math.min(1, this._dragV / DRAG_FULL));
-    this._acc = Math.min(2, this._acc + (held ? hold + (BURST_RATE - hold) * (this._owed > 0 && near ? 1 : this._breath) : AUTO_RATE));
+    this._acc = Math.min(2, this._acc + (held ? hold + (BURST_RATE - hold) * (this._owed > 0 && near ? 1 : this._breath) : AUTO_RATE * (1 - AUTO_EASE * this.total) * (0.4 + 0.6 * this._breath))); // 指を離した直後は、くもが息を吸う間だけ少なめ
     if (this._acc >= 1) {
       const it = this._plan(), sp = held ? 46 : 26;
       for (let t = 0; t < 5; t++) {
@@ -322,7 +323,8 @@ export class Game {
     w.w[i] += (-clamp(w.vx[i] * 0.07, -0.5, 0.5) - w.a[i]) * 0.02 - w.w[i] * 0.07;
     if (this.phase !== 'play' || this.steps % 4) return;
     const top = Math.max(this.surfaceAt(w.x[i] - 20), this.surfaceAt(w.x[i]), this.surfaceAt(w.x[i] + 20));
-    if (top > w.y[i] + FRIEND_R + 5) this._cover += 4; else this._cover = Math.max(0, this._cover - 8);
+    let near = 0; for (let k = -5; k <= 5; k++) near += this.surfaceAt(w.x[i] + k * COLW) / 11; // くぼみの底に取り残された時も「埋もれた」とみなす（いつも山の上に乗っている子でいる）
+    if (top > w.y[i] + FRIEND_R + 5 || near > w.y[i] + 30) this._cover += 4; else this._cover = Math.max(0, this._cover - 8);
     this.friendCovered = this._cover > 20;
     if (this._cover >= 72 && this.steps - this._popAt > 60) { this._friendPop(); return; }
     if ((this._hopIn -= 4) <= 0 && !this._cover && Math.abs(w.vy[i]) < 1) {
@@ -330,10 +332,10 @@ export class Game {
       const s = this._r() < 0.5 + w.x[i] / 1100 ? -1 : 1; this._hop(s * (1.4 + this._r() * 1.6), 4.2 + this._r() * 1.6);
     }
   }
-  _friendPop() {                                     // 埋もれたら、近くで低くて空いている表面の上へ出し直す
+  _friendPop() {                                     // 埋もれたら、近くの高い所（くもの真下は避ける）の上へ出し直す
     const w = this.world, i = this.friend, fx = w.x[i], fy = w.y[i], R = FRIEND_R; let bx = 0, bc = 1e9;
     for (let k = -4; k <= 4; k++) {
-      const x = clamp(fx + k * 62, R + 4 - HALF, HALF - R - 4); let c = this._top(x, R) + Math.abs(k) * 14; if (Math.abs(x - this.cloud.x) < 100) c += 90;
+      const x = clamp(fx + k * 62, R + 4 - HALF, HALF - R - 4); let c = Math.abs(k) * 20 - this._top(x, R) * 0.7; if (Math.abs(x - this.cloud.x) < 110) c += 220;
       if (c < bc) { bc = c; bx = x; }
     }
     let y = this._top(bx, R) + R + 4, n = 0; while (!this._free(bx, y, R) && n++ < 90) y += 10;
@@ -400,7 +402,7 @@ export class Game {
   _restStep() {                                      // 床が閉じて、次のおともだちが来る
     this.floor = Math.max(0, 1 - this.phaseT / 45); if (this.phaseT === 45) this.world.setFloorOpen(false);
     if (this.phaseT < REST_STEPS) return;
-    this.friendKind = (this.friendKind + 1) & 3; this.stage = 0; this.p = 0; this.count = 0; this._wave = -1; this._acc = 0; this._breath = 1; this._eggIn = 14; this._item.ready = false;
+    this.friendKind = (this.friendKind + 1) & 3; this.stage = 0; this.p = 0; this.count = 0; this._wave = -1; this._acc = 0; this._breath = 1; this._owed = this._pour ? 6 : 0; this._eggIn = 14; this._item.ready = false;
     this._setPhase('play'); this._addFriend(0, Math.min(this.cloud.y - 120, 700), 0, -2); this._ev('loop', 0, 0, { friend: this.friendKind });
   }
 

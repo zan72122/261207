@@ -10,10 +10,10 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 
 // ───────── 村（窓の位置は毎フレームの灯りと共有するので定数で持つ） x, y=地面の中央, 大きさ, 壁の色相, 向き(1=右奥へ伸びる)
 const HOUSES = [
-  [596, 498, .88, 28, 1], [700, 490, .82, 350, -1], [906, 488, .80, 40, 1], [1006, 496, .88, 20, -1],
-  [532, 533, 1.10, 350, 1], [648, 529, 1.12, 48, -1], [850, 521, 1.04, 5, 1], [958, 532, 1.16, 34, 1], [1078, 530, 1.08, 345, -1],
-  [578, 582, 1.36, 34, 1], [708, 577, 1.30, 2, -1], [908, 576, 1.34, 348, -1], [1044, 584, 1.4, 42, 1],
-  [500, 648, 1.6, 12, 1], [800, 650, 1.62, 40, -1], [1110, 650, 1.62, 355, -1],
+  [596, 498, .88, 28, 1], [700, 490, .82, 200, -1], [906, 488, .80, 85, 1], [1006, 496, .88, 350, -1],
+  [532, 533, 1.10, 350, 1], [648, 529, 1.12, 80, -1], [850, 521, 1.04, 15, 1], [958, 532, 1.16, 215, 1], [1078, 530, 1.08, 30, -1],
+  [578, 582, 1.36, 75, 1], [708, 577, 1.30, 5, -1], [908, 576, 1.34, 205, -1], [1044, 584, 1.4, 40, 1],
+  [500, 648, 1.6, 345, 1], [800, 650, 1.62, 40, -1], [1110, 650, 1.62, 200, -1],
 ];
 const CHURCH = [778, 540, 1.16], WIN = [];            // WIN: x, y, 窓の大きさ
 for (const [x, y, s, , f] of HOUSES) { WIN.push([x - f * 15 * s, y - 11 * s, 7.6 * s]); WIN.push([x + f * 14 * s, y - 12.5 * s, 6.6 * s]); }
@@ -135,6 +135,7 @@ function church(g, [x, y, s]) {
   g.fillStyle = ok(.36, .08, 270); g.strokeStyle = ok(.84, .05, 75); g.lineWidth = 1.5; for (const [yy, h] of [[-10, 16], [-52, 12]]) { g.beginPath(); g.moveTo(-5, yy); g.lineTo(-5, yy - h + 5); g.arc(0, yy - h + 5, 5, PI, 0); g.lineTo(5, yy); g.closePath(); g.fill(); g.stroke(); }
   g.fillStyle = ok(.92, .035, 212); g.beginPath(); g.roundRect(-18, -42, 36, 5.5, 2.7); g.fill();
   g.fillStyle = lg(g, -22, 0, 22, 0, [0, .95, .025, 205], [.48, .84, .06, 230], [.52, .60, .11, 275], [1, .50, .12, 285]); g.beginPath(); g.moveTo(0, -126); g.quadraticCurveTo(7, -96, 21, -74); g.quadraticCurveTo(14, -68, 7, -72); g.quadraticCurveTo(0, -67, -7, -72); g.quadraticCurveTo(-14, -68, -21, -74); g.quadraticCurveTo(-7, -96, 0, -126); g.fill();
+  for (const [ex, w] of [[-11, 13], [13, 12]]) { g.fillStyle = ok(.90, .04, 212); g.beginPath(); g.ellipse(ex, 2, w, 3.6, 0, 0, TAU); g.fill(); }
   blob(g, 0, -130, 20, 20, [.88, .14, 85], .8); g.fillStyle = ok(.93, .13, 92); star5(g, 0, -130, 9); g.fill(); g.restore();
 }
 
@@ -166,40 +167,52 @@ function land(R) {
   hill(x => 652 + 20 * sin(x * .0052 + .7) + 6 * sin(x * .018), [.85, .06, 225], [.60, .11, 265], 190, [[300, 440, 14, 60, 30], [1180, 1300, 14, 60, 30], [600, 700, 7, 52, 20], [900, 1000, 7, 52, 20]]);
   for (let i = 13; i < 16; i++) house(g, ...HOUSES[i]);
   hill(x => 770 + 30 * sin(x * .0045 + 2.4) + 9 * sin(x * .014), [.78, .075, 235], [.52, .12, 272], 260, [[200, 620, 26, 90, 60], [980, 1400, 26, 90, 60], [640, 960, 10, 80, 60]]);
-  // 下は通り抜けてきた雲：すみれ色の綿
-  for (let q = 0; q < 3; q++) for (let i = 0; i < 34; i++) { const x = i * 50 + R() * 40 - 30, y = 930 + q * 95 + 34 * sin(x * .008 + q * 2) + R() * 26, r = 70 + R() * 60; blob(g, x + 14, y + 22, r * 1.2, r, [.46, .13, 285], .55); blob(g, x, y, r, r * .8, [[.68, .10, 275], [.66, .11, 290], [.62, .12, 300]][q], .75); blob(g, x - 14, y - 20, r * .62, r * .42, [.86, .06, 230], .55); }
+  // 下は通り抜けてきた雲：月あかりの綿雲を3列
+  const PF = [[[.93, .035, 215], [.76, .08, 255], [.60, .12, 285]], [[.90, .045, 230], [.70, .10, 275], [.54, .14, 295]], [[.86, .06, 245], [.64, .12, 285], [.48, .14, 300]]];
+  for (let q = 0; q < 3; q++) { const [a, b, e] = PF[q];
+    for (let i = 0; i < 15; i++) { const bx = i * 118 - 30 + R() * 50, by = 905 + q * 105 + 26 * sin(i * 1.3 + q * 2) + R() * 20; blob(g, bx, by + 6, 150, 74, [.40, .13, 285], .5);
+      for (const [dx, dy, r0] of [[-62, 14, 40], [58, 16, 42], [-26, -12, 50], [28, -20, 56], [2, 22, 58]]) { const x = bx + dx, y = by + dy, r = r0 * (.85 + R() * .35), G = g.createRadialGradient(x - r * .35, y - r * .5, r * .08, x, y, r); G.addColorStop(0, ok(...a)); G.addColorStop(.55, ok(...b)); G.addColorStop(1, ok(...e)); g.fillStyle = G; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      blob(g, bx, by + 74, 150, 52, e, .9); } }
   // 谷にたまる光：村のぬくもりと、オーロラの緑
   g.globalCompositeOperation = 'source-atop'; blob(g, 800, 545, 330, 70, [.80, .13, 65], .20); blob(g, 360, 470, 260, 120, [.82, .13, 172], .22); blob(g, 1240, 460, 260, 120, [.76, .13, 320], .20); g.globalCompositeOperation = 'source-over';
   paper(g, c.width, c.height, .75); return c;
 }
 
 // ───────── 手前：雪をのせたもみの木
-function bough(g, x0, y0, x1, y1, th, lit, side, R) {     // 扇の1枚：根元→先。葉のふち＋雪のかたまり。side=-1 左 / 0 正面 / 1 右
-  const dx = x1 - x0, dy = y1 - y0, L = sqrt(dx * dx + dy * dy), cx = x0 + dx * .56, cy = y0 + dy * .30, nx = -dy / L, ny = dx / L, sg = side ? (ny < 0 ? 1 : -1) : 1;   // sg*n が上向き
-  const q = (t, o, f = 0) => { const u = 1 - t; return [u * u * x0 + 2 * u * t * cx + t * t * x1 + nx * o * sg + dx / L * f, u * u * y0 + 2 * u * t * cy + t * t * y1 + ny * o * sg + dy / L * f]; };
-  const wd = t => th * pow(sin(PI * clamp(.10 + t * .84)), .75) * (.62 + .38 * t), A = [], B = [], n = 10;
-  for (let i = 0; i <= n; i++) { const t = i / n, w = wd(t); A.push(q(t, w)); B.unshift(q(t, -w)); if (i < n) { A.push(q(t + .45 / n, w * 1.16 + th * .05, th * .16)); B.unshift(q(t + .45 / n, -w * 1.2 - R() * th * .10, th * .20)); } }
-  const P = A.concat([q(1, 0, th * .34)], B), yt = min(y0, y1) - th, yb = max(y0, y1) + th * .8;
-  poly(g, P); g.fillStyle = lg(g, 0, yt, 0, yb, [0, .30 * lit + .08, .085, 215], [.5, .40 * lit + .06, .095, 185], [1, .24 * lit + .06, .09, 255]); g.fill();
-  g.lineCap = 'round'; g.strokeStyle = ok(.62 * lit + .04, .11, 172, .55); g.lineWidth = max(1, th * .06); g.beginPath(); for (let i = 1; i < 10; i++) { const t = i / 10, w = wd(t); let a = q(t, -w * .25), b = q(t, -w * .92, th * .22); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); if (!side) { a = q(t, w * .3); b = q(t, w * .92, th * .22); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } } g.stroke();
-  // 雪：影 → 本体 → つや
-  const sn = (o, k, col) => { const U = [], D = [], m = 6; for (let i = 0; i <= m; i++) { const t = .10 + .84 * i / m, w = wd(t) * k, z = (i & 1 ? 1.06 : .84); U.push(q(t, (side ? w * 1.08 : w * .74 * z) + o * .5)); D.unshift(q(t, (side ? -w * .34 * z : -w * .74 * z) - o)); }
-    const Q = U.concat([q(.985, side ? th * .18 * k : 0, -th * .02)], D), l = Q[Q.length - 1]; g.beginPath(); g.moveTo((l[0] + Q[0][0]) / 2, (l[1] + Q[0][1]) / 2); for (let i = 0; i < Q.length; i++) { const p = Q[i], z = Q[(i + 1) % Q.length]; g.quadraticCurveTo(p[0], p[1], (p[0] + z[0]) / 2, (p[1] + z[1]) / 2); } g.closePath(); g.fillStyle = col; g.fill(); };
-  sn(th * .13, 1, ok(.55 * lit + .05, .12, 277)); sn(0, .96, lg(g, 0, yt, 0, yb, [0, .95 * lit + .03, .03, 205], [.55, .86 * lit + .03, .055, 222], [1, .66 * lit + .04, .10, 262])); if (lit > .8) sn(-th * .16, .5, ok(.985 * lit, .02, 195, .6));
+const FB = (top, h, n, i) => top + h * pow((i + 1) / n, 1.25), FW = (w, n, i) => w * .5 * pow((i + 1) / n, .80);   // 段の裾の高さ・半幅
+function tier(g, x, yb, hw, dr, R) {                      // 裾の広がった葉の1段＋上から流れる雪の冠
+  const y0 = yb - dr, sag = hw * .17, m = 4 + floor(hw / 24), arc = u => yb + sag * (1 - u * u), side = (u, v) => { const t = 1 - v; return [x + 2 * t * v * hw * .34 * u + v * v * hw * u, t * t * y0 + 2 * t * v * (y0 + dr * .66) + v * v * yb]; };
+  // 葉
+  const edge = []; for (let i = 0; i < m; i++) { const u0 = -1 + 2 * i / m, u1 = -1 + 2 * (i + 1) / m, um = (u0 + u1) / 2; edge.push([x + hw * (um + um * .10), arc(um) + dr * (.10 + R() * .05), x + hw * u1 * (i === m - 1 ? 1.05 : .985), i === m - 1 ? yb - dr * .02 : arc(u1) - dr * .045]); }
+  g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x - hw * .34, y0 + dr * .66, x - hw * 1.05, yb - dr * .02); for (const e of edge) g.quadraticCurveTo(e[0], e[1] + dr * .07, e[2], e[3]); g.quadraticCurveTo(x + hw * .34, y0 + dr * .66, x, y0); g.closePath();
+  g.fillStyle = lg(g, x - hw, 0, x + hw, 0, [0, .53, .105, 180], [.35, .42, .10, 195], [.7, .31, .10, 225], [1, .25, .10, 268]); g.fill(); g.save(); g.clip();
+  blob(g, x, y0 + dr * .30, hw * .9, dr * .52, [.20, .10, 275], .8);
+  g.lineCap = 'round'; for (let q = 0; q < 2; q++) { g.strokeStyle = q ? ok(.66, .12, 170, .55) : ok(.22, .09, 250, .55); g.lineWidth = max(1.2, hw * .013); g.beginPath(); for (let i = 0; i < m * 4; i++) { const u = -1 + 2 * (i + R()) / (m * 4); if (q && u > .35) continue; const yy = arc(u) - dr * (.02 + R() * .16), l = dr * (.10 + R() * .06); g.moveTo(x + hw * u * .97, yy); g.quadraticCurveTo(x + hw * u * 1.0, yy + l * .6, x + hw * u * 1.05 + (R() - .5) * 3, yy + l); } g.stroke(); }
+  g.restore();
+  // 雪の冠：ふち上がりのなめらかな垂れ
+  const T = []; for (let i = 0; i <= m; i++) T.push(.52 + (i & 1 ? .22 : .02) + (R() - .5) * .14); T[0] = T[m] = .74;
+  const cap = (dy, k) => { g.beginPath(); g.moveTo(x, y0 - dr * .03 + dy * .4); const a = side(-1, .84), z = side(1, .84); g.quadraticCurveTo(x - hw * .27, y0 + dr * .54, a[0] - 1, a[1] + dy * .6); let px = a[0], py = a[1] + dy * .6;
+    for (let i = 1; i <= m; i++) { const u = -1 + 2 * i / m, um = u - 1 / m, v = i === 1 || i === m - 1 ? .72 : min(T[i], T[i - 1]), yy = lerp(y0, arc(um), (T[i] + T[i - 1]) / 2 + .10) + dy, nx = i === m ? z[0] + 1 : x + clamp(hw * u * (.30 + .66 * T[i]), (x - side(1, max(0, v - .06))[0]) * .88, (side(1, max(0, v - .06))[0] - x) * .88), ny = i === m ? z[1] + dy * .6 : lerp(y0, arc(u), v - .06) + dy; g.bezierCurveTo(lerp(px, nx, .08), yy + dr * .10 * k, lerp(px, nx, .92), yy + dr * .10 * k, nx, ny); px = nx; py = ny; }
+    g.quadraticCurveTo(x + hw * .27, y0 + dr * .54, x, y0 - dr * .03 + dy * .4); g.closePath(); };
+  cap(dr * .055, 1.1); g.fillStyle = lg(g, x - hw, 0, x + hw, 0, [0, .56, .11, 262], [1, .32, .12, 288]); g.fill();
+  cap(0, 1); g.fillStyle = lg(g, x - hw * .95, y0 + dr * .2, x + hw, yb, [0, .975, .022, 200], [.38, .93, .035, 212], [.62, .80, .07, 235], [1, .62, .11, 272]); g.fill(); g.save(); g.clip();
+  blob(g, x, y0 + dr * .22, hw * .60, dr * .34, [.46, .12, 280], .66); // 上の段が落とす影
+  for (let i = 0; i <= m; i++) { const u = -1 + 2 * i / m; blob(g, x + hw * u * .72, lerp(y0, arc(u), .60), hw * .10, dr * .26, [.60, .10, 262], .42, -u * .55); blob(g, x + hw * (u + .8 / m) * .74, lerp(y0, arc(u), .66), hw * .085, dr * .20, u < .2 ? [.99, .015, 195] : [.82, .07, 240], .6, -u * .55); }
+  g.restore();
 }
 function bulb(g, x, y, r, h) { blob(g, x, y, r * 6, r * 6, [.80, .16, h], .55); blob(g, x, y, r * 2.6, r * 2.6, [.88, .15, h + 8], .8); g.fillStyle = ok(.93, .11, h + 15); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = ok(.98, .04, 95); g.beginPath(); g.arc(x - r * .25, y - r * .3, r * .5, 0, TAU); g.fill(); }
 function fir(g, x, top, h, w, n, R, lights) {
-  const Y = i => top + h * pow(i / n, 1.22), HW = i => w * .5 * pow((i + 1) / n, .82), str = [];
-  for (let i = n - 1; i >= 0; i--) { const y0 = Y(i) + (i ? 0 : h * .012), hw = HW(i), dr = hw * (i ? .66 : 1.05) + h * .018, th = hw * (i ? .205 : .27);
-    // 段の下地（枝のすき間に見える深い影）
-    g.fillStyle = lg(g, x - hw, 0, x + hw, 0, [0, .33, .09, 215], [.5, .24, .09, 245], [1, .19, .09, 280]); g.beginPath(); g.moveTo(x, y0 - hw * .3); g.quadraticCurveTo(x - hw * .4, y0 + dr * .45, x - hw * .86, y0 + dr * .86); g.quadraticCurveTo(x, y0 + dr * 1.55, x + hw * .86, y0 + dr * .86); g.quadraticCurveTo(x + hw * .4, y0 + dr * .45, x, y0 - hw * .3); g.fill();
-    for (const [a, l] of [[1, .66], [-1, 1], [.74, .72], [-.76, 1], [.46, .80], [-.48, .98], [.14, .90]]) { const j = 1 + (R() - .5) * .14, s = a > .3 ? 1 : a < -.3 ? -1 : 0; bough(g, x + a * hw * .10, y0 - hw * .10, x + hw * a * j, y0 + dr * (1.36 - a * a * .42) * j, th * (1.12 - abs(a) * .22), l, s, R); }
-    if (lights && i > 0 && i % 2 === lights % 2) str.push([y0 + dr * .62, hw * .80]); }
-  // 灯りのひも
-  for (const [y, hw] of str) { const m = 5 + floor(hw / 26), q = t => { const u = t * 2 - 1; return [x + hw * u, y + hw * (.40 - .40 * u * u) - u * hw * .10]; };
-    g.strokeStyle = ok(.40, .09, 60, .8); g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i <= 20; i++) { const p = q(i / 20); g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); } g.stroke();
-    for (let i = 0; i <= m; i++) { const p = q(i / m); bulb(g, p[0], p[1] + 2, 3.6 + w * .003, [66, 40, 82, 12, 55][i % 5]); } }
+  g.fillStyle = lg(g, x - w * .05, 0, x + w * .05, 0, [0, .46, .09, 40], [1, .26, .09, 330]); g.fillRect(x - w * .05, top + h * .5, w * .1, h * .55); const str = [];
+  for (let i = n - 1; i >= 0; i--) { const yb = FB(top, h, n, i), hw = FW(w, n, i); tier(g, x + (R() - .5) * hw * .06, yb, hw, (yb - (i ? FB(top, h, n, i - 1) : top)) * 1.6, R);
+    if (lights && i > 0 && i % 2 === lights % 2) { // 灯りのひも
+      const hh = hw * .84, yy = yb - hw * .30, m = 5 + floor(hh / 24), q = t => { const u = t * 2 - 1; return [x + hh * u, yy + hw * (.36 - .36 * u * u) - u * hw * .10]; };
+      g.strokeStyle = ok(.40, .09, 60, .8); g.lineWidth = 1.6; g.beginPath(); for (let k = 0; k <= 20; k++) { const p = q(k / 20); g[k ? 'lineTo' : 'moveTo'](p[0], p[1]); } g.stroke();
+      for (let k = 0; k <= m; k++) { const p = q(k / m); bulb(g, p[0], p[1] + 2, 3.6 + w * .003, [66, 40, 82, 12, 55][k % 5]); } } }
+  // てっぺんの雪
+  const y0 = lerp(FB(top, h, n, 0), top, 1.6); g.fillStyle = lg(g, x - 8, 0, x + 8, 0, [0, .97, .02, 200], [1, .74, .08, 250]); g.beginPath(); g.ellipse(x, y0 + 3, w * .013, w * .024, 0, 0, TAU); g.fill();
 }
+const FIR1 = [226, 205, 1040, 480, 8], FIR2 = [26, 92, 1180, 580, 8], tipX = (f, i, s) => f[0] + s * FW(f[3], f[4], i) * .97, tipY = (f, i) => FB(f[1], f[2], f[4], i) - 2;
+const LAMPS = [[1322 - 110, 462, 66, 0], [tipX(FIR1, 3, 1), tipY(FIR1, 3), 60, 2.1], [tipX(FIR2, 1, 1), tipY(FIR2, 1), 56, 4]];
 // ───────── 手前：星の塔
 const TX = 1322;
 function tower(g, R) {
@@ -236,8 +249,8 @@ function tower(g, R) {
 }
 function sides(R) {
   const c = mk(W * LK, H * LK), g = c.getContext('2d'); g.scale(LK, LK);
-  tower(g, R); fir(g, 1606, 640, 600, 330, 6, R, 1);
-  fir(g, 398, 520, 760, 230, 7, R, 0); fir(g, 34, 84, 1160, 520, 8, R, 1); fir(g, 226, 214, 1040, 430, 8, R, 2);
+  tower(g, R); fir(g, 1612, 640, 660, 380, 6, R, 1);
+  fir(g, 408, 540, 760, 260, 7, R, 0); fir(g, ...FIR2, R, 1); fir(g, ...FIR1, R, 2);
   paper(g, c.width, c.height, .6); return c;
 }
 function layers(R) {
@@ -251,8 +264,8 @@ function ray(R, seed, kind) {
   const CS = kind ? [[0, .70, .18, 262], [.16, .66, .22, 292], [.42, .68, .24, 322], [.70, .72, .23, 350], [1, .76, .18, 15]] : [[0, .84, .24, 142], [.10, .88, .25, 148], [.27, .84, .18, 166], [.44, .74, .15, 205], [.62, .64, .20, 285], [.82, .68, .23, 330], [1, .74, .20, 355]];
   const LUT = []; for (let i = 0; i <= 128; i++) { const t = i / 128; let k = 0; while (k < CS.length - 2 && t > CS[k + 1][0]) k++; const a = CS[k], b = CS[k + 1], u = clamp((t - a[0]) / (b[0] - a[0])), A = okrgb(a[1], a[2], a[3]), B = okrgb(b[1], b[2], b[3]); LUT.push([0, 1, 2].map(j => lerp(A[j], B[j], u) * 255)); }
   const N = []; for (let i = 0; i < 40; i++) N.push(R()); const n1 = v => { const i = floor(v), f = v - i, s = f * f * (3 - 2 * f); return lerp(N[(i + 40) % 40], N[(i + 1) % 40], s); };
-  for (let x = 0; x < w; x++) { const u = x / (w - 1), e = pow(sin(PI * u), 2.2), str = .30 + .42 * n1(u * 8 + seed) + .46 * pow(n1(u * 21 + seed * 3), 1.6), vb = .93 - .035 * n1(u * 4 + seed * 7), len = .42 + .34 * n1(u * 9 + seed * 5);
-    for (let y = 0; y < h; y++) { const v = y / (h - 1), q = vb - v; let a = q < 0 ? exp(-q * q * 2600) : .52 * exp(-q / (len * .30)) + .48 * exp(-q * q / (len * len * 1.5)); a *= smooth(0, .16, v) * e * str; const L = LUT[clamp(floor((q + .01) * 128 / .93), 0, 128)], i = (y * w + x) * 4; d[i] = L[0]; d[i + 1] = L[1]; d[i + 2] = L[2]; d[i + 3] = a * 255; } }
+  for (let x = 0; x < w; x++) { const u = x / (w - 1), e = pow(sin(PI * u), 2.2), str = .30 + .42 * n1(u * 8 + seed) + .46 * pow(n1(u * 21 + seed * 3), 1.6), vb = (kind ? .80 : .93) - .035 * n1(u * 4 + seed * 7), len = .42 + .34 * n1(u * 9 + seed * 5);
+    for (let y = 0; y < h; y++) { const v = y / (h - 1), q = vb - v; let a = q < 0 ? exp(-q * q * (kind ? 110 : 1300)) : .52 * exp(-q / (len * .30)) + .48 * exp(-q * q / (len * len * 1.5)); a *= smooth(0, .16, v) * e * str; const L = LUT[clamp(floor((q + .01) * 128 / .93), 0, 128)], i = (y * w + x) * 4; d[i] = L[0]; d[i + 1] = L[1]; d[i + 2] = L[2]; d[i + 3] = a * 255; } }
   g.putImageData(I, 0, 0); return c;
 }
 function sprites(R) {
@@ -271,35 +284,36 @@ function sprites(R) {
   stamps.clear(); return S;
 }
 
-// ───────── 毎フレーム（確保なし。最多で 2+16+2+24+38+34+7 = 123、通常 105 前後）
+// ───────── 毎フレーム（確保なし。最多で 2+14+2+22+36+2+34+7 = 119）
 const T_W = [1, 1, 1], T_GR = okrgb(.86, .16, 165), T_VI = okrgb(.68, .19, 310), T_WARM = okrgb(.86, .15, 70), T_STAR = [okrgb(.95, .05, 215), okrgb(.94, .09, 90), okrgb(.88, .11, 350), okrgb(.92, .08, 175), okrgb(.87, .10, 300)];
 const o = { rot: 0, alpha: 1, add: 0, flip: false, tint: T_W, ax: .5, ay: .5 };
 const put = (d, tex, x, y, w, h, a, add, rot = 0, tint = T_W, ax = .5, ay = .5) => { o.alpha = a; o.add = add; o.rot = rot; o.tint = tint; o.ax = ax; o.ay = ay; d.sprite(tex, x, y, w, h, o); };
 const TW = [[540, 96, 40], [826, 74, 46], [1072, 118, 38], [420, 268, 34], [662, 210, 30], [968, 262, 28], [1190, 232, 34], [300, 150, 36], [748, 300, 22], [1244, 40, 34], [505, 330, 22], [1108, 318, 24], [900, 170, 26], [610, 140, 22], [1480, 180, 34], [170, 60, 32]];
-function curtain(d, A, B, n, t, x0, x1, yb, amp, hgt, wid, al, ph, bow) {
+function curtain(d, A, B, n, t, x0, x1, yb, amp, hgt, wid, al, ph, bow, add) {
   for (let i = 0; i < n; i++) {                        // 帯は曲線の上をゆっくり寄ったり離れたり。寄った所が幕のひだになる
     const u = i / (n - 1), a1 = u * 11 + t * .33 + ph, a2 = u * 25 - t * .47 + ph * 2, x = x0 + (x1 - x0) * (u + .034 * sin(a1) + .012 * sin(a2)), den = 1 + .374 * cos(a1) + .30 * cos(a2);
     const y = yb + amp * sin(u * 5.4 + t * .24 + ph) + amp * .32 * sin(u * 14 - t * .36 + ph) - bow * (2 * u - 1) * (2 * u - 1);
     const k = .80 + .20 * sin(u * 8.5 + t * .5 + ph * 3) + .12 * sin(u * 21 - t * .8), sh = .70 + .30 * sin(u * 7 - t * .85 + ph), e = smooth(0, .18, u) * smooth(1, .82, u);
-    put(d, i & 1 ? B : A, x, y, wid * (.8 + .3 * den), hgt * k, al * sh * e * (.5 + .5 * clamp(den, .3, 1.4)), .80, (800 - x) * .00030, T_W, .5, .93);
+    put(d, i & 1 ? B : A, x, y, wid * (.8 + .3 * den), hgt * k, al * sh * e * (.5 + .5 * clamp(den, .3, 1.4)), add, (800 - x) * .00030, T_W, .5, .93);
   }
 }
 function lamp(d, S, x, y, w, t, ph) { const r = .11 * sin(t * 1.15 + ph) + .03 * sin(t * 2.7 + ph), h = w * 1.5, f = .42 + .05 * sin(t * 6.1 + ph) + .05 * sin(t * 9.7 + ph * 2); put(d, S.glow, x + sin(r) * h * .52, y + cos(r) * h * .52, w * 3.6, w * 3.6, f, .9, 0, T_WARM); put(d, S.lantern, x, y, w, h, 1, 0, r, T_W, .5, 0); }
 
 function after(k, d, S, t, st) {
-  const p = clamp(st.p), ex = clamp(st.excite), ch = clamp(st.chain || 0), g = smooth(0, 1, p), br = (1 + .55 * ex) * (.94 + .06 * sin(t * .7));
+  const p = clamp(st.p), ex = clamp(st.excite), ch = clamp(st.chain || 0), g = smooth(0, 1, p), br = (1 + .42 * ex) * (.94 + .06 * sin(t * .7));
   if (k === 0) {                                       // 空と山の間：明かり・またたく星・流れ星・オーロラ
     put(d, S.glow, 800, 330, 1500, 520, (.08 + .12 * g) * br, 1, 0, T_GR); put(d, S.glow, 1040, 130, 1200, 460, (.05 + .15 * g) * br, 1, 0, T_VI);
-    for (let i = 0; i < 16; i++) { const q = TW[i], a = .5 + .5 * sin(t * (.8 + st.rnd[i] * 1.6) + st.rnd[i + 16] * TAU), s = q[2] * (.62 + .5 * a) * (1 + .25 * ex); put(d, S.spark, q[0], q[1], s, s, .35 + .65 * a, .8, 0, T_STAR[i % 5]); }
+    for (let i = 0; i < 14; i++) { const q = TW[i], a = .5 + .5 * sin(t * (.8 + st.rnd[i] * 1.6) + st.rnd[i + 16] * TAU), s = q[2] * (.62 + .5 * a) * (1 + .25 * ex); put(d, S.spark, q[0], q[1], s, s, .35 + .65 * a, .8, 0, T_STAR[i % 5]); }
     // 流れ星（約7秒に1つ。連鎖・にぎやかな時は2つ目も）
     for (let j = 0; j < 2; j++) { const per = j ? 3.1 : 7, tt = t + 2.6 + j * 1.3, n = floor(tt / per), f = (tt - n * per) / 1.15; if (f < 1 && (!j || max(ex, ch) > .05)) { const r = st.rnd[(n * 7 + j * 11) & 63], r2 = st.rnd[(n * 13 + 5) & 63]; put(d, S.meteor, 520 + r * 640 - f * 330, 34 + r2 * 120 + f * 170, 230 * smooth(0, .35, f) + 20, 26, sin(PI * f) * (j ? max(ex, ch) : 1), .8, PI + .476, T_W, .93, .5); } }
     // オーロラ：奥のすみれの幕 → 手前の緑の幕。p で幅・高さ・明るさが育つ
-    curtain(d, S.rayv, S.rayv, 24, t * .8 + 20, lerp(620, 300, g), lerp(1240, 1360, g), lerp(300, 250, g), 34, lerp(240, 400, g), lerp(110, 160, g), lerp(.16, .46, g) * br, 2.1, 30);
-    curtain(d, S.ray, S.ray2, 38, t, lerp(400, 230, g), lerp(1110, 1310, g), lerp(384, 372, g), lerp(22, 44, g), lerp(270, 520, g), lerp(82, 112, g), lerp(.44, .62, g) * br, 0, lerp(14, 40, g));
+    curtain(d, S.rayv, S.rayv, 22, t * .8 + 20, lerp(620, 300, g), lerp(1240, 1360, g), lerp(345, 285, g), 34, lerp(240, 400, g), lerp(110, 160, g), lerp(.16, .46, g) * br, 2.1, 30, .72);
+    curtain(d, S.ray, S.ray2, 36, t, lerp(400, 230, g), lerp(1110, 1310, g), lerp(384, 372, g), lerp(22, 44, g), lerp(270, 520, g), lerp(82, 112, g), lerp(.44, .62, g) * br, 0, lerp(14, 40, g), .5);
   } else if (k === 1) {                                // 村の窓が1つずつ灯る
+    put(d, S.glow, 560, 520, 900, 230, (.05 + .15 * g) * br, 1, 0, T_GR); put(d, S.glow, 1130, 500, 800, 220, (.04 + .11 * g) * br, 1, 0, T_VI);
     const nl = 4 + p * (NWIN - 4); for (let i = 0; i < NWIN; i++) { const a = clamp(nl - i); if (a <= 0) break; const q = WIN[ORDER[i]], s = q[2] * 4.9 * (1 + .5 * sin(PI * a)) * (1 + .03 * sin(t * 2.2 + i * 2)); put(d, S.win, q[0], q[1], s, s, a, .12); }
   } else if (k === 2) {                                // 揺れるランタンと、塔の星のにじみ
-    lamp(d, S, TX - 110, 462, 66, t, 0); lamp(d, S, 300, 452, 60, t, 2.1); lamp(d, S, 154, 330, 56, t, 4);
+    for (let i = 0; i < 3; i++) { const q = LAMPS[i]; lamp(d, S, q[0], q[1], q[2], t, q[3]); }
     put(d, S.glow, TX, 74, 210, 210, .34 + .10 * sin(t * 1.7) + .25 * ex, 1, 0, T_WARM);
   }
 }

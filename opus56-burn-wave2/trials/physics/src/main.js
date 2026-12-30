@@ -60,7 +60,7 @@ function show(kind, x, y, x2, y2) { if (hintKind !== kind) { hintKind = kind; hi
 function hide() { if (hintKind) { hintKind = ''; view.hint.hide(); } }
 function hints() {
   if (hintKind && ++hintAge > 420) { hide(); input.idle = 0; return; }
-  if (g.phase === 'plug') { if (input.idle > 60 && !touches.size) show('pull', 0, 30, 0, -40); return; }
+  if (g.phase === 'plug') { if (input.idle > 60 && !touches.size) show('pull', 0, -13, 0, -60); return; }
   if (g.phase !== 'play') { hide(); return; }
   if (hintKind || touches.size) return;
   if (!seen.pour) { if (input.idle > 150) show('pour', -260, view.top - 330, 260, view.top - 330); return; }

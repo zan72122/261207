@@ -87,7 +87,7 @@ class Sculpt {
     const ly = o.ly ?? LY, S = [[13 * sc | 0, 1], [30 * sc | 0, 1.05], [62 * sc | 0, 0.9]].map(([s, k]) => [Math.round(LX * s) - Math.round(LY * s) * cw, s * 0.62, k / (s * 0.75 + 1), Math.ceil(-LX * s)]);
     const [o1, h1, k1, e1] = S[0], [o2, h2, k2, e2] = S[1], [o3, h3, k3, e3] = S[2], bx = this.R() * 256 | 0, by = this.R() * 256 | 0;
     for (let y = 0, i = 0; y < ch; y++) {
-      const br = ((y + by) & NM) << 8, fr = ((y * 3 + bx) & NM) << 8, fall = clamp((y - y0) * yk) * 0.42, af = 1 - clamp((y - fade) * fk);
+      const fall = clamp((y - y0) * yk) * 0.42, af = 1 - clamp((y - fade) * fk);
       for (let x = 0; x < cw; x++, i++) {
         const a = A[i]; if (a <= 0 || af <= 0) continue;
         const nx = X[i], ny = Y[i], z = Z[i], q = nx * nx + ny * ny, nz = q < 1 ? Math.sqrt(1 - q) : 0;
@@ -95,7 +95,7 @@ class Sculpt {
         if (x > e1 && (j = i + o1) >= 0 && (d = (Z[j] - z - h1) * k1) > 0) s = d > 1 ? 1 : d;
         if (x > e2 && (j = i + o2) >= 0 && (d = (Z[j] - z - h2) * k2) > s) s = d > 1 ? 1 : d;
         if (x > e3 && (j = i + o3) >= 0 && (d = (Z[j] - z - h3) * k3) > s) s = d > 1 ? 1 : d;
-        const b = dab[br | ((x + bx) & NM)], g = n2[fr | ((x * 3) & NM)];
+        const b = dab[((y + x + by) & NM) << 8 | ((x - y + bx) & NM)], g = n2[((y * 3 + x + bx) & NM) << 8 | ((x * 3 - y) & NM)];
         let t = 0.47 + lift + 0.33 * (nx * LX + ny * ly + (nz - 0.5) * LZ) + 0.25 * M[i] - 0.17 * s * sh - fall + b * 0.035;
         // 絵の具の「面」：なだらかな所と、筆で塗り分けた段を混ぜる
         t = t < 0 ? 0 : t > 0.999 ? 0.999 : t; const u = t * 6, fl = u | 0, fr2 = u - fl, st = fr2 < 0.28 ? 0 : fr2 > 0.72 ? 1 : (fr2 - 0.28) * 2.2727;
@@ -122,7 +122,7 @@ function sky(R, sc) {
     const v = y / h, base = v < 0.45 ? 0.02 + 0.68 * Math.pow(v / 0.45, 1.15) : 0.7 - (v - 0.45) * 0.55;
     for (let x = 0; x < w; x++, p += 4) {
       const dx = (x - sx), dy = (y - sy), d = Math.sqrt(dx * dx + dy * dy * 1.5);
-      const big = n1[((y >> 0) & NM) << 8 | ((x >> 1) + 40 & NM)], st = br[((y * 1 + (x >> 3)) & NM) << 8 | ((x >> 1) & NM)];
+      const big = n1[((y + (x >> 1)) & NM) << 8 | ((x - y + 40) & NM)], st = br[((y * 1 + (x >> 3)) & NM) << 8 | ((x >> 1) & NM)];
       // 光の筋：太陽から扇状に、幅のちがう帯
       const an = (Math.atan2(dy, dx) + Math.PI) * 10.186, ai = an | 0, af = an - ai, r1 = rays[ai & 63], r2 = rays[(ai + 1) & 63], ray = r1 + (r2 - r1) * af * af * (3 - 2 * af);
       let t = base + 0.42 * Math.exp(-d / 95) + (ray - 0.5) * 0.15 * Math.exp(-d / 330) * Math.min(1, d / 60) + big * 0.045 + st * 0.05;
@@ -311,7 +311,7 @@ export default {
       const c = canvas(W, H), g = c.getContext('2d'), lut = ramp([[0, 0.46, 0.115, 294], [0.17, 0.555, 0.125, 306], [0.34, 0.66, 0.13, 332], [0.5, 0.765, 0.125, 6], [0.66, 0.85, 0.105, 36], [0.82, 0.92, 0.085, 70], [1, 0.965, 0.055, 90]]), o = { fall0: 210, fallH: 620, sc: 1.4 };
       const heaps = L => { for (const [x, y, r, z, k] of L) sc.heap(x, y, r, z, { min: 21, kids: k || 6, front: k ? 6 : 5 }); };
       sc.start(760, 780); heaps([[90, 280, 190, 0, 7], [296, 424, 138, 70], [56, 500, 176, 130], [456, 556, 82, 110], [250, 620, 146, 180], [50, 690, 160, 230], [410, 720, 130, 210], [560, 760, 84, 180]]); sc.paint(g, 0, 430, lut, o);
-      sc.start(760, 780); heaps([[690, 262, 186, 0, 7], [462, 434, 138, 70], [708, 500, 168, 130], [306, 566, 80, 110], [516, 626, 146, 180], [716, 690, 160, 230], [350, 726, 130, 210], [200, 766, 80, 180]]); sc.paint(g, W - 760, 425, lut, { ...o, lift: -0.045, fall0: 190 });
+      sc.start(760, 820); heaps([[690, 302, 186, 0, 7], [462, 474, 138, 70], [708, 540, 168, 130], [306, 606, 80, 110], [516, 666, 146, 180], [716, 730, 160, 230], [350, 766, 130, 210], [200, 800, 80, 180]]); sc.paint(g, W - 760, 395, lut, { ...o, lift: -0.045, fall0: 230 });
       out.push({ canvas: c, par: 0.6 });
     }
     return out;
@@ -330,15 +330,16 @@ export default {
 
   after(k, d, S, t, st) {
     const rnd = st.rnd, ex = st.excite;
-    if (k === 1) {                                          // 遠景のすぐ後：流れる雲 → 虹 → 遠い気球 → 虹の足もとの雲
-      drift(d, S.puff, t, 5, 250, 300, 0.75, rnd[1] * 1900, WARM); drift(d, S.puff, t, 7, 395, 210, 0.7, rnd[1] * 1900 + 900, WARM);
+    if (k === 0) {                                          // 空のすぐ後：お城の後ろを流れる雲
+      drift(d, S.puff, t, 5, 235, 300, 0.8, rnd[1] * 1900, WARM); drift(d, S.puff, t, 7, 385, 210, 0.75, rnd[1] * 1900 + 900, WARM);
+    } else if (k === 1) {                                   // 遠景のすぐ後：虹 → 遠い気球 → 虹の足もとの雲
       rainbow(d, S, t, st);
       fly(d, S.bal1, t, 1212, 462, 40, 0.4, rnd[34], 0, HAZE); fly(d, S.bal0, t, 800, 486, 34, 0.43, rnd[35], 0, HAZE);
-      fly(d, S.bal2, t, 1385, 300, 118, 0.31, rnd[30], ex); fly(d, S.bal3, t, 886, 338, 80, 0.37, rnd[31], ex);
+      fly(d, S.bal2, t, 1362, 306, 118, 0.31, rnd[30], ex); fly(d, S.bal3, t, 886, 338, 80, 0.37, rnd[31], ex);
       drift(d, S.bank, t, 11, 612, 350, 1, rnd[2] * 1900 + 300, ONE); drift(d, S.bank, t, 14, 655, 460, 1, rnd[2] * 1900 + 1300, ONE);
     } else if (k === 2) {                                   // 中景と手前の雲の間
       drift(d, S.bank, t, 19, 790, 560, 1, rnd[3] * 1900 + 1100, ONE);
-      fly(d, S.bal1, t, 205, 262, 172, 0.27, rnd[32], ex); fly(d, S.bal0, t, 700, 330, 232, 0.22, rnd[33], ex);
+      fly(d, S.bal1, t, 268, 252, 168, 0.27, rnd[32], ex); fly(d, S.bal0, t, 700, 330, 232, 0.22, rnd[33], ex);
     }
   },
 

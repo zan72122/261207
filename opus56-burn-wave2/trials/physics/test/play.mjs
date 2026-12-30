@@ -1,7 +1,7 @@
 // 自動遊び試験。実際の index.html を、本物の指の入力（touchscreen.tap と CDP のタッチ）だけで遊んで検査する。
 //   node test/play.mjs [番号…] [--build] [--file dev/harness/index.html] [--par 3]
 // 時間は __game.freeze と step で進める（描画の遅い環境でも同じ結果になる）。10・9・11 だけは実時間の描画も通す。
-// そのまま実行すれば中で tools/slot.sh を使う（検査1つにつき1本。同時3本まで）。結果は results/play.json（部分実行は上書き合成）。
+// そのまま実行すれば中で tools/slot.sh を使う（3組に分け、1組につき1本）。結果は results/play.json（部分実行は上書き合成）。
 import { spawn } from 'child_process'; import { readFileSync, writeFileSync, existsSync, statSync, readdirSync } from 'fs'; import { fileURLToPath } from 'url'; import { resolve } from 'path';
 import { open } from '../tools/page.mjs'; import { locate, build } from '../build.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url)), OUT = root + 'results/play.json';
@@ -165,8 +165,8 @@ export const TESTS = {
   14: ['おともだちは山の上にいて、つつくと跳ねる', async o => {
     const G = await o.boot(); await G.settle(200); const r = { n: 0, hid: 0, run: 0, worst: 0 };
     for (let k = 0; k < 14; k++) { await G.spawn(30); const q = await G.ev(() => { const g = __game.g, w = g.world, a = []; for (let j = 0; j < 8; j++) { __T.run(15); const f = g.friend; if (f < 0) continue; let over = 0; for (const i of __T.items()) if (w.y[i] > w.y[f] + 20 && Math.abs(w.x[i] - w.x[f]) < 40 && Math.hypot(w.vx[i], w.vy[i]) < 1) over++; a.push(over >= 2); } return a; }); for (const h of q) { r.n++; if (h) { r.hid++; r.run++; r.worst = Math.max(r.worst, r.run); } else r.run = 0; } }
-    const f = await G.ev(() => { const g = __game.g; return { p: __T.at(g.friend), y: g.world.y[g.friend], t: __T.tick, pop: __T.ev('friendPop').length }; }); await G.tap(...f.p); const up = await G.ev(() => { const g = __game.g; let m = 0; for (let k = 0; k < 40; k++) { __T.run(1); m = Math.max(m, g.world.y[g.friend]); } return m; });
-    const s = await G.state(); o.d({ 物の数: s.count, 埋もれた割合: +(r.hid / r.n).toFixed(2), 最長で埋もれた秒: r.worst / 4, 出直した回数: f.pop, つついて跳ねたpx: Math.round(up - f.y) }); need(r.hid / r.n < 0.3 && r.worst / 4 <= 4, 'おともだちが埋もれたまま'); need(up - f.y > 15, 'つついても跳ねない'); return G;
+    await G.settle(120); const f = await G.ev(() => { const g = __game.g; __T.run(240, () => Math.abs(g.world.vy[g.friend]) < 0.3 && g.world.pick(g.world.x[g.friend], g.world.y[g.friend], 40) === g.friend); return { p: __T.at(g.friend), y: g.world.y[g.friend], t: __T.tick, pop: __T.ev('friendPop').length }; }); await G.tap(...f.p); const up = await G.ev(() => { const g = __game.g; let m = 0; for (let k = 0; k < 40; k++) { __T.run(1); m = Math.max(m, g.world.y[g.friend]); } return m; });
+    const s = await G.state(); o.d({ 物の数: s.count, 埋もれた割合: +(r.hid / r.n).toFixed(2), 最長で埋もれた秒: r.worst / 4, 出直した回数: f.pop, つついて跳ねたpx: Math.round(up - f.y), 合図: await G.ev(t => __T.ev('friendTap', t).length, f.t) }); need(r.hid / r.n < 0.3 && r.worst / 4 <= 4, 'おともだちが埋もれたまま'); need(up - f.y > 15, 'つついても跳ねない'); return G;
   }],
 };
 
@@ -180,6 +180,7 @@ async function one(id, opt) {
 }
 const show = r => { console.log(`${r.pass ? 'PASS' : 'FAIL'} ${String(r.id).padStart(2)} ${r.name}  (${(r.ms / 1000).toFixed(1)}秒)  ${JSON.stringify(r.detail).replace(/"/g, '')}${r.why ? '\n       → ' + r.why : ''}${r.errors ? '\n       ' + r.errors.join('\n       ') : ''}`); };
 export async function pool(jobs, n, f) { const q = [...jobs]; await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { while (q.length) await f(q.shift()); })); }
+export const groups = (order, n, w) => { const G = Array.from({ length: n }, () => ({ w: 0, ids: [] })); for (const id of order) { const g = G.reduce((a, b) => b.w < a.w ? b : a); g.ids.push(id); g.w += w(id); } return G.map(g => g.ids); };
 export const wrapped = () => { try { return readFileSync(`/proc/${process.ppid}/cmdline`, 'utf8').includes('slot.sh'); } catch { return false; } };
 export function child(script, args, onLine) { return new Promise(res => { const c = spawn(root + 'tools/slot.sh', ['node', script, ...args], { stdio: ['ignore', 'pipe', 'inherit'] }); let b = ''; c.stdout.on('data', d => { b += d; let k; while ((k = b.indexOf('\n')) >= 0) { onLine(b.slice(0, k)); b = b.slice(k + 1); } }); c.on('close', res); }); }
 
@@ -191,9 +192,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (doBuild) { const b = build(); for (const w of b.warn) console.log('注意: ' + w); console.log(`index.html を作り直した（${(b.bytes / 1024).toFixed(0)}KB）`); }
   if (!existsSync(root + opt.file)) { console.error(`${opt.file} がない。先に node build.mjs`); process.exit(2); }
   const newest = Math.max(...['src', 'src/scenes'].flatMap(d => readdirSync(root + d).map(f => statSync(`${root}${d}/${f}`).mtimeMs))); if (opt.file === 'index.html' && newest > statSync(root + 'index.html').mtimeMs) console.log('注意: src が index.html より新しい（--build で作り直せる）');
-  const t0 = Date.now(), got = [], W = { 6: 9, 7: 5, 5: 4, 3: 4 }, order = [...run].sort((a, b) => (W[b] || 1) - (W[a] || 1)); // 長い検査から始める
+  const t0 = Date.now(), got = [], W = { 6: 4.5, 10: 3, 7: 2.5, 14: 2.2, 9: 2 }, order = [...run].sort((a, b) => (W[b] || 1) - (W[a] || 1)); // 長い検査から始める
   if (wrapped()) await pool(order, Math.min(2, opt.par), async id => { const r = await one(id, opt); got.push(r); show(r); });
-  else await pool(order, Math.min(3, opt.par), async id => { let r = null; await child(fileURLToPath(import.meta.url), ['--child', '--file', opt.file, String(id)], l => { if (l[0] === '@') r = JSON.parse(l.slice(1)); else console.log(l); }); r ||= { id, name: TESTS[id][0], pass: false, detail: {}, why: '検査が途中で落ちた', ms: 0 }; got.push(r); show(r); });
+  else { // 重さが釣り合うように組分けし、1組につき順番待ちは1回だけ
+    const n = Math.min(3, opt.par, order.length), T = groups(order, n, id => W[id] || 1.6);
+    await Promise.all(T.map(async ids => { const left = new Set(ids); await child(fileURLToPath(import.meta.url), ['--child', '--file', opt.file, ...ids.map(String)], l => { if (l[0] !== '@') return console.log(l); const r = JSON.parse(l.slice(1)); left.delete(r.id); got.push(r); show(r); }); for (const id of left) { const r = { id, name: TESTS[id][0], pass: false, detail: {}, why: '検査が途中で落ちた', ms: 0 }; got.push(r); show(r); } }));
+  }
   const sec = +((Date.now() - t0) / 1000).toFixed(1), ok = got.filter(r => r.pass).length;
   if (opt.file === 'index.html') { let old = []; try { old = JSON.parse(readFileSync(OUT, 'utf8')).checks; } catch {} const m = new Map(old.filter(r => TESTS[r.id]).map(r => [r.id, r])); const at = new Date().toISOString(); for (const r of got) m.set(r.id, { ...r, at }); const checks = [...m.values()].sort((a, b) => a.id - b.id); writeFileSync(OUT, JSON.stringify({ what: '実際の index.html を指の入力だけで遊んだ検査', env: 'headless Chromium（SwiftShader）。時間は step で進め、9〜11 は実時間の描画も通す', pass: checks.filter(r => r.pass).length, total: Object.keys(TESTS).length, checks }, null, 1) + '\n'); }
   console.log(`\n${ok}/${got.length} PASS  ${sec}秒`); process.exit(ok === got.length ? 0 : 1);

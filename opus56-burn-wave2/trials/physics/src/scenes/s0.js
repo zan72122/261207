@@ -1,7 +1,9 @@
 // 場面0「あさの のはら」。朝日が左奥から差す丘と花畑。すべて Canvas2D の筆致（レンズ形の筆あと）を調子ごとにまとめて塗る。
+// 水槽の柱が左右 x<120, x>1480 と下端を隠すので、見せ場は 130〜1470 に置く。山の下に隠れない丘の上ほど後から咲く。
 // 座標は背景座標 1600×1200（y 下向き）。光は左上の奥 SUN から。
-import { ok, oklin } from '../color.js';
+import { ok as okBase, oklin } from '../color.js';
 
+const ok = (L, C, H, a = 1) => okBase(L, C * 1.13, H, a); // 水槽の奥の板で少し沈むぶん、彩度を先に足しておく
 const W = 1600, H = 1200, TAU = Math.PI * 2, SUN = [470, 372];
 const MILL = [1216, 398], BL = 330;                       // 風車の軸と羽根の差し渡し
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => (t = cl(t)) * t * (3 - 2 * t);
@@ -107,14 +109,14 @@ function tulip(c, x, y, s, k, lean = 0) {                 // カップ形。y �
   pet(0, s * .62, s * 1.5, ok(...D)); pet(s * .32, s * .62, s * 1.42, lg(c, -s * .2, 0, s * .8, 0, [[0, ok(...M)], [1, ok(...D)]])); pet(-s * .32, s * .62, s * 1.42, lg(c, -s * .8, 0, s * .3, 0, [[0, ok(...L)], [.5, ok(...M)], [1, ok(...D)]]));
   pet(-s * .04, s * .56, s * 1.16, lg(c, -s * .45, -s * .9, s * .5, 0, [[0, ok(...L)], [.55, ok(...M)], [1, ok(D[0] + .04, D[1], D[2])]])); c.restore();
 }
-const LEAF = [[.42, .09, 170], [.56, .125, 150], [.70, .155, 134], [.83, .16, 120], [.93, .12, 108]];
+const LEAF = [[.45, .10, 164], [.59, .14, 147], [.73, .172, 132], [.85, .175, 119], [.94, .13, 108]];
 function stem(c, x, y, x1, y1, w, leaf = 0) {
   c.strokeStyle = lg(c, x - 4, 0, x + 6, 0, [[0, ok(.78, .15, 124)], [1, ok(.50, .11, 155)]]); c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, (y + y1) / 2, x1, y1); c.stroke();
   if (leaf) for (const s of [-1, 1]) { const l = leaf * (s < 0 ? 1 : .82); c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + s * l * .5, y - l * .25, x + s * l * .5, y - l * .8, x + s * l * .42, y - l * 1.12); c.bezierCurveTo(x + s * l * .22, y - l * .85, x + s * l * .06, y - l * .5, x, y); c.fillStyle = lg(c, x - l * .5, y - l, x + l * .5, y, [[0, ok(.86, .15, 118)], [.5, ok(.68, .15, 138)], [1, ok(.47, .10, 165)]]); c.fill(); }
 }
 function lupin(c, R, x, y, h, w, k) {                    // 穂の花。丸い粒を下ほど大きく積む
   const col = ramp(FC[k], 5), P = paths(5); stem(c, x, y + h * .9, x, y - h * .6, w * .22, h * .52);
-  for (let q = 0; q <= 1; q += .075) { const e = Math.sqrt(1 - q * q * .92), ww = w * e * .78 * Math.min(1, .45 + q * 4), r = w * (.36 - q * .17); for (let j = -2; j <= 2; j++) { const u = j / 2, X = x + u * ww + (R() - .5) * 1.6, Y = y - q * h + Math.abs(u) * w * .22 + (R() - .5) * 2; dot(P[cl(Math.round(1.5 - u * 1.1), 0, 3)], X, Y, r * (1 - Math.abs(u) * .2)); dot(P[cl(Math.round(3 - u * 1.2 + R() * .8), 1, 4)], X - r * .22, Y - r * .28, r * .55); } }
+  for (let q = 0; q <= 1; q += .075) { const e = 1 - .92 * q ** 1.35, ww = w * e * .84 * Math.min(1, .5 + q * 4), r = w * (.35 - q * .2); for (let j = -2; j <= 2; j++) { const u = j / 2, X = x + u * ww + (R() - .5) * 1.6, Y = y - q * h + Math.abs(u) * w * .22 + (R() - .5) * 2; dot(P[cl(Math.round(1.5 - u * 1.1), 0, 3)], X, Y, r * (1 - Math.abs(u) * .2)); dot(P[cl(Math.round(3 - u * 1.2 + R() * .8), 1, 4)], X - r * .22, Y - r * .28, r * .55); } }
   fillAll(c, P, col);
 }
 // 小花の散らし：暗→明の2段を束ねて塗る
@@ -201,14 +203,14 @@ function layers(R) {
     hill(c, R, fM2, { dep: 120, st: [[.72, .07, 215], [.79, .07, 195], [.86, .075, 165], [.94, .065, 120]], n: 320, size: 20, rim: .75, mist: .7, mc: [.955, .045, 95], k: .9 });
     { const P = paths(3); for (let x = -10; x < W; x += 5 + R() * 9) { const s = (fM2(x + 8) - fM2(x - 8)) / 16, r = 5 + R() * 6; lens(P[cl(((.5 - s) * 3 + R() - .5) | 0, 0, 2)], x, fM2(x) + 2 - r * .3, r * .75, r * .5, -1.5); } fillAll(c, P, [ok(.68, .07, 205), ok(.76, .08, 175), ok(.87, .08, 130)]); }
     // 遠い森の丘 A
-    hill(c, R, fA, { dep: 170, st: haze(LEAF, .42), n: 700, size: 17, rim: .9, mist: .62, tuft: 5, k: 1.2, deco: c => {
+    hill(c, R, fA, { dep: 170, st: haze(LEAF, .34), n: 700, size: 17, rim: .9, mist: .46, tuft: 5, k: 1.2, deco: c => {
       rows(c, R, fA, { cx: 900, n: 13, w0: 8, w1: 22, y0: 40, y1: 118, skew: 60, keys: ['pink', 'cream', 'white', 'lav', 'pink', 'yellow'] });
       path(c, x => fA(x), [[790, 3, 5], [772, 22, 8], [806, 44, 12], [770, 74, 19], [660, 110, 30], [640, 170, 44]]); c.fillStyle = ok(.90, .05, 160, .22); c.fillRect(0, 500, W, 400); } });
     castle(c, R, 802, fA(802) + 4, 1.18);
     for (let i = 0; i < 30; i++) { const x = 560 + i * 16 + R() * 14, u = Math.abs(x - 800); if (u < 44 || (u < 66 && R() < .7)) continue; const st = haze([GREEN, LIME, PINK, AQUA, GREEN][(R() * 5) | 0], .4); tree(c, R, x, fA(x) + 5 + R() * 16, 13 + R() * 9, st, { m: 9, lobes: 5, leaf: 3, h: .4, sh: .25, k: .5 }); }
     for (let i = 0; i < 16; i++) { const x = 60 + i * 28 + R() * 18; tree(c, R, x, fA(x) + 8 + R() * 14, 15 + R() * 11, haze([GREEN, AQUA, LIME, PEACH][(R() * 4) | 0], .36), { m: 9, lobes: 5, leaf: 3.2, h: .35, sh: .25, k: .5 }); }
     // 風車の丘 B
-    hill(c, R, fB, { dep: 230, st: haze(LEAF, .2), n: 1000, size: 24, rim: 1, mist: .5, tuft: 9, k: 1.25, deco: c => {
+    hill(c, R, fB, { dep: 230, st: haze(LEAF, .16), n: 1000, size: 24, rim: 1, mist: .34, tuft: 9, k: 1.25, deco: c => {
       rows(c, R, fB, { cx: 1010, n: 15, w0: 9, w1: 27, y0: 14, y1: 150, skew: -120, s0: 2, s1: 5, keys: ['pink', 'white', 'coral', 'cream', 'pink', 'lav'] });
       path(c, x => fB(x), [[1190, 14, 8], [1160, 46, 13], [1196, 86, 20], [1310, 126, 29], [1400, 176, 42], [1420, 290, 62]]); } });
     for (const [x, d, r, st] of [[1385, 6, 36, PINK], [1432, 16, 30, LIME], [1068, 10, 30, GREEN], [1034, 22, 24, PINK], [1480, 30, 38, GREEN], [1536, 40, 44, AQUA], [1590, 48, 40, PEACH]]) tree(c, R, x, fB(x) + d, r, haze(st, .16), { m: 26, h: .55, k: .2 });
@@ -217,14 +219,14 @@ function layers(R) {
     warm(c, 620, .42); grain(c, tile); out.push({ canvas: cv, par: .2 }); }
   // 2: 手前の丘たち
   { const [cv, c] = mk(W, H);
-    hill(c, R, fC, { dep: 250, st: haze(LEAF, .1), n: 1100, size: 30, rim: 1, mist: .42, tuft: 12, k: 1.2, deco: c => {
-      rows(c, R, fC, { cx: 520, n: 17, w0: 13, w1: 40, y0: 16, y1: 170, skew: 160, s0: 2.6, s1: 6.6, keys: ['yellow', 'cream', 'pink', 'white', 'sky', 'cream'] }); } });
-    for (const [x, d, r, st, o] of [[52, 14, 66, GREEN], [140, 8, 54, PINK], [214, 20, 60, LIME, { fl: [[.70, .17, 20], [.86, .10, 40]] }], [300, 26, 46, AQUA], [366, 34, 38, PEACH]]) tree(c, R, x, fC(x) + d, r, haze(st, .06), { m: 44, ...o });
-    sheep(c, R, 210, fC(210) + 88, 34, 0); sheep(c, R, 128, fC(128) + 120, 40, 1); sheep(c, R, 262, fC(262) + 132, 38, 0);
+    hill(c, R, fC, { dep: 250, st: haze(LEAF, .07), n: 1100, size: 30, rim: 1, mist: .28, tuft: 12, k: 1.2, deco: c => {
+      rows(c, R, fC, { cx: 610, n: 15, w0: 13, w1: 40, y0: 18, y1: 170, skew: 130, s0: 2.6, s1: 6.6, keys: ['yellow', 'cream', 'pink', 'white', 'sky', 'cream'] }); } });
+    for (const [x, d, r, st, o] of [[40, 14, 60, GREEN], [222, 6, 56, GREEN], [288, 12, 52, PINK], [360, 20, 57, LIME, { fl: [[.70, .17, 20], [.86, .10, 40]] }], [436, 26, 43, AQUA], [496, 34, 34, PEACH]]) tree(c, R, x, fC(x) + d, r, haze(st, .06), { m: 44, ...o });
+    sheep(c, R, 322, fC(322) + 84, 34, 0); sheep(c, R, 246, fC(246) + 112, 40, 0); sheep(c, R, 350, fC(350) + 134, 40, 1);
     hill(c, R, fD, { dep: 230, st: LEAF, n: 1100, size: 34, rim: .95, mist: .22, tuft: 15, k: 1.15, mc: [.86, .08, 130], deco: c => {
       path(c, x => fD(x), [[838, 1, 11], [800, 34, 18], [838, 70, 26], [890, 104, 36], [880, 160, 48]]);
       rows(c, R, fD, { cx: 1190, n: 15, w0: 17, w1: 50, y0: 12, y1: 160, skew: 110, s0: 3.2, s1: 7.6, keys: ['pink', 'cream', 'coral', 'white', 'lav', 'yellow'] }); } });
-    for (const [x, d, r, st, o] of [[1545, 30, 74, LIME, { fl: [[.70, .17, 20], [.86, .10, 40]] }], [1440, 30, 50, PINK], [640, 12, 30, GREEN]]) tree(c, R, x, fD(x) + d, r, st, { m: 50, ...o });
+    for (const [x, d, r, st, o] of [[1560, 30, 66, GREEN], [1456, 34, 68, LIME, { fl: [[.70, .17, 20], [.86, .10, 40]] }], [1366, 30, 46, PINK], [640, 12, 30, GREEN]]) tree(c, R, x, fD(x) + d, r, st, { m: 50, ...o });
     for (const [x, d, r, st] of [[700, 14, 26, LIME], [600, 10, 34, PINK]]) bush(c, R, x, fD(x) + d, r, st, { m: 30 });
     hill(c, R, fE, { dep: 260, st: [[.48, .09, 172], [.58, .12, 154], [.69, .14, 140], [.80, .15, 125], [.90, .135, 111]], n: 1000, size: 40, rim: .8, mist: 0, tuft: 20, k: 1.1, deco: c => path(c, x => fE(x), [[884, 1, 40], [860, 30, 46], [770, 74, 58], [640, 116, 78], [600, 190, 110]]) });
     fence(c, 1096, 1300, fE);
@@ -275,8 +277,8 @@ function birdhouse(c, R, x, y) {                         // 枝から下がる�
 function front(c, R) {
   const edge = x => cl((Math.abs(x - 800) - 330) / 400);
   // 左の大きな木（額ぶち）
-  c.save(); c.beginPath(); c.moveTo(-60, 1020); c.bezierCurveTo(10, 940, -6, 700, -26, 430); c.lineTo(-24, 200); c.lineTo(34, 210); c.bezierCurveTo(30, 420, 58, 720, 112, 1000); c.quadraticCurveTo(30, 985, -60, 1020); c.fillStyle = lg(c, -20, 0, 80, 0, [[0, ok(.46, .065, 18)], [.6, ok(.58, .08, 48)], [1, ok(.84, .10, 76)]]); c.fill(); c.clip(); { const P = paths(3); for (let i = 0; i < 220; i++) { const y = 220 + R() * 780, u = R(); lens(P[cl(Math.round(u * 2 + R() - .5), 0, 2)], -30 + u * 100 + (y - 500) * .06, y, 16 + R() * 26, 2 + R() * 2.4, 1.5 + (R() - .5) * .16); } fillAll(c, P, [ok(.38, .06, 10), ok(.56, .08, 45), ok(.84, .10, 78)]); } c.restore();
-  nook(c, 22, 640);
+  c.save(); c.translate(128, 0); c.save(); c.beginPath(); c.moveTo(-60, 1075); c.bezierCurveTo(10, 960, -6, 700, -26, 430); c.lineTo(-24, 200); c.lineTo(34, 210); c.bezierCurveTo(30, 420, 50, 760, 128, 1062); c.quadraticCurveTo(30, 1050, -60, 1075); c.fillStyle = lg(c, -20, 0, 80, 0, [[0, ok(.46, .065, 18)], [.6, ok(.58, .08, 48)], [1, ok(.84, .10, 76)]]); c.fill(); c.clip(); { const P = paths(3); for (let i = 0; i < 220; i++) { const y = 220 + R() * 780, u = R(); lens(P[cl(Math.round(u * 2 + R() - .5), 0, 2)], -30 + u * 100 + (y - 500) * .06, y, 16 + R() * 26, 2 + R() * 2.4, 1.5 + (R() - .5) * .16); } fillAll(c, P, [ok(.38, .06, 10), ok(.56, .08, 45), ok(.84, .10, 78)]); } c.restore();
+  nook(c, 26, 600); c.restore();
   // 草の段を奥から5段。中央は低く落ち着かせる
   const st = [[.47, .09, 172], [.57, .12, 154], [.68, .145, 139], [.80, .155, 124], [.91, .135, 110]], T = 6, col = ramp(st, T);
   for (let j = 0; j < 7; j++) {
@@ -285,20 +287,20 @@ function front(c, R) {
     fillAll(c, P, col);
     if (j < 6) sprinkle(c, 54, () => { let x = R() * W; if (edge(x) < .1 && R() < .55) x = x < 800 ? x * .4 : W - (W - x) * .4; const e = edge(x); return [x, fF(x) + oy + 2 + R() * 24 - e * 14, 3.4 + e * 4 + j * .6, ['white', 'cream', 'pink', 'sky', 'yellow'][(R() * 5) | 0]]; }, ['white', 'cream', 'pink', 'sky', 'yellow']);
     // 左右の大きめの花
-    if (j === 1 || j === 3 || j === 5) for (let i = 0; i < 18; i++) { const sd = i & 1, u = R() ** 1.3 * 250, x = sd ? W - 6 - u : 6 + u, y = fF(x) + oy + 26, h = (72 + R() * 62) * (1 - u / 420), k = ['pink', 'white', 'yellow', 'coral', 'lav', 'cream', 'sky'][(R() * 7) | 0], lx = x + (R() - .5) * 18; stem(c, x, y, lx, y - h, 3.6, 24 + R() * 14); if (i % 3 === 0) tulip(c, lx, y - h + 3, 14 + R() * 5, k, (lx - x) * .012); else if (i % 3 === 1) cosmos(c, R, lx, y - h, 16 + R() * 8, k); else lupin(c, R, lx, y - h * .5, h * .62, 13 + R() * 3, k); }
+    if (j === 1 || j === 3 || j === 5) for (let i = 0; i < 18; i++) { const sd = i & 1, u = 70 + R() ** 1.2 * 310, x = sd ? W - u : u, y = fF(x) + oy + 26, h = (72 + R() * 62) * (1.1 - u / 520), k = ['pink', 'white', 'yellow', 'coral', 'lav', 'cream', 'sky'][(R() * 7) | 0], lx = x + (R() - .5) * 18; stem(c, x, y, lx, y - h, 3.6, 24 + R() * 14); if (i % 3 === 0) tulip(c, lx, y - h + 3, 14 + R() * 5, k, (lx - x) * .012); else if (i % 3 === 1) cosmos(c, R, lx, y - h, 16 + R() * 8, k); else lupin(c, R, lx, y - h * .42, h * .72, 11 + R() * 3, k); }
   }
   // 中央下は玉が乗るので青緑を薄く重ねて静かに
   c.globalCompositeOperation = 'source-atop'; c.save(); c.translate(800, 1230); c.scale(1, .36); c.fillStyle = rg(c, 0, 0, 180, 720, [[0, ok(.52, .09, 185, .42)], [.55, ok(.53, .09, 178, .24)], [1, ok(.56, .09, 170, 0)]]); c.fillRect(-W, -720, W * 2, 900); c.restore(); c.globalCompositeOperation = 'source-over';
-  c.strokeStyle = ok(.50, .07, 40); c.lineCap = 'round'; for (const [x0, y0, x1, y1, x2, y2, w] of [[10, 330, 90, 250, 190, 190, 22], [0, 250, 80, 120, 230, 70, 18]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x1, y1, x2, y2); c.stroke(); }
-  for (const [x, y, r, s] of [[20, 40, 150, GREEN], [190, 6, 104, GREEN], [52, 190, 118, LIME], [170, 118, 92, LIME]]) canopy(c, R, x, y, r, s, { m: 110, leaf: 13, lobes: 9, bl: ['pink', 'white', 'pink'], fn: 26 });
-  birdhouse(c, R, 1548, 318);
+  c.fillStyle = lg(c, 150, 300, 250, 200, [[0, ok(.50, .075, 32)], [1, ok(.68, .09, 56)]]); c.beginPath(); c.moveTo(150, 372); c.quadraticCurveTo(170, 262, 246, 150); c.lineTo(236, 130); c.quadraticCurveTo(160, 220, 132, 330); c.fill();
+  for (const [x, y, r, s] of [[20, 120, 130, GREEN], [130, 20, 150, GREEN], [284, -8, 96, GREEN], [112, 178, 108, LIME], [236, 104, 88, LIME]]) canopy(c, R, x, y, r, s, { m: 110, leaf: 13, lobes: 9, bl: ['pink', 'white', 'pink'], fn: 9 });
+  birdhouse(c, R, 1434, 282);
   // 右の木（低め）：風車を隠さない
-  for (const [x, y, r, s] of [[1590, 20, 130, GREEN], [1470, -16, 84, LIME], [1600, 170, 84, LIME]]) canopy(c, R, x, y, r, s, { m: 100, leaf: 12, bl: ['white', 'yellow', 'white'], fn: 22 });
+  for (const [x, y, r, s] of [[1560, 40, 130, GREEN], [1424, -14, 88, GREEN], [1590, 180, 90, LIME], [1476, 92, 74, LIME]]) canopy(c, R, x, y, r, s, { m: 100, leaf: 12, bl: ['white', 'yellow', 'white'], fn: 8 });
 }
 
 function sprites(R) {
   const S = {}, put = (n, w, h, f, s = 1) => { const [cv, c] = mk(w, h, s); f(c); S[n] = cv; };
-  put('cloudA', 512, 220, c => cloud(c, R, 512, 220, [.38, .7, 1, .74, .5, .72, .36])); put('cloudB', 400, 180, c => cloud(c, R, 400, 180, [.5, 1, .62, .4]));
+  put('cloud', 512, 220, c => cloud(c, R, 512, 220, [.38, .7, 1, .74, .5, .72, .36]));
   put('blades', 440, 440, c => { c.translate(220, 220); for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2);
     c.fillStyle = lg(c, -8, 0, 8, 0, [[0, ok(.80, .09, 70)], [1, ok(.50, .08, 30)]]); c.beginPath(); rr(c, -5, -212, 10, 212, 4); c.fill();
     c.fillStyle = lg(c, 6, 0, 58, 0, [[0, ok(.86, .06, 50)], [.4, ok(.97, .04, 88)], [1, ok(.93, .05, 70)]]); c.beginPath(); c.moveTo(6, -60); c.lineTo(46, -52); c.quadraticCurveTo(64, -130, 56, -206); c.lineTo(6, -208); c.closePath(); c.fill();
@@ -320,8 +322,9 @@ function sprites(R) {
     for (const [x, y, s, k, i, u] of F) stem(c, 240 + (x - 240) * .86, by(u) - 4, x, y, 3.2); for (const [x, y, s, k, i] of F) i % 4 === seed % 4 ? tulip(c, x, y + s * .6, s * .82, k, (x - 240) * .0012) : cosmos(c, R, x, y, s, k, .84);
     const Q = paths(3); for (let i = 0; i < 120; i++) { const u = (R() + R() - 1) * .98; blade(Q[(R() * 3) | 0], 240 + u * 205, by(u) + 4 + R() * 10, 20 + R() * 26, 3, (R() - .5) * 26); } fillAll(c, Q, [ok(.52, .11, 158), ok(.60, .13, 148), ok(.69, .145, 138)]); });
   patch('patchA', ['pink', 'white', 'cream', 'coral'], 1); patch('patchB', ['yellow', 'sky', 'white', 'lav'], 2);
+  put('puff', 300, 300, c => { const N = 31, F = []; for (let i = 0; i < N; i++) { const a = i * 2.4 + R() * .5, v = Math.sqrt((i + .5) / N) * (104 + 26 * Math.sin(a * 3 + 1)) * (.82 + R() * .3); F.push([150 + Math.cos(a) * v, 150 + Math.sin(a) * v * .9, 10 + R() * 10 - (v > 95 ? 3 : 0), R() < .66 ? 'pink' : 'white']); } for (const [x, y, q, k] of F) { c.fillStyle = ok(.42, .09, 170, .28); c.beginPath(); c.ellipse(x + 4, y + 6, q * .95, q * .8, 0, 0, TAU); c.fill(); cosmos(c, R, x, y, q, k, .92); } });
   // 前で揺れる枝
-  put('branch', 360, 300, c => { c.strokeStyle = ok(.52, .08, 42); c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(4, 20); c.quadraticCurveTo(150, 30, 300, 210); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(150, 72); c.quadraticCurveTo(170, 150, 150, 220); c.stroke();
+  put('branch', 360, 300, c => { c.strokeStyle = ok(.52, .08, 42); c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(24, 24); c.quadraticCurveTo(150, 36, 300, 210); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(150, 72); c.quadraticCurveTo(170, 150, 150, 220); c.stroke();
     const P = paths(6); for (let i = 0; i < 90; i++) { const b = i % 3 === 0, v = R(), X = b ? mix(152, 150, v) + Math.sin(v * 3) * 14 : mix(20, 306, v), Y = b ? mix(80, 226, v) : 20 + 200 * v ** 1.9; const a = .7 + R() * 1.7, l = 19 + R() * 10; lens(P[cl(Math.round(4.2 - a * 1.4 + R() * 2), 0, 5)], Math.max(l + 3, X + Math.cos(a) * l), Y + Math.sin(a) * l, l, l * .3, a); } fillAll(c, P, ramp(LEAF, 6)); for (const [x, y] of [[27, 30], [120, 74], [196, 118], [262, 176], [306, 224], [150, 178], [148, 236], [70, 44]]) cosmos(c, R, x, y, 21 + R() * 5, 'pink', .88); });
   put('ray', 512, 128, c => { const im = c.createImageData(512, 128), d = im.data; for (let y = 0; y < 128; y++) for (let x = 0; x < 512; x++) { const u = x / 511, w = .10 + u * .88, v = Math.abs(y - 63.5) / 63.5 / w, a = v < 1 ? (1 - v * v) ** 2 * Math.min(1, u * 7) * (1 - u) ** 1.2 : 0, j = (y * 512 + x) * 4; d[j] = 255; d[j + 1] = 232; d[j + 2] = 176; d[j + 3] = a * 255; } c.putImageData(im, 0, 0); });
   put('petal', 64, 64, c => { c.translate(32, 32); c.beginPath(); c.moveTo(-24, 4); c.bezierCurveTo(-14, -22, 14, -22, 26, -6); c.quadraticCurveTo(20, 0, 25, 7); c.bezierCurveTo(8, 22, -14, 18, -24, 4); c.fillStyle = lg(c, -20, -18, 16, 18, [[0, ok(.97, .03, 30)], [.5, ok(.88, .08, 5)], [1, ok(.74, .13, 355)]]); c.fill(); });
@@ -330,12 +333,14 @@ function sprites(R) {
 
 
 // ---- 動く物 ----
-// 咲く場所 [x, y, 幅, 種類, 層, 反転]（p が進む順）
-const BLOOM = [[212, 44, 250, 0, 3, 0], [1398, 44, 250, 1, 3, 1], [468, 70, 168, 1, 2, 0], [1090, 62, 160, 0, 2, 1], [96, 44, 290, 1, 3, 1], [1512, 44, 290, 0, 3, 0], [706, 20, 104, 0, 2, 1], [330, 44, 210, 0, 3, 1], [1276, 44, 210, 0, 3, 0], [968, 24, 112, 1, 2, 0], [560, 34, 126, 1, 2, 0], [1186, 96, 180, 1, 2, 1], [1010, 104, 150, 0, 2, 0], [400, 118, 180, 0, 2, 0], [792, 14, 84, 1, 2, 1]];
-BLOOM.forEach(b => { b[1] += b[4] === 3 ? fF(b[0]) : fE(b[0]); }); const ORDER = BLOOM.map((b, i) => i).sort((a, b) => BLOOM[a][1] - BLOOM[b][1]);   // 奥から描く
+// 咲く場所 [x, 縁からの深さ, 幅, 種類(0,1 花だまり 2 木の花), 層, 反転, 丘]。並びは咲く順：手前から始まり、山が積もるにつれ奥の丘と木へ
+const BLOOM = [[262, 34, 230, 0, 3, 0, fF], [1338, 34, 230, 1, 3, 1, fF], [470, 48, 158, 1, 2, 0, fE], [150, 60, 200, 2, 3, 0], [1096, 62, 150, 0, 2, 1, fE], [360, 60, 180, 1, 3, 1, fF], [1236, 60, 180, 0, 3, 0, fF], [1492, 66, 176, 2, 3, 1], [604, 32, 132, 0, 2, 0, fE], [966, 26, 124, 1, 2, 1, fE],
+  [360, 0, 112, 2, 2, 0], [724, 46, 122, 0, 2, 1, fD], [944, 46, 112, 1, 2, 0, fD], [250, 116, 170, 2, 3, 1], [1456, 0, 132, 2, 2, 1], [236, 160, 140, 1, 2, 0, fC], [1284, 84, 120, 0, 1, 0, fB], [1112, 60, 98, 1, 1, 1, fB], [684, 60, 92, 0, 1, 0, fA], [752, 66, 112, 0, 2, 1, fC]];
+for (const b of BLOOM) b[1] = b[6] ? b[1] + b[6](b[0]) : b[1] || (b[0] < 800 ? fC(360) + 20 - 57 * 1.37 : fD(1456) + 34 - 68 * 1.37);
+const ORDER = BLOOM.map((b, i) => i).sort((a, b) => (BLOOM[b][3] === 2) - (BLOOM[a][3] === 2) || BLOOM[a][1] - BLOOM[b][1]);   // 木の花→奥の花→手前の花
 const grow = new Float32Array(BLOOM.length); let last = -9;
-const TALL = []; for (let i = 0; i < 10; i++) { const sd = i & 1, u = [18, 64, 118, 40, 92][i >> 1], x = sd ? W - u - 6 : u + 4; TALL.push([x, fF(x) + 96 + (i % 3) * 14, 96 + (i * 37 % 40), i]); }
-const CL = [[.05, 120, 430, 8, 'cloudA'], [.42, 222, 270, 12, 'cloudB'], [.74, 84, 350, 9.5, 'cloudB'], [.9, 268, 250, 13, 'cloudA']];
+const TALL = []; for (let i = 0; i < 8; i++) { const sd = i & 1, u = [150, 206, 262, 178][i >> 1], x = sd ? W - u - 6 : u + 4; TALL.push([x, fF(x) + 96 + (i % 3) * 14, 96 + (i * 37 % 40), i]); }
+const CL = [[.05, 120, 430, 8, 0], [.42, 222, 270, 12, 1], [.74, 84, 350, 9.5, 1], [.9, 268, 250, 13, 0]];
 const BF = [[[1, .92, .96], 392, 560, 0], [[.72, .9, 1], 1080, 600, 2.1], [[1, .93, .62], 760, 470, 4.2]].map((b, i) => (b[0] = [oklin(.84, .13, 8), oklin(.84, .11, 235), oklin(.92, .13, 92)][i].map(v => Math.pow(v, 1 / 2.2)), b));
 const O = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1] }, ONE = [1, 1, 1];
 const spr = (d, t, x, y, w, h, rot = 0, alpha = 1, flip = false, add = 0, tint = ONE) => { O.rot = rot; O.alpha = alpha; O.flip = flip; O.add = add; O.tint = tint; d.sprite(t, x, y, w, h, O); };
@@ -349,7 +354,8 @@ function tick(t, p) {                                     // 花の育ち。1フ
 function after(k, d, S, t, st) {
   tick(t, st.p || 0);
   const e = st.excite || 0;
-  if (k === 0) { seen = t; for (const [o, y, w, v, n] of CL) { const x = ((o * 2200 + t * v) % 2200) - 300; spr(d, S[n], x, y + Math.sin(t * .2 + o * 9) * 5, w, w * (n === 'cloudA' ? .43 : .45), 0, .96); } }
+  if (k === 0) { seen = t; for (const [o, y, w, v, n] of CL) { const x = ((o * 2200 + t * v) % 2200) - 300; spr(d, S.cloud, x, y + Math.sin(t * .2 + o * 9) * 5, w, w * .43, 0, .96, !!n); } }
+  if (k === 1) bloom(d, S, t, e, 1);
   if (k === 1) spr(d, S.blades, MILL[0], MILL[1], BL, BL, -(t * .42), 1);
   if (k === 2) bloom(d, S, t, e, 2);
   if (k === 3) near(d, S, t, e);
@@ -357,21 +363,21 @@ function after(k, d, S, t, st) {
 function near(d, S, t, e) {
   bloom(d, S, t, e, 3);
   for (const [x, y, h, i] of TALL) foot(d, i % 3 === 1 ? S.cosmo : S.tulip, x, y, h * .476, h, wind(x, t, e) * .075, 1, !!(i & 1));
-  spr(d, S.branch, 306 + wind(200, t, e) * 5, 176 + wind(260, t, e) * 3, 252, 210, wind(200, t, e) * -.04);
+  spr(d, S.branch, 358 + wind(200, t, e) * 5, 158 + wind(260, t, e) * 3, 220, 183, wind(200, t, e) * -.04);
 }
 function bloom(d, S, t, e, lay) {
-  for (const i of ORDER) { const b = BLOOM[i], g = grow[i]; if (b[4] !== lay || g < .01) continue; const u = 1 - g, s = 1 + 2.2 * -(u ** 3) + 1.2 * u * u, h = b[2] * .54; foot(d, b[3] ? S.patchB : S.patchA, b[0], b[1] + h * .05, b[2] * mix(.6, 1, s), h * s, wind(b[0], t, e) * .035, Math.min(1, g * 4), !!b[5]); }
+  for (const i of ORDER) { const b = BLOOM[i], g = grow[i]; if (b[4] !== lay || g < .01) continue; const u = 1 - g, s = 1 + 2.2 * -(u ** 3) + 1.2 * u * u, h = b[2] * .54; if (b[3] === 2) { spr(d, S.puff, b[0], b[1], b[2] * mix(.7, 1, s), b[2] * mix(.7, 1, s), wind(b[0], t, e) * .02, Math.min(1, g * 2), !!b[5]); continue; } foot(d, b[3] ? S.patchB : S.patchA, b[0], b[1] + h * .05, b[2] * mix(.6, 1, s), h * s, wind(b[0], t, e) * .035, Math.min(1, g * 4), !!b[5]); }
 }
 function draw(d, S, t, st) {
   const e = st.excite || 0, p = st.p || 0;
   tick(t, p);
   if (seen !== t) { // after() が呼ばれない組み立てでも破綻しないように
-    for (const [o, y, w, v, n] of CL) { const u = (o + t * v / 1500) % 1, x = 330 + u * 960; spr(d, S[n], x, y * .8, w * .8, w * .8 * .44, 0, .95 * sm(Math.min(u, 1 - u) * 7)); }
-    spr(d, S.blades, MILL[0], MILL[1], BL, BL, -(t * .42), 1); bloom(d, S, t, e, 2); near(d, S, t, e);
+    for (const [o, y, w, v, n] of CL) { const u = (o + t * v / 1500) % 1, x = 330 + u * 960; spr(d, S.cloud, x, y * .8, w * .8, w * .8 * .43, 0, .95 * sm(Math.min(u, 1 - u) * 7), !!n); }
+    spr(d, S.blades, MILL[0], MILL[1], BL, BL, -(t * .42), 1); bloom(d, S, t, e, 1); bloom(d, S, t, e, 2); near(d, S, t, e);
   }
   for (let i = 0; i < 4; i++) { const a = .18 + i * .3 + Math.sin(t * .07 + i * 2) * .07, l = 900 + i * 60, al = (.15 + .07 * Math.sin(t * .4 + i * 1.7)) * (1 + e * .4 + p * .3); spr(d, S.ray, SUN[0] + Math.cos(a) * l * .5, SUN[1] + Math.sin(a) * l * .5, l, 190 + i * 24, -a, al, false, 1); }
   // 花びら：いつも2枚、にぎやかだと増える
-  for (let i = 0; i < 9; i++) { const al = cl((i < 2 ? .9 : (e * 1.5 + p * .3 - i * .1) * 2)); if (al < .02) continue; const q = st.rnd ? st.rnd[i * 3 % 64] : i * .37 % 1, u = (t * (.035 + q * .02) + q * 7) % 1, x = 150 + q * 900 + u * 420 + Math.sin(t * .9 + i) * 40, y = 120 + u * 860; spr(d, S.petal, x, y, 24 + q * 10, (24 + q * 10) * (.45 + .55 * Math.abs(Math.sin(t * 1.3 + i * 2))), t * .7 + i, al * sm(Math.min(u, 1 - u) * 8)); }
+  for (let i = 0; i < 8; i++) { const al = cl((i < 2 ? .9 : (e * 1.5 + p * .3 - i * .1) * 2)); if (al < .02) continue; const q = st.rnd ? st.rnd[i * 3 % 64] : i * .37 % 1, u = (t * (.035 + q * .02) + q * 7) % 1, x = 150 + q * 900 + u * 420 + Math.sin(t * .9 + i) * 40, y = 120 + u * 860; spr(d, S.petal, x, y, 24 + q * 10, (24 + q * 10) * (.45 + .55 * Math.abs(Math.sin(t * 1.3 + i * 2))), t * .7 + i, al * sm(Math.min(u, 1 - u) * 8)); }
   // 蝶：8の字に舞い、進行方向へ傾く
   for (let i = 0; i < 3; i++) { const [tn, X, Y, ph] = BF[i], v = t * (.34 + i * .05) + ph + e * .3, x = X + Math.sin(v) * 190 + Math.sin(v * 2.7) * 26, y = Y + Math.sin(v * 2) * 66 + Math.sin(t * 2.4 + ph) * 9, tilt = -Math.cos(v) * .55, f = Math.abs(Math.cos(t * (6.2 + e * 5) + ph)) * .82 + .18, s = [66, 58, 50][i], cs = Math.cos(tilt), sn = Math.sin(tilt), hw = s * .75 * f;
     for (const sd of [-1, 1]) spr(d, S.wing, x + sd * hw * .5 * cs, y - sd * hw * .5 * sn, hw, s, tilt, 1, sd < 0, 0, tn);

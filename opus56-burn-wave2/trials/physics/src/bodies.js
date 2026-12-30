@@ -4,7 +4,7 @@
 // - 描画呼び出しは 影1回＋本体1回＋光のにじみ1回（光っている子かたまごが居るときだけ）。画像は使わない
 // - 1個あたり float 16個： x y cos sin | r kind color pattern | lit eye ao squash | seed lookx looky face
 // - 立体：円ごとの「高さの2乗」r²-|p-c|² を滑らかに足し合わせる（log-sum-exp）。0 が輪郭、√ が高さ、重み付きの p-c がそのまま法線になるので、
-//   継ぎ目のない膨らみが分岐なしで求まる。円は SHAPES の輪郭に対し、はみ出し3%以内になるよう数値探索で決めた
+//   継ぎ目のない膨らみが分岐なしで求まる。円は SHAPES の輪郭に対し、はみ出し3%以内（ハートだけは形を優先して6%以内、上の谷は内側へ深く彫る）になるよう数値探索で決めた
 // - squash：+1 で上下に強くつぶれる、-1 で縦にのびる（足元を固定）。look：見つめる先の世界座標 {x,y}（無ければ正面）
 // - env.keyDir は光の来る方向（左上手前）。逆向きに書かれていても上から当たるように直す
 import { ITEM_COLORS, oklin } from './color.js';
@@ -46,19 +46,22 @@ const vec4 SX = vec4(0.0000, -0.7894, -0.4879, 0.4879), SY = vec4(0.8300, 0.2565
 void main(){
   int kind = int(vA.x + .5), pat = int(vA.y + .5); float lit = vA.z, ao = vB.x, seed = vB.y, px = vC.z, rr = dot(q, q);
   // ---- 高さの2乗 H と、法線の横成分 g
-  float H; vec2 g;
+  float H, hd = 9.; vec2 g;
   if (kind == 0) { H = 1. - rr; g = q; }
   else if (kind == 1) {
     const float K = 0.180; vec4 e = exp((-0.6646 + 2. * (SX * q.x + SY * q.y)) / K); float e5 = exp((-0.6646 + 2. * (0.7894 * q.x + 0.2565 * q.y)) / K), e0 = exp(0.2116 / K), S = e0 + e5 + dot(e, vec4(1.));
     H = K * log(S) - rr; g = q - vec2(dot(e, SX) + e5 * 0.7894, dot(e, SY) + e5 * 0.2565) / S;
   } else if (kind == 2) {
-    const float K = 0.127; float b = -0.0982 + 0.5340 * q.y; vec4 e = exp(vec4(b - 0.9000 * q.x, b + 0.9000 * q.x, 0.2250 - 0.2380 * q.y, -0.5366 - 1.4700 * q.y) / K); float S = dot(e, vec4(1.));
-    H = K * log(S) - rr; g = q - vec2(0.4500 * (e.y - e.x), 0.2670 * (e.x + e.y) - 0.1190 * e.z - 0.7350 * e.w) / S;
+    // ふくらむ円4つから、上の谷を1つ彫る
+    const float K = 0.153; float b = -0.2182 + 0.700 * q.y, dy = q.y - 0.479; vec4 e = exp(vec4(b - 1.030 * q.x, b + 1.030 * q.x, 0.3279 - 0.080 * q.y, -0.6621 - 1.628 * q.y) / K);
+    float ea = dot(e, vec4(1.)), c = exp(0.794 - 118.312 * q.x * q.x - 37.43 * dy * dy + rr / K), s0 = ea - c, S = max(s0, 1e-3);
+    H = K * log(S) - rr; g = q * ea - vec2(0.515 * (e.y - e.x), 0.35 * (e.x + e.y) - 0.040 * e.z - 0.814 * e.w) - c * K * vec2(118.312 * q.x, 37.43 * dy);
+    hd = .5 * K * (s0 - exp(rr / K)) / (length(g) + 1e-4); g /= S;
   } else {
     const float K = 0.217; vec2 e = exp(vec2(0.6548 - 0.3780 * q.y, 0.0817 + 0.9280 * q.y) / K); float S = e.x + e.y;
     H = K * log(S) - rr; g = q - vec2(0., -0.1890 * e.x + 0.4640 * e.y) / S;
   }
-  float gl = length(g) + 1e-4, dist = H / (2. * gl), cov = sat(dist * px + .5);   // dist: 縁までのおよその距離（内側が正）
+  float gl = length(g) + 1e-4, dist = kind == 2 ? hd : H / (2. * gl), cov = sat(dist * px + .5);   // dist: 縁までのおよその距離（内側が正）
   mat2 R = mat2(vC.x, vC.y, -vC.y, vC.x);                                          // 自分の座標 → 世界の向き
   // 先に置かれた隣へ落ちる接触影（右下ほど濃い）
   float sh = 0.; { float d = sat(1. + dist / .17); sh = d * d * (.40 + .22 * ao) * (.62 - .38 * dot(R * g, uL.xy) / gl); }
@@ -67,13 +70,13 @@ void main(){
   float h = sqrt(max(H, 0.)); vec3 nl = normalize(vec3(g, h + .02)), n = vec3(R * nl.xy, nl.z);
   float aa = 1.4 / px;
   // ---- 地の色と模様（形と一緒に回る）
-  vec3 base = cB, shade = cS, lite = cL, P = vec3(q, h), emis = vec3(0.); float gloss = 1., sheen = 0.;
+  vec3 base = cB, shade = cS, lite = cL, P = kind == 0 ? vec3(q, h) : normalize(vec3(q, .72)), emis = vec3(0.); float gloss = 1., sheen = 0.;
   float faceArea = vC.w * (1. - smoothstep(.34, .56, length((q - vec2(0., kind == 2 ? .1 : 0.)) * vec2(.85, 1.15))));
   float pm = 0.; vec3 pc = lite;                                                    // 模様の濃さと色
   if (kind == 3) {
     // たまご：真珠の殻に、波と水玉、または結んだリボン
     vec3 cream = vec3(.86, .70, .58);
-    base = mix(cream, cL, .22); lite = vec3(1., .95, .88); shade = mix(cS, vec3(.62, .40, .52), .55); pc = cB; sheen = .8;
+    base = mix(cream, cL, .36); lite = vec3(1., .95, .88); shade = mix(cS, vec3(.62, .40, .52), .55); pc = mix(cB, cD, .45); sheen = .8;
     float a5 = aa * 1.2;
     if ((pat & 1) == 0) {
       float y = q.y + .47 + .10 * q.x * q.x, z = abs(fract(q.x * 2.3 + .5) - .5) * .30 - .075;
@@ -83,11 +86,11 @@ void main(){
       pm = max(pm, smoothstep(a5, -a5, dd - .062));
     } else {
       float y = q.y + .46 + .10 * q.x * q.x, b = abs(y) - .115;
-      pm = smoothstep(a5, -a5, b); pc = mix(mix(cB, cS, .25), cL, .75 * smoothstep(.030, .018, abs(abs(y) - .078)));
+      pm = smoothstep(a5, -a5, b); pc = mix(mix(cB, cD, .45), cL, .75 * smoothstep(.030, .018, abs(abs(y) - .078)));
       vec2 k = vec2(abs(q.x), q.y + .46); vec2 l = mat2(.92, -.38, .38, .92) * (k - vec2(.200, .040)); float loop = length(l / vec2(.195, .135)) - 1.;
       vec2 tl = mat2(.80, .60, -.60, .80) * (k - vec2(.13, -.15)); float tail = max(abs(tl.x) - .055, abs(tl.y) - .15);
       float edge = min(loop * .135, tail); pm = max(pm, smoothstep(a5, -a5, edge));
-      pc = mix(pc, mix(mix(cB, cL, .15), cS, .10 + .75 * smoothstep(-.35, -.85, loop) + .75 * smoothstep(-.03, .0, edge)), smoothstep(a5, -a5, edge));
+      pc = mix(pc, mix(mix(cB, cD, .25), cD, .10 + .75 * smoothstep(-.35, -.85, loop) + .75 * smoothstep(-.03, .0, edge)), smoothstep(a5, -a5, edge));
       pc = mix(pc, cL, smoothstep(a5, -a5, length(k) - .075));
     }
   } else if (pat == 1) {
@@ -97,7 +100,7 @@ void main(){
     vec3 p = abs(mat3(.86, .30, -.41, -.17, .93, .32, .48, -.21, .85) * P); vec3 d3 = vec3(.5257 * p.y + .8507 * p.z, .5257 * p.z + .8507 * p.x, .5257 * p.x + .8507 * p.y);
     float d = max(d3.x, max(d3.y, d3.z)), w = aa * .5; pm = smoothstep(.945 - w, .945 + w, d) * (kind == 0 ? 1. : .9);
   } else if (pat == 3) {
-    float rad = sqrt(rr), an = atan(q.y, q.x), s = sin(an * 3. + 6.2 * asin(min(rad, .999))), w = 4.2 * aa / max(rad, .12);
+    float rad = sqrt(rr), an = atan(q.y, q.x + 1e-5), s = sin(an * 3. + 6.2 * asin(min(rad, .999))), w = 4.2 * aa / max(rad, .12);
     pm = smoothstep(-w, w, s) * smoothstep(.02, .16, rad);
   } else if (pat == 4) {
     // きらきら入り：透けた樹脂の中に、奥行きの違う2層のかけら
@@ -133,7 +136,8 @@ void main(){
   float bt = fract(uT * .62 + seed * 3.), beat = exp(-9. * bt) + .7 * exp(-9. * fract(bt - .22)) * step(.22, bt);
   float em = lit + (kind == 3 ? .10 + .22 * beat : 0.), core = .35 + .65 * nl.z * nl.z;
   vec3 gc = kind == 3 ? mix(cB, vec3(1., .66, .30), .60) : cB;
-  c = mix(c, gc * (.62 + .62 * core) + lite * (kind == 3 ? .10 : .30) * core * core, sat(em * .80)); c += gc * em * (.10 + .12 * uGlow) + mix(cB, lite, .5) * fr * fr * em * .40;
+  gc = mix(gc, base, kind == 3 ? .30 + .5 * pm : .25 + .35 * pm); c = mix(c, gc * (.66 + .40 * core) + lite * (kind == 3 ? .05 : .17) * core * core, sat(em * .84));
+  c += gc * em * (.05 + .07 * uGlow) + mix(cB, lite, .35) * fr * fr * em * .30;
 
   // ---- 窓形の映り込みと、つや
   vec3 rf = vec3(2. * n.z * n.xy, 2. * n.z * n.z - 1.); float rw = dot(rf, uW), ew = 3.4 / px; vec2 uv = vec2(dot(rf, uWr), dot(rf, uWu)) / max(rw, .12);
@@ -148,7 +152,7 @@ void main(){
 
   // ---- 顔
   if (vC.w > .5) {
-    float fs = kind == 0 ? 1.32 : kind == 3 ? .88 : kind == 1 ? 1.10 : 1.18; vec2 f0 = q - vec2(0., kind == 2 ? .16 : kind == 3 ? .16 : .02) - vB.zw * .07, f = f0 / fs;
+    float fs = kind == 0 ? 1.32 : kind == 3 ? .88 : kind == 1 ? 1.10 : 1.18; vec2 f0 = q - vec2(0., kind == 2 ? .10 : kind == 3 ? .16 : .02) - vB.zw * .07, f = f0 / fs;
     float fp = px * fs, a = 1.1 / fp, cl = vA.w, slp = cl; vec3 ink = mix(vec3(.055, .022, .065), cS * .16, .35);
     float light = mix(.62 + .38 * sat(dot(amb + uKey, vec3(.33))), 1., sat(lit)); light *= 1. - .35 * ao;
     float ax = abs(f.x), sx = f.x < 0. ? -1. : 1.;
@@ -156,7 +160,7 @@ void main(){
     // 目：まぶたが上から下りて、閉じると下向きの弧になる
     vec2 e = vec2(f.x - sx * .275, f.y - .035) - vB.zw * .02; const float rx = .118, ry = .158;
     float el = (length(e / vec2(rx, ry)) - 1.) * rx, xc = clamp(e.x, -rx * 1.12, rx * 1.12), u = xc / rx;
-    float yl = mix(ry * 1.12 - .05 * u * u, -ry * .52 + .078 * u * u, cl), sl = mix(-.1, .156, cl) * u / rx;
+    float cv = mix(-.055, .078, smoothstep(.50, .92, cl)), yl = mix(ry * 1.12, -ry * .52, cl) + cv * u * u, sl = 2. * cv * u / rx;
     float open = smoothstep(a, -a, max(el, e.y - yl)) * (1. - smoothstep(.72, .95, cl));
     vec3 ec = mix(ink, mix(ink, cB, .42) , smoothstep(.02, -ry * 1.05, e.y) * .85); c = mix(c, ec * light, open * .97);
     vec2 lh = vec2(uL.x * vC.x + uL.y * vC.y, -uL.x * vC.y + uL.y * vC.x); lh = normalize(lh);
@@ -171,7 +175,7 @@ void main(){
     else c = mix(c, ink * light, smoothstep(a, -a, ml) * .95);
   }
   // ---- 明るすぎる所は色味を残して丸め、sRGB へ
-  float mx = max(c.r, max(c.g, c.b)), k = max(mx, 1.); c = mix(c / k, vec3(1., .965, .90), min(.7, (k - 1.) * .42)) * .985;
+  float mx = max(c.r, max(c.g, c.b)), k = max(mx, 1.); c = mix(c / k, vec3(1., .965, .90), min(.5, (k - 1.) * .30)) * .985;
   c = max(1.055 * pow(max(c, 1e-5), vec3(.41666)) - .055, 0.);
   o = vec4(c * cov, cov); vec3 us = sqrt(uSh); o += vec4(us, 1.) * sh * (1. - cov);
 }`;
@@ -193,7 +197,7 @@ uniform float uGlow; out vec2 q; flat out vec3 c;
 void main(){ q = aQ; float bt = fract(uT * .62 + a3.x * 3.), beat = exp(-9. * bt) + .7 * exp(-9. * fract(bt - .22)) * step(.22, bt), egg = step(2.5, a1.y);
   float k = a2.x * (.20 + .34 * uGlow) + egg * (.05 + .10 * beat) * (.6 + .8 * uGlow); int i = int(a1.z + .5);
   c = sqrt(mix(uBase[i], vec3(1., .70, .36), egg * .55)) * k * (1. - .5 * a2.z);
-  gl_Position = k < .012 ? vec4(2., 2., 0., 1.) : vec4((uP * vec3(a0.xy + aQ * a1.x * mix(2.5, 1.9, egg), 1.)).xy, 0., 1.); }`;
+  gl_Position = k < .012 ? vec4(2., 2., 0., 1.) : vec4((uP * vec3(a0.xy + aQ * a1.x * (1.55 + .95 * max(a2.x, .35 * egg)), 1.)).xy, 0., 1.); }`;
 const FS_G = `#version 300 es
 precision highp float; in vec2 q; flat in vec3 c; out vec4 o;
 void main(){ float d = 1. - min(length(q), 1.); o = vec4(c * (d * d * (.55 + .75 * d)), 0.); }`;

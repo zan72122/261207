@@ -96,8 +96,8 @@ export function clockStep() { let m = 1e9, t = performance.now(); for (let k = 0
 // 計測の本体。plan = { scenes:'ABCD', counts, mixes, rounds, seed }。host = { next():次のコマを待つ, draw(w,k):[書き込みms, 命令ms], tell(状況), pause():画面に譲る }
 // 返り値: 条件ごとの集計の配列
 export async function measure(plan, host = {}) {
-  const { scenes = 'ABCD', counts = COUNTS, mixes = ['std'], rounds = 3, seed = 1, limit = 1.25 } = plan, cells = new Map(), pause = host.pause || (() => 0);
-  let ref = 0, dropped = 0, done = 0; const total = rounds * mixes.length * counts.length * [...scenes].reduce((s, c) => s + SCENES[c].frames + 40, 0) * 3, jitter = host.dither || 0;
+  const { scenes = 'ABCD', counts = COUNTS, mixes = ['std'], rounds = 3, seed = 1, limit = 1.25, retryFor = 15 } = plan, cells = new Map(), pause = host.pause || (() => 0);
+  let ref = 0, retries = 0, dropped = 0, done = 0; const total = rounds * mixes.length * counts.length * [...scenes].reduce((s, c) => s + SCENES[c].frames + 40, 0) * 3, jitter = host.dither || 0;
   const ready = new Map(), R = rng(5);
   for (const mix of mixes) for (const n of counts) {
     host.tell?.({ phase: 'build', n, mix, p: 0 });
@@ -114,7 +114,7 @@ export async function measure(plan, host = {}) {
       for (let tries = 0; ; tries++) {
         const p0 = probe(); b = await block(ready.get(key), s, m, mix, round); const p1 = probe();
         ref = Math.min(ref, p0, p1); b.busy = Math.max(p0, p1) / ref;
-        if (b.busy <= limit || tries >= 3) break; dropped++;            // 混んでいた回は捨てて測り直す
+        if (b.busy <= limit || tries >= 3 || retries > retryFor) break; dropped++; retries++; // 混んでいた回は捨てて測り直す（長引かないよう上限あり）
       }
       done += S.frames + 40;
       let c = cells.get(key); if (!c) cells.set(key, c = { mix, n, scene: s, mode: MODES[m].id, blocks: [] }); c.blocks.push(b);
@@ -187,14 +187,15 @@ async function page() {
       const r = await measure(plan, { next: () => paced || ++k % 3 === 0 ? raf() : performance.now(), draw: s.frame, begin: () => set(throttle) }); await set(1); return r;
     },
     async paint(n, dpr = 1) { const s = await screen(dpr), it = buildPiles(n); let r; while (!(r = it.next()).done); return s.paint(r.value.full); },
-    show(res) { ui.result(res, 3, 3, { clock: 0.005 }); },
+    show(res) { ui.result(res, { clock: 0.005 }); },
   };
   const ui = makeUI(async () => {
     const s = await screen(Math.min(2, devicePixelRatio || 1)), clock = clockStep(), t0 = performance.now(); let res;
     // 空回し1msが何回分かを測り、時計が粗い時だけ測り始めを0〜1msずらす
     let spin = 0; if (clock > 0.2) { const a = performance.now(); let k = 0; while (performance.now() - a < 20) for (let i = 0; i < 1000; i++) { sink += i & 1; k++; } spin = k / 20 * clock; }
-    res = await measure({ rounds: 3, limit: 1.6 }, { next: raf, draw: s.frame, pause: rest, dither: spin, tell: q => ui.tell(q), round: (cells, k) => { if (k < 3) ui.note(cells, k); } });
-    ui.result(res, 3, 3, { clock, sec: (performance.now() - t0) / 1000 });
+    const q = new URLSearchParams(location.search), rounds = +q.get('rounds') || 3, counts = q.get('counts') ? q.get('counts').split(',').map(Number) : COUNTS; // ?rounds=1&counts=600 で短く測れる
+    res = await measure({ rounds, counts, limit: 1.6 }, { next: raf, draw: s.frame, pause: rest, dither: spin, tell: q => ui.tell(q), round: cells => ui.note(cells) });
+    ui.result(res, { clock, sec: (performance.now() - t0) / 1000 });
   });
 }
 
@@ -205,21 +206,21 @@ function makeUI(start) {
   const css = el('style'); css.textContent = `#bn{position:fixed;inset:0;font:15px/1.5 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:${C.ink};display:flex;align-items:center;justify-content:center}
 #bn .card{background:${C.surf};border-radius:18px;padding:22px 26px;max-width:760px;box-shadow:0 10px 40px rgba(40,30,90,.28)}
 #bn.full{background:${C.surf};display:block;overflow:auto;touch-action:pan-y;padding:14px 22px;box-sizing:border-box}
-#bn h1{font-size:20px;margin:0 0 6px}#bn p{margin:6px 0;color:${C.sub}}#bn button{font:600 20px/1 inherit;font-family:inherit;color:${C.surf};background:#4636b8;border:0;border-radius:14px;padding:18px 34px;margin-top:10px}
+#bn h1{font-size:20px;margin:0 0 6px}#bn p{margin:6px 0;color:${C.sub}}#bn button{font-family:inherit;font-size:20px;font-weight:600;line-height:1;color:${C.surf};background:#4636b8;border:0;border-radius:14px;padding:18px 34px;margin-top:10px}
 #bn .strip{position:absolute;left:0;right:0;top:0;padding:10px 18px;background:rgba(251,250,255,.93)}#bn .bar{height:8px;border-radius:4px;background:#d9d3f3;margin-top:6px;overflow:hidden}#bn .bar i{display:block;height:100%;background:#4636b8;border-radius:4px}
-#bn table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.25;font-variant-numeric:tabular-nums}#bn th,#bn td{padding:3px 6px;text-align:right;border-bottom:1px solid ${C.line};white-space:nowrap}#bn th{color:${C.sub};font-weight:600}#bn td:first-child,#bn th:first-child{text-align:left}
+#bn table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.25;font-variant-numeric:tabular-nums}#bn th,#bn td{padding:3px 5px;text-align:right;border-bottom:1px solid ${C.line};white-space:nowrap}#bn th{color:${C.sub};font-weight:600}#bn td:first-child,#bn th:first-child{text-align:left}
 #bn .key{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 5px 0 14px;vertical-align:-1px}#bn .ch{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:4px 0 8px}#bn svg{width:100%;height:auto;display:block}#bn .tip{position:fixed;pointer-events:none;background:${C.ink};color:${C.surf};padding:7px 10px;border-radius:8px;font-size:13px;display:none;white-space:pre-line;z-index:2}`;
   document.head.append(css); const root = el('div'); root.id = 'bn'; document.body.append(root);
   // まとめ用の土台は指の動きを全部止めるので、結果の表だけは縦に送れるようにする
   window.addEventListener('touchmove', e => { if (root.classList.contains('full')) e.stopImmediatePropagation(); }, { capture: true, passive: true });
-  const card = el('div', '', `<h1>「眠らせる処理」の計測（問い1）</h1><p>物を100・300・600個ためて、止まった物を眠らせる処理の3方式を比べます。場面は4つ、くり返しは3回。機種の速さに応じて3〜5分かかります。</p><p>・充電しながら、ほかのアプリを閉じて測ってください（低電力モードは切る）<br>・途中で画面を触らず、画面を消さないでください<br>・時間は「物理1歩＋描画データの書き込み＋描画命令」の主スレッド時間です</p>`), btn = el('button', '', 'はかる'); card.className = 'card'; card.append(btn); root.append(card);
+  const card = el('div', '', `<h1>「眠らせる処理」の計測（問い1）</h1><p>物を100・300・600個ためて、止まった物を眠らせる処理の3方式を比べます。場面は4つ、くり返しは3回。機種の速さに応じて3〜5分かかります。画面を1回押すと始まり、終わると表と棒グラフが出ます。</p><p>・充電しながら、ほかのアプリを閉じて測ってください（低電力モードは切る）<br>・途中で画面を触らず、画面を消さないでください<br>・時間は「物理1歩＋描画データの書き込み＋描画命令」の主スレッド時間です</p>`), btn = el('button', '', 'はかる'); card.className = 'card'; card.append(btn); root.append(card);
   let strip = null, live = '';
-  btn.addEventListener('click', () => { root.innerHTML = ''; strip = el('div'); strip.className = 'strip'; root.append(strip); start().catch(e => { root.innerHTML = ''; root.append(el('div', '', `<h1>止まりました</h1><p>${String(e.message || e).replace(/</g, '&lt;')}</p>`)); root.firstChild.className = 'card'; }); }, { once: true });
+  root.addEventListener('click', () => { root.innerHTML = ''; strip = el('div'); strip.className = 'strip'; root.append(strip); start().catch(e => { root.innerHTML = ''; root.append(el('div', '', `<h1>止まりました</h1><p>${String(e.message || e).replace(/</g, '&lt;')}</p>`)); root.firstChild.className = 'card'; }); }, { once: true });
   const f = (v, d = 2) => v >= 100 ? v.toFixed(0) : v.toFixed(d);
   return {
     tell(q) { if (strip) strip.innerHTML = (q.phase === 'build' ? `${q.n}個の山を作っています…` : `${q.round + 1}回目／${q.rounds}回　${q.n}個　${SCENES[q.scene].name}　${MODES[q.mode].name}`) + live + `<div class="bar"><i style="width:${(q.p * 100).toFixed(1)}%"></i></div>`; },
-    note(cells, k) { const a = get(cells, 'B', 600, 'off'), b = get(cells, 'B', 600, 'plus'); live = `　<span style="color:${C.sub}">（途中経過 600個・降り続ける山：なし ${f(a.frame.mean)}ms → 補強版 ${f(b.frame.mean)}ms）</span>`; },
-    result({ cells, dropped }, k, n, info) {
+    note(cells) { const a = get(cells, 'B', 600, 'off'), b = get(cells, 'B', 600, 'plus'); if (a) live = `　<span style="color:${C.sub}">（途中経過 600個・降り続ける山：なし ${f(a.frame.mean)}ms → 補強版 ${f(b.frame.mean)}ms）</span>`; },
+    result({ cells, dropped }, info) {
       root.className = 'full'; root.innerHTML = '';
       const keys = MODES.map(m => `<i class="key" style="background:${C[m.id]}"></i>${m.name}`).join('');
       root.append(el('div', 'display:flex;align-items:baseline;gap:18px', `<h1>1コマにかかる主スレッド時間（平均、ミリ秒）</h1><span>${keys}</span>`));
@@ -235,11 +236,11 @@ function makeUI(start) {
       }
       const hover = e => { const q = e.target.dataset?.k; if (!q) { tip.style.display = 'none'; return; } const [s, n, m] = q.split('|'), c = get(cells, s, +n, m); tip.textContent = `${SCENES[s].name} ${n}個 ${MODES.find(x => x.id === m).name}\n平均 ${f(c.frame.mean)}ms（物理 ${f(c.step.mean)}）\n中央 ${f(c.frame.med)} ／95%点 ${f(c.frame.p95)} ／最大 ${f(c.frame.max)}\n起きている数 ${c.awake.toFixed(0)} ／解いた接触 ${c.solved.toFixed(0)}`; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 270, e.clientX + 12) + 'px'; tip.style.top = e.clientY + 14 + 'px'; };
       grid.addEventListener('pointermove', hover); grid.addEventListener('pointerdown', hover);
-      let h = `<tr><th>場面</th><th>個数</th>${MODES.map(m => `<th>${m.name}：平均（うち物理）</th><th>95%点</th>`).join('')}<th>差 なし−補強版</th><th>倍率</th><th>起きている数</th><th>遅れたコマ</th></tr>`;
+      let h = `<tr><th>場面</th><th>個数</th>${MODES.map(m => `<th>${m.name}<br>平均（うち物理）</th><th>95%点</th>`).join('')}<th>差<br>なし−補強版</th><th>倍率</th><th>起きている数<br>なし/Matter/補強</th><th>遅れたコマ<br>なし/Matter/補強</th></tr>`;
       for (const s of Object.keys(SCENES)) for (const n of COUNTS) { const c = MODES.map(m => get(cells, s, n, m.id)); if (!c[0]) continue;
-        h += `<tr><td>${s} ${SCENES[s].name}</td><td>${n}</td>${c.map(q => `<td>${f(q.frame.mean)}（${f(q.step.mean)}）</td><td>${f(q.frame.p95)}</td>`).join('')}<td><b>${f(c[0].frame.mean - c[2].frame.mean)}ms</b></td><td>${f(c[0].frame.mean / c[2].frame.mean, 1)}倍</td><td>${c.map(q => q.awake.toFixed(0)).join(' / ')}</td><td>${c.map(q => q.gap ? (q.gap.slow * 100).toFixed(0) + '%' : '–').join(' / ')}</td></tr>`; }
+        h += `<tr><td>${s} ${SCENES[s].name}</td><td>${n}</td>${c.map(q => `<td>${f(q.frame.mean)}（${f(q.step.mean)}）</td><td>${f(q.frame.p95)}</td>`).join('')}<td><b>${f(c[0].frame.mean - c[2].frame.mean).replace(/^-(0\.00)$/, '$1')}</b></td><td>${f(c[0].frame.mean / c[2].frame.mean, 1)}倍</td><td>${c.map(q => q.awake.toFixed(0)).join('/')}</td><td>${c.map(q => q.gap ? (q.gap.slow * 100).toFixed(0) + '%' : '–').join('/')}</td></tr>`; }
       root.append(el('table', '', h));
-      root.append(el('p', 'font-size:12px', `「遅れたコマ」は画面の更新が20msより空いた割合（なし / Matter式 / 補強版。画素を塗る時間も含む実際のなめらかさ）。1コマの持ち時間は60コマ/秒で16.7ms。時計の刻み ${f(info.clock, 3)}ms${info.clock > 0.2 ? '（刻みが粗いので、中央値・95%点は刻み単位の目安。平均は測り始めをずらして偏りを消してある）' : ''}${info.sec ? `。計測 ${info.sec.toFixed(0)}秒` : ''}。混雑で捨てた回 ${dropped}。${navigator.userAgent.replace(/</g, '')}`));
+      root.append(el('p', 'font-size:12px', `「遅れたコマ」は画面の更新が20msより空いた割合（画素を塗る時間も含む実際のなめらかさ）。1コマの持ち時間は60コマ/秒で16.7ms。時計の刻み ${f(info.clock, 3)}ms${info.clock > 0.2 ? '（刻みが粗いので、中央値・95%点は刻み単位の目安。平均は測り始めをずらして偏りを消してある）' : ''}${info.sec ? `。計測 ${info.sec.toFixed(0)}秒` : ''}。混雑で捨てた回 ${dropped}。${navigator.userAgent.replace(/</g, '')}`));
     },
   };
 }

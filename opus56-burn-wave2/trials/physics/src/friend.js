@@ -21,14 +21,14 @@ function putLab(D, i, L, a, b, A) {
 }
 
 /* ───────── 形：高さのある塊。d=縁からの深さ, z=ふくらみ ───────── */
-const G = { d: 0, z: 0 };
+const G = { d: 0, z: 0, h: 0 };
 function ell(x, y, cx, cy, rx, ry, rz) {
   const u = (x - cx) / rx, v = (y - cy) / ry, q = Math.hypot(u, v), g = Math.hypot(u / rx, v / ry) || 1e-6;
   G.d = q > 0.2 ? (1 - q) * q / g : Math.min(rx, ry); G.z = q < 1 ? rz * Math.sqrt(1 - q * q) : (1 - q) * rz;
 }
 function cone(x, y, ax, ay, ra, bx, by, rb, k = 1) {
   const dx = bx - ax, dy = by - ay, h = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)), r = mix(ra, rb, h), q = Math.hypot(x - ax - dx * h, y - ay - dy * h);
-  G.d = r - q; G.z = q < r ? k * Math.sqrt(r * r - q * q) : (r - q) * k;
+  G.h = h; G.d = r - q; G.z = q < r ? k * Math.sqrt(r * r - q * q) : (r - q) * k;
 }
 const dent = (m, k) => { G.z -= m * k; };              // 耳の内側などのくぼみ
 function smax(d1, z1, kd, kz) {                       // G と (d1,z1) のなめらかな合体
@@ -64,8 +64,8 @@ function plush(box, S, shape, paint, o = {}) {
     for (let q = 0, tries = 0; q < n + edge && tries < 60000; tries++) {
       const k = (R() * W) | 0, j = (R() * H) | 0, i = j * W + k, d = D[i], onEdge = q >= n; if (d < 0.4 || (onEdge && d > 2.0) || P[i * 4 + 3] < 150) continue; q++;
       const x = x0 + k / S, y = y0 + j / S; let dx = 0, dy = 1; if (dir) { const v = dir(x, y); dx = v[0]; dy = v[1]; } const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
-      if (d < 5 && k > 1 && j > 1 && k < W - 2 && j < H - 2) { let gx = D[i - 2] - D[i + 2], gy = D[i - 2 * W] - D[i + 2 * W]; const u = Math.hypot(gx, gy) || 1, f = (1 - d / 5) * 0.75; dx += gx / u * f; dy += gy / u * f; const z = Math.hypot(dx, dy) || 1; dx /= z; dy /= z; }
-      const tn = (R() - 0.5) * 0.45; const ex = dx - dy * tn, ey = dy + dx * tn, l = len * (0.6 + R() * 0.7) * (onEdge ? 0.42 : 1) * (o.fur.low && y > o.fur.low ? 0.6 : 1) * S, ww = w * (0.7 + R() * 0.6) * S / 2, f = 1 + (R() - 0.42) * amt * 2;
+      let near = 1; if (d < 5 && k > 1 && j > 1 && k < W - 2 && j < H - 2) { let gx = D[i - 2] - D[i + 2], gy = D[i - 2 * W] - D[i + 2 * W]; const u = Math.hypot(gx, gy) || 1, f = (1 - d / 5) * 0.75; near = onEdge ? 1 : 0.55 + 0.09 * d; dx += gx / u * f; dy += gy / u * f; const z = Math.hypot(dx, dy) || 1; dx /= z; dy /= z; }
+      const tn = (R() - 0.5) * 0.45; const ex = dx - dy * tn, ey = dy + dx * tn, l = len * (0.6 + R() * 0.7) * near * (onEdge ? 0.42 : 1) * (o.fur.low && y > o.fur.low ? 0.6 : 1) * S, ww = w * (0.7 + R() * 0.6) * S / 2, f = 1 + (R() - 0.42) * amt * 2;
       g.fillStyle = `rgba(${Math.min(255, P[i * 4] * f) | 0},${Math.min(255, P[i * 4 + 1] * f) | 0},${Math.min(255, P[i * 4 + 2] * f) | 0},${onEdge ? 0.6 : a})`;
       const bend = (R() - 0.5) * l * 0.25, mx = k + ex * l * 0.55 - ey * bend, my = j + ey * l * 0.55 + ex * bend;
       g.beginPath(); g.moveTo(k - ey * ww, j + ex * ww); g.quadraticCurveTo(mx - ey * ww, my + ex * ww, k + ex * l, j + ey * l); g.quadraticCurveTo(mx + ey * ww, my - ex * ww, k + ey * ww, j - ex * ww); g.fill();
@@ -114,7 +114,7 @@ function build(kind, q = 1) {
   out.foot = plush([-15, -14, 15, 14], S, (x, y) => ell(x, y, 0, 0, 11.6, 10.4, 9), (x, y) => {
     if (kind === 0) return mix3(K.limb, K.pad, sst(-2, 2.5, y) * 0.85);
     let m = sst(1.12, 0.82, Math.hypot(x / 5.6, (y - 2.2) / 4.4)); for (const [px, py] of [[-5.7, -2.6], [0, -5.0], [5.7, -2.6]]) m = Math.max(m, sst(1.2, 0.75, Math.hypot(x - px, y - py) / 2.15)); return mix3(mix3(K.limb, K.pale, 0.35), K.pad, m);
-  }, { R, shade: 0.9, fur: fur(260, 420, 3.6, { dir: (x, y) => [x, y], a: 0.28 }) });
+  }, { R, shade: 0.9, fur: fur(kind ? 260 : 60, kind ? 420 : 160, kind ? 3.6 : 2.6, { dir: (x, y) => [x, y], a: 0.28 }) });
 
   // 耳（原点=付け根、先は上）右耳を描いて左は反転
   const earFur = fur(420, 460, 3.2, { dir: (x, y) => [x * 0.15, -1] });
@@ -129,7 +129,8 @@ function build(kind, q = 1) {
   if (kind === 3) out.tail = plush([-14, -14, 14, 14], S, (x, y) => ell(x, y, 0, 0, 9.5, 9, 9), () => K.fur, { R, fur: fur(240, 380, 5, { dir: (x, y) => [x, y] }) });
   if (kind === 2) {                                    // しま尻尾：付け根(0,0)から右上へくるん
     const N = 30, pts = []; let ax = 0, ay = 2, an = 0.55; for (let i = 0; i <= N; i++) { const t = i / N; pts.push([ax, ay, mix(6.4, 8.6, sst(0, 0.75, t)) - sst(0.9, 1, t) * 1.2]); an += t < 0.45 ? -0.045 : 0.175; ax += Math.cos(an) * 2.15; ay -= Math.sin(an) * 2.15; }
-    let near = 0; out.tail = plush([-12, -56, 58, 20], S, (x, y) => { let bd = -1e9, bz = -1e9; for (let i = 0; i < N; i++) { const p = pts[i], r = pts[i + 1]; cone(x, y, p[0], p[1], p[2], r[0], r[1], r[2]); if (G.d > bd) { bd = G.d; } if (G.z > bz) bz = G.z; } G.d = bd; G.z = bz; }, (x, y) => { let b = 1e9; for (let i = 0; i <= N; i++) { const h = Math.hypot(x - pts[i][0], y - pts[i][1]); if (h < b) { b = h; near = i; } } const p0 = pts[Math.max(0, near - 1)], p1 = pts[Math.min(N, near + 1)], tx = p1[0] - p0[0], ty = p1[1] - p0[1], u = near + ((x - pts[near][0]) * tx + (y - pts[near][1]) * ty) / (tx * tx + ty * ty) * 2, s = Math.sin(u * 0.92 + 0.4); return mix3(K.fur, near > N - 5 ? K.pale : K.stripe, near > N - 5 ? 1 : sst(-0.15, 0.25, s) * 0.9); }, { R, fur: fur(620, 760, 3.8, { dir: () => [0.3, -1] }) });
+    let U = 0; const tailShape = (x, y) => { let bd = -1e9, bz = -1e9; for (let i = 0; i < N; i++) { const p = pts[i], r = pts[i + 1]; cone(x, y, p[0], p[1], p[2], r[0], r[1], r[2]); if (G.d > bd) { bd = G.d; U = i + G.h; } if (G.z > bz) bz = G.z; } G.d = bd; G.z = bz; };
+    out.tail = plush([-12, -56, 58, 20], S, tailShape, (x, y) => { tailShape(x, y); return mix3(K.fur, U > 24.5 ? K.pale : K.stripe, U > 24.5 ? sst(24.5, 25.5, U) : sst(-0.15, 0.25, Math.sin(U * 0.92 + 0.4)) * 0.9); }, { R, fur: fur(620, 900, 3.8, { dir: (x, y) => { tailShape(x, y); const a = pts[U | 0], b = pts[Math.min(N, (U | 0) + 1)]; return U >= N - 1 ? [0, -1] : [b[0] - a[0], b[1] - a[1]]; } }) });
   }
 
   // 口もと（ふくらんだ明るい毛・縁は体に溶ける）＋鼻
@@ -163,13 +164,13 @@ function build(kind, q = 1) {
     g.save(); g.clip(P); blob(g, 0, 7.0, 7.4, 7.2, iL + 0.26, iC * 0.8, iH + 20, 0.85); blob(g, 0, -0.9, 5.0, 6.2, 0.19, 0.07, K.dark[2], 0.95, 0.35); blob(g, 0, -8.5, 9, 5, 0.17, 0.06, K.dark[2], 0.8);
     g.strokeStyle = ok(iL + 0.27, iC * 0.6, iH + 25, 0.55); g.lineWidth = 1; g.beginPath(); g.ellipse(0, 0, rx - 0.8, ry - 0.8, 0, 0.6, Math.PI - 0.6); g.stroke(); g.restore(); g.restore();
     g.strokeStyle = g.fillStyle = lash; g.lineCap = g.lineJoin = 'round';
-    if (half) { g.lineWidth = 1.9; g.beginPath(); g.moveTo(-8.6, 1.9); g.quadraticCurveTo(0, -6.2, 8.8, 1.9); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, 1.4); g.lineTo(11, 2.6); g.stroke(); }
+    if (half) { g.lineWidth = 1.9; g.beginPath(); g.moveTo(-8.6, 1.9); g.quadraticCurveTo(0, -6.2, 8.8, 1.9); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, 1.4); g.lineTo(11, 2.6); g.stroke(); g.fillStyle = ok(0.992, 0.006, 60, 0.95); g.beginPath(); g.ellipse(-2.6 * s, 1.0, 2.5, 2.1, 0.2 * s, 0, 7); g.fill(); g.beginPath(); g.arc(3.2 * s, 5.4, 1.3, 0, 7); g.fill(); }
     else { g.beginPath(); g.moveTo(-7.4, -4.6); g.quadraticCurveTo(-4, -10.8, 1, -10.7); g.quadraticCurveTo(7.4, -10.2, 9.6, -3.4); g.quadraticCurveTo(6, -8.6, 0.8, -8.9); g.quadraticCurveTo(-4.2, -9, -7.4, -4.6); g.fill(); g.lineWidth = 1.15; g.beginPath(); g.moveTo(8.2, -5.4); g.quadraticCurveTo(10, -5.4, 11.4, -6.8); if (kind < 2) { g.moveTo(6.4, -8.0); g.quadraticCurveTo(8, -8.7, 8.9, -10.5); } g.stroke(); }
     g.restore(); } };
   out.eye = sheet(eb, ES, g => eye(g, false)); out.eyeH = sheet(eb, ES, g => eye(g, true));
   const arc = up => g => { g.strokeStyle = lash; g.lineCap = g.lineJoin = 'round'; for (const s of [-1, 1]) { g.save(); g.translate(s * EX, 0); g.scale(s, 1); blob(g, 0, 1, 11, 9, K.fur[0] - 0.2, 0.09, 345, 0.25); g.lineWidth = 2.5; g.beginPath(); if (up) { g.moveTo(-7.6, 3.6); g.quadraticCurveTo(0, -8.6, 7.6, 3.6); g.stroke(); } else { g.moveTo(-7.8, 0.6); g.quadraticCurveTo(0, 7.6, 8, 0.4); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.moveTo(7, 1.8); g.lineTo(10, 3.4); g.moveTo(4.6, 3.4); g.lineTo(6.4, 6); g.stroke(); } g.restore(); } };
   out.eyeC = sheet(eb, ES, arc(false)); out.eyeJ = sheet(eb, ES, arc(true));
-  out.glint = sheet(eb, ES, g => { for (const s of [-1, 1]) { const x = s * EX; g.fillStyle = ok(0.985, 0.012, 80, 0.98); g.beginPath(); g.ellipse(x - 2.6, -4.1, 3.3, 3.9, 0.35, 0, 7); g.fill(); g.beginPath(); g.arc(x + 3.3, 3.6, 1.75, 0, 7); g.fill(); g.fillStyle = ok(0.97, 0.03, iH, 0.75); g.beginPath(); g.arc(x + 0.4, 6.9, 0.8, 0, 7); g.fill(); } });
+  out.glint = sheet(eb, ES, g => { for (const s of [-1, 1]) { const x = s * EX; g.fillStyle = ok(0.992, 0.006, 60, 0.98); g.beginPath(); g.ellipse(x - 2.6, -4.1, 3.3, 3.9, 0.35, 0, 7); g.fill(); g.beginPath(); g.arc(x + 3.3, 3.6, 1.75, 0, 7); g.fill(); g.fillStyle = ok(0.97, 0.03, iH, 0.75); g.beginPath(); g.arc(x + 0.4, 6.9, 0.8, 0, 7); g.fill(); } });
 
   out.cheek = sheet([-46, -12, 46, 12], S * 0.7, g => { for (const s of [-1, 1]) { blob(g, s * 31.5, 0, 12.5, 9, 0.70, 0.18, kind === 3 ? 25 : 5, 0.8, 0.1); } });
 
@@ -198,7 +199,7 @@ function mane(g, R, locks) {
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const l of locks) {
     const [L, C, H] = RAINBOW[l[7]], W = l[6], P = [], Q = []; let x = l[0], y = l[1], hx = x, hy = y, tx = x, ty = y;
-    for (let i = 0; i <= N; i++) { const t = i / N, th = (l[2] + l[4] * sst(-0.35, 0.62, t) + l[5] * Math.pow(cl((t - 0.56) / 0.44), 1.3)) * Math.PI / 180, dx = Math.cos(th), dy = -Math.sin(th), w = W * (0.5 + 0.5 * sst(0, 0.4, t)) * Math.pow(1 - Math.pow(t, 2.2), 0.62) + 0.1; P.push([x, y]); Q.push([-dy * w, dx * w]); if (i === 12) { hx = x; hy = y; } tx = x; ty = y; const st = l[3] / N * (1 - 0.45 * sst(0.6, 1, t)); x += dx * st; y += dy * st; }
+    for (let i = 0; i <= N; i++) { const t = i / N, th = (l[2] + l[4] * sst(-0.35, 0.62, t) + l[5] * Math.pow(cl((t - 0.56) / 0.44), 1.3)) * Math.PI / 180, dx = Math.cos(th), dy = -Math.sin(th), w = W * (0.5 + 0.5 * sst(0, 0.4, t)) * Math.pow(1 - Math.pow(t, 2.2), 0.62) * Math.sqrt(Math.min(1, t / 0.075)) + 0.1; P.push([x, y]); Q.push([-dy * w, dx * w]); if (i === 12) { hx = x; hy = y; } tx = x; ty = y; const st = l[3] / N * (1 - 0.45 * sst(0.6, 1, t)); x += dx * st; y += dy * st; }
     const line = (s, o = 0) => { g.beginPath(); for (let i = 0; i <= N; i++) { const x = P[i][0] + Q[i][0] * s, y = P[i][1] + Q[i][1] * s + o; i ? g.lineTo(x, y) : g.moveTo(x, y); } };
     const shape = o => { line(-1, o); for (let i = N; i >= 0; i--) g.lineTo(P[i][0] + Q[i][0], P[i][1] + Q[i][1] + o); g.closePath(); };
     for (let k = 3; k > 0; k--) { shape(1.0); g.strokeStyle = ok(L - 0.32, C * 1.2, H - 8, 0.07); g.lineWidth = k * 1.1; g.stroke(); }
@@ -216,7 +217,7 @@ function mane(g, R, locks) {
 /* ───────── 部品の置き場（種類ごとに1度だけ焼く） ───────── */
 const CACHE = new WeakMap();
 function parts(draw, kind) {
-  let m = CACHE.get(draw); if (!m) CACHE.set(draw, m = {}); if (m[kind]) return m[kind];
+  let m = CACHE.get(draw); if (!m || m.gen !== draw.gen) CACHE.set(draw, m = { gen: draw.gen }); if (m[kind]) return m[kind]; // 文脈消失で gen が変わったら焼き直す
   const B = build(kind), P = {}; for (const k in B) { const b = B[k]; P[k] = { t: draw.tex(b.c), w: b.w, h: b.h, ox: b.x0 + b.w / 2, oy: b.y0 + b.h / 2 }; }
   return m[kind] = P;
 }
@@ -228,7 +229,7 @@ const OPT = { rot: 0, alpha: 1, add: 0, flip: false, tint: [1, 1, 1], ax: 0.5, a
 
 export class Friend {
   constructor(draw, kind = 0) {
-    this.d = draw; this.kind = kind; this.R = lcg(4099 + kind * 7919); this.P = parts(draw, kind);
+    this.d = draw; this.kind = kind; this.R = lcg(4099 + kind * 7919); this.P = parts(draw, kind); this.gen = draw.gen;
     this.t = 0; this.px = this.py = 0; this.vx = this.vy = this.lvx = this.lvy = 0; this.airN = 0;
     this.q = 0; this.qv = 0;                           // つぶれ(-)と伸び(+)
     this.sway = this.swayV = this.flop = this.flopV = this.tw = this.twV = this.lean = this.leanV = 0; // 耳のゆれ・開き・ぴくっ・体の傾き
@@ -266,11 +267,12 @@ export class Friend {
   }
   // tint は任意（場面の光。既定 [1,1,1]）
   draw(x, y, r = R0, angle = 0, { scale = 1, alpha = 1, tint = null } = {}) {
+    if (this.gen !== this.d.gen) { this.gen = this.d.gen; this.P = parts(this.d, this.kind); }
     this.px = x; this.py = y; const m = this.m, P = this.P, k = this.kind, t = this.t, u = r / R0 * scale;
     const br = Math.sin(t * mix(0.052, 0.034, this.slp)) * mix(0.014, 0.024, this.slp), q = cl(this.q + br - this.nod * 0.045, -0.36, 0.3);
     m.sy = 1 + q; m.sx = 1 - q * (q < 0 ? 0.62 : 0.72); m.u = u; m.al = alpha; const wig = this.wig > 0 ? Math.sin(this.wig * 18) * this.wig * (1 - this.wig) * 0.2 : 0, cw = this.cov * Math.sin(t * 0.31);
     m.a = Math.sin(angle) * 0.17 + this.lean + wig + cw * 0.06 + this.joy * Math.sin(t * 0.135) * 0.05 + this.slp * Math.sin(t * 0.021) * 0.05; m.c = Math.cos(m.a); m.s = Math.sin(m.a);
-    m.x = x; m.y = y; if (!P.shadow) return; this._put(P.shadow, 0, 3, 0, 1, 1, false, 0.5);
+    m.x = x; m.y = y; this._put(P.shadow, 0, 3, 0, 1, 1, false, 0.5);
     m.y = y + this.hop * u; const fx = this.fx, fy = this.fy + this.nod * 1.1, T = tint, sw = this.sway, fl = this.flop, E = EAR[k], TA = TAILAT[k];
     // うしろ：たてがみ・しっぽ・耳
     if (P.back) this._put(P.back, -fx * 1.2, 0, sw * 0.16 + Math.sin(t * 0.04) * 0.012, 1, 1 - this.fy * 0.02 - fl * 0.06, false, 1, T);
@@ -285,7 +287,7 @@ export class Friend {
     this._put(P.muzzle, fx * 6.6, 11.5 + fy * 4.2, 0, 1, 1, false, 1, T);
     const joyEye = this.joy > 0.5 || (this.happy > 0 && this.happy < 25 && this.air < 0.3), flap = this.air > 0.45, mo = joyEye ? P.mouthO : flap || this.cov > 0.6 ? P.mouthS : P.mouth, my = k === 0 ? 14.5 : k === 3 ? 12.0 : 11.6;
     this._put(mo, fx * 6.9, my + fy * 4.2, 0, 1, 1, false, 1, T);
-    const half = this.sqz > 0 ? false : this.slp > 0.5 ? this.nod < 0.45 : this.blink === 8 || (this.blink > 0 && this.blink < 3), closed = this.sqz > 0 ? true : this.slp > 0.5 ? this.nod >= 0.45 : this.blink >= 3 && this.blink < 8;
+    const half = this.sqz > 0 ? false : this.slp > 0.5 ? this.nod > 0.02 && this.nod < 0.3 : this.blink === 8 || (this.blink > 0 && this.blink < 3), closed = this.sqz > 0 ? true : this.slp > 0.5 ? this.nod >= 0.3 : this.blink >= 3 && this.blink < 8;
     if (joyEye) this._put(P.eyeJ, eyx, eyy + 1, 0, sq, 1, false, 1, T); else if (closed) this._put(P.eyeC, eyx, eyy + 2, 0, sq, 1, false, 1, T); else { const big = flap ? 1.07 : 1; this._put(half ? P.eyeH : P.eye, eyx, eyy, 0, sq * big, big, false, 1, T); if (!half) this._put(P.glint, eyx + fx * 1.3, eyy + fy * 1.2, 0, sq, 1, false, 1); }
     if (k === 0) { this._put(P.horn, fx * 3.4, -43 + fy * 2, -fx * 0.10 + sw * 0.05, 1, 1, false, 1, T); this._put(P.bangs, fx * 2.6, fy * 1.6, sw * 0.07, 1, 1 - fl * 0.03, false, 1, T); }
     // 足・手
@@ -296,14 +298,11 @@ export class Friend {
       const up = Math.max(this.joy, this.air * 0.8, this.cov * 0.4); this._put(P.arm, s * (34 + up * 4), 20 + this.slp * 2 - up * 12, s * a, 1, 1 + up * 0.18, s < 0, 1, T);
     }
   }
-  // 部品を焼き直す（文脈消失の後に呼ぶ）
-  static forget(draw) { CACHE.delete(draw); }
-  rebuild() { this.P = parts(this.d, this.kind); }
   // 月に残る小さな姿（288px の正方形。体の中心は横 0.5・上から 0.575、体の幅は画像の約 0.54 ＝ 半径44 が画像の 0.256）
   static icon(draw, kind) {
     const N = 288, U = N / 172, B = build(kind, 0.62), P = {}, c = cv(N, N), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
     for (const k in B) { const b = B[k]; P[k] = { t: b.c, w: b.w, h: b.h, ox: b.x0 + b.w / 2, oy: b.y0 + b.h / 2 }; }
     const pen = { sprite(t, x, y, w, h, o) { g.save(); g.globalAlpha = o.alpha; g.translate((86 + x) * U, (99 - y) * U); g.rotate(-o.rot); if (o.flip) g.scale(-1, 1); g.drawImage(t, -w * U / 2, -h * U / 2, w * U, h * U); g.restore(); } };
-    CACHE.set(pen, { [kind]: P }); new Friend(pen, kind).draw(kind === 2 ? -6 : 0, 0, R0, 0); return draw.tex(c);
+    CACHE.set(pen, { gen: undefined, [kind]: P }); new Friend(pen, kind).draw(kind === 2 ? -6 : 0, 0, R0, 0); return draw.tex(c);
   }
 }
