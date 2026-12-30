@@ -28,7 +28,7 @@ struct SphParams{
   float wallFric=.6f;   // 壁の摩擦（1/s ではなく、壁に触れている割合 × 係数 × |v|）
   float cfl=.5f,dtMax=.004f,dtMin=1e-5f; V3 g{0,-9.81f,0};
   float etaD=.0005f,etaV=.05f; int itD=30,itV=12; int minD=2,minV=1;  // 密度誤差（平均, 比）/ 発散誤差（平均, 1歩あたりの比）
-  float warmV=.5f,warmD=1.f,relax=.5f,beta=.25f; float drag=0;         // 空気抵抗（まばらな粒子ほど効く）
+  float warmV=.5f,warmD=.9f,relax=.5f,beta=.12f;/* warmD は前の歩の圧力を引き継ぐ割合。1 にすると圧力が行き過ぎ続け、静かな水が毎秒 10 cm ほどで弾み続ける（検算で確認）。.9 で止まる */ float drag=0;         // 空気抵抗（まばらな粒子ほど効く）
   V3 lo,hi;             // 計算領域
 };
 struct WallHit{float d;V3 n;};
@@ -39,7 +39,7 @@ struct SphStat{ // 実測の記録
 template<class S> struct Sph{
   SphParams P; S&sc; int n=0,cap=0; VF x,y,z,vx,vy,vz,kd,kv,air,age; std::vector<uint32_t> id;
   VF rho,S_,rb,gbx,gby,gbz,gv,gwx,gwy,gwz,ax,ay,az,D,k,tmp,nbc,ox,oy,oz,wd; std::vector<int> cell,cs,ord; std::vector<int> ne;
-  int nx,ny,nz; float h,ih,V0,sig,gfac; double t=0; float dt=1e-3f,dtOld=1e-3f; SphStat st; double torque=0,torqueP=0; V3 force; float airGain=1.5f,airTau=2.1f; float avgErr=0; int lastD=0,lastV=0;
+  int nx,ny,nz; float h,ih,V0,sig,gfac; double t=0; float dt=1e-3f,dtOld=1e-3f,dtNom=1e-3f; SphStat st; double torque=0,torqueP=0; V3 force; float airGain=1.5f,airTau=2.1f; float avgErr=0; int lastD=0,lastV=0;
   static constexpr int NT=257; float tB[NT],tA[NT],tC[NT];
   Sph(S&s,SphParams p):P(p),sc(s){init();}
   void init(){h=2.f*P.dx;ih=1/h;V0=P.dx*P.dx*P.dx;sig=21.f/(2*3.14159265f*h*h*h);gfac=-20.f*sig*ih*ih;
@@ -119,9 +119,9 @@ template<class S> struct Sph{
     PAR(omp parallel for)
     for(int i=0;i<n;i++)kd[i]=k[i]=kd[i]*r;
     applyK(k);
-    int it=0;double e=0;for(;it<P.itD;){divergence();e=0;
+    const float bt=P.beta*std::min(1.f,dt/dtNom);/* 1 歩で戻す割合。短い歩では、その短さに応じて少しだけ戻す */int it=0;double e=0;for(;it<P.itD;){divergence();e=0;
       PAR(omp parallel for reduction(+:e))
-      for(int i=0;i<n;i++){float d0=rho[i]-1;float d=(d0>0?d0*P.beta:d0)+dt*D[i];float dk=std::max(-kd[i],P.relax*d*S_[i]/dt);e+=std::fabs(dk)*dt/(P.relax*S_[i]);kd[i]+=dk;k[i]=dk;}
+      for(int i=0;i<n;i++){float d0=rho[i]-1;float d=(d0>0?d0*bt:d0)+dt*D[i];float dk=std::max(-kd[i],P.relax*d*S_[i]/dt);e+=std::fabs(dk)*dt/(P.relax*S_[i]);kd[i]+=dk;k[i]=dk;}
       applyK(k);it++;if(it>=P.minD&&e/n<P.etaD)break;}
     avgErr=(float)(e/n);st.errD+=avgErr;lastD=it;st.itDsum+=it;double c=0;
     PAR(omp parallel for reduction(+:c))
@@ -145,7 +145,8 @@ template<class S> struct Sph{
       float src=ss(.7f,3.6f,tmp[i])*ss(.08f,1.2f,.5f*sp*sp);float fall=ex*ss(1.5f,5.f,sp);float na=air[i]+(D[i]-air[i])*std::min(1.f,dt*6.f);na+=dt*(airGain*(5.f*src+2.2f*fall)*(1-na)-na/airTau);air[i]=clampf(na,0,1);age[i]+=dt;}
     frTorque=tq;st.tForce+=omp_get_wtime()-t0;}
   double frTorque=0;
-  template<class Kill> void step(Kill kill,double tEnd=1e30){double t0=omp_get_wtime();sortCells(kill);if(!n)return;sampleWall();density();impulse=0;solveDiv();float vm=maxV();st.vmaxMax=std::max(st.vmaxMax,(double)vm);dtOld=dt;float d=P.cfl*P.dx/std::max(vm+std::sqrt(9.81f*P.dx),.05f);d=std::min(d,P.dtMax);d=std::min(d,dt*1.15f);dt=std::max(d,P.dtMin);if(t+dt>tEnd)dt=(float)std::max(tEnd-t,1e-6);
+  template<class Kill> void step(Kill kill,double tEnd=1e30){double t0=omp_get_wtime();sortCells(kill);if(!n)return;sampleWall();density();impulse=0;solveDiv();float vm=maxV();st.vmaxMax=std::max(st.vmaxMax,(double)vm);dtOld=dt;float d=P.cfl*P.dx/std::max(vm+std::sqrt(9.81f*P.dx),.05f);d=std::min(d,P.dtMax);d=std::min(d,dt*1.15f);dt=std::max(d,P.dtMin);dtNom=dt;// 決まった時刻に合わせる時、残りをそのまま 1 歩にすると極端に短い歩ができ、密度のずれを一瞬で戻そうとして水が弾ける（実際に起きた）。残りが 2 歩ぶんを切ったら半分ずつ進む
+    {double rem=tEnd-t;if(rem<=dt)dt=(float)std::max(rem,1e-6);else if(rem<2.0*dt)dt=(float)(rem*.5);}
     forces();
     PAR(omp parallel for)
     for(int i=0;i<n;i++){vx[i]+=dt*ax[i];vy[i]+=dt*ay[i];vz[i]+=dt*az[i];}

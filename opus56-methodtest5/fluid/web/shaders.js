@@ -190,9 +190,9 @@ vec3 ssr(vec3 p,vec3 r,vec3 fb){vec4 a=uV*vec4(p,1);float st=.06*(1.+hash(gl_Fra
 float tx(vec3 q){vec3 w=abs(vN);w*=w;w*=w;w/=w.x+w.y+w.z;return texture(uDet4,q.zy).a*w.x+texture(uDet4,q.xz).a*w.y+texture(uDet4,q.xy).a*w.z;}
 // 粒の間隔より細かいさざ波。粒子の速度で運び、速い所ほど立てる（計算ではなく描画の細部）
 vec2 rpl(vec3 p,vec3 u,float s){float k=uTime*1.1;float a=fract(k),b=fract(k+.5);vec2 ra=texture(uDet4,(p.xz-u.xz*(a-.5)*.42)*s+floor(k)*.37).rg,rb=texture(uDet4,(p.xz-u.xz*(b-.5)*.42)*s+floor(k+.5)*.61).rg;return mix(ra,rb,abs(a*2.-1.))*2.-1.;}
-float adv(vec3 p,vec3 u,float s,float len_){float k=uTime*.9;float a=fract(k),b=fract(k+.5);float sp=length(u);vec3 d=u/max(sp,.05)*len_*smoothstep(.1,2.5,sp);vec3 pa=(p-u*(a-.5)*.45)*s+floor(k)*.37,pb=(p-u*(b-.5)*.45)*s+floor(k+.5)*.61;float na=0.,nb=0.;float jt=(hash(gl_FragCoord.xy+s)-.5)*uTap;for(int i=0;i<4;i++){float q=(float(i)-1.5+jt)*s*.5;na+=tx(pa+d*q);nb+=tx(pb+d*q);}float m=abs(a*2.-1.);float n=mix(na,nb,m)*.25;
+float adv(vec3 p,vec3 u,float s,float len_){float k=uTime*.9;float a=fract(k),b=fract(k+.5);float sp=length(u);vec3 d=u/max(sp,.05)*len_*smoothstep(.1,2.5,sp);vec3 pa=(p-u*(a-.5)*.45)*s+floor(k)*.37,pb=(p-u*(b-.5)*.45)*s+floor(k+.5)*.61;float na=0.,nb=0.;float jt=(hash(gl_FragCoord.xy+s)-.5)*uTap;/* 点の間隔が揃っていると模様の写しが梯子のように並ぶので、不揃いに置く */const float O[6]=float[6](-1.93,-1.17,-.36,.27,1.02,1.99);for(int i=0;i<6;i++){float q=(O[i]+jt*.7)*s*.5;na+=tx(pa+d*q);nb+=tx(pb+d*q);}float m=abs(a*2.-1.);float n=mix(na,nb,m)/6.;
  // 平均で縮んだ濃淡を戻す
- float g=mix(1.,1.75,smoothstep(.1,2.5,sp))*mix(1.35,1.,m*m+(1.-m)*(1.-m));return clamp(.5+(n-.5)*g,0.,1.);}
+ float g=mix(1.,2.05,smoothstep(.1,2.5,sp))*mix(1.35,1.,m*m+(1.-m)*(1.-m));return clamp(.5+(n-.5)*g,0.,1.);}
 // 泡の高さ：運ばれる模様を引き伸ばさずに読む（隣の画素との差ではなく、面の上の 3 点で読んで傾きを出す）
 float hgt(vec3 p,vec3 u){float k=uTime*.9;float a=fract(k),b=fract(k+.5);vec3 pa=(p-u*(a-.5)*.45)*2.3+floor(k)*.37,pb=(p-u*(b-.5)*.45)*2.3+floor(k+.5)*.61;return mix(tx(pa),tx(pb),abs(a*2.-1.));}
 void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=normalize(vN);float dist=length(uEye-vP);{float sp0=length(vU);float am=(.05+.30*smoothstep(.25,2.6,sp0)+.34*smoothstep(.6,2.2,sp0)*(1.-smoothstep(.5,1.,vW)))*smoothstep(.15,.7,abs(N.y))*(1.-smoothstep(9.,22.,dist))*mix(.4,1.,uFoam);vec2 r=rpl(vP,vU,.95)*.6+rpl(vP+1.3,vU,2.7)*.4;N=normalize(N-vec3(r.x,0.,r.y)*am);}if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.02));
@@ -210,13 +210,15 @@ vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,
  float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y)*.98+.02;
  vec3 rf=ssr(vP+N*.02,R,env(vP,R,.03));vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);float rgh=.085;
  vec3 sp=uSunE*sh*max(nl,0.)*ggx(nh,rgh)*visS(max(nl,.01),max(nv,.05),rgh)*(.02+.98*pow(1.-max(dot(V,H),0.),5.));sp=min(sp,vec3(26.));
+ /* 落ちる膜は粒より薄く、向きが三角ごとにしか分からない。鏡のような照り返しは針金に見えるので弱める */sp*=1.-.93*smoothstep(1.2,2.6,length(vU))*(1.-smoothstep(.55,.85,N.y));
  // 空気：水中の気泡（青みのある乳白）と、水面に集まった泡（粒子の速度で運ばれるレース模様）を分けて重ねる
  float a=vA,sp_=length(vU);float fast=smoothstep(1.3,3.4,sp_);float shal=(1.-smoothstep(.35,1.,vW))*smoothstep(.7,1.8,sp_);float n1=adv(vP,vU,1.5,mix(.22,.34,shal)),n2=adv(vP+3.3,vU,4.7,mix(.07,.15,shal));float n=n1*.55+n2*.45;
  float a2=clamp(a*1.75,0.,1.);
  // 泡の起伏：流れに引かれた模様を高さとみなし、面の向きを画面の傾きから起こす
  vec3 Nf=N;if(a2>.02&&dist<16.){float e_=max(dist*.0022,.006);vec3 t1=normalize(cross(N,abs(N.x)<.8?vec3(1,0,0):vec3(0,0,1))),t2=cross(N,t1);float h0=hgt(vP,vU);vec3 gr=(t1*(hgt(vP+t1*e_,vU)-h0)+t2*(hgt(vP+t2*e_,vU)-h0))/e_;vec3 fd_=vU/max(sp_,.05);gr-=fd_*dot(gr,fd_)*.75*fast;Nf=normalize(N-gr*mix(.045,.06,fast)*smoothstep(16.,5.,dist));}
  float pit=smoothstep(.18,.72,n2*.6+n1*.4);float nf=dot(Nf,uSun);
- vec3 Lf=uSunE*(sh*clamp((nf+.45)/1.45,0.,1.)*mix(.55,.96,pit)+.05)/PI+irr*(.80+.20*Nf.y)*mix(.70,1.,pit);
+ /* 泡まじりで落ちる水は中で光が散るので、裏まで明るい */float wr=mix(.45,1.7,fast*(1.-smoothstep(.4,.8,N.y)));
+ vec3 Lf=uSunE*(sh*clamp((nf+wr)/(1.+wr),0.,1.)*mix(.55,.96,pit)+.05)/PI+irr*(.80+.20*Nf.y)*mix(.70,1.,pit);
  float milk=(1.-exp(-a2*a2*(1.2+11.*thick)))*mix(.35,1.,uFoam)*(1.-.45*shal);vec3 mc=mix(lch(.80,.058,190.),lch(.93,.020,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.88);
  float cov=max(smoothstep(.05,1.02,a2),fast*smoothstep(.08,.70,a2)*.74);float edge=1.-cov;float sf=mix(mix(.13,.26,fast),.24,shal);cov=mix(cov,smoothstep(.02,.85,a2)*.92,shal);edge=1.-cov;float lace=smoothstep(edge-.05,edge+sf,n*1.16-.10);lace*=smoothstep(.03,.14,a2)*mix(.30,1.,uFoam);
  vec3 foam=mix(lch(.86,.030,215.),lch(.955,.008,205.),pit)*Lf;col=mix(col,foam,lace*.93);float fo=max(lace,milk*.6);

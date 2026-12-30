@@ -16,7 +16,7 @@ M=third_party/meshoptimizer; MO="$M/simplifier.cpp $M/vertexcodec.cpp $M/indexco
 CC="g++ -O3 -march=native -ffast-math -fopenmp -std=c++20 -w"
 compile(){ $CC src/validate.cpp -o "$B/validate" & $CC src/sim.cpp -o "$B/sim" & $CC src/sim_hand.cpp -o "$B/sim_hand" & wait; $CC src/surface.cpp $MO -o "$B/surface" & $CC src/build_scene.cpp $MO -o "$B/build_scene" & $CC src/drop.cpp -o "$B/drop" & wait; }
 if [ "$MODE" = quick ]; then DX0=.05; DX=.05; T0=8; N=60; BL=12; ERR=.005; QS=0; HDX=.006; HT=.9; HN=44; HB=8; HE=.0003
-else DX0=.04; DX=.02; T0=8; N=70; BL=14; ERR=.0045; QS=1; HDX=.004; HT=1.0; HN=44; HB=8; HE=.00018; fi
+else DX0=.04; DX=.02; T0=8; N=70; BL=14; ERR=.004; QS=1; HDX=.004; HT=1.0; HN=44; HB=8; HE=.00018; fi
 princess(){ [ -f "$PR/V.ok" ] && return; PRINCESS_WORK="$PWD/$PR" bash geo/princess/make.sh; touch "$PR/V.ok"; }
 scene(){ "$B/build_scene" "$W/scene" "$PR" q=$QS; }
 # 水A：粗い粒で流れを育て（A0）、1 粒を 8 粒に割って落ち着かせ（A1）、水車が満ちるまでの長い助走は崖の上の区画だけで済ませ（AU）、合流させてから（A）録画する
@@ -26,7 +26,7 @@ waterAU(){ mkdir -p "$W/AU"; cp "$W"/A1/wall_* "$W/AU/"; "$B/sim" $DX 7.5 "$W/AU
 waterAM(){ mkdir -p "$W/A"; cp "$W"/A1/wall_* "$W/A/"; "$B/sim" $DX 2.4 "$W/A" resume="$W/A1/state.bin" merge="$W/AU/state.bin"; }
 waterAq(){ mkdir -p "$W/A"; cp "$W"/A0/state.bin "$W"/A0/wall_* "$W/A/"; }
 waterAR(){ "$B/sim" $DX 99 "$W/A" resume="$W/A/state.bin" rec=$((N+BL+2)) phase=10; }
-surfA(){ "$B/surface" "$W/A" "$W/wA" "$(ls "$W"/A/wall_*.bin | head -1)" N=$N B=$BL cell=.75 err=$ERR; node tools/parts.mjs "$W/A" "$W/wA" "$W/wA/parts" every=$([ "$MODE" = quick ] && echo 2 || echo 30) step=3; }
+surfA(){ "$B/surface" "$W/A" "$W/wA" "$(ls "$W"/A/wall_*.bin | head -1)" N=$N B=$BL cell=.5 cy=1.0 err=$ERR fl=8 ys=.3; node tools/parts.mjs "$W/A" "$W/wA" "$W/wA/parts" every=$([ "$MODE" = quick ] && echo 2 || echo 30) step=3; }
 waterB(){ "$B/sim_hand" $HDX $HT "$W/B" "$PR/hand_col.msh"; "$B/sim_hand" $HDX 99 "$W/B" "$PR/hand_col.msh" resume="$W/B/state.bin" rec=$((HN+HB+2)) fps=30; }
 surfB(){ "$B/surface" "$W/B" "$W/wB" "$W/B/wall_25.bin" N=$HN B=$HB cell=.6 err=$HE mg=.012; }
 bundle(){ say "束ねる"; node tools/dist.mjs "$W/scene" "$W/wA" dist "$W/wB"; }
