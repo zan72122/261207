@@ -53,7 +53,7 @@ class Animal {
     this.mode = 'off'; this.g.visible = false; this.t = random() * 9; this.seat = null; this.jump = null; this.excite = 0; this.sq = 0; this.sqV = 0; this.y0 = 0; this.look = 0; this.hop = 0; this.hopV = 0; this.base = V(); this.yaw = 0; this.faceYaw = 0; scene.add(this.g);
   }
   place(p, yaw, mode) { scene.attach(this.g); this.g.position.copy(p); this.g.rotation.set(0, yaw, 0); this.g.scale.setScalar(1); this.base.copy(p); this.yaw = yaw; this.mode = mode; this.g.visible = true; this.jump = null; this.hop = this.hopV = 0; }
-  cheer(v = 1) { if (this.hop <= .001) this.hopV = 2.3 + v * .9; this.excite = max(this.excite, 1.4); this.sqV += 1.5; }
+  cheer(v = 1) { this.hopV = this.hop <= .001 ? 2.3 + v * .9 : max(this.hopV, 1.5 + v * .5); this.excite = max(this.excite, 1.4); this.sqV += 1.5; }
   leap(getTo, dur, h, done) { this.jump = { a: this.g.getWorldPosition(V()), getTo, t: 0, dur, h, done, y0: this.g.rotation.y }; scene.attach(this.g); this.mode = 'jump'; this.sqV += 3; }
   update(dt, beat) {
     if (this.mode === 'off') return; this.t += dt; const t = this.t; this.excite = max(0, this.excite - dt);
