@@ -58,6 +58,15 @@ def terrain():
     print('terrain',len(V),len(F))
     return V,N,F,alb,u2
 # ================= 石の共通 =================
+def mortar(Q,Nn,w0,w1,hz,C=(.50,.47,.44)):
+    """開口の輪郭 Q(xy) と外向き Nn に沿う目地の帯。w0..w1 の厚み、z=±hz。開口側と表裏の三面"""
+    Q=np.asarray(Q,float);Nn=np.asarray(Nn,float); m=len(Q); a=Q+Nn*w0; b=Q+Nn*w1; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; P=[]
+    for p0,z0,p1,z1,nn in((a,-hz,a,hz,np.c_[-Nn,np.zeros(m)]),(a,hz,b,hz,np.tile([0,0,1.],(m,1))),(a,-hz,b,-hz,np.tile([0,0,-1.],(m,1)))):
+        V=np.r_[np.c_[p0,np.full(m,z0)],np.c_[p1,np.full(m,z1)]]; N=np.r_[nn,nn]; i=np.arange(m-1); F=np.r_[np.stack([i,i+1,i+m+1],1),np.stack([i,i+m+1,i+m],1)]; fl=(fnorm(V,F)*N[F].sum(1)).sum(1)<0; F[fl]=F[fl][:,::-1]
+        P.append(part(V,F,N,np.c_[np.r_[L,L],np.r_[np.zeros(m),np.full(m,.3)]],C,LY['ashlar']))
+    return merge(P)
+def arch_path(r,ys,yb,ky=1.,n=25):
+    t=np.linspace(0,pi,n); Q=np.stack([r*cos(t),ys+ky*r*sin(t)],1); Nn=nrm(np.stack([cos(t),sin(t)/ky],1)); return np.r_[[[r,yb]],Q,[[-r,yb]]],np.r_[[[1.,0]],Nn,[[-1.,0]]]
 STONE=[(1.02,1.0,.97),(.90,.93,.98),(1.10,1.04,.96),(.96,.90,.84),(.84,.88,.95),(1.06,1.03,1.01)]
 def stone(j=.09): return tint(STONE[rng.integers(len(STONE))],j,.02)
 def ring_stone(r0,r1,a0,a1,y0,y1,b=.02,layer=LY['flag'],C=None,flat=.004,jit=.006):
@@ -77,7 +86,9 @@ def plaza():
     for i in range(8):
         a=i*pi/4; L=1.55 if i%2==0 else 1.0; d=np.array([sin(a),cos(a)]); q=np.array([d[1],-d[0]]); c=d*3.05
         for s in(1,-1):
-            tri=[c+d*L*.55,c+q*s*.16,c-d*L*.55] ; add(prism(tri,.0,.062,.004,LY['brass'],(1,1,1) if s>0 else (.80,.78,.74)),'plaza')
+            tri=[c+d*L*.55,c+q*s*.12,c-d*L*.55] ; add(prism(tri,.0,.0565,.002,LY['brass'],(.92,.90,.86)),'plaza')
+    for q in(2.36,3.94):     # 星を結ぶ細い真鍮の輪：床の模様だと分かるように
+        a=np.linspace(0,2*pi,145); V=np.concatenate([np.stack([k*sin(a),0*a+.0562,k*cos(a)],1) for k in(q,q+.034)]); i=np.arange(144); F=np.r_[np.stack([i,i+145,i+146],1),np.stack([i,i+146,i+1],1)]; F=F if fnorm(V,F)[0][1]>0 else F[:,::-1]; add(part(V,F,np.tile([0,1.,0],(290,1)),V[:,[0,2]],(.92,.90,.86),LY['brass']),'plaza',dens=.8)
     # 泉の水盤
     add(lathe([(1.70,-.05),(1.70,.10),(1.62,.13),(1.56,.16),(1.53,.34),(1.56,.38),(1.62,.41),(1.64,.45),(1.62,.49),(1.56,.505),(1.34,.505),(1.30,.49),(1.29,.45),(1.28,.10),(1.0,.05),(0.0,.05)],72,LY['flag'],(1.08,1.06,1.03),crease=32),'plaza',dens=1.3)
     for i in range(24):   # 縁石のつなぎ目
@@ -124,25 +135,39 @@ def obs():
         add(xf(box((.42,.62,1.5),.03,LY['ashlar'],stone()),None,(sx*2.42,.30,-9.95)),'obs_ext'); add(xf(box((.52,.10,1.6),.02,LY['flag'],stone()),None,(sx*2.42,.655,-9.95)),'obs_ext')
     # 芯の壁（目地の色）と室内のしっくい：開口に合わせて格子を割る
     def shell(R,y0,y1,layer,C,out,region,g,dens=1):
-        aa=set(np.linspace(-pi,pi,97)); 
-        for o in OPEN:
-            for t in np.linspace(-1,1,13): aa.add(o['a']+t*(o['w']/2+g)/R)
-        aa=np.array(sorted(aa)); V=[];F=[];UV=[]
-        ys=sorted(set(np.round(np.r_[np.linspace(y0,y1,8)],4)))
+        A1=1.86; A0=A1-2*pi; aa=set(np.round(np.linspace(A0,A1,97),6))      # はじまりとおわりは書棚の裏
+        op=[dict(o,a=A0+(o['a']-A0)%(2*pi)) for o in OPEN]
+        for o in op:
+            for t in np.linspace(-1,1,13): aa.add(round(o['a']+t*(o['w']/2+g)/R,6))
+        aa=np.array(sorted(aa)); col=[]
         for i in range(len(aa)-1):
-            am=(aa[i]+aa[i+1])/2; spans=[(y0,y0,y1,y1)]
-            for o in OPEN:
+            spans=[(y0,y0,y1,y1)]
+            for o in op:
                 d0,d1=abs(aa[i]-o['a'])*R,abs(aa[i+1]-o['a'])*R; r=o['w']/2+g
-                if max(d0,d1)<=r+1e-6:
-                    t0=FLOOR+o['sill']+o['h']+np.sqrt(max(r*r-d0*d0,0)); t1=FLOOR+o['sill']+o['h']+np.sqrt(max(r*r-d1*d1,0)); s=FLOOR+o['sill']-g; spans=[(t0,t1,y1,y1)]+([(y0,y0,s,s)] if s>y0+.02 else [])
-            for (p,q,u,v) in spans:
-                k=6
-                for j in range(k):
-                    f0,f1=j/k,(j+1)/k; b=len(V)
-                    for a,l,h in((aa[i],p,u),(aa[i+1],q,v)):
-                        for f in(f0,f1): y=l+(h-l)*f; V.append([R*sin(a),y,R*cos(a)]); UV.append([a*R,y])
-                    F+=[[b,b+2,b+3],[b,b+3,b+1]] if out else [[b,b+3,b+2],[b,b+1,b+3]]
-        V=np.array(V); N=nrm(V*np.array([1,0,1]))*(1 if out else -1); V+=np.array([O[0],0,O[1]]); add(part(V,F,N,UV,C,layer),region,dens=dens)
+                if max(d0,d1)<=r+1e-4:
+                    top=FLOOR+o['sill']+o['h']; t0=top+np.sqrt(max(r*r-d0*d0,0)); t1=top+np.sqrt(max(r*r-d1*d1,0)); q=FLOOR+o['sill']-g; spans=[(t0,t1,y1,y1)]+([(y0,y0,q,q)] if q>y0+.02 else [])
+            col.append(spans)
+        # 縦の辺ごとに、両どなりの使う高さをまとめる（すき間のないつながり）
+        base=np.linspace(y0,y1,9); E=[]
+        for i in range(len(aa)):
+            y=[]
+            for c_,e in((i-1,1),(i,0)):
+                if 0<=c_<len(col): y+=[v for sp in col[c_] for v in(sp[0+e],sp[2+e])]
+            y=sorted(y); E.append(np.array([v for k,v in enumerate(y) if k==0 or v-y[k-1]>1e-6]))
+        V=[];F=[];UV=[]; ix={}
+        def vid(i,y):
+            k=(i,round(float(y),5))
+            if k not in ix: ix[k]=len(V); a=aa[i]; V.append([R*sin(a),y,R*cos(a)]); UV.append([a*R,y])
+            return ix[k]
+        for i,spans in enumerate(col):
+            for p0,p1,u0,u1 in spans:
+                def side(k,p,u): q=np.unique(np.round(np.r_[E[k],base],5)); q=q[(q>p+1e-4)&(q<u-1e-4)]; q=[v for v in q if min(abs(E[k]-v))<2e-5 or min(abs(E[k]-v))>.05]; return [vid(i if k==i else i+1,y) for y in [p,*q,u]],[p,*q,u]
+                l,ly=side(i,p0,u0); h,hy=side(i+1,p1,u1); m=n=0; fl=lambda v,a,b:(v-a)/max(b-a,1e-6)
+                while m<len(l)-1 or n<len(h)-1:
+                    if n==len(h)-1 or (m<len(l)-1 and fl(ly[m+1],p0,u0)<=fl(hy[n+1],p1,u1)): f=[l[m],h[n],l[m+1]]; m+=1
+                    else: f=[l[m],h[n],h[n+1]]; n+=1
+                    if len(set(f))==3: F.append(f if out else f[::-1])
+        V=np.array(V);F=np.array(F); N=nrm(V*np.array([1,0,1]))*(1 if out else -1); V+=np.array([O[0],0,O[1]]); add(part(V,F,N,UV,C,layer),region,dens=dens)
     shell(RO-.045,.55,WALLTOP,LY['ashlar'],(.50,.47,.44),True,'obs_ext',.05)
     shell(RI,FLOOR,WALLTOP+.25,LY['plaster'],(1.0,.97,.92),False,'obs_int',.0,1.25)
     # 切石を一個ずつ
@@ -193,12 +218,13 @@ def obs():
         nv=9 if r>.6 else 7
         for i in range(nv):
             a0,a1=pi*i/nv+.012,pi*(i+1)/nv-.012; pr=[(r*cos(a0),r*sin(a0)),((r+th)*cos(a0),(r+th)*sin(a0)),((r+th)*cos((a0+a1)/2),(r+th)*sin((a0+a1)/2)),((r+th)*cos(a1),(r+th)*sin(a1)),(r*cos(a1),r*sin(a1)),(r*cos((a0+a1)/2),r*sin((a0+a1)/2))]
-            p=prism(pr,-depth/2,depth/2+(.02 if i==nv//2 else 0),.015,LY['ashlar'],tint((1.12,1.08,1.02),.06)); 
+            p=prism(pr,-depth/2,depth/2+(.02 if i==nv//2 else 0),.015,LY['ashlar'],tint((1.12,1.08,1.02),.06),bottom=True); 
             V=p['V'].copy();N=p['N'].copy(); p['V']=np.stack([V[:,0],V[:,2],V[:,1]],1); p['N']=np.stack([N[:,0],N[:,2],N[:,1]],1); p['F']=p['F'][:,::-1]; seat(xf(p,None,(0,ys,zc)))
         hh=o['h']; m=max(2,int(round(hh/.36)))
         for sx in(-1,1):
             for j in range(m):
                 w=th if j%2 else th+.07; seat(xf(box((w,hh/m-.008,depth),.014,LY['ashlar'],tint((1.12,1.08,1.02),.06)),None,(sx*(r+w/2),yb+(j+.5)*hh/m,zc)))
+        seat(xf(mortar(*arch_path(r,ys,yb),.016,th-.012,depth/2-.022),None,(0,0,zc)),dens=.5)
         if o['sill']>0:
             seat(xf(box((o['w']+.34,.11,depth+.12),.02,LY['flag'],stone()),None,(0,yb-.055,zc+.02)))
             # 窓枠と桟（木）
@@ -244,7 +270,7 @@ def dome():
         for f in F:
             if len({tuple(np.round(V[i],6)) for i in f})==3: bm.faces.new([vs[i] for i in f])
         bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5)
-        for co,no in(((SLW,0,0),(1,0,0)),((-SLW,0,0),(1,0,0)),((0,0,SLB),(0,0,1))): bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,dist=1e-5)
+        for co,no in(((SLW,0,0),(1,0,0)),((-SLW,0,0),(1,0,0)),((0,0,SLB),(0,0,1)),((0,.12,0),(0,1,0))): bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,dist=1e-5)
         dl=[f for f in bm.faces if abs(f.calc_center_median().x)<SLW and f.calc_center_median().z>SLB and f.calc_center_median().y>.12]; bmesh.ops.delete(bm,geom=dl,context='FACES')
         bmesh.ops.triangulate(bm,faces=bm.faces[:]); bm.verts.ensure_lookup_table(); bm.verts.index_update(); V=np.array([v.co[:] for v in bm.verts]); F=np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free()
         N=nrm(V)
@@ -278,6 +304,14 @@ def dome():
     # 開口の縁の枠（弧）と、扉を滑らせる横の軌条
     for sx in(-1,1):
         R=np.sqrt(DR**2-SLW**2); t=np.linspace(.03,pi/2+.12,26); P=np.stack([np.full(26,sx*(SLW+.02)),R*sin(t),R*cos(t)],1); add(xf(tube(P*1.006,.05,6,LY['copper'],(.8,.82,.82)),None,c),'obs_ext'); P2=P*.968; P2[:,0]=sx*(SLW+.01); add(xf(tube(P2,.045,6,LY['oak'],(.75,.7,.66)),None,c),'obs_int')
+    for sx in(-1,1):     # 側板
+        G=[]
+        for q in(DR-.17,DR+.035): R=np.sqrt(q*q-SLW**2); t=np.linspace(np.arcsin(.10/R),pi-np.arccos(-SLB/R),30); G.append(np.stack([np.full(30,sx*SLW),R*sin(t),R*cos(t)],1))
+        V=np.r_[G[0],G[1]]; i=np.arange(29); F=np.r_[np.stack([i,i+1,i+31],1),np.stack([i,i+31,i+30],1)]; N=np.tile([-sx,0,0.],(60,1)); 
+        if (fnorm(V,F)*N[F].sum(1)).sum()<0: F=F[:,::-1]
+        u=np.linspace(0,DR*1.8,30); add(xf(part(V,F,N,np.r_[np.c_[u,0*u],np.c_[u,0*u+.2]],(.62,.58,.55),LY['oak']),None,c),'obs_int',dens=.8)
+    x=np.linspace(-SLW,SLW,9); V=np.concatenate([np.stack([x,np.sqrt(q*q-SLB**2-x*x),0*x+SLB],1) for q in(DR-.17,DR+.035)]); i=np.arange(8); F=np.r_[np.stack([i,i+1,i+10],1),np.stack([i,i+10,i+9],1)]; N=np.tile([0,0,1.],(18,1)); F=F[:,::-1] if (fnorm(V,F)*N[F].sum(1)).sum()<0 else F
+    add(xf(part(V,F,N,V[:,:2]-[0,5],(.62,.58,.55),LY['oak']),None,c),'obs_int',dens=.8)
     yb=np.sqrt(DR**2-SLB**2); add(xf(tube([[-2.0,yb+.06,SLB-.04],[2.0,yb+.06,SLB-.04]],.04,6,LY['copper'],(.8,.82,.82)),None,c),'obs_ext')
     # 頂の飾り（風見は動く部品）
     q=np.array([0,sin(1.68),cos(1.68)])*DR; add(xf(lathe([(.20,-.05),(.20,.03),(.10,.09),(.05,.14),(.045,.42),(.03,.46),(0,.47)],16,LY['brass'],(.9,.9,.9)),None,c+np.array([0,DR*.985,-.85])),'obs_ext')
@@ -362,7 +396,7 @@ def grotto():
     s=s+nz*.8
     inn=smin(ell((-.55,.75,0),(2.35,2.15,2.15)),ell((2.8,.45,.35),(3.4,2.15,1.42)),.5)     # 広間と入口（東向き）
     inn=smin(inn,ell((-.9,3.2,-.35),(1.30,2.6,1.12)),.35)                                      # 天窓
-    s=np.maximum(s,-(inn+nz*.22))
+    s=np.maximum(s,-(inn+nz*.22+(ridged(P*np.array([.9,1.9,.9])+5,2)-.5)*.22))
     v,f,_,_=measure.marching_cubes(s,0,spacing=(h,)*3); v=v+lo; f=f[:,::-1]
     v,f=simplify(v,f,24000,4); fn=fnorm(v,f)
     # 向きを密度の勾配で合わせる
@@ -485,14 +519,12 @@ def gate():
     n=11; r=gx-.30; t=.34
     for i in range(n):
         a0,a1=pi*i/n+.01,pi*(i+1)/n-.01; f=lambda a,rr:(rr*cos(a),rr*sin(a)*.78); m=(a0+a1)/2; e=.07 if i==n//2 else 0
-        p=prism([f(a0,r),f(a0,r+t+e),f(m,r+t+e+.01),f(a1,r+t+e),f(a1,r),f(m,r)],-.27-e,.27+e,.02,LY['ashlar'],stone(.08)); V,N=p['V'],p['N']; p['V']=np.stack([V[:,0],V[:,2],V[:,1]],1); p['N']=np.stack([N[:,0],N[:,2],N[:,1]],1); p['F']=p['F'][:,::-1]; add(xf(p,None,(0,y+2.30,GATE[1])),'gate')
+        p=prism([f(a0,r),f(a0,r+t+e),f(m,r+t+e+.01),f(a1,r+t+e),f(a1,r),f(m,r)],-.27-e,.27+e,.02,LY['ashlar'],stone(.08),bottom=True); V,N=p['V'],p['N']; p['V']=np.stack([V[:,0],V[:,2],V[:,1]],1); p['N']=np.stack([N[:,0],N[:,2],N[:,1]],1); p['F']=p['F'][:,::-1]; add(xf(p,None,(0,y+2.30,GATE[1])),'gate')
+    q,nn=arch_path(r,0,-.02,.78); add(xf(mortar(q,nn,.03,t-.03,.24),None,(0,y+2.30,GATE[1])),'gate',dens=.5)
     # 迫頭の真鍮の星
     st=[]
     for i in range(10): a=pi/2+i*pi/5; q=.20 if i%2==0 else .088; st.append((q*cos(a),q*sin(a)))
-    for sg in(1,-1):
-        p=prism([(s[0],s[1]) for s in st],-.0,.03,.012,LY['brass']); V,N=p['V'],p['N']; p['V']=np.stack([V[:,0],V[:,2],V[:,1]*sg],1); p['N']=np.stack([N[:,0],N[:,2],N[:,1]*sg],1); 
-        if sg>0: p['F']=p['F'][:,::-1]
-        add(xf(p,None,(0,y+2.30+(r+t/2)*.78,GATE[1]+sg*.335)),'gate')
+    p=upright(prism([(1.15*a,1.15*b) for a,b in st],-.045,.045,.022,LY['brass'],(1,.95,.85),bottom=True)); add(xf(p,None,(0,y+2.30+(r+t+.07)*.78+.185,GATE[1])),'gate',dens=1.4)      # 迫頭の上に立つ真鍮の星
     drywall([(2.15,17.1),(4.6,17.4),(7.6,17.0),(10.2,16.0)],.72,'gate',1); drywall([(-2.15,17.1),(-4.8,17.5),(-7.6,17.4)],.72,'gate',2)
 def perimeter():
     r=np.random.default_rng(12)
@@ -514,7 +546,7 @@ def lantern(x,z,y,region,i):
         a=k*pi/3; t=np.linspace(-1,1,9); r=.135+.035*(1-t*t); P=np.stack([r*cos(a),1.385+t*.175,r*sin(a)],1); at(tube(P,.0075,5,LY['brass'],br,False),dens=.8)
     at(xf(torus(.172,.007,24,5,layer=LY['brass'],C=br),None,(0,1.385,0)),dens=.6)
     at(lathe([(.150,1.545),(.175,1.555),(.178,1.57),(.15,1.60),(.105,1.635),(.075,1.68),(.045,1.70),(.018,1.72),(.014,1.76),(0,1.765)],18,LY['brass'],br),dens=1.2)
-    st=upright(prism(star2(.062,.027),-.010,.010,.004,LY['brass'],(1,.95,.85))); at(xf(st,None,(0,1.815,0)))
+    st=upright(prism(star2(.066,.029),-.012,.012,.004,LY['brass'],(1,.95,.85),bottom=True)); at(xf(st,None,(0,1.815,0)))
 def props():
     for i,(x,z) in enumerate(LAMPS): lantern(x,z,FLOOR+.004 if i==2 else gy(x,z)+(.05 if i in(0,3) else .02),['plaza','obs_ext','obs_int','plaza','grotto','gazebo','gate','hill'][i],i)
     # 立石

@@ -80,7 +80,7 @@ def drape(P,L,n):
 def hairc(n,u): j=rng.uniform(.80,1.22); return HAIR*j*np.repeat(lerp(.86,1.16,u)[:,None],1,1)*V(1,1,1) if False else np.repeat((HAIR*j)[None]*lerp(.82,1.22,ss(.15,.75,u))[:,None],1,0)
 hw=lambda y:None
 def hcap(p):
-    q=p-HC; m=q.copy(); m[...,0]=np.abs(q[...,0]); d=skull(q)-.0085; fy=.055+.030*np.clip(1-(q[...,0]/.075)**2,0,1); cut=(fy-q[...,1])*.8+ (q[...,2]-.0)*0; fr=np.where(q[...,2]>.018,cut,-(q[...,1]+.078)*.8*-1); fr=np.where(q[...,2]>.018,cut,(-.082-q[...,1])); b=ss(.0,.036,q[...,2]); cutb=(-.080-q[...,1]); return smax(d,lerp(cutb,cut,b),.006)
+    q=p-HC; m=q.copy(); m[...,0]=np.abs(q[...,0]); d=skull(q)-.0085; fy=.055+.030*np.clip(1-(q[...,0]/.075)**2,0,1); cut=(fy-q[...,1])*.8+ (q[...,2]-.0)*0; fr=np.where(q[...,2]>.018,cut,-(q[...,1]+.078)*.8*-1); fr=np.where(q[...,2]>.018,cut,(-.082-q[...,1])); b=ss(.030,.066,q[...,2]); cutb=(np.interp(q[...,2],[-.09,-.05,-.01,.03,.06],[-.080,-.074,-.052,-.030,-.010])-q[...,1])*.85; return smax(d,lerp(cutb,cut,b),.006)
 v,t,n=mesh(hcap,HC-V(.11,.10,.13),HC+V(.11,.15,.12),.0034,3600); q=v-HC; tn=-np.stack([q[:,0]*.2,np.ones(len(q)),q[:,2]*.2+.02],-1); tn-=n*(tn*n).sum(1,keepdims=True); F.add(v,t,n,HAIR*.92,HR,'head',np.stack([np.arctan2(q[:,0],q[:,2])*4,q[:,1]*4],-1),tn/np.linalg.norm(tn,axis=1,keepdims=True))
 def lock(P,L,W,H,n=20,k=8,c=1.,w='head',side=0):
     C,N=drape(P,L,n); u=np.linspace(0,1,n); wd=W*np.interp(u,[0,.07,.20,.55,.88,1],[.05,.55,.92,1,.62,.06]); th=H*np.interp(u,[0,.10,.22,.6,1],[.08,.6,1,.9,.1]); vv,tt,nn,uv,ta=tube(C+HC,N,wd,th,k); cc=(HAIR*c*rng.uniform(.86,1.18))[None]*lerp(.84,1.20,ss(.1,.7,uv[:,1]))[:,None]; F.add(vv,tt,nn,cc,HR,w,uv+rng.uniform(0,9),ta)
@@ -95,6 +95,9 @@ for s in (1,-1):                                    # 分け目からうなじ�
 for s in (1,-1):
     for i in range(6):
         f=i/5; lock([V(s*lerp(.092,.060,f),lerp(.004,-.030,f),lerp(-.012,-.070,f)),V(s*lerp(.090,.052,f),lerp(-.030,-.055,f),lerp(-.045,-.085,f)),V(s*lerp(.060,.030,f),lerp(-.062,-.076,f),-.092),V(s*.010,-.066,-.112)],[.0105,.0125,.0125,.013],.0125,.0048,16,8,1.0)
+for s in (1,-1):                                    # こめかみから耳をおおってうなじへ引く束
+    for i in range(9):
+        f=i/8; lock([V(s*lerp(.060,.074,f),lerp(.092,.060,f),lerp(.050,.062,f)),V(s*lerp(.088,.086,f),lerp(.050,.016,f),lerp(.022,.050,f)),V(s*lerp(.094,.090,f),lerp(.004,-.030,f),lerp(-.010,.014,f)),V(s*lerp(.084,.076,f),lerp(-.034,-.056,f),lerp(-.052,-.034,f)),V(s*lerp(.052,.044,f),lerp(-.056,-.070,f),-.090),V(s*.010,-.067,-.113)],[.0100,.0140,.0155,.0150,.0140,.013],.0135+.002*np.sin(i*2.3),.0050,24,8,1.0+.05*np.sin(i*1.9))
 # 前髪：分け目から左右へ斜めに
 for i in range(8):
     f=i/7; x1=lerp(-.004,-.074,f); lock([V(PX,.13,.052-.006*f),V(lerp(.006,-.040,f),.104,.082-.030*f),V(x1*1.02,lerp(.066,.060,f),.105),V(x1-.012-.006*f,lerp(.040,.012,f**1.1),.105-.030*f)],[.010,.0170,.0185,.0135],.0115+.003*np.sin(i*1.7),.0050,18,8,1.06)
@@ -149,10 +152,10 @@ P=np.stack([ring(yy,r,r*.96,zc) for yy,r,zc in ((.838,.0520,-.014),(.858,.0460,-
 # ---- 袖 ----
 for s,k in ((1,'L'),(-1,'R')):
     S,E,W=B('arm'+k),B('fore'+k),B('hand'+k); C=cr([S+V(-s*.012,.010,0),lerp(S,E,.30),lerp(S,E,.75),E,lerp(E,W,.5),lerp(E,W,.94)],40); u=np.linspace(0,1,40); T=np.gradient(C,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); X=np.cross(T,V(0,0,1)); X/=np.linalg.norm(X,axis=1,keepdims=True); Z=np.cross(X,T)
-    r=np.interp(u,[0,.05,.14,.26,.34,.37,.42,.58,.75,.90,.96,1],[.026,.040,.0500,.0470,.0320,.0265,.0275,.0262,.0232,.0215,.0232,.0225]); a=np.linspace(0,2*np.pi,40,endpoint=False); pl=.0032*ss(.02,.12,u)*ss(.37,.24,u); wr=.0011*ss(.40,.5,u)*(1+np.sin(u*46))
+    r=np.interp(u,[0,.05,.14,.26,.34,.37,.42,.58,.75,.90,.96,1],[.026,.033,.0375,.0365,.0300,.0265,.0275,.0262,.0232,.0215,.0232,.0225]); a=np.linspace(0,2*np.pi,40,endpoint=False); pl=.0032*ss(.02,.12,u)*ss(.37,.24,u); wr=.0011*ss(.40,.5,u)*(1+np.sin(u*46))
     P=C[:,None]+(r[:,None]+pl[:,None]*np.cos(a*11)[None]+wr[:,None]*np.cos(a*2+u[:,None]*22))[...,None]*(np.sin(a)[None,:,None]*X[:,None]+np.cos(a)[None,:,None]*Z[:,None]); P=np.concatenate([P,(C[-1]+(P[-1]-C[-1])*.86)[None],(C[-3]+(P[-1]-C[-1])*.80)[None]]); v,t,n,uv=gridUV(P); 
     if ((n*(v-np.repeat(np.r_[C,C[-1:],C[-3:-2]],41,0))).sum()<0): t=t[:,::-1]; n=-n
-    w=np.repeat(np.r_[u,1,1],41); c=np.where((w<.355)[:,None],NAVY*1.25,NAVY*1.05)
+    w=np.repeat(np.r_[u,1,1],41); c=np.where((w<.355)[:,None],NAVY*.92,NAVY*1.0)
     F.add(v,t,n,c,CLO,{'chest':ss(.10,.0,w)*.55,'arm'+k:ss(.62,.48,w),'fore'+k:ss(.48,.62,w)},uv*V(4,6))
     for uu,rr in ((.352,.0290),(.955,.0238)):
         i=int(uu*39); v,t,n=torus(C[i],rr,.0030,T[i],34,8,1.3); F.add(v,t,n,GOLD,GLD,'arm'+k if uu<.5 else 'fore'+k)
@@ -197,11 +200,11 @@ v,t,n=mesh(lambda p:ell(p,BK+V(0,0,-.008),(.0140,.0150,.0110)),BK-V(.03,.03,.03)
 # ---- ケープ ----
 rows,cols=20,120; ga=np.linspace(.34,2*np.pi-.34,cols); P=np.zeros((rows,cols,3))
 for i in range(rows):
-    u=i/(rows-1); bk=.5-.5*np.cos(ga); yy=lerp(.848,lerp(.690,.612,bk),u); rx=np.interp(u,[0,.10,.28,.50,1],[.049,.086,.143,.166,.196]); rz=np.interp(u,[0,.10,.28,.50,1],[.050,.066,.088,.104,.146]); f=np.cos(ga*13+.7*np.sin(ga*3)); am=.0105*ss(.22,1,u); sag=np.interp(u,[0,.12,.30,1],[0,.004,.0,0]); rxx=rx+am*f; rzz=rz+am*f; P[i]=np.stack([rxx*np.sin(ga),yy+sag+.018*np.abs(np.sin(ga))**3*np.interp(u,[0,.2,.5,1],[0,.5,.2,0]),-.014+rzz*np.cos(ga)],-1)
+    u=i/(rows-1); bk=.5-.5*np.cos(ga); yy=lerp(.848,lerp(.690,.612,bk),u); rx=np.interp(u,[0,.10,.28,.50,1],[.049,.092,.158,.194,.228]); rz=np.interp(u,[0,.10,.28,.50,1],[.050,.069,.096,.116,.156]); f=np.cos(ga*13+.7*np.sin(ga*3)); am=.0105*ss(.22,1,u); sag=np.interp(u,[0,.12,.30,1],[0,.004,.0,0]); rxx=rx+am*f; rzz=rz+am*f; P[i]=np.stack([rxx*np.sin(ga),yy+sag+.018*np.abs(np.sin(ga))**3*np.interp(u,[0,.2,.5,1],[0,.5,.2,0]),-.014+rzz*np.cos(ga)],-1)
 def cpw(v):
     x=v[:,0]; y=v[:,1]; h=ss(.800,.665,y)*.9; side=ss(.085,.155,np.abs(x)); W={'chest':1-h}; g=[ss(.02,-.09,x),1-ss(.02,-.09,x)-ss(-.02,.09,x),ss(-.02,.09,x)]
     for i in range(3): W[f'cp{i}']=h*np.clip(g[i],0,1)
-    for s,k in ((1,'L'),(-1,'R')): W['arm'+k]=.42*side*(x*s>0)*ss(.83,.76,y); 
+    for s,k in ((1,'L'),(-1,'R')): W['arm'+k]=.55*side*(x*s>0)*ss(.83,.76,y); 
     return W
 v,t,n=grid(P,False); s_=(n*(v*V(1,0,1))).sum()<0; t=t[:,::-1] if s_ else t; n=-n if s_ else n; uv=np.stack(np.meshgrid(np.linspace(0,1,cols),np.linspace(.5,.75,rows)),-1).reshape(-1,2); F.add(v,t,n,V(1,1,1),EMB,cpw(v),uv)
 Pi=P*V(.985,1,.985)-V(0,.0025,0); v,t,n=grid(Pi,False); s_=(n*(v*V(1,0,1))).sum()>0; t=t[:,::-1] if s_ else t; n=-n if s_ else n; F.add(v,t,n,V(.30,.16,.30),CLO,cpw(v),uv*V(12,8))

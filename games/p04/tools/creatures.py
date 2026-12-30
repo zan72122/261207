@@ -48,6 +48,15 @@ def sheep():
         d=smin(ell(p,(0,.415,-.02),(.150,.140,.252)),ell(p,(0,.475,.185),(.092,.098,.088)),.05); s=p.shape[:-1]; dd,ii=T.query(p.reshape(-1,3),k=2); m=np.exp(-(dd[:,0]/.024)**2)*R_[ii[:,0]]; sw=.0022*np.sin(dd[:,0]*420)*np.exp(-(dd[:,0]/.02)**2); return d-(.020*m+sw).reshape(s)
     v,t,n=mesh(wool,(-.24,.20,-.36),(.24,.64,.34),.0085,9500); c=np.tile(V(.62,.565,.47),(len(v),1)); g=(n*(v-V(0,.415,-.02))).sum(1)/np.linalg.norm(v-V(0,.415,-.02),axis=1); c*=(.55+.5*ss(.35,.95,g))[:,None]; c=tint(c,V(.44,.40,.30),.35*ss(.36,.26,v[:,1])); nk=ss(.10,.22,v[:,2])*ss(.38,.47,v[:,1]); F.add(v,t,n,c,WOOL,{'body':1-nk,'neck':nk},np.stack([v[:,2]*2.2+v[:,0],v[:,1]*2.2+v[:,0]*.7],-1))
     FA=V(.30,.215,.150)
+    # 首：胴の奥から頭の中まで一続きの毛の筒。骨へなめらかに割りふり、うつむいても離れない
+    nk_=[V(0,.445,.120),V(0,.490,.200),V(0,.545,.285)]
+    def nwool(p): d=poly(p,nk_,[.088,.074,.060]); s=p.shape[:-1]; dd,ii=TN.query(p.reshape(-1,3),k=2); return d-(.013*np.exp(-(dd[:,0]/.021)**2)).reshape(s)
+    q=[]; 
+    for i in range(9):
+        f=i/8; C_=nk_[0]*(1-f)+nk_[2]*f; ra=.094-.030*f
+        for j in range(11): a=(j+.5*(i%2))/11*6.283; q.append(C_+V(np.cos(a),.80*np.sin(a),-.60*np.sin(a))*ra+r.normal(size=3)*.004)
+    TN=cKDTree(np.array(q)); v,t,n=mesh(nwool,(-.13,.32,.0),(.13,.66,.36),.0075,2600); c=np.tile(V(.62,.565,.47),(len(v),1)); dd,_=TN.query(v); c*=(.62+.46*np.exp(-(dd/.020)**2))[:,None]; f=((v-nk_[0])@(nk_[2]-nk_[0]))/((nk_[2]-nk_[0])@(nk_[2]-nk_[0])); h=ss(.62,1.02,f); b=ss(.30,-.05,f)
+    F.add(v,t,n,c,WOOL,{'body':b,'neck':(1-b)*(1-h),'head':(1-b)*h},np.stack([v[:,2]*2.6+v[:,0],v[:,1]*2.6+v[:,0]*.7],-1))
     def head(p): m=p.copy(); m[...,0]=np.abs(m[...,0]); d=smin(ell(p,(0,.570,.315),(.058,.062,.070)),cap(p,(0,.560,.350),(0,.528,.408),.046,.034),.03); d=smin(d,sph(m,(.036,.578,.345),.021),.016); d=smax(d,-sph(m,(.0125,.531,.4415),.0052),.004); d=smax(d,-(np.abs(p[...,1]-.514-.3*m[...,0]**1.)+0.0-.0012+np.maximum(.405-p[...,2],0)),.002); return d
     v,t,n=mesh(head,(-.09,.46,.22),(.09,.66,.47),.0046,4200); c=np.tile(FA,(len(v),1)); c=tint(c,V(.50,.33,.27),.7*ss(.405,.440,v[:,2])); c*=(1+.12*nz(v,60))[:,None]; F.add(v,t,n,c,FEA,'head',v[:,[0,2]]*V(3,2))
     tops=[V(r.uniform(-.045,.045),.622+r.uniform(-.004,.012),.300+r.uniform(-.035,.030)) for _ in range(15)]

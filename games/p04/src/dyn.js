@@ -5,7 +5,7 @@ import { G, L, COMMON, SHADOW, BRDF } from './light.js';
 import { LIB, world, bmp, bin, tex2D } from './world.js';
 import { sampleProbe, zoneWeights } from './probes.js';
 const C0 = COMMON.replace('precision highp sampler2DShadow;', '');
-const HZ = LIB.SURF.slice(LIB.SURF.indexOf('vec3 haze'));
+const HZ = LIB.SURF.slice(LIB.SURF.indexOf('float outK'));
 export const shared = { uAtlas: { value: null }, uAN: { value: null }, uAA: { value: null } };
 // ---- 一つの動く物が受ける光 ----
 export class Rig {
@@ -76,7 +76,7 @@ void main(){
   float g=ss(.175,.145,length((pv-vec2(.17,.20))*vec2(1.,.88)));float g2=ss(.085,.065,length(pv-vec2(-.19,-.20)));
   c=mix(c,(amb*1.5+vec3(.16)+lampSum*.5+sun*.12),g*.92);c+=g2*(amb*.7+.05+lampSum*.2);}
  if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.80,.50)*uEm*pow(nv,5.)*.45;}
- if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;c+=al*uEm*(.25+.8*pow(1.-nv,2.))*.0;}
+ if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;{vec3 q=tr*7.+vec3(vU.y*13.,vU.x*2.,0.);float f=pow(.5+.5*sin(q.x*1.9+q.y*2.7),4.)+.7*pow(.5+.5*sin(q.z*2.3-q.y*3.1+1.),5.);c+=al*(amb*1.6+sun*.25+vec3(.05,.045,.07))*(.30+1.2*f);}}
  if(K==1){float rim=pow(1.-nv,4.);c+=al*amb*rim*.5;}
  c+=uGlow.rgb*(uGlow.a+(1.-uGlow.a)*pow(1.-nv,2.));
  gl_FragColor=vec4(haze(c,vW),uAlpha);}`;

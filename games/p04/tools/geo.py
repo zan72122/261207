@@ -116,13 +116,16 @@ def prism(poly,y0,y1,b=0.015,layer=0,C=(1,1,1),off=None,flat=0.0,bottom=False,**
     n=len(P); e=np.roll(P,-1,0)-P; en=nrm(np.stack([-e[:,1],e[:,0]],1)); vn=nrm(en+np.roll(en,1,0)); cs=np.clip((vn*en).sum(1),.35,1)
     ins=P-vn*(b/cs)[:,None]; off=rng.uniform(0,6,2) if off is None else off
     V=[];N=[]
-    for p,y,nn in ((ins,y1,None),(P,y1-b,vn),(P,y0,vn)):
+    for p,y,nn in ((ins,y1,None),(P,y1-b,vn),(P,y0+(b if bottom else 0),vn)):
         V.append(np.c_[p[:,0],np.full(n,y),p[:,1]]); N.append(np.tile([0,1.,0],(n,1)) if nn is None else np.c_[nn[:,0],np.zeros(n),nn[:,1]])
     c=ins.mean(0); V.append([[c[0],y1+flat,c[1]]]); N.append([[0,1.,0]]); V=np.concatenate(V);N=np.concatenate(N)
     F=[]
     for i in range(n):
         j=(i+1)%n; F.append([3*n,i,j])
         for r in(0,1): a,b_,c_,d=r*n+i,r*n+j,(r+1)*n+j,(r+1)*n+i; F+= [[a,c_,b_],[a,d,c_]]
+    if bottom:   # 下の面と、その縁の面取り（立てて使う石や板は、裏からも見える）
+        m=len(V); V=np.r_[V,np.c_[ins[:,0],np.full(n,y0),ins[:,1]],[[c[0],y0,c[1]]]]; N=np.r_[N,np.tile([0,-1.,0],(n+1,1))]
+        for i in range(n): j=(i+1)%n; F+=[[m+n,m+i,m+j],[2*n+i,2*n+j,m+j],[2*n+i,m+j,m+i]]
     F=np.array(F); fn=fnorm(V,F); want=N[F].sum(1); fl=(fn*want).sum(1)<0; F[fl]=F[fl][:,::-1]
     uv=V[:,[0,2]].copy(); uv[2*n:3*n]+=vn*(y1-y0)
     return part(V,F,N,uv+off,C,layer,**k)
