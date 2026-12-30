@@ -15,7 +15,7 @@
 |---|---|---|---|
 | 1 | 焼き込みレイトレーサ | tools/bake.cpp, tools/pack_world.py, tools/bake_all.sh, assets/world.bin, lmA, lmB | |
 | 2 | 町の実行時描画（濡れた石・窓の内側・綱の灯り） | src/world.js | |
-| 3 | 動的影の仕組み（混成／全動的／なし） | src/shadows.js | |
+| 3 | 動的影の仕組み（混成／全動的／なし） | src/shadows.js | 16:21 |
 | 4 | 海・月の道・水面の映り | src/water.js | |
 | 5 | 空・月・雲とポスト処理 | src/sky.js, src/post.js, tools/gen_sky.py, assets/sky_*.jpg | 16:19 |
 | 6 | 姫の造形とお礼の飾り7種 | tools/gen_princess.py, assets/princess.bin | |
@@ -33,8 +33,10 @@
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
 | 16 | iPad Safari 適合の点検と負荷の見積り | docs/IPAD.md, tools/lint_gl.mjs | |
+| 17 | 本番ページの通しプレイ試験（素直な子・気ままな子・あわてる子） | tools/playthrough.mjs, docs/PLAYTEST.md | |
 
 本体の担当：世界観の判断、町の造形（gen_world.py）、統合（engine.js, main.js, hud.js, index.html）、検収、最終の品質確認。
 
 - 16:14 島の灯台守の戸口の地面を直し、町の造形を固定
 - 16:19 空とポスト処理を検収（月・雲・水平線・灯りのにじみを目で確認）。第2波の割り当てを開始
+- 16:21 動的影を検収（影の位置の一致率 0.95 以上、二重の暗さなし、町全体の全動的描画でしみなし）
