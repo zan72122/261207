@@ -57,7 +57,7 @@ in vec3 vQ;
 #else
 #define vQ vP
 #endif
-uniform sampler3D tN3;uniform highp sampler2DArray tPat;uniform vec4 uGl;uniform vec2 uPM[7];uniform vec4 uLd,uLs;
+uniform sampler3D tN3;uniform highp sampler2DArray tPat;uniform vec4 uGl;uniform vec2 uPM[7];uniform vec4 uLd,uLs,uCd;
 vec3 specGGX(vec3 n,vec3 v,vec3 l,float r,vec3 F0){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=sat(dot(n,h)),nl=sat(dot(n,l)),nv=sat(dot(n,v))+.02,vh=sat(dot(v,h));float d=nh*nh*(a2-1.)+1.;float D=a2/(PI*d*d);float k=a*.5;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);return (F0+(1.-F0)*pow(1.-vh,5.))*D*G*nl;}
 void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,mc),0),m1=texelFetch(tMat,ivec2(1,mc),0),m2=texelFetch(tMat,ivec2(2,mc),0);vec3 vV=vP-uEye.xyz;vec3 N=normalize(vN);float t=length(vV);vec3 d=vV/t,V=-d;if(!gl_FrontFacing)N=-N;if(dot(N,V)<0.)N=normalize(N-d*(dot(N,d)+.02));vec3 Ng=N;vec3 alb=vA.rgb;float ao=vA.a,rough=m0.z,metal=m0.w;float wear=m1.w;vec3 em=vec3(0);float ck=1.;int pat=int(m0.x+.5);float fp=t*uFwd.w;
 #ifndef FAR
@@ -88,6 +88,7 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
  vec3 vl=vL;
 #if defined(NEAR)||defined(CAR)
  // 姫の足もとの影: 接地のにじみと、いちばん強い灯から伸びる柔らかい影
+ if(uCd.w>.01&&Ng.y>.5){vec3 q=vP-uCd.xyz;float h=smoothstep(.16,.02,abs(q.y));if(h>0.){float b=exp(-dot(q.xz,q.xz)/.028)*uCd.w*h;ao*=1.-.55*b;vl*=1.-.55*b;}}
  if(uLd.w>.01&&Ng.y>.5){vec3 q=vP-uLd.xyz;float h=smoothstep(.34,.06,abs(q.y));if(h>0.&&dot(q.xz,q.xz)<6.){float b=exp(-dot(q.xz,q.xz)/.11),a=clamp(dot(q.xz,uLs.xy)/uLs.w,0.,1.);vec2 z=q.xz-uLs.xy*a*uLs.w;float w=mix(.24,.46,a),sm=exp(-dot(z,z)/(w*w))*(1.-a*.85)*uLs.z;ao*=1.-.62*b*h;vl*=1.-max(.60*b,sm)*h;}}
 #endif
  vec3 F0=mix(vec3(rough<.08&&Ng.y>.95?.26:.04),alb,metal);vec3 kd=alb*(1.-metal);float ao2=ao*ao*.35+ao*.65;
@@ -103,7 +104,7 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
 #endif
 }`;
 export class World {
-  constructor(meta) { this.m = meta; this.nS = meta.st.length; this.chunks = meta.chunks.map((c, i) => ({ ...c, i, vao: null, r: Math.hypot(...c.h) })); this.byFile = meta.files.length / 2; this.ident = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); this.loaded = 0; this.cars = []; this.rail = [-1e4, -1e4]; this.deckLight = 0; }
+  constructor(meta) { this.m = meta; this.nS = meta.st.length; this.chunks = meta.chunks.map((c, i) => ({ ...c, i, vao: null, r: Math.hypot(...c.h) })); this.byFile = meta.files.length / 2; this.ident = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); this.loaded = 0; this.hidden = new Set([meta.st.findIndex((s) => s.id === 'station_cat')]); this.cars = []; this.rail = [-1e4, -1e4]; this.deckLight = 0; }
   init(pat) { this.pm = new Float32Array(pat.mean.flat());
     const M = new Float32Array(256 * 16); this.m.mats.forEach((q, k) => { const [p, sc, ro, me, tr, ek, es, we, bp, sh, r, g, b] = q, l = LAYER[p] ?? -1, T = l >= 0 ? TILE[l] : [1, 1], w = ek === 2 ? [1, 1 / 1.3] : l >= 0 ? [1 / (sc * T[0]), 1 / (sc * T[1])] : [1, 1]; /* sh=織物の照りは今は使わない */ void sh; M.set([p, sc, ro, me, tr, ek, es, we, l >= 0 ? bp * 1.4 : bp, r, g, b, w[0], w[1], l >= 0 ? l : -1, 0], k * 16); });
     this.tMat = tex2D({ w: 4, h: 256, i: gl.RGBA32F, f: gl.RGBA, y: gl.FLOAT, data: M, min: gl.NEAREST, mag: gl.NEAREST });
@@ -116,7 +117,7 @@ export class World {
     this.ps = new Program('影', COMMON + VIN + 'uniform mat4 uSM;void main(){vec3 p=place();gl_Position=uSM*(uM*vec4(p,1));}', 'out vec4 o;void main(){o=vec4(1);}');
     this.pi = new Program('番号', COMMON + VIN + 'uniform mat4 uSM;flat out int vS;out float vT;void main(){vec3 p=place();vec4 w=uM*vec4(p,1);vS=sid;vT=length(w.xyz-uEye.xyz);gl_Position=uSM*w;}', 'flat in int vS;in float vT;out vec4 o;void main(){int s=vS+1;float d=clamp(log2(1.+vT)/16.,0.,1.);int q=int(d*65535.);o=vec4(float(s&255),float(s>>8),float(q&255),float(q>>8))/255.;}'); }
   // サーバから来た塊を GPU へ（1コマに少しずつ）
-  upload(c, d) { const S = c.g === 0 ? 32 : 24, v = gl.createVertexArray(), b = buffer(d.vb), U = gl.UNSIGNED_BYTE; gl.bindVertexArray(v); attrs(b, S, [[0, 3, gl.SHORT, true, 0], [1, 1, gl.UNSIGNED_SHORT, false, 6, true], [2, 2, gl.BYTE, true, 8], [3, 2, U, false, 10], [4, 2, gl.SHORT, true, 12], [5, 4, U, true, 16], [6, 4, U, true, 20], ...(c.g === 0 ? [[7, 4, U, true, 24], [8, 4, U, true, 28]] : [])]); const ib = buffer(d.ib, gl.ELEMENT_ARRAY_BUFFER); void ib; gl.bindVertexArray(null); c.vao = v; c.birth = -1; this.loaded++;
+  upload(c, d) { const S = c.g === 0 ? 32 : 24; if (this.hidden && d.vb.byteLength) { const Q = d.vb.buffer ? new Uint16Array(d.vb.buffer, d.vb.byteOffset, d.vb.byteLength >> 1) : new Uint16Array(d.vb); for (let i = 0; i < Q.length; i += S >> 1) { const p = this.m.pids[Q[i + 3]]; if (p && c.g !== 3 && this.hidden.has(p[0])) Q[i] = Q[i + 1] = Q[i + 2] = 0; } } /* 骨で動く姿に置き換えた物は、もとの置物の形をたたむ */ const v = gl.createVertexArray(), b = buffer(d.vb), U = gl.UNSIGNED_BYTE; gl.bindVertexArray(v); attrs(b, S, [[0, 3, gl.SHORT, true, 0], [1, 1, gl.UNSIGNED_SHORT, false, 6, true], [2, 2, gl.BYTE, true, 8], [3, 2, U, false, 10], [4, 2, gl.SHORT, true, 12], [5, 4, U, true, 16], [6, 4, U, true, 20], ...(c.g === 0 ? [[7, 4, U, true, 24], [8, 4, U, true, 28]] : [])]); const ib = buffer(d.ib, gl.ELEMENT_ARRAY_BUFFER); void ib; gl.bindVertexArray(null); c.vao = v; c.birth = -1; this.loaded++;
     // この塊に入っている部品の番号。線路や索道を動く乗り物が居る塊は、動く範囲まで見える判定を広げる
     const P = d.vb.buffer ? new Uint16Array(d.vb.buffer, d.vb.byteOffset, d.vb.byteLength >> 1) : new Uint16Array(d.vb), K = (c.pn = new Map()); let q = -1, m = 0; for (let i = 3; i < P.length; i += S >> 1) { if (P[i] !== q) { if (m) K.set(q, (K.get(q) || 0) + m); q = P[i]; m = 0; } m++; } if (m) K.set(q, (K.get(q) || 0) + m); if (c.g !== 3) for (const k of K.keys()) { const p = this.m.pids[k]; if (p && p[1] === 3) { for (let a = 0; a < 3; a++) c.h[a] += Math.abs(p[5 + a] * p[8]) * 0.55; c.r = Math.hypot(...c.h); c.mv = true; } } }
   syncState() { gl.bindTexture(gl.TEXTURE_2D, this.tSt.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, this.sr, gl.RGBA, gl.FLOAT, this.S); }
@@ -125,7 +126,7 @@ export class World {
   // 距離に応じて、画素より小さい三角形の段を省いた個数（塊は大きい三角形から順に並んでいる）
   ni(c) { const q = c.q; if (!q || !(this.px > 0) || !(c.d > 0)) return c.ni; const z = c.d * this.px; for (let k = 0; k < 8; k += 2) if (q[k + 1] < z) return q[k]; return c.ni; }
   one(u, c, extra) { gl.uniform4f(u.uB, c.b[0], c.b[1], c.b[2], c.s); gl.uniform1f(u.uUS, c.u); gl.bindVertexArray(c.vao); const n = extra === 1 ? c.ni : this.ni(c); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0); this.tris += n / 3; this.calls++; }
-  static(u) { if (u.uPM) gl.uniform2fv(u.uPM, this.pm); gl.uniformMatrix4fv(u.uM, false, this.ident); gl.uniform1i(u.uPO, 0); if (u.uRail) { gl.uniform2f(u.uRail, this.rail[0], this.rail[1]); if (u.uRE) gl.uniform3fv(u.uRE, this.railE || (this.railE = new Float32Array([0, -9e4, 0, 0, -9e4, 0]))); } if (u.uWh) gl.uniform3f(u.uWh, 0, 1, 0); if (u.uLd && this.ladyP) { gl.uniform4fv(u.uLd, this.ladyP); gl.uniform4fv(u.uLs, this.ladyS); } }
+  static(u) { if (u.uPM) gl.uniform2fv(u.uPM, this.pm); gl.uniformMatrix4fv(u.uM, false, this.ident); gl.uniform1i(u.uPO, 0); if (u.uRail) { gl.uniform2f(u.uRail, this.rail[0], this.rail[1]); if (u.uRE) gl.uniform3fv(u.uRE, this.railE || (this.railE = new Float32Array([0, -9e4, 0, 0, -9e4, 0]))); } if (u.uWh) gl.uniform3f(u.uWh, 0, 1, 0); if (u.uLd && this.ladyP) { gl.uniform4fv(u.uLd, this.ladyP); gl.uniform4fv(u.uLs, this.ladyS); if (u.uCd) gl.uniform4fv(u.uCd, this.catP || (this.catP = new Float32Array([0, -99, 0, 0]))); } }
   carIn(r) { return !this.fr || boxIn(this.fr, [r.m[12], r.m[13] + 1.8, r.m[14]], [9, 5, 9]); }
   // 車両の中の灯（局所座標と強さ）: 機関車は火室と前照灯、展望車は灯6つ、客車は天井灯
   carL(k) { const o = this.cl || (this.cl = new Float32Array(24)), e = this.deckLight; o.fill(0); const L = k === 0 ? [[0, 1.7, -2.4, 0.9], [0, 2.9, -3.6, 0.5], [0, 3.0, 6.3, 0.5], [-2.1, 1.2, 1.5, 0.22], [2.1, 1.2, 1.5, 0.22]] : k === 1 ? [[0, 3.6, 3.4, 0.5]] : k === 2 ? [[0, 3.62, 7.38, 1], [0, 3.62, -7.38, 1], [-1.37, 3.0, 2.9, 1], [1.37, 3.0, 2.9, 1], [-1.37, 3.0, -2.9, 1], [1.37, 3.0, -2.9, 1]] : [[0, 3.0, -6.6, 0.8], [0, 3.0, -4, 0.8], [0, 3.0, -1.3, 0.8], [0, 3.0, 1.3, 0.8], [0, 3.0, 4, 0.8], [0, 3.0, 6.6, 0.8]]; L.forEach((l, i) => { o.set(l, i * 4); o[i * 4 + 3] *= e; }); return o; }

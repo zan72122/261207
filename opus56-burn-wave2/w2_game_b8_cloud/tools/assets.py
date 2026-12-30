@@ -30,6 +30,7 @@ Image.open(src+'/pano_n.png').save(dst+'/pano_n.jpg',quality=86,subsampling=0,op
 Image.open(src+'/ground.png').save(dst+'/ground.jpg',quality=80,optimize=True)
 Image.open(src+'/cirrus.png').convert('L').save(dst+'/cirrus.jpg',quality=90,optimize=True)
 if os.path.exists(os.path.join(dst,'../../princess/princess.bin')): shutil.copy(os.path.join(dst,'../../princess/princess.bin'),dst)
+if os.path.exists(os.path.join(dst,'../../companion/cat.bin')): shutil.copy(os.path.join(dst,'../../companion/cat.bin'),dst)
 rd=lambda f:json.load(open(src+'/'+f))
 m={'world':w,'cloud':rd('cloud.json'),'terr':rd('terr.json'),'sky':rd('sky.json'),'nav':rd('nav.json')}
 m['size']={f:os.path.getsize(dst+'/'+f) for f in sorted(os.listdir(dst)) if f!='scene.json'}
